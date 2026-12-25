@@ -218,6 +218,7 @@
   <url><loc>https://divoox.com/docs/drivers/face-photo</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/what-you-need</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/test-your-ring</loc><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/drivers/permissions-to-go-online</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/welcome-voice</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/driver-notifications</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/divoox-notices</loc><priority>0.7</priority></url>
@@ -621,6 +622,7 @@
   <url><loc>https://divoox.com/es/docs/drivers/face-photo</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/what-you-need</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/test-your-ring</loc><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/drivers/permissions-to-go-online</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/welcome-voice</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/driver-notifications</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/divoox-notices</loc><priority>0.7</priority></url>
