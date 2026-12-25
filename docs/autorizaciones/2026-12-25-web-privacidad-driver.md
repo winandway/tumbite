@@ -25,7 +25,7 @@ Revertir el commit a6e3c7f23ee por el tren; la política vuelve al texto del 23 
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: la política pública pasa a decir lo que el servidor ya puede guardar de un teléfono con Driver para Android (comparado campo por campo con `permisosDeTrabajo.ts` y `/cuentas/dispositivo/estado`), en los dos idiomas, y cumple la condición del auditor para subir Driver 0.1.194. Comprobé que la fila de `dispositivos` se borra en `borrarCuenta.ts`, la única pieza de borrado (la usan la persona y el superadmin), y que ninguna otra ruta lee las columnas nuevas. Pasan las 609 pruebas de `apps/panel/src/sitio` y el typecheck del panel.
+Qué puede romper: poco, porque solo cambian un párrafo y la fecha; no cambia rutas, estilos ni comportamiento. El riesgo es que el texto deje de ser cierto si se guarda o se comparte algo más. Detalle menor que no frena: además del último corte, el servidor guarda cuántos cortes hubo y la fecha del último aviso y del último corte; el párrafo no los nombra uno por uno y conviene sumarlo en el próximo cambio de la política.
+¿Puede esperar a la 1.0?: No. El servidor con este dato ya está en producción y la política publicada antes no lo contaba; además, sin este texto en vivo no puede subir a Google Play la versión de Driver que ataca el corte de ubicación de los conductores.
