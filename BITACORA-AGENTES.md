@@ -1,3 +1,4 @@
+2026-12-24 · revisor-calidad · revisé bca88657b07 (C-DOCUMENTOS-ESPERANDO, tercera vuelta) como dueño · APROBADO: 52 pruebas, typecheck, lint y módulos congelados en verde; las 5 nuevas o cambiadas fallan con el código de 73d5c69c08a; falta la verificación completa en la nube · ok · bca88657b07
 2026-12-24 · revisor-calidad · revisé 73d5c69c08a (C-DOCUMENTOS-ESPERANDO, segunda vuelta) como dueño · DEVUELTO: el aviso al conductor se traba con 40 marcas viejas, se salta al que tiene algo de más de 30 días y dice «no envíes nada» con otra foto pedida · falló · 73d5c69c08a
 2026-12-24 · revisor-calidad · revisé 09feebf9f5e (C-DOCUMENTOS-ESPERANDO) · DEVUELTO (falló) · 09feebf9f5e
 2026-12-24 · revisor-calidad · Atajos repetidos de Camila APROBADO como dueño, 595 pruebas de Camila, typecheck y lint limpios; falta la verificación completa en la nube · ok · ad2c5a6f055

@@ -41,11 +41,13 @@ const TOPE_SUBIDAS = 3000;
 /**
  * ¿Hay algo que el conductor tenga que hacer? Un pedido abierto de cualquier pieza o una foto del
  * asistente en «repetir». A ese no se le dice «no tienes que volver a enviarlo»: tiene algo pendiente
- * suyo y ya recibió ese pedido. Se pregunta solo por los del lote (búsquedas por conductor).
+ * suyo y ya recibió ese pedido. Se pregunta por todos los candidatos juntos, por sus índices.
  */
-const TIENE_ALGO_PEDIDO = `SELECT
-  EXISTS (SELECT 1 FROM pedidos_reemplazo p WHERE p.conductor_id = ?1 AND p.resuelto_en IS NULL)
-  OR EXISTS (SELECT 1 FROM verificacion_fotos f WHERE f.conductor_id = ?1 AND f.estado = 'repetir') AS pedido`;
+const CON_ALGO_PEDIDO = `SELECT c.value AS id FROM json_each(?1) c
+  WHERE EXISTS (SELECT 1 FROM pedidos_reemplazo p WHERE p.conductor_id = c.value AND p.resuelto_en IS NULL)
+     OR EXISTS (SELECT 1 FROM verificacion_fotos f WHERE f.conductor_id = c.value AND f.estado = 'repetir')`;
+/** Los candidatos se preguntan de a tantos por consulta (una o dos consultas por vuelta, no una por conductor). */
+const TANDA_PEDIDOS = 500;
 
 type Subida = { id: string; que: string; en: string; nueva: number };
 
@@ -133,12 +135,12 @@ export function textoSeguimos(tipo: string, i: 'es' | 'en') {
     ? {
         titulo: `We are still reviewing your ${que}`,
         cuerpo:
-          'It reached us fine and our team is reviewing it. You don’t need to send it again: we will let you know here as soon as it is ready.',
+          'We received it and our team is reviewing it. You don’t need to send anything again: we will let you know here as soon as we finish.',
       }
     : {
         titulo: `Seguimos revisando tu ${que}`,
         cuerpo:
-          'Nos llegó bien y el equipo lo está revisando. No tienes que volver a enviarlo: te avisamos aquí apenas esté listo.',
+          'Lo recibimos y el equipo lo está revisando. No tienes que volver a mandar nada de esto: te avisamos aquí apenas terminemos.',
       };
 }
 
@@ -221,12 +223,16 @@ export async function avisarDocumentosEsperando(env: Env, db: D1Database, o: Opc
     return true;
   });
   const avisar = o.notificar ?? notificar;
-  let lote = 0;
-  for (const r of porAvisar) {
-    if (lote >= LOTE_CONDUCTORES) break;
-    const pedido = await db.prepare(TIENE_ALGO_PEDIDO).bind(r.id).first<{ pedido: number }>();
-    if (Number(pedido?.pedido)) continue;
-    lote += 1;
+  const conPedido = new Set<string>();
+  for (let k = 0; k < porAvisar.length; k += TANDA_PEDIDOS) {
+    const ids = porAvisar.slice(k, k + TANDA_PEDIDOS).map((f) => f.id);
+    const { results: pedidos } = await db
+      .prepare(CON_ALGO_PEDIDO)
+      .bind(JSON.stringify(ids))
+      .all<{ id: string }>();
+    for (const p of pedidos) conPedido.add(p.id);
+  }
+  for (const r of porAvisar.filter((f) => !conPedido.has(f.id)).slice(0, LOTE_CONDUCTORES)) {
     // Se aparta ANTES de avisar (la marca lleva el día: dos vueltas a la vez no avisan dos veces, y
     // pasada la semana la marca nueva entra sin chocar con la vieja).
     const marca = `${r.id}|${hoy}`;

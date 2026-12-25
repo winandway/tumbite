@@ -192,7 +192,7 @@ describe('C-DOCUMENTOS-ESPERANDO: los avisos', () => {
       titulo_es: 'Seguimos revisando tu seguro',
       titulo_en: 'We are still reviewing your insurance',
     });
-    expect(a[0]!.cuerpo_es).toContain('No tienes que volver a enviarlo');
+    expect(a[0]!.cuerpo_es).toContain('No tienes que volver a mandar nada de esto');
   });
 
   it('con varios documentos viejos recibe un solo aviso, y lo de hace meses no avisa al conductor', async () => {
