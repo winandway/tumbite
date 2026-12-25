@@ -9,9 +9,9 @@ import type { Captura, Guia } from './guias';
  * Las capturas son las de la app web real (Divoox, Driver y la página del recibo) con un viaje de
  * ejemplo neutro: las toma el candado visual en la nube (`e2e/visual/candadoVisual.spec.ts`, celular
  * de 375) y `scripts/docs/capturas-recibo-viaje.mjs` las convierte a
- * `apps/panel/public/docs/recorrido-recibo-viaje-<nombre>-<es|en>.webp`.
+ * `docs/capturas-almacen/recorrido-recibo-viaje-<nombre>-<es|en>.webp` (el almacén de capturas).
  */
-export const RECIBO_VIAJE_PUBLICADA = false;
+export const RECIBO_VIAJE_PUBLICADA = true;
 
 export const CAPTURAS_RECIBO_VIAJE = {
   pasajero: ['pregunta', 'acciones', 'pagina'],

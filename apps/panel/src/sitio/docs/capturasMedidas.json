@@ -1623,5 +1623,13 @@
   "flex-comprador-recorrido-en": [540, 1169],
   "flex-comprador-recorrido-es": [540, 1169],
   "flex-comprador-web-en": [540, 1169],
-  "flex-comprador-web-es": [540, 1169]
+  "flex-comprador-web-es": [540, 1169],
+  "recorrido-recibo-viaje-acciones-en": [335, 815],
+  "recorrido-recibo-viaje-acciones-es": [335, 815],
+  "recorrido-recibo-viaje-pagina-en": [375, 946],
+  "recorrido-recibo-viaje-pagina-es": [375, 946],
+  "recorrido-recibo-viaje-pregunta-en": [315, 257],
+  "recorrido-recibo-viaje-pregunta-es": [315, 257],
+  "recorrido-recibo-viaje-qr-en": [275, 487],
+  "recorrido-recibo-viaje-qr-es": [275, 487]
 }

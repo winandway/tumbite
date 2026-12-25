@@ -2,7 +2,8 @@
 // Salen de las referencias del candado visual (la app web real de
 // Divoox y Driver con un viaje de ejemplo neutro, celular de 375, tomadas en la nube): se guardan las
 // originales en docs/capturas/recorrido/recibo-viaje-<nombre>-<es|en>.png y las WebP en
-// apps/panel/public/docs/recorrido-recibo-viaje-<nombre>-<es|en>.webp.
+// docs/capturas-almacen/recorrido-recibo-viaje-<nombre>-<es|en>.webp (se suben con
+// scripts/docs/subir-capturas-almacen.mjs y se miden con scripts/docs/capturas-grandes.mjs).
 // Uso (desde la raíz, después de que la nube deje las referencias): node scripts/docs/capturas-recibo-viaje.mjs
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
@@ -13,7 +14,8 @@ import { join } from 'node:path';
 const raiz = join(import.meta.dirname, '..', '..');
 const referencias = join(raiz, 'e2e', 'visual', 'referencias');
 const originales = join(raiz, 'docs', 'capturas', 'recorrido');
-const publicas = join(raiz, 'apps', 'panel', 'public', 'docs');
+// C-PAQUETE-LIVIANO: las capturas del recorrido viven en el almacén (fuera del paquete del sitio).
+const publicas = join(raiz, 'docs', 'capturas-almacen');
 mkdirSync(originales, { recursive: true });
 const PARES = [
   ['cliente-recibo-pregunta', 'pregunta'],
