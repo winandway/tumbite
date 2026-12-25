@@ -9003,6 +9003,18 @@ CREATE TABLE IF NOT EXISTS casos_soporte_interno (
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS casos_soporte_interno_caso ON casos_soporte_interno(caso_id, creado_en);
+-- Las capturas que manda la gerencia por correo dentro de su caso: se guardan con su nota y nunca son
+-- públicas (C-CASOS-SOPORTE-CAPTURAS).
+CREATE TABLE IF NOT EXISTS casos_soporte_adjuntos (
+  id TEXT PRIMARY KEY,
+  caso_id TEXT NOT NULL REFERENCES casos_soporte(id),
+  nota_id TEXT NOT NULL,
+  clave TEXT NOT NULL,
+  tipo TEXT NOT NULL,
+  nombre TEXT NOT NULL DEFAULT '',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS casos_soporte_adjuntos_caso ON casos_soporte_adjuntos(caso_id, creado_en);
 -- Lo aprendido de los casos cerrados: un grupo por problema y país. Sin datos de nadie. Usa el motor
 -- de C-CAMILA-PROBLEMAS (frases, puntaje y umbral de tres), en tabla propia porque es solo para
 -- gerencias y sí trata temas de dinero y de verificación.

@@ -11,8 +11,10 @@
   - **Camila** contesta el estado real con solo la capa pública y busca por cinco puertas (número, código, afectado, tipo, parecido). Sus consultas son de solo lectura y solo de la ciudad de quien pregunta (C-CASOS-SOPORTE-ZONA). No usa el modelo: no gasta del tope diario.
   - **Aprendizaje** (C-CASOS-SOPORTE-APRENDE): cada cierre suma a su tema por país en `casos_soporte_soluciones`, con el motor de C-CAMILA-PROBLEMAS (sin tocar `camila/problemas.ts`). A la tercera vez sube a la fila y avisa al equipo.
   - **Alarma** (C-CASOS-SOPORTE-ALARMA): un caso abierto que lleva 24 horas sin moverse se marca en rojo y avisa al equipo una sola vez.
+  - **Freno de la entrada por correo** (C-CASOS-SOPORTE-FRENO, pedido por el dueño del módulo de Camila al devolver la primera versión): la entrada de casos corre antes de los topes por persona de Camila, así que lleva los suyos, por caso. Quien no es la persona del caso (otra dirección, o un correo sin autenticar) solo deja su texto anotado con la marca «Escribió desde otra dirección»: no mueve el caso, no lo reabre, no abre uno nuevo y nadie recibe respuesta; tres al día. La persona del caso: diez correos por hora y treinta al día por caso; pasado eso el correo se desvía al buzón del equipo. Camila contesta como mucho tres veces en diez minutos por caso; lo demás se anota en silencio. Una fila de correos a un caso cerrado hace más de siete días abre un solo caso nuevo. El gancho va después del tope diario del correo de Camila y cuenta en sus cuentas del día. El número se lee en cualquier corchete del asunto.
+  - **Capturas** (C-CASOS-SOPORTE-CAPTURAS): las imágenes que la gerencia manda por correo en su caso se guardan con su nota en `casos_soporte_adjuntos` (hasta tres por correo, solo imágenes de verdad, con el tope diario de capturas de soporte). Camila le dice que quedaron, y si un archivo no se pudo guardar también se lo dice. Las ven el equipo y quien pidió el caso, cada uno con su sesión; nunca son públicas ni quedan en caché.
   - **Alcance del equipo**: en el superadmin, quien trabaja unas ciudades solo ve y toca los casos de esas ciudades (fuera de su alcance: 404).
-- **Cómo comprobar (vista en ROJO antes del arreglo):** `apps/servidor/src/casosSoporte/casosSoporte.test.ts`, once pruebas. Cada candado se vio en rojo el 25 dic quitando su pieza y volviendo a ponerla:
+- **Cómo comprobar (vista en ROJO antes del arreglo):** `apps/servidor/src/casosSoporte/casosSoporte.test.ts`, dieciséis pruebas. Cada candado se vio en rojo el 25 dic quitando su pieza y volviendo a ponerla:
   - sin la comprobación de ciudad en «Mis casos», cae «un Gerente de otra ciudad no ve el caso»;
   - sin la letra «s» en la dirección que recibe `correo.ts`, caen las dos pruebas de punta a punta;
   - si por el asunto entra cualquiera, cae la prueba del correo ajeno;
@@ -21,6 +23,11 @@
   - si la puerta abre cuando falta la variable del token, cae la prueba de la puerta;
   - si la nota interna se cuela en la pública, cae la prueba de la palabra trampa;
   - si la cédula sale entera, cae la prueba de la cédula tapada.
+  - si un extraño puede mover el caso, o sin el tope de tres correos ajenos, cae «un extraño con la dirección del caso solo deja su texto»;
+  - sin el freno de tres respuestas en diez minutos, o sin el tope de diez por hora, cae «Camila contesta tres veces seguidas y luego anota en silencio»;
+  - si el caso viejo no sigue a su caso nuevo, cae «abre UN caso nuevo, no uno por correo»;
+  - si solo se lee el primer corchete del asunto, cae la prueba de la etiqueta delante;
+  - si las capturas no se guardan, o si se abren con el número de otro caso, cae «la captura que manda la gerencia se guarda con su caso».
     Además: `alcanceRutas.test.ts` y `permisosRutas.test.ts` (rutas del superadmin declaradas), `borradoEsquema.test.ts` y `mudanza.test.ts` (tablas clasificadas), `relojMediaHora.test.ts` (minuto 45 del reloj).
 - **Qué NO tocar:**
   - `casos_soporte_interno` solo se nombra en `casosSoporte/casos.ts`. Ningún archivo que arme correos, respuestas o «Mis casos» puede leerla.
@@ -28,4 +35,6 @@
   - El número de caso y el código de una persona nunca se reutilizan ni se cambian.
   - Las consultas de Camila no escriben, no muestran fotos ni la cédula completa, y no salen de la ciudad de quien pregunta.
   - Nada se escribe a mano en la base de producción: los casos se cargan y se mueven por la puerta.
+  - Los topes de la entrada por correo (`entrada.ts`) no se quitan ni se suben sin el dueño del módulo de Camila: sin ellos un contestador automático gasta el cupo de correo.
+  - Una captura solo se sirve comprobando que es de ESE caso y con sesión; nunca con enlace público.
   - Sin `CASOS_SOPORTE_TOKEN` la puerta queda cerrada para todos; nunca abierta.

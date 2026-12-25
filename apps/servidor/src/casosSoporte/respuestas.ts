@@ -102,6 +102,8 @@ export type Respuesta = {
   /** Qué resolvió: el punto de un caso, una lista, una consulta, una solución aprendida o un caso nuevo. */
   via: 'caso' | 'lista' | 'consulta' | 'solucion' | 'caso_nuevo' | 'nada';
   caso?: CasoPublico;
+  /** La nota donde quedó lo que escribió la persona (para colgarle sus capturas). */
+  notaId?: string;
 };
 
 const armar = (i: Idioma, nombre: string, partes: string[]) =>
@@ -137,15 +139,28 @@ export async function contestarEnCaso(
   db: D1Database,
   q: QuienPregunta,
   caso: CasoPublico,
-  d: { texto: string; messageId?: string | null; porCorreo: boolean },
+  d: {
+    texto: string;
+    messageId?: string | null;
+    porCorreo: boolean;
+    /** `false`: quien escribe no es la persona del caso; solo se anota, sin mover el caso ni contestar. */
+    mover?: boolean;
+    /** `false`: se anota pero Camila no contesta (freno de respuestas seguidas). */
+    responder?: boolean;
+    /** Las capturas que traía el correo y los archivos que no se pueden guardar. */
+    capturas?: { imagenes: number; otros: number };
+  },
 ): Promise<Respuesta> {
   const i = q.persona.idioma;
   const di = dice(i);
   const entrada = await entradaDeGerente(env, db, caso, {
     texto: d.texto,
     messageId: d.messageId ?? null,
+    ...(d.mover === false ? { mover: false } : {}),
   });
   if (entrada.hecho === 'repetido') return { texto: '', via: 'nada', caso };
+  if (d.mover === false || d.responder === false)
+    return { texto: '', via: 'nada', caso: entrada.caso, notaId: entrada.notaId };
   const actual = entrada.caso;
   const contacto = await contactoDe(db, q.persona);
   const notas = await notasPublicas(db, actual.id);
@@ -178,6 +193,25 @@ export async function contestarEnCaso(
         `We added what you wrote to case ${numeroDeCaso(actual.numero)}.`,
       ),
     );
+  if (d.capturas?.imagenes)
+    partes.push(
+      d.capturas.imagenes === 1
+        ? di(
+            'Recibimos tu captura y quedó guardada en el caso.',
+            'We got your screenshot and saved it in the case.',
+          )
+        : di(
+            `Recibimos tus ${d.capturas.imagenes} capturas y quedaron guardadas en el caso.`,
+            `We got your ${d.capturas.imagenes} screenshots and saved them in the case.`,
+          ),
+    );
+  if (d.capturas?.otros)
+    partes.push(
+      di(
+        'Uno de los archivos que mandaste no lo pudimos guardar. Si es una captura, mándala de nuevo como imagen (JPG o PNG), de a tres por correo como mucho.',
+        'We could not save one of the files you sent. If it is a screenshot, please send it again as an image (JPG or PNG), up to three per email.',
+      ),
+    );
   partes.push(puntoDelCaso(actual, notas, i));
   // Si pregunta, y el caso tiene una cuenta afectada de su zona, lo que se ve por dentro hoy.
   if (esPregunta(d.texto) && actual.afectado_id) {
@@ -195,7 +229,7 @@ export async function contestarEnCaso(
   const texto = armar(i, contacto.nombre, partes);
   await anotarRespuestaDeCamila(db, actual.id, texto);
   if (d.porCorreo) await responderEnElCaso(env, db, actual, texto);
-  return { texto, via: 'caso', caso: actual };
+  return { texto, via: 'caso', caso: actual, notaId: entrada.notaId };
 }
 
 /**

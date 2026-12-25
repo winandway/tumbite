@@ -5810,6 +5810,15 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "texto",
     "creado_en"
   ],
+  "casos_soporte_adjuntos": [
+    "id",
+    "caso_id",
+    "nota_id",
+    "clave",
+    "tipo",
+    "nombre",
+    "creado_en"
+  ],
   "casos_soporte_soluciones": [
     "id",
     "tema",

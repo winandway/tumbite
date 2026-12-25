@@ -14,6 +14,7 @@ import {
   marcarSolucion,
   solucionPorId,
 } from '../casosSoporte/aprendizaje';
+import { adjuntosDeCaso, archivoDeCaptura } from '../casosSoporte/adjuntos';
 import { buscarCasos } from '../casosSoporte/buscador';
 import {
   abrirCaso,
@@ -195,14 +196,31 @@ async function abrir(c: Ctx, quien: string) {
 async function verCaso(c: Ctx) {
   const caso = await casoDe(c);
   const db = base(c);
-  const [publico, interno] = await Promise.all([
+  const [publico, interno, adjuntos] = await Promise.all([
     notasPublicas(db, caso.id),
     bitacoraInterna(db, caso.id),
+    adjuntosDeCaso(db, caso.id),
   ]);
   const [equipo] = (await listaDelEquipo(db, { estado: 'todos', max: 500 })).filter(
     (x) => x.id === caso.id,
   );
-  return c.json({ caso: equipo ?? caso, publico, interno });
+  return c.json({ caso: equipo ?? caso, publico, interno, adjuntos });
+}
+
+/** Una captura: nunca pública ni en caché; solo con la sesión de quien puede ver ese caso. */
+const imagenPrivada = (cuerpo: ReadableStream, tipo: string) =>
+  new Response(cuerpo, {
+    headers: {
+      'content-type': tipo,
+      'cache-control': 'private, no-store',
+      'x-content-type-options': 'nosniff',
+    },
+  });
+
+async function verCaptura(c: Ctx, casoId: string) {
+  const archivo = await archivoDeCaptura(c.env, base(c), casoId, c.req.param('adjunto') ?? '');
+  if (!archivo) throw new ErrorDatos('Esa imagen ya no está disponible.', undefined, 404);
+  return imagenPrivada(archivo.cuerpo, archivo.tipo);
 }
 
 async function anotar(c: Ctx, quien: string) {
@@ -383,6 +401,9 @@ casosSoporte.post('/casos-soporte/puerta/soluciones/:id', (c) =>
   tocarSolucion(c, quienDeLaPuerta(c)),
 );
 casosSoporte.get('/casos-soporte/puerta/casos/:ref', verCaso);
+casosSoporte.get('/casos-soporte/puerta/casos/:ref/capturas/:adjunto', async (c) =>
+  verCaptura(c, (await casoDe(c)).id),
+);
 casosSoporte.post('/casos-soporte/puerta/casos/:ref/paso', (c) => anotar(c, quienDeLaPuerta(c)));
 casosSoporte.post('/casos-soporte/puerta/casos/:ref/cerrar', (c) => cerrar(c, quienDeLaPuerta(c)));
 
@@ -431,6 +452,10 @@ casosSoporte.get('/admin/casos-soporte/de/:usuario', async (c) => {
 casosSoporte.get('/admin/casos-soporte/:ref', (c) => {
   exigir(c, 'admin');
   return verCaso(c);
+});
+casosSoporte.get('/admin/casos-soporte/:ref/capturas/:adjunto', async (c) => {
+  exigir(c, 'admin');
+  return verCaptura(c, (await casoDe(c)).id);
 });
 casosSoporte.post('/admin/casos-soporte/:ref/paso', (c) => anotar(c, delEquipo(c)));
 casosSoporte.post('/admin/casos-soporte/:ref/cerrar', (c) => cerrar(c, delEquipo(c)));
@@ -539,8 +564,20 @@ function misCasos(ruta: string, quien: (c: Ctx) => Promise<PersonaSoporte>) {
     const persona = await quien(c);
     const caso = await suCaso(c, persona);
     c.header('cache-control', 'private, no-store');
-    return c.json({ caso, notas: await notasPublicas(base(c), caso.id) });
+    const [notas, adjuntos] = await Promise.all([
+      notasPublicas(base(c), caso.id),
+      adjuntosDeCaso(base(c), caso.id),
+    ]);
+    return c.json({ caso, notas, adjuntos });
   });
+  casosSoporte.get(
+    `${ruta}/:numero/attachments/:adjunto`,
+    limiteIntentos(120, 60_000),
+    async (c) => {
+      const persona = await quien(c);
+      return verCaptura(c, (await suCaso(c, persona)).id);
+    },
+  );
   casosSoporte.post(`${ruta}/:numero/message`, limiteIntentos(20, 60_000), async (c) => {
     const persona = await quien(c);
     const caso = await suCaso(c, persona);

@@ -275,9 +275,30 @@ export async function cerrarCaso(
 }
 
 export type EntradaDeGerente =
-  | { hecho: 'anotado'; caso: CasoPublico; reabierto: boolean }
+  | { hecho: 'anotado'; caso: CasoPublico; reabierto: boolean; notaId: string }
   | { hecho: 'repetido'; caso: CasoPublico }
-  | { hecho: 'nuevo'; caso: CasoPublico; origen: CasoPublico };
+  | { hecho: 'nuevo'; caso: CasoPublico; origen: CasoPublico; notaId: string };
+
+const cerradoHaceMucho = (caso: CasoPublico) =>
+  caso.estado === 'resuelto' &&
+  caso.cerrado_en !== null &&
+  Date.parse(`${caso.cerrado_en.replace(' ', 'T')}Z`) < Date.now() - DIAS_PARA_REABRIR * 86_400_000;
+
+/**
+ * El caso donde de verdad cae lo que escriben sobre este: él mismo, o —si lleva más de siete días
+ * cerrado y ya se abrió uno nuevo que lo sigue— ese nuevo mientras siga abierto. Así una fila de
+ * correos a un caso viejo no abre un caso por correo.
+ */
+export async function casoVivoDe(db: D1Database, caso: CasoPublico): Promise<CasoPublico> {
+  if (!cerradoHaceMucho(caso)) return caso;
+  const sigue = await db
+    .prepare(
+      "SELECT id FROM casos_soporte WHERE sigue_a = ? AND estado <> 'resuelto' ORDER BY creado_en DESC LIMIT 1",
+    )
+    .bind(caso.id)
+    .first<{ id: string }>();
+  return (sigue ? await casoPublico(db, sigue.id) : null) ?? caso;
+}
 
 /**
  * Lo que escribe quien pidió el caso (por correo o desde su panel). Queda en la capa pública; si el
@@ -287,9 +308,11 @@ export type EntradaDeGerente =
 export async function entradaDeGerente(
   env: Env,
   db: D1Database,
-  caso: CasoPublico,
-  d: { texto: string; messageId?: string | null },
+  casoDado: CasoPublico,
+  /** `mover: false` solo anota: no reabre, no cambia el estado ni abre un caso nuevo (quien escribe no es la persona del caso). */
+  d: { texto: string; messageId?: string | null; mover?: boolean },
 ): Promise<EntradaDeGerente> {
+  const caso = await casoVivoDe(db, casoDado);
   const texto = recortar(d.texto, MAXIMO_NOTA * 2);
   if (d.messageId) {
     const ya = await db
@@ -298,11 +321,15 @@ export async function entradaDeGerente(
       .first<{ si: number }>();
     if (ya) return { hecho: 'repetido', caso };
   }
-  const viejo =
-    caso.estado === 'resuelto' &&
-    caso.cerrado_en !== null &&
-    Date.parse(`${caso.cerrado_en.replace(' ', 'T')}Z`) <
-      Date.now() - DIAS_PARA_REABRIR * 86_400_000;
+  if (d.mover === false) {
+    const notaId = await escribirPublica(db, caso.id, {
+      autor: 'gerente',
+      texto,
+      messageId: d.messageId ?? null,
+    });
+    return { hecho: 'anotado', caso, reabierto: false, notaId };
+  }
+  const viejo = cerradoHaceMucho(caso);
   if (viejo) {
     const persona = await personaPorId(db, caso.persona_id);
     if (!persona) throw new ErrorDatos('Ese caso no existe.', undefined, 404);
@@ -325,14 +352,18 @@ export async function entradaDeGerente(
       paso: { entendimos: texto.slice(0, MAXIMO_NOTA) },
       interna: `Sigue al caso C-${caso.numero}, cerrado hace más de ${DIAS_PARA_REABRIR} días.`,
     });
-    await escribirPublica(db, nuevo.caso.id, {
+    const notaId = await escribirPublica(db, nuevo.caso.id, {
       autor: 'gerente',
       texto,
       messageId: d.messageId ?? null,
     });
-    return { hecho: 'nuevo', caso: nuevo.caso, origen: caso };
+    return { hecho: 'nuevo', caso: nuevo.caso, origen: caso, notaId };
   }
-  await escribirPublica(db, caso.id, { autor: 'gerente', texto, messageId: d.messageId ?? null });
+  const notaId = await escribirPublica(db, caso.id, {
+    autor: 'gerente',
+    texto,
+    messageId: d.messageId ?? null,
+  });
   const reabierto = caso.estado === 'resuelto';
   await db
     .prepare(
@@ -342,7 +373,7 @@ export async function entradaDeGerente(
     .bind(caso.id)
     .run();
   const ahora = await casoPublico(db, caso.id);
-  return { hecho: 'anotado', caso: ahora ?? caso, reabierto };
+  return { hecho: 'anotado', caso: ahora ?? caso, reabierto, notaId };
 }
 
 /** Lo que Camila le contestó a quien pidió el caso: queda en la capa pública. */

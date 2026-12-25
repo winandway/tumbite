@@ -333,6 +333,7 @@ const LISTAS_DE_NUMEROS = [
   'POST /admin/casos-soporte/soluciones/:id',
   'GET /admin/casos-soporte/de/:usuario',
   'GET /admin/casos-soporte/:ref',
+  'GET /admin/casos-soporte/:ref/capturas/:adjunto',
   'POST /admin/casos-soporte/:ref/paso',
   'POST /admin/casos-soporte/:ref/cerrar',
   // C-REZAGADOS: los recordatorios de registro son de toda la empresa.

@@ -281,19 +281,6 @@ export async function recibirCorreo(
     })
   )
     return { ok: true, atendido: true, motivo: 'candidato' };
-  // C-CASOS-SOPORTE: la respuesta de una gerencia al correo de su caso («support+s…», o con su número
-  // «[C-214]» en el asunto) cae en ESE caso y se contesta con su capa pública; no abre un caso de Camila.
-  if (
-    await recibirCorreoDeCaso(env, db, {
-      de: d.de,
-      para: d.para ?? '',
-      asunto: d.asunto,
-      texto: limpio || '(adjunto)',
-      messageId,
-      autenticado: d.autenticado,
-    })
-  )
-    return { ok: true, atendido: true, motivo: 'caso_soporte' };
   const cuenta = await db
     .prepare(
       `SELECT (SELECT 1 FROM camila_correos WHERE message_id = ?1) AS repetido,
@@ -306,6 +293,25 @@ export async function recibirCorreo(
   if (Number(cuenta?.atendidos ?? 0) >= CORREOS_CAMILA_DIA) {
     await anotarDia(db, 'ignorados');
     return { ok: true, atendido: false, motivo: 'tope_dia' };
+  }
+  // C-CASOS-SOPORTE: la respuesta de una gerencia al correo de su caso («support+s…», o con su número
+  // «[C-214]» en el asunto) cae en ESE caso y se contesta con su capa pública; no abre una conversación
+  // de Camila. Va después del tope del día (cuenta como un correo atendido más) y lleva su propio freno
+  // por caso: pasado ese freno se desvía al buzón del equipo, sin respuesta.
+  const deCaso = await recibirCorreoDeCaso(env, db, {
+    de: d.de,
+    para: d.para ?? '',
+    asunto: d.asunto,
+    texto: limpio || '(adjunto)',
+    messageId,
+    autenticado: d.autenticado,
+    ...(d.adjuntos ? { adjuntos: d.adjuntos } : {}),
+  });
+  if (deCaso !== 'no') {
+    await anotarDia(db, deCaso === 'atendido' ? 'atendidos' : 'ignorados');
+    return deCaso === 'atendido'
+      ? { ok: true, atendido: true, motivo: 'caso_soporte' }
+      : { ok: true, atendido: false, motivo: 'caso_soporte_tope' };
   }
   let persona = await personaDeCorreo(db, d.de, d.nombre);
   const suyos = await db
