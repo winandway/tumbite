@@ -157,6 +157,35 @@ export async function asegurarPersona(
 
 type CargoPendiente = { cargo: CargoSoporte; ref_id: string; zona_id: string; idioma: string };
 
+/**
+ * Un Gerente de Operaciones trabaja para un Gerente de Zona: en los casos de soporte solo cuenta como
+ * vigente mientras ese Gerente lo esté. (Que al quitar a un Gerente su Gerente de Operaciones siga
+ * activo en el resto del sistema es de otro módulo; aquí no se le abre nada.) Va sobre el alias «o».
+ */
+export const OPERACIONES_CON_GERENTE = `EXISTS (
+  SELECT 1 FROM agentes ag JOIN gerentes_zona gz
+    ON gz.usuario_id = ag.usuario_id AND gz.zona_id = ag.zona_id AND gz.fin_en IS NULL
+   WHERE ag.id = o.agente_id)`;
+/**
+ * La cuenta de un Gerente de Operaciones se halla por su celular, y solo vale si esa cuenta lo
+ * CONFIRMÓ: sin eso, cualquiera que registre el número con otro correo recibiría sus casos. Sobre «o».
+ */
+export const CUENTA_DE_OPERACIONES = `usuarios u
+  ON u.telefono_canonico = REPLACE(REPLACE(REPLACE(o.telefono, '+', ''), '-', ''), ' ', '')
+ AND u.telefono_verificado_en IS NOT NULL`;
+
+/** ¿Sigue vigente ese Gerente de Operaciones para los casos de soporte? (activo y con su Gerente). */
+export async function operacionesVigente(db: D1Database, operadorId: string) {
+  const f = await db
+    .prepare(
+      `SELECT 1 AS si FROM gerentes_operaciones o
+        WHERE o.id = ? AND o.estado = 'activo' AND ${OPERACIONES_CON_GERENTE}`,
+    )
+    .bind(operadorId)
+    .first<{ si: number }>();
+  return Boolean(f);
+}
+
 /** Los cargos vigentes que todavía no tienen código, del más antiguo al más nuevo. */
 const PENDIENTES_SQL = `
   SELECT cargo, ref_id, zona_id, idioma FROM (
@@ -164,7 +193,8 @@ const PENDIENTES_SQL = `
       FROM gerentes_zona g LEFT JOIN usuarios u ON u.id = g.usuario_id WHERE g.fin_en IS NULL
     UNION ALL
     SELECT 'gerente_operaciones', o.id, a.zona_id, o.idioma, o.creado_en
-      FROM gerentes_operaciones o JOIN agentes a ON a.id = o.agente_id WHERE o.estado <> 'quitado'
+      FROM gerentes_operaciones o JOIN agentes a ON a.id = o.agente_id
+     WHERE o.estado <> 'quitado' AND ${OPERACIONES_CON_GERENTE}
     UNION ALL
     SELECT 'fleet_partner', s.id, s.zona_id, 'es', s.creado_en FROM socios_flota s WHERE s.activo = 1
   ) c
@@ -232,9 +262,9 @@ export async function gerenciasVigentesPorCorreo(db: D1Database, correo: string)
                  SELECT s.id FROM socios_flota s JOIN usuarios u ON u.id = s.usuario_id
                   WHERE s.activo = 1 AND u.correo = ?1 COLLATE NOCASE AND u.correo_confirmado_en IS NOT NULL))
            OR (p.cargo = 'gerente_operaciones' AND p.ref_id IN (
-                 SELECT o.id FROM gerentes_operaciones o JOIN usuarios u
-                   ON u.telefono_canonico = REPLACE(REPLACE(REPLACE(o.telefono, '+', ''), '-', ''), ' ', '')
-                  WHERE o.estado = 'activo' AND u.correo = ?1 COLLATE NOCASE AND u.correo_confirmado_en IS NOT NULL))
+                 SELECT o.id FROM gerentes_operaciones o JOIN ${CUENTA_DE_OPERACIONES}
+                  WHERE o.estado = 'activo' AND ${OPERACIONES_CON_GERENTE}
+                    AND u.correo = ?1 COLLATE NOCASE AND u.correo_confirmado_en IS NOT NULL))
         ORDER BY p.creado_en LIMIT 5`,
     )
     .bind(correo.trim().toLowerCase())
@@ -267,8 +297,7 @@ export async function contactoDe(db: D1Database, p: PersonaSoporte): Promise<Con
           WHERE g.id = ?`
       : p.cargo === 'gerente_operaciones'
         ? `SELECT o.nombre, u.correo, u.id AS usuario_id
-             FROM gerentes_operaciones o
-             LEFT JOIN usuarios u ON u.telefono_canonico = REPLACE(REPLACE(REPLACE(o.telefono, '+', ''), '-', ''), ' ', '')
+             FROM gerentes_operaciones o LEFT JOIN ${CUENTA_DE_OPERACIONES}
             WHERE o.id = ?`
         : `SELECT s.nombre, u.correo, u.id AS usuario_id
              FROM socios_flota s LEFT JOIN usuarios u ON u.id = s.usuario_id WHERE s.id = ?`;

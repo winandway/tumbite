@@ -4,6 +4,8 @@
  * bitácora: la nota técnica del equipo vive en otra tabla y aquí no se nombra ni se lee. Lo exige
  * `dosCapas.test.ts`, archivo por archivo.
  */
+import { CUENTA_DE_OPERACIONES } from './codigos';
+
 export const ESTADOS_CASO = ['recibido', 'en_proceso', 'esperando_gerente', 'resuelto'] as const;
 export type EstadoCaso = (typeof ESTADOS_CASO)[number];
 export const TIPOS_CASO = ['recarga', 'retiro', 'verificacion', 'acceso', 'viaje', 'otro'] as const;
@@ -155,8 +157,7 @@ const PERSONAS_DE_CUENTA = `
     (p.cargo = 'gerente_zona' AND p.ref_id IN (SELECT id FROM gerentes_zona WHERE usuario_id = ?1))
     OR (p.cargo = 'fleet_partner' AND p.ref_id IN (SELECT id FROM socios_flota WHERE usuario_id = ?1))
     OR (p.cargo = 'gerente_operaciones' AND p.ref_id IN (
-      SELECT o.id FROM gerentes_operaciones o JOIN usuarios u
-        ON u.telefono_canonico = REPLACE(REPLACE(REPLACE(o.telefono, '+', ''), '-', ''), ' ', '')
+      SELECT o.id FROM gerentes_operaciones o JOIN ${CUENTA_DE_OPERACIONES}
        WHERE u.id = ?1))`;
 
 export type CodigoDeCuenta = {

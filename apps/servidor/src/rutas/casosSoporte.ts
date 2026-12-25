@@ -34,6 +34,7 @@ import {
   asignarCodigosPendientes,
   contactoDe,
   guardarCorreoDePersona,
+  operacionesVigente,
 } from '../casosSoporte/codigos';
 import { buscarAfectados } from '../casosSoporte/consultas';
 import { quienPregunta } from '../casosSoporte/entrada';
@@ -491,14 +492,17 @@ async function personaDelPanel(c: Ctx): Promise<PersonaSoporte> {
   const a = await exigirAgente(c);
   const db = base(c);
   let persona: PersonaSoporte | null = null;
-  if (a.operador)
+  if (a.operador) {
+    // Un Gerente de Operaciones solo tiene «Mis casos» mientras su Gerente de Zona siga vigente.
+    if (!(await operacionesVigente(db, a.operador.id)))
+      throw new ErrorDatos('Tu cuenta todavía no tiene casos de soporte.', undefined, 404);
     persona = await asegurarPersona(db, {
       cargo: 'gerente_operaciones',
       refId: a.operador.id,
       zonaId: a.zona_id,
       idioma: a.operador.idioma,
     });
-  else {
+  } else {
     const cargo = await db
       .prepare(
         'SELECT id FROM gerentes_zona WHERE usuario_id = ? AND zona_id = ? AND fin_en IS NULL',

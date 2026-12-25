@@ -439,6 +439,72 @@ describe('C-CASOS-SOPORTE-FRENO: la entrada por correo de un caso lleva sus prop
     expect((await e.puerta('GET', '/casos/C-3')).estado).toBe(404);
   });
 
+  it('un Gerente de Operaciones cuenta solo con su celular verificado y mientras su Gerente de Zona siga vigente', async () => {
+    const e = await escenario();
+    const g = await e.gerente('Ana Gerente');
+    await e.m.DB.prepare(
+      `INSERT INTO gerentes_operaciones (id, agente_id, nombre, telefono)
+       VALUES ('op-1', ?, 'Luz Operaciones', '+58 412-5559999')`,
+    )
+      .bind(g.id)
+      .run();
+    // Su cuenta se halla por el celular. Alguien registró ese número con su correo, sin confirmarlo.
+    await e.m.DB.prepare(
+      `INSERT INTO usuarios (id, correo, nombre, rol, clave_hash, idioma, telefono, telefono_canonico, correo_confirmado_en)
+       VALUES ('u-op', 'operaciones@ejemplo.com', 'Luz Operaciones', 'cliente', 'x', 'es', '+584125559999', '584125559999', datetime('now'))`,
+    ).run();
+    const persona = async () =>
+      (
+        (await e.puerta('GET', '/personas')).datos.personas as {
+          nombre: string;
+          tieneCorreo: boolean;
+        }[]
+      ).find((p) => p.nombre === 'Luz Operaciones');
+    const correo = {
+      de: 'operaciones@ejemplo.com',
+      para: 'support@divoox.com',
+      asunto: 'Conductor sin viajes desde ayer',
+      texto: 'Un conductor del equipo está conectado desde ayer y no le llega ningún viaje.',
+    };
+    // Sin el celular verificado: sale «sin correo» y un correo desde esa cuenta no abre nada.
+    expect(await persona()).toMatchObject({ tieneCorreo: false });
+    expect((await e.llega(correo)).datos.motivo ?? '').not.toMatch(/^caso_soporte/);
+    expect((await e.puerta('GET', '/casos/C-1')).estado).toBe(404);
+    await e.m.DB.prepare(
+      "UPDATE usuarios SET telefono_verificado_en = datetime('now') WHERE id = 'u-op'",
+    ).run();
+    expect(await persona()).toMatchObject({ tieneCorreo: true });
+    expect((await e.llega(correo)).datos.motivo).toBe('caso_soporte');
+    // Con su sesión del panel ve «Mis casos».
+    await e.m.DB.prepare("UPDATE agentes_sesiones SET operador_id = 'op-1' WHERE agente_id = ?")
+      .bind(g.id)
+      .run();
+    const suyos = await e.m.como(g.cookie, 'GET', 'cases');
+    expect(suyos.estado).toBe(200);
+    expect((suyos.datos.casos as unknown[]).length).toBe(1);
+    // Su Gerente de Zona deja el cargo: ella sigue «activa» en su tabla, pero aquí ya no cuenta.
+    await e.m.DB.prepare(
+      "UPDATE gerentes_zona SET fin_en = datetime('now'), motivo_fin = 'prueba' WHERE usuario_id = ?",
+    )
+      .bind(g.usuarioId)
+      .run();
+    expect((await e.m.como(g.cookie, 'GET', 'cases')).estado).toBe(404);
+    const otro = await e.llega({ ...correo, asunto: 'Otro conductor sin viajes' });
+    expect(otro.datos.motivo ?? '').not.toMatch(/^caso_soporte/);
+    expect((await e.puerta('GET', '/casos/C-2')).estado).toBe(404);
+    // Y una Gerente de Operaciones nueva de ese Gerente ya no recibe código.
+    await e.m.DB.prepare(
+      `INSERT INTO gerentes_operaciones (id, agente_id, nombre, telefono)
+       VALUES ('op-2', ?, 'Otra Operaciones', '+58 412-5558888')`,
+    )
+      .bind(g.id)
+      .run();
+    expect((await e.puerta('GET', '/personas')).estado).toBe(200);
+    expect(
+      await e.m.DB.prepare("SELECT 1 FROM soporte_personas WHERE ref_id = 'op-2'").first(),
+    ).toBeNull();
+  });
+
   it('un Fleet Partner abre un caso por correo solo con el correo de su cuenta confirmado', async () => {
     const e = await escenario();
     // Cualquiera cambia el correo de su cuenta a una dirección ajena: sin confirmar no prueba nada.

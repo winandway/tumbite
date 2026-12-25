@@ -7,6 +7,7 @@ import {
   contactoDe,
   personaPorId,
   gerenciasVigentesPorCorreo,
+  operacionesVigente,
 } from './codigos';
 import { casoPublicoPorHilo, casoPublicoPorNumero } from './publico';
 import { type QuienPregunta, contestarEnCaso } from './respuestas';
@@ -207,7 +208,12 @@ export async function recibirCorreoDeCaso(
     ? `${cuerpo}\n\n(${adjuntos === 1 ? 'Traía un archivo adjunto.' : `Traía ${adjuntos} archivos adjuntos.`})`
     : cuerpo;
   // La respuesta sale siempre al correo de la persona del caso, nunca a quien escribió desde otro lado.
-  const r = await contestarEnCaso(env, db, quienPregunta(persona), caso, {
+  // Un Gerente de Operaciones que ya no está vigente (él o su Gerente de Zona) todavía puede escribir
+  // en su caso, pero Camila ya no le consulta las cuentas de la ciudad.
+  const sinCiudad =
+    persona.cargo === 'gerente_operaciones' && !(await operacionesVigente(db, persona.ref_id));
+  const quien = quienPregunta(persona);
+  const r = await contestarEnCaso(env, db, sinCiudad ? { ...quien, zonas: [] } : quien, caso, {
     texto,
     messageId: d.messageId,
     porCorreo: true,

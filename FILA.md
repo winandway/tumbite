@@ -19,6 +19,7 @@
 
 ## Casos de soporte para gerencias, pantallas del panel (25 dic 2026, C-CASOS-SOPORTE) — todos los países
 
+- [ ] [para: gerencia] (otro módulo: Gerente de Operaciones, no se tocó aquí) Al quitar a un Gerente de Zona (`quitarGerente`), sus Gerentes de Operaciones siguen en estado `activo` en `gerentes_operaciones` y su sesión del panel sigue abriendo (`operadorDeSesion` en `apps/servidor/src/gerentesOperaciones.ts` solo mira `estado = 'activo'`). En casos de soporte ya no cuentan (`OPERACIONES_CON_GERENTE`), pero el resto del panel no lo comprueba. Hallazgo del revisor de calidad, 25 dic 2026 — todos los países.
 - [x] [para: desarrollador] (hecho: correo de la cuenta confirmado, con su prueba) Casos por correo, segunda devolución: el correo de la cuenta se cambia solo con la contraseña, queda sin confirmar y con él se capturan los correos de un tercero; exigir `correo_confirmado_en` (`casosSoporte/codigos.ts:218`, `rutas/cuentas.ts:2255`).
 - [x] [para: desarrollador] (hecho en b3e25ef9f4e) Casos por correo (67fc3654f9a), devuelto: abre casos a ex gerencias, un correo de casos puesto sin comprobar captura lo que escribe un tercero, y «escríbela aquí» sale en casos ajenos (`casosSoporte/codigos.ts:215`, `entrada.ts:66`, `MisCasos.tsx:549`).
 - [x] [para: desarrollador] Casos de soporte: la guía manda al Fleet Partner a una pestaña que no tiene, promete reabrir después de siete días y «Mis casos» firma «Tú» notas ajenas (hallazgos en `docs/autorizaciones/2026-12-25-superadmin-armazon-casos-soporte.md`).
