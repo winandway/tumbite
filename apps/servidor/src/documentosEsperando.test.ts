@@ -327,7 +327,10 @@ describe('C-DOCUMENTOS-ESPERANDO: los avisos', () => {
  * no lo ha subido, se le recuerda cada tres días, de día, diciéndole qué le falta.
  */
 describe('C-RECORDAR-LO-PEDIDO', () => {
-  const DE_DIA = new Date('2026-12-26T16:00:00Z');
+  // Mediodía de Caracas de HOY: los pedidos se crean con el reloj real, así que la fecha no se fija
+  // (C-FECHA-NO-ES-BOMBA).
+  const HOY = new Date().toISOString().slice(0, 10);
+  const DE_DIA = new Date(`${HOY}T16:00:00Z`);
   const pedir = async (
     e: Awaited<ReturnType<typeof escenario>>,
     conductor: string,
@@ -388,9 +391,7 @@ describe('C-RECORDAR-LO-PEDIDO', () => {
     const c = await e.m.cuenta('repartidor', 'Conductor Dormido');
     await pedir(e, c.id, 'seguro', 60);
     // Las 7 UTC son las 3 de la mañana en Caracas.
-    expect(await recordarLoPedido(e.env, e.m.DB, { ahora: new Date('2026-12-26T07:00:00Z') })).toBe(
-      0,
-    );
+    expect(await recordarLoPedido(e.env, e.m.DB, { ahora: new Date(`${HOY}T07:00:00Z`) })).toBe(0);
     expect(await recordarLoPedido(e.env, e.m.DB, { ahora: DE_DIA })).toBe(1);
   });
 
@@ -419,6 +420,44 @@ describe('C-RECORDAR-LO-PEDIDO', () => {
     expect(await recordatorios(e, debe.conductor)).toHaveLength(1);
     expect(await recordatorios(e, licencia.id)).toHaveLength(0);
     expect(await recordatorios(e, seguro.conductor)).toHaveLength(0);
+  });
+
+  it('entre dos recordatorios pasan setenta y dos horas completas, corra a la hora que corra', async () => {
+    const e = await escenario();
+    const c = await e.m.cuenta('repartidor', 'Conductor Insistido');
+    // Pedido hace tres días: queda dentro del mes durante toda la prueba.
+    await pedir(e, c.id, 'seguro', 72);
+    const envios: number[] = [];
+    // Una vuelta por hora durante diez días, empezando a las 8 de la mañana de Caracas.
+    const inicio = new Date(`${HOY}T12:00:00Z`).getTime();
+    for (let h = 0; h < 24 * 10; h++) {
+      const ahora = new Date(inicio + h * 3_600_000);
+      if (await recordarLoPedido(e.env, e.m.DB, { ahora })) envios.push(h);
+    }
+    expect(envios.length).toBeGreaterThanOrEqual(3);
+    for (let k = 1; k < envios.length; k++)
+      expect(envios[k]! - envios[k - 1]!).toBeGreaterThanOrEqual(72);
+  });
+
+  it('la foto nueva que quedó vigente calla el recordatorio; la que volvió a «repetir», no', async () => {
+    const e = await escenario();
+    const bien = await e.m.cuenta('repartidor', 'Conductor Con Cara Nueva');
+    await pedir(e, bien.id, 'cara', 90);
+    await e.m.DB.prepare(
+      "INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, estado) VALUES ('vf-bien', ?, 'cara', 'x', 'vigente')",
+    )
+      .bind(bien.id)
+      .run();
+    const mal = await e.m.cuenta('repartidor', 'Conductor Con Cara Borrosa');
+    await pedir(e, mal.id, 'cara', 90);
+    await e.m.DB.prepare(
+      "INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, estado) VALUES ('vf-mal', ?, 'cara', 'x', 'repetir')",
+    )
+      .bind(mal.id)
+      .run();
+    expect(await recordarLoPedido(e.env, e.m.DB, { ahora: DE_DIA })).toBe(1);
+    expect(await recordatorios(e, mal.id)).toHaveLength(1);
+    expect(await recordatorios(e, bien.id)).toHaveLength(0);
   });
 
   it('sale solo en la vuelta de la hora del robot, y a quien quedó en pausa le dice que vuelve a trabajar', async () => {

@@ -200,6 +200,14 @@ export const DIAS_RECORDAR_PEDIDO = 30;
 export const HORAS_RECORDAR = { desde: 8, hasta: 21 } as const;
 const MARCA_RECORDATORIO = -3;
 const sqlFecha = (d: Date) => d.toISOString().slice(0, 19).replace('T', ' ');
+/** La hora local del conductor, en minutos. Una zona mal escrita no tumba la vuelta: cae en Caracas. */
+const minutosLocales = (zona: string, ahora: Date) => {
+  try {
+    return momentoEn(zona, ahora).minutos;
+  } catch {
+    return momentoEn('America/Caracas', ahora).minutos;
+  }
+};
 
 /** Cómo se nombra cada pedido en el recordatorio (va en una lista, después de dos puntos). */
 const PEDIDOS: Record<string, { es: string; en: string }> = {
@@ -257,7 +265,7 @@ const YA_LLEGO = `(
              OR (p.clave = 'cara' AND f.paso = 'cara')
              OR (p.clave = 'licencia' AND f.paso IN ('licencia_frente', 'licencia_reverso'))
              OR (p.clave = 'seguro' AND f.paso = 'seguro')))
-  OR EXISTS (SELECT 1 FROM vehiculo_documentos d JOIN vehiculos v ON v.id = d.vehiculo_id
+  OR EXISTS (SELECT 1 FROM vehiculos v CROSS JOIN vehiculo_documentos d ON d.vehiculo_id = v.id
               WHERE v.conductor_id = p.conductor_id AND d.estado IN ('pendiente', 'aprobado')
                 AND (d.tipo = p.clave OR (p.clave = 'vehiculo' AND d.tipo IN ('foto_frente', 'foto_placa')))
                 AND (d.creado_en > p.creado_en OR d.revisado_en > p.creado_en))
@@ -281,8 +289,9 @@ export async function recordarLoPedido(
 ) {
   const ahora = o.ahora ?? new Date();
   const hoy = ahora.toISOString().slice(0, 10);
-  // La marca lleva el día (`pedido|conductor|día`): se busca por la llave, sin recorrer la tabla.
-  const desde = new Date(ahora.getTime() - (DIAS_ENTRE_RECORDATORIOS - 1) * 86_400_000)
+  // La marca lleva el día (`pedido|conductor|día`) y se busca por la llave, sin recorrer la tabla;
+  // la hora exacta del envío es la que cuenta: entre dos recordatorios pasan 72 horas completas.
+  const desde = new Date(ahora.getTime() - DIAS_ENTRE_RECORDATORIOS * 86_400_000)
     .toISOString()
     .slice(0, 10);
   const { results } = await db
@@ -290,7 +299,7 @@ export async function recordarLoPedido(
       `SELECT p.conductor_id AS id, p.clave,
               (p.bloqueo_id IS NOT NULL OR p.vence_en <= ?1) AS pausa,
               COALESCE(z.zona_horaria, 'America/Caracas') AS zona_horaria
-         FROM pedidos_reemplazo p JOIN usuarios u ON u.id = p.conductor_id
+         FROM pedidos_reemplazo p CROSS JOIN usuarios u ON u.id = p.conductor_id
          LEFT JOIN repartidores r ON r.usuario_id = u.id
          LEFT JOIN zonas z ON z.id = ${zonaRealSql()}
         WHERE p.resuelto_en IS NULL
@@ -301,15 +310,16 @@ export async function recordarLoPedido(
           AND NOT EXISTS (SELECT 1 FROM avisos_vencimiento a
                            WHERE a.dias = ${MARCA_RECORDATORIO}
                              AND a.documento_id >= 'pedido|' || p.conductor_id || '|' || ?2
-                             AND a.documento_id <= 'pedido|' || p.conductor_id || '|9')
-        ORDER BY p.creado_en LIMIT 400`,
+                             AND a.documento_id <= 'pedido|' || p.conductor_id || '|9'
+                             AND a.enviado_en > datetime(?1, '-${DIAS_ENTRE_RECORDATORIOS} days'))
+        ORDER BY p.creado_en LIMIT 2000`,
     )
     .bind(sqlFecha(ahora), desde)
     .all<{ id: string; clave: string; pausa: number; zona_horaria: string }>();
   // Un recordatorio por conductor, con todo lo que le falta; solo a quien le toca de día en su zona.
   const porConductor = new Map<string, { claves: string[]; pausa: boolean }>();
   for (const r of results) {
-    const local = momentoEn(r.zona_horaria, ahora).minutos;
+    const local = minutosLocales(r.zona_horaria, ahora);
     if (local < HORAS_RECORDAR.desde * 60 || local >= HORAS_RECORDAR.hasta * 60) continue;
     const c = porConductor.get(r.id) ?? { claves: [], pausa: false };
     c.claves.push(r.clave);
@@ -323,9 +333,9 @@ export async function recordarLoPedido(
     const marca = `pedido|${id}|${hoy}`;
     const aparto = await db
       .prepare(
-        'INSERT OR IGNORE INTO avisos_vencimiento (documento_id, dias, conductor_id) VALUES (?, ?, ?)',
+        'INSERT OR IGNORE INTO avisos_vencimiento (documento_id, dias, conductor_id, enviado_en) VALUES (?, ?, ?, ?)',
       )
-      .bind(marca, MARCA_RECORDATORIO, id)
+      .bind(marca, MARCA_RECORDATORIO, id, sqlFecha(ahora))
       .run();
     if (!aparto.meta.changes) continue;
     const claves = [...c.claves].sort();
