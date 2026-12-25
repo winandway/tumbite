@@ -173,6 +173,7 @@ import {
 import { ultimoCambioDestino } from './destinoViaje';
 import { llamadaOcultaDisponible } from './llamadaViaje';
 import { llamadaAppDelViaje } from './llamadaApp';
+import { reciboAlTerminar } from './reciboViaje';
 import { ultimoCambioRecogida } from './recogidaViaje';
 import { contarUsoDestino, contarUsoRegreso } from '../modoDestino';
 import { decidirAceptacion } from '../aceptacionVentana';
@@ -1639,6 +1640,14 @@ viajes.post(
       // cobrado en mano y se devuelve lo mismo que en el cierre.
       if (op.estado === paso.hacia && nombre === 'terminar') {
         await cobrarTerminarRepetido(c.env, db, id, u.id); // C-COBRO-SEGUNDO-PLANO
+        // C-RECIBO-SOLO-SI-LO-PIDE: si el primer «terminar» se cortó antes del recibo, sale ahora (la
+        // marca de un solo envío impide mandarlo dos veces).
+        await reciboAlTerminar(
+          c.env,
+          db,
+          (c.env.SITIO_URL ?? new URL(c.req.url).origin).replace(/\/$/, ''),
+          id,
+        ).catch((e: unknown) => console.error('viajes: recibo por correo (reintento)', id, e));
         const cobro = await cobroEnManoDeViaje(db, id);
         return c.json({
           ok: true,
@@ -1818,6 +1827,21 @@ viajes.post(
       // C-CREDITO-CONDUCTOR: si debe a Divoox, lo que ganó en la app paga primero la deuda.
       await pagarDeudaAlGanar(db, u.id);
       const enMano = (await cobroEnManoDeViaje(db, id))?.enMano ?? null;
+      // C-RECIBO-SOLO-SI-LO-PIDE: el recibo sale por correo solo si el país lo exige o el pasajero lo
+      // dejó recordado. Va aquí, con las cuentas ya cerradas (total final, regalo, saldo y lo cobrado
+      // en bolívares son los definitivos), y en segundo plano: nunca frena el cierre del viaje.
+      const envioRecibo = reciboAlTerminar(
+        c.env,
+        db,
+        (c.env.SITIO_URL ?? new URL(c.req.url).origin).replace(/\/$/, ''),
+        id,
+      ).catch((e: unknown) => console.error('viajes: recibo por correo', id, e));
+      try {
+        c.executionCtx.waitUntil(envioRecibo);
+      } catch {
+        // En pruebas y entornos sin ExecutionContext se espera la misma promesa.
+        await envioRecibo;
+      }
       // C-AJUSTE-CON-NOMBRE: cuánto de ese total era una cancelación anterior del pasajero (es de
       // Divoox). El conductor lo ve desglosado al terminar, antes de verlo en su billetera.
       const anterior = await db

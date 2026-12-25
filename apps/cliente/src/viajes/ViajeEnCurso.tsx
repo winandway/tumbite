@@ -68,6 +68,7 @@ import {
   VentanaNoTeVayas,
   useSegundosEspera,
 } from './EsperaConPuntos';
+import { PreguntaRecibo } from './ReciboEntrega';
 
 /** Lo que manda GET /datos/viajes/actual y /datos/viajes/:id. */
 export type ViajePasajero = {
@@ -1584,6 +1585,8 @@ export function ViajeEnCurso({
         </Tarjeta>
       ) : null}
       {calificado ? <Text style={{ color: C.exito, fontWeight: '700' }}>{t.gracias}</Text> : null}
+      {/* C-RECIBO-VIAJE: «¿Quieres tu recibo?» (por correo o no, gracias; se puede recordar). */}
+      {viaje.estado === 'terminado' ? <PreguntaRecibo viajeId={viaje.id} /> : null}
       {/* C-ESPERA-PUNTOS: al terminar, los puntos que ganó por esperar. */}
       {viaje.estado === 'terminado' && (viaje.esperaPuntos?.ganados ?? 0) > 0 ? (
         <Text testID="viaje-puntos-ganados" style={{ color: C.exito, fontWeight: '700' }}>

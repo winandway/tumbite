@@ -136,6 +136,7 @@ export * from './nacimientoLeido';
 export * from './crucesDocumento';
 export * from './tasaReferencia';
 export * from './regaloDivoox';
+export * from './reciboViaje';
 export * from './saldoDivoox';
 export * from './sondeo';
 export * from './preguntaCorta';
