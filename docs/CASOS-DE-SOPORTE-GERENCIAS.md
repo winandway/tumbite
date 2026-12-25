@@ -1,0 +1,120 @@
+# Casos de soporte para gerencias — diseño aprobado
+
+Aprobado por Richard el 25 dic 2026, en la sesión de control de Gerencia. Aplica a **todos los países**; arranca en **Venezuela**.
+
+> Sus palabras: «ya no aguanto más estar perdiendo el hilo de un tema… tiene que ser algo muy completo, no algo por la mitad».
+
+Origen: dos casos reales de Valencia que pidió Loriana Ortega, Gerente de Operaciones. La recarga de Omar Flores con un monto distinto (la herramienta estuvo un día parada y nadie le avisó a ella) y el retiro de Jean Castillo con la cédula mal guardada. Hoy hay tres ciudades; tiene que servir para las veinticinco de Venezuela y para Colombia.
+
+Ficha de investigación: `docs/investigaciones-rea/2026-12-25-casos-soporte-gerencias.md`. Candado: C-CASOS-SOPORTE.
+
+## Qué se copia del mercado
+
+- Dos capas de nota: la respuesta pública y la nota interna que no manda correo (Zendesk, Jira, Freshdesk).
+- Estados cortos, y la respuesta de quien pidió devuelve el caso al equipo (Zendesk, Intercom).
+- El número del caso en el asunto, más una clave opaca en la dirección de respuesta y las cabeceras del hilo (Zendesk, Salesforce).
+- Respuestas guardadas a partir de casos resueltos (macros y base de conocimiento).
+
+Es nuestro, no del mercado: el formato `C-214`, el código de la persona por ciudad y la alarma de 24 horas.
+
+## Las piezas
+
+### 1. Código de la persona (`VAL-1`)
+
+- Lo llevan el Gerente de Zona, el Gerente de Operaciones y el Fleet Partner.
+- Tres letras de la ciudad (`codigoCiudad` de la zona, la misma pieza del ID de conductores) y un número en orden por ciudad. Un solo contador por ciudad para los tres cargos.
+- Nunca se repite ni se reutiliza: el contador solo sube, y el código de quien deja el cargo no vuelve a darse.
+- Tabla `soporte_personas`. Se asigna solo: a los que ya existen (una pasada del reloj, en orden de antigüedad) y a los nuevos (la misma pasada y al abrir su panel).
+- Se ve en el panel de la persona y en el superadmin.
+
+### 2. Número de caso (`C-214`)
+
+- Un contador único para toda la empresa (tabla `contadores`, clave `caso_soporte`).
+- Va en el asunto de cada correo: `[C-214] …`.
+- La respuesta cae en su caso sin escribir el número, por tres vías, de más segura a menos: la dirección de respuesta `support+s<clave>@divoox.com` (clave opaca derivada del caso), las cabeceras del hilo, y el número en el asunto. Las dos últimas solo valen si el remitente es la persona del caso.
+
+### 3. El caso
+
+Tabla `casos_soporte`: quién lo pidió (su código), ciudad y país, afectado (conductor, cliente o comercio), tipo (recarga, retiro, verificación, acceso, viaje, otro), urgencia (normal, alta), quién lo lleva, estado y resumen de una línea.
+
+Estados: **recibido → en proceso → esperando al Gerente → resuelto**. La respuesta del Gerente a un caso que lo esperaba lo devuelve a «en proceso». La respuesta a un caso resuelto hace menos de siete días lo reabre; pasado ese plazo abre uno nuevo enlazado.
+
+Bitácora en **dos tablas separadas**:
+
+- `casos_soporte_publico`: lo que el Gerente ve, en palabras sencillas. Cada nota lleva cuatro partes: qué entendimos, qué se hizo, qué falta y qué debe hacer él.
+- `casos_soporte_interno`: la nota técnica. Nunca sale del equipo.
+
+El código que arma correos, el panel del Gerente y lo que lee Camila solo conoce la tabla pública. Hay una prueba que lo exige archivo por archivo, y otra que siembra una palabra trampa en la capa interna y comprueba que no aparece en ningún correo, en ninguna respuesta del panel del Gerente ni en lo que Camila recibe.
+
+### 4. Puerta para las sesiones de trabajo
+
+- Rutas `/datos/casos-soporte/puerta/*`, con el token `CASOS_SOPORTE_TOKEN` (comparación en tiempo constante y tope de intentos). Sin el token configurado la puerta está cerrada.
+- Guion `scripts/casos/caso.mjs`, que lee el token de `~/.config/tumbite/casos-soporte-token`:
+  `abrir`, `anotar`, `estado`, `cerrar`, `ver`, `buscar`. Una orden por acción.
+- Cada escritura lleva quién la hizo (`--quien`), y queda en la bitácora.
+- Regla en `CLAUDE.md`: cuando Richard nombra un código de persona o un número de caso, la sesión anota en ese caso sola.
+
+### 5. Correos
+
+- Uno en cada cambio de estado: recibido, avance, qué necesitamos de ti y resuelto.
+- Con `enviarCorreo` y la plantilla de siempre, remitente de soporte, en el idioma de la persona. Pasa por el cupo de correo: tipo `normal`, que se aplaza si el día va lleno, nunca se pierde.
+- Al cerrar, aviso al tercero afectado cuando corresponde, por el canal que ya usa (la campana de su app y, si lo tiene confirmado, su correo). Solo dice que su caso quedó resuelto y qué cambió para él.
+
+### 6. Camila contesta sobre los casos
+
+Cuando un Gerente responde el correo o pregunta, Camila dice en qué punto va usando solo la capa pública. Buscador con cinco puertas, de exacta a amplia:
+
+1. Número de caso.
+2. Código de la persona: sus abiertos y sus últimos cerrados.
+3. Afectado por nombre, celular o últimos números de la cédula.
+4. Etiqueta de tipo.
+5. Parecido de texto contra las soluciones aprendidas: las tres más cercanas.
+
+Lee primero los resúmenes de una línea y abre solo la bitácora que sirve.
+
+### 7. Consultas por dentro
+
+De solo lectura y limitadas a las ciudades de ese Gerente (`zonasDeSoporte`):
+
+- Identidad y verificación: estado de cédula, cara y licencia; qué se pidió de nuevo y por qué.
+- Documentos e imágenes: qué falta, cuál se rechazó, placa y seguro.
+- Saldo, crédito y recargas, incluido por qué no recibe viajes.
+- Retiros: estado, plazo y datos que no cuadran.
+- Viajes: qué pasó, cancelaciones, cargos y alertas.
+- Cuenta y acceso: por qué no se conecta, versión de la app, permisos y celular.
+
+Límites, cada uno con su prueba en rojo:
+
+- Nunca manda una foto ni una cédula completa: dice el estado y enlaza a la ficha en el panel.
+- No mueve dinero ni aprueba identidades.
+- Un Gerente no obtiene datos de otra zona.
+- Lo que no resuelve lo pasa al equipo con la ficha ya armada (abre el caso).
+
+### 8. Aprendizaje, montado sobre C-CAMILA-PROBLEMAS
+
+- Cada caso cerrado guarda problema, causa, solución y el correo que funcionó (en el caso) y se anota en `camila_problemas` con el papel nuevo **`gerente`**.
+- Un caso igual a uno resuelto lo contesta Camila sola: el procedimiento aprobado más los datos reales de esa persona, leídos en el momento con las consultas del punto 7. La solución guardada nunca lleva datos de nadie.
+- Una corrección del equipo a una respuesta suya queda como regla nueva (`aprobarSolucion`).
+- Un problema que se repite tres veces sube solo a la fila para arreglarlo de raíz: sale en la bandeja de problemas repetidos y, además, abre un aviso al equipo.
+
+Diferencia con los demás papeles, que pide firma del dueño del módulo: para el papel `gerente` sí se aprenden temas de recargas, retiros y verificación, porque eso es justo lo que atiende una gerencia. Sigue igual todo lo demás: nada se usa sin aprobación de una persona del equipo, nada guarda datos personales ni montos, y una solución es de su país. Para clientes, conductores y comercios no cambia nada.
+
+### 9. Pantallas
+
+- Superadmin: «Casos» dentro de Operación, con lista por ciudad, cuánto lleva cada uno sin moverse y buscador. Cada caso es una tarjeta con sus botones dentro.
+- Panel del Gerente: «Mis casos», con su historial y su código arriba.
+- Ficha de cada conductor, cliente o comercio: los casos que ha tenido.
+- Alarma: un caso abierto sin movimiento por 24 horas avisa al equipo (correo y campana) y sale en rojo. Esperar al Gerente también cuenta: se le recuerda a él y se avisa al equipo.
+
+### 10. Carga inicial
+
+Por la puerta nueva, nunca a mano en la base: los dos casos de Loriana Ortega y los de `docs/CASOS-DE-GERENTES.md`.
+
+## Qué queda fuera, dicho claro
+
+- Camila no ejecuta acciones sobre cuentas desde un caso. Solo lee y explica.
+- El Fleet Partner solo ve casos de conductores de su flota.
+
+## Hecho significa
+
+Loriana recibe un correo con su número de caso, responde, y Camila le contesta el estado real. Y desde una sesión se abre, se anota y se cierra un caso con una orden.
