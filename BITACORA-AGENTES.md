@@ -1,3 +1,4 @@
+2026-12-25 · revisor-calidad · «Casos» en el menú y pantallas de casos, segunda vuelta, revisado hasta f9023bd300e · APROBADO · firma en el papel superadmin-armazon
 2026-12-25 · revisor-calidad · revisión de «Casos» en el menú y de las pantallas (c3a341a8789) · DEVUELTO, sin firma · papel superadmin-armazon
 2026-12-25 · revisor-calidad · firma del dueño de camila al gancho de casos de soporte, revisado hasta 1a64080113c · APROBADO · cb50d63a818
 2026-12-25 · desarrollador · C-CASOS-SOPORTE, pantallas del panel en dos vueltas (capturas, casos de la ciudad, otra dirección; Casos, Lo aprendido, Mis casos del Gerente y del Fleet Partner, fichas y contador del menú), todos los países; pruebas puntuales, tipos y lint en verde, sin batería completa ni navegador · a medias: falta la revisión · sin commit

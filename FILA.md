@@ -19,8 +19,8 @@
 
 ## Casos de soporte para gerencias, pantallas del panel (25 dic 2026, C-CASOS-SOPORTE) — todos los países
 
-- [ ] [para: desarrollador] Casos de soporte: la guía manda al Fleet Partner a una pestaña que no tiene, promete reabrir después de siete días y «Mis casos» firma «Tú» notas ajenas (hallazgos en `docs/autorizaciones/2026-12-25-superadmin-armazon-casos-soporte.md`).
-- [ ] [para: revisor-calidad] Revisar las pantallas del panel en `fase-casos-soporte-25dic` (Casos, Lo aprendido, Mis casos, fichas y contador del menú) antes de publicar.
+- [x] [para: desarrollador] Casos de soporte: la guía manda al Fleet Partner a una pestaña que no tiene, promete reabrir después de siete días y «Mis casos» firma «Tú» notas ajenas (hallazgos en `docs/autorizaciones/2026-12-25-superadmin-armazon-casos-soporte.md`).
+- [x] [para: revisor-calidad] Revisar las pantallas del panel en `fase-casos-soporte-25dic` (Casos, Lo aprendido, Mis casos, fichas y contador del menú) antes de publicar.
 
 ## Cupo de correo nacional devuelto (24 dic 2026, C-CORREO-CUPO-NACIONAL) — Venezuela · rama `fase-pendientes-corte-25dic`
 
