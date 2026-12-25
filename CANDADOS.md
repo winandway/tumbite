@@ -574,6 +574,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FICHA-GERENTE-LIMPIA](docs/candados/C-FICHA-GERENTE-LIMPIA.md) · C-FICHA-GERENTE-LIMPIA (8 dic 2026) — todos los países
 - [C-FICHA-HABILITACION-VERDAD](docs/candados/C-FICHA-HABILITACION-VERDAD.md) · C-FICHA-HABILITACION-VERDAD · «Habilitado» dice lo que falta y cada botón sale solo cuando sirve (Richard, 25 nov 2026) — todos los países · servidor y panel
 - [C-FICHA-LIVIANA](docs/candados/C-FICHA-LIVIANA.md) · C-FICHA-LIVIANA · La ficha del conductor no baja fotos que no se ven (24 dic 2026, Richard) — todos los países · panel
+- [C-FICHA-MINIATURAS](docs/candados/C-FICHA-MINIATURAS.md) · C-FICHA-MINIATURAS (25 dic 2026, Richard: «Sí, miniaturas») — todos los países · servidor y panel
 - [C-FICHA-OPERACION](docs/candados/C-FICHA-OPERACION.md) · C-FICHA-OPERACION y C-TIEMPOS-OPERACION: la ficha del pedido y la del viaje, con tiempos, fotos y cierre (15 nov 2026, pedido de Richard) — todos los países
 - [C-FICHA-REAL](docs/candados/C-FICHA-REAL.md) · C-FICHA-REAL, C-GANANCIAS-COHERENTES y la privacidad al día · Tercera auditoría de Google Play (18 nov 2026) — todos los países
 - [C-FICHA-SIN-CONTRADICCION](docs/candados/C-FICHA-SIN-CONTRADICCION.md) · C-FICHA-SIN-CONTRADICCION: el estado de la ficha sale de la regla del reparto y dice qué falta (21 nov 2026, ficha del primer líder de El Vigía) — todos los países

@@ -1,3 +1,4 @@
+import { fotoPedida, guardarMiniDoc, pideMini } from '../miniDocumento';
 import { asegurarMarcaIphone } from '../rastro';
 import { revisarSubida } from '../revisarSubida';
 import { traerSaldoAlPaisActual } from '../saldoSigueAlConductor';
@@ -935,7 +936,8 @@ conductorPapeles.get('/admin/papeles-conductor/:id/archivo', async (c) => {
     .prepare('SELECT clave FROM conductor_documentos WHERE id = ?')
     .bind(c.req.param('id'))
     .first<{ clave: string }>();
-  const obj = d && c.env.BUCKET ? await c.env.BUCKET.get(d.clave) : null;
+  // C-FICHA-MINIATURAS: «?mini=1» entrega la copia de tarjeta, si ya existe.
+  const obj = await fotoPedida(c.env.BUCKET, d?.clave, pideMini(c));
   if (!obj) throw new ErrorDatos('No encontramos ese documento.', undefined, 404);
   return new Response(obj.body, {
     headers: {
@@ -943,6 +945,17 @@ conductorPapeles.get('/admin/papeles-conductor/:id/archivo', async (c) => {
       'cache-control': 'private, no-store',
     },
   });
+});
+
+/** C-FICHA-MINIATURAS: el navegador del equipo deja la copia de tarjeta de ese papel (una vez). */
+conductorPapeles.post('/admin/papeles-conductor/:id/miniatura', async (c) => {
+  exigir(c, 'admin');
+  const d = await base(c)
+    .prepare('SELECT clave FROM conductor_documentos WHERE id = ?')
+    .bind(c.req.param('id'))
+    .first<{ clave: string }>();
+  const bytes = new Uint8Array(await c.req.arrayBuffer());
+  return c.json(await guardarMiniDoc(c.env.BUCKET, d?.clave, bytes), 201);
 });
 
 conductorPapeles.put('/admin/papeles-conductor/:id', async (c) => {

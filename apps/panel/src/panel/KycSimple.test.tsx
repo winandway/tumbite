@@ -560,7 +560,11 @@ describe('Documentos de la ficha por zona', () => {
         expect(botones).toHaveLength(3);
         const prefijo = gerente ? '/datos/agent/admin/' : '/datos/admin/';
         for (const [i, ruta] of rutas.entries()) {
-          expect(botones[i]?.querySelector('img')).toHaveAttribute('src', prefijo + ruta);
+          // C-FICHA-MINIATURAS: la tarjeta pide la copia liviana; la lupa, el original.
+          expect(botones[i]?.querySelector('img')).toHaveAttribute(
+            'src',
+            `${prefijo}${ruta}?mini=1`,
+          );
         }
         await userEvent.click(botones[0] as HTMLButtonElement);
         const lupa = await screen.findByRole('dialog');
