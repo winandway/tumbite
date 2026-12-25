@@ -21,6 +21,19 @@
 
 - [x] (ad2c5a6f055) [para: desarrollador] Camila, atajos repetidos (todos los países): segunda vuelta (4073f19d216): botón en inglés «Cancel ride», línea de «Emergencia», código del viaje fuera del atajo, viaje programado o fijo fuera de cancelar.
 
+## Auditoría de ubicación del 25 dic 2026 (Driver Android, todos los países)
+
+Detalle en `docs/investigaciones-rea/2026-12-24-ubicacion-que-no-se-pierde.md`, sección 9. Van en la próxima versión de Driver, con prueba en rojo cada uno.
+
+- [ ] Sesión ilegible no apaga el rastreo (distinguir «sin token» de «no pude leer»).
+- [ ] `iniciarUbicacionFondo`: mirar `AppState` justo antes de detener, candado y reintento.
+- [ ] Reloj adelantado: edad con reloj monotónico; `lecturaVieja` no cuenta como enviado y se avisa.
+- [ ] Tope del envío en fondo por debajo de 15 s.
+- [ ] El pulso vuelve a pedir ubicaciones y guarda el resultado.
+- [ ] La cola suelta el lote también con 400 y 413.
+- [ ] Cartel «Tu ubicación no se está actualizando»: decir la causa real (batería, permiso) y llevar al ajuste.
+- [ ] Conexión bloqueada sin «Permitir todo el tiempo» y sin exención de batería; telemetría de cada corte.
+
 ## Prueba en teléfono real del 24 dic 2026 (Richard, Xiaomi de pruebas) — lo que quedó anotado [sesión: Driver R8]
 
 - [ ] [para: desarrollador] App del CLIENTE: repasarla en el teléfono real igual que Driver y Merchant (Richard, 24 dic: «no hemos revisado la aplicación de los clientes… lo dejamos pendiente para después»). Incluye apagar la copia de seguridad de Android si corta algo y medir R8.
