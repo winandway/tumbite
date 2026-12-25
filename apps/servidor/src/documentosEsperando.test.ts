@@ -16,6 +16,8 @@ import {
  */
 async function escenario() {
   const m = mundo({}, { host: 'staging.tumbite.com' });
+  // La primera cuenta deja la base de pruebas con todas sus columnas, como la de producción.
+  await m.cuenta('admin', 'Equipo Divoox');
   const env = { DB: m.DB, ...m.extra } as unknown as Env;
   let n = 0;
   /** Un conductor con un documento de su vehículo subido hace `horas`. */
@@ -78,6 +80,49 @@ describe('C-DOCUMENTOS-ESPERANDO: qué cuenta como documento esperando', () => {
     expect(r.porTipo).toEqual({ foto_lado: 1, seguro: 1 });
     expect(r.masViejo).toMatch(/^\d{4}-\d{2}-\d{2}/);
   });
+
+  it('cuenta lo mismo que la cola: la foto en «repetir» no, el pedido de otra pieza sí, el vehículo rechazado sí', async () => {
+    const e = await escenario();
+    // La foto del seguro quedó en «repetir» sin pedido abierto: le toca al conductor.
+    const repetir = await e.documento('Conductor En Repetir', 'seguro', 90);
+    await e.m.DB.prepare(
+      "INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, estado) VALUES ('vf-1', ?, 'seguro', 'x', 'repetir')",
+    )
+      .bind(repetir.conductor)
+      .run();
+    expect((await documentosEsperando(e.m.DB)).documentos).toBe(0);
+    // Se le pidió OTRA pieza: el seguro sigue por decidir.
+    const otra = await e.documento('Conductor Otra Pieza', 'seguro', 90);
+    await e.m.DB.prepare(
+      "INSERT INTO pedidos_reemplazo (id, conductor_id, clave, motivo, vence_en) VALUES ('pr-2', ?, 'foto_interior', 'oscura', datetime('now', '+3 days'))",
+    )
+      .bind(otra.conductor)
+      .run();
+    expect((await documentosEsperando(e.m.DB)).documentos).toBe(1);
+    // Vehículo rechazado con un seguro nuevo: la cola lo muestra, el aviso también.
+    const rechazado = await e.documento('Conductor Rechazado', 'seguro', 90);
+    await e.m.DB.prepare("UPDATE vehiculos SET estado = 'rechazado' WHERE conductor_id = ?")
+      .bind(rechazado.conductor)
+      .run();
+    expect((await documentosEsperando(e.m.DB)).documentos).toBe(2);
+  });
+
+  it('dice en qué pestaña está cada conductor: cuentas nuevas o documentos por revisar', async () => {
+    const e = await escenario();
+    await e.documento('Conductor Nuevo', 'seguro', 60);
+    const activo = await e.documento('Conductor Que Ya Trabajaba', 'seguro', 70);
+    await e.m.DB.prepare(
+      `INSERT INTO repartidores (usuario_id, activacion_avisada_en) VALUES (?, datetime('now', '-20 days'))
+       ON CONFLICT(usuario_id) DO UPDATE SET activacion_avisada_en = excluded.activacion_avisada_en`,
+    )
+      .bind(activo.conductor)
+      .run();
+    const r = await documentosEsperando(e.m.DB);
+    expect(r).toMatchObject({ conductores: 2, enCuentasNuevas: 1, enPorRevisar: 1 });
+    const t = textoEquipo(r, 'https://divoox.com').texto;
+    expect(t).toContain('En «Cuentas nuevas»: 1 conductor.');
+    expect(t).toContain('En «Documentos por revisar»: 1 conductor.');
+  });
 });
 
 describe('C-DOCUMENTOS-ESPERANDO: los avisos', () => {
@@ -92,6 +137,7 @@ describe('C-DOCUMENTOS-ESPERANDO: los avisos', () => {
     expect(await e.correr(hoy)).toMatchObject({ equipo: 0, conductores: 0 });
     expect(e.correos).toHaveLength(1);
     expect(e.correos[0]!.asunto).toContain('1 documento');
+    expect(e.correos[0]!.texto).toContain('«Cuentas nuevas»');
     expect(e.correos[0]!.texto).toContain('«Más tiempo esperando»');
     expect(e.correos[0]!.texto).toContain('/panel/verifications');
     // Ni el nombre ni la placa de nadie viajan en el correo.
@@ -116,6 +162,21 @@ describe('C-DOCUMENTOS-ESPERANDO: los avisos', () => {
     expect(a[0]!.cuerpo_es).toContain('No tienes que enviar nada más');
   });
 
+  it('con varios documentos viejos recibe un solo aviso, y lo de hace meses no avisa al conductor', async () => {
+    const e = await escenario();
+    const d = await e.documento('Conductor Con Dos', 'seguro', 60);
+    await e.m.DB.prepare(
+      "INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado, creado_en) VALUES ('vd-extra', 'veh-1', 'registro', 'x', 'pendiente', datetime('now', '-50 hours'))",
+    ).run();
+    const viejo = await e.documento('Conductor De Hace Meses', 'seguro', 24 * 90);
+    expect(await e.correr()).toMatchObject({ equipo: 1, conductores: 1 });
+    await e.correr(new Date(Date.now() + 86_400_000));
+    expect(await e.avisos(d.conductor)).toHaveLength(1);
+    expect(await e.avisos(viejo.conductor)).toHaveLength(0);
+    // El equipo sí lo cuenta: sigue esperando su decisión.
+    expect((await documentosEsperando(e.m.DB)).documentos).toBe(3);
+  });
+
   it('si el correo no sale, se vuelve a intentar en la siguiente vuelta', async () => {
     const e = await escenario();
     await e.documento('Conductor Viejo', 'seguro', 60);
@@ -137,6 +198,8 @@ describe('C-DOCUMENTOS-ESPERANDO: los avisos', () => {
       {
         documentos: 3,
         conductores: 2,
+        enCuentasNuevas: 2,
+        enPorRevisar: 0,
         masViejo: '2026-12-14 10:00:00',
         porTipo: { seguro: 2, foto_lado: 1 },
       },

@@ -1,3 +1,4 @@
+2026-12-24 · revisor-calidad · revisé 09feebf9f5e (C-DOCUMENTOS-ESPERANDO) · DEVUELTO (falló) · 09feebf9f5e
 2026-12-24 · revisor-calidad · Atajos repetidos de Camila APROBADO como dueño, 595 pruebas de Camila, typecheck y lint limpios; falta la verificación completa en la nube · ok · ad2c5a6f055
 
 2026-12-24 · revisor-calidad · Atajos repetidos de Camila, segunda revisión DEVUELTO por botón en inglés errado, código del viaje y seguridad sin línea de emergencia · falló · 4073f19d216

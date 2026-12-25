@@ -4,6 +4,7 @@
 > El gancho de la fábrica (`scripts/fabrica/seguir.sh`) no deja que la sesión se quede parada
 > mientras quede un `- [ ] [para: desarrollador] Rehacer el reporte de fallo de Camila como conversación conducida por el modelo (esquema JSON plano por turno, el código elige la casilla que falta, guion fijo como respaldo, captura como borrador con miniatura, memoria de quien vuelve, ficha del caso en el superadmin). Decisión y pruebas de aceptación en `docs/investigaciones-rea/2026-11-19-reporte-de-fallo-conversado.md`. No adoptar Chatwoot. Todos los países.
 
+- [ ] [para: desarrollador] C-DOCUMENTOS-ESPERANDO devuelto (09feebf9f5e): documentosEsperando.ts debe contar y avisar con el mismo criterio de la cola (foto en «repetir», pedido por pieza, vehículo rechazado) y el correo debe mandar a la pestaña correcta («Cuentas nuevas» o «Documentos por revisar»), cada arreglo con su prueba en rojo.
 - [ ]` aquí: le devuelve el siguiente punto.
 
 > - `[ ]` por hacer · `[x]` hecho (con commit) · `[!]` trabado por Richard (la razón al lado).
