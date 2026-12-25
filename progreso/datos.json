@@ -1,9 +1,17 @@
 {
-  "actualizado": "2026-12-24T23:04:23Z",
+  "actualizado": "2026-12-25T02:33:27Z",
   "version": "3e6bf90",
-  "ahora": "Driver 0.1.192 está enviado a Google Play y espera su revisión: lleva el arreglo del corte de ubicación con la pantalla apagada y el optimizador que Google exige. Merchant, con el pedido nuevo arriba y la confirmación al cancelar, está compilado y con el auditor de tiendas.",
-  "proximo": "Subir Merchant a Google Play, corregir dos detalles de la billetera de Driver vistos en la prueba y construir la billetera de Merchant, empezando por Venezuela.",
+  "ahora": "Ubicación de los conductores: se hallaron y corrigieron dos causas del corte. Una va en Driver 0.1.192, ya en Google Play. La otra era un aviso del servidor que apagaba el rastreo: quedó apagado y publicado. Merchant 0.1.47 espera la revisión de Google.",
+  "proximo": "Medir cuántos conductores conectados siguen con la ubicación atrasada y preparar la versión de Driver que no deja conectarse sin los permisos de ubicación y batería, con registro del motivo de cada corte.",
   "esperando": [
+    {
+      "id": "documentos-vehiculo-48-horas",
+      "prioridad": "alta",
+      "numero": 65,
+      "titulo": "Documentos de vehículo que esperan días: falta tu frase para construir el aviso",
+      "para": "El análisis de Camila mostró que el problema más repetido es el conductor que espera días por la revisión de un documento de su vehículo. En producción había diez pólizas de seguro esperando hace más de dos días. El aviso automático cae en dos módulos congelados. Responde a Claude con estas palabras exactas: «autorizo romper el congelamiento de verificaciones» y «autorizo romper el congelamiento de avisos».",
+      "destraba": "Un aviso repetido al equipo por cada documento con más de dos días sin decidir, un «seguimos revisando» al conductor y la cola con lo más viejo a la vista."
+    },
     {
       "id": "arquitectura-acceso-global-colombia",
       "prioridad": "alta",
@@ -27,14 +35,6 @@
       "para": "La rama con los arreglos de la mudanza, el perfil de Colombia y el ensayo de Santa Marta está subida y probada. Falta tu sí para tres cosas, por separado: llevarla a main en el próximo tren, hacer el primer corte real de Carabobo, y abrir el piloto privado de Colombia.",
       "destraba": "Que Venezuela empiece a repartirse en sus 25 bases y que Santa Marta pueda recibir su primer viaje real.",
       "numero": 62
-    },
-    {
-      "id": "optimizacion-integral-autorizar",
-      "prioridad": "alta",
-      "titulo": "Autorizar que la optimización integral entre a producción",
-      "para": "La rama trae la ficha del conductor más liviana, botones que responden en el mismo toque y cuatro arreglos de seguridad, todo con sus pruebas. Pediste que nada toque producción sin tu autorización. Si estás de acuerdo, responde a Claude: «autorizo la optimización integral a producción». El informe completo está en tu carpeta de Entregas.",
-      "numero": 59,
-      "destraba": "Que la rama entre en el próximo tren, y después compilar Driver y Merchant con los botones nuevos."
     },
     {
       "id": "driver-tres-fotos-android",
@@ -490,12 +490,12 @@
       "destraba": "Cerrar bien ese reclamo."
     },
     {
-      "id": "camila-problemas-repetidos",
+      "id": "pin-gerente-firma-billetera",
       "prioridad": "alta",
-      "titulo": "Autorizar el salto de Camila: problemas repetidos y aprendizaje de soluciones",
-      "para": "Camila es un módulo congelado y su dueño contestó que esto puede esperar a la versión estable. Si lo quieres ahora, responde a Claude con estas palabras exactas: «autorizo romper el congelamiento de camila». Si prefieres esperar, no hagas nada: ya quedó en la lista de después de la 1.0.",
-      "numero": 58,
-      "destraba": "Construir la lista de problemas repetidos por país y tipo de usuario, y que Camila conteste con las soluciones que el equipo apruebe."
+      "numero": 63,
+      "titulo": "Firmar el arreglo del PIN del Gerente (toca la billetera)",
+      "para": "El PIN que el Gerente escribe antes de pagar o vender saldo no respetaba su tope de cinco equivocados cuando llegaban muchos intentos a la vez. Ya está arreglado y probado en su propia rama, y el dueño de la billetera lo revisó. Como la billetera es un módulo congelado de riesgo alto, falta tu firma. Responde a Claude: «apruebo el arreglo del PIN del Gerente».",
+      "destraba": "Que el arreglo entre a producción en el próximo tren y el tope del PIN se cumpla siempre."
     }
   ],
   "terceros": [
@@ -675,6 +675,51 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Arquitectura por estado: cerrados los pendientes antes del primer corte",
+      "texto": "Se cerró toda la lista que quedaba antes de mudar el primer estado, cada punto con su prueba y su candado. Lo más importante: se halló y se corrigió un fallo que, al devolver un estado a la base central, habría pisado registros de otras personas sin que la verificación lo notara. También quedaron resueltos el cupo de correo, las marcas del equipo, los casos de dinero, la tanda de confirmar celular, el medidor de bases, la encuesta de precios del Gerente y el aviso de corte en las apps. Son pruebas locales con datos de ensayo: ningún estado está encendido y ninguna cuenta real se movió. La rama espera su verificación en la nube para ir en el próximo tren."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Optimización integral: publicada en producción y medida en vivo",
+      "texto": "La web y el servidor ya llevan la optimización: la foto de la cabecera de la ficha pasó de 336 KB a 2 KB y ya no se ve cortada, los botones del panel marcan el toque y los seis cierres de seguridad están activos. Medido en vivo, el peso total de la ficha bajó poco (de 9,9 a 9,0 MB): la bajada grande llega con miniaturas de documentos, que es lo siguiente. Los botones nuevos de Driver y Merchant viajan en la próxima versión de cada app, cuando Google termine la revisión en curso."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Camila, problemas repetidos: en vivo y analizando las conversaciones reales",
+      "texto": "Entró a producción con tu frase. Camila revisa sola las conversaciones cerradas de WhatsApp, correo y tickets, de a seis cada cinco minutos, y arma la lista de problemas repetidos por país y tipo de usuario en la pestaña nueva del panel. Primer resultado: lo que más se repite es el conductor que espera días por un documento de su vehículo. Le siguen: no saber pedir un taxi, el código que la app no acepta, cómo se paga la moto y no encontrar la app para recibir pedidos. Camila ya tiene construidos los atajos para contestar cuatro de esos casos; van en el próximo tren. Todos los países."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Cambiar el número de celular: construido y revisado, espera su lugar en el tren",
+      "texto": "Auditoría del celular de la cuenta: quien ya lo tenía confirmado no podía cambiarlo solo, y guardar el perfil lo cambiaba sin código. Ahora hay «Cambiar número de celular» en Configuración: se escribe el número nuevo y la contraseña, y el número nuevo se confirma con su código. Vale para clientes, conductores y comercios, en todos los países. Pasó las pruebas y el recorrido en pantalla en español y en inglés. Todavía no está en producción: entra con el próximo tren. La app de comercios necesita una versión nueva, que sale cuando Google termine la revisión en curso."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Optimización autorizada por Richard: tren verificado en verde, espera el turno de main",
+      "texto": "Richard autorizó publicar la optimización. Se armó el tren sobre lo último de main y pasó la verificación completa en la nube. Todavía no está en producción: el turno para subir lo tiene la otra computadora, con un arreglo de feriados de la tasa que va primero."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Hallada una causa de fondo de la ubicación perdida",
+      "texto": "Una investigación sobre nuestra propia app mostró que el aviso que el servidor mandaba para revivir el rastreo terminaba apagándolo. Ese aviso quedó apagado y publicado para todos los conductores, sin necesidad de actualizar. La corrección dentro de la app sale en la próxima versión. Queda medir el efecto en las próximas horas."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Camila: problemas repetidos, construido y probado en pruebas",
+      "texto": "Camila ya agrupa las conversaciones cerradas de WhatsApp, correo y tickets por problema, país y tipo de usuario, y propone la solución que dio el equipo para que una persona la apruebe. Probado de punta a punta con el modelo real: la usó por la web, por WhatsApp y por correo; no la dio a otro país ni a un caso de dinero, y lo aprendido salió sin datos de nadie. Todavía no está en vivo: falta la frase completa de Richard para la compuerta del congelamiento (Progreso 58)."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Recargas: la gerencia podrá anotar el monto que llegó de verdad",
+      "texto": "Caso de Valencia: un conductor pagó de más en una recarga y el panel no dejaba corregir el monto. La herramienta ya está construida y revisada por calidad y tesorería; sube en el próximo tren y todavía no está en vivo. Regla nueva: lo que pide un Gerente se resuelve de raíz, con su herramienta en el panel."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Optimización integral: la rama pasó la verificación completa y el PIN del Gerente quedó listo para firma",
+      "texto": "La rama de la optimización (ficha más liviana, botones que responden al toque y seis cierres de seguridad) pasó en verde toda la verificación en la nube. El arreglo del PIN del Gerente quedó en su propia rama, revisado por el dueño de la billetera, con ocho pruebas nuevas. Nada de esto está en producción: espera la autorización de Richard."
+    },
     {
       "fecha": "2026-12-24",
       "titulo": "Arquitectura internacional: Venezuela por estados, Global y Colombia, en su rama",
@@ -2141,5 +2186,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 63
+  "siguienteProgreso": 66
 }
