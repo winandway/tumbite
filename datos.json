@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-25T04:19:48Z",
+  "actualizado": "2026-12-25T07:13:09Z",
   "version": "3e6bf90",
   "ahora": "Ubicación de los conductores: se hallaron y corrigieron dos causas del corte. Una va en Driver 0.1.192, ya en Google Play. La otra era un aviso del servidor que apagaba el rastreo: quedó apagado y publicado. Merchant 0.1.47 espera la revisión de Google.",
   "proximo": "Medir cuántos conductores conectados siguen con la ubicación atrasada y preparar la versión de Driver que no deja conectarse sin los permisos de ubicación y batería, con registro del motivo de cada corte.",
@@ -488,14 +488,6 @@
       "para": "La app decía que vencía el 6 de enero y se retiró el 13 de diciembre, cuando terminó esa promoción. Responde a Claude: «devuelve el regalo» o «déjalo así».",
       "numero": 55,
       "destraba": "Cerrar bien ese reclamo."
-    },
-    {
-      "id": "pin-gerente-firma-billetera",
-      "prioridad": "alta",
-      "numero": 63,
-      "titulo": "Firmar el arreglo del PIN del Gerente (toca la billetera)",
-      "para": "El PIN que el Gerente escribe antes de pagar o vender saldo no respetaba su tope de cinco equivocados cuando llegaban muchos intentos a la vez. Ya está arreglado y probado en su propia rama, y el dueño de la billetera lo revisó. Como la billetera es un módulo congelado de riesgo alto, falta tu firma. Responde a Claude: «apruebo el arreglo del PIN del Gerente».",
-      "destraba": "Que el arreglo entre a producción en el próximo tren y el tope del PIN se cumpla siempre."
     }
   ],
   "terceros": [
@@ -675,6 +667,16 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-25",
+      "titulo": "PIN del Gerente: el tope de intentos se cumple siempre",
+      "texto": "Con la firma de Richard, el PIN del Gerente de Zona y el de su Gerente de Operaciones ahora cuentan cada intento antes de comparar: una ráfaga de intentos a la vez ya no pasa del tope. De camino se encontró por qué ningún cambio podía subir desde la medianoche: una prueba tenía escrita la fecha 25 de diciembre de 2026 y ese día cerraba el restaurante de prueba. La fecha ahora se calcula y quedó un candado para que no se repita."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Arquitectura por estado: los pendientes antes del primer corte ya están en producción",
+      "texto": "Con el sí de Richard (Progreso 66) subieron a producción los arreglos que faltaban antes de mudar el primer estado de Venezuela: la numeración propia de cada estado, las marcas y los casos de dinero que viajan con la cuenta, el cupo de correo nacional y el aviso amable durante un corte. Todo sigue apagado: ningún estado está encendido y ninguna cuenta real se movió. De paso entró el arreglo de una prueba que cerraba el restaurante de ensayo el día de Navidad y frenaba todas las publicaciones de hoy."
+    },
     {
       "fecha": "2026-12-25",
       "titulo": "Ficha del conductor: de 7 megas de fotos a menos de uno",
@@ -2191,5 +2193,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 66
+  "siguienteProgreso": 67
 }
