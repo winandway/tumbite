@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-25T00:13:21Z",
+  "actualizado": "2026-12-25T01:12:58Z",
   "version": "3e6bf90",
   "ahora": "Ubicación de los conductores: se hallaron y corrigieron dos causas del corte. Una va en Driver 0.1.192, ya en Google Play. La otra era un aviso del servidor que apagaba el rastreo: quedó apagado y publicado. Merchant 0.1.47 espera la revisión de Google.",
   "proximo": "Medir cuántos conductores conectados siguen con la ubicación atrasada y preparar la versión de Driver que no deja conectarse sin los permisos de ubicación y batería, con registro del motivo de cada corte.",
@@ -27,14 +27,6 @@
       "para": "La rama con los arreglos de la mudanza, el perfil de Colombia y el ensayo de Santa Marta está subida y probada. Falta tu sí para tres cosas, por separado: llevarla a main en el próximo tren, hacer el primer corte real de Carabobo, y abrir el piloto privado de Colombia.",
       "destraba": "Que Venezuela empiece a repartirse en sus 25 bases y que Santa Marta pueda recibir su primer viaje real.",
       "numero": 62
-    },
-    {
-      "id": "optimizacion-integral-autorizar",
-      "prioridad": "alta",
-      "titulo": "Autorizar que la optimización integral entre a producción",
-      "para": "La rama de la optimización pasó la verificación completa en la nube. Si quieres que entre a producción en el próximo tren y que Driver y Merchant se compilen con los botones nuevos, responde a Claude: «autorizo publicar la optimización». Mientras no lo digas, nada toca producción.",
-      "numero": 59,
-      "destraba": "Que la rama entre en el próximo tren, y después compilar Driver y Merchant con los botones nuevos."
     },
     {
       "id": "driver-tres-fotos-android",
@@ -504,6 +496,14 @@
       "titulo": "Firmar el arreglo del PIN del Gerente (toca la billetera)",
       "para": "El PIN que el Gerente escribe antes de pagar o vender saldo no respetaba su tope de cinco equivocados cuando llegaban muchos intentos a la vez. Ya está arreglado y probado en su propia rama, y el dueño de la billetera lo revisó. Como la billetera es un módulo congelado de riesgo alto, falta tu firma. Responde a Claude: «apruebo el arreglo del PIN del Gerente».",
       "destraba": "Que el arreglo entre a producción en el próximo tren y el tope del PIN se cumpla siempre."
+    },
+    {
+      "id": "turno-main-mac-2019",
+      "prioridad": "alta",
+      "numero": 64,
+      "titulo": "Confirmar si la Mac 2019 está apagada (tiene tomado el turno de main)",
+      "para": "La optimización que autorizaste está verificada en verde y lista para subir. El turno para subir a producción lo tiene la otra computadora desde las 22:15 UTC del 24 de diciembre y no contesta. La regla dice que ese turno solo se quita si tú confirmas que esa computadora está apagada. Responde a Claude: «la 2019 está apagada, toma el turno». Si está encendida, no hagas nada: sube sola cuando lo suelte.",
+      "destraba": "Publicar la optimización en producción y compilar Driver y Merchant."
     }
   ],
   "terceros": [
@@ -683,6 +683,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Optimización autorizada por Richard: tren verificado en verde, espera el turno de main",
+      "texto": "Richard autorizó publicar la optimización. Se armó el tren sobre lo último de main y pasó la verificación completa en la nube. Todavía no está en producción: el turno para subir lo tiene la otra computadora, con un arreglo de feriados de la tasa que va primero."
+    },
     {
       "fecha": "2026-12-24",
       "titulo": "Hallada una causa de fondo de la ubicación perdida",
@@ -2169,5 +2174,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 64
+  "siguienteProgreso": 65
 }
