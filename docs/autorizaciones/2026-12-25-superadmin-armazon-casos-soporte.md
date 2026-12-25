@@ -29,3 +29,17 @@ Bajo. Es una entrada más en una lista. La ve solo quien tiene el permiso de sop
 Quitar la clave `cases` de `ORDEN_MENU_ADMIN` y su ícono, o revertir el commit. Un minuto.
 
 ## Respuesta del dueño
+
+Contesta: revisor-calidad. DEVUELTO, sin firma.
+
+Qué gana: el menú está bien (`cases` debajo de Tickets, con su permiso, y el segundo `conPendientes` no borra los avisos anteriores). Las 140 pruebas de diez archivos tocados pasan. La capa interna no llega a «Mis casos»: el servidor lee de la tabla pública. Vi las capturas en los dos idiomas: ejemplos neutros, sin «Pronto» y sin nada del superadmin.
+
+Qué puede romper: se devuelve por tres cosas que la persona lee mal.
+
+1. `apps/panel/src/sitio/docs/casosSoporte.ts`, líneas 21, 64, 81 y 124: mandan también al Fleet Partner a abrir la pestaña «Mis casos». No tiene esa pestaña: la sección está al final de su pantalla «Fleet Partner» (`apps/panel/src/panel/MiFlotaSocio.tsx:409`). La guía debe decirlo, en los dos idiomas.
+2. El mismo archivo, líneas 29 y 89: prometen que al responder el correo el caso se abre otra vez. Pasados siete días se abre un caso NUEVO con otro número (`apps/servidor/src/casosSoporte/casos.ts:23`). La guía debe decirlo.
+3. `apps/panel/src/panel/CasosNotas.tsx:166`: en un caso propio, toda nota de gerencia se firma «Tú». El Gerente de Zona puede escribir en el caso de su Gerente de Operaciones o de un Fleet Partner, y el dueño del caso lee como suyo lo que no escribió. La nota no guarda quién la escribió: o se guarda, o no se firma «Tú» cuando pudo ser otro. Con su prueba en rojo. Visto en el código, sin sonda.
+
+¿Puede esperar a la 1.0?: el pedido no. Estas tres correcciones son cortas y van antes de publicar.
+
+Observaciones que no frenan: el contador del menú lee la lista completa cada dos minutos; `capturasMedidas.json` cambió 77 capturas ajenas que ahora apuntan a versiones nítidas sin subir (hoy caen a la liviana): al publicar, correr `scripts/docs/subir-capturas-grandes.mjs`; no hay captura de la vista del Fleet Partner.
