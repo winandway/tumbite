@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-25T02:19:14Z",
+  "actualizado": "2026-12-25T02:24:26Z",
   "version": "3e6bf90",
   "ahora": "Ubicación de los conductores: se hallaron y corrigieron dos causas del corte. Una va en Driver 0.1.192, ya en Google Play. La otra era un aviso del servidor que apagaba el rastreo: quedó apagado y publicado. Merchant 0.1.47 espera la revisión de Google.",
   "proximo": "Medir cuántos conductores conectados siguen con la ubicación atrasada y preparar la versión de Driver que no deja conectarse sin los permisos de ubicación y batería, con registro del motivo de cada corte.",
@@ -496,14 +496,6 @@
       "titulo": "Firmar el arreglo del PIN del Gerente (toca la billetera)",
       "para": "El PIN que el Gerente escribe antes de pagar o vender saldo no respetaba su tope de cinco equivocados cuando llegaban muchos intentos a la vez. Ya está arreglado y probado en su propia rama, y el dueño de la billetera lo revisó. Como la billetera es un módulo congelado de riesgo alto, falta tu firma. Responde a Claude: «apruebo el arreglo del PIN del Gerente».",
       "destraba": "Que el arreglo entre a producción en el próximo tren y el tope del PIN se cumpla siempre."
-    },
-    {
-      "id": "turno-main-mac-2019",
-      "prioridad": "alta",
-      "numero": 64,
-      "titulo": "Confirmar si la Mac 2019 está apagada (tiene tomado el turno de main)",
-      "para": "La optimización que autorizaste está verificada en verde y lista para subir. El turno para subir a producción lo tiene la otra computadora desde las 22:15 UTC del 24 de diciembre y no contesta. La regla dice que ese turno solo se quita si tú confirmas que esa computadora está apagada. Responde a Claude: «la 2019 está apagada, toma el turno». Si está encendida, no hagas nada: sube sola cuando lo suelte.",
-      "destraba": "Publicar la optimización en producción y compilar Driver y Merchant."
     }
   ],
   "terceros": [
@@ -683,6 +675,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Optimización integral: publicada en producción y medida en vivo",
+      "texto": "La web y el servidor ya llevan la optimización: la foto de la cabecera de la ficha pasó de 336 KB a 2 KB y ya no se ve cortada, los botones del panel marcan el toque y los seis cierres de seguridad están activos. Medido en vivo, el peso total de la ficha bajó poco (de 9,9 a 9,0 MB): la bajada grande llega con miniaturas de documentos, que es lo siguiente. Los botones nuevos de Driver y Merchant viajan en la próxima versión de cada app, cuando Google termine la revisión en curso."
+    },
     {
       "fecha": "2026-12-24",
       "titulo": "Camila, problemas repetidos: en vivo y analizando las conversaciones reales",
