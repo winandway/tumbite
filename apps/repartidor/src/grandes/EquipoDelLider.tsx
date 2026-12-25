@@ -96,8 +96,8 @@ const T = {
     mapaVacio: 'Nadie de tu equipo está conectado en tu ciudad en este momento.',
     sinCompartir: (n: number) =>
       n === 1
-        ? '1 persona conectada todavía no te comparte su ubicación.'
-        : `${n} personas conectadas todavía no te comparten su ubicación.`,
+        ? '1 persona conectada no dio permiso para aparecer en tu mapa. No es un fallo de señal.'
+        : `${n} personas conectadas no dieron permiso para aparecer en tu mapa. No es un fallo de señal.`,
     enViajeAhora: (n: number) =>
       n === 1 ? '1 persona en viaje ahora' : `${n} personas en viaje ahora`,
     enViaje: 'En viaje',
@@ -179,8 +179,8 @@ const T = {
     mapaVacio: 'No one on your team is online in your city right now.',
     sinCompartir: (n: number) =>
       n === 1
-        ? '1 online person hasn’t shared their location with you yet.'
-        : `${n} online people haven’t shared their location with you yet.`,
+        ? '1 online person hasn’t agreed to appear on your map. This is not a signal problem.'
+        : `${n} online people haven’t agreed to appear on your map. This is not a signal problem.`,
     enViajeAhora: (n: number) => (n === 1 ? '1 person on a trip now' : `${n} people on a trip now`),
     enViaje: 'On a trip',
     tipoVehiculo: { carro: 'Car', moto: 'Motorcycle' } as Record<string, string>,
