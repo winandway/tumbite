@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-25T22:15:00Z",
+  "actualizado": "2026-12-25T23:08:05Z",
   "version": "3e6bf90",
   "ahora": "Ubicación de los conductores: Driver 0.1.196 ya está en Google Play, en revisión de Google. No deja conectarse sin «Permitir todo el tiempo» ni con el ahorro de batería y anota cada corte de ubicación con su causa. El servidor que lo acompaña está en vivo.",
   "proximo": "Cuando Google apruebe Driver 0.1.196, leer los cortes anotados por marca de teléfono y atacar la causa que más se repita. Arreglar dos fallos de papeles en Driver (el aviso que no abre la pantalla y el botón de repetir que falta). Prueba en teléfono real con la pantalla apagada.",
@@ -682,6 +682,16 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Los enlaces privados ya no viajan en la medición de anuncios",
+      "texto": "Al revisar el recibo de viaje, el revisor de calidad halló que varias páginas que se abren con un código privado cargaban la medición de anuncios: el pedido compartido en vivo, la ubicación del repartidor, cambiar la clave, confirmar el correo y las invitaciones personales. Quedó corregido de raíz y para todas: una sola lista en el servidor, y de ella sale que esas páginas no se midan, no se indexen y no dejen su dirección al tocar un enlace. Publicado y comprobado en vivo, página por página. Las páginas públicas se siguen midiendo igual. El recibo de viaje sigue construido y a la espera de la frase de Richard (Progreso 69)."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Casos de soporte para las gerencias: construido y revisado, camino a producción",
+      "texto": "Todo lo que pide un Gerente de Zona, un Gerente de Operaciones o un Fleet Partner pasa a ser un caso con su número, y cada persona tiene su código por ciudad. El equipo los lleva en la pantalla «Casos» del panel, con alarma cuando uno pasa un día sin moverse. La gerencia los sigue en «Mis casos», recibe un correo en cada cambio y le puede preguntar a Camila cómo va cada uno. Lo interno del equipo nunca sale. Las guías con capturas están listas en español y en inglés. Los dueños de los módulos ya firmaron. Falta que pase la verificación en la nube y que suba en el próximo tren; todavía no está en vivo."
+    },
     {
       "fecha": "2026-12-25",
       "titulo": "Driver 0.1.196 en Google Play: no se conecta sin los permisos que mantienen viva la ubicación",
