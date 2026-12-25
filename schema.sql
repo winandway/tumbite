@@ -5592,6 +5592,27 @@ CREATE TABLE IF NOT EXISTS cupones_divoox_guardados (
   guardado_en TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (cliente_id, codigo)
 ) WITHOUT ROWID;
+-- C-CUPON-COMIDA (25 dic 2026): vales de UN solo uso que pagan la COMIDA de un restaurante (Divoox
+-- ya se la compró), nunca la carrera. `apartado` + su pedido dice si está en curso, usado o libre
+-- otra vez (pedido cancelado); cliente_id es el número interno de quien lo usó.
+CREATE TABLE IF NOT EXISTS cupones_comida (
+  codigo TEXT PRIMARY KEY,
+  lote TEXT NOT NULL,
+  restaurante_id TEXT NOT NULL,
+  valor INTEGER NOT NULL CHECK (valor > 0),
+  moneda TEXT NOT NULL DEFAULT 'USD',
+  nota TEXT NOT NULL DEFAULT '',
+  vence_en TEXT,
+  estado TEXT NOT NULL DEFAULT 'libre' CHECK (estado IN ('libre', 'apartado', 'anulado')),
+  pedido_id TEXT,
+  cliente_id TEXT,
+  cubierto INTEGER,
+  apartado_en TEXT,
+  creado_por TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS cupones_comida_pedido ON cupones_comida(pedido_id) WHERE pedido_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS cupones_comida_lote ON cupones_comida(lote);
 -- Cada uso: apartado al pedir, cobrado al terminar (y acreditado al conductor) o liberado si no
 -- hubo viaje. telefono y aparato van en huella (sha-256), nunca en claro.
 CREATE TABLE IF NOT EXISTS usos_cupon_divoox (
