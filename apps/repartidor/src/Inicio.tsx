@@ -544,6 +544,7 @@ const T = {
       'Para conectarte, la ubicación tiene que estar en «Permitir todo el tiempo». Sin eso tu teléfono deja de enviarla con la pantalla apagada y no te llegan viajes.',
     sinBateria:
       'Para conectarte, quita el ahorro de batería de Divoox Driver. Con el ahorro, tu teléfono cierra la app con la pantalla apagada y no te llegan viajes.',
+    permisosListos: 'Listo. Ahora desliza para conectarte.',
     darPermiso: 'Dar el permiso',
     quitarAhorro: 'Quitar el ahorro de batería',
     buscandoUbicacion: 'Buscando tu ubicación…',
@@ -702,6 +703,7 @@ const T = {
       'To go online, location has to be set to “Allow all the time.” Without it your phone stops sending it when the screen is off and you don’t get requests.',
     sinBateria:
       'To go online, turn off battery saving for Divoox Driver. With it on, your phone closes the app when the screen is off and you don’t get requests.',
+    permisosListos: 'Done. Now slide to go online.',
     darPermiso: 'Give permission',
     quitarAhorro: 'Turn off battery saving',
     buscandoUbicacion: 'Finding your location…',
@@ -2100,6 +2102,18 @@ export function Inicio() {
       ubicFondo,
       bateriaLista,
     });
+  }
+  /**
+   * El botón del motivo («Dar el permiso», «Quitar el ahorro de batería») solo resuelve lo que falta.
+   * C-CONECTAR-DESLIZANDO: ningún toque conecta; con el permiso listo, el conductor desliza.
+   */
+  async function resolverFaltaDelTelefono() {
+    const servicio = motivoConexion?.servicio;
+    const falta = await faltaDelTelefono();
+    if (falta) return setMotivoConexion({ texto: textoDeFalta(falta), campo: falta, servicio });
+    setMotivoConexion(null);
+    setAviso(t.permisosListos);
+    void informarEstadoTelefono();
   }
   const textoDeFalta = (f: FaltaTelefono) => (f === 'bateria' ? t.sinBateria : t.sinUbicacionFondo);
 
@@ -5654,9 +5668,7 @@ export function Inicio() {
       ) : accionMotivo === 'permiso' || accionMotivo === 'bateria' ? (
         <Boton
           texto={accionMotivo === 'permiso' ? t.darPermiso : t.quitarAhorro}
-          alTocar={() =>
-            void (motivoConexion.servicio ? conectarServicio(motivoConexion.servicio) : alternar())
-          }
+          alTocar={() => void resolverFaltaDelTelefono()}
           testID={accionMotivo === 'permiso' ? 'motivo-dar-permiso' : 'motivo-quitar-ahorro'}
         />
       ) : null}

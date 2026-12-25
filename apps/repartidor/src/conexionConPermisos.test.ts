@@ -43,8 +43,8 @@ describe('C-CONEXION-CON-PERMISOS', () => {
 
   it('los dos caminos de conectarse pasan por la puerta ANTES de pedir la ubicación y conectar', () => {
     const veces = inicio.split('const falta = await faltaDelTelefono();').length - 1;
-    // «Conectarse», conectar un servicio y el botón del cartel de la ubicación.
-    expect(veces).toBe(3);
+    // «Conectarse», conectar un servicio, el botón del cartel de la ubicación y el botón del motivo.
+    expect(veces).toBe(4);
     for (const ruta of [
       "'/datos/repartidor/conectar',\n        { conectado: true",
       '/conexion`,',
@@ -60,6 +60,9 @@ describe('C-CONEXION-CON-PERMISOS', () => {
   it('el motivo trae su botón, y la hoja de batería es condición para conectarse y nunca encierra', () => {
     expect(accionDeMotivo('ubicacion_fondo')).toBe('permiso');
     expect(accionDeMotivo('bateria')).toBe('bateria');
+    // C-CONECTAR-DESLIZANDO: el botón resuelve el permiso; conectar sigue siendo deslizar.
+    expect(inicio).toContain('alTocar={() => void resolverFaltaDelTelefono()}');
+    expect(inicio).toMatch(/setMotivoConexion\(null\);\s+setAviso\(t\.permisosListos\);/);
     expect(inicio).toContain("testID={accionMotivo === 'permiso' ? 'motivo-dar-permiso'");
     // El cuadro directo de exención de batería es un permiso que Google Play restringe: no se declara
     // ni se usa; se abre la pantalla de batería de Driver, que siempre se puede.
@@ -109,7 +112,7 @@ describe('C-ESTADO-DEL-TELEFONO', () => {
     expect(rastreo).toContain('if (corte) void informarEstadoTelefono(corte);');
     // Al conectarse viaja el estado (solo si cambió); nunca en cada lectura.
     expect(permisos).toContain('if (!corte && firma === ultimoInformado) return;');
-    expect(inicio.split('void informarEstadoTelefono();').length - 1).toBe(2);
+    expect(inicio.split('void informarEstadoTelefono();').length - 1).toBe(3);
   });
 });
 
