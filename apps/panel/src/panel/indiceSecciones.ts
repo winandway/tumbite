@@ -35,6 +35,11 @@ export const SINONIMOS_SECCIONES: Readonly<Record<string, Palabras>> = {
     es: ['soporte', 'quejas', 'reclamos', 'casos', 'ayuda al cliente', 'mensajes'],
     en: ['support', 'complaints', 'cases', 'help desk', 'inbox'],
   },
+  // C-CASOS-SOPORTE
+  cases: {
+    es: ['casos de gerentes', 'caso', 'número de caso', 'código de soporte', 'lo aprendido'],
+    en: ['manager cases', 'case number', 'support code', 'lessons learned'],
+  },
   camila: {
     es: ['asistente', 'chat de soporte', 'buzón', 'conversaciones'],
     en: ['assistant', 'support chat', 'conversations'],

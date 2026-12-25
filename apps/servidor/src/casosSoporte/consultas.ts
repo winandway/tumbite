@@ -131,7 +131,7 @@ const sinTildes = (t: string) =>
 
 /**
  * Los nombres que puede traer una pregunta, del más probable al menos: el texto entero si es corto
- * («Omar Flores»), las palabras seguidas con mayúscula («¿Qué pasa con Ramiro Quintero?») y lo que va
+ * («Carlos Ruiz»), las palabras seguidas con mayúscula («¿Qué pasa con Ramiro Quintero?») y lo que va
  * después del último «de», «con» o «a» («retiro de jean castillo»). Sin números.
  */
 export function nombresPosibles(texto: string): string[] {

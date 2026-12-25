@@ -44,6 +44,7 @@ import { conRegistroCiudad } from './registroCiudad';
 import { GUIAS_MANUAL_GERENTE, PORTADA_MANUAL_GERENTE } from './manualGerente';
 import { conManualArranque } from './manualArranque';
 import { GUIA_CAMISA_OFICIAL } from './camisaOficial';
+import { GUIA_CASOS_SOPORTE } from './casosSoporte';
 import { GUIA_FIRMAR_CONTRATO } from './firmarContrato';
 
 /**
@@ -14379,6 +14380,8 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           idioma === 'es' ? GUIA_FIRMAR_CONTRATO.es : GUIA_FIRMAR_CONTRATO.en,
           // C-CAMISA-OFICIAL: dónde baja el Gerente el modelo de la camisa de sus conductores.
           idioma === 'es' ? GUIA_CAMISA_OFICIAL.es : GUIA_CAMISA_OFICIAL.en,
+          // C-CASOS-SOPORTE: «Mis casos», cómo una gerencia le pide algo al equipo y lo sigue por su número.
+          idioma === 'es' ? GUIA_CASOS_SOPORTE.es : GUIA_CASOS_SOPORTE.en,
           ...s.guias.slice(i + 1),
           ...de(s.id),
         ],

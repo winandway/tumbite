@@ -5,6 +5,7 @@ import './miFlotaSocio.css';
 import { EncabezadoPagina, Metricas, TarjetaMetrica } from './armazon/Piezas';
 import { qrParaImprimir } from './SuperSociosFlota';
 import { pedir } from './api';
+import { MisCasos } from '../agente/MisCasos';
 
 /**
  * C-SOCIO-FLOTA (16 dic 2026, orden escrita de Richard por Gerencia): «Mi flota» del Socio de Flota.
@@ -404,6 +405,8 @@ export function MiFlotaSocio({ idioma }: { idioma: Idioma }) {
           </table>
         </div>
       )}
+      {/* C-CASOS-SOPORTE: su código de soporte y sus casos, con la misma pieza del Gerente. */}
+      <MisCasos idioma={idioma} ruta="/datos/socio-flota/casos" />
     </section>
   );
 }

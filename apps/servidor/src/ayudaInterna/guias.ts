@@ -27,6 +27,7 @@ import { estadoPublico } from './estadoPublico';
 import { verificarCelularEquipo } from './verificarCelular';
 import { esperaCiudad } from './esperaCiudad';
 import { soporteTickets } from './soporteTickets';
+import { casosSoporteAyuda } from './casosSoporte';
 import { lugaresCiudad } from './lugaresCiudad';
 import { ciudadesMunicipios } from './ciudadesMunicipios';
 import { tabuladorSectores } from './tabuladorSectores';
@@ -4641,6 +4642,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(verificarCelularEquipo),
         // C-TICKET-CUENTA: leer un ticket de un vistazo y «Mejorar redacción».
         de(soporteTickets),
+        // C-CASOS-SOPORTE: los casos de las gerencias, con su número, sus dos capas y lo aprendido.
+        de(casosSoporteAyuda),
         ...tomar(['link-support-ticket', 'flagged-content', 'resolve-expired-card-authorization']),
         de(dobleFirma),
         de(cambiarCiudad),

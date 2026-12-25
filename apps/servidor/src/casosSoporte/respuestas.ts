@@ -241,7 +241,7 @@ export async function contestarEnCaso(
 }
 
 /**
- * La respuesta a una pregunta suelta de una gerencia («¿cómo va lo de Omar?», «VAL-2», «por qué Luis
+ * La respuesta a una pregunta suelta de una gerencia («¿cómo va lo de Carlos?», «VAL-2», «por qué Luis
  * no recibe viajes»). Busca por las cinco puertas; si no hay caso, consulta la cuenta; si encaja con
  * algo ya resuelto, lo contesta con los datos reales; y si no lo resuelve, abre el caso para el equipo
  * con la ficha armada.
