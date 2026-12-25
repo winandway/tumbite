@@ -85,6 +85,36 @@ describe('C-CUPON-COMIDA: el cupón paga la comida y el cliente solo paga la car
     expect(v.datos).toEqual({ codigo: codigos[0], descuento: 450, tipo: 'cupon_comida' });
   });
 
+  it('el recorrido: el restaurante acepta, el repartidor la toma y nadie espera un pago móvil', async () => {
+    const m = await mundo();
+    const rep = await m.conductor();
+    const p = await m.pedir(m.codigos[0]!);
+    const id = p.datos.pedidoId as string;
+    expect((await m.aceptarRest(id)).estado).toBe(200);
+    const oferta = (await m.ofertas(rep)).find((o) => o.id === id);
+    // El repartidor cobra en mano la carrera entera; la comida no se cobra a nadie.
+    expect(oferta?.enManoCobro?.monto).toBe(p.datos.desglose.envio);
+    expect((await m.tomar(id, rep)).estado).toBe(200);
+    // Sigue confirmado: al tomarla el repartidor no se le piden datos de pago al cliente.
+    expect(await m.pago(id)).toMatchObject({ estado: 'confirmado', monto: 0 });
+    const delRest = await m.e.m.llamar(
+      'GET',
+      '/datos/restaurante/pedidos',
+      undefined,
+      m.r.dueno.token,
+    );
+    const fila = (
+      delRest.datos.pedidos as { id: string; pagoComida: Record<string, unknown> }[]
+    ).find((x) => x.id === id);
+    expect(fila?.pagoComida).toMatchObject({
+      estado: 'confirmado',
+      comida: 0,
+      pagadoPorDivoox: 900,
+    });
+    // El restaurante lo marca listo sin tocar «Me llegó».
+    expect((await m.listo(id)).estado).toBe(200);
+  });
+
   it('el mismo código no sirve dos veces', async () => {
     const { codigos, pedir } = await mundo();
     expect((await pedir(codigos[0]!)).estado).toBe(201);

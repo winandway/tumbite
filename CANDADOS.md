@@ -399,6 +399,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CUENTAS-1](docs/candados/C-CUENTAS-1.md) · C-CUENTAS-1 · Contraseñas, sesiones y administradores
 - [C-CUENTAS-COBRO](docs/candados/C-CUENTAS-COBRO.md) · C-CUENTAS-COBRO: cuentas del repartidor para las transferencias del cliente (B.5, 18 oct 2026)
 - [C-CUENTAS-TRABADAS](docs/candados/C-CUENTAS-TRABADAS.md) · C-CUENTAS-TRABADAS · «Cuentas trabadas»: quién puede trabajar y no trabaja, con el motivo, desde cuándo y el botón que lo arregla (8 dic 2026, emergencia de Richard) — todos los países · servidor y panel
+- [C-CUPON-COMIDA](docs/candados/C-CUPON-COMIDA.md) · C-CUPON-COMIDA · El cupón de comida paga la comida, no la carrera (25 dic 2026, Richard) — Venezuela y todo país con pago directo al restaurante
 - [C-CUPON-DIVOOX](docs/candados/C-CUPON-DIVOOX.md) · C-CUPON-DIVOOX · Regalos que paga Divoox, con presupuesto (17 nov 2026) — todos los países, piloto Venezuela
 - [C-CUPON-USOS](docs/candados/C-CUPON-USOS.md) · C-CUPON-USOS y C-PROMO-CONDICIONES (20 nov 2026, orden de Gerencia para El Vigía) — todos los países
 - [C-CUPONES-DIRECCIONES](docs/candados/C-CUPONES-DIRECCIONES.md) · C-CUPONES-DIRECCIONES: direcciones guardadas y cupones reales (puntos 14 y 15, 18 oct 2026)
