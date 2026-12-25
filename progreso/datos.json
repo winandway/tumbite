@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-24T23:04:23Z",
+  "actualizado": "2026-12-25T01:43:37Z",
   "version": "3e6bf90",
-  "ahora": "Driver 0.1.192 está enviado a Google Play y espera su revisión: lleva el arreglo del corte de ubicación con la pantalla apagada y el optimizador que Google exige. Merchant, con el pedido nuevo arriba y la confirmación al cancelar, está compilado y con el auditor de tiendas.",
-  "proximo": "Subir Merchant a Google Play, corregir dos detalles de la billetera de Driver vistos en la prueba y construir la billetera de Merchant, empezando por Venezuela.",
+  "ahora": "Ubicación de los conductores: se hallaron y corrigieron dos causas del corte. Una va en Driver 0.1.192, ya en Google Play. La otra era un aviso del servidor que apagaba el rastreo: quedó apagado y publicado. Merchant 0.1.47 espera la revisión de Google.",
+  "proximo": "Medir cuántos conductores conectados siguen con la ubicación atrasada y preparar la versión de Driver que no deja conectarse sin los permisos de ubicación y batería, con registro del motivo de cada corte.",
   "esperando": [
     {
       "id": "arquitectura-acceso-global-colombia",
@@ -23,18 +23,10 @@
     {
       "id": "arquitectura-internacional-autorizar",
       "prioridad": "media",
-      "titulo": "Autorizar la rama de arquitectura internacional y el primer corte",
-      "para": "La rama con los arreglos de la mudanza, el perfil de Colombia y el ensayo de Santa Marta está subida y probada. Falta tu sí para tres cosas, por separado: llevarla a main en el próximo tren, hacer el primer corte real de Carabobo, y abrir el piloto privado de Colombia.",
+      "titulo": "Autorizar el primer corte de Carabobo y el piloto de Colombia",
+      "para": "La rama de arquitectura internacional ya está en producción con tu autorización del tren, con todo apagado. Falta tu sí para dos cosas, por separado: hacer el primer corte real de Carabobo y abrir el piloto privado de Colombia.",
       "destraba": "Que Venezuela empiece a repartirse en sus 25 bases y que Santa Marta pueda recibir su primer viaje real.",
       "numero": 62
-    },
-    {
-      "id": "optimizacion-integral-autorizar",
-      "prioridad": "alta",
-      "titulo": "Autorizar que la optimización integral entre a producción",
-      "para": "La rama trae la ficha del conductor más liviana, botones que responden en el mismo toque y cuatro arreglos de seguridad, todo con sus pruebas. Pediste que nada toque producción sin tu autorización. Si estás de acuerdo, responde a Claude: «autorizo la optimización integral a producción». El informe completo está en tu carpeta de Entregas.",
-      "numero": 59,
-      "destraba": "Que la rama entre en el próximo tren, y después compilar Driver y Merchant con los botones nuevos."
     },
     {
       "id": "driver-tres-fotos-android",
@@ -492,10 +484,26 @@
     {
       "id": "camila-problemas-repetidos",
       "prioridad": "alta",
-      "titulo": "Autorizar el salto de Camila: problemas repetidos y aprendizaje de soluciones",
-      "para": "Camila es un módulo congelado y su dueño contestó que esto puede esperar a la versión estable. Si lo quieres ahora, responde a Claude con estas palabras exactas: «autorizo romper el congelamiento de camila». Si prefieres esperar, no hagas nada: ya quedó en la lista de después de la 1.0.",
+      "titulo": "Camila, problemas repetidos: falta tu frase completa y la firma para subirlo",
+      "para": "Ya está construido y probado de punta a punta en pruebas. Para subirlo a producción, la compuerta del congelamiento exige tu frase completa. Responde a Claude con estas palabras exactas: «autorizo romper el congelamiento de camila». Con eso se firma el cambio y entra en el próximo tren.",
       "numero": 58,
-      "destraba": "Construir la lista de problemas repetidos por país y tipo de usuario, y que Camila conteste con las soluciones que el equipo apruebe."
+      "destraba": "Que entre a producción, que Camila empiece a usar las soluciones aprobadas y el reporte de los cinco problemas más repetidos de las conversaciones reales."
+    },
+    {
+      "id": "pin-gerente-firma-billetera",
+      "prioridad": "alta",
+      "numero": 63,
+      "titulo": "Firmar el arreglo del PIN del Gerente (toca la billetera)",
+      "para": "El PIN que el Gerente escribe antes de pagar o vender saldo no respetaba su tope de cinco equivocados cuando llegaban muchos intentos a la vez. Ya está arreglado y probado en su propia rama, y el dueño de la billetera lo revisó. Como la billetera es un módulo congelado de riesgo alto, falta tu firma. Responde a Claude: «apruebo el arreglo del PIN del Gerente».",
+      "destraba": "Que el arreglo entre a producción en el próximo tren y el tope del PIN se cumpla siempre."
+    },
+    {
+      "id": "turno-main-mac-2019",
+      "prioridad": "alta",
+      "numero": 64,
+      "titulo": "Confirmar si la Mac 2019 está apagada (tiene tomado el turno de main)",
+      "para": "La optimización que autorizaste está verificada en verde y lista para subir. El turno para subir a producción lo tiene la otra computadora desde las 22:15 UTC del 24 de diciembre y no contesta. La regla dice que ese turno solo se quita si tú confirmas que esa computadora está apagada. Responde a Claude: «la 2019 está apagada, toma el turno». Si está encendida, no hagas nada: sube sola cuando lo suelte.",
+      "destraba": "Publicar la optimización en producción y compilar Driver y Merchant."
     }
   ],
   "terceros": [
@@ -675,6 +683,41 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Arquitectura internacional en producción, con todo apagado",
+      "texto": "Con la autorización de Richard, el tren de arquitectura internacional entró a main y se publicó. Lleva los arreglos de la mudanza por estados, el perfil propio de Colombia y el arreglo de los feriados bancarios de la tasa. Se comprobó en vivo: la salud está en verde, Colombia sigue apagada, ningún estado está en corte y no se movió ninguna cuenta."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Cambiar el número de celular: construido y revisado, espera su lugar en el tren",
+      "texto": "Auditoría del celular de la cuenta: quien ya lo tenía confirmado no podía cambiarlo solo, y guardar el perfil lo cambiaba sin código. Ahora hay «Cambiar número de celular» en Configuración: se escribe el número nuevo y la contraseña, y el número nuevo se confirma con su código. Vale para clientes, conductores y comercios, en todos los países. Pasó las pruebas y el recorrido en pantalla en español y en inglés. Todavía no está en producción: entra con el próximo tren. La app de comercios necesita una versión nueva, que sale cuando Google termine la revisión en curso."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Optimización autorizada por Richard: tren verificado en verde, espera el turno de main",
+      "texto": "Richard autorizó publicar la optimización. Se armó el tren sobre lo último de main y pasó la verificación completa en la nube. Todavía no está en producción: el turno para subir lo tiene la otra computadora, con un arreglo de feriados de la tasa que va primero."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Hallada una causa de fondo de la ubicación perdida",
+      "texto": "Una investigación sobre nuestra propia app mostró que el aviso que el servidor mandaba para revivir el rastreo terminaba apagándolo. Ese aviso quedó apagado y publicado para todos los conductores, sin necesidad de actualizar. La corrección dentro de la app sale en la próxima versión. Queda medir el efecto en las próximas horas."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Camila: problemas repetidos, construido y probado en pruebas",
+      "texto": "Camila ya agrupa las conversaciones cerradas de WhatsApp, correo y tickets por problema, país y tipo de usuario, y propone la solución que dio el equipo para que una persona la apruebe. Probado de punta a punta con el modelo real: la usó por la web, por WhatsApp y por correo; no la dio a otro país ni a un caso de dinero, y lo aprendido salió sin datos de nadie. Todavía no está en vivo: falta la frase completa de Richard para la compuerta del congelamiento (Progreso 58)."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Recargas: la gerencia podrá anotar el monto que llegó de verdad",
+      "texto": "Caso de Valencia: un conductor pagó de más en una recarga y el panel no dejaba corregir el monto. La herramienta ya está construida y revisada por calidad y tesorería; sube en el próximo tren y todavía no está en vivo. Regla nueva: lo que pide un Gerente se resuelve de raíz, con su herramienta en el panel."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Optimización integral: la rama pasó la verificación completa y el PIN del Gerente quedó listo para firma",
+      "texto": "La rama de la optimización (ficha más liviana, botones que responden al toque y seis cierres de seguridad) pasó en verde toda la verificación en la nube. El arreglo del PIN del Gerente quedó en su propia rama, revisado por el dueño de la billetera, con ocho pruebas nuevas. Nada de esto está en producción: espera la autorización de Richard."
+    },
     {
       "fecha": "2026-12-24",
       "titulo": "Arquitectura internacional: Venezuela por estados, Global y Colombia, en su rama",
@@ -2141,5 +2184,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 63
+  "siguienteProgreso": 65
 }
