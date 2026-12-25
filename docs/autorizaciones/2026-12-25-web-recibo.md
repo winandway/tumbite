@@ -26,6 +26,6 @@ Revertir el commit del recibo de esta rama por el tren: la ruta `/receipt` deja 
 ## Respuesta del dueño
 
 Contesta: revisor-calidad
-Qué gana: El pasajero abre su recibo sin cuenta y la política de privacidad explica el enlace del recibo y el estado del teléfono en Driver, que el auditor de tiendas pide para el APTO.
-Qué puede romper: DEVUELTO, sin firma: «/receipt» no está en SIN_MEDICION (apps/servidor/src/medicionMeta.ts), así que la página carga el píxel de Meta y la dirección con el código secreto del recibo saldría a Meta; hay que excluirla (también /es/receipt) con su prueba en rojo y volver a revisar.
-¿Puede esperar a la 1.0?: Sí: el recibo es una función nueva y no arregla nada roto para usuarios ni dinero hoy; solo entra con la frase de Richard. El párrafo del estado del teléfono no conviene que espere (frena las versiones nuevas en Google Play): si el recibo espera, va en su propio cambio y papel.
+Qué gana: El pasajero abre su recibo sin cuenta, puede reintentar si la carga falla y la política de privacidad explica el enlace del recibo, que el auditor de tiendas pide para el APTO.
+Qué puede romper: DEVUELTO, sin firma (25 dic, sobre 26ccff520b2): el menú de arriba de /receipt tiene enlaces «<a href>» que recargan la página (Sitio.tsx) y el servidor pone «strict-origin-when-cross-origin», así que la portada recibe el código secreto en document.referrer y el píxel de Meta que se carga allí lo puede enviar; las páginas del recibo tienen que responder «Referrer-Policy: no-referrer», con su prueba en rojo, y volver a revisarse.
+¿Puede esperar a la 1.0?: Sí: el recibo es una función nueva y no arregla nada roto para usuarios ni dinero hoy; solo entra con la frase de Richard.
