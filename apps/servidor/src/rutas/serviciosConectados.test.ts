@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { encenderFotoAlConectar, mundo } from '../pruebas/ayuda';
+import { darCarta, encenderFotoAlConectar, mundo } from '../pruebas/ayuda';
 import { conductorDeMoto } from '../pruebas/conductorMoto';
 import { estadoTarjeta } from './serviciosConectados';
 import type { EstadoConductor } from './servicios';
@@ -25,6 +25,8 @@ async function conComidaYEnvios() {
   )
     .bind(dueno.id)
     .run();
+  // C-COMIDA-CON-CARTA: el restaurante de la zona ya tiene su carta.
+  await darCarta(m.DB);
   for (const [veh, req] of [
     ['', 'licencia_moto'],
     [cond.vehiculo, 'seguro_vehiculo'],
@@ -354,6 +356,9 @@ describe('Tramo 1 · Comida no se ofrece donde no hay restaurantes', () => {
     )
       .bind(dueno.id)
       .run();
+    // C-COMIDA-CON-CARTA: aprobado pero con la carta vacía, Comida sigue sin salir.
+    expect(await ids()).not.toContain('comida');
+    await darCarta(m.DB);
     expect(await ids()).toContain('comida');
   });
 });

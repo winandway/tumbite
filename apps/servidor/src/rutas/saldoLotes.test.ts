@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CIUDAD_EL_VIGIA as EVG } from '@tumbite/compartido';
 import { conductorListoEn, escenarioVe } from '../pruebas/motoVe';
 import { sha256 } from '../cripto';
+import { telefonoE164 } from '../sms';
 import {
   apartarSaldoViaje,
   cerrarSaldoAlBorrar,
@@ -43,6 +44,17 @@ import type { Env } from '../env';
  * (origen y vencimiento), el orden de uso, el libro de Divoox con regalo y prepago aparte, el
  * vencimiento con su aviso, y los regalos automáticos sin cargar a mano.
  */
+// C-CAMBIAR-CELULAR: el código vale solo para el número al que salió; se siembra como lo guarda el servidor.
+const celularDe = async (db: D1Database, id: string) =>
+  telefonoE164(
+    (
+      await db
+        .prepare('SELECT telefono FROM usuarios WHERE id = ?')
+        .bind(id)
+        .first<{ telefono: string }>()
+    )?.telefono,
+  ) ?? '';
+
 const CENTRO = { lat: EVG.lat, lng: EVG.lng, direccion: 'Plaza Bolívar de El Vigía' };
 const destino = (nombre: string) => {
   const d = TABULADOR_EL_VIGIA.find((x) => x.nombre === nombre);
@@ -141,9 +153,9 @@ async function preparar() {
   const confirmar = async (c: { id: string; token: string }, aparato: string, esperado = 200) => {
     await db
       .prepare(
-        "INSERT OR REPLACE INTO codigos_telefono (usuario_id, telefono, codigo_hash) VALUES (?, 'x', ?)",
+        'INSERT OR REPLACE INTO codigos_telefono (usuario_id, telefono, codigo_hash) VALUES (?, ?, ?)',
       )
-      .bind(c.id, await sha256(`${c.id}:123456`))
+      .bind(c.id, await celularDe(db, c.id), await sha256(`${c.id}:123456`))
       .run();
     const r = await e.m.llamar(
       'POST',
@@ -839,9 +851,9 @@ describe('C-BIENVENIDA-LLEGA: los 5 $ llegan a todo registro nuevo', () => {
     const c = await p.cliente({ zona: EVG.id, telefono: '584141220001' });
     await p.db
       .prepare(
-        "INSERT OR REPLACE INTO codigos_telefono (usuario_id, telefono, codigo_hash) VALUES (?, 'x', ?)",
+        'INSERT OR REPLACE INTO codigos_telefono (usuario_id, telefono, codigo_hash) VALUES (?, ?, ?)',
       )
-      .bind(c.id, await sha256(`${c.id}:123456`))
+      .bind(c.id, await celularDe(p.db, c.id), await sha256(`${c.id}:123456`))
       .run();
     const r = await p.e.m.llamar(
       'POST',

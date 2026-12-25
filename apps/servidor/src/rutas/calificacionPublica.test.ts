@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RESTAURANTE_BASE, mundo } from '../pruebas/ayuda';
+import { RESTAURANTE_BASE, darCarta, mundo } from '../pruebas/ayuda';
 
 /**
  * C-CALIFICACION-PUBLICA (30 oct 2026): el cliente ve las estrellas del restaurante (promedio y
@@ -14,6 +14,7 @@ async function restauranteConOpiniones(n: number, estrellas: (i: number) => numb
   const r = await m.llamar('PUT', '/datos/mi-restaurante', RESTAURANTE_BASE, dueno.token);
   const rid = r.datos.restaurante.id as string;
   await m.llamar('PATCH', `/datos/admin/restaurantes/${rid}`, { estado: 'aprobado' }, admin.token);
+  await darCarta(m.DB);
   for (let i = 0; i < n; i++) {
     const p = `ped-cal-${i}`;
     await m.DB.prepare(

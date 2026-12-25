@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RESTAURANTE_BASE, mundo } from './pruebas/ayuda';
+import { RESTAURANTE_BASE, darCarta, mundo } from './pruebas/ayuda';
 
 /**
  * C-LIMITE-PARAMETROS (19 oct 2026): D1 acepta 100 parámetros por consulta. En staging, al pasar de
@@ -52,6 +52,7 @@ describe('listas con más de 100 elementos (C-LIMITE-PARAMETROS)', () => {
     )
       .bind(rid)
       .run();
+    await darCarta(m.DB);
     const lista = await m.llamar('GET', '/datos/restaurantes?lat=25.7725&lng=-80.187');
     expect(lista.estado).toBe(200);
     expect(lista.datos.restaurantes).toHaveLength(130);

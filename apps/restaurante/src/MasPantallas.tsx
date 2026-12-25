@@ -27,6 +27,7 @@ import {
   useSesion,
   abrirPanel,
   capturasConCamara,
+  volverAMirarCelular,
   Text,
 } from '@tumbite/movil';
 import { BotonGrande, Tarjeta } from './piezas/ui';
@@ -82,6 +83,17 @@ const T = {
     actual: 'Contraseña actual',
     nueva: 'Contraseña nueva',
     claveCambiada: 'Contraseña cambiada.',
+    // C-CAMBIAR-CELULAR
+    celularTitulo: 'Cambiar número de celular',
+    celularConfirmado: 'Confirmado',
+    celularNuevo: 'Número nuevo',
+    celularAyuda:
+      'Escribe tu número nuevo y tu contraseña. Te mandamos un código a ese número para confirmarlo.',
+    celularClave: 'Tu contraseña, para confirmar',
+    cambiarCelular: 'Cambiar número',
+    celularCambiado:
+      'Número cambiado. Toca «Confirmar» en el aviso de arriba y te mandamos el código.',
+    celularIgual: 'Ese ya es tu número.',
   },
   en: {
     guardar: 'Save',
@@ -118,6 +130,17 @@ const T = {
     actual: 'Current password',
     nueva: 'New password',
     claveCambiada: 'Password changed.',
+    // C-CAMBIAR-CELULAR
+    celularTitulo: 'Change mobile number',
+    celularConfirmado: 'Confirmed',
+    celularNuevo: 'New number',
+    celularAyuda:
+      'Enter your new number and your password. We’ll send a code to that number to confirm it.',
+    celularClave: 'Your password, to confirm',
+    cambiarCelular: 'Change number',
+    celularCambiado:
+      'Number changed. Tap “Confirm” on the notice above and we’ll send you the code.',
+    celularIgual: 'That’s already your number.',
   },
 };
 type Textos = (typeof T)['es'];
@@ -521,18 +544,26 @@ function Configuracion({ t }: { t: Textos }) {
   // Las contraseñas nunca se guardan en el borrador (regla de formularios).
   const [actual, setActual] = useState('');
   const [nueva, setNueva] = useState('');
+  // C-CAMBIAR-CELULAR: el celular confirmado se cambia en su tarjeta, con la contraseña.
+  const [confirmado, setConfirmado] = useState(false);
+  const [claveCelular, setClaveCelular] = useState('');
   const b = useBorrador({
     formulario: 'app-configuracion',
     cuenta: usuario?.id,
-    inicial: { nombre: '', telefono: '' },
+    inicial: { nombre: '', telefono: '', celularNuevo: '' },
     almacen: almacenTelefono,
     alSalir: alSalirTelefono,
   });
   const { cargarBase } = b;
   useEffect(() => {
     api
-      .pedir<{ perfil: { nombre: string; telefono: string } }>('GET', '/datos/cuentas/perfil')
-      .then((r) => cargarBase({ nombre: r.perfil.nombre, telefono: r.perfil.telefono }))
+      .pedir<{
+        perfil: { nombre: string; telefono: string; telefonoConfirmado?: boolean };
+      }>('GET', '/datos/cuentas/perfil')
+      .then((r) => {
+        setConfirmado(Boolean(r.perfil.telefonoConfirmado));
+        cargarBase({ nombre: r.perfil.nombre, telefono: r.perfil.telefono, celularNuevo: '' });
+      })
       .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
   }, [api, cargarBase]);
   async function guardar() {
@@ -546,6 +577,27 @@ function Configuracion({ t }: { t: Textos }) {
       });
       b.cargar(b.valores);
       setAviso(t.guardado);
+    } catch (x) {
+      setError(x instanceof ErrorApi ? x.message : String(x));
+    }
+  }
+  async function cambiarCelular() {
+    setError('');
+    setAviso('');
+    try {
+      const r = await api.pedir<{ cambiado: boolean; telefono: string }>(
+        'POST',
+        '/datos/cuentas/telefono/cambiar',
+        { telefono: b.valores.celularNuevo, clave: claveCelular },
+      );
+      setClaveCelular('');
+      b.cargar({ ...b.valores, telefono: r.telefono, celularNuevo: '' });
+      if (r.cambiado) {
+        setConfirmado(false);
+        // La puerta del celular pide el código del número nuevo enseguida.
+        volverAMirarCelular(usuario?.id);
+      }
+      setAviso(r.cambiado ? t.celularCambiado : t.celularIgual);
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
     }
@@ -580,13 +632,43 @@ function Configuracion({ t }: { t: Textos }) {
           value={b.valores.nombre}
           onChangeText={(x) => b.cambiar('nombre', x)}
         />
+        {confirmado ? (
+          <View testID="config-celular-fijo" style={{ marginBottom: 12 }}>
+            <Text style={{ color: C.secundario, fontWeight: '700', marginBottom: 4 }}>
+              {t.tuTelefono}
+            </Text>
+            <Text style={{ color: C.secundario, fontSize: 16 }}>
+              {b.valores.telefono} · {t.celularConfirmado}
+            </Text>
+          </View>
+        ) : (
+          <Campo
+            tipo="celular"
+            etiqueta={t.tuTelefono}
+            value={b.valores.telefono}
+            onChangeText={(x) => b.cambiar('telefono', x)}
+          />
+        )}
+        <BotonGrande texto={t.guardar} alTocar={() => void guardar()} />
+      </Tarjeta>
+      <Tarjeta>
+        <Text style={{ fontWeight: '800', color: C.secundario, marginBottom: 8 }}>
+          {t.celularTitulo}
+        </Text>
+        <Text style={{ color: C.secundario, marginBottom: 8 }}>{t.celularAyuda}</Text>
         <Campo
           tipo="celular"
-          etiqueta={t.tuTelefono}
-          value={b.valores.telefono}
-          onChangeText={(x) => b.cambiar('telefono', x)}
+          etiqueta={t.celularNuevo}
+          value={b.valores.celularNuevo}
+          onChangeText={(x) => b.cambiar('celularNuevo', x)}
         />
-        <BotonGrande texto={t.guardar} alTocar={() => void guardar()} />
+        <CampoClave etiqueta={t.celularClave} valor={claveCelular} cambiar={setClaveCelular} />
+        <BotonGrande
+          texto={t.cambiarCelular}
+          tipo="claro"
+          testID="config-cambiar-celular"
+          alTocar={() => void cambiarCelular()}
+        />
       </Tarjeta>
       <Tarjeta>
         <Text style={{ fontWeight: '800', color: C.secundario, marginBottom: 8 }}>{t.clave}</Text>

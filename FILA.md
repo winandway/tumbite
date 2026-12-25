@@ -25,6 +25,14 @@
 - [ ] [para: desarrollador] Al entrar a main: subir las ocho capturas nuevas con `node scripts/docs/subir-capturas-almacen.mjs` y las grandes con `node scripts/docs/subir-capturas-grandes.mjs`; la ayuda interna, con `node scripts/docs/subir-ayuda-interna.mjs`.
 - [ ] [para: tiendas-lanzamientos] Al entrar a main: compilar Driver con «Corregir mis datos» y mandarla a la tienda, con el APTO del auditor.
 
+## Sí llegó, con el monto que llegó de verdad (24 dic 2026, C-RECARGA-MONTO-RECIBIDO, Gerencia) — todos los países con pago móvil, hoy Venezuela · rama `fase-recarga-monto-recibido`
+
+- [x] [para: revisor-calidad] Segunda revisión de la rama `fase-recarga-monto-recibido` — visto bueno al código en bc009add951.
+- [ ] [para: revisor-calidad] Mirar el arreglo del hallazgo menor en c045dacf2fb: la llave de una recarga no sirve para una venta normal, y el recibo de la venta que reemplaza a una anulada no se repite.
+- [x] [para: tesorero] Contestar como dueño el papel `docs/autorizaciones/2026-12-24-billetera-monto-recibido.md` — contestado el 24 dic: sí, con dudas; reconfirmado tras bc009add951.
+- [ ] [para: gerencia] Firmar en un commit aparte el papel `docs/autorizaciones/2026-12-24-billetera-monto-recibido.md` (con `Cambio: c045dacf2fb`, que cubre los tres commits).
+- [ ] [para: desarrollador] Al entrar a main: subir las cuatro capturas nuevas de la guía del Gerente con `node scripts/docs/subir-capturas-almacen.mjs`.
+
 ## Cupo de correo nacional devuelto (24 dic 2026, C-CORREO-CUPO-NACIONAL) — Venezuela · rama `fase-pendientes-corte-25dic`
 
 - [x] [para: desarrollador] `apps/servidor/src/correosPerdidos.ts:174`: leer el cupo del día en la central (`env.DB_CENTRAL ?? db`); hoy en un estado la lee vacía y reenvía aunque el país pase del 50 %. Con su prueba en rojo.
@@ -33,7 +41,7 @@
 
 ## Lo pedido de nuevo que no se cierra (revisor de calidad, 25 dic) — todos los países
 
-- [ ] [para: desarrollador] Subir la licencia desde el perfil (`rutas/conductorPapeles.ts`, POST /conductor/papeles) y la cédula o la cara por la ruta vieja (`rutas/kyc.ts`, /kyc/foto/:pieza) no llaman a `cumplirPedidos`; tampoco lo cierran `decidirKyc` ni `decidirDocumentoVehiculo` al aprobar. El pedido queda abierto y el conductor puede quedar en pausa aunque ya cumplió. Además, tocar un aviso de tipo «papeles» en Driver (`apps/repartidor/src/Inicio.tsx`) no abre la pantalla de papeles. Módulos congelados: pasa por su dueño.
+- [x] (C-PEDIDO-SE-CIERRA, 25 dic; queda abierto solo lo de Driver: tocar el aviso «papeles» no abre la pantalla) [para: desarrollador] Subir la licencia desde el perfil (`rutas/conductorPapeles.ts`, POST /conductor/papeles) y la cédula o la cara por la ruta vieja (`rutas/kyc.ts`, /kyc/foto/:pieza) no llaman a `cumplirPedidos`; tampoco lo cierran `decidirKyc` ni `decidirDocumentoVehiculo` al aprobar. El pedido queda abierto y el conductor puede quedar en pausa aunque ya cumplió. Además, tocar un aviso de tipo «papeles» en Driver (`apps/repartidor/src/Inicio.tsx`) no abre la pantalla de papeles. Módulos congelados: pasa por su dueño.
 
 ## Devuelto por revisor-calidad el 24 dic · C-DOCUMENTOS-ESPERANDO (todos los países)
 

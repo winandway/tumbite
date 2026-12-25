@@ -153,6 +153,17 @@ describe('C-EQUIPO-EN-LA-BASE-DE-LA-CUENTA: el panel escribe y lee en la base do
         (t) => !CENTRAL_PUEDE.has(t) && t !== centralPuede,
       );
       expect(enCentral, `${que}: escribió en la central`).toEqual([]);
+      // Lo pedido de nuevo se lee de la base de la cuenta, con su motivo, mientras siga abierto.
+      if (que === 'pedir un papel') {
+        const pedido = await m.llamar(
+          'GET',
+          `/datos/admin/conductores/${id}/kyc`,
+          undefined,
+          admin.token,
+          { [CABECERA_CELDA]: TODAS },
+        );
+        expect(JSON.stringify(pedido.datos)).toContain('borrosa');
+      }
     }
     // Lo que quedó, en su base: el saldo cargado, la cuenta activa, su ciudad, el correo, la deuda y el
     // ticket. Y ningún dinero quedó partido en ninguna de las dos bases.
@@ -204,7 +215,8 @@ describe('C-EQUIPO-EN-LA-BASE-DE-LA-CUENTA: el panel escribe y lee en la base do
       todas,
     );
     expect(papeles.estado, JSON.stringify(papeles.datos)).toBe(200);
-    expect(JSON.stringify(papeles.datos)).toContain('borrosa');
+    // C-PEDIDO-SE-CIERRA: el equipo aprobó la licencia, así que lo pedido de nuevo quedó cerrado.
+    expect(JSON.stringify(papeles.datos)).not.toContain('borrosa');
   });
 
   it('el regalo masivo se hace en la base de su ciudad, y sin ciudad responde claro sin escribir', async () => {

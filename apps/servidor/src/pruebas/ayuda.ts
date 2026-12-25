@@ -244,6 +244,19 @@ export function mundo(
   };
 }
 
+/**
+ * C-COMIDA-CON-CARTA: deja con UN plato de ejemplo a cada comercio que todavía no tiene carta (un
+ * comercio aprobado sin nada que vender no abre Comida ni sale en el listado del cliente).
+ */
+export const darCarta = (db: D1Database) =>
+  db
+    .prepare(
+      `INSERT INTO platos (id, restaurante_id, nombre_es, precio_centavos)
+       SELECT 'plato-ej-' || r.id, r.id, 'Plato de ejemplo', 500 FROM restaurantes r
+        WHERE NOT EXISTS (SELECT 1 FROM platos p WHERE p.restaurante_id = r.id)`,
+    )
+    .run();
+
 export const RESTAURANTE_BASE = {
   nombre: 'Sabor Prueba',
   direccion: '100 Calle de Prueba, Miami, FL',

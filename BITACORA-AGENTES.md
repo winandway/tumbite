@@ -1,4 +1,19 @@
 2026-12-25 · desarrollador · C-RETIRO-CORREGIR-DATOS: el Gerente corrige o devuelve un retiro por pagar y el conductor corrige el suyo (Venezuela) · ok, espera revisión, tesorero y firma de Gerencia · d275bc02115 y 3f25a8f649e
+2026-12-25 · revisor de calidad · revisé f0cb26856cc (C-PEDIDO-SE-CIERRA) como dueño: APROBADO; casos del robot repetidos con el robot entero y el reloj (pedido y pausa siguen); 6814 pruebas del servidor verdes y 2 omitidas, typecheck, lint y módulos congelados en verde; 4 pruebas en rojo con la lista vacía · ok · f0cb26856cc
+2026-12-25 · revisor de calidad · revisé 1c0e5de7dd3 (C-PEDIDO-SE-CIERRA) como dueño: DEVUELTO (el robot y el reloj cierran lo pedido sin que nadie mire: «vehículo» con las fotos viejas y «licencia» de moto con la otra licencia); 6810 pruebas verdes, typecheck, lint y módulos congelados en verde · falló · 1c0e5de7dd3
+2026-12-25 · revisor de calidad · revisé b7aa3f8e675 (C-PEDIDO-SE-CIERRA) como dueño: DEVUELTO (la aprobación sola del vehículo cierra el «vehículo» pedido y levanta la pausa sin nada nuevo; cambioFoto sin prueba); typecheck, lint y módulos congelados en verde; suite 6807 verdes y 1 por tiempo que pasa sola · ok · sin commit
+2026-12-25 · revisor de calidad · revisé C-PEDIDO-SE-CIERRA (40e7d836143): DEVUELTO (el reloj levanta pausas sin foto nueva; equipoEnLaBaseDeLaCuenta.test.ts en rojo) · ok · sin commit
+2026-12-24 · desarrollador · C-RECARGA-MONTO-RECIBIDO: la llave de una recarga no sirve para otra venta y el recibo tras una anulación no se repite · ok, falta firma de Gerencia · c045dacf2fb
+
+2026-12-24 · tesorero · reconfirma respuesta de dueño tras bc009add951 · ok · sin commit
+
+2026-12-24 · revisor-calidad · segunda pasada de fase-recarga-monto-recibido en bc009add951 · VISTO BUENO al código, un hallazgo menor (idem de recarga en venta normal) devuelto al desarrollador · sin commit
+
+2026-12-24 · desarrollador · C-RECARGA-MONTO-RECIBIDO, correcciones de la devolución: carreras, llegó menos con confirmación aparte, anular la venta devuelve la recarga, porcentaje con decimales · ok, espera segunda revisión y firma de Gerencia · rama fase-recarga-monto-recibido
+
+2026-12-24 · tesorero · respuesta de dueño sobre billetera (monto recibido), solo lectura · ok, falta firma de Gerencia · sin commit
+
+2026-12-24 · desarrollador · C-RECARGA-MONTO-RECIBIDO: «Sí llegó» acredita lo que llegó de verdad, a la tasa fijada (países con pago móvil) · ok, espera revisión y tren · rama fase-recarga-monto-recibido
 2026-12-25 · revisor-calidad · revisé 7735542076f (C-RECORDAR-LO-PEDIDO) como dueño · DEVUELTO: la primera prueba del grupo falla todos los días de 18:00 a 23:59 UTC (pedido de 50 horas en documentosEsperando.test.ts); 72 horas, plan de consulta, 54 pruebas, typecheck, lint y módulos congelados en verde a las 08:22 UTC · falló · 7735542076f
 2026-12-25 · revisor-calidad · revisé fbde6c54af3 (C-RECORDAR-LO-PEDIDO) como dueño · DEVUELTO: las pruebas con fecha fija fallan desde el 27 dic 04:00 UTC y el recordatorio puede repetirse a las 60 horas; 52 pruebas, typecheck, lint y módulos congelados hoy en verde · falló · fbde6c54af3
 2026-12-25 · revisor-calidad · revisé 5f9c19fc54c (C-RECORDAR-LO-PEDIDO) como dueño · DEVUELTO: texto «tu foto de tu cara» / «tu fotos», insiste a quien ya subió la licencia o por la vía vieja, y la prueba no cubre la llamada del robot; 51 pruebas, typecheck, lint y módulos congelados en verde · falló · 5f9c19fc54c
