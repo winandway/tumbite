@@ -371,13 +371,16 @@ async function entregarCorreo(env: Env, correoPedido: Correo): Promise<Resultado
   // C-CORREO-CUPO: con el día sobre el 80 % del cupo, solo salen los indispensables.
   const tipo = tipoDeCorreo(correo);
   const prioridad = correo.prioridad ?? 'normal';
-  if (prioridad !== 'indispensable' && env.DB) {
-    const cupo = await cupoDelDia(env.DB).catch((e: unknown) => {
+  // C-CORREO-CUPO-NACIONAL: el cupo y la fila de aplazados son UNO para toda la cuenta de correo. Con un
+  // estado en su propia base se leen y se escriben en la central (allí corre el reloj que los manda).
+  const dbCentral = env.DB_CENTRAL ?? env.DB;
+  if (prioridad !== 'indispensable' && dbCentral) {
+    const cupo = await cupoDelDia(dbCentral).catch((e: unknown) => {
       console.error('correo: no se pudo leer el cupo del día', String(e));
       return null;
     });
     if (cupoPasado(cupo, CUPO_SOLO_INDISPENSABLES))
-      return guardarParaMañana(env.DB, correo, tipo, prioridad);
+      return guardarParaMañana(dbCentral, correo, tipo, prioridad);
   }
   const hilo = cabecerasDeHilo(correo.cabeceras);
   const cuerpo = {
@@ -465,10 +468,10 @@ async function entregarCorreo(env: Env, correoPedido: Correo): Promise<Resultado
     // C-CORREO-REENVIAR-PERDIDOS (13 dic 2026): lo indispensable ya no se pierde: queda como fallo del
     // sistema (el canario lo pinta de rojo) Y en la fila de aplazados, que lo manda primero apenas el
     // cupo se reinicia. La noche del 12 se perdieron así 38 confirmaciones y 2 avisos de cobro.
-    if ((res.status === 429 || codigo === 'limite_alcanzado') && env.DB) {
+    if ((res.status === 429 || codigo === 'limite_alcanzado') && dbCentral) {
       if (prioridad !== 'indispensable')
         return guardarParaMañana(
-          env.DB,
+          dbCentral,
           correo,
           tipo,
           prioridad,
@@ -477,7 +480,13 @@ async function entregarCorreo(env: Env, correoPedido: Correo): Promise<Resultado
       // C-CORREO-FALLO-VENCE: también en la memoria de la instancia, como todo fallo del sistema.
       ultimoErrorCorreo = { cuando: new Date().toISOString(), motivo };
       await anotarFallo(env, 'sistema', motivo);
-      return guardarParaMañana(env.DB, correo, tipo, prioridad, `Cupo del día agotado (${motivo})`);
+      return guardarParaMañana(
+        dbCentral,
+        correo,
+        tipo,
+        prioridad,
+        `Cupo del día agotado (${motivo})`,
+      );
     }
     if (datos?.rebotados?.length || esFalloDeDestinatario(motivo, codigo))
       return falloDeDestinatario(env, motivo, correo.para);
@@ -506,9 +515,9 @@ async function entregarCorreo(env: Env, correoPedido: Correo): Promise<Resultado
     );
   }
   // C-CORREO-CUPO: cada envío queda contado por tipo, con lo que dice el servicio del día.
-  if (env.DB)
+  if (dbCentral)
     await contarCorreo(
-      env.DB,
+      dbCentral,
       tipo,
       'enviados',
       datos.enviados_hoy && datos.incluidos_por_dia

@@ -67,6 +67,10 @@ export class ErrorApi extends Error {
   get baseOcupada() {
     return this.estado === 503 && this.datos?.codigo === CODIGO_BASE_OCUPADA;
   }
+  /** C-CORTE-AVISO-AMABLE: su estado se está mudando de base (503 `estado_en_corte`): pasa en un minuto. */
+  get enCorte() {
+    return this.estado === 503 && this.datos?.codigo === CODIGO_ESTADO_EN_CORTE;
+  }
 }
 
 /**
@@ -74,7 +78,8 @@ export class ErrorApi extends Error {
  * pintan en gris (no en rojo) y no lo cuentan como falla: el reintento lo resuelve solo.
  */
 export function esErrorBaseOcupada(e: unknown): boolean {
-  return e instanceof ErrorApi && e.baseOcupada;
+  // C-CORTE-AVISO-AMABLE: el corte de un estado es igual de pasajero: gris, nunca rojo.
+  return e instanceof ErrorApi && (e.baseOcupada || e.enCorte);
 }
 
 export type OpcionesApi = {
@@ -161,6 +166,8 @@ export function esSesionTerminada(
 
 /** C-BASE-OCUPADA: el código con que el servidor dice «la base está ocupada» (503). */
 export const CODIGO_BASE_OCUPADA = 'base_ocupada';
+/** C-CORTE-AVISO-AMABLE: el código con que el servidor dice «tu zona se está actualizando» (503). */
+export const CODIGO_ESTADO_EN_CORTE = 'estado_en_corte';
 export function esBaseOcupadaRespuesta(estado: number, datos: unknown): boolean {
   return estado === 503 && (datos as { codigo?: unknown } | null)?.codigo === CODIGO_BASE_OCUPADA;
 }

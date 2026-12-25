@@ -1,0 +1,6 @@
+## C-ENCUESTA-DESDE-EL-ESTADO · lo que el Gerente aprueba en su encuesta de precios queda en la central, y el enlace de votar encuentra la encuesta (25 dic 2026, Richard: pendientes antes del primer corte) — Venezuela · servidor
+
+- **Qué se rompió:** nada en producción (ningún estado atiende todavía desde su base). El Gerente aprueba los precios de su encuesta desde la base de su estado, pero el tabulador es catálogo del país: lo manda la central y la réplica lo copia a cada estado. Escrito solo en el estado, la réplica siguiente lo habría borrado y el precio aprobado habría dejado de cobrarse. Además, el enlace público de votar entra sin sesión por la central, donde la encuesta de ese estado no está: habría dicho «ese enlace no existe».
+- **Qué se hizo:** la aprobación escribe las rutas con precio en la central y trae la réplica al estado en el mismo paso. El enlace público busca la encuesta en la base que la tiene (`baseDeLaEncuesta`); con los estados apagados es una sola lectura, como hoy.
+- **Cómo comprobar (las dos mitades vistas en ROJO):** `apps/servidor/src/encuestaDesdeElEstado.test.ts`.
+- **Qué NO tocar:** una herramienta nueva del Gerente que escriba catálogo del país lo escribe en la central.

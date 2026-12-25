@@ -17,6 +17,12 @@
 - [x] [para: desarrollador] C-VERSION-SOLA devuelto en 5e78726194 (todos los países): corte a pasajero sin token de avisos, programado vencido que traba la mínima, mínima manual revertida e instalación de cero que sí cuenta (`apps/servidor/src/rutas/versionesApp.ts`).
 - [x] [para: desarrollador] C-FLEX-NUMERO-VERAZ (todos los países · Docs) — hecho en 764c85026c: quitar «sin que ninguno vea el número del otro» / «without either of you seeing the other’s number» de las guías de Flex en guias.ts (líneas 328, 4151, 7409, 11189) y de docsPublicos.ts, y ampliar el candado para que esa frase salga en rojo.
 
+## Cupo de correo nacional devuelto (24 dic 2026, C-CORREO-CUPO-NACIONAL) — Venezuela · rama `fase-pendientes-corte-25dic`
+
+- [x] [para: desarrollador] `apps/servidor/src/correosPerdidos.ts:174`: leer el cupo del día en la central (`env.DB_CENTRAL ?? db`); hoy en un estado la lee vacía y reenvía aunque el país pase del 50 %. Con su prueba en rojo.
+- [x] [para: desarrollador] `apps/servidor/src/correoCupo.test.ts:279`: faltan pruebas desde un estado para el envío contado (`correo.ts:518`) y el corte 429, indispensable y normal (`correo.ts:471`). Corregir además el «Por qué» del papel y de `docs/candados/C-CORREO-CUPO-NACIONAL.md` (el reloj de cada estado sí miraba su fila). Después, nueva revisión del dueño.
+- [x] [para: desarrollador] `apps/servidor/src/correoCupo.test.ts`: antes del primer corte, probar desde un estado el 429 de un correo indispensable (`correo.ts:484`); hoy solo se prueba el normal. No frena la firma.
+
 ## Devuelto por revisor-calidad el 24 dic (commit 7cfd1a76df2)
 
 - [x] (ad2c5a6f055) [para: desarrollador] Camila, atajos repetidos (todos los países): segunda vuelta (4073f19d216): botón en inglés «Cancel ride», línea de «Emergencia», código del viaje fuera del atajo, viaje programado o fijo fuera de cancelar.
