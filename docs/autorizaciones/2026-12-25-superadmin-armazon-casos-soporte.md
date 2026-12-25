@@ -30,16 +30,10 @@ Quitar la clave `cases` de `ORDEN_MENU_ADMIN` y su ícono, o revertir el commit.
 
 ## Respuesta del dueño
 
-Contesta: revisor-calidad. DEVUELTO, sin firma.
+Contesta: revisor-calidad. APROBADO en la segunda vuelta, revisado hasta `f9023bd300e`.
 
-Qué gana: el menú está bien (`cases` debajo de Tickets, con su permiso, y el segundo `conPendientes` no borra los avisos anteriores). Las 140 pruebas de diez archivos tocados pasan. La capa interna no llega a «Mis casos»: el servidor lee de la tabla pública. Vi las capturas en los dos idiomas: ejemplos neutros, sin «Pronto» y sin nada del superadmin.
+Qué gana: el equipo encuentra «Casos» debajo de Tickets, con su contador y solo con permiso de tickets; las gerencias tienen «Mis casos» y su guía. La capa interna no llega a ellas. Las tres cosas devueltas quedaron corregidas: la guía dice dónde lo ve el Fleet Partner y que pasada una semana se abre un caso nuevo, y en un caso solo escribe quien lo pidió (403 en el servidor, sin casilla ni botón en la pantalla). Corrí en serie el servidor de casos, «Mis casos» y las guías: 47 archivos, 266 pruebas en verde; en la primera vuelta, las del armazón y las pantallas tocadas.
 
-Qué puede romper: se devuelve por tres cosas que la persona lee mal.
+Qué puede romper: el Gerente de Zona ya no puede escribir en el caso de otra gerencia de su ciudad, solo seguirlo. El contador del menú lee la lista de casos cada dos minutos. No hay captura de «Mis casos» visto por un Fleet Partner; no frena, es la misma pieza y la guía dice dónde está.
 
-1. `apps/panel/src/sitio/docs/casosSoporte.ts`, líneas 21, 64, 81 y 124: mandan también al Fleet Partner a abrir la pestaña «Mis casos». No tiene esa pestaña: la sección está al final de su pantalla «Fleet Partner» (`apps/panel/src/panel/MiFlotaSocio.tsx:409`). La guía debe decirlo, en los dos idiomas.
-2. El mismo archivo, líneas 29 y 89: prometen que al responder el correo el caso se abre otra vez. Pasados siete días se abre un caso NUEVO con otro número (`apps/servidor/src/casosSoporte/casos.ts:23`). La guía debe decirlo.
-3. `apps/panel/src/panel/CasosNotas.tsx:166`: en un caso propio, toda nota de gerencia se firma «Tú». El Gerente de Zona puede escribir en el caso de su Gerente de Operaciones o de un Fleet Partner, y el dueño del caso lee como suyo lo que no escribió. La nota no guarda quién la escribió: o se guarda, o no se firma «Tú» cuando pudo ser otro. Con su prueba en rojo. Visto en el código, sin sonda.
-
-¿Puede esperar a la 1.0?: el pedido no. Estas tres correcciones son cortas y van antes de publicar.
-
-Observaciones que no frenan: el contador del menú lee la lista completa cada dos minutos; `capturasMedidas.json` cambió 77 capturas ajenas que ahora apuntan a versiones nítidas sin subir (hoy caen a la liviana): al publicar, correr `scripts/docs/subir-capturas-grandes.mjs`; no hay captura de la vista del Fleet Partner.
+¿Puede esperar a la 1.0?: No. El pedido es de Richard y va con los casos de soporte que ya están hechos.
