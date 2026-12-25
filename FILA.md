@@ -59,7 +59,7 @@ Detalle en `docs/investigaciones-rea/2026-12-24-ubicacion-que-no-se-pierde.md`, 
 - [ ] [para: investigador] Todos los países: un conductor sin ciudad elegida cambia de zona y de país solo por mandar ubicación desde otro lado (cuenta de pruebas de El Vigía pasó a Detroit).
 - [ ] [para: desarrollador] Merchant · Venezuela: la tarjeta dice «te quedaste sin saldo y no estás recibiendo pedidos» y el pedido entra igual; decidir cuál de las dos cosas manda.
 - [ ] [para: desarrollador] Tiendas: la comprobación previa a subir (`sin-franja`) eligió el teléfono conectado en vez del emulador y desinstaló la app de pruebas; debe elegir siempre un emulador.
-- [ ] [para: tiendas-lanzamientos] Driver 0.1.192: leer en Play Console ofuscación y «Optimization» (Google pide 25 % en febrero de 2027) y anotarlo en C-DRIVER-R8.md.
+- [x] HECHO 25 dic (Driver 84 %, Merchant 93 %, «Alta» los dos; anotado en C-DRIVER-R8 y C-MERCHANT-R8) [para: tiendas-lanzamientos] Driver 0.1.192: leer en Play Console ofuscación y «Optimization» (Google pide 25 % en febrero de 2027) y anotarlo en C-DRIVER-R8.md.
 
 ## El plazo vence y el conductor completo sigue trabajando (24 dic 2026, C-PLAZO-HABILITA-SOLO, Gerencia) — todos los países con plazo, hoy Venezuela · rama `fase-plazo-habilita-solo-24dic`
 
