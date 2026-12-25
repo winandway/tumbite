@@ -345,10 +345,40 @@ function tronco(w: string): string {
   return w;
 }
 
+/**
+ * C-RECIBO-VIAJE (25 dic 2026; todos los países): «recibo» es dos palabras. «Mi recibo del viaje» es la
+ * nota que se entrega al pasajero; «no recibo carreras» es el verbo recibir. Sin separarlas, la guía
+ * del recibo le ganaba a «¿cómo me conecto para recibir carreras?». Es la nota cuando lleva delante
+ * «el», «mi», «un»…; es el verbo cuando lleva delante «no», «ya», «cómo»… o detrás lo que se recibe.
+ */
+const RECIBO_NOTA = 'recibonota';
+const ANTES_DE_LA_NOTA = new Set(
+  'el mi un del tu su al este ese cada otro mismo ningun algun'.split(' '),
+);
+const ANTES_DEL_VERBO = new Set(
+  'no ya yo me nunca casi tampoco siempre todavia aun donde como cuando porque que si'.split(' '),
+);
+const LO_QUE_SE_RECIBE = new Set(
+  'viaje viajes carrera carreras oferta ofertas pedido pedidos aviso avisos notificaciones pago pagos dinero mensaje mensajes nada codigo sms el la los las mi mis un una'.split(
+    ' ',
+  ),
+);
+function esLaNota(palabras: string[], i: number): boolean {
+  const antes = palabras[i - 1] ?? '';
+  const despues = palabras[i + 1] ?? '';
+  if (ANTES_DE_LA_NOTA.has(antes)) return true;
+  return !ANTES_DEL_VERBO.has(antes) && !LO_QUE_SE_RECIBE.has(despues);
+}
+
 /** Las raíces con significado de un texto. */
 export function raices(texto: string): string[] {
   const salida: string[] = [];
-  for (const w of plano(texto).split(/\s+/)) {
+  const palabras = plano(texto).split(/\s+/).filter(Boolean);
+  for (const [i, w] of palabras.entries()) {
+    if (w === 'recibos' || (w === 'recibo' && esLaNota(palabras, i))) {
+      salida.push(RECIBO_NOTA);
+      continue;
+    }
     if (w.length < 3 || RELLENO.has(w)) continue;
     const directa = RAIZ_DE.get(w);
     if (directa) {

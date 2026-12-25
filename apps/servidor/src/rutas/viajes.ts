@@ -1639,15 +1639,7 @@ viajes.post(
       // Reintento. C-BS-EN-MANO: si «terminar» se cortó antes de responder, aquí se rellena lo
       // cobrado en mano y se devuelve lo mismo que en el cierre.
       if (op.estado === paso.hacia && nombre === 'terminar') {
-        await cobrarTerminarRepetido(c.env, db, id, u.id); // C-COBRO-SEGUNDO-PLANO
-        // C-RECIBO-SOLO-SI-LO-PIDE: si el primer «terminar» se cortó antes del recibo, sale ahora (la
-        // marca de un solo envío impide mandarlo dos veces).
-        await reciboAlTerminar(
-          c.env,
-          db,
-          (c.env.SITIO_URL ?? new URL(c.req.url).origin).replace(/\/$/, ''),
-          id,
-        ).catch((e: unknown) => console.error('viajes: recibo por correo (reintento)', id, e));
+        await terminarRepetido(c.env, db, id, u.id, c.req.url); // C-COBRO-SEGUNDO-PLANO y recibo
         const cobro = await cobroEnManoDeViaje(db, id);
         return c.json({
           ok: true,
@@ -2278,6 +2270,28 @@ viajes.post('/conductor/operaciones/:id/emergencia/:panico/respuesta', async (c)
  * C-COBRO-SEGUNDO-PLANO: si el primer «terminar» se cortó antes de cobrar la tarjeta, el reintento
  * la cobra (solo si la autorización sigue abierta; la clave de Stripe impide cobrar dos veces).
  */
+/**
+ * «Terminar» repetido: termina el cobro que el primer intento pudo dejar a medias y, después, el
+ * recibo. C-RECIBO-SOLO-SI-LO-PIDE: si el primer «terminar» se cortó antes del recibo, sale ahora
+ * (la marca de un solo envío impide mandarlo dos veces). Vive aparte para no alejar el aviso del paso
+ * de su cambio de estado (C-AVISOS-VIAJE lo busca cerca).
+ */
+async function terminarRepetido(
+  env: Env,
+  db: D1Database,
+  id: string,
+  conductorId: string,
+  url: string,
+) {
+  await cobrarTerminarRepetido(env, db, id, conductorId);
+  await reciboAlTerminar(
+    env,
+    db,
+    (env.SITIO_URL ?? new URL(url).origin).replace(/\/$/, ''),
+    id,
+  ).catch((e: unknown) => console.error('viajes: recibo por correo (reintento)', id, e));
+}
+
 async function cobrarTerminarRepetido(env: Env, db: D1Database, id: string, conductorId: string) {
   const fin = await db
     .prepare('SELECT total_final_centavos AS t FROM viajes WHERE operacion_id = ?')

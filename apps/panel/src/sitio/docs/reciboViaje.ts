@@ -30,7 +30,7 @@ export const GUIAS_RECIBO_VIAJE: Record<Idioma, { pasajero: Guia; conductor: Gui
       id: 'ride-receipt',
       titulo: 'Tu recibo de viaje',
       resumen:
-        'Al terminar cada viaje puedes recibir tu recibo por correo, descargarlo en PDF, compartirlo o imprimirlo. Tú decides si lo quieres, y siempre queda guardado en «Mis viajes».',
+        'Al terminar cada viaje puedes tener tu recibo por correo, descargarlo en PDF, compartirlo o imprimirlo. Tú decides si lo quieres, y siempre queda guardado en «Mis viajes».',
       explicacion: [
         'Cuando termina tu viaje, la app te pregunta «¿Quieres tu recibo?». Toca «Por correo» y te llega al correo de tu cuenta. Si no lo quieres, toca «No, gracias». Donde el recibo es obligatorio después de cada viaje, te lo enviamos por correo automáticamente.',
         'Si marcas «Recordar mi elección», no te volvemos a preguntar: te lo enviamos siempre, o nunca, según lo que elegiste. Puedes cambiarlo cuando quieras en «Cuenta», en «Recibo de viaje».',
@@ -62,7 +62,7 @@ export const GUIAS_RECIBO_VIAJE: Record<Idioma, { pasajero: Guia; conductor: Gui
       preguntas: [
         '¿Cómo recibo el recibo de mi viaje?',
         '¿Puedo descargar el recibo de un viaje en PDF?',
-        '¿Cómo dejo de recibir recibos por correo?',
+        '¿Cómo hago para que no me lleguen recibos por correo?',
         '¿Puedo imprimir el recibo de mi viaje?',
         '¿El recibo de viaje es una factura?',
       ],
