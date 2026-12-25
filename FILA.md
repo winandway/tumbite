@@ -17,6 +17,11 @@
 - [x] [para: desarrollador] C-VERSION-SOLA devuelto en 5e78726194 (todos los países): corte a pasajero sin token de avisos, programado vencido que traba la mínima, mínima manual revertida e instalación de cero que sí cuenta (`apps/servidor/src/rutas/versionesApp.ts`).
 - [x] [para: desarrollador] C-FLEX-NUMERO-VERAZ (todos los países · Docs) — hecho en 764c85026c: quitar «sin que ninguno vea el número del otro» / «without either of you seeing the other’s number» de las guías de Flex en guias.ts (líneas 328, 4151, 7409, 11189) y de docsPublicos.ts, y ampliar el candado para que esa frase salga en rojo.
 
+## Cupo de correo nacional devuelto (24 dic 2026, C-CORREO-CUPO-NACIONAL) — Venezuela · rama `fase-pendientes-corte-25dic`
+
+- [ ] [para: desarrollador] `apps/servidor/src/correosPerdidos.ts:174`: leer el cupo del día en la central (`env.DB_CENTRAL ?? db`); hoy en un estado la lee vacía y reenvía aunque el país pase del 50 %. Con su prueba en rojo.
+- [ ] [para: desarrollador] `apps/servidor/src/correoCupo.test.ts:279`: faltan pruebas desde un estado para el envío contado (`correo.ts:518`) y el corte 429, indispensable y normal (`correo.ts:471`). Corregir además el «Por qué» del papel y de `docs/candados/C-CORREO-CUPO-NACIONAL.md` (el reloj de cada estado sí miraba su fila). Después, nueva revisión del dueño.
+
 ## Prueba en teléfono real del 24 dic 2026 (Richard, Xiaomi de pruebas) — lo que quedó anotado [sesión: Driver R8]
 
 - [ ] [para: desarrollador] App del CLIENTE: repasarla en el teléfono real igual que Driver y Merchant (Richard, 24 dic: «no hemos revisado la aplicación de los clientes… lo dejamos pendiente para después»). Incluye apagar la copia de seguridad de Android si corta algo y medir R8.

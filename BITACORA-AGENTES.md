@@ -1,3 +1,5 @@
+2026-12-24 · revisor-calidad · Cupo de correo nacional (ccee106eb3c, correo.ts) DEVUELTO: freno de correos perdidos sin efecto en los estados y dos caminos sin prueba; 77 pruebas en verde · falló · ccee106eb3c
+
 2026-12-24 · revisor-calidad · Camila Driver APROBADO para el tren tras limitar las lecturas, 37 pruebas en UTC · ok · 54977dd52df
 
 2026-12-24 · revisor-calidad · Camila Driver APROBADO para el tren tras corregir el filtro de rechazos, 24 pruebas locales · ok · ec153f108ef
