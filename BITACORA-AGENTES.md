@@ -1,3 +1,4 @@
+2026-12-25 · revisor-calidad · revisión de 3a8dd2b5072, 9cdd774b652 y 67fc3654f9a (casos de soporte) · DEVUELTO el tercero; los dos primeros sin objeción de fondo · sin papel
 2026-12-25 · revisor-calidad · «Casos» en el menú y pantallas de casos, segunda vuelta, revisado hasta f9023bd300e · APROBADO · firma en el papel superadmin-armazon
 2026-12-25 · revisor-calidad · revisión de «Casos» en el menú y de las pantallas (c3a341a8789) · DEVUELTO, sin firma · papel superadmin-armazon
 2026-12-25 · revisor-calidad · firma del dueño de camila al gancho de casos de soporte, revisado hasta 1a64080113c · APROBADO · cb50d63a818
