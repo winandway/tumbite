@@ -1,7 +1,8 @@
 ## C-CORREO-CUPO-NACIONAL · el cupo diario de correo y la fila de correos en espera son uno, aunque un estado tenga su base (25 dic 2026, Richard: pendientes antes del primer corte) — Venezuela · servidor
 
-- **Qué se rompió:** nada en producción (ningún estado atiende todavía desde su base). Con un estado en su propia base, sus correos no veían el cupo del día: salían aunque el país ya fuera por el 80 %, y lo aplazado quedaba en una fila que ningún reloj vaciaba.
+- **Qué se rompió:** nada en producción (ningún estado atiende todavía desde su base). Con un estado en su propia base, sus correos no veían el cupo del día: salían aunque el país ya fuera por el 80 %, porque cada base llevaba su propia cuenta del cupo. El reenvío de correos fallidos de un estado tampoco veía el cupo del país.
 - **Causa real:** `correo.ts` leía y escribía `correo_cuentas` y `correos_aplazados` en la base de la petición.
 - **Qué se hizo:** el cupo, las cuentas del día y la fila de espera van siempre a la central. Al borrar una cuenta de un estado, sus correos en espera se borran también de la central.
 - **Cómo comprobar (vistas en ROJO antes del arreglo):** `apps/servidor/src/correoCupo.test.ts`, bloque C-CORREO-CUPO-NACIONAL. Sin el arreglo, el correo salía («expected true to be false») y el correo en espera seguía en la central tras el borrado.
+- **Revisión del dueño del módulo (25 dic):** sumó el reenvío de fallidos (`correosPerdidos.ts`) y la prueba desde un estado del conteo y del corte 429. Quedan anotadas para antes del corte: el correo aplazado que sale desde la central no se anota en la ficha del estado, el fallo 429 de un estado se anota en su base, y la vista de cuentas de correo de un estado sale en cero.
 - **Qué NO tocar:** las dos tablas están en `QUEDAN_EN_LA_CENTRAL`. La variable no puede llevar la palabra «cupo» en una línea con números (C-CORREO-CUPO-DEL-PROVEEDOR).

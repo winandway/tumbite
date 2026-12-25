@@ -300,6 +300,38 @@ describe('C-CORREO-CUPO-NACIONAL: el cupo del día es uno, aunque el estado teng
     expect(await n(delEstado)).toBe(0);
   });
 
+  it('lo que sale desde un estado se cuenta en la central, y el corte del proveedor (429) también aplaza allí', async () => {
+    const { m, env } = entorno();
+    const { crearBasePruebas } = await import('./pruebas/d1');
+    const { asegurarEsquema } = await import('./esquema');
+    const delEstado = crearBasePruebas();
+    await asegurarEsquema(delEstado, null, 'VE-CAR');
+    const envEstado = { ...env, DB: delEstado, DB_CENTRAL: m.DB } as unknown as Env;
+    const filas = (db: D1Database, tabla: string) =>
+      db.prepare(`SELECT count(*) AS n FROM ${tabla}`).first<number>('n');
+    const estado: { enviadosHoy: number; status?: number; codigo?: string } = { enviadosHoy: 10 };
+    proveedor(estado);
+    expect((await enviarCorreo(envEstado, correo('Tu resumen de la semana'))).ok).toBe(true);
+    expect(await filas(m.DB, 'correo_cuentas')).toBeGreaterThan(0);
+    expect(await filas(delEstado, 'correo_cuentas')).toBe(0);
+    // El proveedor corta: lo normal queda en la fila de la central, y allí se anota el cupo agotado.
+    estado.status = 429;
+    estado.codigo = 'limite_alcanzado';
+    expect((await enviarCorreo(envEstado, correo('Tu resumen del mes'))).ok).toBe(false);
+    expect(await filas(m.DB, 'correos_aplazados')).toBe(1);
+    expect(await filas(delEstado, 'correos_aplazados')).toBe(0);
+    expect(await filas(delEstado, 'correo_cuentas')).toBe(0);
+    // El reenvío de correos fallidos de un estado respeta el cupo del país, no uno vacío de su base.
+    const { TAREA_CORREOS_PERDIDOS } = await import('./correosPerdidos');
+    await m.DB.prepare('DELETE FROM correo_cuentas').run();
+    await m.DB.prepare(
+      'INSERT INTO correo_cuentas (dia, tipo, enviados, incluidos) VALUES (?, ?, 900, 1000)',
+    )
+      .bind(diaUtc(), FILA_PROVEEDOR)
+      .run();
+    expect(await TAREA_CORREOS_PERDIDOS.correr(envEstado, delEstado)).toMatchObject({ quedan: -1 });
+  });
+
   it('al borrar una cuenta de un estado, sus correos en espera se van también de la central', async () => {
     const { m } = entorno();
     const { borrarCuenta } = await import('./borrarCuenta');

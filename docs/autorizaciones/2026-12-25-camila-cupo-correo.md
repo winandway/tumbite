@@ -13,7 +13,7 @@ Venezuela. Un solo archivo del módulo: `apps/servidor/src/correo.ts`, que Camil
 
 ## Por qué
 
-La cuenta de correo tiene un cupo de diez mil al día para toda la plataforma. Con un estado atendiendo desde su propia base, cada base habría llevado su propia cuenta: veintiséis cupos en lugar de uno, y los correos en espera de un estado se habrían quedado en una fila que el reloj de envío no mira. Estaba en la lista escrita de pendientes antes de mudar el primer estado.
+La cuenta de correo tiene un cupo de diez mil al día para toda la plataforma. Con un estado atendiendo desde su propia base, cada base habría llevado su propia cuenta del cupo: veintiséis cuentas en lugar de una, y cada estado habría creído que el día empezaba en cero. Estaba en la lista escrita de pendientes antes de mudar el primer estado. Tras la revisión del dueño se sumó el reenvío de correos fallidos (`correosPerdidos.ts`, fuera del módulo), que leía el cupo en la base del estado, y la prueba desde un estado del conteo y del corte del proveedor.
 
 ## Riesgo y consecuencias
 

@@ -171,7 +171,8 @@ export const TAREA_CORREOS_PERDIDOS = {
   escriturasEsperadas: LOTE_PERDIDOS * 4,
   correr: async (env: Env, db: D1Database) => {
     // Solo con el cupo del día ya reiniciado: si no, lo reenviado se volvería a perder.
-    if (cupoPasado(await cupoDelDia(db), CUPO_REENVIAR))
+    // C-CORREO-CUPO-NACIONAL: el cupo es el del país (la central), no uno vacío de la base del estado.
+    if (cupoPasado(await cupoDelDia(env.DB_CENTRAL ?? db), CUPO_REENVIAR))
       return { enviados: 0, fallidos: 0, aplazados: 0, quedan: -1 };
     return reenviarPerdidos(env, db);
   },
