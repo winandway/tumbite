@@ -114,7 +114,7 @@ describe('C-CARTEL-CON-LA-CAUSA', () => {
   it('el cartel de la ubicación dice qué se va a revisar, en español y en inglés', () => {
     const es = avisoDeFalta({ clave: 'ubicacion_vieja' } as never, 'es');
     const en = avisoDeFalta({ clave: 'ubicacion_vieja' } as never, 'en');
-    expect(es?.texto ?? JSON.stringify(es)).toBeTruthy();
+    expect(es).not.toBeNull();
     expect(JSON.stringify(es)).toContain('Permitir todo el tiempo');
     expect(JSON.stringify(es)).toContain('ahorro de batería');
     expect(JSON.stringify(en)).toContain('Allow all the time');
