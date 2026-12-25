@@ -1,3 +1,4 @@
+import { CODIGO_ESTADO_EN_CORTE } from '@tumbite/compartido';
 import type { Env } from './env';
 
 /**
@@ -79,7 +80,7 @@ export function respuestaEnCorte(req: Request): Response {
       error: en
         ? 'We are updating your area. Please try again in a minute.'
         : 'Estamos actualizando tu zona. Intenta de nuevo en un minuto.',
-      codigo: 'estado_en_corte',
+      codigo: CODIGO_ESTADO_EN_CORTE,
     },
     { status: 503, headers: { 'retry-after': '60' } },
   );

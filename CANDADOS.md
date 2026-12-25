@@ -377,6 +377,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CORREO-YA-PUEDES-TRABAJAR](docs/candados/C-CORREO-YA-PUEDES-TRABAJAR.md) · C-CORREO-YA-PUEDES-TRABAJAR · «¡Ya puedes trabajar!» sale solo al quedar activa la cuenta, con lo aprobado y lo que falta con su fecha (13 dic 2026, pedido de Richard por Gerencia) — todos los países con plazo · servidor y Docs
 - [C-CORREO](docs/candados/C-CORREO.md) · C-CORREO — Correos del sitio y recuperar contraseña (11 oct 2026)
 - [C-CORREOS-DIVOOX](docs/candados/C-CORREOS-DIVOOX.md) · C-CORREOS-DIVOOX: remitente y plantilla de los correos (27 oct 2026)
+- [C-CORTE-AVISO-AMABLE](docs/candados/C-CORTE-AVISO-AMABLE.md) · C-CORTE-AVISO-AMABLE · el corte de un estado se trata como aviso pasajero en las tres apps y la web (25 dic 2026, Richard: pendientes antes del primer corte) — Venezuela · compartido y servidor
 - [C-CORTE-BONO-RUTA](docs/candados/C-CORTE-BONO-RUTA.md) · C-CORTE-BONO-RUTA · el corte de la bienvenida y el vencimiento de su saldo se cambian por ruta, solo el dueño y con auditoría (9 dic 2026) — todos los países
 - [C-CORTE-SIN-ESCRITORES](docs/candados/C-CORTE-SIN-ESCRITORES.md) · C-CORTE-SIN-ESCRITORES · durante la mudanza de un estado, sus cuentas leen pero no escriben (24 dic 2026, Richard: «comprueba el bloqueo de escrituras durante el corte») — Venezuela · servidor y guion de mudanza
 - [C-CSP-ESTADISTICAS](docs/candados/C-CSP-ESTADISTICAS.md) · C-CSP-ESTADISTICAS (30 oct 2026) — todos los países
