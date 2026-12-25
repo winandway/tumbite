@@ -25,12 +25,13 @@
 
 Detalle en `docs/investigaciones-rea/2026-12-24-ubicacion-que-no-se-pierde.md`, sección 9. Van en la próxima versión de Driver, con prueba en rojo cada uno.
 
-- [ ] Sesión ilegible no apaga el rastreo (distinguir «sin token» de «no pude leer»).
-- [ ] `iniciarUbicacionFondo`: mirar `AppState` justo antes de detener, candado y reintento.
-- [ ] Reloj adelantado: edad con reloj monotónico; `lecturaVieja` no cuenta como enviado y se avisa.
+- [x] Sesión ilegible no apaga el rastreo (distinguir «sin token» de «no pude leer»).
+- [x] `iniciarUbicacionFondo`: mirar `AppState` justo antes de detener, candado y reintento.
+- [x] Reloj adelantado: `lecturaVieja` no cuenta como enviado y a la tercera se usa la hora de recepción (C-RASTREO-FIRME).
+- [ ] Reloj adelantado: avisarle al conductor que la hora de su teléfono está mal, y probarlo en teléfono real.
 - [ ] Tope del envío en fondo por debajo de 15 s.
 - [ ] El pulso vuelve a pedir ubicaciones y guarda el resultado.
-- [ ] La cola suelta el lote también con 400 y 413.
+- [x] La cola suelta el lote también con 400 y 413.
 - [ ] Cartel «Tu ubicación no se está actualizando»: decir la causa real (batería, permiso) y llevar al ajuste.
 - [ ] Conexión bloqueada sin «Permitir todo el tiempo» y sin exención de batería; telemetría de cada corte.
 

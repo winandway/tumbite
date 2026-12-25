@@ -3,7 +3,7 @@ import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { URL_SERVIDOR, leerTokenGuardado, versionApp } from '@tumbite/movil';
+import { URL_SERVIDOR, leerTokenConEstado, leerTokenGuardado, versionApp } from '@tumbite/movil';
 import {
   accionPermisoFondo,
   colaPuntos,
@@ -12,6 +12,8 @@ import {
   debeRearmarDesdeFondo,
   debeRearmarServicio,
   esAvisoDespertar,
+  esLecturaVieja,
+  VIEJAS_PARA_DESCONFIAR,
   necesitaDivulgacionFondo,
   esViajeNoEsTuyo,
   cuerpoUbicacion,
@@ -109,6 +111,15 @@ function avisarPerdido(p: Perdido | null) {
  */
 let fallosEnvio = 0;
 let proximoIntento = 0;
+/**
+ * C-LECTURA-VIEJA-NO-ES-ENVIO: respuestas «llegó vieja» seguidas. Con tres, el reloj del teléfono y el
+ * del GPS no cuadran y la lectura se marca con la hora en que llegó (dura lo que viva el proceso).
+ */
+let viejasSeguidas = 0;
+export const relojIncompatible = () => viejasSeguidas >= VIEJAS_PARA_DESCONFIAR;
+/** La lectura con su hora de recepción (la tarea de fondo y la pantalla usan esta misma pieza). */
+export const marcarLectura = <T extends object>(l: T) =>
+  marcarRecibida(l, Date.now(), relojIncompatible());
 
 export function fijarModoRastreo(modo: ModoRastreo) {
   modoActual = modo;
@@ -117,11 +128,13 @@ export function fijarModoRastreo(modo: ModoRastreo) {
 
 async function modoAlArrancar(): Promise<ModoRastreo> {
   if (modoActual) return modoActual;
-  const [guardado, token] = await Promise.all([
+  const [guardado, sesion] = await Promise.all([
     AsyncStorage.getItem(LLAVE_MODO).catch(() => null),
-    leerTokenGuardado(),
+    leerTokenConEstado(),
   ]);
-  modoActual = modoGuardadoAlArrancar(guardado, Boolean(token));
+  // C-SESION-ILEGIBLE-NO-APAGA: si el llavero no se pudo leer, no se decide «apagado» ni se recuerda.
+  if (sesion.ilegible) return modoGuardadoAlArrancar(guardado, true);
+  modoActual = modoGuardadoAlArrancar(guardado, Boolean(sesion.token));
   return modoActual;
 }
 
@@ -135,7 +148,7 @@ TaskManager.defineTask(TAREA_UBICACION, async ({ data, error }) => {
   const ultima = locations.at(-1);
   if (!ultima) return;
   // El sistema puede entregar el lote tarde. Conservar la edad del último punto.
-  await enviarUbicacionConCola(cuerpoUbicacion(marcarRecibida(ultima)), modo);
+  await enviarUbicacionConCola(cuerpoUbicacion(marcarLectura(ultima)), modo);
 });
 
 /**
@@ -158,7 +171,13 @@ export async function enviarUbicacionConCola(
     guardarCola();
     return;
   }
-  const token = await leerTokenGuardado();
+  const { token, ilegible } = await leerTokenConEstado();
+  // C-SESION-ILEGIBLE-NO-APAGA: el llavero falló al leer. No es «sin sesión»: la lectura se guarda
+  // y se reintenta; el rastreo sigue.
+  if (ilegible) {
+    if (pendientes) cola.agregar(cuerpo);
+    return fallo(cuerpo, pendientes);
+  }
   // Sin sesión (cerró sesión o venció): el servicio se apaga solo; no sigue gastando batería ni
   // queda la notificación fija.
   if (!token) return detenerUbicacionFondo();
@@ -191,14 +210,20 @@ export async function enviarUbicacionConCola(
       });
     // C-VIAJE-SIN-SENAL-COMPLETO: llegó al servidor (con la respuesta que sea): hay red.
     marcarRed(true);
-    const datos: unknown = r.ok ? null : await r.json().catch(() => null);
+    const datos: unknown = await r.json().catch(() => null);
     if (esSesionTerminada(r, datos)) {
       // Sesión vencida (401 o 429 con la marca del servidor): se apaga y queda apagada (si el
       // sistema relanza la tarea, no se rearma).
       fijarModoRastreo('apagado');
       await detenerUbicacionFondo();
     } else if (r.ok) {
-      ultimoEnvio = { lat: cuerpo.lat, lng: cuerpo.lng, en: Date.now() };
+      // C-LECTURA-VIEJA-NO-ES-ENVIO: «ok» pero el servidor no la guardó. No cuenta como envío: la
+      // próxima lectura sale enseguida, sin esperar los 2 minutos del latido.
+      if (esLecturaVieja(datos)) viejasSeguidas += 1;
+      else {
+        viejasSeguidas = 0;
+        ultimoEnvio = { lat: cuerpo.lat, lng: cuerpo.lng, en: Date.now() };
+      }
       fallosEnvio = 0;
       proximoIntento = 0;
       mandarFilaDePasos(token);
@@ -234,7 +259,9 @@ async function mandarLote(cabeceras: Record<string, string>): Promise<Response> 
       ...(viajeRastreado ? { viajeId: viajeRastreado } : {}),
     }),
   });
-  if (r.ok || r.status === 409 || r.status === 422) {
+  // C-COLA-NO-SE-TRANCA: un lote que el servidor rechaza por formato o tamaño (400, 413) no vuelve a
+  // servir; si se quedara, taparía todos los envíos siguientes.
+  if (r.ok || r.status === 409 || r.status === 422 || r.status === 400 || r.status === 413) {
     lote.soltar();
     guardarCola();
   }
@@ -399,11 +426,28 @@ async function pedirUbicacionTodoElTiempo(): Promise<void> {
 /** Los textos de la notificación fija, guardados para volver a armar el servicio desde atrás. */
 const LLAVE_TEXTOS = 'divoox.rastreo-textos';
 
-export async function iniciarUbicacionFondo(textos: {
+type TextosRastreo = {
   titulo: string;
   cuerpo: string;
   explicacion?: { titulo: string; cuerpo: string; seguir: string; ahoraNo: string };
-}): Promise<boolean> {
+};
+/**
+ * C-ARRANQUE-NO-APAGA (25 dic 2026): un solo arranque a la vez. Dos seguidos (el inicio y la vuelta al
+ * frente) podían cruzar un «detener» con un «arrancar».
+ */
+let iniciando: Promise<boolean> | null = null;
+export function iniciarUbicacionFondo(textos: TextosRastreo): Promise<boolean> {
+  iniciando ??= iniciarInterno(textos).finally(() => {
+    iniciando = null;
+  });
+  return iniciando;
+}
+const reintentarDelante = (textos: TextosRastreo) =>
+  esperarDelante(
+    () => void iniciarUbicacionFondo({ titulo: textos.titulo, cuerpo: textos.cuerpo }),
+  );
+
+async function iniciarInterno(textos: TextosRastreo): Promise<boolean> {
   try {
     void AsyncStorage.setItem(
       LLAVE_TEXTOS,
@@ -442,6 +486,12 @@ export async function iniciarUbicacionFondo(textos: {
       }
       // C-SERVICIO-SE-REARMA: registrada pero sin servicio en primer plano. Volver a arrancarla no
       // hace nada (la librería solo actualiza opciones): se apaga y se arma de nuevo, con la app delante.
+      // C-ARRANQUE-NO-APAGA: entre la primera mirada y este punto hubo esperas; si la app ya pasó
+      // atrás, Android no dejaría arrancar de nuevo. No se detiene: se reintenta al volver al frente.
+      if (Platform.OS === 'android' && AppState.currentState !== 'active') {
+        reintentarDelante(textos);
+        return true;
+      }
       await Location.stopLocationUpdatesAsync(TAREA_UBICACION);
     }
     await Location.startLocationUpdatesAsync(TAREA_UBICACION, opcionesRastreo(textos));
@@ -450,6 +500,8 @@ export async function iniciarUbicacionFondo(textos: {
     return true;
   } catch (e) {
     console.warn('ubicación en segundo plano: no se pudo iniciar', e);
+    // C-ARRANQUE-NO-APAGA: si falló por estar detrás, se vuelve a intentar al volver al frente.
+    if (Platform.OS === 'android' && AppState.currentState !== 'active') reintentarDelante(textos);
     return false;
   }
 }

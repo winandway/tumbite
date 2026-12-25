@@ -136,12 +136,33 @@ export type CuerpoUbicacion = {
 export function marcarRecibida<T extends object>(
   l: T,
   ahora = Date.now(),
+  relojIncompatible = false,
 ): T & { recibidaEn: number } {
   const t = 'timestamp' in l ? l.timestamp : null;
   const recibidaEn =
-    typeof t === 'number' && t > 0 && t <= ahora && ahora - t <= EDAD_ABSURDA_MS ? t : ahora;
+    !relojIncompatible &&
+    typeof t === 'number' &&
+    t > 0 &&
+    t <= ahora &&
+    ahora - t <= EDAD_ABSURDA_MS
+      ? t
+      : ahora;
   return { ...l, recibidaEn };
 }
+
+/**
+ * C-LECTURA-VIEJA-NO-ES-ENVIO (25 dic 2026): el servidor contesta «ok» pero no guardó nada porque la
+ * lectura le llegó vieja. Con el reloj del teléfono adelantado pasa con TODAS: la app creía que enviaba.
+ */
+export function esLecturaVieja(datos: unknown): boolean {
+  return (
+    typeof datos === 'object' &&
+    datos !== null &&
+    (datos as { lecturaVieja?: unknown }).lecturaVieja === true
+  );
+}
+/** Tras tantas seguidas, la hora del GPS y la del teléfono no cuadran: se usa la hora de recepción. */
+export const VIEJAS_PARA_DESCONFIAR = 3;
 
 /**
  * Lo que de verdad viaja. Con la lectura marcada al recibirla: su edad (`edadMs`, un solo reloj).
