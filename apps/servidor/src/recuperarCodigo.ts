@@ -75,10 +75,13 @@ const CELULAR_CONFIRMADO =
  * C-CAMBIAR-CELULAR (24 dic 2026): el número que la persona puso al CAMBIAR su celular y todavía no
  * confirmó no entra aquí. Si lo escribió mal, ese número es de otra persona, y no puede servirle para
  * quedarse con la cuenta. Hasta que lo confirme, la cuenta se recupera por su correo.
+ * (25 dic 2026, revisión del dueño de web): vale para CUALQUIER número sin confirmar de una cuenta que
+ * ya usó «Cambiar número», no solo para el que quedó anotado: después del cambio, la pantalla del código
+ * deja corregir el número (PUT /telefono) sin anotarlo, y ese tampoco puede entregar la cuenta.
  */
 const CELULAR_SIRVE = `(${CELULAR_CONFIRMADO} OR (NOT EXISTS (SELECT 1 FROM usuarios o
   WHERE o.telefono_canonico = u.telefono_canonico AND o.id <> u.id AND o.telefono_verificado_en IS NOT NULL)
-  AND NOT EXISTS (SELECT 1 FROM cambios_telefono ct WHERE ct.usuario_id = u.id AND ct.nuevo = u.telefono)))`;
+  AND NOT EXISTS (SELECT 1 FROM cambios_telefono ct WHERE ct.usuario_id = u.id)))`;
 const COLUMNAS = `u.id, u.nombre, u.idioma, u.rol, u.correo, u.telefono,
   u.correo_confirmado_en IS NOT NULL AS correo_ok, ${CELULAR_SIRVE} AS telefono_ok,
   ${CELULAR_CONFIRMADO} AS telefono_confirmado`;
