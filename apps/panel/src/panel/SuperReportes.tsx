@@ -242,6 +242,8 @@ export function SuperReportes({ idioma }: { idioma: Idioma }) {
             </div>
             {r.texto === '[foto]' && r.tipo === 'mensaje_pedido' ? (
               <img
+                loading="lazy"
+                decoding="async"
                 className="super-reporte-foto"
                 src={`/datos/pedidos/${r.objetoId}/mensajes/${r.ref}/foto`}
                 alt={t.fotoReportada}

@@ -527,11 +527,15 @@ async function codigoBueno(
   red: { ip: string | null | undefined; ipPais: string | null | undefined },
 ): Promise<{ canal: string | null; tipo: 'correo' | 'telefono'; cuentas: Cuenta[] }> {
   const id = await identificar(db, d, red.ipPais, d.idioma);
+  // C-INTENTO-RESERVADO (24 dic 2026, auditoría): el intento se cuenta ANTES de comparar, en la misma
+  // sentencia que comprueba el tope. Antes se leía «intentos < 5» y se sumaba después: una ráfaga de
+  // peticiones a la vez leía todas el mismo cero y probaba muchos más de cinco códigos.
   const { results: vivos } = await db
     .prepare(
-      `SELECT id, canal, usuarios, codigo_hash FROM codigos_recuperacion
+      `UPDATE codigos_recuperacion SET intentos = intentos + 1
         WHERE identificador_hash = ? AND usado_en IS NULL AND codigo_hash != '-'
-          AND intentos < ? AND creado_en > datetime('now', ?)`,
+          AND intentos < ? AND creado_en > datetime('now', ?)
+        RETURNING id, canal, usuarios, codigo_hash`,
     )
     .bind(id.huella, MAX_INTENTOS_RECUPERAR, `-${MINUTOS_CODIGO_RECUPERAR} minutes`)
     .all<{ id: string; canal: string; usuarios: string; codigo_hash: string }>();
@@ -539,14 +543,6 @@ async function codigoBueno(
   for (const v of vivos) if ((await sha256(`${v.id}:${d.codigo}`)) === v.codigo_hash) bueno = v;
   const mensajeMalo = d.idioma === 'en' ? MENSAJE_CODIGO_MALO.en : MENSAJE_CODIGO_MALO.es;
   if (!bueno) {
-    if (vivos.length)
-      await db
-        .prepare(
-          `UPDATE codigos_recuperacion SET intentos = intentos + 1
-            WHERE identificador_hash = ? AND usado_en IS NULL`,
-        )
-        .bind(id.huella)
-        .run();
     await auditar(db, {
       usuarioId: id.cuentas[0]?.id ?? null,
       huella: id.huella,

@@ -184,7 +184,7 @@ export function SubirFoto({
       <label htmlFor={id}>{etiqueta}</label>
       <div className={`foto-caja foto-${formato}`}>
         {valor ? (
-          <img src={valor} alt={etiqueta} />
+          <img loading="lazy" decoding="async" src={valor} alt={etiqueta} />
         ) : (
           <Icono nombre="foto" tamano={36} className="foto-vacia" />
         )}

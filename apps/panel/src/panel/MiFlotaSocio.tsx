@@ -309,7 +309,16 @@ export function MiFlotaSocio({ idioma }: { idioma: Idioma }) {
       ) : null}
       <div className="flex-tarjeta" data-testid="mi-flota-codigo">
         <div className="flex-inline" style={{ gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-          {qr ? <img src={qr} alt={`QR ${vista.socio.enlace}`} width={160} height={160} /> : null}
+          {qr ? (
+            <img
+              loading="lazy"
+              decoding="async"
+              src={qr}
+              alt={`QR ${vista.socio.enlace}`}
+              width={160}
+              height={160}
+            />
+          ) : null}
           <div>
             <p>
               {t.tuCodigo}:{' '}

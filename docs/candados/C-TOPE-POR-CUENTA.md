@@ -1,0 +1,6 @@
+## C-TOPE-POR-CUENTA · Los códigos de entrada de un Gerente tienen tope por Gerente (24 dic 2026, auditoría de seguridad) — todos los países · servidor
+
+- **Qué se rompió.** Cada código de entrada al panel del Gerente trae cinco intentos, pero no había tope de códigos por Gerente: la entrada por celular solo tenía un tope en memoria por red. Pidiendo códigos sin parar desde redes distintas se conseguían intentos sin fin, y de paso se le llenaba el WhatsApp al Gerente. La prueba lo midió: de catorce pedidos seguidos salían catorce códigos.
+- **Qué se hizo.** `contarIntento` (`apps/servidor/src/seguridad.ts`) cuenta en la base, en una sola sentencia, los códigos pedidos por cada Gerente (o por su Gerente de Operaciones) en una hora. Pasados ocho, no se crea sesión ni sale mensaje. Por celular, la respuesta es la misma que con un número que no es de nadie; por correo y contraseña, un aviso claro de esperar una hora. Queda anotado en el rastro del Gerente como `tope_codigos`.
+- **Cómo comprobar.** `npx vitest run apps/servidor/src/rutas/topePorCuenta.test.ts` (en rojo con el código anterior).
+- **Qué NO tocar.** No subir el tope sin motivo escrito. Un tope nuevo «por cuenta» usa `contarIntento` con su propia llave; nunca la red de quien llama como único freno.

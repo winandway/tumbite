@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import {
+  ActivityIndicator,
   Animated,
   Easing,
   Pressable,
@@ -267,6 +268,7 @@ export function BotonDriver({
   variante = 'negro',
   icono,
   deshabilitado,
+  cargando,
   testID,
 }: {
   texto: string;
@@ -274,6 +276,8 @@ export function BotonDriver({
   variante?: VarianteBotonDriver;
   icono?: NombreIcono;
   deshabilitado?: boolean;
+  /** C-BOTON-RESPONDE: la orden ya salió; muestra el círculo de espera y no admite otro toque. */
+  cargando?: boolean;
   testID?: string;
 }) {
   const fondo = deshabilitado
@@ -295,12 +299,14 @@ export function BotonDriver({
   return (
     <Pressable
       onPress={alTocar}
-      disabled={deshabilitado}
+      disabled={deshabilitado || cargando}
       accessibilityRole="button"
       accessibilityLabel={texto}
-      accessibilityState={{ disabled: Boolean(deshabilitado) }}
+      accessibilityState={{ disabled: Boolean(deshabilitado), busy: Boolean(cargando) }}
       testID={testID}
       style={({ pressed }) => ({
+        // C-BOTON-RESPONDE: se hunde al tocar, en todas las variantes.
+        transform: [{ scale: pressed ? 0.97 : 1 }],
         minHeight: variante === 'texto' ? 40 : 52,
         borderRadius: 12,
         backgroundColor:
@@ -315,7 +321,11 @@ export function BotonDriver({
         opacity: pressed && variante !== 'rojo' ? 0.85 : 1,
       })}
     >
-      {icono ? <Icono nombre={icono} tamano={18} color={tinta} /> : null}
+      {cargando ? (
+        <ActivityIndicator color={tinta} accessibilityLabel={texto} testID="boton-driver-espera" />
+      ) : icono ? (
+        <Icono nombre={icono} tamano={18} color={tinta} />
+      ) : null}
       <Text
         style={{
           fontFamily: FUENTE.tituloMedio,
@@ -820,25 +830,31 @@ export function LineaInfoDriver({
 export function RechazarDriver({
   texto,
   alTocar,
+  deshabilitado,
   testID,
 }: {
   texto: string;
   alTocar: () => void;
+  /** C-BOTON-RESPONDE: mientras la otra respuesta está en curso, no admite toques. */
+  deshabilitado?: boolean;
   testID?: string;
 }) {
   return (
     <Pressable
       onPress={alTocar}
+      disabled={deshabilitado}
       accessibilityRole="button"
       accessibilityLabel={texto}
+      accessibilityState={{ disabled: Boolean(deshabilitado) }}
       testID={testID}
-      style={{
+      style={({ pressed }) => ({
         minHeight: 40,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
         gap: 6,
-      }}
+        opacity: deshabilitado ? 0.4 : pressed ? 0.55 : 1,
+      })}
     >
       <Icono nombre="close" tamano={18} color={DK.gris} />
       <Text style={{ fontFamily: FUENTE.textoFuerte, fontSize: 14, color: DK.gris, flexShrink: 1 }}>

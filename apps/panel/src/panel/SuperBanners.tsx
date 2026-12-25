@@ -370,7 +370,11 @@ export function VistaTelefono({
             <strong>{titulo || vacio}</strong>
             {texto ? <span>{texto}</span> : null}
           </div>
-          {imagen ? <img src={imagen} alt="" /> : <div className="banners-sin-imagen" />}
+          {imagen ? (
+            <img loading="lazy" decoding="async" src={imagen} alt="" />
+          ) : (
+            <div className="banners-sin-imagen" />
+          )}
         </div>
       ) : (
         <div className="banners-promo" data-testid="vista-promo">
@@ -379,7 +383,11 @@ export function VistaTelefono({
             {texto ? <span>{texto}</span> : null}
             {codigo ? <em>{codigo.toUpperCase()}</em> : null}
           </div>
-          {imagen ? <img src={imagen} alt="" /> : <div className="banners-sin-imagen" />}
+          {imagen ? (
+            <img loading="lazy" decoding="async" src={imagen} alt="" />
+          ) : (
+            <div className="banners-sin-imagen" />
+          )}
         </div>
       )}
       <div className="banners-telefono-relleno">
@@ -727,7 +735,7 @@ export function SuperBanners({ idioma }: { idioma: Idioma }) {
                 <legend>{t.imagen}</legend>
                 <div className="banners-imagen">
                   {v.imagen ? (
-                    <img src={v.imagen} alt={t.imagen} />
+                    <img loading="lazy" decoding="async" src={v.imagen} alt={t.imagen} />
                   ) : (
                     <div className="banners-imagen-vacia">
                       <Icono nombre="foto" tamano={28} />
@@ -806,7 +814,7 @@ export function SuperBanners({ idioma }: { idioma: Idioma }) {
                         <ul className="banners-ia-opciones">
                           {opcionesIa.map((u, i) => (
                             <li key={u} className={elegida === u ? 'elegida' : undefined}>
-                              <img src={u} alt={t.opcion(i + 1)} />
+                              <img loading="lazy" decoding="async" src={u} alt={t.opcion(i + 1)} />
                               <button
                                 type="button"
                                 className="boton secundario"
@@ -1110,7 +1118,13 @@ export function SuperBanners({ idioma }: { idioma: Idioma }) {
                   {lista.map((x) => (
                     <li key={x.id} className="banners-fila">
                       {x.imagen ? (
-                        <img className="banners-mini" src={x.imagen} alt="" />
+                        <img
+                          loading="lazy"
+                          decoding="async"
+                          className="banners-mini"
+                          src={x.imagen}
+                          alt=""
+                        />
                       ) : (
                         <div className="banners-mini banners-sin-imagen" />
                       )}

@@ -286,7 +286,14 @@ export function Agente({
     <div className="agente notranslate" translate="no" lang={idioma} data-testid="agente">
       <header className="agente-cabecera">
         <div className="agente-marca">
-          <img src="/marca/divoox-logo-oscuro.svg" alt="Divoox" width="104" height="28" />
+          <img
+            loading="lazy"
+            decoding="async"
+            src="/marca/divoox-logo-oscuro.svg"
+            alt="Divoox"
+            width="104"
+            height="28"
+          />
           <span>{yo?.operaciones ? textosOperaciones(idioma).marcaOperador : t.marca}</span>
         </div>
         <div className="agente-cabecera-lado">
@@ -1220,6 +1227,8 @@ function FotoConductor({ objeto, conFoto, t }: { objeto: string; conFoto: boolea
   if (!conFoto || rota) return <p className="agente-sin-foto">{t.sinFoto}</p>;
   return (
     <img
+      loading="lazy"
+      decoding="async"
       className="agente-foto"
       src={`/datos/agent/photo/${encodeURIComponent(objeto)}`}
       alt={t.conductor}

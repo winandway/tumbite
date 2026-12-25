@@ -45,6 +45,7 @@ export * from './enlaceEntrante';
 export * from './PantallaEnlace';
 export * from './PantallaConFallo';
 export * from './fotoLiviana';
+export * from './respuestaUnica';
 export * from './CasillaSms';
 export * from './Disponibilidad';
 export * from './camara';

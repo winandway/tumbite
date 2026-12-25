@@ -516,7 +516,14 @@ function ArchivoSoporte({
       {url ? (
         <>
           {tipo === 'image' ? (
-            <img alt={nombre} src={url} style={{ maxWidth: '100%' }} onError={error} />
+            <img
+              loading="lazy"
+              decoding="async"
+              alt={nombre}
+              src={url}
+              style={{ maxWidth: '100%' }}
+              onError={error}
+            />
           ) : tipo === 'audio' ? (
             <audio controls src={url} style={{ maxWidth: '100%' }} onError={error} />
           ) : tipo === 'video' ? (
