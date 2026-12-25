@@ -11,7 +11,7 @@
 // Español con celulares de Venezuela; inglés con celulares de Estados Unidos (C-CAPTURAS-POR-IDIOMA).
 // Nombres neutros y números de ejemplo (555).
 //   → docs/capturas/cambiar-celular/<nombre>-<es|en>.png
-//   → apps/panel/public/docs/recorrido-celular-<nombre>-<es|en>.webp (Docs públicos, «Confirma tu celular»)
+//   → docs/capturas-almacen/recorrido-celular-<nombre>-<es|en>.webp (Docs públicos, «Confirma tu celular»)
 // Uso: node scripts/recorrido/capturas-cambiar-celular.mjs
 import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -26,7 +26,7 @@ const DATOS = JSON.parse(readFileSync(join(RAIZ, '.recorrido', 'datos.json'), 'u
 const URL = DATOS.url;
 const SECRETO = DATOS.relojSecreto;
 const SALIDA = join(RAIZ, 'docs', 'capturas', 'cambiar-celular');
-const DOCS = join(RAIZ, 'apps', 'panel', 'public', 'docs');
+const DOCS = join(RAIZ, 'docs', 'capturas-almacen');
 const PUERTO_SMS = 12127;
 const PUERTO_META = 12128;
 for (const d of [SALIDA, DOCS]) mkdirSync(d, { recursive: true });
