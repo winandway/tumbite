@@ -22,11 +22,16 @@ export const LOTE_VENCIDOS = 25;
 /** Quién figura como autor del bloqueo automático (el que pidió la foto). */
 const MOTIVO_BLOQUEO = (clave: string) => `pedido_reemplazo:${clave}`;
 
-/** Qué pasos del asistente de fotos y qué documentos del vehículo cumplen cada pedido. */
+/**
+ * Qué cumple cada pedido: los pasos del asistente de fotos, los documentos del vehículo, las piezas de
+ * la verificación de identidad (`selfie`) y los papeles del perfil (las dos licencias).
+ * C-PEDIDO-SE-CIERRA: toda ruta por la que el conductor sube algo, o el equipo lo aprueba, pasa por
+ * `cumplirPedidos` con el nombre de lo subido; aquí se decide qué pedido cierra.
+ */
 export const CUMPLE_PEDIDO: Readonly<Record<string, readonly string[]>> = {
   cedula: ['doc_frente', 'doc_reverso'],
-  cara: ['cara'],
-  licencia: ['licencia_frente', 'licencia_reverso'],
+  cara: ['cara', 'selfie'],
+  licencia: ['licencia_frente', 'licencia_reverso', 'licencia_moto', 'licencia_conducir'],
   seguro: ['seguro'],
   foto_frente: ['foto_frente'],
   foto_placa: ['foto_placa'],
@@ -141,23 +146,73 @@ export async function cumplirPedidos(
     .bind(conductorId, ...claves)
     .all<{ id: string; bloqueo_id: string | null }>();
   if (!results.length) return 0;
-  await db.batch(
-    results.flatMap((r) => [
-      db
-        .prepare("UPDATE pedidos_reemplazo SET resuelto_en = datetime('now') WHERE id = ?")
-        .bind(r.id),
-      ...(r.bloqueo_id
-        ? [
-            db
-              .prepare(
-                "UPDATE conductor_bloqueos SET levantado_en = datetime('now') WHERE id = ? AND levantado_en IS NULL",
-              )
-              .bind(r.bloqueo_id),
-          ]
-        : []),
-    ]),
-  );
+  await db.batch(results.flatMap((r) => cierre(db, r)));
   return results.length;
+}
+
+/** Las escrituras que cierran un pedido y levantan su pausa, si la tenía. */
+function cierre(db: D1Database, r: { id: string; bloqueo_id: string | null }) {
+  return [
+    db
+      .prepare(
+        "UPDATE pedidos_reemplazo SET resuelto_en = datetime('now') WHERE id = ? AND resuelto_en IS NULL",
+      )
+      .bind(r.id),
+    ...(r.bloqueo_id
+      ? [
+          db
+            .prepare(
+              "UPDATE conductor_bloqueos SET levantado_en = datetime('now') WHERE id = ? AND levantado_en IS NULL",
+            )
+            .bind(r.bloqueo_id),
+        ]
+      : []),
+  ];
+}
+
+/**
+ * C-PEDIDO-SE-CIERRA: el pedido ya está cumplido aunque nadie lo cerró. Es más estricto que «subió
+ * algo»: la pieza pedida llegó DESPUÉS del pedido (foto vigente del asistente, documento del vehículo
+ * o licencia del perfil en revisión o aprobados), o el equipo aprobó la identidad después de pedirla.
+ * Lo rechazado, lo que volvió a «repetir» y un envío de identidad sin decidir no cuentan.
+ */
+const PEDIDO_YA_CUMPLIDO = `(
+  EXISTS (SELECT 1 FROM verificacion_fotos f WHERE f.conductor_id = p.conductor_id
+           AND f.estado = 'vigente' AND f.creado_en > p.creado_en
+           AND ((p.clave = 'cedula' AND f.paso IN ('doc_frente', 'doc_reverso'))
+             OR (p.clave = 'cara' AND f.paso = 'cara')
+             OR (p.clave = 'licencia' AND f.paso IN ('licencia_frente', 'licencia_reverso'))
+             OR (p.clave = 'seguro' AND f.paso = 'seguro')))
+  OR EXISTS (SELECT 1 FROM vehiculos v CROSS JOIN vehiculo_documentos d ON d.vehiculo_id = v.id
+              WHERE v.conductor_id = p.conductor_id AND d.estado IN ('pendiente', 'aprobado')
+                AND (d.tipo = p.clave OR (p.clave = 'vehiculo' AND d.tipo IN ('foto_frente', 'foto_placa')))
+                AND (d.creado_en > p.creado_en OR (d.estado = 'aprobado' AND d.revisado_en > p.creado_en)))
+  OR (p.clave = 'licencia' AND EXISTS (SELECT 1 FROM conductor_documentos c
+              WHERE c.conductor_id = p.conductor_id AND c.estado IN ('pendiente', 'aprobado')
+                AND c.tipo IN ('licencia_moto', 'licencia_conducir')
+                AND (c.creado_en > p.creado_en OR (c.estado = 'aprobado' AND c.revisado_en > p.creado_en))))
+  OR (p.clave IN ('cedula', 'cara') AND EXISTS (SELECT 1 FROM kyc k
+              WHERE k.usuario_id = p.conductor_id AND k.estado = 'aprobado'
+                AND k.revisado_en > p.creado_en)))`;
+/** Cuántos pedidos ya cumplidos cierra el reloj en una vuelta. */
+export const LOTE_CUMPLIDOS = 50;
+
+/**
+ * La red de seguridad del reloj: cierra (y levanta la pausa de) los pedidos que ya están cumplidos y
+ * que ninguna ruta cerró. Así nadie queda en pausa por un pedido que ya atendió, tampoco los de antes
+ * de este arreglo. Solo escribe cuando encuentra alguno. Devuelve cuántas filas escribió.
+ */
+export async function cerrarPedidosCumplidos(db: D1Database): Promise<number> {
+  const { results } = await db
+    .prepare(
+      `SELECT p.id, p.bloqueo_id FROM pedidos_reemplazo p
+        WHERE p.resuelto_en IS NULL AND ${PEDIDO_YA_CUMPLIDO}
+        ORDER BY p.creado_en LIMIT ${LOTE_CUMPLIDOS}`,
+    )
+    .all<{ id: string; bloqueo_id: string | null }>();
+  if (!results.length) return 0;
+  await db.batch(results.flatMap((r) => cierre(db, r)));
+  return results.reduce((n, r) => n + (r.bloqueo_id ? 2 : 1), 0);
 }
 
 /** Los pedidos abiertos de un conductor (para la ficha del panel y la de Driver). */
@@ -190,6 +245,8 @@ export async function pedidosAbiertos(db: D1Database, conductorId: string) {
  * LOTE_VENCIDOS. Devuelve cuántas filas escribió.
  */
 export async function vencerPedidos(env: Env, db: D1Database): Promise<number> {
+  // C-PEDIDO-SE-CIERRA: primero se cierra lo ya cumplido; a ese no se le pausa por plazo vencido.
+  const cerradas = await cerrarPedidosCumplidos(db);
   const { results } = await db
     .prepare(
       `SELECT id, conductor_id, clave, creado_por FROM pedidos_reemplazo
@@ -197,7 +254,7 @@ export async function vencerPedidos(env: Env, db: D1Database): Promise<number> {
         ORDER BY vence_en LIMIT ${LOTE_VENCIDOS}`,
     )
     .all<{ id: string; conductor_id: string; clave: string; creado_por: string | null }>();
-  let escritas = 0;
+  let escritas = cerradas;
   for (const r of results) {
     const bloqueoId = nuevoId();
     await db.batch([

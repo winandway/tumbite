@@ -25,7 +25,7 @@
 
 ## Lo pedido de nuevo que no se cierra (revisor de calidad, 25 dic) — todos los países
 
-- [ ] [para: desarrollador] Subir la licencia desde el perfil (`rutas/conductorPapeles.ts`, POST /conductor/papeles) y la cédula o la cara por la ruta vieja (`rutas/kyc.ts`, /kyc/foto/:pieza) no llaman a `cumplirPedidos`; tampoco lo cierran `decidirKyc` ni `decidirDocumentoVehiculo` al aprobar. El pedido queda abierto y el conductor puede quedar en pausa aunque ya cumplió. Además, tocar un aviso de tipo «papeles» en Driver (`apps/repartidor/src/Inicio.tsx`) no abre la pantalla de papeles. Módulos congelados: pasa por su dueño.
+- [x] (C-PEDIDO-SE-CIERRA, 25 dic; queda abierto solo lo de Driver: tocar el aviso «papeles» no abre la pantalla) [para: desarrollador] Subir la licencia desde el perfil (`rutas/conductorPapeles.ts`, POST /conductor/papeles) y la cédula o la cara por la ruta vieja (`rutas/kyc.ts`, /kyc/foto/:pieza) no llaman a `cumplirPedidos`; tampoco lo cierran `decidirKyc` ni `decidirDocumentoVehiculo` al aprobar. El pedido queda abierto y el conductor puede quedar en pausa aunque ya cumplió. Además, tocar un aviso de tipo «papeles» en Driver (`apps/repartidor/src/Inicio.tsx`) no abre la pantalla de papeles. Módulos congelados: pasa por su dueño.
 
 ## Devuelto por revisor-calidad el 24 dic · C-DOCUMENTOS-ESPERANDO (todos los países)
 

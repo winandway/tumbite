@@ -54,6 +54,7 @@ import {
 } from '../edadYDocumento';
 import { crucesDocumento, fechaNacimientoValida } from '@tumbite/compartido';
 import { documentosDeLista, nombresDeLista } from '@tumbite/compartido';
+import { cumplirPedidos } from '../pedidosReemplazo';
 
 /**
  * C-PAPELES-CONDUCTOR (13 nov 2026) — Venezuela y todos los países. Los papeles del CONDUCTOR (no de
@@ -630,6 +631,8 @@ conductorPapeles.post('/conductor/papeles', async (c) => {
       )
       .bind(id, u.id, q.data.tipo, clave, q.data.vence ?? null),
   ]);
+  // C-PEDIDO-SE-CIERRA: si el equipo le había pedido de nuevo la licencia, aquí queda atendido.
+  await cumplirPedidos(db, u.id, q.data.tipo);
   if (['licencia_moto', 'licencia_conducir'].includes(q.data.tipo))
     await revisarSubida(c, base(c), u.id);
   return c.json({ id, estado: 'pendiente' }, 201);
@@ -1033,6 +1036,8 @@ export async function decidirPapelConductor(
         JSON.stringify({ ...d, venceEn: vence, requisitos }),
       ),
   ]);
+  // C-PEDIDO-SE-CIERRA: aprobado el papel, lo pedido de nuevo queda cerrado y su pausa levantada.
+  if (d.estado === 'aprobado') await cumplirPedidos(db, doc.conductor_id, doc.tipo);
   // C-VERIFICACION-IA: la decisión de la persona queda al lado de lo que dijo la IA.
   if (doc.tipo === 'licencia_moto' || doc.tipo === 'licencia_conducir')
     await anotarDecisionHumana(env, db, {

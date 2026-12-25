@@ -73,6 +73,7 @@ import { aprobarVehiculosDe } from './servicios';
 import { accesoDe, alcanceObjetoSql, tienePermiso } from '../accesoInterno';
 import { flotaDeVerificaciones, leerGrupoFlota, leerZonaLugar } from '../flotaVerificaciones';
 import { marcasVerificadoSql, sinMarcasCrudas } from '../marcasVerificado';
+import { cumplirPedidos } from '../pedidosReemplazo';
 import {
   type FilaBandeja,
   type FilaSinEnviar,
@@ -384,6 +385,8 @@ export async function subirPiezaKyc(
       .prepare('DELETE FROM kyc_piezas WHERE usuario_id = ? AND pieza = ?')
       .bind(u.id, pieza)
       .run();
+  // C-PEDIDO-SE-CIERRA: la foto entró a revisión; si era lo que el equipo pidió de nuevo, queda atendido.
+  if (u.rol === 'repartidor') await cumplirPedidos(db, u.id, pieza);
   // C-IA-TODA-FOTO: con el permiso del conductor, la IA también mira la foto que llega por aquí.
   if (u.rol === 'repartidor')
     await revisarFotoKycConIa(env, db, u, pieza, { bytes, mime: tipo }, clave).catch((e: unknown) =>
@@ -1765,6 +1768,11 @@ export async function decidirKyc(
           ? `Hi ${u.nombre},\n\nWe couldn’t approve your verification: ${d.motivo}\n\nPlease take the photos again in the app.`
           : `Hola, ${u.nombre}.\n\nNo pudimos aprobar tu verificación: ${d.motivo}\n\nVuelve a tomar las fotos en la app.`,
   });
+  // C-PEDIDO-SE-CIERRA: aprobada la identidad, la cédula y la cara pedidas de nuevo quedan cerradas.
+  if (u.rol === 'repartidor' && d.estado === 'aprobado') {
+    await cumplirPedidos(db, id, 'doc_frente');
+    await cumplirPedidos(db, id, 'selfie');
+  }
   // C-VERIFICACION-IA: la decisión de la persona queda al lado de lo que dijo la IA.
   if (u.rol === 'repartidor')
     await anotarDecisionHumana(env, db, {

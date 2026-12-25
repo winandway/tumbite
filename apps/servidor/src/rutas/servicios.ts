@@ -2641,6 +2641,8 @@ export async function decidirDocumentoVehiculo(
     ...d,
     venceEn: vence,
   });
+  // C-PEDIDO-SE-CIERRA: aprobado el documento, lo pedido de nuevo queda cerrado y su pausa levantada.
+  if (d.estado === 'aprobado') await cumplirPedidos(db, antes.conductor_id, antes.tipo);
   // C-VERIFICACION-IA: la decisión de la persona queda al lado de lo que dijo la IA.
   if (antes.tipo === 'seguro')
     await anotarDecisionHumana(env, db, {

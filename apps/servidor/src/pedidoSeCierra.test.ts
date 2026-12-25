@@ -1,0 +1,161 @@
+import { describe, expect, it } from 'vitest';
+import { mundo } from './pruebas/ayuda';
+import { conductorDeMoto } from './pruebas/conductorMoto';
+import { subirA } from './pruebas/motoVe';
+import { vencerPedidos } from './pedidosReemplazo';
+import { decidirKyc } from './rutas/kyc';
+import type { Env } from './env';
+
+/**
+ * C-PEDIDO-SE-CIERRA (25 dic 2026, todos los países). Lo que el equipo pidió de nuevo se cierra, y su
+ * pausa se levanta, por CUALQUIER camino por el que el conductor cumpla: subirlo desde el perfil,
+ * subirlo por la verificación de identidad, o que el equipo apruebe el documento. Y el reloj, antes
+ * de pausar a alguien por plazo vencido, cierra los pedidos que ya están cumplidos.
+ */
+async function escenario() {
+  const m = mundo({}, { host: 'staging.tumbite.com' });
+  const admin = await m.cuenta('admin', 'Soporte Divoox');
+  const cond = await conductorDeMoto(m, { lat: 25.7617, lng: -80.1918 });
+  const env = { DB: m.DB, ...m.extra } as unknown as Env;
+  const pedir = (clave: string) =>
+    m.llamar(
+      'POST',
+      `/datos/admin/conductores/${cond.id}/kyc/pedido`,
+      { clave, motivo: 'La foto salió borrosa', bloquear: true },
+      admin.token,
+    );
+  const uno = async (sql: string) =>
+    Number((await m.DB.prepare(sql).bind(cond.id).first<{ n: number }>())?.n);
+  const pausas = () =>
+    uno(
+      'SELECT COUNT(*) AS n FROM conductor_bloqueos WHERE conductor_id = ? AND levantado_en IS NULL',
+    );
+  const abiertos = () =>
+    uno(
+      'SELECT COUNT(*) AS n FROM pedidos_reemplazo WHERE conductor_id = ? AND resuelto_en IS NULL',
+    );
+  return { m, env, admin, cond, pedir, pausas, abiertos };
+}
+
+describe('C-PEDIDO-SE-CIERRA', () => {
+  it('subir la licencia desde el perfil cierra el pedido y levanta la pausa', async () => {
+    const s = await escenario();
+    expect((await s.pedir('licencia')).estado).toBe(200);
+    expect(await s.pausas()).toBe(1);
+    const r = await subirA(
+      { m: s.m } as never,
+      '/datos/conductor/papeles?tipo=licencia_moto',
+      s.cond.token,
+    );
+    expect(r.estado).toBe(201);
+    expect(await s.abiertos()).toBe(0);
+    expect(await s.pausas()).toBe(0);
+  });
+
+  it('subir el documento por la verificación de identidad cierra el pedido de la cédula', async () => {
+    const s = await escenario();
+    // Su identidad todavía no está aprobada: la foto entra a revisión, que es lo que el equipo pidió.
+    await s.m.DB.prepare(
+      "INSERT INTO kyc (usuario_id, estado) VALUES (?, 'rechazado') ON CONFLICT(usuario_id) DO UPDATE SET estado = 'rechazado'",
+    )
+      .bind(s.cond.id)
+      .run();
+    expect((await s.pedir('cedula')).estado).toBe(200);
+    expect(await s.pausas()).toBe(1);
+    const r = await subirA({ m: s.m } as never, '/datos/kyc/foto/doc_frente', s.cond.token);
+    expect(r.estado).toBeLessThan(300);
+    expect(await s.abiertos()).toBe(0);
+    expect(await s.pausas()).toBe(0);
+  });
+
+  it('otra foto de la identidad no cierra lo que no se pidió', async () => {
+    const s = await escenario();
+    await s.m.DB.prepare(
+      "INSERT INTO kyc (usuario_id, estado) VALUES (?, 'rechazado') ON CONFLICT(usuario_id) DO UPDATE SET estado = 'rechazado'",
+    )
+      .bind(s.cond.id)
+      .run();
+    await s.pedir('cara');
+    await subirA({ m: s.m } as never, '/datos/kyc/foto/doc_frente', s.cond.token);
+    expect(await s.abiertos()).toBe(1);
+    expect(await s.pausas()).toBe(1);
+  });
+
+  it('cuando el equipo aprueba el documento del vehículo, el pedido se cierra', async () => {
+    const s = await escenario();
+    await s.m.DB.prepare(
+      "INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado) VALUES ('doc-seg', ?, 'seguro', 'x', 'pendiente')",
+    )
+      .bind(s.cond.vehiculo)
+      .run();
+    await s.pedir('seguro');
+    expect(await s.pausas()).toBe(1);
+    const r = await s.m.llamar(
+      'PUT',
+      `/datos/admin/vehiculos/${s.cond.vehiculo}/documentos/doc-seg`,
+      { estado: 'aprobado', motivo: '' },
+      s.admin.token,
+    );
+    expect(r.estado).toBe(200);
+    expect(await s.abiertos()).toBe(0);
+    expect(await s.pausas()).toBe(0);
+  });
+
+  it('rechazar el documento no cierra el pedido', async () => {
+    const s = await escenario();
+    await s.m.DB.prepare(
+      "INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado) VALUES ('doc-seg', ?, 'seguro', 'x', 'pendiente')",
+    )
+      .bind(s.cond.vehiculo)
+      .run();
+    await s.pedir('seguro');
+    await s.m.llamar(
+      'PUT',
+      `/datos/admin/vehiculos/${s.cond.vehiculo}/documentos/doc-seg`,
+      { estado: 'rechazado', motivo: 'No se lee la fecha' },
+      s.admin.token,
+    );
+    expect(await s.abiertos()).toBe(1);
+    expect(await s.pausas()).toBe(1);
+  });
+
+  it('cuando el equipo aprueba la identidad, se cierran la cédula y la cara pedidas', async () => {
+    const s = await escenario();
+    await s.pedir('cedula');
+    await s.pedir('cara');
+    expect(await s.abiertos()).toBe(2);
+    await s.m.DB.prepare(
+      `INSERT INTO kyc (usuario_id, estado, doc_frente, selfie) VALUES (?, 'pendiente', 'kyc/a', 'kyc/b')
+       ON CONFLICT(usuario_id) DO UPDATE SET estado = 'pendiente', doc_frente = 'kyc/a', selfie = 'kyc/b'`,
+    )
+      .bind(s.cond.id)
+      .run();
+    await decidirKyc(s.env, s.m.DB, s.admin.id, s.cond.id, { estado: 'aprobado', motivo: '' });
+    expect(await s.abiertos()).toBe(0);
+    expect(await s.pausas()).toBe(0);
+  });
+
+  it('el reloj cierra lo que ya estaba cumplido en vez de dejarlo en pausa', async () => {
+    const s = await escenario();
+    await s.pedir('registro');
+    // El caso viejo: el título se subió y se aprobó después del pedido, y nadie cerró el pedido.
+    await s.m.DB.prepare(
+      `INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado, creado_en, revisado_en)
+       VALUES ('doc-reg', ?, 'registro', 'x', 'aprobado', datetime('now', '+1 minute'), datetime('now', '+2 minutes'))`,
+    )
+      .bind(s.cond.vehiculo)
+      .run();
+    expect(await s.pausas()).toBe(1);
+    await vencerPedidos(s.env, s.m.DB);
+    expect(await s.abiertos()).toBe(0);
+    expect(await s.pausas()).toBe(0);
+  });
+
+  it('el reloj no cierra lo que nadie mandó', async () => {
+    const s = await escenario();
+    await s.pedir('registro');
+    await vencerPedidos(s.env, s.m.DB);
+    expect(await s.abiertos()).toBe(1);
+    expect(await s.pausas()).toBe(1);
+  });
+});
