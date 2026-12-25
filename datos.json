@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-25T21:15:00Z",
+  "actualizado": "2026-12-25T20:32:08Z",
   "version": "3e6bf90",
   "ahora": "Ubicación de los conductores: ya está en el servidor y lista para la tienda la versión de Driver que no deja conectarse sin «Permitir todo el tiempo» ni con el ahorro de batería, anota cada corte de ubicación con su causa y lleva los arreglos de la auditoría. Medición de hoy por la tarde: 32 conductores conectados, 26 con ubicación al día.",
   "proximo": "Driver 0.1.194 a Google Play en cuanto el auditor de tiendas dé su visto bueno. Después, con los cortes anotados por marca de teléfono, atacar la causa que más se repita y probar en teléfono real con la pantalla apagada.",
@@ -675,6 +675,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Cambiar el número de celular: cada persona lo hace sola",
+      "texto": "Todos los países. Quien cambió de número ya lo actualiza por su cuenta, también si lo había confirmado: en Configuración, «Cambiar número de celular», escribe el número nuevo y su contraseña, y lo confirma con el código que le llega a ese número. No hace falta tener el número anterior, y se avisa del cambio al correo. Tiene sus cuidados: máximo tres cambios al día, un conductor conectado o en viaje primero se desconecta, y un número que ya es de otra cuenta no se puede tomar. Publicado y comprobado en vivo en divoox.com; la guía «Confirma tu celular» de Docs lo explica con capturas en español y en inglés. Las apps de las tiendas lo reciben en su próxima versión."
+    },
     {
       "fecha": "2026-12-25",
       "titulo": "Comida solo se ofrece donde un restaurante ya tiene carta",
