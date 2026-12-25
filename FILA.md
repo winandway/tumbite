@@ -45,11 +45,11 @@ Detalle en `docs/investigaciones-rea/2026-12-24-ubicacion-que-no-se-pierde.md`, 
 - [x] `iniciarUbicacionFondo`: mirar `AppState` justo antes de detener, candado y reintento.
 - [x] Reloj adelantado: `lecturaVieja` no cuenta como enviado y a la tercera se usa la hora de recepción (C-RASTREO-FIRME).
 - [ ] Reloj adelantado: avisarle al conductor que la hora de su teléfono está mal, y probarlo en teléfono real.
-- [ ] Tope del envío en fondo por debajo de 15 s.
+- [x] Tope del envío en fondo por debajo de 15 s. Hecho 25 dic (C-ENVIO-CABE-EN-EL-TRABAJO); falta tienda.
 - [ ] El pulso vuelve a pedir ubicaciones y guarda el resultado.
 - [x] La cola suelta el lote también con 400 y 413.
-- [ ] Cartel «Tu ubicación no se está actualizando»: decir la causa real (batería, permiso) y llevar al ajuste.
-- [ ] Conexión bloqueada sin «Permitir todo el tiempo» y sin exención de batería; telemetría de cada corte.
+- [x] Cartel «Tu ubicación no se está actualizando»: decir la causa real (batería, permiso) y llevar al ajuste. Hecho 25 dic (C-CARTEL-CON-LA-CAUSA); falta teléfono real y tienda.
+- [x] Conexión bloqueada sin «Permitir todo el tiempo» y sin exención de batería; telemetría de cada corte. Hecho 25 dic (C-CONEXION-CON-PERMISOS, C-ESTADO-DEL-TELEFONO); falta teléfono real y tienda.
 
 ## Prueba en teléfono real del 24 dic 2026 (Richard, Xiaomi de pruebas) — lo que quedó anotado [sesión: Driver R8]
 

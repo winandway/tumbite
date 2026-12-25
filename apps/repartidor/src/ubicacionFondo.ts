@@ -9,6 +9,7 @@ import {
   colaPuntos,
   crearApi,
   conCorte,
+  corteDeUbicacion,
   debeRearmarDesdeFondo,
   debeRearmarServicio,
   esAvisoDespertar,
@@ -28,6 +29,7 @@ import {
   type ModoRastreo,
 } from '@tumbite/compartido';
 import { pedirDivulgacion } from './divulgacionFondo';
+import { informarEstadoTelefono } from './permisosDeTrabajo';
 import { fijarAntesDeLosPasos, vaciarFilaDesdeFondo } from './viajes/pasosSinSenal';
 import { marcarRed } from './estadoRed';
 import { ofertaDesdeFondo } from './ofertaBloqueo';
@@ -124,6 +126,30 @@ export const marcarLectura = <T extends object>(l: T) =>
 export function fijarModoRastreo(modo: ModoRastreo) {
   modoActual = modo;
   void AsyncStorage.setItem(LLAVE_MODO, modo).catch(() => undefined);
+  // C-ESTADO-DEL-TELEFONO: desconectado no hay cortes que medir; la cuenta empieza de cero.
+  if (modo === 'apagado') void AsyncStorage.removeItem(LLAVE_ULTIMO_EXITO).catch(() => undefined);
+}
+
+/**
+ * C-ESTADO-DEL-TELEFONO: la hora del último envío que el servidor recibió, guardada en el teléfono
+ * (sobrevive a que el fabricante cierre la app). Al siguiente envío bueno se mide el hueco: si pasó
+ * de tres minutos, fue un corte y se le cuenta al servidor con el estado del teléfono.
+ */
+const LLAVE_ULTIMO_EXITO = 'divoox.rastreo-ultimo-exito';
+let enviosDelProceso = 0;
+async function anotarEnvioRecibido() {
+  const ahora = Date.now();
+  const primero = enviosDelProceso === 0;
+  enviosDelProceso += 1;
+  const antes = Number(await AsyncStorage.getItem(LLAVE_ULTIMO_EXITO).catch(() => null));
+  void AsyncStorage.setItem(LLAVE_ULTIMO_EXITO, String(ahora)).catch(() => undefined);
+  const corte = corteDeUbicacion({
+    ultimoExitoEn: Number.isFinite(antes) && antes > 0 ? antes : null,
+    ahora,
+    primerEnvioDelProceso: primero,
+    appDelante: AppState.currentState === 'active',
+  });
+  if (corte) void informarEstadoTelefono(corte);
 }
 
 async function modoAlArrancar(): Promise<ModoRastreo> {
@@ -186,11 +212,15 @@ export async function enviarUbicacionConCola(
     let r: Response;
     if (pendientes) {
       cola.agregar(cuerpo);
+      // C-ENVIO-CABE-EN-EL-TRABAJO: guardada ANTES de salir a la red; si Android corta, no se pierde.
+      guardarCola();
       // Al volver la señal, LO PRIMERO: ¿el viaje sigue siendo mío? Si no, la pantalla roja.
       if (viajeRastreado) {
-        const a = await pedirConTope(`${URL_SERVIDOR}/datos/conductor/operaciones/actual`, {
-          headers: cabeceras,
-        });
+        const a = await pedirConTope(
+          `${URL_SERVIDOR}/datos/conductor/operaciones/actual`,
+          { headers: cabeceras },
+          TOPE_PREGUNTA_MS,
+        );
         const d = (a.ok ? await a.json().catch(() => null) : null) as {
           operacion?: { id?: string } | null;
           perdido?: Perdido | null;
@@ -223,6 +253,7 @@ export async function enviarUbicacionConCola(
       else {
         viejasSeguidas = 0;
         ultimoEnvio = { lat: cuerpo.lat, lng: cuerpo.lng, en: Date.now() };
+        void anotarEnvioRecibido();
       }
       fallosEnvio = 0;
       proximoIntento = 0;
@@ -244,9 +275,17 @@ export async function enviarUbicacionConCola(
  * C-PASO-GUARDADO-ANTES (23 dic 2026, T6): los envíos de la ubicación no tenían tope. Con la señal
  * cortada uno podía quedar colgado para siempre, y detrás de él la fila de pasos del viaje.
  */
-const TOPE_ENVIO_MS = 20_000;
-const pedirConTope = (url: string, init: RequestInit) =>
-  conCorte((signal) => fetch(url, { ...init, signal }), TOPE_ENVIO_MS);
+/**
+ * C-ENVIO-CABE-EN-EL-TRABAJO (25 dic 2026, auditoría de la ubicación, hallazgo 4): con la app detrás
+ * Android corta cada trabajo de la tarea a los 15 segundos. Con un tope de 20, un envío lento moría
+ * cortado por el sistema, sin pasar por la cola. Ahora el envío se rinde solo a los 9 segundos y la
+ * pregunta previa («¿el viaje sigue siendo mío?») a los 4: las dos juntas caben en el trabajo, y la
+ * lectura que no salió queda guardada en el teléfono.
+ */
+const TOPE_ENVIO_MS = 9_000;
+const TOPE_PREGUNTA_MS = 4_000;
+const pedirConTope = (url: string, init: RequestInit, tope = TOPE_ENVIO_MS) =>
+  conCorte((signal) => fetch(url, { ...init, signal }), tope);
 
 /** Manda la cola de puntos en un lote; lo recibido (o lo de un viaje que ya no es suyo) se suelta. */
 async function mandarLote(cabeceras: Record<string, string>): Promise<Response> {

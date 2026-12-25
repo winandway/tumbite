@@ -161,6 +161,28 @@ export function esLecturaVieja(datos: unknown): boolean {
     (datos as { lecturaVieja?: unknown }).lecturaVieja === true
   );
 }
+/**
+ * C-ESTADO-DEL-TELEFONO (25 dic 2026): un «corte» es un hueco de más de tres minutos entre dos envíos
+ * que el servidor recibió, con el conductor conectado todo ese rato. Se anota cuánto duró y quién lo
+ * revivió: la tarea de fondo sola («tarea»), el conductor al volver a la pantalla («pantalla») o un
+ * proceso recién nacido, porque el teléfono había cerrado la app («arranque»). Más de un día no es un
+ * corte: es otra jornada.
+ */
+export const MINIMO_CORTE_S = 180;
+export const MAXIMO_CORTE_S = 86_400;
+export type OrigenCorte = 'tarea' | 'pantalla' | 'arranque';
+export function corteDeUbicacion(o: {
+  ultimoExitoEn: number | null;
+  ahora: number;
+  primerEnvioDelProceso: boolean;
+  appDelante: boolean;
+}): { s: number; origen: OrigenCorte } | null {
+  if (!o.ultimoExitoEn) return null;
+  const s = Math.round((o.ahora - o.ultimoExitoEn) / 1000);
+  if (s < MINIMO_CORTE_S || s > MAXIMO_CORTE_S) return null;
+  return { s, origen: o.primerEnvioDelProceso ? 'arranque' : o.appDelante ? 'pantalla' : 'tarea' };
+}
+
 /** Tras tantas seguidas, la hora del GPS y la del teléfono no cuadran: se usa la hora de recepción. */
 export const VIEJAS_PARA_DESCONFIAR = 3;
 

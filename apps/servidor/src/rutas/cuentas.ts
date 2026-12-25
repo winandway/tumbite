@@ -1054,6 +1054,79 @@ cuentas.post('/dispositivo', async (c) => {
   return c.json({ ok: true });
 });
 
+/**
+ * C-ESTADO-DEL-TELEFONO (25 dic 2026) — todos los países · Driver Android. La app cuenta con qué permisos
+ * trabaja (ubicación «todo el tiempo», ahorro de batería) y cada corte de la ubicación del que se
+ * recupera. Sirve para saber por qué un conductor queda conectado sin ubicación.
+ * Presupuesto de la nube: como mucho UNA escritura por llamada, y ninguna si no cambió nada y no hay corte.
+ */
+const esquemaEstadoTelefono = z.object({
+  android: z
+    .string()
+    .transform((x) => x.trim().slice(0, 20))
+    .optional(),
+  ubicFondo: z.boolean(),
+  batOptimizada: z.boolean(),
+  ahorroEnergia: z.boolean().optional(),
+  corte: z
+    .object({
+      s: z.number().int().min(1).max(604_800),
+      origen: z.enum(['tarea', 'pantalla', 'arranque']),
+    })
+    .optional(),
+});
+
+cuentas.post('/dispositivo/estado', async (c) => {
+  const u = exigir(c);
+  const d = await leerCuerpo(c, esquemaEstadoTelefono);
+  const db = base(c);
+  const app = papelDeLaApp(c.req.header('x-tumbite-app'));
+  const fila = await db
+    .prepare(
+      `SELECT token, android, ubic_fondo, bat_optimizada, ahorro_energia FROM dispositivos
+        WHERE usuario_id = ?1 AND activo = 1 AND (app = ?2 OR app IS NULL)
+        ORDER BY visto_en DESC LIMIT 1`,
+    )
+    .bind(u.id, app)
+    .first<{
+      token: string;
+      android: string | null;
+      ubic_fondo: number | null;
+      bat_optimizada: number | null;
+      ahorro_energia: number | null;
+    }>();
+  // Sin teléfono registrado (no dio permiso de avisos): no hay dónde anotarlo y no se crea nada.
+  if (!fila) return c.json({ ok: true, guardado: false });
+  const android = d.android || null;
+  const ahorro = d.ahorroEnergia == null ? null : Number(d.ahorroEnergia);
+  const igual =
+    fila.android === android &&
+    fila.ubic_fondo === Number(d.ubicFondo) &&
+    fila.bat_optimizada === Number(d.batOptimizada) &&
+    fila.ahorro_energia === ahorro;
+  if (igual && !d.corte) return c.json({ ok: true, guardado: false });
+  await db
+    .prepare(
+      `UPDATE dispositivos SET android = ?2, ubic_fondo = ?3, bat_optimizada = ?4, ahorro_energia = ?5,
+              estado_en = datetime('now'),
+              corte_s = COALESCE(?6, corte_s), corte_origen = COALESCE(?7, corte_origen),
+              corte_en = CASE WHEN ?6 IS NULL THEN corte_en ELSE datetime('now') END,
+              cortes = COALESCE(cortes, 0) + CASE WHEN ?6 IS NULL THEN 0 ELSE 1 END
+        WHERE token = ?1`,
+    )
+    .bind(
+      fila.token,
+      android,
+      Number(d.ubicFondo),
+      Number(d.batOptimizada),
+      ahorro,
+      d.corte?.s ?? null,
+      d.corte?.origen ?? null,
+    )
+    .run();
+  return c.json({ ok: true, guardado: true });
+});
+
 /** El idioma de la app también es el de la cuenta (correos y SMS). No escribe si ya es ese. */
 async function guardarIdiomaDeCuenta(db: D1Database, usuarioId: string, idioma: string | null) {
   if (!idioma) return;

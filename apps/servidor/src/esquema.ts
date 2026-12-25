@@ -678,6 +678,17 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // por fabricante. Sin valor (apps viejas), todo sigue igual.
   ['dispositivos', 'fabricante', 'TEXT'],
   ['dispositivos', 'modelo', 'TEXT'],
+  // C-ESTADO-DEL-TELEFONO (25 dic 2026): permisos con los que trabaja el teléfono y su último corte de
+  // ubicación. Sin valor (apps viejas), todo sigue igual.
+  ['dispositivos', 'android', 'TEXT'],
+  ['dispositivos', 'ubic_fondo', 'INTEGER'],
+  ['dispositivos', 'bat_optimizada', 'INTEGER'],
+  ['dispositivos', 'ahorro_energia', 'INTEGER'],
+  ['dispositivos', 'estado_en', 'TEXT'],
+  ['dispositivos', 'corte_s', 'INTEGER'],
+  ['dispositivos', 'corte_origen', 'TEXT'],
+  ['dispositivos', 'corte_en', 'TEXT'],
+  ['dispositivos', 'cortes', 'INTEGER'],
   ['puentes_sesion', 'papel', 'TEXT'],
   // C-REGISTRO-TODO-EL-PAIS (25 nov 2026; Venezuela y Estados Unidos): dónde VIVE la persona (País →
   // Estado → Ciudad del catálogo, `packages/compartido/src/lugarCuenta.ts`). `lugar_espera` = 1

@@ -44,7 +44,8 @@ describe('C-VIAJE-SIN-SENAL-COMPLETO · Driver sin internet', () => {
     const f = leer('ubicacionFondo.ts');
     // El único `fetch` del archivo es el de la pieza con tope.
     expect(f.match(/\bfetch\(/g)).toHaveLength(1);
-    expect(f).toContain('conCorte((signal) => fetch(url, { ...init, signal }), TOPE_ENVIO_MS)');
+    expect(f).toContain('conCorte((signal) => fetch(url, { ...init, signal }), tope)');
+    expect(f).toContain('tope = TOPE_ENVIO_MS');
   });
 
   it('la pantalla del viaje muestra «Sin conexión» mientras no hay red', () => {
