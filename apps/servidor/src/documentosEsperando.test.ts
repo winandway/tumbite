@@ -3,6 +3,8 @@ import { mundo } from './pruebas/ayuda';
 import { correrRobotIdentidad } from './robotIdentidad';
 import type { Env } from './env';
 import {
+  recordarLoPedido,
+  textoLoPedido,
   avisarDocumentosEsperando,
   documentosEsperando,
   textoEquipo,
@@ -316,5 +318,112 @@ describe('C-DOCUMENTOS-ESPERANDO: los avisos', () => {
     expect(await e.avisos(d.conductor)).toHaveLength(0);
     await correrRobotIdentidad(e.env, e.m.DB);
     expect(await e.avisos(d.conductor)).toHaveLength(1);
+  });
+});
+
+/**
+ * C-RECORDAR-LO-PEDIDO (25 dic 2026, Richard: «avísale a los conductores que suban lo que se les
+ * pidió») — todos los países. A quien se le pidió de nuevo una foto o un papel hace más de dos días y
+ * no lo ha subido, se le recuerda cada tres días, de día, diciéndole qué le falta.
+ */
+describe('C-RECORDAR-LO-PEDIDO', () => {
+  const DE_DIA = new Date('2026-12-26T16:00:00Z');
+  const pedir = async (
+    e: Awaited<ReturnType<typeof escenario>>,
+    conductor: string,
+    clave: string,
+    horas: number,
+    extra = '',
+  ) =>
+    e.m.DB.prepare(
+      `INSERT INTO pedidos_reemplazo (id, conductor_id, clave, motivo, vence_en, creado_en${extra ? ', resuelto_en' : ''})
+       VALUES (?, ?, ?, 'borrosa', datetime('now', '+3 days'), datetime('now', ?)${extra ? ", datetime('now')" : ''})`,
+    )
+      .bind(crypto.randomUUID(), conductor, clave, `-${horas} hours`)
+      .run();
+  const recordatorios = async (e: Awaited<ReturnType<typeof escenario>>, id: string) =>
+    (
+      await e.m.DB.prepare(
+        "SELECT titulo_es, titulo_en, cuerpo_es FROM avisos_enviados WHERE usuario_id = ? AND titulo_es LIKE 'Te falta%' ORDER BY id",
+      )
+        .bind(id)
+        .all<{ titulo_es: string; titulo_en: string; cuerpo_es: string }>()
+    ).results;
+
+  it('le recuerda lo que le falta, con el nombre de cada pieza, una vez cada tres días', async () => {
+    const e = await escenario();
+    const c = await e.m.cuenta('repartidor', 'Conductor Con Pedidos');
+    await pedir(e, c.id, 'seguro', 60);
+    await pedir(e, c.id, 'registro', 50);
+    expect(await recordarLoPedido(e.env, e.m.DB, { ahora: DE_DIA })).toBe(1);
+    expect(await recordarLoPedido(e.env, e.m.DB, { ahora: DE_DIA })).toBe(0);
+    const a = await recordatorios(e, c.id);
+    expect(a).toHaveLength(1);
+    expect(a[0]!.titulo_es).toBe('Te falta subir algo para seguir');
+    expect(a[0]!.cuerpo_es).toContain('título del vehículo y seguro');
+    expect(a[0]!.cuerpo_es).toContain('Divoox Driver');
+    // A los cuatro días sigue sin subirlo: otro recordatorio.
+    await e.m.DB.prepare(
+      "UPDATE avisos_vencimiento SET enviado_en = datetime('now', '-4 days') WHERE dias = -3",
+    ).run();
+    expect(
+      await recordarLoPedido(e.env, e.m.DB, { ahora: new Date(DE_DIA.getTime() + 4 * 86_400_000) }),
+    ).toBe(1);
+    expect(await recordatorios(e, c.id)).toHaveLength(2);
+  });
+
+  it('no recuerda lo recién pedido, lo ya subido, lo de hace más de un mes ni a cuentas de prueba', async () => {
+    const e = await escenario();
+    const reciente = await e.m.cuenta('repartidor', 'Conductor Recién Pedido');
+    await pedir(e, reciente.id, 'seguro', 10);
+    const cumplido = await e.m.cuenta('repartidor', 'Conductor Que Ya Subió');
+    await pedir(e, cumplido.id, 'seguro', 90, 'resuelto');
+    const lejano = await e.m.cuenta('repartidor', 'Conductor De Hace Meses');
+    await pedir(e, lejano.id, 'seguro', 24 * 45);
+    const prueba = await e.m.cuenta('repartidor', 'Conductor De Prueba');
+    await pedir(e, prueba.id, 'seguro', 90);
+    await e.m.DB.prepare('UPDATE usuarios SET es_prueba = 1 WHERE id = ?').bind(prueba.id).run();
+    expect(await recordarLoPedido(e.env, e.m.DB, { ahora: DE_DIA })).toBe(0);
+  });
+
+  it('de noche no molesta a nadie', async () => {
+    const e = await escenario();
+    const c = await e.m.cuenta('repartidor', 'Conductor Dormido');
+    await pedir(e, c.id, 'seguro', 60);
+    expect(await recordarLoPedido(e.env, e.m.DB, { ahora: new Date('2026-12-26T07:00:00Z') })).toBe(
+      0,
+    );
+    expect(await recordarLoPedido(e.env, e.m.DB, { ahora: DE_DIA })).toBe(1);
+  });
+
+  it('a quien ya quedó en pausa se le dice que vuelve a trabajar al subirlo, y sale en la vuelta del robot', async () => {
+    const e = await escenario();
+    const c = await e.m.cuenta('repartidor', 'Conductor En Pausa');
+    await pedir(e, c.id, 'foto_frente', 200);
+    await e.m.DB.prepare(
+      "UPDATE pedidos_reemplazo SET vence_en = datetime('now', '-1 day') WHERE conductor_id = ?",
+    )
+      .bind(c.id)
+      .run();
+    // Sale solo, en la vuelta de la hora del robot (si es de día), o llamándolo directo.
+    await correrRobotIdentidad(e.env, e.m.DB);
+    await recordarLoPedido(e.env, e.m.DB, { ahora: DE_DIA });
+    const a = await recordatorios(e, c.id);
+    expect(a).toHaveLength(1);
+    expect(a[0]!.cuerpo_es).toContain('vuelves a trabajar');
+  });
+
+  it('los textos nombran cada pieza y no suenan a máquina', () => {
+    expect(textoLoPedido(['seguro'], false, 'es').cuerpo).toContain('tu seguro');
+    expect(textoLoPedido(['cedula', 'cara', 'vehiculo'], false, 'es').cuerpo).toContain(
+      'foto de tu cara, documento de identidad y fotos del vehículo',
+    );
+    expect(textoLoPedido(['seguro', 'registro'], true, 'en').cuerpo).toContain(
+      'vehicle registration and insurance',
+    );
+    for (const i of ['es', 'en'] as const)
+      expect(JSON.stringify(textoLoPedido(['seguro', 'cosa_rara'], true, i))).not.toMatch(
+        /asistente virtual|virtual assistant|\bbot\b|inteligencia artificial|seguro de pasajeros|passenger/i,
+      );
   });
 });
