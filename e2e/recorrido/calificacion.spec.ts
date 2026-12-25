@@ -61,7 +61,9 @@ for (const idioma of ['es', 'en'] as const)
       );
     }
     sql(
+      // C-COMIDA-CON-CARTA (25 dic 2026): un comercio aprobado sale al cliente cuando ya tiene qué vender.
       `UPDATE restaurantes SET estado = 'aprobado', abierto = 1 WHERE id = '${rid}';
+     INSERT INTO platos (id, restaurante_id, nombre_es, nombre_en, precio_centavos) VALUES ('cal-${id}-p1', '${rid}', 'Pizza margarita', 'Margherita pizza', 900);
      INSERT INTO pedidos (id, cliente_id, restaurante_id, estado, lineas_json, subtotal, envio, servicio, cargo_pequeno, propina, total, comision, pago_restaurante, pago_repartidor, complemento, ganancia, plan, direccion, lat, lng, aceptado_en, pagado_en) VALUES ${filas.join(', ')};
      INSERT INTO calificaciones (pedido_id, estrellas_restaurante, comentario, respuesta) VALUES ${notas.join(', ')};`,
     );
