@@ -1062,6 +1062,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PASOS-DESLIZANDO](docs/candados/C-PASOS-DESLIZANDO.md) · C-PASOS-DESLIZANDO · Los pasos del trabajo en Driver se deslizan, no se tocan (paquete 12, 19 nov 2026) — todos los países
 - [C-PAUSA-POR-ESTADO](docs/candados/C-PAUSA-POR-ESTADO.md) · C-PAUSA-POR-ESTADO · el interruptor de cada estado en Configuración (16 dic 2026, Richard por Gerencia: «uno falla, quedan otros trabajando») — Venezuela · servidor y panel
 - [C-PEDIDO-A-LA-VISTA](docs/candados/C-PEDIDO-A-LA-VISTA.md) · C-PEDIDO-A-LA-VISTA · lo que el equipo pide de nuevo se ve en ámbar en el panel y «por corregir» en la app del conductor (7 dic 2026, Richard con la ficha de un conductor de Guayana) — todos los países · servidor y panel del superadmin
+- [C-PEDIDO-CON-BOTON](docs/candados/C-PEDIDO-CON-BOTON.md) · C-PEDIDO-CON-BOTON · Lo que el equipo pide de nuevo tiene su botón en Driver, y el aviso de papeles abre «Tus papeles» (25 dic 2026, Gerencia; incluye C-AVISO-DE-PAPELES-ABRE-PAPELES) — todos los países · Driver y servidor
 - [C-PEDIDO-CON-LIMITE](docs/candados/C-PEDIDO-CON-LIMITE.md) · C-PEDIDO-CON-LIMITE (27 oct 2026)
 - [C-PEDIDO-GRUPO](docs/candados/C-PEDIDO-GRUPO.md) · C-PEDIDO-GRUPO (29 oct 2026) — todos los países
 - [C-PEDIDO-NUEVO-ARRIBA](docs/candados/C-PEDIDO-NUEVO-ARRIBA.md) · C-PEDIDO-NUEVO-ARRIBA.md

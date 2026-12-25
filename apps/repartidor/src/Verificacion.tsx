@@ -3,6 +3,7 @@ import { Image, Pressable, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { CALIDAD_FOTO_DOCUMENTO, type Api, ErrorApi, enIdioma } from '@tumbite/compartido';
 import { Boton, C, e, useSesion, abrirPagina, Text } from '@tumbite/movil';
+import { piezasPedidas, type PedidoIdentidad, type PiezaPedida } from './verificacionPedidos';
 import { CambiarFotoPerfil } from './CambiarFotoPerfil';
 
 const T = {
@@ -28,6 +29,8 @@ const T = {
       identificacion: 'Identificación oficial',
       pasaporte: 'Pasaporte',
     },
+    pedidoTitulo: 'Te pedimos esta foto otra vez',
+    pedidoMotivo: 'Motivo:',
     frente: 'Foto del documento (frente)',
     reverso: 'Foto del documento (reverso)',
     selfie: 'Foto de tu cara',
@@ -79,6 +82,8 @@ const T = {
       'To deliver with Divoox we verify it’s really you. Take the photos with your camera; only the Divoox team sees them.',
     doc: 'Document',
     docs: { licencia: 'Driver’s license', identificacion: 'Government ID', pasaporte: 'Passport' },
+    pedidoTitulo: 'We need this photo again',
+    pedidoMotivo: 'Reason:',
     frente: 'Photo of your document (front)',
     reverso: 'Photo of your document (back)',
     selfie: 'Photo of your face',
@@ -140,6 +145,8 @@ export function Verificacion() {
   // C-KYC-AUTO: con el motor, consentimiento y dos tomas girando la cabeza; la decisión sale al instante.
   const [motor, setMotor] = useState(false);
   const [resultado, setResultado] = useState('');
+  // C-PEDIDO-CON-BOTON: lo que el equipo pidió de nuevo, con su botón aunque la identidad siga aprobada.
+  const [pedidas, setPedidas] = useState<PiezaPedida[]>([]);
 
   const cargar = useCallback(() => {
     api
@@ -148,9 +155,11 @@ export function Verificacion() {
         antecedentes?: Antecedentes;
         motor?: boolean;
         antecedentesPorProveedor?: boolean;
+        pedidos?: PedidoIdentidad[];
       }>('GET', '/datos/kyc')
       .then((r) => {
         setK(r.kyc);
+        setPedidas(piezasPedidas(r.pedidos));
         setMotor(Boolean(r.motor));
         if (r.antecedentes) setAntecedentes(r.antecedentes);
         setConProveedor(r.antecedentesPorProveedor !== false);
@@ -276,6 +285,42 @@ export function Verificacion() {
           <MiFotoVerificada api={api} texto={t.fotoPerfil} />
           <CambiarFotoPerfil />
         </>
+      ) : null}
+      {listo && pedidas.length ? (
+        <View
+          testID="kyc-pedido"
+          accessibilityRole="alert"
+          style={{
+            backgroundColor: '#FFF7E6',
+            borderRadius: 12,
+            padding: 12,
+            marginVertical: 8,
+            gap: 10,
+          }}
+        >
+          <Text style={{ fontWeight: '700', color: C.texto }}>{t.pedidoTitulo}</Text>
+          {pedidas.map((p) => (
+            <View key={p.pieza} style={{ gap: 6 }}>
+              <Text style={{ fontWeight: '700' }}>
+                {p.pieza === 'selfie' ? t.selfie : t.frente}
+              </Text>
+              <Text style={{ color: '#666B73' }}>
+                {t.pedidoMotivo} {p.motivo}
+              </Text>
+              <Boton
+                texto={t.tomar}
+                alTocar={() => void tomar(p.pieza)}
+                cargando={subiendo === p.pieza}
+                testID={`kyc-pedido-${p.pieza}`}
+              />
+            </View>
+          ))}
+          {error ? (
+            <Text style={e.error} accessibilityRole="alert">
+              {error}
+            </Text>
+          ) : null}
+        </View>
       ) : null}
       {!listo ? (
         <>
