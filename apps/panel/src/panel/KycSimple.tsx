@@ -10,6 +10,7 @@ import { fechaSuper } from './horario';
 import { FotoGrande, type ResumenCara, T_VERIFICACIONES, deTabla } from './KycPiezas';
 import { avisarDecision } from './sonarEvento';
 import { rutaAdmin, useModoKycZona } from './puenteAdmin';
+import { FotoMiniDoc } from './FotoMiniDoc';
 import './kycSimple.css';
 
 /**
@@ -1282,10 +1283,9 @@ function TarjetaDoc({
               aria-label={t.ampliar(titulo)}
               onClick={() => setGrande({ src: rutaAdmin(foto.url), titulo })}
             >
-              <img
-                src={rutaAdmin(foto.url)}
+              <FotoMiniDoc
+                url={rutaAdmin(foto.url)}
                 alt={titulo}
-                loading="lazy"
                 className={d.clave === 'cara' ? 'redonda' : undefined}
               />
             </button>

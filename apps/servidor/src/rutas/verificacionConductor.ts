@@ -1,3 +1,4 @@
+import { fotoPedida, guardarMiniDoc, pideMini } from '../miniDocumento';
 import { agrupador } from '../agrupador';
 import { anotarCamisa } from '../fotoCamisa';
 import { VERSION_AVISO_IA, VERSION_AVISO_IA_ANTERIOR } from '../avisoIaVersion';
@@ -754,8 +755,8 @@ verificacionConductor.post('/conductor/verificacion/foto/:paso/insistir', async 
   return c.json({ ok: true });
 });
 
-async function servir(c: { env: Env }, clave: string | null | undefined) {
-  const obj = clave && c.env.BUCKET ? await c.env.BUCKET.get(clave) : null;
+async function servir(c: { env: Env }, clave: string | null | undefined, mini = false) {
+  const obj = await fotoPedida(c.env.BUCKET, clave, mini);
   if (!obj) throw new ErrorDatos('No encontramos esa foto.', 'foto', 404);
   return new Response(obj.body, {
     headers: {
@@ -1441,7 +1442,19 @@ verificacionConductor.get('/admin/verificacion/:id/foto/:foto', async (c) => {
     .prepare('SELECT clave FROM verificacion_fotos WHERE id = ? AND conductor_id = ?')
     .bind(c.req.param('foto'), c.req.param('id'))
     .first<{ clave: string }>();
-  return servir(c, f?.clave);
+  // C-FICHA-MINIATURAS: «?mini=1» entrega la copia de tarjeta, si ya existe.
+  return servir(c, f?.clave, pideMini(c));
+});
+
+/** C-FICHA-MINIATURAS: el navegador del equipo deja la copia de tarjeta de esa foto (una vez). */
+verificacionConductor.post('/admin/verificacion/:id/foto/:foto/miniatura', async (c) => {
+  exigir(c, 'admin');
+  const f = await base(c)
+    .prepare('SELECT clave FROM verificacion_fotos WHERE id = ? AND conductor_id = ?')
+    .bind(c.req.param('foto'), c.req.param('id'))
+    .first<{ clave: string }>();
+  const bytes = new Uint8Array(await c.req.arrayBuffer());
+  return c.json(await guardarMiniDoc(c.env.BUCKET, f?.clave, bytes), 201);
 });
 
 /** Pedir de nuevo UNA sola foto, con motivo. Al conductor le llega qué repetir. */

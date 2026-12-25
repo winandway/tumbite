@@ -1,0 +1,9 @@
+## C-FICHA-MINIATURAS (25 dic 2026, Richard: «Sí, miniaturas») — todos los países · servidor y panel
+
+- **Qué pasaba:** la ficha de un conductor bajaba cada documento original para pintar tarjetas pequeñas. Medido en producción el 25 dic: 9 MB por ficha, 7 MB en fotos, con documentos de hasta 2,4 MB cada uno. La carga diferida (C-FICHA-LIVIANA) no lo resolvía: el navegador adelanta las fotos cercanas a la pantalla.
+- **Arreglo:** cada tarjeta pide «?mini=1» y recibe una copia WebP de 640 px (la regla `tarjeta` de `TAMANOS_FOTO`). La copia vive junto al original, con el sufijo `-m.webp`, en la carpeta de la persona: se borra con su cuenta. Un Worker no puede reducir fotos: la copia la hace una vez el navegador del equipo y la sube a la ruta hermana «…/miniatura» (igual que la cara, C-FOTO-CONDUCTOR-MINIATURA). Mientras no exista, «?mini=1» entrega el original.
+- **Lo que NO cambia:** el original no se toca ni se recomprime (C-LECTOR-PAPELES). La lupa, el enlace «abrir» y la pantalla de revisar de Verificaciones (`FotoDeKyc`) abren siempre el original. El lector automático lee el original.
+- **Costo:** ninguna escritura en la base. Una escritura en el almacén por documento, una sola vez.
+- **Piezas:** `apps/servidor/src/miniDocumento.ts`; rutas en `kyc.ts`, `verificacionConductor.ts`, `conductorPapeles.ts` y `servicios.ts`; permisos en `packages/compartido/src/rutasAdmin.ts`; panel `apps/panel/src/panel/FotoMiniDoc.tsx`, usada en `KycSimple.tsx` y `SuperPapeles.tsx`.
+- **Candado:** `apps/servidor/src/rutas/fichaMiniaturas.test.ts` (seis pruebas; cinco fallan sin las rutas) y `apps/panel/src/panel/fotoMiniDoc.test.ts`.
+- **Qué NO tocar:** no servir la copia sin «?mini=1»; no aceptar la clave del almacén desde el navegador (sale siempre de la base); no guardar la copia fuera de la carpeta de la persona; no usar la copia en la pantalla de revisar ni en el lector. En el panel de un Gerente la copia solo se lee.

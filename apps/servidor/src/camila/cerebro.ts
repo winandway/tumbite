@@ -44,6 +44,11 @@ import {
   preguntaPorRedes,
   respuestaDeRedes,
 } from './redes';
+import {
+  atajoRepetido,
+  respuestaCancelarBusqueda,
+  respuestaCodigoRechazado,
+} from './atajosRepetidos';
 import { noLeLlegaElCodigo, respuestaCodigoNoLlega } from './codigoNoLlega';
 import { type BienvenidaAbierta, bienvenidasAbiertas } from '../bienvenidaZona';
 import {
@@ -600,6 +605,8 @@ function esTextoPublico(texto: string) {
       respuestaSinCupones(i),
       respuestaDeRedes(i),
       respuestaCodigoNoLlega(i),
+      respuestaCodigoRechazado(i),
+      respuestaCancelarBusqueda(i),
     ]);
     publicos = new Set(todos.flatMap((x) => [x, formatoDeChat(x)]));
   }
@@ -705,7 +712,7 @@ async function porReglas(c: Contexto): Promise<string> {
   if (curada?.guia) return `${curada.texto}\n\n${enlaceGuia(curada.guia, c.idioma)}`;
   // C-CAMILA-CONTESTA-TODO: «¿cómo pido un servicio?» sin una guía que le calce va con la guía de pedir.
   if (tema === 'pedir_viaje') {
-    const fija = respuestaFrecuente(tema, c.idioma);
+    const fija = respuestaFrecuente(tema, c.idioma, null, c.pregunta);
     if (fija) return fija;
   }
   c.noSupo = true;
@@ -1306,6 +1313,15 @@ export async function recibirMensaje(
     !papeles &&
     !redes &&
     noLeLlegaElCodigo(escrito);
+  // C-CAMILA-ATAJOS-REPETIDOS: lo que la bandeja de problemas repetidos mostró que no se reconocía.
+  // Ceden ante un reporte de fallo (en curso o que este mensaje abre), una captura y un «retomar».
+  const libre =
+    !regalo && !molesta && !dinero && !cupon && !suEstado && !papeles && !redes && !codigoNoLlega;
+  const candidato =
+    libre && !adjunto && !retomar && !detectarFallo(escrito)
+      ? atajoRepetido(escrito, papelDe(c) === 'conductor')
+      : null;
+  const atajo = candidato && !(enChat && (await reporteEnCurso(db, persona.id))) ? candidato : null;
   // C-CAMILA-FRECUENTES: prendas y distintivos de la marca se contestan SIEMPRE desde el código (el
   // modelo llegó a inventar que no se entregan).
   const prendas =
@@ -1339,7 +1355,8 @@ export async function recibirMensaje(
     suEstado ||
     Boolean(papeles) ||
     redes ||
-    codigoNoLlega;
+    codigoNoLlega ||
+    Boolean(atajo);
   const preguntaComoAdjuntar = enPantalla && !adjunto && quiereAdjuntar(escrito);
   // C-CAMILA-CORREO-HILO: un correo que pregunta «¿eres una persona?» Y además trae su consulta no se
   // queda en la frase fija (por correo no hay un «sigue contándome» inmediato): Camila dice la verdad
@@ -1424,6 +1441,12 @@ export async function recibirMensaje(
     respuesta = respuestaDeRedes(idioma);
   } else if (codigoNoLlega) {
     respuesta = respuestaCodigoNoLlega(idioma);
+  } else if (atajo === 'codigo') {
+    respuesta = respuestaCodigoRechazado(idioma);
+  } else if (atajo === 'driver') {
+    respuesta = respuestaFrecuente('trabajar', idioma);
+  } else if (atajo === 'cancelar') {
+    respuesta = respuestaCancelarBusqueda(idioma);
   } else if (molesta) {
     await abrirCaso(c, texto, 'molesta');
     respuesta = segun(ENTIENDO_TU_MOLESTIA, idioma);

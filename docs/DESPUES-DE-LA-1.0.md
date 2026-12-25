@@ -40,3 +40,13 @@ de cada módulo puede sacar de aquí lo que resulte ser una emergencia.
         dio por WhatsApp, correo y tickets. Pedido de Richard del 24 dic. El dueño contestó que puede esperar.
         Detalle: `docs/investigaciones-rea/2026-12-24-camila-problemas-repetidos.md`, última sección, y
         `docs/autorizaciones/2026-12-24-camila-problemas.md`.
+14. [ ] 24 dic · `verificaciones`, `avisos` · Aviso por documento de vehículo con más de 48 horas sin decidir
+        (al equipo, repetido, y «seguimos revisando» al conductor) y cola con lo más viejo a la vista. Salió
+        de la bandeja de problemas repetidos: en producción, diez pólizas de seguro esperaban desde el 14 dic.
+        Pedido de Richard del 24 dic («búscale automatización»). Detalle: `docs/candados/C-CAMILA-ATAJOS-REPETIDOS.md`.
+15. [ ] 24 dic · `registro` · Decir «usa el último código que te llegó» en la pantalla de confirmar el celular y
+        «demasiados intentos» en vez de «ya venció». Mismo origen.
+16. [ ] 24 dic · `app-divoox` · Enlace a Divoox Driver dentro de la app de clientes para quien quiere conducir.
+        Mismo origen.
+17. [ ] 24 dic · `viajes` · Botón de cancelar más visible mientras se busca conductor y aviso de que la búsqueda
+        se cierra sola a los diez minutos. Mismo origen.

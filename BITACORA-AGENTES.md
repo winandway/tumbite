@@ -1,6 +1,11 @@
 2026-12-24 · revisor-calidad · Cupo de correo nacional APROBADO y firmado en segunda revisión (ccee106eb3c, correcciones en 454bc7abc3f), 16 pruebas en verde · ok · 454bc7abc3f
 
 2026-12-24 · revisor-calidad · Cupo de correo nacional (ccee106eb3c, correo.ts) DEVUELTO: freno de correos perdidos sin efecto en los estados y dos caminos sin prueba; 77 pruebas en verde · falló · ccee106eb3c
+2026-12-24 · revisor-calidad · Atajos repetidos de Camila APROBADO como dueño, 595 pruebas de Camila, typecheck y lint limpios; falta la verificación completa en la nube · ok · ad2c5a6f055
+
+2026-12-24 · revisor-calidad · Atajos repetidos de Camila, segunda revisión DEVUELTO por botón en inglés errado, código del viaje y seguridad sin línea de emergencia · falló · 4073f19d216
+
+2026-12-24 · revisor-calidad · Atajos repetidos de Camila DEVUELTO por falsos positivos (código, app de conductor, cancelar) y porque saltan el reporte de fallo · falló · 7cfd1a76df2
 
 2026-12-24 · revisor-calidad · Camila Driver APROBADO para el tren tras limitar las lecturas, 37 pruebas en UTC · ok · 54977dd52df
 

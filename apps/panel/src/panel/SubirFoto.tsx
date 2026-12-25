@@ -107,6 +107,18 @@ export async function miniaturaWebp(foto: Blob): Promise<Blob | null> {
   return b && b.type === 'image/webp' ? b : null;
 }
 
+/**
+ * C-FICHA-MINIATURAS: la copia de tarjeta (640 px, WebP) de un documento, para la ficha. Solo se
+ * entrega si es WebP y cabe en el peso de una tarjeta; si no, null y la ficha sigue con el original.
+ */
+export async function tarjetaWebp(foto: Blob | HTMLImageElement): Promise<Blob | null> {
+  if (typeof createImageBitmap !== 'function') return null;
+  const img = await createImageBitmap(foto).catch(() => null);
+  if (!img) return null;
+  const b = await aWebp(img, TAMANOS_FOTO.tarjeta.lado, TAMANOS_FOTO.tarjeta.calidad);
+  return b && b.type === 'image/webp' && b.size <= TAMANOS_FOTO.tarjeta.maxBytes ? b : null;
+}
+
 /** Reduce la foto en el navegador (máx. 1200 px, WebP) antes de subirla (verificación). */
 export async function reducirFoto(archivo: File): Promise<Blob> {
   const img = await abrirFoto(archivo);
