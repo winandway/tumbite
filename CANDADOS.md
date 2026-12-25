@@ -246,6 +246,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CASILLA-SE-LEE](docs/candados/C-CASILLA-SE-LEE.md) · C-CASILLA-SE-LEE · El texto de fondo de toda casilla se lee en cualquier Android (27 nov 2026, emergencia de Tucaní) — todos los países · necesita compilar las tres apps
 - [C-CASO-EN-SU-IDIOMA](docs/candados/C-CASO-EN-SU-IDIOMA.md) · C-CASO-EN-SU-IDIOMA — el caso de ayuda toma el idioma en que se usa la app (1 nov 2026, todos los países)
 - [C-CASOS-CAPTURAS](docs/candados/C-CASOS-CAPTURAS.md) · C-CASOS-CAPTURAS — capturas de pantalla en «Mis casos de ayuda» (1 nov 2026, pedido de Richard, todos los países)
+- [C-CASOS-DE-DINERO-VIAJAN](docs/candados/C-CASOS-DE-DINERO-VIAJAN.md) · C-CASOS-DE-DINERO-VIAJAN · el seguimiento de un caso de dinero viaja con su caso al mudar un estado (25 dic 2026, Richard: pendientes antes del primer corte) — Venezuela · servidor
 - [C-CATALOGO-FOTO](docs/candados/C-CATALOGO-FOTO.md) · C-CATALOGO-FOTO — la foto del producto o de la lista de precios rellena el catálogo (29 nov 2026) — todos los países
 - [C-CATALOGOS-FIJOS-EN-EL-ESTADO](docs/candados/C-CATALOGOS-FIJOS-EN-EL-ESTADO.md) · C-CATALOGOS-FIJOS-EN-EL-ESTADO · la base de un estado recibe las tablas fijas que solo siembra la central (18 dic 2026, hallado al probar C-MODO-VISITANTE) — Venezuela y todos · servidor
 - [C-CEDULA-PARA-EMPEZAR](docs/candados/C-CEDULA-PARA-EMPEZAR.md) · C-CEDULA-PARA-EMPEZAR — las cuentas nuevas de Venezuela suben su cédula para empezar; las de antes no se tocan (12 dic 2026)

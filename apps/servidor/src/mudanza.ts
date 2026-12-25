@@ -955,6 +955,87 @@ export async function copiarMarcasDeBitacora(
   return copiadas;
 }
 
+/**
+ * C-CASOS-DE-DINERO-VIAJAN (25 dic 2026) — Venezuela. Los casos de la bandeja de dinero salen de los
+ * datos (pedido, incidencia, disputa, recarga) y su seguimiento (estado, responsable, notas) se guarda
+ * aparte, con la clave «tipo:id». En la ida ese seguimiento viaja con las filas mudadas; las notas quedan
+ * como reflejo (la central ya tiene las suyas) y el estado vuelve solo en la reversión.
+ */
+export const TABLAS_CON_CASO_DE_DINERO = ['pedidos', 'incidencias_dinero', 'disputas', 'recargas'];
+
+export async function copiarCasosDeDinero(
+  origen: D1Database,
+  destino: D1Database,
+  mudar: Plan['mudar'],
+): Promise<number> {
+  const ids = TABLAS_CON_CASO_DE_DINERO.flatMap((t) => campo(mudar, t) ?? []);
+  const tablas = await leerTablas(origen);
+  const usuarios = tablas.get('usuarios');
+  let copiados = 0;
+  for (let i = 0; i < ids.length; i += 500) {
+    const parte = JSON.stringify(ids.slice(i, i + 500));
+    const mios = "substr(clave, instr(clave, ':') + 1) IN (SELECT value FROM json_each(?))";
+    const [casos, notas] = await Promise.all([
+      origen
+        .prepare(
+          `SELECT clave, estado, responsable_id, actualizado_en FROM casos_dinero WHERE ${mios}`,
+        )
+        .bind(parte)
+        .all<Record<string, unknown>>(),
+      origen
+        .prepare(
+          `SELECT clave, accion, nota, autor_id, idempotencia, creado_en FROM casos_dinero_historial WHERE ${mios} ORDER BY id`,
+        )
+        .bind(parte)
+        .all<Record<string, unknown>>(),
+    ]);
+    if (!casos.results.length && !notas.results.length) continue;
+    const personas = [
+      ...new Set(
+        [
+          ...casos.results.map((c) => c.responsable_id),
+          ...notas.results.map((n) => n.autor_id),
+        ].filter((x): x is string => typeof x === 'string' && x.length > 0),
+      ),
+    ];
+    if (usuarios && personas.length)
+      await escribirFilas(destino, usuarios, await leerFilas(origen, usuarios, personas), true);
+    if (casos.results.length)
+      await destino
+        .prepare(
+          `INSERT INTO casos_dinero (clave, estado, responsable_id, actualizado_en)
+           SELECT json_extract(value, '$.clave'), json_extract(value, '$.estado'),
+                  json_extract(value, '$.responsable_id'), json_extract(value, '$.actualizado_en')
+             FROM json_each(?) WHERE true
+           ON CONFLICT(clave) DO NOTHING`,
+        )
+        .bind(JSON.stringify(casos.results))
+        .run();
+    if (notas.results.length) {
+      const r = await destino
+        .prepare(
+          `INSERT INTO casos_dinero_historial (clave, accion, nota, autor_id, idempotencia, creado_en)
+           SELECT json_extract(value, '$.clave'), json_extract(value, '$.accion'), json_extract(value, '$.nota'),
+                  json_extract(value, '$.autor_id'), json_extract(value, '$.idempotencia'), json_extract(value, '$.creado_en')
+             FROM json_each(?) WHERE true
+           ON CONFLICT(idempotencia) DO NOTHING
+           RETURNING id`,
+        )
+        .bind(JSON.stringify(notas.results))
+        .all<{ id: number }>();
+      if (r.results.length)
+        await destino
+          .prepare(
+            "INSERT OR IGNORE INTO filas_reflejo (tabla, llave) SELECT 'casos_dinero_historial', value FROM json_each(?)",
+          )
+          .bind(JSON.stringify(r.results.map((x) => String(x.id))))
+          .run();
+    }
+    copiados += casos.results.length;
+  }
+  return copiados;
+}
+
 /** Huella de cada fila (llave → texto) para comparar las dos bases fila por fila. */
 export async function huellas(db: D1Database, t: Tabla, llaves: string[], sinClave = false) {
   const cols = t.columnas.filter(
@@ -1363,6 +1444,8 @@ export async function pasoDeMudanza(
         .run();
     // C-MARCAS-VIAJAN-CON-LA-CUENTA: en los dos sentidos, antes de que el destino atienda a nadie.
     await copiarMarcasDeBitacora(origen, destino, cuentas, sentido === 'ida');
+    // C-CASOS-DE-DINERO-VIAJAN: el seguimiento de cada caso llega antes de que el estado atienda.
+    if (sentido === 'ida' && a.plan) await copiarCasosDeDinero(origen, destino, a.plan.mudar);
     a.directorioListo = true;
     delete a.sesionesListas;
     a.hecho = true;
