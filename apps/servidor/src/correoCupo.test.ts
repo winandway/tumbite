@@ -275,3 +275,58 @@ describe('C-AVISOS-DICE-LA-CAUSA: la salud dice por qué fallan los avisos al ce
     }
   });
 });
+
+describe('C-CORREO-CUPO-NACIONAL: el cupo del día es uno, aunque el estado tenga su base', () => {
+  afterEach(() => usarTransporteCorreo(null));
+
+  it('un correo normal pedido desde un estado se frena con el cupo de la central y espera allí', async () => {
+    const { m, env } = entorno();
+    const { crearBasePruebas } = await import('./pruebas/d1');
+    const delEstado = crearBasePruebas();
+    const salieron = proveedor({ enviadosHoy: 900 });
+    // El día ya va por 900 de 1000 en la central; la base del estado no sabe nada de eso.
+    await m.DB.prepare(
+      'INSERT INTO correo_cuentas (dia, tipo, enviados, incluidos) VALUES (?, ?, 900, 1000)',
+    )
+      .bind(diaUtc(), FILA_PROVEEDOR)
+      .run();
+    const envEstado = { ...env, DB: delEstado, DB_CENTRAL: m.DB } as unknown as Env;
+    const r = await enviarCorreo(envEstado, correo('Tu resumen de la semana'));
+    expect(r.ok, JSON.stringify(r)).toBe(false);
+    expect(salieron).toEqual([]);
+    const n = (db: D1Database) =>
+      db.prepare('SELECT count(*) AS n FROM correos_aplazados').first<number>('n');
+    expect(await n(m.DB)).toBe(1);
+    expect(await n(delEstado)).toBe(0);
+  });
+
+  it('al borrar una cuenta de un estado, sus correos en espera se van también de la central', async () => {
+    const { m } = entorno();
+    const { borrarCuenta } = await import('./borrarCuenta');
+    const { asegurarEsquema } = await import('./esquema');
+    const delEstado = mundo().DB;
+    await asegurarEsquema(delEstado, null, 'VE-CAR');
+    await asegurarEsquema(m.DB);
+    const u = { id: 'u-borrar-1', correo: 'se.va@ejemplo.com' };
+    await delEstado
+      .prepare(
+        "INSERT INTO usuarios (id, correo, nombre, rol, clave_hash) VALUES (?, ?, 'Persona', 'cliente', 'x')",
+      )
+      .bind(u.id, u.correo)
+      .run();
+    await m.DB.prepare(
+      "INSERT INTO correos_aplazados (para, tipo, correo_json) VALUES (?, 'aviso', '{}')",
+    )
+      .bind(u.correo)
+      .run();
+    await borrarCuenta(
+      { BUCKET: m.extra.BUCKET, DB: delEstado, DB_CENTRAL: m.DB } as unknown as Env,
+      delEstado,
+      u,
+      { saldoAceptado: true },
+    );
+    expect(
+      await m.DB.prepare('SELECT count(*) AS n FROM correos_aplazados').first<number>('n'),
+    ).toBe(0);
+  });
+});
