@@ -2794,7 +2794,7 @@ export async function decidirVehiculo(
       : { activo: false, servicio: null };
   // C-SERVICIOS-DEL-VEHICULO: aunque ya estuviera en uso (por ejemplo, en su plazo de papeles), lo
   // que su vehículo aprobado permite sin otro registro queda encendido.
-  if (d.estado === 'aprobado' && d.motivo !== MOTIVO_APRUEBA_SOLO)
+  if (d.estado === 'aprobado')
     await encenderServiciosDelVehiculo(
       db,
       antes.conductor_id,
