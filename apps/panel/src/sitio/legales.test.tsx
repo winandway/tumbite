@@ -224,8 +224,15 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     // C-PLACA-CON-PERMISO (6 dic 2026): la placa y el título del vehículo en la lista de la IA.
     // C-CAMILA-DEEPSEEK (10 dic 2026): el proveedor del texto del chat puede guardarlo en China.
     // C-BORRADO-RECARGAS (23 dic 2026): la compra de saldo con su comprobante.
-    expect(PRIVACIDAD.es.actualizado).toContain('23 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toContain('December 23, 2026');
+    // C-CONEXION-CON-PERMISOS (25 dic 2026): el estado del teléfono y los cortes de ubicación en Driver.
+    expect(PRIVACIDAD.es.actualizado).toContain('25 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toContain('December 25, 2026');
+    expect(texto(PRIVACIDAD.es)).toMatch(
+      /Divoox Driver para Android guardamos además.*versión de Android.*«todo el tiempo».*ahorro de batería.*cuánto duró el corte.*No lo compartimos.*se borra al borrar tu cuenta/,
+    );
+    expect(texto(PRIVACIDAD.en)).toMatch(
+      /Divoox Driver for Android we also store.*Android version.*“all the time,”.*battery optimization.*how long the gap lasted.*We don’t share it.*deleted when you delete your account/,
+    );
     // C-PERMISO-IA-COMERCIO (22 dic 2026): sin permiso, la foto del catálogo no se manda.
     expect(texto(PRIVACIDAD.es)).toMatch(
       /te pedimos permiso: si dices que no, la foto no se manda/,
@@ -549,8 +556,8 @@ describe('C-PRIVACIDAD-REGRESO: ciudad base y regreso en la política', () => {
     expect(en).toMatch(/home city/);
     expect(en).toMatch(/“Heading home”/);
     expect(en).toMatch(/heading-home setting/);
-    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 23 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 23, 2026');
+    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 25 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 25, 2026');
   });
 });
 
