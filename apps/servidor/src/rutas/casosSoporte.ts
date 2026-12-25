@@ -598,6 +598,10 @@ function misCasos(ruta: string, quien: (c: Ctx) => Promise<PersonaSoporte>) {
   casosSoporte.post(`${ruta}/:numero/message`, limiteIntentos(20, 60_000), async (c) => {
     const persona = await quien(c);
     const caso = await suCaso(c, persona);
+    // El Gerente de Zona VE los casos de su ciudad, pero en un caso solo escribe quien lo pidió: así
+    // cada nota de la gerencia es de su dueño y el caso no se mueve por lo que escribió otra persona.
+    if (caso.persona_id !== persona.id)
+      throw new ErrorDatos('En un caso solo escribe quien lo pidió.', undefined, 403);
     const d = await leerCuerpo(c, z.object({ texto: texto(3000).min(2) }));
     const r = await contestarEnCaso(c.env, base(c), quienPregunta(persona), caso, {
       texto: d.texto,

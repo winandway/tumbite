@@ -18,7 +18,7 @@ export const GUIA_CASOS_SOPORTE: Record<'es' | 'en', Guia> = {
     explicacion: [
       'Cada vez que le pides algo al equipo de Divoox, eso se vuelve un caso con su número, por ejemplo «C-12». El número no cambia nunca y va en el asunto de cada correo, así que el tema no se pierde aunque pasen varios días.',
       'Tú también tienes un código de soporte, con las letras de tu ciudad y un número. Lo ves arriba en «Mis casos». Dilo cuando nos escribas por WhatsApp o por correo y encontramos todos tus casos de una vez.',
-      'Entra a tu panel y abre la pestaña «Mis casos». La primera vez, pon el correo donde quieres recibir tus casos y toca «Guardar mi correo». Desde ese momento te escribimos ahí en cada cambio.',
+      'Entra a tu panel. Si eres Gerente de Zona o Gerente de Operaciones, abre la pestaña «Mis casos». Si eres Fleet Partner, baja hasta el final de tu pantalla «Fleet Partner»: ahí está «Mis casos». La primera vez, pon el correo donde quieres recibir tus casos y toca «Guardar mi correo». Desde ese momento te escribimos ahí en cada cambio.',
       'Para pedir algo, escribe qué necesitas y toca «Abrir un caso nuevo». Di de quién se trata y qué pasó, con el nombre o el celular de la persona. Mientras más claro, más rápido se resuelve.',
       'Cada caso te dice en palabras simples cuatro cosas: qué entendimos, qué hicimos, qué falta y qué te toca a ti. Cuando el equipo necesita algo tuyo, el caso dice «Te toca a ti» y te explica qué mandar.',
       'El caso pasa por cuatro puntos: recibido, en proceso, esperando tu respuesta y resuelto. En cada cambio te llega un correo con el número del caso en el asunto.',
@@ -26,7 +26,7 @@ export const GUIA_CASOS_SOPORTE: Record<'es' | 'en', Guia> = {
       'También puedes preguntar cómo va algo sin buscar el número. En «Pregúntale a Camila» escribe, por ejemplo, «¿cómo va lo de Carlos?». Camila, del equipo de soporte, te contesta el punto real del caso. Si preguntas por un conductor, un cliente o un comercio de tu ciudad, te dice lo que se ve hoy en su cuenta.',
       'Por seguridad, Camila solo te da información de tu ciudad, nunca muestra una cédula completa ni una foto, y no mueve dinero. Lo que ella no puede resolver se lo pasa al equipo con todo anotado, y te da el número del caso.',
       'Si eres Gerente de Zona, debajo de tus casos ves «Casos de tu ciudad»: los que pidieron las otras gerencias de tu ciudad, para que sepas en qué va cada uno.',
-      'Cuando el caso se resuelve, te llega el correo con lo que se hizo. Si el problema vuelve, responde ese mismo correo y el caso se abre otra vez.',
+      'Cuando el caso se resuelve, te llega el correo con lo que se hizo. Si el problema vuelve, responde ese mismo correo: el caso se abre otra vez. Si ya pasó más de una semana desde que se resolvió, se abre un caso nuevo, con su número, que sigue al anterior.',
     ],
     capturas: [
       {
@@ -61,7 +61,7 @@ export const GUIA_CASOS_SOPORTE: Record<'es' | 'en', Guia> = {
       '¿Un Fleet Partner también tiene casos de soporte?',
     ],
     pasos: [
-      'Entra a tu panel y abre la pestaña «Mis casos».',
+      'Entra a tu panel y abre «Mis casos»: es una pestaña en el panel del Gerente, y está al final de la pantalla «Fleet Partner» si eres Fleet Partner.',
       'La primera vez, escribe tu correo y toca «Guardar mi correo».',
       'Escribe qué necesitas, con el nombre o el celular de la persona, y toca «Abrir un caso nuevo».',
       'Anota el número que te da, por ejemplo «C-12». Te llega también por correo.',
@@ -78,7 +78,7 @@ export const GUIA_CASOS_SOPORTE: Record<'es' | 'en', Guia> = {
     explicacion: [
       'Every time you ask the Divoox team for something, it becomes a case with its own number, for example “C-12.” The number never changes and it is in the subject of every email, so the topic is never lost, even after several days.',
       'You also have a support code, made of your city’s letters and a number. You see it at the top of “My cases.” Mention it when you write to us by WhatsApp or email and we find all your cases at once.',
-      'Sign in to your panel and open the “My cases” tab. The first time, add the email where you want to get your cases and click “Save my email.” From then on we write to you there on every change.',
+      'Sign in to your panel. If you are a Zone Manager or an Operations Manager, open the “My cases” tab. If you are a Fleet Partner, scroll to the bottom of your “Fleet Partner” screen: “My cases” is there. The first time, add the email where you want to get your cases and click “Save my email.” From then on we write to you there on every change.',
       'To ask for something, write what you need and click “Open a new case.” Say who it is about and what happened, with the person’s name or phone number. The clearer it is, the faster it gets solved.',
       'Each case tells you four things in plain words: what we understood, what we did, what is left, and what you need to do. When the team needs something from you, the case says “It’s your turn” and explains what to send.',
       'A case goes through four stages: received, in progress, waiting for your reply, and solved. On every change you get an email with the case number in the subject.',
@@ -86,7 +86,7 @@ export const GUIA_CASOS_SOPORTE: Record<'es' | 'en', Guia> = {
       'You can also ask how something is going without looking up the number. Under “Ask Camila,” type, for example, “How is Mike’s case going?” Camila, from the support team, tells you where the case really stands. If you ask about a driver, a customer or a business in your city, she tells you what their account shows today.',
       'For safety, Camila only gives you information about your city, never shows a full ID number or a photo, and never moves money. What she cannot solve she hands to the team with everything written down, and she gives you the case number.',
       'If you are a Zone Manager, below your cases you see “Cases in your city”: the ones other managers in your city asked for, so you know where each one stands.',
-      'When the case is solved, you get an email with what was done. If the problem comes back, reply to that same email and the case opens again.',
+      'When the case is solved, you get an email with what was done. If the problem comes back, reply to that same email: the case opens again. If more than a week has passed since it was solved, a new case opens, with its own number, that follows the earlier one.',
     ],
     capturas: [
       {
@@ -121,7 +121,7 @@ export const GUIA_CASOS_SOPORTE: Record<'es' | 'en', Guia> = {
       'Does a Fleet Partner also have support cases?',
     ],
     pasos: [
-      'Sign in to your panel and open the “My cases” tab.',
+      'Sign in to your panel and open “My cases”: it is a tab in the Manager panel, and it sits at the bottom of the “Fleet Partner” screen if you are a Fleet Partner.',
       'The first time, enter your email and click “Save my email.”',
       'Write what you need, with the person’s name or phone number, and click “Open a new case.”',
       'Write down the number you get, for example “C-12.” You also get it by email.',

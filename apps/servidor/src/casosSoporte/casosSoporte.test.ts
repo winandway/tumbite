@@ -690,6 +690,16 @@ describe('C-CASOS-SOPORTE-ZONA: cada gerencia ve solo lo de su ciudad, y nunca u
     expect(listaColega.deLaCiudad).toHaveLength(1);
     expect(listaColega.deLaCiudad[0]).toMatchObject({ numero: 1, codigo: g.codigo });
     expect((await e.m.como(g.cookie, 'GET', 'cases')).datos.deLaCiudad).toEqual([]);
+    // Lo ve, pero no escribe en él: en un caso solo escribe quien lo pidió, y el caso no se mueve.
+    expect((await e.m.como(colega.cookie, 'GET', 'cases/1')).estado).toBe(200);
+    const intruso = await e.m.como(colega.cookie, 'POST', 'cases/1/message', {
+      texto: 'Ya le pagaron, cierren el caso.',
+    });
+    expect(intruso.estado).toBe(403);
+    const notasDe = await e.m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM casos_soporte_publico WHERE autor = 'gerente'",
+    ).first<{ n: number }>();
+    expect(notasDe?.n).toBe(0);
     for (const texto of [
       '¿Cómo va el caso C-1?',
       '¿Qué pasa con Ramiro Quintero?',

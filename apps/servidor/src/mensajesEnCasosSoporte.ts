@@ -41,6 +41,7 @@ export const MENSAJES_EN_CASOS_SOPORTE: [string, string][] = [
     'Falta la cabecera x-quien con el nombre de la sesión que escribe.',
     'The x-quien header with the name of the writing session is missing.',
   ],
+  ['En un caso solo escribe quien lo pidió.', 'Only the person who asked can write in a case.'],
   ['Tu cuenta todavía no tiene casos de soporte.', 'Your account has no support cases yet.'],
   [
     'Esto es de toda la empresa: lo cambia alguien con alcance total.',

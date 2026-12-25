@@ -60,6 +60,8 @@ export const TEXTOS_MIS_CASOS = {
     ciudadAyuda: 'Los pidieron otras gerencias de tu ciudad.',
     pidio: (codigo: string) => `Lo pidió ${codigo}`,
     leToca: (codigo: string) => `Le toca a ${codigo}`,
+    soloLee: (codigo: string) =>
+      `En este caso solo escribe quien lo pidió (${codigo}). Tú lo sigues desde aquí.`,
     esperandoA: (codigo: string) => `Esperando a ${codigo}`,
   },
   en: {
@@ -95,6 +97,8 @@ export const TEXTOS_MIS_CASOS = {
     ciudadAyuda: 'Other managers in your city asked for these.',
     pidio: (codigo: string) => `Requested by ${codigo}`,
     leToca: (codigo: string) => `It’s ${codigo}’s turn`,
+    soloLee: (codigo: string) =>
+      `Only the person who asked (${codigo}) can write in this case. You can follow it from here.`,
     esperandoA: (codigo: string) => `Waiting for ${codigo}`,
   },
 };
@@ -542,16 +546,22 @@ function UnCaso({
             verFoto={verFotoAgente}
             fecha={(f) => cuando(f, idioma)}
           />
-          <div className="campo">
-            <label htmlFor={id}>{t.escribir}</label>
-            <textarea
-              id={id}
-              rows={4}
-              maxLength={3000}
-              value={b.valores.texto}
-              onChange={(e) => b.cambiar('texto', e.target.value)}
-            />
-          </div>
+          {ajeno ? (
+            <p className="pista" data-testid="mi-caso-solo-lee">
+              {t.soloLee(ajeno)}
+            </p>
+          ) : (
+            <div className="campo">
+              <label htmlFor={id}>{t.escribir}</label>
+              <textarea
+                id={id}
+                rows={4}
+                maxLength={3000}
+                value={b.valores.texto}
+                onChange={(e) => b.cambiar('texto', e.target.value)}
+              />
+            </div>
+          )}
         </>
       ) : error ? null : (
         <p className="pista" role="status">
@@ -564,7 +574,7 @@ function UnCaso({
         </p>
       ) : null}
       {respuesta?.texto ? <Respuesta texto={respuesta.texto} t={t} /> : null}
-      {d ? (
+      {d && !ajeno ? (
         <div className="soporte-acciones">
           <button type="button" className="boton" disabled={enviando} onClick={() => void enviar()}>
             <Send size={16} aria-hidden="true" />

@@ -164,6 +164,12 @@ describe('C-CASOS-SOPORTE: «Mis casos»', () => {
     expect(bloque).toHaveTextContent('Lo pidió EJE-2');
     fireEvent.click(screen.getByTestId('mi-caso-8'));
     expect(await screen.findByTestId('mi-caso-te-toca')).toHaveTextContent('Le toca a EJE-2');
+    // En el caso de otra persona se mira, no se escribe: sin casilla y sin botón de enviar.
+    expect(screen.getByTestId('mi-caso-solo-lee')).toHaveTextContent(
+      'solo escribe quien lo pidió (EJE-2)',
+    );
+    expect(screen.queryByLabelText('Escribe sobre este caso')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Enviar' })).toBeNull();
     expect(container).not.toHaveTextContent(/te toca|tu respuesta|SECRETO/i);
   });
 
