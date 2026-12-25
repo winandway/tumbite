@@ -132,22 +132,6 @@ async function abrirBateriaDeDriver() {
   }
 }
 
-/**
- * C-CONEXION-CON-PERMISOS: el cuadro del sistema «¿Permitir que la app se ejecute siempre en segundo
- * plano?». Un solo toque, igual en todas las marcas, y es justo lo que Android mira para dejar revivir
- * el servicio de ubicación. Si el teléfono no lo tiene, la ficha de batería de Driver.
- */
-async function pedirSinRestriccion() {
-  const IL = await import('expo-intent-launcher');
-  try {
-    await IL.startActivityAsync('android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS', {
-      data: `package:${PAQUETE}`,
-    });
-  } catch {
-    await abrirBateriaDeDriver();
-  }
-}
-
 async function abrirInicioAutomatico(marca: ReturnType<typeof marcaDelTelefono>) {
   const IL = await import('expo-intent-launcher');
   for (const p of inicioAutomatico(marca)) {
@@ -177,7 +161,7 @@ export function PedirBateria({
   idioma: Idioma;
   alCerrar: () => void;
   falta?: boolean;
-  /** C-CONEXION-CON-PERMISOS: es condición para conectarse (cambia el texto y suma «Permitir»). */
+  /** C-CONEXION-CON-PERMISOS: es condición para conectarse (cambia el texto y «Ahora no» es «Después»). */
   obligatorio?: boolean;
   alIrAAjustes?: () => void;
   alListo?: () => void;
@@ -258,30 +242,12 @@ export function PedirBateria({
               borderTopColor: '#E6E7EA',
             }}
           >
-            {obligatorio ? (
-              <Pressable
-                testID="pedir-bateria-permitir"
-                accessibilityRole="button"
-                onPress={() => ir(pedirSinRestriccion)}
-                style={{
-                  backgroundColor: C.primario,
-                  borderRadius: 999,
-                  minHeight: 48,
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                }}
-              >
-                <Text style={{ fontFamily: FUENTE.titulo, color: '#FFFFFF', fontSize: 16 }}>
-                  {t.permitir}
-                </Text>
-              </Pressable>
-            ) : null}
             <Pressable
               testID="pedir-bateria-abrir"
               accessibilityRole="button"
               onPress={() => ir(abrirBateriaDeDriver)}
               style={{
-                backgroundColor: obligatorio ? C.secundario : C.primario,
+                backgroundColor: C.primario,
                 borderRadius: 999,
                 minHeight: 48,
                 justifyContent: 'center',

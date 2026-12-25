@@ -130,7 +130,6 @@ type Textos = {
   ahoraNo: string;
   /** C-CONEXION-CON-PERMISOS: la hoja cuando es condición para conectarse. */
   cuerpoObligatorio: string;
-  permitir: string;
   despues: string;
 };
 
@@ -182,8 +181,7 @@ export const TEXTOS_BATERIA: { es: Textos; en: Textos } = {
     listo: 'Ya lo hice',
     ahoraNo: 'Ahora no',
     cuerpoObligatorio:
-      'Para conectarte, Divoox Driver tiene que trabajar sin el ahorro de batería. Si no, tu teléfono lo cierra con la pantalla apagada, deja de enviar tu ubicación y no te llegan viajes. Toca «Permitir» y acepta. Después revisa estos pasos de tu teléfono:',
-    permitir: 'Permitir',
+      'Para conectarte, Divoox Driver tiene que trabajar sin el ahorro de batería. Si no, tu teléfono lo cierra con la pantalla apagada, deja de enviar tu ubicación y no te llegan viajes. Haz estos pasos una sola vez y toca «Ya lo hice»:',
     despues: 'Después',
   },
   en: {
@@ -233,8 +231,7 @@ export const TEXTOS_BATERIA: { es: Textos; en: Textos } = {
     listo: 'I did it',
     ahoraNo: 'Not now',
     cuerpoObligatorio:
-      'To go online, Divoox Driver has to run without battery saving. Otherwise your phone closes it when the screen is off, it stops sending your location, and you don’t get requests. Tap “Allow” and accept. Then check these steps for your phone:',
-    permitir: 'Allow',
+      'To go online, Divoox Driver has to run without battery saving. Otherwise your phone closes it when the screen is off, it stops sending your location, and you don’t get requests. Do these steps once and tap “I did it”:',
     despues: 'Later',
   },
 };

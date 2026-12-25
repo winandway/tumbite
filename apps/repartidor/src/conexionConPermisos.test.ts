@@ -57,17 +57,20 @@ describe('C-CONEXION-CON-PERMISOS', () => {
     }
   });
 
-  it('el motivo trae su botón, y la hoja de batería pide la exención con un toque y nunca encierra', () => {
+  it('el motivo trae su botón, y la hoja de batería es condición para conectarse y nunca encierra', () => {
     expect(accionDeMotivo('ubicacion_fondo')).toBe('permiso');
     expect(accionDeMotivo('bateria')).toBe('bateria');
     expect(inicio).toContain("testID={accionMotivo === 'permiso' ? 'motivo-dar-permiso'");
-    expect(hoja).toContain('android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS');
-    expect(aqui('..', 'app.json')).toContain('"REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"');
+    // El cuadro directo de exención de batería es un permiso que Google Play restringe: no se declara
+    // ni se usa; se abre la pantalla de batería de Driver, que siempre se puede.
+    expect(hoja).not.toContain('REQUEST_IGNORE_BATTERY_OPTIMIZATIONS');
+    expect(aqui('..', 'app.json')).not.toContain('REQUEST_IGNORE_BATTERY_OPTIMIZATIONS');
+    expect(hoja).toContain('obligatorio ? t.cuerpoObligatorio');
     // Insistió y el teléfono sigue diciendo «con ahorro» (Xiaomi): pasa, y queda anotado.
     expect(hoja).toMatch(/paso === 'callar'[\s\S]{0,400}responder\(true\)/);
     for (const t of [TEXTOS_BATERIA.es, TEXTOS_BATERIA.en]) {
       expect(t.cuerpoObligatorio.length).toBeGreaterThan(60);
-      expect(t.permitir.length).toBeGreaterThan(3);
+      expect(t.despues.length).toBeGreaterThan(3);
     }
     // El permiso de fondo nunca se pide sin la divulgación propia (Google Play).
     expect(permisos).toMatch(
@@ -123,6 +126,26 @@ describe('C-CARTEL-CON-LA-CAUSA', () => {
   it('su botón revisa primero lo que de verdad corta la ubicación', () => {
     expect(inicio).toMatch(
       /case 'ubicacion': \{[\s\S]{0,260}const falta = await faltaDelTelefono\(\);\s+if \(falta\) return textoDeFalta\(falta\);/,
+    );
+  });
+});
+
+describe('C-ENVIO-CABE-EN-EL-TRABAJO', () => {
+  it('el envío y la pregunta previa caben juntos en los 15 segundos que da Android con la app detrás', () => {
+    const numero = (m: RegExpExecArray | null) => Number(m?.[1]?.replace(/_/g, ''));
+    const envio = numero(/const TOPE_ENVIO_MS = ([\d_]+);/.exec(rastreo));
+    const pregunta = numero(/const TOPE_PREGUNTA_MS = ([\d_]+);/.exec(rastreo));
+    expect(envio).toBeGreaterThanOrEqual(5_000);
+    expect(pregunta).toBeGreaterThanOrEqual(2_000);
+    expect(envio + pregunta).toBeLessThan(15_000);
+    expect(rastreo).toMatch(
+      /operaciones\/actual`,\s+\{ headers: cabeceras \},\s+TOPE_PREGUNTA_MS,/,
+    );
+  });
+
+  it('con cola pendiente, la lectura se guarda en el teléfono antes de salir a la red', () => {
+    expect(rastreo).toMatch(
+      /if \(pendientes\) \{\s+cola\.agregar\(cuerpo\);[\s\S]{0,160}guardarCola\(\);[\s\S]{0,200}if \(viajeRastreado\)/,
     );
   });
 });
