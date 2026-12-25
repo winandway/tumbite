@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-25T02:24:26Z",
+  "actualizado": "2026-12-25T03:29:22Z",
   "version": "3e6bf90",
   "ahora": "Ubicación de los conductores: se hallaron y corrigieron dos causas del corte. Una va en Driver 0.1.192, ya en Google Play. La otra era un aviso del servidor que apagaba el rastreo: quedó apagado y publicado. Merchant 0.1.47 espera la revisión de Google.",
   "proximo": "Medir cuántos conductores conectados siguen con la ubicación atrasada y preparar la versión de Driver que no deja conectarse sin los permisos de ubicación y batería, con registro del motivo de cada corte.",
@@ -675,6 +675,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Camila ya contesta sola cuatro de los problemas más repetidos",
+      "texto": "En vivo. Camila reconoce y contesta al instante, sin costo de modelo: el código del celular que la app no acepta, cuál es la app para recibir carreras, cómo cancelar una búsqueda y cómo pedir un taxi. El dueño del módulo lo devolvió dos veces y lo aprobó a la tercera: nada de eso contesta casos de dinero, de seguridad ni fallos de la app. El problema más repetido, los documentos de vehículo que esperan días, cae en otros módulos y espera tu frase (Progreso 65). Todos los países."
+    },
     {
       "fecha": "2026-12-25",
       "titulo": "Optimización integral: publicada en producción y medida en vivo",
