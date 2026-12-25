@@ -135,6 +135,41 @@ describe('C-CAMBIAR-FOTO-PERFIL · servidor', () => {
     ).toBe(409);
   });
 
+  it('C-PEDIDO-SE-CIERRA: aprobar la foto nueva cierra la cara pedida de nuevo y levanta su pausa', async () => {
+    const p = await preparar();
+    await p.aprobar();
+    const pedido = await p.m.llamar(
+      'POST',
+      `/datos/admin/conductores/${p.rep.id}/kyc/pedido`,
+      { clave: 'cara', motivo: 'La cara salió oscura', bloquear: true },
+      p.admin.token,
+    );
+    expect(pedido.estado).toBe(200);
+    const cuenta = async (sql: string) =>
+      Number((await p.m.DB.prepare(sql).bind(p.rep.id).first<{ n: number }>())?.n);
+    const abiertos = () =>
+      cuenta(
+        'SELECT COUNT(*) AS n FROM pedidos_reemplazo WHERE conductor_id = ? AND resuelto_en IS NULL',
+      );
+    const pausas = () =>
+      cuenta(
+        'SELECT COUNT(*) AS n FROM conductor_bloqueos WHERE conductor_id = ? AND levantado_en IS NULL',
+      );
+    expect(await pausas()).toBe(1);
+    await p.pedirCambio();
+    // Pedir el cambio no cierra nada: falta que el equipo vea la foto.
+    expect(await abiertos()).toBe(1);
+    const [c] = await p.lista();
+    const r = await p.decidir({
+      cambioId: c.cambioId,
+      decision: 'aprobar',
+      miniatura: base64(webp(2)),
+    });
+    expect(r.estado).toBe(200);
+    expect(await abiertos()).toBe(0);
+    expect(await pausas()).toBe(0);
+  });
+
   it('al rechazar se queda la vieja, el conductor ve el motivo y puede intentar otra', async () => {
     const p = await preparar();
     await p.aprobar();

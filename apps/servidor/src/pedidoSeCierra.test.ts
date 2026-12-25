@@ -4,6 +4,7 @@ import { conductorDeMoto } from './pruebas/conductorMoto';
 import { subirA } from './pruebas/motoVe';
 import { vencerPedidos } from './pedidosReemplazo';
 import { decidirKyc } from './rutas/kyc';
+import { MOTIVO_APRUEBA_SOLO, decidirVehiculo } from './rutas/servicios';
 import type { Env } from './env';
 
 /**
@@ -189,6 +190,18 @@ describe('C-PEDIDO-SE-CIERRA', () => {
     expect(r.estado, JSON.stringify(r.datos)).toBe(200);
     expect(await s.abiertos()).toBe(0);
     expect(await s.pausas()).toBe(0);
+  });
+
+  it('la aprobación sola del vehículo no cierra lo pedido: nadie lo miró', async () => {
+    const s = await escenario();
+    await s.pedir('vehiculo');
+    const r = await decidirVehiculo(s.env, s.m.DB, s.admin.id, s.cond.vehiculo, {
+      estado: 'aprobado',
+      motivo: MOTIVO_APRUEBA_SOLO,
+    });
+    expect('faltaParaAprobar' in r).toBe(false);
+    expect(await s.abiertos()).toBe(1);
+    expect(await s.pausas()).toBe(1);
   });
 
   it('el reloj no cierra lo que nadie mandó', async () => {

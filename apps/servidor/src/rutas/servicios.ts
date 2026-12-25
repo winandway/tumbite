@@ -2783,8 +2783,10 @@ export async function decidirVehiculo(
     categoria,
     ...(antes.estado === 'registrado' ? { sinEnviar: true } : {}),
   });
-  // C-PEDIDO-SE-CIERRA: aprobado el vehículo entero, el «vehículo» pedido de nuevo queda cerrado.
-  if (d.estado === 'aprobado') await cumplirPedidos(db, antes.conductor_id, 'vehiculo');
+  // C-PEDIDO-SE-CIERRA: aprobado el vehículo entero POR UNA PERSONA, el «vehículo» pedido de nuevo
+  // queda cerrado. La aprobación sola no cierra nada: nadie miró lo que el equipo pidió.
+  if (d.estado === 'aprobado' && d.motivo !== MOTIVO_APRUEBA_SOLO)
+    await cumplirPedidos(db, antes.conductor_id, 'vehiculo');
   // C-VEHICULO-ACTIVO-SOLO: si no tiene otro activo y válido, el aprobado queda activo solo.
   const activo =
     d.estado === 'aprobado'
@@ -2792,7 +2794,7 @@ export async function decidirVehiculo(
       : { activo: false, servicio: null };
   // C-SERVICIOS-DEL-VEHICULO: aunque ya estuviera en uso (por ejemplo, en su plazo de papeles), lo
   // que su vehículo aprobado permite sin otro registro queda encendido.
-  if (d.estado === 'aprobado')
+  if (d.estado === 'aprobado' && d.motivo !== MOTIVO_APRUEBA_SOLO)
     await encenderServiciosDelVehiculo(
       db,
       antes.conductor_id,
