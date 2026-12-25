@@ -308,11 +308,13 @@ describe('C-TABULADOR-VIGIA: el precio en El Vigía', () => {
     expect(dg.recargoNochePb).toBe(3000);
     expect(dg.recargoNoche).toBe(Math.floor(((dg.total - (dg.recargoNoche ?? 0)) * 3000) / 10_000));
     expect(cambio.datos.cambio.totalNuevo).toBe(dg.total);
-    // La espera: 10 minutos (3 gratis) a 0,05 por minuto = 0,35, más el 30 % = 0,45.
+    // La espera: 10 minutos (3 gratis) a 0,05 por minuto = 0,35, más el 30 % = 0,45. El minuto empezado
+    // se cobra entero: con «-10 minutes» justos, si el reloj cambiaba de segundo antes de iniciar el
+    // viaje salían 8 minutos cobrables (0,52) y la prueba fallaba a veces. Quince segundos de holgura.
     expect(await cond.paso(id, 'aceptar')).toBe(200);
     expect(await cond.paso(id, 'llegue')).toBe(200);
     await e.m.DB.prepare(
-      "UPDATE viajes SET llego_en = datetime('now', '-10 minutes') WHERE operacion_id = ?",
+      "UPDATE viajes SET llego_en = datetime('now', '-9 minutes', '-45 seconds') WHERE operacion_id = ?",
     )
       .bind(id)
       .run();
