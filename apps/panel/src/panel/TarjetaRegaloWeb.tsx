@@ -53,7 +53,13 @@ export function TarjetaRegaloVista({
         <span className="tregalo-brillo" aria-hidden="true" />
         <span className="tregalo-brillo dos" aria-hidden="true" />
         <div className="tregalo-arriba">
-          <img src="/marca/divoox-logo-oscuro.svg" alt="Divoox" className="tregalo-logo" />
+          <img
+            loading="lazy"
+            decoding="async"
+            src="/marca/divoox-logo-oscuro.svg"
+            alt="Divoox"
+            className="tregalo-logo"
+          />
           <span className="tregalo-etiqueta">{t.etiqueta}</span>
         </div>
         <div>

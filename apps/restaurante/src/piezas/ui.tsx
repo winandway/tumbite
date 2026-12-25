@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { Image, Pressable, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Image, Pressable, View, type ViewStyle } from 'react-native';
 import type { Idioma } from '@tumbite/compartido';
-import { BarraPestanas, C, COLOR, SelectorIdioma, Text } from '@tumbite/movil';
+import { BarraPestanas, C, COLOR, SelectorIdioma, Text, useRespuestaUnica } from '@tumbite/movil';
 import { IMG, type Pestana } from './recursos';
 import { textosRest } from './textos';
 
@@ -55,7 +55,11 @@ export function BotonGrande({
   testID,
 }: {
   texto: string;
-  alTocar: () => void;
+  /**
+   * C-BOTON-RESPONDE: si devuelve una promesa (la orden al servidor), el botón muestra su círculo de
+   * espera desde el mismo toque y no admite otro hasta que termina: un doble toque no acepta dos veces.
+   */
+  alTocar: () => unknown;
   tipo?: 'rojo' | 'verde' | 'claro' | 'borde';
   etiqueta?: string;
   desactivado?: boolean;
@@ -72,16 +76,19 @@ export function BotonGrande({
           ? '#FFF4F1'
           : '#F6F6F6';
   const color = tipo === 'claro' ? C.secundario : tipo === 'borde' ? C.primario : '#fff';
+  const { enCurso, correr } = useRespuestaUnica<'toque'>();
+  const esperando = enCurso !== null;
   return (
     <Pressable
       testID={testID}
-      onPress={alTocar}
-      disabled={desactivado}
+      onPress={() => void correr('toque', alTocar)}
+      disabled={desactivado || esperando}
       accessibilityRole="button"
       accessibilityLabel={etiqueta ?? texto}
-      accessibilityState={{ disabled: desactivado }}
+      accessibilityState={{ disabled: desactivado, busy: esperando }}
       style={({ pressed }) => ({
         flex,
+        transform: [{ scale: pressed ? 0.97 : 1 }],
         backgroundColor: fondo,
         borderWidth: tipo === 'borde' ? 1.5 : 0,
         borderColor: C.primario,
@@ -93,10 +100,14 @@ export function BotonGrande({
         alignItems: 'center',
         justifyContent: 'center',
         marginTop: 10,
-        opacity: pressed ? 0.85 : 1,
+        opacity: pressed ? 0.8 : 1,
       })}
     >
-      <Text style={{ color, fontWeight: '700', fontSize: 18 }}>{texto}</Text>
+      {esperando ? (
+        <ActivityIndicator color={color} accessibilityLabel={etiqueta ?? texto} />
+      ) : (
+        <Text style={{ color, fontWeight: '700', fontSize: 18 }}>{texto}</Text>
+      )}
     </Pressable>
   );
 }

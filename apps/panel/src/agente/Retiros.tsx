@@ -697,7 +697,15 @@ function Cerrado({ r, idioma }: { r: Retiro; idioma: Idioma }) {
           </button>
         </small>
       ) : null}
-      {imagen ? <img className="agente-retiro-captura" src={imagen} alt={t.verCaptura} /> : null}
+      {imagen ? (
+        <img
+          loading="lazy"
+          decoding="async"
+          className="agente-retiro-captura"
+          src={imagen}
+          alt={t.verCaptura}
+        />
+      ) : null}
     </li>
   );
 }

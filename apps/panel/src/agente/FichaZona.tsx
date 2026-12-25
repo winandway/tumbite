@@ -83,7 +83,12 @@ function Original({ url, en }: { url: string; en: boolean }) {
               : 'No se pudo abrir. Cierra y vuelve a intentar.'}
           </p>
         ) : imagen ? (
-          <img src={imagen} alt={en ? 'Private document' : 'Documento privado'} />
+          <img
+            loading="lazy"
+            decoding="async"
+            src={imagen}
+            alt={en ? 'Private document' : 'Documento privado'}
+          />
         ) : (
           '…'
         ))}

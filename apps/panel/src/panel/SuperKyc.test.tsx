@@ -852,7 +852,7 @@ describe('C-VERIFICACIONES-BANDEJA · la ficha de una persona', () => {
     expect(cab.textContent).toMatch(/US-ZZN-000012 · Ciudad Norte/);
     expect(
       within(cab).getByRole('img', { name: /Foto de la cara de Persona Uno/ }),
-    ).toHaveAttribute('src', `/datos/admin/kyc/${ID}/foto/selfie`);
+    ).toHaveAttribute('src', `/datos/admin/kyc/${ID}/foto/selfie?mini=1`);
     expect(await within(cab).findByTestId('cabecera-luz')).toHaveTextContent('Puede trabajar');
     await userEvent.click(within(cab).getByRole('button', { name: 'Copiar el correo' }));
     expect(escribir).toHaveBeenCalledWith('persona.uno@ejemplo.com');

@@ -91,7 +91,13 @@ export function FotosDelPedido({
               {t.cerrar}
             </button>
           </div>
-          <img src={grande.src} alt={grande.titulo} onClick={(e) => e.stopPropagation()} />
+          <img
+            loading="lazy"
+            decoding="async"
+            src={grande.src}
+            alt={grande.titulo}
+            onClick={(e) => e.stopPropagation()}
+          />
         </div>
       ) : null}
     </section>

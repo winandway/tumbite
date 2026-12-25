@@ -14,26 +14,33 @@ export async function verificarPinEntrega(
   pin: string | null | undefined,
   mensajeIncorrecto: string,
 ): Promise<void> {
-  const fila = await db
-    .prepare('SELECT pin, intentos FROM pines_entrega WHERE pedido_id = ?')
+  const existe = await db
+    .prepare('SELECT 1 AS hay FROM pines_entrega WHERE pedido_id = ?')
     .bind(pedidoId)
-    .first<{ pin: string; intentos: number | null }>();
-  if (!fila) return;
-  if (Number(fila.intentos ?? 0) >= MAX_INTENTOS_PIN)
+    .first<{ hay: number }>();
+  if (!existe) return;
+  // C-INTENTO-RESERVADO (24 dic 2026, auditoría): el intento se cuenta antes de comparar, en la misma
+  // sentencia que comprueba el tope. Con «leer y después sumar», una ráfaga de PIN a la vez leía todos
+  // el mismo cero y se podía adivinar un PIN de cuatro dígitos para marcar entregado.
+  const fila = await db
+    .prepare(
+      `UPDATE pines_entrega SET intentos = COALESCE(intentos, 0) + 1
+        WHERE pedido_id = ? AND COALESCE(intentos, 0) < ? RETURNING pin`,
+    )
+    .bind(pedidoId, MAX_INTENTOS_PIN)
+    .first<{ pin: string }>();
+  if (!fila)
     throw new ErrorDatos(
       'Demasiados intentos con el PIN. Pídele al cliente que confirme la entrega desde su app o escribe a soporte.',
       'pin',
       409,
     );
-  if (!pin || pin !== fila.pin) {
-    await db
-      .prepare('UPDATE pines_entrega SET intentos = COALESCE(intentos, 0) + 1 WHERE pedido_id = ?')
-      .bind(pedidoId)
-      .run();
-    throw new ErrorDatos(mensajeIncorrecto, 'pin', 409);
-  }
+  if (!pin || pin !== fila.pin) throw new ErrorDatos(mensajeIncorrecto, 'pin', 409);
+  // El acierto no gasta intento: se devuelve el que se reservó.
   await db
-    .prepare("UPDATE pines_entrega SET usado_en = datetime('now') WHERE pedido_id = ?")
+    .prepare(
+      "UPDATE pines_entrega SET usado_en = datetime('now'), intentos = MAX(COALESCE(intentos, 1) - 1, 0) WHERE pedido_id = ?",
+    )
     .bind(pedidoId)
     .run();
 }
