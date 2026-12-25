@@ -5,17 +5,24 @@ Tipo: normal
 Autor: sesión de casos de soporte para gerencias
 Ordenó: Richard
 Cita: «ya no aguanto más estar perdiendo el hilo de un tema… tiene que ser algo muy completo, no algo por la mitad»
-Commit: 90e0bc440e8
+Commit: aa25ca5dfd4
 
 ## Qué se cambia
 
-Todos los países; arranca en Venezuela. Dos archivos del módulo, diecisiete líneas en total.
+Todos los países; arranca en Venezuela. Dos commits: 229524e6628 (el flujo de casos) y aa25ca5dfd4 (lo que el dueño devolvió en su primera revisión). Del módulo se tocan dos archivos, veintitrés líneas.
 
-En `apps/servidor/src/camila/correoEntrante.ts`, un gancho de catorce líneas justo después del de los candidatos a Gerente: si el correo que entra es la respuesta de una gerencia a su caso de soporte (la dirección `support+s…` o su número entre corchetes en el asunto), lo recibe `casosSoporte/entrada.ts`, cae en ese caso y se contesta con la capa pública del caso. Si no es de un caso, devuelve falso y el correo sigue por el camino de siempre, sin ningún cambio.
+En `apps/servidor/src/camila/correoEntrante.ts`, un gancho de veinte líneas: si el correo que entra es la respuesta de una gerencia a su caso de soporte (la dirección `support+s…` o su número entre corchetes en el asunto), lo recibe `casosSoporte/entrada.ts`, cae en ese caso y se contesta con la capa pública del caso. Va DESPUÉS del filtro de rebotes y automáticos, del correo repetido y del tope diario del correo de Camila, y suma en sus cuentas del día. Le pasa los adjuntos. Si no es de un caso, el correo sigue por el camino de siempre, sin ningún cambio.
 
 En `apps/servidor/src/correo.ts`, una letra: la dirección de respuesta `support+s…@divoox.com` pasa a estar entre las que el dominio recibe, junto a las de conversación de Camila y las de candidatos.
 
-No cambia lo que Camila dice, ni a quién le escribe, ni sus topes, ni el modelo. El módulo nuevo vive fuera, en `apps/servidor/src/casosSoporte/`, y de Camila solo importa funciones puras de `camila/problemas.ts` y `camila/conocimiento.ts`, sin tocarlas. Candado C-CASOS-SOPORTE.
+Lo que el dueño devolvió, ya corregido en aa25ca5dfd4 (fuera del módulo, en `casosSoporte/entrada.ts`, `casos.ts` y `adjuntos.ts`), cada pieza con su prueba vista en rojo:
+
+- Freno propio por caso. Quien no es la persona del caso (otra dirección, o un correo sin autenticar) solo deja su texto anotado: no mueve el caso, no lo reabre, no abre uno nuevo y nadie recibe respuesta; tres al día. La persona del caso: diez correos por hora y treinta al día; pasado eso el correo se desvía al buzón del equipo. Camila contesta como mucho tres veces en diez minutos por caso.
+- Una fila de correos a un caso cerrado hace más de siete días abre un solo caso nuevo, no uno por correo.
+- Las capturas se guardan con el caso (hasta tres imágenes de verdad por correo, con el tope diario de capturas de soporte). Camila le dice a la gerencia que quedaron, y si un archivo no se pudo guardar también se lo dice. Se ven solo con sesión.
+- El número se lee en cualquier corchete del asunto.
+
+No cambia lo que Camila dice en sus conversaciones, ni a quién le escribe, ni sus topes, ni el modelo. El módulo nuevo vive fuera, en `apps/servidor/src/casosSoporte/`, y de Camila solo importa funciones ya existentes, sin tocarlas. Candado C-CASOS-SOPORTE.
 
 ## Por qué
 
@@ -23,11 +30,11 @@ Se perdió el hilo de dos casos de Valencia que trajo una Gerente de Operaciones
 
 ## Riesgo y consecuencias
 
-El gancho corre antes de que Camila tome el correo. Si tuviera un fallo que lanzara un error, ese correo no se atendería y el Worker de correo lo desviaría al buzón del equipo. Un correo que no es de un caso cuesta, como mucho, una lectura por índice único cuando trae algo entre corchetes en el asunto, y ninguna si no trae nada. Por el asunto solo entra quien pidió el caso y con el correo autenticado; a un extraño que copie el número no se le contesta nada del caso. No toca dinero. Las pruebas de la entrada de correo de Camila siguen en verde.
+Si el gancho lanzara un error, ese correo no se atendería y el Worker de correo lo desviaría al buzón del equipo. Un correo que no es de un caso cuesta, como mucho, una lectura por índice único cuando trae un número de caso entre corchetes en el asunto, y ninguna si no lo trae. Por el asunto solo entra quien pidió el caso y con el correo autenticado. Un extraño que consiga la dirección del caso puede dejar hasta tres notas al día, marcadas como escritas desde otra dirección; no lee nada, no mueve nada y no hace salir ningún correo. Estos correos sí pasan por el tope diario del correo de Camila, pero no por sus topes por persona: llevan los suyos por caso. No toca dinero.
 
 ## Cómo se vuelve atrás
 
-Revertir el commit 90e0bc440e8, o quitar solo el gancho de `correoEntrante.ts`: las respuestas volverían a entrar como conversación normal de Camila. Un minuto. Las tablas nuevas pueden quedarse: nada más las lee.
+Revertir los dos commits, o quitar solo el gancho de `correoEntrante.ts`: las respuestas volverían a entrar como conversación normal de Camila. Un minuto. Las tablas nuevas pueden quedarse: nada más las lee.
 
 ## Respuesta del dueño
 
