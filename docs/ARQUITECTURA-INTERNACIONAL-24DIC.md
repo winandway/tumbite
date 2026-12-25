@@ -123,6 +123,9 @@ escribe en su propia base. Hay que apuntar ese código a la central antes de enc
 - `medidor_bases`: mediría todas las bases desde cada estado.
 - La aprobación de una encuesta de tabulador por el Gerente escribe en un catálogo global desde su
   estado; la réplica lo borraría. El enlace público de votación entra sin sesión por la central.
+- Los problemas repetidos de Camila (entraron a main el 24 dic) quedan en la central. Antes de
+  encender un estado, su dueño debe confirmar que Camila lee la solución aprobada desde la central
+  cuando atiende a una persona de ese estado.
 - (Cerrado esta noche) Los usos diarios del modo destino que fija el equipo ya llegan a cada estado.
 - El reloj de la central sigue corriendo durante un corte: el corte real se hace fuera de la hora
   de cobros y copias. Falta comprobar en las tres apps que el aviso `estado_en_corte` se muestra bien.

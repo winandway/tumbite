@@ -97,6 +97,8 @@ export const QUEDAN_EN_LA_CENTRAL: Readonly<Record<string, string>> = {
   camila_codigos_dia: 'Contador diario por correo.',
   camila_correo_dia: 'Contador diario del buzón.',
   camila_fallos: 'Fallos agrupados de toda la plataforma.',
+  camila_problema_casos: 'Qué caso cuenta en qué problema repetido; lo agrupa el equipo.',
+  camila_problemas: 'Catálogo de problemas repetidos y su solución aprobada por el equipo.',
   casos_dinero: 'Bandeja del equipo de finanzas.',
   casos_dinero_historial: 'Bandeja del equipo de finanzas.',
   codigos_recuperacion: 'Recuperar la cuenta ocurre sin sesión: entra por la central.',
