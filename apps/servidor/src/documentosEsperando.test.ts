@@ -35,6 +35,39 @@ async function escenario() {
     ]);
     return { conductor: c.id, doc: `vd-${n}` };
   };
+  /**
+   * Muchos conductores de golpe: copias de uno ya registrado (el registro tiene su propio freno de
+   * ráfagas, que no es lo que se prueba aquí). Cada copia lleva su documento subido hace `horas`.
+   */
+  const muchos = async (cuantos: number, tipo: string, horas: number) => {
+    const base = await m.cuenta('repartidor', 'Conductor Molde');
+    const { results: cols } = await m.DB.prepare(
+      "SELECT name FROM pragma_table_info('usuarios')",
+    ).all<{
+      name: string;
+    }>();
+    const resto = cols.map((c) => c.name).filter((c) => c !== 'id' && c !== 'correo');
+    const ids: string[] = [];
+    for (let k = 0; k < cuantos; k++) {
+      n++;
+      const id = `copia-${n}`;
+      ids.push(id);
+      await m.DB.batch([
+        m.DB.prepare(
+          `INSERT INTO usuarios (id, correo, ${resto.join(', ')})
+           SELECT ?, ?, ${resto.join(', ')} FROM usuarios WHERE id = ?`,
+        ).bind(id, `${id}@ejemplo.com`, base.id),
+        m.DB.prepare(
+          "INSERT INTO vehiculos (id, conductor_id, tipo, placa, estado) VALUES (?, ?, 'moto', ?, 'en_revision')",
+        ).bind(`veh-${n}`, id, `AB${n}C23D`),
+        m.DB.prepare(
+          `INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado, creado_en)
+           VALUES (?, ?, ?, 'x', 'pendiente', datetime('now', ?))`,
+        ).bind(`vd-${n}`, `veh-${n}`, tipo, `-${horas} hours`),
+      ]);
+    }
+    return ids;
+  };
   const avisos = async (id: string) =>
     (
       await m.DB.prepare(
@@ -53,7 +86,7 @@ async function escenario() {
         return true;
       },
     });
-  return { m, env, documento, avisos, correos, correr };
+  return { m, env, documento, muchos, avisos, correos, correr };
 }
 
 describe('C-DOCUMENTOS-ESPERANDO: qué cuenta como documento esperando', () => {
@@ -159,7 +192,7 @@ describe('C-DOCUMENTOS-ESPERANDO: los avisos', () => {
       titulo_es: 'Seguimos revisando tu seguro',
       titulo_en: 'We are still reviewing your insurance',
     });
-    expect(a[0]!.cuerpo_es).toContain('No tienes que enviar nada más');
+    expect(a[0]!.cuerpo_es).toContain('No tienes que volver a enviarlo');
   });
 
   it('con varios documentos viejos recibe un solo aviso, y lo de hace meses no avisa al conductor', async () => {
@@ -175,6 +208,71 @@ describe('C-DOCUMENTOS-ESPERANDO: los avisos', () => {
     expect(await e.avisos(viejo.conductor)).toHaveLength(0);
     // El equipo sí lo cuenta: sigue esperando su decisión.
     expect((await documentosEsperando(e.m.DB)).documentos).toBe(3);
+  });
+
+  it('una marca vieja no le quita el puesto a nadie y a los siete días se vuelve a avisar', async () => {
+    const e = await escenario();
+    const viejos = await e.muchos(41, 'seguro', 100);
+    // Dos vueltas: el lote es de cuarenta, así que el número 41 sale en la segunda.
+    expect((await e.correr()).conductores).toBe(40);
+    expect((await e.correr()).conductores).toBe(1);
+    // Pasan ocho días y llega uno nuevo: recibe el suyo, y los de antes reciben otro.
+    await e.m.DB.prepare(
+      "UPDATE avisos_vencimiento SET enviado_en = datetime('now', '-8 days') WHERE dias = -2",
+    ).run();
+    const nuevo = await e.documento('Conductor Recién Llegado', 'seguro', 60);
+    let total = 0;
+    const enOchoDias = new Date(Date.now() + 8 * 86_400_000);
+    for (let k = 0; k < 3; k++) total += (await e.correr(enOchoDias)).conductores;
+    expect(total).toBe(42);
+    expect(await e.avisos(nuevo.conductor)).toHaveLength(1);
+    expect(await e.avisos(viejos[0]!)).toHaveLength(2);
+  });
+
+  it('algo de hace meses no esconde lo que subió hace poco', async () => {
+    const e = await escenario();
+    const d = await e.documento('Conductor Con Viejo Y Nuevo', 'seguro', 24 * 40);
+    await e.m.DB.prepare(
+      "INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado, creado_en) VALUES ('vd-nuevo', 'veh-1', 'registro', 'x', 'pendiente', datetime('now', '-72 hours'))",
+    ).run();
+    expect((await e.correr()).conductores).toBe(1);
+    expect((await e.avisos(d.conductor))[0]!.titulo_es).toBe(
+      'Seguimos revisando tu título del vehículo',
+    );
+  });
+
+  it('a quien se le pidió algo no se le dice que no envíe nada', async () => {
+    const e = await escenario();
+    const pedido = await e.documento('Conductor Con Otra Pieza Pedida', 'seguro', 90);
+    await e.m.DB.prepare(
+      "INSERT INTO pedidos_reemplazo (id, conductor_id, clave, motivo, vence_en) VALUES ('pr-3', ?, 'foto_interior', 'oscura', datetime('now', '+3 days'))",
+    )
+      .bind(pedido.conductor)
+      .run();
+    const repetir = await e.documento('Conductor Con Foto En Repetir', 'registro', 90);
+    await e.m.DB.prepare(
+      "INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, estado) VALUES ('vf-2', ?, 'cara', 'x', 'repetir')",
+    )
+      .bind(repetir.conductor)
+      .run();
+    // El equipo sí los cuenta (el seguro y el título siguen por decidir); a ellos no se les avisa.
+    expect(await e.correr()).toMatchObject({ equipo: 1, conductores: 0 });
+    expect(await e.avisos(pedido.conductor)).toHaveLength(0);
+    expect(await e.avisos(repetir.conductor)).toHaveLength(0);
+  });
+
+  it('si el aviso al conductor falla, se reintenta en la vuelta siguiente', async () => {
+    const e = await escenario();
+    const d = await e.documento('Conductor Sin Suerte', 'seguro', 60);
+    const r = await avisarDocumentosEsperando(e.env, e.m.DB, {
+      destinos: async () => [],
+      notificar: async () => {
+        throw new Error('sin red');
+      },
+    });
+    expect(r.conductores).toBe(0);
+    expect((await e.correr()).conductores).toBe(1);
+    expect(await e.avisos(d.conductor)).toHaveLength(1);
   });
 
   it('si el correo no sale, se vuelve a intentar en la siguiente vuelta', async () => {

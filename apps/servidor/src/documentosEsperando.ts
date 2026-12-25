@@ -35,21 +35,29 @@ const CLAVE_CONFIG = 'documentos_esperando';
 /** La marca del «seguimos revisando» vive en `avisos_vencimiento` con este plazo, que ningún vencimiento usa. */
 const MARCA_SEGUIMOS = -2;
 const LOTE_CONDUCTORES = 40;
+/** Más de esto no se lee en una vuelta; el correo dice «o más» si se llega. */
+const TOPE_SUBIDAS = 3000;
 
-type Subida = { id: string; que: string; en: string; nueva: number; avisado: number };
+/**
+ * ¿Hay algo que el conductor tenga que hacer? Un pedido abierto de cualquier pieza o una foto del
+ * asistente en «repetir». A ese no se le dice «no tienes que volver a enviarlo»: tiene algo pendiente
+ * suyo y ya recibió ese pedido. Se pregunta solo por los del lote (búsquedas por conductor).
+ */
+const TIENE_ALGO_PEDIDO = `SELECT
+  EXISTS (SELECT 1 FROM pedidos_reemplazo p WHERE p.conductor_id = ?1 AND p.resuelto_en IS NULL)
+  OR EXISTS (SELECT 1 FROM verificacion_fotos f WHERE f.conductor_id = ?1 AND f.estado = 'repetir') AS pedido`;
+
+type Subida = { id: string; que: string; en: string; nueva: number };
 
 /** Lo que espera al equipo hace más de dos días, lo más viejo primero. Solo lee. */
 async function subidasViejas(db: D1Database): Promise<Subida[]> {
   const { results } = await db
     .prepare(
-      `SELECT s.id, s.que, s.en, ${NUEVA_SQL('s.id')} AS nueva,
-              EXISTS (SELECT 1 FROM avisos_vencimiento a
-                       WHERE a.conductor_id = s.id AND a.dias = ${MARCA_SEGUIMOS}
-                         AND a.enviado_en > datetime('now', '-${DIAS_ENTRE_AVISOS} days')) AS avisado
+      `SELECT s.id, s.que, s.en, ${NUEVA_SQL('s.id')} AS nueva
          FROM (${SUBIDAS_SQL}) s JOIN usuarios u ON u.id = s.id
         WHERE s.en <= datetime('now', '-${HORAS_DOCUMENTO_ESPERANDO} hours')
           AND u.rol = 'repartidor' AND u.es_prueba = 0 AND u.activo = 1
-        ORDER BY s.en LIMIT 2000`,
+        ORDER BY s.en LIMIT ${TOPE_SUBIDAS}`,
     )
     .all<Subida>();
   return results;
@@ -73,6 +81,8 @@ export type DocumentosEsperando = {
   enPorRevisar: number;
   /** La fecha de subida del que más espera (de la base, en UTC). */
   masViejo: string | null;
+  /** Se llegó al tope de lectura: hay esos o más. */
+  alTope?: boolean;
   porTipo: Record<string, number>;
 };
 
@@ -91,6 +101,7 @@ const resumir = (filas: Subida[]): DocumentosEsperando => {
     enCuentasNuevas: nuevas.size,
     enPorRevisar: viejas.size,
     masViejo: filas[0]?.en ?? null,
+    alTope: filas.length >= TOPE_SUBIDAS,
     porTipo: Object.fromEntries([...cuenta].sort(([x], [y]) => x.localeCompare(y))),
   };
 };
@@ -122,12 +133,12 @@ export function textoSeguimos(tipo: string, i: 'es' | 'en') {
     ? {
         titulo: `We are still reviewing your ${que}`,
         cuerpo:
-          'It reached us fine and our team is reviewing it. You don’t need to send anything else: we will let you know here as soon as it is ready.',
+          'It reached us fine and our team is reviewing it. You don’t need to send it again: we will let you know here as soon as it is ready.',
       }
     : {
         titulo: `Seguimos revisando tu ${que}`,
         cuerpo:
-          'Nos llegó bien y el equipo lo está revisando. No tienes que enviar nada más: te avisamos aquí apenas esté listo.',
+          'Nos llegó bien y el equipo lo está revisando. No tienes que volver a enviarlo: te avisamos aquí apenas esté listo.',
       };
 }
 
@@ -143,7 +154,7 @@ const fechaLarga = (iso: string) => {
 /** El correo al equipo: cuántos, de cuántos, en qué pestaña, desde cuándo y de qué tipo. Sin nombres. Puro. */
 export function textoEquipo(r: DocumentosEsperando, sitio: string) {
   const uno = r.documentos === 1;
-  const docs = `${r.documentos} documento${uno ? '' : 's'} de conductores`;
+  const docs = `${r.documentos}${r.alTope ? ' o más' : ''} documento${uno ? '' : 's'} de conductores`;
   const de = (n: number) => `${n} conductor${n === 1 ? '' : 'es'}`;
   const tipos = Object.entries(r.porTipo)
     .sort((a, b) => b[1] - a[1])
@@ -176,6 +187,8 @@ type Opciones = {
   ahora?: Date;
   destinos?: () => Promise<string[]>;
   enviar?: (c: { para: string; asunto: string; texto: string }) => Promise<boolean>;
+  /** Solo para pruebas: el envío del aviso al conductor. */
+  notificar?: typeof notificar;
 };
 
 /**
@@ -186,35 +199,59 @@ export async function avisarDocumentosEsperando(env: Env, db: D1Database, o: Opc
   const hoy = (o.ahora ?? new Date()).toISOString().slice(0, 10);
   const salida = { equipo: 0, conductores: 0 };
   const filas = await subidasViejas(db);
-  // Un aviso por conductor (el de lo que más espera), si lo subió hace poco y no se le avisó esta semana.
+  // A quién ya se le avisó esta semana: una sola lectura, no una por fila.
+  const { results: marcas } = filas.length
+    ? await db
+        .prepare(
+          `SELECT conductor_id AS id FROM avisos_vencimiento
+            WHERE dias = ${MARCA_SEGUIMOS} AND enviado_en > datetime('now', '-${DIAS_ENTRE_AVISOS} days')`,
+        )
+        .all<{ id: string }>()
+    : { results: [] };
+  const avisados = new Set(marcas.map((m) => m.id));
+  // Un aviso por conductor: el de lo más viejo ENTRE LO RECIENTE (lo de hace meses no esconde lo nuevo).
   const reciente = new Date(Date.now() - DIAS_AVISO_CONDUCTOR * 86_400_000)
     .toISOString()
     .slice(0, 19)
     .replace('T', ' ');
   const vistos = new Set<string>();
   const porAvisar = filas.filter((f) => {
-    if (vistos.has(f.id)) return false;
+    if (f.en < reciente || avisados.has(f.id) || vistos.has(f.id)) return false;
     vistos.add(f.id);
-    return !Number(f.avisado) && f.en >= reciente;
+    return true;
   });
-  for (const r of porAvisar.slice(0, LOTE_CONDUCTORES)) {
-    // Se aparta ANTES de avisar: dos vueltas a la vez no mandan dos veces el mismo aviso.
+  const avisar = o.notificar ?? notificar;
+  let lote = 0;
+  for (const r of porAvisar) {
+    if (lote >= LOTE_CONDUCTORES) break;
+    const pedido = await db.prepare(TIENE_ALGO_PEDIDO).bind(r.id).first<{ pedido: number }>();
+    if (Number(pedido?.pedido)) continue;
+    lote += 1;
+    // Se aparta ANTES de avisar (la marca lleva el día: dos vueltas a la vez no avisan dos veces, y
+    // pasada la semana la marca nueva entra sin chocar con la vieja).
+    const marca = `${r.id}|${hoy}`;
     const aparto = await db
       .prepare(
         'INSERT OR IGNORE INTO avisos_vencimiento (documento_id, dias, conductor_id) VALUES (?, ?, ?)',
       )
-      .bind(`${r.id}|${r.que}|${r.en}`, MARCA_SEGUIMOS, r.id)
+      .bind(marca, MARCA_SEGUIMOS, r.id)
       .run();
     if (!aparto.meta.changes) continue;
     try {
       const tipo = tipoDe(r.que);
-      await notificar(env, db, { id: r.id, app: 'repartidor' }, (i) => ({
+      await avisar(env, db, { id: r.id, app: 'repartidor' }, (i) => ({
         ...textoSeguimos(tipo, i === 'en' ? 'en' : 'es'),
         datos: { tipo: 'papeles', documento: tipo },
       }));
       salida.conductores += 1;
     } catch (e) {
+      // No salió: se suelta la marca para que la vuelta siguiente lo reintente.
       console.error('documentos esperando: no se pudo avisar al conductor', r.id, String(e));
+      await db
+        .prepare('DELETE FROM avisos_vencimiento WHERE documento_id = ? AND dias = ?')
+        .bind(marca, MARCA_SEGUIMOS)
+        .run()
+        .catch(() => undefined);
     }
   }
   // El equipo: una vez al día. Mirar no escribe; solo se anota el día en que el correo salió.
