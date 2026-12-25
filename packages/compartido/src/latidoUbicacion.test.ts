@@ -107,8 +107,10 @@ describe('C-LATIDO-UBICACION: edad con un solo reloj', () => {
   it('la app marca cada lectura al recibirla, en la pantalla y en la tarea de fondo', () => {
     const inicio = readFileSync(join(raiz, 'apps/repartidor/src/Inicio.tsx'), 'utf8');
     const fondo = readFileSync(join(raiz, 'apps/repartidor/src/ubicacionFondo.ts'), 'utf8');
-    expect(inicio).toContain('ultimaLectura.current = marcarRecibida(p)');
-    expect(inicio).toContain('(await ubicacionConLimite().then((x) => x && marcarRecibida(x)))');
-    expect(fondo).toContain('cuerpoUbicacion(marcarRecibida(ultima))');
+    // 25 dic 2026: la marca pasa por marcarLectura (la misma, que además desconfía de un reloj adelantado).
+    expect(inicio).toContain('ultimaLectura.current = marcarLectura(p)');
+    expect(inicio).toContain('(await ubicacionConLimite().then((x) => x && marcarLectura(x)))');
+    expect(fondo).toContain('cuerpoUbicacion(marcarLectura(ultima))');
+    expect(fondo).toContain('marcarRecibida(l, Date.now(), relojIncompatible())');
   });
 });

@@ -539,13 +539,19 @@ export function Inicio() {
     }
   }, [pedidos, rest, comandaAlAceptar, imprimir]);
 
+  // C-BOTON-RESPONDE: la misma orden no sale dos veces mientras la primera sigue en camino.
+  const enCamino = useRef(new Set<string>());
   async function accion(ruta: string, cuerpo: unknown = {}) {
+    if (enCamino.current.has(ruta)) return;
+    enCamino.current.add(ruta);
     setError('');
     try {
       await api.pedir('POST', ruta, cuerpo);
       await cargar();
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
+    } finally {
+      enCamino.current.delete(ruta);
     }
   }
 
@@ -902,7 +908,7 @@ export function Inicio() {
         <BotonGrande
           texto={`${tr.aceptarPedido} · ${m} ${t.minutos}`}
           etiqueta={`${t.aceptar} · ${m} ${t.minutos}${m === cocina.prepSugerida ? ` · ${t.sugerido}` : ''}`}
-          alTocar={() => void accion(`/datos/restaurante/pedidos/${p.id}/aceptar`, { minutos: m })}
+          alTocar={() => accion(`/datos/restaurante/pedidos/${p.id}/aceptar`, { minutos: m })}
         />
         {/* C-CANCELAR-CON-SEGUNDA-PANTALLA: pequeño y gris, para que nadie lo toque sin querer. */}
         <Pressable
@@ -1175,7 +1181,7 @@ export function Inicio() {
           <BotonGrande
             texto={t.pruebaBoton}
             tipo="claro"
-            alTocar={() => void accion('/datos/restaurante/pedido-prueba')}
+            alTocar={() => accion('/datos/restaurante/pedido-prueba')}
           />
         </Tarjeta>
       )}
@@ -1470,7 +1476,7 @@ export function Inicio() {
                 texto={p.recarga ? ta.marcarLlenos : tr.marcarListo}
                 etiqueta={t.listo}
                 flex={2}
-                alTocar={() => void accion(`/datos/restaurante/pedidos/${p.id}/listo`)}
+                alTocar={() => accion(`/datos/restaurante/pedidos/${p.id}/listo`)}
               />
             ) : null}
           </View>
@@ -1526,7 +1532,7 @@ export function Inicio() {
               texto={tr.marcarRecogido}
               etiqueta={t.confirmarRecogida}
               tipo="verde"
-              alTocar={() => void accion(`/datos/restaurante/pedidos/${p.id}/confirmar-recogida`)}
+              alTocar={() => accion(`/datos/restaurante/pedidos/${p.id}/confirmar-recogida`)}
             />
           </Tarjeta>
         ) : null}
@@ -1541,7 +1547,7 @@ export function Inicio() {
             <BotonGrande
               texto={t.pruebaTerminar}
               tipo="verde"
-              alTocar={() => void accion(`/datos/restaurante/pedidos/${p.id}/terminar-prueba`)}
+              alTocar={() => accion(`/datos/restaurante/pedidos/${p.id}/terminar-prueba`)}
             />
           </Tarjeta>
         ) : null}

@@ -465,6 +465,19 @@ export async function correrRobotIdentidad(
   o: { soloId?: string; sinSegunda?: boolean } = {},
 ): Promise<ResultadoRobot> {
   const nada: ResultadoRobot = { aprobadas: [], pedidas: [], revisadas: 0, tope: false };
+  // C-DOCUMENTOS-ESPERANDO: en la vuelta de la hora (no en la de una persona), los documentos de
+  // vehículo con más de dos días sin decidir avisan al equipo y al conductor. Va antes del interruptor:
+  // con el robot apagado todo espera a una persona, que es cuando más hace falta el aviso.
+  if (!o.soloId) {
+    const avisos = await import('./documentosEsperando');
+    await avisos
+      .avisarDocumentosEsperando(env, db)
+      .catch((e: unknown) => console.error('robot de identidad: documentos esperando', String(e)));
+    // C-RECORDAR-LO-PEDIDO: y a quien se le pidió algo hace más de dos días y no lo ha subido.
+    await avisos
+      .recordarLoPedido(env, db)
+      .catch((e: unknown) => console.error('robot de identidad: recordar lo pedido', String(e)));
+  }
   const cfg = await leerConfigRobot(db);
   if (!cfg.activo) return nada;
   const [enHora, enDia] = await Promise.all([aprobadosDesde(db, 1), aprobadosDesde(db, 24)]);

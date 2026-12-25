@@ -5,6 +5,7 @@ import {
   TAREA_TASA_BCV,
   diasHabilesEntre,
   leerRespuestaRespaldo,
+  esFeriadoBancarioVE,
   saludTasaBcv,
   tasaVigente,
   tomarTasaBcv,
@@ -117,6 +118,47 @@ describe('C-TASA-FECHA-VALOR', () => {
     expect(r).toMatchObject({ estado: 'guardada', fecha: '2026-12-14' });
     expect(intentos).toBe(3);
     expect(respaldo).toBe(0);
+  });
+
+  it('en feriado bancario no hay tasa nueva: ni rojo, ni aviso, ni lecturas cada hora (24 y 25 dic 2026)', async () => {
+    // El 24 dic 2026 el Banco Central pasó de la fecha valor 23 a la 28: 24 y 25 no tuvieron tasa.
+    const db = crearBasePruebas();
+    await fila(db, '2026-12-23', 948.9664, 'bcv', '2026-12-24 02:03:11');
+    for (const dia of [24, 25, 26, 27]) {
+      // La tarea la relee una vez al día y deja la marca de que hoy se leyó.
+      await db
+        .prepare('UPDATE tasas_cambio SET creado_en = ?')
+        .bind(`2026-12-${dia} 02:03:11`)
+        .run();
+      expect(await saludTasaBcv(db, Date.UTC(2026, 11, dia, 15, 0), true), `${dia}`).toBe('ok');
+    }
+    let lecturas = 0;
+    const env = {
+      __ahora: Date.UTC(2026, 11, 24, 15, 0),
+      __lectorTasaBcv: async () => {
+        lecturas++;
+        return pagina('948,96640000', '2026-12-23');
+      },
+    };
+    await TAREA_TASA_BCV.correr(env as never, db);
+    expect(lecturas).toBe(0);
+    // El lunes 28 ya es día hábil: vuelve a exigir la tasa; el martes 29 sin ella, rojo.
+    expect(await saludTasaBcv(db, Date.UTC(2026, 11, 28, 15, 0), true)).toBe('atrasado');
+    expect(await saludTasaBcv(db, Date.UTC(2026, 11, 29, 15, 0), true)).toBe('error');
+  });
+
+  it('los feriados que se mueven salen de la Pascua: carnaval y jueves y viernes santos', () => {
+    for (const f of [
+      '2026-02-16',
+      '2026-02-17',
+      '2026-04-02',
+      '2026-04-03',
+      '2027-02-08',
+      '2027-03-26',
+    ])
+      expect(esFeriadoBancarioVE(f), f).toBe(true);
+    for (const f of ['2026-02-18', '2026-04-06', '2026-12-28', '2027-01-04'])
+      expect(esFeriadoBancarioVE(f), f).toBe(false);
   });
 
   it('el canario «tasa_bcv»: al día en verde, un día hábil en amarillo, más en rojo solo en producción', async () => {

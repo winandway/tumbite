@@ -1,9 +1,25 @@
+2026-12-25 · revisor-calidad · revisé 7735542076f (C-RECORDAR-LO-PEDIDO) como dueño · DEVUELTO: la primera prueba del grupo falla todos los días de 18:00 a 23:59 UTC (pedido de 50 horas en documentosEsperando.test.ts); 72 horas, plan de consulta, 54 pruebas, typecheck, lint y módulos congelados en verde a las 08:22 UTC · falló · 7735542076f
+2026-12-25 · revisor-calidad · revisé fbde6c54af3 (C-RECORDAR-LO-PEDIDO) como dueño · DEVUELTO: las pruebas con fecha fija fallan desde el 27 dic 04:00 UTC y el recordatorio puede repetirse a las 60 horas; 52 pruebas, typecheck, lint y módulos congelados hoy en verde · falló · fbde6c54af3
+2026-12-25 · revisor-calidad · revisé 5f9c19fc54c (C-RECORDAR-LO-PEDIDO) como dueño · DEVUELTO: texto «tu foto de tu cara» / «tu fotos», insiste a quien ya subió la licencia o por la vía vieja, y la prueba no cubre la llamada del robot; 51 pruebas, typecheck, lint y módulos congelados en verde · falló · 5f9c19fc54c
+2026-12-24 · revisor-calidad · Cupo de correo nacional APROBADO y firmado en segunda revisión (ccee106eb3c, correcciones en 454bc7abc3f), 16 pruebas en verde · ok · 454bc7abc3f
+
+2026-12-24 · revisor-calidad · Cupo de correo nacional (ccee106eb3c, correo.ts) DEVUELTO: freno de correos perdidos sin efecto en los estados y dos caminos sin prueba; 77 pruebas en verde · falló · ccee106eb3c
+2026-12-24 · revisor-calidad · revisé bca88657b07 (C-DOCUMENTOS-ESPERANDO, tercera vuelta) como dueño · APROBADO: 52 pruebas, typecheck, lint y módulos congelados en verde; las 5 nuevas o cambiadas fallan con el código de 73d5c69c08a; falta la verificación completa en la nube · ok · bca88657b07
+2026-12-24 · revisor-calidad · revisé 73d5c69c08a (C-DOCUMENTOS-ESPERANDO, segunda vuelta) como dueño · DEVUELTO: el aviso al conductor se traba con 40 marcas viejas, se salta al que tiene algo de más de 30 días y dice «no envíes nada» con otra foto pedida · falló · 73d5c69c08a
+2026-12-24 · revisor-calidad · revisé 09feebf9f5e (C-DOCUMENTOS-ESPERANDO) · DEVUELTO (falló) · 09feebf9f5e
+2026-12-24 · revisor-calidad · Atajos repetidos de Camila APROBADO como dueño, 595 pruebas de Camila, typecheck y lint limpios; falta la verificación completa en la nube · ok · ad2c5a6f055
+
+2026-12-24 · revisor-calidad · Atajos repetidos de Camila, segunda revisión DEVUELTO por botón en inglés errado, código del viaje y seguridad sin línea de emergencia · falló · 4073f19d216
+
+2026-12-24 · revisor-calidad · Atajos repetidos de Camila DEVUELTO por falsos positivos (código, app de conductor, cancelar) y porque saltan el reporte de fallo · falló · 7cfd1a76df2
+
 2026-12-24 · revisor-calidad · Camila Driver APROBADO para el tren tras limitar las lecturas, 37 pruebas en UTC · ok · 54977dd52df
 
 2026-12-24 · revisor-calidad · Camila Driver APROBADO para el tren tras corregir el filtro de rechazos, 24 pruebas locales · ok · ec153f108ef
 
 2026-12-24 · revisor-calidad · Camila Driver DEVUELTO por fallos explícitos no excluidos del aprendizaje, comprobado en SQLite · falló · 04858e0cb1c
 
+2026-12-24 · Gerencia (Mac 2019) · C-TASA-FECHA-VALOR (Venezuela): los feriados bancarios no cuentan como atraso de la tasa; sin esto el 25 la salud quedaba en 503 y frenaba las publicaciones; visto en rojo · ok en las pruebas de la tasa, falta la verificación en la nube · rama fase-tren-24dic-tasa-feriado
 2026-12-24 · Gerencia · Valencia · C-FONDO-PROPIO-GERENTE · 2b42004f54e · Tesorería y Calidad revisaron el aporte propio y el respaldo privado. El panel se probó con una carga simulada y Operaciones con seis retiros en una base aislada. La publicación por Trenes y la carga de producción requieren comprobación independiente.
 
 2026-12-24 · revisor-calidad · APROBADO aislamiento de cabecera pública, 42 referencias públicas y 12 pruebas locales · ok · 19e9888d3d65441610930e9266312731d5891ded

@@ -861,6 +861,11 @@ export async function borrarCuenta(
     ?.prepare('DELETE FROM directorio_cuentas WHERE usuario_id = ?')
     .bind(u.id)
     .run();
+  // C-CORREO-CUPO-NACIONAL: la fila de correos en espera vive en la central; los suyos se van de allí.
+  await baseCentral(env)
+    ?.prepare('DELETE FROM correos_aplazados WHERE para = ?')
+    .bind(u.correo.trim().toLowerCase())
+    .run();
   // C-DESPACHO-VISITANTE: y su visita a otro estado (dónde está conectado ahora), si tenía.
   await baseCentral(env)
     ?.prepare('DELETE FROM visitas_conductor WHERE usuario_id = ?')

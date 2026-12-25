@@ -19,6 +19,7 @@ import {
 } from '../telefonoVuelta';
 import { presupuestoWhatsappDia, whatsappEncendido } from '../whatsapp';
 import { ZONA_CONDUCTOR_SQL, zonaRealSql } from '../cuentaPais';
+import { fotoPedida, guardarMiniDoc, pideMini } from '../miniDocumento';
 import { guardarFoto } from '../fotoLimpia';
 import { abrirZonasDeConductores } from '../zonasAutomaticas';
 import { ALTA_REPARTIDOR } from '../zonaConductor';
@@ -1129,7 +1130,8 @@ kyc.get('/admin/kyc/:id/foto/:pieza', async (c) => {
     .bind(c.req.param('id'))
     .first<{ clave: string | null }>();
   if (!f?.clave) throw new ErrorDatos('Esa foto no existe.', undefined, 404);
-  const obj = await almacen(c.env).get(f.clave);
+  // C-FICHA-MINIATURAS: las demás piezas con «?mini=1» entregan su copia de tarjeta, si ya existe.
+  const obj = await fotoPedida(almacen(c.env), f.clave, pieza !== 'selfie' && pideMini(c));
   if (!obj) throw new ErrorDatos('Esa foto no existe.', undefined, 404);
   const headers = new Headers();
   obj.writeHttpMetadata(headers);
@@ -1137,6 +1139,20 @@ kyc.get('/admin/kyc/:id/foto/:pieza', async (c) => {
   headers.set('x-content-type-options', 'nosniff');
   headers.set('x-robots-tag', 'noindex');
   return new Response(obj.body, { headers });
+});
+
+/** C-FICHA-MINIATURAS: el navegador del equipo deja la copia de tarjeta de un documento (una vez). */
+kyc.post('/admin/kyc/:id/foto/:pieza/miniatura', async (c) => {
+  exigir(c, 'admin');
+  const pieza = c.req.param('pieza');
+  if (!esPieza(pieza) || pieza === 'selfie')
+    throw new ErrorDatos('Esa foto no existe.', undefined, 404);
+  const f = await base(c)
+    .prepare(`SELECT ${pieza} AS clave FROM kyc WHERE usuario_id = ?`)
+    .bind(c.req.param('id'))
+    .first<{ clave: string | null }>();
+  const bytes = new Uint8Array(await c.req.arrayBuffer());
+  return c.json(await guardarMiniDoc(c.env.BUCKET, f?.clave, bytes), 201);
 });
 
 /**

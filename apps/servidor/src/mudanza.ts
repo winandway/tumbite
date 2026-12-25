@@ -1,3 +1,5 @@
+import { sha256 } from './cripto';
+import { TERRITORIOS_VE } from '@tumbite/compartido';
 import { type Celda, celdaDeZona } from './celdas';
 import { asegurarEsquema } from './esquema';
 import { copiarEsquemaDeLaCentral } from './esquemaCelda';
@@ -53,11 +55,77 @@ export const NO_SE_MUDAN: ReadonlySet<string> = new Set([
   'vueltas_pruebas',
   'vueltas_pruebas_rutas',
   'catalogo_ia_gasto',
+  'tarifas_especiales', // Las órdenes nacionales y de zona siguen en la central.
   'camila_gasto',
   'one_gasto',
   'verificacion_ia_gasto',
   'contadores',
 ]);
+
+/**
+ * C-TODA-TABLA-CON-DESTINO (24 dic 2026) — Venezuela. Tablas pequeñas sin dueño que una ruta atendida
+ * en el estado lee de SU base: viajan ENTERAS como reflejo (la central conserva la suya). Lo que el
+ * estado escriba después es suyo y vuelve con la vuelta. Sin esto, una reseña oculta volvía a verse
+ * y un correo frenado por rebote volvía a recibir envíos al mudar el estado.
+ */
+export const VIAJAN_ENTERAS: ReadonlySet<string> = new Set([
+  'contenido_oculto',
+  'fotos_gps',
+  'correos_rebotados',
+  'sesiones_cerradas',
+]);
+
+/** Referencias que solo valen en UNA tabla (el nombre de la columna es demasiado común para todas). */
+const REFERENCIAS_PROPIAS: Readonly<Record<string, ReadonlyArray<[string, string]>>> = {
+  // Un reporte sigue al autor del contenido; si no hay, a quien reportó.
+  reportes_contenido: [
+    ['autor_id', 'usuarios'],
+    ['reporta_id', 'usuarios'],
+  ],
+};
+
+/**
+ * Tablas sin camino a un estado que se quedan A PROPÓSITO en la central, con su motivo. Una tabla
+ * nueva sin zona, sin dueño y sin apuntarse aquí (o en las otras listas) pone en rojo el candado.
+ */
+export const QUEDAN_EN_LA_CENTRAL: Readonly<Record<string, string>> = {
+  anuncios_alcance: 'Contador nacional del tope de anuncios.',
+  anuncios_estado: 'Interruptor y alcance nacional de anuncios.',
+  archivos_por_borrar: 'Cola de limpieza del almacén, de la base que la escribió.',
+  auditoria_admin: 'Bitácora del equipo; el equipo trabaja en la central.',
+  avisos_sin_responder: 'Marcas de avisos al equipo.',
+  avisos_stripe: 'Webhooks de Stripe: entran por la central.',
+  camila_codigos_dia: 'Contador diario por correo.',
+  camila_correo_dia: 'Contador diario del buzón.',
+  camila_fallos: 'Fallos agrupados de toda la plataforma.',
+  camila_problema_casos: 'Qué caso cuenta en qué problema repetido; lo agrupa el equipo.',
+  camila_problemas: 'Catálogo de problemas repetidos y su solución aprobada por el equipo.',
+  casos_dinero: 'Bandeja del equipo de finanzas.',
+  casos_dinero_historial: 'Bandeja del equipo de finanzas.',
+  codigos_recuperacion: 'Recuperar la cuenta ocurre sin sesión: entra por la central.',
+  conciliacion_excepciones: 'Conciliación nacional del equipo.',
+  conciliaciones: 'Conciliación nacional del equipo.',
+  correo_cuentas: 'Cupo nacional de correo.',
+  correo_fallos: 'Registro de la base que envió.',
+  correos_aplazados: 'Cola de la base que aplazó el correo.',
+  envios_recuperacion: 'Recuperar la cuenta ocurre sin sesión.',
+  espera_puntos_promo_historial: 'Historial de cambios del equipo.',
+  estado_actualizaciones: 'Página pública de estado, nacional.',
+  estado_dias: 'Página pública de estado, nacional.',
+  estado_incidentes: 'Página pública de estado, nacional.',
+  flex_limpiezas: 'Registro de limpiezas de la base que las corrió.',
+  llegadas_estimadas: 'Memoria temporal de llegadas; cada base rehace la suya.',
+  medidor_bases: 'Medición de todas las bases, del equipo.',
+  plantillas_aviso: 'Plantillas del equipo de marketing.',
+  plantillas_internas: 'Plantillas de permisos del equipo.',
+  respuestas_guardadas: 'Respuestas del equipo de soporte.',
+  revision_gerencia: 'Bandeja de Gerencia.',
+  saldo_cargas_masivas: 'Cargas masivas que lanza el equipo.',
+  tandas_verificar_celular: 'Tandas que lanza el equipo.',
+  tutoriales_vistas: 'Contador diario anónimo.',
+  verificar_whatsapp_fallos: 'Fallos de envío por número, de la base que envió.',
+  whatsapp_entrantes: 'Mensajes que entran por la central.',
+};
 
 import { DINERO_DE_LA_CUENTA } from './dineroDeLaCuenta';
 export { DINERO_DE_LA_CUENTA };
@@ -104,6 +172,17 @@ export const TABLAS_GLOBALES: readonly string[] = [
   'ajustes_viaje_zona',
   'rutas_precio_zona',
   'rutas_precio_noche',
+  // C-CONFIG-LLEGA-AL-ESTADO (24 dic 2026): configuración que el equipo escribe en la central y que las
+  // rutas atendidas en un estado leen de SU base. Sin réplica, el estado cobraba sin la tarifa de
+  // madrugada, liberaba toda cancelación sin cargo y mostraba premios y programas de fábrica.
+  'rutas_precio_madrugada',
+  'politicas_cancelacion',
+  'puntos_premios',
+  'espera_puntos_promo',
+  'programa_clientes_conductor',
+  'ajustes_regreso_pais',
+  'camila_preguntas',
+  'revisores',
   'tabulador_ciudades',
   'ciudades_catalogo',
   'ciudades_piloto',
@@ -141,6 +220,10 @@ export const CONFIG_GLOBAL: readonly RegExp[] = [
   /^flota_cobro_semanal$/,
   /^ganar_por_tiempo$/,
   /^llamada_(app|numero)_paises$/,
+  // C-TANDA-LLEGA-AL-ESTADO: el interruptor y el ritmo de la tanda de «confirma tu celular».
+  /^verificar_celular_masivo$/,
+  // C-CONFIG-LLEGA-AL-ESTADO: los usos diarios del modo destino que fija el equipo por país.
+  /^modo_destino_usos:/,
   /^oferta_radio$/,
   /^oferta_segundos$/,
   /^pago_pico$/,
@@ -190,6 +273,14 @@ const NOMBRES_DE_REFERENCIA: ReadonlyArray<[RegExp, string]> = [
   [/^ticket_id$/, 'tickets'],
   [/^vehiculo_id$/, 'vehiculos'],
   [/^equipo_id$/, 'equipos'],
+  // C-TODA-TABLA-CON-DESTINO (24 dic 2026): hijas que nombraban a su madre sin declararlo; sin esto
+  // se quedaban en la central cuando la madre se mudaba al estado.
+  [/^caso_id$/, 'camila_casos'],
+  [/^tarea_id$/, 'mediciones_tareas'],
+  [/^encuesta_id$/, 'tabulador_encuestas'],
+  [/^fila_id$/, 'tabulador_encuesta_filas'],
+  [/^postulacion_id$/, 'postulaciones_gerente'],
+  [/^(principal_id|secundaria_id)$/, 'usuarios'],
 ];
 
 export type Referencia = { columna: string; tabla: string; columnaDestino: string; dueno: boolean };
@@ -248,6 +339,11 @@ export async function leerTablas(db: D1Database): Promise<Map<string, Tabla>> {
       if (hallada && hallada[1] !== nombre)
         referencias.push({ columna: c, tabla: hallada[1], columnaDestino: 'id', dueno: true });
     }
+    for (const [c, destino] of (Object.hasOwn(REFERENCIAS_PROPIAS, nombre)
+      ? REFERENCIAS_PROPIAS[nombre as keyof typeof REFERENCIAS_PROPIAS]
+      : undefined) ?? [])
+      if (columnas.includes(c) && !referencias.some((r) => r.columna === c))
+        referencias.push({ columna: c, tabla: destino, columnaDestino: 'id', dueno: true });
     tablas.set(nombre, { nombre, columnas, llave: llave.length ? llave : ['rowid'], referencias });
   });
   return tablas;
@@ -323,7 +419,12 @@ export async function planDeMudanza(
   // De a 50 tablas por viaje a la base.
   for (let i = 0; i < lecturas.length; i += 50) {
     const r = await db.batch(lecturas.slice(i, i + 50));
-    r.forEach((x, j) => filas.set(orden[i + j]!, (x.results ?? []) as Record<string, unknown>[]));
+    if (
+      r.length !== Math.min(50, lecturas.length - i) ||
+      r.some((x) => !x.success || !Array.isArray(x.results))
+    )
+      throw new Error('Lectura incompleta del plan de mudanza');
+    r.forEach((x, j) => filas.set(orden[i + j]!, x.results as Record<string, unknown>[]));
   }
 
   // dueño[tabla][llave] = 'aqui' (del estado) | 'fuera' (de otro) ; sin entrada = sin decidir.
@@ -349,9 +450,15 @@ export async function planDeMudanza(
   // El equipo (administradores y cuentas del equipo interno) vive SIEMPRE en la central.
   const delEquipo = new Set((filas.get('equipo_cuentas') ?? []).map((f) => String(f.usuario_id)));
   // C-TERRITORIOS-VE: el estado OFICIAL de cada zona (`zonas.region`) decide su base, nunca el nombre.
-  const regionDeZona = new Map(
-    (filas.get('zonas') ?? []).map((f) => [String(f.id), (f.region as string | null) ?? null]),
-  );
+  // Las zonas son globales y no aparecen en filas. Leerlas directamente y
+  // conservar la compatibilidad con copias históricas anteriores a la migración.
+  const conRegion = tablas.get('zonas')?.columnas.includes('region');
+  const catalogo = await db
+    .prepare(conRegion ? 'SELECT id, region FROM zonas' : 'SELECT id, NULL AS region FROM zonas')
+    .all<{ id: string; region: string | null }>();
+  if (!catalogo.success || !Array.isArray(catalogo.results))
+    throw new Error('Catálogo de zonas incompleto');
+  const regionDeZona = new Map(catalogo.results.map((z) => [z.id, z.region]));
   // Paso 0: lo que decide sin mirar a nadie.
   for (const n of orden) {
     const t = tablas.get(n)!;
@@ -479,6 +586,20 @@ export async function planDeMudanza(
     }
     pendientes = nuevos;
   }
+
+  // C-TODA-TABLA-CON-DESTINO: las tablas pequeñas sin dueño viajan enteras como reflejo.
+  if (sentido === 'ida')
+    for (const n of orden) {
+      if (!VIAJAN_ENTERAS.has(n)) continue;
+      const t = tablas.get(n)!;
+      const d = dueno.get(n)!;
+      const s = reflejos.get(n) ?? new Set<string>();
+      for (const f of filas.get(n) ?? []) {
+        const k = llaveFila(t, f);
+        if (!d.has(k)) s.add(k);
+      }
+      if (s.size) reflejos.set(n, s);
+    }
 
   // Al revés: lo mudado que una fila que SE QUEDA nombra queda en el origen como reflejo.
   const quedan = new Map<string, Set<string>>();
@@ -626,6 +747,295 @@ export async function escribirFilas(
   return escritas;
 }
 
+/**
+ * C-NUMERACION-POR-ESTADO (25 dic 2026) — Venezuela. Las tablas que numeran sus filas solas seguían la
+ * MISMA cuenta en la central y en el estado: al devolver un estado, su fila N pisaba la fila N de otra
+ * persona en la central y la verificación lo daba por bueno (comparaba la fila recién pisada).
+ *
+ *  - Con AUTOINCREMENT: cada estado numera en su propia ventana, lejos de la central y de los demás:
+ *    generación × 10^12 + número del estado × 10^10. La generación sube en cada reversión, para que un
+ *    estado que vuelve a salir numere por encima de todo lo que ya volvió a la central.
+ *  - Sin AUTOINCREMENT (a propósito, para no escribir el contador): su número no significa nada y nadie
+ *    lo nombra. En la reversión esas filas vuelven por su CONTENIDO, con el número que les dé la central.
+ */
+export const VENTANA_POR_ESTADO = 10_000_000_000;
+export const VENTANA_POR_GENERACION = 1_000_000_000_000;
+export const CLAVE_GENERACION = 'mudanza_generacion';
+
+/** El número fijo de cada estado: la letra oficial del territorio (A = 1 … Z = 26). Otros países, aparte. */
+export function numeroDeLaCelda(celda: string): number {
+  const t = TERRITORIOS_VE.find((x) => x.celda === celda);
+  if (t) return t.iso.charCodeAt(0) - 64;
+  if (celda === 'US') return 40;
+  throw new Error(`Sin número de numeración para la base ${celda}`);
+}
+
+/** Tablas con llave de un solo número: las que llevan contador propio y las que no. */
+export async function tablasNumeradas(db: D1Database) {
+  const { results } = await db
+    .prepare(
+      `SELECT name, sql FROM sqlite_master WHERE type = 'table' AND sql IS NOT NULL
+         AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'`,
+    )
+    .all<{ name: string; sql: string }>();
+  const conContador = new Set<string>();
+  const sinContador = new Set<string>();
+  for (const { name, sql } of results) {
+    const plano = sql.replace(/\s+/g, ' ').toUpperCase();
+    if (plano.includes('INTEGER PRIMARY KEY AUTOINCREMENT')) conContador.add(name);
+    else if (plano.includes('INTEGER PRIMARY KEY')) sinContador.add(name);
+  }
+  return { conContador, sinContador };
+}
+
+async function generacion(central: D1Database): Promise<number> {
+  const v = await central
+    .prepare('SELECT valor FROM config WHERE clave = ?')
+    .bind(CLAVE_GENERACION)
+    .first<string>('valor');
+  return Number(v ?? 0) || 0;
+}
+
+/** Deja el contador de cada tabla del estado en su ventana. Nunca lo baja; repetirlo no cambia nada. */
+export async function reservarNumeracion(central: D1Database, base: D1Database, celda: string) {
+  const desde =
+    (await generacion(central)) * VENTANA_POR_GENERACION +
+    numeroDeLaCelda(celda) * VENTANA_POR_ESTADO;
+  const { conContador } = await tablasNumeradas(base);
+  const nombres = [...conContador];
+  for (let i = 0; i < nombres.length; i += 40)
+    await base.batch(
+      nombres
+        .slice(i, i + 40)
+        .flatMap((n) => [
+          base
+            .prepare('UPDATE sqlite_sequence SET seq = ?1 WHERE name = ?2 AND seq < ?1')
+            .bind(desde, n),
+          base
+            .prepare(
+              'INSERT INTO sqlite_sequence (name, seq) SELECT ?2, ?1 WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = ?2)',
+            )
+            .bind(desde, n),
+        ]),
+    );
+  return desde;
+}
+
+const sinLlave = (t: Tabla) => t.columnas.filter((c) => !t.llave.includes(c));
+const igualPorContenido = (t: Tabla) =>
+  sinLlave(t)
+    .map(
+      (c) =>
+        `x.${comillas(c)} IS json_extract(v.value, '${`$.${JSON.stringify(c)}`.replace(/'/g, "''")}')`,
+    )
+    .join(' AND ');
+
+/** Escribe por contenido (sin su número) las filas que el destino todavía no tiene. */
+export async function escribirPorContenido(
+  destino: D1Database,
+  t: Tabla,
+  filas: Record<string, unknown>[],
+) {
+  const cols = sinLlave(t);
+  for (let i = 0; i < filas.length; i += FILAS_POR_TANDA)
+    await destino
+      .prepare(
+        `INSERT INTO ${comillas(t.nombre)} (${cols.map(comillas).join(', ')})
+         SELECT ${cols.map((c) => `json_extract(v.value, '${`$.${JSON.stringify(c)}`.replace(/'/g, "''")}')`).join(', ')}
+           FROM json_each(?) v
+          WHERE NOT EXISTS (SELECT 1 FROM ${comillas(t.nombre)} x WHERE ${igualPorContenido(t)})`,
+      )
+      .bind(JSON.stringify(filas.slice(i, i + FILAS_POR_TANDA)))
+      .run();
+}
+
+/** Las llaves del origen cuyo contenido no está en el destino. */
+export async function faltanPorContenido(
+  origen: D1Database,
+  destino: D1Database,
+  t: Tabla,
+  llaves: string[],
+) {
+  const filas = await leerFilas(origen, t, llaves);
+  const malas: string[] = [];
+  for (let i = 0; i < filas.length; i += FILAS_POR_TANDA) {
+    const parte = filas.slice(i, i + FILAS_POR_TANDA);
+    const { results } = await destino
+      .prepare(
+        `SELECT v.key AS i FROM json_each(?) v
+          WHERE NOT EXISTS (SELECT 1 FROM ${comillas(t.nombre)} x WHERE ${igualPorContenido(t)})`,
+      )
+      .bind(JSON.stringify(parte))
+      .all<{ i: number }>();
+    for (const r of results) malas.push(llaveFila(t, parte[Number(r.i)]!));
+  }
+  return malas;
+}
+
+/**
+ * C-MARCAS-VIAJAN-CON-LA-CUENTA (25 dic 2026) — Venezuela. La bitácora del equipo se queda en la base
+ * que la escribió, pero unas pocas anotaciones son además una MARCA que el código vuelve a leer en la
+ * base de la cuenta: «a esta persona la mira una persona, no el robot», «esta constancia ya se usó para
+ * un fondo», «este traspaso ya se devolvió». Sin copiarlas, al mudar un estado el robot volvía a decidir
+ * solo a quien el equipo corrigió y una constancia vieja se podía usar otra vez.
+ */
+export const MARCAS_DE_BITACORA: readonly string[] = [
+  'kyc.corrige_robot',
+  'agente.fondo_bs.fondo',
+  'agente.fondo_bs.pedir_firma',
+  'conductor.devolver_a_ganancias',
+];
+
+type Marca = {
+  actor_id: string;
+  accion: string;
+  objeto: string;
+  antes_json: string | null;
+  despues_json: string | null;
+  creado_en: string;
+};
+
+/** Copia al destino las marcas de las cuentas mudadas que todavía no tiene. Repetirla no duplica. */
+export async function copiarMarcasDeBitacora(
+  origen: D1Database,
+  destino: D1Database,
+  cuentas: string[],
+  /**
+   * En la ida: la copia queda anotada como reflejo en el estado, para que una reversión no la devuelva
+   * a la central como si fuera una anotación nueva (la central ya tiene la suya).
+   */
+  comoReflejo = false,
+): Promise<number> {
+  const acciones = JSON.stringify(MARCAS_DE_BITACORA);
+  let copiadas = 0;
+  for (let i = 0; i < cuentas.length; i += 200) {
+    const parte = JSON.stringify(cuentas.slice(i, i + 200));
+    const { results: marcas } = await origen
+      .prepare(
+        `SELECT a.actor_id, a.accion, a.objeto, a.antes_json, a.despues_json, a.creado_en
+           FROM auditoria_admin a, json_each(?1) c
+          WHERE a.accion IN (SELECT value FROM json_each(?2))
+            AND (a.objeto = 'usuario:' || c.value OR a.objeto = 'agente:' || c.value
+                 OR a.objeto LIKE c.value || ':%')
+          ORDER BY a.id`,
+      )
+      .bind(parte, acciones)
+      .all<Marca>();
+    if (!marcas.length) continue;
+    // Quien la firmó tiene que existir en el destino (la bitácora lo nombra): viaja como reflejo.
+    const tablas = await leerTablas(origen);
+    const usuarios = tablas.get('usuarios');
+    const actores = [...new Set(marcas.map((m) => m.actor_id))];
+    if (usuarios)
+      await escribirFilas(destino, usuarios, await leerFilas(origen, usuarios, actores), true);
+    const r = await destino
+      .prepare(
+        `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json, creado_en)
+         SELECT json_extract(value, '$.actor_id'), json_extract(value, '$.accion'),
+                json_extract(value, '$.objeto'), json_extract(value, '$.antes_json'),
+                json_extract(value, '$.despues_json'), json_extract(value, '$.creado_en')
+           FROM json_each(?) m
+          WHERE NOT EXISTS (SELECT 1 FROM auditoria_admin x
+                             WHERE x.accion = json_extract(m.value, '$.accion')
+                               AND x.objeto = json_extract(m.value, '$.objeto')
+                               AND x.creado_en = json_extract(m.value, '$.creado_en'))
+         RETURNING id`,
+      )
+      .bind(JSON.stringify(marcas))
+      .all<{ id: number }>();
+    if (comoReflejo && r.results.length)
+      await destino
+        .prepare(
+          "INSERT OR IGNORE INTO filas_reflejo (tabla, llave) SELECT 'auditoria_admin', value FROM json_each(?)",
+        )
+        .bind(JSON.stringify(r.results.map((x) => String(x.id))))
+        .run();
+    copiadas += r.results.length;
+  }
+  return copiadas;
+}
+
+/**
+ * C-CASOS-DE-DINERO-VIAJAN (25 dic 2026) — Venezuela. Los casos de la bandeja de dinero salen de los
+ * datos (pedido, incidencia, disputa, recarga) y su seguimiento (estado, responsable, notas) se guarda
+ * aparte, con la clave «tipo:id». En la ida ese seguimiento viaja con las filas mudadas; las notas quedan
+ * como reflejo (la central ya tiene las suyas) y el estado vuelve solo en la reversión.
+ */
+export const TABLAS_CON_CASO_DE_DINERO = ['pedidos', 'incidencias_dinero', 'disputas', 'recargas'];
+
+export async function copiarCasosDeDinero(
+  origen: D1Database,
+  destino: D1Database,
+  mudar: Plan['mudar'],
+): Promise<number> {
+  const ids = TABLAS_CON_CASO_DE_DINERO.flatMap((t) => campo(mudar, t) ?? []);
+  const tablas = await leerTablas(origen);
+  const usuarios = tablas.get('usuarios');
+  let copiados = 0;
+  for (let i = 0; i < ids.length; i += 500) {
+    const parte = JSON.stringify(ids.slice(i, i + 500));
+    const mios = "substr(clave, instr(clave, ':') + 1) IN (SELECT value FROM json_each(?))";
+    const [casos, notas] = await Promise.all([
+      origen
+        .prepare(
+          `SELECT clave, estado, responsable_id, actualizado_en FROM casos_dinero WHERE ${mios}`,
+        )
+        .bind(parte)
+        .all<Record<string, unknown>>(),
+      origen
+        .prepare(
+          `SELECT clave, accion, nota, autor_id, idempotencia, creado_en FROM casos_dinero_historial WHERE ${mios} ORDER BY id`,
+        )
+        .bind(parte)
+        .all<Record<string, unknown>>(),
+    ]);
+    if (!casos.results.length && !notas.results.length) continue;
+    const personas = [
+      ...new Set(
+        [
+          ...casos.results.map((c) => c.responsable_id),
+          ...notas.results.map((n) => n.autor_id),
+        ].filter((x): x is string => typeof x === 'string' && x.length > 0),
+      ),
+    ];
+    if (usuarios && personas.length)
+      await escribirFilas(destino, usuarios, await leerFilas(origen, usuarios, personas), true);
+    if (casos.results.length)
+      await destino
+        .prepare(
+          `INSERT INTO casos_dinero (clave, estado, responsable_id, actualizado_en)
+           SELECT json_extract(value, '$.clave'), json_extract(value, '$.estado'),
+                  json_extract(value, '$.responsable_id'), json_extract(value, '$.actualizado_en')
+             FROM json_each(?) WHERE true
+           ON CONFLICT(clave) DO NOTHING`,
+        )
+        .bind(JSON.stringify(casos.results))
+        .run();
+    if (notas.results.length) {
+      const r = await destino
+        .prepare(
+          `INSERT INTO casos_dinero_historial (clave, accion, nota, autor_id, idempotencia, creado_en)
+           SELECT json_extract(value, '$.clave'), json_extract(value, '$.accion'), json_extract(value, '$.nota'),
+                  json_extract(value, '$.autor_id'), json_extract(value, '$.idempotencia'), json_extract(value, '$.creado_en')
+             FROM json_each(?) WHERE true
+           ON CONFLICT(idempotencia) DO NOTHING
+           RETURNING id`,
+        )
+        .bind(JSON.stringify(notas.results))
+        .all<{ id: number }>();
+      if (r.results.length)
+        await destino
+          .prepare(
+            "INSERT OR IGNORE INTO filas_reflejo (tabla, llave) SELECT 'casos_dinero_historial', value FROM json_each(?)",
+          )
+          .bind(JSON.stringify(r.results.map((x) => String(x.id))))
+          .run();
+    }
+    copiados += casos.results.length;
+  }
+  return copiados;
+}
+
 /** Huella de cada fila (llave → texto) para comparar las dos bases fila por fila. */
 export async function huellas(db: D1Database, t: Tabla, llaves: string[], sinClave = false) {
   const cols = t.columnas.filter(
@@ -681,15 +1091,61 @@ export async function saldos(db: D1Database, cuentas: string[]) {
   for (const l of LIBROS_DE_DINERO) {
     const r = await db
       .prepare(
-        `SELECT ${comillas(l.cuenta)} AS c, ${l.moneda ? comillas(l.moneda) : "''"} AS m, SUM(monto) AS s
+        `SELECT ${comillas(l.cuenta)} AS c, ${l.moneda ? comillas(l.moneda) : "''"} AS m, SUM(monto) AS s, COUNT(*) AS n
            FROM ${comillas(l.tabla)} WHERE ${comillas(l.cuenta)} IN (SELECT value FROM json_each(?)) GROUP BY 1, 2`,
       )
       .bind(JSON.stringify(cuentas))
-      .all<{ c: string; m: string; s: number }>()
-      .catch(() => ({ results: [] as { c: string; m: string; s: number }[] }));
-    for (const x of r.results) total.set(`${l.tabla}|${x.c}|${x.m}`, x.s);
+      .all<{ c: string; m: string; s: number; n: number }>();
+    if (!r.success || !Array.isArray(r.results)) throw new Error('Lectura de libro incompleta');
+    for (const x of r.results) {
+      if (!Number.isSafeInteger(x.s) || !Number.isSafeInteger(x.n))
+        throw new Error('Libro inválido');
+      total.set(JSON.stringify([l.tabla, x.c, x.m, x.n]), x.s);
+    }
   }
   return total;
+}
+
+async function librosCoinciden(origen: D1Database, destino: D1Database, cuentas: string[]) {
+  const [s1, s2] = await Promise.all([saldos(origen, cuentas), saldos(destino, cuentas)]);
+  if (s1.size !== s2.size || ![...s1].every(([k, v]) => s2.get(k) === v)) return false;
+  // Igual saldo y cantidad no garantizan los mismos asientos. Leer páginas
+  // acotadas en orden de clave y rechazar también columnas que difieran.
+  const ids = JSON.stringify(cuentas);
+  for (const l of LIBROS_DE_DINERO) {
+    let cursor: string | null = null;
+    const pagina = async (db: D1Database) => {
+      const r = await db
+        .prepare(
+          `SELECT * FROM ${comillas(l.tabla)} WHERE ${comillas(l.cuenta)} IN (SELECT value FROM json_each(?1))
+         AND (?2 IS NULL OR id > ?2) ORDER BY id LIMIT 100`,
+        )
+        .bind(ids, cursor)
+        .all<Record<string, unknown>>();
+      if (!r.success || !Array.isArray(r.results))
+        throw new Error('Lectura de asientos incompleta');
+      return r.results;
+    };
+    for (;;) {
+      const [a, b] = await Promise.all([pagina(origen), pagina(destino)]);
+      if (a.length !== b.length) return false;
+      for (const [i, fila] of a.entries()) {
+        const otra = b.at(i);
+        const valores = new Map(Object.entries(otra ?? {}));
+        if (
+          !otra ||
+          typeof fila.id !== 'string' ||
+          !fila.id ||
+          Object.keys(fila).length !== Object.keys(otra).length ||
+          !Object.entries(fila).every(([k, v]) => valores.has(k) && valores.get(k) === v)
+        )
+          return false;
+      }
+      if (a.length < 100) break;
+      cursor = a.at(-1)!.id as string;
+    }
+  }
+  return true;
 }
 
 /** Quita del origen las filas mudadas (hijos primero), en una transacción por tanda y sin disparadores. */
@@ -768,6 +1224,11 @@ export type Avance = {
   /** Filas que no quedaron iguales (tabla → llaves). Vacío = todo igual. */
   diferencias: Record<string, string[]>;
   saldosIguales?: boolean;
+  directorioListo?: boolean;
+  sesionesListas?: boolean;
+  // Referencia persistida durante la verificación. El plan y el cursor determinan
+  // las llaves que ya debieron salir. Nunca guardar importes ni filas en el avance.
+  controlLibros?: string;
   /**
    * C-DINERO-SIGUE-A-LA-CUENTA: filas de dinero que quedaron en el destino a nombre de una cuenta que
    * allí es solo un reflejo (vive en otra base). Tiene que ser cero: si no, ese saldo quedó partido.
@@ -777,6 +1238,61 @@ export type Avance = {
 };
 
 /** Filas que caben en un paso (lecturas y escrituras de una invocación, lejos del tope de mil). */
+// Ensayo de retirada parcial. Una caída entre el borrado y el guardado de
+// avance deja una divergencia: exigir conciliación, jamás inferir éxito.
+// No sustituye la exclusión de escritores de ambas bases durante el corte.
+async function controlRetirada(
+  origen: D1Database,
+  destino: D1Database,
+  tablas: Map<string, Tabla>,
+  plan: Plan,
+  a: Avance,
+) {
+  const fallar = () => new Error('Conciliar los libros antes de retirar más filas');
+  const orden = [...plan.orden].reverse();
+  const referencias: string[] = [];
+  for (const { tabla, cuenta } of LIBROS_DE_DINERO) {
+    const t = tablas.get(tabla);
+    if (!t) throw fallar();
+    const claves = campo(plan.mudar, tabla) ?? [];
+    const indice = orden.indexOf(tabla);
+    if (claves.length && indice < 0) throw fallar();
+    const procesadas =
+      a.paso !== 'quitar' ? 0 : indice < a.tabla ? claves.length : indice === a.tabla ? a.desde : 0;
+    const reflejos = new Set(campo(plan.quedanComoReflejo, tabla) ?? []);
+    const retiradas = new Set(claves.slice(0, procesadas).filter((k) => !reflejos.has(k)));
+    const cuentas = JSON.stringify(plan.mudar.usuarios ?? []);
+    // Detectar también movimientos nuevos que no figuran en las llaves del plan.
+    const contar = async (db: D1Database) =>
+      db
+        .prepare(
+          `SELECT COUNT(*) n FROM ${comillas(tabla)} WHERE ${comillas(cuenta)} IN (SELECT value FROM json_each(?))`,
+        )
+        .bind(cuentas)
+        .first<number>('n');
+    const [n, m] = await Promise.all([contar(origen), contar(destino)]);
+    if (n === null || m === null || n + retiradas.size !== m || m !== claves.length) throw fallar();
+    for (let i = 0; i < claves.length; i += 100) {
+      const lote = claves.slice(i, i + 100);
+      const [antes, despues] = await Promise.all([
+        huellas(origen, t, lote),
+        huellas(destino, t, lote),
+      ]);
+      if (despues.size !== lote.length) throw fallar();
+      for (const k of lote) {
+        if (!despues.has(k) || (retiradas.has(k) ? antes.has(k) : antes.get(k) !== despues.get(k)))
+          throw fallar();
+      }
+      referencias.push(
+        await sha256(JSON.stringify([tabla, i, lote.map((k) => [k, despues.get(k)])])),
+      );
+    }
+  }
+  const control = await sha256(JSON.stringify(referencias));
+  if (a.paso === 'quitar' && control !== a.controlLibros) throw fallar();
+  return control;
+}
+
 const FILAS_POR_PASO = 2000;
 
 const llaveAvance = (celda: Celda, sentido: Sentido) => `mudanzas/${celda}-${sentido}.json`;
@@ -825,6 +1341,8 @@ export async function pasoDeMudanza(
   if (paso === 'plan') {
     // Antes que nada, el estado recibe lo global (zonas, tarifas, catálogos): lo que se copie lo nombra.
     if (sentido === 'ida') await replicarGlobales(bases.central, bases.celda);
+    // C-NUMERACION-POR-ESTADO: el estado numera en su ventana desde antes de recibir la primera fila.
+    if (sentido === 'ida') await reservarNumeracion(bases.central, bases.celda, celda);
     const plan = await planDeMudanza(origen, celda, sentido);
     const a: Avance = {
       celda,
@@ -841,7 +1359,32 @@ export async function pasoDeMudanza(
     return a;
   }
   if (!previo?.plan) throw new Error('Primero el plan de esta mudanza.');
+  // No confiar solo en el cliente de administración, incluso al reanudar.
+  if (paso === 'directorio' || paso === 'sesiones' || paso === 'quitar') {
+    if (
+      !['verificar', 'directorio', 'sesiones', 'quitar'].includes(previo.paso) ||
+      (!previo.hecho && previo.paso !== paso) ||
+      !previo.diferencias ||
+      Object.keys(previo.diferencias).length ||
+      previo.saldosIguales !== true ||
+      !previo.dineroAjeno ||
+      Object.keys(previo.dineroAjeno).length
+    )
+      throw new Error('Falta una verificación completa y sin diferencias.');
+  }
+  // Una nueva verificación al final no sustituye el traslado de sesiones.
+  if ((paso === 'sesiones' || paso === 'quitar') && !previo.directorioListo)
+    throw new Error('Falta trasladar el directorio.');
+  if (paso === 'quitar' && !previo.sesionesListas) throw new Error('Falta trasladar las sesiones.');
+  if (paso === 'quitar' && previo.paso === 'quitar' && previo.hecho) return previo;
   const plan = previo.plan;
+  // Antes de cada transición, salvo que ya se haya retirado parte del origen.
+  if (
+    (paso === 'directorio' || paso === 'sesiones' || paso === 'quitar') &&
+    !(previo.paso === 'quitar' && paso === 'quitar' && !previo.hecho) &&
+    !(await librosCoinciden(origen, destino, plan.mudar.usuarios ?? []))
+  )
+    throw new Error('Cambios en los libros desde la verificación');
   const a: Avance =
     previo.paso === paso && !previo.hecho
       ? previo
@@ -853,6 +1396,15 @@ export async function pasoDeMudanza(
           hecho: false,
           diferencias: paso === 'verificar' ? {} : previo.diferencias,
         };
+  if (paso === 'copiar') {
+    delete a.directorioListo;
+    delete a.sesionesListas;
+  }
+  if (paso === 'copiar' || paso === 'verificar') {
+    delete a.controlLibros;
+    delete a.saldosIguales;
+    delete a.dineroAjeno;
+  }
   const tablas = await leerTablas(origen);
   const tablasDestino =
     paso === 'copiar' || paso === 'verificar' ? await leerTablas(destino) : tablas;
@@ -879,6 +1431,23 @@ export async function pasoDeMudanza(
           .bind(celda, JSON.stringify(cuentas.slice(i, i + 500)))
           .run();
     }
+    // C-NUMERACION-POR-ESTADO: en la ida, el contador del estado queda en su ventana después de copiar
+    // (las filas copiadas traen números bajos, de la central). En la vuelta sube la generación.
+    if (sentido === 'ida') await reservarNumeracion(bases.central, bases.celda, celda);
+    else
+      await bases.central
+        .prepare(
+          `INSERT INTO config (clave, valor) VALUES (?1, '1')
+           ON CONFLICT(clave) DO UPDATE SET valor = CAST(CAST(valor AS INTEGER) + 1 AS TEXT), actualizado_en = datetime('now')`,
+        )
+        .bind(CLAVE_GENERACION)
+        .run();
+    // C-MARCAS-VIAJAN-CON-LA-CUENTA: en los dos sentidos, antes de que el destino atienda a nadie.
+    await copiarMarcasDeBitacora(origen, destino, cuentas, sentido === 'ida');
+    // C-CASOS-DE-DINERO-VIAJAN: el seguimiento de cada caso llega antes de que el estado atienda.
+    if (sentido === 'ida' && a.plan) await copiarCasosDeDinero(origen, destino, a.plan.mudar);
+    a.directorioListo = true;
+    delete a.sesionesListas;
     a.hecho = true;
     await guardarAvance(almacen, a);
     return a;
@@ -948,6 +1517,7 @@ export async function pasoDeMudanza(
         .prepare('DELETE FROM sesiones_en_celda WHERE celda = ?')
         .bind(celda)
         .run();
+    a.sesionesListas = true;
     a.cuentas = { ...a.cuentas, sesionesQueViajan: n };
     a.hecho = true;
     await guardarAvance(almacen, a);
@@ -956,6 +1526,7 @@ export async function pasoDeMudanza(
 
   // Copiar y verificar van en el orden de las llaves; quitar, al revés (hijos primero).
   const orden = paso === 'quitar' ? [...plan.orden].reverse() : plan.orden;
+  if (paso === 'quitar') await controlRetirada(origen, destino, tablas, plan, a);
   // C-SESION-VIAJA-CON-LA-CUENTA: al empezar «quitar», las sesiones del origen (ya copiadas al
   // destino y anotadas en la central en el paso «sesiones») se borran antes que sus cuentas.
   if (paso === 'quitar' && a.tabla === 0 && a.desde === 0) {
@@ -966,6 +1537,9 @@ export async function pasoDeMudanza(
         .bind(JSON.stringify(cuentas.slice(i, i + 500)))
         .run();
   }
+  // C-NUMERACION-POR-ESTADO: en la vuelta, las tablas numeradas sin contador vuelven por su contenido.
+  const porContenido =
+    sentido === 'vuelta' ? (await tablasNumeradas(origen)).sinContador : new Set<string>();
   let presupuesto = FILAS_POR_PASO;
   while (a.tabla < orden.length && presupuesto > 0) {
     const nombre = orden[a.tabla]!;
@@ -1002,7 +1576,9 @@ export async function pasoDeMudanza(
           .bind(nombre, JSON.stringify(ajenas))
           .run();
       }
-      if (propias.length) {
+      if (propias.length && porContenido.has(nombre)) {
+        await escribirPorContenido(destino, comun, await leerFilas(origen, comun, propias));
+      } else if (propias.length) {
         await escribirFilas(destino, comun, await leerFilas(origen, comun, propias), false);
         // En la vuelta, una fila que en la central era reflejo vuelve a ser propia.
         await destino
@@ -1015,7 +1591,11 @@ export async function pasoDeMudanza(
       }
     } else if (paso === 'verificar') {
       const malas = [
-        ...(propias.length ? await compararFilas(origen, destino, comun, propias, false) : []),
+        ...(propias.length
+          ? porContenido.has(nombre)
+            ? await faltanPorContenido(origen, destino, comun, propias)
+            : await compararFilas(origen, destino, comun, propias, false)
+          : []),
         ...(ajenas.length ? await compararFilas(origen, destino, comun, ajenas, true) : []),
       ];
       if (malas.length)
@@ -1058,11 +1638,17 @@ export async function pasoDeMudanza(
     a.hecho = true;
     if (paso === 'verificar') {
       const cuentas = plan.mudar.usuarios ?? [];
-      const [s1, s2] = await Promise.all([saldos(origen, cuentas), saldos(destino, cuentas)]);
-      a.saldosIguales = s1.size === s2.size && [...s1].every(([k, v]) => s2.get(k) === v);
+      a.saldosIguales = await librosCoinciden(origen, destino, cuentas);
       a.dineroAjeno = await dineroAjeno(destino);
+      if (
+        a.saldosIguales &&
+        !Object.keys(a.diferencias).length &&
+        !Object.keys(a.dineroAjeno).length
+      )
+        a.controlLibros = await controlRetirada(origen, destino, tablas, plan, a);
     }
   }
+  if (paso === 'quitar') await controlRetirada(origen, destino, tablas, plan, a);
   await guardarAvance(almacen, a);
   return a;
 }

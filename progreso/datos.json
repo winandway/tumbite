@@ -1,17 +1,49 @@
 {
-  "actualizado": "2026-12-23T21:32:07Z",
+  "actualizado": "2026-12-25T03:20:03Z",
   "version": "3e6bf90",
-  "ahora": "Camila va a contestar completa a todos por WhatsApp, la web y el correo, sin preguntas previas. En revisión: la billetera y el viaje sin internet de Driver.",
-  "proximo": "Publicar lo de Camila. Después, unir las dos partes de Driver, probarlas en un teléfono y enviar una sola actualización.",
+  "ahora": "Ubicación de los conductores: se hallaron y corrigieron dos causas del corte. Una va en Driver 0.1.192, ya en Google Play. La otra era un aviso del servidor que apagaba el rastreo: quedó apagado y publicado. Merchant 0.1.47 espera la revisión de Google.",
+  "proximo": "Medir cuántos conductores conectados siguen con la ubicación atrasada y preparar la versión de Driver que no deja conectarse sin los permisos de ubicación y batería, con registro del motivo de cada corte.",
   "esperando": [
     {
+      "id": "documentos-vehiculo-48-horas",
       "prioridad": "alta",
-      "titulo": "Transferir el fondo en bolívares al Gerente de Valencia",
-      "para": "Venezuela, Valencia",
-      "destraba": "Seis conductores esperan retiros por 14,16 dólares en total; el más antiguo es del 18 de diciembre. El Gerente no puede pagarlos porque su fondo para pagar está en cero. Se le transfieren los bolívares y se anota la carga en su ficha, con el comprobante.",
-      "hecho": false,
-      "numero": 52,
-      "id": "fondo-valencia-retiros"
+      "numero": 65,
+      "titulo": "Documentos de vehículo que esperan días: falta tu frase para construir el aviso",
+      "para": "El análisis de Camila mostró que el problema más repetido es el conductor que espera días por la revisión de un documento de su vehículo. En producción había diez pólizas de seguro esperando hace más de dos días. El aviso automático cae en dos módulos congelados. Responde a Claude con estas palabras exactas: «autorizo romper el congelamiento de verificaciones» y «autorizo romper el congelamiento de avisos».",
+      "destraba": "Un aviso repetido al equipo por cada documento con más de dos días sin decidir, un «seguimos revisando» al conductor y la cola con lo más viejo a la vista."
+    },
+    {
+      "id": "arquitectura-acceso-global-colombia",
+      "prioridad": "alta",
+      "titulo": "Dar acceso de lectura a las cuentas de Global y de Colombia",
+      "para": "Hace falta un permiso de solo lectura para las dos cuentas de Cloudflare de los ensayos (Global y Colombia) y para ver los identificadores de las 25 bases de estado en YaDominios. Pásale la llave a Claude por el chat; se guarda una sola vez.",
+      "destraba": "Medir las cuotas y los costos reales, probar el pasaporte firmado entre Global y Colombia de verdad y correr el ensayo de 500 conductores repartidos en varias bases.",
+      "numero": 60
+    },
+    {
+      "id": "carabobo-veinte-excepciones",
+      "prioridad": "media",
+      "titulo": "Decidir las 20 cuentas de Carabobo que no cuadran",
+      "para": "La conciliación encontró 16 clientes que dicen vivir en Carabobo y no tienen zona, y 4 cuentas con zona de Carabobo sin residencia declarada. No se le asignó nada a nadie. Dile a Claude si se mudan tal como están o si primero se les pide confirmar su ciudad.",
+      "destraba": "Que la conciliación de Carabobo quede aprobada y Carabobo pueda ser el primer estado en mudarse a su propia base.",
+      "numero": 61
+    },
+    {
+      "id": "arquitectura-internacional-autorizar",
+      "prioridad": "media",
+      "titulo": "Autorizar la rama de arquitectura internacional y el primer corte",
+      "para": "La rama con los arreglos de la mudanza, el perfil de Colombia y el ensayo de Santa Marta está subida y probada. Falta tu sí para tres cosas, por separado: llevarla a main en el próximo tren, hacer el primer corte real de Carabobo, y abrir el piloto privado de Colombia.",
+      "destraba": "Que Venezuela empiece a repartirse en sus 25 bases y que Santa Marta pueda recibir su primer viaje real.",
+      "numero": 62
+    },
+    {
+      "id": "driver-tres-fotos-android",
+      "numero": 56,
+      "prioridad": "media",
+      "titulo": "Probar tres fotos de Driver en un Android",
+      "para": "La cara, un documento y un comprobante de ejemplo, con la copia de pruebas. No mueve dinero real.",
+      "destraba": "Mandar la versión nueva de Driver a Google.",
+      "hecho": false
     },
     {
       "prioridad": "media",
@@ -448,6 +480,30 @@
       "para": "Con tu cuenta de Google (la que verificó los dos dominios), en Search Console, propiedad tumbite.com, Ajustes, Cambio de dirección: elegir divoox.com, tocar Validar y actualizar, y Confirmar el cambio. Las páginas de tumbite.com ya llevan a divoox.com; esto hace que Google pase los resultados más rápido.",
       "numero": 42,
       "destraba": "Que Google cambie más rápido los resultados de tumbite.com por divoox.com."
+    },
+    {
+      "id": "cargos-cancelacion-y-regalo",
+      "prioridad": "media",
+      "titulo": "Decidir si se devuelve un regalo de 5 dólares",
+      "para": "La app decía que vencía el 6 de enero y se retiró el 13 de diciembre, cuando terminó esa promoción. Responde a Claude: «devuelve el regalo» o «déjalo así».",
+      "numero": 55,
+      "destraba": "Cerrar bien ese reclamo."
+    },
+    {
+      "id": "pin-gerente-firma-billetera",
+      "prioridad": "alta",
+      "numero": 63,
+      "titulo": "Firmar el arreglo del PIN del Gerente (toca la billetera)",
+      "para": "El PIN que el Gerente escribe antes de pagar o vender saldo no respetaba su tope de cinco equivocados cuando llegaban muchos intentos a la vez. Ya está arreglado y probado en su propia rama, y el dueño de la billetera lo revisó. Como la billetera es un módulo congelado de riesgo alto, falta tu firma. Responde a Claude: «apruebo el arreglo del PIN del Gerente».",
+      "destraba": "Que el arreglo entre a producción en el próximo tren y el tope del PIN se cumpla siempre."
+    },
+    {
+      "id": "tren-pendientes-corte",
+      "prioridad": "media",
+      "titulo": "Autorizar el tren de los pendientes del corte",
+      "para": "La rama con los pendientes antes del primer corte ya pasó su verificación completa. Con los estados apagados no cambia nada de lo que hoy funciona. Falta tu sí para subirla a producción.",
+      "destraba": "Deja el motor de mudanza completo en producción, listo para el primer corte.",
+      "numero": "66"
     }
   ],
   "terceros": [
@@ -627,6 +683,136 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Arquitectura por estado: cerrados los pendientes antes del primer corte",
+      "texto": "Se cerró toda la lista que quedaba antes de mudar el primer estado, cada punto con su prueba y su candado. Lo más importante: se halló y se corrigió un fallo que, al devolver un estado a la base central, habría pisado registros de otras personas sin que la verificación lo notara. También quedaron resueltos el cupo de correo, las marcas del equipo, los casos de dinero, la tanda de confirmar celular, el medidor de bases, la encuesta de precios del Gerente y el aviso de corte en las apps. Son pruebas locales con datos de ensayo: ningún estado está encendido y ninguna cuenta real se movió. La rama ya pasó su verificación completa en la nube y el dueño del módulo de correo la revisó y firmó. Espera el sí de Richard para subir a producción."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Optimización integral: publicada en producción y medida en vivo",
+      "texto": "La web y el servidor ya llevan la optimización: la foto de la cabecera de la ficha pasó de 336 KB a 2 KB y ya no se ve cortada, los botones del panel marcan el toque y los seis cierres de seguridad están activos. Medido en vivo, el peso total de la ficha bajó poco (de 9,9 a 9,0 MB): la bajada grande llega con miniaturas de documentos, que es lo siguiente. Los botones nuevos de Driver y Merchant viajan en la próxima versión de cada app, cuando Google termine la revisión en curso."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Camila, problemas repetidos: en vivo y analizando las conversaciones reales",
+      "texto": "Entró a producción con tu frase. Camila revisa sola las conversaciones cerradas de WhatsApp, correo y tickets, de a seis cada cinco minutos, y arma la lista de problemas repetidos por país y tipo de usuario en la pestaña nueva del panel. Primer resultado: lo que más se repite es el conductor que espera días por un documento de su vehículo. Le siguen: no saber pedir un taxi, el código que la app no acepta, cómo se paga la moto y no encontrar la app para recibir pedidos. Camila ya tiene construidos los atajos para contestar cuatro de esos casos; van en el próximo tren. Todos los países."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Cambiar el número de celular: construido y revisado, espera su lugar en el tren",
+      "texto": "Auditoría del celular de la cuenta: quien ya lo tenía confirmado no podía cambiarlo solo, y guardar el perfil lo cambiaba sin código. Ahora hay «Cambiar número de celular» en Configuración: se escribe el número nuevo y la contraseña, y el número nuevo se confirma con su código. Vale para clientes, conductores y comercios, en todos los países. Pasó las pruebas y el recorrido en pantalla en español y en inglés. Todavía no está en producción: entra con el próximo tren. La app de comercios necesita una versión nueva, que sale cuando Google termine la revisión en curso."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Optimización autorizada por Richard: tren verificado en verde, espera el turno de main",
+      "texto": "Richard autorizó publicar la optimización. Se armó el tren sobre lo último de main y pasó la verificación completa en la nube. Todavía no está en producción: el turno para subir lo tiene la otra computadora, con un arreglo de feriados de la tasa que va primero."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Hallada una causa de fondo de la ubicación perdida",
+      "texto": "Una investigación sobre nuestra propia app mostró que el aviso que el servidor mandaba para revivir el rastreo terminaba apagándolo. Ese aviso quedó apagado y publicado para todos los conductores, sin necesidad de actualizar. La corrección dentro de la app sale en la próxima versión. Queda medir el efecto en las próximas horas."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Camila: problemas repetidos, construido y probado en pruebas",
+      "texto": "Camila ya agrupa las conversaciones cerradas de WhatsApp, correo y tickets por problema, país y tipo de usuario, y propone la solución que dio el equipo para que una persona la apruebe. Probado de punta a punta con el modelo real: la usó por la web, por WhatsApp y por correo; no la dio a otro país ni a un caso de dinero, y lo aprendido salió sin datos de nadie. Todavía no está en vivo: falta la frase completa de Richard para la compuerta del congelamiento (Progreso 58)."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Recargas: la gerencia podrá anotar el monto que llegó de verdad",
+      "texto": "Caso de Valencia: un conductor pagó de más en una recarga y el panel no dejaba corregir el monto. La herramienta ya está construida y revisada por calidad y tesorería; sube en el próximo tren y todavía no está en vivo. Regla nueva: lo que pide un Gerente se resuelve de raíz, con su herramienta en el panel."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Optimización integral: la rama pasó la verificación completa y el PIN del Gerente quedó listo para firma",
+      "texto": "La rama de la optimización (ficha más liviana, botones que responden al toque y seis cierres de seguridad) pasó en verde toda la verificación en la nube. El arreglo del PIN del Gerente quedó en su propia rama, revisado por el dueño de la billetera, con ocho pruebas nuevas. Nada de esto está en producción: espera la autorización de Richard."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Arquitectura internacional: Venezuela por estados, Global y Colombia, en su rama",
+      "texto": "Se recuperó el trabajo de las bases por estado y se cerraron cinco huecos de la mudanza, cada uno con su prueba: nadie de un estado escribe durante su corte, la tarifa de madrugada y la política de cancelación llegan a cada estado, cada una de las 541 tablas tiene su destino decidido, una región caída no frena a las demás y el interruptor de anuncios vale para todo el país. Se repitió la conciliación de Carabobo sobre la base real, solo leyendo: 20 cuentas esperan decisión. Colombia ya tiene su perfil propio y su selector de departamento y ciudad, apagados, y el primer viaje completo de Santa Marta pasó de punta a punta en el ensayo local, en pesos. Nada de esto está en producción ni movió una sola cuenta real."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Optimización integral: diagnóstico medido y primeros arreglos en su rama",
+      "texto": "Se midió en producción la ficha de un conductor: bajaba casi diez megas, siete de ellos en fotos. En la rama, la cabecera usa la miniatura y las fotos cargan cuando se llega a ellas; los documentos se siguen abriendo en su original. Los botones de aceptar y rechazar ofertas en Driver y de aceptar pedidos en Merchant responden en el mismo toque y no mandan la orden dos veces. Una auditoría de seguridad no encontró fallos críticos; cuatro puntos quedaron arreglados con prueba. Nada está en producción: espera la autorización de Richard."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Driver enviado a Google Play y Merchant probado en un teléfono real",
+      "texto": "Driver 0.1.192 se envió a Google Play con el visto bueno del auditor de tiendas. En la prueba con un teléfono real se comprobó la recarga de saldo con captura de punta a punta. En Merchant, el pedido nuevo ahora aparece arriba sin deslizar y cancelar un pedido pide una segunda pantalla de confirmación. Además, un dato mal escrito ya no muestra un mensaje en inglés en ninguna app. Todo está publicado en el servidor; Merchant espera el visto bueno para ir a la tienda."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Camila: el salto a problemas repetidos quedó investigado y espera autorización",
+      "texto": "Se estudió cómo descubren los problemas repetidos y aprenden de las respuestas del equipo cuatro grandes del software de soporte: todos piden que una persona apruebe la respuesta antes de usarla. Quedó la ficha con su evidencia y un borrador del módulo. El dueño del módulo de Camila contestó que es una función nueva y puede esperar a la versión estable, así que no se programó. Quedó anotado en la lista de después de la 1.0, con las trece correcciones que el dueño exige antes de construirlo."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Driver probado en un teléfono real: se encontró y se arregló un corte del rastreo",
+      "texto": "Se probó el Driver optimizado en un Xiaomi de pruebas. Abre, se conecta, manda la ubicación con la pantalla apagada y muestra la oferta con el teléfono bloqueado, con su sonido. La prueba destapó un fallo que no era del optimizador: a los diecinueve minutos, la copia de seguridad automática de Android cerraba Driver y el conductor quedaba conectado sin ubicación. Ya está arreglado en Driver y en Merchant, y comprobado en el mismo teléfono. Además, en Xiaomi la tarjeta de batería ahora guía el permiso para ver la oferta con el teléfono bloqueado. Las dos ramas van en el próximo tren; todavía no están en la tienda."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Conductores de El Vigía que no lograban conectarse: arreglado y en vivo",
+      "texto": "Un conductor aprobado veía en rojo «Tienes Comida apagado» y no podía conectarse. La causa era del servidor: al desconectarse, la app dejaba todos sus servicios apagados y el servidor exigía uno encendido antes de dejarlo entrar. Había nueve conductores aprobados de El Vigía en esa trampa. El arreglo está publicado en producción y sirve con la app ya instalada. Además, cada rechazo al conectarse guarda ahora su motivo exacto."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Valencia: la caja de la gerencia ya tiene fondo y los retiros se pueden pagar",
+      "texto": "En Valencia los bolívares para pagar retiros los pone la gerencia de su propia cuenta, y el sistema no dejaba anotarlos sin un comprobante de Divoox. Se publicó de emergencia el cambio que permite anotar ese fondo propio, separado del dinero de Divoox. Ya en vivo, se anotaron cien mil bolívares una sola vez en la caja de la gerencia de Valencia, con su constancia interna. Se comprobó el saldo, el historial con una sola fila y que la constancia abre. Los seis retiros que esperaban ya se pueden pagar desde el panel de la gerencia."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Driver cumple la optimización que pide Google y suma el zoom mientras espera",
+      "texto": "Google Play avisó que Driver debe salir optimizado antes de febrero. Se encendió el optimizador de Android y se probó en el emulador un viaje completo: entrar, conectarse, mapa, oferta con sonido, llamada, billetera y cámara. La prueba encontró y arregló una pieza que el optimizador quitaba y que revive la ubicación con la app cerrada. Además, los botones para acercar y alejar el mapa ahora salen también mientras el conductor espera una carrera, con su guía y sus capturas en español e inglés. Todo está en su rama, entregado al tren. La app de comercios quedó con el mismo optimizador en una rama aparte. Falta la prueba en un teléfono real antes de la tienda. Todos los países."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Conductor de El Vigía que no lograba trabajar: su cuenta está sana",
+      "texto": "Se revisó la cuenta de un conductor aprobado de El Vigía que pedía ayuda. Su cuenta, sus papeles, su vehículo y su saldo de regalo están en regla, y entra a la app con la versión nueva. No se ha conectado desde que lo aprobaron. De paso se cerró un hueco: cuando el servidor le dice que no al conectarse, ahora queda anotado el motivo exacto. Ese arreglo está en su rama y va en el próximo tren; todavía no está en vivo."
+    },
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Quien tiene sus papeles aprobados sigue recibiendo viajes",
+      "texto": "Está en vivo el arreglo para que un conductor con todos sus papeles aprobados no salga del reparto al vencer su plazo. También entró el cuidado del traspaso de ganancias a saldo, y Richard aprobó que la caja de Valencia se cargue sin captura, solo allá; eso todavía no está en vivo."
+    },
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Camila contesta por WhatsApp y correo sin pedir permiso",
+      "texto": "Está en vivo. Incluye a quienes antes habían dicho que no. En el chat de la web, esas personas todavía reciben el aviso de que les responderá una persona; el cambio que lo resuelve ya está construido y sale en uno de los próximos trenes."
+    },
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Los papeles aprobados habilitarán solos al conductor",
+      "texto": "Al vencer el plazo de 30 días, quien tenía todo aprobado podía dejar de recibir viajes porque faltaba un paso que se hacía a mano. Le habría pasado a 137 conductores de aquí a finales de enero. El arreglo está construido y en revisión; todavía no está en vivo."
+    },
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Camila no volverá a decir que una ciudad abierta está cerrada",
+      "texto": "A varios conductores de Valencia les dijo que la ciudad no estaba abierta, y sí lo está. El arreglo está construido; la revisión pidió una corrección para no tocar el resto del mensaje. Todavía no está en vivo."
+    },
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Aceptar un viaje desde Avisos ya abre el viaje",
+      "texto": "Con la pantalla de Avisos abierta, aceptar un viaje dejaba al conductor ahí. Ahora la app lo lleva al mapa del viaje. Está comprobado en un emulador y va en la próxima versión de Driver, que todavía no está en Google Play. También quedó en vivo una segunda comparación para las fotos de cara dudosas; por ahora solo observa."
+    },
+    {
+      "fecha": "2026-12-23",
+      "titulo": "El servidor de Driver ya está listo para los viajes sin internet",
+      "texto": "Se probó en un emulador un viaje completo sin señal: la llegada, el inicio y el final quedan guardados en el teléfono y se envían al volver la conexión. La parte del servidor ya está en vivo; la app nueva todavía no está en Google Play."
+    },
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Tres cargos por cancelar quedaron perdonados",
+      "texto": "Eran personas que esperaron mucho o se quejaron del servicio. Ya no deben nada y se les avisó."
+    },
+    {
+      "fecha": "2026-12-23",
+      "titulo": "27 personas con preguntas pendientes ya tienen respuesta",
+      "texto": "El equipo revisó el caso de cada una y le contestó: por qué no le entraban viajes, cuánto cuesta un viaje, cómo se paga y qué pasó con su viaje. Las lecciones quedaron anotadas para que Camila las aprenda."
+    },
     {
       "fecha": "2026-12-23",
       "titulo": "Camila contestará a todos sin preguntas previas",
@@ -1843,6 +2029,12 @@
   ],
   "incidencias": [
     {
+      "fecha": "2026-12-23",
+      "titulo": "La lectura automática del comprobante de pago móvil falla en Driver",
+      "estado": "en-curso",
+      "texto": "La app no logra leer la foto del comprobante. El conductor puede escribir los datos a mano y recargar igual. La próxima versión dirá la causa exacta y se probará en un teléfono antes de salir."
+    },
+    {
       "fecha": "2026-11-16",
       "titulo": "Las publicaciones se frenaron unas horas por el peso del sitio",
       "estado": "resuelto",
@@ -2002,5 +2194,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 55
+  "siguienteProgreso": 67
 }

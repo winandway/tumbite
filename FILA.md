@@ -17,6 +17,39 @@
 - [x] [para: desarrollador] C-VERSION-SOLA devuelto en 5e78726194 (todos los países): corte a pasajero sin token de avisos, programado vencido que traba la mínima, mínima manual revertida e instalación de cero que sí cuenta (`apps/servidor/src/rutas/versionesApp.ts`).
 - [x] [para: desarrollador] C-FLEX-NUMERO-VERAZ (todos los países · Docs) — hecho en 764c85026c: quitar «sin que ninguno vea el número del otro» / «without either of you seeing the other’s number» de las guías de Flex en guias.ts (líneas 328, 4151, 7409, 11189) y de docsPublicos.ts, y ampliar el candado para que esa frase salga en rojo.
 
+## Cupo de correo nacional devuelto (24 dic 2026, C-CORREO-CUPO-NACIONAL) — Venezuela · rama `fase-pendientes-corte-25dic`
+
+- [x] [para: desarrollador] `apps/servidor/src/correosPerdidos.ts:174`: leer el cupo del día en la central (`env.DB_CENTRAL ?? db`); hoy en un estado la lee vacía y reenvía aunque el país pase del 50 %. Con su prueba en rojo.
+- [x] [para: desarrollador] `apps/servidor/src/correoCupo.test.ts:279`: faltan pruebas desde un estado para el envío contado (`correo.ts:518`) y el corte 429, indispensable y normal (`correo.ts:471`). Corregir además el «Por qué» del papel y de `docs/candados/C-CORREO-CUPO-NACIONAL.md` (el reloj de cada estado sí miraba su fila). Después, nueva revisión del dueño.
+- [x] [para: desarrollador] `apps/servidor/src/correoCupo.test.ts`: antes del primer corte, probar desde un estado el 429 de un correo indispensable (`correo.ts:484`); hoy solo se prueba el normal. No frena la firma.
+
+## Lo pedido de nuevo que no se cierra (revisor de calidad, 25 dic) — todos los países
+
+- [ ] [para: desarrollador] Subir la licencia desde el perfil (`rutas/conductorPapeles.ts`, POST /conductor/papeles) y la cédula o la cara por la ruta vieja (`rutas/kyc.ts`, /kyc/foto/:pieza) no llaman a `cumplirPedidos`; tampoco lo cierran `decidirKyc` ni `decidirDocumentoVehiculo` al aprobar. El pedido queda abierto y el conductor puede quedar en pausa aunque ya cumplió. Además, tocar un aviso de tipo «papeles» en Driver (`apps/repartidor/src/Inicio.tsx`) no abre la pantalla de papeles. Módulos congelados: pasa por su dueño.
+
+## Devuelto por revisor-calidad el 24 dic · C-DOCUMENTOS-ESPERANDO (todos los países)
+
+- [x] [para: desarrollador] C-DOCUMENTOS-ESPERANDO devuelto (09feebf9f5e): documentosEsperando.ts debe contar y avisar con el mismo criterio de la cola (foto en «repetir», pedido por pieza, vehículo rechazado) y el correo debe mandar a la pestaña correcta («Cuentas nuevas» o «Documentos por revisar»), cada arreglo con su prueba en rojo.
+- [x] [para: desarrollador] C-DOCUMENTOS-ESPERANDO devuelto otra vez (73d5c69c08a), en apps/servidor/src/documentosEsperando.ts, cada uno con su prueba en rojo: (1) la marca `id|que|en` ya guardada vuelve a entrar al lote a los 7 días y 40 de ellas tapan a los demás (líneas 193-207); (2) `vistos` se marca antes de mirar los 30 días y quien tiene algo viejo y algo reciente nunca recibe aviso (líneas 193-197); (3) «No tienes que enviar nada más» sale aunque tenga otra pieza pedida o le falte algo (líneas 124-136 y 210).
+
+## Devuelto por revisor-calidad el 24 dic (commit 7cfd1a76df2)
+
+- [x] (ad2c5a6f055) [para: desarrollador] Camila, atajos repetidos (todos los países): segunda vuelta (4073f19d216): botón en inglés «Cancel ride», línea de «Emergencia», código del viaje fuera del atajo, viaje programado o fijo fuera de cancelar.
+
+## Auditoría de ubicación del 25 dic 2026 (Driver Android, todos los países)
+
+Detalle en `docs/investigaciones-rea/2026-12-24-ubicacion-que-no-se-pierde.md`, sección 9. Van en la próxima versión de Driver, con prueba en rojo cada uno.
+
+- [x] Sesión ilegible no apaga el rastreo (distinguir «sin token» de «no pude leer»).
+- [x] `iniciarUbicacionFondo`: mirar `AppState` justo antes de detener, candado y reintento.
+- [x] Reloj adelantado: `lecturaVieja` no cuenta como enviado y a la tercera se usa la hora de recepción (C-RASTREO-FIRME).
+- [ ] Reloj adelantado: avisarle al conductor que la hora de su teléfono está mal, y probarlo en teléfono real.
+- [ ] Tope del envío en fondo por debajo de 15 s.
+- [ ] El pulso vuelve a pedir ubicaciones y guarda el resultado.
+- [x] La cola suelta el lote también con 400 y 413.
+- [ ] Cartel «Tu ubicación no se está actualizando»: decir la causa real (batería, permiso) y llevar al ajuste.
+- [ ] Conexión bloqueada sin «Permitir todo el tiempo» y sin exención de batería; telemetría de cada corte.
+
 ## Prueba en teléfono real del 24 dic 2026 (Richard, Xiaomi de pruebas) — lo que quedó anotado [sesión: Driver R8]
 
 - [ ] [para: desarrollador] App del CLIENTE: repasarla en el teléfono real igual que Driver y Merchant (Richard, 24 dic: «no hemos revisado la aplicación de los clientes… lo dejamos pendiente para después»). Incluye apagar la copia de seguridad de Android si corta algo y medir R8.

@@ -32,6 +32,8 @@ export function crearAlmacenPruebas() {
         arrayBuffer: async () => new Blob([d.bytes]).arrayBuffer(),
         uploaded: d.subido,
         httpEtag: `"${clave.length}"`,
+        // Como el R2 real: el tipo y la caché con que se guardó.
+        httpMetadata: { contentType: d.tipo, cacheControl: d.cache },
         writeHttpMetadata(h: Headers) {
           if (d.tipo) h.set('content-type', d.tipo);
           if (d.cache) h.set('cache-control', d.cache);

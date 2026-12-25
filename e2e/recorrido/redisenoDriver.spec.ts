@@ -268,6 +268,12 @@ for (const idioma of ['es', 'en'] as const)
       sql(
         `INSERT INTO preferencias_servicio (conductor_id, servicio_id, activa) VALUES ('${c}', 'carro', 1)`,
       );
+      // Este conductor solo lleva Carro. Sin apagar Comida, un pedido que dejó otro recorrido en la misma
+      // ciudad le llega como oferta, y con una oferta de comida abierta el despacho no le manda la del
+      // viaje (un conductor, una oferta): la prueba esperaba «oferta-viaje» y veía la de la pizzería.
+      sql(
+        `INSERT OR REPLACE INTO preferencias_servicio (conductor_id, servicio_id, activa) VALUES ('${c}', 'comida', 0)`,
+      );
 
       const { ctx, p } = await abrir(browser, t, idioma, { token: cond.token, id: c });
       await p.goto('/driver');

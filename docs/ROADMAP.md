@@ -168,3 +168,16 @@ cada pedido, APIs y costos, alarmas y fases. Resumen del orden:
 ## Segunda prueba en la calle — ver `docs/PLAN-DE-PRUEBA-EN-CALLE.md`
 
 La primera prueba (11–12 oct) dio por probada la pasarela de pago: el cobro real entró, el pedido se marcó pagado y salieron los correos. La segunda prueba es el circuito completo: pedido, restaurante y repartidor en bicicleta con el mapa, siguiendo el plan escrito.
+
+## Ensayo internacional del 20 de diciembre de 2026
+
+El paso 3 queda abierto. [Resultados y condiciones](ESTADO-PRE-MIGRACION.md) y [piloto colombiano](PILOTO-SANTA-MARTA.md). Producción observada en 899e5ae. Ensayo 15440ce sobre b7b4427, sin integrar ce2c3c9. La sesión de Valencia controla sus propias entregas.
+
+1. Verificar publicación aislada, enlaces, revocación y recuperación entre cuentas. No abrir Colombia.
+2. Cotejar metadatos y UUID de las 25 celdas antes de prepararlas. Conciliar 15 discrepancias sin marca de prueba en Carabobo.
+3. Revisar en operación dos no elegibles, 14 tickets sin primera respuesta, cinco en seguimiento y un indicio de plazo documental. Revisar Turnstile, bandeja, tiempo real, recibos de avisos y fallos de Camila sin atribuirlos aún a capacidad.
+4. Medir con dispositivos de ensayo, restaurar en destino independiente y solicitar revisión antes de cualquier propuesta de corte.
+
+## Revisión del 22 de diciembre de 2026
+
+[Inventario de las tres cuentas y ensayos regionales](GERENCIA-EXPANSION-22DIC.md). Carabobo registra 18 diferencias sin marca de prueba. Continúa pendiente el corte.

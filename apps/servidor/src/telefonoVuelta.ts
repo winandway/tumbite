@@ -809,33 +809,28 @@ export async function comprobarCodigo(
    */
   { unico = true }: { unico?: boolean } = {},
 ) {
+  // C-INTENTO-RESERVADO: el intento se cuenta en la misma sentencia que comprueba el tope y la
+  // vigencia. Leer primero y sumar después dejaba que una ráfaga probara muchos más códigos.
   const f = await db
     .prepare(
-      `SELECT k.codigo_hash, k.intentos, k.telefono AS enviado_a, u.telefono AS actual,
-              k.creado_en > datetime('now', '-${MINUTOS_VIGENCIA} minutes') AS vigente
-         FROM codigos_telefono k JOIN usuarios u ON u.id = k.usuario_id WHERE k.usuario_id = ?`,
+      `UPDATE codigos_telefono SET intentos = intentos + 1
+        WHERE usuario_id = ? AND intentos < ?
+          AND creado_en > datetime('now', '-${MINUTOS_VIGENCIA} minutes')
+        RETURNING codigo_hash, telefono AS enviado_a`,
     )
-    .bind(usuarioId)
-    .first<{
-      codigo_hash: string;
-      intentos: number;
-      enviado_a: string;
-      actual: string | null;
-      vigente: number;
-    }>();
-  if (!f || !f.vigente || Number(f.intentos) >= MAX_INTENTOS)
-    throw new ErrorDatos('Ese código ya venció. Pide uno nuevo.', 'codigo', 409);
+    .bind(usuarioId, MAX_INTENTOS)
+    .first<{ codigo_hash: string; enviado_a: string }>();
+  if (!f) throw new ErrorDatos('Ese código ya venció. Pide uno nuevo.', 'codigo', 409);
   // C-CAMBIAR-CELULAR: el código vale solo para el número al que salió. Si el celular de la cuenta ya
   // es otro, ese código no confirma el nuevo (lo mismo que hace la confirmación por WhatsApp).
-  if (f.enviado_a !== (telefonoE164(f.actual) ?? ''))
+  const cuenta = await db
+    .prepare('SELECT telefono FROM usuarios WHERE id = ?')
+    .bind(usuarioId)
+    .first<{ telefono: string | null }>();
+  if (f.enviado_a !== (telefonoE164(cuenta?.telefono ?? null) ?? ''))
     throw new ErrorDatos('Ese código ya venció. Pide uno nuevo.', 'codigo', 409);
-  if ((await sha256(`${usuarioId}:${codigo}`)) !== f.codigo_hash) {
-    await db
-      .prepare('UPDATE codigos_telefono SET intentos = intentos + 1 WHERE usuario_id = ?')
-      .bind(usuarioId)
-      .run();
+  if ((await sha256(`${usuarioId}:${codigo}`)) !== f.codigo_hash)
     throw new ErrorDatos('El código no coincide. Revísalo e inténtalo otra vez.', 'codigo', 409);
-  }
   if (unico && (await numeroConfirmadoEnOtraCuenta(db, usuarioId))) {
     // El código queda gastado: no se confirma y la persona no puede reintentar con él.
     await db

@@ -37,6 +37,7 @@ import {
   fijarModoRastreo,
   fijarViajeRastreado,
   iniciarUbicacionFondo,
+  marcarLectura,
 } from './ubicacionFondo';
 import * as ImagePicker from 'expo-image-picker';
 import {
@@ -113,7 +114,6 @@ import {
   usaMillas,
   LATIDO_UBICACION_MS,
   cuerpoUbicacion,
-  marcarRecibida,
   apagarRastreoAlSalir,
   modoRastreoSiSeSabe,
   tocaMandarSegunModo,
@@ -1748,7 +1748,7 @@ export function Inicio() {
       }),
       (p) => {
         // Descontar también el tiempo en caché del sistema.
-        ultimaLectura.current = marcarRecibida(p);
+        ultimaLectura.current = marcarLectura(p);
         setAqui({ lat: p.coords.latitude, lng: p.coords.longitude });
         setCurso({ rumbo: p.coords.heading ?? null, velocidad: p.coords.speed ?? null });
         setPrecision(p.coords.accuracy ?? null);
@@ -1766,7 +1766,7 @@ export function Inicio() {
       void (async () => {
         // Si falla el GPS, conservar la hora de captura.
         const p =
-          (await ubicacionConLimite().then((x) => x && marcarRecibida(x))) ??
+          (await ubicacionConLimite().then((x) => x && marcarLectura(x))) ??
           ultimaLectura.current ??
           (await Location.getLastKnownPositionAsync({ maxAge: 60000, requiredAccuracy: 100 }).catch(
             () => null,
@@ -1784,7 +1784,7 @@ export function Inicio() {
       void iniciarUbicacionFondo({ titulo: tg.fondo.titulo, cuerpo: tg.fondo.cuerpo });
       void (async () => {
         const p =
-          (await ubicacionConLimite().then((x) => x && marcarRecibida(x))) ?? ultimaLectura.current;
+          (await ubicacionConLimite().then((x) => x && marcarLectura(x))) ?? ultimaLectura.current;
         if (!vivo || !p) return;
         ultimaLectura.current = p;
         // C-MAPA-VUELVE-A-SEGUIR: el mapa también recibe la posición de ahora (no la de cuando salió).
@@ -2924,10 +2924,10 @@ export function Inicio() {
           alAceptar={() => {
             // C-OFERTA-SOBRE-BLOQUEO: encima del bloqueo, aceptar pide desbloquear en el mismo toque.
             if (sobreBloqueo()) pedirDesbloqueo();
-            void accionViaje(`/datos/conductor/operaciones/${ofertaViaje.operacionId}/aceptar`);
+            return accionViaje(`/datos/conductor/operaciones/${ofertaViaje.operacionId}/aceptar`);
           }}
           alRechazar={() =>
-            void accionViaje(`/datos/conductor/operaciones/${ofertaViaje.operacionId}/rechazar`)
+            accionViaje(`/datos/conductor/operaciones/${ofertaViaje.operacionId}/rechazar`)
           }
           alVencer={() => vencer(claveOferta(ofertaViaje))}
         />
@@ -2939,9 +2939,9 @@ export function Inicio() {
           idioma={idioma}
           alAceptar={() => {
             if (sobreBloqueo()) pedirDesbloqueo();
-            void accion(`/datos/repartidor/ofertas/${ofertaComida.id}/aceptar`);
+            return accion(`/datos/repartidor/ofertas/${ofertaComida.id}/aceptar`);
           }}
-          alRechazar={() => void accion(`/datos/repartidor/ofertas/${ofertaComida.id}/rechazar`)}
+          alRechazar={() => accion(`/datos/repartidor/ofertas/${ofertaComida.id}/rechazar`)}
           alVencer={() => vencer(claveOfertaComida(ofertaComida))}
         />
       ) : null}

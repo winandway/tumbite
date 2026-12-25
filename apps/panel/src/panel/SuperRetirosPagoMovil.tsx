@@ -263,7 +263,13 @@ export function SuperRetirosPagoMovil({ idioma }: { idioma: Idioma }) {
                       </button>
                     ) : null}
                     {captura?.id === r.id ? (
-                      <img className="super-rpm-captura" src={captura.imagen} alt={t.captura} />
+                      <img
+                        loading="lazy"
+                        decoding="async"
+                        className="super-rpm-captura"
+                        src={captura.imagen}
+                        alt={t.captura}
+                      />
                     ) : null}
                   </td>
                   <td>

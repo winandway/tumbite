@@ -484,7 +484,9 @@ export function CasillaFoto({
     <div className={`registrar-foto${conError ? ' con-error' : ''}`}>
       <span>{etiqueta}</span>
       {ayuda ? <small className="registrar-foto-ayuda">{ayuda}</small> : null}
-      <div className="registrar-foto-vista">{vista && <img src={vista} alt={etiqueta} />}</div>
+      <div className="registrar-foto-vista">
+        {vista && <img loading="lazy" decoding="async" src={vista} alt={etiqueta} />}
+      </div>
       <div className="fila-botones">
         <button type="button" className="boton secundario" onClick={() => entrada.current?.click()}>
           {archivo ? textos.cambiar : textos.elegir}

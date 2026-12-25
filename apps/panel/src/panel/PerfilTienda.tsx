@@ -328,7 +328,7 @@ function FotoProducto({
 function LogoTienda({ logo, nombre }: { logo: string | null | undefined; nombre: string }) {
   const [roto, setRoto] = useState(false);
   return logo && !roto ? (
-    <img src={logo} alt={nombre} onError={() => setRoto(true)} />
+    <img loading="lazy" decoding="async" src={logo} alt={nombre} onError={() => setRoto(true)} />
   ) : (
     <span>{iniciales(nombre)}</span>
   );
