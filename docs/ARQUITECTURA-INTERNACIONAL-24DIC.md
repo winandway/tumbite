@@ -108,27 +108,35 @@ ni falta un centavo.
 - Ensayo ampliado sobre el esquema vigente: respaldo de 540 tablas, pasa.
 - Conjunto de mudanza, celdas, réplica y territorios: 12 archivos, 96 pruebas, todas pasan.
 
-### 4.5 Pendiente antes de un corte real
+### 4.5 Pendientes antes de un corte real: cerrados el 25 dic
 
-Estas tablas se quedan en la central, pero alguna ruta atendida en un estado todavía las lee o las
-escribe en su propia base. Hay que apuntar ese código a la central antes de encender un estado real:
+Todo lo de esta lista quedó cerrado en la rama `fase-pendientes-corte-25dic`, cada punto con su prueba
+vista en rojo y su candado. Son pruebas LOCALES con bases en memoria y datos sintéticos; ninguna cuenta
+real se movió y ningún estado está encendido.
 
-- (Cerrado esta noche, C-ANUNCIOS-TOPE-NACIONAL) `anuncios_estado` y `anuncios_alcance` ya se leen
-  siempre de la central.
-- `correo_cuentas` y `correos_aplazados`: el cupo de correo se contaría por estado.
-- `auditoria_admin`: dos piezas la usan como marca de «ya hecho» desde cualquier base.
-- `saldo_cargas_masivas` y `tandas_verificar_celular`: lanzadas en la central no alcanzan a las
-  cuentas ya mudadas.
-- `casos_dinero` y `revision_gerencia`: bandejas del equipo; comprobar que solo se abren en la central.
-- `medidor_bases`: mediría todas las bases desde cada estado.
-- La aprobación de una encuesta de tabulador por el Gerente escribe en un catálogo global desde su
-  estado; la réplica lo borraría. El enlace público de votación entra sin sesión por la central.
-- Los problemas repetidos de Camila (entraron a main el 24 dic) quedan en la central. Antes de
-  encender un estado, su dueño debe confirmar que Camila lee la solución aprobada desde la central
-  cuando atiende a una persona de ese estado.
-- (Cerrado esta noche) Los usos diarios del modo destino que fija el equipo ya llegan a cada estado.
-- El reloj de la central sigue corriendo durante un corte: el corte real se hace fuera de la hora
-  de cobros y copias. Falta comprobar en las tres apps que el aviso `estado_en_corte` se muestra bien.
+- Cupo de correo: uno para todo el país, contado en la central (C-CORREO-CUPO-NACIONAL).
+- Bitácora usada como marca: las cuatro marcas que el código vuelve a leer viajan con la cuenta
+  (C-MARCAS-VIAJAN-CON-LA-CUENTA).
+- **Hallazgo grave, cerrado:** en una reversión, las filas numeradas del estado pisaban filas de otras
+  personas en la central y la verificación lo daba por bueno. Cada estado numera ahora en su propia
+  ventana y las tablas sin contador vuelven por contenido (C-NUMERACION-POR-ESTADO).
+- Tanda de «confirma tu celular»: la lanzada en la central corre y se para en cada estado
+  (C-TANDA-LLEGA-AL-ESTADO). El regalo masivo ya iba ciudad por ciudad a la base de su ciudad
+  (C-EQUIPO-EN-LA-BASE-DE-LA-CUENTA): comprobado, sin cambio.
+- Casos de dinero: su seguimiento viaja con el caso (C-CASOS-DE-DINERO-VIAJAN). La revisión de Gerencia
+  sale de las tablas de Camila, que viven en la central: sin cambio.
+- Medidor de bases: mide solo en la vuelta de la central (C-MEDIDOR-SOLO-EN-LA-CENTRAL).
+- Encuesta del tabulador: lo aprobado queda en la central y el enlace de votar encuentra la encuesta
+  (C-ENCUESTA-DESDE-EL-ESTADO).
+- Aviso de corte: las apps ya mostraban la frase amable y conservaban lo pendiente; ahora además lo
+  reconocen como pasajero (C-CORTE-AVISO-AMABLE). El tono gris llega con la próxima compilación.
+
+Sigue abierto, y no es de esta sesión:
+
+- Problemas repetidos de Camila: su dueño debe confirmar que lee la solución aprobada desde la central.
+- Falta comprobar en una base REAL de la nube que el contador interno de numeración se deja escribir.
+  Es el primer paso del ensayo remoto, que espera el acceso de lectura (Progreso 60).
+- El corte real se hace fuera de la hora de cobros y copias: el reloj de la central sigue corriendo.
 
 ### 4.6 Procedimiento por estado (repetible para los 25)
 

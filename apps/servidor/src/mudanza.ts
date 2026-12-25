@@ -1,4 +1,5 @@
 import { sha256 } from './cripto';
+import { TERRITORIOS_VE } from '@tumbite/compartido';
 import { type Celda, celdaDeZona } from './celdas';
 import { asegurarEsquema } from './esquema';
 import { copiarEsquemaDeLaCentral } from './esquemaCelda';
@@ -219,6 +220,8 @@ export const CONFIG_GLOBAL: readonly RegExp[] = [
   /^flota_cobro_semanal$/,
   /^ganar_por_tiempo$/,
   /^llamada_(app|numero)_paises$/,
+  // C-TANDA-LLEGA-AL-ESTADO: el interruptor y el ritmo de la tanda de «confirma tu celular».
+  /^verificar_celular_masivo$/,
   // C-CONFIG-LLEGA-AL-ESTADO: los usos diarios del modo destino que fija el equipo por país.
   /^modo_destino_usos:/,
   /^oferta_radio$/,
@@ -744,6 +747,295 @@ export async function escribirFilas(
   return escritas;
 }
 
+/**
+ * C-NUMERACION-POR-ESTADO (25 dic 2026) — Venezuela. Las tablas que numeran sus filas solas seguían la
+ * MISMA cuenta en la central y en el estado: al devolver un estado, su fila N pisaba la fila N de otra
+ * persona en la central y la verificación lo daba por bueno (comparaba la fila recién pisada).
+ *
+ *  - Con AUTOINCREMENT: cada estado numera en su propia ventana, lejos de la central y de los demás:
+ *    generación × 10^12 + número del estado × 10^10. La generación sube en cada reversión, para que un
+ *    estado que vuelve a salir numere por encima de todo lo que ya volvió a la central.
+ *  - Sin AUTOINCREMENT (a propósito, para no escribir el contador): su número no significa nada y nadie
+ *    lo nombra. En la reversión esas filas vuelven por su CONTENIDO, con el número que les dé la central.
+ */
+export const VENTANA_POR_ESTADO = 10_000_000_000;
+export const VENTANA_POR_GENERACION = 1_000_000_000_000;
+export const CLAVE_GENERACION = 'mudanza_generacion';
+
+/** El número fijo de cada estado: la letra oficial del territorio (A = 1 … Z = 26). Otros países, aparte. */
+export function numeroDeLaCelda(celda: string): number {
+  const t = TERRITORIOS_VE.find((x) => x.celda === celda);
+  if (t) return t.iso.charCodeAt(0) - 64;
+  if (celda === 'US') return 40;
+  throw new Error(`Sin número de numeración para la base ${celda}`);
+}
+
+/** Tablas con llave de un solo número: las que llevan contador propio y las que no. */
+export async function tablasNumeradas(db: D1Database) {
+  const { results } = await db
+    .prepare(
+      `SELECT name, sql FROM sqlite_master WHERE type = 'table' AND sql IS NOT NULL
+         AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'`,
+    )
+    .all<{ name: string; sql: string }>();
+  const conContador = new Set<string>();
+  const sinContador = new Set<string>();
+  for (const { name, sql } of results) {
+    const plano = sql.replace(/\s+/g, ' ').toUpperCase();
+    if (plano.includes('INTEGER PRIMARY KEY AUTOINCREMENT')) conContador.add(name);
+    else if (plano.includes('INTEGER PRIMARY KEY')) sinContador.add(name);
+  }
+  return { conContador, sinContador };
+}
+
+async function generacion(central: D1Database): Promise<number> {
+  const v = await central
+    .prepare('SELECT valor FROM config WHERE clave = ?')
+    .bind(CLAVE_GENERACION)
+    .first<string>('valor');
+  return Number(v ?? 0) || 0;
+}
+
+/** Deja el contador de cada tabla del estado en su ventana. Nunca lo baja; repetirlo no cambia nada. */
+export async function reservarNumeracion(central: D1Database, base: D1Database, celda: string) {
+  const desde =
+    (await generacion(central)) * VENTANA_POR_GENERACION +
+    numeroDeLaCelda(celda) * VENTANA_POR_ESTADO;
+  const { conContador } = await tablasNumeradas(base);
+  const nombres = [...conContador];
+  for (let i = 0; i < nombres.length; i += 40)
+    await base.batch(
+      nombres
+        .slice(i, i + 40)
+        .flatMap((n) => [
+          base
+            .prepare('UPDATE sqlite_sequence SET seq = ?1 WHERE name = ?2 AND seq < ?1')
+            .bind(desde, n),
+          base
+            .prepare(
+              'INSERT INTO sqlite_sequence (name, seq) SELECT ?2, ?1 WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = ?2)',
+            )
+            .bind(desde, n),
+        ]),
+    );
+  return desde;
+}
+
+const sinLlave = (t: Tabla) => t.columnas.filter((c) => !t.llave.includes(c));
+const igualPorContenido = (t: Tabla) =>
+  sinLlave(t)
+    .map(
+      (c) =>
+        `x.${comillas(c)} IS json_extract(v.value, '${`$.${JSON.stringify(c)}`.replace(/'/g, "''")}')`,
+    )
+    .join(' AND ');
+
+/** Escribe por contenido (sin su número) las filas que el destino todavía no tiene. */
+export async function escribirPorContenido(
+  destino: D1Database,
+  t: Tabla,
+  filas: Record<string, unknown>[],
+) {
+  const cols = sinLlave(t);
+  for (let i = 0; i < filas.length; i += FILAS_POR_TANDA)
+    await destino
+      .prepare(
+        `INSERT INTO ${comillas(t.nombre)} (${cols.map(comillas).join(', ')})
+         SELECT ${cols.map((c) => `json_extract(v.value, '${`$.${JSON.stringify(c)}`.replace(/'/g, "''")}')`).join(', ')}
+           FROM json_each(?) v
+          WHERE NOT EXISTS (SELECT 1 FROM ${comillas(t.nombre)} x WHERE ${igualPorContenido(t)})`,
+      )
+      .bind(JSON.stringify(filas.slice(i, i + FILAS_POR_TANDA)))
+      .run();
+}
+
+/** Las llaves del origen cuyo contenido no está en el destino. */
+export async function faltanPorContenido(
+  origen: D1Database,
+  destino: D1Database,
+  t: Tabla,
+  llaves: string[],
+) {
+  const filas = await leerFilas(origen, t, llaves);
+  const malas: string[] = [];
+  for (let i = 0; i < filas.length; i += FILAS_POR_TANDA) {
+    const parte = filas.slice(i, i + FILAS_POR_TANDA);
+    const { results } = await destino
+      .prepare(
+        `SELECT v.key AS i FROM json_each(?) v
+          WHERE NOT EXISTS (SELECT 1 FROM ${comillas(t.nombre)} x WHERE ${igualPorContenido(t)})`,
+      )
+      .bind(JSON.stringify(parte))
+      .all<{ i: number }>();
+    for (const r of results) malas.push(llaveFila(t, parte[Number(r.i)]!));
+  }
+  return malas;
+}
+
+/**
+ * C-MARCAS-VIAJAN-CON-LA-CUENTA (25 dic 2026) — Venezuela. La bitácora del equipo se queda en la base
+ * que la escribió, pero unas pocas anotaciones son además una MARCA que el código vuelve a leer en la
+ * base de la cuenta: «a esta persona la mira una persona, no el robot», «esta constancia ya se usó para
+ * un fondo», «este traspaso ya se devolvió». Sin copiarlas, al mudar un estado el robot volvía a decidir
+ * solo a quien el equipo corrigió y una constancia vieja se podía usar otra vez.
+ */
+export const MARCAS_DE_BITACORA: readonly string[] = [
+  'kyc.corrige_robot',
+  'agente.fondo_bs.fondo',
+  'agente.fondo_bs.pedir_firma',
+  'conductor.devolver_a_ganancias',
+];
+
+type Marca = {
+  actor_id: string;
+  accion: string;
+  objeto: string;
+  antes_json: string | null;
+  despues_json: string | null;
+  creado_en: string;
+};
+
+/** Copia al destino las marcas de las cuentas mudadas que todavía no tiene. Repetirla no duplica. */
+export async function copiarMarcasDeBitacora(
+  origen: D1Database,
+  destino: D1Database,
+  cuentas: string[],
+  /**
+   * En la ida: la copia queda anotada como reflejo en el estado, para que una reversión no la devuelva
+   * a la central como si fuera una anotación nueva (la central ya tiene la suya).
+   */
+  comoReflejo = false,
+): Promise<number> {
+  const acciones = JSON.stringify(MARCAS_DE_BITACORA);
+  let copiadas = 0;
+  for (let i = 0; i < cuentas.length; i += 200) {
+    const parte = JSON.stringify(cuentas.slice(i, i + 200));
+    const { results: marcas } = await origen
+      .prepare(
+        `SELECT a.actor_id, a.accion, a.objeto, a.antes_json, a.despues_json, a.creado_en
+           FROM auditoria_admin a, json_each(?1) c
+          WHERE a.accion IN (SELECT value FROM json_each(?2))
+            AND (a.objeto = 'usuario:' || c.value OR a.objeto = 'agente:' || c.value
+                 OR a.objeto LIKE c.value || ':%')
+          ORDER BY a.id`,
+      )
+      .bind(parte, acciones)
+      .all<Marca>();
+    if (!marcas.length) continue;
+    // Quien la firmó tiene que existir en el destino (la bitácora lo nombra): viaja como reflejo.
+    const tablas = await leerTablas(origen);
+    const usuarios = tablas.get('usuarios');
+    const actores = [...new Set(marcas.map((m) => m.actor_id))];
+    if (usuarios)
+      await escribirFilas(destino, usuarios, await leerFilas(origen, usuarios, actores), true);
+    const r = await destino
+      .prepare(
+        `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json, creado_en)
+         SELECT json_extract(value, '$.actor_id'), json_extract(value, '$.accion'),
+                json_extract(value, '$.objeto'), json_extract(value, '$.antes_json'),
+                json_extract(value, '$.despues_json'), json_extract(value, '$.creado_en')
+           FROM json_each(?) m
+          WHERE NOT EXISTS (SELECT 1 FROM auditoria_admin x
+                             WHERE x.accion = json_extract(m.value, '$.accion')
+                               AND x.objeto = json_extract(m.value, '$.objeto')
+                               AND x.creado_en = json_extract(m.value, '$.creado_en'))
+         RETURNING id`,
+      )
+      .bind(JSON.stringify(marcas))
+      .all<{ id: number }>();
+    if (comoReflejo && r.results.length)
+      await destino
+        .prepare(
+          "INSERT OR IGNORE INTO filas_reflejo (tabla, llave) SELECT 'auditoria_admin', value FROM json_each(?)",
+        )
+        .bind(JSON.stringify(r.results.map((x) => String(x.id))))
+        .run();
+    copiadas += r.results.length;
+  }
+  return copiadas;
+}
+
+/**
+ * C-CASOS-DE-DINERO-VIAJAN (25 dic 2026) — Venezuela. Los casos de la bandeja de dinero salen de los
+ * datos (pedido, incidencia, disputa, recarga) y su seguimiento (estado, responsable, notas) se guarda
+ * aparte, con la clave «tipo:id». En la ida ese seguimiento viaja con las filas mudadas; las notas quedan
+ * como reflejo (la central ya tiene las suyas) y el estado vuelve solo en la reversión.
+ */
+export const TABLAS_CON_CASO_DE_DINERO = ['pedidos', 'incidencias_dinero', 'disputas', 'recargas'];
+
+export async function copiarCasosDeDinero(
+  origen: D1Database,
+  destino: D1Database,
+  mudar: Plan['mudar'],
+): Promise<number> {
+  const ids = TABLAS_CON_CASO_DE_DINERO.flatMap((t) => campo(mudar, t) ?? []);
+  const tablas = await leerTablas(origen);
+  const usuarios = tablas.get('usuarios');
+  let copiados = 0;
+  for (let i = 0; i < ids.length; i += 500) {
+    const parte = JSON.stringify(ids.slice(i, i + 500));
+    const mios = "substr(clave, instr(clave, ':') + 1) IN (SELECT value FROM json_each(?))";
+    const [casos, notas] = await Promise.all([
+      origen
+        .prepare(
+          `SELECT clave, estado, responsable_id, actualizado_en FROM casos_dinero WHERE ${mios}`,
+        )
+        .bind(parte)
+        .all<Record<string, unknown>>(),
+      origen
+        .prepare(
+          `SELECT clave, accion, nota, autor_id, idempotencia, creado_en FROM casos_dinero_historial WHERE ${mios} ORDER BY id`,
+        )
+        .bind(parte)
+        .all<Record<string, unknown>>(),
+    ]);
+    if (!casos.results.length && !notas.results.length) continue;
+    const personas = [
+      ...new Set(
+        [
+          ...casos.results.map((c) => c.responsable_id),
+          ...notas.results.map((n) => n.autor_id),
+        ].filter((x): x is string => typeof x === 'string' && x.length > 0),
+      ),
+    ];
+    if (usuarios && personas.length)
+      await escribirFilas(destino, usuarios, await leerFilas(origen, usuarios, personas), true);
+    if (casos.results.length)
+      await destino
+        .prepare(
+          `INSERT INTO casos_dinero (clave, estado, responsable_id, actualizado_en)
+           SELECT json_extract(value, '$.clave'), json_extract(value, '$.estado'),
+                  json_extract(value, '$.responsable_id'), json_extract(value, '$.actualizado_en')
+             FROM json_each(?) WHERE true
+           ON CONFLICT(clave) DO NOTHING`,
+        )
+        .bind(JSON.stringify(casos.results))
+        .run();
+    if (notas.results.length) {
+      const r = await destino
+        .prepare(
+          `INSERT INTO casos_dinero_historial (clave, accion, nota, autor_id, idempotencia, creado_en)
+           SELECT json_extract(value, '$.clave'), json_extract(value, '$.accion'), json_extract(value, '$.nota'),
+                  json_extract(value, '$.autor_id'), json_extract(value, '$.idempotencia'), json_extract(value, '$.creado_en')
+             FROM json_each(?) WHERE true
+           ON CONFLICT(idempotencia) DO NOTHING
+           RETURNING id`,
+        )
+        .bind(JSON.stringify(notas.results))
+        .all<{ id: number }>();
+      if (r.results.length)
+        await destino
+          .prepare(
+            "INSERT OR IGNORE INTO filas_reflejo (tabla, llave) SELECT 'casos_dinero_historial', value FROM json_each(?)",
+          )
+          .bind(JSON.stringify(r.results.map((x) => String(x.id))))
+          .run();
+    }
+    copiados += casos.results.length;
+  }
+  return copiados;
+}
+
 /** Huella de cada fila (llave → texto) para comparar las dos bases fila por fila. */
 export async function huellas(db: D1Database, t: Tabla, llaves: string[], sinClave = false) {
   const cols = t.columnas.filter(
@@ -1049,6 +1341,8 @@ export async function pasoDeMudanza(
   if (paso === 'plan') {
     // Antes que nada, el estado recibe lo global (zonas, tarifas, catálogos): lo que se copie lo nombra.
     if (sentido === 'ida') await replicarGlobales(bases.central, bases.celda);
+    // C-NUMERACION-POR-ESTADO: el estado numera en su ventana desde antes de recibir la primera fila.
+    if (sentido === 'ida') await reservarNumeracion(bases.central, bases.celda, celda);
     const plan = await planDeMudanza(origen, celda, sentido);
     const a: Avance = {
       celda,
@@ -1137,6 +1431,21 @@ export async function pasoDeMudanza(
           .bind(celda, JSON.stringify(cuentas.slice(i, i + 500)))
           .run();
     }
+    // C-NUMERACION-POR-ESTADO: en la ida, el contador del estado queda en su ventana después de copiar
+    // (las filas copiadas traen números bajos, de la central). En la vuelta sube la generación.
+    if (sentido === 'ida') await reservarNumeracion(bases.central, bases.celda, celda);
+    else
+      await bases.central
+        .prepare(
+          `INSERT INTO config (clave, valor) VALUES (?1, '1')
+           ON CONFLICT(clave) DO UPDATE SET valor = CAST(CAST(valor AS INTEGER) + 1 AS TEXT), actualizado_en = datetime('now')`,
+        )
+        .bind(CLAVE_GENERACION)
+        .run();
+    // C-MARCAS-VIAJAN-CON-LA-CUENTA: en los dos sentidos, antes de que el destino atienda a nadie.
+    await copiarMarcasDeBitacora(origen, destino, cuentas, sentido === 'ida');
+    // C-CASOS-DE-DINERO-VIAJAN: el seguimiento de cada caso llega antes de que el estado atienda.
+    if (sentido === 'ida' && a.plan) await copiarCasosDeDinero(origen, destino, a.plan.mudar);
     a.directorioListo = true;
     delete a.sesionesListas;
     a.hecho = true;
@@ -1228,6 +1537,9 @@ export async function pasoDeMudanza(
         .bind(JSON.stringify(cuentas.slice(i, i + 500)))
         .run();
   }
+  // C-NUMERACION-POR-ESTADO: en la vuelta, las tablas numeradas sin contador vuelven por su contenido.
+  const porContenido =
+    sentido === 'vuelta' ? (await tablasNumeradas(origen)).sinContador : new Set<string>();
   let presupuesto = FILAS_POR_PASO;
   while (a.tabla < orden.length && presupuesto > 0) {
     const nombre = orden[a.tabla]!;
@@ -1264,7 +1576,9 @@ export async function pasoDeMudanza(
           .bind(nombre, JSON.stringify(ajenas))
           .run();
       }
-      if (propias.length) {
+      if (propias.length && porContenido.has(nombre)) {
+        await escribirPorContenido(destino, comun, await leerFilas(origen, comun, propias));
+      } else if (propias.length) {
         await escribirFilas(destino, comun, await leerFilas(origen, comun, propias), false);
         // En la vuelta, una fila que en la central era reflejo vuelve a ser propia.
         await destino
@@ -1277,7 +1591,11 @@ export async function pasoDeMudanza(
       }
     } else if (paso === 'verificar') {
       const malas = [
-        ...(propias.length ? await compararFilas(origen, destino, comun, propias, false) : []),
+        ...(propias.length
+          ? porContenido.has(nombre)
+            ? await faltanPorContenido(origen, destino, comun, propias)
+            : await compararFilas(origen, destino, comun, propias, false)
+          : []),
         ...(ajenas.length ? await compararFilas(origen, destino, comun, ajenas, true) : []),
       ];
       if (malas.length)
