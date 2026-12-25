@@ -31,7 +31,14 @@ Revertir el commit 90e0bc440e8, o quitar solo el gancho de `correoEntrante.ts`: 
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: la respuesta de la gerencia cae en su caso y se contesta solo a ella; un extraño no lee nada y un correo normal con corchetes sigue a Camila.
+Qué puede romper: el gancho sale antes de los topes de Camila y bota los adjuntos; en una sonda, 25 correos seguidos produjeron 25 respuestas y la captura no se guardó.
+¿Puede esperar a la 1.0?: No, pero DEVUELTO y sin firma: no entra hasta corregir lo de abajo.
+
+Devuelto el 25 de diciembre. Las 83 pruebas de correo, casos y candidatos pasan, pero no cubren estos fallos:
+
+1. Sin freno en la entrada de casos (`casosSoporte/entrada.ts`, `recibirCorreoDeCaso`). No hay tope por caso, por persona, por día ni de ráfaga. Un autorespondedor sin cabeceras, o cualquiera que tenga la dirección `support+s…`, hace salir un correo a la gerencia por cada mensaje y gasta el cupo de correo. Además, por lectura del código (`casosSoporte/casos.ts`, `entradaDeGerente`), cada correo a un caso cerrado hace más de siete días abre otro caso nuevo.
+2. Adjuntos perdidos en silencio (`camila/correoEntrante.ts`, el gancho). No pasa `d.adjuntos`; responde «atendido», así que el correo tampoco va al buzón del equipo. La captura que se le pide a la gerencia desaparece y Camila contesta que la anotó.
+
+Cada arreglo necesita su prueba vista en rojo.
