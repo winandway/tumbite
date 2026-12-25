@@ -51,6 +51,8 @@ import { AsistentePapeles } from './papeles/AsistentePapeles';
 import { QueTeFalta } from './piezas/QueTeFalta';
 import { BajarApp } from './piezas/BajarApp';
 import { PedirBateria, usePedirBateria } from './piezas/PedirBateria';
+import { faltaParaConectar, type FaltaTelefono } from './piezas/bateriaLogica';
+import { asegurarUbicacionFondo, informarEstadoTelefono } from './permisosDeTrabajo';
 import { PedirPantallaCompleta, usePedirPantallaCompleta } from './piezas/PedirPantallaCompleta';
 import {
   limpiarAvisosAlAbrir,
@@ -459,6 +461,8 @@ const miles = (n: number, idioma: string) => {
 
 type Estado = {
   conectado: boolean;
+  /** C-CONEXION-CON-PERMISOS: `false` apaga la puerta de permisos. Un servidor viejo no lo manda. */
+  exigirPermisos?: boolean;
   /** C-SENAL-NO-DESCONECTA: lo desconectó el sistema (motivo real). Un servidor viejo no lo manda. */
   desconexion?: DesconexionAjena | null;
   /** C-MI-EQUIPO-A-LA-VISTA: es Gerente (lidera un equipo activo). Un servidor viejo no lo manda. */
@@ -536,6 +540,12 @@ const T = {
     conectar: 'Conectarme',
     desconectar: 'Desconectarme',
     sinUbicacion: 'Para recibir pedidos necesitamos tu ubicación mientras usas la app.',
+    sinUbicacionFondo:
+      'Para conectarte, la ubicación tiene que estar en «Permitir todo el tiempo». Sin eso tu teléfono deja de enviarla con la pantalla apagada y no te llegan viajes.',
+    sinBateria:
+      'Para conectarte, quita el ahorro de batería de Divoox Driver. Con el ahorro, tu teléfono cierra la app con la pantalla apagada y no te llegan viajes.',
+    darPermiso: 'Dar el permiso',
+    quitarAhorro: 'Quitar el ahorro de batería',
     buscandoUbicacion: 'Buscando tu ubicación…',
     ubicacionTarda:
       'No pudimos leer tu ubicación. Revisa que el GPS esté encendido y que Divoox tenga permiso de ubicación, y vuelve a intentar.',
@@ -688,6 +698,12 @@ const T = {
     conectar: 'Go online',
     desconectar: 'Go offline',
     sinUbicacion: 'To receive orders we need your location while you use the app.',
+    sinUbicacionFondo:
+      'To go online, location has to be set to “Allow all the time.” Without it your phone stops sending it when the screen is off and you don’t get requests.',
+    sinBateria:
+      'To go online, turn off battery saving for Divoox Driver. With it on, your phone closes the app when the screen is off and you don’t get requests.',
+    darPermiso: 'Give permission',
+    quitarAhorro: 'Turn off battery saving',
     buscandoUbicacion: 'Finding your location…',
     ubicacionTarda:
       'We couldn’t read your location. Make sure GPS is on and Divoox has location permission, then try again.',
@@ -2070,6 +2086,23 @@ export function Inicio() {
     return status === 'granted';
   }
 
+  /**
+   * C-CONEXION-CON-PERMISOS (25 dic 2026; todos los países, Android): no se conecta sin «Permitir todo
+   * el tiempo» ni con el ahorro de batería. Lo pide ahí mismo y devuelve lo que sigue faltando.
+   */
+  async function faltaDelTelefono(): Promise<FaltaTelefono | null> {
+    if (Platform.OS !== 'android' || estado?.exigirPermisos === false) return null;
+    const ubicFondo = await asegurarUbicacionFondo();
+    const bateriaLista = ubicFondo ? await bateria.exigir() : false;
+    return faltaParaConectar({
+      plataforma: Platform.OS,
+      exigir: estado?.exigirPermisos,
+      ubicFondo,
+      bateriaLista,
+    });
+  }
+  const textoDeFalta = (f: FaltaTelefono) => (f === 'bateria' ? t.sinBateria : t.sinUbicacionFondo);
+
   async function alternar() {
     if (cambiando) return;
     setError('');
@@ -2086,6 +2119,8 @@ export function Inicio() {
         return await cargar();
       }
       if (!(await permisoUbicacion())) return motivo(t.sinUbicacion, 'ubicacion');
+      const falta = await faltaDelTelefono();
+      if (falta) return motivo(textoDeFalta(falta), falta);
       const p = await ubicacionAlConectar();
       if (!p) return motivo(t.ubicacionTarda, 'ubicacion');
       const r = await api.pedir<{ conectado: boolean; cobertura?: string; avisoComida?: string }>(
@@ -2098,6 +2133,8 @@ export function Inicio() {
       else if (r.avisoComida) setAviso(r.avisoComida);
       // C-BATERIA-AL-CONECTAR: ya conectado, se revisa el ahorro de batería de Android.
       void bateria.revisar();
+      // C-ESTADO-DEL-TELEFONO: con qué permisos quedó trabajando (solo viaja si cambió).
+      void informarEstadoTelefono();
       // C-AVISOS-PARA-TODOS: conectado, pero sin avisos no le llegan carreras con la app cerrada.
       hojaSinAvisos.intentar();
       await cargar();
@@ -2124,6 +2161,11 @@ export function Inicio() {
         setMotivoConexion({ texto: t.sinUbicacion, campo: 'ubicacion', servicio: id });
         return false;
       }
+      const falta = await faltaDelTelefono();
+      if (falta) {
+        setMotivoConexion({ texto: textoDeFalta(falta), campo: falta, servicio: id });
+        return false;
+      }
       const p = await ubicacionAlConectar();
       if (!p) {
         setMotivoConexion({ texto: t.ubicacionTarda, campo: 'ubicacion', servicio: id });
@@ -2136,6 +2178,7 @@ export function Inicio() {
       );
       if (r.cobertura && r.cobertura !== 'dentro') setAviso(tg.pausa.fueraZona);
       void bateria.revisar();
+      void informarEstadoTelefono();
       // C-AVISOS-PARA-TODOS: conectado, pero sin avisos no le llegan carreras con la app cerrada.
       hojaSinAvisos.intentar();
       return true;
@@ -2213,6 +2256,9 @@ export function Inicio() {
         return verSaldoViajes();
       case 'ubicacion': {
         if (!(await permisoUbicacion())) return t.sinUbicacion;
+        // C-CARTEL-CON-LA-CAUSA: antes de culpar al GPS, lo que de verdad corta la ubicación.
+        const falta = await faltaDelTelefono();
+        if (falta) return textoDeFalta(falta);
         const p = await ubicacionAlConectar();
         if (!p) return t.ubicacionTarda;
         try {
@@ -3009,6 +3055,7 @@ export function Inicio() {
           idioma={idioma}
           alCerrar={bateria.cerrar}
           falta={bateria.falta}
+          obligatorio={bateria.obligatorio}
           alIrAAjustes={bateria.alIrAAjustes}
           alListo={bateria.comprobar}
         />
@@ -5603,6 +5650,14 @@ export function Inicio() {
           }}
           secundario
           testID="motivo-mis-datos"
+        />
+      ) : accionMotivo === 'permiso' || accionMotivo === 'bateria' ? (
+        <Boton
+          texto={accionMotivo === 'permiso' ? t.darPermiso : t.quitarAhorro}
+          alTocar={() =>
+            void (motivoConexion.servicio ? conectarServicio(motivoConexion.servicio) : alternar())
+          }
+          testID={accionMotivo === 'permiso' ? 'motivo-dar-permiso' : 'motivo-quitar-ahorro'}
         />
       ) : null}
     </View>

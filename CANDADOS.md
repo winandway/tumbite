@@ -342,6 +342,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CONECTAR-DESLIZANDO](docs/candados/C-CONECTAR-DESLIZANDO.md) · C-CONECTAR-DESLIZANDO, C-ICONOS-SERVICIO y la invitación entera · En Driver conectarse es deslizar (Richard, 18 nov 2026) — todos los países
 - [C-CONECTAR-SIN-TRAMPA](docs/candados/C-CONECTAR-SIN-TRAMPA.md) · C-CONECTAR-SIN-TRAMPA · Con todos los servicios apagados, el conductor igual se conecta (24 dic 2026) — todos los países con despacho por catálogo · servidor
 - [C-CONECTAR-TODO](docs/candados/C-CONECTAR-TODO.md) · C-CONECTAR-TODO · Conectarse es un solo golpe: queda en TODOS sus servicios habilitados (Richard, 17 dic 2026) — todos los países · servidor y Driver
+- [C-CONEXION-CON-PERMISOS](docs/candados/C-CONEXION-CON-PERMISOS.md) · C-CONEXION-CON-PERMISOS.md
 - [C-CONFIANZA-LEIDA](docs/candados/C-CONFIANZA-LEIDA.md) · C-CONFIANZA-LEIDA · La fecha leída llega con su confianza y pasa a la cuenta (producción, 25 nov 2026) — todos los países · servidor
 - [C-CONFIG-LLEGA-AL-ESTADO](docs/candados/C-CONFIG-LLEGA-AL-ESTADO.md) · C-CONFIG-LLEGA-AL-ESTADO · la configuración del equipo llega a la base de cada estado (24 dic 2026, revisión de la arquitectura por estado) — Venezuela · servidor
 - [C-CONFIGURACION](docs/candados/C-CONFIGURACION.md) · C-CONFIGURACION — Configuración de la cuenta; borrar nunca a un toque (12 oct 2026)

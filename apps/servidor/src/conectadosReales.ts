@@ -40,6 +40,14 @@ export const MINUTOS_CONECTADO_SIN_UBICACION = 5;
  * recupera a un conductor con el rastreo muerto: tiene que salir pronto. Parado y sin viaje el
  * teléfono manda un latido cada 2 minutos, así que 4 deja pasar un envío fallido sin molestar.
  */
+/**
+ * C-CONEXION-CON-PERMISOS (25 dic 2026) — todos los países · Driver Android. Driver no deja conectarse
+ * sin «Permitir todo el tiempo» ni con el ahorro de batería. Este interruptor viaja en el estado del
+ * conductor: si un modelo de teléfono diera problemas, se apaga aquí y vale al instante para todos,
+ * sin esperar una versión nueva en la tienda.
+ */
+export const EXIGIR_PERMISOS_AL_CONECTAR = true;
+
 export const MINUTOS_AVISO_SIN_SENAL = 4;
 /**
  * Minutos sin NINGUNA ubicación hasta desconectarlo (C-SENAL-NO-DESCONECTA). Dos horas: cubre un

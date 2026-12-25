@@ -97,7 +97,11 @@ import { paisDeZona } from '../internacional/paises';
 import { enManoDePedido, referenciaDePedido } from './tasasReferencia';
 import { sinFotoConPin, verificarPinEntrega } from '../pin';
 import { conciliarRetirosSiToca, procesarRetirosPendientes } from '../retiros';
-import { desconectarSinUbicacion, MINUTOS_CONECTADO_SIN_UBICACION } from '../conectadosReales';
+import {
+  desconectarSinUbicacion,
+  EXIGIR_PERMISOS_AL_CONECTAR,
+  MINUTOS_CONECTADO_SIN_UBICACION,
+} from '../conectadosReales';
 import { desconexionAjena, etiquetarDesconexion } from '../historialConexion';
 import { desconectarSinRespuesta } from '../ofertasSinRespuesta';
 import { revisarRecibosAvisos } from '../recibosAvisos';
@@ -1748,6 +1752,8 @@ operacion.get('/repartidor/estado', async (c) => {
     // C-PRUEBA-DE-VIDA: ya mandó la de frente y falta la de giro (sobrevive a cerrar la app).
     selfieControlFalta: selfiePendiente ? (selfiePendiente.clave ? 'giro' : 'frente') : null,
     conectado: Number(ficha.conectado) === 1,
+    // C-CONEXION-CON-PERMISOS: el interruptor de la puerta de permisos de Driver (Android).
+    exigirPermisos: EXIGIR_PERMISOS_AL_CONECTAR,
     // C-SENAL-NO-DESCONECTA: si lo desconectó el sistema, el motivo real (Driver lo dice grande, con
     // el botón para volver). Conectado no se lee nada.
     desconexion,

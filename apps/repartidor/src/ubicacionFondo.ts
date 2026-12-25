@@ -9,6 +9,7 @@ import {
   colaPuntos,
   crearApi,
   conCorte,
+  corteDeUbicacion,
   debeRearmarDesdeFondo,
   debeRearmarServicio,
   esAvisoDespertar,
@@ -28,6 +29,7 @@ import {
   type ModoRastreo,
 } from '@tumbite/compartido';
 import { pedirDivulgacion } from './divulgacionFondo';
+import { informarEstadoTelefono } from './permisosDeTrabajo';
 import { fijarAntesDeLosPasos, vaciarFilaDesdeFondo } from './viajes/pasosSinSenal';
 import { marcarRed } from './estadoRed';
 import { ofertaDesdeFondo } from './ofertaBloqueo';
@@ -124,6 +126,30 @@ export const marcarLectura = <T extends object>(l: T) =>
 export function fijarModoRastreo(modo: ModoRastreo) {
   modoActual = modo;
   void AsyncStorage.setItem(LLAVE_MODO, modo).catch(() => undefined);
+  // C-ESTADO-DEL-TELEFONO: desconectado no hay cortes que medir; la cuenta empieza de cero.
+  if (modo === 'apagado') void AsyncStorage.removeItem(LLAVE_ULTIMO_EXITO).catch(() => undefined);
+}
+
+/**
+ * C-ESTADO-DEL-TELEFONO: la hora del último envío que el servidor recibió, guardada en el teléfono
+ * (sobrevive a que el fabricante cierre la app). Al siguiente envío bueno se mide el hueco: si pasó
+ * de tres minutos, fue un corte y se le cuenta al servidor con el estado del teléfono.
+ */
+const LLAVE_ULTIMO_EXITO = 'divoox.rastreo-ultimo-exito';
+let enviosDelProceso = 0;
+async function anotarEnvioRecibido() {
+  const ahora = Date.now();
+  const primero = enviosDelProceso === 0;
+  enviosDelProceso += 1;
+  const antes = Number(await AsyncStorage.getItem(LLAVE_ULTIMO_EXITO).catch(() => null));
+  void AsyncStorage.setItem(LLAVE_ULTIMO_EXITO, String(ahora)).catch(() => undefined);
+  const corte = corteDeUbicacion({
+    ultimoExitoEn: Number.isFinite(antes) && antes > 0 ? antes : null,
+    ahora,
+    primerEnvioDelProceso: primero,
+    appDelante: AppState.currentState === 'active',
+  });
+  if (corte) void informarEstadoTelefono(corte);
 }
 
 async function modoAlArrancar(): Promise<ModoRastreo> {
@@ -223,6 +249,7 @@ export async function enviarUbicacionConCola(
       else {
         viejasSeguidas = 0;
         ultimoEnvio = { lat: cuerpo.lat, lng: cuerpo.lng, en: Date.now() };
+        void anotarEnvioRecibido();
       }
       fallosEnvio = 0;
       proximoIntento = 0;

@@ -308,8 +308,8 @@ export function avisoDeFalta(
       return a(
         en ? 'Your location isn’t updating' : 'Tu ubicación no se está actualizando',
         en
-          ? 'Check that location (GPS) is on and that you have signal.'
-          : 'Revisa que la ubicación (GPS) esté encendida y que tengas señal.',
+          ? 'Your phone stopped sending your location, so requests can’t reach you. Tap the button: we check the “Allow all the time” permission, battery saving, and GPS.'
+          : 'Tu teléfono dejó de enviar tu ubicación y así no te llegan viajes. Toca el botón: revisamos el permiso «Permitir todo el tiempo», el ahorro de batería y el GPS.',
         en ? 'Check my location' : 'Revisar mi ubicación',
         'ubicacion',
       );

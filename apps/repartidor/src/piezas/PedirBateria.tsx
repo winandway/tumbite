@@ -36,6 +36,24 @@ export function usePedirBateria() {
   const [ver, setVer] = useState(false);
   const [falta, setFalta] = useState(false);
   const fueAAjustes = useRef(false);
+  // C-CONEXION-CON-PERMISOS: la hoja como condición para conectarse; quien la pidió espera el resultado.
+  const [obligatorio, setObligatorio] = useState(false);
+  const pendiente = useRef<((ok: boolean) => void) | null>(null);
+  const responder = useCallback((ok: boolean) => {
+    pendiente.current?.(ok);
+    pendiente.current = null;
+    setObligatorio(false);
+  }, []);
+  const exigir = useCallback(async (): Promise<boolean> => {
+    if (!(await optimizada())) return true;
+    pendiente.current?.(false);
+    setObligatorio(true);
+    setFalta(false);
+    setVer(true);
+    return new Promise<boolean>((ok) => {
+      pendiente.current = ok;
+    });
+  }, []);
   const revisar = useCallback(async () => {
     try {
       const [opt, ahoraNoEn] = await Promise.all([
@@ -57,10 +75,11 @@ export function usePedirBateria() {
       void optimizada().then((opt) => {
         setFalta(opt);
         setVer(opt);
+        if (!opt) responder(true);
       });
     });
     return () => sub.remove();
-  }, []);
+  }, [responder]);
   /**
    * «Ya lo hice»: se comprueba en el momento; si sigue bajo el ahorro, «Todavía falta». Si lo vuelve
    * a tocar con ese aviso a la vista y sigue igual, la hoja se cierra y se calla una hora, igual que
@@ -75,18 +94,26 @@ export function usePedirBateria() {
       if (paso === 'callar') {
         setFalta(false);
         void AsyncStorage.setItem(LLAVE_BATERIA, String(Date.now())).catch(() => undefined);
+        // Insistió y el teléfono sigue diciendo «con ahorro» (pasa en Xiaomi): no se le encierra.
+        responder(true);
         return;
       }
       setFalta(paso === 'falta');
       setVer(paso === 'falta');
+      if (paso === 'cerrar') responder(true);
     });
-  }, [falta]);
+  }, [falta, responder]);
   return {
     ver,
     falta,
     revisar,
     comprobar,
-    cerrar: () => setVer(false),
+    exigir,
+    obligatorio,
+    cerrar: () => {
+      setVer(false);
+      responder(false);
+    },
     alIrAAjustes: () => {
       fueAAjustes.current = true;
     },
@@ -102,6 +129,22 @@ async function abrirBateriaDeDriver() {
     });
   } catch {
     await IL.startActivityAsync(IL.ActivityAction.IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+  }
+}
+
+/**
+ * C-CONEXION-CON-PERMISOS: el cuadro del sistema «¿Permitir que la app se ejecute siempre en segundo
+ * plano?». Un solo toque, igual en todas las marcas, y es justo lo que Android mira para dejar revivir
+ * el servicio de ubicación. Si el teléfono no lo tiene, la ficha de batería de Driver.
+ */
+async function pedirSinRestriccion() {
+  const IL = await import('expo-intent-launcher');
+  try {
+    await IL.startActivityAsync('android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS', {
+      data: `package:${PAQUETE}`,
+    });
+  } catch {
+    await abrirBateriaDeDriver();
   }
 }
 
@@ -126,6 +169,7 @@ export function PedirBateria({
   idioma,
   alCerrar,
   falta = false,
+  obligatorio = false,
   alIrAAjustes,
   alListo,
 }: {
@@ -133,6 +177,8 @@ export function PedirBateria({
   idioma: Idioma;
   alCerrar: () => void;
   falta?: boolean;
+  /** C-CONEXION-CON-PERMISOS: es condición para conectarse (cambia el texto y suma «Permitir»). */
+  obligatorio?: boolean;
   alIrAAjustes?: () => void;
   alListo?: () => void;
 }) {
@@ -149,7 +195,9 @@ export function PedirBateria({
   }
   function ahoraNo() {
     alCerrar();
-    void AsyncStorage.setItem(LLAVE_BATERIA, String(Date.now())).catch(() => undefined);
+    // Como condición para conectarse no se calla una hora: al volver a conectarse se pide otra vez.
+    if (!obligatorio)
+      void AsyncStorage.setItem(LLAVE_BATERIA, String(Date.now())).catch(() => undefined);
   }
   // C-BOTONES-SOBRE-LA-BARRA: los textos se desplazan; los botones quedan fijos abajo, siempre a la
   // vista, y la hoja nunca pasa del 88 % de la pantalla.
@@ -192,7 +240,7 @@ export function PedirBateria({
               testID={falta ? 'pedir-bateria-falta' : 'pedir-bateria-cuerpo'}
               style={{ fontSize: 15, color: falta ? C.primario : '#666B73' }}
             >
-              {falta ? t.todaviaFalta : t.cuerpo}
+              {falta ? t.todaviaFalta : obligatorio ? t.cuerpoObligatorio : t.cuerpo}
             </Text>
             {pasosBateria(lengua, marca).map((p, i) => (
               <Text key={p} style={{ fontSize: 15, color: C.secundario }}>
@@ -210,12 +258,30 @@ export function PedirBateria({
               borderTopColor: '#E6E7EA',
             }}
           >
+            {obligatorio ? (
+              <Pressable
+                testID="pedir-bateria-permitir"
+                accessibilityRole="button"
+                onPress={() => ir(pedirSinRestriccion)}
+                style={{
+                  backgroundColor: C.primario,
+                  borderRadius: 999,
+                  minHeight: 48,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                }}
+              >
+                <Text style={{ fontFamily: FUENTE.titulo, color: '#FFFFFF', fontSize: 16 }}>
+                  {t.permitir}
+                </Text>
+              </Pressable>
+            ) : null}
             <Pressable
               testID="pedir-bateria-abrir"
               accessibilityRole="button"
               onPress={() => ir(abrirBateriaDeDriver)}
               style={{
-                backgroundColor: C.primario,
+                backgroundColor: obligatorio ? C.secundario : C.primario,
                 borderRadius: 999,
                 minHeight: 48,
                 justifyContent: 'center',
@@ -282,7 +348,7 @@ export function PedirBateria({
                 }}
               >
                 <Text style={{ fontFamily: FUENTE.titulo, color: C.secundario, fontSize: 16 }}>
-                  {t.ahoraNo}
+                  {obligatorio ? t.despues : t.ahoraNo}
                 </Text>
               </Pressable>
             </View>
