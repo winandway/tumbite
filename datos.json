@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-25T07:13:09Z",
+  "actualizado": "2026-12-25T07:40:00Z",
   "version": "3e6bf90",
-  "ahora": "Ubicación de los conductores: se hallaron y corrigieron dos causas del corte. Una va en Driver 0.1.192, ya en Google Play. La otra era un aviso del servidor que apagaba el rastreo: quedó apagado y publicado. Merchant 0.1.47 espera la revisión de Google.",
-  "proximo": "Medir cuántos conductores conectados siguen con la ubicación atrasada y preparar la versión de Driver que no deja conectarse sin los permisos de ubicación y batería, con registro del motivo de cada corte.",
+  "ahora": "Ubicación de los conductores: dos causas corregidas y en vivo, y el conductor ahora recibe un aviso con sonido a los cuatro minutos sin ubicación (antes a los diez). Una segunda auditoría del código halló ocho fallos más; cuatro ya están arreglados en el código de Driver y esperan versión de tienda.",
+  "proximo": "Versión nueva de Driver: no deja conectarse sin «Permitir todo el tiempo» y sin quitar el ahorro de batería, registra el motivo de cada corte y lleva los cuatro arreglos de la auditoría. Antes de la tienda, prueba en teléfono real.",
   "esperando": [
     {
       "id": "documentos-vehiculo-48-horas",
@@ -667,6 +667,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Ubicación: aviso a los cuatro minutos y segunda auditoría",
+      "texto": "El conductor que queda conectado sin ubicación recibe el aviso con sonido a los cuatro minutos, no a los diez. Una segunda auditoría del rastreo encontró ocho fallos: tres graves (una sesión que no se pudo leer apagaba el rastreo, un reinicio del servicio que podía dejarlo apagado y teléfonos con la hora adelantada cuyos puntos se descartaban). Cuatro quedaron arreglados en el código de Driver, con sus pruebas; falta probarlos en teléfono real y la versión de tienda. Medición de la madrugada: 12 de 29 conductores conectados sin ubicación reciente; todavía no hay mejora firme. El estudio completo quedó en un documento con gráficas para Richard."
+    },
     {
       "fecha": "2026-12-25",
       "titulo": "PIN del Gerente: el tope de intentos se cumple siempre",
