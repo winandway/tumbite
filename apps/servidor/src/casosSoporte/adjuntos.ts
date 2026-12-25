@@ -1,4 +1,4 @@
-import { MAX_ADJUNTOS_MENSAJE, MAX_ADJUNTO_BYTES, tipoAdjunto } from '../adjuntosTicket';
+import { MAX_ADJUNTO_BYTES, tipoAdjunto } from '../adjuntosTicket';
 import { TOPE_CAPTURAS_DIA, contarDelDia } from '../camila/modelo';
 import { nuevoId } from '../cripto';
 import type { Env } from '../env';
@@ -8,9 +8,11 @@ import { guardarFoto } from '../fotoLimpia';
  * C-CASOS-SOPORTE-CAPTURAS (25 dic 2026, revisión del dueño del módulo de Camila) — todos los países.
  * Las capturas que una gerencia manda por correo dentro de su caso se guardan CON el caso: al Gerente
  * se le pide «mándanos la captura del pago», y esa captura no se puede perder en silencio. Solo
- * imágenes de verdad (por sus bytes), hasta tres por correo, con el mismo tope diario de capturas de
+ * imágenes de verdad (por sus bytes), hasta dos por correo, con el mismo tope diario de capturas de
  * soporte. Nunca son públicas: las ve el equipo y quien pidió el caso, cada uno con su sesión.
  */
+/** Lo que reenvía el Worker de correo: dos imágenes por correo (apps/tiempo-real/src/correoEntrante.ts). */
+export const CAPTURAS_POR_CORREO = 2;
 export type AdjuntoQueEntra = { nombre?: string; tipo?: string; base64: string };
 type Imagen = { bytes: Uint8Array; tipo: string; nombre: string };
 export type AdjuntoDeCaso = {
@@ -39,7 +41,7 @@ export function imagenesDe(adjuntos: AdjuntoQueEntra[] | undefined) {
       continue;
     }
     const tipo = tipoAdjunto(bytes);
-    if (!tipo || imagenes.length >= MAX_ADJUNTOS_MENSAJE) {
+    if (!tipo || imagenes.length >= CAPTURAS_POR_CORREO) {
       otros++;
       continue;
     }

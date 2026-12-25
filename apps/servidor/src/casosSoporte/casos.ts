@@ -79,14 +79,15 @@ async function escribirPublica(
     paso?: PasoPublico;
     texto?: string;
     messageId?: string | null;
+    desdeOtra?: string;
   },
 ) {
   const id = nuevoId();
   await db
     .prepare(
       `INSERT INTO casos_soporte_publico
-         (id, caso_id, autor, estado, entendimos, hicimos, falta, te_toca, texto, message_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         (id, caso_id, autor, estado, entendimos, hicimos, falta, te_toca, texto, message_id, desde_otra)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       id,
@@ -99,6 +100,7 @@ async function escribirPublica(
       recortar(d.paso?.teToca, MAXIMO_NOTA),
       recortar(d.texto, MAXIMO_NOTA * 2),
       d.messageId ?? null,
+      recortar(d.desdeOtra, 160),
     )
     .run();
   return id;
@@ -286,18 +288,24 @@ const cerradoHaceMucho = (caso: CasoPublico) =>
 
 /**
  * El caso donde de verdad cae lo que escriben sobre este: él mismo, o —si lleva más de siete días
- * cerrado y ya se abrió uno nuevo que lo sigue— ese nuevo mientras siga abierto. Así una fila de
- * correos a un caso viejo no abre un caso por correo.
+ * cerrado y ya se abrió uno que lo sigue— el último de esa cadena. Así una fila de correos a un caso
+ * viejo no abre un caso por correo, y si el que lo siguió también se cerró, se reabre ese (o se abre
+ * el siguiente a partir de ese), nunca otro suelto desde el primero.
  */
 export async function casoVivoDe(db: D1Database, caso: CasoPublico): Promise<CasoPublico> {
-  if (!cerradoHaceMucho(caso)) return caso;
-  const sigue = await db
-    .prepare(
-      "SELECT id FROM casos_soporte WHERE sigue_a = ? AND estado <> 'resuelto' ORDER BY creado_en DESC LIMIT 1",
-    )
-    .bind(caso.id)
-    .first<{ id: string }>();
-  return (sigue ? await casoPublico(db, sigue.id) : null) ?? caso;
+  let actual = caso;
+  for (let salto = 0; salto < 6 && cerradoHaceMucho(actual); salto++) {
+    const sigue = await db
+      .prepare(
+        'SELECT id FROM casos_soporte WHERE sigue_a = ? ORDER BY creado_en DESC, numero DESC LIMIT 1',
+      )
+      .bind(actual.id)
+      .first<{ id: string }>();
+    const siguiente = sigue ? await casoPublico(db, sigue.id) : null;
+    if (!siguiente) break;
+    actual = siguiente;
+  }
+  return actual;
 }
 
 /**
@@ -309,8 +317,11 @@ export async function entradaDeGerente(
   env: Env,
   db: D1Database,
   casoDado: CasoPublico,
-  /** `mover: false` solo anota: no reabre, no cambia el estado ni abre un caso nuevo (quien escribe no es la persona del caso). */
-  d: { texto: string; messageId?: string | null; mover?: boolean },
+  /**
+   * `desdeOtra`: quien escribe no es la persona del caso (otra dirección, o sin autenticar). Solo se
+   * anota, con esa dirección en su columna: no reabre, no cambia el estado ni abre un caso nuevo.
+   */
+  d: { texto: string; messageId?: string | null; desdeOtra?: string },
 ): Promise<EntradaDeGerente> {
   const caso = await casoVivoDe(db, casoDado);
   const texto = recortar(d.texto, MAXIMO_NOTA * 2);
@@ -321,11 +332,12 @@ export async function entradaDeGerente(
       .first<{ si: number }>();
     if (ya) return { hecho: 'repetido', caso };
   }
-  if (d.mover === false) {
+  if (d.desdeOtra) {
     const notaId = await escribirPublica(db, caso.id, {
       autor: 'gerente',
       texto,
       messageId: d.messageId ?? null,
+      desdeOtra: d.desdeOtra,
     });
     return { hecho: 'anotado', caso, reabierto: false, notaId };
   }
@@ -406,7 +418,41 @@ export const HORAS_ALARMA = 24;
 const EQUIPO = `c.id, c.numero, p.codigo, c.persona_id, c.zona_id, COALESCE(z.nombre, '') AS ciudad, c.pais,
   c.afectado_tipo, c.afectado_id, c.afectado_nombre, c.tipo, c.urgencia, c.estado, c.resumen, c.hilo,
   c.creado_en, c.movido_en, c.cerrado_en, c.lleva, c.problema, c.causa, c.solucion,
-  CAST((julianday('now') - julianday(c.movido_en)) * 24 AS INTEGER) AS horas_quieto`;
+  CAST((julianday('now') - julianday(c.movido_en)) * 24 AS INTEGER) AS horas_quieto,
+  COALESCE(
+    (SELECT u.nombre FROM gerentes_zona g JOIN usuarios u ON u.id = g.usuario_id
+      WHERE p.cargo = 'gerente_zona' AND g.id = p.ref_id),
+    (SELECT o.nombre FROM gerentes_operaciones o WHERE p.cargo = 'gerente_operaciones' AND o.id = p.ref_id),
+    (SELECT s.nombre FROM socios_flota s WHERE p.cargo = 'fleet_partner' AND s.id = p.ref_id),
+    '') AS persona_nombre`;
+const DESDE_EQUIPO = `FROM casos_soporte c JOIN soporte_personas p ON p.id = c.persona_id
+         LEFT JOIN zonas z ON z.id = c.zona_id`;
+type FilaDeEquipo = Omit<CasoDeEquipo, 'alarma'>;
+const conAlarma = (c: FilaDeEquipo): CasoDeEquipo => ({
+  ...c,
+  alarma: c.estado !== 'resuelto' && c.horas_quieto >= HORAS_ALARMA,
+});
+
+/** Un caso con lo que ve el equipo (quién lo lleva, cuánto lleva quieto, cómo se resolvió). */
+export async function casoDeEquipo(db: D1Database, id: string) {
+  const c = await db
+    .prepare(`SELECT ${EQUIPO} ${DESDE_EQUIPO} WHERE c.id = ?`)
+    .bind(id)
+    .first<FilaDeEquipo>();
+  return c ? conAlarma(c) : null;
+}
+
+/** Cuántos casos abiertos hay y cuántos llevan más de 24 horas quietos, por ciudad (para el contador). */
+export async function cuentaPorCiudad(db: D1Database) {
+  const { results } = await db
+    .prepare(
+      `SELECT c.zona_id, c.pais, COUNT(*) AS abiertos,
+              SUM((julianday('now') - julianday(c.movido_en)) * 24 >= ${HORAS_ALARMA}) AS alarma
+         FROM casos_soporte c WHERE c.estado <> 'resuelto' GROUP BY c.zona_id, c.pais LIMIT 500`,
+    )
+    .all<{ zona_id: string; pais: string; abiertos: number; alarma: number }>();
+  return results;
+}
 
 /** La lista del equipo: abiertos primero, y entre ellos el que más lleva sin moverse. */
 export async function listaDelEquipo(
@@ -427,15 +473,11 @@ export async function listaDelEquipo(
   }
   const { results } = await db
     .prepare(
-      `SELECT ${EQUIPO} FROM casos_soporte c JOIN soporte_personas p ON p.id = c.persona_id
-         LEFT JOIN zonas z ON z.id = c.zona_id
+      `SELECT ${EQUIPO} ${DESDE_EQUIPO}
         ${filtros.length ? `WHERE ${filtros.join(' AND ')}` : ''}
         ORDER BY (c.estado = 'resuelto'), c.movido_en LIMIT ?`,
     )
     .bind(...valores, Math.min(f.max ?? 200, 500))
-    .all<Omit<CasoDeEquipo, 'alarma' | 'persona_nombre'>>();
-  return results.map((c) => ({
-    ...c,
-    alarma: c.estado !== 'resuelto' && c.horas_quieto >= HORAS_ALARMA,
-  }));
+    .all<FilaDeEquipo>();
+  return results.map(conAlarma);
 }

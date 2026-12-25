@@ -467,7 +467,7 @@ async function retiros(db: D1Database, p: Afectado, i: Idioma): Promise<Hechos> 
     const atrasado = r.estado === 'pendiente' && r.horas > HORAS_RETIRO_PAGO_MOVIL;
     return d(
       `Retiro del ${r.creado_en.slice(0, 10)} por ${monto(r.monto, r.moneda)}: ${r.estado}${r.motivo ? ` (${r.motivo})` : ''}. Banco ${r.banco || 'sin banco'}, cédula que ${cedulaTapada(r.cedula, i)}, celular que ${celularTapado(r.telefono, i)}.${atrasado ? ` Lleva ${r.horas} horas: pasó el plazo de ${HORAS_RETIRO_PAGO_MOVIL} horas.` : r.estado === 'pendiente' ? ` Lleva ${r.horas} de ${HORAS_RETIRO_PAGO_MOVIL} horas de plazo.` : ''}${noCuadra ? ' OJO: la cédula del retiro no es la misma que la de su verificación.' : ''}${r.revision && r.revision !== 'ok' ? ` Revisión del pago: ${r.revision.replace(/_/g, ' ')}.` : ''}`,
-      `Withdrawal on ${r.creado_en.slice(0, 10)} for ${monto(r.monto, r.moneda)}: ${r.estado === 'pendiente' ? 'pending' : r.estado === 'pagado' ? 'paid' : 'cancelled'}${r.motivo ? ` (${r.motivo})` : ''}. Bank ${r.banco || 'none'}, ID ${cedulaTapada(r.cedula, i)}, phone ${celularTapado(r.telefono, i)}.${atrasado ? ` ${r.horas} hours old: past the ${HORAS_RETIRO_PAGO_MOVIL}-hour window.` : r.estado === 'pendiente' ? ` ${r.horas} of ${HORAS_RETIRO_PAGO_MOVIL} hours used.` : ''}${noCuadra ? ' NOTE: the ID on the withdrawal does not match the verified one.' : ''}${r.revision && r.revision !== 'ok' ? ` Payment review: ${r.revision.replace(/_/g, ' ')}.` : ''}`,
+      `Withdrawal on ${r.creado_en.slice(0, 10)} for ${monto(r.monto, r.moneda)}: ${r.estado === 'pendiente' ? 'pending' : r.estado === 'pagado' ? 'paid' : 'canceled'}${r.motivo ? ` (${r.motivo})` : ''}. Bank ${r.banco || 'none'}, ID ${cedulaTapada(r.cedula, i)}, phone ${celularTapado(r.telefono, i)}.${atrasado ? ` ${r.horas} hours old: past the ${HORAS_RETIRO_PAGO_MOVIL}-hour window.` : r.estado === 'pendiente' ? ` ${r.horas} of ${HORAS_RETIRO_PAGO_MOVIL} hours used.` : ''}${noCuadra ? ' NOTE: the ID on the withdrawal does not match the verified one.' : ''}${r.revision && r.revision !== 'ok' ? ` Payment review: ${r.revision.replace(/_/g, ' ')}.` : ''}`,
     );
   });
   return {
@@ -483,7 +483,7 @@ const ESTADO_VIAJE: Record<string, [string, string]> = {
   conductor_llego: ['el conductor llegó', 'driver arrived'],
   en_curso: ['en curso', 'in progress'],
   terminado: ['terminado', 'completed'],
-  cancelado: ['cancelado', 'cancelled'],
+  cancelado: ['cancelado', 'canceled'],
   no_show: ['el pasajero no se presentó', 'passenger no-show'],
   sin_conductor: ['no hubo conductor', 'no driver found'],
 };
@@ -531,7 +531,7 @@ async function viajes(db: D1Database, p: Afectado, i: Idioma): Promise<Hechos> {
       v.estado === 'cancelado' || v.estado === 'no_show'
         ? d(
             ` Lo canceló: ${v.ultimo_actor ?? 'no se sabe'}${v.motivo_transicion ? `. Motivo: ${v.motivo_transicion.replace(/_/g, ' ')}` : ''}.`,
-            ` Cancelled by: ${v.ultimo_actor ?? 'unknown'}${v.motivo_transicion ? `. Reason: ${v.motivo_transicion.replace(/_/g, ' ')}` : ''}.`,
+            ` Canceled by: ${v.ultimo_actor ?? 'unknown'}${v.motivo_transicion ? `. Reason: ${v.motivo_transicion.replace(/_/g, ' ')}` : ''}.`,
           )
         : '';
     return d(

@@ -57,6 +57,8 @@ export type CorreoQueEntra = {
   /** Las cabeceras que delatan un correo automático. */
   cabeceras?: Record<string, string>;
   adjuntos?: { nombre?: string; tipo?: string; base64: string }[];
+  /** Cuántos adjuntos traía el correo que el Worker no reenvió (un PDF, una tercera imagen). */
+  adjuntosOmitidos?: number;
 };
 
 export type ResultadoCorreoEntrante = {
@@ -306,12 +308,14 @@ export async function recibirCorreo(
     messageId,
     autenticado: d.autenticado,
     ...(d.adjuntos ? { adjuntos: d.adjuntos } : {}),
+    ...(d.adjuntosOmitidos ? { adjuntosOmitidos: d.adjuntosOmitidos } : {}),
   });
   if (deCaso !== 'no') {
     await anotarDia(db, deCaso === 'atendido' ? 'atendidos' : 'ignorados');
+    // «desviar»: quedó en el caso (o pasó su tope) y además lo tiene que ver una persona del equipo.
     return deCaso === 'atendido'
       ? { ok: true, atendido: true, motivo: 'caso_soporte' }
-      : { ok: true, atendido: false, motivo: 'caso_soporte_tope' };
+      : { ok: true, atendido: false, motivo: 'caso_soporte_equipo' };
   }
   let persona = await personaDeCorreo(db, d.de, d.nombre);
   const suyos = await db

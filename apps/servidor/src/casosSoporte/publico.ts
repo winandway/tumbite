@@ -51,6 +51,8 @@ export type NotaPublica = {
   te_toca: string;
   texto: string;
   correo: string;
+  /** Desde qué dirección escribió, si no fue la persona del caso. Vacío: fue ella. */
+  desde_otra: string;
   creado_en: string;
 };
 
@@ -59,7 +61,8 @@ const CASO = `c.id, c.numero, p.codigo, c.persona_id, c.zona_id, COALESCE(z.nomb
   c.creado_en, c.movido_en, c.cerrado_en`;
 const DESDE = `FROM casos_soporte c JOIN soporte_personas p ON p.id = c.persona_id
   LEFT JOIN zonas z ON z.id = c.zona_id`;
-const NOTA = 'id, autor, estado, entendimos, hicimos, falta, te_toca, texto, correo, creado_en';
+const NOTA =
+  'id, autor, estado, entendimos, hicimos, falta, te_toca, texto, correo, desde_otra, creado_en';
 
 export async function casoPublico(db: D1Database, id: string) {
   return db.prepare(`SELECT ${CASO} ${DESDE} WHERE c.id = ?`).bind(id).first<CasoPublico>();
@@ -116,6 +119,23 @@ export async function historialDePersona(db: D1Database, personaId: string, max 
         ORDER BY (c.estado = 'resuelto'), c.movido_en DESC LIMIT ?`,
     )
     .bind(personaId, max)
+    .all<CasoPublico>();
+  return results;
+}
+
+/** Los casos de la ciudad que pidieron OTRAS gerencias: el Gerente de Zona los ve en «Mis casos». */
+export async function casosDeLaCiudad(
+  db: D1Database,
+  zonaId: string,
+  menosPersona: string,
+  max = 100,
+) {
+  const { results } = await db
+    .prepare(
+      `SELECT ${CASO} ${DESDE} WHERE c.zona_id = ? AND c.persona_id <> ?
+        ORDER BY (c.estado = 'resuelto'), c.movido_en DESC LIMIT ?`,
+    )
+    .bind(zonaId, menosPersona, max)
     .all<CasoPublico>();
   return results;
 }

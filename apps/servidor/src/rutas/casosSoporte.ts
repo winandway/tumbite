@@ -21,6 +21,8 @@ import {
   anotarPaso,
   bitacoraInterna,
   casoPorReferencia,
+  casoDeEquipo,
+  cuentaPorCiudad,
   listaDelEquipo,
   personaPorReferencia,
   quienValido,
@@ -41,6 +43,7 @@ import {
   TIPOS_CASO,
   casoPublicoPorNumero,
   casosDeAfectado,
+  casosDeLaCiudad,
   historialDePersona,
   notasPublicas,
 } from '../casosSoporte/publico';
@@ -201,10 +204,7 @@ async function verCaso(c: Ctx) {
     bitacoraInterna(db, caso.id),
     adjuntosDeCaso(db, caso.id),
   ]);
-  const [equipo] = (await listaDelEquipo(db, { estado: 'todos', max: 500 })).filter(
-    (x) => x.id === caso.id,
-  );
-  return c.json({ caso: equipo ?? caso, publico, interno, adjuntos });
+  return c.json({ caso: (await casoDeEquipo(db, caso.id)) ?? caso, publico, interno, adjuntos });
 }
 
 /** Una captura: nunca pública ni en caché; solo con la sesión de quien puede ver ese caso. */
@@ -262,11 +262,23 @@ async function lista(c: Ctx) {
     estado === 'todos' ||
     (ESTADOS_CASO as readonly string[]).includes(estado);
   const zona = c.req.query('zona');
-  const casos = await listaDelEquipo(base(c), {
-    ...(zona ? { zonaId: zona } : {}),
-    estado: (valido ? estado : 'abiertos') as 'abiertos',
+  const [casos, cuenta] = await Promise.all([
+    listaDelEquipo(base(c), {
+      ...(zona ? { zonaId: zona } : {}),
+      estado: (valido ? estado : 'abiertos') as 'abiertos',
+      max: 500,
+    }),
+    cuentaPorCiudad(base(c)),
+  ]);
+  // El contador del menú sale de aquí: todos los abiertos del alcance de quien mira, no solo la página.
+  const suyas = cuenta.filter((x) => enAlcance(c, x));
+  return c.json({
+    casos: casos.filter((x) => enAlcance(c, x)),
+    resumen: {
+      abiertos: suyas.reduce((n, x) => n + Number(x.abiertos), 0),
+      alarma: suyas.reduce((n, x) => n + Number(x.alarma), 0),
+    },
   });
-  return c.json({ casos: casos.filter((x) => enAlcance(c, x)) });
 }
 
 async function buscar(c: Ctx) {
@@ -536,6 +548,11 @@ function misCasos(ruta: string, quien: (c: Ctx) => Promise<PersonaSoporte>) {
       ciudad: contacto.ciudad,
       correo: contacto.correo,
       casos: await historialDePersona(db, persona.id),
+      // El Gerente de Zona ve además lo que pidieron las otras gerencias de su ciudad.
+      deLaCiudad:
+        persona.cargo === 'gerente_zona'
+          ? await casosDeLaCiudad(db, persona.zona_id, persona.id)
+          : [],
     });
   });
   casosSoporte.put(`${ruta}/email`, limiteIntentos(10, 60_000), async (c) => {

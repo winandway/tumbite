@@ -5801,6 +5801,7 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "texto",
     "correo",
     "message_id",
+    "desde_otra",
     "creado_en"
   ],
   "casos_soporte_interno": [

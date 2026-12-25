@@ -8990,6 +8990,9 @@ CREATE TABLE IF NOT EXISTS casos_soporte_publico (
   -- El correo de este paso: 'enviado', 'aplazado', 'fallido', 'sin_correo' o '' (no llevaba).
   correo TEXT NOT NULL DEFAULT '',
   message_id TEXT,
+  -- Si quien escribió NO es la persona del caso (otra dirección, o un correo sin autenticar): desde
+  -- dónde escribió. Vacío = la persona del caso. Va en su columna para que el texto no la pueda tapar.
+  desde_otra TEXT NOT NULL DEFAULT '',
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS casos_soporte_publico_caso ON casos_soporte_publico(caso_id, creado_en);

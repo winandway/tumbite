@@ -104,6 +104,8 @@ describe('C-CAMILA-CORREO-HILO: el Worker de la entrada de correo', () => {
     expect(String(c.texto)).toMatch(/no puedo recargar mi saldo/);
     // El logo de la firma (chico) y el PDF no viajan: solo la captura.
     expect((c.adjuntos as { nombre: string }[]).map((a) => a.nombre)).toEqual(['captura.png']);
+    // C-CASOS-SOPORTE-CAPTURAS: lo que no viaja se cuenta, para que el servidor avise que no quedó.
+    expect(c.adjuntosOmitidos).toBe(2);
   });
 
   it('lo que Camila no toma se desvía al buzón del equipo con su motivo; lo repetido no se desvía', async () => {

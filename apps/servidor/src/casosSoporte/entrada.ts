@@ -15,20 +15,27 @@ import { type QuienPregunta, contestarEnCaso } from './respuestas';
  * Lo que no es de un caso sigue su camino a Camila. Camila contesta en el mismo hilo, con la capa
  * pública.
  *
- * C-CASOS-SOPORTE-FRENO (revisión del dueño del módulo de Camila, 25 dic 2026): esta entrada corre
+ * C-CASOS-SOPORTE-FRENO (revisiones del dueño del módulo de Camila, 25 dic 2026): esta entrada corre
  * antes de los topes por persona de Camila, así que lleva los suyos, por caso:
  *   - quien NO es la persona del caso (otra dirección, o un correo sin autenticar) solo deja su texto
- *     anotado: no mueve el caso, no lo reabre, no abre uno nuevo y no recibe respuesta; tres al día;
+ *     anotado, con su dirección en una columna aparte (el texto no la puede tapar): no mueve el caso,
+ *     no lo reabre, no abre uno nuevo y no recibe respuesta; tres al día. Ese correo se desvía SIEMPRE
+ *     al buzón del equipo: puede ser la propia gerencia escribiendo desde otro correo suyo;
  *   - la persona del caso: diez correos por hora y treinta al día por caso; pasado eso el correo se
  *     desvía al buzón del equipo (no se pierde y no se contesta);
  *   - Camila contesta como mucho tres veces en diez minutos en un caso: lo demás se anota en silencio
- *     (un contestador automático no arma un ida y vuelta).
+ *     (un contestador automático no arma un ida y vuelta);
+ *   - si una captura o un archivo del correo no quedó guardado, Camila lo dice y el correo se desvía
+ *     además al buzón del equipo, que lo recibe completo.
+ * Los topes se leen y después se escribe: dos entregas a la vez pueden pasarse por una. Es un freno de
+ * gasto, no un candado de dinero.
  */
 export const ENTRADAS_POR_CASO_HORA = 10;
 export const ENTRADAS_POR_CASO_DIA = 30;
 export const AJENAS_POR_CASO_DIA = 3;
 export const RESPUESTAS_POR_CASO_10_MIN = 3;
-const MARCA_AJENA = '(Escribió desde otra dirección:';
+/** Lo que cabe del texto del correo: deja sitio para los avisos que se le agregan al final. */
+const MAXIMO_TEXTO = 2400;
 
 export const quienPregunta = (persona: PersonaSoporte): QuienPregunta => ({
   persona,
@@ -45,8 +52,11 @@ export function numeroEnAsunto(asunto: string): number | null {
   return null;
 }
 
-/** `no`: no es de un caso (sigue a Camila). `frenado`: es de un caso pero pasó su tope (va al equipo). */
-export type CorreoDeCaso = 'no' | 'atendido' | 'frenado';
+/**
+ * `no`: no es de un caso (sigue a Camila). `atendido`: cayó en su caso. `desviar`: cayó en su caso (o
+ * pasó su tope) y además tiene que verlo una persona: el Worker lo manda al buzón del equipo.
+ */
+export type CorreoDeCaso = 'no' | 'atendido' | 'desviar';
 
 export async function recibirCorreoDeCaso(
   env: Env,
@@ -59,6 +69,8 @@ export async function recibirCorreoDeCaso(
     messageId: string;
     autenticado: boolean;
     adjuntos?: AdjuntoQueEntra[];
+    /** Los adjuntos que el Worker de correo no reenvió (un PDF, una tercera imagen). */
+    adjuntosOmitidos?: number;
   },
 ): Promise<CorreoDeCaso> {
   const marca = /\+s([0-9a-f]{20})@/i.exec(d.para ?? '');
@@ -87,38 +99,40 @@ export async function recibirCorreoDeCaso(
     .prepare(
       `SELECT COALESCE(SUM(autor = 'gerente' AND message_id IS NOT NULL), 0) AS dia,
               COALESCE(SUM(autor = 'gerente' AND message_id IS NOT NULL AND creado_en > datetime('now', '-1 hour')), 0) AS hora,
-              COALESCE(SUM(autor = 'gerente' AND message_id IS NOT NULL AND instr(texto, ?2) > 0), 0) AS ajenas,
+              COALESCE(SUM(autor = 'gerente' AND desde_otra <> ''), 0) AS ajenas,
               COALESCE(SUM(autor = 'camila' AND creado_en > datetime('now', '-10 minutes')), 0) AS respuestas
-         FROM casos_soporte_publico WHERE caso_id = ?1 AND creado_en > datetime('now', '-1 day')`,
+         FROM casos_soporte_publico WHERE caso_id = ? AND creado_en > datetime('now', '-1 day')`,
     )
-    .bind(caso.id, MARCA_AJENA)
+    .bind(caso.id)
     .first<{ dia: number; hora: number; ajenas: number; respuestas: number }>();
   if (
     Number(cuenta?.hora ?? 0) >= ENTRADAS_POR_CASO_HORA ||
     Number(cuenta?.dia ?? 0) >= ENTRADAS_POR_CASO_DIA ||
     (!esLaPersona && Number(cuenta?.ajenas ?? 0) >= AJENAS_POR_CASO_DIA)
   )
-    return 'frenado';
+    return 'desviar';
   const { imagenes, otros } = imagenesDe(d.adjuntos);
-  const capturas = env.BUCKET ? imagenes : [];
-  const sinGuardar = otros + (imagenes.length - capturas.length);
-  const aviso = [
-    capturas.length
-      ? `(Con ${capturas.length === 1 ? 'una captura' : `${capturas.length} capturas`}.)`
-      : '',
-    esLaPersona ? '' : `${MARCA_AJENA} ${d.de.trim().slice(0, 160)})`,
-  ].filter(Boolean);
-  const texto = [d.texto, ...aviso].join('\n\n');
+  const noLlegaron = otros + Math.max(0, Math.trunc(d.adjuntosOmitidos ?? 0));
+  // El texto se recorta ANTES de sumarle el aviso: un correo largo no se lo puede llevar.
+  const cuerpo = d.texto.trim().slice(0, MAXIMO_TEXTO);
+  const adjuntos = imagenes.length + noLlegaron;
+  const texto = adjuntos
+    ? `${cuerpo}\n\n(${adjuntos === 1 ? 'Traía un archivo adjunto.' : `Traía ${adjuntos} archivos adjuntos.`})`
+    : cuerpo;
   // La respuesta sale siempre al correo de la persona del caso, nunca a quien escribió desde otro lado.
   const r = await contestarEnCaso(env, db, quienPregunta(persona), caso, {
     texto,
     messageId: d.messageId,
     porCorreo: true,
-    ...(esLaPersona ? {} : { mover: false }),
+    ...(esLaPersona ? {} : { desdeOtra: d.de.trim().slice(0, 160) || 'sin dirección' }),
     ...(Number(cuenta?.respuestas ?? 0) >= RESPUESTAS_POR_CASO_10_MIN ? { responder: false } : {}),
-    capturas: { imagenes: capturas.length, otros: sinGuardar },
+    alAnotar: async (casoId, notaId) => {
+      const guardadas = imagenes.length
+        ? await guardarCapturas(env, db, casoId, notaId, imagenes)
+        : 0;
+      return { guardadas, perdidas: imagenes.length - guardadas + noLlegaron };
+    },
   });
-  if (r.notaId && r.caso && capturas.length)
-    await guardarCapturas(env, db, r.caso.id, r.notaId, capturas);
-  return 'atendido';
+  // Lo ve una persona del equipo cuando no escribió quien pidió el caso o cuando un adjunto no quedó.
+  return !esLaPersona || (r.capturas?.perdidas ?? 0) > 0 ? 'desviar' : 'atendido';
 }

@@ -471,6 +471,7 @@ export async function correoEntrante(c: Ctx) {
         )
         .max(5)
         .optional(),
+      adjuntosOmitidos: z.number().int().min(0).max(100).optional(),
     }),
   );
   const db = base(c);

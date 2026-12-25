@@ -314,20 +314,37 @@ describe('C-CASOS-SOPORTE-FRENO: la entrada por correo de un caso lleva sus prop
     const deGerente = e.enviados[0]?.para ?? '';
     e.enviados.length = 0;
     for (let i = 0; i < 3; i++) {
-      const r = await e.llega({ de: 'extrano@ejemplo.com', para, texto: `Hola ${i}` });
-      expect(r.datos).toMatchObject({ atendido: true, motivo: 'caso_soporte' });
+      // Un texto largo no se puede llevar la marca: va en su columna, no al final del texto.
+      const r = await e.llega({
+        de: 'extrano@ejemplo.com',
+        para,
+        texto: `Hola ${i} ${'relleno '.repeat(900)}`,
+      });
+      // Queda anotado y, además, lo ve una persona del equipo: puede ser la gerencia desde otro correo.
+      expect(r.datos).toMatchObject({ atendido: false, motivo: 'caso_soporte_equipo' });
     }
     // Ni una respuesta: ni al extraño ni a la gerencia. Y el caso sigue esperando a la gerencia.
     expect(e.enviados).toHaveLength(0);
     const ver = await e.puerta('GET', '/casos/C-1');
     expect(ver.datos.caso.estado).toBe('esperando_gerente');
-    expect(JSON.stringify(ver.datos.publico)).toContain(
-      'Escribió desde otra dirección: extrano@ejemplo.com',
+    const ajenas = (ver.datos.publico as { desde_otra: string; texto: string }[]).filter(
+      (x) => x.desde_otra === 'extrano@ejemplo.com',
     );
+    expect(ajenas).toHaveLength(3);
     // El cuarto del día ya no entra al caso: va al buzón del equipo.
     const cuarto = await e.llega({ de: 'extrano@ejemplo.com', para, texto: 'Hola otra vez' });
-    expect(cuarto.datos).toMatchObject({ atendido: false, motivo: 'caso_soporte_tope' });
+    expect(cuarto.datos).toMatchObject({ atendido: false, motivo: 'caso_soporte_equipo' });
     expect(e.enviados).toHaveLength(0);
+    expect(
+      ((await e.puerta('GET', '/casos/C-1')).datos.publico as { desde_otra: string }[]).filter(
+        (x) => x.desde_otra,
+      ),
+    ).toHaveLength(3);
+    // Y la gerencia de verdad sigue entrando: las notas ajenas no gastan su tope.
+    const real = await e.llega({ de: deGerente, para, texto: 'Soy yo, ya mandé el pago.' });
+    expect(real.datos).toMatchObject({ atendido: true, motivo: 'caso_soporte' });
+    expect((await e.puerta('GET', '/casos/C-1')).datos.caso.estado).toBe('en_proceso');
+    e.enviados.length = 0;
     // Tampoco reabre un caso cerrado ni abre uno nuevo, aunque lleve más de una semana cerrado.
     expect((await e.cerrar('C-1')).estado).toBe(200);
     await e.m.DB.prepare(
@@ -361,7 +378,7 @@ describe('C-CASOS-SOPORTE-FRENO: la entrada por correo de un caso lleva sus prop
     const notas = (await e.puerta('GET', '/casos/C-1')).datos.publico as { autor: string }[];
     expect(notas.filter((x) => x.autor === 'gerente')).toHaveLength(10);
     const once = await e.llega({ de, para, texto: 'La número once' });
-    expect(once.datos).toMatchObject({ atendido: false, motivo: 'caso_soporte_tope' });
+    expect(once.datos).toMatchObject({ atendido: false, motivo: 'caso_soporte_equipo' });
     expect(e.enviados).toHaveLength(3);
     // Y cuentan en las cuentas del día del correo de Camila.
     const dia = await e.m.DB.prepare('SELECT atendidos, ignorados FROM camila_correo_dia').first<{
@@ -387,6 +404,14 @@ describe('C-CASOS-SOPORTE-FRENO: la entrada por correo de un caso lleva sus prop
     expect(JSON.stringify((await e.puerta('GET', '/casos/C-2')).datos.publico)).toContain(
       'Volvió a pasar 3',
     );
+    // Si el caso nuevo también se cerró, un correo a la dirección del viejo reabre ESE, no abre otro.
+    expect((await e.cerrar('C-2')).estado).toBe(200);
+    await e.m.DB.prepare(
+      "UPDATE casos_soporte_publico SET creado_en = datetime('now', '-2 days')",
+    ).run();
+    await e.llega({ de, para, texto: 'Otra vez lo mismo.' });
+    expect((await e.puerta('GET', '/casos/C-2')).datos.caso.estado).toBe('en_proceso');
+    expect((await e.puerta('GET', '/casos/C-3')).estado).toBe(404);
   });
 
   it('el número del asunto se lee aunque venga detrás de otra etiqueta entre corchetes', async () => {
@@ -419,15 +444,25 @@ describe('C-CASOS-SOPORTE-CAPTURAS: la captura que manda la gerencia se guarda c
         { nombre: 'nota.pdf', tipo: 'application/pdf', base64: btoa('%PDF-1.4 no es una imagen') },
       ],
     });
-    expect(r.datos).toMatchObject({ atendido: true, motivo: 'caso_soporte' });
+    // El PDF no se puede guardar: el correo queda en el caso y además lo ve el equipo, completo.
+    expect(r.datos).toMatchObject({ atendido: false, motivo: 'caso_soporte_equipo' });
     const ver = await e.puerta('GET', '/casos/C-1');
     const adjuntos = ver.datos.adjuntos as { id: string; tipo: string; nota_id: string }[];
     expect(adjuntos).toHaveLength(1);
     expect(adjuntos[0]).toMatchObject({ tipo: 'image/png' });
-    expect(JSON.stringify(ver.datos.publico)).toContain('(Con una captura.)');
-    // Camila le dice que la captura quedó, y que el otro archivo no se pudo guardar.
+    expect(JSON.stringify(ver.datos.publico)).toContain('(Traía 2 archivos adjuntos.)');
+    // Camila le dice que la captura quedó, y que el otro archivo no quedó guardado.
     expect(e.enviados[0]?.texto).toContain('Recibimos tu captura');
-    expect(e.enviados[0]?.texto).toContain('no lo pudimos guardar');
+    expect(e.enviados[0]?.texto).toContain('no quedó guardado');
+    // Solo la captura, sin nada más: se atiende sin molestar al equipo.
+    const sola = await e.llega({
+      de,
+      para,
+      texto: 'Otra captura.',
+      adjuntos: [{ nombre: 'otra.png', tipo: 'image/png', base64: PNG }],
+    });
+    expect(sola.datos).toMatchObject({ atendido: true, motivo: 'caso_soporte' });
+    expect(e.enviados[1]?.texto).not.toContain('no quedó guardado');
     // El equipo (la puerta) la abre; nunca en caché.
     const id = adjuntos[0]?.id ?? '';
     const imagen = await e.m.e.m.crudo(`/datos/casos-soporte/puerta/casos/C-1/capturas/${id}`, {
@@ -438,7 +473,7 @@ describe('C-CASOS-SOPORTE-CAPTURAS: la captura que manda la gerencia se guarda c
     expect(imagen.headers.get('cache-control')).toBe('private, no-store');
     // Su dueña la ve en «Mis casos»; un Gerente de otra ciudad, no; sin sesión, tampoco.
     const mia = await e.m.como(g.cookie, 'GET', 'cases/1');
-    expect((mia.datos.adjuntos as unknown[]).length).toBe(1);
+    expect((mia.datos.adjuntos as unknown[]).length).toBe(2);
     const ruta = `/datos/agent/cases/1/attachments/${id}`;
     expect((await e.m.e.m.crudo(ruta, { headers: { cookie: g.cookie } })).status).toBe(200);
     const otro = await e.gerente('Luis Otro', await e.otraCiudad());
@@ -450,6 +485,73 @@ describe('C-CASOS-SOPORTE-CAPTURAS: la captura que manda la gerencia se guarda c
       headers: { authorization: `Bearer ${TOKEN}` },
     });
     expect(cruzada.status).toBe(404);
+  });
+
+  it('Camila nunca dice «quedó guardada» de una captura que no quedó, y ese correo lo ve el equipo', async () => {
+    const e = await escenario();
+    const g = await e.gerente('Ana Gerente');
+    await e.abrir(g.codigo);
+    const de = e.enviados[0]?.para ?? '';
+    const para = e.enviados[0]?.responderA;
+    e.enviados.length = 0;
+    // El tope diario de capturas de soporte ya se gastó.
+    await e.m.DB.prepare(
+      "INSERT INTO camila_gasto (dia, capturas) VALUES (date('now'), 100000) ON CONFLICT(dia) DO UPDATE SET capturas = 100000",
+    ).run();
+    const r = await e.llega({
+      de,
+      para,
+      texto: 'Aquí va la captura.',
+      adjuntos: [{ nombre: 'pago.png', tipo: 'image/png', base64: PNG }],
+    });
+    expect(r.datos).toMatchObject({ atendido: false, motivo: 'caso_soporte_equipo' });
+    expect((await e.puerta('GET', '/casos/C-1')).datos.adjuntos).toEqual([]);
+    expect(e.enviados[0]?.texto).not.toContain('quedó guardada');
+    expect(e.enviados[0]?.texto).toContain('no quedó guardado');
+    // Lo mismo cuando el Worker de correo avisa que no reenvió un archivo (un PDF, una tercera imagen).
+    const omitido = await e.llega({
+      de,
+      para,
+      texto: 'Va el comprobante en PDF.',
+      adjuntosOmitidos: 1,
+    });
+    expect(omitido.datos).toMatchObject({ atendido: false, motivo: 'caso_soporte_equipo' });
+    expect(e.enviados[1]?.texto).toContain('no quedó guardado');
+  });
+
+  it('al borrarse la cuenta afectada, las capturas de sus casos se borran con ella', async () => {
+    const e = await escenario();
+    const g = await e.gerente('Ana Gerente');
+    const conductor = await e.m.conductor('Ramiro Quintero');
+    // Los correos del registro del conductor no son de los casos.
+    e.enviados.length = 0;
+    const r = await e.abrir(g.codigo, {
+      afectado: { tipo: 'conductor', buscar: 'Ramiro Quintero' },
+    });
+    expect(r.datos.caso.afectado_id).toBe(conductor.id);
+    await e.llega({
+      de: e.enviados[0]?.para,
+      para: e.enviados[0]?.responderA,
+      adjuntos: [{ nombre: 'pago.png', tipo: 'image/png', base64: PNG }],
+    });
+    const antes = (await e.puerta('GET', '/casos/C-1')).datos.adjuntos as { id: string }[];
+    expect(antes).toHaveLength(1);
+    const { borrarCuenta } = await import('../borrarCuenta');
+    const cuenta = await e.m.DB.prepare('SELECT correo FROM usuarios WHERE id = ?')
+      .bind(conductor.id)
+      .first<{ correo: string }>();
+    await borrarCuenta(
+      e.m.e.m.extra as unknown as Env,
+      e.m.DB,
+      { id: conductor.id, correo: cuenta?.correo ?? '' },
+      { saldoAceptado: true },
+    );
+    expect((await e.puerta('GET', '/casos/C-1')).datos.adjuntos).toEqual([]);
+    const imagen = await e.m.e.m.crudo(
+      `/datos/casos-soporte/puerta/casos/C-1/capturas/${antes[0]?.id}`,
+      { headers: { authorization: `Bearer ${TOKEN}` } },
+    );
+    expect(imagen.status).toBe(404);
   });
 });
 
@@ -565,7 +667,16 @@ describe('C-CASOS-SOPORTE-ZONA: cada gerencia ve solo lo de su ciudad, y nunca u
     expect(
       (await e.m.como(ajeno.cookie, 'POST', 'cases/1/message', { texto: 'Hola' })).estado,
     ).toBe(404);
-    expect((await e.m.como(ajeno.cookie, 'GET', 'cases')).datos.casos).toEqual([]);
+    const listaAjena = (await e.m.como(ajeno.cookie, 'GET', 'cases')).datos;
+    expect(listaAjena.casos).toEqual([]);
+    expect(listaAjena.deLaCiudad).toEqual([]);
+    // Otro Gerente de la MISMA ciudad sí lo ve, aparte de los suyos, con el código de quien lo pidió.
+    const colega = await e.gerente('Beto Colega');
+    const listaColega = (await e.m.como(colega.cookie, 'GET', 'cases')).datos;
+    expect(listaColega.casos).toEqual([]);
+    expect(listaColega.deLaCiudad).toHaveLength(1);
+    expect(listaColega.deLaCiudad[0]).toMatchObject({ numero: 1, codigo: g.codigo });
+    expect((await e.m.como(g.cookie, 'GET', 'cases')).datos.deLaCiudad).toEqual([]);
     for (const texto of [
       '¿Cómo va el caso C-1?',
       '¿Qué pasa con Ramiro Quintero?',
@@ -641,7 +752,17 @@ describe('C-CASOS-SOPORTE-ZONA: cada gerencia ve solo lo de su ciudad, y nunca u
     const deAqui = await invitar([EL_VIGIA.id]);
     const ver = (t: string, ruta = '') =>
       e.m.e.m.llamar('GET', `/datos/admin/casos-soporte${ruta}`, undefined, t);
-    expect((await ver(admin)).datos.casos).toHaveLength(1);
+    const todo = (await ver(admin)).datos;
+    expect(todo.casos).toHaveLength(1);
+    // Cada caso dice quién lo pidió por su nombre, y el contador del menú sale del alcance de quien mira.
+    expect(todo.casos[0]).toMatchObject({ persona_nombre: 'Ana Gerente', codigo: g.codigo });
+    expect(todo.resumen).toEqual({ abiertos: 1, alarma: 0 });
+    expect((await ver(admin, '/C-1')).datos.caso).toMatchObject({ persona_nombre: 'Ana Gerente' });
+    await e.m.DB.prepare(
+      "UPDATE casos_soporte SET movido_en = datetime('now', '-30 hours') WHERE numero = 1",
+    ).run();
+    expect((await ver(deAqui)).datos.resumen).toEqual({ abiertos: 1, alarma: 1 });
+    expect((await ver(deOtra)).datos.resumen).toEqual({ abiertos: 0, alarma: 0 });
     expect((await ver(deAqui)).datos.casos).toHaveLength(1);
     expect((await ver(deAqui, '/C-1')).estado).toBe(200);
     expect((await ver(deOtra)).datos.casos).toEqual([]);
