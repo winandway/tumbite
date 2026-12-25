@@ -1,4 +1,5 @@
 import { recibirCorreoCandidato } from '../candidatoMensajes';
+import { recibirCorreoDeCaso } from '../casosSoporte/entrada';
 import { esChino } from './idioma';
 import { correoCanonico } from '@tumbite/compartido';
 import { MAX_ADJUNTO_BYTES, tipoAdjunto } from '../adjuntosTicket';
@@ -280,6 +281,19 @@ export async function recibirCorreo(
     })
   )
     return { ok: true, atendido: true, motivo: 'candidato' };
+  // C-CASOS-SOPORTE: la respuesta de una gerencia al correo de su caso («support+s…», o con su número
+  // «[C-214]» en el asunto) cae en ESE caso y se contesta con su capa pública; no abre un caso de Camila.
+  if (
+    await recibirCorreoDeCaso(env, db, {
+      de: d.de,
+      para: d.para ?? '',
+      asunto: d.asunto,
+      texto: limpio || '(adjunto)',
+      messageId,
+      autenticado: d.autenticado,
+    })
+  )
+    return { ok: true, atendido: true, motivo: 'caso_soporte' };
   const cuenta = await db
     .prepare(
       `SELECT (SELECT 1 FROM camila_correos WHERE message_id = ?1) AS repetido,

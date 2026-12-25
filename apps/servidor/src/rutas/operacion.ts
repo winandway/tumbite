@@ -5155,6 +5155,19 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       await procesar(db, () => resolverTickets(_env, db));
     },
   },
+  // C-CASOS-SOPORTE: da su código a las gerencias nuevas y avisa al equipo, una sola vez, de cada
+  // caso de soporte que lleva 24 horas sin moverse (de a 25 por hora; escribe solo lo que avisa).
+  {
+    nombre: 'casos_soporte',
+    critica: false,
+    cada: 'hora',
+    minuto: 45, // C-RELOJ-ESCALONADO
+    escriturasEsperadas: 85,
+    correr: async (env, db) => {
+      const { pasadaDeCasos } = await import('../casosSoporte/alarma');
+      await pasadaDeCasos(env, db);
+    },
+  },
   // C-CAMILA-PROBLEMAS: los problemas repetidos de los casos y tickets cerrados, por tandas.
   {
     nombre: 'camila_problemas',

@@ -1,0 +1,31 @@
+## C-CASOS-SOPORTE · cada pedido de una gerencia es un caso con número, y su hilo no se pierde (25 dic 2026, Richard por Gerencia) — todos los países, arranca en Venezuela · servidor, panel, correo, Camila y la puerta de las sesiones
+
+- **Qué se rompió:** se perdió el hilo de dos casos de Valencia que trajo una Gerente de Operaciones (una recarga con monto distinto y un retiro con la cédula mal guardada). Vivían en la memoria de una sesión y en un documento suelto. Palabras de Richard: «ya no aguanto más estar perdiendo el hilo de un tema… tiene que ser algo muy completo, no algo por la mitad».
+- **Causa real:** no existía un lugar único para lo que pide una gerencia. No había número de caso, ni código de la persona, ni estado, ni quién lo lleva, ni un correo que amarrara la respuesta a su caso.
+- **Qué se hizo:** un módulo propio, `apps/servidor/src/casosSoporte/`, con seis tablas (`soporte_ciudades`, `soporte_personas`, `casos_soporte`, `casos_soporte_publico`, `casos_soporte_interno`, `casos_soporte_soluciones`) y sus rutas en `rutas/casosSoporte.ts`. Diseño completo: `docs/CASOS-DE-SOPORTE-GERENCIAS.md`. Ficha de investigación: `docs/investigaciones-rea/2026-12-25-casos-soporte-gerencias.md`.
+  - **Código de la persona** (`VAL-1`): tres letras de la ciudad y un número seguido. Lo asigna solo el servidor a cada Gerente de Zona, Gerente de Operaciones y Fleet Partner (al pedir la lista y en la tarea `casos_soporte` del reloj). El prefijo de una ciudad se elige una vez y queda escrito; dos ciudades nunca comparten prefijo.
+  - **Número de caso** (`C-214`): único en toda la empresa. Va entre corchetes al inicio del asunto de cada correo. La dirección de respuesta es `support+s<clave>@divoox.com`: la respuesta cae en su caso sin escribir el número. Por el número del asunto solo entra la propia persona y con el correo autenticado.
+  - **Dos capas** (C-CASOS-SOPORTE-DOS-CAPAS): la capa pública (qué entendimos, qué hicimos, qué falta, qué le toca) va al correo, al panel de la gerencia y a Camila; la nota interna vive en otra tabla y solo la lee `casos.ts` para el equipo.
+  - **Estados**: recibido, en proceso, esperando al Gerente, resuelto. Esperar al Gerente exige decirle qué le toca. Cerrar exige problema, causa y solución. Una respuesta reabre el caso; pasados siete días de cerrado abre uno nuevo enlazado.
+  - **La puerta de las sesiones**: `/datos/casos-soporte/puerta/*` con el token `CASOS_SOPORTE_TOKEN` y la cabecera «x-quien». Guion: `node scripts/casos/caso.mjs`. El token vive en `~/.config/tumbite/casos-soporte-token`.
+  - **Camila** contesta el estado real con solo la capa pública y busca por cinco puertas (número, código, afectado, tipo, parecido). Sus consultas son de solo lectura y solo de la ciudad de quien pregunta (C-CASOS-SOPORTE-ZONA). No usa el modelo: no gasta del tope diario.
+  - **Aprendizaje** (C-CASOS-SOPORTE-APRENDE): cada cierre suma a su tema por país en `casos_soporte_soluciones`, con el motor de C-CAMILA-PROBLEMAS (sin tocar `camila/problemas.ts`). A la tercera vez sube a la fila y avisa al equipo.
+  - **Alarma** (C-CASOS-SOPORTE-ALARMA): un caso abierto que lleva 24 horas sin moverse se marca en rojo y avisa al equipo una sola vez.
+  - **Alcance del equipo**: en el superadmin, quien trabaja unas ciudades solo ve y toca los casos de esas ciudades (fuera de su alcance: 404).
+- **Cómo comprobar (vista en ROJO antes del arreglo):** `apps/servidor/src/casosSoporte/casosSoporte.test.ts`, once pruebas. Cada candado se vio en rojo el 25 dic quitando su pieza y volviendo a ponerla:
+  - sin la comprobación de ciudad en «Mis casos», cae «un Gerente de otra ciudad no ve el caso»;
+  - sin la letra «s» en la dirección que recibe `correo.ts`, caen las dos pruebas de punta a punta;
+  - si por el asunto entra cualquiera, cae la prueba del correo ajeno;
+  - sin el alcance del equipo, cae «quien trabaja una sola ciudad no ve ni toca los casos de otra»;
+  - sin la marca de alarma ya avisada, cae «no repite el aviso»;
+  - si la puerta abre cuando falta la variable del token, cae la prueba de la puerta;
+  - si la nota interna se cuela en la pública, cae la prueba de la palabra trampa;
+  - si la cédula sale entera, cae la prueba de la cédula tapada.
+    Además: `alcanceRutas.test.ts` y `permisosRutas.test.ts` (rutas del superadmin declaradas), `borradoEsquema.test.ts` y `mudanza.test.ts` (tablas clasificadas), `relojMediaHora.test.ts` (minuto 45 del reloj).
+- **Qué NO tocar:**
+  - `casos_soporte_interno` solo se nombra en `casosSoporte/casos.ts`. Ningún archivo que arme correos, respuestas o «Mis casos» puede leerla.
+  - `publico.ts` es la única lectura para lo que sale hacia la gerencia.
+  - El número de caso y el código de una persona nunca se reutilizan ni se cambian.
+  - Las consultas de Camila no escriben, no muestran fotos ni la cédula completa, y no salen de la ciudad de quien pregunta.
+  - Nada se escribe a mano en la base de producción: los casos se cargan y se mueven por la puerta.
+  - Sin `CASOS_SOPORTE_TOKEN` la puerta queda cerrada para todos; nunca abierta.

@@ -1,0 +1,591 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { usarTransporteCorreo } from '../correo';
+import type { Env } from '../env';
+import { mundo } from '../pruebas/agentesMundo';
+import { EL_VIGIA } from '../pruebas/comidaVe';
+import { olvidarSegundoFactor } from '../segundoFactor';
+import { pasadaDeCasos } from './alarma';
+import { prefijosPosibles } from './codigos';
+
+/**
+ * C-CASOS-SOPORTE (25 dic 2026, Richard: «ya no aguanto más estar perdiendo el hilo de un tema») —
+ * todos los países; arranca en Venezuela. Los candados del flujo de casos de soporte de las gerencias:
+ * el código de la persona, el número del caso en cada correo, la respuesta que cae en su caso, las DOS
+ * capas (la nota interna nunca sale), los límites por ciudad, lo aprendido y la alarma de 24 horas.
+ * Cada prueba se vio en rojo quitando su pieza (anotado en docs/candados/C-CASOS-SOPORTE.md).
+ */
+const TOKEN = 'token-de-la-puerta-de-casos-de-soporte-0123456789';
+const SECRETO = 'secreto-del-gerente-de-correo-de-pruebas-0123456789';
+/** La palabra trampa: va en la nota interna y no puede aparecer en nada que salga. */
+const TRAMPA = 'ZANAHORIA-INTERNA';
+
+type Enviado = { para: string; asunto: string; texto: string; responderA: string };
+
+afterEach(() => {
+  usarTransporteCorreo(null);
+  olvidarSegundoFactor();
+});
+
+async function escenario() {
+  const enviados: Enviado[] = [];
+  usarTransporteCorreo(
+    async (_u, init) => {
+      const c = JSON.parse(String(init.body)) as {
+        to: { address: string }[];
+        subject: string;
+        text: string;
+        reply_to?: { address: string };
+      };
+      enviados.push({
+        para: c.to[0]?.address ?? '',
+        asunto: c.subject,
+        texto: c.text,
+        responderA: c.reply_to?.address ?? '',
+      });
+      return new Response(JSON.stringify({ success: true, message_id: 'm1' }));
+    },
+    { omitirDePrueba: false },
+  );
+  const m = await mundo();
+  const extra = m.e.m.extra as Record<string, unknown>;
+  Object.assign(extra, {
+    CASOS_SOPORTE_TOKEN: TOKEN,
+    GERENTE_SECRETO: SECRETO,
+    YAD_TOKEN: 'tok_prueba',
+    SITIO_URL: 'https://divoox.com',
+  });
+  const env = () => ({ DB: m.DB, ...extra }) as unknown as Env;
+  const puerta = (metodo: string, ruta: string, cuerpo?: unknown, token = TOKEN) =>
+    m.e.m.llamar(metodo, `/datos/casos-soporte/puerta${ruta}`, cuerpo, token, {
+      'x-quien': 'pruebas',
+    });
+  const codigoDe = async (refId: string) =>
+    (
+      await m.DB.prepare('SELECT codigo FROM soporte_personas WHERE ref_id = ?')
+        .bind(refId)
+        .first<{ codigo: string }>()
+    )?.codigo ?? '';
+  /** Un Gerente de Zona con su panel abierto y su código de soporte ya asignado. */
+  const gerente = async (nombre: string, zonaId = EL_VIGIA.id) => {
+    const a = await m.agente(nombre, zonaId);
+    // Las cuentas de prueba nacen en inglés; esta gerencia habla español.
+    await m.DB.prepare("UPDATE usuarios SET idioma = 'es' WHERE id = ?").bind(a.usuarioId).run();
+    expect((await puerta('GET', '/personas')).estado).toBe(200);
+    const cargo = await m.DB.prepare(
+      'SELECT id FROM gerentes_zona WHERE usuario_id = ? AND zona_id = ? AND fin_en IS NULL',
+    )
+      .bind(a.usuarioId, zonaId)
+      .first<{ id: string }>();
+    // Los correos de su nombramiento no son de los casos.
+    enviados.length = 0;
+    return { ...a, codigo: await codigoDe(cargo?.id ?? '') };
+  };
+  let n = 0;
+  const llega = async (correo: Record<string, unknown>) => {
+    n++;
+    const res = await m.e.m.crudo('/datos/gerente/camila/correo', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${SECRETO}`,
+        'content-type': 'application/json',
+        'cf-connecting-ip': `10.8.${Math.floor(Math.random() * 250)}.${n}`,
+      },
+      body: JSON.stringify({
+        nombre: 'Gerente',
+        asunto: 'Re: mi caso',
+        texto: 'Ya mandé la captura que pidieron.',
+        messageId: `<caso-${n}-${Math.random().toString(36).slice(2)}@buzon.test>`,
+        autenticado: true,
+        ...correo,
+      }),
+    });
+    return {
+      estado: res.status,
+      datos: (await res.json().catch(() => ({}))) as { atendido?: boolean; motivo?: string },
+    };
+  };
+  const otraCiudad = async (id = 'VE-OTRA', nombre = 'Otra') => {
+    await m.DB.prepare(
+      "INSERT INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa) VALUES (?, ?, 'VE', 'USD', 'America/Caracas', 9, -71, 10, 1)",
+    )
+      .bind(id, nombre)
+      .run();
+    return id;
+  };
+  const abrir = (codigo: string, extraCaso: Record<string, unknown> = {}) =>
+    puerta('POST', '/casos', {
+      persona: codigo,
+      resumen: 'Recarga de un conductor con monto distinto',
+      tipo: 'recarga',
+      entendimos: 'El conductor pagó un monto y se le acreditó otro.',
+      interna: `${TRAMPA}: revisar la tabla de recargas y el libro.`,
+      ...extraCaso,
+    });
+  const cerrar = (ref: string, extraCierre: Record<string, unknown> = {}) =>
+    puerta('POST', `/casos/${ref}/cerrar`, {
+      hicimos: 'Se acreditó la diferencia en la billetera del conductor.',
+      problema: 'La recarga se acreditó por un monto distinto al pagado.',
+      causa: 'El comprobante traía el monto en otra moneda.',
+      solucion: 'Comparar el comprobante con la tasa del día y acreditar la diferencia.',
+      tema: 'recarga con monto distinto',
+      ...extraCierre,
+    });
+  return { m, env, enviados, puerta, gerente, llega, otraCiudad, abrir, cerrar };
+}
+
+describe('C-CASOS-SOPORTE-CODIGO: cada gerencia tiene su código por ciudad y nunca se repite', () => {
+  it('el prefijo sale del nombre de la ciudad, sin artículos y con lo que va entre paréntesis', () => {
+    expect(prefijosPosibles('El Vigía')[0]).toBe('VIG');
+    expect(prefijosPosibles('Valencia')[0]).toBe('VAL');
+    expect(prefijosPosibles('Puerto Ordaz y San Félix (Ciudad Guayana)')[0]).toBe('GUA');
+    expect(prefijosPosibles('Novi')[0]).toBe('NOV');
+    for (const p of prefijosPosibles('San Carlos')) expect(p).toMatch(/^[A-Z]{3}$/);
+  });
+
+  it('dos gerentes de la misma ciudad llevan números seguidos, otra ciudad lleva su prefijo, y pedir la lista otra vez no cambia nada', async () => {
+    const e = await escenario();
+    const a = await e.gerente('Ana Gerente');
+    const b = await e.gerente('Beto Gerente');
+    expect([a.codigo, b.codigo]).toEqual(['VIG-1', 'VIG-2']);
+    // Una ciudad cuyo nombre daría el mismo prefijo toma el siguiente: «VIG» ya es de El Vigía.
+    await e.otraCiudad('VE-VIGO', 'Vigo');
+    const c = await e.gerente('Carla Gerente', 'VE-VIGO');
+    expect(c.codigo).toMatch(/^[A-Z]{3}-1$/);
+    expect(c.codigo.startsWith('VIG')).toBe(false);
+    const lista = await e.puerta('GET', '/personas');
+    const codigos = (lista.datos.personas as { codigo: string }[]).map((p) => p.codigo);
+    expect(new Set(codigos).size).toBe(codigos.length);
+    expect(codigos).toEqual(expect.arrayContaining(['VIG-1', 'VIG-2', c.codigo]));
+    // El Gerente ve su propio código en su panel.
+    const mio = await e.m.como(a.cookie, 'GET', 'cases');
+    expect(mio.estado, JSON.stringify(mio.datos)).toBe(200);
+    expect(mio.datos.codigo).toBe('VIG-1');
+  });
+});
+
+describe('C-CASOS-SOPORTE-PUERTA: las sesiones entran con su token y dicen quién escribe', () => {
+  it('sin token o con uno malo no abre; escribir sin decir quién es no pasa', async () => {
+    const e = await escenario();
+    const g = await e.gerente('Ana Gerente');
+    expect((await e.puerta('GET', '/casos', undefined, '')).estado).toBe(401);
+    expect((await e.puerta('GET', '/casos', undefined, `${TOKEN}x`)).estado).toBe(401);
+    const sinQuien = await e.m.e.m.llamar(
+      'POST',
+      '/datos/casos-soporte/puerta/casos',
+      { persona: g.codigo, resumen: 'Un caso sin decir quién lo escribe' },
+      TOKEN,
+    );
+    expect(sinQuien.estado).toBe(400);
+    // Sin la variable del token la puerta queda cerrada para todos.
+    delete (e.m.e.m.extra as Record<string, unknown>).CASOS_SOPORTE_TOKEN;
+    expect((await e.puerta('GET', '/casos')).estado).toBe(401);
+  });
+});
+
+describe('C-CASOS-SOPORTE: de punta a punta, con el número en cada correo', () => {
+  it('abrir, pedirle algo al Gerente, su respuesta por correo cae en el caso, y cerrar', async () => {
+    const e = await escenario();
+    const g = await e.gerente('Ana Gerente');
+    const r = await e.abrir(g.codigo);
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    expect(r.datos.caso).toMatchObject({ numero: 1, estado: 'recibido', codigo: 'VIG-1' });
+    expect(r.datos.correo).toBe('enviado');
+    expect(e.enviados).toHaveLength(1);
+    expect(e.enviados[0]?.asunto).toMatch(/^\[C-1\] /);
+    expect(e.enviados[0]?.responderA).toMatch(/^support\+s[0-9a-f]{20}@divoox\.com$/);
+    expect(e.enviados[0]?.texto).toContain('El conductor pagó un monto y se le acreditó otro.');
+
+    // Esperar al Gerente exige decirle qué le toca; cerrar exige lo aprendido.
+    expect(
+      (
+        await e.puerta('POST', '/casos/C-1/paso', {
+          estado: 'esperando_gerente',
+          hicimos: 'Revisamos.',
+        })
+      ).estado,
+    ).toBe(400);
+    expect(
+      (await e.puerta('POST', '/casos/C-1/paso', { estado: 'resuelto', hicimos: 'Listo.' })).estado,
+    ).toBe(400);
+    expect((await e.puerta('POST', '/casos/C-1/paso', { estado: 'en_proceso' })).estado).toBe(400);
+    const pide = await e.puerta('POST', '/casos/C-1/paso', {
+      estado: 'esperando_gerente',
+      hicimos: 'Revisamos la recarga.',
+      teToca: 'Mándanos la captura del pago.',
+    });
+    expect(pide.estado, JSON.stringify(pide.datos)).toBe(200);
+    expect(e.enviados).toHaveLength(2);
+    expect(e.enviados[1]?.asunto).toMatch(/^\[C-1\] /);
+    expect(e.enviados[1]?.texto).toContain('Mándanos la captura del pago.');
+
+    // Su respuesta al correo cae en ESE caso, sin escribir el número, y Camila le contesta el estado.
+    const correoGerente = e.enviados[0]?.para ?? '';
+    const llega = await e.llega({ de: correoGerente, para: e.enviados[0]?.responderA });
+    expect(llega.datos).toMatchObject({ atendido: true, motivo: 'caso_soporte' });
+    const ver = await e.puerta('GET', '/casos/C-1');
+    expect(ver.datos.caso.estado).toBe('en_proceso');
+    expect(JSON.stringify(ver.datos.publico)).toContain('Ya mandé la captura que pidieron.');
+    expect(e.enviados).toHaveLength(3);
+    expect(e.enviados[2]).toMatchObject({ para: correoGerente });
+    expect(e.enviados[2]?.asunto).toMatch(/\[C-1\]/);
+    expect(e.enviados[2]?.texto).toMatch(/Camila/);
+    // No abrió una conversación de Camila aparte.
+    const sueltos = await e.m.DB.prepare('SELECT COUNT(*) AS n FROM camila_correos').first<{
+      n: number;
+    }>();
+    expect(sueltos?.n).toBe(0);
+
+    // También cae por el número del asunto, pero solo si escribe la propia persona.
+    const porAsunto = await e.llega({
+      de: correoGerente,
+      para: 'support@divoox.com',
+      asunto: 'RE: [C-1] sobre mi caso',
+      texto: 'Una cosa más.',
+    });
+    expect(porAsunto.datos.motivo).toBe('caso_soporte');
+    const ajeno = await e.llega({
+      de: 'otra.persona@ejemplo.com',
+      para: 'support@divoox.com',
+      asunto: 'RE: [C-1] sobre mi caso',
+    });
+    expect(ajeno.datos.motivo).not.toBe('caso_soporte');
+    // El mismo correo dos veces no se anota dos veces.
+    const repetido = {
+      de: correoGerente,
+      para: e.enviados[0]?.responderA,
+      messageId: '<el-mismo@buzon.test>',
+      texto: 'Texto repetido.',
+    };
+    await e.llega(repetido);
+    await e.llega(repetido);
+    const notas = (await e.puerta('GET', '/casos/C-1')).datos.publico as { texto: string }[];
+    expect(notas.filter((x) => x.texto.includes('Texto repetido.'))).toHaveLength(1);
+
+    expect((await e.cerrar('C-1', { problema: '' })).estado).toBe(400);
+    const fin = await e.cerrar('C-1');
+    expect(fin.estado, JSON.stringify(fin.datos)).toBe(200);
+    expect(fin.datos.caso.estado).toBe('resuelto');
+    const ultimo = e.enviados[e.enviados.length - 1];
+    expect(ultimo?.asunto).toMatch(/^\[C-1\] /);
+    expect(ultimo?.texto).toContain('Se acreditó la diferencia');
+    // El número no se repite: el siguiente caso es el dos.
+    expect((await e.abrir(g.codigo)).datos.caso.numero).toBe(2);
+  });
+
+  it('una respuesta a un caso resuelto lo reabre; pasada una semana abre uno nuevo enlazado', async () => {
+    const e = await escenario();
+    const g = await e.gerente('Ana Gerente');
+    await e.abrir(g.codigo);
+    expect((await e.cerrar('C-1')).estado).toBe(200);
+    const correo = e.enviados[0]?.para ?? '';
+    const para = e.enviados[0]?.responderA;
+    await e.llega({ de: correo, para, texto: 'Sigue pasando lo mismo.' });
+    expect((await e.puerta('GET', '/casos/C-1')).datos.caso.estado).toBe('en_proceso');
+    expect((await e.cerrar('C-1')).estado).toBe(200);
+    await e.m.DB.prepare(
+      "UPDATE casos_soporte SET cerrado_en = datetime('now', '-8 days') WHERE numero = 1",
+    ).run();
+    await e.llega({ de: correo, para, texto: 'Volvió a pasar un mes después.' });
+    expect((await e.puerta('GET', '/casos/C-1')).datos.caso.estado).toBe('resuelto');
+    const nuevo = await e.puerta('GET', '/casos/C-2');
+    expect(nuevo.estado).toBe(200);
+    expect(nuevo.datos.caso.estado).toBe('recibido');
+    expect(JSON.stringify(nuevo.datos.publico)).toContain('Volvió a pasar un mes después.');
+  });
+});
+
+describe('C-CASOS-SOPORTE-DOS-CAPAS: la nota interna nunca le llega a quien pidió el caso', () => {
+  it('ni por correo, ni en su panel, ni cuando le pregunta a Camila', async () => {
+    const e = await escenario();
+    const g = await e.gerente('Ana Gerente');
+    await e.abrir(g.codigo);
+    await e.puerta('POST', '/casos/C-1/paso', { interna: `${TRAMPA}: segunda nota técnica.` });
+    await e.puerta('POST', '/casos/C-1/paso', {
+      estado: 'en_proceso',
+      hicimos: 'Ya lo está revisando finanzas.',
+      interna: `${TRAMPA}: tercera.`,
+    });
+    // Control: la nota interna existe y el equipo la ve.
+    const equipo = await e.puerta('GET', '/casos/C-1');
+    expect(JSON.stringify(equipo.datos.interno)).toContain(TRAMPA);
+    expect(JSON.stringify(equipo.datos.publico)).not.toContain(TRAMPA);
+    // Una nota solo interna no manda correo.
+    expect(e.enviados).toHaveLength(2);
+    const lista = await e.m.como(g.cookie, 'GET', 'cases');
+    const uno = await e.m.como(g.cookie, 'GET', 'cases/1');
+    expect(uno.estado, JSON.stringify(uno.datos)).toBe(200);
+    expect(JSON.stringify(uno.datos)).toContain('Ya lo está revisando finanzas.');
+    const pregunta = await e.m.como(g.cookie, 'POST', 'cases/ask', {
+      texto: '¿Cómo va el caso C-1?',
+    });
+    expect(pregunta.estado, JSON.stringify(pregunta.datos)).toBe(200);
+    expect(pregunta.datos.respuesta).toContain('C-1');
+    expect(pregunta.datos.respuesta).toContain('Ya lo está revisando finanzas.');
+    const mensaje = await e.m.como(g.cookie, 'POST', 'cases/1/message', {
+      texto: '¿Hay novedades?',
+    });
+    expect(mensaje.estado, JSON.stringify(mensaje.datos)).toBe(200);
+    await e.llega({
+      de: e.enviados[0]?.para,
+      para: e.enviados[0]?.responderA,
+      texto: '¿En qué va?',
+    });
+    await e.cerrar('C-1', { interna: `${TRAMPA}: nota del cierre.` });
+    const todoLoQueSale = JSON.stringify([
+      e.enviados,
+      lista.datos,
+      uno.datos,
+      pregunta.datos,
+      mensaje.datos,
+      (await e.m.como(g.cookie, 'GET', 'cases/1')).datos,
+    ]);
+    expect(e.enviados.length).toBeGreaterThan(3);
+    expect(todoLoQueSale).not.toContain(TRAMPA);
+    expect(todoLoQueSale).not.toMatch(/interna|interno/i);
+  });
+
+  it('solo un archivo lee la tabla interna, y lo que arma correos, respuestas y «Mis casos» no lo usa', () => {
+    const aqui = __dirname;
+    const fuentes = [
+      ...readdirSync(aqui)
+        .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
+        .map((f) => join(aqui, f)),
+      join(aqui, '..', 'rutas', 'casosSoporte.ts'),
+    ];
+    const conLaTabla = fuentes.filter((f) =>
+      readFileSync(f, 'utf8').includes('casos_soporte_interno'),
+    );
+    expect(conLaTabla.map((f) => f.split('/').pop())).toEqual(['casos.ts']);
+    // Lo que sale hacia la gerencia no importa la lectura interna.
+    for (const f of [
+      'publico.ts',
+      'correos.ts',
+      'respuestas.ts',
+      'entrada.ts',
+      'buscador.ts',
+      'cierre.ts',
+      'consultas.ts',
+    ]) {
+      const texto = readFileSync(join(aqui, f), 'utf8');
+      expect(texto, f).not.toContain('bitacoraInterna');
+    }
+    // En las rutas, «Mis casos» (lo de la gerencia) va después de la lectura interna y no la nombra.
+    const rutas = readFileSync(join(aqui, '..', 'rutas', 'casosSoporte.ts'), 'utf8');
+    const gerencia = rutas.slice(rutas.indexOf('la gerencia: «Mis casos»'));
+    expect(gerencia.length).toBeGreaterThan(500);
+    expect(gerencia).not.toMatch(/bitacoraInterna|interno|interna/);
+  });
+});
+
+describe('C-CASOS-SOPORTE-ZONA: cada gerencia ve solo lo de su ciudad, y nunca una cédula completa', () => {
+  it('un Gerente de otra ciudad no ve el caso ni la cuenta; el de la ciudad ve la cédula tapada', async () => {
+    const e = await escenario();
+    const g = await e.gerente('Ana Gerente');
+    await e.otraCiudad();
+    const ajeno = await e.gerente('Zoila Ajena', 'VE-OTRA');
+    const conductor = await e.m.conductor('Ramiro Quintero');
+    await e.m.DB.prepare(
+      "INSERT INTO datos_documento (usuario_id, nombre, numero, estado) VALUES (?, 'Ramiro Quintero', 'V-18765432', 'confirmado')",
+    )
+      .bind(conductor.id)
+      .run();
+    const sinCaso = await e.m.conductor('Lucía Paredes');
+    await e.m.DB.prepare(
+      "INSERT INTO datos_documento (usuario_id, nombre, numero, estado) VALUES (?, 'Lucía Paredes', 'V-20114477', 'confirmado')",
+    )
+      .bind(sinCaso.id)
+      .run();
+    const r = await e.abrir(g.codigo, {
+      afectado: { tipo: 'conductor', buscar: 'Ramiro Quintero' },
+    });
+    expect(r.datos.cuentaEncontrada).toBe(true);
+    expect(r.datos.caso.afectado_id).toBe(conductor.id);
+
+    // El de otra ciudad: el caso no existe para él y la cuenta tampoco.
+    expect((await e.m.como(ajeno.cookie, 'GET', 'cases/1')).estado).toBe(404);
+    expect(
+      (await e.m.como(ajeno.cookie, 'POST', 'cases/1/message', { texto: 'Hola' })).estado,
+    ).toBe(404);
+    expect((await e.m.como(ajeno.cookie, 'GET', 'cases')).datos.casos).toEqual([]);
+    for (const texto of [
+      '¿Cómo va el caso C-1?',
+      '¿Qué pasa con Ramiro Quintero?',
+      'cédula 5432',
+    ]) {
+      const p = await e.m.como(ajeno.cookie, 'POST', 'cases/ask', { texto });
+      expect(p.estado, JSON.stringify(p.datos)).toBe(200);
+      expect(p.datos.respuesta, texto).not.toMatch(
+        /Recarga de un conductor|18765432|8765|confirmada/,
+      );
+    }
+    // El de la ciudad: de quien tiene caso, ve el caso; de quien no, los datos de la cuenta, con la
+    // cédula tapada (solo el final).
+    const conCaso = await e.m.como(g.cookie, 'POST', 'cases/ask', {
+      texto: '¿Qué pasa con Ramiro Quintero?',
+    });
+    expect(conCaso.datos.respuesta).toContain('C-1');
+    const p = await e.m.como(g.cookie, 'POST', 'cases/ask', {
+      texto: '¿Qué pasa con la identidad de Lucía Paredes?',
+    });
+    expect(p.estado, JSON.stringify(p.datos)).toBe(200);
+    expect(p.datos.respuesta).toContain('Lucía Paredes');
+    expect(p.datos.respuesta).toContain('termina en 477');
+    expect(p.datos.respuesta).not.toContain('4477');
+    expect(p.datos.respuesta).not.toContain('20114477');
+    expect(p.datos.respuesta).not.toContain('0114477');
+    // Con los últimos números de la cédula también la encuentra, y tampoco la devuelve entera.
+    const porCedula = await e.m.como(g.cookie, 'POST', 'cases/ask', { texto: 'cédula 4477' });
+    expect(porCedula.datos.respuesta).toContain('Lucía Paredes');
+    expect(porCedula.datos.respuesta).not.toContain('20114477');
+    // Y el de otra ciudad tampoco la ve a ella.
+    const ajena = await e.m.como(ajeno.cookie, 'POST', 'cases/ask', {
+      texto: '¿Qué pasa con Lucía Paredes?',
+    });
+    expect(ajena.datos.respuesta).not.toMatch(/477|confirmada/);
+    // Preguntar no escribe ni mueve nada en la cuenta.
+    const saldo = await e.m.DB.prepare('SELECT COUNT(*) AS n FROM movimientos WHERE usuario_id = ?')
+      .bind(sinCaso.id)
+      .first<{ n: number }>();
+    expect(saldo?.n).toBe(0);
+  });
+
+  it('en el superadmin, quien trabaja una sola ciudad no ve ni toca los casos de otra', async () => {
+    const e = await escenario();
+    const g = await e.gerente('Ana Gerente');
+    await e.otraCiudad();
+    await e.abrir(g.codigo);
+    const admin = e.m.e.admin.token;
+    const invitar = async (zonas: string[]) => {
+      const correo = `emp-${Math.random().toString(36).slice(2)}@ejemplo.com`;
+      const inv = await e.m.e.m.llamar(
+        'POST',
+        '/datos/admin/equipo/invitaciones',
+        {
+          correo,
+          nombre: 'Persona Equipo',
+          plantillas: ['total'],
+          motivo: 'Alta de prueba',
+          alcance: { zonas },
+        },
+        admin,
+      );
+      expect(inv.estado, JSON.stringify(inv.datos)).toBe(201);
+      const a = await e.m.e.m.llamar('POST', '/datos/equipo-interno/invitacion/aceptar', {
+        codigo: new URL(inv.datos.enlace).searchParams.get('code'),
+        nombre: 'Persona Equipo',
+        clave: 'clave-segura-1',
+      });
+      expect(a.estado, JSON.stringify(a.datos)).toBe(201);
+      return a.datos.token as string;
+    };
+    const deOtra = await invitar(['VE-OTRA']);
+    const deAqui = await invitar([EL_VIGIA.id]);
+    const ver = (t: string, ruta = '') =>
+      e.m.e.m.llamar('GET', `/datos/admin/casos-soporte${ruta}`, undefined, t);
+    expect((await ver(admin)).datos.casos).toHaveLength(1);
+    expect((await ver(deAqui)).datos.casos).toHaveLength(1);
+    expect((await ver(deAqui, '/C-1')).estado).toBe(200);
+    expect((await ver(deOtra)).datos.casos).toEqual([]);
+    expect((await ver(deOtra, '/C-1')).estado).toBe(404);
+    expect((await ver(deOtra, '/personas')).datos.personas).toEqual([]);
+    expect(JSON.stringify((await ver(deOtra, '/buscar?q=C-1')).datos)).not.toContain(
+      'Recarga de un conductor',
+    );
+    const paso = await e.m.e.m.llamar(
+      'POST',
+      '/datos/admin/casos-soporte/C-1/paso',
+      { interna: 'No debería poder.' },
+      deOtra,
+    );
+    expect(paso.estado).toBe(404);
+    const nuevo = await e.m.e.m.llamar(
+      'POST',
+      '/datos/admin/casos-soporte',
+      { persona: g.codigo, resumen: 'Un caso desde otra ciudad' },
+      deOtra,
+    );
+    expect(nuevo.estado).toBe(404);
+  });
+});
+
+describe('C-CASOS-SOPORTE-APRENDE: lo resuelto se guarda, y a la tercera vez sube a la fila', () => {
+  it('el mismo problema cerrado tres veces sube solo y avisa al equipo; un caso parecido ve la solución anterior', async () => {
+    const e = await escenario();
+    const g = await e.gerente('Ana Gerente');
+    const subio: boolean[] = [];
+    for (let i = 1; i <= 3; i++) {
+      await e.abrir(g.codigo);
+      const fin = await e.cerrar(`C-${i}`);
+      expect(fin.estado, JSON.stringify(fin.datos)).toBe(200);
+      subio.push(fin.datos.subioALaFila as boolean);
+      expect(fin.datos.veces).toBe(i);
+    }
+    expect(subio).toEqual([false, false, true]);
+    const soluciones = (await e.puerta('GET', '/soluciones')).datos.soluciones as {
+      tema: string;
+      veces: number;
+      solucion: string;
+    }[];
+    expect(soluciones).toHaveLength(1);
+    expect(soluciones[0]).toMatchObject({ veces: 3 });
+    // Lo aprendido no guarda nombres de personas.
+    expect(JSON.stringify(soluciones)).not.toContain('Ana');
+    // El aviso de que subió va al equipo, no a la gerencia.
+    const alEquipo = e.enviados.filter((c) =>
+      /tres veces|3 veces|se repit/i.test(`${c.asunto} ${c.texto}`),
+    );
+    expect(alEquipo.length).toBeGreaterThan(0);
+    expect(alEquipo.every((c) => c.para !== e.enviados[0]?.para)).toBe(true);
+  });
+});
+
+describe('C-CASOS-SOPORTE-ALARMA: un caso quieto 24 horas avisa una sola vez', () => {
+  it('lo marca en rojo, manda un correo al equipo, y no repite el aviso en la siguiente vuelta', async () => {
+    const e = await escenario();
+    const g = await e.gerente('Ana Gerente');
+    await e.abrir(g.codigo);
+    await e.abrir(g.codigo, { resumen: 'Otro caso que sí se movió hoy' });
+    await pasadaDeCasos(e.env(), e.m.DB);
+    const antes = e.enviados.length;
+    expect(
+      ((await e.puerta('GET', '/casos')).datos.casos as { alarma: boolean }[]).some(
+        (c) => c.alarma,
+      ),
+    ).toBe(false);
+    await e.m.DB.prepare(
+      "UPDATE casos_soporte SET movido_en = datetime('now', '-25 hours') WHERE numero = 1",
+    ).run();
+    await pasadaDeCasos(e.env(), e.m.DB);
+    const casos = (await e.puerta('GET', '/casos')).datos.casos as {
+      numero: number;
+      alarma: boolean;
+      horas_quieto: number;
+    }[];
+    expect(casos.find((c) => c.numero === 1)).toMatchObject({ alarma: true });
+    expect(casos.find((c) => c.numero === 1)?.horas_quieto).toBeGreaterThanOrEqual(24);
+    expect(casos.find((c) => c.numero === 2)?.alarma).toBe(false);
+    const avisos = e.enviados.slice(antes);
+    expect(avisos.length).toBeGreaterThan(0);
+    expect(avisos.map((c) => `${c.asunto} ${c.texto}`).join(' ')).toContain('C-1');
+    expect(avisos.every((c) => c.para !== e.enviados[0]?.para)).toBe(true);
+    const tras = e.enviados.length;
+    await pasadaDeCasos(e.env(), e.m.DB);
+    expect(e.enviados.length).toBe(tras);
+    // Un caso resuelto nunca da alarma.
+    await e.cerrar('C-1');
+    await e.m.DB.prepare(
+      "UPDATE casos_soporte SET movido_en = datetime('now', '-50 hours'), alarma_en = NULL WHERE numero = 1",
+    ).run();
+    await pasadaDeCasos(e.env(), e.m.DB);
+    expect(
+      (
+        (await e.puerta('GET', '/casos?estado=todos')).datos.casos as {
+          numero: number;
+          alarma: boolean;
+        }[]
+      ).find((c) => c.numero === 1)?.alarma,
+    ).toBe(false);
+  });
+});

@@ -589,6 +589,18 @@ export async function borrarCuenta(
         "UPDATE tickets SET nombre = 'Cuenta borrada', correo = ?1, telefono = '', datos_json = '{}' WHERE usuario_id = ?2 OR correo = ?3",
       )
       .bind(`borrada-${u.id}@tumbite.invalid`, u.id, u.correo),
+    // C-CASOS-SOPORTE: en los casos de soporte donde fue la cuenta afectada queda sin nombre (el caso
+    // es trabajo del equipo y se conserva), y si era de una gerencia se quita su correo para los casos.
+    db
+      .prepare("UPDATE casos_soporte SET afectado_nombre = 'Cuenta borrada' WHERE afectado_id = ?")
+      .bind(u.id),
+    db
+      .prepare(
+        `UPDATE soporte_personas SET correo = NULL
+          WHERE (cargo = 'gerente_zona' AND ref_id IN (SELECT id FROM gerentes_zona WHERE usuario_id = ?1))
+             OR (cargo = 'fleet_partner' AND ref_id IN (SELECT id FROM socios_flota WHERE usuario_id = ?1))`,
+      )
+      .bind(u.id),
     // C-BORRADO-SERVICIOS, tercera vuelta (17 nov 2026): apartamento, referencia y alergias de sus
     // pedidos; su nombre en los pedidos en grupo; las fotos de sus quejas; las invitaciones que lo
     // nombran; su posición en las rutas Flex (dónde escaneó cada paquete se guarda: los eventos del

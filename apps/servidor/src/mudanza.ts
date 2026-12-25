@@ -101,6 +101,13 @@ export const QUEDAN_EN_LA_CENTRAL: Readonly<Record<string, string>> = {
   camila_problema_casos: 'Qué caso cuenta en qué problema repetido; lo agrupa el equipo.',
   camila_problemas: 'Catálogo de problemas repetidos y su solución aprobada por el equipo.',
   casos_dinero: 'Bandeja del equipo de finanzas.',
+  casos_soporte: 'Casos de soporte de las gerencias: número único de toda la empresa.',
+  casos_soporte_interno: 'Bitácora interna de los casos de soporte; la lleva el equipo.',
+  casos_soporte_publico: 'Bitácora pública de los casos de soporte; va con su caso.',
+  casos_soporte_soluciones: 'Lo aprendido al cerrar casos de soporte; catálogo del equipo.',
+  soporte_ciudades:
+    'Prefijo de cada ciudad para los códigos de soporte: uno solo en toda la empresa.',
+  soporte_personas: 'Código de soporte de cada gerencia: único en toda la empresa.',
   casos_dinero_historial: 'Bandeja del equipo de finanzas.',
   codigos_recuperacion: 'Recuperar la cuenta ocurre sin sesión: entra por la central.',
   conciliacion_excepciones: 'Conciliación nacional del equipo.',

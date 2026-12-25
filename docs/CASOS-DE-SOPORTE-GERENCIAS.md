@@ -90,14 +90,14 @@ Límites, cada uno con su prueba en rojo:
 - Un Gerente no obtiene datos de otra zona.
 - Lo que no resuelve lo pasa al equipo con la ficha ya armada (abre el caso).
 
-### 8. Aprendizaje, montado sobre C-CAMILA-PROBLEMAS
+### 8. Aprendizaje, con el motor de C-CAMILA-PROBLEMAS
 
-- Cada caso cerrado guarda problema, causa, solución y el correo que funcionó (en el caso) y se anota en `camila_problemas` con el papel nuevo **`gerente`**.
-- Un caso igual a uno resuelto lo contesta Camila sola: el procedimiento aprobado más los datos reales de esa persona, leídos en el momento con las consultas del punto 7. La solución guardada nunca lleva datos de nadie.
-- Una corrección del equipo a una respuesta suya queda como regla nueva (`aprobarSolucion`).
-- Un problema que se repite tres veces sube solo a la fila para arreglarlo de raíz: sale en la bandeja de problemas repetidos y, además, abre un aviso al equipo.
-
-Diferencia con los demás papeles, que pide firma del dueño del módulo: para el papel `gerente` sí se aprenden temas de recargas, retiros y verificación, porque eso es justo lo que atiende una gerencia. Sigue igual todo lo demás: nada se usa sin aprobación de una persona del equipo, nada guarda datos personales ni montos, y una solución es de su país. Para clientes, conductores y comercios no cambia nada.
+- Cada caso cerrado guarda problema, causa, solución y el correo que funcionó (en el caso), y suma a su tema en una tabla propia, `casos_soporte_soluciones` (una fila por tema y país).
+- La tabla es propia porque la de Camila no admite un papel nuevo sin reconstruirla en producción. Lo que se reutiliza es su motor: las mismas frases limpias, el mismo puntaje de parecido, el mismo filtro de datos personales y el mismo umbral de tres. `camila/problemas.ts` no se toca.
+- Cuando llega un caso parecido, Camila y la sesión ven primero la solución anterior de ese país.
+- La solución la escribe quien cierra el caso (el equipo o una sesión), así que nace aprobada; el equipo puede corregirla o apagarla desde «Casos», y una corrección no la pisa un caso posterior.
+- Un problema que se repite tres veces sube solo a la fila para arreglarlo de raíz: sale marcado en «Lo aprendido» y manda un aviso al equipo.
+- Nada guarda datos personales ni montos, y una solución es de su país. Para clientes, conductores y comercios no cambia nada.
 
 ### 9. Pantallas
 
