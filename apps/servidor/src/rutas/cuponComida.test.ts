@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+import { CASA, mundoPago } from '../pruebas/pagoComidaVe';
+
+/**
+ * C-CUPON-COMIDA (25 dic 2026) — Venezuela (pago directo al restaurante). El cupón de comida paga la
+ * COMIDA, que Divoox ya le compró al restaurante: al cliente no se le pide pago móvil, el
+ * restaurante ve «pagado por Divoox» y el cliente solo le paga la carrera al repartidor. Antes, un
+ * regalo dejaba el total del cliente en cero y aun así le pedía pagarle la comida al restaurante.
+ */
+async function mundo() {
+  const m = await mundoPago();
+  const lote = await m.e.m.llamar(
+    'POST',
+    '/datos/admin/cupones-comida',
+    { restauranteId: m.r.rid, valor: 900, cantidad: 3, nota: 'Prueba piloto' },
+    m.e.admin.token,
+  );
+  expect(lote.estado).toBe(201);
+  const codigos = lote.datos.codigos as string[];
+  const pedir = (cupon: string, cantidad = 2) =>
+    m.e.m.llamar(
+      'POST',
+      '/datos/pedidos',
+      {
+        restauranteId: m.r.rid,
+        lineas: [{ platoId: m.r.platoId, cantidad }],
+        propinaCentavos: 0,
+        direccion: 'Calle de ejemplo 1',
+        ...CASA,
+        metodoPago: 'efectivo',
+        cupon,
+      },
+      m.e.cliente.token,
+    );
+  const pago = (id: string) =>
+    m.e.m.DB.prepare('SELECT estado, monto, confirmado_por FROM pagos_comida WHERE pedido_id = ?')
+      .bind(id)
+      .first<{ estado: string; monto: number; confirmado_por: string | null }>();
+  return { ...m, codigos, pedir, pago };
+}
+
+describe('C-CUPON-COMIDA: el cupón paga la comida y el cliente solo paga la carrera', () => {
+  it('nacen códigos distintos, de un solo uso y solo para ese restaurante', async () => {
+    const { e, codigos } = await mundo();
+    expect(new Set(codigos).size).toBe(3);
+    const lista = await e.m.llamar('GET', '/datos/admin/cupones-comida', undefined, e.admin.token);
+    expect(lista.datos.cupones.map((c: { estado: string }) => c.estado)).toEqual([
+      'libre',
+      'libre',
+      'libre',
+    ]);
+  });
+
+  it('con la comida cubierta entera: nadie le pide pago móvil al cliente y solo paga la carrera', async () => {
+    const { e, codigos, pedir, pago } = await mundo();
+    const p = await pedir(codigos[0]!);
+    expect(p.estado).toBe(201);
+    const d = p.datos.desglose;
+    const envio = d.envio as number;
+    expect(envio).toBeGreaterThan(0);
+    // El cliente paga en total la carrera: la comida (900) la pagó Divoox.
+    expect(d.totalCliente).toBe(envio);
+    expect(d.pagoRestaurante).toBe(900);
+    const id = String(p.datos.pedidoId);
+    expect(await pago(id)).toEqual({
+      estado: 'confirmado',
+      monto: 0,
+      confirmado_por: 'divoox:cupon-comida',
+    });
+    const lista = await e.m.llamar('GET', '/datos/admin/cupones-comida', undefined, e.admin.token);
+    const usado = lista.datos.cupones.find((c: { codigo: string }) => c.codigo === codigos[0]);
+    expect(usado).toMatchObject({ estado: 'apartado', pedidoId: id, cubierto: 900 });
+  });
+
+  it('el mismo código no sirve dos veces', async () => {
+    const { codigos, pedir } = await mundo();
+    expect((await pedir(codigos[0]!)).estado).toBe(201);
+    const otra = await pedir(codigos[0]!);
+    expect(otra.estado).toBe(409);
+    expect(otra.datos.error).toBe('Ese cupón ya se usó.');
+  });
+
+  it('si pide de más, la diferencia de la comida se la paga al restaurante', async () => {
+    const { codigos, pedir, pago } = await mundo();
+    const p = await pedir(codigos[1]!, 3);
+    expect(p.estado).toBe(201);
+    const id = String(p.datos.pedidoId);
+    // Tres platos son 1350; el cupón cubre 900 y quedan 450 por pagarle al restaurante.
+    expect(await pago(id)).toMatchObject({ estado: 'esperando_conductor', monto: 450 });
+  });
+
+  it('si el pedido se cancela, el cupón vuelve a servir', async () => {
+    const { e, codigos, pedir } = await mundo();
+    const p = await pedir(codigos[2]!);
+    const id = String(p.datos.pedidoId);
+    await e.m.DB.prepare("UPDATE pedidos SET estado = 'cancelado' WHERE id = ?").bind(id).run();
+    const otra = await pedir(codigos[2]!);
+    expect(otra.datos.error).toBeUndefined();
+    expect(otra.estado).toBe(201);
+  });
+
+  it('un cupón de otro restaurante se rechaza con su nombre', async () => {
+    const { e, r, codigos, pedir } = await mundo();
+    await e.m.DB.prepare(
+      "UPDATE cupones_comida SET restaurante_id = 'otro-restaurante' WHERE codigo = ?",
+    )
+      .bind(codigos[0])
+      .run();
+    const p = await pedir(codigos[0]!);
+    expect(p.estado).toBe(409);
+    expect(p.datos.error).toBe('Este cupón es de otro restaurante.');
+    expect(r.rid).not.toBe('otro-restaurante');
+  });
+});
