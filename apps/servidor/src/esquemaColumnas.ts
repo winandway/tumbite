@@ -3163,6 +3163,14 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creado_en",
     "canal"
   ],
+  "cambios_telefono": [
+    "id",
+    "usuario_id",
+    "anterior",
+    "nuevo",
+    "ip",
+    "creado_en"
+  ],
   "invitaciones_conductor": [
     "id",
     "empresa_id",

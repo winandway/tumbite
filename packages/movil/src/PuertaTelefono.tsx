@@ -151,6 +151,16 @@ const recordado = new Map<string, Puerta | null>();
 const abre = (p: Puerta | null | undefined) =>
   p?.obligatorio && p.motivo === 'registro' ? ('puerta' as const) : ('dentro' as const);
 
+/**
+ * C-CAMBIAR-CELULAR: la pantalla donde la persona cambia su número avisa aquí, y la puerta vuelve a
+ * mirar enseguida (pide el código del número nuevo sin esperar a que se cierre y se abra la app).
+ */
+const oyentesDelCambio = new Set<() => void>();
+export function volverAMirarCelular(usuarioId?: string) {
+  if (usuarioId) recordado.delete(usuarioId);
+  oyentesDelCambio.forEach((mirar) => mirar());
+}
+
 /** Llave de la franja cerrada, por cuenta (en este teléfono). */
 const llaveFranja = (id: string) => `franja-celular:${id}`;
 
@@ -231,6 +241,15 @@ export function PuertaTelefono({
   useEffect(() => {
     const t = setTimeout(() => void mirar(), 0);
     return () => clearTimeout(t);
+  }, [mirar]);
+
+  // C-CAMBIAR-CELULAR: el número cambió desde Configuración: se mira otra vez ya.
+  useEffect(() => {
+    const otraVez = () => void mirar();
+    oyentesDelCambio.add(otraVez);
+    return () => {
+      oyentesDelCambio.delete(otraVez);
+    };
   }, [mirar]);
 
   // T2 (23 dic 2026, Gerencia): con señal mala el servidor no contesta ni falla (la lectura espera hasta

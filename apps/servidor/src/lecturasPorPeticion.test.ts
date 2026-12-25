@@ -384,11 +384,15 @@ describe('C-LECTURAS-CIUDAD · la pantalla en vivo de la ciudad de pruebas lee s
 // aprobados sin nada que vender: su fila por el índice del estado y la de su dueño. En este escenario
 // los 600 comercios aprobados están sin carta (el peor caso): 1.208 filas medidas en la nube. Fuera de
 // ese horario no lee nada, y por eso la primera medida, hecha de noche, daba menos.
-const TOPE_F2 = 80_300 + 150 + 1_250;
+const TOPE_F2 = 80_300 + 150 + 1_250 + 100;
 // +150 (21 dic 2026, C-COMERCIO-CONTACTOS): la vuelta REAL del reloj de F2 corre, de 13 a 20 UTC, el
 // recordatorio a los comercios que no confirmaron su celular o su correo. Lee por índice y, por cada
 // comercio sin confirmar, su fila, su baja y sus recordatorios: 82 filas con los comercios de este
 // volumen (medido el 21 dic). Baja sola a medida que los comercios confirman; fuera de ese horario no lee.
+// +100 (25 dic 2026, C-CAMBIAR-CELULAR): confirmar un código lee además el celular de la cuenta (el
+// código vale solo para el número al que salió) y borrar una cuenta limpia sus cambios de celular.
+// Medido el 25 dic a la misma hora: main llegó a 80.404 y esta rama a 80.459 (55 de más en la corrida
+// más alta; la cuenta baila sola varios miles hacia abajo entre corridas, nunca hacia arriba).
 
 describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de filas', () => {
   it('S2, S4, S11, S12, L1, F1, F2, F3, migraciones y reloj leen por debajo de su tope con volumen', async () => {

@@ -1623,5 +1623,9 @@
   "flex-comprador-recorrido-en": [540, 1169],
   "flex-comprador-recorrido-es": [540, 1169],
   "flex-comprador-web-en": [540, 1169],
-  "flex-comprador-web-es": [540, 1169]
+  "flex-comprador-web-es": [540, 1169],
+  "recorrido-celular-ajustes-en": [540, 715],
+  "recorrido-celular-ajustes-es": [540, 715],
+  "recorrido-celular-nuevo-en": [540, 1169],
+  "recorrido-celular-nuevo-es": [540, 1169]
 }

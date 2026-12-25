@@ -79,7 +79,7 @@ async function clienteNuevo(zona, n) {
     `UPDATE usuarios SET zona_id = '${zona}', telefono = '+${tel}', telefono_canonico = '${tel}' WHERE id = '${id}'`,
   );
   await sql(
-    `INSERT OR REPLACE INTO codigos_telefono (usuario_id, telefono, codigo_hash) VALUES ('${id}', 'x', '${huella(`${id}:123456`)}')`,
+    `INSERT OR REPLACE INTO codigos_telefono (usuario_id, telefono, codigo_hash) VALUES ('${id}', '+${tel}', '${huella(`${id}:123456`)}')`,
   );
   const v = await pedir(
     'POST',
