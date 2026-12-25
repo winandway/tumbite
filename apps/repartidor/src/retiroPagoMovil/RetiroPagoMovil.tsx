@@ -4,10 +4,8 @@ import { type ReactNode, useCallback, useEffect, useEffectEvent, useRef, useStat
 import { Image, Pressable, View } from 'react-native';
 import {
   type Api,
-  BANCOS_VENEZUELA,
   ErrorApi,
   type Idioma,
-  bancoVenezuela,
   enIdioma,
   equivalenteLocal,
   textoLocal,
@@ -23,6 +21,8 @@ import {
   alSalirTelefono,
   almacenTelefono,
 } from '@tumbite/movil';
+import { CorregirDatos } from './CorregirDatos';
+import { SelectorBanco } from './SelectorBanco';
 import { BORRADOR_RETIRO, type FalloRetiro, centavosDe, falloRetiro } from './logica';
 
 /**
@@ -30,7 +30,8 @@ import { BORRADOR_RETIRO, type FalloRetiro, centavosDe, falloRetiro } from './lo
  * Venezuela). «Retirar a mi banco» abre el formulario del pago móvil (banco, cédula y celular, que se
  * guardan para la próxima vez) y el monto. El monto queda apartado al pedirlo y el Gerente de Zona
  * lo transfiere en 24 a 72 horas; cuando lo paga, aquí se ve «Pagado» con la captura.
- * El conductor no lo cancela: el Gerente pudo haber transferido ya (solo Divoox lo anula).
+ * El conductor no lo cancela: el Gerente pudo haber transferido ya. C-RETIRO-CORREGIR-DATOS: mientras
+ * siga en proceso sí corrige su banco, cédula o celular, y si su Gerente se lo devuelve ve el motivo.
  */
 const T = {
   es: {
@@ -62,6 +63,10 @@ const T = {
     historial: 'Tus retiros',
     pagado: 'Pagado',
     anulado: 'Anulado por Divoox: el dinero volvió a tu saldo',
+    devuelto: 'Devuelto por tu Gerente: el dinero volvió a tus ganancias',
+    motivo: (m: string) => `Motivo: ${m}`,
+    corregir: 'Corregir mis datos',
+    corregido: 'Listo. Tu Gerente de Zona ya ve tus datos nuevos.',
     verCaptura: 'Ver la captura',
     ocultarCaptura: 'Ocultar la captura',
     sinCaptura: 'No pudimos abrir la captura. Intenta de nuevo.',
@@ -102,6 +107,10 @@ const T = {
     historial: 'Your withdrawals',
     pagado: 'Paid',
     anulado: 'Canceled by Divoox: the money went back to your balance',
+    devuelto: 'Returned by your Zone Manager: the money went back to your earnings',
+    motivo: (m: string) => `Reason: ${m}`,
+    corregir: 'Correct my details',
+    corregido: 'Done. Your Zone Manager can see your new details.',
     verCaptura: 'See the screenshot',
     ocultarCaptura: 'Hide the screenshot',
     sinCaptura: 'We couldn’t open the screenshot. Try again.',
@@ -119,13 +128,18 @@ type Retiro = {
   id: string;
   monto: number;
   moneda: string;
+  banco: string;
   bancoNombre: string;
+  cedula: string;
   telefono: string;
   estado: 'pendiente' | 'pagado' | 'anulado';
   conCaptura: boolean;
   pagoMontoLocal: number | null;
   pagadoEn: string | null;
   creadoEn: string;
+  /** C-RETIRO-CORREGIR-DATOS: se lo devolvió su Gerente, con su motivo. */
+  devuelto?: boolean;
+  motivo?: string;
 };
 export type EstadoRetiroPagoMovil = {
   disponible: boolean;
@@ -191,7 +205,7 @@ export function RetiroPagoMovil({
   const [falloLectura, setFalloLectura] = useState(false);
   const [e, setE] = useState<EstadoRetiroPagoMovil | null>(null);
   const [abierto, setAbierto] = useState(false);
-  const [bancos, setBancos] = useState(false);
+  const [corrigiendo, setCorrigiendo] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
@@ -370,7 +384,6 @@ export function RetiroPagoMovil({
   }
 
   const monto = centavosDe(b.valores.monto);
-  const nombreBanco = e.pais === 'VE' ? bancoVenezuela(b.valores.banco)?.nombre : b.valores.banco;
   const oficina = alPreferirOficina ? (
     <Pressable
       accessibilityRole="button"
@@ -451,9 +464,39 @@ export function RetiroPagoMovil({
           <Text style={{ color: '#666B73' }}>
             {e.pendiente.bancoNombre} · {e.pendiente.telefono}
           </Text>
+          {!mostrarImportes && e.pendiente.cedula ? (
+            <Text style={{ color: '#666B73' }}>{e.pendiente.cedula}</Text>
+          ) : null}
           <Text style={{ color: '#666B73', fontSize: 13 }}>
             {t.esperandoAyuda(e.gerente ?? t.tuGerente)}
           </Text>
+          {corrigiendo && !mostrarImportes ? (
+            <CorregirDatos
+              api={api}
+              idioma={idioma}
+              pais={e.pais}
+              retiro={e.pendiente}
+              alCerrar={() => setCorrigiendo(false)}
+              alGuardar={() => {
+                setCorrigiendo(false);
+                setError('');
+                setAviso(t.corregido);
+                reintentar((x) => x + 1);
+              }}
+              alCambiarEstado={() => reintentar((x) => x + 1)}
+            />
+          ) : (
+            <Boton
+              texto={t.corregir}
+              secundario
+              testID="retiro-pm-corregir"
+              alTocar={() => {
+                mostrarImportes?.();
+                setAviso('');
+                setCorrigiendo(true);
+              }}
+            />
+          )}
         </View>
       ) : !e.disponible ? (
         <Text accessibilityRole="alert" style={{ color: explicar ? '#191919' : '#666B73' }}>
@@ -476,48 +519,13 @@ export function RetiroPagoMovil({
             empezar={() => void b.empezarDeNuevo()}
           />
           {e.pais === 'VE' ? (
-            <View style={{ gap: 4 }}>
-              <Text style={{ fontWeight: '700', color: C.secundario }}>{t.banco}</Text>
-              <Pressable
-                accessibilityRole="button"
-                testID="retiro-pm-banco"
-                onPress={() => setBancos((x) => !x)}
-                style={{
-                  borderWidth: 1,
-                  borderColor: fallo === 'banco' ? C.primario : '#BDBDBD',
-                  borderRadius: 10,
-                  padding: 12,
-                }}
-              >
-                <Text style={{ color: nombreBanco ? C.secundario : '#666B73' }}>
-                  {nombreBanco ? `${b.valores.banco} · ${nombreBanco}` : t.elegirBanco} ▾
-                </Text>
-              </Pressable>
-              {bancos ? (
-                <View style={{ borderWidth: 1, borderColor: '#EEEEEE', borderRadius: 10 }}>
-                  {BANCOS_VENEZUELA.map((x) => (
-                    <Pressable
-                      key={x.codigo}
-                      accessibilityRole="button"
-                      onPress={() => {
-                        b.cambiar('banco', x.codigo);
-                        setBancos(false);
-                      }}
-                      style={{
-                        paddingVertical: 10,
-                        paddingHorizontal: 12,
-                        borderTopWidth: 1,
-                        borderTopColor: '#EEEEEE',
-                      }}
-                    >
-                      <Text style={{ color: C.secundario }}>
-                        {x.codigo} · {x.nombre}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-              ) : null}
-            </View>
+            <SelectorBanco
+              etiqueta={t.banco}
+              elegir={t.elegirBanco}
+              valor={b.valores.banco}
+              cambiar={(x) => b.cambiar('banco', x)}
+              conFallo={fallo === 'banco'}
+            />
           ) : (
             <Campo
               etiqueta={t.banco}
@@ -600,7 +608,7 @@ export function RetiroPagoMovil({
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
                 <Text style={{ color: '#666B73', flex: 1 }}>
                   {cuando(r.pagadoEn ?? r.creadoEn, idioma)} ·{' '}
-                  {r.estado === 'pagado' ? t.pagado : t.anulado}
+                  {r.estado === 'pagado' ? t.pagado : r.devuelto ? t.devuelto : t.anulado}
                 </Text>
                 <Text
                   style={{ fontWeight: '800', color: r.estado === 'pagado' ? C.exito : '#666B73' }}
@@ -608,6 +616,11 @@ export function RetiroPagoMovil({
                   {dinero(r.monto)}
                 </Text>
               </View>
+              {r.devuelto && r.motivo ? (
+                <Text style={{ color: C.secundario }} testID="retiro-pm-motivo">
+                  {t.motivo(r.motivo)}
+                </Text>
+              ) : null}
               {r.estado === 'pagado' && r.pagoMontoLocal ? (
                 <Text style={{ color: '#666B73', fontSize: 12 }}>
                   {mostrarImportes ? '••••' : bs(r.pagoMontoLocal)}

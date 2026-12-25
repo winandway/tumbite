@@ -12,6 +12,8 @@ import {
   referenciaPagoMovilCompleta,
 } from '@tumbite/compartido';
 import { BotonCamara } from '../panel/camara';
+import { CambiosRetiro, type CambioRetiro } from '../CambiosRetiro';
+import { CorregirRetiro } from './CorregirRetiro';
 import { pedir, subirFotoAgente, verFotoAgente } from './zonaPanel';
 
 /**
@@ -54,9 +56,10 @@ export const TEXTOS_RETIROS = {
     pagando: 'Guardando…',
     falta: 'Adjunta la captura del pago para poder marcarlo como pagado.',
     pagadoAviso: (n: string) => `Listo. A ${n} le llegó el aviso de que su retiro fue pagado.`,
-    recientes: 'Pagados en los últimos 30 días',
+    recientes: 'Cerrados en los últimos 30 días',
     pagadoPor: (g: string) => `Pagado por ${g}`,
     anulado: 'Anulado por Divoox',
+    devuelto: 'Devuelto al conductor',
     verCaptura: 'Ver captura',
     ocultar: 'Ocultar',
     // C-CAJA-GERENTE: solo vale lo que está en el sistema.
@@ -121,9 +124,10 @@ export const TEXTOS_RETIROS = {
     pagando: 'Saving…',
     falta: 'Attach the payment screenshot to mark it as paid.',
     pagadoAviso: (n: string) => `Done. ${n} was notified that the payout was paid.`,
-    recientes: 'Paid in the last 30 days',
+    recientes: 'Closed in the last 30 days',
     pagadoPor: (g: string) => `Paid by ${g}`,
     anulado: 'Canceled by Divoox',
+    devuelto: 'Returned to the driver',
     verCaptura: 'See screenshot',
     ocultar: 'Hide',
     enMano: 'Divoox money on hand',
@@ -177,6 +181,9 @@ type Retiro = {
   /** C-GERENTE-OPERACIONES: si lo pagó un Gerente de Operaciones, su nombre corto. */
   hechoPor?: string | null;
   montoLocal: number | null;
+  motivo?: string;
+  /** C-RETIRO-CORREGIR-DATOS: quién lo corrigió o lo devolvió, el más nuevo primero. */
+  cambios?: CambioRetiro[];
 };
 type Lista = {
   horas: number;
@@ -378,6 +385,11 @@ export function RetirosPorPagar({
             void leer();
             alCambiar?.();
           }}
+          alCorregir={(texto) => {
+            setAviso(texto);
+            void leer();
+            alCambiar?.();
+          }}
         />
       ))}
       {cerrados.length ? (
@@ -432,10 +444,12 @@ function PorPagar({
   r,
   idioma,
   alPagar,
+  alCorregir,
 }: {
   r: Retiro;
   idioma: Idioma;
   alPagar: (nombre: string, cuadra: boolean) => void;
+  alCorregir: (aviso: string) => void;
 }) {
   const t = enIdioma(TEXTOS_RETIROS, idioma);
   const [captura, setCaptura] = useState('');
@@ -546,6 +560,8 @@ function PorPagar({
         <Copiable etiqueta={t.telefono} valor={r.telefono} idioma={idioma} />
         {bsNumero ? <Copiable etiqueta={t.montoBs} valor={bsNumero} idioma={idioma} /> : null}
       </dl>
+      <CambiosRetiro cambios={r.cambios} idioma={idioma} />
+      <CorregirRetiro r={r} idioma={idioma} alListo={alCorregir} />
       <div className="campo">
         <span className="etiqueta">{t.captura}</span>
         {captura ? (
@@ -670,17 +686,26 @@ function PorPagar({
 function Cerrado({ r, idioma }: { r: Retiro; idioma: Idioma }) {
   const t = enIdioma(TEXTOS_RETIROS, idioma);
   const [imagen, setImagen] = useState('');
+  const devuelto = r.cambios?.some((c) => c.accion === 'devuelto');
   return (
     <li>
       <span>{r.conductor}</span>
       <em className={r.estado === 'pagado' ? 'ok' : 'pendiente'}>
         {r.estado !== 'pagado'
-          ? t.anulado
+          ? devuelto
+            ? t.devuelto
+            : t.anulado
           : r.hechoPor
             ? textosOperaciones(idioma).pagadoPorOperaciones(r.hechoPor)
             : t.pagadoPor(r.gerente ?? '')}
       </em>
       <strong>{formatearMonto(r.monto, r.moneda, idioma)}</strong>
+      {r.cambios?.length ? (
+        <div className="agente-retiro-cambios">
+          <CambiosRetiro cambios={r.cambios} idioma={idioma} />
+          {devuelto && r.motivo ? <small className="pista">{r.motivo}</small> : null}
+        </div>
+      ) : null}
       {r.conCaptura ? (
         <small>
           <button

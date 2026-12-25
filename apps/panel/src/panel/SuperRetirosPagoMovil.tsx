@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ErrorApi, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
+import { CambiosRetiro, type CambioRetiro } from '../CambiosRetiro';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { api, pedir } from './api';
 
@@ -88,6 +89,8 @@ type Retiro = {
   conductor: string;
   zona: string;
   gerente: string | null;
+  /** C-RETIRO-CORREGIR-DATOS: solo lectura. */
+  cambios?: CambioRetiro[];
 };
 type Datos = { horas: number; retiros: Retiro[]; porPagar: number; atrasados: number };
 
@@ -242,6 +245,7 @@ export function SuperRetirosPagoMovil({ idioma }: { idioma: Idioma }) {
                         <small className="pista">{r.motivo}</small>
                       </>
                     ) : null}
+                    <CambiosRetiro cambios={r.cambios} idioma={idioma} />
                   </td>
                   <td>
                     {r.gerente ?? ''}

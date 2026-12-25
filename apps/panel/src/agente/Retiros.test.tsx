@@ -273,3 +273,118 @@ describe('C-RETIRO-PAGO-MOVIL en el panel del Gerente', () => {
     expect(screen.queryByTestId('agente-retiro-referencia-correcta')).toBeNull();
   });
 });
+
+/**
+ * C-RETIRO-CORREGIR-DATOS (25 dic 2026; caso real de Valencia): el Gerente corrige los datos de un
+ * retiro por pagar o se lo devuelve al conductor con su motivo, siempre con su PIN.
+ */
+describe('C-RETIRO-CORREGIR-DATOS en el panel del Gerente', () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('«Corregir datos» trae los tres campos escritos y manda solo eso, con el PIN', async () => {
+    const pedidos = servidor();
+    render(<RetirosPorPagar idioma="es" />);
+    await userEvent.click(await screen.findByTestId('retiro-corregir'));
+    expect(screen.getByLabelText('Banco')).toHaveValue('0102');
+    const cedula = screen.getByLabelText('Cédula del titular');
+    expect(cedula).toHaveValue('V-12345678');
+    expect(screen.getByLabelText('Celular del pago móvil')).toHaveValue('0414-0000001');
+    const guardar = screen.getByTestId('retiro-cambio-confirmar');
+    await userEvent.type(screen.getByLabelText(/PIN/), '2580');
+    // Sin ningún cambio no hay nada que guardar.
+    expect(guardar).toBeDisabled();
+    await userEvent.clear(cedula);
+    await userEvent.type(cedula, 'V-87654321');
+    await userEvent.click(guardar);
+    await waitFor(() =>
+      expect(pedidos.find((p) => p.ruta === '/datos/agent/withdrawals/r1/fix')?.cuerpo).toEqual({
+        banco: '0102',
+        cedula: 'V-87654321',
+        telefono: '0414-0000001',
+        pin: '2580',
+      }),
+    );
+    expect(await screen.findByText(/quedaron corregidos/)).toBeTruthy();
+  });
+
+  it('«Devolver al conductor» no deja seguir sin motivo ni PIN', async () => {
+    const pedidos = servidor();
+    render(<RetirosPorPagar idioma="es" />);
+    await userEvent.click(await screen.findByTestId('retiro-devolver'));
+    const boton = screen.getByTestId('retiro-cambio-confirmar');
+    const pin = screen.getByLabelText(/PIN/);
+    await userEvent.type(pin, '2580');
+    expect(boton).toBeDisabled();
+    await userEvent.type(screen.getByLabelText(/Motivo/), 'La cédula tiene un número de más');
+    await userEvent.clear(pin);
+    expect(boton).toBeDisabled();
+    await userEvent.type(pin, '2580');
+    await userEvent.click(boton);
+    await waitFor(() =>
+      expect(pedidos.find((p) => p.ruta === '/datos/agent/withdrawals/r1/return')?.cuerpo).toEqual({
+        motivo: 'La cédula tiene un número de más',
+        pin: '2580',
+      }),
+    );
+    expect(await screen.findByText(/volvió a Carlos Ejemplo/)).toBeTruthy();
+  });
+
+  it('si el servidor lo frena, lo dice en su casilla y no se pierde lo escrito', async () => {
+    servidor();
+    const base = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) =>
+      String(url).endsWith('/fix')
+        ? Response.json({ error: 'Revisa la cédula.', campo: 'cedula' }, { status: 422 })
+        : base(url, init),
+    );
+    render(<RetirosPorPagar idioma="es" />);
+    await userEvent.click(await screen.findByTestId('retiro-corregir'));
+    const cedula = screen.getByLabelText('Cédula del titular');
+    await userEvent.clear(cedula);
+    await userEvent.type(cedula, 'V-1');
+    await userEvent.type(screen.getByLabelText(/PIN/), '2580');
+    await userEvent.click(screen.getByTestId('retiro-cambio-confirmar'));
+    expect(await screen.findByText('Revisa la cédula.')).toBeTruthy();
+    expect(screen.getByLabelText('Cédula del titular')).toHaveValue('V-1');
+  });
+
+  it('se ve quién lo corrigió y qué decía antes, y lo devuelto con su motivo', async () => {
+    const antes = { banco: 'Banco de Venezuela', cedula: 'V-123456789', telefono: '0414-0000001' };
+    const cambio = {
+      por: 'operaciones',
+      nombre: 'Luis Ejemplo',
+      motivo: '',
+      cuando: '2026-12-25 10:00:00',
+      antes,
+      despues: { ...antes, cedula: 'V-12345678' },
+    };
+    vi.stubGlobal('fetch', async () =>
+      Response.json({
+        horas: 72,
+        tasa: null,
+        retiros: [
+          { ...RETIRO, cambios: [{ ...cambio, accion: 'corregido' }] },
+          {
+            ...RETIRO,
+            id: 'r2',
+            estado: 'anulado',
+            motivo: 'Cédula equivocada',
+            cambios: [{ ...cambio, accion: 'devuelto', despues: antes }],
+          },
+        ],
+      }),
+    );
+    render(<RetirosPorPagar idioma="es" />);
+    const corregido = await screen.findByTestId('cambio-retiro-corregido');
+    expect(corregido.textContent).toContain('Luis Ejemplo (Operaciones)');
+    expect(corregido.textContent).toContain('Antes decía: V-123456789');
+    expect(corregido.textContent).not.toContain('Banco de Venezuela');
+    expect(screen.getByTestId('cambio-retiro-devuelto')).toBeTruthy();
+    expect(screen.getByText('Cédula equivocada')).toBeTruthy();
+    expect(screen.queryByText('Anulado por Divoox')).toBeNull();
+  });
+});
