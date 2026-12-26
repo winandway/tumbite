@@ -221,7 +221,7 @@ export async function repararCiudades(
     const lugar = lugarDeFila(f);
     // a) Dice dónde vive: su zona, con la misma regla del registro.
     if (lugar) {
-      const z = await zonaSegunRol(db, f.rol, lugar, o.produccion);
+      const z = await zonaSegunRol(db, f.rol, lugar, o.produccion, f.id);
       if (z) {
         await aplicar(env, db, f, z.id, null, 'su lugar');
         r.porLugar++;

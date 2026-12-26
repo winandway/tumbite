@@ -188,16 +188,29 @@ export async function cobertura(
 }
 
 /** C-ZONA-REAL-Y-PRUEBAS: la zona interna de pruebas activa cuyo círculo cubre el punto (si no es `menos`). */
-async function zonaDePruebaEn(db: D1Database, lat: number, lng: number, menos: string) {
+const PRUEBAS_EN_MEMORIA = new WeakMap<D1Database, { hasta: number; zonas: FilaZona[] }>();
+const PRUEBAS_VIGENCIA_MS = 5 * 60_000;
+
+/**
+ * Las zonas internas de pruebas activas, guardadas en memoria cinco minutos: son una o dos en todo
+ * el mundo y casi nunca cambian. Así una ciudad con áreas dibujadas no paga una lectura por punto.
+ */
+async function zonasDePruebaActivas(db: D1Database): Promise<FilaZona[]> {
+  const m = PRUEBAS_EN_MEMORIA.get(db);
+  if (m && m.hasta > Date.now()) return m.zonas;
   const { results } = await db
     .prepare(
-      `SELECT * FROM zonas WHERE activa = 1 AND id <> ?
-          AND (nombre LIKE '%(pruebas)%' OR nombre LIKE '%(test)%')`,
+      `SELECT * FROM zonas WHERE activa = 1 AND (nombre LIKE '%(pruebas)%' OR nombre LIKE '%(test)%')`,
     )
-    .bind(menos)
     .all<FilaZona>();
+  PRUEBAS_EN_MEMORIA.set(db, { hasta: Date.now() + PRUEBAS_VIGENCIA_MS, zonas: results });
+  return results;
+}
+
+async function zonaDePruebaEn(db: D1Database, lat: number, lng: number, menos: string) {
   let mejor: { zona: FilaZona; km: number } | null = null;
-  for (const z of results) {
+  for (const z of await zonasDePruebaActivas(db)) {
+    if (z.id === menos) continue;
     const km = distanciaKm({ lat, lng }, { lat: Number(z.lat), lng: Number(z.lng) });
     if (km <= Number(z.radio_km) && (!mejor || km < mejor.km)) mejor = { zona: z, km };
   }
