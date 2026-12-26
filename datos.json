@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-26T00:20:00Z",
+  "actualizado": "2026-12-26T00:11:10Z",
   "version": "3e6bf90",
   "ahora": "Driver 0.1.196 ya está publicada en Google Play: no deja conectarse sin los permisos que mantienen viva la ubicación y anota cada corte. Driver 0.1.197 está en revisión de Google con los arreglos de papeles.",
   "proximo": "Leer los cortes de ubicación anotados por marca de teléfono, ahora que la versión nueva está en uso, y atacar la causa que más se repita. Prueba en teléfono real con la pantalla apagada. Capturas de los papeles para Docs.",
@@ -704,8 +704,8 @@
     },
     {
       "fecha": "2026-12-25",
-      "titulo": "La ubicación y la dirección que das en la portada ya no viajarán en la medición de anuncios",
-      "texto": "El buscador de la portada abría la app con la ubicación de la persona y la dirección que escribió dentro de la dirección de la página, y esa página se mide. Quedó construido el arreglo: esos datos pasan por la sesión del navegador, que no sale de Divoox y se borra al cerrar la pestaña. El dueño de la web lo revisó, lo firmó y contestó que no puede esperar a la versión estable. Pasó la verificación completa en la nube y está entregado a la sesión que lleva los trenes; todavía no está en producción. Se revisó además que ninguna otra página medida reciba ubicación, teléfono ni correo de esa forma."
+      "titulo": "La ubicación y la dirección que das en la portada ya no viajan en la medición de anuncios",
+      "texto": "El buscador de la portada abría la app con la ubicación de la persona y la dirección que escribió dentro de la dirección de la página, y esa página se mide. Ahora esos datos pasan por la sesión del navegador, que no sale de Divoox y se borra al cerrar la pestaña. Publicado y comprobado en vivo: al buscar desde la portada, la app abre sin ningún dato en su dirección, y un enlace viejo se limpia solo y no se mide. El dueño de la web lo revisó y lo firmó. Además quedó construido, en camino al próximo tren, que las páginas con código privado no carguen ninguna analítica de terceros."
     },
     {
       "fecha": "2026-12-25",
