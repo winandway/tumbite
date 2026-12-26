@@ -131,6 +131,9 @@ import {
   textoMinutosNav,
 } from './navegacionLogica';
 import { textosMapaViaje } from './textosMapa';
+import { ViajeSinIniciar } from './ViajeSinIniciar';
+import { useRodandoSinIniciar } from './recordatorioInicio';
+import { type LlegadaDelViaje, estaSinIniciar, llegoLejosDelPunto } from './recordatorioLogica';
 import { TarjetaRecogida } from '../piezas/FotosPuerta';
 import { AsiSeVeElLugar, PreguntaPanico } from '@tumbite/movil';
 import { LlamadaPorApp } from '@tumbite/movil/src/LlamadaPorApp';
@@ -184,6 +187,8 @@ export type ViajeConductor = {
   /** Cuándo llegó el conductor (hora del servidor, UTC). */
   llego_en: string | null;
   espera_gratis_s: number;
+  /** C-INICIO-IMPOSIBLE-DE-OLVIDAR: dónde marcó «Llegué» y si fue lejos del punto. */
+  llegada?: LlegadaDelViaje | null;
   intentos_pin_quedan: number;
   /** C-PIN-CON-SALIDA: el pasajero confirmó «Ya estoy con mi conductor»: se empieza sin código. */
   abordaje_confirmado?: boolean;
@@ -273,6 +278,9 @@ export type RespuestaCierre = {
  * `INTENTOS_PIN_MAXIMOS` del servidor). Con menos, ya hubo un error: el aviso dice cuántos quedan.
  */
 const INTENTOS_PIN_DE_FABRICA = 5;
+
+/** Lo que ocupan los botones redondos (48) sobre la hoja mientras espera, con su aire. */
+const ALTO_BOTONES_ESPERA = 48 + 24;
 
 const clave = () => `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 /** C-VIAJE-SIN-SENAL: la hora del teléfono al deslizar un paso. */
@@ -506,9 +514,9 @@ export function ViajeActivo({
       setSubiendoFoto(false);
     }
   }
-  // C-MOTO-CIUDAD: en las ciudades (u horas) sin código, no se pide.
-  const conCodigo =
-    Number(viaje.pin_requerido) === 1 || Boolean(viaje.paraOtro || viaje.menor_nombre);
+  // C-VIAJE-SIN-PIN: solo el viaje de un menor lleva código. Para otra persona ya no (26 dic 2026): se
+  // pide únicamente si el servidor dice que ESE viaje nació con uno.
+  const conCodigo = Number(viaje.pin_requerido) === 1 || Boolean(viaje.menor_nombre);
   // C-PIN-MATA-MAPA (8 dic 2026): lejos del punto (un campus o una residencia que no deja entrar),
   // el PIN del pasajero basta para empezar; el mapa ya no bloquea. Se abre con el botón o cuando el
   // servidor dice que está lejos. Los envíos no: llevan la foto del paquete al recoger.
@@ -516,7 +524,7 @@ export function ViajeActivo({
   const pinLejos = conCodigo && conPinLejos && !esEnvio;
   // C-PIN-CON-SALIDA (20 dic 2026): si el pasajero confirmó en su app que va con este conductor, el
   // código ya no se pide: se desliza y empieza.
-  const abordaje = viaje.abordaje_confirmado === true && !esEnvio;
+  const abordaje = conCodigo && viaje.abordaje_confirmado === true && !esEnvio;
   const pidePin = (conCodigo || pinLejos) && !abordaje;
   // C-VIAJE-SIN-PIN (21 dic 2026, orden de Richard): sin código, el botón dice lo que el conductor
   // confirma al deslizar: «Ya tengo al pasajero · Iniciar viaje».
@@ -987,6 +995,9 @@ export function ViajeActivo({
   const antesDeSubir = viaje.estado === 'asignado' || viaje.estado === 'conductor_llego';
   // C-RUTA-AL-PASAJERO (17 dic 2026): la línea por las calles hasta donde va, lista al aceptar. Va
   // antes de cualquier salida anticipada de este componente (es un gancho).
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: entre «Llegué» e «Iniciar» no hay mapa de manejo ni ruta (ni se pide).
+  const sinIniciar = estaSinIniciar(viaje.estado, esEnvio);
+  const rodandoSinIniciar = useRodandoSinIniciar();
   const paradasRuta = viaje.paradas ?? [];
   const rutaCalles = useRutaMapa({
     api,
@@ -995,7 +1006,7 @@ export function ViajeActivo({
     indiceParada:
       viaje.estado === 'en_curso' ? paradasRuta.findIndex((p) => p.estado !== 'visitada') : -1,
     hayParadas: paradasRuta.length > 0,
-    yo,
+    yo: sinIniciar ? null : yo,
   });
   const pagoListoTercero = !tercero
     ? true
@@ -1327,43 +1338,64 @@ export function ViajeActivo({
 
   return (
     <ZonaAccionFija registro={accionHoja}>
-      <View testID="viaje-activo" style={{ flex: 1, backgroundColor: '#E9EEF5' }}>
-        {/* El mapa, de fondo y a pantalla completa: sigue al conductor y gira con él. */}
-        <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
-          <MapaViaje
+      <View
+        testID="viaje-activo"
+        style={{ flex: 1, backgroundColor: sinIniciar ? DK.fondo : '#E9EEF5' }}
+      >
+        {sinIniciar ? (
+          <ViajeSinIniciar
+            t={tm}
+            espera={reloj(quedaGratis > 0 ? quedaGratis : esperando)}
+            esperaTexto={quedaGratis > 0 ? t.esperaGratis : t.esperaTerminada}
+            pasajero={nombre}
+            direccion={direccion}
+            zona={zonaDelPaso}
+            rodando={rodandoSinIniciar}
+            recogida={llegoLejosDelPunto(viaje, yo) ? punto : null}
             yo={yo}
-            punto={punto}
-            tipo={tipoPunto}
-            ruta={rutaCalles.linea}
-            metrosAlPunto={metrosFaltan}
-            curso={curso}
-            ajusteZoom={ajusteZoom}
-            siguiendo={siguiendo}
-            alSoltar={() => {
-              setToqueMapa(Date.now());
-              setSiguiendo(false);
-            }}
-            margen={{ arriba: altoLetrero, abajo: altoHoja }}
-            etiquetas={{
-              yo: t.mapaYo,
-              punto: tipoPunto === 'recogida' ? t.mapaRecogida : t.mapaDestino,
-            }}
+            etiquetas={{ yo: t.mapaYo, punto: t.mapaRecogida }}
+            abajo={altoHoja + ALTO_BOTONES_ESPERA}
           />
-        </View>
-        <LetreroViaje
-          maniobra={enMovimiento ? (maniobra?.tipo ?? null) : 'llegada'}
-          tiempo={
-            enMovimiento && !conVuelta && segundosFaltan != null
-              ? textoMinutosNav(segundosFaltan)
-              : null
-          }
-          distancia={distanciaLetrero}
-          titulo={tituloLetrero}
-          rotulo={conVuelta && !zonaDelPaso ? rotuloPunto : ''}
-          lugar={conVuelta ? zonaDelPaso || direccion || '' : direccion || ''}
-          calle={conVuelta && zonaDelPaso ? direccion : null}
-          alMedir={setAltoLetrero}
-        />
+        ) : (
+          <>
+            {/* El mapa, de fondo y a pantalla completa: sigue al conductor y gira con él. */}
+            <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
+              <MapaViaje
+                yo={yo}
+                punto={punto}
+                tipo={tipoPunto}
+                ruta={rutaCalles.linea}
+                metrosAlPunto={metrosFaltan}
+                curso={curso}
+                ajusteZoom={ajusteZoom}
+                siguiendo={siguiendo}
+                alSoltar={() => {
+                  setToqueMapa(Date.now());
+                  setSiguiendo(false);
+                }}
+                margen={{ arriba: altoLetrero, abajo: altoHoja }}
+                etiquetas={{
+                  yo: t.mapaYo,
+                  punto: tipoPunto === 'recogida' ? t.mapaRecogida : t.mapaDestino,
+                }}
+              />
+            </View>
+            <LetreroViaje
+              maniobra={enMovimiento ? (maniobra?.tipo ?? null) : 'llegada'}
+              tiempo={
+                enMovimiento && !conVuelta && segundosFaltan != null
+                  ? textoMinutosNav(segundosFaltan)
+                  : null
+              }
+              distancia={distanciaLetrero}
+              titulo={tituloLetrero}
+              rotulo={conVuelta && !zonaDelPaso ? rotuloPunto : ''}
+              lugar={conVuelta ? zonaDelPaso || direccion || '' : direccion || ''}
+              calle={conVuelta && zonaDelPaso ? direccion : null}
+              alMedir={setAltoLetrero}
+            />
+          </>
+        )}
         {/* Sobre el mapa: seguridad (pequeño, siempre a la vista), chat, llamada y centrar. */}
         {hojaAbierta ? null : (
           <View
@@ -1379,7 +1411,7 @@ export function ViajeActivo({
             }}
           >
             {/* C-LOGO-DEL-MAPA-A-LA-VISTA: sube lo justo para no tapar el logo del mapa. */}
-            <View style={{ marginBottom: HUECO_LOGO_MAPA }}>
+            <View style={{ marginBottom: sinIniciar ? 0 : HUECO_LOGO_MAPA }}>
               <BotonRedondoMapa
                 icono="shield-checkmark-outline"
                 etiqueta={tm.seguridad}
@@ -1387,7 +1419,14 @@ export function ViajeActivo({
                 testID="viaje-seguridad"
               />
             </View>
-            <View style={{ alignItems: 'flex-end', gap: 10 }}>
+            <View
+              style={{
+                alignItems: 'flex-end',
+                gap: 10,
+                // Sin mapa, en fila: la pantalla de la espera se queda con el alto.
+                flexDirection: sinIniciar ? 'row' : 'column',
+              }}
+            >
               {/* C-HOJA-MINIMA: el chat y la llamada flotan sobre el mapa, a la derecha (con la hoja
                   abierta están en la hoja). */}
               <BotonRedondoMapa
@@ -1412,7 +1451,7 @@ export function ViajeActivo({
                   }
                 />
               ) : null}
-              {siguiendo ? null : (
+              {siguiendo || sinIniciar ? null : (
                 <BotonRedondoMapa
                   icono="locate"
                   etiqueta={tm.centrar}
@@ -1423,7 +1462,7 @@ export function ViajeActivo({
             </View>
           </View>
         )}
-        {Platform.OS !== 'web' && !hojaAbierta ? (
+        {Platform.OS !== 'web' && !hojaAbierta && !sinIniciar ? (
           <ZoomViaje
             arriba={altoLetrero}
             acercar={tm.acercar}
@@ -1450,7 +1489,9 @@ export function ViajeActivo({
         <HojaViaje
           abierta={hojaAbierta}
           alAlternar={() => setHojaAbierta((x) => !x)}
-          etiquetaAlternar={hojaAbierta ? tm.verMapa : tm.verDetalles}
+          etiquetaAlternar={
+            !hojaAbierta ? tm.verDetalles : sinIniciar ? tm.ocultarDetalles : tm.verMapa
+          }
           alMedir={(alto) => {
             if (!hojaAbierta) setAltoHoja(alto);
           }}
@@ -1517,7 +1558,8 @@ export function ViajeActivo({
                   </Text>
                 </View>
               ) : null}
-              {viaje.estado === 'conductor_llego' ? (
+              {/* En un viaje de pasajeros el reloj va en grande, en «Viaje sin iniciar». */}
+              {viaje.estado === 'conductor_llego' && esEnvio ? (
                 <View
                   testID="viaje-espera"
                   style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}
@@ -2136,7 +2178,8 @@ export function ViajeActivo({
             <AccionFija testID="accion-fija-viaje-terminar">
               <Deslizador
                 variante="accion"
-                tono={esEnvio ? 'logistica' : 'neutro'}
+                // C-INICIO-IMPOSIBLE-DE-OLVIDAR: negro hasta iniciar; verde, el viaje está en curso.
+                tono={esEnvio ? 'logistica' : 'exito'}
                 testID="viaje-terminar"
                 texto={esEnvio ? t.entregar : t.terminar}
                 accionLector={esEnvio ? t.entregar : t.terminar}
@@ -2393,7 +2436,7 @@ export function ViajeActivo({
                 {/* C-CERRAR-DESLIZANDO: también aquí el viaje se termina deslizando, nunca con un toque. */}
                 <Deslizador
                   variante="accion"
-                  tono="neutro"
+                  tono="exito"
                   testID="bajo-antes-si"
                   texto={t.bajoAntes.deslizar}
                   accionLector={t.bajoAntes.si}

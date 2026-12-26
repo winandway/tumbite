@@ -30,6 +30,7 @@ import {
 } from '@tumbite/compartido';
 import { pedirDivulgacion } from './divulgacionFondo';
 import { informarEstadoTelefono } from './permisosDeTrabajo';
+import { lecturaParaRecordatorio } from './viajes/recordatorioInicio';
 import { fijarAntesDeLosPasos, vaciarFilaDesdeFondo } from './viajes/pasosSinSenal';
 import { marcarRed } from './estadoRed';
 import { ofertaDesdeFondo } from './ofertaBloqueo';
@@ -171,6 +172,8 @@ TaskManager.defineTask(TAREA_UBICACION, async ({ data, error }) => {
   // Nunca se rastrea a alguien desconectado: si el inicio dijo «apagado», el servicio se cierra.
   if (modo === 'apagado') return detenerUbicacionFondo();
   const { locations } = data as { locations: Location.LocationObject[] };
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: detrás de Google Maps o con la pantalla apagada también se vigila.
+  for (const l of locations) lecturaParaRecordatorio(l);
   const ultima = locations.at(-1);
   if (!ultima) return;
   // El sistema puede entregar el lote tarde. Conservar la edad del último punto.
