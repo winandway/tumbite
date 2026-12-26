@@ -31,7 +31,5 @@ Se revierte junto con el cambio de Camila, en el mismo tren. No hay datos que de
 
 Contesta: revisor-calidad
 Qué gana: la política de privacidad dice, en español y en inglés, que las notas de voz se pasan a texto con un proveedor externo de IA y que el archivo no se guarda.
-Qué puede romper: tal como está, la política afirma a la vez que los audios se envían y que no se envían a ese servicio, lo que engaña a quien la lee.
-¿Puede esperar a la 1.0?: No, porque va en el mismo tren que la escucha y Richard lo ordenó; pero no entra hasta quitar «y los audios» de la frase vieja en los dos idiomas.
-
-Nota del autor, después de esa respuesta: se quitó «y los audios» de la frase vieja en los dos idiomas, con su prueba.
+Qué puede romper: publicada sin la escucha, o la escucha sin ella, la política no diría lo que hace el servidor.
+¿Puede esperar a la 1.0?: No, porque va en el mismo tren que la escucha y Richard lo ordenó.

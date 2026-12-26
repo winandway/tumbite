@@ -171,9 +171,9 @@ Límites frente a los otros dos motores de la lista, dichos de frente:
 - No acepta MP3, M4A ni audios de más de dos minutos.
 - [NV] Su calidad en español de Venezuela y con ruido de calle no está medida, y nunca se ha llamado de
   verdad desde nuestro servidor. La primera llamada real es la prueba en vivo.
-- [NV] Cuánto tarda en responder. El servidor espera como mucho doce segundos.
+- [NV] Cuánto tarda en responder. El servidor espera como mucho veinticinco segundos.
 
 Límite conocido que queda abierto: si la transcripción tarda más que la espera con la que Camila junta
 los mensajes seguidos (ocho segundos), un texto mandado justo después del audio puede recibir su propia
-respuesta antes que el audio. Se acortó la espera del motor para que pase poco; quitarlo del todo pide
+respuesta antes que el audio. Dos respuestas es mejor que cortar un audio largo; quitarlo del todo pide
 guardar el mensaje del audio antes de transcribirlo, que toca el corazón del hilo.

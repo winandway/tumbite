@@ -227,9 +227,8 @@ async function llamarMotor(
     headers: { authorization: `Bearer ${env[motor.llave] ?? ''}` },
     body: cuerpo,
     redirect: 'error',
-    // Menos que la espera de la ráfaga más el margen: el audio tiene que entrar al hilo a tiempo para
-    // juntarse con el texto que la persona mande enseguida.
-    signal: AbortSignal.timeout(12_000),
+    // Nadie ha medido cuánto tarda el motor: mejor esperar que cortar un audio largo y cobrarlo dos veces.
+    signal: AbortSignal.timeout(25_000),
   });
   if (!res.ok) throw new Error(`el motor de escucha respondió ${res.status}`);
   const d = (await res.json()) as {

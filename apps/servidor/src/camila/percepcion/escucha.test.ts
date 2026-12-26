@@ -391,8 +391,42 @@ describe('C-CAMILA-ESCUCHA: cada fallo se distingue y se le dice a la persona', 
         'Gracias por ver mi caso, lo que pasa es que el conductor nunca llegó y me cobraron igual.',
       ),
     ).toMatchObject({ estado: 'transcrito' });
+    expect(uno('How do I subscribe to Plus?')).toMatchObject({ estado: 'transcrito' });
+    expect(uno('Gracias por ver mi caso, no me llega el código.')).toMatchObject({
+      estado: 'transcrito',
+    });
     // El relleno corto que un motor inventa sobre silencio sí se descarta.
     expect(uno('Gracias por ver el video.')).toMatchObject({ estado: 'sin_voz' });
+  });
+
+  it('SOLO PERSONAS en OTRA ficha suya (la de su correo): su audio tampoco sale al motor', async () => {
+    const s = await escenario(ENCENDIDO);
+    await s.m.DB.prepare('UPDATE camila_personas SET correo = NULL WHERE usuario_id = ?')
+      .bind(s.rep.id)
+      .run();
+    await s.m.DB.prepare(
+      "INSERT INTO camila_personas (id, correo, humano_hasta) SELECT 'ficha-de-su-correo', correo, '9999-12-31' FROM usuarios WHERE id = ?",
+    )
+      .bind(s.rep.id)
+      .run();
+    const meta = simularMeta(VOZ);
+    const oido = motor(() => dijo('no'));
+    await s.entra([nota('wamid.voz')]);
+    expect(oido).toHaveLength(0);
+    expect(meta.bajados).toHaveLength(0);
+    expect((await s.medios())[0]).toMatchObject({ estado: 'solo_personas' });
+  });
+
+  it('LA BASE FALLA al anotar: el mensaje entra igual al hilo y el motor no se llama (no se paga sin contar)', async () => {
+    const s = await escenario(ENCENDIDO);
+    await s.m.DB.prepare('DROP TABLE camila_medios').run();
+    simularMeta(VOZ);
+    const oido = motor(() => dijo('no debería llegar aquí'));
+    modelo();
+    const r = await s.entra([nota('wamid.voz')]);
+    expect(r.status).toBe(200);
+    expect(oido).toHaveLength(0);
+    expect((await s.hilo())[0]).toMatchObject({ autor: 'persona', texto: '(mandó un audio)' });
   });
 
   it('IA APAGADA en el panel: la escucha también queda apagada y no se llama al motor', async () => {

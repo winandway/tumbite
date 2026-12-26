@@ -78,11 +78,13 @@ const COMPRESION_PEGADO = 2.4;
 /** Si más de esta parte del texto quedó dudosa, no se da por entendido. */
 const PARTE_DUDOSA_MAXIMA = 0.6;
 
-/** Frases que un motor de voz inventa sobre silencio o ruido (no las dijo nadie). */
+/**
+ * Frases que un motor de voz inventa sobre silencio o ruido (no las dijo nadie). Se compara el tramo
+ * ENTERO, ya en minúsculas y sin signos: quien dice «gracias por ver mi caso, no me llega el código» o
+ * pregunta cómo suscribirse habló de verdad, y su audio no se descarta.
+ */
 const INVENTADO =
-  /(subt[ií]tulos? (realizados|creados|hechos|por)|amara\.org|gracias por ver|thanks? for watching|suscr[ií]b(ete|anse)|subscribe to)/i;
-/** Solo un tramo corto puede ser relleno: en uno largo la persona de verdad pudo decir esas palabras. */
-const RELLENO_MAXIMO = 60;
+  /^(subtitulos? (realizados |creados |hechos )?por .{0,45}|(www )?amara org|gracias por ver( el video)?|thanks? for watching|(suscribete|suscribanse)( al canal)?|subscribe to (the|my|our) channel)$/;
 
 const plano = (t: string) =>
   t
@@ -125,8 +127,7 @@ export function entender(t: Transcripcion): Entendido {
     if (!texto || callado(s)) continue;
     // El motor repitió el glosario o una frase de relleno: ahí no habló nadie.
     const p = plano(texto);
-    const relleno = texto.length <= RELLENO_MAXIMO && INVENTADO.test(texto);
-    if (!p || relleno || (p.length >= ECO_MINIMO && GLOSARIO_PLANO.includes(p))) continue;
+    if (!p || INVENTADO.test(p) || (p.length >= ECO_MINIMO && GLOSARIO_PLANO.includes(p))) continue;
     if (dudoso(s)) {
       dudosos += 1;
       inseguro += texto.length;
