@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ErrorApi, LARGO_LUGAR, LARGO_QUE_LLEVA, esDia, useBorrador } from '@tumbite/compartido';
+import {
+  type CargaPublicada,
+  ErrorApi,
+  LARGO_LUGAR,
+  LARGO_QUE_LLEVA,
+  useBorrador,
+} from '@tumbite/compartido';
 import {
   Boton,
   COLOR,
@@ -13,10 +19,10 @@ import {
   almacenTelefono,
   useSesion,
 } from '@tumbite/movil';
-import { PantallaDeCamiones } from './Armazon';
-import { hoyDelTelefono, textosCamiones } from './textos';
+import { PantallaDeCamiones, volverDeCamiones } from './Armazon';
+import { type Punto, diaVale, puntosRecordados, recordarPuntos } from './logica';
+import { textosCamiones } from './textos';
 
-type Punto = { lat: number; lng: number } | null;
 type Borrador = {
   queLleva: string;
   peso: string;
@@ -35,6 +41,8 @@ const VACIO: Borrador = {
   puntoRecoger: null,
   puntoEntregar: null,
 };
+/** Lo que devuelve el servidor al publicar o cambiar una carga (los demás datos los lee la carga). */
+type Publicada = { id: string; ciudadCorregida: { zonaId: string; nombre: string } | null };
 /** Lo que puede cargar el camión más grande que se registra (el mismo tope del servidor). */
 const PESO_MAXIMO_KG = 60_000;
 
@@ -46,14 +54,31 @@ const PESO_MAXIMO_KG = 60_000;
  *
  * C-CAMIONES-DISENO-APROBADO: pantalla `publicar` de la demostración. «Cuánto pesa» es lo único añadido,
  * por orden de Richard del 26 dic 2026 (el aviso va solo a camiones que pueden con la carga): opcional.
+ *
+ * «Cambiar mi carga» es esta misma pantalla con sus datos puestos (`cambiar`). Quien viene de una carga
+ * a la que nadie contesta y escoge otro camión tampoco escribe todo otra vez (`carga`).
  */
 export function PantallaPublicar() {
   const { api, idioma, usuario } = useSesion();
-  const t = textosCamiones(idioma);
-  const params = useLocalSearchParams<{ zona?: string; camion?: string }>();
+  const params = useLocalSearchParams<{
+    zona?: string;
+    camion?: string;
+    /** La carga que se está cambiando. */
+    cambiar?: string;
+    /** Otra carga suya de la que se copian los datos. */
+    carga?: string;
+  }>();
+  const editando = params.cambiar ?? '';
+  const deCarga = editando || params.carga || '';
+  const textos = textosCamiones(idioma);
+  const t = editando
+    ? { ...textos, publicarTitulo: textos.cambiarCarga, publicarBoton: textos.guardarCambios }
+    : textos;
   const [ciudad, setCiudad] = useState<{ nombre: string; pais: string } | null>(null);
   const borrador = useBorrador<Borrador>({
-    formulario: 'camiones-publicar-carga',
+    formulario: deCarga
+      ? `camiones-${editando ? 'cambiar' : 'copiar'}-${deCarga}`
+      : 'camiones-publicar-carga',
     cuenta: usuario?.id,
     inicial: VACIO,
     almacen: almacenTelefono,
@@ -63,7 +88,10 @@ export function PantallaPublicar() {
   const [errores, setErrores] = useState<Partial<Record<keyof Borrador, string>>>({});
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
-  const zona = params.zona ?? '';
+  // La carga de la que salen los datos: con ella se sabe la hora de su ciudad de recogida.
+  const [previa, setPrevia] = useState<{ carga: CargaPublicada; valores: Borrador } | null>(null);
+  const zona = previa?.carga.zonaId ?? params.zona ?? '';
+  const nombreCiudad = ciudad?.nombre ?? previa?.carga.ciudad ?? '';
   // Cuántos camiones hay en la ciudad («Les llega a los 3 camiones de El Vigía»).
   const [cuantos, setCuantos] = useState(0);
 
@@ -85,6 +113,41 @@ export function PantallaPublicar() {
     };
   }, [api, zona]);
 
+  // Si no se pudieron traer sus datos, tocar el botón los pide otra vez.
+  const [intento, setIntento] = useState(0);
+  const { cargarBase } = borrador;
+  const cuenta = usuario?.id;
+  useEffect(() => {
+    if (!deCarga) return;
+    let vivo = true;
+    void (async () => {
+      try {
+        const { carga: g } = await api.pedir<{ carga: CargaPublicada }>(
+          'GET',
+          `/datos/camiones/cargas/${deCarga}`,
+        );
+        const puntos = await puntosRecordados(almacenTelefono, cuenta, deCarga, g);
+        if (!vivo) return;
+        const valores: Borrador = {
+          queLleva: g.queLleva,
+          peso: g.pesoKg ? String(g.pesoKg) : '',
+          recoger: g.recoger,
+          entregar: g.entregar,
+          dia: g.dia,
+          ...puntos,
+        };
+        setError('');
+        setPrevia({ carga: g, valores });
+        cargarBase(valores);
+      } catch (e) {
+        if (vivo) setError(e instanceof ErrorApi ? e.message : textosCamiones(idioma).sinRed);
+      }
+    })();
+    return () => {
+      vivo = false;
+    };
+  }, [api, cargarBase, cuenta, deCarga, idioma, intento]);
+
   // Un borrador guardado antes de que existiera esta casilla no la trae.
   const peso = b.peso ?? '';
   const cambiar = (parte: Partial<Borrador>) => {
@@ -95,19 +158,38 @@ export function PantallaPublicar() {
 
   async function enviar() {
     if (enviando) return;
+    // Sin sus datos no se guarda: borraría lo que ya tenía la carga.
+    if (editando && !previa) {
+      setError(t.sinRed);
+      setIntento((n) => n + 1);
+      return;
+    }
     const faltan: typeof errores = {};
     const kilos = Number(peso || '0');
     if (peso && !(kilos >= 1 && kilos <= PESO_MAXIMO_KG)) faltan.peso = t.pesoMalo;
     if (b.queLleva.trim().length < 3) faltan.queLleva = t.faltaQue;
     if (b.recoger.trim().length < 3) faltan.recoger = t.faltaRecoger;
     if (b.entregar.trim().length < 3) faltan.entregar = t.faltaEntregar;
-    if (!esDia(b.dia) || b.dia < hoyDelTelefono()) faltan.dia = t.faltaDia;
+    // Con la hora de la ciudad de recogida, nunca la del teléfono; si no se sabe, decide el servidor.
+    if (!diaVale(b.dia, previa?.carga.zonaHoraria)) faltan.dia = t.faltaDia;
     setErrores(faltan);
     if (Object.keys(faltan).length) return;
+    const cambio =
+      previa &&
+      (['queLleva', 'peso', 'recoger', 'entregar', 'dia'] as const).some(
+        // eslint-disable-next-line security/detect-object-injection -- `k` es uno de cinco campos fijos
+        (k) => String(b[k] ?? '').trim() !== previa.valores[k],
+      );
+    // Guardar sin cambiar nada no molesta a nadie ni retira un acuerdo que ya le mandaron.
+    if (editando && !cambio) {
+      await borrador.limpiar();
+      volverDeCamiones();
+      return;
+    }
     setEnviando(true);
     setError('');
     try {
-      const r = await api.pedir<{ id: string }>('POST', '/datos/camiones/cargas', {
+      const datos = {
         zonaId: zona,
         queLleva: b.queLleva.trim(),
         ...(peso ? { pesoKg: kilos } : {}),
@@ -121,9 +203,24 @@ export function PantallaPublicar() {
           ? { entregarLat: b.puntoEntregar.lat, entregarLng: b.puntoEntregar.lng }
           : {}),
         ...(params.camion ? { camionId: params.camion } : {}),
+      };
+      const r = editando
+        ? await api.pedir<Publicada>('PUT', `/datos/camiones/cargas/${editando}`, datos)
+        : await api.pedir<Publicada>('POST', '/datos/camiones/cargas', datos);
+      await recordarPuntos(almacenTelefono, cuenta, r.id, {
+        recoger: datos.recoger,
+        entregar: datos.entregar,
+        puntoRecoger: b.puntoRecoger,
+        puntoEntregar: b.puntoEntregar,
       });
       await borrador.limpiar();
-      router.replace(`/haul/${r.id}`);
+      const destino = {
+        pathname: '/haul/[id]',
+        params: { id: r.id, corregida: r.ciudadCorregida?.nombre ?? '' },
+      } as const;
+      // Al cambiarla vuelve a la misma pantalla de la carga, no a una copia encima.
+      if (editando) router.dismissTo(destino);
+      else router.replace(destino);
     } catch (e) {
       setError(e instanceof ErrorApi ? e.message : t.sinRed);
       setEnviando(false);
@@ -203,14 +300,21 @@ export function PantallaPublicar() {
         error={errores.dia}
         testID="camiones-dia"
       />
+      {nombreCiudad ? (
+        <Text style={LETRA.secundario} testID="camiones-dia-hora">
+          {t.diaEnHora(nombreCiudad)}
+        </Text>
+      ) : null}
       <Text style={LETRA.secundario} testID="camiones-a-quien">
-        {params.camion
-          ? t.siDesconectado
-          : !ciudad
-            ? ''
-            : peso
-              ? t.aQuienConPeso(ciudad.nombre)
-              : t.aQuien(cuantos, ciudad.nombre)}
+        {editando
+          ? t.siCambias
+          : params.camion
+            ? t.siDesconectado
+            : !ciudad
+              ? ''
+              : peso
+                ? t.aQuienConPeso(ciudad.nombre)
+                : t.aQuien(cuantos, ciudad.nombre)}
       </Text>
     </PantallaDeCamiones>
   );

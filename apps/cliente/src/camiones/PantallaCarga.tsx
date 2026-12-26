@@ -5,16 +5,36 @@ import {
   type AcuerdoDeCamion,
   type CamionPublico,
   type CargaPublicada,
+  type CiudadConCamiones,
   ErrorApi,
   type RespuestaDeCamion,
   formatearMonto,
 } from '@tumbite/compartido';
-import { Boton, COLOR, LETRA, RADIO, Text, useSesion, useSondeo } from '@tumbite/movil';
+import {
+  Boton,
+  COLOR,
+  CampoFecha,
+  Icono,
+  LETRA,
+  RADIO,
+  Text,
+  almacenTelefono,
+  useSesion,
+  useSondeo,
+} from '@tumbite/movil';
 import { Caja, EstadoDeCarga, PantallaDeCamiones } from './Armazon';
-import { type ContratoVivo, PantallaFlete, ReciboDelViaje } from './TarjetaViva';
+import { type ContratoVivo, PantallaFlete } from './TarjetaViva';
+import {
+  conductorDelAcuerdo,
+  diaVale,
+  fletePagado,
+  puntosRecordados,
+  recordarPuntos,
+} from './logica';
 import {
   AvisoVerde,
   EstadoConexion,
+  Estrellas,
   FotoCamion,
   MarcaVerificado,
   Renglones,
@@ -24,9 +44,14 @@ import {
 import { cargaConPeso, diaLargo, diaTitulo, nombreDePaso, textosCamiones } from './textos';
 
 type Detalle = {
-  carga: CargaPublicada & { pesoKg?: number | null };
+  carga: CargaPublicada;
+  /** A ningún camión le llegó: las ciudades cercanas que sí tienen. */
+  sinCamiones?: boolean;
+  ciudadesCercanas?: CiudadConCamiones[];
   respuestas: RespuestaDeCamion[];
   avisado: { conductorId: string; camion: CamionPublico } | null;
+  /** El camión al que le avisó y todavía no contesta. */
+  sinContestar?: string[];
   acuerdo: AcuerdoDeCamion | null;
 };
 
@@ -37,9 +62,10 @@ type Detalle = {
  * C-CAMIONES-DISENO-APROBADO: pantallas `publicada`, `espera` y `respuestas` de la demostración.
  */
 export function PantallaCarga() {
-  const { api, idioma } = useSesion();
+  const { api, idioma, usuario } = useSesion();
   const t = textosCamiones(idioma);
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `corregida`: la ciudad donde quedó publicada, si la recogida caía en otra.
+  const { id, corregida } = useLocalSearchParams<{ id: string; corregida?: string }>();
   const [d, setD] = useState<Detalle | null>(null);
   const [contrato, setContrato] = useState<ContratoVivo | null>(null);
   const [fallo, setFallo] = useState(false);
@@ -47,19 +73,19 @@ export function PantallaCarga() {
   const [cerrando, setCerrando] = useState(false);
   const [falloCerrar, setFalloCerrar] = useState(false);
   const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState('');
+  const [diaNuevo, setDiaNuevo] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
     try {
       const r = await api.pedir<Detalle>('GET', `/datos/camiones/cargas/${id}`);
+      const v =
+        r.acuerdo?.estado === 'aceptado'
+          ? await api.pedir<{ contratos: ContratoVivo[] }>('GET', '/datos/camiones/contratos/vivo')
+          : null;
       setD(r);
+      setContrato(v?.contratos.find((c) => c.cargaId === id) ?? null);
       setFallo(false);
-      if (r.acuerdo?.estado === 'aceptado') {
-        const v = await api.pedir<{ contratos: ContratoVivo[] }>(
-          'GET',
-          '/datos/camiones/contratos/vivo',
-        );
-        setContrato(v.contratos.find((c) => c.cargaId === id) ?? null);
-      } else setContrato(null);
     } catch (e) {
       if (e instanceof ErrorApi && e.estado === 404) setNoEsta(e.message);
       else setFallo(true);
@@ -94,9 +120,55 @@ export function PantallaCarga() {
     }
   }
 
+  const elFallo = (e: unknown) => setError(e instanceof ErrorApi ? e.message : t.sinRed);
+
+  /** La carga iba para un solo camión: ahora les llega a todos. Lo hablado con él no se pierde. */
+  async function abrirATodos() {
+    if (ocupado) return;
+    setOcupado(true);
+    setError('');
+    try {
+      await api.pedir('POST', `/datos/camiones/cargas/${id}/abrir`, {});
+      await cargar();
+    } catch (e) {
+      elFallo(e);
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  /** Vencida o cerrada: los mismos datos con un día nuevo. */
+  async function repetir(dia: string) {
+    if (ocupado || !d) return;
+    if (!diaVale(dia, d.carga.zonaHoraria)) return setError(t.faltaDia);
+    setOcupado(true);
+    setError('');
+    try {
+      const r = await api.pedir<{ id: string }>('POST', `/datos/camiones/cargas/${id}/repetir`, {
+        dia,
+      });
+      const { recoger, entregar } = d.carga;
+      const puntos = await puntosRecordados(almacenTelefono, usuario?.id, id, d.carga);
+      await recordarPuntos(almacenTelefono, usuario?.id, r.id, { recoger, entregar, ...puntos });
+      router.replace(`/haul/${r.id}`);
+    } catch (e) {
+      elFallo(e);
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   const acordado = d?.acuerdo?.estado === 'aceptado' ? d.acuerdo : null;
-  if (contrato && acordado)
-    return <PantallaFlete contrato={contrato} idioma={idioma} alCambiar={() => void cargar()} />;
+  const flete = acordado ? (contrato ?? fletePagado(acordado)) : null;
+  if (flete)
+    return (
+      <PantallaFlete
+        contrato={flete}
+        idioma={idioma}
+        zonaHoraria={d?.carga.zonaHoraria}
+        alCambiar={() => void cargar()}
+      />
+    );
 
   const g = d?.carga;
   const abierta = g?.estado === 'abierta';
@@ -107,14 +179,36 @@ export function PantallaCarga() {
       ? d.avisado
       : null;
   const esperaAUno = abierta && !respuestas.length ? avisado : null;
+  // El acuerdo que ya le mandaron y espera por él: lo primero de la pantalla (caso 1).
+  const propuesto = abierta && d?.acuerdo?.estado === 'propuesto' ? d.acuerdo : null;
+  const deQuienEs = propuesto
+    ? conductorDelAcuerdo(propuesto, respuestas, d?.avisado ?? null)
+    : null;
+  const abrirAcuerdo = () => {
+    const suyo = respuestas.find((r) => r.conductorId === deQuienEs)?.camion ?? d?.avisado?.camion;
+    if (deQuienEs && suyo) chat(deQuienEs, suyo);
+  };
+  // Vencida o cerrada: se publica otra vez con solo el día. Si el suyo todavía sirve, va puesto.
+  const seRepite = g?.estado === 'vencida' || g?.estado === 'cerrada';
+  const diaPropuesto = diaNuevo ?? (g && diaVale(g.dia, g.zonaHoraria) ? g.dia : '');
+  const cambiar = () => router.push({ pathname: '/haul/new', params: { cambiar: id } });
   const enLinea = Boolean(esperaAUno?.camion.conectado);
+  const sinCamiones = Boolean(d?.sinCamiones);
+  const cercanas = sinCamiones ? (d?.ciudadesCercanas ?? []) : [];
   return (
     <PantallaDeCamiones
       titulo={acordado ? t.tuCamion : esperaAUno ? t.titulo : t.tuCarga}
       idioma={idioma}
       testID="pantalla-carga"
       pie={
-        !g || acordado ? undefined : !abierta ? (
+        !g || acordado ? undefined : seRepite ? (
+          <Boton
+            texto={t.publicarOtraVez}
+            cargando={ocupado}
+            alTocar={() => void repetir(diaPropuesto)}
+            testID="camiones-publicar-otra"
+          />
+        ) : !abierta ? (
           <Boton
             texto={t.publicar}
             alTocar={() => router.replace({ pathname: '/haul/new', params: { zona: g.zonaId } })}
@@ -130,10 +224,19 @@ export function PantallaCarga() {
           <Boton
             secundario
             texto={t.verOtros}
-            alTocar={() => router.push({ pathname: '/trucks', params: { zona: g.zonaId } })}
+            alTocar={() =>
+              router.push({ pathname: '/trucks', params: { zona: g.zonaId, carga: id } })
+            }
             testID="camiones-ver-otros"
           />
-        ) : undefined
+        ) : respuestas.length ? undefined : (
+          <Boton
+            secundario
+            texto={t.cambiarCarga}
+            alTocar={cambiar}
+            testID="camiones-cambiar-carga"
+          />
+        )
       }
     >
       {noEsta ? (
@@ -141,21 +244,37 @@ export function PantallaCarga() {
       ) : !d || !g ? (
         <EstadoDeCarga idioma={idioma} fallo={fallo} reintentar={() => void cargar()} />
       ) : acordado ? (
-        // Ya pagado y calificado: queda el recibo del viaje.
-        acordado.paso === 'pagado' ? (
-          <View style={{ gap: 12 }} testID="camiones-flete-registrado">
-            <ReciboDelViaje acuerdo={acordado} idioma={idioma} />
-          </View>
-        ) : (
-          <Caja testID="camiones-flete-registrado">
-            <Text style={[LETRA.tarjeta, { color: COLOR.exito }]}>
-              {acordado.paso ? nombreDePaso(idioma, acordado.paso) : t.acordado}
-            </Text>
-            <ResumenAcuerdo acuerdo={acordado} idioma={idioma} suelto />
-          </Caja>
-        )
+        <Caja testID="camiones-flete-registrado">
+          <Text style={[LETRA.tarjeta, { color: COLOR.exito }]}>
+            {acordado.paso ? nombreDePaso(idioma, acordado.paso) : t.acordado}
+          </Text>
+          <ResumenAcuerdo acuerdo={acordado} idioma={idioma} suelto />
+        </Caja>
       ) : (
         <>
+          {propuesto ? (
+            <Pressable
+              onPress={abrirAcuerdo}
+              disabled={!deQuienEs}
+              accessibilityRole="button"
+              testID="camiones-acuerdo-espera"
+              style={TARJETA}
+            >
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <Text style={LETRA.tarjeta}>{t.acuerdoEspera(propuesto.conductor)}</Text>
+                <Text style={LETRA.secundario}>
+                  {`${propuesto.camion} · ${formatearMonto(propuesto.precio, propuesto.moneda, idioma)}`}
+                </Text>
+                <Text style={LETRA.secundario}>
+                  {deQuienEs ? t.acuerdoEsperaSub : t.acuerdoEsperaBuscar}
+                </Text>
+              </View>
+              {deQuienEs ? (
+                <Icono nombre="chevron-forward" tamano={18} color={COLOR.textoSuave} />
+              ) : null}
+            </Pressable>
+          ) : null}
+
           {!abierta ? (
             <Text style={LETRA.cuerpo} testID="camiones-carga-estado">
               {g.estado === 'vencida'
@@ -163,6 +282,32 @@ export function PantallaCarga() {
                 : g.estado === 'contratada'
                   ? t.contratada
                   : t.cerrada}
+            </Text>
+          ) : null}
+          {seRepite ? (
+            <View style={{ gap: 6 }}>
+              <CampoFecha
+                key={id}
+                etiqueta={t.diaNuevo}
+                valor={diaPropuesto}
+                cambiar={(dia) => {
+                  setDiaNuevo(dia);
+                  setError('');
+                }}
+                idioma={idioma}
+                pais="VE"
+                testID="camiones-dia-nuevo"
+              />
+              <Text style={LETRA.secundario}>{t.diaEnHora(g.ciudad)}</Text>
+            </View>
+          ) : null}
+          {error ? (
+            <Text
+              style={[LETRA.secundario, { color: COLOR.error }]}
+              accessibilityRole="alert"
+              testID="camiones-carga-error"
+            >
+              {error}
             </Text>
           ) : null}
 
@@ -178,12 +323,70 @@ export function PantallaCarga() {
                     : t.avisados(g.avisados, g.ciudad)
                 }
               />
+              {corregida ? (
+                <Text style={LETRA.secundario} testID="camiones-ciudad-corregida">
+                  {t.publicadaEn(corregida)}
+                </Text>
+              ) : null}
               <Text style={LETRA.titulo} accessibilityRole="header">
-                {!esperaAUno ? t.cuandoContesten : enLinea ? t.enLinea : t.apenasSeConecte}
+                {sinCamiones
+                  ? t.sinCamionesEn(g.ciudad)
+                  : !esperaAUno
+                    ? t.cuandoContesten
+                    : enLinea
+                      ? t.enLinea
+                      : t.apenasSeConecte}
               </Text>
               <Text style={LETRA.secundario}>
-                {!esperaAUno ? t.cuandoContestenSub : enLinea ? t.enLineaSub : t.apenasSeConecteSub}
+                {sinCamiones
+                  ? cercanas.length
+                    ? t.sinCamionesCerca
+                    : t.sinCamionesSola(g.ciudad)
+                  : !esperaAUno
+                    ? t.cuandoContestenSub
+                    : enLinea
+                      ? t.enLineaSub
+                      : t.apenasSeConecteSub}
               </Text>
+              {/* Con él desconectado, el aviso queda puesto pero todavía no lo ha visto (caso 7). */}
+              {esperaAUno && !enLinea ? (
+                <Text style={LETRA.secundario} testID="camiones-aviso-dejado">
+                  {t.leDejamosElAviso}
+                </Text>
+              ) : null}
+              {cercanas.length ? (
+                <View testID="camiones-cercanas">
+                  {cercanas.map((c) => (
+                    <Pressable
+                      key={c.zonaId}
+                      onPress={() =>
+                        router.push({ pathname: '/trucks', params: { zona: c.zonaId, carga: id } })
+                      }
+                      accessibilityRole="button"
+                      testID={`camiones-cercana-${c.zonaId}`}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 12,
+                        minHeight: 56,
+                        paddingVertical: 14,
+                        paddingHorizontal: 4,
+                        borderBottomWidth: 1,
+                        borderBottomColor: COLOR.borde,
+                      }}
+                    >
+                      <Icono nombre="location-outline" tamano={22} color={COLOR.marca} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={LETRA.cuerpoFuerte}>{c.nombre}</Text>
+                        <Text style={[LETRA.secundario, { fontSize: 13 }]}>
+                          {t.ciudadCon(c.estado, c.camiones)}
+                        </Text>
+                      </View>
+                      <Icono nombre="chevron-forward" tamano={18} color={COLOR.textoSuave} />
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
             </>
           ) : null}
 
@@ -250,6 +453,7 @@ export function PantallaCarga() {
                     {t.deQuien(r.conductor, r.camion.capacidad)}
                   </Text>
                   {r.camion.verificado ? <MarcaVerificado idioma={idioma} /> : null}
+                  <Estrellas promedio={r.estrellas} cuantas={r.calificaciones} idioma={idioma} />
                   {r.sinLeer > 0 ? (
                     <Text style={[LETRA.pequeno, { color: COLOR.marcaOscuro }]}>
                       {t.mensajesNuevos(r.sinLeer)}
@@ -265,10 +469,22 @@ export function PantallaCarga() {
               </Pressable>
             </View>
           ))}
-          {abierta && respuestas.length && avisado ? (
-            <Text style={LETRA.secundario} testID="camiones-no-contesta">
-              {t.noContesta(avisado.camion.nombre)}
-            </Text>
+          {/* En la espera de un solo camión ya se dice arriba, con su tarjeta. */}
+          {abierta && !esperaAUno
+            ? (d.sinContestar ?? []).map((camion) => (
+                <Text key={camion} style={LETRA.secundario} testID="camiones-no-contesta">
+                  {t.noContesta(camion)}
+                </Text>
+              ))
+            : null}
+          {abierta && g.camionId && !respuestas.length && !d.acuerdo ? (
+            <Boton
+              secundario
+              texto={t.abrirATodos}
+              cargando={ocupado && !cerrando}
+              alTocar={() => void abrirATodos()}
+              testID="camiones-abrir-a-todos"
+            />
           ) : null}
 
           {!abierta ? null : cerrando ? (
@@ -304,16 +520,38 @@ export function PantallaCarga() {
               </View>
             </View>
           ) : (
-            <Pressable
-              onPress={() => setCerrando(true)}
-              accessibilityRole="button"
-              testID="camiones-cerrar-carga"
-              style={{ alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12 }}
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                justifyContent: 'center',
+                columnGap: 8,
+              }}
             >
-              <Text style={[LETRA.secundario, { textDecorationLine: 'underline' }]}>
-                {t.cerrarCarga}
-              </Text>
-            </Pressable>
+              {/* Con precios o esperando a uno, el pie es de otra cosa: aquí queda como enlace. */}
+              {respuestas.length || esperaAUno ? (
+                <Pressable
+                  onPress={cambiar}
+                  accessibilityRole="button"
+                  testID="camiones-cambiar-carga"
+                  style={{ paddingVertical: 8, paddingHorizontal: 12 }}
+                >
+                  <Text style={[LETRA.secundario, { textDecorationLine: 'underline' }]}>
+                    {t.cambiarCarga}
+                  </Text>
+                </Pressable>
+              ) : null}
+              <Pressable
+                onPress={() => setCerrando(true)}
+                accessibilityRole="button"
+                testID="camiones-cerrar-carga"
+                style={{ paddingVertical: 8, paddingHorizontal: 12 }}
+              >
+                <Text style={[LETRA.secundario, { textDecorationLine: 'underline' }]}>
+                  {t.cerrarCarga}
+                </Text>
+              </Pressable>
+            </View>
           )}
         </>
       )}

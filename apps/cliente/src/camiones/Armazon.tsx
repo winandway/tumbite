@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import type { Idioma } from '@tumbite/compartido';
@@ -21,6 +21,7 @@ export function PantallaDeCamiones({
   alVolver,
   testID,
   pie,
+  ayuda,
   children,
 }: {
   titulo: string;
@@ -28,6 +29,8 @@ export function PantallaDeCamiones({
   alVolver?: () => void;
   testID: string;
   pie?: ReactNode;
+  /** «Ayuda» a la derecha del título: la ayuda de «Mi cuenta», con sus casos y el chat de Soporte. */
+  ayuda?: boolean;
   children: ReactNode;
 }) {
   const t = textosCamiones(idioma);
@@ -40,6 +43,21 @@ export function PantallaDeCamiones({
         titulo={titulo}
         alVolver={alVolver ?? (() => volverDeCamiones())}
         etiquetaVolver={t.volver}
+        derecha={
+          ayuda ? (
+            <Pressable
+              onPress={() => router.push('/account')}
+              accessibilityRole="button"
+              hitSlop={8}
+              testID="camiones-ayuda"
+              style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 6 }}
+            >
+              <Text style={[LETRA.secundario, { fontWeight: '600', color: COLOR.texto }]}>
+                {t.ayuda}
+              </Text>
+            </Pressable>
+          ) : undefined
+        }
       />
       <ScrollView
         keyboardDismissMode="interactive"

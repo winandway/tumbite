@@ -1,7 +1,15 @@
 import { useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { type AcuerdoDeCamion, ErrorApi, type Idioma, formatearMonto } from '@tumbite/compartido';
+import {
+  type AcuerdoDeCamion,
+  ErrorApi,
+  FRASE_PAGO,
+  type Idioma,
+  LARGO_PROBLEMA,
+  formatearMonto,
+  useBorrador,
+} from '@tumbite/compartido';
 import {
   Boton,
   COLOR,
@@ -10,9 +18,12 @@ import {
   LETRA,
   RADIO,
   Text,
+  alSalirTelefono,
+  almacenTelefono,
   useFotoPrivada,
   useSesion,
 } from '@tumbite/movil';
+import { HojaAbajo } from '../inicio/HojaAbajo';
 import { PantallaDeCamiones } from './Armazon';
 import {
   AvisoVerde,
@@ -25,7 +36,6 @@ import {
 import { cargaConPeso, nombreDePaso, textosCamiones } from './textos';
 
 export type ContratoVivo = AcuerdoDeCamion & {
-  pesoKg?: number | null;
   conductorId: string;
   pagoMovil: { banco: string; titular: string; identificador: string } | null;
   calificado: boolean;
@@ -65,10 +75,11 @@ export function TarjetaViva({ contrato: a, idioma }: { contrato: ContratoVivo; i
             borderRadius: RADIO.m,
             alignItems: 'center',
             justifyContent: 'center',
+            overflow: 'hidden',
             backgroundColor: COLOR.superficie,
           }}
         >
-          <Icono nombre="bus-outline" tamano={28} color={COLOR.texto} />
+          <FotoDelContratado ruta={a.fotoCamion ?? ''} camion={a.camion} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={[LETRA.tarjeta, { lineHeight: 19 }]}>{t.contrataste}</Text>
@@ -82,6 +93,22 @@ export function TarjetaViva({ contrato: a, idioma }: { contrato: ContratoVivo; i
   );
 }
 
+/** La foto del aviso del camión contratado; si no tiene, el ícono de siempre. */
+function FotoDelContratado({ ruta, camion }: { ruta: string; camion: string }) {
+  const foto = useFotoPrivada(ruta || null);
+  if (!foto) return <Icono nombre="bus-outline" tamano={28} color={COLOR.texto} />;
+  return (
+    <Image
+      source={{ uri: foto }}
+      accessibilityLabel={camion}
+      style={{ width: '100%', height: '100%' }}
+      resizeMode="cover"
+      accessibilityIgnoresInvertColors
+      testID="camiones-viva-foto"
+    />
+  );
+}
+
 /**
  * «Tu camión»: el flete contratado, paso a paso. Al entregar salen los datos para pagarle al conductor
  * (el pago es entre ellos) y, al quedar pagado, el recibo y la calificación.
@@ -90,10 +117,13 @@ export function TarjetaViva({ contrato: a, idioma }: { contrato: ContratoVivo; i
 export function PantallaFlete({
   contrato,
   idioma,
+  zonaHoraria,
   alCambiar,
 }: {
   contrato: ContratoVivo;
   idioma: Idioma;
+  /** La hora de la ciudad de recogida, para contar los días que faltan. */
+  zonaHoraria?: string;
   alCambiar: () => void;
 }) {
   const t = textosCamiones(idioma);
@@ -112,6 +142,8 @@ export function PantallaFlete({
       alCambiar();
     } catch (e) {
       setError(e instanceof ErrorApi ? e.message : t.sinRed);
+      // Cambió mientras miraba (el equipo lo puso en revisión, el conductor avanzó): se pone al día.
+      if (e instanceof ErrorApi && e.estado === 409) alCambiar();
     } finally {
       setOcupado('');
     }
@@ -121,6 +153,7 @@ export function PantallaFlete({
       {error}
     </Text>
   ) : null;
+  const frasePago = idioma === 'en' ? FRASE_PAGO.en : FRASE_PAGO.es;
   const porPagar = paso === 'entregado' && !contrato.pagoAvisado;
 
   return (
@@ -128,6 +161,7 @@ export function PantallaFlete({
       titulo={t.tuCamion}
       idioma={idioma}
       testID="pantalla-carga"
+      ayuda
       pie={
         porPagar ? (
           <>
@@ -145,7 +179,14 @@ export function PantallaFlete({
       <View style={{ gap: 12 }} testID={`camiones-viva-${contrato.id}`}>
         <FranjaPasos paso={paso} idioma={idioma} />
 
-        {paso === 'contratado' ? <DiasQueFaltan dia={contrato.dia} idioma={idioma} /> : null}
+        {contrato.enDisputa ? (
+          <Text style={LETRA.cuerpoFuerte} testID="camiones-en-disputa">
+            {t.enDisputa}
+          </Text>
+        ) : null}
+        {paso === 'contratado' ? (
+          <DiasQueFaltan dia={contrato.dia} idioma={idioma} zonaHoraria={zonaHoraria} />
+        ) : null}
         {paso === 'contratado' || paso === 'recogida' || paso === 'en_viaje' ? (
           <Text style={LETRA.titulo} accessibilityRole="header">
             {paso === 'contratado'
@@ -155,7 +196,12 @@ export function PantallaFlete({
                 : t.vaEnCamino}
           </Text>
         ) : null}
-        {paso === 'contratado' ? <ResumenAcuerdo acuerdo={contrato} idioma={idioma} /> : null}
+        {paso === 'contratado' ? (
+          <>
+            <ResumenAcuerdo acuerdo={contrato} idioma={idioma} />
+            <Text style={LETRA.secundario}>{frasePago}</Text>
+          </>
+        ) : null}
         {paso === 'recogida' ? (
           <Text style={LETRA.secundario}>
             {t.saleDe(cargaConPeso(contrato, idioma), contrato.recoger, contrato.entregar)}
@@ -176,6 +222,7 @@ export function PantallaFlete({
                 {formatearMonto(contrato.precio, contrato.moneda, idioma)}
               </Text>
             </View>
+            <Text style={LETRA.secundario}>{frasePago}</Text>
             {contrato.pagoMovil ? (
               <>
                 <Text style={LETRA.subtitulo} accessibilityRole="header">
@@ -193,16 +240,17 @@ export function PantallaFlete({
             ) : (
               <Text style={LETRA.cuerpo}>{t.sinPagoMovil(contrato.conductor)}</Text>
             )}
-            {contrato.pagoAvisado ? (
-              <Text style={LETRA.cuerpo} testID="camiones-pago-avisado">
-                {t.esperandoConfirme(contrato.conductor)}
-              </Text>
+            {contrato.clienteDicePagado || contrato.pagoAvisado ? (
+              <View testID="camiones-pago-avisado">
+                <Text style={LETRA.cuerpoFuerte}>{t.leAvisamosPago(contrato.conductor)}</Text>
+                <Text style={LETRA.secundario}>{t.esperandoConfirme(contrato.conductor)}</Text>
+              </View>
             ) : null}
           </View>
         ) : null}
 
         {paso === 'pagado' ? <ReciboDelViaje acuerdo={contrato} idioma={idioma} /> : null}
-        {(paso === 'entregado' || paso === 'pagado') && !contrato.calificado && !porPagar ? (
+        {(paso === 'entregado' || paso === 'pagado') && !contrato.calificado ? (
           <Calificar
             nombre={contrato.conductor}
             idioma={idioma}
@@ -213,9 +261,22 @@ export function PantallaFlete({
           />
         ) : null}
         {(paso === 'entregado' || paso === 'pagado') && contrato.calificado ? (
-          <Text style={[LETRA.tarjeta, { textAlign: 'center' }]} testID="camiones-gracias">
-            {t.calificaste(contrato.conductor)}
-          </Text>
+          <View style={TARJETA_ESTRELLAS} testID="camiones-gracias">
+            <Text style={[LETRA.tarjeta, { textAlign: 'center' }]}>
+              {t.calificaste(contrato.conductor)}
+            </Text>
+            {contrato.miCalificacion ? (
+              <CincoEstrellas estrellas={contrato.miCalificacion} idioma={idioma} />
+            ) : null}
+            {contrato.calificacionRecibida ? (
+              <Text
+                style={[LETRA.secundario, { textAlign: 'center' }]}
+                testID="camiones-calificacion-recibida"
+              >
+                {t.tambienTeCalifico(contrato.conductor, contrato.calificacionRecibida)}
+              </Text>
+            ) : null}
+          </View>
         ) : null}
 
         {paso === 'pagado' ? null : (
@@ -237,7 +298,7 @@ export function PantallaFlete({
           />
         )}
 
-        {paso === 'contratado' ? (
+        {contrato.enDisputa ? null : paso === 'contratado' ? (
           cancelando ? (
             <View style={{ gap: 8 }}>
               <Text style={LETRA.cuerpo}>{t.cancelarSeguro(contrato.conductor)}</Text>
@@ -275,6 +336,12 @@ export function PantallaFlete({
           )
         ) : null}
         {porPagar ? null : elError}
+        <ProblemaDelFlete
+          key={contrato.id}
+          contrato={contrato}
+          idioma={idioma}
+          alEnviar={alCambiar}
+        />
       </View>
     </PantallaDeCamiones>
   );
@@ -285,10 +352,7 @@ export function ReciboDelViaje({
   acuerdo: a,
   idioma,
 }: {
-  acuerdo: AcuerdoDeCamion & {
-    pesoKg?: number | null;
-    pagoMovil?: ContratoVivo['pagoMovil'];
-  };
+  acuerdo: AcuerdoDeCamion & { pagoMovil?: ContratoVivo['pagoMovil'] };
   idioma: Idioma;
 }) {
   const t = textosCamiones(idioma);
@@ -308,6 +372,7 @@ export function ReciboDelViaje({
           [t.pago, t.pagoConfirmado(Boolean(a.pagoMovil))],
         ]}
       />
+      <Text style={LETRA.secundario}>{t.quedaEnPedidos}</Text>
     </>
   );
 }
@@ -328,6 +393,14 @@ function FotoRecogida({ ruta, idioma }: { ruta: string; idioma: Idioma }) {
 }
 
 const AMARILLO_ESTRELLA = '#E0A100';
+const TARJETA_ESTRELLAS = {
+  gap: 6,
+  borderWidth: 1,
+  borderColor: COLOR.borde,
+  borderRadius: RADIO.l,
+  paddingVertical: 12,
+  paddingHorizontal: 14,
+} as const;
 
 /** Cinco estrellas y un comentario opcional. Se califica una vez. */
 function Calificar({
@@ -345,17 +418,7 @@ function Calificar({
   const [estrellas, setEstrellas] = useState(0);
   const [comentario, setComentario] = useState('');
   return (
-    <View
-      testID="camiones-calificar"
-      style={{
-        gap: 6,
-        borderWidth: 1,
-        borderColor: COLOR.borde,
-        borderRadius: RADIO.l,
-        paddingVertical: 12,
-        paddingHorizontal: 14,
-      }}
-    >
+    <View testID="camiones-calificar" style={TARJETA_ESTRELLAS}>
       <Text style={[LETRA.tarjeta, { textAlign: 'center' }]}>{t.califica(nombre)}</Text>
       <View style={{ flexDirection: 'row', gap: 6, justifyContent: 'center' }}>
         {[1, 2, 3, 4, 5].map((n) => (
@@ -393,6 +456,133 @@ function Calificar({
           />
         </>
       ) : null}
+    </View>
+  );
+}
+
+/** Las que puso, quietas (ya no se cambian). */
+function CincoEstrellas({ estrellas, idioma }: { estrellas: number; idioma: Idioma }) {
+  return (
+    <View
+      accessible
+      accessibilityLabel={textosCamiones(idioma).estrellas(estrellas)}
+      style={{ flexDirection: 'row', gap: 6, justifyContent: 'center' }}
+    >
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Icono
+          key={n}
+          nombre="star"
+          tamano={34}
+          color={estrellas >= n ? AMARILLO_ESTRELLA : COLOR.bordeFuerte}
+        />
+      ))}
+    </View>
+  );
+}
+
+/**
+ * «Tengo un problema con este flete», en todos los pasos (casos 15, 18 y 19): lo cuenta con sus palabras
+ * y le llega al equipo de soporte con el flete adentro. No cambia el paso ni cobra nada. Lo escrito no
+ * se pierde si sale de la hoja.
+ */
+function ProblemaDelFlete({
+  contrato,
+  idioma,
+  alEnviar,
+}: {
+  contrato: ContratoVivo;
+  idioma: Idioma;
+  alEnviar: () => void;
+}) {
+  const t = textosCamiones(idioma);
+  const { api, usuario } = useSesion();
+  const [abierta, setAbierta] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState('');
+  // Lo dice apenas se envía, sin esperar a que la pantalla se refresque.
+  const [enviado, setEnviado] = useState(false);
+  const b = useBorrador({
+    formulario: `camiones-problema-${contrato.id}`,
+    cuenta: usuario?.id,
+    inicial: { texto: '' },
+    almacen: almacenTelefono,
+    alSalir: alSalirTelefono,
+  });
+  const { problema } = contrato;
+  const mio = enviado || problema?.de === 'cliente';
+
+  async function enviar() {
+    if (enviando) return;
+    const texto = b.valores.texto.trim();
+    if (texto.length < 3) return setError(t.faltaQuePaso);
+    setEnviando(true);
+    setError('');
+    try {
+      await api.pedir('POST', `/datos/camiones/acuerdos/${contrato.id}/problema`, { texto });
+      await b.limpiar();
+      setEnviado(true);
+      setAbierta(false);
+      alEnviar();
+    } catch (e) {
+      setError(e instanceof ErrorApi ? e.message : t.sinRed);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  if (mio)
+    return (
+      <Text
+        style={[LETRA.secundario, { textAlign: 'center' }]}
+        testID="camiones-problema-recibido"
+        accessibilityLiveRegion="polite"
+      >
+        {t.problemaRecibido}
+      </Text>
+    );
+  return (
+    <View>
+      {problema ? (
+        <Text style={[LETRA.secundario, { textAlign: 'center' }]}>
+          {t.problemaDelOtro(contrato.conductor)}
+        </Text>
+      ) : null}
+      <Pressable
+        onPress={() => setAbierta(true)}
+        accessibilityRole="button"
+        testID="camiones-problema"
+        style={{ alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12 }}
+      >
+        <Text style={[LETRA.secundario, { textDecorationLine: 'underline' }]}>{t.problema}</Text>
+      </Pressable>
+      <HojaAbajo
+        visible={abierta}
+        alCerrar={() => setAbierta(false)}
+        titulo={t.problema}
+        testID="camiones-problema-hoja"
+      >
+        <View style={{ gap: 12 }}>
+          <Campo
+            etiqueta={t.quePaso}
+            placeholder={t.quePasoEjemplo}
+            value={b.valores.texto}
+            onChangeText={(texto) => {
+              b.cambiar('texto', texto);
+              setError('');
+            }}
+            maxLength={LARGO_PROBLEMA}
+            multiline
+            error={error}
+            testID="camiones-problema-texto"
+          />
+          <Boton
+            texto={t.enviarProblema}
+            cargando={enviando}
+            alTocar={() => void enviar()}
+            testID="camiones-problema-enviar"
+          />
+        </View>
+      </HojaAbajo>
     </View>
   );
 }

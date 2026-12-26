@@ -18,6 +18,7 @@ import mudanza from '../../assets/inicio-nuevo/carga-mudanza.png';
 import pickup from '../../assets/inicio-nuevo/carga-pickup.png';
 import refrigerado from '../../assets/inicio-nuevo/carga-refrigerado.png';
 import van from '../../assets/inicio-nuevo/carga-van.png';
+import { hoyEn } from './logica';
 import {
   cargaConPeso,
   diaLargo,
@@ -176,6 +177,30 @@ export function Reputacion({
   );
 }
 
+/** Las estrellas de un conductor y de cuántas calificaciones salen. Sin ninguna, no dice nada. */
+export function Estrellas({
+  promedio,
+  cuantas,
+  idioma,
+}: {
+  promedio: number | null | undefined;
+  cuantas: number | undefined;
+  idioma: Idioma;
+}) {
+  if (promedio == null || !cuantas) return null;
+  return (
+    <View
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}
+      testID="camiones-estrellas"
+    >
+      <Icono nombre="star" tamano={13} color={COLOR.texto} />
+      <Text style={[LETRA.pequeno, { flexShrink: 1 }]}>
+        {`${promedio.toFixed(1)} · ${textosCamiones(idioma).calificaciones(cuantas)}`}
+      </Text>
+    </View>
+  );
+}
+
 /**
  * La franja verde de cinco pasos (Contratado, Carga recogida, En viaje, Entregado, Pagado) con sus
  * cinco nombres debajo. Lo cumplido va en verde; el paso de ahora late; pagado, las cinco quietas.
@@ -224,14 +249,26 @@ export function FranjaPasos({ paso, idioma }: { paso: PasoCamion; idioma: Idioma
 }
 
 /** «Faltan 2 días para el viaje · lunes 28 de diciembre», en verde. Solo antes de recoger. */
-export function DiasQueFaltan({ dia, idioma }: { dia: string; idioma: Idioma }) {
+export function DiasQueFaltan({
+  dia,
+  idioma,
+  zonaHoraria,
+}: {
+  dia: string;
+  idioma: Idioma;
+  /** La de la ciudad de recogida, si se sabe: desde otro país «hoy» puede ser otro día. */
+  zonaHoraria?: string;
+}) {
   const t = textosCamiones(idioma);
   return (
     <Text
       testID="camiones-dias"
       style={{ fontSize: 13, lineHeight: 18, fontWeight: '700', color: COLOR.exito }}
     >
-      {[t.faltan(diasParaElViaje(dia, hoyDelTelefono())), diaLargo(dia, idioma)]
+      {[
+        t.faltan(diasParaElViaje(dia, hoyEn(zonaHoraria) ?? hoyDelTelefono())),
+        diaLargo(dia, idioma),
+      ]
         .filter(Boolean)
         .join(' · ')}
     </Text>

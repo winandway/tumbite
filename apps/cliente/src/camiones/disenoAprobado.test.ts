@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   AVISO_CELULAR,
+  FRASE_PAGO,
   LINEA_RESPALDO,
   MARCA_VERIFICADO,
   PASOS_CAMION,
@@ -53,7 +54,7 @@ const TITULO_DIA = diaTitulo(DIA, 'es');
 const DIAS = `${t.faltan(2)} · ${diaLargo(DIA, 'es')}`;
 const VERIFICADO = [MARCA_VERIFICADO.es.titulo, MARCA_VERIFICADO.es.cuerpo];
 const LUGARES = [t.recoger, 'El Vigía, Mérida', t.entregar, 'Valencia, Carabobo'];
-const VIVO = [t.tuCamion, ...PASOS];
+const VIVO = [t.tuCamion, t.ayuda, ...PASOS];
 const RECIBO = [
   ...VIVO,
   t.confirmoPago('Luis'),
@@ -68,6 +69,7 @@ const RECIBO = [
   '$180.00',
   t.pago,
   t.pagoConfirmado(true),
+  t.quedaEnPedidos,
 ];
 const CHAT = [
   'Luis · Camioneta de estacas',
@@ -101,7 +103,17 @@ const APP = new Map<string, string[]>([
   ['inicio_banner_us', [banner.titulo]],
   [
     'ciudades',
-    [t.titulo, t.enQueCiudad, nombrePais('VE', 'es').toUpperCase(), DE, A, 'Ciudad Guayana'],
+    [
+      t.titulo,
+      t.enQueCiudad,
+      nombrePais('VE', 'es').toUpperCase(),
+      DE,
+      t.ciudadCon('Mérida', 3),
+      A,
+      t.ciudadCon('Carabobo', 2),
+      'Ciudad Guayana',
+      t.ciudadCon('Bolívar', 4),
+    ],
   ],
   [
     'lista',
@@ -131,6 +143,7 @@ const APP = new Map<string, string[]>([
       ...LUGARES,
       t.dia,
       TITULO_DIA,
+      t.diaEnHora(DE),
       t.aQuien(3, DE),
       t.publicarBoton,
     ],
@@ -148,6 +161,7 @@ const APP = new Map<string, string[]>([
       RUTA,
       t.diaCorto,
       TITULO_DIA,
+      t.cambiarCarga,
     ],
   ],
   [
@@ -159,6 +173,7 @@ const APP = new Map<string, string[]>([
       'Camioneta de estacas',
       t.deQuien('Luis', 'Hasta 1.200 kg'),
       MARCA_VERIFICADO.es.corto,
+      `${(4.8).toFixed(1)} · ${t.calificaciones(12)}`,
       '$180.00',
       'Camión cava',
       t.deQuien('Pedro', 'Hasta 5.000 kg'),
@@ -200,10 +215,12 @@ const APP = new Map<string, string[]>([
       t.leAvisamos('Luis'),
       t.apenasSeConecte,
       t.apenasSeConecteSub,
+      t.leDejamosElAviso,
       'Camioneta de estacas',
       'Luis · El Vigía',
       t.desconectado,
       ...LUGARES,
+      t.abrirATodos,
       t.verOtros,
     ],
   ],
@@ -218,6 +235,7 @@ const APP = new Map<string, string[]>([
       'Luis · El Vigía',
       t.conectado,
       ...LUGARES,
+      t.abrirATodos,
       t.abrirElChat,
     ],
   ],
@@ -228,9 +246,17 @@ const APP = new Map<string, string[]>([
   ['chat_acordado', [...CHAT, t.acordado, ...ACUERDO, t.verFlete, t.escribe, t.enviar]],
   [
     'recogida',
-    [...VIVO, t.yaRecogio('Luis'), t.saleDe(LLEVA, DE, A), 'L', 'Luis', 'Camioneta de estacas'],
+    [
+      ...VIVO,
+      t.yaRecogio('Luis'),
+      t.saleDe(LLEVA, DE, A),
+      'L',
+      'Luis',
+      'Camioneta de estacas',
+      t.problema,
+    ],
   ],
-  ['viaje', [...VIVO, t.vaEnCamino, 'L', 'Luis', 'Camioneta de estacas']],
+  ['viaje', [...VIVO, t.vaEnCamino, 'L', 'Luis', 'Camioneta de estacas', t.problema]],
   [
     'pago',
     [
@@ -238,15 +264,20 @@ const APP = new Map<string, string[]>([
       t.entregadaEn(A),
       t.precioCon('Luis'),
       '$180.00',
+      FRASE_PAGO.es,
       t.pagaPor,
       t.banco,
       'Banco de ejemplo',
       t.pagaSub,
+      t.problema,
       t.yaPague,
     ],
   ],
-  ['recibo', [...RECIBO, t.califica('Luis')]],
-  ['recibo_calificado', [...RECIBO, t.calificaste('Luis')]],
+  ['recibo', [...RECIBO, t.califica('Luis'), t.problema]],
+  [
+    'recibo_calificado',
+    [...RECIBO, t.calificaste('Luis'), t.tambienTeCalifico('Luis', 5), t.problema],
+  ],
 ]);
 
 const leer = (n: string) => readFileSync(join(__dirname, n), 'utf8');
@@ -286,7 +317,14 @@ describe('C-CAMIONES-DISENO-APROBADO · los textos son los de la demostración',
 describe('C-CAMIONES-DISENO-APROBADO · las piezas de cada pantalla, en su orden', () => {
   it('ciudades y lista', () => {
     const f = leer('PantallaCamiones.tsx');
-    enOrden(f, ['{t.enQueCiudad}', '{t.enQueCiudadSub}', 'nombrePais(', 'location-outline']);
+    enOrden(f, [
+      '{t.enQueCiudad}',
+      '{t.enQueCiudadSub}',
+      'nombrePais(',
+      'location-outline',
+      'c.nombre',
+      't.ciudadCon(',
+    ]);
     enOrden(trozo(f, 'testID="camiones-publica"'), [
       '{t.publicaTitulo}',
       't.publicaSub(',
@@ -326,13 +364,21 @@ describe('C-CAMIONES-DISENO-APROBADO · las piezas de cada pantalla, en su orden
       'etiqueta={t.recoger}',
       'etiqueta={t.entregar}',
       '<CampoFecha',
+      't.diaEnHora(',
       'testID="camiones-a-quien"',
     ]);
   });
 
   it('la carga publicada, la espera y los precios que contestaron', () => {
     const f = leer('PantallaCarga.tsx');
-    enOrden(f, ['texto={t.abrirElChat}', 'secundario', 'texto={t.verOtros}']);
+    enOrden(f, [
+      'texto={t.abrirElChat}',
+      'secundario',
+      'texto={t.verOtros}',
+      // «Cambiar mi carga»: botón con borde en el pie, como en la demostración.
+      'secundario',
+      'texto={t.cambiarCarga}',
+    ]);
     enOrden(trozo(f, '<AvisoVerde'), [
       't.cuandoContesten',
       't.cuandoContestenSub',
@@ -348,6 +394,7 @@ describe('C-CAMIONES-DISENO-APROBADO · las piezas de cada pantalla, en su orden
       '{r.camion.nombre}',
       't.deQuien(',
       '<MarcaVerificado',
+      '<Estrellas ',
       'testID={`camiones-precio-${r.conductorId}`}',
       't.noContesta(',
     ]);
@@ -405,7 +452,9 @@ describe('C-CAMIONES-DISENO-APROBADO · las piezas de cada pantalla, en su orden
       '{t.pagaSub}',
       '<ReciboDelViaje',
       '<Calificar',
+      't.tambienTeCalifico(',
       '<TarjetaConductor',
+      '<ProblemaDelFlete',
     ]);
     enOrden(trozo(f, 'export function ReciboDelViaje'), [
       't.confirmoPago(',
@@ -415,6 +464,7 @@ describe('C-CAMIONES-DISENO-APROBADO · las piezas de cada pantalla, en su orden
       '[t.ruta,',
       '[t.precioAcordado,',
       '[t.pago,',
+      '{t.quedaEnPedidos}',
       't.califica(nombre)',
       'nombre="star"',
     ]);

@@ -22,7 +22,8 @@ import { textosCamiones } from './textos';
 export function PantallaCamion() {
   const { api, idioma } = useSesion();
   const t = textosCamiones(idioma);
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `carga`: viene de una carga suya a la que nadie contesta; sus datos ya van puestos.
+  const { id, carga } = useLocalSearchParams<{ id: string; carga?: string }>();
   const [camion, setCamion] = useState<CamionPublico | null>(null);
   const [error, setError] = useState('');
   const [fallo, setFallo] = useState(false);
@@ -57,7 +58,7 @@ export function PantallaCamion() {
             alTocar={() =>
               router.push({
                 pathname: '/haul/new',
-                params: { zona: camion.zonaId, camion: camion.id },
+                params: { zona: camion.zonaId, camion: camion.id, ...(carga ? { carga } : {}) },
               })
             }
             testID="camiones-avisarle"

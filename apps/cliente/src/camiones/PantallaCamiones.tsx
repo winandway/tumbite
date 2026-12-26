@@ -17,10 +17,11 @@ import { miUbicacion } from '../ubicacion';
 import { Caja, EstadoDeCarga, PantallaDeCamiones, volverDeCamiones } from './Armazon';
 import { type ContratoVivo, TarjetaViva } from './TarjetaViva';
 import { EstadoConexion, FotoCamion } from './piezas';
+import { tusCargas } from './logica';
 import { cargaConPeso, diaLargo, textosCamiones } from './textos';
 
-type Ciudad = { id: string; nombre: string; pais: string };
-type MiCarga = CargaPublicada & { pesoKg?: number | null; respuestas: number; sinLeer: number };
+type Ciudad = { id: string; nombre: string; pais: string; estado?: string; camiones?: number };
+type MiCarga = CargaPublicada & { respuestas: number; sinLeer: number };
 const LLAVE_CIUDAD = 'camiones-ciudad';
 
 /**
@@ -34,7 +35,8 @@ const LLAVE_CIUDAD = 'camiones-ciudad';
 export function PantallaCamiones() {
   const { api, idioma, usuario } = useSesion();
   const t = textosCamiones(idioma);
-  const { zona: zonaPedida } = useLocalSearchParams<{ zona?: string }>();
+  // `carga`: viene de una carga suya sin respuesta; al escoger un camión, sus datos ya van puestos.
+  const { zona: zonaPedida, carga } = useLocalSearchParams<{ zona?: string; carga?: string }>();
   const [ciudades, setCiudades] = useState<Ciudad[] | null>(null);
   const [fallo, setFallo] = useState(false);
   const [zona, setZona] = useState<string | null>(null);
@@ -84,33 +86,81 @@ export function PantallaCamiones() {
     void Promise.resolve(almacenTelefono.guardar(LLAVE_CIUDAD, id)).catch(() => undefined);
   };
 
+  const cargarMias = useCallback(async () => {
+    const [mias, vivos] = await Promise.all([
+      api.pedir<{ cargas: MiCarga[] }>('GET', '/datos/camiones/cargas/mias'),
+      api.pedir<{ contratos: ContratoVivo[] }>('GET', '/datos/camiones/contratos/vivo'),
+    ]);
+    setCargas(tusCargas(mias.cargas));
+    setContratos(vivos.contratos);
+  }, [api]);
+  useSondeo(cargarMias, 30_000, Boolean(usuario));
+
   const cargar = useCallback(async () => {
     if (!zona) return;
     try {
-      const [lista, mias, vivos] = await Promise.all([
-        api.pedir<{ camiones: CamionPublico[] }>('GET', `/datos/camiones?zona=${zona}`),
-        usuario
-          ? api.pedir<{ cargas: MiCarga[] }>('GET', '/datos/camiones/cargas/mias')
-          : Promise.resolve({ cargas: [] }),
-        usuario
-          ? api.pedir<{ contratos: ContratoVivo[] }>('GET', '/datos/camiones/contratos/vivo')
-          : Promise.resolve({ contratos: [] }),
-      ]);
+      const lista = await api.pedir<{ camiones: CamionPublico[] }>(
+        'GET',
+        `/datos/camiones?zona=${zona}`,
+      );
       setCamiones(lista.camiones);
-      setCargas(mias.cargas.filter((c) => c.estado === 'abierta'));
-      setContratos(vivos.contratos);
       setFalloLista(false);
     } catch (e) {
       // Sin red la lista no se queda en «Cargando…»: se dice y se puede reintentar. El sondeo sigue.
       setFalloLista(true);
       throw e;
     }
-  }, [api, zona, usuario]);
+  }, [api, zona]);
   // Los camiones se conectan y se desconectan: la lista se refresca sola cada medio minuto.
   useSondeo(cargar, 30_000, Boolean(zona));
 
   const ciudad = ciudades?.find((c) => c.id === zona) ?? null;
   const publicar = () => router.push({ pathname: '/haul/new', params: { zona: zona ?? '' } });
+
+  // Lo suyo sale siempre: también sin ciudad escogida o con Camiones apagado en todas (caso 23).
+  const misCosas = !usuario ? null : (
+    <>
+      {contratos.map((c) => (
+        <TarjetaViva key={c.id} contrato={c} idioma={idioma} />
+      ))}
+
+      {cargas.length ? (
+        <View style={{ gap: 10 }}>
+          <Text style={LETRA.subtitulo} accessibilityRole="header">
+            {t.tusCargas}
+          </Text>
+          {cargas.map((g) => (
+            <Pressable
+              key={g.id}
+              onPress={() => router.push(`/haul/${g.id}`)}
+              accessibilityRole="button"
+              testID={`camiones-carga-${g.id}`}
+            >
+              <Caja>
+                <Text style={LETRA.cuerpoFuerte} numberOfLines={2}>
+                  {cargaConPeso(g, idioma)}
+                </Text>
+                <Text style={LETRA.secundario}>
+                  {`${t.deA(g.recoger, g.entregar)} · ${diaLargo(g.dia, idioma)}`}
+                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Text style={[LETRA.tarjeta, { flex: 1 }]}>
+                    {g.estado === 'vencida' ? t.vencio : t.respuestas(g.respuestas)}
+                  </Text>
+                  {g.sinLeer > 0 ? (
+                    <Text style={[LETRA.pequeno, { color: COLOR.marcaOscuro }]}>
+                      {t.mensajesNuevos(g.sinLeer)}
+                    </Text>
+                  ) : null}
+                  <Icono nombre="chevron-forward" tamano={18} color={COLOR.textoSuave} />
+                </View>
+              </Caja>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+    </>
+  );
 
   return (
     <PantallaDeCamiones
@@ -119,6 +169,7 @@ export function PantallaCamiones() {
       alVolver={() => volverDeCamiones('/')}
       testID="pantalla-camiones"
     >
+      {misCosas}
       {!ciudades ? (
         <EstadoDeCarga idioma={idioma} fallo={fallo} reintentar={() => void cargarCiudades()} />
       ) : !ciudades.length ? (
@@ -156,7 +207,14 @@ export function PantallaCamiones() {
                     }}
                   >
                     <Icono nombre="location-outline" tamano={22} color={COLOR.marca} />
-                    <Text style={[LETRA.cuerpoFuerte, { flex: 1 }]}>{c.nombre}</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={LETRA.cuerpoFuerte}>{c.nombre}</Text>
+                      {c.camiones === undefined ? null : (
+                        <Text style={[LETRA.secundario, { fontSize: 13 }]}>
+                          {t.ciudadCon(c.estado ?? '', c.camiones)}
+                        </Text>
+                      )}
+                    </View>
                     <Icono nombre="chevron-forward" tamano={18} color={COLOR.textoSuave} />
                   </Pressable>
                 ))}
@@ -165,44 +223,6 @@ export function PantallaCamiones() {
         </View>
       ) : (
         <>
-          {contratos.map((c) => (
-            <TarjetaViva key={c.id} contrato={c} idioma={idioma} />
-          ))}
-
-          {cargas.length ? (
-            <View style={{ gap: 10 }}>
-              <Text style={LETRA.subtitulo} accessibilityRole="header">
-                {t.tusCargas}
-              </Text>
-              {cargas.map((g) => (
-                <Pressable
-                  key={g.id}
-                  onPress={() => router.push(`/haul/${g.id}`)}
-                  accessibilityRole="button"
-                  testID={`camiones-carga-${g.id}`}
-                >
-                  <Caja>
-                    <Text style={LETRA.cuerpoFuerte} numberOfLines={2}>
-                      {cargaConPeso(g, idioma)}
-                    </Text>
-                    <Text style={LETRA.secundario}>
-                      {`${t.deA(g.recoger, g.entregar)} · ${diaLargo(g.dia, idioma)}`}
-                    </Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <Text style={[LETRA.tarjeta, { flex: 1 }]}>{t.respuestas(g.respuestas)}</Text>
-                      {g.sinLeer > 0 ? (
-                        <Text style={[LETRA.pequeno, { color: COLOR.marcaOscuro }]}>
-                          {t.mensajesNuevos(g.sinLeer)}
-                        </Text>
-                      ) : null}
-                      <Icono nombre="chevron-forward" tamano={18} color={COLOR.textoSuave} />
-                    </View>
-                  </Caja>
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
-
           <Caja suave testID="camiones-publica">
             <View>
               <Text style={[LETRA.tarjeta, { fontSize: 16, lineHeight: 22 }]}>
@@ -268,7 +288,12 @@ export function PantallaCamiones() {
               {camiones.map((c) => (
                 <Pressable
                   key={c.id}
-                  onPress={() => router.push(`/truck/${c.id}`)}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/truck/[id]',
+                      params: { id: c.id, ...(carga ? { carga } : {}) },
+                    })
+                  }
                   accessibilityRole="button"
                   accessibilityLabel={`${c.nombre}. ${t.carga(c.capacidad)}. ${c.ciudad}. ${
                     c.conectado ? t.conectado : t.desconectado
