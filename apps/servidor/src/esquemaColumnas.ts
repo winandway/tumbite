@@ -5795,5 +5795,21 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "evidencia",
     "estado",
     "creado_en"
+  ],
+  "recibos_preferencia": [
+    "usuario_id",
+    "canal",
+    "actualizado_en"
+  ],
+  "recibos_enlaces": [
+    "operacion_id",
+    "codigo",
+    "creado_en"
+  ],
+  "recibos_envios": [
+    "operacion_id",
+    "canal",
+    "estado",
+    "creado_en"
   ]
 };

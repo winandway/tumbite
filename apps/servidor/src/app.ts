@@ -252,6 +252,7 @@ import { saludComidaPaises } from './internacional/tarifas';
 import { saludComisionComercios } from './saludComisionComercios';
 import { saludPagoComida } from './internacional/pagoComida';
 import { pagoComidaRutas } from './rutas/pagoComida';
+import { reciboViaje } from './rutas/reciboViaje';
 import { viajesHistorial } from './rutas/viajesHistorial';
 import { seguridadViaje } from './rutas/seguridadViaje';
 import { ajustesViaje } from './rutas/ajustesViaje';
@@ -1623,6 +1624,8 @@ app.route('/datos', oneRutas);
 usarRaizOne(app);
 // C-VIAJES-HISTORIAL: antes que viajesPasajero, para que /viajes/historial no caiga en /viajes/:id.
 app.route('/datos', viajesHistorial);
+// C-RECIBO-VIAJE: el recibo que se entrega al pasajero (correo, enlace con QR y PDF).
+app.route('/datos', reciboViaje);
 // C-VIAJE-PROGRAMADO: antes que viajesPasajero, para que /viajes/programados no caiga en /viajes/:id.
 app.route('/datos', viajesProgramados);
 app.route('/datos', viajesFijos);

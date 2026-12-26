@@ -153,6 +153,15 @@
       .real h2 {
         color: #1a7f37;
       }
+      .pase {
+        margin-top: 12px;
+        text-align: center;
+      }
+      .pase .qr svg {
+        width: 200px;
+        height: 200px;
+        max-width: 100%;
+      }
       .aviso {
         border: 1px solid var(--borde);
         border-radius: 10px;
@@ -299,6 +308,7 @@
       © 2026 divoox.com | All rights reserved. Developed by
       <a href="https://windoce.com" target="_blank" rel="noopener noreferrer">Windoce LLC</a>
     </footer>
+    <script src="/qr.js"></script>
     <script>
       const el = (id) => document.getElementById(id);
       const esc = (t) =>
@@ -399,8 +409,8 @@
               : '';
           el('cuentas').innerHTML = d.cuentas
             .map(
-              (c) =>
-                `<div class="tarjeta"><b>${esc(c.titulo)}</b><span class="sub">${esc(c.para ?? '')}</span>${copiable('Usuario', c.usuario)}${copiable('Contraseña', c.clave)}${copiable('También en el navegador', c.donde)}</div>`,
+              (c, n) =>
+                `<div class="tarjeta"><b>${esc(c.titulo)}</b><span class="sub">${esc(c.para ?? '')}</span>${copiable('Usuario', c.usuario)}${copiable('Contraseña', c.clave)}${copiable('También en el navegador', c.donde)}<button class="boton sec" style="margin-top:12px" data-pase="${n}">Pasar a un teléfono</button><div data-pase-caja="${n}"></div></div>`,
             )
             .join('');
           el('cuentas-msg').innerHTML = d.nota ? `<p>${esc(d.nota)}</p>` : '';
@@ -433,6 +443,35 @@
         } catch {
           b.textContent = 'Mantén presionado el texto';
         }
+      });
+      // C-PASE-DE-UN-USO: un código QR que lleva la cuenta a un teléfono. No trae la clave: trae un pase
+      // que vale una sola vez y diez minutos. La dirección va después de «#», que no viaja al servidor.
+      el('cuentas').addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-pase]');
+        if (!b) return;
+        const caja = document.querySelector(`[data-pase-caja="${b.dataset.pase}"]`);
+        b.disabled = true;
+        try {
+          const r = await fetch('/datos/pase/crear', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              clave: guardado('clave-equipo'),
+              cuenta: Number(b.dataset.pase),
+            }),
+          });
+          const d = await r.json();
+          if (!r.ok) throw new Error(d.error ?? '');
+          const svg = await QRCode.toString(`${location.origin}/pase.html#${d.pase}`, {
+            type: 'svg',
+            margin: 1,
+            errorCorrectionLevel: 'M',
+          });
+          caja.innerHTML = `<div class="pase"><span class="qr">${svg}</span><p class="sub">Apunta la cámara del teléfono a este código. Sirve <b>una sola vez</b> y vence en ${esc(d.minutos)} minutos. Para otro teléfono, pide otro código.</p></div>`;
+        } catch (err) {
+          caja.innerHTML = `<div class="aviso">${esc(err.message || 'No se pudo crear el código. Revisa tu conexión e intenta otra vez.')}</div>`;
+        }
+        b.disabled = false;
       });
       cargarApps();
       cargarCuentas();

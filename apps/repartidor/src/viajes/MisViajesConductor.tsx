@@ -10,6 +10,7 @@ import {
 import { Boton, C, e, useSesion, Text } from '@tumbite/movil';
 import { type SaldoEnRevision, textoSaldoEnRevision } from '../billetera/saldoEnRevision';
 import { CancelacionesConductor } from './CancelacionesConductor';
+import { EntregarRecibo } from './EntregarRecibo';
 
 /**
  * C-VIAJES-HISTORIAL (13 nov 2026) — todos los países. «Mis viajes» del Motodriver y del Autodriver: la
@@ -232,6 +233,12 @@ export function MisViajesConductor({ pais = null }: { pais?: string | null }) {
                   >
                     {textoSaldoEnRevision(abierto.recibo.saldoEnRevision, idioma)}
                   </Text>
+                ) : null}
+                {/* C-RECIBO-VIAJE: entregar el recibo al pasajero con un código QR. */}
+                {f.estado === 'terminado' && (f.servicio === 'moto' || f.servicio === 'carro') ? (
+                  <View style={{ marginTop: 10 }}>
+                    <EntregarRecibo viajeId={f.id} />
+                  </View>
                 ) : null}
               </View>
             ) : null}
