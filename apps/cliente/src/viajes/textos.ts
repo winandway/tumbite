@@ -703,7 +703,6 @@ export const TEXTOS_MIS_VIAJES = {
       string,
       string
     >,
-    km: (m: number) => `${(m / 1000).toFixed(1)} km`,
     min: (s: number) => `${Math.max(1, Math.round(s / 60))} min`,
     conductor: 'Conductor',
     ayuda: 'Ayuda con este viaje',
@@ -807,7 +806,6 @@ export const TEXTOS_MIS_VIAJES = {
       string,
       string
     >,
-    km: (m: number) => `${(m / 1609.34).toFixed(1)} mi`,
     min: (s: number) => `${Math.max(1, Math.round(s / 60))} min`,
     conductor: 'Driver',
     ayuda: 'Help with this ride',

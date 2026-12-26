@@ -1,5 +1,13 @@
 import { PAISES_PASAJEROS_POR_ESTADO } from './pasajerosPais';
-import { idiomaDeFabrica, sinAcentos, zonaDeFabrica } from '@tumbite/compartido';
+import {
+  distanciaKm,
+  estadosDelPunto,
+  siglaDelEstado,
+  horaDeCiudadNueva,
+  idiomaDeFabrica,
+  sinAcentos,
+  zonaDeFabrica,
+} from '@tumbite/compartido';
 import { nuevoId } from './cripto';
 import { cobertura } from './territorio';
 import { zonaRecibeConductores } from './zonaRecibeConductores';
@@ -24,6 +32,8 @@ type Grupo = {
   pais: string;
   ciudad: string;
   estado: string | null;
+  /** El estado por el que se agrupó (vacío donde el nombre basta). */
+  grupoEstado: string;
   municipio: string | null;
   lat: number;
   lng: number;
@@ -38,6 +48,52 @@ const idDeZona = (pais: string, ciudad: string) =>
       .toUpperCase()
       .replace(/[^A-Z0-9]+/g, '')
   ).slice(0, 60);
+
+/**
+ * C-ZONA-HORA-ESTADO: países donde el mismo nombre de ciudad se repite entre estados (Springfield,
+ * Columbus…). Ahí la ciudad se reconoce por su nombre Y su estado; en los demás, por su nombre, como siempre.
+ */
+const CIUDAD_CON_ESTADO: ReadonlySet<string> = new Set(['US']);
+/** La cobertura que se le supone a una ciudad que no la tiene guardada. */
+const COBERTURA_SIN_DATO_KM = 60;
+/** Cerca de una frontera entre estados: hasta aquí sigue siendo la ciudad que eligió el conductor. */
+const CERCA_DE_FRONTERA_KM = 150;
+/** El estado tal como se agrupa: vacío fuera de esos países y cuando no se conoce. */
+const SQL_ESTADO = `CASE WHEN upper(u.lugar_pais) IN (${[...CIUDAD_CON_ESTADO].map((p) => `'${p}'`).join(', ')})
+  THEN upper(trim(coalesce(u.lugar_estado, ''))) ELSE '' END`;
+
+/**
+ * La ciudad que ya existe con ese nombre (y, donde se repite, en ese estado). Una guardada SIN estado se
+ * reconoce así: manda la ciudad que el conductor eligió al registrarse, que trae su estado. Si el centro de
+ * la guardada cae en ese estado, es la suya, aunque el equipo haya movido el centro. Donde los recuadros de
+ * dos estados se cruzan, además tiene que estar cerca. Sin estado del conductor, vale su cobertura.
+ */
+async function ciudadQueYaExiste(db: D1Database, g: Grupo, pais: string) {
+  const { results } = await db
+    .prepare(
+      `SELECT id, coalesce(region, '') AS region, lat, lng, radio_km FROM zonas
+        WHERE upper(pais) = ? AND lower(trim(nombre)) = ?`,
+    )
+    .bind(pais, String(g.ciudad).toLowerCase())
+    .all<{ id: string; region: string; lat: number; lng: number; radio_km: number | null }>();
+  if (!CIUDAD_CON_ESTADO.has(pais)) return results[0] ?? null;
+  const estado = siglaDelEstado('', g.estado ?? '');
+  const candidatas = results.map((z) => ({
+    z,
+    suyo: siglaDelEstado(z.id, z.region),
+    km: distanciaKm({ lat: z.lat, lng: z.lng }, { lat: Number(g.lat), lng: Number(g.lng) }),
+  }));
+  const mismoEstado = estado ? candidatas.find((x) => x.suyo === estado) : undefined;
+  if (mismoEstado) return mismoEstado.z;
+  const esLaSuya = (x: (typeof candidatas)[number]) => {
+    if (estado && x.suyo) return false;
+    if (x.km <= (Number(x.z.radio_km) || COBERTURA_SIN_DATO_KM)) return true;
+    if (!estado) return false;
+    const posibles = estadosDelPunto(pais, x.z.lat, x.z.lng);
+    return posibles.includes(estado) && (posibles.length === 1 || x.km <= CERCA_DE_FRONTERA_KM);
+  };
+  return candidatas.sort((x, y) => x.km - y.km).find(esLaSuya)?.z ?? null;
+}
 
 /** La ciudad mas cercana del mismo pais que ya tiene precios (para copiarselos). */
 async function zonaConPreciosCerca(
@@ -123,15 +179,16 @@ async function zonaQueYaAtiende(db: D1Database, pais: string, lat: number, lng: 
 }
 
 /** Pone a los repartidores de esa ciudad en la zona (sin tocar a quien ya tiene una zona valida). */
-async function asignarConductores(db: D1Database, pais: string, ciudad: string, zonaId: string) {
+async function asignarConductores(db: D1Database, pais: string, g: Grupo, zonaId: string) {
   await db
     .prepare(
-      'UPDATE usuarios SET zona_id = ? ' +
+      'UPDATE usuarios AS u SET zona_id = ? ' +
         "WHERE rol = 'repartidor' AND activo = 1 " +
         'AND upper(lugar_pais) = ? AND lower(trim(lugar_ciudad)) = ? ' +
-        'AND NOT EXISTS (SELECT 1 FROM zonas z WHERE z.id = usuarios.zona_id)',
+        `AND ${SQL_ESTADO} = ? ` +
+        'AND NOT EXISTS (SELECT 1 FROM zonas z WHERE z.id = u.zona_id)',
     )
-    .bind(zonaId, pais, ciudad.trim().toLowerCase())
+    .bind(zonaId, pais, String(g.ciudad).trim().toLowerCase(), g.grupoEstado)
     .run();
 }
 
@@ -147,6 +204,7 @@ export async function abrirZonasDeConductores(
   const { results } = await db
     .prepare(
       'SELECT upper(u.lugar_pais) AS pais, trim(u.lugar_ciudad) AS ciudad, ' +
+        `${SQL_ESTADO} AS grupoEstado, ` +
         'u.lugar_estado AS estado, u.lugar_municipio AS municipio, ' +
         'avg(u.lugar_lat) AS lat, avg(u.lugar_lng) AS lng, count(*) AS conductores ' +
         'FROM usuarios u ' +
@@ -155,7 +213,7 @@ export async function abrirZonasDeConductores(
         "AND u.lugar_pais IS NOT NULL AND trim(u.lugar_pais) <> '' " +
         'AND u.lugar_lat IS NOT NULL AND u.lugar_lng IS NOT NULL ' +
         'AND NOT EXISTS (SELECT 1 FROM zonas z WHERE z.id = u.zona_id) ' +
-        'GROUP BY lower(trim(u.lugar_ciudad)), upper(u.lugar_pais)',
+        `GROUP BY lower(trim(u.lugar_ciudad)), upper(u.lugar_pais), ${SQL_ESTADO}`,
     )
     .all<Grupo>();
   const creadas: ZonaCreada[] = [];
@@ -169,25 +227,28 @@ export async function abrirZonasDeConductores(
     const atiende = await zonaQueYaAtiende(config, pais, Number(g.lat), Number(g.lng));
     if (atiende) {
       if (await zonaRecibeConductores(config, atiende))
-        await asignarConductores(db, pais, ciudad, atiende);
+        await asignarConductores(db, pais, g, atiende);
       continue;
     }
-    const ya = await config
-      .prepare('SELECT id FROM zonas WHERE upper(pais) = ? AND lower(trim(nombre)) = ?')
-      .bind(pais, ciudad.toLowerCase())
-      .first<{ id: string }>();
+    const ya = await ciudadQueYaExiste(config, g, pais);
     if (ya) {
-      if (await zonaRecibeConductores(config, ya.id))
-        await asignarConductores(db, pais, ciudad, ya.id);
+      if (await zonaRecibeConductores(config, ya.id)) await asignarConductores(db, pais, g, ya.id);
       continue;
     }
     let id = idDeZona(pais, ciudad);
-    const tomado = await config.prepare('SELECT id FROM zonas WHERE id = ?').bind(id).first();
-    if (tomado) id = id + '-' + String(Date.now()).slice(-4);
-    const { moneda, zonaHoraria } = zonaDeFabrica(pais);
+    const tomado = (x: string) =>
+      config.prepare('SELECT id FROM zonas WHERE id = ?').bind(x).first();
+    // El segundo Springfield lleva su estado en el código (US-MA-SPRINGFIELD); si no, un número al final.
+    const estado = CIUDAD_CON_ESTADO.has(pais) ? siglaDelEstado('', g.estado ?? '') : null;
+    if (estado && (await tomado(id))) id = id.replace('-', `-${estado}-`).slice(0, 60);
+    if (await tomado(id)) id = id + '-' + String(Date.now()).slice(-4);
+    const { moneda } = zonaDeFabrica(pais);
     const lat = Number(g.lat);
     const lng = Number(g.lng);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+    // C-ZONA-HORA-ESTADO: el estado sale del lugar que eligieron sus conductores al registrarse (el código
+    // corto de la ciudad no lo lleva), y el punto, del promedio de sus coordenadas.
+    const { zonaHoraria } = horaDeCiudadNueva({ id, pais, region: g.estado, lat, lng });
     await config
       .prepare(
         'INSERT OR IGNORE INTO zonas ' +
@@ -212,7 +273,7 @@ export async function abrirZonasDeConductores(
     if (fuente) await copiarPrecios(config, id, fuente, pais);
     // El estado recibe la zona nueva antes de que sus conductores la nombren.
     if (config !== db) await (await import('./replicaGlobal')).replicarGlobales(config, db);
-    await asignarConductores(db, pais, ciudad, id);
+    await asignarConductores(db, pais, g, id);
     creadas.push({ id, nombre: ciudad, conductores: Number(g.conductores ?? 0) });
   }
   // C-PANICO-SIN-COPIA: la ciudad que se abre sola NO recibe el teléfono de pánico de otra (nadie pone el
