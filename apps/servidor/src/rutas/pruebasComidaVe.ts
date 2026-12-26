@@ -4,6 +4,7 @@ import { esHostDePruebasInternas } from '../vistaPrevia';
 import { CIUDAD_PRUEBAS_EL_VIGIA, VERSION_TERMINOS } from '@tumbite/compartido';
 import { hashClave, nuevoToken, sha256 } from '../cripto';
 import type { Env } from '../env';
+import type { ComisionCongelada } from '../internacional/pagoComida';
 import { type Variables, base } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 
@@ -264,17 +265,29 @@ pruebasComidaVe.post('/interno/pruebas/cupon-gerente/armar', async (c) => {
   });
 });
 
-/** Quién confirmó el pago de la comida de un pedido del cliente de ESTE guion (ninguna pantalla lo dice). */
+/** Quién confirmó el pago de la comida de un pedido del cliente de ESTE guion, y su comisión (ninguna pantalla lo dice). */
 pruebasComidaVe.post('/interno/pruebas/cupon-gerente/pago', async (c) => {
   const { pedidoId } = await leerCuerpo(c, z.object({ pedidoId: z.string().min(1).max(64) }));
   const f = await base(c)
     .prepare(
-      'SELECT estado, monto, confirmado_por AS confirmadoPor FROM pagos_comida WHERE pedido_id = ? AND cliente_id = ?',
+      `SELECT estado, monto, confirmado_por AS confirmadoPor, comision_restaurante AS comision,
+              comision_regla_json AS regla
+         FROM pagos_comida WHERE pedido_id = ? AND cliente_id = ?`,
     )
     .bind(pedidoId, CUPON_GERENTE.cliente)
-    .first<{ estado: string; monto: number; confirmadoPor: string | null }>();
+    .first<{
+      estado: string;
+      monto: number;
+      confirmadoPor: string | null;
+      comision: number;
+      regla: string | null;
+    }>();
   if (!f) throw new ErrorDatos('Ese pedido no existe.', undefined, 404);
-  return c.json(f);
+  // La regla que se congeló al pedir: null, ese pago no lleva comisión; sin el dato, no sale.
+  const regla = f.regla
+    ? (JSON.parse(f.regla) as { congelada: ComisionCongelada }).congelada
+    : undefined;
+  return c.json({ ...f, regla });
 });
 
 /** Al terminar: el Gerente suspendido, nadie conectado ni con sesión y los comercios cerrados. */

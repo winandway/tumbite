@@ -101,6 +101,17 @@ const rechaza = (r, estado, mensaje, que) => {
   igual(r.estado, estado, `${que} (${r.d.error ?? 'sin mensaje'})`);
   igual(r.d.error, mensaje, `${que}, mensaje`);
 };
+/** La comisión de un monto con la regla congelada de un pago; `null` es que ese pago no la lleva. */
+function comisionDe(congelada, monto) {
+  if (congelada === null) return 0;
+  const { regla, descuentoPb } = congelada ?? {};
+  exigir(
+    regla?.tipo === 'porcentaje' && regla.minimo === undefined && regla.maximo === undefined,
+    `el guion no sabe calcular esta regla de comisión: ${JSON.stringify(congelada)}`,
+  );
+  const entera = Math.round((monto * regla.pb) / 10_000);
+  return descuentoPb ? Math.round((entera * (10_000 - descuentoPb)) / 10_000) : entera;
+}
 const interno = (ruta, cuerpo = {}) =>
   pedir('POST', `/datos/interno/pruebas/cupon-gerente/${ruta}`, cuerpo, undefined, {
     'x-reloj-secreto': SECRETO,
@@ -144,12 +155,42 @@ const ponerPermiso = (permiso, activo) =>
 let permisosTocados = false;
 const lotes = [];
 
+/** Cancela lo que quedó abierto y lo vuelve a mirar: si algo sigue abierto, falla y dice cuál. */
 async function cerrarColgados() {
-  const { d } = await cliente('GET', '/datos/mis-pedidos');
-  for (const p of (d.pedidos ?? []).filter((x) => !['entregado', 'cancelado'].includes(x.estado)))
-    await equipo('POST', `/datos/admin/pedidos/${p.id}/cancelar`, {
+  const abiertos = async () =>
+    (ok(await cliente('GET', '/datos/mis-pedidos'), 'mis pedidos').pedidos ?? []).filter(
+      (x) => !['entregado', 'cancelado'].includes(x.estado),
+    );
+  const rechazos = [];
+  for (const p of await abiertos()) {
+    const r = await equipo('POST', `/datos/admin/pedidos/${p.id}/cancelar`, {
       motivo: 'Cierre de una vuelta de pruebas anterior',
     });
+    if (r.estado >= 300) rechazos.push(`${p.id}: ${r.estado} ${r.d.error ?? ''}`);
+  }
+  const quedan = await abiertos();
+  exigir(
+    !quedan.length,
+    `quedan pedidos abiertos: ${quedan.map((p) => `${p.id} (${p.estado})`).join(', ')}${rechazos.length ? `; no se dejaron cancelar: ${rechazos.join(', ')}` : ''}`,
+  );
+}
+
+/** Los lotes del Gerente de prueba que todavía tienen cupones libres, según el servidor. */
+async function lotesConLibres() {
+  const conLibres = [];
+  let antesDe = null;
+  do {
+    const pagina = ok(
+      await gerente(
+        'GET',
+        `food-coupons${antesDe ? `?before=${encodeURIComponent(antesDe)}` : ''}`,
+      ),
+      'los lotes del Gerente',
+    );
+    conLibres.push(...pagina.lotes.filter((l) => l.libres > 0).map((l) => l.lote));
+    antesDe = pagina.siguiente;
+  } while (antesDe);
+  return conLibres;
 }
 
 /** El comercio se registra, el equipo lo aprueba, carga su combo, su horario y su cuenta, y abre. */
@@ -473,6 +514,7 @@ try {
     igual(f.conciliacionEstado, 'conciliado', 'la conciliación del pedido');
     const despues = await saldo();
     igual(despues.reservado, antes.reservado, 'lo apartado del conductor');
+    igual(despues.disponible, antes.disponible, 'el saldo disponible del conductor');
     return { antes: antes.disponible, despues: despues.disponible };
   }
   const saldoAntes = await saldoComercio();
@@ -505,10 +547,21 @@ try {
   const enMano2 = await cuadrar(p2, 2);
   igual(p2.pagoComida.estado, 'esperando_conductor', 'el pago de la diferencia');
   await recorrer(p2.pedidoId, enMano2, PRECIO);
-  const comision = saldoAntes - (await saldoComercio());
+  // La comisión, con la regla que el servidor congeló en ESTE pedido y calculada aquí aparte: solo
+  // sobre la diferencia, nunca sobre la comida entera (lo del cupón no paga comisión).
+  const pago2 = ok(await interno('pago', { pedidoId: p2.pedidoId }), 'el pago de la diferencia');
+  igual(pago2.estado, 'confirmado', 'el pago de la diferencia');
+  igual(pago2.monto, PRECIO, 'el monto sobre el que se cobra la comisión');
+  const comision = comisionDe(pago2.regla, PRECIO);
+  igual(pago2.comision, comision, 'la comisión anotada en el pago (solo sobre la diferencia)');
+  igual(
+    saldoAntes - (await saldoComercio()),
+    comision,
+    'lo que bajó el saldo del comercio (comisión solo sobre la diferencia)',
+  );
   igual((await tique(conDiferencia)).estado, 'usado', 'el cupón del pedido más caro');
   casos.push(
-    `pedido de ${PRECIO * 2} con un cupón de ${PRECIO}: el cliente le paga la diferencia (${PRECIO}) al comercio y ${enMano2} al conductor; entregado y conciliado (comisión del comercio: ${comision}, solo sobre la diferencia)`,
+    `pedido de ${PRECIO * 2} con un cupón de ${PRECIO}: el cliente le paga la diferencia (${PRECIO}) al comercio y ${enMano2} al conductor; entregado y conciliado (comisión del comercio: ${comision}, exacta y solo sobre la diferencia; regla ${pago2.regla ? `${pago2.regla.regla.pb / 100} %` : 'sin comisión'})`,
   );
 
   const anulado = ok(await gerente('POST', `food-coupons/${lote.lote}/void`), 'anular');
@@ -548,11 +601,22 @@ try {
     }
   };
   await cerrar('pedidos abiertos', cerrarColgados);
-  // Los que nadie usó no se quedan sueltos.
-  for (const l of lotes)
-    await cerrar('anular lo que sobró', () =>
-      equipo('POST', '/datos/admin/cupones-comida/anular', { lote: l }),
-    );
+  // Los que nadie usó no se quedan sueltos: los anotados y los que diga el servidor, por si se perdió
+  // la respuesta de una compra. Va antes de cerrarle los permisos y la sesión al Gerente.
+  if (permisosTocados) {
+    await cerrar('mirar los lotes del Gerente', async () => {
+      for (const p of PERMISOS) ok(await ponerPermiso(p, true), `encender ${p}`);
+      for (const l of await lotesConLibres()) if (!lotes.includes(l)) lotes.push(l);
+    });
+    for (const l of lotes)
+      await cerrar(`anular lo que sobró de ${l}`, () =>
+        equipo('POST', '/datos/admin/cupones-comida/anular', { lote: l }),
+      );
+    await cerrar('cupones libres', async () => {
+      const quedan = await lotesConLibres();
+      exigir(!quedan.length, `quedaron cupones libres en ${quedan.join(', ')}`);
+    });
+  }
   if (permisosTocados)
     for (const p of [...PERMISOS].reverse())
       await cerrar(`permiso ${p}`, () => ponerPermiso(p, false));
