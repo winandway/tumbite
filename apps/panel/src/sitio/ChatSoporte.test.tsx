@@ -400,7 +400,7 @@ describe('C-CHAT-WEB-SIN-MURO: el chat de la web deja escribir de una vez', () =
     ['es', true],
     ['en', true],
   ] as const)(
-    'al adjuntar una captura (%s, solo personas: %s) no sale ningún texto de quién la ve',
+    'al adjuntar una captura (%s, solo personas: %s) no sale ningún texto',
     async (idioma, soloPersonas) => {
       localStorage.setItem(LLAVE_VISITA_CAMILA, 'visita-de-prueba-0123456789abcdefghij');
       servidor(() => json({ ...SIN_CONTESTAR, soloPersonas }));
@@ -413,9 +413,15 @@ describe('C-CHAT-WEB-SIN-MURO: el chat de la web deja escribir de una vez', () =
       await userEvent.click(await screen.findByTestId('chat-adjuntar'));
       const bloque = await screen.findByTestId('chat-captura');
       const t = TEXTOS_CHAT_SOPORTE[idioma];
-      expect(bloque).toHaveTextContent(t.capturaAviso);
-      for (const texto of [t.capturaPrivada, t.capturaPrivadaLinea, t.capturaPrivadaEquipo])
+      for (const texto of [
+        t.capturaAviso,
+        t.capturaPrivada,
+        t.capturaPrivadaLinea,
+        t.capturaPrivadaEquipo,
+      ])
         expect(bloque).not.toHaveTextContent(texto);
+      // «Borrarlo todo» (Richard, 26 dic 2026): quedan el título y los botones, ningún renglón más.
+      expect(bloque.querySelectorAll('p, small')).toHaveLength(0);
       expect(bloque.textContent).not.toMatch(
         /permiso|permission|asistente|assistant|proveedor|provider|90/i,
       );
