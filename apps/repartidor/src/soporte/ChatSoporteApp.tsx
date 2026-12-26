@@ -389,7 +389,11 @@ export function ChatSoporteApp() {
       testID="chat-soporte-app"
     >
       {CHAT_FIJO ? (
-        <ScrollView style={ENCOGE} contentContainerStyle={{ gap: 10 }}>
+        <ScrollView
+          automaticallyAdjustKeyboardInsets
+          style={ENCOGE}
+          contentContainerStyle={{ gap: 10 }}
+        >
           {cabeza}
         </ScrollView>
       ) : (
@@ -434,6 +438,7 @@ export function ChatSoporteApp() {
           del registro; el chat no le hace otra pregunta. Sin permiso, le responde una persona. */}
       {CHAT_FIJO ? (
         <ScrollView
+          automaticallyAdjustKeyboardInsets
           style={ENCOGE}
           contentContainerStyle={{ gap: 10 }}
           keyboardShouldPersistTaps="handled"
