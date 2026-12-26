@@ -1,3 +1,4 @@
+import { RUTA_MARCO_MAPA } from '@tumbite/compartido/src/marcoMapa';
 import type { Context, MiddlewareHandler } from 'hono';
 import { PARAMETROS_DE_LLEGADA } from '@tumbite/compartido';
 import { enIdiomaDePeticion, idiomaDeLaPeticion } from './mensajesEn';
@@ -100,7 +101,10 @@ export const cabecerasSeguridad: MiddlewareHandler = async (c, next) => {
   const h = c.res.headers;
   h.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
   h.set('X-Content-Type-Options', 'nosniff');
-  h.set('X-Frame-Options', 'DENY');
+  // C-MAPA-EN-MARCO: el marco del mapa es la única página que se deja enmarcar, y solo por nuestro
+  // propio sitio. Todo lo demás sigue sin poder enmarcarse.
+  const esMarcoMapa = c.req.path === RUTA_MARCO_MAPA;
+  h.set('X-Frame-Options', esMarcoMapa ? 'SAMEORIGIN' : 'DENY');
   // C-DRIVER-POCOS-MEGAS (17 dic 2026, todos los países): una respuesta de DATOS (JSON de /datos) no se
   // pinta ni se enmarca, así que la política larga de las páginas (más de 1 KB), los permisos y el
   // referente no le sirven y viajaban en CADA llamada de las apps (medido en el cable con HTTP/2: 480
@@ -131,7 +135,7 @@ export const cabecerasSeguridad: MiddlewareHandler = async (c, next) => {
     // C-META-MEDICION (30 nov 2026): el píxel de Meta (fbevents.js de connect.facebook.net; manda a
     // www.facebook.com/tr con imagen o con fetch).
     "default-src 'self'; script-src 'self' https://js.stripe.com https://connect-js.stripe.com https://challenges.cloudflare.com https://static.cloudflareinsights.com https://maps.googleapis.com https://maps.gstatic.com https://connect.facebook.net 'wasm-unsafe-eval'; " +
-    "media-src 'self' data:; frame-src https://js.stripe.com https://connect-js.stripe.com https://challenges.cloudflare.com https://www.youtube-nocookie.com; img-src 'self' data: blob: https:; " +
+    "media-src 'self' data:; frame-src 'self' https://js.stripe.com https://connect-js.stripe.com https://challenges.cloudflare.com https://www.youtube-nocookie.com; img-src 'self' data: blob: https:; " +
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://api.stripe.com https://maps.googleapis.com https://maps.gstatic.com https://*.googleapis.com https://*.gstatic.com https://*.google.com https://www.facebook.com https://connect.facebook.net data: blob:; worker-src 'self' blob:; frame-ancestors 'none'";
   // C-ENLACE-SECRETO-NO-SALE: en una página con código secreto no corre ningún guion de medición de
   // terceros. La analítica de Cloudflare la pone la red en todas las páginas, no nuestro código, y
@@ -139,9 +143,13 @@ export const cabecerasSeguridad: MiddlewareHandler = async (c, next) => {
   // en `script-src`, el navegador no la carga. Tampoco el píxel de Meta, por si llegara por otro lado.
   h.set(
     'Content-Security-Policy',
-    llevaCodigoSecreto(c.req.url)
+    (llevaCodigoSecreto(c.req.url) || esMarcoMapa
       ? GUIONES_DE_MEDICION.reduce((p, origen) => p.replace(` ${origen}`, ''), politica)
-      : politica,
+      : politica
+    ).replace(
+      "frame-ancestors 'none'",
+      esMarcoMapa ? "frame-ancestors 'self'" : "frame-ancestors 'none'",
+    ),
   );
 };
 

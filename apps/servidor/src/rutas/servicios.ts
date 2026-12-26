@@ -71,7 +71,7 @@ import {
 import { heredarResponsablesPanico } from '../panicoZona';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { baseReal } from '../agrupador';
-import { ZONA_INICIAL, sinZonasDePrueba, zonaPara } from './zonas';
+import { ZONA_INICIAL, sinZonasDePrueba, zonaParaCuenta } from './zonas';
 import { exigirComisionEnMoneda } from '../finanzas/conductor';
 import { cumpleSeguro } from '../seguroUnico';
 import {
@@ -477,8 +477,9 @@ servicios.get('/servicios', async (c) => {
   const q = z.object({ lat: coord, lng: coord }).safeParse(c.req.query());
   const lat = q.success ? q.data.lat : undefined;
   const lng = q.success ? q.data.lng : undefined;
-  let zona: { id: string; nombre: string } | null = await zonaPara(db, lat, lng);
   const u = c.get('usuario');
+  // C-ZONA-REAL-Y-PRUEBAS: una cuenta de prueba ve los servicios de la zona de pruebas de ese punto.
+  let zona: { id: string; nombre: string } | null = await zonaParaCuenta(db, u?.id, lat, lng);
   if (!zona && (lat == null || lng == null) && u) {
     const f = await db
       .prepare(

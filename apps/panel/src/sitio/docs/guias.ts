@@ -22,6 +22,7 @@ import { GUIAS_TARIFA_SERVICIO, TARIFA_SERVICIO_PUBLICADA } from './tarifaServic
 import { ESPERA_PUNTOS_PUBLICADA, GUIA_ESPERA_PUNTOS } from './esperaPuntos';
 import { GUIA_PRECIO_ZONA, PRECIO_ZONA_PUBLICADA } from './precioZona';
 import { CAMBIAR_DESTINO_PUBLICADA, GUIAS_CAMBIAR_DESTINO } from './cambiarDestino';
+import { GUIAS_RECIBO_VIAJE, RECIBO_VIAJE_PUBLICADA } from './reciboViaje';
 import { GUIAS_MOVER_RECOGIDA, MOVER_RECOGIDA_PUBLICADA } from './moverRecogida';
 import { GUIAS_PIN_MATA_MAPA, PIN_MATA_MAPA_PUBLICADA } from './pinMataMapa';
 import { GUIA_VIAJE_TERCERO, VIAJE_TERCERO_PUBLICADA } from './viajeTercero';
@@ -48,6 +49,7 @@ import { conRegistroCiudad } from './registroCiudad';
 import { GUIAS_MANUAL_GERENTE, PORTADA_MANUAL_GERENTE } from './manualGerente';
 import { conManualArranque } from './manualArranque';
 import { GUIA_CAMISA_OFICIAL } from './camisaOficial';
+import { GUIA_CASOS_SOPORTE } from './casosSoporte';
 import { GUIA_FIRMAR_CONTRATO } from './firmarContrato';
 
 /**
@@ -3661,6 +3663,7 @@ const es: SeccionDocs[] = [
           'Sin saldo para la comisión no te llegan carreras. Cuando te queda poco, la app te avisa.',
           'En Inicio, toca «Recargar saldo» o «Ver mi saldo» para abrir «Saldo para viajes». También puedes entrar por Billetera.',
           'Toca «Comprar saldo». Para recargar tu saldo puedes pagarle al equipo de Divoox de tu ciudad por pago móvil si aparece esa opción. También puedes canjear un código o consultar dónde comprar en persona. En «Cargas y regalos de saldo» ves los abonos. El saldo para viajes paga comisiones y no se puede retirar.',
+          'Cuando tu saldo se acaba, en Inicio, debajo de la tarjeta del saldo, aparece «Cómo recargar tu saldo»: te dice quién es tu Gerente de Zona, si hay pago móvil activo y los pasos para comprar. Desde ahí tocas «Recargar saldo» para comprar, o «Ver a mi Gerente» para escribirle o llamarle. Si hoy no hay pago móvil por la app, te lo dice: no transfieras dinero antes de que tu Gerente te confirme. Si tu zona todavía no tiene Gerente, el botón es «Escribir a Soporte».',
           'Al registrarte, Divoox puede darte un regalo de arranque: saldo para tus primeras carreras. Te llega solo, una sola vez, cuando tu cuenta queda lista para trabajar, y lo ves en tu saldo con la fecha en que vence. El regalo se usa primero; si no lo usas antes de esa fecha, lo que quede sin usar se retira. Tu propio dinero nunca se toca.',
           'Si tu pasajero usó un regalo de Divoox, te paga menos en mano y Divoox te paga la diferencia en tus ganancias.',
           'En Billetera → Mis ganancias, la tarjeta verde muestra el dinero disponible para retirar. Toca «Pasar a mi saldo» para ver cuánto puedes transferir.',
@@ -3677,6 +3680,11 @@ const es: SeccionDocs[] = [
             src: '/docs/driver-saldo-ve-es.webp',
             alt: 'Saldo para viajes y botón Comprar saldo en Divoox Driver.',
             pie: 'Este saldo paga comisiones. No se retira.',
+          },
+          {
+            src: '/docs/driver-ayuda-recarga-es.webp',
+            alt: 'Inicio de Divoox Driver sin saldo, con la tarjeta Cómo recargar tu saldo, el nombre del Gerente de Zona, el pago móvil activo y los pasos.',
+            pie: 'Sin saldo, el inicio te dice quién es tu Gerente y cómo recargar. Los datos de la imagen son de ejemplo.',
           },
           {
             src: '/docs/ganancias-a-saldo-inicio-es.webp',
@@ -10696,6 +10704,7 @@ const en: SeccionDocs[] = [
           'Without balance for the commission you don’t get trips. When you’re running low, the app tells you.',
           'Tap your balance on Home to open Trip balance, or go to Wallet. Your trip balance covers fees and cannot be withdrawn.',
           'In cities that use prepaid balances, tap “Buy balance” to see the options in your area. If you attach a receipt, check the suggested details and fill in any missing information. A receipt alone does not confirm payment. Check your top-up history before submitting another request. If you need to buy in person, contact your local team.',
+          'In cities that use prepaid balances, when your balance runs out, “How to top up your balance” appears under the balance card on Home: it tells you who your Zone Manager is and the steps to buy balance. From there you tap “Top up balance” to buy, or “See my Manager” to message or call them. Don’t send money before your Manager confirms. If your zone has no Manager yet, the button is “Message Support”.',
           'When you sign up, Divoox may give you a starter gift: balance for your first trips. It arrives on its own, only once, when your account is ready to drive, and you see it in your balance with its expiration date. The gift is used first; if you don’t use it by that date, whatever is left of it is removed. Your own money is never touched.',
           'If your rider used a Divoox gift, they pay you less in person and Divoox pays you the difference in your earnings.',
           'The green card under Wallet → My earnings shows what you can withdraw. You can transfer eligible earnings to your trip balance.',
@@ -14277,6 +14286,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const cd = idioma === 'es' ? GUIAS_CAMBIAR_DESTINO.es : GUIAS_CAMBIAR_DESTINO.en;
   const destinoPasajero = CAMBIAR_DESTINO_PUBLICADA ? [cd.pasajero] : [];
   const destinoConductor = CAMBIAR_DESTINO_PUBLICADA ? [cd.conductor] : [];
+  // C-RECIBO-VIAJE: el recibo de viaje (pasajero) y «Entregar recibo» con código QR (conductor).
+  const rv = idioma === 'es' ? GUIAS_RECIBO_VIAJE.es : GUIAS_RECIBO_VIAJE.en;
+  const reciboPasajero = RECIBO_VIAJE_PUBLICADA ? [rv.pasajero] : [];
+  const reciboConductor = RECIBO_VIAJE_PUBLICADA ? [rv.conductor] : [];
   // C-MOVER-RECOGIDA: mover el punto de recogida (pasajero) y el aviso (conductor).
   const mr = idioma === 'es' ? GUIAS_MOVER_RECOGIDA.es : GUIAS_MOVER_RECOGIDA.en;
   const recogidaPasajero = MOVER_RECOGIDA_PUBLICADA ? [mr.pasajero] : [];
@@ -14338,6 +14351,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...motocarroCliente,
           ...motocargaCliente,
           ...destinoPasajero,
+          ...reciboPasajero,
           ...recogidaPasajero,
           ...pinPasajero,
           ...paraOtraPersona,
@@ -14382,6 +14396,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...motocarroConductor,
           ...motocargaConductor,
           ...destinoConductor,
+          ...reciboConductor,
           ...recogidaConductor,
           ...pinConductor,
           ...mapaSinSenal,
@@ -14440,6 +14455,8 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           idioma === 'es' ? GUIA_FIRMAR_CONTRATO.es : GUIA_FIRMAR_CONTRATO.en,
           // C-CAMISA-OFICIAL: dónde baja el Gerente el modelo de la camisa de sus conductores.
           idioma === 'es' ? GUIA_CAMISA_OFICIAL.es : GUIA_CAMISA_OFICIAL.en,
+          // C-CASOS-SOPORTE: «Mis casos», cómo una gerencia le pide algo al equipo y lo sigue por su número.
+          idioma === 'es' ? GUIA_CASOS_SOPORTE.es : GUIA_CASOS_SOPORTE.en,
           ...s.guias.slice(i + 1),
           ...de(s.id),
         ],

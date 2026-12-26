@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { decodificarGeohash, geohash } from '@tumbite/compartido';
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
-import { zonaPara } from './zonas';
+import { zonaParaCuenta } from './zonas';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import {
   PEDIDOS_DEMANDA_ALTA,
@@ -32,11 +32,11 @@ const consulta = z.object({
 });
 
 demanda.get('/repartidor/demanda', async (c) => {
-  exigir(c, 'repartidor');
+  const u = exigir(c, 'repartidor');
   const q = consulta.safeParse(c.req.query());
   if (!q.success) return c.json({ zonas: [] });
   const db = base(c);
-  const zona = await zonaPara(db, q.data.lat, q.data.lng);
+  const zona = await zonaParaCuenta(db, u.id, q.data.lat, q.data.lng);
   if (!zona) return c.json({ zonas: [] });
   // C-LECTURAS-DEMANDA (14 nov 2026): parte de los pedidos de la ÚLTIMA HORA de la zona, por el
   // índice zona + estado + fecha (cinco rangos cortos), y de cada uno busca su local por la clave.

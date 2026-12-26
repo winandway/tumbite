@@ -28,6 +28,8 @@ export const RUTAS_CORTAS_ADMIN = [
   'manager-permissions',
   // C-AVISOS-GENERALES: el enlace de Gerencia a los borradores del tren.
   'driver-notices',
+  // C-CASOS-SOPORTE: el enlace del correo de alarma y de las sesiones a la pantalla «Casos».
+  'cases',
 ] as const;
 
 const CORTAS = new Set<string>(RUTAS_CORTAS_ADMIN.map((r) => `/panel/${r}`));

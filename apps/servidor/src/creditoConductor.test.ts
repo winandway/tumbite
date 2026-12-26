@@ -8,7 +8,7 @@ import { ORIGEN_CCS, abrirCaracas, conductorListoVe, escenarioVe } from './prueb
  * de una carrera, Divoox se la financia hasta el límite de su ciudad (de fábrica 10 USD). Orden de
  * cobro: su saldo, después sus ganancias en la app (solas, sin preguntar) y después el crédito. Al
  * llegar al límite no toma más carreras hasta bajar la deuda. Nunca para quien tiene un retiro
- * pendiente o alertas de fraude.
+ * pendiente o una señal grave de fraude (C-CREDITO-SOLO-GRAVES: los avisos normales no lo apagan).
  */
 type E = Awaited<ReturnType<typeof escenarioVe>>;
 
@@ -110,7 +110,7 @@ describe('C-CREDITO-CONDUCTOR · Divoox financia la comisión hasta el límite d
     expect((await abrirCaracas(e)).estado).toBe(201);
     const c = await conductorListoVe(e, 300);
     await e.m.DB.prepare(
-      "INSERT INTO alertas_regalo (id, tipo, conductor_id, detalle) VALUES (?, 'mismo_cliente', ?, 'prueba')",
+      "INSERT INTO alertas_regalo (id, tipo, conductor_id, detalle) VALUES (?, 'misma_pareja', ?, 'prueba')",
     )
       .bind(crypto.randomUUID(), c.rep.id)
       .run();

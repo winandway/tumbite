@@ -272,4 +272,59 @@ describe('C-MINIMA-CON-AVISO · la versión obligatoria sube con aviso', () => {
       usarTransporteAvisos(null);
     }
   });
+  // Revisor, 26 dic 2026: la 0.1.197 era la última desde el 25 y casi todos los teléfonos ya tenían
+  // la marca del aviso (sin plazo). Sin quitarla, el plazo corría en la base y nadie recibía nada.
+  it('«Volver al automático» vuelve a avisar, ahora con el plazo, a los teléfonos atrasados ya avisados', async () => {
+    const enviados: { to: string; body: string }[] = [];
+    usarTransporteAvisos(async (_u, init) => {
+      const lote = JSON.parse(String(init.body)) as { to: string; body: string }[];
+      enviados.push(...lote);
+      return Response.json({ data: lote.map(() => ({ status: 'ok' })) });
+    });
+    try {
+      const m = mundo();
+      const admin = await m.cuenta('admin', 'Soporte Divoox');
+      await m.llamar(
+        'PUT',
+        '/datos/admin/versiones-app',
+        { app: 'repartidor', ultima: '0.1.197', minima: '0.1.188' },
+        admin.token,
+      );
+      const atrasados = await conductores(m, 3, '0.1.192');
+      await conductores(m, 3, '0.1.197');
+      // El aviso de siempre, sin plazo: los seis teléfonos quedan marcados.
+      await avisarVersionNueva({} as never, m.DB);
+      expect(enviados.map((e) => e.to).sort()).toEqual([...atrasados].sort());
+      expect(enviados.every((e) => !e.body.includes('8 horas'))).toBe(true);
+      enviados.length = 0;
+      // Puesta a mano: el reloj no anuncia y nadie recibe nada más.
+      await subirVersionPorUso(m.DB);
+      await avisarVersionNueva({} as never, m.DB);
+      expect(enviados).toEqual([]);
+      const r = await m.llamar(
+        'POST',
+        '/datos/admin/versiones-app/automatico',
+        { app: 'repartidor' },
+        admin.token,
+      );
+      expect(r.estado).toBe(200);
+      await subirVersionPorUso(m.DB);
+      await avisarVersionNueva({} as never, m.DB);
+      // Solo los atrasados, y con las horas que faltan. Los que ya están al día no reciben nada.
+      expect(enviados.map((e) => e.to).sort()).toEqual([...atrasados].sort());
+      for (const e of enviados) expect(e.body).toContain('en unas 8 horas será necesaria');
+      // Apretarlo otra vez no reenvía nada (ya no está puesta a mano).
+      enviados.length = 0;
+      await m.llamar(
+        'POST',
+        '/datos/admin/versiones-app/automatico',
+        { app: 'repartidor' },
+        admin.token,
+      );
+      await avisarVersionNueva({} as never, m.DB);
+      expect(enviados).toEqual([]);
+    } finally {
+      usarTransporteAvisos(null);
+    }
+  });
 });

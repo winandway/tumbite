@@ -1277,7 +1277,7 @@ export async function repartirOperaciones(
     }>();
   buscando.sort((a, b) => tocan.indexOf(a.id) - tocan.indexOf(b.id));
   let ofrecidas = 0;
-  // C-ACTUALIZAR-OBLIGATORIO: a una Driver por debajo de la mínima no le llega ningún viaje nuevo.
+  // C-ACTUALIZAR-COMO-LOS-GRANDES: solo por debajo de la mínima CRÍTICA no le llega ningún viaje nuevo.
   const appVieja = await conductoresConAppVieja(db, env ?? {});
   const yaOfrecidos = new Set<string>();
   // C-MODERACION: un viaje nunca se le ofrece a un conductor que el pasajero bloqueó (ni a uno que

@@ -291,4 +291,32 @@ describe('C-PAGO-DIVIDIDO: viaje con saldo, Pago Móvil y efectivo', () => {
       .first<{ pago_movil_parte: number }>();
     expect(r?.pago_movil_parte).toBe(700);
   });
+
+  it('C-METODOS-PAGO-POR-ZONA: con el efectivo apagado en la ciudad no se divide el pago; todo por Pago Móvil sí', async () => {
+    const p = await preparar();
+    const zona = await p.e.m.DB.prepare('SELECT zona_id FROM cotizaciones_viaje WHERE id = ?')
+      .bind((await p.cotizar()).id)
+      .first<{ zona_id: string }>();
+    const apagar = await p.e.m.llamar(
+      'PUT',
+      `/datos/admin/zonas/${zona!.zona_id}/metodos-pago`,
+      { metodo: 'efectivo', activo: false },
+      p.e.admin.token,
+    );
+    expect(apagar.estado, JSON.stringify(apagar.datos)).toBe(200);
+    const q = await cotizarLargo(p);
+    const dividido = await p.pasajero('POST', '/datos/viajes', {
+      cotizacionId: q.id,
+      metodoPago: 'pago_movil',
+      pagoMovilParte: 400,
+    });
+    expect(dividido.estado).toBe(422);
+    expect(dividido.datos).toMatchObject({ campo: 'pagoMovilParte' });
+    expect(String(dividido.datos.error)).toMatch(/dividir|Splitting/);
+    const entero = await p.pasajero('POST', '/datos/viajes', {
+      cotizacionId: q.id,
+      metodoPago: 'pago_movil',
+    });
+    expect(entero.estado, JSON.stringify(entero.datos)).toBe(201);
+  });
 });

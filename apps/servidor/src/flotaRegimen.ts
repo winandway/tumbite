@@ -509,8 +509,13 @@ async function marcarYAvisar(
     filas.map((r) =>
       db
         .prepare(
-          `INSERT OR IGNORE INTO flota_cortes (id, semana, tipo, conductor_id, monto, comision, socio_id, pais, moneda, creado_en)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          // C-FLOTA-DUENO-MANEJA: el corte del propio dueño nace cerrado para la participación (con la
+          // cuenta unida de ESE momento). Así, si el equipo une otra cuenta antes del jueves, la nueva
+          // no cobra el 3 % de lo que manejó el dueño anterior.
+          `INSERT OR IGNORE INTO flota_cortes (id, semana, tipo, conductor_id, monto, comision, socio_id, pais, moneda, creado_en, participacion_en)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10,
+                   CASE WHEN ?3 = 'corte' AND EXISTS (SELECT 1 FROM socios_flota s WHERE s.id = ?7 AND s.usuario_id = ?4)
+                        THEN ?10 END)`,
         )
         .bind(
           nuevoId(),
@@ -564,7 +569,8 @@ async function marcarYAvisar(
 async function pagarParticipaciones(env: Env | null, db: D1Database, ahora: Date) {
   const { results } = await db
     .prepare(
-      `SELECT c.id, c.comision, c.pais, c.moneda, s.usuario_id AS cuenta
+      `SELECT c.id, c.comision, c.pais, c.moneda, s.usuario_id AS cuenta,
+              (c.conductor_id = s.usuario_id) AS propio
          FROM flota_cortes c JOIN socios_flota s ON s.id = c.socio_id
         WHERE c.tipo = 'corte' AND c.participacion_en IS NULL AND c.comision > 0
           AND c.pais IS NOT NULL AND s.usuario_id IS NOT NULL
@@ -573,12 +579,23 @@ async function pagarParticipaciones(env: Env | null, db: D1Database, ahora: Date
                 AND ${SQL_ES_PAGO('l')}), 0)
         LIMIT 500`,
     )
-    .all<{ id: string; comision: number; pais: string; moneda: string; cuenta: string }>();
+    .all<{
+      id: string;
+      comision: number;
+      pais: string;
+      moneda: string;
+      cuenta: string;
+      propio: number;
+    }>();
   if (!results.length) return 0;
   const cuando = aBase(ahora.getTime());
   const puntos = PARTICIPACION_SOCIO_PB.ganancia + PARTICIPACION_SOCIO_PB.publicidad;
+  const montoDe = (r: (typeof results)[number]) =>
+    Number(r.propio) ? 0 : Math.floor((Number(r.comision) * puntos) / COMISION_FLOTA_PB);
   const sentencias = results.flatMap((r) => {
-    const monto = Math.floor((Number(r.comision) * puntos) / COMISION_FLOTA_PB);
+    // C-FLOTA-DUENO-MANEJA: el corte del propio dueño se cierra sin pago (el 3 % es por la flota que
+    // trae, no un descuento sobre lo que él maneja). Queda marcado para que no lo cobre otro jueves.
+    const monto = montoDe(r);
     const marcar = db
       .prepare(
         'UPDATE flota_cortes SET participacion_en = ? WHERE id = ? AND participacion_en IS NULL',
@@ -598,7 +615,7 @@ async function pagarParticipaciones(env: Env | null, db: D1Database, ahora: Date
   if (env) {
     const porSocio = new Map<string, { moneda: string; monto: number }>();
     for (const r of results) {
-      const monto = Math.floor((Number(r.comision) * puntos) / COMISION_FLOTA_PB);
+      const monto = montoDe(r);
       if (monto <= 0) continue;
       const a = porSocio.get(r.cuenta);
       porSocio.set(r.cuenta, { moneda: r.moneda, monto: (a?.monto ?? 0) + monto });

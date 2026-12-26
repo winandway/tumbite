@@ -200,6 +200,8 @@ import { MiEquipo } from './grandes/MiEquipo';
 import { InvitaClientes, useInvitaClientesActivo } from './grandes/InvitaClientes';
 import { MiCodigoPasajeros } from './grandes/MiCodigoPasajeros';
 import { TuGerente, useMiGerente } from './grandes/TuGerente';
+import { AyudaRecarga } from './piezas/AyudaRecarga';
+import { esAvisoDeSaldo, leFaltaDelRegistro } from './piezas/ayudaRecargaLogica';
 import {
   InterruptorUbicacionLider,
   PreguntaUbicacionLider,
@@ -333,6 +335,9 @@ import {
   PildoraGanancias,
   AvisoLugarCuenta,
   AvisoActivarAvisos,
+  TarjetaActualizar,
+  fijarCierreAbierto,
+  revisarActualizacion,
   TarjetaInvitacionGerente,
   HojaAvisosApagados,
   useHojaSinAvisos,
@@ -355,6 +360,7 @@ import {
   useRegaloCuenta,
 } from '@tumbite/movil';
 import { desdeGananciasInicio, pantallaDeEnlaceDriver } from '@tumbite/compartido';
+import { ActualizarPlay } from '@tumbite/actualizar-play';
 
 /** C-CAMARA-EN-TODA-SUBIDA: la cámara del teléfono, para la pieza común «Tomar foto». */
 const CAMARA = {
@@ -896,6 +902,12 @@ export function Inicio() {
     ViajeConductor,
     RespuestaCierre
   > | null>(null);
+  // C-ACTUALIZAR-COMO-LOS-GRANDES: con el cierre abierto no sale nada de actualizar ni se reinicia.
+  const cierreAbierto = cierreViaje !== null;
+  useEffect(() => {
+    fijarCierreAbierto('viaje', cierreAbierto);
+    return () => fijarCierreAbierto('viaje', false);
+  }, [cierreAbierto]);
   // C-VIAJE-SIN-SENAL: los pasos guardados sin conexión se ven encima de lo último que dijo el
   // servidor (la pantalla avanza) y salen solos cuando vuelve la señal.
   const recargarTrasEnvio = useRef<() => void>(() => undefined);
@@ -1041,6 +1053,9 @@ export function Inicio() {
     setVista('billetera');
   };
   const verSaldoViajes = () => verBilletera(true);
+  // El toque de un aviso llega por una función fija (useCallback): lee siempre la última versión.
+  const verBilleteraRef = useRef(verBilletera);
+  verBilleteraRef.current = verBilletera;
   const [altoInicio, setAltoInicio] = useState(0);
   // Cada pantalla nueva arranca arriba (antes heredaba lo deslizado de la anterior).
   useEffect(() => {
@@ -1227,6 +1242,11 @@ export function Inicio() {
         setVista('papeles');
         return;
       }
+      // C-AYUDA-PARA-RECARGAR: «te quedaste sin saldo» abre el saldo, donde se recarga.
+      if (esAvisoDeSaldo(d)) {
+        verBilleteraRef.current(true);
+        return;
+      }
       if (d.tipo === 'aviso_general' && typeof d.avisoId === 'string') {
         setAvisoGeneralDelToque(d.avisoId);
         setVista('avisos');
@@ -1312,6 +1332,10 @@ export function Inicio() {
   // C-BATERIA-AL-CONECTAR: también quien ya venía conectado al abrir la app (antes solo al tocar
   // «Conectarse»): si el ahorro de batería sigue encendido para Driver, se le pide quitarlo.
   const yaConectado = !!estado?.conectado;
+  // C-ACTUALIZAR-COMO-LOS-GRANDES: al conectarse o desconectarse cambia lo que le toca (tarjeta o
+  // pantalla de actualizar): se vuelve a mirar en el momento, no a los 30 segundos.
+  useEffect(() => revisarActualizacion(), [yaConectado]);
+  const situacionActual = useCallback(() => api.trabajoEnCurso(), [api]);
   const revisarBateria = bateria.revisar;
   useEffect(() => {
     if (yaConectado) void revisarBateria();
@@ -2174,6 +2198,7 @@ export function Inicio() {
       hojaSinAvisos.intentar();
       await cargar();
     } catch (x) {
+      if (x instanceof ErrorApi && x.campo === 'version') revisarActualizacion();
       if (x instanceof ErrorApi) motivo(x.message, x.campo, esperaSuCiudad(x));
       else motivo(t.ubicacionTarda);
     } finally {
@@ -2218,6 +2243,7 @@ export function Inicio() {
       hojaSinAvisos.intentar();
       return true;
     } catch (x) {
+      if (x instanceof ErrorApi && x.campo === 'version') revisarActualizacion();
       setMotivoConexion({
         texto: x instanceof ErrorApi ? x.message : t.ubicacionTarda,
         campo: x instanceof ErrorApi ? x.campo : undefined,
@@ -4296,9 +4322,8 @@ export function Inicio() {
 
   // ───────── Perfil: datos, vehículo, documentos, idioma, soporte, salir ─────────
   // Tramo 1: ¿le falta algo del registro? (lo que hace él, no lo que hacemos nosotros).
-  const registroIncompleto = Boolean(
-    faltas?.some((f) => f.quien === 'conductor' && f.clave !== 'desconectado'),
-  );
+  // C-AYUDA-PARA-RECARGAR: la falta de saldo no es un papel pendiente (su ayuda va con el saldo).
+  const registroIncompleto = leFaltaDelRegistro(faltas);
   // C-REDISENO-DRIVER: la pestaña «Cuenta» (cabecera de perfil y todo en filas).
   if (vista === 'cuenta') {
     const niveles = new Map(Object.entries(t.niveles));
@@ -5692,6 +5717,14 @@ export function Inicio() {
           alTocar={() => void resolverFaltaDelTelefono()}
           testID={accionMotivo === 'permiso' ? 'motivo-dar-permiso' : 'motivo-quitar-ahorro'}
         />
+      ) : accionMotivo === 'actualizar' && Platform.OS === 'android' ? (
+        <Boton
+          texto={idioma === 'en' ? 'Update' : 'Actualizar'}
+          icono="download-outline"
+          alTocar={() => abrirOtraApp(playDeApp('repartidor'))}
+          exito
+          testID="motivo-actualizar"
+        />
       ) : null}
     </View>
   ) : null;
@@ -5772,6 +5805,29 @@ export function Inicio() {
           saldo={tieneViajes ? prepago : null}
           idioma={idioma}
           alRecargar={verSaldoViajes}
+        />
+      ) : null}
+      {/* C-AYUDA-PARA-RECARGAR: sin saldo, quién es su Gerente, si hay pago móvil y cómo comprar. */}
+      {!estado?.activo ? (
+        <AyudaRecarga
+          api={api}
+          saldo={tieneViajes ? prepago : null}
+          miGerente={miGerente}
+          idioma={idioma}
+          alComprar={() => {
+            verBilletera(true);
+            // Con los montos ocultos (el ojo), la compra no se dibuja: se muestran, como «Comprar saldo».
+            ocultar(false);
+            setComprando(true);
+          }}
+          alVerGerente={() => {
+            setUltimaPestana('cuenta');
+            setVista('miEquipo');
+          }}
+          alEscribirSoporte={() => {
+            setAyudaEnChat(true);
+            setVista('ayuda');
+          }}
         />
       ) : null}
       {/* C-CANDIDATO-GERENTE: ciudad sin servicio o sin Gerente: gracias e invitación. Va DEBAJO de
@@ -5883,7 +5939,7 @@ export function Inicio() {
   // lo de siempre: los servicios para conectarse deslizando, lo que le falta, sus papeles y su saldo.
   const avanceFotos = papeles.v ? avanceDeFotos(papeles.v) : null;
   const faltasConductor = (faltasVista ?? []).filter(
-    (f) => f.quien === 'conductor' && f.clave !== 'desconectado',
+    (f) => f.quien === 'conductor' && f.clave !== 'desconectado' && f.clave !== 'sin_saldo',
   );
   const barraActivacion =
     registroIncompleto && !estado?.activo ? (
@@ -6028,6 +6084,19 @@ export function Inicio() {
         {barraActivacion ? (
           <AnchoDriver estilo={{ paddingHorizontal: 12 }}>{barraActivacion}</AnchoDriver>
         ) : null}
+        {/* C-ACTUALIZAR-COMO-LOS-GRANDES: hay versión nueva. Nunca con un viaje ni una oferta. */}
+        <TarjetaActualizar
+          app="repartidor"
+          play={ActualizarPlay}
+          situacion={situacionActual}
+          ocupado={Boolean(
+            activo ||
+            cierreAbierto ||
+            estado?.ocupadoEn ||
+            ofertas.length > 0 ||
+            ofertasViaje.length > 0,
+          )}
+        />
       </View>
       {/* C-MAPA-COMO-GOOGLE: los mismos − y + del viaje. La hoja, que va después, queda encima. */}
       {hojaRecogida && Platform.OS !== 'web' ? (

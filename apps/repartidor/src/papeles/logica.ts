@@ -435,11 +435,13 @@ export function conFotosLocales(
  */
 export function accionDeMotivo(
   campo: string | undefined,
-): 'cara' | 'datos' | 'arriba' | 'permiso' | 'bateria' | null {
+): 'cara' | 'datos' | 'arriba' | 'permiso' | 'bateria' | 'actualizar' | null {
   if (campo === 'cara') return 'cara';
   // C-CONEXION-CON-PERMISOS: lo que le falta al teléfono se resuelve con un toque, ahí mismo.
   if (campo === 'ubicacion_fondo') return 'permiso';
   if (campo === 'bateria') return 'bateria';
+  // C-ACTUALIZAR-COMO-LOS-GRANDES: el servidor le pidió la versión nueva para conectarse.
+  if (campo === 'version') return 'actualizar';
   if (campo === 'kyc' || campo === 'papeles') return 'datos';
   if (
     campo === 'terminos' ||

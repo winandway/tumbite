@@ -21,11 +21,14 @@ import { TicketPublico } from './sitio/TicketPublico';
 import { ReciboSaldoPublico } from './sitio/ReciboSaldoPublico';
 import { ViajeCompartido } from './sitio/ViajeCompartido';
 import { PedidoCompartido } from './sitio/PedidoCompartido';
+import { ReciboViaje } from './sitio/ReciboViaje';
 import { RecorridoCompartido } from './sitio/RecorridoCompartido';
 import { InvitacionConductor } from './sitio/InvitacionConductor';
 import { InvitacionFlota } from './sitio/InvitacionFlota';
 import { Seguimiento } from './sitio/Seguimiento';
 import { ConfirmarUbicacion } from './sitio/ConfirmarUbicacion';
+import { MarcoMapa } from './sitio/MarcoMapa';
+import { RUTA_MARCO_MAPA } from '@tumbite/compartido/src/marcoMapa';
 import { Flex } from './sitio/Flex';
 import { Descargas } from './sitio/Descargas';
 import { Estado } from './sitio/Estado';
@@ -288,6 +291,16 @@ export function App() {
         <PedidoCompartido codigo={pedidoCompartido[1]} idioma={idioma} />
       </Sitio>
     );
+  // C-RECIBO-VIAJE: el recibo de un viaje por su enlace secreto (QR del conductor, correo, compartir).
+  const reciboDeViaje = /^\/receipt\/([A-Za-z0-9_-]{40,60})$/.exec(ruta);
+  if (reciboDeViaje?.[1])
+    return (
+      <Sitio idioma={idioma} cambiar={cambiar}>
+        <ReciboViaje codigo={reciboDeViaje[1]} idioma={idioma} />
+      </Sitio>
+    );
+  // C-MAPA-EN-MARCO: el marco del mapa, sin menú ni pie (lo enmarcan las páginas con código secreto).
+  if (ruta === RUTA_MARCO_MAPA) return <MarcoMapa />;
   // Divoox Moto · M6: el viaje compartido en vivo (enlace secreto, sin indexar).
   const compartido = /^\/ride\/([A-Za-z0-9_-]{40,60})$/.exec(ruta);
   if (compartido?.[1])

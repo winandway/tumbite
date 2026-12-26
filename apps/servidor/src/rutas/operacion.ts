@@ -1,7 +1,7 @@
 import { despacharRevisiones } from '../segundaRevision';
 import { anotarVisita } from '../visitasConductor';
 import { revisarCamisaAprobadas } from '../fotoCamisa';
-import { appDebajoDeMinima, conductoresConAppVieja, mensajeAppVieja } from '../appVieja';
+import { conductoresConAppVieja, debeActualizarParaConectarse, mensajeAppVieja } from '../appVieja';
 import { plataformaDeCabeceraApp } from '../versionApp';
 import { PRESUPUESTO_RETOMA, retomarCasosDeCamila } from '../camila/retomarCasos';
 import { comisionDelComercio } from '../comisionComercio';
@@ -159,7 +159,7 @@ import {
 import { exigirSegundoFactor } from '../segundoFactor';
 import { Hono } from 'hono';
 import { LOTE_PAUSAS_ROBOT, LOTE_VENCIDOS, vencerPedidos } from '../pedidosReemplazo';
-import { cobertura } from '../territorio';
+import { coberturaParaCuenta } from '../territorio';
 import { z } from 'zod';
 import { zNombreOpcional } from '@tumbite/compartido';
 import { taparOfensivas } from '../filtroPalabras';
@@ -2002,7 +2002,12 @@ export async function conectarRepartidor(
     throw new ErrorDatos('Actualiza tu ubicación para conectarte.', 'ubicacion', 409);
   // C-ACTUALIZAR-OBLIGATORIO (16 dic 2026): una Driver por debajo de la mínima de Configuración no
   // se conecta (desconectarse sí, siempre). Lo que ya lleva en curso no se toca.
-  if (d.conectado && (await appDebajoDeMinima(db, c.env, c.req.header('x-tumbite-app'))))
+  // C-ACTUALIZAR-COMO-LOS-GRANDES (26 dic 2026): solo en la puerta. Ya conectado o con trabajo, una
+  // mínima de rutina no le responde 426 (reintentar o encender otro servicio); la crítica, sí.
+  if (
+    d.conectado &&
+    (await debeActualizarParaConectarse(db, c.env, c.req.header('x-tumbite-app'), u.id))
+  )
     throw new ErrorDatos(
       mensajeAppVieja(plataformaDeCabeceraApp(c.req.header('x-tumbite-app'))),
       'version',
@@ -2207,7 +2212,8 @@ export async function conectarRepartidor(
       );
   }
   // Ciudad y área de cobertura donde está ahora (C-TERRITORIO): define qué franquicia lo ve.
-  const aqui = await cobertura(db, d.lat, d.lng);
+  // C-ZONA-REAL-Y-PRUEBAS: la cuenta de prueba se queda en la zona de pruebas que cubre el punto.
+  const aqui = await coberturaParaCuenta(db, u.id, d.lat, d.lng);
   await db
     .prepare(
       // C-REGRESO-PASAJERO: la ciudad base se llena sola la primera vez, en la misma escritura: la
@@ -2571,7 +2577,7 @@ async function recibirUbicacion(
     return { ok: true, salto: true };
   }
   if (hayQueReescribirPosicion(ficha, d, Date.now(), libre === true)) {
-    const aqui = await cobertura(db, d.lat, d.lng);
+    const aqui = await coberturaParaCuenta(db, u.id, d.lat, d.lng);
     const tramo = tramoRecorrido(ficha, d);
     const zona = aqui.estado === 'dentro' ? (aqui.zona?.id ?? null) : null;
     const area = aqui.area?.id ?? null;
@@ -2854,7 +2860,7 @@ export async function repartirOfertas(
   // C-MODO-DESTINO: quien tiene el modo encendido solo recibe entregas que lo acercan a su destino.
   const destinos = await destinosActivos(db);
   const prioridadNivel = (await leerAjustes(db)).prioridadDespacho;
-  // C-ACTUALIZAR-OBLIGATORIO: a una Driver por debajo de la mínima no le llega nada nuevo.
+  // C-ACTUALIZAR-COMO-LOS-GRANDES: solo por debajo de la mínima CRÍTICA no le llega nada nuevo.
   const appVieja = await conductoresConAppVieja(db, env ?? {});
   const ocupados = new Set<string>(appVieja);
   const zonasCatalogo = await zonasDespachoCatalogo(db);
@@ -5167,6 +5173,19 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     correr: async (_env, db) => {
       const { procesar } = await import('../camila/inteligencia');
       await procesar(db, () => resolverTickets(_env, db));
+    },
+  },
+  // C-CASOS-SOPORTE: da su código a las gerencias nuevas y avisa al equipo, una sola vez, de cada
+  // caso de soporte que lleva 24 horas sin moverse (de a 25 por hora; escribe solo lo que avisa).
+  {
+    nombre: 'casos_soporte',
+    critica: false,
+    cada: 'hora',
+    minuto: 45, // C-RELOJ-ESCALONADO
+    escriturasEsperadas: 85,
+    correr: async (env, db) => {
+      const { pasadaDeCasos } = await import('../casosSoporte/alarma');
+      await pasadaDeCasos(env, db);
     },
   },
   // C-CAMILA-PROBLEMAS: los problemas repetidos de los casos y tickets cerrados, por tandas.

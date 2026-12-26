@@ -10,6 +10,7 @@ import {
 } from '../creditoConductor';
 import type { Env } from '../env';
 import { limiteIntentos } from '../seguridad';
+import { creditoApagado, devolucionCredito } from '../senalesCredito';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { exigirAgente, gerenteActivo } from './agentes';
@@ -18,7 +19,7 @@ import { exigirAgente, gerenteActivo } from './agentes';
  * C-CREDITO-CONDUCTOR (8 dic 2026): las rutas del crédito de Divoox para la comisión.
  * - `/repartidor/credito*`: el conductor ve lo que debe y lo paga con sus ganancias.
  * - `/admin/credito-conductores*`: el equipo ve quién debe y fija el límite de cada ciudad.
- * - `/agent/owed`: el Gerente de Zona ve quién debe en su zona.
+ * - `/agent/owed`: el Gerente de Zona ve quién debe en su zona y a quién se le apagó el crédito.
  */
 export const creditoConductor = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -58,7 +59,22 @@ creditoConductor.post('/repartidor/credito/pagar', limiteIntentos(20, 60_000), a
 creditoConductor.get('/admin/credito-conductores', async (c) => {
   exigir(c, 'admin');
   const db = base(c);
-  return c.json({ ciudades: await limitesPorCiudad(db), deudores: await deudores(db) });
+  // C-CREDITO-SOLO-GRAVES: quién tiene el crédito apagado y por qué, y lo que dejó anotado la
+  // devolución del 26 dic 2026 (cuántos lo recuperaron y cuántos siguen apagados).
+  const [ciudades, deben, apagados, nota] = await Promise.all([
+    limitesPorCiudad(db),
+    deudores(db),
+    creditoApagado(db),
+    devolucionCredito(db),
+  ]);
+  return c.json({
+    ciudades,
+    deudores: deben,
+    apagados,
+    devolucion: nota
+      ? { fecha: nota.fecha, devueltos: nota.devueltos.length, siguen: nota.siguen.length }
+      : null,
+  });
 });
 
 creditoConductor.put('/admin/credito-conductores/:zona', async (c) => {
@@ -81,9 +97,21 @@ creditoConductor.put('/admin/credito-conductores/:zona', async (c) => {
 creditoConductor.get('/agent/owed', async (c) => {
   const a = await exigirAgente(c);
   if (a.operador || !a.zona_id || !(await gerenteActivo(base(c), a)))
-    return c.json({ deudores: [] });
-  const filas = await deudores(base(c), a.zona_id);
+    return c.json({ deudores: [], apagados: [] });
+  const [filas, apagados] = await Promise.all([
+    deudores(base(c), a.zona_id),
+    creditoApagado(base(c), a.zona_id),
+  ]);
   return c.json({
+    // C-CREDITO-SOLO-GRAVES: el Gerente ve a quién de SU zona se le apagó el crédito y por qué.
+    apagados: apagados.map(({ conductorId, nombre, motivos, senales, hasta, avisos }) => ({
+      conductorId,
+      nombre,
+      motivos,
+      senales,
+      hasta,
+      avisos,
+    })),
     deudores: filas.map(({ conductorId, nombre, moneda, debe }) => ({
       conductorId,
       nombre,

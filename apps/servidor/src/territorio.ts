@@ -42,7 +42,16 @@ export type Cobertura = {
   estado: 'dentro' | 'proximamente' | 'pausada' | 'cerrada' | 'fuera';
   zona: FilaZona | null;
   area: AreaCobertura | null;
+  /**
+   * C-ZONA-REAL-Y-PRUEBAS: la zona interna de pruebas ACTIVA cuyo círculo también cubre el punto, si
+   * la que ganó es otra. Solo la usa `zonaParaCuenta` para las cuentas marcadas como de prueba.
+   */
+  dePruebaAqui?: FilaZona | null;
 };
+
+/** C-ZONA-REAL-Y-PRUEBAS: una zona interna de pruebas se reconoce por su nombre («Novi (pruebas)»). */
+export const esZonaDePrueba = (nombre: string | null | undefined) =>
+  /\((pruebas|test)\)/i.test(nombre ?? '');
 
 type FilaArea = {
   id: string;
@@ -127,6 +136,7 @@ export async function cobertura(
         estado: 'dentro',
         zona: zonaDe.get(ganadora.zona_id) ?? null,
         area: aCobertura({ ...ganadora, poligono: '', creado_en: ganadora.creadoEn }),
+        dePruebaAqui: await zonaDePruebaEn(db, lat, lng, ganadora.zona_id),
       };
     // No se atiende: se dice por qué (primero lo que va a abrir, luego lo pausado, luego lo cerrado).
     const orden: Record<string, number> = { proximamente: 0, activa: 0, pausada: 1, cerrada: 2 };
@@ -146,22 +156,86 @@ export async function cobertura(
   const conAreas = await ciudadesConAreas(db);
   const { results: zonas } = await db.prepare('SELECT * FROM zonas').all<FilaZona>();
   let mejor: { zona: FilaZona; km: number } | null = null;
+  let dePrueba: { zona: FilaZona; km: number } | null = null;
   for (const z of zonas) {
     if (conAreas.has(z.id)) continue;
     const km = distanciaKm({ lat, lng }, { lat: Number(z.lat), lng: Number(z.lng) });
     if (km > Number(z.radio_km)) continue;
+    const estaActiva = Number(z.activa) === 1;
+    if (estaActiva && esZonaDePrueba(z.nombre) && (!dePrueba || km < dePrueba.km))
+      dePrueba = { zona: z, km };
     // Una ciudad activa gana a una apagada aunque esté un poco más lejos.
     const mejorActiva = mejor && Number(mejor.zona.activa) === 1;
-    const estaActiva = Number(z.activa) === 1;
-    if (!mejor || (estaActiva && !mejorActiva) || (estaActiva === mejorActiva && km < mejor.km))
-      mejor = { zona: z, km };
+    // C-ZONA-REAL-Y-PRUEBAS: entre dos ciudades igual de activas, la real gana a la interna de
+    // pruebas aunque su centro esté más lejos (o sea el mismo: antes ganaba la que la base trajera
+    // primero). La de pruebas queda para las cuentas de prueba (`zonaParaCuenta`).
+    const gana =
+      !mejor ||
+      (estaActiva && !mejorActiva) ||
+      (estaActiva === mejorActiva &&
+        (esZonaDePrueba(mejor.zona.nombre) !== esZonaDePrueba(z.nombre)
+          ? esZonaDePrueba(mejor.zona.nombre)
+          : km < mejor.km || (km === mejor.km && z.id < mejor.zona.id)));
+    if (gana) mejor = { zona: z, km };
   }
   if (!mejor) return fuera;
   return {
     estado: Number(mejor.zona.activa) === 1 ? 'dentro' : 'proximamente',
     zona: mejor.zona,
     area: null,
+    dePruebaAqui: dePrueba && dePrueba.zona.id !== mejor.zona.id ? dePrueba.zona : null,
   };
+}
+
+/** C-ZONA-REAL-Y-PRUEBAS: la zona interna de pruebas activa cuyo círculo cubre el punto (si no es `menos`). */
+const PRUEBAS_EN_MEMORIA = new WeakMap<D1Database, { hasta: number; zonas: FilaZona[] }>();
+const PRUEBAS_VIGENCIA_MS = 5 * 60_000;
+
+/**
+ * Las zonas internas de pruebas activas, guardadas en memoria cinco minutos: son una o dos en todo
+ * el mundo y casi nunca cambian. Así una ciudad con áreas dibujadas no paga una lectura por punto.
+ */
+async function zonasDePruebaActivas(db: D1Database): Promise<FilaZona[]> {
+  const m = PRUEBAS_EN_MEMORIA.get(db);
+  if (m && m.hasta > Date.now()) return m.zonas;
+  const { results } = await db
+    .prepare(
+      `SELECT * FROM zonas WHERE activa = 1 AND (nombre LIKE '%(pruebas)%' OR nombre LIKE '%(test)%')`,
+    )
+    .all<FilaZona>();
+  PRUEBAS_EN_MEMORIA.set(db, { hasta: Date.now() + PRUEBAS_VIGENCIA_MS, zonas: results });
+  return results;
+}
+
+async function zonaDePruebaEn(db: D1Database, lat: number, lng: number, menos: string) {
+  let mejor: { zona: FilaZona; km: number } | null = null;
+  for (const z of await zonasDePruebaActivas(db)) {
+    if (z.id === menos) continue;
+    const km = distanciaKm({ lat, lng }, { lat: Number(z.lat), lng: Number(z.lng) });
+    if (km <= Number(z.radio_km) && (!mejor || km < mejor.km)) mejor = { zona: z, km };
+  }
+  return mejor?.zona ?? null;
+}
+
+/**
+ * C-ZONA-REAL-Y-PRUEBAS: la cobertura de un punto PARA UNA CUENTA. Igual que `cobertura`, salvo que
+ * una cuenta marcada como de prueba (`usuarios.es_prueba = 1`) cae en la zona interna de pruebas que
+ * cubre ese punto. Sin zona de pruebas ahí no hace ninguna lectura extra.
+ */
+export async function coberturaParaCuenta(
+  db: D1Database,
+  usuarioId: string | null | undefined,
+  lat: number | null | undefined,
+  lng: number | null | undefined,
+): Promise<Cobertura> {
+  const c = await cobertura(db, lat, lng);
+  if (!usuarioId || !c.dePruebaAqui) return c;
+  const u = await db
+    .prepare('SELECT es_prueba FROM usuarios WHERE id = ?')
+    .bind(usuarioId)
+    .first<{ es_prueba: number }>();
+  if (Number(u?.es_prueba) !== 1) return c;
+  return { estado: 'dentro', zona: c.dePruebaAqui, area: null, dePruebaAqui: null };
 }
 
 /** El área en la que cae un punto, en cualquier estado publicado (para restaurantes y repartidores). */

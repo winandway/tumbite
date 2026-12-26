@@ -66,7 +66,8 @@ export function remitente(env: Pick<Env, 'SITIO_URL'>, de: Remitente) {
  * el buzón de soporte (C-CORREO-SIN-RECIBIR-DIVOOX).
  */
 // C-CANDIDATO-ESCRIBIRLE: «+g…» es la conversación de la ficha de un candidato a Gerente de Zona.
-const RECIBE_EN_DIVOOX = /^support\+[cg][0-9a-f]{20}@divoox\.com$/;
+// C-CASOS-SOPORTE: «+s…» es la conversación de un caso de soporte de una gerencia.
+const RECIBE_EN_DIVOOX = /^support\+[cgs][0-9a-f]{20}@divoox\.com$/;
 
 /** Un «responder a» en una dirección de divoox.com que nadie recibe se perdería: va al buzón de soporte. */
 function responderA(pedido: string | undefined): string {
@@ -711,6 +712,9 @@ function etiquetaBoton(url: string, l: Lengua): string {
   // C-CAMILA-ENLACE-GUIA: el enlace a una guía de Docs lleva el mismo texto que en el chat.
   if (/^\/(es\/)?docs\//.test(ruta))
     return en3(l, 'Ver la guía con capturas', 'See the guide with screenshots', '查看带截图的指南');
+  // C-RECIBO-VIAJE: el enlace del recibo de un viaje.
+  if (/^\/(es\/)?receipt\//.test(ruta))
+    return en3(l, 'Ver mi recibo', 'View my receipt', '查看我的收据');
   if (ruta.includes('/team-invite')) return en3(l, 'Unirme al equipo', 'Join the team', '加入团队');
   if (ruta.includes('/app/order/'))
     return en3(l, 'Seguir mi pedido', 'Follow my order', '跟踪我的订单');

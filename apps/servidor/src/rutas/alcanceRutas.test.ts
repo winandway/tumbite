@@ -322,6 +322,20 @@ const LISTAS_DE_NUMEROS = [
   'PUT /admin/camila/problemas/interruptor',
   'POST /admin/camila/problemas/:id/aprobar',
   'POST /admin/camila/problemas/:id/apagar',
+  // C-CASOS-SOPORTE: cada caso se comprueba por dentro con la ciudad de quien lo pidió (fuera del
+  // alcance responde 404; prueba propia en casosSoporte.test.ts). Lo aprendido es de toda la empresa.
+  'GET /admin/casos-soporte',
+  'POST /admin/casos-soporte',
+  'GET /admin/casos-soporte/personas',
+  'PUT /admin/casos-soporte/personas/:codigo/correo',
+  'GET /admin/casos-soporte/buscar',
+  'GET /admin/casos-soporte/soluciones',
+  'POST /admin/casos-soporte/soluciones/:id',
+  'GET /admin/casos-soporte/de/:usuario',
+  'GET /admin/casos-soporte/:ref',
+  'GET /admin/casos-soporte/:ref/capturas/:adjunto',
+  'POST /admin/casos-soporte/:ref/paso',
+  'POST /admin/casos-soporte/:ref/cerrar',
   // C-REZAGADOS: los recordatorios de registro son de toda la empresa.
   'GET /admin/camila/recordatorios',
   'PUT /admin/camila/recordatorios',

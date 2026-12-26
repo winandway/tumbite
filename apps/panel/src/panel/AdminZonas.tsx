@@ -15,6 +15,7 @@ import { AvisoBorrador } from './AvisoBorrador';
 import { CiudadesWeb } from './CiudadesWeb';
 import { EstadoOficialZonas } from './EstadoOficialZonas';
 import { ResponsableZona } from './ResponsableZona';
+import { MetodosPagoZona } from './MetodosPagoZona';
 import { GrupoZona } from './GrupoZona';
 import { CampoMunicipio, MunicipioZona, useSugerenciasMunicipio } from './MunicipioZona';
 import { AvisoFiltrosGuardados } from './AvisoFiltrosGuardados';
@@ -372,6 +373,8 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
             {/* C-GRUPOS-POR-PUBLICO: los otros dos grupos de la zona, cada uno aparte. */}
             <GrupoZona zonaId={z.id} idioma={idioma} publico="clientes" />
             <GrupoZona zonaId={z.id} idioma={idioma} publico="comercios" />
+            {/* C-METODOS-PAGO-POR-ZONA: qué formas de pago ofrece un viaje en esta ciudad. */}
+            <MetodosPagoZona zonaId={z.id} idioma={idioma} />
             {conAreas === z.id && <AreasCiudad zona={z} usuario={usuario} idioma={idioma} />}
           </li>
         ))}

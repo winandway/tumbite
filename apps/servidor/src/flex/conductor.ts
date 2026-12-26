@@ -1,3 +1,4 @@
+import { exigirAppSinCritica } from '../appVieja';
 import { anotarGpsFoto, guardarFoto } from '../fotoLimpia';
 import {
   avisarYaLlega,
@@ -216,6 +217,9 @@ flexConductor.post('/conductor/rutas/:rutaId/aceptar', async (c) => {
     if (!['ofrecida', 'asignada'].includes(r.estado))
       throw new ErrorDatos('Esa ruta ya no se puede aceptar.', undefined, 409);
     if (ofertaVencida(r)) throw new ErrorDatos('Esa oferta ya venció.', undefined, 410);
+    // Una oferta es trabajo nuevo; una ruta ya asignada es la que lleva y se deja confirmar.
+    if (r.estado === 'ofrecida')
+      await exigirAppSinCritica(db, c.env, c.req.header('x-tumbite-app'));
     const clave = `aceptar:${r.id}:${crypto.randomUUID()}`;
     const res = await db
       .batch([

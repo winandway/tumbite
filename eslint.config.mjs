@@ -20,6 +20,8 @@ export default tseslint.config(
       'apps/*/android/**',
       'apps/*/ios/**',
       '**/.dist-worker/**',
+      // C-PASE-DE-UN-USO: la biblioteca que dibuja el código QR en el navegador, empaquetada (no es código nuestro).
+      'progreso/qr.js',
       '**/.dist-tiempo-real/**',
       '**/.dist-reloj/**',
       'out-pruebas/**',

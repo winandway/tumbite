@@ -173,6 +173,7 @@ import {
 import { ultimoCambioDestino } from './destinoViaje';
 import { llamadaOcultaDisponible } from './llamadaViaje';
 import { llamadaAppDelViaje } from './llamadaApp';
+import { reciboAlTerminar } from './reciboViaje';
 import { ultimoCambioRecogida } from './recogidaViaje';
 import { contarUsoDestino, contarUsoRegreso } from '../modoDestino';
 import { decidirAceptacion } from '../aceptacionVentana';
@@ -1638,7 +1639,7 @@ viajes.post(
       // Reintento. C-BS-EN-MANO: si «terminar» se cortó antes de responder, aquí se rellena lo
       // cobrado en mano y se devuelve lo mismo que en el cierre.
       if (op.estado === paso.hacia && nombre === 'terminar') {
-        await cobrarTerminarRepetido(c.env, db, id, u.id); // C-COBRO-SEGUNDO-PLANO
+        await terminarRepetido(c.env, db, id, u.id, c.req.url); // C-COBRO-SEGUNDO-PLANO y recibo
         const cobro = await cobroEnManoDeViaje(db, id);
         return c.json({
           ok: true,
@@ -1818,6 +1819,21 @@ viajes.post(
       // C-CREDITO-CONDUCTOR: si debe a Divoox, lo que ganó en la app paga primero la deuda.
       await pagarDeudaAlGanar(db, u.id);
       const enMano = (await cobroEnManoDeViaje(db, id))?.enMano ?? null;
+      // C-RECIBO-SOLO-SI-LO-PIDE: el recibo sale por correo solo si el país lo exige o el pasajero lo
+      // dejó recordado. Va aquí, con las cuentas ya cerradas (total final, regalo, saldo y lo cobrado
+      // en bolívares son los definitivos), y en segundo plano: nunca frena el cierre del viaje.
+      const envioRecibo = reciboAlTerminar(
+        c.env,
+        db,
+        (c.env.SITIO_URL ?? new URL(c.req.url).origin).replace(/\/$/, ''),
+        id,
+      ).catch((e: unknown) => console.error('viajes: recibo por correo', id, e));
+      try {
+        c.executionCtx.waitUntil(envioRecibo);
+      } catch {
+        // En pruebas y entornos sin ExecutionContext se espera la misma promesa.
+        await envioRecibo;
+      }
       // C-AJUSTE-CON-NOMBRE: cuánto de ese total era una cancelación anterior del pasajero (es de
       // Divoox). El conductor lo ve desglosado al terminar, antes de verlo en su billetera.
       const anterior = await db
@@ -1867,9 +1883,10 @@ viajes.post(
     // llevarse al pasajero o esperarlo en la misma puerta, y el segundo llega a un punto vacío: el
     // pasajero no debe pagar por eso sin que una persona lo mire. El viaje se cierra y el conductor
     // queda libre; el cargo queda en la bandeja de revisión del equipo.
-    const reofrecido =
-      nombre === 'no-se-presento' && !enRevision && (await viajeReofrecido(db, id));
-    if (reofrecido) {
+    // C-CREDITO-SOLO-GRAVES: se mira SIEMPRE, también si el cargo ya iba a revisión por «Llegué» lejos
+    // o sin prueba del punto: el viaje reofrecido es la señal grave y no se esconde tras un aviso.
+    const reofrecido = nombre === 'no-se-presento' && (await viajeReofrecido(db, id));
+    if (reofrecido && !enRevision) {
       await db
         .prepare('INSERT OR IGNORE INTO llegadas_viaje (operacion_id, lejos) VALUES (?, 1)')
         .bind(id)
@@ -1889,7 +1906,13 @@ viajes.post(
       if (monto > 0 && q?.moneda) {
         await cargoARevision(db, id, { motivo: 'no_se_presento', monto, moneda: q.moneda });
         await alerta(db, {
-          tipo: 'cargo_en_revision',
+          // C-CREDITO-SOLO-GRAVES: el viaje reofrecido lleva su propio tipo (es la señal grave) y el
+          // cargo sin prueba del punto, el suyo (aviso); la lista compartida dice cuál apaga el crédito.
+          tipo: reofrecido
+            ? 'cargo_reofrecido'
+            : sinPruebaDelPunto
+              ? 'cargo_sin_prueba'
+              : 'cargo_en_revision',
           operacionId: id,
           conductorId: u.id,
           detalle: `«No se presentó» ${
@@ -2254,6 +2277,28 @@ viajes.post('/conductor/operaciones/:id/emergencia/:panico/respuesta', async (c)
  * C-COBRO-SEGUNDO-PLANO: si el primer «terminar» se cortó antes de cobrar la tarjeta, el reintento
  * la cobra (solo si la autorización sigue abierta; la clave de Stripe impide cobrar dos veces).
  */
+/**
+ * «Terminar» repetido: termina el cobro que el primer intento pudo dejar a medias y, después, el
+ * recibo. C-RECIBO-SOLO-SI-LO-PIDE: si el primer «terminar» se cortó antes del recibo, sale ahora
+ * (la marca de un solo envío impide mandarlo dos veces). Vive aparte para no alejar el aviso del paso
+ * de su cambio de estado (C-AVISOS-VIAJE lo busca cerca).
+ */
+async function terminarRepetido(
+  env: Env,
+  db: D1Database,
+  id: string,
+  conductorId: string,
+  url: string,
+) {
+  await cobrarTerminarRepetido(env, db, id, conductorId);
+  await reciboAlTerminar(
+    env,
+    db,
+    (env.SITIO_URL ?? new URL(url).origin).replace(/\/$/, ''),
+    id,
+  ).catch((e: unknown) => console.error('viajes: recibo por correo (reintento)', id, e));
+}
+
 async function cobrarTerminarRepetido(env: Env, db: D1Database, id: string, conductorId: string) {
   const fin = await db
     .prepare('SELECT total_final_centavos AS t FROM viajes WHERE operacion_id = ?')

@@ -14,6 +14,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-ACCESO-CON-CABECERA](docs/candados/C-ACCESO-CON-CABECERA.md) · C-ACCESO-CON-CABECERA · «Entrar» de Driver y Restaurants sigue en el color del arranque, con el logo blanco (26 nov 2026, Richard) — todos los países · apps (y su versión web)
 - [C-ACCESO-ENLACES-CENTRADOS](docs/candados/C-ACCESO-ENLACES-CENTRADOS.md) · C-ACCESO-ENLACES-CENTRADOS (13 nov 2026, Richard) — todos los países
 - [C-ACEPTAR-SOLO](docs/candados/C-ACEPTAR-SOLO.md) · C-ACEPTAR-SOLO (30 oct 2026) — todos los países
+- [C-ACTUALIZAR-COMO-LOS-GRANDES](docs/candados/C-ACTUALIZAR-COMO-LOS-GRANDES.md) · C-ACTUALIZAR-COMO-LOS-GRANDES · a quien está trabajando nunca se le corta por la versión (26 dic 2026, Richard por Gerencia) — todos los países · servidor, Driver, panel, paquete compartido
 - [C-ACTUALIZAR-OBLIGATORIO](docs/candados/C-ACTUALIZAR-OBLIGATORIO.md) · C-ACTUALIZAR-OBLIGATORIO · una Driver vieja no trabaja hasta actualizar (16 dic 2026, Richard por Gerencia) — todos los países · servidor, Driver Android, paquete compartido
 - [C-ACUERDO-FUNDADOR](docs/candados/C-ACUERDO-FUNDADOR.md) · C-ACUERDO-FUNDADOR · El acuerdo del Gerente de Zona no vence ni echa a nadie (1 dic 2026, orden directa de Richard) — todos los países
 - [C-AGENTE-CODIGO-WHATSAPP](docs/candados/C-AGENTE-CODIGO-WHATSAPP.md) · C-AGENTE-CODIGO-WHATSAPP y C-AGENTE-INSTALABLE · El agente entra con código por WhatsApp e instala su panel en el celular (30 nov 2026, Gerencia, entrega de la venta de saldo) — todos los países · servidor y panel
@@ -86,6 +87,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-AVISOS-ZONA-LOCALES](docs/candados/C-AVISOS-ZONA-LOCALES.md) · C-AVISOS-ZONA-LOCALES · Los avisos de una zona los resuelve su equipo local; al centro solo sube lo que nadie atendió (12 dic 2026, Richard por Gerencia) — todos los países · servidor y panel
 - [C-AVISOS](docs/candados/C-AVISOS.md) · C-AVISOS — Los cinco correos automáticos (11 oct 2026)
 - [C-AYUDA-AQUI](docs/candados/C-AYUDA-AQUI.md) · C-AYUDA-AQUI — el «?» al lado de cada parte del superadmin que tiene explicación (16 nov 2026, Richard) — todos los países
+- [C-AYUDA-PARA-RECARGAR](docs/candados/C-AYUDA-PARA-RECARGAR.md) · C-AYUDA-PARA-RECARGAR · sin saldo, Driver le dice quién es su Gerente, si hay pago móvil y cómo comprar (26 dic 2026, Richard por Gerencia) — países con saldo prepago · Driver
 - [C-AYUDA-PEDIDO](docs/candados/C-AYUDA-PEDIDO.md) · C-AYUDA-PEDIDO (29 oct 2026) — todos los países
 - [C-BANDEJA-DINERO](docs/candados/C-BANDEJA-DINERO.md) · C-BANDEJA-DINERO: bandeja de soporte del cobro en mano (19 oct 2026)
 - [C-BANDEJA-PAGINAS](docs/candados/C-BANDEJA-PAGINAS.md) · C-BANDEJA-PAGINAS: la bandeja no esconde casos; textos del sistema en el idioma de la pantalla (19 oct 2026)
@@ -252,6 +254,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CASO-EN-SU-IDIOMA](docs/candados/C-CASO-EN-SU-IDIOMA.md) · C-CASO-EN-SU-IDIOMA — el caso de ayuda toma el idioma en que se usa la app (1 nov 2026, todos los países)
 - [C-CASOS-CAPTURAS](docs/candados/C-CASOS-CAPTURAS.md) · C-CASOS-CAPTURAS — capturas de pantalla en «Mis casos de ayuda» (1 nov 2026, pedido de Richard, todos los países)
 - [C-CASOS-DE-DINERO-VIAJAN](docs/candados/C-CASOS-DE-DINERO-VIAJAN.md) · C-CASOS-DE-DINERO-VIAJAN · el seguimiento de un caso de dinero viaja con su caso al mudar un estado (25 dic 2026, Richard: pendientes antes del primer corte) — Venezuela · servidor
+- [C-CASOS-SOPORTE](docs/candados/C-CASOS-SOPORTE.md) · C-CASOS-SOPORTE · cada pedido de una gerencia es un caso con número, y su hilo no se pierde (25 dic 2026, Richard por Gerencia) — todos los países, arranca en Venezuela · servidor, panel, correo, Camila y la puerta de las sesiones
 - [C-CATALOGO-FOTO](docs/candados/C-CATALOGO-FOTO.md) · C-CATALOGO-FOTO — la foto del producto o de la lista de precios rellena el catálogo (29 nov 2026) — todos los países
 - [C-CATALOGOS-FIJOS-EN-EL-ESTADO](docs/candados/C-CATALOGOS-FIJOS-EN-EL-ESTADO.md) · C-CATALOGOS-FIJOS-EN-EL-ESTADO · la base de un estado recibe las tablas fijas que solo siembra la central (18 dic 2026, hallado al probar C-MODO-VISITANTE) — Venezuela y todos · servidor
 - [C-CEDULA-PARA-EMPEZAR](docs/candados/C-CEDULA-PARA-EMPEZAR.md) · C-CEDULA-PARA-EMPEZAR — las cuentas nuevas de Venezuela suben su cédula para empezar; las de antes no se tocan (12 dic 2026)
@@ -389,6 +392,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CORTE-AVISO-AMABLE](docs/candados/C-CORTE-AVISO-AMABLE.md) · C-CORTE-AVISO-AMABLE · el corte de un estado se trata como aviso pasajero en las tres apps y la web (25 dic 2026, Richard: pendientes antes del primer corte) — Venezuela · compartido y servidor
 - [C-CORTE-BONO-RUTA](docs/candados/C-CORTE-BONO-RUTA.md) · C-CORTE-BONO-RUTA · el corte de la bienvenida y el vencimiento de su saldo se cambian por ruta, solo el dueño y con auditoría (9 dic 2026) — todos los países
 - [C-CORTE-SIN-ESCRITORES](docs/candados/C-CORTE-SIN-ESCRITORES.md) · C-CORTE-SIN-ESCRITORES · durante la mudanza de un estado, sus cuentas leen pero no escriben (24 dic 2026, Richard: «comprueba el bloqueo de escrituras durante el corte») — Venezuela · servidor y guion de mudanza
+- [C-CREDITO-SOLO-GRAVES](docs/candados/C-CREDITO-SOLO-GRAVES.md) · C-CREDITO-SOLO-GRAVES · solo las señales graves apagan el crédito del conductor; los avisos normales de un viaje quedan anotados y no lo tocan (26 dic 2026, Richard por Gerencia: «Acepto») — todos los países · servidor, superadmin y panel del Gerente
 - [C-CSP-ESTADISTICAS](docs/candados/C-CSP-ESTADISTICAS.md) · C-CSP-ESTADISTICAS (30 oct 2026) — todos los países
 - [C-CSP-VISTA-PREVIA](docs/candados/C-CSP-VISTA-PREVIA.md) · C-CSP-VISTA-PREVIA · La vista previa del comprobante se ve y el mapa web de Google tiene paso (14 nov 2026) — todos los países
 - [C-CSS-ENTERO](docs/candados/C-CSS-ENTERO.md) · C-CSS-ENTERO · Una hoja de estilos nunca queda a medias tras unir ramas (2 dic 2026) — todos los países
@@ -697,6 +701,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FLEX-VEHICULO-DRIVER](docs/candados/C-FLEX-VEHICULO-DRIVER.md) · C-FLEX-VEHICULO-DRIVER — el vehículo del conductor sale de lo que registró en Driver (1 nov 2026, todos los países)
 - [C-FLEX-VENCIMIENTO](docs/candados/C-FLEX-VENCIMIENTO.md) · C-FLEX-VENCIMIENTO · Las ofertas vencen solas, en el reloj existente
 - [C-FLEX-YA-LLEGA](docs/candados/C-FLEX-YA-LLEGA.md) · C-FLEX-YA-LLEGA (31 oct 2026, LG4, pedido de Richard) — todos los países
+- [C-FLOTA-DUENO-MANEJA](docs/candados/C-FLOTA-DUENO-MANEJA.md) · C-FLOTA-DUENO-MANEJA · El dueño de una flota puede manejar dentro de ella, sin perder su saldo y sin cobrarse el 3 % de lo suyo (26 dic 2026, Richard por Gerencia) — todos los países · servidor, superadmin y panel del Fleet Partner
 - [C-FLOTA-PROPIA](docs/candados/C-FLOTA-PROPIA.md) · C-FLOTA-PROPIA: el restaurante reparte con sus propios repartidores y ellos reciben solo sus pedidos (10 nov 2026, pedido de Richard, punto B3) — Chile y todos los países
 - [C-FLOTA-REGIMEN](docs/candados/C-FLOTA-REGIMEN.md) · C-FLOTA-REGIMEN · quien está en una flota trabaja sin recargar y paga cada semana lo que trabajó (16 dic 2026, Richard por Gerencia) — todos los países (arranca en Venezuela) · servidor, superadmin, panel del socio y Driver (aviso)
 - [C-FONDO-PROPIO-GERENTE](docs/candados/C-FONDO-PROPIO-GERENTE.md) · C-FONDO-PROPIO-GERENTE · los bolívares que pone el propio Gerente se anotan sin captura y nunca cuentan como dinero de Divoox (23 dic 2026, orden de Richard) — Venezuela, hoy solo Valencia · servidor, superadmin, panel del Gerente y ayuda interna
@@ -894,6 +899,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-MAPA-DEL-PASAJERO](docs/candados/C-MAPA-DEL-PASAJERO.md) · C-MAPA-DEL-PASAJERO · El pasajero ve la ruta real por las calles y abre el mapa a pantalla completa (26 dic 2026, Richard) — todos los países
 - [C-MAPA-DEMANDA](docs/candados/C-MAPA-DEMANDA.md) · C-MAPA-DEMANDA (29 oct 2026) — todos los países
 - [C-MAPA-EN-LA-SUBIDA](docs/candados/C-MAPA-EN-LA-SUBIDA.md) · C-MAPA-EN-LA-SUBIDA — ningún paquete con mapa sube a Google Play sin su llave (6 dic 2026, auditor de tiendas) — todos los países
+- [C-MAPA-EN-MARCO](docs/candados/C-MAPA-EN-MARCO.md) · C-MAPA-EN-MARCO · En una página con código secreto, el mapa de Google va en un marco de dirección fija (26 dic 2026, hallazgo del revisor de calidad) — todos los países · web y servidor
 - [C-MAPA-GOOGLE-AL-MANEJAR](docs/candados/C-MAPA-GOOGLE-AL-MANEJAR.md) · C-MAPA-GOOGLE-AL-MANEJAR · Manejando, Driver muestra el mapa de Google con edificios en relieve y locales (21 dic 2026, orden de Richard) — todos los países · app Driver (Android y iPhone) · necesita app nueva de Driver
 - [C-MAPA-GOOGLE-EN-IPHONE](docs/candados/C-MAPA-GOOGLE-EN-IPHONE.md) · C-MAPA-GOOGLE-EN-IPHONE · El mapa de Google en iPhone queda listo detrás de una variable (26 dic 2026, Richard y Gerencia) — todos los países
 - [C-MAPA-GOOGLE-WEB-DRIVER](docs/candados/C-MAPA-GOOGLE-WEB-DRIVER.md) · C-MAPA-GOOGLE-WEB-DRIVER · Los mapas web de Divoox Driver usan la pieza de Google cuando hay puntos de Places y llave (Flex Fase 7, 13 nov 2026) — todos los países
@@ -938,6 +944,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-META-SDK-VUELVE](docs/candados/C-META-SDK-VUELVE.md) · C-META-SDK-VUELVE y C-META-ORIGEN-PLAY — el SDK de Meta vuelve a las apps y la instalación por un anuncio de Meta deja de contar como «directo» (1 dic 2026, orden de Gerencia) — todos los países · apps, servidor y web
 - [C-META-SOLO-PRODUCCION](docs/candados/C-META-SOLO-PRODUCCION.md) · C-META-SOLO-PRODUCCION — el navegador solo manda eventos reales a Meta desde producción (1 dic 2026) — todos los países · servidor, web y vistas previas
 - [C-METODO-PAGO-PANTALLA](docs/candados/C-METODO-PAGO-PANTALLA.md) · C-METODO-PAGO-PANTALLA (25 nov 2026) — Venezuela; sirve a todos los países
+- [C-METODOS-PAGO-POR-ZONA](docs/candados/C-METODOS-PAGO-POR-ZONA.md) · C-METODOS-PAGO-POR-ZONA · Una ciudad puede apagar una forma de pago de su país en los viajes (26 dic 2026, Richard por Gerencia) — todos los países
 - [C-MI-EQUIPO-A-LA-VISTA](docs/candados/C-MI-EQUIPO-A-LA-VISTA.md) · C-MI-EQUIPO-A-LA-VISTA · el Gerente encuentra «Mi equipo» de un toque (2 dic 2026, URGENTE por Gerencia: Rubén y Elensi, Gerentes de El Vigía, no lo encontraban) — todos los países · servidor y Driver (celular y web)
 - [C-MIEMBRO-UNICO](docs/candados/C-MIEMBRO-UNICO.md) · C-MIEMBRO-UNICO: una persona en un solo equipo, garantizado por la base (19 oct 2026)
 - [C-MINIMA-CON-AVISO](docs/candados/C-MINIMA-CON-AVISO.md) · C-MINIMA-CON-AVISO · la versión obligatoria sube con ocho horas de aviso y cuando la mitad ya actualizó (25 dic 2026, Richard por Gerencia) — todos los países · servidor (reloj «aviso_version») · Driver, Divoox y Merchant en Android
@@ -1067,6 +1074,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PAQUETE-MARGEN](docs/candados/C-PAQUETE-MARGEN.md) · C-PAQUETE-MARGEN · el peso se avisa antes de que frene una publicación (12 dic 2026) — todos los países · revisor de paquetes
 - [C-PAQUETE-TOPE](docs/candados/C-PAQUETE-TOPE.md) · C-PAQUETE-TOPE: el paquete del sitio no pasa de 120 MB (15 nov 2026) — todos los países
 - [C-PASAR-A-SALDO-CONFIRMA](docs/candados/C-PASAR-A-SALDO-CONFIRMA.md) · C-PASAR-A-SALDO-CONFIRMA · «Pasar a mi saldo» no se confunde con «Retirar» (9 dic 2026, Gerencia; caso José Guerrero, Guayana) — todos los países con saldo prepago · Driver
+- [C-PASE-DE-UN-USO](docs/candados/C-PASE-DE-UN-USO.md) · C-PASE-DE-UN-USO · Código QR de un solo uso para llevar la cuenta de prueba a un teléfono (26 dic 2026, Richard) — página de progreso, todos los países
 - [C-PASO-GUARDADO-ANTES](docs/candados/C-PASO-GUARDADO-ANTES.md) · C-PASO-GUARDADO-ANTES · el paso del viaje se guarda en el teléfono antes de salir a la red y el deslizador nunca pasa de 8 segundos «ocupado» (23 dic 2026, Gerencia, T6) — todos los países · Driver y servidor
 - [C-PASOS-DESLIZANDO](docs/candados/C-PASOS-DESLIZANDO.md) · C-PASOS-DESLIZANDO · Los pasos del trabajo en Driver se deslizan, no se tocan (paquete 12, 19 nov 2026) — todos los países
 - [C-PAUSA-POR-ESTADO](docs/candados/C-PAUSA-POR-ESTADO.md) · C-PAUSA-POR-ESTADO · el interruptor de cada estado en Configuración (16 dic 2026, Richard por Gerencia: «uno falla, quedan otros trabajando») — Venezuela · servidor y panel
@@ -1199,6 +1207,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-RECARGA-TARJETA-MINIMO](docs/candados/C-RECARGA-TARJETA-MINIMO.md) · C-RECARGA-TARJETA-MINIMO y C-RECARGA-TARJETA-ALOJADA — recargar el saldo con tarjeta, con mínimo propio y en la página del procesador (19 nov 2026) — Perú; el mínimo sirve a cualquier país
 - [C-RECARGO-NOCHE](docs/candados/C-RECARGO-NOCHE.md) · C-RECARGO-NOCHE · Tarifa nocturna por ciudad y servicio (Richard, 25 nov 2026; corregido tras la devolución del revisor) — Venezuela (El Vigía, Moto, +30 %) y cualquier ciudad que la encienda · servidor, panel, Docs; la línea en la app de clientes necesita app nueva
 - [C-RECHAZO-NO-SE-PIERDE](docs/candados/C-RECHAZO-NO-SE-PIERDE.md) · C-RECHAZO-NO-SE-PIERDE · si el servidor no acepta un paso guardado sin conexión, el conductor siempre se entera (23 dic 2026, dictamen del dueño de app-driver, Gerencia) — todos los países · Driver
+- [C-RECIBO-VIAJE](docs/candados/C-RECIBO-VIAJE.md) · C-RECIBO-VIAJE · El recibo de viaje que se entrega al pasajero: una sola pieza y solo si lo pide (25 dic 2026, pedido de los clientes, orden de Richard) — todos los países · servidor, web, Divoox y Driver
 - [C-RECIBOS-AVISOS](docs/candados/C-RECIBOS-AVISOS.md) · C-RECIBOS-AVISOS: cada aviso de campaña guarda su ticket y el reloj pide el recibo de entrega (6 dic 2026, apertura de Guayana) — todos los países
 - [C-RECOGER-MAPA](docs/candados/C-RECOGER-MAPA.md) · C-RECOGER-MAPA (29 oct 2026) — todos los países
 - [C-RECOGER-PUNTA-A-PUNTA](docs/candados/C-RECOGER-PUNTA-A-PUNTA.md) · C-RECOGER-PUNTA-A-PUNTA (2 nov 2026, BRE-7) — todos los países
@@ -1248,6 +1257,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-REGALO-ENCENDIDO-FIJO](docs/candados/C-REGALO-ENCENDIDO-FIJO.md) · C-REGALO-ENCENDIDO-FIJO · Apagar y volver a encender el regalo no deja fuera a nadie (11 dic 2026, Guayana) — todos los países · servidor
 - [C-REGALO-ESPERA](docs/candados/C-REGALO-ESPERA.md) · C-REGALO-ESPERA · «Te falta» dice primero lo que frena al conductor y que su regalo lo espera (30 nov 2026, prueba real de los 5 $) — todos los países · servidor y Driver
 - [C-REGALO-HEREDADO](docs/candados/C-REGALO-HEREDADO.md) · C-REGALO-HEREDADO · Un regalo ya acreditado en el saldo con la versión vieja no se cobra dos veces (18 nov 2026) — todos los países
+- [C-REGALO-LO-ENTREGA-EL-ROBOT](docs/candados/C-REGALO-LO-ENTREGA-EL-ROBOT.md) · C-REGALO-LO-ENTREGA-EL-ROBOT · el robot de cada hora entrega el regalo de arranque que quedó pendiente, en vez de solo avisar (26 dic 2026, Richard por Gerencia) — todos los países · servidor
 - [C-REGALO-RESCATE-8DIC](docs/candados/C-REGALO-RESCATE-8DIC.md) · C-REGALO-RESCATE-8DIC · quien confirmó el celular con el corte puesto recibe su bienvenida (10 dic 2026) — Venezuela
 - [C-REGALO-SE-COBRA-CON-GERENTE](docs/candados/C-REGALO-SE-COBRA-CON-GERENTE.md) · C-REGALO-SE-COBRA-CON-GERENTE · lo que cubrió el regalo de un viaje real se cobra con clave donde el Gerente (7 dic 2026) — todos los países
 - [C-REGALO-TODAS](docs/candados/C-REGALO-TODAS.md) · C-REGALO-TODAS · 5 USD para toda cuenta real de cliente y de conductor, con su tarjeta regalo (1 dic 2026, decisión de Richard por Gerencia) — todos los países · servidor, panel y apps
@@ -1511,6 +1521,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-TOPES-PAIS](docs/candados/C-TOPES-PAIS.md) · C-TOPES-PAIS: topes por país y moneda; un país incompleto no se enciende (19 oct 2026)
 - [C-TOPES-SALDO-MONEDA](docs/candados/C-TOPES-SALDO-MONEDA.md) · C-TOPES-SALDO-MONEDA — los topes de la carga de saldo a mano van en la moneda del país (19 nov 2026) — Perú
 - [C-TOQUE-ESTABLE](docs/candados/C-TOQUE-ESTABLE.md) · C-TOQUE-ESTABLE · lo que la persona toca mientras la app termina de leer algo no se pierde (3 dic 2026, corrida 47049581484, recorridos en inglés que fallaban a veces) — todos los países · Divoox (web y apps), compartido
+- [C-TOQUE-NO-SE-PIERDE](docs/candados/C-TOQUE-NO-SE-PIERDE.md) · C-TOQUE-NO-SE-PIERDE · El primer toque en el panel llega al botón que la persona tocó (26 dic 2026, Richard por Gerencia) — todos los países · panel de operaciones y todo panel que monte los avisos en vivo
 - [C-TRABADAS-AUTO](docs/candados/C-TRABADAS-AUTO.md) · C-TRABADAS-AUTO · Las cuentas trabadas se avisan y se siguen solas (11 dic 2026, orden de Richard vía Gerencia) — todos los países · servidor y panel
 - [C-TRABADAS-POR-TANDAS](docs/candados/C-TRABADAS-POR-TANDAS.md) · C-TRABADAS-POR-TANDAS · las cuentas trabadas repasan la regla cara por tandas (16 dic 2026, Gerencia, emergencia por base saturada) — todos los países · reloj
 - [C-TRAZO-AVISA](docs/candados/C-TRAZO-AVISA.md) · C-TRAZO-AVISA · El mapa del conductor sin línea por las calles queda anotado y avisa (26 dic 2026, Richard) — todos los países
@@ -1630,6 +1641,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-ZONA-MARACAY](docs/candados/C-ZONA-MARACAY.md) · C-ZONA-MARACAY · Maracay se abre como Valencia (8 dic 2026, Richard por Gerencia) — Venezuela
 - [C-ZONA-MUNICIPIO](docs/candados/C-ZONA-MUNICIPIO.md) · C-ZONA-MUNICIPIO · El municipio de cada zona: se elige o se escribe, se ve y filtra la lista (24 nov 2026) — todos los países · servidor y panel salen al publicar; las apps NO cambian
 - [C-ZONA-POR-PAIS](docs/candados/C-ZONA-POR-PAIS.md) · C-ZONA-POR-PAIS — una ciudad nueva nace con la moneda y la hora de su país (19 nov 2026) — todos los países
+- [C-ZONA-REAL-Y-PRUEBAS](docs/candados/C-ZONA-REAL-Y-PRUEBAS.md) · C-ZONA-REAL-Y-PRUEBAS · Una ciudad real y su zona de pruebas conviven en la misma área (26 dic 2026, Richard por Gerencia) — todos los países
 - [C-ZONA-SIN-PANICO-SIN-CONDUCTORES](docs/candados/C-ZONA-SIN-PANICO-SIN-CONDUCTORES.md) · C-ZONA-SIN-PANICO-SIN-CONDUCTORES — una zona que lo exige no recibe conductores sin su contacto de pánico (6 dic 2026, Richard por Gerencia) — todos los países, por zona
 - [C-ZONA-VALENCIA](docs/candados/C-ZONA-VALENCIA.md) · C-ZONA-VALENCIA — la zona de Valencia abierta por guion, idempotente, con su paso único de activación (6 dic 2026, Richard por Gerencia) — Venezuela
 - [C-ZONAS-1](docs/candados/C-ZONAS-1.md) · C-ZONAS-1 · Pueblo en pueblo: nunca se cruza de zona
