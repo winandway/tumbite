@@ -147,7 +147,7 @@ import { MiNivel } from './grandes/MiNivel';
 import { Seguridad } from './grandes/Seguridad';
 import { cargarAccesibilidad } from './grandes/accesibilidad';
 import { Camiones } from './camiones/Camiones';
-import { type DestinoCamiones, destinoDelAviso } from './camiones/logica';
+import { type DestinoCamiones, destinoDelAviso, esperaAlViaje } from './camiones/logica';
 import { FilaCamiones } from './camiones/FilaCamiones';
 import { useEntradaCamiones } from './camiones/useEntradaCamiones';
 import { HojaCargas } from './camiones/HojaCargas';
@@ -1314,6 +1314,8 @@ export function Inicio() {
       // C-CAMIONES-CLASIFICADOS: una carga nueva, un mensaje o un flete abre Camiones en ese caso.
       const camiones = destinoDelAviso(d);
       if (camiones) {
+        // En medio de un viaje, una carga nueva espera: le salta en la hoja al terminar.
+        if (viajeActivoRef.current && esperaAlViaje(camiones)) return;
         setDestinoCamiones((x) => ({ vez: x.vez + 1, destino: camiones }));
         setVista('camiones');
         return;

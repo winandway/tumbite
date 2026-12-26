@@ -17,6 +17,7 @@ import {
   cargasQueSaltan,
   conPrimera,
   destinoDelAviso,
+  esperaAlViaje,
   diaCorto,
   diaLargo,
   entradaDe,
@@ -369,5 +370,20 @@ describe('C-CAMIONES-CLASIFICADOS: dónde salta la hoja en Driver', () => {
     ])
       expect(llamada, x).toContain(x);
     expect(inicio).toMatch(/<HojaCargas\s+hoja=\{hojaCargas\}/);
+  });
+});
+
+describe('un aviso de carga tocado en medio de un viaje', () => {
+  it('una carga nueva espera a que termine el viaje; un mensaje o un flete sí se abre', () => {
+    const de = (tipo: string) => destinoDelAviso({ tipo, cargaId: 'c1', acuerdoId: 'a1' });
+    for (const tipo of ['camiones_carga', 'camiones_tomada', 'camiones_cambio'])
+      expect(esperaAlViaje(de(tipo)!)).toBe(true);
+    for (const tipo of [
+      'camiones_mensaje',
+      'camiones_acuerdo',
+      'camiones_atraso',
+      'camiones_saldo',
+    ])
+      expect(esperaAlViaje(de(tipo)!)).toBe(false);
   });
 });

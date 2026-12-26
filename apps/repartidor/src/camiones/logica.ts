@@ -299,6 +299,14 @@ export type DestinoCamiones = {
   faltaSaldo?: boolean;
 };
 
+/**
+ * Con un viaje en curso, tocar el aviso de una carga nueva NO abre Camiones encima del viaje: esa carga
+ * le salta sola en la hoja al terminar. Un mensaje, un acuerdo o un flete suyo sí se abre.
+ */
+export function esperaAlViaje(d: DestinoCamiones): boolean {
+  return d.seccion === 'cargas' && !d.chat;
+}
+
 /** Qué abre un aviso de Camiones tocado en el celular; `null` si el aviso es de otra cosa. */
 export function destinoDelAviso(d: Record<string, unknown>): DestinoCamiones | null {
   const id = (x: unknown) => (typeof x === 'string' && x ? x : undefined);
