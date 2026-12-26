@@ -14,6 +14,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-ACCESO-CON-CABECERA](docs/candados/C-ACCESO-CON-CABECERA.md) · C-ACCESO-CON-CABECERA · «Entrar» de Driver y Restaurants sigue en el color del arranque, con el logo blanco (26 nov 2026, Richard) — todos los países · apps (y su versión web)
 - [C-ACCESO-ENLACES-CENTRADOS](docs/candados/C-ACCESO-ENLACES-CENTRADOS.md) · C-ACCESO-ENLACES-CENTRADOS (13 nov 2026, Richard) — todos los países
 - [C-ACEPTAR-SOLO](docs/candados/C-ACEPTAR-SOLO.md) · C-ACEPTAR-SOLO (30 oct 2026) — todos los países
+- [C-ACTUALIZAR-COMO-LOS-GRANDES](docs/candados/C-ACTUALIZAR-COMO-LOS-GRANDES.md) · C-ACTUALIZAR-COMO-LOS-GRANDES · a quien está trabajando nunca se le corta por la versión (26 dic 2026, Richard por Gerencia) — todos los países · servidor, Driver, panel, paquete compartido
 - [C-ACTUALIZAR-OBLIGATORIO](docs/candados/C-ACTUALIZAR-OBLIGATORIO.md) · C-ACTUALIZAR-OBLIGATORIO · una Driver vieja no trabaja hasta actualizar (16 dic 2026, Richard por Gerencia) — todos los países · servidor, Driver Android, paquete compartido
 - [C-ACUERDO-FUNDADOR](docs/candados/C-ACUERDO-FUNDADOR.md) · C-ACUERDO-FUNDADOR · El acuerdo del Gerente de Zona no vence ni echa a nadie (1 dic 2026, orden directa de Richard) — todos los países
 - [C-AGENTE-CODIGO-WHATSAPP](docs/candados/C-AGENTE-CODIGO-WHATSAPP.md) · C-AGENTE-CODIGO-WHATSAPP y C-AGENTE-INSTALABLE · El agente entra con código por WhatsApp e instala su panel en el celular (30 nov 2026, Gerencia, entrega de la venta de saldo) — todos los países · servidor y panel

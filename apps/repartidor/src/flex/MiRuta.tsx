@@ -51,6 +51,7 @@ import {
   Boton as BotonBase,
   C,
   FOTO_EVIDENCIA,
+  fijarCierreAbierto,
   Icono,
   MontoEnMano,
   e,
@@ -1941,6 +1942,11 @@ function EfectivoEnMano({ t, idioma, ruta }: { t: Textos; idioma: Idioma; ruta: 
 }
 
 function ResumenRuta({ t, idioma, ruta }: { t: Textos; idioma: Idioma; ruta: Ruta }) {
+  // C-ACTUALIZAR-COMO-LOS-GRANDES: mientras ve su resumen y su pago, nada de actualizar encima.
+  useEffect(() => {
+    fijarCierreAbierto('ruta', true);
+    return () => fijarCierreAbierto('ruta', false);
+  }, []);
   const bien = ruta.estado === 'completada';
   const inicio = ruta.iniciadaEn ? fecha(ruta.iniciadaEn).getTime() : NaN;
   const fin = ruta.cerradaEn ? fecha(ruta.cerradaEn).getTime() : NaN;

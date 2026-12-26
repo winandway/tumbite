@@ -105,3 +105,8 @@ que hay una nueva actualización. Después de 3 descargas debe de forzar a todo 
 La «última» sigue subiendo al instante. La «mínima» ya no sube en la misma pasada: queda pendiente
 ocho horas y sube solo si la mitad de quienes usan la app ya actualizó. Ver
 `docs/candados/C-MINIMA-CON-AVISO.md`.
+
+## 26 dic 2026: la mínima se exige solo en la puerta (C-ACTUALIZAR-COMO-LOS-GRANDES)
+
+La mínima que sube el reloj es de rutina: no le quita ofertas a un conductor conectado. El reloj nunca
+marca la crítica. Ver `docs/candados/C-ACTUALIZAR-COMO-LOS-GRANDES.md`.
