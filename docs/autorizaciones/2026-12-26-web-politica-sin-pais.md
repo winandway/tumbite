@@ -5,7 +5,7 @@ Tipo: normal
 Autor: desarrollo de Camila (sesión fase-camila-android-sin-permiso-26dic)
 Ordenó: Richard
 Cita: «autorizo romper el congelamiento de web y de camila para quitar el país y la tecnología de la línea del chat de ayuda» (26 dic 2026, hacia las 15:17 UTC). Regla permanente: «esto no se tiene que poner en los contratos. Y que quede como una regla… podría tardar yo 3 días con una API, cambiarla 4 días otra» y «Esa parte de lo de China tiene que quitarlo… las APIs cambian» (26 dic 2026). Escritas por Richard; las transmitió Gerencia textuales.
-Commit: 1fcac60783cc40d6ea5b4a661b9e86c74a796556, 58ba66e8d10e0f6bc0c806747be16dbdd90256d0
+Commit: 1fcac60783cc40d6ea5b4a661b9e86c74a796556, 58ba66e8d10e0f6bc0c806747be16dbdd90256d0, 15f13a7aa77aa8e2f4c912f89fb05ceb79f4dcc0
 
 ## Qué se cambia
 
@@ -28,7 +28,6 @@ La segunda parte la decidió Gerencia el 26 dic 2026 (no es cita de Richard): «
 - Es un texto legal público y ahora dice menos: ya no nombra el país. El iPhone no cambia aquí.
 - La política es más franca: dice sin suavizarlo que el proveedor puede usar lo que recibe, también las fotos de verificación, para mejorar su servicio.
 - El permiso de las fotos del catálogo todavía dice «Solo se usa en ese momento»; se corrige en la rama de comercios.
-- Consulta legal pendiente sobre transferencias internacionales de datos; el detalle está fuera del repositorio, con Gerencia.
 - La política y el servidor van en el mismo tren. Describe la línea de Android antes de que la app que la trae esté en Google Play, y lo dice: las versiones sin línea siguen la regla de antes.
 
 ## Cómo se vuelve atrás
