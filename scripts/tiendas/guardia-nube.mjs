@@ -64,6 +64,13 @@ export function autorizarCompilacion({ donde, app, plataforma, perfil, argumento
  * mapa (queda el texto de relleno en el manifiesto) y SIN avisos al celular: pasó el 18 nov con las
  * primeras compilaciones locales. Se leen de ~/.config/tumbite y, si falta alguno, NO se compila.
  */
+export function llaveMapaIphone(dir) {
+  const archivo = join(dir, 'google-maps-ios-key');
+  if (!existsSync(archivo)) return {};
+  const llave = readFileSync(archivo, 'utf8').trim();
+  return llave ? { GOOGLE_MAPS_IOS_KEY: llave } : {};
+}
+
 export function entornoLocal(base = process.env) {
   const dir = base.DIVOOX_CONFIG_DIR ?? join(homedir(), '.config', 'tumbite');
   const servicios = join(dir, 'google-services.json');
@@ -81,6 +88,10 @@ export function entornoLocal(base = process.env) {
     EXPO_TOKEN: readFileSync(join(dir, 'expo-token'), 'utf8').trim(),
     GOOGLE_SERVICES_JSON: servicios,
     GOOGLE_MAPS_ANDROID_KEY: mapa,
+    // C-MAPA-GOOGLE-EN-IPHONE: opcional. El día que exista ~/.config/tumbite/google-maps-ios-key (la
+    // llave de «Maps SDK for iOS», que crea Richard), las compilaciones de iPhone salen con el mapa
+    // de Google. Sin el archivo no cambia nada: el iPhone sigue con el mapa de Apple.
+    ...llaveMapaIphone(dir),
     // C-META-MEDICION: el token de cliente del SDK de Meta (Divoox y Driver). Opcional: sin él la app
     // compila igual, pero no mide los anuncios (plugins/meta-sdk-android.js lo avisa).
     ...tokenClienteMeta(base),
