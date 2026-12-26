@@ -15,11 +15,13 @@ import { audioDePrueba, conDuracion } from './pruebas/audios';
 import {
   GLOSARIO,
   MAX_AUDIO_MS,
+  MOTOR_DE_FABRICA,
   MOTORES_ESCUCHA,
   TOPE_ESCUCHA_DIARIO_MICRO,
   costoEscuchaMicro,
   tramosDeFichas,
   transcribir,
+  usarMotorEscucha,
 } from './transcriptor';
 import type { Env } from '../../env';
 
@@ -157,8 +159,43 @@ describe('C-CAMILA-ESCUCHA: cada fallo se distingue y se le dice a la persona', 
   const unaRespuesta = async (s: Awaited<ReturnType<typeof escenario>>) =>
     (await s.hilo()).filter((x) => x.autor === 'camila').map((x) => x.texto);
 
-  it('APAGADO (sin motor): el audio se baja y se mide igual, no se transcribe y se dice la verdad', async () => {
+  it('DE FÁBRICA: sin ningún ajuste escucha con el motor del proveedor del texto, con su misma llave', async () => {
     const s = await escenario();
+    simularMeta(VOZ);
+    const usados: string[] = [];
+    usarMotorEscucha(async (_env, m) => {
+      usados.push(m.url);
+      // Este motor solo devuelve el texto: sin tramos ni confianza.
+      return {
+        texto: 'No me cae la carrera desde ayer.',
+        idioma: null,
+        duracionMs: 6_700,
+        segmentos: [],
+      };
+    });
+    modelo('Vamos a revisarlo.');
+    await s.entra([nota('wamid.voz')]);
+    expect(usados).toEqual([MOTORES_ESCUCHA[MOTOR_DE_FABRICA].url]);
+    expect(MOTORES_ESCUCHA[MOTOR_DE_FABRICA].llave).toBe('DEEPSEEK_API_KEY');
+    expect((await s.hilo())[0]!.texto).toBe('No me cae la carrera desde ayer.');
+    const [fila] = await s.medios();
+    expect(fila).toMatchObject({ estado: 'transcrito', motor: MOTOR_DE_FABRICA, dudosos: 0 });
+    // Precio de lista por minuto, hacia arriba: nunca cero.
+    expect(fila!.microdolares).toBeGreaterThan(150);
+    expect(fila!.microdolares).toBeLessThan(400);
+  });
+
+  it('DE FÁBRICA: lo que ese motor no recibe (más de dos minutos) no se le manda', async () => {
+    const s = await escenario();
+    simularMeta({ 'media-largo': { bytes: conDuracion(VOZ['media-voz'].bytes, 150) } });
+    const oido = motor(() => dijo('no'));
+    await s.entra([nota('wamid.b', 'media-largo')]);
+    expect(oido).toHaveLength(0);
+    expect((await s.medios())[0]).toMatchObject({ estado: 'muy_largo' });
+  });
+
+  it('APAGADO (el ajuste lo apaga): el audio se baja y se mide igual, no se transcribe y se dice la verdad', async () => {
+    const s = await escenario({ CAMILA_ESCUCHA_MOTOR: 'apagado' });
     const meta = simularMeta(VOZ);
     const oido = motor(() => dijo('no debería llegar aquí'));
     await s.entra([nota('wamid.voz')]);

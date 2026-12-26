@@ -1178,4 +1178,13 @@ describe('C-BORRADO-RECARGAS: la compra de saldo en la política y en borrar cue
     expect(BORRAR_CUENTA.es.actualizado).toBe('Actualizado: 23 de diciembre de 2026');
     expect(BORRAR_CUENTA.en.actualizado).toBe('Last updated: December 23, 2026');
   });
+
+  it('C-CAMILA-ESCUCHA: la política dice que los audios se pasan a texto con un proveedor de IA, sin nombrarlo', () => {
+    const es = JSON.stringify(PRIVACIDAD.es);
+    const en = JSON.stringify(PRIVACIDAD.en);
+    expect(es).toContain('Notas de voz y audios por WhatsApp');
+    expect(es).toContain('No guardamos el archivo de audio');
+    expect(en).toContain('Voice notes and audio on WhatsApp');
+    expect(en).toContain('We do not keep the audio file');
+  });
 });

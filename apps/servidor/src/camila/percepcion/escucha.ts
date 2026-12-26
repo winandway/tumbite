@@ -256,8 +256,12 @@ export async function escucharAudio(
 
   const encendido = motorEncendido(env);
   if (!encendido) return fin({ ...medido, estado: 'apagado' });
+  // Un formato que este motor no recibe no se le manda (no se paga un rechazo seguro).
+  if (!encendido.motor.formatos.includes(mirado.formato))
+    return fin({ ...medido, estado: 'formato', detalle: `motor:${mirado.formato}` });
   const cobrar = duracionParaCobrar(mirado.duracionMs, bajada.bytes.byteLength);
-  if (cobrar > MAX_AUDIO_MS) return fin({ ...medido, estado: 'muy_largo' });
+  if (cobrar > Math.min(MAX_AUDIO_MS, encendido.motor.maxMs ?? MAX_AUDIO_MS))
+    return fin({ ...medido, estado: 'muy_largo' });
   const micro = costoEscuchaMicro(encendido.motor, cobrar);
   const uso = await usoDeHoy(db, persona.id);
   if (uso.micro + micro > TOPE_ESCUCHA_DIARIO_MICRO || uso.suyos >= MAX_AUDIOS_PERSONA_DIA)

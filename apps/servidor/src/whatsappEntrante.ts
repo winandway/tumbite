@@ -12,7 +12,6 @@ import { formatoDeChat } from './camila/formatoChat';
 import { bajarMediaWhatsapp } from './whatsappMedia';
 import { recibirMensaje } from './camila/cerebro';
 import { escucharAudio } from './camila/percepcion/escucha';
-import { mirarImagen } from './camila/percepcion/vista';
 import { pideSinIa } from './camila/atencionPersonas';
 import { atenderPedidoSinIa, pedidoPasadoElTope } from './camila/pedidoSinIa';
 import { esRespuestaAutomatica, soloEmojis } from './camila/frecuentes';
@@ -461,13 +460,7 @@ async function uno(env: Env, db: D1Database, m: MensajeMeta): Promise<ResultadoE
     // C-CAMILA-ESCUCHA: la nota de voz se baja y se transcribe; lo que dijo entra al hilo como su
     // mensaje (y se junta con sus otros textos). Si no se pudo, queda la marca y Camila le dice por qué.
     const oido = tipo === 'audio' ? await escucharAudio(env, db, persona, idArchivo) : null;
-    // C-CAMILA-VISTA: la foto de soporte se baja y se lee; lo que se ve entra al hilo junto con su pie.
-    // Si en el pie pidió que no se usen sus datos con IA, la foto no sale a ningún modelo.
-    const visto =
-      tipo === 'image' && !pideSinIa(texto)
-        ? await mirarImagen(env, db, persona, idArchivo, m.image?.caption ?? '')
-        : null;
-    await recibirMensaje(env, db, persona, 'whatsapp', oido?.texto ?? visto?.texto ?? texto, {
+    await recibirMensaje(env, db, persona, 'whatsapp', oido?.texto ?? texto, {
       medioWa:
         tipo && idArchivo && /^[A-Za-z0-9_-]{1,80}$/.test(idArchivo)
           ? { tipo, id: idArchivo }

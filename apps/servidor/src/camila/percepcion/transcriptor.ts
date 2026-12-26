@@ -6,8 +6,10 @@ import { ARCHIVO_DE, type FormatoAudio } from './formatoAudio';
  * C-CAMILA-ESCUCHA (26 dic 2026, encargo de Richard, sección 4) — todos los países.
  *
  * El motor que pasa un audio a texto es INTERCAMBIABLE y su lista es CERRADA: solo corre una entrada de
- * MOTORES_ESCUCHA, la que diga el ajuste del servidor, y solo si tiene su llave. Sin ajuste o sin llave
- * no se transcribe nada (el audio se recibe, se baja y se mide igual: eso no cuesta).
+ * MOTORES_ESCUCHA y solo si tiene su llave. Por decisión de Gerencia (26 dic 2026) el motor de fábrica es
+ * el del mismo proveedor que ya contesta el texto de Camila, con su misma llave prepago: no hace falta
+ * otra cuenta. El ajuste CAMILA_ESCUCHA_MOTOR lo apaga («apagado») o elige otro de la lista. Sin llave no
+ * se transcribe nada (el audio se recibe, se baja y se mide igual: eso no cuesta).
  *
  * Costo con tope EN CÓDIGO: cada entrada lleva su precio por minuto (leído en la página oficial el día
  * que se anotó) y nada se manda si
@@ -16,16 +18,25 @@ import { ARCHIVO_DE, type FormatoAudio } from './formatoAudio';
  * Lo que sale de aquí nunca nombra al motor ante la persona: es un dato interno del panel.
  */
 export type MotorEscucha = {
-  /** Dirección completa de la ruta de transcripción (forma multipart «audio/transcriptions»). */
+  /** Dirección completa de la ruta de transcripción. */
   url: string;
+  /** `transcripciones`: multipart con modelo, glosario y confianza. `simple`: solo el archivo. */
+  forma: 'transcripciones' | 'simple';
   modelo: string;
+  /** Con qué llave del servidor se paga. */
+  llave: 'DEEPSEEK_API_KEY' | 'CAMILA_ESCUCHA_LLAVE';
+  /** Los formatos que el motor recibe; otro formato no se le manda. */
+  formatos: readonly FormatoAudio[];
+  /** Lo más largo que recibe, si es menos que MAX_AUDIO_MS. */
+  maxMs?: number;
   /** Millonésimas de dólar por minuto de audio. */
   microPorMinuto: number;
   /**
    * Cómo dice el motor qué tan seguro está, que es lo que permite marcar lo dudoso:
-   * `fichas` = probabilidad de cada ficha de texto; `segmentos` = promedio por tramo (Whisper).
+   * `fichas` = probabilidad de cada ficha de texto; `segmentos` = promedio por tramo (Whisper);
+   * `ninguna` = el motor solo devuelve el texto, así que NO se puede marcar lo que se oyó mal.
    */
-  confianza: 'fichas' | 'segmentos';
+  confianza: 'fichas' | 'segmentos' | 'ninguna';
 };
 
 /**
@@ -33,11 +44,38 @@ export type MotorEscucha = {
  * docs/investigaciones-rea/2026-12-26-camila-audios.md). Las dos cuentas son prepago y están en la lista
  * cerrada de proveedores que Gerencia aprobó ese día. Si un precio sube, se cambia aquí.
  */
+const TODOS: readonly FormatoAudio[] = [
+  'ogg-opus',
+  'ogg',
+  'mp3',
+  'mp4',
+  'aac',
+  'amr',
+  'wav',
+  'webm',
+];
 export const MOTORES_ESCUCHA = {
+  // El de fábrica. 0,116 USD por hora de audio a precio de lista (unos 0,0019 USD por minuto; hoy tiene
+  // una rebaja temporal a la mitad, que no se cuenta). Recibe solo Ogg Opus (la nota de voz de WhatsApp)
+  // y WAV, hasta 120 segundos y 8 megas. Detecta el idioma solo y devuelve solo el texto: no dice qué
+  // tan seguro está, así que con este motor no hay fragmentos dudosos marcados.
+  'voz-del-texto': {
+    url: 'https://api.deepseek.com/v1/tools/asr',
+    forma: 'simple',
+    modelo: '',
+    llave: 'DEEPSEEK_API_KEY',
+    formatos: ['ogg-opus', 'wav'],
+    maxMs: 120_000,
+    microPorMinuto: 1_934,
+    confianza: 'ninguna',
+  },
   // 0,0045 USD por minuto. Recibe OGG/Opus directo, hasta 25 MB; no guarda el audio ni entrena con él.
   'transcribe-principal': {
     url: 'https://api.openai.com/v1/audio/transcriptions',
+    forma: 'transcripciones',
     modelo: 'gpt-transcribe',
+    llave: 'CAMILA_ESCUCHA_LLAVE',
+    formatos: TODOS,
     microPorMinuto: 4_500,
     confianza: 'fichas',
   },
@@ -45,7 +83,10 @@ export const MOTORES_ESCUCHA = {
   // confianza por tramo: no se enciende sin probarlo antes con los audios sintéticos.
   'whisper-turbo-economico': {
     url: 'https://api.deepinfra.com/v1/openai/audio/transcriptions',
+    forma: 'transcripciones',
     modelo: 'openai/whisper-large-v3-turbo',
+    llave: 'CAMILA_ESCUCHA_LLAVE',
+    formatos: TODOS,
     microPorMinuto: 200,
     confianza: 'segmentos',
   },
@@ -62,11 +103,19 @@ const MS_POR_MEGA_SIN_DURACION = 8 * 60_000;
 export const esMotorEscucha = (id: string | undefined): id is IdMotorEscucha =>
   Boolean(id) && Object.hasOwn(MOTORES_ESCUCHA, id ?? '');
 
-/** El motor encendido en este servidor, o null (apagado: sin ajuste, ajuste fuera de la lista o sin llave). */
+/** El motor de fábrica: el del proveedor que ya contesta el texto, con su misma llave. */
+export const MOTOR_DE_FABRICA: IdMotorEscucha = 'voz-del-texto';
+
+/**
+ * El motor encendido en este servidor, o null. Apagado: el ajuste dice «apagado» o nombra algo fuera de
+ * la lista, o falta la llave de ese motor.
+ */
 export function motorEncendido(env: Env): { id: IdMotorEscucha; motor: MotorEscucha } | null {
-  const id = env.CAMILA_ESCUCHA_MOTOR;
-  if (!esMotorEscucha(id) || !env.CAMILA_ESCUCHA_LLAVE) return null;
-  return { id, motor: MOTORES_ESCUCHA[id] };
+  const id = env.CAMILA_ESCUCHA_MOTOR || MOTOR_DE_FABRICA;
+  if (!esMotorEscucha(id)) return null;
+  const motor: MotorEscucha = MOTORES_ESCUCHA[id];
+  if (!env[motor.llave]) return null;
+  return { id, motor };
 }
 
 /** Cuánto dura para la cuenta: lo que dice el archivo o, si no lo dice, un techo por su peso. */
@@ -163,16 +212,18 @@ async function llamarMotor(
   const archivo = ARCHIVO_DE[p.formato];
   const cuerpo = new FormData();
   cuerpo.append('file', new Blob([p.bytes], { type: archivo.mime }), archivo.nombre);
-  cuerpo.append('model', motor.modelo);
-  cuerpo.append('temperature', '0');
-  cuerpo.append('prompt', GLOSARIO[p.idioma]);
-  if (motor.confianza === 'fichas') {
-    cuerpo.append('response_format', 'json');
-    cuerpo.append('include[]', 'logprobs');
-  } else cuerpo.append('response_format', 'verbose_json');
+  if (motor.forma === 'transcripciones') {
+    cuerpo.append('model', motor.modelo);
+    cuerpo.append('temperature', '0');
+    cuerpo.append('prompt', GLOSARIO[p.idioma]);
+    if (motor.confianza === 'fichas') {
+      cuerpo.append('response_format', 'json');
+      cuerpo.append('include[]', 'logprobs');
+    } else cuerpo.append('response_format', 'verbose_json');
+  }
   const res = await fetch(motor.url, {
     method: 'POST',
-    headers: { authorization: `Bearer ${env.CAMILA_ESCUCHA_LLAVE ?? ''}` },
+    headers: { authorization: `Bearer ${env[motor.llave] ?? ''}` },
     body: cuerpo,
     redirect: 'error',
     signal: AbortSignal.timeout(25_000),
@@ -183,6 +234,7 @@ async function llamarMotor(
     language?: unknown;
     languages?: unknown;
     duration?: unknown;
+    duration_ms?: unknown;
     logprobs?: unknown;
     segments?: {
       text?: unknown;
@@ -193,18 +245,20 @@ async function llamarMotor(
   };
   const duracion = numero(d.duration);
   const segmentos: Segmento[] =
-    motor.confianza === 'fichas'
-      ? tramosDeFichas(Array.isArray(d.logprobs) ? (d.logprobs as Ficha[]) : [])
-      : (Array.isArray(d.segments) ? d.segments : []).map((s) => ({
-          texto: typeof s.text === 'string' ? s.text : '',
-          logprob: numero(s.avg_logprob),
-          sinVoz: numero(s.no_speech_prob),
-          compresion: numero(s.compression_ratio),
-        }));
+    motor.confianza === 'ninguna'
+      ? []
+      : motor.confianza === 'fichas'
+        ? tramosDeFichas(Array.isArray(d.logprobs) ? (d.logprobs as Ficha[]) : [])
+        : (Array.isArray(d.segments) ? d.segments : []).map((s) => ({
+            texto: typeof s.text === 'string' ? s.text : '',
+            logprob: numero(s.avg_logprob),
+            sinVoz: numero(s.no_speech_prob),
+            compresion: numero(s.compression_ratio),
+          }));
   return {
     texto: typeof d.text === 'string' ? d.text : '',
     idioma: primerIdioma(d.languages) ?? primerIdioma(d.language),
-    duracionMs: duracion === null ? null : Math.round(duracion * 1000),
+    duracionMs: numero(d.duration_ms) ?? (duracion === null ? null : Math.round(duracion * 1000)),
     segmentos,
   };
 }
