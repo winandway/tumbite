@@ -1,3 +1,4 @@
+2026-12-26 · desarrollador · C-METODOS-PAGO-POR-ZONA: una ciudad puede apagar una forma de pago de su país en los viajes (interruptor en Zonas), por orden de Richard vía Gerencia para Carro en Novi · ok · rama fase-metodos-pago-por-zona-26dic
 2026-12-25 · revisor de calidad · revisé C-COMERCIOS-DEL-GERENTE (pestaña Comercios del Gerente) · DEVUELTO por dos textos de pantalla; corregidos junto con el orden del corte, el testid repetido y la descripción del permiso de contacto · ok · 12 archivos
 2026-12-25 · revisor de calidad · revisé fase-minima-con-aviso-25dic · APROBADO (ok) · d0cf081f581
 2026-12-25 · revisor de calidad · revisé fase-pedido-aprobar-y-quitar-pausa-25dic, cuarta mirada: VISTO BUENO · ok · a6f8e75d18c

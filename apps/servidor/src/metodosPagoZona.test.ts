@@ -90,7 +90,7 @@ describe('C-METODOS-PAGO-POR-ZONA', () => {
       { cotizacionId: cot.id, metodoPago: 'efectivo' },
       cliente.token,
     );
-    expect(enEfectivo.estado, JSON.stringify(enEfectivo.datos)).toBe(200);
+    expect(enEfectivo.estado, JSON.stringify(enEfectivo.datos)).toBe(201);
   });
 
   it('nunca queda sin ninguna, no suma una que su país no tiene, y se vuelve a encender', async () => {

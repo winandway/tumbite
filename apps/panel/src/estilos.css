@@ -11283,3 +11283,12 @@ a.boton:active,
     opacity: 0.8;
   }
 }
+
+/* C-METODOS-PAGO-POR-ZONA: una fila por forma de pago, con su interruptor. */
+.metodos-pago-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 360px;
+}
