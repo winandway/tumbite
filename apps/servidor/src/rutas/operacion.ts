@@ -4076,9 +4076,7 @@ operacion.post('/repartidor/pedidos/:id/entregado', async (c) => {
  * repartidor haya abierto la app. Sin secreto configurado, la ruta no existe para nadie.
  */
 operacion.post('/reloj', async (c) => {
-  const secreto = c.env.RELOJ_SECRETO;
-  const dado = c.req.header('x-reloj-secreto') ?? '';
-  if (!secreto || dado.length !== secreto.length || !(await igualesSeguro(dado, secreto)))
+  if (!(await traeSecretoReloj(c.req.header('x-reloj-secreto'), c.env.RELOJ_SECRETO)))
     throw new ErrorDatos('No encontrado.', undefined, 404);
   if (relojEnPausa(c.req.url)) return c.json({ ok: true, pausado: true });
   // C-ESTADO-MEDIDO: el reloj de producción (desde fuera) trae lo que vieron sus sondas de la web.
@@ -5310,6 +5308,18 @@ export function pesadasDeLaVuelta(
       .filter(([, [ms, filas]]) => ms >= PESADA_MS || filas >= PESADA_FILAS)
       .sort((a, b) => b[1][0] - a[1][0]),
   );
+}
+
+/**
+ * ¿La petición trae el secreto del reloj? En tiempo constante; sin secreto configurado, nunca. Lo usan
+ * /datos/reloj y el detalle interno de /datos/salud (C-SALUD-CAUSA-CON-SECRETO).
+ */
+export async function traeSecretoReloj(
+  dado: string | undefined,
+  secreto: string | undefined,
+): Promise<boolean> {
+  if (!secreto || !dado || dado.length !== secreto.length) return false;
+  return igualesSeguro(dado, secreto);
 }
 
 async function igualesSeguro(a: string, b: string): Promise<boolean> {

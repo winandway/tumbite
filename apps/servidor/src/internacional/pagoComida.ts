@@ -1198,6 +1198,17 @@ export async function vistaDePedido(db: D1Database, pedidoId: string, rol: RolVi
   return f ? vistaPagoComida(f, rol) : null;
 }
 
+/** Los tres atascos de la pieza `pagoComida`, como lista: la salud los cuenta y su causa los nombra. */
+export const SQL_PAGOS_COMIDA_ATASCADOS = {
+  porPagarVencidos:
+    "SELECT pedido_id AS pedido, vence_en AS desde FROM pagos_comida WHERE estado = 'por_pagar' AND vence_en <= datetime('now', '-10 minutes')",
+  reportadosSinRespuesta:
+    "SELECT pedido_id AS pedido, reportado_en AS desde FROM pagos_comida WHERE estado = 'reportado' AND reportado_en <= datetime('now', '-30 minutes')",
+  esperandoConductor: `SELECT pc.pedido_id AS pedido, p.aceptado_en AS desde FROM pagos_comida pc CROSS JOIN pedidos p ON p.id = pc.pedido_id
+           WHERE pc.estado = 'esperando_conductor' AND p.estado IN ('aceptado', 'listo')
+             AND p.aceptado_en <= datetime('now', '-60 minutes')`,
+};
+
 /**
  * C-COMIDA-PAGO-RESTAURANTE: pieza `pagoComida` de /datos/salud. Rojo si algún pago quedó atascado
  * (el vigilante no lo cerró): por pagar y vencido hace más de 10 minutos, reportado sin respuesta hace
@@ -1208,11 +1219,9 @@ export async function saludPagoComida(db: D1Database): Promise<'ok' | 'error'> {
   const f = await db
     .prepare(
       `SELECT
-         (SELECT COUNT(*) FROM pagos_comida WHERE estado = 'por_pagar' AND vence_en <= datetime('now', '-10 minutes'))
-       + (SELECT COUNT(*) FROM pagos_comida WHERE estado = 'reportado' AND reportado_en <= datetime('now', '-30 minutes'))
-       + (SELECT COUNT(*) FROM pagos_comida pc CROSS JOIN pedidos p ON p.id = pc.pedido_id
-           WHERE pc.estado = 'esperando_conductor' AND p.estado IN ('aceptado', 'listo')
-             AND p.aceptado_en <= datetime('now', '-60 minutes')) AS n`,
+         (SELECT COUNT(*) FROM (${SQL_PAGOS_COMIDA_ATASCADOS.porPagarVencidos}))
+       + (SELECT COUNT(*) FROM (${SQL_PAGOS_COMIDA_ATASCADOS.reportadosSinRespuesta}))
+       + (SELECT COUNT(*) FROM (${SQL_PAGOS_COMIDA_ATASCADOS.esperandoConductor})) AS n`,
     )
     .first<{ n: number }>();
   return Number(f?.n ?? 0) > 0 ? 'error' : 'ok';
