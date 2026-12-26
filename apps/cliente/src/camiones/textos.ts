@@ -56,6 +56,7 @@ const ES = {
   siDesconectado:
     'Le llega un aviso al conductor. Cuando se conecte, acuerdan el precio por el chat.',
   avisarle: 'Avisarle que lo necesito',
+  pedirEste: 'Pedir este camión',
   // Publicar
   publicarTitulo: 'Publicar mi carga',
   queNecesitas: '¿Qué necesitas llevar?',
@@ -84,12 +85,17 @@ const ES = {
   siCambias: 'Los camiones que ya te contestaron se enteran del cambio y revisan su precio.',
   // La carga publicada
   tuCarga: 'Tu carga',
-  avisados: (n: number, ciudad: string) =>
+  // «de {ciudad}» solo cuando TODOS son de esa ciudad: con camiones cercanos o del destino, sin ciudad.
+  avisados: (n: number, ciudad: string, fuera = 0) =>
     n === 0
       ? `Listo, tu carga quedó publicada en ${ciudad}`
-      : n === 1
-        ? `Listo, le avisamos a 1 camión de ${ciudad}`
-        : `Listo, les avisamos a ${n} camiones de ${ciudad}`,
+      : fuera > 0
+        ? n === 1
+          ? 'Listo, le avisamos a 1 camión'
+          : `Listo, les avisamos a ${n} camiones`
+        : n === 1
+          ? `Listo, le avisamos a 1 camión de ${ciudad}`
+          : `Listo, les avisamos a ${n} camiones de ${ciudad}`,
   cuandoContesten: 'Te avisamos cuando contesten',
   cuandoContestenSub:
     'No tienes que quedarte en esta pantalla. Cada respuesta te llega como un aviso al celular.',
@@ -260,6 +266,7 @@ const EN: typeof ES = {
   siDesconectado:
     'The driver gets a notification. Once they’re online, you agree on the price in the chat.',
   avisarle: 'Let them know I need it',
+  pedirEste: 'Request this truck',
   publicarTitulo: 'Post my load',
   queNecesitas: 'What do you need to haul?',
   queLlevas: 'What you’re hauling',
@@ -285,12 +292,16 @@ const EN: typeof ES = {
   guardarCambios: 'Save changes',
   siCambias: 'Trucks that already replied hear about the change and check their price.',
   tuCarga: 'Your load',
-  avisados: (n: number, ciudad: string) =>
+  avisados: (n: number, ciudad: string, fuera = 0) =>
     n === 0
       ? `Done, your load is posted in ${ciudad}`
-      : n === 1
-        ? `Done, we notified 1 truck in ${ciudad}`
-        : `Done, we notified ${n} trucks in ${ciudad}`,
+      : fuera > 0
+        ? n === 1
+          ? 'Done, we notified 1 truck'
+          : `Done, we notified ${n} trucks`
+        : n === 1
+          ? `Done, we notified 1 truck in ${ciudad}`
+          : `Done, we notified ${n} trucks in ${ciudad}`,
   cuandoContesten: 'We’ll let you know when they reply',
   cuandoContestenSub:
     'You don’t have to stay on this screen. Every reply reaches your phone as a notification.',

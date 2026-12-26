@@ -54,7 +54,9 @@ export function PantallaCamion() {
       pie={
         camion ? (
           <Boton
-            texto={t.avisarle}
+            // Conectado: «Pedir este camión», como en el diseño aprobado. Le llega el pedido a ESE camión
+            // (aviso y notificación) y se acuerda el precio por el chat. No pasa por el despacho de Carga.
+            texto={camion.conectado ? t.pedirEste : t.avisarle}
             alTocar={() =>
               router.push({
                 pathname: '/haul/new',

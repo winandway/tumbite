@@ -320,7 +320,7 @@ export function PantallaCarga() {
                     ? enLinea
                       ? t.seConecto(esperaAUno.camion.conductor)
                       : t.leAvisamos(esperaAUno.camion.conductor)
-                    : t.avisados(g.avisados, g.ciudad)
+                    : t.avisados(g.avisados, g.ciudad, g.avisadosFuera ?? 0)
                 }
               />
               {corregida ? (

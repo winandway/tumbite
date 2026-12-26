@@ -3,7 +3,6 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   AVISO_CELULAR,
-  FRASE_PAGO,
   LINEA_RESPALDO,
   MARCA_VERIFICADO,
   PASOS_CAMION,
@@ -264,7 +263,6 @@ const APP = new Map<string, string[]>([
       t.entregadaEn(A),
       t.precioCon('Luis'),
       '$180.00',
-      FRASE_PAGO.es,
       t.pagaPor,
       t.banco,
       'Banco de ejemplo',
@@ -351,7 +349,7 @@ describe('C-CAMIONES-DISENO-APROBADO · las piezas de cada pantalla, en su orden
       '<TarjetaConductor',
       't.siDesconectado',
     ]);
-    expect(f).toContain('texto={t.avisarle}');
+    expect(f).toContain('texto={camion.conectado ? t.pedirEste : t.avisarle}');
   });
 
   it('publicar: cuatro datos, el peso opcional y a quién le llega', () => {

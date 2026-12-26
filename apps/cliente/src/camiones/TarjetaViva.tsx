@@ -4,7 +4,6 @@ import { router } from 'expo-router';
 import {
   type AcuerdoDeCamion,
   ErrorApi,
-  FRASE_PAGO,
   type Idioma,
   LARGO_PROBLEMA,
   formatearMonto,
@@ -153,7 +152,6 @@ export function PantallaFlete({
       {error}
     </Text>
   ) : null;
-  const frasePago = idioma === 'en' ? FRASE_PAGO.en : FRASE_PAGO.es;
   const porPagar = paso === 'entregado' && !contrato.pagoAvisado;
 
   return (
@@ -196,12 +194,7 @@ export function PantallaFlete({
                 : t.vaEnCamino}
           </Text>
         ) : null}
-        {paso === 'contratado' ? (
-          <>
-            <ResumenAcuerdo acuerdo={contrato} idioma={idioma} />
-            <Text style={LETRA.secundario}>{frasePago}</Text>
-          </>
-        ) : null}
+        {paso === 'contratado' ? <ResumenAcuerdo acuerdo={contrato} idioma={idioma} /> : null}
         {paso === 'recogida' ? (
           <Text style={LETRA.secundario}>
             {t.saleDe(cargaConPeso(contrato, idioma), contrato.recoger, contrato.entregar)}
@@ -222,7 +215,6 @@ export function PantallaFlete({
                 {formatearMonto(contrato.precio, contrato.moneda, idioma)}
               </Text>
             </View>
-            <Text style={LETRA.secundario}>{frasePago}</Text>
             {contrato.pagoMovil ? (
               <>
                 <Text style={LETRA.subtitulo} accessibilityRole="header">

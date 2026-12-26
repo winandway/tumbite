@@ -212,13 +212,14 @@ describe('casos 15, 18, 19 y 22 · el flete tiene salida en todos sus pasos', ()
     expect(fletePagado(acuerdo({ estado: 'aceptado', paso: 'entregado' }))).toBeNull();
     expect(fletePagado(null)).toBeNull();
   });
-  it('los datos del pago móvil solo en el paso de pagar; una sola frase dice cómo se paga', () => {
+  it('los datos del pago móvil solo en el paso de pagar; la frase del pago es la de la demo', () => {
     const usos = [...f.matchAll(/contrato\.pagoMovil\./g)].map((m) => m.index);
     const desde = f.indexOf('testID="camiones-pago"');
     const hasta = f.indexOf('testID="camiones-pago-avisado"');
     expect(usos.length).toBe(3);
     for (const i of usos) expect(i > desde && i < hasta).toBe(true);
-    expect(f).toContain('FRASE_PAGO');
+    expect(f).not.toContain('FRASE_PAGO');
+    expect(f).toContain('t.pagaSub');
   });
 });
 
