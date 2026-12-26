@@ -968,15 +968,17 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
   const id = c.req.param('id');
   // C-PRUEBA-TIMBRE: tocar Aceptar en una prueba solo cuenta «Me llegó»: ni viaje, ni cobro, ni bono.
   if (esIdPrueba(id)) {
-    // C-CARRERA-DE-PRUEBA: la que mandó el equipo se contesta con «era una prueba» y NO como un éxito:
-    // Driver mide «conductor activado» ante cualquier «aceptar» correcto.
+    // C-CARRERA-DE-PRUEBA: la que mandó el equipo NO se contesta como un éxito: Driver mide «conductor
+    // activado» ante cualquier «aceptar» correcto. Pero lo que va en `error` Driver lo pinta en ROJO, y lo
+    // que salió bien nunca va en rojo: `error` vacío, y el «Salió bien» le llega por el aviso y la campana.
     const fin = await responderCarrera(c.env, base(c), {
       id,
       conductorId: u.id,
       respuesta: 'aceptada',
       idioma: idiomaDeLaPeticion((n) => c.req.header(n)),
     });
-    if (fin) return c.json({ error: fin.texto, prueba: true }, 409);
+    if (fin)
+      return c.json({ error: fin.bien ? '' : fin.texto, mensaje: fin.texto, prueba: true }, 409);
     if (await responderPrueba(base(c), id, u.id, 'aceptada'))
       return c.json({ ok: true, prueba: true });
     throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);

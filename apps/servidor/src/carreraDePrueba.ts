@@ -46,20 +46,34 @@ export const AUTOMATICAS_POR_VUELTA = 10;
 export const AUTOMATICAS_POR_DIA = 60;
 export const HORAS_ENTRE_AUTOMATICAS = 24;
 export const AUTOMATICAS_POR_SEMANA = 3;
-/** Los minutos de la hora en que sale la automática: la lista de trabadas se rehace en el 20. */
-export const MINUTOS_AUTOMATICA: readonly number[] = [25, 40];
+/**
+ * La automática sale en dos turnos por hora de 15 minutos cada uno (25 a 39 y 40 a 54; la lista de
+ * trabadas se rehace en el 20). El reloj no garantiza correr en un minuto exacto (una vuelta lenta deja el
+ * fondo para la siguiente): sale en la PRIMERA vuelta de cada turno que encuentre a quién probar.
+ */
+export const INICIOS_TURNO: readonly number[] = [40, 25];
+export const MINUTOS_POR_TURNO = 15;
+export const CLAVE_TURNO_AUTOMATICA = 'carrera_prueba_turno';
+
+/** El turno de ese momento («AAAA-MM-DDTHH:25» o «:40», UTC), o null si no es su hora. */
+export function turnoAutomatica(ahora: Date): string | null {
+  const m = ahora.getUTCMinutes();
+  const inicio = INICIOS_TURNO.find((i) => m >= i && m < i + MINUTOS_POR_TURNO);
+  return inicio === undefined ? null : `${ahora.toISOString().slice(0, 14)}${inicio}`;
+}
 /** A cuántos se les pide la regla única de «puede trabajar» por vuelta (es la lectura cara). */
 const CANDIDATOS_POR_VUELTA = 30;
 /** Cuántas vencidas se cierran por vuelta (lo que falte, en la siguiente). */
 export const CIERRES_POR_VUELTA = 30;
 /**
  * Presupuesto de escrituras de una vuelta del reloj. Por prueba: anotarla, su fila de la campana, el
- * estado del aviso y hasta tres recibos. Por vencida: su marca y su fila de la campana. Sin a quién, cero.
+ * estado del aviso y hasta tres recibos. Por vencida: su marca y su fila de la campana. Más la marca del
+ * turno, solo si hay a quién. Sin a quién, cero.
  */
 export const ESCRITURAS_POR_PRUEBA = 6;
 export const ESCRITURAS_POR_CIERRE = 2;
 export const PRESUPUESTO_CARRERA_DE_PRUEBA =
-  AUTOMATICAS_POR_VUELTA * ESCRITURAS_POR_PRUEBA + CIERRES_POR_VUELTA * ESCRITURAS_POR_CIERRE;
+  1 + AUTOMATICAS_POR_VUELTA * ESCRITURAS_POR_PRUEBA + CIERRES_POR_VUELTA * ESCRITURAS_POR_CIERRE;
 
 /** La que mandó una persona o el reloj a UN conductor (no la de la ciudad ni la de bienvenida). */
 export const esTandaPersonal = (tanda: string) =>
@@ -285,7 +299,8 @@ export async function mandarCarreraDePrueba(
                              AND t.creada_en > datetime('now', ?11) AND COALESCE(t.aviso_estado, '') <> 'abandonada')
           AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion x WHERE x.conductor_id = ?5)
           AND NOT EXISTS (SELECT 1 FROM ofertas_operacion o WHERE o.conductor_id = ?5
-                             AND o.estado = 'ofrecida' AND o.expira_en > datetime('now'))`,
+                             AND o.estado = 'ofrecida' AND o.expira_en > datetime('now'))
+          AND NOT EXISTS (SELECT 1 FROM ofertas f WHERE f.repartidor_id = ?5 AND f.estado = 'ofrecida')`,
     )
     .bind(
       prueba,
@@ -303,7 +318,9 @@ export async function mandarCarreraDePrueba(
         : `-${SEGUNDOS_ENTRE_PRUEBAS_EQUIPO} seconds`,
     )
     .run();
-  if (!Number(r.meta?.changes ?? 0)) return { ok: false, motivo: 'muy_pronto' };
+  // No entró: algo cambió en medio. Se vuelve a mirar para decir la causa de verdad.
+  if (!Number(r.meta?.changes ?? 0))
+    return { ok: false, motivo: (await carreraDe(db, id)).motivoNo ?? 'muy_pronto' };
   const escrituras = await avisarUnaPrueba(
     env,
     db,
@@ -345,27 +362,28 @@ async function avisarFin(
  * una de estas (la de la ciudad y la de bienvenida siguen como siempre).
  *
  * Aceptar NO se contesta como éxito: Driver, ante un «aceptar» correcto, mide «conductor activado», y una
- * prueba no lo es. Las apps instaladas muestran el texto que va en el error.
+ * prueba no lo es. Las apps instaladas pintan en rojo lo que venga en `error`: por eso se dice si salió
+ * `bien`, para que la ruta lo mande vacío (el texto ya va en el aviso y en la campana).
  */
 export async function responderCarrera(
   env: Env,
   db: D1Database,
   a: { id: string; conductorId: string; respuesta: 'aceptada' | 'rechazada'; idioma: string },
-): Promise<{ texto: string } | null> {
+): Promise<{ texto: string; bien: boolean } | null> {
   const f = await db
     .prepare('SELECT tanda FROM pruebas_timbre WHERE id = ? AND conductor_id = ?')
     .bind(a.id, a.conductorId)
     .first<{ tanda: string }>();
   if (!f || !esTandaPersonal(f.tanda)) return null;
   if (!(await responderPrueba(db, a.id, a.conductorId, a.respuesta)))
-    return { texto: textoFinCarrera('tarde', 0, a.idioma) };
+    return { texto: textoFinCarrera('tarde', 0, a.idioma), bien: false };
   const s = await db
     .prepare('SELECT segundos FROM pruebas_timbre WHERE id = ?')
     .bind(a.id)
     .first<{ segundos: number | null }>();
   const segundos = s?.segundos ?? 0;
   await avisarFin(env, db, { id: a.id, conductor_id: a.conductorId }, a.respuesta, segundos);
-  return { texto: textoFinCarrera(a.respuesta, segundos, a.idioma) };
+  return { texto: textoFinCarrera(a.respuesta, segundos, a.idioma), bien: true };
 }
 
 /** Las que vencieron sin respuesta: se le dice qué revisar, una sola vez. Sin vencidas, cero escrituras. */
@@ -404,7 +422,15 @@ export async function pruebasAutomaticas(
   db: D1Database,
   ahora: Date = new Date(),
 ): Promise<{ enviadas: number }> {
+  const turno = turnoAutomatica(ahora);
+  if (!turno) return { enviadas: 0 };
   if (!(await leerAjustesTrabadas(db)).pruebaAutomatica) return { enviadas: 0 };
+  // Este turno ya salió: una lectura y nada más.
+  const marca = await db
+    .prepare('SELECT valor FROM config WHERE clave = ?')
+    .bind(CLAVE_TURNO_AUTOMATICA)
+    .first<{ valor: string }>();
+  if ((marca?.valor ?? '') >= turno) return { enviadas: 0 };
   const hoy = await db
     .prepare(
       `SELECT COUNT(*) AS n FROM pruebas_timbre t
@@ -435,6 +461,16 @@ export async function pruebasAutomaticas(
     )
     .all<{ id: string; hora: string | null }>();
   const enHora = results.filter((f) => enHorario(f.hora, ahora)).slice(0, CANDIDATOS_POR_VUELTA);
+  if (!enHora.length) return { enviadas: 0 };
+  // El turno se toma con una sola sentencia ANTES de mandar: dos vueltas a la vez nunca lo hacen dos veces.
+  const tomado = await db
+    .prepare(
+      `INSERT INTO config (clave, valor) VALUES (?, ?)
+       ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor WHERE config.valor < excluded.valor`,
+    )
+    .bind(CLAVE_TURNO_AUTOMATICA, turno)
+    .run();
+  if (!Number(tomado.meta?.changes ?? 0)) return { enviadas: 0 };
   let enviadas = 0;
   for (const f of enHora) {
     if (enviadas >= cupo) break;
@@ -452,9 +488,8 @@ export async function pruebasAutomaticas(
   return { enviadas };
 }
 
-/** La tarea del reloj: cerrar lo vencido siempre; la automática, en sus minutos. */
+/** La tarea del reloj: cerrar lo vencido siempre; la automática, una vez por turno. */
 export async function relojCarreraDePrueba(env: Env, db: D1Database, ahora: Date = new Date()) {
   const cerradas = await cerrarCarrerasVencidas(env, db);
-  if (!MINUTOS_AUTOMATICA.includes(ahora.getUTCMinutes())) return { cerradas, enviadas: 0 };
   return { cerradas, ...(await pruebasAutomaticas(env, db, ahora)) };
 }

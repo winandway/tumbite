@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PERMISO_PROBAR_TIMBRE } from '@tumbite/compartido';
-import { mundo } from './pruebas/ayuda';
+import { RESTAURANTE_BASE, mundo } from './pruebas/ayuda';
 import { mundo as mundoGerente } from './pruebas/agentesMundo';
 import { EL_VIGIA } from './pruebas/comidaVe';
 import { conductorDeMoto } from './pruebas/conductorMoto';
@@ -9,11 +9,12 @@ import {
   CIERRES_POR_VUELTA,
   ESCRITURAS_POR_CIERRE,
   ESCRITURAS_POR_PRUEBA,
-  MINUTOS_AUTOMATICA,
   PRESUPUESTO_CARRERA_DE_PRUEBA,
   cerrarCarrerasVencidas,
+  mandarCarreraDePrueba,
   pruebasAutomaticas,
   relojCarreraDePrueba,
+  turnoAutomatica,
 } from './carreraDePrueba';
 import type { Env } from './env';
 import { TAREAS_RELOJ } from './rutas/operacion';
@@ -25,7 +26,8 @@ import { resultadoPruebaTimbre } from './pruebaTimbre';
  * prueba… cuando la acepte, que les diga que era de prueba». Lo que no se puede romper:
  * - sale solo a UNA persona que puede trabajar, conectada, libre y con celular; si no, se dice por qué;
  * - NO es un viaje: operaciones, viajes, ofertas, ocupación, libro y movimientos quedan iguales;
- * - aceptarla NO se contesta como éxito (Driver mediría «conductor activado») y trae el texto amable;
+ * - aceptarla NO se contesta como éxito (Driver mediría «conductor activado») ni con texto en `error`
+ *   (Driver lo pinta en rojo, y salió bien): el «Salió bien» va por el aviso y la campana;
  * - al vencer se le avisa UNA vez; si una oferta de verdad la tapó, no se le molesta;
  * - aceptarla no cierra su caso de «Cuentas trabadas»;
  * - el Gerente solo con su permiso (nace apagado) y solo en su ciudad;
@@ -153,6 +155,51 @@ async function ofertaReal(e: E, conductorId: string) {
     conductorId,
   );
 }
+/** Una oferta de comida viva (la tabla `ofertas`, no `ofertas_operacion`). */
+async function ofertaDeComida(e: E, repartidorId: string) {
+  const cliente = await e.m.cuenta('cliente', 'Cliente Prueba');
+  const dueno = await e.m.cuenta('restaurante', 'Comercio Prueba');
+  const r = await e.m.llamar('PUT', '/datos/mi-restaurante', RESTAURANTE_BASE, dueno.token);
+  const pedido = `pe-${repartidorId}`;
+  await q(
+    e,
+    `INSERT INTO pedidos (id, cliente_id, restaurante_id, estado, lineas_json, subtotal, envio, servicio,
+       cargo_pequeno, propina, total, comision, pago_restaurante, pago_repartidor, complemento, ganancia, plan, direccion)
+     VALUES (?, ?, ?, 'listo', '[]', 100, 0, 0, 0, 0, 100, 0, 0, 0, 0, 0, 'inicial', 'Calle 1')`,
+    pedido,
+    cliente.id,
+    r.datos.restaurante.id,
+  );
+  await q(
+    e,
+    "INSERT INTO ofertas (pedido_id, repartidor_id, estado) VALUES (?, ?, 'ofrecida')",
+    pedido,
+    repartidorId,
+  );
+}
+/** Una persona del equipo con esas plantillas y ese alcance: devuelve su sesión. */
+async function empleado(e: E, plantillas: string[], alcance?: { zonas: string[] }) {
+  const inv = await e.m.llamar(
+    'POST',
+    '/datos/admin/equipo/invitaciones',
+    {
+      correo: `emp-${Math.random().toString(36).slice(2)}@ejemplo.com`,
+      nombre: 'Persona Equipo',
+      plantillas,
+      motivo: 'Alta de prueba',
+      ...(alcance ? { alcance } : {}),
+    },
+    e.admin.token,
+  );
+  expect(inv.estado, JSON.stringify(inv.datos)).toBe(201);
+  const a = await e.m.llamar('POST', '/datos/equipo-interno/invitacion/aceptar', {
+    codigo: new URL(inv.datos.enlace as string).searchParams.get('code'),
+    nombre: 'Persona Equipo',
+    clave: 'clave-segura-1',
+  });
+  expect(a.estado, JSON.stringify(a.datos)).toBe(201);
+  return a.datos.token as string;
+}
 const tablas = async (e: E) => {
   const r: Record<string, number> = {};
   for (const t of [
@@ -205,12 +252,26 @@ describe('C-CARRERA-DE-PRUEBA: el equipo se la manda a UNA persona', () => {
     // 409 a propósito: con un 200, Driver mide «conductor activado» (medirConductorActivo).
     expect(a.estado).toBe(409);
     expect(a.datos.prueba).toBe(true);
-    expect(a.datos.error).toMatch(
+    // Lo que va en `error`, Driver lo pinta en rojo: salió bien, así que va VACÍO (y presente: si faltara,
+    // Driver pondría su «Algo salió mal»).
+    expect(a.datos.error).toBe('');
+    expect(a.datos.mensaje).toMatch(
       /^Era una prueba de tu app, no hay pasajero\. Salió bien: la aceptaste en \d+ segundos\.$/,
     );
     // Un segundo toque no manda otro mensaje.
-    expect((await responder(e, c, id, 'aceptar')).estado).toBe(409);
-    expect(await campana(e, c.id)).toHaveLength(1);
+    const otraVez = await responder(e, c, id, 'aceptar');
+    expect(otraVez.estado).toBe(409);
+    expect(otraVez.datos.error).toBe('');
+    expect((await campana(e, c.id)).map((x) => x.cuerpo_es)).toEqual([a.datos.mensaje]);
+    expect(avisos.at(-1)).toMatchObject({ title: 'Prueba de tu app', body: a.datos.mensaje });
+    // Contestada, la oferta ya no vuelve: la pantalla se cierra en la siguiente carga.
+    const despues = await e.m.llamar(
+      'GET',
+      '/datos/conductor/operaciones/ofertas',
+      undefined,
+      c.token,
+    );
+    expect(JSON.stringify(despues.datos)).not.toContain(id);
 
     expect(await tablas(e)).toEqual(antes);
     // El caso NO se cierra solo: la fila muestra el resultado y decide una persona.
@@ -259,7 +320,8 @@ describe('C-CARRERA-DE-PRUEBA: el equipo se la manda a UNA persona', () => {
     const otra = (await mandar(e, d.id)).datos.carrera.ultima.id as string;
     const a = await responder(e, d, otra, 'aceptar', 'en');
     expect(a.estado).toBe(409);
-    expect(a.datos.error).toMatch(/^That was a test of your app, there is no rider\. It worked/);
+    expect(a.datos.error).toBe('');
+    expect(a.datos.mensaje).toMatch(/^That was a test of your app, there is no rider\. It worked/);
   });
 
   it('si no se puede, dice por qué y no anota ni avisa nada', async () => {
@@ -310,13 +372,82 @@ describe('C-CARRERA-DE-PRUEBA: el equipo se la manda a UNA persona', () => {
     expect((await mandar(e, c.id)).datos.motivo).toBe('muchas_hoy');
   });
 
-  it('solo el equipo: un cliente y un conductor no pueden mandarla', async () => {
+  it('solo el equipo con permiso y en su ciudad: ni un cliente, ni un conductor, ni sin sesión', async () => {
     const e = await escenario();
-    capturarAvisos();
+    const avisos = capturarAvisos();
+    // Está listo para recibirla: si alguien pasara la puerta, SALDRÍA (la prueba no es vacía).
     const c = await conductor(e);
-    const r = await e.m.llamar('POST', ruta(c.id), {}, c.token);
-    expect([401, 403, 404]).toContain(r.estado);
+    const cliente = await e.m.cuenta('cliente', 'Pasajero Prueba');
+    const comercio = await e.m.cuenta('restaurante', 'Comercio Prueba');
+    const sinPermiso = await empleado(e, ['soporte_1']);
+    const otraZona = await empleado(e, ['soporte_2'], { zonas: ['US-MI-NOVI'] });
+    const casos: [quien: string, token: string | undefined, ver: number, mandar: number][] = [
+      ['sin sesión', undefined, 401, 401],
+      ['cliente', cliente.token, 403, 403],
+      ['conductor', c.token, 403, 403],
+      ['comercio', comercio.token, 403, 403],
+      // Puede ver conductores, no editarlos.
+      ['equipo sin permiso', sinPermiso, 200, 403],
+      // Fuera de su ciudad: como si no existiera.
+      ['equipo de otra ciudad', otraZona, 404, 404],
+    ];
+    for (const [quien, token, ver, manda] of casos) {
+      expect((await e.m.llamar('GET', ruta(c.id), undefined, token)).estado, `ver: ${quien}`).toBe(
+        ver,
+      );
+      expect((await e.m.llamar('POST', ruta(c.id), {}, token)).estado, `mandar: ${quien}`).toBe(
+        manda,
+      );
+    }
     expect(await pruebas(e)).toBe(0);
+    expect(avisos).toHaveLength(0);
+    const suya = await empleado(e, ['soporte_2'], { zonas: [ZONA] });
+    expect((await e.m.llamar('POST', ruta(c.id), {}, suya)).estado).toBe(200);
+  });
+
+  it('si una oferta de verdad (viaje o comida) entra justo antes de anotarla, no sale y dice «ocupado»', async () => {
+    const e = await escenario();
+    const avisos = capturarAvisos();
+    for (const [que, entra] of [
+      ['viaje', ofertaReal],
+      ['comida', ofertaDeComida],
+    ] as const) {
+      const c = await conductor(e);
+      // La oferta entra DESPUÉS de comprobar que estaba libre y ANTES de anotar la prueba.
+      let entro = false;
+      const DB = new Proxy(e.m.DB, {
+        get(db, k) {
+          if (k !== 'prepare') {
+            const v = Reflect.get(db, k) as unknown;
+            return typeof v === 'function' ? v.bind(db) : v;
+          }
+          return (sql: string) => {
+            if (!sql.startsWith('INSERT INTO pruebas_timbre')) return db.prepare(sql);
+            return {
+              bind: (...v: unknown[]) => ({
+                run: async () => {
+                  await entra(e, c.id);
+                  entro = true;
+                  return db
+                    .prepare(sql)
+                    .bind(...v)
+                    .run();
+                },
+              }),
+            };
+          };
+        },
+      });
+      const r = await mandarCarreraDePrueba(e.env, DB, {
+        conductorId: c.id,
+        origen: 'equipo',
+        porId: e.admin.id,
+      });
+      expect(entro, que).toBe(true);
+      expect(r, que).toEqual({ ok: false, motivo: 'ocupado' });
+    }
+    expect(await pruebas(e)).toBe(0);
+    expect(avisos).toHaveLength(0);
   });
 
   it('las pruebas de la ciudad y la de bienvenida contestan como siempre', async () => {
@@ -412,7 +543,7 @@ describe('C-CARRERA-DE-PRUEBA: la automática', () => {
     expect(avisos).toHaveLength(0);
   });
 
-  it('encendida: a quien deja vencer ofertas y a quien acaba de salir de «sin avisos»; de día, en su minuto y una vez cada 24 horas', async () => {
+  it('encendida: a quien deja vencer ofertas y a quien acaba de salir de «sin avisos»; de día, en su turno y una vez cada 24 horas', async () => {
     const e = await escenario();
     capturarAvisos();
     await encender(e);
@@ -430,9 +561,8 @@ describe('C-CARRERA-DE-PRUEBA: la automática', () => {
     await q(e, 'UPDATE usuarios SET es_prueba = 1 WHERE id = ?', dePrueba.id);
 
     expect((await pruebasAutomaticas(e.env, e.m.DB, DE_NOCHE)).enviadas).toBe(0);
-    const otroMinuto = new Date('2026-12-26T15:26:00Z');
-    expect(MINUTOS_AUTOMATICA).not.toContain(26);
-    expect((await relojCarreraDePrueba(e.env, e.m.DB, otroMinuto)).enviadas).toBe(0);
+    const antesDeSuTurno = new Date('2026-12-26T15:24:00Z');
+    expect((await relojCarreraDePrueba(e.env, e.m.DB, antesDeSuTurno)).enviadas).toBe(0);
 
     expect((await relojCarreraDePrueba(e.env, e.m.DB, DE_DIA)).enviadas).toBe(2);
     const { results } = await e.m.DB.prepare(
@@ -445,7 +575,41 @@ describe('C-CARRERA-DE-PRUEBA: la automática', () => {
       e,
       "UPDATE pruebas_timbre SET creada_en = datetime('now', '-2 hours'), expira_en = datetime('now', '-2 hours')",
     );
-    expect((await pruebasAutomaticas(e.env, e.m.DB, DE_DIA)).enviadas).toBe(0);
+    const TURNO_SIGUIENTE = new Date('2026-12-26T15:40:00Z');
+    expect((await pruebasAutomaticas(e.env, e.m.DB, TURNO_SIGUIENTE)).enviadas).toBe(0);
+  });
+
+  it('no depende de un minuto exacto: sale en la primera vuelta de su turno, una sola vez por turno', async () => {
+    const e = await escenario();
+    capturarAvisos();
+    await encender(e);
+    expect(turnoAutomatica(new Date('2026-12-26T15:24:59Z'))).toBeNull();
+    expect(turnoAutomatica(new Date('2026-12-26T15:39:59Z'))).toBe('2026-12-26T15:25');
+    expect(turnoAutomatica(new Date('2026-12-26T15:40:00Z'))).toBe('2026-12-26T15:40');
+    expect(turnoAutomatica(new Date('2026-12-26T15:55:00Z'))).toBeNull();
+    // Primera vuelta del turno sin nadie a quien probar: no lo gasta ni escribe.
+    const antes = await cambios(e);
+    expect(
+      (await relojCarreraDePrueba(e.env, e.m.DB, new Date('2026-12-26T15:26:00Z'))).enviadas,
+    ).toBe(0);
+    expect((await cambios(e)) - antes).toBe(0);
+    // El reloj se saltó el 25: en el 31 sale igual.
+    await trabar(e, (await conductor(e)).id);
+    expect(
+      (await relojCarreraDePrueba(e.env, e.m.DB, new Date('2026-12-26T15:31:00Z'))).enviadas,
+    ).toBe(1);
+    // Otra persona, el mismo turno: espera al siguiente. Dos vueltas a la vez mandan una sola.
+    await trabar(e, (await conductor(e)).id);
+    expect(
+      (await relojCarreraDePrueba(e.env, e.m.DB, new Date('2026-12-26T15:32:00Z'))).enviadas,
+    ).toBe(0);
+    const siguiente = new Date('2026-12-26T15:47:00Z');
+    const dos = await Promise.all([
+      pruebasAutomaticas(e.env, e.m.DB, siguiente),
+      pruebasAutomaticas(e.env, e.m.DB, siguiente),
+    ]);
+    expect(dos.reduce((s, r) => s + r.enviadas, 0)).toBe(1);
+    expect(await pruebas(e)).toBe(2);
   });
 
   it('diez por vuelta como mucho, dentro del presupuesto de escrituras declarado', async () => {
@@ -456,7 +620,7 @@ describe('C-CARRERA-DE-PRUEBA: la automática', () => {
     let antes = await cambios(e);
     expect((await pruebasAutomaticas(e.env, e.m.DB, DE_DIA)).enviadas).toBe(AUTOMATICAS_POR_VUELTA);
     expect((await cambios(e)) - antes).toBeLessThanOrEqual(
-      AUTOMATICAS_POR_VUELTA * ESCRITURAS_POR_PRUEBA,
+      1 + AUTOMATICAS_POR_VUELTA * ESCRITURAS_POR_PRUEBA,
     );
     await q(
       e,
@@ -468,7 +632,9 @@ describe('C-CARRERA-DE-PRUEBA: la automática', () => {
       AUTOMATICAS_POR_VUELTA * ESCRITURAS_POR_CIERRE,
     );
     expect(PRESUPUESTO_CARRERA_DE_PRUEBA).toBe(
-      AUTOMATICAS_POR_VUELTA * ESCRITURAS_POR_PRUEBA + CIERRES_POR_VUELTA * ESCRITURAS_POR_CIERRE,
+      1 +
+        AUTOMATICAS_POR_VUELTA * ESCRITURAS_POR_PRUEBA +
+        CIERRES_POR_VUELTA * ESCRITURAS_POR_CIERRE,
     );
     expect(TAREAS_RELOJ.find((t) => t.nombre === 'carrera_de_prueba')).toMatchObject({
       critica: false,
