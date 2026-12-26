@@ -12,14 +12,14 @@ import { AvisoBorrador } from './AvisoBorrador';
 /**
  * C-MOTO-CIUDAD (30 oct 2026): los interruptores de cada ciudad, como Uber en cada mercado: la selfie
  * del conductor con el casco. C-VIAJE-SIN-PIN (21 dic 2026, orden de Richard): el código para empezar
- * el viaje ya no se decide por ciudad; es una opción de cada pasajero en su perfil (apagada de fábrica).
+ * el viaje no se decide por ciudad ni lo elige el pasajero: solo lo lleva el viaje de un menor (26 dic 2026).
  */
 const T = {
   es: {
     titulo: 'Interruptores por ciudad',
     ayuda: 'Sin ajuste, la ciudad no pide la selfie con casco.',
     codigoPasajero:
-      'El código para empezar el viaje ya no se decide por ciudad: cada pasajero lo enciende en su perfil si lo quiere (viene apagado). Los viajes para otra persona y los de menores lo llevan siempre.',
+      'Los viajes empiezan sin código en todas las ciudades y nadie puede encenderlo. Solo el viaje de un menor lo lleva siempre, para protegerlo.',
     ninguno: 'Ninguna ciudad tiene ajustes todavía.',
     ciudad: 'Código de la ciudad (por ejemplo US-FL-MIAMI)',
     casco: 'Pedir la selfie con el casco puesto antes de aceptar (vale 12 horas)',
@@ -31,7 +31,7 @@ const T = {
     titulo: 'Switches by city',
     ayuda: 'With no settings, the city doesn’t ask for the helmet selfie.',
     codigoPasajero:
-      'The code to start a ride is no longer set by city: each rider turns it on in their profile if they want it (it comes off). Rides for someone else and rides for minors always use it.',
+      'Rides start without a code in every city and no one can turn it on. Only a minor’s ride always has one, to protect them.',
     ninguno: 'No city has settings yet.',
     ciudad: 'City code (for example US-FL-MIAMI)',
     casco: 'Require a selfie with the helmet on before accepting (valid for 12 hours)',
