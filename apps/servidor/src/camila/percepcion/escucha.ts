@@ -424,7 +424,9 @@ export async function respuestaAudioSinEntender(
         ORDER BY creado_en DESC, rowid DESC LIMIT 1`,
     )
     .bind(personaId)
-    .first<{ estado: string }>();
+    .first<{ estado: string }>()
+    // Si la base no responde, la persona recibe igual una respuesta: la de escribirlo.
+    .catch(() => null);
   const estado = f?.estado ?? 'apagado';
   const frase = Object.hasOwn(RESPUESTA_AUDIO, estado)
     ? RESPUESTA_AUDIO[estado as keyof typeof RESPUESTA_AUDIO]

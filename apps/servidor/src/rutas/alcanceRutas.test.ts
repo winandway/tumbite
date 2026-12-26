@@ -325,6 +325,11 @@ const LISTAS_DE_NUMEROS = [
   'PUT /admin/camila/problemas/interruptor',
   'POST /admin/camila/problemas/:id/aprobar',
   'POST /admin/camila/problemas/:id/apagar',
+  // C-CAMILA-ESCUCHA: los audios y lo que dijeron son de toda la empresa: alcance total por dentro
+  // (prueba propia en camila/percepcion/escucha.test.ts).
+  'GET /admin/camila/percepcion',
+  'GET /admin/camila/percepcion/audios',
+  'POST /admin/camila/percepcion/audios/:id/correccion',
   // C-CASOS-SOPORTE: cada caso se comprueba por dentro con la ciudad de quien lo pidió (fuera del
   // alcance responde 404; prueba propia en casosSoporte.test.ts). Lo aprendido es de toda la empresa.
   'GET /admin/casos-soporte',

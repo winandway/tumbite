@@ -404,11 +404,15 @@ describe('C-CAMILA-ESCUCHA: cada fallo se distingue y se le dice a la persona', 
     await s.m.DB.prepare('UPDATE camila_personas SET correo = NULL WHERE usuario_id = ?')
       .bind(s.rep.id)
       .run();
+    // La ficha del correo es suya porque su cuenta confirmó ese correo.
     await s.m.DB.prepare(
-      "INSERT INTO camila_personas (id, correo, humano_hasta) SELECT 'ficha-de-su-correo', correo, '9999-12-31' FROM usuarios WHERE id = ?",
+      "UPDATE usuarios SET correo_canonico = 'marina.audio@ejemplo.test', correo_confirmado_en = datetime('now') WHERE id = ?",
     )
       .bind(s.rep.id)
       .run();
+    await s.m.DB.prepare(
+      "INSERT INTO camila_personas (id, correo, humano_hasta) VALUES ('ficha-de-su-correo', 'marina.audio@ejemplo.test', '9999-12-31')",
+    ).run();
     const meta = simularMeta(VOZ);
     const oido = motor(() => dijo('no'));
     await s.entra([nota('wamid.voz')]);

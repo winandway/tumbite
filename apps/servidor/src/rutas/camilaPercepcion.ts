@@ -18,23 +18,9 @@ import { ErrorDatos, leerCuerpo } from '../validar';
  */
 export const camilaPercepcion = new Hono<{ Bindings: Env; Variables: Variables }>();
 
-camilaPercepcion.get('/admin/camila/percepcion', async (c) => {
-  exigir(c, 'admin');
-  const dias = Number(c.req.query('dias') ?? 30);
-  return c.json(await resumenEscucha(c.env, base(c), Number.isFinite(dias) ? dias : 30));
-});
-
-camilaPercepcion.get('/admin/camila/percepcion/audios', async (c) => {
-  exigir(c, 'admin');
-  const estado = c.req.query('estado') ?? '';
-  return c.json({
-    audios: await ultimosAudios(base(c), /^[a-z_]{3,20}$/.test(estado) ? estado : null),
-  });
-});
-
-camilaPercepcion.post('/admin/camila/percepcion/audios/:id/correccion', async (c) => {
+/** Los audios y lo que dijo cada persona son de toda la empresa: los ve alguien con alcance total. */
+function exigirTotal(c: Parameters<typeof accesoDe>[0]) {
   const yo = exigir(c, 'admin');
-  // Lo que Camila aprende es de toda la empresa: lo corrige alguien con alcance total.
   const a = accesoDe(c);
   if (a && !alcanceEsTotal(a.alcance))
     throw new ErrorDatos(
@@ -42,6 +28,25 @@ camilaPercepcion.post('/admin/camila/percepcion/audios/:id/correccion', async (c
       'permiso',
       403,
     );
+  return yo;
+}
+
+camilaPercepcion.get('/admin/camila/percepcion', async (c) => {
+  exigirTotal(c);
+  const dias = Number(c.req.query('dias') ?? 30);
+  return c.json(await resumenEscucha(c.env, base(c), Number.isFinite(dias) ? dias : 30));
+});
+
+camilaPercepcion.get('/admin/camila/percepcion/audios', async (c) => {
+  exigirTotal(c);
+  const estado = c.req.query('estado') ?? '';
+  return c.json({
+    audios: await ultimosAudios(base(c), /^[a-z_]{3,20}$/.test(estado) ? estado : null),
+  });
+});
+
+camilaPercepcion.post('/admin/camila/percepcion/audios/:id/correccion', async (c) => {
+  const yo = exigirTotal(c);
   const { texto } = await leerCuerpo(
     c,
     z.object({

@@ -1327,6 +1327,10 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/camila/problemas/interruptor': CONSULTA,
   'POST /admin/camila/problemas/:id/aprobar': CONSULTA,
   'POST /admin/camila/problemas/:id/apagar': CONSULTA,
+  // C-CAMILA-ESCUCHA: los audios y lo que dijeron; alcance total por dentro.
+  'GET /admin/camila/percepcion': CONSULTA,
+  'GET /admin/camila/percepcion/audios': CONSULTA,
+  'POST /admin/camila/percepcion/audios/:id/correccion': CONSULTA,
   'GET /admin/camila/recordatorios': CONSULTA,
   'PUT /admin/camila/recordatorios': CONSULTA,
   'POST /admin/camila/recordatorios/:id/mensaje': ficha('persona'),
