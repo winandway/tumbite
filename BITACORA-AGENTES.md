@@ -1,6 +1,7 @@
 2026-12-25 · revisor de calidad · tercera pasada de fase-credito-avisos, solo 0f3a415a86b · ok (APROBADO) · 0f3a415a86b
 2026-12-25 · revisor de calidad · segunda pasada de fase-credito-avisos · DEVUELTO (la nota no se reintentaba en el arranque rápido; reofrecido escondido tras un aviso); corregido en 0f3a415a86b · falló · c63540763e6
 2026-12-25 · revisor de calidad · revisé 4382b2d0f5c (C-CREDITO-SOLO-GRAVES) · DEVUELTO: textos falsos sobre regalo en revisión y sobre quién sale en la tabla; corregido en c63540763e6 · falló · 4382b2d0f5c
+2026-12-26 · revisor de calidad · revisé fase-mapa-pasajero-26dic (VISTO BUENO, 9c024de947f) y fase-mapa-google-iphone-26dic (VISTO BUENO, d68dc807836), según el reporte de su sesión · ok · tren 13
 2026-12-25 · revisor de calidad · revisé C-COMERCIOS-DEL-GERENTE (pestaña Comercios del Gerente) · DEVUELTO por dos textos de pantalla; corregidos junto con el orden del corte, el testid repetido y la descripción del permiso de contacto · ok · 12 archivos
 2026-12-25 · revisor de calidad · revisé fase-minima-con-aviso-25dic · APROBADO (ok) · d0cf081f581
 2026-12-25 · revisor de calidad · revisé fase-pedido-aprobar-y-quitar-pausa-25dic, cuarta mirada: VISTO BUENO · ok · a6f8e75d18c
