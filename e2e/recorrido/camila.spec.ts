@@ -7,16 +7,16 @@ import { devices, expect, test } from './fixtures';
 import { sqlLocal } from './sqlLocal';
 import { DOCS_PUBLICOS } from '../../apps/servidor/src/camila/docsPublicos';
 import { videoDeGuia } from '../../packages/compartido/src/videosPublicados';
+import { marcaLineaIa, textosLineaIa } from '../../packages/compartido/src/permisoIaPorPlataforma';
 import { irAPestanaDriver } from './deslizar';
 
 /**
  * C-CHAT-WEB-SIN-MURO (23 nov 2026): el chat de la web NO tiene muro: la casilla está desde el principio
- * y debajo va la línea discreta. En Divoox Driver el chat sigue como hoy: su permiso es el del aviso
- * «Cómo revisamos tus documentos» (aquí ya contestado por las cuentas del recorrido).
+ * y junto a ella va la línea. C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026): Divoox Driver, fuera del iPhone,
+ * igual; el aviso del registro es solo de las fotos.
  */
-async function darPermisoIa(p: Page, web = true) {
-  if (web) await p.getByTestId('chat-linea-ia').first().waitFor({ timeout: 15_000 });
-  else await p.getByTestId('chat-soporte-casilla').first().waitFor({ timeout: 15_000 });
+async function conLineaIa(p: Page) {
+  await p.getByTestId('chat-linea-ia').first().waitFor({ timeout: 15_000 });
   expect(await p.getByTestId('chat-permiso-ia').count()).toBe(0);
 }
 
@@ -202,8 +202,13 @@ for (const idioma of ['es', 'en'] as const) {
     await expect(pr.getByTestId('ayuda-driver')).toBeVisible({ timeout: 30_000 });
     if (CAPTURAS) await pr.screenshot({ path: join(CARPETA, `camila-driver-ayuda-${idioma}.png`) });
     await pr.getByTestId('ayuda-hablar').click();
-    await darPermisoIa(pr, false);
+    await conLineaIa(pr);
     await expect(pr.getByTestId('chat-soporte-app')).toBeVisible({ timeout: 30_000 });
+    // La línea se lee entera y sin moverse, junto a «Enviar».
+    await expect(pr.getByTestId('chat-linea-ia')).toContainText(textosLineaIa(idioma).linea);
+    await pr.getByTestId('chat-soporte-enviar').scrollIntoViewIfNeeded();
+    await expect(pr.getByTestId('chat-linea-ia')).toBeInViewport({ ratio: 1 });
+    if (CAPTURAS) await pr.screenshot({ path: join(CARPETA, `camila-driver-linea-${idioma}.png`) });
     // Camila ya le escribió (la bienvenida de líder y el aviso del registro): se cuenta desde aquí.
     await pr.waitForTimeout(1500);
     const antes = await pr.getByTestId('chat-mensaje-camila').count();
@@ -229,6 +234,12 @@ for (const idioma of ['es', 'en'] as const) {
         )[0]?.canal,
       ),
     ).toBe('app');
+    // La marca de la línea quedó con el mensaje, y nadie anotó un permiso del chat.
+    expect(
+      sql(
+        `SELECT m.herramienta marca, p.permiso_ia FROM camila_mensajes m JOIN camila_personas p ON p.id = m.persona_id WHERE p.usuario_id = '${conductor.usuario.id}' AND m.autor = 'persona'`,
+      )[0],
+    ).toMatchObject({ marca: marcaLineaIa('web'), permiso_ia: null });
 
     // C-CAMILA-REPORTE-CONVERSADO: el conductor cuenta un fallo y Camila pregunta SOLO lo que falta
     // (dónde: su nombre y su contacto salen de la cuenta). La captura se adjunta al borrador
@@ -289,7 +300,7 @@ for (const idioma of ['es', 'en'] as const) {
     const pw = await ctxWeb.newPage();
     await pw.goto(`${pre}/how-it-works`);
     await pw.getByRole('button', { name: C.textos.burbuja }).click();
-    await darPermisoIa(pw);
+    await conLineaIa(pw);
     const chat = pw.getByTestId('chat-soporte');
     await expect(chat).toBeVisible();
     const escribir = async (texto: string, camilas: number) => {
@@ -348,7 +359,7 @@ for (const idioma of ['es', 'en'] as const) {
     // La visita ve la respuesta del equipo en su chat, con el aviso.
     await pw.reload();
     await pw.getByRole('button', { name: C.textos.burbuja }).click();
-    await darPermisoIa(pw);
+    await conLineaIa(pw);
     await expect(pw.getByTestId('chat-equipo-atiende')).toBeVisible({ timeout: 30_000 });
     await expect(pw.getByTestId('chat-mensaje-equipo')).toContainText(C.respuestaEquipo);
     if (CAPTURAS) await pw.screenshot({ path: join(CARPETA, `camila-web-chat-${idioma}.png`) });
@@ -368,7 +379,7 @@ for (const idioma of ['es', 'en'] as const) {
     const pm = await ctxWebMovil.newPage();
     await pm.goto(`${pre}/`);
     await pm.getByRole('button', { name: C.textos.burbuja }).click();
-    await darPermisoIa(pm);
+    await conLineaIa(pm);
     await expect(pm.getByTestId('chat-mensaje-equipo')).toBeVisible({ timeout: 30_000 });
     const sobraMovil = await pm.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
@@ -515,7 +526,7 @@ for (const idioma of ['es', 'en'] as const) {
             boton: '“Request moto”',
           };
     await p.getByRole('button', { name: T.burbuja }).click();
-    await darPermisoIa(p);
+    await conLineaIa(p);
     const chat = p.getByTestId('chat-soporte');
     await expect(chat).toBeVisible();
     await expect(chat).not.toContainText(/asistente virtual|virtual assistant/i);
