@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import {
   C,
   MarcaIsotipo,
+  esMapaDeGoogle,
   margenEncuadre,
+  proveedorDelMapa,
   usePropsMapaDivoox,
   useCapturaMarcador,
   Text,
@@ -105,7 +107,7 @@ export function MapaEntrega({
   // La línea de Google solo va sobre el mapa de Google: en iPhone el mapa es el de Apple.
   const linea = deViaje
     ? lineaDelPasajero({
-        mapaDeGoogle: Platform.OS === 'android',
+        mapaDeGoogle: esMapaDeGoogle(),
         linea: lineaReal,
         carro: repartidor,
         sinSenal,
@@ -177,6 +179,7 @@ export function MapaEntrega({
     >
       <MapView
         ref={mapa}
+        provider={proveedorDelMapa()}
         style={{ flex: 1 }}
         initialRegion={{
           latitude: centro.lat,

@@ -5,6 +5,7 @@ import {
   C,
   MarcaIsotipo,
   margenEncuadre,
+  proveedorDelMapa,
   usePropsMapaDivoox,
   useCapturaMarcador,
   Text,
@@ -207,6 +208,7 @@ export function Mapa({
     >
       <MapView
         ref={mapa}
+        provider={proveedorDelMapa()}
         style={{ flex: 1 }}
         initialRegion={{
           latitude: centro.lat,

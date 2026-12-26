@@ -9,8 +9,9 @@ import { URL_RUTAS, cuerpoRutas, llaveRutas, TIEMPO_RUTA_MS } from './rutaPorCal
  * la línea de ESA etapa.
  *
  * Reglas que no se tocan:
- * - Solo se dibuja sobre el mapa de Google de Android (lo exigen los términos de Google); en iPhone
- *   y en la web la app dibuja la línea recta como siempre. Esta ruta nunca sirve para cobrar.
+ * - Solo se dibuja sobre el mapa de Google (lo exigen los términos de Google): Android siempre, y el
+ *   iPhone solo cuando su compilación trae el mapa de Google (C-MAPA-GOOGLE-EN-IPHONE). Sobre el mapa
+ *   de Apple y en la web de Driver la app dibuja la línea recta como siempre. Esta ruta nunca sirve para cobrar.
  * - Se pide SIN tráfico (`TRAFFIC_UNAWARE`, plan Essentials de Routes: la línea sale en el mismo
  *   precio básico; con tráfico sería «Pro»). Es el mismo cuerpo que la cotización (`cuerpoRutas`).
  * - Tope propio por día, separado del de las cotizaciones (`TOPE_RUTAS_MAPA_DIA`), para que dibujar

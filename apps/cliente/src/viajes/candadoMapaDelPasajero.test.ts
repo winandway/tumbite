@@ -19,7 +19,7 @@ describe('C-MAPA-DEL-PASAJERO · pantallas', () => {
     expect(mapa).toContain('const deViaje = lineaReal !== undefined;');
     expect(mapa).toContain('testID="mapa-linea-real"');
     // La línea pasa siempre por la regla (mapa de Google, sin señal, lo ya recorrido).
-    expect(mapa).toMatch(/lineaDelPasajero\(\{\s*mapaDeGoogle: Platform\.OS === 'android',/);
+    expect(mapa).toMatch(/lineaDelPasajero\(\{\s*mapaDeGoogle: esMapaDeGoogle\(\),/);
   });
 
   it('el conductor se pinta encajado en la línea', () => {
