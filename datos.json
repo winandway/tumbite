@@ -1,16 +1,24 @@
 {
-  "actualizado": "2026-12-26T04:50:00Z",
+  "actualizado": "2026-12-26T06:20:00Z",
   "version": "3e6bf90",
-  "ahora": "Mapa del viaje, por tu prueba en Novi: el pasajero ya tiene, en una rama en revisión, la ruta real por las calles (no una raya recta), el carro encajado en la calle y el botón «Ver mapa» a pantalla completa, en Android y en la web. El mapa de Google para iPhone ya quedó encendido en la cuenta de Google de Divoox; falta crear su llave y compilar para iPhone. La versión obligatoria con aviso de ocho horas ya tiene visto bueno y espera su tren. Los botones del equipo para aprobar una foto pedida y quitar una pausa ya están en vivo.",
+  "ahora": "Arreglo de privacidad del mapa en las páginas con enlace privado: en revisión y en verificación. Mapa del pasajero y mapa de Google en iPhone: en los trenes 13 y 14.",
   "proximo": "Visto bueno del revisor al mapa del pasajero, entregarlo al tren y compilar Divoox para Android. Poner el mapa de Google en iPhone apenas esté la llave. Mapa en el enlace compartido del viaje y guía de Docs cuando salga el papel del módulo de la web. Leer los cortes de ubicación por marca de teléfono con la versión nueva.",
   "esperando": [
     {
-      "id": "regla-version-obligatoria-texto",
+      "id": "anuncio-driver-version-obligatoria",
+      "prioridad": "alta",
+      "numero": 74,
+      "titulo": "Confirmar el aviso a conductores y la versión obligatoria de Driver",
+      "para": "Gerencia pidió avisar a los conductores que mañana la versión nueva de Driver será obligatoria, y subir la versión mínima. Es un mensaje a personas reales y decide quién recibe viajes: hace falta tu «sí» escrito en el chat de la sesión de mapas.",
+      "destraba": "Sale el aviso emergente en Driver y, ocho horas después, la versión nueva pasa a ser obligatoria."
+    },
+    {
+      "id": "mapa-enlace-frase-congelamiento",
       "prioridad": "media",
-      "titulo": "Decir si se cambia la regla escrita de la versión obligatoria",
-      "para": "La regla del proyecto dice que la versión aprobada de Driver pasa a ser obligatoria en el mismo momento. Lo nuevo da ocho horas de aviso y espera a que la mitad haya actualizado.",
-      "numero": 72,
-      "destraba": "Dejar escrita la regla nueva para que ninguna sesión vuelva a subir la versión obligatoria de golpe."
+      "numero": 75,
+      "titulo": "Escribir la frase que deja entrar el mapa en el enlace compartido del viaje",
+      "para": "El mapa en vivo del enlace compartido está construido y probado. El dueño de la web contestó que puede esperar a la versión estable; solo entra si escribes tú la frase «autorizo romper el congelamiento de web». La misma frase sirve para el recibo de viaje (Progreso 69).",
+      "destraba": "El familiar del pasajero ve por dónde va el carro, con la ruta real, y se hace la guía con capturas."
     },
     {
       "id": "recibo-frase-congelamiento",
@@ -690,6 +698,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-26",
+      "titulo": "El mapa de las páginas con enlace privado ya no le cuenta nada a Google",
+      "texto": "Al revisar el mapa nuevo del enlace compartido del viaje se comprobó en la red que el mapa de Google manda a Google la dirección completa de la página que lo carga. La página «confirma dónde recibes» de Divoox Flex se abre con un enlace privado y cargaba ese mapa. Se construyó un marco aparte, con dirección fija, donde vive el mapa; la página solo le dice qué pintar. Está en revisión del dueño de la web y en verificación en la nube, y entra a main por el tren. El mapa en vivo del enlace compartido del viaje quedó construido y probado, con el carro sobre la ruta real; espera la frase de Richard para entrar. Aplica a todos los países."
+    },
     {
       "fecha": "2026-12-26",
       "titulo": "Código QR de un solo uso para pasar una cuenta de prueba a un teléfono",
@@ -2351,5 +2364,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 74
+  "siguienteProgreso": 76
 }
