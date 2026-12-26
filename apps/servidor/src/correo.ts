@@ -1,5 +1,5 @@
 import { correoDelDueno, esCorreoDeNegocio } from './cuentaUnica';
-import { CORREOS_SOPORTE, MARCA } from '@tumbite/compartido';
+import { APP_STORE, CORREOS_SOPORTE, GOOGLE_PLAY, MARCA } from '@tumbite/compartido';
 import type { Env } from './env';
 import { anotarCorreoEnHistorial } from './comunicaciones';
 import {
@@ -701,7 +701,19 @@ const en3 = (l: Lengua, es: string, en: string, zh: string) =>
 
 /** Etiqueta del botón según la página a la que lleva el enlace (español, inglés o chino). */
 function etiquetaBoton(url: string, l: Lengua): string {
+  // C-CORREO-BOTON-CON-SU-NOMBRE: el enlace a la ficha de una app en la tienda dice qué app se
+  // descarga. Antes decía «Abrir Divoox» aunque llevara a la tienda de Divoox Merchant.
+  const ficha = limpiarDireccion(url);
+  if (ficha === GOOGLE_PLAY.restaurantes || ficha === APP_STORE.restaurantes)
+    return en3(l, 'Descargar Divoox Merchant', 'Get Divoox Merchant', '下载 Divoox Merchant');
+  if (ficha === GOOGLE_PLAY.driver || ficha === APP_STORE.driver)
+    return en3(l, 'Descargar Divoox Driver', 'Get Divoox Driver', '下载 Divoox Driver');
+  if (ficha === GOOGLE_PLAY.cliente || ficha === APP_STORE.cliente)
+    return en3(l, 'Descargar Divoox', 'Get Divoox', '下载 Divoox');
   const ruta = url.replace(/^https?:\/\/[^/]+/, '');
+  // La app web de Merchant (el aviso de tienda sin señal lleva ahí).
+  if (/^\/restaurant\/?$/.test(ruta))
+    return en3(l, 'Abrir Divoox Merchant', 'Open Divoox Merchant', '打开 Divoox Merchant');
   if (ruta.includes('/confirm-email'))
     return en3(l, 'Confirmar mi correo', 'Confirm my email', '确认我的邮箱');
   if (ruta.includes('/reset-password'))
@@ -748,6 +760,9 @@ function esCorreoEnChino(texto: string): boolean {
  * no se tragan la puntuación china ni la frase que sigue (C-CORREO-CHINO).
  */
 const ENLACE = /https?:\/\/[!-~]+/g;
+/** La dirección completa bajo el botón, por si el botón no se ve. */
+const DIRECCION_DEBAJO =
+  '<p style="margin:0 0 18px;font-size:12px;line-height:1.5;color:#666B73;word-break:break-all">URL</p>';
 /** La dirección sin lo que la rodea en la frase: corta en «<», «>» o «"» y quita la puntuación final. */
 const limpiarDireccion = (m: string): string =>
   m.split(/[<>"]/)[0]!.replace(/['`).,;:!?*\]}]+$/, '');
@@ -779,9 +794,14 @@ export function aHtml(
   const zh = idioma === 'en' && esCorreoEnChino(limpio);
   const en = idioma ? idioma === 'en' : !pareceEspanol(limpio);
   const lengua: Lengua = zh ? 'zh' : en ? 'en' : 'es';
-  const boton = (crudo: string) => {
+  // C-CORREO-ENLACE-UNA-VEZ: si la dirección ya quedó escrita en la frase de arriba, el botón no la
+  // repite debajo (salía tres veces: en la frase, en el botón y bajo el botón).
+  const boton = (crudo: string, yaEscrita = false) => {
     const url = escapar(crudo);
-    return `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:20px 0 8px"><tr><td style="background:#F20D20;border-radius:10px"><a href="${url}" style="display:inline-block;padding:14px 28px;color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;font-family:Arial,Helvetica,sans-serif">${etiquetaBoton(crudo, lengua)}</a></td></tr></table><p style="margin:0 0 18px;font-size:12px;line-height:1.5;color:#666B73;word-break:break-all">${url}</p>`;
+    const debajo = yaEscrita
+      ? '<p style="margin:0 0 18px"></p>'
+      : DIRECCION_DEBAJO.replace('URL', url);
+    return `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:20px 0 8px"><tr><td style="background:#F20D20;border-radius:10px"><a href="${url}" style="display:inline-block;padding:14px 28px;color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;font-family:Arial,Helvetica,sans-serif">${etiquetaBoton(crudo, lengua)}</a></td></tr></table>${debajo}`;
   };
   // C-ENLACE-EN-FRASE: la dirección que se queda escrita en una frase va como enlace. Se busca
   // sobre el texto sin escapar y se escapa cada trozo, para que la comilla, el «>» o la
@@ -859,7 +879,10 @@ export function aHtml(
       if (resto) texto.push(resto);
       html += parrafo(texto);
       texto = [];
-      for (const u of urls) html += boton(limpiarDireccion(u));
+      for (const u of urls) {
+        const d = limpiarDireccion(u);
+        html += boton(d, !soloAlFinal && resto.includes(d));
+      }
     }
     return html + parrafo(texto);
   });
