@@ -16,9 +16,10 @@ import { TEXTO_SIN_PIN } from '../viajeSinPinTextos';
  *    acepta en su app (C-PIN-MATA-MAPA). La alerta de inicio fuera del punto sigue.
  *  - Al empezar, el pasajero puede avisar «No estoy en el vehículo»: queda el reporte, la alerta al
  *    equipo, el aviso al conductor, y el dinero de Divoox del viaje va a revisión (C-REGALO-VIAJE-REAL).
- *  - Siguen con código siempre: el viaje para otra persona (C-VIAJE-TERCERO) y el de un menor
- *    (C-VIAJES-FIJOS): quien va en el vehículo no es el dueño de la cuenta. Los envíos, paquetes y
- *    Flex conservan su código de entrega.
+ *  - Desde el 26 dic 2026 (orden de Richard) el viaje para otra persona tampoco lleva código: quien
+ *    pidió avisa «Mi pasajero no está en el vehículo» por esta misma ruta.
+ *  - Única excepción: el viaje de un menor (C-VIAJES-FIJOS) conserva su código, por protección del
+ *    niño. Los envíos, paquetes y Flex conservan su código de entrega.
  */
 export const viajeSinPin = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -32,8 +33,8 @@ export const PRIMERO_LLEGUE = TEXTO_SIN_PIN.primeroLlegue;
 
 /**
  * Lo que la app del pasajero necesita para «No estoy en el vehículo», con el viaje en curso: si lo
- * puede avisar (no en un viaje para otra persona ni de un menor: quien pidió no va en el vehículo) y
- * si ya lo avisó. Una sola lectura.
+ * puede avisar (en su viaje o en el que pidió para otra persona; no en el de un menor, que empieza
+ * con su código) y si ya lo avisó. Una sola lectura.
  */
 export async function noAbordoDelViaje(
   db: D1Database,
@@ -41,7 +42,7 @@ export async function noAbordoDelViaje(
 ): Promise<{ puede: boolean; reportado: boolean }> {
   const f = await db
     .prepare(
-      `SELECT v.pasajero_nombre IS NULL AND v.menor_nombre IS NULL AS puede,
+      `SELECT v.menor_nombre IS NULL AS puede,
               EXISTS (SELECT 1 FROM reportes_no_abordo r WHERE r.operacion_id = v.operacion_id) AS reportado
          FROM viajes v WHERE v.operacion_id = ?`,
     )
@@ -59,8 +60,7 @@ viajeSinPin.get('/cuentas/codigo-viaje', async (c) => {
 viajeSinPin.put('/cuentas/codigo-viaje', limiteIntentos(20, 60_000), async (c) => {
   exigir(c);
   const d = await leerCuerpo(c, z.object({ modo: z.enum(MODOS_CODIGO_VIAJE) }));
-  if (d.modo !== 'apagado')
-    throw new ErrorDatos('Los viajes para ti ya no usan código de inicio.', 'modo', 409);
+  if (d.modo !== 'apagado') throw new ErrorDatos(TEXTO_SIN_PIN.sinInterruptor, 'modo', 409);
   return c.json({ modo: d.modo });
 });
 
@@ -74,7 +74,7 @@ viajeSinPin.post('/viajes/:id/no-estoy-en-el-vehiculo', limiteIntentos(10, 60_00
   const id = c.req.param('id');
   const v = await db
     .prepare(
-      `SELECT o.cliente_id, o.conductor_id, o.tipo_operacion, v.estado FROM operaciones o
+      `SELECT o.cliente_id, o.conductor_id, o.tipo_operacion, v.estado, v.pasajero_nombre FROM operaciones o
            JOIN viajes v ON v.operacion_id = o.id WHERE o.id = ?`,
     )
     .bind(id)
@@ -83,12 +83,13 @@ viajeSinPin.post('/viajes/:id/no-estoy-en-el-vehiculo', limiteIntentos(10, 60_00
       conductor_id: string | null;
       tipo_operacion: string;
       estado: string;
+      pasajero_nombre: string | null;
     }>();
   if (!v || v.cliente_id !== u.id || v.tipo_operacion !== 'viaje_pasajero')
     throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
   if (v.estado !== 'en_curso') throw new ErrorDatos(TEXTO_SIN_PIN.noEmpezo, undefined, 409);
   if (!(await noAbordoDelViaje(db, id)).puede)
-    throw new ErrorDatos(TEXTO_SIN_PIN.paraOtro, undefined, 409);
+    throw new ErrorDatos(TEXTO_SIN_PIN.deMenor, undefined, 409);
   const r = await db
     .prepare(
       `INSERT INTO reportes_no_abordo (operacion_id, cliente_id, conductor_id) VALUES (?, ?, ?)
@@ -102,8 +103,9 @@ viajeSinPin.post('/viajes/:id/no-estoy-en-el-vehiculo', limiteIntentos(10, 60_00
       operacionId: id,
       clienteId: u.id,
       conductorId: v.conductor_id,
-      detalle:
-        'El pasajero avisó desde su app que el viaje empezó sin él («No estoy en el vehículo»). El dinero de Divoox de este viaje queda en revisión.',
+      detalle: v.pasajero_nombre
+        ? 'Quien pidió el viaje para otra persona avisó que empezó sin ella («Mi pasajero no está en el vehículo»). El dinero de Divoox de este viaje queda en revisión.'
+        : 'El pasajero avisó desde su app que el viaje empezó sin él («No estoy en el vehículo»). El dinero de Divoox de este viaje queda en revisión.',
     }).catch((e: unknown) => console.error('viaje-sin-pin: alerta', id, e));
     if (v.conductor_id)
       await notificar(c.env, db, { id: v.conductor_id, app: 'repartidor' }, (i) =>

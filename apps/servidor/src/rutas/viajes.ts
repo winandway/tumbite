@@ -194,9 +194,11 @@ import {
   guardarInicioViaje,
   guardarLlegada,
   llegadaLejosSinPin,
+  METROS_PRECIO_DESDE_PUNTO_REAL,
   SQL_ESPERA_DESDE,
   precioDesdePuntoReal,
 } from './pinMataMapa';
+import { NOTA_INICIO_TARDE, llegadaParaDriver, llegueEnLaRecogida } from '../inicioOlvidado';
 import {
   abordajeConfirmado,
   codigoQueNoCoincide,
@@ -924,8 +926,17 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
       espera_gratis_s:
         f.espera_gratis_s == null ? ESPERA_GRATIS_S_POR_DEFECTO : Number(f.espera_gratis_s),
       intentos_pin_quedan: Math.max(0, INTENTOS_PIN_MAXIMOS - Number(f.intentos_pin ?? 0)),
+      // C-INICIO-IMPOSIBLE-DE-OLVIDAR: dónde marcó «Llegué» (la pantalla «Viaje sin iniciar» y el
+      // recordatorio miden desde ahí).
+      llegada:
+        f.estado === 'conductor_llego' ? await llegadaParaDriver(base(c), String(f.id)) : null,
       // C-PIN-CON-SALIDA: el pasajero confirmó «Ya estoy con mi conductor»: empieza sin código.
-      abordaje_confirmado: await abordajeConfirmado(base(c), String(f.id), u.id),
+      // C-VIAJE-TERCERO (26 dic 2026): un viaje para otra persona ya no lleva código, pero las Driver
+      // anteriores lo piden siempre y nadie podría dárselo. Con esto dejan de pedirlo al llegar; la
+      // Driver nueva no lo mira en un viaje sin código.
+      abordaje_confirmado:
+        (paraOtro != null && !Number(f.pin_requerido) && f.estado === 'conductor_llego') ||
+        (await abordajeConfirmado(base(c), String(f.id), u.id)),
       // C-CHAT-VIAJE-LLEGA: lo que el conductor no ha visto del chat y el último mensaje.
       ...(await resumenChatViaje(base(c), String(f.id), u.id)),
     },
@@ -1436,7 +1447,7 @@ viajes.post(
     // ciudades sin código el PIN es opcional y sirve igual cuando el conductor está lejos.
     const esPasajero = op.tipo_operacion === 'viaje_pasajero';
     // C-VIAJE-SIN-PIN (21 dic 2026, orden de Richard): el código solo existe en los viajes que lo
-    // llevan (para otra persona o de un menor). Sin código,
+    // llevan (de un menor, o los que ya lo tenían al publicarse el cambio del 26 dic). Sin código,
     // el conductor marca «Llegué» y luego «Ya tengo al pasajero · Iniciar viaje»; un código que mande
     // una app vieja no se mira ni cuenta.
     const conCodigo = Number(op.pin_requerido) === 1;
@@ -1517,8 +1528,18 @@ viajes.post(
         inicioViaje.distanciaM > RADIO_INICIO_SIN_CODIGO_M;
       // C-PIN-MATA-MAPA y C-VIAJE-SIN-PIN: a más de 1 km se cobra desde el punto real; el pasajero
       // lo acepta antes en su app (también sin código: es su sí a que va con ese conductor).
-      if (esPasajero && (pinBueno || !conCodigo) && yoAlIniciar && inicioViaje?.distanciaM != null)
-        notaPrecio = await precioDesdePuntoReal(c.env, db, id, yoAlIniciar, inicioViaje.distanciaM);
+      // C-INICIO-IMPOSIBLE-DE-OLVIDAR: salvo que «Llegué» se marcara en la recogida. Entonces salió
+      // de ahí y se le olvidó iniciar: el precio acordado no baja por eso.
+      if (
+        esPasajero &&
+        (pinBueno || !conCodigo) &&
+        yoAlIniciar &&
+        inicioViaje?.distanciaM != null &&
+        inicioViaje.distanciaM > METROS_PRECIO_DESDE_PUNTO_REAL
+      )
+        notaPrecio = (await llegueEnLaRecogida(db, id))
+          ? NOTA_INICIO_TARDE
+          : await precioDesdePuntoReal(c.env, db, id, yoAlIniciar, inicioViaje.distanciaM);
       // «Llegué» no traba el inicio con PIN: el paso se marca por dentro (la base guarda la hora).
       // C-AVISOS-VIAJE: sin aviso — el pasajero está con el conductor y en el mismo paso recibe
       // «Tu viaje empezó» (avisarPasoViaje de «iniciar», más abajo).
@@ -1710,7 +1731,7 @@ viajes.post(
           llegadaLejos.distanciaM != null
             ? ` (a ${Math.round(llegadaLejos.distanciaM)} m)`
             : ' (sin ubicación reciente)'
-        }. Si el viaje no empieza con el PIN, el cobro por espera o cancelación queda en revisión.`,
+        }. El cobro por espera o cancelación queda en revisión${conCodigo ? ' si el viaje no empieza con el código' : ''}.`,
       }).catch((e: unknown) => console.error('viajes: alerta de «Llegué» lejos', id, e));
     if (nombre === 'terminar' && finViaje) await guardarFinViaje(db, id, u.id, finViaje);
     if (nombre === 'terminar') {

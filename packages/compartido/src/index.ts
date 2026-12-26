@@ -24,6 +24,7 @@ export * from './limite';
 export * from './competencia';
 export * from './calculadora';
 export * from './llegada';
+export * from './viajeSinIniciar';
 export * from './latidoUbicacion';
 export * from './rastreoConductor';
 export * from './diaDelTelefono';

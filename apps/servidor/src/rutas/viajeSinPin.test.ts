@@ -160,8 +160,10 @@ describe('C-VIAJE-SIN-PIN: el viaje de pasajeros empieza sin código', { timeout
   });
   it('a más de 1 km del punto: Driver confirma que va con el pasajero, y el pasajero acepta el precio desde ahí', async () => {
     const e = await ciudad();
-    expect((await e.paso('llegue')).estado).toBe(200);
+    // C-INICIO-IMPOSIBLE-DE-OLVIDAR: con «Llegué» marcado EN la recogida el precio no cambia; el
+    // precio desde el punto real es para quien nunca estuvo ahí.
     await e.ir(A_2_KM);
+    expect((await e.paso('llegue')).estado).toBe(200);
     const sinConfirmar = await e.paso('iniciar', { conPasajero: false });
     expect(sinConfirmar.estado).toBe(409);
     expect(sinConfirmar.datos.codigo).toBe(CODIGO_CONFIRMAR_LEJOS);

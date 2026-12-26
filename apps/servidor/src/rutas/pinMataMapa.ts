@@ -477,11 +477,16 @@ pinMataMapa.post('/viajes/:id/aviso-conductor', limiteIntentos(6, 60_000), async
   const { tipo } = await leerCuerpo(c, z.object({ tipo: z.enum(['afuera', 'voy_a_la_entrada']) }));
   const v = await db
     .prepare(
-      `SELECT o.cliente_id, o.conductor_id, v.estado FROM operaciones o
+      `SELECT o.cliente_id, o.conductor_id, v.estado, v.pin_requerido FROM operaciones o
          JOIN viajes v ON v.operacion_id = o.id WHERE o.id = ?`,
     )
     .bind(id)
-    .first<{ cliente_id: string; conductor_id: string | null; estado: string }>();
+    .first<{
+      cliente_id: string;
+      conductor_id: string | null;
+      estado: string;
+      pin_requerido: number;
+    }>();
   if (!v || v.cliente_id !== u.id) throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
   if (!v.conductor_id || !['asignado', 'conductor_llego'].includes(v.estado))
     throw new ErrorDatos('Tu conductor todavía no está en camino.', undefined, 409);
@@ -495,10 +500,15 @@ pinMataMapa.post('/viajes/:id/aviso-conductor', limiteIntentos(6, 60_000), async
   const conductorId = v.conductor_id;
   await notificar(c.env, db, { id: conductorId, app: 'repartidor' }, (i) => ({
     titulo: i === 'en' ? a.titulo[1] : a.titulo[0],
+    // C-VIAJE-SIN-PIN: el PIN solo se nombra si este viaje lo lleva (el de un menor).
     cuerpo:
-      i === 'en'
-        ? 'If you can’t get in, wait at the entrance and ask for their PIN to start.'
-        : 'Si no te dejan entrar, espera en la entrada y pídele su PIN para empezar.',
+      Number(v.pin_requerido) === 1
+        ? i === 'en'
+          ? 'If you can’t get in, wait at the entrance and ask for their PIN to start.'
+          : 'Si no te dejan entrar, espera en la entrada y pídele su PIN para empezar.'
+        : i === 'en'
+          ? 'If you can’t get in, wait at the entrance. When they get in, start the ride.'
+          : 'Si no te dejan entrar, espera en la entrada. Cuando suba, inicia el viaje.',
     datos: { tipo: 'viaje', viajeId: id, mensaje: '1' },
   })).catch((e: unknown) => console.error('pin-mata-mapa: aviso «estoy afuera»', id, e));
   return c.json({ ok: true });
