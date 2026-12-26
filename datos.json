@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-25T23:54:12Z",
+  "actualizado": "2026-12-26T00:01:48Z",
   "version": "3e6bf90",
   "ahora": "Ubicación de los conductores: Driver 0.1.196 ya está en Google Play, en revisión de Google. No deja conectarse sin «Permitir todo el tiempo» ni con el ahorro de batería y anota cada corte de ubicación con su causa. El servidor que lo acompaña está en vivo.",
   "proximo": "Cuando Google apruebe Driver 0.1.196, leer los cortes anotados por marca de teléfono y atacar la causa que más se repita. Arreglar dos fallos de papeles en Driver (el aviso que no abre la pantalla y el botón de repetir que falta). Prueba en teléfono real con la pantalla apagada.",
@@ -682,6 +682,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Retiros: el Gerente ya puede corregir o devolver un retiro con los datos mal escritos",
+      "texto": "Segundo caso de la regla «lo que pide un Gerente se resuelve de raíz». Publicado y comprobado en vivo en el panel, para todas las gerencias de Venezuela: en «Retiros por pagar», el Gerente de Zona y su Gerente de Operaciones tienen «Corregir datos» y «Devolver al conductor», cada uno con PIN y con registro de quién lo hizo y qué decía antes. Un retiro no se puede marcar pagado si sus datos cambiaron desde que el Gerente los vio: el panel avisa y pide confirmarlo. El Gerente recibe un aviso cuando su Gerente de Operaciones corrige o devuelve. Las guías en español y en inglés llevan sus capturas nuevas. Pasó dos revisiones de calidad, la respuesta del tesorero y la firma de Gerencia. Falta: que el conductor pueda corregir su propio retiro desde la app llega con la próxima versión de Driver en la tienda; y todavía ninguna gerencia lo usó con un retiro real."
+    },
     {
       "fecha": "2026-12-25",
       "titulo": "Tres trenes más en un día: privacidad, retiros y papeles de Driver",
