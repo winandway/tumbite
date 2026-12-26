@@ -1065,6 +1065,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PAQUETE-MARGEN](docs/candados/C-PAQUETE-MARGEN.md) · C-PAQUETE-MARGEN · el peso se avisa antes de que frene una publicación (12 dic 2026) — todos los países · revisor de paquetes
 - [C-PAQUETE-TOPE](docs/candados/C-PAQUETE-TOPE.md) · C-PAQUETE-TOPE: el paquete del sitio no pasa de 120 MB (15 nov 2026) — todos los países
 - [C-PASAR-A-SALDO-CONFIRMA](docs/candados/C-PASAR-A-SALDO-CONFIRMA.md) · C-PASAR-A-SALDO-CONFIRMA · «Pasar a mi saldo» no se confunde con «Retirar» (9 dic 2026, Gerencia; caso José Guerrero, Guayana) — todos los países con saldo prepago · Driver
+- [C-PASE-DE-UN-USO](docs/candados/C-PASE-DE-UN-USO.md) · C-PASE-DE-UN-USO · Código QR de un solo uso para llevar la cuenta de prueba a un teléfono (26 dic 2026, Richard) — página de progreso, todos los países
 - [C-PASO-GUARDADO-ANTES](docs/candados/C-PASO-GUARDADO-ANTES.md) · C-PASO-GUARDADO-ANTES · el paso del viaje se guarda en el teléfono antes de salir a la red y el deslizador nunca pasa de 8 segundos «ocupado» (23 dic 2026, Gerencia, T6) — todos los países · Driver y servidor
 - [C-PASOS-DESLIZANDO](docs/candados/C-PASOS-DESLIZANDO.md) · C-PASOS-DESLIZANDO · Los pasos del trabajo en Driver se deslizan, no se tocan (paquete 12, 19 nov 2026) — todos los países
 - [C-PAUSA-POR-ESTADO](docs/candados/C-PAUSA-POR-ESTADO.md) · C-PAUSA-POR-ESTADO · el interruptor de cada estado en Configuración (16 dic 2026, Richard por Gerencia: «uno falla, quedan otros trabajando») — Venezuela · servidor y panel

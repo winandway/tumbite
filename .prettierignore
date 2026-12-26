@@ -22,3 +22,4 @@ packages/compartido/src/pais/datos/
 
 # C-REGISTRO-TODO-EL-PAIS: catálogo de lugares generado por scripts/lugares/generar-catalogo.mjs (minificado a propósito).
 apps/panel/public/lugares/
+progreso/qr.js

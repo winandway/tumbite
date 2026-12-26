@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Cuenta de prueba · Divoox</title>
+    <style>
+      :root {
+        --rojo: #f20d20;
+        --negro: #101010;
+        --gris: #666b73;
+        --borde: #e3e5e8;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: Montserrat, system-ui, sans-serif;
+        background: #fff;
+        color: var(--negro);
+      }
+      header {
+        background: var(--rojo);
+        color: #fff;
+        padding: 18px 16px;
+        font:
+          700 22px Poppins,
+          system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 520px;
+        margin: 0 auto;
+        padding: 20px 16px 48px;
+      }
+      h1 {
+        font:
+          700 22px Poppins,
+          system-ui,
+          sans-serif;
+        margin: 8px 0;
+      }
+      p {
+        font-size: 17px;
+        line-height: 1.5;
+      }
+      .sub {
+        color: var(--gris);
+        font-size: 15px;
+        margin: 14px 0 4px;
+      }
+      .tarjeta {
+        border: 1px solid #2a2a2a;
+        border-radius: 14px;
+        padding: 16px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+      }
+      .fila {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      code {
+        flex: 1;
+        font-size: 18px;
+        padding: 12px;
+        background: #f5f6f7;
+        border-radius: 10px;
+        overflow-wrap: anywhere;
+      }
+      button {
+        font:
+          600 17px Poppins,
+          system-ui,
+          sans-serif;
+        border: 0;
+        border-radius: 12px;
+        padding: 14px 18px;
+        background: var(--rojo);
+        color: #fff;
+        min-height: 48px;
+      }
+      button.sec {
+        background: #fff;
+        color: var(--negro);
+        border: 1px solid var(--borde);
+      }
+      button.grande {
+        width: 100%;
+        margin-top: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>Divoox</header>
+    <main>
+      <div id="caja">
+        <h1>Cuenta de prueba</h1>
+        <p>
+          Este código sirve <b>una sola vez</b>. Al tocar el botón verás el usuario y la contraseña
+          en este teléfono. No cierres la página hasta haber entrado a la app.
+        </p>
+        <button class="grande" id="ver">Ver la cuenta</button>
+      </div>
+    </main>
+    <script>
+      const el = (id) => document.getElementById(id);
+      const esc = (t) =>
+        String(t ?? '').replace(
+          /[&<>"']/g,
+          (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+        );
+      const pase = location.hash.slice(1);
+      // El pase sale de la barra de direcciones apenas carga: no queda en el historial.
+      history.replaceState(null, '', location.pathname);
+      const aviso = (texto) =>
+        (el('caja').innerHTML = `<h1>Cuenta de prueba</h1><p>${esc(texto)}</p>`);
+      if (!pase) aviso('Este código ya se usó o venció. Pide uno nuevo a tu equipo.');
+      // Se pide con un toque, no al cargar: así una vista previa del enlace no gasta el código.
+      el('ver')?.addEventListener('click', async () => {
+        el('ver').disabled = true;
+        try {
+          const r = await fetch('/datos/pase/usar', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ pase }),
+          });
+          const d = await r.json();
+          if (!r.ok) return aviso(d.error ?? 'Este código ya se usó o venció.');
+          const fila = (etiqueta, valor) =>
+            `<p class="sub">${esc(etiqueta)}</p><div class="fila"><code>${esc(valor)}</code><button class="sec" data-copiar="${esc(valor)}">Copiar</button></div>`;
+          el('caja').innerHTML =
+            `<h1>${esc(d.titulo)}</h1><p>${esc(d.para)}</p><div class="tarjeta">${fila('Usuario', d.usuario)}${fila('Contraseña', d.clave)}</div><p class="sub">Si cierras esta página, pide otro código: este ya no sirve.</p>`;
+        } catch {
+          el('ver').disabled = false;
+          aviso('No hay conexión. Revisa tu internet y vuelve a leer el código.');
+        }
+      });
+      document.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-copiar]');
+        if (!b) return;
+        try {
+          await navigator.clipboard.writeText(b.dataset.copiar);
+          b.textContent = 'Copiado';
+          setTimeout(() => (b.textContent = 'Copiar'), 1500);
+        } catch {
+          b.textContent = 'Mantén presionado';
+        }
+      });
+    </script>
+  </body>
+</html>
