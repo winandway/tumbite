@@ -33,6 +33,7 @@ import { tabuladorSectores } from './tabuladorSectores';
 import { cobroCiudad } from './cobroCiudad';
 import { cuponComida } from './cuponComida';
 import { topeRegalos } from './topeRegalos';
+import { creditoApagado } from './creditoApagado';
 import { esperaPuntosAyuda, promoEsperaPuntosAyuda } from './esperaPuntos';
 import { medirLugares } from './medirLugares';
 import { postulacionesGerente } from './postulacionesGerente';
@@ -4689,6 +4690,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(promocionesDivoox),
         de(aguinaldoDivoox),
         de(saldoConductores),
+        // C-CREDITO-SOLO-GRAVES: por qué un conductor tiene el crédito apagado.
+        de(creditoApagado),
         // C-REGALO-ARRANQUE-LOTE y C-CIUDAD-NACE-CON-REGALOS.
         de(regaloArranqueLote),
         de(saldoClientes),

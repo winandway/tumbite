@@ -51,6 +51,8 @@ import { INDICES_LUGAR, LUGAR_COLUMNAS } from './esquemaLugar';
 import { SQL_CANDIDATOS_LLEGA_SOLO, repararLlegaSoloARevision } from './reparacionLlegaSolo';
 import { SQL_UNIR_SEGUROS, unirSeguros } from './seguroUnico';
 import { SQL_CANDIDATOS_VEHICULO_ACTIVO, repararVehiculoActivo } from './reparacionVehiculoActivo';
+import { sqlLimiteCredito } from './creditoConductor';
+import { SQL_CANDIDATOS_CREDITO_AVISOS, anotarDevolucionCredito } from './senalesCredito';
 import {
   SQL_CANDIDATOS_VEHICULO_QUE_DA_TRABAJO,
   repararVehiculoQueDaTrabajo,
@@ -1212,6 +1214,8 @@ export function huellaEsquema(entorno: Entorno | null): string {
         String(sembrarPalancaKyc),
         SQL_PALANCA_KYC_INICIAL.join(';'),
         SQL_CANDIDATOS_VEHICULO_ACTIVO,
+        String(anotarDevolucionCredito),
+        SQL_CANDIDATOS_CREDITO_AVISOS(sqlLimiteCredito),
         String(repararVehiculoQueDaTrabajo),
         SQL_CANDIDATOS_VEHICULO_QUE_DA_TRABAJO,
         String(repararVehiculosDeReparto),
@@ -1446,6 +1450,11 @@ async function migrarCompleto(
   // C-VEHICULO-ACTIVO-SOLO: una sola vez, el único vehículo aprobado queda activo.
   await repararVehiculoActivo(db).catch((e: unknown) =>
     console.error('esquema: la reparación «vehículo activo» falló', e),
+  );
+  // C-CREDITO-SOLO-GRAVES: una sola vez, queda anotado a quién le volvió el crédito con la regla nueva
+  // (solo las señales graves lo apagan) y quién sigue apagado y por qué. No toca saldos.
+  await anotarDevolucionCredito(db, sqlLimiteCredito).catch((e: unknown) =>
+    console.error('esquema: la nota de la devolución del crédito falló', e),
   );
   // C-VEHICULO-QUE-DA-TRABAJO: una sola vez, quien tenía en uso un vehículo que no le da trabajo en su
   // ciudad y otro aprobado que sí, queda con ese.

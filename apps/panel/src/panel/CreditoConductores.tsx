@@ -2,12 +2,16 @@ import { useEffect, useState } from 'react';
 import {
   ErrorApi,
   type Idioma,
+  type MotivoCreditoApagado,
   almacenNavegador,
   enIdioma,
   formatearMonto,
+  nombreSenal,
+  textoMotivoCredito,
   useBorrador,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
+import { AyudaAqui } from './AyudaAqui';
 import { pedir } from './api';
 
 /**
@@ -19,7 +23,17 @@ const T = {
   es: {
     titulo: 'Crédito para comisiones',
     ayuda:
-      'Si a un conductor no le alcanza el saldo para la comisión de una carrera, Divoox se la presta hasta este límite. Primero se cobra de su saldo, después de sus ganancias y al final del crédito. Sus ganancias nuevas pagan primero la deuda. No aplica a quien tiene un retiro pendiente o alertas de fraude, y nunca se retira.',
+      'Si a un conductor no le alcanza el saldo para la comisión de una carrera, Divoox se la presta hasta este límite. Primero se cobra de su saldo, después de sus ganancias y al final del crédito. Sus ganancias nuevas pagan primero la deuda. No aplica a quien tiene un retiro pendiente o una señal grave de fraude, y nunca se retira. Los avisos normales de un viaje no lo apagan.',
+    apagados: 'Crédito apagado',
+    apagadosAyuda:
+      'Conductores de esta ciudad que hoy no tienen crédito, y por qué. Los avisos normales de un viaje («Llegué» lejos, el pasajero se bajó antes, un paso sin señal) quedan anotados y no apagan el crédito.',
+    nadieApagado: 'Nadie tiene el crédito apagado en esta ciudad.',
+    motivo: 'Por qué',
+    vuelve: 'Vuelve',
+    avisos: 'Avisos anotados',
+    alResolver: 'Al resolverse',
+    devolucion: (n: number, m: number, f: string) =>
+      `El ${f} se le devolvió el crédito a ${n} ${n === 1 ? 'conductor que lo tenía' : 'conductores que lo tenían'} apagado solo por avisos normales. ${m} ${m === 1 ? 'siguió apagado' : 'siguieron apagados'} por otro motivo.`,
     limite: 'Límite por conductor',
     deFabrica: 'Valor de fábrica',
     guardar: 'Guardar el límite',
@@ -37,7 +51,17 @@ const T = {
   en: {
     titulo: 'Credit for fees',
     ayuda:
-      'If a driver’s balance doesn’t cover a ride’s fee, Divoox lends it up to this limit. It comes from their balance first, then their earnings, and last from credit. New earnings pay the debt first. It doesn’t apply to drivers with a pending withdrawal or fraud alerts, and it’s never withdrawable.',
+      'If a driver’s balance doesn’t cover a ride’s fee, Divoox lends it up to this limit. It comes from their balance first, then their earnings, and last from credit. New earnings pay the debt first. It doesn’t apply to drivers with a pending withdrawal or a serious fraud flag, and it’s never withdrawable. Routine ride notices don’t turn it off.',
+    apagados: 'Credit turned off',
+    apagadosAyuda:
+      'Drivers in this city with no credit today, and why. Routine ride notices (“Arrived” far away, the rider got off early, a step saved offline) are logged and don’t turn credit off.',
+    nadieApagado: 'No one has credit turned off in this city.',
+    motivo: 'Why',
+    vuelve: 'Comes back',
+    avisos: 'Logged notices',
+    alResolver: 'Once resolved',
+    devolucion: (n: number, m: number, f: string) =>
+      `On ${f}, credit was restored to ${n} ${n === 1 ? 'driver who had' : 'drivers who had'} it off only because of routine notices. ${m} stayed off for another reason.`,
     limite: 'Limit per driver',
     deFabrica: 'Default value',
     guardar: 'Save the limit',
@@ -63,6 +87,80 @@ export type Deudor = {
   debe: number;
   limite: number;
   ganancias: number;
+};
+/** C-CREDITO-SOLO-GRAVES: un conductor con el crédito apagado y sus motivos. */
+export type Apagado = {
+  conductorId: string;
+  nombre: string;
+  zonaId?: string;
+  motivos: MotivoCreditoApagado[];
+  senales: string[];
+  hasta: string | null;
+  avisos: number;
+};
+
+/** `AAAA-MM-DD HH:MM:SS` (UTC) o ISO, como fecha corta en el idioma del panel. */
+function fechaCorta(utc: string, idioma: Idioma) {
+  const d = new Date(utc.includes('T') ? utc : `${utc.replace(' ', 'T')}Z`);
+  return Number.isNaN(d.getTime())
+    ? utc
+    : d.toLocaleDateString(idioma === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'short' });
+}
+
+/**
+ * C-CREDITO-SOLO-GRAVES (26 dic 2026): quién tiene el crédito apagado y por qué (superadmin y Gerente
+ * de Zona). Solo informa: aquí no se decide nada, cada freno se resuelve en su propia bandeja.
+ */
+export function TablaApagados({ apagados, idioma }: { apagados: Apagado[]; idioma: Idioma }) {
+  const t = enIdioma(T, idioma);
+  if (!apagados.length) return <p className="pista">{t.nadieApagado}</p>;
+  return (
+    <div className="tabla-ancha">
+      <table className="tabla" aria-label={t.apagados} data-testid="credito-apagados">
+        <thead>
+          <tr>
+            <th>{t.nombre}</th>
+            <th>{t.motivo}</th>
+            <th>{t.vuelve}</th>
+            <th>{t.avisos}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {apagados.map((a) => (
+            <tr key={a.conductorId} data-testid={`credito-apagado-${a.conductorId}`}>
+              <td>{a.nombre}</td>
+              <td>
+                {a.motivos.map((m) => (
+                  <div key={m}>
+                    {textoMotivoCredito(m, idioma)}
+                    {m === 'senal_grave' && a.senales.length ? (
+                      <small className="pista">
+                        {' '}
+                        {a.senales.map((s) => nombreSenal(s, idioma)).join(' · ')}
+                      </small>
+                    ) : null}
+                  </div>
+                ))}
+              </td>
+              <td>
+                {a.motivos.length === 1 && a.motivos[0] === 'senal_grave' && a.hasta
+                  ? fechaCorta(a.hasta, idioma)
+                  : t.alResolver}
+              </td>
+              <td>{a.avisos}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+type Datos = {
+  ciudades: Ciudad[];
+  deudores: Deudor[];
+  apagados: Apagado[];
+  devolucion: { fecha: string; devueltos: number; siguen: number } | null;
 };
 type Ciudad = {
   zonaId: string;
@@ -115,7 +213,7 @@ export function TablaDeudores({ deudores, idioma }: { deudores: Deudor[]; idioma
 
 export function CreditoConductores({ zonaId, idioma }: { zonaId: string; idioma: Idioma }) {
   const t = enIdioma(T, idioma);
-  const [datos, setDatos] = useState<{ ciudades: Ciudad[]; deudores: Deudor[] } | null>(null);
+  const [datos, setDatos] = useState<Datos | null>(null);
   // Lo escrito en la casilla no se pierde si se cierra la pestaña (useBorrador, como todo formulario).
   const b = useBorrador({
     formulario: `credito-conductores-${zonaId}`,
@@ -129,10 +227,15 @@ export function CreditoConductores({ zonaId, idioma }: { zonaId: string; idioma:
   const [vuelta, setVuelta] = useState(0);
   useEffect(() => {
     let vivo = true;
-    pedir<{ ciudades: Ciudad[]; deudores: Deudor[] }>('GET', '/datos/admin/credito-conductores')
+    pedir<Partial<Datos>>('GET', '/datos/admin/credito-conductores')
       .then((d) => {
         if (!vivo) return;
-        const limpio = { ciudades: d.ciudades ?? [], deudores: d.deudores ?? [] };
+        const limpio: Datos = {
+          ciudades: d.ciudades ?? [],
+          deudores: d.deudores ?? [],
+          apagados: d.apagados ?? [],
+          devolucion: d.devolucion ?? null,
+        };
         setDatos(limpio);
         const c = limpio.ciudades.find((x) => x.zonaId === zonaId);
         if (c && !b.recuperado) b.cambiar('limite', String(c.limite / 100));
@@ -148,6 +251,8 @@ export function CreditoConductores({ zonaId, idioma }: { zonaId: string; idioma:
   const ciudad = datos?.ciudades.find((x) => x.zonaId === zonaId) ?? null;
   const moneda = ciudad?.moneda ?? 'USD';
   const deudores = (datos?.deudores ?? []).filter((d) => d.zonaId === zonaId);
+  const apagados = (datos?.apagados ?? []).filter((a) => a.zonaId === zonaId);
+  const devolucion = datos?.devolucion ?? null;
 
   async function guardar(e: React.FormEvent) {
     e.preventDefault();
@@ -204,6 +309,21 @@ export function CreditoConductores({ zonaId, idioma }: { zonaId: string; idioma:
       </form>
       <h3>{t.deben}</h3>
       <TablaDeudores deudores={deudores} idioma={idioma} />
+      <h3>
+        {t.apagados}
+        <AyudaAqui guia="driver-credit-turned-off" idioma={idioma} />
+      </h3>
+      <p className="pista">{t.apagadosAyuda}</p>
+      {devolucion && devolucion.devueltos + devolucion.siguen > 0 ? (
+        <p className="pista" data-testid="credito-devolucion">
+          {t.devolucion(
+            devolucion.devueltos,
+            devolucion.siguen,
+            fechaCorta(devolucion.fecha, idioma),
+          )}
+        </p>
+      ) : null}
+      <TablaApagados apagados={apagados} idioma={idioma} />
     </div>
   );
 }

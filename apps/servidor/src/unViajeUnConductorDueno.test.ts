@@ -254,7 +254,8 @@ describe('C-UN-VIAJE-UN-CONDUCTOR · «no se presentó» en un viaje que ya tuvo
     ).toMatchObject({ cargo_estado: 'revision', cargo_motivo: 'no_se_presento' });
     // Y la alerta del equipo dice por qué.
     const alerta = await e.uno<{ detalle: string }>(
-      "SELECT detalle FROM alertas_regalo WHERE operacion_id = ? AND tipo = 'cargo_en_revision'",
+      // C-CREDITO-SOLO-GRAVES: el viaje reofrecido lleva su propio tipo (es la señal grave).
+      "SELECT detalle FROM alertas_regalo WHERE operacion_id = ? AND tipo = 'cargo_reofrecido'",
       op,
     );
     expect(alerta?.detalle).toContain('antes tuvo otro conductor');

@@ -20,6 +20,13 @@
 - [x] [para: desarrollador] C-VERSION-SOLA devuelto en 5e78726194 (todos los países): corte a pasajero sin token de avisos, programado vencido que traba la mínima, mínima manual revertida e instalación de cero que sí cuenta (`apps/servidor/src/rutas/versionesApp.ts`).
 - [x] [para: desarrollador] C-FLEX-NUMERO-VERAZ (todos los países · Docs) — hecho en 764c85026c: quitar «sin que ninguno vea el número del otro» / «without either of you seeing the other’s number» de las guías de Flex en guias.ts (líneas 328, 4151, 7409, 11189) y de docsPublicos.ts, y ampliar el candado para que esa frase salga en rojo.
 
+## Solo las señales graves apagan el crédito (26 dic 2026, C-CREDITO-SOLO-GRAVES, Richard por Gerencia) — todos los países · rama `fase-credito-avisos`
+
+- [ ] [para: gerencia] Firmar en un commit aparte el papel `docs/autorizaciones/2026-12-26-billetera.md` (`Aprobado-por: Gerencia` y `Cambio: <sha>`), después del visto bueno de calidad.
+- [ ] [para: desarrollador] Al entrar a main: subir las cuatro capturas de la ayuda interna con `node scripts/docs/subir-ayuda-interna.mjs`, y comprobar por lectura la nota `reparacion:credito-solo-graves:1`.
+- [ ] [para: desarrollador] Hueco que ya existía (tesorero, 26 dic): `alertaUnaVez` (`programaReferidos.ts`) evita repetidos por tipo y texto sin mirar al conductor; con dos conductores en la misma trampa el mismo día, el segundo no queda anotado y conserva el crédito. Pide papel de promociones.
+- [ ] [para: desarrollador] Hueco que ya existía (tesorero, 26 dic): en «viajes solo entre quien invita y su invitado» (`referido_entre_ellos`) solo queda anotado el invitado; quien invita conserva el crédito. Pide papel de promociones.
+
 ## Retiro con los datos mal escritos: corregir o devolver (25 dic 2026, C-RETIRO-CORREGIR-DATOS, Gerencia) — países donde el Gerente paga el retiro, hoy Venezuela · rama `fase-retiro-corregir-datos`
 
 - [x] [para: revisor-calidad] Revisar la rama `fase-retiro-corregir-datos` — DEVUELTO el 25 dic en 3b803e0ca6f: se podía marcar pagado con datos viejos; además, la precarga repetía lo malo, el mensaje se perdía en Driver y faltaban pruebas.
