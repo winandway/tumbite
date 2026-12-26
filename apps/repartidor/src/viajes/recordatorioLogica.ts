@@ -31,7 +31,9 @@ type Guardado = { viaje: ViajeSinIniciar; vigilancia: VigilanciaInicio };
 export type MotorRecordatorio = {
   delante(): boolean;
   avisarDelante(): void;
-  avisarDetras(v: ViajeSinIniciar): void;
+  /** Termina cuando el teléfono ya tiene el aviso (la tarea de fondo lo espera). */
+  avisarDetras(v: ViajeSinIniciar): void | Promise<void>;
+  ahora(): number;
   /**
    * ¿El viaje sigue en «Llegué», sin iniciar? Con la app detrás la pantalla no se entera si el pasajero
    * canceló: se le pregunta al servidor antes de cada aviso. Sin señal, `true` (más vale avisar).
@@ -42,10 +44,23 @@ export type MotorRecordatorio = {
   leer(): Promise<string | null>;
 };
 
+/** La pregunta de `sigue` que lleva más que esto sin respuesta ya no frena el aviso. */
+export const TOPE_PREGUNTA_SIGUE_MS = 4_000;
+/**
+ * Lo más que la tarea de fondo espera al recordatorio: por debajo de los 15 segundos en que Android la
+ * corta (C-ENVIO-CABE-EN-EL-TRABAJO). Un aviso que tarda más se da por no salido y se intenta otra vez.
+ */
+export const TOPE_RECORDATORIO_MS = 8_000;
+
 export function crearRecordatorio(motor: MotorRecordatorio) {
   let actual: Guardado | null = null;
   // Android puede relanzar solo la tarea de fondo, sin la pantalla: ahí se lee lo guardado.
   let sabido = false;
+  // El aviso de fondo que está saliendo (uno a la vez). Con la app detrás Android congela la app y sus
+  // relojes entre lecturas: un tope con reloj puede no correr, así que también lo vence la lectura
+  // siguiente, por la hora.
+  let intento: { desde: number; fase: 'pregunta' | 'aviso' } | null = null;
+  let sinPreguntar = false;
   const oyentes = new Set<() => void>();
   const poner = (g: Guardado | null, guardar: boolean) => {
     const antes = actual?.vigilancia.rodando ?? false;
@@ -68,11 +83,17 @@ export function crearRecordatorio(motor: MotorRecordatorio) {
     }
   }
 
+  const olvidarIntento = () => {
+    intento = null;
+    sinPreguntar = false;
+  };
+
   /** El viaje que está en «Llegué» sin iniciar, o null (inició, lo soltó, lo cancelaron). */
   async function fijar(v: ViajeSinIniciar | null): Promise<void> {
     if (!v) {
       const habia = actual != null || !sabido;
       sabido = true;
+      olvidarIntento();
       if (habia) {
         motor.callar();
         poner(null, true);
@@ -81,6 +102,7 @@ export function crearRecordatorio(motor: MotorRecordatorio) {
     }
     await recuperar();
     const mismo = actual?.viaje.viajeId === v.viajeId ? actual : null;
+    if (!mismo) olvidarIntento();
     sabido = true;
     poner(
       {
@@ -92,32 +114,69 @@ export function crearRecordatorio(motor: MotorRecordatorio) {
     );
   }
 
+  /** ¿Salió? No, si ya no toca, si falló o si tardó tanto que otra lectura lo dio por perdido. */
+  async function avisarPorDetras(viaje: ViajeSinIniciar): Promise<boolean> {
+    const mio: NonNullable<typeof intento> = { desde: motor.ahora(), fase: 'pregunta' };
+    intento = mio;
+    try {
+      if (!sinPreguntar) {
+        const sigue = await motor.sigue(viaje.viajeId).catch(() => true);
+        // Mientras se preguntaba pudo iniciar, soltarlo o cambiar de viaje.
+        if (actual?.viaje.viajeId !== viaje.viajeId) return false;
+        if (!sigue) {
+          await fijar(null);
+          return false;
+        }
+        if (intento !== mio) return false;
+      }
+      sinPreguntar = false;
+      mio.desde = motor.ahora();
+      mio.fase = 'aviso';
+      await motor.avisarDetras(viaje);
+      return intento === mio;
+    } finally {
+      if (intento === mio) intento = null;
+    }
+  }
+
   return {
     fijar,
     async lectura(l: LecturaInicio): Promise<void> {
       await recuperar();
       if (!actual) return;
+      if (intento) {
+        const tope = intento.fase === 'pregunta' ? TOPE_PREGUNTA_SIGUE_MS : TOPE_RECORDATORIO_MS;
+        if (motor.ahora() - intento.desde > tope) {
+          sinPreguntar = intento.fase === 'pregunta';
+          intento = null;
+        }
+      }
       if (!actual.viaje.llegada) {
         if (!lecturaPrecisa(l.precisionM)) return;
         poner({ ...actual, viaje: { ...actual.viaje, llegada: { lat: l.lat, lng: l.lng } } }, true);
       }
       const { viaje } = actual;
       if (!viaje.llegada) return;
-      const { vigilancia, avisar } = vigilarInicio(actual.vigilancia, l, {
+      const antes = actual.vigilancia;
+      const { vigilancia, avisar } = vigilarInicio(antes, l, {
         llegada: viaje.llegada,
         recogida: viaje.recogida,
       });
-      // Al disco solo cuando avisa: la cuenta sobrevive si Android cierra la app.
-      poner({ viaje, vigilancia }, avisar);
-      if (!avisar) return;
-      if (motor.delante()) motor.avisarDelante();
-      else {
-        const sigue = await motor.sigue(viaje.viajeId).catch(() => true);
-        // Mientras se preguntaba pudo iniciar, soltarlo o cambiar de viaje.
-        if (actual?.viaje.viajeId !== viaje.viajeId) return;
-        if (sigue) motor.avisarDetras(viaje);
-        else await fijar(null);
+      // El aviso se cuenta (y se guarda en el teléfono) cuando ya salió, no antes: uno cortado a la mitad
+      // o que no respondió no queda gastado, y la lectura siguiente lo intenta otra vez.
+      const { avisos, ultimoAvisoEn } = antes;
+      poner({ viaje, vigilancia: { ...vigilancia, avisos, ultimoAvisoEn } }, false);
+      if (!avisar) {
+        // Dejó de rodar: la próxima vez se vuelve a preguntar antes de avisar.
+        if (vigilancia.seguidas === 0) sinPreguntar = false;
+        return;
       }
+      if (motor.delante()) motor.avisarDelante();
+      else if (intento) return;
+      else if (!(await avisarPorDetras(viaje))) return;
+      if (actual?.viaje.viajeId !== viaje.viajeId) return;
+      const v = actual.vigilancia;
+      poner({ ...actual, vigilancia: { ...v, avisos: v.avisos + 1, ultimoAvisoEn: l.en } }, true);
     },
     rodando: () => actual?.vigilancia.rodando ?? false,
     alCambiar(f: () => void) {
@@ -126,6 +185,28 @@ export function crearRecordatorio(motor: MotorRecordatorio) {
         oyentes.delete(f);
       };
     },
+  };
+}
+
+/**
+ * La tarea de fondo termina SIEMPRE: cuando salió la ubicación y, además, terminó el recordatorio o
+ * venció su tope, lo que pase primero. La ubicación nunca espera al aviso. Con la app detrás el reloj
+ * puede no correr: la tarea siguiente suelta a la anterior.
+ */
+export function crearEsperaDeTarea(topeMs = TOPE_RECORDATORIO_MS) {
+  let soltarAnterior: () => void = () => undefined;
+  return async (envio: Promise<unknown>, recordatorio: Promise<unknown>): Promise<void> => {
+    soltarAnterior();
+    const acotado = new Promise<void>((ok) => {
+      const reloj = setTimeout(ok, topeMs);
+      const fin = () => {
+        clearTimeout(reloj);
+        ok();
+      };
+      soltarAnterior = fin;
+      void recordatorio.then(fin, fin);
+    });
+    await Promise.all([envio, acotado]);
   };
 }
 

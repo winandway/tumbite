@@ -55,9 +55,24 @@ describe('C-VIAJE-SIN-PIN en la app del pasajero', () => {
   });
 
   it('C-INICIO-IMPOSIBLE-DE-OLVIDAR: «¿Ya vas en el viaje?», para él y para quien pidió, en los dos idiomas', () => {
-    expect(pantalla).toContain('testID="viaje-confirmar-viaje"');
-    expect(pantalla).toContain('testID="viaje-confirmar-viaje-si"');
-    expect(pantalla).toContain('testID="viaje-confirmar-viaje-no"');
+    const pieza = readFileSync(join(import.meta.dirname, 'PreguntaVasEnElViaje.tsx'), 'utf8');
+    for (const id of [
+      'viaje-confirmar-viaje',
+      'viaje-confirmar-viaje-si',
+      'viaje-confirmar-viaje-no',
+    ]) {
+      expect(pieza).toContain(`testID="${id}"`);
+      // Una sola vez: abajo, entre las tarjetas, nadie la veía.
+      expect(pantalla).not.toContain(`testID="${id}"`);
+    }
+    for (const x of ['tpo.vaEnElViaje(tercero)', 'tpo.vaEnElViajeSi(tercero)', 'tpo.noAbordoBoton'])
+      expect(pieza).toContain(`tercero ? ${x}`);
+    // Fija arriba: fuera de la lista que se desliza y antes de ella; el mapa grande no la tapa.
+    const ride = readFileSync(join(import.meta.dirname, '../app/ride.tsx'), 'utf8');
+    const fija = ride.indexOf('<PreguntaVasEnElViaje');
+    expect(fija).toBeGreaterThan(ride.indexOf('<Encabezado'));
+    expect(fija).toBeLessThan(ride.indexOf('<ScrollView\n'));
+    expect(pantalla).toContain('visible={mapaGrande && !viaje.confirmarViaje}');
     expect(textos).toContain("vasEnElViaje: '¿Ya vas en el viaje?'");
     expect(textos).toContain("vasEnElViaje: 'Are you on the ride?'");
     expect(textos).toContain("vasEnElViajeSi: 'Sí, voy en el viaje'");

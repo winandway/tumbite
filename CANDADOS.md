@@ -96,6 +96,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-BANDERA-PAIS](docs/candados/C-BANDERA-PAIS.md) · C-BANDERA-PAIS (21 dic 2026) — Modo destino
 - [C-BANNER-AZAR-COMPROBABLE](docs/candados/C-BANNER-AZAR-COMPROBABLE.md) · C-BANNER-AZAR-COMPROBABLE y C-PAYOUT-SIN-MEDIANOCHE · Dos pruebas que fallaban a ratos, arregladas de raíz (25 nov 2026) — todos los países · solo pruebas
 - [C-BANNERS](docs/candados/C-BANNERS.md) · C-BANNERS · Administrador de banners del inicio de la app, con IA barata y tope diario (17 nov 2026) — todos los países
+- [C-BARRA-DE-ARRIBA](docs/candados/C-BARRA-DE-ARRIBA.md) · C-BARRA-DE-ARRIBA · La hora y la batería se ven, y ningún título se monta encima (26 dic 2026, prueba manejando) — todos los países · las tres apps · necesita app nueva
 - [C-BARRA-IGUAL-REPARTO](docs/candados/C-BARRA-IGUAL-REPARTO.md) · C-BARRA-IGUAL-REPARTO · «Ahora mismo / En línea» solo con la condición del reparto, y «sin carro» dicho claro (24 nov 2026, Gerencia mirando a un conductor real de madrugada) — todos los países
 - [C-BARRA-LIGERA](docs/candados/C-BARRA-LIGERA.md) · C-BARRA-LIGERA: segunda parte de la dieta del paquete (21 nov 2026) — todos los países
 - [C-BARRA-VEHICULO-COHERENTE](docs/candados/C-BARRA-VEHICULO-COHERENTE.md) · C-BARRA-VEHICULO-COHERENTE · La barra de activación y el vehículo dicen lo mismo (Richard, 25 nov 2026) — todos los países · servidor y panel

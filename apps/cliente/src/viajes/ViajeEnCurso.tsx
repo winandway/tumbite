@@ -623,8 +623,6 @@ export function ViajeEnCurso({
   // C-VIAJE-SIN-PIN: «No estoy en el vehículo» (con una pregunta antes, para no tocarlo sin querer).
   const [reportandoNoAbordo, setReportandoNoAbordo] = useState(false);
   const [noAbordoListo, setNoAbordoListo] = useState(false);
-  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: mientras espera su respuesta, la pregunta ocupa el lugar del aviso.
-  const confirmarViaje = noAbordoListo ? null : (viaje.confirmarViaje ?? null);
   async function reportarNoAbordo() {
     const q = tercero ? tpo.noAbordoConfirmar(tercero) : t.noAbordoConfirmar;
     if (!(await confirmarConSistema(q.pregunta, q.si, q.no))) return;
@@ -971,7 +969,8 @@ export function ViajeEnCurso({
           </View>
           {/* C-MAPA-DEL-PASAJERO: el mismo mapa a pantalla completa, con la llegada abajo. */}
           <Modal
-            visible={mapaGrande}
+            // La pregunta «¿Ya vas en el viaje?» va fija arriba: el mapa grande no la tapa.
+            visible={mapaGrande && !viaje.confirmarViaje}
             animationType="slide"
             presentationStyle="pageSheet"
             testID="viaje-mapa-ventana"
@@ -1346,37 +1345,11 @@ export function ViajeEnCurso({
       ) : null}
       {/* C-VIAJE-SIN-PIN (21 dic 2026): el viaje empezó sin código; si el pasajero no va en el
           vehículo, lo avisa con un toque y el viaje va a revisión del equipo. En un viaje para otra
-          persona lo avisa quien lo pidió (26 dic 2026). */}
-      {confirmarViaje ? (
-        // C-INICIO-IMPOSIBLE-DE-OLVIDAR: el conductor inició a más de 1 km. Sin el «sí» del pasajero, el
-        // cobro del viaje espera la revisión del equipo.
-        <Tarjeta>
-          <View testID="viaje-confirmar-viaje" style={{ gap: 8 }}>
-            <Text style={{ fontWeight: '700', fontSize: 16, color: C.secundario }}>
-              {tercero ? tpo.vaEnElViaje(tercero) : t.vasEnElViaje}
-            </Text>
-            <Text style={{ color: '#666B73' }}>
-              {tercero
-                ? tpo.vaEnElViajeTexto(tercero, textoDistancia(confirmarViaje.distanciaM, idioma))
-                : t.vasEnElViajeTexto(textoDistancia(confirmarViaje.distanciaM, idioma))}
-            </Text>
-            <Boton
-              texto={tercero ? tpo.vaEnElViajeSi(tercero) : t.vasEnElViajeSi}
-              alTocar={() => void responderRecogidaReal(true)}
-              cargando={respondiendo}
-              testID="viaje-confirmar-viaje-si"
-            />
-            <Boton
-              tipo="terciario"
-              icono="alert-circle-outline"
-              texto={tercero ? tpo.noAbordoBoton : t.noAbordoBoton}
-              alTocar={() => void reportarNoAbordo()}
-              cargando={reportandoNoAbordo}
-              testID="viaje-confirmar-viaje-no"
-            />
-          </View>
-        </Tarjeta>
-      ) : ['en_curso', 'terminado'].includes(viaje.estado) && viaje.noAbordo?.puede ? (
+          persona lo avisa quien lo pidió (26 dic 2026). Mientras espera respuesta «¿Ya vas en el
+          viaje?» (fija arriba, PreguntaVasEnElViaje), esa pregunta ocupa su lugar. */}
+      {!viaje.confirmarViaje &&
+      ['en_curso', 'terminado'].includes(viaje.estado) &&
+      viaje.noAbordo?.puede ? (
         <Tarjeta>
           {viaje.noAbordo.reportado || noAbordoListo ? (
             <Text testID="viaje-no-abordo-listo" style={{ color: C.secundario, fontWeight: '700' }}>

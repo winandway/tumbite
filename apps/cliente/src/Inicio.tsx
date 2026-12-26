@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { StatusBar } from 'expo-status-bar';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import {
   type BannerGrande as Banner,
@@ -43,6 +42,7 @@ import {
   useSesion,
   Text,
 } from '@tumbite/movil';
+import { BarraDeArribaClara } from './BarraDeArribaClara';
 import { EntrarInvitado } from './inicio/EntrarInvitado';
 import { useCarrito } from './carrito';
 import { TEXTOS } from './textos';
@@ -480,7 +480,7 @@ export function Inicio() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }} edges={['left', 'right']}>
-      <StatusBar style="light" />
+      <BarraDeArribaClara />
       <View style={{ flex: 1 }} testID="lista-restaurantes">
         <FlatList
           testID="portada-cliente"
