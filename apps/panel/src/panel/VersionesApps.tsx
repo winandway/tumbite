@@ -66,6 +66,9 @@ const T = {
       `Crítica vigente: quien tenga una versión más vieja que la ${v} no recibe ofertas ni conectado.`,
     quitarCritica: 'Quitar la marca de crítica',
     criticaQuitada: 'Listo. Vuelven a recibir ofertas en la próxima vuelta del reparto.',
+    confirmarSinMinima: '¿Guardar sin mínima?',
+    seQuitaCritica: (v: string) =>
+      `Se quita la crítica de la ${v}: quienes estaban por debajo vuelven a recibir ofertas.`,
     confirmarTitulo: (v: string) => `¿Guardar la ${v} como mínima?`,
     confirmarConductores: (n: number) =>
       n === 1
@@ -121,6 +124,9 @@ const T = {
       `Critical in effect: anyone on a version older than ${v} gets no offers, even online.`,
     quitarCritica: 'Remove the critical mark',
     criticaQuitada: 'Done. They get offers again in the next dispatch round.',
+    confirmarSinMinima: 'Save with no minimum?',
+    seQuitaCritica: (v: string) =>
+      `This removes the critical mark on ${v}: drivers who were below it get offers again.`,
     confirmarTitulo: (v: string) => `Save ${v} as the minimum?`,
     confirmarConductores: (n: number) =>
       n === 1
@@ -181,8 +187,8 @@ function FilaVersion({
   const [aviso, setAviso] = useState('');
   const [error, setError] = useState('');
   const esDriver = fila.app === 'repartidor';
-  const criticaPuesta = Boolean(fila.critica && fila.critica === fila.minima);
-  const [critica, setCritica] = useState(criticaPuesta);
+  // Siempre nace desmarcada, también tras guardar: marcar «Crítica» es un acto aparte cada vez.
+  const [critica, setCritica] = useState(false);
   const [porConfirmar, setPorConfirmar] = useState(false);
   // A quién toca la mínima escrita. En Driver, los conectados; en las otras, los teléfonos Android.
   const cuentas = esDriver
@@ -192,13 +198,15 @@ function FilaVersion({
   const sumar = (l: { cuantos: number }[]) => l.reduce((n, x) => n + x.cuantos, 0);
   const total = sumar(cuentas);
   const debajo = sumar(cuentas.filter((x) => versionMenor(x.version, m)));
+  const quitaCritica =
+    fila.critica && !critica && (!m || versionMenor(m, fila.critica)) ? fila.critica : null;
   async function guardar(confirmado = false) {
     setAviso('');
     setError('');
     const u = ultima.trim();
     if ((u && !partesVersion(u)) || (m && !partesVersion(m))) return setError(t.malNumero);
     const marca = esDriver && critica && Boolean(m);
-    if (!confirmado && m && (m !== fila.minima || (marca && !criticaPuesta))) {
+    if (!confirmado && (marca || quitaCritica || (m && m !== fila.minima))) {
       alGuardar(); // los números, frescos
       return setPorConfirmar(true);
     }
@@ -212,6 +220,7 @@ function FilaVersion({
         confirmar: confirmado,
       });
       setAviso(t.guardado);
+      setCritica(false);
       alGuardar();
     } catch (e) {
       if (e instanceof ErrorApi && e.datos?.codigo === 'confirmar_minima') {
@@ -269,7 +278,10 @@ function FilaVersion({
             placeholder={t.ejemplo}
             value={minima}
             disabled={!puede}
-            onChange={(e) => setMinima(e.target.value)}
+            onChange={(e) => {
+              setMinima(e.target.value);
+              setPorConfirmar(false);
+            }}
             data-testid={`version-${fila.app}-minima`}
           />
         </label>
@@ -290,7 +302,10 @@ function FilaVersion({
             type="checkbox"
             checked={critica}
             disabled={!puede || !m}
-            onChange={(e) => setCritica(e.target.checked)}
+            onChange={(e) => {
+              setCritica(e.target.checked);
+              setPorConfirmar(false);
+            }}
             data-testid={`version-${fila.app}-critica`}
           />{' '}
           {t.critica}
@@ -304,9 +319,14 @@ function FilaVersion({
       ) : null}
       {porConfirmar ? (
         <div role="alertdialog" className="tarjeta" data-testid={`version-${fila.app}-confirmar`}>
-          <h4>{t.confirmarTitulo(m)}</h4>
-          <p>{esDriver ? t.confirmarConductores(debajo) : t.confirmarTelefonos(debajo)}</p>
-          <p>{!esDriver ? t.efectoOtras : critica ? t.efectoCritica : t.efectoRutina}</p>
+          <h4>{m ? t.confirmarTitulo(m) : t.confirmarSinMinima}</h4>
+          {m ? (
+            <>
+              <p>{esDriver ? t.confirmarConductores(debajo) : t.confirmarTelefonos(debajo)}</p>
+              <p>{!esDriver ? t.efectoOtras : critica ? t.efectoCritica : t.efectoRutina}</p>
+            </>
+          ) : null}
+          {quitaCritica ? <p>{t.seQuitaCritica(quitaCritica)}</p> : null}
           <div className="fila-botones">
             <button
               type="button"

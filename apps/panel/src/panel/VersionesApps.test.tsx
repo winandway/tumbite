@@ -103,6 +103,56 @@ describe('C-ACTUALIZAR-COMO-LOS-GRANDES: «Versiones de las apps»', () => {
     expect(envios[0]?.cuerpo).toMatchObject({ critica: true, confirmar: true });
   });
 
+  it('con una crítica puesta, la casilla no viene marcada: subir la mínima es rutina', async () => {
+    const envios = montar({ critica: '0.1.150' }); // la crítica es la mínima vigente
+    const casilla = async () => (await screen.findByTestId(id('critica'))) as HTMLInputElement;
+    expect((await casilla()).checked).toBe(false);
+    await escribirMinima('0.1.197');
+    await userEvent.click(screen.getByTestId(id('guardar')));
+    const caja = await screen.findByTestId(id('confirmar'));
+    expect(caja.textContent).toMatch(/siguen recibiendo/);
+    await userEvent.click(screen.getByTestId(id('confirmar-si')));
+    expect(envios[0]?.cuerpo).toMatchObject({ minima: '0.1.197', critica: false });
+  });
+
+  it('después de guardar una crítica la casilla se desmarca, y marcarla otra vez vuelve a confirmar', async () => {
+    const envios = montar({ critica: '0.1.150' });
+    const casilla = async () => (await screen.findByTestId(id('critica'))) as HTMLInputElement;
+    await userEvent.click(await casilla()); // misma mínima, marcada a propósito
+    await userEvent.click(screen.getByTestId(id('guardar')));
+    expect(envios).toEqual([]);
+    await userEvent.click(await screen.findByTestId(id('confirmar-si')));
+    expect(envios[0]?.cuerpo).toMatchObject({ critica: true, confirmar: true });
+    expect((await casilla()).checked).toBe(false);
+  });
+
+  it.each([
+    ['', null],
+    ['0.1.120', '0.1.120'],
+  ])(
+    'una mínima que quita la crítica puesta (%s) pide confirmar que se quita',
+    async (v, minima) => {
+      const envios = montar({ critica: '0.1.150' });
+      await escribirMinima(v);
+      await userEvent.click(screen.getByTestId(id('guardar')));
+      const caja = await screen.findByTestId(id('confirmar'));
+      expect(caja.textContent).toMatch(/Se quita la crítica de la 0\.1\.150/);
+      expect(envios).toEqual([]);
+      await userEvent.click(screen.getByTestId(id('confirmar-si')));
+      expect(envios[0]?.cuerpo).toMatchObject({ minima, critica: false, confirmar: true });
+    },
+  );
+
+  it('cambiar algo con la confirmación abierta la cierra: se confirma lo que se ve', async () => {
+    const envios = montar();
+    await escribirMinima('0.1.197');
+    await userEvent.click(screen.getByTestId(id('guardar')));
+    await screen.findByTestId(id('confirmar'));
+    await userEvent.click(screen.getByTestId(id('critica')));
+    expect(screen.queryByTestId(id('confirmar'))).toBeNull();
+    expect(envios).toEqual([]);
+  });
+
   it('poner solo la última no pide confirmar; si el servidor lo pide, se muestra', async () => {
     const envios = montar();
     await userEvent.click(await screen.findByTestId(id('guardar')));
