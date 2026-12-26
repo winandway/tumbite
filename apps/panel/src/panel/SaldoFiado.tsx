@@ -503,16 +503,17 @@ export function CuentaFiado({
   const [subiendo, setSubiendo] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [refUsada, setRefUsada] = useState(false);
-  const base = `/datos/admin/conductores-ciudad/${encodeURIComponent(conductor.id)}/fiado`;
+  // «ruta» y no «base»: «base» es la dirección del panel y el candado de enlaces la lee así.
+  const ruta = `/datos/admin/conductores-ciudad/${encodeURIComponent(conductor.id)}/fiado`;
   useEffect(() => {
     let vivo = true;
-    pedir<Cuenta>('GET', base)
+    pedir<Cuenta>('GET', ruta)
       .then((d) => vivo && setCuenta(d))
       .catch((x: unknown) => vivo && setError(mensaje(x)));
     return () => {
       vivo = false;
     };
-  }, [base, vuelta]);
+  }, [ruta, vuelta]);
   const releer = () => {
     setVuelta((n) => n + 1);
     alCambiar();
@@ -541,7 +542,7 @@ export function CuentaFiado({
     setError('');
     setSubiendo(true);
     try {
-      const { captura } = await api.subirArchivo<{ captura: string }>(archivo, `${base}/captura`);
+      const { captura } = await api.subirArchivo<{ captura: string }>(archivo, `${ruta}/captura`);
       setPago((p) => ({ ...p, captura }));
     } catch (x) {
       setError(mensaje(x));
@@ -556,7 +557,7 @@ export function CuentaFiado({
     if (!pago.captura) return setError(t.faltaCaptura);
     setEnviando(true);
     try {
-      const r = await pedir<{ recibo: { id: string } | null }>('POST', `${base}/pagos`, {
+      const r = await pedir<{ recibo: { id: string } | null }>('POST', `${ruta}/pagos`, {
         monto: montoPago,
         captura: pago.captura,
         referencia: b.valores.referencia,
@@ -781,7 +782,7 @@ export function CuentaFiado({
                         className="boton secundario"
                         onClick={() => {
                           void api
-                            .verFoto(`${base}/captura/${m.captura ?? ''}`)
+                            .verFoto(`${ruta}/captura/${m.captura ?? ''}`)
                             .then(setFoto)
                             .catch((x: unknown) => setError(mensaje(x)));
                         }}
@@ -826,7 +827,7 @@ export function CuentaFiado({
       )}
       {foto ? (
         <p>
-          <img className="cuenta-fiado-foto" src={foto} alt={t.verCaptura} />
+          <img className="cuenta-fiado-foto" src={foto} alt={t.verCaptura} loading="lazy" />
         </p>
       ) : null}
       {cuenta.cargasParaPasar.length > 0 ? (
