@@ -408,7 +408,8 @@ internacional.get('/repartidor/saldo-prepago', async (c) => {
       ? lote
           .prepare(
             `SELECT p.id, p.monto, p.creado_en AS creadoEn,
-          COALESCE(c.concepto, p.concepto) AS tipo
+          CASE WHEN c.concepto = 'comision_viaje' AND p.referencia GLOB 'reserva_camion:*' THEN 'comision_flete'
+               ELSE COALESCE(c.concepto, p.concepto) END AS tipo
           FROM (SELECT rowid AS fila,id,monto,creado_en,concepto,referencia,cuenta_id,pais,moneda FROM libro
               WHERE cuenta_id=? AND bolsillo='prepago' AND pais=? AND moneda=? AND monto<>0
               ORDER BY creado_en DESC,rowid DESC LIMIT 100) p LEFT JOIN libro c

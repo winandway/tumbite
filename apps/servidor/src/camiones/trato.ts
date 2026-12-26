@@ -400,6 +400,18 @@ export async function anularComision(
   );
 }
 
+async function cobradoEnLibro(db: D1Database, a: Pick<FilaAcuerdo, 'id' | 'conductor_id'>) {
+  const f = await db
+    .prepare(
+      `SELECT -COALESCE(SUM(monto), 0) AS monto FROM libro
+        WHERE referencia >= ?1 || ':' AND referencia < ?1 || ';'
+          AND substr(referencia, -18) = ':cobrada:reservado'`,
+    )
+    .bind(`reserva_camion:${a.id}:${a.conductor_id}`)
+    .first<{ monto: number }>();
+  return Number(f?.monto ?? 0);
+}
+
 /**
  * Cobra lo apartado, UNA sola vez, si el flete ya se entregó y no está en revisión del equipo (en disputa
  * o con un problema abierto) ni anulado. Primero se queda con la marca y después mueve el dinero;
@@ -436,7 +448,18 @@ export async function cobrarComision(db: D1Database, acuerdoId: string): Promise
       `El flete ${a.id} se entregó sin su comisión apartada (${a.comision_prevista})`,
     );
   }
-  const monto = (await cobrarReservaViaje(db, op, a.conductor_id)) || a.comision_prevista;
+  // Lo que dice el libro, nunca lo previsto: ahora, o en un intento anterior que se cortó antes de anotarlo.
+  const monto = (await cobrarReservaViaje(db, op, a.conductor_id)) || (await cobradoEnLibro(db, a));
+  if (monto <= 0) {
+    // No había nada apartado y hoy no le toca comisión: no se cobró nada, y así queda dicho.
+    await db
+      .prepare(
+        "UPDATE camiones_acuerdos SET comision_estado = 'sin_cobro', comision_prevista = 0 WHERE id = ? AND comision_cobrada = 0",
+      )
+      .bind(a.id)
+      .run();
+    throw new Error(`El flete ${a.id} se entregó sin comisión apartada ni vigente`);
+  }
   await db
     .prepare('UPDATE camiones_acuerdos SET comision_cobrada = ? WHERE id = ?')
     .bind(monto, a.id)
@@ -449,12 +472,12 @@ export const cobrarSinTumbar = (db: D1Database, acuerdoId: string) =>
     console.error('camiones: cobrar la comisión', acuerdoId, String(e)),
   );
 
-/** Cómo está la comisión de un acuerdo, para Driver y el panel. «Cobrada» solo con el dinero ya movido. */
+/** Cómo está la comisión de un acuerdo, para Driver y el panel. «Cobrada» y «apartada», solo si el libro lo dice. */
 export function estadoDeComision(
-  a: Pick<FilaAcuerdo, 'estado' | 'comision_cobrada' | 'comision_prevista' | 'comision_anulada_en'>,
+  a: Pick<FilaAcuerdo, 'estado' | 'comision_cobrada' | 'comision_apartada' | 'comision_anulada_en'>,
 ): 'sin_cobro' | 'apartada' | 'cobrada' {
   if (a.comision_cobrada > 0) return 'cobrada';
-  return a.estado === 'aceptado' && a.comision_prevista > 0 && !a.comision_anulada_en
+  return a.estado === 'aceptado' && a.comision_apartada > 0 && !a.comision_anulada_en
     ? 'apartada'
     : 'sin_cobro';
 }
@@ -476,7 +499,9 @@ export async function cuadrarReservas(db: D1Database): Promise<number> {
         `SELECT a.id FROM camiones_acuerdos a
           WHERE a.estado = 'aceptado' AND a.paso IN ('entregado', 'pagado') AND a.comision_prevista > 0
             AND a.comision_cobrada = 0 AND a.comision_anulada_en IS NULL AND NOT ${SQL_FLETE_EN_REVISION}
-            AND a.actualizado_en < datetime('now', ?) ORDER BY a.entregado_en LIMIT ${LOTE_RESERVAS}`,
+            AND a.actualizado_en < datetime('now', ?)
+            -- Lo que lleva más de un día sin poderse cobrar se intenta una vez al día, no en cada pasada.
+            AND (a.entregado_en > datetime('now', '-1 day') OR a.actualizado_en < datetime('now', '-1 day')) ORDER BY a.entregado_en LIMIT ${LOTE_RESERVAS}`,
       )
       .bind(espera)
       .all<{ id: string }>(),

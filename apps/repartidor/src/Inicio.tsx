@@ -3464,6 +3464,7 @@ export function Inicio() {
       if (nombre === 'regalo_a_saldo') return en ? 'From earnings' : 'Desde mis ganancias';
       if (carga) return carga;
       if (tipo === 'comision_viaje') return en ? 'Ride fee' : 'Comisión de carrera';
+      if (tipo === 'comision_flete') return en ? 'Haul fee' : 'Comisión de flete';
       if (tipo === 'tarifa_servicio_viaje')
         return en ? 'Rider service fee' : 'Tarifa de servicio del pasajero';
       if (tipo.startsWith('reserva_')) return en ? 'Amount held' : 'Saldo apartado';

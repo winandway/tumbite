@@ -5,11 +5,11 @@ Tipo: normal
 Autor: desarrollador (rama fase-camiones-clasificados)
 Ordenó: Richard
 Cita: «autorizo romper el congelamiento de billetera para que Camiones aparte la comisión al aceptar el acuerdo, igual que los viajes» (26 dic 2026, 22:52 UTC)
-Commit: SHA_PENDIENTE
+Commit: 0af334f1073
 
 ## Qué se cambia
 
-Aplica a Venezuela, solo a Camiones. Un único archivo del módulo: `apps/servidor/src/finanzas/conductor.ts`. Se agrega `PREFIJO_FLETE` y la referencia de una reserva cuya operación empieza por él es `reserva_camion:` en vez de `reserva_viaje:`. Las funciones que apartan, cobran y devuelven son las de los viajes, sin tocar. Las reservas de viajes no cambian.
+Aplica a Venezuela, solo a Camiones. Un único archivo del módulo: `apps/servidor/src/finanzas/conductor.ts`. Se agrega `PREFIJO_FLETE` y la referencia de una reserva cuya operación empieza por él es `reserva_camion:` en vez de `reserva_viaje:`. Las funciones que apartan, cobran y devuelven son las de los viajes. `devolverReservaViaje` gana una condición que solo se agrega para un flete: no devuelve lo apartado si el acuerdo sigue contratado y con comisión (lo pidió el tesorero en su primera pasada). Para un viaje, la referencia y las sentencias quedan iguales.
 
 Fuera del módulo, en `apps/servidor/src/camiones/`: al aceptar el cliente se aparta la comisión; al entregar se cobra; al cancelar antes de recoger, o si el equipo resuelve no cobrar, vuelve al conductor. Quien no tiene con qué no firma y se le dice cuánto le falta. La pasada del reloj termina lo que quedó a medias. Se quitan la comisión pendiente y su reintento. La actividad del saldo (`apps/servidor/src/rutas/internacional.ts`) muestra la reserva de un flete igual que la de un viaje.
 
@@ -25,6 +25,8 @@ La comisión solo se comprobaba. El conductor podía gastar ese saldo antes de e
 - Al cobrar se usa el mismo camino de los viajes: la comisión entra en la parte del Gerente de Zona y suma puntos al conductor.
 - Un flete recogido y sin marcar la entrega deja la comisión apartada hasta que el equipo decida.
 - Si la base falla entre escribir el estado y mover el dinero, la pasada lo termina en unos diez minutos.
+- El historial de dinero (`historialDinero.ts`, fuera del alcance de esta cita) no muestra la comisión de los fletes. Tampoco la mostraba antes.
+- Al aceptar, las ganancias del conductor pueden pasar a su saldo o usarse su crédito, como en los viajes; al cancelar vuelve al saldo.
 - Camiones está apagado en producción: hoy no hay ningún flete real.
 
 ## Cómo se vuelve atrás

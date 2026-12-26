@@ -18,7 +18,7 @@ import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { avisarA } from './avisos';
 import { cancelarAcuerdo, trasCancelar } from './cliente';
-import { CLAVE_CONFIG, acuerdoPorId, leerConfig, zonaDe } from './comun';
+import { CLAVE_CONFIG, SQL_APARTADA, acuerdoPorId, leerConfig, zonaDe } from './comun';
 import { anularComision, cobrarSinTumbar, estadoDeComision } from './trato';
 
 /**
@@ -53,7 +53,7 @@ camionesEquipo.get('/admin/camiones', async (c) => {
       .prepare(
         `SELECT a.id, a.estado, a.paso, a.precio, a.moneda, a.que_lleva AS queLleva, a.recoger, a.entregar, a.dia,
                 a.comision_prevista AS comisionPrevista, a.comision_cobrada AS comisionCobrada,
-                a.comision_prevista, a.comision_cobrada, a.comision_anulada_en, a.aceptado_en AS aceptadoEn, a.creado_en AS creadoEn,
+                a.comision_cobrada, a.comision_anulada_en, ${SQL_APARTADA} AS comision_apartada, a.aceptado_en AS aceptadoEn, a.creado_en AS creadoEn,
                 a.en_disputa AS enDisputa, (a.comision_anulada_en IS NOT NULL) AS comisionAnulada,
                 (SELECT p.texto FROM camiones_problemas p WHERE p.acuerdo_id = a.id AND p.resuelto_en IS NULL
                   ORDER BY p.creado_en DESC, p.rowid DESC LIMIT 1) AS problema,
@@ -89,11 +89,11 @@ camionesEquipo.get('/admin/camiones', async (c) => {
     fabrica: CONFIG_CAMIONES_FABRICA,
     zonas,
     acuerdos: acuerdos.map(
-      ({ comision_prevista, comision_cobrada, comision_anulada_en, ...a }) => ({
+      ({ comision_apartada, comision_cobrada, comision_anulada_en, ...a }) => ({
         ...a,
         comisionEstado: estadoDeComision({
           estado: a.estado,
-          comision_prevista,
+          comision_apartada,
           comision_cobrada,
           comision_anulada_en,
         }),

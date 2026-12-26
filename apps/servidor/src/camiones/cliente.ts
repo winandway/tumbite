@@ -1060,6 +1060,7 @@ camionesCliente.post('/camiones/acuerdos/:id/aceptar', async (c) => {
   await exigirQuePuedaTrabajar(db, a);
   const apartado = await apartarOAvisar(c.env, db, a);
   let aceptado = false;
+  let fallo: unknown = null;
   try {
     const r = await db
       .prepare(
@@ -1074,6 +1075,7 @@ camionesCliente.post('/camiones/acuerdos/:id/aceptar', async (c) => {
   } catch (e) {
     // El índice único: esa carga ya tiene otro acuerdo aceptado.
     console.error('camiones: aceptar acuerdo', String(e));
+    if (!/UNIQUE/i.test(String(e))) fallo = e;
   }
   if (!aceptado) {
     // Dos toques a la vez en el MISMO acuerdo: el otro lo contrató y la comisión apartada es la suya.
@@ -1081,6 +1083,8 @@ camionesCliente.post('/camiones/acuerdos/:id/aceptar', async (c) => {
     if (ya?.estado === 'aceptado')
       return c.json({ acuerdo: acuerdoPublico(ya, idiomaDe(c), 'cliente', cfg) });
     await liberarSinTumbar(db, a, 'camion_no_aceptado');
+    // La base falló: no es que la carga ya tenga camión. Se responde el error de verdad y puede repetir.
+    if (fallo) throw fallo;
     throw new ErrorDatos('Esa carga ya tiene un camión contratado.', undefined, 409);
   }
   if (apartado > 0)

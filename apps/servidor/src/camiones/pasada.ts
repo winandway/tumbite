@@ -1,6 +1,8 @@
 import { diaLegible, primerNombre } from '@tumbite/compartido';
 import type { Env } from '../env';
 import { avisarA } from './avisos';
+import { guardarError } from '../errores';
+import { ErrorDatos } from '../validar';
 import { cancelarAcuerdo, trasCancelar } from './cliente';
 import { SQL_FLETE_EN_REVISION, acuerdoPorId, leerConfig, relojDe } from './comun';
 import { cuadrarReservas } from './trato';
@@ -27,11 +29,23 @@ export async function pasadaCamiones(
   env: Env,
   db: D1Database,
 ): Promise<{ atrasados: number; cerrados: number; vencidas: number; comisiones: number } | null> {
+  // Cada paso por su lado: si uno falla, los demás corren igual (sobre todo el del dinero) y el equipo lo ve.
+  const intentar = async (paso: string, hacer: () => Promise<number>) => {
+    try {
+      return await hacer();
+    } catch (e) {
+      console.error('camiones: pasada', paso, String(e));
+      await guardarError(db, 'POST', `/camiones · ${paso}`, e).catch((x: unknown) =>
+        console.error('camiones: no se pudo guardar el error', paso, String(x)),
+      );
+      return 0;
+    }
+  };
   const hecho = {
-    cerrados: await cerrarOlvidados(env, db),
-    atrasados: await avisarAtrasados(env, db),
-    vencidas: await avisarVencidas(env, db),
-    comisiones: await cuadrarReservas(db),
+    cerrados: await intentar('cerrar', () => cerrarOlvidados(env, db)),
+    atrasados: await intentar('atrasados', () => avisarAtrasados(env, db)),
+    vencidas: await intentar('vencidas', () => avisarVencidas(env, db)),
+    comisiones: await intentar('comisiones', () => cuadrarReservas(db)),
   };
   return Object.values(hecho).some((n) => n > 0) ? hecho : null;
 }
@@ -52,10 +66,16 @@ async function cerrarOlvidados(env: Env, db: D1Database) {
     try {
       const motivo = 'Pasaron siete días del día acordado y nadie marcó la recogida.';
       if (!(await cancelarAcuerdo(db, a, 'equipo', motivo, { soloSinRecoger: true }))) continue;
-      await trasCancelar(env, db, a);
+      await trasCancelar(env, db, a).catch((e: unknown) =>
+        console.error('camiones: la carga del flete cerrado', id, String(e)),
+      );
     } catch (e) {
-      // Lo recogieron o lo cancelaron en este mismo momento: ya no toca cerrarlo.
+      // Lo recogieron en este mismo momento: ya no toca cerrarlo. Cualquier otro fallo lo ve el equipo.
+      if (e instanceof ErrorDatos) continue;
       console.error('camiones: cerrar un flete sin recoger', id, String(e));
+      await guardarError(db, 'POST', '/camiones · cerrar-sin-recoger', e).catch((x: unknown) =>
+        console.error('camiones: no se pudo guardar el error', id, String(x)),
+      );
       continue;
     }
     n++;

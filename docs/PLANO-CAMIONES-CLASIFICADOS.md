@@ -242,23 +242,17 @@ dos decididos sin construir y uno sin verificar. Cada hueco lleva su arreglo pro
 
 ## 11. Riesgos conocidos del dinero (26 dic 2026)
 
-- **Comprobar el saldo es solo lectura.** Camiones no mueve dinero al armar ni al aceptar un acuerdo:
-  suma al leer el saldo, las ganancias y el crédito. Solo se mueve dinero al cobrar la comisión, cuando
-  el conductor marca «Entregado» (y al reintentar una comisión pendiente antes de armar otro acuerdo).
-  Prueba: `apps/servidor/src/camiones/saldoSoloLectura.test.ts`.
-- **Sin reserva real.** La comisión no se aparta: dos acuerdos aceptados en el mismo instante pueden
-  pasar los dos la comprobación. Cierre: una reserva de verdad, que toca la billetera (congelada).
-  Pendiente de una frase de Richard.
+- **La comisión se aparta al aceptar (26 dic 2026, orden de Richard).** Armar el acuerdo solo comprueba el
+  saldo. Cuando el cliente acepta se aparta, al entregar se cobra y si el flete no se hace vuelve al
+  conductor, con la misma pieza de los viajes. Candado C-CAMIONES-RESERVA-COMISION.
 - **La comisión espera con el flete en revisión.** Con un problema abierto o «en disputa», marcar
-  «Entregado» no cobra; se cobra cuando el equipo resuelve, antes del próximo acuerdo del conductor.
+  «Entregado» no cobra; se cobra en el momento en que el equipo lo da por resuelto.
 - **Resolver sin cobrar la comisión (construido el 26 dic 2026, sin medir en producción).** Si el equipo
   concluye que la entrega no ocurrió, la anula con motivo y auditoría desde la tarjeta del flete. Solo
   vale si no se ha cobrado (se mira el acuerdo y también el libro) y el flete está entregado o en
   revisión. Queda en «sin cobro» con `comision_anulada_en`, y ningún camino la retoma: ni marcar
-  «Entregado» otra vez, ni el próximo acuerdo, ni quitar la disputa. Hay que hacerlo antes de dar el
+  «Entregado» otra vez, ni quitar la disputa. Lo apartado vuelve al conductor. Hay que hacerlo antes de dar el
   problema por resuelto. No tiene vuelta atrás.
 - **Una comisión ya cobrada no se devuelve desde Camiones:** eso es de la billetera (congelada).
-- **Riesgo mínimo que queda:** si el equipo la anula en el mismo instante en que se está cobrando, puede
-  ganar el cobro. Entonces el acuerdo dice «cobrada», que es la verdad, y pierde la marca de anulada.
-- **Los viajes reservan; Camiones no.** Los viajes apartan la comisión al aceptar y por eso nunca deben.
-  En Camiones puede quedar una comisión pendiente, que se cobra antes del siguiente acuerdo.
+- **Recogida y sin marcar la entrega:** la comisión sigue apartada hasta que el equipo decida. Esos fletes
+  salen arriba en su lista a los siete días.

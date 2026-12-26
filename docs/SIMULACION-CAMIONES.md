@@ -63,7 +63,7 @@ teléfono**; «Medido» quiere decir visto en el emulador de Android 16. Nada es
 
 ### La comisión, paso a paso (26 dic 2026, orden de Richard)
 
-Construido con pruebas (`srv/reserva.test.ts`, quince casos), **sin ver en un teléfono ni en producción.**
+Construido con pruebas (`srv/reserva.test.ts`, veintidós casos), **sin ver en un teléfono ni en producción.**
 
 | Qué pasa                                             | Qué le pasa a la comisión                                                 |
 | ---------------------------------------------------- | ------------------------------------------------------------------------- |

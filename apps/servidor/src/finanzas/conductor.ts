@@ -425,6 +425,13 @@ export async function devolverReservaViaje(
   const v = await reservaDeViaje(db, operacionId, conductorId);
   if (v.monto <= 0) return 0;
   const r = refVuelta(operacionId, conductorId, v.vuelta);
+  // C-CAMIONES-RESERVA-COMISION: lo mismo con un flete contratado (salvo que el equipo quitara su
+  // comisión). Un viaje no lleva esta condición: su sentencia queda como estaba.
+  const fleteSuyo = operacionId.startsWith(PREFIJO_FLETE)
+    ? `AND NOT EXISTS (SELECT 1 FROM camiones_acuerdos f
+                        WHERE f.id = substr(?9, ${PREFIJO_FLETE.length + 1}) AND f.conductor_id = ?2
+                          AND f.estado = 'aceptado' AND f.comision_anulada_en IS NULL)`
+    : '';
   const pata = (bolsillo: 'reservado' | 'prepago', monto: number) =>
     escribirEnLibro(
       db,
@@ -433,7 +440,7 @@ export async function devolverReservaViaje(
           WHERE NOT EXISTS (SELECT 1 FROM operaciones o JOIN viajes w ON w.operacion_id = o.id
                              WHERE o.id = ?9 AND o.conductor_id = ?2
                                AND o.estado_general NOT IN ('cancelada', 'sin_conductor')
-                               AND w.estado <> 'no_show')`,
+                               AND w.estado <> 'no_show') ${fleteSuyo}`,
     ).bind(
       crypto.randomUUID(),
       conductorId,

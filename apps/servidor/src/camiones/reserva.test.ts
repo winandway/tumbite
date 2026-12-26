@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { CIUDAD_PRUEBAS_VENEZUELA as CCS } from '@tumbite/compartido';
 import type { Env } from '../env';
@@ -15,6 +17,7 @@ import {
 import { candidatasColgadas, saludReservasColgadas } from '../reservasColgadas';
 import { saludViajes } from '../rutas/viajesPasajero';
 import { pasadaCamiones } from './pasada';
+import { liberarComision } from './trato';
 
 /**
  * C-CAMIONES-RESERVA-COMISION (26 dic 2026, orden de Richard: «autorizo romper el congelamiento de billetera
@@ -233,7 +236,7 @@ describe('C-CAMIONES-RESERVA-COMISION: nada queda apartado para siempre', () => 
     // Recién apartada no se toca: puede ser un «Aceptar» que va por la mitad.
     await pasada(s);
     expect((await cuentas(s, ana.id)).apartado).toBe(600);
-    await sql(s, 'DROP TRIGGER IF EXISTS libro_no_cambia');
+    await sql(s, 'DROP TRIGGER IF EXISTS libro_inmutable_update');
     await envejecerLibro(s);
     await pasada(s);
     expect(await cuentas(s, ana.id)).toEqual({ saldo: 2_000, apartado: 0, divoox: 0 });
@@ -323,5 +326,136 @@ describe('C-CAMIONES-RESERVA-COMISION: un flete no se confunde con un viaje', ()
       `reserva_viaje:viaje-1:${ana.id}:reservado`,
     ]);
     expect((await reservaDeViaje(s.m.DB, 'viaje-1', ana.id)).monto).toBe(150);
+  });
+
+  it('ningún texto cuenta la regla vieja: se aparta al aceptar, se cobra al entregar y no queda pendiente', () => {
+    const leer = (r: string) => readFileSync(join(__dirname, '../../../..', r), 'utf8');
+    const driver = leer('apps/repartidor/src/camiones/textos.ts');
+    expect(driver).toMatch(/comisionNota:\s*'Se aparta de tu saldo cuando el cliente acepta/);
+    expect(driver).toMatch(/comisionNota:\s*'Held from your balance when the customer accepts/);
+    for (const r of [
+      'apps/servidor/src/ayudaInterna/camiones.ts',
+      'apps/panel/src/sitio/docs/camiones.ts',
+    ]) {
+      const f = leer(r);
+      expect(f).toMatch(/se aparta/);
+      expect(f).toMatch(/is held/);
+      expect(f).not.toMatch(/queda pendiente y|stays pending|próximo acuerdo|next deal/);
+    }
+  });
+
+  it('si la base falla al aceptar, no se le dice al cliente que la carga ya tiene camión, y nada queda apartado', async () => {
+    const s = await escena();
+    await s.encender();
+    await s.comision(1500);
+    const ana = await s.camionero('Ana Camionera', 5_000);
+    const p = await proponer(s, ana);
+    await s.m.DB.prepare(
+      "CREATE TRIGGER falla_aceptar BEFORE UPDATE OF estado ON camiones_acuerdos WHEN NEW.estado = 'aceptado' BEGIN SELECT RAISE(ABORT, 'base ocupada'); END",
+    ).run();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const r = await s.yo('POST', `/datos/camiones/acuerdos/${p.datos.acuerdo.id}/aceptar`);
+    expect(r.estado).toBe(500);
+    expect(JSON.stringify(r.datos)).not.toMatch(/camión contratado|booked/);
+    expect(await s.saldo(ana.id)).toBe(5_000);
+    await s.m.DB.prepare('DROP TRIGGER falla_aceptar').run();
+    expect(
+      (await s.yo('POST', `/datos/camiones/acuerdos/${p.datos.acuerdo.id}/aceptar`)).estado,
+    ).toBe(200);
+  });
+
+  it('un cierre automático que falla queda en el registro de errores del equipo', async () => {
+    const s = await escena();
+    await s.encender();
+    await s.comision(1500);
+    const ana = await s.camionero('Ana Camionera', 5_000);
+    const { acuerdo } = await contratar(s, ana);
+    await s.m.DB.prepare("UPDATE camiones_acuerdos SET dia = date('now', '-9 days') WHERE id = ?")
+      .bind(acuerdo)
+      .run();
+    await s.m.DB.prepare(
+      "CREATE TRIGGER falla_cerrar BEFORE UPDATE OF estado ON camiones_acuerdos WHEN NEW.estado = 'cancelado' BEGIN SELECT RAISE(ABORT, 'base ocupada'); END",
+    ).run();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await pasadaCamiones({} as Env, s.m.DB);
+    const e = await s.m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM errores_servidor WHERE ruta = '/camiones · cerrar-sin-recoger'",
+    ).first<{ n: number }>();
+    expect(e?.n).toBe(1);
+  });
+
+  it('una devolución que llega tarde no le quita lo apartado a un flete ya contratado', async () => {
+    const { s, ana } = await conSaldo();
+    const { acuerdo } = await contratar(s, ana);
+    expect(await cuentas(s, ana.id)).toMatchObject({ apartado: 600 });
+    // La pasada lo había elegido cuando todavía era una propuesta; el cliente aceptó en medio.
+    const a = { id: acuerdo, conductor_id: ana.id };
+    expect(await liberarComision(s.m.DB, a, 'camion_reparada')).toBe(0);
+    expect(await cuentas(s, ana.id)).toMatchObject({ apartado: 600 });
+  });
+
+  /** Un flete contratado que se quedó sin nada apartado (no debería pasar). */
+  async function sinApartar(s: Escena, c: Camionero) {
+    const { acuerdo } = await contratar(s, c);
+    await sql(s, "UPDATE camiones_acuerdos SET estado = 'cancelado' WHERE id = ?", acuerdo);
+    await liberarComision(s.m.DB, { id: acuerdo, conductor_id: c.id }, 'prueba');
+    await sql(s, "UPDATE camiones_acuerdos SET estado = 'aceptado' WHERE id = ?", acuerdo);
+    return acuerdo;
+  }
+  const entregar = async (c: Camionero, id: string) => {
+    for (const p of ['recogida', 'en-viaje', 'entregado']) await paso(c, id, p);
+  };
+
+  it('sin nada apartado y sin comisión vigente, nunca queda marcada como cobrada', async () => {
+    const { s, ana } = await conSaldo();
+    const acuerdo = await sinApartar(s, ana);
+    await sql(s, 'UPDATE politicas_financieras SET activa = 0');
+    await entregar(ana, acuerdo);
+    expect(await fila(s, acuerdo)).toMatchObject({
+      paso: 'entregado',
+      comision_estado: 'sin_cobro',
+      comision_cobrada: 0,
+    });
+    expect(await cuentas(s, ana.id)).toMatchObject({ apartado: 0, divoox: 0 });
+  });
+
+  it('sin nada apartado y sin saldo, ni Driver ni el panel dicen «apartada»', async () => {
+    const { s, ana } = await conSaldo();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const acuerdo = await sinApartar(s, ana);
+    const otra = await contratar(s, ana, 12_000);
+    expect(otra.acuerdo).toBeTruthy();
+    await entregar(ana, acuerdo);
+    expect(await fila(s, acuerdo)).toMatchObject({ paso: 'entregado', comision_cobrada: 0 });
+    const panel = (await s.equipo('GET', '/datos/admin/camiones')).datos.acuerdos as {
+      id: string;
+      comisionEstado: string;
+    }[];
+    expect(panel.find((a) => a.id === acuerdo)?.comisionEstado).toBe('sin_cobro');
+    expect(panel.find((a) => a.id === otra.acuerdo)?.comisionEstado).toBe('apartada');
+  });
+
+  it('si un paso de la pasada falla, los demás corren igual y el equipo lo ve', async () => {
+    const { s, ana } = await conSaldo();
+    const { acuerdo } = await contratar(s, ana);
+    await sql(
+      s,
+      "UPDATE camiones_acuerdos SET estado = 'cancelado', actualizado_en = datetime('now', '-30 minutes') WHERE id = ?",
+      acuerdo,
+    );
+    await sql(s, "UPDATE camiones_cargas SET dia = ?, estado = 'abierta'", AYER);
+    await s.m.DB.prepare(
+      "CREATE TRIGGER falla_vencida BEFORE UPDATE OF vencida_avisada_en ON camiones_cargas BEGIN SELECT RAISE(ABORT, 'base ocupada'); END",
+    ).run();
+    // Lo apartado tiene más de diez minutos (el libro solo agrega: se mueve el reloj, no la fila).
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await s.m.DB.prepare('DROP TRIGGER IF EXISTS libro_inmutable_update').run();
+    await sql(s, "UPDATE libro SET creado_en = datetime('now', '-30 minutes')");
+    await pasada(s);
+    expect(await cuentas(s, ana.id)).toMatchObject({ saldo: 2_000, apartado: 0 });
+    const e = await s.m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM errores_servidor WHERE ruta LIKE '/camiones%'",
+    ).first<{ n: number }>();
+    expect(e?.n).toBe(1);
   });
 });

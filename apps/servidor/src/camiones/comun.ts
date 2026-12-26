@@ -314,6 +314,8 @@ export type FilaAcuerdo = {
   foto_recogida: string;
   comision_prevista: number;
   comision_cobrada: number;
+  /** Lo que hoy tiene apartado en el libro para este flete. */
+  comision_apartada: number;
   comision_estado: 'sin_cobro' | 'cobrada';
   /** El equipo resolvió no cobrarla: no se retoma nunca. */
   comision_anulada_en: string | null;
@@ -351,7 +353,12 @@ export const SQL_FLETE_VIVO = `(a.estado = 'aceptado' AND (a.paso != 'pagado' OR
 /** Condición SQL sobre `a`: nada automático lo toca (ni avisos de atraso, ni cierres). */
 export const SQL_FLETE_EN_REVISION = `(a.en_disputa = 1 OR ${SQL_PROBLEMA_ABIERTO})`;
 
-export const SQL_ACUERDO = `SELECT a.*, cl.nombre AS cliente, co.nombre AS conductor,
+/** Lo apartado de un flete (`a`) según el libro, por el índice de la referencia. */
+export const SQL_APARTADA = `(SELECT COALESCE(SUM(l.monto), 0) FROM libro l
+          WHERE l.referencia >= 'reserva_camion:' || a.id || ':' AND l.referencia < 'reserva_camion:' || a.id || ';'
+            AND l.bolsillo = 'reservado')`;
+
+export const SQL_ACUERDO = `SELECT a.*, ${SQL_APARTADA} AS comision_apartada, cl.nombre AS cliente, co.nombre AS conductor,
         (SELECT g.peso_kg FROM camiones_cargas g WHERE g.id = a.carga_id) AS peso_kg,
         (SELECT z.zona_horaria FROM zonas z WHERE z.id = a.zona_id) AS zona_horaria,
         (SELECT f.actualizado_en FROM camiones_fichas f WHERE f.vehiculo_id = a.vehiculo_id AND f.visible = 1 AND f.foto != ''
