@@ -284,7 +284,7 @@ export const TEXTOS_MOTO = {
     cancelarSeguir: 'No, seguir esperando',
     cargoConSaldo: (m: string) => `Pagaste ${m} con tu Saldo Divoox. Tu conductor ya lo recibió.`,
     cargoPendiente: (m: string) =>
-      `Quedan ${m} pendientes: se pagan solos al recargar tu saldo o se suman a tu próximo viaje. Tu conductor ya los recibió.`,
+      `Quedan ${m} pendientes: se pagan solos al recargar tu saldo o se suman a tu próximo viaje en efectivo. Tu conductor ya los recibió.`,
     avisoStrikes: (n: number) =>
       `Ya van ${n} cancelaciones con cargo. Te pedimos pagar lo pendiente y cancelar solo si de verdad lo necesitas: tu conductor hace el camino por ti.`,
     etiquetaRecogida: 'Recogida',
@@ -588,7 +588,7 @@ export const TEXTOS_MOTO = {
     cargoConSaldo: (m: string) =>
       `You paid ${m} with your Divoox Balance. Your driver already got it.`,
     cargoPendiente: (m: string) =>
-      `${m} is pending: it’s paid automatically when you top up your balance or added to your next ride. Your driver already got it.`,
+      `${m} is pending: it’s paid automatically when you top up your balance or added to your next cash ride. Your driver already got it.`,
     avisoStrikes: (n: number) =>
       `That’s ${n} cancellations with a fee. Please pay what’s pending and cancel only when you really need to: your driver drives to you.`,
     etiquetaRecogida: 'Pickup',

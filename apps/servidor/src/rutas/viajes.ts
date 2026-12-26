@@ -2317,8 +2317,9 @@ async function cobrarTerminarRepetido(env: Env, db: D1Database, id: string, cond
  * - C-DEUDA-SOLO-SI-LA-RECIBE: con pago a celular (Pago Móvil, Yape, Plin) tampoco. El conductor
  *   confirma el precio del viaje con el pasajero a bordo, y la deuda se sumaba después, al terminar:
  *   se le descontaba aunque hubiera confirmado un monto sin ella o reportado que no le llegó.
- * - Con el viaje pagado entero con Saldo Divoox («saldo») tampoco: el conductor no cobra nada en la
- *   mano y no tiene cómo confirmar ni reportar un pago. Esa deuda se cobra del saldo del pasajero.
+ * - Con el viaje pagado entero con Saldo Divoox («saldo») tampoco: el conductor no cobra el viaje en
+ *   la mano (como mucho, la espera de más) y no tiene cómo confirmar ni reportar un pago. Esa deuda
+ *   se cobra del saldo del pasajero.
  */
 const deudaSeCobraEnMano = (metodoPago: string | null | undefined) =>
   metodoPago !== 'tarjeta' && metodoPago !== 'saldo' && !esPagoACelular(metodoPago);
