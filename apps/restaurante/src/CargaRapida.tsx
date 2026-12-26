@@ -17,7 +17,7 @@ import {
 import { IMG } from './piezas/recursos';
 import { BotonGrande, Tarjeta } from './piezas/ui';
 import { ConfigAgua } from './ConfigAgua';
-import { usePermisoIaFoto } from './permisoIaFoto';
+import { LineaFotoIa, usePermisoIaFoto } from './permisoIaFoto';
 import { CAMARA, deGaleria } from './fotoComercio';
 import {
   type FilaRevision,
@@ -644,6 +644,7 @@ export function CargaRapida({
               alTocar={() => void leerCarta('archivos')}
               testID="carta-galeria"
             />
+            <LineaFotoIa />
           </View>
         )}
       </Tarjeta>

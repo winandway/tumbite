@@ -2689,7 +2689,7 @@ const es: SeccionDocs[] = [
           'Cargar cientos de productos a mano lleva días. Con «Leer la foto» le tomas una foto al empaque o a la etiqueta y Divoox rellena el nombre, la marca, la categoría, el tamaño y el precio. Solo llena lo que está vacío: lo que ya escribiste no se toca.',
           'Si tienes una lista de precios, un cartel o una factura, usa «Foto de una lista de precios»: leemos cada producto con su precio y te mostramos la misma vista previa de la planilla, con cuántos productos se crean y si alguna fila tiene un error. Nada se guarda hasta que tú lo confirmas.',
           'Sirve en el panel de la computadora y en la app Divoox Merchant del celular. Si tu lista está en otra moneda, el precio se pasa con la tasa del día.',
-          'La primera vez te pedimos permiso: para leer la foto la mandamos a un proveedor de inteligencia artificial. Si dices que no, la foto no se manda y escribes los datos a mano. Si dijiste que no, cambias de opinión tocando otra vez el botón de la foto. Si diste tu permiso, lo quitas cuando quieras con «Quitar mi permiso»: en la app, en «Más»; en el panel, en «Productos».',
+          'No tienes que aceptar nada para leer la foto: tocas el botón y listo. Junto al botón, una línea te recuerda que un proveedor externo la procesa. Solo en el iPhone la app te pregunta la primera vez, porque su tienda lo exige: si dices que no, escribes los datos a mano, y si dijiste que sí lo quitas cuando quieras en «Más».',
         ],
         capturas: [
           {
@@ -9751,7 +9751,7 @@ const en: SeccionDocs[] = [
           'Typing in hundreds of products takes days. With “Read the photo” you snap the package or label and Divoox fills in the name, brand, category, size and price. It only fills what’s empty: anything you already typed stays as is.',
           'If you have a price list, a sign or an invoice, use “Photo of a price list”: we read each product with its price and show you the same spreadsheet preview, with how many products will be created and whether any row has an error. Nothing is saved until you confirm.',
           'It works in the dashboard on your computer and in the Divoox Merchant app on your phone.',
-          'The first time, we ask for your permission: to read the photo we send it to an artificial intelligence provider. If you say no, the photo isn’t sent and you type the details yourself. If you said no, you change your mind by tapping the photo button again. If you gave your permission, you remove it anytime with “Remove my permission”: in the app, under “More”; in the dashboard, under “Products”.',
+          'You don’t have to accept anything to read the photo: tap the button and that’s it. Next to the button, a line reminds you that an outside provider processes it. Only on iPhone does the app ask the first time, because its store requires it: if you say no, you type the details yourself, and if you said yes you can remove it anytime under “More”.',
         ],
         capturas: [
           {
