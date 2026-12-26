@@ -229,6 +229,22 @@ export const MENSAJES_EN_REGALOS: [string, string][] = [
     'This payment was already reviewed. Refresh the screen.',
   ],
   ['Escribe por qué se rechaza este cobro.', 'Write why this payment is being rejected.'],
+  [
+    'Este viaje se resuelve en «Cobros de viajes en revisión», dentro de Regalos Divoox.',
+    'This trip is resolved in “Trip payments under review,” inside Divoox gifts.',
+  ],
+  [
+    'El Saldo Divoox de este viaje ya volvió al pasajero, así que no se puede aprobar. Recházalo para cerrarlo.',
+    'This trip’s Divoox Balance already went back to the rider, so it can’t be approved. Reject it to close it.',
+  ],
+  [
+    'No pudimos cobrar la tarjeta en este momento. El cobro sigue por revisar: vuelve a intentarlo en unos minutos.',
+    'We couldn’t charge the card right now. The payment is still under review: try again in a few minutes.',
+  ],
+  [
+    'La autorización de la tarjeta venció o se anuló, así que ya no se puede cobrar. Recházalo para cerrar el viaje: la comisión vuelve al conductor. Si el viaje sí se hizo, abre un caso para decidir cómo se le paga.',
+    'The card hold expired or was canceled, so it can no longer be charged. Reject it to close the trip: the commission goes back to the driver. If the trip did happen, open a case to decide how they get paid.',
+  ],
   ['No pudimos devolver el pago en este momento.', 'We couldn’t refund the payment right now.'],
   // C-MIS-COMERCIOS y C-VENTA-COMERCIO (1 dic 2026)
   [

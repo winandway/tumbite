@@ -465,7 +465,8 @@ describe('El equipo resuelve el cobro en revisión, una sola vez', { timeout: 60
     vencida = true;
     const r = await e.resolver(true);
     expect(r.estado).toBe(409);
-    expect(JSON.stringify(r.datos)).toContain('Recházalo para cerrar el viaje');
+    // Dice qué pasó y qué hacer, traducido (esta sesión de prueba va en inglés).
+    expect(JSON.stringify(r.datos)).toContain('Reject it to close the trip');
     expect((await e.revision())?.estado).toBe('pendiente');
     expect(await e.alConductor()).toBe(0);
     expect((await e.resolver(false)).estado).toBe(200);
