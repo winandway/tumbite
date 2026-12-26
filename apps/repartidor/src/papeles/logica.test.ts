@@ -406,7 +406,14 @@ describe('C-CHAT-WEB-SIN-MURO: Driver conserva su pantalla de permiso en todas l
     expect(chat).toMatch(
       /PLATAFORMA !== 'ios' && modoPermisoIa\(PLATAFORMA\) === 'linea' \? marcaLineaIa\(PLATAFORMA\) : null/,
     );
-    expect(chat).toContain('...(conLinea ? { avisoIa: MARCA_LINEA } : {})');
+    // La marca viaja solo con la línea a la vista, y la del aviso solo con el aviso a la vista.
+    expect(chat).toContain('const conLinea = MARCA_LINEA !== null && !hilo?.soloPersonas;');
+    expect(chat).toContain('const conAviso = conLinea && hilo?.avisoDelNo === true;');
+    expect(chat).toContain(
+      '...(conLinea ? { avisoIa: conAviso ? MARCA_AVISO : MARCA_LINEA } : {})',
+    );
+    expect(chat).toContain('{conLinea ? <LineaIaApp idioma={idioma} /> : null}');
+    expect(chat).toContain('{conAviso ? (');
     const { hayQueMostrarAvisoIa } = await import('./textosAvisoIa');
     expect(hayQueMostrarAvisoIa.length).toBe(1);
     expect(hayQueMostrarAvisoIa({ avisoIaPendiente: true })).toBe(true);
