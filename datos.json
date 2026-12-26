@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-26T21:28:55Z",
+  "actualizado": "2026-12-26T22:42:32Z",
   "version": "3e6bf90",
   "ahora": "Plan de Camila en seis etapas: el auditor, los asuntos y las señales están en obra; los audios están construidos y apagados. Trenes hasta el treinta y cuatro en vivo. Divoox 0.1.112 está en revisión de Google Play. El registro de intentos de conexión ya está en main. En obra: la carrera de prueba por conductor y el arreglo de cuentas trabadas.",
   "proximo": "Visto bueno del revisor al mapa del pasajero, entregarlo al tren y compilar Divoox para Android. Poner el mapa de Google en iPhone apenas esté la llave. Mapa en el enlace compartido del viaje y guía de Docs cuando salga el papel del módulo de la web. Leer los cortes de ubicación por marca de teléfono con la versión nueva.",
@@ -738,6 +738,16 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-26",
+      "titulo": "En vivo: cuentas trabadas separa los casos de foto y de papeles por completar",
+      "texto": "El panel ya muestra aparte, en Cuentas trabadas, los casos de foto y los que tienen otro motivo (todos los países). Producción sirve la versión nueva con la salud en verde. Falta medir cuánto baja el número rojo. En verificación: siete tandas para las pruebas del recorrido, que hoy se cortaban por tiempo, y Camila en Android sin pedir permiso de inteligencia artificial."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Camila en Driver para Android: verificada, esperando su tren",
+      "texto": "El chat de ayuda de Driver en Android contesta sin pedir permiso ni mostrar un botón para pedir una persona (todos los países; el iPhone no cambia). La verificación completa en la nube salió en verde, 22 de 22, y el revisor lo aprobó. De paso se arreglaron dos fallos: con conversaciones largas, la línea informativa y «Enviar» quedaban fuera de la vista, y ahora van fijos abajo. Falta: entrar a producción, probar el teclado en un teléfono Android real, el apto del auditor de tiendas y enviar Driver a Google. Detrás va quitar ese mismo botón del chat de la web, construido y sin publicar."
+    },
     {
       "fecha": "2026-12-26",
       "titulo": "En vivo: se anota cada intento de conexión de los conductores y las distancias salen por país",
