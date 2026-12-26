@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from './pruebas/ayuda';
 import { correrRelojUnaVez, TAREAS_RELOJ } from './rutas/operacion';
 import {
@@ -26,6 +26,17 @@ afterEach(() => {
 });
 
 type Mundo = ReturnType<typeof mundo>;
+
+/**
+ * C-TASA-PRUEBA-ESTABLE: deja quieto el minuto REAL, en uno en que «estado_publico» sí mide. Esa tarea
+ * no mira la ventana sino la hora real: no mide en el 20, 30 ni 40 y sí en el siguiente. Si ese cruce
+ * caía entre las vueltas contadas, su medición parecía una escritura del reloj ocioso. Se llama ANTES de
+ * las vueltas previas: la medición cae en ellas, como el resto del estado inicial.
+ */
+function minutoRealQuieto() {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(Math.floor(Date.now() / 3600_000) * 3600_000 + 41 * 60_000);
+}
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Una tarea de prueba que cuenta cuántas veces corrió (en memoria). */
@@ -448,6 +459,7 @@ describe('C-RELOJ-OCIOSO-SIN-ESCRITURAS', () => {
     const m = mundo();
     await m.cuenta('cliente');
     const env = { ...(m.extra as object), ENTORNO_RELOJ: 'produccion' } as never;
+    minutoRealQuieto();
     // La primera vuelta puede dejar el estado inicial (por ejemplo, la primera conciliación).
     // C-RELOJ-HORA-PICO: a las 12 UTC las que pueden esperar corren cada cinco minutos, cada una
     // en su minuto; el estado inicial lo dejan las cinco primeras vueltas.
@@ -500,12 +512,7 @@ describe('LECT-3 · el registro del reloj escribe una fila fija por minuto', () 
     const m = mundo();
     await m.cuenta('cliente');
     const env = { ...(m.extra as object), ENTORNO_RELOJ: 'produccion' } as never;
-    // C-TASA-PRUEBA-ESTABLE: «estado_publico» mira el minuto REAL (no mide en el 20, 30 ni 40 y sí en
-    // el siguiente). Si ese cruce caía entre las 60 vueltas, su medición (una fila, más la línea de la
-    // vuelta) se contaba como si el reloj ocioso escribiera de más. El minuto real queda quieto en uno
-    // en que sí mide: la medición cae en las vueltas previas, como el resto del estado inicial.
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(Math.floor(Date.now() / 3600_000) * 3600_000 + 41 * 60_000);
+    minutoRealQuieto();
     // La primera vuelta puede dejar el estado inicial (la primera conciliación, la del día).
     // C-RELOJ-HORA-PICO: en hora pico cada tarea que puede esperar tiene su minuto entre cinco; el
     // estado inicial lo dejan las diez vueltas anteriores (dos turnos de cada una: lo que deja una lo
@@ -596,6 +603,13 @@ describe('LECT-3 · el registro del reloj escribe una fila fija por minuto', () 
   });
 
   describe('el canario lee la marca fija', () => {
+    // La marca y lo esperado se calculan en momentos distintos: con el minuto real cambiando en medio
+    // no coincidían (C-TASA-PRUEBA-ESTABLE).
+    beforeEach(() => {
+      const ahora = Date.now();
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(ahora);
+    });
     const minuto = (hace: number) =>
       new Date(Date.now() - hace * 60_000).toISOString().slice(0, 16);
     const marcar = (m: Mundo, haceMin: number[], origen = 'e') =>

@@ -446,5 +446,6 @@ describe('C-TASA-BCV-AUTO', () => {
     } finally {
       vi.useRealTimers();
     }
-  });
+    // Arma cuatro bases enteras: con la máquina muy cargada no cabe en los 20 s de siempre.
+  }, 60_000);
 });
