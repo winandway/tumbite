@@ -468,9 +468,12 @@ export async function cobrarComision(db: D1Database, acuerdoId: string): Promise
 
 /** Lo mismo, sin tumbar lo que ya quedó hecho (entregar, resolver): si falla, lo termina la pasada. */
 export const cobrarSinTumbar = (db: D1Database, acuerdoId: string) =>
-  cobrarComision(db, acuerdoId).catch((e: unknown) =>
-    console.error('camiones: cobrar la comisión', acuerdoId, String(e)),
-  );
+  cobrarComision(db, acuerdoId).catch(async (e: unknown) => {
+    console.error('camiones: cobrar la comisión', acuerdoId, String(e));
+    await guardarError(db, 'POST', '/camiones · comision-de-flete', e).catch((x: unknown) =>
+      console.error('camiones: no se pudo guardar el error', acuerdoId, String(x)),
+    );
+  });
 
 /** Cómo está la comisión de un acuerdo, para Driver y el panel. «Cobrada» y «apartada», solo si el libro lo dice. */
 export function estadoDeComision(

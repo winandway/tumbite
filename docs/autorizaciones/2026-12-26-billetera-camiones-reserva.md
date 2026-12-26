@@ -24,7 +24,7 @@ La comisión solo se comprobaba. El conductor podía gastar ese saldo antes de e
 - El saldo disponible del conductor baja al aceptar, no al entregar, como en los viajes.
 - Al cobrar se usa el mismo camino de los viajes: la comisión entra en la parte del Gerente de Zona y suma puntos al conductor.
 - Un flete recogido y sin marcar la entrega deja la comisión apartada hasta que el equipo decida.
-- Si la base falla entre escribir el estado y mover el dinero, la pasada lo termina en unos diez minutos.
+- Si la base falla entre escribir el estado y mover el dinero, la pasada lo termina en unos diez minutos. Si el flete se entregó hace más de un día, el cobro se reintenta una vez al día; mientras tanto sigue apartado.
 - El historial de dinero (`historialDinero.ts`, fuera del alcance de esta cita) no muestra la comisión de los fletes. Tampoco la mostraba antes.
 - Al aceptar, las ganancias del conductor pueden pasar a su saldo o usarse su crédito, como en los viajes; al cancelar vuelve al saldo.
 - Camiones está apagado en producción: hoy no hay ningún flete real.
@@ -35,4 +35,8 @@ Se apaga Camiones en la ciudad y se resuelven los fletes en curso (entregar o ca
 
 ## Respuesta del dueño
 
-Pendiente: la escribe el tesorero.
+Contesta: tesorero
+Qué gana: la comisión de cada flete queda apartada al aceptar y se cobra una sola vez al entregar. Un mismo saldo ya no sirve para dos fletes, y «apartada» y «cobrada» solo se muestran si el libro lo dice.
+Qué puede romper: el saldo disponible del conductor baja al aceptar; sus ganancias pueden pasar a saldo o usarse su crédito, y al cancelar vuelve al saldo, no a ganancias. Un flete recogido y sin entregar retiene la comisión hasta que el equipo decida. El historial de dinero no muestra la comisión de fletes. Los viajes no cambian.
+¿Puede esperar a la 1.0?: Camiones puede seguir apagado sin riesgo de dinero. Este cambio no debe esperar si Camiones se enciende antes: va con el encendido.
+Decisión del tesorero: CUADRA (segunda pasada, 26 dic, sobre 10c58cb3b06). Apruebo el cambio en la billetera dentro de la cita, para Venezuela y solo Camiones. No autoriza encender Camiones en producción: eso lo decide Richard.

@@ -417,6 +417,11 @@ describe('C-CAMIONES-RESERVA-COMISION: un flete no se confunde con un viaje', ()
       comision_cobrada: 0,
     });
     expect(await cuentas(s, ana.id)).toMatchObject({ apartado: 0, divoox: 0 });
+    // Y el equipo se entera: la pasada ya no vuelve a mirarlo.
+    const e = await s.m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM errores_servidor WHERE ruta = '/camiones · comision-de-flete'",
+    ).first<{ n: number }>();
+    expect(e?.n).toBe(1);
   });
 
   it('sin nada apartado y sin saldo, ni Driver ni el panel dicen «apartada»', async () => {
