@@ -2,8 +2,8 @@
 import { nuevoId } from '../../cripto';
 import type { Env } from '../../env';
 import { bajarMediaConMotivo, type MotivoSinMedia } from '../../whatsappMedia';
-import { soloPersonas } from '../atencionPersonas';
-import type { Canal, Persona } from '../memoria';
+import { pidioSoloPersonas, soloPersonas } from '../atencionPersonas';
+import { type Canal, type Persona, leerAjustes } from '../memoria';
 import { mirarAudio } from './formatoAudio';
 import {
   GLOSARIO,
@@ -80,7 +80,9 @@ const PARTE_DUDOSA_MAXIMA = 0.6;
 
 /** Frases que un motor de voz inventa sobre silencio o ruido (no las dijo nadie). */
 const INVENTADO =
-  /(subt[ií]tulos? (realizados|creados|hechos|por)|amara\.org|gracias por ver|thanks? for watching|suscr[ií]b(ete|anse)|subscribe to|www\.|\.com\b)/i;
+  /(subt[ií]tulos? (realizados|creados|hechos|por)|amara\.org|gracias por ver|thanks? for watching|suscr[ií]b(ete|anse)|subscribe to)/i;
+/** Solo un tramo corto puede ser relleno: en uno largo la persona de verdad pudo decir esas palabras. */
+const RELLENO_MAXIMO = 60;
 
 const plano = (t: string) =>
   t
@@ -123,8 +125,8 @@ export function entender(t: Transcripcion): Entendido {
     if (!texto || callado(s)) continue;
     // El motor repitió el glosario o una frase de relleno: ahí no habló nadie.
     const p = plano(texto);
-    if (!p || INVENTADO.test(texto) || (p.length >= ECO_MINIMO && GLOSARIO_PLANO.includes(p)))
-      continue;
+    const relleno = texto.length <= RELLENO_MAXIMO && INVENTADO.test(texto);
+    if (!p || relleno || (p.length >= ECO_MINIMO && GLOSARIO_PLANO.includes(p))) continue;
     if (dudoso(s)) {
       dudosos += 1;
       inseguro += texto.length;
@@ -159,7 +161,7 @@ export type Escuchado = {
 };
 
 export type FilaMedio = {
-  /** Los del audio (EstadoMedio) o los de la foto (vista.ts). */
+  /** Uno de EstadoMedio (el tipo queda abierto para otros medios). */
   estado: string;
   detalle?: string | null;
   mime?: string | null;
@@ -227,8 +229,8 @@ async function usoDeHoy(db: D1Database, personaId: string) {
 }
 
 /**
- * Escucha una nota de voz que llegó por WhatsApp. Nunca lanza: pase lo que pase deja su fila y dice en
- * qué quedó. Quien llama pone `texto` como mensaje de la persona si vino; si no, deja la marca de siempre.
+ * Escucha una nota de voz que llegó por WhatsApp. Nunca lanza: deja su fila (si la base responde) y dice
+ * en qué quedó. Quien llama pone `texto` como mensaje de la persona si vino; si no, deja la marca de siempre.
  */
 export async function escucharAudio(
   env: Env,
@@ -241,10 +243,17 @@ export async function escucharAudio(
   const fin = async (f: FilaMedio & { estado: EstadoMedio }): Promise<Escuchado> => ({
     estado: f.estado,
     texto: f.estado === 'transcrito' ? (f.texto ?? null) : null,
-    id: await anotarMedio(db, de, f),
+    // Si la anotación falla, el mensaje de la persona entra igual: queda en los errores del servidor.
+    id: await anotarMedio(db, de, f).catch((e: unknown) => {
+      console.error('camila: no se pudo anotar un audio', e instanceof Error ? e.message : e);
+      return '';
+    }),
   });
   if (!mediaId || !/^[A-Za-z0-9_-]{1,80}$/.test(mediaId)) return fin({ estado: 'sin_archivo' });
-  if (soloPersonas(persona)) return fin({ estado: 'solo_personas' });
+  // La marca de esta ficha o la de sus otras cuentas y su correo: su audio no sale a ningún motor.
+  // Si no se puede comprobar, tampoco sale.
+  const pidio = soloPersonas(persona) || (await pidioSoloPersonas(db, persona).catch(() => true));
+  if (pidio) return fin({ estado: 'solo_personas' });
 
   const bajada = await bajarMediaConMotivo(env, mediaId);
   if (!bajada.ok) return fin({ estado: DE_LA_DESCARGA[bajada.motivo], detalle: bajada.motivo });
@@ -254,7 +263,11 @@ export async function escucharAudio(
   const medido = { ...base, duracionMs: mirado.duracionMs, detalle: mirado.formato };
   if ((mirado.duracionMs ?? 0) > MAX_AUDIO_MS) return fin({ ...medido, estado: 'muy_largo' });
 
-  const encendido = motorEncendido(env);
+  // Con la IA de Camila apagada en el panel, la escucha también queda apagada.
+  const ia = await leerAjustes(db)
+    .then((a) => a.ia)
+    .catch(() => false);
+  const encendido = ia ? motorEncendido(env) : null;
   if (!encendido) return fin({ ...medido, estado: 'apagado' });
   // Un formato que este motor no recibe no se le manda (no se paga un rechazo seguro).
   if (!encendido.motor.formatos.includes(mirado.formato))
@@ -263,9 +276,54 @@ export async function escucharAudio(
   if (cobrar > Math.min(MAX_AUDIO_MS, encendido.motor.maxMs ?? MAX_AUDIO_MS))
     return fin({ ...medido, estado: 'muy_largo' });
   const micro = costoEscuchaMicro(encendido.motor, cobrar);
-  const uso = await usoDeHoy(db, persona.id);
-  if (uso.micro + micro > TOPE_ESCUCHA_DIARIO_MICRO || uso.suyos >= MAX_AUDIOS_PERSONA_DIA)
+  // Si no se puede leer lo gastado, no se gasta.
+  const uso = await usoDeHoy(db, persona.id).catch(() => null);
+  if (!uso || uso.micro + micro > TOPE_ESCUCHA_DIARIO_MICRO || uso.suyos >= MAX_AUDIOS_PERSONA_DIA)
     return fin({ ...medido, estado: 'tope' });
+
+  // El gasto se anota ANTES de llamar al motor: otro audio que llegue a la vez ya lo ve en el tope, y
+  // un reintento del aviso no vuelve a pagar sin que quede contado. Sin anotación no se llama.
+  let fila: string;
+  try {
+    fila = await anotarMedio(db, de, {
+      ...medido,
+      estado: 'no_transcribio',
+      detalle: 'en curso',
+      motor: encendido.id,
+      micro,
+    });
+  } catch (e) {
+    console.error('camila: no se pudo anotar un audio', e instanceof Error ? e.message : e);
+    return { estado: 'no_transcribio', texto: null, id: '' };
+  }
+  const cerrar = async (f: FilaMedio & { estado: EstadoMedio }): Promise<Escuchado> => {
+    await db
+      .prepare(
+        `UPDATE camila_medios SET estado = ?, detalle = ?, duracion_ms = ?, idioma = ?, texto = ?, dudosos = ?
+          WHERE id = ?`,
+      )
+      .bind(
+        f.estado,
+        f.detalle ?? null,
+        f.duracionMs ?? null,
+        f.idioma ?? null,
+        f.texto ?? null,
+        f.dudosos ?? 0,
+        fila,
+      )
+      .run()
+      .catch((e: unknown) =>
+        console.error(
+          'camila: no se pudo cerrar la fila de un audio',
+          e instanceof Error ? e.message : e,
+        ),
+      );
+    return {
+      estado: f.estado,
+      texto: f.estado === 'transcrito' ? (f.texto ?? null) : null,
+      id: fila,
+    };
+  };
 
   let t: Transcripcion;
   try {
@@ -276,25 +334,21 @@ export async function escucharAudio(
     });
   } catch (e) {
     console.error('camila: no se pudo transcribir un audio', e instanceof Error ? e.message : e);
-    // Se cuenta como gastado: no se sabe si el motor lo cobró.
-    return fin({
+    // Se queda contado como gastado: no se sabe si el motor lo cobró.
+    return cerrar({
       ...medido,
       estado: 'no_transcribio',
       detalle: (e instanceof Error ? e.message : String(e)).slice(0, 120),
-      motor: encendido.id,
-      micro,
     });
   }
   const r = entender(t);
-  return fin({
+  return cerrar({
     ...medido,
     duracionMs: mirado.duracionMs ?? t.duracionMs,
     estado: r.estado,
     idioma: idiomaCorto(t.idioma),
     texto: r.texto || null,
     dudosos: r.dudosos,
-    motor: encendido.id,
-    micro,
   });
 }
 

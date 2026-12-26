@@ -115,7 +115,7 @@ Camila contesta todo junto; pregunta solo por lo dudoso
 
 - Una pieza: `apps/servidor/src/camila/percepcion/` (formato, motor, recorrido, contadores).
 - El motor es intercambiable: lista cerrada `MOTORES_ESCUCHA`, elegido por ajuste del servidor. Sin
-  ajuste o sin llave no se transcribe (hoy queda así hasta el sí de Richard).
+  ajuste corre el motor de fábrica (sección 8); el ajuste en «apagado» lo apaga.
 - Cada audio deja una fila en `camila_medios` con su estado: `transcrito`, `entendido_mal`, `sin_voz`,
   `no_transcribio`, `apagado`, `tope`, `muy_largo`, `grande`, `formato`, `no_descargo`, `sin_archivo`,
   `solo_personas`. De ahí salen los contadores del panel.
@@ -140,3 +140,40 @@ Imágenes de soporte por WhatsApp (capturas, errores, comprobantes: un comproban
 documentos PDF, y video (el audio del video se transcribe con el mismo motor; sacar fotogramas pide un
 servicio que el Worker no tiene). Respuestas por voz: solo costo, en la sección 7 del archivo de datos;
 no se construye sin el sí de Richard.
+
+## 8. Motor de fábrica (agregado el 26 dic 2026, después de la recomendación de arriba)
+
+La recomendación de las secciones anteriores se escribió antes de dos hechos del mismo día, y queda
+superada por ellos:
+
+- Richard autorizó: «autorizo romper el congelamiento de camila y de web para que Camila escuche audios y
+  la política de privacidad lo diga».
+- Gerencia decidió usar el mismo proveedor que ya contesta el texto de Camila, con su misma llave prepago,
+  para no abrir otra cuenta.
+
+Se comprobó en la documentación pública de ese proveedor que ofrece transcripción de voz [DOC]:
+
+- Fuente: `https://api-docs.deepseek.com/guides/asr/` y `https://api-docs.deepseek.com/api/asr/`, y la
+  tabla «Speech Pricing» de `https://api-docs.deepseek.com/quick_start/pricing/`. Leídas el 26 dic 2026.
+- Ruta: `POST https://api.deepseek.com/v1/tools/asr`, multipart con un solo campo `file`. Responde
+  `request_id`, `text` y `duration_ms`.
+- Formatos: WAV PCM de 16 bits u Ogg Opus (la nota de voz de WhatsApp), detectado por el contenido.
+- Límites: 8 MiB y 120 segundos por audio; 50 pedidos a la vez por cuenta.
+- Idiomas: detecta solo; español e inglés incluidos. No hay parámetro de idioma ni de contexto.
+- Precio: 0,116 USD por hora de audio a precio de lista (0,058 con una rebaja temporal), cobrado por
+  segundo, del mismo saldo prepago. En código se cuenta el precio de lista.
+- [OBS] Sin llave, la ruta responde 401, igual que la de texto: existe.
+
+Límites frente a los otros dos motores de la lista, dichos de frente:
+
+- No devuelve confianza: con él no se pueden marcar los fragmentos dudosos.
+- No recibe el glosario de palabras de Divoox.
+- No acepta MP3, M4A ni audios de más de dos minutos.
+- [NV] Su calidad en español de Venezuela y con ruido de calle no está medida, y nunca se ha llamado de
+  verdad desde nuestro servidor. La primera llamada real es la prueba en vivo.
+- [NV] Cuánto tarda en responder. El servidor espera como mucho doce segundos.
+
+Límite conocido que queda abierto: si la transcripción tarda más que la espera con la que Camila junta
+los mensajes seguidos (ocho segundos), un texto mandado justo después del audio puede recibir su propia
+respuesta antes que el audio. Se acortó la espera del motor para que pase poco; quitarlo del todo pide
+guardar el mensaje del audio antes de transcribirlo, que toca el corazón del hilo.

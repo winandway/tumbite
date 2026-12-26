@@ -41,7 +41,8 @@ export type MotorEscucha = {
 
 /**
  * Precios leídos el 26 dic 2026 en la página oficial de cada uno (evidencia en
- * docs/investigaciones-rea/2026-12-26-camila-audios.md). Las dos cuentas son prepago y están en la lista
+ * docs/investigaciones-rea/2026-12-26-camila-audios.md; el motor de fábrica, en su sección «Motor de
+ * fábrica», leída en api-docs.deepseek.com/guides/asr). Las dos cuentas son prepago y están en la lista
  * cerrada de proveedores que Gerencia aprobó ese día. Si un precio sube, se cambia aquí.
  */
 const TODOS: readonly FormatoAudio[] = [
@@ -226,7 +227,9 @@ async function llamarMotor(
     headers: { authorization: `Bearer ${env[motor.llave] ?? ''}` },
     body: cuerpo,
     redirect: 'error',
-    signal: AbortSignal.timeout(25_000),
+    // Menos que la espera de la ráfaga más el margen: el audio tiene que entrar al hilo a tiempo para
+    // juntarse con el texto que la persona mande enseguida.
+    signal: AbortSignal.timeout(12_000),
   });
   if (!res.ok) throw new Error(`el motor de escucha respondió ${res.status}`);
   const d = (await res.json()) as {

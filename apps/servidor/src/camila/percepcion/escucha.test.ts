@@ -381,6 +381,52 @@ describe('C-CAMILA-ESCUCHA: cada fallo se distingue y se le dice a la persona', 
     expect((await s.medios())[0]).toMatchObject({ estado: 'solo_personas' });
   });
 
+  it('un audio bien oído que nombra una página o dice «gracias por ver» en una frase larga NO se descarta', () => {
+    const uno = (texto: string) => entender({ texto, idioma: null, duracionMs: 1, segmentos: [] });
+    expect(
+      uno('Me registré en divoox.com con mi correo marina@ejemplo.com y no me llega el código.'),
+    ).toMatchObject({ estado: 'transcrito' });
+    expect(
+      uno(
+        'Gracias por ver mi caso, lo que pasa es que el conductor nunca llegó y me cobraron igual.',
+      ),
+    ).toMatchObject({ estado: 'transcrito' });
+    // El relleno corto que un motor inventa sobre silencio sí se descarta.
+    expect(uno('Gracias por ver el video.')).toMatchObject({ estado: 'sin_voz' });
+  });
+
+  it('IA APAGADA en el panel: la escucha también queda apagada y no se llama al motor', async () => {
+    const s = await escenario(ENCENDIDO);
+    await s.m.DB.prepare(
+      "INSERT INTO config (clave, valor) VALUES ('camila', ?) ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor",
+    )
+      .bind(JSON.stringify({ ia: false }))
+      .run();
+    simularMeta(VOZ);
+    const oido = motor(() => dijo('no'));
+    await s.entra([nota('wamid.voz')]);
+    expect(oido).toHaveLength(0);
+    expect((await s.medios())[0]).toMatchObject({ estado: 'apagado', microdolares: 0 });
+  });
+
+  it('EL GASTO SE ANOTA ANTES de llamar al motor: mientras transcribe, la fila ya cuenta para el tope', async () => {
+    const s = await escenario(ENCENDIDO);
+    simularMeta(VOZ);
+    let enCurso: { estado: string; microdolares: number; motor: string | null }[] = [];
+    usarMotorEscucha(async () => {
+      enCurso = await s.medios();
+      return dijo('Hola, necesito ayuda con mi cuenta.');
+    });
+    modelo();
+    await s.entra([nota('wamid.voz')]);
+    expect(enCurso).toHaveLength(1);
+    expect(enCurso[0]).toMatchObject({ estado: 'no_transcribio', motor: 'transcribe-principal' });
+    expect(enCurso[0]!.microdolares).toBeGreaterThan(0);
+    const fin = await s.medios();
+    expect(fin).toHaveLength(1);
+    expect(fin[0]).toMatchObject({ estado: 'transcrito' });
+  });
+
   it('el motor que da la confianza por ficha: el tramo dudoso queda marcado, el seguro no', () => {
     const tramos = tramosDeFichas([
       { token: 'Ya', logprob: -0.05 },

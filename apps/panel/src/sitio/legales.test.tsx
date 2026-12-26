@@ -1186,5 +1186,8 @@ describe('C-BORRADO-RECARGAS: la compra de saldo en la política y en borrar cue
     expect(es).toContain('No guardamos el archivo de audio');
     expect(en).toContain('Voice notes and audio on WhatsApp');
     expect(en).toContain('We do not keep the audio file');
+    // Y ya no dice lo contrario en otra frase.
+    expect(es).not.toMatch(/los audios que mandes por WhatsApp no se envían/);
+    expect(en).not.toMatch(/voice messages you send on WhatsApp are not sent/);
   });
 });
