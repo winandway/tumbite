@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-26T03:12:29Z",
+  "actualizado": "2026-12-26T03:40:00Z",
   "version": "3e6bf90",
   "ahora": "Mapa del viaje, por tu prueba en Novi: el pasajero ya tiene, en una rama en revisión, la ruta real por las calles (no una raya recta), el carro encajado en la calle y el botón «Ver mapa» a pantalla completa, en Android y en la web. El mapa de Google para iPhone ya quedó encendido en la cuenta de Google de Divoox; falta crear su llave y compilar para iPhone. La versión obligatoria con aviso de ocho horas ya tiene visto bueno y espera su tren. Los botones del equipo para aprobar una foto pedida y quitar una pausa ya están en vivo.",
   "proximo": "Visto bueno del revisor al mapa del pasajero, entregarlo al tren y compilar Divoox para Android. Poner el mapa de Google en iPhone apenas esté la llave. Mapa en el enlace compartido del viaje y guía de Docs cuando salga el papel del módulo de la web. Leer los cortes de ubicación por marca de teléfono con la versión nueva.",
@@ -8,7 +8,7 @@
       "id": "llave-mapas-google-iphone",
       "prioridad": "alta",
       "titulo": "Crear la llave de mapas de Google para iPhone",
-      "para": "En iPhone las apps usan el mapa de Apple y ahí no se puede dibujar la ruta de Google: por eso viste la raya recta en tu prueba de Novi. Hace falta una llave de «Maps SDK for iOS» en el mismo proyecto de Google Cloud donde está la de Android.",
+      "para": "El servicio de mapas de Google para iPhone ya está encendido y el código de las apps ya está listo y apagado. Solo falta la llave: es el mismo «sí» del Progreso 73. Con la llave guardada, se compila el iPhone y se prueba manejando.",
       "numero": 71,
       "destraba": "Que Divoox y Driver muestren en iPhone la misma ruta por las calles que en Android."
     },
@@ -706,6 +706,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Mapa del pasajero aprobado por el revisor, y el iPhone listo para cuando llegue su llave",
+      "texto": "El revisor de calidad dio el visto bueno a la ruta real por las calles y al mapa a pantalla completa del pasajero, después de corregir que en la web el mapa se movía solo con cada ubicación. Además quedó escrito y apagado el cambio para que Divoox y Driver usen el mapa de Google en iPhone: el día que exista la llave solo hay que compilar. El revisor encontró ahí un fallo que habría dejado a Android sin mapa; se corrigió antes de entrar. Falta la verificación de la nube, el tren a producción y la versión de Android a la tienda."
+    },
     {
       "fecha": "2026-12-26",
       "titulo": "Mapa de Google para iPhone encendido y versión obligatoria bajada por una noche",
