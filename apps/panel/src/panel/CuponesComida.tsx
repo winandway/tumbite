@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ErrorApi,
   type Idioma,
@@ -50,14 +50,15 @@ const T = {
       [
         `${l.libres} sin usar`,
         l.enPedido ? `${l.enPedido} en pedido` : '',
-        `${l.usados} usados`,
-        l.vencidos ? `${l.vencidos} vencidos` : '',
-        l.anulados ? `${l.anulados} anulados` : '',
+        `${l.usados} ${l.usados === 1 ? 'usado' : 'usados'}`,
+        l.vencidos ? `${l.vencidos} ${l.vencidos === 1 ? 'vencido' : 'vencidos'}` : '',
+        l.anulados ? `${l.anulados} ${l.anulados === 1 ? 'anulado' : 'anulados'}` : '',
       ]
         .filter(Boolean)
         .join(' · '),
     anularLote: 'Anular los que no se usaron',
     anularPregunta: (n: number) => `¿Anular ${n} sin usar? No se puede deshacer.`,
+    anularUno: (codigo: string) => `¿Anular ${codigo}? No se puede deshacer.`,
     si: 'Sí, anular',
     no: 'No',
     loteAnulado: (n: number) => (n === 1 ? 'Se anuló 1 cupón.' : `Se anularon ${n} cupones.`),
@@ -123,6 +124,7 @@ const T = {
         .join(' · '),
     anularLote: 'Void the unused ones',
     anularPregunta: (n: number) => `Void ${n} unused? This cannot be undone.`,
+    anularUno: (codigo: string) => `Void ${codigo}? This cannot be undone.`,
     si: 'Yes, void',
     no: 'No',
     loteAnulado: (n: number) => (n === 1 ? '1 coupon was voided.' : `${n} coupons were voided.`),
@@ -209,6 +211,9 @@ export function CuponesComida({ idioma }: { idioma: Idioma }) {
     siguiente: null,
   });
   const [porAnular, setPorAnular] = useState('');
+  const [cargandoMas, setCargandoMas] = useState(false);
+  // Tras anular, las páginas viejas ya abiertas se quedan a la vista.
+  const conservarViejos = useRef(false);
   const b = useBorrador({
     formulario: 'cupones-comida',
     cuenta: 'superadmin',
@@ -228,7 +233,10 @@ export function CuponesComida({ idioma }: { idioma: Idioma }) {
             lotes: d.lotes ?? [],
             siguiente: d.siguiente ?? null,
           });
-        if (vivo) setViejos({ lotes: [], siguiente: d.siguiente ?? null });
+        if (vivo) {
+          if (conservarViejos.current) conservarViejos.current = false;
+          else setViejos({ lotes: [], siguiente: d.siguiente ?? null });
+        }
       })
       .catch((x: unknown) => {
         if (vivo) setError(x instanceof ErrorApi ? x.message : String(x));
@@ -288,9 +296,11 @@ export function CuponesComida({ idioma }: { idioma: Idioma }) {
   async function anular(codigo: string) {
     setError('');
     setOk('');
+    setPorAnular('');
     try {
       await pedir('POST', '/datos/admin/cupones-comida/anular', { codigo });
       setOk(t.anulado);
+      conservarViejos.current = true;
       setVuelta((n) => n + 1);
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
@@ -319,14 +329,22 @@ export function CuponesComida({ idioma }: { idioma: Idioma }) {
         lote,
       });
       setOk(t.loteAnulado(r.anulados));
+      conservarViejos.current = true;
+      setViejos((v) => ({
+        ...v,
+        lotes: v.lotes.map((l) =>
+          l.lote === lote ? { ...l, libres: 0, anulados: l.anulados + r.anulados } : l,
+        ),
+      }));
       setVuelta((n) => n + 1);
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
     }
   }
   async function masLotes() {
-    if (!viejos.siguiente) return;
+    if (!viejos.siguiente || cargandoMas) return;
     setError('');
+    setCargandoMas(true);
     try {
       const d = await pedir<Datos>(
         'GET',
@@ -338,6 +356,8 @@ export function CuponesComida({ idioma }: { idioma: Idioma }) {
       }));
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
+    } finally {
+      setCargandoMas(false);
     }
   }
   async function verCaptura(lote: string) {
@@ -519,7 +539,12 @@ export function CuponesComida({ idioma }: { idioma: Idioma }) {
             </table>
           </div>
           {viejos.siguiente ? (
-            <button type="button" className="boton secundario" onClick={() => void masLotes()}>
+            <button
+              type="button"
+              className="boton secundario"
+              disabled={cargandoMas}
+              onClick={() => void masLotes()}
+            >
               {t.masLotes}
             </button>
           ) : null}
@@ -597,13 +622,33 @@ export function CuponesComida({ idioma }: { idioma: Idioma }) {
                         >
                           {copiado === c.codigo ? t.copiado : t.copiar}
                         </button>{' '}
-                        <button
-                          type="button"
-                          className="enlace-boton"
-                          onClick={() => void anular(c.codigo)}
-                        >
-                          {t.anular}
-                        </button>
+                        {porAnular === `codigo:${c.codigo}` ? (
+                          <span role="alertdialog" aria-label={t.anular}>
+                            {t.anularUno(c.codigo)}{' '}
+                            <button
+                              type="button"
+                              className="enlace-boton"
+                              onClick={() => void anular(c.codigo)}
+                            >
+                              {t.si}
+                            </button>{' '}
+                            <button
+                              type="button"
+                              className="enlace-boton"
+                              onClick={() => setPorAnular('')}
+                            >
+                              {t.no}
+                            </button>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="enlace-boton"
+                            onClick={() => setPorAnular(`codigo:${c.codigo}`)}
+                          >
+                            {t.anular}
+                          </button>
+                        )}
                       </span>
                     ) : null}
                   </td>

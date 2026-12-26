@@ -5660,6 +5660,7 @@ CREATE TABLE IF NOT EXISTS lotes_cupon_comida (
 );
 CREATE INDEX IF NOT EXISTS lotes_cupon_comida_agente ON lotes_cupon_comida(agente_id, creado_en);
 CREATE INDEX IF NOT EXISTS lotes_cupon_comida_huella ON lotes_cupon_comida(captura_huella);
+CREATE INDEX IF NOT EXISTS lotes_cupon_comida_creado ON lotes_cupon_comida(creado_en, lote);
 -- Cada uso: apartado al pedir, cobrado al terminar (y acreditado al conductor) o liberado si no
 -- hubo viaje. telefono y aparato van en huella (sha-256), nunca en claro.
 CREATE TABLE IF NOT EXISTS usos_cupon_divoox (

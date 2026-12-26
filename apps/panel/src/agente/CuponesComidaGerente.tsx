@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ErrorApi,
   type Idioma,
@@ -302,6 +302,9 @@ export function CuponesComidaGerente({ idioma, cuenta }: { idioma: Idioma; cuent
     siguiente: null,
   });
   const [intento, setIntento] = useState(false);
+  const [cargandoMas, setCargandoMas] = useState(false);
+  // Tras anular, las páginas viejas ya abiertas se quedan a la vista.
+  const conservarViejos = useRef(false);
   const b = useBorrador({
     formulario: 'agente-cupones-comida',
     cuenta,
@@ -320,7 +323,8 @@ export function CuponesComidaGerente({ idioma, cuenta }: { idioma: Idioma; cuent
           lotes: d.lotes ?? [],
           siguiente: d.siguiente ?? null,
         });
-        setViejos({ lotes: [], siguiente: d.siguiente ?? null });
+        if (conservarViejos.current) conservarViejos.current = false;
+        else setViejos({ lotes: [], siguiente: d.siguiente ?? null });
       })
       .catch((x: unknown) => vivo && setError(x instanceof ErrorApi ? x.message : String(x)));
     return () => {
@@ -353,7 +357,11 @@ export function CuponesComidaGerente({ idioma, cuenta }: { idioma: Idioma; cuent
   const moneda = comercio?.moneda ?? 'USD';
   const centavos = montoACentavos(v.valor) ?? 0;
   const cantidad = Number(v.cantidad) || 0;
-  const quedanHoy = Math.max(0, datos.topes.porDia - datos.uso.hoy);
+  // Lo que de verdad puede generar: el tope del día y el de cupones sin usar, el que apriete primero.
+  const quedanHoy = Math.max(
+    0,
+    Math.min(datos.topes.porDia - datos.uso.hoy, datos.topes.sinUsar - datos.uso.sinUsar),
+  );
   // Lo que falta, en palabras: el botón nunca queda apagado sin decir por qué.
   const falta = !comercio
     ? t.falta.comercio
@@ -416,8 +424,9 @@ export function CuponesComidaGerente({ idioma, cuenta }: { idioma: Idioma; cuent
   }
 
   async function masViejos() {
-    if (!viejos.siguiente) return;
+    if (!viejos.siguiente || cargandoMas) return;
     setError('');
+    setCargandoMas(true);
     try {
       const d = await pedir<Datos>(
         'GET',
@@ -429,6 +438,8 @@ export function CuponesComidaGerente({ idioma, cuenta }: { idioma: Idioma; cuent
       }));
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
+    } finally {
+      setCargandoMas(false);
     }
   }
 
@@ -442,7 +453,14 @@ export function CuponesComidaGerente({ idioma, cuenta }: { idioma: Idioma; cuent
         `/datos/agent/food-coupons/${encodeURIComponent(lote)}/void`,
       );
       setOk(t.anulados(r.anulados));
-      setViejos({ lotes: [], siguiente: null });
+      // El lote se queda donde estaba, con sus cuentas al día, aunque sea de una página vieja.
+      conservarViejos.current = true;
+      setViejos((v) => ({
+        ...v,
+        lotes: v.lotes.map((l) =>
+          l.lote === lote ? { ...l, libres: 0, anulados: l.anulados + r.anulados } : l,
+        ),
+      }));
       setVuelta((n) => n + 1);
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
@@ -687,6 +705,7 @@ export function CuponesComidaGerente({ idioma, cuenta }: { idioma: Idioma; cuent
             <button
               type="button"
               className="boton secundario cupones-no-imprimir"
+              disabled={cargandoMas}
               onClick={() => void masViejos()}
             >
               {t.masViejos}

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CuponesComidaGerente } from './CuponesComidaGerente';
 
@@ -199,6 +199,31 @@ describe('C-CUPON-COMIDA-GERENTE · la pantalla del Gerente', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Anular los que no se usaron' }));
     fireEvent.click(screen.getByRole('button', { name: 'Sí, anular' }));
     await waitFor(() => expect(llamadas.some((l) => l.url.endsWith('/void'))).toBe(true));
+  });
+
+  it('«hoy puedes generar» respeta también el tope de cupones sin usar', async () => {
+    // Nada generado hoy, pero 190 sin usar de 200: solo caben 10.
+    conServidor({ ...DATOS, uso: { hoy: 0, sinUsar: 190 } });
+    render(<CuponesComidaGerente idioma="es" cuenta="gerente-de-ejemplo" />);
+    expect(await screen.findByText(/Hoy puedes generar 10 más/)).toBeTruthy();
+    expect(screen.queryByText(/Hoy puedes generar 100 más/)).toBeNull();
+  });
+
+  it('al anular un lote de una página vieja, ese lote sigue a la vista', async () => {
+    const llamadas = conServidor({ ...DATOS, siguiente: '2026-12-01 10:00:00 lote-1' });
+    render(<CuponesComidaGerente idioma="es" cuenta="gerente-de-ejemplo" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver cupones más viejos' }));
+    const viejo = (await screen.findByText('Combo de antes')).closest('li')!;
+    fireEvent.click(within(viejo).getByRole('button', { name: 'Ver los tiques' }));
+    fireEvent.click(
+      await within(viejo).findByRole('button', { name: 'Anular los que no se usaron' }),
+    );
+    fireEvent.click(within(viejo).getByRole('button', { name: 'Sí, anular' }));
+    await waitFor(() =>
+      expect(llamadas.some((l) => l.url.endsWith('/lote-viejo/void'))).toBe(true),
+    );
+    expect(await screen.findByText(/Se anuló 1 cupón/)).toBeTruthy();
+    expect(screen.getByText('Combo de antes')).toBeTruthy();
   });
 
   it('los lotes más viejos se piden con «ver más» y no se pierden', async () => {

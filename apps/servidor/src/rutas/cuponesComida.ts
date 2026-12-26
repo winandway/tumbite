@@ -8,14 +8,10 @@ import { sqlTieneQueVender } from '../servicioSinOferta';
 import { usaPagoRestaurante } from '../internacional/pagoComida';
 import { PERMISO_CUPONES_COMIDA, formatearMonto } from '@tumbite/compartido';
 import { nuevoId } from '../cripto';
-import {
-  TOPES_CUPON_COMIDA,
-  anularCuponesComida,
-  crearLoteCuponesComida,
-  listarCuponesComida,
-} from '../cuponesComida';
+import { TOPES_CUPON_COMIDA, crearLoteCuponesComida, listarCuponesComida } from '../cuponesComida';
 import {
   TOPES_CUPON_GERENTE,
+  anularCuponesConRastro,
   anularLoteGerente,
   comerciosDelGerente,
   crearLoteGerente,
@@ -114,16 +110,9 @@ cuponesComida.post('/admin/cupones-comida', async (c) => {
       'restauranteId',
       409,
     );
-  const lote = await crearLoteCuponesComida(db, {
-    restauranteId: r.id,
-    valor: d.valor,
-    moneda,
-    cantidad: d.cantidad,
-    nota: d.nota,
-    venceEn,
-    creadoPor: u.id,
-  });
   // El lote del equipo también queda anotado, con su combo (el mismo tique que el del Gerente).
+  // Primero el lote y después sus cupones; si los cupones fallan, no queda ni lo uno ni lo otro.
+  const loteId = crypto.randomUUID();
   await db
     .prepare(
       `INSERT INTO lotes_cupon_comida
@@ -131,7 +120,7 @@ cuponesComida.post('/admin/cupones-comida', async (c) => {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'equipo', ?)`,
     )
     .bind(
-      lote.lote,
+      loteId,
       r.id,
       String(r.zona_id),
       d.combo,
@@ -143,6 +132,22 @@ cuponesComida.post('/admin/cupones-comida', async (c) => {
       u.id,
     )
     .run();
+  const lote = await crearLoteCuponesComida(db, {
+    restauranteId: r.id,
+    valor: d.valor,
+    moneda,
+    cantidad: d.cantidad,
+    nota: d.nota,
+    venceEn,
+    creadoPor: u.id,
+    lote: loteId,
+  }).catch(async (e: unknown) => {
+    await db.batch([
+      db.prepare('DELETE FROM cupones_comida WHERE lote = ?').bind(loteId),
+      db.prepare('DELETE FROM lotes_cupon_comida WHERE lote = ?').bind(loteId),
+    ]);
+    throw e;
+  });
   await db
     .prepare(
       'INSERT INTO auditoria_admin (actor_id, accion, objeto, despues_json) VALUES (?, ?, ?, ?)',
@@ -169,7 +174,10 @@ cuponesComida.post('/admin/cupones-comida/anular', async (c) => {
       .object({ lote: z.string().max(64).optional(), codigo: z.string().max(30).optional() })
       .refine((v) => Boolean(v.lote) !== Boolean(v.codigo), 'Indica un lote o un código.'),
   );
-  const anulados = await anularCuponesComida(db, d);
+  // Igual que cuando anula el Gerente: queda el rastro en el lote y el comercio se entera.
+  const r = await anularCuponesConRastro(db, { ...d, por: u.id });
+  const anulados = r?.anulados ?? 0;
+  if (r) await avisarAnulacion(c, db, r);
   await db
     .prepare(
       'INSERT INTO auditoria_admin (actor_id, accion, objeto, despues_json) VALUES (?, ?, ?, ?)',
@@ -178,6 +186,41 @@ cuponesComida.post('/admin/cupones-comida/anular', async (c) => {
     .run();
   return c.json({ anulados });
 });
+
+/** Le avisa al comercio que unos cupones suyos ya no se van a usar (los anule el Gerente o el equipo). */
+async function avisarAnulacion(
+  c: Parameters<typeof base>[0],
+  db: D1Database,
+  r: { restaurante_id: string; combo: string; cantidad: number; anulados: number },
+) {
+  if (r.anulados <= 0) return;
+  const dueno = await db
+    .prepare('SELECT dueno_id FROM restaurantes WHERE id = ?')
+    .bind(r.restaurante_id)
+    .first<{ dueno_id: string }>();
+  if (!dueno?.dueno_id) return;
+  const uno = r.anulados === 1;
+  const de = r.combo ? `«${r.combo}»: ` : '';
+  const deEn = r.combo ? `“${r.combo}”: ` : '';
+  await enSegundoPlano(
+    c,
+    notificar(c.env, db, { id: dueno.dueno_id, app: 'restaurante' }, (i) =>
+      i === 'en'
+        ? {
+            titulo: uno ? '1 food coupon was voided' : `${r.anulados} food coupons were voided`,
+            cuerpo: `${deEn}${r.anulados} of the ${r.cantidad} coupons will no longer be used. Orders with the other coupons still arrive as usual.`,
+          }
+        : {
+            titulo: uno
+              ? 'Se anuló 1 cupón de comida'
+              : `Se anularon ${r.anulados} cupones de comida`,
+            cuerpo: `${de}${r.anulados} de los ${r.cantidad} cupones ya no se van a usar. Los pedidos con los demás cupones siguen llegando como siempre.`,
+          },
+    ).catch((e: unknown) =>
+      console.error('cupón de comida: no salió el aviso de anulación al comercio', e),
+    ),
+  );
+}
 
 // ───────────────────────────── El Gerente de Zona ─────────────────────────────
 
@@ -320,29 +363,7 @@ cuponesComida.post('/agent/food-coupons/:lote/void', limiteIntentos(20, 60_000),
   const { a, db } = await gerenteConCupones(c);
   const r = await anularLoteGerente(db, a.id, c.req.param('lote'));
   if (!r) throw new ErrorDatos('No encontramos ese lote.', undefined, 404);
-  if (r.anulados > 0) {
-    const dueno = await db
-      .prepare('SELECT dueno_id FROM restaurantes WHERE id = ?')
-      .bind(r.restaurante_id)
-      .first<{ dueno_id: string }>();
-    if (dueno?.dueno_id)
-      await enSegundoPlano(
-        c,
-        notificar(c.env, db, { id: dueno.dueno_id, app: 'restaurante' }, (i) =>
-          i === 'en'
-            ? {
-                titulo: `${r.anulados} food coupons were voided`,
-                cuerpo: `“${r.combo}”: ${r.anulados} of the ${r.cantidad} coupons will no longer be used. Orders with the other coupons still arrive as usual.`,
-              }
-            : {
-                titulo: `Se anularon ${r.anulados} cupones de comida`,
-                cuerpo: `«${r.combo}»: ${r.anulados} de los ${r.cantidad} cupones ya no se van a usar. Los pedidos con los demás cupones siguen llegando como siempre.`,
-              },
-        ).catch((e: unknown) =>
-          console.error('cupón de comida: no salió el aviso de anulación al comercio', e),
-        ),
-      );
-  }
+  await avisarAnulacion(c, db, r);
   return c.json({ anulados: r.anulados });
 });
 

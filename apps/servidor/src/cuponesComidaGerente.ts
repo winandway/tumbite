@@ -327,34 +327,48 @@ const CUENTAS_LOTE = `
   COALESCE(SUM(e.estado = 'vencido'), 0) AS vencidos,
   COALESCE(SUM(e.estado = 'anulado'), 0) AS anulados`;
 
-const ESTADOS_DE_CUPON = `(SELECT cc.lote, ${ESTADO_VISIBLE} AS estado
-   FROM cupones_comida cc LEFT JOIN pedidos p ON p.id = cc.pedido_id)`;
-
 /**
  * Los lotes (del Gerente, o de todos para el equipo) con sus cuentas, lo más nuevo arriba y por
  * páginas: un lote viejo con cupones sin usar nunca se pierde de vista, se llega con «ver más».
+ * Primero se eligen los lotes de la página (por su índice) y solo se cuentan SUS cupones: el costo
+ * no crece con los cupones de los demás.
  */
 export async function lotesCuponComida(
   db: D1Database,
   p: { agenteId?: string | null; antesDe?: string | null; limite?: number },
 ) {
   const limite = Math.min(Math.max(p.limite ?? TOPES_CUPON_GERENTE.lotesPorPagina, 1), 100);
+  const filtros: string[] = [];
+  const valores: unknown[] = [];
+  if (p.agenteId) {
+    filtros.push('l.agente_id = ?');
+    valores.push(p.agenteId);
+  }
+  if (p.antesDe) {
+    // El cursor es «fecha y hora» (19 letras), un espacio y el lote.
+    filtros.push('(l.creado_en, l.lote) < (?, ?)');
+    valores.push(p.antesDe.slice(0, 19), p.antesDe.slice(20));
+  }
   const { results } = await db
     .prepare(
-      `SELECT l.lote, l.restaurante_id, r.nombre AS restaurante, l.combo, l.valor, l.moneda, l.cantidad,
+      `WITH pagina AS (
+         SELECT l.* FROM lotes_cupon_comida l
+          ${filtros.length ? `WHERE ${filtros.join(' AND ')}` : ''}
+          ORDER BY l.creado_en DESC, l.lote DESC LIMIT ?)
+       SELECT l.lote, l.restaurante_id, r.nombre AS restaurante, l.combo, l.valor, l.moneda, l.cantidad,
               COALESCE(l.vence_dia, substr(l.vence_en, 1, 10)) AS vence, l.creado_en, l.origen,
               l.captura IS NOT NULL AS con_captura, g.nombre AS gerente, l.anulado_en,
               ${CUENTAS_LOTE}
-         FROM lotes_cupon_comida l
+         FROM pagina l
          JOIN restaurantes r ON r.id = l.restaurante_id
          LEFT JOIN agentes g ON g.id = l.agente_id
-         LEFT JOIN ${ESTADOS_DE_CUPON} e ON e.lote = l.lote
-        WHERE (?1 IS NULL OR l.agente_id = ?1)
-          AND (?2 IS NULL OR l.creado_en || ' ' || l.lote < ?2)
+         LEFT JOIN (SELECT cc.lote, ${ESTADO_VISIBLE} AS estado
+                      FROM cupones_comida cc LEFT JOIN pedidos p ON p.id = cc.pedido_id
+                     WHERE cc.lote IN (SELECT lote FROM pagina)) e ON e.lote = l.lote
         GROUP BY l.lote
-        ORDER BY l.creado_en DESC, l.lote DESC LIMIT ?3`,
+        ORDER BY l.creado_en DESC, l.lote DESC`,
     )
-    .bind(p.agenteId ?? null, p.antesDe ?? null, limite + 1)
+    .bind(...valores, limite + 1)
     .all<Record<string, unknown>>();
   const pagina = results.slice(0, limite);
   const ultimo = pagina.at(-1);
@@ -415,33 +429,58 @@ export async function cuponesDeLoteGerente(db: D1Database, agenteId: string, lot
 }
 
 /**
- * Anula los cupones de un lote SUYO que nadie usó, y deja el rastro en el lote (cuándo, quién y
- * cuántos). Devuelve el lote, o null si no es suyo.
+ * Anula cupones que nadie usó (un lote entero o un solo código) y deja el rastro en el lote: cuándo,
+ * quién y cuántos. Sirve igual para el Gerente (solo lotes suyos: con `agenteId`) y para el equipo.
+ * Devuelve lo que hace falta para avisarle al comercio, o null si no existe o no es suyo.
  */
-export async function anularLoteGerente(db: D1Database, agenteId: string, lote: string) {
-  const suyo = await db
+export async function anularCuponesConRastro(
+  db: D1Database,
+  p: { lote?: string; codigo?: string; agenteId?: string; por: string },
+) {
+  const cupon = p.codigo
+    ? await db
+        .prepare('SELECT lote, restaurante_id, nota FROM cupones_comida WHERE codigo = ?')
+        .bind(p.codigo)
+        .first<{ lote: string; restaurante_id: string; nota: string | null }>()
+    : null;
+  const lote = cupon?.lote ?? p.lote ?? '';
+  if (!lote) return null;
+  const anotado = await db
     .prepare(
-      `SELECT l.lote, l.restaurante_id, l.combo, l.valor, l.moneda, l.cantidad
-         FROM lotes_cupon_comida l WHERE l.lote = ? AND l.agente_id = ?`,
+      'SELECT restaurante_id, combo, cantidad, agente_id FROM lotes_cupon_comida WHERE lote = ?',
     )
-    .bind(lote, agenteId)
-    .first<{
-      lote: string;
-      restaurante_id: string;
-      combo: string;
-      valor: number;
-      moneda: string;
-      cantidad: number;
-    }>();
-  if (!suyo) return null;
-  const anulados = await anularCuponesComida(db, { lote });
-  if (anulados > 0)
+    .bind(lote)
+    .first<{ restaurante_id: string; combo: string; cantidad: number; agente_id: string | null }>();
+  if (p.agenteId && anotado?.agente_id !== p.agenteId) return null;
+  // Un lote del equipo de antes de C-CUPON-COMIDA-GERENTE no tiene su fila: se lee de sus cupones.
+  const suelto = anotado
+    ? null
+    : await db
+        .prepare(
+          'SELECT restaurante_id, MAX(nota) AS nota, COUNT(*) AS cantidad FROM cupones_comida WHERE lote = ?',
+        )
+        .bind(lote)
+        .first<{ restaurante_id: string | null; nota: string | null; cantidad: number }>();
+  const restauranteId = anotado?.restaurante_id ?? suelto?.restaurante_id ?? null;
+  if (!restauranteId) return null;
+  const anulados = await anularCuponesComida(db, p.codigo ? { codigo: p.codigo } : { lote });
+  if (anulados > 0 && anotado)
     await db
       .prepare(
         `UPDATE lotes_cupon_comida SET anulado_en = datetime('now'), anulado_por = ?2,
            anulados = COALESCE(anulados, 0) + ?3 WHERE lote = ?1`,
       )
-      .bind(lote, agenteId, anulados)
+      .bind(lote, p.por, anulados)
       .run();
-  return { ...suyo, anulados };
+  return {
+    lote,
+    restaurante_id: restauranteId,
+    combo: anotado?.combo ?? suelto?.nota ?? '',
+    cantidad: Number(anotado?.cantidad ?? suelto?.cantidad ?? 0),
+    anulados,
+  };
 }
+
+/** Anula los cupones de un lote SUYO que nadie usó. Devuelve el lote, o null si no es suyo. */
+export const anularLoteGerente = (db: D1Database, agenteId: string, lote: string) =>
+  anularCuponesConRastro(db, { lote, agenteId, por: agenteId });

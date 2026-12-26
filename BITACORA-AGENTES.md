@@ -441,3 +441,5 @@
   2026-12-26 · revisor de calidad · segunda pasada de fase-manual-comercios-26dic: APROBADO (capturas, frases, pruebas de Docs y módulos congelados) · ok · 6652b41c363
   2026-12-26 · revisor de calidad · revisé fase-cupon-gerente-26dic · DEVUELTO (comercio sin cuenta de cobro, vencimiento en hora del servidor, lote a medias, misma captura dos veces, lotes viejos fuera de la lista, anular sin confirmar) · 086314a8a06
   2026-12-26 · desarrollador · C-CUPON-COMIDA-GERENTE: corregidos los once hallazgos del revisor, cada arreglo de dinero con su prueba vista en rojo · ok
+  2026-12-26 · revisor de calidad · segunda pasada de fase-cupon-gerente-26dic · DEVUELTO (anular desde el equipo sin rastro ni aviso; consulta de lotes costosa; «hoy puedes generar» sin el tope de sin usar) · 05520d0bac8
+  2026-12-26 · desarrollador · C-CUPON-COMIDA-GERENTE: corregidos los ocho hallazgos de la segunda pasada; anular pasa por una sola pieza para Gerente y equipo · ok

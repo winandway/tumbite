@@ -79,6 +79,23 @@ describe('C-CUPON-COMIDA en el panel', () => {
     expect(filas[1]!.textContent).toContain('Usado');
   });
 
+  it('anular un cupón suelto pide confirmar antes de anular', async () => {
+    const llamadas = conServidor();
+    render(<CuponesComida idioma="es" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Anular' }));
+    expect(llamadas.some((l) => l.url.endsWith('/anular'))).toBe(false);
+    expect(screen.getByRole('alertdialog').textContent).toContain('No se puede deshacer');
+    fireEvent.click(screen.getByRole('button', { name: 'No' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Anular' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, anular' }));
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.url.endsWith('/anular'))?.cuerpo).toEqual({
+        codigo: 'CABCD2345',
+      }),
+    );
+  });
+
   it('crea el lote mandando el monto en centavos', async () => {
     const llamadas = conServidor();
     render(<CuponesComida idioma="es" />);

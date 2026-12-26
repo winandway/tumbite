@@ -403,6 +403,83 @@ describe('C-CUPON-COMIDA-GERENTE', () => {
     });
   });
 
+  it('si anula el equipo, también queda el rastro en el lote y el comercio se entera', async () => {
+    const { m, a, c } = await listo();
+    const cap = await captura(m, a.cookie);
+    const r = await enviar(m, a.cookie, lote(c.id, cap.captura, { cantidad: 5 }));
+    expect(r.estado).toBe(201);
+    const avisos = async () =>
+      (
+        await m.DB.prepare(
+          'SELECT titulo_es FROM avisos_enviados WHERE usuario_id = ? ORDER BY rowid',
+        )
+          .bind(c.dueno)
+          .all<{ titulo_es: string }>()
+      ).results.map((x) => x.titulo_es);
+    const rastro = () =>
+      m.DB.prepare(
+        'SELECT anulado_en, anulado_por, anulados FROM lotes_cupon_comida WHERE lote = ?',
+      )
+        .bind(r.datos.lote)
+        .first<{
+          anulado_en: string | null;
+          anulado_por: string | null;
+          anulados: number | null;
+        }>();
+    // Un solo cupón, por su código.
+    const uno = await m.admin('POST', 'cupones-comida/anular', { codigo: r.datos.codigos[0] });
+    expect(uno.datos.anulados).toBe(1);
+    expect(await rastro()).toMatchObject({ anulados: 1 });
+    expect((await rastro())?.anulado_en).toBeTruthy();
+    expect((await rastro())?.anulado_por).toBeTruthy();
+    expect((await avisos()).at(-1)).toBe('Se anuló 1 cupón de comida');
+    // El resto del lote.
+    const resto = await m.admin('POST', 'cupones-comida/anular', { lote: r.datos.lote });
+    expect(resto.datos.anulados).toBe(4);
+    expect(await rastro()).toMatchObject({ anulados: 5 });
+    expect((await avisos()).at(-1)).toBe('Se anularon 4 cupones de comida');
+    // Anular lo ya anulado no avisa otra vez.
+    const antes = (await avisos()).length;
+    expect(
+      (await m.admin('POST', 'cupones-comida/anular', { lote: r.datos.lote })).datos.anulados,
+    ).toBe(0);
+    expect((await avisos()).length).toBe(antes);
+  });
+
+  it('un lote del equipo que falla al crear sus cupones no deja el lote anotado', async () => {
+    const { m, c } = await listo();
+    const cuerpo = {
+      restauranteId: c.id,
+      valor: 300,
+      cantidad: 3,
+      combo: 'Combo de ejemplo',
+      nota: '',
+      vence: VENCE,
+    };
+    const base = m.DB as unknown as { prepare: (sql: string) => unknown };
+    const deVerdad = base.prepare.bind(base);
+    base.prepare = (sql: string) => {
+      if (sql.includes('INSERT INTO cupones_comida'))
+        throw new Error('fallo de la base a propósito');
+      return deVerdad(sql);
+    };
+    const roto = await m.admin('POST', 'cupones-comida', cuerpo);
+    base.prepare = deVerdad;
+    expect(roto.estado).toBeGreaterThanOrEqual(500);
+    const cuenta = await m.DB.prepare(
+      'SELECT (SELECT COUNT(*) FROM lotes_cupon_comida) AS lotes, (SELECT COUNT(*) FROM cupones_comida) AS cupones',
+    ).first<{ lotes: number; cupones: number }>();
+    expect(cuenta).toEqual({ lotes: 0, cupones: 0 });
+    const bien = await m.admin('POST', 'cupones-comida', cuerpo);
+    expect(bien.estado, JSON.stringify(bien.datos)).toBe(201);
+    const lista = await m.admin('GET', 'cupones-comida');
+    expect(lista.datos.lotes[0]).toMatchObject({
+      lote: bien.datos.lote,
+      origen: 'equipo',
+      libres: 3,
+    });
+  });
+
   it('los lotes llegan por páginas: uno viejo con cupones sin usar no se pierde', async () => {
     const { m, a, c } = await listo();
     const lotes: string[] = [];
