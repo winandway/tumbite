@@ -1,3 +1,5 @@
+2026-12-26 · revisor de calidad · revisé fase-deuda-anterior-pago-movil-26dic (solo sus commits sobre b1a126d65df): APROBADO, nube pendiente · ok · d1b65cb40dc
+2026-12-26 · tesorero · revisé fase-deuda-anterior-pago-movil-26dic: CUADRA el pago móvil y el cierre con Saldo Divoox; devolver lo descontado lo decide Richard · ok · d1b65cb40dc
 2026-12-26 · revisor de calidad · segunda pasada de fase-deuda-anterior-tarjeta-26dic: APROBADO (prueba en rojo, 157 pruebas, verify en la nube en verde) · ok · b1a126d65df
 2026-12-26 · tesorero · revisé fase-deuda-anterior-tarjeta-26dic: CUADRA el arreglo de tarjeta y la carrera invitada; pidió revisar cinco viajes por pago móvil · ok · b1a126d65df
 2026-12-26 · revisor-calidad · tercera pasada de C-FIADO-RECIBO: APROBADO y firmé como dueño de web (66bb96e7d01); 153 pruebas dirigidas, tsc y eslint en verde, prueba del control dual en rojo sin el arreglo; falta firma de Gerencia en billetera y verify en la nube · ok · 15df21690eb
