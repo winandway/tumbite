@@ -22,7 +22,7 @@ Un correo de soporte a un comercio mostró el botón «Abrir Divoox» apuntando 
 
 ## Riesgo y consecuencias
 
-- La plantilla es la de todos los correos, también los de Camila: un error en `etiquetaBoton` cambiaría el texto de un botón en cualquier correo. Las etiquetas viejas se conservan y sus pruebas siguen verdes (295 pruebas vecinas).
+- La plantilla es la de todos los correos, también los de Camila: un error en `etiquetaBoton` cambiaría el texto de un botón en cualquier correo. Las etiquetas viejas se conservan y sus pruebas siguen verdes (295 pruebas vecinas corridas por el autor; 165 en 7 archivos por el revisor).
 - Un correo cuya frase lleva la dirección escrita ya no la muestra una segunda vez bajo el botón; sigue visible en la frase.
 
 ## Cómo se vuelve atrás
