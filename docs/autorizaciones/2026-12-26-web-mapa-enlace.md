@@ -3,11 +3,11 @@
 Módulo: web
 Tipo: normal
 Autor: sesión Driver y mapas (M5), rama fase-mapa-enlace-compartido-26dic
-Ordenó: Gerencia
-Cita: «Richard AUTORIZÓ en el chat de control (26 dic 2026, respondiendo "Acepto" a "¿Autorizas romper el congelamiento de web, para el mapa en el enlace compartido del viaje, su guía pública y el recibo de viaje?")… Lo tuyo: el mapa en la página del enlace compartido del viaje y la guía de Docs con capturas en español e inglés»
+Ordenó: Richard
+Cita: «autorizo romper el congelamiento de web para el manual de Comercios y el mapa del enlace compartido»
 Commit:
 
-Nota del autor sobre la cita: la autorización de Richard me llegó por un mensaje de Gerencia entre sesiones, no escrita por él en este chat. Por eso el papel dice «Ordenó: Gerencia» y cita a Gerencia; no pongo en boca de Richard una frase que yo no leí. Si el dueño contesta que puede esperar, este cambio no entra hasta que Richard escriba su frase.
+Nota del autor sobre la cita: Richard escribió esa frase él mismo en el chat de control (la sesión de Gerencia) el 26 de diciembre de 2026 hacia las 04:29 UTC. A mí me llegó copiada textual por Gerencia en un mensaje entre sesiones; yo no la leí en mi chat. Antes, hacia las 03:56 UTC, había escrito también «autorizo romper el congelamiento de web». Lo dejo dicho para que quien revise sepa de dónde sale.
 
 ## Qué se cambia
 
