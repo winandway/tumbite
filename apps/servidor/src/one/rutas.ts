@@ -10,7 +10,7 @@ import {
 import type { Env } from '../env';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
-import { zonaPara } from '../rutas/zonas';
+import { zonaParaCuenta } from '../rutas/zonas';
 import { hoy } from '../camila/modelo';
 import { ONE_TOPE_MICRO, gastoOneHoy, oneConIa } from './gasto';
 import type { Subpedido, Ubicacion } from './lugares';
@@ -95,7 +95,7 @@ export const encendidaEn = (cfg: ConfigOne, zonaId: string | null) =>
 
 async function zonaDeLaPersona(db: D1Database, usuarioId: string, u: Ubicacion) {
   if (u) {
-    const z = await zonaPara(db, u.lat, u.lng);
+    const z = await zonaParaCuenta(db, usuarioId, u.lat, u.lng);
     if (z) return z.id;
   }
   const f = await db

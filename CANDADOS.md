@@ -937,6 +937,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-META-SDK-VUELVE](docs/candados/C-META-SDK-VUELVE.md) · C-META-SDK-VUELVE y C-META-ORIGEN-PLAY — el SDK de Meta vuelve a las apps y la instalación por un anuncio de Meta deja de contar como «directo» (1 dic 2026, orden de Gerencia) — todos los países · apps, servidor y web
 - [C-META-SOLO-PRODUCCION](docs/candados/C-META-SOLO-PRODUCCION.md) · C-META-SOLO-PRODUCCION — el navegador solo manda eventos reales a Meta desde producción (1 dic 2026) — todos los países · servidor, web y vistas previas
 - [C-METODO-PAGO-PANTALLA](docs/candados/C-METODO-PAGO-PANTALLA.md) · C-METODO-PAGO-PANTALLA (25 nov 2026) — Venezuela; sirve a todos los países
+- [C-METODOS-PAGO-POR-ZONA](docs/candados/C-METODOS-PAGO-POR-ZONA.md) · C-METODOS-PAGO-POR-ZONA · Una ciudad puede apagar una forma de pago de su país en los viajes (26 dic 2026, Richard por Gerencia) — todos los países
 - [C-MI-EQUIPO-A-LA-VISTA](docs/candados/C-MI-EQUIPO-A-LA-VISTA.md) · C-MI-EQUIPO-A-LA-VISTA · el Gerente encuentra «Mi equipo» de un toque (2 dic 2026, URGENTE por Gerencia: Rubén y Elensi, Gerentes de El Vigía, no lo encontraban) — todos los países · servidor y Driver (celular y web)
 - [C-MIEMBRO-UNICO](docs/candados/C-MIEMBRO-UNICO.md) · C-MIEMBRO-UNICO: una persona en un solo equipo, garantizado por la base (19 oct 2026)
 - [C-MINIMA-CON-AVISO](docs/candados/C-MINIMA-CON-AVISO.md) · C-MINIMA-CON-AVISO · la versión obligatoria sube con ocho horas de aviso y cuando la mitad ya actualizó (25 dic 2026, Richard por Gerencia) — todos los países · servidor (reloj «aviso_version») · Driver, Divoox y Merchant en Android
@@ -1631,6 +1632,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-ZONA-MARACAY](docs/candados/C-ZONA-MARACAY.md) · C-ZONA-MARACAY · Maracay se abre como Valencia (8 dic 2026, Richard por Gerencia) — Venezuela
 - [C-ZONA-MUNICIPIO](docs/candados/C-ZONA-MUNICIPIO.md) · C-ZONA-MUNICIPIO · El municipio de cada zona: se elige o se escribe, se ve y filtra la lista (24 nov 2026) — todos los países · servidor y panel salen al publicar; las apps NO cambian
 - [C-ZONA-POR-PAIS](docs/candados/C-ZONA-POR-PAIS.md) · C-ZONA-POR-PAIS — una ciudad nueva nace con la moneda y la hora de su país (19 nov 2026) — todos los países
+- [C-ZONA-REAL-Y-PRUEBAS](docs/candados/C-ZONA-REAL-Y-PRUEBAS.md) · C-ZONA-REAL-Y-PRUEBAS · Una ciudad real y su zona de pruebas conviven en la misma área (26 dic 2026, Richard por Gerencia) — todos los países
 - [C-ZONA-SIN-PANICO-SIN-CONDUCTORES](docs/candados/C-ZONA-SIN-PANICO-SIN-CONDUCTORES.md) · C-ZONA-SIN-PANICO-SIN-CONDUCTORES — una zona que lo exige no recibe conductores sin su contacto de pánico (6 dic 2026, Richard por Gerencia) — todos los países, por zona
 - [C-ZONA-VALENCIA](docs/candados/C-ZONA-VALENCIA.md) · C-ZONA-VALENCIA — la zona de Valencia abierta por guion, idempotente, con su paso único de activación (6 dic 2026, Richard por Gerencia) — Venezuela
 - [C-ZONAS-1](docs/candados/C-ZONAS-1.md) · C-ZONAS-1 · Pueblo en pueblo: nunca se cruza de zona

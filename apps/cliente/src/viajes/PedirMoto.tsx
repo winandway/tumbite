@@ -304,7 +304,9 @@ export function PedirMoto({
   const [trabajando, setTrabajando] = useState(false);
   // C-VIAJE-TARJETA: con tarjeta, el cobro abierto y la hoja de pago de siempre (la de Comida).
   const [cobro, setCobro] = useState<(Cobro & { viajeId: string }) | null>(null);
-  const tarjeta = v.metodo === 'tarjeta';
+  // C-METODOS-PAGO-POR-ZONA: una tarjeta guardada en el borrador no cuenta si esta ciudad no la ofrece.
+  const tarjeta =
+    v.metodo === 'tarjeta' && (cotizacion?.metodosPago ?? ['tarjeta']).some((m) => m === 'tarjeta');
   // C-METODO-PAGO-PANTALLA: la pantalla «Método de pago» (entre el precio y la solicitud) y su error.
   const [verPago, setVerPago] = useState(false);
   const [errorPago, setErrorPago] = useState('');
@@ -595,12 +597,12 @@ export function PedirMoto({
       }>('POST', '/datos/viajes', {
         cotizacionId: cotizacion.id,
         // C-METODO-PAGO-PANTALLA: lo elegido en «Método de pago» (un método recuperado del borrador
-        // que esta ciudad no tiene vuelve a efectivo; con todo pagado con saldo, «saldo»).
+        // que esta ciudad no tiene vuelve a la primera que sí ofrece; con todo pagado con saldo, «saldo»).
         metodoPago:
           pago.metodoPago === 'saldo' ||
           (cotizacion.metodosPago ?? ['efectivo', 'tarjeta']).some((m) => m === pago.metodoPago)
             ? pago.metodoPago
-            : 'efectivo',
+            : (cotizacion.metodosPago?.[0] ?? 'efectivo'),
         ...(pago.usarSaldo ? { usarSaldo: true } : {}),
         // C-PAGO-DIVIDIDO: la parte por Pago Móvil (el resto en efectivo).
         ...(pago.pagoMovilParte ? { pagoMovilParte: pago.pagoMovilParte } : {}),

@@ -227,6 +227,7 @@ import { listaPrecios } from './listaPrecios';
 import { tabuladorSectores } from './tabuladorSectores';
 import { gerenteContacto } from './gerenteContacto';
 import { grupoZona } from './grupoZona';
+import { metodosPagoZona } from './metodosPagoZona';
 import { encuestasPrecios } from './encuestasPrecios';
 import { lugaresPropios } from './lugaresPropios';
 import { medicionesLugares } from './medicionesLugares';
@@ -1659,6 +1660,7 @@ app.route('/datos', listaPrecios);
 app.route('/datos', tabuladorSectores);
 app.route('/datos', gerenteContacto);
 app.route('/datos', grupoZona);
+app.route('/datos', metodosPagoZona);
 app.route('/datos', encuestasPrecios);
 // C-CANCELACION-JUSTA: el tablero de cancelaciones y sus reglas.
 app.route('/datos', cancelacionesAdmin);
