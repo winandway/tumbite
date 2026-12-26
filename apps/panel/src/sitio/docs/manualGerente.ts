@@ -21,6 +21,7 @@ export const INDICE_MANUAL_GERENTE = [
   'business/zone-manager-forgot-pin',
   'business/zone-manager-several-zones',
   'business/zone-manager-sign-ups',
+  'business/zone-manager-businesses',
   'business/zone-manager-support-inbox',
   'business/zone-manager-settle-with-divoox',
   'business/zone-manager-sell-balance',
@@ -291,6 +292,54 @@ const es: Guia[] = [
       'Baja a «Últimos registros» para ver las cuentas más nuevas.',
     ],
     nota: 'Estos números son para tu trabajo en tu zona. No los compartas fuera de tu equipo.',
+  },
+  {
+    // C-COMERCIOS-DEL-GERENTE (25 dic 2026): los comercios de su ciudad y cuáles no han subido su carta.
+    id: 'zone-manager-businesses',
+    titulo: 'Comercios: ayuda a los de tu ciudad a subir su carta',
+    resumen:
+      'En la pestaña «Comercios» de tu panel ves los comercios registrados en tu ciudad y en qué va cada uno. Arriba salen los que ya fueron aprobados y todavía no cargaron ningún producto: esos son los que necesitan tu visita, porque sin productos los clientes no los ven.',
+    explicacion: [
+      'La pestaña «Comercios» aparece en tu panel cuando Divoox la habilita para tu cuenta. Si no la ves y la necesitas para tu trabajo, pídesela a la Gerencia de Divoox.',
+      'Arriba hay un aviso con cuántos comercios aprobados no tienen carta. Un comercio aprobado ya puede vender, pero si no cargó productos, los clientes no lo encuentran en la app.',
+      'Cada comercio lleva una etiqueta con su paso. «Aprobado, sin carta»: no cargó nada. «Le faltan productos»: cargó algo, pero menos de los tres que hacen falta para empezar. «En revisión»: Divoox todavía está revisando su cuenta. «Listo para vender»: ya tiene su carta. «En pausa»: el comercio se pausó.',
+      'Debajo del nombre ves cuántos productos tiene, hace cuántos días fue aprobado y cuántos recordatorios le envió Divoox. Mientras más días lleva sin carta, más arriba sale.',
+      'Con los botones de arriba de la lista ves un solo grupo: todos, los que no tienen carta, los que tienen pocos productos, los que están en revisión o los que ya están listos.',
+      'Cómo ayudas: visita el comercio y acompáñalo a subir sus primeros tres productos desde la app Divoox Merchant. Puede cargarlos uno por uno, con una foto de su carta o con una planilla.',
+      'Ves solo tu ciudad. Si diriges varias, ves los comercios de todas. El teléfono del comercio aparece solo si Divoox te habilitó ver los datos de contacto.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-comercios-pestana-es.webp',
+        alt: 'El panel del Gerente de Zona con sus pestañas; entre ellas, Comercios.',
+        pie: 'La pestaña «Comercios», arriba de tu panel. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-comercios-aviso-es.webp',
+        alt: 'La pestaña Comercios con el aviso de dos comercios aprobados que no tienen carta y los botones para ver cada grupo.',
+        pie: 'Arriba, los que necesitan tu visita. Debajo, los botones para ver cada grupo. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-comercios-lista-es.webp',
+        alt: 'La lista de comercios con la etiqueta de cada uno: aprobado sin carta, le faltan productos, en revisión y listo para vender.',
+        pie: 'Cada comercio con su paso, sus productos y los recordatorios que ya recibió. Nombres de ejemplo.',
+      },
+    ],
+    preguntas: [
+      '¿Cómo sé qué comercios de mi ciudad no han subido su carta?',
+      '¿Por qué un comercio aprobado no aparece en la app de los clientes?',
+      '¿Cuántos productos necesita un comercio para empezar a vender?',
+      '¿Por qué no me aparece la pestaña Comercios en mi panel?',
+    ],
+    pasos: [
+      'Abre tu panel de Gerente de Zona.',
+      'Toca la pestaña «Comercios».',
+      'Lee el aviso de arriba: te dice cuántos comercios aprobados no tienen carta.',
+      'Toca «Aprobado, sin carta» para ver solo esos.',
+      'Visita cada uno y ayúdalo a subir sus primeros tres productos desde Divoox Merchant.',
+      'Vuelve a la pestaña: cuando tenga su carta, pasa a «Listo para vender».',
+    ],
+    nota: 'Esta lista es para tu trabajo en tu zona. No la compartas fuera de tu equipo.',
   },
   {
     // C-SOPORTE-GERENTE (13 dic 2026): qué es automático y qué atiendes tú (soporte y verificación).
@@ -1087,6 +1136,54 @@ const en: Guia[] = [
       'Scroll to "Latest sign-ups" to see the newest accounts.',
     ],
     nota: 'These numbers are for your work in your zone. Do not share them outside your team.',
+  },
+  {
+    // C-COMERCIOS-DEL-GERENTE (25 dic 2026): the businesses in their city and which have no menu yet.
+    id: 'zone-manager-businesses',
+    titulo: 'Businesses: help the ones in your city add their menu',
+    resumen:
+      'In the “Businesses” tab of your panel you see the businesses that signed up in your city and where each one stands. At the top are the ones that were approved and have not added any items yet: those are the ones that need your visit, because without items customers cannot see them.',
+    explicacion: [
+      'The “Businesses” tab appears in your panel when Divoox enables it for your account. If you do not see it and you need it for your work, ask Divoox management.',
+      'At the top there is a notice with how many approved businesses have no menu. An approved business can already sell, but if it has not added items, customers cannot find it in the app.',
+      'Each business has a label with its step. “Approved, no menu”: it added nothing. “Needs more items”: it added something, but fewer than the three needed to get started. “Under review”: Divoox is still reviewing its account. “Ready to sell”: it has its menu. “Paused”: the business paused itself.',
+      'Under the name you see how many items it has, how many days ago it was approved and how many reminders Divoox sent it. The longer it has gone without a menu, the higher it appears.',
+      'With the buttons above the list you see one group at a time: all, the ones with no menu, the ones with few items, the ones under review or the ones that are ready.',
+      'How you help: visit the business and help it add its first three items from the Divoox Merchant app. It can add them one by one, with a photo of its menu or with a spreadsheet.',
+      'You only see your city. If you run several, you see the businesses in all of them. The business phone number appears only if Divoox enabled contact details for you.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-comercios-pestana-en.webp',
+        alt: 'The Zone Manager panel with its tabs, including Businesses.',
+        pie: 'The “Businesses” tab, at the top of your panel. Sample data.',
+      },
+      {
+        src: '/docs/gerente-comercios-aviso-en.webp',
+        alt: 'The Businesses tab with the notice that two approved businesses have no menu and the buttons to see each group.',
+        pie: 'At the top, the ones that need your visit. Below, the buttons to see each group. Sample data.',
+      },
+      {
+        src: '/docs/gerente-comercios-lista-en.webp',
+        alt: 'The list of businesses with each one’s label: approved with no menu, needs more items, under review and ready to sell.',
+        pie: 'Each business with its step, its items and the reminders it already received. Sample names.',
+      },
+    ],
+    preguntas: [
+      'How do I know which businesses in my city have not added their menu?',
+      'Why does an approved business not show up in the customer app?',
+      'How many items does a business need to start selling?',
+      'Why do I not see the Businesses tab in my panel?',
+    ],
+    pasos: [
+      'Open your Zone Manager panel.',
+      'Tap the “Businesses” tab.',
+      'Read the notice at the top: it tells you how many approved businesses have no menu.',
+      'Tap “Approved, no menu” to see only those.',
+      'Visit each one and help it add its first three items from Divoox Merchant.',
+      'Come back to the tab: once it has its menu, it moves to “Ready to sell”.',
+    ],
+    nota: 'This list is for your work in your zone. Do not share it outside your team.',
   },
   {
     // C-SOPORTE-GERENTE (Dec 13, 2026): what is automatic and what you handle (support and verification).
