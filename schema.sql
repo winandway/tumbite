@@ -5700,6 +5700,68 @@ CREATE UNIQUE INDEX IF NOT EXISTS cargas_saldo_regalo_nuevo ON cargas_saldo_cond
 -- C-RELOJ-LIVIANO (15 dic 2026): lo regalado en cada ciudad (total y últimas 24 h) se lee por aquí, sin
 -- recorrer todos los regalos por cada ciudad (el aviso del 80 % leía unas 100.000 filas por hora).
 CREATE INDEX IF NOT EXISTS cargas_saldo_regalo_zona ON cargas_saldo_conductor(zona_id, creado_en) WHERE tipo = 'regalo_nuevo';
+-- C-FIADO-RECIBO (26 dic 2026, Richard, caso C-6 de Gerencia) — todos los países. Tres tablas nuevas
+-- al lado de la carga manual; ninguna columna de las que existían cambia.
+-- `fiados_conductor`: el saldo que Divoox entregó a crédito. La fila de una carga «Fiado» nace en el
+-- mismo lote que la carga, con SU mismo id; `origen = 'paso'` es una carga manual vieja que el equipo
+-- pasó a fiado (una sola vez: la llave lo impide). Anular conserva la fila.
+CREATE TABLE IF NOT EXISTS fiados_conductor (
+  id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  zona_id TEXT,
+  pais TEXT NOT NULL,
+  moneda TEXT NOT NULL,
+  monto INTEGER NOT NULL CHECK (monto > 0),
+  origen TEXT NOT NULL CHECK (origen IN ('carga', 'paso')),
+  nota TEXT NOT NULL DEFAULT '',
+  autor_id TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  anulado_en TEXT,
+  anulado_por TEXT,
+  anulado_motivo TEXT
+);
+CREATE INDEX IF NOT EXISTS fiados_conductor_quien ON fiados_conductor(conductor_id, moneda);
+CREATE INDEX IF NOT EXISTS fiados_conductor_zona ON fiados_conductor(zona_id, creado_en);
+-- `pagos_fiado`: lo que la persona pagó de su fiado. No mueve saldo ni ganancias: solo baja la deuda.
+-- La captura del comprobante es obligatoria y privada (almacén de fotos, solo el equipo).
+CREATE TABLE IF NOT EXISTS pagos_fiado (
+  id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  zona_id TEXT,
+  pais TEXT NOT NULL,
+  moneda TEXT NOT NULL,
+  monto INTEGER NOT NULL CHECK (monto > 0),
+  captura TEXT NOT NULL CHECK (captura != ''),
+  referencia TEXT NOT NULL DEFAULT '',
+  autor_id TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  anulado_en TEXT,
+  anulado_por TEXT,
+  anulado_motivo TEXT
+);
+CREATE INDEX IF NOT EXISTS pagos_fiado_quien ON pagos_fiado(conductor_id, moneda);
+CREATE INDEX IF NOT EXISTS pagos_fiado_referencia ON pagos_fiado(referencia) WHERE referencia != '';
+-- `recibos_saldo`: un recibo por cada carga manual, paso a fiado, pago y anulación. `numero` es el
+-- consecutivo que ve la persona (R-000123); `llave` es la del enlace público (256 bits al azar) y se
+-- guarda para poder reabrir el MISMO enlace desde el historial. `motivo` es un código de lista fija.
+CREATE TABLE IF NOT EXISTS recibos_saldo (
+  id TEXT PRIMARY KEY,
+  numero INTEGER NOT NULL UNIQUE,
+  llave TEXT NOT NULL UNIQUE,
+  clase TEXT NOT NULL CHECK (clase IN ('carga', 'paso_a_fiado', 'pago_fiado', 'anulacion_fiado', 'anulacion_pago')),
+  referencia TEXT NOT NULL,
+  conductor_id TEXT NOT NULL,
+  zona_id TEXT,
+  pais TEXT NOT NULL,
+  moneda TEXT NOT NULL,
+  monto INTEGER NOT NULL CHECK (monto > 0),
+  motivo TEXT NOT NULL,
+  debe_despues INTEGER,
+  autor_id TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (clase, referencia)
+);
+CREATE INDEX IF NOT EXISTS recibos_saldo_quien ON recibos_saldo(conductor_id, creado_en);
 -- C-CREDITO-CONDUCTOR (8 dic 2026, Richard): hasta cuánto puede quedar en negativo el saldo prepago de
 -- un conductor de la ciudad para pagar la COMISIÓN de una carrera. Sin fila: el límite de fábrica
 -- (10 USD donde el saldo va en dólares; 0 en otra moneda). 0 apaga el crédito en la ciudad.

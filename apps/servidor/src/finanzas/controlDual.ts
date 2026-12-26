@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { verificarClave } from '../cripto';
 import type { Env } from '../env';
-import { PLANTILLAS_SISTEMA } from '@tumbite/compartido';
+import { type ClaseCarga, PLANTILLAS_SISTEMA } from '@tumbite/compartido';
 import { accesoDe, tienePermiso } from '../accesoInterno';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import { crearStripe } from '../stripe';
@@ -197,7 +197,23 @@ export async function ejecutarDual(
         motivo: texto(d, 'motivo'),
         comprobante: texto(d, 'comprobante'),
         autorId: aprobadorId ?? actorId,
+        // C-FIADO-RECIBO: el motivo de lista fija, la nota y la clave contra el doble toque.
+        clase: texto(d, 'clase') as ClaseCarga | '',
+        nota: texto(d, 'nota'),
+        clave: texto(d, 'clave') || undefined,
       });
+      if (hecho.fiado) {
+        const { avisarFiado } = await import('../saldoFiado');
+        await avisarFiado(
+          env,
+          db,
+          texto(d, 'conductorId'),
+          'fiado',
+          numero(d, 'monto'),
+          hecho.moneda,
+          hecho.debe,
+        );
+      }
       // Tramo 1 (orden de Richard): la carga manual del equipo también le llega como aviso.
       const { avisarSaldoRecargado } = await import('../avisoSaldo');
       await avisarSaldoRecargado(

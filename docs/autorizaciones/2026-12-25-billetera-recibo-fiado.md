@@ -4,19 +4,33 @@ Módulo: billetera
 Tipo: normal
 Autor: desarrollador (rama fase-saldo-recibo-fiado)
 Ordenó: Richard
-Cita: «cuando uno le recarga al usuario, uno no ve el ticket o la factura… que se genere un ticket cada vez, para yo poderle mandar el ticket por WhatsApp y llevar un control de que él sepa cuánto debe… ponerle una parte que diga fiado… cuando él lo pague, uno adjunta el pago y ya a él no le va a salir deuda»
+Cita: «Acepto» — respuesta de Richard en el chat de control de Gerencia, el 26 de diciembre de 2026, a la pregunta «¿Autorizas romper el congelamiento de billetera, para construir el recibo, el abono y el fiado del saldo de conductores?». Gerencia la anota como su «autorizo romper el congelamiento de billetera» y firma en su nombre. Su pedido original (25 dic): «cuando uno le recarga al usuario, uno no ve el ticket o la factura… que se genere un ticket cada vez, para yo poderle mandar el ticket por WhatsApp y llevar un control de que él sepa cuánto debe… ponerle una parte que diga fiado… cuando él lo pague, uno adjunta el pago y ya a él no le va a salir deuda»
 Commit:
 
 ## Qué se cambia
 
 Aplica a todos los países. Caso C-6 de Gerencia, pantalla «Saldo de conductores» del panel de operaciones.
 
-- `apps/servidor/src/saldoConductores.ts`: la carga manual reconoce dos motivos nuevos, «Abono» y «Fiado». El dinero se mueve igual que hoy: la misma fila en `cargas_saldo_conductor`, el mismo asiento en el libro, el mismo tope por carga y la misma doble firma. Cuando el motivo es «Fiado», en el mismo lote nace una fila en la tabla nueva `fiados_conductor`. Toda carga manual deja además una fila en la tabla nueva `recibos_saldo`, con su número corto.
-- `apps/servidor/src/rutas/saldoConductores.ts`: rutas nuevas para leer el recibo, ver la deuda por persona, registrar el pago de un fiado con su captura obligatoria y pasar a fiado una carga manual ya hecha (para la carga del 25 de diciembre a un Fleet Partner).
-- Archivos nuevos del servidor para el fiado y el recibo, y la página pública del recibo, que solo muestra el nombre de pila, el monto, el motivo, la fecha y el número.
-- Tablas nuevas, sin cambiar ninguna columna de las que existen: `fiados_conductor`, `pagos_fiado` y `recibos_saldo`.
-- El pago de un fiado no mueve saldo ni ganancias. Solo baja la deuda, nunca por debajo de cero, y deja su propio recibo.
-- No se toca el control dual, el libro, los retiros ni la regla de lo que se puede retirar. El fiado vive en el saldo prepago, que ya hoy no se retira.
+- `apps/servidor/src/saldoConductores.ts`: la carga manual acepta un motivo de lista fija (`clase`): regalo de arranque, pago móvil, corrección, «Abono» y «Fiado». El dinero se mueve igual que hoy: la misma fila en `cargas_saldo_conductor`, el mismo asiento en el libro, el mismo tope por carga y la misma doble firma. Con «Fiado», en el mismo lote nace la deuda en la tabla nueva `fiados_conductor`, y la carga entra solo si la deuda no pasa el tope. Toda carga manual deja en ese lote su recibo en la tabla nueva `recibos_saldo`, con número corto. Una clave por pedido hace que el doble toque sea una sola carga.
+- `apps/servidor/src/rutas/saldoConductores.ts` y `apps/servidor/src/finanzas/controlDual.ts`: pasan el motivo, la nota y la clave. La lista de la ciudad trae además el celular, la placa y lo que cada persona debe.
+- Archivos nuevos: `saldoFiadoSql.ts` y `saldoFiado.ts` (deuda, pagos, anulaciones, paso a fiado, historial), `rutas/saldoFiado.ts` (rutas del equipo y el recibo público), `reciboSaldoPdf.ts` (PDF vertical con el logo) y `packages/compartido/src/motivosCarga.ts` (los nombres de los motivos, en un solo lugar).
+- Tablas nuevas, sin cambiar ninguna columna de las que existen: `fiados_conductor`, `pagos_fiado` y `recibos_saldo`. Están clasificadas en `borradoEsquema.ts` y contadas en `dineroDeLaCuenta.ts`.
+- El pago de un fiado no mueve saldo ni ganancias. Solo baja la deuda, nunca por debajo de cero, con captura obligatoria y privada, y deja su propio recibo.
+- Una deuda o un pago mal anotados se anulan con motivo y autor; la fila se conserva. Una carga manual vieja se puede pasar a fiado una sola vez (para la carga del 25 de diciembre a un Fleet Partner).
+- No se toca el libro, los retiros ni la regla de lo que se puede retirar. El fiado vive en el saldo prepago, que ya hoy no se retira, y nunca se cobra solo.
+
+### Cómo queda cada condición del tesorero
+
+1. «Abono» carga saldo sin deuda; pagar un fiado es otro botón y no mueve saldo. Si la persona debe, la pantalla lo avisa antes de cargar un «Abono».
+2. El fiado se decide solo por el motivo de la lista fija. Un texto que diga «fiado» no crea deuda. El regalo de arranque nunca es fiado.
+3. Tope de deuda abierta: 50 USD por persona (en soles, 200), comprobado dentro de la misma orden que guarda la carga. No se convierten monedas.
+4. Carga, asiento, deuda y recibo van en un solo lote. El pago entra solo si la deuda de ese momento lo cubre, con clave contra repetidos.
+5. Pasar a fiado: solo cargas de tipo manual, una vez, con autor y motivo, y sin pasar el tope.
+6. Solo el equipo con permiso de dinero registra y ve. El Gerente de Zona no ve ni registra nada de esto. Captura obligatoria y privada; aviso si la referencia ya se usó. Cada fiado, pago o anulación avisa a la persona.
+7. Anular con motivo y autor, conservando la fila.
+8. Sin cobro automático. `retirable.ts` no se tocó.
+9. Recibo público: solo nombre de pila, monto, motivo fijo, fecha, número y si sigue vigente. Llave de 256 bits al azar, no se busca por número, sin indexar.
+10. Cómo ve el conductor su deuda: en cada fiado, pago o anulación le llega un aviso a Driver que queda guardado en su campana y dice cuánto debe en ese momento, y el equipo le manda el recibo por WhatsApp. Una tarjeta fija dentro de Driver es un cambio de la app (módulo `app-driver`) y queda anotada para después de la 1.0. `dineroDeLaCuenta.ts` cuenta las tres tablas.
 
 ## Por qué
 
@@ -24,7 +38,7 @@ El 25 de diciembre Richard le cargó diez dólares a un Fleet Partner que compra
 
 ## Riesgo y consecuencias
 
-El camino del dinero de la carga no cambia, pero el archivo que la ejecuta sí se edita. Si el lote nuevo fallara, una carga manual podría no guardarse; lo cubren las pruebas de la carga que ya existen y las nuevas. Un fiado mal anotado dejaría una deuda falsa a un conductor: se ve en rojo en su ficha y se corrige con un pago registrado, que queda con autor. Un pago registrado de más no puede pasar de la deuda. El recibo público podría revelar datos si alguien adivina su enlace: por eso el enlace lleva una llave larga al azar y no muestra apellido, celular ni saldo. Toca a los conductores a los que el equipo les cargue saldo a mano, hoy unas pocas cargas al día, con tope de cincuenta dólares por carga.
+El camino del dinero de la carga no cambia, pero el archivo que la ejecuta sí se edita. Si el lote nuevo fallara, una carga manual podría no guardarse; lo cubren las pruebas de la carga que ya existen y las nuevas. Un fiado mal anotado dejaría una deuda falsa a un conductor: se ve en rojo en su ficha y se corrige anulándola con motivo y autor, sin inventar un pago. Un pago registrado de más no puede pasar de la deuda. El recibo público podría revelar datos si alguien adivina su enlace: por eso el enlace lleva una llave larga al azar y no muestra apellido, celular ni saldo. Toca a los conductores a los que el equipo les cargue saldo a mano, hoy unas pocas cargas al día, con tope de cincuenta dólares por carga.
 
 ## Cómo se vuelve atrás
 

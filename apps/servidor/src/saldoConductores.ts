@@ -1,7 +1,20 @@
 import { montoRegaloConTraslado } from './regaloConductorVence';
 import { recordarPorBase } from './recordarPorBase';
 import { sqlEnFlota } from './flotaRegimen';
-import type { BonoBienvenida } from '@tumbite/compartido';
+import {
+  type BonoBienvenida,
+  type ClaseCarga,
+  esClaseCarga,
+  etiquetaMotivoRecibo,
+  formatearMonto,
+} from '@tumbite/compartido';
+import {
+  deudaFiado,
+  reciboDe,
+  sentenciaFiadoDeCarga,
+  sentenciaRecibo,
+  sqlDeudaFiado,
+} from './saldoFiadoSql';
 import type { Env } from './env';
 import { avisarSaldoRecargado } from './avisoSaldo';
 import { nuevoId, sha256 } from './cripto';
@@ -104,13 +117,18 @@ function sentenciasCarga(
     motivo: string;
     comprobante: string;
     autorId: string | null;
+    /** C-FIADO-RECIBO: solo en una carga fiada. */
+    topeDeuda?: number;
   },
 ) {
   return [
     db
       .prepare(
+        // C-FIADO-RECIBO: con `topeDeuda`, la carga entra SOLO si lo que la persona debe más esta carga
+        // no pasa el tope. Es una sola orden: dos fiados a la vez no pueden pasar los dos.
         `INSERT OR IGNORE INTO cargas_saldo_conductor (id, conductor_id, zona_id, pais, moneda, monto, tipo, motivo, comprobante, autor_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10
+          WHERE ?11 IS NULL OR ${sqlDeudaFiado('?2', '?5')} + ?6 <= ?11`,
       )
       .bind(
         c.id,
@@ -123,6 +141,7 @@ function sentenciasCarga(
         c.motivo.slice(0, 120),
         c.comprobante.slice(0, 80),
         c.autorId,
+        c.topeDeuda ?? null,
       ),
     escribirEnLibro(
       db,
@@ -142,26 +161,76 @@ function sentenciasCarga(
   ];
 }
 
+/** C-FIADO-RECIBO: lo más que una persona puede deber de fiado a la vez (50 USD; en otra moneda, su carga máxima). */
+export const fiadoMaximoDe = (moneda: string | null | undefined) =>
+  topesSaldoDe(moneda).cargaMaxima;
+
+/** El id de una carga pedida con clave: el mismo pedido dos veces es la MISMA carga. */
+export const idCargaConClave = async (conductorId: string, clave: string) =>
+  (await sha256(`carga-manual:${conductorId}:${clave}`)).slice(0, 32);
+
+/** Lo que devuelve una carga ya hecha (también cuando el pedido se repite). */
+async function cargaHecha(
+  db: D1Database,
+  id: string,
+  conductorId: string,
+  cuenta: { pais: string; moneda: string },
+  fiado: boolean,
+) {
+  return {
+    id,
+    saldo: await saldoLibro(db, conductorId, 'prepago', cuenta.pais, cuenta.moneda),
+    moneda: cuenta.moneda,
+    fiado,
+    debe: await deudaFiado(db, conductorId, cuenta.moneda),
+    recibo: await reciboDe(db, 'carga', id),
+  };
+}
+
 /**
  * La carga manual del equipo (la ejecuta el control dual: bajo el límite de la persona y del día de
  * una vez; por encima, con la firma de otra persona). Nunca pasa el tope del código.
+ * C-FIADO-RECIBO: toda carga deja su recibo en el mismo lote; con `clase: 'fiado'` deja además la
+ * deuda. El fiado se decide SOLO por la clase (lista fija), nunca por lo que diga un texto.
  */
 export async function cargarSaldoConductor(
   db: D1Database,
-  p: { conductorId: string; monto: number; motivo: string; comprobante: string; autorId: string },
+  p: {
+    conductorId: string;
+    monto: number;
+    motivo: string;
+    comprobante: string;
+    autorId: string;
+    clase?: ClaseCarga | '';
+    nota?: string;
+    clave?: string;
+  },
 ) {
   if (!Number.isSafeInteger(p.monto) || p.monto <= 0)
     throw new ErrorDatos('El monto no es válido.', 'monto', 400);
-  if (p.motivo.trim().length < 3)
-    throw new ErrorDatos('Escribe el motivo de la carga.', 'motivo', 422);
+  const clase = esClaseCarga(p.clase) ? p.clase : null;
+  // Con clase, el motivo guardado es el de la lista fija (más la nota de quien carga).
+  const nota = (p.nota ?? '').trim().slice(0, 80);
+  const motivo = clase
+    ? clase === 'regalo_arranque' || !nota
+      ? etiquetaMotivoRecibo(clase, 'es')
+      : `${etiquetaMotivoRecibo(clase, 'es')} · ${nota}`
+    : p.motivo.trim();
+  if (motivo.length < 3) throw new ErrorDatos('Escribe el motivo de la carga.', 'motivo', 422);
   const cuenta = await cuentaDeConductor(db, p.conductorId);
   if (p.monto > topesSaldoDe(cuenta.moneda).cargaMaxima)
     throw new ErrorDatos('Esa carga pasa el máximo permitido de Divoox por carga.', 'monto', 422);
-  const id = nuevoId();
+  const fiado = clase === 'fiado';
+  const id = p.clave ? await idCargaConClave(p.conductorId, p.clave) : nuevoId();
+  const yaEsta = () =>
+    db.prepare('SELECT 1 AS si FROM cargas_saldo_conductor WHERE id = ?').bind(id).first();
+  // El mismo pedido otra vez (doble toque, reintento de la red): se devuelve lo que ya se hizo.
+  if (p.clave && (await yaEsta())) return cargaHecha(db, id, p.conductorId, cuenta, fiado);
   // C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque»
   // dado a mano ES el bono de bienvenida. Se guarda como tal (`regalo_nuevo`), y la regla de la base
   // (un `regalo_nuevo` por conductor) no deja dar un segundo por ningún camino.
-  const esBono = esMotivoRegaloArranque(p.motivo);
+  // Un fiado nunca es el regalo de arranque, diga lo que diga su texto.
+  const esBono = clase ? clase === 'regalo_arranque' : esMotivoRegaloArranque(motivo);
   if (esBono) {
     const u = await db
       .prepare('SELECT creado_en FROM usuarios WHERE id = ?')
@@ -184,33 +253,50 @@ export async function cargarSaldoConductor(
         409,
       );
   }
+  const tope = fiadoMaximoDe(cuenta.moneda);
+  const comun = {
+    conductorId: p.conductorId,
+    zonaId: cuenta.zonaId,
+    pais: cuenta.pais,
+    moneda: cuenta.moneda,
+    monto: p.monto,
+    autorId: p.autorId,
+  };
   const res = await db.batch([
     ...sentenciasCarga(db, {
+      ...comun,
       id,
-      conductorId: p.conductorId,
-      zonaId: cuenta.zonaId,
-      pais: cuenta.pais,
-      moneda: cuenta.moneda,
-      monto: p.monto,
       tipo: esBono ? 'regalo_nuevo' : 'manual',
-      motivo: p.motivo.trim(),
+      motivo,
       comprobante: p.comprobante.trim(),
-      autorId: p.autorId,
+      ...(fiado ? { topeDeuda: tope } : {}),
     }),
+    // C-FIADO-RECIBO: la deuda y el recibo nacen en el MISMO lote que la carga, o no nace nada.
+    ...(fiado ? [sentenciaFiadoDeCarga(db, { ...comun, id, nota })] : []),
+    sentenciaRecibo(db, { ...comun, clase: 'carga', referencia: id, motivo: clase ?? 'otro' }),
     // C-BONO-PASA-A-CONDUCTOR: su regalo de cliente intacto se cierra en el mismo lote.
     ...(esBono ? sentenciasPasarBonoCliente(db, p.conductorId, id) : []),
   ]);
-  if (esBono && !Number(res[0]?.meta?.changes ?? 0))
-    throw new ErrorDatos(
-      'Ese conductor ya recibió su bono de bienvenida: es uno solo por cuenta.',
-      'motivo',
-      409,
-    );
-  return {
-    id,
-    saldo: await saldoLibro(db, p.conductorId, 'prepago', cuenta.pais, cuenta.moneda),
-    moneda: cuenta.moneda,
-  };
+  if (!Number(res[0]?.meta?.changes ?? 0)) {
+    if (esBono)
+      throw new ErrorDatos(
+        'Ese conductor ya recibió su bono de bienvenida: es uno solo por cuenta.',
+        'motivo',
+        409,
+      );
+    // Dos pedidos iguales a la vez: el otro ya la hizo.
+    if (await yaEsta()) return cargaHecha(db, id, p.conductorId, cuenta, fiado);
+    if (fiado) {
+      const debe = await deudaFiado(db, p.conductorId, cuenta.moneda);
+      throw new ErrorDatos(
+        `Esta persona ya debe ${formatearMonto(debe, cuenta.moneda, 'es')} de fiado. Con esta carga pasaría el máximo de ${formatearMonto(tope, cuenta.moneda, 'es')} que se le puede fiar.`,
+        'monto',
+        422,
+      );
+    }
+    throw new ErrorDatos('No se pudo guardar la carga. Intenta de nuevo.', undefined, 409);
+  }
+  return cargaHecha(db, id, p.conductorId, cuenta, fiado);
 }
 
 // ───────────────────── Regalo de arranque para conductores nuevos ─────────────────────
@@ -580,7 +666,10 @@ export async function conductoresDeCiudad(db: D1Database, zonaId: string) {
          (SELECT COUNT(*) FROM operaciones o WHERE o.conductor_id = u.id AND o.estado_general = 'terminada' AND o.actualizado_en > datetime('now', '-7 days')) AS carreras_7d,
          (SELECT COUNT(*) FROM pedidos p WHERE p.repartidor_id = u.id AND p.estado = 'entregado') AS pedidos,
          (SELECT MAX(o.actualizado_en) FROM operaciones o WHERE o.conductor_id = u.id AND o.estado_general = 'terminada') AS ultima,
-         EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = u.id AND c.tipo = 'regalo_nuevo') AS con_regalo
+         EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = u.id AND c.tipo = 'regalo_nuevo') AS con_regalo,
+         u.telefono,
+         (SELECT group_concat(v.placa, ' ') FROM vehiculos v WHERE v.conductor_id = u.id AND v.placa != '') AS placas,
+         ${sqlDeudaFiado('u.id', '?3')} AS debe
          FROM repartidores r JOIN usuarios u ON u.id = r.usuario_id
         WHERE r.zona_id = ?1 AND u.rol = 'repartidor' AND u.activo = 1
         ORDER BY r.conectado DESC, u.nombre LIMIT 500`,
@@ -602,6 +691,10 @@ export async function conductoresDeCiudad(db: D1Database, zonaId: string) {
       pedidos: Number(r.pedidos),
       ultimaCarrera: r.ultima == null ? null : String(r.ultima),
       regaloArranque: Number(r.con_regalo) === 1,
+      // C-FIADO-RECIBO: para buscar por celular o placa, y lo que debe de fiado (en rojo).
+      celular: r.telefono == null ? '' : String(r.telefono),
+      placas: r.placas == null ? '' : String(r.placas),
+      debe: Number(r.debe),
     };
   });
   return {
@@ -612,6 +705,8 @@ export async function conductoresDeCiudad(db: D1Database, zonaId: string) {
     activos: conductores.filter((c) => c.activo).length,
     conectados: conductores.filter((c) => c.conectado).length,
     sinSaldo: conductores.filter((c) => c.saldo <= 0).length,
+    debenFiado: conductores.filter((c) => c.debe > 0).length,
+    totalFiado: conductores.reduce((t, c) => t + Math.max(0, c.debe), 0),
     conductores,
   };
 }

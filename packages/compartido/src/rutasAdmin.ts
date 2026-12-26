@@ -517,6 +517,17 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/conductores-ciudad': 'dinero.ver',
   'GET /admin/conductores-ciudad/:id/cargas': 'dinero.ver',
   'POST /admin/conductores-ciudad/:id/saldo': 'dinero.reembolsar',
+  // C-FIADO-RECIBO: el fiado del saldo de conductores y los recibos. Ver pide «dinero.ver»; registrar
+  // un pago, anular o pasar a fiado pide el mismo permiso que cargar saldo.
+  'GET /admin/conductores-ciudad/fiados': 'dinero.ver',
+  'GET /admin/conductores-ciudad/:id/fiado': 'dinero.ver',
+  'GET /admin/conductores-ciudad/:id/fiado/captura/:archivo': 'dinero.ver',
+  'GET /admin/recibos-saldo/:id': 'dinero.ver',
+  'POST /admin/conductores-ciudad/:id/fiado/captura': 'dinero.reembolsar',
+  'POST /admin/conductores-ciudad/:id/fiado/pagos': 'dinero.reembolsar',
+  'POST /admin/conductores-ciudad/fiados/:id/anular': 'dinero.reembolsar',
+  'POST /admin/conductores-ciudad/pagos-fiado/:id/anular': 'dinero.reembolsar',
+  'POST /admin/conductores-ciudad/cargas/:id/pasar-a-fiado': 'dinero.reembolsar',
   // C-SALDO-CLIENTE: el Saldo Divoox de los clientes (buscar, ver, cargar, revisar y sus topes).
   'GET /admin/saldo-clientes': 'dinero.ver',
   'GET /admin/saldo-clientes/:id': 'dinero.ver',

@@ -178,6 +178,7 @@ import { cupones } from './rutas/cupones';
 import { regalosDivoox } from './rutas/regalosDivoox';
 import { cuponesComida } from './rutas/cuponesComida';
 import { saldoConductores } from './rutas/saldoConductores';
+import { saldoFiado } from './rutas/saldoFiado';
 import { regaloTodas } from './rutas/regaloTodas';
 import { cuposCampanaRutas } from './rutas/cuposCampana';
 import { robotIdentidadRutas } from './rutas/robotIdentidad';
@@ -1727,6 +1728,8 @@ app.route('/datos', cupones);
 app.route('/datos', regalosDivoox);
 app.route('/datos', cuponesComida);
 app.route('/datos', saldoConductores);
+// C-FIADO-RECIBO: el fiado del saldo de conductores y los recibos de cada carga.
+app.route('/datos', saldoFiado);
 app.route('/datos', regaloTodas);
 // C-CUPOS-REGALO-ZONA: los cupos de regalo de campaña por zona (superadmin).
 app.route('/datos', cuposCampanaRutas);
