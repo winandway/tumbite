@@ -1661,5 +1661,6 @@
   "gerente-casos-confirmar-en": [1100, 773, 2000, 1406, "a5a0d625"],
   "gerente-casos-confirmar-es": [1100, 773, 2000, 1406, "6bdb59e2"],
   "gerente-casos-flota-en": [1100, 533, 2000, 969, "97a09e4f"],
-  "gerente-casos-flota-es": [1100, 533, 2000, 969, "df0ecd26"]
+  "gerente-casos-flota-es": [1100, 533, 2000, 969, "df0ecd26"],
+  "driver-ayuda-recarga-es": [750, 1800]
 }
