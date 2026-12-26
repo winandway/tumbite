@@ -1,7 +1,11 @@
 2026-12-25 · revisor de calidad · tercera pasada de fase-credito-avisos, solo 0f3a415a86b · ok (APROBADO) · 0f3a415a86b
 2026-12-25 · revisor de calidad · segunda pasada de fase-credito-avisos · DEVUELTO (la nota no se reintentaba en el arranque rápido; reofrecido escondido tras un aviso); corregido en 0f3a415a86b · falló · c63540763e6
 2026-12-25 · revisor de calidad · revisé 4382b2d0f5c (C-CREDITO-SOLO-GRAVES) · DEVUELTO: textos falsos sobre regalo en revisión y sobre quién sale en la tabla; corregido en c63540763e6 · falló · 4382b2d0f5c
+2026-12-25 · revisor de calidad · revisé fase-recibo-viaje-25dic tras mezclar main y copiar las citas de Richard: APROBADO; 12758 pruebas verdes y 2 omitidas, typecheck, lint y módulos congelados en verde · ok · dffde6af807
+2026-12-26 · revisor de calidad · fase-pase-un-uso-26dic con visto bueno, según el reporte de su sesión · ok · 72dafb4e077 · tren 14
 2026-12-26 · revisor de calidad · revisé fase-mapa-pasajero-26dic (VISTO BUENO, 9c024de947f) y fase-mapa-google-iphone-26dic (VISTO BUENO, d68dc807836), según el reporte de su sesión · ok · tren 13
+2026-12-25 · revisor de calidad · revisé 27fa8daddb9 (recibo de viaje, módulo web): DEVUELTO (restablecer clave, confirmar correo, invitación al equipo y contraseña del Gerente llevan el código después del «?» y hoy cargan el píxel de Meta en producción) · ok · sin commit
+2026-12-25 · revisor de calidad · revisé 86c393abafd (recibo de viaje, módulo web): DEVUELTO (la lista de enlaces secretos deja fuera /order-status/, /driver-trip/ y las invitaciones con token; hoy cargan el píxel de Meta) · ok · sin commit
 2026-12-25 · revisor de calidad · revisé C-COMERCIOS-DEL-GERENTE (pestaña Comercios del Gerente) · DEVUELTO por dos textos de pantalla; corregidos junto con el orden del corte, el testid repetido y la descripción del permiso de contacto · ok · 12 archivos
 2026-12-25 · revisor de calidad · revisé fase-minima-con-aviso-25dic · APROBADO (ok) · d0cf081f581
 2026-12-25 · revisor de calidad · revisé fase-pedido-aprobar-y-quitar-pausa-25dic, cuarta mirada: VISTO BUENO · ok · a6f8e75d18c
