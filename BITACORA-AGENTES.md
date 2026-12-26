@@ -1,3 +1,5 @@
+2026-12-26 · revisor de calidad · revisé la unión con main (tren 22) de fase-deuda-anterior-pago-movil-26dic: APROBADO · ok · fbd93773a53
+2026-12-26 · revisor de calidad · revisé la unión con main (tren 22) de fase-deuda-anterior-tarjeta-26dic: APROBADO · ok · 1be72037b8b
 2026-12-26 · revisor-calidad · revisé lo nuevo de fase-ayuda-carro-eeuu-26dic (guardar de nuevo una ciudad y mensaje de edad): APROBADO, sin bloqueantes; 24 pruebas tocadas en verde, las 3 nuevas en rojo sin el arreglo, módulos congelados en regla; verify de la nube verde sobre la rama · ok · 9fae584af80
 2026-12-26 · revisor de calidad · revisé fase-deuda-anterior-pago-movil-26dic (solo sus commits sobre b1a126d65df): APROBADO, nube pendiente · ok · d1b65cb40dc
 2026-12-26 · tesorero · revisé fase-deuda-anterior-pago-movil-26dic: CUADRA el pago móvil y el cierre con Saldo Divoox; devolver lo descontado lo decide Richard · ok · d1b65cb40dc
