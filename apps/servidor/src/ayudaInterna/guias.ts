@@ -44,6 +44,7 @@ import { cuentasTrabadas } from './cuentasTrabadas';
 import { flotaVerificaciones } from './flotaVerificaciones';
 import { contratosZona } from './contratosZona';
 import { permisosGerentes } from './permisosGerentes';
+import { corregirNombreAyuda } from './corregirNombre';
 import { panicoCasoAyuda } from './panicoCaso';
 import { grupoZonaAyuda } from './grupoZona';
 import { metodosPagoZonaAyuda } from './metodosPagoZona';
@@ -4734,6 +4735,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         // C-REGISTRO-TODO-EL-PAIS: la lista de espera por ciudad y «Poner su ciudad».
         de(esperaCiudad),
         de(corregirCorreo),
+        // C-CORREGIR-NOMBRE: «Corregir nombre» en la ficha de verificación.
+        de(corregirNombreAyuda),
         de(unirCuentas),
         de(plazoPapeles),
         de(papelesDelPais),

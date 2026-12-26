@@ -62,6 +62,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['CambiarCiudadConductor.tsx', 'change-driver-city'],
   ['PerfilTienda.tsx', 'store-profile-qrbott'],
   ['CorregirCorreo.tsx', 'fix-account-email'],
+  // C-CORREGIR-NOMBRE
+  ['CorregirNombre.tsx', 'fix-account-name'],
   // C-CUENTA-UNICA-UNIR
   ['UnirCuentas.tsx', 'merge-two-accounts'],
   ['SuperFichas.tsx', 'test-accounts'],

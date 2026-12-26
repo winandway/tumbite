@@ -310,6 +310,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/kyc/:id/foto/:pieza/miniatura': 'kyc.decidir',
   'PATCH /admin/kyc/:id': 'kyc.decidir',
   'POST /admin/kyc/:id/corregir': 'kyc.decidir',
+  // C-CORREGIR-NOMBRE: el equipo de verificaciones corrige el nombre mal escrito de una cuenta.
+  'GET /admin/kyc/:id/nombre': 'kyc.ver',
+  'POST /admin/kyc/:id/nombre': 'kyc.decidir',
   // C-ROBOT-IDENTIDAD: el robot que aprueba lo que está en verde (interruptor, tope y muestra del día).
   'GET /admin/robot-identidad': 'config.ver',
   'PUT /admin/robot-identidad': 'config.editar',
@@ -1265,6 +1268,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/kyc/:id/foto/:pieza/miniatura': ficha('persona'),
   'PATCH /admin/kyc/:id': ficha('persona'),
   'POST /admin/kyc/:id/corregir': ficha('persona'),
+  'GET /admin/kyc/:id/nombre': ficha('persona'),
+  'POST /admin/kyc/:id/nombre': ficha('persona'),
   'GET /admin/robot-identidad': CONFIG,
   'PUT /admin/robot-identidad': CONFIG,
   'GET /admin/foto-al-conectar': CONFIG,
