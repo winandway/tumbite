@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { ErrorApi, enIdioma } from '@tumbite/compartido';
 import { Boton, C, Text, confirmarConSistema, useSesion } from '@tumbite/movil';
 import { ANCHO_MAX, Tarjeta } from '../comida/piezas';
@@ -66,27 +66,36 @@ export function PreguntaVasEnElViaje({
         width: '100%',
         maxWidth: ANCHO_MAX,
         alignSelf: 'center',
+        flexShrink: 1,
       }}
     >
-      <Tarjeta style={{ marginBottom: 4 }}>
+      {/* Con letra muy grande en un celular pequeño cede el texto (se desliza); los botones, uno debajo del
+          otro y con su texto en los renglones que pida, quedan siempre enteros. */}
+      <Tarjeta style={{ marginBottom: 4, flexShrink: 1 }}>
         {dijoNo ? (
           <View testID="viaje-confirmar-viaje-listo" style={{ gap: 8 }}>
             <Text style={{ color: C.secundario, fontWeight: '700' }}>{t.noAbordoListo}</Text>
             <Boton tipo="terciario" texto={t.entendido} alTocar={() => setDijoNo(false)} />
           </View>
         ) : pregunta ? (
-          <View testID="viaje-confirmar-viaje" accessibilityLiveRegion="polite" style={{ gap: 8 }}>
-            <Text
-              accessibilityRole="header"
-              style={{ fontWeight: '700', fontSize: 18, color: C.secundario }}
-            >
-              {tercero ? tpo.vaEnElViaje(tercero) : t.vasEnElViaje}
-            </Text>
-            <Text style={{ color: '#666B73' }}>
-              {tercero
-                ? tpo.vaEnElViajeTexto(tercero, textoDistancia(pregunta.distanciaM, idioma))
-                : t.vasEnElViajeTexto(textoDistancia(pregunta.distanciaM, idioma))}
-            </Text>
+          <View
+            testID="viaje-confirmar-viaje"
+            accessibilityLiveRegion="polite"
+            style={{ gap: 8, flexShrink: 1 }}
+          >
+            <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: 8 }}>
+              <Text
+                accessibilityRole="header"
+                style={{ fontWeight: '700', fontSize: 18, color: C.secundario }}
+              >
+                {tercero ? tpo.vaEnElViaje(tercero) : t.vasEnElViaje}
+              </Text>
+              <Text style={{ color: '#666B73' }}>
+                {tercero
+                  ? tpo.vaEnElViajeTexto(tercero, textoDistancia(pregunta.distanciaM, idioma))
+                  : t.vasEnElViajeTexto(textoDistancia(pregunta.distanciaM, idioma))}
+              </Text>
+            </ScrollView>
             <Boton
               texto={tercero ? tpo.vaEnElViajeSi(tercero) : t.vasEnElViajeSi}
               alTocar={() => void enviar('si')}

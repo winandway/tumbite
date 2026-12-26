@@ -205,6 +205,8 @@ function PantallaMoto() {
       {viaje ? (
         <ScrollView
           ref={lista}
+          // Toma el espacio que queda: nunca aprieta la pregunta fija de arriba.
+          style={{ flex: 1 }}
           // C-TECLADO-NO-TAPA (31 oct 2026): el teclado no tapa el formulario y se esconde al deslizar.
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
