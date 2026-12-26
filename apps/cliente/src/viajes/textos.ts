@@ -678,6 +678,9 @@ export const TEXTOS_MIS_VIAJES = {
       // C-RECARGO-NOCHE: lo que sumó la tarifa nocturna.
       recargoNoche: 'Tarifa nocturna',
       recargoEspecial: 'Tarifa especial',
+      // C-RECIBO-VIAJE: lo que se suma al terminar (el recibo dice lo cobrado de verdad).
+      espera: 'Tiempo de espera',
+      cargoAnterior: 'Cancelación de un viaje anterior',
       tarifaServicio: 'Tarifa de servicio de Divoox',
     } as Record<string, string>,
     total: 'Total',
@@ -780,6 +783,8 @@ export const TEXTOS_MIS_VIAJES = {
       precioZona: 'Local fixed price',
       recargoNoche: 'Night fare',
       recargoEspecial: 'Special fare',
+      espera: 'Wait time',
+      cargoAnterior: 'Cancellation of an earlier ride',
       tarifaServicio: 'Divoox service fee',
     } as Record<string, string>,
     total: 'Total',

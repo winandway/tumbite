@@ -117,6 +117,34 @@ describe('C-CAMILA-CONOCIMIENTO: Camila sabe lo básico de Divoox', () => {
     ).not.toThrow();
   }, 60_000);
 
+  // C-RECIBO-VIAJE (25 dic 2026): «recibo» la nota no es «recibo» de recibir. Un conductor que dice
+  // «no recibo carreras» nunca recibe la guía del recibo de viaje.
+  it.each([
+    ['no recibo carreras', 'conductor'],
+    ['ya no recibo viajes', 'conductor'],
+    ['¿por qué no recibo ofertas?', 'conductor'],
+    ['no recibo el código', 'cliente'],
+  ] as const)('«%s» (%s) no se contesta con la guía del recibo de viaje', (pregunta, quien) => {
+    const rutas = buscarGuias(
+      pregunta,
+      'es',
+      3,
+      quien === 'conductor' ? 'drivers' : 'ordering',
+    ).map((g) => g.guia.ruta);
+    expect(rutas).not.toContain('ordering/ride-receipt');
+    expect(rutas).not.toContain('drivers/drive-give-receipt');
+  });
+  it.each([
+    ['¿dónde veo mi recibo del viaje?', 'cliente', 'ordering/ride-receipt'],
+    ['¿Dónde está el recibo de mi viaje?', 'cliente', 'ordering/ride-receipt'],
+    ['no me llega el recibo', 'cliente', 'ordering/ride-receipt'],
+    ['quiero el recibo de mi viaje por correo', 'cliente', 'ordering/ride-receipt'],
+    ['¿cómo le entrego el recibo al pasajero?', 'conductor', 'drivers/drive-give-receipt'],
+  ] as const)('«%s» (%s) lleva a la guía del recibo', (pregunta, quien, ruta) => {
+    const [mejor] = buscarGuias(pregunta, 'es', 1, quien === 'conductor' ? 'drivers' : 'ordering');
+    expect(mejor?.guia.ruta, pregunta).toBe(ruta);
+  });
+
   it.each(TREINTA)('«%s» (%s, %s)', (pregunta, idioma, quien, esperadas) => {
     const [mejor] = buscarGuias(
       pregunta,

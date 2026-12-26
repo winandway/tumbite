@@ -43,6 +43,7 @@ import {
 import { TEXTOS_MIS_VIAJES } from './textos';
 import { TEXTOS_FIJOS } from './textosFijos';
 import { PrecioCompacto, PrecioDelViaje, type RegaloDelViaje } from './PrecioDelViaje';
+import { AccionesRecibo } from './ReciboEntrega';
 
 /**
  * C-VIAJES-HISTORIAL (13 nov 2026) — todos los países. «Mis viajes» del pasajero, como Uber: la lista
@@ -105,7 +106,9 @@ const ORDEN_PIEZAS = [
   'recargoNoche',
   'recargoEspecial',
   // C-QUIEN-PAGA-VIAJES: la tarifa de servicio de Divoox, en su propia línea del recibo.
-  'tarifaServicio',
+  'tarifaServicio', // C-RECIBO-VIAJE: la espera cobrada y una cancelación anterior, que entran en el total final.
+  'espera',
+  'cargoAnterior',
 ];
 
 function Detalle({ id, alVolver }: { id: string; alVolver: () => void }) {
@@ -232,6 +235,8 @@ function Detalle({ id, alVolver }: { id: string; alVolver: () => void }) {
               {r.conductor.vehiculo.placa ? ` · ${r.conductor.vehiculo.placa}` : ''}
             </Text>
           ) : null}
+          {/* C-RECIBO-VIAJE: descargar el PDF, compartirlo o mandarlo al correo. */}
+          {r.estado === 'terminado' ? <AccionesRecibo viajeId={r.id} /> : null}
         </Tarjeta>
       ) : null}
       {r ? (
