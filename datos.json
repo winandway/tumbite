@@ -1,7 +1,7 @@
 {
-  "actualizado": "2026-12-26T06:59:02Z",
+  "actualizado": "2026-12-26T08:24:12Z",
   "version": "3e6bf90",
-  "ahora": "Cupón de comida del Gerente en segunda revisión, con el manual de Comercios; van juntos en el próximo tren. Compilando Divoox para Android con el mapa del pasajero.",
+  "ahora": "Corrigiendo el inicio de viaje sin código tras la revisión; después, una sola versión nueva de Driver a la tienda. Divoox 0.1.108 espera la aprobación de Google.",
   "proximo": "Visto bueno del revisor al mapa del pasajero, entregarlo al tren y compilar Divoox para Android. Poner el mapa de Google en iPhone apenas esté la llave. Mapa en el enlace compartido del viaje y guía de Docs cuando salga el papel del módulo de la web. Leer los cortes de ubicación por marca de teléfono con la versión nueva.",
   "esperando": [
     {
@@ -682,6 +682,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Una versión nueva de Driver ya no deja a nadie sin viajes, y Divoox con el mapa nuevo está en revisión de Google",
+      "texto": "En vivo (todos los países): cuando sale una versión nueva de Driver, el conductor que está conectado o en un viaje sigue recibiendo ofertas; actualizar se le pide solo al ir a conectarse. Lo del 25 de diciembre no se repite, también con las apps que ya están instaladas. En Configuración, «Versiones de las apps» muestra cuántos teléfonos hay en cada versión y cuántos conductores conectados quedarían afuera antes de guardar, con confirmación. También en vivo: el arreglo de privacidad del mapa de la web (comprobado en el sitio: el mapa pinta y el código secreto de la página no sale hacia Google) y el mapa en vivo del enlace compartido. En la tienda: Divoox para Android 0.1.108, con la ruta real del pasajero y el carro moviéndose, enviada a revisión de Google con el visto bueno del auditor. En camino: el inicio de viaje sin código (pantalla «Viaje sin iniciar», botón negro que pasa a verde, recordatorio si el carro rueda sin iniciar); el revisor encontró dos fallos y se están corrigiendo antes de publicarlo. Después sale una sola versión de Driver con todo."
+    },
     {
       "fecha": "2026-12-26",
       "titulo": "Cupón de comida del Gerente: corregido tras la revisión, en segunda pasada",
