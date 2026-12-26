@@ -157,7 +157,7 @@ import {
 import { altaConductor, tituloOpcionalEn } from './altaEquipo';
 import { equipoDelLider } from '../equipoLider';
 import { completarVerificacion, estadoVerificacion } from '../verificacionGerente';
-import { exigirPermisoGerente, permisosDe, tienePermisoGerente } from '../permisosGerente';
+import { permisosDe, tienePermisoGerente } from '../permisosGerente';
 import { carreraDe, carrerasDe, mandarCarreraDePrueba } from '../carreraDePrueba';
 import { idiomaDeLaPeticion } from '../mensajesEn';
 import { exigirPalancaKyc, ponerKycGerente, ponerKycOperador, puedeKyc } from '../palancaKyc';
@@ -984,7 +984,6 @@ agentes.get('/agent/team/stuck', async (c) => {
 async function conductorParaProbar(c: C) {
   const a = await exigirAgente(c);
   const db = base(c);
-  await exigirPermisoGerente(db, a, PERMISO_PROBAR_TIMBRE);
   const id = c.req.param('id') ?? '';
   const suyo =
     a.zona_id && (await gerenteActivo(db, a))

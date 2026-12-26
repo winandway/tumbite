@@ -110,9 +110,7 @@ cuentasTrabadasRutas.put('/admin/viajes/trabadas-ajustes', async (c) => {
   const cuerpo: unknown = await c.req.json().catch(() => null);
   // Un panel abierto desde antes no manda la prueba automática: se queda como estaba, no se apaga sola.
   const nuevo = esquemaAjustesTrabadas.safeParse(
-    cuerpo && typeof cuerpo === 'object'
-      ? { pruebaAutomatica: antes.pruebaAutomatica, ...cuerpo }
-      : cuerpo,
+    cuerpo && typeof cuerpo === 'object' ? { pruebaAutomatica: false, ...cuerpo } : cuerpo,
   );
   if (!nuevo.success)
     throw new ErrorDatos('Revisa los ajustes: el umbral va de 2 a 10 ofertas seguidas.');

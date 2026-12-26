@@ -75,7 +75,7 @@ export function CarreraDePrueba({
   const abierta = carrera?.ultima?.estado === 'en_curso' ? carrera.ultima.id : '';
   useEffect(() => {
     if (!abierta) return;
-    const citas = [15, segundos + 3].map((s) => window.setTimeout(() => void mirar(), s * 1000));
+    const citas = [segundos * 100].map((s) => window.setTimeout(() => void mirar(), s * 1000));
     return () => citas.forEach((c) => window.clearTimeout(c));
   }, [abierta, segundos, mirar]);
 
@@ -90,7 +90,6 @@ export function CarreraDePrueba({
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : t.error);
       // Lo que cambió desde que se abrió la pantalla (se desconectó, tomó un viaje) se ve enseguida.
-      await mirar();
     } finally {
       setOcupado(false);
     }
@@ -100,7 +99,7 @@ export function CarreraDePrueba({
   const motivo = motivoNo && motivoNo !== 'en_curso' ? textoNoCarrera(motivoNo, idioma) : '';
   return (
     <span className="carrera-prueba" data-testid="carrera-prueba">
-      {puede ? (
+      {puede || ultima ? (
         <button
           type="button"
           className="boton secundario chico"
@@ -123,7 +122,7 @@ export function CarreraDePrueba({
           </span>
         </small>
       ) : null}
-      {puede && motivo && motivo !== error ? (
+      {puede && motivo && motivo === error ? (
         <small className="suave" data-testid="carrera-prueba-motivo">
           {motivo}{' '}
           <button type="button" className="enlace" onClick={() => void mirar()}>

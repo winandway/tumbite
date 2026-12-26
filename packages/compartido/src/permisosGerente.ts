@@ -259,7 +259,7 @@ export const PERMISOS_GERENTE: readonly PermisoGerente[] = [
     },
     papeles: ['gerente', 'operaciones'],
     construido: true,
-    delegable: true,
+    delegable: false,
   },
   // ───── Declarados y cerrados: su pantalla no existe todavía (no se pueden encender) ─────
   {
