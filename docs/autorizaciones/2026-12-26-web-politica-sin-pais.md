@@ -1,0 +1,36 @@
+# Política de privacidad y línea del chat: sin el país ni el proveedor de inteligencia artificial
+
+Módulo: web
+Tipo: normal
+Autor: desarrollo de Camila (sesión fase-camila-android-sin-permiso-26dic)
+Ordenó: Richard
+Cita: «autorizo romper el congelamiento de web y de camila para quitar el país y la tecnología de la línea del chat de ayuda» (26 dic 2026, hacia las 15:17 UTC). Regla permanente: «esto no se tiene que poner en los contratos. Y que quede como una regla… podría tardar yo 3 días con una API, cambiarla 4 días otra» y «Esa parte de lo de China tiene que quitarlo… las APIs cambian» (26 dic 2026). Escritas por Richard; las transmitió Gerencia textuales.
+Commit: 1fcac60783cc40d6ea5b4a661b9e86c74a796556
+
+## Qué se cambia
+
+Todos los países, en español y en inglés. Acompaña a `2026-12-26-camila-android-sin-permiso.md`. Candado C-IA-SIN-PAIS-NI-PROVEEDOR.
+
+- `apps/panel/src/sitio/legales.ts`, política de privacidad: se quita el país del proveedor de inteligencia artificial en las doce menciones (verificación, chat, voz, catálogo, carta y lista de proveedores, por dos idiomas). En su lugar dice que puede operar y guardar datos en países distintos, con leyes diferentes, y que podemos cambiar de proveedor. Se conserva que es inteligencia artificial, qué recibe, para qué y que puede usarlo sin identificar a nadie para mejorar su servicio.
+- La misma política separa Android de iPhone: en Divoox Driver para Android el chat lleva la línea; en iPhone y iPad sigue el permiso. Dice qué pasa con quien antes dijo que no, con las versiones de Android que todavía no traen la línea y con «Prefiero que me atienda una persona».
+- `ChatSoporte.tsx`: el botón pide la marca «solo personas», y a quien ya la tiene no le sale la línea. El texto de la línea cambia (`permisoIaPorPlataforma.ts`, versión `linea-2026-12-26b`): sin país y sin nombrar la tecnología, que la explica la política. La marca anterior sigue valiendo.
+- `docs/guias.ts`: la guía «Habla con soporte» cuenta lo mismo.
+- Pruebas: `legales.test.tsx` y `ChatSoporte.test.tsx` al día; nueva, `iaSinPais.test.ts`.
+
+## Por qué
+
+El proveedor cambia. Un texto legal con su país queda falso el día que cambia.
+
+## Riesgo y consecuencias
+
+- Es un texto legal público y ahora dice menos: ya no nombra el país. El iPhone no cambia aquí.
+- Consulta legal pendiente sobre transferencias internacionales de datos; el detalle está fuera del repositorio, con Gerencia.
+- La política y el servidor van en el mismo tren. Describe la línea de Android antes de que la app que la trae esté en Google Play, y lo dice: las versiones sin línea siguen la regla de antes.
+
+## Cómo se vuelve atrás
+
+Se revierte junto con el cambio de Camila. No hay datos que deshacer.
+
+## Respuesta del dueño
+
+PENDIENTE_DUENO
