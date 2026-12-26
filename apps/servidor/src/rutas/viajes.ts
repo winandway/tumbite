@@ -1883,9 +1883,10 @@ viajes.post(
     // llevarse al pasajero o esperarlo en la misma puerta, y el segundo llega a un punto vacío: el
     // pasajero no debe pagar por eso sin que una persona lo mire. El viaje se cierra y el conductor
     // queda libre; el cargo queda en la bandeja de revisión del equipo.
-    const reofrecido =
-      nombre === 'no-se-presento' && !enRevision && (await viajeReofrecido(db, id));
-    if (reofrecido) {
+    // C-CREDITO-SOLO-GRAVES: se mira SIEMPRE, también si el cargo ya iba a revisión por «Llegué» lejos
+    // o sin prueba del punto: el viaje reofrecido es la señal grave y no se esconde tras un aviso.
+    const reofrecido = nombre === 'no-se-presento' && (await viajeReofrecido(db, id));
+    if (reofrecido && !enRevision) {
       await db
         .prepare('INSERT OR IGNORE INTO llegadas_viaje (operacion_id, lejos) VALUES (?, 1)')
         .bind(id)
@@ -1905,7 +1906,13 @@ viajes.post(
       if (monto > 0 && q?.moneda) {
         await cargoARevision(db, id, { motivo: 'no_se_presento', monto, moneda: q.moneda });
         await alerta(db, {
-          tipo: 'cargo_en_revision',
+          // C-CREDITO-SOLO-GRAVES: el viaje reofrecido lleva su propio tipo (es la señal grave) y el
+          // cargo sin prueba del punto, el suyo (aviso); la lista compartida dice cuál apaga el crédito.
+          tipo: reofrecido
+            ? 'cargo_reofrecido'
+            : sinPruebaDelPunto
+              ? 'cargo_sin_prueba'
+              : 'cargo_en_revision',
           operacionId: id,
           conductorId: u.id,
           detalle: `«No se presentó» ${

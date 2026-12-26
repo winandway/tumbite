@@ -89,7 +89,10 @@ describe('C-PANEL-GERENTE · «En vivo» del Gerente de Zona', () => {
     expect(r.estado).toBe(200);
     expect(r.datos.esGerente).toBe(false);
     expect(r.datos.equipo).toBeNull();
-    expect((await m.como(legado.cookie, 'GET', 'owed')).datos).toEqual({ deudores: [] });
+    expect((await m.como(legado.cookie, 'GET', 'owed')).datos).toEqual({
+      deudores: [],
+      apagados: [],
+    });
     expect((await m.como(legado.cookie, 'GET', 'team/stuck')).datos).toEqual({ cuentas: [] });
     expect(
       (await m.como(legado.cookie, 'POST', 'team/stuck/otra/contact', { incidentes: ['x'] }))
