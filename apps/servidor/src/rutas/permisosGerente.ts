@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import {
   PERMISOS_GERENTE_CONSTRUIDOS,
+  PERMISO_COMERCIOS,
   PERMISO_REGISTROS,
   PERMISO_REGISTROS_CONTACTO,
   PERMISO_SOPORTE,
@@ -19,6 +20,7 @@ import {
   tienePermisoGerente,
 } from '../permisosGerente';
 import { leerRegistrosCiudad } from '../registrosCiudad';
+import { leerComerciosCiudad } from '../comerciosCiudad';
 import { bajarMediaWhatsapp } from '../whatsappMedia';
 import {
   personaDeSusCiudades,
@@ -83,6 +85,20 @@ permisosGerenteRutas.get('/agent/signups', limiteIntentos(60, 60_000), async (c)
   const { alcance } = await exigirPermisoGerente(db, a, PERMISO_REGISTROS);
   const contacto = await tienePermisoGerente(db, a, PERMISO_REGISTROS_CONTACTO);
   return c.json(await leerRegistrosCiudad(db, a, { alcance, conContacto: contacto.activo }));
+});
+
+/**
+ * C-COMERCIOS-DEL-GERENTE (25 dic 2026) — los comercios de SUS ciudades y en qué va cada uno, para
+ * que ayude a cargar la carta a los que ya se aprobaron. Puerta única; el teléfono solo viaja si
+ * además tiene el permiso de ver el contacto.
+ */
+permisosGerenteRutas.get('/agent/businesses', limiteIntentos(60, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  const { alcance } = await exigirPermisoGerente(db, a, PERMISO_COMERCIOS);
+  const contacto = await tienePermisoGerente(db, a, PERMISO_REGISTROS_CONTACTO);
+  c.header('Cache-Control', 'private, no-store');
+  return c.json(await leerComerciosCiudad(db, a, { alcance, conContacto: contacto.activo }));
 });
 
 /**

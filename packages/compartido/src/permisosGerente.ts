@@ -43,6 +43,8 @@ export const PERMISO_KYC = 'kyc';
 export const PERMISO_REGISTROS = 'registros.ver';
 export const PERMISO_REGISTROS_CONTACTO = 'registros.contacto';
 export const PERMISO_SOPORTE = 'soporte.ver';
+/** C-COMERCIOS-DEL-GERENTE: la lista de comercios de su ciudad y en qué va cada uno. */
+export const PERMISO_COMERCIOS = 'comercios.ver';
 /** C-AVISOS-GENERALES: el Gerente de Zona escribe y manda avisos a los conductores de SU ciudad. */
 export const PERMISO_AVISOS_CONDUCTORES = 'avisos.conductores';
 /** C-KYC-ZONA: revisar y decidir las verificaciones de SU ciudad (la bandeja del superadmin). */
@@ -291,14 +293,14 @@ export const PERMISOS_GERENTE: readonly PermisoGerente[] = [
     conAlcancePais: true,
   },
   {
-    clave: 'comercios.ver',
+    clave: PERMISO_COMERCIOS,
     nombre: { es: 'Ver los comercios de su ciudad', en: 'See the businesses in their city' },
     descripcion: {
-      es: 'La lista de comercios de su ciudad, si ya están aprobados y si están abiertos.',
-      en: 'The list of businesses in their city, whether they are approved and whether they are open.',
+      es: 'La lista de comercios de su ciudad: cuáles están en revisión, cuáles ya se aprobaron y todavía no cargaron su carta, cuántos productos tiene cada uno y si están abiertos.',
+      en: 'The list of businesses in their city: which are under review, which were approved and have not added their menu yet, how many items each one has and whether they are open.',
     },
     papeles: ['gerente', 'operaciones'],
-    construido: false,
+    construido: true,
   },
 ];
 
