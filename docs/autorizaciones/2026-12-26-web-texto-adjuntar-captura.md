@@ -31,4 +31,7 @@ Revertir los cuatro commits: vuelve el texto anterior. No hay datos ni tablas qu
 
 ## Respuesta del dueño
 
-PENDIENTE_DUENO
+Contesta: revisor-calidad
+Qué gana: al adjuntar una captura ya no salen textos de permiso ni de asistente; queda el aviso de tapar contraseñas y tarjetas, y la política dice quién la ve, quién la procesa y cuándo se borra.
+Qué puede romper: la persona ya no lee en ese momento quién ve su captura ni cuándo se borra; eso queda en la política y en las guías.
+¿Puede esperar a la 1.0?: No. Richard respondió «Borrarlo todo».
