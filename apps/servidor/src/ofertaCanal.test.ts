@@ -314,4 +314,76 @@ describe('C-OFERTA-MUDA · la oferta por datos a todo Driver de Android que la s
       expect(leerOfertaPantalla({ data: de(0)?.data })).toMatchObject({ id });
     }
   });
+
+  /** Expo contesta a cada pedido lo que diga `respuestas` (el último vale para los siguientes). */
+  function expoQueContesta(...respuestas: ((lote: Mandado[]) => Response)[]) {
+    const pedidos: Mandado[][] = [];
+    usarTransporteAvisos(async (_url, init) => {
+      const lote = JSON.parse(String(init.body)) as Mandado[];
+      pedidos.push(lote);
+      return respuestas.at(Math.min(pedidos.length, respuestas.length) - 1)!(lote);
+    });
+    return pedidos;
+  }
+  const json = (cuerpo: unknown, status = 200) => new Response(JSON.stringify(cuerpo), { status });
+  const todoOk = (lote: Mandado[]) => json({ data: lote.map((x) => ({ status: 'ok', id: x.to })) });
+
+  it('si Expo rechaza la de datos de un teléfono, ese recibe la normal; el que sí la tomó, solo una', async () => {
+    const { m, rep } = await conductorCon([{ version: '0.1.200' }, { version: '0.1.188' }]);
+    const malo = 'ExponentPushToken[t-0]';
+    const pedidos = expoQueContesta(
+      (lote) =>
+        json({
+          data: lote.map((x) =>
+            x.to === malo
+              ? { status: 'error', message: 'x', details: { error: 'MessageTooBig' } }
+              : { status: 'ok', id: x.to },
+          ),
+        }),
+      todoOk,
+    );
+    const r = await notificar({} as never, m.DB, rep.id, deViaje);
+    expect(pedidos).toHaveLength(2);
+    expect(pedidos[1]).toHaveLength(1);
+    expect(pedidos[1]![0]).toMatchObject({ to: malo, channelId: 'ofertas' });
+    expect(pedidos[1]![0]!.title).toContain('$10.82');
+    expect(r.enviados).toBe(2);
+    expect(r.tickets).toHaveLength(2);
+  });
+
+  it('si Expo rechaza el pedido entero, sale el aviso normal a todos', async () => {
+    const { m, rep } = await conductorCon([{ version: '0.1.200' }, { version: '0.1.99' }]);
+    const pedidos = expoQueContesta(
+      () => json({ errors: [{ code: 'VALIDATION_ERROR' }] }, 400),
+      todoOk,
+    );
+    const r = await notificar({} as never, m.DB, rep.id, deViaje);
+    expect(pedidos).toHaveLength(2);
+    expect(pedidos[1]!.map((x) => x.channelId)).toEqual(['ofertas', 'ofertas']);
+    expect(r.enviados).toBe(2);
+  });
+
+  it('nunca dos avisos: si salió, si no se sabe o si el teléfono ya no existe, no se repite', async () => {
+    const { m, rep } = await conductorCon([{ version: '0.1.200' }]);
+    const rechazo = (error: string) => (lote: Mandado[]) =>
+      json({ data: lote.map(() => ({ status: 'error', details: { error } })) });
+    for (const respuesta of [
+      todoOk,
+      () => json({ data: [] }), // contestó algo que no se entiende: pudo haber salido
+      rechazo('DeviceNotRegistered'),
+    ]) {
+      const pedidos = expoQueContesta(respuesta);
+      await notificar({} as never, m.DB, rep.id, deViaje);
+      expect(pedidos).toHaveLength(1);
+    }
+  });
+
+  it('un rechazo de un aviso normal no se repite (sigue como siempre)', async () => {
+    const { m, rep } = await conductorCon([{ version: '0.1.99' }]);
+    const pedidos = expoQueContesta((lote) =>
+      json({ data: lote.map(() => ({ status: 'error', details: { error: 'MessageTooBig' } })) }),
+    );
+    await notificar({} as never, m.DB, rep.id, deViaje);
+    expect(pedidos).toHaveLength(1);
+  });
 });
