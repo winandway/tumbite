@@ -654,3 +654,157 @@ it('cuarenta alertas obsoletas no bloquean al siguiente conductor', async () => 
   await seguirTrabadas(env, m.DB);
   expect(salidas).toHaveLength(1);
 });
+
+describe('C-TRABADAS-FOTO-Y-OTRO · del «solo le falta la foto» se vuelve al camino de avisos', () => {
+  const FOTO = 'vehiculo_sin_fotos' as const;
+  /** La fecha con el reloj simulado de la prueba (el caso se abre con ese reloj, no con el de la base). */
+  const sql = (d: Date) => d.toISOString().slice(0, 19).replace('T', ' ');
+  /** Quedó en «Necesitan a una persona» porque solo le faltaba la foto; después ya no es eso. */
+  async function pasoPorLaFoto(m: M, env: Env, id: string) {
+    await trabar(m, [{ id, motivo: FOTO }]);
+    await seguirTrabadas(env, m.DB);
+    expect(await caso(m, id)).toMatchObject({ estado: 'necesita_persona', porque: null });
+  }
+
+  it('solo la foto: a una persona, sin aviso', async () => {
+    const { m, env, salidas } = await escenario();
+    const a = await conductor(m);
+    await pasoPorLaFoto(m, env, a.id);
+    await seguirTrabadas(env, m.DB, { ahora: en(1) });
+    expect(await caso(m, a.id)).toMatchObject({ estado: 'necesita_persona', avisos: 0 });
+    expect(salidas).toHaveLength(0);
+  });
+
+  it('la foto y «sin avisos» desde el inicio: sigue el camino de avisos', async () => {
+    const { m, env, salidas } = await escenario();
+    const a = await conductor(m);
+    await trabar(m, [
+      { id: a.id, motivo: FOTO },
+      { id: a.id, motivo: 'sin_avisos' },
+    ]);
+    await seguirTrabadas(env, m.DB);
+    expect(await caso(m, a.id)).toMatchObject({ estado: 'avisado', avisos: 1 });
+    expect(salidas).toHaveLength(1);
+  });
+
+  it('primero solo la foto y después «sin avisos»: vuelve a la fila, recibe su aviso y deja de contar', async () => {
+    const { m, env, salidas } = await escenario();
+    const a = await conductor(m);
+    await pasoPorLaFoto(m, env, a.id);
+    await trabar(m, [{ id: a.id, motivo: 'sin_avisos' }]);
+    expect(await contarCuentasTrabadas(m.DB)).toBe(1);
+    await seguirTrabadas(env, m.DB, { ahora: en(1) });
+    expect(await caso(m, a.id)).toMatchObject({
+      estado: 'avisado',
+      avisos: 1,
+      porque: null,
+      causa: 'sin_avisos',
+    });
+    expect(salidas.map((s) => s.plantilla)).toEqual([AVISO.trabadaAvisos]);
+    expect(await contarCuentasTrabadas(m.DB)).toBe(0);
+  });
+
+  it('si no hay por dónde avisarle, vuelve a una persona con su porqué y ahí se queda', async () => {
+    const { m, env } = await escenario();
+    const a = await conductor(m, { whatsapp: false });
+    await pasoPorLaFoto(m, env, a.id);
+    await trabar(m, [{ id: a.id, motivo: 'sin_avisos' }]);
+    for (const h of [1, 2]) {
+      await seguirTrabadas(env, m.DB, { ahora: en(h) });
+      expect(await caso(m, a.id)).toMatchObject({
+        estado: 'necesita_persona',
+        porque: 'sin_canal',
+      });
+    }
+  });
+
+  it.each(['gerente', 'equipo', 'atencion', 'caso', 'ticket'])(
+    'lo que una persona ya atiende no se pisa: %s',
+    async (quien) => {
+      const { m, env, salidas } = await escenario();
+      const a = await conductor(m);
+      await pasoPorLaFoto(m, env, a.id);
+      const persona = await personaDeUsuario(m.DB, a.id);
+      if (quien === 'gerente')
+        // El Gerente de Zona lo contactó por la foto: esa fila se cierra después y el contacto queda.
+        await m.DB.prepare(
+          `INSERT INTO contactos_seguimiento_zona (incidente_id, zona_id, agente_id, contactado_en)
+           SELECT id, ?, 'gerente', ? FROM cuentas_trabadas WHERE conductor_id = ?`,
+        )
+          .bind(ZONA, sql(en(0.5)), a.id)
+          .run();
+      if (quien === 'equipo')
+        await m.DB.prepare(
+          "INSERT INTO camila_mensajes (id, persona_id, autor, canal, texto, creado_en) VALUES ('eq', ?, 'equipo', 'whatsapp', 'Hola', ?)",
+        )
+          .bind(persona.id, sql(en(0.5)))
+          .run();
+      if (quien === 'atencion')
+        await m.DB.prepare(
+          "UPDATE camila_personas SET humano_hasta = datetime('now', '+9 days') WHERE id = ?",
+        )
+          .bind(persona.id)
+          .run();
+      if (quien === 'caso')
+        await m.DB.prepare(
+          "INSERT INTO camila_casos (id, persona_id, resumen) VALUES ('cc', ?, 'x')",
+        )
+          .bind(persona.id)
+          .run();
+      if (quien === 'ticket')
+        await m.DB.prepare(
+          "INSERT INTO tickets (id, codigo, tipo, nombre, correo, asunto, usuario_id) VALUES ('tk', 'TK-1', 'soporte', 'x', 'x@example.invalid', 'x', ?)",
+        )
+          .bind(a.id)
+          .run();
+      await trabar(m, [{ id: a.id, motivo: 'sin_avisos' }]);
+      await seguirTrabadas(env, m.DB, { ahora: en(1) });
+      expect(await caso(m, a.id)).toMatchObject({
+        estado: 'necesita_persona',
+        porque: null,
+        avisos: 0,
+      });
+      expect(salidas).toHaveLength(0);
+    },
+  );
+
+  it('presupuesto: veinte por vuelta como mucho, los atendidos no gastan el turno, y al terminar cero escrituras', async () => {
+    const { m } = await escenario();
+    const ids: string[] = [];
+    for (let i = 0; i < 50; i++) {
+      const id = `foto${String(i).padStart(2, '0')}`;
+      await m.DB.prepare(
+        "INSERT INTO usuarios(id,nombre,correo,rol,clave_hash) VALUES(?, 'Conductor',?, 'repartidor','-')",
+      )
+        .bind(id, `${id}@example.invalid`)
+        .run();
+      ids.push(id);
+    }
+    await trabar(
+      m,
+      ids.map((id) => ({ id, motivo: FOTO })),
+    );
+    await seguirTrabadas(undefined, m.DB);
+    // Veinticinco ya los atendió el Gerente (más que el tope): no le quitan el turno a los demás.
+    await m.DB.prepare(
+      `INSERT INTO contactos_seguimiento_zona (incidente_id, zona_id, agente_id, contactado_en)
+       SELECT id, ?, 'gerente', ? FROM cuentas_trabadas WHERE conductor_id < 'foto25'`,
+    )
+      .bind(ZONA, sql(en(0.5)))
+      .run();
+    await trabar(
+      m,
+      ids.map((id) => ({ id, motivo: 'sin_conectarse' as const })),
+    );
+    const cambios = async () =>
+      (await m.DB.prepare('SELECT total_changes() AS n').first<{ n: number }>())?.n ?? 0;
+    const escritas: number[] = [];
+    for (let v = 0; v < 4; v++) {
+      const antes = await cambios();
+      await seguirTrabadas(undefined, m.DB);
+      escritas.push((await cambios()) - antes);
+    }
+    expect(escritas).toEqual([20, 5, 0, 0]);
+    expect(await contarCuentasTrabadas(m.DB)).toBe(25);
+  });
+});

@@ -48,6 +48,9 @@ export const LOTE_AVISOS_TRABADA = 40;
 /** Horas que un caso espera un camino temporalmente cerrado (tope del día, fallo de Meta) antes de pasar a una persona. */
 export const HORAS_SIN_PODER_AVISAR = 48;
 
+/** C-TRABADAS-FOTO-Y-OTRO: cuántos casos vuelven a la fila de avisos como mucho en una vuelta. */
+export const LOTE_VUELVEN_A_LA_FILA = 20;
+
 const TITULO_APP = { es: 'Tu cuenta de conductor', en: 'Your driver account' } as const;
 /**
  * C-VEHICULO-SIN-FOTOS: «vehículo sin fotos» no tiene aviso automático de trabadas (su recordatorio es
@@ -98,6 +101,7 @@ type Seguimiento = {
   id: string;
   conductor_id: string;
   estado: EstadoCasoTrabada;
+  porque: PorqueNecesitaPersona | null;
   avisos: number;
   abierto_en: string;
   ultimo_aviso_en: string | null;
@@ -257,6 +261,59 @@ export type ResumenSeguimiento = {
 };
 
 /**
+ * C-TRABADAS-FOTO-Y-OTRO (26 dic 2026): el camino de regreso. Un caso que fue a una persona porque solo
+ * le faltaba la foto del vehículo (es el único que llega ahí sin «por qué») y que hoy está trabado por
+ * otra cosa vuelve a la fila de avisos. Mientras el motivo de la foto siga abierto no se mueve: todavía
+ * no puede trabajar, o la revisión de la hora no lo ha aclarado, y el aviso le diría algo falso.
+ *
+ * Nunca pisa lo que una persona ya atiende: un contacto del Gerente de Zona, un mensaje o una atención
+ * del equipo, un caso de Camila o un ticket abierto. Sin candidatos no consulta nada; sin cambios no
+ * escribe. El filtro va dentro de la consulta para que los ya atendidos no gasten el tope.
+ */
+async function volverALaFila(
+  db: D1Database,
+  vivos: Seguimiento[],
+  de: ReadonlyMap<string, { motivos: MotivoTrabada[] }>,
+) {
+  const candidatos = vivos.flatMap((c) => {
+    const motivos = de.get(c.conductor_id)?.motivos ?? [];
+    return c.estado === 'necesita_persona' &&
+      c.porque === null &&
+      c.avisos === 0 &&
+      motivos.length &&
+      !motivos.includes('vehiculo_sin_fotos')
+      ? [{ id: c.id, causa: causaPrincipal(motivos, false) }]
+      : [];
+  });
+  if (!candidatos.length) return;
+  const { results } = await db
+    .prepare(
+      `UPDATE trabadas_seguimiento SET estado = 'en_espera',
+              causa = (SELECT json_extract(j.value, '$.causa') FROM json_each(?1) j
+                        WHERE json_extract(j.value, '$.id') = trabadas_seguimiento.id)
+        WHERE id IN (
+          SELECT s.id FROM json_each(?1) j
+            JOIN trabadas_seguimiento s ON s.id = json_extract(j.value, '$.id')
+           WHERE s.cerrado_en IS NULL AND s.estado = 'necesita_persona' AND s.porque IS NULL AND s.avisos = 0
+             AND NOT EXISTS (SELECT 1 FROM cuentas_trabadas t
+                               JOIN contactos_seguimiento_zona x ON x.incidente_id = t.id
+                              WHERE t.conductor_id = s.conductor_id AND x.contactado_en >= s.abierto_en)
+             AND NOT EXISTS (SELECT 1 FROM tickets k WHERE k.usuario_id = s.conductor_id AND k.estado = 'abierto')
+             AND NOT EXISTS (SELECT 1 FROM camila_personas p WHERE p.usuario_id = s.conductor_id
+                   AND (p.humano_hasta > datetime('now')
+                        OR EXISTS (SELECT 1 FROM camila_casos cc WHERE cc.persona_id = p.id AND cc.estado = 'abierto')
+                        OR EXISTS (SELECT 1 FROM camila_mensajes m WHERE m.persona_id = p.id
+                                      AND m.autor = 'equipo' AND m.creado_en >= s.abierto_en)))
+           ORDER BY s.abierto_en, s.id LIMIT ${LOTE_VUELVEN_A_LA_FILA})
+        RETURNING id`,
+    )
+    .bind(JSON.stringify(candidatos))
+    .all<{ id: string }>();
+  const volvieron = new Set(results.map((f) => f.id));
+  for (const c of vivos) if (volvieron.has(c.id)) c.estado = 'en_espera';
+}
+
+/**
  * La vuelta de cada hora. Lee las cuentas trabadas abiertas y los casos; cierra, abre, avisa y pasa
  * a una persona según toque.
  */
@@ -275,7 +332,7 @@ export async function seguirTrabadas(
       .all<{ conductor_id: string; motivo: MotivoTrabada; zona_id: string | null }>(),
     db
       .prepare(
-        `SELECT id, conductor_id, estado, avisos, abierto_en, ultimo_aviso_en
+        `SELECT id, conductor_id, estado, porque, avisos, abierto_en, ultimo_aviso_en
            FROM trabadas_seguimiento WHERE cerrado_en IS NULL LIMIT 3000`,
       )
       .all<Seguimiento>(),
@@ -316,6 +373,7 @@ export async function seguirTrabadas(
       id: nuevoId(),
       conductor_id: id,
       estado: 'en_espera',
+      porque: null,
       avisos: 0,
       abierto_en: sqlFecha(ahora),
       ultimo_aviso_en: null,
@@ -348,6 +406,7 @@ export async function seguirTrabadas(
     c.estado = 'necesita_persona';
     r.aPersona++;
   }
+  await volverALaFila(db, vivos, de);
   if (!ajustes.avisos || !env) return r;
 
   // La inactividad sola no prueba una avería. Conservamos los dos avisos y el caso abierto.
