@@ -33,6 +33,7 @@ function montar(guardado: string | null = null) {
     reloj: 0,
     sono: 0,
     aviso: [] as string[],
+    comoSale: 'sale' as 'sale' | 'colgado' | 'falla',
     callo: 0,
     disco: guardado,
   };
@@ -40,7 +41,11 @@ function montar(guardado: string | null = null) {
   const r = crearRecordatorio({
     delante: () => e.delante,
     avisarDelante: () => void e.sono++,
-    avisarDetras: (v) => void e.aviso.push(v.textos.titulo),
+    avisarDetras: (v) => {
+      if (e.comoSale === 'colgado') return new Promise<void>(() => undefined);
+      if (e.comoSale === 'falla') return Promise.reject(new Error('sin permiso'));
+      e.aviso.push(v.textos.titulo);
+    },
     ahora: () => e.reloj,
     sigue: () => (e.colgada ? new Promise<boolean>(() => undefined) : Promise.resolve(e.sigue)),
     callar: () => void e.callo++,
@@ -131,8 +136,8 @@ describe('C-INICIO-IMPOSIBLE-DE-OLVIDAR · el recordatorio en Driver', () => {
   it('detrás, la tarea espera al aviso: si terminara antes, Android congela la app y el aviso se pierde', () => {
     const fondo = leer('ubicacionFondo.ts');
     const tarea = fondo.slice(fondo.indexOf('defineTask(TAREA_UBICACION'));
-    expect(tarea.slice(0, tarea.indexOf('\n});'))).toMatch(
-      /await Promise\.all\(\[\s*recordatorio,\s*enviarUbicacionConCola\(/,
+    expect(tarea.slice(0, tarea.indexOf('\n});'))).toContain(
+      'await esperarTarea(envio, recordatorio);',
     );
     expect(leer('viajes/recordatorioInicio.ts')).toContain(
       'await Notifications.scheduleNotificationAsync',
@@ -157,6 +162,36 @@ describe('C-INICIO-IMPOSIBLE-DE-OLVIDAR · el recordatorio en Driver', () => {
     await a(500, 32);
     await a(510, 33);
     expect(e.aviso).toHaveLength(1);
+  });
+
+  it('el aviso mismo se queda colgado o falla: no cuenta como dado y la lectura siguiente lo intenta', async () => {
+    const { e, r } = montar();
+    await r.fijar(V);
+    e.delante = false;
+    const a = (m: number, s: number) => {
+      e.reloj = s * 1000;
+      return r.lectura({ ...aMetros(m), en: s * 1000, precisionM: 8, velocidad: 10 });
+    };
+    e.comoSale = 'colgado';
+    await a(200, 1);
+    void a(350, 16);
+    void a(500, 31);
+    await Promise.resolve();
+    expect(e.aviso).toHaveLength(0);
+    expect(JSON.parse(e.disco!).vigilancia.avisos).toBe(0);
+    e.comoSale = 'falla';
+    // El de la lectura 31 no quedó a medias: ya venció y este intenta de nuevo.
+    await expect(a(650, 46)).rejects.toThrow('sin permiso');
+    expect(JSON.parse(e.disco!).vigilancia.avisos).toBe(0);
+    e.comoSale = 'sale';
+    await a(800, 61);
+    expect(e.aviso).toHaveLength(1);
+    expect(JSON.parse(e.disco!).vigilancia.avisos).toBe(1);
+    // Contado una sola vez: el siguiente toca a los 30 segundos.
+    await a(950, 76);
+    expect(e.aviso).toHaveLength(1);
+    await a(1100, 91);
+    expect(e.aviso).toHaveLength(2);
   });
 
   it('el aviso de fondo sale por su propio canal, que suena y vibra, creado antes de usarlo', () => {

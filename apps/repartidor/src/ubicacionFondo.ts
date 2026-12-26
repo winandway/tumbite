@@ -35,6 +35,7 @@ import {
   fijarViajeSinIniciar,
   lecturaParaRecordatorio,
 } from './viajes/recordatorioInicio';
+import { crearEsperaDeTarea } from './viajes/recordatorioLogica';
 import { fijarAntesDeLosPasos, vaciarFilaDesdeFondo } from './viajes/pasosSinSenal';
 import { marcarRed } from './estadoRed';
 import { ofertaDesdeFondo } from './ofertaBloqueo';
@@ -171,6 +172,7 @@ async function modoAlArrancar(): Promise<ModoRastreo> {
   return modoActual;
 }
 
+const esperarTarea = crearEsperaDeTarea();
 TaskManager.defineTask(TAREA_UBICACION, async ({ data, error }) => {
   if (error || !data) return;
   ultimaLecturaTarea = Date.now();
@@ -179,15 +181,13 @@ TaskManager.defineTask(TAREA_UBICACION, async ({ data, error }) => {
   if (modo === 'apagado') return detenerUbicacionFondo();
   const { locations } = data as { locations: Location.LocationObject[] };
   // C-INICIO-IMPOSIBLE-DE-OLVIDAR: detrás de Google Maps o con la pantalla apagada también se vigila.
-  // La tarea lo ESPERA: al terminar ella, Android congela la app y el aviso se quedaba a medio salir.
+  // La tarea lo ESPERA, con tope: al terminar ella, Android congela la app y el aviso se quedaba a medio salir.
   const recordatorio = Promise.all(locations.map((l) => lecturaParaRecordatorio(l)));
   const ultima = locations.at(-1);
   if (!ultima) return;
   // El sistema puede entregar el lote tarde. Conservar la edad del último punto.
-  await Promise.all([
-    recordatorio,
-    enviarUbicacionConCola(cuerpoUbicacion(marcarLectura(ultima)), modo),
-  ]);
+  const envio = enviarUbicacionConCola(cuerpoUbicacion(marcarLectura(ultima)), modo);
+  await esperarTarea(envio, recordatorio);
 });
 
 /**

@@ -44,7 +44,7 @@ async function canalListo(nombre: string): Promise<string> {
   }
 }
 
-/** Cambia cada vez que se calla: un aviso que todavía estaba saliendo ya no sale. */
+/** Cambia cada vez que se calla o sale otro: un aviso que todavía estaba saliendo ya no sale. */
 let turno = 0;
 
 const recordatorio = crearRecordatorio({
@@ -54,25 +54,22 @@ const recordatorio = crearRecordatorio({
   async avisarDetras(v) {
     if (Platform.OS === 'web') return;
     // Con el mismo identificador: el aviso nuevo reemplaza al anterior, no se amontonan.
-    const mio = turno;
-    try {
-      const channelId = await canalListo(v.textos.titulo);
-      if (mio !== turno) return;
-      await Notifications.scheduleNotificationAsync({
-        identifier: ID_AVISO,
-        content: {
-          title: v.textos.titulo,
-          body: v.textos.cuerpo,
-          sound: true,
-          vibrate: VIBRACION_SIN_INICIAR,
-          data: { tipo: 'viaje', viajeId: v.viajeId },
-          priority: Notifications.AndroidNotificationPriority.MAX,
-        },
-        trigger: { channelId },
-      });
-    } catch (e) {
-      console.warn('viaje sin iniciar: el aviso no salió', e);
-    }
+    // Si uno anterior quedó a medio salir, este lo reemplaza. Si falla, lo dice: no cuenta como dado.
+    const mio = ++turno;
+    const channelId = await canalListo(v.textos.titulo);
+    if (mio !== turno) return;
+    await Notifications.scheduleNotificationAsync({
+      identifier: ID_AVISO,
+      content: {
+        title: v.textos.titulo,
+        body: v.textos.cuerpo,
+        sound: true,
+        vibrate: VIBRACION_SIN_INICIAR,
+        data: { tipo: 'viaje', viajeId: v.viajeId },
+        priority: Notifications.AndroidNotificationPriority.MAX,
+      },
+      trigger: { channelId },
+    });
   },
   sigue: (viajeId) => preguntaSigue(viajeId),
   callar() {
@@ -112,7 +109,7 @@ export function lecturaParaRecordatorio(p: {
   };
   return recordatorio
     .lectura(l)
-    .catch((e: unknown) => console.warn('viaje sin iniciar: la lectura no se revisó', e));
+    .catch((e: unknown) => console.warn('viaje sin iniciar: la lectura o su aviso falló', e));
 }
 
 /** ¿Va rodando sin haber iniciado? (la franja de la pantalla). */
