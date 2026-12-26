@@ -24,3 +24,10 @@ Riesgo bajo: es una columna más en un `INSERT` que ya existía. Lo que podría 
 ## Cómo se vuelve atrás
 
 Revertir los commits de esta rama por el tren. Las dos columnas nuevas pueden quedarse en la base sin efecto.
+
+## Respuesta del dueño
+
+Contesta: revisor-calidad
+Qué gana: el enlace que Camila manda o reserva queda ligado al correo al que salió, y pedírselo a Camila ya no salta el tope diario del reenvío. Nadie confirma un correo que no recibió nada y una sola cuenta no gasta el cupo de todos.
+Qué puede romper: quien ya pidió cinco reenvíos en el día, en la app o a Camila, no recibe otro por Camila hasta el día siguiente y se le dice que use el último. Si las columnas nuevas no llegaran a la base, fallaría el envío del enlace también por Camila; la prueba del esquema y la lista de columnas lo cubren.
+¿Puede esperar a la 1.0?: no. Es un fallo de seguridad de las cuentas que hoy permite dejar confirmado un correo ajeno.
