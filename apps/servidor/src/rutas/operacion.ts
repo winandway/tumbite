@@ -2605,7 +2605,7 @@ async function recibirUbicacion(
   );
   // C-INICIO-IMPOSIBLE-DE-OLVIDAR: marcó «Llegué» y va rodando sin iniciar el viaje.
   if (!libre)
-    await vigilarViajeSinIniciar(c.env, db, u.id, d).catch((e: unknown) =>
+    await vigilarViajeSinIniciar(c.env, db, u.id, d, muestras).catch((e: unknown) =>
       console.error('viaje sin iniciar', e),
     );
   // C-MODO-DESTINO: al llegar a su destino, el modo se apaga solo.

@@ -19,6 +19,18 @@ import { regalosASaldo } from './saldoConductores';
 export const LIMITE_CREDITO_FABRICA = 1_000;
 
 /**
+ * C-INICIO-IMPOSIBLE-DE-OLVIDAR (26 dic 2026): las alertas que son de OPERACIÓN y no de fraude. Viven en
+ * la misma tabla para que el equipo las vea en un solo lugar, pero olvidar «Iniciar viaje» no le quita el
+ * crédito a nadie (y sin crédito tampoco le llegan las ofertas).
+ */
+export const ALERTAS_SIN_CASTIGO = [
+  'rodando_sin_iniciar',
+  'inicio_tarde',
+  'cobro_viaje_en_revision',
+] as const;
+const SIN_CASTIGO = ALERTAS_SIN_CASTIGO.map((t) => `'${t}'`).join(', ');
+
+/**
  * SQL: el límite de crédito del conductor (`u`, la columna o el parámetro con su id) en su ciudad.
  * 0 si tiene un retiro pendiente, alertas antifraude de los últimos 30 días, un regalo en revisión o
  * si nunca tuvo saldo (una cuenta recién creada no arranca a crédito: es para seguir trabajando cuando
@@ -29,7 +41,7 @@ export const LIMITE_CREDITO_FABRICA = 1_000;
  */
 export const sqlLimiteCredito = (u: string) => `COALESCE((SELECT CASE
     WHEN EXISTS (SELECT 1 FROM retiros_pago_movil cr_r WHERE cr_r.conductor_id = ${u} AND cr_r.estado = 'pendiente') THEN 0
-    WHEN EXISTS (SELECT 1 FROM alertas_regalo cr_a WHERE cr_a.conductor_id = ${u} AND cr_a.creado_en > datetime('now', '-30 days')) THEN 0
+    WHEN EXISTS (SELECT 1 FROM alertas_regalo cr_a WHERE cr_a.conductor_id = ${u} AND cr_a.tipo NOT IN (${SIN_CASTIGO}) AND cr_a.creado_en > datetime('now', '-30 days')) THEN 0
     WHEN EXISTS (SELECT 1 FROM regalos_en_revision cr_v WHERE cr_v.conductor_id = ${u} AND cr_v.estado = 'pendiente') THEN 0
     WHEN ${sqlEnFlota(u)} THEN CASE WHEN ${sqlPausaCorte(u)} THEN 0 ELSE ${sqlTopeFlota('cr_z.moneda')} END
     WHEN NOT EXISTS (SELECT 1 FROM libro cr_l WHERE cr_l.cuenta_id = ${u} AND cr_l.bolsillo = 'prepago' AND cr_l.monto > 0) THEN 0

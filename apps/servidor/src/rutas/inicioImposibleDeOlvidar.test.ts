@@ -100,8 +100,16 @@ async function viajeAceptado(servicio: 'moto' | 'carro' = 'moto') {
       m.DB.prepare('DELETE FROM ubicaciones_recientes WHERE usuario_id = ?').bind(c.id),
     ]);
   /** Una lectura del GPS como la manda Driver. */
-  const lectura = async (p: { lat: number; lng: number }, precision = 10) => {
-    await m.DB.prepare('DELETE FROM ubicaciones_recientes WHERE usuario_id = ?').bind(c.id).run();
+  const lectura = async (p: { lat: number; lng: number }, precision = 10, segundos = 20) => {
+    // Como si hubieran pasado `segundos` desde la anterior (en las pruebas todo es el mismo instante).
+    await m.DB.batch([
+      m.DB.prepare(
+        'UPDATE ubicaciones_recientes SET creado_en = datetime(creado_en, ?) WHERE usuario_id = ?',
+      ).bind(`-${segundos} seconds`, c.id),
+      m.DB.prepare(
+        'UPDATE repartidores SET ubicacion_en = datetime(ubicacion_en, ?) WHERE usuario_id = ?',
+      ).bind(`-${segundos} seconds`, c.id),
+    ]);
     return m.llamar(
       'POST',
       '/datos/repartidor/ubicacion',
@@ -162,7 +170,7 @@ describe('Quien llegó a la recogida e inicia tarde cobra lo acordado', { timeou
         .bind(e.id)
         .first<{ precio_estado: string | null; total_nuevo: number | null }>();
       expect(propuesta?.total_nuevo ?? null).toBeNull();
-      expect((await e.alertas('inicio_fuera_recogida'))[0]?.detalle).toContain('inicio tarde');
+      expect((await e.alertas('inicio_tarde'))[0]?.detalle).toContain('inicio tarde');
     },
   );
 
@@ -208,6 +216,27 @@ describe(
       expect(avisos[0]?.titulo_es).toBe('¿Ya vas en el vehículo?');
       expect(avisos[0]?.titulo_en).toBe('Are you in the vehicle?');
       expect(await e.estado()).toBe('conductor_llego');
+    });
+
+    it('un salto del GPS no avisa a nadie: hacen falta dos lecturas seguidas rodando', async () => {
+      const e = await viajeAceptado();
+      await e.ir(ORIGEN);
+      expect((await e.paso('llegue')).estado).toBe(200);
+      await e.lectura(ORIGEN);
+      await e.lectura(aMetros(700), 10, 30);
+      expect(await e.alertas('rodando_sin_iniciar')).toHaveLength(0);
+      expect(await e.avisosAlPasajero()).toHaveLength(0);
+      await e.lectura(ORIGEN, 10, 30);
+      expect(await e.alertas('rodando_sin_iniciar')).toHaveLength(0);
+    });
+
+    it('lejos pero caminando o parado tampoco', async () => {
+      const e = await viajeAceptado();
+      await e.ir(ORIGEN);
+      expect((await e.paso('llegue')).estado).toBe(200);
+      await e.ir(aMetros(700));
+      for (const metros of [700, 720, 740, 760]) await e.lectura(aMetros(metros));
+      expect(await e.alertas('rodando_sin_iniciar')).toHaveLength(0);
     });
 
     it('con el viaje iniciado no avisa nada', async () => {

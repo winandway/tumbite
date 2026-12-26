@@ -1,8 +1,11 @@
 import {
+  type Muestra,
   RECORDATORIO_INICIO,
+  VIGILANCIA_NUEVA,
   lecturaPrecisa,
   llegoALaRecogida,
   metrosSinIniciar,
+  vigilarInicio,
 } from '@tumbite/compartido';
 import { nuevoId } from './cripto';
 import type { Env } from './env';
@@ -54,13 +57,17 @@ type FilaSinIniciar = {
 
 /**
  * Con cada ubicación de un conductor con trabajo. Solo lee; escribe una vez por viaje, y solo si ya
- * se alejó 500 m sin iniciar (presupuesto de escrituras de la nube).
+ * se alejó 500 m sin iniciar (presupuesto de escrituras de la nube). Exige lo mismo que el teléfono (la
+ * misma regla, `vigilarInicio`): dos lecturas seguidas rodando a velocidad de vehículo. Un salto del GPS
+ * no molesta a nadie.
  */
 export async function vigilarViajeSinIniciar(
   env: Env,
   db: D1Database,
   conductorId: string,
   d: { lat: number; lng: number; precision?: number | null },
+  /** Las lecturas de los últimos dos minutos, de la más nueva (esta) a la más vieja. */
+  muestras: Muestra[],
 ): Promise<void> {
   if (!lecturaPrecisa(d.precision)) return;
   const f = await db
@@ -76,15 +83,23 @@ export async function vigilarViajeSinIniciar(
     .bind(conductorId)
     .first<FilaSinIniciar>();
   if (!f) return;
-  const metros = metrosSinIniciar(d, {
+  const ancla = {
     llegada: { lat: f.lat, lng: f.lng },
     recogida:
       f.origen_lat != null && f.origen_lng != null
         ? { lat: f.origen_lat, lng: f.origen_lng }
         : null,
-    pasoPorRecogida: f.en_punto_en != null,
-  });
+  };
+  const pasoPorRecogida = f.en_punto_en != null;
+  const metros = metrosSinIniciar(d, { ...ancla, pasoPorRecogida });
   if (metros < RECORDATORIO_INICIO.metrosAlerta) return;
+  const vigilancia = [...muestras]
+    .reverse()
+    .reduce((v, l) => vigilarInicio(v, l, ancla).vigilancia, {
+      ...VIGILANCIA_NUEVA,
+      pasoPorRecogida,
+    });
+  if (vigilancia.seguidas < RECORDATORIO_INICIO.lecturasSeguidas) return;
   // Una sola sentencia: dos lecturas a la vez no dejan dos alertas ni dos avisos.
   const r = await db
     .prepare(
