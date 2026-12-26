@@ -27,7 +27,10 @@ Revertir el commit por el tren: la página vuelve a mostrar solo el enlace a Goo
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad (dueño de «web»), 25 dic 2026, sobre 33dcb1b5a62.
+
+Qué gana: quien recibe el enlace (el familiar, o la persona sin app para quien se pidió el viaje) ve el carro y la ruta dentro de la página, sin salir a Google Maps. Es una función nueva: no arregla nada roto. Hoy la página muestra el estado, el código, Seguridad y el enlace a la ubicación del conductor.
+
+Qué puede romper: la página que abre una persona sin cuenta durante el viaje. En 33dcb1b5a62 hay dos fallos: la marca del conductor se pinta al comienzo de la línea guardada y no donde va el carro (`ViajeCompartido.tsx`, `carroEnElMapa(carro, vigente)`), y la cámara vuelve a encuadrar con cada ubicación (falta `deslizar`). Además, falta comprobar si el mapa de Google, al cargarse en `/ride/<código>`, envía a Google la dirección con el código secreto (C-ENLACE-SECRETO-NO-SALE); no lo capturé. Suma una carga de mapa por visita.
+
+¿Puede esperar a la 1.0?: Sí. Nada de clientes ni de dinero queda roto sin este cambio, y la carta dice que ante la duda puede esperar. La frase exacta que la carta pide («autorizo romper el congelamiento de `web`», con «Ordenó: Richard») no está en este papel: lo que hay es un «Acepto» citado por Gerencia. No firmo. Si Richard escribe la frase, el cambio entra cuando esté corregido y con su visto bueno de revisión.
