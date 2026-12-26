@@ -1739,11 +1739,13 @@ viajes.post(
       const regaloDivoox = cierre.monto;
       // C-PROMO-CONDUCTOR-FUNDADOR: la carrera invitada cubre lo que costó hasta su tope (lo que sobra
       // desaparece; Divoox no le paga nada a nadie). Los puntos del conductor, solo con viaje real.
+      // C-DEUDA-TARJETA-NO-DESCUENTA: la invitación cubre la carrera, nunca una cancelación anterior
+      // del pasajero (esa la paga él en mano; si no, la pondría el conductor que invita).
       const invitada =
         totalFinal != null
           ? ((
               await cerrarFundador(db, id, {
-                totalFinal,
+                totalFinal: totalFinal - (await deudaAnteriorDe(db, id)),
                 real: !(
                   await medirViajeReal(db, { operacionId: id, conductorId: u.id, alTerminar: true })
                 )?.motivos.length,
@@ -1836,10 +1838,7 @@ viajes.post(
       }
       // C-AJUSTE-CON-NOMBRE: cuánto de ese total era una cancelación anterior del pasajero (es de
       // Divoox). El conductor lo ve desglosado al terminar, antes de verlo en su billetera.
-      const anterior = await db
-        .prepare('SELECT COALESCE(SUM(monto), 0) AS s FROM deudas_pasajero WHERE cobrada_en = ?')
-        .bind(id)
-        .first<{ s: number }>();
+      const anterior = { s: await deudaAnteriorDe(db, id) };
       return c.json({
         ok: true,
         estado: paso.hacia,
@@ -2316,6 +2315,15 @@ async function cobrarTerminarRepetido(env: Env, db: D1Database, id: string, cond
  * el precio cotizado y la captura nunca la pasa.
  */
 const deudaSeCobraEnMano = (metodoPago: string | null | undefined) => metodoPago !== 'tarjeta';
+
+/** Cuánto del total de un viaje es una cancelación anterior del pasajero (es de Divoox). */
+async function deudaAnteriorDe(db: D1Database, operacionId: string) {
+  const f = await db
+    .prepare('SELECT COALESCE(SUM(monto), 0) AS s FROM deudas_pasajero WHERE cobrada_en = ?')
+    .bind(operacionId)
+    .first<{ s: number }>();
+  return Number(f?.s ?? 0);
+}
 
 async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: string) {
   const db = base(c);
