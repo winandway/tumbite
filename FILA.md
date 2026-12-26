@@ -19,6 +19,7 @@
 
 ## Casos de soporte para gerencias, pantallas del panel (25 dic 2026, C-CASOS-SOPORTE) — todos los países
 
+- [x] [para: desarrollador] (hecho; el guion corrió entero contra el servidor local) La vista previa sobre 877704a46aa salió en rojo: su base nació antes de la columna `casos_soporte_publico.desde_otra` (ahora está en la migración, `esquema.ts`), y el guion de punta a punta perdía la sesión en el segundo paso y usaba el correo de relleno de la cuenta de prueba, que los casos no toman por correo de nadie.
 - [x] [para: desarrollador] (hecho) La nube sobre 877704a46aa salió en rojo por tres candados de todo el repositorio: la carpeta `casos-soporte/` sin clasificar en el borrado de cuenta (C-BORRADO-ARCHIVOS: se conserva, es del equipo, como sus tablas), la casilla de correo de «Mis casos» sin la sugerencia de errata (C-CORREO-ERRATA) y la dirección del buzón escrita a mano en la guía (C-CORREO-SIN-RECIBIR-DIVOOX: ahora se arma desde el dominio, como hace el servidor).
 - [ ] [para: gerencia] (no frena) El candado C-CORREO-SIN-RECIBIR-DIVOOX dice que divoox.com no recibe correo, y hoy sí recibe (la entrada de correo de Camila y de los casos). Su texto quedó viejo: conviene que su dueño lo ponga al día.
 - [x] [para: desarrollador] (hecho, con su prueba vista en rojo) Revisión de 5288720b952, DEVUELTO: el correo sin confirmar se esquivaba con otra forma de escribir el mismo buzón (puntos de Gmail, «+algo»); ahora se compara el correo canónico (`casosSoporte/codigos.ts`, `esCorreoSinConfirmar`).

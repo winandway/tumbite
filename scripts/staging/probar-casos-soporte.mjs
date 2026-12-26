@@ -64,7 +64,11 @@ const comillas = (t) => String(t).replace(/'/g, "''");
 
 // ── Las cuentas fijas del guion del agente, y esa cuenta como Gerente de Zona de la zona de pruebas. ──
 const armado = ok(await interno('agente/armar', {}), 'armar las cuentas de prueba');
-const { ids, agente: cuentaAgente, zona } = armado;
+const { ids, agente: cuentaDelGuion, zona } = armado;
+// La cuenta fija del agente lleva un correo de relleno, que los casos no toman por correo de nadie.
+// Durante esta prueba el Gerente tiene uno de verdad (de un dominio de pruebas que no existe).
+const CORREO_GERENTE = 'zz-casos-gerente@vista.test';
+const cuentaAgente = { ...cuentaDelGuion, correo: CORREO_GERENTE };
 // El guion del agente usa esta misma cuenta: al terminar queda enlazada como estaba.
 const [antes] = await sql(`SELECT usuario_id FROM agentes WHERE id = '${comillas(ids.agente)}'`);
 const dejarComoEstaba = async () => {
@@ -72,10 +76,14 @@ const dejarComoEstaba = async () => {
     `UPDATE agentes SET usuario_id = ${antes?.usuario_id ? `'${comillas(antes.usuario_id)}'` : 'NULL'}
       WHERE id = '${comillas(ids.agente)}'`,
   );
+  await sql(
+    `UPDATE agentes SET correo = '${comillas(cuentaDelGuion.correo)}' WHERE id = '${comillas(ids.agente)}'`,
+  );
   await sql("UPDATE gerentes_zona SET fin_en = datetime('now') WHERE id = 'zz-casos-gerente'");
 };
 await sql(
-  `UPDATE agentes SET usuario_id = '${comillas(ids.conductor)}' WHERE id = '${comillas(ids.agente)}'`,
+  `UPDATE agentes SET usuario_id = '${comillas(ids.conductor)}', correo = '${CORREO_GERENTE}'
+    WHERE id = '${comillas(ids.agente)}'`,
 );
 await sql(
   `INSERT OR IGNORE INTO gerentes_zona (id, usuario_id, zona_id, equipo_id, inicio_en)
@@ -103,13 +111,14 @@ try {
   hechos.push('la puerta de las sesiones no abre sin token y abre con el de la vista previa');
 
   // ── El Gerente entra a su panel en dos pasos y ve su código. ──
-  const entrada = ok(await pedir('POST', '/datos/agent/login', cuentaAgente), 'entrar al panel');
+  const entrada = await pedir('POST', '/datos/agent/login', cuentaAgente);
+  ok(entrada, 'entrar al panel');
   let galleta = entrada.galleta;
-  exigir(entrada.codigoPrueba, 'la vista previa no devolvió el código de entrada');
+  exigir(entrada.d.codigoPrueba, 'la vista previa no devolvió el código de entrada');
   const verificada = await pedir(
     'POST',
     '/datos/agent/verify',
-    { codigo: entrada.codigoPrueba },
+    { codigo: entrada.d.codigoPrueba },
     { cookie: galleta },
   );
   ok(verificada, 'segundo paso');
