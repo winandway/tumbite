@@ -29,7 +29,7 @@ Rappi y DoorDash no se investigaron para este punto: [NV].
 
 - Pantalla: `apps/panel/src/panel/SuperSaldoConductores.tsx`. Motivos fijos como texto en `T.es.motivos` (línea 50) y `T.en.motivos` (línea 111): «Regalo de arranque», «Pagó por pago móvil», «Corrección del equipo». `FormCarga` (línea 428): monto, motivo, comprobante de texto opcional, pantalla de revisión y confirmación, borrador que no se pierde (`useBorrador`).
 - El mismo formulario (`CargarSaldoConductor`) se usa en `SaldoCabecera.tsx`, `RegistrarConductor.tsx` y `SuperFichas.tsx`. Cambiarlo cambia las cuatro entradas.
-- Ruta: `POST /datos/admin/conductores-ciudad/:id/saldo` (`apps/servidor/src/rutas/saldoConductores.ts:70`), rol `admin`, pasa por `hacerOPedirAprobacion` con tipo `saldo_conductor`. **No lleva clave contra repetidos**; solo el botón deshabilitado.
+- Ruta: `POST /datos/admin/conductores-ciudad/:id/saldo` (`apps/servidor/src/rutas/saldoConductores.ts:70`), rol `admin`, pasa por `hacerOPedirAprobacion` con tipo `saldo_conductor`.
 - Ejecución: `finanzas/controlDual.ts:192` llama a `cargarSaldoConductor` (`saldoConductores.ts:149`), que hace un lote con `sentenciasCarga` (línea 94): fila en `cargas_saldo_conductor` y asiento en el libro, bolsillo `prepago`, referencia `carga-saldo:<id>`. Luego `avisarSaldoRecargado` (`avisoSaldo.ts`) manda aviso y WhatsApp.
 - Si pasa el límite, la carga queda pendiente y la respuesta no trae `id`: **el recibo solo puede nacer al ejecutarse**, no al pedirla.
 - Tabla (`schema.sql:5682`): `id, conductor_id, zona_id, pais, moneda, monto, tipo ('manual','regalo_nuevo','regalo_a_saldo'), motivo, comprobante, autor_id, creado_en, vence_en`. No hay número de recibo. El `CHECK` de `tipo` impide tipos nuevos sin migración: por eso tablas aparte.
@@ -171,7 +171,7 @@ El motivo viaja como código (`abono`, `fiado`, `regalo_arranque`, `pago_movil`,
 - Pago en otra moneda (deuda en USD, paga en bolívares): el monto que baja es en la moneda de la deuda; se anotan aparte lo recibido y la referencia. El tesorero exige no convertir solo (condición 3): la tasa no la calcula el sistema.
 - Anular: solo permiso de dinero, con motivo y autor (condición 7). Anular la deuda no retira el saldo ya entregado. Un fiado con pagos aplicados no se anula sin anular antes sus pagos (mismo criterio que Stripe, F11).
 - Tope de deuda abierta 50 USD por persona, en la misma sentencia (condición 3). No cobrar solo del saldo ni de ganancias (condición 8). `retirable.ts` no se toca.
-- Quién: equipo con permiso de dinero, nunca conductor ni Gerente (condición 6). Hoy la carga solo pide rol `admin`: hay que sumar el permiso en las rutas de fiado.
+- Quién: equipo con permiso de dinero, nunca conductor ni Gerente (condición 6). Las rutas del fiado llevan su permiso propio.
 - Aviso a la persona en cada fiado, pago y anulación; y el conductor ve su deuda en Driver (condición 10). Lo de Driver exige su novedad para conductores y versión de tienda.
 - Historial: en la ficha del conductor, con «Ver recibo» en cada línea. Si va como lista con decisiones, usa `TarjetaCaso` (C-TARJETA-POR-CASO).
 - **Fleet Partner:** la carga exige una cuenta con rol `repartidor` (`cuentaDeConductor`), y `socios_flota` enlaza una cuenta que puede no serlo. Comprobar la cuenta real de la etiqueta antes de prometer que el fiado cubre a todo Fleet Partner. [NV]

@@ -90,8 +90,8 @@ describe('C-CARGA-A-LA-VISTA: se ve a quién se le va a cargar', () => {
     await cargarA('Ana PÉREZ');
     const zona = screen.getByTestId('saldo-carga-zona');
     expect(within(zona).getByText('Cargar saldo a Ana PÉREZ')).toBeTruthy();
-    expect(fila('Ana PÉREZ').getAttribute('aria-selected')).toBe('true');
-    expect(fila('José NÚÑEZ').getAttribute('aria-selected')).toBe('false');
+    expect(fila('Ana PÉREZ').getAttribute('aria-current')).toBe('true');
+    expect(fila('José NÚÑEZ').getAttribute('aria-current')).toBeNull();
     await waitFor(() => expect(aLaVista).toHaveBeenCalledTimes(1));
     expect(zona.contains(document.activeElement)).toBe(true);
 
@@ -99,8 +99,8 @@ describe('C-CARGA-A-LA-VISTA: se ve a quién se le va a cargar', () => {
     expect(
       within(screen.getByTestId('saldo-carga-zona')).getByText('Cargar saldo a José NÚÑEZ'),
     ).toBeTruthy();
-    expect(fila('José NÚÑEZ').getAttribute('aria-selected')).toBe('true');
-    expect(fila('Ana PÉREZ').getAttribute('aria-selected')).toBe('false');
+    expect(fila('José NÚÑEZ').getAttribute('aria-current')).toBe('true');
+    expect(fila('Ana PÉREZ').getAttribute('aria-current')).toBeNull();
     await waitFor(() => expect(aLaVista).toHaveBeenCalledTimes(2));
 
     // Otra vez el mismo, después de haber bajado en la lista: vuelve a quedar a la vista.
@@ -112,7 +112,7 @@ describe('C-CARGA-A-LA-VISTA: se ve a quién se le va a cargar', () => {
       within(screen.getByTestId('saldo-carga')).getByRole('button', { name: 'Cancelar' }),
     );
     expect(screen.queryByTestId('saldo-carga')).toBeNull();
-    expect(fila('José NÚÑEZ').getAttribute('aria-selected')).toBe('false');
+    expect(fila('José NÚÑEZ').getAttribute('aria-current')).toBeNull();
   });
 
   it('el buscador filtra por nombre sin acentos ni mayúsculas y no toca las cifras', async () => {
@@ -150,7 +150,30 @@ describe('C-CARGA-A-LA-VISTA: se ve a quién se le va a cargar', () => {
     expect(
       (screen.getByRole('searchbox', { name: 'Buscar conductor' }) as HTMLInputElement).value,
     ).toBe('');
-    expect(fila('Carla DÍAZ').getAttribute('aria-selected')).toBe('false');
+    expect(fila('Carla DÍAZ').getAttribute('aria-current')).toBeNull();
+  });
+
+  it('si la ciudad nueva llega con el formulario abierto sobre alguien de la anterior, se cierra', async () => {
+    render(<SuperSaldoConductores idioma="es" />);
+    await screen.findByTestId('saldo-tabla');
+    await userEvent.click(screen.getByTestId('selector-ciudad-ciudad'));
+    // La respuesta de la ciudad nueva tarda: mientras, la lista vieja sigue a la vista.
+    let soltar = () => {};
+    const anterior = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url: string) => {
+      await new Promise<void>((listo) => {
+        soltar = listo;
+      });
+      return anterior(url);
+    });
+    await userEvent.click(await screen.findByRole('option', { name: 'Tucaní' }));
+    await cargarA('Ana PÉREZ');
+    expect(screen.getByTestId('saldo-carga')).toBeTruthy();
+    soltar();
+    await waitFor(() =>
+      expect(within(screen.getByTestId('saldo-tabla')).getByText('Carla DÍAZ')).toBeTruthy(),
+    );
+    expect(screen.queryByTestId('saldo-carga')).toBeNull();
   });
 
   it('en inglés el buscador y el aviso salen en inglés', async () => {

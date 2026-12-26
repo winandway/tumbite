@@ -225,7 +225,12 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
       `/datos/admin/conductores-ciudad${zona ? `?zona=${encodeURIComponent(zona)}` : ''}`,
     )
       .then((d) => {
-        if (vivo) setDatos(d);
+        if (!vivo) return;
+        setDatos(d);
+        // C-CARGA-A-LA-VISTA: el elegido solo sigue si está en la ciudad que acaba de llegar.
+        setCargarA((antes) =>
+          antes && d.ciudad?.conductores.some((c) => c.id === antes.id) ? antes : null,
+        );
       })
       .catch((x: unknown) => {
         if (vivo) setError(x instanceof ErrorApi ? x.message : String(x));
@@ -341,19 +346,16 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
                   onChange={(e) => setBuscar(e.target.value)}
                 />
               </label>
-              {buscado ? (
-                <p className="pista" role="status" data-testid="saldo-buscador-cuenta">
-                  {t.buscarCuenta(aLaVista.length, ciudad.conductores.length)}
-                </p>
-              ) : null}
+              {/* Siempre presente para que el lector de pantalla anuncie el primer resultado. */}
+              <p className="pista" aria-live="polite" data-testid="saldo-buscador-cuenta">
+                {buscado ? t.buscarCuenta(aLaVista.length, ciudad.conductores.length) : ''}
+              </p>
             </div>
           ) : null}
           {ciudad.conductores.length === 0 ? (
             <p className="pista">{t.sinConductores}</p>
           ) : aLaVista.length === 0 ? (
-            <p className="pista" role="status">
-              {t.sinCoincidencia(buscar.trim())}
-            </p>
+            <p className="pista">{t.sinCoincidencia(buscar.trim())}</p>
           ) : (
             <div className="tabla-ancha">
               <table className="tabla" aria-label={t.conductores} data-testid="saldo-tabla">
@@ -371,7 +373,7 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
                   {aLaVista.map((c) => (
                     <tr
                       key={c.id}
-                      aria-selected={cargarA?.id === c.id}
+                      aria-current={cargarA?.id === c.id ? 'true' : undefined}
                       className={cargarA?.id === c.id ? 'saldo-fila-elegida' : undefined}
                     >
                       <td>

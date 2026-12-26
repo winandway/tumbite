@@ -50,3 +50,9 @@ de cada módulo puede sacar de aquí lo que resulte ser una emergencia.
         Mismo origen.
 17. [ ] 24 dic · `viajes` · Botón de cancelar más visible mientras se busca conductor y aviso de que la búsqueda
         se cierra sola a los diez minutos. Mismo origen.
+18. [ ] 25 dic · `billetera` · Recibo de cada carga de saldo, motivos «Abono» y «Fiado», deuda del fiado con
+        pago y captura, y buscar por celular o placa en «Saldo de conductores». Pedido de Richard del 25 dic,
+        caso C-6 de Gerencia. El tesorero contestó que puede esperar; sube si Richard escribe «autorizo romper
+        el congelamiento de `billetera`». Detalle: `docs/autorizaciones/2026-12-25-billetera-recibo-fiado.md`,
+        `docs/disenos/recibo-abono-fiado-c6/` y
+        `docs/investigaciones-rea/2026-12-25-recibo-abono-fiado-saldo-conductores.md`.
