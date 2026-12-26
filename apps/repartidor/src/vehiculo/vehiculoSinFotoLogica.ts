@@ -63,3 +63,20 @@ export function lineaFaltaFoto(tipo: string, idioma: Idioma): string {
     ? `${inicial} is saved. Its photo is still missing.`
     : `${inicial} quedó guardad${femenino ? 'a' : 'o'}. Falta su foto.`;
 }
+
+/**
+ * Por qué «Terminar» no se puede tocar en el paso de fotos (null: sí se puede). Antes de leer las
+ * fotos no se sabe si falta la del frente: decírselo a quien sí la subió sería falso, y un botón
+ * deshabilitado sin su porqué deja a la persona sin saber qué hacer.
+ */
+export function porQueNoTermina(p: {
+  /** Ya llegó la lista de sus vehículos con sus fotos. */
+  cargado: boolean;
+  /** La lectura falló. */
+  conError: boolean;
+  /** Con lo que se sabe hasta ahora, falta la foto del frente. */
+  sinFrente: boolean;
+}): 'leyendo' | 'sin_leer' | 'falta_frente' | null {
+  if (!p.cargado) return p.conError ? 'sin_leer' : 'leyendo';
+  return p.sinFrente ? 'falta_frente' : null;
+}

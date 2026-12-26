@@ -67,7 +67,12 @@ import {
   tipoDeOpcion,
   type OpcionVehiculo,
 } from './tiposVehiculo';
-import { type VehiculoDeFotos, faltaFotoFrente, lineaFaltaFoto } from './vehiculoSinFotoLogica';
+import {
+  type VehiculoDeFotos,
+  faltaFotoFrente,
+  lineaFaltaFoto,
+  porQueNoTermina,
+} from './vehiculoSinFotoLogica';
 
 /**
  * C-AGREGA-TU-VEHICULO (27 nov 2026, orden de Richard, que lo vio en su Android: «no se entiende
@@ -1226,10 +1231,12 @@ export function AgregarVehiculo({
   function pasoDeFotos() {
     const indice = pasos.findIndex((p) => p.clave === 'fotos');
     const actual = pasos.at(indice);
-    // Solo se dice que falta la foto cuando ya se leyeron sus fotos: antes de eso no se sabe, y decirlo
-    // a quien sí la subió sería falso. Mientras tanto «Terminar» lleva su otro porqué.
-    const falta = cargado && sinFrente;
-    const sinLeer = !cargado ? (error ? t.fotosSinLeer : t.fotosLeyendo) : '';
+    // Solo se dice que falta la foto cuando ya se leyeron sus fotos (`porQueNoTermina`): antes de eso
+    // no se sabe, y mientras tanto «Terminar» lleva su otro porqué.
+    const traba = porQueNoTermina({ cargado, conError: Boolean(error), sinFrente });
+    const falta = traba === 'falta_frente';
+    const sinLeer =
+      traba === 'sin_leer' ? t.fotosSinLeer : traba === 'leyendo' ? t.fotosLeyendo : '';
     const alTerminar = () => {
       if (alSiguiente('fotos')) void terminar();
     };
@@ -1298,9 +1305,9 @@ export function AgregarVehiculo({
           testIDSiguiente="agregar-vehiculo-terminar"
           alSiguiente={alTerminar}
           siguiente={
-            sinFrente ? (
+            traba ? (
               <Pressable
-                disabled={sinFrente}
+                disabled
                 accessibilityRole="button"
                 accessibilityLabel={t.terminar}
                 accessibilityHint={falta ? t.faltaFrente : sinLeer || undefined}

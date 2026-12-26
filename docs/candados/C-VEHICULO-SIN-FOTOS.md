@@ -26,7 +26,7 @@
   - No agregar un «por qué» nuevo a `trabadas_seguimiento` sin rehacer esa tabla: su lista es cerrada. El texto de este caso sale del motivo (`DETALLE_VEHICULO_SIN_FOTOS`).
   - No cambiar que Driver guarde el vehículo antes de las fotos: está hecho así para no perder lo escrito. Lo que se arregló es volver a las fotos.
   - Un motivo nuevo de trabadas va en `MOTIVOS_TRABADA` y la tabla se rehace sola: la migración compara la tabla con TODA esa lista, no con un motivo en particular. No editar el CHECK a mano en la migración.
-  - Driver nunca dice «solo falta su foto» (no sabe si falta otro paso) ni dice que falta la foto antes de haber leído las fotos; el mensaje de WhatsApp dice «solo» únicamente con la identidad aprobada.
-  - Como mucho ochenta ciudades con el recordatorio aparte (`MAXIMO_CIUDADES_FOTO_VEHICULO`): cada una es un valor de la consulta del cupo y la base admite cien.
+  - Driver nunca dice «solo falta su foto» (no sabe si falta otro paso) ni dice que falta la foto antes de haber leído las fotos (`porQueNoTermina`: leyendo, sin leer, falta la del frente o nada); el mensaje de WhatsApp dice «solo» únicamente con la identidad aprobada.
+  - Como mucho ochenta ciudades de verdad aparte (`MAXIMO_CIUDADES_FOTO_VEHICULO`; las que ya tienen todo encendido no cuentan): cada una es un valor de la consulta del cupo y la base admite cien.
   - No quitar un motivo de `MOTIVOS_TRABADA` sin migrar antes sus filas: la tabla rehecha las rechazaría y la publicación fallaría (falla a la vista, no pierde nada).
   - No quitar el cursor del lote de casos nuevos ni volver a contar los cupos recorriendo la tabla de usuarios: el conteo parte de los mensajes del día (`gastoDelDiaPorCiudades`).

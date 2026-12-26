@@ -27,6 +27,7 @@ import {
   ciudadesFotoVehiculo,
   guardarZonasFotoVehiculo,
   leerZonasFotoVehiculo,
+  zonasSoloFotoVehiculo,
 } from '../recordatorioFotoVehiculo';
 
 /**
@@ -135,9 +136,10 @@ rezagadosRutas.put('/admin/recordatorio-foto-vehiculo', async (c) => {
   const despues = d.encender
     ? [...new Set([...antes, d.zonaId])]
     : antes.filter((x) => x !== d.zonaId);
-  if (despues.length > MAXIMO_CIUDADES_FOTO_VEHICULO)
+  // Cuentan las que de verdad van aparte (las que ya tienen todo encendido no ocupan cupo).
+  if (d.encender && zonasSoloFotoVehiculo(ajustes, antes).length >= MAXIMO_CIUDADES_FOTO_VEHICULO)
     throw new ErrorDatos(
-      'Ya hay muchas ciudades con este recordatorio aparte. Enciende «Recordatorios de registro» en algunas y vuelve a intentar.',
+      'Ya hay muchas ciudades con este recordatorio aparte. Apágalo en alguna y vuelve a intentar.',
       'zonaId',
       409,
     );

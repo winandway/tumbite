@@ -8,6 +8,7 @@ import {
   pasoFotosSolas,
   tieneVehiculoPorCompletar,
   vehiculoParaFotos,
+  porQueNoTermina,
 } from './vehiculoSinFotoLogica';
 
 /**
@@ -164,7 +165,13 @@ describe('C-VEHICULO-SIN-FOTOS · candado de las pantallas', () => {
     expect(agregar).toContain('driver-agregar-vehiculo-fotos-${vehiculoInicial.id}');
   });
   it('sin la foto del frente no se puede terminar, y se dice por qué', () => {
-    expect(agregar).toContain('disabled={sinFrente}');
+    // El botón se apaga por lo que diga la pieza pura, y cada motivo tiene su texto a la vista.
+    expect(agregar).toContain(
+      'const traba = porQueNoTermina({ cargado, conError: Boolean(error), sinFrente });',
+    );
+    expect(agregar).toMatch(/traba \? \(\s*<Pressable\s+disabled\b/);
+    expect(agregar).toContain("const falta = traba === 'falta_frente';");
+    expect(agregar).toContain('testID="agregar-vehiculo-fotos-sin-leer"');
     expect(agregar).toContain('testID="agregar-vehiculo-falta-frente"');
     expect(agregar).toContain("faltaFrente: 'Falta la foto del frente.'");
     const terminar = agregar.slice(agregar.indexOf('async function terminar()'));
@@ -172,5 +179,22 @@ describe('C-VEHICULO-SIN-FOTOS · candado de las pantallas', () => {
     expect(terminar.indexOf('if (conMotor && sinFrente)')).toBeLessThan(
       terminar.indexOf('/enviar`'),
     );
+  });
+});
+
+describe('C-VEHICULO-SIN-FOTOS · por qué «Terminar» no se puede tocar', () => {
+  it('antes de leer las fotos no dice que falta la del frente: dice que las está leyendo', () => {
+    expect(porQueNoTermina({ cargado: false, conError: false, sinFrente: true })).toBe('leyendo');
+  });
+  it('si la lectura falló, lo dice (nunca un botón apagado sin su porqué)', () => {
+    expect(porQueNoTermina({ cargado: false, conError: true, sinFrente: true })).toBe('sin_leer');
+  });
+  it('con las fotos leídas y sin la del frente, falta la del frente', () => {
+    expect(porQueNoTermina({ cargado: true, conError: false, sinFrente: true })).toBe(
+      'falta_frente',
+    );
+  });
+  it('con la foto del frente subida se puede terminar, aunque antes hubiera fallado algo', () => {
+    expect(porQueNoTermina({ cargado: true, conError: true, sinFrente: false })).toBeNull();
   });
 });

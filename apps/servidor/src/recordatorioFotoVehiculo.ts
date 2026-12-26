@@ -66,9 +66,7 @@ export async function gastoDelDiaPorCiudades(
 
 /** Cuántas ciudades pueden ir aparte: cada una es un valor de la consulta del cupo (la base admite 100). */
 export const MAXIMO_CIUDADES_FOTO_VEHICULO = 80;
-const esquema = z.object({
-  zonas: z.array(z.string().min(1).max(60)).max(MAXIMO_CIUDADES_FOTO_VEHICULO),
-});
+const esquema = z.object({ zonas: z.array(z.string().min(1).max(60)).max(500) });
 
 /** Las ciudades donde el recordatorio de la foto del vehículo está encendido aparte. */
 export async function leerZonasFotoVehiculo(db: D1Database): Promise<string[]> {
@@ -110,7 +108,8 @@ export function zonasSoloFotoVehiculo(
       .filter(([, m]) => m === 'encendido')
       .map(([z]) => z),
   );
-  return lista.filter((z) => !encendidas.has(z));
+  // El tope va aquí también: si después se apaga «todo» en una ciudad de la lista, no se pasa.
+  return lista.filter((z) => !encendidas.has(z)).slice(0, MAXIMO_CIUDADES_FOTO_VEHICULO);
 }
 
 /**

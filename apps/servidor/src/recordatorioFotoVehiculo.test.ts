@@ -16,6 +16,7 @@ import { PLANTILLA_FALTA_NOMBRE } from './whatsappPlantillaFalta';
 import {
   TOPE_DIARIO_FOTO_VEHICULO,
   ciudadesFotoVehiculo,
+  MAXIMO_CIUDADES_FOTO_VEHICULO,
   gastoDelDiaPorCiudades,
   guardarZonasFotoVehiculo,
   leTocaRecordatorio,
@@ -346,6 +347,33 @@ describe('C-VEHICULO-SIN-FOTOS: el recordatorio de la foto del vehículo, por ci
     });
     expect(apagar.estado).toBe(200);
     expect(await leerZonasFotoVehiculo(s.m.DB)).toEqual([]);
+  });
+
+  it('con el máximo de ciudades aparte no deja encender otra, y la vuelta del reloj nunca pasa de ese máximo', async () => {
+    const s = await escenario();
+    const muchas = Array.from(
+      { length: MAXIMO_CIUDADES_FOTO_VEHICULO },
+      (_, i) => `VE-EJEMPLO-${String(i).padStart(3, '0')}`,
+    );
+    await guardarZonasFotoVehiculo(s.m.DB, muchas);
+    const r = await s.equipo('PUT', '/datos/admin/recordatorio-foto-vehiculo', {
+      zonaId: CCS.id,
+      encender: true,
+    });
+    expect(r.estado).toBe(409);
+    expect(await leerZonasFotoVehiculo(s.m.DB)).toHaveLength(MAXIMO_CIUDADES_FOTO_VEHICULO);
+    // Apagar siempre se puede.
+    expect(
+      (
+        await s.equipo('PUT', '/datos/admin/recordatorio-foto-vehiculo', {
+          zonaId: muchas[0],
+          encender: false,
+        })
+      ).estado,
+    ).toBeLessThan(500);
+    expect(zonasSoloFotoVehiculo({ zonas: {} }, [...muchas, 'VE-DE-MAS'])).toHaveLength(
+      MAXIMO_CIUDADES_FOTO_VEHICULO,
+    );
   });
 
   it('una ciudad con todos los recordatorios encendidos no se toca desde aquí', async () => {

@@ -97,13 +97,17 @@ export async function sinFotosQueNoPueden(
     nuevos.map((c) => c.conductorId),
   );
   if (cursor !== null)
+    // Si no se pudo guardar, la próxima vuelta repite este lote: no tumba la revisión de las demás.
     await db
       .prepare(
         `INSERT INTO config (clave, valor) VALUES (?, ?)
          ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor`,
       )
       .bind(CLAVE_CURSOR_SIN_FOTOS, cursor)
-      .run();
+      .run()
+      .catch((e: unknown) =>
+        console.error('vehículo sin fotos: no se pudo guardar por dónde va el lote', e),
+      );
   const entran = new Set(
     nuevos
       .filter((c) => !veredictos.get(c.conductorId)?.servicios.length)
