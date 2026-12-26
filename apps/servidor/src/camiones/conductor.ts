@@ -64,6 +64,7 @@ import {
   exigirComision,
   comisionesPendientes,
   dejarComisionPendiente,
+  enRevision,
   escribirEnHilo,
   exigirSinCelular,
   hayHilo,
@@ -1009,7 +1010,10 @@ camionesConductor.post('/conductor/camiones/acuerdos/:id/entregado', async (c) =
     'en_viaje',
     'entregado',
   );
-  if (a.comision_estado !== 'cobrada')
+  // En disputa o con un problema abierto: la comisión espera a que el equipo resuelva.
+  if (a.comision_estado !== 'cobrada' && (await enRevision(db, a.id)))
+    await dejarComisionPendiente(db, a.id);
+  else if (a.comision_estado !== 'cobrada')
     await cobrarComision(c.env, db, a).catch(async (e: unknown) => {
       console.error('camiones: cobrar la comisión al entregar', a.id, String(e));
       await dejarComisionPendiente(db, a.id).catch((e2: unknown) =>

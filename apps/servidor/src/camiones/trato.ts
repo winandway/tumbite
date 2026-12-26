@@ -16,7 +16,7 @@ import { sinCobroVigente } from '../fundador';
 import { marcarPorFiltro } from '../rutas/moderacion';
 import { ErrorDatos } from '../validar';
 import { avisarSinComision } from './avisos';
-import { type FilaAcuerdo, sqlMensajeALaVista } from './comun';
+import { type FilaAcuerdo, SQL_FLETE_EN_REVISION, sqlMensajeALaVista } from './comun';
 
 /**
  * C-CAMIONES-CLASIFICADOS — Venezuela. El hilo de un trato (una carga y un conductor): el chat con su
@@ -357,12 +357,28 @@ export async function dejarComisionPendiente(db: D1Database, acuerdoId: string) 
     .run();
 }
 
-/** Los acuerdos del conductor con la comisión sin cobrar (no le alcanzó el saldo o el cobro falló). */
+/**
+ * ¿El flete está en revisión del equipo (en disputa o con un problema abierto)? Mientras lo esté, su
+ * comisión no se cobra: espera a que el equipo resuelva (decisión de Gerencia, 26 dic 2026).
+ */
+export async function enRevision(db: D1Database, acuerdoId: string): Promise<boolean> {
+  const f = await db
+    .prepare(`SELECT 1 AS si FROM camiones_acuerdos a WHERE a.id = ? AND ${SQL_FLETE_EN_REVISION}`)
+    .bind(acuerdoId)
+    .first<{ si: number }>();
+  return Boolean(f);
+}
+
+/**
+ * Los acuerdos del conductor con la comisión sin cobrar (no le alcanzó el saldo o el cobro falló). Los
+ * que están en revisión del equipo no entran: esperan.
+ */
 export async function comisionesPendientes(db: D1Database, conductorId: string) {
   const { results } = await db
     .prepare(
       `SELECT a.*, '' AS cliente, '' AS conductor FROM camiones_acuerdos a
-        WHERE a.conductor_id = ? AND a.comision_estado = 'pendiente' ORDER BY a.entregado_en LIMIT 10`,
+        WHERE a.conductor_id = ? AND a.comision_estado = 'pendiente' AND NOT ${SQL_FLETE_EN_REVISION}
+        ORDER BY a.entregado_en LIMIT 10`,
     )
     .bind(conductorId)
     .all<FilaAcuerdo>();

@@ -599,6 +599,41 @@ describe('Bloque 1: personas sin salida y dinero', () => {
     expect(await s.saldo(ana.id)).toBe(1_000);
   });
 
+  it('con un problema abierto o en disputa no se cobra la comisión hasta que el equipo resuelva', async () => {
+    const s = await escena();
+    await s.encender();
+    await s.comision(1500);
+    const ana = await s.camionero('Ana Camionera', 5_000);
+    const { acuerdo } = await contratar(s, ana);
+    const p = await s.yo('POST', `/datos/camiones/acuerdos/${acuerdo}/problema`, {
+      texto: 'El camión llegó con la carga mojada.',
+    });
+    expect(p.estado).toBe(201);
+    for (const n of ['recogida', 'en-viaje', 'entregado'])
+      expect((await paso(ana, acuerdo, n)).estado).toBe(200);
+    const estado = async () =>
+      (
+        await s.m.DB.prepare('SELECT comision_estado FROM camiones_acuerdos WHERE id = ?')
+          .bind(acuerdo)
+          .first<{ comision_estado: string }>()
+      )?.comision_estado;
+    // Entregó, pero hay un problema abierto: la comisión espera, y su saldo sigue entero.
+    expect(await estado()).toBe('pendiente');
+    expect(await s.saldo(ana.id)).toBe(5_000);
+    // Armar otro acuerdo tampoco la cobra mientras el equipo no resuelva.
+    expect((await proponer(s, ana)).estado).toBe(201);
+    expect(await s.saldo(ana.id)).toBe(5_000);
+    // El equipo resuelve: se cobra antes de su próximo acuerdo, como cualquier comisión pendiente.
+    await sql(
+      s,
+      "UPDATE camiones_problemas SET resuelto_en = datetime('now') WHERE acuerdo_id = ?",
+      acuerdo,
+    );
+    expect((await proponer(s, ana)).estado).toBe(201);
+    expect(await estado()).toBe('cobrada');
+    expect(await s.saldo(ana.id)).toBe(4_400);
+  });
+
   it('E · el servidor no promete cómo paga quien está fuera', async () => {
     const s = await escena();
     await s.encender();
