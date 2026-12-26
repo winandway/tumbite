@@ -110,13 +110,14 @@ import {
   type Contexto,
 } from './herramientas';
 import {
+  MOTIVO_SOLO_PERSONAS,
   SIN_FIN,
   marcarSoloPersonas,
   pideSinIa,
   pidioSoloPersonas,
   soloPersonas,
 } from './atencionPersonas';
-import { MOTIVO_SOLO_PERSONAS, casoSoloPersonas, lineaDelPedido } from './pedidoSinIa';
+import { casoSoloPersonas, lineaDelPedido } from './pedidoSinIa';
 import {
   DATO_DE_SU_CUENTA,
   cuentaQuePide,

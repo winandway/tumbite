@@ -1,8 +1,41 @@
+/**
+ * C-CAMILA-SOPORTE-SIN-PERMISO: todas las fichas de UNA persona, no solo la que escribió: la ficha dada, sus
+ * cuentas (la suya, la de su correo confirmado y las que confirmaron su mismo celular) y, de cada una, su ficha del
+ * chat, la de su correo confirmado y la de su celular confirmado. `filas` da (i, p ficha, u cuenta, c correo
+ * canónico); salen `cuentas(i, id)` y `fichas(i, id)`. Vive aquí porque el lector local importa este archivo solo.
+ */
+export const fichasSql = (filas: string) => `filas(i, p, u, c) AS (${filas}),
+  base(i, id) AS (
+    SELECT i, u FROM filas WHERE u <> ''
+    UNION SELECT f.i, s.usuario_id FROM filas f CROSS JOIN camila_personas s ON s.id = f.p WHERE s.usuario_id IS NOT NULL
+    UNION SELECT f.i, u.id FROM filas f CROSS JOIN usuarios u ON u.correo_canonico = f.c
+           WHERE f.c <> '' AND u.correo_confirmado_en IS NOT NULL
+    UNION SELECT f.i, u.id FROM filas f CROSS JOIN camila_personas s ON s.id = f.p CROSS JOIN usuarios u ON u.correo_canonico = s.correo
+           WHERE u.correo_confirmado_en IS NOT NULL
+  ), cuentas(i, id) AS (
+    SELECT i, id FROM base
+    UNION SELECT b.i, o.id FROM base b CROSS JOIN usuarios u ON u.id = b.id
+            CROSS JOIN usuarios o ON o.telefono_canonico IN (u.telefono_canonico, '+' || u.telefono_canonico)
+           WHERE u.telefono_verificado_en IS NOT NULL AND o.telefono_verificado_en IS NOT NULL
+  ), fichas(i, id) AS (
+    SELECT i, p FROM filas WHERE p <> ''
+    UNION SELECT c.i, p.id FROM cuentas c CROSS JOIN camila_personas p ON p.usuario_id = c.id
+    UNION SELECT f.i, p.id FROM filas f CROSS JOIN camila_personas p ON p.correo = f.c WHERE f.c <> ''
+    UNION SELECT c.i, p.id FROM cuentas c CROSS JOIN usuarios u ON u.id = c.id CROSS JOIN camila_personas p ON p.correo = u.correo_canonico
+           WHERE u.correo_confirmado_en IS NOT NULL
+    UNION SELECT c.i, p.id FROM cuentas c CROSS JOIN usuarios u ON u.id = c.id
+            CROSS JOIN camila_personas p ON p.telefono = '+' || ltrim(u.telefono_canonico, '+')
+           WHERE u.telefono_verificado_en IS NOT NULL
+  )`;
+/** Las filas de una persona que pidió que no se usen sus datos con IA, con cualquiera de sus fichas. */
+export const MARCADAS_SQL =
+  "SELECT DISTINCT f.i FROM fichas f CROSS JOIN camila_personas p ON p.id = f.id WHERE p.humano_hasta >= '9999'";
+
 // Consulta compartida por el lector local y el servidor. Nunca acepta un destino del operador.
 // C-CAMILA-SOPORTE-SIN-PERMISO (26 dic 2026): ningún permiso frena WhatsApp, la web ni el correo. Lo escrito
 // DENTRO de una app sale solo con el permiso de la app (`en_app`). `datos` queda en 1: la tabla ya la tiene.
 // Para correo entrante sin cuenta se exige el remitente autenticado que recibió Camila.
-const candidatos = `WITH candidatos AS (
+const candidatos = `WITH ${fichasSql("SELECT k.id, k.persona_id, '', '' FROM camila_casos k INDEXED BY camila_casos_abiertos WHERE k.estado = 'abierto'")}, marcadas AS (${MARCADAS_SQL}), candidatos AS (
  SELECT k.id caso,k.motivo,p.id persona,coalesce(p.usuario_id,'') cuenta,
  m.id pregunta_id,m.texto pregunta,m.canal,p.idioma,l.id ultimo,k.creado_en,
  CASE WHEN u.correo_confirmado_en IS NOT NULL AND u.correo=p.correo COLLATE NOCASE THEN u.correo
@@ -17,7 +50,7 @@ const candidatos = `WITH candidatos AS (
  LEFT JOIN verificacion_permiso_ia v ON v.conductor_id=p.usuario_id
  LEFT JOIN camila_correos c ON c.id=(SELECT id FROM camila_correos WHERE persona_id=p.id ORDER BY creado_en DESC,id DESC LIMIT 1)
  WHERE k.estado='abierto' AND (p.humano_hasta IS NULL OR p.humano_hasta<=CURRENT_TIMESTAMP)
- AND m.creado_en<=datetime('now','-2 minutes') AND (k.motivo IN ('ayuda','fallo_sigue','respuesta_reportada','molesta','reporte') OR
+ AND k.id NOT IN (SELECT i FROM marcadas) AND m.creado_en<=datetime('now','-2 minutes') AND (k.motivo IN ('ayuda','fallo_sigue','respuesta_reportada','molesta','reporte') OR
  (k.motivo='no_supo' AND EXISTS(SELECT 1 FROM camila_casos_retomados r WHERE r.caso_id=k.id AND r.resultado='al_equipo' AND r.en<=datetime('now','-5 minutes'))))
  AND NOT EXISTS(SELECT 1 FROM camila_mensajes e WHERE e.persona_id=p.id AND e.autor='equipo' AND e.creado_en>=k.creado_en AND e.creado_en>=m.creado_en)
 ), aptos AS (SELECT *,row_number() OVER(PARTITION BY pregunta_id ORDER BY creado_en DESC,caso) turno FROM candidatos WHERE destino IS NOT NULL AND (canal<>'app' OR en_app))

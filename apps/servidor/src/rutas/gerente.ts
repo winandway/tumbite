@@ -11,6 +11,7 @@ import { type Variables, base } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { numeroDeTicket } from './tickets';
 import { correoEntrante } from './camila';
+import { apartarSoloPersonas } from '../camila/atencionPersonas';
 import { personaPorId } from '../camila/memoria';
 import { responderComoEquipo } from '../camila/respuestaEquipo';
 import { PERSONA_HABLO_SIN_RESOLVER_SQL } from '../soporteGerente';
@@ -50,6 +51,11 @@ gerente.use('/gerente/*', limiteIntentos(30, 60_000), async (c, next) => {
   await next();
 });
 
+/**
+ * C-CAMILA-SOPORTE-SIN-PERMISO (26 dic 2026): por estas puertas lee un asistente de IA. Lo de quien pidió que no
+ * se usen sus datos con IA no sale: lo ve y lo contesta el equipo en el panel. Se leen de más y se corta después.
+ */
+const LISTA = 100;
 /** La app de donde vino el ticket, por el papel de la cuenta (sin cuenta: la app Divoox). */
 const APP_POR_ROL = new Map([
   ['repartidor', 'divoox.driver'],
@@ -59,15 +65,17 @@ const APP_POR_ROL = new Map([
 gerente.get('/gerente/tickets', async (c) => {
   const db = base(c);
   const abiertos = c.req.query('estado') !== 'todos';
-  const { results } = await db
+  const { results: todos } = await db
     .prepare(
-      `SELECT t.id, t.nombre, t.idioma, t.asunto, t.estado, t.creado_en, t.datos_json, t.ciudad, u.rol
+      `SELECT t.id, t.usuario_id, t.correo, t.nombre, t.idioma, t.asunto, t.estado, t.creado_en, t.datos_json, t.ciudad, u.rol
          FROM tickets t LEFT JOIN usuarios u ON u.id = t.usuario_id
         WHERE t.tipo IN ('soporte', 'queja') ${abiertos ? "AND t.estado = 'abierto'" : ''}
-        ORDER BY t.actualizado_en DESC LIMIT 100`,
+        ORDER BY t.actualizado_en DESC LIMIT ${LISTA * 2}`,
     )
     .all<{
       id: string;
+      usuario_id: string | null;
+      correo: string;
       nombre: string;
       idioma: string;
       asunto: string;
@@ -77,6 +85,9 @@ gerente.get('/gerente/tickets', async (c) => {
       ciudad: string | null;
       rol: string | null;
     }>();
+  const results = (
+    await apartarSoloPersonas(db, todos, (t) => ({ usuario_id: t.usuario_id, correo: t.correo }))
+  ).slice(0, LISTA);
   const mensajes = results.length
     ? (
         await db
@@ -247,7 +258,7 @@ const quienContesta = (v: string | undefined) => {
   return `puerta:${q}`;
 };
 gerente.get('/gerente/camila/hilos', async (c) => {
-  const { results } = await base(c)
+  const { results: todos } = await base(c)
     .prepare(
       `SELECT * FROM (
          SELECT p.id, p.nombre, p.idioma, p.canal_ultimo, p.zona_id, p.usuario_id, p.actualizado_en,
@@ -258,9 +269,10 @@ gerente.get('/gerente/camila/hilos', async (c) => {
            (SELECT k.motivo FROM camila_casos k WHERE k.persona_id = p.id AND k.estado = 'abierto' ORDER BY k.creado_en DESC LIMIT 1) AS motivo
          FROM camila_personas p WHERE p.mensajes > 0
        ) h WHERE caso IS NOT NULL OR ${PERSONA_HABLO_SIN_RESOLVER_SQL('h')}
-       ORDER BY actualizado_en DESC LIMIT 100`,
+       ORDER BY actualizado_en DESC LIMIT ${LISTA * 2}`,
     )
-    .all<Record<string, unknown> & { id: string }>();
+    .all<Record<string, unknown> & { id: string; usuario_id: string | null }>();
+  const results = (await apartarSoloPersonas(base(c), todos, (h) => h)).slice(0, LISTA);
   const mensajes = results.length
     ? (
         await base(c)

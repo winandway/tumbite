@@ -88,6 +88,20 @@ describe('pideSinIa: la detección, por código', () => {
     'I do not consent to AI',
     'I’d rather you didn’t use my data with AI',
     'Do not use AI with me',
+    'No quiero que mis datos sean usados por una inteligencia artificial',
+    'Solicito que mis datos no sean usados por IA',
+    'No deseo que mis datos sean procesados por IA',
+    'No quiero que mis mensajes sean leídos por una IA',
+    'Pido que mis datos no sean tratados con inteligencia artificial',
+    'Mis datos no deben ser compartidos con una IA',
+    'No autorizo que mis fotos sean enviadas a una inteligencia artificial',
+    'Exijo que mis conversaciones nunca sean analizadas por la IA',
+    'My data must not be used by AI',
+    "I don't want my messages to be processed by AI",
+    'My information should not be shared with artificial intelligence',
+    'I want my data to not be sent to an AI',
+    'My chats should never be read by AI',
+    "I don't want my data being handled by AI",
   ])('pide: «%s»', (t) => expect(pideSinIa(t)).toBe(true));
 
   it.each([
@@ -125,6 +139,14 @@ describe('pideSinIa: la detección, por código', () => {
     'AI is great. Do not send me messages, I already changed my documents',
     'The AI did not read my photo right',
     'Delete my account',
+    'Mis fotos no pudieron ser leídas por la IA',
+    'Mis documentos no han sido revisados por la IA todavía',
+    'Mis datos no son leídos bien por la IA',
+    'No quiero que mi documento sea rechazado por la IA',
+    'My photo could not be read by the AI',
+    'My documents have not been reviewed by the AI yet',
+    'My photo cannot be read by your AI',
+    '¿Mis datos son usados por una IA?',
   ])('no pide: «%s»', (t) => expect(pideSinIa(t)).toBe(false));
 });
 
@@ -599,5 +621,132 @@ describe('la marca es de la persona, no de una sola cuenta', () => {
     await e.m.llamar('POST', `${ruta}/devolver`, { quitarMarca: true }, admin);
     await e.wa(PREGUNTA);
     expect(e.llamadas).toHaveLength(1);
+  });
+});
+
+describe('el pedido vale aunque el mensaje pase el tope del día', () => {
+  const alTope = {
+    'WhatsApp, por número': async (e: Escenario) => {
+      await e.wa('Hola');
+      await e.m.DB.prepare('UPDATE whatsapp_entrantes SET intentos = 100000').run();
+    },
+    'correo, el de todos': async (e: Escenario) => {
+      await e.m.DB.prepare(
+        "INSERT INTO camila_correo_dia (dia, recibidos, atendidos) VALUES (date('now'), 100000, 100000)",
+      ).run();
+    },
+    'correo, por persona': async (e: Escenario, u: { id: string }) => {
+      for (let i = 0; i < 12; i++)
+        await e.m.DB.prepare(
+          "INSERT INTO camila_correos (id, persona_id, message_id, de, asunto, referencias) VALUES (?1, ?2, ?1, 'x', '', '')",
+        )
+          .bind(`tope-${i}`, `p-${u.id}`)
+          .run();
+    },
+  };
+  it.each(Object.keys(alTope) as (keyof typeof alTope)[])('%s', async (cual) => {
+    const e = await escenario();
+    const u = await e.cuenta('cliente', 'Marina Ejemplo');
+    await e.m.DB.prepare('UPDATE camila_personas SET correo = ? WHERE usuario_id = ?')
+      .bind(u.correo, u.id)
+      .run();
+    await alTope[cual](e, u);
+    e.llamadas.length = 0;
+    e.whatsapps.length = 0;
+    const manda = (texto: string) =>
+      cual.startsWith('WhatsApp') ? e.wa(texto) : e.correo(u.correo, texto);
+    await manda(PREGUNTA);
+    expect(soloPersonas(await marca(e, u.id))).toBe(false);
+    await manda(PIDE);
+    await manda(PIDE);
+    expect(soloPersonas(await marca(e, u.id))).toBe(true);
+    const abiertos = await casos(e);
+    expect(abiertos).toHaveLength(1);
+    expect(abiertos[0]).toMatchObject({ motivo: 'solo_personas', estado: 'abierto' });
+    // Insistir no repite nada, y el mensaje sigue sin atenderse: ni IA ni respuesta.
+    expect(String(abiertos[0]!.resumen).match(/Pidió que/g)).toHaveLength(1);
+    expect(e.llamadas).toHaveLength(0);
+    expect(e.whatsapps).toHaveLength(0);
+  });
+
+  it('correo: si lo pide en el asunto, también', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('cliente', 'Marina Ejemplo');
+    await alTope['correo, el de todos'](e);
+    await e.correo(u.correo, 'Gracias por su atención', PIDE);
+    expect(await marcados(e)).toBeGreaterThan(0);
+  });
+});
+
+describe('quitar la marca desde el panel lo deja todo en su sitio', () => {
+  const visita = { 'x-camila-visita': 'v'.repeat(40) };
+  const enWeb = (e: Escenario, texto: string, token?: string) =>
+    e.m.llamar('POST', '/datos/camila/mensaje', { texto, canal: 'web' }, token, {
+      ...visita,
+      ...otraIp(),
+    });
+  const quitar = async (e: Escenario, persona: string) =>
+    e.m.llamar(
+      'POST',
+      `/datos/admin/camila/hilos/${persona}/devolver`,
+      { quitarMarca: true },
+      (await e.m.cuenta('admin')).token,
+    );
+  const anonima = async (e: Escenario) =>
+    (await e.m.DB.prepare(
+      'SELECT id FROM camila_personas WHERE visitante_hash IS NOT NULL',
+    ).first<string>('id'))!;
+
+  it.each(['su cuenta', 'el navegador'])(
+    'desde %s: cierra el caso del pedido y limpia la cuenta y la ficha del navegador',
+    async (desde) => {
+      const e = await escenario();
+      const u = await e.cuenta('cliente', 'Marina Ejemplo');
+      await enWeb(e, PIDE);
+      // El equipo le contesta al visitante marcado: eso no borra a qué cuenta pasa después.
+      await e.m.llamar(
+        'POST',
+        `/datos/admin/camila/hilos/${await anonima(e)}/responder`,
+        { texto: 'Hola, te ayudo yo.' },
+        (await e.m.cuenta('admin')).token,
+      );
+      await enWeb(e, PREGUNTA, u.token);
+      await e.m.llamar(
+        'POST',
+        `/datos/admin/camila/hilos/${await anonima(e)}/responder`,
+        { texto: 'Sigo aquí.' },
+        (await e.m.cuenta('admin')).token,
+      );
+      expect(soloPersonas(await marca(e, u.id))).toBe(true);
+      const r = await quitar(e, desde === 'su cuenta' ? `p-${u.id}` : await anonima(e));
+      expect(r.estado).toBe(200);
+      expect(await marcados(e)).toBe(0);
+      expect((await casos(e)).filter((c) => c.estado === 'abierto')).toEqual([]);
+      expect(e.llamadas).toHaveLength(0);
+      await enWeb(e, PREGUNTA, u.token);
+      await enWeb(e, `${PREGUNTA} Voy a la playa.`);
+      expect(e.llamadas).toHaveLength(2);
+    },
+  );
+
+  it('no cierra un caso suyo de otro tema, ni toca a otra persona', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('cliente', 'Marina Ejemplo');
+    const otra = await e.cuenta('cliente', 'Zoraida Cliente');
+    await e.m.DB.prepare("UPDATE usuarios SET telefono_canonico = '584149999999' WHERE id = ?")
+      .bind(otra.id)
+      .run();
+    await e.m.DB.prepare(
+      "INSERT INTO camila_casos (id, persona_id, resumen, motivo) VALUES ('k-otro', ?, 'Mi pago no llega', 'ayuda')",
+    )
+      .bind(`p-${u.id}`)
+      .run();
+    await e.chat(u.token, PIDE, 'web');
+    await e.chat(otra.token, PIDE, 'web');
+    await quitar(e, `p-${u.id}`);
+    expect(soloPersonas(await marca(e, u.id))).toBe(false);
+    expect(soloPersonas(await marca(e, otra.id))).toBe(true);
+    const abiertos = (await casos(e)).filter((c) => c.estado === 'abierto');
+    expect(abiertos).toHaveLength(2);
   });
 });

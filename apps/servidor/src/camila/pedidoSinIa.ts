@@ -1,10 +1,13 @@
 import type { Env } from '../env';
-import { marcarSoloPersonas, pideSinIa } from './atencionPersonas';
+import {
+  MOTIVO_SOLO_PERSONAS,
+  marcarSoloPersonas,
+  pideSinIa,
+  soloPersonas,
+} from './atencionPersonas';
 import { type Contexto, abrirCaso } from './herramientas';
 import { fichaDeCorreoDicho, leerAjustes, personaDeUsuario, type Persona } from './memoria';
 
-/** El motivo de su caso en la bandeja. Camila no lo cierra ni lo retoma. */
-export const MOTIVO_SOLO_PERSONAS = 'solo_personas';
 export const lineaDelPedido = (texto: string) => `Pidió que no se usen sus datos con IA · ${texto}`;
 
 /**
@@ -54,4 +57,19 @@ export async function atenderPedidoSinIa(
     lineaDelPedido(texto),
   );
   return true;
+}
+
+/**
+ * El pedido vale aunque el mensaje no se atienda por el tope del día (decisión de control): es solo texto, no
+ * gasta IA. A quien ya tiene la marca no se le repite nada, así que insistir no escribe más.
+ */
+export async function pedidoPasadoElTope(
+  env: Env,
+  db: D1Database,
+  texto: string,
+  ficha: () => Promise<Persona>,
+) {
+  if (!pideSinIa(texto)) return;
+  const persona = await ficha();
+  if (!soloPersonas(persona)) await atenderPedidoSinIa(env, db, { persona }, texto);
 }

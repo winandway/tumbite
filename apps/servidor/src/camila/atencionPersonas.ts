@@ -1,4 +1,5 @@
 import { correoCanonico } from '@tumbite/compartido';
+import { MARCADAS_SQL, fichasSql } from '../consultaRevision';
 import { normalizar } from './conocimiento';
 
 /**
@@ -11,78 +12,88 @@ import { normalizar } from './conocimiento';
  * todo lo que ya respeta esa columna (la retoma, la segunda revisión, el silencio de Camila) la respeta.
  */
 export const SIN_FIN = '9999-12-31 23:59:59';
+/** El motivo de su caso en la bandeja. Camila no lo cierra ni lo retoma. */
+export const MOTIVO_SOLO_PERSONAS = 'solo_personas';
 export const soloPersonas = (p: { humano_hasta?: string | null } | null | undefined) =>
   (p?.humano_hasta ?? '') >= '9999';
 /** Lo mismo en SQL, para el alias dado de `camila_personas`. */
 export const soloPersonasSql = (alias: string) => `COALESCE(${alias}.humano_hasta, '') >= '9999'`;
 
-/**
- * Todas las fichas de UNA persona, no solo la de la cuenta con la que escribió: la ficha dada, sus cuentas (la
- * suya, la de su correo confirmado y las que confirmaron su mismo celular) y, de cada una, su ficha del chat, la
- * de su correo confirmado y la de su celular confirmado. ?1 la ficha, ?2 su cuenta, ?3 un correo canónico.
- */
-const FICHAS_DE_LA_PERSONA = `
-  WITH base(id) AS (
-    SELECT ?2 WHERE ?2 <> ''
-    UNION SELECT usuario_id FROM camila_personas WHERE id = ?1 AND usuario_id IS NOT NULL
-    UNION SELECT u.id FROM usuarios u WHERE u.correo_confirmado_en IS NOT NULL AND ?3 <> '' AND u.correo_canonico = ?3
-    UNION SELECT u.id FROM camila_personas f JOIN usuarios u ON u.correo_canonico = f.correo
-           WHERE f.id = ?1 AND u.correo_confirmado_en IS NOT NULL
-  ), cuentas(id) AS (
-    SELECT id FROM base
-    UNION SELECT o.id FROM base b JOIN usuarios u ON u.id = b.id
-            JOIN usuarios o ON o.telefono_canonico IN (u.telefono_canonico, '+' || u.telefono_canonico)
-           WHERE u.telefono_verificado_en IS NOT NULL AND o.telefono_verificado_en IS NOT NULL
-  )
-  SELECT ?1 AS id
-  UNION SELECT p.id FROM cuentas c JOIN camila_personas p ON p.usuario_id = c.id
-  UNION SELECT p.id FROM camila_personas p WHERE ?3 <> '' AND p.correo = ?3
-  UNION SELECT p.id FROM cuentas c JOIN usuarios u ON u.id = c.id JOIN camila_personas p ON p.correo = u.correo_canonico
-         WHERE u.correo_confirmado_en IS NOT NULL
-  UNION SELECT p.id FROM cuentas c JOIN usuarios u ON u.id = c.id
-          JOIN camila_personas p ON p.telefono = '+' || ltrim(u.telefono_canonico, '+')
-         WHERE u.telefono_verificado_en IS NOT NULL`;
 /** Con qué se reconoce a la persona. El correo de un caso sin cuenta entra igual que el de un correo. */
 type Quien = { id?: string; usuario_id: string | null; correo?: string | null };
-const datos = (p: Quien) => [
-  p.id ?? '',
-  p.usuario_id ?? '',
-  p.correo ? correoCanonico(p.correo) : '',
-];
+/** Todas las fichas de cada persona (`fichasSql`), a partir de una lista JSON en ?1. */
+const FICHAS = `WITH ${fichasSql(
+  "SELECT key, json_extract(value, '$.p'), json_extract(value, '$.u'), json_extract(value, '$.c') FROM json_each(?1)",
+)}`;
+const lista = (quienes: Quien[]) =>
+  JSON.stringify(
+    quienes.map((p) => ({
+      p: p.id ?? '',
+      u: p.usuario_id ?? '',
+      c: p.correo ? correoCanonico(p.correo) : '',
+    })),
+  );
 
 export async function marcarSoloPersonas(db: D1Database, p: Quien) {
   await db
     .prepare(
-      `UPDATE camila_personas SET humano_hasta = '${SIN_FIN}', humano_id = NULL, actualizado_en = datetime('now') WHERE id IN (${FICHAS_DE_LA_PERSONA})`,
+      `UPDATE camila_personas SET humano_hasta = '${SIN_FIN}', humano_id = NULL, actualizado_en = datetime('now') WHERE id IN (${FICHAS} SELECT id FROM fichas)`,
     )
-    .bind(...datos(p))
+    .bind(lista([p]))
     .run();
 }
 
-/** La quita el equipo, desde el panel. */
-export async function quitarSoloPersonas(db: D1Database, p: Quien) {
-  await db
-    .prepare(
-      `UPDATE camila_personas SET humano_hasta = NULL, humano_id = NULL WHERE id IN (${FICHAS_DE_LA_PERSONA}) AND ${soloPersonasSql('camila_personas')}`,
-    )
-    .bind(...datos(p))
-    .run();
+/**
+ * La quita el equipo, desde el panel: de todas las fichas de la persona y también de la del navegador donde lo
+ * pidió sin sesión (`humano_id` dice a qué cuenta pasó). En el mismo paso se cierra el caso de su pedido.
+ */
+export async function quitarSoloPersonas(
+  db: D1Database,
+  p: Quien & { humano_id?: string | null },
+  porQuien: string,
+) {
+  const suyas = `${FICHAS} SELECT id FROM fichas UNION SELECT v.id FROM camila_personas v
+     WHERE v.visitante_hash IS NOT NULL AND ${soloPersonasSql('v')} AND v.humano_id IN (SELECT id FROM cuentas)`;
+  const quien = lista([{ ...p, usuario_id: p.usuario_id ?? p.humano_id ?? null }]);
+  await db.batch([
+    db
+      .prepare(
+        `UPDATE camila_casos SET estado = 'cerrado', cerrado_en = datetime('now'), cerrado_por = ?2
+          WHERE estado = 'abierto' AND motivo = '${MOTIVO_SOLO_PERSONAS}' AND persona_id IN (${suyas})`,
+      )
+      .bind(quien, porQuien),
+    db
+      .prepare(
+        `UPDATE camila_personas SET humano_hasta = NULL, humano_id = NULL WHERE ${soloPersonasSql('camila_personas')} AND id IN (${suyas})`,
+      )
+      .bind(quien),
+  ]);
+}
+
+/**
+ * Lo que se le puede dar a una lectura automática (una IA, un guion, una puerta con llave): sin nada de quien
+ * pidió que no se usen sus datos con IA, con cualquiera de sus cuentas o su correo. Una sola lectura.
+ */
+export async function apartarSoloPersonas<T>(
+  db: D1Database,
+  filas: T[],
+  quien: (fila: T) => Quien,
+): Promise<T[]> {
+  if (!filas.length) return filas;
+  const { results } = await db
+    .prepare(`${FICHAS} ${MARCADAS_SQL}`)
+    .bind(lista(filas.map(quien)))
+    .all<{ i: number }>();
+  const fuera = new Set(results.map((r) => Number(r.i)));
+  return filas.filter((_, i) => !fuera.has(i));
 }
 
 /**
  * ¿Esta persona pidió que solo la atiendan personas, con esta cuenta, con otra suya o por correo? Se mira en
  * cada mensaje: la marca vale también en la ficha o la cuenta que nació después de pedirlo. Solo lee.
  */
-export async function pidioSoloPersonas(db: D1Database, p: Quien) {
-  return Boolean(
-    await db
-      .prepare(
-        `SELECT 1 FROM camila_personas p WHERE p.id IN (${FICHAS_DE_LA_PERSONA}) AND ${soloPersonasSql('p')} LIMIT 1`,
-      )
-      .bind(...datos(p))
-      .first(),
-  );
-}
+export const pidioSoloPersonas = async (db: D1Database, p: Quien) =>
+  !(await apartarSoloPersonas(db, [p], (x) => x)).length;
 /** Lo mismo para un ticket: por su cuenta y por su correo (también escrito de otra forma: a.b@ y ab@). */
 export const cuentaSoloPersonas = (
   db: D1Database,
@@ -118,8 +129,13 @@ const USAR =
   'us(?:e|en|es|ar|ando)|utilic(?:e|en|es)|utiliz(?:ar|ando)|proces(?:e|en|es|ar|ando)|analic(?:e|en|es)|analiz(?:ar|ando)|mand(?:e|en|es|ar|ando)|envi(?:e|en|es|ar|ando)|compart(?:a|an|as|ir|iendo)|pas(?:e|en|es|ar|ando)|le(?:a|an|as|er|yendo)|entren(?:e|en|es|ar|ando)|met(?:a|an|as|er|iendo)|pong(?:a|an|as)|poner|sub(?:a|an|as|ir|iendo)|entreg(?:ue|uen|ues|ar)|d(?:e|en|es|ar|ando)|dej(?:e|en|es)|permit(?:a|an|as|ir)|guard(?:e|en|es|ar)|trat(?:e|en|es|ar)|toqu(?:e|en|es)|revis(?:e|en|es|ar)|ve(?:a|an|as)';
 const USE =
   'us(?:e|ed|ing)|process(?:ed|ing)?|send(?:ing)?|sent|shar(?:e|ed|ing)|feed(?:ing)?|analyz(?:e|ed|ing)|train(?:ed|ing)?|run(?:ning)?|read(?:ing)?|pass(?:ed|ing)?|put(?:ting)?|let(?:ting)?|allow(?:ing)?|giv(?:e|ing)|upload(?:ing)?|stor(?:e|ing)|expos(?:e|ing)|submit(?:ting)?|touch(?:ing)?|look(?:ing)?|see(?:ing)?';
+/** Voz pasiva: «no sean usados por IA», "must not be processed by AI". «No pueden ser leídas» es una queja. */
+const HECHO =
+  '(?:usad|utilizad|procesad|analizad|tratad|compartid|enviad|mandad|pasad|leid|entregad|guardad|entrenad|metid|subid|dad|revisad|vist|expuest|puest|manejad)[oa]s?';
+const DONE =
+  '(?:used|processed|sent|shared|analyzed|read|given|passed|fed|put|uploaded|stored|exposed|submitted|treated|handled|seen|reviewed|trained)';
 /** Una orden de no hacerlo: «no usen…», «dejen de usar…», "don't use…", "stop using…" ("I don't use…", no). */
-const UNA_ORDEN = `\\b(?:no|nunca|jamas) (?:me |se |lo |los |la |las |le |les )*(?:${USAR})\\b|\\b(?:dejen|deje|deja|paren|pare|eviten|evita) (?:de )?(?:${USAR})\\b|(?<!\\b(?:i|we|they|you) )\\b(?:do not|don t|dont|didn t|stop|never|quit|to not|not to|avoid) (?:${USE})\\b|\\b(?:rather|prefer)(?: that)? you (?:do not|don t|did not|didn t|not) (?:${USE})\\b`;
+const UNA_ORDEN = `\\b(?:no|nunca|jamas) (?:me |se |lo |los |la |las |le |les )*(?:${USAR})\\b|\\b(?:dejen|deje|deja|paren|pare|eviten|evita) (?:de )?(?:${USAR})\\b|(?<!\\b(?:i|we|they|you) )\\b(?:do not|don t|dont|didn t|stop|never|quit|to not|not to|avoid) (?:${USE})\\b|\\b(?:rather|prefer)(?: that)? you (?:do not|don t|did not|didn t|not) (?:${USE})\\b|\\b(?:no|nunca|jamas) (?:sea|sean|deben? ser|deberian? ser|vayan? a ser) ${HECHO}\\b|\\b(?:must|should|may|shall|to)(?: not| never|n t) be ${DONE}\\b|\\b(?:not|never) (?:to )?be ${DONE}(?= (?:by|with|to|in|into|for) )(?<!\\b(?:can|could|will|would) (?:not|never) be ${DONE})`;
 const ORDEN = new RegExp(UNA_ORDEN);
 /** Una negativa suya: «no quiero que…», «no autorizo…», «me opongo…», "I don't want…", "I object…". */
 const NEGATIVA =
@@ -131,7 +147,7 @@ const NEGATIVA_CERRADA =
 const RETIRO =
   /\b((retiro|revoco|quito|cancelo|anulo|retirar|revocar|quitar|cancelar|retiren|quiten|cancelen) (mi|el|ese) (permiso|consentimiento|autorizacion)|(withdraw|revoke|cancel|remove|withdrawing|revoking) my (permission|consent|authorization))\b/;
 const ALGO_DE_USAR = new RegExp(
-  `\\b(?:${USAR}|${USE}|vaya|vayan|ir|llegue|lleguen|terminen|caigan|tenga|tengan|acceda|go|going|goes|have|having|access|near|en|in|into|to|con|with|sin)\\b`,
+  `\\b(?:${USAR}|${USE}|${HECHO}|${DONE}|vaya|vayan|ir|llegue|lleguen|terminen|caigan|tenga|tengan|acceda|go|going|goes|have|having|access|near|en|in|into|to|con|with|sin)\\b`,
 );
 const DE_LA_IA = `(?:(?:la|una|su|sus|esa|the|your|any|an) )?(?:sistema de |base de )?${IA_ES}`;
 /** Sacarlos de ahí: «borren mis datos de la IA», «mis datos, fuera de la IA», "keep my data out of AI". */
@@ -187,13 +203,13 @@ function ideas(texto: string) {
  * persona» o «no quiero que me conteste un robot» no lo son: eso pide una persona, no que se deje de usar la IA.
  */
 export function pideSinIa(texto: string): boolean {
-  const lista = ideas(texto);
-  return lista.some((entera, i) => {
+  const dichas = ideas(texto);
+  return dichas.some((entera, i) => {
     if (PREGUNTA_SOBRE.test(entera)) return false;
     const orden = ORDEN.exec(entera);
     if (!IA.test(entera))
       return Boolean(
-        orden && SUYO.test(entera) && CON_ESO.test(entera) && i > 0 && IA.test(lista[i - 1]!),
+        orden && SUYO.test(entera) && CON_ESO.test(entera) && i > 0 && IA.test(dichas[i - 1]!),
       );
     if (SALIR.test(entera) || RETIRO.test(entera) || FUERA_DE_LA_IA.test(entera)) return true;
     if (NADA_DE_IA.test(entera) || NO_USEN_IA.test(entera)) return true;

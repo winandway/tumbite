@@ -65,9 +65,10 @@ export async function responderComoEquipo(
     }),
     db
       .prepare(
-        // A quien pidió que solo la atiendan personas no se le acorta: eso lo quita el equipo aparte.
+        // A quien pidió que solo la atiendan personas no se le acorta: eso lo quita el equipo aparte. Ahí
+        // `humano_id` guarda a qué cuenta pasó su pedido, no quién contestó.
         `UPDATE camila_personas SET humano_hasta = CASE WHEN ${soloPersonasSql('camila_personas')} THEN humano_hasta
-           ELSE datetime('now', '+12 hours') END, humano_id = ?, actualizado_en = datetime('now') WHERE id = ?`,
+           ELSE datetime('now', '+12 hours') END, humano_id = CASE WHEN ${soloPersonasSql('camila_personas')} THEN humano_id ELSE ? END, actualizado_en = datetime('now') WHERE id = ?`,
       )
       .bind(autorId, p.id),
   ]);

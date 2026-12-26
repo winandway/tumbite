@@ -102,7 +102,7 @@ const T = {
     soloPersonas: 'Pidió que no se usen sus datos con IA: siempre lo atiende el equipo.',
     quitarMarca: 'Quitar la marca de solo personas',
     quitarMarcaPregunta: (n: string) =>
-      `${n} pidió que no se usen sus datos con IA. Si quitas la marca, Camila vuelve a leer y a contestar lo que escriba. Hazlo solo si te lo pidió.`,
+      `${n} pidió que no se usen sus datos con IA. Si quitas la marca, se quita en todas las cuentas unidas por ese celular, se cierra el caso de su pedido y Camila vuelve a leer y a contestar lo que escriba. Hazlo solo si te lo pidió.`,
     quitarMarcaSi: 'Sí, quitar la marca',
     quitarMarcaNo: 'No, dejarla',
     estaPersona: 'esta persona',
@@ -237,7 +237,7 @@ const T = {
     soloPersonas: 'Asked us not to use their data with AI: the team always answers.',
     quitarMarca: 'Remove the people-only mark',
     quitarMarcaPregunta: (n: string) =>
-      `${n} asked us not to use their data with AI. If you remove the mark, Camila will read and answer what they write again. Do it only if they asked you to.`,
+      `${n} asked us not to use their data with AI. If you remove the mark, it is removed from every account linked by that phone number, the case for their request is closed, and Camila will read and answer what they write again. Do it only if they asked you to.`,
     quitarMarcaSi: 'Yes, remove the mark',
     quitarMarcaNo: 'No, keep it',
     estaPersona: 'this person',

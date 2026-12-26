@@ -551,6 +551,44 @@ describe('C-CAMILA: lo de toda la empresa exige alcance total', () => {
   });
 });
 
+describe('C-CAMILA-SOPORTE-SIN-PERMISO: la marca de «solo personas» respeta la ciudad', () => {
+  it('el equipo de otra ciudad ni la pone ni la quita (404); el de la suya sí', async () => {
+    const m = mundo();
+    const total = await m.cuenta('admin', 'Soporte Total');
+    const { zona, otraZona } = await ciudadA(m, total.token);
+    const aqui = await empleado(m, total.token, ['total'], { alcance: { zonas: [zona] } });
+    const otra = await empleado(m, total.token, ['total'], { alcance: { zonas: [otraZona] } });
+    const persona = (await m.DB.prepare(
+      'SELECT id FROM camila_personas WHERE zona_id = ? AND mensajes > 0 LIMIT 1',
+    )
+      .bind(zona)
+      .first<string>('id'))!;
+    const marcada = async () =>
+      Boolean(
+        await m.DB.prepare("SELECT 1 FROM camila_personas WHERE id = ? AND humano_hasta >= '9999'")
+          .bind(persona)
+          .first(),
+      );
+    const poner = (token: string) =>
+      m.llamar('POST', `/datos/admin/camila/hilos/${persona}/solo-personas`, {}, token);
+    const quitar = (token: string) =>
+      m.llamar(
+        'POST',
+        `/datos/admin/camila/hilos/${persona}/devolver`,
+        { quitarMarca: true },
+        token,
+      );
+    expect((await poner(otra.token)).estado).toBe(404);
+    expect(await marcada()).toBe(false);
+    expect((await poner(aqui.token)).estado).toBe(200);
+    expect(await marcada()).toBe(true);
+    expect((await quitar(otra.token)).estado).toBe(404);
+    expect(await marcada()).toBe(true);
+    expect((await quitar(aqui.token)).estado).toBe(200);
+    expect(await marcada()).toBe(false);
+  });
+});
+
 describe('C-PERMISOS-FINOS: el buscador de arriba', () => {
   it('cada grupo exige su permiso de lectura (no basta monitoreo.buscar)', async () => {
     const m = mundo();

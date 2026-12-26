@@ -151,6 +151,11 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: quien pidió que no se usen sus datos co
       await userEvent.click(boton);
       const posts = () => llamadas.filter((l) => l.ruta.endsWith('/devolver'));
       expect(posts()).toHaveLength(0);
+      expect(screen.getByRole('alert').textContent).toMatch(
+        idioma === 'es'
+          ? /se quita en todas las cuentas unidas por ese celular, se cierra el caso/
+          : /removed from every account linked by that phone number, the case for their request is closed/,
+      );
       await userEvent.click(screen.getByRole('button', { name: si }));
       await waitFor(() => expect(posts()[0]?.cuerpo).toEqual({ quitarMarca: true }));
     },

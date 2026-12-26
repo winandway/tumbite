@@ -12,7 +12,7 @@ import { formatoDeChat } from './camila/formatoChat';
 import { bajarMediaWhatsapp } from './whatsappMedia';
 import { recibirMensaje } from './camila/cerebro';
 import { pideSinIa } from './camila/atencionPersonas';
-import { atenderPedidoSinIa } from './camila/pedidoSinIa';
+import { atenderPedidoSinIa, pedidoPasadoElTope } from './camila/pedidoSinIa';
 import { esRespuestaAutomatica, soloEmojis } from './camila/frecuentes';
 import { cerrarSiEraContestador } from './camila/retomarCasos';
 import { SIN_RESPUESTA, esperarRafaga, llegoOtro } from './camila/rafaga';
@@ -237,6 +237,9 @@ async function uno(env: Env, db: D1Database, m: MensajeMeta): Promise<ResultadoE
     return { wamid, resultado: 'repetido' };
   if (await pasoElTope(db, huella)) {
     console.error('whatsapp: se pasó el tope de mensajes del día; no se procesa');
+    await pedidoPasadoElTope(env, db, textoDe(m, 'es'), () => personaDeTelefono(db, para)).catch(
+      (e: unknown) => guardarError(db, 'WHATSAPP', 'whatsapp/tope', e),
+    );
     return { wamid, resultado: 'tope' };
   }
   try {

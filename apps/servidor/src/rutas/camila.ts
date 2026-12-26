@@ -738,7 +738,7 @@ camila.post('/admin/camila/hilos/:persona/responder', async (c) => {
 
 /** El equipo le devuelve la conversación a Camila. */
 camila.post('/admin/camila/hilos/:persona/devolver', async (c) => {
-  exigir(c, 'admin');
+  const yo = exigir(c, 'admin');
   const p = await personaEnAlcance(c, c.req.param('persona'));
   // C-CAMILA-SOPORTE-SIN-PERMISO: a quien pidió que no se usen sus datos con IA no se le devuelve a Camila con
   // el botón de siempre: hay que quitarle la marca a propósito.
@@ -753,7 +753,7 @@ camila.post('/admin/camila/hilos/:persona/devolver', async (c) => {
         'solo_personas',
         409,
       );
-    await quitarSoloPersonas(base(c), p);
+    await quitarSoloPersonas(base(c), p, yo.id);
     return c.json({ ok: true });
   }
   await base(c)

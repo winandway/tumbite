@@ -24,6 +24,7 @@ import {
   contactoDeReporte,
   limpiarDato,
 } from '../camila/fallos';
+import { apartarSoloPersonas } from '../camila/atencionPersonas';
 import { type Persona, personaPorId } from '../camila/memoria';
 
 /**
@@ -547,13 +548,23 @@ camilaFallos.get('/camila-fallos/casos-flex', limiteIntentosPersistente(30, 60_0
   if (!(await tokenValido(c.env, c.req.header('authorization'))))
     return c.json({ error: 'No autorizado.' }, 401);
   c.header('cache-control', 'private, no-store');
-  const { results } = await base(c)
+  const { results: todos } = await base(c)
     .prepare(
-      `SELECT id, resumen, motivo, creado_en FROM camila_casos
+      `SELECT id, persona_id, resumen, motivo, creado_en FROM camila_casos
         WHERE estado = 'abierto' AND (resumen LIKE '% / Flex · %' OR resumen LIKE 'Flex · %')
-        ORDER BY creado_en DESC LIMIT 50`,
+        ORDER BY creado_en DESC LIMIT 100`,
     )
-    .all<{ id: string; resumen: string; motivo: string; creado_en: string }>();
+    .all<{
+      id: string;
+      persona_id: string;
+      resumen: string;
+      motivo: string;
+      creado_en: string;
+    }>();
+  // Quien lee por aquí es un asistente de IA: sin nada de quien pidió que no se usen sus datos con IA.
+  const results = (
+    await apartarSoloPersonas(base(c), todos, (k) => ({ id: k.persona_id, usuario_id: null }))
+  ).slice(0, 50);
   const sitio = (c.env.SITIO_URL ?? 'https://divoox.com').replace(/\/$/, '');
   return c.json({
     aviso:
@@ -602,43 +613,65 @@ camilaFallos.get('/camila-fallos/reportes', limiteIntentosPersistente(30, 60_000
       primera_vez: string;
       ultima_vez: string;
     }>();
+  // Quien lee por aquí es un asistente de IA: el reporte de quien pidió que no se usen sus datos con IA no sale.
+  const { results: suyos } = await db
+    .prepare(
+      `SELECT DISTINCT fallo_id, persona_id FROM camila_reportes_fallo
+        WHERE estado = 'completo' AND fallo_id IN (SELECT value FROM json_each(?))`,
+    )
+    .bind(JSON.stringify(results.map((f) => f.id)))
+    .all<{ fallo_id: string; persona_id: string }>();
+  const libres = await apartarSoloPersonas(db, suyos, (r) => ({
+    id: r.persona_id,
+    usuario_id: null,
+  }));
+  const conLibres = new Set(libres.map((r) => r.fallo_id));
+  const puedeSalir = new Set(libres.map((r) => r.persona_id));
+  const conApartados = new Set(suyos.filter((r) => !libres.includes(r)).map((r) => r.fallo_id));
+  const entregables = results.filter((f) => conLibres.has(f.id) || !conApartados.has(f.id));
   const fallos = [];
-  for (const f of results) {
+  for (const f of entregables) {
     const ficha = await fichaDeFallo(db, f.id);
     fallos.push({
       codigo: f.codigo,
       tipo: f.tipo,
-      titulo: limpiarDato(f.titulo, 140),
+      // El título son las palabras de quien lo reportó primero: si alguien se apartó, solo dice el tipo.
+      titulo: conApartados.has(f.id)
+        ? (new Map(Object.entries(NOMBRE_TIPO)).get(f.tipo)?.es ?? f.tipo)
+        : limpiarDato(f.titulo, 140),
       personas: f.reportes,
       primeraVez: f.primera_vez,
       ultimaVez: f.ultima_vez,
-      ejemplos: ficha.reportes.slice(0, 5).map((r) => ({
-        inicial: limpiarDato(String(r.inicial), 1000),
-        respuestas: [
-          // El reporte conversado: lo que reunió, sin el nombre ni el contacto.
-          ...[
-            ['que_paso', r.quePaso],
-            ['donde', r.donde],
-            ['lo_que_se_ve_en_la_captura', r.lecturaCaptura],
-            ...(r.extra ? [[r.extra.pregunta, r.extra.respuesta]] : []),
-          ]
-            .filter((x) => x[1])
-            .map((x) => ({ pregunta: String(x[0]), respuesta: limpiarDato(String(x[1]), 1000) })),
-          ...r.preguntas.map((q, i) => ({
-            pregunta: q.clave.startsWith('extra:') ? q.es : q.clave,
-            respuesta: limpiarDato(r.respuestas.at(i) ?? '', 1000),
-          })),
-        ],
-        contexto: contextoParaDesarrollo(r.contexto),
-        tieneCaptura: r.captura,
-        cuando: r.completoEn,
-      })),
+      ejemplos: ficha.reportes
+        .filter((r) => puedeSalir.has(String(r.personaId)))
+        .slice(0, 5)
+        .map((r) => ({
+          inicial: limpiarDato(String(r.inicial), 1000),
+          respuestas: [
+            // El reporte conversado: lo que reunió, sin el nombre ni el contacto.
+            ...[
+              ['que_paso', r.quePaso],
+              ['donde', r.donde],
+              ['lo_que_se_ve_en_la_captura', r.lecturaCaptura],
+              ...(r.extra ? [[r.extra.pregunta, r.extra.respuesta]] : []),
+            ]
+              .filter((x) => x[1])
+              .map((x) => ({ pregunta: String(x[0]), respuesta: limpiarDato(String(x[1]), 1000) })),
+            ...r.preguntas.map((q, i) => ({
+              pregunta: q.clave.startsWith('extra:') ? q.es : q.clave,
+              respuesta: limpiarDato(r.respuestas.at(i) ?? '', 1000),
+            })),
+          ],
+          contexto: contextoParaDesarrollo(r.contexto),
+          tieneCaptura: r.captura,
+          cuando: r.completoEn,
+        })),
     });
   }
-  if (c.req.query('marcar') === '1' && results.length)
+  if (c.req.query('marcar') === '1' && entregables.length)
     // Se marca el número que se LEYÓ de cada fallo, no el de ahora.
     await db.batch(
-      results.map((f) =>
+      entregables.map((f) =>
         db
           .prepare('UPDATE camila_fallos SET entregados = MAX(entregados, ?) WHERE id = ?')
           .bind(f.reportes, f.id),
