@@ -167,7 +167,9 @@ lugares.get('/lugares/sugerencias', async (c) => {
               secundario: sinPlusCode(x.structuredFormat.secondaryText?.text ?? ''),
             }
           : {}),
-        ...(typeof x.distanceMeters === 'number' ? { distanciaM: x.distanceMeters } : {}),
+        ...(typeof x.distanceMeters === 'number'
+          ? { distanciaM: x.distanceMeters, paisPersona: ciudad?.pais ?? deLaConexion }
+          : {}),
       })),
     ],
   });

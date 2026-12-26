@@ -103,6 +103,7 @@ import {
   MINUTOS_CONECTADO_SIN_UBICACION,
 } from '../conectadosReales';
 import { desconexionAjena, etiquetarDesconexion } from '../historialConexion';
+import { anotarIntentoRechazado, conMotivo } from '../conexionIntentos';
 import { desconectarSinRespuesta } from '../ofertasSinRespuesta';
 import { revisarRecibosAvisos } from '../recibosAvisos';
 import { avisoInstaladorViejo } from '../instaladorViejo';
@@ -1912,7 +1913,10 @@ operacion.post('/repartidor/conectar', async (c) => {
   // Solo después de pasar todas las puertas: si una frena, no se escribe nada.
   // C-FOTO-CARA-A-LA-VISTA: un «no» al conectarse deja su hito (una vez por motivo y cuenta).
   const r = await conectarRepartidor(c, u, db, d).catch(async (e: unknown) => {
-    throw d.conectado ? await anotarRechazoConectar(db, u.id, e, origenDePeticion(c.req)) : e;
+    if (!d.conectado) throw e;
+    // C-CONEXION-INTENTOS: cada «no» queda con su motivo y su hora (el hito es solo la primera vez).
+    await anotarIntentoRechazado(db, u.id, e, origenDePeticion(c.req));
+    throw await anotarRechazoConectar(db, u.id, e, origenDePeticion(c.req));
   });
   // C-CONECTAR-TODO (Richard, 17 dic 2026): al conectarse, el conductor queda en TODOS los servicios
   // para los que está habilitado (lo que apagó a mano en la conexión anterior no cuenta). Es solo
@@ -2128,7 +2132,14 @@ export async function conectarRepartidor(
       seguroPoliza: p?.seguro_poliza,
       seguroVence: p?.seguro_vence,
     });
-    if (falta) throw new ErrorDatos(TEXTO_PAPEL.get(falta) ?? '', 'papeles', 409);
+    if (falta)
+      throw conMotivo(
+        new ErrorDatos(TEXTO_PAPEL.get(falta) ?? '', 'papeles', 409),
+        falta === 'licencia_vencida' || falta === 'seguro_vencido'
+          ? 'documento_vencido'
+          : 'documento_pendiente',
+        falta,
+      );
   }
   // C-DESPACHO-CATALOGO (NXT-6): en una zona con el despacho por catálogo encendido, se dice al
   // conectarse por qué no le llegarían pedidos de Comida (como DoorDash: sin activar, no se reparte).
@@ -4065,9 +4076,7 @@ operacion.post('/repartidor/pedidos/:id/entregado', async (c) => {
  * repartidor haya abierto la app. Sin secreto configurado, la ruta no existe para nadie.
  */
 operacion.post('/reloj', async (c) => {
-  const secreto = c.env.RELOJ_SECRETO;
-  const dado = c.req.header('x-reloj-secreto') ?? '';
-  if (!secreto || dado.length !== secreto.length || !(await igualesSeguro(dado, secreto)))
+  if (!(await traeSecretoReloj(c.req.header('x-reloj-secreto'), c.env.RELOJ_SECRETO)))
     throw new ErrorDatos('No encontrado.', undefined, 404);
   if (relojEnPausa(c.req.url)) return c.json({ ok: true, pausado: true });
   // C-ESTADO-MEDIDO: el reloj de producción (desde fuera) trae lo que vieron sus sondas de la web.
@@ -5299,6 +5308,18 @@ export function pesadasDeLaVuelta(
       .filter(([, [ms, filas]]) => ms >= PESADA_MS || filas >= PESADA_FILAS)
       .sort((a, b) => b[1][0] - a[1][0]),
   );
+}
+
+/**
+ * ¿La petición trae el secreto del reloj? En tiempo constante; sin secreto configurado, nunca. Lo usan
+ * /datos/reloj y el detalle interno de /datos/salud (C-SALUD-CAUSA-CON-SECRETO).
+ */
+export async function traeSecretoReloj(
+  dado: string | undefined,
+  secreto: string | undefined,
+): Promise<boolean> {
+  if (!secreto || !dado || dado.length !== secreto.length) return false;
+  return igualesSeguro(dado, secreto);
 }
 
 async function igualesSeguro(a: string, b: string): Promise<boolean> {

@@ -11132,6 +11132,9 @@ a.enlace-boton:visited,
 .historial-desconexion.fuera .historial-desconexion-que > strong {
   color: #c20a1a;
 }
+.historial-desconexion.dentro .historial-desconexion-que > strong {
+  color: #0d7a3a;
+}
 @media (max-width: 640px) {
   .historial-desconexion {
     grid-template-columns: 1fr;

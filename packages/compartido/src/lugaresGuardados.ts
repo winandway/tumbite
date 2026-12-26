@@ -7,6 +7,7 @@
  * - «¿A dónde vas?» con la casilla vacía: Recientes ordenados por lo que la persona suele pedir a esa
  *   hora y ese día (código, sin IA). Con texto: Resultados del mapa por cercanía.
  */
+import { usaMillas } from './distancia';
 import type { Idioma } from './idiomas';
 import { sinPlusCode } from './puntoExacto';
 
@@ -232,9 +233,17 @@ export function ordenarResultados<T extends { distanciaM?: number | null }>(list
     .map((a) => a.x);
 }
 
-/** «0,6 km» en español; «1.0 mi» en inglés (EE. UU.). Más de 10, sin decimales. */
-export function textoDistanciaLugar(metros: number, idioma: Idioma): string {
-  const n = idioma === 'en' ? metros / 1609.344 : metros / 1000;
+/**
+ * «0,6 km» o, en EE. UU., «1.0 mi». Más de 10, sin decimales. La unidad la decide el país de la persona,
+ * no el idioma (C-DISTANCIA-POR-PAIS): hay que pasarlo siempre.
+ */
+export function textoDistanciaLugar(
+  metros: number,
+  idioma: Idioma,
+  pais: string | null | undefined,
+): string {
+  const millas = usaMillas(pais, idioma);
+  const n = millas ? metros / 1609.344 : metros / 1000;
   const txt = n >= 10 ? String(Math.round(n)) : n.toFixed(1);
-  return `${idioma === 'en' ? txt : txt.replace('.', ',')} ${idioma === 'en' ? 'mi' : 'km'}`;
+  return `${millas || idioma === 'en' ? txt : txt.replace('.', ',')} ${millas ? 'mi' : 'km'}`;
 }

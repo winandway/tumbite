@@ -160,7 +160,8 @@ test('«Llegué» lejos: Driver pregunta y el pasajero no ve «llegó» ni la es
     }),
   );
   await deslizar(pd, 'viaje-llegue');
-  expect(await mensaje).toMatch(/Estás a \d+ m del punto\. ¿Llegaste\?/);
+  // El viaje es en Miami: la distancia sale en la unidad del PAÍS (C-DISTANCIA-POR-PAIS), pies o millas.
+  expect(await mensaje).toMatch(/Estás a (\d+ ft|\d+\.\d mi) del punto\. ¿Llegaste\?/);
   await expect
     .poll(() => sql(`SELECT estado FROM viajes WHERE operacion_id = '${op}'`)[0]?.estado, {
       timeout: 30_000,
@@ -191,7 +192,7 @@ test('«Llegué» lejos: Driver pregunta y el pasajero no ve «llegó» ni la es
     await expect(pp.getByTestId('viaje-estado-conductor_llego')).toHaveText(
       idioma === 'es' ? 'Tu conductor dice que llegó' : 'Your driver says they arrived',
     );
-    await expect(lejos).toContainText(/\d+ m/);
+    await expect(lejos).toContainText(/\d+ ft|\d+\.\d mi/);
     await pp.screenshot({ path: join(CAPTURAS, `llegue-lejos-pasajero-${idioma}.png`) });
     if (idioma === 'es') {
       await pp.getByTestId('viaje-ya-lo-veo').click();

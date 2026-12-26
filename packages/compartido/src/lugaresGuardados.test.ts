@@ -161,10 +161,10 @@ describe('Resultados por cercanía', () => {
     expect(r.map((x) => x.id)).toEqual(['c', 'a', 'b']);
   });
 
-  it('la distancia en km en español y en millas en inglés', () => {
-    expect(textoDistanciaLugar(600, 'es')).toBe('0,6 km');
-    expect(textoDistanciaLugar(1609, 'en')).toBe('1.0 mi');
-    expect(textoDistanciaLugar(22_000, 'en')).toBe('14 mi');
+  it('la distancia en km o en millas según el país', () => {
+    expect(textoDistanciaLugar(600, 'es', 'VE')).toBe('0,6 km');
+    expect(textoDistanciaLugar(1609, 'en', 'US')).toBe('1.0 mi');
+    expect(textoDistanciaLugar(22_000, 'en', 'US')).toBe('14 mi');
   });
 });
 

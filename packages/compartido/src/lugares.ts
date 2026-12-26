@@ -15,6 +15,8 @@ export type SugerenciaDireccion = {
   principal?: string;
   secundario?: string;
   distanciaM?: number;
+  /** C-DISTANCIA-POR-PAIS: el país donde está la persona, que decide millas o kilómetros. */
+  paisPersona?: string | null;
 };
 /** C-SIN-PLUS-CODE: una sugerencia para mostrar, sin plus codes en ninguna de sus partes. */
 export function limpiarSugerencia(x: SugerenciaDireccion): SugerenciaDireccion {

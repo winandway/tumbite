@@ -73,6 +73,8 @@ describe('C-VIAJE-SIN-PIN en la app del pasajero', () => {
     expect(fija).toBeGreaterThan(ride.indexOf('<Encabezado'));
     expect(fija).toBeLessThan(ride.indexOf('<ScrollView\n'));
     expect(pantalla).toContain('visible={mapaGrande && !viaje.confirmarViaje}');
+    // Y al contestar no se vuelve a abrir solo: la pregunta lo cierra, no solo lo esconde.
+    expect(pantalla).toContain('if (viaje.confirmarViaje && mapaGrande) setMapaGrande(false);');
     expect(textos).toContain("vasEnElViaje: '¿Ya vas en el viaje?'");
     expect(textos).toContain("vasEnElViaje: 'Are you on the ride?'");
     expect(textos).toContain("vasEnElViajeSi: 'Sí, voy en el viaje'");

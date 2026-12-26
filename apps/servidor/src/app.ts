@@ -80,7 +80,7 @@ import { repararCuentasDePaisUnaVez } from './reparacionPais';
 import { catalogo } from './rutas/catalogo';
 import { dinero } from './rutas/dinero';
 import { pedidos } from './rutas/pedidos';
-import { TAREAS_RELOJ, operacion } from './rutas/operacion';
+import { TAREAS_RELOJ, operacion, traeSecretoReloj } from './rutas/operacion';
 import { regalos } from './rutas/regalos';
 import { altaEquipo } from './rutas/altaEquipo';
 import { ciudadPiloto } from './rutas/ciudadPiloto';
@@ -101,6 +101,7 @@ import { timbreBienvenidaRutas } from './rutas/timbreBienvenida';
 import { cuentasTrabadasRutas } from './rutas/cuentasTrabadas';
 import { reservasColgadasRutas } from './rutas/reservasColgadas';
 import { saludReservasColgadas } from './reservasColgadas';
+import { causasDeSalud } from './saludCausas';
 import { rutasCampana } from './campana';
 import { turnos } from './rutas/turnos';
 import { grupos } from './rutas/grupos';
@@ -164,10 +165,17 @@ import { repartidorGrandes } from './rutas/repartidorGrandes';
 import { perfilConductor } from './rutas/perfilConductor';
 import { interno, saludTiempoReal } from './rutas/interno';
 import { mudanza } from './rutas/mudanza';
-import { edadInstanciaMs, relojEnPausa, saludReloj, saludRelojHorarias } from './reloj';
+import {
+  edadInstanciaMs,
+  relojEnPausa,
+  saludReloj,
+  saludRelojHorarias,
+  tareasHorariasAtrasadas,
+} from './reloj';
 import { alertarCanario } from './canario';
 import { saludCapacidad } from './medidorBases';
 import { contadorDesconexiones } from './historialConexion';
+import { anotarCorteDeVersion } from './conexionIntentos';
 import { contadorRecargas } from './recargasPagoMovil';
 import { versionMinimaApp } from './versionApp';
 import { compuertaInstaladorViejo } from './instaladorViejo';
@@ -612,6 +620,8 @@ app.use('/datos/docs/busqueda-sin-resultado', limiteIntentos(10, 60_000));
 app.use('/datos/pedidos/:id/pago-comida', limiteIntentos(20, 60_000));
 app.use('/datos/restaurante/cuenta-cobro', limiteIntentos(20, 60_000));
 app.use('/datos/restaurante/saldo/recargas', limiteIntentos(20, 60_000));
+// C-CONEXION-INTENTOS: si una de las dos compuertas de versión corta a quien quiso conectarse, queda anotado.
+app.use('/datos/*', anotarCorteDeVersion);
 // F16: una app vieja recibe 426 «actualiza» en toda la API (lo público y la web no se tocan).
 app.use('/datos/*', (c, next) =>
   ['/datos/publico', '/datos/version', '/datos/salud', '/datos/whatsapp/aviso'].includes(c.req.path)
@@ -678,6 +688,19 @@ const arranqueDriver = (c: Ctx) => {
 app.get('/datos/conductor/arranque', arranqueDriver);
 app.use('/datos/driver/*', frenoConductor);
 app.get('/datos/driver/arranque', arranqueDriver);
+
+/**
+ * Las tareas que mira la pieza `relojHorarias`. C-RELOJ-FONDO: el trabajo de fondo cuenta como de cada
+ * hora: en rojo si pasa más de una hora sin tener turno (no se queda sin correr en silencio).
+ */
+const tareasHorarias = () =>
+  TAREAS_RELOJ.flatMap((t) =>
+    t.cada
+      ? [{ nombre: t.nombre, cada: t.cada }]
+      : t.fondo
+        ? [{ nombre: t.nombre, cada: 'hora' as const }]
+        : [],
+  );
 
 /**
  * Canario de salud. Cada pieza dice ok / error / pendiente. Nada falla en silencio:
@@ -965,15 +988,7 @@ app.get('/datos/salud', async (c) => {
   else if (c.env.DB)
     piezas.relojHorarias = await saludRelojHorarias(
       c.env.DB,
-      // C-RELOJ-FONDO: el trabajo de fondo cuenta como de cada hora: en rojo si pasa más de una hora
-      // sin tener turno (no se queda sin correr en silencio).
-      TAREAS_RELOJ.flatMap((t) =>
-        t.cada
-          ? [{ nombre: t.nombre, cada: t.cada }]
-          : t.fondo
-            ? [{ nombre: t.nombre, cada: 'hora' as const }]
-            : [],
-      ),
+      tareasHorarias(),
       new Date(),
       // C-SEMAFORO-TAREA-NUEVA: una tarea nueva sin marca no es error en los primeros minutos de la versión.
       edadInstanciaMs(),
@@ -1154,6 +1169,24 @@ app.get('/datos/salud', async (c) => {
   const algunError = Object.entries(piezas).some(
     ([k, v]) => v === 'error' && !PIEZAS_DE_OPERACION.has(k),
   );
+  // C-SEMAFORO-DICE-LA-CAUSA (26 dic 2026): cuál es el dato que puso la pieza en rojo. En verde no
+  // hace ninguna consulta. C-SALUD-CAUSA-CON-SECRETO: son datos internos; solo se buscan y se dicen con
+  // el secreto del reloj (lo manda el semáforo). La respuesta pública no cambia.
+  const conCausa = await traeSecretoReloj(c.req.header('x-reloj-secreto'), c.env.RELOJ_SECRETO);
+  if (conCausa) c.header('Cache-Control', 'no-store');
+  const causas =
+    conCausa && c.env.DB
+      ? await causasDeSalud(c.env.DB, piezas, presentes, {
+          relojHorarias: async (db) => ({
+            tareasSinCorrer: await tareasHorariasAtrasadas(
+              db,
+              tareasHorarias(),
+              new Date(),
+              edadInstanciaMs(),
+            ),
+          }),
+        })
+      : {};
   // F11: un correo al equipo cuando una pieza pasa a rojo y otro cuando se recupera. La capacidad no:
   // la decide y la avisa el medidor en su vuelta (C-MEDIDOR-BASES); aquí solo se muestra, sin escribir.
   if (c.env.DB)
@@ -1205,6 +1238,7 @@ app.get('/datos/salud', async (c) => {
       // C-SEMAFORO-DICE-LA-CAUSA (3 dic 2026): con una pieza en rojo, el POR QUÉ (nombres de columnas
       // del esquema público y conteos; nada de personas ni secretos). Antes el semáforo veía un 503 mudo.
       detalles: {
+        ...causas,
         ...(piezas.esquema === 'error'
           ? {
               esquema: {

@@ -37,6 +37,14 @@ describe('C-OFERTA-EN-MILLAS: en Driver la distancia va por país, nunca por idi
     expect(inicio).toContain('<MisViajesConductor pais={paisDelCodigoZona(estado?.zonaId)} />');
   });
 
+  it('«Llegué» lejos y la pregunta de iniciar lejos hablan la unidad del país (26 dic 2026)', () => {
+    const viaje = leer('viajes/ViajeActivo.tsx');
+    expect(viaje.match(/textoDistanciaLlegada\(llegueLejosM, idioma, pais\)/g)).toHaveLength(2);
+    expect(viaje).toContain('t.confirmarLejos(umbralInicioLejos(idiomaCorto, pais))');
+    const textos = leer('viajes/textos.ts');
+    expect(textos).not.toMatch(/más de 1 km|more than 1 km/);
+  });
+
   it('ningún archivo de Driver convierte a millas sin preguntar por el país', () => {
     const archivos: string[] = [];
     const andar = (dir: string) => {
