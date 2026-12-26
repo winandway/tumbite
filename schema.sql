@@ -105,7 +105,10 @@ CREATE TABLE IF NOT EXISTS versiones_app (
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
   -- C-MINIMA-CON-AVISO (25 dic 2026): la versión a la que subirá la mínima y desde cuándo puede subir.
   pendiente TEXT,
-  pendiente_desde TEXT
+  pendiente_desde TEXT,
+  -- C-ACTUALIZAR-COMO-LOS-GRANDES (26 dic 2026): la versión por debajo de la que Driver no recibe nada
+  -- nuevo aunque esté conectado. Solo la pone el equipo a mano; el reloj nunca la toca. También en COLUMNAS.
+  minima_critica TEXT
 );
 
 -- C-ANUNCIOS-CON-TOPE (16 dic 2026, Richard): el estado de cada anuncio interno (el catálogo vive en

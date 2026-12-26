@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-object-injection -- las claves son países (dos letras validadas con zod) y pasos de listas propias */
-import { momentoEn } from '@tumbite/compartido';
+import { momentoEn, versionMenor } from '@tumbite/compartido';
 import { z } from 'zod';
 import type { Env } from './env';
 import { nuevoId } from './cripto';
@@ -8,7 +8,8 @@ import { guardarError } from './errores';
 import { ZONA_REVISION_TIENDAS } from './panicoZona';
 import { type Activacion, barraActivacion } from './activacion';
 import { telefonoE164 } from './sms';
-import { esMenor, minimoParaPlataforma, minimosDe } from './versionApp';
+import { situacionConductor } from './appVieja';
+import { versionesDe } from './rutas/versionesApp';
 import { proveedorWhatsapp, whatsappConfigurado } from './whatsapp';
 import {
   type DefinicionPlantillaFalta,
@@ -465,10 +466,21 @@ export function faltaDeBarra(
   return r;
 }
 
-/** ¿Su última entrada fue con un Driver más viejo que el mínimo (APP_VERSION_MINIMA)? */
+/** ¿Hay alguna mínima de Driver puesta, en Configuración o en la variable? */
+export async function hayMinimaDriver(env: Env, db: D1Database): Promise<boolean> {
+  const [android, ios] = await Promise.all([
+    versionesDe(db, env, 'repartidor', 'android'),
+    versionesDe(db, env, 'repartidor', 'ios'),
+  ]);
+  return Boolean(android.minima || ios.minima);
+}
+
+/**
+ * ¿Su versión de Driver lo está frenando? Su última entrada fue con una más vieja que la mínima vigente
+ * (la de Configuración o la de APP_VERSION_MINIMA). C-ACTUALIZAR-COMO-LOS-GRANDES: a quien lleva un viaje
+ * o pedido nunca se le dice; a un conectado, solo si la mínima es crítica (la de rutina no le quita nada).
+ */
 export async function appVieja(env: Env, db: D1Database, id: string): Promise<boolean> {
-  const minimos = minimosDe(env.APP_VERSION_MINIMA);
-  if (!minimos.size) return false;
   const f = await db
     .prepare(
       `SELECT version, plataforma FROM rastro_cuenta WHERE usuario_id = ? AND app = 'repartidor' AND version IS NOT NULL
@@ -477,11 +489,14 @@ export async function appVieja(env: Env, db: D1Database, id: string): Promise<bo
     )
     .bind(id)
     .first<{ version: string; plataforma: string | null }>();
+  const version = /^\d+\.\d+\.\d+/.exec(f?.version ?? '')?.[0];
+  if (!version) return false;
   // C-VERSION-MINIMA-POR-PLATAFORMA: el mínimo de Android no cuenta para quien entró con un iPhone.
-  const minimo = minimoParaPlataforma(minimos, 'repartidor', f?.plataforma ?? null);
-  if (!minimo) return false;
-  const m = /^(\d+)\.(\d+)\.(\d+)/.exec(f?.version ?? '');
-  return m ? esMenor([Number(m[1]), Number(m[2]), Number(m[3])], minimo) : false;
+  const v = await versionesDe(db, env, 'repartidor', f?.plataforma ?? null);
+  if (!versionMenor(version, v.minima)) return false;
+  const s = await situacionConductor(db, id);
+  if (s.trabajando) return false;
+  return !s.conectado || versionMenor(version, v.critica);
 }
 
 // ───────────────────────── Consentimiento, historial y presupuesto ─────────────────────────

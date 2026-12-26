@@ -23,7 +23,7 @@ import { nuevoId } from './cripto';
 import type { Env } from './env';
 import { notificar } from './notificaciones';
 import { leerAjustesTrabadas } from './trabadasAjustes';
-import { appVieja, consentimientos } from './whatsappFalta';
+import { appVieja, consentimientos, hayMinimaDriver } from './whatsappFalta';
 import { AVISO, type NombreAviso, plantillaAviso, textoAviso } from './whatsappPlantillasAvisos';
 
 /**
@@ -380,6 +380,8 @@ export async function seguirTrabadas(
   // Dos avisos y sigue igual un día después: a una persona.
   for (const c of pendientes.filter((x) => x.avisos >= MAX_AVISOS_TRABADA))
     await aPersona(c, 'sin_cambio');
+  // C-ACTUALIZAR-COMO-LOS-GRANDES: la mínima de Configuración cuenta igual que la variable.
+  const conMinima = pendientes.length > 0 && (await hayMinimaDriver(env, db));
   const candidatos: Seguimiento[] = [];
   for (const c of pendientes) {
     if (c.avisos >= MAX_AVISOS_TRABADA) continue;
@@ -389,7 +391,7 @@ export async function seguirTrabadas(
       continue;
     }
     if (!motivos.includes('sin_avisos') && !motivos.includes('ofertas_sin_respuesta')) continue;
-    if (!env.APP_VERSION_MINIMA && !motivos.includes('sin_avisos')) {
+    if (!conMinima && !motivos.includes('sin_avisos')) {
       if (horasDesde(c.abierto_en, ahora) >= 48) await aPersona(c, 'sin_cambio');
       continue;
     }

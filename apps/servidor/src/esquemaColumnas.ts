@@ -70,7 +70,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "actualizado_por",
     "actualizado_en",
     "pendiente",
-    "pendiente_desde"
+    "pendiente_desde",
+    "minima_critica"
   ],
   "anuncios_estado": [
     "id",

@@ -185,6 +185,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/versiones-app': 'config.editar',
   // C-MINIMA-CON-AVISO: «Volver al automático» (le devuelve la versión mínima al reloj).
   'POST /admin/versiones-app/automatico': 'config.editar',
+  // C-ACTUALIZAR-COMO-LOS-GRANDES: quitar la marca de «Crítica» sin cambiar ninguna versión.
+  'POST /admin/versiones-app/quitar-critica': 'config.editar',
   // C-ANUNCIOS-CON-TOPE: el interruptor de los anuncios internos (Configuración).
   'GET /admin/anuncios-internos': 'config.ver',
   'PUT /admin/anuncios-internos/:id': 'config.editar',
@@ -1066,6 +1068,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/versiones-app': CONFIG,
   'PUT /admin/versiones-app': CONFIG,
   'POST /admin/versiones-app/automatico': CONFIG,
+  'POST /admin/versiones-app/quitar-critica': CONFIG,
   'GET /admin/anuncios-internos': CONFIG,
   'PUT /admin/anuncios-internos/:id': CONFIG,
   'GET /admin/estados-pausa': CONFIG,

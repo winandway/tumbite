@@ -1,7 +1,7 @@
 import { despacharRevisiones } from '../segundaRevision';
 import { anotarVisita } from '../visitasConductor';
 import { revisarCamisaAprobadas } from '../fotoCamisa';
-import { appDebajoDeMinima, conductoresConAppVieja, mensajeAppVieja } from '../appVieja';
+import { conductoresConAppVieja, debeActualizarParaConectarse, mensajeAppVieja } from '../appVieja';
 import { plataformaDeCabeceraApp } from '../versionApp';
 import { PRESUPUESTO_RETOMA, retomarCasosDeCamila } from '../camila/retomarCasos';
 import { comisionDelComercio } from '../comisionComercio';
@@ -2002,7 +2002,12 @@ export async function conectarRepartidor(
     throw new ErrorDatos('Actualiza tu ubicación para conectarte.', 'ubicacion', 409);
   // C-ACTUALIZAR-OBLIGATORIO (16 dic 2026): una Driver por debajo de la mínima de Configuración no
   // se conecta (desconectarse sí, siempre). Lo que ya lleva en curso no se toca.
-  if (d.conectado && (await appDebajoDeMinima(db, c.env, c.req.header('x-tumbite-app'))))
+  // C-ACTUALIZAR-COMO-LOS-GRANDES (26 dic 2026): solo en la puerta. Ya conectado o con trabajo, una
+  // mínima de rutina no le responde 426 (reintentar o encender otro servicio); la crítica, sí.
+  if (
+    d.conectado &&
+    (await debeActualizarParaConectarse(db, c.env, c.req.header('x-tumbite-app'), u.id))
+  )
     throw new ErrorDatos(
       mensajeAppVieja(plataformaDeCabeceraApp(c.req.header('x-tumbite-app'))),
       'version',
@@ -2854,7 +2859,7 @@ export async function repartirOfertas(
   // C-MODO-DESTINO: quien tiene el modo encendido solo recibe entregas que lo acercan a su destino.
   const destinos = await destinosActivos(db);
   const prioridadNivel = (await leerAjustes(db)).prioridadDespacho;
-  // C-ACTUALIZAR-OBLIGATORIO: a una Driver por debajo de la mínima no le llega nada nuevo.
+  // C-ACTUALIZAR-COMO-LOS-GRANDES: solo por debajo de la mínima CRÍTICA no le llega nada nuevo.
   const appVieja = await conductoresConAppVieja(db, env ?? {});
   const ocupados = new Set<string>(appVieja);
   const zonasCatalogo = await zonasDespachoCatalogo(db);

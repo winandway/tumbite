@@ -1,7 +1,8 @@
-import { versionMenor } from '@tumbite/compartido';
+import { type AppConVersion, versionMenor } from '@tumbite/compartido';
 import type { Env } from './env';
 import { ErrorDatos } from './validar';
-import { versionesDe } from './rutas/versionesApp';
+import { SEGUNDOS_OFERTA_COMIDA } from './ofertaNoDisponible';
+import { trabajoEnCursoDe, versionesDe } from './rutas/versionesApp';
 import { leerCabeceraApp, plataformaDeCabeceraApp } from './versionApp';
 
 /**
@@ -13,6 +14,12 @@ import { leerCabeceraApp, plataformaDeCabeceraApp } from './versionApp';
  *  - lo que ya lleva (un viaje, un pedido, una ruta Flex) sigue igual hasta terminar: ninguna ruta
  *    del viaje en curso se toca.
  * Sin mínima puesta, nada cambia. Una versión que no se entiende nunca frena a nadie.
+ *
+ * C-ACTUALIZAR-COMO-LOS-GRANDES (26 dic 2026, Richard por Gerencia): hay dos clases de mínima.
+ *  - RUTINA (la que sube el reloj, y la variable APP_VERSION_MINIMA): se exige solo en la puerta, al
+ *    conectarse estando desconectado y sin trabajo. A un conectado nunca se le quitan las ofertas.
+ *  - CRÍTICA (`versiones_app.minima_critica`, solo a mano): no recibe nada nuevo ni se conecta, aunque
+ *    ya estuviera conectado; termina lo que lleva hasta el cobro.
  */
 
 /** En inglés está en mensajesEn.ts (C-INGLES-PRINCIPAL). */
@@ -40,12 +47,14 @@ export async function appDebajoDeMinima(
   env: Pick<Env, 'APP_VERSION_MINIMA'>,
   cabecera: string | undefined,
   app: 'repartidor' | 'cliente' = 'repartidor',
+  clase: 'minima' | 'critica' = 'minima',
 ): Promise<string | null> {
   const cab = leerCabeceraApp(cabecera);
   if (!cab || cab.app !== app) return null;
   if (plataformaDeCabeceraApp(cabecera) === 'web') return null;
   // C-VERSION-MINIMA-POR-PLATAFORMA: el mínimo de Android no corta al iPhone.
-  const { minima } = await versionesDe(db, env, app, plataformaDeCabeceraApp(cabecera));
+  const v = await versionesDe(db, env, app, plataformaDeCabeceraApp(cabecera));
+  const minima = clase === 'critica' ? v.critica : v.minima;
   if (!minima) return null;
   return versionMenor(cab.version.join('.'), minima) ? minima : null;
 }
@@ -99,8 +108,10 @@ export async function anotarVersionAlPedir(
 }
 
 /**
- * Los conductores cuya Driver más nueva (entre sus teléfonos activos) está por debajo de la mínima:
- * el despacho no les ofrece nada nuevo. Sin mínima, un conjunto vacío y ninguna lectura más.
+ * Los conductores cuya Driver más nueva (entre sus teléfonos activos) está por debajo de la mínima
+ * CRÍTICA: el despacho no les ofrece nada nuevo. La mínima de rutina no saca a nadie del reparto
+ * (C-ACTUALIZAR-COMO-LOS-GRANDES: la noche del 25 de diciembre 21 de 22 conectados se quedaron sin
+ * ofertas por ella). Sin crítica, un conjunto vacío y ninguna lectura más.
  * Quien no tiene versión conocida no entra (nunca se frena a nadie por un dato que falta).
  */
 export async function conductoresConAppVieja(
@@ -114,7 +125,7 @@ export async function conductoresConAppVieja(
     versionesDe(db, env, 'repartidor', 'android'),
     versionesDe(db, env, 'repartidor', 'ios'),
   ]);
-  if (!android.minima && !ios.minima) return viejos;
+  if (!android.critica && !ios.critica) return viejos;
   const { results } = await db
     .prepare(
       `SELECT usuario_id, version, plataforma FROM dispositivos
@@ -126,26 +137,68 @@ export async function conductoresConAppVieja(
   for (const r of results) {
     conocidos.add(r.usuario_id);
     const minima =
-      r.plataforma === 'ios' ? ios.minima : r.plataforma === 'web' ? null : android.minima;
+      r.plataforma === 'ios' ? ios.critica : r.plataforma === 'web' ? null : android.critica;
     if (!minima || !versionMenor(r.version, minima)) alDia.add(r.usuario_id);
   }
   for (const id of conocidos) if (!alDia.has(id)) viejos.add(id);
   return viejos;
 }
 
+export type SituacionConductor = { trabajando: boolean; conectado: boolean };
+
 /**
- * ¿Tiene trabajo en curso? Un pedido aceptado y sin entregar, un viaje o envío (C-UN-VIAJE-UN-CONDUCTOR)
- * o una ruta Flex. Con trabajo en curso, la app no muestra la pantalla que no se cierra: espera a
- * que termine (C-ACTUALIZAR-OBLIGATORIO).
+ * Cómo está el conductor ahora. `trabajando`: un pedido aceptado y sin entregar, un viaje o envío
+ * (C-UN-VIAJE-UN-CONDUCTOR), una ruta Flex o una oferta que todavía puede aceptar (le está sonando).
+ * Con eso, la app no muestra la pantalla que no se cierra ni reinicia para instalar.
  */
-export async function trabajoEnCurso(db: D1Database, conductorId: string): Promise<boolean> {
+export async function situacionConductor(
+  db: D1Database,
+  conductorId: string,
+): Promise<SituacionConductor> {
   const f = await db
     .prepare(
       `SELECT EXISTS (SELECT 1 FROM pedidos WHERE repartidor_id = ?1
                         AND estado IN ('aceptado','listo','en_camino'))
-           OR EXISTS (SELECT 1 FROM conductor_ocupacion WHERE conductor_id = ?1) AS ocupado`,
+           OR EXISTS (SELECT 1 FROM conductor_ocupacion WHERE conductor_id = ?1)
+           OR EXISTS (SELECT 1 FROM ofertas_operacion WHERE conductor_id = ?1
+                        AND estado = 'ofrecida' AND expira_en > datetime('now'))
+           OR EXISTS (SELECT 1 FROM ofertas WHERE repartidor_id = ?1 AND estado = 'ofrecida'
+                        AND creada_en > datetime('now', '-${SEGUNDOS_OFERTA_COMIDA} seconds')) AS ocupado,
+         EXISTS (SELECT 1 FROM repartidores WHERE usuario_id = ?1 AND conectado = 1) AS conectado`,
     )
     .bind(conductorId)
-    .first<{ ocupado: number }>();
-  return Number(f?.ocupado ?? 0) === 1;
+    .first<{ ocupado: number; conectado: number }>();
+  return { trabajando: Number(f?.ocupado) === 1, conectado: Number(f?.conectado) === 1 };
+}
+
+/**
+ * C-ACTUALIZAR-COMO-LOS-GRANDES: la puerta. ¿Tiene que actualizar ANTES de conectarse? Con la crítica,
+ * siempre. Con la de rutina, solo si viene de afuera: desconectado y sin trabajo. Reintentar la
+ * conexión o encender otro servicio estando ya conectado no es la puerta.
+ */
+export async function debeActualizarParaConectarse(
+  db: D1Database,
+  env: Pick<Env, 'APP_VERSION_MINIMA'>,
+  cabecera: string | undefined,
+  conductorId: string,
+): Promise<boolean> {
+  if (!(await appDebajoDeMinima(db, env, cabecera))) return false;
+  if (await appDebajoDeMinima(db, env, cabecera, 'repartidor', 'critica')) return true;
+  const s = await situacionConductor(db, conductorId);
+  return !s.conectado && !s.trabajando;
+}
+
+/**
+ * C-ACTUALIZAR-COMO-LOS-GRANDES: ¿está usando la app para algo que no se puede cortar? Driver: conectado
+ * o con trabajo. Divoox y Merchant: un viaje o pedido en curso. Lo pregunta el corte general de
+ * APP_VERSION_MINIMA antes de responder «actualiza».
+ */
+export async function trabajaConLaApp(
+  db: D1Database,
+  app: AppConVersion,
+  usuarioId: string,
+): Promise<boolean> {
+  if (app !== 'repartidor') return trabajoEnCursoDe(db, app, usuarioId);
+  const s = await situacionConductor(db, usuarioId);
+  return s.conectado || s.trabajando;
 }

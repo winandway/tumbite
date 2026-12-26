@@ -33,6 +33,8 @@ export type VersionesTienda = {
   minima: string | null;
   /** C-MINIMA-CON-AVISO: la versión que será obligatoria y desde cuándo (hora UTC del servidor). */
   pendiente?: { version: string; desde: string } | null;
+  /** C-ACTUALIZAR-COMO-LOS-GRANDES: por debajo de esta, Driver no recibe nada nuevo ni conectado. */
+  critica?: string | null;
   tienda: { android: string; ios: string | null };
 };
 

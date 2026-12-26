@@ -69,6 +69,19 @@ export const MENSAJES_EN = new Map<string, string>([
     'Tu versión de Divoox Driver ya no sirve para conectarse. Actualízala desde Google Play y vuelve a conectarte. Tu cuenta y tu saldo se quedan igual.',
     'Your version of Divoox Driver can no longer go online. Update it from Google Play and go online again. Your account and balance stay the same.',
   ],
+  // C-ACTUALIZAR-COMO-LOS-GRANDES: guardar una mínima pide confirmar a cuántos conectados toca.
+  [
+    'Hay conductores conectados con una versión más vieja que esa mínima. Revisa cuántos son y confirma para guardarla.',
+    'Some online drivers are on a version older than that minimum. Check how many and confirm to save it.',
+  ],
+  [
+    'Una mínima crítica deja sin ofertas nuevas a los conductores conectados con una versión más vieja. Revisa cuántos son y confirma para guardarla.',
+    'A critical minimum stops new offers for online drivers on an older version. Check how many and confirm to save it.',
+  ],
+  [
+    'La marca «Crítica» es solo para Divoox Driver, y pide una versión mínima.',
+    'The “Critical” mark is only for Divoox Driver, and it needs a minimum version.',
+  ],
   // C-VERSION-SOLA: una Divoox por debajo de la mínima no pide nada nuevo.
   [
     'Actualiza Divoox en Google Play para pedir tu viaje o tu pedido. Tu cuenta y tu saldo se quedan igual.',
