@@ -80,7 +80,7 @@ import { repararCuentasDePaisUnaVez } from './reparacionPais';
 import { catalogo } from './rutas/catalogo';
 import { dinero } from './rutas/dinero';
 import { pedidos } from './rutas/pedidos';
-import { TAREAS_RELOJ, operacion } from './rutas/operacion';
+import { TAREAS_RELOJ, operacion, traeSecretoReloj } from './rutas/operacion';
 import { regalos } from './rutas/regalos';
 import { altaEquipo } from './rutas/altaEquipo';
 import { ciudadPiloto } from './rutas/ciudadPiloto';
@@ -1167,19 +1167,23 @@ app.get('/datos/salud', async (c) => {
     ([k, v]) => v === 'error' && !PIEZAS_DE_OPERACION.has(k),
   );
   // C-SEMAFORO-DICE-LA-CAUSA (26 dic 2026): cuál es el dato que puso la pieza en rojo. En verde no
-  // hace ninguna consulta.
-  const causas = c.env.DB
-    ? await causasDeSalud(c.env.DB, piezas, presentes, {
-        relojHorarias: async (db) => ({
-          tareasSinCorrer: await tareasHorariasAtrasadas(
-            db,
-            tareasHorarias(),
-            new Date(),
-            edadInstanciaMs(),
-          ),
-        }),
-      })
-    : {};
+  // hace ninguna consulta. C-SALUD-CAUSA-CON-SECRETO: son datos internos; solo se buscan y se dicen con
+  // el secreto del reloj (lo manda el semáforo). La respuesta pública no cambia.
+  const conCausa = await traeSecretoReloj(c.req.header('x-reloj-secreto'), c.env.RELOJ_SECRETO);
+  if (conCausa) c.header('Cache-Control', 'no-store');
+  const causas =
+    conCausa && c.env.DB
+      ? await causasDeSalud(c.env.DB, piezas, presentes, {
+          relojHorarias: async (db) => ({
+            tareasSinCorrer: await tareasHorariasAtrasadas(
+              db,
+              tareasHorarias(),
+              new Date(),
+              edadInstanciaMs(),
+            ),
+          }),
+        })
+      : {};
   // F11: un correo al equipo cuando una pieza pasa a rojo y otro cuando se recupera. La capacidad no:
   // la decide y la avisa el medidor en su vuelta (C-MEDIDOR-BASES); aquí solo se muestra, sin escribir.
   if (c.env.DB)

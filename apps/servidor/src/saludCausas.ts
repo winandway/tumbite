@@ -4,7 +4,9 @@
  * operación de /datos/salud: qué cuenta falló, cuántas son y hasta tres ejemplos para encontrarlas.
  *
  * - Solo se busca cuando la pieza YA dio «error» (C-LECTURAS-SALUD: en verde, ninguna consulta).
- * - La salud es PÚBLICA: ids de viaje, pedido o deuda, horas, zonas, servicios y monedas. Nunca un
+ * - C-SALUD-CAUSA-CON-SECRETO: son datos internos. /datos/salud es pública y solo llama aquí si la
+ *   petición trae el secreto del reloj.
+ * - Aun así sale en el registro de la publicación: ids de viaje, pedido o deuda, horas, zonas, servicios y monedas. Nunca un
  *   nombre, un teléfono, un correo, un monto ni el id de una persona.
  * - Solo lee, y no decide: la pieza dice ok o error; esto solo cuenta por qué.
  */
@@ -15,7 +17,6 @@ import { DISPARADOR_TRANSICIONES } from './esquemaPedidos';
 import { DISPARADORES_RETIRO_PAGO_MOVIL } from './esquemaRetirosPagoMovil';
 import { SQL_PAGOS_COMIDA_ATASCADOS } from './internacional/pagoComida';
 import { leerCorteReservas } from './finanzas/conductor';
-import { liquidacionesParaRevisar } from './liquidaciones';
 import { DISPARADORES_BLOQUE_FLEX, DISPARADORES_EXCLUSIVIDAD } from './operaciones';
 import { DIAS_REVISION_OLVIDADA } from './regalosDivoox';
 import { MINUTOS_SALUD_RESERVAS, SQL_RESERVAS_SIN_ARREGLAR } from './reservasColgadas';
@@ -99,19 +100,21 @@ const CAUSAS: Readonly<Record<string, (db: D1Database) => Promise<Causa>>> = {
     };
   },
 
-  // Hasta 200 (el tope de esa lista, la misma que ve el equipo).
-  cobros: async (db) => {
-    const { revision, atrasadas } = await liquidacionesParaRevisar(db);
-    const ejemplo = (l: (typeof revision)[number]) => ({
-      pedido: l.pedidoId,
-      estado: l.estado,
-      entregado: l.entregadoEn,
-    });
-    return {
-      enRevision: deLista(revision.map(ejemplo)),
-      atrasados: deLista(atrasadas.map(ejemplo)),
-    };
-  },
+  // Las mismas dos condiciones de `saludCobros` (liquidaciones.ts, de la billetera congelada: no se
+  // toca). La prueba de las causas falla si una cambia y la otra no.
+  cobros: async (db) => ({
+    enRevision: await cuenta(
+      db,
+      `SELECT pedido_id AS pedido, estado, creado_en AS desde
+         FROM liquidaciones WHERE estado = 'revision' ORDER BY creado_en`,
+    ),
+    atrasados: await cuenta(
+      db,
+      `SELECT pedido_id AS pedido, estado, creado_en AS desde
+         FROM liquidaciones WHERE estado IN ('pendiente', 'capturando', 'reintentar')
+          AND creado_en < datetime('now', '-2 hours') ORDER BY creado_en`,
+    ),
+  }),
 
   dinero: async (db) => ({
     diasSinCuadrar: deLista(
