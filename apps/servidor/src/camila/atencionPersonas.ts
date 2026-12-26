@@ -187,15 +187,17 @@ const SIGUE = /^(ni|o|con|en|para|a|por|nor|or|with|in|into|to|for|by|and|y)\b/;
 
 /**
  * La frase que propone el aviso de Driver para Android (`AVISO_DEL_NO`), sin nombrar la IA. Se mira en el mensaje
- * entero: con cualquier cosa delante y, detrás, solo cortesía, otra oración o nada. Si sigue con un complemento
+ * entero: con cualquier cosa delante y, detrás, solo cortesía, énfasis («para nada»), otra oración o nada. Si sigue con un complemento
  * («no usen mis datos viejos») no es el pedido; ante la duda, se respeta.
  */
 const FRASE_DEL_AVISO =
-  /(?:^| )(?:no usen mis datos|don ?t use my data|do not use my data)(?: \||$)/;
-const CORTESIA = / (?:por ?favor|porfa|please|muchas gracias|gracias|thanks|thank you)(?= |$)/g;
+  /(?:^| )(?:no usen mis datos|no usen mas mis datos|no usen mis datos mas|don ?t use my data|do not use my data|never use my data)(?: \||$)/;
+/** Cortesía y énfasis: no cambian lo que pide. */
+const RELLENO =
+  / (?:por ?favor|porfa|please|muchas gracias|gracias|thanks|thank you|para nada|nunca mas|nunca|jamas|any ?more|at all|ever)(?= |$)/g;
 /**
- * Minúsculas, sin acentos ni apóstrofos; cada signo o salto de línea queda como « | »: ahí acaba la oración. Sin la
- * cortesía, para que lo que quede tras la frase sea su complemento.
+ * Minúsculas, sin acentos ni apóstrofos; cada signo o salto de línea queda como « | »: ahí acaba la oración. Sin el
+ * relleno, para que lo que quede tras la frase sea su complemento.
  */
 const conCortes = (texto: string) =>
   texto
@@ -207,7 +209,7 @@ const conCortes = (texto: string) =>
     .replace(/[^a-z0-9 ]+/g, ' | ')
     .replace(/ +/g, ' ')
     .trim()
-    .replace(CORTESIA, '');
+    .replace(RELLENO, '');
 
 /** Las ideas de un mensaje: por frase y, dentro de ella, por coma, para no juntar lo que no va junto. */
 function ideas(texto: string) {
