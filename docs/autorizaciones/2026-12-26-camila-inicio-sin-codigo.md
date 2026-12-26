@@ -25,7 +25,12 @@ Revertir el commit citado por el tren y volver a correr el guion que genera las 
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+
+Qué gana: Camila deja de prometer un código que ya no llega en el viaje para otra persona, igual que la app y las guías. Todos los países.
+
+Qué puede romper: nada de su lógica; son dos textos y las guías regeneradas. Si saliera sin el cambio del servidor, diría que no hay código cuando todavía lo hay. Van juntos y no se separan.
+
+¿Puede esperar a la 1.0?: no
+
+Revisado el 26 dic 2026 sobre el commit a748fd4ba79. La orden llegó por Gerencia, como dice el papel; no la leí de mano de Richard. El cambio de Camila está bien, pero NO se firma todavía: la rama está devuelta por el cobro del inicio tardío y por el crédito del conductor, en `apps/servidor`.
