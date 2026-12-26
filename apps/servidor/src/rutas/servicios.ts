@@ -3368,6 +3368,18 @@ export async function saludServicios(
   return 'ok';
 }
 
+/** Lo encendido (o en piloto) sin tarifa activa (?1 la lista de servicios en JSON): la salud y su causa. */
+export const SQL_ENCENDIDOS_SIN_TARIFA = `SELECT e.zona_id AS zona, e.servicio_id AS servicio FROM (
+         SELECT z.servicio_id, z.zona_id FROM servicios_zona z JOIN servicios s ON s.id = z.servicio_id
+          WHERE z.estado = 'disponible' AND s.estado = 'disponible'
+            AND z.servicio_id IN (SELECT value FROM json_each(?1))
+         UNION
+         SELECT p.servicio_id, p.zona_id FROM servicios_piloto p
+          WHERE p.servicio_id IN (SELECT value FROM json_each(?1))
+       ) e
+       WHERE NOT EXISTS (SELECT 1 FROM tarifas_viaje t
+                          WHERE t.servicio_id = e.servicio_id AND t.zona_id = e.zona_id AND t.activa = 1)`;
+
 /**
  * C-SERVICIO-SIN-TARIFA: pieza «tarifas» de /datos/salud. Un servicio con tarifa por ciudad
  * encendido (o en piloto) en una zona sin tarifa activa: el cliente no lo ve (el catálogo lo oculta)
@@ -3378,20 +3390,9 @@ export async function saludTarifas(
   db: D1Database,
   entorno: Entorno | null = null,
 ): Promise<'ok' | 'error' | 'pendiente'> {
-  const lista = [...SERVICIOS_CON_TARIFA];
-  const marcas = lista.map(() => '?').join(',');
   const f = await db
-    .prepare(
-      `SELECT COUNT(*) AS n FROM (
-         SELECT z.servicio_id, z.zona_id FROM servicios_zona z JOIN servicios s ON s.id = z.servicio_id
-          WHERE z.estado = 'disponible' AND s.estado = 'disponible' AND z.servicio_id IN (${marcas})
-         UNION
-         SELECT p.servicio_id, p.zona_id FROM servicios_piloto p WHERE p.servicio_id IN (${marcas})
-       ) e
-       WHERE NOT EXISTS (SELECT 1 FROM tarifas_viaje t
-                          WHERE t.servicio_id = e.servicio_id AND t.zona_id = e.zona_id AND t.activa = 1)`,
-    )
-    .bind(...lista, ...lista)
+    .prepare(`SELECT COUNT(*) AS n FROM (${SQL_ENCENDIDOS_SIN_TARIFA})`)
+    .bind(JSON.stringify([...SERVICIOS_CON_TARIFA]))
     .first<{ n: number }>();
   if (!Number(f?.n)) return 'ok';
   return entorno === 'produccion' ? 'error' : 'pendiente';

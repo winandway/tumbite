@@ -101,6 +101,7 @@ import { timbreBienvenidaRutas } from './rutas/timbreBienvenida';
 import { cuentasTrabadasRutas } from './rutas/cuentasTrabadas';
 import { reservasColgadasRutas } from './rutas/reservasColgadas';
 import { saludReservasColgadas } from './reservasColgadas';
+import { causasDeSalud } from './saludCausas';
 import { rutasCampana } from './campana';
 import { turnos } from './rutas/turnos';
 import { grupos } from './rutas/grupos';
@@ -163,7 +164,13 @@ import { repartidorGrandes } from './rutas/repartidorGrandes';
 import { perfilConductor } from './rutas/perfilConductor';
 import { interno, saludTiempoReal } from './rutas/interno';
 import { mudanza } from './rutas/mudanza';
-import { edadInstanciaMs, relojEnPausa, saludReloj, saludRelojHorarias } from './reloj';
+import {
+  edadInstanciaMs,
+  relojEnPausa,
+  saludReloj,
+  saludRelojHorarias,
+  tareasHorariasAtrasadas,
+} from './reloj';
 import { alertarCanario } from './canario';
 import { saludCapacidad } from './medidorBases';
 import { contadorDesconexiones } from './historialConexion';
@@ -679,6 +686,19 @@ app.use('/datos/driver/*', frenoConductor);
 app.get('/datos/driver/arranque', arranqueDriver);
 
 /**
+ * Las tareas que mira la pieza `relojHorarias`. C-RELOJ-FONDO: el trabajo de fondo cuenta como de cada
+ * hora: en rojo si pasa más de una hora sin tener turno (no se queda sin correr en silencio).
+ */
+const tareasHorarias = () =>
+  TAREAS_RELOJ.flatMap((t) =>
+    t.cada
+      ? [{ nombre: t.nombre, cada: t.cada }]
+      : t.fondo
+        ? [{ nombre: t.nombre, cada: 'hora' as const }]
+        : [],
+  );
+
+/**
  * Canario de salud. Cada pieza dice ok / error / pendiente. Nada falla en silencio:
  * si una pieza se cae, aquí se ve.
  */
@@ -964,15 +984,7 @@ app.get('/datos/salud', async (c) => {
   else if (c.env.DB)
     piezas.relojHorarias = await saludRelojHorarias(
       c.env.DB,
-      // C-RELOJ-FONDO: el trabajo de fondo cuenta como de cada hora: en rojo si pasa más de una hora
-      // sin tener turno (no se queda sin correr en silencio).
-      TAREAS_RELOJ.flatMap((t) =>
-        t.cada
-          ? [{ nombre: t.nombre, cada: t.cada }]
-          : t.fondo
-            ? [{ nombre: t.nombre, cada: 'hora' as const }]
-            : [],
-      ),
+      tareasHorarias(),
       new Date(),
       // C-SEMAFORO-TAREA-NUEVA: una tarea nueva sin marca no es error en los primeros minutos de la versión.
       edadInstanciaMs(),
@@ -1153,6 +1165,20 @@ app.get('/datos/salud', async (c) => {
   const algunError = Object.entries(piezas).some(
     ([k, v]) => v === 'error' && !PIEZAS_DE_OPERACION.has(k),
   );
+  // C-SEMAFORO-DICE-LA-CAUSA (26 dic 2026): cuál es el dato que puso la pieza en rojo. En verde no
+  // hace ninguna consulta.
+  const causas = c.env.DB
+    ? await causasDeSalud(c.env.DB, piezas, presentes, {
+        relojHorarias: async (db) => ({
+          tareasSinCorrer: await tareasHorariasAtrasadas(
+            db,
+            tareasHorarias(),
+            new Date(),
+            edadInstanciaMs(),
+          ),
+        }),
+      })
+    : {};
   // F11: un correo al equipo cuando una pieza pasa a rojo y otro cuando se recupera. La capacidad no:
   // la decide y la avisa el medidor en su vuelta (C-MEDIDOR-BASES); aquí solo se muestra, sin escribir.
   if (c.env.DB)
@@ -1204,6 +1230,7 @@ app.get('/datos/salud', async (c) => {
       // C-SEMAFORO-DICE-LA-CAUSA (3 dic 2026): con una pieza en rojo, el POR QUÉ (nombres de columnas
       // del esquema público y conteos; nada de personas ni secretos). Antes el semáforo veía un 503 mudo.
       detalles: {
+        ...causas,
         ...(piezas.esquema === 'error'
           ? {
               esquema: {

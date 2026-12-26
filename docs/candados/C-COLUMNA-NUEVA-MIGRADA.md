@@ -10,3 +10,16 @@
   - **Alarma con causa:** `/datos/salud` trae `detalles` cuando una pieza está en rojo: `esquema` dice el error y qué columnas faltan; `saldo_clientes` dice los conteos (revisiones olvidadas, colgados, sin crédito, negativos, descuadre). Nada de personas ni secretos. `scripts/semaforo.sh` imprime cada pieza que no está bien y su detalle.
 - **Cómo comprobar.** `curl https://staging.tumbite.com/datos/salud` → 200 y sin `detalles`. Con una pieza en rojo, el registro del semáforo dice el porqué.
 - **Qué NO tocar.** No agregar a mano una columna en pruebas para «destrabar»: el semáforo dejaría pasar a producción una versión sin esa columna. La base de la prueba (`esquemaBaseProduccion.json`) solo se rehace leyendo producción, nunca a mano.
+
+### C-SEMAFORO-DICE-LA-CAUSA, ampliado (26 dic 2026, Gerencia: «que un dato de pruebas no vuelva a frenar una publicación sin decir cuál fue») — todos los países
+
+- **Qué pasó.** La publicación de main se frenó con `viajes: error` y la salud no decía por qué: `detalles` solo cubría el esquema, el saldo de clientes, los avisos y la lectura de fotos. Hubo que leer la base a mano para dar con un viaje de prueba (C-SALUD-VIAJES-EN-REVISION).
+- **Qué se hizo.** `apps/servidor/src/saludCausas.ts` (`causasDeSalud`): por cada pieza que YA dio «error», `detalles.<pieza>` dice qué cuenta falló, cuántas son y hasta tres ejemplos. El semáforo ya lo imprime.
+  - `viajes`: `reservasColgadas` (viaje y hora), `deudasCobradasSinFecha` (id de la deuda), `tarifasSinComision` (zona, servicio y moneda).
+  - `cobros`, `dinero`, `pagoComida`, `regalos`, `exclusividad`, `retiros`, `reservasColgadas`, `tarifas`, `disputas`, `comisionComercios` y `relojHorarias` (el nombre de la tarea).
+  - Si falta un disparador de la base, su nombre: además de `exclusividad` y `retiros`, en `servicios`, `transiciones`, `agentes` y `retirosPagoMovil`.
+  - Si al volver a mirar no hay nada, lo dice con una nota: se arregló en ese momento o la consulta de la pieza falló.
+- **Una sola condición.** La pieza y su causa usan la misma lista (`saludViajesSql.ts`, `SQL_PAGOS_COMIDA_ATASCADOS`, `SQL_RESERVAS_SIN_ARREGLAR`, `SQL_ENCENDIDOS_SIN_TARIFA`). Excepción: `regalos` y `disputas` repiten la suya en `saludCausas.ts`; si cambia en `saludRegalos` o `saludDisputas`, cambia ahí también.
+- **Cómo comprobar (vista en ROJO).** `npx vitest run --coverage=false apps/servidor/src/saludCausas.test.ts`. Sin `...causas` en `app.ts` fallan las de cada detalle; sin el freno `estado !== 'error'` falla la de «en verde no hace ninguna consulta de más».
+- **Qué NO tocar.** La salud es PÚBLICA: nunca un nombre, teléfono, correo, monto, código de cupón ni id de persona (una ocupación se identifica por el conductor: solo se dice cuántas). La causa no decide ok o error. No buscarla en verde (C-LECTURAS-SALUD). El comentario `causa de la salud` va DESPUÉS del SELECT: delante, el medidor de lecturas no ve la consulta.
+- **Queda aparte.** Las piezas que todavía no dicen su causa están en `FILA.md`.
