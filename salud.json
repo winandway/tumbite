@@ -49,7 +49,7 @@
     "transiciones": "ok",
     "libro": "ok",
     "regalos": "ok",
-    "saldo_clientes": "ok",
+    "saldo_clientes": "espera",
     "camila": "ok",
     "divooxOne": "ok",
     "verificacion_ia": "ok",
@@ -68,5 +68,5 @@
     "capacidad": "ok",
     "respaldo": "ok"
   },
-  "medido": "2026-12-26T16:58:54.923283+00:00"
+  "medido": "2026-12-26T18:48:01.659613+00:00"
 }
