@@ -59,5 +59,14 @@ export async function exigirSinCobroPendiente(db: D1Database, operacionId: strin
 export const SIN_COBRO_RETENIDO = (operacion: string) =>
   `NOT EXISTS (SELECT 1 FROM cobros_viaje_revision cvr WHERE cvr.operacion_id = ${operacion} AND cvr.estado <> 'aprobado')`;
 
+/**
+ * C-SALUD-VIAJES-EN-REVISION (26 dic 2026) — todos los países. Solo los viajes cuyo cobro NO está
+ * esperando la decisión del equipo. Para la salud: mientras el cobro está «pendiente», la comisión del
+ * conductor sigue apartada A PROPÓSITO y no es una reserva colgada. Una vez resuelto (aprobado o
+ * rechazado) lo apartado tiene que haberse cobrado o devuelto: ahí sí avisa.
+ */
+export const SIN_COBRO_ESPERANDO_AL_EQUIPO = (operacion: string) =>
+  `NOT EXISTS (SELECT 1 FROM cobros_viaje_revision cvr WHERE cvr.operacion_id = ${operacion} AND cvr.estado = 'pendiente')`;
+
 /** Días que un banco sostiene la autorización de una tarjeta (Stripe, captura manual: unos siete). */
 export const DIAS_AUTORIZACION_TARJETA = 7;

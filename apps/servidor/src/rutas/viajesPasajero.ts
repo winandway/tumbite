@@ -1,3 +1,4 @@
+import { SIN_COBRO_ESPERANDO_AL_EQUIPO } from '../cobroRetenido';
 import { exigirDireccionPermitida } from '../geobloqueo';
 import {
   LIMITES_REGLA_ESPERA,
@@ -3136,6 +3137,8 @@ export async function saludViajes(db: D1Database): Promise<'ok' | 'error'> {
             JOIN operaciones o ON o.id = r.op
            WHERE o.estado_general IN ('terminada', 'cancelada', 'sin_conductor')
              AND o.actualizado_en < datetime('now', '-10 minutes')
+             -- C-SALUD-VIAJES-EN-REVISION: el cobro que espera al equipo tiene lo apartado a propósito.
+             AND ${SIN_COBRO_ESPERANDO_AL_EQUIPO('o.id')}
            GROUP BY r.op, r.cuenta_id
           HAVING SUM(r.monto) != 0
               OR (MAX(r.cobrada) = 0 AND o.estado_general = 'terminada' AND o.conductor_id = r.cuenta_id

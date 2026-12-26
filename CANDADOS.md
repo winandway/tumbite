@@ -1382,6 +1382,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-SALUD-1](docs/candados/C-SALUD-1.md) · C-SALUD-1 · Canario del servidor
 - [C-SALUD-ENSAYO-INTERNACIONAL](docs/candados/C-SALUD-ENSAYO-INTERNACIONAL.md) · C-SALUD-ENSAYO-INTERNACIONAL · Global y Colombia · 22 de diciembre de 2026
 - [C-SALUD-SIN-CUENTAS-DE-EJEMPLO](docs/candados/C-SALUD-SIN-CUENTAS-DE-EJEMPLO.md) · C-SALUD-SIN-CUENTAS-DE-EJEMPLO · la salud no cuenta como reales los correos de ejemplo ni de guiones (2 dic 2026, Gerencia) — todos los países
+- [C-SALUD-VIAJES-EN-REVISION](docs/candados/C-SALUD-VIAJES-EN-REVISION.md) · C-SALUD-VIAJES-EN-REVISION · un cobro de viaje que espera al equipo no pone la salud en rojo (26 dic 2026, emergencia de publicación; todos los países)
 - [C-SECRETOS-EN-LO-QUE-SUBE](docs/candados/C-SECRETOS-EN-LO-QUE-SUBE.md) · C-SECRETOS-EN-LO-QUE-SUBE · El verify que pide la cola revisa secretos sin recorrer la historia entera (12 dic 2026, plan CI/CD) — todos los países · GitHub Actions
 - [C-SECRETOS-SIN-LICENCIA](docs/candados/C-SECRETOS-SIN-LICENCIA.md) · C-SECRETOS-SIN-LICENCIA · la revisión de secretos del verify nunca depende de una licencia ni del cupo de la API de GitHub (22 dic 2026, sesión DevEx por orden de Gerencia) — todos los países · verificación
 - [C-SECTOR-EN-OFERTA](docs/candados/C-SECTOR-EN-OFERTA.md) · C-SECTOR-EN-OFERTA · el sector de cada punto en la oferta y en el viaje activo (16 dic 2026, Richard por Gerencia) — todos los países; Ciudad Guayana con detalle · servidor y Driver
