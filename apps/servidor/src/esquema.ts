@@ -641,6 +641,8 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['envios_persona', 'foto_entrega', 'TEXT'],
   ['vehiculos', 'con_cajon', 'INTEGER NOT NULL DEFAULT 0'],
   // C-LECTURAS-CATALOGO (14 nov 2026): el resumen de calificaciones y turnos de cada restaurante.
+  // C-CASOS-SOPORTE: la nota que llegó desde otra dirección (la vista previa nació antes de la columna).
+  ['casos_soporte_publico', 'desde_otra', "TEXT NOT NULL DEFAULT ''"],
   ...COLUMNAS_RESUMEN_CATALOGO,
   // C-PERMISOS-FINOS (15 nov 2026): los permisos efectivos del equipo, calculados una vez por sesión
   // (cargarSesion ya lee la sesión: comprobar un permiso no cuesta lecturas), y cuándo confirmó el
