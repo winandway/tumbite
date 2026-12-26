@@ -277,13 +277,14 @@ async function uno(env: Env, db: D1Database, m: MensajeMeta): Promise<ResultadoE
       return { wamid, resultado: 'atendido', persona: persona.id };
     }
     if (m.type === 'text' && esBaja(texto)) {
-      if (persona.usuario_id)
-        await db
-          .prepare(
-            "INSERT OR IGNORE INTO rezagados_bajas (usuario_id, canal) VALUES (?, 'whatsapp')",
-          )
-          .bind(persona.usuario_id)
-          .run();
+      // C-CAMILA-SOPORTE-SIN-PERMISO: un celular sin confirmar ya no abre la cuenta, pero la baja vale igual para
+      // toda cuenta que tenga este número: quien lo usa no quiere avisos, y no se le revela nada.
+      await db
+        .prepare(
+          "INSERT OR IGNORE INTO rezagados_bajas (usuario_id, canal) SELECT id, 'whatsapp' FROM usuarios WHERE id = ?1 OR telefono_canonico IN (?2, ?3)",
+        )
+        .bind(persona.usuario_id, para, para.replace(/\D/g, ''))
+        .run();
       const confirma = CONFIRMA_BAJA[idioma];
       await db.batch([
         sentenciaMensaje(db, {

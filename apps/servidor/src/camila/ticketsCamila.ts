@@ -8,7 +8,7 @@ import { type Celular, lineasInstalar } from './enlacesApps';
 import { type Tema, respuestaFrecuente, temaFrecuente } from './frecuentes';
 import { type IdiomaCamila, conFirma, estaMolesta, pideHumano } from './identidad';
 import { idiomaDelMensaje } from './idioma';
-import { fichaDeUsuario, leerAjustes } from './memoria';
+import { leerAjustes } from './memoria';
 import { iaDisponible, preguntarAlModelo } from './modelo';
 import { preguntaPorRegalo } from './regaloCliente';
 
@@ -392,24 +392,21 @@ export async function camilaAtiendeTicket(
         )
       : null;
   if (aprendida) decision = { accion: 'responder', tema: 'usar_app', quien: null, por: 'reglas' };
-  // No está segura: el modelo barato elige la categoría, solo en un caso abierto en la web y con el
-  // permiso de IA que vale en la web. C-CAMILA-IA-SIN-PREGUNTAR: un caso abierto desde una app (o sin
-  // saber de dónde) nunca va al modelo, aunque la persona haya dicho que sí en la web. Y solo con el
+  // No está segura: el modelo barato elige la categoría, solo en un caso abierto en la web por alguien con
+  // cuenta, sin pedir permiso (C-CAMILA-SOPORTE-SIN-PERMISO). Un caso abierto desde una app (o sin saber de
+  // dónde) nunca va al modelo: ahí mandan las tiendas. Y solo con el
   // mensaje que lo abrió: de los siguientes no se guarda por dónde entraron (pudo ser una app sin permiso);
   // con más de uno lo ve el equipo.
   if (
     !decision &&
     !reintento &&
     mensajes.length === 1 &&
-    (t.tipo === 'queja' || t.tipo === 'soporte')
+    (t.tipo === 'queja' || t.tipo === 'soporte') &&
+    t.usuario_id &&
+    datos.desde === 'web'
   ) {
-    const suya =
-      t.usuario_id && datos.desde === 'web' ? await fichaDeUsuario(db, t.usuario_id) : null;
-    if (Number(suya?.permiso_ia ?? 0) === 1) {
-      const cat = await categoriaDelModelo(env, db, texto);
-      if (cat)
-        decision = { accion: 'responder', tema: cat, quien: quienDeTema(cat), por: 'modelo' };
-    }
+    const cat = await categoriaDelModelo(env, db, texto);
+    if (cat) decision = { accion: 'responder', tema: cat, quien: quienDeTema(cat), por: 'modelo' };
   }
   decision ??= { accion: 'equipo', motivo: 'no_segura', prioridad: 'alta' };
 

@@ -50,8 +50,7 @@ export async function responderComoEquipo(
   /** Quién del equipo contestó, para el hilo (p. ej. `gerencia:gerente:<id>` de C-SOPORTE-GERENTE). */
   extra: { herramienta?: string | null } = {},
 ): Promise<Entrega> {
-  if (p.usuario_id && p.permiso_ia !== 0)
-    texto = await conSeguimiento(db, texto, p.idioma === 'en');
+  if (p.usuario_id) texto = await conSeguimiento(db, texto, p.idioma === 'en');
   const mensajeId = nuevoId();
   await db.batch([
     sentenciaMensaje(db, {

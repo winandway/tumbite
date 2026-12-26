@@ -1,187 +1,24 @@
-import { createHmac } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { VERSION_AVISO_IA, VERSION_LINEA_IA, VERSION_PERMISO_IA_CHAT } from '@tumbite/compartido';
 import { usarTransporteCorreo } from '../correo';
-import { darPermisoIa, mundo } from '../pruebas/ayuda';
+import { darPermisoIa } from '../pruebas/ayuda';
 import { type LlamadaModelo, hoy, usarModeloCamila } from './modelo';
+import { CELULAR, DEL_MODELO, META, PREGUNTA, enviado, escenario } from '../pruebas/soporteCamila';
 import { personaPorId, unirConCorreo } from './memoria';
 import { retomarCasosDeCamila } from './retomarCasos';
 
 /**
- * C-CAMILA-IA-SIN-PREGUNTAR (23 dic 2026, orden de Richard: «no tenemos necesidad de estarle
- * preguntando a nadie si firmó… todo el que nos pregunte cosas le vamos a responder con la IA»; y el
- * mismo día: «No hay nadie que no le respondamos. A todo el que sea le vamos a responder») — todos los
- * países. Por WhatsApp y por correo Camila contesta con el modelo a todos, también a quien tiene un «no»
- * guardado. Ese «no» no se toca y vale dentro de las apps y en el chat de la web; y a quien lo tiene, por
- * WhatsApp y correo solo le sale al proveedor lo que escribe AHORA. Los datos de la cuenta salen por esos
- * canales solo con el permiso dado en la app: a quien nunca contestó (o venció) le van sus mensajes de
- * WhatsApp y correo, y lo de su cuenta lo contesta el código. Lo que la persona
- * escribió en la app sin su permiso nunca sale al proveedor desde otro canal.
+ * C-CAMILA-IA-SIN-PREGUNTAR (23 dic 2026) y C-CAMILA-SOPORTE-SIN-PERMISO (26 dic 2026, orden de Richard: «Esto no
+ * es un permiso que se le pide a la gente») — todos los países. Por WhatsApp, por correo y en el chat de la web
+ * Camila contesta con el modelo a todos y con la cuenta de quien está identificado, también a quien nunca
+ * contestó o tiene un «no» guardado. Ese «no» no se toca y vale solo DENTRO de las apps: lo que la persona
+ * escribió ahí sin su permiso nunca sale al proveedor desde otro canal.
  */
-const META = {
-  META_WHATSAPP_TOKEN: 'token-meta-de-prueba',
-  META_WHATSAPP_PHONE_ID: '1000000000000001',
-  META_APP_SECRET: 'secreto-de-prueba-de-la-app',
-  WHATSAPP_HUELLA_SECRETO: 'huella-de-prueba-'.repeat(3),
-};
-const SECRETO_CORREO = 's'.repeat(48);
-const CELULAR = '584121234567';
-/** Una pregunta que las reglas no saben: solo la contesta el modelo. */
-const PREGUNTA = '¿Puedo viajar con mi perro grande y una bicicleta plegable?';
-/** Lo único que puede pedir el modelo sin permiso de datos: su resultado nunca vuelve a él. */
-const SENALES = ['no_se', 'reportar_fallo', 'abrir_caso', 'dato_de_su_cuenta'];
-const DEL_MODELO = 'Sí, avísale a tu conductor antes de salir.';
-
 afterEach(() => {
   vi.unstubAllGlobals();
   usarModeloCamila(null);
   usarTransporteCorreo(null);
 });
-
-async function escenario(extra: Record<string, string> = {}) {
-  const llamadas: Parameters<LlamadaModelo>[1][] = [];
-  usarModeloCamila(async (_env, p) => {
-    llamadas.push(p);
-    return { partes: [{ text: DEL_MODELO }], entrada: 900, salida: 60 };
-  });
-  const correos: { para: string; texto: string }[] = [];
-  usarTransporteCorreo(
-    async (_u, init) => {
-      const c = JSON.parse(String(init.body)) as {
-        to?: { address: string }[];
-        para?: string;
-        text?: string;
-        texto?: string;
-      };
-      correos.push({ para: c.para ?? c.to?.[0]?.address ?? '', texto: c.texto ?? c.text ?? '' });
-      return new Response(JSON.stringify({ ok: true, success: true, id: 'h1', message_id: 'm1' }));
-    },
-    { omitirDePrueba: false },
-  );
-  const whatsapps: string[] = [];
-  vi.stubGlobal('fetch', async (u: string, init?: RequestInit) => {
-    if (String(u).includes('graph.facebook.com')) {
-      const b = JSON.parse(String(init?.body)) as { text?: { body: string } };
-      whatsapps.push(b.text?.body ?? '');
-      return new Response(JSON.stringify({ messages: [{ id: `wamid.s${whatsapps.length}` }] }));
-    }
-    return new Response('{}');
-  });
-  const m = mundo({
-    ...META,
-    YAD_TOKEN: 'tok_prueba',
-    ADMIN_CORREOS: 'equipo@windoce.com',
-    DEEPSEEK_API_KEY: 'llave-de-prueba',
-    GERENTE_SECRETO: SECRETO_CORREO,
-    SITIO_URL: 'https://divoox.com',
-    CORREO_HILO_URL: 'https://hilo.ejemplo.com',
-    ...extra,
-  });
-  const cuenta = async (rol: 'cliente' | 'repartidor', nombre: string) => {
-    const u = await m.cuenta(rol, nombre);
-    await m.DB.prepare(
-      "UPDATE usuarios SET idioma = 'es', telefono = ?, telefono_canonico = ? WHERE id = ?",
-    )
-      .bind(`+${CELULAR}`, CELULAR, u.id)
-      .run();
-    // Su ficha del chat, en español y sin haber contestado el permiso.
-    await m.DB.prepare(
-      "INSERT OR IGNORE INTO camila_personas (id, usuario_id, nombre) VALUES ('p-' || ?1, ?1, ?2)",
-    )
-      .bind(u.id, nombre)
-      .run();
-    await m.DB.prepare("UPDATE camila_personas SET idioma = 'es', pais = 'VE' WHERE usuario_id = ?")
-      .bind(u.id)
-      .run();
-    const correo = (await m.DB.prepare('SELECT correo FROM usuarios WHERE id = ?')
-      .bind(u.id)
-      .first<{ correo: string }>())!.correo;
-    await m.confirmarCorreo(u.id);
-    return { ...u, correo };
-  };
-  let n = 0;
-  const wa = (texto: string, desde = CELULAR) => {
-    n++;
-    const cuerpo = JSON.stringify({
-      object: 'whatsapp_business_account',
-      entry: [
-        {
-          changes: [
-            {
-              field: 'messages',
-              value: {
-                messaging_product: 'whatsapp',
-                contacts: [{ profile: { name: 'Persona' }, wa_id: desde }],
-                messages: [
-                  {
-                    from: desde,
-                    timestamp: '1',
-                    id: `wamid.${n}`,
-                    type: 'text',
-                    text: { body: texto },
-                  },
-                ],
-              },
-            },
-          ],
-        },
-      ],
-    });
-    return m.crudo('/datos/whatsapp/aviso', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-hub-signature-256': `sha256=${createHmac('sha256', META.META_APP_SECRET).update(cuerpo).digest('hex')}`,
-      },
-      body: cuerpo,
-    });
-  };
-  const correo = (de: string, texto: string) => {
-    n++;
-    return m.crudo('/datos/gerente/camila/correo', {
-      method: 'POST',
-      headers: {
-        authorization: `Bearer ${SECRETO_CORREO}`,
-        'content-type': 'application/json',
-        'cf-connecting-ip': `10.77.${Math.floor(Math.random() * 250)}.${n}`,
-      },
-      body: JSON.stringify({
-        de,
-        asunto: 'Una pregunta',
-        texto,
-        messageId: `<c-${n}-${Math.random().toString(36).slice(2)}@buzon.test>`,
-        autenticado: true,
-      }),
-    });
-  };
-  /** Un mensaje del chat; `app` = la cabecera que manda la app instalada. */
-  const chat = async (token: string, texto: string, canal: 'web' | 'app', extra: object = {}) => {
-    const r = await m.crudo('/datos/camila/mensaje', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        authorization: `Bearer ${token}`,
-        ...(canal === 'app' ? { 'x-tumbite-app': 'repartidor/0.1.165' } : {}),
-      },
-      body: JSON.stringify({ texto, canal, ...extra }),
-    });
-    return (await r.json()) as { respuesta: string | null; permisoIa: boolean | null };
-  };
-  const permiso = (id: string, valor: number | null, version: string | null) =>
-    m.DB.prepare(
-      'UPDATE camila_personas SET permiso_ia = ?, permiso_ia_version = ? WHERE usuario_id = ?',
-    )
-      .bind(valor, version, id)
-      .run();
-  const guardado = (id: string) =>
-    m.DB.prepare(
-      'SELECT permiso_ia AS permiso, permiso_ia_version AS version FROM camila_personas WHERE usuario_id = ?',
-    )
-      .bind(id)
-      .first<{ permiso: number | null; version: string | null }>();
-  return { m, llamadas, correos, whatsapps, cuenta, wa, correo, chat, permiso, guardado };
-}
-const enviado = (llamadas: unknown[]) => JSON.stringify(llamadas);
 
 describe('C-CAMILA-IA-SIN-PREGUNTAR: WhatsApp y correo contestan con el modelo sin pedir permiso', () => {
   it('WhatsApp: quien nunca contestó recibe la respuesta del modelo, sin aviso, sin pregunta y sin guardar un «sí»', async () => {
@@ -236,7 +73,7 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: WhatsApp y correo contestan con el modelo s
     expect(r.respuesta).toMatch(/una persona de nuestro equipo/i);
   });
 
-  it('correo: con un «no» guardado también contesta el modelo, el «no» queda igual y el chat de la web sigue sin modelo', async () => {
+  it('correo: con un «no» guardado también contesta el modelo, y en el chat de la web también; el «no» queda igual', async () => {
     const e = await escenario();
     const u = await e.cuenta('cliente', 'Paula Persona');
     const no = { permiso: 0, version: `explicito-${VERSION_PERMISO_IA_CHAT}/web` };
@@ -246,8 +83,11 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: WhatsApp y correo contestan con el modelo s
     expect(e.correos.some((c) => c.texto.includes('avísale a tu conductor'))).toBe(true);
     expect(await e.guardado(u.id)).toEqual(no);
     const antes = e.llamadas.length;
-    await e.chat(u.token, '¿Y con dos perros?', 'web', { avisoIa: `${VERSION_LINEA_IA}/web` });
-    expect(e.llamadas).toHaveLength(antes);
+    const r = await e.chat(u.token, '¿Y con dos perros?', 'web', {
+      avisoIa: `${VERSION_LINEA_IA}/web`,
+    });
+    expect(e.llamadas.length).toBeGreaterThan(antes);
+    expect(r.respuesta).toContain('avísale a tu conductor');
     expect(await e.guardado(u.id)).toEqual(no);
   });
 
@@ -308,7 +148,7 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: WhatsApp y correo contestan con el modelo s
 
   it.each([
     ['nunca contestó', null, 1],
-    ['con un «no»: lo escrito antes no sale y el caso sigue para el equipo', 0, 0],
+    ['con un «no» de la app, igual', 0, 1],
   ])('el caso que quedó abierto se retoma una sola vez: %s', async (_caso, valor, contestados) => {
     const e = await escenario();
     const u = await e.cuenta('cliente', 'Paula Persona');
@@ -460,27 +300,15 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
       conHerramientas(e.llamadas);
       return { e, u };
     }
-    const dijoQueNo = permiso === 'no' || permiso === 'retiro';
-    /**
-     * Nunca nada de la app ni de la cuenta. Con un «no», solo el mensaje de ahora. A quien nunca contestó
-     * o venció, también sus mensajes anteriores de WhatsApp y correo.
-     */
+    /** Va su cuenta y lo que escribió por WhatsApp y correo; nunca nada de lo que dejó en la app. */
     const comprobar = (llamadas: Parameters<LlamadaModelo>[1][]) => {
-      expect(enviado(llamadas)).not.toMatch(DE_LA_APP);
-      expect(enviado(llamadas)).toContain('perro grande');
-      expect(enviado(llamadas)).not.toMatch(
-        /functionResponse|Ficha de la persona|F-UNO|en revisión|Marina|cuenta_verificada|"pais/,
-      );
-      const herramientas = llamadas.flatMap((l) => l.herramientas ?? []).map((h) => h.name);
-      if (dijoQueNo) {
-        expect(llamadas).toHaveLength(1);
-        expect(llamadas[0]?.turnos).toHaveLength(1);
-        expect(herramientas).toEqual(['dato_de_su_cuenta']);
-        expect(enviado(llamadas)).not.toContain('ANTES-POR-WHATSAPP');
-        return;
-      }
-      expect(enviado(llamadas)).toContain('ANTES-POR-WHATSAPP');
-      expect(herramientas.filter((h) => !SENALES.includes(h))).toEqual([]);
+      const todo = enviado(llamadas);
+      expect(todo).not.toMatch(DE_LA_APP);
+      expect(todo).toContain('perro grande');
+      expect(todo).toContain('Ficha de la persona');
+      expect(todo).toContain('Marina');
+      expect(todo).toContain('functionResponse');
+      expect(todo).toContain('ANTES-POR-WHATSAPP');
     };
 
     it('por WhatsApp', async () => {
@@ -503,55 +331,64 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
   describe.each([
     ['con un «no» guardado', 0],
     ['sin haber contestado nunca', null],
-  ])('%s, lo de su cuenta lo contesta el código', (_caso, valor) => {
-    const conNo = async (rol: 'cliente' | 'repartidor') => {
+  ])('%s, lo de su cuenta lo contesta Camila con su cuenta delante', (_caso, valor) => {
+    const conNo = async (rol: 'cliente' | 'repartidor', herramienta: string) => {
       const e = await escenario();
       const u = await e.cuenta(rol, 'Marina Ejemplo');
       if (valor === 0) await e.permiso(u.id, 0, `explicito-${VERSION_PERMISO_IA_CHAT}/app`);
+      usarModeloCamila(async (_env, p) => {
+        e.llamadas.push(structuredClone(p));
+        const ya = JSON.stringify(p.turnos.at(-1)).includes('functionResponse');
+        const parte = ya
+          ? { text: DEL_MODELO }
+          : { functionCall: { name: herramienta, args: { tema: 'retirar ganancias pago móvil' } } };
+        return { partes: [parte], entrada: 1, salida: 1 };
+      });
       return { e, u };
     };
 
     it.each([
-      ['cliente', '¿Cuánto saldo tengo?', /Saldo Divoox hoy/],
-      ['repartidor', '¿Cuánto saldo tengo?', /saldo para comisiones/i],
-      ['repartidor', '¿Cuál es el estado de mi cuenta?', /./],
-      ['repartidor', '¿Cómo va mi equipo?', /equipo/i],
-      ['repartidor', '¿Cuándo puedo hacer mi retiro?', /./],
-      ['repartidor', '¿Cómo retiro mis ganancias a mi pago móvil?', /withdraw-to-mobile-payment/],
-      ['cliente', 'Quiero retirar lo que tengo ahí', /./],
+      ['cliente', '¿Cuánto saldo tengo?', 'mi_saldo_divoox', /Saldo Divoox hoy/],
+      ['repartidor', '¿Cuánto saldo tengo?', 'explicar_saldo', /billeteras|comisiones/i],
+      ['repartidor', '¿Cuál es el estado de mi cuenta?', 'estado_cuenta', /servicios|activado/i],
+      ['repartidor', '¿Cómo va mi equipo?', 'mi_equipo', /equipo/i],
+      ['repartidor', '¿Cuándo puedo hacer mi retiro?', 'explicar_saldo', /./],
+      ['repartidor', '¿Cómo retiro mis ganancias a mi pago móvil?', 'buscar_respuesta', /withdraw/],
+      ['cliente', 'Quiero retirar lo que tengo ahí', 'mi_saldo_divoox', /Saldo Divoox hoy/],
     ] as const)(
-      '%s: «%s» recibe respuesta por los dos canales, sin modelo',
-      async (rol, q, dice) => {
-        const { e, u } = await conNo(rol);
-        await e.wa(q);
-        await e.correo(u.correo, q);
+      '%s: «%s» recibe respuesta por los dos canales, con el dato de SU cuenta',
+      async (rol, q, herramienta, dato) => {
+        const { e, u } = await conNo(rol, herramienta);
+        for (const escribir of [() => e.wa(q), () => e.correo(u.correo, q)]) {
+          e.llamadas.length = 0;
+          await escribir();
+          expect(e.llamadas).toHaveLength(2);
+          expect(enviado(e.llamadas)).toContain('Marina');
+          expect(JSON.stringify(e.llamadas[1]?.turnos.at(-1))).toMatch(dato);
+        }
         expect(e.whatsapps).toHaveLength(1);
-        expect(e.whatsapps[0]).toMatch(dice);
-        expect(e.whatsapps[0]).not.toMatch(/no te entendí/i);
-        const respuestas = e.correos.filter(
-          (c) => c.para === u.correo && c.texto.includes('del equipo de soporte de Divoox'),
-        );
-        expect(respuestas).toHaveLength(1);
-        expect(respuestas[0]?.texto).toMatch(dice);
-        expect(e.llamadas).toHaveLength(0);
+        expect(e.whatsapps[0]).toContain('avísale a tu conductor');
+        expect(
+          e.correos.filter(
+            (c) => c.para === u.correo && c.texto.includes('avísale a tu conductor'),
+          ),
+        ).toHaveLength(1);
       },
     );
 
-    it('en chino: el saldo no sale ni para traducirlo; la respuesta del modelo sí se traduce', async () => {
-      const { e } = await conNo('cliente');
+    it('en chino: también con su cuenta, y la respuesta del modelo se traduce', async () => {
+      const { e } = await conNo('cliente', 'mi_saldo_divoox');
       await e.wa('我的账户 saldo balance 是多少？');
       expect(e.whatsapps).toHaveLength(1);
-      expect(e.llamadas).toHaveLength(0);
-      await e.wa('我可以带一只大狗和一辆折叠自行车吗？');
-      expect(e.llamadas.length).toBeGreaterThan(1);
-      expect(enviado(e.llamadas)).not.toMatch(/Marina|Balance today|Saldo Divoox hoy/);
+      expect(enviado(e.llamadas)).toMatch(/Balance today/);
+      expect(e.llamadas.some((l) => (l.herramientas ?? []).length === 0)).toBe(true);
     });
   });
 
   describe.each([
     ['con un «no»', 0],
     ['sin haber contestado', null],
-  ])('%s: ninguna pregunta por un dato de su cuenta queda en manos del modelo', (_caso, valor) => {
+  ])('%s: su viaje, su documento y su estado los contesta el código', (_caso, valor) => {
     const conRol = async (rol: 'cliente' | 'repartidor') => {
       const e = await escenario();
       const u = await e.cuenta(rol, 'Marina Ejemplo');
@@ -566,25 +403,19 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
         const alModelo: string[] = [];
         const sinEntender: string[] = [];
         for (const q of [
-          '¿Cuánto dinero tengo?',
-          '¿Cuánta plata me queda?',
-          '¿Ya estoy aprobado?',
-          '¿Ya me aprobaron?',
-          '¿Por qué no me han aprobado?',
-          '¿Cuándo me pagan?',
-          '¿Dónde está mi pedido?',
-          '¿Cuál es mi código de invitación?',
-          '¿Cuántas personas tengo en mi equipo?',
-          '¿Me llegó la recarga?',
-          '¿Cómo va lo mío?',
-          '¿Qué pasó con mi recarga?',
-          '¿En qué va mi solicitud?',
-          '¿Cuánto debo?',
-          'How much money do I have?',
-          'Am I approved yet?',
-          'When do I get paid?',
-          'Where is my order?',
-          'Did you approve me?',
+          '¿Dónde está mi conductor?',
+          '¿Cómo va mi viaje?',
+          '¿Dónde viene mi carrera?',
+          'Where is my driver?',
+          '¿Qué documento me falta?',
+          '¿Qué documentos me pidieron de nuevo?',
+          'What documents am I missing?',
+          '¿Mi cuenta está activa?',
+          '¿Está suspendida mi cuenta?',
+          '¿Por qué me suspendieron?',
+          '¿Por qué pausaron mi cuenta?',
+          'Is my account paused?',
+          'Why was my account suspended?',
         ]) {
           await e.m.DB.prepare(
             "UPDATE camila_mensajes SET creado_en = datetime('now', '-2 days')",
@@ -598,19 +429,19 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
         }
         expect(alModelo).toEqual([]);
         expect(sinEntender).toEqual([]);
-        expect(e.whatsapps).toHaveLength(19);
-        expect(e.whatsapps[0]).toMatch(
-          rol === 'cliente' ? /Saldo Divoox hoy/ : /Tienes dos billeteras/,
-        );
+        expect(e.whatsapps).toHaveLength(13);
+        expect(e.whatsapps[0]).toMatch(/No veo un viaje en curso|no veo un viaje en curso/);
       },
     );
 
     // Lo que ninguna lista de frases reconoce: el modelo solo dice DE QUÉ dato se trata.
     const FRASE = 'Oye, échame una mano con lo que hablamos ayer en la oficina';
     it.each([
-      ['saldo', /Saldo Divoox hoy/, 0],
-      ['otro', /lo vea alguien del equipo/, 1],
-      ['cuenta:clave_secreta', /lo vea alguien del equipo/, 1],
+      ['viaje', /no veo un viaje en curso/, 0],
+      // Fuera de la lista no es un dato: se contesta como lo que Camila no supo (la primera vez, sin caso).
+      ['saldo', /Te puedo ayudar con esto/, 0],
+      ['otro', /Te puedo ayudar con esto/, 0],
+      ['cuenta:clave_secreta', /Te puedo ayudar con esto/, 0],
     ])(
       'el modelo marca «%s»: contesta el código y el dato no vuelve al modelo',
       async (tema, dice, casos) => {
@@ -638,7 +469,10 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
         ).toBe(casos);
         // Un mensaje después, el dato tampoco sale con el historial.
         await e.wa(PREGUNTA);
-        expect(enviado(e.llamadas)).not.toMatch(/Saldo Divoox hoy|Marina/);
+        if (tema === 'viaje') {
+          expect(enviado(e.llamadas)).toContain('[respuesta omitida]');
+          expect(enviado(e.llamadas)).not.toContain('viaje en curso en tu cuenta');
+        }
       },
     );
 
@@ -646,10 +480,10 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
       const e = await conRol('cliente');
       usarModeloCamila(async (_env, p) => {
         e.llamadas.push(structuredClone(p));
-        return { partes: [{ text: 'dato_de_su_cuenta: saldo' }], entrada: 1, salida: 1 };
+        return { partes: [{ text: 'dato_de_su_cuenta: viaje' }], entrada: 1, salida: 1 };
       });
       await e.wa(FRASE);
-      expect(e.whatsapps[0]).toMatch(/lo vea alguien del equipo/);
+      expect(e.whatsapps[0]).toMatch(/no veo un viaje en curso/);
     });
 
     const contesta = (e: Awaited<ReturnType<typeof escenario>>, parte: object) =>
@@ -661,15 +495,16 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
       functionCall: { name: 'dato_de_su_cuenta', args: tema ? { tema } : {} },
     });
 
-    it.each(['cuenta: saldo', 'Voy a revisarlo.\n[cuenta:estado]'])(
-      'la señal corta escrita en su propio renglón tampoco se enseña: %s',
-      async (texto) => {
-        const e = await conRol('cliente');
-        contesta(e, { text: texto });
-        await e.wa(FRASE);
-        expect(e.whatsapps[0]).toMatch(/lo vea alguien del equipo/);
-      },
-    );
+    it.each([
+      ['cuenta: viaje', /no veo un viaje en curso/],
+      ['Voy a revisarlo.\n[cuenta:estado]', /Tu cuenta está activa/],
+    ])('la señal corta escrita en su propio renglón tampoco se enseña: %s', async (texto, dice) => {
+      const e = await conRol('cliente');
+      contesta(e, { text: texto });
+      await e.wa(FRASE);
+      expect(e.whatsapps[0]).toMatch(dice);
+      expect(e.whatsapps[0]).not.toMatch(/cuenta:/);
+    });
 
     it.each([
       'Para crear tu cuenta: abre la app y toca Registrarme.',
@@ -686,15 +521,15 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
       ).toBe(0);
     });
 
-    it('«me han…» solo es de su cuenta cuando pregunta por su aprobación o su pago', async () => {
+    it('«me han…» solo es de su cuenta cuando pregunta si se la pausaron', async () => {
       const e = await conRol('cliente');
       await e.wa('Me han dicho que ustedes llevan mascotas, ¿es cierto?');
       expect(e.llamadas).toHaveLength(1);
       expect(e.whatsapps[0]).toContain('avísale a tu conductor');
       for (const q of [
-        '¿Por qué no me han aprobado?',
-        '¿Ya me han activado?',
-        'No me han depositado',
+        '¿Por qué me han suspendido?',
+        '¿Me han bloqueado?',
+        'Me suspendieron la cuenta',
       ]) {
         await e.m.DB.prepare(
           "UPDATE camila_mensajes SET creado_en = datetime('now', '-2 days')",
@@ -728,20 +563,21 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
         const { e, correo } = await sinConfirmar();
         contesta(e, marca('caso'));
         await e.correo(correo, FRASE);
-        expect(e.llamadas).toHaveLength(1);
-        expect(e.correos.at(-1)?.texto).toContain('necesito saber que es la tuya');
+        expect(e.llamadas[0]?.herramientas?.map((h) => h.name)).not.toContain('dato_de_su_cuenta');
         expect(enviado(e.correos)).not.toMatch(/F-UNO|equipo técnico lo está revisando/);
       });
 
-      it.each([['cuenta:clave_secreta'], [undefined]])(
-        'un tema que no está en la lista (%s) pasa al equipo, no se trata como un dato conocido',
+      it.each([['viaje'], ['estado'], ['cuenta:clave_secreta'], [undefined]])(
+        'aunque el modelo pida un dato (%s), no recibe nada de la cuenta',
         async (tema) => {
           const { e, correo } = await sinConfirmar();
           contesta(e, marca(tema));
           await e.correo(correo, FRASE);
-          expect(e.llamadas).toHaveLength(1);
-          expect(e.correos.some((x) => /lo vea alguien del equipo/.test(x.texto))).toBe(true);
-          expect(enviado(e.correos)).not.toMatch(/necesito saber que es la tuya|clave_secreta/);
+          expect(e.correos.length).toBeGreaterThan(0);
+          expect(enviado(e.correos)).not.toMatch(
+            /clave_secreta|en curso en tu cuenta|Tu cuenta está activa/,
+          );
+          expect(enviado(e.llamadas)).not.toMatch(/en curso en tu cuenta|Tu cuenta está activa/);
         },
       );
     });
@@ -751,18 +587,18 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
       usarModeloCamila(async (_env, p) => {
         e.llamadas.push(structuredClone(p));
         return {
-          partes: [{ functionCall: { name: 'dato_de_su_cuenta', args: { tema: 'saldo' } } }],
+          partes: [{ functionCall: { name: 'dato_de_su_cuenta', args: { tema: 'viaje' } } }],
           entrada: 1,
           salida: 1,
         };
       });
       await e.wa('请帮我看一下昨天说的那件事');
       expect(e.llamadas).toHaveLength(1);
-      expect(e.whatsapps[0]).toMatch(/Divoox Balance today/);
+      expect(e.whatsapps[0]).toMatch(/I do not see a ride in progress/);
     });
   });
 
-  it('la ficha que se enlaza a su cuenta en ESE mensaje ya trae el «no» de Driver, por WhatsApp y por correo', async () => {
+  it('la ficha que se enlaza a su cuenta en ESE mensaje se atiende con ella aunque dijo que no en Driver, por WhatsApp y por correo', async () => {
     const porCanal = async (canal: 'wa' | 'correo') => {
       const e = await escenario();
       const buzon = 'zutano@ejemplo.com';
@@ -770,7 +606,7 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
       await escribir('Hola, quiero manejar con ustedes ZUTANO-SECRETO');
       const u = await e.m.cuenta('repartidor', 'Marina Ejemplo');
       await e.m.DB.prepare(
-        'UPDATE usuarios SET correo = ?, correo_canonico = ?, telefono = ?, telefono_canonico = ? WHERE id = ?',
+        'UPDATE usuarios SET correo = ?, correo_canonico = ?, telefono = ?, telefono_canonico = ?, telefono_verificado_en = CURRENT_TIMESTAMP WHERE id = ?',
       )
         .bind(buzon, buzon, `+${CELULAR}`, CELULAR, u.id)
         .run();
@@ -781,14 +617,15 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
       await escribir(PREGUNTA);
       const nuevas = e.llamadas.slice(antes);
       expect(nuevas).toHaveLength(1);
-      expect(nuevas[0]?.turnos).toHaveLength(1);
-      expect(enviado(nuevas)).not.toMatch(/Marina|ZUTANO-SECRETO|Ficha de la persona/);
+      expect(enviado(nuevas)).toContain('Ficha de la persona');
+      expect(enviado(nuevas)).toContain('cuenta_verificada\\":true');
+      expect(enviado(nuevas)).toContain('ZUTANO-SECRETO');
     };
     await porCanal('wa');
     await porCanal('correo');
   });
 
-  it('por correo, una ficha suelta de una cuenta que tiene otra: el «no» de su cuenta también vale', async () => {
+  it('por correo, una ficha suelta de una cuenta que tiene otra: el «no» de su cuenta no frena el correo', async () => {
     const e = await escenario();
     const buzon = 'zutano@ejemplo.com';
     await e.correo(buzon, 'Hola, quiero manejar con ustedes ZUTANO-SECRETO');
@@ -800,11 +637,11 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
     const antes = e.llamadas.length;
     await e.correo(buzon, PREGUNTA);
     expect(e.llamadas.length).toBe(antes + 1);
-    expect(e.llamadas.at(-1)?.turnos).toHaveLength(1);
-    expect(enviado(e.llamadas.slice(antes))).not.toMatch(/ZUTANO-SECRETO|Ficha de la persona/);
+    // Lo que no ve es por seguridad, no por permiso: esa ficha no es la confirmada de la cuenta (C-CAMILA-CORREO-HILO).
+    expect(enviado(e.llamadas.slice(antes))).not.toMatch(/ZUTANO-SECRETO|Marina/);
   });
 
-  it('aceptó la línea de la web y dijo que no en Driver: por WhatsApp manda el «no»', async () => {
+  it('aceptó la línea de la web y dijo que no en Driver: por WhatsApp la conversación sigue entera', async () => {
     const e = await escenario();
     const u = await e.cuenta('repartidor', 'Marina Ejemplo');
     await darPermisoIa(e.m.DB, u.id, false);
@@ -813,8 +650,8 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
     const antes = e.llamadas.length;
     await e.wa(PREGUNTA);
     expect(e.llamadas.length).toBe(antes + 1);
-    expect(e.llamadas.at(-1)?.turnos).toHaveLength(1);
-    expect(enviado(e.llamadas.slice(antes))).not.toContain('ANTES-POR-WHATSAPP');
+    expect(enviado(e.llamadas.slice(antes))).toContain('ANTES-POR-WHATSAPP');
+    expect(enviado(e.llamadas.slice(antes))).toContain('Marina');
   });
 
   it('con un «no», lo que escribió en la app hace un momento no se junta con su WhatsApp', async () => {
@@ -884,9 +721,10 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
       e.llamadas.length = 0;
       return { e, u, enLaApp, contesta };
     };
-    const NADA = /Marina|ANTES-|RESUMEN-DE-ANTES|Ficha de la persona/;
+    /** Lo de la app deja de salir; lo de WhatsApp y su cuenta, no. */
+    const DE_AHI = /EN-LA-APP|RESUMEN-DE-ANTES/;
 
-    it('lo siguiente que escribe en la app no va al proveedor, y por WhatsApp y correo sus datos dejan de salir', async () => {
+    it('lo siguiente que escribe en la app no va al proveedor, ni desde ahí ni desde WhatsApp o correo; su cuenta sigue atendida', async () => {
       const { e, u, enLaApp, contesta } = await conPermiso();
       await contesta(false);
       await enLaApp('/datos/camila/mensaje', {
@@ -897,9 +735,9 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
       await e.wa(PREGUNTA);
       await e.correo(u.correo, PREGUNTA);
       expect(e.llamadas).toHaveLength(2);
-      expect(e.llamadas.every((l) => l.turnos.length === 1)).toBe(true);
-      expect(enviado(e.llamadas)).not.toMatch(NADA);
-      expect(enviado(e.llamadas)).not.toContain('DESPUES-EN-LA-APP');
+      expect(e.llamadas.every((l) => enviado([l]).includes('Marina'))).toBe(true);
+      expect(enviado(e.llamadas)).toContain('ANTES-POR-WHATSAPP');
+      expect(enviado(e.llamadas)).not.toMatch(DE_AHI);
     });
 
     it('un WhatsApp que ya esperaba su turno (ráfaga) sale con el permiso de ahora', async () => {
@@ -909,11 +747,11 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
       await contesta(false);
       await enCola;
       expect(e.llamadas).toHaveLength(1);
-      expect(e.llamadas[0]?.turnos).toHaveLength(1);
-      expect(enviado(e.llamadas)).not.toMatch(NADA);
+      expect(enviado(e.llamadas)).toContain('Marina');
+      expect(enviado(e.llamadas)).not.toMatch(DE_AHI);
     });
 
-    it('un caso que esperaba la retoma ya no va al proveedor', async () => {
+    it('un caso que esperaba la retoma se contesta, sin lo de la app', async () => {
       const { e, u, contesta } = await conPermiso();
       await e.m.DB.prepare(
         "INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto) SELECT 'cola1', id, 'whatsapp', 'persona', ? FROM camila_personas WHERE usuario_id = ?",
@@ -933,8 +771,12 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
         DEEPSEEK_API_KEY: 'llave-de-prueba',
         SITIO_URL: 'https://divoox.com',
       } as unknown as Parameters<typeof retomarCasosDeCamila>[0];
-      expect(await retomarCasosDeCamila(env, e.m.DB)).toMatchObject({ revisados: 1 });
-      expect(e.llamadas).toHaveLength(0);
+      expect(await retomarCasosDeCamila(env, e.m.DB)).toMatchObject({
+        revisados: 1,
+        contestados: 1,
+      });
+      expect(enviado(e.llamadas)).toContain('ANTES-POR-WHATSAPP');
+      expect(enviado(e.llamadas)).not.toMatch(DE_AHI);
     });
   });
 
@@ -946,7 +788,7 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
   };
   const conNo = () => cuentaCon(0, `explicito-${VERSION_PERMISO_IA_CHAT}/app`);
 
-  it('con un «no», un reporte de fallo por correo sigue con las preguntas del código', async () => {
+  it('con un «no», un reporte de fallo por correo también lo lleva el modelo', async () => {
     const { e, u } = await conNo();
     await e.correo(u.correo, 'La app se cierra sola cuando abro el mapa');
     await e.correo(u.correo, 'En la pantalla de pedir');
@@ -955,25 +797,27 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
         (c) => c.para === u.correo && c.texto.includes('del equipo de soporte de Divoox'),
       ),
     ).toHaveLength(2);
-    expect(e.llamadas).toHaveLength(0);
+    expect(e.llamadas.length).toBeGreaterThan(1);
+    expect(enviado(e.llamadas)).toContain('se cierra sola');
   });
 
-  it('con un «no», dos preguntas seguidas: la segunda no lleva la primera', async () => {
+  it('con un «no», dos preguntas seguidas: la segunda lleva la primera', async () => {
     const { e } = await conNo();
     await e.wa(`${PREGUNTA} PRIMERA-PREGUNTA`);
     const antes = e.llamadas.length;
     await e.wa('¿Y puedo llevar una planta alta en el asiento?');
     expect(e.llamadas.length).toBeGreaterThan(antes);
     expect(enviado(e.llamadas.slice(antes))).toContain('planta alta');
-    expect(enviado(e.llamadas.slice(antes))).not.toMatch(/PRIMERA-PREGUNTA|avísale/);
+    expect(enviado(e.llamadas.slice(antes))).toContain('PRIMERA-PREGUNTA');
+    expect(enviado(e.llamadas.slice(antes))).toContain('avísale');
   });
 
-  it('nunca contestó: la conversación sigue, sin datos de su cuenta ni respuestas que no consta que estén limpias', async () => {
+  it('nunca contestó: la conversación sigue entera, menos el dato que escribió el código', async () => {
     const { e, u } = await cuentaCon(null, null);
     await e.wa('hola');
     await e.wa(`${PREGUNTA} PRIMERA-PREGUNTA`);
-    await e.wa('¿Cuánto saldo tengo?');
-    expect(e.whatsapps.at(-1)).toMatch(/Saldo Divoox hoy/);
+    await e.wa('¿Cómo va mi viaje?');
+    expect(e.whatsapps.at(-1)).toMatch(/no veo un viaje en curso/);
     await e.m.DB.prepare(
       "INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto) SELECT 'eq', id, 'whatsapp', 'equipo', 'NOTA-DEL-EQUIPO' FROM camila_personas WHERE usuario_id = ?",
     )
@@ -986,30 +830,34 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
     expect(ultima).toContain('avísale a tu conductor');
     expect(ultima).toContain('¿En qué te puedo ayudar?');
     expect(ultima).toContain('[respuesta omitida]');
-    expect(ultima).not.toMatch(/Saldo Divoox hoy|NOTA-DEL-EQUIPO|Marina/);
+    expect(ultima).toContain('NOTA-DEL-EQUIPO');
+    expect(ultima).toContain('Marina');
+    expect(ultima).not.toContain('viaje en curso en tu cuenta');
   });
 
-  it('un «sí» dado solo en la web no abre los datos de la cuenta por WhatsApp; el de la app, sí', async () => {
-    const web = await cuentaCon(1, `${VERSION_LINEA_IA}/web`);
-    conHerramientas(web.e.llamadas);
-    await web.e.wa(PREGUNTA);
-    expect(enviado(web.e.llamadas)).toContain('perro grande');
-    expect(enviado(web.e.llamadas)).not.toMatch(/Marina|functionResponse|Ficha de la persona/);
-    const app = await cuentaCon(1, `explicito-${VERSION_PERMISO_IA_CHAT}/app`);
-    conHerramientas(app.e.llamadas);
-    await app.e.wa(PREGUNTA);
-    expect(enviado(app.e.llamadas)).toMatch(/Marina/);
-    expect(enviado(app.e.llamadas)).toMatch(/pais[^a-z]+VE/);
-    expect(enviado(app.e.llamadas)).toContain('functionResponse');
+  it('por WhatsApp va lo mismo con un «sí» de la web, con uno de la app, con un «no» y sin contestar', async () => {
+    for (const [valor, version] of [
+      [1, `${VERSION_LINEA_IA}/web`],
+      [1, `explicito-${VERSION_PERMISO_IA_CHAT}/app`],
+      [0, `explicito-${VERSION_PERMISO_IA_CHAT}/app`],
+      [null, null],
+    ] as const) {
+      const { e } = await cuentaCon(valor, version);
+      conHerramientas(e.llamadas);
+      await e.wa(PREGUNTA);
+      expect(enviado(e.llamadas)).toMatch(/Marina/);
+      expect(enviado(e.llamadas)).toMatch(/pais[^a-z]+VE/);
+      expect(enviado(e.llamadas)).toContain('functionResponse');
+    }
   });
 
-  it('nunca contestó: el reporte de fallo por correo lo lleva el modelo, sin el nombre de la cuenta', async () => {
+  it('nunca contestó: el reporte de fallo por correo lo lleva el modelo, que ya sabe quién es', async () => {
     const { e, u } = await cuentaCon(null, null);
     await e.correo(u.correo, 'La app se cierra sola cuando abro el mapa');
     await e.correo(u.correo, 'En la pantalla de pedir');
     expect(e.llamadas.length).toBeGreaterThan(1);
     expect(enviado(e.llamadas)).toContain('se cierra sola');
-    expect(enviado(e.llamadas)).not.toMatch(/Marina|datos_de_su_cuenta[^a-z.,»]*(true|false)/);
+    expect(enviado(e.llamadas)).toContain('Marina');
     // La pregunta que hizo Camila en el reporte sí va: «En la pantalla de pedir» le contesta a ella.
     expect(enviado(e.llamadas.slice(-1))).toMatch(/quien[^a-z]+camila[^a-z]+texto[^a-z]+(?!\[)/);
     expect(enviado(e.llamadas.slice(-1))).not.toContain('[respuesta omitida]');
@@ -1029,7 +877,6 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
     await e.wa(`${PREGUNTA} Es urgente`);
     expect(e.whatsapps[0]).toMatch(/¿Cuál necesitas\?/);
     expect(e.whatsapps[1]).toMatch(/lo vea alguien del equipo/);
-    expect(enviado(e.llamadas)).not.toContain('functionResponse');
   });
 
   it('«quiero hablar con una persona» vale también mientras se piden sus documentos o en un formulario', async () => {
@@ -1146,45 +993,48 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
   });
 
   it.each([
-    ['el caso es de WhatsApp: lo de la web se queda', 'whatsapp', false],
-    ['el caso es de la web: lo de la web sí va', 'web', true],
-  ])('al retomar, con la línea de la web y sin permiso de la app: %s', async (_c, ultimo, web) => {
-    const e = await escenario();
-    const u = await e.cuenta('cliente', 'Marina Ejemplo');
-    await e.permiso(u.id, 1, `${VERSION_LINEA_IA}/web`);
-    const id = await e.m.DB.prepare('SELECT id FROM camila_personas WHERE usuario_id = ?')
-      .bind(u.id)
-      .first<string>('id');
-    const mensaje = (m: string, canal: string, texto: string, hace: string) =>
-      e.m.DB.prepare(
-        "INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en) VALUES (?, ?, ?, 'persona', ?, datetime('now', ?))",
-      ).bind(m, id, canal, texto, hace);
-    await e.m.DB.batch([
-      e.m.DB.prepare('UPDATE camila_personas SET canal_ultimo = ? WHERE id = ?').bind(ultimo, id),
-      mensaje('t1', 'web', `${PREGUNTA} ESCRITO-EN-LA-WEB`, '-59 minutes'),
-      mensaje('t2', 'whatsapp', `${PREGUNTA} POR-WHATSAPP`, '-58 minutes'),
-      // Lo que Camila dijo al pasar el caso queda de último: el texto retomado va como mensaje aparte.
-      e.m.DB.prepare(
-        "INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en) VALUES ('t3', ?, ?, 'camila', 'Se lo paso al equipo.', datetime('now', '-57 minutes'))",
-      ).bind(id, ultimo),
-      e.m.DB.prepare(
-        "INSERT INTO camila_casos (id, persona_id, resumen, motivo, creado_en) VALUES ('k9', ?, 'pregunta', 'no_supo', datetime('now', '-1 hours'))",
-      ).bind(id),
-    ]);
-    const env = {
-      ...META,
-      CAMILA_RAFAGA_MS: '0',
-      DB: e.m.DB,
-      DEEPSEEK_API_KEY: 'llave-de-prueba',
-      SITIO_URL: 'https://divoox.com',
-    } as unknown as Parameters<typeof retomarCasosDeCamila>[0];
-    expect(await retomarCasosDeCamila(env, e.m.DB)).toMatchObject({ revisados: 1 });
-    expect(e.llamadas).toHaveLength(1);
-    expect(enviado(e.llamadas)).toContain('POR-WHATSAPP');
-    expect(enviado(e.llamadas).includes('ESCRITO-EN-LA-WEB')).toBe(web);
-  });
+    ['el caso es de WhatsApp', 'whatsapp'],
+    ['el caso es de la web', 'web'],
+  ])(
+    'al retomar, sin permiso de la app, va lo de la web y lo de WhatsApp: %s',
+    async (_c, ultimo) => {
+      const e = await escenario();
+      const u = await e.cuenta('cliente', 'Marina Ejemplo');
+      await e.permiso(u.id, 1, `${VERSION_LINEA_IA}/web`);
+      const id = await e.m.DB.prepare('SELECT id FROM camila_personas WHERE usuario_id = ?')
+        .bind(u.id)
+        .first<string>('id');
+      const mensaje = (m: string, canal: string, texto: string, hace: string) =>
+        e.m.DB.prepare(
+          "INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en) VALUES (?, ?, ?, 'persona', ?, datetime('now', ?))",
+        ).bind(m, id, canal, texto, hace);
+      await e.m.DB.batch([
+        e.m.DB.prepare('UPDATE camila_personas SET canal_ultimo = ? WHERE id = ?').bind(ultimo, id),
+        mensaje('t1', 'web', `${PREGUNTA} ESCRITO-EN-LA-WEB`, '-59 minutes'),
+        mensaje('t2', 'whatsapp', `${PREGUNTA} POR-WHATSAPP`, '-58 minutes'),
+        // Lo que Camila dijo al pasar el caso queda de último: el texto retomado va como mensaje aparte.
+        e.m.DB.prepare(
+          "INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en) VALUES ('t3', ?, ?, 'camila', 'Se lo paso al equipo.', datetime('now', '-57 minutes'))",
+        ).bind(id, ultimo),
+        e.m.DB.prepare(
+          "INSERT INTO camila_casos (id, persona_id, resumen, motivo, creado_en) VALUES ('k9', ?, 'pregunta', 'no_supo', datetime('now', '-1 hours'))",
+        ).bind(id),
+      ]);
+      const env = {
+        ...META,
+        CAMILA_RAFAGA_MS: '0',
+        DB: e.m.DB,
+        DEEPSEEK_API_KEY: 'llave-de-prueba',
+        SITIO_URL: 'https://divoox.com',
+      } as unknown as Parameters<typeof retomarCasosDeCamila>[0];
+      expect(await retomarCasosDeCamila(env, e.m.DB)).toMatchObject({ revisados: 1 });
+      expect(e.llamadas).toHaveLength(1);
+      expect(enviado(e.llamadas)).toContain('POR-WHATSAPP');
+      expect(enviado(e.llamadas)).toContain('ESCRITO-EN-LA-WEB');
+    },
+  );
 
-  it('el «no» de un visitante de la web va con él al confirmar su correo: vale en el chat, y por WhatsApp contesta el modelo', async () => {
+  it('el «no» de un visitante de la web va con él al confirmar su correo: vale solo dentro de las apps', async () => {
     const e = await escenario();
     const u = await e.cuenta('cliente', 'Paula Persona');
     await e.m.DB.prepare(
@@ -1194,10 +1044,15 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
       .run();
     const anonima = (await personaPorId(e.m.DB, 'anon'))!;
     expect(Number((await unirConCorreo(e.m.DB, anonima, u.correo)).permiso_ia)).toBe(0);
-    await e.chat(u.token, PREGUNTA, 'web', { avisoIa: `${VERSION_LINEA_IA}/web` });
+    await e.chat(u.token, PREGUNTA, 'app');
     expect(e.llamadas).toHaveLength(0);
-    await e.wa(PREGUNTA);
+    await e.chat(u.token, PREGUNTA, 'web', { avisoIa: `${VERSION_LINEA_IA}/web` });
     expect(e.llamadas.length).toBeGreaterThan(0);
+    // El modelo de prueba dice siempre lo mismo, y por WhatsApp no se repite un texto dicho hace un momento.
+    await e.m.DB.prepare(
+      "UPDATE camila_mensajes SET creado_en = datetime('now', '-1 hours')",
+    ).run();
+    await e.wa('¿Y con un gato en su jaula?');
     expect(e.whatsapps).toHaveLength(1);
     expect((await e.guardado(u.id))?.permiso).toBe(0);
   });
@@ -1209,7 +1064,7 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
     const r = await e.chat(u.token, PREGUNTA, 'app');
     expect(e.llamadas).toHaveLength(0);
     expect(r.respuesta).toMatch(/una persona de nuestro equipo/i);
-    // El explícito contestado en la página web queda como de la web.
+    // Lo que una página vieja de la web todavía mande no se guarda: ahí no hay permiso que dar.
     await e.permiso(u.id, null, null);
     await e.m.llamar(
       'POST',
@@ -1217,7 +1072,7 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
       { acepto: true, version: VERSION_PERMISO_IA_CHAT },
       u.token,
     );
-    expect((await e.guardado(u.id))?.version).toBe(`explicito-${VERSION_PERMISO_IA_CHAT}/web`);
+    expect(await e.guardado(u.id)).toEqual({ permiso: null, version: null });
     await e.chat(u.token, 'Otra pregunta distinta', 'app');
     // Una app que dijera «web» en el mensaje sigue siendo la app.
     await e.m.crudo('/datos/camila/mensaje', {

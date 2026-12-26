@@ -310,7 +310,10 @@ describe('C-GERENTE-CONTACTO: «Tu Gerente de Zona»', () => {
     );
     // Los dos nos escribieron por WhatsApp hace un rato (la ventana de 24 horas está abierta).
     const escribio = async (id: string, tel: string) => {
-      await m.DB.prepare('UPDATE usuarios SET telefono = ?, telefono_canonico = ? WHERE id = ?')
+      // C-CAMILA-SOPORTE-SIN-PERMISO: con su celular confirmado; a uno sin confirmar no se le escribe.
+      await m.DB.prepare(
+        "UPDATE usuarios SET telefono = ?, telefono_canonico = ?, telefono_verificado_en = datetime('now') WHERE id = ?",
+      )
         .bind(`+${tel}`, tel, id)
         .run();
       await m.DB.prepare(

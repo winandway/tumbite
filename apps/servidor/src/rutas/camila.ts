@@ -206,17 +206,18 @@ camila.post('/camila/permiso-ia', async (c) => {
     d.version === VERSION_PERMISO_IA_CHAT
       ? VERSION_PERMISO_IA_CHAT
       : VERSION_PERMISO_IA_CHAT_ANTERIOR;
+  // C-CAMILA-SOPORTE-SIN-PERMISO (26 dic 2026): en la web no se da ni se retira un permiso, así que no se guarda
+  // nada (una página que quedó abierta de antes todavía puede llamar). Este permiso es solo de las apps.
+  if (!desdeLaApp(c.req)) return c.json({ ok: true, permisoIa: true });
   const p = await personaQueEscribe(c);
   const valor = d.acepto ? 1 : 0;
-  // C-CAMILA-IA-SIN-PREGUNTAR: queda guardado dónde lo contestó. El «sí» de la web no vale en las apps.
-  const origen = desdeLaApp(c.req) ? 'app' : 'web';
-  const suyo = origen === 'app' ? p.permiso_app : p.permiso_ia;
+  const suyo = p.permiso_app;
   if (suyo == null || Number(suyo) !== valor)
     await base(c)
       .prepare(
         "UPDATE camila_personas SET permiso_ia = ?, permiso_ia_en = datetime('now'), permiso_ia_version = ? WHERE id = ?",
       )
-      .bind(valor, versionExplicita(version, origen), p.id)
+      .bind(valor, versionExplicita(version, 'app'), p.id)
       .run();
   return c.json({ ok: true, permisoIa: d.acepto });
 });
@@ -284,7 +285,8 @@ camila.post('/camila/mensaje', async (c) => {
   const canal = desdeLaApp(c.req) ? 'app' : d.canal;
   // C-CHAT-WEB-SIN-MURO (23 nov 2026): en el chat de la web no hay muro; la línea debajo de
   // la casilla informa y su marca viaja con el mensaje. Si la persona nunca contestó (ni sí ni no), se
-  // guarda UNA vez cuándo y con qué versión se le informó. Un «no» (prefiero una persona) no se toca.
+  // guarda UNA vez cuándo y con qué versión se le informó. Es la constancia de
+  // que se informó: no condiciona nada (C-CAMILA-SOPORTE-SIN-PERMISO) y un «no» guardado no se toca.
   // Android e iPhone no valen (el patrón solo acepta la web) y las apps ya publicadas tampoco: siguen como hoy.
   if (canal === 'web' && p.permiso_ia == null && d.avisoIa === marcaLineaIa('web')) {
     await db

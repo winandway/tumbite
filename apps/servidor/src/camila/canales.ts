@@ -118,12 +118,14 @@ export async function enviarPorCanal(
     return { enviado: false, motivo: r.motivo };
   }
   if (canal === 'whatsapp') {
-    // La ventana de Meta: la persona nos escribió por WhatsApp en las últimas 24 horas.
+    // La ventana de Meta: la persona nos escribió por WhatsApp en las últimas 24 horas. El celular de la
+    // cuenta vale solo confirmado (C-CAMILA-SOPORTE-SIN-PERMISO): uno sin confirmar puede ser de otro.
     const f = await db
       .prepare(
         `SELECT (SELECT 1 FROM camila_mensajes WHERE persona_id = ?1 AND canal = 'whatsapp' AND autor = 'persona'
                    AND creado_en > datetime('now', '-24 hours') LIMIT 1) AS abierta,
-                (SELECT telefono_canonico FROM usuarios WHERE id = ?2) AS telefono`,
+                (SELECT telefono_canonico FROM usuarios
+                  WHERE id = ?2 AND telefono_verificado_en IS NOT NULL) AS telefono`,
       )
       .bind(persona.id, persona.usuario_id ?? '')
       .first<{ abierta: number | null; telefono: string | null }>();

@@ -491,10 +491,15 @@ describe('C-CAMILA-CORREO-CUENTA: los datos de una cuenta solo al correo confirm
     const antes = e.llamadas.length;
     await e.llega({ de: a.correo, texto: '¿Qué le falta a mi registro?' });
     const pedido = e.llamadas[antes]!;
-    // C-CAMILA-IA-SIN-PREGUNTAR: su ficha tiene cuenta y no hay permiso de la app: solo quedan las señales.
-    expect(herramientas(pedido).sort()).toEqual(['dato_de_su_cuenta', 'no_se', 'reportar_fallo']);
+    // Las de un visitante: ninguna mira una cuenta (ni la señal de los datos que escribe el código).
+    expect(herramientas(pedido).sort()).toEqual([
+      'abrir_caso',
+      'buscar_respuesta',
+      'no_se',
+      'reportar_fallo',
+    ]);
     expect(JSON.stringify(pedido.turnos)).not.toMatch(/mi placa es la del chat/);
-    expect(JSON.stringify(pedido.turnos)).not.toMatch(/Ficha de la persona|cuenta_verificada/);
+    expect(JSON.stringify(pedido.turnos)).toContain('cuenta_verificada\\":false');
   });
 
   it('quien responde a la conversación de OTRA persona no entra a ella: se le atiende como visitante en la suya', async () => {

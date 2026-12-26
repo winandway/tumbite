@@ -384,7 +384,7 @@ describe('C-CAMILA-TICKETS: el ticket de punta a punta', () => {
     expect(n?.n).toBe(2);
   });
 
-  it('el modelo solo elige la categoría, y solo en un caso de la web con el permiso de la web', async () => {
+  it('el modelo solo elige la categoría, y solo en un caso de la web, sin pedir permiso', async () => {
     buzon();
     const m = mundo({ ...ENV, DEEPSEEK_API_KEY: 'llave-de-prueba' });
     let llamadas = 0;
@@ -393,8 +393,17 @@ describe('C-CAMILA-TICKETS: el ticket de punta a punta', () => {
       return { partes: [{ text: 'comercio' }], entrada: 50, salida: 2 };
     });
     const dudoso = 'Buenas, vendo empanadas en el centro, me interesa lo de ustedes';
-    const sin = await m.cuenta('cliente', 'Pedro Sinpermiso');
-    const r1 = await m.llamar('POST', '/datos/quejas', { texto: dudoso }, sin.token);
+    // Desde la app, ni con un «no» ni sin contestar: ese caso no sale al proveedor.
+    const con = await m.cuenta('cliente', 'Carla Conpermiso');
+    await m.DB.prepare('DELETE FROM camila_personas WHERE usuario_id = ?').bind(con.id).run();
+    await m.DB.prepare(
+      "INSERT INTO camila_personas (id, usuario_id, permiso_ia, permiso_ia_version) VALUES ('p-carla', ?, 0, 'explicito-2026-12-10/app')",
+    )
+      .bind(con.id)
+      .run();
+    const r1 = await m.llamar('POST', '/datos/quejas', { texto: dudoso }, con.token, {
+      'x-tumbite-app': 'cliente/0.1.104',
+    });
     expect(llamadas).toBe(0);
     const f1 = await m.DB.prepare('SELECT estado, datos_json FROM tickets WHERE id = ?')
       .bind(r1.datos.ticketId)
@@ -402,21 +411,6 @@ describe('C-CAMILA-TICKETS: el ticket de punta a punta', () => {
     expect(f1?.estado).toBe('abierto');
     expect(JSON.parse(f1!.datos_json).camila).toMatchObject({ motivo: 'no_segura' });
 
-    const con = await m.cuenta('cliente', 'Carla Conpermiso');
-    await m.DB.prepare(
-      'UPDATE camila_personas SET permiso_ia = 1, permiso_ia_version = ? WHERE usuario_id = ?',
-    )
-      .bind(marcaLineaIa('web'), con.id)
-      .run();
-    const hay = await m.DB.prepare('SELECT 1 AS x FROM camila_personas WHERE usuario_id = ?')
-      .bind(con.id)
-      .first();
-    if (!hay)
-      await m.DB.prepare(
-        "INSERT INTO camila_personas (id, usuario_id, permiso_ia, permiso_ia_version) VALUES ('p-carla', ?, 1, ?)",
-      )
-        .bind(con.id, marcaLineaIa('web'))
-        .run();
     const r2 = await m.llamar('POST', '/datos/quejas', { texto: dudoso }, con.token);
     expect(llamadas).toBe(1);
     const f2 = await m.DB.prepare('SELECT estado, datos_json FROM tickets WHERE id = ?')
