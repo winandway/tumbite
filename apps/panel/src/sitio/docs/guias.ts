@@ -10722,11 +10722,6 @@ const en: SeccionDocs[] = [
             pie: 'In the U.S., tap Connect my bank account and follow the steps in Stripe Connect.',
           },
           {
-            src: '/docs/driver-ayuda-recarga-en.webp',
-            alt: 'Divoox Driver home with no balance, showing the How to top up your balance card with the Zone Manager’s name and the steps.',
-            pie: 'With no balance, the home screen tells you who your Manager is and how to top up. The data in the image is sample data.',
-          },
-          {
             src: '/docs/ganancias-a-saldo-inicio-en.webp',
             alt: 'Divoox Driver home screen with the card “You have $25.00 in earnings,” the text “Use your $25.00 as balance and keep driving without buying a top-up,” and the green “Move to my balance” button.',
             pie: 'When you have earnings, the home screen offers to use them as balance. Sample data.',

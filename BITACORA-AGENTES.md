@@ -432,3 +432,4 @@
   2026-12-25 · revisor-calidad · firmé como dueño de «web» el párrafo de privacidad de Driver (a6e3c7f23ee), APROBADO · ok · 132e792536f
   2026-12-26 · revisor de calidad · A regalo (2c9f8c8fe4b) APROBADO; B ayuda para recargar (0e0a8510259) DEVUELTO: 2 pruebas en rojo, textos falsos y WhatsApp en inicio · ok
   2026-12-26 · revisor de calidad · segunda pasada de fase-driver-ayuda-recarga (9c9ff731b0d): seis bloqueantes cerrados; DEVUELTO por uno nuevo (alComprar no muestra los montos ocultos y la compra sale vacía) · ok · 9c9ff731b0d
+  2026-12-26 · revisor de calidad · tercera pasada de fase-driver-ayuda-recarga (eee2a96737a): compra con montos ocultos cerrada; DEVUELTO: la captura en inglés muestra en EE. UU. un saldo prepago que allá no existe, y falta la prueba de «no pagues todavía» sin Gerente · ok · eee2a96737a

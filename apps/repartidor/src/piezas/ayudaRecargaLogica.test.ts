@@ -133,6 +133,16 @@ describe('C-AYUDA-PARA-RECARGAR · qué dice la ayuda', () => {
     expect(b?.pasos).toEqual(APP);
   });
 
+  it('zona sin Gerente y quien vende sin saldo: dice que no pague todavía', () => {
+    const a = ayudaRecarga(
+      sin,
+      { tipo: 'soporte', gerente: null },
+      { disponible: false, motivo: 'sin_saldo', receptor: null },
+    );
+    expect(a).toMatchObject({ quien: 'soporte', pagoMovil: 'sin_saldo' });
+    expect(a?.pasos).toEqual(['opciones', 'soporte']);
+  });
+
   it('el propio Gerente no se ve a sí mismo', () => {
     expect(ayudaRecarga(sin, gerente({ esUsted: true }))).toBeNull();
   });

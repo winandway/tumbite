@@ -1,8 +1,8 @@
 /* global document */
 // C-AYUDA-PARA-RECARGAR (26 dic 2026): las capturas de Docs de «Cómo recargar tu saldo», sacadas del
 // inicio REAL de Driver en la web, con datos neutros fijos: las respuestas del servidor se fijan aquí
-// (C-DOCS-SIN-DATOS-REALES). En español, con el Gerente y el pago móvil activo; en inglés, sin pago
-// móvil ni bolívares (C-CAPTURAS-POR-IDIOMA: lo que no existe en ese idioma no sale en su foto).
+// (C-DOCS-SIN-DATOS-REALES). Solo en español, con el Gerente y el pago móvil activo: en Estados Unidos
+// no hay saldo prepago, así que la guía en inglés no lleva esta foto (C-CAPTURAS-POR-IDIOMA).
 // Celular de 375 px a 2x.
 // Uso: node scripts/docs/capturar-ayuda-recarga.mjs <url> <carpeta-de-salida>
 //   (url: un sitio de pruebas o una vista previa; nunca producción)
@@ -32,7 +32,9 @@ const pedir = (ruta, token, cuerpo, metodo = 'POST') =>
   });
 
 const navegador = await chromium.launch();
-for (const idioma of ['es', 'en']) {
+// Solo en español: en Estados Unidos no hay saldo prepago ni recargas, así que esa pantalla no existe
+// allá y la guía en inglés no lleva esta captura (C-CAPTURAS-POR-IDIOMA).
+for (const idioma of ['es']) {
   const en = idioma === 'en';
   const foto = async (page, nombre, completa = false) => {
     await page.waitForLoadState('networkidle').catch(() => undefined);
