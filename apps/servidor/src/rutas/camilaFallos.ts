@@ -24,6 +24,7 @@ import {
   contactoDeReporte,
   limpiarDato,
 } from '../camila/fallos';
+import { casoPuedeSalirSql, reportePuedeSalirSql } from '../camila/escritoEnLaApp';
 import { apartarSoloPersonas } from '../camila/atencionPersonas';
 import { type Persona, personaPorId } from '../camila/memoria';
 
@@ -550,9 +551,11 @@ camilaFallos.get('/camila-fallos/casos-flex', limiteIntentosPersistente(30, 60_0
   c.header('cache-control', 'private, no-store');
   const { results: todos } = await base(c)
     .prepare(
-      `SELECT id, persona_id, resumen, motivo, creado_en FROM camila_casos
-        WHERE estado = 'abierto' AND (resumen LIKE '% / Flex · %' OR resumen LIKE 'Flex · %')
-        ORDER BY creado_en DESC LIMIT 100`,
+      `SELECT k.id, k.persona_id, k.resumen, k.motivo, k.creado_en
+         FROM camila_casos k JOIN camila_personas p ON p.id = k.persona_id
+        WHERE k.estado = 'abierto' AND (k.resumen LIKE '% / Flex · %' OR k.resumen LIKE 'Flex · %')
+          AND ${casoPuedeSalirSql('k', 'p')}
+        ORDER BY k.creado_en DESC LIMIT 100`,
     )
     .all<{
       id: string;
@@ -616,17 +619,20 @@ camilaFallos.get('/camila-fallos/reportes', limiteIntentosPersistente(30, 60_000
   // Quien lee por aquí es un asistente de IA: el reporte de quien pidió que no se usen sus datos con IA no sale.
   const { results: suyos } = await db
     .prepare(
-      `SELECT DISTINCT fallo_id, persona_id FROM camila_reportes_fallo
-        WHERE estado = 'completo' AND fallo_id IN (SELECT value FROM json_each(?))`,
+      `SELECT r.id, r.fallo_id, r.persona_id, COALESCE(${reportePuedeSalirSql('r', 'p')}, 0) AS sale
+         FROM camila_reportes_fallo r LEFT JOIN camila_personas p ON p.id = r.persona_id
+        WHERE r.estado = 'completo' AND r.fallo_id IN (SELECT value FROM json_each(?))`,
     )
     .bind(JSON.stringify(results.map((f) => f.id)))
-    .all<{ fallo_id: string; persona_id: string }>();
-  const libres = await apartarSoloPersonas(db, suyos, (r) => ({
-    id: r.persona_id,
-    usuario_id: null,
-  }));
+    .all<{ id: string; fallo_id: string; persona_id: string; sale: number }>();
+  // Ni lo escrito dentro de una app sin su permiso.
+  const libres = await apartarSoloPersonas(
+    db,
+    suyos.filter((r) => Number(r.sale)),
+    (r) => ({ id: r.persona_id, usuario_id: null }),
+  );
   const conLibres = new Set(libres.map((r) => r.fallo_id));
-  const puedeSalir = new Set(libres.map((r) => r.persona_id));
+  const puedeSalir = new Set(libres.map((r) => r.id));
   const conApartados = new Set(suyos.filter((r) => !libres.includes(r)).map((r) => r.fallo_id));
   const entregables = results.filter((f) => conLibres.has(f.id) || !conApartados.has(f.id));
   const fallos = [];
@@ -635,15 +641,16 @@ camilaFallos.get('/camila-fallos/reportes', limiteIntentosPersistente(30, 60_000
     fallos.push({
       codigo: f.codigo,
       tipo: f.tipo,
-      // El título son las palabras de quien lo reportó primero: si alguien se apartó, solo dice el tipo.
-      titulo: conApartados.has(f.id)
-        ? (new Map(Object.entries(NOMBRE_TIPO)).get(f.tipo)?.es ?? f.tipo)
-        : limpiarDato(f.titulo, 140),
+      // El título son las palabras de quien lo reportó primero: si alguien se apartó (o ya no está), solo dice el tipo.
+      titulo:
+        conApartados.has(f.id) || !conLibres.has(f.id)
+          ? (new Map(Object.entries(NOMBRE_TIPO)).get(f.tipo)?.es ?? f.tipo)
+          : limpiarDato(f.titulo, 140),
       personas: f.reportes,
       primeraVez: f.primera_vez,
       ultimaVez: f.ultima_vez,
       ejemplos: ficha.reportes
-        .filter((r) => puedeSalir.has(String(r.personaId)))
+        .filter((r) => puedeSalir.has(String(r.id)))
         .slice(0, 5)
         .map((r) => ({
           inicial: limpiarDato(String(r.inicial), 1000),

@@ -472,7 +472,7 @@ export function canalesParaElModelo(p: Persona): Canal[] {
  */
 export const CITA_OTRO_CANAL = 'cita_otro_canal';
 /** También el formulario: «Quedó guardado: …» puede repetir lo que llenó en la app y terminó por WhatsApp. */
-const CITAS = `'${CITA_OTRO_CANAL}', 'formulario', 'ficha_lista', 'documentos_listos'`;
+export const CITAS = `'${CITA_OTRO_CANAL}', 'formulario', 'ficha_lista', 'documentos_listos'`;
 /**
  * C-CAMILA-SOPORTE-SIN-PERMISO: la marca de una respuesta que escribió el código con un dato de la cuenta
  * que NO va al proveedor (dónde va su viaje, su documento pedido de nuevo, por qué está en pausa).

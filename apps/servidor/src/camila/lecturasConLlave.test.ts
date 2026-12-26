@@ -7,13 +7,16 @@ import { usarTransporteCorreo } from '../correo';
 import { escenario, otraIp } from '../pruebas/soporteCamila';
 import { despacharRevisiones } from '../segundaRevision';
 import { marcarSoloPersonas } from './atencionPersonas';
-import { personaPorId } from './memoria';
+import { VERSION_PERMISO_IA_CHAT } from '@tumbite/compartido';
+import { personaPorId, versionExplicita } from './memoria';
+import { anotarQueVinoDeLaApp } from '../casosSoporte/casos';
 import { usarModeloCamila } from './modelo';
 
 /**
  * C-CAMILA-SOPORTE-SIN-PERMISO (decisión de control, 26 dic 2026) — todos los países. Ninguna lectura AUTOMÁTICA
  * (una puerta que se abre con una llave y no con la sesión de una persona, o un guion) entrega lo de quien pidió
- * que no se usen sus datos con IA, ni le contesta. Se recorren TODAS las rutas registradas, así que una puerta nueva
+ * que no se usen sus datos con IA, ni le contesta; ni lo que alguien escribió DENTRO de una app sin el permiso de la
+ * app (condición del auditor de tiendas). Se recorren TODAS las rutas registradas, así que una puerta nueva
  * cae aquí sola: aunque exija un filtro o lea con una función de otro archivo, abre con la llave y no está en la lista.
  *
  * Qué NO cubre: una puerta que revise los datos ANTES que la llave (contesta lo mismo con ella que sin ella), una
@@ -65,9 +68,21 @@ const NO_ABREN: Record<string, string> = {
 /** La ciudad de los casos de las gerencias en estas pruebas. */
 const ZONA_CASOS = 'zona-de-casos';
 type E = Awaited<ReturnType<typeof escenario>>;
-/** Una persona con todo lo de soporte: conversación, caso de Flex, ticket con su cuenta, otro sin ella y un fallo. */
-async function conTodo(e: E, palabra: string, celular: string) {
-  const u = await e.cuenta('cliente', `${palabra} Ejemplo`);
+/**
+ * Una persona con todo lo de soporte: conversación, caso de Flex, ticket con su cuenta, otro sin ella y un fallo.
+ * `palabra` va en todo lo que ESCRIBIÓ. Con `app`, lo escribió dentro de una app (y su nombre es otro, para medir
+ * solo lo escrito); `permiso` dice si dio el de la app.
+ */
+async function conTodo(
+  e: E,
+  palabra: string,
+  celular: string,
+  n: number,
+  app?: { permiso: boolean },
+) {
+  const nombre = app ? (app.permiso ? 'Olga' : 'Nora') : palabra;
+  const canal = app ? 'app' : 'web';
+  const u = await e.cuenta('cliente', `${nombre} Ejemplo`);
   const correo = `${palabra.toLowerCase()}ejemplo@gmail.com`;
   const de = `p-${u.id}`;
   const t = `t-${palabra}`;
@@ -84,23 +99,31 @@ async function conTodo(e: E, palabra: string, celular: string) {
     u.id,
   );
   await correr('UPDATE camila_personas SET correo = ?, mensajes = 1 WHERE id = ?', correo, de);
+  if (app)
+    await correr(
+      'UPDATE camila_personas SET permiso_ia = ?, permiso_ia_version = ? WHERE id = ?',
+      app.permiso ? 1 : 0,
+      versionExplicita(VERSION_PERMISO_IA_CHAT, 'app'),
+      de,
+    );
   for (const [id, cuenta, escrito] of [
     [t, u.id, correo],
     [`${t}-2`, null, `${palabra}.Ejemplo@gmail.com`],
   ])
     await e.m.DB.batch([
       e.m.DB.prepare(
-        "INSERT INTO tickets (id, codigo, tipo, nombre, correo, asunto, usuario_id) VALUES (?1, 'cod-' || ?1, 'soporte', ?2, ?3, ?2, ?4)",
-      ).bind(id, palabra, escrito, cuenta),
+        "INSERT INTO tickets (id, codigo, tipo, nombre, correo, asunto, usuario_id, datos_json) VALUES (?1, 'cod-' || ?1, 'soporte', ?2, ?3, ?2, ?4, json_object('desde', ?5))",
+      ).bind(id, nombre, escrito, cuenta, canal),
       e.m.DB.prepare(
         "INSERT INTO ticket_mensajes (id, ticket_id, autor, texto) VALUES ('m-' || ?1, ?1, 'persona', ?2)",
       ).bind(id, `${palabra} escribió en su ticket`),
     ]);
   await correr(
-    "INSERT INTO camila_mensajes (id, persona_id, autor, canal, texto, creado_en) VALUES (?1, ?2, 'persona', 'web', ?3, datetime('now', '-10 minutes'))",
+    "INSERT INTO camila_mensajes (id, persona_id, autor, canal, texto, creado_en) VALUES (?1, ?2, 'persona', ?4, ?3, datetime('now', '-10 minutes'))",
     `cm-${palabra}`,
     de,
     `${palabra} escribió en el chat`,
+    canal,
   );
   await correr(
     "INSERT INTO camila_casos (id, persona_id, resumen, motivo) VALUES (?, ?, ?, 'ayuda')",
@@ -121,29 +144,29 @@ async function conTodo(e: E, palabra: string, celular: string) {
     `${palabra} no puede entrar`,
   );
   // Lo suyo en los casos de las gerencias («C-214»): como gerencia que pide y como cuenta afectada.
-  const n = palabra === 'Zafiro' ? 1 : 2;
   await e.m.DB.batch([
     e.m.DB.prepare(
       "INSERT INTO socios_flota (id, usuario_id, nombre, codigo, zona_id) VALUES ('sf-' || ?1, ?2, ?1, 'F-' || ?1, ?3)",
-    ).bind(palabra, u.id, ZONA_CASOS),
+    ).bind(nombre, u.id, ZONA_CASOS),
     e.m.DB.prepare(
       "INSERT INTO soporte_personas (id, cargo, ref_id, zona_id, codigo) VALUES ('sp-' || ?1, 'fleet_partner', 'sf-' || ?1, ?2, ?3)",
-    ).bind(palabra, ZONA_CASOS, `NOV-${n}`),
+    ).bind(nombre, ZONA_CASOS, `NOV-${n}`),
     ...[1, 2].map((k) =>
       e.m.DB.prepare(
         "INSERT INTO casos_soporte (id, numero, persona_id, zona_id, pais, afectado_tipo, afectado_id, afectado_nombre, resumen, hilo) VALUES (?1, ?2, ?3, ?4, 'US', ?5, ?6, ?7, ?8, ?1)",
       ).bind(
-        `cs-${palabra}-${k}`,
+        `cs-${k === 1 ? palabra : nombre}-${k}`,
         n * 10 + k,
-        k === 1 ? `sp-${palabra}` : 'sp-otra',
+        k === 1 ? `sp-${nombre}` : 'sp-otra',
         ZONA_CASOS,
         k === 1 ? '' : 'cliente',
         k === 1 ? null : u.id,
-        k === 1 ? '' : palabra,
-        k === 1 ? `${palabra} pide ayuda` : `Retiro de ${palabra}`,
+        k === 1 ? '' : nombre,
+        k === 1 ? `${palabra} pide ayuda` : `Retiro de ${nombre}`,
       ),
     ),
   ]);
+  if (app) await anotarQueVinoDeLaApp(e.m.DB, `cs-${palabra}-1`);
   return {
     u,
     de,
@@ -174,11 +197,14 @@ const mundoConLlaves = async () => {
   )
     .bind(ZONA_CASOS)
     .run();
-  const marcada = await conTodo(e, 'Zafiro', '584140000001');
-  const libre = await conTodo(e, 'Rubiela', '584140000002');
+  const marcada = await conTodo(e, 'Zafiro', '584140000001', 1);
+  const libre = await conTodo(e, 'Rubiela', '584140000002', 2);
+  // Lo mismo escrito DENTRO de una app: sin el permiso de la app y con él.
+  const sinPermiso = await conTodo(e, 'Topacio', '584140000004', 4, { permiso: false });
+  const conPermiso = await conTodo(e, 'Esmeralda', '584140000005', 5, { permiso: true });
   // La marca llega por SU CUENTA; su ticket sin sesión y su fallo cuelgan de otras fichas o de su correo.
   await marcarSoloPersonas(e.m.DB, (await personaPorId(e.m.DB, marcada.de))!);
-  return { e, marcada, libre };
+  return { e, marcada, libre, sinPermiso, conPermiso };
 };
 /** Todas las llaves a la vez: la de cada puerta va en su cabecera. */
 const conLlave = async (e: E, ruta: string, bearer: string) => {
@@ -215,11 +241,12 @@ const enProduccion = (e: E, metodo: string, ruta: string, cabeceras: object, cue
 
 /**
  * Todo lo que HOY se abre con una llave en producción, y qué hace con lo de una persona marcada. Si esta lista sale
- * en rojo hay una puerta nueva: si entrega soporte, pasa por `apartarSoloPersonas`; si le escribe, la rechaza.
+ * en rojo hay una puerta nueva: si entrega soporte, pasa por `apartarSoloPersonas` y por `escritoEnLaApp.ts` (lo
+ * escrito dentro de una app sin su permiso no sale); si le escribe, la rechaza.
  */
 const SE_ABREN: Record<string, string> = {
-  'GET /datos/gerente/tickets': 'la aparta',
-  'GET /datos/gerente/camila/hilos': 'la aparta',
+  'GET /datos/gerente/tickets': 'la aparta; lo escrito en la app, solo con su permiso',
+  'GET /datos/gerente/camila/hilos': 'la aparta; lo escrito en la app, solo con su permiso',
   'GET /datos/camila-fallos/casos-flex': 'la aparta',
   'GET /datos/camila-fallos/reportes': 'la aparta',
   'POST /datos/gerente/tickets/:id/responder': 'no le contesta (409)',
@@ -280,8 +307,8 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: ninguna lectura automática entrega lo d
     ).toEqual([]);
   });
 
-  it('todas las rutas que se leen, con cada llave: nada de la persona marcada, y lo de la otra sí sale', async () => {
-    const { e, marcada, libre } = await mundoConLlaves();
+  it('todas las rutas que se leen, con cada llave: nada de la persona marcada ni lo escrito en la app sin su permiso, y lo demás sí sale', async () => {
+    const { e, marcada, libre, sinPermiso, conPermiso } = await mundoConLlaves();
     const rutas = [
       ...new Set(
         app.routes
@@ -292,8 +319,10 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: ninguna lectura automática entrega lo d
     ];
     expect(rutas.length).toBeGreaterThan(300);
     const entregan = new Set<string>();
+    const entreganLoDeLaApp = new Set<string>();
+    const todos = [marcada, libre, sinPermiso, conPermiso].flatMap((p) => p.ids);
     for (const ruta of rutas) {
-      const ids = ruta.includes(':') ? [...marcada.ids, ...libre.ids] : ['C-12', 'C-22'];
+      const ids = ruta.includes(':') ? todos : ['C-12', 'C-22', 'C-41', 'C-51'];
       for (const id of ids)
         for (const bearer of BEARERS) {
           const r = await conLlave(
@@ -302,11 +331,144 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: ninguna lectura automática entrega lo d
             bearer,
           );
           expect(r.texto, `${ruta} entrega lo de quien pidió sin IA`).not.toMatch(/Zafiro/i);
+          expect(r.texto, `${ruta} entrega lo escrito en la app sin permiso`).not.toMatch(
+            /Topacio/i,
+          );
           if (/Rubiela/i.test(r.texto)) entregan.add(ruta);
+          if (/Esmeralda/i.test(r.texto)) entreganLoDeLaApp.add(ruta);
         }
     }
     expect([...entregan].sort()).toEqual(PUERTAS);
-  }, 180_000);
+    // Con su permiso sale por las mismas. (La lista de gerencias dice quiénes son, no lo que escribieron.)
+    expect([...entreganLoDeLaApp].sort()).toEqual(
+      PUERTAS.filter((r) => r !== '/datos/casos-soporte/puerta/personas'),
+    );
+  }, 300_000);
+
+  it('una conversación mixta sale sin lo de la app, y si lo que espera respuesta está en la app, no sale', async () => {
+    const { e, libre } = await mundoConLlaves();
+    const decir = (id: string, canal: string, minutos: number, texto: string, resto = '') =>
+      e.m.DB.prepare(
+        `INSERT INTO camila_mensajes (id, persona_id, autor, canal, texto, herramienta, creado_en) VALUES (?, ?, ?, ?, ?, ?, datetime('now', ?))`,
+      )
+        .bind(
+          id,
+          libre.de,
+          resto ? 'camila' : 'persona',
+          canal,
+          texto,
+          resto === 'x' ? null : resto || null,
+          `-${minutos} minutes`,
+        )
+        .run();
+    const hilo = async () => {
+      const r = await conLlave(e, '/datos/gerente/camila/hilos', ABREN.GERENCIA_CAMILA_SECRETO);
+      expect(r.texto).not.toMatch(/Ópalo/);
+      const { hilos } = JSON.parse(r.texto) as {
+        hilos: { id: string; escribio_en_la_app: boolean; mensajes: { texto: string }[] }[];
+      };
+      return hilos.find((h) => h.id === libre.de);
+    };
+    // Lo que Camila guarda de un formulario sale mientras nada venga de la app.
+    await decir('mx-0', 'web', 9, 'Quedó guardado: su correo.', 'formulario');
+    expect(await hilo()).toMatchObject({ escribio_en_la_app: false });
+    expect((await hilo())!.mensajes).toHaveLength(2);
+    await decir('mx-1', 'app', 8, 'Ópalo escrito en la app');
+    // Lo que espera respuesta está en la app: queda para el equipo, y por aquí tampoco se contesta.
+    expect(await hilo()).toBeUndefined();
+    const responder = () =>
+      enProduccion(
+        e,
+        'POST',
+        `/datos/gerente/camila/hilos/${libre.de}/responder`,
+        {
+          authorization: `Bearer ${ABREN.GERENCIA_CAMILA_SECRETO}`,
+          'x-quien': 'gerencia',
+          'x-idioma': 'es',
+        },
+        { texto: 'Hola, te escribe la puerta.' },
+      );
+    const no = await responder();
+    expect(no.status).toBe(409);
+    expect(await no.text()).toContain('dentro de la app');
+    // Vuelve a escribir por WhatsApp: sale lo de fuera, sin lo de la app ni lo que lo puede repetir.
+    await decir('mx-2', 'app', 7, 'Ópalo, dice Camila en la app', 'x');
+    await decir('mx-3', 'whatsapp', 6, 'Quedó guardado: Ópalo', 'formulario');
+    await decir('mx-4', 'whatsapp', 5, 'Rubiela sigue por WhatsApp');
+    const h = await hilo();
+    expect(h!.escribio_en_la_app).toBe(true);
+    expect(h!.mensajes.map((m) => m.texto)).toEqual([
+      'Rubiela escribió en el chat',
+      'Rubiela sigue por WhatsApp',
+    ]);
+    expect((await responder()).status).toBe(200);
+  });
+
+  it('un ticket sale entero o no sale: el de la web con una segunda respuesta y el que no dice de dónde vino, no', async () => {
+    const { e, sinPermiso, conPermiso } = await mundoConLlaves();
+    const DB = e.m.DB;
+    const salen = async () => {
+      const r = await conLlave(e, '/datos/gerente/tickets?estado=todos', ABREN.GERENTE_SECRETO);
+      return (JSON.parse(r.texto) as { tickets: { id: string }[] }).tickets.map((t) => t.id).sort();
+    };
+    const CON = ['t-Esmeralda', 't-Rubiela', 't-Rubiela-2'];
+    expect(await salen()).toEqual(CON);
+    const responder = (id: string) =>
+      enProduccion(
+        e,
+        'POST',
+        `/datos/gerente/tickets/${id}/responder`,
+        { authorization: `Bearer ${ABREN.GERENTE_SECRETO}`, 'x-idioma': 'es' },
+        { texto: 'Hola, te escribe la puerta.' },
+      );
+    const no = await responder('t-Topacio');
+    expect(no.status).toBe(409);
+    expect(await no.text()).toContain('dentro de la app');
+    expect((await responder('t-Esmeralda')).status).toBe(200);
+    const otro = (t: string) =>
+      DB.prepare(
+        "INSERT INTO ticket_mensajes (id, ticket_id, autor, texto) VALUES ('seg-' || ?1, ?1, 'persona', 'y otra cosa')",
+      )
+        .bind(t)
+        .run();
+    // Sin cuenta solo se contesta desde el enlace del correo; con cuenta, también desde la app.
+    await otro('t-Rubiela');
+    await otro('t-Rubiela-2');
+    expect(await salen()).toEqual(['t-Esmeralda', 't-Rubiela-2']);
+    await DB.prepare("UPDATE tickets SET datos_json = '{}' WHERE id = 't-Rubiela-2'").run();
+    expect(await salen()).toEqual(['t-Esmeralda']);
+    // El que abrió el equipo, donde la persona no escribió nada, sí.
+    await DB.prepare(
+      "INSERT INTO tickets (id, codigo, tipo, nombre, correo, asunto, usuario_id, datos_json) VALUES ('t-equipo', 'cod-equipo', 'soporte', 'Ana', 'ana@ejemplo.com', 'Aviso', ?, '{\"origen\":\"equipo\"}')",
+    )
+      .bind(sinPermiso.u.id)
+      .run();
+    expect(await salen()).toEqual(['t-Esmeralda', 't-equipo']);
+    // El permiso se mira en cada lectura.
+    await DB.prepare('UPDATE camila_personas SET permiso_ia = 0 WHERE id = ?')
+      .bind(conPermiso.de)
+      .run();
+    expect(await salen()).toEqual(['t-equipo']);
+  });
+
+  it('el reporte que mandó la app no sale aunque el chat ya no tenga sus mensajes, y el caso al que se sumó algo de la app tampoco', async () => {
+    const { e, libre } = await mundoConLlaves();
+    const DB = e.m.DB;
+    const lee = async (ruta: string) =>
+      (await conLlave(e, `/datos/camila-fallos/${ruta}`, ABREN.CAMILA_FALLOS_TOKEN)).texto;
+    expect(await lee('reportes?todos=1')).toMatch(/Rubiela/);
+    await DB.prepare(
+      'UPDATE camila_reportes_fallo SET contexto_json = \'{"app":"divoox/0.1.104"}\' WHERE id = \'r-Rubiela\'',
+    ).run();
+    expect(await lee('reportes?todos=1')).not.toMatch(/Rubiela/);
+    expect(await lee('casos-flex')).toMatch(/Rubiela/);
+    await DB.prepare(
+      "INSERT INTO camila_mensajes (id, persona_id, autor, canal, texto) VALUES ('cx', ?, 'persona', 'app', 'otra cosa')",
+    )
+      .bind(libre.de)
+      .run();
+    expect(await lee('casos-flex')).not.toMatch(/Rubiela/);
+  });
 
   it('lo que se abre con una llave en producción es una lista cerrada', async () => {
     const e = await escenario(ABREN);
@@ -467,7 +629,8 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: ninguna lectura automática entrega lo d
     const DB = e.m.DB;
     const pendientes = async () =>
       (await DB.prepare(bandeja).all<{ caso: string }>()).results.map((r) => r.caso).sort();
-    expect(await pendientes()).toEqual(['k-Rubiela']);
+    // (Lo que «Topacio» escribió en la app sin su permiso tampoco sale; lo de «Esmeralda», con él, sí.)
+    expect(await pendientes()).toEqual(['k-Esmeralda', 'k-Rubiela']);
     // Una cuenta suya más nueva, con el mismo celular confirmado y un caso de antes: su ficha no lleva la marca.
     const otra = await e.cuenta('repartidor', 'Zafiro Conductora');
     const ficha = (await DB.prepare('SELECT id FROM camila_personas WHERE usuario_id = ?')
@@ -488,12 +651,12 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: ninguna lectura automática entrega lo d
         ficha,
       ),
     ]);
-    expect(await pendientes()).toEqual(['k-Rubiela']);
+    expect(await pendientes()).toEqual(['k-Esmeralda', 'k-Rubiela']);
     // (Sin la marca saldría: la prueba mide algo.)
     await DB.prepare('UPDATE camila_personas SET humano_hasta = NULL WHERE id = ?')
       .bind(marcada.de)
       .run();
-    expect(await pendientes()).toEqual(['k-Rubiela', 'k-Zafiro', 'k-otra']);
+    expect(await pendientes()).toEqual(['k-Esmeralda', 'k-Rubiela', 'k-Zafiro', 'k-otra']);
     await DB.prepare("UPDATE camila_personas SET humano_hasta = '9999-12-31 23:59:59' WHERE id = ?")
       .bind(marcada.de)
       .run();

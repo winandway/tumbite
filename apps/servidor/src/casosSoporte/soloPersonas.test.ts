@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { usarTransporteCorreo } from '../correo';
 import { marcarSoloPersonas } from '../camila/atencionPersonas';
+import { VERSION_PERMISO_IA_CHAT } from '@tumbite/compartido';
+import { versionExplicita } from '../camila/memoria';
 import { mundo } from '../pruebas/agentesMundo';
 
 /**
@@ -303,5 +305,56 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: la puerta de los casos de las gerencias'
     const r = await e.m.como(e.ana.cookie, 'POST', 'cases/ask', { texto: PEDIDO });
     expect(r.estado, JSON.stringify(r.datos)).toBe(200);
     expect(await e.marcada(e.ana.usuarioId)).toBe(true);
+  });
+
+  it('lo que una gerencia escribe en «Mis casos» desde una página abierta dentro de la app no sale por la puerta sin su permiso', async () => {
+    const e = await escenario();
+    const enLaApp = (ruta: string, cuerpo: object) =>
+      e.m.e.m.crudo(`/datos/agent/${ruta}`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          cookie: e.ana.cookie,
+          'user-agent': 'Mozilla/5.0 (Linux; Android 15) DivooxApp',
+          'cf-connecting-ip': '10.9.2.1',
+        },
+        body: JSON.stringify(cuerpo),
+      });
+    const numeros = async () =>
+      (await e.puerta('GET', '/casos')).datos.casos.map((c: { numero: number }) => c.numero).sort();
+    // Desde el navegador sale; y preguntar desde la app sin que nazca un caso no aparta ninguno.
+    const web = await e.m.como(e.ana.cookie, 'POST', 'cases/2/message', { texto: 'Desde la web.' });
+    expect(web.estado).toBe(200);
+    expect((await enLaApp('cases/ask', { texto: '¿cómo va el C-2?' })).status).toBe(200);
+    expect(await numeros()).toEqual([1, 2, 3]);
+    expect((await enLaApp('cases/3/message', { texto: 'Ópalo desde la app.' })).status).toBe(200);
+    const nuevo = await enLaApp('cases/ask', { texto: 'Ópalo no puede cobrar', abrir: true });
+    expect(((await nuevo.json()) as { caso: number }).caso).toBe(4);
+    expect(await numeros()).toEqual([1, 2]);
+    expect((await e.puerta('GET', '/casos/C-3')).estado).toBe(404);
+    expect(JSON.stringify((await e.puerta('GET', '/buscar?q=C-4')).datos)).not.toMatch(/Ópalo/);
+    // Tampoco se le escribe por ahí: ni un paso ni el cierre. La nota solo interna sí.
+    e.enviados.length = 0;
+    for (const r of [
+      await e.puerta('POST', '/casos/C-3/paso', { hicimos: 'Revisamos.' }),
+      await e.cerrar('C-3'),
+    ]) {
+      expect(r.estado).toBe(409);
+      expect(r.datos.error).toContain('dentro de la app');
+    }
+    expect(
+      (await e.puerta('POST', '/casos/C-3/paso', { interna: 'Lo ve el equipo.' })).estado,
+    ).toBe(200);
+    expect(e.enviados).toEqual([]);
+    // El equipo lo ve entero en el panel, con la nota de dónde vino.
+    const panel = await e.m.admin('GET', 'casos-soporte/C-3');
+    expect(JSON.stringify(panel.datos)).toMatch(/Ópalo desde la app[\s\S]*dentro de la app/);
+    // Con el permiso de la app de quien lo escribió, sale.
+    await e.DB.prepare(
+      'INSERT OR REPLACE INTO camila_personas (id, usuario_id, permiso_ia, permiso_ia_version) VALUES (?1, ?1, 1, ?2)',
+    )
+      .bind(e.ana.usuarioId, versionExplicita(VERSION_PERMISO_IA_CHAT, 'app'))
+      .run();
+    expect(await numeros()).toEqual([1, 2, 3, 4]);
   });
 });

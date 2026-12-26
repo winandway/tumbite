@@ -755,6 +755,8 @@ tickets.post('/contacto', limiteIntentos(5, 60_000), async (c) => {
       numeroUsuario: d.numeroUsuario || null,
       // C-CAMILA-TICKETS: con qué celular escribe, para darle el enlace de SU tienda.
       celular: celularDe(c.req.header('user-agent')),
+      // C-CAMILA-SOPORTE-SIN-PERMISO: la página de contacto también se puede abrir por dentro de una app.
+      desde: desdeLaApp(c.req) || paginaDentroDeLaApp(c.req) ? 'app' : 'web',
     },
     intro: en
       ? 'Thanks for writing to Divoox. A person on our team will reply in this conversation.'

@@ -108,4 +108,8 @@ export const MENSAJES_EN_CAMILA: [string, string][] = [
     'Esta persona pidió ser atendida por el equipo: desde aquí no se le contesta. Una persona del equipo le responde en el panel.',
     'This person asked to be helped by the team, so they can’t be answered from here. Someone on the team replies to them in the dashboard.',
   ],
+  [
+    'Esto se escribió dentro de la app: desde aquí no se contesta. Una persona del equipo lo atiende en el panel.',
+    'This was written inside the app, so it can’t be answered from here. Someone on the team handles it in the dashboard.',
+  ],
 ];

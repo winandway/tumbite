@@ -136,6 +136,29 @@ export async function bitacoraInterna(db: D1Database, casoId: string) {
   return results;
 }
 
+/**
+ * C-CAMILA-SOPORTE-SIN-PERMISO: la gerencia escribió en ese caso desde una página abierta dentro de una app. Una nota
+ * por caso, con su propio id; no mueve el caso ni su reloj (dice de dónde vino, no es un avance).
+ */
+const notaDeLaApp = (casoId: string) => `app-${casoId}`;
+export async function anotarQueVinoDeLaApp(db: D1Database, casoId: string) {
+  await db
+    .prepare(
+      "INSERT OR IGNORE INTO casos_soporte_interno (id, caso_id, quien, texto) VALUES (?, ?, 'sistema', 'La gerencia escribió aquí desde una página abierta dentro de la app.')",
+    )
+    .bind(notaDeLaApp(casoId), casoId)
+    .run();
+}
+export async function casosQueVinieronDeLaApp(db: D1Database, ids: string[]) {
+  const { results } = await db
+    .prepare(
+      'SELECT caso_id FROM casos_soporte_interno WHERE id IN (SELECT value FROM json_each(?))',
+    )
+    .bind(JSON.stringify(ids.map(notaDeLaApp)))
+    .all<{ caso_id: string }>();
+  return results.map((r) => r.caso_id);
+}
+
 /** Abre el caso, le da número y manda el correo de «recibido». */
 export async function abrirCaso(env: Env, db: D1Database, d: NuevoCaso): Promise<ResultadoPaso> {
   const resumen = unaLinea(d.resumen);

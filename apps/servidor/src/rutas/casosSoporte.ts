@@ -7,6 +7,7 @@ import { limiteIntentos, limiteIntentosPersistente } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { accesoDe, dentroDelAlcance } from '../accesoInterno';
+import { desdeLaApp, paginaDentroDeLaApp } from '../desdeLaApp';
 import { exigirAgente } from './agentes';
 import { exigirEnvio, mandarConfirmacion } from './cuentas';
 import {
@@ -20,6 +21,7 @@ import { buscarCasos } from '../casosSoporte/buscador';
 import {
   abrirCaso,
   anotarPaso,
+  anotarQueVinoDeLaApp,
   bitacoraInterna,
   casoPorReferencia,
   casoDeEquipo,
@@ -56,6 +58,7 @@ import {
   casosSinMarcados,
   cuentasSinMarcadas,
   marcasDeCasos,
+  noContestarLoDeLaApp,
   noEscribirle,
   notasSinMarcados,
   pedidoEnSusCasos,
@@ -271,8 +274,11 @@ async function anotar(c: Ctx, quien: string) {
   const caso = await casoDe(c);
   const d = await leerCuerpo(c, pasoCuerpoZ);
   // Una nota solo interna no le llega a nadie: se permite siempre.
-  if (porLaPuerta(c) && Object.keys(paso(d)).length)
-    noEscribirle((await marcasDeCasos(base(c), [caso]))[0]?.pidio);
+  if (porLaPuerta(c) && Object.keys(paso(d)).length) {
+    const [marca] = await marcasDeCasos(base(c), [caso]);
+    noEscribirle(marca?.pidio);
+    noContestarLoDeLaApp(marca?.enLaApp);
+  }
   const r = await anotarPaso(c.env, base(c), caso.id, {
     quien,
     ...(d.estado ? { estado: d.estado } : {}),
@@ -290,6 +296,7 @@ async function cerrar(c: Ctx, quien: string) {
     // Cerrar le manda un correo a quien lo pidió y, si se escribe, un aviso a la cuenta afectada.
     const [marca] = await marcasDeCasos(base(c), [caso]);
     noEscribirle(marca?.pidio || (marca?.afectado && Boolean(d.avisoAlAfectado)));
+    noContestarLoDeLaApp(marca?.enLaApp);
   }
   const r = await cerrarConTodo(c.env, base(c), caso.id, {
     quien,
@@ -627,6 +634,9 @@ async function cuentaSinConfirmar(db: D1Database, usuarioId: string | null) {
   return u ? { ...u, idioma: u.idioma === 'en' ? ('en' as const) : ('es' as const) } : null;
 }
 
+/** «Mis casos» también se abre por dentro de una app (el panel, desde Driver). */
+const escribeEnLaApp = (c: Ctx) => desdeLaApp(c.req) || paginaDentroDeLaApp(c.req);
+
 const loPideAhi = async (c: Ctx, p: PersonaSoporte, escrito: string) => {
   const db = base(c);
   await pedidoEnSusCasos(c.env, db, { ...(await contactoDe(db, p)), idioma: p.idioma }, escrito);
@@ -681,6 +691,8 @@ function misCasos(ruta: string, quien: (c: Ctx) => Promise<PersonaSoporte>) {
       d.abrir ? `abre un caso: ${d.texto}` : d.texto,
       { abrirSiNoResuelve: d.abrir },
     );
+    if (r.via === 'caso_nuevo' && r.caso && escribeEnLaApp(c))
+      await anotarQueVinoDeLaApp(base(c), r.caso.id);
     await loPideAhi(c, persona, d.texto);
     return c.json({ respuesta: r.texto, via: r.via, caso: r.caso?.numero ?? null });
   });
@@ -710,6 +722,7 @@ function misCasos(ruta: string, quien: (c: Ctx) => Promise<PersonaSoporte>) {
     if (caso.persona_id !== persona.id)
       throw new ErrorDatos('En un caso solo escribe quien lo pidió.', undefined, 403);
     const d = await leerCuerpo(c, z.object({ texto: texto(3000).min(2) }));
+    if (escribeEnLaApp(c)) await anotarQueVinoDeLaApp(base(c), caso.id);
     const r = await contestarEnCaso(c.env, base(c), quienPregunta(persona), caso, {
       texto: d.texto,
       porCorreo: false,

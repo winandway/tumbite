@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { VERSION_PERMISO_IA_CHAT } from '@tumbite/compartido';
+import { versionExplicita } from '../camila/memoria';
 import { mundo } from '../pruebas/ayuda';
 import { crearAlmacenPruebas } from '../pruebas/r2';
 import { heicConGps } from '../pruebas/fotoConGps';
@@ -54,13 +56,22 @@ describe('capturas en los casos de ayuda', () => {
     expect(msg.estado).toBe(201);
     const ultimo = msg.datos.mensajes.at(-1);
     expect(ultimo.adjuntos).toHaveLength(1);
-    const lista = (await (
-      await m.crudo('/datos/gerente/tickets?estado=abiertos', {
-        headers: { authorization: `Bearer ${SECRETO}` },
-      })
-    ).json()) as {
-      tickets: { mensajes: { adjuntos?: { nombre: string; tipo: string; url: string }[] }[] }[];
-    };
+    const leer = async () =>
+      (await (
+        await m.crudo('/datos/gerente/tickets?estado=abiertos', {
+          headers: { authorization: `Bearer ${SECRETO}` },
+        })
+      ).json()) as {
+        tickets: { mensajes: { adjuntos?: { nombre: string; tipo: string; url: string }[] }[] }[];
+      };
+    // Escrito en la app: sin su permiso de la app no sale por la puerta, ni el caso ni la captura.
+    expect((await leer()).tickets).toEqual([]);
+    await m.DB.prepare(
+      "INSERT INTO camila_personas (id, usuario_id, permiso_ia, permiso_ia_version) SELECT 'p-ana', usuario_id, 1, ? FROM tickets",
+    )
+      .bind(versionExplicita(VERSION_PERMISO_IA_CHAT, 'app'))
+      .run();
+    const lista = await leer();
     const adj = lista.tickets[0]!.mensajes.flatMap((x) => x.adjuntos ?? [])[0]!;
     expect(adj).toMatchObject({ nombre: 'pantalla.png', tipo: 'image/png' });
     expect(adj.url).toMatch(/^https:\/\/divoox\.test\/datos\/adjuntos\/[^?]+\?exp=\d+&firma=/);
