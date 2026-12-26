@@ -86,9 +86,11 @@ const fondoEn = (estado: string) => `(CASE
         WHERE c.conductor_id = p.conductor_id AND c.estado = '${estado}'
           AND c.tipo IN ('licencia_moto', 'licencia_conducir'))
   WHEN p.clave = 'vehiculo' THEN EXISTS (SELECT 1 FROM vehiculos v
-        WHERE v.conductor_id = p.conductor_id AND v.estado = '${estado}')
+        WHERE v.conductor_id = p.conductor_id
+          AND v.estado = '${estado === 'pendiente' ? 'en_revision' : estado}')
   ELSE EXISTS (SELECT 1 FROM vehiculos v CROSS JOIN vehiculo_documentos d ON d.vehiculo_id = v.id
-        WHERE v.conductor_id = p.conductor_id AND d.tipo = p.clave AND d.estado = '${estado}')
+        WHERE v.conductor_id = p.conductor_id AND v.estado NOT IN ('retirado', 'suspendido')
+          AND d.tipo = p.clave AND d.estado = '${estado}')
   END)`;
 const FONDO_SQL = `(CASE WHEN ${fondoEn('pendiente')} THEN 'revision'
   WHEN ${fondoEn('rechazado')} THEN 'otro'
@@ -192,14 +194,63 @@ export async function cumplirPedidos(
   const reservado = esCuentaDeGerencia(por) ? `AND NOT ${RESERVADO_AL_EQUIPO_SQL}` : '';
   const { results } = await db
     .prepare(
-      `SELECT id, bloqueo_id FROM pedidos_reemplazo
+      `SELECT id, bloqueo_id, clave FROM pedidos_reemplazo
         WHERE conductor_id = ? AND resuelto_en IS NULL AND clave IN (${marcas}) ${reservado}`,
     )
     .bind(conductorId, ...claves)
-    .all<{ id: string; bloqueo_id: string | null }>();
+    .all<{ id: string; bloqueo_id: string | null; clave: string }>();
   if (!results.length) return 0;
+  // Si lo cerró una aprobación, la foto del asistente marcada «repetir» vuelve a valer.
+  if (por)
+    await restaurarFotosPedidas(
+      db,
+      conductorId,
+      results.map((r) => r.clave),
+    );
   await db.batch(results.flatMap((r) => cierre(db, r)));
   return results.length;
+}
+
+/** Los pasos del asistente que se marcan «repetir» al pedir de nuevo cada documento. */
+export const PASOS_DE_PEDIDO: Readonly<Record<string, readonly string[]>> = {
+  cedula: ['doc_frente', 'doc_reverso'],
+  cara: ['cara'],
+  licencia: ['licencia_frente', 'licencia_reverso'],
+  seguro: ['seguro'],
+};
+
+/**
+ * Cuando una persona da por bueno lo pedido (con «Aprobar» o con «Aprobar esta foto»), la foto del
+ * asistente que se había marcado «repetir» vuelve a «vigente», si no llegó otra en su lugar. Sin esto
+ * la tarjeta seguía «pedido» y Driver seguía pidiendo repetirla. Solo escribe si hay alguna.
+ */
+export async function restaurarFotosPedidas(
+  db: D1Database,
+  conductorId: string,
+  claves: readonly string[],
+): Promise<void> {
+  const porClave = new Map(Object.entries(PASOS_DE_PEDIDO));
+  const pasos = [...new Set(claves.flatMap((c) => porClave.get(c) ?? []))];
+  if (!pasos.length) return;
+  const marcas = pasos.map(() => '?').join(',');
+  const hay = await db
+    .prepare(
+      `SELECT 1 AS x FROM verificacion_fotos WHERE conductor_id = ? AND estado = 'repetir'
+        AND paso IN (${marcas}) LIMIT 1`,
+    )
+    .bind(conductorId, ...pasos)
+    .first();
+  if (!hay) return;
+  await db
+    .prepare(
+      `UPDATE verificacion_fotos SET estado = 'vigente', motivo = '' WHERE conductor_id = ?
+        AND estado = 'repetir' AND paso IN (${marcas})
+        AND NOT EXISTS (SELECT 1 FROM verificacion_fotos g
+                         WHERE g.conductor_id = verificacion_fotos.conductor_id
+                           AND g.paso = verificacion_fotos.paso AND g.estado = 'vigente')`,
+    )
+    .bind(conductorId, ...pasos)
+    .run();
 }
 
 /**
@@ -234,6 +285,7 @@ export async function aprobarLoPedido(
     .bind(conductorId, clave)
     .first<{ id: string; bloqueo_id: string | null }>();
   if (!r) return false;
+  await restaurarFotosPedidas(db, conductorId, [clave]);
   await db.batch([
     db
       .prepare(
@@ -311,6 +363,14 @@ function cierre(db: D1Database, r: { id: string; bloqueo_id: string | null }) {
  * foto vieja que el sistema copia o relee con fecha de hoy: solo la que el conductor subió por el
  * asistente (`verificacion/…`) y que no existía antes.
  */
+/**
+ * La aprobación que cuenta para dar un pedido por cumplido: la de una persona (no el robot ni el
+ * motor), y nunca la de una cuenta de Gerente cuando el pedido es la pausa inmediata del equipo.
+ */
+const aproboQuienPuede = (col: string) =>
+  `(COALESCE(${col}, '') NOT IN (${SIN_MIRAR_SQL})
+    AND NOT (COALESCE(${col}, '') LIKE '${PREFIJO_CUENTA_GERENCIA}%' AND p.bloquear_ya = 1
+             AND COALESCE(p.creado_por, '') NOT LIKE '${PREFIJO_CUENTA_GERENCIA}%'))`;
 const PEDIDO_YA_CUMPLIDO = `(
   EXISTS (SELECT 1 FROM verificacion_fotos f WHERE f.conductor_id = p.conductor_id
            AND f.estado = 'vigente' AND f.creado_en > p.creado_en
@@ -325,16 +385,16 @@ const PEDIDO_YA_CUMPLIDO = `(
               WHERE v.conductor_id = p.conductor_id AND d.estado IN ('pendiente', 'aprobado')
                 AND (d.tipo = p.clave OR (p.clave = 'vehiculo' AND d.tipo IN ('foto_frente', 'foto_placa')))
                 AND (d.creado_en > p.creado_en OR (d.estado = 'aprobado' AND d.revisado_en > p.creado_en
-                     AND COALESCE(d.revisado_por, '') NOT IN (${SIN_MIRAR_SQL}))))
+                     AND ${aproboQuienPuede('d.revisado_por')})))
   OR (p.clave = 'licencia' AND EXISTS (SELECT 1 FROM conductor_documentos c
               WHERE c.conductor_id = p.conductor_id AND c.estado IN ('pendiente', 'aprobado')
                 AND c.tipo IN ('licencia_moto', 'licencia_conducir')
                 AND (c.creado_en > p.creado_en OR (c.estado = 'aprobado' AND c.revisado_en > p.creado_en
-                     AND COALESCE(c.revisado_por, '') NOT IN (${SIN_MIRAR_SQL})))))
+                     AND ${aproboQuienPuede('c.revisado_por')}))))
   OR (p.clave IN ('cedula', 'cara') AND EXISTS (SELECT 1 FROM kyc k
               WHERE k.usuario_id = p.conductor_id AND k.estado = 'aprobado'
                 AND k.revisado_en > p.creado_en
-                AND COALESCE(k.revisado_por, '') NOT IN (${SIN_MIRAR_SQL}))))`;
+                AND ${aproboQuienPuede('k.revisado_por')})))`;
 /** Cuántos pedidos ya cumplidos cierra el reloj en una vuelta. */
 export const LOTE_CUMPLIDOS = 50;
 

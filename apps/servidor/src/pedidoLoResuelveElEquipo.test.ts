@@ -246,6 +246,75 @@ describe('C-PEDIDO-LO-RESUELVE-EL-EQUIPO', () => {
     expect(await s.pausas()).toBe(0);
     expect(await s.auditoria('kyc.pedido_aprobado')).toBeTruthy();
   });
+
+  it('el seguro en revisión con la foto del asistente «a repetir»: al aprobarlo, la foto vuelve a valer y la tarjeta queda aprobada', async () => {
+    const s = await escenario();
+    await s.m.DB.batch([
+      s.m.DB.prepare(
+        "UPDATE vehiculo_documentos SET estado = 'pendiente' WHERE vehiculo_id = ? AND tipo = 'seguro'",
+      ).bind(s.cond.vehiculo),
+      s.m.DB.prepare(
+        "INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, pais, estado, motivo) VALUES ('vf-seg', ?, 'seguro', 'verificacion/x/seguro.jpg', 'VE', 'vigente', '')",
+      ).bind(s.cond.id),
+    ]);
+    await s.pedir('seguro', false);
+    const doc = await s.m.DB.prepare(
+      "SELECT id FROM vehiculo_documentos WHERE vehiculo_id = ? AND tipo = 'seguro'",
+    )
+      .bind(s.cond.vehiculo)
+      .first<{ id: string }>();
+    const r = await s.m.llamar(
+      'PUT',
+      `/datos/admin/vehiculos/${s.cond.vehiculo}/documentos/${doc!.id}`,
+      { estado: 'aprobado', venceEn: null },
+      s.admin.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(await s.abiertos()).toBe(0);
+    const foto = await s.m.DB.prepare(
+      "SELECT estado FROM verificacion_fotos WHERE id = 'vf-seg'",
+    ).first<{ estado: string }>();
+    expect(foto?.estado).toBe('vigente');
+    const tarjeta = (
+      (
+        await s.m.llamar(
+          'GET',
+          `/datos/admin/conductores/${s.cond.id}/kyc`,
+          undefined,
+          s.admin.token,
+        )
+      ).datos as { documentos: Doc[] }
+    ).documentos.find((d) => d.clave === 'seguro');
+    expect(tarjeta?.estado).toBe('aprobado');
+  });
+
+  it('el reloj no da por cumplida la pausa grave del equipo porque un Gerente aprobó el documento', async () => {
+    const s = await escenario();
+    await s.pedir('seguro', true);
+    expect(await s.pausas()).toBe(1);
+    const { vencerPedidos } = await import('./pedidosReemplazo');
+    const env = { DB: s.m.DB, ...s.m.extra } as never;
+    const aprobadoPor = (quien: string) =>
+      s.m.DB.prepare(
+        "UPDATE vehiculo_documentos SET estado = 'aprobado', revisado_por = ?, revisado_en = datetime('now', '+1 minute') WHERE vehiculo_id = ? AND tipo = 'seguro'",
+      )
+        .bind(quien, s.cond.vehiculo)
+        .run();
+    await s.m.DB.prepare(
+      "INSERT OR IGNORE INTO usuarios (id, nombre, correo, rol, clave_hash) SELECT 'gerencia-gz-prueba', 'Gerente De Ejemplo', 'gerencia-gz-prueba@gerencia.divoox.invalid', rol, clave_hash FROM usuarios WHERE id = ?",
+    )
+      .bind(s.admin.id)
+      .run();
+    await aprobadoPor('gerencia-gz-prueba');
+    await vencerPedidos(env, s.m.DB);
+    expect(await s.pausas()).toBe(1);
+    expect(await s.abiertos()).toBe(1);
+    // La misma aprobación hecha por el equipo sí la cumple.
+    await aprobadoPor(s.admin.id);
+    await vencerPedidos(env, s.m.DB);
+    expect(await s.pausas()).toBe(0);
+    expect(await s.abiertos()).toBe(0);
+  });
 });
 
 describe('C-PEDIDO-LO-RESUELVE-EL-EQUIPO: el Gerente, por el puente de su ciudad', () => {

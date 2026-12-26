@@ -13,6 +13,7 @@ import { llegaSoloARevision } from './verificacionConductor';
 import {
   abrirPedido,
   diasReemplazo,
+  PASOS_DE_PEDIDO,
   aprobarLoPedido,
   pausaReservadaAlEquipo,
   pedidosAbiertos,
@@ -128,12 +129,6 @@ const NOMBRE_PEDIDO: Record<ClaveDoc, { es: string; en: string }> = {
   permiso_sanitario: { es: 'el permiso sanitario del vehículo', en: 'the vehicle health permit' },
   registro: { es: 'el título o registro del vehículo', en: 'your vehicle registration' },
   papel_vehiculo: { es: 'un documento de tu vehículo', en: 'a document of your vehicle' },
-};
-const PASOS_DE_PEDIDO: Partial<Record<ClaveDoc, string[]>> = {
-  cedula: ['doc_frente', 'doc_reverso'],
-  cara: ['cara'],
-  licencia: ['licencia_frente', 'licencia_reverso'],
-  seguro: ['seguro'],
 };
 
 /**
@@ -295,18 +290,6 @@ activacion.post('/admin/conductores/:id/kyc/pedido/aprobar', async (c) => {
       undefined,
       409,
     );
-  // La foto del asistente que se había marcado «repetir» vuelve a valer (si no llegó otra en su lugar).
-  const pasos = PASOS_DE_PEDIDO[d.clave] ?? [];
-  if (pasos.length)
-    await db
-      .prepare(
-        `UPDATE verificacion_fotos SET estado = 'vigente', motivo = '' WHERE conductor_id = ?
-          AND estado = 'repetir' AND paso IN (${pasos.map(() => '?').join(',')})
-          AND NOT EXISTS (SELECT 1 FROM verificacion_fotos g WHERE g.conductor_id = verificacion_fotos.conductor_id
-                           AND g.paso = verificacion_fotos.paso AND g.estado = 'vigente')`,
-      )
-      .bind(id, ...pasos)
-      .run();
   if (!(await aprobarLoPedido(db, id, d.clave, admin.id)))
     throw new ErrorDatos('Ese documento ya no está pedido de nuevo.', undefined, 409);
   await anotarPedido(db, admin.id, id, 'kyc.pedido_aprobado', { clave: d.clave });
