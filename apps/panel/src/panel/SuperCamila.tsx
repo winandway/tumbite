@@ -112,13 +112,6 @@ const T = {
     ponerMarcaSi: 'Sí, solo personas',
     ponerMarcaNo: 'No, dejarlo como está',
     marcaPuesta: 'Listo: a esta persona la atiende siempre el equipo.',
-    noEnLaApp: 'Dijo que no en la app: en el chat de la app lo atiende el equipo.',
-    quitarNo: (n: string) => `Quitar el «no» de ${n}`,
-    quitarNoPregunta: (n: string) =>
-      `${n} dijo que no en el chat de la app. Si lo quitas, en Divoox Driver para Android Camila vuelve a contestarle lo que envíe desde ahora; en iPhone todavía tiene que dar su permiso. No cambia lo que eligió para las fotos de sus documentos. Hazlo solo si te lo pidió.`,
-    quitarNoSi: (n: string) => `Sí, quitar el «no» de ${n}`,
-    quitarNoNo: 'No, dejarlo',
-    noQuitado: 'Listo: quitamos el «no». Quedó anotado quién lo hizo y cuándo.',
     devuelta: 'Camila vuelve a responder esta conversación.',
     casosDe: 'Casos de esta persona',
     cerrarCaso: 'Cerrar el caso',
@@ -254,13 +247,6 @@ const T = {
     ponerMarcaSi: 'Yes, people only',
     ponerMarcaNo: 'No, leave it as is',
     marcaPuesta: 'Done: the team always answers this person.',
-    noEnLaApp: 'Said no in the app: the team answers in the app’s chat.',
-    quitarNo: (n: string) => `Remove the “no” from ${n}`,
-    quitarNoPregunta: (n: string) =>
-      `${n} said no in the app’s chat. If you remove it, Camila answers what they send from now on in Divoox Driver for Android; on iPhone they still have to give permission. It does not change what they chose for the photos of their documents. Do it only if they asked you to.`,
-    quitarNoSi: (n: string) => `Yes, remove the “no” from ${n}`,
-    quitarNoNo: 'No, keep it',
-    noQuitado: 'Done: the “no” was removed. Who did it and when is on record.',
     devuelta: 'Camila is answering this conversation again.',
     casosDe: 'This person’s cases',
     cerrarCaso: 'Close the case',
@@ -404,7 +390,6 @@ type HiloCompleto = {
     usuario_id: string | null;
     equipoAtendiendo: boolean;
     soloPersonas?: boolean;
-    noEnLaApp?: boolean;
   };
   mensajes: MensajeEquipo[];
   casos: {
@@ -747,7 +732,6 @@ function HiloEquipo({ t, idioma, persona }: { t: Textos; idioma: Idioma; persona
   const [enviando, setEnviando] = useState(false);
   const [quitando, setQuitando] = useState(false);
   const [poniendo, setPoniendo] = useState(false);
-  const [quitandoNo, setQuitandoNo] = useState(false);
   // Lo escrito no se pierde si se cierra la ventana (regla de los formularios).
   const b = useBorrador({
     formulario: `camila-respuesta-${persona}`,
@@ -882,45 +866,6 @@ function HiloEquipo({ t, idioma, persona }: { t: Textos; idioma: Idioma; persona
                 onClick={() => setQuitando(false)}
               >
                 {t.quitarMarcaNo}
-              </button>
-            ) : null}
-          </div>
-        ) : null}
-        {p.noEnLaApp && !p.soloPersonas ? (
-          <div className="camila-tomada" data-testid="camila-quitar-no">
-            <span className="camila-chip">{t.noEnLaApp}</span>
-            {quitandoNo ? (
-              <p className="pista" role="alert">
-                {t.quitarNoPregunta(p.nombre || p.correo || t.estaPersona)}
-              </p>
-            ) : null}
-            <button
-              type="button"
-              className="boton secundario"
-              disabled={enviando}
-              onClick={() =>
-                quitandoNo
-                  ? void accion(async () => {
-                      await pedir(
-                        'POST',
-                        `/datos/admin/camila/hilos/${encodeURIComponent(p.id)}/quitar-no`,
-                      );
-                      setQuitandoNo(false);
-                      return t.noQuitado;
-                    })
-                  : setQuitandoNo(true)
-              }
-            >
-              {(quitandoNo ? t.quitarNoSi : t.quitarNo)(p.nombre || p.correo || t.estaPersona)}
-            </button>
-            {quitandoNo ? (
-              <button
-                type="button"
-                className="boton secundario"
-                disabled={enviando}
-                onClick={() => setQuitandoNo(false)}
-              >
-                {t.quitarNoNo}
               </button>
             ) : null}
           </div>

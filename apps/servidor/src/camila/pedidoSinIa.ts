@@ -10,10 +10,6 @@ import { fichaDeCorreoDicho, leerAjustes, personaDeUsuario, type Persona } from 
 
 export const lineaDelPedido = (texto: string) => `Pidió que no se usen sus datos con IA · ${texto}`;
 
-/** Lo que ve el equipo cuando lo pidió con el botón del chat, sin decir nada de la IA. */
-export const LINEA_DEL_BOTON =
-  'Pidió que lo atienda una persona (botón del chat): Camila ya no le contesta';
-
 /**
  * El caso de «solo personas», uno por persona. El que ya tenía abierto se queda con su tema y el equipo ve
  * arriba lo que pidió; si era de los que Camila cierra sola, deja de serlo.
@@ -27,14 +23,6 @@ export async function casoSoloPersonas(c: Contexto, linea: string) {
     .run();
   await abrirCaso(c, linea, MOTIVO_SOLO_PERSONAS);
 }
-
-/**
- * C-CAMILA-ANDROID-SIN-PERMISO: tocó «Prefiero que me atienda una persona» (web o Driver). Abre SIEMPRE su propio
- * caso, aunque tenga otro abierto de otro tema: así sale nuevo en la bandeja, suena en la campana del equipo y
- * entra en el resumen diario. Si ya tiene uno por esto, no abre otro ni lo cambia.
- */
-export const casoDelBoton = (c: Contexto) =>
-  abrirCaso(c, LINEA_DEL_BOTON, MOTIVO_SOLO_PERSONAS, true);
 
 /**
  * C-CAMILA-SOPORTE-SIN-PERMISO (26 dic 2026) — todos los países. Los mensajes a soporte que NO pasan por la

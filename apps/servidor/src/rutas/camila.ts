@@ -41,12 +41,10 @@ import {
   guardarAjustes,
   humanoActivo,
   leerAjustes,
-  dijoNoEnLaApp,
   limpiarNombreFirma,
   personaDeUsuario,
   personaDeVisitante,
   personaPorId,
-  quitarNoDeLaApp,
   unirConCorreo,
   versionExplicita,
 } from '../camila/memoria';
@@ -261,8 +259,6 @@ camila.post('/camila/mensaje', async (c) => {
         canal: z.enum(['web', 'app']).default('web'),
         // C-CHAT-WEB-SIN-MURO: la marca de la línea informativa (solo la web, sin muro).
         avisoIa: z.string().max(40).optional(),
-        // C-CAMILA-ANDROID-SIN-PERMISO: tocó «Prefiero que me atienda una persona».
-        soloPersonas: z.boolean().optional(),
         // C-CAMILA-REPORTE-CONVERSADO: la captura del borrador viaja con el mensaje.
         adjunto: z
           .string()
@@ -342,7 +338,6 @@ camila.post('/camila/mensaje', async (c) => {
       peticion: { app: c.req.header('x-tumbite-app'), aparato: c.req.header('user-agent') },
       ...(adjunto ? { adjunto } : {}),
       ...(canal === 'app' && lineaDeLaApp(c, d.avisoIa) ? { avisoIa: d.avisoIa } : {}),
-      ...(d.soloPersonas ? { soloPersonas: true } : {}),
     },
   );
   const fresca = (await personaPorId(db, p.id)) ?? p;
@@ -723,12 +718,7 @@ camila.get('/admin/camila/hilos/:persona', async (c) => {
       p.usuario_id && (!accesoDe(c) || alcanceEsTotal(accesoDe(c)!.alcance))
         ? await expediente(db, p.usuario_id)
         : null,
-    persona: {
-      ...p,
-      equipoAtendiendo: humanoActivo(p),
-      soloPersonas: soloPersonas(p),
-      noEnLaApp: dijoNoEnLaApp(p),
-    },
+    persona: { ...p, equipoAtendiendo: humanoActivo(p), soloPersonas: soloPersonas(p) },
     cuenta: cuenta
       ? {
           id: cuenta.id,
@@ -777,7 +767,7 @@ camila.post('/admin/camila/hilos/:persona/devolver', async (c) => {
       .parse(await c.req.json().catch(() => ({})));
     if (!quitarMarca)
       throw new ErrorDatos(
-        'Esta persona pidió que la atiendan personas. Para que Camila le conteste otra vez, quita la marca.',
+        'Esta persona pidió que no se usen sus datos con IA. Para que Camila le conteste otra vez, quita la marca.',
         'solo_personas',
         409,
       );
@@ -798,16 +788,6 @@ camila.post('/admin/camila/hilos/:persona/devolver', async (c) => {
 camila.post('/admin/camila/hilos/:persona/solo-personas', async (c) => {
   exigir(c, 'admin');
   await marcarSoloPersonas(base(c), await personaEnAlcance(c, c.req.param('persona')));
-  return c.json({ ok: true });
-});
-
-/** C-CAMILA-ANDROID-SIN-PERMISO: el equipo quita el «no» que la persona dijo en la app, cuando ella lo pide. */
-camila.post('/admin/camila/hilos/:persona/quitar-no', async (c) => {
-  const yo = exigir(c, 'admin');
-  const p = await personaEnAlcance(c, c.req.param('persona'));
-  if (!dijoNoEnLaApp(p))
-    throw new ErrorDatos('Esta persona no tiene un «no» guardado en la app.', undefined, 409);
-  await quitarNoDeLaApp(base(c), p, yo.id);
   return c.json({ ok: true });
 });
 

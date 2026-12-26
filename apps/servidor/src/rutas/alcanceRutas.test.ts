@@ -311,7 +311,6 @@ const LISTAS_DE_NUMEROS = [
   'POST /admin/camila/hilos/:persona/responder',
   'POST /admin/camila/hilos/:persona/devolver',
   'POST /admin/camila/hilos/:persona/solo-personas',
-  'POST /admin/camila/hilos/:persona/quitar-no',
   'POST /admin/camila/casos/:id/cerrar',
   'GET /admin/camila/aprendizaje',
   'POST /admin/camila/aprendizaje/armar',
@@ -635,32 +634,6 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: la marca de «solo personas» respeta la
     expect(await marcada()).toBe(true);
     expect((await quitar(aqui.token)).estado).toBe(200);
     expect(await marcada()).toBe(false);
-  });
-
-  it('C-CAMILA-ANDROID-SIN-PERMISO: el «no» de la app lo quita solo el equipo de su ciudad (404 fuera)', async () => {
-    const m = mundo();
-    const total = await m.cuenta('admin', 'Soporte Total');
-    const { zona, otraZona } = await ciudadA(m, total.token);
-    const aqui = await empleado(m, total.token, ['total'], { alcance: { zonas: [zona] } });
-    const otra = await empleado(m, total.token, ['total'], { alcance: { zonas: [otraZona] } });
-    const persona = (await m.DB.prepare(
-      'SELECT id FROM camila_personas WHERE zona_id = ? AND usuario_id IS NOT NULL LIMIT 1',
-    )
-      .bind(zona)
-      .first<string>('id'))!;
-    await m.DB.prepare('UPDATE camila_personas SET permiso_ia = 0 WHERE id = ?')
-      .bind(persona)
-      .run();
-    const guardado = () =>
-      m.DB.prepare('SELECT permiso_ia FROM camila_personas WHERE id = ?')
-        .bind(persona)
-        .first<number | null>('permiso_ia');
-    const quitar = (token: string) =>
-      m.llamar('POST', `/datos/admin/camila/hilos/${persona}/quitar-no`, {}, token);
-    expect((await quitar(otra.token)).estado).toBe(404);
-    expect(await guardado()).toBe(0);
-    expect((await quitar(aqui.token)).estado).toBe(200);
-    expect(await guardado()).toBeNull();
   });
 });
 

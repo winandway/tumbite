@@ -449,40 +449,6 @@ export async function unirConCorreo(db: D1Database, anonima: Persona, correoCrud
   return (await personaPorId(db, destino.id)) as Persona;
 }
 
-/** ¿Dijo «no» al chat dentro de la app? Es de su cuenta: sin cuenta no hay nada que quitar. */
-export const dijoNoEnLaApp = (p: Persona) =>
-  Boolean(p.usuario_id) && Number(p.permiso_app ?? -1) === 0;
-
-/**
- * C-CAMILA-ANDROID-SIN-PERMISO: el equipo quita ese «no» cuando la persona lo pide. Queda como quien no ha
- * contestado: NO es un «sí». En Android vale la línea para lo que envíe desde ahora; en el iPhone hace falta su
- * permiso; lo escrito antes no se abre. Lo de las fotos de sus papeles no cambia: un «no» viejo, que valía para
- * las dos cosas, queda solo para las fotos. Quién y cuándo, en `auditoria_admin`, en el mismo paso.
- */
-export async function quitarNoDeLaApp(db: D1Database, p: Persona, porQuien: string) {
-  await db.batch([
-    db
-      .prepare(
-        `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json)
-         SELECT ?1, 'camila_quitar_no_app', ?2, json_object('chat', c.permiso_ia, 'chat_version', c.permiso_ia_version,
-           'aviso', v.acepto, 'aviso_version', v.texto_version), json_object('chat', NULL)
-           FROM camila_personas c LEFT JOIN verificacion_permiso_ia v ON v.conductor_id = c.usuario_id WHERE c.id = ?2`,
-      )
-      .bind(porQuien, p.id),
-    db
-      .prepare(
-        "UPDATE camila_personas SET permiso_ia = NULL, permiso_ia_version = NULL, permiso_ia_en = datetime('now') WHERE id = ? AND permiso_ia = 0",
-      )
-      .bind(p.id),
-    db
-      .prepare(
-        `UPDATE verificacion_permiso_ia AS v SET texto_version = '${VERSION_AVISO_IA_FOTOS}/equipo/chat'
-          WHERE v.conductor_id = ? AND v.acepto = 0 AND NOT ${SOLO_FOTOS}`,
-      )
-      .bind(p.usuario_id),
-  ]);
-}
-
 export type MensajeHilo = {
   id: string;
   canal: Canal;
@@ -498,7 +464,7 @@ export type MensajeHilo = {
  * de la web, siempre y para todos: el soporte no depende de ningún permiso. Lo escrito DENTRO de una
  * app, solo con el permiso de la app (lo que piden las tiendas). El hilo es uno solo: sin esto, contestar
  * por WhatsApp mandaría al proveedor lo que la persona escribió dentro de la app sin dar su permiso.
- * C-CAMILA-ANDROID-SIN-PERMISO: a quien no ha contestado nada (ni sí ni no) le sale además lo que envió desde
+ * C-CAMILA-ANDROID-SIN-PERMISO: sin ese permiso, aunque haya un «no» guardado, sale además lo que envió desde
  * Android con la línea a la vista, mensaje por mensaje (`APP_CON_LINEA`): ni lo de antes ni lo del iPhone.
  */
 export function canalesParaElModelo(p: Persona): CanalPermitido[] {
@@ -506,7 +472,7 @@ export function canalesParaElModelo(p: Persona): CanalPermitido[] {
   if (soloPersonas(p)) return [];
   const canales: CanalPermitido[] = ['whatsapp', 'correo', 'sms', 'web'];
   if (Number(p.permiso_app ?? -1) === 1) canales.push('app');
-  else if (p.permiso_app == null) canales.push(APP_CON_LINEA);
+  else canales.push(APP_CON_LINEA);
   return canales;
 }
 
@@ -529,9 +495,8 @@ const loDeLaLineaSql = (m: string) => `CASE ${m}.autor WHEN 'persona' THEN ${con
 /** En SQL: ¿el mensaje `m` está entre los permitidos (`lista`: el SELECT de la lista de `canalesParaElModelo`)? */
 export const permitidoSql = (m: string, lista: string) =>
   `(${m}.canal IN ${lista} OR (${m}.canal = 'app' AND '${APP_CON_LINEA}' IN ${lista} AND ${loDeLaLineaSql(m)}))`;
-/** Lo mismo cuando se mira a muchas personas a la vez: `p`, su ficha. Un «no» suyo manda sobre la marca. */
-export const enviadoConLineaSql = (m: string, p: string) =>
-  `(${m}.canal = 'app' AND (${permisoSql(VERSIONES_APP, p)}) IS NULL AND ${loDeLaLineaSql(m)})`;
+/** Lo mismo cuando se mira a muchas personas a la vez. */
+export const enviadoConLineaSql = (m: string) => `(${m}.canal = 'app' AND ${loDeLaLineaSql(m)})`;
 /** Y para un mensaje ya leído (`herramienta`: su marca). */
 export const mensajePermitido = (
   canales: readonly CanalPermitido[],

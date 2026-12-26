@@ -25,9 +25,8 @@ import {
   limpiarDato,
 } from '../camila/fallos';
 import { casoPuedeSalirSql, reportePuedeSalirSql } from '../camila/escritoEnLaApp';
-import { MOTIVO_SOLO_PERSONAS, apartarSoloPersonas } from '../camila/atencionPersonas';
+import { apartarSoloPersonas } from '../camila/atencionPersonas';
 import { type Persona, personaPorId } from '../camila/memoria';
-import { numeroDeCaso } from '../camila/reportaConCaso';
 
 /**
  * C-CAMILA-FALLOS (18 nov 2026) — todos los países. Las puertas de los reportes de fallo:
@@ -716,30 +715,7 @@ camilaFallos.get('/camila-fallos/reportes', limiteIntentosPersistente(30, 60_000
   return c.json({ aviso: AVISO_DATOS, fallos });
 });
 
-/**
- * C-CAMILA-ANDROID-SIN-PERMISO: quienes pidieron que los atienda una persona y nadie del equipo les ha contestado
- * lo último que escribieron. Camila no les contesta: si no salen aquí, nadie se entera. Sin nombre ni correo.
- */
-async function esperanUnaPersona(db: D1Database) {
-  const { results } = await db
-    .prepare(
-      `SELECT k.id, k.creado_en, z.nombre AS ciudad, COUNT(*) OVER () AS total
-         FROM camila_casos k INDEXED BY camila_casos_abiertos JOIN camila_personas p ON p.id = k.persona_id
-         LEFT JOIN zonas z ON z.id = p.zona_id LEFT JOIN usuarios u ON u.id = p.usuario_id
-        WHERE k.estado = 'abierto' AND k.motivo = '${MOTIVO_SOLO_PERSONAS}' AND COALESCE(u.es_prueba, 0) = 0
-          AND NOT EXISTS (SELECT 1 FROM camila_mensajes e WHERE e.persona_id = p.id AND e.autor = 'equipo'
-            AND e.creado_en >= (SELECT MAX(m.creado_en) FROM camila_mensajes m
-              WHERE m.persona_id = p.id AND m.autor = 'persona'))
-        ORDER BY k.creado_en LIMIT 30`,
-    )
-    .all<{ id: string; creado_en: string; ciudad: string | null; total: number }>();
-  return results;
-}
-
-/**
- * El resumen diario por correo al equipo: los fallos con reportes en las últimas 24 horas y, arriba, las personas
- * que esperan a alguien del equipo. Devuelve cuántas cosas llevaba.
- */
+/** El resumen diario por correo al equipo: los fallos con reportes en las últimas 24 horas. */
 export async function resumenDiarioDeFallos(env: Env, db: D1Database) {
   const { results } = await db
     .prepare(
@@ -748,30 +724,11 @@ export async function resumenDiarioDeFallos(env: Env, db: D1Database) {
         ORDER BY reportes DESC LIMIT 30`,
     )
     .all<{ codigo: string; tipo: string; titulo: string; reportes: number }>();
-  const esperan = await esperanUnaPersona(db);
-  const personas = Number(esperan[0]?.total ?? 0);
-  if (!results.length && !personas) return 0;
+  if (!results.length) return 0;
   const sitio = (env.SITIO_URL ?? 'https://divoox.com').replace(/\/$/, '');
-  const deFallos = `Fallos que reportaron los usuarios en las últimas 24 horas (${results.length}):\n\n${results
+  const texto = `Fallos que reportaron los usuarios en las últimas 24 horas (${results.length}):\n\n${results
     .map((f) => `${f.codigo}: ${f.reportes} persona(s). ${limpiarDato(f.titulo, 110)}`)
     .join('\n')}\n\nAbre «Fallos reportados»:\n${sitio}/panel/camila`;
-  const dePersonas = `Pidieron que los atienda una persona y esperan respuesta (${personas}). Camila no les contesta:\n\n${esperan
-    .map(
-      (k) =>
-        `${numeroDeCaso(k.id)}: ${k.ciudad ?? 'sin ciudad'}, desde el ${k.creado_en.slice(0, 16)} (hora UTC)`,
-    )
-    .join('\n')}${
-    personas > esperan.length ? `\ny ${personas - esperan.length} más` : ''
-  }\n\nContéstales desde la bandeja:\n${sitio}/panel/camila`;
-  const texto = [personas ? dePersonas : '', results.length ? deFallos : '']
-    .filter(Boolean)
-    .join('\n\n');
-  const asunto = [
-    personas ? `${personas} persona(s) esperan a alguien del equipo` : '',
-    results.length ? `${results.length} fallo(s) reportado(s) hoy` : '',
-  ]
-    .filter(Boolean)
-    .join(' y ');
   const destinos = await correosEquipo(env, 'sistema');
   await Promise.all(
     destinos.map((para) =>
@@ -779,10 +736,10 @@ export async function resumenDiarioDeFallos(env: Env, db: D1Database) {
         de: 'avisos',
         para,
         idioma: 'es',
-        asunto: `Camila: ${asunto}`,
+        asunto: `Camila: ${results.length} fallo(s) reportado(s) hoy`,
         texto,
       }).catch((e: unknown) => console.error('camila: resumen de fallos', e)),
     ),
   );
-  return results.length + personas;
+  return results.length;
 }

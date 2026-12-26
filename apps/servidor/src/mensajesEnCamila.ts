@@ -4,11 +4,6 @@
  */
 export const MENSAJES_EN_CAMILA: [string, string][] = [
   ['Identificador inválido.', 'Invalid ID.'],
-  // C-CAMILA-ANDROID-SIN-PERMISO
-  [
-    'Esta persona no tiene un «no» guardado en la app.',
-    'This person doesn’t have a “no” saved in the app.',
-  ],
   [
     'Espera la respuesta del conductor al aviso de Camila.',
     'Wait for the driver to reply to Camila’s alert.',
@@ -100,10 +95,10 @@ export const MENSAJES_EN_CAMILA: [string, string][] = [
   ['Escribe el mensaje o elige una plantilla.', 'Write the message or pick a template.'],
   // C-CANDIDATO-ESCRIBIRLE: el equipo le escribe a un candidato desde su ficha.
   ['Escribe el mensaje.', 'Write the message.'],
-  // C-CAMILA-SOPORTE-SIN-PERMISO: a quien pidió «solo personas» lo atiende el equipo.
+  // C-CAMILA-SOPORTE-SIN-PERMISO: a quien pidió que no se usen sus datos con IA lo atiende el equipo.
   [
-    'Esta persona pidió que la atiendan personas. Para que Camila le conteste otra vez, quita la marca.',
-    'This person asked to be helped by people. To have Camila answer them again, remove the mark.',
+    'Esta persona pidió que no se usen sus datos con IA. Para que Camila le conteste otra vez, quita la marca.',
+    'This person asked us not to use their data with AI. To have Camila answer them again, remove the mark.',
   ],
   [
     'Esta persona pidió que no se usen sus datos con IA: su respuesta no se puede mejorar con IA. Tu texto quedó igual.',

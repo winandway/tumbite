@@ -95,19 +95,12 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: ningún permiso de IA frena el soporte f
         /^`UPDATE camila_personas SET permiso_ia = 0, permiso_ia_en/,
         /a\.permiso_ia = 0\)`,$/,
         /^if \(Number\(p\.permiso_app \?\? -1\) === 1\) canales\.push\('app'\);$/,
-        // C-CAMILA-ANDROID-SIN-PERMISO: quien no contestó nada, solo lo que envió con la línea a la vista.
-        /^else if \(p\.permiso_app == null\) canales\.push\(APP_CON_LINEA\);$/,
-        // Y el botón con el que el equipo QUITA ese «no»: solo borra, nunca condiciona una respuesta.
-        /^Boolean\(p\.usuario_id\) && Number\(p\.permiso_app \?\? -1\) === 0;$/,
-        /^SELECT \?1, 'camila_quitar_no_app', \?2, json_object\('chat', c\.permiso_ia,/,
-        /^FROM camila_personas c LEFT JOIN verificacion_permiso_ia v ON v\.conductor_id = c\.usuario_id WHERE c\.id = \?2`,$/,
-        /^"UPDATE camila_personas SET permiso_ia = NULL, .* WHERE id = \? AND permiso_ia = 0",$/,
-        /^`UPDATE verificacion_permiso_ia AS v SET texto_version = '\$\{VERSION_AVISO_IA_FOTOS\}\/equipo\/chat'$/,
       ],
       'camila/cerebro.ts': [
         /^if \(deAhora\) persona = \{ \.\.\.persona, permiso_app: deAhora\.permiso_app \};$/,
         /^if \(canal === 'app' && Number\(persona\.permiso_app \?\? -1\) !== 1 && !conLinea\) \{$/,
-        /^const conLinea = canal === 'app' && persona\.permiso_app == null && Boolean\(opciones\.avisoIa\);$/,
+        // C-CAMILA-ANDROID-SIN-PERMISO: con la línea a la vista, un «no» guardado no frena.
+        /^const sinSi = Number\(persona\.permiso_app \?\? -1\) !== 1;$/,
       ],
       // El permiso del chat de las apps (lo da y lo retira la persona) y la constancia de la línea de la web.
       'rutas/camila.ts': [
@@ -122,7 +115,7 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: ningún permiso de IA frena el soporte f
       // El análisis de fondo: de un caso de la app, solo lo que tenga el permiso de la app.
       'camila/problemas.ts': [/^\(Number\(p\?\.permiso_app \?\? -1\) === 1 \|\|$/],
       'consultaRevision.ts': [
-        /^1 datos,coalesce\(p\.permiso_ia,1\)<>0 .*aviso-2026-12-26\/%'\) .*permiso_ia_version='explicito-2026-12-10\/app'\)$/,
+        /^1 datos,\(coalesce\(p\.permiso_ia,1\)<>0 .*aviso-2026-12-26\/%'\) .*permiso_ia_version='explicito-2026-12-10\/app'\)$/,
         /^LEFT JOIN verificacion_permiso_ia v ON v\.conductor_id=p\.usuario_id$/,
       ],
     };

@@ -117,7 +117,7 @@ import {
   pidioSoloPersonas,
   soloPersonas,
 } from './atencionPersonas';
-import { casoDelBoton, casoSoloPersonas, lineaDelPedido } from './pedidoSinIa';
+import { casoSoloPersonas, lineaDelPedido } from './pedidoSinIa';
 import {
   DATO_DE_SU_CUENTA,
   cuentaQuePide,
@@ -200,12 +200,6 @@ const LO_ATIENDE_UNA_PERSONA = {
 const LO_ATIENDEN_PERSONAS = {
   es: 'Listo: desde ahora la inteligencia artificial no lee lo que escribas a soporte.\nUna persona de nuestro equipo te responderá aquí mismo.',
   en: 'Done: from now on, artificial intelligence does not read what you write to support.\nA person on our team will reply right here.',
-};
-
-/** C-CAMILA-ANDROID-SIN-PERMISO: a quien tocó «Prefiero que me atienda una persona». */
-const TE_ATIENDE_EL_EQUIPO = {
-  es: 'Listo. Desde ahora te atiende una persona de nuestro equipo y te responderá aquí mismo.',
-  en: 'Done. From now on, a person on our team will help you and will reply right here.',
 };
 
 /**
@@ -914,8 +908,6 @@ export async function recibirMensaje(
      * mensaje desde la app (`marcaLineaIa`). Se guarda con él. Sin ella rige el permiso de la app.
      */
     avisoIa?: string;
-    /** Tocó «Prefiero que me atienda una persona»: desde este mensaje le contesta el equipo, no Camila. */
-    soloPersonas?: boolean;
   } = {},
 ): Promise<ResultadoCerebro> {
   // C-CAMILA-IDIOMA-DEL-MENSAJE: se contesta en el idioma del MENSAJE (no en el de la página ni en el
@@ -949,8 +941,10 @@ export async function recibirMensaje(
   let texto = escrito || (adjunto ? segun(MARCA_CAPTURA, idioma) : '');
   const retomar = opciones.retomar ?? null;
   const mensajeId = retomar?.mensajeId ?? nuevoId();
-  // A quien dijo que no en la app la siguen atendiendo personas: la marca no cambia nada.
-  const conLinea = canal === 'app' && persona.permiso_app == null && Boolean(opciones.avisoIa);
+  // Un «no» guardado de antes no frena este mensaje: salió de Android con la línea a la vista. El iPhone
+  // nunca trae la marca (`lineaDeLaApp`): ahí un «no» corta como siempre.
+  const sinSi = Number(persona.permiso_app ?? -1) !== 1;
+  const conLinea = canal === 'app' && sinSi && Boolean(opciones.avisoIa);
   if (!retomar)
     await db.batch([
       sentenciaMensaje(db, {
@@ -989,8 +983,7 @@ export async function recibirMensaje(
   // cualquier otra cosa: desde este mensaje nada suyo sale al proveedor.
   // Y si lo pidió con otra cuenta suya, con otro canal o antes de tener esta ficha, vale igual aquí.
   const loPide = pideSinIa(escrito) || pideSinIa(opciones.asuntoNuevo ?? '');
-  const elBoton = Boolean(opciones.soloPersonas);
-  if (!soloPersonas(persona) && (loPide || elBoton || (await pidioSoloPersonas(db, persona)))) {
+  if (!soloPersonas(persona) && (loPide || (await pidioSoloPersonas(db, persona)))) {
     await marcarSoloPersonas(db, persona);
     persona = { ...persona, humano_hasta: SIN_FIN };
   }
@@ -1029,13 +1022,9 @@ export async function recibirMensaje(
     if (!pide && (abierto || cortesiaDe(escrito)))
       return { respuesta: null, silencio: 'equipo', modo: 'silencio' };
     const de = { env, db, persona, idioma, ajustes, pregunta: escrito } as Contexto;
-    if (loPide) await casoSoloPersonas(de, lineaDelPedido(texto));
-    else if (pide) await casoDelBoton(de);
+    if (pide) await casoSoloPersonas(de, lineaDelPedido(texto));
     else await abrirCaso(de, texto, MOTIVO_SOLO_PERSONAS);
-    const dice = segun(
-      loPide ? LO_ATIENDEN_PERSONAS : pide ? TE_ATIENDE_EL_EQUIPO : LO_ATIENDE_UNA_PERSONA,
-      idioma,
-    );
+    const dice = segun(pide ? LO_ATIENDEN_PERSONAS : LO_ATIENDE_UNA_PERSONA, idioma);
     const respuesta =
       (await conCaso(formatoDeChat(dice), de)) || formatoDeChat(segun(NO_SE_PUDO_PASAR, idioma));
     if (canal === 'whatsapp' && (await yaLoDije(db, persona.id, respuesta, 60)))
@@ -1054,7 +1043,7 @@ export async function recibirMensaje(
         }).catch((e: unknown): Salida => ({ enviado: false, motivo: String(e) }));
     return { respuesta, modo: 'fija', pideCaptura: false, ...(salida ? { salida } : {}) };
   };
-  if (soloPersonas(persona)) return atenderSoloPersonas(loPide || elBoton);
+  if (soloPersonas(persona)) return atenderSoloPersonas(loPide);
 
   // C-CAMILA-FORMULARIO: el formulario por conversación («mi ficha», los documentos y la postulación a medias).
   // Sin IA: va antes del permiso de IA, y su respuesta sale con el mismo formato del chat.

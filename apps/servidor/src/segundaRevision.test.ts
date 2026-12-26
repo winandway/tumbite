@@ -141,17 +141,18 @@ it('el borrado de cuenta elimina solo sus revisiones incluso tras unir fichas', 
 });
 
 // C-CAMILA-ANDROID-SIN-PERMISO: lo escrito en la app entra solo si salió con la línea a la vista, mensaje por
-// mensaje; un «no» que valía para el chat manda, y uno que era solo de las fotos, no.
+// mensaje; un «no» guardado de antes, del chat o de las fotos, no lo frena.
 it.each([
   ['sin la línea', null, null, null, 0],
   ['con la línea', 'linea-2026-12-26b/android', null, null, 1],
-  ['con la línea y un «no» en su ficha', 'linea-2026-12-26b/android', 0, null, 0],
+  ['con la línea y un «no» en su ficha', 'linea-2026-12-26b/android', 0, null, 1],
+  ['sin la línea y un «no» en su ficha', null, 0, null, 0],
   [
     'con la línea y el «no» de antes',
     'linea-2026-12-26b/android',
     null,
     'aviso-2026-12-10/android/aviso',
-    0,
+    1,
   ],
   [
     'con la línea y un «no» de las fotos',

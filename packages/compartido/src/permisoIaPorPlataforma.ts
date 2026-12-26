@@ -11,7 +11,7 @@ import type { Idioma } from './idiomas';
  *    Al enviar, el servidor guarda una vez cuándo y con qué versión del texto se informó. Es informar, no
  *    pedir: nadie da ni retira un permiso aquí (C-CAMILA-SOPORTE-SIN-PERMISO, 26 dic 2026).
  *  - Android (`android`, Divoox Driver; C-CAMILA-ANDROID-SIN-PERMISO, 26 dic 2026): igual que la web, la
- *    línea junto a «Enviar». La marca viaja con CADA mensaje: el que llega sin ella (una app vieja, algo de
+ *    línea junto a «Enviar», sin el botón de pedir una persona. La marca viaja con CADA mensaje: el que llega sin ella (una app vieja, algo de
  *    antes) sigue la regla del permiso.
  *  - iPhone (`ios`): permiso EXPLÍCITO, exactamente como siempre (Apple 5.1.2(i)). Los papeles del
  *    conductor («Cómo revisamos tus documentos») NO pasan por aquí: siguen con su pantalla en todas.
@@ -58,10 +58,7 @@ const LINEA_IA = {
       'Al enviar, un proveedor externo procesa automáticamente tus mensajes, capturas y datos de tu cuenta, como nombre, ciudad y saldo, para responderte. Puede guardarlos fuera de tu país y usarlos para mejorar su servicio, según sus condiciones.',
     privacidad: 'Privacidad',
     prefieroPersona: 'Prefiero que me atienda una persona',
-    /**
-     * Lo que manda ese botón, junto con `soloPersonas`: abre su caso y desde ahí le contesta el equipo,
-     * no Camila (la misma marca que pone el equipo desde el panel).
-     */
+    /** Lo que manda ese botón (solo la web): un mensaje normal que abre su caso para el equipo. */
     pidePersona: 'Quiero hablar con una persona',
   },
   en: {

@@ -443,7 +443,7 @@ export async function revisarPendientesConIa(
 /**
  * C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026): quien dijo «no» con el aviso de antes, que valía para las fotos Y
  * para el chat, y ahora cambia lo de las fotos: esa fila se va a reescribir, así que su «no» del chat pasa a su
- * ficha del chat. Lo siguen atendiendo personas.
+ * ficha del chat. Sigue valiendo en el iPhone; en Android el chat contesta con la línea a la vista.
  */
 async function guardarNoDelChat(db: D1Database, conductorId: string) {
   const f = await db

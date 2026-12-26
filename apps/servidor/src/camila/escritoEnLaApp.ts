@@ -15,19 +15,19 @@ export const cuentaConPermisoSql = (cuenta: string) =>
 
 /** ¿Escribió la persona `p` algo en la app dentro de este tramo, sin la línea a la vista? */
 const escribioEnLaAppSql = (p: string, tramo = '') =>
-  `EXISTS (SELECT 1 FROM camila_mensajes ma WHERE ma.persona_id = ${p}.id AND ma.canal = 'app' AND ma.autor = 'persona' AND NOT ${enviadoConLineaSql('ma', p)} ${tramo})`;
+  `EXISTS (SELECT 1 FROM camila_mensajes ma WHERE ma.persona_id = ${p}.id AND ma.canal = 'app' AND ma.autor = 'persona' AND NOT ${enviadoConLineaSql('ma')} ${tramo})`;
 
 /**
  * La conversación de `p` sale si lo ÚLTIMO que escribió puede salir: si lo que espera respuesta está en la app, el
  * resto no dice qué falta contestar. De la que sale se quitan los mensajes de la app (`mensajePuedeSalirSql`).
  */
 export const hiloPuedeSalirSql = (p: string) =>
-  `(${conPermisoDeLaAppSql(p)} OR COALESCE((SELECT CASE WHEN ${enviadoConLineaSql('mu', p)} THEN 'linea' ELSE mu.canal END FROM camila_mensajes mu WHERE mu.persona_id = ${p}.id
+  `(${conPermisoDeLaAppSql(p)} OR COALESCE((SELECT CASE WHEN ${enviadoConLineaSql('mu')} THEN 'linea' ELSE mu.canal END FROM camila_mensajes mu WHERE mu.persona_id = ${p}.id
      AND mu.autor = 'persona' ORDER BY mu.creado_en DESC, mu.rowid DESC LIMIT 1), '') <> 'app')`;
 
 /** Un mensaje `m` de `p`: ni los de la app, ni la respuesta de Camila que puede repetir lo que escribió allí. */
 export const mensajePuedeSalirSql = (m: string, p: string) =>
-  `(${conPermisoDeLaAppSql(p)} OR ((${m}.canal <> 'app' OR ${enviadoConLineaSql(m, p)})
+  `(${conPermisoDeLaAppSql(p)} OR ((${m}.canal <> 'app' OR ${enviadoConLineaSql(m)})
      AND (COALESCE(${m}.herramienta, '') NOT IN (${CITAS}) OR NOT ${escribioEnLaAppSql(p)})))`;
 
 /** ¿Falta algo en esa conversación porque se escribió en la app? (Para decirlo sin decir qué.) */
