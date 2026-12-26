@@ -1,6 +1,7 @@
 import type { Env } from './env';
 import { contarViajeClienteConductor } from './clientesConductor';
 import { cobroRetenido } from './cobroRetenido';
+import { confirmarInvitada } from './fundador';
 import { revisarReferidos } from './programaReferidos';
 import { REGLA_PROMO, contarViajePromo } from './promoCarreras';
 import { contarViajeFidelidad } from './saldoRegalos';
@@ -41,6 +42,68 @@ export async function contarViajeParaPremios(
   } catch (e) {
     console.error('viajes: no se pudo contar el viaje para los premios', p.operacionId, e);
   }
+}
+
+/** Se carga al usarla: arriba cerraría un círculo de módulos (metas → WhatsApp → rutas → aquí). */
+const metas = () => import('./metasBono');
+
+/**
+ * El equipo aprobó el cobro: recién ahora el viaje cuenta para todo. También lo llama el reloj si el
+ * servidor se cayó a mitad. Cada pieza tiene su llave: repetirla no paga dos veces. Nunca lanza.
+ */
+export async function contarCobroAprobado(
+  env: Env | undefined,
+  db: D1Database,
+  p: { operacionId: string; conductorId: string },
+) {
+  await confirmarInvitada(db, p.operacionId).catch((e: unknown) =>
+    console.error('cobro aprobado: puntos de la carrera invitada', p.operacionId, String(e)),
+  );
+  await contarViajeParaPremios(env, db, p);
+  await metas()
+    .then((m) => m.pagarMetasDelViaje(env, db, p.operacionId))
+    .catch((e: unknown) =>
+      console.error('cobro aprobado: bono por meta', p.operacionId, String(e)),
+    );
+}
+
+/** Cuántos viajes aprobados repara una pasada del reloj, y las filas que puede escribir cada uno. */
+export const LOTE_PREMIOS_APROBADOS = 10;
+export const PRESUPUESTO_PREMIOS_APROBADOS = LOTE_PREMIOS_APROBADOS * 40;
+
+/**
+ * La red (cada hora): cobros aprobados en el último día a los que les falta algún premio de un programa
+ * encendido, por si el servidor se cayó justo después de aprobar. Sin nada que reparar, es una lectura.
+ * Un viaje al que no le toca un premio (tope lleno, pagado con regalo) puede salir en la lista: se vuelve
+ * a mirar sin escribir. Por eso el orden es al azar: esos nunca le tapan el turno a los demás.
+ */
+export async function repararPremiosAprobados(env: Env | undefined, db: D1Database) {
+  const { SQL_META_DEL_VIAJE } = await metas();
+  const { results } = await db
+    .prepare(
+      `SELECT r.operacion_id, r.conductor_id
+         FROM cobros_viaje_revision r JOIN operaciones o ON o.id = r.operacion_id
+        WHERE r.estado = 'aprobado' AND r.creado_en > datetime('now', '-90 days')
+          AND r.resuelto_en > datetime('now', '-1 day') AND r.resuelto_en < datetime('now', '-5 minutes')
+          AND (EXISTS (SELECT 1 FROM fundador_viajes f WHERE f.operacion_id = o.id
+                         AND f.estado = 'terminado' AND f.sin_puntos = 1 AND f.conductor_id IS NOT NULL)
+            OR (EXISTS (SELECT 1 FROM saldo_reglas_regalo g WHERE g.tipo = 'fidelidad' AND g.zona_id = o.zona_id
+                          AND g.encendida = 1 AND g.cada_viajes > 0)
+                AND NOT EXISTS (SELECT 1 FROM saldo_fidelidad_viajes x WHERE x.operacion_id = o.id))
+            OR (EXISTS (SELECT 1 FROM config c WHERE c.clave = 'promo_carreras')
+                AND NOT EXISTS (SELECT 1 FROM saldo_fidelidad_viajes x WHERE x.operacion_id = 'promo:' || o.id))
+            OR (EXISTS (SELECT 1 FROM clientes_de_conductor v WHERE v.cliente_id = o.cliente_id AND v.estado = 'activo')
+                AND NOT EXISTS (SELECT 1 FROM ganancias_clientes_conductor g WHERE g.operacion_id = o.id))
+            OR EXISTS (SELECT 1 FROM metas_bono m WHERE ${SQL_META_DEL_VIAJE}))
+        ORDER BY random() LIMIT ${LOTE_PREMIOS_APROBADOS}`,
+    )
+    .all<{ operacion_id: string; conductor_id: string }>();
+  for (const r of results)
+    await contarCobroAprobado(env, db, {
+      operacionId: r.operacion_id,
+      conductorId: r.conductor_id,
+    });
+  return results.length;
 }
 
 /**

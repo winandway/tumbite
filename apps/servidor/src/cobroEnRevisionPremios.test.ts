@@ -5,9 +5,15 @@ import { CLAVE_COBRO_DESDE, relojFlota } from './flotaRegimen';
 import { pagarMetas } from './metasBono';
 import { PROGRAMAS_POR_DEFECTO, revisarReferidos } from './programaReferidos';
 import { REGLA_PROMO } from './promoCarreras';
+import { contarFilas } from './presupuestoFilas';
 import { DIAS_REVISION_OLVIDADA, saludRegalos } from './regalosDivoox';
 import { abrirCaracas, conductorListoVe, escenarioVe, pedirMotoVe } from './pruebas/motoVe';
 import { itemsParaHito } from './rewards/sombra';
+import {
+  PRESUPUESTO_PREMIOS_APROBADOS,
+  contarCobroAprobado,
+  repararPremiosAprobados,
+} from './viajeParaPremios';
 
 /**
  * C-INICIO-IMPOSIBLE-DE-OLVIDAR (26 dic 2026) — todos los países. Un viaje cuyo cobro espera al equipo
@@ -135,6 +141,30 @@ const resolver = async (e: E, id: string, aprobar: boolean, esperado = 200) => {
   expect(r.estado, JSON.stringify(r.datos)).toBe(esperado);
 };
 
+/** El servidor se cae al contar los premios: esas escrituras fallan hasta que se llama lo que devuelve. */
+async function seCae(db: D1Database, sentencias: string[]) {
+  for (const [i, s] of sentencias.entries())
+    await db
+      .prepare(
+        `CREATE TRIGGER caida_${i} BEFORE ${s} BEGIN SELECT RAISE(ABORT, 'el servidor se cayó'); END;`,
+      )
+      .run();
+  return async () => {
+    for (const i of sentencias.keys()) await db.prepare(`DROP TRIGGER caida_${i}`).run();
+    // El reloj solo mira lo aprobado hace más de cinco minutos.
+    await db
+      .prepare("UPDATE cobros_viaje_revision SET resuelto_en = datetime('now', '-10 minutes')")
+      .run();
+  };
+}
+
+/** Una pasada de la red del reloj, con las filas que escribió. */
+async function reparar(db: D1Database) {
+  const medir = contarFilas(db);
+  const mirados = await repararPremiosAprobados(undefined, medir.db);
+  return { mirados, escritas: medir.cuenta.escritas };
+}
+
 describe('Un cobro en revisión no es una alarma', { timeout: 60_000 }, () => {
   it('el regalo que espera con el cobro no pone «regalos» en rojo a los 7 días; uno olvidado de verdad sí', async () => {
     const { e, db, carrera, decidir } = await ciudad();
@@ -182,6 +212,101 @@ describe('Los bonos por meta', { timeout: 60_000 }, () => {
     expect(
       await uno("SELECT COALESCE(SUM(monto), 0) AS n FROM libro WHERE concepto = 'bono_meta'"),
     ).toBe(300);
+  });
+
+  /** Una meta de un viaje que cerró hace tres días, con el viaje adentro y su cobro en revisión. */
+  const metaCerrada = async () => {
+    const p = await ciudad();
+    const con = await conductorListoVe(p.e, 1000);
+    const id = await viajeReal(p.e, con, await pasajero(p.e), 'durante');
+    await p.db
+      .prepare("UPDATE operaciones SET actualizado_en = datetime('now', '-4 days') WHERE id = ?")
+      .bind(id)
+      .run();
+    await p.db
+      .prepare(
+        `INSERT INTO metas_bono (id, nombre, zona_id, servicios_json, objetivo, bono, moneda, presupuesto, inicio, fin, creado_por)
+         VALUES ('cerrada', 'Un viaje', ?, '["moto"]', 1, 300, 'USD', 300, datetime('now', '-5 days'), datetime('now', '-3 days'), ?)`,
+      )
+      .bind(CCS.id, p.e.admin.id)
+      .run();
+    const bono = () =>
+      p.uno(
+        "SELECT COALESCE(SUM(monto), 0) AS n FROM libro WHERE cuenta_id = ? AND concepto = 'bono_meta'",
+        con.rep.id,
+      );
+    const avisos = () =>
+      p.uno(
+        "SELECT COUNT(*) AS n FROM alertas_regalo WHERE tipo = 'bono_meta_sin_presupuesto' AND conductor_id = ?",
+        con.rep.id,
+      );
+    const otraVez = () =>
+      contarCobroAprobado(undefined, p.db, { operacionId: id, conductorId: con.rep.id });
+    return { ...p, con, id, bono, avisos, otraVez };
+  };
+
+  it('aprobado tres días después del cierre: paga el bono de esa meta, una sola vez', async () => {
+    const p = await metaCerrada();
+    expect(await pagarMetas(undefined, p.db)).toBe(0);
+    expect(await p.bono()).toBe(0);
+    await resolver(p.e, p.id, true);
+    expect(await p.bono()).toBe(300);
+    await resolver(p.e, p.id, true, 409);
+    await p.otraVez();
+    expect(await p.bono()).toBe(300);
+    expect(await p.avisos()).toBe(0);
+  });
+
+  it('rechazado: la meta cerrada no paga ni avisa', async () => {
+    const p = await metaCerrada();
+    await resolver(p.e, p.id, false);
+    await p.otraVez();
+    expect(await p.bono()).toBe(0);
+    expect(await p.avisos()).toBe(0);
+  });
+
+  it.each(['presupuesto', 'cupo'])(
+    'aprobado tarde y sin %s: no paga de más y el equipo lo ve, una vez',
+    async (falta) => {
+      const p = await metaCerrada();
+      if (falta === 'cupo')
+        await p.db.prepare('UPDATE metas_bono SET presupuesto = 9000, tope_ganadores = 1').run();
+      const otro = await p.e.m.cuenta('repartidor', 'Otro Conductor');
+      await p.db
+        .prepare(
+          "INSERT INTO metas_bono_premios (meta_id, conductor_id, monto) VALUES ('cerrada', ?, 300)",
+        )
+        .bind(otro.id)
+        .run();
+      await resolver(p.e, p.id, true);
+      expect(await p.bono()).toBe(0);
+      expect(await p.avisos()).toBe(1);
+      const r = await p.e.m.llamar(
+        'GET',
+        '/datos/admin/regalos-divoox',
+        undefined,
+        p.e.admin.token,
+      );
+      expect(JSON.stringify(r.datos)).toContain('Cumplió la meta «Un viaje»');
+      // La red del reloj lo vuelve a mirar: ni otro aviso ni una escritura.
+      await p.db
+        .prepare("UPDATE cobros_viaje_revision SET resuelto_en = datetime('now', '-10 minutes')")
+        .run();
+      expect(await reparar(p.db)).toEqual({ mirados: 1, escritas: 0 });
+      expect(await p.avisos()).toBe(1);
+    },
+  );
+
+  it('el servidor se cae al aprobar: el reloj paga el bono después, una vez', async () => {
+    const p = await metaCerrada();
+    const vuelve = await seCae(p.db, ['INSERT ON metas_bono_premios']);
+    await resolver(p.e, p.id, true);
+    expect(await p.bono()).toBe(0);
+    await vuelve();
+    expect((await reparar(p.db)).mirados).toBe(1);
+    expect(await p.bono()).toBe(300);
+    expect(await reparar(p.db)).toEqual({ mirados: 0, escritas: 0 });
+    expect(await p.bono()).toBe(300);
   });
 });
 
@@ -368,6 +493,44 @@ describe('Lo que se cuenta al terminar el viaje', { timeout: 60_000 }, () => {
     expect(await p.acreditado()).toBe(ganado);
   });
 
+  it('el servidor se cae justo después de aprobar: el reloj cuenta lo que faltó, una sola vez', async () => {
+    const p = await conProgramas();
+    const id = await viajeReal(p.e, p.con, p.cliente, 'durante');
+    const vuelve = await seCae(p.db, [
+      'INSERT ON saldo_fidelidad_viajes',
+      'INSERT ON ganancias_clientes_conductor',
+    ]);
+    await resolver(p.e, id, true);
+    expect(await p.cuentas()).toEqual(NADA);
+    await vuelve();
+    const pasada = await reparar(p.db);
+    expect(pasada.mirados).toBe(1);
+    expect(pasada.escritas).toBeLessThanOrEqual(PRESUPUESTO_PREMIOS_APROBADOS);
+    expect(await p.cuentas()).toEqual(TODO);
+    const ganado = await p.acreditado();
+    expect(ganado).toBeGreaterThan(0);
+    expect(await reparar(p.db)).toEqual({ mirados: 0, escritas: 0 });
+    expect(await p.cuentas()).toEqual(TODO);
+    expect(await p.acreditado()).toBe(ganado);
+  });
+
+  it('la red del reloj: declarada con su presupuesto; ni toca ni escribe por un pendiente o un rechazado', async () => {
+    const { TAREAS_RELOJ } = await import('./rutas/operacion');
+    expect(TAREAS_RELOJ.find((t) => t.nombre === 'premios_cobro_aprobado')).toMatchObject({
+      cada: 'hora',
+      escriturasEsperadas: PRESUPUESTO_PREMIOS_APROBADOS,
+    });
+    const p = await conProgramas();
+    const id = await viajeReal(p.e, p.con, p.cliente, 'durante');
+    expect(await reparar(p.db)).toEqual({ mirados: 0, escritas: 0 });
+    await resolver(p.e, id, false);
+    await p.db
+      .prepare("UPDATE cobros_viaje_revision SET resuelto_en = datetime('now', '-10 minutes')")
+      .run();
+    expect(await reparar(p.db)).toEqual({ mirados: 0, escritas: 0 });
+    expect(await p.cuentas()).toEqual(NADA);
+  });
+
   it('rechazado no cuenta nada', async () => {
     const p = await conProgramas();
     const id = await viajeReal(p.e, p.con, p.cliente, 'durante');
@@ -450,6 +613,19 @@ describe('La carrera invitada del Conductor Fundador', { timeout: 60_000 }, () =
     expect(
       await p.uno("SELECT COUNT(*) AS n FROM fundador_viajes WHERE estado = 'terminado'"),
     ).toBe(1);
+  });
+
+  it('el servidor se cae al aprobar: el reloj le da sus puntos después, una vez', async () => {
+    const p = await conFundador();
+    const id = await viajeReal(p.e, p.con, p.cliente, 'durante');
+    const vuelve = await seCae(p.db, ['UPDATE OF sin_puntos ON fundador_viajes']);
+    await resolver(p.e, id, true);
+    expect(await p.puntos()).toMatchObject({ puntos: 0, carreras: 0 });
+    await vuelve();
+    expect((await reparar(p.db)).mirados).toBe(1);
+    expect(await p.puntos()).toMatchObject({ puntos: 100, carreras: 1 });
+    expect(await reparar(p.db)).toEqual({ mirados: 0, escritas: 0 });
+    expect(await p.puntos()).toMatchObject({ puntos: 100, carreras: 1 });
   });
 });
 

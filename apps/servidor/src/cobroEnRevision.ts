@@ -8,7 +8,7 @@ import { crearStripe } from './stripe';
 import { ErrorDatos } from './validar';
 import { type MotivoRevision, detalleRevision, evaluarCobroViaje } from './viajeReal';
 import { devolverDeudasDelViaje } from './cancelacionCredito';
-import { confirmarInvitada, devolverInvitada } from './fundador';
+import { devolverInvitada } from './fundador';
 import { acreditarPuntos } from './puntos';
 import { capturarCobroViaje, soltarCobroViaje } from './viajesCobro';
 import { DIAS_AUTORIZACION_TARJETA, cobroRetenido } from './cobroRetenido';
@@ -311,12 +311,9 @@ export async function resolverCobroEnRevision(
   // La comisión devuelta deja de dar puntos (los de los premios del conductor). El dinero ya está cerrado: si
   // esto falla se anota, y la próxima cuenta de puntos lo corrige sola.
   if (p.aprobar) {
-    // Recién ahora el viaje cuenta para los premios (cada pieza lo cuenta una sola vez).
-    await confirmarInvitada(db, p.operacionId).catch((e: unknown) =>
-      console.error('cobro en revisión: puntos de la carrera invitada', p.operacionId, e),
-    );
-    const { contarViajeParaPremios } = await premios();
-    await contarViajeParaPremios(env, db, {
+    // Recién ahora el viaje cuenta para los premios. Si el servidor se cae aquí, lo repara el reloj.
+    const { contarCobroAprobado } = await premios();
+    await contarCobroAprobado(env, db, {
       operacionId: p.operacionId,
       conductorId: r.conductor_id,
     });
