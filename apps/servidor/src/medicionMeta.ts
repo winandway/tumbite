@@ -1,3 +1,4 @@
+import { RUTA_MARCO_MAPA } from '@tumbite/compartido/src/marcoMapa';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from './env';
@@ -32,6 +33,7 @@ export const VERSION_GRAPH = 'v21.0';
 // un enlace secreto (en la ruta o después del «?»: cambiar la clave, confirmar el correo…) nunca se mide:
 // medirla le entregaría ese enlace a Meta. Salen de la lista única de seguridad.ts.
 const SIN_MEDICION = [
+  RUTA_MARCO_MAPA, // C-MAPA-EN-MARCO: el marco del mapa no es una visita
   '/panel',
   '/agent',
   '/agente',
