@@ -10,11 +10,6 @@ import { type MotivoRevision, detalleRevision, evaluarCobroViaje } from './viaje
 import { devolverDeudasDelViaje } from './cancelacionCredito';
 import { confirmarInvitada, devolverInvitada } from './fundador';
 import { acreditarPuntos } from './puntos';
-import {
-  contarViajeParaPremios,
-  descontarViajeDePremios,
-  descontarViajeDeRegalos,
-} from './viajeParaPremios';
 import { capturarCobroViaje, soltarCobroViaje } from './viajesCobro';
 import { DIAS_AUTORIZACION_TARJETA, cobroRetenido } from './cobroRetenido';
 
@@ -89,6 +84,12 @@ export async function revisarCobroAlTerminar(
   return cobroRetenido(db, p.operacionId);
 }
 
+/**
+ * Se carga al usarla: importarla arriba cierra un círculo (referidos → rutas → reloj → aquí) y el reloj
+ * arrancaba sin el presupuesto de una tarea (`reloj.test.ts` lo frena).
+ */
+const premios = () => import('./viajeParaPremios');
+
 /** El pasajero avisó que no iba con el viaje ya terminado: el cobro pasa a revisión del equipo. */
 export async function revisarCobroTrasReporte(db: D1Database, operacionId: string) {
   const nuevo = await retenerCobro(
@@ -98,9 +99,11 @@ export async function revisarCobroTrasReporte(db: D1Database, operacionId: strin
     'El pasajero avisó desde su app que no iba en el vehículo, con el viaje ya terminado.',
   );
   if (nuevo)
-    await descontarViajeDeRegalos(db, operacionId).catch((e: unknown) =>
-      console.error('cobro en revisión: el viaje sigue contado en los regalos', operacionId, e),
-    );
+    await premios()
+      .then((x) => x.descontarViajeDeRegalos(db, operacionId))
+      .catch((e: unknown) =>
+        console.error('cobro en revisión: el viaje sigue contado en los regalos', operacionId, e),
+      );
 }
 
 type FilaCobro = {
@@ -272,7 +275,7 @@ export async function resolverCobroEnRevision(
       await devolverDeudasDelViaje(db, { ...p, conductorId: r.conductor_id });
       await devolverComisionRechazada(db, p.operacionId, r.conductor_id);
       await devolverInvitada(db, p.operacionId, r.conductor_id);
-      await descontarViajeDePremios(db, p.operacionId);
+      await (await premios()).descontarViajeDePremios(db, p.operacionId);
     }
     const fin = await db
       .prepare(
@@ -312,6 +315,7 @@ export async function resolverCobroEnRevision(
     await confirmarInvitada(db, p.operacionId).catch((e: unknown) =>
       console.error('cobro en revisión: puntos de la carrera invitada', p.operacionId, e),
     );
+    const { contarViajeParaPremios } = await premios();
     await contarViajeParaPremios(env, db, {
       operacionId: p.operacionId,
       conductorId: r.conductor_id,
