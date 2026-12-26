@@ -1,6 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import {
+  CANAL_AVISOS,
+  CANAL_OFERTAS,
+  CANAL_SIN_INICIAR,
+  canalPedidos,
+  canalSinIniciar,
+} from '@tumbite/compartido';
 import { crearRecordatorio, llegoLejosDelPunto, loQueSeVigila } from './recordatorioLogica';
 import { TEXTOS_MAPA_VIAJE } from './textosMapa';
 
@@ -22,6 +29,8 @@ function montar(guardado: string | null = null) {
   const e = {
     delante: true,
     sigue: true,
+    colgada: false,
+    reloj: 0,
     sono: 0,
     aviso: [] as string[],
     callo: 0,
@@ -32,7 +41,8 @@ function montar(guardado: string | null = null) {
     delante: () => e.delante,
     avisarDelante: () => void e.sono++,
     avisarDetras: (v) => void e.aviso.push(v.textos.titulo),
-    sigue: async () => e.sigue,
+    ahora: () => e.reloj,
+    sigue: () => (e.colgada ? new Promise<boolean>(() => undefined) : Promise.resolve(e.sigue)),
     callar: () => void e.callo++,
     guardar: (t) => {
       escrituras++;
@@ -118,6 +128,53 @@ describe('C-INICIO-IMPOSIBLE-DE-OLVIDAR · el recordatorio en Driver', () => {
     expect(e.sono).toBe(1);
   });
 
+  it('detrás, la tarea espera al aviso: si terminara antes, Android congela la app y el aviso se pierde', () => {
+    const fondo = leer('ubicacionFondo.ts');
+    const tarea = fondo.slice(fondo.indexOf('defineTask(TAREA_UBICACION'));
+    expect(tarea.slice(0, tarea.indexOf('\n});'))).toMatch(
+      /await Promise\.all\(\[\s*recordatorio,\s*enviarUbicacionConCola\(/,
+    );
+    expect(leer('viajes/recordatorioInicio.ts')).toContain(
+      'await Notifications.scheduleNotificationAsync',
+    );
+  });
+
+  it('la pregunta al servidor se queda colgada: la lectura siguiente saca el aviso, una sola vez', async () => {
+    const { e, r } = montar();
+    await r.fijar(V);
+    e.delante = false;
+    e.colgada = true;
+    const a = (m: number, s: number) => {
+      e.reloj = s * 1000;
+      return r.lectura({ ...aMetros(m), en: s * 1000, precisionM: 8, velocidad: 10 });
+    };
+    await a(200, 1);
+    void a(350, 16);
+    await a(360, 17);
+    expect(e.aviso).toHaveLength(0);
+    // Cortado a la mitad, el aviso todavía no está gastado en el teléfono.
+    expect(JSON.parse(e.disco!).vigilancia.avisos).toBe(0);
+    await a(500, 32);
+    await a(510, 33);
+    expect(e.aviso).toHaveLength(1);
+  });
+
+  it('el aviso de fondo sale por su propio canal, que suena y vibra, creado antes de usarlo', () => {
+    const c = canalSinIniciar('No has iniciado el viaje', 7);
+    expect(c).toMatchObject({ importance: 7, sound: 'oferta.wav', enableVibrate: true });
+    expect(c.vibrationPattern.filter((ms) => ms > 0).length).toBeGreaterThanOrEqual(3);
+    // Android no deja cambiar un canal ya creado: no puede ser uno de los que ya existen.
+    expect([CANAL_AVISOS, CANAL_OFERTAS]).not.toContain(CANAL_SIN_INICIAR);
+    expect(canalPedidos(undefined, 7)).not.toHaveProperty('vibrationPattern');
+    const pieza = leer('viajes/recordatorioInicio.ts');
+    const crea = pieza.indexOf('canalSinIniciar(nombre, Notifications.AndroidImportance.MAX)');
+    expect(crea).toBeGreaterThan(0);
+    const avisa = pieza.indexOf('const channelId = await canalListo(');
+    expect(avisa).toBeGreaterThan(crea);
+    expect(pieza.indexOf('trigger: { channelId }')).toBeGreaterThan(avisa);
+    expect(leer('../app.json')).toContain('./assets/sonidos/oferta.wav');
+  });
+
   it('no escribe en el teléfono con cada lectura (solo al fijar y al avisar)', async () => {
     const { r, rodar, escrituras } = montar();
     await r.fijar(V);
@@ -142,7 +199,7 @@ describe('C-INICIO-IMPOSIBLE-DE-OLVIDAR · el recordatorio en Driver', () => {
   it('las lecturas llegan de la pantalla y de la tarea de fondo', () => {
     expect(inicio).toContain('lecturaParaRecordatorio(p);');
     expect(leer('ubicacionFondo.ts')).toContain(
-      'for (const l of locations) lecturaParaRecordatorio(l);',
+      'Promise.all(locations.map((l) => lecturaParaRecordatorio(l)))',
     );
     expect(inicio).toContain('void fijarViajeSinIniciar(v)');
     // El aviso nunca inicia el viaje: esta pieza no conoce ni los pasos ni el servidor.

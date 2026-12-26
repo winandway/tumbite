@@ -31,7 +31,9 @@ type Guardado = { viaje: ViajeSinIniciar; vigilancia: VigilanciaInicio };
 export type MotorRecordatorio = {
   delante(): boolean;
   avisarDelante(): void;
-  avisarDetras(v: ViajeSinIniciar): void;
+  /** Termina cuando el teléfono ya tiene el aviso (la tarea de fondo lo espera). */
+  avisarDetras(v: ViajeSinIniciar): void | Promise<void>;
+  ahora(): number;
   /**
    * ¿El viaje sigue en «Llegué», sin iniciar? Con la app detrás la pantalla no se entera si el pasajero
    * canceló: se le pregunta al servidor antes de cada aviso. Sin señal, `true` (más vale avisar).
@@ -42,10 +44,16 @@ export type MotorRecordatorio = {
   leer(): Promise<string | null>;
 };
 
+/** La pregunta de `sigue` que lleva más que esto sin respuesta no frena el aviso. */
+export const TOPE_PREGUNTA_SIGUE_MS = 4_000;
+
 export function crearRecordatorio(motor: MotorRecordatorio) {
   let actual: Guardado | null = null;
   // Android puede relanzar solo la tarea de fondo, sin la pantalla: ahí se lee lo guardado.
   let sabido = false;
+  // La pregunta «¿sigue sin iniciar?» que no ha vuelto. Con la app detrás Android congela la app y sus
+  // relojes entre lecturas: su propio tope puede no correr nunca y el aviso se perdía con ella.
+  let esperando: { viaje: ViajeSinIniciar; desde: number } | null = null;
   const oyentes = new Set<() => void>();
   const poner = (g: Guardado | null, guardar: boolean) => {
     const antes = actual?.vigilancia.rodando ?? false;
@@ -97,6 +105,13 @@ export function crearRecordatorio(motor: MotorRecordatorio) {
     async lectura(l: LecturaInicio): Promise<void> {
       await recuperar();
       if (!actual) return;
+      if (esperando && motor.ahora() - esperando.desde > TOPE_PREGUNTA_SIGUE_MS) {
+        const { viaje } = esperando;
+        esperando = null;
+        if (viaje.viajeId === actual.viaje.viajeId && !motor.delante())
+          await motor.avisarDetras(viaje);
+        if (!actual) return;
+      }
       if (!actual.viaje.llegada) {
         if (!lecturaPrecisa(l.precisionM)) return;
         poner({ ...actual, viaje: { ...actual.viaje, llegada: { lat: l.lat, lng: l.lng } } }, true);
@@ -107,17 +122,24 @@ export function crearRecordatorio(motor: MotorRecordatorio) {
         llegada: viaje.llegada,
         recogida: viaje.recogida,
       });
-      // Al disco solo cuando avisa: la cuenta sobrevive si Android cierra la app.
-      poner({ viaje, vigilancia }, avisar);
+      poner({ viaje, vigilancia }, false);
       if (!avisar) return;
       if (motor.delante()) motor.avisarDelante();
       else {
+        const mia = { viaje, desde: motor.ahora() };
+        esperando = mia;
         const sigue = await motor.sigue(viaje.viajeId).catch(() => true);
+        const aTiempo = esperando === mia;
+        if (aTiempo) esperando = null;
         // Mientras se preguntaba pudo iniciar, soltarlo o cambiar de viaje.
         if (actual?.viaje.viajeId !== viaje.viajeId) return;
-        if (sigue) motor.avisarDetras(viaje);
-        else await fijar(null);
+        if (!sigue) return fijar(null);
+        // Si tardó de más, la lectura siguiente ya avisó por esta.
+        if (aTiempo) await motor.avisarDetras(viaje);
       }
+      // Al disco solo cuando avisa, y DESPUÉS de avisar: la cuenta sobrevive si Android cierra la app, y
+      // un aviso cortado a la mitad no queda gastado.
+      if (actual?.viaje.viajeId === viaje.viajeId) poner(actual, true);
     },
     rodando: () => actual?.vigilancia.rodando ?? false,
     alCambiar(f: () => void) {
