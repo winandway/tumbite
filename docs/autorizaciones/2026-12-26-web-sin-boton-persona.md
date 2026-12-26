@@ -11,7 +11,7 @@ Commit: cc0a33a0aa26a2287ceef3ffa906a2b501a145f3
 
 Todos los países, en español y en inglés. Sale de la punta de `fase-camila-android-sin-permiso-26dic`, que quita el mismo botón en Driver para Android, y va después de ella.
 
-Solo eso, que es lo que autoriza la frase. El texto de «Adjuntar captura» de la web no se toca: necesita otra autorización.
+Solo eso, que es lo que autoriza la frase. El texto de «Adjuntar captura» de la web va aparte, con su propia frase y su propio papel (`2026-12-26-web-texto-adjuntar-captura.md`).
 
 - `ChatSoporte.tsx`: debajo de la casilla queda solo la línea con «Privacidad». Fuera el botón y el envío especial que hacía.
 - `legales.ts`: la política deja de nombrar el botón. Todo lo demás de la política queda igual.
