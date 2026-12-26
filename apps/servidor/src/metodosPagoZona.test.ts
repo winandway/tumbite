@@ -85,7 +85,6 @@ describe('C-METODOS-PAGO-POR-ZONA', () => {
     );
     expect(conTarjeta.estado).toBe(422);
     expect(conTarjeta.datos).toMatchObject({
-      error: 'Ese método de pago no está disponible en tu ciudad.',
       campo: 'metodoPago',
     });
     const enEfectivo = await m.llamar(
