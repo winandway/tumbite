@@ -374,6 +374,12 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
     expect(es).toContain('la lee la asistente virtual para entender el problema');
     expect(en).toContain('and any screenshot you attach');
     expect(en).toContain('the virtual assistant reads it to understand the problem');
+    // C-CAMILA-ANDROID-SIN-PERMISO (Richard, 26 dic 2026): el permiso de la captura es solo de la app
+    // para iPhone; en Driver para Android y en la web no se pide.
+    expect(es).toContain('(en el chat propio de la app para iPhone, solo si diste tu permiso)');
+    expect(en).toContain('(in the iPhone app’s own chat, only if you gave your permission)');
+    expect(es).not.toContain('en el chat propio de las apps, solo si diste tu permiso');
+    expect(en).not.toContain('in the apps’ own chat, only if you gave your permission');
     // C-PERMISO-IA-CHAT (Apple 5.1.2(i)): el chat pide permiso explícito antes del primer mensaje;
     // sin permiso nada va a la IA, y se puede retirar.
     // C-CHAT-WEB-SIN-MURO (23 nov 2026): la web informa con una línea; las apps piden permiso.
