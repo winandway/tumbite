@@ -1,4 +1,7 @@
 2026-12-25 · revisor de calidad · revisé 2bf14771225 (C-DATOS-FUERA-DE-LA-CONSULTA) y firmé como dueño de web: APROBADO; 79 pruebas dirigidas, typecheck del cliente, eslint y módulos congelados en verde · ok · 67ffbeef825
+2026-12-25 · revisor de calidad · tercera vuelta de C-ENLACE-CORREO-LIGADO (75552068fd5): APROBADO y firmado como dueño de camila; 40 pruebas pedidas, tsc y eslint en verde, prueba nueva en rojo sin el arreglo · ok · d0f9d487d6a
+2026-12-25 · revisor de calidad · segunda vuelta de C-ENLACE-CORREO-LIGADO (f1bb719e1b8): DEVUELTO (con el cupo agotado el reenvío queda aplazado pero se borra su enlace: llega muerto y el tope no cuenta); lo demás cerrado; sin firma de camila · falló · sin commit
+2026-12-25 · revisor de calidad · revisé C-ENLACE-CORREO-LIGADO (16a9558bea4): DEVUELTO (carrera que confirma un correo ajeno; candado de lecturas en rojo por el índice nuevo; tope saltable); sin firma de camila · falló · sin commit
 2026-12-25 · revisor de calidad · revisé e7dd14fc053 (política: cambio de celular) como dueño de web: APROBADO y firmado, tras devolver a1c095ba042 · ok · e7dd14fc053
 2026-12-25 · desarrollador · C-RETIRO-CORREGIR-DATOS: cerrar un retiro ya no da por vistos los datos que cambiaron en otro; lo visto vive fuera de las tarjetas (Venezuela, panel del Gerente) · ok, falta firma de Gerencia
 2026-12-25 · revisor de calidad · segunda revisión de C-RETIRO-CORREGIR-DATOS, APROBADO con un fallo BAJO anotado; falta firma de Gerencia · ok · 2b9ea50810c

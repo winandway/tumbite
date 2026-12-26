@@ -112,6 +112,14 @@ import {
 } from '../correo';
 import { exigirCorreoQueRecibe } from '../dominioCorreo';
 import { correoDeConfirmacion } from '../avisos';
+import {
+  anularEnlacesConfirmacion,
+  crearEnlaceConfirmacion,
+  deshacerEnlaceConfirmacion,
+  ENLACE_DE_ESTE_CORREO,
+  ORIGEN_CAMBIO,
+  ORIGEN_REENVIO,
+} from '../enlaceConfirmacion';
 import { borrarCuenta } from '../borrarCuenta';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import {
@@ -956,6 +964,13 @@ export function exigirEnvio(r: ResultadoCorreo, sinEnlace = CORREO_NO_SALIO): vo
   throw new ErrorDatos(sinEnlace, undefined, 503);
 }
 
+/** C-ENLACE-CORREO-LIGADO: el tope diario del reenvío, dicho claro y sin culpar a la persona. */
+export const CODIGO_REENVIOS_AGOTADOS = 'reenvios_agotados';
+export const CAMBIOS_CORREO_AGOTADOS =
+  'Ya cambiaste tu correo varias veces hoy. Mañana puedes cambiarlo otra vez. Si necesitas ayuda, escríbenos desde «Ayuda».';
+export const REENVIOS_AGOTADOS =
+  'Ya te mandamos varios enlaces hoy. Revisa tu bandeja de entrada y el correo no deseado: el último que te llegó sigue sirviendo. Mañana puedes pedir otro.';
+
 /** Enlace para confirmar el correo: vence en 2 días, un solo uso. No bloquea entrar. */
 export async function mandarConfirmacion(
   env: Env,
@@ -963,21 +978,24 @@ export async function mandarConfirmacion(
   u: { id: string; nombre: string; correo: string; idioma: 'es' | 'en' },
   /** C-CORREO-HONESTO: la línea de disculpa, solo para un reenvío por un problema nuestro. */
   disculpa = false,
+  /** C-ENLACE-CORREO-LIGADO: el que pide la persona con «Mandar el enlace otra vez» lleva tope diario. */
+  reenvio = false,
 ): Promise<ResultadoCorreo> {
-  const token = nuevoToken();
-  await db
-    .prepare(
-      `INSERT INTO confirmaciones (id, usuario_id, expira_en) VALUES (?, ?, datetime('now', '+2 days'))`,
-    )
-    .bind(await sha256(token), u.id)
-    .run();
-  return correoDeConfirmacion(env, {
+  // C-ENLACE-CORREO-LIGADO: el enlace nace ligado al correo exacto al que sale.
+  const enlace = await crearEnlaceConfirmacion(db, u.id, u.correo, reenvio ? ORIGEN_REENVIO : null);
+  if (!enlace) throw new ErrorDatos(REENVIOS_AGOTADOS, undefined, 429, CODIGO_REENVIOS_AGOTADOS);
+  const r = await correoDeConfirmacion(env, {
     correo: u.correo,
     nombre: u.nombre,
     idioma: u.idioma,
-    token,
+    token: enlace.token,
     disculpa,
   });
+  // Si el correo no salió, el reenvío no gasta el tope de la persona (ni promete un enlace que no llegó).
+  // Salvo el aplazado por cupo: ese correo quedó en la fila con este enlace adentro y sale después; si
+  // se borrara la reserva llegaría un enlace muerto, y una cuenta podría llenar la fila sin tope.
+  if (!r.ok && reenvio && r.porCupo !== 'aplazado') await deshacerEnlaceConfirmacion(db, enlace.id);
+  return r;
 }
 
 /** El teléfono registra su token de avisos. Si ya estaba, se reactiva y se anota la visita. */
@@ -1226,26 +1244,39 @@ cuentas.post('/confirmar', async (c) => {
   const d = await leerCuerpo(c, esquemaConfirmar);
   const db = base(c);
   const id = await sha256(d.token);
+  // C-ENLACE-CORREO-LIGADO: «¿este enlace es del correo que la cuenta tiene hoy?» se comprueba DENTRO
+  // de la escritura que confirma, no antes. Con una lectura previa, cambiar el correo entre la lectura
+  // y la escritura dejaba confirmado el correo nuevo con el enlace del viejo.
+  const [confirmo] = await db.batch([
+    db
+      .prepare(
+        `UPDATE usuarios SET correo_confirmado_en = datetime('now')
+          WHERE id = (SELECT usuario_id FROM confirmaciones WHERE id = ?1)
+            AND EXISTS (SELECT 1 FROM confirmaciones c JOIN usuarios u ON u.id = c.usuario_id
+                         WHERE c.id = ?1 AND c.usada_en IS NULL AND c.expira_en > datetime('now')
+                           AND ${ENLACE_DE_ESTE_CORREO})`,
+      )
+      .bind(id),
+    db
+      .prepare(
+        "UPDATE confirmaciones SET usada_en = datetime('now') WHERE id = ? AND usada_en IS NULL",
+      )
+      .bind(id),
+  ]);
+  if (!confirmo?.meta.changes)
+    throw new ErrorDatos('Este enlace ya no sirve. Entra a tu cuenta y pide otro.', undefined, 410);
   const r = await db
     .prepare(
-      "SELECT c.usuario_id, u.rol FROM confirmaciones c JOIN usuarios u ON u.id = c.usuario_id WHERE c.id = ? AND c.usada_en IS NULL AND c.expira_en > datetime('now')",
+      'SELECT c.usuario_id, u.rol FROM confirmaciones c JOIN usuarios u ON u.id = c.usuario_id WHERE c.id = ?',
     )
     .bind(id)
     .first<{ usuario_id: string; rol: Rol }>();
-  if (!r)
-    throw new ErrorDatos('Este enlace ya no sirve. Entra a tu cuenta y pide otro.', undefined, 410);
-  await db.batch([
-    db
-      .prepare("UPDATE usuarios SET correo_confirmado_en = datetime('now') WHERE id = ?")
-      .bind(r.usuario_id),
-    db.prepare("UPDATE confirmaciones SET usada_en = datetime('now') WHERE id = ?").bind(id),
-  ]);
-  if (r.rol === 'repartidor')
+  if (r?.rol === 'repartidor')
     await unirLineaQueEspera(db, r.usuario_id).catch((e: unknown) =>
       console.error('confirmar: línea del líder invitado', e),
     );
   // C-CORREO-OBLIGATORIO: con el rol, la página del enlace ofrece volver a la app del cliente.
-  return c.json({ ok: true, rol: r.rol });
+  return c.json({ ok: true, rol: r?.rol });
 });
 
 /** Vuelve a mandar el enlace de confirmación a la cuenta que está entrando. */
@@ -1257,7 +1288,7 @@ cuentas.post('/confirmar/reenviar', async (c) => {
     .bind(u.id)
     .first<{ correo_confirmado_en: string | null }>();
   if (f?.correo_confirmado_en) return c.json({ ok: true, yaConfirmado: true });
-  exigirEnvio(await mandarConfirmacion(c.env, db, u));
+  exigirEnvio(await mandarConfirmacion(c.env, db, u, false, true));
   return c.json({ ok: true, yaConfirmado: false });
 });
 
@@ -2361,18 +2392,32 @@ cuentas.post('/correo', async (c) => {
     throw new ErrorDatos('Ya existe una cuenta con ese correo.', 'correo', 409);
   // C-CORREO-HONESTO: una dirección que ya rebotó no se acepta (no recibiría el enlace).
   if (await correoRebotado(c.env, d.correo)) throw new ErrorDatos(CORREO_NO_EXISTE, 'correo', 422);
-  await db
-    .prepare('UPDATE usuarios SET correo = ?, correo_confirmado_en = NULL WHERE id = ?')
-    .bind(d.correo, u.id)
-    .run();
+  // C-ENLACE-CORREO-LIGADO: cada cambio manda un correo a una dirección nueva, así que lleva tope diario
+  // por cuenta. El enlace del correo nuevo se reserva ANTES de cambiar (si no hay cupo, no se cambia) y,
+  // en el mismo lote del cambio, los enlaces del correo anterior dejan de servir.
+  const enlace = await crearEnlaceConfirmacion(db, u.id, d.correo, ORIGEN_CAMBIO);
+  if (!enlace) throw new ErrorDatos(CAMBIOS_CORREO_AGOTADOS, undefined, 429);
+  try {
+    await db.batch([
+      db
+        .prepare('UPDATE usuarios SET correo = ?, correo_confirmado_en = NULL WHERE id = ?')
+        .bind(d.correo, u.id),
+      anularEnlacesConfirmacion(db, u.id, enlace.id),
+    ]);
+  } catch (e) {
+    // El cambio no se hizo (por ejemplo, otra cuenta tomó ese correo a la vez): la reserva se deshace.
+    await deshacerEnlaceConfirmacion(db, enlace.id);
+    throw e;
+  }
   // C-BASE-POR-PAIS: el directorio central sigue al correo nuevo.
   await refrescarDirectorio(c.env, u.id);
   exigirEnvio(
-    await mandarConfirmacion(c.env, db, {
-      id: u.id,
-      nombre: u.nombre,
+    await correoDeConfirmacion(c.env, {
       correo: d.correo,
+      nombre: u.nombre,
       idioma: u.idioma,
+      token: enlace.token,
+      disculpa: false,
     }),
     CORREO_CAMBIADO_SIN_ENLACE,
   );
