@@ -5,7 +5,7 @@ Tipo: normal
 Autor: desarrollador (rama fase-camiones-clasificados)
 Ordenó: Richard
 Cita: «autorizo romper el congelamiento de billetera para que Camiones aparte la comisión al aceptar el acuerdo, igual que los viajes» (26 dic 2026, 22:52 UTC)
-Commit: 0af334f1073
+Commit: 0af334f1073, f64ca61fdc3
 
 ## Qué se cambia
 
