@@ -85,6 +85,7 @@ export function rutasAgenteGuion(diagnostico: App) {
           `INSERT INTO agentes (id, nombre, correo, zona_id, direccion, horario, clave_hash)
            VALUES (?, 'Agente de prueba', ?, ?, 'Local de pruebas', 'Siempre', ?)
            ON CONFLICT(id) DO UPDATE SET clave_hash = excluded.clave_hash, estado = 'activo', zona_id = excluded.zona_id,
+             correo = excluded.correo,
              bloqueado_en = NULL, codigos_fallidos = 0, tope_pago = 10000, tope_dia = 50000, tope_venta = 10000, tope_deuda = 50000,
              pin_hash = NULL, pin_fallidos = 0, tope_venta_dia = 100000`,
         )

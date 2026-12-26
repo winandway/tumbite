@@ -1,3 +1,4 @@
+2026-12-25 · revisor-calidad · candados, migración, guion de punta a punta y capturas, revisado hasta ff8af705e73 · DEVUELTO por un punto: la guía esquivaba el candado del correo; lo demás bien · sin commit
 2026-12-25 · revisor-calidad · arreglo de la variante del buzón y captura del aviso, revisado hasta 7e3d5e1ceb3 · APROBADO, nada frena · sin commit
 2026-12-25 · revisor-calidad · último arreglo y aviso de confirmar el correo, revisado hasta 5288720b952 · DEVUELTO: se esquivaba con una variante del mismo buzón; la ruta nueva está bien · sin commit
 2026-12-25 · revisor-calidad · pieza del Gerente con dos ciudades, revisado hasta 877704a46aa · DEVUELTO: con el correo sin confirmar aún se abría un caso respondiendo a uno viejo · sin commit

@@ -924,6 +924,12 @@ describe('C-CASOS-SOPORTE-CAPTURAS: la captura que manda la gerencia se guarda c
     });
     const antes = (await e.puerta('GET', '/casos/C-1')).datos.adjuntos as { id: string }[];
     expect(antes).toHaveLength(1);
+    // El archivo está en el almacén antes de borrar la cuenta…
+    const almacen = (e.m.e.m.extra as unknown as Env).BUCKET as R2Bucket;
+    const clave = await e.m.DB.prepare('SELECT clave FROM casos_soporte_adjuntos WHERE id = ?')
+      .bind(antes[0]?.id)
+      .first<{ clave: string }>();
+    expect(await almacen.head(clave?.clave ?? '')).not.toBeNull();
     const { borrarCuenta } = await import('../borrarCuenta');
     const cuenta = await e.m.DB.prepare('SELECT correo FROM usuarios WHERE id = ?')
       .bind(conductor.id)
@@ -935,6 +941,8 @@ describe('C-CASOS-SOPORTE-CAPTURAS: la captura que manda la gerencia se guarda c
       { saldoAceptado: true },
     );
     expect((await e.puerta('GET', '/casos/C-1')).datos.adjuntos).toEqual([]);
+    // …y después ya no: se borra el archivo, no solo su fila.
+    expect(await almacen.head(clave?.clave ?? '')).toBeNull();
     const imagen = await e.m.e.m.crudo(
       `/datos/casos-soporte/puerta/casos/C-1/capturas/${antes[0]?.id}`,
       { headers: { authorization: `Bearer ${TOKEN}` } },
