@@ -279,7 +279,7 @@ export async function reportarConCaso(
     const abierto = () =>
       c.db
         .prepare(
-          "SELECT id, resumen, motivo, creado_en >= datetime('now', '-2 minutes') AS reciente FROM camila_casos WHERE persona_id = ? AND estado = 'abierto' ORDER BY creado_en DESC LIMIT 1",
+          "SELECT id, resumen, motivo, creado_en >= datetime('now', '-2 minutes') AS reciente FROM camila_casos WHERE persona_id = ? AND estado = 'abierto' ORDER BY creado_en DESC, motivo = 'solo_personas' DESC LIMIT 1",
         )
         .bind(c.persona.id)
         .first<{ id: string; resumen: string; motivo: string; reciente: number }>();

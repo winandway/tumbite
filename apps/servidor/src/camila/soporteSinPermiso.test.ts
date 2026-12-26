@@ -97,6 +97,12 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: ningún permiso de IA frena el soporte f
         /^if \(Number\(p\.permiso_app \?\? -1\) === 1\) canales\.push\('app'\);$/,
         // C-CAMILA-ANDROID-SIN-PERMISO: quien no contestó nada, solo lo que envió con la línea a la vista.
         /^else if \(p\.permiso_app == null\) canales\.push\(APP_CON_LINEA\);$/,
+        // Y el botón con el que el equipo QUITA ese «no»: solo borra, nunca condiciona una respuesta.
+        /^Boolean\(p\.usuario_id\) && Number\(p\.permiso_app \?\? -1\) === 0;$/,
+        /^SELECT \?1, 'camila_quitar_no_app', \?2, json_object\('chat', c\.permiso_ia,/,
+        /^FROM camila_personas c LEFT JOIN verificacion_permiso_ia v ON v\.conductor_id = c\.usuario_id WHERE c\.id = \?2`,$/,
+        /^"UPDATE camila_personas SET permiso_ia = NULL, .* WHERE id = \? AND permiso_ia = 0",$/,
+        /^`UPDATE verificacion_permiso_ia AS v SET texto_version = '\$\{VERSION_AVISO_IA_FOTOS\}\/equipo\/chat'$/,
       ],
       'camila/cerebro.ts': [
         /^if \(deAhora\) persona = \{ \.\.\.persona, permiso_app: deAhora\.permiso_app \};$/,

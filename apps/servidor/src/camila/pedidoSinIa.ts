@@ -29,6 +29,14 @@ export async function casoSoloPersonas(c: Contexto, linea: string) {
 }
 
 /**
+ * C-CAMILA-ANDROID-SIN-PERMISO: tocó «Prefiero que me atienda una persona» (web o Driver). Abre SIEMPRE su propio
+ * caso, aunque tenga otro abierto de otro tema: así sale nuevo en la bandeja, suena en la campana del equipo y
+ * entra en el resumen diario. Si ya tiene uno por esto, no abre otro ni lo cambia.
+ */
+export const casoDelBoton = (c: Contexto) =>
+  abrirCaso(c, LINEA_DEL_BOTON, MOTIVO_SOLO_PERSONAS, true);
+
+/**
  * C-CAMILA-SOPORTE-SIN-PERMISO (26 dic 2026) — todos los países. Los mensajes a soporte que NO pasan por la
  * conversación de Camila: abrir un ticket, responder en él (aunque el equipo ya haya contestado) y la foto o
  * la respuesta que va directo a una ficha. Si ahí pide que no se usen sus datos con IA, vale igual: marca y caso.

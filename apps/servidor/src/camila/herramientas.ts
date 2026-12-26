@@ -377,14 +377,18 @@ export async function abrirCaso(
   c: Contexto,
   resumen: string,
   motivo = 'ayuda',
+  /** Un caso aparte aunque ya tenga otro abierto: solo se une al que tenga este mismo motivo. */
+  aparte = false,
 ): Promise<ResultadoHerramienta> {
   c.abrioCaso = true;
   const base0 = resumen.replace(/\s+/g, ' ').trim().slice(0, 160) || c.pregunta.slice(0, 160);
   // C-CAMILA-FLEX: el caso de una empresa Flex sale marcado («Somos China / Flex · …»).
   const linea = c.flex ? `${marcaFlex(c.flex.empresa)} · ${base0}`.slice(0, 200) : base0;
   const abierto = await c.db
-    .prepare("SELECT id FROM camila_casos WHERE persona_id = ? AND estado = 'abierto' LIMIT 1")
-    .bind(c.persona.id)
+    .prepare(
+      "SELECT id FROM camila_casos WHERE persona_id = ?1 AND estado = 'abierto' AND (?2 = 0 OR motivo = ?3) LIMIT 1",
+    )
+    .bind(c.persona.id, aparte ? 1 : 0, motivo)
     .first<{ id: string }>();
   if (!abierto) {
     await c.db

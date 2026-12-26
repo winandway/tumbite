@@ -117,7 +117,7 @@ import {
   pidioSoloPersonas,
   soloPersonas,
 } from './atencionPersonas';
-import { LINEA_DEL_BOTON, casoSoloPersonas, lineaDelPedido } from './pedidoSinIa';
+import { casoDelBoton, casoSoloPersonas, lineaDelPedido } from './pedidoSinIa';
 import {
   DATO_DE_SU_CUENTA,
   cuentaQuePide,
@@ -1029,7 +1029,8 @@ export async function recibirMensaje(
     if (!pide && (abierto || cortesiaDe(escrito)))
       return { respuesta: null, silencio: 'equipo', modo: 'silencio' };
     const de = { env, db, persona, idioma, ajustes, pregunta: escrito } as Contexto;
-    if (pide) await casoSoloPersonas(de, loPide ? lineaDelPedido(texto) : LINEA_DEL_BOTON);
+    if (loPide) await casoSoloPersonas(de, lineaDelPedido(texto));
+    else if (pide) await casoDelBoton(de);
     else await abrirCaso(de, texto, MOTIVO_SOLO_PERSONAS);
     const dice = segun(
       loPide ? LO_ATIENDEN_PERSONAS : pide ? TE_ATIENDE_EL_EQUIPO : LO_ATIENDE_UNA_PERSONA,

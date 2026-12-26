@@ -41,10 +41,12 @@ import {
   guardarAjustes,
   humanoActivo,
   leerAjustes,
+  dijoNoEnLaApp,
   limpiarNombreFirma,
   personaDeUsuario,
   personaDeVisitante,
   personaPorId,
+  quitarNoDeLaApp,
   unirConCorreo,
   versionExplicita,
 } from '../camila/memoria';
@@ -721,7 +723,12 @@ camila.get('/admin/camila/hilos/:persona', async (c) => {
       p.usuario_id && (!accesoDe(c) || alcanceEsTotal(accesoDe(c)!.alcance))
         ? await expediente(db, p.usuario_id)
         : null,
-    persona: { ...p, equipoAtendiendo: humanoActivo(p), soloPersonas: soloPersonas(p) },
+    persona: {
+      ...p,
+      equipoAtendiendo: humanoActivo(p),
+      soloPersonas: soloPersonas(p),
+      noEnLaApp: dijoNoEnLaApp(p),
+    },
     cuenta: cuenta
       ? {
           id: cuenta.id,
@@ -791,6 +798,16 @@ camila.post('/admin/camila/hilos/:persona/devolver', async (c) => {
 camila.post('/admin/camila/hilos/:persona/solo-personas', async (c) => {
   exigir(c, 'admin');
   await marcarSoloPersonas(base(c), await personaEnAlcance(c, c.req.param('persona')));
+  return c.json({ ok: true });
+});
+
+/** C-CAMILA-ANDROID-SIN-PERMISO: el equipo quita el «no» que la persona dijo en la app, cuando ella lo pide. */
+camila.post('/admin/camila/hilos/:persona/quitar-no', async (c) => {
+  const yo = exigir(c, 'admin');
+  const p = await personaEnAlcance(c, c.req.param('persona'));
+  if (!dijoNoEnLaApp(p))
+    throw new ErrorDatos('Esta persona no tiene un «no» guardado en la app.', undefined, 409);
+  await quitarNoDeLaApp(base(c), p, yo.id);
   return c.json({ ok: true });
 });
 
