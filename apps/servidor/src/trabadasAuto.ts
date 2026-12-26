@@ -49,7 +49,12 @@ export const LOTE_AVISOS_TRABADA = 40;
 export const HORAS_SIN_PODER_AVISAR = 48;
 
 const TITULO_APP = { es: 'Tu cuenta de conductor', en: 'Your driver account' } as const;
-const AVISO_DE_CAUSA: Record<CausaTrabada, NombreAviso> = {
+/**
+ * C-VEHICULO-SIN-FOTOS: «vehículo sin fotos» no tiene aviso automático de trabadas (su recordatorio es
+ * el del registro, con su interruptor por ciudad): el tipo lo deja fuera, así no puede salir uno.
+ */
+export type CausaConAviso = Exclude<CausaTrabada, 'vehiculo_sin_fotos'>;
+const AVISO_DE_CAUSA: Record<CausaConAviso, NombreAviso> = {
   viaje_trabado: AVISO.trabadaViaje,
   ofertas_sin_respuesta: AVISO.trabadaSolicitudes,
   app_vieja: AVISO.trabadaActualiza,
@@ -64,7 +69,14 @@ const AVISO_DE_CAUSA: Record<CausaTrabada, NombreAviso> = {
  * completo (ubicación, avisos y «Conectarse»); después los avisos apagados, las solicitudes vencidas
  * y, al final, los días sin conectarse.
  */
+/** C-VEHICULO-SIN-FOTOS: el vehículo sin fotos es lo único que tiene este conductor. */
+export const soloVehiculoSinFotos = (motivos: readonly MotivoTrabada[]) =>
+  motivos.length > 0 && motivos.every((x) => x === 'vehiculo_sin_fotos');
+
 export function causaPrincipal(motivos: readonly MotivoTrabada[], vieja: boolean): CausaTrabada {
+  // C-VEHICULO-SIN-FOTOS: manda solo cuando es lo ÚNICO que tiene. Con cualquier otro motivo (ya puede
+  // trabajar y se trabó por otra cosa) el caso sigue su camino de siempre, con sus avisos.
+  if (soloVehiculoSinFotos(motivos)) return 'vehiculo_sin_fotos';
   const m = new Set(motivos);
   if (m.has('viaje_trabado')) return 'viaje_trabado';
   if (vieja) return 'app_vieja';
@@ -78,7 +90,7 @@ const primerNombre = (nombre: string) =>
   (nombre.trim().split(/\s+/)[0] || nombre.trim()).slice(0, 30);
 
 /** El texto exacto del aviso de una causa (el de su plantilla: sesión, plantilla y app dicen lo mismo). */
-export function textoAvisoTrabada(causa: CausaTrabada, nombre: string, idioma: 'es' | 'en') {
+export function textoAvisoTrabada(causa: CausaConAviso, nombre: string, idioma: 'es' | 'en') {
   return textoAviso(plantillaAviso(AVISO_DE_CAUSA[causa], idioma), [primerNombre(nombre)]);
 }
 
@@ -117,7 +129,7 @@ async function avisar(
   p: {
     caso: string;
     numero: number;
-    causa: CausaTrabada;
+    causa: CausaConAviso;
     persona: Gente;
     zonaId: string | null;
     permiso: Permiso | undefined;
@@ -320,6 +332,22 @@ export async function seguirTrabadas(
     r.nuevos++;
   }
   r.abiertos = vivos.length;
+  // C-VEHICULO-SIN-FOTOS: guardó su vehículo sin la foto. No hay aviso automático de trabadas para
+  // eso: el caso pasa de una vez a una persona (el equipo o su Gerente), con los avisos encendidos o
+  // apagados. Solo escribe cuando cambia (una vez por caso). Sin «por qué»: esa columna tiene su lista
+  // cerrada y el panel saca el texto del motivo (`detalleCasoTrabada`).
+  for (const c of vivos) {
+    const motivos = de.get(c.conductor_id)?.motivos ?? [];
+    if (c.estado === 'necesita_persona' || !soloVehiculoSinFotos(motivos)) continue;
+    await db
+      .prepare(
+        "UPDATE trabadas_seguimiento SET estado = 'necesita_persona', porque = NULL WHERE id = ? AND cerrado_en IS NULL",
+      )
+      .bind(c.id)
+      .run();
+    c.estado = 'necesita_persona';
+    r.aPersona++;
+  }
   if (!ajustes.avisos || !env) return r;
 
   // La inactividad sola no prueba una avería. Conservamos los dos avisos y el caso abierto.
@@ -390,6 +418,8 @@ export async function seguirTrabadas(
       await aPersona(c, 'viaje');
       continue;
     }
+    // C-VEHICULO-SIN-FOTOS: aquí nunca sale un aviso solo (ya pasó a una persona, arriba).
+    if (soloVehiculoSinFotos(motivos)) continue;
     if (!motivos.includes('sin_avisos') && !motivos.includes('ofertas_sin_respuesta')) continue;
     if (!conMinima && !motivos.includes('sin_avisos')) {
       if (horasDesde(c.abierto_en, ahora) >= 48) await aPersona(c, 'sin_cambio');
@@ -623,7 +653,7 @@ export async function comprobarTrabadas(
  (SELECT m.herramienta FROM camila_personas p JOIN camila_mensajes m ON m.persona_id=p.id JOIN usuarios u ON u.id=p.usuario_id WHERE p.usuario_id=t.conductor_id AND m.autor='persona' AND m.canal='whatsapp' AND m.herramienta GLOB 'permiso_driver_v1:*' AND ltrim(coalesce(p.telefono,u.telefono_canonico),'+')=ltrim(u.telefono_canonico,'+') AND m.creado_en>=u.telefono_verificado_en AND m.creado_en>datetime('now','-30 days') ORDER BY m.creado_en DESC,m.rowid DESC LIMIT 1) permiso,
               (SELECT COUNT(*) FROM dispositivos x WHERE x.usuario_id = t.conductor_id AND x.activo = 1
                   AND (x.app IS NULL OR x.app = 'repartidor')) AS aparatos
-         FROM cuentas_trabadas t WHERE t.resuelta_en IS NULL${filtro.sql ?? ''}
+         FROM cuentas_trabadas t WHERE t.resuelta_en IS NULL AND t.motivo <> 'vehiculo_sin_fotos'${filtro.sql ?? ''}
         GROUP BY t.conductor_id LIMIT 3000`,
     )
     .bind(...(filtro.valores ?? []))

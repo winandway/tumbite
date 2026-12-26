@@ -204,6 +204,8 @@ describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero',
     expect(equipo.datos).toMatchObject({ esGerente: true, esOperaciones: true });
     // C-CUENTAS-TRABADAS: ve las cuentas trabadas de la zona, como su Gerente.
     expect((await revisar('GET', '/agent/team/stuck', 'team/stuck')).estado).toBe(200);
+    // C-VEHICULO-SIN-FOTOS: y los vehículos guardados sin fotos de la zona, para escribirles.
+    expect((await revisar('GET', '/agent/team/no-photos', 'team/no-photos')).estado).toBe(200);
     expect(
       (
         await revisar('POST', '/agent/team/stuck/:id/contact', `team/stuck/${c.id}/contact`, {

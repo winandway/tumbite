@@ -30,6 +30,7 @@ import {
 } from './resumenCatalogo';
 import { rehacerConductorDocumentos } from './esquemaPapeles';
 import { rehacerVehiculoDocumentos } from './esquemaVehiculoDocumentos';
+import { rehacerCuentasTrabadas } from './esquemaCuentasTrabadas';
 import { rehacerUbicacionesRecientes } from './esquemaUbicaciones';
 import { rehacerCuentasCobro } from './esquemaCuentasCobro';
 import { rehacerBanners } from './esquemaBanners';
@@ -765,6 +766,9 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // C-COMISION-10-13 (7 dic 2026): cuándo quedó aprobado el comercio. Desde ahí cuentan sus tres
   // meses al 10 %; después rige el 13 % (los 3 puntos de más van a publicidad).
   ['restaurantes', 'aprobado_en', 'TEXT'],
+  // C-RECIBO-VIAJE, paso 2 (26 dic 2026): los intentos por WhatsApp y el mensaje del intento vigente.
+  ['recibos_envios', 'intentos', 'INTEGER NOT NULL DEFAULT 0'],
+  ['recibos_envios', 'referencia', 'TEXT'],
   // C-CAJA-SIN-NEGATIVO y C-EFECTIVO-EN (9 dic 2026).
   ['agentes', 'aviso_fondo_bs', 'INTEGER'],
   [
@@ -1208,6 +1212,7 @@ export function huellaEsquema(entorno: Entorno | null): string {
         String(rehacerAprobacionesDinero),
         String(rehacerConductorDocumentos),
         String(rehacerVehiculoDocumentos),
+        String(rehacerCuentasTrabadas),
         String(rehacerUbicacionesRecientes),
         String(rehacerCuentasCobro),
         String(rehacerBanners),
@@ -1409,6 +1414,8 @@ async function migrarCompleto(
   await rehacerConductorDocumentos(db);
   // C-CARGA-REFRIGERADA: el equipo de frío y el permiso sanitario en los papeles del vehículo.
   await rehacerVehiculoDocumentos(db);
+  // C-VEHICULO-SIN-FOTOS: el motivo «vehículo sin fotos» en la lista de cuentas trabadas.
+  await rehacerCuentasTrabadas(db);
   // C-UBICACIONES-SIN-AUTOINCREMENTO: el búfer del GPS ya no escribe el contador interno en cada punto.
   await rehacerUbicacionesRecientes(db);
   // C-PAGO-A-CELULAR: Yape y Plin en los tipos de cuenta de cobro (Perú).

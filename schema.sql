@@ -8568,8 +8568,9 @@ INSERT OR IGNORE INTO config (clave, valor) VALUES ('ciudades_catalogo:semilla:c
 CREATE TABLE IF NOT EXISTS cuentas_trabadas (
   id TEXT PRIMARY KEY,
   conductor_id TEXT NOT NULL,
+  -- C-VEHICULO-SIN-FOTOS: la misma lista que MOTIVOS_TRABADA (una base vieja la rehace el arranque).
   motivo TEXT NOT NULL CHECK (motivo IN ('viaje_trabado', 'ofertas_sin_respuesta', 'sin_avisos',
-    'nunca_conectado', 'sin_conectarse')),
+    'vehiculo_sin_fotos', 'nunca_conectado', 'sin_conectarse')),
   zona_id TEXT,
   desde TEXT NOT NULL,
   referencia TEXT,
@@ -9135,8 +9136,13 @@ CREATE TABLE IF NOT EXISTS recibos_envios (
   canal TEXT NOT NULL,
   estado TEXT NOT NULL DEFAULT 'enviado',
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- WhatsApp: cuántas veces se intentó (tres como mucho) y el mensaje de Meta del intento vigente.
+  intentos INTEGER NOT NULL DEFAULT 0,
+  referencia TEXT,
   PRIMARY KEY (operacion_id, canal)
 );
+-- Paso 2 (WhatsApp): el tope diario cuenta los envíos del día sin recorrer la tabla entera.
+CREATE INDEX IF NOT EXISTS recibos_envios_dia ON recibos_envios(canal, creado_en);
 
 -- C-CASOS-SOPORTE (25 dic 2026, Richard: «ya no aguanto más estar perdiendo el hilo de un tema») — todos
 -- los países. Casos de soporte que piden las gerencias (Gerente de Zona, Gerente de Operaciones y

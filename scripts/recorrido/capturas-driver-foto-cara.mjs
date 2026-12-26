@@ -405,6 +405,11 @@ try {
           await sql(
             `INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, anio, color, placa, placa_estado) VALUES ('moto-${otro.id}', '${otro.id}', 'moto', '${en ? 'Sample Motors' : 'Motos Ejemplo'}', 'M150', 2023, '${en ? 'Black' : 'Negro'}', '', 'VE')`,
           );
+          // C-VEHICULO-SIN-FOTOS: con la foto del frente ya subida, Driver no abre solo el paso de las fotos
+          // y esta captura sigue mostrando la tarjeta de la placa.
+          await sql(
+            `INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado) VALUES ('foto-moto-${otro.id}', 'moto-${otro.id}', 'foto_frente', 'ejemplo', 'pendiente')`,
+          );
           await p.goto('/driver/');
           await p.getByTestId('falta-sin_placa').waitFor({ timeout: 60_000 });
           await espera(2000);

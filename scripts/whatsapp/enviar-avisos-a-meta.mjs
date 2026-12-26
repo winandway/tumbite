@@ -4,7 +4,8 @@
 // existe con ese nombre e idioma, no la duplica: dice su estado.
 //
 // Las que llevan foto arriba necesitan una imagen de muestra subida a Meta (la API de subidas de la
-// app «meta-app-id»): se sube una sola vez por corrida y su identificador va en cada una.
+// app «meta-app-id»): se sube una sola vez por corrida y su identificador va en cada una. Las que
+// llevan un PDF arriba (el recibo de viaje), igual, con un PDF de muestra.
 //
 // Uso (desde la raíz del repositorio):
 //   node scripts/whatsapp/enviar-avisos-a-meta.mjs           → muestra lo que mandaría, sin llamar a Meta
@@ -36,7 +37,9 @@ const soloEstado = process.argv.includes('--estado');
 
 if (!enviar && !soloEstado) {
   for (const p of PLANTILLAS_AVISOS) {
-    console.log(`«${p.nombre}» (${p.idioma}${p.imagen ? ', con foto' : ''}):`);
+    console.log(
+      `«${p.nombre}» (${p.idioma}${p.imagen ? ', con foto' : ''}${p.documento ? ', con PDF' : ''}):`,
+    );
     console.log(JSON.stringify(creacionAvisoEnMeta(p, 'MUESTRA'), null, 2));
   }
   console.log(
@@ -71,23 +74,25 @@ if (soloEstado) {
   process.exit(0);
 }
 
-/** Sube la foto de muestra a Meta y devuelve su identificador para las plantillas con foto. */
-async function subirMuestra() {
+/** Sube la muestra a Meta (foto o PDF) y devuelve su identificador para las plantillas que la llevan. */
+async function subirMuestra(formato) {
   const appId = readFileSync(join(homedir(), '.config', 'tumbite', 'meta-app-id'), 'utf8').trim();
   if (!/^\d{5,25}$/.test(appId)) throw new Error('meta-app-id no tiene forma de número');
-  // La tarjeta de Divoox (og.png), pasada a JPEG con la herramienta de la Mac.
-  const jpg = join(tmpdir(), 'divoox-muestra-aviso.jpg');
+  // La tarjeta de Divoox (og.png), pasada a JPEG o a PDF con la herramienta de la Mac.
+  const extension = formato === 'pdf' ? 'pdf' : 'jpg';
+  const tipo = formato === 'pdf' ? 'application/pdf' : 'image/jpeg';
+  const archivo = join(tmpdir(), `divoox-muestra-aviso.${extension}`);
   execFileSync('sips', [
     '-s',
     'format',
-    'jpeg',
+    formato,
     join(import.meta.dirname, '..', '..', 'apps', 'panel', 'public', 'og.png'),
     '--out',
-    jpg,
+    archivo,
   ]);
-  const bytes = readFileSync(jpg);
+  const bytes = readFileSync(archivo);
   const sesion = await fetch(
-    `https://graph.facebook.com/${VERSION_META}/${appId}/uploads?file_name=muestra.jpg&file_length=${statSync(jpg).size}&file_type=image/jpeg`,
+    `https://graph.facebook.com/${VERSION_META}/${appId}/uploads?file_name=muestra.${extension}&file_length=${statSync(archivo).size}&file_type=${tipo}`,
     { method: 'POST', headers: { authorization: `Bearer ${token}` } },
   ).then((r) => r.json());
   if (!sesion?.id)
@@ -103,7 +108,7 @@ async function subirMuestra() {
 }
 
 const lista = await listaEnMeta();
-let muestra = null;
+const muestras = new Map();
 let fallas = 0;
 for (const p of PLANTILLAS_AVISOS) {
   const ya = lista.find((x) => x.name === p.nombre && x.language === p.idioma);
@@ -120,11 +125,12 @@ for (const p of PLANTILLAS_AVISOS) {
     console.error(`NO se manda «${p.nombre}» (${p.idioma}): lleva ${prohibidas.join(', ')}.`);
     continue;
   }
-  if (p.imagen && !muestra) muestra = await subirMuestra();
+  const formato = p.documento ? 'pdf' : p.imagen ? 'jpeg' : null;
+  if (formato && !muestras.has(formato)) muestras.set(formato, await subirMuestra(formato));
   const r = await meta(`${waba}/message_templates`, {
     token,
     metodo: 'POST',
-    cuerpo: creacionAvisoEnMeta(p, muestra ?? undefined),
+    cuerpo: creacionAvisoEnMeta(p, muestras.get(formato)),
   });
   if (!r.ok) {
     fallas++;

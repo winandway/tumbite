@@ -22,6 +22,13 @@ import {
   leerAjustesRezagados,
   smsDeRegistroEncendido,
 } from '../rezagados';
+import {
+  MAXIMO_CIUDADES_FOTO_VEHICULO,
+  ciudadesFotoVehiculo,
+  guardarZonasFotoVehiculo,
+  leerZonasFotoVehiculo,
+  zonasSoloFotoVehiculo,
+} from '../recordatorioFotoVehiculo';
 
 /**
  * C-REZAGADOS (22 nov 2026) — las rutas: lo que el equipo ve y cambia en «Recordatorios de registro»,
@@ -90,6 +97,66 @@ rezagadosRutas.get('/admin/camila/recordatorios', async (c) => {
       general: smsDeRegistroEncendido(c.env) && smsConfigurado(c.env),
     },
   });
+});
+
+/**
+ * C-VEHICULO-SIN-FOTOS (26 dic 2026): Configuración → «Recordatorio de la foto del vehículo». Por
+ * ciudad, cuántos conductores tienen el vehículo guardado sin fotos, a cuántos les llegaría, y si el
+ * recordatorio está encendido. Solo lee; no manda nada.
+ */
+rezagadosRutas.get('/admin/recordatorio-foto-vehiculo', async (c) => {
+  exigir(c, 'admin');
+  exigirAlcanceTotal(c);
+  c.header('Cache-Control', 'private, no-store');
+  return c.json({ ciudades: await ciudadesFotoVehiculo(base(c)) });
+});
+
+/** Enciende o apaga el recordatorio de la foto del vehículo en UNA ciudad. Queda en la auditoría. */
+rezagadosRutas.put('/admin/recordatorio-foto-vehiculo', async (c) => {
+  const yo = exigir(c, 'admin');
+  exigirAlcanceTotal(c);
+  const d = await leerCuerpo(
+    c,
+    z.object({ zonaId: z.string().min(1).max(60), encender: z.boolean() }),
+  );
+  const db = base(c);
+  const zona = await db
+    .prepare('SELECT id FROM zonas WHERE id = ? AND activa = 1')
+    .bind(d.zonaId)
+    .first();
+  if (!zona) throw new ErrorDatos('Esa ciudad no existe o no está activa.', 'zonaId', 404);
+  const ajustes = await leerAjustesRezagados(db);
+  if (ajustes.zonas[d.zonaId] === 'encendido')
+    throw new ErrorDatos(
+      'Esta ciudad ya recibe todos los recordatorios del registro. Se cambia en «Recordatorios de registro».',
+      'zonaId',
+      409,
+    );
+  const antes = await leerZonasFotoVehiculo(db);
+  const despues = d.encender
+    ? [...new Set([...antes, d.zonaId])]
+    : antes.filter((x) => x !== d.zonaId);
+  // Cuentan las que de verdad van aparte (las que ya tienen todo encendido no ocupan cupo).
+  if (d.encender && zonasSoloFotoVehiculo(ajustes, antes).length >= MAXIMO_CIUDADES_FOTO_VEHICULO)
+    throw new ErrorDatos(
+      'Ya hay muchas ciudades con este recordatorio aparte. Apágalo en alguna y vuelve a intentar.',
+      'zonaId',
+      409,
+    );
+  await guardarZonasFotoVehiculo(db, despues);
+  await db
+    .prepare(
+      'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+    )
+    .bind(
+      yo.id,
+      'recordatorio_foto_vehiculo',
+      `zona:${d.zonaId}`,
+      JSON.stringify({ zonas: antes }),
+      JSON.stringify({ zonas: despues }),
+    )
+    .run();
+  return c.json({ ciudades: await ciudadesFotoVehiculo(db) });
 });
 
 rezagadosRutas.put('/admin/camila/recordatorios', async (c) => {

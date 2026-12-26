@@ -18,6 +18,7 @@ import {
   leerAjustesTrabadas,
 } from '../trabadasAjustes';
 import { comprobarTrabadas, listarDestrabadas } from '../trabadasAuto';
+import { vehiculosSinFotos } from '../vehiculoSinFotos';
 
 /**
  * C-CUENTAS-TRABADAS (8 dic 2026) — todos los países. «Cuentas trabadas» del superadmin: la lista que
@@ -46,6 +47,20 @@ cuentasTrabadasRutas.get('/admin/cuentas-trabadas', async (c) => {
   ]);
   c.header('Cache-Control', 'private, no-store');
   return c.json({ cuentas: lista, destrabadas, ajustes });
+});
+
+/**
+ * C-VEHICULO-SIN-FOTOS (26 dic 2026) — todos los países. La lista «Vehículo sin fotos»: los
+ * conductores reales que guardaron su vehículo y no subieron la foto del frente, con su celular para
+ * escribirles, dentro del alcance de quien mira. Solo lee.
+ */
+cuentasTrabadasRutas.get('/admin/vehiculos-sin-fotos', async (c) => {
+  exigir(c, 'admin');
+  const al = alcanceObjetoSql(accesoDe(c), 'repartidor', 'v.conductor_id');
+  c.header('Cache-Control', 'private, no-store');
+  return c.json({
+    conductores: await vehiculosSinFotos(base(c), { sql: al.sql, valores: al.valores }),
+  });
 });
 
 /**

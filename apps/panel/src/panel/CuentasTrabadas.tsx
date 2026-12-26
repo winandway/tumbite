@@ -32,6 +32,7 @@ import {
   type Tono,
 } from './armazon/Piezas';
 import { usePermisos } from './permisosPanel';
+import { VehiculosSinFotos } from './VehiculosSinFotos';
 
 /**
  * C-CUENTAS-TRABADAS (8 dic 2026, emergencia de Fabián en Guayana) — todos los países. Los
@@ -106,7 +107,13 @@ export function EstadoCaso({ c, idioma }: { c: CuentaTrabada; idioma: Idioma }) 
           {ESTADO_CASO_TRABADA[caso.estado][idioma]}
         </Pastilla>
       </span>
-      <small className="suave">{detalleCasoTrabada(caso, idioma)}</small>
+      <small className="suave">
+        {detalleCasoTrabada(
+          caso,
+          idioma,
+          c.motivos.map((m) => m.motivo),
+        )}
+      </small>
     </span>
   );
 }
@@ -395,8 +402,13 @@ export function CuentasTrabadas({ base, idioma }: { base: string; idioma: Idioma
       .catch(() => setFallo(true));
   }, []);
   useEffect(() => leer(), [leer]);
-  const persona = (lista ?? []).filter((c) => casoDe(c).estado === 'necesita_persona');
-  const solos = (lista ?? []).filter((c) => casoDe(c).estado !== 'necesita_persona');
+  // C-VEHICULO-SIN-FOTOS: quien solo tiene el vehículo sin fotos va en su propia lista, abajo (con su
+  // celular y el botón de escribirle), para no tapar a los que el equipo tiene que destrabar a mano.
+  const soloSinFotos = (c: CuentaTrabada) =>
+    c.motivos.length > 0 && c.motivos.every((m) => m.motivo === 'vehiculo_sin_fotos');
+  const demas = (lista ?? []).filter((c) => !soloSinFotos(c));
+  const persona = demas.filter((c) => casoDe(c).estado === 'necesita_persona');
+  const solos = demas.filter((c) => casoDe(c).estado !== 'necesita_persona');
   const fila = (c: CuentaTrabada) => (
     <li key={c.conductorId} className="trabadas-fila" data-testid="cuenta-trabada">
       <div className="trabadas-quien">
@@ -533,6 +545,7 @@ export function CuentasTrabadas({ base, idioma }: { base: string; idioma: Idioma
           ) : null}
         </>
       )}
+      <VehiculosSinFotos ruta="/datos/admin/vehiculos-sin-fotos" idioma={idioma} fichaBase={base} />
       {ajustes ? <AjustesAutomatico inicial={ajustes} idioma={idioma} /> : null}
       <HistorialDesconexiones ruta="/datos/admin/historial-conexion" idioma={idioma} />
     </section>

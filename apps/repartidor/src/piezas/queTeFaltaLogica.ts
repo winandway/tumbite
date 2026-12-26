@@ -48,14 +48,36 @@ const NOMBRE_VEHICULO = {
     ['carro', 'tu carro'],
     ['scooter', 'tu scooter'],
     ['bicicleta', 'tu bicicleta'],
+    ['motocarga', 'tu motocarga'],
+    ['motocarro', 'tu motocarro'],
   ]),
   en: new Map([
     ['moto', 'your motorbike'],
     ['carro', 'your car'],
     ['scooter', 'your scooter'],
     ['bicicleta', 'your bicycle'],
+    ['motocarga', 'your cargo trike'],
+    ['motocarro', 'your covered trike'],
   ]),
 };
+// El género en español: la moto, la motocarga y la bicicleta; el carro, el scooter y el vehículo.
+const FEMENINOS = new Set(['moto', 'motocarga', 'bicicleta']);
+
+/** «tu moto» (y «Tu moto» para empezar la frase), con su género. */
+export function nombreVehiculo(
+  tipo: string | undefined,
+  idioma: Idioma,
+): { nombre: string; inicial: string; femenino: boolean } {
+  const en = idioma === 'en';
+  const nombre =
+    (en ? NOMBRE_VEHICULO.en : NOMBRE_VEHICULO.es).get(tipo ?? '') ??
+    (en ? 'your vehicle' : 'tu vehículo');
+  return {
+    nombre,
+    inicial: nombre.charAt(0).toUpperCase() + nombre.slice(1),
+    femenino: FEMENINOS.has(tipo ?? ''),
+  };
+}
 
 /**
  * Lo que se muestra (en la pantalla de inicio, arriba) para cada cosa que falta.
@@ -68,12 +90,7 @@ export function avisoDeFalta(
   enEspera = false,
 ): AvisoFalta | null {
   const en = idioma === 'en';
-  const v =
-    (en ? NOMBRE_VEHICULO.en : NOMBRE_VEHICULO.es).get(f.vehiculoTipo ?? '') ??
-    (en ? 'your vehicle' : 'tu vehículo');
-  const V = v.charAt(0).toUpperCase() + v.slice(1);
-  // El género en español: la moto y la bicicleta; el carro, el scooter y el vehículo.
-  const fem = f.vehiculoTipo === 'moto' || f.vehiculoTipo === 'bicicleta';
+  const { nombre: v, inicial: V, femenino: fem } = nombreVehiculo(f.vehiculoTipo, idioma);
   const o = fem ? 'a' : 'o';
   const lo = fem ? 'la' : 'lo';
   const a = (

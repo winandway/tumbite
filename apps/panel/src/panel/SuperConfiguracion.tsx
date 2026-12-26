@@ -26,6 +26,7 @@ import { SmsRespaldoViaje } from './SmsRespaldoViaje';
 import { CopiaBase } from './CopiaBase';
 import { PreguntaCorta } from './PreguntaCorta';
 import { AgenteOfertaConfig } from './AgenteOfertaConfig';
+import { RecordatorioFotoVehiculo } from './RecordatorioFotoVehiculo';
 import { LlamadaAppConfig } from './LlamadaAppConfig';
 import { FlotaCobroSemanal } from './FlotaCobroSemanal';
 import { RepartoTurnos } from './RepartoTurnos';
@@ -33,6 +34,7 @@ import { OfertaSegundos } from './OfertaSegundos';
 import { OfertaRadio } from './OfertaRadio';
 import { WhatsappFaltaAjustes } from './WhatsappFalta';
 import { LlamadoConectarse, WhatsappAvisos } from './WhatsappAvisos';
+import { WhatsappRecibo } from './WhatsappRecibo';
 import { AjustesVerificarCelular } from './VerificarCelularPanel';
 import { TabuladorSectores } from './TabuladorSectores';
 import { DivooxOnePanel } from './DivooxOnePanel';
@@ -231,6 +233,8 @@ export function SuperConfiguracion({
       {base && puedeVer('tickets.configurar') ? <WhatsappFaltaAjustes idioma={idioma} /> : null}
       {/* C-WHATSAPP-PEDIDOS: los avisos de pedidos por WhatsApp (tablero, plantillas e interruptores). */}
       {base && puedeVer('tickets.ver') ? <WhatsappAvisos idioma={idioma} /> : null}
+      {/* C-RECIBO-VIAJE: el recibo de viaje por WhatsApp, apagado por país y con su tope del día. */}
+      {base && puedeVer('tickets.ver') ? <WhatsappRecibo idioma={idioma} /> : null}
       {/* 0.5b-2: el llamado a conectarse cuando la ciudad está en rojo. */}
       {base && puedeVer('tickets.ver') ? <LlamadoConectarse idioma={idioma} /> : null}
       {/* C-AVISO-ACTUALIZAR: la última versión de cada app en la tienda y la mínima que sirve. */}
@@ -252,6 +256,8 @@ export function SuperConfiguracion({
       {base && puedeVer('config.ver') ? <PreguntaCorta idioma={idioma} /> : null}
       {/* C-AGENTE-OFERTA: el agente que llama a conectarse a los desconectados cuando un viaje espera. */}
       {base && puedeVer('config.ver') ? <AgenteOfertaConfig idioma={idioma} /> : null}
+      {/* C-VEHICULO-SIN-FOTOS: el recordatorio de la foto del vehículo, ciudad por ciudad. */}
+      {base && puedeVer('config.ver') ? <RecordatorioFotoVehiculo idioma={idioma} /> : null}
       {/* C-LLAMADA-APP: en qué países se llaman pasajero y conductor por la app (sin números). */}
       {base && puedeVer('config.ver') ? <LlamadaAppConfig idioma={idioma} /> : null}
       {/* C-CODIGO-LLEGA: el interruptor del envío a todos (apagado de fábrica) y sus topes. */}

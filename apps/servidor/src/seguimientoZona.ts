@@ -41,7 +41,7 @@ export async function seguimientoZona(db: D1Database, a: QuienOpera) {
     LEFT JOIN contactos_seguimiento_zona x ON x.incidente_id=t.id AND x.zona_id=t.zona_id
     LEFT JOIN trabadas_seguimiento s ON s.conductor_id=t.conductor_id AND s.cerrado_en IS NULL
     WHERE ${vigente} AND (t.resuelta_en IS NULL OR t.resuelta_en>=datetime('now','-7 days'))
-    ORDER BY t.resuelta_en IS NULL DESC,t.resuelta_en DESC,t.desde,t.id`,
+    ORDER BY t.resuelta_en IS NULL DESC,t.resuelta_en DESC,t.motivo='vehiculo_sin_fotos',t.desde,t.id`,
     )
     .bind(a.zona_id)
     .all<{
