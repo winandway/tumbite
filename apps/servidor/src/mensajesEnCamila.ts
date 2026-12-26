@@ -4,6 +4,11 @@
  */
 export const MENSAJES_EN_CAMILA: [string, string][] = [
   ['Identificador inválido.', 'Invalid ID.'],
+  // C-CAMILA-ANDROID-SIN-PERMISO
+  [
+    'Esta persona no tiene un «no» guardado en la app.',
+    'This person doesn’t have a “no” saved in the app.',
+  ],
   [
     'Espera la respuesta del conductor al aviso de Camila.',
     'Wait for the driver to reply to Camila’s alert.',
