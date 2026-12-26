@@ -136,7 +136,7 @@ const L = {
 };
 // Ningún nombre técnico puede verse en la pantalla.
 const CRUDO =
-  /\b(senal_grave|retiro_pendiente|regalo_en_revision|pausa_flota|pasajero_no_abordo|fin_fuera_destino|llegue_fuera_recogida|paso_sin_senal|cargo_en_revision|undefined|null|NaN)\b/;
+  /\b(senal_grave|retiro_pendiente|regalo_en_revision|pausa_flota|pasajero_no_abordo|fin_fuera_destino|llegue_fuera_recogida|paso_sin_senal|cargo_en_revision|cargo_sin_prueba|cargo_reofrecido|undefined|null|NaN)\b/;
 
 let navegador;
 const fallos = [];

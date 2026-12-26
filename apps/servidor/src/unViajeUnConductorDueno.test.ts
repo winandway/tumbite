@@ -261,6 +261,23 @@ describe('C-UN-VIAJE-UN-CONDUCTOR · «no se presentó» en un viaje que ya tuvo
     expect(alerta?.detalle).toContain('antes tuvo otro conductor');
   });
 
+  it('C-CREDITO-SOLO-GRAVES: reofrecido y además con «Llegué» lejos sigue anotado como reofrecido (la señal grave no se esconde tras un aviso)', async () => {
+    const e = await escenario();
+    const { b, op } = await viajeSoltadoYReofrecido(e);
+    await e.q(
+      `INSERT INTO llegadas_viaje (operacion_id, lejos) VALUES (?, 1)
+       ON CONFLICT(operacion_id) DO UPDATE SET lejos = 1`,
+      op,
+    );
+    expect(await b.paso(op, 'no-se-presento')).toBe(200);
+    const alertas = await e.m.DB.prepare(
+      "SELECT tipo FROM alertas_regalo WHERE operacion_id = ? AND tipo LIKE 'cargo_%'",
+    )
+      .bind(op)
+      .all<{ tipo: string }>();
+    expect(alertas.results.map((a) => a.tipo)).toEqual(['cargo_reofrecido']);
+  });
+
   it('control: sin conductor anterior, «no se presentó» cobra como siempre', async () => {
     const e = await escenario();
     const a = await conductorDeMoto(e.m, ORIGEN, ZONA);

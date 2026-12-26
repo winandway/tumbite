@@ -11,6 +11,7 @@ import {
   textoMotivoCredito,
 } from '@tumbite/compartido';
 import { limiteCredito, sqlLimiteCredito } from './creditoConductor';
+import { reiniciarEsquema } from './esquema';
 import { ORIGEN_CCS, abrirCaracas, conductorListoVe, escenarioVe } from './pruebas/motoVe';
 import {
   CLAVE_REPARACION_CREDITO_AVISOS,
@@ -312,6 +313,35 @@ describe('C-CREDITO-SOLO-GRAVES · la reparación deja anotado a quién le volvi
   });
 });
 
+describe('C-CREDITO-SOLO-GRAVES · la nota se reintenta en el arranque de verdad (mismo código, misma huella)', () => {
+  it('sin nota o con una marca vieja a medias, el arranque siguiente la deja anotada; ya anotada, no vuelve a correr', async () => {
+    const { e, c } = await listo();
+    await anotar(e, c.rep.id, 'fin_fuera_destino');
+    const arrancar = async () => {
+      reiniciarEsquema();
+      await e.m.llamar('GET', '/datos/salud');
+    };
+    // La nota falló al publicar: la huella ya quedó guardada y no hay nota.
+    await e.m.DB.prepare('DELETE FROM config WHERE clave = ?')
+      .bind(CLAVE_REPARACION_CREDITO_AVISOS)
+      .run();
+    await arrancar();
+    expect((await devolucionCredito(e.m.DB))?.devueltos).toEqual([c.rep.id]);
+    // Un servidor se cortó a medias hace rato: el arranque siguiente la retoma.
+    await e.m.DB.prepare(
+      "INSERT OR REPLACE INTO config (clave, valor, actualizado_en) VALUES (?, 'corriendo', datetime('now', '-11 minutes'))",
+    )
+      .bind(CLAVE_REPARACION_CREDITO_AVISOS)
+      .run();
+    await arrancar();
+    const nota = await devolucionCredito(e.m.DB);
+    expect(nota?.devueltos).toEqual([c.rep.id]);
+    // Ya anotada: otro arranque no la toca.
+    await arrancar();
+    expect((await devolucionCredito(e.m.DB))?.fecha).toBe(nota?.fecha);
+  });
+});
+
 describe('C-CREDITO-SOLO-GRAVES · ninguna alerta nueva entra sin clasificar', () => {
   const RAIZ = join(__dirname);
   const archivos = (dir: string): string[] =>
@@ -359,9 +389,7 @@ describe('C-CREDITO-SOLO-GRAVES · ninguna alerta nueva entra sin clasificar', (
         anotar(/^\s*\w+,\s*([^,]+),/.exec(resto)?.[1], 'alertaReferido');
       }
       // Cada INSERT directo a la tabla: con el tipo escrito, o es uno de los tres que lo reciben.
-      for (const m of s.matchAll(
-        /INSERT INTO alertas_regalo|INSERT OR [A-Z]+ INTO alertas_regalo/g,
-      )) {
+      for (const m of s.matchAll(/(?:INSERT|REPLACE)[\sA-Z]{1,24}INTO\s+["`]?alertas_regalo/gi)) {
         const resto = s.slice(m.index, m.index + 400);
         const fijo = /^[^;`]*?SELECT \?\d*, '([a-z_0-9]+)'/.exec(resto)?.[1];
         if (fijo) tipos.set(fijo, corto);
@@ -370,6 +398,25 @@ describe('C-CREDITO-SOLO-GRAVES · ninguna alerta nueva entra sin clasificar', (
     }
     return { tipos, dinamicos };
   }
+
+  it('nadie anota por un camino que el barrido no ve: sin otro nombre para `alerta` ni cambios de tipo', () => {
+    const raros: string[] = [];
+    for (const ruta of archivos(RAIZ)) {
+      const s = readFileSync(ruta, 'utf8');
+      const corto = ruta.slice(RAIZ.length + 1);
+      if (/\balerta(?:Referido|UnaVez)?\s+as\s+\w/.test(s))
+        raros.push(`${corto}: alerta con otro nombre`);
+      // Lo que va entre SET y WHERE de cada UPDATE a la tabla: ahí no se toca el tipo.
+      const cambiaTipo = s
+        .split(/UPDATE alertas_regalo SET/i)
+        .slice(1)
+        .some((resto) => /\btipo\s*=/.test(resto.split(/WHERE/i)[0] ?? ''));
+      if (cambiaTipo) raros.push(`${corto}: cambia el tipo de una alerta`);
+      if (/INTO\s+\$\{/.test(s) && /alertas_regalo/.test(s))
+        raros.push(`${corto}: tabla de alertas con el nombre armado`);
+    }
+    expect(raros).toEqual([]);
+  });
 
   it('cada tipo que el servidor anota está en la lista, como grave o como aviso', () => {
     const { tipos, dinamicos } = tiposDelCodigo();
