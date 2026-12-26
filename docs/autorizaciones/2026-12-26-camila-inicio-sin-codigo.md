@@ -33,4 +33,6 @@ Qué puede romper: nada de su lógica; son dos textos y las guías regeneradas. 
 
 ¿Puede esperar a la 1.0?: no
 
-Segunda pasada del 26 dic sobre 5ec3ee799ab: la respuesta de arriba sigue valiendo (dos textos y las guías regeneradas; sus pruebas en verde). NO se firma todavía: la rama sigue devuelta por el cobro en revisión de los viajes con Saldo Divoox.
+Segunda pasada del 26 dic sobre 5ec3ee799ab: la respuesta de arriba sigue valiendo (dos textos y las guías regeneradas; sus pruebas en verde).
+
+Pasada final sobre 1cc51c08861: visto bueno. El cobro en revisión quedó corregido y la batería pasó (lo que cayó por tiempo, en verde al repetirlo solo). Firmado en un commit aparte.
