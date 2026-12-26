@@ -222,3 +222,10 @@ tocarla.
 - La notificación va por el canal de mayor importancia que suena una vez (no el bucle de las ofertas
   de viaje) y al tocarla abre esa carga. **Sin probar con Driver cerrada del todo.**
 - A quien no tiene correo confirmado se le invita, en una línea y sin frenarlo, a ponerlo.
+
+## 10. Simulación (regla de Richard, 26 dic 2026)
+
+Antes de lanzar, la función se recorre entera y por escrito: `docs/SIMULACION-CAMIONES.md`, veintiséis
+casos con qué ve cada quien, qué pasa hoy en el código y su veredicto. Sin ella no hay visto bueno del
+revisor ni tren. Al cierre de la primera pasada: ningún caso resuelto del todo, veintitrés con hueco,
+dos decididos sin construir y uno sin verificar. Cada hueco lleva su arreglo propuesto.
