@@ -357,4 +357,127 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: la puerta de los casos de las gerencias'
       .run();
     expect(await numeros()).toEqual([1, 2, 3, 4]);
   });
+
+  it('la marca de la app va en el caso donde CAE el texto: el que sigue a uno cerrado, y el sucesor si ya lo hay', async () => {
+    const e = await escenario();
+    const escribe = async (numero: number, texto: string, agente = 'Mozilla/5.0 DivooxApp') => {
+      const r = await e.m.e.m.crudo(`/datos/agent/cases/${numero}/message`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          cookie: e.ana.cookie,
+          'user-agent': agente,
+          'cf-connecting-ip': '10.9.3.1',
+        },
+        body: JSON.stringify({ texto }),
+      });
+      return ((await r.json()) as { caso: number }).caso;
+    };
+    const cerradoHaceDias = (numero: number) =>
+      e.DB.prepare(
+        "UPDATE casos_soporte SET estado = 'resuelto', cerrado_en = datetime('now', '-10 days') WHERE numero = ?",
+      )
+        .bind(numero)
+        .run();
+    const numeros = async () =>
+      (await e.puerta('GET', '/casos?estado=todos')).datos.casos
+        .map((c: { numero: number }) => c.numero)
+        .sort();
+    // Cerrado hace más de 72 horas: lo que escribe desde la app nace en C-4, y C-4 no sale ni se contesta.
+    await cerradoHaceDias(3);
+    expect(await escribe(3, 'Ópalo escribe desde la app.')).toBe(4);
+    expect(await numeros()).toEqual([1, 2, 3]);
+    expect((await e.puerta('GET', '/casos/C-4')).estado).toBe(404);
+    expect((await e.puerta('POST', '/casos/C-4/paso', { hicimos: 'Revisamos.' })).estado).toBe(409);
+    // Con sucesor: C-2 cerrado, C-5 nació desde el navegador (sale), y lo de la app sobre C-2 cae en C-5.
+    await cerradoHaceDias(2);
+    expect(await escribe(2, 'Sigo desde la web.', 'Mozilla/5.0 Chrome')).toBe(5);
+    expect(await numeros()).toEqual([1, 2, 3, 5]);
+    expect(await escribe(2, 'Ópalo otra vez desde la app.')).toBe(5);
+    expect(await numeros()).toEqual([1, 2, 3]);
+    // El que sigue a uno marcado lleva su resumen: nace marcado aunque ahora escriba desde el navegador.
+    await cerradoHaceDias(4);
+    expect(await escribe(4, 'Ahora desde la web.', 'Mozilla/5.0 Chrome')).toBe(6);
+    expect(await numeros()).toEqual([1, 2, 3]);
+  });
+
+  it('«Escrito en la app» a mano: el equipo encuentra los de «Mis casos» sin marca, la pone y la quita, y queda quién', async () => {
+    const e = await escenario();
+    const sinOrigen = async () =>
+      (await e.m.admin('GET', 'casos-soporte?estado=sin_origen')).datos.casos.map(
+        (c: { numero: number }) => c.numero,
+      );
+    const marcar = (ref: string, si: boolean) =>
+      e.m.admin('POST', `casos-soporte/${ref}/escrito-en-la-app`, { marcar: si });
+    const enPuerta = async (ref: string) => (await e.puerta('GET', `/casos/${ref}`)).estado;
+    // Los que abrió el equipo y los que llegaron por correo no son de «Mis casos».
+    expect(await sinOrigen()).toEqual([]);
+    const hilo = await e.DB.prepare(
+      'SELECT hilo FROM casos_soporte WHERE numero = 1',
+    ).first<string>('hilo');
+    await e.llega({
+      de: e.gina.correo,
+      para: `support+s${hilo}@divoox.com`,
+      texto: 'Por correo.',
+    });
+    expect(await sinOrigen()).toEqual([]);
+    // Uno donde escribió y otro que nació ahí (Camila lo abrió). También cuando ya está resuelto.
+    await e.m.como(e.ana.cookie, 'POST', 'cases/3/message', { texto: 'Desde mi panel.' });
+    await e.m.como(e.ana.cookie, 'POST', 'cases/ask', {
+      texto: 'No puedo cobrar hoy',
+      abrir: true,
+    });
+    expect((await sinOrigen()).sort()).toEqual([3, 4]);
+    await e.DB.prepare("UPDATE casos_soporte SET estado = 'resuelto' WHERE numero = 3").run();
+    expect((await sinOrigen()).sort()).toEqual([3, 4]);
+
+    const movido = () =>
+      e.DB.prepare('SELECT movido_en FROM casos_soporte WHERE numero = 3').first('movido_en');
+    await e.DB.prepare(
+      "UPDATE casos_soporte SET movido_en = '2026-12-20 10:00:00' WHERE numero = 3",
+    ).run();
+    expect(await enPuerta('C-3')).toBe(200);
+    e.enviados.length = 0;
+    const puesta = await marcar('C-3', true);
+    expect(puesta.estado, JSON.stringify(puesta.datos)).toBe(200);
+    expect(puesta.datos.caso.de_la_app).toBe('equipo');
+    await marcar('C-3', true);
+    expect(await enPuerta('C-3')).toBe(404);
+    expect(await sinOrigen()).toEqual([4]);
+    // Quitarla lo devuelve a la puerta y a la lista; la bitácora dice quién hizo cada cosa, una vez.
+    expect((await marcar('C-3', false)).datos.caso.de_la_app).toBe('');
+    await marcar('C-3', false);
+    expect(await enPuerta('C-3')).toBe(200);
+    expect((await sinOrigen()).sort()).toEqual([3, 4]);
+    const { interno } = (await e.m.admin('GET', 'casos-soporte/C-3')).datos;
+    expect(interno.map((n: { texto: string }) => n.texto.split(' ')[0])).toEqual([
+      'Marcó',
+      'Quitó',
+    ]);
+    for (const n of interno) expect(n.quien).toMatch(/^equipo:/);
+    // No mueve el caso ni le escribe a nadie.
+    expect(await movido()).toBe('2026-12-20 10:00:00');
+    expect(e.enviados).toEqual([]);
+
+    // La que puso el sistema al ver entrar el texto no se quita, tampoco si antes alguien la había puesto a mano.
+    await marcar('C-3', true);
+    await e.m.e.m.crudo('/datos/agent/cases/3/message', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        cookie: e.ana.cookie,
+        'user-agent': 'DivooxApp',
+        'cf-connecting-ip': '10.9.4.1',
+      },
+      body: JSON.stringify({ texto: 'Ahora sí desde la app.' }),
+    });
+    const no = await marcar('C-3', false);
+    expect(no.estado).toBe(409);
+    expect(no.datos.error).toContain('can’t be removed');
+    expect(await enPuerta('C-3')).toBe(404);
+    // Por la puerta de las sesiones no se pone ni se quita.
+    expect((await e.puerta('POST', '/casos/C-3/escrito-en-la-app', { marcar: false })).estado).toBe(
+      404,
+    );
+  });
 });

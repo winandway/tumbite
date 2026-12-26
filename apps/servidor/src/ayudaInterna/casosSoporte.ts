@@ -36,6 +36,8 @@ export const casosSoporteAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       'Quien trabaja solo unas ciudades ve y toca solo los casos de esas ciudades.',
       'Las sesiones de trabajo también abren, anotan y cierran casos por su puerta. Por eso a veces verás que un paso lo anotó una sesión, con su nombre.',
       'Si quien pidió el caso, o la cuenta afectada, pidió que no usemos sus datos con IA, las sesiones no ven ese caso ni le escriben: lo lleva una persona del equipo desde esta pantalla. La marca la pide la propia persona, también respondiendo el correo de su caso, y se quita en su conversación con Camila. Tampoco ven el caso donde la gerencia escribió desde una página abierta dentro de la app sin su permiso de la app: lo dice una nota interna y lo llevas tú desde aquí.',
+      'La marca «Escrito en la app» la pone el sistema solo cuando ve que la gerencia escribió dentro de la app. Los casos que entraron por «Mis casos» antes del 26 de diciembre de 2026 no la tienen: los marcas tú. En la lista, abre el filtro «Estado» y elige «De «Mis casos», sin marca de la app»: salen los abiertos y los resueltos. Entra a cada uno con «Ver y anotar el caso de» (o «Ver el caso de», si está resuelto), y en el primer recuadro toca «Marcar el caso de … como escrito en la app: no sale por las puertas automáticas». Confirma. Arriba queda en verde «Caso C-… marcado como escrito en la app. Ya no sale por las puertas automáticas.», y el caso lleva la marca «Escrito en la app». A la persona no le llega nada.',
+      'Si la marcaste por error, en el mismo sitio toca «Quitar la marca «escrito en la app» del caso de …». La nota interna guarda quién la puso y quién la quitó. La que puso el sistema no se puede quitar. Si la gerencia dio su permiso en la app, sus casos sí los ven las sesiones, aunque lleven la marca. En esa lista también salen los que se escribieron desde un navegador: no hay que marcarlos si lo sabes con certeza; si dudas, márcalos.',
     ],
     capturas: [
       cap(
@@ -77,6 +79,7 @@ export const casosSoporteAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       '¿Por qué un caso sale en rojo?',
       '¿Qué tengo que escribir para cerrar un caso?',
       '¿Cómo busco un caso por el código de la persona?',
+      '¿Cómo marco un caso como escrito en la app?',
     ],
     pasos: [
       'Abre «Casos» en el menú, debajo de Tickets.',
@@ -108,6 +111,8 @@ export const casosSoporteAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       'Team members who work only some cities see and touch only the cases of those cities.',
       'Work sessions also open, update and close cases through their own door. That is why you will sometimes see a step written by a session, with its name.',
       'If the person who asked for the case, or the affected account, asked us not to use their data with AI, work sessions can’t see that case or write to them: someone on the team handles it from this screen. The person makes that request themselves, including by replying to their case email, and it is removed in their conversation with Camila. They also can’t see a case where the manager wrote from a page opened inside the app without the app permission: an internal note says so, and you handle it from here.',
+      'The system adds the “Written in the app” mark on its own when it sees the manager write inside the app. Cases that came in through “My cases” before December 26, 2026 don’t have it: you mark them. In the list, open the “Status” filter and choose “From “My cases,” no app mark”: it shows open and resolved ones. Open each one with “View and update” (or “View,” if it is resolved), and in the first box click “Mark …’s case as written in the app: it won’t go out through the automated doors.” Confirm. At the top it says in green “Case C-… marked as written in the app. It no longer goes out through the automated doors,” and the case carries the “Written in the app” mark. The person gets nothing.',
+      'If you marked it by mistake, click “Remove the “written in the app” mark from …’s case” in the same place. The internal note keeps who added it and who removed it. The one the system added can’t be removed. If the manager gave permission in the app, work sessions do see their cases, even with the mark. That list also shows cases written from a browser: you don’t have to mark those if you know for sure; if in doubt, mark them.',
     ],
     capturas: [
       cap(
@@ -149,6 +154,7 @@ export const casosSoporteAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       'Why does a case show in red?',
       'What do I need to write to close a case?',
       'How do I search for a case by the person’s code?',
+      'How do I mark a case as written in the app?',
     ],
     pasos: [
       'Open “Cases” in the menu, below Tickets.',

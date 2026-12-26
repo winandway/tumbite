@@ -70,6 +70,8 @@ export type NuevoCaso = {
   paso?: PasoPublico;
   interna?: string;
   sigueA?: string | null;
+  /** Lo escribió la gerencia dentro de una app, o sigue a uno que se escribió ahí: nace con su marca. */
+  enLaApp?: boolean;
 };
 
 export type ResultadoPaso = { caso: CasoPublico; correo: ResultadoAviso | '' };
@@ -138,23 +140,65 @@ export async function bitacoraInterna(db: D1Database, casoId: string) {
 
 /**
  * C-CAMILA-SOPORTE-SIN-PERMISO: la gerencia escribió en ese caso desde una página abierta dentro de una app. Una nota
- * por caso, con su propio id; no mueve el caso ni su reloj (dice de dónde vino, no es un avance).
+ * por caso, con su propio id; no mueve el caso ni su reloj (dice de dónde vino, no es un avance). Hay dos: la que
+ * pone el sistema al verlo entrar, que no se quita, y la que pone a mano una persona del equipo, que sí.
  */
 const notaDeLaApp = (casoId: string) => `app-${casoId}`;
-export async function anotarQueVinoDeLaApp(db: D1Database, casoId: string) {
-  await db
+const notaAMano = (casoId: string) => `app-mano-${casoId}`;
+const vinoDeLaApp = (db: D1Database, casoId: string) =>
+  db
     .prepare(
       "INSERT OR IGNORE INTO casos_soporte_interno (id, caso_id, quien, texto) VALUES (?, ?, 'sistema', 'La gerencia escribió aquí desde una página abierta dentro de la app.')",
     )
-    .bind(notaDeLaApp(casoId), casoId)
-    .run();
+    .bind(notaDeLaApp(casoId), casoId);
+export async function anotarQueVinoDeLaApp(db: D1Database, casoId: string) {
+  await vinoDeLaApp(db, casoId).run();
+}
+/** Una persona del equipo marca el caso como escrito en la app, o quita la marca que alguien puso a mano. */
+export async function marcarEscritoEnLaApp(
+  db: D1Database,
+  casoId: string,
+  quien: string,
+  marcar: boolean,
+) {
+  if (marcar) {
+    await db
+      .prepare(
+        "INSERT OR IGNORE INTO casos_soporte_interno (id, caso_id, quien, texto) SELECT ?1, ?2, ?3, 'Marcó este caso como escrito en la app: no sale por las puertas automáticas.' WHERE NOT EXISTS (SELECT 1 FROM casos_soporte_interno WHERE id = ?4)",
+      )
+      .bind(notaAMano(casoId), casoId, quien, notaDeLaApp(casoId))
+      .run();
+    return;
+  }
+  const sola = await db
+    .prepare('SELECT 1 AS si FROM casos_soporte_interno WHERE id = ?')
+    .bind(notaDeLaApp(casoId))
+    .first();
+  if (sola)
+    throw new ErrorDatos(
+      'Esta marca no se quita: el sistema vio que la gerencia escribió dentro de la app.',
+      'marca_del_sistema',
+      409,
+    );
+  // La nota de quien la puso se queda en la bitácora, ya sin efecto, y debajo quién la quitó.
+  const quito = nuevoId();
+  await db.batch([
+    db
+      .prepare(
+        "INSERT INTO casos_soporte_interno (id, caso_id, quien, texto) SELECT ?1, ?2, ?3, 'Quitó la marca «escrito en la app»: el caso vuelve a salir por las puertas automáticas.' WHERE EXISTS (SELECT 1 FROM casos_soporte_interno WHERE id = ?4)",
+      )
+      .bind(quito, casoId, quien, notaAMano(casoId)),
+    db
+      .prepare('UPDATE casos_soporte_interno SET id = ? WHERE id = ?')
+      .bind(nuevoId(), notaAMano(casoId)),
+  ]);
 }
 export async function casosQueVinieronDeLaApp(db: D1Database, ids: string[]) {
   const { results } = await db
     .prepare(
       'SELECT caso_id FROM casos_soporte_interno WHERE id IN (SELECT value FROM json_each(?))',
     )
-    .bind(JSON.stringify(ids.map(notaDeLaApp)))
+    .bind(JSON.stringify(ids.flatMap((id) => [notaDeLaApp(id), notaAMano(id)])))
     .all<{ caso_id: string }>();
   return results.map((r) => r.caso_id);
 }
@@ -171,7 +215,7 @@ export async function abrirCaso(env: Env, db: D1Database, d: NuevoCaso): Promise
   const id = nuevoId();
   const numero = await siguienteNumero(db);
   const hilo = (await sha256(`caso-soporte:${id}:${nuevoId()}`)).slice(0, 20);
-  await db
+  const fila = db
     .prepare(
       `INSERT INTO casos_soporte
          (id, numero, persona_id, zona_id, pais, afectado_tipo, afectado_id, afectado_nombre, tipo,
@@ -193,8 +237,9 @@ export async function abrirCaso(env: Env, db: D1Database, d: NuevoCaso): Promise
       resumen,
       hilo,
       d.sigueA ?? null,
-    )
-    .run();
+    );
+  // Juntos: ni un instante el caso existe sin decir que se escribió dentro de una app.
+  await db.batch(d.enLaApp ? [fila, vinoDeLaApp(db, id)] : [fila]);
   const notaId = await escribirPublica(db, id, {
     autor: 'equipo',
     estado: 'recibido',
@@ -347,8 +392,9 @@ export async function entradaDeGerente(
   /**
    * `desdeOtra`: quien escribe no es la persona del caso (otra dirección, o sin autenticar). Solo se
    * anota, con esa dirección en su columna: no reabre, no cambia el estado ni abre un caso nuevo.
+   * `enLaApp`: lo escribió dentro de una app; la marca va en el caso donde CAE el texto, antes que el texto.
    */
-  d: { texto: string; messageId?: string | null; desdeOtra?: string },
+  d: { texto: string; messageId?: string | null; desdeOtra?: string; enLaApp?: boolean },
 ): Promise<EntradaDeGerente> {
   const caso = await casoVivoDe(db, casoDado);
   const texto = recortar(d.texto, MAXIMO_NOTA * 2);
@@ -388,6 +434,8 @@ export async function entradaDeGerente(
         : {}),
       quien: 'sistema',
       sigueA: caso.id,
+      // Lleva el resumen del anterior: si aquel se escribió dentro de una app, este también lo dice.
+      enLaApp: Boolean(d.enLaApp) || (await casosQueVinieronDeLaApp(db, [caso.id])).length > 0,
       paso: { entendimos: texto.slice(0, MAXIMO_NOTA) },
       interna: `Sigue al caso C-${caso.numero}, cerrado hace más de ${HORAS_PARA_CERRAR} horas.`,
     });
@@ -398,6 +446,7 @@ export async function entradaDeGerente(
     });
     return { hecho: 'nuevo', caso: nuevo.caso, origen: caso, notaId };
   }
+  if (d.enLaApp) await anotarQueVinoDeLaApp(db, caso.id);
   const notaId = await escribirPublica(db, caso.id, {
     autor: 'gerente',
     texto,
@@ -438,6 +487,8 @@ export type CasoDeEquipo = CasoPublico & {
   causa: string;
   solucion: string;
   persona_nombre: string;
+  /** Escrito dentro de una app: '' no, 'sistema' lo vio entrar así, 'equipo' lo marcó una persona. */
+  de_la_app: '' | 'sistema' | 'equipo';
 };
 
 export const HORAS_ALARMA = 24;
@@ -451,7 +502,17 @@ const EQUIPO = `c.id, c.numero, p.codigo, c.persona_id, c.zona_id, COALESCE(z.no
       WHERE p.cargo = 'gerente_zona' AND g.id = p.ref_id),
     (SELECT o.nombre FROM gerentes_operaciones o WHERE p.cargo = 'gerente_operaciones' AND o.id = p.ref_id),
     (SELECT s.nombre FROM socios_flota s WHERE p.cargo = 'fleet_partner' AND s.id = p.ref_id),
-    '') AS persona_nombre`;
+    '') AS persona_nombre,
+  CASE WHEN EXISTS (SELECT 1 FROM casos_soporte_interno n WHERE n.id = 'app-' || c.id) THEN 'sistema'
+       WHEN EXISTS (SELECT 1 FROM casos_soporte_interno n WHERE n.id = 'app-mano-' || c.id) THEN 'equipo'
+       ELSE '' END AS de_la_app`;
+/**
+ * Lo que entró por «Mis casos» (una nota de la gerencia que no llegó por correo, o el caso que Camila le abrió ahí)
+ * y no dice si fue dentro de una app: los que alguien del equipo mira y marca a mano.
+ */
+const SIN_ORIGEN = `(EXISTS (SELECT 1 FROM casos_soporte_publico n WHERE n.caso_id = c.id AND n.autor = 'gerente' AND n.message_id IS NULL AND n.desde_otra = '')
+          OR EXISTS (SELECT 1 FROM casos_soporte_interno n WHERE n.caso_id = c.id AND n.quien = 'camila:casos'))
+        AND NOT EXISTS (SELECT 1 FROM casos_soporte_interno n WHERE n.id IN ('app-' || c.id, 'app-mano-' || c.id))`;
 const DESDE_EQUIPO = `FROM casos_soporte c JOIN soporte_personas p ON p.id = c.persona_id
          LEFT JOIN zonas z ON z.id = c.zona_id`;
 type FilaDeEquipo = Omit<CasoDeEquipo, 'alarma'>;
@@ -484,7 +545,12 @@ export async function cuentaPorCiudad(db: D1Database) {
 /** La lista del equipo: abiertos primero, y entre ellos el que más lleva sin moverse. */
 export async function listaDelEquipo(
   db: D1Database,
-  f: { zonaId?: string; estado?: EstadoCaso | 'abiertos' | 'todos'; max?: number } = {},
+  f: {
+    zonaId?: string;
+    /** `sin_origen`: los de «Mis casos» sin marca, abiertos y resueltos. */
+    estado?: EstadoCaso | 'abiertos' | 'todos' | 'sin_origen';
+    max?: number;
+  } = {},
 ) {
   const filtros: string[] = [];
   const valores: (string | number)[] = [];
@@ -494,6 +560,7 @@ export async function listaDelEquipo(
   }
   const estado = f.estado ?? 'abiertos';
   if (estado === 'abiertos') filtros.push("c.estado <> 'resuelto'");
+  else if (estado === 'sin_origen') filtros.push(SIN_ORIGEN);
   else if (estado !== 'todos') {
     filtros.push('c.estado = ?');
     valores.push(estado);

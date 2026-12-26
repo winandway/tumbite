@@ -53,7 +53,28 @@ const T = {
     buscar: 'Buscar por número, código, nombre, tipo o texto',
     paisSoluciones: 'País de las soluciones',
     estado: 'Estado',
-    estados: { abiertos: 'Abiertos', todos: 'Todos' },
+    estados: {
+      abiertos: 'Abiertos',
+      todos: 'Todos',
+      sin_origen: 'De «Mis casos», sin marca de la app',
+    },
+    vacioSinOrigen: 'No queda ningún caso de «Mis casos» sin marca. No hay nada que marcar.',
+    enLaApp: 'Escrito en la app',
+    marcarApp: (n: string) =>
+      `Marcar el caso de ${n} como escrito en la app: no sale por las puertas automáticas`,
+    confirmarApp: (n: string, numero: string) =>
+      `¿Marcar el caso ${numero} de ${n} como escrito en la app? Las sesiones de trabajo dejan de verlo y de contestarlo, salvo que ${n} haya dado su permiso en la app. Lo lleva una persona desde aquí. A ${n} no le llega nada.`,
+    marcadoYa: (numero: string) =>
+      `Caso ${numero} marcado como escrito en la app. Ya no sale por las puertas automáticas.`,
+    quitarApp: (n: string) => `Quitar la marca «escrito en la app» del caso de ${n}`,
+    confirmarQuitar: (n: string, numero: string) =>
+      `¿Quitar la marca del caso ${numero} de ${n}? Las sesiones de trabajo vuelven a verlo. Hazlo solo si sabes que no lo escribió dentro de la app.`,
+    quitadaYa: (numero: string) =>
+      `Quitamos la marca del caso ${numero}. Vuelve a salir por las puertas automáticas.`,
+    marcaDelSistema:
+      'El sistema vio que se escribió dentro de la app: esta marca no se quita. No sale por las puertas automáticas sin el permiso de la app.',
+    marcaDelEquipo:
+      'Una persona del equipo lo marcó como escrito en la app. No sale por las puertas automáticas sin el permiso de la app.',
     cargando: 'Cargando los casos',
     vacio: 'No hay casos aquí.',
     vacioAbiertos: 'No hay casos abiertos. Todo está resuelto.',
@@ -105,7 +126,24 @@ const T = {
     buscar: 'Search by number, code, name, type or text',
     paisSoluciones: 'Country of the solutions',
     estado: 'Status',
-    estados: { abiertos: 'Open', todos: 'All' },
+    estados: { abiertos: 'Open', todos: 'All', sin_origen: 'From “My cases,” no app mark' },
+    vacioSinOrigen: 'No “My cases” case is left without a mark. There is nothing to mark.',
+    enLaApp: 'Written in the app',
+    marcarApp: (n: string) =>
+      `Mark ${n}’s case as written in the app: it won’t go out through the automated doors`,
+    confirmarApp: (n: string, numero: string) =>
+      `Mark ${n}’s case ${numero} as written in the app? Work sessions will stop seeing it and replying to it, unless ${n} gave permission in the app. A person handles it from here. ${n} won’t get anything.`,
+    marcadoYa: (numero: string) =>
+      `Case ${numero} marked as written in the app. It no longer goes out through the automated doors.`,
+    quitarApp: (n: string) => `Remove the “written in the app” mark from ${n}’s case`,
+    confirmarQuitar: (n: string, numero: string) =>
+      `Remove the mark from ${n}’s case ${numero}? Work sessions will see it again. Do this only if you know it wasn’t written inside the app.`,
+    quitadaYa: (numero: string) =>
+      `We removed the mark from case ${numero}. It goes out through the automated doors again.`,
+    marcaDelSistema:
+      'The system saw it was written inside the app, so this mark can’t be removed. It doesn’t go out through the automated doors without the app permission.',
+    marcaDelEquipo:
+      'Someone on the team marked it as written in the app. It doesn’t go out through the automated doors without the app permission.',
     cargando: 'Loading cases',
     vacio: 'No cases here.',
     vacioAbiertos: 'No open cases. Everything is resolved.',
@@ -178,6 +216,11 @@ function Marcas({ c, idioma }: { c: CasoDeEquipo; idioma: Idioma }) {
           <Pastilla tono="problema">{t.alarma}</Pastilla>
         </span>
       ) : null}
+      {c.de_la_app ? (
+        <span data-testid="caso-de-la-app">
+          <Pastilla tono="espera">{t.enLaApp}</Pastilla>
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -210,7 +253,66 @@ function Datos({ c, idioma }: { c: CasoDeEquipo; idioma: Idioma }) {
   );
 }
 
-type Filtro = 'abiertos' | 'todos' | EstadoCaso;
+/**
+ * «Escrito en la app», a mano: para los casos de «Mis casos» que entraron antes de que el sistema lo anotara solo.
+ * Marcado, no sale por la puerta de las sesiones de trabajo. La marca que puso el sistema no se quita.
+ */
+function MarcaDeLaApp({
+  c,
+  quien,
+  idioma,
+  puede,
+  alCambiar,
+}: {
+  c: CasoDeEquipo;
+  quien: string;
+  idioma: Idioma;
+  puede: boolean;
+  alCambiar: (aviso: string) => void;
+}) {
+  const t = enIdioma(T, idioma);
+  const [error, setError] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const numero = numeroCaso(c.numero);
+  const poner = async (marcar: boolean) => {
+    if (!window.confirm((marcar ? t.confirmarApp : t.confirmarQuitar)(quien, numero))) return;
+    setEnviando(true);
+    setError('');
+    try {
+      await pedir('POST', `/datos/admin/casos-soporte/${numero}/escrito-en-la-app`, { marcar });
+      alCambiar((marcar ? t.marcadoYa : t.quitadaYa)(numero));
+    } catch (x) {
+      setError(errorEnPalabras(x));
+    } finally {
+      setEnviando(false);
+    }
+  };
+  if (!c.de_la_app && !puede) return null;
+  return (
+    <div data-testid="caso-marca-app">
+      {c.de_la_app ? (
+        <p>{c.de_la_app === 'sistema' ? t.marcaDelSistema : t.marcaDelEquipo}</p>
+      ) : null}
+      {puede && c.de_la_app !== 'sistema' ? (
+        <button
+          type="button"
+          className="boton secundario chico"
+          disabled={enviando}
+          onClick={() => void poner(!c.de_la_app)}
+        >
+          {c.de_la_app ? t.quitarApp(quien) : t.marcarApp(quien)}
+        </button>
+      ) : null}
+      {error ? (
+        <p className="error-general" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+type Filtro = 'abiertos' | 'todos' | 'sin_origen' | EstadoCaso;
 type Hallazgo = { q: string; casos: CasoDeEquipo[]; soluciones: Solucion[] };
 
 export function SuperCasos({
@@ -415,6 +517,7 @@ export function SuperCasos({
                   {p.estados[e]}
                 </option>
               ))}
+              <option value="sin_origen">{t.estados.sin_origen}</option>
             </select>
             {buscando && paises.length > 1 ? (
               <select
@@ -492,9 +595,11 @@ export function SuperCasos({
               titulo={
                 hallado
                   ? t.sinResultados(hallado.q)
-                  : estado === 'abiertos'
-                    ? t.vacioAbiertos
-                    : t.vacio
+                  : estado === 'sin_origen'
+                    ? t.vacioSinOrigen
+                    : estado === 'abiertos'
+                      ? t.vacioAbiertos
+                      : t.vacio
               }
             />
           )}
@@ -603,6 +708,13 @@ function DetalleCaso({
             .join(' · ')}
         </p>
         {ficha ? <Enlace a={ficha}>{t.verFicha}</Enlace> : null}
+        <MarcaDeLaApp
+          c={c}
+          quien={quien}
+          idioma={idioma}
+          puede={puedeResponder}
+          alCambiar={alMover}
+        />
       </div>
       {c.estado === 'resuelto' && c.solucion ? (
         <div className="casos-panel">

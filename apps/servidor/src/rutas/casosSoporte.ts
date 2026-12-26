@@ -21,7 +21,7 @@ import { buscarCasos } from '../casosSoporte/buscador';
 import {
   abrirCaso,
   anotarPaso,
-  anotarQueVinoDeLaApp,
+  marcarEscritoEnLaApp,
   bitacoraInterna,
   casoPorReferencia,
   casoDeEquipo,
@@ -319,6 +319,7 @@ async function lista(c: Ctx) {
   const valido =
     estado === 'abiertos' ||
     estado === 'todos' ||
+    estado === 'sin_origen' ||
     (ESTADOS_CASO as readonly string[]).includes(estado);
   const zona = c.req.query('zona');
   const [casos, cuenta] = await Promise.all([
@@ -552,6 +553,14 @@ casosSoporte.get('/admin/casos-soporte/:ref/capturas/:adjunto', async (c) => {
 });
 casosSoporte.post('/admin/casos-soporte/:ref/paso', (c) => anotar(c, delEquipo(c)));
 casosSoporte.post('/admin/casos-soporte/:ref/cerrar', (c) => cerrar(c, delEquipo(c)));
+/** «Escrito en la app», puesto o quitado a mano: con la marca, el caso no sale por la puerta de las sesiones. */
+casosSoporte.post('/admin/casos-soporte/:ref/escrito-en-la-app', async (c) => {
+  const quien = delEquipo(c);
+  const caso = await casoDe(c);
+  const { marcar } = await leerCuerpo(c, z.object({ marcar: z.boolean() }));
+  await marcarEscritoEnLaApp(base(c), caso.id, quien, marcar);
+  return c.json({ ok: true, caso: await casoDeEquipo(base(c), caso.id) });
+});
 
 // ───────────────────────── la gerencia: «Mis casos» (solo capa pública)
 
@@ -689,10 +698,8 @@ function misCasos(ruta: string, quien: (c: Ctx) => Promise<PersonaSoporte>) {
       base(c),
       quienPregunta(persona),
       d.abrir ? `abre un caso: ${d.texto}` : d.texto,
-      { abrirSiNoResuelve: d.abrir },
+      { abrirSiNoResuelve: d.abrir, enLaApp: escribeEnLaApp(c) },
     );
-    if (r.via === 'caso_nuevo' && r.caso && escribeEnLaApp(c))
-      await anotarQueVinoDeLaApp(base(c), r.caso.id);
     await loPideAhi(c, persona, d.texto);
     return c.json({ respuesta: r.texto, via: r.via, caso: r.caso?.numero ?? null });
   });
@@ -722,10 +729,10 @@ function misCasos(ruta: string, quien: (c: Ctx) => Promise<PersonaSoporte>) {
     if (caso.persona_id !== persona.id)
       throw new ErrorDatos('En un caso solo escribe quien lo pidió.', undefined, 403);
     const d = await leerCuerpo(c, z.object({ texto: texto(3000).min(2) }));
-    if (escribeEnLaApp(c)) await anotarQueVinoDeLaApp(base(c), caso.id);
     const r = await contestarEnCaso(c.env, base(c), quienPregunta(persona), caso, {
       texto: d.texto,
       porCorreo: false,
+      enLaApp: escribeEnLaApp(c),
     });
     await loPideAhi(c, persona, d.texto);
     return c.json({ respuesta: r.texto, caso: r.caso?.numero ?? caso.numero });

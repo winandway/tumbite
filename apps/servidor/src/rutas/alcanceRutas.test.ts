@@ -337,6 +337,7 @@ const LISTAS_DE_NUMEROS = [
   'GET /admin/casos-soporte/:ref/capturas/:adjunto',
   'POST /admin/casos-soporte/:ref/paso',
   'POST /admin/casos-soporte/:ref/cerrar',
+  'POST /admin/casos-soporte/:ref/escrito-en-la-app',
   // C-REZAGADOS: los recordatorios de registro son de toda la empresa.
   'GET /admin/camila/recordatorios',
   'PUT /admin/camila/recordatorios',
