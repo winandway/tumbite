@@ -66,3 +66,78 @@ describe('C-ZONA-SE-ABRE-SOLA: la ciudad con repartidor se enciende sola', () =>
     expect(u?.zona_id).toBe(z!.id);
   });
 });
+
+/**
+ * C-CARRO-EEUU (26 dic 2026): en Estados Unidos llevar pasajeros se regula por estado. Una ciudad que
+ * se abre sola no hereda Carro de la ciudad vecina, aunque esa lo tenga encendido y con tarifa.
+ */
+describe('C-CARRO-EEUU: una ciudad automática de Estados Unidos no hereda pasajeros', () => {
+  // La vecina se abre por la ruta real del panel, con su tarifa escrita (sitio de pruebas).
+  async function vecinaConCarro(m: ReturnType<typeof mundo>, id: string) {
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    const r = await m.llamar(
+      'POST',
+      '/datos/admin/viajes/ciudades',
+      {
+        servicio: 'carro',
+        zona: {
+          id,
+          nombre: 'Ciudad vecina de ejemplo',
+          lat: 42.4,
+          lng: -83.4,
+          radioKm: 12,
+          zonaHoraria: 'America/New_York',
+        },
+        tarifa: { base: 300, porKm: 84, porMinuto: 28, minimo: 900 },
+        motivo: 'Ciudad vecina con Carro',
+      },
+      admin.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+  }
+  async function conductorEn(m: ReturnType<typeof mundo>, pais: string, ciudad: string) {
+    const rep = await m.cuenta('repartidor', 'Conductor ' + ciudad);
+    await m.DB.prepare(
+      "UPDATE usuarios SET lugar_pais = ?, lugar_ciudad = ?, lugar_estado = 'EJ', lugar_lat = 41.5, lugar_lng = -81.7, zona_id = NULL WHERE id = ?",
+    )
+      .bind(pais, ciudad, rep.id)
+      .run();
+  }
+  const carroEn = async (m: ReturnType<typeof mundo>, ciudad: string) => {
+    const z = await m.DB.prepare('SELECT id FROM zonas WHERE lower(nombre) = ?')
+      .bind(ciudad.toLowerCase())
+      .first<{ id: string }>();
+    expect(z, 'la ciudad se creó').toBeTruthy();
+    const estado = await m.DB.prepare(
+      "SELECT estado FROM servicios_zona WHERE servicio_id = 'carro' AND zona_id = ?",
+    )
+      .bind(z!.id)
+      .first<{ estado: string }>();
+    const tarifas = await m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM tarifas_viaje WHERE servicio_id = 'carro' AND zona_id = ?",
+    )
+      .bind(z!.id)
+      .first<{ n: number }>();
+    return { estado: estado?.estado, tarifas: Number(tarifas?.n) };
+  };
+
+  it('en Estados Unidos la ciudad nueva nace sin Carro encendido y sin su tarifa', async () => {
+    const m = mundo({}, { host: 'staging.tumbite.com' });
+    await vecinaConCarro(m, 'US-EJ-VECINA');
+    await conductorEn(m, 'US', 'Otra Ciudad de Ejemplo');
+    await abrirZonasDeConductores(m.DB);
+    const c = await carroEn(m, 'Otra Ciudad de Ejemplo');
+    expect(c.estado).not.toBe('disponible');
+    expect(c.tarifas).toBe(0);
+  });
+
+  it('en Venezuela sigue heredando Carro de la ciudad vecina, como antes', async () => {
+    const m = mundo({}, { host: 'staging.tumbite.com' });
+    await vecinaConCarro(m, 'VE-EJ-VECINA');
+    await conductorEn(m, 'VE', 'Pueblo de Ejemplo');
+    await abrirZonasDeConductores(m.DB);
+    const c = await carroEn(m, 'Pueblo de Ejemplo');
+    expect(c.estado).toBe('disponible');
+    expect(c.tarifas).toBe(1);
+  });
+});

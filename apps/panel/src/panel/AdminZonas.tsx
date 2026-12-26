@@ -37,6 +37,8 @@ type Zona = {
   repartidores: number;
   enEspera: number;
   fotoPuertaObligatoria: boolean;
+  /** C-ZONA-IDIOMA: el idioma principal de la ciudad. */
+  idioma?: 'en' | 'es';
   responsableNombre?: string;
   responsableTelefono?: string;
   /** C-PANICO-ANTES-DE-ACTIVAR: la zona de la que se copió el responsable (vacío = el propio). */
@@ -70,6 +72,10 @@ const T = {
     apagada: 'Apagada',
     activar: 'Activar',
     apagar: 'Apagar',
+    idiomaZona: 'Idioma de la ciudad',
+    idiomaZonaAyuda: 'En este idioma le escribimos a la gente de esta ciudad.',
+    espanol: 'Español',
+    ingles: 'Inglés',
     fotoPuerta: 'Foto de la puerta obligatoria para pedir',
     fotoPuertaAyuda:
       'Apagado: el cliente decide si la sube. Encendido: sin la primera foto no puede pedir a domicilio en esta zona.',
@@ -109,6 +115,10 @@ const T = {
     apagada: 'Off',
     activar: 'Turn on',
     apagar: 'Turn off',
+    idiomaZona: 'City language',
+    idiomaZonaAyuda: 'We write to the people of this city in this language.',
+    espanol: 'Spanish',
+    ingles: 'English',
     fotoPuerta: 'Door photo required to order',
     fotoPuertaAyuda:
       'Off: the customer chooses whether to add it. On: without the first photo they cannot order delivery in this zone.',
@@ -221,6 +231,17 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
     } catch (e) {
       setError({ mensaje: e instanceof ErrorApi ? e.message : String(e) });
     }
+  }
+
+  // C-ZONA-IDIOMA: se guarda al elegir; si falla, la lista vuelve a lo que dice el servidor.
+  async function cambiarIdioma(z: Zona, nuevo: string) {
+    setError(null);
+    try {
+      await pedir('PATCH', `/datos/admin/zonas/${z.id}`, { idioma: nuevo });
+    } catch (e) {
+      setError({ mensaje: e instanceof ErrorApi ? e.message : String(e) });
+    }
+    await cargar();
   }
 
   async function guardar(e: React.FormEvent) {
@@ -338,6 +359,19 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
                 <strong>{t.fotoPuerta}</strong>
               </span>
               <span>{t.fotoPuertaAyuda}</span>
+            </label>
+            <label className="lista-texto" style={{ flexBasis: '100%' }}>
+              <strong>{t.idiomaZona}</strong>
+              <select
+                value={z.idioma ?? 'es'}
+                onChange={(e) => void cambiarIdioma(z, e.target.value)}
+                data-testid={`zona-idioma-${z.id}`}
+                style={{ maxWidth: 220 }}
+              >
+                <option value="es">{t.espanol}</option>
+                <option value="en">{t.ingles}</option>
+              </select>
+              <span>{t.idiomaZonaAyuda}</span>
             </label>
             {z.activa ? (
               <PasarEspera
