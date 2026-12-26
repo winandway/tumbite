@@ -364,6 +364,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/casos-soporte/:ref/paso': 'tickets.responder',
   'POST /admin/casos-soporte/:ref/cerrar': 'tickets.responder',
   'POST /admin/casos-soporte/:ref/escrito-en-la-app': 'tickets.responder',
+  // C-CAMILA-ESCUCHA: los contadores de audios, su evidencia y la corrección de una transcripción.
+  'GET /admin/camila/percepcion': 'tickets.ver',
+  'GET /admin/camila/percepcion/audios': 'tickets.ver',
+  'POST /admin/camila/percepcion/audios/:id/correccion': 'tickets.plantillas',
   'GET /admin/camila/problemas': 'tickets.ver',
   'POST /admin/camila/problemas/analizar': 'tickets.configurar',
   'PUT /admin/camila/problemas/interruptor': 'tickets.configurar',

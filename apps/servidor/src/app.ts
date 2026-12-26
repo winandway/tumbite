@@ -199,6 +199,7 @@ import { saludRegalos } from './regalosDivoox';
 import { detalleSaldoClientes, saludSaldoClientes } from './saldoCliente';
 import { camila } from './rutas/camila';
 import { camilaFallos } from './rutas/camilaFallos';
+import { camilaPercepcion } from './rutas/camilaPercepcion';
 import { casosSoporte } from './rutas/casosSoporte';
 import { saludCamila } from './camila/salud';
 import { saludEsperaPuntos } from './esperaPuntos';
@@ -1580,6 +1581,7 @@ app.route('/datos/avisos-web', rutasAvisosWeb);
 app.route('/datos', gerente);
 app.route('/datos', camila);
 app.route('/datos', camilaFallos);
+app.route('/datos', camilaPercepcion);
 // C-CASOS-SOPORTE: los casos de soporte de las gerencias (puerta de sesiones, superadmin y «Mis casos»).
 app.route('/datos', casosSoporte);
 app.route('/datos', catalogo);

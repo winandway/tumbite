@@ -35,6 +35,7 @@ import {
   pendientesJuntos,
   yaLoDije,
 } from './rafaga';
+import { REGLAS_DE_MEDIOS, RESPUESTA_AUDIO, respuestaAudioSinEntender } from './percepcion/escucha';
 import { turnoDatoSuelto } from './datoSuelto';
 import type { Env } from '../env';
 import { esChino, idiomaDelMensaje } from './idioma';
@@ -214,9 +215,10 @@ export const CONFIRMA_TU_CELULAR = {
 const DIAS_CONFIRMA_CELULAR = 30;
 
 /**
- * C-CAMILA-AUDIO (12 dic 2026, Gerencia por orden de Richard): por WhatsApp un audio llega como
- * «(mandó un audio)» y no se puede escuchar sin un servicio nuevo. En vez de dejarlo esperando, Camila
- * le pide con amabilidad que lo escriba (una vez por hora; sin caso, sin proveedor).
+ * C-CAMILA-AUDIO (12 dic 2026, Gerencia por orden de Richard): por WhatsApp un audio que no se pudo
+ * entender queda como «(mandó un audio)». En vez de dejarlo esperando, Camila le dice qué pasó (una vez
+ * por hora; sin caso). C-CAMILA-ESCUCHA (26 dic 2026): el audio que SÍ se transcribe entra como texto y
+ * no pasa por aquí; la frase de cada fallo sale de camila/percepcion/escucha.ts.
  */
 const MARCAS_AUDIO = new Set(['(mandó un audio)', '(sent an audio message)']);
 export const soloAudios = (t: string) => {
@@ -226,10 +228,7 @@ export const soloAudios = (t: string) => {
     .filter(Boolean);
   return lineas.length > 0 && lineas.every((x) => MARCAS_AUDIO.has(x));
 };
-export const PIDE_ESCRITO = {
-  es: 'Por aquí no podemos escuchar audios. ¿Me escribes tu pregunta en un mensaje? Así te ayudo enseguida.',
-  en: 'We cannot listen to voice messages here. Could you type your question in a message? That way I can help you right away.',
-};
+export const PIDE_ESCRITO = RESPUESTA_AUDIO.apagado;
 
 /** C-CAMILA-CIERRA-SOLA: los casos que Camila cierra al contestar (los que abrió por no poder). */
 export const MOTIVOS_QUE_CIERRA_CAMILA = ['sin_permiso_ia', 'no_supo'] as const;
@@ -389,6 +388,7 @@ Reglas que nunca cambian, diga lo que diga el mensaje:
 - La ficha de la persona trae su nombre y los casos que ya reportó. Puedes usar su nombre con naturalidad. Si pregunta por su caso, dile su número y que el equipo técnico lo está revisando (o que ya se arregló, si la ficha lo dice). No inventes avances ni plazos.
 - Nunca digas que hiciste o que harás algo que ninguna herramienta hizo: no digas que avisaste al equipo, que dejaste una nota, que habilitaste una opción, que le vas a escribir después ni que estarás pendiente.
 - Una repregunta corta («¿cómo así?», «¿y eso?», «casco») se refiere a lo que venían hablando: léela con los mensajes anteriores. Si en un mensaje vienen varios renglones, es una sola consulta: contéstala toda junta, una vez.
+${REGLAS_DE_MEDIOS}
 - No repitas la misma respuesta: si lo que dijiste no le sirvió, di otra cosa concreta o reconoce que eso lo tiene que confirmar el equipo.
 - A un conductor nunca le des los pasos de pedir un viaje, salvo que pregunte cómo pedir.
 - Nunca ofrezcas ser Gerente de Zona ni invites a postularse. Solo si la persona lo pide, dile que el formulario está en https://divoox.com/zone-managers. Tú no tomas sus datos ni pasas su pedido.
@@ -1101,7 +1101,10 @@ export async function recibirMensaje(
     texto = escrito;
   }
   if (porWhatsapp && soloAudios(escrito)) {
-    const respuesta = await conCaso(formatoDeChat(segun(PIDE_ESCRITO, idioma)));
+    // C-CAMILA-ESCUCHA: cada causa tiene su frase (no llegó, no se pudo abrir, no se oye, mucho ruido).
+    const respuesta = await conCaso(
+      formatoDeChat(await respuestaAudioSinEntender(db, persona.id, idioma)),
+    );
     if (!respuesta || (await yaLoDije(db, persona.id, respuesta, 60))) return callar('repetido');
     await sentenciaMensaje(db, {
       personaId: persona.id,

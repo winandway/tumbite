@@ -4099,6 +4099,27 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "tipo",
     "media_id"
   ],
+  "camila_medios": [
+    "id",
+    "persona_id",
+    "canal",
+    "tipo",
+    "media_id",
+    "estado",
+    "detalle",
+    "mime",
+    "bytes",
+    "duracion_ms",
+    "idioma",
+    "texto",
+    "dudosos",
+    "motor",
+    "microdolares",
+    "correccion",
+    "corregido_por",
+    "corregido_en",
+    "creado_en"
+  ],
   "camila_casos": [
     "id",
     "persona_id",

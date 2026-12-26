@@ -6312,6 +6312,33 @@ CREATE TABLE IF NOT EXISTS soporte_medios_wa (
   media_id TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS camila_mensajes_hilo ON camila_mensajes(persona_id, creado_en);
+-- C-CAMILA-ESCUCHA (26 dic 2026): cada audio (y después cada foto, video o documento) que Camila recibe
+-- deja UNA fila con lo que pasó: si llegó, si se bajó, si se transcribió y qué se entendió. El archivo no
+-- se guarda; `texto` es lo transcrito o leído (el mismo mensaje del hilo). De aquí cuenta el panel.
+CREATE TABLE IF NOT EXISTS camila_medios (
+  id TEXT PRIMARY KEY,
+  persona_id TEXT NOT NULL,
+  canal TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK(tipo IN ('audio','image','video','document')),
+  media_id TEXT,
+  estado TEXT NOT NULL,
+  detalle TEXT,
+  mime TEXT,
+  bytes INTEGER,
+  duracion_ms INTEGER,
+  idioma TEXT,
+  texto TEXT,
+  dudosos INTEGER NOT NULL DEFAULT 0,
+  motor TEXT,
+  microdolares INTEGER NOT NULL DEFAULT 0,
+  -- La transcripción corregida por una persona del equipo (para medir y aprender de los errores).
+  correccion TEXT,
+  corregido_por TEXT,
+  corregido_en TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS camila_medios_dia ON camila_medios(creado_en);
+CREATE INDEX IF NOT EXISTS camila_medios_persona ON camila_medios(persona_id, creado_en);
 CREATE TABLE IF NOT EXISTS camila_casos (
   id TEXT PRIMARY KEY,
   persona_id TEXT NOT NULL,

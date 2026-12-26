@@ -11,6 +11,8 @@ import { turnoDeFoto } from './camila/formulario';
 import { formatoDeChat } from './camila/formatoChat';
 import { bajarMediaWhatsapp } from './whatsappMedia';
 import { recibirMensaje } from './camila/cerebro';
+import { escucharAudio } from './camila/percepcion/escucha';
+import { mirarImagen } from './camila/percepcion/vista';
 import { pideSinIa } from './camila/atencionPersonas';
 import { atenderPedidoSinIa, pedidoPasadoElTope } from './camila/pedidoSinIa';
 import { esRespuestaAutomatica, soloEmojis } from './camila/frecuentes';
@@ -37,7 +39,8 @@ import {
  *   (C-CAMILA-IA-SIN-PREGUNTAR: también a quien dijo que no en una app o en la web), dentro de su tope
  *   de gasto. Su respuesta sale por WhatsApp como mensaje de sesión, solo dentro de la ventana de
  *   24 horas (camila/canales.ts). El equipo responde desde el panel, con la misma ventana.
- * - Foto, audio, video o documento: se anota «mandó una foto», etc. el equipo autorizado puede abrirlo bajo demanda.
+ * - Audio: se baja y se transcribe (C-CAMILA-ESCUCHA, camila/percepcion/escucha.ts); lo que dijo es su
+ *   mensaje. Foto, video o documento: se anota «mandó una foto», etc.; el equipo autorizado puede abrirlo.
  * - «BAJA», «STOP», «no más»: baja de los avisos de registro (rezagados_bajas, la misma baja del
  *   correo; el WhatsApp «te falta» la respeta). Se le confirma por el mismo canal, sin IA.
  * - Idempotente por el id del mensaje de Meta (whatsapp_entrantes): un reintento no duplica nada.
@@ -455,7 +458,16 @@ async function uno(env: Env, db: D1Database, m: MensajeMeta): Promise<ResultadoE
       tipo === 'audio' || tipo === 'video' || tipo === 'image' || tipo === 'document'
         ? m[tipo]?.id
         : undefined;
-    await recibirMensaje(env, db, persona, 'whatsapp', texto, {
+    // C-CAMILA-ESCUCHA: la nota de voz se baja y se transcribe; lo que dijo entra al hilo como su
+    // mensaje (y se junta con sus otros textos). Si no se pudo, queda la marca y Camila le dice por qué.
+    const oido = tipo === 'audio' ? await escucharAudio(env, db, persona, idArchivo) : null;
+    // C-CAMILA-VISTA: la foto de soporte se baja y se lee; lo que se ve entra al hilo junto con su pie.
+    // Si en el pie pidió que no se usen sus datos con IA, la foto no sale a ningún modelo.
+    const visto =
+      tipo === 'image' && !pideSinIa(texto)
+        ? await mirarImagen(env, db, persona, idArchivo, m.image?.caption ?? '')
+        : null;
+    await recibirMensaje(env, db, persona, 'whatsapp', oido?.texto ?? visto?.texto ?? texto, {
       medioWa:
         tipo && idArchivo && /^[A-Za-z0-9_-]{1,80}$/.test(idArchivo)
           ? { tipo, id: idArchivo }

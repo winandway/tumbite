@@ -35,6 +35,13 @@ export const esquemaEnv = z.object({
     .string()
     .regex(/^\d{1,5}$/)
     .optional(),
+  /**
+   * C-CAMILA-ESCUCHA: qué motor pasa los audios a texto (una entrada de la lista cerrada
+   * MOTORES_ESCUCHA) y su llave prepago. Sin los dos, los audios se reciben y se miden, pero no se
+   * transcriben. Encenderlo es una decisión de Richard.
+   */
+  CAMILA_ESCUCHA_MOTOR: z.string().max(40).optional(),
+  CAMILA_ESCUCHA_LLAVE: z.string().min(20).optional(),
   CAMILA_FALLOS_TOKEN: z.string().min(40).optional(),
   /** C-CASOS-SOPORTE: el token con el que las sesiones de trabajo abren, anotan y cierran casos de soporte. */
   CASOS_SOPORTE_TOKEN: z.string().min(40).optional(),

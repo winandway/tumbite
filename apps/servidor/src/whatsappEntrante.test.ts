@@ -188,7 +188,7 @@ describe('C-WHATSAPP-ENTRANTE', () => {
     expect(h).toContain('👍');
     expect(h).toContain('0, -2.5');
   });
-  it('FOTO o AUDIO: se anota qué mandó, sin descargar nada', async () => {
+  it('FOTO o AUDIO que no se pudo abrir: se anota qué mandó', async () => {
     const s = await escenario();
     const salidas = simularMeta();
     await s.entra([
@@ -198,7 +198,7 @@ describe('C-WHATSAPP-ENTRANTE', () => {
     const textos = (await s.hilo()).filter((x) => x.autor === 'persona').map((x) => x.texto);
     expect(textos).toEqual(['(mandó una foto)', '(mandó un audio)']);
     expect(await s.contar('soporte_medios_wa')).toBe(2);
-    // Ninguna llamada para bajar el archivo (solo el aviso fijo que sale una vez).
+    // La foto no se baja; el audio se intenta bajar (C-CAMILA-ESCUCHA) y aquí Meta no lo entrega.
     expect(salidas.every((x) => x.tipo === 'text')).toBe(true);
   });
 
@@ -680,7 +680,9 @@ describe('C-CAMILA-CONTESTA-TODO: por WhatsApp, con el tope del día alcanzado C
     expect((await casos(s)).results.map((c) => c.estado)).toEqual(['abierto']);
   });
 
-  it('C-CAMILA-AUDIO: un audio recibe el pedido de escribirlo, una vez, sin caso', async () => {
+  // C-CAMILA-ESCUCHA (26 dic 2026): el audio ahora se baja y se transcribe (camila/percepcion). Aquí Meta
+  // no entrega el archivo: Camila dice que no lo pudo abrir, una vez, sin caso.
+  it('C-CAMILA-AUDIO: un audio que no se pudo abrir recibe su aviso, una vez, sin caso', async () => {
     const s = await escenario();
     const { salidas } = conLlamadas();
     await s.entra([
@@ -690,7 +692,7 @@ describe('C-CAMILA-CONTESTA-TODO: por WhatsApp, con el tope del día alcanzado C
       { id: 'wamid.a2', type: 'audio', audio: { id: 'm-2', mime_type: 'audio/ogg' } },
     ]);
     expect(salidas).toHaveLength(1);
-    expect(salidas[0]!.texto).toMatch(/escribes tu pregunta/);
+    expect(salidas[0]!.texto).toMatch(/no lo pude abrir/);
     expect((await casos(s)).results).toHaveLength(0);
   });
 
