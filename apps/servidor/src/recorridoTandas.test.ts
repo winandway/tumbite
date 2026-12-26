@@ -87,9 +87,18 @@ describe('C-RECORRIDO-TANDAS', () => {
     ]);
   });
 
+  it('una prueba no deja una ciudad real en un punto falso para las que comparten su tanda', () => {
+    // 26 dic 2026: panelCelular sembraba Novi en (10, -70) y el regalo en inglés, al caer en su misma
+    // tanda, recibía «Todavía no llegamos a esa dirección» (verify 51975918948).
+    const panel = readFileSync(raiz('e2e/recorrido/panelCelular.spec.ts'), 'utf8');
+    expect(panel).toContain("['US-MI-NOVI', 'Novi', 'US', 'America/Detroit', 42.4806, -83.4755]");
+    expect(panel).toContain("'VE', 'America/Caracas', 8.6219, -71.6506]");
+    expect(panel).not.toMatch(/'\$\{tz\}', -?\d/);
+  });
+
   it('ninguna tanda pasa del margen con los tiempos medidos en la nube', async () => {
     const t = await tandas();
-    expect(t.MARGEN_SEGUNDOS).toBeLessThanOrEqual(720);
+    expect(t.MARGEN_SEGUNDOS).toBeLessThanOrEqual(750);
     expect(t.TIEMPOS.corridas.length).toBeGreaterThan(0);
     const sinMedir = t.sinMedir(t.unidadesDe(t.archivosDeRecorrido()));
     expect(

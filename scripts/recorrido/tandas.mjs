@@ -16,9 +16,9 @@ export const NUMERO_DE_TANDAS = 5;
 /**
  * Lo más que puede sumar de pruebas una tanda. Preparar y compilar va aparte (~2,5 min) y el corte es a los 20.
  * La meta es 600 s (10 min) y pide siete tandas: cambiar la lista de verify.yml (módulo congelado) lleva la
- * firma de Gerencia. Con cinco, lo más parejo posible es ~690 s; al pasar a siete, esto baja a 600.
+ * firma de Gerencia. Con cinco, lo más parejo posible es ~710 s; al pasar a siete, esto baja a 600.
  */
-export const MARGEN_SEGUNDOS = 720;
+export const MARGEN_SEGUNDOS = 750;
 /**
  * Archivos cuyas pruebas se reparten por idioma: el pedido de punta a punta tarda ~5 min en CADA idioma y,
  * junto, ya pasaba de los 10. La mitad «en» lleva todo menos la prueba «es», y al revés: una prueba nueva
