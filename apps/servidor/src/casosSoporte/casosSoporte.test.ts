@@ -949,6 +949,42 @@ describe('C-CASOS-SOPORTE-CAPTURAS: la captura que manda la gerencia se guarda c
     );
     expect(imagen.status).toBe(404);
   });
+
+  it('al borrarse la cuenta de la gerencia que mandó la captura, se borra aunque el caso no tenga afectado; el texto se queda', async () => {
+    const e = await escenario();
+    const g = await e.gerente('Ana Gerente');
+    e.enviados.length = 0;
+    const r = await e.abrir(g.codigo);
+    expect(r.datos.caso.afectado_id ?? null).toBeNull();
+    await e.llega({
+      de: e.enviados[0]?.para,
+      para: e.enviados[0]?.responderA,
+      texto: 'Aquí va la captura de lo que pasó.',
+      adjuntos: [{ nombre: 'pantalla.png', tipo: 'image/png', base64: PNG }],
+    });
+    const antes = (await e.puerta('GET', '/casos/C-1')).datos.adjuntos as { id: string }[];
+    expect(antes).toHaveLength(1);
+    const almacen = (e.m.e.m.extra as unknown as Env).BUCKET as R2Bucket;
+    const clave = await e.m.DB.prepare('SELECT clave FROM casos_soporte_adjuntos WHERE id = ?')
+      .bind(antes[0]?.id)
+      .first<{ clave: string }>();
+    expect(await almacen.head(clave?.clave ?? '')).not.toBeNull();
+    const { borrarCuenta } = await import('../borrarCuenta');
+    const cuenta = await e.m.DB.prepare('SELECT correo FROM usuarios WHERE id = ?')
+      .bind(g.usuarioId)
+      .first<{ correo: string }>();
+    await borrarCuenta(
+      e.m.e.m.extra as unknown as Env,
+      e.m.DB,
+      { id: g.usuarioId, correo: cuenta?.correo ?? '' },
+      { saldoAceptado: true },
+    );
+    // Ni la fila ni el archivo; el caso y lo que se escribió siguen ahí.
+    const despues = (await e.puerta('GET', '/casos/C-1')).datos;
+    expect(despues.adjuntos).toEqual([]);
+    expect(await almacen.head(clave?.clave ?? '')).toBeNull();
+    expect(JSON.stringify(despues)).toContain('Aquí va la captura de lo que pasó.');
+  });
 });
 
 describe('C-CASOS-SOPORTE-DOS-CAPAS: la nota interna nunca le llega a quien pidió el caso', () => {

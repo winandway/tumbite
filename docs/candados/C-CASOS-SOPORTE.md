@@ -57,3 +57,4 @@
   - Los topes de la entrada por correo (`entrada.ts`) no se quitan ni se suben sin el dueño del módulo de Camila: sin ellos un contestador automático gasta el cupo de correo.
   - Una captura solo se sirve comprobando que es de ESE caso y con sesión; nunca con enlace público.
   - Sin `CASOS_SOPORTE_TOKEN` la puerta queda cerrada para todos; nunca abierta.
+- **Capturas que no quedan para siempre (decisión de Gerencia, 25 dic 2026).** Una captura de un caso se borra, fila y archivo, cuando borra su cuenta la afectada O la gerencia que pidió el caso y la mandó, lo que pase primero (`borrarCuenta.ts`, con `PERSONAS_DE_CUENTA` de `casosSoporte/codigos.ts`). El texto del caso se conserva sin la imagen. Pruebas: «al borrarse la cuenta afectada…» y «al borrarse la cuenta de la gerencia que mandó la captura…», las dos miran la fila y el archivo en el almacén (vistas en rojo). La carpeta `casos-soporte/` está clasificada en C-BORRADO-ARCHIVOS como «se borra por filas».

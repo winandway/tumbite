@@ -331,6 +331,15 @@ export async function esCorreoSinConfirmar(
   return Boolean(f) && correoCanonico(f?.correo ?? '') === correoCanonico(correo);
 }
 
+/** Los cargos de gerencia que tiene una cuenta, cada uno con su código de soporte («VAL-2»). */
+export const PERSONAS_DE_CUENTA = `
+  SELECT p.id FROM soporte_personas p WHERE
+    (p.cargo = 'gerente_zona' AND p.ref_id IN (SELECT id FROM gerentes_zona WHERE usuario_id = ?1))
+    OR (p.cargo = 'fleet_partner' AND p.ref_id IN (SELECT id FROM socios_flota WHERE usuario_id = ?1))
+    OR (p.cargo = 'gerente_operaciones' AND p.ref_id IN (
+      SELECT o.id FROM gerentes_operaciones o JOIN ${CUENTA_DE_OPERACIONES}
+       WHERE u.id = ?1))`;
+
 export type ContactoSoporte = {
   nombre: string;
   correo: string | null;

@@ -5,6 +5,7 @@ import { PREFIJO_CAPTURA as PREFIJO_CAPTURA_RECARGA } from './recargasPagoMovil'
 import { borrarCarpeta } from './archivosPorBorrar';
 import { borrarPuertasDeUsuario } from './rutas/fotoPuerta';
 import { ErrorDatos } from './validar';
+import { PERSONAS_DE_CUENTA } from './casosSoporte/codigos';
 import { capturasDeCamila, sentenciasBorrarDeCamila } from './camila/memoria';
 import { liberarSaldoViaje, saldoLibroCliente, sentenciasCierreSaldo } from './saldoCliente';
 import { vencerLotes } from './saldoLotes';
@@ -222,13 +223,17 @@ export async function borrarCuenta(
   // Primero los archivos y después las filas: si el almacén falla, el borrado se corta aquí y las
   // claves siguen en la base para reintentar (nunca queda una captura sin fila que la apunte).
   if (env.BUCKET && capturasCamila.length) await env.BUCKET.delete(capturasCamila);
-  // C-CASOS-SOPORTE-CAPTURAS: las capturas de los casos donde esta cuenta fue la afectada (suelen ser
-  // sus comprobantes de pago) se borran con ella: primero los archivos, después las filas.
+  // C-CASOS-SOPORTE-CAPTURAS: una captura de un caso se borra cuando borra su cuenta la afectada
+  // (suelen ser sus comprobantes de pago) O la gerencia que pidió el caso y la mandó, lo que pase
+  // primero. Ninguna queda para siempre; el texto del caso se conserva sin la imagen. Primero los
+  // archivos, después las filas.
+  const CASOS_CON_SUS_CAPTURAS = `SELECT c.id FROM casos_soporte c
+    WHERE c.afectado_id = ?1 OR c.persona_id IN (${PERSONAS_DE_CUENTA})`;
   const capturasCasos = (
     await db
       .prepare(
-        `SELECT a.clave FROM casos_soporte_adjuntos a JOIN casos_soporte c ON c.id = a.caso_id
-          WHERE c.afectado_id = ? LIMIT 2000`,
+        `SELECT a.clave FROM casos_soporte_adjuntos a
+          WHERE a.caso_id IN (${CASOS_CON_SUS_CAPTURAS}) LIMIT 2000`,
       )
       .bind(u.id)
       .all<{ clave: string }>()
@@ -239,10 +244,7 @@ export async function borrarCuenta(
   }
   if (capturasCasos.length)
     await db
-      .prepare(
-        `DELETE FROM casos_soporte_adjuntos
-          WHERE caso_id IN (SELECT id FROM casos_soporte WHERE afectado_id = ?)`,
-      )
+      .prepare(`DELETE FROM casos_soporte_adjuntos WHERE caso_id IN (${CASOS_CON_SUS_CAPTURAS})`)
       .bind(u.id)
       .run();
   // C-SALDO-CLIENTE (I4): el saldo se cierra a cero con su movimiento propio y, si había prepago real,
