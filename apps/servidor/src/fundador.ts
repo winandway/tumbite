@@ -1,5 +1,5 @@
 import { NOMBRE_PROMO_FUNDADOR, TEXTOS_PROMO_FUNDADOR } from '@tumbite/compartido';
-import { COBRO_RECHAZADO } from './cobroRetenido';
+import { SIN_COBRO_RECHAZADO } from './cobroRetenido';
 import type { Env } from './env';
 import { notificar } from './notificaciones';
 import type { RegaloAplicado } from './regalosDivoox';
@@ -274,7 +274,7 @@ async function elegible(
               EXISTS (SELECT 1 FROM operaciones o WHERE o.cliente_id = u.id AND o.tipo_operacion = 'viaje_pasajero'
                         AND o.estado_general = 'terminada'
                         -- El viaje que el equipo rechazó no se hizo: no le quita su invitación.
-                        AND NOT ${COBRO_RECHAZADO('o.id')}) AS ya_viajo,
+                        AND ${SIN_COBRO_RECHAZADO('o.id')}) AS ya_viajo,
               EXISTS (SELECT 1 FROM fundador_viajes v WHERE v.cliente_id = u.id AND v.estado <> 'liberado') AS ya_invitado
          FROM usuarios u WHERE u.id = ?`,
     )
