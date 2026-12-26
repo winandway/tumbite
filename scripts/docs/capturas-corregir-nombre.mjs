@@ -30,13 +30,11 @@ const CORREO_EQUIPO = process.env.CORREO_EQUIPO ?? 'demo.soporte@ejemplo.com';
 for (const d of [CAPTURAS_PRIVADAS, ORIGINALES_PRIVADAS]) mkdirSync(d, { recursive: true });
 
 const sello = Date.now().toString(36);
-let ip = 0;
 async function api(metodo, ruta, cuerpo, token, tipo = 'application/json') {
   const r = await fetch(`${URL_PRUEBAS}${ruta}`, {
     method: metodo,
     headers: {
       'content-type': tipo,
-      'cf-connecting-ip': `10.97.${Math.floor(++ip / 250)}.${ip % 250}`,
       ...(token ? { authorization: `Bearer ${token}` } : {}),
     },
     body:
@@ -67,7 +65,7 @@ const EJEMPLOS = {
     mal: 'Mike Jonhson',
     bien: 'Mike Johnson',
     zona: 'US-MI-NOVI',
-    telefono: `+1248${String(Date.now()).slice(-7)}`,
+    telefono: `+1248555${String(Date.now()).slice(-4)}`,
     motivo: 'Two letters swapped: their document says Johnson',
     boton: 'Fix name',
     campo: 'First and last name',
