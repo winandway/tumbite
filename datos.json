@@ -1,7 +1,7 @@
 {
-  "actualizado": "2026-12-26T06:13:51Z",
+  "actualizado": "2026-12-26T06:59:02Z",
   "version": "3e6bf90",
-  "ahora": "Compilando Divoox para Android con el mapa del pasajero; tres ramas esperan la nube para el próximo tren (privacidad del mapa web, mapa del enlace compartido y botón de la versión de Driver).",
+  "ahora": "Cupón de comida del Gerente en segunda revisión, con el manual de Comercios; van juntos en el próximo tren. Compilando Divoox para Android con el mapa del pasajero.",
   "proximo": "Visto bueno del revisor al mapa del pasajero, entregarlo al tren y compilar Divoox para Android. Poner el mapa de Google en iPhone apenas esté la llave. Mapa en el enlace compartido del viaje y guía de Docs cuando salga el papel del módulo de la web. Leer los cortes de ubicación por marca de teléfono con la versión nueva.",
   "esperando": [
     {
@@ -682,6 +682,16 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Cupón de comida del Gerente: corregido tras la revisión, en segunda pasada",
+      "texto": "El Gerente de Zona anota los combos que le compró a un comercio de su ciudad y saca un cupón por combo, con su tique para WhatsApp o para imprimir. La primera revisión lo devolvió con fallos que tocaban dinero y ya están corregidos, cada uno con su prueba: no se compran combos a un comercio que todavía no puede recibir pagos, el cupón vence al final del día en la ciudad, un lote no queda a medias y la misma captura no respalda dos compras. Todavía no está publicado: falta el visto bueno de la segunda revisión y el tren."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Cada zona elige sus formas de pago, y la ciudad real ya no se confunde con la de pruebas",
+      "texto": "Publicado y comprobado en vivo. Desde la pantalla de Zonas del panel se decide qué formas de pago acepta cada zona, por ejemplo solo efectivo. Además, una cuenta real que esté en una ciudad donde también hay una zona de pruebas entra siempre a la zona real; las cuentas de prueba y la de revisión de las tiendas siguen en la suya. Con esto queda lista la base para abrir Novi con Carro y Comida. Falta crear la zona real de Novi en el panel, que lo hace Gerencia."
+    },
     {
       "fecha": "2026-12-26",
       "titulo": "El recibo de viaje ya está en vivo",
