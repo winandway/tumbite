@@ -183,6 +183,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-AVISO-ACTUALIZAR: la última versión de cada app en la tienda y la mínima que sirve.
   'GET /admin/versiones-app': 'config.ver',
   'PUT /admin/versiones-app': 'config.editar',
+  // C-MINIMA-CON-AVISO: «Volver al automático» (le devuelve la versión mínima al reloj).
+  'POST /admin/versiones-app/automatico': 'config.editar',
+  // C-ACTUALIZAR-COMO-LOS-GRANDES: quitar la marca de «Crítica» sin cambiar ninguna versión.
+  'POST /admin/versiones-app/quitar-critica': 'config.editar',
   // C-ANUNCIOS-CON-TOPE: el interruptor de los anuncios internos (Configuración).
   'GET /admin/anuncios-internos': 'config.ver',
   'PUT /admin/anuncios-internos/:id': 'config.editar',
@@ -343,6 +347,19 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/camila/aprendizaje/:id/aprobar': 'tickets.plantillas',
   'POST /admin/camila/aprendizaje/:id/rechazar': 'tickets.plantillas',
   // C-CAMILA-PROBLEMAS: problemas repetidos y sus soluciones aprobadas.
+  // C-CASOS-SOPORTE: los casos de soporte de las gerencias.
+  'GET /admin/casos-soporte': 'tickets.ver',
+  'POST /admin/casos-soporte': 'tickets.responder',
+  'GET /admin/casos-soporte/personas': 'tickets.ver',
+  'PUT /admin/casos-soporte/personas/:codigo/correo': 'tickets.responder',
+  'GET /admin/casos-soporte/buscar': 'tickets.ver',
+  'GET /admin/casos-soporte/soluciones': 'tickets.ver',
+  'POST /admin/casos-soporte/soluciones/:id': 'tickets.plantillas',
+  'GET /admin/casos-soporte/de/:usuario': 'tickets.ver',
+  'GET /admin/casos-soporte/:ref': 'tickets.ver',
+  'GET /admin/casos-soporte/:ref/capturas/:adjunto': 'tickets.ver',
+  'POST /admin/casos-soporte/:ref/paso': 'tickets.responder',
+  'POST /admin/casos-soporte/:ref/cerrar': 'tickets.responder',
   'GET /admin/camila/problemas': 'tickets.ver',
   'POST /admin/camila/problemas/analizar': 'tickets.configurar',
   'PUT /admin/camila/problemas/interruptor': 'tickets.configurar',
@@ -1067,6 +1084,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/viajes/ajustes': CONFIG,
   'GET /admin/versiones-app': CONFIG,
   'PUT /admin/versiones-app': CONFIG,
+  'POST /admin/versiones-app/automatico': CONFIG,
+  'POST /admin/versiones-app/quitar-critica': CONFIG,
   'GET /admin/anuncios-internos': CONFIG,
   'PUT /admin/anuncios-internos/:id': CONFIG,
   'GET /admin/estados-pausa': CONFIG,
@@ -1259,6 +1278,19 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/camila/ajustes': CONSULTA,
   'PUT /admin/camila/ajustes': CONSULTA,
   'PUT /admin/camila/aprendizaje/modo': CONSULTA,
+  // C-CASOS-SOPORTE
+  'GET /admin/casos-soporte': CONSULTA,
+  'POST /admin/casos-soporte': CONSULTA,
+  'GET /admin/casos-soporte/personas': CONSULTA,
+  'PUT /admin/casos-soporte/personas/:codigo/correo': CONSULTA,
+  'GET /admin/casos-soporte/buscar': CONSULTA,
+  'GET /admin/casos-soporte/soluciones': CONSULTA,
+  'POST /admin/casos-soporte/soluciones/:id': CONSULTA,
+  'GET /admin/casos-soporte/de/:usuario': CONSULTA,
+  'GET /admin/casos-soporte/:ref': CONSULTA,
+  'GET /admin/casos-soporte/:ref/capturas/:adjunto': CONSULTA,
+  'POST /admin/casos-soporte/:ref/paso': CONSULTA,
+  'POST /admin/casos-soporte/:ref/cerrar': CONSULTA,
   // C-CAMILA-PROBLEMAS
   'GET /admin/camila/problemas': CONSULTA,
   'POST /admin/camila/problemas/analizar': CONSULTA,

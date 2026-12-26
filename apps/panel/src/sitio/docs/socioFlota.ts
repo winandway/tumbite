@@ -71,7 +71,7 @@ const ES: Guia = {
     'Comparte el QR o el enlace con los conductores que quieras sumar.',
     'Cuando se registren, los ves en «Fleet Partner» con su vehículo y su estado.',
   ],
-  nota: 'Si alguien se registró sin tu código, puede escribirlo después en Divoox Driver, en «Mi equipo e invitaciones».',
+  nota: 'Si un conductor se registró sin tu código, puede escribirlo después en Divoox Driver, en «Mi equipo e invitaciones». Si tú también manejas, tu propio código no te sirve para entrar a tu flota: escríbele al equipo de Divoox y te agregamos. En tu lista sales marcado con «Tú», y lo que ganas como Fleet Partner sale de lo que manejan los conductores de tu flota, no de tus propios viajes.',
 };
 
 const EN: Guia = {
@@ -121,7 +121,7 @@ const EN: Guia = {
     'Share the QR or the link with the drivers you want to bring on.',
     'When they sign up, you see them in “Fleet Partner” with their vehicle and status.',
   ],
-  nota: 'If someone signed up without your code, they can add it later in Divoox Driver, under “My team and invitations.”',
+  nota: 'If a driver signed up without your code, they can add it later in Divoox Driver, under “My team and invitations.” If you drive too, your own code won’t add you to your fleet: message the Divoox team and we’ll add you. You show up in your list marked “You,” and what you earn as a Fleet Partner comes from what the drivers in your fleet drive, not from your own trips.',
 };
 
 export const GUIAS_SOCIO_FLOTA: Record<Idioma, Guia> = { es: ES, en: EN };

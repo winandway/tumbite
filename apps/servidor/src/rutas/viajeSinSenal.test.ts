@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { huellaCodigo } from '@tumbite/compartido';
+import { MARCA_CARGO_SIN_PRUEBA, huellaCodigo } from '@tumbite/compartido';
 import { mundo } from '../pruebas/ayuda';
 import { conductorDeMoto } from '../pruebas/conductorMoto';
 import { olvidarPaisesDePuntos } from '../destinoEnElPais';
@@ -282,6 +282,14 @@ describe(
         .first<{ cargo_estado: string | null; cargo_motivo: string | null }>();
       expect(cargo?.cargo_estado).toBe('revision');
       expect(cargo?.cargo_motivo).toBe('no_se_presento');
+      // C-CREDITO-SOLO-GRAVES: queda anotado con su propio tipo (hoy aviso: no apaga el crédito).
+      const alerta = await e.m.DB.prepare(
+        'SELECT tipo, detalle FROM alertas_regalo WHERE operacion_id = ? AND detalle LIKE ?',
+      )
+        .bind(e.id, '%No se presentó%')
+        .first<{ tipo: string; detalle: string }>();
+      expect(alerta?.tipo).toBe('cargo_sin_prueba');
+      expect(alerta?.detalle).toContain(MARCA_CARGO_SIN_PRUEBA);
     });
 
     it('terminar guardado sin conexión usa la lectura del destino y no vuelve con una pregunta', async () => {

@@ -7,6 +7,7 @@ import { SuperPedido, SuperPedidos } from './SuperPedido';
 import { SuperCliente, SuperRepartidor, SuperRestaurante } from './SuperFichas';
 import { SuperTickets } from './Superadmin';
 import { SuperKyc } from './SuperKyc';
+import { SuperCasos } from './Casos';
 import { SuperFinanzas } from './SuperFinanzas';
 import { FichaEmpresaFlex } from './SuperEmpresasFlex';
 import { SuperEquipo } from './SuperEquipo';
@@ -33,6 +34,7 @@ const COMPONENTE: Record<(typeof PREFIJOS_FICHA)[number], unknown> = {
   drivers: SuperRepartidor,
   restaurants: SuperRestaurante,
   tickets: SuperTickets,
+  cases: SuperCasos,
   verifications: SuperKyc,
   flexfinance: SuperFinanzas,
   'flex-businesses': FichaEmpresaFlex,

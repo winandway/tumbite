@@ -589,4 +589,222 @@ describe('C-FLOTA-REGIMEN: las decisiones de Richard del 16 dic 2026', () => {
     const r = await e.m.llamar('GET', '/datos/socio-flota/mi-flota', undefined, dueno.token);
     expect(r.estado).toBe(200);
   });
+
+  // C-FLOTA-DUENO-MANEJA (26 dic 2026): el dueño que maneja en su propia flota.
+  it('el dueño que maneja en su flota no cobra el 3 % sobre sus propios viajes; sobre los de los demás, sí', async () => {
+    const e = await escenario();
+    await desde(e, '2026-12-18 04:00:00');
+    const dueno = await duenoDe(e, 'Luis Dueño');
+    const otro = await e.conductor('Otro Conductor');
+    for (const c of [dueno, otro]) {
+      expect((await e.agregar(c.id)).estado).toBe(201);
+      await altaEn(e, c.id, '2026-12-14 12:00:00');
+      await e.libro(c.id, -1_500, 'reserva_viaje:car', '2026-12-20 15:00:00');
+    }
+    await e.interruptor(true);
+    // «Mi flota» le anuncia solo el 3 % de los demás (300 de 1.500: 200 de ganancia y 100 de publicidad).
+    const vista = await e.m.llamar('GET', '/datos/socio-flota/mi-flota', undefined, dueno.token);
+    expect(vista.datos.resumen.total).toBe(2);
+    await relojFlota(null, e.m.DB, VIERNES_25);
+    // Los dos pagan su corte el sábado 26.
+    for (const c of [dueno, otro])
+      await e.libro(c.id, 1_500, 'recarga_agente', '2026-12-26 15:00:00');
+    const jueves = new Date('2026-12-31T16:00:00Z');
+    await relojFlota(null, e.m.DB, jueves);
+    await relojFlota(null, e.m.DB, jueves);
+    const pagos = await e.m.DB.prepare(
+      "SELECT monto FROM libro WHERE cuenta_id = ? AND concepto = 'participacion_flota'",
+    )
+      .bind(dueno.id)
+      .all<{ monto: number }>();
+    expect(pagos.results).toEqual([{ monto: 300 }]);
+    // Su propio corte queda cerrado sin pago: no se queda pendiente para otro jueves ni otra cuenta.
+    const suyo = await e.m.DB.prepare(
+      "SELECT participacion_en FROM flota_cortes WHERE conductor_id = ? AND tipo = 'corte'",
+    )
+      .bind(dueno.id)
+      .first<{ participacion_en: string | null }>();
+    expect(suyo?.participacion_en).toBeTruthy();
+  });
+
+  it('si el equipo cambia la cuenta unida después del corte, la cuenta nueva no cobra el 3 % del viaje del dueño anterior', async () => {
+    const e = await escenario();
+    await desde(e, '2026-12-18 04:00:00');
+    const dueno = await duenoDe(e, 'Luis Dueño');
+    await e.agregar(dueno.id);
+    await altaEn(e, dueno.id, '2026-12-14 12:00:00');
+    await e.libro(dueno.id, -1_500, 'reserva_viaje:car', '2026-12-20 15:00:00');
+    await e.interruptor(true);
+    await relojFlota(null, e.m.DB, VIERNES_25);
+    await e.libro(dueno.id, 1_500, 'recarga_agente', '2026-12-26 15:00:00');
+    // Antes del jueves, el equipo une otra cuenta al Fleet Partner.
+    const otra = await e.conductor('Cuenta Nueva');
+    await e.m.DB.prepare('UPDATE socios_flota SET usuario_id = ? WHERE id = ?')
+      .bind(otra.id, e.socio.id)
+      .run();
+    await relojFlota(null, e.m.DB, new Date('2026-12-31T16:00:00Z'));
+    const pagos = await e.m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM libro WHERE concepto = 'participacion_flota'",
+    ).first<{ n: number }>();
+    expect(pagos?.n).toBe(0);
+  });
+
+  it('el dueño que ya maneja en su flota y escribe su código no recibe un error: ya está dentro', async () => {
+    const e = await escenario();
+    const dueno = await duenoDe(e, 'Luis Dueño');
+    await e.agregar(dueno.id);
+    const r = await e.m.llamar(
+      'POST',
+      '/datos/repartidor/invitacion',
+      { codigo: e.socio.codigo },
+      dueno.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBeLessThan(300);
+  });
+
+  it('«Mi flota» no le promete el 3 % de lo que él mismo trabajó', async () => {
+    const e = await escenario();
+    const dueno = await duenoDe(e, 'Luis Dueño');
+    const otro = await e.conductor('Otro Conductor');
+    await e.agregar(dueno.id);
+    await e.agregar(otro.id);
+    await e.libro(dueno.id, -3_000, 'reserva_viaje:car');
+    await e.libro(otro.id, -1_500, 'reserva_viaje:car');
+    await e.interruptor(true);
+    const r = await e.m.llamar('GET', '/datos/socio-flota/mi-flota', undefined, dueno.token);
+    expect(r.estado).toBe(200);
+    // Solo lo del otro: 2 % y 1 % de un viaje con 15 USD de comisión.
+    expect(r.datos.participacion).toEqual({ ganancia: 200, publicidad: 100 });
+    // Lo que debe la flota sí lo cuenta entero, con él dentro.
+    expect(r.datos.resumen.deuda).toBe(4_500);
+  });
+
+  it('el dueño que no paga su corte queda en pausa como cualquiera, y el 3 % de los demás no la levanta', async () => {
+    const e = await escenario();
+    await desde(e, '2026-12-18 04:00:00');
+    const dueno = await duenoDe(e, 'Luis Dueño');
+    const otro = await e.conductor('Otro Conductor');
+    for (const c of [dueno, otro]) {
+      await e.agregar(c.id);
+      await altaEn(e, c.id, '2026-12-14 12:00:00');
+      await e.libro(c.id, -1_500, 'reserva_viaje:car', '2026-12-20 15:00:00');
+    }
+    await e.interruptor(true);
+    await relojFlota(null, e.m.DB, VIERNES_25);
+    expect(await limiteCredito(e.m.DB, dueno.id)).toBe(0);
+    await e.libro(otro.id, 1_500, 'recarga_agente', '2026-12-26 15:00:00');
+    await relojFlota(null, e.m.DB, new Date('2026-12-31T16:00:00Z'));
+    // Le entraron 3 USD por el otro, pero su corte sigue sin pagar: sigue en pausa.
+    expect(await limiteCredito(e.m.DB, dueno.id)).toBe(0);
+  });
+});
+
+/** El dueño de la flota del escenario: una cuenta de conductor unida al Fleet Partner. */
+async function duenoDe(e: Awaited<ReturnType<typeof escenario>>, nombre: string) {
+  const dueno = await e.conductor(nombre);
+  await e.m.DB.prepare('UPDATE socios_flota SET usuario_id = ? WHERE id = ?')
+    .bind(dueno.id, e.socio.id)
+    .run();
+  return dueno;
+}
+
+describe('C-FLOTA-DUENO-MANEJA: el dueño de una flota puede manejar dentro de ella', () => {
+  it('el equipo lo agrega desde el superadmin y su saldo propio no se mueve', async () => {
+    const e = await escenario();
+    const dueno = await duenoDe(e, 'Luis Dueño');
+    await e.libro(dueno.id, 1_003, 'recarga_agente');
+    const r = await e.agregar(dueno.id);
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    expect(r.datos).toMatchObject({ promoBorrado: 0, saldoPropio: 1_003 });
+    expect(await e.saldo(dueno.id)).toBe(1_003);
+    const asiento = await e.m.DB.prepare(
+      "SELECT 1 FROM libro WHERE cuenta_id = ? AND concepto = 'paso_flota'",
+    )
+      .bind(dueno.id)
+      .first();
+    expect(asiento).toBeNull();
+    const alta = await e.m.DB.prepare(
+      "SELECT via, autor_id, saldo_propio FROM flota_altas WHERE usuario_id = ? AND accion = 'alta'",
+    )
+      .bind(dueno.id)
+      .first<Record<string, unknown>>();
+    expect(alta).toEqual({ via: 'admin', autor_id: e.admin.id, saldo_propio: 1_003 });
+    // Trabaja sin recargar, con el tope de siempre.
+    expect(await limiteCredito(e.m.DB, dueno.id)).toBe(5_000);
+    // Y se ve a sí mismo en «Mi flota», una sola vez.
+    const vista = await e.m.llamar('GET', '/datos/socio-flota/mi-flota', undefined, dueno.token);
+    expect(vista.datos.conductores).toMatchObject([{ id: dueno.id, tu: true }]);
+  });
+
+  it('si además tenía regalo, solo se le borra el regalo', async () => {
+    const e = await escenario();
+    const dueno = await duenoDe(e, 'Luis Dueño');
+    await e.libro(dueno.id, 500, 'carga_regalo_nuevo');
+    await e.libro(dueno.id, 1_003, 'recarga_agente');
+    const r = await e.agregar(dueno.id);
+    expect(r.datos).toMatchObject({ promoBorrado: 500, saldoPropio: 1_003 });
+    expect(await e.saldo(dueno.id)).toBe(1_003);
+  });
+
+  it('con su propio código, desde Driver, no entra: se lo pide al equipo', async () => {
+    const e = await escenario();
+    const dueno = await duenoDe(e, 'Luis Dueño');
+    const r = await e.m.llamar(
+      'POST',
+      '/datos/repartidor/invitacion',
+      { codigo: e.socio.codigo },
+      dueno.token,
+    );
+    expect(r.estado).toBe(409);
+    // El mundo de pruebas contesta en inglés: el mensaje tiene su traducción y manda al equipo.
+    expect(r.datos.error).toBe(
+      'You can’t join your own fleet with your code. Message the Divoox team and they’ll add you.',
+    );
+    const f = await e.m.DB.prepare('SELECT 1 FROM flota_socio WHERE usuario_id = ?')
+      .bind(dueno.id)
+      .first();
+    expect(f).toBeNull();
+    expect(await limiteCredito(e.m.DB, dueno.id)).toBe(0);
+  });
+
+  it('el dueño de una flota que ya maneja en otra no se mueve', async () => {
+    const e = await escenario();
+    const dueno = await duenoDe(e, 'Luis Dueño');
+    const otra = await e.m.llamar(
+      'POST',
+      '/datos/admin/socios-flota',
+      { nombre: 'Otra Flota', zonaId: CIUDAD },
+      e.admin.token,
+    );
+    const otraId = (otra.datos.socio as { id: string }).id;
+    expect(
+      (
+        await e.m.llamar(
+          'POST',
+          `/datos/admin/socios-flota/${otraId}/conductores`,
+          { usuarioId: dueno.id },
+          e.admin.token,
+        )
+      ).estado,
+    ).toBe(201);
+    const r = await e.agregar(dueno.id);
+    expect(r.estado).toBe(409);
+    expect(r.datos.error).toContain('Otra Flota');
+  });
+
+  it('al quitarlo de conductor sigue siendo el dueño y sigue viendo «Mi flota»', async () => {
+    const e = await escenario();
+    const dueno = await duenoDe(e, 'Luis Dueño');
+    await e.agregar(dueno.id);
+    const q = await e.m.llamar(
+      'DELETE',
+      `/datos/admin/socios-flota/${e.socio.id}/conductores/${dueno.id}`,
+      { motivo: 'Dejó de manejar' },
+      e.admin.token,
+    );
+    expect(q.estado, JSON.stringify(q.datos)).toBeLessThan(300);
+    const vista = await e.m.llamar('GET', '/datos/socio-flota/mi-flota', undefined, dueno.token);
+    expect(vista.estado).toBe(200);
+    expect(vista.datos.resumen.total).toBe(0);
+  });
 });

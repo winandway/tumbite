@@ -233,11 +233,14 @@ export function ProveedorAvisosEnVivo({
     const sinSonido = () => setPideToque(true);
     const toque = () => setPideToque(false);
     window.addEventListener(EVENTO_SIN_SONIDO, sinSonido);
-    window.addEventListener('pointerdown', toque, { passive: true });
+    // C-TOQUE-NO-SE-PIERDE (26 dic 2026): la franja ocupa lugar arriba de la página. Se quita con el
+    // toque COMPLETO («click»), nunca al apoyar el dedo: si desaparece entre apoyar y soltar, todo sube
+    // bajo el dedo y el botón que la persona tocó no recibe el toque («toco Cargar y no pasa nada»).
+    window.addEventListener('click', toque, { passive: true });
     window.addEventListener('keydown', toque);
     return () => {
       window.removeEventListener(EVENTO_SIN_SONIDO, sinSonido);
-      window.removeEventListener('pointerdown', toque);
+      window.removeEventListener('click', toque);
       window.removeEventListener('keydown', toque);
     };
   }, [activo]);
@@ -251,10 +254,12 @@ export function ProveedorAvisosEnVivo({
       if (el?.closest?.('[data-testid="alarma-revisar"]')) return;
       callar.current();
     };
-    window.addEventListener('pointerdown', visto, { passive: true });
+    // C-TOQUE-NO-SE-PIERDE: con el toque completo, por lo mismo que la franja de arriba. El botón
+    // tocado ya recibió su clic cuando la franja se va.
+    window.addEventListener('click', visto, { passive: true });
     window.addEventListener('keydown', visto);
     return () => {
-      window.removeEventListener('pointerdown', visto);
+      window.removeEventListener('click', visto);
       window.removeEventListener('keydown', visto);
     };
   }, [alarma]);

@@ -34,3 +34,5 @@ Una Driver por debajo de la mínima no se conecta ni recibe nada nuevo. Termina 
   - Una versión desconocida nunca frena a nadie.
   - `APP_VERSION_MINIMA` sigue cortando toda la API: es la emergencia, no el camino normal.
   - La zona de desconexiones (C-SENAL-NO-DESCONECTA) no se toca.
+
+**Cambiado el 26 dic 2026 (C-ACTUALIZAR-COMO-LOS-GRANDES).** Ya no vale «una Driver por debajo de la mínima no recibe nada nuevo»: eso es solo para la mínima CRÍTICA. La de rutina se exige al conectarse estando desconectado y sin trabajo; un conectado sigue recibiendo ofertas.

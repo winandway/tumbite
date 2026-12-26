@@ -1,3 +1,4 @@
+import { RUTA_MARCO_MAPA } from '@tumbite/compartido/src/marcoMapa';
 import { vigenciaPortada } from './vigenciaPortada';
 import { bonoClientesPublico } from './promocionesPanel';
 import { CUENTA_EN_OTRA_BASE, MENSAJE_CUENTA_EN_OTRA_BASE } from './dineroDeLaCuenta';
@@ -197,6 +198,7 @@ import { saludRegalos } from './regalosDivoox';
 import { detalleSaldoClientes, saludSaldoClientes } from './saldoCliente';
 import { camila } from './rutas/camila';
 import { camilaFallos } from './rutas/camilaFallos';
+import { casosSoporte } from './rutas/casosSoporte';
 import { saludCamila } from './camila/salud';
 import { saludEsperaPuntos } from './esperaPuntos';
 import { oneRutas, usarRaizOne } from './one/rutas';
@@ -543,6 +545,7 @@ export const RUTAS_PRIVADAS = [
   // contrato (C-CONTRATO-FIRMA). La lista vive en seguridad.ts.
   ...RUTAS_CON_ENLACE_SECRETO,
   ...PAGINAS_CON_CODIGO_EN_LA_CONSULTA,
+  RUTA_MARCO_MAPA, // C-MAPA-EN-MARCO: el marco del mapa no es una página para buscadores
   '/panel',
   '/agent',
   '/manager',
@@ -1576,6 +1579,8 @@ app.route('/datos/avisos-web', rutasAvisosWeb);
 app.route('/datos', gerente);
 app.route('/datos', camila);
 app.route('/datos', camilaFallos);
+// C-CASOS-SOPORTE: los casos de soporte de las gerencias (puerta de sesiones, superadmin y «Mis casos»).
+app.route('/datos', casosSoporte);
 app.route('/datos', catalogo);
 app.route('/datos', dinero);
 app.route('/datos', diagnostico);
