@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   TEXTOS_AVISO_VERSION,
   decidirAviso,
+  horaDelCorte,
   modoObligatorio,
+  situacionSegunSesion,
   trabajoEnCursoSegunSesion,
   versionMayor,
   versionMenor,
@@ -112,5 +114,48 @@ describe('C-VERSION-SOLA · trabajo en curso según la sesión (Divoox y Merchan
     await expect(
       trabajoEnCursoSegunSesion({ cargando: false, conUsuario: true }, servidor),
     ).resolves.toBe(true);
+  });
+});
+
+describe('C-ACTUALIZAR-COMO-LOS-GRANDES · la pantalla que no se cierra es solo de quien no trabaja', () => {
+  const esperando = { trabajando: false, conectado: true };
+  it('conectado esperando un viaje: tarjeta, nunca pantalla completa', () => {
+    expect(modoObligatorio(esperando)).toBe('tarjeta');
+  });
+  it('con un viaje, un pedido o una oferta sonando: nada que bloquee, ni con la crítica', () => {
+    expect(modoObligatorio({ trabajando: true, conectado: true })).toBe('al-terminar');
+    expect(modoObligatorio({ trabajando: true, conectado: false }, true)).toBe('al-terminar');
+  });
+  it('desconectado y sin trabajo: ahí sí, la pantalla', () => {
+    expect(modoObligatorio({ trabajando: false, conectado: false })).toBe('bloquear');
+  });
+  it('recién terminado (cobro y calificación): nada que bloquee, ni con la crítica', () => {
+    const cobrando = { trabajando: false, conectado: false, recienTermino: true };
+    expect(modoObligatorio(cobrando)).toBe('al-terminar');
+    expect(modoObligatorio({ ...cobrando, conectado: true }, true)).toBe('al-terminar');
+  });
+  it('desconectado hace un rato: sigue en su turno, ve la tarjeta; con la crítica, la pantalla', () => {
+    const vuelve = { trabajando: false, conectado: false, enTurno: true };
+    expect(modoObligatorio(vuelve)).toBe('tarjeta');
+    expect(modoObligatorio(vuelve, true)).toBe('bloquear');
+  });
+  it('la situación llega entera desde el servidor', async () => {
+    const s = { trabajando: false, conectado: false, recienTermino: true, enTurno: true };
+    const sesion = { cargando: false, conUsuario: true };
+    await expect(situacionSegunSesion(sesion, async () => s)).resolves.toEqual(s);
+  });
+  it('la crítica alcanza también al conectado que no lleva nada', () => {
+    expect(modoObligatorio(esperando, true)).toBe('bloquear');
+  });
+  it('la tarjeta dice desde qué hora será necesaria, en la hora del teléfono', () => {
+    const local = new Date(2026, 11, 26, 15, 5);
+    const desde = local.toISOString().slice(0, 19).replace('T', ' ');
+    const antes = local.getTime() - 3_600_000;
+    expect(horaDelCorte(desde, 'es', antes)).toBe('3:05 p. m.');
+    expect(horaDelCorte(desde, 'en', antes)).toBe('3:05 PM');
+    expect(horaDelCorte(desde, 'es', local.getTime() + 1)).toBeNull(); // el plazo ya pasó
+    expect(horaDelCorte('basura', 'es', antes)).toBeNull();
+    const media = new Date(2026, 11, 27, 0, 0);
+    expect(horaDelCorte(media.toISOString(), 'en', antes)).toBe('12:00 AM');
   });
 });

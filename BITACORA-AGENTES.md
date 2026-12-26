@@ -1,6 +1,8 @@
 2026-12-25 · revisor de calidad · tercera pasada de fase-credito-avisos, solo 0f3a415a86b · ok (APROBADO) · 0f3a415a86b
 2026-12-25 · revisor de calidad · segunda pasada de fase-credito-avisos · DEVUELTO (la nota no se reintentaba en el arranque rápido; reofrecido escondido tras un aviso); corregido en 0f3a415a86b · falló · c63540763e6
 2026-12-25 · revisor de calidad · revisé 4382b2d0f5c (C-CREDITO-SOLO-GRAVES) · DEVUELTO: textos falsos sobre regalo en revisión y sobre quién sale en la tabla; corregido en c63540763e6 · falló · 4382b2d0f5c
+2026-12-26 · desarrollador · C-ACTUALIZAR-COMO-LOS-GRANDES, segunda vuelta: el cobro no se tapa, volver en el mismo turno no es la puerta, la crítica vale en Flex y el panel no marca ni quita la crítica sin confirmar (todos los países) · ok en pruebas; falta teléfono real y visto bueno de calidad · rama fase-actualizar-como-los-grandes-26dic
+2026-12-26 · desarrollador · C-ACTUALIZAR-COMO-LOS-GRANDES: la mínima de rutina solo se exige al conectarse, crítica a mano, tarjeta con descarga dentro de Driver y panel con a cuántos toca (todos los países) · ok en pruebas; falta teléfono real y visto bueno de calidad · rama fase-actualizar-como-los-grandes-26dic
 2026-12-25 · revisor de calidad · revisé fase-recibo-viaje-25dic tras mezclar main y copiar las citas de Richard: APROBADO; 12758 pruebas verdes y 2 omitidas, typecheck, lint y módulos congelados en verde · ok · dffde6af807
 2026-12-26 · revisor de calidad · fase-pase-un-uso-26dic con visto bueno, según el reporte de su sesión · ok · 72dafb4e077 · tren 14
 2026-12-26 · revisor-calidad · código y pie también en la respuesta de Camila por correo, revisado hasta aa3057b3a27 · APROBADO, nada frena · sin commit

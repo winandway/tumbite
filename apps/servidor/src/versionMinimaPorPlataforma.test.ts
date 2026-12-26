@@ -22,7 +22,7 @@ const ANDROID_VIEJO = 'repartidor/0.1.103 android';
 const ANDROID_AL_DIA = 'repartidor/0.1.116 android';
 const SIN_PLATAFORMA = 'repartidor/0.1.103';
 
-async function escenario(extra: Record<string, unknown> = {}) {
+async function escenario(extra: Record<string, unknown> = {}, critica = false) {
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (String(url).includes('exp.host')) {
       const n = (JSON.parse(String(init?.body)) as unknown[]).length;
@@ -36,7 +36,7 @@ async function escenario(extra: Record<string, unknown> = {}) {
   await m.llamar(
     'PUT',
     '/datos/admin/versiones-app',
-    { app: 'repartidor', ultima: '0.1.116', minima: '0.1.115' },
+    { app: 'repartidor', ultima: '0.1.116', minima: '0.1.115', critica, confirmar: true },
     admin.token,
   );
   const telefono = (id: string, version: string, plataforma: string) =>
@@ -100,6 +100,7 @@ describe('C-VERSION-MINIMA-POR-PLATAFORMA · el mínimo de Android no corta al i
     const c = await conductorDeMoto(m, ORIGEN, 'US-FL-MIAMI', 'carro');
     expect((await conectar(c.token, IPHONE)).estado).toBe(200);
     await m.llamar('POST', '/datos/repartidor/conectar', { conectado: false }, c.token);
+    await m.DB.prepare("UPDATE historial_conexion SET en = datetime('now', '-1 day')").run();
     const viejo = await conectar(c.token, ANDROID_VIEJO);
     expect(viejo.estado).toBe(426);
     expect(JSON.stringify(viejo.datos)).toContain('Google Play');
@@ -110,6 +111,9 @@ describe('C-VERSION-MINIMA-POR-PLATAFORMA · el mínimo de Android no corta al i
   it('un iPhone con su propio mínimo se corta, y el mensaje dice App Store o TestFlight, nunca Google Play', async () => {
     const { m, conectar } = await escenario({ APP_VERSION_MINIMA: 'repartidor@ios=0.1.70' });
     const c = await conductorDeMoto(m, ORIGEN, 'US-FL-MIAMI', 'carro');
+    // C-ACTUALIZAR-COMO-LOS-GRANDES: se exige en la puerta, a quien viene desconectado.
+    await m.llamar('POST', '/datos/repartidor/conectar', { conectado: false }, c.token);
+    await m.DB.prepare("UPDATE historial_conexion SET en = datetime('now', '-1 day')").run();
     const es = await conectar(c.token, IPHONE);
     expect(es.estado).toBe(426);
     expect(JSON.stringify(es.datos)).toContain('App Store o TestFlight');
@@ -119,6 +123,7 @@ describe('C-VERSION-MINIMA-POR-PLATAFORMA · el mínimo de Android no corta al i
     expect(JSON.stringify(en.datos)).not.toContain('Google Play');
     // Y el Android con ese ajuste solo de iPhone: la mínima de Configuración lo sigue cortando.
     await m.llamar('POST', '/datos/repartidor/conectar', { conectado: false }, c.token);
+    await m.DB.prepare("UPDATE historial_conexion SET en = datetime('now', '-1 day')").run();
     expect((await conectar(c.token, ANDROID_VIEJO)).estado).toBe(426);
   });
 
@@ -138,7 +143,7 @@ describe('C-VERSION-MINIMA-POR-PLATAFORMA · el mínimo de Android no corta al i
   });
 
   it('el despacho: el teléfono iPhone no cuenta como viejo; el Android viejo sí; con uno al día no se frena', async () => {
-    const { m, telefono, env } = await escenario();
+    const { m, telefono, env } = await escenario({}, true); // crítica
     const iphone = await conductorDeMoto(m, ORIGEN, 'US-FL-MIAMI', 'carro');
     const viejo = await conductorDeMoto(m, ORIGEN, 'US-FL-MIAMI', 'carro');
     const mixto = await conductorDeMoto(m, ORIGEN, 'US-FL-MIAMI', 'carro');

@@ -1,3 +1,4 @@
+import { exigirAppSinCritica } from '../appVieja';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { distanciaKm } from '@tumbite/compartido';
@@ -315,6 +316,7 @@ flexBloquesAbiertos.post('/conductor/bloques/:rutaId/tomar', async (c) => {
       };
     if (b.estado !== 'abierto')
       throw new ErrorDatos('Otro conductor tomó este bloque.', undefined, 409);
+    await exigirAppSinCritica(db, c.env, c.req.header('x-tumbite-app'));
     const p = await perfilConductor(db, u.id);
     if (!p?.moto_id)
       throw new ErrorDatos(
