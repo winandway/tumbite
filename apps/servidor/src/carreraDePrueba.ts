@@ -58,7 +58,7 @@ export const CLAVE_TURNO_AUTOMATICA = 'carrera_prueba_turno';
 /** El turno de ese momento («AAAA-MM-DDTHH:25» o «:40», UTC), o null si no es su hora. */
 export function turnoAutomatica(ahora: Date): string | null {
   const m = ahora.getUTCMinutes();
-  const inicio = INICIOS_TURNO.find((i) => m >= i && m < i + MINUTOS_POR_TURNO);
+  const inicio = INICIOS_TURNO.find((i) => m === i);
   return inicio === undefined ? null : `${ahora.toISOString().slice(0, 14)}${inicio}`;
 }
 /** A cuántos se les pide la regla única de «puede trabajar» por vuelta (es la lectura cara). */
@@ -299,8 +299,7 @@ export async function mandarCarreraDePrueba(
                              AND t.creada_en > datetime('now', ?11) AND COALESCE(t.aviso_estado, '') <> 'abandonada')
           AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion x WHERE x.conductor_id = ?5)
           AND NOT EXISTS (SELECT 1 FROM ofertas_operacion o WHERE o.conductor_id = ?5
-                             AND o.estado = 'ofrecida' AND o.expira_en > datetime('now'))
-          AND NOT EXISTS (SELECT 1 FROM ofertas f WHERE f.repartidor_id = ?5 AND f.estado = 'ofrecida')`,
+                             AND o.estado = 'ofrecida' AND o.expira_en > datetime('now'))`,
     )
     .bind(
       prueba,

@@ -977,8 +977,7 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
       respuesta: 'aceptada',
       idioma: idiomaDeLaPeticion((n) => c.req.header(n)),
     });
-    if (fin)
-      return c.json({ error: fin.bien ? '' : fin.texto, mensaje: fin.texto, prueba: true }, 409);
+    if (fin) return c.json({ error: fin.texto, mensaje: fin.texto, prueba: true }, 409);
     if (await responderPrueba(base(c), id, u.id, 'aceptada'))
       return c.json({ ok: true, prueba: true });
     throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
