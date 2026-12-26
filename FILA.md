@@ -11,6 +11,7 @@
 
 ## La fila
 
+- [ ] [para: desarrollador] Camiones como avisos clasificados (Venezuela, visible desde cualquier país): construir según `docs/investigaciones-rea/2026-12-26-camiones-clasificados.md`, secciones 5 y 6, apagado tras su interruptor. Motivo: orden de Richard con ficha lista.
 - [ ] [para: revisor-calidad] Octava vuelta de `fase-camila-sin-permiso-26dic` (C-CAMILA-SOPORTE-SIN-PERMISO, todos los países): los dos bloqueantes de la séptima y el botón «Escrito en la app» de «Casos». Mirar `entradaDeGerente`, `abrirCaso` y `marcarEscritoEnLaApp` en `casosSoporte/casos.ts`, la ruta `escrito-en-la-app` en `rutas/casosSoporte.ts` y `MarcaDeLaApp` en `Casos.tsx`. Los módulos camila y web siguen necesitando firma nueva.
 - [ ] [para: gerencia] (26 dic 2026) El día que C-CAMILA-SOPORTE-SIN-PERMISO entre a producción: superadmin, «Casos», filtro «De «Mis casos», sin marca de la app», y marcar uno por uno. Lo escrito en «Mis casos» desde la app antes del cambio no tiene marca, y hasta marcarlo la frase de la política «de lo escrito dentro de las apps, solo lo que tenga tu permiso» no es cierta para esos casos (límite que señaló el auditor de tiendas).
 - [ ] [para: asesor-startup] (26 dic 2026) Mirar aparte las leyes de datos personales de Perú (29733) y Colombia (1581) sobre el envío de datos al exterior. Las señaló el auditor de tiendas sin dictaminar.
