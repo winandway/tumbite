@@ -549,14 +549,16 @@
       "prioridad": "media",
       "numero": 81,
       "titulo": "Decidir si se devuelve a cinco conductores la deuda descontada en viajes por pago móvil",
-      "para": "Entre el 10 y el 18 de diciembre, en cinco viajes por pago móvil se le descontó al conductor una cancelación anterior del pasajero que él no confirmó haber recibido. En total son 6,24 dólares como máximo. El fallo ya está arreglado en vivo y no vuelve a pasar. Devolver ese dinero es decisión tuya: la lista con cada viaje está en tu carpeta de Entregas y Gerencia te la lleva."
+      "para": "Entre el 10 y el 18 de diciembre, en cinco viajes por pago móvil se le descontó al conductor una cancelación anterior del pasajero que él no confirmó haber recibido. En total son 6,24 dólares como máximo. El fallo ya está arreglado en vivo y no vuelve a pasar. Devolver ese dinero es decisión tuya: la lista con cada viaje está en tu carpeta de Entregas y Gerencia te la lleva.",
+      "destraba": "Cerrar el caso de los cinco conductores: se les devuelve o queda como está."
     },
     {
       "id": "texto-legal-deuda-proximo-viaje",
       "prioridad": "media",
       "numero": 82,
       "titulo": "Decidir si los términos legales dicen que la deuda de una cancelación se suma solo en efectivo",
-      "para": "Los términos dicen que una cancelación sin pagar «se suma a tu próximo viaje». Desde hoy solo se suma en un viaje en efectivo; con tarjeta, pago móvil o Saldo Divoox queda pendiente. La app y la guía pública ya lo dicen así. El texto legal no se tocó porque cambiarlo es decisión tuya."
+      "para": "Los términos dicen que una cancelación sin pagar «se suma a tu próximo viaje». Desde hoy solo se suma en un viaje en efectivo; con tarjeta, pago móvil o Saldo Divoox queda pendiente. La app y la guía pública ya lo dicen así. El texto legal no se tocó porque cambiarlo es decisión tuya.",
+      "destraba": "Que los términos legales digan lo mismo que la app y la guía pública."
     }
   ],
   "terceros": [
