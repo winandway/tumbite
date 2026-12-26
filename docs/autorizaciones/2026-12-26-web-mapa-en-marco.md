@@ -27,7 +27,7 @@ Revertir el commit por el tren: la pieza vuelve a cargar Google en la página (y
 
 ## Respuesta del dueño
 
-Contesta: revisor-calidad (dueño de «web»), 25 dic 2026, sobre 11a735d2793.
+Contesta: revisor-calidad
 
 Qué gana: el código secreto de «confirma dónde recibes» deja de salir hacia Google al abrir el mapa. Cierra una fuga que ya está en producción.
 
@@ -35,4 +35,4 @@ Qué puede romper: marcar el punto arrastrando el mapa, en esa página y en los 
 
 ¿Puede esperar a la 1.0?: No. Es privacidad de quien recibe un paquete, está pasando hoy y el arreglo es acotado. Lo decido como dueño: la regla general citada arriba no es una orden de Richard para romper el congelamiento.
 
-Revisión del cambio: DEVUELTO por una línea. El candado C-MAPA-EN-MARCO dice que el recorrido de Carro vigila la fuga, y esa prueba no está en esta rama. Sin firma hasta corregirlo.
+Contestado el 25 dic 2026 como dueño de «web», sobre 11a735d2793. Revisión del cambio: se devolvió por una línea del candado; corregida en a2aa5eb2513, queda con VISTO BUENO.
