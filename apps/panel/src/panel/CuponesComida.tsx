@@ -351,6 +351,7 @@ export function CuponesComida({ idioma }: { idioma: Idioma }) {
                     {c.estado === 'libre' ? (
                       <span>
                         <a
+                          className="enlace-boton"
                           href={`https://wa.me/?text=${encodeURIComponent(texto(c))}`}
                           target="_blank"
                           rel="noreferrer"
@@ -358,6 +359,7 @@ export function CuponesComida({ idioma }: { idioma: Idioma }) {
                           {t.whatsapp}
                         </a>{' '}
                         <a
+                          className="enlace-boton"
                           href={`mailto:?subject=${encodeURIComponent(t.asunto)}&body=${encodeURIComponent(texto(c))}`}
                         >
                           {t.correo}
