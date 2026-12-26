@@ -26,4 +26,29 @@ Incluye C-RECIBO-UNA-SOLA-PIEZA y C-RECIBO-SOLO-SI-LO-PIDE. Estudio: `docs/inves
   - No darle al conductor el contacto del pasajero. No adjuntar archivos al correo (va el botón al enlace).
   - No cambiar la leyenda sin la respuesta del contador para Venezuela (Progreso 67). No llamarlo «factura».
   - Las cifras de ganancia y de regalo van en verde; el rojo es solo para gastos y deudas.
-- **Lo que sigue:** paso 2, plantilla de WhatsApp de utilidad con tope diario (el canal ya cabe en la tabla); paso 3, impresora térmica Bluetooth en Driver con el interruptor «Tengo impresora» (espera la impresora de prueba, Progreso 68).
+- **Lo que sigue:** paso 3, impresora térmica Bluetooth en Driver con el interruptor «Tengo impresora» (espera la impresora de prueba, Progreso 68).
+
+### Paso 2 · «Por WhatsApp» (26 dic 2026) — todos los países, apagado en todos; Estados Unidos cerrado
+
+- **Qué es:** el pasajero que lo pide recibe el PDF de su recibo por WhatsApp, con la plantilla de utilidad `divoox_recibo_viaje` (español e inglés; el PDF va arriba y el botón abre el recibo). La plantilla está declarada en `apps/servidor/src/whatsappPlantillasAvisos.ts` y sin presentar en Meta: hasta que Meta la apruebe como utilidad, no se ofrece.
+- **Las reglas** (`apps/servidor/src/recibo/reciboWhatsapp.ts` y `apps/servidor/src/rutas/reciboViaje.ts`):
+  - Sale solo si el pasajero lo pidió: en la pregunta, en «Mis viajes» o con la elección recordada.
+  - Nace apagado. Se enciende país por país, con su tope de mensajes al día, en Configuración del superadmin («Recibo de viaje por WhatsApp»; `config`, clave `recibo_whatsapp`, igual en todas las bases por estado). Unos ajustes ilegibles cuentan como apagado.
+  - Donde el perfil del país lleva `reciboPorCorreoSiempre` (Estados Unidos) no se puede encender y, aunque se escriba en la base, no se ofrece.
+  - El destino es el celular confirmado de la propia cuenta, nunca uno que mande la app. Con la baja pedida, o con otro número a medio confirmar, no se ofrece. El prefijo tiene que estar en `WHATSAPP_PREFIJOS` (de fábrica, +1 y +58): para encender otro país hay que sumarlo ahí.
+  - El tope cuenta los recibos del día (UTC, como los demás topes) en los viajes de ese país. Al llegar, la app ofrece solo el correo, sin error.
+  - Un mensaje por viaje: la fila de `recibos_envios` se aparta antes de llamar a Meta. Solo un «no» claro de Meta (4xx con su error) o su aviso de «no entregado» lo dejan «fallido»: no gasta el tope y se puede volver a pedir. Un 5xx, un corte o una respuesta ilegible lo dejan «sin_respuesta»: pudo haber salido, así que cuenta y no se repite.
+  - Tres intentos por recibo como mucho (`INTENTOS_RECIBO_WHATSAPP`, columna `intentos`), contados en la misma instrucción que aparta. Después la ruta contesta que use el correo, sin llamar a Meta y sin dejar más filas.
+  - Con el cobro del viaje en revisión (tarjeta retenida, C-INICIO-IMPOSIBLE-DE-OLVIDAR) el recibo no sale por ningún canal: el WhatsApp no se ofrece (`disponible` en falso, sin pregunta) y `enviarReciboPorWhatsapp` responde `en_revision` antes de apartar, sin llamar a Meta ni gastar tope ni intento. Aprobado el cobro, vuelve a ofrecerse. Prueba: «el cobro en revisión» en `rutas/reciboWhatsapp.test.ts`, vista en rojo quitando cada una de las dos puertas. No quitar ninguna: la ruta de pedir ya corta antes, pero el recibo recordado que sale solo al terminar entra directo por la función.
+  - El aviso de «no entregado» vale solo para el mensaje del intento vigente (columna `referencia`). Meta repite sus avisos: el de un intento viejo no toca uno posterior.
+  - En Configuración, quien no tiene alcance total o permiso para configurar ve los valores en solo lectura (`puedeCambiar`, que lo dice el servidor).
+  - Un fallo nunca rompe la pantalla ni el cierre del viaje: la app ofrece el correo. Si la elección recordada era WhatsApp y ese viaje no salió, vuelve a preguntar.
+  - Cada intento queda en `rezagados_mensajes` (canal `whatsapp_aviso`): de ahí salen el tablero, los gastos y el estado de entrega.
+- **Cómo comprobar (vistas en ROJO):** `npx vitest run apps/servidor/src/rutas/reciboWhatsapp.test.ts apps/cliente/src/viajes/reciboWhatsapp.test.ts apps/panel/src/panel/WhatsappRecibo.test.tsx --coverage.enabled=false`.
+- **Cómo se enciende:** presentar la plantilla en Meta (`node scripts/whatsapp/enviar-avisos-a-meta.mjs --solo divoox_recibo_viaje --enviar`), esperar que las dos queden aprobadas como utilidad y marcar el país en Configuración con su tope.
+- **Qué NO tocar:**
+  - No mandarlo sin que lo pidan, ni aceptar un número en la petición, ni dárselo al conductor.
+  - No encenderlo de fábrica en ningún país ni quitar el tope.
+  - No borrar la marca de un envío «sin_respuesta» para reintentar: podría llegar dos veces.
+  - No cambiar el nombre ni las variables de la plantilla: si cambia el texto, se crea otra con `_v2`. No poner palabras de promoción ni «factura».
+- **Qué falta antes de encender las bases por estado:** el tope del país no es exacto con varias bases. Al ofrecer se suman todas (`contarEnTodas`), pero `apartarReciboWhatsapp` cuenta en la misma instrucción solo la base local: dos estados que aparten a la vez pueden pasarse del tope por unos pocos mensajes. Hoy las bases por estado están apagadas y el tope es exacto. Antes de encenderlas con este recibo activo, la cuenta del día tiene que apartarse en un solo lugar.

@@ -5900,7 +5900,9 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "operacion_id",
     "canal",
     "estado",
-    "creado_en"
+    "creado_en",
+    "intentos",
+    "referencia"
   ],
   "soporte_ciudades": [
     "zona_id",

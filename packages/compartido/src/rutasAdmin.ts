@@ -379,6 +379,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-WHATSAPP-PEDIDOS: avisos de pedidos por WhatsApp (interruptor y tablero).
   'GET /admin/camila/whatsapp-avisos': 'tickets.ver',
   'PUT /admin/camila/whatsapp-avisos': 'tickets.configurar',
+  // C-RECIBO-VIAJE: el recibo por WhatsApp (interruptor y tope por país).
+  'GET /admin/camila/whatsapp-recibo': 'tickets.ver',
+  'PUT /admin/camila/whatsapp-recibo': 'tickets.configurar',
   // 0.5b-2: el llamado a conectarse en las ciudades en rojo.
   'GET /admin/camila/llamado-conectarse': 'tickets.ver',
   'PUT /admin/camila/llamado-conectarse': 'tickets.configurar',
@@ -1322,6 +1325,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/camila/whatsapp': CONFIG,
   'GET /admin/camila/whatsapp-avisos': CONFIG,
   'PUT /admin/camila/whatsapp-avisos': CONFIG,
+  'GET /admin/camila/whatsapp-recibo': CONFIG,
+  'PUT /admin/camila/whatsapp-recibo': CONFIG,
   'GET /admin/camila/llamado-conectarse': CONFIG,
   'PUT /admin/camila/llamado-conectarse': CONFIG,
   'PUT /admin/camila/whatsapp': CONFIG,

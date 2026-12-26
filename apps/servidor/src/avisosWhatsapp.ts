@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Env } from './env';
 import { anotarEntregaAlertas } from './panicoAlertasZona';
 import { nuevoId } from './cripto';
+import { reciboWhatsappNoEntregado } from './recibo/reciboWhatsapp';
 import {
   type NombreAviso,
   type Servicio,
@@ -296,6 +297,8 @@ export async function anotarEstadosAvisos(
       .run();
     // C-PANICO-ALERTAS-ZONA: el WhatsApp de la alerta de pánico también sube (entregado, leído).
     await anotarEntregaAlertas(db, s.id, estado);
+    // C-RECIBO-VIAJE: un recibo que no llegó se puede volver a pedir.
+    if (estado === 'fallido') await reciboWhatsappNoEntregado(db, s.id);
   }
 }
 

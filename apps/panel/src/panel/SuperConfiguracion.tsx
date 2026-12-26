@@ -34,6 +34,7 @@ import { OfertaSegundos } from './OfertaSegundos';
 import { OfertaRadio } from './OfertaRadio';
 import { WhatsappFaltaAjustes } from './WhatsappFalta';
 import { LlamadoConectarse, WhatsappAvisos } from './WhatsappAvisos';
+import { WhatsappRecibo } from './WhatsappRecibo';
 import { AjustesVerificarCelular } from './VerificarCelularPanel';
 import { TabuladorSectores } from './TabuladorSectores';
 import { DivooxOnePanel } from './DivooxOnePanel';
@@ -232,6 +233,8 @@ export function SuperConfiguracion({
       {base && puedeVer('tickets.configurar') ? <WhatsappFaltaAjustes idioma={idioma} /> : null}
       {/* C-WHATSAPP-PEDIDOS: los avisos de pedidos por WhatsApp (tablero, plantillas e interruptores). */}
       {base && puedeVer('tickets.ver') ? <WhatsappAvisos idioma={idioma} /> : null}
+      {/* C-RECIBO-VIAJE: el recibo de viaje por WhatsApp, apagado por país y con su tope del día. */}
+      {base && puedeVer('tickets.ver') ? <WhatsappRecibo idioma={idioma} /> : null}
       {/* 0.5b-2: el llamado a conectarse cuando la ciudad está en rojo. */}
       {base && puedeVer('tickets.ver') ? <LlamadoConectarse idioma={idioma} /> : null}
       {/* C-AVISO-ACTUALIZAR: la última versión de cada app en la tienda y la mínima que sirve. */}

@@ -253,6 +253,8 @@ export const CONFIG_GLOBAL: readonly RegExp[] = [
   /^papeles_vehiculo_obligatorios$/,
   /^promo_carreras$/,
   /^promo_vence_zonas$/,
+  // C-RECIBO-VIAJE: el interruptor y el tope del recibo por WhatsApp valen en todos los estados.
+  /^recibo_whatsapp$/,
   /^regalo_todas_las_cuentas$/,
   /^retiros_activos$/,
   /^rewards_ajustes$/,

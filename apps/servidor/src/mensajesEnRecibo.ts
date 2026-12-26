@@ -13,6 +13,22 @@ export const MENSAJES_EN_RECIBO: [string, string][] = [
     'We couldn’t send the receipt right now. Try again in a moment.',
   ],
   [
+    'No pudimos enviar tu recibo por WhatsApp. Recíbelo por correo o descárgalo en PDF.',
+    'We couldn’t send your receipt on WhatsApp. Get it by email or download the PDF.',
+  ],
+  [
+    'No pudimos confirmar el envío por WhatsApp. Si no te llega, recíbelo por correo o descárgalo en PDF.',
+    'We couldn’t confirm the WhatsApp message. If it doesn’t arrive, get your receipt by email or download the PDF.',
+  ],
+  [
+    'El recibo por WhatsApp no está disponible para tu cuenta ahora.',
+    'Receipts on WhatsApp aren’t available for your account right now.',
+  ],
+  [
+    'En ese país el recibo ya sale siempre por correo: por WhatsApp se queda apagado.',
+    'In that country receipts always go out by email: WhatsApp stays off.',
+  ],
+  [
     'Este viaje no tiene recibo: su pago está en revisión o no se cobró.',
     'This ride has no receipt: its payment is under review or wasn’t charged.',
   ],
