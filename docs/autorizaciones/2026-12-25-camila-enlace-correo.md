@@ -5,7 +5,7 @@ Tipo: normal
 Autor: sesión Cambiar celular (M5), rama fase-enlace-correo-ligado-25dic
 Ordenó: Gerencia
 Cita: «Arreglo de raíz, todos los países: el enlace queda ligado al correo exacto para el que se emitió y cambiar el correo anula los anteriores; tope diario por cuenta en el reenvío, respetando el cupo de correo»
-Commit: efc2860d0debbd5779677790aa07a975511ad386
+Commit: d0f9d487d6a5965ee0129f24e5ebff1f881c64a6
 
 ## Qué se cambia
 
