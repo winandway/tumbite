@@ -427,3 +427,4 @@
 - 2026-12-23 · desarrollador · C-CAMILA-IA-SIN-PREGUNTAR (fase-camila-sin-permiso-23dic) · por WhatsApp y correo los datos de la cuenta salen al proveedor solo con el permiso de la app; resueltos los cuatro motivos del revisor, el punto del auditor y las dos comprobaciones de Astra · ok, sin publicar, falta la nueva revisión · 4be160b728, 56bb51d638 y 2bb569a550
   2026-12-25 · revisor-calidad · firmé como dueño de «web» el párrafo de privacidad de Driver (a6e3c7f23ee), APROBADO · ok · 132e792536f
 - 2026-12-26 · desarrollador · C-ZONA-REAL-Y-PRUEBAS (fase-zona-real-y-pruebas-26dic) · la ciudad real gana a la zona de pruebas en la misma área; la cuenta de prueba se queda en la de pruebas (viajes, comida, conexión y GPS) · ok
+  2026-12-26 · revisor de calidad · segunda pasada C-ZONA-REAL-Y-PRUEBAS · DEVUELTO (faltaban dos pruebas por ruta) · e7e58c21849

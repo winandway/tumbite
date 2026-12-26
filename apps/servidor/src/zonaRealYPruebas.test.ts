@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { mundo } from './pruebas/ayuda';
 import { fijarZonaPorUbicacion } from './ciudadConductor';
 import { zonaDeLugar, zonaDelCliente } from './lugarEspera';
-import { RESTAURANTE_BASE } from './pruebas/ayuda';
+import { RESTAURANTE_BASE, mundo } from './pruebas/ayuda';
 import { conductorDeMoto } from './pruebas/conductorMoto';
 import { zonaPara, zonaParaCuenta } from './rutas/zonas';
 import { cobertura, coberturaParaCuenta } from './territorio';
@@ -17,8 +16,8 @@ import { cobertura, coberturaParaCuenta } from './territorio';
 const NOVI = { lat: 42.4806, lng: -83.4755 };
 const PRUEBAS = 'US-MI-NOVI';
 
-async function escenario(realId: string | null = 'US-MI-NOVI-CITY') {
-  const m = mundo({}, { host: 'divoox.com' });
+async function escenario(realId: string | null = 'US-MI-NOVI-CITY', host = 'divoox.com') {
+  const m = mundo({}, { host });
   const zona = (id: string, nombre: string) =>
     m.DB.prepare(
       `INSERT OR REPLACE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa)
@@ -158,6 +157,74 @@ describe('C-ZONA-REAL-Y-PRUEBAS · la ciudad real y su zona de pruebas en la mis
     expect((await zonaDeLugar(m.DB, lugar, true, { usuarioId: real.id }))?.id).toBe(
       'US-MI-NOVI-CITY',
     );
+  });
+
+  it('cotizar un viaje: la cuenta de prueba cotiza en la zona de pruebas; la real, en la ciudad real', async () => {
+    // En el sitio de pruebas, donde Carro se puede abrir sin la compuerta del país: la regla de la
+    // zona es la misma en todos los sitios.
+    const { m, cuenta } = await escenario('US-MI-NOVI-CITY', 'staging.tumbite.com');
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    // Carro abierto y con tarifa SOLO en la zona de pruebas: quien cotiza ahí, cotiza; quien cae en
+    // la ciudad real recibe «todavía no está disponible».
+    const abrir = async (ruta: string) => {
+      const r = await m.llamar('PUT', ruta, { estado: 'disponible' }, admin.token);
+      expect(r.estado, `${ruta} ${JSON.stringify(r.datos)}`).toBeLessThan(300);
+    };
+    await abrir('/datos/admin/servicios/carro');
+    await abrir(`/datos/admin/servicios/carro/zonas/${PRUEBAS}`);
+    const tarifa = await m.llamar(
+      'POST',
+      '/datos/admin/viajes/tarifas',
+      {
+        servicio: 'carro',
+        zona: PRUEBAS,
+        tarifa: { base: 300, porKm: 120, porMinuto: 25, minimo: 800 },
+        motivo: 'Tarifa de prueba',
+      },
+      admin.token,
+    );
+    expect(tarifa.estado, JSON.stringify(tarifa.datos)).toBeLessThan(300);
+    const cotizar = (token: string) =>
+      m.llamar(
+        'POST',
+        '/datos/viajes/cotizar',
+        {
+          servicio: 'carro',
+          origen: { ...NOVI, direccion: 'Calle de ejemplo 1' },
+          destino: { lat: NOVI.lat + 0.02, lng: NOVI.lng + 0.02, direccion: 'Calle de ejemplo 2' },
+        },
+        token,
+      );
+    const prueba = await cuenta('cliente', 'Cuenta de Prueba', true);
+    const real = await cuenta('cliente', 'Clara Cliente', false);
+    const deprueba = await cotizar(prueba.token);
+    expect(deprueba.estado, JSON.stringify(deprueba.datos)).toBe(201);
+    const dereal = await cotizar(real.token);
+    expect(dereal.estado).toBe(409);
+    expect(dereal.datos).toMatchObject({ campo: 'servicio' });
+  });
+
+  it('«dónde vivo» por la ruta: al guardar su ciudad, la cuenta de prueba no pasa a la ciudad real', async () => {
+    const { m, cuenta } = await escenario();
+    const lugar = {
+      pais: 'US',
+      estado: 'MI',
+      municipio: 'Oakland County',
+      ciudad: 'Novi',
+      lugarId: 'gn:5004005',
+      ...NOVI,
+    };
+    const guardar = async (esPrueba: boolean) => {
+      const c = await cuenta('cliente', esPrueba ? 'Cuenta de Prueba' : 'Clara Cliente', esPrueba);
+      const r = await m.llamar('PUT', '/datos/cuentas/lugar', { lugar }, c.token);
+      expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+      const f = await m.DB.prepare('SELECT zona_id FROM usuarios WHERE id = ?')
+        .bind(c.id)
+        .first<{ zona_id: string | null }>();
+      return { zona: f?.zona_id, respuesta: r.datos.zona?.id as string | undefined };
+    };
+    expect(await guardar(true)).toEqual({ zona: PRUEBAS, respuesta: PRUEBAS });
+    expect(await guardar(false)).toEqual({ zona: 'US-MI-NOVI-CITY', respuesta: 'US-MI-NOVI-CITY' });
   });
 
   it('servicios y restaurantes del inicio: cada cuenta ve los de SU zona', async () => {
