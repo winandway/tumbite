@@ -66,7 +66,8 @@ export function remitente(env: Pick<Env, 'SITIO_URL'>, de: Remitente) {
  * el buzón de soporte (C-CORREO-SIN-RECIBIR-DIVOOX).
  */
 // C-CANDIDATO-ESCRIBIRLE: «+g…» es la conversación de la ficha de un candidato a Gerente de Zona.
-const RECIBE_EN_DIVOOX = /^support\+[cg][0-9a-f]{20}@divoox\.com$/;
+// C-CASOS-SOPORTE: «+s…» es la conversación de un caso de soporte de una gerencia.
+const RECIBE_EN_DIVOOX = /^support\+[cgs][0-9a-f]{20}@divoox\.com$/;
 
 /** Un «responder a» en una dirección de divoox.com que nadie recibe se perdería: va al buzón de soporte. */
 function responderA(pedido: string | undefined): string {

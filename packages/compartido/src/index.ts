@@ -181,6 +181,7 @@ export * from './pais/paises';
 export * from './pais/telefono';
 export * from './invitacionEnlace';
 export * from './modeloZona';
+export * from './senalesCredito';
 export * from './cuentasTrabadas';
 export * from './tiempoOferta';
 export * from './radioOferta';

@@ -81,6 +81,8 @@ export const ICONOS_MENU = {
   franchise: Building2,
   // Superadmin
   tickets: LifeBuoy,
+  // C-CASOS-SOPORTE: lo que piden las gerencias, con su número.
+  cases: ClipboardList,
   moderation: Flag,
   orders: ShoppingBag,
   franchises: Building2,
@@ -369,6 +371,8 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
       'live',
       'orders',
       'tickets',
+      // C-CASOS-SOPORTE (25 dic 2026, Richard): los casos de las gerencias, justo debajo de Tickets.
+      'cases',
       'camila',
       'rides',
       'moderation',

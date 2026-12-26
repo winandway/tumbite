@@ -49,7 +49,11 @@ function base(candidatos: string[], avisadosHoy: string[] = []) {
       bind: () => s,
       all: async () => ({
         results: sql.includes('FROM kyc')
-          ? candidatos.map((id) => ({ id, nombre: id }))
+          ? // Como la base de verdad: en orden por id y solo hasta el LIMIT de la consulta.
+            [...candidatos]
+              .sort()
+              .slice(0, Number(/LIMIT (\d+)/.exec(sql)?.[1] ?? candidatos.length))
+              .map((id) => ({ id, nombre: id }))
           : sql.includes('FROM alertas_regalo')
             ? avisadosHoy.map((conductor_id) => ({ conductor_id }))
             : [],
@@ -84,6 +88,18 @@ describe('C-RELOJ-LIVIANO · el canario del bono no arma 60 barras por hora', ()
       for (const b of barras) vistos.add(b);
     }
     expect(vistos.size).toBe(60);
+  });
+
+  it('C-REGALO-LO-ENTREGA-EL-ROBOT: con más de 60 candidatos nadie queda fuera (bloques de 60 que rotan)', async () => {
+    const todos = ids(130);
+    const vistos = new Set<string>();
+    for (let h = 0; h < 18; h++) {
+      barras.length = 0;
+      await canarioBonoPendiente(base(todos), undefined, hora(h));
+      expect(barras.length).toBeLessThanOrEqual(MAX_BARRAS_CANARIO_BONO);
+      for (const b of barras) vistos.add(b);
+    }
+    expect(vistos.size).toBe(130);
   });
 
   it('con pocos candidatos los mira a todos cada hora (y avisa del que está listo)', async () => {

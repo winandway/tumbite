@@ -16,7 +16,8 @@ import { type MensajeAviso, bajaDelRegistro, enviarALosTelefonos } from '../noti
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { minimoParaPlataforma, minimosDe, plataformaDeCabeceraApp } from '../versionApp';
-import { trabajoEnCurso } from '../appVieja';
+import { type SituacionConductor, appDebajoDeMinima, situacionConductor } from '../appVieja';
+import { SQL_CONECTADO_REAL } from '../conectadosReales';
 import { alertarCanario } from '../canario';
 
 /**
@@ -64,27 +65,35 @@ export async function versionesDe(
 ): Promise<VersionesTienda> {
   const tienda = { android: playDeApp(app), ios: appStoreDe(app) };
   const variable = minimosDe(env.APP_VERSION_MINIMA);
-  if (plataforma === 'web') return { ultima: null, minima: null, tienda };
+  if (plataforma === 'web') return { ultima: null, minima: null, critica: null, tienda };
   if (plataforma === 'ios') {
     const deIos = minimoParaPlataforma(variable, app, 'ios');
-    return { ultima: null, minima: deIos ? deIos.join('.') : null, tienda };
+    // La crítica de Configuración es del número de Google Play: tampoco rige en el iPhone.
+    return { ultima: null, minima: deIos ? deIos.join('.') : null, critica: null, tienda };
   }
   const f = await db
-    .prepare('SELECT ultima, minima, pendiente, pendiente_desde FROM versiones_app WHERE app = ?')
+    .prepare(
+      'SELECT ultima, minima, minima_critica, pendiente, pendiente_desde FROM versiones_app WHERE app = ?',
+    )
     .bind(app)
     .first<{
       ultima: string | null;
       minima: string | null;
+      minima_critica: string | null;
       pendiente: string | null;
       pendiente_desde: string | null;
     }>();
   const deVariable = minimoParaPlataforma(variable, app, plataforma);
-  const minima = versionMayor(f?.minima ?? null, deVariable ? deVariable.join('.') : null);
+  const critica = f?.minima_critica ?? null;
+  const minima = versionMayor(
+    versionMayor(f?.minima ?? null, critica),
+    deVariable ? deVariable.join('.') : null,
+  );
   const pendiente =
     f?.pendiente && f.pendiente_desde && versionMenor(minima ?? '0.0.0', f.pendiente)
       ? { version: f.pendiente, desde: f.pendiente_desde }
       : null;
-  return { ultima: f?.ultima ?? null, minima, pendiente, tienda };
+  return { ultima: f?.ultima ?? null, minima, critica, pendiente, tienda };
 }
 
 const esApp = (x: string): x is AppConVersion =>
@@ -106,10 +115,79 @@ versionesApp.get('/version-app/:app', async (c) => {
 /**
  * C-ACTUALIZAR-OBLIGATORIO: Driver pregunta, antes de mostrar la pantalla de actualizar que no se
  * cierra, si tiene un viaje, pedido o ruta en curso. Si lo tiene, espera a que termine.
+ * C-ACTUALIZAR-COMO-LOS-GRANDES: `trabajando` es lo que lleva o una oferta sonando, y `conectado`, su
+ * marca; `recienTermino`, que puede estar cobrando o calificando; `enTurno`, que volver no es la puerta.
+ * `enCurso` es la respuesta corta a «¿todavía no se le puede bloquear?»: las Driver ya instaladas
+ * solo miran esa, así que un conectado con una versión vieja de rutina también cuenta como «sí».
  */
 versionesApp.get('/conductor/trabajo-en-curso', async (c) => {
   const u = exigir(c);
-  return c.json({ enCurso: await trabajoEnCurso(base(c), u.id) });
+  const s: SituacionConductor = await situacionConductor(base(c), u.id);
+  const ocupado = s.trabajando || s.recienTermino;
+  const critica =
+    !ocupado &&
+    (s.conectado || s.enTurno) &&
+    (await appDebajoDeMinima(
+      base(c),
+      c.env,
+      c.req.header('x-tumbite-app'),
+      'repartidor',
+      'critica',
+    ));
+  return c.json({ enCurso: ocupado || ((s.conectado || s.enTurno) && !critica), ...s });
+});
+
+/**
+ * C-MINIMA-CON-AVISO (26 dic 2026, Gerencia) — todos los países. «Volver al automático»: quita la marca
+ * de «puesto a mano» de una app. Poner la mínima a mano la sube al instante y sin aviso (es la salida
+ * de emergencia), y mientras siga a mano el reloj no anuncia ni sube nada. Con esto el equipo le
+ * devuelve el mando al reloj: en la pasada siguiente la última queda anunciada con sus ocho horas de
+ * plazo y la mínima sube sola cuando ya actualizó la mitad. No cambia ninguna versión.
+ *
+ * Los teléfonos atrasados que ya habían recibido el aviso de esa versión (sin plazo) quedan sin marca,
+ * para que el aviso CON el plazo les llegue: sin eso el plazo corría en la base y nadie se enteraba.
+ * Es una sola escritura por teléfono atrasado, y solo cuando alguien del equipo aprieta el botón.
+ */
+versionesApp.post('/admin/versiones-app/automatico', async (c) => {
+  exigir(c, 'admin');
+  const d = await leerCuerpo(
+    c,
+    z.object({ app: z.enum(['cliente', 'repartidor', 'restaurante']) }),
+  );
+  const r = await base(c)
+    .prepare(
+      `UPDATE versiones_app SET actualizado_por = NULL, pendiente = NULL, pendiente_desde = NULL,
+              actualizado_en = datetime('now')
+        WHERE app = ? AND actualizado_por IS NOT NULL`,
+    )
+    .bind(d.app)
+    .run();
+  if (r.meta.changes)
+    await base(c)
+      .prepare(
+        `UPDATE dispositivos SET aviso_version = NULL
+          WHERE app = ? AND activo = 1 AND version IS NOT NULL
+            AND aviso_version IS NOT NULL AND version <> aviso_version`,
+      )
+      .bind(d.app)
+      .run();
+  return c.json({ ok: true });
+});
+
+/**
+ * C-ACTUALIZAR-COMO-LOS-GRANDES (26 dic 2026) — todos los países. Quita la marca de «Crítica» sin tocar
+ * ninguna versión: los conectados que estaban por debajo vuelven a recibir ofertas en la vuelta siguiente.
+ */
+versionesApp.post('/admin/versiones-app/quitar-critica', async (c) => {
+  exigir(c, 'admin');
+  const d = await leerCuerpo(c, z.object({ app: z.literal('repartidor') }));
+  await base(c)
+    .prepare(
+      'UPDATE versiones_app SET minima_critica = NULL WHERE app = ? AND minima_critica IS NOT NULL',
+    )
+    .bind(d.app)
+    .run();
+  return c.json({ ok: true });
 });
 
 /**
@@ -129,9 +207,22 @@ versionesApp.get('/admin/versiones-app', async (c) => {
   exigir(c, 'admin');
   const { results } = await base(c)
     .prepare(
-      'SELECT app, ultima, minima, actualizado_en AS actualizado FROM versiones_app ORDER BY app',
+      `SELECT app, ultima, minima, actualizado_en AS actualizado, actualizado_por IS NOT NULL AS a_mano,
+              pendiente, pendiente_desde, minima_critica FROM versiones_app ORDER BY app`,
     )
-    .all<FilaVersion & { actualizado: string }>();
+    .all<
+      FilaVersion & {
+        actualizado: string;
+        a_mano: number;
+        pendiente: string | null;
+        pendiente_desde: string | null;
+        minima_critica: string | null;
+      }
+    >();
+  const [telefonos, conectados] = await Promise.all([
+    telefonosPorVersion(base(c)),
+    conectadosPorVersion(base(c)),
+  ]);
   return c.json({
     apps: APPS_CON_VERSION.map((app) => ({
       app,
@@ -139,9 +230,83 @@ versionesApp.get('/admin/versiones-app', async (c) => {
       ultima: results.find((r) => r.app === app)?.ultima ?? null,
       minima: results.find((r) => r.app === app)?.minima ?? null,
       actualizado: results.find((r) => r.app === app)?.actualizado ?? null,
+      // C-MINIMA-CON-AVISO: si alguien la puso a mano (el reloj no la toca) y lo que está anunciado.
+      aMano: Number(results.find((r) => r.app === app)?.a_mano ?? 0) === 1,
+      pendiente: results.find((r) => r.app === app)?.pendiente ?? null,
+      pendienteDesde: results.find((r) => r.app === app)?.pendiente_desde ?? null,
+      // C-ACTUALIZAR-COMO-LOS-GRANDES: la crítica vigente y a cuántos toca cada versión.
+      critica: results.find((r) => r.app === app)?.minima_critica ?? null,
+      telefonos: telefonos.get(app) ?? [],
+      conectados: app === 'repartidor' ? conectados : null,
     })),
   });
 });
+
+type CuantosPorVersion = { version: string; cuantos: number };
+/** La más nueva primero. */
+const masNuevaPrimero = (a: { version: string }, b: { version: string }) =>
+  versionMenor(a.version, b.version) ? 1 : versionMenor(b.version, a.version) ? -1 : 0;
+
+/**
+ * C-ACTUALIZAR-COMO-LOS-GRANDES (26 dic 2026): cuántos teléfonos usados en las últimas 24 horas hay en
+ * cada versión, por app y plataforma. Solo lee: mirar el panel nunca escribe en la base.
+ */
+async function telefonosPorVersion(db: D1Database) {
+  const { results } = await db
+    .prepare(
+      `SELECT app, plataforma, version, COUNT(*) AS cuantos FROM dispositivos
+        WHERE activo = 1 AND version IS NOT NULL AND app IS NOT NULL AND plataforma <> 'web'
+          AND visto_en >= datetime('now', '-1 day')
+        GROUP BY app, plataforma, version`,
+    )
+    .all<{ app: AppConVersion; plataforma: string } & CuantosPorVersion>();
+  const de = new Map<AppConVersion, ({ plataforma: string } & CuantosPorVersion)[]>();
+  for (const { app, plataforma, version, cuantos } of results) {
+    if (!partesVersion(version)) continue;
+    const lista = de.get(app) ?? [];
+    lista.push({ plataforma, version, cuantos: Number(cuantos) });
+    de.set(app, lista);
+  }
+  for (const lista of de.values())
+    lista.sort((a, b) => a.plataforma.localeCompare(b.plataforma) || masNuevaPrimero(a, b));
+  return de;
+}
+
+/**
+ * Los conductores CONECTADOS de verdad ahora (con ubicación reciente), por la versión más nueva de sus
+ * Android: la misma cuenta que hace el reparto. Quien tiene además un iPhone no cuenta (la mínima de
+ * Google Play no lo toca). Solo lee.
+ */
+async function conectadosPorVersion(db: D1Database): Promise<CuantosPorVersion[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT x.usuario_id, x.version, x.plataforma FROM repartidores d
+         JOIN dispositivos x ON x.usuario_id = d.usuario_id
+        WHERE ${SQL_CONECTADO_REAL} AND x.app = 'repartidor' AND x.activo = 1
+          AND x.version IS NOT NULL`,
+    )
+    .all<{ usuario_id: string; version: string; plataforma: string | null }>();
+  const mejor = new Map<string, string>();
+  const libres = new Set<string>();
+  for (const r of results) {
+    if (r.plataforma === 'ios' || r.plataforma === 'web') libres.add(r.usuario_id);
+    else if (partesVersion(r.version))
+      mejor.set(r.usuario_id, versionMayor(mejor.get(r.usuario_id), r.version) ?? r.version);
+  }
+  const cuenta = new Map<string, number>();
+  for (const [id, v] of mejor) if (!libres.has(id)) cuenta.set(v, (cuenta.get(v) ?? 0) + 1);
+  return [...cuenta].map(([version, cuantos]) => ({ version, cuantos })).sort(masNuevaPrimero);
+}
+
+/** En inglés está en mensajesEn.ts (C-INGLES-PRINCIPAL). */
+export const MENSAJE_CONFIRMAR_MINIMA =
+  'Hay conductores conectados con una versión más vieja que esa mínima. Revisa cuántos son y confirma para guardarla.';
+export const MENSAJE_CONFIRMAR_CRITICA =
+  'Una mínima crítica deja sin ofertas nuevas a los conductores conectados con una versión más vieja. Revisa cuántos son y confirma para guardarla.';
+export const MENSAJE_CONFIRMAR_QUITAR_CRITICA =
+  'Hay una mínima crítica puesta y con este cambio se quita. Confirma para guardarlo.';
+export const MENSAJE_CRITICA_SOLO_DRIVER =
+  'La marca «Crítica» es solo para Divoox Driver, y pide una versión mínima.';
 
 const VERSION = z
   .string()
@@ -157,6 +322,9 @@ versionesApp.put('/admin/versiones-app', async (c) => {
       app: z.enum(['cliente', 'repartidor', 'restaurante']),
       ultima: VERSION,
       minima: VERSION,
+      // C-ACTUALIZAR-COMO-LOS-GRANDES: crítica (solo Driver, solo a mano) y «ya vi a cuántos toca».
+      critica: z.boolean().default(false),
+      confirmar: z.boolean().default(false),
     }),
   );
   if (d.minima && !d.ultima)
@@ -167,14 +335,38 @@ versionesApp.put('/admin/versiones-app', async (c) => {
       'minima',
       400,
     );
+  if (d.critica && (d.app !== 'repartidor' || !d.minima))
+    throw new ErrorDatos(MENSAJE_CRITICA_SOLO_DRIVER, 'critica', 400);
+  const antes = await base(c)
+    .prepare('SELECT minima, minima_critica FROM versiones_app WHERE app = ?')
+    .bind(d.app)
+    .first<{ minima: string | null; minima_critica: string | null }>();
+  // Sin marcar «Crítica», la que ya había sigue: guardar una rutina no la borra. Solo se va si la mínima
+  // queda vacía o por debajo de ella, y eso se confirma.
+  const puesta = antes?.minima_critica ?? null;
+  const seQuita = Boolean(puesta && !d.critica && (!d.minima || versionMenor(d.minima, puesta)));
+  const critica = d.critica ? d.minima : seQuita ? null : puesta;
+  if (seQuita && !d.confirmar)
+    throw new ErrorDatos(MENSAJE_CONFIRMAR_QUITAR_CRITICA, 'minima', 409, 'confirmar_minima');
+  if (d.app === 'repartidor' && d.minima && !d.confirmar) {
+    if (d.critica)
+      throw new ErrorDatos(MENSAJE_CONFIRMAR_CRITICA, 'minima', 409, 'confirmar_minima');
+    if (
+      antes?.minima !== d.minima &&
+      (await conectadosPorVersion(base(c))).some((x) => versionMenor(x.version, d.minima))
+    )
+      throw new ErrorDatos(MENSAJE_CONFIRMAR_MINIMA, 'minima', 409, 'confirmar_minima');
+  }
   await base(c)
     .prepare(
-      `INSERT INTO versiones_app (app, ultima, minima, actualizado_por) VALUES (?, ?, ?, ?)
+      `INSERT INTO versiones_app (app, ultima, minima, actualizado_por, minima_critica)
+       VALUES (?, ?, ?, ?, ?)
        ON CONFLICT(app) DO UPDATE SET ultima = excluded.ultima, minima = excluded.minima,
+         minima_critica = excluded.minima_critica,
          actualizado_por = excluded.actualizado_por, actualizado_en = datetime('now'),
          pendiente = NULL, pendiente_desde = NULL`,
     )
-    .bind(d.app, d.ultima, d.minima, admin.id)
+    .bind(d.app, d.ultima, d.minima, admin.id, critica)
     .run();
   return c.json({ ok: true });
 });

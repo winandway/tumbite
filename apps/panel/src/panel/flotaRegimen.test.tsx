@@ -298,6 +298,21 @@ describe('C-FLOTA-REGIMEN · el dinero de la semana en «Mi flota»', () => {
     render(<MiFlotaSocio idioma="en" />);
     expect(await screen.findByRole('heading', { name: 'Fleet Partner' })).toBeTruthy();
   });
+  it('C-FLOTA-DUENO-MANEJA: el dueño que maneja se ve marcado como «Tú» y sabe que su 3 % no cuenta lo suyo', async () => {
+    servidor({
+      'GET /datos/socio-flota/mi-flota': () => ({
+        ...VISTA,
+        cobroSemanal: true,
+        participacion: { ganancia: 600, publicidad: 300 },
+        conductores: VISTA.conductores.map((c) => ({ ...c, tu: true })),
+      }),
+    });
+    render(<MiFlotaSocio idioma="es" />);
+    expect(await screen.findByTestId('mi-flota-tu')).toBeTruthy();
+    expect(screen.getByTestId('mi-flota-parte').textContent).toMatch(
+      /No cuenta lo que tú mismo manejas/,
+    );
+  });
   it('con el cobro semanal encendido muestra su 3 %', async () => {
     servidor({
       'GET /datos/socio-flota/mi-flota': () => ({

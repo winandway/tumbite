@@ -3,6 +3,12 @@ import { saldoLibro } from './internacional/libro';
 import { porCobrarRegalos } from './regalosDivoox';
 import { sqlGanancias } from './retirable';
 import { regalosASaldo } from './saldoConductores';
+import {
+  LIMITE_CREDITO_FABRICA,
+  sqlRegaloEnRevision,
+  sqlRetiroPendiente,
+  sqlSenalGrave,
+} from './senalesCredito';
 
 /**
  * C-CREDITO-CONDUCTOR (8 dic 2026, Richard: «es el pan de cada día… quiero financiarlo»). Si al
@@ -11,28 +17,19 @@ import { regalosASaldo } from './saldoConductores';
  * negativo hasta el límite de su ciudad. Orden de cobro: 1) su saldo; 2) sus ganancias en la app,
  * solas y sin preguntar (la misma pasada de «Pasar a mi saldo», C-GANANCIAS-A-SALDO); 3) el crédito.
  * Cada ganancia nueva paga primero la deuda. El crédito nunca se retira (no es dinero suyo: solo
- * deja el saldo bajo cero) y no aplica a quien tiene un retiro pendiente o alertas de fraude.
+ * deja el saldo bajo cero) y no aplica a quien tiene un retiro pendiente o una señal GRAVE (fraude o
+ * abuso). C-CREDITO-SOLO-GRAVES (26 dic 2026): los avisos normales de un viaje («Llegué» lejos, el
+ * pasajero se bajó antes, un paso sin señal…) quedan anotados y NO lo apagan; la lista de qué es grave
+ * vive en una sola pieza (`packages/compartido/src/senalesCredito.ts`).
  * Referencias (inDrive, DiDi, Yango): docs/investigaciones-rea/2026-12-08-credito-conductor.md.
  */
 
 /** De fábrica: 10 USD por conductor donde el saldo va en dólares. En otra moneda, 0 hasta fijarlo. */
-export const LIMITE_CREDITO_FABRICA = 1_000;
-
-/**
- * C-INICIO-IMPOSIBLE-DE-OLVIDAR (26 dic 2026): las alertas que son de OPERACIÓN y no de fraude. Viven en
- * la misma tabla para que el equipo las vea en un solo lugar, pero olvidar «Iniciar viaje» no le quita el
- * crédito a nadie (y sin crédito tampoco le llegan las ofertas).
- */
-export const ALERTAS_SIN_CASTIGO = [
-  'rodando_sin_iniciar',
-  'inicio_tarde',
-  'cobro_viaje_en_revision',
-] as const;
-const SIN_CASTIGO = ALERTAS_SIN_CASTIGO.map((t) => `'${t}'`).join(', ');
+export { LIMITE_CREDITO_FABRICA };
 
 /**
  * SQL: el límite de crédito del conductor (`u`, la columna o el parámetro con su id) en su ciudad.
- * 0 si tiene un retiro pendiente, alertas antifraude de los últimos 30 días, un regalo en revisión o
+ * 0 si tiene un retiro pendiente, una señal grave de los últimos 30 días, un regalo en revisión o
  * si nunca tuvo saldo (una cuenta recién creada no arranca a crédito: es para seguir trabajando cuando
  * se le acaba el saldo, como en Puerto Ordaz).
  * C-FLOTA-REGIMEN: en la flota de un Socio de Flota trabaja sin recargar: su límite es el tope de la
@@ -40,9 +37,9 @@ const SIN_CASTIGO = ALERTAS_SIN_CASTIGO.map((t) => `'${t}'`).join(', ');
  * jueves (solo con el cobro semanal encendido). Los frenos antifraude de arriba valen igual.
  */
 export const sqlLimiteCredito = (u: string) => `COALESCE((SELECT CASE
-    WHEN EXISTS (SELECT 1 FROM retiros_pago_movil cr_r WHERE cr_r.conductor_id = ${u} AND cr_r.estado = 'pendiente') THEN 0
-    WHEN EXISTS (SELECT 1 FROM alertas_regalo cr_a WHERE cr_a.conductor_id = ${u} AND cr_a.tipo NOT IN (${SIN_CASTIGO}) AND cr_a.creado_en > datetime('now', '-30 days')) THEN 0
-    WHEN EXISTS (SELECT 1 FROM regalos_en_revision cr_v WHERE cr_v.conductor_id = ${u} AND cr_v.estado = 'pendiente') THEN 0
+    WHEN ${sqlRetiroPendiente(u)} THEN 0
+    WHEN ${sqlSenalGrave(u)} THEN 0
+    WHEN ${sqlRegaloEnRevision(u)} THEN 0
     WHEN ${sqlEnFlota(u)} THEN CASE WHEN ${sqlPausaCorte(u)} THEN 0 ELSE ${sqlTopeFlota('cr_z.moneda')} END
     WHEN NOT EXISTS (SELECT 1 FROM libro cr_l WHERE cr_l.cuenta_id = ${u} AND cr_l.bolsillo = 'prepago' AND cr_l.monto > 0) THEN 0
     ELSE COALESCE(cr_c.limite, CASE WHEN cr_z.moneda = 'USD' THEN ${LIMITE_CREDITO_FABRICA} ELSE 0 END) END

@@ -468,27 +468,29 @@ describe('«No estoy en el vehículo» también después de terminar', { timeout
 });
 
 describe('Olvidar iniciar no es fraude: no toca el crédito del conductor', () => {
-  it.each(['rodando_sin_iniciar', 'inicio_tarde', 'cobro_viaje_en_revision'])(
-    'con la alerta «%s» sigue con su crédito; con una de fraude, no',
-    async (tipo) => {
-      const e = await viajeAceptado('efectivo');
-      await e.m.DB.prepare(
-        "INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia) VALUES ('l1', ?, 'prepago', 'US', 'USD', 500, 'recarga', 'recarga-credito')",
+  it.each([
+    'rodando_sin_iniciar',
+    'inicio_tarde',
+    'inicio_sin_confirmar',
+    'cobro_viaje_en_revision',
+  ])('con la alerta «%s» sigue con su crédito; con una de fraude, no', async (tipo) => {
+    const e = await viajeAceptado('efectivo');
+    await e.m.DB.prepare(
+      "INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia) VALUES ('l1', ?, 'prepago', 'US', 'USD', 500, 'recarga', 'recarga-credito')",
+    )
+      .bind(e.c.id)
+      .run();
+    const antes = await limiteCredito(e.m.DB, e.c.id);
+    expect(antes).toBeGreaterThan(0);
+    const alertar = (t: string) =>
+      e.m.DB.prepare(
+        'INSERT INTO alertas_regalo (id, tipo, operacion_id, conductor_id) VALUES (?, ?, ?, ?)',
       )
-        .bind(e.c.id)
+        .bind(crypto.randomUUID(), t, e.id, e.c.id)
         .run();
-      const antes = await limiteCredito(e.m.DB, e.c.id);
-      expect(antes).toBeGreaterThan(0);
-      const alertar = (t: string) =>
-        e.m.DB.prepare(
-          'INSERT INTO alertas_regalo (id, tipo, operacion_id, conductor_id) VALUES (?, ?, ?, ?)',
-        )
-          .bind(crypto.randomUUID(), t, e.id, e.c.id)
-          .run();
-      await alertar(tipo);
-      expect(await limiteCredito(e.m.DB, e.c.id)).toBe(antes);
-      await alertar('misma_pareja');
-      expect(await limiteCredito(e.m.DB, e.c.id)).toBe(0);
-    },
-  );
+    await alertar(tipo);
+    expect(await limiteCredito(e.m.DB, e.c.id)).toBe(antes);
+    await alertar('misma_pareja');
+    expect(await limiteCredito(e.m.DB, e.c.id)).toBe(0);
+  });
 });

@@ -36,6 +36,8 @@ export const esquemaEnv = z.object({
     .regex(/^\d{1,5}$/)
     .optional(),
   CAMILA_FALLOS_TOKEN: z.string().min(40).optional(),
+  /** C-CASOS-SOPORTE: el token con el que las sesiones de trabajo abren, anotan y cierran casos de soporte. */
+  CASOS_SOPORTE_TOKEN: z.string().min(40).optional(),
   /** C-CASOS-CAPTURAS: llave para firmar los enlaces de las capturas de los casos de ayuda. */
   ARCHIVOS_FIRMA: z.string().min(40).optional(),
   /** Llave publicable de Stripe (pk_…): la usa la app para el pago dentro de la pantalla. */

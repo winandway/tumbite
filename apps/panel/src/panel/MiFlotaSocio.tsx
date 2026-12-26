@@ -5,6 +5,7 @@ import './miFlotaSocio.css';
 import { EncabezadoPagina, Metricas, TarjetaMetrica } from './armazon/Piezas';
 import { qrParaImprimir } from './SuperSociosFlota';
 import { pedir } from './api';
+import { MisCasos } from '../agente/MisCasos';
 
 /**
  * C-SOCIO-FLOTA (16 dic 2026, orden escrita de Richard por Gerencia): «Mi flota» del Socio de Flota.
@@ -65,6 +66,8 @@ const T = {
     comoPagan:
       'Cada conductor de tu flota trabaja sin recargar y paga cada semana lo que trabajó. Quien llega al tope deja de recibir ofertas hasta que pague. Los pagos los confirma el Gerente de Zona de tu ciudad; aquí solo los ves.',
     tuParte: 'Tu 3 % de esta semana',
+    tu: 'Tú',
+    sinLoTuyo: 'No cuenta lo que tú mismo manejas: es por los conductores de tu flota.',
     tuParteDetalle: (g: string, p: string) => `${g} de ganancia y ${p} para publicidad.`,
     dias: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
     meses: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
@@ -121,6 +124,8 @@ const T = {
     comoPagan:
       'Each driver in your fleet works without topping up and pays each week for what they worked. Anyone who reaches the limit stops getting offers until they pay. Your city’s Zone Manager confirms the payments; here you only see them.',
     tuParte: 'Your 3 % this week',
+    tu: 'You',
+    sinLoTuyo: 'It doesn’t count what you drive yourself: it’s for the drivers in your fleet.',
     tuParteDetalle: (g: string, p: string) => `${g} in earnings and ${p} for advertising.`,
     dias: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
     meses: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
@@ -158,6 +163,8 @@ type Vista = {
     vehiculo: string | null;
     estado: 'registrado' | 'en_verificacion' | 'aprobado';
     conectado: boolean;
+    /** C-FLOTA-DUENO-MANEJA: es el propio dueño, que maneja en su flota. */
+    tu?: boolean;
     cuenta?: Cuenta | null;
   }[];
 };
@@ -304,6 +311,7 @@ export function MiFlotaSocio({ idioma }: { idioma: Idioma }) {
               formatearMonto(vista.participacion.ganancia, moneda, i),
               formatearMonto(vista.participacion.publicidad, moneda, i),
             )}
+            {vista.conductores.some((c) => c.tu) ? ` ${t.sinLoTuyo}` : ''}
           </small>
         </div>
       ) : null}
@@ -358,6 +366,14 @@ export function MiFlotaSocio({ idioma }: { idioma: Idioma }) {
                 <tr key={c.id}>
                   <td>
                     <strong>{c.nombre}</strong>
+                    {c.tu ? (
+                      <>
+                        {' '}
+                        <span className="insignia" data-testid="mi-flota-tu">
+                          {t.tu}
+                        </span>
+                      </>
+                    ) : null}
                   </td>
                   <td>{c.vehiculo ? de(t.vehiculos, c.vehiculo) : t.sinVehiculo}</td>
                   <td>
@@ -404,6 +420,8 @@ export function MiFlotaSocio({ idioma }: { idioma: Idioma }) {
           </table>
         </div>
       )}
+      {/* C-CASOS-SOPORTE: su código de soporte y sus casos, con la misma pieza del Gerente. */}
+      <MisCasos idioma={idioma} ruta="/datos/socio-flota/casos" />
     </section>
   );
 }

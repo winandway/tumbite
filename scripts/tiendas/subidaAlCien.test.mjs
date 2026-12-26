@@ -67,8 +67,6 @@ describe('C-VERSION-SOLA: la pantalla que espera no bloquea mientras la sesión 
   });
   it('Driver también pregunta con la sesión cargada', () => {
     const codigo = readFileSync('apps/repartidor/src/app/_layout.tsx', 'utf8');
-    expect(codigo).toMatch(
-      /trabajoEnCursoSegunSesion\(\{ cargando, conUsuario: Boolean\(usuario\) \}/,
-    );
+    expect(codigo).toMatch(/situacionSegunSesion\(\{ cargando, conUsuario: Boolean\(usuario\) \}/);
   });
 });

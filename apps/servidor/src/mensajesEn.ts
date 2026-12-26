@@ -25,6 +25,7 @@ import {
   MENSAJES_EN_VIAJE_DIRECTO,
 } from './mensajesEnViajeDirecto';
 import { MENSAJES_EN_VIAJE_SIN_PIN } from './mensajesEnViajeSinPin';
+import { MENSAJES_EN_CASOS_SOPORTE } from './mensajesEnCasosSoporte';
 import { TEXTOS_TIPO_COMERCIO_CERRADO } from '@tumbite/compartido';
 
 /**
@@ -69,6 +70,27 @@ export const MENSAJES_EN = new Map<string, string>([
   [
     'Tu versión de Divoox Driver ya no sirve para conectarse. Actualízala desde Google Play y vuelve a conectarte. Tu cuenta y tu saldo se quedan igual.',
     'Your version of Divoox Driver can no longer go online. Update it from Google Play and go online again. Your account and balance stay the same.',
+  ],
+  // C-ACTUALIZAR-COMO-LOS-GRANDES: guardar una mínima pide confirmar a cuántos conectados toca.
+  [
+    'Hay conductores conectados con una versión más vieja que esa mínima. Revisa cuántos son y confirma para guardarla.',
+    'Some online drivers are on a version older than that minimum. Check how many and confirm to save it.',
+  ],
+  [
+    'Una mínima crítica deja sin ofertas nuevas a los conductores conectados con una versión más vieja. Revisa cuántos son y confirma para guardarla.',
+    'A critical minimum stops new offers for online drivers on an older version. Check how many and confirm to save it.',
+  ],
+  [
+    'Hay una mínima crítica puesta y con este cambio se quita. Confirma para guardarlo.',
+    'A critical minimum is in effect and this change removes it. Confirm to save it.',
+  ],
+  [
+    'Ese conductor tiene que actualizar Divoox Driver antes de recibir una ruta nueva. Pídele que la actualice o elige a otro.',
+    'That driver has to update Divoox Driver before getting a new route. Ask them to update it or choose someone else.',
+  ],
+  [
+    'La marca «Crítica» es solo para Divoox Driver, y pide una versión mínima.',
+    'The “Critical” mark is only for Divoox Driver, and it needs a minimum version.',
   ],
   // C-VERSION-SOLA: una Divoox por debajo de la mínima no pide nada nuevo.
   [
@@ -685,6 +707,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ...MENSAJES_EN_PREGUNTA_CORTA,
   ...MENSAJES_EN_VIAJE_DIRECTO,
   ...MENSAJES_EN_VIAJE_SIN_PIN,
+  ...MENSAJES_EN_CASOS_SOPORTE,
   // C-CAMBIAR-DESTINO (2 dic 2026): cambiar el destino con el viaje en curso.
   [
     'Este viaje ya no admite cambiar el destino.',
@@ -909,6 +932,10 @@ export const MENSAJES_EN = new Map<string, string>([
     'This site doesn’t have the clock secret (RELOJ_SECRETO): the robot accounts can’t be set up without it.',
   ],
   ['No puedes usar tu propio código.', 'You can’t use your own code.'],
+  [
+    'No puedes entrar a tu propia flota con tu código. Escríbele al equipo de Divoox para que te agregue.',
+    'You can’t join your own fleet with your code. Message the Divoox team and they’ll add you.',
+  ],
   ['El código es solo para tu primer pedido.', 'This code is only for your first order.'],
   ['Ya usaste un código de invitación.', 'You already used an invite code.'],
   ['No pudimos crear tu código. Intenta de nuevo.', 'We couldn’t create your code. Try again.'],

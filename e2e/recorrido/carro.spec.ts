@@ -248,6 +248,50 @@ for (const idioma of ['es', 'en'] as const)
     await expect(pp.getByTestId('viaje-mapa-grande')).toHaveCount(0);
     await expect(pp.getByTestId('viaje-estado-en_curso')).toBeVisible();
 
+    // C-MAPA-EN-EL-ENLACE y C-MAPA-EN-MARCO (26 dic 2026): quien recibe el enlace compartido ve el
+    // viaje sin cuenta. La dirección de esa página lleva un código secreto: nada de lo que la página
+    // le pide a Google puede llevarlo (el mapa va en un marco de dirección fija).
+    const comp = await request.post(`/datos/viajes/${op}/compartir`, {
+      headers: h(cli.token),
+      data: {},
+    });
+    expect(comp.ok(), await comp.text()).toBe(true);
+    const enlace = new URL(String((await comp.json()).url));
+    const codigoEnlace = enlace.pathname.split('/ride/')[1] ?? '';
+    const ctxE = await browser.newContext({ ...devices['Pixel 7'], baseURL: DATOS!.url });
+    const pe = await ctxE.newPage();
+    const fugas: string[] = [];
+    pe.on('request', (q) => {
+      const afuera = new URL(q.url()).host !== new URL(DATOS!.url).host;
+      const lleva = (t: string) => t.includes(codigoEnlace);
+      if (
+        afuera &&
+        (lleva(decodeURIComponent(q.url())) ||
+          lleva(q.postData() ?? '') ||
+          lleva(q.headers()['referer'] ?? ''))
+      )
+        fugas.push(new URL(q.url()).host);
+    });
+    await pe.goto(`${en ? '' : '/es'}/ride/${codigoEnlace}`);
+    await expect(pe.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 30_000 });
+    // Con llave de mapas en la compilación, el mapa aparece dentro de su marco.
+    if (await pe.getByTestId('compartido-mapa').count()) {
+      const marco = pe.getByTestId('mapa-en-marco');
+      await expect(marco).toBeVisible();
+      await expect(marco).toHaveAttribute('src', '/map-frame');
+      await pe.waitForTimeout(6_000);
+    } else {
+      // Sin llave de mapas en la compilación el mapa no aparece: esta vigilancia no vio a Google.
+      test.info().annotations.push({
+        type: 'aviso',
+        description:
+          'C-MAPA-EN-MARCO: sin llave de mapas, la vigilancia del código secreto no cubrió el mapa de Google.',
+      });
+    }
+    await foto(pe, 'enlace-compartido-mapa');
+    expect(fugas, 'el código secreto salió del sitio').toEqual([]);
+    await ctxE.close();
+
     await pp.goto('/app/account');
     await expect(pp.getByTestId('codigo-de-viaje')).toHaveCount(0);
     await ctxP.close();
