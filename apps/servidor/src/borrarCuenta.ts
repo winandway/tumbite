@@ -229,24 +229,25 @@ export async function borrarCuenta(
   // archivos, después las filas.
   const CASOS_CON_SUS_CAPTURAS = `SELECT c.id FROM casos_soporte c
     WHERE c.afectado_id = ?1 OR c.persona_id IN (${PERSONAS_DE_CUENTA})`;
-  const capturasCasos = (
+  // Por tandas, y de cada tanda se borran solo las filas cuyos archivos ya se borraron: con muchas
+  // capturas no queda un archivo sin fila que lo apunte.
+  for (let tanda = 0; tanda < 50; tanda++) {
+    const capturasCasos = (
+      await db
+        .prepare(
+          `SELECT a.id, a.clave FROM casos_soporte_adjuntos a
+            WHERE a.caso_id IN (${CASOS_CON_SUS_CAPTURAS}) LIMIT 500`,
+        )
+        .bind(u.id)
+        .all<{ id: string; clave: string }>()
+    ).results;
+    if (!capturasCasos.length) break;
+    if (env.BUCKET) await env.BUCKET.delete(capturasCasos.map((f) => f.clave));
     await db
-      .prepare(
-        `SELECT a.clave FROM casos_soporte_adjuntos a
-          WHERE a.caso_id IN (${CASOS_CON_SUS_CAPTURAS}) LIMIT 2000`,
-      )
-      .bind(u.id)
-      .all<{ clave: string }>()
-  ).results.map((f) => f.clave);
-  if (env.BUCKET) {
-    for (let i = 0; i < capturasCasos.length; i += 1000)
-      await env.BUCKET.delete(capturasCasos.slice(i, i + 1000));
-  }
-  if (capturasCasos.length)
-    await db
-      .prepare(`DELETE FROM casos_soporte_adjuntos WHERE caso_id IN (${CASOS_CON_SUS_CAPTURAS})`)
-      .bind(u.id)
+      .prepare('DELETE FROM casos_soporte_adjuntos WHERE id IN (SELECT value FROM json_each(?))')
+      .bind(JSON.stringify(capturasCasos.map((f) => f.id)))
       .run();
+  }
   // C-SALDO-CLIENTE (I4): el saldo se cierra a cero con su movimiento propio y, si había prepago real,
   // queda un caso en la bandeja de dinero para devolverlo.
   // En el MISMO lote que el borrado (atómico): si el borrado falla, el saldo no queda en cero.
