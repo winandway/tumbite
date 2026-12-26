@@ -9,6 +9,7 @@
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { VERSION_AVISO_IA } from '../../packages/compartido/src/avisoIaVersion.ts';
 
 // --solo-gerente: solo el panel del Gerente (todo su servidor se fija aquí, sirve contra el panel local).
 const SOLO_GERENTE = process.argv.includes('--solo-gerente');
@@ -70,16 +71,26 @@ function datos(en) {
       },
       pendiente: paso === 'pendiente' ? retiro('r1') : null,
       historial:
-        paso === 'pagado'
+        paso === 'devuelto'
           ? [
               retiro('r1', {
-                estado: 'pagado',
-                conCaptura: true,
-                pagadoEn: '2026-12-01 18:30:00',
-                pagoMontoLocal: ve ? 1_000_000 : null,
+                estado: 'anulado',
+                devuelto: true,
+                motivo: ve
+                  ? 'La cédula tiene un número de más'
+                  : 'The ID number has one digit too many',
               }),
             ]
-          : [],
+          : paso === 'pagado'
+            ? [
+                retiro('r1', {
+                  estado: 'pagado',
+                  conCaptura: true,
+                  pagadoEn: '2026-12-01 18:30:00',
+                  pagoMontoLocal: ve ? 1_000_000 : null,
+                }),
+              ]
+            : [],
     }),
     billetera: (paso) => ({
       saldo: paso === 'antes' ? 4_500 : 2_500,
@@ -251,6 +262,7 @@ for (const idioma of ['es', 'en']) {
       acepto: true,
       plataforma: 'web',
       desde: 'aviso',
+      aviso: VERSION_AVISO_IA,
     });
     const ctx = await navegador.newContext({
       viewport: { width: 375, height: 812 },
@@ -282,6 +294,12 @@ for (const idioma of ['es', 'en']) {
       }),
     );
     await page.route('**/datos/billetera', (x) => x.fulfill({ json: d.billetera(paso) }));
+    // La billetera se arma según el país de la cuenta: aquí, uno donde paga el Gerente (nunca EE. UU.).
+    await page.route('**/datos/repartidor/saldo-prepago*', async (x) => {
+      const r = await x.fetch();
+      const pais = en ? 'XX' : 'VE';
+      await x.fulfill({ response: r, json: { ...(await r.json()), pais, paisCobro: pais } });
+    });
     await page.route('**/datos/repartidor/cobro-efectivo', (x) =>
       x.fulfill({ json: { disponible: false, vivo: null, historial: [] } }),
     );
@@ -289,22 +307,16 @@ for (const idioma of ['es', 'en']) {
     const ahoraNo = page.getByText(en ? 'Not now' : 'Ahora no', { exact: true });
     const irABilletera = async () => {
       await page.waitForTimeout(2_500);
-      await page
-        .getByText(en ? 'Earnings' : 'Ganancias', { exact: true })
-        .last()
-        .click({ timeout: 10_000 });
-      await page
-        .getByText(en ? 'Wallet' : 'Billetera', { exact: true })
-        .first()
-        .click({ timeout: 10_000 });
+      await page.getByTestId('pestana-ganancias').click({ timeout: 20_000 });
     };
     if (await ahoraNo.isVisible({ timeout: 6_000 }).catch(() => false)) await ahoraNo.click();
-    await irABilletera();
     const abrir = page.getByTestId('retiro-pm-abrir');
-    await abrir.waitFor({ timeout: 60_000 }).catch(async (e) => {
-      await page.screenshot({ path: join(salida, `fallo-driver-${idioma}.png`) });
-      throw e;
-    });
+    await irABilletera()
+      .then(() => abrir.waitFor({ timeout: 60_000 }))
+      .catch(async (e) => {
+        await page.screenshot({ path: join(salida, `fallo-driver-${idioma}.png`) });
+        throw e;
+      });
     await abrir.scrollIntoViewIfNeeded();
     await foto(page, 'retiro-pm-boton');
     await abrir.click();
@@ -318,6 +330,17 @@ for (const idioma of ['es', 'en']) {
     await page.getByTestId('retiro-pm-pendiente').waitFor();
     await page.getByTestId('retiro-pm-pendiente').scrollIntoViewIfNeeded();
     await foto(page, 'retiro-pm-pendiente');
+    // C-RETIRO-CORREGIR-DATOS: corregir el retiro en proceso y verlo devuelto con su motivo.
+    await page.getByTestId('retiro-pm-corregir').click();
+    await page.getByTestId('retiro-pm-corregir-formulario').scrollIntoViewIfNeeded();
+    await foto(page, 'retiro-pm-corregir');
+    paso = 'devuelto';
+    await page.reload();
+    if (await ahoraNo.isVisible({ timeout: 4_000 }).catch(() => false)) await ahoraNo.click();
+    await irABilletera();
+    await page.getByTestId('retiro-pm-motivo').waitFor({ timeout: 60_000 });
+    await page.getByTestId('retiro-pm-historial').scrollIntoViewIfNeeded();
+    await foto(page, 'retiro-pm-devuelto');
     paso = 'pagado';
     await page.reload();
     if (await ahoraNo.isVisible({ timeout: 4_000 }).catch(() => false)) await ahoraNo.click();
@@ -372,6 +395,30 @@ for (const idioma of ['es', 'en']) {
   const tarjeta = p2.getByTestId('agente-retiro').first();
   await tarjeta.getByTestId('agente-retiro-pagar').scrollIntoViewIfNeeded();
   await foto(p2, 'gerente-retiros-sin-captura');
+  // C-RETIRO-CORREGIR-DATOS: las dos acciones de un retiro por pagar, con su PIN de ejemplo.
+  for (const [accion, nombre] of [
+    ['corregir', 'gerente-retiros-corregir'],
+    ['devolver', 'gerente-retiros-devolver'],
+  ]) {
+    await tarjeta.getByTestId(`retiro-${accion}`).click();
+    const forma = tarjeta.getByTestId(`retiro-${accion}-formulario`);
+    if (accion === 'devolver')
+      await forma
+        .locator('input')
+        .first()
+        .fill(en ? 'The ID number has one digit too many' : 'La cédula tiene un número de más');
+    // Con un dato cambiado, como cuando se corrige de verdad: «Guardar los datos» queda habilitado.
+    else
+      await forma
+        .locator('input')
+        .first()
+        .fill(en ? 'Example Bank' : 'V-12345670');
+    await forma.locator('input').last().fill('0000');
+    await forma.locator('input').last().blur();
+    await forma.evaluate((x) => x.scrollIntoView({ block: 'center' }));
+    await foto(p2, nombre);
+    await forma.getByRole('button', { name: en ? 'Back' : 'Volver', exact: true }).click();
+  }
   await tarjeta.getByTestId('agente-retiro-subir').setInputFiles({
     name: 'pago.png',
     mimeType: 'image/png',
@@ -379,7 +426,7 @@ for (const idioma of ['es', 'en']) {
   });
   await p2.waitForTimeout(600);
   // C-CAJA-GERENTE: el monto que dice la captura (obligatorio).
-  await tarjeta.getByTestId('agente-retiro-monto').fill(en ? '20.00' : '10.000,00');
+  await tarjeta.getByTestId('agente-retiro-monto').fill(en ? '15.00' : '7.500,00');
   await tarjeta.locator('input[inputmode="numeric"]').fill('00123456');
   // Sin el borde del foco: en una guía se leería como un error.
   await tarjeta.locator('input[inputmode="numeric"]').blur();

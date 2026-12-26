@@ -26,6 +26,7 @@ export const permisosGerentes: Record<IdiomaAyuda, GuiaAyuda> = {
       '«Puede verificar conductores (KYC)» es la palanca de siempre y ahora también vive aquí. Sus valores no cambiaron: el Gerente de Zona nace encendido y el gerente de operaciones nace apagado. Apagada, esa persona no registra ni verifica conductores; lo demás de su panel sigue igual.',
       '«Ver registros de su ciudad» le abre al gerente la pestaña «Registros» de su panel: cuántos clientes, conductores y comercios se registraron hoy, ayer, en siete y treinta días y en total, la curva por día, cuántos confirmaron el celular y cuántos conductores están aprobados. Ve solo sus ciudades. En la lista de los últimos registros ve el nombre, el tipo y la fecha.',
       '«Ver celular y correo de los registrados» es un permiso aparte: con él, en esa misma lista aparecen el celular y el correo de cada persona. Solo sirve con «Ver registros de su ciudad» encendido. Enciéndelo solo a quien de verdad va a llamar a la gente.',
+      '«Ver los comercios de su ciudad» le abre al gerente la pestaña «Comercios» de su panel: los comercios de sus ciudades y en qué va cada uno. Arriba salen los que ya aprobamos y todavía no cargaron su carta, con los días que llevan así y cuántos recordatorios les enviamos; después los que tienen menos de tres productos, los que están en revisión y los que ya venden. Sirve para que el gerente los visite y los ayude a subir sus primeros productos. El teléfono del comercio solo aparece si esa persona tiene además «Ver celular y correo de los registrados».',
       'Con «Ver registros» encendido aparece «Qué ciudades ve». Nace en «Solo sus ciudades». «Todo su país» es para una gerencia nacional: esa persona ve los registros de todas las ciudades de su país.',
       'Para no ir uno por uno, arriba está «Encender o apagar para varios»: eliges el permiso y a quiénes (todos los Gerentes de Zona, todos los gerentes de operaciones o todos los de una ciudad). Antes de guardar te dice a quiénes les va a cambiar y te pide confirmar. Solo cambia a quien no lo tenga ya así.',
       'Cada persona tiene su propio permiso: el del gerente de operaciones no depende del de su Gerente. Una persona nueva nace con todo apagado, menos la verificación de conductores del Gerente de Zona.',
@@ -63,6 +64,7 @@ export const permisosGerentes: Record<IdiomaAyuda, GuiaAyuda> = {
       '¿Cómo enciendo un permiso para todos los gerentes de una ciudad?',
       '¿Un gerente puede ver los registros de otra ciudad?',
       '¿Quién ve el celular y el correo de los registrados?',
+      '¿Cómo ve un gerente qué comercios de su ciudad no han subido su carta?',
       '¿Dónde queda guardado quién cambió un permiso?',
     ],
     pasos: [
@@ -85,6 +87,7 @@ export const permisosGerentes: Record<IdiomaAyuda, GuiaAyuda> = {
       '“Can verify drivers (KYC)” is the same switch as before and now lives here too. Its values did not change: a Zone Manager starts on and an Operations Manager starts off. When off, that person can’t register or verify drivers; the rest of their panel stays the same.',
       '“See sign-ups in their city” opens the “Sign-ups” tab in the manager’s panel: how many customers, drivers and businesses signed up today, yesterday, in seven and thirty days and in total, the daily curve, how many confirmed their phone and how many drivers are approved. They see only their cities. In the list of latest sign-ups they see the name, the type and the date.',
       '“See phone and email of new sign-ups” is a separate permission: with it, that same list also shows each person’s phone and email. It only works with “See sign-ups in their city” turned on. Turn it on only for people who will actually call them.',
+      '“See the businesses in their city” opens the “Businesses” tab in the manager’s panel: the businesses in their cities and where each one stands. At the top are the ones we already approved that have not added their menu yet, with how many days they have been like that and how many reminders we sent; then the ones with fewer than three items, the ones under review and the ones already selling. It lets the manager visit them and help them add their first items. The business phone only shows if that person also has “See phone and email of new sign-ups”.',
       'With “See sign-ups” on, “Which cities they see” appears. It starts at “Only their cities”. “Their whole country” is for a national manager: that person sees sign-ups for every city in their country.',
       'So you don’t go one by one, “Turn on or off for several” sits at the top: choose the permission and who gets it (all Zone Managers, all Operations Managers, or everyone in one city). Before saving it tells you who will change and asks you to confirm. It only changes people who don’t already have it that way.',
       'Each person has their own permission: an Operations Manager’s doesn’t depend on their Zone Manager’s. A new person starts with everything off, except driver verification for a Zone Manager.',
@@ -122,6 +125,7 @@ export const permisosGerentes: Record<IdiomaAyuda, GuiaAyuda> = {
       'How do I turn a permission on for every manager in a city?',
       'Can a manager see sign-ups for another city?',
       'Who sees the phone and email of new sign-ups?',
+      'How does a manager see which businesses in their city have not added their menu?',
       'Where is it recorded who changed a permission?',
     ],
     pasos: [

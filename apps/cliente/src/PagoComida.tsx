@@ -292,12 +292,29 @@ export function PagoComida({
         </Text>
       ) : null}
 
+      {/* C-CUPON-COMIDA: lo que pagó el cupón no se le vuelve a pedir. */}
+      {(pago.pagadoPorDivoox ?? 0) > 0 && pago.comida > 0 ? (
+        <Text
+          testID="pago-comida-cupon"
+          style={{ color: C.exito, fontWeight: '700', marginTop: 4 }}
+        >
+          {t.cuponCubre.replace(
+            '{monto}',
+            formatearMonto(pago.pagadoPorDivoox ?? 0, pago.moneda, idioma),
+          )}
+        </Text>
+      ) : null}
       {pago.estado === 'confirmado' ? (
         <Text
           testID="pago-comida-confirmado"
           style={{ color: C.exito, fontWeight: '700', marginTop: 4 }}
         >
-          {t.confirmado}
+          {(pago.pagadoPorDivoox ?? 0) > 0 && pago.comida === 0
+            ? t.pagadoPorDivoox.replace(
+                '{monto}',
+                formatearMonto(pago.pagadoPorDivoox ?? 0, pago.moneda, idioma),
+              )
+            : t.confirmado}
         </Text>
       ) : null}
 

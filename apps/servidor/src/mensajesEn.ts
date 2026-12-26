@@ -2123,6 +2123,14 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Esta página no existe.', 'This page doesn’t exist.'],
   ['Esta dirección no existe.', 'This address doesn’t exist.'],
   [
+    'Ya cambiaste tu correo varias veces hoy. Mañana puedes cambiarlo otra vez. Si necesitas ayuda, escríbenos desde «Ayuda».',
+    'You’ve already changed your email several times today. You can change it again tomorrow. If you need help, write to us from “Help”.',
+  ],
+  [
+    'Ya te mandamos varios enlaces hoy. Revisa tu bandeja de entrada y el correo no deseado: el último que te llegó sigue sirviendo. Mañana puedes pedir otro.',
+    'We’ve already sent you several links today. Check your inbox and spam folder: the latest one you received still works. You can request another tomorrow.',
+  ],
+  [
     'Este enlace ya no sirve. Entra a tu cuenta y pide otro.',
     'This link has expired. Sign in and request a new one.',
   ],
@@ -3604,6 +3612,16 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Cuenta qué pasó.', 'Tell us what happened.'],
   // C-PLACA-CRUZADA (5 dic 2026)
   ['Ese documento no existe.', 'That document does not exist.'],
+  ['Ese documento ya no está pedido de nuevo.', 'That document is no longer requested again.'],
+  ['Ese documento no tiene una pausa puesta.', 'That document has no pause on it.'],
+  [
+    'Ese documento no estaba aprobado: no se puede dar por bueno sin una foto nueva.',
+    'That document was not approved: it cannot be accepted without a new photo.',
+  ],
+  [
+    'Esa pausa la puso el equipo de Divoox. Escríbele a soporte para que la revise.',
+    'That pause was set by the Divoox team. Write to support to have it reviewed.',
+  ],
   ['No encontramos el archivo.', 'We could not find that file.'],
   [
     'La placa solo se lee en la foto de la placa o en el registro.',
@@ -3688,6 +3706,16 @@ export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = 
   ],
   ...MENSAJES_EN_PATRONES_COPIA_BASE,
   ...MENSAJES_EN_PATRONES_VIAJE_DIRECTO,
+  // C-CUPON-COMIDA (25 dic 2026)
+  [/^Este cupón es para pedir en (.+)\.$/, (m) => `This coupon is for ordering from ${m[1]}.`],
+  [
+    /^Cada cupón cubre como mucho (\d+) dólares de comida\.$/,
+    (m) => `Each coupon covers at most ${m[1]} dollars of food.`,
+  ],
+  [
+    /^Un lote lleva entre 1 y (\d+) cupones\.$/,
+    (m) => `A batch has between 1 and ${m[1]} coupons.`,
+  ],
   // C-GERENTE-DEL-ESTADO (13 dic 2026)
   [
     /^(.+) ya tiene su Gerente de todo el estado\.$/,

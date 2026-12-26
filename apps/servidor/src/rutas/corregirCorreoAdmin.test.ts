@@ -51,6 +51,31 @@ async function empleado(m: Mundo, token: string, plantillas: string[]) {
 const nuevo = () => `bien-${Math.random().toString(36).slice(2)}@ejemplo.com`;
 
 describe('C-CORREGIR-CORREO: corregir el correo de una cuenta desde el superadmin', () => {
+  it('C-ENLACE-CORREO-LIGADO: al corregirlo, el enlace que había salido al correo de antes ya no confirma', async () => {
+    const m = mundo(ENV);
+    const total = await m.cuenta('admin', 'Soporte Total');
+    const cli = await m.cuenta('cliente', 'Jhon Prueba');
+    const enviados = buzon();
+    expect(
+      (await m.llamar('POST', '/datos/cuentas/confirmar/reenviar', {}, cli.token)).estado,
+    ).toBe(200);
+    const viejo = enviados.at(-1)?.texto.match(/confirm-email\?token=(\S+)/)?.[1] ?? '';
+    expect(viejo).not.toBe('');
+    const correo = nuevo();
+    const r = await m.llamar(
+      'POST',
+      `/datos/admin/usuarios/${cli.id}/correo`,
+      { correo, motivo: 'Lo escribió con una letra cambiada' },
+      total.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect((await m.llamar('POST', '/datos/cuentas/confirmar', { token: viejo })).estado).toBe(410);
+    const u = await m.DB.prepare('SELECT correo_confirmado_en AS c FROM usuarios WHERE id = ?')
+      .bind(cli.id)
+      .first<{ c: string | null }>();
+    expect(u?.c).toBeNull();
+  });
+
   it('cambia el correo, la deja sin confirmar, manda la confirmación y lo anota enmascarado', async () => {
     const m = mundo(ENV);
     const total = await m.cuenta('admin', 'Soporte Total');

@@ -1,3 +1,5 @@
+import { cubrirConCuponComida, cuponComidaEscrito } from '../cuponesComida';
+import { usaPagoRestaurante } from '../internacional/pagoComida';
 import { paisDeZona } from '../internacional/paises';
 import { aparatoDe } from './regalosDivoox';
 import { esCodigoRegalo, regaloDeCodigo } from '../regalosDivoox';
@@ -152,6 +154,18 @@ cupones.post('/cupones/validar', async (c) => {
     .bind(d.restauranteId)
     .first<{ zona_id: string }>();
   const zonaId = rest?.zona_id ?? 'US-FL-MIAMI';
+  // C-CUPON-COMIDA: un cupón de comida (paga la comida de ese restaurante; la carrera se paga aparte).
+  const cuponComida = await cuponComidaEscrito(db, d.codigo);
+  if (cuponComida) {
+    const { pais, moneda } = await paisDeZona(db, zonaId);
+    const descuento = await cubrirConCuponComida(db, cuponComida, {
+      restauranteId: d.restauranteId,
+      moneda,
+      comida: d.subtotal,
+      pagoDirecto: await usaPagoRestaurante(db, pais),
+    });
+    return c.json({ codigo: cuponComida.codigo, descuento, tipo: 'cupon_comida' });
+  }
   // C-CUPON-DIVOOX: un código de regalo de Divoox (se usa pagando en mano).
   const codigoRegalo = await esCodigoRegalo(db, d.codigo);
   if (codigoRegalo) {

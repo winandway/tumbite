@@ -135,8 +135,25 @@ export async function mundo() {
     metodoConPin(ruta) && cuerpo && typeof cuerpo === 'object' && !('pin' in cuerpo)
       ? { ...cuerpo, pin: PIN_PRUEBA }
       : cuerpo;
-  const como = (cookie: string, metodo: string, ruta: string, cuerpo?: unknown) =>
-    e.m.llamar(metodo, `/datos/agent/${ruta}`, conPin(ruta, cuerpo), undefined, { cookie });
+  /** Pagar un retiro lleva los datos que se vieron (C-RETIRO-CORREGIR-DATOS): los de ahora, salvo otros. */
+  const conVistos = async (ruta: string, cuerpo: unknown) => {
+    const id = /^withdrawals\/([^/]+)\/pay$/.exec(ruta)?.[1];
+    if (!id || !cuerpo || typeof cuerpo !== 'object' || 'vistos' in cuerpo) return cuerpo;
+    const vistos = await DB.prepare(
+      'SELECT banco, cedula, telefono FROM retiros_pago_movil WHERE id = ?',
+    )
+      .bind(id)
+      .first();
+    return vistos ? { ...cuerpo, vistos } : cuerpo;
+  };
+  const como = async (cookie: string, metodo: string, ruta: string, cuerpo?: unknown) =>
+    e.m.llamar(
+      metodo,
+      `/datos/agent/${ruta}`,
+      await conVistos(ruta, conPin(ruta, cuerpo)),
+      undefined,
+      { cookie },
+    );
   // C-CAJA-GERENTE: cada envío de Divoox lleva su captura; el ayudante la sube primero.
   const capturaFondo = async (id: string) => {
     const res = await e.m.crudo(`/datos/admin/agentes/${id}/captura`, {

@@ -1,4 +1,5 @@
 import { textoPedidoSinCobrar } from '../../pedidoAlRecibir';
+import { muestraFotoRecogida } from '../../fotosDelPedido';
 import * as ImagePicker from 'expo-image-picker';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -1599,7 +1600,8 @@ function SeguirPedido() {
             ) : null}
           </Tarjeta>
         ) : null}
-        {p.estado === 'en_camino' && p.fotoRecogida?.confirmadaEn && (
+        {/* C-FOTOS-EN-EL-HISTORIAL: la de recogida queda también en el pedido ya entregado. */}
+        {muestraFotoRecogida(p.estado, p.fotoRecogida) && p.fotoRecogida && (
           <Tarjeta>
             <FotoPedido
               pedidoId={p.id}

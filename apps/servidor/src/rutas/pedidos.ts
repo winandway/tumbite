@@ -12,6 +12,7 @@ import { exigirTopePiloto } from './piloto';
 import { correosEquipo } from '../avisosEquipo';
 import { ajustarReservaDirecta } from '../internacional/cobroDirecto';
 import { validarCupon } from './cupones';
+import { apartarCuponComida, cubrirConCuponComida, cuponComidaEscrito } from '../cuponesComida';
 import {
   type DescuentosRecalculados,
   guardarDescuentos,
@@ -1051,9 +1052,23 @@ pedidos.post('/pedidos', async (c) => {
   await cerrarPendientesSinPagar(c.env, db, u.id, vigente?.id ?? null);
   // C-CUPON-DIVOOX: un código de regalo de Divoox va por su propio camino (lo paga Divoox, se cobra
   // en mano y tiene presupuesto). Se aparta después de crear el pedido.
-  const codigoRegalo = d.cupon ? await esCodigoRegalo(db, d.cupon) : null;
+  // C-CUPON-COMIDA: un cupón de comida paga la COMIDA (Divoox ya se la compró al restaurante), no la
+  // carrera. Baja lo que el cliente le paga al restaurante; se aparta después de crear el pedido.
+  const cuponComida = d.cupon ? await cuponComidaEscrito(db, d.cupon) : null;
+  const codigoRegalo = d.cupon && !cuponComida ? await esCodigoRegalo(db, d.cupon) : null;
   const aparato = codigoRegalo ? await aparatoDe(c) : null;
-  if (codigoRegalo) {
+  if (cuponComida) {
+    cupon = {
+      codigo: cuponComida.codigo,
+      descuento: await cubrirConCuponComida(db, cuponComida, {
+        restauranteId: String(rest.id),
+        moneda,
+        comida: previo.pagoRestaurante,
+        pagoDirecto: Boolean(pagoRestaurante),
+      }),
+      tipo: 'cupon_comida',
+    };
+  } else if (codigoRegalo) {
     if (d.metodoPago === 'tarjeta')
       throw new ErrorDatos(
         'El regalo de Divoox se usa pagando en mano: en efectivo o por transferencia al repartidor.',
@@ -1179,6 +1194,9 @@ pedidos.post('/pedidos', async (c) => {
       409,
     );
 
+  // C-CUPON-COMIDA: lo que el cliente le paga de verdad al restaurante (lo demás ya lo pagó Divoox).
+  const cubiertoDivoox = cupon?.tipo === 'cupon_comida' ? cupon.descuento : 0;
+  const comidaACobrar = Math.max(0, desglose.pagoRestaurante - cubiertoDivoox);
   // C-PILOTO-LIMITES: un participante del piloto no pasa del tope por pedido ni por día.
   await exigirTopePiloto(db, u.id, desglose.totalCliente);
   // C-SALDO-RESTAURANTE: con una comisión del restaurante encendida, sin saldo no recibe pedidos.
@@ -1187,7 +1205,7 @@ pedidos.post('/pedidos', async (c) => {
         rid: String(rest.id),
         pais,
         moneda,
-        comida: desglose.pagoRestaurante,
+        comida: comidaACobrar,
       })
     : null;
   // C-PENDIENTE-ABANDONADO: con los mismos datos, ya validados (cupón, topes), y el mismo total, se
@@ -1249,7 +1267,7 @@ pedidos.post('/pedidos', async (c) => {
     moneda,
     enMano: Math.max(
       0,
-      desglose.totalCliente - desglose.propina - (pagoRestaurante ? desglose.pagoRestaurante : 0),
+      desglose.totalCliente - desglose.propina - (pagoRestaurante ? comidaACobrar : 0),
     ),
     usarSaldo: d.usarSaldoDivoox,
     pagoMovilParte: d.pagoMovilParte ?? null,
@@ -1320,6 +1338,25 @@ pedidos.post('/pedidos', async (c) => {
       .prepare('INSERT INTO autorizaciones_pedido (pedido_id, autorizado, margen) VALUES (?, ?, ?)')
       .bind(id, autorizado, margen)
       .run();
+  // C-CUPON-COMIDA: el cupón se aparta para ESTE pedido en un solo paso. Si otro pedido lo tomó
+  // primero, este no sale con una comida que nadie pagó.
+  if (
+    cupon?.tipo === 'cupon_comida' &&
+    !(await apartarCuponComida(db, {
+      codigo: cupon.codigo,
+      pedidoId: id,
+      clienteId: u.id,
+      cubierto: cupon.descuento,
+    }))
+  ) {
+    await db
+      .prepare(
+        "UPDATE pedidos SET estado = 'cancelado', cancelado_en = datetime('now') WHERE id = ? AND estado = 'pago_pendiente'",
+      )
+      .bind(id)
+      .run();
+    throw new ErrorDatos('Ese cupón ya se usó.', 'cupon', 409);
+  }
   // C-CUPON-DIVOOX: el regalo se aparta contra el presupuesto del cupón, en un solo paso. Si otro
   // pedido gastó lo último, este no sale con un descuento que ya no existe.
   if (
@@ -1377,7 +1414,7 @@ pedidos.post('/pedidos', async (c) => {
       )
       .bind(id, u.id, descPlus)
       .run();
-  if (cupon && cupon.tipo !== 'regalo_divoox')
+  if (cupon && cupon.tipo !== 'regalo_divoox' && cupon.tipo !== 'cupon_comida')
     await db
       .prepare(
         'INSERT OR IGNORE INTO usos_cupon (pedido_id, codigo, usuario_id, descuento) VALUES (?, ?, ?, ?)',
@@ -1417,7 +1454,7 @@ pedidos.post('/pedidos', async (c) => {
         restauranteId: String(rest.id),
         clienteId: u.id,
         moneda,
-        monto: desglose.pagoRestaurante,
+        monto: comidaACobrar,
         // C-COMIDA-VE-QUIEN-PAGA: se cobra al «Me llegó» lo que regía ahora, al pedir.
         comision: comisionRestaurante,
       });

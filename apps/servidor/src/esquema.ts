@@ -121,6 +121,10 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // C-CONTACTO-DE-ATENCION (15 dic 2026): quién atiende a los conductores en lugar del Gerente de Zona. Sin valor =
   // lo atiende él mismo. Sin esta línea la columna nunca se agregaba a una base que ya existe.
   ['gerente_contacto', 'atiende_operador_id', 'TEXT'],
+  // C-ENLACE-CORREO-LIGADO (25 dic 2026, todos los países): el correo exacto para el que salió cada enlace de
+  // confirmación y de dónde nació. Sin estas líneas la base que ya existe no las tiene.
+  ['confirmaciones', 'correo', 'TEXT'],
+  ['confirmaciones', 'origen', 'TEXT'],
   // C-OFERTAS-GUAYANA (15 dic 2026, todos los países): de dónde salió el candidato de la oferta, si su
   // aviso salió al celular y cuándo la app la mostró. Sin estas líneas la base que ya existe no las tiene.
   ['ofertas_operacion', 'fuente', 'TEXT'],
@@ -689,6 +693,9 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['dispositivos', 'corte_origen', 'TEXT'],
   ['dispositivos', 'corte_en', 'TEXT'],
   ['dispositivos', 'cortes', 'INTEGER'],
+  // C-MINIMA-CON-AVISO (25 dic 2026): la mínima que viene y desde cuándo puede subir.
+  ['versiones_app', 'pendiente', 'TEXT'],
+  ['versiones_app', 'pendiente_desde', 'TEXT'],
   ['puentes_sesion', 'papel', 'TEXT'],
   // C-REGISTRO-TODO-EL-PAIS (25 nov 2026; Venezuela y Estados Unidos): dónde VIVE la persona (País →
   // Estado → Ciudad del catálogo, `packages/compartido/src/lugarCuenta.ts`). `lugar_espera` = 1

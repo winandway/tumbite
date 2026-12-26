@@ -47,6 +47,9 @@ export const RUTAS_KYC_ZONA: readonly string[] = [
   'GET /admin/conductores/:id/kyc',
   'POST /admin/conductores/:id/kyc/enviar',
   'POST /admin/conductores/:id/kyc/pedido',
+  // C-PEDIDO-LO-RESUELVE-EL-EQUIPO: el Gerente también resuelve lo pedido de nuevo en su ciudad.
+  'POST /admin/conductores/:id/kyc/pedido/aprobar',
+  'POST /admin/conductores/:id/kyc/pedido/quitar-pausa',
   'GET /admin/conductores/:id/activacion',
   'GET /admin/conductores/luces',
   'GET /admin/verificacion/:id',

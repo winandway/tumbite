@@ -99,3 +99,9 @@ que hay una nueva actualización. Después de 3 descargas debe de forzar a todo 
   no saben esperar (todas las anteriores a la primera compilada con `AvisoVersionQueEspera`).
 - No volver a subir con lanzamiento escalonado.
 - Nunca baja una versión puesta a mano.
+
+## 25 dic 2026: la mínima sube con aviso (C-MINIMA-CON-AVISO)
+
+La «última» sigue subiendo al instante. La «mínima» ya no sube en la misma pasada: queda pendiente
+ocho horas y sube solo si la mitad de quienes usan la app ya actualizó. Ver
+`docs/candados/C-MINIMA-CON-AVISO.md`.

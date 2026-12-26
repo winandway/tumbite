@@ -55,6 +55,7 @@ import {
   mandarConfirmacion,
 } from './cuentas';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { anularEnlacesConfirmacion } from '../enlaceConfirmacion';
 import { sqlFiltroCuentas } from './cuentaPrueba';
 import { aprobadosNoElegibles } from '../aprobadosNoElegibles';
 import { accesoDe, alcanceObjetoSql, alcancePedidos, alcanceViajes } from '../accesoInterno';
@@ -1684,16 +1685,20 @@ superadmin.post('/admin/usuarios/:id/correo', async (c) => {
   await exigirTopeCorreosAdmin(db, id);
   try {
     // La condición se repite en el UPDATE: si la persona confirmó entre la revisión y aquí, no se toca.
-    const r = await db
-      .prepare(
-        `UPDATE usuarios SET correo = ?, correo_confirmado_en = NULL
+    // C-ENLACE-CORREO-LIGADO: en el mismo lote, los enlaces del correo anterior dejan de servir. (Si la
+    // cuenta ya estaba confirmada el cambio no se hace y anular sus enlaces no le quita nada.)
+    const [r] = await db.batch([
+      db
+        .prepare(
+          `UPDATE usuarios SET correo = ?, correo_confirmado_en = NULL
          WHERE id = ? AND (correo_confirmado_en IS NULL OR EXISTS (
            SELECT 1 FROM correos_rebotados x
            WHERE x.correo = lower(usuarios.correo) AND ${reboteVigenteSql('x')}))`,
-      )
-      .bind(d.correo, id)
-      .run();
-    if (!r.meta.changes) throw new ErrorDatos(CORREO_YA_CONFIRMADO, undefined, 409);
+        )
+        .bind(d.correo, id),
+      anularEnlacesConfirmacion(db, id),
+    ]);
+    if (!r?.meta.changes) throw new ErrorDatos(CORREO_YA_CONFIRMADO, undefined, 409);
     // C-BASE-POR-PAIS: el directorio central sigue al correo corregido (el equipo mira su celda).
     await refrescarDirectorio(c.env, id);
   } catch (e) {

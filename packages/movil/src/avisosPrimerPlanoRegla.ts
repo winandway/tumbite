@@ -27,6 +27,16 @@ export function ofertaDelToque(
   return { id, tipo };
 }
 
+/**
+ * C-AVISO-DE-PAPELES-ABRE-PAPELES (25 dic 2026) — todos los países. Los avisos en que el equipo pide,
+ * aprueba o recuerda un papel (`tipo: 'papeles'`: cédula, cara, licencia, papeles del vehículo, plazo)
+ * abren «Tus papeles» al tocarlos. Antes Driver no tenía regla para ese tipo: el toque abría la app
+ * donde estuviera y el conductor no encontraba qué le pedían.
+ */
+export function esAvisoDePapeles(datos: Record<string, unknown> | null | undefined): boolean {
+  return datos?.tipo === 'papeles';
+}
+
 export type ComportamientoAviso = {
   shouldShowBanner: boolean;
   shouldShowList: boolean;

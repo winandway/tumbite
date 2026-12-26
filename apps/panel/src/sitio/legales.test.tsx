@@ -240,6 +240,20 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     expect(texto(PRIVACIDAD.en)).toMatch(
       /Divoox Driver for Android we also store.*Android version.*“all the time,”.*battery optimization.*how long the gap lasted.*We don’t share it.*deleted when you delete your account/,
     );
+    // C-CONEXION-CON-PERMISOS: también cuántos cortes lleva el teléfono y la fecha del último (columnas
+    // `cortes` y `corte_en` de `dispositivos`).
+    expect(texto(PRIVACIDAD.es)).toMatch(/cuántos cortes lleva ese teléfono y la fecha del último/);
+    expect(texto(PRIVACIDAD.en)).toMatch(
+      /how many gaps that phone has had and the date of the latest one/,
+    );
+    // C-CAMBIAR-CELULAR (25 dic 2026): lo que guarda `cambios_telefono` (anterior, nuevo, ip, creado_en),
+    // para qué, quién lo ve, cuánto tiempo y que se borra con la cuenta (`borrarCuenta.ts`).
+    expect(texto(PRIVACIDAD.es)).toMatch(
+      /Cambio de número de celular:.*con la opción «Cambiar número».*número anterior.*número nuevo.*fecha y la hora.*dirección IP.*esos cambios a tres por día.*avisamos de ese cambio a tu correo.*Solo lo puede consultar nuestro equipo.*no lo compartimos.*mientras tu cuenta exista.*se borra al borrar tu cuenta.*Mientras tu número no esté confirmado.*«Mis datos»/,
+    );
+    expect(texto(PRIVACIDAD.en)).toMatch(
+      /Changing your phone number:.*with the “Change number” option.*previous number.*new number.*date and time.*IP address.*those changes to three per day.*notify you of that change by email.*Only our team can look it up.*we don’t share it.*as long as your account exists.*deleted when you delete your account.*While your number isn’t confirmed.*“My details”/,
+    );
     // C-PERMISO-IA-COMERCIO (22 dic 2026): sin permiso, la foto del catálogo no se manda.
     expect(texto(PRIVACIDAD.es)).toMatch(
       /te pedimos permiso: si dices que no, la foto no se manda/,

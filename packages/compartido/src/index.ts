@@ -70,6 +70,7 @@ export * from './motivosCancelacion';
 export * from './mapas';
 export * from './flexCobro';
 export * from './lugares';
+export * from './llegadaPortada';
 export * from './viajeSinSenal';
 export * from './bancosVenezuela';
 export * from './medicionLugares';

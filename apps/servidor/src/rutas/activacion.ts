@@ -10,7 +10,17 @@ import { accesoDe, alcanceObjetoSql } from '../accesoInterno';
 import { type ClaveDoc, fichaKyc, lucesDeVarios } from '../kycSimple';
 import { notificar } from '../notificaciones';
 import { llegaSoloARevision } from './verificacionConductor';
-import { abrirPedido, diasReemplazo, guardarDiasReemplazo } from '../pedidosReemplazo';
+import {
+  abrirPedido,
+  diasReemplazo,
+  PASOS_DE_PEDIDO,
+  aprobarLoPedido,
+  pausaReservadaAlEquipo,
+  pedidosAbiertos,
+  guardarDiasReemplazo,
+  pideSinMirar,
+  quitarPausaDelPedido,
+} from '../pedidosReemplazo';
 import { enviarUno } from '../whatsappFalta';
 import { personaDe } from './whatsappFalta';
 import { motivoEnFrase } from '../motivoEnFrase';
@@ -120,12 +130,6 @@ const NOMBRE_PEDIDO: Record<ClaveDoc, { es: string; en: string }> = {
   registro: { es: 'el título o registro del vehículo', en: 'your vehicle registration' },
   papel_vehiculo: { es: 'un documento de tu vehículo', en: 'a document of your vehicle' },
 };
-const PASOS_DE_PEDIDO: Partial<Record<ClaveDoc, string[]>> = {
-  cedula: ['doc_frente', 'doc_reverso'],
-  cara: ['cara'],
-  licencia: ['licencia_frente', 'licencia_reverso'],
-  seguro: ['seguro'],
-};
 
 /**
  * «Pedir de nuevo» (C-KYC-PEDIR-LLEGA): después de que el equipo rechaza la fila con su motivo, la
@@ -157,6 +161,9 @@ activacion.post('/admin/conductores/:id/kyc/pedido', async (c) => {
   const db = base(c);
   const id = c.req.param('id');
   await esConductor(db, id);
+  // Volver a pedir sin bloqueo levanta la pausa anterior: un Gerente no lo hace con la del equipo.
+  const abierto = (await pedidosAbiertos(db, id)).find((x) => x.clave === d.clave);
+  if (abierto) exigirQueNoEsReservada(abierto, admin.id);
   return c.json({
     ok: true,
     ...(await pedirDeNuevo(c.env, db, admin.id, id, {
@@ -214,10 +221,18 @@ export async function pedirDeNuevo(
     )
     .run();
   const nombre = NOMBRE_PEDIDO[d.clave];
-  const textos = textoPedido(nombre, d.motivo, pedido.dias, pedido.bloqueado);
+  // C-ROBOT-NO-PAUSA: lo que pide el robot no tiene plazo que pause; no se le promete uno.
+  const sinPlazo = pideSinMirar(actorId);
+  const textos = textoPedido(nombre, d.motivo, pedido.dias, pedido.bloqueado, sinPlazo);
   const enIdioma = (i: 'es' | 'en') =>
     d.motivos
-      ? textoPedido(nombre, i === 'en' ? d.motivos.en : d.motivos.es, pedido.dias, pedido.bloqueado)
+      ? textoPedido(
+          nombre,
+          i === 'en' ? d.motivos.en : d.motivos.es,
+          pedido.dias,
+          pedido.bloqueado,
+          sinPlazo,
+        )
       : textos;
   await notificar(env, db, { id, app: 'repartidor' }, (i) => ({
     ...enIdioma(i === 'en' ? 'en' : 'es')[i === 'en' ? 'en' : 'es'],
@@ -239,21 +254,153 @@ export async function pedirDeNuevo(
   return { venceEn: pedido.venceEn, dias: pedido.dias, bloqueado: pedido.bloqueado, whatsapp };
 }
 
+const CLAVE_PEDIDO = z.enum([
+  'cedula',
+  'cara',
+  'licencia',
+  'seguro',
+  'vehiculo',
+  'foto_frente',
+  'foto_placa',
+  'foto_interior',
+  'foto_equipo_frio',
+  'permiso_sanitario',
+  'registro',
+]);
+
+/**
+ * C-PEDIDO-LO-RESUELVE-EL-EQUIPO (25 dic 2026, EMERGENCIA, Richard por Gerencia) — todos los países.
+ * El equipo (y el Gerente en su ciudad, por el puente) resuelve un «Pedido de nuevo» sin esperar al
+ * conductor: «Aprobar esta foto» (la que ya está sirve: cierra el pedido y levanta la pausa) y
+ * «Quitar la pausa» con su motivo (el pedido sigue abierto; el conductor vuelve a trabajar). Cada una
+ * queda en la auditoría con quién la hizo.
+ */
+activacion.post('/admin/conductores/:id/kyc/pedido/aprobar', async (c) => {
+  const admin = exigir(c, 'admin');
+  const d = await leerCuerpo(c, z.object({ clave: CLAVE_PEDIDO }).strict());
+  const db = base(c);
+  const id = c.req.param('id');
+  await esConductor(db, id);
+  const p = await exigirPedidoQuePuedeTocar(db, id, d.clave, admin.id);
+  // Solo se da por bueno lo que seguía aprobado. Lo que está en revisión se aprueba con su botón de
+  // siempre (eso cierra el pedido); lo rechazado espera la foto nueva, o se le quita la pausa.
+  if (p.fondo !== 'aprobado')
+    throw new ErrorDatos(
+      'Ese documento no estaba aprobado: no se puede dar por bueno sin una foto nueva.',
+      undefined,
+      409,
+    );
+  if (!(await aprobarLoPedido(db, id, d.clave, admin.id)))
+    throw new ErrorDatos('Ese documento ya no está pedido de nuevo.', undefined, 409);
+  await anotarPedido(db, admin.id, id, 'kyc.pedido_aprobado', { clave: d.clave });
+  await notificar(c.env, db, { id, app: 'repartidor' }, (i) =>
+    i === 'en'
+      ? {
+          titulo: 'All good with what we asked for',
+          cuerpo: 'Our team reviewed it and you do not need to send it again.',
+          datos: { tipo: 'papeles', documento: d.clave },
+        }
+      : {
+          titulo: 'Ya está bien lo que te pedimos',
+          cuerpo: 'El equipo lo revisó y no hace falta que lo mandes de nuevo.',
+          datos: { tipo: 'papeles', documento: d.clave },
+        },
+  ).catch((e: unknown) => console.error('pedido aprobado: aviso', String(e)));
+  return c.json({ ok: true });
+});
+
+activacion.post('/admin/conductores/:id/kyc/pedido/quitar-pausa', async (c) => {
+  const admin = exigir(c, 'admin');
+  const d = await leerCuerpo(
+    c,
+    z.object({ clave: CLAVE_PEDIDO, motivo: z.string().trim().min(3).max(200) }).strict(),
+  );
+  const db = base(c);
+  const id = c.req.param('id');
+  await esConductor(db, id);
+  await exigirPedidoQuePuedeTocar(db, id, d.clave, admin.id);
+  if (!(await quitarPausaDelPedido(db, id, d.clave, admin.id)))
+    throw new ErrorDatos('Ese documento no tiene una pausa puesta.', undefined, 409);
+  await anotarPedido(db, admin.id, id, 'kyc.pedido_sin_pausa', {
+    clave: d.clave,
+    motivo: d.motivo,
+  });
+  await notificar(c.env, db, { id, app: 'repartidor' }, (i) =>
+    i === 'en'
+      ? {
+          titulo: 'You can work again',
+          cuerpo: 'We lifted the pause. Please still send what we asked for when you can.',
+          datos: { tipo: 'papeles', documento: d.clave },
+        }
+      : {
+          titulo: 'Ya puedes volver a trabajar',
+          cuerpo: 'Te quitamos la pausa. Igual manda lo que te pedimos cuando puedas.',
+          datos: { tipo: 'papeles', documento: d.clave },
+        },
+  ).catch((e: unknown) => console.error('pedido sin pausa: aviso', String(e)));
+  return c.json({ ok: true });
+});
+
+/**
+ * El pedido tiene que estar abierto, y un Gerente (su cuenta de sistema, por el puente de su ciudad) no
+ * toca la pausa inmediata que puso el equipo de Divoox («bloquear hasta que lo mande», por algo grave).
+ */
+async function exigirPedidoQuePuedeTocar(
+  db: D1Database,
+  conductorId: string,
+  clave: string,
+  actorId: string,
+) {
+  const p = (await pedidosAbiertos(db, conductorId)).find((x) => x.clave === clave);
+  if (!p) throw new ErrorDatos('Ese documento ya no está pedido de nuevo.', undefined, 409);
+  exigirQueNoEsReservada(p, actorId);
+  return p;
+}
+
+function exigirQueNoEsReservada(p: { creadoPor: string; bloquearYa: boolean }, actorId: string) {
+  if (pausaReservadaAlEquipo(p, actorId))
+    throw new ErrorDatos(
+      'Esa pausa la puso el equipo de Divoox. Escríbele a soporte para que la revise.',
+      undefined,
+      403,
+    );
+}
+
+function anotarPedido(
+  db: D1Database,
+  actorId: string,
+  id: string,
+  accion: string,
+  despues: Record<string, string>,
+) {
+  return db
+    .prepare(
+      'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+    )
+    .bind(actorId, accion, `conductor:${id}`, '{}', JSON.stringify(despues))
+    .run();
+}
+
 /** Los textos del pedido: el aviso de la app y la frase de WhatsApp (va en «te falta: …»). */
 export function textoPedido(
   nombre: { es: string; en: string },
   motivo: string,
   dias: number,
   bloqueado: boolean,
+  sinPlazo = false,
 ) {
   // C-MOTIVO-SIN-DOBLE-PUNTO: el motivo trae su punto; la frase no le suma otro.
   const enFrase = motivoEnFrase(motivo);
   const plazoEs = bloqueado
     ? 'Mientras tanto quedas en pausa; vuelves a trabajar apenas la mandes.'
-    : `Tienes ${dias} días y mientras tanto sigues trabajando.`;
+    : sinPlazo
+      ? 'Mientras tanto sigues trabajando.'
+      : `Tienes ${dias} días y mientras tanto sigues trabajando.`;
   const plazoEn = bloqueado
     ? 'You are paused until you send it; you can work again right after.'
-    : `You have ${dias} days and you can keep working meanwhile.`;
+    : sinPlazo
+      ? 'You can keep working meanwhile.'
+      : `You have ${dias} days and you can keep working meanwhile.`;
   return {
     es: {
       titulo: 'Necesitamos algo otra vez',

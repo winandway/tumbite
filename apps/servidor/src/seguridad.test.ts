@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { describe, expect, it } from 'vitest';
 import {
   CSP_DE_DATOS,
+  GUIONES_DE_MEDICION,
   PAGINAS_CON_CODIGO_EN_LA_CONSULTA,
   RUTAS_CON_ENLACE_SECRETO,
   cabecerasSeguridad,
@@ -72,6 +73,38 @@ describe('cabeceras de seguridad', () => {
       // El código público de un equipo no es secreto.
       expect(await politica('/driver/?equipo=EQUIPOYBH')).toBe('strict-origin-when-cross-origin');
       expect(await politica('/driver/')).toBe('strict-origin-when-cross-origin');
+    });
+
+    it('en una página con código no se deja cargar ningún guion de medición de terceros', async () => {
+      const guiones = async (ruta: string) =>
+        /script-src ([^;]+)/
+          .exec((await mini.request(ruta)).headers.get('Content-Security-Policy') ?? '')?.[1]
+          ?.split(' ') ?? [];
+      for (const ruta of [
+        `/order-status/${codigo}`,
+        `/es/driver-trip/${codigo}`,
+        `/reset-password?token=${codigo}`,
+        `/driver/?invitacion=${codigo}`,
+      ]) {
+        const g = await guiones(ruta);
+        for (const origen of GUIONES_DE_MEDICION) expect(g).not.toContain(origen);
+        // Lo que la página necesita para funcionar se queda.
+        expect(g).toContain("'self'");
+        expect(g).toContain('https://challenges.cloudflare.com');
+        expect(g).toContain('https://maps.googleapis.com');
+      }
+      // Las páginas públicas conservan su medición.
+      for (const ruta of ['/', '/terms', '/driver/', '/join/EQUIPOYBH'])
+        for (const origen of GUIONES_DE_MEDICION) expect(await guiones(ruta)).toContain(origen);
+    });
+
+    it('C-DATOS-FUERA-DE-LA-CONSULTA: con la ubicación o la dirección de la persona en la consulta solo viaja el origen', async () => {
+      const politica = async (ruta: string) =>
+        (await mini.request(ruta)).headers.get('Referrer-Policy');
+      expect(await politica('/app/?lat=8.62&lng=-71.65')).toBe('strict-origin');
+      expect(await politica('/app/?direccion=Av.%2015')).toBe('strict-origin');
+      expect(await politica('/app/')).toBe('strict-origin-when-cross-origin');
+      expect(await politica('/app/?servicio=moto')).toBe('strict-origin-when-cross-origin');
     });
 
     it('el recibo de viaje está en la lista y las demás páginas conservan su política', async () => {

@@ -1,6 +1,7 @@
 import type { Env } from './env';
 import { nuevoId } from './cripto';
 import { notificar } from './notificaciones';
+import { PREFIJO_CUENTA_GERENCIA } from './cuentaSistemaGerente';
 
 /**
  * C-PEDIR-NO-QUITA-VERDE (30 nov 2026, EMERGENCIA de Victor VE-TUC-000008, orden de Richard por
@@ -50,6 +51,55 @@ export const CUMPLE_PEDIDO: Readonly<Record<string, readonly string[]>> = {
 export const APRUEBAN_SIN_MIRAR: readonly string[] = ['robot-verificacion', 'motor'];
 const SIN_MIRAR_SQL = APRUEBAN_SIN_MIRAR.map((x) => `'${x}'`).join(', ');
 
+/**
+ * C-ROBOT-NO-PAUSA (25 dic 2026, EMERGENCIA, orden de Richard por Gerencia: «no puede estar suspendida
+ * solo porque una foto no le gustó a la IA») — todos los países. Lo que pide de nuevo el robot o el
+ * motor automático NUNCA pausa a un conductor: ni al pedirlo ni al vencer el plazo. Queda como aviso
+ * al conductor y como «Pedido de nuevo» a la vista del equipo. Solo pausa lo que pidió una PERSONA
+ * (al vencer su plazo, o en el momento con «bloquear hasta que lo mande»).
+ * Caso: VE-ELV-000177, camión de mudanza aprobado; la lectura automática dudó de la foto del cajón de
+ * carga, el pedido venció y el conductor quedó sin recibir viajes en todos los servicios.
+ */
+export const pideSinMirar = (actorId: string | null | undefined): boolean =>
+  APRUEBAN_SIN_MIRAR.includes(actorId ?? '');
+/**
+ * C-PEDIDO-LO-RESUELVE-EL-EQUIPO: la pausa inmediata que puso el equipo de Divoox («bloquear hasta que
+ * lo mande», por algo grave) no la toca la cuenta de un Gerente, por ningún camino: ni quitándola, ni
+ * aprobando, ni volviendo a pedir sin bloqueo.
+ */
+const esCuentaDeGerencia = (id: string | null | undefined): boolean =>
+  (id ?? '').startsWith(PREFIJO_CUENTA_GERENCIA);
+const RESERVADO_AL_EQUIPO_SQL = `(bloquear_ya = 1 AND COALESCE(creado_por, '') NOT LIKE '${PREFIJO_CUENTA_GERENCIA}%')`;
+export const pausaReservadaAlEquipo = (
+  p: { creadoPor: string; bloquearYa: boolean },
+  actorId: string,
+): boolean => esCuentaDeGerencia(actorId) && p.bloquearYa && !esCuentaDeGerencia(p.creadoPor);
+
+/**
+ * Cómo está lo de fondo de un pedido abierto: `revision` (hay algo esperando que el equipo decida),
+ * `aprobado` (lo de antes sigue aprobado) u `otro` (rechazado o sin nada). De ahí salen los botones.
+ */
+const fondoEn = (estado: string) => `(CASE
+  WHEN p.clave IN ('cedula', 'cara') THEN EXISTS (SELECT 1 FROM kyc k
+        WHERE k.usuario_id = p.conductor_id AND k.estado = '${estado}')
+  WHEN p.clave = 'licencia' THEN EXISTS (SELECT 1 FROM conductor_documentos c
+        WHERE c.conductor_id = p.conductor_id AND c.estado = '${estado}'
+          AND c.tipo IN ('licencia_moto', 'licencia_conducir'))
+  WHEN p.clave = 'vehiculo' THEN EXISTS (SELECT 1 FROM vehiculos v
+        WHERE v.conductor_id = p.conductor_id
+          AND v.estado = '${estado === 'pendiente' ? 'en_revision' : estado}')
+  ELSE EXISTS (SELECT 1 FROM vehiculos v CROSS JOIN vehiculo_documentos d ON d.vehiculo_id = v.id
+        WHERE v.conductor_id = p.conductor_id AND v.estado NOT IN ('retirado', 'suspendido')
+          AND d.tipo = p.clave AND d.estado = '${estado}')
+  END)`;
+const FONDO_SQL = `(CASE WHEN ${fondoEn('pendiente')} THEN 'revision'
+  WHEN ${fondoEn('rechazado')} THEN 'otro'
+  WHEN ${fondoEn('aprobado')} THEN 'aprobado' ELSE 'otro' END)`;
+export type FondoPedido = 'revision' | 'aprobado' | 'otro';
+
+/** Cuántas pausas del robot levanta el reloj en una vuelta (cada una, una escritura). */
+export const LOTE_PAUSAS_ROBOT = 25;
+
 /** Los pedidos que cumple subir este paso o este documento. */
 export function pedidosQueCumple(subido: string): string[] {
   return Object.entries(CUMPLE_PEDIDO)
@@ -87,7 +137,9 @@ export async function abrirPedido(
 ): Promise<{ venceEn: string; dias: number; bloqueado: boolean }> {
   const dias = await diasReemplazo(db);
   const id = nuevoId();
-  const bloqueoId = p.bloquear ? nuevoId() : null;
+  // C-ROBOT-NO-PAUSA: el robot no pausa a nadie aunque lo pida.
+  const bloquear = p.bloquear && !pideSinMirar(p.actorId);
+  const bloqueoId = bloquear ? nuevoId() : null;
   const venceEn = new Date(Date.now() + dias * 86_400_000)
     .toISOString()
     .slice(0, 19)
@@ -120,18 +172,9 @@ export async function abrirPedido(
         `INSERT INTO pedidos_reemplazo (id, conductor_id, clave, motivo, vence_en, bloquear_ya, bloqueo_id, creado_por)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .bind(
-        id,
-        p.conductorId,
-        p.clave,
-        p.motivo,
-        venceEn,
-        p.bloquear ? 1 : 0,
-        bloqueoId,
-        p.actorId,
-      ),
+      .bind(id, p.conductorId, p.clave, p.motivo, venceEn, bloquear ? 1 : 0, bloqueoId, p.actorId),
   ]);
-  return { venceEn, dias, bloqueado: p.bloquear };
+  return { venceEn, dias, bloqueado: bloquear };
 }
 
 /**
@@ -142,20 +185,72 @@ export async function cumplirPedidos(
   db: D1Database,
   conductorId: string,
   subido: string,
+  por?: string,
 ): Promise<number> {
   const claves = pedidosQueCumple(subido);
   if (!claves.length) return 0;
   const marcas = claves.map(() => '?').join(',');
+  // La aprobación de un Gerente no cierra el pedido con pausa inmediata que puso el equipo de Divoox.
+  const reservado = esCuentaDeGerencia(por) ? `AND NOT ${RESERVADO_AL_EQUIPO_SQL}` : '';
   const { results } = await db
     .prepare(
-      `SELECT id, bloqueo_id FROM pedidos_reemplazo
-        WHERE conductor_id = ? AND resuelto_en IS NULL AND clave IN (${marcas})`,
+      `SELECT id, bloqueo_id, clave FROM pedidos_reemplazo
+        WHERE conductor_id = ? AND resuelto_en IS NULL AND clave IN (${marcas}) ${reservado}`,
     )
     .bind(conductorId, ...claves)
-    .all<{ id: string; bloqueo_id: string | null }>();
+    .all<{ id: string; bloqueo_id: string | null; clave: string }>();
   if (!results.length) return 0;
+  // Si lo cerró una aprobación, la foto del asistente marcada «repetir» vuelve a valer.
+  if (por)
+    await restaurarFotosPedidas(
+      db,
+      conductorId,
+      results.map((r) => r.clave),
+    );
   await db.batch(results.flatMap((r) => cierre(db, r)));
   return results.length;
+}
+
+/** Los pasos del asistente que se marcan «repetir» al pedir de nuevo cada documento. */
+export const PASOS_DE_PEDIDO: Readonly<Record<string, readonly string[]>> = {
+  cedula: ['doc_frente', 'doc_reverso'],
+  cara: ['cara'],
+  licencia: ['licencia_frente', 'licencia_reverso'],
+  seguro: ['seguro'],
+};
+
+/**
+ * Cuando una persona da por bueno lo pedido (con «Aprobar» o con «Aprobar esta foto»), la foto del
+ * asistente que se había marcado «repetir» vuelve a «vigente», si no llegó otra en su lugar. Sin esto
+ * la tarjeta seguía «pedido» y Driver seguía pidiendo repetirla. Solo escribe si hay alguna.
+ */
+export async function restaurarFotosPedidas(
+  db: D1Database,
+  conductorId: string,
+  claves: readonly string[],
+): Promise<void> {
+  const porClave = new Map(Object.entries(PASOS_DE_PEDIDO));
+  const pasos = [...new Set(claves.flatMap((c) => porClave.get(c) ?? []))];
+  if (!pasos.length) return;
+  const marcas = pasos.map(() => '?').join(',');
+  const hay = await db
+    .prepare(
+      `SELECT 1 AS x FROM verificacion_fotos WHERE conductor_id = ? AND estado = 'repetir'
+        AND paso IN (${marcas}) LIMIT 1`,
+    )
+    .bind(conductorId, ...pasos)
+    .first();
+  if (!hay) return;
+  await db
+    .prepare(
+      `UPDATE verificacion_fotos SET estado = 'vigente', motivo = '' WHERE conductor_id = ?
+        AND estado = 'repetir' AND paso IN (${marcas})
+        AND NOT EXISTS (SELECT 1 FROM verificacion_fotos g
+                         WHERE g.conductor_id = verificacion_fotos.conductor_id
+                           AND g.paso = verificacion_fotos.paso AND g.estado = 'vigente')`,
+    )
+    .bind(conductorId, ...pasos)
+    .run();
 }
 
 /**
@@ -169,7 +264,74 @@ export async function cumplirPorAprobacion(
   por: string,
 ): Promise<number> {
   if (APRUEBAN_SIN_MIRAR.includes(por)) return 0;
-  return cumplirPedidos(db, conductorId, aprobado);
+  return cumplirPedidos(db, conductorId, aprobado, por);
+}
+
+/**
+ * C-PEDIDO-LO-RESUELVE-EL-EQUIPO: una PERSONA mira la foto que ya está y la da por buena. Cierra el
+ * pedido abierto de esa clave y levanta su pausa. Devuelve si había pedido. Nunca para el robot.
+ */
+export async function aprobarLoPedido(
+  db: D1Database,
+  conductorId: string,
+  clave: string,
+  por: string,
+): Promise<boolean> {
+  if (pideSinMirar(por)) return false;
+  const r = await db
+    .prepare(
+      'SELECT id, bloqueo_id FROM pedidos_reemplazo WHERE conductor_id = ? AND clave = ? AND resuelto_en IS NULL',
+    )
+    .bind(conductorId, clave)
+    .first<{ id: string; bloqueo_id: string | null }>();
+  if (!r) return false;
+  await restaurarFotosPedidas(db, conductorId, [clave]);
+  await db.batch([
+    db
+      .prepare(
+        "UPDATE pedidos_reemplazo SET resuelto_en = datetime('now') WHERE id = ? AND resuelto_en IS NULL",
+      )
+      .bind(r.id),
+    ...(r.bloqueo_id
+      ? [
+          db
+            .prepare(
+              "UPDATE conductor_bloqueos SET levantado_en = datetime('now'), levantado_por = ? WHERE id = ? AND levantado_en IS NULL",
+            )
+            .bind(por, r.bloqueo_id),
+        ]
+      : []),
+  ]);
+  return true;
+}
+
+/**
+ * C-PEDIDO-LO-RESUELVE-EL-EQUIPO: una persona quita la pausa de un pedido y lo deja abierto (el
+ * conductor todavía tiene que mandarlo, pero vuelve a trabajar). El pedido no vuelve a pausar solo:
+ * conserva su `bloqueo_id`, y el reloj solo pausa los que nunca tuvieron uno. Devuelve si había pausa.
+ */
+export async function quitarPausaDelPedido(
+  db: D1Database,
+  conductorId: string,
+  clave: string,
+  por: string,
+): Promise<boolean> {
+  const r = await db
+    .prepare(
+      `SELECT b.id FROM pedidos_reemplazo p
+         JOIN conductor_bloqueos b ON b.id = p.bloqueo_id AND b.levantado_en IS NULL
+        WHERE p.conductor_id = ? AND p.clave = ? AND p.resuelto_en IS NULL`,
+    )
+    .bind(conductorId, clave)
+    .first<{ id: string }>();
+  if (!r) return false;
+  await db
+    .prepare(
+      "UPDATE conductor_bloqueos SET levantado_en = datetime('now'), levantado_por = ? WHERE id = ? AND levantado_en IS NULL",
+    )
+    .bind(por, r.id)
+    .run();
+  return true;
 }
 
 /** Las escrituras que cierran un pedido y levantan su pausa, si la tenía. */
@@ -201,6 +363,14 @@ function cierre(db: D1Database, r: { id: string; bloqueo_id: string | null }) {
  * foto vieja que el sistema copia o relee con fecha de hoy: solo la que el conductor subió por el
  * asistente (`verificacion/…`) y que no existía antes.
  */
+/**
+ * La aprobación que cuenta para dar un pedido por cumplido: la de una persona (no el robot ni el
+ * motor), y nunca la de una cuenta de Gerente cuando el pedido es la pausa inmediata del equipo.
+ */
+const aproboQuienPuede = (col: string) =>
+  `(COALESCE(${col}, '') NOT IN (${SIN_MIRAR_SQL})
+    AND NOT (COALESCE(${col}, '') LIKE '${PREFIJO_CUENTA_GERENCIA}%' AND p.bloquear_ya = 1
+             AND COALESCE(p.creado_por, '') NOT LIKE '${PREFIJO_CUENTA_GERENCIA}%'))`;
 const PEDIDO_YA_CUMPLIDO = `(
   EXISTS (SELECT 1 FROM verificacion_fotos f WHERE f.conductor_id = p.conductor_id
            AND f.estado = 'vigente' AND f.creado_en > p.creado_en
@@ -215,16 +385,16 @@ const PEDIDO_YA_CUMPLIDO = `(
               WHERE v.conductor_id = p.conductor_id AND d.estado IN ('pendiente', 'aprobado')
                 AND (d.tipo = p.clave OR (p.clave = 'vehiculo' AND d.tipo IN ('foto_frente', 'foto_placa')))
                 AND (d.creado_en > p.creado_en OR (d.estado = 'aprobado' AND d.revisado_en > p.creado_en
-                     AND COALESCE(d.revisado_por, '') NOT IN (${SIN_MIRAR_SQL}))))
+                     AND ${aproboQuienPuede('d.revisado_por')})))
   OR (p.clave = 'licencia' AND EXISTS (SELECT 1 FROM conductor_documentos c
               WHERE c.conductor_id = p.conductor_id AND c.estado IN ('pendiente', 'aprobado')
                 AND c.tipo IN ('licencia_moto', 'licencia_conducir')
                 AND (c.creado_en > p.creado_en OR (c.estado = 'aprobado' AND c.revisado_en > p.creado_en
-                     AND COALESCE(c.revisado_por, '') NOT IN (${SIN_MIRAR_SQL})))))
+                     AND ${aproboQuienPuede('c.revisado_por')}))))
   OR (p.clave IN ('cedula', 'cara') AND EXISTS (SELECT 1 FROM kyc k
               WHERE k.usuario_id = p.conductor_id AND k.estado = 'aprobado'
                 AND k.revisado_en > p.creado_en
-                AND COALESCE(k.revisado_por, '') NOT IN (${SIN_MIRAR_SQL}))))`;
+                AND ${aproboQuienPuede('k.revisado_por')})))`;
 /** Cuántos pedidos ya cumplidos cierra el reloj en una vuelta. */
 export const LOTE_CUMPLIDOS = 50;
 
@@ -250,7 +420,7 @@ export async function cerrarPedidosCumplidos(db: D1Database): Promise<number> {
 export async function pedidosAbiertos(db: D1Database, conductorId: string) {
   const { results } = await db
     .prepare(
-      `SELECT p.clave, p.motivo, p.vence_en, p.bloquear_ya,
+      `SELECT p.clave, p.motivo, p.vence_en, p.bloquear_ya, p.creado_por, ${FONDO_SQL} AS fondo,
               (b.id IS NOT NULL AND b.levantado_en IS NULL) AS bloquea
          FROM pedidos_reemplazo p LEFT JOIN conductor_bloqueos b ON b.id = p.bloqueo_id
         WHERE p.conductor_id = ? AND p.resuelto_en IS NULL ORDER BY p.vence_en`,
@@ -261,6 +431,8 @@ export async function pedidosAbiertos(db: D1Database, conductorId: string) {
       motivo: string;
       vence_en: string;
       bloquear_ya: number;
+      creado_por: string | null;
+      fondo: FondoPedido;
       bloquea: number;
     }>();
   return results.map((r) => ({
@@ -268,7 +440,38 @@ export async function pedidosAbiertos(db: D1Database, conductorId: string) {
     motivo: r.motivo,
     venceEn: r.vence_en,
     bloquea: Number(r.bloquea) === 1,
+    fondo: r.fondo,
+    creadoPor: r.creado_por ?? '',
+    bloquearYa: Number(r.bloquear_ya) === 1,
   }));
+}
+
+/**
+ * C-ROBOT-NO-PAUSA: levanta las pausas que nacieron de un pedido del robot o del motor (las de antes
+ * de este candado, o cualquiera que vuelva a aparecer). El pedido sigue abierto, a la vista del equipo
+ * y del conductor; solo se va la pausa. Solo escribe cuando encuentra alguna, de a LOTE_PAUSAS_ROBOT.
+ * Devuelve cuántas filas escribió.
+ */
+export async function levantarPausasDelRobot(db: D1Database): Promise<number> {
+  const { results } = await db
+    .prepare(
+      `SELECT b.id, p.creado_por FROM pedidos_reemplazo p
+         JOIN conductor_bloqueos b ON b.id = p.bloqueo_id AND b.levantado_en IS NULL
+        WHERE p.resuelto_en IS NULL AND p.creado_por IN (${SIN_MIRAR_SQL})
+        ORDER BY b.desde LIMIT ${LOTE_PAUSAS_ROBOT}`,
+    )
+    .all<{ id: string; creado_por: string }>();
+  if (!results.length) return 0;
+  await db.batch(
+    results.map((r) =>
+      db
+        .prepare(
+          "UPDATE conductor_bloqueos SET levantado_en = datetime('now'), levantado_por = ? WHERE id = ? AND levantado_en IS NULL",
+        )
+        .bind(r.creado_por, r.id),
+    ),
+  );
+  return results.length;
 }
 
 /**
@@ -278,14 +481,17 @@ export async function pedidosAbiertos(db: D1Database, conductorId: string) {
 export async function vencerPedidos(env: Env, db: D1Database): Promise<number> {
   // C-PEDIDO-SE-CIERRA: primero se cierra lo ya cumplido; a ese no se le pausa por plazo vencido.
   const cerradas = await cerrarPedidosCumplidos(db);
+  // C-ROBOT-NO-PAUSA: y se levanta toda pausa que venga de un pedido del robot.
+  const levantadas = await levantarPausasDelRobot(db);
   const { results } = await db
     .prepare(
       `SELECT id, conductor_id, clave, creado_por FROM pedidos_reemplazo
         WHERE resuelto_en IS NULL AND bloqueo_id IS NULL AND vence_en <= datetime('now')
+          AND COALESCE(creado_por, '') NOT IN (${SIN_MIRAR_SQL})
         ORDER BY vence_en LIMIT ${LOTE_VENCIDOS}`,
     )
     .all<{ id: string; conductor_id: string; clave: string; creado_por: string | null }>();
-  let escritas = cerradas;
+  let escritas = cerradas + levantadas;
   for (const r of results) {
     const bloqueoId = nuevoId();
     await db.batch([

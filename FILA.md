@@ -1,5 +1,8 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+- [x] [para: desarrollador] (corregido en la tercera vuelta) C-ENLACE-CORREO-LIGADO segunda vuelta DEVUELTA (f1bb719e1b8): apps/servidor/src/rutas/cuentas.ts, mandarConfirmacion, no borrar la reserva cuando porCupo es 'aplazado' (el correo sale mañana con ese token), con prueba.
+- [x] [para: desarrollador] C-ENLACE-CORREO-LIGADO DEVUELTO (16a9558bea4), corregido en la segunda vuelta de la rama `fase-enlace-correo-ligado-25dic`: condicionar el UPDATE de /confirmar (rutas/cuentas.ts) contra la carrera con /correo, con prueba; candado de lecturas en rojo por el índice confirmaciones_usuario (schema.sql); tope saltable por /correo y camila/datoSuelto.ts; envíos fallidos gastan el tope.
+
 > Esta es LA lista de trabajo de la IA. Una sola, en orden, solo con lo que la IA puede hacer sola.
 > El gancho de la fábrica (`scripts/fabrica/seguir.sh`) no deja que la sesión se quede parada
 > mientras quede un `- [ ] [para: desarrollador] Rehacer el reporte de fallo de Camila como conversación conducida por el modelo (esquema JSON plano por turno, el código elige la casilla que falta, guion fijo como respaldo, captura como borrador con miniatura, memoria de quien vuelve, ficha del caso en el superadmin). Decisión y pruebas de aceptación en `docs/investigaciones-rea/2026-11-19-reporte-de-fallo-conversado.md`. No adoptar Chatwoot. Todos los países.
@@ -20,8 +23,19 @@
 
 ## Devuelto por revisor-calidad el 25 dic · C-ENLACE-SECRETO-NO-SALE (todos los países)
 
-- [ ] [para: desarrollador] apps/servidor/src/seguridad.ts, líneas 20 a 38: sumar las páginas con código después del «?» (/reset-password, /confirm-email, /team-invite, /manager/password y /gerente/password) a la privacidad (sin medición, «no-referrer», noindex), con prueba en rojo; hoy cargan el píxel de Meta en divoox.com. Ojo: medicionMeta.ts quita el último carácter de cada entrada de la lista actual.
-- [ ] [para: desarrollador] apps/servidor/src/seguridad.ts, línea 19: sumar a RUTAS_CON_ENLACE_SECRETO «/order-status/», «/driver-trip/», «/driver/join/», «/driver/fleet/», «/driver/lead/» y «/precios/encuesta/», con prueba en rojo; hoy cargan el píxel de Meta, que recibe la dirección secreta. «/join/<código>» se sigue midiendo.
+- [x] [para: desarrollador] apps/servidor/src/seguridad.ts, líneas 20 a 38: sumar las páginas con código después del «?» (/reset-password, /confirm-email, /team-invite, /manager/password y /gerente/password) a la privacidad (sin medición, «no-referrer», noindex), con prueba en rojo; hoy cargan el píxel de Meta en divoox.com. Ojo: medicionMeta.ts quita el último carácter de cada entrada de la lista actual. — hecho y en producción el 25 dic (C-ENLACE-SECRETO-NO-SALE).
+- [x] [para: desarrollador] apps/servidor/src/seguridad.ts, línea 19: sumar a RUTAS_CON_ENLACE_SECRETO «/order-status/», «/driver-trip/», «/driver/join/», «/driver/fleet/», «/driver/lead/» y «/precios/encuesta/», con prueba en rojo; hoy cargan el píxel de Meta, que recibe la dirección secreta. «/join/<código>» se sigue midiendo. — hecho y en producción el 25 dic (C-ENLACE-SECRETO-NO-SALE).
+
+## Retiro con los datos mal escritos: corregir o devolver (25 dic 2026, C-RETIRO-CORREGIR-DATOS, Gerencia) — países donde el Gerente paga el retiro, hoy Venezuela · rama `fase-retiro-corregir-datos`
+
+- [x] [para: revisor-calidad] Revisar la rama `fase-retiro-corregir-datos` — DEVUELTO el 25 dic en 3b803e0ca6f: se podía marcar pagado con datos viejos; además, la precarga repetía lo malo, el mensaje se perdía en Driver y faltaban pruebas.
+- [x] [para: tesorero] Contestar como dueño el papel `docs/autorizaciones/2026-12-25-billetera-retiro-corregir.md` — sí, con dos condiciones (no pagar a datos viejos y avisar al Gerente).
+- [x] [para: desarrollador] Corregir lo devuelto y las dos condiciones del tesorero — hecho en 7e57dc7b87f, cada punto con su prueba en rojo.
+- [x] [para: revisor-calidad] Segunda revisión de la rama `fase-retiro-corregir-datos` — APROBADO en 2b9ea50810c, con un fallo bajo (cerrar un retiro daba por vistos los cambios de otro).
+- [x] [para: desarrollador] Cerrar ese fallo bajo en el panel del Gerente, con su prueba en rojo — hecho el 25 dic.
+- [ ] [para: gerencia] Firmar en un commit aparte ese papel, con `Cambio: 7e57dc7b87f` (después del visto bueno de calidad).
+- [ ] [para: desarrollador] Al entrar a main: subir las ocho capturas nuevas con `node scripts/docs/subir-capturas-almacen.mjs` y las grandes con `node scripts/docs/subir-capturas-grandes.mjs`; la ayuda interna, con `node scripts/docs/subir-ayuda-interna.mjs`.
+- [ ] [para: tiendas-lanzamientos] Al entrar a main: compilar Driver con «Corregir mis datos» y mandarla a la tienda, con el APTO del auditor.
 
 ## Sí llegó, con el monto que llegó de verdad (24 dic 2026, C-RECARGA-MONTO-RECIBIDO, Gerencia) — todos los países con pago móvil, hoy Venezuela · rama `fase-recarga-monto-recibido`
 
@@ -57,7 +71,7 @@ Detalle en `docs/investigaciones-rea/2026-12-24-ubicacion-que-no-se-pierde.md`, 
 - [x] Sesión ilegible no apaga el rastreo (distinguir «sin token» de «no pude leer»).
 - [x] `iniciarUbicacionFondo`: mirar `AppState` justo antes de detener, candado y reintento.
 - [x] Reloj adelantado: `lecturaVieja` no cuenta como enviado y a la tercera se usa la hora de recepción (C-RASTREO-FIRME).
-- [ ] Política de privacidad: en el próximo cambio, nombrar también que se guarda cuántos cortes hubo y la fecha del último (observación del dueño del módulo web, 25 dic; no frenó la firma). Todos los países.
+- [x] Política de privacidad: en el próximo cambio, nombrar también que se guarda cuántos cortes hubo y la fecha del último (observación del dueño del módulo web, 25 dic; no frenó la firma). Todos los países.
 - [ ] Reloj adelantado: avisarle al conductor que la hora de su teléfono está mal, y probarlo en teléfono real.
 - [x] Tope del envío en fondo por debajo de 15 s. Hecho 25 dic (C-ENVIO-CABE-EN-EL-TRABAJO); falta tienda.
 - [ ] El pulso vuelve a pedir ubicaciones y guarda el resultado.

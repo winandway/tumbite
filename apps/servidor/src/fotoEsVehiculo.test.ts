@@ -135,6 +135,18 @@ describe('C-FOTO-ES-VEHICULO: la foto del vehículo tiene que mostrar el vehícu
     expect(esperadoDeFoto('foto_frente', 'moto')).toEqual(['moto']);
     expect(esperadoDeFoto('foto_lado', 'carro')).toEqual(['carro']);
     expect(esperadoDeFoto('foto_interior', 'carro')).toEqual(['interior']);
+    // C-INTERIOR-DE-CAMION: en un vehículo de carga el interior es el cajón; no se juzga solo.
+    for (const c of [
+      'camion_mudanza',
+      'camion_cerrado',
+      'camion_350',
+      'camion_refrigerado',
+      'pickup',
+    ])
+      expect(esperadoDeFoto('foto_interior', 'carro', c)).toBeNull();
+    expect(esperadoDeFoto('foto_interior', 'moto', 'motocarga')).toBeNull();
+    expect(esperadoDeFoto('foto_interior', 'carro', 'auto')).toEqual(['interior']);
+    expect(esperadoDeFoto('foto_frente', 'carro', 'camion_mudanza')).toEqual(['carro']);
     expect(esperadoDeFoto('foto_frente', 'bicicleta')).toBeNull();
     expect(esperadoDeFoto('registro', 'moto')).toBeNull();
     expect(colorDeVehiculo(['moto'], { que: 'carro', confianza: 90 })).toBe('rojo');

@@ -484,4 +484,34 @@ describe('C-CAMBIAR-CELULAR · revisión de calidad (24 dic 2026)', () => {
     });
     expect(sms.slice(antes).filter((s) => s.para === '+13055551234')).toHaveLength(0);
   });
+
+  // Revisión del dueño del módulo web (25 dic 2026): tras «Cambiar número», la pantalla del código deja
+  // corregir el número sin confirmar (PUT /telefono) y esa corrección no se anota. Ese segundo número
+  // tampoco puede entregar la cuenta.
+  it('el número corregido después del cambio, todavía sin confirmar, tampoco recupera la cuenta', async () => {
+    const sms = espiarSms();
+    const m = mundo(TWILIO);
+    const c = await cuentaConfirmada(m, sms, '+13055559876');
+    const r = await m.llamar(
+      'POST',
+      '/datos/cuentas/telefono/cambiar',
+      { telefono: '+13055551234', clave: CLAVE },
+      c.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    const corregido = await m.llamar(
+      'PUT',
+      '/datos/cuentas/telefono',
+      { telefono: '+13055554321' },
+      c.token,
+    );
+    expect(corregido.estado, JSON.stringify(corregido.datos)).toBe(200);
+    expect((await fila(m, c.id))?.telefono).toBe('+13055554321');
+    const antes = sms.length;
+    await m.llamar('POST', '/datos/cuentas/recuperar/codigo', {
+      identificador: '+13055554321',
+      canal: 'sms',
+    });
+    expect(sms.slice(antes).filter((s) => s.para === '+13055554321')).toHaveLength(0);
+  });
 });

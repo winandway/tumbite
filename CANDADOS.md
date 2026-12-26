@@ -311,6 +311,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-COMERCIO-CONTACTOS](docs/candados/C-COMERCIO-CONTACTOS.md) · C-COMERCIO-CONTACTOS · el comercio confirma su celular (WhatsApp) y su correo antes de entrar a su panel (21 dic 2026, Richard) — todos los países · servidor, panel web y app Merchant
 - [C-COMERCIO-SIN-CARTA](docs/candados/C-COMERCIO-SIN-CARTA.md) · C-COMERCIO-SIN-CARTA · Al comercio aprobado sin platos se le recuerda que suba su carta (25 dic 2026, Richard) — todos los países
 - [C-COMERCIO-SIN-PRONTO](docs/candados/C-COMERCIO-SIN-PRONTO.md) · C-COMERCIO-SIN-PRONTO (14 dic 2026, orden de Gerencia) — todos los países · Merchant y panel del comercio
+- [C-COMERCIOS-DEL-GERENTE](docs/candados/C-COMERCIOS-DEL-GERENTE.md) · C-COMERCIOS-DEL-GERENTE · El Gerente ve los comercios de su ciudad y cuáles no han subido su carta (25 dic 2026, Richard) — todos los países
 - [C-COMERCIOS-REVISOR](docs/candados/C-COMERCIOS-REVISOR.md) · C-COMERCIOS-REVISOR · Un revisor automático aprueba los comercios completos y les pide lo que falta (2 dic 2026, Richard por Gerencia: «los comercios están como abandonados… que el bot revise los comercios y si todo está bien, que lo acepte… Si le falta algo, se lo pide al comercio») — todos los países
 - [C-COMIDA-CON-CARTA](docs/candados/C-COMIDA-CON-CARTA.md) · C-COMIDA-CON-CARTA · Comida solo se ofrece donde un comercio ya tiene algo que vender (25 dic 2026, Richard) — todos los países
 - [C-COMIDA-DEL-VISITANTE](docs/candados/C-COMIDA-DEL-VISITANTE.md) · C-COMIDA-DEL-VISITANTE · con un estado en su propia base, nadie ve el menú vacío: el catálogo se lee en la base del lugar y, al pedir, la cuenta viaja (18 dic 2026, Gerencia por orden de Richard: «una persona de Bolívar que pide comida en Valencia no puede recibir un error ni un menú vacío») — Venezuela y todos · servidor
@@ -399,10 +400,12 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CUENTAS-1](docs/candados/C-CUENTAS-1.md) · C-CUENTAS-1 · Contraseñas, sesiones y administradores
 - [C-CUENTAS-COBRO](docs/candados/C-CUENTAS-COBRO.md) · C-CUENTAS-COBRO: cuentas del repartidor para las transferencias del cliente (B.5, 18 oct 2026)
 - [C-CUENTAS-TRABADAS](docs/candados/C-CUENTAS-TRABADAS.md) · C-CUENTAS-TRABADAS · «Cuentas trabadas»: quién puede trabajar y no trabaja, con el motivo, desde cuándo y el botón que lo arregla (8 dic 2026, emergencia de Richard) — todos los países · servidor y panel
+- [C-CUPON-COMIDA](docs/candados/C-CUPON-COMIDA.md) · C-CUPON-COMIDA · El cupón de comida paga la comida, no la carrera (25 dic 2026, Richard) — Venezuela y todo país con pago directo al restaurante
 - [C-CUPON-DIVOOX](docs/candados/C-CUPON-DIVOOX.md) · C-CUPON-DIVOOX · Regalos que paga Divoox, con presupuesto (17 nov 2026) — todos los países, piloto Venezuela
 - [C-CUPON-USOS](docs/candados/C-CUPON-USOS.md) · C-CUPON-USOS y C-PROMO-CONDICIONES (20 nov 2026, orden de Gerencia para El Vigía) — todos los países
 - [C-CUPONES-DIRECCIONES](docs/candados/C-CUPONES-DIRECCIONES.md) · C-CUPONES-DIRECCIONES: direcciones guardadas y cupones reales (puntos 14 y 15, 18 oct 2026)
 - [C-CUPOS-REGALO-ZONA](docs/candados/C-CUPOS-REGALO-ZONA.md) · C-CUPOS-REGALO-ZONA — cupos de regalo de campaña por zona, que nunca se pasan (6 dic 2026, apertura de Valencia, Richard por Gerencia) — todos los países, por zona
+- [C-DATOS-FUERA-DE-LA-CONSULTA](docs/candados/C-DATOS-FUERA-DE-LA-CONSULTA.md) · C-DATOS-FUERA-DE-LA-CONSULTA · Lo que la persona le dice a la portada no viaja en la dirección de la página (25 dic 2026, hallazgo del revisor de calidad, orden de Gerencia) — todos los países · web, app del cliente, servidor
 - [C-DATOS-PAIS](docs/candados/C-DATOS-PAIS.md) · C-DATOS-PAIS, C-TELEFONO-E164 y C-TERRITORIO-OFICIAL: una sola pieza de datos de país (21 nov 2026, pedido de Richard: «a la altura de Uber») — todos los países
 - [C-DECISIONES-MERCADO](docs/candados/C-DECISIONES-MERCADO.md) · C-DECISIONES-MERCADO · Retiro mínimo, tope del reembolso automático y comida de un pedido listo cancelado (13 nov 2026) — todos los países
 - [C-DELEGAR-GERENTE](docs/candados/C-DELEGAR-GERENTE.md) · C-DELEGAR-GERENTE · el Gerente de Zona da herramientas a su equipo (13 dic 2026, Richard por Gerencia) — todos los países · servidor y panel
@@ -504,6 +507,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-EN-VIVO-ZONA](docs/candados/C-EN-VIVO-ZONA.md) · C-EN-VIVO-ZONA — el tablero en vivo por zona con semáforo (30 nov 2026, roadmap 0.5b-1, Richard vía Gerencia) — todos los países · panel
 - [C-ENCUESTA-DESDE-EL-ESTADO](docs/candados/C-ENCUESTA-DESDE-EL-ESTADO.md) · C-ENCUESTA-DESDE-EL-ESTADO · lo que el Gerente aprueba en su encuesta de precios queda en la central, y el enlace de votar encuentra la encuesta (25 dic 2026, Richard: pendientes antes del primer corte) — Venezuela · servidor
 - [C-ENLACE-CELULAR-UTILITY](docs/candados/C-ENLACE-CELULAR-UTILITY.md) · C-ENLACE-CELULAR-UTILITY · el botón «mandarle el enlace para verificar» sale con la plantilla aprobada como utilidad (7 dic 2026) — todos los países
+- [C-ENLACE-CORREO-LIGADO](docs/candados/C-ENLACE-CORREO-LIGADO.md) · C-ENLACE-CORREO-LIGADO — el enlace de confirmación solo confirma el correo para el que salió, y el reenvío tiene tope diario por cuenta (25 dic 2026, hallazgo del revisor de calidad, orden de Gerencia) — todos los países
 - [C-ENLACE-EN-FRASE](docs/candados/C-ENLACE-EN-FRASE.md) · C-ENLACE-EN-FRASE · la frase con su dirección queda completa y el botón sale igual (22 dic 2026, Gerencia) — todos los países · servidor (plantilla de correos)
 - [C-ENLACE-INVITACION](docs/candados/C-ENLACE-INVITACION.md) · C-ENLACE-INVITACION: el enlace de invitación de un repartidor abre su página, no la app Driver (10 nov 2026) — todos los países
 - [C-ENLACE-MI-EQUIPO](docs/candados/C-ENLACE-MI-EQUIPO.md) · C-ENLACE-MI-EQUIPO · un clic directo a «Mi equipo» del Gerente de Zona (30 nov 2026, orden de Richard por Gerencia) — todos los países · compartido, servidor y Driver (celular y web)
@@ -714,6 +718,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FOTO-VEHICULO-PARA-EMPEZAR](docs/candados/C-FOTO-VEHICULO-PARA-EMPEZAR.md) · C-FOTO-VEHICULO-PARA-EMPEZAR — la foto del frente del vehículo no entra en el plazo (12 dic 2026)
 - [C-FOTO-VERIFICADA](docs/candados/C-FOTO-VERIFICADA.md) · C-FOTO-VERIFICADA y C-IDENTIDAD-UNICA (29 oct 2026, pedido de Richard) — todos los países
 - [C-FOTOS-DEEPSEEK](docs/candados/C-FOTOS-DEEPSEEK.md) · C-FOTOS-DEEPSEEK y C-AVISO-QUE-SE-VIO (10 dic 2026, decisión de Richard) — todos los países · servidor y Driver
+- [C-FOTOS-EN-EL-HISTORIAL](docs/candados/C-FOTOS-EN-EL-HISTORIAL.md) · C-FOTOS-EN-EL-HISTORIAL · Las dos fotos del pedido quedan en el historial del cliente y del restaurante (25 dic 2026, Richard) — todos los países
 - [C-FOTOS-HEIC-LIMPIAS--2](docs/candados/C-FOTOS-HEIC-LIMPIAS--2.md) · C-FOTOS-HEIC-LIMPIAS · lista blanca (NXT-4x, 3 nov 2026). Todos los países.
 - [C-FOTOS-HEIC-LIMPIAS--3](docs/candados/C-FOTOS-HEIC-LIMPIAS--3.md) · C-FOTOS-HEIC-LIMPIAS · vía segura: el HEIC no se guarda (NXT-4y, 3 nov 2026). Todos los países.
 - [C-FOTOS-HEIC-LIMPIAS--4](docs/candados/C-FOTOS-HEIC-LIMPIAS--4.md) · C-FOTOS-HEIC-LIMPIAS · toda galería en JPEG y aviso claro en el panel (NXT-4z, 3 nov 2026). Todos los países.
@@ -931,6 +936,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-METODO-PAGO-PANTALLA](docs/candados/C-METODO-PAGO-PANTALLA.md) · C-METODO-PAGO-PANTALLA (25 nov 2026) — Venezuela; sirve a todos los países
 - [C-MI-EQUIPO-A-LA-VISTA](docs/candados/C-MI-EQUIPO-A-LA-VISTA.md) · C-MI-EQUIPO-A-LA-VISTA · el Gerente encuentra «Mi equipo» de un toque (2 dic 2026, URGENTE por Gerencia: Rubén y Elensi, Gerentes de El Vigía, no lo encontraban) — todos los países · servidor y Driver (celular y web)
 - [C-MIEMBRO-UNICO](docs/candados/C-MIEMBRO-UNICO.md) · C-MIEMBRO-UNICO: una persona en un solo equipo, garantizado por la base (19 oct 2026)
+- [C-MINIMA-CON-AVISO](docs/candados/C-MINIMA-CON-AVISO.md) · C-MINIMA-CON-AVISO · la versión obligatoria sube con ocho horas de aviso y cuando la mitad ya actualizó (25 dic 2026, Richard por Gerencia) — todos los países · servidor (reloj «aviso_version») · Driver, Divoox y Merchant en Android
 - [C-MIRAR-SIN-CUENTA](docs/candados/C-MIRAR-SIN-CUENTA.md) · C-MIRAR-SIN-CUENTA (4 nov 2026, Gerencia con el dictamen previo del auditor de tiendas, Apple 5.1.1 v). Todos los países.
 - [C-MIS-COMERCIOS](docs/candados/C-MIS-COMERCIOS.md) · C-MIS-COMERCIOS y C-VENTA-COMERCIO · «Mis comercios» del Gerente de Zona y su venta de saldo a comercios (1 dic 2026, Richard por Gerencia: «todo el que le recargue saldo, él lo tiene que ver, en qué estado está») — todos los países · servidor, panel, panel del agente y Driver
 - [C-MODELO-GERENTE-ZONA](docs/candados/C-MODELO-GERENTE-ZONA.md) · C-MODELO-GERENTE-ZONA — un solo Gerente de Zona; el modelo de líneas con jefe queda apagado (30 nov 2026, Richard vía Gerencia) — todos los países
@@ -1061,8 +1067,10 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PASOS-DESLIZANDO](docs/candados/C-PASOS-DESLIZANDO.md) · C-PASOS-DESLIZANDO · Los pasos del trabajo en Driver se deslizan, no se tocan (paquete 12, 19 nov 2026) — todos los países
 - [C-PAUSA-POR-ESTADO](docs/candados/C-PAUSA-POR-ESTADO.md) · C-PAUSA-POR-ESTADO · el interruptor de cada estado en Configuración (16 dic 2026, Richard por Gerencia: «uno falla, quedan otros trabajando») — Venezuela · servidor y panel
 - [C-PEDIDO-A-LA-VISTA](docs/candados/C-PEDIDO-A-LA-VISTA.md) · C-PEDIDO-A-LA-VISTA · lo que el equipo pide de nuevo se ve en ámbar en el panel y «por corregir» en la app del conductor (7 dic 2026, Richard con la ficha de un conductor de Guayana) — todos los países · servidor y panel del superadmin
+- [C-PEDIDO-CON-BOTON](docs/candados/C-PEDIDO-CON-BOTON.md) · C-PEDIDO-CON-BOTON · Lo que el equipo pide de nuevo tiene su botón en Driver, y el aviso de papeles abre «Tus papeles» (25 dic 2026, Gerencia; incluye C-AVISO-DE-PAPELES-ABRE-PAPELES) — todos los países · Driver y servidor
 - [C-PEDIDO-CON-LIMITE](docs/candados/C-PEDIDO-CON-LIMITE.md) · C-PEDIDO-CON-LIMITE (27 oct 2026)
 - [C-PEDIDO-GRUPO](docs/candados/C-PEDIDO-GRUPO.md) · C-PEDIDO-GRUPO (29 oct 2026) — todos los países
+- [C-PEDIDO-LO-RESUELVE-EL-EQUIPO](docs/candados/C-PEDIDO-LO-RESUELVE-EL-EQUIPO.md) · C-PEDIDO-LO-RESUELVE-EL-EQUIPO · Lo pedido de nuevo siempre tiene salida para el equipo y el Gerente (25 dic 2026, EMERGENCIA, Richard por Gerencia) — todos los países · servidor y panel
 - [C-PEDIDO-NUEVO-ARRIBA](docs/candados/C-PEDIDO-NUEVO-ARRIBA.md) · C-PEDIDO-NUEVO-ARRIBA.md
 - [C-PEDIDO-PROGRAMADO](docs/candados/C-PEDIDO-PROGRAMADO.md) · C-PEDIDO-PROGRAMADO (29 oct 2026) — todos los países
 - [C-PEDIDO-PRUEBA](docs/candados/C-PEDIDO-PRUEBA.md) · C-PEDIDO-PRUEBA (2 nov 2026, BRE-4) — todos los países
@@ -1301,6 +1309,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-RESUMEN-ANUAL](docs/candados/C-RESUMEN-ANUAL.md) · C-RESUMEN-ANUAL (29 oct 2026) — EE. UU. primero; los demás países con su moneda
 - [C-RESUMEN-RAPIDO](docs/candados/C-RESUMEN-RAPIDO.md) · C-RESUMEN-RAPIDO — el Resumen del superadmin se ve al instante y no crece con las ciudades (30 nov 2026, Richard vía Gerencia, paquete B) — todos los países · panel
 - [C-RESUMEN-SALDO-DIVOOX](docs/candados/C-RESUMEN-SALDO-DIVOOX.md) · C-RESUMEN-SALDO-DIVOOX · el resumen dice quién pagó (9 dic 2026, Gerencia) — todos los países · Driver
+- [C-RETIRO-CORREGIR-DATOS](docs/candados/C-RETIRO-CORREGIR-DATOS.md) · C-RETIRO-CORREGIR-DATOS · un retiro con los datos mal escritos se corrige o se devuelve sin llamar a Divoox (25 dic 2026, Gerencia, caso real de Valencia) — países donde el Gerente paga el retiro, hoy Venezuela · servidor, paneles, app Driver y Docs
 - [C-RETIRO-PAGO-MOVIL](docs/candados/C-RETIRO-PAGO-MOVIL.md) · C-RETIRO-PAGO-MOVIL · el retiro por pago móvil lo paga el Gerente de Zona, con captura, una sola vez (7 dic 2026, orden de Richard) — Venezuela y todo país sin retiro por Stripe
 - [C-RETIRO-SOLO-GANANCIAS](docs/candados/C-RETIRO-SOLO-GANANCIAS.md) · C-RETIRO-SOLO-GANANCIAS · solo se retiran las ganancias de las carreras (7 dic 2026, Richard: «el bono de cinco dólares y el saldo promocional NUNCA se retiran… son para que los gaste en la app») — todos los países
 - [C-REVISA-TUS-DATOS](docs/candados/C-REVISA-TUS-DATOS.md) · C-REVISA-TUS-DATOS: la cuenta se crea solo después de «Revisa tus datos» y con el toque en «Crear mi cuenta» (19 nov 2026, orden de Richard) — todos los países
@@ -1326,6 +1335,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-RIESGOS-19OCT](docs/candados/C-RIESGOS-19OCT.md) · C-RIESGOS-19OCT: revisión de riesgos del 19 oct 2026 (dinero, permisos, evidencias, GPS)
 - [C-ROBOT-IDENTIDAD](docs/candados/C-ROBOT-IDENTIDAD.md) · C-ROBOT-IDENTIDAD · El robot aprueba la identidad solo cuando todo está en verde (30 nov 2026, roadmap 0.5) — todos los países · servidor y panel
 - [C-ROBOT-MAPA-CON-MOSAICOS](docs/candados/C-ROBOT-MAPA-CON-MOSAICOS.md) · C-ROBOT-MAPA-CON-MOSAICOS · Ningún robot da por buena una pantalla con el mapa liso (18 nov 2026) — todos los países
+- [C-ROBOT-NO-PAUSA](docs/candados/C-ROBOT-NO-PAUSA.md) · C-ROBOT-NO-PAUSA · Lo que pide de nuevo el robot nunca pausa a un conductor (25 dic 2026, EMERGENCIA, Richard por Gerencia) — todos los países · servidor
 - [C-ROBOT-NOCTURNO](docs/candados/C-ROBOT-NOCTURNO.md) · C-ROBOT-NOCTURNO y C-ROBOT-PANEL · Los tres robots de la lista de aceptación corren cada noche en la Mac contra el sitio de pruebas (26 nov 2026, Gerencia con autorización de Richard, plan de mejoras puntos 2, 4 y 7b) — todos los países · solo herramientas, el producto no cambia
 - [C-ROBOTS-TELEFONO-PROPIO](docs/candados/C-ROBOTS-TELEFONO-PROPIO.md) · C-ROBOTS-TELEFONO-PROPIO (10 dic 2026) — todos los países
 - [C-ROLES-INTERNOS](docs/candados/C-ROLES-INTERNOS.md) · C-ROLES-INTERNOS (29 oct 2026) — todos los países

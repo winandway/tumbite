@@ -102,6 +102,21 @@ describe('C-CAMILA-DATO-SUELTO: un dato suelto se entiende, sin IA y sin la fras
     expect(e.correos.length).toBe(enviados);
   });
 
+  it('C-ENLACE-CORREO-LIGADO: pedírselo a Camila gasta el mismo tope diario del reenvío; alcanzado, no sale otro correo y se dice claro', async () => {
+    const e = await escenario();
+    // La cuenta ya pidió hoy sus reenvíos (hace más de 10 minutos, para que Camila lo intente).
+    for (let i = 0; i < 5; i += 1)
+      await e.m.DB.prepare(
+        "INSERT INTO confirmaciones (id, usuario_id, expira_en, correo, origen, creada_en) VALUES (?, ?, datetime('now', '+2 days'), 'luis.conductor@correo.dvx', 'reenvio', datetime('now', '-1 hour'))",
+      )
+        .bind(`tope-${i}`, e.cuenta.id)
+        .run();
+    const antes = e.correos.length;
+    const r = await e.decir('3055550199');
+    expect(String(r.datos.respuesta)).toMatch(/Hoy ya te mandé varios correos de confirmación/);
+    expect(e.correos.length).toBe(antes);
+  });
+
   it('un número que no es el suyo: no se revela de quién es, solo el final del suyo', async () => {
     const e = await escenario();
     const r = await e.decir('+1 305 555 0142');

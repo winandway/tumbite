@@ -175,6 +175,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/conductores/luces': 'repartidores.ver',
   'POST /admin/conductores/:id/kyc/enviar': 'repartidores.gestionar',
   'POST /admin/conductores/:id/kyc/pedido': 'repartidores.gestionar',
+  // C-PEDIDO-LO-RESUELVE-EL-EQUIPO: aprobar la foto pedida o quitar su pausa.
+  'POST /admin/conductores/:id/kyc/pedido/aprobar': 'repartidores.gestionar',
+  'POST /admin/conductores/:id/kyc/pedido/quitar-pausa': 'repartidores.gestionar',
   'GET /admin/reemplazo-plazo': 'config.ver',
   'PUT /admin/reemplazo-plazo': 'config.editar',
   // C-AVISO-ACTUALIZAR: la última versión de cada app en la tienda y la mínima que sirve.
@@ -441,6 +444,7 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PATCH /admin/cupones/:codigo': 'dinero.configurar',
   // C-CUPON-DIVOOX: regalos que paga Divoox (presupuesto, reporte y pago al conductor).
   'GET /admin/regalos-divoox': 'dinero.ver',
+  'GET /admin/cupones-comida': 'dinero.ver',
   // C-SALDO-CONDUCTOR: conductores por ciudad, carga manual de saldo y regalo de arranque.
   // C-REFERIDOS-EQUIPOS: programas de referidos y equipos con su líder.
   'GET /admin/referidos-programas': 'dinero.ver',
@@ -637,6 +641,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/retiros-pago-movil/:id/revision': 'dinero.reembolsar',
   'POST /admin/agentes/:id/promo': 'dinero.reembolsar',
   'POST /admin/regalos-divoox': 'dinero.configurar',
+  // C-CUPON-COMIDA: cupones de un solo uso que pagan la comida de un restaurante.
+  'POST /admin/cupones-comida': 'dinero.configurar',
+  'POST /admin/cupones-comida/anular': 'dinero.configurar',
   'PATCH /admin/regalos-divoox/:codigo': 'dinero.configurar',
   'GET /admin/regalos-divoox/:codigo/usos': 'dinero.ver',
   'POST /admin/regalos-divoox/conductores/:id/pago-movil': 'dinero.conciliar',
@@ -1124,6 +1131,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/conductores/luces': CONSULTA,
   'POST /admin/conductores/:id/kyc/enviar': ficha('repartidor'),
   'POST /admin/conductores/:id/kyc/pedido': ficha('repartidor'),
+  'POST /admin/conductores/:id/kyc/pedido/aprobar': ficha('repartidor'),
+  'POST /admin/conductores/:id/kyc/pedido/quitar-pausa': ficha('repartidor'),
   'GET /admin/reemplazo-plazo': CONFIG,
   'PUT /admin/reemplazo-plazo': CONFIG,
   'PUT /admin/conductores/:id/ciudad': ficha('repartidor'),
@@ -1327,6 +1336,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/cupones': DINERO,
   'PATCH /admin/cupones/:codigo': DINERO,
   'GET /admin/regalos-divoox': DINERO,
+  'GET /admin/cupones-comida': DINERO,
   'GET /admin/referidos-programas': DINERO,
   'PUT /admin/referidos-programas/:tipo/:ambito': DINERO,
   'GET /admin/equipos': DINERO,
@@ -1479,6 +1489,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/retiros-pago-movil/:id/revision': DINERO,
   'POST /admin/agentes/:id/promo': DINERO,
   'POST /admin/regalos-divoox': DINERO,
+  'POST /admin/cupones-comida': DINERO,
+  'POST /admin/cupones-comida/anular': DINERO,
   'PATCH /admin/regalos-divoox/:codigo': DINERO,
   'GET /admin/regalos-divoox/:codigo/usos': DINERO,
   'POST /admin/regalos-divoox/conductores/:id/pago-movil': DINERO,

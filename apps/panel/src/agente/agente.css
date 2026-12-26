@@ -928,6 +928,9 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+.agente-retiro-cambios {
+  flex-basis: 100%;
+}
 .agente-retiro-captura {
   flex-basis: 100%;
   max-width: 100%;
@@ -2468,4 +2471,40 @@ small.agente-op-perfil.completo {
   padding: 6px;
   flex: 1 1 170px;
   font: inherit;
+}
+
+/* C-COMERCIOS-DEL-GERENTE: la pestaña «Comercios». */
+.comercios-ayudar {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+}
+.comercios-ayudar p {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+  color: #3b3f45;
+}
+.registros-lista .comercios-paso {
+  flex: none;
+  padding: 3px 10px;
+  border: 1px solid #b9bec6;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #101010;
+  white-space: nowrap;
+}
+.registros-lista .comercios-paso-sin_carta {
+  border-color: #c20a1a;
+  color: #c20a1a;
+}
+.registros-lista .comercios-paso-pocos {
+  border-color: #8a5a00;
+  color: #8a5a00;
+}
+.registros-lista .comercios-paso-listo {
+  border-color: #1b7a3d;
+  color: #1b7a3d;
 }

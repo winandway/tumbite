@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { Buscador } from './Buscador';
+import { LLAVE_LLEGADA_PORTADA } from '@tumbite/compartido';
+import { Buscador, direccionDeLaApp } from './Buscador';
 
 it('abre la inscripción antes de desplazar la página fuera de cobertura', async () => {
   const geo = Object.getOwnPropertyDescriptor(navigator, 'geolocation');
@@ -31,5 +32,35 @@ it('abre la inscripción antes de desplazar la página fuera de cobertura', asyn
     vi.unstubAllGlobals();
     if (geo) Object.defineProperty(navigator, 'geolocation', geo);
     else Reflect.deleteProperty(navigator, 'geolocation');
+  }
+});
+
+// C-DATOS-FUERA-DE-LA-CONSULTA (25 dic 2026): lo que la persona le dice al buscador no viaja en la
+// dirección de la página de la app, que se mide.
+it('manda a la app sin la ubicación ni la dirección escrita en la consulta', () => {
+  sessionStorage.clear();
+  const destino = direccionDeLaApp({ lat: 8.62, lng: -71.65, direccion: 'Av. 15, El Vigía' });
+  expect(destino).toBe('/app/');
+  expect(JSON.parse(sessionStorage.getItem(LLAVE_LLEGADA_PORTADA) ?? '{}')).toEqual({
+    lat: 8.62,
+    lng: -71.65,
+    direccion: 'Av. 15, El Vigía',
+  });
+  sessionStorage.clear();
+  expect(direccionDeLaApp({ direccion: '48375' })).toBe('/app/');
+  expect(sessionStorage.getItem(LLAVE_LLEGADA_PORTADA)).toContain('48375');
+  sessionStorage.clear();
+});
+
+it('si el navegador no deja guardar, la persona llega igual a la app con sus datos', () => {
+  const guardar = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new Error('QuotaExceededError');
+  });
+  try {
+    expect(direccionDeLaApp({ lat: 1.5, lng: 2.5, direccion: 'Calle 3' })).toBe(
+      '/app/?lat=1.5&lng=2.5&direccion=Calle+3',
+    );
+  } finally {
+    guardar.mockRestore();
   }
 });

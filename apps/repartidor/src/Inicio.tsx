@@ -310,6 +310,7 @@ import {
   useSondeo,
   useToqueAviso,
   ofertaDelToque,
+  esAvisoDePapeles,
   useAvisosPrimerPlano,
   URL_SERVIDOR,
   capturasConCamara,
@@ -1094,10 +1095,22 @@ export function Inicio() {
   const [vueltaPapeles, setVueltaPapeles] = useState<'inicio' | 'datos'>('inicio');
   const abrirPapeles = (desde: 'inicio' | 'datos') => {
     setVueltaPapeles(desde);
-    // Sin «Tus papeles» leídos todavía, se leen primero (antes el botón no abría nada).
-    if (!papeles.v) void recargarPapeles();
+    // C-PEDIDO-CON-BOTON: se leen SIEMPRE de nuevo al abrir. Con los de cuando se abrió la app, lo que
+    // el equipo pidió después no salía: el paso decía «ya está aprobado», sin botón para la foto.
+    void recargarPapeles();
     setVista('papeles');
   };
+  // C-PEDIDO-CON-BOTON: al volver a la app se releen (como mucho cada dos minutos), para que la
+  // tarjeta «Hay que repetir una foto» salga sin tener que cerrar Driver.
+  const papelesLeidosEn = useRef(Date.now());
+  useEffect(() => {
+    const alVolver = AppState.addEventListener('change', (e) => {
+      if (e !== 'active' || Date.now() - papelesLeidosEn.current < 120_000) return;
+      papelesLeidosEn.current = Date.now();
+      void recargarPapeles();
+    });
+    return () => alVolver.remove();
+  }, [recargarPapeles]);
   // C-AVISOS-GENERALES: el botón de un aviso de Divoox abre su pantalla (o la tienda para actualizar).
   const irDesdeAviso = (destino: DestinoBotonAviso) => {
     setAvisoGeneralDelToque(null);
@@ -1206,6 +1219,14 @@ export function Inicio() {
           .catch((e: unknown) => console.warn('oferta: no se pudo saber si sigue disponible', e));
         return;
       }
+      // C-AVISO-DE-PAPELES-ABRE-PAPELES: el aviso de un papel (pedido, aprobado, por vencer) abre
+      // «Tus papeles», leídos de nuevo para que salga lo que el equipo acaba de pedir.
+      if (esAvisoDePapeles(d)) {
+        setVueltaPapeles('inicio');
+        void recargarPapeles();
+        setVista('papeles');
+        return;
+      }
       if (d.tipo === 'aviso_general' && typeof d.avisoId === 'string') {
         setAvisoGeneralDelToque(d.avisoId);
         setVista('avisos');
@@ -1231,7 +1252,7 @@ export function Inicio() {
       if (d.tipo === 'gerente_completar_datos' && typeof d.ruta === 'string')
         void abrirPanel(api, URL_SERVIDOR, d.ruta, idioma).catch(() => {});
     },
-    [api, idioma],
+    [api, idioma, recargarPapeles],
   );
   useToqueAviso(alTocarAviso);
   // C-GERENTE-CONTACTO: «Tu Gerente de Zona» (o Soporte Divoox), para el inicio y «Mi equipo».

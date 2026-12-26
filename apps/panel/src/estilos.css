@@ -6182,6 +6182,15 @@ body.modo-tableta .cabecera {
   text-decoration: underline;
   cursor: pointer;
 }
+/* C-CUPON-COMIDA: un enlace de verdad (WhatsApp, correo) se ve igual que el botón con cara de
+   enlace que tiene al lado, también dentro de una tabla del panel. */
+a.enlace-boton,
+a.enlace-boton:visited,
+.pd-contenido a.enlace-boton,
+.pd-contenido table a.enlace-boton {
+  color: #1f5f8b;
+  text-decoration: underline;
+}
 .contacto-quienes p {
   margin: 4px 0;
 }
@@ -10791,6 +10800,13 @@ body.modo-tableta .cabecera {
   display: grid;
   gap: 6px;
   min-width: 14rem;
+}
+
+/* C-RETIRO-CORREGIR-DATOS: quién corrigió o devolvió un retiro, cada uno en su renglón. */
+.cambio-retiro {
+  display: block;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
 }
 
 /* C-PROMOCIONES-PANEL: Dinero → Regalos → Promociones (cabe en 375 px). */

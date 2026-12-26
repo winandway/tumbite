@@ -11,7 +11,12 @@ import {
   type Restaurante,
   type ServicioCatalogo,
   accionDeServicio,
+  almacenDeSesion,
   bannersDelInicio,
+  guardarLlegadaPortada,
+  limpiarLlegada,
+  sinDatosDeLlegada,
+  tomarPuntoDeLlegada,
   fotosDeCuadritos,
   destinoDeBanner,
   enIdioma,
@@ -137,13 +142,32 @@ export function Inicio() {
   // C-VOLVER-AL-VIAJE: con un viaje en curso, al abrir la app se vuelve a ese viaje.
   useVolverAlViaje(api, Boolean(usuario));
 
-  const params = useLocalSearchParams<{ lat?: string; lng?: string }>();
+  // C-DATOS-FUERA-DE-LA-CONSULTA: el punto que eligió la persona en la portada llega por la sesión
+  // del navegador. Un enlace viejo todavía lo trae en la consulta: se usa igual, se pasa a la sesión
+  // (con la dirección escrita, para el carrito) y se quita de la barra, que no debe llevar esos datos.
+  const params = useLocalSearchParams<{ lat?: string; lng?: string; direccion?: string }>();
+  const [dePortada] = useState(() => tomarPuntoDeLlegada(almacenDeSesion()));
+  const vieja = useMemo(
+    () => limpiarLlegada({ lat: params.lat, lng: params.lng, direccion: params.direccion }),
+    [params.lat, params.lng, params.direccion],
+  );
+  useEffect(() => {
+    if (!vieja) return;
+    if (vieja.direccion) guardarLlegadaPortada(almacenDeSesion(), { direccion: vieja.direccion });
+    // La barra se limpia sin avisarle al enrutador: `vieja` se queda con lo que trajo el enlace.
+    if (typeof window !== 'undefined' && window.history?.replaceState && window.location)
+      window.history.replaceState(
+        window.history.state,
+        '',
+        sinDatosDeLlegada(window.location.href),
+      );
+  }, [vieja]);
   const deUrl = useMemo(
     () =>
-      params.lat && params.lng && Number.isFinite(Number(params.lat))
-        ? { lat: Number(params.lat), lng: Number(params.lng) }
-        : null,
-    [params.lat, params.lng],
+      vieja?.lat !== undefined && vieja.lng !== undefined
+        ? { lat: vieja.lat, lng: vieja.lng }
+        : dePortada,
+    [vieja, dePortada],
   );
   const catalogo = useRestaurantes(api, deUrl);
   const punto = catalogo.punto;

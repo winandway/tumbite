@@ -31,6 +31,8 @@ import {
   useBorrador,
   textoLinea,
   errorCasilla,
+  almacenDeSesion,
+  tomarDireccionDeLlegada,
 } from '@tumbite/compartido';
 import {
   Boton,
@@ -378,11 +380,14 @@ function PantallaCarrito() {
   const [diaVisto, setDiaVisto] = useState<string | null>(null);
   const diaActivo = diaVisto ?? (franjaElegida ? diaDe(franjaElegida) : (dias[0] ?? null));
 
-  // Si la persona escribió su dirección en la portada de tumbite.com, llega por la URL.
+  // Si la persona escribió su dirección en la portada, llega por la sesión del navegador
+  // (C-DATOS-FUERA-DE-LA-CONSULTA); un enlace viejo todavía la trae en la consulta.
   const { direccion: direccionUrl } = useLocalSearchParams<{ direccion?: string }>();
   const { cambiar: cambiarBorrador } = b;
   useEffect(() => {
-    if (direccionUrl && !b.valores.direccion) cambiarBorrador('direccion', String(direccionUrl));
+    const dePortada = tomarDireccionDeLlegada(almacenDeSesion());
+    const escrita = direccionUrl ? String(direccionUrl) : dePortada;
+    if (escrita && !b.valores.direccion) cambiarBorrador('direccion', escrita);
     // Solo al abrir.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [direccionUrl]);
