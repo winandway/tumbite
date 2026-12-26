@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-26T20:42:34Z",
+  "actualizado": "2026-12-26T21:28:55Z",
   "version": "3e6bf90",
   "ahora": "Plan de Camila en seis etapas: el auditor, los asuntos y las señales están en obra; los audios están construidos y apagados. Trenes hasta el treinta y cuatro en vivo. Divoox 0.1.112 está en revisión de Google Play. El registro de intentos de conexión ya está en main. En obra: la carrera de prueba por conductor y el arreglo de cuentas trabadas.",
   "proximo": "Visto bueno del revisor al mapa del pasajero, entregarlo al tren y compilar Divoox para Android. Poner el mapa de Google en iPhone apenas esté la llave. Mapa en el enlace compartido del viaje y guía de Docs cuando salga el papel del módulo de la web. Leer los cortes de ubicación por marca de teléfono con la versión nueva.",
@@ -738,6 +738,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-26",
+      "titulo": "En vivo: se anota cada intento de conexión de los conductores y las distancias salen por país",
+      "texto": "Producción ya sirve dos entregas más, con la salud en verde (todos los países). Queda anotado cada vez que un conductor se conecta y, cuando no puede, el motivo; el equipo y el auditor de Camila ya pueden leer ese historial. Las distancias salen en la unidad de cada país: millas en Estados Unidos y Puerto Rico. Y cuando el sitio de pruebas frene una publicación, el registro dirá qué dato fue; ese detalle solo se entrega con la llave interna, la respuesta pública no cambia. Falta: el reparto nuevo de las pruebas del recorrido (en verificación) y que Google apruebe la versión nueva de Divoox."
+    },
     {
       "fecha": "2026-12-26",
       "titulo": "Divoox 0.1.112 enviada a Google Play",
