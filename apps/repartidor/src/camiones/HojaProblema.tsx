@@ -1,21 +1,18 @@
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScrollView } from 'react-native';
 import { type Idioma, LARGO_PROBLEMA, useBorrador } from '@tumbite/compartido';
 import {
   AnchoDriver,
   BotonDriver,
-  COLOR,
   Campo,
   LETRA,
   Modal,
-  RADIO,
   Text,
   alSalirTelefono,
   almacenTelefono,
-  margenAbajoEnHoja,
   useSesion,
 } from '@tumbite/movil';
+import { FondoHoja } from './FondoHoja';
 import { type Fallo, LineaFallo, falloDe, useTextos } from './piezas';
 
 /**
@@ -35,7 +32,6 @@ export function HojaProblema({
 }) {
   const { api, usuario } = useSesion();
   const t = useTextos(idioma);
-  const bordes = useSafeAreaInsets();
   const b = useBorrador({
     formulario: `camiones-problema-${acuerdoId}`,
     cuenta: usuario?.id,
@@ -78,54 +74,44 @@ export function HojaProblema({
       onRequestClose={alCerrar}
       testID="camiones-hoja-problema"
     >
-      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(16,16,16,0.45)' }}>
-        <View
-          style={{
-            backgroundColor: COLOR.blanco,
-            borderTopLeftRadius: RADIO.hoja,
-            borderTopRightRadius: RADIO.hoja,
-            maxHeight: '90%',
-            paddingBottom: margenAbajoEnHoja(bordes.bottom),
-          }}
+      <FondoHoja testID="camiones-hoja-problema-fondo">
+        <ScrollView
+          style={{ flexGrow: 0 }}
+          automaticallyAdjustKeyboardInsets
+          keyboardShouldPersistTaps="handled"
         >
-          <ScrollView
-            style={{ flexGrow: 0 }}
-            automaticallyAdjustKeyboardInsets
-            keyboardShouldPersistTaps="handled"
-          >
-            <AnchoDriver estilo={{ padding: 16, paddingTop: 20, gap: 12 }}>
-              <Text accessibilityRole="header" style={LETRA.subtitulo}>
-                {t.problema}
-              </Text>
-              <Campo
-                etiqueta={t.problemaQue}
-                value={b.valores.texto}
-                onChangeText={(x) => {
-                  setCorto(false);
-                  b.cambiar('texto', x);
-                }}
-                maxLength={LARGO_PROBLEMA}
-                multiline
-                error={corto ? t.problemaCorto : undefined}
-                testID="camiones-problema-texto"
-              />
-              <LineaFallo fallo={fallo} idioma={idioma} testID="camiones-problema-error" />
-              <BotonDriver
-                texto={t.problemaEnviar}
-                alTocar={() => void enviar()}
-                cargando={ocupado}
-                testID="camiones-problema-enviar"
-              />
-              <BotonDriver
-                variante="texto"
-                texto={t.cerrar}
-                alTocar={alCerrar}
-                testID="camiones-problema-cerrar"
-              />
-            </AnchoDriver>
-          </ScrollView>
-        </View>
-      </View>
+          <AnchoDriver estilo={{ padding: 16, paddingTop: 20, gap: 12 }}>
+            <Text accessibilityRole="header" style={LETRA.subtitulo}>
+              {t.problema}
+            </Text>
+            <Campo
+              etiqueta={t.problemaQue}
+              value={b.valores.texto}
+              onChangeText={(x) => {
+                setCorto(false);
+                b.cambiar('texto', x);
+              }}
+              maxLength={LARGO_PROBLEMA}
+              multiline
+              error={corto ? t.problemaCorto : undefined}
+              testID="camiones-problema-texto"
+            />
+            <LineaFallo fallo={fallo} idioma={idioma} testID="camiones-problema-error" />
+            <BotonDriver
+              texto={t.problemaEnviar}
+              alTocar={() => void enviar()}
+              cargando={ocupado}
+              testID="camiones-problema-enviar"
+            />
+            <BotonDriver
+              variante="texto"
+              texto={t.cerrar}
+              alTocar={alCerrar}
+              testID="camiones-problema-cerrar"
+            />
+          </AnchoDriver>
+        </ScrollView>
+      </FondoHoja>
     </Modal>
   );
 }

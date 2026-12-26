@@ -1,9 +1,35 @@
 # Prueba: carga nueva de Camiones con Divoox Driver cerrada del todo
 
-> Estado: **guion escrito, sin correr**. Espera turno de emulador (la Mac está en amarillo de memoria).
-> Lo que se sabe hoy: el servicio de avisos entrega a Google y a Apple (medido por Gerencia en producción:
-> 1.332 de 1.350 en siete días). Eso prueba la entrega al sistema, **no** que la notificación de una carga
-> de Camiones suene con Driver cerrada ni que al tocarla abra esa carga. Esta prueba lo comprueba.
+> Estado: **corrida el 26 de diciembre de 2026** en un emulador de Android 16, salvo el bloque E.
+> No medido: iPhone, teléfono real, otros Android, y el tramo del servidor al servicio de avisos (la vista
+> previa va sin esa llave; el mismo aviso se reenvió desde la Mac, solo al emulador).
+
+## Resultado
+
+Segundos contados desde el envío al servicio de avisos.
+
+| Caso                                                    | Llegó       | Segundos  | Sonó    | Al tocarla |
+| ------------------------------------------------------- | ----------- | --------- | ------- | ---------- |
+| Deslizada fuera, sin proceso                            | Sí          | 0,4       | Una vez | Esa carga  |
+| Segundo plano                                           | Sí          | 0,2       | Una vez | Esa carga  |
+| Segundo plano, segunda carga con la primera sin atender | Sí          | 0,3       | **No**  | No se tocó |
+| Bloqueada, sin proceso, sin avisos pendientes           | Sí          | 0,6       | Una vez | Esa carga  |
+| Bloqueada, conectado, sin avisos pendientes             | Sí          | 0,5       | Una vez | No se tocó |
+| Bloqueada, con avisos de Driver sin atender (dos veces) | Sí          | 0,4 y 0,5 | **No**  | Esa carga  |
+| Avisos apagados en el teléfono                          | No (normal) | –         | –       | –          |
+
+- La hoja sale al abrir sin tocar el aviso, al conectarse (después de la hoja de la batería) y con los
+  avisos apagados. Al cerrar y reabrir no repite. El precio enviado llegó al servidor.
+- Perdidas: la que tomó otro camión salió bien. La vencida no se vio en pantalla: solo tiene pruebas.
+- Bloque E (en medio de un viaje): sin correr. Solo tiene pruebas automáticas.
+
+**Lo que salió mal**
+
+1. Con un aviso normal de Driver sin atender, el siguiente llega mudo, también en el canal de ofertas de
+   viaje. Causa sin confirmar. La pieza es de la sesión de Driver y se le pasó por Gerencia.
+2. El teclado tapaba «Enviar mi precio» con una sola carga. Arreglado con pruebas
+   (`apps/repartidor/src/camiones/FondoHoja.tsx`), **sin volver a verlo en el emulador**.
+3. Una perdida que quedaba abajo se daba por vista. Arreglado con pruebas, también sin volver a verlo.
 
 Venezuela. Rama `fase-camiones-clasificados`. Se corre contra la vista previa de la rama, nunca contra
 producción.

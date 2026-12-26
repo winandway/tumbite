@@ -19,6 +19,40 @@ commit, conectar las pantallas y verlo en un teléfono.
 **Cuenta de la primera lectura:** 0 casos resueltos del todo. 23 con hueco. 2 decididos sin construir
 (5 y 6). 1 sin verificar (26). Sin tocar en el servidor: 7, 10, 20 y 23.
 
+## Estado por caso, tercera vuelta (26 dic 2026)
+
+Manda sobre los veredictos de abajo. «Construido» quiere decir con pruebas automáticas y **sin ver en un
+teléfono**; «Medido» quiere decir visto en el emulador de Android 16. Nada está en producción.
+
+| Caso | Estado          | Lo que queda abierto                                                                  |
+| ---- | --------------- | ------------------------------------------------------------------------------------- |
+| 1    | Construido      | Marcar en «Tus cargas» que hay un acuerdo esperando                                   |
+| 2    | Construido      | Centrar la casilla de recogida en la ciudad escogida                                  |
+| 3    | En parte        | Cómo paga quien no tiene pago móvil (lo decide Richard), cifra en bolívares y correo  |
+| 4    | Construido      | «¿No ves tu ciudad?»                                                                  |
+| 5    | Medido          | Falta el tramo del servidor al servicio de avisos                                     |
+| 6    | Medido en parte | Suena si no hay otro aviso de Driver sin atender; la vencida no se vio en pantalla    |
+| 7    | En parte        | La hoja con avisos apagados está medida; falta el correo de respaldo                  |
+| 8    | Construido      | –                                                                                     |
+| 9    | Construido      | –                                                                                     |
+| 10   | En parte        | El aviso ya no saca del viaje (con pruebas); dos fletes el mismo día solo se advierte |
+| 11   | En parte        | La reserva real y el cobro de la pendiente al recargar tocan la billetera             |
+| 12   | Construido      | Recordatorio a las pocas horas                                                        |
+| 13   | En parte        | «Cambió su precio» y la tarjeta gris del camión que ya no está                        |
+| 14   | En parte        | Precio en «Pedir un cambio» y aviso al cerrar la carga                                |
+| 15   | Construido      | Cancelaciones a la vista en la ficha                                                  |
+| 16   | Construido      | Una carga a tres semanas vence a los siete días                                       |
+| 17   | Construido      | Recordatorio del día anterior                                                         |
+| 18   | Construido      | Comprobante del cliente y recordatorio                                                |
+| 19   | En parte        | Camila no lee los fletes y no hay foto de entrega                                     |
+| 20   | Abierto         | Las rendijas del detector que dice su tabla                                           |
+| 21   | Construido      | Filtro de palabras en la nota y en el texto de la carga                               |
+| 22   | Construido      | Los comentarios no se muestran a nadie                                                |
+| 23   | Construido      | Decir en el panel cuántos fletes hay al apagar                                        |
+| 24   | Construido      | Avisar al suspender un camión con un flete vivo                                       |
+| 25   | En parte        | Peso falso y tope de correos por día                                                  |
+| 26   | Construido      | Probar 15 % y 10 % con un flete de prueba antes de encender cada ciudad               |
+
 Rutas abreviadas:
 
 - `srv/` = `apps/servidor/src/camiones/`

@@ -56,12 +56,14 @@ export const TEXTOS_CAMIONES = {
     paraTu: (camion: string) => `Para tu ${camion}`,
     cuantoCobrarias: '¿Cuánto cobrarías?',
     mientras: 'Mientras estabas desconectado',
+    yaNoEstan: 'Cargas que ya no están',
     perdidaTomada: (recoger: string, entregar: string) =>
       `Te llegó esta carga de ${recoger} a ${entregar}, pero ya la tomó otro camión.`,
     perdidaVencida: (recoger: string, entregar: string) =>
       `Te llegó esta carga de ${recoger} a ${entregar}, pero ya venció.`,
     animo:
       'Qué pena, no estabas conectado. Mantén Driver conectado: no te gasta nada y no pierdes la próxima.',
+    animoRapido: 'Contesta apenas te llegue la próxima: así no la pierdes.',
     cerrar: 'Cerrar',
     conCual: '¿Con cuál camión?',
     gananciaPorConfirmar:
@@ -210,12 +212,14 @@ export const TEXTOS_CAMIONES = {
     paraTu: (camion: string) => `For your ${camion}`,
     cuantoCobrarias: 'How much would you charge?',
     mientras: 'While you were offline',
+    yaNoEstan: 'Loads that are gone',
     perdidaTomada: (recoger: string, entregar: string) =>
       `You got this load from ${recoger} to ${entregar}, but another truck already took it.`,
     perdidaVencida: (recoger: string, entregar: string) =>
       `You got this load from ${recoger} to ${entregar}, but it already expired.`,
     animo:
       'Too bad, you weren’t online. Keep Driver online: it costs you nothing and you won’t miss the next one.',
+    animoRapido: 'Reply as soon as the next one arrives so you don’t miss it.',
     cerrar: 'Close',
     conCual: 'Which truck?',
     gananciaPorConfirmar:

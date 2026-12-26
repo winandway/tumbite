@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type CargaPerdida, type Idioma, formatearMonto } from '@tumbite/compartido';
 import {
   AnchoDriver,
@@ -13,7 +12,6 @@ import {
   Modal,
   RADIO,
   Text,
-  margenAbajoEnHoja,
   useSesion,
 } from '@tumbite/movil';
 import {
@@ -25,6 +23,7 @@ import {
   enMinuscula,
   pesoEscrito,
 } from './logica';
+import { FondoHoja } from './FondoHoja';
 import { marcarVistas } from './memoriaCargas';
 import {
   ElegirCamion,
@@ -50,7 +49,6 @@ export function HojaCargas({
   /** Lleva a recargar el saldo. */
   alRecargar: () => void;
 }) {
-  const bordes = useSafeAreaInsets();
   if (!hoja.visible || !hoja.datos) return null;
   return (
     <Modal
@@ -60,30 +58,23 @@ export function HojaCargas({
       onRequestClose={hoja.cerrar}
       testID="camiones-hoja"
     >
-      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(16,16,16,0.45)' }}>
-        <View
-          style={{
-            backgroundColor: COLOR.blanco,
-            borderTopLeftRadius: RADIO.hoja,
-            borderTopRightRadius: RADIO.hoja,
-            maxHeight: '90%',
-            paddingBottom: margenAbajoEnHoja(bordes.bottom),
-          }}
-        >
-          <CuerpoHojaCargas
-            uid={hoja.uid}
-            datos={hoja.datos}
-            camiones={hoja.camiones}
-            alQuitar={hoja.quitar}
-            alContestar={hoja.contestada}
-            alCerrar={hoja.cerrar}
-            alRecargar={alRecargar}
-          />
-        </View>
-      </View>
+      <FondoHoja testID="camiones-hoja-fondo">
+        <CuerpoHojaCargas
+          uid={hoja.uid}
+          datos={hoja.datos}
+          camiones={hoja.camiones}
+          alQuitar={hoja.quitar}
+          alContestar={hoja.contestada}
+          alCerrar={hoja.cerrar}
+          alRecargar={alRecargar}
+        />
+      </FondoHoja>
     </Modal>
   );
 }
+
+/** Lo que mide el botón «Cerrar» del final: con eso a la vista, lo perdido ya se vio. */
+const MARGEN_FINAL = 40;
 
 export function CuerpoHojaCargas({
   uid,
@@ -112,9 +103,25 @@ export function CuerpoHojaCargas({
     void marcarVistas(
       uid,
       datos.cargas.map((c) => c.id),
-      datos.perdidas.map((p) => p.id),
     );
   }, [uid, datos]);
+  // Lo perdido va debajo: cuenta como visto si es lo único, si bajó hasta el final o si tocó «Cerrar»
+  // (que está más abajo). Si no llegó a verlo, vuelve a salir.
+  const verPerdidas = () =>
+    void marcarVistas(
+      uid,
+      [],
+      datos.perdidas.map((p) => p.id),
+    );
+  const soloPerdidas = datos.cargas.length === 0;
+  useEffect(() => {
+    if (soloPerdidas)
+      void marcarVistas(
+        uid,
+        [],
+        datos.perdidas.map((p) => p.id),
+      );
+  }, [uid, datos, soloPerdidas]);
   const descartar = (id: string) => {
     setFalloDescarte(null);
     setFuera((x) => [...x, id]);
@@ -133,6 +140,11 @@ export function CuerpoHojaCargas({
       automaticallyAdjustKeyboardInsets
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="interactive"
+      scrollEventThrottle={100}
+      onScroll={({ nativeEvent: n }) => {
+        if (n.contentOffset.y + n.layoutMeasurement.height >= n.contentSize.height - MARGEN_FINAL)
+          verPerdidas();
+      }}
     >
       <AnchoDriver estilo={{ padding: 16, paddingTop: 20, gap: 12 }}>
         <Text
@@ -157,7 +169,10 @@ export function CuerpoHojaCargas({
         <BotonDriver
           variante="borde"
           texto={t.cerrar}
-          alTocar={alCerrar}
+          alTocar={() => {
+            verPerdidas();
+            alCerrar();
+          }}
           testID="camiones-hoja-cerrar"
         />
       </AnchoDriver>
@@ -268,15 +283,17 @@ function CargaDeLaHoja({
 /** Lo que se perdió: gris y sin botones, para animarlo a quedarse conectado. */
 function Perdidas({ perdidas, idioma }: { perdidas: readonly CargaPerdida[]; idioma: Idioma }) {
   const t = useTextos(idioma);
+  // Solo se afirma que estaba desconectado si se anotó así en todas.
+  const desconectado = perdidas.every((p) => p.estabaConectado === false);
   return (
     <View testID="camiones-hoja-perdidas" style={{ gap: 6, paddingVertical: 4 }}>
-      <Text style={LETRA.cuerpoFuerte}>{t.mientras}</Text>
+      <Text style={LETRA.cuerpoFuerte}>{desconectado ? t.mientras : t.yaNoEstan}</Text>
       {perdidas.map((p) => (
         <Text key={p.id} style={LETRA.secundario}>
           {(p.motivo === 'tomada' ? t.perdidaTomada : t.perdidaVencida)(p.recoger, p.entregar)}
         </Text>
       ))}
-      <Text style={LETRA.secundario}>{t.animo}</Text>
+      <Text style={LETRA.secundario}>{desconectado ? t.animo : t.animoRapido}</Text>
     </View>
   );
 }

@@ -9,7 +9,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * botones y con dos camiones manda con cuál.
  */
 type P = Record<string, unknown> & { children?: ReactNode };
-const { pedir, disco, avisos, quien } = vi.hoisted(() => ({
+const { pedir, disco, avisos, quien, teclado } = vi.hoisted(() => ({
+  teclado: new Map<string, (e: { endCoordinates: { height: number } }) => void>(),
   quien: { n: 0 },
   pedir: vi.fn(),
   disco: new Map<string, string>(),
@@ -24,10 +25,22 @@ vi.mock('expo-notifications', () => ({
 vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
 vi.mock('./foto', () => ({ subirFotoDeCamion: vi.fn() }));
 vi.mock('react-native', () => {
-  const caja = (p: P) => createElement('div', { 'data-testid': p.testID }, p.children);
+  const caja = (p: P) =>
+    createElement(
+      'div',
+      { 'data-testid': p.testID, style: Array.isArray(p.style) ? undefined : p.style },
+      p.children,
+    );
   return {
     View: caja,
-    ScrollView: caja,
+    ScrollView: (p: P) =>
+      createElement('div', { 'data-testid': p.testID, onScroll: p.onScroll }, p.children),
+    Keyboard: {
+      addListener: (n: string, f: never) => {
+        teclado.set(n, f);
+        return { remove: () => teclado.delete(n) };
+      },
+    },
     Pressable: (p: P) =>
       createElement('button', { 'data-testid': p.testID, onClick: p.onPress }, p.children),
     AppState: { addEventListener: () => ({ remove: () => undefined }) },
@@ -108,6 +121,7 @@ vi.mock('@tumbite/movil', () => {
 });
 import { Camiones } from './Camiones';
 import { FormularioAcuerdo } from './FormularioAcuerdo';
+import { huecoDelTeclado } from './FondoHoja';
 import { HojaCargas } from './HojaCargas';
 import { MisFletes } from './MisFletes';
 import type { AcuerdoMio, CargaParaMi, FichaDeCamion, RespuestaCargas } from './logica';
@@ -135,6 +149,7 @@ const PERDIDA = {
   entregar: 'Valera',
   motivo: 'tomada' as 'tomada' | 'vencida',
   cuando: '',
+  estabaConectado: false as boolean | null,
 };
 const camion = (vehiculoId: string, nombre: string) =>
   ({
@@ -282,6 +297,54 @@ describe('C-CAMIONES-CLASIFICADOS: «Cargas para tu camión» salta sola', () =>
     await waitFor(() => expect(veces('GET', '/camiones/cargas')).toBe(2));
     await respirar();
     expect(screen.queryByTestId('camiones-hoja')).toBeNull();
+  });
+
+  it('lo perdido que quedó abajo sin verse vuelve a salir; al llegar abajo o tocar «Cerrar», ya no', async () => {
+    cargas = { abierto: true, cargas: [CARGA], perdidas: [PERDIDA] };
+    const una = abrir();
+    await screen.findByTestId('camiones-hoja-perdidas');
+    await respirar();
+    una.unmount();
+    // No bajó: la carga abierta ya no salta, lo perdido sí.
+    const dos = abrir();
+    await screen.findByTestId('camiones-hoja-perdidas');
+    expect(screen.queryByTestId('camiones-hoja-carga-c1')).toBeNull();
+    fireEvent.click(screen.getByTestId('camiones-hoja-cerrar'));
+    await respirar();
+    dos.unmount();
+    abrir();
+    await waitFor(() => expect(veces('GET', '/camiones/cargas')).toBe(3));
+    await respirar();
+    expect(screen.queryByTestId('camiones-hoja')).toBeNull();
+  });
+
+  it('solo dice «no estabas conectado» si se sabe: conectado o sin anotar, no lo afirma', async () => {
+    for (const estabaConectado of [true, null]) {
+      cargas = { abierto: true, cargas: [], perdidas: [{ ...PERDIDA, estabaConectado }] };
+      quien.n++;
+      const una = abrir();
+      const p = await screen.findByTestId('camiones-hoja-perdidas');
+      expect(p.textContent).toContain('ya la tomó otro camión');
+      expect(p.textContent).not.toMatch(/desconectado|no estabas conectado/);
+      una.unmount();
+    }
+  });
+
+  it('con el teclado abierto la hoja sube: no tapa «Enviar mi precio»', async () => {
+    abrir();
+    await screen.findByTestId('camiones-hoja-carga-c1');
+    const fondo = screen.getByTestId('camiones-hoja-fondo');
+    act(() => teclado.get('keyboardDidShow')?.({ endCoordinates: { height: 300 } }));
+    expect(fondo.style.paddingBottom).toBe('300px');
+    act(() => teclado.get('keyboardDidHide')?.({ endCoordinates: { height: 0 } }));
+    expect(fondo.style.paddingBottom).toBe('0px');
+  });
+
+  it('si el teléfono ya encogió la ventana, solo se suma lo que falta', () => {
+    expect(huecoDelTeclado(300, 800, 800)).toBe(300);
+    expect(huecoDelTeclado(300, 800, 500)).toBe(0);
+    expect(huecoDelTeclado(300, 800, 700)).toBe(200);
+    expect(huecoDelTeclado(0, 800, 500)).toBe(0);
   });
 
   it('manda su precio en centavos y le muestra lo que gana', async () => {
