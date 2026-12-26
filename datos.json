@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-26T05:02:33Z",
+  "actualizado": "2026-12-26T06:13:51Z",
   "version": "3e6bf90",
   "ahora": "Compilando Divoox para Android con el mapa del pasajero; tres ramas esperan la nube para el próximo tren (privacidad del mapa web, mapa del enlace compartido y botón de la versión de Driver).",
   "proximo": "Visto bueno del revisor al mapa del pasajero, entregarlo al tren y compilar Divoox para Android. Poner el mapa de Google en iPhone apenas esté la llave. Mapa en el enlace compartido del viaje y guía de Docs cuando salga el papel del módulo de la web. Leer los cortes de ubicación por marca de teléfono con la versión nueva.",
@@ -682,6 +682,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-26",
+      "titulo": "El recibo de viaje ya está en vivo",
+      "texto": "Al terminar un viaje, el pasajero puede pedir su recibo por correo, descargarlo en PDF, compartirlo o imprimirlo, y el conductor puede mostrarle un código QR para que lo abra al momento. Publicado y comprobado en vivo en la web: la página del recibo, sus guías en español e inglés con capturas y el párrafo nuevo de la política de privacidad. En las apps de Android aparece con la próxima versión de Divoox y de Driver: las dos tienen hoy una versión en revisión de Google y no se sube nada encima para no cancelarla. Siguen el envío por WhatsApp y la impresora del conductor."
+    },
     {
       "fecha": "2026-12-26",
       "titulo": "El mapa del pasajero ya está en vivo y Divoox para Android se está compilando",
