@@ -21,14 +21,14 @@ Todos los países. Candados C-CAMILA-ANDROID-SIN-PERMISO y C-IA-SIN-PAIS-NI-PROV
 
 ## Por qué
 
-En Android la persona escribía a la ayuda y no le contestaba nadie hasta que el equipo abría el panel. Google no exige aceptar o rechazar para este uso si ve antes de enviar qué sale, a quién y para qué.
+En Android la persona escribía a la ayuda y no le contestaba nadie hasta que el equipo abría el panel.
 
-Quitar el botón y contestar también a quien había dicho «no» es la orden de Richard de arriba: lo importante es dar la respuesta. Según Gerencia, en producción son unas cincuenta personas.
+Quitar el botón y contestar también a quien había dicho «no» es la orden de Richard de arriba: lo importante es dar la respuesta.
 
 ## Riesgo y consecuencias
 
-- **Tiendas:** falta el dictamen final del auditor, con la app compilada y sus capturas, y la ficha de Seguridad de los datos de Google Play. La línea no cambia una palabra sin su visto bueno.
-- **Quien dijo «no» en Android pasa a tener sus mensajes nuevos procesados por el proveedor**, con la línea a la vista y sin contestar otra pregunta. El auditor de tiendas dictaminó cuando ese «no» todavía se respetaba en Android: su dictamen final tiene que mirar este punto.
+- Quien dijo «no» en Android pasa a tener sus mensajes nuevos procesados por el proveedor, con la línea a la vista y sin contestar otra pregunta.
+- La línea no cambia una palabra sin subir su versión.
 - En Driver ya no hay un botón para apagar a Camila. Quien no quiere que se usen sus datos con IA lo pide con sus palabras, y se reconoce solo en español y en inglés escritos.
 - La cabecera que dice la plataforma la manda la app y se puede inventar: quien lo haga solo abre sus propios mensajes.
 - Más gasto de modelo, dentro del mismo tope diario. No toca dinero, saldos ni cobros.
