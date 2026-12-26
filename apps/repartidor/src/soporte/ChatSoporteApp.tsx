@@ -584,7 +584,9 @@ function BloqueCapturaApp({
           {t.cancelarCaptura}
         </Text>
       </Pressable>
-      <Text style={{ color: '#666B73', fontSize: 12 }}>{t.capturaPrivada}</Text>
+      <Text style={{ color: '#666B73', fontSize: 12 }}>
+        {MARCA_LINEA === null ? t.capturaPrivada : t.capturaPrivadaLinea}
+      </Text>
     </View>
   );
 }

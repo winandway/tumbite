@@ -66,22 +66,22 @@ export const TEXTOS_AVISO_IA = {
 } as const;
 
 /**
- * C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026, dictámenes del auditor de tiendas de ese día): en Android el aviso
- * es solo de las fotos. Es el mismo texto sin «mis mensajes de ayuda» y sin el país (C-IA-SIN-PAIS-NI-PROVEEDOR);
- * lo demás no cambia una palabra. Su versión es `VERSION_AVISO_IA_FOTOS`. El iPhone sigue con el de arriba.
+ * C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026): en Android el aviso es solo de las fotos. Es el mismo texto sin
+ * «mis mensajes de ayuda» y sin el país (C-IA-SIN-PAIS-NI-PROVEEDOR), y dice, como la política, que el proveedor
+ * puede usar las fotos para mejorar su servicio, según sus condiciones. Lo demás no cambia una palabra. Su versión es `VERSION_AVISO_IA_FOTOS`. El iPhone sigue con el de arriba.
  */
 const SOLO_LAS_FOTOS = {
   es: {
     casillaCorta:
-      'Acepto que un servicio de inteligencia artificial de un proveedor externo reciba y revise las fotos de mis documentos y de mi cara, y que pueda guardarlas fuera de mi país.',
+      'Acepto que un servicio de inteligencia artificial de un proveedor externo reciba y revise las fotos de mis documentos y de mi cara, y que pueda guardarlas fuera de mi país y usarlas para mejorar su servicio, según sus condiciones.',
     texto:
-      'Para verificar tu documento de identidad, licencia, seguro y la foto de tu cara, usamos un servicio automático de inteligencia artificial de un proveedor externo. Recibe tus fotos, y puede tratarlas y guardarlas fuera de tu país. Si todo cuadra, una revisión automática puede aprobar tu verificación sin una persona. Nunca te rechaza una máquina: si algo no cuadra, lo revisa una persona de nuestro equipo. Puedes cambiar esto cuando quieras en tu perfil. Más información en nuestra política de privacidad.',
+      'Para verificar tu documento de identidad, licencia, seguro y la foto de tu cara, usamos un servicio automático de inteligencia artificial de un proveedor externo. Recibe tus fotos, y puede tratarlas y guardarlas fuera de tu país y usarlas para mejorar su servicio, según sus condiciones. Si todo cuadra, una revisión automática puede aprobar tu verificación sin una persona. Nunca te rechaza una máquina: si algo no cuadra, lo revisa una persona de nuestro equipo. Puedes cambiar esto cuando quieras en tu perfil. Más información en nuestra política de privacidad.',
   },
   en: {
     casillaCorta:
-      'I agree that an artificial intelligence service from an outside provider receives and reviews photos of my documents and my face, and may store them outside my country.',
+      'I agree that an artificial intelligence service from an outside provider receives and reviews photos of my documents and my face, and may store them outside my country and use them to improve its service, under its own terms.',
     texto:
-      'To verify your ID, license, insurance and a photo of your face, we use an automated artificial intelligence service from an outside provider. It receives your photos, and may process and store them outside your country. If everything matches, an automated check can approve your verification without a person. A machine never rejects you: if something doesn’t match, a person on our team reviews it. You can change this anytime in your profile. More in our privacy policy.',
+      'To verify your ID, license, insurance and a photo of your face, we use an automated artificial intelligence service from an outside provider. It receives your photos, and may process and store them outside your country and use them to improve its service, under its own terms. If everything matches, an automated check can approve your verification without a person. A machine never rejects you: if something doesn’t match, a person on our team reviews it. You can change this anytime in your profile. More in our privacy policy.',
   },
 } as const;
 

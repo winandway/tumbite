@@ -40,7 +40,7 @@ describe('C-CAMILA-CHAT en Driver', () => {
     expect(chat).toMatch(/<Boton[\s\S]*?enFila\s*\/>/);
   });
 
-  /** C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026): las condiciones del auditor de tiendas, leídas del código. */
+  /** C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026): las condiciones de la línea, leídas del código. */
   it('en Android la línea va entera junto a la casilla, con su enlace y sin botón de pedir una persona, y solo si algo suyo va al proveedor', () => {
     const chat = leer('soporte', 'ChatSoporteApp.tsx');
     // Encima de la casilla y después de la captura y los avisos: con teclado o captura lista sigue a la vista.
@@ -64,6 +64,8 @@ describe('C-CAMILA-CHAT en Driver', () => {
     // Un «no» de antes ya no esconde la línea; de quien pidió que no usen sus datos con IA no sale nada.
     expect(chat).toContain('MARCA_LINEA !== null && !hilo?.soloPersonas');
     expect(chat).toContain('...(conLinea ? { avisoIa: MARCA_LINEA } : {})');
+    // Al adjuntar una captura: en el iPhone el texto del permiso; en Android, el que dice lo de la línea.
+    expect(chat).toContain('{MARCA_LINEA === null ? t.capturaPrivada : t.capturaPrivadaLinea}');
     // Sin botón de pedir una persona (orden de Richard, 26 dic 2026): se pide escribiéndolo.
     expect(pieza).not.toMatch(/Pressable|Boton/);
     expect(chat).not.toMatch(/chat-linea-ia-persona|prefieroPersona|pidePersona|directo/);

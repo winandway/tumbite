@@ -337,7 +337,7 @@ export async function avisoIaPendiente(
   const vio = String(f.texto_version ?? '');
   if (vio.startsWith(`${VERSION_AVISO_IA}/`)) return false;
   // C-CAMILA-ANDROID-SIN-PERMISO: aceptó en Android, donde el aviso solo habla de las fotos, y ahora usa un
-  // iPhone: ahí el mismo aviso vale también para el chat, y Apple pide preguntarlo. Al que dijo que no, no.
+  // iPhone: ahí el mismo aviso vale también para el chat: se le pregunta. Al que dijo que no, no.
   if (vio.startsWith(`${VERSION_AVISO_IA_FOTOS}/`))
     return versionDeLaApp === VERSION_AVISO_IA && Number(f.acepto) === 1;
   // C-AVISO-QUE-SE-VIO: solo se le vuelve a preguntar a la app que ya trae el texto de hoy. La vieja

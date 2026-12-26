@@ -39,7 +39,7 @@ describe('C-CHAT-WEB-SIN-MURO: una sola pieza decide por plataforma', () => {
     }
   });
 
-  it('el texto exacto que aprobó el auditor de tiendas (26 dic 2026): una palabra distinta exige subir la versión', () => {
+  it('el texto exacto aprobado (26 dic 2026): una palabra distinta exige subir la versión', () => {
     expect(textosLineaIa('es').linea).toBe(
       'Al enviar, un proveedor externo procesa automáticamente tus mensajes, capturas y datos de tu cuenta, como nombre, ciudad y saldo, para responderte. Puede guardarlos fuera de tu país y usarlos para mejorar su servicio, según sus condiciones.',
     );
