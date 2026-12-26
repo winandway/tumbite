@@ -317,6 +317,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-COMANDA-COMPLETA](docs/candados/C-COMANDA-COMPLETA.md) · C-COMANDA-COMPLETA: la comanda de cocina completa, en 58 u 80 mm (8 nov 2026, Richard) — todos los países
 - [C-COMANDA](docs/candados/C-COMANDA.md) · C-COMANDA (29 oct 2026) — todos los países
 - [C-COMERCIO-CONTACTOS](docs/candados/C-COMERCIO-CONTACTOS.md) · C-COMERCIO-CONTACTOS · el comercio confirma su celular (WhatsApp) y su correo antes de entrar a su panel (21 dic 2026, Richard) — todos los países · servidor, panel web y app Merchant
+- [C-COMERCIO-FOTO-SIN-PERMISO](docs/candados/C-COMERCIO-FOTO-SIN-PERMISO.md) · C-COMERCIO-FOTO-SIN-PERMISO · leer la foto del catálogo no pide permiso en Android ni en la web (26 dic 2026, Richard) — todos los países · Merchant, panel de comercios, servidor, política y Docs
 - [C-COMERCIO-SIN-CARTA](docs/candados/C-COMERCIO-SIN-CARTA.md) · C-COMERCIO-SIN-CARTA · Al comercio aprobado sin platos se le recuerda que suba su carta (25 dic 2026, Richard) — todos los países
 - [C-COMERCIO-SIN-PRONTO](docs/candados/C-COMERCIO-SIN-PRONTO.md) · C-COMERCIO-SIN-PRONTO (14 dic 2026, orden de Gerencia) — todos los países · Merchant y panel del comercio
 - [C-COMERCIOS-DEL-GERENTE](docs/candados/C-COMERCIOS-DEL-GERENTE.md) · C-COMERCIOS-DEL-GERENTE · El Gerente ve los comercios de su ciudad y cuáles no han subido su carta (25 dic 2026, Richard) — todos los países
