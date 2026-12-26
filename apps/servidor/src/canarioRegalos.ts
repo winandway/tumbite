@@ -1,6 +1,7 @@
 import { acreditarBienvenida } from './saldoRegalos';
 import { bonosDeVarios, darRegaloConductorNuevo } from './saldoConductores';
 import { listosParaTrabajar } from './activacion';
+import { veredictosTrabajo } from './puedeTrabajar';
 import type { Env } from './env';
 import { darRegaloComercioNuevo } from './regaloComercio';
 import { alerta } from './regalosDivoox';
@@ -118,7 +119,16 @@ export async function canarioRegalos(db: D1Database, o: { forzar?: boolean } = {
  * no veía a las reales. Este mira cada hora a los conductores REALES con la identidad aprobada hace más
  * de una hora, sin su bono, cuya ficha dice «pendiente» (la MISMA lectura del panel, `bonosDeVarios`) y
  * que ya podrían trabajar si tuvieran saldo (la MISMA barra del reparto). Esos son los que el sistema
- * debió pagar y no pagó: deja una alerta por conductor y día. Solo lee; escribe solo la alerta.
+ * debió pagar y no pagó: deja una alerta por conductor y día.
+ *
+ * C-REGALO-LO-ENTREGA-EL-ROBOT (26 dic 2026, Richard: «los conductores que crearon su cuenta por
+ * primera vez y su cuenta esté trancada, la regla es que se destrabe y si es porque tiene que meter el
+ * saldo, que se le ponga saldo») — todos los países. Antes solo avisaba: un conductor de Caracas tuvo
+ * ocho avisos en dos semanas y nadie le dio su regalo, porque el regalo solo se entrega al aprobar un
+ * servicio o al conectarse y a él lo aprobó un camino que no lo entrega. Ahora, antes de avisar, se lo
+ * ENTREGA por el camino normal (`darRegaloConductorNuevo`): la misma regla, el mismo monto, el
+ * presupuesto y el tope del día de su ciudad, una vez en la vida (índice único). Nunca a mano ni fuera
+ * de la regla. Solo queda la alerta para quien el camino normal no pudo pagar: ese sí lo mira una persona.
  */
 /**
  * C-RELOJ-LIVIANO (15 dic 2026, emergencia de la base saturada): la barra de un conductor lee unas
@@ -129,6 +139,9 @@ export async function canarioRegalos(db: D1Database, o: { forzar?: boolean } = {
  * ya tiene su alerta del día no gasta su barra.
  */
 export const MAX_BARRAS_CANARIO_BONO = 10;
+/** Cuántos candidatos se les lee el bono cada hora (un bloque) y cuántos se traen como mucho. */
+export const BLOQUE_CANARIO_BONO = 60;
+export const MAX_CANDIDATOS_CANARIO_BONO = 1_200;
 
 /** Los candidatos que le tocan a esta hora (todos cuando caben en un turno). */
 export function turnoCanarioBono<T extends { id: string }>(lista: readonly T[], hora: number): T[] {
@@ -143,7 +156,7 @@ export async function canarioBonoPendiente(
   env?: Env,
   ahora: Date = new Date(),
 ): Promise<string[]> {
-  const { results } = await db
+  const { results: todos } = await db
     .prepare(
       // Por el índice `kyc_estado` (estado, enviado_en): solo las enviadas en los últimos 30 días.
       // El bono es para cuentas nuevas; recorrer a todos los aprobados costaba lecturas cada hora.
@@ -154,10 +167,20 @@ export async function canarioBonoPendiente(
           AND NOT EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = u.id AND c.tipo = 'regalo_nuevo')
           -- C-FLOTA-REGIMEN: en una flota el regalo no le toca (no es un bono atascado).
           AND NOT EXISTS (SELECT 1 FROM flota_socio f WHERE f.usuario_id = u.id)
-        LIMIT 60`,
+        ORDER BY u.id LIMIT ${MAX_CANDIDATOS_CANARIO_BONO}`,
     )
     .all<{ id: string; nombre: string }>();
-  if (!results.length) return [];
+  if (!todos.length) return [];
+  // C-REGALO-LO-ENTREGA-EL-ROBOT: antes eran «los primeros 60» sin orden, y quien no califica (cuenta
+  // anterior al encendido, ya lo cobró como cliente) ocupaba su lugar hasta 30 días: con más de 60, un
+  // conductor al que sí le toca podía no mirarse nunca. Ahora van en orden fijo y por bloques de 60
+  // que rotan cada hora: nadie queda fuera, y cada hora se sigue leyendo el bono de 60 como mucho.
+  const hora = Math.floor(ahora.getTime() / 3_600_000);
+  const bloques = Math.max(1, Math.ceil(todos.length / BLOQUE_CANARIO_BONO));
+  const results = todos.slice(
+    (hora % bloques) * BLOQUE_CANARIO_BONO,
+    ((hora % bloques) + 1) * BLOQUE_CANARIO_BONO,
+  );
   const bonos = await bonosDeVarios(
     db,
     results.map((r) => r.id),
@@ -180,7 +203,8 @@ export async function canarioBonoPendiente(
   const ya = new Set(yaAvisados.map((f) => f.conductor_id));
   const turno = turnoCanarioBono(
     pendientes.filter((r) => !ya.has(r.id)),
-    Math.floor(ahora.getTime() / 3_600_000),
+    // Dentro del bloque, el turno avanza una vez por cada vuelta completa de los bloques.
+    Math.floor(hora / bloques),
   );
   const atascados: string[] = [];
   // C-CANARIO-BONO-SIN-BARRA (16 dic 2026, base saturada): de la barra solo hacen falta «listo» y
@@ -193,9 +217,33 @@ export async function canarioBonoPendiente(
     turno.map((r) => r.id),
   ).catch(() => null);
   if (!listos) return atascados;
+  // C-REGALO-LO-ENTREGA-EL-ROBOT: quien no sale «listo» puede ser apto en un servicio sin haber
+  // encendido ninguno (nunca se conectó): a ese también se le debió entregar al aprobarlo. Una lectura
+  // más, solo para los del turno que no salieron listos; la misma regla única (`veredictosTrabajo`).
+  const sinListo = turno
+    .filter((r) => {
+      const b = listos.get(r.id);
+      return !b || !(b.listo || b.listoSinSaldo);
+    })
+    .map((r) => r.id);
+  const aptos = sinListo.length ? await veredictosTrabajo(db, sinListo).catch(() => null) : null;
   for (const r of turno) {
     const barra = listos.get(r.id);
-    if (!barra || !(barra.listo || barra.listoSinSaldo)) continue;
+    const apto = (aptos?.get(r.id)?.aptos.length ?? 0) > 0;
+    // Sin eso (le falta el vehículo, un papel) no es un bono atascado.
+    if (!(barra?.listo || barra?.listoSinSaldo || apto)) continue;
+    // Primero se le entrega por el camino normal; si le llegó, no hay nada atascado que avisar.
+    const dado = await darRegaloConductorNuevo(db, r.id, env).catch((e: unknown) => {
+      console.error('canario bono conductor: entrega del regalo', e);
+      return 0;
+    });
+    if (dado > 0) {
+      console.warn(`canario bono conductor: regalo de arranque entregado a ${r.id} (${dado})`);
+      continue;
+    }
+    // Si otro camino se lo entregó en este mismo momento (ya no está «pendiente»), no hay aviso que dar.
+    const sigue = (await bonosDeVarios(db, [r.id]).catch(() => null))?.get(r.id);
+    if (sigue && sigue.estado !== 'pendiente') continue;
     atascados.push(r.id);
     await alerta(db, {
       tipo: 'bono_conductor_atascado',

@@ -86,6 +86,18 @@ describe('C-RELOJ-LIVIANO · el canario del bono no arma 60 barras por hora', ()
     expect(vistos.size).toBe(60);
   });
 
+  it('C-REGALO-LO-ENTREGA-EL-ROBOT: con más de 60 candidatos nadie queda fuera (bloques de 60 que rotan)', async () => {
+    const todos = ids(130);
+    const vistos = new Set<string>();
+    for (let h = 0; h < 18; h++) {
+      barras.length = 0;
+      await canarioBonoPendiente(base(todos), undefined, hora(h));
+      expect(barras.length).toBeLessThanOrEqual(MAX_BARRAS_CANARIO_BONO);
+      for (const b of barras) vistos.add(b);
+    }
+    expect(vistos.size).toBe(130);
+  });
+
   it('con pocos candidatos los mira a todos cada hora (y avisa del que está listo)', async () => {
     listos = new Set(['c-003']);
     expect(await canarioBonoPendiente(base(ids(7)), undefined, hora(5))).toEqual(['c-003']);
