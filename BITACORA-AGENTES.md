@@ -467,3 +467,5 @@
   2026-12-26 · revisor de calidad · segunda pasada C-ZONA-REAL-Y-PRUEBAS · DEVUELTO (faltaban dos pruebas por ruta) · e7e58c21849
   2026-12-26 · revisor de calidad · C-ZONA-REAL-Y-PRUEBAS, tercera pasada: APROBADO · ok · 086eb305c85
   2026-12-26 · desarrollador · C-ZONA-IDIOMA: casilla de idioma en la tarjeta de Zonas, con prueba en rojo (servidor y panel) · ok
+  2026-12-26 · investigador · ficha de Carro en Estados Unidos (tarifa del área de Detroit y requisitos públicos de Michigan) · docs/investigaciones-rea/2026-12-26-carro-estados-unidos.md
+  2026-12-26 · desarrollador · C-CARRO-EEUU: compuerta de país para Carro en Estados Unidos (nace cerrada), tarifa de mercado y formulario con la zona existente; prueba en rojo · ok

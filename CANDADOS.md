@@ -240,6 +240,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CARRERA-MINIMA](docs/candados/C-CARRERA-MINIMA.md) · C-CARRERA-MINIMA · Un precio fijo de la zona nunca baja del mínimo de la tarifa de su ciudad (12 dic 2026, Richard por Gerencia) — todos los países · servidor
 - [C-CARRITO-INVITADO](docs/candados/C-CARRITO-INVITADO.md) · C-CARRITO-INVITADO (4 nov 2026, Richard grabando el video para Apple). Todos los países.
 - [C-CARRITO-NO-SE-BORRA-SOLO](docs/candados/C-CARRITO-NO-SE-BORRA-SOLO.md) · C-CARRITO-NO-SE-BORRA-SOLO (31 oct 2026) — todos los países
+- [C-CARRO-EEUU](docs/candados/C-CARRO-EEUU.md) · C-CARRO-EEUU.md
 - [C-CARRO-GUION-ZONA](docs/candados/C-CARRO-GUION-ZONA.md) · C-CARRO-GUION-ZONA · El guion de Carro pone al taxista en la zona y el punto del viaje (14 nov 2026) — EE. UU. y Venezuela
 - [C-CARRO-GUION](docs/candados/C-CARRO-GUION.md) · C-CARRO-GUION · Carro de punta a punta contra el sitio de pruebas y en el simulador (14 nov 2026) — Venezuela y EE. UU.
 - [C-CARRO-PAPELES-PAIS](docs/candados/C-CARRO-PAPELES-PAIS.md) · C-CARRO-PAPELES-PAIS · Pulido del 14 nov (noche): el papel de licencia de Carro y su mensaje — Venezuela y EE. UU.

@@ -19,6 +19,7 @@ function servidor(
     vehiculos?: unknown[];
     servicios?: unknown[];
     esPrueba?: boolean;
+    zonas?: unknown[];
   } = {},
 ) {
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -29,6 +30,8 @@ function servidor(
       metodo,
       cuerpo: init?.body ? JSON.parse(String(init.body)) : undefined,
     });
+    if (metodo === 'GET' && u.endsWith('/datos/admin/zonas') && op.zonas)
+      return responder({ zonas: op.zonas });
     if (u.includes('/ciudades-destino'))
       return responder({
         actual: { zonaId: 'VE-MER-ELVIGIA', pais: 'VE' },
@@ -250,20 +253,20 @@ describe('C-MOTO-PANEL: la sección Moto del superadmin', () => {
     });
   });
 
-  it('C-ABRIR-CIUDAD: abre Carro en una ciudad de cualquier país con su tarifa escrita', async () => {
+  it('C-ABRIR-CIUDAD: abre Carro en una ciudad de un país sin tarifa de mercado con su tarifa escrita', async () => {
     const llamadas: Llamada[] = [];
     servidor(llamadas);
     render(<SuperMoto base="/panel/control-x" idioma="es" />);
     await userEvent.selectOptions(screen.getByLabelText('Servicio'), 'carro');
-    await userEvent.type(screen.getByLabelText('Código de la ciudad'), 'US-MI-DETROIT');
-    await userEvent.type(screen.getByLabelText('Nombre de la ciudad'), 'Detroit');
-    await userEvent.type(screen.getByLabelText('Latitud del centro'), '42.3314');
-    await userEvent.type(screen.getByLabelText('Longitud del centro'), '-83.0458');
+    await userEvent.type(screen.getByLabelText('Código de la ciudad'), 'CA-ON-EJEMPLO');
+    await userEvent.type(screen.getByLabelText('Nombre de la ciudad'), 'Ciudad de ejemplo');
+    await userEvent.type(screen.getByLabelText('Latitud del centro'), '43.65');
+    await userEvent.type(screen.getByLabelText('Longitud del centro'), '-79.38');
     await userEvent.clear(screen.getByLabelText('Zona horaria'));
-    await userEvent.type(screen.getByLabelText('Zona horaria'), 'America/Detroit');
+    await userEvent.type(screen.getByLabelText('Zona horaria'), 'America/Toronto');
     await userEvent.type(screen.getByLabelText('Motivo (queda en el registro)'), 'Pruebas Carro');
     const boton = screen.getByRole('button', { name: 'Abrir Carro en esta ciudad' });
-    // Sin tarifa no se puede abrir: fuera de Moto en Venezuela no hay tarifa de mercado.
+    // Sin tarifa no se puede abrir: ese país no tiene tarifa de mercado.
     expect((boton as HTMLButtonElement).disabled).toBe(true);
     await userEvent.type(screen.getByLabelText('Banderazo'), '2.50');
     await userEvent.type(screen.getByLabelText('Por kilómetro'), '1.10');
@@ -273,11 +276,64 @@ describe('C-MOTO-PANEL: la sección Moto del superadmin', () => {
     await waitFor(() =>
       expect(llamadas.find((l) => l.metodo === 'POST')?.cuerpo).toMatchObject({
         servicio: 'carro',
-        zona: { id: 'US-MI-DETROIT', nombre: 'Detroit', zonaHoraria: 'America/Detroit' },
+        zona: { id: 'CA-ON-EJEMPLO', nombre: 'Ciudad de ejemplo', zonaHoraria: 'America/Toronto' },
         tarifa: { base: 250, porKm: 110, porMinuto: 30, minimo: 700 },
         motivo: 'Pruebas Carro',
       }),
     );
+  });
+
+  it('C-CARRO-EEUU: Carro en una zona de Estados Unidos que ya existe trae sus datos y su tarifa de mercado', async () => {
+    const llamadas: Llamada[] = [];
+    servidor(llamadas, {
+      zonas: [
+        {
+          id: 'US-EJ-EJEMPLO',
+          nombre: 'Ciudad de ejemplo',
+          lat: 42.4,
+          lng: -83.4,
+          radioKm: 12,
+          zonaHoraria: 'America/New_York',
+          moneda: 'USD',
+        },
+      ],
+    });
+    render(<SuperMoto base="/panel/control-x" idioma="es" />);
+    await userEvent.selectOptions(screen.getByLabelText('Servicio'), 'carro');
+    const traer = screen.getByRole('button', { name: 'Usar los datos de esta zona' });
+    expect((traer as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.type(screen.getByLabelText('Código de la ciudad'), 'US-EJ-EJEMPLO');
+    await userEvent.click(traer);
+    await waitFor(() =>
+      expect(screen.getByLabelText('Nombre de la ciudad')).toHaveValue('Ciudad de ejemplo'),
+    );
+    expect(screen.getByLabelText('Zona horaria')).toHaveValue('America/New_York');
+    // La tarifa es la de Estados Unidos, no la de Venezuela, y no se escribe a mano.
+    const tarifa = screen.getByLabelText('Tarifa que se va a cobrar (tarifa de mercado del país)');
+    expect(tarifa).toHaveTextContent('$3.00');
+    expect(tarifa).toHaveTextContent('$0.84');
+    expect(tarifa).toHaveTextContent('$9.00');
+    expect(screen.queryByLabelText('Banderazo')).toBeNull();
+    await userEvent.type(screen.getByLabelText('Motivo (queda en el registro)'), 'Abrir Carro');
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir Carro en esta ciudad' }));
+    await waitFor(() => expect(llamadas.find((l) => l.metodo === 'POST')).toBeTruthy());
+    const cuerpo = llamadas.find((l) => l.metodo === 'POST')?.cuerpo as Record<string, unknown>;
+    expect(cuerpo).toMatchObject({
+      servicio: 'carro',
+      zona: { id: 'US-EJ-EJEMPLO', lat: 42.4, lng: -83.4, radioKm: 12, moneda: 'USD' },
+    });
+    expect(cuerpo.tarifa).toBeUndefined();
+  });
+
+  it('C-CARRO-EEUU: una zona que no existe lo dice y no rellena nada', async () => {
+    servidor([], { zonas: [] });
+    render(<SuperMoto base="/panel/control-x" idioma="es" />);
+    await userEvent.type(screen.getByLabelText('Código de la ciudad'), 'US-EJ-NOEXISTE');
+    await userEvent.click(screen.getByRole('button', { name: 'Usar los datos de esta zona' }));
+    expect(
+      await screen.findByText('Esa zona no existe todavía. Escribe sus datos para crearla.'),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Nombre de la ciudad')).toHaveValue('');
   });
 
   it('lo escrito al abrir una ciudad se recupera al volver a la pantalla', async () => {
