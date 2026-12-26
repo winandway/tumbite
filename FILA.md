@@ -19,6 +19,8 @@
 
 ## Casos de soporte para gerencias, pantallas del panel (25 dic 2026, C-CASOS-SOPORTE) — todos los países
 
+- [x] [para: desarrollador] (hecho) La nube sobre 877704a46aa salió en rojo por tres candados de todo el repositorio: la carpeta `casos-soporte/` sin clasificar en el borrado de cuenta (C-BORRADO-ARCHIVOS: se conserva, es del equipo, como sus tablas), la casilla de correo de «Mis casos» sin la sugerencia de errata (C-CORREO-ERRATA) y la dirección del buzón escrita a mano en la guía (C-CORREO-SIN-RECIBIR-DIVOOX: ahora se arma desde el dominio, como hace el servidor).
+- [ ] [para: gerencia] (no frena) El candado C-CORREO-SIN-RECIBIR-DIVOOX dice que divoox.com no recibe correo, y hoy sí recibe (la entrada de correo de Camila y de los casos). Su texto quedó viejo: conviene que su dueño lo ponga al día.
 - [x] [para: desarrollador] (hecho, con su prueba vista en rojo) Revisión de 5288720b952, DEVUELTO: el correo sin confirmar se esquivaba con otra forma de escribir el mismo buzón (puntos de Gmail, «+algo»); ahora se compara el correo canónico (`casosSoporte/codigos.ts`, `esCorreoSinConfirmar`).
 - [ ] [para: gerencia] (otro módulo: cuentas, ya pasaba antes; lo halló el revisor) Un enlace de confirmación viejo confirma un correo nuevo: el enlace va ligado a la cuenta y cambiar el correo no lo anula (`apps/servidor/src/rutas/cuentas.ts`, `/confirmar`). Con eso se salta la exigencia de correo confirmado en todo Divoox. Falta anular los enlaces pendientes al cambiar el correo, con su prueba.
 - [ ] [para: gerencia] (no frena) El reenvío del enlace de confirmación no tiene tope diario por cuenta, solo por red y por minuto (también el reenvío que ya existía).

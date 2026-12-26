@@ -1,3 +1,4 @@
+import { SugerenciaCorreo } from '../panel/SugerenciaCorreo';
 import { useCallback, useEffect, useId, useState } from 'react';
 import { ArrowLeft, Send } from 'lucide-react';
 import {
@@ -263,6 +264,7 @@ export function MisCasos({
       ) : vista.correo === null ? (
         <PonerMiCorreo
           t={t}
+          idioma={idioma}
           ruta={ruta}
           alPoner={() => {
             setCorreoListo(true);
@@ -375,7 +377,17 @@ function ConfirmarMiCorreo({ t, ruta }: { t: Textos; ruta: string }) {
   );
 }
 
-function PonerMiCorreo({ t, ruta, alPoner }: { t: Textos; ruta: string; alPoner: () => void }) {
+function PonerMiCorreo({
+  t,
+  idioma,
+  ruta,
+  alPoner,
+}: {
+  t: Textos;
+  idioma: Idioma;
+  ruta: string;
+  alPoner: () => void;
+}) {
   const id = useId();
   const b = useBorrador({
     formulario: `mis-casos-correo-${ruta}`,
@@ -412,6 +424,11 @@ function PonerMiCorreo({ t, ruta, alPoner }: { t: Textos; ruta: string; alPoner:
           maxLength={160}
           value={b.valores.correo}
           onChange={(e) => b.cambiar('correo', e.target.value)}
+        />
+        <SugerenciaCorreo
+          correo={b.valores.correo}
+          idioma={idioma}
+          aceptar={(c) => b.cambiar('correo', c)}
         />
       </div>
       {error ? (
