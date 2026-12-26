@@ -118,6 +118,10 @@ versionesApp.get('/conductor/trabajo-en-curso', async (c) => {
  * de emergencia), y mientras siga a mano el reloj no anuncia ni sube nada. Con esto el equipo le
  * devuelve el mando al reloj: en la pasada siguiente la última queda anunciada con sus ocho horas de
  * plazo y la mínima sube sola cuando ya actualizó la mitad. No cambia ninguna versión.
+ *
+ * Los teléfonos atrasados que ya habían recibido el aviso de esa versión (sin plazo) quedan sin marca,
+ * para que el aviso CON el plazo les llegue: sin eso el plazo corría en la base y nadie se enteraba.
+ * Es una sola escritura por teléfono atrasado, y solo cuando alguien del equipo aprieta el botón.
  */
 versionesApp.post('/admin/versiones-app/automatico', async (c) => {
   exigir(c, 'admin');
@@ -125,13 +129,23 @@ versionesApp.post('/admin/versiones-app/automatico', async (c) => {
     c,
     z.object({ app: z.enum(['cliente', 'repartidor', 'restaurante']) }),
   );
-  await base(c)
+  const r = await base(c)
     .prepare(
-      `UPDATE versiones_app SET actualizado_por = NULL, actualizado_en = datetime('now')
+      `UPDATE versiones_app SET actualizado_por = NULL, pendiente = NULL, pendiente_desde = NULL,
+              actualizado_en = datetime('now')
         WHERE app = ? AND actualizado_por IS NOT NULL`,
     )
     .bind(d.app)
     .run();
+  if (r.meta.changes)
+    await base(c)
+      .prepare(
+        `UPDATE dispositivos SET aviso_version = NULL
+          WHERE app = ? AND activo = 1 AND version IS NOT NULL
+            AND aviso_version IS NOT NULL AND version <> aviso_version`,
+      )
+      .bind(d.app)
+      .run();
   return c.json({ ok: true });
 });
 

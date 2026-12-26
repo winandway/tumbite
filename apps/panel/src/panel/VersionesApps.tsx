@@ -41,6 +41,7 @@ const T = {
     automaticoAyuda:
       'El sistema avisa a quienes van atrás, espera ocho horas y hace obligatoria la última cuando ya actualizó la mitad.',
     automaticoListo: 'Listo. El aviso con plazo sale en los próximos minutos.',
+    automaticoFallo: 'No se pudo volver al automático. Inténtalo de nuevo.',
     anunciada: (v: string, f: string) =>
       `La ${v} ya está anunciada: será obligatoria desde el ${f}, cuando la mitad haya actualizado.`,
     cambiado: (f: string) => `Cambiado el ${f}`,
@@ -63,11 +64,24 @@ const T = {
     automaticoAyuda:
       'The system notifies people on older versions, waits eight hours, and makes the latest one required once half have updated.',
     automaticoListo: 'Done. The notice with a deadline goes out in the next few minutes.',
+    automaticoFallo: 'Could not go back to automatic. Try again.',
     anunciada: (v: string, f: string) =>
       `Version ${v} is already announced: it becomes required from ${f}, once half have updated.`,
     cambiado: (f: string) => `Changed on ${f}`,
   },
 };
+
+/** El plazo es de horas: se dice el día Y la hora, en la hora de quien mira el panel. */
+function fechaConHora(valor: string, idioma: Idioma): string {
+  const d = new Date(`${valor.replace(' ', 'T')}Z`);
+  if (Number.isNaN(d.getTime())) return valor.slice(0, 16);
+  return d.toLocaleString(idioma === 'en' ? 'en-US' : 'es', {
+    day: 'numeric',
+    month: 'long',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
 
 /** «2026-12-06 18:40:00» (UTC) → «6 de diciembre de 2026» / «December 6, 2026». */
 function fechaEnPalabras(valor: string, idioma: Idioma): string {
@@ -122,7 +136,7 @@ function FilaVersion({
       setAviso(t.automaticoListo);
       alGuardar();
     } catch (e) {
-      setError(e instanceof ErrorApi ? e.message : t.malNumero);
+      setError(e instanceof ErrorApi ? e.message : t.automaticoFallo);
     }
   }
   return (
@@ -167,7 +181,7 @@ function FilaVersion({
       </div>
       {fila.pendiente && fila.pendienteDesde ? (
         <p className="suave" data-testid={`version-${fila.app}-anunciada`}>
-          {t.anunciada(fila.pendiente, fechaEnPalabras(fila.pendienteDesde, idioma))}
+          {t.anunciada(fila.pendiente, fechaConHora(fila.pendienteDesde, idioma))}
         </p>
       ) : null}
       {fila.aMano ? (
