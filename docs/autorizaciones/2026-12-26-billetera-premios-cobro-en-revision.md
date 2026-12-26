@@ -5,7 +5,7 @@ Tipo: normal
 Autor: desarrollador (rama fase-revision-no-cuenta-26dic)
 Ordenó: Gerencia (corrección de un hueco del inicio de viaje sin código, C-INICIO-IMPOSIBLE-DE-OLVIDAR, que Gerencia ordenó el 26 dic por encargo de Richard; el hueco lo halló el tesorero ese mismo día; se confirma con la firma)
 Cita: sin cita textual propia: no es un pedido nuevo sino el cierre de un fallo de lo ya ordenado; la frase que estaba aquí era del encargo interno al desarrollador, no de Gerencia ni de Richard
-Commit: 99b645b5a7ffd612138d3d465a4d70a0b0ae80c9, c894342455b01043f92d2801d42f4acde693774a
+Commit: 99b645b5a7ffd612138d3d465a4d70a0b0ae80c9, c894342455b01043f92d2801d42f4acde693774a, 7eddeaf0724e7fb5806c45b56137fbd24f7dc405, d79418b06f8d409f815b08785b4577c569fcc9f6, 9e0cc7bfd046656f530b8b0909a6834ca50e42b2, 1f3a59cd32ba29563374475ddb5ed8ceaa75b7ae
 
 ## Qué se cambia
 
@@ -15,6 +15,11 @@ Todos los países, solo servidor. Dos archivos que son dependencia de la billete
 - `apps/servidor/src/fundador.ts`: al rechazar el cobro, la carrera invitada vuelve al cliente y deja de darle puntos al conductor; al aprobarlo, el conductor recibe los puntos que esperaban.
 
 El resto (metas, referidos, puntos por esperar, hitos, corte de flota y clientes de un conductor) está fuera del módulo.
+
+Agregado en la segunda vuelta, también fuera del módulo, pero mueve dinero:
+
+- `apps/servidor/src/metasBono.ts`: al aprobar el cobro se paga el bono de la meta donde cae el viaje, por la fecha del viaje, aunque la meta ya haya cerrado. Respeta que esté activa, su presupuesto, su cupo y un solo bono por meta y conductor. Si cumplió y no hay presupuesto o cupo, no paga y deja una alerta en Regalos.
+- Tarea nueva del reloj `premios_cobro_aprobado` (`apps/servidor/src/rutas/operacion.ts` y `apps/servidor/src/viajeParaPremios.ts`): cada hora repara los premios de cobros aprobados en el último día que no se contaron porque el servidor se cayó. Hasta 10 viajes por pasada y 400 escrituras; sin nada que reparar, no escribe.
 
 ## Por qué
 
@@ -36,12 +41,12 @@ Se revierten los commits de esta rama y se publica por el tren. No hay columnas 
 
 Contesta: tesorero
 
-Qué gana: Un viaje con el cobro pendiente o rechazado deja de contar para metas, referidos, regalo por viajes, promo de carreras, puntos por esperar, hitos, corte de flota y clientes traídos. Al aprobarlo se cuenta lo que se puede recuperar. Al rechazarlo, la carrera invitada vuelve al cliente y se quitan sus puntos. El regalo que espera con su cobro ya no pone la salud en rojo a los siete días.
+Qué gana: Un viaje con el cobro pendiente o rechazado deja de contar para metas, referidos, regalo por viajes, promo de carreras, puntos por esperar, hitos, corte de flota y clientes traídos. Al aprobarlo se cuenta todo, incluido el bono de la meta ya cerrada si tiene presupuesto y cupo, y el reloj repara lo que quede a medias durante un día. Al rechazarlo, la carrera invitada vuelve al cliente y se quitan sus puntos. El regalo que espera con su cobro ya no pone la salud en rojo a los siete días.
 
-Qué puede romper: No hallé doble pago. Aprobar o rechazar dos veces responde 409, aprobar tras un rechazo cortado también, y cada premio tiene su llave única. No hay gasto nuevo sin tope. Quedan estos límites, ninguno bloquea.
+Qué puede romper: No hallé doble pago. Aprobar o rechazar dos veces responde 409, aprobar tras un rechazo cortado también, y cada premio tiene su llave única. El bono de una meta ya cerrada respeta su presupuesto y su cupo, y sin ellos deja una alerta. No hay gasto nuevo sin tope. Quedan estos límites, ninguno bloquea.
 
-1. Rama siguiente, deja sin pagar dinero real. La meta que cerró hace más de una hora pierde el bono al aprobar tarde. También puede perderlo si otros agotan el presupuesto o el cupo mientras espera.
-2. Rama siguiente, deja sin pagar dinero real. Si el servidor cae justo después de aprobar, solo referidos y metas (dentro de su plazo) tienen reintento por reloj. Fidelidad, promo, puntos del fundador y cliente traído se pierden, y no se puede volver a aprobar.
+1. Aceptable, puede dejar sin pagar dinero real en casos estrechos. El reloj repara durante un día y diez viajes por hora, elegidos al azar. No repara un regalo de fidelidad o de promo si el servidor cayó entre contar el viaje y entregar el regalo. Una meta pausada al aprobar no paga ni deja alerta.
+2. Aceptable, cuesta poco y está topado. Si una regla de fidelidad, la promo o el vínculo de un cliente traído se enciende después del viaje y dentro del día siguiente a la aprobación, el reloj puede contar ese viaje.
 3. Aceptable, cuesta dinero real a Divoox. Un premio ya entregado no se quita al rechazar, ni el Bronce del fundador con sus días sin comisión.
 4. Rama siguiente, caso estrecho. Si el aviso tardío cae después del corte de flota y luego se aprueba, la comisión entra en dos semanas. Divoox puede pagar dos veces el 3 % del socio por ese viaje. El cobro al conductor sigue topado por su deuda.
 5. Rama siguiente. Con aviso tardío y rechazo, los puntos por esperar ya dados no se quitan.
@@ -51,4 +56,4 @@ Qué puede romper: No hallé doble pago. Aprobar o rechazar dos veces responde 4
 
 ¿Puede esperar a la 1.0?: no
 
-Veredicto: CUADRA (leído sobre ab89481f426, sin correr pruebas; la nube en verde, corrida 51993452672).
+Veredicto: CUADRA (leído sobre 9e0cc7bfd04, sin correr pruebas).
