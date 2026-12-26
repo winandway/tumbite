@@ -321,7 +321,6 @@ export function CarruselPromos({
               resizeMode="cover"
               accessibilityIgnoresInvertColors
             />
-            <View style={p.promoVelo} />
             {/* C-BANNER-SIN-CORTES: título y texto completos; la tarjeta crece si hace falta. */}
             <Text style={p.promoEtiqueta} maxFontSizeMultiplier={1.2}>
               {b.texto || t.ofertaDelDia}
@@ -630,26 +629,21 @@ const p = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 16,
   },
-  promoFoto: { position: 'absolute', right: -20, top: 0, bottom: 0, width: '62%' },
-  promoVelo: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: '50%',
-    backgroundColor: 'rgba(242,13,32,0.55)',
-  },
-  promoEtiqueta: { color: '#FFFFFF', fontWeight: '700', fontSize: 13, maxWidth: '60%' },
+  // La foto empieza donde termina el texto (26 dic 2026): el título blanco se montaba sobre ella y con
+  // una foto clara no se leía. La columna del texto nunca pasa de su tope; si pide más, crece la tarjeta.
+  promoFoto: { position: 'absolute', left: '58%', right: 0, top: 0, bottom: 0 },
+  promoEtiqueta: { color: '#FFFFFF', fontWeight: '700', fontSize: 13, maxWidth: '55%' },
   promoTitulo: {
     color: '#FFFFFF',
     fontWeight: '700',
     fontSize: 19,
     lineHeight: 24,
-    maxWidth: '62%',
+    maxWidth: '55%',
   },
   promoCodigo: {
     marginTop: 6,
     alignSelf: 'flex-start',
+    maxWidth: '55%',
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
     paddingHorizontal: 10,

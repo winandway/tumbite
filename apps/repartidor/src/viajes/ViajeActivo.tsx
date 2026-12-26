@@ -42,6 +42,7 @@ import {
   METROS_LLEGUE_LEJOS,
   metrosEntre,
   textoDistanciaLlegada,
+  umbralInicioLejos,
   textoLocal,
   usaMillas,
 } from '@tumbite/compartido';
@@ -844,7 +845,7 @@ export function ViajeActivo({
           nombrePaso === 'iniciar' &&
           !(cuerpo as { conPasajero?: boolean } | null)?.conPasajero
         ) {
-          const q = t.confirmarLejos;
+          const q = t.confirmarLejos(umbralInicioLejos(idiomaCorto, pais));
           // La pregunta no deja el deslizador «ocupado»: si nadie la contesta, se puede volver a deslizar.
           void confirmarConSistema(q.pregunta, q.si, q.no).then((si) => {
             if (si)
@@ -2326,14 +2327,16 @@ export function ViajeActivo({
                     // C-LLEGUE-LEJOS-HONESTO: a más de 300 m del punto, antes de avisarle al pasajero
                     // se le pregunta («Estás a 450 m del punto. ¿Llegaste?»). Se acepta igual (C-LLEGUE-LEJOS).
                     llegueLejosM != null
-                      ? t.confirmarLlegueLejos(textoDistanciaLlegada(llegueLejosM, idioma))
+                      ? t.confirmarLlegueLejos(textoDistanciaLlegada(llegueLejosM, idioma, pais))
                       : t.confirmarLlegue
                   }
                   alConfirmar={async () => {
                     // El deslizador solo usa `confirmar` con el lector de pantalla: con el gesto, la
                     // pregunta se hace aquí (C-LLEGUE-LEJOS-HONESTO). Se acepta igual (C-LLEGUE-LEJOS).
                     if (llegueLejosM != null) {
-                      const q = t.confirmarLlegueLejos(textoDistanciaLlegada(llegueLejosM, idioma));
+                      const q = t.confirmarLlegueLejos(
+                        textoDistanciaLlegada(llegueLejosM, idioma, pais),
+                      );
                       if (!(await confirmarConSistema(q.pregunta, q.si, q.no))) return;
                     }
                     await paso('llegue');

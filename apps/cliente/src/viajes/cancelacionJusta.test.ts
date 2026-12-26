@@ -13,10 +13,10 @@ const leer = (f: string) => readFileSync(join(__dirname, f), 'utf8');
 
 describe('C-CANCELACION-JUSTA · app del cliente', () => {
   it('el cargo dice cuánto y cuántos km recorrió el conductor, en los dos idiomas', () => {
-    expect(TEXTOS_VIAJE.es.cancelarCargoKm('$1,00', 1.5)).toBe(
+    expect(TEXTOS_VIAJE.es.cancelarCargoKm('$1,00', '1,5 km')).toBe(
       'Si cancelas ahora pagas $1,00, porque tu conductor ya recorrió 1,5 km para buscarte.',
     );
-    expect(TEXTOS_VIAJE.en.cancelarCargoKm('$1.00', 1.5)).toBe(
+    expect(TEXTOS_VIAJE.en.cancelarCargoKm('$1.00', '1.5 km')).toBe(
       'If you cancel now you pay $1.00, because your driver already drove 1.5 km to pick you up.',
     );
   });

@@ -131,7 +131,7 @@ import { tasaDeOperacion, tasaParaFijar } from './tasasReferencia';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { esquemaParaOtro, llevaEfectivo, primerNombre, revisarParaOtro } from '../viajeTercero';
 import { abrirCobroViaje, propinaViaje, soltarCobroViaje } from '../viajesCobro';
-import { noAbordoDelViaje } from './viajeSinPin';
+import { noAbordoParaMostrar } from '../noAbordo';
 import { ESTADOS_ACTIVOS, crearViajeDeCotizacion, pinNuevo, programarViaje } from '../viajeCrear';
 import { revisarDesvio } from './seguridadViaje';
 import { enviarSms } from '../sms';
@@ -2026,6 +2026,8 @@ function viajePublico(f: FilaViajeCliente) {
     : null;
   return {
     id: f.id,
+    // C-DISTANCIA-POR-PAIS: decide millas o kilómetros en la app.
+    pais: f.pais,
     servicio: f.servicio_id,
     categoria: f.categoria ?? 'estandar',
     // C-CARGA: cuántos ayudantes van (solo en Carga).
@@ -2395,7 +2397,7 @@ viajesPasajero.get('/viajes/actual', async (c) => {
         // conductor» (la app ofrece ese botón cuando el código falla).
         ...(await codigoParaPasajero(db, f.id, f.estado)),
         // C-VIAJE-SIN-PIN: si ya avisó «No estoy en el vehículo» (la app deja de ofrecerlo).
-        noAbordo: await noAbordoDelViaje(db, f.id),
+        noAbordo: await noAbordoParaMostrar(db, f.id),
         // C-ESPERA-PUNTOS: los segundos buscando (del servidor) y los puntos de este viaje.
         esperaPuntos: await esperaPuntosDelViaje(db, u.id, f.id, f.estado),
       }
@@ -2449,7 +2451,7 @@ viajesPasajero.get('/viajes/:id', async (c) => {
     // C-PIN-CON-SALIDA: también aquí.
     ...(await codigoParaPasajero(db, f.id, f.estado)),
     // C-VIAJE-SIN-PIN: también aquí.
-    noAbordo: await noAbordoDelViaje(db, f.id),
+    noAbordo: await noAbordoParaMostrar(db, f.id),
     // C-ESPERA-PUNTOS: también aquí.
     esperaPuntos: await esperaPuntosDelViaje(db, u.id, f.id, f.estado),
   };
