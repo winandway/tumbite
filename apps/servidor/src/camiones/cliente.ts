@@ -1287,7 +1287,7 @@ camionesCliente.post('/camiones/acuerdos/:id/cancelar', async (c) => {
       cuerpo: `${a.recoger} a ${a.entregar}, ${a.dia}. No se te cobró nada.`,
     },
     {
-      titulo: 'The customer cancelled the haul',
+      titulo: 'The customer canceled the haul',
       cuerpo: `${a.recoger} to ${a.entregar}, ${a.dia}. You were not charged anything.`,
     },
     { tipo: 'camiones_acuerdo', cargaId: a.carga_id, acuerdoId: a.id },

@@ -201,7 +201,7 @@ camionesEquipo.post('/admin/camiones/acuerdos/:id/cancelar', async (c) => {
         cuerpo: `${a.recoger} a ${a.entregar}, ${a.dia}. Motivo: ${motivo}`,
       },
       {
-        titulo: 'The Divoox team cancelled the haul',
+        titulo: 'The Divoox team canceled the haul',
         cuerpo: `${a.recoger} to ${a.entregar}, ${a.dia}. Reason: ${motivo}`,
       },
       { tipo: 'camiones_acuerdo', cargaId: a.carga_id, acuerdoId: a.id },

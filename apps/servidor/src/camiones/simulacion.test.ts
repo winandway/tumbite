@@ -339,7 +339,7 @@ describe('Bloque 1: personas sin salida y dinero', () => {
     ]) {
       expect(x.estado).toBe(409);
       expect(x.datos.error).toBe(
-        'The Divoox team is reviewing this haul. It can’t be cancelled until they finish.',
+        'The Divoox team is reviewing this haul. It can’t be canceled until they finish.',
       );
     }
     expect((await disputa({ enDisputa: false, motivo: 'Se pusieron de acuerdo' })).estado).toBe(

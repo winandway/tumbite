@@ -3,10 +3,13 @@ import {
   type ConfigCamiones,
   ErrorApi,
   type Idioma,
+  almacenNavegador,
   enIdioma,
   formatearMonto,
+  useBorrador,
 } from '@tumbite/compartido';
 import { pedir } from './api';
+import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
 import { Insignia } from './diseno/Insignia';
 import { fechaSuper } from './horario';
@@ -259,13 +262,23 @@ const TOPES = [
 ] as const;
 const TOTALES = ['cargas7', 'respuestas7', 'acuerdos7', 'avisosCelular7', 'smsHoy'] as const;
 
+const SIN_CAMBIOS: { cambios: Partial<ConfigCamiones> } = { cambios: {} };
+
 const de = <V,>(o: Record<string, V>, clave: string): V | undefined =>
   new Map(Object.entries(o)).get(clave);
 
 export function CamionesZonas({ idioma }: { idioma: Idioma }) {
   const t = enIdioma(T, idioma);
   const [datos, setDatos] = useState<Respuesta | null>(null);
-  const [borrador, setBorrador] = useState<Partial<ConfigCamiones>>({});
+  // C-BORRADOR-TODOS: lo que cambió sin guardar no se pierde al salir.
+  const b = useBorrador<{ cambios: Partial<ConfigCamiones> }>({
+    formulario: 'super-camiones-ajustes',
+    inicial: SIN_CAMBIOS,
+    almacen: almacenNavegador,
+  });
+  const borrador = b.valores.cambios;
+  const cambiar = (cambio: Partial<ConfigCamiones>) =>
+    b.setValores((v) => ({ cambios: { ...v.cambios, ...cambio } }));
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [guardando, setGuardando] = useState(false);
@@ -308,7 +321,7 @@ export function CamionesZonas({ idioma }: { idioma: Idioma }) {
         borrador,
       );
       setDatos((d) => (d ? { ...d, config: r.config } : d));
-      setBorrador({});
+      await b.limpiar();
       setAviso(t.guardado);
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
@@ -402,6 +415,11 @@ export function CamionesZonas({ idioma }: { idioma: Idioma }) {
                 void guardar();
               }}
             >
+              <AvisoBorrador
+                visible={b.recuperado}
+                idioma={idioma}
+                empezar={() => void b.empezarDeNuevo()}
+              />
               {INTERRUPTORES.map((clave) => (
                 <label key={clave} className="casilla">
                   <input
@@ -409,7 +427,7 @@ export function CamionesZonas({ idioma }: { idioma: Idioma }) {
                     checked={Boolean(de(config, clave))}
                     onChange={(e) => {
                       setAviso('');
-                      setBorrador((b) => ({ ...b, [clave]: e.target.checked }));
+                      cambiar({ [clave]: e.target.checked });
                     }}
                     data-testid={`camiones-${clave}`}
                   />
@@ -429,7 +447,7 @@ export function CamionesZonas({ idioma }: { idioma: Idioma }) {
                         const n = Number(e.target.value);
                         setAviso('');
                         if (e.target.value !== '' && Number.isFinite(n))
-                          setBorrador((b) => ({ ...b, [clave]: Math.round(n) }));
+                          cambiar({ [clave]: Math.round(n) });
                       }}
                       data-testid={`camiones-${clave}`}
                     />

@@ -1073,7 +1073,7 @@ camionesConductor.post('/conductor/camiones/acuerdos/:id/cancelar', async (c) =>
           : 'El día de tu carga ya pasó. Publícala otra vez con un día nuevo.',
       },
       {
-        titulo: 'The driver cancelled the haul',
+        titulo: 'The driver canceled the haul',
         cuerpo: sigue
           ? 'Your load is still posted with the other replies. Pick another truck any time.'
           : 'The day of your load already passed. Post it again with a new day.',

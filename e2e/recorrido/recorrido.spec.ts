@@ -773,10 +773,15 @@ for (const idioma of ['en', 'es'] as const) {
     );
     // C-OCHO-ICONOS-SIEMPRE (18 nov 2026, Richard): los ocho se ven SIEMPRE; el que todavía no
     // abre en la zona no navega: abre la hoja «aún no hay» y se vuelve con «Volver».
-    for (const id of ['comida', 'mercado', 'farmacia', 'licores', 'carro', 'moto', 'envios', 'mas'])
+    // C-CAMIONES-CLASIFICADOS (26 dic 2026, Richard): donde Camiones abre, es el cuarto cuadro y
+    // Licores pasa a «Más servicios»; apagado, Licores sigue en su puesto. Siempre son ocho.
+    const cuarto = servicios.servicios.some((s) => s.id === 'camiones' && s.accion === 'abrir')
+      ? 'camiones'
+      : 'licores';
+    for (const id of ['comida', 'mercado', 'farmacia', cuarto, 'carro', 'moto', 'envios', 'mas'])
       await expect(cli.getByTestId(`servicio-${id}`)).toHaveCount(1);
     const cerrado = porVenir.find((s) =>
-      ['mercado', 'farmacia', 'licores', 'carro', 'moto', 'envios'].includes(s.id),
+      ['mercado', 'farmacia', cuarto, 'carro', 'moto', 'envios'].includes(s.id),
     );
     if (cerrado) {
       await cli.getByTestId(`servicio-${cerrado.id}`).click();

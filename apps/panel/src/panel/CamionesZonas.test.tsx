@@ -12,6 +12,7 @@ import { CamionesZonas } from './CamionesZonas';
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
 const ZONAS = [
@@ -151,6 +152,24 @@ describe('C-CAMIONES-CLASIFICADOS · Camiones en Países y servicios', () => {
       }),
     );
     expect(await screen.findByText('Guardado.')).toBeTruthy();
+  });
+
+  it('lo que cambió sin guardar no se pierde al salir, y lo avisa; al guardar se borra', async () => {
+    montar();
+    await userEvent.click(await screen.findByTestId('camiones-bannerInicio'));
+    cleanup();
+    const llamadas = montar();
+    const banner = (await screen.findByTestId('camiones-bannerInicio')) as HTMLInputElement;
+    await waitFor(() => expect(banner.checked).toBe(false));
+    expect(screen.getByText(/Recuperamos/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar los cambios de Camiones' }));
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.url.includes('/camiones/config'))?.cuerpo).toEqual({
+        bannerInicio: false,
+      }),
+    );
+    await screen.findByText('Guardado.');
+    expect(screen.queryByText(/Recuperamos/)).toBeNull();
   });
 
   it('cada acuerdo va en su tarjeta, con la ciudad, la comisión en verde y el botón con los nombres', async () => {
