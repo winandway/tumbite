@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { SuperCasos } from './Casos';
@@ -403,6 +405,21 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: «Escrito en la app», a mano', () => {
     const marca = await screen.findByTestId('caso-marca-app');
     expect(marca).toHaveTextContent('esta marca no se quita');
     expect(within(marca).queryByRole('button')).toBeNull();
+  });
+
+  it('el botón de quitarla no va pegado al texto: el mismo aire que el resto del recuadro', async () => {
+    conCaso(() => ({ de_la_app: 'equipo' }));
+    detalle();
+    expect(await screen.findByTestId('caso-marca-app')).toHaveClass('casos-marca-app');
+    const estilos = (archivo: string) => readFileSync(join(import.meta.dirname, archivo), 'utf8');
+    const boton = /\.casos-marca-app \{[^}]*display: grid;[^}]*gap: (\d+)px/.exec(
+      estilos('casos.css'),
+    );
+    const recuadro = /\.pd-caso-cuerpo \{[^}]*display: grid;[^}]*gap: (\d+)px/.exec(
+      estilos('armazon/tarjetaCaso.css'),
+    );
+    expect(boton?.[1]).toBeDefined();
+    expect(boton?.[1]).toBe(recuadro?.[1]);
   });
 
   it('en inglés lo mismo', async () => {

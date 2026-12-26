@@ -289,7 +289,7 @@ function MarcaDeLaApp({
   };
   if (!c.de_la_app && !puede) return null;
   return (
-    <div data-testid="caso-marca-app">
+    <div className="casos-marca-app" data-testid="caso-marca-app">
       {c.de_la_app ? (
         <p>{c.de_la_app === 'sistema' ? t.marcaDelSistema : t.marcaDelEquipo}</p>
       ) : null}
