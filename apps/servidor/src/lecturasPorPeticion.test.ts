@@ -567,7 +567,10 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // +7 (25 dic 2026, C-ENLACE-CORREO-LIGADO): el índice nuevo de los enlaces de confirmación por
       // cuenta (`confirmaciones_usuario`); el borrado de las siete cuentas lo consulta (una lectura por
       // cuenta). Sin él, el tope diario del reenvío recorrería toda la tabla en cada toque.
-      ['migraciones-prueba', 3_240],
+      // +90 (26 dic 2026, C-CAMIONES-CLASIFICADOS): un servicio más (Camiones, 14, como Carga) y sus
+      // siete tablas nuevas, con once claves hacia usuarios (el borrado de las siete cuentas comprueba
+      // cada una, por su índice). Medido: 3.330.
+      ['migraciones-prueba', 3_330],
       // +600 (9 dic 2026, C-AVISO-ANTES-DE-DESCONECTAR): la vuelta real del reloj da el aviso
       // «¿Sigues conectado?» a los conductores de volumen sin señal (cada uno mira si tiene trabajo y
       // anota su aviso con la versión de su app). En producción es una vez por conductor sin señal.

@@ -230,6 +230,9 @@ export * from './tutoriales';
 export * from './estadoPublico';
 export * from './pais/territoriosVE';
 export * from './ambulancia';
+// C-CAMIONES-CLASIFICADOS: avisos clasificados de camiones y el detector de celulares de su chat.
+export * from './camiones';
+export * from './celularEnTexto';
 export * from './precarga';
 // C-LLEGUE-LEJOS-HONESTO: el radio de «Llegué» lejos y el texto de una distancia corta.
 export * from './llegadaLejos';

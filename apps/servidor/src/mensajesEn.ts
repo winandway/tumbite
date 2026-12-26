@@ -18,6 +18,7 @@ import { MENSAJES_EN_PAPELES } from './mensajesEnPapeles';
 import { MENSAJES_EN_PAGO_COMIDA } from './mensajesEnPagoComida';
 import { MENSAJES_EN_CELULAR } from './mensajesEnCelular';
 import { MENSAJES_EN_AGUA } from './mensajesEnAgua';
+import { MENSAJES_EN_CAMIONES } from './mensajesEnCamiones';
 import { MENSAJES_EN_COPIA_BASE, MENSAJES_EN_PATRONES_COPIA_BASE } from './mensajesEnCopiaBase';
 import { MENSAJES_EN_PREGUNTA_CORTA } from './mensajesEnPreguntaCorta';
 import {
@@ -707,6 +708,7 @@ export const MENSAJES_EN = new Map<string, string>([
     'That request was already decided or changed. Reload the page.',
   ],
   ...MENSAJES_EN_AGUA,
+  ...MENSAJES_EN_CAMIONES,
   ...MENSAJES_EN_COPIA_BASE,
   ...MENSAJES_EN_PREGUNTA_CORTA,
   ...MENSAJES_EN_VIAJE_DIRECTO,

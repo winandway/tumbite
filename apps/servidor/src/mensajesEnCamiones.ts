@@ -1,0 +1,70 @@
+/**
+ * C-CAMIONES-CLASIFICADOS (26 dic 2026) — Venezuela, visible desde cualquier país. Los mensajes de
+ * Camiones (cliente y Driver), en inglés. Se suman a MENSAJES_EN (candado C-INGLES-PRINCIPAL).
+ */
+export const MENSAJES_EN_CAMIONES: [string, string][] = [
+  ['Ese camión ya no está disponible.', 'That truck is no longer available.'],
+  ['Elige la ciudad donde se recoge la carga.', 'Choose the city where the load is picked up.'],
+  ['Elige el día del viaje: hoy o más adelante.', 'Choose the day of the haul: today or later.'],
+  [
+    'Ya publicaste varias cargas hoy. Revisa las respuestas que te llegaron.',
+    'You already posted several loads today. Check the replies you received.',
+  ],
+  ['Ese camión es tuyo. Elige otro.', 'That truck is yours. Choose another one.'],
+  ['No encontramos esa carga.', 'We couldn’t find that load.'],
+  ['Esa carga ya tiene un camión contratado.', 'That load already has a truck booked.'],
+  ['Ese camión todavía no te ha contestado.', 'That truck hasn’t replied to you yet.'],
+  ['No encontramos ese acuerdo.', 'We couldn’t find that deal.'],
+  [
+    'Ese acuerdo ya no está vigente. Pídele uno nuevo al conductor.',
+    'That deal is no longer valid. Ask the driver for a new one.',
+  ],
+  ['Dile al conductor qué quieres cambiar.', 'Tell the driver what you want to change.'],
+  [
+    'La carga ya se recogió. Escríbenos por el chat de soporte y lo resolvemos contigo.',
+    'The load was already picked up. Message us in the support chat and we’ll sort it out with you.',
+  ],
+  [
+    'Podrás avisar tu pago cuando la carga esté entregada.',
+    'You can report your payment once the load is delivered.',
+  ],
+  ['Podrás calificar cuando la carga esté entregada.', 'You can rate once the load is delivered.'],
+  ['Ya calificaste este flete.', 'You already rated this haul.'],
+  ['Cuéntanos qué vas a llevar.', 'Tell us what you are hauling.'],
+  ['Escribe dónde se recoge la carga.', 'Enter where the load is picked up.'],
+  ['Escribe dónde se entrega la carga.', 'Enter where the load is dropped off.'],
+  ['Camiones no está disponible en esa ciudad.', 'Trucks is not available in that city.'],
+  [
+    'No encontramos ese camión entre tus vehículos.',
+    'We couldn’t find that truck among your vehicles.',
+  ],
+  [
+    'Para contestar cargas necesitas un camión aprobado en tu cuenta.',
+    'To reply to loads you need an approved truck on your account.',
+  ],
+  ['Esa carga ya no está abierta.', 'That load is no longer open.'],
+  [
+    'Contesta la carga con tu precio y podrás escribirle al cliente.',
+    'Reply to the load with your price and you’ll be able to message the customer.',
+  ],
+  ['El adelanto no puede ser mayor que el precio.', 'The advance can’t be more than the price.'],
+  [
+    'Tienes pendiente la comisión de un flete anterior. Recarga tu saldo y vuelve a enviar el acuerdo.',
+    'You have a pending fee from an earlier haul. Top up your balance and send the deal again.',
+  ],
+  [
+    'Tu saldo no alcanza para la comisión de este flete. Recarga y vuelve a enviar el acuerdo.',
+    'Your balance doesn’t cover the fee for this haul. Top up and send the deal again.',
+  ],
+  ['Ese flete ya no está activo.', 'That haul is no longer active.'],
+  [
+    'Ese paso todavía no toca. Sigue el orden del flete.',
+    'That step isn’t next yet. Follow the order of the haul.',
+  ],
+  ['Escribe tu precio.', 'Enter your price.'],
+  ['Camiones todavía no se abre en ese país.', 'Trucks isn’t open in that country yet.'],
+  [
+    'Vas muy rápido. Espera un momento y sigue escribiendo.',
+    'You’re going too fast. Wait a moment and keep writing.',
+  ],
+];

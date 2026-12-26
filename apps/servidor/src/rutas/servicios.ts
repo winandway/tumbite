@@ -2014,7 +2014,7 @@ export async function cambiarServicioEnZona(
   const otrosAbiertos = Boolean(
     await db
       .prepare(
-        "SELECT 1 AS si FROM servicios_zona WHERE zona_id = ? AND estado = 'disponible' AND servicio_id NOT IN ('comida', 'ambulancia', ?) LIMIT 1",
+        "SELECT 1 AS si FROM servicios_zona WHERE zona_id = ? AND estado = 'disponible' AND servicio_id NOT IN ('comida', 'ambulancia', 'camiones', ?) LIMIT 1",
       )
       .bind(zona, id)
       .first(),

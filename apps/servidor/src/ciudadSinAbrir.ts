@@ -42,6 +42,8 @@ export async function avisarSiAbreLaCiudad(
   if (
     d.servicioId === 'comida' ||
     d.servicioId === 'ambulancia' ||
+    // C-CAMIONES-CLASIFICADOS: abrir Camiones tampoco abre la ciudad para los conductores en espera.
+    d.servicioId === 'camiones' ||
     d.despues !== 'disponible' ||
     d.antes === 'disponible'
   )

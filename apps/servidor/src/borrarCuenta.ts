@@ -412,6 +412,33 @@ export async function borrarCuenta(
       .prepare('DELETE FROM ambulancia_solicitudes WHERE cliente_id = ?1 OR conductor_id = ?1')
       .bind(u.id),
     db.prepare('DELETE FROM ambulancias WHERE conductor_id = ?1').bind(u.id),
+    // C-CAMIONES-CLASIFICADOS (26 dic 2026): su aviso de camión, sus respuestas, sus chats, los avisos
+    // que disparó o recibió y las calificaciones que le pusieron se van con la cuenta. Las cargas y los
+    // acuerdos quedan sin texto (qué llevaba, de dónde a dónde, notas y foto): la fila se conserva por
+    // la comisión cobrada y por el precio de referencia de la ruta, que no nombra a nadie.
+    db.prepare('DELETE FROM camiones_fichas WHERE conductor_id = ?1').bind(u.id),
+    db.prepare('DELETE FROM camiones_respuestas WHERE conductor_id = ?1').bind(u.id),
+    db
+      .prepare('DELETE FROM camiones_mensajes WHERE cliente_id = ?1 OR conductor_id = ?1')
+      .bind(u.id),
+    db.prepare('DELETE FROM camiones_avisos WHERE cliente_id = ?1 OR conductor_id = ?1').bind(u.id),
+    db.prepare('DELETE FROM camiones_calificaciones WHERE para_id = ?1').bind(u.id),
+    db.prepare("UPDATE camiones_calificaciones SET comentario = '' WHERE autor_id = ?1").bind(u.id),
+    db
+      .prepare(
+        `UPDATE camiones_cargas SET que_lleva = '', recoger = '', entregar = '', recoger_lat = NULL,
+         recoger_lng = NULL, entregar_lat = NULL, entregar_lng = NULL,
+         estado = CASE WHEN estado = 'abierta' THEN 'cerrada' ELSE estado END WHERE cliente_id = ?1`,
+      )
+      .bind(u.id),
+    db
+      .prepare(
+        `UPDATE camiones_acuerdos SET que_lleva = '', recoger = '', entregar = '', cambio_nota = '',
+         cancelado_motivo = '', foto_recogida = '',
+         estado = CASE WHEN estado IN ('propuesto', 'cambio_pedido') THEN 'retirado' ELSE estado END
+         WHERE cliente_id = ?1 OR conductor_id = ?1`,
+      )
+      .bind(u.id),
     db
       .prepare(
         `UPDATE rutinas_viaje SET estado = 'borrada', nombre = '', origen_direccion = '', destino_direccion = '',
@@ -892,6 +919,8 @@ export async function borrarCuenta(
       `${PREFIJO_CAPTURA_RECARGA}${u.id}/`,
       // C-FIADO-RECIBO: las capturas de sus pagos de fiado. La fila del pago se conserva (dinero).
       `fiado-pago/${u.id}/`,
+      // C-CAMIONES-CLASIFICADOS: la foto de su aviso de camión y las de las cargas que recogió.
+      `camiones/${u.id}/`,
     ])
       // C-BORRADO-RECARGAS: página por página; lo que falle queda anotado y se reintenta, nunca en silencio.
       await borrarCarpeta(env.BUCKET, db, prefix);

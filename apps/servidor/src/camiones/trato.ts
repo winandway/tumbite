@@ -1,0 +1,240 @@
+import {
+  type ConfigCamiones,
+  LARGO_MENSAJE,
+  type MensajeDeCamion,
+  completaCelular,
+  taparCelulares,
+  traeCelular,
+} from '@tumbite/compartido';
+import { prepararComision } from '../creditoConductor';
+import { nuevoId } from '../cripto';
+import { taparOfensivas } from '../filtroPalabras';
+import { cobrarComisionConductor, comisionConductor } from '../finanzas/conductor';
+import { saldoLibro } from '../internacional/libro';
+import { ErrorDatos } from '../validar';
+import type { FilaAcuerdo } from './comun';
+
+/**
+ * C-CAMIONES-CLASIFICADOS — Venezuela. El hilo de un trato (una carga y un conductor): el chat con su
+ * aviso amarillo y la comisión de Divoox, que sale del saldo prepago del conductor. El dinero del
+ * flete es entre ellos: aquí solo se llama a la pieza de comisiones, nunca se escribe en el libro.
+ */
+export type FilaCarga = {
+  id: string;
+  cliente_id: string;
+  zona_id: string;
+  que_lleva: string;
+  recoger: string;
+  recoger_lat: number | null;
+  recoger_lng: number | null;
+  entregar: string;
+  entregar_lat: number | null;
+  entregar_lng: number | null;
+  zona_entrega_id: string | null;
+  dia: string;
+  estado: 'abierta' | 'contratada' | 'cerrada';
+  camion_id: string | null;
+  avisados: number;
+  creado_en: string;
+};
+
+export async function cargaPorId(db: D1Database, id: string): Promise<FilaCarga | null> {
+  return db.prepare('SELECT * FROM camiones_cargas WHERE id = ?').bind(id).first<FilaCarga>();
+}
+
+/**
+ * ¿Ese conductor tiene hilo con esa carga? Solo si contestó con su precio, si el cliente le avisó a
+ * su camión, o si ya hay un acuerdo entre los dos. Un conductor no le escribe a un cliente en frío.
+ */
+export async function hayHilo(db: D1Database, carga: FilaCarga, conductorId: string) {
+  const f = await db
+    .prepare(
+      `SELECT (SELECT 1 FROM camiones_respuestas r WHERE r.carga_id = ?1 AND r.conductor_id = ?2 AND r.estado = 'enviada') AS contesto,
+              (SELECT 1 FROM vehiculos v WHERE v.id = ?3 AND v.conductor_id = ?2) AS suyo,
+              (SELECT 1 FROM camiones_acuerdos a WHERE a.carga_id = ?1 AND a.conductor_id = ?2 LIMIT 1) AS acuerdo`,
+    )
+    .bind(carga.id, conductorId, carga.camion_id ?? '')
+    .first<{ contesto: number | null; suyo: number | null; acuerdo: number | null }>();
+  return Boolean(f?.contesto || f?.suyo || f?.acuerdo);
+}
+
+/** ¿Ya acordaron un precio? Desde ahí el aviso amarillo no sale más entre estos dos. */
+async function yaAcordaron(db: D1Database, cargaId: string, conductorId: string) {
+  return Boolean(
+    await db
+      .prepare(
+        "SELECT 1 FROM camiones_acuerdos WHERE carga_id = ? AND conductor_id = ? AND estado = 'aceptado' LIMIT 1",
+      )
+      .bind(cargaId, conductorId)
+      .first(),
+  );
+}
+
+type FilaMensaje = {
+  id: string;
+  de: 'cliente' | 'conductor';
+  texto: string;
+  aviso_celular: number;
+  creado_en: string;
+  leido_en: string | null;
+};
+
+/**
+ * Los mensajes del hilo. Mirar no escribe, salvo la primera vez que hay algo sin leer del otro lado:
+ * ahí se marcan leídos, una sola sentencia.
+ */
+export async function leerHilo(
+  db: D1Database,
+  cargaId: string,
+  conductorId: string,
+  quien: 'cliente' | 'conductor',
+): Promise<MensajeDeCamion[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT id, de, texto, aviso_celular, creado_en, leido_en FROM camiones_mensajes
+        WHERE carga_id = ? AND conductor_id = ? ORDER BY creado_en, rowid LIMIT 300`,
+    )
+    .bind(cargaId, conductorId)
+    .all<FilaMensaje>();
+  if (results.some((m) => m.de !== quien && !m.leido_en))
+    await db
+      .prepare(
+        `UPDATE camiones_mensajes SET leido_en = datetime('now')
+          WHERE carga_id = ? AND conductor_id = ? AND de != ? AND leido_en IS NULL`,
+      )
+      .bind(cargaId, conductorId, quien)
+      .run();
+  return results.map((m) => ({
+    id: m.id,
+    de: m.de,
+    texto: m.texto,
+    avisoCelular: m.aviso_celular === 1,
+    creadoEn: m.creado_en,
+  }));
+}
+
+const TOPE_MENSAJES_10_MIN = 40;
+
+/**
+ * Guarda un mensaje. Si trae un celular (entero, en letras, con espacios, o completado con el mensaje
+ * anterior de la misma persona) y todavía no hay acuerdo, lleva el aviso amarillo debajo. No se
+ * bloquea: solo se tapa si el equipo encendió ese interruptor.
+ */
+export async function escribirEnHilo(
+  db: D1Database,
+  cfg: ConfigCamiones,
+  carga: FilaCarga,
+  conductorId: string,
+  quien: 'cliente' | 'conductor',
+  textoCrudo: string,
+): Promise<MensajeDeCamion> {
+  const limpio = textoCrudo.trim().slice(0, LARGO_MENSAJE);
+  if (!limpio) throw new ErrorDatos('Escribe tu mensaje.', 'texto', 422);
+  const previos = await db
+    .prepare(
+      `SELECT texto, (SELECT COUNT(*) FROM camiones_mensajes n WHERE n.carga_id = ?1 AND n.conductor_id = ?2
+                        AND n.de = ?3 AND n.creado_en > datetime('now', '-10 minutes')) AS recientes
+         FROM camiones_mensajes WHERE carga_id = ?1 AND conductor_id = ?2 AND de = ?3
+        ORDER BY creado_en DESC, rowid DESC LIMIT 1`,
+    )
+    .bind(carga.id, conductorId, quien)
+    .first<{ texto: string; recientes: number }>();
+  if (Number(previos?.recientes ?? 0) >= TOPE_MENSAJES_10_MIN)
+    throw new ErrorDatos('Vas muy rápido. Espera un momento y sigue escribiendo.', undefined, 429);
+  const acordado = await yaAcordaron(db, carga.id, conductorId);
+  const conCelular =
+    !acordado && (traeCelular(limpio) || completaCelular(previos?.texto ?? '', limpio));
+  let texto = taparOfensivas(limpio).texto;
+  if (conCelular && cfg.taparCelular) texto = taparCelulares(texto);
+  const id = nuevoId();
+  await db
+    .prepare(
+      `INSERT INTO camiones_mensajes (id, carga_id, conductor_id, cliente_id, de, texto, aviso_celular)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(id, carga.id, conductorId, carga.cliente_id, quien, texto, conCelular ? 1 : 0)
+    .run();
+  return { id, de: quien, texto, avisoCelular: conCelular, creadoEn: new Date().toISOString() };
+}
+
+/** Carga, como servicio financiero, cobra como Carro (vehículo de cuatro ruedas): C-CARGA. */
+const SERVICIO_FINANCIERO = 'car' as const;
+
+/** La comisión de Divoox para ese precio en esa ciudad (0 si la ciudad no tiene política de cobro). */
+export async function comisionDe(
+  db: D1Database,
+  a: { pais: string; zonaId: string; moneda: string; precio: number },
+): Promise<number> {
+  const c = await comisionConductor(db, {
+    servicio: SERVICIO_FINANCIERO,
+    pais: a.pais,
+    ciudad: a.zonaId,
+    moneda: a.moneda,
+    valor: a.precio,
+  });
+  return Math.max(0, c?.monto ?? 0);
+}
+
+/**
+ * ¿Puede el conductor pagar esa comisión? Cuenta su saldo prepago más lo que la pieza de crédito le
+ * deja usar (sus ganancias en la app y su crédito). Se pregunta ANTES de proponer el acuerdo: así el
+ * cliente nunca acepta un trato que después no se puede cobrar.
+ */
+export async function alcanzaParaComision(
+  db: D1Database,
+  a: { conductorId: string; pais: string; moneda: string; monto: number },
+): Promise<{ alcanza: boolean; falta: number }> {
+  if (a.monto <= 0) return { alcanza: true, falta: 0 };
+  const credito = await prepararComision(db, a);
+  const saldo = await saldoLibro(db, a.conductorId, 'prepago', a.pais, a.moneda);
+  const falta = a.monto - (saldo + Math.max(0, credito));
+  return { alcanza: falta <= 0, falta: Math.max(0, falta) };
+}
+
+/**
+ * Cobra la comisión del acuerdo, UNA sola vez (la pieza de comisiones la reconoce por su referencia).
+ * Si el saldo no alcanza queda «pendiente»: el flete sigue su curso y el cliente no se entera.
+ */
+export async function cobrarComision(db: D1Database, a: FilaAcuerdo) {
+  if (a.comision_estado === 'cobrada')
+    return { estado: 'cobrada' as const, monto: a.comision_cobrada };
+  await prepararComision(db, {
+    conductorId: a.conductor_id,
+    pais: a.pais,
+    moneda: a.moneda,
+    monto: a.comision_prevista,
+  }).catch((e: unknown) => console.error('camiones: preparar comisión', String(e)));
+  const r = await cobrarComisionConductor(db, {
+    servicio: SERVICIO_FINANCIERO,
+    pais: a.pais,
+    ciudad: a.zona_id,
+    moneda: a.moneda,
+    conductorId: a.conductor_id,
+    operacionRef: `camiones:${a.id}`,
+    valor: a.precio,
+  });
+  const estado = r.cobrado
+    ? 'cobrada'
+    : r.motivo === 'saldo_insuficiente'
+      ? 'pendiente'
+      : 'sin_cobro';
+  await db
+    .prepare(
+      "UPDATE camiones_acuerdos SET comision_estado = ?, comision_cobrada = ?, actualizado_en = datetime('now') WHERE id = ?",
+    )
+    .bind(estado, r.cobrado ? r.monto : 0, a.id)
+    .run();
+  return { estado, monto: r.cobrado ? r.monto : 0 };
+}
+
+/** Los acuerdos del conductor con la comisión sin cobrar (entregó y no le alcanzó el saldo). */
+export async function comisionesPendientes(db: D1Database, conductorId: string) {
+  const { results } = await db
+    .prepare(
+      `SELECT a.*, '' AS cliente, '' AS conductor FROM camiones_acuerdos a
+        WHERE a.conductor_id = ? AND a.comision_estado = 'pendiente' ORDER BY a.entregado_en LIMIT 10`,
+    )
+    .bind(conductorId)
+    .all<FilaAcuerdo>();
+  return results;
+}

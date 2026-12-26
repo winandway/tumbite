@@ -1,0 +1,174 @@
+import { Hono } from 'hono';
+import { z } from 'zod';
+import {
+  CARROCERIAS_CAMION,
+  CONFIG_CAMIONES_FABRICA,
+  PAISES_CAMIONES,
+  SERVICIO_CAMIONES,
+  configCamiones,
+} from '@tumbite/compartido';
+import type { Env } from '../env';
+import {
+  cambiarServicioEnZona,
+  encenderServicioEnZona,
+  olvidarCatalogos,
+} from '../rutas/servicios';
+import { olvidarQuienLoTome } from '../servicioSinOferta';
+import { type Variables, base, exigir } from '../sesion';
+import { ErrorDatos, leerCuerpo } from '../validar';
+import { cancelarAcuerdo } from './cliente';
+import { CLAVE_CONFIG, acuerdoPorId, leerConfig, zonaDe } from './comun';
+
+/**
+ * C-CAMIONES-CLASIFICADOS (26 dic 2026, orden de Richard por Gerencia) — Venezuela. Lo del equipo
+ * (Países y servicios → Camiones): el interruptor por ciudad, los topes y los interruptores de la
+ * función, y los acuerdos cerrados. Nace apagado en todas las ciudades.
+ */
+export const camionesEquipo = new Hono<{ Bindings: Env; Variables: Variables }>();
+
+const LISTA = CARROCERIAS_CAMION.map((c) => `'${c}'`).join(', ');
+
+camionesEquipo.get('/admin/camiones', async (c) => {
+  exigir(c, 'admin');
+  const db = base(c);
+  const marcas = PAISES_CAMIONES.map(() => '?').join(', ');
+  const [config, { results: zonas }, { results: acuerdos }, totales] = await Promise.all([
+    leerConfig(db),
+    db
+      .prepare(
+        `SELECT z.id, z.nombre, z.pais, COALESCE(sz.estado, 'proximamente') AS estado,
+                (SELECT COUNT(*) FROM vehiculos v JOIN repartidores d ON d.usuario_id = v.conductor_id
+                  WHERE d.zona_id = z.id AND v.tipo = 'carro' AND v.estado = 'aprobado'
+                    AND v.carroceria IN (${LISTA})) AS camiones,
+                (SELECT COUNT(*) FROM camiones_cargas g WHERE g.zona_id = z.id AND g.estado = 'abierta') AS cargasAbiertas
+           FROM zonas z
+           LEFT JOIN servicios_zona sz ON sz.zona_id = z.id AND sz.servicio_id = 'camiones'
+          WHERE z.activa = 1 AND z.pais IN (${marcas}) ORDER BY z.nombre LIMIT 300`,
+      )
+      .bind(...PAISES_CAMIONES)
+      .all(),
+    db
+      .prepare(
+        `SELECT a.id, a.estado, a.paso, a.precio, a.moneda, a.que_lleva AS queLleva, a.recoger, a.entregar, a.dia,
+                a.comision_prevista AS comisionPrevista, a.comision_cobrada AS comisionCobrada,
+                a.comision_estado AS comisionEstado, a.aceptado_en AS aceptadoEn, a.creado_en AS creadoEn,
+                z.nombre AS ciudad, z.id AS zonaId, cl.nombre AS cliente, co.nombre AS conductor
+           FROM camiones_acuerdos a
+           JOIN zonas z ON z.id = a.zona_id
+           JOIN usuarios cl ON cl.id = a.cliente_id
+           JOIN usuarios co ON co.id = a.conductor_id
+          WHERE a.estado IN ('aceptado', 'cancelado')
+          ORDER BY a.actualizado_en DESC LIMIT 200`,
+      )
+      .all(),
+    db
+      .prepare(
+        `SELECT (SELECT COUNT(*) FROM camiones_cargas WHERE creado_en > datetime('now', '-7 days')) AS cargas7,
+                (SELECT COUNT(*) FROM camiones_respuestas WHERE estado = 'enviada' AND creado_en > datetime('now', '-7 days')) AS respuestas7,
+                (SELECT COUNT(*) FROM camiones_acuerdos WHERE estado = 'aceptado' AND aceptado_en > datetime('now', '-7 days')) AS acuerdos7,
+                (SELECT COUNT(*) FROM camiones_avisos WHERE canal = 'sms' AND creado_en > datetime('now', '-1 day')) AS smsHoy,
+                (SELECT COUNT(*) FROM camiones_mensajes WHERE aviso_celular = 1 AND creado_en > datetime('now', '-7 days')) AS avisosCelular7`,
+      )
+      .first(),
+  ]);
+  return c.json({ config, fabrica: CONFIG_CAMIONES_FABRICA, zonas, acuerdos, totales });
+});
+
+/** Encender o apagar Camiones en una ciudad. Solo en los países donde el servicio existe. */
+camionesEquipo.put('/admin/camiones/zonas/:zona', async (c) => {
+  const admin = exigir(c, 'admin');
+  const { activo } = await leerCuerpo(c, z.object({ activo: z.boolean() }).strict());
+  const zona = await zonaDe(base(c), c.req.param('zona'));
+  if (!zona) throw new ErrorDatos('Esa zona no existe.', undefined, 404);
+  if (activo && !PAISES_CAMIONES.includes(zona.pais))
+    throw new ErrorDatos('Camiones todavía no se abre en ese país.', undefined, 422);
+  const motivo = activo
+    ? 'Camiones encendido desde Países y servicios'
+    : 'Camiones apagado desde Países y servicios';
+  const estado = activo
+    ? await encenderServicioEnZona(c, admin.id, SERVICIO_CAMIONES, zona.id, motivo)
+    : String(
+        (
+          (await cambiarServicioEnZona(c, admin.id, SERVICIO_CAMIONES, zona.id, {
+            estado: 'suspendido',
+            motivo,
+          })) as { estado?: string } | null
+        )?.estado ?? 'suspendido',
+      );
+  olvidarCatalogos();
+  olvidarQuienLoTome(base(c));
+  return c.json({ zona: zona.id, estado });
+});
+
+const CuerpoConfig = z
+  .object({
+    diasAbierta: z.number().int(),
+    smsPorCamionDia: z.number().int(),
+    smsPorClienteDia: z.number().int(),
+    smsPorCiudadDia: z.number().int(),
+    smsActivo: z.boolean(),
+    silencioDesde: z.number().int(),
+    silencioHasta: z.number().int(),
+    cargasPorClienteDia: z.number().int(),
+    taparCelular: z.boolean(),
+    compartirCelularTrasAcuerdo: z.boolean(),
+    avisarCiudadDestino: z.boolean(),
+    fotoRegistroPublica: z.boolean(),
+    referenciaActiva: z.boolean(),
+    referenciaMinAcuerdos: z.number().int(),
+    referenciaMinConductores: z.number().int(),
+    referenciaDias: z.number().int(),
+    calificacionDiasCiega: z.number().int(),
+  })
+  .partial()
+  .strict();
+
+/** Cambia los topes y los interruptores. Cada número queda dentro de su rango y el cambio se anota. */
+camionesEquipo.put('/admin/camiones/config', async (c) => {
+  const admin = exigir(c, 'admin');
+  const db = base(c);
+  const d = await leerCuerpo(c, CuerpoConfig);
+  const antes = await leerConfig(db);
+  const despues = configCamiones({ ...antes, ...d });
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO config (clave, valor) VALUES (?1, ?2)
+         ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, actualizado_en = datetime('now')`,
+      )
+      .bind(CLAVE_CONFIG, JSON.stringify(despues)),
+    db
+      .prepare(
+        `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json)
+         VALUES (?, 'camiones.config', 'config:camiones', ?, ?)`,
+      )
+      .bind(admin.id, JSON.stringify(antes), JSON.stringify(despues)),
+  ]);
+  return c.json({ config: despues });
+});
+
+/** El equipo cancela un flete (el caso que llega a soporte con la carga ya recogida). */
+camionesEquipo.post('/admin/camiones/acuerdos/:id/cancelar', async (c) => {
+  const admin = exigir(c, 'admin');
+  const db = base(c);
+  const { motivo } = await leerCuerpo(
+    c,
+    z.object({ motivo: z.string().trim().min(3, 'Escribe el motivo.').max(200) }).strict(),
+  );
+  const a = await acuerdoPorId(db, c.req.param('id'));
+  if (!a) throw new ErrorDatos('No encontramos ese acuerdo.', undefined, 404);
+  await cancelarAcuerdo(db, a, 'equipo', motivo);
+  await db
+    .prepare(
+      `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json)
+       VALUES (?, 'camiones.cancelar', ?, ?, ?)`,
+    )
+    .bind(
+      admin.id,
+      `camiones_acuerdo:${a.id}`,
+      JSON.stringify({ estado: a.estado, paso: a.paso }),
+      JSON.stringify({ estado: 'cancelado', motivo }),
+    )
+    .run();
+  return c.json({ ok: true });
+});

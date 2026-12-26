@@ -838,6 +838,11 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-AMBULANCIA: el registro de solicitudes y el interruptor por zona.
   'GET /admin/ambulancias': 'config.ver',
   'PUT /admin/ambulancias/zonas/:zona': 'config.editar',
+  // C-CAMIONES-CLASIFICADOS (26 dic 2026): Camiones dentro de «Países y servicios».
+  'GET /admin/camiones': 'config.ver',
+  'PUT /admin/camiones/zonas/:zona': 'config.editar',
+  'PUT /admin/camiones/config': 'config.editar',
+  'POST /admin/camiones/acuerdos/:id/cancelar': 'config.editar',
   // C-PREGUNTA-CORTA (F0-6): el interruptor de la pregunta corta, por app y por ciudad.
   'GET /admin/pregunta-corta': 'config.ver',
   'PUT /admin/pregunta-corta': 'config.editar',
@@ -1709,6 +1714,10 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/oferta-radio': CONFIG,
   'GET /admin/ambulancias': CONFIG,
   'PUT /admin/ambulancias/zonas/:zona': CONFIG,
+  'GET /admin/camiones': CONFIG,
+  'PUT /admin/camiones/zonas/:zona': CONFIG,
+  'PUT /admin/camiones/config': CONFIG,
+  'POST /admin/camiones/acuerdos/:id/cancelar': CONFIG,
   'GET /admin/pregunta-corta': CONFIG,
   'PUT /admin/pregunta-corta': CONFIG,
   'GET /admin/sms-respaldo-viaje': CONFIG,
