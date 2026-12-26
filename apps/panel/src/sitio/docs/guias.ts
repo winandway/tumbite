@@ -836,7 +836,7 @@ const es: SeccionDocs[] = [
         explicacion: [
           'Cuando tu conductor llega, la app te avisa. Te subes al vehículo y tu conductor inicia el viaje desde su app. No tienes que dictarle nada.',
           'Antes de subir, revisa siempre la placa, el vehículo y la foto de tu conductor en la pantalla de tu viaje.',
-          'Cuando el viaje empieza, te llega el aviso «Tu viaje empezó». Si tú no vas en ese vehículo, toca «No estoy en el vehículo» en la pantalla de tu viaje: le avisamos a tu conductor y nuestro equipo revisa ese viaje.',
+          'Cuando el viaje empieza, te llega el aviso «Tu viaje empezó». Si tú no vas en ese vehículo, toca «No estoy en el vehículo» en la pantalla de tu viaje: le avisamos a tu conductor y nuestro equipo revisa ese viaje. Puedes hacerlo hasta 30 minutos después de terminado.',
           'Un viaje que pides para otra persona también empieza sin código: si no va en ese vehículo, tocas «Mi pasajero no está en el vehículo». Solo el viaje de un menor lleva código siempre, para protegerlo.',
         ],
         capturas: [
@@ -7909,7 +7909,7 @@ const en: SeccionDocs[] = [
         explicacion: [
           'When your driver arrives, the app lets you know. You get in the vehicle and your driver starts the ride from their app. You don’t have to read them anything.',
           'Before you get in, always check the plate, the vehicle and your driver’s photo on your ride screen.',
-          'When the ride starts, you get the “Your ride started” notification. If you’re not in that vehicle, tap “I’m not in the vehicle” on your ride screen: we let your driver know and our team reviews that ride.',
+          'When the ride starts, you get the “Your ride started” notification. If you’re not in that vehicle, tap “I’m not in the vehicle” on your ride screen: we let your driver know and our team reviews that ride. You can do it up to 30 minutes after the ride ends.',
           'A ride you request for someone else also starts without a code: if they’re not in that vehicle, tap “My rider is not in the vehicle.” Only a minor’s ride always has a code, to protect them.',
         ],
         capturas: [

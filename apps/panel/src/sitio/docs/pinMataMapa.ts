@@ -40,7 +40,8 @@ export const GUIAS_PIN_MATA_MAPA: Record<Idioma, { pasajero: Guia; conductor: Gu
         'Cuando se encuentren, compara la placa y la foto con las de tu pantalla y súbete. Tu conductor inicia el viaje aunque esté lejos del punto que marcaste en el mapa. No tienes que dictarle nada.',
         'Si empiezan a menos de 1 km del punto que marcaste, el precio no cambia. Si empiezan más lejos, el viaje se cobra desde donde están, con la misma tarifa: en tu pantalla ves el precio nuevo y el de antes, y nada cambia hasta que tocas «Aceptar el precio». Si prefieres que te busque en tu punto, toca «No, búscame en el punto».',
         'Cuando tu conductor marca que llegó, te llega un aviso con sonido: «Tu conductor ya llegó». Desde ese momento corre el tiempo de espera, y en tu pantalla ves la cuenta regresiva de la espera gratis. Si tardas más, se cobra la espera.',
-        'Cuando empieza, te llega «Tu viaje empezó». Si no vas en ese vehículo, toca «No estoy en el vehículo».',
+        'Cuando empieza, te llega «Tu viaje empezó». Si no vas en ese vehículo, toca «No estoy en el vehículo»; puedes avisarlo también hasta 30 minutos después de terminado.',
+        'Si tu conductor llegó a tu punto pero inició el viaje a más de 1 km de ahí, el precio no cambia y la app te pregunta «¿Ya vas en el viaje?». Toca «Sí, voy en el viaje» o «No estoy en el vehículo».',
       ],
       capturas: [
         foto(
@@ -82,7 +83,7 @@ export const GUIAS_PIN_MATA_MAPA: Record<Idioma, { pasajero: Guia; conductor: Gu
         'Si marcas «Llegué» lejos del punto y el viaje no empieza, el cobro por espera o por cancelación no se hace solo: lo revisa el equipo.',
         'Cuando tu pasajero ya esté contigo, desliza «Ya tengo al pasajero · Desliza para iniciar». Aparecen el mapa y la ruta al destino.',
         'El viaje empieza a cualquier distancia del punto. A más de 1 km, la app te pregunta primero si tu pasajero ya va contigo, y ese inicio queda marcado para revisión.',
-        'Si empiezan a menos de 1 km del punto, el precio no cambia. Si empiezan más lejos, el pasajero ve en su app el precio desde donde están y lo acepta. Cuando lo acepta, te llega un aviso y vuelves a deslizar para empezar. Si marcaste «Llegué» en el punto y olvidaste iniciar, el precio acordado no baja.',
+        'Si empiezan a menos de 1 km del punto, el precio no cambia. Si empiezan más lejos, el pasajero ve en su app el precio desde donde están y lo acepta. Cuando lo acepta, te llega un aviso y vuelves a deslizar para empezar. Si marcaste «Llegué» en el punto y olvidaste iniciar, el precio acordado no baja: el viaje empieza y tu pasajero confirma en su app que va contigo. Si no lo confirma antes de terminar, el equipo revisa el pago de ese viaje.',
         'Cuando el pasajero toca «Estoy afuera» o «Voy a la entrada», te llega un aviso y lo ves en el chat del viaje.',
       ],
       capturas: [
@@ -118,7 +119,8 @@ export const GUIAS_PIN_MATA_MAPA: Record<Idioma, { pasajero: Guia; conductor: Gu
         'When you meet, check the plate and the photo against your screen and get in. Your driver starts the ride even if they’re far from the point you set on the map. You don’t have to read them anything.',
         'If you start less than 1 km (about 0.6 mi) from the point you set, the price doesn’t change. If you start farther away, the ride is charged from where you are, with the same rates: your screen shows the new price and the previous one, and nothing changes until you tap “Accept the price.” If you’d rather be picked up at your point, tap “No, pick me up at the point.”',
         'When your driver marks that they’ve arrived, you get an alert with sound: “Your driver has arrived.” From that moment your wait time starts, and your screen shows the countdown of the free wait. If you take longer, waiting is charged.',
-        'When it starts, you get “Your ride started.” If you’re not in that vehicle, tap “I’m not in the vehicle.”',
+        'When it starts, you get “Your ride started.” If you’re not in that vehicle, tap “I’m not in the vehicle”; you can also tell us up to 30 minutes after it ends.',
+        'If your driver reached your pickup point but started the ride more than 1 km (about 0.6 mi) away from it, the price doesn’t change and the app asks “Are you on the ride?” Tap “Yes, I’m on the ride” or “I’m not in the vehicle.”',
       ],
       capturas: [
         foto(
@@ -160,7 +162,7 @@ export const GUIAS_PIN_MATA_MAPA: Record<Idioma, { pasajero: Guia; conductor: Gu
         'If you mark “Arrived” far from the pickup point and the ride doesn’t start, the wait or cancellation fee isn’t charged automatically: our team reviews it.',
         'Once your rider is with you, slide “Rider on board · Slide to start.” The map and the route to the destination show.',
         'The ride starts at any distance from the pickup point. More than 1 km (about 0.6 mi) away, the app first asks whether your rider is already with you, and that start is flagged for review.',
-        'If you start less than 1 km (about 0.6 mi) from the pickup point, the price doesn’t change. If you start farther away, the rider sees the price from where you are in their app and accepts it. When they do, you get an alert and slide again to start. If you marked “Arrived” at the point and forgot to start, the agreed price doesn’t go down.',
+        'If you start less than 1 km (about 0.6 mi) from the pickup point, the price doesn’t change. If you start farther away, the rider sees the price from where you are in their app and accepts it. When they do, you get an alert and slide again to start. If you marked “Arrived” at the point and forgot to start, the agreed price doesn’t go down: the ride starts and your rider confirms in their app that they’re with you. If they don’t confirm before it ends, our team reviews that ride’s payment.',
         'When the rider taps “I’m outside” or “Heading to the entrance,” you get an alert and see it in the ride chat.',
       ],
       capturas: [
