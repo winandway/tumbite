@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { mundo } from './pruebas/ayuda';
 import { AVISOS, notificar, usarTransporteAvisos } from './notificaciones';
 import { avisoOfertaOperacion } from './operaciones';
+import { avisoPrueba } from './pruebaTimbre';
+import { leerOfertaPantalla } from '@tumbite/compartido';
 
 /**
  * C-OFERTA-SUENA-EN-BUCLE (18 nov 2026; todos los países): con la app cerrada, la oferta llega por el
@@ -157,5 +159,159 @@ describe('C-OFERTA-SOBRE-BLOQUEO · la oferta como aviso de datos al Driver que 
     mandados.length = 0;
     await notificar({} as never, m.DB, rep.id, { titulo: 'a', cuerpo: 'b' });
     expect(mandados.find((x) => x.to === pantalla)?.title).toBe('a');
+  });
+});
+
+/**
+ * C-OFERTA-MUDA (26 dic 2026; todos los países, Android). Medido en Android 16: con un aviso de Driver
+ * sin atender, el sistema junta el siguiente aviso NORMAL y lo marca silencioso; la oferta llegaba muda.
+ * La que pinta la propia app suena, tenga o no el permiso de pantalla completa. Por eso va por datos a
+ * todo Driver de Android que trae el módulo (0.1.160 en adelante), aunque no declare la capacidad.
+ */
+describe('C-OFERTA-MUDA · la oferta por datos a todo Driver de Android que la sabe pintar', () => {
+  afterEach(() => usarTransporteAvisos(null));
+
+  type Mandado = Mensaje & { title?: string; ttl?: number; priority?: string };
+  type Telefono = {
+    version: string | null;
+    plataforma?: string;
+    app?: string | null;
+    capacidades?: string | null;
+  };
+  const deViaje = (i: 'es' | 'en') =>
+    avisoOfertaOperacion(i, 'carro', 1082, 'USD', 2.6, 'op-1', 35);
+
+  async function conductorCon(telefonos: Telefono[]) {
+    const mandados = expoFalso() as Mandado[];
+    const m = mundo();
+    const rep = await m.cuenta('repartidor');
+    const token = (n: number) => `ExponentPushToken[t-${n}]`;
+    for (const [n, t] of telefonos.entries())
+      await m.DB.prepare(
+        "INSERT INTO dispositivos (token, usuario_id, plataforma, idioma, app, version, capacidades) VALUES (?, ?, ?, 'es', ?, ?, ?)",
+      )
+        .bind(
+          token(n),
+          rep.id,
+          t.plataforma ?? 'android',
+          t.app === undefined ? 'repartidor' : t.app,
+          t.version,
+          t.capacidades === undefined ? 'ofertas-bucle' : t.capacidades,
+        )
+        .run();
+    const de = (n: number) => mandados.find((x) => x.to === token(n));
+    return { m, rep, mandados, de };
+  }
+
+  it('Driver 0.1.160 y más nuevas, sin la capacidad: aviso de datos', async () => {
+    const telefonos = ['0.1.160', '0.1.188', '0.1.200', '0.1.1000', '0.2.0', '1.0.0'].map(
+      (version) => ({ version }),
+    );
+    const { m, rep, de } = await conductorCon(telefonos);
+    await notificar({} as never, m.DB, rep.id, deViaje);
+    for (const [n, t] of telefonos.entries()) {
+      const p = de(n);
+      expect(p?.data, t.version).toMatchObject({
+        tipo: 'oferta_pantalla',
+        tipoOferta: 'oferta_operacion',
+        operacionId: 'op-1',
+        segundos: '35',
+      });
+      expect(p?.data.titulo).toContain('$10.82');
+      expect(p?.title).toBeUndefined();
+      expect(p?.channelId).toBeUndefined();
+      expect(p).toMatchObject({ priority: 'high', ttl: 35 });
+    }
+  });
+
+  it('por el registro de verdad de la app (la versión sale de su cabecera)', async () => {
+    const { m, rep, mandados } = await conductorCon([]);
+    const t = 'ExponentPushToken[driver-real]';
+    const r = await m.llamar(
+      'POST',
+      '/datos/cuentas/dispositivo',
+      { token: t, plataforma: 'android', capacidades: ['ofertas-bucle', 'timbre-bienvenida'] },
+      rep.token,
+      { 'x-tumbite-app': 'repartidor/0.1.188 android' },
+    );
+    expect(r.estado).toBe(200);
+    await notificar({} as never, m.DB, { id: rep.id, app: 'repartidor' }, deViaje);
+    expect(mandados.find((x) => x.to === t)?.data.tipo).toBe('oferta_pantalla');
+  });
+
+  it('ante la duda, el aviso normal: versión vieja, vacía o rara, iPhone, web, otra app o sin el canal', async () => {
+    const telefonos: Telefono[] = [
+      { version: '0.1.99' }, // como texto sería «mayor» que 0.1.160
+      { version: '0.1.159' },
+      { version: '0.1.0' },
+      { version: null },
+      { version: '' },
+      { version: '0.1' },
+      { version: 'v0.1.200' },
+      { version: '0.1.200-beta' },
+      { version: '0.1.200', plataforma: 'ios' },
+      { version: '0.1.200', plataforma: 'web' },
+      { version: '0.1.200', app: null },
+    ];
+    const { m, rep, de } = await conductorCon([
+      ...telefonos,
+      { version: '0.1.200', capacidades: null },
+    ]);
+    await notificar({} as never, m.DB, rep.id, deViaje);
+    for (const [n, t] of telefonos.entries()) {
+      expect(de(n)?.title, JSON.stringify(t)).toContain('$10.82');
+      expect(de(n)).toMatchObject({ channelId: 'ofertas', sound: 'oferta_larga.wav' });
+      expect(de(n)?.data.tipo).toBe('oferta_operacion');
+    }
+    // Sin el canal de ofertas declarado, Android no mostraría lo que pinte la app: sigue por «pedidos».
+    expect(de(telefonos.length)).toMatchObject({ channelId: 'pedidos', sound: 'oferta.wav' });
+  });
+
+  it('una oferta sin su número va normal: la app no sabría pintarla y se perdería', async () => {
+    const { m, rep, de } = await conductorCon([{ version: '0.1.200' }]);
+    await notificar({} as never, m.DB, rep.id, (i) => AVISOS.ofertaNueva(i, '$8.00', '1.2'));
+    expect(de(0)?.title).toContain('$8.00');
+    expect(de(0)).toMatchObject({ channelId: 'ofertas' });
+  });
+
+  it('quien declara la capacidad recibe lo mismo de siempre, y sin declararla llega idéntica', async () => {
+    const { m, rep, de } = await conductorCon([
+      { version: null, capacidades: 'ofertas-bucle,oferta-pantalla-completa' },
+      { version: '0.1.188', capacidades: 'ofertas-bucle,oferta-pantalla-completa' },
+      { version: '0.1.188' },
+    ]);
+    await notificar({} as never, m.DB, rep.id, deViaje);
+    const sinToken = (n: number) => ({ ...de(n), to: '' });
+    expect(de(0)?.data.tipo).toBe('oferta_pantalla');
+    expect(sinToken(1)).toEqual(sinToken(0));
+    expect(sinToken(2)).toEqual(sinToken(0));
+  });
+
+  it('dinero, pánico y lo demás siguen como avisos normales en la Driver nueva', async () => {
+    const { m, rep, mandados, de } = await conductorCon([
+      { version: '0.1.200', capacidades: 'ofertas-bucle,canal-panico,canal-dinero' },
+    ]);
+    for (const [aviso, canal] of [
+      [{ titulo: 'a', cuerpo: 'b' }, 'pedidos'],
+      [{ titulo: 'a', cuerpo: 'b', canal: 'dinero' }, 'dinero'],
+      [{ titulo: 'a', cuerpo: 'b', canal: 'panico' }, 'panico'],
+    ] as const) {
+      mandados.length = 0;
+      await notificar({} as never, m.DB, rep.id, aviso);
+      expect(de(0)).toMatchObject({ title: 'a', channelId: canal });
+    }
+  });
+
+  it('las ofertas reales (viaje, comida y prueba de timbre) las sabe leer la app', async () => {
+    const { m, rep, mandados, de } = await conductorCon([{ version: '0.1.160' }]);
+    for (const [aviso, id] of [
+      [deViaje, 'op-1'],
+      [(i: 'es' | 'en') => AVISOS.ofertaNueva(i, '$8.00', '1.2', 'ped-1', 45), 'ped-1'],
+      [(i: 'es' | 'en') => avisoPrueba(i, 'moto', 'timbre-1', 35), 'timbre-1'],
+    ] as const) {
+      mandados.length = 0;
+      await notificar({} as never, m.DB, rep.id, aviso);
+      expect(leerOfertaPantalla({ data: de(0)?.data })).toMatchObject({ id });
+    }
   });
 });

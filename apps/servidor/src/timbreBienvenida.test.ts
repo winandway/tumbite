@@ -31,7 +31,14 @@ const TARIFA = { base: 300, porKm: 120, porMinuto: 25, minimo: 800, cargoCancela
 
 afterEach(() => vi.unstubAllGlobals());
 
-type Mensaje = { to: string; title: string; body: string; sound?: string; channelId?: string };
+type Mensaje = {
+  to: string;
+  title: string;
+  body: string;
+  sound?: string;
+  channelId?: string;
+  data?: Record<string, string>;
+};
 function capturarAvisos() {
   const avisos: Mensaje[] = [];
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -182,11 +189,14 @@ describe('C-TIMBRE-BIENVENIDA: la prueba del propio conductor, en caliente', () 
     await pasaLaCuenta(e, id);
     const l = await lanzar(e, c, id);
     expect(l.estado).toBe(200);
-    // El aviso es el de una oferta real (sonido y canal de ofertas) con el texto de la prueba.
+    // El aviso es el de una oferta real con el texto de la prueba: a esta Driver, por datos (C-OFERTA-MUDA).
     const aviso = avisos.find((x) => x.to === `ExponentPushToken[${c.id}]`);
     expect(aviso).toBeTruthy();
-    expect(aviso?.title).toBe('PRUEBA DE TIMBRE');
-    expect(aviso?.channelId).toBe('ofertas');
+    expect(aviso?.data).toMatchObject({
+      tipo: 'oferta_pantalla',
+      titulo: 'PRUEBA DE TIMBRE',
+      operacionId: id,
+    });
     // Y la oferta de prueba sale en su lista de ofertas, sin precio.
     const lista = (await ofertas(e, c)).datos.ofertas as Record<string, unknown>[];
     expect(lista).toHaveLength(1);

@@ -128,7 +128,8 @@ describe('C-PRUEBA-TIMBRE: la oferta de prueba llega como una oferta real', () =
   it('el aviso es el de una oferta (sonido, canal, vigencia) con el texto de la prueba', async () => {
     const e = await escenario();
     const avisos = capturarAvisos();
-    const a = await conductor(e);
+    // Una Driver sin la oferta por datos (C-OFERTA-MUDA): el aviso normal, con su canal.
+    const a = await conductor(e, { version: '0.1.159' });
     const r = await probar(e);
     expect(r.estado).toBe(200);
     expect(r.datos.enviadas).toBe(1);
@@ -187,7 +188,7 @@ describe('C-PRUEBA-TIMBRE: la oferta de prueba llega como una oferta real', () =
   it('en inglés la oferta y el aviso dicen la prueba en inglés', async () => {
     const e = await escenario();
     const avisos = capturarAvisos();
-    const a = await conductor(e);
+    const a = await conductor(e, { version: '0.1.159' });
     await e.m.DB.prepare("UPDATE dispositivos SET idioma = 'en' WHERE usuario_id = ?")
       .bind(a.id)
       .run();
