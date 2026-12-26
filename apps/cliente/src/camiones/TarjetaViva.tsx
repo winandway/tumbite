@@ -87,7 +87,9 @@ export function TarjetaViva({ contrato: a, idioma }: { contrato: ContratoVivo; i
         </View>
       </View>
       <FranjaPasos paso={paso} idioma={idioma} />
-      {paso === 'contratado' ? <DiasQueFaltan dia={a.dia} idioma={idioma} /> : null}
+      {paso === 'contratado' ? (
+        <DiasQueFaltan dia={a.dia} idioma={idioma} zonaHoraria={a.zonaHoraria} />
+      ) : null}
     </Pressable>
   );
 }
@@ -116,13 +118,10 @@ function FotoDelContratado({ ruta, camion }: { ruta: string; camion: string }) {
 export function PantallaFlete({
   contrato,
   idioma,
-  zonaHoraria,
   alCambiar,
 }: {
   contrato: ContratoVivo;
   idioma: Idioma;
-  /** La hora de la ciudad de recogida, para contar los días que faltan. */
-  zonaHoraria?: string;
   alCambiar: () => void;
 }) {
   const t = textosCamiones(idioma);
@@ -183,7 +182,7 @@ export function PantallaFlete({
           </Text>
         ) : null}
         {paso === 'contratado' ? (
-          <DiasQueFaltan dia={contrato.dia} idioma={idioma} zonaHoraria={zonaHoraria} />
+          <DiasQueFaltan dia={contrato.dia} idioma={idioma} zonaHoraria={contrato.zonaHoraria} />
         ) : null}
         {paso === 'contratado' || paso === 'recogida' || paso === 'en_viaje' ? (
           <Text style={LETRA.titulo} accessibilityRole="header">

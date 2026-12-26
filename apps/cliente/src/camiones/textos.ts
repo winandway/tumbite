@@ -121,7 +121,6 @@ const ES = {
   contestaron: (n: number) => (n === 1 ? '1 camión te contestó' : `${n} camiones te contestaron`),
   acuerdoEspera: (nombre: string) => `${nombre} te mandó el acuerdo`,
   acuerdoEsperaSub: 'Tócalo para revisarlo y contratar el camión.',
-  acuerdoEsperaBuscar: 'Entra a su chat para revisarlo y contratar el camión.',
   calificaciones: (n: number) => (n === 1 ? '1 calificación' : `${n} calificaciones`),
   deQuien: (conductor: string, capacidad: string) =>
     `${conductor} · ${capacidad.replace(/^Hasta /, 'hasta ')}`,
@@ -326,7 +325,6 @@ const EN: typeof ES = {
   contestaron: (n: number) => (n === 1 ? '1 truck replied' : `${n} trucks replied`),
   acuerdoEspera: (nombre: string) => `${nombre} sent you the deal`,
   acuerdoEsperaSub: 'Tap to check it and book the truck.',
-  acuerdoEsperaBuscar: 'Open their chat to check it and book the truck.',
   calificaciones: (n: number) => (n === 1 ? '1 rating' : `${n} ratings`),
   deQuien: (conductor: string, capacidad: string) =>
     `${conductor} · ${capacidad.replace(/^Up to /, 'up to ')}`,

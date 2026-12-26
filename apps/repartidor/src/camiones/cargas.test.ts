@@ -140,6 +140,20 @@ describe('C-CAMIONES-CLASIFICADOS: cargas publicadas', () => {
     expect(datos()).toContain('Nevera y cocina · Unos 5.000 kg');
   });
 
+  it('la ruta dice las ciudades cuando se saben; la que falta, con el texto de siempre', () => {
+    const datos = () => screen.getByTestId('camiones-datos-carga').textContent;
+    pantalla([{ ...CARGA, ciudadRecoger: 'El Vigía', ciudadEntregar: 'Valencia' }]);
+    expect(datos()).toContain('El Vigía a Valencia');
+    expect(datos()).not.toContain('Avenida');
+    cleanup();
+    pantalla([{ ...CARGA, ciudadRecoger: 'El Vigía', ciudadEntregar: '' }]);
+    expect(datos()).toContain('El Vigía a Avenida Dos');
+    cleanup();
+    // Dentro de la misma ciudad, «Caracas a Caracas» no dice nada: van las direcciones.
+    pantalla([{ ...CARGA, ciudadRecoger: 'Caracas', ciudadEntregar: 'Caracas' }]);
+    expect(datos()).toContain('Avenida Uno a Avenida Dos');
+  });
+
   it('sin precio no manda nada y lo dice en palabras', () => {
     pantalla([CARGA]);
     fireEvent.click(screen.getByTestId('camiones-enviar-precio-c1'));

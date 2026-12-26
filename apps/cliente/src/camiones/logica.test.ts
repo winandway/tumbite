@@ -3,12 +3,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { AcuerdoDeCamion } from '@tumbite/compartido';
 import {
-  conPuntos,
-  conductorDelAcuerdo,
   diaVale,
   fletePagado,
   hoyEn,
-  puntosDe,
+  lugaresAlGuardar,
   seVeEnTusCargas,
   tusCargas,
 } from './logica';
@@ -69,54 +67,55 @@ describe('caso 3 · el día se cuenta en la hora de la ciudad de recogida, no en
 });
 
 describe('caso 1 · el acuerdo que espera al cliente lleva al chat correcto', () => {
-  const r = (conductorId: string, conductor: string, camion: string, precio: number) => ({
-    conductorId,
-    conductor,
-    precio,
-    camion: { nombre: camion, conductor },
-  });
-  it('lo reconoce por conductor y camión; en un empate, por el precio', () => {
-    const luis = r('c1', 'Luis', 'Camión cava', 20_000);
-    const pedro = r('c2', 'Pedro', 'Camión cava', 18_000);
-    expect(conductorDelAcuerdo(acuerdo(), [pedro, luis], null)).toBe('c1');
-    const otroLuis = r('c3', 'Luis', 'Camión cava', 18_000);
-    expect(conductorDelAcuerdo(acuerdo(), [luis, otroLuis], null)).toBe('c3');
-  });
-  it('si no puede saber cuál es, no adivina', () => {
-    const a = r('c1', 'Luis', 'Camión cava', 18_000);
-    expect(conductorDelAcuerdo(acuerdo(), [a, { ...a, conductorId: 'c9' }], null)).toBeNull();
-    expect(conductorDelAcuerdo(acuerdo(), [], null)).toBeNull();
-  });
-  it('vale también el camión al que le avisó, sin precio todavía', () => {
-    const avisado = { conductorId: 'c7', camion: { nombre: 'Camión cava', conductor: 'Luis' } };
-    expect(conductorDelAcuerdo(acuerdo(), [], avisado)).toBe('c7');
-  });
-  it('la pantalla lo pone arriba y solo mientras lo espera a él', () => {
+  // De quién es lo dice el servidor: se prueba con la pantalla de verdad en datosDelServidor.test.ts.
+  it('la pantalla lo pone arriba, con lo que dice el servidor', () => {
     const f = leer('PantallaCarga.tsx');
-    expect(f).toContain("d?.acuerdo?.estado === 'propuesto'");
+    expect(f).toContain('d.acuerdoPorAceptar');
     expect(f.indexOf('testID="camiones-acuerdo-espera"')).toBeLessThan(f.indexOf('<AvisoVerde'));
   });
 });
 
 describe('cambiar la carga · los puntos del mapa no se pierden', () => {
   const p = { lat: 8.6, lng: -71.6 };
-  const datos = { recoger: 'El Vigía', entregar: 'Valencia', puntoRecoger: p, puntoEntregar: null };
-  it('se recuerdan por carga y solo valen si la dirección es la misma', () => {
-    const g = conPuntos(null, 'g1', datos);
-    expect(puntosDe(g, 'g1', { recoger: 'El Vigía', entregar: 'Valencia' })).toEqual({
+  const q = { lat: 10.2, lng: -68 };
+  const igual = { recoger: 'El Vigía', entregar: 'Valencia', puntoRecoger: p, puntoEntregar: q };
+  const previa = { ...igual, zonaEntregaId: 'valencia' };
+  it('sin cambiar las direcciones, van los puntos y la ciudad de entrega del servidor', () => {
+    const suyos = { puntoRecoger: p, puntoEntregar: q, zonaEntregaId: 'valencia' };
+    expect(lugaresAlGuardar(igual, previa)).toEqual(suyos);
+    // Borró una letra y la volvió a escribir: la dirección es la misma y su punto vuelve.
+    const reescrita = { ...igual, entregar: 'Valencia ', puntoRecoger: null, puntoEntregar: null };
+    expect(lugaresAlGuardar(reescrita, previa)).toEqual(suyos);
+  });
+  it('con otro destino no va la ciudad de antes; el punto, solo si escogió uno', () => {
+    const otra = { ...igual, entregar: 'Barquisimeto', puntoEntregar: null };
+    expect(lugaresAlGuardar(otra, previa)).toEqual({
       puntoRecoger: p,
       puntoEntregar: null,
+      zonaEntregaId: null,
     });
-    expect(puntosDe(g, 'g1', { recoger: 'Otra', entregar: 'Valencia' }).puntoRecoger).toBeNull();
-    expect(puntosDe(g, 'g2', datos).puntoRecoger).toBeNull();
-    expect(puntosDe('no es json', 'g1', datos).puntoRecoger).toBeNull();
+    const nuevo = { lat: 10, lng: -69 };
+    expect(lugaresAlGuardar({ ...otra, puntoEntregar: nuevo }, previa)).toMatchObject({
+      puntoEntregar: nuevo,
+      zonaEntregaId: null,
+    });
+    // El mismo texto con otro punto escogido también es otro destino.
+    expect(lugaresAlGuardar({ ...igual, puntoEntregar: nuevo }, previa)).toMatchObject({
+      puntoEntregar: nuevo,
+      zonaEntregaId: null,
+    });
+    expect(lugaresAlGuardar({ ...igual, recoger: 'Otra', puntoRecoger: null }, previa)).toEqual({
+      puntoRecoger: null,
+      puntoEntregar: q,
+      zonaEntregaId: 'valencia',
+    });
   });
-  it('guarda pocas cargas: las más nuevas', () => {
-    let g: string | null = null;
-    for (let i = 0; i < 15; i++) g = conPuntos(g, `g${i}`, datos);
-    expect(Object.keys(JSON.parse(g ?? '{}'))).toHaveLength(10);
-    expect(puntosDe(g, 'g14', datos).puntoRecoger).toEqual(p);
-    expect(puntosDe(g, 'g0', datos).puntoRecoger).toBeNull();
+  it('una carga nueva manda solo lo que la persona escogió', () => {
+    expect(lugaresAlGuardar(igual, null)).toEqual({
+      puntoRecoger: p,
+      puntoEntregar: q,
+      zonaEntregaId: null,
+    });
   });
   it('guardar sin cambiar nada no manda nada (retiraría los acuerdos propuestos)', () => {
     const f = leer('PantallaPublicar.tsx');

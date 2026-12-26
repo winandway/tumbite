@@ -36,6 +36,9 @@ export type CargaParaMi = {
   entregar: string;
   dia: string;
   ciudad: string;
+  /** Los nombres de las dos ciudades; vacío = no se sabe. */
+  ciudadRecoger?: string;
+  ciudadEntregar?: string;
   /** Solo el nombre de pila. */
   cliente: string;
   paraMi: boolean;
@@ -228,6 +231,17 @@ export function pesoEscrito(pesoKg: number | null | undefined, idioma: Idioma): 
 /** Lo que lleva y, si el cliente lo dijo, cuánto pesa: «Una sala · Unos 5.000 kg». */
 export const cargaConPeso = (c: { queLleva: string; pesoKg?: number | null }, idioma: Idioma) =>
   [c.queLleva, pesoEscrito(c.pesoKg, idioma)].filter(Boolean).join(' · ');
+
+/**
+ * De dónde a dónde, para una línea: la ciudad de cada punta si se sabe; si no, lo que escribió el
+ * cliente. Dentro de una misma ciudad van las direcciones («Caracas a Caracas» no dice nada).
+ */
+export function puntasDeRuta(
+  c: Pick<CargaParaMi, 'recoger' | 'entregar' | 'ciudadRecoger' | 'ciudadEntregar'>,
+): [recoger: string, entregar: string] {
+  if (c.ciudadRecoger && c.ciudadRecoger === c.ciudadEntregar) return [c.recoger, c.entregar];
+  return [c.ciudadRecoger || c.recoger, c.ciudadEntregar || c.entregar];
+}
 
 /** El porcentaje de la comisión, si sale entero: 15 de 18.000 → 2.700. Si no, no se dice. */
 export function porcentajeDe(r: Reparto): number | null {

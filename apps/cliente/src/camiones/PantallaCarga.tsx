@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   type AcuerdoDeCamion,
+  type AcuerdoPorAceptar,
   type CamionPublico,
   type CargaPublicada,
   type CiudadConCamiones,
@@ -18,19 +19,12 @@ import {
   LETRA,
   RADIO,
   Text,
-  almacenTelefono,
   useSesion,
   useSondeo,
 } from '@tumbite/movil';
 import { Caja, EstadoDeCarga, PantallaDeCamiones } from './Armazon';
 import { type ContratoVivo, PantallaFlete } from './TarjetaViva';
-import {
-  conductorDelAcuerdo,
-  diaVale,
-  fletePagado,
-  puntosRecordados,
-  recordarPuntos,
-} from './logica';
+import { diaVale, fletePagado } from './logica';
 import {
   AvisoVerde,
   EstadoConexion,
@@ -53,6 +47,8 @@ type Detalle = {
   /** El camión al que le avisó y todavía no contesta. */
   sinContestar?: string[];
   acuerdo: AcuerdoDeCamion | null;
+  /** El que espera a que el cliente lo acepte. Puede no ser `acuerdo`, que es el más reciente. */
+  acuerdoPorAceptar: AcuerdoPorAceptar | null;
 };
 
 /**
@@ -62,7 +58,7 @@ type Detalle = {
  * C-CAMIONES-DISENO-APROBADO: pantallas `publicada`, `espera` y `respuestas` de la demostración.
  */
 export function PantallaCarga() {
-  const { api, idioma, usuario } = useSesion();
+  const { api, idioma } = useSesion();
   const t = textosCamiones(idioma);
   // `corregida`: la ciudad donde quedó publicada, si la recogida caía en otra.
   const { id, corregida } = useLocalSearchParams<{ id: string; corregida?: string }>();
@@ -94,7 +90,7 @@ export function PantallaCarga() {
   }, [api, id]);
   useSondeo(cargar, 8_000, !noEsta);
 
-  const chat = (conductorId: string, camion: CamionPublico) =>
+  const chat = (conductorId: string, camion: Pick<CamionPublico, 'conductor' | 'nombre'>) =>
     router.push({
       pathname: '/haul/chat',
       params: {
@@ -147,9 +143,6 @@ export function PantallaCarga() {
       const r = await api.pedir<{ id: string }>('POST', `/datos/camiones/cargas/${id}/repetir`, {
         dia,
       });
-      const { recoger, entregar } = d.carga;
-      const puntos = await puntosRecordados(almacenTelefono, usuario?.id, id, d.carga);
-      await recordarPuntos(almacenTelefono, usuario?.id, r.id, { recoger, entregar, ...puntos });
       router.replace(`/haul/${r.id}`);
     } catch (e) {
       elFallo(e);
@@ -161,14 +154,7 @@ export function PantallaCarga() {
   const acordado = d?.acuerdo?.estado === 'aceptado' ? d.acuerdo : null;
   const flete = acordado ? (contrato ?? fletePagado(acordado)) : null;
   if (flete)
-    return (
-      <PantallaFlete
-        contrato={flete}
-        idioma={idioma}
-        zonaHoraria={d?.carga.zonaHoraria}
-        alCambiar={() => void cargar()}
-      />
-    );
+    return <PantallaFlete contrato={flete} idioma={idioma} alCambiar={() => void cargar()} />;
 
   const g = d?.carga;
   const abierta = g?.estado === 'abierta';
@@ -180,14 +166,9 @@ export function PantallaCarga() {
       : null;
   const esperaAUno = abierta && !respuestas.length ? avisado : null;
   // El acuerdo que ya le mandaron y espera por él: lo primero de la pantalla (caso 1).
-  const propuesto = abierta && d?.acuerdo?.estado === 'propuesto' ? d.acuerdo : null;
-  const deQuienEs = propuesto
-    ? conductorDelAcuerdo(propuesto, respuestas, d?.avisado ?? null)
-    : null;
-  const abrirAcuerdo = () => {
-    const suyo = respuestas.find((r) => r.conductorId === deQuienEs)?.camion ?? d?.avisado?.camion;
-    if (deQuienEs && suyo) chat(deQuienEs, suyo);
-  };
+  // Todos los acuerdos de una carga van en la moneda de su ciudad: vale la de cualquiera de ellos.
+  const espera =
+    d?.acuerdo && d.acuerdoPorAceptar ? { ...d.acuerdoPorAceptar, moneda: d.acuerdo.moneda } : null;
   // Vencida o cerrada: se publica otra vez con solo el día. Si el suyo todavía sirve, va puesto.
   const seRepite = g?.estado === 'vencida' || g?.estado === 'cerrada';
   const diaPropuesto = diaNuevo ?? (g && diaVale(g.dia, g.zonaHoraria) ? g.dia : '');
@@ -252,26 +233,23 @@ export function PantallaCarga() {
         </Caja>
       ) : (
         <>
-          {propuesto ? (
+          {espera ? (
             <Pressable
-              onPress={abrirAcuerdo}
-              disabled={!deQuienEs}
+              onPress={() =>
+                chat(espera.conductorId, { conductor: espera.conductor, nombre: espera.camion })
+              }
               accessibilityRole="button"
               testID="camiones-acuerdo-espera"
               style={TARJETA}
             >
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                <Text style={LETRA.tarjeta}>{t.acuerdoEspera(propuesto.conductor)}</Text>
+                <Text style={LETRA.tarjeta}>{t.acuerdoEspera(espera.conductor)}</Text>
                 <Text style={LETRA.secundario}>
-                  {`${propuesto.camion} · ${formatearMonto(propuesto.precio, propuesto.moneda, idioma)}`}
+                  {`${espera.camion} · ${formatearMonto(espera.precio, espera.moneda, idioma)}`}
                 </Text>
-                <Text style={LETRA.secundario}>
-                  {deQuienEs ? t.acuerdoEsperaSub : t.acuerdoEsperaBuscar}
-                </Text>
+                <Text style={LETRA.secundario}>{t.acuerdoEsperaSub}</Text>
               </View>
-              {deQuienEs ? (
-                <Icono nombre="chevron-forward" tamano={18} color={COLOR.textoSuave} />
-              ) : null}
+              <Icono nombre="chevron-forward" tamano={18} color={COLOR.textoSuave} />
             </Pressable>
           ) : null}
 

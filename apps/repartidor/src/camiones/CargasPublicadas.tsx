@@ -22,6 +22,7 @@ import {
   cargaConPeso,
   conPrimera,
   diaTitulo,
+  puntasDeRuta,
 } from './logica';
 import {
   AvisoSuave,
@@ -175,7 +176,7 @@ function TarjetaCarga({
       <DatosDeCarga
         filas={[
           [t.queLleva, cargaConPeso(c, idioma)],
-          ...(c.paraMi ? [] : [[t.ruta, t.deA(c.recoger, c.entregar)] as const]),
+          ...(c.paraMi ? [] : [[t.ruta, t.deA(...puntasDeRuta(c))] as const]),
           [t.dia, diaTitulo(c.dia, idioma)],
         ]}
       />

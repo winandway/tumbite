@@ -20,7 +20,7 @@ import {
   useSesion,
 } from '@tumbite/movil';
 import { PantallaDeCamiones, volverDeCamiones } from './Armazon';
-import { type Punto, diaVale, puntosRecordados, recordarPuntos } from './logica';
+import { type Punto, diaVale, lugaresAlGuardar } from './logica';
 import { textosCamiones } from './textos';
 
 type Borrador = {
@@ -43,6 +43,13 @@ const VACIO: Borrador = {
 };
 /** Lo que devuelve el servidor al publicar o cambiar una carga (los demás datos los lee la carga). */
 type Publicada = { id: string; ciudadCorregida: { zonaId: string; nombre: string } | null };
+/** La carga con los puntos y la ciudad de entrega que tiene el servidor (solo los recibe su dueño). */
+type MiCarga = {
+  carga: CargaPublicada;
+  puntoRecoger: Punto;
+  puntoEntregar: Punto;
+  zonaEntregaId: string | null;
+};
 /** Lo que puede cargar el camión más grande que se registra (el mismo tope del servidor). */
 const PESO_MAXIMO_KG = 60_000;
 
@@ -89,7 +96,11 @@ export function PantallaPublicar() {
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
   // La carga de la que salen los datos: con ella se sabe la hora de su ciudad de recogida.
-  const [previa, setPrevia] = useState<{ carga: CargaPublicada; valores: Borrador } | null>(null);
+  const [previa, setPrevia] = useState<{
+    carga: CargaPublicada;
+    valores: Borrador;
+    zonaEntregaId: string | null;
+  } | null>(null);
   const zona = previa?.carga.zonaId ?? params.zona ?? '';
   const nombreCiudad = ciudad?.nombre ?? previa?.carga.ciudad ?? '';
   // Cuántos camiones hay en la ciudad («Les llega a los 3 camiones de El Vigía»).
@@ -116,17 +127,17 @@ export function PantallaPublicar() {
   // Si no se pudieron traer sus datos, tocar el botón los pide otra vez.
   const [intento, setIntento] = useState(0);
   const { cargarBase } = borrador;
-  const cuenta = usuario?.id;
   useEffect(() => {
     if (!deCarga) return;
     let vivo = true;
     void (async () => {
       try {
-        const { carga: g } = await api.pedir<{ carga: CargaPublicada }>(
-          'GET',
-          `/datos/camiones/cargas/${deCarga}`,
-        );
-        const puntos = await puntosRecordados(almacenTelefono, cuenta, deCarga, g);
+        const {
+          carga: g,
+          puntoRecoger,
+          puntoEntregar,
+          zonaEntregaId,
+        } = await api.pedir<MiCarga>('GET', `/datos/camiones/cargas/${deCarga}`);
         if (!vivo) return;
         const valores: Borrador = {
           queLleva: g.queLleva,
@@ -134,10 +145,11 @@ export function PantallaPublicar() {
           recoger: g.recoger,
           entregar: g.entregar,
           dia: g.dia,
-          ...puntos,
+          puntoRecoger,
+          puntoEntregar,
         };
         setError('');
-        setPrevia({ carga: g, valores });
+        setPrevia({ carga: g, valores, zonaEntregaId });
         cargarBase(valores);
       } catch (e) {
         if (vivo) setError(e instanceof ErrorApi ? e.message : textosCamiones(idioma).sinRed);
@@ -146,7 +158,7 @@ export function PantallaPublicar() {
     return () => {
       vivo = false;
     };
-  }, [api, cargarBase, cuenta, deCarga, idioma, intento]);
+  }, [api, cargarBase, deCarga, idioma, intento]);
 
   // Un borrador guardado antes de que existiera esta casilla no la trae.
   const peso = b.peso ?? '';
@@ -189,6 +201,10 @@ export function PantallaPublicar() {
     setEnviando(true);
     setError('');
     try {
+      const lugares = lugaresAlGuardar(
+        b,
+        previa && { ...previa.valores, zonaEntregaId: previa.zonaEntregaId },
+      );
       const datos = {
         zonaId: zona,
         queLleva: b.queLleva.trim(),
@@ -196,23 +212,18 @@ export function PantallaPublicar() {
         recoger: b.recoger.trim(),
         entregar: b.entregar.trim(),
         dia: b.dia,
-        ...(b.puntoRecoger
-          ? { recogerLat: b.puntoRecoger.lat, recogerLng: b.puntoRecoger.lng }
+        ...(lugares.puntoRecoger
+          ? { recogerLat: lugares.puntoRecoger.lat, recogerLng: lugares.puntoRecoger.lng }
           : {}),
-        ...(b.puntoEntregar
-          ? { entregarLat: b.puntoEntregar.lat, entregarLng: b.puntoEntregar.lng }
+        ...(lugares.puntoEntregar
+          ? { entregarLat: lugares.puntoEntregar.lat, entregarLng: lugares.puntoEntregar.lng }
           : {}),
+        ...(lugares.zonaEntregaId ? { zonaEntregaId: lugares.zonaEntregaId } : {}),
         ...(params.camion ? { camionId: params.camion } : {}),
       };
       const r = editando
         ? await api.pedir<Publicada>('PUT', `/datos/camiones/cargas/${editando}`, datos)
         : await api.pedir<Publicada>('POST', '/datos/camiones/cargas', datos);
-      await recordarPuntos(almacenTelefono, cuenta, r.id, {
-        recoger: datos.recoger,
-        entregar: datos.entregar,
-        puntoRecoger: b.puntoRecoger,
-        puntoEntregar: b.puntoEntregar,
-      });
       await borrador.limpiar();
       const destino = {
         pathname: '/haul/[id]',

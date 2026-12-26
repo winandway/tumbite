@@ -1,15 +1,9 @@
-import {
-  type AcuerdoDeCamion,
-  type Almacen,
-  type CargaPublicada,
-  esDia,
-  llaveBorrador,
-} from '@tumbite/compartido';
+import { type AcuerdoDeCamion, type CargaPublicada, esDia } from '@tumbite/compartido';
 
 /**
  * C-CAMIONES-CLASIFICADOS (26 dic 2026) — Venezuela, visible desde cualquier país. Las decisiones de
- * las pantallas de Camiones del cliente, sin React: el día en la hora de la ciudad, a qué chat lleva un
- * acuerdo propuesto y los puntos del mapa de una carga que se va a cambiar.
+ * las pantallas de Camiones del cliente, sin React: el día en la hora de la ciudad, los puntos del mapa
+ * de una carga que se cambia y qué sale en «Tus cargas».
  */
 
 /** El día de hoy («AAAA-MM-DD») en la hora de una ciudad. `null` si no se sabe su zona horaria. */
@@ -42,91 +36,31 @@ export function diaVale(dia: string, zonaHoraria: string | null | undefined, aho
   return !hoy || dia >= hoy;
 }
 
-type DeQuien = { conductorId: string; camion: { nombre: string; conductor: string } };
-
-/**
- * De qué conductor es un acuerdo propuesto. El acuerdo no trae su id: se reconoce por el nombre y el
- * camión entre los que contestaron (o el que él avisó) y, en un empate, por el precio. Si no queda uno
- * solo, `null`: nunca se abre el chat de otro.
- */
-export function conductorDelAcuerdo(
-  a: Pick<AcuerdoDeCamion, 'conductor' | 'camion' | 'precio'>,
-  respuestas: readonly (DeQuien & { precio: number })[],
-  avisado: DeQuien | null,
-): string | null {
-  const suyo = (x: DeQuien) => x.camion.conductor === a.conductor && x.camion.nombre === a.camion;
-  const solo = (lista: readonly DeQuien[]) => {
-    const ids = new Set(lista.map((x) => x.conductorId));
-    return ids.size === 1 ? ([...ids][0] ?? null) : null;
-  };
-  const posibles = [...respuestas.filter(suyo), ...(avisado && suyo(avisado) ? [avisado] : [])];
-  return solo(posibles) ?? solo(respuestas.filter((x) => suyo(x) && x.precio === a.precio)) ?? null;
-}
-
 export type Punto = { lat: number; lng: number } | null;
-type Lugares = { recoger: string; entregar: string };
-type ConPuntos = Lugares & { puntoRecoger: Punto; puntoEntregar: Punto };
-const CARGAS_RECORDADAS = 10;
-
-function leerPuntos(guardado: string | null): Map<string, ConPuntos> {
-  try {
-    const x = JSON.parse(guardado ?? '{}') as unknown;
-    return new Map(Object.entries(x && typeof x === 'object' ? (x as object) : {}));
-  } catch {
-    return new Map();
-  }
-}
-
-/** Lo guardado más los puntos de esta carga (solo las últimas diez). */
-export function conPuntos(guardado: string | null, id: string, d: ConPuntos): string {
-  const m = leerPuntos(guardado);
-  m.delete(id);
-  m.set(id, {
-    recoger: d.recoger,
-    entregar: d.entregar,
-    puntoRecoger: d.puntoRecoger,
-    puntoEntregar: d.puntoEntregar,
-  });
-  return JSON.stringify(Object.fromEntries([...m].slice(-CARGAS_RECORDADAS)));
-}
-
-/** Los puntos del mapa de esa carga, cada uno solo si su dirección sigue siendo la misma. */
-export function puntosDe(guardado: string | null, id: string, l: Lugares) {
-  const p = leerPuntos(guardado).get(id);
-  return {
-    puntoRecoger: p && p.recoger === l.recoger ? p.puntoRecoger : null,
-    puntoEntregar: p && p.entregar === l.entregar ? p.puntoEntregar : null,
-  };
-}
-
-const llavePuntos = (cuenta: string | undefined) => llaveBorrador('camiones-puntos', cuenta);
+type Lugares = { recoger: string; entregar: string; puntoRecoger: Punto; puntoEntregar: Punto };
 
 /**
- * El servidor no devuelve los puntos de una carga y al cambiarla los borraría: el teléfono que la
- * publicó los recuerda. Van con los borradores de la cuenta, que se borran al cerrar sesión.
+ * Los puntos del mapa y la ciudad de entrega que se mandan al guardar. `previa` es la carga como la
+ * tiene el servidor: con la misma dirección, su punto sigue valiendo (aunque la haya borrado y vuelto a
+ * escribir). La ciudad de entrega solo va si el destino no cambió: con otro, sería la de antes.
  */
-export async function recordarPuntos(
-  almacen: Almacen,
-  cuenta: string | undefined,
-  id: string,
-  d: ConPuntos,
+export function lugaresAlGuardar(
+  b: Lugares,
+  previa: (Lugares & { zonaEntregaId: string | null }) | null,
 ) {
-  try {
-    const llave = llavePuntos(cuenta);
-    await almacen.guardar(llave, conPuntos(await almacen.leer(llave), id, d));
-  } catch (e) {
-    console.warn('camiones: no se pudieron recordar los puntos', e);
-  }
-}
-
-export async function puntosRecordados(
-  almacen: Almacen,
-  cuenta: string | undefined,
-  id: string,
-  l: Lugares,
-) {
-  const guardado = await Promise.resolve(almacen.leer(llavePuntos(cuenta))).catch(() => null);
-  return puntosDe(guardado, id, l);
+  const misma = (x: string, y: string | undefined) => x.trim() === y?.trim();
+  const mismoPunto = (x: Punto, y: Punto) => x?.lat === y?.lat && x?.lng === y?.lng;
+  const mismoDestino = misma(b.entregar, previa?.entregar);
+  const puntoEntregar = b.puntoEntregar ?? (mismoDestino && previa ? previa.puntoEntregar : null);
+  return {
+    puntoRecoger:
+      b.puntoRecoger ?? (previa && misma(b.recoger, previa.recoger) ? previa.puntoRecoger : null),
+    puntoEntregar,
+    zonaEntregaId:
+      previa && mismoDestino && mismoPunto(puntoEntregar, previa.puntoEntregar)
+        ? previa.zonaEntregaId
+        : null,
+  };
 }
 
 const DIA_MS = 86_400_000;

@@ -1,0 +1,226 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { createElement, type ReactNode, useEffect } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AcuerdoDeCamion, CargaPublicada } from '@tumbite/compartido';
+
+/**
+ * C-CAMIONES-CLASIFICADOS (26 dic 2026) — Venezuela, visible desde cualquier país. Las pantallas de
+ * verdad del cliente con lo que manda el servidor: de quién es el acuerdo que lo espera, los puntos del
+ * mapa al cambiar una carga y los días contados en la hora de la ciudad de recogida.
+ */
+type P = Record<string, unknown> & { children?: ReactNode };
+const { pedir, ir, params } = vi.hoisted(() => ({
+  pedir: vi.fn(),
+  ir: { push: vi.fn(), replace: vi.fn(), dismissTo: vi.fn() },
+  params: { valor: {} as Record<string, string> },
+}));
+vi.mock('expo-router', () => ({ router: ir, useLocalSearchParams: () => params.valor }));
+vi.mock('react-native', () => {
+  const caja = (p: P) => createElement('div', { 'data-testid': p.testID }, p.children);
+  return {
+    View: caja,
+    Image: () => null,
+    Pressable: (p: P) =>
+      createElement(
+        'button',
+        { 'data-testid': p.testID, disabled: p.disabled === true, onClick: p.onPress },
+        p.children,
+      ),
+  };
+});
+vi.mock('@tumbite/movil', () => {
+  const api = { pedir };
+  const usuario = { id: 'u1' };
+  const casilla = (cambio: string) => (p: P) =>
+    createElement('input', {
+      'data-testid': p.testID,
+      value: (p.value ?? p.valor) as string,
+      onChange: (x: { target: { value: string } }) =>
+        (p[cambio] as (v: string) => void)(x.target.value),
+    });
+  return {
+    COLOR: {},
+    LETRA: {},
+    RADIO: {},
+    Text: (p: P) => createElement('span', { 'data-testid': p.testID }, p.children),
+    Icono: () => null,
+    BarraQueLate: () => null,
+    Boton: (p: P) =>
+      createElement('button', { 'data-testid': p.testID, onClick: p.alTocar }, p.texto as string),
+    Campo: casilla('onChangeText'),
+    CampoDireccion: casilla('cambiar'),
+    CampoFecha: casilla('cambiar'),
+    alSalirTelefono: () => () => undefined,
+    almacenTelefono: { leer: async () => null, guardar: async () => {}, borrar: async () => {} },
+    useFotoPrivada: () => null,
+    useSesion: () => ({ api, idioma: 'es', usuario }),
+    useSondeo: (leer: () => unknown) =>
+      useEffect(() => {
+        void leer();
+      }, [leer]),
+  };
+});
+vi.mock('../inicio/HojaAbajo', () => ({ HojaAbajo: () => null }));
+vi.mock('./Armazon', () => ({
+  PantallaDeCamiones: (p: P) => createElement('main', null, p.children, p.pie as ReactNode),
+  Caja: (p: P) => createElement('div', { 'data-testid': p.testID }, p.children),
+  EstadoDeCarga: () => null,
+  volverDeCamiones: vi.fn(),
+}));
+import { PantallaCarga } from './PantallaCarga';
+import { PantallaPublicar } from './PantallaPublicar';
+import { type ContratoVivo, PantallaFlete, TarjetaViva } from './TarjetaViva';
+
+const CARGA: CargaPublicada = {
+  id: 'g1',
+  queLleva: 'Una sala',
+  recoger: 'Centro, El Vigía',
+  entregar: 'Centro, Valencia',
+  dia: '2099-12-28',
+  estado: 'abierta',
+  ciudad: 'El Vigía',
+  zonaId: 'z1',
+  camionId: null,
+  avisados: 2,
+  creadaEn: '2026-12-26 10:00:00',
+  zonaHoraria: 'America/Caracas',
+};
+const ACUERDO: AcuerdoDeCamion = {
+  id: 'a1',
+  cargaId: 'g1',
+  estado: 'propuesto',
+  queLleva: 'Una sala',
+  recoger: 'A',
+  entregar: 'B',
+  dia: '2026-12-28',
+  zonaHoraria: 'America/Caracas',
+  precio: 18_000,
+  moneda: 'USD',
+  adelanto: 0,
+  paso: null,
+  pasos: {},
+  pagoAvisado: false,
+  fotoRecogida: '',
+  conductor: 'Luis',
+  cliente: 'Ana',
+  camion: 'Camión cava',
+};
+const DETALLE = {
+  carga: CARGA,
+  respuestas: [],
+  avisado: null,
+  acuerdo: null as AcuerdoDeCamion | null,
+  acuerdoPorAceptar: null as object | null,
+  puntoRecoger: { lat: 8.6, lng: -71.6 },
+  puntoEntregar: null as object | null,
+  zonaEntregaId: 'valencia' as string | null,
+};
+const servir = (detalle: object) =>
+  pedir.mockImplementation(async (metodo: string, ruta: string) =>
+    metodo !== 'GET'
+      ? { id: 'g1', ciudadCorregida: null }
+      : ruta === '/datos/camiones/ciudades'
+        ? { ciudades: [] }
+        : ruta.startsWith('/datos/camiones?')
+          ? { camiones: [] }
+          : detalle,
+  );
+beforeEach(() => {
+  params.valor = { id: 'g1' };
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.clearAllMocks();
+});
+
+describe('el acuerdo que espera al cliente lo dice el servidor', () => {
+  it('abre el chat de ese conductor aunque otro tenga un acuerdo más nuevo con un cambio pedido', async () => {
+    servir({
+      ...DETALLE,
+      acuerdo: { ...ACUERDO, conductor: 'Pedro', estado: 'cambio_pedido', precio: 21_000 },
+      acuerdoPorAceptar: {
+        conductorId: 'c1',
+        conductor: 'Luis',
+        camion: 'Camión cava',
+        precio: 18_000,
+      },
+    });
+    render(createElement(PantallaCarga));
+    const tarjeta = await screen.findByTestId('camiones-acuerdo-espera');
+    expect(tarjeta.textContent).toContain('Luis te mandó el acuerdo');
+    expect(tarjeta.textContent).toContain('Camión cava · $180.00');
+    fireEvent.click(tarjeta);
+    expect(ir.push).toHaveBeenCalledWith({
+      pathname: '/haul/chat',
+      params: { carga: 'g1', conductor: 'c1', nombre: 'Luis', camion: 'Camión cava' },
+    });
+  });
+
+  it('si el servidor dice que ninguno lo espera, no sale, aunque haya uno propuesto', async () => {
+    servir({ ...DETALLE, acuerdo: ACUERDO });
+    render(createElement(PantallaCarga));
+    await screen.findByTestId('camiones-carga-resumen');
+    expect(screen.queryByTestId('camiones-acuerdo-espera')).toBeNull();
+  });
+});
+
+describe('al cambiar una carga, los puntos y la ciudad de entrega salen del servidor', () => {
+  const guardar = async (cambios: Record<string, string>) => {
+    params.valor = { cambiar: 'g1' };
+    render(createElement(PantallaPublicar));
+    await waitFor(() =>
+      expect((screen.getByTestId('camiones-que-llevas') as HTMLInputElement).value).toBe(
+        'Una sala',
+      ),
+    );
+    for (const [casilla, value] of Object.entries(cambios))
+      fireEvent.change(screen.getByTestId(casilla), { target: { value } });
+    fireEvent.click(screen.getByTestId('camiones-enviar-carga'));
+    await waitFor(() => expect(ir.dismissTo).toHaveBeenCalled());
+    const llamada = pedir.mock.calls.find(([metodo]) => metodo === 'PUT');
+    expect(llamada?.[1]).toBe('/datos/camiones/cargas/g1');
+    return llamada?.[2] as Record<string, unknown>;
+  };
+
+  it('en un teléfono que no la publicó no se pierden', async () => {
+    servir(DETALLE);
+    const datos = await guardar({ 'camiones-que-llevas': 'Una sala y una nevera' });
+    expect(datos).toMatchObject({ recogerLat: 8.6, recogerLng: -71.6, zonaEntregaId: 'valencia' });
+    expect(datos).not.toHaveProperty('entregarLat');
+  });
+
+  it('con otro destino no viajan ni el punto ni la ciudad de antes', async () => {
+    servir({ ...DETALLE, puntoEntregar: { lat: 10.2, lng: -68 } });
+    const datos = await guardar({ 'camiones-entregar': 'Barquisimeto' });
+    expect(datos).toMatchObject({ entregar: 'Barquisimeto', recogerLat: 8.6 });
+    expect(datos).not.toHaveProperty('entregarLat');
+    expect(datos).not.toHaveProperty('zonaEntregaId');
+  });
+});
+
+describe('los días que faltan se cuentan en la hora de la ciudad de recogida', () => {
+  const contrato: ContratoVivo = {
+    ...ACUERDO,
+    estado: 'aceptado',
+    paso: 'contratado',
+    // Kiritimati va catorce horas adelante de UTC: ningún teléfono de prueba está en ese día.
+    zonaHoraria: 'Pacific/Kiritimati',
+    conductorId: 'c1',
+    pagoMovil: null,
+    calificado: false,
+  };
+  it.each([
+    ['la tarjeta del inicio', () => createElement(TarjetaViva, { contrato, idioma: 'es' })],
+    [
+      '«Tu camión»',
+      () => createElement(PantallaFlete, { contrato, idioma: 'es', alCambiar: () => undefined }),
+    ],
+  ])('%s', (_, pintar) => {
+    // En UTC y en América es 26; allá ya es 27: falta un día, no dos.
+    vi.useFakeTimers({ now: new Date('2026-12-26T12:00:00Z') });
+    render(pintar());
+    expect(screen.getByTestId('camiones-dias').textContent).toContain('Falta 1 día para el viaje');
+  });
+});
