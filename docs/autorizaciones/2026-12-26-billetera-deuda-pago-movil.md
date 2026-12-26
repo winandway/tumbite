@@ -11,6 +11,8 @@ Commit: (los de la rama fase-deuda-anterior-pago-movil-26dic que tocan `apps/ser
 
 Aplica a Venezuela y Perú, y a todo país con pago a celular (Pago Móvil, Yape, Plin). En `apps/servidor/src/rutas/viajes.ts`, el cierre del viaje ya no suma la cancelación anterior del pasajero cuando el viaje se paga a celular. La deuda no se marca cobrada, no entra al total, no se le descuenta al conductor y Divoox no la anota como recuperada. Sigue pendiente y se cobra del Saldo Divoox del pasajero o en su próximo viaje en efectivo.
 
+Lo mismo en un viaje pagado entero con Saldo Divoox: ahí el conductor no cobra nada en la mano y no puede confirmar ni reportar un pago, así que la deuda tampoco se le suma. Lo pidió el tesorero.
+
 En efectivo no cambia nada. La app del pasajero (`apps/cliente/src/viajes/textos.ts`) y la guía pública de cancelación dicen ahora que el cargo pendiente se suma si paga en efectivo.
 
 No se toca ningún saldo ni se devuelve nada. La rama va encima de la de tarjeta (C-DEUDA-TARJETA-NO-DESCUENTA), porque cambia la misma regla.
@@ -34,3 +36,9 @@ La app del pasajero cambia un texto: necesita su compilación del día para que 
 Se revierten los commits de la rama y se publica por el tren. No hay tablas ni datos que deshacer.
 
 ## Respuesta del dueño
+
+Contesta: tesorero
+Qué gana: Por pago móvil, al conductor ya no se le descuenta una deuda que no confirmó haber recibido.
+Qué puede romper: Divoox tarda más en recuperar deudas de quien no paga en efectivo. Hoy es muy poco lo pendiente de pasajeros que viajan y nunca pagan en efectivo.
+¿Puede esperar a la 1.0?: No. Es dinero de conductores en producción y puede volver a pasar hoy.
+Decisión del tesorero: CUADRA (26 dic, sobre 40037c0d11b). Aprobado. Corrió las pruebas del pago móvil y del pago dividido, quince de quince en verde, y las lecturas de producción; el resto lo leyó. Pidió cerrar también el viaje pagado entero con Saldo Divoox, que se agregó después en esta rama y él todavía no ha visto. Devolver lo ya descontado es decisión de Richard. Su respuesta la transcribió el autor porque el tesorero solo mira y no escribe archivos.
