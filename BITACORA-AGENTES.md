@@ -1,3 +1,4 @@
+2026-12-25 · revisor-calidad · revisé C-FIADO-RECIBO (caso C-6, a1b0eddbcb3) y contesté como dueño de web (puede esperar) · falló: DEVUELTO, un fiado se pierde con segunda firma pendiente o con la misma clave, recibo vigente que sale anulado y 4 pruebas del repo en rojo; sin firma de web
 2026-12-26 · desarrollador · construí C-FIADO-RECIBO (caso C-6): recibo de cada carga, «Abono», «Fiado», deuda con pagos y anulaciones, servidor y panel · ok, 28 y 8 pruebas, siete reglas vistas en rojo, prueba en navegador con el servidor local en español e inglés y doce capturas de la ayuda interna subidas a pruebas; falta revisor, firma de Gerencia y papel de web
 2026-12-25 · revisor-calidad · revisé C-CARGA-A-LA-VISTA (caso C-6) · ok, APROBADO con observaciones; falta verify en la nube · 51563865ea9
 2026-12-25 · jefe-operaciones · contesté como dueño de superadmin-pantallas el cambio de «Saldo de conductores» (C-6): no puede esperar, con condiciones · ok · sin commit
