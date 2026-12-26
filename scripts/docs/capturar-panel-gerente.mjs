@@ -9,7 +9,9 @@ import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-const [base, salida] = process.argv.slice(2);
+// Con «vehiculo-sin-fotos» de tercer argumento toma SOLO la lista «Vehículo sin fotos» de «Mi equipo»
+// (C-VEHICULO-SIN-FOTOS): las demás capturas no cambian.
+const [base, salida, solo] = process.argv.slice(2);
 if (!base || !salida) {
   console.error('Uso: node scripts/docs/capturar-panel-gerente.mjs <url> <carpeta>');
   process.exit(2);
@@ -42,6 +44,28 @@ const persona = (id, nombre, extra) => ({
   vehiculo: null,
   ...extra,
 });
+
+/** C-VEHICULO-SIN-FOTOS: dos conductores de ejemplo con el vehículo guardado y sin su foto. */
+function sinFotos(en) {
+  const hace = (h) =>
+    new Date(Date.now() - h * 3_600_000).toISOString().slice(0, 19).replace('T', ' ');
+  const fila = (n, nombre, tipo, horas) => ({
+    conductorId: `ejemplo-${n}`,
+    nombre,
+    telefono: en ? `+1248555010${n}` : `+58414555010${n}`,
+    zonaId: 'XX-EJEMPLO',
+    ciudad: en ? 'North Zone' : 'Zona Norte',
+    tipo,
+    desde: hace(horas),
+    identidad: 'aprobado',
+    conApp: n === 1,
+    ultimoMensajeEn: null,
+  });
+  return [
+    fila(1, en ? 'Daniel Sample' : 'Daniel Ejemplo', 'moto', 70),
+    fila(2, en ? 'Laura Sample' : 'Laura Ejemplo', 'carro', 30),
+  ];
+}
 
 function datos(en) {
   const tel = (n) => (en ? `+1248555${String(1000 + n)}` : `+58414555${String(1000 + n)}`);
@@ -221,16 +245,42 @@ for (const idioma of ['es', 'en']) {
       if (u.pathname === '/datos/agent/team') return json(d.team);
       if (u.pathname === '/datos/agent/team/disconnections') return json({ eventos: [] });
       if (u.pathname === '/datos/agent/team/stuck') return json({ cuentas: [] });
+      if (u.pathname === '/datos/agent/team/no-photos')
+        return json({ conductores: solo === 'vehiculo-sin-fotos' ? sinFotos(en) : [] });
       if (u.pathname === '/datos/agent/cities') return json({ ciudades: [] });
       if (u.pathname === '/datos/agent/withdrawals') return json({ retiros: [] });
       if (u.pathname.endsWith('/verification')) return json(d.verif);
       if (u.pathname === '/datos/agent/login/phone')
         return json({ paso: 'codigo', canal: 'whatsapp', pidePin: true });
       if (u.pathname === '/datos/agent/drivers/register') return json(d.alta, 201);
+      // Lo que el panel pide hoy además de lo de arriba: vacío, con la forma que espera.
+      if (u.pathname === '/datos/agent/zone-tasks')
+        return json({
+          zona: null,
+          plazoHoras: 24,
+          tareas: [],
+          reporte: null,
+          contactoPanico: null,
+          miNumeroFinal: '',
+        });
+      if (u.pathname === '/datos/agent/panic/alerts')
+        return json({
+          tienePermiso: false,
+          activo: false,
+          correo: null,
+          celular: false,
+          zonaCubierta: true,
+          equipo: [],
+          panicos: null,
+        });
+      if (u.pathname === '/datos/agent/recharges') return json({ pendientes: [], atendidas: [] });
+      if (u.pathname === '/datos/agent/oferta')
+        return json({ esperando: [], avisos24h: 0, conectados24h: 0, resumen: null });
       return json({});
     },
   );
   const foto = async (nombre, completa = false) => {
+    if (solo) return;
     await pagina.waitForTimeout(400);
     await pagina.screenshot({ path: join(salida, `${nombre}-${idioma}.png`), fullPage: completa });
     console.log(`listo: ${nombre}-${idioma}.png`);
@@ -265,6 +315,16 @@ for (const idioma of ['es', 'en']) {
   // 4. «Mi equipo».
   await pagina.getByTestId('gerente-ver-equipo').click();
   await pagina.getByTestId('gerente-equipo').waitFor();
+  if (solo === 'vehiculo-sin-fotos') {
+    const lista = pagina.getByTestId('vehiculos-sin-fotos');
+    await lista.getByTestId('vehiculo-sin-fotos').first().waitFor();
+    await lista.scrollIntoViewIfNeeded();
+    await pagina.waitForTimeout(400);
+    await lista.screenshot({ path: join(salida, `gerente-vehiculo-sin-fotos-${idioma}.png`) });
+    console.log(`listo: gerente-vehiculo-sin-fotos-${idioma}.png`);
+    await ctx.close();
+    continue;
+  }
   await foto('gerente-mi-equipo');
   await foto('gerente-mi-equipo-completo', true);
   // 4b. La verificación de una persona (C-GERENTE-COMPLETA-VERIFICACION).

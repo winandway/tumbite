@@ -1,3 +1,4 @@
+2026-12-26 · jefe-operaciones · contesté como dueño de despacho el papel de C-VEHICULO-SIN-FOTOS (no puede esperar; entra con tres arreglos y sin encender ciudades) · ok · sin commit
 2026-12-26 · revisor-calidad · tercera pasada de C-FIADO-RECIBO: APROBADO y firmé como dueño de web (66bb96e7d01); 153 pruebas dirigidas, tsc y eslint en verde, prueba del control dual en rojo sin el arreglo; falta firma de Gerencia en billetera y verify en la nube · ok · 15df21690eb
 2026-12-25 · revisor-calidad · segunda pasada de C-FIADO-RECIBO (66bb96e7d01): los hallazgos 1 a 7 quedaron corregidos; el arreglo del 1 abre solicitudes dobles en otros movimientos de dinero · falló: DEVUELTO, sin firma de web; 430 y 233 pruebas dirigidas en verde
 2026-12-25 · revisor-calidad · revisé C-FIADO-RECIBO (caso C-6, a1b0eddbcb3) y contesté como dueño de web (puede esperar) · falló: DEVUELTO, un fiado se pierde con segunda firma pendiente o con la misma clave, recibo vigente que sale anulado y 4 pruebas del repo en rojo; sin firma de web
@@ -491,3 +492,4 @@
   2026-12-26 · desarrollador · C-CARRO-EEUU: compuerta de país para Carro en Estados Unidos (nace cerrada), tarifa de mercado y formulario con la zona existente; prueba en rojo · ok
   2026-12-26 · revisor de calidad · C-ZONA-IDIOMA y C-CARRO-EEUU: APROBADO (sin verify completo ni e2e) · ok · 8f207b3ff42
   2026-12-26 · desarrollador · C-CARRO-EEUU: nota del revisor cerrada, una ciudad automática de Estados Unidos no hereda pasajeros (prueba en rojo); tarifa propia y casilla bloqueada al traer la zona · ok
+  2026-12-26 · desarrollador · C-VEHICULO-SIN-FOTOS (todos los países): lista «Vehículo sin fotos» en operaciones y en el panel del Gerente, motivo propio en Cuentas trabadas, Driver lleva directo a las fotos y recordatorio por ciudad con interruptor que nace apagado; pruebas vistas en rojo · ok

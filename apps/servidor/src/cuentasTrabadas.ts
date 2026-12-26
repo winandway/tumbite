@@ -10,6 +10,7 @@ import {
   HORAS_VIAJE_TRABADO,
   MINUTOS_ESPERA_TRABADA,
   MOTIVOS_TRABADA,
+  MOTIVOS_TRABADA_SIN_PODER_TRABAJAR,
   MOTIVO_TRABADA,
   type MotivoTrabada,
 } from '@tumbite/compartido';
@@ -21,8 +22,53 @@ import {
 } from './trabadasAuto';
 import { rachaSinRespuesta } from './ofertasSinRespuesta';
 import { leerAjustesTrabadas } from './trabadasAjustes';
+import { trabadosPorVehiculoSinFotos } from './vehiculoSinFotos';
+
+/** Los motivos que no pasan por la regla de «puede trabajar» (el viaje a medias y quien aún no puede). */
+const sinRegla = (m: MotivoTrabada) =>
+  m === 'viaje_trabado' || MOTIVOS_TRABADA_SIN_PODER_TRABAJAR.includes(m);
 
 export { OFERTAS_SIN_RESPUESTA_SEGUIDAS, desconectarSinRespuesta } from './ofertasSinRespuesta';
+
+/** C-VEHICULO-SIN-FOTOS: a cuántos casos NUEVOS se les pasa la regla cara de «puede trabajar» por vuelta. */
+export const LOTE_SIN_FOTOS_NUEVOS = 30;
+
+type SinFotos = Awaited<ReturnType<typeof trabadosPorVehiculoSinFotos>>;
+
+/**
+ * C-VEHICULO-SIN-FOTOS: de los que tienen el vehículo sin fotos, los que de verdad no pueden trabajar.
+ * `aptos` (cuando se mira a uno, o en una prueba) ya dice quién puede. Si no: los que ya están en la
+ * lista por este motivo siguen (salen solos al subir la foto o al terminar un viaje), y a los nuevos
+ * se les pasa la regla única, `LOTE_SIN_FOTOS_NUEVOS` por vuelta.
+ */
+async function sinFotosQueNoPueden(
+  db: D1Database,
+  candidatos: SinFotos,
+  aptos?: readonly string[],
+): Promise<SinFotos> {
+  if (!candidatos.length) return candidatos;
+  if (aptos) return candidatos.filter((c) => !aptos.includes(c.conductorId));
+  const { results } = await db
+    .prepare(
+      "SELECT DISTINCT conductor_id AS id FROM cuentas_trabadas WHERE resuelta_en IS NULL AND motivo = 'vehiculo_sin_fotos' LIMIT 3000",
+    )
+    .all<{ id: string }>();
+  const ya = new Set(results.map((f) => f.id));
+  const nuevos = candidatos
+    .filter((c) => !ya.has(c.conductorId))
+    .sort((x, y) => x.desde.localeCompare(y.desde))
+    .slice(0, LOTE_SIN_FOTOS_NUEVOS);
+  const veredictos = await veredictosTrabajo(
+    db,
+    nuevos.map((c) => c.conductorId),
+  );
+  const entran = new Set(
+    nuevos
+      .filter((c) => !veredictos.get(c.conductorId)?.servicios.length)
+      .map((c) => c.conductorId),
+  );
+  return candidatos.filter((c) => ya.has(c.conductorId) || entran.has(c.conductorId));
+}
 
 /**
  * C-CUENTAS-TRABADAS (8 dic 2026, emergencia de Richard con Fabián, conductor de Carro en Guayana) —
@@ -83,6 +129,8 @@ export async function detectarTrabadas(
   db: D1Database,
   aptosDados?: readonly string[],
   ahora: Date = new Date(),
+  /** Mirar el vehículo sin fotos de UN conductor (el botón «Volver a revisar»). */
+  soloConductor?: string,
 ): Promise<Trabada[]> {
   // C-RELOJ-LIVIANO (15 dic 2026, base saturada): la regla única de «puede trabajar» es lo caro (unas
   // 300 filas por conductor en producción, 137.000 por vuelta con 458 aprobados). Primero se miran los
@@ -113,6 +161,24 @@ export async function detectarTrabadas(
       zonaId: v.zona,
       desde: v.desde,
       referencia: v.ref,
+    });
+  // C-VEHICULO-SIN-FOTOS: guardó su vehículo hace más de un día y no subió la foto del frente. No
+  // «puede trabajar» (por eso no sale de la regla única): tiene su consulta propia. Con `aptosDados`
+  // (un solo conductor, o una prueba) se mira solo a esos.
+  // Quien SÍ puede trabajar no recibe este motivo (se le quitarían sus avisos de siempre): al que ya
+  // está en la lista por esto no se le repite la regla cara; al nuevo sí, con tope por vuelta (los que
+  // no caben entran en la hora siguiente).
+  const sinFotos = await sinFotosQueNoPueden(
+    db,
+    await trabadosPorVehiculoSinFotos(db, soloConductor),
+    aptosDados,
+  );
+  for (const v of sinFotos)
+    salida.push({
+      conductorId: v.conductorId,
+      motivo: 'vehiculo_sin_fotos',
+      zonaId: v.zonaId,
+      desde: v.desde,
     });
   for (let i = 0; i < aptos.length; i += 100) {
     const lote = aptos.slice(i, i + 100);
@@ -170,7 +236,7 @@ export async function detectarTrabadas(
   if (aptosDados) return salida;
   // Solo los que tienen algún motivo pasan por la regla única (el viaje trabado no la necesita).
   const conMotivo = [
-    ...new Set(salida.filter((t) => t.motivo !== 'viaje_trabado').map((t) => t.conductorId)),
+    ...new Set(salida.filter((t) => !sinRegla(t.motivo)).map((t) => t.conductorId)),
   ];
   // C-TRABADAS-POR-TANDAS (16 dic 2026, base saturada): la regla cara (unas 430 filas por conductor)
   // se pedía cada hora para todos los que tienen motivo, aunque ya estuvieran en la lista: unas 44.000
@@ -200,7 +266,7 @@ export async function detectarTrabadas(
       .filter(([, v]) => v.servicios.length)
       .map(([id]) => id),
   ]);
-  return salida.filter((t) => t.motivo === 'viaje_trabado' || pueden.has(t.conductorId));
+  return salida.filter((t) => sinRegla(t.motivo) || pueden.has(t.conductorId));
 }
 
 /** C-TRABADAS-POR-TANDAS: en cuántas horas se repasa entera la regla de los ya listados. */
@@ -272,15 +338,17 @@ export async function revisarCuentasTrabadas(
         t.referencia ?? null,
       )
       .run();
-  // Una alerta por conductor y día, solo por lo NUEVO.
+  // Una alerta por conductor y día, solo por lo NUEVO. C-VEHICULO-SIN-FOTOS: quien todavía no puede
+  // trabajar no dispara la alerta (son decenas a la vez y ya tienen su lista en el panel).
   const porAlertar: Trabada[] = [];
-  for (const id of new Set(nuevas.map((t) => t.conductorId))) {
+  const alertables = nuevas.filter((t) => !MOTIVOS_TRABADA_SIN_PODER_TRABAJAR.includes(t.motivo));
+  for (const id of new Set(alertables.map((t) => t.conductorId))) {
     const r = await db
       .prepare('INSERT OR IGNORE INTO cuentas_trabadas_alertas (conductor_id, dia) VALUES (?, ?)')
       .bind(id, dia())
       .run();
     if (Number(r.meta?.changes ?? 0))
-      porAlertar.push(...nuevas.filter((t) => t.conductorId === id));
+      porAlertar.push(...alertables.filter((t) => t.conductorId === id));
   }
   if (env && porAlertar.length) await alertar(env, db, porAlertar);
   return {
@@ -458,9 +526,9 @@ export async function revisarConductor(
   conductorId: string,
 ): Promise<MotivoTrabada[]> {
   const apto = (await veredictoTrabajo(db, conductorId)).servicios.length > 0;
-  const hoy = (await detectarTrabadas(db, apto ? [conductorId] : [])).filter(
-    (t) => t.conductorId === conductorId,
-  );
+  const hoy = (
+    await detectarTrabadas(db, apto ? [conductorId] : [], new Date(), conductorId)
+  ).filter((t) => t.conductorId === conductorId);
   const { results: abiertas } = await db
     .prepare(
       'SELECT id, motivo FROM cuentas_trabadas WHERE conductor_id = ? AND resuelta_en IS NULL',

@@ -23,6 +23,7 @@ import {
   faltaPapelesDeCarroceria,
   nombrePapelCarroceria,
   celularDeAmbulancia,
+  llaveBorrador,
   papelesDeCarroceria,
   pasoVigente,
   useBorrador,
@@ -30,7 +31,9 @@ import {
 } from '@tumbite/compartido';
 import {
   AvisoBorrador,
+  BarraDePasos,
   Boton,
+  BotonesDePasos,
   COLOR,
   Campo,
   FUENTE,
@@ -64,6 +67,7 @@ import {
   tipoDeOpcion,
   type OpcionVehiculo,
 } from './tiposVehiculo';
+import { type VehiculoDeFotos, faltaFotoFrente, lineaFaltaFoto } from './vehiculoSinFotoLogica';
 
 /**
  * C-AGREGA-TU-VEHICULO (27 nov 2026, orden de Richard, que lo vio en su Android: «no se entiende
@@ -165,6 +169,7 @@ const T = {
     falta: (l: string) => `Falta: ${l}`,
     foto_frente: 'foto del frente',
     foto_placa: 'foto de la placa',
+    faltaFrente: 'Falta la foto del frente.',
     terminar: 'Terminar',
     guardar: 'Guardar',
     guardado: (v: string) => `Tu ${v} quedó guardada y está en revisión.`,
@@ -246,6 +251,7 @@ const T = {
     falta: (l: string) => `Missing: ${l}`,
     foto_frente: 'front photo',
     foto_placa: 'plate photo',
+    faltaFrente: 'The front photo is missing.',
     terminar: 'Finish',
     guardar: 'Save',
     guardado: (v: string) => `Your ${v} is saved and under review.`,
@@ -288,6 +294,14 @@ const ICONO_TIPO = new Map<string, NombreIcono>([
   ['a_pie', 'walk-outline'],
 ]);
 
+/** Los borradores donde pudo quedar a medias el registro de un vehículo. */
+const BORRADORES = [
+  'driver-agregar-vehiculo',
+  'driver-agregar-vehiculo-carga',
+  'driver-agregar-vehiculo-motocarga',
+  'driver-agregar-vehiculo-motocarro',
+];
+
 const de = (m: Record<string, string>, k: string) => new Map(Object.entries(m)).get(k);
 
 export function AgregarVehiculo({
@@ -296,6 +310,7 @@ export function AgregarVehiculo({
   carroceriaInicial,
   motocargaInicial,
   motocarroInicial,
+  vehiculoInicial,
 }: {
   /**
    * Los servicios del conductor (comida, envios, moto, carro…). Los cinco tipos se ofrecen siempre;
@@ -316,17 +331,24 @@ export function AgregarVehiculo({
   motocargaInicial?: boolean;
   /** C-MOTOCARRO (13 dic 2026): lo mismo con «Motocarro» (desde «Agregar un servicio» de Motocarro). */
   motocarroInicial?: boolean;
+  /**
+   * C-VEHICULO-SIN-FOTOS (26 dic 2026): el vehículo ya guardado al que le faltan las fotos. Nace en el
+   * paso de fotos de ESE vehículo, con su propio borrador, y «Atrás» sale (sus datos ya están).
+   */
+  vehiculoInicial?: VehiculoDeFotos;
 }) {
   const { api, idioma, usuario } = useSesion();
   const t = idioma === 'en' ? T.en : T.es;
   const b = useBorrador({
-    formulario: carroceriaInicial
-      ? 'driver-agregar-vehiculo-carga'
-      : motocargaInicial
-        ? 'driver-agregar-vehiculo-motocarga'
-        : motocarroInicial
-          ? 'driver-agregar-vehiculo-motocarro'
-          : 'driver-agregar-vehiculo',
+    formulario: vehiculoInicial
+      ? `driver-agregar-vehiculo-fotos-${vehiculoInicial.id}`
+      : carroceriaInicial
+        ? 'driver-agregar-vehiculo-carga'
+        : motocargaInicial
+          ? 'driver-agregar-vehiculo-motocarga'
+          : motocarroInicial
+            ? 'driver-agregar-vehiculo-motocarro'
+            : 'driver-agregar-vehiculo',
     cuenta: usuario?.id,
     inicial: {
       paso: 'tipo',
@@ -347,6 +369,9 @@ export function AgregarVehiculo({
       carroceria: (carroceriaInicial ?? 'auto') as string,
       telefono: '',
       plazas: carroceriaInicial ? String(plazasPorDefecto(carroceriaInicial)) : '',
+      ...(vehiculoInicial
+        ? { paso: 'fotos', tipo: vehiculoInicial.tipo, vehiculoId: vehiculoInicial.id }
+        : {}),
     },
     almacen: almacenTelefono,
     alSalir: alSalirTelefono,
@@ -376,6 +401,7 @@ export function AgregarVehiculo({
     setVehiculos(lista.vehiculos);
     setPapeles(p);
     setCargado(true);
+    setError('');
     return lista.vehiculos;
   }, [api]);
   useEffect(() => {
@@ -394,18 +420,25 @@ export function AgregarVehiculo({
   const sinVehiculoEnFotos =
     cargado && v.paso === 'fotos' && !vehiculos.some((x) => x.id === v.vehiculoId);
   useEffect(() => {
-    if (sinVehiculoEnFotos) cambiar('paso', 'datos');
-  }, [sinVehiculoEnFotos, cambiar]);
+    if (!sinVehiculoEnFotos) return;
+    // C-VEHICULO-SIN-FOTOS: ese vehículo ya no está (lo retiró): no hay datos que mostrar aquí.
+    if (vehiculoInicial) alSalir();
+    else cambiar('paso', 'datos');
+  }, [sinVehiculoEnFotos, cambiar, vehiculoInicial, alSalir]);
 
   // C-MOTOCARGA y C-MOTOCARRO: la tarjeta elegida («motocarga» y «motocarro» se guardan como moto)
   // y el tipo que se guarda.
-  const opcion = v.tipo;
+  const guardado = vehiculos.find((x) => x.id === v.vehiculoId) ?? null;
+  // C-VEHICULO-SIN-FOTOS: abierto en sus fotos, manda lo que tiene guardado el servidor.
+  const previo = vehiculoInicial ? guardado : null;
+  const opcion = previo ? opcionDeVehiculo(previo) : v.tipo;
   const tipo = tipoDeOpcion(opcion);
   const conMotor = esMotorizado(tipo);
   const pasos: PasoVisible[] = [];
   const pais = papeles?.ciudad.pais ?? null;
   const placaNacional = Boolean(papeles?.perfil.placaNacional);
-  const carroceria: Carroceria = esCarroceria(v.carroceria) ? v.carroceria : 'auto';
+  const carroceriaPuesta = previo ? (previo.carroceria ?? 'auto') : v.carroceria;
+  const carroceria: Carroceria = esCarroceria(carroceriaPuesta) ? carroceriaPuesta : 'auto';
   // C-AMBULANCIA: el dueño de una ambulancia pone su celular y sube permiso sanitario y seguro.
   const esAmbulancia = tipo === 'carro' && carroceria === 'ambulancia';
   const anuncioCarga = anuncioVigente('conductores', diaDelAnuncio());
@@ -417,7 +450,8 @@ export function AgregarVehiculo({
         ? etiquetaCarroceria(carroceria, 'en')
         : etiquetaCarroceria(carroceria, idioma).toLowerCase()
       : (de(t.nombres, opcion) ?? t.nombres.moto ?? '');
-  const guardado = vehiculos.find((x) => x.id === v.vehiculoId) ?? null;
+  // C-VEHICULO-SIN-FOTOS: sin la foto del frente no se termina (sin ella no se puede conectar).
+  const sinFrente = faltaFotoFrente(guardado?.documentos ?? []);
   const delServicio: ServicioPasajeros = tipo === 'carro' ? 'carro' : 'moto';
   const porServicio = tipo === 'carro' ? POR_SERVICIO.carro : POR_SERVICIO.moto;
   const textosServicio = idioma === 'en' ? porServicio.en : porServicio.es;
@@ -560,17 +594,16 @@ export function AgregarVehiculo({
   }
 
   async function subir(clave: string, origen: 'camara' | 'archivos') {
-    if (!guardado) return;
+    // Si la lista no cargó (sin señal), el vehículo guardado igual se conoce por su id.
+    const id = guardado?.id ?? v.vehiculoId;
+    if (!id) return;
     setPorQue('');
     try {
       const foto = await fotoConOrigen(idioma, CAMARA, deArchivos, origen);
       if (!foto) return;
       setSubiendo(clave);
       const blob = await (await fetch(foto.uri)).blob();
-      await api.subirFoto(
-        blob,
-        `/datos/conductor/vehiculos/${guardado.id}/documentos?tipo=${clave}`,
-      );
+      await api.subirFoto(blob, `/datos/conductor/vehiculos/${id}/documentos?tipo=${clave}`);
       await cargar();
     } catch (x) {
       setPorQue(x instanceof ErrorApi ? x.message : String(x));
@@ -588,8 +621,20 @@ export function AgregarVehiculo({
     return masculino ? t.guardadoMasc(nombre) : t.guardado(nombre);
   }
 
+  /** Terminado desde sus fotos: se tira el borrador donde había quedado a medias ESE vehículo. */
+  async function limpiarBorradorDe(id: string) {
+    for (const f of BORRADORES) {
+      const llave = llaveBorrador(f, usuario?.id);
+      const texto = await almacenTelefono.leer(llave);
+      if (texto?.includes(`"vehiculoId":"${id}"`)) await almacenTelefono.borrar(llave);
+    }
+  }
+
   /** Al terminar: se guarda (bicicleta y a pie) y se envía a revisión. */
   async function terminar() {
+    if (conMotor && sinFrente) return setPorQue(t.faltaFrente);
+    // Ya aprobado (solo se le pidió la foto): no se vuelve a enviar a revisión.
+    if (guardado?.estado === 'aprobado') return alSalir();
     setTrabajando(true);
     setPorQue('');
     try {
@@ -604,6 +649,8 @@ export function AgregarVehiculo({
         return;
       }
       await b.limpiar();
+      if (vehiculoInicial)
+        await limpiarBorradorDe(id).catch((x: unknown) => console.warn('borrador', x));
       setHecho({ enviado: true, mensaje: mensajeGuardado() });
     } catch (x) {
       errorDelServidor(x);
@@ -1115,7 +1162,12 @@ export function AgregarVehiculo({
       ayuda: t.ayudaFotos,
       contenido: (
         <View
-          style={{ borderWidth: 1, borderColor: COLOR.borde, borderRadius: RADIO.l }}
+          style={{
+            borderWidth: 1,
+            borderColor: COLOR.borde,
+            borderRadius: RADIO.l,
+            marginBottom: 12,
+          }}
           testID="vehiculo-fotos"
         >
           {docs.map((clave, i) => {
@@ -1162,6 +1214,106 @@ export function AgregarVehiculo({
   }
 
   const paso = pasoVigente(pasos, v.paso);
+
+  /**
+   * C-VEHICULO-SIN-FOTOS: el paso de fotos con las mismas piezas de `FormularioPorPasos`, más lo que
+   * esa no tiene: la línea que dice qué le falta y «Terminar» deshabilitado, con su porqué a la vista.
+   */
+  function pasoDeFotos() {
+    const indice = pasos.findIndex((p) => p.clave === 'fotos');
+    const actual = pasos.at(indice);
+    const falta = cargado && sinFrente;
+    const alTerminar = () => {
+      if (alSiguiente('fotos')) void terminar();
+    };
+    return (
+      <View testID="formulario-por-pasos">
+        <BarraDePasos indice={indice} total={pasos.length} idioma={idioma} />
+        <View testID="pasos-paso-fotos">
+          {falta && guardado?.estado !== 'aprobado' ? (
+            <View
+              testID="vehiculo-sin-foto"
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+                borderWidth: 1,
+                borderColor: COLOR.borde,
+                borderRadius: RADIO.l,
+                backgroundColor: COLOR.superficie,
+                padding: 12,
+                marginBottom: 12,
+              }}
+            >
+              <Icono nombre="camera-outline" tamano={22} color={COLOR.texto} />
+              <Text style={[LETRA.cuerpo, { flex: 1 }]}>{lineaFaltaFoto(opcion, idioma)}</Text>
+            </View>
+          ) : null}
+          <Text
+            accessibilityRole="header"
+            style={{
+              fontFamily: FUENTE.titulo,
+              fontSize: 22,
+              lineHeight: 28,
+              color: COLOR.texto,
+              marginBottom: 4,
+            }}
+          >
+            {actual?.titulo}
+          </Text>
+          <Text style={{ color: COLOR.textoSuave, fontSize: 15, marginBottom: 12 }}>
+            {actual?.ayuda}
+          </Text>
+          {actual?.contenido}
+        </View>
+        {falta ? (
+          <Text
+            testID="agregar-vehiculo-falta-frente"
+            style={[LETRA.cuerpo, { color: COLOR.texto, marginBottom: 8 }]}
+          >
+            {t.faltaFrente}
+          </Text>
+        ) : null}
+        <BotonesDePasos
+          idioma={idioma}
+          porQue={porQue}
+          cargando={trabajando}
+          alAtras={vehiculoInicial ? alSalir : () => irAlPaso('datos')}
+          textoSiguiente={t.terminar}
+          testIDSiguiente="agregar-vehiculo-terminar"
+          alSiguiente={alTerminar}
+          siguiente={
+            sinFrente ? (
+              <Pressable
+                disabled={sinFrente}
+                accessibilityRole="button"
+                accessibilityLabel={t.terminar}
+                accessibilityHint={falta ? t.faltaFrente : undefined}
+                accessibilityState={{ disabled: true }}
+                testID="agregar-vehiculo-terminar"
+                style={{
+                  minHeight: 52,
+                  marginVertical: 6,
+                  borderRadius: RADIO.m,
+                  backgroundColor: COLOR.superficieFuerte,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  paddingHorizontal: 12,
+                }}
+              >
+                <Text
+                  style={{ fontFamily: FUENTE.tituloMedio, fontSize: 16, color: COLOR.textoSuave }}
+                >
+                  {t.terminar}
+                </Text>
+              </Pressable>
+            ) : undefined
+          }
+        />
+      </View>
+    );
+  }
+
   return (
     <View testID="agregar-vehiculo">
       {error ? (
@@ -1169,19 +1321,23 @@ export function AgregarVehiculo({
           {error}
         </Text>
       ) : null}
-      <FormularioPorPasos
-        pasos={pasos}
-        paso={paso}
-        alCambiarPaso={irAlPaso}
-        alSiguiente={alSiguiente}
-        alTerminar={() => void terminar()}
-        alSalir={alSalir}
-        textoTerminar={conMotor ? t.terminar : t.guardar}
-        testIDTerminar="agregar-vehiculo-terminar"
-        porQue={porQue}
-        cargando={trabajando}
-        idioma={idioma}
-      />
+      {conMotor && paso === 'fotos' ? (
+        pasoDeFotos()
+      ) : (
+        <FormularioPorPasos
+          pasos={pasos}
+          paso={paso}
+          alCambiarPaso={irAlPaso}
+          alSiguiente={alSiguiente}
+          alTerminar={() => void terminar()}
+          alSalir={alSalir}
+          textoTerminar={conMotor ? t.terminar : t.guardar}
+          testIDTerminar="agregar-vehiculo-terminar"
+          porQue={porQue}
+          cargando={trabajando}
+          idioma={idioma}
+        />
+      )}
     </View>
   );
 }

@@ -26,6 +26,7 @@ import { SmsRespaldoViaje } from './SmsRespaldoViaje';
 import { CopiaBase } from './CopiaBase';
 import { PreguntaCorta } from './PreguntaCorta';
 import { AgenteOfertaConfig } from './AgenteOfertaConfig';
+import { RecordatorioFotoVehiculo } from './RecordatorioFotoVehiculo';
 import { LlamadaAppConfig } from './LlamadaAppConfig';
 import { FlotaCobroSemanal } from './FlotaCobroSemanal';
 import { RepartoTurnos } from './RepartoTurnos';
@@ -252,6 +253,8 @@ export function SuperConfiguracion({
       {base && puedeVer('config.ver') ? <PreguntaCorta idioma={idioma} /> : null}
       {/* C-AGENTE-OFERTA: el agente que llama a conectarse a los desconectados cuando un viaje espera. */}
       {base && puedeVer('config.ver') ? <AgenteOfertaConfig idioma={idioma} /> : null}
+      {/* C-VEHICULO-SIN-FOTOS: el recordatorio de la foto del vehículo, ciudad por ciudad. */}
+      {base && puedeVer('config.ver') ? <RecordatorioFotoVehiculo idioma={idioma} /> : null}
       {/* C-LLAMADA-APP: en qué países se llaman pasajero y conductor por la app (sin números). */}
       {base && puedeVer('config.ver') ? <LlamadaAppConfig idioma={idioma} /> : null}
       {/* C-CODIGO-LLEGA: el interruptor del envío a todos (apagado de fábrica) y sus topes. */}

@@ -28,14 +28,34 @@ export const HORAS_VIAJE_TRABADO = 3;
  */
 export const MINUTOS_ESPERA_TRABADA = 30;
 
+/**
+ * C-VEHICULO-SIN-FOTOS (26 dic 2026): horas con el vehículo guardado y sin la foto del frente para
+ * que el conductor entre a «Cuentas trabadas» (quien está a media inscripción hoy no está trabado).
+ */
+export const HORAS_VEHICULO_SIN_FOTOS_TRABADA = 24;
+
 export type MotivoTrabada =
-  'viaje_trabado' | 'ofertas_sin_respuesta' | 'sin_avisos' | 'nunca_conectado' | 'sin_conectarse';
+  | 'viaje_trabado'
+  | 'ofertas_sin_respuesta'
+  | 'sin_avisos'
+  | 'vehiculo_sin_fotos'
+  | 'nunca_conectado'
+  | 'sin_conectarse';
+
+/**
+ * C-VEHICULO-SIN-FOTOS: los motivos de quien todavía NO puede trabajar (los demás son de quien puede
+ * y no trabaja). No pasan por la regla de «puede trabajar», no reciben el aviso automático de
+ * trabadas (su recordatorio es el del registro, con su interruptor por ciudad) y no disparan la
+ * alerta de «conductores nuevos trabados».
+ */
+export const MOTIVOS_TRABADA_SIN_PODER_TRABAJAR: readonly MotivoTrabada[] = ['vehiculo_sin_fotos'];
 
 /** En el orden en que se muestran (lo que más frena, primero). */
 export const MOTIVOS_TRABADA: readonly MotivoTrabada[] = [
   'viaje_trabado',
   'ofertas_sin_respuesta',
   'sin_avisos',
+  'vehiculo_sin_fotos',
   'nunca_conectado',
   'sin_conectarse',
 ];
@@ -62,6 +82,10 @@ export const MOTIVO_TRABADA: Record<MotivoTrabada, Texto> = {
     es: 'Su celular no está registrado para recibir avisos: con la app cerrada no le suena ninguna oferta',
     en: 'No phone registered for notifications: with the app closed, no request rings',
   },
+  vehiculo_sin_fotos: {
+    es: 'Guardó su vehículo y no subió la foto del frente: sin ella no puede conectarse',
+    en: 'Saved their vehicle but never uploaded the front photo: they can’t go online without it',
+  },
   nunca_conectado: {
     es: 'Puede trabajar y nunca se ha conectado',
     en: 'Can work and has never gone online',
@@ -85,6 +109,10 @@ export const ARREGLO_TRABADA: Record<MotivoTrabada, Texto> = {
   sin_avisos: {
     es: 'Si pide ayuda, indícale que abra Divoox Driver y toque «Permitir» en las notificaciones.',
     en: 'If asked, suggest they open Divoox Driver and tap “Allow” for notifications.',
+  },
+  vehiculo_sin_fotos: {
+    es: 'Escríbele o llámalo: que abra Divoox Driver y le tome la foto de frente a su vehículo. Si no puede, el equipo la sube desde su ficha.',
+    en: 'Message or call them: they should open Divoox Driver and take the front photo of their vehicle. If they can’t, the team can upload it from their profile.',
   },
   nunca_conectado: {
     es: 'Puede conectarse cuando decida trabajar.',
@@ -119,6 +147,10 @@ export function mensajeConductorTrabado(
     sin_avisos: {
       es: 'Tu cuenta está lista, pero tu celular no tiene activadas las notificaciones de Divoox Driver y no te suenan las ofertas. Abre la app y toca «Permitir». Si no te lo pide, actívalas en los ajustes del celular.',
       en: 'Your account is ready, but Divoox Driver notifications are off on your phone, so requests don’t ring. Open the app and tap “Allow”. If it doesn’t ask, turn them on in your phone settings.',
+    },
+    vehiculo_sin_fotos: {
+      es: 'Tu vehículo ya quedó guardado en Divoox Driver. Solo falta su foto para terminar tu registro y recibir viajes. Abre la app, toca «Tomar la foto» y tómale la foto de frente, entero. Si algo no te deja subirla, respóndenos por aquí y te ayudamos.',
+      en: 'Your vehicle is already saved in Divoox Driver. Only its photo is missing to finish your sign-up and get trips. Open the app, tap “Take the photo” and take a front photo of the whole vehicle. If anything stops you, reply here and we’ll help.',
     },
     nunca_conectado: {
       es: 'Tu cuenta ya está aprobada y puedes trabajar. Abre Divoox Driver y toca «Conectarse» para empezar a recibir viajes.',
@@ -192,6 +224,15 @@ export const PORQUE_NECESITA_PERSONA: Record<PorqueNecesitaPersona, Texto> = {
   },
 };
 
+/**
+ * C-VEHICULO-SIN-FOTOS: el caso de quien guardó su vehículo sin la foto pasa de una vez a una persona,
+ * sin «por qué» guardado (la tabla del caso tiene su lista cerrada): el texto sale del motivo.
+ */
+export const DETALLE_VEHICULO_SIN_FOTOS: Texto = {
+  es: 'Le falta la foto de su vehículo: escríbele o llámalo.',
+  en: 'Their vehicle photo is missing: message or call them.',
+};
+
 /** Lo que el panel dice del caso, en una línea. */
 export function detalleCasoTrabada(
   caso: {
@@ -201,8 +242,13 @@ export function detalleCasoTrabada(
     porque: PorqueNecesitaPersona | null;
   },
   idioma: 'es' | 'en',
+  /** Los motivos abiertos del conductor (para el caso sin «por qué» guardado). */
+  motivos: readonly MotivoTrabada[] = [],
 ): string {
   const en = idioma === 'en';
+  if (caso.estado === 'necesita_persona' && !caso.porque && motivos.includes('vehiculo_sin_fotos'))
+    // eslint-disable-next-line security/detect-object-injection -- claves cerradas del tipo
+    return DETALLE_VEHICULO_SIN_FOTOS[idioma];
   const via =
     caso.via === 'whatsapp' ? 'WhatsApp' : caso.via === 'app' ? (en ? 'the app' : 'la app') : '';
   if (caso.estado === 'necesita_persona' && caso.porque === 'sin_cambio' && caso.avisos < 2)
@@ -229,4 +275,66 @@ export function detalleCasoTrabada(
     : en
       ? 'Under review. No alert has been sent.'
       : 'En evaluación. Aún no se envió ningún aviso.';
+}
+
+// ───────────────────────── C-VEHICULO-SIN-FOTOS: la lista de los paneles ─────────────────────────
+
+/** Un conductor con el vehículo guardado y sin la foto del frente (la lista «Vehículo sin fotos»). */
+export type VehiculoSinFotos = {
+  conductorId: string;
+  nombre: string;
+  /** Su celular en formato internacional (null si no tiene uno válido). */
+  telefono: string | null;
+  zonaId: string | null;
+  ciudad: string;
+  /** carro, moto, scooter, bicicleta o a_pie. */
+  tipo: string;
+  /** Desde cuándo está guardado el vehículo (UTC). */
+  desde: string;
+  /** El estado de su identidad: aprobado, pendiente, rechazado, sin_enviar… */
+  identidad: string;
+  /** ¿Tiene Divoox Driver con avisos en algún celular? */
+  conApp: boolean;
+  /** El último mensaje de registro que se le mandó sobre su vehículo (null: ninguno). */
+  ultimoMensajeEn: string | null;
+};
+
+const NOMBRE_VEHICULO: Record<string, Texto> = {
+  moto: { es: 'moto', en: 'motorcycle' },
+  scooter: { es: 'scooter', en: 'scooter' },
+  carro: { es: 'carro', en: 'car' },
+  bicicleta: { es: 'bicicleta', en: 'bicycle' },
+};
+
+/** «moto», «carro»… en el idioma dado («vehículo» si el tipo no tiene nombre propio). */
+export function nombreVehiculoSinFotos(tipo: string, idioma: 'es' | 'en'): string {
+  // eslint-disable-next-line security/detect-object-injection -- tabla propia; lo desconocido cae en «vehículo»
+  const n = Object.hasOwn(NOMBRE_VEHICULO, tipo) ? NOMBRE_VEHICULO[tipo] : undefined;
+  if (!n) return idioma === 'en' ? 'vehicle' : 'vehículo';
+  return idioma === 'en' ? n.en : n.es;
+}
+
+/**
+ * El mensaje que el equipo o el Gerente le escribe por WhatsApp con un toque (se abre escrito; lo
+ * manda la persona desde su WhatsApp). En el idioma del conductor: aquí, el de quien mira su ciudad.
+ */
+export function mensajeVehiculoSinFotos(
+  p: { nombre: string; tipo: string },
+  idioma: 'es' | 'en',
+): string {
+  const n = p.nombre.trim().split(/\s+/)[0] ?? '';
+  const v = nombreVehiculoSinFotos(p.tipo, idioma);
+  return idioma === 'en'
+    ? `Hi ${n}, this is the Divoox support team. Your ${v} is already saved in Divoox Driver. Only its photo is missing to finish your sign-up and get trips. Open Divoox Driver, tap “Take the photo” and take a front photo of the whole ${v}. If anything stops you, reply here and we’ll help.`
+    : `Hola, ${n}. Te escribe el equipo de soporte de Divoox. Ya tenemos los datos de tu ${v} en Divoox Driver. Solo falta su foto para terminar tu registro y recibir viajes. Abre Divoox Driver, toca «Tomar la foto» y tómale una foto de frente, que salga completa. Si algo no te deja subirla, respóndenos por aquí y te ayudamos.`;
+}
+
+/** El enlace que abre WhatsApp con ese mensaje escrito (null sin celular válido). */
+export function enlaceWhatsappVehiculoSinFotos(
+  p: { nombre: string; tipo: string; telefono: string | null },
+  idioma: 'es' | 'en',
+): string | null {
+  const digitos = (p.telefono ?? '').replace(/\D/g, '');
+  if (digitos.length < 8) return null;
+  return `https://wa.me/${digitos}?text=${encodeURIComponent(mensajeVehiculoSinFotos(p, idioma))}`;
 }

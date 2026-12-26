@@ -86,6 +86,8 @@ import {
 } from './piezas/queTeFaltaLogica';
 import { AltaPasajeros } from './viajes/AltaPasajeros';
 import { AgregarVehiculo } from './vehiculo/AgregarVehiculo';
+import { useFotosSolas } from './vehiculo/useFotosSolas';
+import type { VehiculoDeFotos } from './vehiculo/vehiculoSinFotoLogica';
 import { accionDeMotivo, avanceDeFotos, faltaCaraParaEmpezar } from './papeles/logica';
 import { AvisoIa } from './papeles/AvisoIa';
 import { hayQueMostrarAvisoIa } from './papeles/textosAvisoIa';
@@ -992,6 +994,7 @@ export function Inicio() {
     | 'ayuda'
     | 'papeles'
     | 'vehiculo'
+    | 'fotosVehiculo'
     | 'agregarCarga'
     | 'cuenta'
   >('inicio');
@@ -1029,6 +1032,14 @@ export function Inicio() {
     // C-ANUNCIO-FLOTA-PESADA: divoox.com/driver/camion abre el registro con el camión ya elegido.
     if (pantallaDeEnlaceDriver(enlaceEntrante) === 'agregarCarga') setVista('agregarCarga');
   }
+  // C-VEHICULO-SIN-FOTOS: el vehículo guardado al que le faltan las fotos, y si en esta apertura ya se
+  // abrieron solas (una sola vez).
+  const [fotosDe, setFotosDe] = useState<VehiculoDeFotos | null>(null);
+  const fotosSolasVistas = useRef(false);
+  const abrirFotosDe = (v: VehiculoDeFotos) => {
+    setFotosDe(v);
+    setVista('fotosVehiculo');
+  };
   const [hojaDestino, setHojaDestino] = useState(false);
   const [oculto, ocultar] = useState(false);
   const [intentoFondos, releerFondos] = useState(0);
@@ -1230,6 +1241,8 @@ export function Inicio() {
   const [avisoGeneralDelToque, setAvisoGeneralDelToque] = useState<string | null>(null);
   const alTocarAviso = useCallback(
     (d: Record<string, unknown>) => {
+      // C-VEHICULO-SIN-FOTOS: vino por un aviso; en esta apertura no se le abren las fotos solas.
+      fotosSolasVistas.current = true;
       // C-OFERTA-NO-DISPONIBLE (8 dic 2026, Guayana): la oferta tocada que ya no se puede aceptar dice
       // «Este viaje ya no está disponible» y por qué, en vez de abrir una pantalla vacía. Si sigue,
       // la hoja de la oferta ya la muestra (el sondeo la trae).
@@ -1671,6 +1684,28 @@ export function Inicio() {
   // bloque (la ruta, con la banda «todo lo demás está desconectado»). Comida, envíos y viajes no se
   // ven ni se pueden conectar hasta terminar el bloque.
   const enBloque = Boolean(estado?.bloqueFlex);
+
+  // C-VEHICULO-SIN-FOTOS (26 dic 2026): quien cerró la app antes de las fotos vuelve directo a ellas.
+  useFotosSolas({
+    api,
+    vistasRef: fotosSolasVistas,
+    interrumpido:
+      vista !== 'inicio' ||
+      Boolean(enlaceEntrante) ||
+      Boolean(viajeActivo || viajePerdido || estado?.activo) ||
+      hayOfertaAVista ||
+      enBloque ||
+      cierreAbierto,
+    hojaEncima:
+      hojaSinAvisos.abierta ||
+      bateria.ver ||
+      pantallaCompleta.ver ||
+      hojaLugar !== 'cerrada' ||
+      hayQueMostrarAvisoIa(papeles.v),
+    cargado: estado !== null,
+    faltas,
+    abrir: abrirFotosDe,
+  });
 
   // C-MAPA-DEMANDA: las zonas con más pedidos de la última hora, cada minuto (como el «Dash Now»).
   const [zonasDemanda, setZonasDemanda] = useState<ZonaDemanda[]>([]);
@@ -2302,6 +2337,9 @@ export function Inicio() {
         setPedirAgregar((n) => n + 1);
         return setVista('datos');
       case 'vehiculo':
+        // C-VEHICULO-SIN-FOTOS: «Tomar la foto» va a las fotos de ESE vehículo.
+        if (f.clave === 'foto_vehiculo' && f.vehiculoId)
+          return abrirFotosDe({ id: f.vehiculoId, tipo: f.vehiculoTipo ?? 'moto' });
         if (f.vehiculoTipo === 'moto' || f.vehiculoTipo === 'carro') {
           setTipoVehiculo(f.vehiculoTipo);
           return setVista('vehiculo');
@@ -4247,6 +4285,23 @@ export function Inicio() {
         </Pressable>
         <AltaPasajeros servicio={tipoVehiculo} />
       </View>,
+    );
+  // C-VEHICULO-SIN-FOTOS: el paso de fotos del vehículo que ya está guardado.
+  if (vista === 'fotosVehiculo' && fotosDe)
+    return lienzo(
+      'perfil',
+      <View style={{ padding: 16 }} testID="driver-fotos-vehiculo">
+        <AgregarVehiculo
+          key={fotosDe.id}
+          vehiculoInicial={fotosDe}
+          alSalir={() => {
+            setVista('inicio');
+            void cargar();
+          }}
+        />
+      </View>,
+      false,
+      true,
     );
   // C-ANUNCIO-FLOTA-PESADA (9 dic 2026): «Registrar mi camión» (el anuncio o el enlace
   // divoox.com/driver/camion) abre el registro del vehículo con «Carro» y el camión de mudanza ya

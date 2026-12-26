@@ -1234,11 +1234,19 @@ export async function correrRezagados(env: Env, db: D1Database, ahora = new Date
   );
   // Las cuentas autorizadas una por una reciben aunque su zona siga en vista previa (nunca en una apagada).
   const autorizados = new Set(a.autorizados);
+  // C-VEHICULO-SIN-FOTOS: las ciudades donde sale SOLO el paso de la foto del vehículo (su interruptor
+  // de Configuración; nace vacío). Van en una vuelta APARTE, después de la de siempre, con sus propios
+  // candidatos y sus propios cupos: no le quitan nada a las ciudades con todo encendido.
+  const foto = await import('./recordatorioFotoVehiculo');
+  const soloFoto = foto.zonasSoloFotoVehiculo(a, await foto.leerZonasFotoVehiculo(db));
+  const SIN_ZONAS: ReadonlySet<string> = new Set();
+  const leToca = (c: { id: string; zona: string; paso: string | null }) =>
+    foto.leTocaRecordatorio(c, { encendidas, autorizados, soloFoto: SIN_ZONAS });
   const zonas = Object.entries(a.zonas)
     .filter(([z, m]) => encendidas.has(z) || (m === 'previa' && autorizados.size > 0))
     .map(([z]) => z);
   const cuenta = {
-    zonas: zonas.length,
+    zonas: zonas.length + soloFoto.length,
     vistos: 0,
     enviados: 0,
     tope: false,
@@ -1247,25 +1255,11 @@ export async function correrRezagados(env: Env, db: D1Database, ahora = new Date
     resueltos: 0,
     whatsapp: 0,
   };
-  if (!zonas.length) return cuenta;
-  const { lista: todos, evaluados } = await revisarCuentas(env, db, a, zonas, ahora);
-  const lista = todos.filter(
-    (c) => c.toca !== null && c.paso && (encendidas.has(c.zona) || autorizados.has(c.id)),
-  );
-  // C-VIGILANTE-REGISTROS: lo que le toca al equipo va a su campana, UNA vez por cuenta y motivo.
-  const equipo = await avisarAlEquipo(db, todos, evaluados, encendidas);
-  cuenta.alEquipo = equipo.nuevos;
-  cuenta.resueltos = equipo.resueltos;
-  cuenta.vistos = lista.length;
-  if (lista.length) {
-    const hoy = await db
-      .prepare(
-        "SELECT COUNT(*) AS n FROM rezagados_mensajes WHERE origen = 'auto' AND canal IN ('correo', 'sms') AND creado_en >= ?",
-      )
-      .bind(sqlFecha(new Date(ahora.getTime() - 86_400_000)))
-      .first<{ n: number }>();
-    let quedan = a.topeDiario - Number(hoy?.n ?? 0);
-    // Primero quien lleva más tiempo esperando.
+  if (!cuenta.zonas) return cuenta;
+  const desdeAyer = sqlFecha(new Date(ahora.getTime() - 86_400_000));
+  /** Manda a la lista, el que más espera primero, hasta `quedan` mensajes de cobro. */
+  const mandar = async (lista: Candidato[], cupo: number) => {
+    let quedan = cupo;
     for (const c of lista.sort((x, y) => x.quietoDesde.localeCompare(y.quietoDesde))) {
       if (quedan <= 0) {
         cuenta.tope = true;
@@ -1284,21 +1278,65 @@ export async function correrRezagados(env: Env, db: D1Database, ahora = new Date
       quedan -= c.canales.filter(esDeCobro).length;
       if (r.some((x) => x.estado === 'enviado')) cuenta.enviados++;
     }
+  };
+  if (zonas.length) {
+    const { lista: todos, evaluados } = await revisarCuentas(env, db, a, zonas, ahora);
+    const lista = todos.filter((c) => c.toca !== null && c.paso && leToca(c));
+    // C-VIGILANTE-REGISTROS: lo que le toca al equipo va a su campana, UNA vez por cuenta y motivo.
+    const equipo = await avisarAlEquipo(db, todos, evaluados, encendidas);
+    cuenta.alEquipo = equipo.nuevos;
+    cuenta.resueltos = equipo.resueltos;
+    cuenta.vistos = lista.length;
+    if (lista.length) {
+      // Lo que salió en las ciudades «solo foto» tiene su cupo aparte y no se descuenta de este.
+      const hoy = await db
+        .prepare(
+          `SELECT COUNT(*) AS n FROM rezagados_mensajes WHERE origen = 'auto' AND canal IN ('correo', 'sms') AND creado_en >= ?${
+            soloFoto.length
+              ? ` AND usuario_id NOT IN (${foto.sqlUsuariosDeZonas(soloFoto.length)})`
+              : ''
+          }`,
+        )
+        .bind(desdeAyer, ...soloFoto)
+        .first<{ n: number }>();
+      await mandar(lista, a.topeDiario - Number(hoy?.n ?? 0));
+    }
+    // C-WHATSAPP-FALTA: lo que le falta, solo por WhatsApp, con sus propios topes y su plantilla
+    // aprobada. Sin canal listo no lee más que sus ajustes y no escribe nada.
+    cuenta.whatsapp = (
+      await vueltaWhatsappFalta(env, db, todos.filter(leToca), a, ahora).catch((e: unknown) => {
+        console.error('rezagados: la vuelta de WhatsApp falló', String(e));
+        return { enviados: 0 };
+      })
+    ).enviados;
   }
-  // C-WHATSAPP-FALTA: lo que le falta, solo por WhatsApp, con sus propios topes y su plantilla
-  // aprobada. Sin canal listo no lee más que sus ajustes y no escribe nada.
-  cuenta.whatsapp = (
-    await vueltaWhatsappFalta(
-      env,
-      db,
-      todos.filter((c) => encendidas.has(c.zona) || autorizados.has(c.id)),
-      a,
-      ahora,
-    ).catch((e: unknown) => {
-      console.error('rezagados: la vuelta de WhatsApp falló', String(e));
-      return { enviados: 0 };
-    })
-  ).enviados;
+  if (soloFoto.length) {
+    // La vuelta de la foto del vehículo: solo ese paso, sin avisos al equipo, con su cupo del día.
+    const { lista: todos } = await revisarCuentas(env, db, a, soloFoto, ahora);
+    const suyos = todos.filter((c) => c.paso === 'foto_vehiculo');
+    const lista = suyos.filter((c) => c.toca !== null);
+    cuenta.vistos += lista.length;
+    const gasto = await foto.gastoFotoVehiculo(db, soloFoto, desdeAyer);
+    if (lista.length) await mandar(lista, foto.TOPE_DIARIO_FOTO_VEHICULO - gasto.deCobro);
+    const maximo = Math.min(
+      foto.LOTE_WHATSAPP_FOTO_VEHICULO,
+      foto.TOPE_DIARIO_WHATSAPP_FOTO_VEHICULO - gasto.whatsapp,
+    );
+    if (suyos.length && maximo > 0)
+      cuenta.whatsapp += (
+        await vueltaWhatsappFalta(env, db, suyos, a, ahora, {
+          falta: 'foto_vehiculo',
+          maximo,
+          cursor: foto.CLAVE_CURSOR_WHATSAPP_FOTO,
+        }).catch((e: unknown) => {
+          console.error(
+            'rezagados: la vuelta de WhatsApp de la foto del vehículo falló',
+            String(e),
+          );
+          return { enviados: 0 };
+        })
+      ).enviados;
+  }
   cuenta.entregados = await refrescarEntregas(env, db, ahora);
   return cuenta;
 }

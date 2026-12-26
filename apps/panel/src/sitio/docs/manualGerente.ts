@@ -102,6 +102,7 @@ const es: Guia[] = [
       'En vivo muestra el total de la zona por vehículo y cuántos están conectados o en viaje. Conectados ahora cuenta a quienes tienen señal reciente, incluidos los que están en pausa o en viaje. Se actualiza cada minuto. La lista individual muestra hasta 200 personas del equipo.',
       'En «Ver mi equipo», o en la pestaña «En vivo», está el botón para compartir la app y la lista de tu gente (todo el que se registra en tu ciudad entra solo): primero los conectados. Cada persona trae su vehículo y su placa, cómo está («En una carrera», «Conectado ahora», «Puede trabajar») o, en rojo, lo que le falta para trabajar.',
       'En Pendientes verás por qué conviene hablar con cada conductor. Si ya le escribiste, pulsa «Ya lo contacté», incluso si lo hiciste antes de esta actualización. Abrir WhatsApp o recibir un aviso automático no registra un contacto personal.',
+      'Debajo, «Vehículo sin fotos» junta a quienes guardaron su vehículo en Divoox Driver y no subieron la foto del frente y todavía no han hecho ningún viaje: les falta ese paso para terminar su registro. Cada persona sale en su tarjeta, con su celular y desde cuándo. «Escribirle por WhatsApp a…» abre tu WhatsApp con el mensaje ya escrito: solo tienes que enviarlo. Dile que abra Divoox Driver: la app la lleva directo a tomar la foto. Apenas la sube, sale de la lista. Si no hay nadie así en tu ciudad, la lista no aparece.',
       'En Contactados verás a quién atendió tu equipo. Cuando desaparezcan todos los motivos, el conductor pasará a Resueltos durante siete días. Si surge un motivo nuevo volverá a Pendientes. Marcar el contacto no cierra un viaje.',
       'Con los filtros ves solo a los conectados o solo a quienes les falta algo, y con el buscador encuentras a alguien por su nombre o su placa. Los botones «WhatsApp» y «Llamar» abren la conversación o la llamada con esa persona.',
       'Arriba, en «Buscar en tu zona» (Ctrl o ⌘ + K), escribe el nombre, correo, últimos cuatro dígitos del celular, placa, cédula o código. Los resultados separan conductores, clientes y comercios. Solo se abre la ficha del conductor. Con permiso de revisión, «Revisar documentos» te permite aprobar, rechazar o pedir otra foto. Abre el resultado para ver qué debe reenviar el conductor y qué debe revisar Divoox. Un viaje en pausa y un retiro pendiente son asuntos distintos. Si no hay solicitud y la ficha permite retirarlo, el conductor debe pedir el retiro en Driver. Con permiso puedes consultar fotos o pedir una corrección con motivo y plazo.',
@@ -117,11 +118,17 @@ const es: Guia[] = [
         alt: 'La lista de tu equipo con las cifras, el botón para compartir la app, los filtros y cada persona con su vehículo, su estado y los botones WhatsApp y Llamar.',
         pie: 'Tu equipo: primero los conectados, con WhatsApp y llamar a un toque. Datos de ejemplo.',
       },
+      {
+        src: '/docs/gerente-vehiculo-sin-fotos-es.webp',
+        alt: 'La lista Vehículo sin fotos del panel del Gerente de Zona: cada conductor en su tarjeta con su vehículo, su celular y los botones Escribirle por WhatsApp y Llamar con su nombre.',
+        pie: '«Vehículo sin fotos»: escríbeles con un toque para que suban la foto. Datos de ejemplo.',
+      },
     ],
     preguntas: [
       '¿Cuántos conductores de mi equipo están conectados ahora?',
       '¿Dónde veo a mi equipo en el panel de Gerente de Zona?',
       '¿Cómo le escribo a alguien de mi equipo?',
+      '¿Quiénes de mi ciudad guardaron su vehículo y no subieron la foto?',
     ],
     pasos: [
       'Entra a tu panel de Gerente de Zona: «En vivo» es lo primero que ves.',
@@ -1000,6 +1007,7 @@ const en: Guia[] = [
       'Live shows drivers in your zone by vehicle, including how many are online and on a trip. Online drivers have a recent signal and may be on a break or on a trip. Counts refresh every minute. The directory lists up to 200 team members.',
       'In “See my team,” or the “Live” tab, you have the button to share the app and the list of your people (everyone who signs up in your city joins on their own): online first. Each person shows their vehicle and plate, their status (“On a trip,” “Online now,” “Ready to work”) or, in red, what they still need to work.',
       'Pending shows why a driver may need help. If you reached out before or after this update, select “Already contacted”. Opening WhatsApp or receiving an automated alert does not record personal contact.',
+      'Below, “Vehicle with no photos” gathers the people who saved their vehicle in Divoox Driver but never uploaded the front photo and haven’t done a trip yet: that step is missing to finish their sign-up. Each person has their own card, with their phone and since when. “Message … on WhatsApp” opens your WhatsApp with the message already written: you only have to send it. Tell them to open Divoox Driver: the app takes them straight to the photo. As soon as they upload it, they leave the list. If nobody in your city is in that situation, the list doesn’t show.',
       'Contacted shows who your team has reached. Once all issues clear, the driver appears in Resolved for seven days. New issues return to Pending. Recording a contact does not close a trip.',
       'Use the filters to see only those online or only those missing something, and the search box to find someone by name or plate. The “WhatsApp” and “Call” buttons open the chat or the call with that person.',
       'At the top, use “Search your zone” (Ctrl or ⌘ + K) to search by name, email, last four phone digits, license plate, ID or code. Results identify drivers, customers and merchants. Only drivers have a profile you can open. With review access, select “Review documents” to approve, reject or request another photo. Open the result to see what the driver must resubmit and what Divoox must review. A trip restriction and a pending withdrawal are separate issues. If no request is pending and the driver is eligible, they can request a withdrawal in Driver. With permission, you can view photos or request a correction with a reason and deadline.',
@@ -1015,11 +1023,17 @@ const en: Guia[] = [
         alt: 'Your team list with the figures, the button to share the app, the filters and each person with their vehicle, status and the WhatsApp and Call buttons.',
         pie: 'Your team: online first, with WhatsApp and call in one tap. Sample details.',
       },
+      {
+        src: '/docs/gerente-vehiculo-sin-fotos-en.webp',
+        alt: 'The Vehicle with no photos list on the Zone Manager panel: each driver on their own card with their vehicle, phone and the Message on WhatsApp and Call buttons with their name.',
+        pie: '“Vehicle with no photos”: message them in one tap so they upload the photo. Sample details.',
+      },
     ],
     preguntas: [
       'How many drivers on my team are online now?',
       'Where do I see my team on the Zone Manager panel?',
       'How do I message someone on my team?',
+      'Who in my city saved their vehicle but never uploaded the photo?',
     ],
     pasos: [
       'Sign in to your Zone Manager panel: “Live” is the first thing you see.',

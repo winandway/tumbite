@@ -1077,6 +1077,10 @@ export async function evaluarVarios(
     };
     /** El contexto ya leído (el reloj lo lee antes para filtrar sin mirar barras). */
     ctx?: Contexto;
+    /** C-VEHICULO-SIN-FOTOS: solo sale si lo que le falta es exactamente esto (ciudad «solo foto»). */
+    soloFalta?: FaltaWhatsapp;
+    /** Cuántos mensajes pueden salir como mucho en esta llamada. */
+    maximo?: number;
   } = {},
 ) {
   const ahora = o.ahora ?? new Date();
@@ -1089,11 +1093,15 @@ export async function evaluarVarios(
       ahora,
     ));
   const filas: (Evaluacion & { resultado: ResultadoEnvio | null })[] = [];
+  let salieron = 0;
   for (const p of personas) {
     const ev = await evaluarCon(env, db, p, ctx, { ahora });
     let resultado: ResultadoEnvio | null = null;
-    if (ev.puede && o.enviar) {
+    const leToca = !o.soloFalta || ev.falta?.clave === o.soloFalta;
+    const cabe = o.maximo === undefined || salieron < o.maximo;
+    if (ev.puede && o.enviar && leToca && cabe) {
       resultado = await enviar(env, db, ev, o.enviar);
+      if (resultado.estado === 'enviado') salieron++;
       // Lo intentado cuenta para sus topes aunque Meta lo rechace; el gasto, solo lo que salió.
       const h = ctx.historial.get(p.id) ?? { ultimoEn: null, porPaso: new Map<string, number>() };
       h.ultimoEn = sqlFecha(ahora);
@@ -1168,7 +1176,13 @@ export async function vueltaWhatsappFalta(
   }[],
   a: { plazosHoras: readonly number[]; horaDesde: number; horaHasta: number },
   ahora = new Date(),
+  /**
+   * C-VEHICULO-SIN-FOTOS: la vuelta aparte de las ciudades «solo foto del vehículo». Solo sale ese
+   * paso, con su tope de mensajes y su propio cursor (para no mover el de la vuelta de siempre).
+   */
+  solo?: { falta: FaltaWhatsapp; maximo: number; cursor: string },
 ): Promise<{ enviados: number; evaluados: number; motivo: MotivoCanal | null }> {
+  const claveCursor = solo?.cursor ?? CLAVE_CURSOR;
   const sinBase = motivoSinBase(env);
   if (sinBase) return { enviados: 0, evaluados: 0, motivo: sinBase };
   const posibles = lista.filter((c) => {
@@ -1216,7 +1230,7 @@ export async function vueltaWhatsappFalta(
   if (listos.length > LOTE_VUELTA) {
     const f = await db
       .prepare('SELECT valor FROM config WHERE clave = ?')
-      .bind(CLAVE_CURSOR)
+      .bind(claveCursor)
       .first<{ valor: string }>();
     const cursor = f?.valor ?? '';
     const despues = listos.filter((c) => llave(c) > cursor);
@@ -1228,7 +1242,7 @@ export async function vueltaWhatsappFalta(
           `INSERT INTO config (clave, valor) VALUES (?, ?)
            ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor`,
         )
-        .bind(CLAVE_CURSOR, ultimo)
+        .bind(claveCursor, ultimo)
         .run();
   }
   const r = await evaluarVarios(
@@ -1239,6 +1253,7 @@ export async function vueltaWhatsappFalta(
       ahora,
       enviar: { origen: 'auto', actorId: null },
       ctx: { canal, canales, consentimiento, historial, gasto },
+      ...(solo ? { soloFalta: solo.falta, maximo: solo.maximo } : {}),
     },
   );
   return {
