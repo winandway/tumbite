@@ -25,6 +25,7 @@ import {
   papelVence,
   textoAMonto,
   useBorrador,
+  zonaDeFabrica,
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -60,7 +61,7 @@ const T = {
     // 1. Abrir en una ciudad
     abrir: 'Abrir un servicio de viajes en una ciudad',
     abrirAyuda:
-      'Para cualquier país: crea la ciudad (o la pone al día), le pone la tarifa y enciende el servicio en ella. En producción, primero tiene que estar abierto el país (abajo). Para cubrir un estado entero, dibuja después el área en Áreas de cobertura de esa ciudad.',
+      'Para cualquier país: crea la ciudad si no existe, le pone la tarifa y enciende el servicio en ella. Si la ciudad ya existe, basta su código: lo que dejes vacío se queda como está y su moneda no cambia. En producción, primero tiene que estar abierto el país (abajo). Para cubrir un estado entero, dibuja después el área en Áreas de cobertura de esa ciudad.',
     servicio: 'Servicio',
     nombresServicio: {
       moto: 'Moto',
@@ -86,7 +87,7 @@ const T = {
     traerZona: 'Usar los datos de esta zona',
     zonaNoExiste: 'Esa zona no existe todavía. Escribe sus datos para crearla.',
     zonaTraida: (nombre: string) =>
-      `Datos de ${nombre} cargados. Su cobertura queda igual; revisa y abre el servicio.`,
+      `Datos de ${nombre} cargados. Si no los cambias, la ciudad queda igual; su moneda no se cambia aquí. Revisa y abre el servicio.`,
     usarCaracas: 'Usar Caracas de pruebas',
     usarElVigia: 'Usar El Vigía',
     codigo: 'Código de la ciudad',
@@ -99,7 +100,9 @@ const T = {
     radio: 'Radio de cobertura (km)',
     zonaHoraria: 'Zona horaria',
     moneda: 'Moneda de los viajes (opcional)',
-    monedaEjemplo: 'Código de tres letras; vacío = la del país',
+    radioEjemplo: 'Vacío: el que ya tiene, o el de fábrica si es nueva',
+    horaEjemplo: 'Vacío: la que ya tiene, o la de su estado o país',
+    monedaEjemplo: 'Vacío: la que ya tiene, o la de su país si es nueva',
     motivo: 'Motivo (queda en el registro)',
     motivoEjemplo: 'Por qué se abre esta ciudad',
     abrirBoton: (servicio: string) => `Abrir ${servicio} en esta ciudad`,
@@ -347,7 +350,7 @@ const T = {
       'Settings: this is where a ride service is opened in a city, along with each country gate and the reference rate. No driver or vehicle is approved here: that is decided in Verifications. Pricing and emergencies stay in “Rides · Emergencies and fares”.',
     abrir: 'Open a ride service in a city',
     abrirAyuda:
-      'For any country: creates the city (or updates it), sets its pricing and turns the service on there. In production, the country has to be open first (below). To cover a whole state, draw the area afterwards in that city’s Coverage areas.',
+      'For any country: creates the city if it doesn’t exist, sets its pricing and turns the service on there. If the city already exists, its code is enough: anything left empty stays as it is, and its currency doesn’t change. In production, the country has to be open first (below). To cover a whole state, draw the area afterwards in that city’s Coverage areas.',
     servicio: 'Service',
     nombresServicio: {
       moto: 'Moto',
@@ -371,7 +374,7 @@ const T = {
     traerZona: 'Use this zone’s details',
     zonaNoExiste: 'That zone does not exist yet. Enter its details to create it.',
     zonaTraida: (nombre: string) =>
-      `${nombre} details loaded. Its coverage stays the same; review and open the service.`,
+      `${nombre} details loaded. If you don’t change them, the city stays the same; its currency can’t be changed here. Review and open the service.`,
     usarCaracas: 'Use Caracas test city',
     usarElVigia: 'Use El Vigía',
     codigo: 'City code',
@@ -384,7 +387,9 @@ const T = {
     radio: 'Coverage radius (km)',
     zonaHoraria: 'Time zone',
     moneda: 'Ride currency (optional)',
-    monedaEjemplo: 'Three-letter code; empty = the country’s',
+    radioEjemplo: 'Empty: the one it has, or the default for a new city',
+    horaEjemplo: 'Empty: the one it has, or its state’s or country’s',
+    monedaEjemplo: 'Empty: the one it has, or its country’s for a new city',
     motivo: 'Reason (kept in the log)',
     motivoEjemplo: 'Why this city is opening',
     abrirBoton: (servicio: string) => `Open ${servicio} in this city`,
@@ -636,17 +641,29 @@ const PAISES_TARIFA_EN_DOLARES = ['VE', 'US'];
 const sinPorHecho = (lista: readonly string[]) =>
   lista.filter((r) => !REQUISITOS_POR_HECHO.includes(r));
 
+/** Lo que se rellena de una ciudad, venga de la zona guardada o de los datos de fábrica. */
+interface DatosCiudad {
+  id: string;
+  nombre: string;
+  lat: number;
+  lng: number;
+  radioKm: number;
+  zonaHoraria: string;
+  moneda: string;
+}
+
 function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
   const b = useBorrador({
-    formulario: 'moto-abrir-ciudad',
+    // C-ZONA-GUARDAR-SIN-PISAR: nombre nuevo para no recuperar borradores con el radio y la hora de antes.
+    formulario: 'abrir-servicio-ciudad',
     cuenta: 'superadmin',
     inicial: {
       id: '',
       nombre: '',
       lat: '',
       lng: '',
-      radioKm: '25',
-      zonaHoraria: 'America/Caracas',
+      radioKm: '',
+      zonaHoraria: '',
       moneda: '',
       motivo: '',
       servicio: 'moto',
@@ -683,7 +700,9 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
       ? null
       : tarifaDeMercado(paisTarifa, servicio);
   const conTarifaDeMercado = comida || Boolean(deMercado);
-  const monedaTarifa = v.moneda.trim().toUpperCase() || 'USD';
+  // La moneda en que se escribe la tarifa: la escrita o, vacía, la de su país. Viaja con la tarifa, para que
+  // el servidor la rechace si la ciudad cobra en otra (C-ZONA-GUARDAR-SIN-PISAR).
+  const monedaTarifa = v.moneda.trim().toUpperCase() || zonaDeFabrica(paisCiudad).moneda;
   const tarifaEscrita = {
     base: textoAMonto(v.base || '', monedaTarifa),
     porKm: textoAMonto(v.porKm || '', monedaTarifa),
@@ -695,40 +714,19 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
     Object.values(tarifaEscrita).every((n) => Number.isFinite(n) && n >= 0);
   const usd = (c: number) => formatearMonto(c, 'USD', idioma);
 
-  function usarCiudad(c: typeof CIUDAD_PRUEBAS_VENEZUELA | typeof CIUDAD_EL_VIGIA) {
-    b.setValores((antes) => ({
-      ...antes,
-      id: c.id,
-      nombre: c.nombre,
-      lat: String(c.lat),
-      lng: String(c.lng),
-      radioKm: String(c.radioKm),
-      zonaHoraria: c.zonaHoraria,
-      moneda: c.moneda,
-    }));
-  }
-
   // C-CARRO-EEUU: abrir un servicio en una zona que YA existe no obliga a escribir de nuevo su centro,
   // su radio ni su hora (un número distinto le cambiaría la cobertura): se traen de la zona.
   const [trayendo, setTrayendo] = useState(false);
-  async function traerZona() {
+  /** Con `deFabrica` (los botones de una ciudad conocida), si la zona no existe se usan esos datos. */
+  async function traerZona(deFabrica?: DatosCiudad) {
     setError('');
     setOk('');
     setTrayendo(true);
     try {
-      const codigo = v.id.trim().toUpperCase();
-      const r = await pedir<{
-        zonas?: {
-          id: string;
-          nombre: string;
-          lat: number;
-          lng: number;
-          radioKm: number;
-          zonaHoraria: string;
-          moneda: string;
-        }[];
-      }>('GET', '/datos/admin/zonas');
-      const z = (r.zonas ?? []).find((x) => x.id === codigo);
+      const codigo = deFabrica?.id ?? v.id.trim().toUpperCase();
+      const r = await pedir<{ zonas?: DatosCiudad[] }>('GET', '/datos/admin/zonas');
+      const guardada = (r.zonas ?? []).find((x) => x.id === codigo);
+      const z = guardada ?? deFabrica;
       if (!z) {
         setError(t.zonaNoExiste);
         return;
@@ -743,7 +741,7 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
         zonaHoraria: z.zonaHoraria,
         moneda: z.moneda,
       }));
-      setOk(t.zonaTraida(z.nombre));
+      if (guardada) setOk(t.zonaTraida(z.nombre));
     } catch (x) {
       setError(mensaje(x));
     } finally {
@@ -755,16 +753,18 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
     e.preventDefault();
     setError('');
     setOk('');
-    const lat = Number(v.lat);
-    const lng = Number(v.lng);
-    const radioKm = Number(v.radioKm || '25');
-    if (![lat, lng, radioKm].every(Number.isFinite) || v.lat.trim() === '' || v.lng.trim() === '') {
+    // Viaja solo lo escrito: si la ciudad ya existe, lo vacío se queda como estaba.
+    const numeros = Object.entries({ lat: v.lat, lng: v.lng, radioKm: v.radioKm })
+      .filter(([, texto]) => texto.trim() !== '')
+      .map(([casilla, texto]) => [casilla, Number(texto.trim().replace(',', '.'))] as const);
+    if (!numeros.every(([, n]) => Number.isFinite(n))) {
       setError(t.numeroInvalido);
       return;
     }
     setEnviando(true);
     try {
-      const moneda = v.moneda.trim().toUpperCase();
+      const conTarifaEscrita = !conTarifaDeMercado && !comida;
+      const moneda = conTarifaEscrita ? monedaTarifa : v.moneda.trim().toUpperCase();
       const r = await pedir<{
         zona: { id: string; pais: string; moneda: string };
         estado: string;
@@ -772,14 +772,12 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
         ...(comida ? {} : { servicio }),
         zona: {
           id: v.id.trim().toUpperCase(),
-          nombre: v.nombre.trim(),
-          lat,
-          lng,
-          radioKm,
-          zonaHoraria: v.zonaHoraria.trim(),
+          ...(v.nombre.trim() ? { nombre: v.nombre.trim() } : {}),
+          ...Object.fromEntries(numeros),
+          ...(v.zonaHoraria.trim() ? { zonaHoraria: v.zonaHoraria.trim() } : {}),
           ...(moneda ? { moneda } : {}),
         },
-        ...(conTarifaDeMercado || comida ? {} : { tarifa: tarifaEscrita }),
+        ...(conTarifaEscrita ? { tarifa: tarifaEscrita } : {}),
         motivo: v.motivo.trim(),
       });
       await b.limpiar();
@@ -802,10 +800,6 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
 
   const listo =
     CODIGO_CIUDAD.test(v.id.trim().toUpperCase()) &&
-    v.nombre.trim().length >= 2 &&
-    v.lat.trim() !== '' &&
-    v.lng.trim() !== '' &&
-    v.zonaHoraria.trim().length >= 3 &&
     v.motivo.trim().length >= 3 &&
     (conTarifaDeMercado || tarifaLista);
 
@@ -838,14 +832,16 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
         <button
           type="button"
           className="boton secundario"
-          onClick={() => usarCiudad(CIUDAD_PRUEBAS_VENEZUELA)}
+          disabled={trayendo}
+          onClick={() => void traerZona(CIUDAD_PRUEBAS_VENEZUELA)}
         >
           {t.usarCaracas}
         </button>
         <button
           type="button"
           className="boton secundario"
-          onClick={() => usarCiudad(CIUDAD_EL_VIGIA)}
+          disabled={trayendo}
+          onClick={() => void traerZona(CIUDAD_EL_VIGIA)}
         >
           {comida ? t.usarElVigiaComida : t.usarElVigia}
         </button>
@@ -904,11 +900,16 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
           max="100"
           value={v.radioKm}
           onChange={(e) => b.cambiar('radioKm', e.target.value)}
+          placeholder={t.radioEjemplo}
         />
       </label>
       <label>
         {t.zonaHoraria}
-        <input value={v.zonaHoraria} onChange={(e) => b.cambiar('zonaHoraria', e.target.value)} />
+        <input
+          value={v.zonaHoraria}
+          onChange={(e) => b.cambiar('zonaHoraria', e.target.value)}
+          placeholder={t.horaEjemplo}
+        />
       </label>
       <label>
         {t.moneda}

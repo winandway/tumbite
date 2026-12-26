@@ -69,6 +69,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['MunicipioZona.tsx', 'zone-municipality'],
   // C-ZONA-IDIOMA: la casilla «Idioma de la ciudad» de cada zona.
   ['AdminZonas.tsx', 'city-language'],
+  // C-ZONA-HORA-ESTADO: el renglón «Zona horaria» de cada zona.
+  ['HoraCobertura.tsx', 'city-time-zone'],
   // C-CARRO-EEUU: «Abrir un servicio de viajes en una ciudad» y el renglón «US · Carro».
   ['SuperMoto.tsx', 'us-car-service'],
   ['VerificacionCelular.tsx', 'sms-code-at-sign-up'],

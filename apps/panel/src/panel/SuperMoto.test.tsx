@@ -370,6 +370,63 @@ describe('C-MOTO-PANEL: la sección Moto del superadmin', () => {
     expect(screen.getByLabelText('Nombre de la ciudad')).toHaveValue('');
   });
 
+  it('C-ZONA-GUARDAR-SIN-PISAR: con solo el código y el motivo manda solo eso: ni radio ni hora de fábrica', async () => {
+    const llamadas: Llamada[] = [];
+    servidor(llamadas);
+    render(<SuperMoto base="/panel/control-x" idioma="es" />);
+    await userEvent.selectOptions(screen.getByLabelText('Servicio'), 'carro');
+    await userEvent.type(screen.getByLabelText('Código de la ciudad'), 'US-EJ-EJEMPLO');
+    await userEvent.type(screen.getByLabelText('Motivo (queda en el registro)'), 'Abrir Carro');
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir Carro en esta ciudad' }));
+    await waitFor(() => expect(llamadas.find((l) => l.metodo === 'POST')).toBeTruthy());
+    expect(llamadas.find((l) => l.metodo === 'POST')?.cuerpo).toEqual({
+      servicio: 'carro',
+      zona: { id: 'US-EJ-EJEMPLO' },
+      motivo: 'Abrir Carro',
+    });
+  });
+
+  it('C-ZONA-GUARDAR-SIN-PISAR: «Usar El Vigía» trae los datos que la ciudad ya tiene, no los de fábrica', async () => {
+    const llamadas: Llamada[] = [];
+    servidor(llamadas, {
+      zonas: [
+        {
+          id: 'VE-MER-ELVIGIA',
+          nombre: 'El Vigía',
+          lat: 8.62,
+          lng: -71.65,
+          radioKm: 22,
+          zonaHoraria: 'America/Caracas',
+          moneda: 'USD',
+        },
+      ],
+    });
+    render(<SuperMoto base="/panel/control-x" idioma="es" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Usar El Vigía' }));
+    await waitFor(() => expect(screen.getByLabelText('Radio de cobertura (km)')).toHaveValue(22));
+  });
+
+  it('C-ZONA-GUARDAR-SIN-PISAR: una tarifa escrita viaja con la moneda en que se escribió', async () => {
+    const llamadas: Llamada[] = [];
+    servidor(llamadas);
+    render(<SuperMoto base="/panel/control-x" idioma="es" />);
+    await userEvent.type(screen.getByLabelText('Código de la ciudad'), 'PE-EJ-EJEMPLO');
+    for (const [casilla, valor] of [
+      ['Banderazo', '3'],
+      ['Por kilómetro', '1.10'],
+      ['Por minuto', '0.30'],
+      ['Precio mínimo', '7'],
+      ['Motivo (queda en el registro)', 'Abrir Moto'],
+    ] as const)
+      await userEvent.type(screen.getByLabelText(casilla), valor);
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir Moto en esta ciudad' }));
+    await waitFor(() => expect(llamadas.find((l) => l.metodo === 'POST')).toBeTruthy());
+    expect(llamadas.find((l) => l.metodo === 'POST')?.cuerpo).toMatchObject({
+      zona: { id: 'PE-EJ-EJEMPLO', moneda: 'PEN' },
+      tarifa: { base: 300, porKm: 110, porMinuto: 30, minimo: 700 },
+    });
+  });
+
   it('lo escrito al abrir una ciudad se recupera al volver a la pantalla', async () => {
     servidor([]);
     const { unmount } = render(<SuperMoto base="/panel/control-x" idioma="es" />);

@@ -141,3 +141,19 @@ describe('C-CARRO-EEUU: una ciudad automática de Estados Unidos no hereda pasaj
     expect(c.tarifas).toBe(1);
   });
 });
+
+describe('C-ZONA-HORA-ESTADO: la ciudad que se abre sola nace con la hora de su estado', () => {
+  it('Huntsville, con conductores de Alabama, nace con hora central', async () => {
+    const m = mundo();
+    await repartidorEn(m, 'Huntsville', 34.73, -86.59);
+    await m.DB.prepare(
+      "UPDATE usuarios SET lugar_pais = 'US', lugar_estado = 'AL' WHERE nombre = 'Conductor Huntsville'",
+    ).run();
+    await abrirZonasDeConductores(m.DB);
+    expect(
+      await m.DB.prepare(
+        "SELECT zona_horaria AS hora, region FROM zonas WHERE id = 'US-HUNTSVILLE'",
+      ).first(),
+    ).toEqual({ hora: 'America/Chicago', region: 'AL' });
+  });
+});

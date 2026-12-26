@@ -5,10 +5,10 @@ import {
   PROPINAS_VENEZUELA_PB,
   TARIFAS_COMIDA_VENEZUELA,
   TOPES_COMIDA_VENEZUELA,
-  idiomaDeFabrica,
 } from '@tumbite/compartido';
 import type { Env } from '../env';
-import { exigirCodigoDeNueva, zCodigoCiudad } from '../codigoCiudad';
+import { zCodigoCiudad } from '../codigoCiudad';
+import { prepararCiudad } from '../guardarCiudad';
 import { entornoDe } from '../entorno';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
@@ -35,11 +35,12 @@ export const comidaCiudad = new Hono<{ Bindings: Env; Variables: Variables }>();
 const esquemaAbrirComida = z.object({
   zona: z.object({
     id: zCodigoCiudad,
-    nombre: z.string().trim().min(2).max(60),
-    lat: z.number().min(-90).max(90),
-    lng: z.number().min(-180).max(180),
-    radioKm: z.number().min(1).max(100).default(15),
-    zonaHoraria: z.string().trim().min(3).max(60),
+    // C-ZONA-GUARDAR-SIN-PISAR: obligatorios solo en una ciudad nueva (los exige `prepararCiudad`).
+    nombre: z.string().trim().min(2).max(60).optional(),
+    lat: z.number().min(-90).max(90).optional(),
+    lng: z.number().min(-180).max(180).optional(),
+    radioKm: z.number().min(1).max(100).optional(),
+    zonaHoraria: z.string().trim().min(3).max(60).optional(),
     moneda: z.string().trim().length(3).toUpperCase().optional(),
   }),
   tarifas: esquemaTarifasPais.optional(),
@@ -71,9 +72,17 @@ comidaCiudad.post('/admin/comida/ciudades', async (c) => {
       undefined,
       409,
     );
-  const moneda = d.zona.moneda ?? monedaComida(pais);
+  // C-ZONA-GUARDAR-SIN-PISAR: una ciudad que ya existe conserva su moneda, y lo que no llega escrito.
+  const ciudad = await prepararCiudad(
+    db,
+    { ...d.zona, pais, activa: true },
+    { radioKm: 15, moneda: monedaComida(pais) },
+  );
+  const { moneda } = ciudad;
   const antes = await leerConfigPais(db, pais);
-  if (antes.tarifas && antes.moneda !== moneda)
+  // Una ciudad en una moneda propia tampoco le cambia la moneda al país si nadie la escribió.
+  const sinEscribir = !d.zona.moneda && moneda !== monedaComida(pais);
+  if ((antes.tarifas || sinEscribir) && antes.moneda !== moneda)
     throw new ErrorDatos(
       `Las tarifas de comida de este país están en ${antes.moneda} y esta ciudad cobra en ${moneda}. Cambia primero la configuración del país.`,
       'moneda',
@@ -94,46 +103,9 @@ comidaCiudad.post('/admin/comida/ciudades', async (c) => {
   await exigirComidaEnMoneda(db, { pais, moneda });
   // C-PANICO-ANTES-DE-ACTIVAR retirado (15 dic 2026, orden de Richard): abrir el servicio en una
   // ciudad sin responsable de pánico ya no se frena (C-SIN-AVISO-PANICO-SIN-RESPONSABLE).
-  const existia = await db.prepare('SELECT 1 FROM zonas WHERE id = ?').bind(d.zona.id).first();
-  exigirCodigoDeNueva(d.zona.id, existia);
-  // C-REABRIR-CIUDAD (7 dic 2026): primero se crea si no existe y DESPUÉS se actualiza aparte. Con un
-  // «insertar o actualizar» en una sola orden, el «ignorar duplicados» del disparador zonas_catalogo_activa
-  // queda anulado y reabrir una ciudad apagada reventaba (choque en servicios_zona).
-  const escrita = await db.batch([
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa, idioma) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
-      )
-      .bind(
-        d.zona.id,
-        d.zona.nombre,
-        pais,
-        moneda,
-        d.zona.zonaHoraria,
-        d.zona.lat,
-        d.zona.lng,
-        d.zona.radioKm,
-        // C-ZONA-IDIOMA: nace en el idioma de su país; a una que ya existe no se le toca.
-        idiomaDeFabrica(pais),
-      ),
-    db
-      .prepare(
-        `UPDATE zonas SET nombre = ?, moneda = ?, zona_horaria = ?, lat = ?, lng = ?, radio_km = ?, activa = 1 WHERE id = ?`,
-      )
-      .bind(
-        d.zona.nombre,
-        moneda,
-        d.zona.zonaHoraria,
-        d.zona.lat,
-        d.zona.lng,
-        d.zona.radioKm,
-        d.zona.id,
-      ),
-  ]);
-  if (!escrita.at(1)?.meta.changes)
-    throw new ErrorDatos('No pudimos guardar la ciudad. Revisa sus datos.', undefined, 422);
+  await ciudad.escribir();
   // C-CIUDAD-NACE-CON-REGALOS: la ciudad nueva nace con los tres regalos de bienvenida.
-  if (!existia) await encenderRegalosDeFabrica(c.env, db, d.zona.id, admin.id);
+  if (!ciudad.existia) await encenderRegalosDeFabrica(c.env, db, d.zona.id, admin.id);
   const config = await guardarConfigPais(db, pais, {
     moneda,
     decimales: moneda === 'COP' ? 0 : 2,
