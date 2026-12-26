@@ -27,6 +27,12 @@ export const LIMITES_D1 = {
   sqlLength: 100_000,
 } as const;
 
+/**
+ * C-MESAS-CTE: las mesas que puede llevar abiertas una consulta al resolver un nombre de su WITH. SQLite 3.54.1
+ * (el de Node 24.24, el de la nube) rechaza desde 100. La más cargada del servidor lleva 60. Lo aplica `pruebas/d1.ts`.
+ */
+export const MESAS_CTE_MAX = 75;
+
 /** El largo máximo de un patrón LIKE o GLOB en D1, en bytes (no en letras: «ñ» pesa dos). */
 export const LIKE_MAX_BYTES_D1 = LIMITES_D1.likePatternLength;
 

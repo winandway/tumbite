@@ -6,14 +6,14 @@
  */
 export const fichasSql = (filas: string) =>
   `filas(i, p, u, c) AS (${filas}), ${SUS_CUENTAS}, ${SU_CELULAR}, ${SUS_FICHAS}`;
-// Tres piezas y no una (C-UNIONES-D1): ninguna une más de cinco consultas, que es lo que admite la base real.
+// Tres piezas y no una (C-UNIONES-D1), y cada una usa la anterior UNA vez (C-MESAS-CTE): cada uso de un nombre de un
+// WITH copia todas sus mesas, y la base rechaza la consulta entera al llegar a cien.
 /** La cuenta de esa ficha, la dada y las que confirmaron el correo dado o el de la ficha. */
 const SUS_CUENTAS = `base(i, id) AS (
     SELECT i, u FROM filas WHERE u <> ''
     UNION SELECT f.i, s.usuario_id FROM filas f CROSS JOIN camila_personas s ON s.id = f.p WHERE s.usuario_id IS NOT NULL
-    UNION SELECT f.i, u.id FROM filas f CROSS JOIN usuarios u ON u.correo_canonico = f.c
-           WHERE f.c <> '' AND u.correo_confirmado_en IS NOT NULL
-    UNION SELECT f.i, u.id FROM filas f CROSS JOIN camila_personas s ON s.id = f.p CROSS JOIN usuarios u ON u.correo_canonico = s.correo
+    UNION SELECT f.i, u.id FROM filas f LEFT JOIN camila_personas s ON s.id = f.p
+            CROSS JOIN usuarios u ON u.correo_canonico IN (NULLIF(f.c, ''), s.correo)
            WHERE u.correo_confirmado_en IS NOT NULL
   )`;
 /** Y las que confirmaron el mismo celular. */
@@ -23,16 +23,14 @@ const SU_CELULAR = `cuentas(i, id) AS (
             CROSS JOIN usuarios o ON o.telefono_canonico IN (u.telefono_canonico, '+' || u.telefono_canonico)
            WHERE u.telefono_verificado_en IS NOT NULL AND o.telefono_verificado_en IS NOT NULL
   )`;
-/** De todas ellas, las fichas del chat: por cuenta, por correo y por celular. */
+/** De todas ellas, las fichas del chat: por cuenta, por correo confirmado y por celular confirmado. */
 const SUS_FICHAS = `fichas(i, id) AS (
     SELECT i, p FROM filas WHERE p <> ''
-    UNION SELECT c.i, p.id FROM cuentas c CROSS JOIN camila_personas p ON p.usuario_id = c.id
     UNION SELECT f.i, p.id FROM filas f CROSS JOIN camila_personas p ON p.correo = f.c WHERE f.c <> ''
-    UNION SELECT c.i, p.id FROM cuentas c CROSS JOIN usuarios u ON u.id = c.id CROSS JOIN camila_personas p ON p.correo = u.correo_canonico
-           WHERE u.correo_confirmado_en IS NOT NULL
-    UNION SELECT c.i, p.id FROM cuentas c CROSS JOIN usuarios u ON u.id = c.id
-            CROSS JOIN camila_personas p ON p.telefono = '+' || ltrim(u.telefono_canonico, '+')
-           WHERE u.telefono_verificado_en IS NOT NULL
+    UNION SELECT c.i, p.id FROM cuentas c LEFT JOIN usuarios u ON u.id = c.id
+            CROSS JOIN camila_personas p ON (p.usuario_id = c.id
+                   OR p.correo = CASE WHEN u.correo_confirmado_en IS NOT NULL THEN u.correo_canonico END
+                   OR p.telefono = CASE WHEN u.telefono_verificado_en IS NOT NULL THEN '+' || ltrim(u.telefono_canonico, '+') END)
   )`;
 /** Las filas de una persona que pidió que no se usen sus datos con IA, con cualquiera de sus fichas. */
 export const MARCADAS_SQL =
