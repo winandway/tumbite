@@ -267,8 +267,11 @@ const CUENTA_VACIA = { banco: '', telefono: '', documento: '', titular: '' };
 /** La cuenta de pago móvil donde los clientes le pagan la comida. Solo en países de pago directo. */
 export function CuentaCobroRestaurante({
   alSaber,
+  alGuardar,
   tienda = false,
 }: {
+  /** C-COMERCIO-LISTA-UNICA: la cuenta quedó guardada (el asistente vuelve a leer lo que falta). */
+  alGuardar?: () => void;
   /** Le dice al inicio si este país usa el pago directo (para mostrar el saldo). */
   alSaber?: (exigida: boolean) => void;
   /** C-PAGO-COMERCIO-PALABRAS: el comercio no es un restaurante. */
@@ -326,6 +329,7 @@ export function CuentaCobroRestaurante({
       setAbierto(false);
       setAviso(r.enVigorYa ? null : t.cuentaEnEspera);
       cargar();
+      alGuardar?.();
     } catch (x) {
       // Lo escrito se queda en pantalla para reintentar.
       setError(mensaje(x));

@@ -1,8 +1,26 @@
-import type { Turno } from '@tumbite/compartido';
+import { type Activacion, type Turno, pendientesActivacion } from '@tumbite/compartido';
 
 /** C-ASISTENTE-COMERCIO: los pasos del asistente después del alta, en orden. */
 export const PASOS_ASISTENTE = ['productos', 'portada', 'horario', 'encender'] as const;
 export type PasoAsistente = (typeof PASOS_ASISTENTE)[number];
+
+/**
+ * C-COMERCIO-LISTA-UNICA: a qué paso lleva cada cosa que falta. Sirve para las claves de la lista de
+ * activación y para las del revisor («foto», «punto»). Lo que no tiene paso propio (teléfono, cuenta
+ * de cobro, dirección) se resuelve en «Encender», que es donde está su casilla.
+ */
+export function pasoDeFalta(clave: string): PasoAsistente {
+  if (clave === 'platos') return 'productos';
+  if (clave === 'portada' || clave === 'foto') return 'portada';
+  if (clave === 'horario') return 'horario';
+  return 'encender';
+}
+
+/** Por dónde retoma el asistente: el primer paso con algo pendiente; si no falta nada, «Encender». */
+export function primerPasoPendiente(a: Activacion | null | undefined): PasoAsistente {
+  const pasos = pendientesActivacion(a).map((i) => pasoDeFalta(i.clave));
+  return PASOS_ASISTENTE.find((p) => pasos.includes(p)) ?? 'encender';
+}
 
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 

@@ -2312,11 +2312,13 @@ const es: SeccionDocs[] = [
         id: 'activation-checklist',
         titulo: 'Lista para abrir: qué necesitas antes de recibir pedidos',
         resumen:
-          'Antes de encender «Recibiendo pedidos», tu restaurante necesita teléfono, dirección con pin, horario y al menos un plato con precio. La lista te dice qué falta.',
+          'Antes de encender «Recibiendo pedidos», tu restaurante necesita teléfono, dirección con pin, horario, al menos un plato con precio y su foto de portada. La lista te dice qué falta.',
         explicacion: [
           'En «Mi restaurante» ves la lista «Lista para abrir». Cada punto aparece con una marca verde cuando está cumplido.',
-          'Lo obligatorio: el teléfono del restaurante (para que el repartidor o nuestro equipo te ubiquen), la dirección con el pin en el mapa (para que el repartidor llegue), el horario cargado (al menos un turno) y al menos un plato disponible con precio. Sin eso, el botón de abrir no enciende y te dice por qué.',
-          'Lo recomendado: al menos 5 platos con foto (los restaurantes con fotos venden mucho más) y la cuenta de cobro conectada y activada para retirar tu dinero (el punto se marca listo cuando Stripe confirma tu cuenta; mientras tanto, tus ventas se acumulan en tu billetera).',
+          'Lo obligatorio: el teléfono del restaurante (para que el repartidor o nuestro equipo te ubiquen), la dirección con el pin en el mapa (para que el repartidor llegue), el horario cargado (al menos un turno), al menos un plato disponible con precio y la foto de portada de tu negocio (la pedimos para aprobarlo). Sin eso, el botón de abrir no enciende y te dice por qué.',
+          'Donde el cliente te paga directo a ti, también es obligatoria la cuenta donde recibes tu dinero: sin ella el cliente no podría pagarte, así que el negocio no se enciende hasta que la cargues.',
+          'En Divoox Merchant, lo que te falta sale arriba del inicio. Toca cada punto y te lleva directo a completarlo.',
+          'Lo recomendado: al menos 5 platos con foto (los restaurantes con fotos venden mucho más). Donde el pago pasa por la app, la cuenta de cobro para retirar tu dinero también es recomendada: mientras la conectas, tus ventas se acumulan en tu billetera.',
           'Cuando todo lo obligatorio está listo, la lista dice «Todo listo para abrir» y puedes recibir pedidos.',
         ],
         capturas: [
@@ -2332,7 +2334,7 @@ const es: SeccionDocs[] = [
         ],
         pasos: [
           'Entra a «Mi restaurante» y mira la lista «Lista para abrir».',
-          'Completa lo que falte: teléfono, dirección con pin, horario y un plato con precio.',
+          'Completa lo que falte: teléfono, dirección con pin, horario, un plato con precio, la foto de portada y, donde el cliente te paga directo, tu cuenta para recibir el dinero.',
           'Toca «Abrir y recibir pedidos».',
         ],
       },
@@ -9378,11 +9380,13 @@ const en: SeccionDocs[] = [
         id: 'activation-checklist',
         titulo: 'Ready to open: what you need before taking orders',
         resumen:
-          'Before turning on “Taking orders,” your restaurant needs a phone number, an address with a pin, hours, and at least one dish with a price. The checklist tells you what’s missing.',
+          'Before turning on “Taking orders,” your restaurant needs a phone number, an address with a pin, hours, at least one dish with a price, and its cover photo. The checklist tells you what’s missing.',
         explicacion: [
           'In “My restaurant” you’ll see the “Ready to open” checklist. Each item gets a green check when it’s done.',
-          'Required: the restaurant’s phone number (so the driver or our team can reach you), the address with the pin on the map (so the driver can get there), hours set (at least one shift), and at least one available dish with a price. Without those, the open button doesn’t turn on and tells you why.',
-          'Recommended: at least 5 dishes with a photo (restaurants with photos sell much more) and the payout account connected and activated to withdraw your money (the item is checked once Stripe confirms your account; in the meantime, your sales accumulate in your wallet).',
+          'Required: the restaurant’s phone number (so the driver or our team can reach you), the address with the pin on the map (so the driver can get there), hours set (at least one shift), at least one available dish with a price, and your business cover photo (we ask for it to approve you). Without those, the open button doesn’t turn on and tells you why.',
+          'Where customers pay you directly, the account where you get paid is also required: without it customers couldn’t pay you, so the business doesn’t turn on until you add it.',
+          'In Divoox Merchant, what’s missing shows at the top of the home screen. Tap each item and it takes you straight to it.',
+          'Recommended: at least 5 dishes with a photo (restaurants with photos sell much more). Where payment goes through the app, the payout account to withdraw your money is also recommended: while you connect it, your sales accumulate in your wallet.',
           'Once everything required is done, the checklist says “Everything is ready to open” and you can take orders.',
         ],
         capturas: [
@@ -9395,7 +9399,7 @@ const en: SeccionDocs[] = [
         preguntas: ['Why can’t I open my restaurant?', 'What do I need to start taking orders?'],
         pasos: [
           'Go to “My restaurant” and look at the “Ready to open” checklist.',
-          'Complete what’s missing: phone, address with pin, hours, and a dish with a price.',
+          'Complete what’s missing: phone, address with pin, hours, a dish with a price, the cover photo and, where customers pay you directly, your account to get paid.',
           'Tap “Open and take orders.”',
         ],
       },
