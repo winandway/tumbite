@@ -6453,15 +6453,10 @@ a.enlace-boton:visited,
   line-height: 1.35;
   color: #666b73;
 }
-.chat-soporte-linea-ia a,
-.chat-soporte-linea-ia .enlace {
+.chat-soporte-linea-ia a {
   color: #666b73;
   font-size: inherit;
   text-decoration: underline;
-  padding: 0;
-  background: none;
-  border: 0;
-  cursor: pointer;
 }
 .chat-soporte-casilla {
   display: flex;
