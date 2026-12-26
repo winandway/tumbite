@@ -8,7 +8,9 @@ import type { Idioma } from './idiomas';
  *
  *  - Web (`web`, el chat de divoox.com en el navegador): SIN muro. Una línea discreta debajo de la
  *    casilla informa, con enlace a la política de privacidad y «Prefiero que me atienda una persona».
- *    Al enviar, el servidor guarda una vez cuándo y con qué versión del texto se informó.
+ *    Al enviar, el servidor guarda una vez cuándo y con qué versión del texto se informó. Es informar, no
+ *    pedir: nadie da ni retira un permiso aquí, y pedir una persona es un mensaje más
+ *    (C-CAMILA-SOPORTE-SIN-PERMISO, 26 dic 2026).
  *  - Apps nativas (`ios`, `android`): permiso EXPLÍCITO, exactamente como hoy (Apple 5.1.2(i); para
  *    Android, Gerencia espera el dictamen del auditor de tiendas). Los papeles del conductor («Cómo
  *    revisamos tus documentos») NO pasan por aquí: siguen con su pantalla en todas las plataformas.
@@ -49,16 +51,15 @@ const LINEA_IA = {
       'Al enviar, la inteligencia artificial de un proveedor externo procesa tus mensajes y capturas; puede guardarlos fuera de tu país, incluida China.',
     privacidad: 'Privacidad',
     prefieroPersona: 'Prefiero que me atienda una persona',
-    conPersona: 'Te atiende una persona de nuestro equipo.',
-    error: 'No se pudo guardar tu elección. Inténtalo otra vez.',
+    /** Lo que manda ese botón: un mensaje normal que abre su caso para el equipo. */
+    pidePersona: 'Quiero hablar con una persona',
   },
   en: {
     linea:
       'When you send, an outside provider’s artificial intelligence processes your messages and screenshots; it may store them outside your country, including in China.',
     privacidad: 'Privacy',
     prefieroPersona: 'I’d rather talk to a person',
-    conPersona: 'A person on our team is helping you.',
-    error: 'Couldn’t save your choice. Please try again.',
+    pidePersona: 'I want to talk to a person',
   },
 } as const;
 export const textosLineaIa = (idioma: Idioma) => (idioma === 'en' ? LINEA_IA.en : LINEA_IA.es);

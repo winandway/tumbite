@@ -1,11 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   enlacePrivacidad,
-  faltaPermisoIaChat,
   marcaLineaIa,
-  modoPermisoIa,
   textosLineaIa,
-  textosPermisoIaChat,
   VERSION_PERMISO_IA_CHAT,
   ErrorApi,
   type HiloCamila,
@@ -70,12 +67,6 @@ function almacenLocal() {
 
 const ESPERA_RECARGA_MS = 8_000;
 
-/**
- * C-CHAT-WEB-SIN-MURO (23 nov 2026, orden de Richard): este chat corre en el navegador, así que
- * va por la línea informativa (sin muro). La decisión vive en la pieza única `modoPermisoIa`.
- */
-const MODO_PERMISO_IA = modoPermisoIa('web');
-
 export function ChatSoporte({ idioma, conSesion }: { idioma: Idioma; conSesion?: boolean }) {
   const t = enIdioma(TEXTOS_CHAT_SOPORTE, idioma);
   const [abierto, setAbierto] = useState(false);
@@ -107,12 +98,6 @@ export function ChatSoporte({ idioma, conSesion }: { idioma: Idioma; conSesion?:
     almacen: almacenNavegador,
   });
   const cabeceras = { 'x-camila-visita': visita };
-  // C-PERMISO-IA-CHAT: el permiso se pide antes del primer mensaje. Con el hilo leído, lo dice el
-  // servidor; un visitante nuevo (sin hilo que leer) todavía no ha contestado nada.
-  const pidePermiso =
-    MODO_PERMISO_IA === 'explicito' &&
-    (hilo ? faltaPermisoIaChat(hilo) : abierto && !cargando && !(conSesion || yaConverso()));
-
   const cargar = useCallback(
     async (callado = false) => {
       if (!callado) setCargando(true);
@@ -186,10 +171,13 @@ export function ChatSoporte({ idioma, conSesion }: { idioma: Idioma; conSesion?:
     if (el) el.scrollTop = el.scrollHeight;
   }, [cuantos, abierto, enviando]);
 
-  /** Manda lo escrito y la captura del borrador, juntos. */
-  async function enviar() {
-    const texto = b.valores.texto.trim();
-    const conAdjunto = adjunto;
+  /**
+   * Manda lo escrito y la captura del borrador, juntos. Con `directo` (el botón «Prefiero que me atienda una
+   * persona») manda solo ese texto: lo que la persona estaba escribiendo se queda en su casilla.
+   */
+  async function enviar(directo?: string) {
+    const texto = directo ?? b.valores.texto.trim();
+    const conAdjunto = directo ? null : adjunto;
     if ((!texto && !conAdjunto) || enviando) return;
     setError('');
     setEnviando(true);
@@ -210,27 +198,27 @@ export function ChatSoporte({ idioma, conSesion }: { idioma: Idioma; conSesion?:
           canal: 'web',
           ...(conAdjunto ? { adjunto: conAdjunto.id } : {}),
           // C-CHAT-WEB-SIN-MURO: la marca de la línea que la persona tiene a la vista.
-          ...(MODO_PERMISO_IA === 'linea' ? { avisoIa: marcaLineaIa('web') } : {}),
+          avisoIa: marcaLineaIa('web'),
         },
         { cabeceras },
       );
       guardarConverso();
       // El mensaje ya llegó: la casilla y la captura se vacían AHORA, antes de la espera. Lo que la
       // persona escriba mientras Camila «escribe» es su siguiente mensaje y no se borra.
-      await b.limpiar();
-      if (conAdjunto) quitadas.current.add(conAdjunto.id);
-      setAdjunto(null);
+      if (!directo) {
+        await b.limpiar();
+        if (conAdjunto) quitadas.current.add(conAdjunto.id);
+        setAdjunto(null);
+      }
       setRespondiendo(true);
       // C-CAMILA-TONO: «Camila está escribiendo…» de 2 a 4 segundos según el largo de la respuesta.
       await esperar(r.respuesta);
-      setHilo((h) => ({
+      setHilo({
         adjuntoPendiente: r.adjuntoPendiente,
         verificada: r.verificada,
         equipoAtendiendo: r.equipoAtendiendo,
-        // C-PERMISO-IA-CHAT: lo que la persona contestó no se pierde al refrescar el hilo.
-        permisoIa: r.permisoIa ?? h?.permisoIa ?? null,
         mensajes: r.mensajes,
-      }));
+      });
     } catch (x) {
       // Lo escrito y la captura se quedan en el borrador para reintentar (regla de los formularios).
       setError(x instanceof ErrorApi ? x.message : t.sinRed);
@@ -378,135 +366,109 @@ export function ChatSoporte({ idioma, conSesion }: { idioma: Idioma; conSesion?:
               </li>
             ) : null}
           </ol>
-          {pidePermiso ? (
-            // C-PERMISO-IA-CHAT: antes del primer mensaje, una sola vez, el permiso explícito.
-            <PermisoIaChat
-              idioma={idioma}
-              cabeceras={cabeceras}
-              alResponder={(permisoIa) => {
-                // La ficha del navegador ya existe en el servidor: la próxima vez se lee su hilo.
-                guardarConverso();
-                setHilo((h) =>
-                  h
-                    ? { ...h, permisoIa }
-                    : { verificada: false, equipoAtendiendo: false, mensajes: [], permisoIa },
-                );
-              }}
-            />
-          ) : (
-            <>
-              {adjuntar ? (
-                <BloqueCaptura
-                  idioma={idioma}
+          <>
+            {adjuntar ? (
+              <BloqueCaptura
+                idioma={idioma}
+                cabeceras={cabeceras}
+                ocupado={enviando}
+                alSubir={(id, local) => {
+                  setAdjuntar(false);
+                  guardarConverso();
+                  setLocales((m) => new Map(m).set(id, local));
+                  setAdjunto({ id, local });
+                  casilla.current?.focus();
+                }}
+                alCerrar={() => setAdjuntar(false)}
+              />
+            ) : adjunto ? (
+              <div className="chat-soporte-borrador-captura" data-testid="chat-captura-lista">
+                <Miniatura
+                  id={adjunto.id}
+                  local={adjunto.local}
                   cabeceras={cabeceras}
-                  ocupado={enviando}
-                  alSubir={(id, local) => {
-                    setAdjuntar(false);
-                    guardarConverso();
-                    setLocales((m) => new Map(m).set(id, local));
-                    setAdjunto({ id, local });
-                    casilla.current?.focus();
-                  }}
-                  alCerrar={() => setAdjuntar(false)}
+                  alt={t.capturaAlt}
                 />
-              ) : adjunto ? (
-                <div className="chat-soporte-borrador-captura" data-testid="chat-captura-lista">
-                  <Miniatura
-                    id={adjunto.id}
-                    local={adjunto.local}
-                    cabeceras={cabeceras}
-                    alt={t.capturaAlt}
-                  />
-                  <span>{t.capturaLista}</span>
-                  <button
-                    type="button"
-                    className="chat-soporte-quitar"
-                    aria-label={t.quitarCaptura}
-                    title={t.quitarCaptura}
-                    disabled={enviando}
-                    onClick={() => void quitarAdjunto()}
-                    data-testid="chat-captura-quitar"
-                  >
-                    ×
-                  </button>
-                </div>
-              ) : hilo?.equipoAtendiendo ? null : (
+                <span>{t.capturaLista}</span>
                 <button
                   type="button"
-                  className="enlace chat-soporte-adjuntar"
-                  data-testid="chat-adjuntar"
-                  onClick={() => setAdjuntar(true)}
+                  className="chat-soporte-quitar"
+                  aria-label={t.quitarCaptura}
+                  title={t.quitarCaptura}
+                  disabled={enviando}
+                  onClick={() => void quitarAdjunto()}
+                  data-testid="chat-captura-quitar"
                 >
-                  <Icono nombre="foto" tamano={16} /> {t.adjuntar}
+                  ×
                 </button>
-              )}
-              {hilo?.equipoAtendiendo ? (
-                <p className="chat-soporte-aviso" role="status" data-testid="chat-equipo-atiende">
-                  {t.equipoAtiende}
-                </p>
-              ) : null}
-              {error ? (
-                <p className="chat-soporte-error" role="alert">
-                  {error}
-                </p>
-              ) : null}
-              {b.recuperado ? (
-                <p className="aviso-borrador chat-soporte-borrador">
-                  {idioma === 'en'
-                    ? 'We restored what you were typing.'
-                    : 'Recuperamos lo que estabas escribiendo.'}{' '}
-                  <button type="button" className="enlace" onClick={() => void b.empezarDeNuevo()}>
-                    {idioma === 'en' ? 'Start over' : 'Empezar de nuevo'}
-                  </button>
-                </p>
-              ) : null}
-              <form
-                className="chat-soporte-casilla"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void enviar();
-                }}
+              </div>
+            ) : hilo?.equipoAtendiendo ? null : (
+              <button
+                type="button"
+                className="enlace chat-soporte-adjuntar"
+                data-testid="chat-adjuntar"
+                onClick={() => setAdjuntar(true)}
               >
-                <textarea
-                  ref={casilla}
-                  rows={2}
-                  value={b.valores.texto}
-                  placeholder={adjunto ? t.escribeConCaptura : t.escribe}
-                  aria-label={t.escribe}
-                  maxLength={2000}
-                  onChange={(e) => b.cambiar('texto', e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault();
-                      void enviar();
-                    }
-                  }}
-                />
-                <button
-                  type="submit"
-                  className="boton"
-                  disabled={enviando || (!b.valores.texto.trim() && !adjunto)}
-                >
-                  {respondiendo ? t.unMomento : enviando ? t.enviando : t.enviar}
+                <Icono nombre="foto" tamano={16} /> {t.adjuntar}
+              </button>
+            )}
+            {hilo?.equipoAtendiendo ? (
+              <p className="chat-soporte-aviso" role="status" data-testid="chat-equipo-atiende">
+                {t.equipoAtiende}
+              </p>
+            ) : null}
+            {error ? (
+              <p className="chat-soporte-error" role="alert">
+                {error}
+              </p>
+            ) : null}
+            {b.recuperado ? (
+              <p className="aviso-borrador chat-soporte-borrador">
+                {idioma === 'en'
+                  ? 'We restored what you were typing.'
+                  : 'Recuperamos lo que estabas escribiendo.'}{' '}
+                <button type="button" className="enlace" onClick={() => void b.empezarDeNuevo()}>
+                  {idioma === 'en' ? 'Start over' : 'Empezar de nuevo'}
                 </button>
-              </form>
-              {MODO_PERMISO_IA === 'linea' ? (
-                <LineaIa
-                  idioma={idioma}
-                  cabeceras={cabeceras}
-                  permiso={hilo?.permisoIa ?? null}
-                  alCambiar={(permisoIa) => {
-                    guardarConverso();
-                    setHilo((h) =>
-                      h
-                        ? { ...h, permisoIa }
-                        : { verificada: false, equipoAtendiendo: false, mensajes: [], permisoIa },
-                    );
-                  }}
-                />
-              ) : null}
-            </>
-          )}
+              </p>
+            ) : null}
+            <form
+              className="chat-soporte-casilla"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void enviar();
+              }}
+            >
+              <textarea
+                ref={casilla}
+                rows={2}
+                value={b.valores.texto}
+                placeholder={adjunto ? t.escribeConCaptura : t.escribe}
+                aria-label={t.escribe}
+                maxLength={2000}
+                onChange={(e) => b.cambiar('texto', e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    void enviar();
+                  }
+                }}
+              />
+              <button
+                type="submit"
+                className="boton"
+                disabled={enviando || (!b.valores.texto.trim() && !adjunto)}
+              >
+                {respondiendo ? t.unMomento : enviando ? t.enviando : t.enviar}
+              </button>
+            </form>
+            <LineaIa
+              idioma={idioma}
+              ocupado={enviando}
+              conPersona={Boolean(hilo?.equipoAtendiendo)}
+              alPedirPersona={(texto) => void enviar(texto)}
+            />
+          </>
           {hilo?.verificada || conCuenta ? (
             unido ? (
               <p className="chat-soporte-aviso exito chat-soporte-unir" role="status">
@@ -538,16 +500,6 @@ export function ChatSoporte({ idioma, conSesion }: { idioma: Idioma; conSesion?:
           <p className="chat-soporte-pie">
             {t.prefieresCorreo} <a href={enIdiomaDireccion('/contact', idioma)}>{t.formulario}</a>
           </p>
-          {hilo?.permisoIa != null &&
-          (MODO_PERMISO_IA === 'explicito' || hilo.permisoIa === false) ? (
-            // C-PERMISO-IA-CHAT: el permiso se puede dar o retirar cuando se quiera, aquí mismo.
-            <AjusteIaChat
-              idioma={idioma}
-              cabeceras={cabeceras}
-              permiso={hilo.permisoIa}
-              alCambiar={(permisoIa) => setHilo((h) => (h ? { ...h, permisoIa } : h))}
-            />
-          ) : null}
         </section>
       ) : null}
     </>
@@ -800,203 +752,43 @@ function BloqueCaptura({
 }
 
 /**
- * C-PERMISO-IA-CHAT (21 nov 2026, Apple 5.1.2(i)): el aviso con permiso explícito, en lugar de la
- * casilla de escribir, hasta que la persona conteste. El servidor es quien lo hace cumplir.
- */
-function PermisoIaChat({
-  idioma,
-  cabeceras,
-  alResponder,
-}: {
-  idioma: Idioma;
-  cabeceras: Record<string, string>;
-  alResponder: (permisoIa: boolean) => void;
-}) {
-  const t = textosPermisoIaChat(idioma);
-  const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState('');
-  const responder = async (acepto: boolean) => {
-    setOcupado(true);
-    setError('');
-    try {
-      const r = await pedir<{ permisoIa: boolean }>(
-        'POST',
-        '/datos/camila/permiso-ia',
-        { acepto, version: VERSION_PERMISO_IA_CHAT },
-        { cabeceras },
-      );
-      alResponder(r.permisoIa);
-    } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : t.error);
-    } finally {
-      setOcupado(false);
-    }
-  };
-  return (
-    <div className="chat-soporte-permiso" data-testid="chat-permiso-ia">
-      <div className="chat-soporte-permiso-caja">
-        <strong>{t.titulo}</strong>
-        <p>{t.texto}</p>
-        <p className="chat-soporte-permiso-nota">{t.nota}</p>
-      </div>
-      <button
-        type="button"
-        className="boton"
-        disabled={ocupado}
-        data-testid="chat-permiso-ia-si"
-        onClick={() => void responder(true)}
-      >
-        {t.si}
-      </button>
-      <button
-        type="button"
-        className="boton secundario"
-        disabled={ocupado}
-        data-testid="chat-permiso-ia-no"
-        onClick={() => void responder(false)}
-      >
-        {t.no}
-      </button>
-      {error ? (
-        <p className="chat-soporte-error" role="alert">
-          {error}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-/**
- * C-CHAT-WEB-SIN-MURO (23 nov 2026): la línea discreta debajo de la casilla (web, sin muro).
- * Dice cómo se procesa el mensaje y enlaza la política; «Prefiero que me atienda una persona» guarda
- * el «no» (el servidor deja de mandar nada al proveedor). Sin botones grandes y sin bloquear nada.
+ * C-CHAT-WEB-SIN-MURO (23 nov 2026): la línea discreta debajo de la casilla (web, sin muro). Dice cómo
+ * se procesa el mensaje y enlaza la política: informa, no pide permiso.
+ * C-CAMILA-SOPORTE-SIN-PERMISO (26 dic 2026): «Prefiero que me atienda una persona» lo pide como cualquier
+ * mensaje, y Camila abre su caso para el equipo. No guarda ningún «no».
  */
 function LineaIa({
   idioma,
-  cabeceras,
-  permiso,
-  alCambiar,
+  ocupado,
+  conPersona,
+  alPedirPersona,
 }: {
   idioma: Idioma;
-  cabeceras: Record<string, string>;
-  permiso: boolean | null;
-  alCambiar: (permisoIa: boolean) => void;
+  ocupado: boolean;
+  conPersona: boolean;
+  alPedirPersona: (texto: string) => void;
 }) {
   const t = textosLineaIa(idioma);
-  const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState('');
-  async function prefieroPersona() {
-    if (ocupado) return;
-    setOcupado(true);
-    setError('');
-    try {
-      const r = await pedir<{ permisoIa: boolean }>(
-        'POST',
-        '/datos/camila/permiso-ia',
-        { acepto: false, version: VERSION_PERMISO_IA_CHAT },
-        { cabeceras },
-      );
-      alCambiar(r.permisoIa);
-    } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : t.error);
-    } finally {
-      setOcupado(false);
-    }
-  }
   return (
     <p className="chat-soporte-linea-ia" data-testid="chat-linea-ia">
-      {permiso === false ? t.conPersona : t.linea}{' '}
+      {t.linea}{' '}
       <a href={enlacePrivacidad(idioma)} target="_blank" rel="noopener noreferrer">
         {t.privacidad}
       </a>
-      {permiso === false ? null : (
+      {conPersona ? null : (
         <>
           {' · '}
           <button
             type="button"
             className="enlace"
             disabled={ocupado}
-            onClick={() => void prefieroPersona()}
+            onClick={() => alPedirPersona(t.pidePersona)}
             data-testid="chat-linea-ia-persona"
           >
             {t.prefieroPersona}
           </button>
         </>
       )}
-      {error ? (
-        <span className="chat-soporte-error" role="alert">
-          {' '}
-          {error}
-        </span>
-      ) : null}
     </p>
-  );
-}
-
-/** C-PERMISO-IA-CHAT: el ajuste del permiso, al pie del chat (la web no tiene otra pantalla de ajustes). */
-function AjusteIaChat({
-  idioma,
-  cabeceras,
-  permiso,
-  alCambiar,
-}: {
-  idioma: Idioma;
-  cabeceras: Record<string, string>;
-  permiso: boolean;
-  alCambiar: (permisoIa: boolean) => void;
-}) {
-  const t = textosPermisoIaChat(idioma);
-  const [abierto, setAbierto] = useState(false);
-  const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState('');
-  const cambiar = async () => {
-    setOcupado(true);
-    setError('');
-    try {
-      const r = await pedir<{ permisoIa: boolean }>(
-        'POST',
-        '/datos/camila/permiso-ia',
-        { acepto: !permiso, version: VERSION_PERMISO_IA_CHAT },
-        { cabeceras },
-      );
-      alCambiar(r.permisoIa);
-      setAbierto(false);
-    } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : t.error);
-    } finally {
-      setOcupado(false);
-    }
-  };
-  return (
-    <div className="chat-soporte-ajuste-ia" data-testid="chat-ajuste-ia">
-      <button
-        type="button"
-        className="enlace"
-        aria-expanded={abierto}
-        data-testid="chat-ajuste-ia-abrir"
-        onClick={() => setAbierto((x) => !x)}
-      >
-        {t.ajuste}: {permiso ? t.permitido : t.noPermitido}
-      </button>
-      {abierto ? (
-        <div className="chat-soporte-permiso-caja">
-          <p className="chat-soporte-permiso-nota">{t.ajusteAyuda}</p>
-          <button
-            type="button"
-            className="boton secundario"
-            disabled={ocupado}
-            data-testid="chat-ajuste-ia-cambiar"
-            onClick={() => void cambiar()}
-          >
-            {permiso ? t.retirar : t.permitir}
-          </button>
-          {error ? (
-            <p className="chat-soporte-error" role="alert">
-              {error}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
   );
 }

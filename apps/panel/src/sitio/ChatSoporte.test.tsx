@@ -359,47 +359,44 @@ describe('C-CHAT-WEB-SIN-MURO: el chat de la web deja escribir de una vez', () =
     );
   });
 
-  it('«Prefiero que me atienda una persona» guarda el «no» y la línea lo dice', async () => {
-    const llamadas = servidor((l) =>
-      l.url.endsWith('/datos/camila/permiso-ia')
-        ? json({ ok: true, permisoIa: (l.cuerpo as { acepto: boolean }).acepto })
-        : json(SIN_CONTESTAR),
-    );
-    render(<ChatSoporte idioma="es" />);
-    await userEvent.click(screen.getByRole('button', { name: /soporte/i }));
-    await userEvent.click(await screen.findByTestId('chat-linea-ia-persona'));
-    await waitFor(() =>
-      expect(llamadas.find((l) => l.url.endsWith('/datos/camila/permiso-ia'))?.cuerpo).toEqual({
-        acepto: false,
-        version: '2026-12-10',
-      }),
-    );
-    expect(await screen.findByTestId('chat-ajuste-ia-abrir')).toHaveTextContent('No permitido');
-    expect(screen.getByRole('textbox')).toBeInTheDocument();
-  });
+  /** C-CAMILA-SOPORTE-SIN-PERMISO (26 dic 2026): pedir una persona es un mensaje más; no guarda ningún «no». */
+  it.each([
+    ['es', /soporte/i, 'Quiero hablar con una persona'],
+    ['en', /support/i, 'I want to talk to a person'],
+  ] as const)(
+    '«Prefiero que me atienda una persona» lo pide con un mensaje y no toca lo que estaba escribiendo (%s)',
+    async (idioma, burbuja, pide) => {
+      const llamadas = servidor((l) =>
+        l.url.endsWith('/camila/mensaje')
+          ? json({ ...SIN_CONTESTAR, respuesta: 'Listo.', mensajes: [] })
+          : json(SIN_CONTESTAR),
+      );
+      render(<ChatSoporte idioma={idioma} />);
+      await userEvent.click(screen.getByRole('button', { name: burbuja }));
+      await userEvent.type(await screen.findByRole('textbox'), 'mi borrador');
+      await userEvent.click(screen.getByTestId('chat-linea-ia-persona'));
+      await waitFor(() =>
+        expect(llamadas.find((l) => l.url.endsWith('/camila/mensaje'))?.cuerpo).toMatchObject({
+          texto: pide,
+          canal: 'web',
+        }),
+      );
+      expect(screen.getByRole('textbox')).toHaveValue('mi borrador');
+      expect(llamadas.some((l) => l.url.includes('/camila/permiso-ia'))).toBe(false);
+    },
+  );
 
-  it('el permiso se puede cambiar después, al pie del chat: de «No permitido» a «Permitido»', async () => {
-    localStorage.setItem(LLAVE_VISITA_CAMILA, 'visita-de-prueba-0123456789abcdefghij');
-    const llamadas = servidor((l) =>
-      l.url.endsWith('/datos/camila/permiso-ia')
-        ? json({ ok: true, permisoIa: (l.cuerpo as { acepto: boolean }).acepto })
-        : json({ ...SIN_CONTESTAR, permisoIa: false }),
-    );
-    render(<ChatSoporte idioma="es" conSesion />);
-    await userEvent.click(screen.getByRole('button', { name: /soporte/i }));
-    const abrir = await screen.findByTestId('chat-ajuste-ia-abrir');
-    expect(abrir.textContent).toBe('Ayuda con inteligencia artificial: No permitido');
-    // Ya contestó: no se le vuelve a preguntar y puede escribir.
-    expect(screen.queryByTestId('chat-permiso-ia')).toBeNull();
-    expect(screen.getByRole('textbox')).toBeInTheDocument();
-    await userEvent.click(abrir);
-    await userEvent.click(screen.getByRole('button', { name: 'Dar mi permiso' }));
-    // En la web (línea, sin muro) con el permiso dado vuelve la línea discreta con «Prefiero…».
-    expect(await screen.findByTestId('chat-linea-ia-persona')).toBeInTheDocument();
-    expect(screen.queryByTestId('chat-ajuste-ia-abrir')).toBeNull();
-    expect(llamadas.find((l) => l.url.endsWith('/datos/camila/permiso-ia'))?.cuerpo).toEqual({
-      acepto: true,
-      version: '2026-12-10',
-    });
-  });
+  it.each([null, true, false])(
+    'con lo que haya guardado (%s) no hay muro, ni ajuste para dar o retirar un permiso',
+    async (permisoIa) => {
+      localStorage.setItem(LLAVE_VISITA_CAMILA, 'visita-de-prueba-0123456789abcdefghij');
+      servidor(() => json({ ...SIN_CONTESTAR, permisoIa }));
+      render(<ChatSoporte idioma="es" conSesion />);
+      await userEvent.click(screen.getByRole('button', { name: /soporte/i }));
+      expect(await screen.findByTestId('chat-linea-ia-persona')).toBeInTheDocument();
+      expect(screen.getByRole('textbox')).toBeInTheDocument();
+      expect(screen.queryByTestId('chat-permiso-ia')).toBeNull();
+      expect(screen.queryByTestId('chat-ajuste-ia')).toBeNull();
+    },
+  );
 });

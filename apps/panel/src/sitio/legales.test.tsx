@@ -225,8 +225,8 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     // C-CAMILA-DEEPSEEK (10 dic 2026): el proveedor del texto del chat puede guardarlo en China.
     // C-BORRADO-RECARGAS (23 dic 2026): la compra de saldo con su comprobante.
     // C-CONEXION-CON-PERMISOS (25 dic 2026): el estado del teléfono y los cortes de ubicación en Driver.
-    expect(PRIVACIDAD.es.actualizado).toContain('25 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toContain('December 25, 2026');
+    expect(PRIVACIDAD.es.actualizado).toContain('26 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toContain('December 26, 2026');
     expect(texto(PRIVACIDAD.es)).toMatch(
       /Divoox Driver para Android guardamos además.*versión de Android.*«todo el tiempo».*ahorro de batería.*cuánto duró el corte.*No lo compartimos.*se borra al borrar tu cuenta/,
     );
@@ -277,12 +277,12 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     expect(JSON.stringify(PRIVACIDAD.es)).toContain('incluida China');
     expect(JSON.stringify(PRIVACIDAD.en)).toContain('including in China');
   });
-  it('C-CAMILA-IA-SIN-PREGUNTAR: lo que puede quedar en China nombra también los datos de la cuenta, con su condición', () => {
+  it('C-CAMILA-IA-SIN-PREGUNTAR: lo que puede quedar en China nombra también los datos de la cuenta, sin condición (C-CAMILA-SOPORTE-SIN-PERMISO)', () => {
     expect(texto(PRIVACIDAD.es)).toContain(
-      'puede tratar y guardar en China lo que recibe (mensajes, capturas, fotos de verificación y de catálogo y, solo si diste tu permiso en la app o si escribes en el chat de la web, los datos de tu cuenta que explica la sección 2)',
+      'puede tratar y guardar en China lo que recibe (mensajes, capturas, fotos de verificación y de catálogo y los datos de tu cuenta que explica la sección 2)',
     );
     expect(texto(PRIVACIDAD.en)).toContain(
-      'may process and store in China what it receives (messages, screenshots, verification and catalog photos and, only if you gave your permission in the app or if you write in the website chat, the account details explained in section 2)',
+      'may process and store in China what it receives (messages, screenshots, verification and catalog photos and the account details explained in section 2)',
     );
   });
   it('C-CUENTA-UNICA: la política explica una cuenta con varios papeles, tratados por separado', () => {
@@ -378,16 +378,29 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
     expect(es).toContain('En el chat propio de las apps te pedimos tu permiso explícito antes');
     expect(es).toContain('Prefiero que me atienda una persona');
     expect(es).toContain('nada de lo que escribas en ese chat se envía a ese servicio');
-    expect(es).toContain('Puedes dar o retirar ese permiso cuando quieras');
-    expect(es).toContain('salvo que hayas elegido que te atienda una persona');
+    expect(es).toContain('Puedes dar o retirar el permiso de la app cuando quieras');
+    // C-CAMILA-SOPORTE-SIN-PERMISO (26 dic 2026): por WhatsApp, por correo y en la web, sin permiso y con la cuenta.
+    expect(es).toContain(
+      'Por WhatsApp, por correo y en el chat de nuestra web eso se hace para poder atenderte, sin pedirte un permiso aparte; en el chat propio de las apps, solo si diste tu permiso ahí',
+    );
+    expect(es).toContain('solo si nos escribes desde el celular que confirmaste en ella');
+    expect(es).not.toMatch(
+      /solo lo que escribes en ese momento|solo el mensaje que escribes en ese momento|solo si diste tu permiso en la app o si/,
+    );
     expect(en).toContain(
       'In the chat on our website, a line below the chat box tells you this before you send',
     );
     expect(en).toContain('In the apps’ own chat, we ask for your explicit permission first');
     expect(en).toContain('I’d rather talk to a person');
     expect(en).toContain('nothing you write in that chat is sent to that service');
-    expect(en).toContain('You can give or withdraw that permission at any time');
-    expect(en).toContain('unless you chose to be helped by a person');
+    expect(en).toContain('You can give or withdraw the app permission at any time');
+    expect(en).toContain(
+      'On WhatsApp, by email, and in the chat on our website, this is done so we can help you, without asking you for a separate permission; in the apps’ own chat, only if you gave your permission there',
+    );
+    expect(en).toContain('only if you write from the phone you confirmed on it');
+    expect(en).not.toMatch(
+      /only what you write at that moment|only the message you write at that moment|only if you gave your permission in the app or if/,
+    );
     expect(es).not.toMatch(/solo la ve nuestro equipo/);
     expect(en).not.toMatch(/only our team sees it/);
     // «Papeles del conductor» remite a la IA (séptima vuelta del auditor).
@@ -416,28 +429,19 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se proc
     expect(es).toContain('tampoco cuando después nos escribes por otro medio');
     expect(es).toContain('Los casos que abres en las apps con un formulario, fuera del chat');
     expect(es).toContain('puedes escribir «quiero hablar con una persona»');
-    // Lo que se elige en la app o en la web vale ahí; por WhatsApp y correo se procesa también con un «no».
+    // C-CAMILA-SOPORTE-SIN-PERMISO: lo que se elige en la app vale en las apps; en lo demás no hay permiso.
     expect(es).toContain(
-      'Lo que elijas ahí vale para la ayuda dentro de la web y de las apps. Por WhatsApp y por correo, los mensajes de ayuda se procesan con ese servicio para responderte, también si dijiste que no en la web o en una app',
+      'Lo que elijas en la app vale para la ayuda dentro de las apps: por WhatsApp, por correo y en el chat de la web, los mensajes de ayuda se procesan con ese servicio para responderte, también si en la app dijiste que no',
     );
-    expect(es).toContain(
-      'sin pedirte un permiso aparte, también si dijiste que no en la web o en una app',
-    );
+    expect(es).toContain('sin pedirte un permiso aparte, también si dijiste que no en una app');
     expect(es).toContain('sin permiso para ese servicio, solo el número y el estado');
-    // Los datos de la cuenta, por WhatsApp y correo, solo con el permiso dado en la app.
+    // Con qué se reconoce a la persona, y lo que contesta nuestro sistema sin enviarlo.
     expect(es).toContain(
-      'Por WhatsApp, por correo y en el chat propio de las apps, eso se envía solo si diste tu permiso en la app',
+      'por correo, desde tu correo confirmado; y en la web, con tu sesión abierta',
     );
-    expect(es).toContain(
-      'tu pregunta puede pasar por ese servicio, pero los datos de tu cuenta no',
-    );
+    expect(es).toContain('te los contesta nuestro sistema y no los enviamos a ese servicio');
     expect(es.match(/el estado de tu cuenta y (lo que|de tu vehículo)/g)).toHaveLength(2);
     expect(es.match(/tu regalo de arranque/g)?.length).toBeGreaterThanOrEqual(2);
-    // Con un «no» guardado: solo lo de ahora; lo de su cuenta, sin el servicio.
-    expect(es).toContain(
-      'Si dijiste que no, ese servicio recibe solo el mensaje que escribes en ese momento por WhatsApp o por correo y los que mandes seguidos con él: no le enviamos los datos de tu cuenta, ni lo que nos escribiste antes, ni tus capturas.',
-    );
-    expect(es).toContain('en ese caso, solo lo que escribes en ese momento (sección 2)');
     expect(es).not.toMatch(/tampoco se envía lo que nos escribas|si dijiste que no con tu cuenta/i);
     expect(es).toContain('del chat de la web, de WhatsApp y del correo');
     expect(es).not.toContain('solo si diste tu permiso en el chat, ayuda a preparar');
@@ -466,23 +470,17 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se proc
     expect(en).toContain('The cases you open in the apps with a form, outside the chat');
     expect(en).toContain('you can write “I want to talk to a person”');
     expect(en).toContain(
-      'What you choose there applies to the help inside the website and the apps. On WhatsApp and by email, help messages are processed with that service to answer you, even if you said no on the website or in an app',
+      'What you choose in the app applies to the help inside the apps: on WhatsApp, by email, and in the website chat, help messages are processed with that service to answer you, even if you said no in the app',
     );
     expect(en).toContain(
-      'without asking you for a separate permission, even if you said no on the website or in an app',
+      'without asking you for a separate permission, even if you said no in an app',
     );
     expect(en).toContain('without permission for that service, only the number and the status');
     expect(en).toContain(
-      'On WhatsApp, by email, and in the apps’ own chat, this is sent only if you gave your permission in the app',
+      'by email, from your confirmed email; and on the website, when you are signed in',
     );
-    expect(en).toContain(
-      'your question may go through that service, but your account details do not',
-    );
+    expect(en).toContain('are answered by our own system, and we do not send them to that service');
     expect(en.match(/your starter gift/g)?.length).toBeGreaterThanOrEqual(2);
-    expect(en).toContain(
-      'If you said no, that service receives only the message you write at that moment on WhatsApp or by email and any you send right after it: we do not send it your account details, what you wrote to us before, or your screenshots.',
-    );
-    expect(en).toContain('in that case, only what you write at that moment (section 2)');
     expect(en).not.toMatch(/is not sent either|if you said no with your account/i);
     expect(en).toContain('in the website chat, on WhatsApp, and by email');
     expect(en).not.toContain('only if you gave your permission in the chat, it helps prepare');
@@ -570,8 +568,8 @@ describe('C-PRIVACIDAD-REGRESO: ciudad base y regreso en la política', () => {
     expect(en).toMatch(/home city/);
     expect(en).toMatch(/“Heading home”/);
     expect(en).toMatch(/heading-home setting/);
-    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 25 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 25, 2026');
+    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 26 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 26, 2026');
   });
 });
 
