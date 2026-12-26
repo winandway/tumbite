@@ -9,6 +9,8 @@ export const TEXTO_SIN_PIN = {
   /** Sin código, el viaje no se salta «Llegué»: el pasajero recibe el aviso y empieza su espera. */
   primeroLlegue: 'Primero marca «Llegué» cuando estés con tu pasajero.',
   noEmpezo: 'Tu viaje todavía no empezó.',
+  /** «No estoy en el vehículo» pasado el plazo después de terminar. */
+  yaPasoElPlazo: 'Este viaje ya terminó. Si algo no estuvo bien, escríbenos desde Ayuda.',
   /** El viaje de un menor empieza con su código: no hay «Mi pasajero no está en el vehículo». */
   deMenor:
     'Este viaje es de un menor y empieza con su código. Si algo no va bien, escríbenos desde la ayuda.',

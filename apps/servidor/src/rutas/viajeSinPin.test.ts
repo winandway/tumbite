@@ -214,7 +214,7 @@ describe('C-VIAJE-SIN-PIN: el viaje de pasajeros empieza sin código', { timeout
     );
     expect((await e.paso('iniciar', { conPasajero: true })).estado).toBe(200);
     const al = await e.m.DB.prepare(
-      "SELECT detalle FROM alertas_regalo WHERE operacion_id = ? AND tipo = 'inicio_fuera_recogida'",
+      "SELECT detalle FROM alertas_regalo WHERE operacion_id = ? AND tipo IN ('inicio_fuera_recogida', 'inicio_tarde')",
     )
       .bind(e.id)
       .first<{ detalle: string }>();
@@ -237,7 +237,7 @@ describe('C-VIAJE-SIN-PIN: el viaje de pasajeros empieza sin código', { timeout
     expect(r.estado, JSON.stringify(r.datos)).toBe(200);
     expect((await e.estado()).estado).toBe('en_curso');
     const al = await e.m.DB.prepare(
-      "SELECT detalle FROM alertas_regalo WHERE operacion_id = ? AND tipo = 'inicio_fuera_recogida'",
+      "SELECT detalle FROM alertas_regalo WHERE operacion_id = ? AND tipo IN ('inicio_fuera_recogida', 'inicio_tarde')",
     )
       .bind(e.id)
       .first<{ detalle: string }>();

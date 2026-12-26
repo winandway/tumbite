@@ -636,5 +636,45 @@ export async function cobrarReservaViaje(
   return v.monto;
 }
 
+/**
+ * C-INICIO-IMPOSIBLE-DE-OLVIDAR (26 dic 2026): el equipo rechazó el cobro del viaje, así que Divoox no se
+ * queda con la comisión: vuelve al saldo del conductor, siga apartada o ya cobrada (el pasajero avisó
+ * después de terminar). Solo con la revisión en «rechazado». Idempotente.
+ */
+export async function devolverComisionRechazada(
+  db: D1Database,
+  operacionId: string,
+  conductorId: string,
+): Promise<number> {
+  const r = refReserva(operacionId, conductorId);
+  const apartada = await reservaDeViaje(db, operacionId, conductorId);
+  const { results: cobradas } = await db
+    .prepare(
+      "SELECT monto, pais, moneda FROM libro WHERE referencia IN (?1 || ':cobrada:divoox', ?1 || ':cobrada:tarifa')",
+    )
+    .bind(r)
+    .all<{ monto: number; pais: string; moneda: string }>();
+  const cobrada = cobradas.reduce((s, f) => s + Number(f.monto), 0);
+  const monto = apartada.monto > 0 ? apartada.monto : cobrada;
+  if (monto <= 0) return 0;
+  const pata = (cuentaId: string, bolsillo: 'reservado' | 'comisiones' | 'prepago', n: number) =>
+    sentenciaLibro(db, {
+      cuentaId,
+      bolsillo,
+      pais: cobradas[0]?.pais ?? apartada.pais,
+      moneda: cobradas[0]?.moneda ?? apartada.moneda,
+      monto: n,
+      concepto: 'devolucion_viaje:cobro_rechazado',
+      referencia: `${r}:rechazada:${bolsillo}`,
+    });
+  await db.batch([
+    apartada.monto > 0
+      ? pata(conductorId, 'reservado', -monto)
+      : pata(CUENTA_TUMBITE, 'comisiones', -monto),
+    pata(conductorId, 'prepago', monto),
+  ]);
+  return monto;
+}
+
 /** C-QUIEN-PAGA-VIAJES: la tarifa de servicio que pagó el pasajero, en el libro. */
 export const CONCEPTO_TARIFA_SERVICIO = 'tarifa_servicio_viaje';

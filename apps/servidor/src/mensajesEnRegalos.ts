@@ -223,6 +223,13 @@ export const MENSAJES_EN_REGALOS: [string, string][] = [
     'This gift was already reviewed. Refresh the screen.',
   ],
   ['Escribe por qué se rechaza este regalo.', 'Write why this gift is being rejected.'],
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: el cobro de un viaje en revisión.
+  [
+    'Este cobro ya fue revisado. Actualiza la pantalla.',
+    'This payment was already reviewed. Refresh the screen.',
+  ],
+  ['Escribe por qué se rechaza este cobro.', 'Write why this payment is being rejected.'],
+  ['No pudimos devolver el pago en este momento.', 'We couldn’t refund the payment right now.'],
   // C-MIS-COMERCIOS y C-VENTA-COMERCIO (1 dic 2026)
   [
     'Ese código es de una persona. Pídele a tu Gerente de Zona el código de su equipo.',

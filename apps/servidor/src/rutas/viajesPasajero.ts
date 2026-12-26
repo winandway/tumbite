@@ -11,6 +11,7 @@ import {
   cargoARevision,
   llegadaLejosSinPin,
   ponerEnPunto,
+  confirmarViajeParaPasajero,
   recogidaRealParaPasajero,
 } from './pinMataMapa';
 import { codigoParaPasajero } from './pinConSalida';
@@ -2399,11 +2400,12 @@ viajesPasajero.get('/viajes/actual', async (c) => {
         }),
         // C-PIN-MATA-MAPA: el precio desde el punto real, si espera su respuesta.
         recogidaReal: await recogidaRealParaPasajero(db, f.id),
+        confirmarViaje: await confirmarViajeParaPasajero(db, f.id),
         // C-PIN-CON-SALIDA: cuántas veces no coincidió el código y si ya confirmó «Ya estoy con mi
         // conductor» (la app ofrece ese botón cuando el código falla).
         ...(await codigoParaPasajero(db, f.id, f.estado)),
         // C-VIAJE-SIN-PIN: si ya avisó «No estoy en el vehículo» (la app deja de ofrecerlo).
-        noAbordo: f.estado === 'en_curso' ? await noAbordoDelViaje(db, f.id) : null,
+        noAbordo: await noAbordoDelViaje(db, f.id),
         // C-ESPERA-PUNTOS: los segundos buscando (del servidor) y los puntos de este viaje.
         esperaPuntos: await esperaPuntosDelViaje(db, u.id, f.id, f.estado),
       }
@@ -2453,10 +2455,11 @@ viajesPasajero.get('/viajes/:id', async (c) => {
     }),
     // C-PIN-MATA-MAPA: también aquí.
     recogidaReal: await recogidaRealParaPasajero(db, f.id),
+    confirmarViaje: await confirmarViajeParaPasajero(db, f.id),
     // C-PIN-CON-SALIDA: también aquí.
     ...(await codigoParaPasajero(db, f.id, f.estado)),
     // C-VIAJE-SIN-PIN: también aquí.
-    noAbordo: f.estado === 'en_curso' ? await noAbordoDelViaje(db, f.id) : null,
+    noAbordo: await noAbordoDelViaje(db, f.id),
     // C-ESPERA-PUNTOS: también aquí.
     esperaPuntos: await esperaPuntosDelViaje(db, u.id, f.id, f.estado),
   };

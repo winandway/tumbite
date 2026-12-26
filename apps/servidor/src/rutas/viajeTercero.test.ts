@@ -152,9 +152,10 @@ describe('C-VIAJE-TERCERO · pedir para otra persona', () => {
     expect(mia.paraOtro).toEqual({ nombre: 'Rosa Pérez', conCelular: true });
     expect(mia.pin).toBeNull();
     expect(mia.pinRequerido).toBe(false);
-    // Las Driver anteriores al 26 dic piden el código en todo viaje para otra persona: al llegar se
-    // les dice que no hace falta (nadie se lo podría dar) y no quedan trabadas.
-    expect((await e.actual()).abordaje_confirmado).toBe(false);
+    // Las Driver anteriores al 26 dic piden el código en todo viaje para otra persona: desde que
+    // aceptan se les dice que no hace falta. Desde antes de «Llegué»: si lo marcan sin señal, la app se
+    // queda con lo último que leyó y pediría un código que nadie tiene.
+    expect((await e.actual()).abordaje_confirmado).toBe(true);
     await e.cond.paso(id, 'llegue');
     expect((await e.actual()).abordaje_confirmado).toBe(true);
     expect(await e.cond.paso(id, 'iniciar', { efectivoCobrado: true })).toBe(200);

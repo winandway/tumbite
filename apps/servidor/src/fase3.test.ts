@@ -830,7 +830,7 @@ describe('C-VIAJE-PASOS-REALES: el conductor no cobra sin haber ido', () => {
   const alertasInicio = async (m: Mundo, op: string) =>
     (
       await m.DB.prepare(
-        "SELECT detalle FROM alertas_regalo WHERE tipo = 'inicio_fuera_recogida' AND operacion_id = ?",
+        "SELECT detalle FROM alertas_regalo WHERE tipo IN ('inicio_fuera_recogida', 'inicio_tarde') AND operacion_id = ?",
       )
         .bind(op)
         .all<{ detalle: string }>()

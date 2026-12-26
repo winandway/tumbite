@@ -4246,6 +4246,26 @@ CREATE TABLE IF NOT EXISTS reportes_no_abordo (
   reportado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- C-INICIO-IMPOSIBLE-DE-OLVIDAR (26 dic 2026, todos los países): el cobro de un viaje que no sale solo
+-- (empezó lejos sin el sí del pasajero, o el pasajero avisó que no iba). Una fila por viaje. Mientras
+-- esté «pendiente» no se captura la tarjeta, no se acredita al conductor y la comisión sigue apartada.
+CREATE TABLE IF NOT EXISTS cobros_viaje_revision (
+  operacion_id TEXT PRIMARY KEY REFERENCES operaciones(id),
+  cliente_id TEXT NOT NULL REFERENCES usuarios(id),
+  conductor_id TEXT NOT NULL REFERENCES usuarios(id),
+  metodo_pago TEXT NOT NULL,
+  monto INTEGER NOT NULL CHECK (monto >= 0),
+  moneda TEXT NOT NULL,
+  motivos TEXT NOT NULL DEFAULT '[]',
+  detalle TEXT NOT NULL DEFAULT '',
+  estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'aprobado', 'rechazado')),
+  nota TEXT NOT NULL DEFAULT '',
+  resuelto_por TEXT,
+  resuelto_en TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS cobros_viaje_revision_estado ON cobros_viaje_revision(estado, creado_en);
+
 -- C-LLEGUE-LEJOS (9 dic 2026, orden de Richard, todos los países): «Llegué» se puede tocar aunque el
 -- GPS diga que el conductor está lejos del punto (un GPS del pasajero metido en un monte, un campus).
 -- Aquí queda dónde lo tocó y a qué distancia. Si fue a más de 300 m y el viaje NO empieza con el

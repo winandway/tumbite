@@ -7,7 +7,7 @@ import {
 } from '@tumbite/compartido';
 import { ErrorDatos } from './validar';
 import { CUENTA_TUMBITE, escribirEnLibro } from './internacional/libro';
-import { metrosEntre } from '@tumbite/compartido';
+import { METROS_LLEGUE_LEJOS, metrosEntre } from '@tumbite/compartido';
 import {
   type MedidasViaje,
   type MotivoRevision,
@@ -618,6 +618,13 @@ async function alertaCuentasMismoDia(
 }
 
 /**
+ * C-INICIO-IMPOSIBLE-DE-OLVIDAR: el viaje empezó a más de 1 km y el pasajero no ha contestado «¿Ya vas
+ * en el viaje?» (`i` es `inicios_viaje`). Sin total nuevo: la propuesta de precio (C-PIN-MATA-MAPA) usa
+ * la misma fila y sí lo lleva.
+ */
+export const SQL_INICIO_SIN_CONFIRMAR = "(i.precio_estado = 'pendiente' AND i.total_nuevo IS NULL)";
+
+/**
  * C-REGALO-VIAJE-REAL y C-SALDO-CLIENTE: mide si un viaje terminado fue real (viajeReal.ts). La usan
  * el cierre del regalo y el del Saldo Divoox (las mismas protecciones). Null = no hay con qué medir
  * (sin viaje o sin cotización): se paga como siempre.
@@ -633,6 +640,8 @@ export async function medirViajeReal(
               v.fin_lat, v.fin_lng, v.fin_fuera_destino,
               v.pasajero_cerca, v.pasajero_lejos,
               EXISTS (SELECT 1 FROM reportes_no_abordo rn WHERE rn.operacion_id = v.operacion_id) AS no_abordo,
+              i.distancia_recogida_m AS inicio_m, i.iniciado_en IS NOT NULL AS inicio_guardado, COALESCE(i.con_pin, 0) AS inicio_con_pin,
+              i.precio_estado AS inicio_respuesta, ${SQL_INICIO_SIN_CONFIRMAR} AS sin_confirmar,
               CAST((julianday(COALESCE(v.terminado_en, 'now')) - julianday(v.iniciado_en)) * 86400 AS INTEGER) AS duracion,
               q.distancia_m, q.duracion_s, r.lat, r.lng,
               r.ubicacion_en > datetime('now', ?2) AS fresca
@@ -655,6 +664,11 @@ export async function medirViajeReal(
       pasajero_cerca: number;
       pasajero_lejos: number;
       no_abordo: number;
+      inicio_m: number | null;
+      inicio_guardado: number;
+      inicio_con_pin: number;
+      inicio_respuesta: string | null;
+      sin_confirmar: number | null;
       duracion: number | null;
       distancia_m: number | null;
       duracion_s: number | null;
@@ -692,6 +706,16 @@ export async function medirViajeReal(
     pasajeroCerca: Number(v.pasajero_cerca ?? 0),
     pasajeroLejos: Number(v.pasajero_lejos ?? 0),
     ...(Number(v.no_abordo) === 1 ? { pasajeroNoAbordo: true } : {}),
+    // C-INICIO-IMPOSIBLE-DE-OLVIDAR: empezó lejos y nadie más que el conductor lo dice.
+    ...(Number(v.sin_confirmar ?? 0) === 1 ? { inicioSinConfirmar: true } : {}),
+    ...(Number(v.inicio_m ?? 0) > METROS_LLEGUE_LEJOS &&
+    Number(v.inicio_con_pin) !== 1 &&
+    v.inicio_respuesta !== 'aceptado'
+      ? { inicioLejos: true }
+      : {}),
+    ...(Number(v.inicio_guardado) === 1 && v.inicio_m == null && Number(v.inicio_con_pin) !== 1
+      ? { inicioSinUbicacion: true }
+      : {}),
     ...(p.alTerminar
       ? {
           alDestinoM: aqui

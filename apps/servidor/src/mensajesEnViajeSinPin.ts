@@ -12,6 +12,10 @@ export const MENSAJES_EN_VIAJE_SIN_PIN: [string, string][] = [
   [TEXTO_SIN_PIN.primeroLlegue, 'First mark “I’ve arrived” when you’re with your rider.'],
   [TEXTO_SIN_PIN.noEmpezo, 'Your ride hasn’t started yet.'],
   [
+    TEXTO_SIN_PIN.yaPasoElPlazo,
+    'This ride has already ended. If something wasn’t right, contact us from Help.',
+  ],
+  [
     TEXTO_SIN_PIN.deMenor,
     'This ride is for a minor and starts with their code. If something isn’t right, contact us from Help.',
   ],

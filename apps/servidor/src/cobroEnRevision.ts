@@ -1,0 +1,224 @@
+import { nuevoId } from './cripto';
+import type { Env } from './env';
+import { cobrarReservaViaje, devolverComisionRechazada } from './finanzas/conductor';
+import { reembolsoConfirmado } from './reembolsoStripe';
+import { alerta, medirViajeReal } from './regalosDivoox';
+import { crearStripe } from './stripe';
+import { ErrorDatos } from './validar';
+import { type MotivoRevision, detalleRevision, evaluarCobroViaje } from './viajeReal';
+import { capturarCobroViaje, soltarCobroViaje } from './viajesCobro';
+import { cobroRetenido } from './cobroRetenido';
+
+/**
+ * C-INICIO-IMPOSIBLE-DE-OLVIDAR (26 dic 2026, devolución del revisor) — todos los países, viajes de
+ * pasajeros. El cobro que no sale solo. El conductor siempre puede iniciar y terminar; lo que espera es
+ * el dinero: la tarjeta no se captura, no se le acredita al conductor y la comisión sigue apartada hasta
+ * que una persona del equipo apruebe o rechace. El Saldo Divoox y los regalos siguen con su propia
+ * revisión (C-REGALO-VIAJE-REAL), que mira lo mismo.
+ */
+
+/** Deja el cobro en revisión y avisa al equipo. Una sola vez por viaje. */
+async function retenerCobro(
+  db: D1Database,
+  operacionId: string,
+  motivos: MotivoRevision[],
+  detalle: string,
+): Promise<boolean> {
+  const f = await db
+    .prepare(
+      `INSERT OR IGNORE INTO cobros_viaje_revision
+         (operacion_id, cliente_id, conductor_id, metodo_pago, monto, moneda, motivos, detalle)
+       SELECT o.id, o.cliente_id, o.conductor_id, v.metodo_pago,
+              COALESCE(v.total_final_centavos, q.total, 0), COALESCE(q.moneda, 'USD'), ?2, ?3
+         FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
+         LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
+        WHERE o.id = ?1 AND o.conductor_id IS NOT NULL
+       RETURNING cliente_id, conductor_id`,
+    )
+    .bind(operacionId, JSON.stringify(motivos), detalle)
+    .first<{ cliente_id: string; conductor_id: string }>();
+  if (!f) return false;
+  // La revisión ya quedó guardada: si la alerta falla, el viaje no se cae por eso.
+  await alerta(db, {
+    tipo: 'cobro_viaje_en_revision',
+    operacionId,
+    clienteId: f.cliente_id,
+    conductorId: f.conductor_id,
+    detalle: `El cobro de este viaje espera la revisión del equipo. ${detalle}`,
+  }).catch((e: unknown) => console.error('cobro en revisión: alerta', operacionId, e));
+  return true;
+}
+
+/**
+ * Al cerrar la cuenta de un viaje: ¿el cobro sale solo? Se decide una vez, antes de cobrar nada. Si algo
+ * falla aquí, «terminar» falla y se reintenta: nunca se cobra por no haber podido mirar.
+ */
+export async function revisarCobroAlTerminar(
+  db: D1Database,
+  p: { operacionId: string; conductorId: string },
+): Promise<boolean> {
+  const v = await db
+    .prepare(
+      `SELECT o.tipo_operacion, v.total_final_centavos,
+              (SELECT r.estado FROM cobros_viaje_revision r WHERE r.operacion_id = o.id) AS revision
+         FROM operaciones o JOIN viajes v ON v.operacion_id = o.id WHERE o.id = ?`,
+    )
+    .bind(p.operacionId)
+    .first<{
+      tipo_operacion: string;
+      total_final_centavos: number | null;
+      revision: string | null;
+    }>();
+  if (!v || v.tipo_operacion !== 'viaje_pasajero') return false;
+  if (v.revision) return v.revision !== 'aprobado';
+  // La cuenta ya se cerró sin revisión (un «terminar» repetido).
+  if (v.total_final_centavos != null) return false;
+  const medida = await medirViajeReal(db, { ...p, alTerminar: false });
+  const motivos = medida ? evaluarCobroViaje(medida.medidas) : [];
+  if (!medida || !motivos.length) return false;
+  await retenerCobro(db, p.operacionId, motivos, detalleRevision(motivos, medida.medidas));
+  return cobroRetenido(db, p.operacionId);
+}
+
+/** El pasajero avisó que no iba con el viaje ya terminado: el cobro pasa a revisión del equipo. */
+export async function revisarCobroTrasReporte(db: D1Database, operacionId: string) {
+  await retenerCobro(
+    db,
+    operacionId,
+    ['pasajero_no_abordo'],
+    'El pasajero avisó desde su app que no iba en el vehículo, con el viaje ya terminado.',
+  );
+}
+
+type FilaCobro = {
+  operacion_id: string;
+  metodo_pago: string;
+  monto: number;
+  moneda: string;
+  motivos: string;
+  detalle: string;
+  estado: string;
+  nota: string;
+  creado_en: string;
+  resuelto_en: string | null;
+  cobro: string | null;
+  respuesta: string | null;
+  cliente: string | null;
+  conductor: string | null;
+  resolvio: string | null;
+  ciudad: string | null;
+};
+
+/** Los cobros de viajes en revisión (lo pendiente primero) y lo resuelto en los últimos 30 días. */
+export async function cobrosEnRevision(db: D1Database) {
+  const { results } = await db
+    .prepare(
+      `SELECT r.operacion_id, r.metodo_pago, r.monto, r.moneda, r.motivos, r.detalle, r.estado, r.nota,
+              r.creado_en, r.resuelto_en, cv.estado AS cobro, i.precio_estado AS respuesta,
+              cli.nombre AS cliente, con.nombre AS conductor, eq.nombre AS resolvio, z.nombre AS ciudad
+         FROM cobros_viaje_revision r
+         JOIN operaciones o ON o.id = r.operacion_id
+         LEFT JOIN zonas z ON z.id = o.zona_id
+         LEFT JOIN cobros_viaje cv ON cv.operacion_id = r.operacion_id
+         LEFT JOIN inicios_viaje i ON i.operacion_id = r.operacion_id
+         LEFT JOIN usuarios cli ON cli.id = r.cliente_id LEFT JOIN usuarios con ON con.id = r.conductor_id
+         LEFT JOIN usuarios eq ON eq.id = r.resuelto_por
+        WHERE r.estado = 'pendiente' OR r.creado_en > datetime('now', '-30 days')
+        ORDER BY (r.estado = 'pendiente') DESC, r.creado_en DESC LIMIT 100`,
+    )
+    .all<FilaCobro>();
+  return results.map((r) => ({
+    id: r.operacion_id,
+    metodo: r.metodo_pago,
+    monto: Number(r.monto),
+    moneda: r.moneda,
+    motivos: JSON.parse(r.motivos) as MotivoRevision[],
+    detalle: r.detalle,
+    estado: r.estado as 'pendiente' | 'aprobado' | 'rechazado',
+    nota: r.nota,
+    creadoEn: r.creado_en,
+    resueltoEn: r.resuelto_en,
+    /** La tarjeta ya se había cobrado cuando llegó el aviso: rechazar devuelve el dinero. */
+    yaCobrado: r.cobro === 'capturado',
+    /** Contestó «Sí, voy en el viaje» (si está en revisión, lo dijo después de terminar). */
+    pasajeroConfirmo: r.respuesta === 'aceptado',
+    cliente: (r.cliente ?? '').split(' ')[0] ?? '',
+    conductor: r.conductor ?? '',
+    resolvio: r.resolvio,
+    ciudad: r.ciudad,
+  }));
+}
+
+/**
+ * El equipo resuelve el cobro. Aprobado: se captura la tarjeta, se acredita al conductor y se cobra la
+ * comisión. Rechazado: la tarjeta se suelta (o se devuelve si ya se había cobrado), el conductor no
+ * recibe nada y su comisión vuelve a su saldo. Una sola vez: el segundo toque es un 409. Si Stripe
+ * falla, el cobro vuelve a quedar pendiente y se puede reintentar (todo lo de abajo es idempotente).
+ */
+export async function resolverCobroEnRevision(
+  env: Env,
+  db: D1Database,
+  p: { operacionId: string; aprobar: boolean; autorId: string; nota: string },
+) {
+  const r = await db
+    .prepare(
+      `UPDATE cobros_viaje_revision SET estado = ?, nota = ?, resuelto_por = ?, resuelto_en = datetime('now')
+        WHERE operacion_id = ? AND estado = 'pendiente' RETURNING conductor_id, cliente_id, monto, moneda, metodo_pago`,
+    )
+    .bind(p.aprobar ? 'aprobado' : 'rechazado', p.nota.slice(0, 200), p.autorId, p.operacionId)
+    .first<{
+      conductor_id: string;
+      cliente_id: string;
+      monto: number;
+      moneda: string;
+      metodo_pago: string;
+    }>();
+  if (!r)
+    throw new ErrorDatos('Este cobro ya fue revisado. Actualiza la pantalla.', undefined, 409);
+  try {
+    if (p.aprobar) {
+      await capturarCobroViaje(env, db, p.operacionId, r.conductor_id, Number(r.monto));
+      await cobrarReservaViaje(db, p.operacionId, r.conductor_id);
+    } else {
+      await devolverCobrado(env, db, p.operacionId, r.conductor_id);
+      await soltarCobroViaje(env, db, p.operacionId, 0);
+      await devolverComisionRechazada(db, p.operacionId, r.conductor_id);
+    }
+  } catch (e) {
+    await db
+      .prepare(
+        "UPDATE cobros_viaje_revision SET estado = 'pendiente', resuelto_por = NULL, resuelto_en = NULL WHERE operacion_id = ?",
+      )
+      .bind(p.operacionId)
+      .run();
+    throw e;
+  }
+  return { ...r, monto: Number(r.monto) };
+}
+
+/** La tarjeta ya cobrada de un viaje rechazado: vuelve entera al pasajero y sale del conductor. */
+async function devolverCobrado(env: Env, db: D1Database, operacionId: string, conductorId: string) {
+  const c = await db
+    .prepare(
+      "SELECT stripe_pago, capturado FROM cobros_viaje WHERE operacion_id = ? AND estado = 'capturado'",
+    )
+    .bind(operacionId)
+    .first<{ stripe_pago: string; capturado: number | null }>();
+  const monto = Number(c?.capturado ?? 0);
+  if (!c || monto <= 0) return;
+  const stripe = crearStripe(env.STRIPE_SECRET_KEY);
+  if (!stripe) throw new ErrorDatos('No pudimos devolver el pago en este momento.', undefined, 503);
+  await reembolsoConfirmado(
+    stripe,
+    { payment_intent: c.stripe_pago, amount: monto, metadata: { viaje_id: operacionId } },
+    `devolver-viaje-${operacionId}`,
+  );
+  const ref = `viaje-tarjeta-${operacionId}:devuelto`;
+  await db
+    .prepare(
+      `INSERT INTO movimientos (id, usuario_id, monto, concepto, referencia)
+       SELECT ?1, ?2, ?3, 'ajuste', ?4 WHERE NOT EXISTS (SELECT 1 FROM movimientos WHERE referencia = ?4)`,
+    )
+    .bind(nuevoId(), conductorId, -monto, ref)
+    .run();
+}

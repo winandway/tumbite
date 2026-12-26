@@ -10,6 +10,7 @@ import {
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
 import { pedir } from './api';
+import { type CobroViaje, CobrosViajeEnRevision } from './CobrosViajeEnRevision';
 import { CuponesComida } from './CuponesComida';
 import { PromocionesDivoox } from './PromocionesDivoox';
 import { ListaCasos, TarjetaCaso, useFiltroCiudad } from './armazon/Piezas';
@@ -137,6 +138,9 @@ const T = {
       cargo_en_revision: 'Cargo por espera o cancelación en revisión',
       paso_sin_senal: 'Paso del viaje guardado sin conexión',
       viaje_hecho_sin_iniciar: 'Viaje hecho sin poder iniciarse: revisar el pago',
+      inicio_tarde: 'Llegó a la recogida y olvidó iniciar el viaje',
+      inicio_sin_confirmar: 'El pasajero no confirmó que iba en el viaje',
+      cobro_viaje_en_revision: 'Cobro de un viaje en revisión',
     } as Record<string, string>,
     revisiones: 'Regalos en revisión',
     revisionesAyuda:
@@ -274,6 +278,9 @@ const T = {
       cargo_en_revision: 'Wait or cancellation fee under review',
       paso_sin_senal: 'Trip step saved offline',
       viaje_hecho_sin_iniciar: 'Trip done but never started: review the payment',
+      inicio_tarde: 'Reached the pickup and forgot to start the ride',
+      inicio_sin_confirmar: 'The rider didn’t confirm they were on the ride',
+      cobro_viaje_en_revision: 'Trip payment under review',
     } as Record<string, string>,
     revisiones: 'Gifts under review',
     revisionesAyuda:
@@ -387,6 +394,8 @@ type Datos = {
   alertas: Alerta[];
   /** C-REGALO-VIAJE-REAL: regalos de viajes que no se pudieron comprobar como reales. */
   revisiones?: Revision[];
+  /** C-INICIO-IMPOSIBLE-DE-OLVIDAR: cobros de viajes que esperan al equipo. */
+  cobrosViaje?: CobroViaje[];
   zonas: { id: string; nombre: string; pais: string; moneda: string }[];
   servicios: string[];
   topes: { valorMaximo: number; presupuestoMaximo: number; presupuestoGlobalMaximo: number };
@@ -775,6 +784,13 @@ export function SuperRegalosDivoox({ idioma }: { idioma: Idioma }) {
           {t.guardar}
         </button>
       </form>
+
+      <CobrosViajeEnRevision
+        idioma={idioma}
+        cobros={datos.cobrosViaje ?? []}
+        motivo={(m) => de(t.tiposAlerta, m)}
+        alResolver={cargar}
+      />
 
       <h3 id="regalos-en-revision">
         {t.revisiones}
