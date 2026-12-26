@@ -4,7 +4,7 @@ Módulo: web
 Tipo: normal
 Autor: sesión Recibo de viaje, rama fase-recibo-viaje-25dic
 Ordenó: Richard
-Cita: «arranca con el primer paso del recibo»
+Cita: «autorizo romper el congelamiento de web» (Richard lo escribió él mismo en el chat de Gerencia el 26 dic 2026, hacia las 03:56 UTC; la orden de construir fue «arranca con el primer paso del recibo»)
 Commit:
 
 ## Qué se cambia
