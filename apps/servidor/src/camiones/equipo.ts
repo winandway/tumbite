@@ -119,6 +119,7 @@ const CuerpoConfig = z
     referenciaMinConductores: z.number().int(),
     referenciaDias: z.number().int(),
     calificacionDiasCiega: z.number().int(),
+    bannerInicio: z.boolean(),
   })
   .partial()
   .strict();

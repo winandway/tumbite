@@ -134,4 +134,60 @@ describe('C-OCHO-ICONOS-SIEMPRE · el inicio del cliente', () => {
     const i = f.indexOf("accion.tipo === 'aun_no_hay'");
     expect(i).toBeLessThan(f.indexOf('setUsos(nuevos)'));
   });
+
+  // C-CAMIONES-CLASIFICADOS (26 dic 2026, dictado por Richard sobre la demostración aprobada).
+  it('con Camiones abierto ocupa el cuarto puesto y Licores pasa a ser el primero de «Más servicios»', () => {
+    const catalogo = [
+      { id: 'camiones', estado: 'disponible', accion: 'abrir' },
+    ] as unknown as Parameters<typeof serviciosDelInicio>[0];
+    expect(serviciosDelInicio(catalogo).map((x) => x.id)).toEqual([
+      'comida',
+      'mercado',
+      'farmacia',
+      'camiones',
+      'carro',
+      'moto',
+      'envios',
+      'mas',
+    ]);
+    const f = leer('Inicio.tsx');
+    const i = f.indexOf('cuadrosDeMas(ti, {');
+    const cuadros = f.slice(i, f.indexOf('})', f.indexOf('empresas:', i)));
+    expect(cuadros).toMatch(
+      /conCamiones \? \{ licores: \(\) => abrirServicio\(\{ id: 'licores' \}\) \} : \{\}/,
+    );
+    // Licores va antes que los demás cuadros.
+    expect(cuadros.indexOf('licores:')).toBeLessThan(cuadros.indexOf('regalos:'));
+  });
+
+  it('«Más servicios» despliega sus cuadros debajo, en la misma pantalla, y otro toque los recoge', () => {
+    const f = leer('Inicio.tsx');
+    expect(f).toContain("if (accion.tipo === 'mas') return setMas((abierto) => !abierto);");
+    // Ya no hay una hoja aparte que tape la pantalla.
+    expect(f).not.toContain('HojaMasServicios');
+    const p = leer('inicio', 'PiezasInicio.tsx');
+    expect(p).not.toContain('export function HojaMasServicios');
+    const c = p.slice(
+      p.indexOf('export function CuadriculaServicios'),
+      p.indexOf('export function CarruselPromos'),
+    );
+    expect(c).toMatch(/mas\.abierto[\s\S]{0,400}testID="mas-servicios-filas"/);
+    expect(c).toContain('testID={`mas-${');
+    // Cada cuadro desplegado lleva su dibujo propio, igual que los ocho de arriba.
+    const r = leer('inicio', 'recursosNuevo.ts');
+    const dibujos = r.slice(r.indexOf('mas: {')).split(/[^a-z]+/);
+    for (const clave of ['licores', 'regalos', 'fijos', 'confianza', 'paquetes', 'empresas'])
+      expect(dibujos).toContain(clave);
+  });
+
+  it('la tarjeta viva del flete va arriba de la cuadrícula y el banner de Camiones se apaga desde el servidor', () => {
+    const f = leer('Inicio.tsx');
+    expect(f.indexOf('<FletesVivos activo={conCamiones} />')).toBeGreaterThan(0);
+    expect(f.indexOf('<FletesVivos')).toBeLessThan(f.indexOf('<CuadriculaServicios'));
+    expect(f).toContain('Boolean(servicios?.camiones?.banner)');
+    // Sin Camiones abierto, la tarjeta ni siquiera pregunta al servidor.
+    expect(leer('camiones', 'FletesVivos.tsx')).toMatch(
+      /useSondeo\(leer, 60_000, activo && Boolean\(usuario\)\)/,
+    );
+  });
 });

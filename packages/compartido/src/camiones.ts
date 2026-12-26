@@ -76,6 +76,8 @@ export interface ConfigCamiones {
   referenciaDias: number;
   /** Días tras los que una calificación se publica aunque el otro no haya calificado. */
   calificacionDiasCiega: number;
+  /** Interruptor: el banner «Contrata camiones» del carrusel del inicio (sale solo donde hay Camiones). */
+  bannerInicio: boolean;
 }
 
 export const CONFIG_CAMIONES_FABRICA: ConfigCamiones = {
@@ -96,6 +98,7 @@ export const CONFIG_CAMIONES_FABRICA: ConfigCamiones = {
   referenciaMinConductores: 3,
   referenciaDias: 90,
   calificacionDiasCiega: 14,
+  bannerInicio: true,
 };
 
 const ENTEROS: ReadonlyArray<[keyof ConfigCamiones, number, number]> = [
@@ -118,6 +121,7 @@ const INTERRUPTORES: ReadonlyArray<keyof ConfigCamiones> = [
   'avisarCiudadDestino',
   'fotoRegistroPublica',
   'referenciaActiva',
+  'bannerInicio',
 ];
 
 /** La configuración guardada, con la de fábrica en lo que falte y cada número dentro de su rango. */

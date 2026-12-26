@@ -10,6 +10,8 @@ import {
   type Restaurante,
   type ServicioCatalogo,
   accionDeServicio,
+  bannerDeCamiones,
+  camionesEnInicio,
   almacenDeSesion,
   bannersDelInicio,
   guardarLlegadaPortada,
@@ -54,6 +56,7 @@ import { BarraInferior, type Pestana } from './inicio/BarraInferior';
 import { Buscador } from './inicio/Buscador';
 import { ElegirDireccion } from './inicio/ElegirDireccion';
 import type { PromoReal } from './inicio/Ofertas';
+import { IMG_NUEVO } from './inicio/recursosNuevo';
 import { useServicios } from './inicio/useServicios';
 import { useAvisos } from './inicio/useAvisos';
 import { useFavoritos } from './inicio/useFavoritos';
@@ -64,7 +67,7 @@ import {
   CarruselPromos,
   CuadriculaServicios,
   HojaAunNoHay,
-  HojaMasServicios,
+  type ItemMas,
   PortadaRotativa,
   TarjetaEntregarEn,
 } from './inicio/PiezasInicio';
@@ -76,6 +79,7 @@ import {
   BannerGrande,
 } from './inicio/EspaciosInicio';
 import { textosInicioNuevo } from './inicio/textosNuevo';
+import { FletesVivos } from './camiones/FletesVivos';
 import { useVolverAlViaje } from './viajes/useVolverAlViaje';
 
 const ANCHO_PORTADA = 640;
@@ -131,6 +135,32 @@ function promoDeCupon(p: PromoReal, idioma: 'es' | 'en'): BannerInicio {
  * promociones reales; y los restaurantes cerca. Abajo: Inicio, Pedidos, Favoritos, Wallet y Mi
  * cuenta. Cada servicio abre su pantalla directa (sin pantallas intermedias con «Abrir»).
  */
+type ClaveMas = keyof typeof IMG_NUEVO.mas;
+type TextosMas = {
+  masItems: Record<ClaveMas, string>;
+  masCuadros: Partial<Record<ClaveMas, readonly [string, string]>>;
+};
+/**
+ * C-CAMIONES-CLASIFICADOS: los cuadros que se despliegan al tocar «Más servicios», en su orden fijo y
+ * solo los que tienen a dónde ir.
+ */
+function cuadrosDeMas(ti: TextosMas, toques: Partial<Record<ClaveMas, () => void>>): ItemMas[] {
+  const textos = new Map(Object.entries(ti.masItems));
+  const nombres = new Map(Object.entries(ti.masCuadros));
+  const dibujos = new Map(Object.entries(IMG_NUEVO.mas));
+  return Object.entries(toques).map(([clave, alTocar]) => {
+    const texto = textos.get(clave) ?? '';
+    const par = nombres.get(clave);
+    return {
+      clave,
+      texto,
+      nombre: par ? [par[0], par[1]] : [texto, ''],
+      imagen: dibujos.get(clave) ?? 0,
+      alTocar,
+    };
+  });
+}
+
 export function Inicio() {
   const { api, idioma, usuario, cambiarIdioma } = useSesion();
   const t = enIdioma(TEXTOS, idioma);
@@ -270,6 +300,14 @@ export function Inicio() {
     };
   }, [api, zona, idioma]);
 
+  // C-CAMIONES-CLASIFICADOS: el banner propio «Contrata camiones» va primero en el carrusel, donde hay
+  // Camiones y mientras el equipo no lo apague desde el servidor (sin compilar).
+  const conBannerDeCamiones = Boolean(servicios?.camiones?.banner);
+  const promosDelInicio = useMemo(
+    () => (conBannerDeCamiones ? [bannerDeCamiones(idioma), ...promos] : promos),
+    [conBannerDeCamiones, promos, idioma],
+  );
+
   // Restaurantes cerca: abiertos y por cercanía.
   const cerca = useMemo(
     () =>
@@ -402,15 +440,18 @@ export function Inicio() {
     },
     [api, catalogo.restaurantes],
   );
-  const verTodosFila = useCallback((f: FilaInicio) => {
-    // Con comercios reales, «Ver todos» abre la lista de verdad; si la fila solo tiene espacios
-    // libres, abre todos sus cuadritos en una hoja.
-    if (f.reales > 0 && f.seccion.id === 'restaurantes') return router.push('/restaurants');
-    const tipo = f.seccion.tipos[0];
-    if (f.reales > 0 && tipo)
-      return router.push({ pathname: '/stores', params: { servicio: servicioDeComercio(tipo) } });
-    setFilaCompleta(f);
-  }, []);
+  const verTodosFila = useCallback(
+    (f: FilaInicio) => {
+      // Con comercios reales, «Ver todos» abre la lista de verdad; si la fila solo tiene espacios
+      // libres, abre todos sus cuadritos en una hoja.
+      if (f.reales > 0 && f.seccion.id === 'restaurantes') return router.push('/restaurants');
+      const tipo = f.seccion.tipos[0];
+      if (f.reales > 0 && tipo)
+        return router.push({ pathname: '/stores', params: { servicio: servicioDeComercio(tipo) } });
+      setFilaCompleta(f);
+    },
+    [setFilaCompleta],
+  );
   const items = useMemo<ItemInicio[]>(() => {
     const l: ItemInicio[] = [];
     let b = 0;
@@ -429,9 +470,10 @@ export function Inicio() {
 
   const carritoCentavos = carrito.lineas.reduce((s, l) => s + l.precioCentavos * l.cantidad, 0);
 
-  const abrirServicio = (s: ServicioCatalogo) => {
+  const abrirServicio = (s: Pick<ServicioCatalogo, 'id'>) => {
     const accion = accionDeServicio(s.id, servicios?.servicios ?? null);
-    if (accion.tipo === 'mas') return setMas(true);
+    // C-CAMIONES-CLASIFICADOS: «Más servicios» despliega sus filas debajo; tocarlo otra vez las recoge.
+    if (accion.tipo === 'mas') return setMas((abierto) => !abierto);
     // C-OCHO-ICONOS-SIEMPRE: cerrado en la zona → la hoja amable, sin navegar ni contar el uso.
     if (accion.tipo === 'aun_no_hay') return setAunNoHay(accion.servicio);
     const nuevos = { ...usos, [s.id]: (usos[s.id] ?? 0) + 1 };
@@ -447,6 +489,9 @@ export function Inicio() {
       servicio,
       ...(punto ? { lat: punto.lat, lng: punto.lng } : {}),
     });
+  // C-CAMIONES-CLASIFICADOS (26 dic 2026, dictado por Richard): los cuadros que se despliegan al tocar
+  // «Más servicios». Donde hay Camiones, Licores cede su puesto de la cuadrícula y es el primero aquí.
+  const conCamiones = camionesEnInicio(servicios?.servicios ?? null);
   const abrirBanner = (b: BannerInicio) => {
     const ruta = destinoDeBanner(b);
     if (ruta) router.push(ruta as never);
@@ -544,11 +589,30 @@ export function Inicio() {
                     <TarjetaPrimeraCarrera />
                   </View>
                 ) : null}
+                {/* C-CAMIONES-CLASIFICADOS: el flete en curso, con su franja de cinco pasos. */}
+                <FletesVivos activo={conCamiones} />
                 <CuadriculaServicios
                   idioma={idioma}
                   lista={grilla}
                   ordenado={ordenado}
                   alTocar={abrirServicio}
+                  mas={{
+                    abierto: mas,
+                    items: cuadrosDeMas(ti, {
+                      // Licores se abre igual que desde la cuadrícula: su tienda, o la hoja «aún no hay» si está cerrado.
+                      ...(conCamiones ? { licores: () => abrirServicio({ id: 'licores' }) } : {}),
+                      regalos: () =>
+                        router.push({ pathname: '/notifications', params: { tab: 'regalos' } }),
+                      ...(disponible('moto') || disponible('carro')
+                        ? {
+                            fijos: () => router.push('/fixed-rides'),
+                            confianza: () => router.push('/trusted-drivers'),
+                          }
+                        : {}),
+                      paquetes: () => router.push('/packages'),
+                      empresas: () => router.push('/business'),
+                    }),
+                  }}
                 />
                 <AvisoPago
                   idioma={idioma}
@@ -556,7 +620,7 @@ export function Inicio() {
                   moneda={carrito.moneda ?? 'USD'}
                   alPagar={() => router.push('/cart')}
                 />
-                <CarruselPromos idioma={idioma} promos={promos} alTocar={abrirBanner} />
+                <CarruselPromos idioma={idioma} promos={promosDelInicio} alTocar={abrirBanner} />
                 {/* Fuera de cobertura o sin conexión: se dice aquí arriba. Abajo quedaría sin montar
                     en la lista virtualizada (C-INICIO-ESPACIOS-GRATIS). */}
                 <EstadoCatalogo idioma={idioma} catalogo={catalogo} />
@@ -704,47 +768,6 @@ export function Inicio() {
           setAunNoHay(null);
           router.push('/account');
         }}
-      />
-      <HojaMasServicios
-        idioma={idioma}
-        visible={mas}
-        cerrar={() => setMas(false)}
-        items={[
-          {
-            clave: 'regalos',
-            texto: ti.masItems.regalos,
-            icono: 'gift-outline',
-            alTocar: () => router.push({ pathname: '/notifications', params: { tab: 'regalos' } }),
-          },
-          ...(disponible('moto') || disponible('carro')
-            ? [
-                {
-                  clave: 'fijos',
-                  texto: ti.masItems.fijos,
-                  icono: 'repeat-outline' as const,
-                  alTocar: () => router.push('/fixed-rides'),
-                },
-                {
-                  clave: 'confianza',
-                  texto: ti.masItems.confianza,
-                  icono: 'shield-checkmark-outline' as const,
-                  alTocar: () => router.push('/trusted-drivers'),
-                },
-              ]
-            : []),
-          {
-            clave: 'paquetes',
-            texto: ti.masItems.paquetes,
-            icono: 'cube-outline',
-            alTocar: () => router.push('/packages'),
-          },
-          {
-            clave: 'empresas',
-            texto: ti.masItems.empresas,
-            icono: 'business-outline',
-            alTocar: () => router.push('/business'),
-          },
-        ]}
       />
     </SafeAreaView>
   );

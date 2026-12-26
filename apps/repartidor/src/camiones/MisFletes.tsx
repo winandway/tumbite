@@ -1,0 +1,378 @@
+import { useCallback, useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
+import { type Idioma, formatearMonto, useBorrador } from '@tumbite/compartido';
+import {
+  AnchoDriver,
+  BloqueDriver,
+  Boton,
+  BotonDriver,
+  COLOR,
+  Campo,
+  EstadoVacio,
+  FilaMonto,
+  Icono,
+  LETRA,
+  RutaDriver,
+  Text,
+  alSalirTelefono,
+  almacenTelefono,
+  confirmarConSistema,
+  useSesion,
+  useSondeo,
+} from '@tumbite/movil';
+import { subirFotoDeCamion } from './foto';
+import { type AcuerdoMio, botonDelPaso, diaCorto, hoyLocal, seCancela, textoDias } from './logica';
+import {
+  AvisoSuave,
+  EnlaceSuave,
+  type Fallo,
+  FranjaPasos,
+  LineaFallo,
+  TarjetaGanancia,
+  falloDe,
+  useTextos,
+} from './piezas';
+
+const CADA_MS = 30_000;
+
+/**
+ * C-CAMIONES-CLASIFICADOS — Venezuela. Sus fletes: la franja de cinco pasos, lo que gana y UN botón
+ * para el paso que sigue, que dice a quién afecta.
+ */
+export function MisFletes({
+  primero,
+  alEscribir,
+  alCargas,
+  alRecargar,
+}: {
+  /** El flete del aviso que tocó. */
+  primero?: string;
+  alEscribir: (a: { cargaId: string; acuerdo?: boolean }) => void;
+  alCargas: () => void;
+  alRecargar: () => void;
+}) {
+  const { api, idioma } = useSesion();
+  const t = useTextos(idioma);
+  const [fletes, setFletes] = useState<AcuerdoMio[] | null>(null);
+  const [fallo, setFallo] = useState<Fallo | null>(null);
+  const cargar = useCallback(async () => {
+    try {
+      const r = await api.pedir<{ contratos: AcuerdoMio[] }>(
+        'GET',
+        '/datos/conductor/camiones/contratos',
+      );
+      setFletes(r.contratos);
+      setFallo(null);
+      return true;
+    } catch (x) {
+      setFallo(falloDe(x, idioma));
+      return false;
+    }
+  }, [api, idioma]);
+  useSondeo(cargar, CADA_MS);
+
+  const buscado = primero;
+  const lista = fletes ?? [];
+  const orden = buscado
+    ? [...lista.filter((a) => a.id === buscado), ...lista.filter((a) => a.id !== buscado)]
+    : lista;
+  const perdido = Boolean(buscado && fletes && !fletes.some((a) => a.id === buscado));
+  return (
+    <ScrollView
+      testID="camiones-fletes"
+      automaticallyAdjustKeyboardInsets
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="interactive"
+    >
+      <AnchoDriver estilo={{ padding: 16, gap: 12, paddingBottom: 32 }}>
+        <LineaFallo fallo={fallo} idioma={idioma} />
+        {perdido ? <AvisoSuave testID="camiones-flete-fuera">{t.fleteFuera}</AvisoSuave> : null}
+        {!fletes ? (
+          fallo ? null : (
+            <Text style={LETRA.secundario}>{t.cargando}</Text>
+          )
+        ) : !orden.length ? (
+          <EstadoVacio
+            icono="document-text-outline"
+            titulo={t.sinFletes}
+            texto={t.sinFletesTexto}
+            accion={
+              <BotonDriver texto={t.verCargas} alTocar={alCargas} testID="camiones-ver-cargas" />
+            }
+          />
+        ) : (
+          orden.map((a) => (
+            <TarjetaFlete
+              key={a.id}
+              a={a}
+              idioma={idioma}
+              recargar={cargar}
+              alEscribir={(acuerdo) => alEscribir({ cargaId: a.cargaId, acuerdo })}
+              alRecargar={alRecargar}
+            />
+          ))
+        )}
+      </AnchoDriver>
+    </ScrollView>
+  );
+}
+
+function TarjetaFlete({
+  a,
+  idioma,
+  recargar,
+  alEscribir,
+  alRecargar,
+}: {
+  a: AcuerdoMio;
+  idioma: Idioma;
+  recargar: () => Promise<unknown>;
+  alEscribir: (acuerdo: boolean) => void;
+  alRecargar: () => void;
+}) {
+  const { api } = useSesion();
+  const t = useTextos(idioma);
+  const [ocupado, setOcupado] = useState(false);
+  const [fallo, setFallo] = useState<Fallo | null>(null);
+  const [opciones, setOpciones] = useState(false);
+  const ruta = `/datos/conductor/camiones/acuerdos/${encodeURIComponent(a.id)}`;
+  const boton = botonDelPaso(a, idioma);
+  // La cuenta de días vale hasta que sale de viaje; después manda el paso.
+  const dias =
+    a.estado !== 'aceptado' || a.paso === 'contratado' || a.paso === 'recogida'
+      ? textoDias(a.dia, hoyLocal(), idioma)
+      : '';
+
+  async function hacer(orden: () => Promise<unknown>) {
+    if (ocupado) return;
+    setOcupado(true);
+    setFallo(null);
+    try {
+      await orden();
+      await recargar();
+    } catch (x) {
+      setFallo(falloDe(x, idioma));
+    } finally {
+      setOcupado(false);
+    }
+  }
+  const cancelar = async () => {
+    if (await confirmarConSistema(t.cancelarPregunta(a.cliente), t.cancelarSi, t.cancelarNo, true))
+      await hacer(() => api.pedir('POST', `${ruta}/cancelar`, {}));
+  };
+
+  return (
+    <BloqueDriver testID={`camiones-flete-${a.id}`} estilo={{ gap: 12 }}>
+      <View style={{ gap: 2 }}>
+        <Text style={LETRA.subtitulo}>{a.queLleva}</Text>
+        <Text style={LETRA.secundario}>
+          {[a.cliente, diaCorto(a.dia, idioma), dias].filter(Boolean).join(' · ')}
+        </Text>
+      </View>
+      {a.estado === 'aceptado' ? (
+        <FranjaPasos paso={a.paso} idioma={idioma} />
+      ) : a.estado === 'propuesto' ? (
+        <Text style={LETRA.cuerpoFuerte} testID="camiones-esperando">
+          {t.esperando(a.cliente)}
+        </Text>
+      ) : (
+        <AvisoSuave titulo={t.cambioPedido(a.cliente)} testID="camiones-flete-cambio">
+          {[
+            a.cambio?.nota,
+            a.cambio?.precio
+              ? `${t.cambioPrecio}: ${formatearMonto(a.cambio.precio, a.moneda, idioma)}`
+              : '',
+          ]
+            .filter(Boolean)
+            .join('\n')}
+        </AvisoSuave>
+      )}
+      <RutaDriver
+        puntos={[
+          { etiqueta: t.recoger, lugar: a.recoger },
+          { etiqueta: t.entregar, lugar: a.entregar },
+        ]}
+      />
+      <TarjetaGanancia reparto={a} moneda={a.moneda} idioma={idioma} />
+      {a.adelanto > 0 ? (
+        <FilaMonto
+          etiqueta={t.adelantoFila}
+          monto={formatearMonto(a.adelanto, a.moneda, idioma)}
+          estiloEtiqueta={[LETRA.secundario, { color: COLOR.texto }]}
+          estiloMonto={[LETRA.secundario, { color: COLOR.texto }]}
+        />
+      ) : null}
+      {a.comisionEstado === 'pendiente' ? (
+        <View style={{ gap: 8 }} testID="camiones-comision-pendiente">
+          <FilaMonto
+            etiqueta={t.comisionPendiente}
+            monto={formatearMonto(a.comision, a.moneda, idioma)}
+            estiloEtiqueta={[LETRA.cuerpoFuerte, { color: COLOR.error }]}
+            estiloMonto={[LETRA.cuerpoFuerte, { color: COLOR.error }]}
+          />
+          <Text style={LETRA.secundario}>{t.comisionPendienteTexto}</Text>
+          <BotonDriver
+            variante="negro"
+            texto={t.recargar}
+            alTocar={alRecargar}
+            testID="camiones-recargar-pendiente"
+          />
+        </View>
+      ) : null}
+      {a.paso === 'entregado' && a.pagoAvisado ? (
+        <Text style={LETRA.cuerpoFuerte} testID="camiones-ya-pago">
+          {t.yaPago(a.cliente)}
+        </Text>
+      ) : null}
+      {a.estado === 'cambio_pedido' ? (
+        <BotonDriver
+          variante="rojo"
+          texto={t.enviarOtro}
+          alTocar={() => alEscribir(true)}
+          testID={`camiones-otro-acuerdo-${a.id}`}
+        />
+      ) : null}
+      {boton ? (
+        <Boton
+          exito
+          texto={boton.texto}
+          alTocar={() => void hacer(() => api.pedir('POST', `${ruta}/${boton.ruta}`))}
+          cargando={ocupado}
+          testID={`camiones-avanzar-${a.id}`}
+        />
+      ) : null}
+      <LineaFallo fallo={fallo} idioma={idioma} alRecargar={alRecargar} />
+      {a.paso === 'pagado' ? (
+        a.calificado ? (
+          <Text style={LETRA.secundario} testID="camiones-calificado">
+            {t.calificado}
+          </Text>
+        ) : (
+          <CalificarFlete a={a} idioma={idioma} ruta={ruta} recargar={recargar} />
+        )
+      ) : null}
+      {a.estado === 'aceptado' && (a.paso === 'contratado' || a.paso === 'recogida') ? (
+        a.fotoRecogida ? (
+          <Text style={LETRA.secundario} testID="camiones-foto-carga-guardada">
+            {t.fotoCargaLista}
+          </Text>
+        ) : (
+          <EnlaceSuave
+            icono="camera-outline"
+            texto={t.fotoCarga}
+            alTocar={() =>
+              void hacer(() => subirFotoDeCamion(api, idioma, 'camara', `${ruta}/foto-recogida`))
+            }
+            testID={`camiones-foto-carga-${a.id}`}
+          />
+        )
+      ) : null}
+      <EnlaceSuave
+        icono="chatbubble-ellipses-outline"
+        texto={t.escribirle(a.cliente)}
+        alTocar={() => alEscribir(false)}
+        testID={`camiones-flete-escribir-${a.id}`}
+      />
+      {seCancela(a) ? (
+        opciones ? (
+          <EnlaceSuave
+            texto={t.cancelar}
+            alTocar={() => void cancelar()}
+            testID={`camiones-cancelar-${a.id}`}
+          />
+        ) : (
+          <EnlaceSuave
+            icono="ellipsis-horizontal"
+            texto={t.opciones}
+            alTocar={() => setOpciones(true)}
+            testID={`camiones-opciones-${a.id}`}
+          />
+        )
+      ) : null}
+    </BloqueDriver>
+  );
+}
+
+const ESTRELLAS = [1, 2, 3, 4, 5] as const;
+
+function CalificarFlete({
+  a,
+  idioma,
+  ruta,
+  recargar,
+}: {
+  a: AcuerdoMio;
+  idioma: Idioma;
+  ruta: string;
+  recargar: () => Promise<unknown>;
+}) {
+  const { api, usuario } = useSesion();
+  const t = useTextos(idioma);
+  const b = useBorrador({
+    formulario: `camiones-calificar-${a.id}`,
+    cuenta: usuario?.id,
+    inicial: { estrellas: 0, comentario: '' },
+    almacen: almacenTelefono,
+    alSalir: alSalirTelefono,
+  });
+  const { estrellas, comentario } = b.valores;
+  const [ocupado, setOcupado] = useState(false);
+  const [fallo, setFallo] = useState<Fallo | null>(null);
+  async function enviar() {
+    if (ocupado || !estrellas) return;
+    setOcupado(true);
+    setFallo(null);
+    try {
+      await api.pedir('POST', `${ruta}/calificar`, { estrellas, comentario: comentario.trim() });
+      await b.limpiar();
+      await recargar();
+    } catch (x) {
+      setFallo(falloDe(x, idioma));
+    } finally {
+      setOcupado(false);
+    }
+  }
+  return (
+    <View style={{ gap: 10 }} testID={`camiones-calificar-${a.id}`}>
+      <Text style={LETRA.cuerpoFuerte}>{t.califica(a.cliente)}</Text>
+      <View style={{ flexDirection: 'row', gap: 4 }}>
+        {ESTRELLAS.map((n) => (
+          <Pressable
+            key={n}
+            onPress={() => b.cambiar('estrellas', n)}
+            accessibilityRole="button"
+            accessibilityLabel={t.estrellas(n)}
+            accessibilityState={{ selected: estrellas >= n }}
+            testID={`camiones-estrella-${n}`}
+            style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Icono
+              nombre={estrellas >= n ? 'star' : 'star-outline'}
+              tamano={30}
+              color={estrellas >= n ? '#F5A623' : COLOR.textoSuave}
+            />
+          </Pressable>
+        ))}
+      </View>
+      {estrellas ? (
+        <>
+          <Campo
+            etiqueta={t.comentario}
+            value={comentario}
+            onChangeText={(x) => b.cambiar('comentario', x)}
+            maxLength={300}
+            multiline
+            testID="camiones-comentario"
+          />
+          <BotonDriver
+            texto={t.calificar(a.cliente)}
+            alTocar={() => void enviar()}
+            cargando={ocupado}
+            testID="camiones-calificar-enviar"
+          />
+        </>
+      ) : null}
+      <LineaFallo fallo={fallo} idioma={idioma} />
+    </View>
+  );
+}

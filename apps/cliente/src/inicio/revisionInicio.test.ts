@@ -26,14 +26,16 @@ describe('revisión del inicio nuevo', () => {
     expect(f).not.toContain('accessibilityLabel="Cerrar"');
     expect(f).toContain('onAccessibilityEscape={alCerrar}');
     expect(f).toMatch(/testID="hoja-cerrar"/);
-    // El comportamiento (tocar «Cerrar Más servicios» cierra la hoja) lo prueba el recorrido en
-    // e2e/recorrido/mas.spec.ts, en español y en inglés.
-    expect(
-      readFileSync(
-        join(__dirname, '..', '..', '..', '..', 'e2e', 'recorrido', 'mas.spec.ts'),
-        'utf8',
-      ),
-    ).toContain("en ? 'Close More services' : 'Cerrar Más servicios'");
+    // C-CAMIONES-CLASIFICADOS (26 dic 2026): «Más servicios» ya no es una hoja; despliega sus cuadros
+    // debajo y otro toque los recoge. Eso lo prueba el recorrido en e2e/recorrido/mas.spec.ts, en
+    // español y en inglés. La hoja sigue viva en «aún no hay» y en «Ver todos».
+    const recorrido = readFileSync(
+      join(__dirname, '..', '..', '..', '..', 'e2e', 'recorrido', 'mas.spec.ts'),
+      'utf8',
+    );
+    expect(recorrido).toMatch(
+      /getByTestId\('mas-servicios-filas'\)\)\.toBeVisible\(\);\s+await p\.getByTestId\('servicio-mas'\)\.click\(\);\s+await expect\(p\.getByTestId\('mas-regalos'\)\)\.toBeHidden/,
+    );
   });
 
   it('volver al viaje se reintenta si no hubo red al abrir', () => {

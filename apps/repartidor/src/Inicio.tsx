@@ -146,6 +146,10 @@ import { ResumenAnual } from './grandes/ResumenAnual';
 import { MiNivel } from './grandes/MiNivel';
 import { Seguridad } from './grandes/Seguridad';
 import { cargarAccesibilidad } from './grandes/accesibilidad';
+import { Camiones } from './camiones/Camiones';
+import { type DestinoCamiones, destinoDelAviso } from './camiones/logica';
+import { FilaCamiones } from './camiones/FilaCamiones';
+import { useEntradaCamiones } from './camiones/useEntradaCamiones';
 import { CalificarCliente } from './grandes/CalificarCliente';
 import { MisViajesConductor } from './viajes/MisViajesConductor';
 import { ESPERA_FILAS_CUENTA_MS, filasDeCuenta } from './piezas/filasDeCuenta';
@@ -984,6 +988,7 @@ export function Inicio() {
     | 'avisos'
     | 'alta'
     | 'miRuta'
+    | 'camiones'
     | 'turnos'
     | 'seguridad'
     | 'agregar'
@@ -1020,6 +1025,17 @@ export function Inicio() {
       vivo = false;
     };
   }, [api, vista]);
+  // C-CAMIONES-CLASIFICADOS: la entrada solo sale con un camión aprobado y Camiones abierto en su
+  // ciudad. `vez` rehace la pantalla cuando un aviso nuevo lleva a otra carga u otro flete.
+  const entradaCamiones = useEntradaCamiones(api, vista);
+  const [destinoCamiones, setDestinoCamiones] = useState<{
+    vez: number;
+    destino: DestinoCamiones | null;
+  }>({ vez: 0, destino: null });
+  const abrirCamiones = () => {
+    setDestinoCamiones((d) => ({ vez: d.vez + 1, destino: null }));
+    setVista('camiones');
+  };
   // C-REDISENO-DRIVER: la pestaña de abajo desde la que se abrió una pantalla (a dónde vuelve «‹»).
   const [ultimaPestana, setUltimaPestana] = useState<Pestana>('inicio');
   // C-ENLACE-MI-EQUIPO: divoox.com/driver/equipo (WhatsApp al Gerente de Zona) abre «Mi equipo» de una
@@ -1291,6 +1307,13 @@ export function Inicio() {
       if (d.tipo === 'equipo_nuevo' || d.tipo === 'linea_solicitud') {
         setUltimaPestana('cuenta');
         setVista('miEquipo');
+        return;
+      }
+      // C-CAMIONES-CLASIFICADOS: una carga nueva, un mensaje o un flete abre Camiones en ese caso.
+      const camiones = destinoDelAviso(d);
+      if (camiones) {
+        setDestinoCamiones((x) => ({ vez: x.vez + 1, destino: camiones }));
+        setVista('camiones');
         return;
       }
       if (d.tipo === 'flex' && typeof d.rutaId === 'string') {
@@ -4183,6 +4206,18 @@ export function Inicio() {
   // C-PERFIL-CONDUCTOR: «Así te ven los pasajeros» y «Completar mi perfil».
   if (vista === 'asiTeVen')
     return lienzo('perfil', <AsiTeVen api={api} idioma={idioma} />, false, true);
+  // C-CAMIONES-CLASIFICADOS: trae su propia cabecera (vuelve un nivel) y su propio desplazamiento.
+  if (vista === 'camiones')
+    return lienzo(
+      'cuenta',
+      <Camiones
+        key={destinoCamiones.vez}
+        destino={destinoCamiones.destino}
+        alSalir={() => setVista(ultimaPestana === 'ganancias' ? 'billetera' : ultimaPestana)}
+        alRecargar={() => verSaldoViajes()}
+      />,
+      true,
+    );
   // C-TURNOS-REPARTIDOR: reservar horas, como el «Schedule» de DoorDash.
   if (vista === 'turnos') return lienzo('inicio', <Turnos api={api} idioma={idioma} />);
   // C-CONDUCTOR-CONFIANZA y C-VIAJES-FIJOS: la agenda de sus clientes fijos y «No puedo».
@@ -4440,6 +4475,16 @@ export function Inicio() {
         puntosPorMedir={medicion.tareas > 0 ? medicion.faltan : null}
         gerente={Boolean(estado?.lideraEquipo)}
         invitaClientes={invitaClientesActivo}
+        camiones={
+          entradaCamiones ? (
+            <FilaCamiones
+              entrada={entradaCamiones}
+              idioma={idioma}
+              alAbrir={abrirCamiones}
+              testID="camiones-entrada-cuenta"
+            />
+          ) : null
+        }
         zonaYSoporte={
           <ZonaYSoporteDriver
             api={api}
@@ -5849,6 +5894,18 @@ export function Inicio() {
           alAbrir={() => abrirPapeles('inicio')}
           enEspera={enEspera}
         />
+      ) : null}
+      {/* C-CAMIONES-CLASIFICADOS: debajo del deslizador, sin mover el mapa ni lo de arriba. */}
+      {entradaCamiones && !estado?.activo ? (
+        <ListaDriver testID="inicio-camiones">
+          <FilaCamiones
+            primera
+            entrada={entradaCamiones}
+            idioma={idioma}
+            alAbrir={abrirCamiones}
+            testID="camiones-entrada-inicio"
+          />
+        </ListaDriver>
       ) : null}
       {/* C-MI-EQUIPO-A-LA-VISTA (2 dic 2026): el Gerente llega a su equipo desde el Inicio, de un toque. */}
       {estado?.lideraEquipo ? (

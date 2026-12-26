@@ -41,7 +41,35 @@ const sinEstado = (id: ServicioInicio, orden: number): ServicioCatalogo => ({
  */
 export function serviciosDelInicio(catalogo: ServicioCatalogo[] | null): ServicioCatalogo[] {
   const porId = new Map((catalogo ?? []).map((s) => [s.id, s]));
-  return SERVICIOS_INICIO.map((id, i) => porId.get(id) ?? sinEstado(id, i));
+  const camiones = camionesEnInicio(catalogo) ? porId.get('camiones') : undefined;
+  return SERVICIOS_INICIO.map((id, i) =>
+    // C-CAMIONES-CLASIFICADOS: donde hay Camiones, toma el puesto de Licores (que pasa a «Más servicios»).
+    id === PUESTO_DE_CAMIONES && camiones ? camiones : (porId.get(id) ?? sinEstado(id, i)),
+  );
+}
+
+/**
+ * C-CAMIONES-CLASIFICADOS (26 dic 2026, dictado por Richard) — todos los países. Camiones es un cuadro
+ * más de la cuadrícula, en el cuarto puesto, donde estaba Licores; Licores pasa a ser el primer cuadro
+ * de «Más servicios». Siguen siendo ocho. Sale solo cuando el servidor dice que Camiones abre (está
+ * encendido en alguna ciudad): apagado, el inicio queda como siempre, con Licores en su puesto.
+ */
+export const PUESTO_DE_CAMIONES: ServicioInicio = 'licores';
+export function camionesEnInicio(catalogo: ServicioCatalogo[] | null): boolean {
+  return (catalogo ?? []).some((s) => s.id === 'camiones' && s.accion === 'abrir');
+}
+
+/** El banner propio «Contrata camiones» del carrusel: lleva a Camiones, igual que el cuadro. */
+export function bannerDeCamiones(idioma: Idioma): BannerInicio {
+  return {
+    id: 'divoox-camiones',
+    titulo: idioma === 'en' ? 'Hire a truck' : 'Contrata camiones',
+    texto: idioma === 'en' ? 'Hauling and moving in Venezuela' : 'Fletes y mudanzas en tu ciudad',
+    imagen: '',
+    dibujo: 'camiones',
+    destino: { tipo: 'servicio', valor: 'camiones' },
+    codigo: null,
+  };
 }
 
 /**
@@ -82,6 +110,8 @@ export function rutaDeServicio(id: string): RutaApp | null {
     return { pathname: '/stores', params: { servicio: id } };
   // C-AMBULANCIA: la lista de ambulancias de la zona.
   if (id === 'ambulancia') return { pathname: '/ambulance' };
+  // C-CAMIONES-CLASIFICADOS: los camiones de la ciudad y «Publica tu carga».
+  if (id === 'camiones') return { pathname: '/trucks' };
   return null;
 }
 
@@ -116,6 +146,8 @@ export type BannerInicio = {
   imagen: string;
   /** Imagen local de las cabeceras de marca (assets/inicio-nuevo/heroe-*). */
   local?: ImagenCabecera;
+  /** C-CAMIONES-CLASIFICADOS: un dibujo propio de la app para un banner de Divoox (hoy, el camión). */
+  dibujo?: 'camiones';
   destino: DestinoBanner | null;
   codigo: string | null;
 };

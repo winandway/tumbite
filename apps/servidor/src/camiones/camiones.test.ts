@@ -263,6 +263,39 @@ describe('C-CAMIONES-CLASIFICADOS (a): los camiones registrados de la ciudad se 
     expect(moto.avisados).toBeGreaterThan(0);
   });
 
+  it('el inicio de cualquier persona, en cualquier país, abre Camiones solo cuando está encendido en alguna ciudad', async () => {
+    const s = await escena();
+    const deLejos = await s.m.cuenta('cliente', 'Nora Lejos');
+    // Sin ubicación y también desde Novi, Michigan: no importa dónde esté la persona.
+    const catalogo = async (q = '') => {
+      const r = await s.m.llamar('GET', `/datos/servicios${q}`, undefined, deLejos.token);
+      expect(r.estado).toBe(200);
+      const camion = (r.datos.servicios as Array<{ id: string; accion: string }>).find(
+        (x) => x.id === 'camiones',
+      );
+      return { accion: camion?.accion, camiones: r.datos.camiones };
+    };
+    // Apagado en todas las ciudades: el inicio queda como siempre.
+    for (const q of ['', '?lat=42.4806&lng=-83.4755']) {
+      const antes = await catalogo(q);
+      expect(antes.accion).not.toBe('abrir');
+      expect(antes.camiones).toBeUndefined();
+    }
+    await s.encender();
+    for (const q of ['', '?lat=42.4806&lng=-83.4755'])
+      expect(await catalogo(q)).toEqual({ accion: 'abrir', camiones: { banner: true } });
+    // El equipo apaga el banner del carrusel sin compilar; el cuadro sigue.
+    expect(
+      (await s.equipo('PUT', '/datos/admin/camiones/config', { bannerInicio: false })).estado,
+    ).toBe(200);
+    expect(await catalogo()).toEqual({ accion: 'abrir', camiones: { banner: false } });
+    // Y al apagar el servicio en la ciudad, se va del inicio de todos.
+    expect(
+      (await s.equipo('PUT', `/datos/admin/camiones/zonas/${CCS.id}`, { activo: false })).estado,
+    ).toBe(200);
+    expect((await catalogo()).camiones).toBeUndefined();
+  });
+
   it('Camiones solo se enciende en Venezuela', async () => {
     const s = await escena();
     const r = await s.equipo('PUT', '/datos/admin/camiones/zonas/US-FL-MIAMI', { activo: true });
