@@ -3540,6 +3540,8 @@ const referidosEquipos: Record<IdiomaAyuda, Guia> = {
       // C-SOCIO-FLOTA
       'Fleet Partners (al final de la pantalla): escribe el nombre del Fleet Partner, elige su ciudad y toca «Crear el Fleet Partner». Recibe su código, su enlace y su QR («Descargar el QR para imprimir» lo baja grande, con el código debajo). Quien se registra con ese código, con cualquier vehículo y sin tope, queda en su flota Y sigue siendo del Gerente de Zona de su ciudad. No da premio de referido.',
       'Para que el Fleet Partner vea «Fleet Partner» en divoox.com/panel, une su cuenta: en su ficha escribe el correo o el celular con el que entra a Divoox y toca «Unir la cuenta». El Fleet Partner solo mira: no aprueba verificaciones, no confirma pagos (eso lo hace el Gerente de Zona) ni saca a nadie, y no ve conductores de otros. Cada alta y cada cuenta unida quedan en la auditoría.',
+      // C-FLOTA-DUENO-MANEJA
+      'Si el Fleet Partner también maneja, se agrega a su propia flota desde aquí: en su ficha toca «Agregar conductores», búscalo por nombre, placa o cédula y toca «Agregar a la flota». Con su propio código no entra: tiene que hacerlo el equipo. Su dinero propio no se mueve; lo que le quede de regalo se pone en cero, igual que a cualquiera. Antes de agregarlo, mira en su ficha que su saldo no sea de un regalo y que no tenga un viaje en curso, y avísale que en la flota paga el 15 % con corte los jueves. Su 3 % cuenta a los conductores de su flota, no lo que él mismo maneja.',
     ],
     capturas: [
       capRef(
@@ -3587,6 +3589,8 @@ const referidosEquipos: Record<IdiomaAyuda, Guia> = {
       'In the teams table you filter by city and see signed up, approved, active in 7 days and trips. “View” opens the file with the QR, the link and the members list. The leader sees the same numbers in their app, under Profile → “My team and invitations.”',
       'Fleet Partners (at the bottom of the screen): enter the Fleet Partner’s name, pick their city and tap “Create the Fleet Partner.” They get a code, a link and a QR (“Download the QR to print” saves it large, with the code underneath). Whoever signs up with that code, with any vehicle and no limit, joins their fleet AND still belongs to their city’s Zone Manager. It gives no referral reward.',
       'So the Fleet Partner sees “Fleet Partner” at divoox.com/panel, link their account: in their file, enter the email or cell phone they use in Divoox and tap “Link the account.” The Fleet Partner only views: they don’t approve verifications, confirm payments (the Zone Manager does) or remove anyone, and they don’t see other drivers. Every new partner and linked account is in the audit log.',
+      // C-FLOTA-DUENO-MANEJA
+      'If the Fleet Partner also drives, add them to their own fleet from here: in their file tap “Add drivers,” find them by name, plate or ID and tap “Add to the fleet.” They can’t join with their own code: the team has to do it. Their own money isn’t touched; whatever gift balance they have left is set to zero, same as anyone. Before adding them, check in their file that their balance isn’t from a gift and that they have no trip in progress, and let them know that in the fleet they pay 15 % with the cutoff on Thursdays. Their 3 % counts the drivers in their fleet, not what they drive themselves.',
     ],
     capturas: [
       capRef(

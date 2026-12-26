@@ -698,7 +698,7 @@ describe('C-FLOTA-DUENO-MANEJA: el dueño de una flota puede manejar dentro de e
     expect(await limiteCredito(e.m.DB, dueno.id)).toBe(5_000);
     // Y se ve a sí mismo en «Mi flota», una sola vez.
     const vista = await e.m.llamar('GET', '/datos/socio-flota/mi-flota', undefined, dueno.token);
-    expect((vista.datos.conductores as { id: string }[]).map((c) => c.id)).toEqual([dueno.id]);
+    expect(vista.datos.conductores).toMatchObject([{ id: dueno.id, tu: true }]);
   });
 
   it('si además tenía regalo, solo se le borra el regalo', async () => {

@@ -555,7 +555,12 @@ export async function miFlota(db: D1Database, usuarioId: string, sitio: string) 
     conductores.map((c) => c.id),
     semana,
   );
-  const conCuenta = conductores.map((c) => ({ ...c, cuenta: cuentas.get(c.id) ?? null }));
+  // C-FLOTA-DUENO-MANEJA: `tu` marca al propio dueño cuando maneja en su flota.
+  const conCuenta = conductores.map((c) => ({
+    ...c,
+    tu: c.id === usuarioId,
+    cuenta: cuentas.get(c.id) ?? null,
+  }));
   const suma = (f: (x: NonNullable<(typeof conCuenta)[number]['cuenta']>) => number) =>
     conCuenta.reduce((s, c) => s + (c.cuenta ? f(c.cuenta) : 0), 0);
   const generado = suma((x) => x.generado);

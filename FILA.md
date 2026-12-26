@@ -1,5 +1,6 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+- [ ] [para: tesorero] Cobro semanal de las flotas: un mismo pago cubre varios cortes vencidos. `pagarParticipaciones` y `sqlPausaCorte` (`apps/servidor/src/flotaRegimen.ts`) suman todos los pagos desde cada corte, así que con dos semanas de 10 sin pagar, un pago de 10 levanta las dos y se paga el 3 % sobre 20. Ya existía antes de C-FLOTA-DUENO-MANEJA; lo encontró el tesorero el 26 dic. Decidir cómo se reparte un pago entre cortes y dejar su prueba en rojo. Todos los países con cobro de flota.
 - [x] [para: desarrollador] (corregido en la tercera vuelta) C-ENLACE-CORREO-LIGADO segunda vuelta DEVUELTA (f1bb719e1b8): apps/servidor/src/rutas/cuentas.ts, mandarConfirmacion, no borrar la reserva cuando porCupo es 'aplazado' (el correo sale mañana con ese token), con prueba.
 - [x] [para: desarrollador] C-ENLACE-CORREO-LIGADO DEVUELTO (16a9558bea4), corregido en la segunda vuelta de la rama `fase-enlace-correo-ligado-25dic`: condicionar el UPDATE de /confirmar (rutas/cuentas.ts) contra la carrera con /correo, con prueba; candado de lecturas en rojo por el índice confirmaciones_usuario (schema.sql); tope saltable por /correo y camila/datoSuelto.ts; envíos fallidos gastan el tope.
 
