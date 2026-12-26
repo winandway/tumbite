@@ -5,6 +5,7 @@
 2026-12-25 · revisor-calidad · revisé C-CARGA-A-LA-VISTA (caso C-6) · ok, APROBADO con observaciones; falta verify en la nube · 51563865ea9
 2026-12-25 · jefe-operaciones · contesté como dueño de superadmin-pantallas el cambio de «Saldo de conductores» (C-6): no puede esperar, con condiciones · ok · sin commit
 2026-12-25 · tesorero · contesté el papel de billetera (recibo y fiado, C-6): puede esperar a la 1.0 · ok · sin commit
+2026-12-26 · revisor-calidad · tercera revisión de C-CAMILA-REPORTA-CON-CASO · APROBADO (ok) · 3f5f366fcf0
 2026-12-25 · revisor de calidad · tercera pasada de fase-credito-avisos, solo 0f3a415a86b · ok (APROBADO) · 0f3a415a86b
 2026-12-25 · revisor de calidad · segunda pasada de fase-credito-avisos · DEVUELTO (la nota no se reintentaba en el arranque rápido; reofrecido escondido tras un aviso); corregido en 0f3a415a86b · falló · c63540763e6
 2026-12-25 · revisor de calidad · revisé 4382b2d0f5c (C-CREDITO-SOLO-GRAVES) · DEVUELTO: textos falsos sobre regalo en revisión y sobre quién sale en la tabla; corregido en c63540763e6 · falló · 4382b2d0f5c

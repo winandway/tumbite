@@ -180,9 +180,18 @@ describe('C-CAMILA-CHINO: un mensaje en chino se contesta en chino', () => {
     expect(r.estado).toBe(200);
     const pedido = e.llamadas.find((p) => p.sistema !== SISTEMA_AL_CHINO)!;
     expect(pedido.sistema).toMatch(/aunque lo anterior de la conversación esté en otro idioma/);
-    expect(e.enviados).toHaveLength(1);
-    const salida = e.enviados[0]!.texto;
+    // C-CAMILA-REPORTA-CON-CASO: el modelo dijo «ya quedó abierto el caso» sin abrir nada; ahora el caso se
+    // abre de verdad (sale además el aviso al equipo) y la respuesta lleva su número.
+    const alCliente = e.enviados.filter((x) => x.para === 'contacto@importadora.test');
+    expect(alCliente).toHaveLength(1);
+    const salida = alCliente[0]!.texto;
     expect(salida).toContain(TRADUCIDA);
+    expect(salida).toMatch(/您的案件编号是 S-[A-Z0-9]{6}。/);
+    expect(
+      await e.m.DB.prepare("SELECT COUNT(*) AS n FROM camila_casos WHERE estado = 'abierto'").first(
+        'n',
+      ),
+    ).toBe(1);
     expect(salida).not.toContain(ESPANOL);
     expect(salida).toContain(FIRMA_ZH);
   });

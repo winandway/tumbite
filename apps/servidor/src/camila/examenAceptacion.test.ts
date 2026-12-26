@@ -1,4 +1,5 @@
 import { formatoDeChat } from './formatoChat';
+import { numeroDeCaso } from './reportaConCaso';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CIUDAD_EL_VIGIA as EVG,
@@ -317,8 +318,17 @@ describe('C-CAMILA-DINERO-AL-EQUIPO: un reclamo de dinero va siempre al equipo',
       pasajero.token,
       'Creo que me cobraron de más en mi último viaje, ¿qué hago?',
     );
+    // C-CAMILA-REPORTA-CON-CASO: el mismo texto fijo, y debajo el número del caso que se abrió (uno por persona).
+    const numeros = (
+      await e.m.DB.prepare(
+        "SELECT id FROM camila_casos WHERE estado = 'abierto' AND motivo = 'dinero'",
+      ).all<{ id: string }>()
+    ).results.map((k) => numeroDeCaso(k.id));
+    expect(numeros).toHaveLength(2);
     for (const r of [r1, r2]) {
-      expect(r.datos.respuesta).toBe(formatoDeChat(DINERO_LO_VE_EL_EQUIPO.es));
+      const [fijo, numero] = String(r.datos.respuesta).split('\n\nTu número de caso es ');
+      expect(fijo).toBe(formatoDeChat(DINERO_LO_VE_EL_EQUIPO.es));
+      expect(numeros).toContain(String(numero).replace(/\.$/, ''));
       expect(r.datos.respuesta).not.toMatch(/devolv|reembols|acredit/i);
     }
     expect(llamadas.length).toBe(0);

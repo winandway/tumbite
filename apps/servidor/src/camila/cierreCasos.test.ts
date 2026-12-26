@@ -79,6 +79,26 @@ describe('C-CAMILA-CIERRE-ROBOT · el caso sin noticias se avisa y se cierra', (
     expect((await estado(m, 'k-nuevo'))?.estado).toBe('abierto');
   });
 
+  // C-CAMILA-REPORTA-CON-CASO (26 dic 2026): el caso cuyo número Camila le dio a la persona no se cierra
+  // con «no tuvimos noticias tuyas» mientras el equipo no le haya escrito.
+  it('el caso con número entregado no se avisa ni se cierra mientras el equipo no conteste', async () => {
+    const m = mundo();
+    await persona(m, 'p-num', 'Con Número');
+    await caso(m, 'abc12300-0000-0000-0000-000000000000', 'p-num', 9);
+    await mensaje(m, 'p-num', 'persona', 9);
+    await m.DB.prepare(
+      `INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en)
+       VALUES ('m-num', 'p-num', 'web', 'camila', 'Lo reporto al equipo técnico.
+
+Tu número de caso es S-ABC123.', datetime('now', '-215 hours'))`,
+    ).run();
+    expect(await correr(m)).toMatchObject({ avisados: 0, cerrados: 0 });
+    expect((await estado(m, 'abc12300-0000-0000-0000-000000000000'))?.estado).toBe('abierto');
+    // Cuando el equipo ya le escribió, vuelve la regla de siempre.
+    await mensaje(m, 'p-num', 'equipo', 8);
+    expect(await correr(m)).toMatchObject({ avisados: 1 });
+  });
+
   it('si la persona escribe después del aviso, el aviso vuelve a contar desde cero', async () => {
     const m = mundo();
     await persona(m, 'p1', 'Rosa');

@@ -16,7 +16,7 @@ const candidatos = `WITH candidatos AS (
  LEFT JOIN camila_correos c ON c.id=(SELECT id FROM camila_correos WHERE persona_id=p.id ORDER BY creado_en DESC,id DESC LIMIT 1)
  WHERE k.estado='abierto' AND (p.humano_hasta IS NULL OR p.humano_hasta<=CURRENT_TIMESTAMP)
  AND coalesce(p.permiso_ia,1)<>0 AND coalesce(v.acepto,1)<>0
- AND m.creado_en<=datetime('now','-2 minutes') AND (k.motivo IN ('ayuda','fallo_sigue','respuesta_reportada','molesta') OR
+ AND m.creado_en<=datetime('now','-2 minutes') AND (k.motivo IN ('ayuda','fallo_sigue','respuesta_reportada','molesta','reporte') OR
  (k.motivo='no_supo' AND EXISTS(SELECT 1 FROM camila_casos_retomados r WHERE r.caso_id=k.id AND r.resultado='al_equipo' AND r.en<=datetime('now','-5 minutes'))))
  AND NOT EXISTS(SELECT 1 FROM camila_mensajes e WHERE e.persona_id=p.id AND e.autor='equipo' AND e.creado_en>=k.creado_en AND e.creado_en>=m.creado_en)
 ), aptos AS (SELECT *,row_number() OVER(PARTITION BY pregunta_id ORDER BY creado_en DESC,caso) turno FROM candidatos WHERE destino IS NOT NULL AND (datos=1 OR canal IN ('correo','whatsapp','sms')))
