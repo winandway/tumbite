@@ -1,9 +1,25 @@
 {
-  "actualizado": "2026-12-26T02:05:45Z",
+  "actualizado": "2026-12-26T03:20:00Z",
   "version": "3e6bf90",
-  "ahora": "Driver 0.1.196 ya está publicada en Google Play: no deja conectarse sin los permisos que mantienen viva la ubicación y anota cada corte. Driver 0.1.197 está en revisión de Google con los arreglos de papeles.",
-  "proximo": "Leer los cortes de ubicación anotados por marca de teléfono, ahora que la versión nueva está en uso, y atacar la causa que más se repita. Prueba en teléfono real con la pantalla apagada. Capturas de los papeles para Docs.",
+  "ahora": "Mapa del viaje, por tu prueba en Novi: el pasajero ya tiene, en una rama en revisión, la ruta real por las calles (no una raya recta), el carro encajado en la calle y el botón «Ver mapa» a pantalla completa, en Android y en la web. En iPhone falta la llave de mapas de Google para iPhone. La versión obligatoria con aviso de ocho horas ya tiene visto bueno y espera su tren. Los botones del equipo para aprobar una foto pedida y quitar una pausa ya están en vivo.",
+  "proximo": "Visto bueno del revisor al mapa del pasajero, entregarlo al tren y compilar Divoox para Android. Poner el mapa de Google en iPhone apenas esté la llave. Mapa en el enlace compartido del viaje y guía de Docs cuando salga el papel del módulo de la web. Leer los cortes de ubicación por marca de teléfono con la versión nueva.",
   "esperando": [
+    {
+      "id": "llave-mapas-google-iphone",
+      "prioridad": "alta",
+      "titulo": "Crear la llave de mapas de Google para iPhone",
+      "para": "En iPhone las apps usan el mapa de Apple y ahí no se puede dibujar la ruta de Google: por eso viste la raya recta en tu prueba de Novi. Hace falta una llave de «Maps SDK for iOS» en el mismo proyecto de Google Cloud donde está la de Android.",
+      "numero": 71,
+      "destraba": "Que Divoox y Driver muestren en iPhone la misma ruta por las calles que en Android."
+    },
+    {
+      "id": "regla-version-obligatoria-texto",
+      "prioridad": "media",
+      "titulo": "Decir si se cambia la regla escrita de la versión obligatoria",
+      "para": "La regla del proyecto dice que la versión aprobada de Driver pasa a ser obligatoria en el mismo momento. Lo nuevo da ocho horas de aviso y espera a que la mitad haya actualizado.",
+      "numero": 72,
+      "destraba": "Dejar escrita la regla nueva para que ninguna sesión vuelva a subir la versión obligatoria de golpe."
+    },
     {
       "id": "recibo-frase-congelamiento",
       "prioridad": "alta",
@@ -682,6 +698,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-26",
+      "titulo": "El pasajero ve la ruta real y abre el mapa en grande",
+      "texto": "Por la prueba de Carro en Novi. La causa de la raya recta: al pasajero nunca se le mandaba la ruta por las calles, aunque el servidor ya la calculaba; y en iPhone el mapa es el de Apple, donde no se puede dibujar la ruta de Google. Quedó construido y en revisión: ruta real por las calles en la app del cliente (Android y web), carro encajado en la calle, mapa a pantalla completa con «Volver a centrar», y un aviso al equipo cuando el mapa del conductor se queda sin ruta. No gasta consultas nuevas de mapas. Todavía no está en las tiendas."
+    },
     {
       "fecha": "2026-12-25",
       "titulo": "Pausas del robot levantadas y versión obligatoria con aviso",
@@ -2318,5 +2339,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 71
+  "siguienteProgreso": 73
 }
