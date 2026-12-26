@@ -58,6 +58,8 @@ import { minutosPausa } from '../pausa';
 import { restauranteDe } from './restauranteMas';
 import { enTrozos } from '../trozos';
 import { topesDeZona } from '../internacional/tarifas';
+import { cuentaRestauranteVigente, usaPagoRestaurante } from '../internacional/pagoComida';
+import { paisDeZona } from '../internacional/paises';
 import { propinasDePais, tarifasDeZona } from '../internacional/tarifas';
 import { tasaVigente } from './tasasReferencia';
 import { leerConfigDinero } from './dinero';
@@ -664,6 +666,15 @@ async function activacionDe(db: D1Database, f: FilaRest) {
     )
     .bind(String(f.id), String(f.dueno_id))
     .first<{ turnos: number; vendibles: number; con_foto: number; cobro: number }>();
+  // C-COMERCIO-LISTA-UNICA: donde el cliente le paga directo al comercio, la cuenta que vale es la
+  // suya de ese país y sin ella no se abre (el pedido se rechaza en `exigirCuentaRestaurante`).
+  // Se lee el país con `paisDeZona`, que nunca rechaza: `tarifasDeZona` da 409 en un país sin tarifas
+  // y tumbaría el alta de ese comercio.
+  const { pais } = await paisDeZona(db, String(f.zona_id ?? ZONA_INICIAL));
+  const cobroExigido = await usaPagoRestaurante(db, pais);
+  const cobroConectado = cobroExigido
+    ? (await cuentaRestauranteVigente(db, String(f.id), pais)) != null
+    : Number(n?.cobro ?? 0) > 0;
   return listaActivacion({
     telefono: String(f.telefono ?? ''),
     lat: f.lat == null ? null : Number(f.lat),
@@ -671,7 +682,10 @@ async function activacionDe(db: D1Database, f: FilaRest) {
     turnos: Number(n?.turnos ?? 0),
     platosVendibles: Number(n?.vendibles ?? 0),
     platosConFoto: Number(n?.con_foto ?? 0),
-    cobroConectado: Number(n?.cobro ?? 0) > 0,
+    cobroConectado,
+    portada: String(f.imagen ?? '').trim().length > 0,
+    portadaExigida: String(f.estado) !== 'aprobado',
+    cobroExigido,
   });
 }
 
@@ -1006,7 +1020,10 @@ catalogo.post('/mi-restaurante/encender', async (c) => {
   const faltan = [
     ...new Set([
       ...(JSON.parse(String(rev?.faltan_json ?? '[]')) as string[]),
-      ...activacion.items.filter((i) => i.obligatorio && !i.listo).map((i) => i.clave),
+      // La portada y el punto del mapa ya los nombra el revisor con su clave: no se repiten.
+      ...activacion.items
+        .filter((i) => i.obligatorio && !i.listo)
+        .map((i) => (i.clave === 'portada' ? 'foto' : i.clave === 'direccion' ? 'punto' : i.clave)),
     ]),
   ];
   const enRevision =

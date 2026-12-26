@@ -43,6 +43,30 @@ async function preparar(tipoComercio: 'restaurante' | 'agua', activa = 1) {
   return { m, r2, dueno, rid: String(alta.datos.restaurante.id) };
 }
 
+type Preparado = Awaited<ReturnType<typeof preparar>>;
+
+/** La cuenta de pago móvil del comercio, ya en vigor (C-COMERCIO-LISTA-UNICA: en Venezuela se exige). */
+async function conCuentaDeCobro({ m, rid, dueno }: Preparado) {
+  await m.DB.prepare(
+    `INSERT INTO cuentas_cobro_restaurante (id, restaurante_id, pais, moneda, tipo, banco, telefono, documento, titular, activa, activa_desde, creado_por)
+     VALUES (?, ?, 'VE', 'VES', 'pago_movil', '0102', '04125550134', 'V12345678', 'Dueño Ejemplo', 1, datetime('now', '-1 minute'), ?)`,
+  )
+    .bind(`cta-${rid}`, rid, dueno.id)
+    .run();
+}
+
+/** El superadmin apaga o enciende el pago directo al comercio en Venezuela. */
+async function pagoDirectoVe(m: Preparado['m'], activo: boolean) {
+  const admin = await m.cuenta('admin');
+  const r = await m.llamar(
+    'PUT',
+    '/datos/admin/paises/VE',
+    { comidaPagoRestaurante: activo },
+    admin.token,
+  );
+  expect(r.estado).toBe(200);
+}
+
 describe('C-ASISTENTE-COMERCIO: del alta a «Encender» desde el celular', () => {
   it('el teléfono del negocio es el celular de la cuenta si no se escribe otro', async () => {
     const { m, rid } = await preparar('restaurante');
@@ -58,6 +82,9 @@ describe('C-ASISTENTE-COMERCIO: del alta a «Encender» desde el celular', () =>
     expect(r.estado).toBe(200);
     expect(r.datos.encendido).toBe(false);
     expect(r.datos.faltan).toEqual(expect.arrayContaining(['foto', 'horario', 'platos']));
+    // C-COMERCIO-LISTA-UNICA: cada cosa sale una sola vez (la portada no va también como «portada»).
+    expect(r.datos.faltan).not.toContain('portada');
+    expect(new Set(r.datos.faltan).size).toBe(r.datos.faltan.length);
   });
 
   for (const [tipo, activa] of [
@@ -66,7 +93,9 @@ describe('C-ASISTENTE-COMERCIO: del alta a «Encender» desde el celular', () =>
     ['agua', 0],
   ] as const)
     it(`${tipo} en zona ${activa ? 'abierta' : 'sin abrir'}: con un producto, la portada y el horario`, async () => {
-      const { m, r2, dueno, rid } = await preparar(tipo, activa);
+      const x = await preparar(tipo, activa);
+      const { m, r2, dueno, rid } = x;
+      await conCuentaDeCobro(x);
       await r2.bucket.put(`fotos/${rid}/portada.webp`, WEBP);
       await m.llamar(
         'POST',
@@ -103,6 +132,103 @@ describe('C-ASISTENTE-COMERCIO: del alta a «Encender» desde el celular', () =>
         expect(f?.abierto).toBe(0);
       }
     });
+
+  /** Todo lo demás completo: un producto, la portada y el horario. */
+  async function completar(x: Preparado, conPortada = true) {
+    const { m, r2, dueno, rid } = x;
+    await r2.bucket.put(`fotos/${rid}/portada.webp`, WEBP);
+    await m.llamar(
+      'POST',
+      '/datos/mi-restaurante/platos',
+      { nombreEs: 'Arepa', precioCentavos: 300 },
+      dueno.token,
+    );
+    await m.llamar('PUT', '/datos/mi-restaurante/horarios', { turnos: TODOS }, dueno.token);
+    if (!conPortada) return;
+    const actual = (await m.llamar('GET', '/datos/mi-restaurante', undefined, dueno.token)).datos
+      .restaurante;
+    await m.llamar(
+      'PUT',
+      '/datos/mi-restaurante',
+      {
+        nombre: actual.nombre,
+        direccion: actual.direccion,
+        telefono: actual.telefono,
+        lat: actual.lat,
+        lng: actual.lng,
+        imagen: `/media/fotos/${rid}/portada.webp`,
+      },
+      dueno.token,
+    );
+  }
+  const pendientes = async (x: Preparado) => {
+    const a = (await x.m.llamar('GET', '/datos/mi-restaurante', undefined, x.dueno.token)).datos
+      .restaurante.activacion as {
+      lista: boolean;
+      items: { clave: string; listo: boolean; obligatorio: boolean }[];
+    };
+    return {
+      lista: a.lista,
+      faltan: a.items.filter((i) => i.obligatorio && !i.listo).map((i) => i.clave),
+    };
+  };
+
+  it('C-COMERCIO-LISTA-UNICA: la lista nombra la foto de portada, que el revisor ya exigía', async () => {
+    const x = await preparar('restaurante');
+    await conCuentaDeCobro(x);
+    await completar(x, false);
+    expect(await pendientes(x)).toEqual({ lista: false, faltan: ['portada'] });
+  });
+
+  it('C-COMERCIO-LISTA-UNICA: con pago directo al comercio, sin cuenta de cobro NO enciende y lo dice', async () => {
+    const x = await preparar('restaurante');
+    const { m, dueno, rid } = x;
+    await pagoDirectoVe(m, true);
+    await completar(x);
+    expect(await pendientes(x)).toEqual({ lista: false, faltan: ['cobro'] });
+    const r = await m.llamar('POST', '/datos/mi-restaurante/encender', {}, dueno.token);
+    expect(r.datos.encendido).toBe(false);
+    expect(r.datos.faltan).toEqual(['cobro']);
+    const f = await m.DB.prepare('SELECT abierto FROM restaurantes WHERE id = ?')
+      .bind(rid)
+      .first<{ abierto: number }>();
+    expect(f?.abierto).toBe(0);
+    // Tampoco se abre a mano desde el interruptor.
+    const abrir = await m.llamar(
+      'PATCH',
+      '/datos/mi-restaurante/abierto',
+      { abierto: true },
+      dueno.token,
+    );
+    expect(abrir.estado).toBe(409);
+    // Con su cuenta vigente, enciende.
+    await conCuentaDeCobro(x);
+    expect(await pendientes(x)).toEqual({ lista: true, faltan: [] });
+    const otra = await m.llamar('POST', '/datos/mi-restaurante/encender', {}, dueno.token);
+    expect(otra.datos).toMatchObject({ encendido: true, faltan: [] });
+  });
+
+  it('C-COMERCIO-LISTA-UNICA: sin pago directo al comercio, la cuenta de cobro no bloquea', async () => {
+    const x = await preparar('restaurante');
+    await pagoDirectoVe(x.m, false);
+    await completar(x);
+    expect(await pendientes(x)).toEqual({ lista: true, faltan: [] });
+  });
+
+  it('C-COMERCIO-LISTA-UNICA: un país sin tarifas cargadas no tumba el alta del comercio', async () => {
+    const m = mundo({ BUCKET: crearAlmacenPruebas().bucket });
+    await m.DB.prepare(
+      "INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa) VALUES ('ZZ-SIN-TARIFAS', 'Ciudad Ejemplo', 'ZZ', 'USD', 'America/Caracas', 8.3, -62.7, 30, 1)",
+    ).run();
+    const dueno = await m.cuenta('restaurante', 'Dueño Ejemplo');
+    const alta = await m.llamar(
+      'PUT',
+      '/datos/mi-restaurante',
+      { nombre: 'Negocio Ejemplo', direccion: 'Calle Principal 100', lat: 8.3, lng: -62.7 },
+      dueno.token,
+    );
+    expect([200, 201]).toContain(alta.estado);
+  });
 
   it('C-AGUA-FOTO: la recargadora pone foto y precio a cada botellón y se guardan juntos', async () => {
     const { m, r2, dueno, rid } = await preparar('agua');

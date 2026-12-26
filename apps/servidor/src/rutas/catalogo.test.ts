@@ -195,8 +195,9 @@ describe('lista de activación del restaurante (C-ACTIVACION)', () => {
     expect(faltan(mio.datos.restaurante.activacion)).toEqual([
       'horario',
       'platos',
-      'fotos',
+      'portada',
       'cobro',
+      'fotos',
     ]);
     const cerrado = await m.llamar(
       'PATCH',
@@ -211,7 +212,7 @@ describe('lista de activación del restaurante (C-ACTIVACION)', () => {
     expect((await m.abrir(dueno.token)).estado).toBe(200);
     mio = await m.llamar('GET', '/datos/mi-restaurante', undefined, dueno.token);
     expect(mio.datos.restaurante.activacion.lista).toBe(true);
-    expect(faltan(mio.datos.restaurante.activacion)).toEqual(['fotos', 'cobro']);
+    expect(faltan(mio.datos.restaurante.activacion)).toEqual(['portada', 'cobro', 'fotos']);
   });
 });
 

@@ -309,7 +309,7 @@ export function MiRestaurante({ usuario, idioma }: { usuario: Usuario; idioma: I
             {rest.activacion.items.map((i) => (
               <li key={i.clave} className={i.listo ? 'activacion-ok' : 'activacion-falta'}>
                 <span aria-hidden="true">{i.listo ? '✓' : '○'}</span>{' '}
-                {textoActivacion(i.clave, idioma)}
+                {textoActivacion(i.clave, idioma, i.obligatorio)}
               </li>
             ))}
           </ul>

@@ -317,6 +317,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-COMANDA-COMPLETA](docs/candados/C-COMANDA-COMPLETA.md) · C-COMANDA-COMPLETA: la comanda de cocina completa, en 58 u 80 mm (8 nov 2026, Richard) — todos los países
 - [C-COMANDA](docs/candados/C-COMANDA.md) · C-COMANDA (29 oct 2026) — todos los países
 - [C-COMERCIO-CONTACTOS](docs/candados/C-COMERCIO-CONTACTOS.md) · C-COMERCIO-CONTACTOS · el comercio confirma su celular (WhatsApp) y su correo antes de entrar a su panel (21 dic 2026, Richard) — todos los países · servidor, panel web y app Merchant
+- [C-COMERCIO-LISTA-UNICA](docs/candados/C-COMERCIO-LISTA-UNICA.md) · C-COMERCIO-LISTA-UNICA · una sola lista de lo que le falta al comercio, arriba y tocable, con la cuenta de cobro y la portada dentro (26 dic 2026, Richard por la sesión de Merchant) — la cuenta de cobro: países con pago directo al comercio (hoy Venezuela); lo demás, todos los países · Merchant, servidor, panel de comercios
 - [C-COMERCIO-SIN-CARTA](docs/candados/C-COMERCIO-SIN-CARTA.md) · C-COMERCIO-SIN-CARTA · Al comercio aprobado sin platos se le recuerda que suba su carta (25 dic 2026, Richard) — todos los países
 - [C-COMERCIO-SIN-PRONTO](docs/candados/C-COMERCIO-SIN-PRONTO.md) · C-COMERCIO-SIN-PRONTO (14 dic 2026, orden de Gerencia) — todos los países · Merchant y panel del comercio
 - [C-COMERCIOS-DEL-GERENTE](docs/candados/C-COMERCIOS-DEL-GERENTE.md) · C-COMERCIOS-DEL-GERENTE · El Gerente ve los comercios de su ciudad y cuáles no han subido su carta (25 dic 2026, Richard) — todos los países
