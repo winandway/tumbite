@@ -24,6 +24,7 @@ import { usarModeloCamila } from './modelo';
  * producción) y una consulta escrita a mano sobre la base.
  */
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   usarModeloCamila(null);
   usarTransporteCorreo(null);
@@ -65,6 +66,8 @@ const NO_ABREN: Record<string, string> = {
   DEEPSEEK_API_KEY: 'el proveedor de Camila; lo que sale se prueba en atencionPersonas.test.ts',
 };
 
+/** El buzón del equipo (`ADMIN_CORREOS` de `escenario`): lo leen personas. */
+const EQUIPO = 'equipo@windoce.com';
 /** La ciudad de los casos de las gerencias en estas pruebas. */
 const ZONA_CASOS = 'zona-de-casos';
 type E = Awaited<ReturnType<typeof escenario>>;
@@ -492,6 +495,9 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: ninguna lectura automática entrega lo d
   }, 180_000);
 
   it('por ninguna puerta con llave se le contesta: 409, nada guardado ni enviado, y su caso sigue abierto', async () => {
+    // Siempre a las 12:40 UTC: a esa hora el reloj, que es una de las puertas, le manda al equipo el resumen de fallos.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date().setUTCHours(12, 40, 0, 0));
     const { e, marcada, libre } = await mundoConLlaves();
     const DB = e.m.DB;
     const cuantos = async (persona: string, ticket: string) => {
@@ -552,7 +558,13 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: ninguna lectura automática entrega lo d
     }
     expect(await cuantos(marcada.de, 't-Zafiro')).toBe(0);
     expect(await abiertos()).toBe(3);
-    expect(JSON.stringify(e.correos.slice(antes))).not.toMatch(/zafiro/i);
+    // A ella no le llega nada, ni a nadie de fuera algo que la nombre. Al equipo sí: es su resumen diario de fallos,
+    // que arma el código y leen personas.
+    const salieron = e.correos.slice(antes);
+    const alEquipo = salieron.filter((c) => c.para === EQUIPO);
+    expect(salieron.filter((c) => c.para !== EQUIPO)).toEqual([]);
+    const nombran = alEquipo.filter((c) => /zafiro/i.test(c.texto));
+    expect(nombran.map((c) => /Fallos que reportaron los usuarios/.test(c.texto))).toEqual([true]);
     expect(e.whatsapps).toEqual([]);
     // A la otra sí se le contesta: la prueba mide algo.
     expect((await hilo(libre.de)).status).toBe(200);
