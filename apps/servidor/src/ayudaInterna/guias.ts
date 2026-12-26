@@ -3845,6 +3845,8 @@ const zonaMunicipio: Record<IdiomaAyuda, Guia> = {
       'Si el municipio no está en la lista, o el país todavía no tiene su lista cargada (Estados Unidos, Perú, Colombia), escríbelo tal cual y se guarda así. Lo que ya escribiste en otras zonas del mismo país también aparece como sugerencia.',
       'En Venezuela, si no eliges ninguno, la zona toma sola el municipio donde cae su centro. El que elijas manda sobre ese. Debajo del nombre de cada zona se ve «Municipio: …» y, si es oficial, su estado y su código.',
       'Arriba de la lista está «Filtrar por municipio»: deja solo las zonas de ese municipio, o las que no tienen ninguno. Lo que elijas se recuerda la próxima vez que entres a Zonas.',
+      'Si escribes en «Nueva zona» el código de una ciudad que ya existe, la pantalla lo avisa. Escribe solo lo que quieras cambiar: el nombre, el punto, el radio, el estado o el municipio que dejes vacío se queda como está. Guardarla así no cambia su moneda, su hora, su idioma ni si está activa. Para moverla hacen falta las dos coordenadas.',
+      'El estado o la provincia sale en la tarjeta de la ciudad. Si está mal, lo normal es escribir el correcto en el formulario. Para dejarla sin estado está «Quitar el estado», en los tres puntos de al lado: pide confirmación y queda anotado quién lo hizo. En Venezuela no se puede quitar, porque de ahí sale dónde viven las cuentas de la ciudad.',
     ],
     capturas: [
       capMunicipio(
@@ -3859,17 +3861,32 @@ const zonaMunicipio: Record<IdiomaAyuda, Guia> = {
         'Formulario de zona nueva con el código, el nombre, el estado y la casilla Municipio con un municipio escrito',
         'Al crear la zona, la casilla Municipio sugiere los del país y deja escribir uno a mano.',
       ),
+      capMunicipio(
+        'existe',
+        'es',
+        'Formulario de zona con el código de El Vigía y el aviso de que esa ciudad ya existe',
+        'Con el código de una ciudad que ya existe, lo que dejes vacío se queda como está.',
+      ),
+      capMunicipio(
+        'estado',
+        'es',
+        'La tarjeta de Miami con la pregunta para quitarle el estado y los botones «Sí, quitar» y «Cancelar»',
+        'Quitar el estado siempre pide confirmación.',
+      ),
     ],
     preguntas: [
       '¿Cómo le pongo el municipio a una zona?',
       '¿Qué hago si el municipio no aparece en la lista?',
       '¿Cómo veo solo las zonas de un municipio?',
+      '¿Cómo cambio una ciudad que ya existe sin tocar lo demás?',
+      '¿Cómo le quito a una ciudad un estado mal puesto?',
     ],
     pasos: [
       'Abre «Zonas» en el menú de la izquierda, en Territorio.',
       'Para una zona nueva: llena el código, el nombre y el estado, escribe el municipio en «Municipio» (elígelo de la lista o escríbelo) y toca «Guardar zona».',
       'Para una zona que ya existe: en su tarjeta, en «Municipio de la zona», escribe o elige el municipio y toca «Guardar municipio». Si lo dejas vacío y guardas, vuelve al municipio oficial de su centro.',
       'Para filtrar: elige el municipio en «Filtrar por municipio». «Restablecer» vuelve a mostrar todas.',
+      'Para quitar un estado mal puesto: en la tarjeta de la ciudad, los tres puntos al lado de «Estado o provincia», «Quitar el estado» y «Sí, quitar».',
     ],
   },
   en: {
@@ -3883,6 +3900,8 @@ const zonaMunicipio: Record<IdiomaAyuda, Guia> = {
       'If the municipality isn’t on the list, or the country doesn’t have its list loaded yet (the United States, Peru, Colombia), type it as is and it’s saved that way. Names you already typed for other zones in the same country also show up as suggestions.',
       'Where the official list exists, a zone with no municipality chosen gets the one its center falls in automatically. The one you choose takes priority. Under each zone’s name you’ll see “Municipality: …” and, when it’s official, its state and code.',
       'Above the list is “Filter by municipality”: it shows only that municipality’s zones, or the ones without one. Your choice is remembered the next time you open Zones.',
+      'If you type the code of a city that already exists in “New zone,” the screen tells you. Type only what you want to change: the name, center, radius, state or municipality you leave empty stays as it is. Saving it this way does not change its currency, time zone, language or whether it is live. To move it you need both coordinates.',
+      'The state or province shows on the city’s card. If it is wrong, normally you type the right one in the form. To leave it with no state, use “Remove the state” in the three dots next to it: it asks you to confirm and records who did it.',
     ],
     capturas: [
       capMunicipio(
@@ -3897,17 +3916,32 @@ const zonaMunicipio: Record<IdiomaAyuda, Guia> = {
         'New zone form with the code, name, state and the Municipality box filled in with a county',
         'When you create a zone, the Municipality box suggests options and lets you type your own.',
       ),
+      capMunicipio(
+        'existe',
+        'en',
+        'Zone form with Novi’s code and the notice that the city already exists',
+        'With the code of a city that already exists, whatever you leave empty stays as it is.',
+      ),
+      capMunicipio(
+        'estado',
+        'en',
+        'The Novi card with the question to remove its state and the “Yes, remove” and “Cancel” buttons',
+        'Removing the state always asks you to confirm.',
+      ),
     ],
     preguntas: [
       'How do I set a zone’s municipality?',
       'What if the municipality isn’t on the list?',
       'How do I see only one municipality’s zones?',
+      'How do I change an existing city without touching the rest?',
+      'How do I remove a wrong state from a city?',
     ],
     pasos: [
       'Open “Zones” in the left menu, under Territory.',
       'For a new zone: fill in the code, name and state, type the municipality in “Municipality” (pick it from the list or type it) and tap “Save zone.”',
       'For an existing zone: on its card, under “Zone municipality,” type or pick the municipality and tap “Save municipality.” If you leave it empty and save, it goes back to the official municipality of its center.',
       'To filter: pick the municipality in “Filter by municipality.” “Reset” shows all zones again.',
+      'To remove a wrong state: on the city’s card, the three dots next to “State or province,” “Remove the state,” then “Yes, remove.”',
     ],
   },
 };

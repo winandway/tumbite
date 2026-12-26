@@ -9,12 +9,12 @@ import {
   idiomaDeFabrica,
   useBorrador,
   nombrePais,
-  zonaDeFabrica,
 } from '@tumbite/compartido';
 import { AreasCiudad } from './AreasCiudad';
 import { AvisoBorrador } from './AvisoBorrador';
 import { CiudadesWeb } from './CiudadesWeb';
 import { EstadoOficialZonas } from './EstadoOficialZonas';
+import { EstadoZona } from './EstadoZona';
 import { ResponsableZona } from './ResponsableZona';
 import { MetodosPagoZona } from './MetodosPagoZona';
 import { GrupoZona } from './GrupoZona';
@@ -49,6 +49,8 @@ type Zona = {
   /** C-ZONA-MUNICIPIO: el que eligió el equipo (o el oficial) y su clave para el filtro. */
   municipioNombre?: string;
   municipioClave?: string;
+  /** El estado o provincia (FL, MI…); vacío si no lo tiene escrito. */
+  region?: string;
 };
 type Persona = {
   id: string;
@@ -100,6 +102,8 @@ const T = {
     radio: 'Radio (km)',
     guardar: 'Guardar zona',
     guardada: 'Zona guardada',
+    yaExiste:
+      'Esta ciudad ya existe. Escribe solo lo que quieras cambiar: lo que dejes vacío se queda como está, y su moneda no cambia.',
     tipos: {
       comensal: 'Comensales',
       restaurante: 'Comercios',
@@ -146,6 +150,8 @@ const T = {
     radio: 'Radius (km)',
     guardar: 'Save zone',
     guardada: 'Zone saved',
+    yaExiste:
+      'This city already exists. Type only what you want to change: anything left empty stays as it is, and its currency doesn’t change.',
     tipos: { comensal: 'Customers', restaurante: 'Merchants', repartidor: 'Drivers' } as Record<
       string,
       string
@@ -159,7 +165,10 @@ const T = {
   },
 };
 
-const ZONA_VACIA = { id: '', nombre: '', region: '', municipio: '', lat: '', lng: '', radio: '30' };
+const ZONA_VACIA = { id: '', nombre: '', region: '', municipio: '', lat: '', lng: '', radio: '' };
+/** El radio con que nace una ciudad si no se escribe otro. */
+const RADIO_NUEVA_KM = 30;
+const numero = (v: string) => Number(v.trim().replace(',', '.'));
 /** C-ZONA-MUNICIPIO: la clave del filtro para las zonas sin municipio. */
 const SIN_MUNICIPIO = 'sin-municipio';
 
@@ -195,7 +204,9 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
   const visibles = zonas.filter((z) =>
     !filtro ? true : filtro === SIN_MUNICIPIO ? !z.municipioClave : z.municipioClave === filtro,
   );
-  const paisNueva = nueva.id.slice(0, 2).toUpperCase();
+  const codigoNueva = nueva.id.trim().toUpperCase();
+  const paisNueva = codigoNueva.slice(0, 2);
+  const yaExiste = zonas.some((z) => z.id === codigoNueva);
   const usadosEn = (pais: string) =>
     zonas.filter((z) => z.pais === pais && z.municipioNombre).map((z) => z.municipioNombre ?? '');
   const sugerenciasNueva = useSugerenciasMunicipio(
@@ -257,19 +268,22 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
     setAviso('');
     try {
       await pedir('PUT', '/datos/admin/zonas', {
-        id: nueva.id.toUpperCase(),
-        nombre: nueva.nombre,
-        pais: nueva.id.slice(0, 2).toUpperCase(),
-        // C-ZONA-POR-PAIS: la moneda y la hora de la ciudad salen de su país (nunca dólares fijos).
-        ...zonaDeFabrica(nueva.id.slice(0, 2)),
-        lat: Number(nueva.lat),
-        lng: Number(nueva.lng),
-        radioKm: Number(nueva.radio),
-        region: nueva.region,
+        id: codigoNueva,
+        pais: paisNueva,
+        // C-ZONA-GUARDAR-SIN-PISAR: viaja solo lo escrito. En una ciudad que ya existe, lo vacío se queda
+        // como estaba. La moneda y la hora de una nueva las pone el servidor según su país
+        // (C-ZONA-POR-PAIS), y nace apagada: se enciende a mano.
+        ...(nueva.nombre.trim() ? { nombre: nueva.nombre } : {}),
+        ...(nueva.lat.trim() ? { lat: numero(nueva.lat) } : {}),
+        ...(nueva.lng.trim() ? { lng: numero(nueva.lng) } : {}),
+        ...(nueva.radio.trim()
+          ? { radioKm: numero(nueva.radio) }
+          : yaExiste
+            ? {}
+            : { radioKm: RADIO_NUEVA_KM }),
+        ...(nueva.region.trim() ? { region: nueva.region } : {}),
         // C-ZONA-MUNICIPIO: el municipio elegido de la lista o escrito a mano.
-        municipio: nueva.municipio,
-        // «activa» no se manda: una nueva nace apagada (se enciende a mano) y una que ya existe sigue
-        // como estaba. Antes, guardar de nuevo una ciudad activa la apagaba sin avisar.
+        ...(nueva.municipio.trim() ? { municipio: nueva.municipio } : {}),
       });
       setAviso(t.guardada);
       await b.limpiar();
@@ -389,6 +403,7 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
                 {idiomaDeFabrica(z.pais) === 'es' ? t.idiomaZonaSiempreEspanol : t.idiomaZonaAyuda}
               </span>
             </div>
+            <EstadoZona zona={z} idioma={idioma} alGuardar={cargar} />
             {z.activa ? (
               <PasarEspera
                 // Una respuesta nueva al encenderla arranca el aviso de cero.
@@ -445,6 +460,11 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
             />
           </label>
         ))}
+        {yaExiste && (
+          <p className="pista" role="status">
+            {t.yaExiste} <AyudaAqui guia="zone-municipality" parrafo={5} idioma={idioma} />
+          </p>
+        )}
         <CampoMunicipio
           id="nueva"
           valor={nueva.municipio}
@@ -457,6 +477,7 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
             <span>{k === 'lat' ? t.lat : k === 'lng' ? t.lng : t.radio}</span>
             <input
               value={k === 'lat' ? nueva.lat : k === 'lng' ? nueva.lng : nueva.radio}
+              placeholder={k === 'radio' && !yaExiste ? String(RADIO_NUEVA_KM) : undefined}
               onChange={(e) => b.cambiar(k, e.target.value)}
             />
           </label>

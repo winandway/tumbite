@@ -1343,6 +1343,23 @@ export const MENSAJES_EN = new Map<string, string>([
     'No pudimos confirmar que eres una persona. Espera unos segundos y vuelve a intentarlo.',
     'We couldn’t confirm you’re a person. Wait a few seconds and try again.',
   ],
+  // C-ZONA-GUARDAR-SIN-PISAR (26 dic 2026).
+  [
+    'Escribe la latitud y la longitud del centro, las dos, o deja las dos vacías.',
+    'Enter both the latitude and the longitude of the center, or leave both empty.',
+  ],
+  [
+    'Una ciudad nueva necesita su nombre, su latitud y su longitud.',
+    'A new city needs its name, latitude and longitude.',
+  ],
+  [
+    'Esta ciudad ya cobra en otra moneda, y volver a guardarla no se la cambia. No se guardó nada.',
+    'This city already charges in another currency, and saving it again doesn’t change it. Nothing was saved.',
+  ],
+  [
+    'En Venezuela el estado no se puede quitar: de ahí sale dónde viven las cuentas de la ciudad. Guarda la ciudad con el estado correcto.',
+    'In Venezuela the state can’t be removed: it decides where the city’s accounts live. Save the city with the correct state.',
+  ],
   [
     'El código de la ciudad va como US-FL-MIAMI (país, estado, ciudad).',
     'The city code looks like US-FL-MIAMI (country, state, city).',

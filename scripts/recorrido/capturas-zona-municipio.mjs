@@ -3,6 +3,8 @@
 // capturas de la ayuda interna. NO toca el sitio de pruebas ni producción. Datos neutros.
 //   zona-municipio-lista-<es|en> → la lista de Zonas filtrada por un municipio
 //   zona-municipio-nueva-<es|en> → el formulario de zona nueva con la casilla de municipio
+//   zona-municipio-existe-<es|en> → el código de una ciudad que ya existe (C-ZONA-GUARDAR-SIN-PISAR)
+//   zona-municipio-estado-<es|en> → la pregunta de «Quitar el estado» en la tarjeta
 //   → ~/Divoox-privado/ayuda-interna/{originales,capturas} (privadas, fuera del repositorio)
 // Antes: npm run build -w @tumbite/panel
 // Uso: PUERTO_MUNICIPIO=8797 node scripts/recorrido/capturas-zona-municipio.mjs
@@ -96,6 +98,9 @@ const L = {
     nueva: ['US-MI-TROY', 'Example City', 'MI', 'Oakland County'],
   },
 };
+
+const ciudad = async (id, token) =>
+  (await pedir('GET', '/datos/admin/zonas', undefined, token)).zonas.find((z) => z.id === id);
 
 let navegador;
 try {
@@ -215,9 +220,52 @@ try {
     }
     await form.scrollIntoViewIfNeeded();
     await privada('nueva', form);
-    // Se deja el filtro en «Todos» para la vuelta siguiente.
+    // Se deja el filtro en «Todos» para lo que sigue y para la vuelta siguiente.
     await s.getByTestId('filtro-municipio').selectOption('');
     await espera(1_800);
+
+    // 3. C-ZONA-GUARDAR-SIN-PISAR: el código de una ciudad que ya existe. Solo se cambia el nombre.
+    const [id, nombreCiudad] = T.zonas[0];
+    const antes = await ciudad(id, token);
+    for (const [i, v] of [id, nombreCiudad, ''].entries()) await casillas.nth(i).fill(v);
+    await s.getByTestId('municipio-nueva').fill('');
+    await form.locator('[data-ayuda="zone-municipality"]').first().waitFor({ timeout: 10_000 });
+    await privada('existe', form);
+    await form.locator('button[type="submit"]').click();
+    await espera(1_500);
+    comprobar(
+      JSON.stringify(await ciudad(id, token)) === JSON.stringify(antes),
+      `${idioma}: guardar de nuevo ${id} no le cambió nada`,
+    );
+
+    // 4. Quitar el estado: se abre la pregunta y se cancela. En español, Miami (en Venezuela no se quita).
+    const conEstado = idioma === 'es' ? 'US-FL-MIAMI' : id;
+    if (idioma === 'es') {
+      await pedir('PUT', '/datos/admin/zonas', { id: conEstado, pais: 'US', region: 'FL' }, token);
+      await s.reload();
+    }
+    const estado = s.getByTestId(`zona-region-${conEstado}`);
+    await estado.waitFor({ timeout: 30_000 });
+    await estado.locator('.tres-puntos > button').click();
+    await estado.getByRole('menuitem').click();
+    await estado.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await espera(400);
+    const arriba = await estado.locator('xpath=ancestor::li[1]/*[1]').boundingBox();
+    const abajo = await estado.boundingBox();
+    const y = Math.max(0, arriba.y - 14);
+    const tarjeta = {
+      x: arriba.x - 16,
+      y,
+      width: abajo.width + 32,
+      height: abajo.y + abajo.height - y + 16,
+    };
+    await privada('estado', { screenshot: (o) => s.screenshot({ ...o, clip: tarjeta }) });
+    await estado.getByRole('button').last().click();
+    comprobar((await ciudad(conEstado, token)).region !== '', `${idioma}: cancelar no quita nada`);
+    await s.setViewportSize({ width: 375, height: 812 });
+    await espera(500);
+    const ancho = await s.evaluate(() => globalThis.document.documentElement.scrollWidth);
+    comprobar(ancho <= 375, `${idioma}: Zonas cabe a 375 px (${ancho})`);
     await ctx.close();
   }
   await sql("DELETE FROM zonas WHERE id LIKE 'VE-%' OR id LIKE 'US-MI-%'").catch(() => null);

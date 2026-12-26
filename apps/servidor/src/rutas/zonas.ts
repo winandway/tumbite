@@ -118,14 +118,21 @@ zonas.get('/zonas', async (c) => {
 
 const esquemaZona = z.object({
   id: zCodigoCiudad,
-  nombre: z.string().trim().min(2).max(60),
+  // C-ZONA-GUARDAR-SIN-PISAR: en una ciudad que ya existe, lo que no llega escrito se queda como estaba.
+  // Una nueva sí necesita su nombre y su punto (se exigen en la ruta).
+  nombre: z
+    .string()
+    .trim()
+    .max(60)
+    .refine((x) => x === '' || x.length >= 2)
+    .default(''),
   pais: z.string().trim().length(2),
   // C-ZONA-POR-PAIS: sin escribir, salen del país de la ciudad (Perú: soles y hora de Lima).
   moneda: z.string().trim().length(3).optional(),
   zonaHoraria: z.string().trim().min(3).max(60).optional(),
-  lat: z.number().min(-90).max(90),
-  lng: z.number().min(-180).max(180),
-  radioKm: z.number().min(1).max(200).default(40),
+  lat: z.number().min(-90).max(90).optional(),
+  lng: z.number().min(-180).max(180).optional(),
+  radioKm: z.number().min(1).max(200).optional(),
   // Una nueva nace apagada; una que ya existe sigue como estaba si no se dice.
   activa: z.boolean().optional(),
   // Estado o provincia (FL, ON, JAL…) e idioma principal de la ciudad. Opcionales.
@@ -169,6 +176,7 @@ zonas.get('/admin/zonas', async (c) => {
       fotoPuertaObligatoria: Number(f.foto_puerta_obligatoria ?? 0) === 1,
       // C-ZONA-IDIOMA: el idioma principal de la ciudad (en el que le hablamos a su gente).
       idioma: f.idioma === 'en' ? 'en' : 'es',
+      region: String(f.region ?? ''),
       // C-PANICO-ZONA: solo el superadmin los ve; la lista pública de zonas no los lleva.
       responsableNombre: String(f.responsable_nombre ?? ''),
       responsableTelefono: String(f.responsable_telefono ?? ''),
@@ -187,8 +195,33 @@ zonas.put('/admin/zonas', async (c) => {
   const yo = exigir(c, 'admin');
   const d = await leerCuerpo(c, esquemaZona);
   // C-CIUDAD-NACE-CON-REGALOS: si es nueva, nace con los tres regalos de bienvenida.
-  const existia = await base(c).prepare('SELECT 1 FROM zonas WHERE id = ?').bind(d.id).first();
+  const existia = await base(c)
+    .prepare('SELECT moneda, lat, lng FROM zonas WHERE id = ?')
+    .bind(d.id)
+    .first<{ moneda: string; lat: number; lng: number }>();
   exigirCodigoDeNueva(d.id, existia);
+  // C-ZONA-GUARDAR-SIN-PISAR (26 dic 2026) — todos los países. El formulario mandaba siempre la moneda y
+  // la hora de fábrica del país, 30 km y un punto (0, 0) si se dejaba vacío, y todo eso se guardaba encima.
+  const conPunto = d.lat !== undefined && d.lng !== undefined && !(d.lat === 0 && d.lng === 0);
+  if (!conPunto && (d.lat !== undefined || d.lng !== undefined))
+    throw new ErrorDatos(
+      'Escribe la latitud y la longitud del centro, las dos, o deja las dos vacías.',
+      d.lat === undefined ? 'lat' : 'lng',
+      422,
+    );
+  if (!existia && (!d.nombre || !conPunto))
+    throw new ErrorDatos(
+      'Una ciudad nueva necesita su nombre, su latitud y su longitud.',
+      d.nombre ? 'lat' : 'nombre',
+      422,
+    );
+  // La moneda es dinero: sus tarifas, topes y saldos están en ella. Guardar la ciudad nunca se la cambia.
+  if (existia && d.moneda && d.moneda.toUpperCase() !== existia.moneda.toUpperCase())
+    throw new ErrorDatos(
+      'Esta ciudad ya cobra en otra moneda, y volver a guardarla no se la cambia. No se guardó nada.',
+      'moneda',
+      409,
+    );
   // C-TOPES-PAIS: una ciudad de un país incompleto (sin tarifas o sin topes) no se activa.
   if (d.activa) {
     const pais = d.pais.toUpperCase();
@@ -212,16 +245,17 @@ zonas.put('/admin/zonas', async (c) => {
     d.pais.toUpperCase(),
     (d.moneda ?? zonaDeFabrica(d.pais).moneda).toUpperCase(),
     d.zonaHoraria ?? zonaDeFabrica(d.pais).zonaHoraria,
-    d.lat,
-    d.lng,
-    d.radioKm,
+    d.lat ?? 0,
+    d.lng ?? 0,
+    d.radioKm ?? 40,
     d.activa ? 1 : 0,
     d.region.toUpperCase(),
     d.idioma ?? idiomaDeFabrica(d.pais),
-    d.moneda ? 1 : 0,
     d.zonaHoraria ? 1 : 0,
     d.idioma ? 1 : 0,
     d.activa === undefined ? 0 : 1,
+    conPunto ? 1 : 0,
+    d.radioKm === undefined ? 0 : 1,
   ];
   const escrita = await base(c).batch([
     base(c)
@@ -231,17 +265,18 @@ zonas.put('/admin/zonas', async (c) => {
       .bind(...valores.slice(0, 11)),
     base(c)
       .prepare(
-        `UPDATE zonas SET nombre = ?2, pais = ?3,
-           -- C-ZONA-POR-PAIS: editar una ciudad sin mandar moneda u hora NO se las cambia.
-           moneda = CASE WHEN ?12 = 1 THEN ?4 ELSE moneda END,
-           zona_horaria = CASE WHEN ?13 = 1 THEN ?5 ELSE zona_horaria END,
-           lat = ?6, lng = ?7, radio_km = ?8,
+        `UPDATE zonas SET nombre = CASE WHEN ?2 <> '' THEN ?2 ELSE nombre END, pais = ?3,
+           -- C-ZONA-POR-PAIS: la moneda no está aquí a propósito; la hora, solo si llega escrita.
+           zona_horaria = CASE WHEN ?12 = 1 THEN ?5 ELSE zona_horaria END,
+           lat = CASE WHEN ?15 = 1 THEN ?6 ELSE lat END,
+           lng = CASE WHEN ?15 = 1 THEN ?7 ELSE lng END,
+           radio_km = CASE WHEN ?16 = 1 THEN ?8 ELSE radio_km END,
            -- C-CARRO-EEUU: guardarla de nuevo no la apaga ni le borra su estado (la edad de reparto sale
            -- de ahí en una ciudad de código corto). Solo cambian si llegan escritos.
-           activa = CASE WHEN ?15 = 1 THEN ?9 ELSE activa END,
+           activa = CASE WHEN ?14 = 1 THEN ?9 ELSE activa END,
            region = CASE WHEN ?10 <> '' THEN ?10 ELSE region END,
            -- C-ZONA-IDIOMA: editarla sin mandar idioma tampoco se lo cambia.
-           idioma = CASE WHEN ?14 = 1 THEN ?11 ELSE idioma END
+           idioma = CASE WHEN ?13 = 1 THEN ?11 ELSE idioma END
          WHERE id = ?1`,
       )
       .bind(...valores),
@@ -251,7 +286,9 @@ zonas.put('/admin/zonas', async (c) => {
   // C-ZONA-MUNICIPIO: el municipio elegido manda; si es oficial, también su código.
   const elegido = resolverMunicipio(d.pais, d.municipio);
   // C-TERRITORIO-OFICIAL: con el centro (nuevo o movido), su municipio oficial (si no se eligió uno).
-  if (!elegido.pcode) await asignarMunicipio(c.env, base(c), d.id);
+  // Si el punto no se movió, no se recalcula: pisaría el municipio que corrigió el equipo.
+  const movida = !existia || (conPunto && (d.lat !== existia.lat || d.lng !== existia.lng));
+  if (!elegido.pcode && movida) await asignarMunicipio(c.env, base(c), d.id);
   if (elegido.nombre)
     await base(c)
       .prepare(
@@ -323,7 +360,7 @@ zonas.post('/admin/zonas/estados-oficiales', async (c) => {
 });
 
 zonas.patch('/admin/zonas/:id', async (c) => {
-  exigir(c, 'admin');
+  const yo = exigir(c, 'admin');
   // C-FOTO-PUERTA: el mismo interruptor de la zona enciende o apaga que la primera foto de la
   // puerta sea obligatoria (de fábrica apagado en todas las zonas).
   const d = await leerCuerpo(
@@ -341,6 +378,9 @@ zonas.patch('/admin/zonas/:id', async (c) => {
         municipio: z.string().trim().max(80).optional(),
         // C-ZONA-IDIOMA: el idioma principal de la ciudad, sin tener que volver a escribirla entera.
         idioma: z.enum(['en', 'es']).optional(),
+        // C-ZONA-GUARDAR-SIN-PISAR: quitar un estado mal puesto es una acción aparte; una casilla vacía
+        // nunca lo borra.
+        quitarRegion: z.literal(true).optional(),
       })
       .refine(
         (x) =>
@@ -350,14 +390,27 @@ zonas.patch('/admin/zonas/:id', async (c) => {
           x.responsableTelefono !== undefined ||
           x.municipioPcode !== undefined ||
           x.municipio !== undefined ||
-          x.idioma !== undefined,
+          x.idioma !== undefined ||
+          x.quitarRegion !== undefined,
         { error: 'No llegó ningún cambio.' },
       ),
   );
   const zonaPais = await base(c)
-    .prepare('SELECT pais, activa, responsable_telefono FROM zonas WHERE id = ?')
+    .prepare('SELECT pais, region, activa, responsable_telefono FROM zonas WHERE id = ?')
     .bind(c.req.param('id'))
-    .first<{ pais: string; activa: number; responsable_telefono: string | null }>();
+    .first<{
+      pais: string;
+      region: string | null;
+      activa: number;
+      responsable_telefono: string | null;
+    }>();
+  // C-TERRITORIOS-VE: allá el estado decide en qué base viven las cuentas de la ciudad.
+  if (d.quitarRegion && zonaPais?.pais.toUpperCase() === 'VE')
+    throw new ErrorDatos(
+      'En Venezuela el estado no se puede quitar: de ahí sale dónde viven las cuentas de la ciudad. Guarda la ciudad con el estado correcto.',
+      'quitarRegion',
+      409,
+    );
   let telefono: string | null = null;
   if (d.responsableTelefono !== undefined && d.responsableTelefono !== '') {
     // C-TELEFONO-E164: se lee con el país de la zona («0412…» en Venezuela ya vale).
@@ -381,7 +434,7 @@ zonas.patch('/admin/zonas/:id', async (c) => {
       `UPDATE zonas SET activa = COALESCE(?, activa), foto_puerta_obligatoria = COALESCE(?, foto_puerta_obligatoria),
         responsable_nombre = COALESCE(?, responsable_nombre), responsable_telefono = COALESCE(?, responsable_telefono),
         municipio_pcode = COALESCE(?, municipio_pcode), municipio = COALESCE(?, municipio),
-        idioma = COALESCE(?, idioma),
+        idioma = COALESCE(?, idioma), region = CASE WHEN ? = 1 THEN '' ELSE region END,
         -- C-PANICO-ANTES-DE-ACTIVAR: el teléfono que pone el equipo deja de ser heredado.
         responsable_heredado_de = CASE WHEN ? IS NOT NULL THEN '' ELSE responsable_heredado_de END WHERE id = ?`,
     )
@@ -393,11 +446,27 @@ zonas.patch('/admin/zonas/:id', async (c) => {
       d.municipioPcode ?? elegido?.pcode ?? null,
       elegido ? elegido.nombre : null,
       d.idioma ?? null,
+      d.quitarRegion ? 1 : 0,
       telefono,
       c.req.param('id'),
     )
     .run();
   if (!r.meta.changes) throw new ErrorDatos('Esa zona no existe.', undefined, 404);
+  if (d.quitarRegion && zonaPais?.region) {
+    await base(c)
+      .prepare(
+        'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+      )
+      .bind(
+        yo.id,
+        'zonas.quitar_estado',
+        `zona:${c.req.param('id')}`,
+        JSON.stringify({ region: zonaPais.region }),
+        JSON.stringify({ region: '' }),
+      )
+      .run();
+    olvidarCatalogoZonas();
+  }
   const espera = d.activa ? await pasarLosQueEsperan(c, base(c), c.req.param('id')) : null;
   return c.json({ ok: true, espera });
 });
