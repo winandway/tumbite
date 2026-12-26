@@ -130,7 +130,12 @@ try {
   casos.push('la salud de servicios y viajes sigue en verde');
 } finally {
   const l = await interno('/datos/interno/diagnostico/moto/limpiar', { sufijo });
-  casos.push(l.d.ok ? 'la limpieza no dejó nada temporal' : 'LA LIMPIEZA FALLÓ');
+  // C-GUIONES-LIMPIEZA-DICE: una limpieza a medias pone el paso en rojo.
+  if (l.d.ok) casos.push('la limpieza no dejó nada temporal');
+  else {
+    console.error(`LA LIMPIEZA FALLÓ: ${l.estado} ${l.d.error ?? JSON.stringify(l.d)}`);
+    process.exitCode = 1;
+  }
 }
 // Producción, solo lectura: Moto no puede aparecer disponible.
 const prod = await (await fetch('https://divoox.com/datos/servicios')).json();
@@ -140,4 +145,4 @@ exigir(
   'PELIGRO: Moto aparece disponible en producción',
 );
 casos.push(`en producción Moto sigue «${motoProd.estado}»`);
-console.log(JSON.stringify({ ok: true, casos }, null, 2));
+console.log(JSON.stringify({ ok: !process.exitCode, casos }, null, 2));

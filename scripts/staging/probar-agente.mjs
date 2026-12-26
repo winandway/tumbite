@@ -367,9 +367,18 @@ try {
 } finally {
   // Pase lo que pase, la ciudad de pruebas queda apagada.
   const apagada = await ciudad(false).catch(() => null);
-  casos.push(apagada?.estado === 200 ? 'la ciudad quedó apagada' : 'NO SE PUDO APAGAR LA CIUDAD');
+  // C-GUIONES-LIMPIEZA-DICE: una limpieza a medias pone el paso en rojo.
+  if (apagada?.estado === 200) casos.push('la ciudad quedó apagada');
+  else {
+    console.error(
+      `LA LIMPIEZA FALLÓ: no se pudo apagar la ciudad: ${apagada?.estado ?? 'sin respuesta'} ${apagada?.d.error ?? ''}`,
+    );
+    process.exitCode = 1;
+  }
 }
 const cuenta = await pedir('POST', '/datos/interno/diagnostico/vuelta', { id: VUELTA }, undefined, {
   'x-reloj-secreto': SECRETO,
 });
-console.log(JSON.stringify({ ok: true, vuelta: VUELTA, filas: cuenta.d, casos }, null, 2));
+console.log(
+  JSON.stringify({ ok: !process.exitCode, vuelta: VUELTA, filas: cuenta.d, casos }, null, 2),
+);
