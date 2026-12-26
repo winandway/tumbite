@@ -1,0 +1,16 @@
+## C-MAPA-EN-MARCO · En una página con código secreto, el mapa de Google va en un marco de dirección fija (26 dic 2026, hallazgo del revisor de calidad) — todos los países · web y servidor
+
+- **Qué pasaba:** el mapa de Google le manda a Google la dirección completa de la página que lo carga. La página «confirma dónde recibes» de Divoox Flex (`/deliver/<código>`) se abre con un código secreto y cargaba el mapa de Google al tocar «Ver en el mapa»: el código de la entrega salía hacia Google. Se encontró al revisar el mapa nuevo del enlace compartido del viaje (`/ride/<código>`), que iba a tener la misma fuga.
+- **Qué manda Google de verdad [OBS, 26 dic 2026]:** en una página local servida en `/ride/<código de prueba>`, con `Referrer-Policy: strict-origin`, se capturaron las peticiones del mapa. El referente llevaba solo el origen, pero una llamada a `maps.googleapis.com` (servicio interno del mapa) llevaba el código EN EL CUERPO. Ninguna política de referente lo evita. Con el mapa dentro de un marco servido en una dirección sin código, cero peticiones llevaron el código.
+- **Causa real:** C-ENLACE-SECRETO-NO-SALE cuidaba el referente, la medición y los buscadores, pero no lo que un guion de terceros lee por su cuenta de la dirección de la página.
+- **Qué se hizo:**
+  - **El marco**, `/map-frame` (`apps/panel/src/sitio/MarcoMapa.tsx`): una página sin menú ni pie, con dirección fija, que pinta el mapa de Google con lo que le manda su página por mensajes. Abierta sola, no muestra nada.
+  - **La pieza para las páginas**, `MapaEnMarco` (`apps/panel/src/sitio/MapaEnMarco.tsx`): pone el marco y le manda qué pintar; recibe de vuelta el punto que la persona marcó. Los mensajes solo se aceptan del mismo sitio y de la ventana esperada, y solo se mandan a nuestro propio origen (`mensajeDeConfianza`, `packages/compartido/src/marcoMapa.ts`).
+  - `ElegirPunto` (la pieza de «confirma dónde recibes» y de los lugares del panel) usa `MapaEnMarco`.
+  - **Servidor** (`apps/servidor/src/seguridad.ts`): `/map-frame` es la única página que se deja enmarcar, y solo por nuestro sitio (`X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'`); las páginas pueden poner marcos propios (`frame-src 'self'`). El marco no se indexa ni se mide.
+- **Cómo se comprueba:** `npx vitest run apps/panel/src/sitio/MapaEnMarco.test.tsx apps/servidor/src/seguridad.test.ts`. El recorrido de Carro (`e2e/recorrido/carro.spec.ts`) abre un enlace compartido de verdad y falla si alguna petición hacia afuera lleva el código en la dirección, en el cuerpo o en el referente. Pruebas vistas en rojo: aceptar mensajes de cualquiera, mandar a «*», una página que carga Google directo, otras páginas enmarcables y el marco sin permiso.
+- **Qué NO tocar:**
+  - Ninguna página de `apps/panel/src/sitio` carga `MapaGoogleBajoDemanda` directo, salvo el marco y la lista de espera pública (su dirección no lleva código). Una página nueva usa `MapaEnMarco`.
+  - No ampliar qué rutas se dejan enmarcar ni aceptar mensajes de otro origen.
+  - No pasar el código ni la dirección de la página dentro de los mensajes al marco.
+- **Pendiente de ver en vivo:** en esta Mac la llave de mapas rechaza `localhost`, así que el mapa pintado dentro del marco se comprueba en producción o en una vista previa con dominio autorizado.

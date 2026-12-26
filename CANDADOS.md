@@ -891,6 +891,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-MAPA-DEL-PASAJERO](docs/candados/C-MAPA-DEL-PASAJERO.md) · C-MAPA-DEL-PASAJERO · El pasajero ve la ruta real por las calles y abre el mapa a pantalla completa (26 dic 2026, Richard) — todos los países
 - [C-MAPA-DEMANDA](docs/candados/C-MAPA-DEMANDA.md) · C-MAPA-DEMANDA (29 oct 2026) — todos los países
 - [C-MAPA-EN-LA-SUBIDA](docs/candados/C-MAPA-EN-LA-SUBIDA.md) · C-MAPA-EN-LA-SUBIDA — ningún paquete con mapa sube a Google Play sin su llave (6 dic 2026, auditor de tiendas) — todos los países
+- [C-MAPA-EN-MARCO](docs/candados/C-MAPA-EN-MARCO.md) · C-MAPA-EN-MARCO · En una página con código secreto, el mapa de Google va en un marco de dirección fija (26 dic 2026, hallazgo del revisor de calidad) — todos los países · web y servidor
 - [C-MAPA-GOOGLE-AL-MANEJAR](docs/candados/C-MAPA-GOOGLE-AL-MANEJAR.md) · C-MAPA-GOOGLE-AL-MANEJAR · Manejando, Driver muestra el mapa de Google con edificios en relieve y locales (21 dic 2026, orden de Richard) — todos los países · app Driver (Android y iPhone) · necesita app nueva de Driver
 - [C-MAPA-GOOGLE-EN-IPHONE](docs/candados/C-MAPA-GOOGLE-EN-IPHONE.md) · C-MAPA-GOOGLE-EN-IPHONE · El mapa de Google en iPhone queda listo detrás de una variable (26 dic 2026, Richard y Gerencia) — todos los países
 - [C-MAPA-GOOGLE-WEB-DRIVER](docs/candados/C-MAPA-GOOGLE-WEB-DRIVER.md) · C-MAPA-GOOGLE-WEB-DRIVER · Los mapas web de Divoox Driver usan la pieza de Google cuando hay puntos de Places y llave (Flex Fase 7, 13 nov 2026) — todos los países

@@ -1,11 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { type IdiomaFlex, enIdiomaFlex, idiomaBase, textosPuntoExacto } from '@tumbite/compartido';
 import { api } from '../panel/api';
-import {
-  MapaGoogleBajoDemanda,
-  PinFijoWeb,
-  elegirMapaWeb,
-} from '@tumbite/compartido/src/mapaWebGoogle';
+import { PinFijoWeb, elegirMapaWeb } from '@tumbite/compartido/src/mapaWebGoogle';
+import { MapaEnMarco } from './MapaEnMarco';
 import { seguirTemaEnLeaflet } from '@tumbite/compartido/src/temaMapa';
 
 type Punto = { lat: number; lng: number };
@@ -114,7 +111,6 @@ export function ElegirPunto({
   // C-MAPA-GOOGLE-WEB (14 nov 2026): con la llave del navegador el mapa es SIEMPRE el de Google
   // (bajo demanda, plano: elegir un punto no es un viaje), haya o no búsqueda. Sin llave, Leaflet.
   const llave = (import.meta.env.VITE_GOOGLE_MAPS_WEB_KEY as string | undefined) ?? '';
-  const mapId = (import.meta.env.VITE_GOOGLE_MAPS_WEB_MAP_ID as string | undefined) ?? '';
   const proveedor = elegirMapaWeb({ llave });
 
   useEffect(() => {
@@ -232,9 +228,9 @@ export function ElegirPunto({
       {estadoGps && <p role="status">{estadoGps}</p>}
       <p className="pista">{tp.ayuda}</p>
       {proveedor === 'google' ? (
-        <MapaGoogleBajoDemanda
-          llave={llave}
-          mapId={mapId}
+        // C-MAPA-EN-MARCO: esta pieza se usa en «confirma dónde recibes», que se abre con un código
+        // secreto. El mapa de Google va en el marco de dirección fija, nunca en la página.
+        <MapaEnMarco
           idioma={idiomaBase(idioma)}
           centro={vista.centro}
           zoom={vista.zoom}
