@@ -2,9 +2,9 @@ import type { CapturaAyuda, GuiaAyuda, IdiomaAyuda } from './guias';
 
 /**
  * C-ZONA-IDIOMA (26 dic 2026, Gerencia) — todos los países. Ayuda INTERNA del equipo: la casilla
- * «Idioma de la ciudad» de Zonas. Lo que dice que cambia sale del código: el único lector de
- * `zonas.idioma` es el correo de invitación (correoInvitacionLider.ts). Si otro lugar empieza a
- * leerlo, esta guía se pone al día en el mismo cambio. Capturas: scripts/recorrido/capturas-carro-eeuu.mjs,
+ * «Idioma de la ciudad» de Zonas. Lo que dice que cambia sale del código: es el respaldo de
+ * `idiomaDeCiudad` (compartido) para quien no tiene idioma propio. Si otro lugar empieza a usarla,
+ * `carroEeuu.test.ts` falla y esta guía se pone al día en el mismo cambio. Capturas: scripts/recorrido/capturas-carro-eeuu.mjs,
  * en español con El Vigía, en inglés con Novi, Michigan.
  */
 const cap = (nombre: string, idioma: IdiomaAyuda, alt: string, pie: string): CapturaAyuda => ({
@@ -21,10 +21,12 @@ export const idiomaZonaAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       'Cada ciudad tiene su idioma, español o inglés, en su tarjeta de Zonas. Es el idioma de la ciudad, no el de las personas: cada quien sigue viendo Divoox en el idioma de su propia cuenta.',
     explicacion: [
       'Dónde está: en «Zonas», en la tarjeta de cada ciudad, la casilla «Idioma de la ciudad» con dos opciones, Español e Inglés. Se guarda al elegir, sin otro botón. Si no se pudo guardar, sale el error y la casilla vuelve a lo que había.',
-      'Qué cambia hoy: una sola cosa, el idioma del correo que invita a alguien que todavía no tiene cuenta a llevar un equipo en esa ciudad. Se usa el idioma que tenga la ciudad en el momento de mandarlo; un correo que ya salió no cambia. Hoy ese correo no se manda desde ningún botón de este panel, así que no esperes ver un cambio al elegir otro idioma.',
-      'Qué no cambia: el idioma de las apps, de la web ni de este panel, y tampoco el de los avisos, correos y mensajes que recibe un cliente, un conductor o un comercio con cuenta. Esos usan el idioma de cada persona. Tampoco cambia el nombre de la ciudad, su moneda, su hora, sus tarifas ni si está activa.',
-      'Con qué idioma nace una ciudad: la que crea el equipo, en «Zonas» o en «Países y servicios», nace en Inglés, también en un país de habla hispana. La que se abre sola porque se registraron conductores nace en Español, también en Estados Unidos. Por eso conviene mirar la casilla en cada ciudad nueva.',
-      'Un cuidado: si guardas otra vez una ciudad que ya existe con el formulario de zona nueva, su idioma vuelve a Inglés. Abrir un servicio en una ciudad que ya existe, desde «Países y servicios», no le toca el idioma.',
+      'Qué cambia: el idioma en que le escribimos a quien todavía no ha elegido el suyo. Son cinco casos: el correo que invita a llevar un equipo en esa ciudad; el correo con que un restaurante invita a un repartidor sin cuenta; la cuenta y el primer mensaje del conductor que registra el equipo o el Gerente de Zona; la cuenta que se le crea a un Gerente al activar su ciudad y la de un Gerente de Operaciones, si no se eligió otro; y los correos de los casos de soporte a un Fleet Partner sin cuenta.',
+      'El idioma de la persona siempre manda. Si ya tiene cuenta, recibe todo en el idioma de su cuenta, diga lo que diga la ciudad. A quien registra el equipo le queda el de la ciudad, y lo cambia cuando quiera en su app.',
+      'En un país de habla hispana, como Venezuela, Colombia o Perú, a esas personas se les escribe siempre en español, aunque la casilla diga Inglés. La misma tarjeta lo dice debajo de la casilla. La elección cuenta de verdad en países como Estados Unidos, donde hay ciudades de los dos idiomas.',
+      'Qué no cambia: el idioma de las apps, de la web ni de este panel, ni los mensajes que ya salieron. Tampoco las cuentas que ya existen, el nombre de la ciudad, su moneda, su hora, sus tarifas ni si está activa. Tampoco el mensaje a quien recibe un paquete o un viaje que pidió otra persona: ese no mira esta casilla.',
+      'Con qué idioma nace una ciudad: con el de su país, la cree el equipo o se abra sola. Estados Unidos nace en Inglés; Venezuela, Colombia, Perú y los demás de habla hispana, en Español. Las ciudades que ya existían antes de este cambio se quedaron como estaban: si una de Estados Unidos dice Español y no debe, cámbiala aquí.',
+      'Guardar otra vez una ciudad que ya existe, o abrirle un servicio desde «Países y servicios», no le toca el idioma. Solo cambia cuando alguien elige otro en esta casilla.',
     ],
     capturas: [
       cap(
@@ -54,10 +56,12 @@ export const idiomaZonaAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       'Every city has its language, Spanish or English, on its card in Zones. It is the city’s language, not people’s: everyone keeps seeing Divoox in the language of their own account.',
     explicacion: [
       'Where it is: in “Zones,” on each city’s card, the “City language” box with two options, Spanish and English. It saves when you choose, with no other button. If it could not be saved, the error shows and the box goes back to what it had.',
-      'What it changes today: one thing only, the language of the email that invites someone without an account to lead a team in that city. It uses the language the city has at the moment it is sent; an email already sent does not change. No button in this panel sends that email today, so don’t expect to see a difference when you choose another language.',
-      'What it does not change: the language of the apps, the website or this panel, or of the notifications, emails and messages received by a customer, driver or business with an account. Those use each person’s language. It also does not change the city’s name, currency, time zone, pricing or whether it is active.',
-      'Which language a city starts with: one created by the team, in “Zones” or in “Countries and services,” starts in English, even in a Spanish-speaking country. One that opens on its own because drivers signed up starts in Spanish, even in the United States. That is why it is worth checking the box on every new city.',
-      'One caution: if you save a city that already exists again with the new zone form, its language goes back to English. Opening a service in an existing city from “Countries and services” does not touch its language.',
+      'What it changes: the language we use to write to someone who has not chosen their own yet. There are five cases: the email that invites someone to lead a team in that city; the email a restaurant sends to invite a courier without an account; the account and first message of a driver registered by the team or the Zone Manager; the account created for a Manager when their city is activated, and an Operations Manager’s, if no other was chosen; and support case emails to a Fleet Partner without an account.',
+      'The person’s language always wins. If they already have an account, they get everything in their account’s language, whatever the city says. Someone the team registers starts with the city’s language and can change it in their app at any time.',
+      'In a Spanish-speaking country, such as Mexico or Colombia, we always write to those people in Spanish, even if the box says English. The card says so right under the box. The choice really matters in countries like the United States, where there are cities of both languages.',
+      'What it does not change: the language of the apps, the website or this panel, or messages already sent. It also does not change existing accounts, the city’s name, currency, time zone, pricing or whether it is active. Nor the message to someone receiving a package or a ride another person requested: that one does not look at this box.',
+      'Which language a city starts with: its country’s, whether the team creates it or it opens on its own. The United States starts in English; Mexico, Colombia, Peru and the other Spanish-speaking countries start in Spanish. Cities that existed before this change stayed as they were: if one in the United States says Spanish and should not, change it here.',
+      'Saving an existing city again, or opening a service in it from “Countries and services,” does not touch its language. It only changes when someone picks another one in this box.',
     ],
     capturas: [
       cap(

@@ -1348,13 +1348,14 @@ async function edadDelReparto(
   f: { zona_id: string; vehiculo: string | null },
 ): Promise<number> {
   const z = await db
-    .prepare('SELECT pais FROM zonas WHERE id = ?')
+    .prepare('SELECT pais, region FROM zonas WHERE id = ?')
     .bind(f.zona_id)
-    .first<{ pais: string }>();
+    .first<{ pais: string; region: string | null }>();
   return edadMinimaPais(await edadesConfiguradas(db), {
     pais: (z?.pais ?? f.zona_id.slice(0, 2)).toUpperCase(),
     servicio: 'comida',
     zonaId: f.zona_id,
+    region: z?.region,
     vehiculo: f.vehiculo,
   });
 }

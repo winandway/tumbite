@@ -6,6 +6,7 @@ import {
   type Usuario,
   almacenNavegador,
   enIdioma,
+  idiomaDeFabrica,
   useBorrador,
   nombrePais,
   zonaDeFabrica,
@@ -73,7 +74,10 @@ const T = {
     activar: 'Activar',
     apagar: 'Apagar',
     idiomaZona: 'Idioma de la ciudad',
-    idiomaZonaAyuda: 'En este idioma le escribimos a la gente de esta ciudad.',
+    idiomaZonaAyuda:
+      'En este idioma les escribimos a las personas que invitamos o registramos en esta ciudad. Quien ya eligió su idioma lo recibe en el suyo.',
+    idiomaZonaSiempreEspanol:
+      'En este país, a las personas que invitamos o registramos les escribimos siempre en español. Quien ya eligió su idioma lo recibe en el suyo.',
     espanol: 'Español',
     ingles: 'Inglés',
     fotoPuerta: 'Foto de la puerta obligatoria para pedir',
@@ -116,7 +120,10 @@ const T = {
     activar: 'Turn on',
     apagar: 'Turn off',
     idiomaZona: 'City language',
-    idiomaZonaAyuda: 'We write to the people of this city in this language.',
+    idiomaZonaAyuda:
+      'We write in this language to the people we invite or register in this city. Anyone who already chose a language gets it in theirs.',
+    idiomaZonaSiempreEspanol:
+      'In this country, we always write in Spanish to the people we invite or register. Anyone who already chose a language gets it in theirs.',
     espanol: 'Spanish',
     ingles: 'English',
     fotoPuerta: 'Door photo required to order',
@@ -378,7 +385,9 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
                 <option value="es">{t.espanol}</option>
                 <option value="en">{t.ingles}</option>
               </select>
-              <span>{t.idiomaZonaAyuda}</span>
+              <span>
+                {idiomaDeFabrica(z.pais) === 'es' ? t.idiomaZonaSiempreEspanol : t.idiomaZonaAyuda}
+              </span>
             </div>
             {z.activa ? (
               <PasarEspera

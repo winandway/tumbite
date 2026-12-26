@@ -28,6 +28,13 @@
   antes. Prueba en rojo en `apps/servidor/src/zonasAutomaticas.test.ts`.
 - **Qué NO tocar:** la compuerta no se abre desde código ni desde una semilla. No quitar la
   confirmación. No sumar Moto, Envíos ni Carga para Estados Unidos sin su estudio.
+- **Antes de abrir la compuerta en producción tiene que cumplirse:**
+  1. La orden de Richard, con su confirmación del registro ante el estado y del seguro de pasajeros.
+  2. El arreglo **C-DEUDA-TARJETA-NO-DESCUENTA** (rama `fase-deuda-anterior-tarjeta-26dic`) en main y
+     publicado. Motivo: con tarjeta, una cancelación anterior del pasajero se marcaba cobrada al terminar
+     el viaje y se le descontaba al conductor, aunque a la tarjeta solo se le captura el precio cotizado;
+     saltaría con el primer viaje con tarjeta en Estados Unidos. Cómo comprobarlo: que exista
+     `docs/candados/C-DEUDA-TARJETA-NO-DESCUENTA.md` en el main publicado.
 - **No cubierto (queda dicho a Richard):**
   - Lo que el estado de Michigan publica para una empresa de viajes (Act 345 of 2016): registro ante
     LARA antes de operar, seguro de un millón durante el viaje, antecedentes e historial de manejo del
@@ -44,5 +51,14 @@
   con su «?» en «Abrir un servicio de viajes en una ciudad» y en el renglón «US · Carro». Las capturas
   salen de `scripts/recorrido/capturas-carro-eeuu.mjs`. `carroEeuu.test.ts` falla si la tarifa o los
   servicios que se pueden abrir allá cambian y la guía no.
-- **Límite del formulario:** solo acepta códigos de tres partes (US-MI-NOVI). Una ciudad que se abrió
-  sola nace con código de dos (US-NOVI) y no se puede abrir desde ahí.
+- **Códigos de dos partes (26 dic 2026, Gerencia):** la ciudad que se abre sola nace con código de dos
+  partes (US-NOVI, la zona real de Novi) y no se le podía abrir Carro.
+  - **Causa real:** el formato de tres partes estaba copiado en el panel y en tres rutas del servidor
+    (viajes, comida y zonas), sin mirar cómo nombra sus ciudades `zonasAutomaticas.ts`.
+  - **Qué se hizo:** un solo patrón en compartido (`CODIGO_CIUDAD`) y una sola puerta en el servidor
+    (`apps/servidor/src/codigoCiudad.ts`): el código corto vale para una ciudad que YA existe; una nueva
+    sigue llevando tres partes y, si no, responde 422 sin crear nada. La edad mínima de reparto por estado
+    (`edadRepartidor.ts`) toma el estado de la `region` cuando el código no lo trae.
+  - **Cómo comprobar:** `carroEstadosUnidos.test.ts` («código de dos partes»), `SuperMoto.test.tsx`
+    («US-EJEMPLO»), `edadRepartidor.test.ts`. Vistas en rojo antes del arreglo.
+  - **Qué NO tocar:** no volver a escribir el patrón suelto en una pantalla o ruta.

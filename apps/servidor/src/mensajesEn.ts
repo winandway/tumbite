@@ -1344,8 +1344,12 @@ export const MENSAJES_EN = new Map<string, string>([
     'We couldn’t confirm you’re a person. Wait a few seconds and try again.',
   ],
   [
-    'El código va así: US-FL-OCALA (país, estado, ciudad).',
-    'Use this format: US-FL-OCALA (country, state, city).',
+    'El código de la ciudad va como US-FL-MIAMI (país, estado, ciudad).',
+    'The city code looks like US-FL-MIAMI (country, state, city).',
+  ],
+  [
+    'Esa ciudad no existe todavía. El código de una ciudad nueva lleva tres partes: país, estado y ciudad, como US-FL-MIAMI.',
+    'That city does not exist yet. The code of a new city has three parts: country, state and city, like US-FL-MIAMI.',
   ],
   [
     'El dueño todavía no tiene la verificación (KYC) aprobada.',
@@ -3418,9 +3422,7 @@ export const MENSAJES_EN = new Map<string, string>([
     'Este país todavía no tiene su perfil de viajes. Hay que crearlo antes de abrir una ciudad.',
     'This country does not have its ride profile yet. Create it before opening a city.',
   ],
-  ['El código de la ciudad va como VE-CCS-CENTRO.', 'The city code looks like VE-CCS-CENTRO.'],
   // C-COMIDA-CIUDAD y C-COMIDA-VENEZUELA (13 nov 2026).
-  ['El código de la ciudad va como VE-MER-ELVIGIA.', 'The city code looks like VE-MER-ELVIGIA.'],
   [
     'En Estados Unidos Comida usa la configuración de siempre: no se abre con este paso.',
     'In the United States, Food uses the usual settings: it isn’t opened with this step.',

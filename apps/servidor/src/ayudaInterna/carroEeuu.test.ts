@@ -50,11 +50,24 @@ describe('las guías de Carro en Estados Unidos y del idioma de la ciudad dicen 
     expect(servicios).toEqual(['carro']);
   });
 
-  it('el idioma de la ciudad solo lo lee la invitación a llevar un equipo (lo que dice la guía)', () => {
-    const leen = fuentes(SERVIDOR)
-      .filter((f) => /\bz\.idioma\b/.test(f.texto))
-      .map((f) => f.ruta)
+  it('el idioma de la ciudad lo usan los lugares que nombra la guía, y todos por la misma función', () => {
+    const f = fuentes(SERVIDOR);
+    const usan = f
+      .filter((x) => /\b(idiomaDeCiudad|idiomaDeZona|idiomaPropioODeZona)\(/.test(x.texto))
+      .map((x) => x.ruta)
       .sort();
-    expect(leen).toEqual(['correoInvitacionLider.ts', 'lineas.ts']);
+    expect(usan).toEqual([
+      'casosSoporte/codigos.ts',
+      'correoInvitacionLider.ts',
+      'idiomaCiudad.ts',
+      'lineas.ts',
+      'rutas/agentes.ts',
+      'rutas/altaEquipo.ts',
+      'rutas/flota.ts',
+      'zonaActivacion.ts',
+    ]);
+    // Nadie decide por su lado con el valor crudo de la ciudad (`x.idioma === 'en' ? … : …`).
+    for (const x of f.filter((y) => /\bz\.idioma\b/.test(y.texto)))
+      expect(x.texto, x.ruta).toContain('idiomaDeCiudad(');
   });
 });

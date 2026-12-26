@@ -9,6 +9,7 @@ import {
   type CruceDocumento,
   ErrorApi,
   type Idioma,
+  CODIGO_CIUDAD,
   tarifaDeMercado,
   CIUDAD_EL_VIGIA,
   REQUISITOS_POR_HECHO,
@@ -628,7 +629,6 @@ const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
 
 // ---------------------------------------------------------------- 1. abrir en una ciudad
 
-const CODIGO_CIUDAD = /^[A-Z]{2}-[A-Z0-9]{2,3}-[A-Z0-9-]{2,30}$/;
 /** C-CARRO-EEUU: países cuya tarifa de mercado sembrada está en dólares y se enseña tal cual. */
 const PAISES_TARIFA_EN_DOLARES = ['VE', 'US'];
 

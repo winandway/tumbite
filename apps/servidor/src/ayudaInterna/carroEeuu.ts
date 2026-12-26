@@ -23,7 +23,7 @@ export const carroEeuuAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       'La compuerta solo se abre con la orden de Richard. Al tocar «Abrir en producción», la pantalla pide confirmar que lo legal y el seguro de pasajeros de ese país están listos. Esa confirmación, la del registro ante el estado y la del seguro de pasajeros, es de Richard: nadie del equipo la da por él. Si no tienes su orden, toca «Cancelar».',
       'La compuerta vale para todo Estados Unidos, no para un estado. Abrirla no enciende ninguna ciudad: después se abre cada una en «Abrir un servicio de viajes en una ciudad». Allá solo se puede abrir Carro; Moto, Envíos y Carga siguen bloqueados.',
       '«Usar los datos de esta zona» sirve cuando la ciudad ya existe en Zonas. Escribes su código y el botón trae su nombre, su punto central, su radio, su hora y su moneda. Así no los copias a mano: un radio o un punto distinto le cambiaría la cobertura a la ciudad. El botón solo llena las casillas; nada se guarda hasta que tocas «Abrir Carro en esta ciudad».',
-      'El código va en tres partes: país, estado y ciudad, como US-FL-MIAMI. Con otro formato el botón queda apagado. Una ciudad que se abrió sola puede tener un código corto, de dos partes, y este formulario no lo acepta: no crees otra ciudad encima, avísalo al equipo técnico.',
+      'Escribe el código tal como sale en la tarjeta de la ciudad, en Zonas. Lo normal son tres partes: país, estado y ciudad, como US-FL-MIAMI. Una ciudad que se abrió sola tiene un código corto, de dos partes, como US-MIAMI, y también sirve. Una ciudad nueva lleva siempre las tres partes: con un código corto que no existe, el formulario lo dice y no crea nada. No crees otra ciudad encima de una que ya está.',
       'La tarifa de mercado sale sola al escribir un código de Estados Unidos con el servicio Carro: 3,00 dólares de banderazo, 0,84 por kilómetro (unos 1,35 por milla), 0,28 por minuto y 9,00 de precio mínimo. Ejemplo: un viaje de 10 kilómetros y 15 minutos da 3,00 + 8,40 + 4,20 = 15,60 dólares. Si la ciudad ya tenía su tarifa de Carro, se queda con la suya.',
       'Esa tarifa trae además lo que no se ve en el formulario: 2 minutos de espera gratis y después 0,35 por minuto; cancelar es gratis los primeros 2 minutos y después cuesta 4,00; si el pasajero no se presenta, 5,00. No tiene recargo de aeropuerto ni precio dinámico. Se cambia por ciudad en «Viajes · Emergencias y tarifas».',
       'Una ciudad puede abrirse sola cuando se registran conductores en un lugar que todavía no tiene zona. En ese caso copia los servicios y las tarifas de la ciudad más cercana. En Estados Unidos no copia Carro, ni su tarifa ni su encendido, aunque la vecina lo tenga abierto. Carro lo abre siempre una persona, ciudad por ciudad.',
@@ -39,7 +39,7 @@ export const carroEeuuAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       cap(
         'confirmar',
         'es',
-        'El renglón «US · Carro» con la pregunta de confirmación sobre lo legal y el seguro de pasajeros, y los botones «Sí, abrir» y «Cancelar».',
+        'El renglón «US · Carro» con la pregunta de confirmación sobre lo legal y el seguro de pasajeros de ese país, y los botones «Sí, abrir» y «Cancelar».',
         'La confirmación es de Richard. Sin su orden, «Cancelar».',
       ),
       cap(
@@ -64,6 +64,7 @@ export const carroEeuuAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
     ],
     pasos: [
       'Confirma que tienes la orden de Richard para abrir Carro en Estados Unidos. Sin ella, no sigas.',
+      'Confirma con Gerencia que el arreglo del cobro con tarjeta ya está publicado. Si no lo está, no sigas.',
       'Abre «Países y servicios». En «Producción por país», en «US · Carro», toca «Abrir en producción», lee la pregunta y toca «Sí, abrir».',
       'Arriba, en «Abrir un servicio de viajes en una ciudad», elige el servicio Carro.',
       'Escribe el código de la ciudad, por ejemplo US-FL-MIAMI, y toca «Usar los datos de esta zona».',
@@ -82,7 +83,7 @@ export const carroEeuuAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       'The gate only opens on Richard’s order. When you tap “Open in production,” the screen asks you to confirm that the legal work and passenger insurance for that country are ready. That confirmation, covering the state registration and the passenger insurance, is Richard’s: nobody on the team gives it for him. If you don’t have his order, tap “Cancel.”',
       'The gate covers the whole United States, not one state. Opening it does not turn on any city: each one is then opened in “Open a ride service in a city.” Only Car can be opened there; Moto, Courier and Cargo stay blocked.',
       '“Use this zone’s details” is for a city that already exists in Zones. Type its code and the button brings in its name, center point, radius, time zone and currency. That way you don’t copy them by hand: a different radius or point would change the city’s coverage. The button only fills in the boxes; nothing is saved until you tap “Open Car in this city.”',
-      'The code has three parts: country, state and city, like US-MI-NOVI. With any other format the button stays off. A city that opened on its own may have a short, two-part code, and this form does not accept it: don’t create another city on top of it, tell the technical team.',
+      'Type the code exactly as it appears on the city’s card in Zones. It usually has three parts: country, state and city, like US-MI-NOVI. A city that opened on its own has a short, two-part code, like US-NOVI, and it works too. A new city always has all three parts: with a short code that does not exist, the form says so and creates nothing. Don’t create another city on top of one that is already there.',
       'The market pricing appears on its own when you type a United States code with the Car service: $3.00 base fare, $0.84 per kilometer (about $1.35 per mile), $0.28 per minute and a $9.00 minimum fare. Example: a ride of 6.2 miles (10 kilometers) and 15 minutes is $3.00 + $8.40 + $4.20 = $15.60. If the city already had its own Car pricing, it keeps it.',
       'That pricing also includes what the form doesn’t show: 2 minutes of free waiting, then $0.35 per minute; canceling is free for the first 2 minutes, then $4.00; if the rider doesn’t show up, $5.00. There is no airport surcharge and no dynamic pricing. You change it by city in “Rides · Emergencies and fares.”',
       'A city can open on its own when drivers sign up in a place that has no zone yet. It then copies the services and pricing of the nearest city. In the United States it does not copy Car, neither its pricing nor its on switch, even if the neighboring city has it open. Car is always opened by a person, city by city.',
@@ -98,7 +99,7 @@ export const carroEeuuAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       cap(
         'confirmar',
         'en',
-        'The “US · Car” row with the confirmation question about the legal work and passenger insurance, and the “Yes, open” and “Cancel” buttons.',
+        'The “US · Car” row with the confirmation question about the legal work and passenger insurance for that country, and the “Yes, open” and “Cancel” buttons.',
         'The confirmation is Richard’s. Without his order, “Cancel.”',
       ),
       cap(
@@ -123,6 +124,7 @@ export const carroEeuuAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
     ],
     pasos: [
       'Confirm that you have Richard’s order to open Car in the United States. Without it, stop here.',
+      'Confirm with Management that the card payment fix is already live. If it isn’t, stop here.',
       'Open “Countries and services.” Under “Production by country,” on “US · Car,” tap “Open in production,” read the question and tap “Yes, open.”',
       'At the top, in “Open a ride service in a city,” choose the Car service.',
       'Type the city code, for example US-MI-NOVI, and tap “Use this zone’s details.”',

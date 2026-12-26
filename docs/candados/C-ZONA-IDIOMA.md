@@ -14,12 +14,30 @@
   desde la tarjeta falla la del panel.
 - **Qué NO tocar:** cambiar el idioma no cambia nombre, moneda, hora ni si la ciudad está activa. Otro
   cambio de la tarjeta (activar, foto de la puerta) no cambia el idioma.
-- **No cubierto:** la ruta que crea la ciudad entera sigue poniendo inglés si no se le manda idioma.
 - **Ayuda interna «?» (26 dic 2026):** guía `city-language` (`apps/servidor/src/ayudaInterna/idiomaZona.ts`),
   con su «?» al lado de la casilla. Va fuera del `<label>`: dentro, el rótulo apuntaría al botón.
-- **Quién lee hoy ese idioma:** solo el correo de invitación a llevar un equipo
-  (`correoInvitacionLider.ts`) y la lectura de esa invitación (`lineas.ts`). El panel no tiene hoy un
-  botón que mande ese correo. Los demás avisos usan el idioma de cada cuenta. `carroEeuu.test.ts` falla
-  si otro archivo empieza a leer `z.idioma`: ahí se corrige la guía.
-- **Con qué idioma nace:** inglés si la crea el equipo; español si se abre sola
-  (`zonasAutomaticas.ts`), también en Estados Unidos.
+- **Segunda parte (26 dic 2026, Gerencia): el idioma nace del país y sirve de respaldo.**
+  - **Qué se rompía:** la ciudad que creaba el equipo nacía en inglés, también en Venezuela, y la que se
+    abría sola nacía en español, también en Estados Unidos. Y la pantalla prometía «En este idioma le
+    escribimos a la gente de esta ciudad», pero casi nada lo leía: a quien no tenía idioma propio se le
+    escribía en español fijo o en el idioma del panel de quien lo registraba.
+  - **Causa real:** cada puerta ponía su propio valor fijo (`default('en')` en la ruta de zonas y en la
+    tabla, `'es'` en `zonasAutomaticas.ts`) y cada mensaje su propio respaldo. No había una pieza.
+  - **Qué se hizo:** `idiomaDeFabrica(pais)` decide con qué idioma nace una ciudad en las cuatro puertas
+    (Zonas, Países y servicios, Comida y la que se abre sola); lo escrito a mano se respeta y volver a
+    guardarla no se lo cambia. `idiomaDeCiudad(zona)` es el único respaldo para quien no tiene idioma
+    propio. Las dos viven en `packages/compartido/src/zonaPorPais.ts`; la puerta del servidor es
+    `apps/servidor/src/idiomaCiudad.ts`.
+  - **Quién lo usa:** la invitación a llevar un equipo, la de un restaurante a su repartidor, el conductor
+    que registra el equipo o el Gerente (su cuenta y su primer mensaje), la cuenta que se crea al activar
+    una ciudad, la del Gerente de Operaciones y el código de soporte de un Fleet Partner sin cuenta.
+  - **En un país de habla hispana la respuesta es siempre español**, aunque la fila diga inglés: las
+    ciudades de Venezuela creadas antes quedaron en inglés y sus datos no se tocaron. No quitar esa regla
+    sin corregir antes esas filas.
+  - **Cómo comprobar:** `zonaIdioma.test.ts`, `idiomaCiudadRespaldo.test.ts`,
+    `rutas/carroEstadosUnidos.test.ts`, `ayudaInterna/carroEeuu.test.ts` (lista de quién lo usa),
+    `ZonaIdioma.test.tsx` y `zonaPorPais.test.ts`. Vistas en rojo antes del arreglo: nacimiento (cuatro
+    pruebas) y respaldo (seis).
+  - **No cubierto:** las ciudades de Estados Unidos que ya existían y dicen español siguen así hasta que
+    alguien las cambie en su tarjeta. El mensaje a quien recibe un viaje o un envío pedido por otra persona
+    usa el idioma de quien lo pide (regla propia), no el de la ciudad.
