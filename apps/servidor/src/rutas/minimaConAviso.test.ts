@@ -129,6 +129,81 @@ describe('C-MINIMA-CON-AVISO · la versión obligatoria sube con aviso', () => {
     expect((await leer(m)).minima).toBe('0.1.197');
   });
 
+  // Revisor de calidad, 25 dic: un conductor conectado trabaja con la app en segundo plano y su
+  // teléfono no se «ve» en horas. Sin contarlo, la mínima subía y lo sacaba del reparto: el mismo
+  // incidente de esa noche.
+  it('en Driver cuentan los conductores conectados aunque no hayan abierto la app en la última hora', async () => {
+    const m = mundo();
+    await conMinimaVieja(m);
+    const atrasados = await conductores(m, 21, '0.1.192');
+    await conductores(m, 9, '0.1.197');
+    await m.DB.batch([
+      m.DB.prepare(
+        `UPDATE dispositivos SET visto_en = datetime('now', '-2 hours') WHERE token IN (${atrasados.map(() => '?').join(',')})`,
+      ).bind(...atrasados),
+      m.DB.prepare(
+        `INSERT INTO repartidores (usuario_id, conectado, lat, lng, ubicacion_en)
+           SELECT usuario_id, 1, 8.6, -71.65, datetime('now', '-1 minute') FROM dispositivos
+            WHERE version = '0.1.192'
+         ON CONFLICT(usuario_id) DO UPDATE SET conectado = 1, ubicacion_en = excluded.ubicacion_en`,
+      ),
+    ]);
+    await subirVersionPorUso(m.DB, {} as never);
+    await pasaElPlazo(m);
+    await subirVersionPorUso(m.DB, {} as never);
+    expect((await leer(m)).minima).toBe('0.1.188');
+    expect(await alerta(m)).toBe('error');
+  });
+
+  it('con menos de tres personas en la última hora (de madrugada) se mira el último día', async () => {
+    const m = mundo();
+    await conMinimaVieja(m);
+    await conductores(m, 30, '0.1.192');
+    await conductores(m, 3, '0.1.197');
+    await m.DB.prepare("UPDATE dispositivos SET visto_en = datetime('now', '-61 minutes')").run();
+    await subirVersionPorUso(m.DB);
+    await pasaElPlazo(m);
+    await subirVersionPorUso(m.DB);
+    expect((await leer(m)).minima).toBe('0.1.188');
+  });
+
+  it('una persona con dos teléfonos cuenta una vez, con su versión más nueva', async () => {
+    const m = mundo();
+    await conMinimaVieja(m);
+    const viejos = await conductores(m, 4, '0.1.192');
+    await conductores(m, 3, '0.1.197');
+    // Tres de los cuatro atrasados tienen además un teléfono ya actualizado: 6 de 7 al día.
+    for (const t of viejos.slice(0, 3))
+      await m.DB.prepare(
+        `INSERT INTO dispositivos (token, usuario_id, plataforma, activo, app, version, visto_en)
+           SELECT token || '-b', usuario_id, 'android', 1, 'repartidor', '0.1.197', datetime('now')
+             FROM dispositivos WHERE token = ?`,
+      )
+        .bind(t)
+        .run();
+    const { yaActualizaron } = await import('./versionesApp');
+    expect(await yaActualizaron(m.DB, 'repartidor', '0.1.197')).toMatchObject({
+      activos: 7,
+      alDia: 6,
+      basta: true,
+    });
+  });
+
+  it('una versión todavía más nueva no apaga la alarma mientras la mínima sigue atrás', async () => {
+    const m = mundo();
+    await conMinimaVieja(m);
+    await conductores(m, 21, '0.1.192');
+    await conductores(m, 4, '0.1.197');
+    await subirVersionPorUso(m.DB, {} as never);
+    await pasaElPlazo(m);
+    await subirVersionPorUso(m.DB, {} as never);
+    expect(await alerta(m)).toBe('error');
+    await conductores(m, 3, '0.1.198');
+    await subirVersionPorUso(m.DB, {} as never);
+    expect((await leer(m)).pendiente?.version).toBe('0.1.198');
+    expect(await alerta(m)).toBe('error');
+  });
+
   it('si llega otra versión antes de cumplirse el plazo, el plazo empieza de nuevo para ella', async () => {
     const m = mundo();
     await conMinimaVieja(m);

@@ -329,30 +329,47 @@ export const HORAS_ALERTA_MINIMA_TRABADA = 24;
 export const HORAS_AVISO_ANTES_DE_MINIMA = 8;
 export const PARTE_ACTUALIZADA_PARA_MINIMA = 0.5;
 
-/** De quienes abrieron la app en Android en la última hora, ¿cuántos ya tienen `version` o más? */
+/** Con menos gente que esto en la última hora, la muestra es muy chica: se mira el último día. */
+export const ACTIVOS_PARA_DECIDIR_MINIMA = 3;
+
+/**
+ * De quienes están usando la app en Android, ¿cuántos ya tienen `version` o más? Cuenta por PERSONA,
+ * con la versión más nueva de sus teléfonos (la misma cuenta que hace el reparto para «app_vieja»).
+ * «Usando la app» es haberla abierto en la última hora y, en Driver, también estar CONECTADO con
+ * ubicación reciente aunque no la haya abierto: un conductor trabaja horas con la app en segundo
+ * plano, y es justo a quien el corte saca del reparto (revisor de calidad, 25 dic 2026).
+ * Con menos de tres personas en la última hora (un plazo que vence de madrugada) se mira el último día.
+ * Si no hay nadie ni así, no se corta a nadie: puede subir.
+ */
 export async function yaActualizaron(
   db: D1Database,
   app: AppConVersion,
   version: string,
 ): Promise<{ activos: number; alDia: number; basta: boolean }> {
-  const { results } = await db
-    .prepare(
-      `SELECT d.version, COUNT(DISTINCT d.usuario_id) AS personas FROM dispositivos d
-       WHERE d.app = ? AND d.plataforma = 'android' AND d.activo = 1 AND d.version IS NOT NULL
-         AND d.visto_en >= datetime('now', '-1 hour')
-       GROUP BY d.version`,
-    )
-    .bind(app)
-    .all<{ version: string; personas: number }>();
-  let activos = 0;
-  let alDia = 0;
-  for (const r of results) {
-    if (!partesVersion(r.version)) continue;
-    activos += Number(r.personas);
-    if (!versionMenor(r.version, version)) alDia += Number(r.personas);
-  }
-  // Sin nadie usándola no se corta a nadie: puede subir.
-  return { activos, alDia, basta: alDia >= activos * PARTE_ACTUALIZADA_PARA_MINIMA };
+  const contar = async (ventana: string) => {
+    const { results } = await db
+      .prepare(
+        `SELECT d.usuario_id, d.version FROM dispositivos d
+         WHERE d.app = ?1 AND d.plataforma = 'android' AND d.activo = 1 AND d.version IS NOT NULL
+           AND (d.visto_en >= datetime('now', ?2)
+                OR (?1 = 'repartidor' AND EXISTS (SELECT 1 FROM repartidores r
+                      WHERE r.usuario_id = d.usuario_id AND r.conectado = 1
+                        AND r.ubicacion_en >= datetime('now', ?2))))`,
+      )
+      .bind(app, ventana)
+      .all<{ usuario_id: string; version: string }>();
+    const personas = new Map<string, boolean>();
+    for (const r of results) {
+      if (!partesVersion(r.version)) continue;
+      const alDia = !versionMenor(r.version, version);
+      personas.set(r.usuario_id, alDia || personas.get(r.usuario_id) === true);
+    }
+    const alDia = [...personas.values()].filter(Boolean).length;
+    return { activos: personas.size, alDia };
+  };
+  let uso = await contar('-1 hour');
+  if (uso.activos < ACTIVOS_PARA_DECIDIR_MINIMA) uso = await contar('-1 day');
+  return { ...uso, basta: uso.alDia >= uso.activos * PARTE_ACTUALIZADA_PARA_MINIMA };
 }
 
 export async function subirVersionPorUso(db: D1Database, env?: Env) {
@@ -426,12 +443,13 @@ export async function subirVersionPorUso(db: D1Database, env?: Env) {
       if (trabada)
         detalles[`version_minima_${app}`] =
           frena === 'pocos'
-            ? `La versión mínima de ${nombreApp(app)} no subió a ${ultima}: pasaron las ${HORAS_AVISO_ANTES_DE_MINIMA} horas de aviso y solo ${uso.alDia} de ${uso.activos} personas que la usaron en la última hora ya actualizaron. ` +
+            ? `La versión mínima de ${nombreApp(app)} no subió a ${ultima}: pasaron las ${HORAS_AVISO_ANTES_DE_MINIMA} horas de aviso y solo ${uso.alDia} de ${uso.activos} personas que la están usando ya actualizaron. ` +
               'Espera a que sea al menos la mitad. Si hace falta, se pone la mínima a mano en Configuración.'
             : `La versión mínima de ${nombreApp(app)} lleva más de ${HORAS_ALERTA_MINIMA_TRABADA} horas sin poder subir a ${ultima}: ` +
               'en cada pasada del reloj hay alguien con la app atrasada en un viaje o pedido en curso. No se fuerza el corte. ' +
               'Si hace falta, se pone la mínima a mano en Configuración en un momento tranquilo.';
-    } else if (MINIMA_SIGUE_A_LA_ULTIMA.has(app)) alertas[`version_minima_${app}`] = 'ok';
+    } else if (!debeSubir) alertas[`version_minima_${app}`] = 'ok';
+    // Mientras corre un plazo nuevo no se dice «recuperado»: la mínima sigue atrás.
     const subio = minima !== minimaAntes;
     if (ultima === f?.ultima && !subio && !anunciar) continue;
     // Lo pendiente se borra al subir; se anota (con su plazo) al anunciar; si no, queda como estaba.

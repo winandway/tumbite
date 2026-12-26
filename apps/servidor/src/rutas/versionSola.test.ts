@@ -372,6 +372,8 @@ describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
       "INSERT INTO versiones_app (app, ultima, minima, actualizado_por, actualizado_en) VALUES ('cliente', '0.1.104', NULL, NULL, datetime('now', '-25 hours'))",
     ).run();
     const [pasajero] = await conductores(m, 1, '0.1.101', 'cliente');
+    // La mayoría ya actualizó (C-MINIMA-CON-AVISO): lo único que frena aquí es el viaje en curso.
+    await conductores(m, 2, '0.1.104', 'cliente');
     await m.DB.prepare(
       "INSERT INTO operaciones (id, servicio_id, tipo_operacion, cliente_id, zona_id, estado_general) VALUES ('op-trabada', 'carro', 'viaje_pasajero', ?, 'US-FL-MIAMI', 'en_curso')",
     )

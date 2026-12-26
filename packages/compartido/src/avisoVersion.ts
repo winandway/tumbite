@@ -150,7 +150,7 @@ export const TEXTOS_AVISO_VERSION = {
     ahoraNo: 'Ahora no',
     aviso: (app: string) => `Hay una versión nueva de ${app}. Actualiza para recibir lo último.`,
     avisoConPlazo: (app: string, horas: number) =>
-      `Hay una versión nueva de ${app}. Actualízala hoy: en ${horas === 1 ? 'una hora' : `unas ${horas} horas`} será necesaria para seguir usando la app.`,
+      `Hay una versión nueva de ${app}. Actualízala cuanto antes: en ${horas === 1 ? 'una hora' : `unas ${horas} horas`} será necesaria para seguir usando la app.`,
   },
   en: {
     tituloNueva: (app: string) => `A new version of ${app} is available`,
@@ -174,7 +174,7 @@ export const TEXTOS_AVISO_VERSION = {
     ahoraNo: 'Not now',
     aviso: (app: string) => `There’s a new version of ${app}. Update to get the latest.`,
     avisoConPlazo: (app: string, horas: number) =>
-      `There’s a new version of ${app}. Update today: in about ${horas === 1 ? 'an hour' : `${horas} hours`} it will be required to keep using the app.`,
+      `There’s a new version of ${app}. Update as soon as you can: in about ${horas === 1 ? 'an hour' : `${horas} hours`} it will be required to keep using the app.`,
   },
 } as const;
 
