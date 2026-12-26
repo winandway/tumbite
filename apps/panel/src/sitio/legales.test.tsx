@@ -487,7 +487,12 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se proc
     expect(es).toContain('nuestra asistente virtual puede seguir contestando lo que escribas');
     // La segunda revisión la hace otro proveedor: se dice, sin su marca.
     expect(es).toContain(
-      'Otro proveedor de inteligencia artificial que actúa por cuenta de Divoox',
+      'Otro proveedor de inteligencia artificial que actúa por cuenta de Divoox revisa conversaciones de ayuda que esperan respuesta, puede consultar los datos de tu cuenta necesarios y ayuda a preparar la respuesta; de lo escrito dentro de las apps, solo lo que tenga tu permiso.',
+    );
+    // Desde cuándo vale el pedido de limitar la IA: desde el mensaje si se reconoce; si no, cuando el equipo lo marca.
+    expect(es).not.toContain('vale desde ese mismo mensaje');
+    expect(es).toContain(
+      'vale desde ese mensaje cuando lo reconocemos en lo que escribiste; si llega en un audio o de otra forma que no reconocemos, vale desde que nuestro equipo lo revisa y lo marca.',
     );
     expect(es).not.toMatch(/deepseek|gemini|openai|claude|anthropic/i);
   });
@@ -521,6 +526,13 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se proc
     expect(en).toContain('except the photos for your driver sign-up that we ask you for there');
     expect(en).toContain('we keep them with your account’s documents');
     expect(en).toContain('the chat on that page is the website chat');
+    expect(en).toContain(
+      'Another artificial intelligence provider acting on behalf of Divoox reviews help conversations that are waiting for a reply, may check the account details needed, and helps prepare the reply; of what is written inside the apps, only what has your permission.',
+    );
+    expect(en).not.toContain('from that very message');
+    expect(en).toContain(
+      'applies from that message when we recognize it in what you wrote; if it arrives in a voice message or another form we do not recognize, it applies once our team reviews it and marks it.',
+    );
     expect(en).toContain('in the iPhone and iPad app, however, that chat follows the rule');
     expect(en).toContain('may also receive your account details (your name, your country and city');
     expect(en).toContain('our virtual assistant may keep answering what you write');
