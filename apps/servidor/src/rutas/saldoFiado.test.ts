@@ -225,7 +225,7 @@ describe('C-FIADO-RECIBO: el fiado es deuda y se decide por la lista fija', () =
     expect((await cargar(a.id, { monto: 3_000, clase: 'fiado' })).estado).toBe(200);
     const pasa = await cargar(a.id, { monto: 2_500, clase: 'fiado' });
     expect(pasa.estado).toBe(422);
-    expect(String(pasa.datos.error)).toMatch(/ya debe/);
+    expect(String(pasa.datos.error)).toMatch(/already owes/);
     expect(await saldo(a.id)).toBe(3_000);
     expect(await cuenta('recibos_saldo')).toBe(1);
     // Justo hasta el tope sí.
@@ -335,7 +335,7 @@ describe('C-FIADO-RECIBO: pagar el fiado', () => {
     const { a, pagar, fiado, captura } = await conDeuda();
     const r = await pagar(a.id, { monto: 2_500, captura, clave: 'pago-de-mas' });
     expect(r.estado).toBe(422);
-    expect(String(r.datos.error)).toMatch(/debe/);
+    expect(String(r.datos.error)).toMatch(/owes/);
     expect(String(r.datos.error)).toContain('20');
     expect((await fiado(a.id)).debe).toBe(2_000);
   });
@@ -352,12 +352,14 @@ describe('C-FIADO-RECIBO: pagar el fiado', () => {
   });
 
   it('una referencia ya usada avisa antes de guardar; confirmando, guarda', async () => {
-    const { a, pagar, fiado, captura } = await conDeuda();
+    const { a, pagar, fiado, captura, subir } = await conDeuda();
     expect(
       (await pagar(a.id, { monto: 500, captura, referencia: 'REF-9', clave: 'pago-ref-uno' }))
         .estado,
     ).toBe(201);
-    const repetida = { monto: 500, captura, referencia: 'REF-9', clave: 'pago-ref-dos' };
+    // Cada pago con SU captura (una captura sirve para un solo pago).
+    const otra = (await subir(a.id)).datos.captura;
+    const repetida = { monto: 500, captura: otra, referencia: 'REF-9', clave: 'pago-ref-dos' };
     const aviso = await pagar(a.id, repetida);
     expect(aviso.estado).toBe(409);
     expect(aviso.datos.campo).toBe('referencia_usada');
@@ -479,6 +481,111 @@ describe('C-FIADO-RECIBO: corregir sin borrar', () => {
     const grande = await cargar(a.id, { monto: 4_500, clase: 'abono' });
     expect((await pasar(grande.datos.id)).estado).toBe(422);
     expect((await fiado(a.id)).debe).toBe(800);
+  });
+});
+
+describe('C-FIADO-RECIBO: lo que encontró el revisor de calidad (26 dic 2026)', () => {
+  it('un abono esperando segunda firma no se traga el fiado del mismo monto: son dos solicitudes', async () => {
+    const { e, conductor, cargar } = await mundo();
+    const a = await conductor('Dos Solicitudes');
+    for (const clave of ['primera-carga', 'segunda-carga'])
+      expect((await cargar(a.id, { monto: 4_000, clase: 'correccion', clave })).estado).toBe(200);
+    // Ya pasó el límite del día: lo siguiente queda para aprobar.
+    const abono = await cargar(a.id, { monto: 3_000, clase: 'abono', clave: 'abono-espera' });
+    const fiado = await cargar(a.id, { monto: 3_000, clase: 'fiado', clave: 'fiado-espera' });
+    expect([abono.estado, fiado.estado]).toEqual([202, 202]);
+    const { results } = await e.m.DB.prepare(
+      "SELECT motivo FROM aprobaciones_dinero WHERE objeto = ? AND estado = 'pendiente' ORDER BY motivo",
+    )
+      .bind(a.id)
+      .all<{ motivo: string }>();
+    expect(results.map((r) => r.motivo)).toEqual(['Abono', 'Fiado']);
+    // El mismo pedido repetido sigue siendo una sola solicitud.
+    await cargar(a.id, { monto: 3_000, clase: 'fiado', clave: 'fiado-espera' });
+    expect(
+      (
+        await e.m.DB.prepare(
+          "SELECT COUNT(*) AS n FROM aprobaciones_dinero WHERE objeto = ? AND estado = 'pendiente'",
+        )
+          .bind(a.id)
+          .first<{ n: number }>()
+      )?.n,
+    ).toBe(2);
+  });
+
+  it('la misma clave con otro monto u otro motivo NO contesta éxito: dice lo que ya se guardó', async () => {
+    const { conductor, cargar, saldo, fiado } = await mundo();
+    const a = await conductor('Clave Repetida');
+    const clave = 'carga-corregida';
+    expect((await cargar(a.id, { monto: 500, clase: 'abono', clave })).estado).toBe(200);
+    const otroMonto = await cargar(a.id, { monto: 2_000, clase: 'abono', clave });
+    expect(otroMonto.estado).toBe(409);
+    expect(otroMonto.datos.error).toMatch(/already saved/i);
+    const otroMotivo = await cargar(a.id, { monto: 500, clase: 'fiado', clave });
+    expect(otroMotivo.estado).toBe(409);
+    expect(await saldo(a.id)).toBe(500);
+    expect((await fiado(a.id)).debe).toBe(0);
+    // El mismo pedido, tal cual, sí devuelve lo hecho (también con su nota).
+    expect((await cargar(a.id, { monto: 500, clase: 'abono', clave })).estado).toBe(200);
+    const conNota = { monto: 300, clase: 'abono', nota: 'cuenta nueva', clave: 'con-nota' };
+    expect((await cargar(a.id, conNota)).estado).toBe(200);
+    expect((await cargar(a.id, conNota)).estado).toBe(200);
+    expect(await saldo(a.id)).toBe(800);
+  });
+
+  it('la misma clave de pago con otro monto NO contesta éxito', async () => {
+    const m = await mundo();
+    const a = await m.conductor('Pago Corregido');
+    await m.cargar(a.id, { monto: 1_000, clase: 'fiado' });
+    const { datos } = await m.subir(a.id);
+    const clave = 'pago-corregido';
+    expect((await m.pagar(a.id, { monto: 300, captura: datos.captura, clave })).estado).toBe(201);
+    const otro = await m.pagar(a.id, { monto: 1_000, captura: datos.captura, clave });
+    expect(otro.estado).toBe(409);
+    expect((await m.fiado(a.id)).debe).toBe(700);
+  });
+
+  it('una captura sirve para un solo pago', async () => {
+    const m = await mundo();
+    const a = await m.conductor('Captura Repetida');
+    await m.cargar(a.id, { monto: 1_000, clase: 'fiado' });
+    const { datos } = await m.subir(a.id);
+    expect(
+      (await m.pagar(a.id, { monto: 300, captura: datos.captura, clave: 'pago-uno-a' })).estado,
+    ).toBe(201);
+    const otro = await m.pagar(a.id, { monto: 300, captura: datos.captura, clave: 'pago-dos-b' });
+    expect(otro.estado).toBe(409);
+    expect((await m.fiado(a.id)).debe).toBe(700);
+  });
+
+  it('anular un fiado que nació de pasar una carga NO anula el recibo de esa carga', async () => {
+    const { e, admin, conductor, cargar, saldo } = await mundo();
+    const a = await conductor('Recibo Vigente');
+    const carga = await cargar(a.id, { monto: 800, clase: 'pago_movil', comprobante: '0077' });
+    await e.m.llamar(
+      'POST',
+      `/datos/admin/conductores-ciudad/cargas/${carga.datos.id}/pasar-a-fiado`,
+      { motivo: 'Era un fiado, no un pago' },
+      admin,
+    );
+    const anular = await e.m.llamar(
+      'POST',
+      `/datos/admin/conductores-ciudad/fiados/${carga.datos.id}/anular`,
+      { motivo: 'Me equivoqué de persona' },
+      admin,
+    );
+    expect(anular.estado, JSON.stringify(anular.datos)).toBe(200);
+    // El saldo sigue cargado: el recibo de la carga sigue vigente, por dentro y por su enlace.
+    expect(await saldo(a.id)).toBe(800);
+    const r = await e.m.llamar(
+      'GET',
+      `/datos/admin/recibos-saldo/${carga.datos.recibo.id}`,
+      undefined,
+      admin,
+    );
+    expect(r.datos.recibo.estado).toBe('vigente');
+    const publico = await e.m.llamar('GET', `/datos/publico/recibo-saldo/${r.datos.recibo.llave}`);
+    expect(publico.datos.recibo.estado).toBe('vigente');
   });
 });
 

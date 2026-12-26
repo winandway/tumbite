@@ -176,7 +176,30 @@ async function cargaHecha(
   conductorId: string,
   cuenta: { pais: string; moneda: string },
   fiado: boolean,
+  /** Lo que pide ESTE toque: si no es lo que ya se guardó con esa clave, no se contesta éxito. */
+  pedido?: { monto: number; motivo: string },
 ) {
+  if (pedido) {
+    const g = await db
+      .prepare(
+        `SELECT c.monto, c.motivo,
+                EXISTS (SELECT 1 FROM fiados_conductor f WHERE f.id = c.id AND f.origen = 'carga') AS fiado
+           FROM cargas_saldo_conductor c WHERE c.id = ?`,
+      )
+      .bind(id)
+      .first<{ monto: number; motivo: string; fiado: number }>();
+    if (
+      g &&
+      (Number(g.monto) !== pedido.monto ||
+        g.motivo !== pedido.motivo ||
+        (Number(g.fiado) === 1) !== fiado)
+    )
+      throw new ErrorDatos(
+        `Esa carga ya se guardó: ${formatearMonto(Number(g.monto), cuenta.moneda, 'es')} por «${g.motivo}». Para hacer otra, cierra este formulario y ábrelo de nuevo.`,
+        'clave',
+        409,
+      );
+  }
   return {
     id,
     saldo: await saldoLibro(db, conductorId, 'prepago', cuenta.pais, cuenta.moneda),
@@ -225,7 +248,8 @@ export async function cargarSaldoConductor(
   const yaEsta = () =>
     db.prepare('SELECT 1 AS si FROM cargas_saldo_conductor WHERE id = ?').bind(id).first();
   // El mismo pedido otra vez (doble toque, reintento de la red): se devuelve lo que ya se hizo.
-  if (p.clave && (await yaEsta())) return cargaHecha(db, id, p.conductorId, cuenta, fiado);
+  if (p.clave && (await yaEsta()))
+    return cargaHecha(db, id, p.conductorId, cuenta, fiado, { monto: p.monto, motivo });
   // C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque»
   // dado a mano ES el bono de bienvenida. Se guarda como tal (`regalo_nuevo`), y la regla de la base
   // (un `regalo_nuevo` por conductor) no deja dar un segundo por ningún camino.

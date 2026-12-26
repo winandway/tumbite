@@ -437,9 +437,11 @@ export async function pedirAprobacion(
   const db = base(c);
   const ya = await db
     .prepare(
-      "SELECT id FROM aprobaciones_dinero WHERE tipo = ? AND objeto = ? AND monto = ? AND pedido_por = ? AND estado = 'pendiente'",
+      // C-FIADO-RECIBO: la misma solicitud es la del mismo motivo. Un «Abono» esperando no se traga el
+      // «Fiado» del mismo monto a la misma persona (sin esto se cargaba sin deuda).
+      "SELECT id FROM aprobaciones_dinero WHERE tipo = ? AND objeto = ? AND monto = ? AND pedido_por = ? AND motivo = ? AND estado = 'pendiente'",
     )
-    .bind(s.tipo, s.objeto, mm.monto, u.id)
+    .bind(s.tipo, s.objeto, mm.monto, u.id, s.motivo.slice(0, 500))
     .first<{ id: string }>();
   const id = ya?.id ?? crypto.randomUUID();
   if (!ya)

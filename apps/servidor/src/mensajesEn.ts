@@ -907,6 +907,39 @@ export const MENSAJES_EN = new Map<string, string>([
     'This site doesn’t have the clock secret (RELOJ_SECRETO): the robot accounts can’t be set up without it.',
   ],
   ['No puedes usar tu propio código.', 'You can’t use your own code.'],
+  // C-FIADO-RECIBO (26 dic 2026)
+  ['Elige el motivo de la carga.', 'Choose the reason for the top-up.'],
+  [
+    'No encontramos la captura del pago. Vuelve a subirla.',
+    'We couldn’t find the payment screenshot. Upload it again.',
+  ],
+  ['Ese recibo no existe.', 'That receipt doesn’t exist.'],
+  ['No se pudo guardar la carga. Intenta de nuevo.', 'The top-up couldn’t be saved. Try again.'],
+  ['Sube la captura del pago.', 'Upload the payment screenshot.'],
+  ['Esta persona no debe nada de fiado.', 'This person doesn’t owe any credit.'],
+  [
+    'Esa referencia ya se usó en otro pago de fiado. Revísala; si es correcta, confirma y guarda.',
+    'That reference was already used on another credit payment. Check it; if it’s right, confirm and save.',
+  ],
+  ['Escribe por qué se anula.', 'Write why it’s being voided.'],
+  ['Ese fiado no existe.', 'That credit doesn’t exist.'],
+  ['Ese fiado ya estaba anulado.', 'That credit was already voided.'],
+  [
+    'Ese fiado ya está pagado en parte: lo que debe es menos que el fiado. Anula primero el pago que esté mal.',
+    'That credit is already partly paid: what’s owed is less than the credit. Void the wrong payment first.',
+  ],
+  ['Ese pago no existe.', 'That payment doesn’t exist.'],
+  ['Ese pago ya estaba anulado.', 'That payment was already voided.'],
+  ['Escribe por qué pasa a fiado.', 'Write why it’s being moved to credit.'],
+  [
+    'Un regalo no se puede pasar a fiado: solo una carga del equipo.',
+    'A gift can’t be moved to credit: only a top-up made by the team.',
+  ],
+  ['Esa carga ya es un fiado.', 'That top-up is already a credit.'],
+  [
+    'Esa captura ya se usó en otro pago. Sube la captura de este pago.',
+    'That screenshot was already used on another payment. Upload this payment’s screenshot.',
+  ],
   ['El código es solo para tu primer pedido.', 'This code is only for your first order.'],
   ['Ya usaste un código de invitación.', 'You already used an invite code.'],
   ['No pudimos crear tu código. Intenta de nuevo.', 'We couldn’t create your code. Try again.'],
@@ -3704,6 +3737,26 @@ export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = 
   ],
   ...MENSAJES_EN_PATRONES_COPIA_BASE,
   ...MENSAJES_EN_PATRONES_VIAJE_DIRECTO,
+  // C-FIADO-RECIBO (26 dic 2026): los montos van como los escribe el servidor.
+  [
+    /^Esta persona ya debe (.+) de fiado\. Con esta carga pasaría el máximo de (.+) que se le puede fiar\.$/,
+    (m) =>
+      `This person already owes ${m[1]} in credit. With this top-up they would pass the ${m[2]} maximum that can be given on credit.`,
+  ],
+  [
+    /^Esta persona debe (.+)\. El pago no puede ser mayor que lo que debe\.$/,
+    (m) => `This person owes ${m[1]}. The payment can’t be more than what they owe.`,
+  ],
+  [
+    /^Esa carga ya se guardó: (.+) por «(.+)»\. Para hacer otra, cierra este formulario y ábrelo de nuevo\.$/,
+    (m) =>
+      `That top-up was already saved: ${m[1]} for “${m[2]}”. To make another one, close this form and open it again.`,
+  ],
+  [
+    /^Ese pago ya se guardó por (.+)\. Para anotar otro, cierra este formulario y ábrelo de nuevo\.$/,
+    (m) =>
+      `That payment was already saved for ${m[1]}. To record another one, close this form and open it again.`,
+  ],
   // C-CUPON-COMIDA (25 dic 2026)
   [/^Este cupón es para pedir en (.+)\.$/, (m) => `This coupon is for ordering from ${m[1]}.`],
   [

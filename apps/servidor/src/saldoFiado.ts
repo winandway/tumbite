@@ -144,7 +144,32 @@ export async function registrarPagoFiado(
   const cuenta = await cuentaDeConductor(db, p.conductorId);
   const id = (await sha256(`pago-fiado:${p.conductorId}:${p.clave}`)).slice(0, 32);
   const yaEsta = () => db.prepare('SELECT 1 AS si FROM pagos_fiado WHERE id = ?').bind(id).first();
-  if (await yaEsta()) return hechoCon(db, 'pago_fiado', id, cuenta.moneda, p.conductorId);
+  const guardado = await db
+    .prepare('SELECT monto, captura FROM pagos_fiado WHERE id = ?')
+    .bind(id)
+    .first<{ monto: number; captura: string }>();
+  if (guardado) {
+    // El mismo pedido otra vez devuelve lo hecho; con otros datos NO contesta éxito.
+    if (Number(guardado.monto) !== p.monto || guardado.captura !== p.captura)
+      throw new ErrorDatos(
+        `Ese pago ya se guardó por ${formatearMonto(Number(guardado.monto), cuenta.moneda, 'es')}. Para anotar otro, cierra este formulario y ábrelo de nuevo.`,
+        'clave',
+        409,
+      );
+    return hechoCon(db, 'pago_fiado', id, cuenta.moneda, p.conductorId);
+  }
+  // Una captura es de UN pago (la carpeta es de la persona: basta mirar los suyos).
+  if (
+    await db
+      .prepare('SELECT 1 AS si FROM pagos_fiado WHERE conductor_id = ? AND captura = ? LIMIT 1')
+      .bind(p.conductorId, p.captura)
+      .first()
+  )
+    throw new ErrorDatos(
+      'Esa captura ya se usó en otro pago. Sube la captura de este pago.',
+      'captura',
+      409,
+    );
   const debe = await deudaFiado(db, p.conductorId, cuenta.moneda);
   if (debe <= 0) throw new ErrorDatos('Esta persona no debe nada de fiado.', 'monto', 409);
   const deMas = () =>
@@ -539,8 +564,11 @@ export async function leerRecibo(db: D1Database, por: { id: string } | { llave: 
   const f = await db
     .prepare(
       `SELECT r.*, u.nombre AS conductor, a.nombre AS autor, z.nombre AS ciudad,
+              -- El recibo de una carga solo se anula con el fiado que nació CON ella; el de «pasó a
+              -- fiado», con el fiado que nació de pasarla. Anular ese fiado no anula la carga.
               CASE WHEN r.clase IN ('carga', 'paso_a_fiado')
-                     THEN (SELECT x.anulado_en FROM fiados_conductor x WHERE x.id = r.referencia)
+                     THEN (SELECT x.anulado_en FROM fiados_conductor x WHERE x.id = r.referencia
+                            AND x.origen = CASE r.clase WHEN 'carga' THEN 'carga' ELSE 'paso' END)
                    WHEN r.clase = 'pago_fiado'
                      THEN (SELECT x.anulado_en FROM pagos_fiado x WHERE x.id = r.referencia)
               END AS anulado_en

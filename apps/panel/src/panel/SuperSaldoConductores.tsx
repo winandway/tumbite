@@ -61,6 +61,10 @@ const T = {
       `Le vas a fiar ${m}: quedará debiendo ${total}. Se le puede fiar hasta ${tope} a la vez.`,
     confirmarFiado: (m: string, n: string, total: string) =>
       `Vas a FIAR ${m} de saldo a ${n}. Quedará debiendo ${total}. Queda en el libro con tu nombre.`,
+    sinDeudaLeida:
+      'No pudimos leer cuánto debe esta persona de fiado. Abre «Fiado y recibos» en su fila antes de seguir.',
+    confirmarFiadoSinDeuda: (m: string, n: string) =>
+      `Vas a FIAR ${m} de saldo a ${n}. No pudimos leer cuánto debe ya: quedará debiendo eso más lo de antes. Queda en el libro con tu nombre.`,
     buscarCuenta: (n: number, total: number) => `${n} de ${total} conductores`,
     sinCoincidencia: (q: string) => `Ningún conductor de esta ciudad coincide con «${q}».`,
     cargarA: (n: string) => `Cargar saldo a ${n}`,
@@ -135,6 +139,10 @@ const T = {
       `You are giving ${m} on credit: they will owe ${total}. They can owe up to ${tope} at a time.`,
     confirmarFiado: (m: string, n: string, total: string) =>
       `You are giving ${n} ${m} of balance ON CREDIT. They will owe ${total}. It goes in the ledger under your name.`,
+    sinDeudaLeida:
+      'We couldn’t read how much this person owes on credit. Open “Credit and receipts” on their row before going on.',
+    confirmarFiadoSinDeuda: (m: string, n: string) =>
+      `You are giving ${n} ${m} of balance ON CREDIT. We couldn’t read how much they already owe: they will owe that plus what they owed before. It goes in the ledger under your name.`,
     buscarCuenta: (n: number, total: number) => `${n} of ${total} drivers`,
     sinCoincidencia: (q: string) => `No driver in this city matches “${q}”.`,
     cargarA: (n: string) => `Top up ${n}’s balance`,
@@ -578,6 +586,22 @@ export function CargarSaldoConductor({
   alCancelar: () => void;
 }) {
   const t = enIdioma(T, idioma);
+  // C-FIADO-RECIBO: un recibo cada vez, también desde la ficha, el alta y la cabecera. Al cerrarlo
+  // se avisa a la pantalla de afuera, que vuelve a leer el saldo.
+  const [hecho, setHecho] = useState<{ mensaje: string; reciboId: string } | null>(null);
+  if (hecho)
+    return (
+      <div className="flex-tarjeta" data-testid="saldo-carga-hecha">
+        <p className="texto-exito" role="status">
+          {hecho.mensaje}
+        </p>
+        <ReciboSaldo
+          reciboId={hecho.reciboId}
+          idioma={idioma}
+          alCerrar={() => alTerminar(hecho.mensaje)}
+        />
+      </div>
+    );
   return (
     <FormCarga
       c={conductor}
@@ -585,7 +609,9 @@ export function CargarSaldoConductor({
       idioma={idioma}
       dinero={(n) => formatearMonto(n, moneda, idioma)}
       tope={tope}
-      alTerminar={alTerminar}
+      alTerminar={(mensaje, reciboId) =>
+        reciboId ? setHecho({ mensaje, reciboId }) : alTerminar(mensaje)
+      }
       alCancelar={alCancelar}
     />
   );
@@ -664,7 +690,9 @@ function FormCarga({
         <>
           <p data-testid="saldo-confirmar-texto">
             {clase === 'fiado'
-              ? t.confirmarFiado(dinero(monto), c.nombre, dinero((deuda?.debe ?? 0) + monto))
+              ? deuda
+                ? t.confirmarFiado(dinero(monto), c.nombre, dinero(deuda.debe + monto))
+                : t.confirmarFiadoSinDeuda(dinero(monto), c.nombre)
               : t.confirmarTexto(dinero(monto), c.nombre, motivo)}
           </p>
           <div className="fila-botones">
@@ -722,13 +750,15 @@ function FormCarga({
               {t.avisoAbono(dinero(deuda.debe))}
             </p>
           ) : null}
-          {clase === 'fiado' ? (
+          {clase === 'fiado' && deuda ? (
             <p className="aviso-fiado" role="note" data-testid="saldo-aviso-fiado">
-              {t.avisoFiado(
-                dinero(monto),
-                dinero((deuda?.debe ?? 0) + monto),
-                dinero(deuda?.tope ?? tope),
-              )}
+              {t.avisoFiado(dinero(monto), dinero(deuda.debe + monto), dinero(deuda.tope))}
+            </p>
+          ) : null}
+          {/* La deuda no se pudo leer: se dice, en vez de dar por hecho que no debe nada. */}
+          {(clase === 'fiado' || clase === 'abono') && deuda === null ? (
+            <p className="aviso-fiado" role="note" data-testid="saldo-aviso-sin-deuda">
+              {t.sinDeudaLeida}
             </p>
           ) : null}
           {clase !== 'regalo_arranque' ? (

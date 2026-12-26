@@ -23,6 +23,8 @@ const T = {
     anulado: 'Este recibo fue anulado.',
     pdf: 'Descargar PDF',
     noExiste: 'Este enlace no existe.',
+    sinRed: 'No pudimos abrir el recibo. Revisa tu conexión y vuelve a intentarlo.',
+    reintentar: 'Volver a intentar',
     cargando: 'Cargando…',
   },
   en: {
@@ -34,6 +36,8 @@ const T = {
     anulado: 'This receipt was voided.',
     pdf: 'Download PDF',
     noExiste: 'This link does not exist.',
+    sinRed: 'We couldn’t open the receipt. Check your connection and try again.',
+    reintentar: 'Try again',
     cargando: 'Loading…',
   },
 };
@@ -56,6 +60,7 @@ export function ReciboSaldoPublico({ llave, idioma }: { llave: string; idioma: I
   const i = idioma === 'en' ? 'en' : 'es';
   const [r, setR] = useState<Recibo | null>(null);
   const [falla, setFalla] = useState('');
+  const [vuelta, setVuelta] = useState(0);
   useEffect(() => {
     // Ningún buscador debe guardar un recibo.
     const meta = document.createElement('meta');
@@ -71,18 +76,31 @@ export function ReciboSaldoPublico({ llave, idioma }: { llave: string; idioma: I
       .then((d) => vivo && setR(d.recibo))
       .catch(
         (x: unknown) =>
-          vivo && setFalla(x instanceof ErrorApi && x.estado === 404 ? t.noExiste : String(x)),
+          // Nunca el error en crudo: o el enlace no existe, o falló la red y se puede reintentar.
+          vivo && setFalla(x instanceof ErrorApi && x.estado === 404 ? t.noExiste : t.sinRed),
       );
     return () => {
       vivo = false;
     };
-  }, [llave, t.noExiste]);
+  }, [llave, t.noExiste, t.sinRed, vuelta]);
   if (!r)
     return (
       <main className="recibo-publico" data-testid="recibo-publico">
         <p className={falla ? 'error-general' : 'pista'} role={falla ? 'alert' : undefined}>
           {falla || t.cargando}
         </p>
+        {falla === t.sinRed ? (
+          <button
+            type="button"
+            className="boton secundario"
+            onClick={() => {
+              setFalla('');
+              setVuelta((n) => n + 1);
+            }}
+          >
+            {t.reintentar}
+          </button>
+        ) : null}
       </main>
     );
   return (

@@ -4,8 +4,11 @@ import {
   type Idioma,
   enIdioma,
   etiquetaMotivoRecibo,
+  almacenNavegador,
   formatearMonto,
+  useBorrador,
 } from '@tumbite/compartido';
+import { AvisoBorrador } from './AvisoBorrador';
 import { ListaCasos, TarjetaCaso, useFiltroCiudad } from './armazon/Piezas';
 import { api, pedir } from './api';
 
@@ -73,11 +76,14 @@ const T = {
     anularFiado: (m: string, n: string) => `Anular el fiado de ${m} de ${n}`,
     anularPago: (m: string, n: string) => `Anular el pago de ${m} de ${n}`,
     porQue: 'Por qué (obligatorio)',
-    confirmarAnular: 'Anular con este motivo',
+    confirmarAnularFiado: (m: string, n: string) =>
+      `Anular el fiado de ${m} de ${n} con este motivo`,
+    confirmarAnularPago: (m: string, n: string) => `Anular el pago de ${m} de ${n} con este motivo`,
     volver: 'Volver',
     pasar: 'Cargas del equipo que se pueden pasar a fiado',
     pasarBoton: (m: string, n: string) => `Pasar a fiado la carga de ${m} de ${n}`,
-    confirmarPasar: 'Pasar a fiado con este motivo',
+    confirmarPasar: (m: string, n: string) =>
+      `Pasar a fiado la carga de ${m} de ${n} con este motivo`,
     recibos: 'Recibos',
     cargando: 'Cargando…',
   },
@@ -137,11 +143,12 @@ const T = {
     anularFiado: (m: string, n: string) => `Void ${n}’s ${m} credit`,
     anularPago: (m: string, n: string) => `Void ${n}’s ${m} payment`,
     porQue: 'Why (required)',
-    confirmarAnular: 'Void with this reason',
+    confirmarAnularFiado: (m: string, n: string) => `Void ${n}’s ${m} credit with this reason`,
+    confirmarAnularPago: (m: string, n: string) => `Void ${n}’s ${m} payment with this reason`,
     volver: 'Back',
     pasar: 'Team top-ups that can be moved to credit',
     pasarBoton: (m: string, n: string) => `Move ${n}’s ${m} top-up to credit`,
-    confirmarPasar: 'Move to credit with this reason',
+    confirmarPasar: (m: string, n: string) => `Move ${n}’s ${m} top-up to credit with this reason`,
     recibos: 'Receipts',
     cargando: 'Loading…',
   },
@@ -434,14 +441,15 @@ type Cuenta = {
 
 /** Lo que debe una persona (para el aviso del formulario de carga). */
 export function useDeudaFiado(conductorId: string) {
-  const [deuda, setDeuda] = useState<{ debe: number; tope: number } | null>(null);
+  // `undefined`: todavía leyendo. `null`: no se pudo leer (sin permiso, sin ciudad o sin red).
+  const [deuda, setDeuda] = useState<{ debe: number; tope: number } | null | undefined>(undefined);
   useEffect(() => {
     let vivo = true;
     pedir<Cuenta>('GET', `/datos/admin/conductores-ciudad/${encodeURIComponent(conductorId)}/fiado`)
       .then(
         (d) => vivo && setDeuda(typeof d.debe === 'number' ? { debe: d.debe, tope: d.tope } : null),
       )
-      // Sin permiso de ver el dinero o sin ciudad: el formulario sigue sin el aviso.
+      // Sin permiso, sin ciudad o sin red: el formulario lo dice, no da por hecho que no debe nada.
       .catch(() => vivo && setDeuda(null));
     return () => {
       vivo = false;
@@ -477,7 +485,15 @@ export function CuentaFiado({
     null,
   );
   const [porQue, setPorQue] = useState('');
-  const [pago, setPago] = useState({ monto: '', referencia: '', captura: '', clave: nuevaClave() });
+  // Lo escrito en el pago no se pierde si se cierra la ventana (regla de los formularios). La
+  // captura no viaja en el borrador: es un archivo ya subido y de un solo pago.
+  const b = useBorrador({
+    formulario: `pago-fiado-${conductor.id}`,
+    cuenta: 'superadmin',
+    inicial: { monto: '', referencia: '' },
+    almacen: almacenNavegador,
+  });
+  const [pago, setPago] = useState({ captura: '', clave: nuevaClave() });
   const [subiendo, setSubiendo] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [refUsada, setRefUsada] = useState(false);
@@ -512,7 +528,7 @@ export function CuentaFiado({
       </div>
     );
   const dinero = (n: number) => formatearMonto(n, cuenta.moneda, idioma);
-  const montoPago = aCentavos(pago.monto);
+  const montoPago = aCentavos(b.valores.monto);
 
   async function subir(archivo: File | undefined) {
     if (!archivo) return;
@@ -537,11 +553,12 @@ export function CuentaFiado({
       const r = await pedir<{ recibo: { id: string } | null }>('POST', `${base}/pagos`, {
         monto: montoPago,
         captura: pago.captura,
-        referencia: pago.referencia,
+        referencia: b.valores.referencia,
         clave: pago.clave,
         confirmarReferencia,
       });
-      setPago({ monto: '', referencia: '', captura: '', clave: nuevaClave() });
+      setPago({ captura: '', clave: nuevaClave() });
+      await b.limpiar();
       setRefUsada(false);
       setOk(t.pagoHecho);
       if (r.recibo) setRecibo(r.recibo.id);
@@ -576,7 +593,8 @@ export function CuentaFiado({
       setEnviando(false);
     }
   }
-  const motivoAccion = (id: string, que: 'fiado' | 'pago' | 'pasar') =>
+  // El botón repite a quién y cuánto: en una lista de casos nunca «Anular» a secas.
+  const motivoAccion = (id: string, que: 'fiado' | 'pago' | 'pasar', monto: string) =>
     accion?.id === id && accion.que === que ? (
       <div className="cuenta-fiado-motivo">
         <label className="campo">
@@ -590,7 +608,11 @@ export function CuentaFiado({
             disabled={enviando || porQue.trim().length < 5}
             onClick={() => void confirmarAccion()}
           >
-            {que === 'pasar' ? t.confirmarPasar : t.confirmarAnular}
+            {que === 'pasar'
+              ? t.confirmarPasar(monto, conductor.nombre)
+              : que === 'fiado'
+                ? t.confirmarAnularFiado(monto, conductor.nombre)
+                : t.confirmarAnularPago(monto, conductor.nombre)}
           </button>
           <button type="button" className="boton secundario" onClick={() => setAccion(null)}>
             {t.volver}
@@ -629,6 +651,13 @@ export function CuentaFiado({
         />
       ) : null}
       {cuenta.debe > 0 ? (
+        <AvisoBorrador
+          visible={b.recuperado}
+          idioma={idioma}
+          empezar={() => void b.empezarDeNuevo()}
+        />
+      ) : null}
+      {cuenta.debe > 0 ? (
         <form
           className="formulario cuenta-fiado-pago"
           data-testid="fiado-pago"
@@ -646,8 +675,8 @@ export function CuentaFiado({
               min="0"
               step="0.01"
               autoFocus={pagando}
-              value={pago.monto}
-              onChange={(e) => setPago((p) => ({ ...p, monto: e.target.value }))}
+              value={b.valores.monto}
+              onChange={(e) => b.cambiar('monto', e.target.value)}
             />
           </label>
           <div className="campo">
@@ -693,8 +722,8 @@ export function CuentaFiado({
           <label className="campo">
             {t.referencia}
             <input
-              value={pago.referencia}
-              onChange={(e) => setPago((p) => ({ ...p, referencia: e.target.value }))}
+              value={b.valores.referencia}
+              onChange={(e) => b.cambiar('referencia', e.target.value)}
             />
           </label>
           <div className="fila-botones">
@@ -777,7 +806,13 @@ export function CuentaFiado({
                   </>
                 }
               >
-                {vivo ? motivoAccion(m.id, m.que === 'fiado' ? 'fiado' : 'pago') : null}
+                {vivo
+                  ? motivoAccion(
+                      m.id,
+                      m.que === 'fiado' ? 'fiado' : 'pago',
+                      formatearMonto(m.monto, m.moneda, idioma),
+                    )
+                  : null}
               </TarjetaCaso>
             );
           })}
@@ -812,7 +847,7 @@ export function CuentaFiado({
                   </button>
                 }
               >
-                {motivoAccion(c.id, 'pasar')}
+                {motivoAccion(c.id, 'pasar', formatearMonto(c.monto, c.moneda, idioma))}
               </TarjetaCaso>
             ))}
           </ListaCasos>

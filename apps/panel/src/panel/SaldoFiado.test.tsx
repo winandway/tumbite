@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { SuperSaldoConductores } from './SuperSaldoConductores';
+import { CargarSaldoConductor, SuperSaldoConductores } from './SuperSaldoConductores';
+import { CuentaFiado } from './SaldoFiado';
 import { ReciboSaldoPublico } from '../sitio/ReciboSaldoPublico';
 
 /**
@@ -47,7 +48,10 @@ const RECIBO = {
   pdf: `https://divoox.com/datos/publico/recibo-saldo/${'x'.repeat(43)}/pdf`,
 };
 
-function servidor(pedidos: Pedido[], opciones: { debe?: number } = {}) {
+function servidor(
+  pedidos: Pedido[],
+  opciones: { debe?: number; sinDeuda?: boolean; movimientos?: unknown[] } = {},
+) {
   const debe = opciones.debe ?? 2_000;
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     const ruta = String(url).replace(/^https?:\/\/[^/]+/, '');
@@ -72,12 +76,13 @@ function servidor(pedidos: Pedido[], opciones: { debe?: number } = {}) {
           },
         ],
       });
+    if (opciones.sinDeuda && ruta.endsWith('/fiado')) return json({ error: 'Sin red.' }, 500);
     if (ruta.endsWith('/a/fiado') || ruta.endsWith('/b/fiado'))
       return json({
         moneda: 'USD',
         debe: ruta.endsWith('/a/fiado') ? debe : 0,
         tope: 5_000,
-        movimientos: [],
+        movimientos: ruta.endsWith('/a/fiado') ? (opciones.movimientos ?? []) : [],
         recibos: [],
         cargasParaPasar: [],
       });
@@ -256,6 +261,120 @@ describe('C-FIADO-RECIBO en «Saldo de conductores»', () => {
   });
 });
 
+describe('C-FIADO-RECIBO: lo que encontró el revisor de calidad en el panel', () => {
+  let pedidos: Pedido[] = [];
+  beforeEach(() => {
+    localStorage.clear();
+    pedidos = [];
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it('si la deuda no se pudo leer, el formulario lo dice y la confirmación no inventa un total', async () => {
+    servidor(pedidos, { sinDeuda: true });
+    render(<SuperSaldoConductores idioma="es" />);
+    await screen.findByTestId('saldo-tabla');
+    await userEvent.click(within(fila('Carlos MENDOZA')).getByRole('button', { name: 'Cargar' }));
+    await userEvent.selectOptions(screen.getByTestId('saldo-motivo'), 'fiado');
+    await waitFor(() =>
+      expect(screen.getByTestId('saldo-aviso-sin-deuda').textContent).toMatch(/No pudimos leer/),
+    );
+    expect(screen.queryByTestId('saldo-aviso-fiado')).toBeNull();
+    const carga = screen.getByTestId('saldo-carga');
+    await userEvent.type(carga.querySelector('input[type="number"]') as HTMLInputElement, '10');
+    await userEvent.click(within(carga).getByRole('button', { name: 'Revisar la carga' }));
+    const texto = screen.getByTestId('saldo-confirmar-texto').textContent ?? '';
+    expect(texto).toMatch(/No pudimos leer cuánto debe ya/);
+    expect(texto).not.toMatch(/Quedará debiendo \$/);
+  });
+
+  it('desde la ficha (el envoltorio de carga) también sale el recibo al guardar', async () => {
+    servidor(pedidos);
+    const alTerminar = vi.fn();
+    render(
+      <CargarSaldoConductor
+        conductor={{ id: 'b', nombre: 'Beto ROJAS' }}
+        moneda="USD"
+        tope={5_000}
+        idioma="es"
+        alTerminar={alTerminar}
+        alCancelar={() => undefined}
+      />,
+    );
+    await userEvent.selectOptions(screen.getByTestId('saldo-motivo'), 'abono');
+    const carga = screen.getByTestId('saldo-carga');
+    await userEvent.type(carga.querySelector('input[type="number"]') as HTMLInputElement, '10');
+    await userEvent.click(within(carga).getByRole('button', { name: 'Revisar la carga' }));
+    await userEvent.click(within(carga).getByRole('button', { name: 'Confirmar la carga' }));
+    // El recibo queda a la vista; la pantalla de afuera se entera al cerrarlo.
+    const recibo = await screen.findByTestId('recibo-saldo');
+    await within(recibo).findByText(/R-000128/);
+    expect(screen.getByTestId('saldo-carga-hecha')).toBeTruthy();
+    expect(alTerminar).not.toHaveBeenCalled();
+  });
+
+  it('el botón que confirma una anulación repite a quién y cuánto', async () => {
+    servidor(pedidos, {
+      movimientos: [
+        {
+          id: 'f1',
+          que: 'fiado',
+          monto: 2_000,
+          moneda: 'USD',
+          cambio: 2_000,
+          debe: 2_000,
+          cuando: '2026-12-25 10:00:00',
+          autor: 'Soporte Ejemplo',
+          nota: '',
+          anulado: false,
+        },
+      ],
+    });
+    render(
+      <CuentaFiado
+        conductor={{ id: 'a', nombre: 'Carlos MENDOZA' }}
+        idioma="es"
+        pagando={false}
+        alCambiar={() => undefined}
+        alCerrar={() => undefined}
+      />,
+    );
+    await userEvent.click(
+      await screen.findByRole('button', { name: /Anular el fiado de .*20.* de Carlos MENDOZA$/ }),
+    );
+    expect(
+      screen.getByRole('button', {
+        name: /Anular el fiado de .*20.* de Carlos MENDOZA con este motivo/,
+      }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Anular con este motivo' })).toBeNull();
+  });
+
+  it('lo escrito en el pago no se pierde si se cierra la cuenta', async () => {
+    servidor(pedidos);
+    const cuenta = () => (
+      <CuentaFiado
+        conductor={{ id: 'a', nombre: 'Carlos MENDOZA' }}
+        idioma="es"
+        pagando
+        alCambiar={() => undefined}
+        alCerrar={() => undefined}
+      />
+    );
+    const primera = render(cuenta());
+    const monto = within(await screen.findByTestId('fiado-pago')).getByRole('spinbutton');
+    await userEvent.type(monto, '12.5');
+    await waitFor(() => expect(JSON.stringify({ ...localStorage })).toContain('12.5'));
+    primera.unmount();
+    render(cuenta());
+    const otra = within(await screen.findByTestId('fiado-pago')).getByRole('spinbutton');
+    await waitFor(() => expect((otra as HTMLInputElement).value).toBe('12.5'));
+  });
+});
+
 describe('C-FIADO-RECIBO: el recibo público', () => {
   afterEach(() => {
     cleanup();
@@ -289,6 +408,16 @@ describe('C-FIADO-RECIBO: el recibo público', () => {
     expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toContain(
       'noindex',
     );
+  });
+
+  it('si falla la red no muestra el error en crudo: lo dice claro y deja reintentar', async () => {
+    vi.stubGlobal('fetch', async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    render(<ReciboSaldoPublico llave={'z'.repeat(43)} idioma="es" />);
+    expect(await screen.findByText(/No pudimos abrir el recibo/)).toBeTruthy();
+    expect(screen.queryByText(/Failed to fetch|TypeError/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Volver a intentar' })).toBeTruthy();
   });
 
   it('una llave que no existe dice que el enlace no existe', async () => {

@@ -113,6 +113,7 @@ saldoConductores.post('/admin/conductores-ciudad/:id/saldo', async (c) => {
           comprobante: d.comprobante,
           autorId: '',
           clase: d.clase,
+          nota: d.nota,
           clave: d.clave,
         }),
       );
