@@ -8,6 +8,8 @@ import {
   vencerPedidos,
 } from './pedidosReemplazo';
 import { ROBOT_ID, asegurarCuentaRobot } from './robotIdentidad';
+import { recordarLoPedido } from './documentosEsperando';
+import { textoPedido } from './rutas/activacion';
 import type { Env } from './env';
 
 /**
@@ -108,5 +110,62 @@ describe('C-ROBOT-NO-PAUSA', () => {
     expect(await s.pausas()).toBe(1);
     expect(await levantarPausasDelRobot(s.m.DB)).toBe(0);
     expect(await s.pausas()).toBe(1);
+  });
+
+  // El recordatorio de cada tres días: solo dice «vuelves a trabajar apenas lo mandes» a quien está
+  // en pausa de verdad.
+  const DE_DIA = new Date(Date.now() + 5 * 86_400_000);
+  DE_DIA.setUTCHours(16, 0, 0, 0); // mediodía en Caracas
+  const recordatorio = async (s: Awaited<ReturnType<typeof escenario>>) => {
+    await s.m.DB.prepare(
+      "UPDATE pedidos_reemplazo SET creado_en = datetime(?, '-3 days'), vence_en = datetime(?, '-1 hour') WHERE conductor_id = ?",
+    )
+      .bind(DE_DIA.toISOString(), DE_DIA.toISOString(), s.cond.id)
+      .run();
+    await s.m.DB.prepare('UPDATE usuarios SET es_prueba = 0 WHERE id = ?').bind(s.cond.id).run();
+    expect(await recordarLoPedido(s.env, s.m.DB, { ahora: DE_DIA })).toBe(1);
+    const r = await s.m.DB.prepare(
+      "SELECT cuerpo_es FROM avisos_enviados WHERE usuario_id = ? AND titulo_es LIKE 'Te falta%' ORDER BY id DESC LIMIT 1",
+    )
+      .bind(s.cond.id)
+      .first<{ cuerpo_es: string }>();
+    return r?.cuerpo_es ?? '';
+  };
+
+  it('el recordatorio de un pedido vencido del robot no habla de pausa', async () => {
+    const s = await escenario();
+    await s.pedir(ROBOT_ID, 'foto_interior');
+    const cuerpo = await recordatorio(s);
+    expect(cuerpo).toContain('El equipo lo revisa apenas llegue.');
+    expect(cuerpo).not.toContain('Vuelves a trabajar');
+  });
+
+  it('ni el de un pedido del robot cuya pausa ya se levantó', async () => {
+    const s = await escenario();
+    await s.pedir(ROBOT_ID, 'foto_interior');
+    await s.m.DB.batch([
+      s.m.DB.prepare(
+        "INSERT INTO conductor_bloqueos (id, conductor_id, servicio_id, motivo, creado_por, levantado_en, levantado_por) VALUES ('bloq-ido', ?, NULL, 'pedido_reemplazo:foto_interior', ?, datetime('now'), ?)",
+      ).bind(s.cond.id, ROBOT_ID, ROBOT_ID),
+      s.m.DB.prepare(
+        "UPDATE pedidos_reemplazo SET bloqueo_id = 'bloq-ido' WHERE conductor_id = ?",
+      ).bind(s.cond.id),
+    ]);
+    expect(await recordatorio(s)).not.toContain('Vuelves a trabajar');
+  });
+
+  it('el de un pedido vencido de una persona sí avisa de la pausa', async () => {
+    const s = await escenario();
+    await s.pedir(s.admin.id, 'seguro');
+    expect(await recordatorio(s)).toContain('Vuelves a trabajar apenas lo mandes.');
+  });
+
+  it('el aviso inicial del robot no promete un plazo', () => {
+    const n = { es: 'la foto del interior', en: 'the interior photo' };
+    const robot = textoPedido(n, 'No se ve bien.', 7, false, true);
+    expect(robot.es.cuerpo).toContain('Mientras tanto sigues trabajando.');
+    expect(robot.es.cuerpo).not.toContain('7 días');
+    expect(robot.en.cuerpo).not.toContain('7 days');
+    expect(textoPedido(n, 'No se ve bien.', 7, false).es.cuerpo).toContain('Tienes 7 días');
   });
 });

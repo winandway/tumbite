@@ -10,7 +10,12 @@ import { accesoDe, alcanceObjetoSql } from '../accesoInterno';
 import { type ClaveDoc, fichaKyc, lucesDeVarios } from '../kycSimple';
 import { notificar } from '../notificaciones';
 import { llegaSoloARevision } from './verificacionConductor';
-import { abrirPedido, diasReemplazo, guardarDiasReemplazo } from '../pedidosReemplazo';
+import {
+  abrirPedido,
+  diasReemplazo,
+  guardarDiasReemplazo,
+  pideSinMirar,
+} from '../pedidosReemplazo';
 import { enviarUno } from '../whatsappFalta';
 import { personaDe } from './whatsappFalta';
 import { motivoEnFrase } from '../motivoEnFrase';
@@ -214,10 +219,18 @@ export async function pedirDeNuevo(
     )
     .run();
   const nombre = NOMBRE_PEDIDO[d.clave];
-  const textos = textoPedido(nombre, d.motivo, pedido.dias, pedido.bloqueado);
+  // C-ROBOT-NO-PAUSA: lo que pide el robot no tiene plazo que pause; no se le promete uno.
+  const sinPlazo = pideSinMirar(actorId);
+  const textos = textoPedido(nombre, d.motivo, pedido.dias, pedido.bloqueado, sinPlazo);
   const enIdioma = (i: 'es' | 'en') =>
     d.motivos
-      ? textoPedido(nombre, i === 'en' ? d.motivos.en : d.motivos.es, pedido.dias, pedido.bloqueado)
+      ? textoPedido(
+          nombre,
+          i === 'en' ? d.motivos.en : d.motivos.es,
+          pedido.dias,
+          pedido.bloqueado,
+          sinPlazo,
+        )
       : textos;
   await notificar(env, db, { id, app: 'repartidor' }, (i) => ({
     ...enIdioma(i === 'en' ? 'en' : 'es')[i === 'en' ? 'en' : 'es'],
@@ -245,15 +258,20 @@ export function textoPedido(
   motivo: string,
   dias: number,
   bloqueado: boolean,
+  sinPlazo = false,
 ) {
   // C-MOTIVO-SIN-DOBLE-PUNTO: el motivo trae su punto; la frase no le suma otro.
   const enFrase = motivoEnFrase(motivo);
   const plazoEs = bloqueado
     ? 'Mientras tanto quedas en pausa; vuelves a trabajar apenas la mandes.'
-    : `Tienes ${dias} días y mientras tanto sigues trabajando.`;
+    : sinPlazo
+      ? 'Mientras tanto sigues trabajando.'
+      : `Tienes ${dias} días y mientras tanto sigues trabajando.`;
   const plazoEn = bloqueado
     ? 'You are paused until you send it; you can work again right after.'
-    : `You have ${dias} days and you can keep working meanwhile.`;
+    : sinPlazo
+      ? 'You can keep working meanwhile.'
+      : `You have ${dias} days and you can keep working meanwhile.`;
   return {
     es: {
       titulo: 'Necesitamos algo otra vez',

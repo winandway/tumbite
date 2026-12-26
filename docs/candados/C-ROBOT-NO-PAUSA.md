@@ -8,8 +8,9 @@
   - `abrirPedido` no pausa en el momento si quien pide es el robot, aunque lo pida.
   - `levantarPausasDelRobot`: en cada vuelta del reloj (cada hora) levanta las pausas que nacieron de un pedido del robot, de a 25, una escritura cada una, y solo si encuentra alguna. El pedido no se cierra. Nadie toca la base a mano.
   - La tarea `pedidos_reemplazo_vencidos` declara esas escrituras (`rutas/operacion.ts`).
+- **Los avisos dicen la verdad (devolución del revisor de calidad):** el recordatorio de cada tres días (`recordarLoPedido`, `documentosEsperando.ts`) solo dice «vuelves a trabajar apenas lo mandes» a quien tiene una pausa sin levantar o el plazo vencido de algo que pidió una persona. El aviso inicial de un pedido del robot ya no promete un plazo: dice «mientras tanto sigues trabajando» (`textoPedido`, `rutas/activacion.ts`).
 - **Lo que no cambia:** lo que pide una persona del equipo o un Gerente sigue pausando al vencer su plazo, y «bloquear hasta que lo mande» sigue pausando en el momento (C-PEDIR-NO-QUITA-VERDE).
-- **Prueba (vista en rojo: 3 de 6 fallaban sin el arreglo):** `apps/servidor/src/robotNoPausa.test.ts`.
+- **Prueba (vista en rojo: 3 fallaban sin el arreglo de la pausa y 2 sin el del recordatorio):** `apps/servidor/src/robotNoPausa.test.ts`.
 - **Cómo comprobar:** en producción, por lectura, no debe quedar ningún bloqueo sin levantar unido a un pedido abierto cuyo autor sea el robot.
 - **Qué NO tocar:** no quitar el filtro de autor de `vencerPedidos` ni sacar `levantarPausasDelRobot` del reloj. Si aparece otra cuenta automática que pida documentos, se suma a `APRUEBAN_SIN_MIRAR`.
 - **Falta (no cerrado):** los botones del equipo para aprobar la foto pedida y quitar una pausa con motivo, y que el lector acepte el cajón o la cabina como interior de un camión. Van en el trabajo siguiente.
