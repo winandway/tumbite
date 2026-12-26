@@ -19,12 +19,20 @@ const aMetros = (m: number) => ({ lat: PUNTO.lat + m / 111_195, lng: PUNTO.lng }
 const TEXTOS = { titulo: 'No has iniciado el viaje', cuerpo: 'Desliza' };
 
 function montar(guardado: string | null = null) {
-  const e = { delante: true, sono: 0, aviso: [] as string[], callo: 0, disco: guardado };
+  const e = {
+    delante: true,
+    sigue: true,
+    sono: 0,
+    aviso: [] as string[],
+    callo: 0,
+    disco: guardado,
+  };
   let escrituras = 0;
   const r = crearRecordatorio({
     delante: () => e.delante,
     avisarDelante: () => void e.sono++,
     avisarDetras: (v) => void e.aviso.push(v.textos.titulo),
+    sigue: async () => e.sigue,
     callar: () => void e.callo++,
     guardar: (t) => {
       escrituras++;
@@ -79,6 +87,25 @@ describe('C-INICIO-IMPOSIBLE-DE-OLVIDAR · el recordatorio en Driver', () => {
     c.e.delante = false;
     await c.rodar(0, 300, 1);
     expect(c.e.aviso).toHaveLength(1);
+  });
+
+  it('cancelan el viaje con Driver detrás: ni un aviso más, no completa los cuatro', async () => {
+    const { e, r, rodar } = montar();
+    await r.fijar(V);
+    e.delante = false;
+    await rodar(0, 300, 0);
+    expect(e.aviso).toHaveLength(1);
+    // El pasajero canceló: la pantalla no se entera (está detrás); lo dice el servidor.
+    e.sigue = false;
+    await rodar(310, 3000, 31);
+    expect(e.aviso).toHaveLength(1);
+    expect(r.rodando()).toBe(false);
+    expect(e.disco).toBeNull();
+    // Y si el servidor avisa que el viaje ya no es suyo, se apaga en ese momento.
+    const fondo = leer('ubicacionFondo.ts');
+    const i = fondo.indexOf('function avisarPerdido');
+    expect(fondo.slice(i, i + 260)).toContain('fijarViajeSinIniciar(null)');
+    expect(fondo).toContain('fijarPreguntaSigue(sigueSinIniciar)');
   });
 
   it('«Llegué» sin señal: mide desde la primera lectura precisa', async () => {

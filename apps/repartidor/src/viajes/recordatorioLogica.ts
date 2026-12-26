@@ -32,6 +32,11 @@ export type MotorRecordatorio = {
   delante(): boolean;
   avisarDelante(): void;
   avisarDetras(v: ViajeSinIniciar): void;
+  /**
+   * ¿El viaje sigue en «Llegué», sin iniciar? Con la app detrás la pantalla no se entera si el pasajero
+   * canceló: se le pregunta al servidor antes de cada aviso. Sin señal, `true` (más vale avisar).
+   */
+  sigue(viajeId: string): Promise<boolean>;
   callar(): void;
   guardar(texto: string | null): void;
   leer(): Promise<string | null>;
@@ -63,30 +68,32 @@ export function crearRecordatorio(motor: MotorRecordatorio) {
     }
   }
 
-  return {
-    /** El viaje que está en «Llegué» sin iniciar, o null (inició, lo soltó, lo cancelaron). */
-    async fijar(v: ViajeSinIniciar | null): Promise<void> {
-      if (!v) {
-        const habia = actual != null || !sabido;
-        sabido = true;
-        if (habia) {
-          motor.callar();
-          poner(null, true);
-        }
-        return;
-      }
-      await recuperar();
-      const mismo = actual?.viaje.viajeId === v.viajeId ? actual : null;
+  /** El viaje que está en «Llegué» sin iniciar, o null (inició, lo soltó, lo cancelaron). */
+  async function fijar(v: ViajeSinIniciar | null): Promise<void> {
+    if (!v) {
+      const habia = actual != null || !sabido;
       sabido = true;
-      poner(
-        {
-          viaje: { ...v, llegada: v.llegada ?? mismo?.viaje.llegada ?? null },
-          // Reabrir la app no reinicia la cuenta de avisos.
-          vigilancia: mismo?.vigilancia ?? VIGILANCIA_NUEVA,
-        },
-        true,
-      );
-    },
+      if (habia) {
+        motor.callar();
+        poner(null, true);
+      }
+      return;
+    }
+    await recuperar();
+    const mismo = actual?.viaje.viajeId === v.viajeId ? actual : null;
+    sabido = true;
+    poner(
+      {
+        viaje: { ...v, llegada: v.llegada ?? mismo?.viaje.llegada ?? null },
+        // Reabrir la app no reinicia la cuenta de avisos.
+        vigilancia: mismo?.vigilancia ?? VIGILANCIA_NUEVA,
+      },
+      true,
+    );
+  }
+
+  return {
+    fijar,
     async lectura(l: LecturaInicio): Promise<void> {
       await recuperar();
       if (!actual) return;
@@ -104,7 +111,13 @@ export function crearRecordatorio(motor: MotorRecordatorio) {
       poner({ viaje, vigilancia }, avisar);
       if (!avisar) return;
       if (motor.delante()) motor.avisarDelante();
-      else motor.avisarDetras(viaje);
+      else {
+        const sigue = await motor.sigue(viaje.viajeId).catch(() => true);
+        // Mientras se preguntaba pudo iniciar, soltarlo o cambiar de viaje.
+        if (actual?.viaje.viajeId !== viaje.viajeId) return;
+        if (sigue) motor.avisarDetras(viaje);
+        else await fijar(null);
+      }
     },
     rodando: () => actual?.vigilancia.rodando ?? false,
     alCambiar(f: () => void) {

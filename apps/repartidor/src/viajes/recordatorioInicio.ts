@@ -14,6 +14,12 @@ import { crearRecordatorio } from './recordatorioLogica';
 const LLAVE = 'divoox.viaje-sin-iniciar';
 const ID_AVISO = 'divoox-viaje-sin-iniciar';
 
+/** La pregunta al servidor la pone `ubicacionFondo` (tiene la sesión y los topes de espera). */
+let preguntaSigue: (viajeId: string) => Promise<boolean> = async () => true;
+export function fijarPreguntaSigue(f: typeof preguntaSigue) {
+  preguntaSigue = f;
+}
+
 const recordatorio = crearRecordatorio({
   delante: () => AppState.currentState === 'active',
   avisarDelante: avisoCorto,
@@ -32,6 +38,7 @@ const recordatorio = crearRecordatorio({
       trigger: { channelId: CANAL_AVISOS },
     }).catch((e: unknown) => console.warn('viaje sin iniciar: el aviso no salió', e));
   },
+  sigue: (viajeId) => preguntaSigue(viajeId),
   callar() {
     callarAvisoCorto();
     if (Platform.OS === 'web') return;
