@@ -421,10 +421,15 @@ export interface ProblemaDeFlete {
   creadoEn: string;
 }
 
-/** La única frase sobre cómo se paga un flete (orden de Gerencia, 26 dic 2026): no promete otra vía. */
+/** Cómo se paga un flete (orden de Gerencia, 26 dic 2026): no promete otra vía ni que Divoox cobra. */
 export const FRASE_PAGO = {
   es: 'El pago se hace en Venezuela, por pago móvil, directo al conductor.',
   en: 'Payment is made in Venezuela, by pago móvil, directly to the driver.',
+} as const;
+/** La misma, para quien pide desde fuera de Venezuela (Richard, 26 dic 2026: «Paga un familiar»). */
+export const FRASE_PAGO_DESDE_FUERA = {
+  es: `${FRASE_PAGO.es} Puede hacerlo un familiar allá.`,
+  en: `${FRASE_PAGO.en} A relative there can make it.`,
 } as const;
 
 /** El aviso amarillo, igual para los dos. Sin botón ni casilla: no bloquea. */

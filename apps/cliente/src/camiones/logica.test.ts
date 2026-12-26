@@ -217,8 +217,17 @@ describe('casos 15, 18, 19 y 22 · el flete tiene salida en todos sus pasos', ()
     const hasta = f.indexOf('testID="camiones-pago-avisado"');
     expect(usos.length).toBe(3);
     for (const i of usos) expect(i > desde && i < hasta).toBe(true);
-    expect(f).not.toContain('FRASE_PAGO');
+    // La de quien está fuera de Venezuela es otra línea, y solo sale entonces.
+    expect(f).toMatch(/contrato\.desdeFuera \? \(\s*<Text[^>]*testID="camiones-pago-desde-fuera"/);
     expect(f).toContain('t.pagaSub');
+  });
+});
+
+describe('quien pide desde fuera de Venezuela sabe cómo se paga antes de publicar', () => {
+  it('una línea, solo para quien está fuera, sin casilla ni botón', () => {
+    const p = leer('PantallaPublicar.tsx');
+    expect(p).toMatch(/desdeFuera \? \(\s*<Text[^>]*testID="camiones-pago-desde-fuera"/);
+    expect(p).not.toMatch(/Checkbox|Casilla|Switch/);
   });
 });
 

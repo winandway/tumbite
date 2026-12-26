@@ -77,8 +77,6 @@ export const TEXTOS_CAMIONES = {
     comision: (porcentaje: number | null) =>
       porcentaje === null ? 'Comisión de Divoox' : `Comisión de Divoox (${porcentaje} %)`,
     comisionNota: 'Sale de tu saldo al entregar. El flete te lo paga el cliente a ti, directo.',
-    comisionPendiente: 'Comisión pendiente',
-    comisionPendienteTexto: 'Recarga tu saldo para ponerte al día y mandar otro acuerdo.',
     // chat
     escribe: 'Escribe un mensaje…',
     enviar: 'Enviar',
@@ -232,8 +230,6 @@ export const TEXTOS_CAMIONES = {
     comision: (porcentaje: number | null) =>
       porcentaje === null ? 'Divoox fee' : `Divoox fee (${porcentaje}%)`,
     comisionNota: 'Taken from your balance on delivery. The customer pays you directly.',
-    comisionPendiente: 'Fee due',
-    comisionPendienteTexto: 'Add balance to catch up and send another agreement.',
     escribe: 'Write a message…',
     enviar: 'Send',
     chatVacio: (x: string) =>

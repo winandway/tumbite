@@ -1,7 +1,9 @@
 import { diaLegible, primerNombre } from '@tumbite/compartido';
 import type { Env } from '../env';
 import { avisarA } from './avisos';
-import { SQL_FLETE_EN_REVISION, leerConfig, relojDe } from './comun';
+import { cancelarAcuerdo, trasCancelar } from './cliente';
+import { SQL_FLETE_EN_REVISION, acuerdoPorId, leerConfig, relojDe } from './comun';
+import { cuadrarReservas } from './trato';
 
 /**
  * C-CAMIONES-CLASIFICADOS — Venezuela. La pasada de Camiones en el reloj, cada hora:
@@ -10,17 +12,86 @@ import { SQL_FLETE_EN_REVISION, leerConfig, relojDe } from './comun';
  *   dos. Uno en disputa o con un problema abierto no: ya lo está viendo el equipo.
  * - Una carga que venció sin contratar: al cliente, con el dato para publicarla otra vez.
  *
+ * - Un flete que nadie recogió siete días después de su día: se cierra solo, la comisión apartada vuelve
+ *   al conductor y se les dice a los dos (C-CAMIONES-RESERVA-COMISION). Uno ya recogido no se cierra solo.
+ * - La comisión que quedó a medias (la base ocupada al cobrar o al devolver) se termina.
+ *
  * Cada aviso sale UNA vez (la marca se aparta antes de enviar) y el día se cuenta en la hora de la
- * ciudad de recogida. Sin nada que hacer, dos lecturas por índice y cero escrituras: devuelve `null`.
+ * ciudad de recogida. Sin nada que hacer, solo lecturas por índice y cero escrituras: devuelve `null`.
  */
 const TOPE = 100;
+/** Días después del acordado en que un flete sin recoger se cierra solo. */
+export const DIAS_SIN_RECOGER = 7;
 
 export async function pasadaCamiones(
   env: Env,
   db: D1Database,
-): Promise<{ atrasados: number; vencidas: number } | null> {
-  const [atrasados, vencidas] = [await avisarAtrasados(env, db), await avisarVencidas(env, db)];
-  return atrasados || vencidas ? { atrasados, vencidas } : null;
+): Promise<{ atrasados: number; cerrados: number; vencidas: number; comisiones: number } | null> {
+  const hecho = {
+    cerrados: await cerrarOlvidados(env, db),
+    atrasados: await avisarAtrasados(env, db),
+    vencidas: await avisarVencidas(env, db),
+    comisiones: await cuadrarReservas(db),
+  };
+  return Object.values(hecho).some((n) => n > 0) ? hecho : null;
+}
+
+async function cerrarOlvidados(env: Env, db: D1Database) {
+  const { results } = await db
+    .prepare(
+      `SELECT a.id FROM camiones_acuerdos a
+        WHERE a.estado = 'aceptado' AND a.paso = 'contratado' AND NOT ${SQL_FLETE_EN_REVISION}
+          AND a.dia < date('now', '-${DIAS_SIN_RECOGER} days')
+        ORDER BY a.dia LIMIT ${TOPE}`,
+    )
+    .all<{ id: string }>();
+  let n = 0;
+  for (const { id } of results) {
+    const a = await acuerdoPorId(db, id);
+    if (!a) continue;
+    try {
+      const motivo = 'Pasaron siete días del día acordado y nadie marcó la recogida.';
+      if (!(await cancelarAcuerdo(db, a, 'equipo', motivo, { soloSinRecoger: true }))) continue;
+      await trasCancelar(env, db, a);
+    } catch (e) {
+      // Lo recogieron o lo cancelaron en este mismo momento: ya no toca cerrarlo.
+      console.error('camiones: cerrar un flete sin recoger', id, String(e));
+      continue;
+    }
+    n++;
+    const datos = { tipo: 'camiones_acuerdo', cargaId: a.carga_id, acuerdoId: a.id };
+    const ruta = `${a.recoger} a ${a.entregar}`;
+    const rutaEn = `${a.recoger} to ${a.entregar}`;
+    await avisarA(
+      env,
+      db,
+      { id: a.cliente_id, app: 'cliente' },
+      {
+        titulo: 'Cerramos tu flete',
+        cuerpo: `${ruta}, ${diaLegible(a.dia, 'es')}: nadie marcó la recogida. Si todavía necesitas el camión, publica tu carga con un día nuevo.`,
+      },
+      {
+        titulo: 'We closed your haul',
+        cuerpo: `${rutaEn}, ${diaLegible(a.dia, 'en')}: no one marked the pickup. If you still need the truck, post your load with a new day.`,
+      },
+      datos,
+    );
+    await avisarA(
+      env,
+      db,
+      { id: a.conductor_id, app: 'repartidor' },
+      {
+        titulo: 'Cerramos tu flete',
+        cuerpo: `${ruta}, ${diaLegible(a.dia, 'es')}: nadie marcó la recogida. No se te cobró comisión y lo apartado volvió a tu saldo.`,
+      },
+      {
+        titulo: 'We closed your haul',
+        cuerpo: `${rutaEn}, ${diaLegible(a.dia, 'en')}: no one marked the pickup. You were not charged a fee and the amount held is back in your balance.`,
+      },
+      datos,
+    );
+  }
+  return n;
 }
 
 async function avisarAtrasados(env: Env, db: D1Database) {

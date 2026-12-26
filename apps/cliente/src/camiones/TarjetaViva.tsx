@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import {
   type AcuerdoDeCamion,
   ErrorApi,
+  FRASE_PAGO_DESDE_FUERA,
   type Idioma,
   LARGO_PROBLEMA,
   formatearMonto,
@@ -38,6 +39,8 @@ export type ContratoVivo = AcuerdoDeCamion & {
   conductorId: string;
   pagoMovil: { banco: string; titular: string; identificador: string } | null;
   calificado: boolean;
+  /** Está pidiendo desde fuera de Venezuela: puede pagar un familiar allá. */
+  desdeFuera?: boolean;
 };
 
 /**
@@ -231,6 +234,11 @@ export function PantallaFlete({
             ) : (
               <Text style={LETRA.cuerpo}>{t.sinPagoMovil(contrato.conductor)}</Text>
             )}
+            {contrato.desdeFuera ? (
+              <Text style={LETRA.secundario} testID="camiones-pago-desde-fuera">
+                {idioma === 'es' ? FRASE_PAGO_DESDE_FUERA.es : FRASE_PAGO_DESDE_FUERA.en}
+              </Text>
+            ) : null}
             {contrato.clienteDicePagado || contrato.pagoAvisado ? (
               <View testID="camiones-pago-avisado">
                 <Text style={LETRA.cuerpoFuerte}>{t.leAvisamosPago(contrato.conductor)}</Text>

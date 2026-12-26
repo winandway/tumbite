@@ -413,7 +413,8 @@ internacional.get('/repartidor/saldo-prepago', async (c) => {
               WHERE cuenta_id=? AND bolsillo='prepago' AND pais=? AND moneda=? AND monto<>0
               ORDER BY creado_en DESC,rowid DESC LIMIT 100) p LEFT JOIN libro c
             ON c.referencia = substr(p.referencia,1,length(p.referencia)-8) || ':cobrada:reservado'
-            AND p.referencia GLOB 'reserva_viaje:*:prepago'
+            -- C-CAMIONES-RESERVA-COMISION: la de un flete se muestra igual que la de un viaje.
+            AND (p.referencia GLOB 'reserva_viaje:*:prepago' OR p.referencia GLOB 'reserva_camion:*:prepago')
             AND c.cuenta_id=p.cuenta_id AND c.pais=p.pais AND c.moneda=p.moneda
             AND c.bolsillo='reservado' AND c.monto=p.monto
             AND c.concepto IN ('comision_viaje','tarifa_servicio_viaje')

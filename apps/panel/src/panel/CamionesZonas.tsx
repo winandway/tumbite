@@ -81,10 +81,9 @@ const T = {
     comision: 'Comisión de Divoox',
     comisionEstados: {
       cobrada: 'cobrada',
-      pendiente: 'pendiente: al conductor no le alcanzó el saldo',
-      enRevision: 'en espera hasta que el equipo resuelva',
+      enRevision: 'apartada: espera a que el equipo resuelva',
       anulada: 'anulada por el equipo: no se cobra',
-      prevista: 'se cobra al entregar',
+      apartada: 'apartada: se cobra al entregar',
       sin: 'sin comisión',
     },
     dia: 'Día del viaje',
@@ -168,10 +167,9 @@ const T = {
     comision: 'Divoox commission',
     comisionEstados: {
       cobrada: 'charged',
-      pendiente: 'pending: the driver’s balance was not enough',
-      enRevision: 'on hold until the team resolves it',
+      enRevision: 'held until the team resolves it',
       anulada: 'waived by the team: not charged',
-      prevista: 'charged on delivery',
+      apartada: 'held: charged on delivery',
       sin: 'no commission',
     },
     dia: 'Haul day',
@@ -508,13 +506,11 @@ function TarjetaAcuerdo({
       ? t.comisionEstados.cobrada
       : a.comisionAnulada
         ? t.comisionEstados.anulada
-        : a.comisionEstado === 'pendiente'
+        : a.comisionEstado === 'apartada'
           ? enRevision
             ? t.comisionEstados.enRevision
-            : t.comisionEstados.pendiente
-          : comision > 0
-            ? t.comisionEstados.prevista
-            : t.comisionEstados.sin;
+            : t.comisionEstados.apartada
+          : t.comisionEstados.sin;
   // Se puede cancelar mientras la carga no esté entregada (el servidor tampoco deja después).
   const vivo = a.estado === 'aceptado' && a.paso !== 'entregado' && a.paso !== 'pagado';
 
@@ -524,13 +520,10 @@ function TarjetaAcuerdo({
     resolver: t.resolver(a.cliente, a.conductor),
     sinComision: t.sinComision(a.cliente, a.conductor),
   };
-  // Con algo por cobrar: en revisión (entregado o no), o entregado y pendiente. Entregado y sin cobro
-  // (sus días sin comisión) no tiene nada que anular; una ya cobrada no se devuelve desde aquí.
-  const porCobrar =
-    a.estado === 'aceptado' &&
-    !a.comisionAnulada &&
-    a.comisionEstado !== 'cobrada' &&
-    (enRevision || a.comisionEstado === 'pendiente');
+  // Con algo apartado y el flete en revisión, o entregado sin que el cobro terminara. Sin comisión (sus
+  // días sin cobro) no hay nada que anular; una ya cobrada no se devuelve desde aquí.
+  const entregado = a.paso === 'entregado' || a.paso === 'pagado';
+  const porCobrar = a.comisionEstado === 'apartada' && (enRevision || entregado);
   const posibles: Accion[] = [
     ...(a.problema ? (['resolver'] as const) : []),
     // Entregado también se puede disputar; pagado y sin nada abierto, ya no queda qué revisar.
@@ -572,7 +565,7 @@ function TarjetaAcuerdo({
       ciudad={a.ciudad}
       // La comisión es ingreso de Divoox: en verde. El precio del flete es entre ellos dos.
       monto={comision > 0 ? formatearMonto(comision, a.moneda, idioma) : undefined}
-      montoTono={a.comisionEstado === 'pendiente' ? 'neutro' : 'exito'}
+      montoTono={a.comisionEstado === 'apartada' && enRevision ? 'neutro' : 'exito'}
       detalle={`${t.comision}: ${estadoComision}`}
       acciones={
         !posibles.length ? undefined : accion ? (

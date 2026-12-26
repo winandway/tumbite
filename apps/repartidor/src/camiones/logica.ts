@@ -83,7 +83,7 @@ export type RespuestaFicha = {
 export type AcuerdoMio = AcuerdoDeCamion &
   Reparto & {
     pesoKg?: number | null;
-    comisionEstado: 'sin_cobro' | 'cobrada' | 'pendiente';
+    comisionEstado: 'sin_cobro' | 'apartada' | 'cobrada';
     cambio: { precio: number | null; nota: string } | null;
     calificado?: boolean;
   };

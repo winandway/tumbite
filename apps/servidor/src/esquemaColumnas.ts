@@ -6083,6 +6083,7 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "comision_cobrada",
     "comision_estado",
     "comision_anulada_en",
+    "cliente_fuera",
     "cancelado_por",
     "cancelado_motivo",
     "cancelado_en",

@@ -314,9 +314,11 @@ export type FilaAcuerdo = {
   foto_recogida: string;
   comision_prevista: number;
   comision_cobrada: number;
-  comision_estado: 'sin_cobro' | 'cobrada' | 'pendiente';
+  comision_estado: 'sin_cobro' | 'cobrada';
   /** El equipo resolvió no cobrarla: no se retoma nunca. */
   comision_anulada_en: string | null;
+  /** 1 = el cliente aceptó desde fuera del país del flete: su aviso dice que puede pagar un familiar. */
+  cliente_fuera: number;
   creado_en: string;
   en_disputa: number;
   cliente?: string;
@@ -447,6 +449,15 @@ export async function acuerdoDelHilo(
     )
     .bind(cargaId, conductorId)
     .first<FilaAcuerdo>();
+}
+
+/**
+ * ¿Pide desde fuera de Venezuela? Lo dice la red (Cloudflare), sin permiso de ubicación ni preguntas. Sin
+ * país, o por una red anónima («XX», «T1»), no se supone nada: queda la frase de siempre.
+ */
+export function desdeFuera(c: { req: { header: (n: string) => string | undefined } }): boolean {
+  const pais = (c.req.header('cf-ipcountry') ?? '').toUpperCase();
+  return /^[A-Z]{2}$/.test(pais) && pais !== 'XX' && !PAISES_CAMIONES.includes(pais);
 }
 
 /** El idioma en que pidió la app: el mismo criterio de todo el servidor (inglés si no dice español). */

@@ -19,7 +19,7 @@ import { ErrorDatos, leerCuerpo } from '../validar';
 import { avisarA } from './avisos';
 import { cancelarAcuerdo, trasCancelar } from './cliente';
 import { CLAVE_CONFIG, acuerdoPorId, leerConfig, zonaDe } from './comun';
-import { anularComision } from './trato';
+import { anularComision, cobrarSinTumbar, estadoDeComision } from './trato';
 
 /**
  * C-CAMIONES-CLASIFICADOS (26 dic 2026, orden de Richard por Gerencia) — Venezuela. Lo del equipo
@@ -53,7 +53,7 @@ camionesEquipo.get('/admin/camiones', async (c) => {
       .prepare(
         `SELECT a.id, a.estado, a.paso, a.precio, a.moneda, a.que_lleva AS queLleva, a.recoger, a.entregar, a.dia,
                 a.comision_prevista AS comisionPrevista, a.comision_cobrada AS comisionCobrada,
-                a.comision_estado AS comisionEstado, a.aceptado_en AS aceptadoEn, a.creado_en AS creadoEn,
+                a.comision_prevista, a.comision_cobrada, a.comision_anulada_en, a.aceptado_en AS aceptadoEn, a.creado_en AS creadoEn,
                 a.en_disputa AS enDisputa, (a.comision_anulada_en IS NOT NULL) AS comisionAnulada,
                 (SELECT p.texto FROM camiones_problemas p WHERE p.acuerdo_id = a.id AND p.resuelto_en IS NULL
                   ORDER BY p.creado_en DESC, p.rowid DESC LIMIT 1) AS problema,
@@ -64,9 +64,16 @@ camionesEquipo.get('/admin/camiones', async (c) => {
            JOIN usuarios co ON co.id = a.conductor_id
           WHERE a.estado IN ('aceptado', 'cancelado')
           -- Primero lo que espera al equipo: con un problema sin resolver o en disputa.
-          ORDER BY (a.en_disputa = 1 OR problema IS NOT NULL) DESC, a.actualizado_en DESC LIMIT 200`,
+          -- Después, lo recogido hace más de una semana sin marcar la entrega: su comisión sigue apartada.
+          ORDER BY (a.en_disputa = 1 OR problema IS NOT NULL) DESC,
+                   (a.estado = 'aceptado' AND a.paso IN ('recogida', 'en_viaje') AND a.dia < date('now', '-7 days')) DESC,
+                   a.actualizado_en DESC LIMIT 200`,
       )
-      .all<Record<string, unknown> & { enDisputa: number; comisionAnulada: number }>(),
+      .all<
+        Record<string, unknown> & { enDisputa: number; comisionAnulada: number } & Parameters<
+            typeof estadoDeComision
+          >[0]
+      >(),
     db
       .prepare(
         `SELECT (SELECT COUNT(*) FROM camiones_cargas WHERE creado_en > datetime('now', '-7 days')) AS cargas7,
@@ -81,11 +88,19 @@ camionesEquipo.get('/admin/camiones', async (c) => {
     config,
     fabrica: CONFIG_CAMIONES_FABRICA,
     zonas,
-    acuerdos: acuerdos.map((a) => ({
-      ...a,
-      enDisputa: a.enDisputa === 1,
-      comisionAnulada: a.comisionAnulada === 1,
-    })),
+    acuerdos: acuerdos.map(
+      ({ comision_prevista, comision_cobrada, comision_anulada_en, ...a }) => ({
+        ...a,
+        comisionEstado: estadoDeComision({
+          estado: a.estado,
+          comision_prevista,
+          comision_cobrada,
+          comision_anulada_en,
+        }),
+        enDisputa: a.enDisputa === 1,
+        comisionAnulada: a.comisionAnulada === 1,
+      }),
+    ),
     totales,
   });
 });
@@ -260,6 +275,8 @@ camionesEquipo.post('/admin/camiones/acuerdos/:id/disputa', async (c) => {
         despues: { enDisputa, motivo },
       }),
     ]);
+  // Resuelto y ya entregado: la comisión que esperaba apartada se cobra ahora.
+  if (!enDisputa) await cobrarSinTumbar(db, a.id);
   return c.json({ ok: true, enDisputa });
 });
 
@@ -288,12 +305,13 @@ camionesEquipo.post('/admin/camiones/acuerdos/:id/problema-resuelto', async (c) 
         despues: { nota },
       }),
     ]);
+  await cobrarSinTumbar(db, a.id);
   return c.json({ ok: true });
 });
 
 /**
  * «Resolver sin cobrar la comisión»: el equipo concluye que ese flete no la lleva (la entrega no
- * ocurrió). No mueve dinero: evita que se cobre después. Una ya cobrada no se devuelve aquí.
+ * ocurrió). Lo apartado vuelve al conductor. Una ya cobrada no se devuelve aquí.
  */
 camionesEquipo.post('/admin/camiones/acuerdos/:id/sin-comision', async (c) => {
   const admin = exigir(c, 'admin');

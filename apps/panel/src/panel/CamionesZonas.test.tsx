@@ -218,9 +218,9 @@ describe('C-CAMIONES-CLASIFICADOS · Camiones en Países y servicios', () => {
   it('«No cobrar la comisión» sale solo si está sin cobrar y el flete se entregó o está en revisión', async () => {
     const [entregado, enViaje, pagado] = ACUERDOS;
     const llamadas = montar([
-      { ...entregado!, comisionCobrada: 0, comisionEstado: 'pendiente', enDisputa: true },
-      { ...enViaje!, comisionEstado: 'sin_cobro', problema: 'No llega' },
-      { ...enViaje!, id: 'a4', comisionEstado: 'sin_cobro' },
+      { ...entregado!, comisionCobrada: 0, comisionEstado: 'apartada', enDisputa: true },
+      { ...enViaje!, comisionEstado: 'apartada', problema: 'No llega' },
+      { ...enViaje!, id: 'a4', comisionEstado: 'apartada' },
       { ...pagado!, problema: 'Faltó una caja' },
       {
         ...entregado!,

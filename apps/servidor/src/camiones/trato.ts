@@ -6,11 +6,19 @@ import {
   taparCelulares,
   traeCelular,
 } from '@tumbite/compartido';
-import { poderParaComision, prepararComision } from '../creditoConductor';
+import { poderParaComision } from '../creditoConductor';
 import { nuevoId } from '../cripto';
 import type { Env } from '../env';
+import { guardarError } from '../errores';
 import { taparOfensivas } from '../filtroPalabras';
-import { cobrarComisionConductor, comisionConductor } from '../finanzas/conductor';
+import {
+  PREFIJO_FLETE,
+  cobrarReservaViaje,
+  comisionConductor,
+  devolverReservaViaje,
+  reservaDeViaje,
+  reservarComisionViaje,
+} from '../finanzas/conductor';
 import { conComisionFlota } from '../flotaComision';
 import { sinCobroVigente } from '../fundador';
 import { marcarPorFiltro } from '../rutas/moderacion';
@@ -218,7 +226,7 @@ const SERVICIO_FINANCIERO = 'car' as const;
 /**
  * La comisión que Divoox le cobraría HOY a ese conductor por ese precio en esa ciudad: la de la ciudad o,
  * si no tiene, la general del país (varias filas iguales no se suman: rige una). `null` = no hay ninguna
- * política, y entonces no se firma nada; el cero solo sale de sus días sin cobro o de su flota. Las mismas piezas y en el mismo orden que `cobrarComisionConductor`:
+ * política, y entonces no se firma nada; el cero solo sale de sus días sin cobro o de su flota. Las mismas piezas y en el mismo orden que `reservarComisionViaje`:
  * sus días sin cobro, la comisión de la ciudad y la de su flota. Lo que se muestra es lo que se cobra.
  */
 export async function comisionDe(
@@ -256,60 +264,94 @@ export async function exigirComision(
 }
 
 /**
- * Las comisiones de sus fletes contratados que todavía no se cobran (se cobran al entregar): ese saldo
- * ya está comprometido, aunque siga en su cuenta.
- */
-export async function comisionComprometida(
-  db: D1Database,
-  a: { conductorId: string; pais: string; moneda: string },
-): Promise<number> {
-  const f = await db
-    .prepare(
-      `SELECT COALESCE(SUM(comision_prevista), 0) AS n FROM camiones_acuerdos
-        WHERE conductor_id = ? AND pais = ? AND moneda = ? AND estado = 'aceptado'
-          AND paso IN ('contratado', 'recogida', 'en_viaje') AND comision_estado != 'cobrada'
-          AND comision_anulada_en IS NULL`,
-    )
-    .bind(a.conductorId, a.pais, a.moneda)
-    .first<{ n: number }>();
-  return Number(f?.n ?? 0);
-}
-
-/**
- * ¿Puede el conductor pagar esa comisión? Cuenta su saldo prepago más lo que la pieza de crédito le
- * deja usar (sus ganancias en la app y su crédito). Se pregunta ANTES de proponer el acuerdo: así el
- * cliente nunca acepta un trato que después no se puede cobrar.
- * Riesgo conocido: dos acuerdos aceptados en el mismo instante pueden pasar los dos esta comprobación;
- * solo lo cierra una reserva real de la comisión, que toca la billetera (pendiente de orden de Richard).
+ * ¿Le alcanza al conductor para esa comisión? Su saldo (lo ya apartado de otros fletes y viajes no está
+ * ahí), sus ganancias en la app y su crédito. SOLO LECTURA: se pregunta al armar el acuerdo, para no
+ * mandarle al cliente uno que no se puede firmar. Quien la aparta de verdad es `apartarComision`.
  */
 export async function alcanzaParaComision(
   db: D1Database,
   a: { conductorId: string; pais: string; moneda: string; monto: number },
 ): Promise<{ alcanza: boolean; falta: number }> {
   if (a.monto <= 0) return { alcanza: true, falta: 0 };
-  // SOLO LECTURA (orden de Gerencia, 26 dic 2026): comprobar no mueve dinero. Las ganancias se suman
-  // al leer, sin pasarlas al saldo; eso solo ocurre al cobrar la comisión, cuando marca «Entregado».
   const poder = (await poderParaComision(db, [a.conductorId], a.pais, a.moneda)).get(a.conductorId);
   const falta = a.monto - (poder ?? 0);
   return { alcanza: falta <= 0, falta: Math.max(0, falta) };
 }
 
-async function comisionAnulada(db: D1Database, acuerdoId: string): Promise<boolean> {
-  const f = await db
-    .prepare(
-      'SELECT 1 AS si FROM camiones_acuerdos WHERE id = ? AND comision_anulada_en IS NOT NULL',
-    )
-    .bind(acuerdoId)
-    .first<{ si: number }>();
-  return Boolean(f);
+/*
+ * C-CAMIONES-RESERVA-COMISION (26 dic 2026, orden de Richard) — Venezuela. La comisión se aparta cuando el
+ * cliente acepta, se cobra al entregar y vuelve al conductor si el flete no se hace, con la MISMA pieza de
+ * los viajes. La fila del acuerdo decide quién gana cuando dos cosas pasan a la vez (cobrar y anular):
+ * primero se escribe su estado, con la condición en la misma sentencia, y después se mueve el dinero. Lo
+ * que se corte entre las dos lo termina la pasada del reloj (`cuadrarReservas`).
+ */
+export const operacionDeFlete = (acuerdoId: string) => `${PREFIJO_FLETE}${acuerdoId}`;
+
+/** Aparta la comisión del acuerdo, una sola vez. `ok: false` = no le alcanza, y cuánto le falta. */
+export async function apartarComision(
+  db: D1Database,
+  a: FilaAcuerdo,
+): Promise<{ ok: boolean; monto: number; falta: number }> {
+  const r = await reservarComisionViaje(db, {
+    servicio: SERVICIO_FINANCIERO,
+    pais: a.pais,
+    ciudad: a.zona_id,
+    moneda: a.moneda,
+    operacionId: operacionDeFlete(a.id),
+    conductorId: a.conductor_id,
+    valor: a.precio,
+  });
+  if (r.ok) {
+    const { monto } = await reservaDeViaje(db, operacionDeFlete(a.id), a.conductor_id);
+    return { ok: true, monto, falta: 0 };
+  }
+  const { falta } = await alcanzaParaComision(db, {
+    conductorId: a.conductor_id,
+    pais: a.pais,
+    moneda: a.moneda,
+    monto: r.monto,
+  });
+  return { ok: false, monto: r.monto, falta };
 }
 
-const refComision = (acuerdoId: string) => `camiones:${acuerdoId}`;
+/**
+ * Con el flete ya contratado, su comisión tiene que seguir apartada: otra petición del mismo acuerdo pudo
+ * devolverla mientras se firmaba (como en los viajes). Si ya no alcanza, el flete sigue y el equipo lo ve.
+ */
+export async function asegurarApartada(db: D1Database, a: FilaAcuerdo): Promise<void> {
+  if ((await reservaDeViaje(db, operacionDeFlete(a.id), a.conductor_id)).apartada) return;
+  if ((await apartarComision(db, a)).ok) return;
+  await guardarError(
+    db,
+    'POST',
+    '/camiones · comision-al-aceptar',
+    new Error(`El flete ${a.id} quedó sin su comisión apartada`),
+    a.conductor_id,
+  );
+}
+
+/** Lo apartado de ese flete vuelve al saldo del conductor. Repetir no devuelve dos veces. */
+export async function liberarComision(
+  db: D1Database,
+  a: Pick<FilaAcuerdo, 'id' | 'conductor_id'>,
+  motivo: string,
+): Promise<number> {
+  return devolverReservaViaje(db, operacionDeFlete(a.id), a.conductor_id, motivo);
+}
+
+/** Lo mismo, después de un cambio que ya quedó escrito: si la base falla, lo termina la pasada. */
+export const liberarSinTumbar = (
+  db: D1Database,
+  a: Pick<FilaAcuerdo, 'id' | 'conductor_id'>,
+  motivo: string,
+) =>
+  liberarComision(db, a, motivo).catch((e: unknown) =>
+    console.error('camiones: devolver la comisión apartada', a.id, String(e)),
+  );
 
 /**
- * El equipo resolvió que esa comisión no se cobra (la entrega no ocurrió, por ejemplo). Solo si no se ha
- * cobrado: devolver una ya cobrada es cosa de la billetera, no de aquí. Se mira también el libro, porque
- * el cobro pudo salir y la marca del acuerdo quedarse atrás. La auditoría y la marca van juntas y con la
+ * El equipo resolvió que esa comisión no se cobra (la entrega no ocurrió, por ejemplo): lo apartado vuelve
+ * al conductor. Una ya cobrada no se devuelve desde aquí. La auditoría y la marca van juntas y con la
  * misma condición: o quedan las dos o ninguna. Un segundo toque no anota nada.
  */
 export async function anularComision(
@@ -319,37 +361,38 @@ export async function anularComision(
   motivo: string,
 ): Promise<void> {
   const sePuede = `a.id = ?1 AND a.estado = 'aceptado' AND a.comision_estado != 'cobrada'
-    AND a.comision_anulada_en IS NULL AND (a.paso IN ('entregado', 'pagado') OR ${SQL_FLETE_EN_REVISION})
-    AND NOT EXISTS (SELECT 1 FROM libro l WHERE l.referencia = ?2)`;
-  const ref = `comision_conductor:${SERVICIO_FINANCIERO}:${refComision(a.id)}:prepago`;
+    AND a.comision_anulada_en IS NULL AND (a.paso IN ('entregado', 'pagado') OR ${SQL_FLETE_EN_REVISION})`;
   const [, r] = await db.batch([
     db
       .prepare(
         `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json)
-         SELECT ?3, 'camiones.sin-comision', 'camiones_acuerdo:' || a.id,
-                json_object('comisionEstado', a.comision_estado, 'comisionPrevista', a.comision_prevista), ?4
+         SELECT ?2, 'camiones.sin-comision', 'camiones_acuerdo:' || a.id,
+                json_object('comisionEstado', CASE WHEN a.comision_prevista > 0 THEN 'apartada' ELSE 'sin_cobro' END,
+                            'comisionPrevista', a.comision_prevista), ?3
            FROM camiones_acuerdos a WHERE ${sePuede}`,
       )
-      .bind(a.id, ref, actorId, JSON.stringify({ comisionEstado: 'sin_cobro', motivo })),
+      .bind(a.id, actorId, JSON.stringify({ comisionEstado: 'sin_cobro', motivo })),
     db
       .prepare(
-        `UPDATE camiones_acuerdos AS a SET comision_estado = 'sin_cobro', comision_cobrada = 0,
-                comision_anulada_en = datetime('now'), actualizado_en = datetime('now')
+        `UPDATE camiones_acuerdos AS a SET comision_anulada_en = datetime('now'), actualizado_en = datetime('now')
           WHERE ${sePuede}`,
       )
-      .bind(a.id, ref),
+      .bind(a.id),
   ]);
-  if (Number(r?.meta.changes ?? 0) > 0 || (await comisionAnulada(db, a.id))) return;
-  if (a.estado !== 'aceptado') throw new ErrorDatos('Ese flete ya no está activo.', undefined, 409);
-  const cobrada = await db
+  const f = await db
     .prepare(
-      `SELECT 1 FROM camiones_acuerdos WHERE id = ?1 AND comision_estado = 'cobrada'
-       UNION ALL SELECT 1 FROM libro WHERE referencia = ?2 LIMIT 1`,
+      'SELECT estado, comision_estado, comision_anulada_en FROM camiones_acuerdos WHERE id = ?',
     )
-    .bind(a.id, ref)
-    .first();
+    .bind(a.id)
+    .first<Pick<FilaAcuerdo, 'estado' | 'comision_estado' | 'comision_anulada_en'>>();
+  if (Number(r?.meta.changes ?? 0) > 0 || f?.comision_anulada_en) {
+    await liberarSinTumbar(db, a, 'camion_sin_comision');
+    return;
+  }
+  if (f?.estado !== 'aceptado')
+    throw new ErrorDatos('Ese flete ya no está activo.', undefined, 409);
   throw new ErrorDatos(
-    cobrada
+    f.comision_estado === 'cobrada'
       ? 'La comisión de ese flete ya se cobró. Desde aquí no se devuelve.'
       : 'Ese flete todavía no se entregó ni está en revisión.',
     undefined,
@@ -358,101 +401,115 @@ export async function anularComision(
 }
 
 /**
- * Cobra la comisión del acuerdo, UNA sola vez (la pieza de comisiones la reconoce por su referencia).
- * Si el saldo no alcanza queda «pendiente»: el flete sigue su curso y el cliente no se entera. Si la
- * política desapareció con el flete en curso también queda pendiente, y se entera el equipo: nunca cero
- * en silencio.
+ * Cobra lo apartado, UNA sola vez, si el flete ya se entregó y no está en revisión del equipo (en disputa
+ * o con un problema abierto) ni anulado. Primero se queda con la marca y después mueve el dinero;
+ * `comision_cobrada` solo se escribe con el dinero ya movido. Repetir no cobra dos veces.
  */
-export async function cobrarComision(env: Env, db: D1Database, a: FilaAcuerdo) {
-  if (a.comision_estado === 'cobrada')
-    return { estado: 'cobrada' as const, monto: a.comision_cobrada };
-  // Se mira en la base, no en `a`: el equipo pudo resolver no cobrarla después de que se leyó.
-  if (await comisionAnulada(db, a.id)) return { estado: 'sin_cobro' as const, monto: 0 };
-  // La de hoy, que es la que se cobra: sus días sin cobro pudieron terminar desde que propuso.
-  const monto = await comisionDe(db, {
-    conductorId: a.conductor_id,
-    pais: a.pais,
-    zonaId: a.zona_id,
-    moneda: a.moneda,
-    precio: a.precio,
-  });
-  if (monto === null) {
-    await dejarComisionPendiente(db, a.id);
-    await avisarSinComision(env, db, a.zona_id);
-    return { estado: 'sin_politica' as const, monto: 0 };
+export async function cobrarComision(db: D1Database, acuerdoId: string): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE camiones_acuerdos AS a SET comision_estado = 'cobrada', actualizado_en = datetime('now')
+        WHERE a.id = ? AND a.estado = 'aceptado' AND a.paso IN ('entregado', 'pagado')
+          AND a.comision_prevista > 0 AND a.comision_estado != 'cobrada' AND a.comision_anulada_en IS NULL
+          AND NOT ${SQL_FLETE_EN_REVISION}`,
+    )
+    .bind(acuerdoId)
+    .run();
+  const a = await db
+    .prepare(
+      "SELECT * FROM camiones_acuerdos WHERE id = ? AND comision_estado = 'cobrada' AND comision_cobrada = 0",
+    )
+    .bind(acuerdoId)
+    .first<FilaAcuerdo>();
+  if (!a) return;
+  const op = operacionDeFlete(a.id);
+  const v = await reservaDeViaje(db, op, a.conductor_id);
+  // Sin nada apartado (no debería pasar): se aparta ahora. Si ya se cobró, solo faltaba la marca.
+  if (!v.apartada && !(await apartarComision(db, a)).ok) {
+    await db
+      .prepare(
+        "UPDATE camiones_acuerdos SET comision_estado = 'sin_cobro' WHERE id = ? AND comision_cobrada = 0",
+      )
+      .bind(a.id)
+      .run();
+    throw new Error(
+      `El flete ${a.id} se entregó sin su comisión apartada (${a.comision_prevista})`,
+    );
   }
-  await prepararComision(db, {
-    conductorId: a.conductor_id,
-    pais: a.pais,
-    moneda: a.moneda,
-    monto,
-  }).catch((e: unknown) => console.error('camiones: preparar comisión', String(e)));
-  const r = await cobrarComisionConductor(db, {
-    servicio: SERVICIO_FINANCIERO,
-    pais: a.pais,
-    ciudad: a.zona_id,
-    moneda: a.moneda,
-    conductorId: a.conductor_id,
-    operacionRef: refComision(a.id),
-    valor: a.precio,
-  });
-  const estado = r.cobrado
-    ? 'cobrada'
-    : r.motivo === 'saldo_insuficiente'
-      ? 'pendiente'
-      : 'sin_cobro';
+  const monto = (await cobrarReservaViaje(db, op, a.conductor_id)) || a.comision_prevista;
   await db
-    .prepare(
-      // Lo cobrado, cobrado queda dicho aunque el equipo la haya anulado en ese mismo instante; lo no
-      // cobrado nunca le quita la marca de anulada.
-      `UPDATE camiones_acuerdos SET comision_estado = ?1, comision_cobrada = ?2, comision_anulada_en = NULL,
-              actualizado_en = datetime('now')
-        WHERE id = ?3 AND (?1 = 'cobrada' OR comision_anulada_en IS NULL)`,
-    )
-    .bind(estado, r.cobrado ? r.monto : 0, a.id)
-    .run();
-  return { estado, monto: r.cobrado ? r.monto : 0 };
-}
-
-/**
- * El cobro falló al entregar (la base ocupada, por ejemplo): queda «pendiente», así se cobra antes de
- * su próximo acuerdo y no se pierde.
- */
-export async function dejarComisionPendiente(db: D1Database, acuerdoId: string) {
-  await db
-    .prepare(
-      `UPDATE camiones_acuerdos SET comision_estado = 'pendiente', actualizado_en = datetime('now')
-        WHERE id = ? AND comision_estado != 'cobrada' AND comision_anulada_en IS NULL`,
-    )
-    .bind(acuerdoId)
+    .prepare('UPDATE camiones_acuerdos SET comision_cobrada = ? WHERE id = ?')
+    .bind(monto, a.id)
     .run();
 }
 
-/**
- * ¿El flete está en revisión del equipo (en disputa o con un problema abierto)? Mientras lo esté, su
- * comisión no se cobra: espera a que el equipo resuelva (decisión de Gerencia, 26 dic 2026).
- */
-export async function enRevision(db: D1Database, acuerdoId: string): Promise<boolean> {
-  const f = await db
-    .prepare(`SELECT 1 AS si FROM camiones_acuerdos a WHERE a.id = ? AND ${SQL_FLETE_EN_REVISION}`)
-    .bind(acuerdoId)
-    .first<{ si: number }>();
-  return Boolean(f);
+/** Lo mismo, sin tumbar lo que ya quedó hecho (entregar, resolver): si falla, lo termina la pasada. */
+export const cobrarSinTumbar = (db: D1Database, acuerdoId: string) =>
+  cobrarComision(db, acuerdoId).catch((e: unknown) =>
+    console.error('camiones: cobrar la comisión', acuerdoId, String(e)),
+  );
+
+/** Cómo está la comisión de un acuerdo, para Driver y el panel. «Cobrada» solo con el dinero ya movido. */
+export function estadoDeComision(
+  a: Pick<FilaAcuerdo, 'estado' | 'comision_cobrada' | 'comision_prevista' | 'comision_anulada_en'>,
+): 'sin_cobro' | 'apartada' | 'cobrada' {
+  if (a.comision_cobrada > 0) return 'cobrada';
+  return a.estado === 'aceptado' && a.comision_prevista > 0 && !a.comision_anulada_en
+    ? 'apartada'
+    : 'sin_cobro';
 }
 
+/** Minutos que se le dan a una petición en curso antes de dar por cortado lo que dejó a medias. */
+const MINUTOS_A_MEDIAS = 10;
+const LOTE_RESERVAS = 50;
+
 /**
- * Los acuerdos del conductor con la comisión sin cobrar (no le alcanzó el saldo o el cobro falló). Los
- * que están en revisión del equipo no entran: esperan.
+ * La pasada: nada queda apartado para siempre. Cobra lo entregado que no se terminó de cobrar y devuelve lo
+ * apartado de un acuerdo que no se firmó, se canceló o el equipo dejó sin comisión. Sin nada que hacer,
+ * dos lecturas por índice. Lo que no se pueda cuadrar queda en el registro de errores del equipo.
  */
-export async function comisionesPendientes(db: D1Database, conductorId: string) {
-  const { results } = await db
-    .prepare(
-      `SELECT a.*, '' AS cliente, '' AS conductor FROM camiones_acuerdos a
-        WHERE a.conductor_id = ? AND a.comision_estado = 'pendiente' AND a.comision_anulada_en IS NULL
-          AND NOT ${SQL_FLETE_EN_REVISION}
-        ORDER BY a.entregado_en LIMIT 10`,
-    )
-    .bind(conductorId)
-    .all<FilaAcuerdo>();
-  return results;
+export async function cuadrarReservas(db: D1Database): Promise<number> {
+  const espera = `-${MINUTOS_A_MEDIAS} minutes`;
+  const [porCobrar, porDevolver] = await Promise.all([
+    db
+      .prepare(
+        `SELECT a.id FROM camiones_acuerdos a
+          WHERE a.estado = 'aceptado' AND a.paso IN ('entregado', 'pagado') AND a.comision_prevista > 0
+            AND a.comision_cobrada = 0 AND a.comision_anulada_en IS NULL AND NOT ${SQL_FLETE_EN_REVISION}
+            AND a.actualizado_en < datetime('now', ?) ORDER BY a.entregado_en LIMIT ${LOTE_RESERVAS}`,
+      )
+      .bind(espera)
+      .all<{ id: string }>(),
+    // Por el índice único de la referencia: solo las reservas de fletes, nunca el libro entero.
+    db
+      .prepare(
+        `SELECT a.id, a.conductor_id FROM (
+           SELECT substr(l.referencia, 16, instr(substr(l.referencia, 16), ':') - 1) AS id, l.cuenta_id
+             FROM libro l
+            WHERE l.referencia >= 'reserva_camion:' AND l.referencia < 'reserva_camion;'
+              AND l.bolsillo = 'reservado'
+            GROUP BY 1, 2
+           HAVING SUM(l.monto) > 0 AND MAX(l.creado_en) < datetime('now', ?)) r
+         JOIN camiones_acuerdos a ON a.id = r.id AND a.conductor_id = r.cuenta_id
+        WHERE a.estado != 'aceptado' OR a.comision_anulada_en IS NOT NULL LIMIT ${LOTE_RESERVAS}`,
+      )
+      .bind(espera)
+      .all<{ id: string; conductor_id: string }>(),
+  ]);
+  let n = 0;
+  const intentar = async (id: string, hacer: () => Promise<unknown>) => {
+    try {
+      await hacer();
+      n++;
+    } catch (e) {
+      console.error('camiones: cuadrar la comisión', id, String(e));
+      await guardarError(db, 'POST', '/camiones · comision-de-flete', e, null).catch((x: unknown) =>
+        console.error('camiones: no se pudo guardar el error', id, String(x)),
+      );
+    }
+  };
+  for (const a of porCobrar.results) await intentar(a.id, () => cobrarComision(db, a.id));
+  for (const a of porDevolver.results)
+    await intentar(a.id, () => liberarComision(db, a, 'camion_reparada'));
+  return n;
 }

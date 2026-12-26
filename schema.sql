@@ -9411,13 +9411,15 @@ CREATE TABLE IF NOT EXISTS camiones_acuerdos (
   pago_avisado_en TEXT,
   pagado_en TEXT,
   foto_recogida TEXT NOT NULL DEFAULT '',
-  -- La comisión de Divoox prevista al proponer y la cobrada al entregar (0 = todavía no se cobró).
+  -- C-CAMIONES-RESERVA-COMISION. La comisión: la prevista al proponer, la apartada desde que se acepta (la misma
+  -- columna) y la cobrada al entregar (0 = el dinero todavía no se movió). «cobrada» = ya nadie la anula.
   comision_prevista INTEGER NOT NULL DEFAULT 0,
   comision_cobrada INTEGER NOT NULL DEFAULT 0,
-  comision_estado TEXT NOT NULL DEFAULT 'sin_cobro' CHECK (comision_estado IN
-    ('sin_cobro', 'cobrada', 'pendiente')),
-  -- El equipo resolvió no cobrar la comisión de este flete: queda en «sin_cobro» para siempre.
+  comision_estado TEXT NOT NULL DEFAULT 'sin_cobro' CHECK (comision_estado IN ('sin_cobro', 'cobrada')),
+  -- El equipo resolvió no cobrar la comisión de este flete: queda en «sin_cobro» y lo apartado vuelve.
   comision_anulada_en TEXT,
+  -- 1 = el cliente aceptó desde fuera de Venezuela (por su red): su aviso de pago dice que puede un familiar.
+  cliente_fuera INTEGER NOT NULL DEFAULT 0 CHECK (cliente_fuera IN (0, 1)),
   cancelado_por TEXT CHECK (cancelado_por IS NULL OR cancelado_por IN ('cliente', 'conductor', 'equipo')),
   cancelado_motivo TEXT NOT NULL DEFAULT '',
   cancelado_en TEXT,
@@ -9429,6 +9431,7 @@ CREATE TABLE IF NOT EXISTS camiones_acuerdos (
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS camiones_acuerdos_atrasados ON camiones_acuerdos(dia) WHERE estado = 'aceptado' AND paso = 'contratado' AND atraso_avisado_en IS NULL;
+CREATE INDEX IF NOT EXISTS camiones_acuerdos_por_cobrar ON camiones_acuerdos(entregado_en) WHERE estado = 'aceptado' AND comision_prevista > 0 AND comision_cobrada = 0 AND comision_anulada_en IS NULL;
 CREATE INDEX IF NOT EXISTS camiones_acuerdos_carga ON camiones_acuerdos(carga_id, estado);
 CREATE INDEX IF NOT EXISTS camiones_acuerdos_cliente ON camiones_acuerdos(cliente_id, estado);
 CREATE INDEX IF NOT EXISTS camiones_acuerdos_conductor ON camiones_acuerdos(conductor_id, estado);

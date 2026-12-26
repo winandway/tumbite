@@ -46,6 +46,7 @@ import {
   camionPorId,
   camionesDeLaZona,
   camionesPorIds,
+  desdeFuera,
   exigirAbierto,
   idiomaDe,
   leerConfig,
@@ -62,9 +63,10 @@ import {
   bloquearEnHilo,
   cargaPorId,
   escribirEnHilo,
-  alcanzaParaComision,
-  comisionComprometida,
+  apartarComision,
+  asegurarApartada,
   exigirComision,
+  liberarSinTumbar,
   exigirSinCelular,
   hayHilo,
   leerHilo,
@@ -105,6 +107,8 @@ camionesCliente.get('/camiones/ciudades', async (c) => {
   const idioma = idiomaDe(c);
   sinCache(c);
   return c.json({
+    // La pantalla de publicar lo usa para decir, antes de publicar, que puede pagar un familiar.
+    desdeFuera: desdeFuera(c),
     ciudades: abiertas.map((zona) => ({
       ...zona,
       estado: estadoDeCiudad(zona, idioma).nombre,
@@ -981,29 +985,30 @@ async function exigirQuePuedaTrabajar(db: D1Database, a: FilaAcuerdo) {
 }
 
 /**
- * El saldo del conductor tiene que cubrir la comisión de todos sus fletes contratados y la de este (pudo
- * firmar otro mientras el cliente lo pensaba). Al cliente no se le habla de comisiones; al conductor le
- * llega cuánto le falta.
+ * Aparta la comisión del saldo del conductor ANTES de contratar: si no le alcanza, no se firma. Al cliente
+ * no se le habla de comisiones; al conductor le llega cuánto le falta y que recargue.
  */
-async function exigirSaldoDelConductor(env: Env, db: D1Database, a: FilaAcuerdo) {
-  const quien = { conductorId: a.conductor_id, pais: a.pais, moneda: a.moneda };
-  const comision = await exigirComision(env, db, { ...quien, zonaId: a.zona_id, precio: a.precio });
-  const saldo = await alcanzaParaComision(db, {
-    ...quien,
-    monto: comision + (await comisionComprometida(db, quien)),
+async function apartarOAvisar(env: Env, db: D1Database, a: FilaAcuerdo): Promise<number> {
+  await exigirComision(env, db, {
+    conductorId: a.conductor_id,
+    pais: a.pais,
+    moneda: a.moneda,
+    zonaId: a.zona_id,
+    precio: a.precio,
   });
-  if (comision === 0 || saldo.alcanza) return;
+  const saldo = await apartarComision(db, a);
+  if (saldo.ok) return saldo.monto;
   await avisarA(
     env,
     db,
     { id: a.conductor_id, app: 'repartidor' },
     {
       titulo: 'El cliente quiere aceptar tu acuerdo',
-      cuerpo: `Te faltan ${formatearMonto(saldo.falta, a.moneda, 'es')} de saldo para la comisión de tus fletes. Recarga y avísale por el chat.`,
+      cuerpo: `Te faltan ${formatearMonto(saldo.falta, a.moneda, 'es')} de saldo para la comisión de este flete. Recarga y avísale por el chat.`,
     },
     {
       titulo: 'The customer wants to accept your deal',
-      cuerpo: `You need ${formatearMonto(saldo.falta, a.moneda, 'en')} more in your balance for the commission on your hauls. Top up and let them know in the chat.`,
+      cuerpo: `You need ${formatearMonto(saldo.falta, a.moneda, 'en')} more in your balance for the commission on this haul. Top up and let them know in the chat.`,
     },
     { tipo: 'camiones_saldo', cargaId: a.carga_id, acuerdoId: a.id },
   );
@@ -1053,24 +1058,35 @@ camionesCliente.post('/camiones/acuerdos/:id/aceptar', async (c) => {
       409,
     );
   await exigirQuePuedaTrabajar(db, a);
-  await exigirSaldoDelConductor(c.env, db, a);
+  const apartado = await apartarOAvisar(c.env, db, a);
   let aceptado = false;
   try {
     const r = await db
       .prepare(
         `UPDATE camiones_acuerdos SET estado = 'aceptado', paso = 'contratado', aceptado_en = datetime('now'),
-                actualizado_en = datetime('now')
+                comision_prevista = ?, cliente_fuera = ?, actualizado_en = datetime('now')
           WHERE id = ? AND estado = 'propuesto'
             AND EXISTS (SELECT 1 FROM camiones_cargas g WHERE g.id = camiones_acuerdos.carga_id AND g.estado = 'abierta')`,
       )
-      .bind(a.id)
+      .bind(apartado, desdeFuera(c) ? 1 : 0, a.id)
       .run();
     aceptado = Number(r.meta.changes) > 0;
   } catch (e) {
     // El índice único: esa carga ya tiene otro acuerdo aceptado.
     console.error('camiones: aceptar acuerdo', String(e));
   }
-  if (!aceptado) throw new ErrorDatos('Esa carga ya tiene un camión contratado.', undefined, 409);
+  if (!aceptado) {
+    // Dos toques a la vez en el MISMO acuerdo: el otro lo contrató y la comisión apartada es la suya.
+    const ya = await acuerdoPorId(db, a.id);
+    if (ya?.estado === 'aceptado')
+      return c.json({ acuerdo: acuerdoPublico(ya, idiomaDe(c), 'cliente', cfg) });
+    await liberarSinTumbar(db, a, 'camion_no_aceptado');
+    throw new ErrorDatos('Esa carga ya tiene un camión contratado.', undefined, 409);
+  }
+  if (apartado > 0)
+    await asegurarApartada(db, a).catch((e: unknown) =>
+      console.error('camiones: comprobar la comisión apartada', a.id, String(e)),
+    );
   await db.batch([
     db
       .prepare(
@@ -1196,21 +1212,25 @@ const SQL_CANCELABLE = {
  * respuestas: el cliente no empieza de cero. Con la carga ya recogida solo lo cancela el equipo, y la
  * carga queda cerrada (ya está en un camión). Entregado o pagado, no lo cancela nadie. La condición va
  * en la misma sentencia que escribe: si el flete avanzó mientras tanto, no se cancela.
- * Devuelve `false` si ya estaba cancelado (un segundo toque no avisa otra vez).
+ * Devuelve `false` si ya estaba cancelado (un segundo toque no avisa otra vez). La comisión apartada vuelve
+ * al conductor. `soloSinRecoger`: el cierre automático, que nunca toca una carga ya recogida.
  */
 export async function cancelarAcuerdo(
   db: D1Database,
   a: FilaAcuerdo,
   quien: 'cliente' | 'conductor' | 'equipo',
   motivo: string,
+  o: { soloSinRecoger?: boolean } = {},
 ): Promise<boolean> {
   if (a.estado === 'cancelado' || a.estado === 'retirado') return false;
+  const sePuede =
+    quien === 'equipo' && !o.soloSinRecoger ? SQL_CANCELABLE.equipo : SQL_CANCELABLE.personas;
   const [r] = await db.batch([
     db
       .prepare(
         `UPDATE camiones_acuerdos SET estado = 'cancelado', cancelado_por = ?, cancelado_motivo = ?,
                 cancelado_en = datetime('now'), actualizado_en = datetime('now')
-          WHERE id = ? AND ${quien === 'equipo' ? SQL_CANCELABLE.equipo : SQL_CANCELABLE.personas}`,
+          WHERE id = ? AND ${sePuede}`,
       )
       .bind(quien, motivo, a.id),
     // La carga sigue a su acuerdo cancelado, y solo si no hay otro camión contratado en ella.
@@ -1226,6 +1246,8 @@ export async function cancelarAcuerdo(
       .bind(a.carga_id, a.id),
   ]);
   if (Number(r?.meta.changes ?? 0) === 0) throw noSeCancela(await acuerdoPorId(db, a.id));
+  // El flete no se hace: lo apartado vuelve al conductor.
+  await liberarSinTumbar(db, a, 'camion_cancelado');
   return true;
 }
 
@@ -1423,6 +1445,7 @@ camionesCliente.get('/camiones/contratos/vivo', async (c) => {
       // Los datos de pago aparecen al entregar; antes no hay nada que pagar por aquí.
       pagoMovil: entregado ? await pagoMovilDe(db, a.conductor_id) : null,
       calificado: a.estrellas_cliente != null,
+      desdeFuera: desdeFuera(c),
     });
   }
   sinCache(c);

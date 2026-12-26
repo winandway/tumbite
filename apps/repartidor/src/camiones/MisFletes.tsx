@@ -243,23 +243,6 @@ function TarjetaFlete({
           estiloMonto={[LETRA.secundario, { color: COLOR.texto }]}
         />
       ) : null}
-      {a.comisionEstado === 'pendiente' ? (
-        <View style={{ gap: 8 }} testID="camiones-comision-pendiente">
-          <FilaMonto
-            etiqueta={t.comisionPendiente}
-            monto={formatearMonto(a.comision, a.moneda, idioma)}
-            estiloEtiqueta={[LETRA.cuerpoFuerte, { color: COLOR.error }]}
-            estiloMonto={[LETRA.cuerpoFuerte, { color: COLOR.error }]}
-          />
-          <Text style={LETRA.secundario}>{t.comisionPendienteTexto}</Text>
-          <BotonDriver
-            variante="negro"
-            texto={t.recargar}
-            alTocar={alRecargar}
-            testID="camiones-recargar-pendiente"
-          />
-        </View>
-      ) : null}
       {sinSaldo && a.estado === 'propuesto' ? (
         <View style={{ gap: 8 }} testID="camiones-saldo-corto">
           <Text style={LETRA.secundario}>{t.saldoCorto(a.cliente)}</Text>

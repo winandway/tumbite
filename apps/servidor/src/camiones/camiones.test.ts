@@ -26,6 +26,7 @@ import { olvidarCatalogos } from '../rutas/servicios';
 import { olvidarQuienLoTome } from '../servicioSinOferta';
 import { cancelarAcuerdo } from './cliente';
 import { abiertoEn, acuerdoPorId, exigirAbierto } from './comun';
+import { pasadaCamiones } from './pasada';
 
 /**
  * C-CAMIONES-CLASIFICADOS (26 dic 2026, orden de Richard por Gerencia) — Venezuela, visible desde
@@ -738,7 +739,7 @@ describe('C-CAMIONES-CLASIFICADOS (g): se califican los dos, a ciegas', () => {
 });
 
 describe('C-CAMIONES-CLASIFICADOS (h): la comisión sale del saldo prepago del conductor', () => {
-  it('se cobra una sola vez, al entregar: 15 % en la ciudad', async () => {
+  it('se aparta al aceptar y se cobra una sola vez, al entregar: 15 % en la ciudad', async () => {
     const s = await escena();
     await s.encender();
     await s.comision(1500);
@@ -747,8 +748,12 @@ describe('C-CAMIONES-CLASIFICADOS (h): la comisión sale del saldo prepago del c
     const { acuerdo } = await contratar(s, ana, 4_000);
     await paso(ana, acuerdo, 'recogida');
     await paso(ana, acuerdo, 'en-viaje');
-    // Hasta entregar no se cobra nada.
-    expect(await s.saldo(ana.id)).toBe(inicial);
+    // Hasta entregar está apartada, sin cobrar.
+    expect(await s.saldo(ana.id)).toBe(inicial - 600);
+    expect((await s.equipo('GET', '/datos/admin/camiones')).datos.acuerdos[0]).toMatchObject({
+      comisionCobrada: 0,
+      comisionEstado: 'apartada',
+    });
     const entregado = await paso(ana, acuerdo, 'entregado');
     expect(entregado.datos.acuerdo).toMatchObject({
       precio: 4_000,
@@ -816,45 +821,27 @@ describe('C-CAMIONES-CLASIFICADOS (h): la comisión sale del saldo prepago del c
     ).toBe(200);
   });
 
-  it('si al entregar ya no le alcanza, queda pendiente: el cliente termina su flete y el conductor no contrata otro hasta recargar', async () => {
+  it('con saldo para la comisión de un solo flete no se firma el segundo; al recargar, sí', async () => {
     const s = await escena();
     await s.encender();
     await s.comision(1500);
     const ana = await s.camionero('Ana Camionera', 2_000);
+    // Sin crédito en su ciudad: su saldo es todo lo que tiene.
+    await s.m.DB.prepare('INSERT INTO credito_conductor_ciudad (zona_id, limite) VALUES (?, 0)')
+      .bind(CCS.id)
+      .run();
     const inicial = await s.saldo(ana.id);
-    // Dos fletes a la vez, cada uno con 1.200 de comisión: el saldo cubre uno solo.
+    // Cada uno lleva 1.200 de comisión: el saldo cubre uno solo.
     const uno = await contratar(s, ana, 8_000);
-    const dos = await contratar(s, ana, 8_000);
-    for (const p of ['recogida', 'en-viaje', 'entregado']) await paso(ana, uno.acuerdo, p);
     expect(await s.saldo(ana.id)).toBe(inicial - 1_200);
-    for (const p of ['recogida', 'en-viaje']) await paso(ana, dos.acuerdo, p);
-    const entregado = await paso(ana, dos.acuerdo, 'entregado');
-    expect(entregado.estado).toBe(200);
-    expect(entregado.datos.acuerdo).toMatchObject({
-      paso: 'entregado',
-      comisionEstado: 'pendiente',
-    });
+    const dos = await proponer(s, ana, 8_000);
+    expect(dos.estado).toBe(409);
+    expect(JSON.stringify(dos.datos)).toContain('Your balance doesn’t cover the commission');
+    // El primero termina y cobra lo suyo, sin deudas; con más saldo contrata el otro.
+    for (const p of ['recogida', 'en-viaje', 'entregado', 'pago-recibido'])
+      expect((await paso(ana, uno.acuerdo, p)).estado).toBe(200);
     expect(await s.saldo(ana.id)).toBe(inicial - 1_200);
-    // El cliente no queda colgado: paga y el flete se cierra.
-    expect((await s.yo('POST', `/datos/camiones/acuerdos/${dos.acuerdo}/pague`)).estado).toBe(200);
-    expect((await paso(ana, dos.acuerdo, 'pago-recibido')).datos.acuerdo.paso).toBe('pagado');
-    // Con la comisión pendiente no manda otra tarjeta de acuerdo.
-    const carga = await s.publicar();
-    await ana.yo('PUT', `/datos/conductor/camiones/cargas/${carga}/respuesta`, { precio: 1_000 });
-    const tarjeta = {
-      queLleva: CARGA.queLleva,
-      recoger: CARGA.recoger,
-      entregar: CARGA.entregar,
-      dia: MANANA,
-      precio: 1_000,
-    };
-    const frenado = await ana.yo(
-      'POST',
-      `/datos/conductor/camiones/cargas/${carga}/acuerdo`,
-      tarjeta,
-    );
-    expect(frenado.estado).toBe(409);
-    expect(JSON.stringify(frenado.datos)).toContain('You have a pending fee');
+    expect((await proponer(s, ana, 1_000)).estado).toBe(201);
   });
 });
 
@@ -1152,15 +1139,15 @@ describe('C-CAMIONES-CLASIFICADOS (l): la comisión prevista es la misma que se 
         "INSERT INTO flota_socio (usuario_id, socio_id) VALUES (?, 'socio-camiones')",
       ).bind(ana.id),
     ]);
-    const { acuerdo } = await contratar(s, ana, 4_000);
     const inicial = await s.saldo(ana.id);
+    const { acuerdo } = await contratar(s, ana, 4_000);
     for (const p of ['recogida', 'en-viaje', 'entregado']) await paso(ana, acuerdo, p);
     const fila = await filaDe(s, acuerdo);
     expect(fila).toMatchObject({ comision_prevista: 600, comision_cobrada: 600 });
     expect(await s.saldo(ana.id)).toBe(inicial - 600);
   });
 
-  it('si el cobro falla al entregar queda pendiente y se cobra antes del próximo acuerdo', async () => {
+  it('si el cobro falla al entregar sigue apartada, no frena su próximo acuerdo y la pasada la cobra', async () => {
     const s = await escena();
     await s.encender();
     await s.comision(1500);
@@ -1170,7 +1157,7 @@ describe('C-CAMIONES-CLASIFICADOS (l): la comisión prevista es la misma que se 
     for (const p of ['recogida', 'en-viaje']) await paso(ana, acuerdo, p);
     // El libro no contesta justo en ese momento.
     await s.m.DB.prepare(
-      `CREATE TRIGGER libro_caido BEFORE INSERT ON libro WHEN NEW.concepto LIKE 'comision_conductor%'
+      `CREATE TRIGGER libro_caido BEFORE INSERT ON libro WHEN NEW.concepto = 'comision_viaje'
          BEGIN SELECT RAISE(ABORT, 'base ocupada'); END`,
     ).run();
     const callado = vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -1179,11 +1166,15 @@ describe('C-CAMIONES-CLASIFICADOS (l): la comisión prevista es la misma que se 
     callado.mockRestore();
     // El cliente no se entera: su flete quedó entregado.
     expect(r.estado).toBe(200);
-    expect(r.datos.acuerdo).toMatchObject({ paso: 'entregado', comisionEstado: 'pendiente' });
-    expect(await s.saldo(ana.id)).toBe(inicial);
+    expect(r.datos.acuerdo).toMatchObject({ paso: 'entregado', comisionEstado: 'apartada' });
+    expect(await s.saldo(ana.id)).toBe(inicial - 600);
     await s.m.DB.prepare('DROP TRIGGER libro_caido').run();
     const otro = await proponer(s, ana, 1_000);
     expect(otro.estado).toBe(201);
+    await s.m.DB.prepare(
+      "UPDATE camiones_acuerdos SET actualizado_en = datetime('now', '-30 minutes')",
+    ).run();
+    await pasadaCamiones({} as Env, s.m.DB);
     expect(await filaDe(s, acuerdo)).toMatchObject({
       comision_estado: 'cobrada',
       comision_cobrada: 600,

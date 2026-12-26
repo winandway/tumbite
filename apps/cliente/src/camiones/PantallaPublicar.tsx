@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import {
   type CargaPublicada,
   ErrorApi,
+  FRASE_PAGO_DESDE_FUERA,
   LARGO_LUGAR,
   LARGO_QUE_LLEVA,
   useBorrador,
@@ -82,6 +83,8 @@ export function PantallaPublicar() {
     ? { ...textos, publicarTitulo: textos.cambiarCarga, publicarBoton: textos.guardarCambios }
     : textos;
   const [ciudad, setCiudad] = useState<{ nombre: string; pais: string } | null>(null);
+  // Pide desde fuera de Venezuela: sabe antes de publicar cómo se paga.
+  const [desdeFuera, setDesdeFuera] = useState(false);
   const borrador = useBorrador<Borrador>({
     formulario: deCarga
       ? `camiones-${editando ? 'cambiar' : 'copiar'}-${deCarga}`
@@ -111,8 +114,13 @@ export function PantallaPublicar() {
     void api
       .pedir<{
         ciudades: { id: string; nombre: string; pais: string }[];
+        desdeFuera?: boolean;
       }>('GET', '/datos/camiones/ciudades')
-      .then((r) => vivo && setCiudad(r.ciudades.find((c) => c.id === zona) ?? null))
+      .then((r) => {
+        if (!vivo) return;
+        setCiudad(r.ciudades.find((c) => c.id === zona) ?? null);
+        setDesdeFuera(r.desdeFuera === true);
+      })
       .catch(() => undefined);
     if (zona)
       void api
@@ -327,6 +335,11 @@ export function PantallaPublicar() {
                 ? t.aQuienConPeso(ciudad.nombre)
                 : t.aQuien(cuantos, ciudad.nombre)}
       </Text>
+      {desdeFuera ? (
+        <Text style={LETRA.secundario} testID="camiones-pago-desde-fuera">
+          {idioma === 'es' ? FRASE_PAGO_DESDE_FUERA.es : FRASE_PAGO_DESDE_FUERA.en}
+        </Text>
+      ) : null}
     </PantallaDeCamiones>
   );
 }

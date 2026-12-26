@@ -3,9 +3,9 @@ import { CARGA, MANANA, escena } from '../pruebas/camiones';
 
 /**
  * C-CAMIONES-CLASIFICADOS (26 dic 2026, orden de Gerencia) — Venezuela. Camiones NO mueve dinero por
- * mirar: comprobar si al conductor le alcanza para la comisión (al armar el acuerdo y cuando el cliente
- * lo acepta) es una LECTURA. La pieza de crédito que pasa ganancias al saldo solo corre al cobrar la
- * comisión, cuando marca «Entregado».
+ * mirar: comprobar al armar el acuerdo si al conductor le alcanza para la comisión es una LECTURA. El
+ * dinero se mueve una vez, cuando el cliente acepta y la comisión se aparta (C-CAMIONES-RESERVA-COMISION,
+ * orden de Richard del mismo día).
  */
 const espia = vi.hoisted(() => ({ preparar: vi.fn() }));
 vi.mock('../creditoConductor', async (original) => {
@@ -20,7 +20,7 @@ vi.mock('../creditoConductor', async (original) => {
 });
 
 describe('Camiones: comprobar el saldo no mueve dinero', () => {
-  it('armar un acuerdo y aceptarlo no pasa ganancias al saldo ni crea ningún movimiento', async () => {
+  it('armar un acuerdo no pasa ganancias al saldo ni crea ningún movimiento; solo aceptarlo aparta', async () => {
     const s = await escena();
     await s.encender();
     await s.comision(1500);
@@ -43,11 +43,15 @@ describe('Camiones: comprobar el saldo no mueve dinero', () => {
       precio: 4_000,
     });
     expect(p.estado).toBe(201);
-    const r = await s.yo('POST', `/datos/camiones/acuerdos/${p.datos.acuerdo.id}/aceptar`);
-    expect(r.estado).toBe(200);
-
     expect(espia.preparar).not.toHaveBeenCalled();
     expect([await cuenta('libro'), await cuenta('movimientos')]).toEqual(antes);
     expect(await s.saldo(ana.id)).toBe(5_000);
+
+    const r = await s.yo('POST', `/datos/camiones/acuerdos/${p.datos.acuerdo.id}/aceptar`);
+    expect(r.estado).toBe(200);
+    // Las dos patas de lo apartado, y nada más.
+    expect(espia.preparar).toHaveBeenCalledTimes(1);
+    expect([await cuenta('libro'), await cuenta('movimientos')]).toEqual([antes[0]! + 2, antes[1]]);
+    expect(await s.saldo(ana.id)).toBe(4_400);
   });
 });

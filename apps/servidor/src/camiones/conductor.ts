@@ -5,6 +5,7 @@ import {
   type CargaPerdida,
   type ConfigCamiones,
   FRASE_PAGO,
+  FRASE_PAGO_DESDE_FUERA,
   LARGO_LUGAR,
   LARGO_QUE_LLEVA,
   type PasoCamion,
@@ -58,13 +59,10 @@ import {
   alcanzaParaComision,
   bloquearEnHilo,
   cargaPorId,
-  cobrarComision,
-  comisionComprometida,
+  cobrarSinTumbar,
   comisionDe,
+  estadoDeComision,
   exigirComision,
-  comisionesPendientes,
-  dejarComisionPendiente,
-  enRevision,
   escribirEnHilo,
   exigirSinCelular,
   hayHilo,
@@ -749,15 +747,11 @@ camionesConductor.post(
 /** El acuerdo como lo ve el conductor: con su ganancia y la comisión de Divoox aparte. */
 function paraConductor(a: FilaAcuerdo, idioma: 'es' | 'en', cfg: ConfigCamiones) {
   const comision =
-    a.comision_estado === 'cobrada'
-      ? a.comision_cobrada
-      : a.comision_anulada_en
-        ? 0
-        : a.comision_prevista;
+    a.comision_cobrada > 0 ? a.comision_cobrada : a.comision_anulada_en ? 0 : a.comision_prevista;
   return {
     ...acuerdoPublico(a, idioma, 'conductor', cfg),
     ...repartoDeAcuerdo(a.precio, comision),
-    comisionEstado: a.comision_estado,
+    comisionEstado: estadoDeComision(a),
     cambio: a.estado === 'cambio_pedido' ? { precio: a.cambio_precio, nota: a.cambio_nota } : null,
   };
 }
@@ -803,23 +797,11 @@ camionesConductor.post('/conductor/camiones/cargas/:id/acuerdo', async (c) => {
     throw new ErrorDatos('El adelanto no puede ser mayor que el precio.', 'adelanto', 422);
   const quien = { conductorId: u.id, pais: zona.pais, moneda: zona.moneda };
   const comision = await exigirComision(c.env, db, { ...quien, zonaId: zona.id, precio: d.precio });
-  // Una comisión que quedó sin cobrar de un flete anterior se cobra primero.
-  for (const pendiente of await comisionesPendientes(db, u.id)) {
-    if ((await cobrarComision(c.env, db, pendiente)).estado === 'pendiente')
-      throw new ErrorDatos(
-        'Tienes pendiente la comisión de un flete anterior. Recarga tu saldo y vuelve a enviar el acuerdo.',
-        undefined,
-        409,
-      );
-  }
-  // El saldo tiene que cubrir la de este y las de los fletes que ya contrató y todavía no entrega.
-  const saldo = await alcanzaParaComision(db, {
-    ...quien,
-    monto: comision + (await comisionComprometida(db, quien)),
-  });
+  // Solo se comprueba (nada se aparta todavía): lo de sus otros fletes ya salió de su saldo al firmarlos.
+  const saldo = await alcanzaParaComision(db, { ...quien, monto: comision });
   if (comision > 0 && !saldo.alcanza)
     throw new ErrorDatos(
-      `Tu saldo no alcanza para la comisión de tus fletes. Te faltan ${formatearMonto(saldo.falta, zona.moneda, 'es')}: recarga y vuelve a enviar el acuerdo.`,
+      `Tu saldo no alcanza para la comisión de este flete. Te faltan ${formatearMonto(saldo.falta, zona.moneda, 'es')}: recarga y vuelve a enviar el acuerdo.`,
       'saldo',
       409,
     );
@@ -935,12 +917,14 @@ async function avanzar(
   if (Number(r.meta.changes) > 0) {
     // eslint-disable-next-line security/detect-object-injection -- `a_` es uno de cuatro pasos fijos.
     const t = AVISO_DE_PASO[a_];
+    // Quien aceptó desde fuera de Venezuela sabe, al entregar, que puede pagar un familiar.
+    const fuera = a_ === 'entregado' && a.cliente_fuera === 1 ? FRASE_PAGO_DESDE_FUERA : null;
     await avisarA(
       c.env,
       db,
       { id: a.cliente_id, app: 'cliente' },
-      { titulo: t.es[0], cuerpo: t.es[1] },
-      { titulo: t.en[0], cuerpo: t.en[1] },
+      { titulo: t.es[0], cuerpo: fuera?.es ?? t.es[1] },
+      { titulo: t.en[0], cuerpo: fuera?.en ?? t.en[1] },
       { tipo: 'camiones_paso', cargaId: a.carga_id, acuerdoId: a.id, paso: a_ },
     );
   }
@@ -1013,8 +997,8 @@ camionesConductor.post('/conductor/camiones/acuerdos/:id/en-viaje', async (c) =>
 });
 
 /**
- * Entregado: aquí Divoox cobra su comisión del saldo prepago, una sola vez. Si no alcanza queda
- * pendiente y se cobra antes de su próximo acuerdo; el flete del cliente sigue su curso igual.
+ * Entregado: aquí se cobra la comisión que se apartó al aceptar, una sola vez. En disputa o con un problema
+ * abierto sigue apartada hasta que el equipo resuelva.
  */
 camionesConductor.post('/conductor/camiones/acuerdos/:id/entregado', async (c) => {
   const u = exigir(c, 'repartidor');
@@ -1026,16 +1010,7 @@ camionesConductor.post('/conductor/camiones/acuerdos/:id/entregado', async (c) =
     'en_viaje',
     'entregado',
   );
-  // En disputa o con un problema abierto: la comisión espera a que el equipo resuelva.
-  if (a.comision_estado !== 'cobrada' && (await enRevision(db, a.id)))
-    await dejarComisionPendiente(db, a.id);
-  else if (a.comision_estado !== 'cobrada')
-    await cobrarComision(c.env, db, a).catch(async (e: unknown) => {
-      console.error('camiones: cobrar la comisión al entregar', a.id, String(e));
-      await dejarComisionPendiente(db, a.id).catch((e2: unknown) =>
-        console.error('camiones: dejar pendiente la comisión', a.id, String(e2)),
-      );
-    });
+  await cobrarSinTumbar(db, a.id);
   const nuevo = (await acuerdoPorId(db, a.id)) ?? a;
   return c.json({ acuerdo: paraConductor(nuevo, idiomaDe(c), await leerConfig(db)) });
 });

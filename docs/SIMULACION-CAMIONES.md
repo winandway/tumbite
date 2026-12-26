@@ -24,34 +24,65 @@ commit, conectar las pantallas y verlo en un teléfono.
 Manda sobre los veredictos de abajo. «Construido» quiere decir con pruebas automáticas y **sin ver en un
 teléfono**; «Medido» quiere decir visto en el emulador de Android 16. Nada está en producción.
 
-| Caso | Estado          | Lo que queda abierto                                                                  |
-| ---- | --------------- | ------------------------------------------------------------------------------------- |
-| 1    | Construido      | Marcar en «Tus cargas» que hay un acuerdo esperando                                   |
-| 2    | Construido      | Centrar la casilla de recogida en la ciudad escogida                                  |
-| 3    | En parte        | Cómo paga quien no tiene pago móvil (lo decide Richard), cifra en bolívares y correo  |
-| 4    | Construido      | «¿No ves tu ciudad?»                                                                  |
-| 5    | Medido          | Falta el tramo del servidor al servicio de avisos                                     |
-| 6    | Medido en parte | Suena si no hay otro aviso de Driver sin atender; la vencida no se vio en pantalla    |
-| 7    | En parte        | La hoja con avisos apagados está medida; falta el correo de respaldo                  |
-| 8    | Construido      | –                                                                                     |
-| 9    | Construido      | –                                                                                     |
-| 10   | En parte        | El aviso ya no saca del viaje (con pruebas); dos fletes el mismo día solo se advierte |
-| 11   | En parte        | La reserva real y el cobro de la pendiente al recargar tocan la billetera             |
-| 12   | Construido      | Recordatorio a las pocas horas                                                        |
-| 13   | En parte        | «Cambió su precio» y la tarjeta gris del camión que ya no está                        |
-| 14   | En parte        | Precio en «Pedir un cambio» y aviso al cerrar la carga                                |
-| 15   | Construido      | Cancelaciones a la vista en la ficha                                                  |
-| 16   | Construido      | Una carga a tres semanas vence a los siete días                                       |
-| 17   | Construido      | Recordatorio del día anterior                                                         |
-| 18   | Construido      | Comprobante del cliente y recordatorio                                                |
-| 19   | En parte        | Camila no lee los fletes y no hay foto de entrega                                     |
-| 20   | Abierto         | Las rendijas del detector que dice su tabla                                           |
-| 21   | Construido      | Filtro de palabras en la nota y en el texto de la carga                               |
-| 22   | Construido      | Los comentarios no se muestran a nadie                                                |
-| 23   | Construido      | Decir en el panel cuántos fletes hay al apagar                                        |
-| 24   | Construido      | Avisar al suspender un camión con un flete vivo                                       |
-| 25   | En parte        | Peso falso y tope de correos por día                                                  |
-| 26   | Construido      | Probar 15 % y 10 % con un flete de prueba antes de encender cada ciudad               |
+| Caso | Estado          | Lo que queda abierto                                                                                                                   |
+| ---- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Construido      | Marcar en «Tus cargas» que hay un acuerdo esperando                                                                                    |
+| 2    | Construido      | Centrar la casilla de recogida en la ciudad escogida                                                                                   |
+| 3    | Construido      | Cifra en bolívares y correo                                                                                                            |
+| 4    | Construido      | «¿No ves tu ciudad?»                                                                                                                   |
+| 5    | Medido          | **Sin probar:** el tramo del servidor al servicio de avisos de Expo                                                                    |
+| 6    | Medido en parte | Suena si no hay otro aviso de Driver sin atender. **Sin probar:** la vencida en pantalla                                               |
+| 7    | En parte        | La hoja con avisos apagados está medida; falta el correo de respaldo                                                                   |
+| 8    | Construido      | –                                                                                                                                      |
+| 9    | Construido      | –                                                                                                                                      |
+| 10   | En parte        | **Sin probar:** una carga que llega en medio de un viaje (la regla tiene pruebas, no se vio). Dos fletes el mismo día solo se advierte |
+| 11   | Construido      | La comisión se aparta al aceptar; ya no existe la comisión pendiente                                                                   |
+| 12   | Construido      | Recordatorio a las pocas horas                                                                                                         |
+| 13   | En parte        | «Cambió su precio» y la tarjeta gris del camión que ya no está                                                                         |
+| 14   | En parte        | Precio en «Pedir un cambio» y aviso al cerrar la carga                                                                                 |
+| 15   | Construido      | Cancelaciones a la vista en la ficha                                                                                                   |
+| 16   | Construido      | Una carga a tres semanas vence a los siete días                                                                                        |
+| 17   | Construido      | Recordatorio del día anterior. Sin recoger a los siete días, se cierra solo y avisa a los dos                                          |
+| 18   | Construido      | Comprobante del cliente y recordatorio                                                                                                 |
+| 19   | En parte        | Resuelto el problema, la comisión se cobra en ese momento o vuelve. Camila no lee los fletes y no hay foto de entrega                  |
+| 20   | Abierto         | Las rendijas del detector que dice su tabla                                                                                            |
+| 21   | Construido      | Filtro de palabras en la nota y en el texto de la carga                                                                                |
+| 22   | Construido      | Los comentarios no se muestran a nadie                                                                                                 |
+| 23   | Construido      | Decir en el panel cuántos fletes hay al apagar                                                                                         |
+| 24   | Construido      | Avisar al suspender un camión con un flete vivo                                                                                        |
+| 25   | En parte        | Peso falso y tope de correos por día                                                                                                   |
+| 26   | Construido      | Probar 15 % y 10 % con un flete de prueba antes de encender cada ciudad                                                                |
+
+### Sin probar, y dónde se puede cubrir
+
+| Qué                                      | ¿Se cubre en la nube?                                                                      |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------ |
+| La carga vencida en pantalla             | Sí, en la versión web de Driver. En el teléfono espera otro turno de emulador              |
+| Una carga que llega en medio de un viaje | Solo que no tapa el viaje. Que suene y se vea encima necesita el emulador                  |
+| El tramo del servidor a Expo             | No: la vista previa no tiene la llave de Expo, a propósito. Se comprueba con un envío real |
+
+### La comisión, paso a paso (26 dic 2026, orden de Richard)
+
+Construido con pruebas (`srv/reserva.test.ts`, quince casos), **sin ver en un teléfono ni en producción.**
+
+| Qué pasa                                             | Qué le pasa a la comisión                                                 |
+| ---------------------------------------------------- | ------------------------------------------------------------------------- |
+| El conductor arma el acuerdo                         | Nada: solo se comprueba que le alcance                                    |
+| El cliente acepta                                    | Se aparta de su saldo, una vez aunque toque dos veces                     |
+| Dos clientes aceptan a la vez y el saldo cubre uno   | Se firma uno solo; al conductor se le dice cuánto le falta y que recargue |
+| Marca «Entregado»                                    | Se cobra la que se apartó                                                 |
+| Se cancela antes de recoger                          | Vuelve entera a su saldo                                                  |
+| Problema abierto o disputa                           | Sigue apartada; al resolver se cobra, o el equipo decide que no y vuelve  |
+| Nadie marca la recogida siete días después de su día | El flete se cierra solo, vuelve a su saldo y se avisa a los dos           |
+| La base falla a mitad de camino                      | La pasada del reloj lo termina pasados diez minutos                       |
+| Recogió y nunca marcó la entrega                     | Sigue apartada: el equipo lo ve arriba en su lista y decide               |
+
+### Cómo paga quien está fuera de Venezuela (cerrado, lo decidió Richard)
+
+«El pago se hace en Venezuela, por pago móvil, directo al conductor. Puede hacerlo un familiar allá.» Sale
+al publicar (una línea, sin nada que aceptar), en el aviso de carga entregada y al ir a pagar, solo si la
+persona pide desde fuera de Venezuela, según su red. Quien está en Venezuela, o no se sabe, ve la frase de
+siempre. Prueba «E» de `srv/simulacion.test.ts`. Límite: con una VPN la red puede decir otro país.
 
 Rutas abreviadas:
 
@@ -347,7 +378,7 @@ Dato del dueño: hay 23 camiones aprobados en todo el país.
 
 **Veredicto: Hueco.** El bloqueo por falta de saldo está resuelto. La reserva no está.
 
-**Servidor (26 dic 2026):** **resuelto en el servidor.** Al armar y al aceptar, el saldo tiene que cubrir la comisión de todos sus fletes vivos más la nueva; dice cuánto falta. Prueba «C». La pendiente todavía no se cobra sola al recargar: eso toca la billetera.
+**Servidor (26 dic 2026):** **resuelto en el servidor.** Al armar y al aceptar, el saldo tiene que cubrir la comisión de todos sus fletes vivos más la nueva; dice cuánto falta. Prueba «C». **Cambió después:** la comisión se aparta al aceptar y ya no hay pendiente (ver «La comisión, paso a paso»). Antes: la pendiente todavía no se cobra sola al recargar: eso toca la billetera.
 
 **Driver (26 dic 2026):** el aviso de saldo corto abre ese flete con «Recargar saldo». Prueba `drv/hojaCargas.test.ts`.
 
@@ -750,7 +781,7 @@ Dato del dueño: hay 23 camiones aprobados en todo el país.
 - Cliente sin comisión: `srv/comun.ts` `acuerdoPublico` no la lleva. Resuelto.
 - Ganancia en verde en Driver: `drv/piezas.tsx` `TarjetaGanancia`. Resuelto.
 - Cobro único: `finanzas/conductor.ts` `cobrarComisionConductor` con referencia única. Resuelto.
-- Si falla: queda pendiente (`srv/trato.ts` `dejarComisionPendiente`). Resuelto en parte (ver caso 11).
+- Si falla: sigue apartada y la pasada del reloj la cobra (`srv/trato.ts` `cuadrarReservas`). Resuelto.
 - Porcentaje: sale de la política de «Carro» de la ciudad. No hay 15 % ni 10 % escritos en Camiones.
 - `schema.sql` siembra para Carro en Venezuela en dólares un 10 % general. Si el 15 % no está cargado, se cobraría 10 %. Sin política, se cobra cero. Con flota o días sin cobro, cambia.
 

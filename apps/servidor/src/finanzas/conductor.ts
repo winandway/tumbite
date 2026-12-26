@@ -201,8 +201,17 @@ export { sentenciaLibro };
  * cada vez que lo apartado volvió a su saldo, empieza una vuelta nueva con su número
  * (`…:vuelta2:reservado`, `…:vuelta2:devuelta:reservado`). El cobro y los ajustes no llevan número:
  * un viaje se cobra una sola vez.
+ *
+ * C-CAMIONES-RESERVA-COMISION (26 dic 2026, orden de Richard) — Venezuela: un flete de Camiones aparta,
+ * cobra y devuelve con estas mismas funciones. Su operación empieza por `PREFIJO_FLETE` y su referencia
+ * por «reserva_camion:», porque un flete no tiene fila en `operaciones`: quien busca reservas de viajes
+ * (la salud, la reparación) no lo toma por un viaje perdido. La de los viajes no cambia.
  */
-const refReserva = (op: string, c: string) => `reserva_viaje:${op}:${c}`;
+export const PREFIJO_FLETE = 'camion-';
+const refReserva = (op: string, c: string) =>
+  op.startsWith(PREFIJO_FLETE)
+    ? `reserva_camion:${op.slice(PREFIJO_FLETE.length)}:${c}`
+    : `reserva_viaje:${op}:${c}`;
 const refVuelta = (op: string, c: string, vuelta: number) =>
   vuelta > 1 ? `${refReserva(op, c)}:vuelta${vuelta}` : refReserva(op, c);
 

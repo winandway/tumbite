@@ -48,10 +48,6 @@ export const MENSAJES_EN_CAMIONES: [string, string][] = [
     'Reply to the load with your price and you’ll be able to message the customer.',
   ],
   ['El adelanto no puede ser mayor que el precio.', 'The advance can’t be more than the price.'],
-  [
-    'Tienes pendiente la comisión de un flete anterior. Recarga tu saldo y vuelve a enviar el acuerdo.',
-    'You have a pending fee from an earlier haul. Top up your balance and send the deal again.',
-  ],
   ['Ese flete ya no está activo.', 'That haul is no longer active.'],
   ['Ese flete ya se entregó.', 'That haul was already delivered.'],
   [
@@ -129,8 +125,8 @@ export const MENSAJES_EN_CAMIONES: [string, string][] = [
 /** Los que llevan un monto: va como lo escribe el servidor («$2.00»). */
 export const MENSAJES_EN_PATRONES_CAMIONES: [RegExp, (m: RegExpExecArray) => string][] = [
   [
-    /^Tu saldo no alcanza para la comisión de tus fletes\. Te faltan (.+): recarga y vuelve a enviar el acuerdo\.$/,
+    /^Tu saldo no alcanza para la comisión de este flete\. Te faltan (.+): recarga y vuelve a enviar el acuerdo\.$/,
     (m) =>
-      `Your balance doesn’t cover the commission for your hauls. You need ${m[1]} more: top up and send the deal again.`,
+      `Your balance doesn’t cover the commission for this haul. You need ${m[1]} more: top up and send the deal again.`,
   ],
 ];

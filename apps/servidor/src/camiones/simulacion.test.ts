@@ -392,7 +392,12 @@ describe('Bloque 1: personas sin salida y dinero', () => {
     expect(await pasadaCamiones(env, s.m.DB)).toBeNull();
     await sql(s, 'UPDATE camiones_acuerdos SET dia = ? WHERE id = ?', AYER, acuerdo);
     await sql(s, 'UPDATE camiones_cargas SET dia = ? WHERE id = ?', AYER, abierta);
-    expect(await pasadaCamiones(env, s.m.DB)).toEqual({ atrasados: 1, vencidas: 1 });
+    expect(await pasadaCamiones(env, s.m.DB)).toEqual({
+      cerrados: 0,
+      atrasados: 1,
+      vencidas: 1,
+      comisiones: 0,
+    });
     expect(await pasadaCamiones(env, s.m.DB)).toBeNull();
     const atraso = await avisosDe(s, s.cliente.id, 'camiones_atraso');
     expect(atraso.map((a) => a.titulo_es)).toEqual(['¿Llegó tu camión?']);
@@ -567,18 +572,17 @@ describe('Bloque 1: personas sin salida y dinero', () => {
     expect(fila?.estado).toBe('propuesto');
   });
 
-  it('A · si la política desaparece con el flete en curso, la comisión queda pendiente, nunca en cero callado', async () => {
+  it('A · si la política desaparece con el flete en curso, se cobra la que se apartó al aceptar, nunca cero callado', async () => {
     const s = await escena();
     await s.encender();
-    const ana = await s.camionero('Ana Camionera');
+    await s.comision(1500);
+    const ana = await s.camionero('Ana Camionera', 5_000);
     const { acuerdo } = await contratar(s, ana);
     await sql(s, 'UPDATE politicas_financieras SET activa = 0');
     for (const p of ['recogida', 'en-viaje', 'entregado'])
       expect((await paso(ana, acuerdo, p)).estado).toBe(200);
-    const fila = await s.m.DB.prepare('SELECT comision_estado FROM camiones_acuerdos WHERE id = ?')
-      .bind(acuerdo)
-      .first<{ comision_estado: string }>();
-    expect(fila?.comision_estado).toBe('pendiente');
+    expect(await comisionEn(s, acuerdo)).toEqual({ estado: 'cobrada', cobrada: 600, anulada: 0 });
+    expect(await s.saldo(ana.id)).toBe(4_400);
   });
 
   it('C · el saldo tiene que cubrir la comisión de todos sus fletes vivos más la de este', async () => {
@@ -603,9 +607,10 @@ describe('Bloque 1: personas sin salida y dinero', () => {
     expect(otra.estado).toBe(409);
     expect(otra.datos.campo).toBe('saldo');
     expect(otra.datos.error).toBe(
-      'Your balance doesn’t cover the commission for your hauls. You need $2.00 more: top up and send the deal again.',
+      'Your balance doesn’t cover the commission for this haul. You need $2.00 more: top up and send the deal again.',
     );
-    expect(await s.saldo(ana.id)).toBe(1_000);
+    // Del saldo salió una sola comisión: la del flete que sí se firmó.
+    expect(await s.saldo(ana.id)).toBe(400);
   });
 
   it('con un problema abierto o en disputa no se cobra la comisión hasta que el equipo resuelva', async () => {
@@ -620,26 +625,20 @@ describe('Bloque 1: personas sin salida y dinero', () => {
     expect(p.estado).toBe(201);
     for (const n of ['recogida', 'en-viaje', 'entregado'])
       expect((await paso(ana, acuerdo, n)).estado).toBe(200);
-    const estado = async () =>
-      (
-        await s.m.DB.prepare('SELECT comision_estado FROM camiones_acuerdos WHERE id = ?')
-          .bind(acuerdo)
-          .first<{ comision_estado: string }>()
-      )?.comision_estado;
-    // Entregó, pero hay un problema abierto: la comisión espera, y su saldo sigue entero.
-    expect(await estado()).toBe('pendiente');
-    expect(await s.saldo(ana.id)).toBe(5_000);
-    // Armar otro acuerdo tampoco la cobra mientras el equipo no resuelva.
+    // Entregó, pero hay un problema abierto: la comisión espera, apartada y sin cobrar.
+    expect(await comisionEn(s, acuerdo)).toEqual({ estado: 'sin_cobro', cobrada: 0, anulada: 0 });
+    expect(await s.saldo(ana.id)).toBe(4_400);
+    // Armar otro acuerdo no la cobra ni se frena por ella.
     expect((await proponer(s, ana)).estado).toBe(201);
-    expect(await s.saldo(ana.id)).toBe(5_000);
-    // El equipo resuelve: se cobra antes de su próximo acuerdo, como cualquier comisión pendiente.
-    await sql(
-      s,
-      "UPDATE camiones_problemas SET resuelto_en = datetime('now') WHERE acuerdo_id = ?",
-      acuerdo,
+    expect(await comisionEn(s, acuerdo)).toMatchObject({ cobrada: 0 });
+    // El equipo resuelve: se cobra en ese momento, lo que ya estaba apartado.
+    const r = await s.equipo(
+      'POST',
+      `/datos/admin/camiones/acuerdos/${acuerdo}/problema-resuelto`,
+      { nota: 'Se habló con los dos' },
     );
-    expect((await proponer(s, ana)).estado).toBe(201);
-    expect(await estado()).toBe('cobrada');
+    expect(r.estado).toBe(200);
+    expect(await comisionEn(s, acuerdo)).toEqual({ estado: 'cobrada', cobrada: 600, anulada: 0 });
     expect(await s.saldo(ana.id)).toBe(4_400);
   });
 
@@ -653,7 +652,8 @@ describe('Bloque 1: personas sin salida y dinero', () => {
       texto: 'El camión nunca llegó a la entrega.',
     });
     for (const n of ['recogida', 'en-viaje', 'entregado']) await paso(ana, acuerdo, n);
-    expect(await comisionEn(s, acuerdo)).toMatchObject({ estado: 'pendiente', anulada: 0 });
+    expect(await comisionEn(s, acuerdo)).toMatchObject({ cobrada: 0, anulada: 0 });
+    expect(await s.saldo(ana.id)).toBe(4_400);
 
     // Con su motivo, y solo el equipo.
     expect((await sinComision(s, acuerdo, 'no')).estado).toBeGreaterThanOrEqual(400);
@@ -676,7 +676,7 @@ describe('Bloque 1: personas sin salida y dinero', () => {
     // Dos toques, una sola línea.
     expect(auditoria).toHaveLength(1);
     expect(auditoria[0]?.actor_id).toBe(s.admin.id);
-    expect(JSON.parse(auditoria[0]!.antes_json)).toMatchObject({ comisionEstado: 'pendiente' });
+    expect(JSON.parse(auditoria[0]!.antes_json)).toMatchObject({ comisionEstado: 'apartada' });
     expect(JSON.parse(auditoria[0]!.despues_json)).toMatchObject({
       comisionEstado: 'sin_cobro',
       motivo: 'La entrega no ocurrió',
@@ -748,33 +748,66 @@ describe('Bloque 1: personas sin salida y dinero', () => {
       expect(await s.saldo(ana.id)).toBe(4_400);
     };
     await cobrada();
-    // El cobro salió y la marca se quedó atrás (la base ocupada): tampoco se da por anulada.
+    // El cobro salió y el monto se quedó sin anotar (la base ocupada): tampoco se da por anulada, y la
+    // pasada lo anota sin cobrar otra vez.
     await sql(
       s,
-      "UPDATE camiones_acuerdos SET comision_estado = 'pendiente', comision_cobrada = 0 WHERE id = ?",
+      "UPDATE camiones_acuerdos SET comision_cobrada = 0, actualizado_en = datetime('now', '-30 minutes') WHERE id = ?",
       acuerdo,
     );
     await cobrada();
+    await pasadaCamiones({} as Env, s.m.DB);
+    expect(await comisionEn(s, acuerdo)).toEqual({ estado: 'cobrada', cobrada: 600, anulada: 0 });
+    expect(await s.saldo(ana.id)).toBe(4_400);
     const otro = await contratar(s, ana);
     await s.yo('POST', `/datos/camiones/acuerdos/${otro.acuerdo}/cancelar`, {});
     expect((await sinComision(s, otro.acuerdo)).estado).toBe(409);
     expect((await sinComision(s, 'no-existe')).estado).toBe(404);
   });
 
-  it('E · el servidor no promete cómo paga quien está fuera', async () => {
+  /** La petición con el país que pone Cloudflare según la red de la persona. */
+  const desde = (s: Escena, pais: string, metodo: string, ruta: string, cuerpo?: unknown) =>
+    s.m.llamar(metodo, ruta, cuerpo, s.cliente.token, { 'cf-ipcountry': pais });
+
+  it.each([
+    [
+      'VE',
+      false,
+      'El pago se hace en Venezuela, por pago móvil, directo al conductor.',
+      'Payment is made in Venezuela, by pago móvil, directly to the driver.',
+    ],
+    [
+      'US',
+      true,
+      'El pago se hace en Venezuela, por pago móvil, directo al conductor. Puede hacerlo un familiar allá.',
+      'Payment is made in Venezuela, by pago móvil, directly to the driver. A relative there can make it.',
+    ],
+  ])('E · cómo se paga, con el cliente en %s', async (pais, fuera, es, en) => {
     const s = await escena();
     await s.encender();
     const ana = await s.camionero('Ana Camionera');
     await cargarPagoMovilVe(ana);
-    const { acuerdo } = await contratar(s, ana);
-    for (const p of ['recogida', 'en-viaje', 'entregado']) await paso(ana, acuerdo, p);
+    // Antes de publicar ya lo sabe.
+    expect((await desde(s, pais, 'GET', '/datos/camiones/ciudades')).datos.desdeFuera).toBe(fuera);
+    const p = await proponer(s, ana);
+    const acuerdo = p.datos.acuerdo.id as string;
+    expect(
+      (await desde(s, pais, 'POST', `/datos/camiones/acuerdos/${acuerdo}/aceptar`)).estado,
+    ).toBe(200);
+    for (const x of ['recogida', 'en-viaje', 'entregado']) await paso(ana, acuerdo, x);
     const aviso = (await avisosDe(s, s.cliente.id, 'camiones_paso')).at(-1);
-    expect(aviso?.cuerpo_es).toBe(
-      'El pago se hace en Venezuela, por pago móvil, directo al conductor.',
-    );
-    expect(aviso?.cuerpo_en).toBe(
-      'Payment is made in Venezuela, by pago móvil, directly to the driver.',
-    );
+    expect([aviso?.cuerpo_es, aviso?.cuerpo_en]).toEqual([es, en]);
+    // Y al ir a pagar, según dónde esté en ese momento.
+    const vivo = await desde(s, pais, 'GET', '/datos/camiones/contratos/vivo');
+    expect(vivo.datos.contratos[0]).toMatchObject({ desdeFuera: fuera });
+  });
+
+  it('E · sin saber de dónde pide (sin país o red anónima) queda la frase de siempre', async () => {
+    const s = await escena();
+    await s.encender();
+    expect((await s.yo('GET', '/datos/camiones/ciudades')).datos.desdeFuera).toBe(false);
+    for (const x of ['XX', 'T1'])
+      expect((await desde(s, x, 'GET', '/datos/camiones/ciudades')).datos.desdeFuera).toBe(false);
   });
 });
 
