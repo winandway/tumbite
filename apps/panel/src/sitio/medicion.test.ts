@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { PARAMETROS_DE_LLEGADA } from '@tumbite/compartido';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 /**
@@ -159,5 +160,38 @@ describe('C-META-MEDICION: medicion.js', () => {
     } finally {
       Object.defineProperty(navigator, 'userAgent', { configurable: true, value: ua });
     }
+  });
+
+  // C-DATOS-FUERA-DE-LA-CONSULTA y C-ENLACE-SECRETO-NO-SALE: segundo seguro, dentro del guion.
+  it('con la ubicación, la dirección o un código en la consulta, el píxel no manda la página', () => {
+    for (const ruta of [
+      '/app/?lat=8.62&lng=-71.65',
+      '/app/?direccion=Av.%2015',
+      '/driver/?invitacion=codigo-inventado',
+      '/reset-password?token=codigo-inventado',
+    ]) {
+      const { fbq } = cargar(ruta);
+      expect(llamadas(fbq()).filter((x) => x[1] === 'PageView')).toHaveLength(0);
+    }
+    // Sin esos datos se sigue contando, y al pasar a una dirección que los lleva, no.
+    const { fbq } = cargar('/app/');
+    expect(llamadas(fbq()).filter((x) => x[1] === 'PageView')).toHaveLength(1);
+    window.history.pushState(null, '', '/app/?lat=1&lng=2');
+    return new Promise<void>((listo) =>
+      setTimeout(() => {
+        expect(llamadas(fbq()).filter((x) => x[1] === 'PageView')).toHaveLength(1);
+        listo();
+      }, 10),
+    );
+  });
+
+  it('la copia del servidor de un evento va sin esos parámetros, y los nombra todos', async () => {
+    for (const p of [...PARAMETROS_DE_LLEGADA, 'invitacion', 'token', 'code'])
+      expect(guion).toContain(`'${p}'`);
+    const { beacons } = cargar('/join/EQUIPOYBH?utm_source=meta&direccion=Av.%2015&lat=1&lng=2');
+    expect(beacons).toHaveLength(1);
+    const enviado = JSON.parse(await beacons[0]!.cuerpo.text()) as { url: string };
+    expect(enviado.url).toContain('utm_source=meta');
+    expect(enviado.url).not.toMatch(/direccion|lat=|lng=/);
   });
 });

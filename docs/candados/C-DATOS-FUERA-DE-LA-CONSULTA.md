@@ -1,0 +1,16 @@
+## C-DATOS-FUERA-DE-LA-CONSULTA · Lo que la persona le dice a la portada no viaja en la dirección de la página (25 dic 2026, hallazgo del revisor de calidad, orden de Gerencia) — todos los países · web, app del cliente, servidor
+
+- **Qué pasaba:** el buscador de la portada mandaba a la app web con la ubicación y la dirección escrita en la consulta: `/app/?lat=…&lng=…&direccion=…`. Esa página se mide, así que esos datos viajaban en la medición de anuncios.
+- **Qué manda el píxel de verdad [OBS, 25 dic 2026]:** se capturó una visita a la portada pública con un parámetro inventado. El `PageView` va por POST a `www.facebook.com/tr/` y lleva: `dl` (la dirección completa de la página, con todo lo que va después del «?»), `rl` (la dirección completa de la página anterior, también con su consulta), el título, el idioma y la descripción de la página (`pmd[…]`), textos sacados de la página (`ss`), el tamaño de pantalla, la zona horaria y la cookie propia del píxel. En el sitio de pruebas Meta bloquea el píxel por su lista de dominios permitidos y no manda nada: ahí no se puede observar.
+- **Qué se hizo:**
+  - **Pieza única** `packages/compartido/src/llegadaPortada.ts`: la portada guarda el punto y la dirección en el almacenamiento de la sesión del navegador (mismo sitio, se borra al cerrar la pestaña) y la app los toma una sola vez.
+  - **Portada** (`apps/panel/src/sitio/Buscador.tsx`, `direccionDeLaApp`): abre `/app/` a secas. Solo si el navegador no deja guardar usa la consulta, como antes.
+  - **App del cliente** (`apps/cliente/src/Inicio.tsx`, `apps/cliente/src/app/cart.tsx`): toma el punto y la dirección de la sesión. Un enlace viejo con la consulta sigue funcionando: se usa, se pasa a la sesión y se quita de la barra del navegador.
+  - **Servidor** (`llevaDatosDeLaPersona` y `noDebeSalir` en `apps/servidor/src/seguridad.ts`): la carga que todavía llegue con `lat`, `lng` o `direccion` no lleva el guion de medición ni el píxel, y solo deja viajar el origen.
+  - **Segundo seguro en el guion** (`apps/panel/public/medicion.js`): con uno de esos parámetros, o con un código (`invitacion`, `token`, `code`), el píxel no manda la página aunque se llegue sin recargar, y la copia del servidor va sin ellos.
+- **Se revisó lo demás:** ninguna otra página medida recibe ubicación, teléfono ni correo en la consulta. Las demás apariciones de `?lat=` y `&correo=` son llamadas a `/datos` o pantallas del panel, que no se miden.
+- **Cómo se comprueba:** `npx vitest run packages/compartido/src/llegadaPortada.test.ts apps/panel/src/sitio/Buscador.test.tsx apps/panel/src/sitio/medicion.test.ts apps/servidor/src/seguridad.test.ts apps/servidor/src/medicionMeta.test.ts`. En vivo: buscar desde la portada lleva a `/app/` sin nada después del «?»; `/app/?lat=1&lng=2` no trae `medicion.js`. Pruebas vistas en rojo: cuatro, una por pieza.
+- **Qué NO tocar:**
+  - No volver a poner ubicación, dirección, teléfono ni correo en la consulta de una página que se mide. Van por la sesión del navegador o por una llamada a `/datos`.
+  - No quitar el segundo seguro del guion: cubre los cambios de página sin recargar.
+  - La lista de nombres vive en `PARAMETROS_DE_LLEGADA`; el guion la repite a mano y una prueba compara las dos.

@@ -125,6 +125,24 @@ describe('C-META-MEDICION: el guion en las páginas', () => {
     expect(await pagina('https://divoox.com/driver/?invitacion=')).toContain('medicion.js');
   });
 
+  it('C-DATOS-FUERA-DE-LA-CONSULTA: la carga que llega con la ubicación o la dirección de la persona no se mide', async () => {
+    vi.stubGlobal('HTMLRewriter', RewriterFalso);
+    const env = { META_PIXEL_ID: PIXEL };
+    const pagina = (url: string) => conMedicion(html(), '/app/', env, url).text();
+    for (const consulta of [
+      '?lat=8.62&lng=-71.65',
+      '?direccion=Av.%2015%2C%20El%20Vig%C3%ADa',
+      '?lat=8.62&lng=-71.65&direccion=Av.%2015',
+    ]) {
+      const cuerpo = await pagina(`https://divoox.com/app/${consulta}`);
+      expect(cuerpo).not.toContain('medicion.js');
+      expect(cuerpo).not.toContain('divoox-meta-pixel');
+    }
+    // La app sin esos datos (como llega ahora desde la portada) se sigue midiendo.
+    expect(await pagina('https://divoox.com/app/')).toContain('medicion.js');
+    expect(await pagina('https://divoox.com/app/?servicio=moto')).toContain('medicion.js');
+  });
+
   it('C-META-SOLO-PRODUCCION: con código de prueba marca la página como de pruebas', async () => {
     vi.stubGlobal('HTMLRewriter', RewriterFalso);
     const pruebas = await conMedicion(html(), '/', {

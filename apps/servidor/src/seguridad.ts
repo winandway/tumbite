@@ -1,4 +1,5 @@
 import type { Context, MiddlewareHandler } from 'hono';
+import { PARAMETROS_DE_LLEGADA } from '@tumbite/compartido';
 import { enIdiomaDePeticion, idiomaDeLaPeticion } from './mensajesEn';
 
 /** C-DRIVER-POCOS-MEGAS: la política de una respuesta de datos (JSON): nada se carga y nadie la enmarca. */
@@ -50,6 +51,20 @@ export const PAGINAS_CON_CODIGO_EN_LA_CONSULTA = [
  */
 export const PARAMETROS_CON_CODIGO = ['invitacion'];
 
+/**
+ * C-DATOS-FUERA-DE-LA-CONSULTA: datos de la persona que un enlace viejo todavía puede traer en la
+ * consulta (dónde está y la dirección que escribió en la portada). La carga que llega con ellos no se
+ * mide y solo deja viajar el origen; la app los quita de la barra al llegar.
+ */
+export function llevaDatosDeLaPersona(url: string): boolean {
+  const u = new URL(url, 'https://divoox.com');
+  return PARAMETROS_DE_LLEGADA.some((p) => !!u.searchParams.get(p));
+}
+
+/** ¿La dirección completa de esta página lleva algo que no debe salir de Divoox? */
+export const noDebeSalir = (url: string): boolean =>
+  llevaCodigoSecreto(url) || llevaDatosDeLaPersona(url);
+
 /** ¿Esta dirección completa (ruta y consulta) lleva un código secreto? */
 export function llevaCodigoSecreto(url: string): boolean {
   const u = new URL(url, 'https://divoox.com');
@@ -64,6 +79,12 @@ export function esEnlaceSecreto(ruta: string): boolean {
     PAGINAS_CON_CODIGO_EN_LA_CONSULTA.some((p) => sinIdioma === p || sinIdioma === `${p}/`)
   );
 }
+
+/** Los guiones de medición de terceros que la política de contenido deja cargar en las páginas públicas. */
+export const GUIONES_DE_MEDICION = [
+  'https://static.cloudflareinsights.com',
+  'https://connect.facebook.net',
+];
 
 /** Cabeceras de seguridad en TODAS las respuestas. */
 export const cabecerasSeguridad: MiddlewareHandler = async (c, next) => {
@@ -96,11 +117,10 @@ export const cabecerasSeguridad: MiddlewareHandler = async (c, next) => {
   // para saber en qué sitio está.
   h.set(
     'Referrer-Policy',
-    llevaCodigoSecreto(c.req.url) ? 'strict-origin' : 'strict-origin-when-cross-origin',
+    noDebeSalir(c.req.url) ? 'strict-origin' : 'strict-origin-when-cross-origin',
   );
   h.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=(self)');
-  h.set(
-    'Content-Security-Policy',
+  const politica =
     // C-CSP-VISTA-PREVIA (14 nov 2026): `blob:` en imágenes (la vista previa del comprobante que se
     // elige antes de subirlo). C-MAPA-GOOGLE-WEB (14 nov 2026): Google Maps en script y connect; el
     // mapa vectorial dibuja con WebGL en trabajadores creados desde `blob:` y pide teselas y datos a
@@ -110,8 +130,17 @@ export const cabecerasSeguridad: MiddlewareHandler = async (c, next) => {
     // C-META-MEDICION (30 nov 2026): el píxel de Meta (fbevents.js de connect.facebook.net; manda a
     // www.facebook.com/tr con imagen o con fetch).
     "default-src 'self'; script-src 'self' https://js.stripe.com https://connect-js.stripe.com https://challenges.cloudflare.com https://static.cloudflareinsights.com https://maps.googleapis.com https://maps.gstatic.com https://connect.facebook.net 'wasm-unsafe-eval'; " +
-      "media-src 'self' data:; frame-src https://js.stripe.com https://connect-js.stripe.com https://challenges.cloudflare.com https://www.youtube-nocookie.com; img-src 'self' data: blob: https:; " +
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://api.stripe.com https://maps.googleapis.com https://maps.gstatic.com https://*.googleapis.com https://*.gstatic.com https://*.google.com https://www.facebook.com https://connect.facebook.net data: blob:; worker-src 'self' blob:; frame-ancestors 'none'",
+    "media-src 'self' data:; frame-src https://js.stripe.com https://connect-js.stripe.com https://challenges.cloudflare.com https://www.youtube-nocookie.com; img-src 'self' data: blob: https:; " +
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://api.stripe.com https://maps.googleapis.com https://maps.gstatic.com https://*.googleapis.com https://*.gstatic.com https://*.google.com https://www.facebook.com https://connect.facebook.net data: blob:; worker-src 'self' blob:; frame-ancestors 'none'";
+  // C-ENLACE-SECRETO-NO-SALE: en una página con código secreto no corre ningún guion de medición de
+  // terceros. La analítica de Cloudflare la pone la red en todas las páginas, no nuestro código, y
+  // manda la ruta completa de la página (observado el 25 dic 2026): ahí va el código. Sin su origen
+  // en `script-src`, el navegador no la carga. Tampoco el píxel de Meta, por si llegara por otro lado.
+  h.set(
+    'Content-Security-Policy',
+    llevaCodigoSecreto(c.req.url)
+      ? GUIONES_DE_MEDICION.reduce((p, origen) => p.replace(` ${origen}`, ''), politica)
+      : politica,
   );
 };
 
