@@ -1593,11 +1593,40 @@ test.describe('C-CANDADO-VISUAL · El PIN mata el mapa (C-PIN-MATA-MAPA)', () =>
     const confirmar = page.getByTestId('viaje-confirmar-viaje');
     await expect(confirmar).toBeVisible({ timeout: 45_000 });
     await expect(page.getByTestId('viaje-no-abordo')).toHaveCount(0);
-    await confirmar.scrollIntoViewIfNeeded();
+    // Fija arriba: a la vista sin deslizar, con sus dos botones.
+    await expect(page.getByTestId('viaje-confirmar-viaje-no')).toBeInViewport({ ratio: 1 });
     await quieta(page);
     await expect(confirmar.locator('xpath=..')).toHaveScreenshot('cliente-confirmar-viaje.png', {
       mask: tapar(page),
     });
+    // Letra del sistema al doble (con el tope de cada texto, como en el teléfono) en un celular pequeño:
+    // los dos botones enteros, uno debajo del otro, sin texto cortado.
+    await page.setViewportSize({ width: 320, height: 480 });
+    await page.evaluate(() => {
+      const textos = [...document.querySelectorAll<HTMLElement>('[data-tope-letra]')].map((el) => {
+        const cs = getComputedStyle(el);
+        const crece = Math.min(2, Number(el.dataset.topeLetra));
+        return [el, parseFloat(cs.fontSize) * crece, parseFloat(cs.lineHeight) * crece] as const;
+      });
+      for (const [el, letra, linea] of textos) {
+        el.style.fontSize = `${letra}px`;
+        if (linea) el.style.lineHeight = `${linea}px`;
+      }
+    });
+    const si = page.getByTestId('viaje-confirmar-viaje-si');
+    const no = page.getByTestId('viaje-confirmar-viaje-no');
+    for (const b of [si, no]) {
+      await expect(b).toBeInViewport({ ratio: 1 });
+      expect(
+        await b.evaluate((el) =>
+          [el, ...el.querySelectorAll('*')].every(
+            (x) => x.scrollWidth <= x.clientWidth + 1 || !x.clientWidth,
+          ),
+        ),
+      ).toBe(true);
+    }
+    const [cajaSi, cajaNo] = [await si.boundingBox(), await no.boundingBox()];
+    expect(cajaNo!.y).toBeGreaterThanOrEqual(cajaSi!.y + cajaSi!.height);
   });
 
   test('driver-pin-lejos', async ({ page, request }) => {

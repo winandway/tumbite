@@ -1,3 +1,5 @@
+import { cuentaSoloPersonas, pideSinIa } from '../camila/atencionPersonas';
+import { atenderPedidoSinIa } from '../camila/pedidoSinIa';
 import { conSeguimiento } from '../camila/inteligencia';
 import { correoSinErrata, ERRATA_CORREO } from '@tumbite/compartido';
 import {
@@ -142,6 +144,14 @@ export async function crearTicket(
 ): Promise<{ id: string; codigo: string }> {
   const id = nuevoId();
   const codigo = nuevoToken();
+  // C-CAMILA-SOPORTE-SIN-PERMISO: Camila no mira las solicitudes de franquicia; el pedido de no usar IA, sí vale.
+  if (t.tipo === 'franquicia')
+    await atenderPedidoSinIa(
+      env,
+      db,
+      { usuarioId: t.usuarioId ?? null, correo: t.correo, nombre: t.nombre, idioma: t.idioma },
+      t.mensaje,
+    );
   await db.batch([
     db
       .prepare(
@@ -177,7 +187,9 @@ export async function crearTicket(
   // C-CAMILA-REGALO-CLIENTE más abajo. Si Camila falla, el ticket queda como siempre (y la vuelta del
   // reloj lo vuelve a intentar): nunca en silencio, queda en el registro.
   const atencion: Atencion =
-    (t.tipo === 'queja' || t.tipo === 'soporte') && preguntaPorRegalo(t.mensaje)
+    (t.tipo === 'queja' || t.tipo === 'soporte') &&
+    preguntaPorRegalo(t.mensaje) &&
+    !pideSinIa(t.mensaje)
       ? { hecho: 'nada' }
       : await camilaAtiendeTicket(env, db, id).catch((e: unknown): Atencion => {
           console.error('tickets: Camila no pudo atender el ticket', id, e);
@@ -403,6 +415,7 @@ type FilaTicket = {
   pedido_id: string | null;
   operacion_id?: string | null;
   zona_id: string | null;
+  usuario_id?: string | null;
   creado_en: string;
   actualizado_en: string;
 };
@@ -580,6 +593,14 @@ tickets.post('/tickets/:codigo/mensajes', limiteIntentos(20, 60_000), async (c) 
     if (Number(libres?.n ?? 0) !== new Set(adjuntos).size)
       throw new ErrorDatos('Una de las capturas ya no está. Vuelve a adjuntarla.', 'adjuntos', 409);
   }
+  // C-CAMILA-SOPORTE-SIN-PERMISO: Camila no vuelve a mirar un ticket que el equipo ya contestó. Si la persona
+  // pide AQUÍ que no se usen sus datos con IA, vale igual: su marca, para todos los canales, y su caso.
+  await atenderPedidoSinIa(
+    c.env,
+    db,
+    { usuarioId: t.usuario_id ?? null, correo: t.correo, nombre: t.nombre, idioma: t.idioma },
+    texto,
+  );
   await db.batch([
     db
       .prepare(
@@ -734,6 +755,8 @@ tickets.post('/contacto', limiteIntentos(5, 60_000), async (c) => {
       numeroUsuario: d.numeroUsuario || null,
       // C-CAMILA-TICKETS: con qué celular escribe, para darle el enlace de SU tienda.
       celular: celularDe(c.req.header('user-agent')),
+      // C-CAMILA-SOPORTE-SIN-PERMISO: la página de contacto también se puede abrir por dentro de una app.
+      desde: desdeLaApp(c.req) || paginaDentroDeLaApp(c.req) ? 'app' : 'web',
     },
     intro: en
       ? 'Thanks for writing to Divoox. A person on our team will reply in this conversation.'
@@ -1321,10 +1344,18 @@ tickets.post('/admin/tickets/:id/mejorar', limiteIntentos(20, 60_000), async (c)
   );
   const db = base(c);
   const t = await db
-    .prepare('SELECT idioma FROM tickets WHERE id = ?')
+    .prepare('SELECT idioma, usuario_id, correo FROM tickets WHERE id = ?')
     .bind(c.req.param('id'))
-    .first<{ idioma: string }>();
+    .first<{ idioma: string; usuario_id: string | null; correo: string | null }>();
   if (!t) throw new ErrorDatos('Ese ticket no existe.', undefined, 404);
+  // C-CAMILA-SOPORTE-SIN-PERMISO: la respuesta del equipo habla de la persona; si pidió que no se usen sus datos
+  // con IA, tampoco va al proveedor.
+  if (await cuentaSoloPersonas(db, t.usuario_id, t.correo))
+    throw new ErrorDatos(
+      'Esta persona pidió que no se usen sus datos con IA: su respuesta no se puede mejorar con IA. Tu texto quedó igual.',
+      'solo_personas',
+      409,
+    );
   const mejorado = await mejorarRedaccion(c.env, db, texto, t.idioma === 'en' ? 'en' : 'es');
   if (!mejorado)
     throw new ErrorDatos(

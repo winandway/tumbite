@@ -83,13 +83,21 @@ describe('C-CHAT-WEB-SIN-MURO: la web escribe de una vez', () => {
     expect((await e.fila())?.permiso_ia_en).toBe('2026-01-01 00:00:00');
   });
 
-  it('quien eligió «prefiero una persona» sigue sin pasar por la IA aunque llegue la marca', async () => {
+  it('C-CAMILA-SOPORTE-SIN-PERMISO: en la web no se guarda ningún «no», y uno de antes no frena nada', async () => {
     const llamadas = modelo();
     const e = await escenario();
+    // Una página vieja que todavía manda la elección: no escribe nada.
     await e.m.llamar('POST', '/datos/camila/permiso-ia', { acepto: false }, e.cliente.token);
+    expect((await e.fila())?.permiso_ia ?? null).toBeNull();
+    // El «no» que quedó guardado antes: contesta igual, y no se toca.
+    await e.m.DB.prepare(
+      "INSERT INTO camila_personas (id, usuario_id, permiso_ia, permiso_ia_version) VALUES ('p-no', ?1, 0, 'explicito-2026-12-10/web') ON CONFLICT DO UPDATE SET permiso_ia = 0, permiso_ia_version = excluded.permiso_ia_version",
+    )
+      .bind(e.cliente.id)
+      .run();
     const r = await e.decir('¿Cómo agrego una propina?', { avisoIa: marcaLineaIa('web') });
-    expect(llamadas).toHaveLength(0);
-    expect(r.datos.respuesta).toMatch(/una persona de nuestro equipo/i);
+    expect(llamadas.length).toBeGreaterThan(0);
+    expect(r.datos.respuesta).not.toMatch(/una persona de nuestro equipo/i);
     expect((await e.fila())?.permiso_ia).toBe(0);
   });
 });
@@ -120,7 +128,7 @@ describe('C-CHAT-WEB-SIN-MURO: iPhone, Android y las apps publicadas no cambian'
 
   it('candado de código: la marca solo se acepta para la web, y el corte sigue antes del modelo', () => {
     const cerebro = readFileSync(join(__dirname, 'cerebro.ts'), 'utf8');
-    expect(cerebro).toMatch(/enPantalla && Number\(permisoDeAqui \?\? -1\) !== 1/);
+    expect(cerebro).toMatch(/canal === 'app' && Number\(persona\.permiso_app \?\? -1\) !== 1/);
     const ruta = readFileSync(join(__dirname, '..', 'rutas', 'camila.ts'), 'utf8');
     expect(ruta).toMatch(/d\.avisoIa === marcaLineaIa\('web'\)/);
     expect(ruta).toMatch(/permiso_ia IS NULL/);

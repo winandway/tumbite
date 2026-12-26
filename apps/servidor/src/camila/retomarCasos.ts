@@ -3,12 +3,11 @@ import { cerrarLoQueCamilaResolvio, recibirMensaje } from './cerebro';
 import { esRespuestaAutomatica, soloEmojis } from './frecuentes';
 import { cortesiaDe } from './identidad';
 import {
-  CANALES_DE_FUERA,
   type Canal,
   canalesParaElModelo,
   humanoActivo,
   personaPorId,
-  sinPermisoDeDatos,
+  sigueSiendoSuCelular,
 } from './memoria';
 import { SIN_RESPUESTA } from './rafaga';
 
@@ -181,20 +180,21 @@ export async function retomarCasosDeCamila(env: Env, db: D1Database): Promise<Re
       continue;
     }
     // Lo que se le pasa a Camila es lo que la persona escribió (sin contestadores ni stickers).
-    // C-CAMILA-IA-SIN-PREGUNTAR: lo que escribió en la app o en la web sin su permiso no viaja con lo de
-    // WhatsApp; si era lo único, el caso queda para el equipo.
-    // Sin el permiso de la app, fuera del chat de la web va solo lo de WhatsApp y correo, aunque haya aceptado
-    // la línea de la web: es lo que dice la política y lo mismo que hace una conversación en vivo.
-    const canales =
-      f.canal !== 'web' && sinPermisoDeDatos(persona)
-        ? CANALES_DE_FUERA
-        : canalesParaElModelo(persona);
+    // C-CAMILA-SOPORTE-SIN-PERMISO: lo de WhatsApp, la web y el correo viaja siempre; lo que escribió DENTRO de
+    // una app sin el permiso de la app, no: si era lo único, el caso queda para el equipo.
+    const canales = canalesParaElModelo(persona);
     const paraCamila = suyos.filter(
       (x) => x.herramienta !== SIN_RESPUESTA && canales.includes(x.canal),
     );
     const ultimo = paraCamila.at(-1);
     // Ya le escribió alguien del equipo, o por WhatsApp pasó la ventana de 24 horas: queda al equipo.
-    if (!ultimo || f.equipo_en || (f.canal === 'whatsapp' && !Number(f.en_ventana))) {
+    // O el celular dejó de ser el de su cuenta: a ese número no se le cuenta nada de ella.
+    if (
+      !ultimo ||
+      f.equipo_en ||
+      (f.canal === 'whatsapp' &&
+        (!Number(f.en_ventana) || !(await sigueSiendoSuCelular(db, persona))))
+    ) {
       r.alEquipo++;
       continue;
     }

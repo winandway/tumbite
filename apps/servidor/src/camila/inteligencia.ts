@@ -1,4 +1,6 @@
+import { soloPersonasSql } from './atencionPersonas';
 import { normalizar } from './conocimiento';
+import { conPermisoDeLaAppSql } from './memoria';
 import { enlaceDeGuia, guiaPorRuta, respuestaDeGuia, buscarGuias } from './buscadorDocs';
 import { esCasoDeDinero } from './dinero';
 import { estaMolesta, pideHumano } from './identidad';
@@ -417,12 +419,19 @@ type Fila = {
 // Índices por hilo y fecha. Solo se inspeccionan vecinos dentro del mismo canal y de 48 horas.
 const candidataLicencia = `m.autor IN ('camila','equipo') AND p.usuario_id IS NOT NULL
  AND m.texto LIKE '%divoox.com%/docs/drivers/get-started%'`;
+// C-CAMILA-SOPORTE-SIN-PERMISO: ningún «no» guardado saca a nadie de la cuenta. Quedan fuera quien pidió que la
+// atiendan personas y lo escrito DENTRO de una app sin el permiso de la app.
+const queEntra = (ticket: boolean) =>
+  ticket
+    ? `NOT EXISTS (SELECT 1 FROM camila_personas cp WHERE cp.usuario_id=p.usuario_id AND ${soloPersonasSql('cp')})
+ AND (NOT (json_valid(p.datos_json) AND json_extract(p.datos_json,'$.desde') IS 'app')
+ OR EXISTS (SELECT 1 FROM camila_personas cp WHERE cp.usuario_id=p.usuario_id AND ${conPermisoDeLaAppSql('cp')}))`
+    : `NOT (${soloPersonasSql('p')}) AND (m.canal<>'app' OR ${conPermisoDeLaAppSql('p')})`;
 function consulta(ticket: boolean, modo: 'analisis' | 'indice' | 'detalle' = 'analisis') {
   const tabla = ticket ? 'ticket_mensajes' : 'camila_mensajes';
   const llave = ticket ? 'ticket_id' : 'persona_id';
   const origen = ` FROM ${tabla} m JOIN ${ticket ? 'tickets' : 'camila_personas'} p ON p.id=m.${llave}
- WHERE m.rowid>? AND m.rowid<=? ${ticket ? 'AND NOT EXISTS (SELECT 1 FROM camila_personas cp WHERE cp.usuario_id=p.usuario_id AND cp.permiso_ia=0)' : 'AND p.permiso_ia IS NOT 0'}
- AND NOT EXISTS (SELECT 1 FROM verificacion_permiso_ia vi WHERE vi.conductor_id=p.usuario_id AND vi.acepto=0)`;
+ WHERE m.rowid>? AND m.rowid<=? AND ${queEntra(ticket)}`;
   if (modo === 'indice')
     return `SELECT ${ticket ? 1 : 0} fuente,m.rowid numero,p.usuario_id usuario ${origen} AND ${candidataLicencia}`;
   const vecino = (antes: boolean, segundo = false) => {
@@ -550,8 +559,7 @@ FROM (
  (SELECT min(o.creada_en) FROM ofertas_operacion o WHERE o.conductor_id=p.usuario_id AND o.creada_en<=datetime('now')) primera_oferta
  FROM camila_mensajes m CROSS JOIN camila_personas p ON p.id=m.persona_id CROSS JOIN usuarios u ON u.id=p.usuario_id
  WHERE m.herramienta='aviso_trabada' AND m.canal='whatsapp' AND m.autor='camila' AND m.reportado_en IS NULL AND m.rowid<=?
- AND p.permiso_ia IS NOT 0 AND u.rol='repartidor' AND u.es_prueba=0
- AND NOT EXISTS(SELECT 1 FROM verificacion_permiso_ia v WHERE v.conductor_id=u.id AND v.acepto=0)
+ AND NOT (${soloPersonasSql('p')}) AND u.rol='repartidor' AND u.es_prueba=0
  AND NOT EXISTS(SELECT 1 FROM camila_mensajes x WHERE x.persona_id=p.id AND x.autor='persona' AND x.creado_en BETWEEN m.creado_en AND datetime(m.creado_en,'+48 hours') AND EXISTS(SELECT 1 FROM json_each(?) f WHERE instr(replace(replace(replace(replace(replace(replace(lower(x.texto),'ó','o'),'Ó','o'),'''',' '),'’',' '),char(10),' '),'  ',' '),f.value)>0))
 )`,
     )
@@ -789,7 +797,7 @@ export async function ausencias(db: D1Database, ids: string[]) {
   if (!ids.length || !(await habilitada(db))) return pausa;
   const { results } = await db
     .prepare(
-      `SELECT p.usuario_id id,(SELECT m.texto FROM camila_mensajes m WHERE m.persona_id=p.id AND m.autor='persona' AND m.creado_en>=s.abierto_en AND m.creado_en>datetime('now','-7 days') AND COALESCE(m.herramienta,'')<>'sin_respuesta' ORDER BY m.creado_en DESC,m.rowid DESC LIMIT 1) texto FROM camila_personas p JOIN trabadas_seguimiento s ON s.conductor_id=p.usuario_id AND s.cerrado_en IS NULL WHERE p.permiso_ia IS NOT 0 AND NOT EXISTS (SELECT 1 FROM verificacion_permiso_ia vi WHERE vi.conductor_id=p.usuario_id AND vi.acepto=0) AND p.usuario_id IN (SELECT value FROM json_each(?))`,
+      `SELECT p.usuario_id id,(SELECT m.texto FROM camila_mensajes m WHERE m.persona_id=p.id AND m.autor='persona' AND m.creado_en>=s.abierto_en AND m.creado_en>datetime('now','-7 days') AND COALESCE(m.herramienta,'')<>'sin_respuesta' AND (m.canal<>'app' OR ${conPermisoDeLaAppSql('p')}) ORDER BY m.creado_en DESC,m.rowid DESC LIMIT 1) texto FROM camila_personas p JOIN trabadas_seguimiento s ON s.conductor_id=p.usuario_id AND s.cerrado_en IS NULL WHERE NOT (${soloPersonasSql('p')}) AND p.usuario_id IN (SELECT value FROM json_each(?))`,
     )
     .bind(JSON.stringify(ids))
     .all<{ id: string; texto: string | null }>();

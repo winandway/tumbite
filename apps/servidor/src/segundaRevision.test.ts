@@ -57,7 +57,6 @@ it('reserva una vez y responde en el hilo desde Gerencia', async () => {
 it.each([
   "UPDATE camila_casos SET estado='cerrado'",
   "UPDATE camila_personas SET correo='otro@ejemplo.com'",
-  'UPDATE camila_personas SET permiso_ia=0',
   "UPDATE camila_personas SET humano_hasta=datetime('now','+1 hour')",
   "INSERT INTO camila_mensajes(id,persona_id,autor,canal,texto) VALUES('otro','p','equipo','correo','Ya atendido')",
 ])('descarta revisión obsoleta %s', async (sql) => {
@@ -68,6 +67,18 @@ it.each([
   expect(enviados).toHaveLength(0);
   expect(await estado()).toBe('descartado');
 });
+it.each(['UPDATE camila_personas SET permiso_ia=NULL', 'UPDATE camila_personas SET permiso_ia=0'])(
+  'C-CAMILA-SOPORTE-SIN-PERMISO: un «no» guardado no frena la revisión: %s',
+  async (sql) => {
+    const { DB, env, enviados, cola, estado } = await preparar();
+    await DB.prepare(sql).run();
+    expect(await DB.prepare(bandeja).first('pregunta')).toBe('Consulta');
+    await cola();
+    await despacharRevisiones(env, DB);
+    expect(enviados).toHaveLength(1);
+    expect(await estado()).toBe('enviado');
+  },
+);
 it('no reenvía ni marca como atendido si falla el correo', async () => {
   const { DB, env, enviados, cola, estado } = await preparar(true);
   await cola();
@@ -81,7 +92,6 @@ it.each([
   "UPDATE camila_casos_retomados SET resultado='contestado'",
   "UPDATE camila_mensajes SET canal='app'",
   "UPDATE camila_casos SET motivo='pide_persona'",
-  'UPDATE camila_personas SET permiso_ia=0',
   "UPDATE camila_correos SET de='otro@ejemplo.com'",
 ])('no expone la pregunta ni admite respuesta si %s', async (sql) => {
   const { DB, cola } = await preparar();

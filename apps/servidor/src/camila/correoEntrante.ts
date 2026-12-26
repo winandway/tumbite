@@ -6,7 +6,9 @@ import { MAX_ADJUNTO_BYTES, tipoAdjunto } from '../adjuntosTicket';
 import { nuevoId } from '../cripto';
 import type { Env } from '../env';
 import { guardarFoto } from '../fotoLimpia';
+import { pideSinIa } from './atencionPersonas';
 import { type AdjuntoDeMensaje, recibirMensaje } from './cerebro';
+import { atenderPedidoSinIa, pedidoPasadoElTope } from './pedidoSinIa';
 import { claveDeHilo } from './correoHilo';
 import { claveDeAdjunto } from './fallos';
 import { type Persona, personaDeCorreo } from './memoria';
@@ -281,8 +283,16 @@ export async function recibirCorreo(
       texto: limpio || '(adjunto)',
       messageId,
     })
-  )
+  ) {
+    if (pideSinIa(limpio))
+      await atenderPedidoSinIa(
+        env,
+        db,
+        { persona: await personaDeCorreo(db, d.de, d.nombre) },
+        limpio,
+      );
     return { ok: true, atendido: true, motivo: 'candidato' };
+  }
   const cuenta = await db
     .prepare(
       `SELECT (SELECT 1 FROM camila_correos WHERE message_id = ?1) AS repetido,
@@ -292,7 +302,13 @@ export async function recibirCorreo(
     .first<{ repetido: number | null; atendidos: number | null }>();
   // Ya se atendió (Cloudflare reintenta una entrega): ni se responde otra vez ni se desvía.
   if (cuenta?.repetido) return { ok: true, atendido: true, motivo: 'repetido' };
+  const asunto = d.asunto.replace(/\s+/g, ' ').trim().slice(0, 200);
+  // El asunto que escribió ella (el de una respuesta puede ser de otro día).
+  const asuntoNuevo = /^\s*(re|rv|fwd?|aw|tr)\s*:/i.test(asunto) ? '' : asunto;
+  // El tope no frena el pedido de no usar sus datos con IA: el correo va al buzón, la marca y el caso quedan.
+  const pedido = pideSinIa(limpio) ? limpio : asuntoNuevo;
   if (Number(cuenta?.atendidos ?? 0) >= CORREOS_CAMILA_DIA) {
+    await pedidoPasadoElTope(env, db, pedido, () => personaDeCorreo(db, d.de, d.nombre));
     await anotarDia(db, 'ignorados');
     return { ok: true, atendido: false, motivo: 'tope_dia' };
   }
@@ -311,6 +327,14 @@ export async function recibirCorreo(
     ...(d.adjuntosOmitidos ? { adjuntosOmitidos: d.adjuntosOmitidos } : {}),
   });
   if (deCaso !== 'no') {
+    // Si ahí pide que no se usen sus datos con IA, vale igual que en cualquier otro correo suyo.
+    if (pideSinIa(pedido))
+      await atenderPedidoSinIa(
+        env,
+        db,
+        { persona: await personaDeCorreo(db, d.de, d.nombre) },
+        pedido,
+      );
     await anotarDia(db, deCaso === 'atendido' ? 'atendidos' : 'ignorados');
     // «desviar»: quedó en el caso (o pasó su tope) y además lo tiene que ver una persona del equipo.
     return deCaso === 'atendido'
@@ -329,6 +353,7 @@ export async function recibirCorreo(
     Number(suyos?.hoy ?? 0) >= CORREOS_POR_PERSONA_DIA ||
     Number(suyos?.rafaga ?? 0) >= CORREOS_POR_PERSONA_10_MIN
   ) {
+    await pedidoPasadoElTope(env, db, pedido, async () => persona);
     await anotarDia(db, 'ignorados');
     return { ok: true, atendido: false, motivo: 'tope_persona', persona: persona.id };
   }
@@ -343,7 +368,6 @@ export async function recibirCorreo(
       persona = { ...persona, idioma };
     }
   }
-  const asunto = d.asunto.replace(/\s+/g, ' ').trim().slice(0, 200);
   const referencias = `${d.referencias ?? ''} ${messageId}`
     .split(/\s+/)
     .filter((r) => /^<[^<>\s]{3,300}>$/.test(r))
@@ -362,6 +386,7 @@ export async function recibirCorreo(
     const adjunto = await guardarImagen(env, db, persona, d.adjuntos);
     r = await recibirMensaje(env, db, persona, 'correo', limpio, {
       ...(adjunto ? { adjunto } : {}),
+      asuntoNuevo,
       sinCuenta: !(await esLaCuentaConfirmada(env, db, persona, d)),
     });
   } catch (e) {

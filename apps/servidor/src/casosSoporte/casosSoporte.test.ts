@@ -1334,6 +1334,21 @@ describe('C-CASOS-SOPORTE-ZONA: cada gerencia ve solo lo de su ciudad, y nunca u
       deOtra,
     );
     expect(paso.estado).toBe(404);
+    // Marcarlo como escrito en la app, igual: quien trabaja otra ciudad no lo toca; quien trabaja esta, sí.
+    const marcar = (t: string) =>
+      e.m.e.m.llamar(
+        'POST',
+        '/datos/admin/casos-soporte/C-1/escrito-en-la-app',
+        { marcar: true },
+        t,
+      );
+    expect((await marcar(deOtra)).estado).toBe(404);
+    expect((await ver(admin, '/C-1')).datos.caso.de_la_app).toBe('');
+    // Y la lista de los de «Mis casos» sin origen también respeta la ciudad.
+    await e.m.como(g.cookie, 'POST', 'cases/1/message', { texto: 'Desde mi panel.' });
+    expect((await ver(deOtra, '?estado=sin_origen')).datos.casos).toEqual([]);
+    expect((await ver(deAqui, '?estado=sin_origen')).datos.casos).toHaveLength(1);
+    expect((await marcar(deAqui)).datos.caso.de_la_app).toBe('equipo');
     const nuevo = await e.m.e.m.llamar(
       'POST',
       '/datos/admin/casos-soporte',

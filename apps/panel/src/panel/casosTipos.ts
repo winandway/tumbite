@@ -38,6 +38,8 @@ export type CasoDeEquipo = Caso & {
   causa?: string;
   solucion?: string;
   persona_nombre?: string;
+  /** Escrito dentro de una app: 'sistema' lo vio entrar así, 'equipo' lo marcó una persona, '' no lo dice. */
+  de_la_app?: '' | 'sistema' | 'equipo';
 };
 export type NotaPublica = {
   id: string;

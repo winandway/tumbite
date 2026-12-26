@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { usarEsperaDeEscritura } from '@tumbite/compartido';
+import { marcaLineaIa, usarEsperaDeEscritura } from '@tumbite/compartido';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ChatSoporte } from './ChatSoporte';
@@ -140,7 +140,7 @@ describe('C-CAMILA-REPORTE-CONVERSADO: la captura queda en el borrador del chat 
     expect(JSON.parse(String(m.cuerpo))).toEqual({
       texto: 'no veo la tasa de cambio',
       canal: 'web',
-      avisoIa: 'linea-2026-12-10/web',
+      avisoIa: marcaLineaIa('web'),
       adjunto: 'adj-nuevo-0001',
     });
     // El borrador queda limpio y el mensaje del hilo muestra su miniatura.
@@ -161,7 +161,7 @@ describe('C-CAMILA-REPORTE-CONVERSADO: la captura queda en el borrador del chat 
     expect(JSON.parse(String(m.cuerpo))).toEqual({
       texto: '',
       canal: 'web',
-      avisoIa: 'linea-2026-12-10/web',
+      avisoIa: marcaLineaIa('web'),
       adjunto: 'adj-nuevo-0001',
     });
     expect(screen.queryByText('[Captura enviada]')).toBeNull();

@@ -1,5 +1,6 @@
 ## C-CAMILA-IA-SIN-PREGUNTAR · por WhatsApp y por correo Camila contesta con la IA sin pedir permiso; lo de dentro de las apps no se mezcla (23 dic 2026, orden de Richard vía Gerencia) — todos los países · servidor y política
 
+- **Cambió el 26 dic 2026 (C-CAMILA-SOPORTE-SIN-PERMISO, orden de Richard transmitida por Gerencia):** ya no vale nada de lo de abajo que condiciona los datos de la cuenta, el historial, el resumen, los reportes o las herramientas a un permiso dado en la app, ni lo de «con un “no”, solo lo que escribe ahora» (`sinDatos`, `soloEsto`, `dijoQueNo`, `sinPermisoDeDatos` y la marca `sin_datos` se quitaron). Por WhatsApp, correo y web Camila ve la cuenta de quien está identificado, y un «no» solo vale dentro de las apps. Sigue en pie: no pedir ni guardar permisos por esos canales, y que lo escrito en una app sin permiso no salga desde otro canal.
 - **Qué pasaba:** quien nunca contestó el permiso de IA recibía por WhatsApp solo reglas fijas («no entendí», un traspaso), aunque Camila sabía contestarle. Richard: «no tenemos necesidad de estarle preguntando a nadie si firmó, si no firmó… todo el que nos pregunte cosas le vamos a responder con la IA». Y el mismo día, al ver que un «no» guardado todavía se respetaba en esos dos canales: «No hay nadie que no le respondamos. A todo el que sea le vamos a responder».
 - **Causa real:** `cerebro.ts` cortaba el modelo por WhatsApp sin un «sí» guardado, y un «sí» con un texto anterior contaba como «no tiene permiso». Aparte, el permiso era uno solo para todos los sitios: un «sí» de la web abría la IA en el chat de Driver y en los casos abiertos desde una app, y contestar por correo mandaba al proveedor el hilo entero, también lo escrito dentro de la app sin permiso.
 - **Qué se hizo:**
@@ -25,9 +26,7 @@
   - No volver a pedir permiso, ni poner un aviso o una línea, por WhatsApp o por correo.
   - No guardar un «sí» por haber escrito por WhatsApp o por correo.
   - No aceptar dentro de las apps un «sí» de la web, ni mandar al proveedor lo escrito en la app desde otro canal: Apple exige el permiso explícito y Google Play el aviso y el consentimiento dentro de la app.
-  - No volver a cortar el modelo por un «no» en WhatsApp o en el correo, ni usarlo en el chat de las apps o de la web con quien dijo que no.
+  - No volver a cortar el modelo por un «no» en WhatsApp o en el correo, ni usarlo en el chat de las apps con quien dijo que no.
   - No mandar al modelo el texto de un fallo reportado sin comprobar su canal.
-  - Con un «no» guardado, no agregar a la petición nada que salga de la base (ni para traducir), ni darle herramientas.
-  - Sin el permiso vigente de la app, no mandar por WhatsApp ni correo un dato de la cuenta: ni en la ficha, ni en una herramienta, ni en una respuesta anterior, ni al traducir. Un texto nuevo del código que lleve datos no se agrega a `esTextoPublico`.
   - Camila sigue sin anunciarse como IA y dice la verdad si se lo preguntan (C-CAMILA-SIN-AVISO).
 - **Límite conocido:** si la persona dio su permiso en la app, Camila le contestó por WhatsApp o correo usando algo de ese chat y después lo retira, esa respuesta ya escrita por Camila en WhatsApp o correo sigue en el historial de ese canal.

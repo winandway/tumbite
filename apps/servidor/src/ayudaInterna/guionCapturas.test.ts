@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { casosSoporteAyuda } from './casosSoporte';
 import { CAPTURAS_AYUDA } from './guias';
 import { soporteTickets } from './soporteTickets';
 import { capturasSinGuion, guionSacaCaptura } from './guionCapturas';
@@ -147,6 +148,22 @@ describe('C-GUIA-CAPTURA-CON-GUION · toda captura de la ayuda interna sale de u
 
   it('la lista de las viejas solo se achica: la que ganó su guion o salió de la ayuda se borra', () => {
     expect(SIN_GUION_ANTERIORES.filter((a) => !sin.includes(a))).toEqual([]);
+  });
+
+  it('«Casos» enseña la marca «Escrito en la app» con sus tres capturas, y no fija el día del cambio', () => {
+    for (const idioma of ['es', 'en'] as const) {
+      const guia = casosSoporteAyuda[idioma];
+      const archivos = guia.capturas?.map((c) => c.archivo);
+      for (const n of ['filtro-app', 'marcar-app', 'marcado-app'])
+        expect(archivos).toContain(`casos-soporte-${n}-${idioma}.webp`);
+      const texto = (guia.explicacion ?? []).join(' ');
+      expect(texto).toContain(
+        idioma === 'es'
+          ? 'antes de que este cambio entrara en producción'
+          : 'before this change went live in production',
+      );
+      expect(texto).not.toMatch(/diciembre|December/);
+    }
   });
 
   it('soporte-ticket-cuenta tiene su guion, en los dos idiomas', () => {

@@ -1,7 +1,7 @@
 import { enviarCorreo } from './correo';
 import { esCorreoDeNegocio } from './cuentaUnica';
 import { direccionDeHilo, hiloDeCorreo, anotarErrorDeCorreo } from './camila/correoHilo';
-import { personaPorId, sentenciaMensaje, dijoQueNo, canalesParaElModelo } from './camila/memoria';
+import { personaPorId, sentenciaMensaje, canalesParaElModelo } from './camila/memoria';
 import { vigente } from './consultaRevision';
 import type { Env } from './env';
 import { z } from 'zod';
@@ -45,7 +45,6 @@ export async function despacharRevisiones(env: Env, db: D1Database) {
       if (
         !r.fresca ||
         !p ||
-        dijoQueNo(p) ||
         !canalesParaElModelo(p).some((c) => c === r.canal) ||
         !z.email().safeParse(r.destino).success ||
         esCorreoDeNegocio(r.destino) ||

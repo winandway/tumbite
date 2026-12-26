@@ -1,6 +1,7 @@
 import { nuevoId } from '../cripto';
 import type { Env } from '../env';
 import { ErrorDatos } from '../validar';
+import { cuentaSoloPersonas, soloPersonas } from './atencionPersonas';
 import { normalizar } from './conocimiento';
 import { esCasoDeDinero } from './dinero';
 import { empresaFlexDe } from './flex';
@@ -585,12 +586,11 @@ async function casosCerrados(db: D1Database, desde: Cursor, max: number): Promis
   const unidades: Unidad[] = [];
   for (const c of results) {
     const p = await personaPorId(db, c.persona_id);
-    const dijoNo =
-      !p ||
-      Number(p.permiso_ia ?? -1) === 0 ||
-      Number((p as { permiso_ia_respondido?: number | null }).permiso_ia_respondido ?? -1) === 0;
+    // C-CAMILA-SOPORTE-SIN-PERMISO: ningún «no» guardado la saca del análisis; solo queda fuera quien pidió que
+    // la atiendan personas. Lo escrito dentro de una app sin su permiso lo quita `canalesParaElModelo`.
+    const fuera = !p || soloPersonas(p);
     const { results: ms } =
-      p && !dijoNo
+      p && !fuera
         ? await db
             .prepare(
               `SELECT m.canal, CASE WHEN m.autor = 'equipo' AND NOT ${HUMANA} THEN 'camila' ELSE m.autor END autor,
@@ -629,7 +629,7 @@ async function casosCerrados(db: D1Database, desde: Cursor, max: number): Promis
       lineas: ms,
       volvio: Boolean(c.volvio),
       nombres: [p?.nombre ?? null, cuenta?.nombre ?? null, empresa],
-      puedeSalir: !dijoNo,
+      puedeSalir: !fuera,
       corte: c.cerrado_en,
     });
   }
@@ -643,7 +643,6 @@ async function ticketsCerrados(db: D1Database, desde: Cursor, max: number): Prom
       `SELECT t.id, t.tipo, t.pais, t.usuario_id, t.nombre, t.correo, t.asunto, t.creado_en, t.actualizado_en,
               t.datos_json, u.rol, u.nombre nombre_cuenta, u.lugar_pais,
               EXISTS(SELECT 1 FROM empresa_miembros em WHERE em.usuario_id = t.usuario_id AND em.estado = 'activo') empresa,
-              EXISTS(SELECT 1 FROM verificacion_permiso_ia v WHERE v.conductor_id = t.usuario_id AND v.acepto = 0) nego,
               EXISTS(SELECT 1 FROM tickets o INDEXED BY tickets_usuario_creado
                       WHERE o.usuario_id = t.usuario_id AND o.id <> t.id AND o.tipo = t.tipo
                         AND o.creado_en > t.actualizado_en
@@ -671,31 +670,26 @@ async function ticketsCerrados(db: D1Database, desde: Cursor, max: number): Prom
       nombre_cuenta: string | null;
       lugar_pais: string | null;
       empresa: number;
-      nego: number;
       volvio: number;
     }>();
   const unidades: Unidad[] = [];
   for (const t of results) {
-    // El permiso que vale HOY para esa cuenta (con la versión del texto que aceptó), no un «sí» viejo.
     const p = t.usuario_id ? await fichaDeUsuario(db, t.usuario_id) : null;
-    const dijoNo =
-      Boolean(t.nego) ||
-      Number(p?.permiso_ia ?? -1) === 0 ||
-      Number(
-        (p as { permiso_ia_respondido?: number | null } | null)?.permiso_ia_respondido ?? -1,
-      ) === 0;
-    const dijoSi =
-      !dijoNo &&
-      (Number(p?.permiso_ia ?? -1) === 1 ||
-        Number((p as { permiso_app?: number | null } | null)?.permiso_app ?? -1) === 1);
+    const fuera = soloPersonas(p) || (await cuentaSoloPersonas(db, t.usuario_id, t.correo));
     let deCamila: string[] = [];
+    let desdeLaWeb = false;
     try {
-      const k = (JSON.parse(t.datos_json || '{}') as { camila?: Record<string, unknown> }).camila;
+      const datos = JSON.parse(t.datos_json || '{}') as {
+        camila?: Record<string, unknown>;
+        desde?: string;
+      };
+      desdeLaWeb = datos.desde === 'web';
+      const k = datos.camila;
       deCamila = [k?.mensajeId, k?.anterior].filter((x): x is string => typeof x === 'string');
     } catch {
       deCamila = [];
     }
-    const { results: ms } = dijoNo
+    const { results: ms } = fuera
       ? { results: [] as { id: string; autor: string; texto: string }[] }
       : await db
           .prepare(
@@ -709,7 +703,7 @@ async function ticketsCerrados(db: D1Database, desde: Cursor, max: number): Prom
       autor: m.autor === 'persona' ? 'persona' : deCamila.includes(m.id) ? 'camila' : 'equipo',
       texto: m.texto,
     }));
-    if (t.asunto && !dijoNo) lineas.unshift({ canal: 'ticket', autor: 'persona', texto: t.asunto });
+    if (t.asunto && !fuera) lineas.unshift({ canal: 'ticket', autor: 'persona', texto: t.asunto });
     unidades.push({
       fuente: 'ticket',
       id: t.id,
@@ -723,8 +717,13 @@ async function ticketsCerrados(db: D1Database, desde: Cursor, max: number): Prom
       lineas,
       volvio: Boolean(t.volvio),
       nombres: [t.nombre, t.nombre_cuenta],
-      // Lo escrito en un formulario solo sale al proveedor con el «sí» vigente de esa cuenta.
-      puedeSalir: dijoSi,
+      // Lo escrito DENTRO de una app sale solo con el permiso de la app. De un caso abierto en la web se sabe
+      // por dónde entró su primer mensaje; los siguientes pudieron escribirse en la app: con más de uno, no.
+      puedeSalir:
+        !fuera &&
+        Boolean(t.usuario_id) &&
+        (Number(p?.permiso_app ?? -1) === 1 ||
+          (desdeLaWeb && ms.filter((m) => m.autor === 'persona').length <= 1)),
       corte: t.actualizado_en,
     });
   }

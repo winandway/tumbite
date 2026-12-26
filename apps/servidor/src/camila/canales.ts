@@ -4,7 +4,7 @@ import { notificar } from '../notificaciones';
 import { CORREOS_SOPORTE } from '@tumbite/compartido';
 import { anotarErrorDeCorreo, direccionDeHilo, hiloDeCorreo } from './correoHilo';
 import { FIRMA, FIRMA_ZH, segun, type IdiomaCamila } from './identidad';
-import type { Canal, Persona } from './memoria';
+import { type Canal, type Persona, sigueSiendoSuCelular } from './memoria';
 import { enviarTextoWhatsapp } from '../whatsapp';
 
 /**
@@ -118,7 +118,9 @@ export async function enviarPorCanal(
     return { enviado: false, motivo: r.motivo };
   }
   if (canal === 'whatsapp') {
-    // La ventana de Meta: la persona nos escribió por WhatsApp en las últimas 24 horas.
+    // La ventana de Meta: la persona nos escribió por WhatsApp en las últimas 24 horas. A una cuenta se le
+    // escribe solo al celular que es HOY el suyo (C-CAMILA-SOPORTE-SIN-PERMISO): el número de la ficha puede
+    // ser viejo, y uno sin confirmar puede ser de otro.
     const f = await db
       .prepare(
         `SELECT (SELECT 1 FROM camila_mensajes WHERE persona_id = ?1 AND canal = 'whatsapp' AND autor = 'persona'
@@ -129,7 +131,8 @@ export async function enviarPorCanal(
       .first<{ abierta: number | null; telefono: string | null }>();
     if (!f?.abierta) return { enviado: false, motivo: 'fuera_de_ventana' };
     const para = persona.telefono ?? f.telefono;
-    if (!para) return { enviado: false, motivo: 'sin_telefono' };
+    if (!para || !(await sigueSiendoSuCelular(db, persona)))
+      return { enviado: false, motivo: 'sin_telefono' };
     const r = await enviarTextoWhatsapp(env, para, texto);
     return { enviado: r.ok, ...(r.motivo ? { motivo: r.motivo } : {}) };
   }

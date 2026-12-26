@@ -1,3 +1,4 @@
+import { marcarSoloPersonas } from './atencionPersonas';
 import { afterEach, expect, it } from 'vitest';
 import type { Env } from '../env';
 import { recibirMensaje } from './cerebro';
@@ -293,13 +294,55 @@ it('una solución con un dato de alguien no se guarda', () => {
   ).toBe('PERSONA: Soy [nombre] [nombre] y no suena');
 });
 
-it('quien dijo que no a la IA nunca sale al proveedor', async () => {
+it('C-CAMILA-SOPORTE-SIN-PERMISO: un «no» guardado no la saca del análisis', async () => {
   const e = await escenario();
   const recibido = modelo(() => veredicto());
   await e.sonido('Ya funciona', { permiso: 0 });
+  expect(await analizarProblemas(e.env, e.DB)).toMatchObject({ mirados: 1, problemas: 1 });
+  expect(recibido).toHaveLength(1);
+});
+
+it('lo escrito dentro de una app sin su permiso no sale: ni su chat ni su ticket; lo de la web, sí', async () => {
+  const e = await escenario();
+  const recibido = modelo(() => veredicto());
+  await e.sonido('Ya funciona');
+  await e.DB.prepare("UPDATE camila_mensajes SET canal = 'app'").run();
+  for (const [i, desde] of ['app', 'web', null].entries()) {
+    await ticket(e, { id: `tk-${i}`, usuario: `usr-t${i}`, pais: 'VE', texto: `asunto ${desde}` });
+    await e.DB.prepare('UPDATE tickets SET datos_json = ? WHERE id = ?')
+      .bind(JSON.stringify(desde ? { desde } : {}), `tk-${i}`)
+      .run();
+  }
+  await analizarProblemas(e.env, e.DB);
+  expect(recibido).toHaveLength(1);
+  expect(JSON.stringify(recibido)).toContain('asunto web');
+});
+
+it('un caso de la web en el que la persona siguió escribiendo no sale: pudo ser desde la app', async () => {
+  const e = await escenario();
+  const recibido = modelo(() => veredicto());
+  await ticket(e, { id: 'tk', usuario: 'usr-t', pais: 'VE', texto: 'no suena la oferta' });
+  await e.DB.prepare(`UPDATE tickets SET datos_json = '{"desde":"web"}'`).run();
+  await e.DB.prepare(
+    "INSERT INTO ticket_mensajes (id, ticket_id, autor, texto, creado_en) VALUES ('tk-2', 'tk', 'persona', 'sigue igual', datetime('now', '-5 days', '-1 hours'))",
+  ).run();
+  await analizarProblemas(e.env, e.DB);
+  expect(recibido).toHaveLength(0);
+});
+
+it('quien pidió que no se usen sus datos con IA nunca sale al proveedor: ni su chat ni su ticket', async () => {
+  const e = await escenario();
+  const recibido = modelo(() => veredicto());
+  const { persona } = await e.sonido('Ya funciona');
+  const id = await e.DB.prepare('SELECT usuario_id FROM camila_personas WHERE id = ?')
+    .bind(persona)
+    .first<string>('usuario_id');
+  await marcarSoloPersonas(e.DB, { id: persona, usuario_id: id });
+  await ticket(e, { id: 'tk', usuario: id!, pais: 'VE', texto: 'no suena la oferta' });
+  await e.DB.prepare(`UPDATE tickets SET datos_json = '{"desde":"web"}'`).run();
   const r = await analizarProblemas(e.env, e.DB);
   expect(recibido).toHaveLength(0);
-  expect(r).toMatchObject({ mirados: 1, problemas: 0 });
+  expect(r).toMatchObject({ mirados: 2, problemas: 0 });
 });
 
 it('sin IA o con su mitad del tope gastada, espera sin perder el caso; un fallo del modelo no frena la cola', async () => {

@@ -94,6 +94,24 @@ export function canalOfertas(
   };
 }
 
+/**
+ * C-INICIO-IMPOSIBLE-DE-OLVIDAR (26 dic 2026) — todos los países, Driver. «No has iniciado el viaje» con
+ * la app detrás sale por su propio canal: suena Y vibra. «pedidos» nació sin vibración y Android no deja
+ * cambiar un canal ya creado; por eso es un id nuevo (y si algún día cambia, tendrá que ser otro). Con el
+ * nombre en el idioma de la app, porque se ve en los ajustes del teléfono.
+ */
+export const CANAL_SIN_INICIAR = 'viaje_sin_iniciar';
+export const VIBRACION_SIN_INICIAR = [0, 600, 200, 600, 200, 600];
+export function canalSinIniciar(nombre: string, importanciaMax: number) {
+  return {
+    name: nombre,
+    importance: importanciaMax,
+    sound: 'oferta.wav',
+    vibrationPattern: VIBRACION_SIN_INICIAR,
+    enableVibrate: true,
+  };
+}
+
 export function canalPedidos(
   extra: Record<string, unknown> | null | undefined,
   importanciaMax: number,
