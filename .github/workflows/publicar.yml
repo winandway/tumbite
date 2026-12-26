@@ -111,7 +111,7 @@ jobs:
       # de esta versión (misma llave: el archivo de candados). Va escrito aquí y no con la pieza
       # `.github/actions/dependencias` a propósito: este flujo baja una versión que puede ser ANTERIOR
       # a esa pieza, y no la encontraría. Si la llave no existe, se instala desde cero como siempre.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - id: guardadas
         uses: actions/cache/restore@v4
