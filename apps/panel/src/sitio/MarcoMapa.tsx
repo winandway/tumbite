@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MapaGoogleBajoDemanda, elegirMapaWeb } from '@tumbite/compartido/src/mapaWebGoogle';
 import {
   type DatosMapaEnMarco,
@@ -32,26 +32,47 @@ export function MarcoMapa() {
     return () => window.removeEventListener('message', oir);
   }, [enMarco]);
 
-  if (!enMarco || !datos || elegirMapaWeb({ llave }) !== 'google') return null;
+  // El marco le dice a su página cuánto mide por dentro: antes de abrir el mapa es solo el botón.
+  const caja = useRef<HTMLDivElement>(null);
+  const hayMapa = enMarco && datos != null && elegirMapaWeb({ llave }) === 'google';
+  useEffect(() => {
+    const c = caja.current;
+    if (!hayMapa || !c || typeof ResizeObserver === 'undefined') return;
+    const avisar = () => {
+      const m: MensajeDelMarco = {
+        divooxMapa: 'alto',
+        alto: Math.ceil(c.getBoundingClientRect().height),
+      };
+      window.parent.postMessage(m, window.location.origin);
+    };
+    const ojo = new ResizeObserver(avisar);
+    ojo.observe(c);
+    avisar();
+    return () => ojo.disconnect();
+  }, [hayMapa]);
+
+  if (!hayMapa || !datos) return null;
   const avisarCentro = (punto: { lat: number; lng: number }) => {
     const m: MensajeDelMarco = { divooxMapa: 'centro', punto };
     window.parent.postMessage(m, window.location.origin);
   };
   return (
-    <MapaGoogleBajoDemanda
-      llave={llave}
-      mapId={mapId}
-      idioma={datos.idioma}
-      centro={datos.centro}
-      zoom={datos.zoom}
-      alto={datos.alto}
-      etiqueta={datos.etiqueta}
-      abierto={datos.abierto}
-      deslizar={datos.deslizar}
-      conAjuste={datos.conAjuste}
-      puntos={datos.puntos}
-      lineas={datos.lineas ?? []}
-      alMoverCentro={datos.mueveCentro ? avisarCentro : undefined}
-    />
+    <div ref={caja}>
+      <MapaGoogleBajoDemanda
+        llave={llave}
+        mapId={mapId}
+        idioma={datos.idioma}
+        centro={datos.centro}
+        zoom={datos.zoom}
+        alto={datos.alto}
+        etiqueta={datos.etiqueta}
+        abierto={datos.abierto}
+        deslizar={datos.deslizar}
+        conAjuste={datos.conAjuste}
+        puntos={datos.puntos}
+        lineas={datos.lineas ?? []}
+        alMoverCentro={datos.mueveCentro ? avisarCentro : undefined}
+      />
+    </div>
   );
 }
