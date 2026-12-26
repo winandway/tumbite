@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mundo } from './pruebas/ayuda';
 import { conductorDeMoto } from './pruebas/conductorMoto';
+import { escribirMetodoPago } from './metodosPagoZona';
 
 /**
  * C-METODOS-PAGO-POR-ZONA (26 dic 2026, Richard por Gerencia) — todos los países. Una ciudad puede
@@ -97,16 +98,19 @@ describe('C-METODOS-PAGO-POR-ZONA', () => {
   });
 
   it('nunca queda sin ninguna, no suma una que su país no tiene, y se vuelve a encender', async () => {
-    const { m, cotizar, poner } = await escenario();
+    const { m, admin, cotizar, poner } = await escenario();
     expect((await poner('tarjeta', false)).estado).toBe(200);
     expect((await poner('efectivo', false)).estado).toBe(409);
-    // Sin carrera: aunque la comprobación previa no lo viera, la sentencia misma se niega.
-    const directo = await m.DB.prepare(
+    // Sin carrera: la sentencia misma se niega, sin pasar por la comprobación previa de la ruta
+    // (como llegaría el segundo de dos apagados a la vez), y no deja anotación de algo que no pasó.
+    const zona = { id: ZONA, pais: 'US' };
+    expect(await escribirMetodoPago(m.DB, zona, 'efectivo', false, admin.id, true)).toBe(false);
+    const apagadas = await m.DB.prepare(
       'SELECT COUNT(*) AS n FROM metodos_pago_zona WHERE zona_id = ? AND activo = 0',
     )
       .bind(ZONA)
       .first<{ n: number }>();
-    expect(directo?.n).toBe(1);
+    expect(apagadas?.n).toBe(1);
     expect((await poner('pago_movil', true)).estado).toBe(422);
     expect((await poner('no_existe', true)).estado).toBe(422);
     expect((await poner('tarjeta', false, 'NO-EXISTE')).estado).toBe(404);
