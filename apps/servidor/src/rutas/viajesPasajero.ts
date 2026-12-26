@@ -21,7 +21,7 @@ import { exigirPuntoEnElPais } from '../destinoEnElPais';
 import { avisarPasoViaje } from '../avisosViaje';
 import { MOTIVO_CLIENTE_PIDIO_OTRO, senalDelConductor } from '../unViajeUnConductor';
 import { enIdiomaDePeticion, idiomaDeLaPeticion } from '../mensajesEn';
-import { leerLlegada, llegadaParaMostrar } from '../llegadaEstimada';
+import { leerLlegada, llegadaParaMostrar, rutaParaPasajero } from '../llegadaEstimada';
 import {
   SQL_CASOS_PANICO,
   cerrarPanico,
@@ -1976,7 +1976,13 @@ function minutosEstimados(f: FilaViajeCliente, t: ReturnType<typeof tarifaDeCopi
  */
 async function llegadaDelViaje(db: D1Database, id: string, estado: string) {
   const fase = faseDeViaje(estado);
-  return fase ? llegadaParaMostrar(await leerLlegada(db, `viaje:${id}`), fase) : null;
+  if (!fase) return { llegadaEnVivo: null, rutaMarca: null };
+  const fila = await leerLlegada(db, `viaje:${id}`);
+  return {
+    llegadaEnVivo: llegadaParaMostrar(fila, fase),
+    // C-MAPA-DEL-PASAJERO: solo la marca; la línea se pide aparte cuando la marca cambia.
+    rutaMarca: rutaParaPasajero(fila, fase)?.marca ?? null,
+  };
 }
 
 /**
@@ -2376,7 +2382,7 @@ viajesPasajero.get('/viajes/actual', async (c) => {
         paradas: await paradasDe(db, f.id),
         paradasMaximas: perfilPasajeros(f.pais).carro.paradasMaximas,
         ...(await enDosMonedas(db, f)),
-        llegadaEnVivo: await llegadaDelViaje(db, f.id, f.estado),
+        ...(await llegadaDelViaje(db, f.id, f.estado)),
         // C-CHAT-VIAJE-LLEGA: lo que el pasajero no ha visto del chat y el último mensaje.
         ...(await resumenChatViaje(db, f.id, u.id)),
         // C-SIN-CONDUCTORES-CERCA: a los 60 segundos sin que nadie reciba la oferta, se le dice.
@@ -2432,7 +2438,7 @@ viajesPasajero.get('/viajes/:id', async (c) => {
     paradas,
     paradasMaximas: perfilPasajeros(f.pais).carro.paradasMaximas,
     ...(await enDosMonedas(db, f)),
-    llegadaEnVivo: await llegadaDelViaje(db, f.id, f.estado),
+    ...(await llegadaDelViaje(db, f.id, f.estado)),
     // C-CHAT-VIAJE-LLEGA: también aquí (la pantalla del viaje abierta desde un aviso usa esta ficha).
     ...(await resumenChatViaje(db, f.id, u.id)),
     // C-SIN-CONDUCTORES-CERCA: también aquí.
@@ -2466,6 +2472,32 @@ viajesPasajero.get('/viajes/:id', async (c) => {
       conductor: viaje.conductor?.ubicacion ?? null,
     }),
   });
+});
+
+/**
+ * C-MAPA-DEL-PASAJERO (26 dic 2026, Richard tras su prueba en Novi; todos los países): la línea por
+ * las calles del tramo en marcha (el conductor viniendo a la recogida, o llevándote al destino), para
+ * el mapa del pasajero. Es la misma línea que el servidor ya guardó al calcular la llegada: una
+ * lectura por llave primaria, cero consultas a Google, cero escrituras. Solo el pasajero de ESE viaje
+ * y solo mientras está en marcha. Sin línea: `puntos: null` y la app no pinta ninguna recta.
+ */
+viajesPasajero.get('/viajes/:id/ruta-mapa', async (c) => {
+  const u = exigir(c, 'cliente');
+  const db = base(c);
+  const f = await db
+    .prepare(
+      `SELECT v.estado FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
+        WHERE o.id = ? AND o.cliente_id = ?`,
+    )
+    .bind(c.req.param('id'), u.id)
+    .first<{ estado: string }>();
+  if (!f) throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
+  const fase = faseDeViaje(f.estado);
+  const r = fase
+    ? rutaParaPasajero(await leerLlegada(db, `viaje:${c.req.param('id')}`), fase)
+    : null;
+  c.header('Cache-Control', 'private, no-store');
+  return c.json({ etapa: r?.etapa ?? null, puntos: r?.puntos ?? null, marca: r?.marca ?? null });
 });
 
 /**

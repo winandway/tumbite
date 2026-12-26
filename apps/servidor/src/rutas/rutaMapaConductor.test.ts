@@ -1,9 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from '../pruebas/ayuda';
 import { conductorDeMoto } from '../pruebas/conductorMoto';
+import { PIEZAS_DE_OPERACION } from '../aprobadosNoElegibles';
 import {
+  FALLOS_TRAZO_PARA_AVISAR,
+  PARTE_FALLOS_TRAZO_PARA_AVISAR,
   MASCARA_RUTA_MAPA,
   TOPE_RUTAS_MAPA_DIA,
+  claveContadorFallosTrazo,
   claveContadorRutasMapa,
   etapaDelViaje,
 } from '../rutaMapaConductor';
@@ -187,6 +191,71 @@ describe('C-RUTA-AL-PASAJERO · al aceptar, la ruta hasta el pasajero', () => {
       throw new Error('sin red');
     });
     expect((await ruta(e)).datos.puntos).toBeNull();
+  });
+
+  it('C-TRAZO-AVISA: cada fallo real se anota; con varios, la salud pasa a rojo y avisa (sin tumbar el sitio)', async () => {
+    const e = await escenario();
+    const admin = await e.m.cuenta('admin', 'Soporte Divoox');
+    const salud = async () =>
+      (await e.m.llamar('GET', '/datos/salud', undefined, admin.token)).datos as {
+        ok: boolean;
+        piezas: Record<string, string>;
+        trazo: { consultasHoy: number; fallosHoy: number; tope: number };
+      };
+    const fallos = async () =>
+      Number(
+        (
+          await e.m.DB.prepare('SELECT n FROM contadores WHERE clave = ?')
+            .bind(claveContadorFallosTrazo())
+            .first<{ n: number }>()
+        )?.n ?? 0,
+      );
+    // Una línea que sí llegó no anota nada.
+    googleDeMentira();
+    expect((await ruta(e)).datos.puntos).not.toBeNull();
+    expect(await fallos()).toBe(0);
+    expect((await salud()).piezas.trazo).toBe('ok');
+    // Google caído: la app del conductor dibuja la recta de respaldo. Queda anotado, una fila por día.
+    googleDeMentira(() => new Response('{}', { status: 500 }));
+    for (let i = 1; i < FALLOS_TRAZO_PARA_AVISAR; i++) await ruta(e);
+    expect(await fallos()).toBe(FALLOS_TRAZO_PARA_AVISAR - 1);
+    expect((await salud()).piezas.trazo).toBe('ok');
+    await ruta(e);
+    const s = await salud();
+    expect(s.piezas.trazo).toBe('error');
+    expect(s.trazo.fallosHoy).toBe(FALLOS_TRAZO_PARA_AVISAR);
+    // Si Google se recupera y los fallos pasan a ser pocos frente a lo pedido, vuelve a verde sola.
+    await e.m.DB.prepare('UPDATE contadores SET n = ? WHERE clave = ?')
+      .bind(FALLOS_TRAZO_PARA_AVISAR * PARTE_FALLOS_TRAZO_PARA_AVISAR + 1, claveContadorRutasMapa())
+      .run();
+    expect((await salud()).piezas.trazo).toBe('ok');
+    // Es un aviso de operación: no tumba el sitio.
+    expect(PIEZAS_DE_OPERACION.has('trazo')).toBe(true);
+  });
+
+  it('C-TRAZO-AVISA: muy lejos, el tope del día y la falta de llave no cuentan como fallo', async () => {
+    const sinLlave = await escenario({});
+    await ruta(sinLlave);
+    expect(
+      await sinLlave.m.DB.prepare('SELECT COUNT(*) AS n FROM contadores WHERE clave = ?')
+        .bind(claveContadorFallosTrazo())
+        .first<{ n: number }>(),
+    ).toEqual({ n: 0 });
+    const e = await escenario();
+    googleDeMentira();
+    await e.m.DB.prepare('INSERT INTO contadores (clave, n) VALUES (?, ?)')
+      .bind(claveContadorRutasMapa(), TOPE_RUTAS_MAPA_DIA)
+      .run();
+    await ruta(e);
+    expect(
+      await e.m.DB.prepare('SELECT COUNT(*) AS n FROM contadores WHERE clave = ?')
+        .bind(claveContadorFallosTrazo())
+        .first<{ n: number }>(),
+    ).toEqual({ n: 0 });
+    const admin = await e.m.cuenta('admin', 'Soporte Divoox');
+    expect(
+      (await e.m.llamar('GET', '/datos/salud', undefined, admin.token)).datos.piezas.trazo,
+    ).toBe('tope');
   });
 
   it('tope propio por día: al llegar, ya no se pide a Google; y no gasta el tope de las cotizaciones', async () => {
