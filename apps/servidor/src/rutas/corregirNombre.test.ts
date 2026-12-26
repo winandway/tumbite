@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PERMISO_CORREGIR_NOMBRE, PERMISO_KYC_REVISAR, permisoGerente } from '@tumbite/compartido';
 import { mundo } from '../pruebas/agentesMundo';
+import { TOPE_CORRECCIONES_NOMBRE_DIA } from './corregirNombre';
 
 /**
  * C-CORREGIR-NOMBRE (26 dic 2026, Richard por Gerencia: un conductor de El Vigía se registró con una
@@ -35,6 +36,16 @@ async function escenario() {
         .first<{ nombre: string }>()
     )?.nombre;
   return { m, suyo, ajeno, leer, nombreDe };
+}
+
+/** Deja su identidad aprobada por una persona del equipo (con o sin lectura del documento). */
+async function aprobar(m: Awaited<ReturnType<typeof mundo>>, id: string) {
+  await m.DB.prepare(
+    `INSERT INTO kyc (usuario_id, estado, doc_tipo, doc_frente, selfie, enviado_en, revisado_por)
+     VALUES (?, 'aprobado', 'identificacion', 'kyc/doc', 'kyc/cara', datetime('now'), ?)`,
+  )
+    .bind(id, m.e.admin.id)
+    .run();
 }
 
 describe('C-CORREGIR-NOMBRE: el equipo corrige el nombre de una cuenta desde la ficha', () => {
@@ -153,6 +164,40 @@ describe('C-CORREGIR-NOMBRE: el equipo corrige el nombre de una cuenta desde la 
     });
     expect(bien.estado, JSON.stringify(bien.datos)).toBe(200);
   });
+
+  it('con la identidad aprobada no se le agregan palabras que su documento no trae', async () => {
+    const { m, suyo, leer, nombreDe } = await escenario();
+    await leer(suyo.id, 'PIMENTEL SALCEDO RIJKAARD YOSHITAKA');
+    await aprobar(m, suyo.id);
+    const r = await m.admin('POST', `kyc/${suyo.id}/nombre`, {
+      nombre: `${BIEN} Persona Ajena`,
+      motivo: MOTIVO,
+    });
+    expect(r.estado, JSON.stringify(r.datos)).toBe(409);
+    expect(await nombreDe(suyo.id)).toBe(MAL);
+  });
+
+  it('no deja corregir la misma cuenta más veces al día que el tope', async () => {
+    const { m, suyo, nombreDe } = await escenario();
+    const nombres = ['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco', 'Seis'].map(
+      (n) => `Rijkaard Pimentel ${n}`,
+    );
+    for (const [i, nombre] of nombres.entries()) {
+      const r = await m.admin('POST', `kyc/${suyo.id}/nombre`, { nombre, motivo: MOTIVO });
+      expect(r.estado, `${i}: ${JSON.stringify(r.datos)}`).toBe(
+        i < TOPE_CORRECCIONES_NOMBRE_DIA ? 200 : 429,
+      );
+    }
+    expect(await nombreDe(suyo.id)).toBe(nombres[TOPE_CORRECCIONES_NOMBRE_DIA - 1]);
+  });
+
+  it('una cuenta suspendida no se toca', async () => {
+    const { m, suyo, nombreDe } = await escenario();
+    await m.DB.prepare('UPDATE usuarios SET activo = 0 WHERE id = ?').bind(suyo.id).run();
+    const r = await m.admin('POST', `kyc/${suyo.id}/nombre`, { nombre: BIEN, motivo: MOTIVO });
+    expect(r.estado).toBe(404);
+    expect(await nombreDe(suyo.id)).toBe(MAL);
+  });
 });
 
 describe('C-CORREGIR-NOMBRE: el Gerente de Zona, solo con su permiso y solo en su ciudad', () => {
@@ -208,6 +253,19 @@ describe('C-CORREGIR-NOMBRE: el Gerente de Zona, solo con su permiso y solo en s
       .bind(`usuario:${suyo.id}`)
       .first<{ actor_id: string }>();
     expect(fila?.actor_id).toBe(`gerencia-gz-${a.id}`);
+    // Ya aprobado y sin lectura del documento: no hay contra qué comparar. Solo el equipo de Divoox.
+    await aprobar(m, suyo.id);
+    const aprobado = await m.como(a.cookie, 'POST', `admin/kyc/${suyo.id}/nombre`, {
+      nombre: 'Persona Distinta Del Documento',
+      motivo: MOTIVO,
+    });
+    expect(aprobado.estado, JSON.stringify(aprobado.datos)).toBe(409);
+    expect(await nombreDe(suyo.id)).toBe(BIEN);
+    const equipo = await m.admin('POST', `kyc/${suyo.id}/nombre`, {
+      nombre: 'Rijkaard Pimentel Salcedo',
+      motivo: MOTIVO,
+    });
+    expect(equipo.estado, JSON.stringify(equipo.datos)).toBe(200);
     // Apagarlo lo cierra otra vez.
     await encender(m, a.id, PERMISO_CORREGIR_NOMBRE, false);
     expect(

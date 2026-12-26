@@ -47,6 +47,8 @@ const T = {
       `Ojo: todavía no cuadra con lo que se leyó en su documento (${leido}).`,
     aprobo: 'La comprobación automática la miró otra vez y aprobó su identidad.',
     sinAviso: 'El aviso a la persona no salió; el cambio sí quedó guardado.',
+    sinComprobar: 'El nombre quedó guardado; la comprobación automática no corrió.',
+    guardando: 'Guardando…',
     historial: 'Cambios del nombre',
     cambio: (de: string, a: string) => `${de} → ${a}`,
   },
@@ -72,6 +74,8 @@ const T = {
       `Careful: it still doesn’t match what was read on their document (${leido}).`,
     aprobo: 'The automatic check looked again and approved their identity.',
     sinAviso: 'The notice to the person did not go out; the change was saved.',
+    sinComprobar: 'The name was saved; the automatic check did not run.',
+    guardando: 'Saving…',
     historial: 'Name changes',
     cambio: (de: string, a: string) => `${de} → ${a}`,
   },
@@ -85,6 +89,7 @@ type Respuesta = {
   documento: Documento;
   avisado: boolean;
   robotAprobo: boolean;
+  comprobacionFallo?: boolean;
 };
 
 /**
@@ -103,8 +108,10 @@ export function usePuedeCorregirNombre(id: string): boolean {
       .then(() => {
         if (vivo) setAbierta(true);
       })
-      .catch(() => {
-        if (vivo) setAbierta(false);
+      .catch((e: unknown) => {
+        // Solo un «no» del servidor lo esconde; un tropiezo de red no quita la herramienta.
+        const negado = e instanceof ErrorApi && [403, 404].includes(e.estado);
+        if (vivo) setAbierta(!negado);
       });
     return () => {
       vivo = false;
@@ -194,6 +201,7 @@ export function CorregirNombre({
           t.listo(r.nombre),
           r.documento ? (r.documento.cuadra ? t.cuadra : t.noCuadra(r.documento.leido)) : '',
           r.robotAprobo ? t.aprobo : '',
+          r.comprobacionFallo ? t.sinComprobar : '',
           r.avisado ? '' : t.sinAviso,
         ]
           .filter(Boolean)
@@ -291,9 +299,14 @@ export function CorregirNombre({
         ) : (
           <>
             <button type="submit" className="boton" disabled={enviando}>
-              {t.si(nuevo)}
+              {enviando ? t.guardando : t.si(nuevo)}
             </button>{' '}
-            <button type="button" className="enlace" onClick={() => setPaso('llenar')}>
+            <button
+              type="button"
+              className="enlace"
+              disabled={enviando}
+              onClick={() => setPaso('llenar')}
+            >
               {t.volver}
             </button>
           </>

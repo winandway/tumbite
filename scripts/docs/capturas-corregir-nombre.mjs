@@ -19,7 +19,12 @@ import { chromium } from 'playwright';
 import { CAPTURAS_PRIVADAS, ORIGINALES_PRIVADAS } from './ayudaPrivada.mjs';
 
 const URL_PRUEBAS = process.env.URL_PRUEBAS ?? 'https://staging.tumbite.com';
-if (/divoox\.com/.test(URL_PRUEBAS)) throw new Error('Este guion nunca corre en producción.');
+const anfitrion = new URL(URL_PRUEBAS).hostname;
+if (
+  !['staging.tumbite.com', 'localhost', '127.0.0.1'].includes(anfitrion) &&
+  !/^divoox-preview-[a-z0-9-]+\.windoce1\.workers\.dev$/.test(anfitrion)
+)
+  throw new Error('Este guion solo corre en el sitio de pruebas, en una vista previa o en local.');
 const CLAVE = process.env.CLAVE_DEMO ?? 'Demo2026!';
 const CORREO_EQUIPO = process.env.CORREO_EQUIPO ?? 'demo.soporte@ejemplo.com';
 for (const d of [CAPTURAS_PRIVADAS, ORIGINALES_PRIVADAS]) mkdirSync(d, { recursive: true });

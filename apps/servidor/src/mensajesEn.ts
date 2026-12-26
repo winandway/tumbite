@@ -1923,6 +1923,10 @@ export const MENSAJES_EN = new Map<string, string>([
   // C-CORREGIR-NOMBRE
   ['Esa cuenta ya tiene ese nombre.', 'That account already has that name.'],
   [
+    'Su identidad ya está aprobada: ese nombre lo corrige el equipo de Divoox.',
+    'Their identity is already approved: the Divoox team fixes that name.',
+  ],
+  [
     'A esta cuenta ya se le corrigió el nombre varias veces hoy. Inténtalo mañana.',
     'This account’s name was already fixed several times today. Try again tomorrow.',
   ],

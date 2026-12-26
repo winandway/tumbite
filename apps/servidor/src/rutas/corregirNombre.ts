@@ -1,11 +1,10 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { mismoNombre, zNombreCompleto } from '@tumbite/compartido';
+import { mismoNombre, nombreDentroDe, zNombreCompleto } from '@tumbite/compartido';
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { limiteIntentos } from '../seguridad';
-import { refrescarDirectorio } from '../celdas';
 import { sinDirecciones } from '../correo';
 import { notificar } from '../notificaciones';
 import { correrRobotIdentidad } from '../robotIdentidad';
@@ -25,8 +24,10 @@ import { correrRobotIdentidad } from '../robotIdentidad';
  * - Permiso: el del equipo de verificaciones (`kyc.decidir`), con su alcance por ciudad. El Gerente de
  *   Zona entra por su puente (C-KYC-ZONA): solo conductores de su ciudad y solo con el permiso propio
  *   `kyc.corregir_nombre`, que nace cerrado (C-PALANCAS-GERENTE).
- * - Con la identidad ya aprobada, el nombre nuevo tiene que ser el que se leyó en su documento: así
- *   nadie le pone a un conductor aprobado el nombre de otra persona.
+ * - Con la identidad ya aprobada, el nombre nuevo tiene que ser el que se leyó en su documento, sin
+ *   palabras que el documento no traiga: así nadie le pone a un conductor aprobado el nombre de otra
+ *   persona. Si está aprobado y no hay lectura del documento (lo aprobó una persona mirando la foto),
+ *   solo lo corrige el equipo de Divoox, que tiene la foto delante; por el puente del Gerente, no.
  */
 export const corregirNombreRutas = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -142,9 +143,16 @@ corregirNombreRutas.post('/admin/kyc/:id/nombre', limiteIntentos(20, 60_000), as
     );
   // Un conductor ya aprobado solo puede quedar con el nombre de su documento.
   const leido = (u.leido ?? '').trim();
-  if (u.kyc === 'aprobado' && leido && !mismoNombre(leido, d.nombre))
+  if (u.kyc === 'aprobado' && leido && !nombreDentroDe(d.nombre, leido))
     throw new ErrorDatos(
       `Su identidad ya está aprobada: el nombre nuevo tiene que ser el de su documento (${leido}).`,
+      'nombre',
+      409,
+    );
+  // Aprobado sin lectura del documento: no hay contra qué comparar. Solo el equipo de Divoox.
+  if (u.kyc === 'aprobado' && !leido && admin.interno?.origen?.startsWith('gerencia:'))
+    throw new ErrorDatos(
+      'Su identidad ya está aprobada: ese nombre lo corrige el equipo de Divoox.',
       'nombre',
       409,
     );
@@ -185,10 +193,6 @@ corregirNombreRutas.post('/admin/kyc/:id/nombre', limiteIntentos(20, 60_000), as
       undefined,
       409,
     );
-  // C-BASE-POR-PAIS: el directorio central sigue al nombre corregido.
-  await refrescarDirectorio(c.env, u.id).catch((e: unknown) =>
-    console.error('corregir nombre: no se pudo poner al día el directorio', e),
-  );
   // El aviso a la persona, en su idioma y sin palabras técnicas. Si no sale, el cambio ya quedó.
   let avisado = true;
   await notificar(c.env, db, u.id, (i) =>
@@ -210,10 +214,12 @@ corregirNombreRutas.post('/admin/kyc/:id/nombre', limiteIntentos(20, 60_000), as
   // «Volver a comprobar»: el cruce del nombre con el documento se calcula otra vez con el nombre nuevo
   // y, si es un conductor que espera su verificación, el robot de identidad lo mira de nuevo ahora.
   let robotAprobo = false;
+  let comprobacionFallo = false;
   if (u.rol === 'repartidor' && u.kyc === 'pendiente')
     robotAprobo = await correrRobotIdentidad(c.env, db, { soloId: u.id, sinSegunda: true })
       .then((r) => r.aprobadas.includes(u.id))
       .catch((e: unknown) => {
+        comprobacionFallo = true;
         console.error('corregir nombre: la comprobación automática no corrió', e);
         return false;
       });
@@ -223,5 +229,6 @@ corregirNombreRutas.post('/admin/kyc/:id/nombre', limiteIntentos(20, 60_000), as
     documento: documentoDe(u, d.nombre),
     avisado,
     robotAprobo,
+    comprobacionFallo,
   });
 });
