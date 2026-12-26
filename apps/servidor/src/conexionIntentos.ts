@@ -4,6 +4,7 @@ import { baseDeSesion } from './celdas';
 import { sha256 } from './cripto';
 import { ZONA_REAL_SQL } from './cuentaPais';
 import type { Env } from './env';
+import { horaDeBase } from './historialConexion';
 import { type Origen, origenDePeticion } from './rastro';
 import { consultaSesion, leerToken, type Variables } from './sesion';
 
@@ -65,6 +66,20 @@ const POR_SERVICIO = new Map<string, MotivoRechazoConexion>([
 ]);
 export const motivoDeServicio = (motivo: string): MotivoRechazoConexion =>
   POR_SERVICIO.get(motivo) ?? 'otro';
+
+/**
+ * El rechazo de un servicio que no se puede activar. Si entre lo que le falta hay un requisito que YA tuvo
+ * aprobado y se le venció, el motivo es `documento_vencido` y el detalle dice cuál.
+ */
+export function rechazoDeServicio(s: {
+  motivo: string;
+  requisitosVencidos?: string[] | undefined;
+}): Rechazo {
+  const vencido = s.motivo === 'requisitos_faltantes' ? s.requisitosVencidos?.[0] : undefined;
+  return vencido
+    ? { motivo: 'documento_vencido', detalle: `vencido_${vencido}` }
+    : { motivo: motivoDeServicio(s.motivo), detalle: s.motivo };
+}
 
 /** Un código corto del servidor; cualquier otra cosa (un texto, un dato) no pasa. */
 const codigoCorto = (x: unknown): string | null =>
@@ -179,15 +194,12 @@ export async function logroConectarseDesde(
   conductorId: string,
   desde: string,
 ): Promise<{ en: string; plataforma: string | null; version: string | null } | null> {
-  const iso = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(desde) ? `${desde.replace(' ', 'T')}Z` : desde;
-  const ms = Date.parse(iso);
-  if (!Number.isFinite(ms)) throw new Error('logroConectarseDesde: la fecha no se entiende');
   const f = await db
     .prepare(
       `SELECT en, plataforma, version FROM conexion_intentos
         WHERE conductor_id = ?1 AND evento = 'conectado' AND en >= ?2 ORDER BY en, id LIMIT 1`,
     )
-    .bind(conductorId, new Date(ms).toISOString().slice(0, 19).replace('T', ' '))
+    .bind(conductorId, horaDeBase(desde))
     .first<{ en: string; plataforma: string | null; version: string | null }>();
   return f ? { ...f, en: `${f.en.replace(' ', 'T')}Z` } : null;
 }

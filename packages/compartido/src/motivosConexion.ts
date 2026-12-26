@@ -18,8 +18,8 @@ export const MOTIVOS_RECHAZO_CONEXION = {
     en: 'A document is missing or not approved yet',
   },
   documento_vencido: {
-    es: 'Tiene la licencia o el seguro vencido',
-    en: 'License or insurance expired',
+    es: 'Tiene un documento vencido (la licencia, el seguro u otro)',
+    en: 'An expired document (license, insurance or another one)',
   },
   foto_vehiculo: { es: 'Le falta la foto de su vehículo', en: 'Vehicle photo missing' },
   vehiculo_sin_aprobar: {

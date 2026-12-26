@@ -1,4 +1,4 @@
-import { conMotivo, motivoDeServicio } from './conexionIntentos';
+import { conMotivo, rechazoDeServicio } from './conexionIntentos';
 import { ZONA_CONDUCTOR_SQL } from './cuentaPais';
 import {
   ahoraServicios,
@@ -255,12 +255,17 @@ export async function frenoAlConectar(
       if (pasa(await motivoServicio(db, conductorId, s.servicioId))) return motivo;
   // Solo tiene Comida y la apagó: conectarse se la enciende, así que no hay nada que avisarle.
   if (motivo === 'preferencia_apagada') return null;
-  throw errorSinComida(motivo);
+  // La ficha de Comida ya se leyó arriba: de ahí sale si lo que le falta es un papel vencido.
+  throw errorSinComida(
+    motivo,
+    servicios.find((s) => s.servicioId === 'comida')?.requisitosVencidos,
+  );
 }
 
-export function errorSinComida(motivo: MotivoSinComida): ErrorDatos {
+export function errorSinComida(motivo: MotivoSinComida, requisitosVencidos?: string[]): ErrorDatos {
   // C-CONEXION-INTENTOS: el motivo exacto viaja con el error para el registro (la app no lo recibe).
-  return conMotivo(textoSinComida(motivo), motivoDeServicio(motivo), motivo);
+  const r = rechazoDeServicio({ motivo, requisitosVencidos });
+  return conMotivo(textoSinComida(motivo), r.motivo, r.detalle);
 }
 
 function textoSinComida(motivo: MotivoSinComida): ErrorDatos {

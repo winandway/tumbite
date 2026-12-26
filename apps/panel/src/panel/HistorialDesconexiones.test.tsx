@@ -41,7 +41,11 @@ describe('C-HISTORIAL-DESCONEXIONES: la lista del panel', () => {
     const { unmount } = render(
       <HistorialDesconexiones ruta="/datos/admin/historial-conexion" idioma="es" />,
     );
-    expect(await screen.findByText('Desconexiones de las últimas 72 horas (2)')).toBeTruthy();
+    expect(
+      await screen.findByText(
+        'Conexiones y desconexiones de las últimas 72 horas (2 desconexiones)',
+      ),
+    ).toBeTruthy();
     expect(screen.getAllByTestId('historial-desconexion')).toHaveLength(3);
     expect(screen.getAllByText('Sin recibir su ubicación')).toHaveLength(2);
     expect(screen.getByText('Aviso «Abre Divoox Driver»')).toBeTruthy();
@@ -51,7 +55,11 @@ describe('C-HISTORIAL-DESCONEXIONES: la lista del panel', () => {
     unmount();
 
     render(<HistorialDesconexiones ruta="/datos/agent/team/disconnections" idioma="en" />);
-    expect(await screen.findByText('Disconnections in the last 72 hours (2)')).toBeTruthy();
+    expect(
+      await screen.findByText(
+        'Connections and disconnections in the last 72 hours (2 disconnections)',
+      ),
+    ).toBeTruthy();
     expect(screen.getAllByText('Location not received')).toHaveLength(2);
     expect(screen.queryByText(/android|0.1.96|Server/)).toBeNull();
     expect(rutas[1]).toContain('/datos/agent/team/disconnections');
@@ -70,7 +78,9 @@ describe('C-HISTORIAL-DESCONEXIONES: la lista del panel', () => {
     const { unmount } = render(
       <HistorialDesconexiones ruta="/datos/admin/historial-conexion" idioma="es" />,
     );
-    expect(await screen.findByText('Desconexiones de las últimas 72 horas (1)')).toBeTruthy();
+    expect(
+      await screen.findByText('Conexiones y desconexiones de las últimas 72 horas (1 desconexión)'),
+    ).toBeTruthy();
     expect(screen.getByText('Se conectó')).toBeTruthy();
     expect(screen.getByText('No pudo conectarse: tiene que actualizar Divoox Driver')).toBeTruthy();
     expect(screen.getByText('Lo intentó 3 veces')).toBeTruthy();

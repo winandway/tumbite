@@ -1,3 +1,5 @@
+import type { MotivoRechazoConexion } from '@tumbite/compartido';
+
 /**
  * C-HISTORIAL-DESCONEXIONES (9 dic 2026, emergencia de Guayana) — todos los países.
  *
@@ -167,4 +169,84 @@ export async function contadorDesconexiones(db: D1Database) {
     avisosSenal24h: Number(f?.avisosSenal ?? 0),
     voluntarias24h: Number(f?.voluntarias ?? 0),
   };
+}
+
+/**
+ * C-CONEXION-INTENTOS: las tres lecturas por conductor (para Camila y su auditor). Solo leen, por el
+ * índice (conductor_id, en) y con tope de filas.
+ *  - Las horas entran como las guarda la columna `en` («AAAA-MM-DD HH:MM:SS», UTC) o en ISO, y se cortan
+ *    al segundo (la columna no guarda más). Salen como en la columna. Una hora que no se entiende lanza.
+ *  - Los tramos van de `desde` INCLUIDO a `hasta` EXCLUIDO: dos tramos seguidos no cuentan nada dos veces.
+ *  - Hay registro desde que se publicó C-CONEXION-INTENTOS: no encontrar filas de antes no significa que
+ *    no se conectó.
+ *  - Un rechazo repetido dentro de diez minutos es UNA fila: `en` es la hora del primero y `veces`, los que
+ *    fueron.
+ */
+export function horaDeBase(hora: string): string {
+  const iso = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(hora) ? `${hora.replace(' ', 'T')}Z` : hora;
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) throw new Error('historial de conexión: la fecha no se entiende');
+  return new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
+}
+
+export type RechazoAnotado = {
+  motivo: MotivoRechazoConexion;
+  detalle: string | null;
+  veces: number;
+  en: string;
+};
+
+/** El último rechazo hasta `hora` (ese mismo segundo INCLUIDO), o null si no hay ninguno anotado. */
+export async function ultimoRechazoAntesDe(
+  db: D1Database,
+  conductorId: string,
+  hora: string,
+): Promise<RechazoAnotado | null> {
+  return db
+    .prepare(
+      `SELECT motivo, detalle, veces, en FROM conexion_intentos
+        WHERE conductor_id = ?1 AND evento = 'rechazado' AND en <= ?2
+        ORDER BY en DESC, id DESC LIMIT 1`,
+    )
+    .bind(conductorId, horaDeBase(hora))
+    .first<RechazoAnotado>();
+}
+
+/** Como mucho estas filas por lectura: si hay más, son las primeras del tramo. */
+export const TOPE_RECHAZOS = 200;
+
+/** Los rechazos del tramo [desde, hasta), del más viejo al más nuevo. */
+export async function rechazosEntre(
+  db: D1Database,
+  conductorId: string,
+  desde: string,
+  hasta: string,
+): Promise<RechazoAnotado[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT motivo, detalle, veces, en FROM conexion_intentos
+        WHERE conductor_id = ?1 AND evento = 'rechazado' AND en >= ?2 AND en < ?3
+        ORDER BY en, id LIMIT ${TOPE_RECHAZOS}`,
+    )
+    .bind(conductorId, horaDeBase(desde), horaDeBase(hasta))
+    .all<RechazoAnotado>();
+  return results;
+}
+
+/** ¿Logró conectarse en el tramo [desde, hasta)? Con la hora de la primera conexión, o null. */
+export async function logroConectarseEntre(
+  db: D1Database,
+  conductorId: string,
+  desde: string,
+  hasta: string,
+): Promise<{ logro: boolean; en: string | null }> {
+  const f = await db
+    .prepare(
+      `SELECT en FROM conexion_intentos
+        WHERE conductor_id = ?1 AND evento = 'conectado' AND en >= ?2 AND en < ?3
+        ORDER BY en, id LIMIT 1`,
+    )
+    .bind(conductorId, horaDeBase(desde), horaDeBase(hasta))
+    .first<{ en: string }>();
+  return { logro: Boolean(f), en: f?.en ?? null };
 }
