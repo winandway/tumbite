@@ -113,6 +113,13 @@ jobs:
           RELOJ_SECRETO: ${{ secrets.RELOJ_SECRETO }}
           VUELTA_PRUEBAS: rama-comida-${{ github.run_id }}-${{ github.run_attempt }}
         run: node scripts/staging/probar-comida-venezuela.mjs
+      - name: Cupón de comida del Gerente de punta a punta (C-CUPON-COMIDA-GERENTE, permiso, lote, pedido, entrega, bordes)
+        if: ${{ !cancelled() && vars.URL_PRUEBAS != '' }}
+        env:
+          URL_PRUEBAS: ${{ vars.URL_PRUEBAS }}
+          RELOJ_SECRETO: ${{ secrets.RELOJ_SECRETO }}
+          VUELTA_PRUEBAS: rama-cupon-${{ github.run_id }}-${{ github.run_attempt }}
+        run: node scripts/staging/probar-cupon-gerente.mjs
       - name: Avisos de Stripe de prueba con los eventos de Flex (recargas, reembolsos, disputas)
         if: ${{ vars.URL_PRUEBAS != '' }}
         continue-on-error: true
