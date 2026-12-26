@@ -416,8 +416,12 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
     // En la sección 2 y donde se explica cómo retirar un consentimiento.
     expect(es.match(/queda marcada para que solo te respondan personas/g)).toHaveLength(2);
     expect(en.match(/is marked so only people answer you/g)).toHaveLength(2);
-    expect(es).toContain('No te lo preguntamos ni te lo ofrecemos con una casilla');
-    expect(en).toContain('We do not ask you about this or offer it as a checkbox');
+    expect(es).toContain(
+      'En esos dos chats no hay una casilla ni una pantalla de permiso que aceptar antes de escribir: junto a «Enviar» tienes la opción de pedir que te atienda una persona',
+    );
+    expect(en).toContain(
+      'In those two chats there is no checkbox or permission screen to accept before you write: next to “Send” you have the option to ask for a person',
+    );
     // El análisis de fondo también se dice.
     expect(es).toContain('revisamos conversaciones de ayuda ya terminadas');
     expect(en).toContain('we review help conversations that have already ended');
