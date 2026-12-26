@@ -1,3 +1,4 @@
+import { SIN_COBRO_RETENIDO } from './cobroRetenido';
 import { escribirEnLibro } from './internacional/libro';
 import { z } from 'zod';
 import { formatearMonto } from '@tumbite/compartido';
@@ -67,12 +68,16 @@ export const esquemaMeta = z
   });
 export type NuevaMeta = z.infer<typeof esquemaMeta>;
 
-/** Cuántos viajes o entregas TERMINADOS lleva cada conductor dentro de la meta (SQL reutilizable). */
+/**
+ * Cuántos viajes o entregas TERMINADOS lleva cada conductor dentro de la meta (SQL reutilizable). Un viaje
+ * con el cobro en revisión o rechazado no cuenta; aprobado, cuenta con la hora en que terminó.
+ */
 const SQL_AVANCE = `(
   SELECT COUNT(*) FROM operaciones o
    WHERE o.conductor_id = ?C AND o.zona_id = m.zona_id AND o.estado_general = 'terminada'
      AND o.actualizado_en >= m.inicio AND o.actualizado_en < m.fin
      AND EXISTS (SELECT 1 FROM json_each(m.servicios_json) s WHERE s.value = o.servicio_id)
+     AND ${SIN_COBRO_RETENIDO('o.id')}
 ) + (
   SELECT COUNT(*) FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id
    WHERE p.repartidor_id = ?C AND r.zona_id = m.zona_id AND p.estado = 'entregado'

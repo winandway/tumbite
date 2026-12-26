@@ -8,7 +8,13 @@ import { crearStripe } from './stripe';
 import { ErrorDatos } from './validar';
 import { type MotivoRevision, detalleRevision, evaluarCobroViaje } from './viajeReal';
 import { devolverDeudasDelViaje } from './cancelacionCredito';
+import { confirmarInvitada, devolverInvitada } from './fundador';
 import { acreditarPuntos } from './puntos';
+import {
+  contarViajeParaPremios,
+  descontarViajeDePremios,
+  descontarViajeDeRegalos,
+} from './viajeParaPremios';
 import { capturarCobroViaje, soltarCobroViaje } from './viajesCobro';
 import { DIAS_AUTORIZACION_TARJETA, cobroRetenido } from './cobroRetenido';
 
@@ -85,12 +91,16 @@ export async function revisarCobroAlTerminar(
 
 /** El pasajero avisó que no iba con el viaje ya terminado: el cobro pasa a revisión del equipo. */
 export async function revisarCobroTrasReporte(db: D1Database, operacionId: string) {
-  await retenerCobro(
+  const nuevo = await retenerCobro(
     db,
     operacionId,
     ['pasajero_no_abordo'],
     'El pasajero avisó desde su app que no iba en el vehículo, con el viaje ya terminado.',
   );
+  if (nuevo)
+    await descontarViajeDeRegalos(db, operacionId).catch((e: unknown) =>
+      console.error('cobro en revisión: el viaje sigue contado en los regalos', operacionId, e),
+    );
 }
 
 type FilaCobro = {
@@ -261,6 +271,8 @@ export async function resolverCobroEnRevision(
       await resolverRegaloDelViaje(db, p);
       await devolverDeudasDelViaje(db, { ...p, conductorId: r.conductor_id });
       await devolverComisionRechazada(db, p.operacionId, r.conductor_id);
+      await devolverInvitada(db, p.operacionId, r.conductor_id);
+      await descontarViajeDePremios(db, p.operacionId);
     }
     const fin = await db
       .prepare(
@@ -295,7 +307,16 @@ export async function resolverCobroEnRevision(
   }
   // La comisión devuelta deja de dar puntos (los de los premios del conductor). El dinero ya está cerrado: si
   // esto falla se anota, y la próxima cuenta de puntos lo corrige sola.
-  if (!p.aprobar)
+  if (p.aprobar) {
+    // Recién ahora el viaje cuenta para los premios (cada pieza lo cuenta una sola vez).
+    await confirmarInvitada(db, p.operacionId).catch((e: unknown) =>
+      console.error('cobro en revisión: puntos de la carrera invitada', p.operacionId, e),
+    );
+    await contarViajeParaPremios(env, db, {
+      operacionId: p.operacionId,
+      conductorId: r.conductor_id,
+    });
+  } else
     await acreditarPuntos(db, r.conductor_id).catch((e: unknown) =>
       console.error('cobro en revisión: puntos sin recontar', p.operacionId, String(e)),
     );

@@ -728,7 +728,12 @@ export async function medirViajeReal(
         }
       : {}),
   };
-  return { motivos: evaluarViajeReal(medidas), medidas };
+  const motivos = evaluarViajeReal(medidas);
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: si el equipo revisa el cobro, manda su decisión. Aprobado, el viaje
+  // fue real aunque las medidas digan otra cosa; pendiente o rechazado, no cuenta como real.
+  const cobro = await revisionDelCobro(db, p.operacionId);
+  if (cobro?.estado === 'aprobado') return { motivos: [], medidas };
+  return { motivos: motivos.length ? motivos : (cobro?.motivos ?? []), medidas };
 }
 
 export type CierreRegaloViaje = { monto: number; enRevision: boolean };
@@ -1146,7 +1151,9 @@ export async function saludRegalos(db: D1Database): Promise<'ok' | 'error'> {
   // conductor sin respuesta. Pasados DIAS_REVISION_OLVIDADA sin que nadie lo mire, es un fallo.
   const viejas = await db
     .prepare(
-      `SELECT 1 FROM regalos_en_revision WHERE estado = 'pendiente' AND creado_en < datetime('now', '-${DIAS_REVISION_OLVIDADA} days') LIMIT 1`,
+      // El regalo que espera con el cobro de su viaje se decide allá: no es un regalo olvidado.
+      `SELECT 1 FROM regalos_en_revision r WHERE r.estado = 'pendiente' AND r.creado_en < datetime('now', '-${DIAS_REVISION_OLVIDADA} days')
+          AND ${SIN_COBRO_PENDIENTE('r.operacion_id')} LIMIT 1`,
     )
     .first();
   return viejas ? 'error' : 'ok';
