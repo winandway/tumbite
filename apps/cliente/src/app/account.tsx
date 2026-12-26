@@ -33,6 +33,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ANCHO_MAX, Encabezado } from '../comida/piezas';
 import { BarraInferior, type Pestana } from '../inicio/BarraInferior';
 import { conCuenta } from '../ConCuenta';
+import { PreferenciaRecibo } from '../viajes/ReciboEntrega';
 import { TEXTOS_FIJOS } from '../viajes/textosFijos';
 
 /** C-CAMARA-EN-TODA-SUBIDA: la cámara del teléfono, para la pieza común «Tomar foto». */
@@ -288,6 +289,10 @@ function MiCuenta() {
             <Text style={{ fontWeight: '700' }}>›</Text>
           </Pressable>
         ))}
+        {/* C-RECIBO-VIAJE: por dónde quiere su recibo de viaje (o que no lo quiere). */}
+        <View style={{ marginBottom: 12 }}>
+          <PreferenciaRecibo />
+        </View>
         {/* Divoox Flex: lo que las empresas me envían (C-FLEX-UBICACION). */}
         <Pressable
           onPress={() => router.push('/packages')}
