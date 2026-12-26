@@ -209,7 +209,8 @@ const conCortes = (texto: string) =>
     .normalize('NFC')
     .toLowerCase()
     // «No usé mis datos» cuenta algo que pasó: se aparta antes de quitar los acentos, que lo igualan a «no use».
-    .replace(/(us|utilic)é/g, '$1aba')
+    // «No usés» sí es un pedido: solo se aparta la palabra que acaba en «é».
+    .replace(/(us|utilic)é(?![a-z])/g, '$1aba')
     .replace(/['’‘`´ʼ]/g, '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')

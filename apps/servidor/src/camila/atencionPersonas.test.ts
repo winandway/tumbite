@@ -158,6 +158,8 @@ describe('pideSinIa: la detección, por código', () => {
     "don't use my data",
     '‘Don’t use my data.’',
     '"DON\'T USE MY DATA"',
+    'No usés mis datos',
+    'No utilicés mis datos',
   ])('pide: «%s»', (t) => expect(pideSinIa(t)).toBe(true));
 
   it.each([
