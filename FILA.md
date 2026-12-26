@@ -22,7 +22,8 @@
 
 ## Solo las señales graves apagan el crédito (26 dic 2026, C-CREDITO-SOLO-GRAVES, Richard por Gerencia) — todos los países · rama `fase-credito-avisos`
 
-- [ ] [para: gerencia] Firmar en un commit aparte el papel `docs/autorizaciones/2026-12-26-billetera.md` (`Aprobado-por: Gerencia` y `Cambio: <sha>`), después del visto bueno de calidad.
+- [x] HECHO 25 dic [para: gerencia] Firma del papel `docs/autorizaciones/2026-12-26-billetera.md`: Gerencia la concedió por mensaje entre sesiones tras el visto bueno de calidad (tercera pasada, 0f3a415a86b); anotada en un commit aparte.
+- [ ] [para: gerencia] Decidir si `cuentas_mismo_dia`, `clientes_conductor_muchos` y `clientes_conductor_viajes_cortos` siguen como graves: el código que las anota las trata como «revisar, no cortar», y el día que abre una ciudad podrían apagarle el crédito a conductores honestos. Se cambia con una palabra en `packages/compartido/src/senalesCredito.ts`.
 - [ ] [para: desarrollador] Al entrar a main: subir las cuatro capturas de la ayuda interna con `node scripts/docs/subir-ayuda-interna.mjs`, y comprobar por lectura la nota `reparacion:credito-solo-graves:1`.
 - [ ] [para: desarrollador] Hueco que ya existía (tesorero, 26 dic): `alertaUnaVez` (`programaReferidos.ts`) evita repetidos por tipo y texto sin mirar al conductor; con dos conductores en la misma trampa el mismo día, el segundo no queda anotado y conserva el crédito. Pide papel de promociones.
 - [ ] [para: desarrollador] Hueco que ya existía (tesorero, 26 dic): en «viajes solo entre quien invita y su invitado» (`referido_entre_ellos`) solo queda anotado el invitado; quien invita conserva el crédito. Pide papel de promociones.
