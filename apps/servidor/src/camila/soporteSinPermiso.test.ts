@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { VERSION_PERMISO_IA_CHAT } from '@tumbite/compartido';
+import { VERSION_PERMISO_IA_CHAT, fichasDe } from '@tumbite/compartido';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { usarTransporteCorreo } from '../correo';
 import { abrirPedido } from '../pedidosReemplazo';
@@ -8,6 +8,7 @@ import { darPermisoIa } from '../pruebas/ayuda';
 import { CELULAR, DEL_MODELO, PREGUNTA, enviado, escenario } from '../pruebas/soporteCamila';
 import type { Env } from '../env';
 import { enviarPorCanal } from './canales';
+import { papelesQueFaltan } from './datoDeSuCuenta';
 import { personaPorId } from './memoria';
 import { usarModeloCamila } from './modelo';
 
@@ -266,9 +267,66 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: el WhatsApp abre la cuenta solo con su c
     await e.wa('¿Qué documento me falta en mi cuenta de conductor?');
     expect(e.llamadas).toHaveLength(0);
     expect(e.whatsapps[0]).toMatch(/^En tu cuenta de conductor:/);
-    expect(e.whatsapps[0]).toContain('la foto salió borrosa');
+    expect(e.whatsapps[0]).toMatch(/- tu licencia/);
     await e.wa(PREGUNTA);
     expect(enviado(e.llamadas)).not.toMatch(/borrosa|En tu cuenta de conductor/);
+  });
+
+  it('número reciclado: de la otra cuenta solo dice si está activa y qué papel falta, por su nombre', async () => {
+    const { e, u } = await dosCuentas(ANTES, DESPUES);
+    const equipo = await e.m.cuenta('cliente', 'Equipo Divoox');
+    await abrirPedido(e.m.DB, {
+      conductorId: u.id,
+      clave: 'licencia',
+      motivo: 'la foto salió borrosa',
+      bloquear: true,
+      actorId: equipo.id,
+    });
+    await e.m.DB.prepare("INSERT INTO vehiculos (id, conductor_id, tipo) VALUES ('v1', ?, 'moto')")
+      .bind(u.id)
+      .run();
+    await e.m.DB.prepare(
+      "INSERT INTO operaciones (id, servicio_id, tipo_operacion, cliente_id, conductor_id, vehiculo_id, zona_id, estado_general) VALUES ('op1', 'moto', 'viaje_pasajero', ?, ?, 'v1', 'US-FL-MIAMI', 'en_curso')",
+    )
+      .bind(equipo.id, u.id)
+      .run();
+    await e.m.DB.prepare(
+      `INSERT INTO viajes (operacion_id, estado, ultimo_actor, ultima_clave, origen_lat, origen_lng, origen_direccion,
+         destino_lat, destino_lng, destino_direccion, pin_recogida, metodo_pago)
+       VALUES ('op1', 'en_curso', 'sistema', 'alta:op1', 25.76, -80.19, 'Calle del Origen 12', 25.78, -80.2, 'Avenida del Final 34', '4321', 'efectivo')`,
+    ).run();
+    for (const texto of [
+      'Quiero saber de mi cuenta de conductor',
+      '¿Dónde va mi viaje en mi cuenta de conductor?',
+      '¿Por qué está en pausa mi cuenta de conductor?',
+      '¿Qué documento me falta en mi cuenta de conductor?',
+    ]) {
+      e.whatsapps.length = 0;
+      await e.m.DB.prepare(
+        "UPDATE camila_mensajes SET creado_en = datetime(creado_en, '-10 minutes')",
+      ).run();
+      await e.wa(texto);
+      const dijo = e.whatsapps.join('\n');
+      expect(dijo).toMatch(/En tu cuenta de conductor:\nEstá en pausa\.\nFalta:\n- tu licencia/);
+      expect(dijo).toContain('entra con ella en la app o en divoox.com');
+      expect(dijo).not.toMatch(
+        /borrosa|destino|recogida|Origen|Final 34|4321|saldo|Marina|Equipo/i,
+      );
+    }
+    expect(e.llamadas).toHaveLength(0);
+  });
+
+  it('número reciclado: de lo que falta solo nombra papeles, nunca su saldo, su pago ni su ciudad', async () => {
+    const { e } = await dosCuentas(ANTES, DESPUES);
+    await e.wa('Quiero saber de mi cuenta de conductor');
+    expect(e.whatsapps.join()).toMatch(/Todavía no está activa del todo\.\nFalta:\n- Documento/);
+    const falta = (clave: string) => ({ clave, quien: 'conductor' as const });
+    expect(
+      papelesQueFaltan(
+        fichasDe(['saldo', 'pago_movil', 'ciudad', 'telefono', 'identidad'].map(falta), 'es'),
+        'es',
+      ),
+    ).toHaveLength(1);
   });
 
   it('pedir una cuenta que no tiene con ese celular no abre ninguna', async () => {

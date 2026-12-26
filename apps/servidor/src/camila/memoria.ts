@@ -171,6 +171,57 @@ export async function personaDeUsuario(db: D1Database, usuarioId: string) {
   });
 }
 
+/**
+ * La ficha de un correo escrito en un formulario sin sesión: nadie probó todavía que sea suyo. Sirve solo para
+ * dejar la marca de «solo personas» y su caso: no une ese correo a ninguna cuenta. Si es el correo CONFIRMADO de
+ * una cuenta, la ficha es la de esa cuenta (la marca solo restringe, no enseña nada).
+ */
+export async function fichaDeCorreoDicho(
+  db: D1Database,
+  correoCrudo: string,
+  nombre: string,
+  idioma: string,
+) {
+  const correo = correoCanonico(correoCrudo);
+  const cuenta = await db
+    .prepare(
+      'SELECT id FROM usuarios WHERE correo_canonico = ? AND correo_confirmado_en IS NOT NULL LIMIT 1',
+    )
+    .bind(correo)
+    .first<string>('id');
+  if (cuenta) return personaDeUsuario(db, cuenta);
+  const ya = await db
+    .prepare(`SELECT ${COLUMNAS} FROM camila_personas WHERE correo = ?`)
+    .bind(correo)
+    .first<Persona>();
+  if (ya && !(await soltarCorreoViejo(db, ya, correo))) return ya;
+  return crear(db, {
+    correo,
+    nombre: nombre.slice(0, 80),
+    idioma: idioma === 'en' ? 'en' : 'es',
+  });
+}
+
+/**
+ * La ficha guarda el correo con el que se unió. Si la cuenta ya cambió de correo, el viejo no abre nada de ella
+ * (puede ser hoy de otra persona): se suelta, y quien escribe desde ahí empieza su propio hilo.
+ */
+async function soltarCorreoViejo(db: D1Database, ficha: Persona, correo: string) {
+  if (!ficha.usuario_id) return false;
+  const suyo = await db
+    .prepare('SELECT correo FROM usuarios WHERE id = ?')
+    .bind(ficha.usuario_id)
+    .first<string>('correo');
+  if (suyo && correoCanonico(suyo) === correo) return false;
+  await db
+    .prepare(
+      "UPDATE camila_personas SET correo = NULL, actualizado_en = datetime('now') WHERE id = ?",
+    )
+    .bind(ficha.id)
+    .run();
+  return true;
+}
+
 /** La persona de un correo entrante (el correo que llega por el buzón ya viene de su dueño). */
 export async function personaDeCorreo(db: D1Database, correoCrudo: string, nombre = '') {
   const correo = correoCanonico(correoCrudo);
@@ -179,19 +230,7 @@ export async function personaDeCorreo(db: D1Database, correoCrudo: string, nombr
     .bind(correo)
     .first<Persona>();
   if (ya?.usuario_id) {
-    // La ficha guarda el correo con el que se unió. Si la cuenta ya cambió de correo, el viejo no abre nada
-    // de ella (puede ser hoy de otra persona): se suelta, y quien escribe desde ahí empieza su propio hilo.
-    const suyo = await db
-      .prepare('SELECT correo FROM usuarios WHERE id = ?')
-      .bind(ya.usuario_id)
-      .first<string>('correo');
-    if (suyo && correoCanonico(suyo) === correo) return ya;
-    await db
-      .prepare(
-        "UPDATE camila_personas SET correo = NULL, actualizado_en = datetime('now') WHERE id = ?",
-      )
-      .bind(ya.id)
-      .run();
+    if (!(await soltarCorreoViejo(db, ya, correo))) return ya;
     ya = null;
   }
   // Una cuenta de Divoox con ese correo: es esa persona.

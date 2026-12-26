@@ -105,6 +105,13 @@ const T = {
       `${n} pidió que no se usen sus datos con IA. Si quitas la marca, Camila vuelve a leer y a contestar lo que escriba. Hazlo solo si te lo pidió.`,
     quitarMarcaSi: 'Sí, quitar la marca',
     quitarMarcaNo: 'No, dejarla',
+    estaPersona: 'esta persona',
+    ponerMarca: 'Atender solo con personas',
+    ponerMarcaPregunta: (n: string) =>
+      `Desde ahora Camila no lee ni contesta lo que escriba ${n}, por ningún canal ni con otra cuenta suya: lo atiende siempre el equipo. Hazlo si pidió que no se usen sus datos con IA.`,
+    ponerMarcaSi: 'Sí, solo personas',
+    ponerMarcaNo: 'No, dejarlo como está',
+    marcaPuesta: 'Listo: a esta persona la atiende siempre el equipo.',
     devuelta: 'Camila vuelve a responder esta conversación.',
     casosDe: 'Casos de esta persona',
     cerrarCaso: 'Cerrar el caso',
@@ -233,6 +240,13 @@ const T = {
       `${n} asked us not to use their data with AI. If you remove the mark, Camila will read and answer what they write again. Do it only if they asked you to.`,
     quitarMarcaSi: 'Yes, remove the mark',
     quitarMarcaNo: 'No, keep it',
+    estaPersona: 'this person',
+    ponerMarca: 'People only',
+    ponerMarcaPregunta: (n: string) =>
+      `From now on, Camila will not read or answer what ${n} writes, on any channel or from another account of theirs: the team always answers. Do it if they asked us not to use their data with AI.`,
+    ponerMarcaSi: 'Yes, people only',
+    ponerMarcaNo: 'No, leave it as is',
+    marcaPuesta: 'Done: the team always answers this person.',
     devuelta: 'Camila is answering this conversation again.',
     casosDe: 'This person’s cases',
     cerrarCaso: 'Close the case',
@@ -717,6 +731,7 @@ function HiloEquipo({ t, idioma, persona }: { t: Textos; idioma: Idioma; persona
   const [ok, setOk] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [quitando, setQuitando] = useState(false);
+  const [poniendo, setPoniendo] = useState(false);
   // Lo escrito no se pierde si se cierra la ventana (regla de los formularios).
   const b = useBorrador({
     formulario: `camila-respuesta-${persona}`,
@@ -855,6 +870,44 @@ function HiloEquipo({ t, idioma, persona }: { t: Textos; idioma: Idioma; persona
             ) : null}
           </div>
         ) : null}
+        {p.soloPersonas ? null : (
+          <div className="camila-tomada" data-testid="camila-poner-marca">
+            {poniendo ? (
+              <p className="pista" role="alert">
+                {t.ponerMarcaPregunta(p.nombre || p.correo || t.estaPersona)}
+              </p>
+            ) : null}
+            <button
+              type="button"
+              className="boton secundario"
+              disabled={enviando}
+              onClick={() =>
+                poniendo
+                  ? void accion(async () => {
+                      await pedir(
+                        'POST',
+                        `/datos/admin/camila/hilos/${encodeURIComponent(p.id)}/solo-personas`,
+                      );
+                      setPoniendo(false);
+                      return t.marcaPuesta;
+                    })
+                  : setPoniendo(true)
+              }
+            >
+              {poniendo ? t.ponerMarcaSi : t.ponerMarca}
+            </button>
+            {poniendo ? (
+              <button
+                type="button"
+                className="boton secundario"
+                disabled={enviando}
+                onClick={() => setPoniendo(false)}
+              >
+                {t.ponerMarcaNo}
+              </button>
+            ) : null}
+          </div>
+        )}
       </div>
       <ol className="camila-mensajes" aria-label={t.conversaciones}>
         {hilo.mensajes.map((m) => (

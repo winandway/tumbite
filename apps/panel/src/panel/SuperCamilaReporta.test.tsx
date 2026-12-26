@@ -155,4 +155,51 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: quien pidió que no se usen sus datos co
       await waitFor(() => expect(posts()[0]?.cuerpo).toEqual({ quitarMarca: true }));
     },
   );
+
+  it.each([
+    ['es', 'Atender solo con personas', 'Sí, solo personas', 'No, dejarlo como está'],
+    ['en', 'People only', 'Yes, people only', 'No, leave it as is'],
+  ] as const)(
+    '%s: el equipo la pone a mano, y antes dice a quién afecta',
+    async (idioma, poner, si, no) => {
+      const llamadas = servidor({});
+      const antes = globalThis.fetch;
+      let marcada = false;
+      vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+        const r = await antes(url, init);
+        if (String(url).endsWith('/solo-personas')) marcada = true;
+        if (!String(url).includes('/camila/hilos/per-1')) return r;
+        return new Response(
+          JSON.stringify({
+            persona: {
+              id: 'per-1',
+              nombre: 'Persona de ejemplo',
+              correo: null,
+              canal_ultimo: 'whatsapp',
+              usuario_id: null,
+              equipoAtendiendo: marcada,
+              soloPersonas: marcada,
+            },
+            mensajes: [],
+            casos: [],
+          }),
+          { headers: { 'content-type': 'application/json' } },
+        );
+      });
+      window.history.replaceState(null, '', '/panel/control-x/camila');
+      render(<SuperCamila idioma={idioma} />);
+      await userEvent.click(await screen.findByText('Persona de ejemplo'));
+      const posts = () => llamadas.filter((l) => l.ruta.endsWith('/solo-personas'));
+      const boton = () => screen.findByRole('button', { name: poner });
+      await userEvent.click(await boton());
+      expect(screen.getByRole('alert').textContent).toContain('Persona de ejemplo');
+      await userEvent.click(screen.getByRole('button', { name: no }));
+      expect(posts()).toHaveLength(0);
+      await userEvent.click(await boton());
+      await userEvent.click(screen.getByRole('button', { name: si }));
+      await waitFor(() => expect(posts()).toHaveLength(1));
+      // Ya puesta, el botón de ponerla se va y queda el de quitarla.
+      await waitFor(() => expect(screen.queryByRole('button', { name: poner })).toBeNull());
+    },
+  );
 });

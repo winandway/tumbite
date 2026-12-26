@@ -11,6 +11,8 @@ import { turnoDeFoto } from './camila/formulario';
 import { formatoDeChat } from './camila/formatoChat';
 import { bajarMediaWhatsapp } from './whatsappMedia';
 import { recibirMensaje } from './camila/cerebro';
+import { pideSinIa } from './camila/atencionPersonas';
+import { atenderPedidoSinIa } from './camila/pedidoSinIa';
 import { esRespuestaAutomatica, soloEmojis } from './camila/frecuentes';
 import { cerrarSiEraContestador } from './camila/retomarCasos';
 import { SIN_RESPUESTA, esperarRafaga, llegoOtro } from './camila/rafaga';
@@ -88,14 +90,14 @@ type MensajeMeta = {
   type?: string;
   text?: { body?: string };
   audio?: { id?: string };
-  video?: { id?: string };
+  video?: { id?: string; caption?: string };
   reaction?: { emoji?: string };
   location?: { latitude?: number; longitude?: number };
   button?: { text?: string };
   interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string } };
   // C-CAMILA-DOCUMENTOS: el id del archivo (solo se baja si Camila pidió esa foto).
-  image?: { id?: string; mime_type?: string };
-  document?: { id?: string; mime_type?: string };
+  image?: { id?: string; mime_type?: string; caption?: string };
+  document?: { id?: string; mime_type?: string; caption?: string };
 };
 export type AvisoEntrante = {
   entry?: { changes?: { field?: string; value?: { messages?: MensajeMeta[] } }[] }[];
@@ -107,6 +109,9 @@ function textoDe(m: MensajeMeta, idioma: 'es' | 'en'): string {
   if (m.type === 'button') return (m.button?.text ?? '').trim();
   if (m.type === 'interactive')
     return (m.interactive?.button_reply?.title ?? m.interactive?.list_reply?.title ?? '').trim();
+  // C-CAMILA-SOPORTE-SIN-PERMISO: el pie de una foto no se lee, salvo si ahí pide que no se usen sus datos con IA.
+  const pie = (m.image ?? m.video ?? m.document)?.caption ?? '';
+  if (pideSinIa(pie)) return pie.trim();
   if (m.type === 'reaction') {
     const emoji = m.reaction?.emoji?.slice(0, 32);
     return emoji
@@ -357,13 +362,15 @@ async function uno(env: Env, db: D1Database, m: MensajeMeta): Promise<ResultadoE
     }
     // C-CANDIDATO-ESCRIBIRLE: si la Gerencia le escribió a este número desde la ficha de un candidato a
     // Gerente de Zona, su respuesta va al hilo de esa ficha (y a la campana), no a Camila.
-    if (await recibirWhatsappCandidato(db, para, texto, wamid))
+    if (await recibirWhatsappCandidato(db, para, texto, wamid)) {
+      await atenderPedidoSinIa(env, db, { persona }, texto);
       return { wamid, resultado: 'candidato', persona: persona.id };
+    }
     // C-CAMILA-DOCUMENTOS: la foto o el PDF que Camila le pidió (cédula, fotos del vehículo) entra a SU
     // verificación con la misma función de la app. Si no la estaba esperando, no se baja nada.
     const mediaId =
       m.type === 'image' ? m.image?.id : m.type === 'document' ? m.document?.id : undefined;
-    if (mediaId) {
+    if (mediaId && !pideSinIa(texto)) {
       const turno = await turnoDeFoto(
         { env, db, persona, idioma, sinCuenta: !persona.usuario_id, canal: 'whatsapp' },
         () => bajarMediaWhatsapp(env, mediaId),

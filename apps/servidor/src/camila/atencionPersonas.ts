@@ -1,3 +1,4 @@
+import { correoCanonico } from '@tumbite/compartido';
 import { normalizar } from './conocimiento';
 
 /**
@@ -16,97 +17,197 @@ export const soloPersonas = (p: { humano_hasta?: string | null } | null | undefi
 export const soloPersonasSql = (alias: string) => `COALESCE(${alias}.humano_hasta, '') >= '9999'`;
 
 /**
- * Las fichas de una persona: esta, la de su cuenta y la de su correo confirmado (una cuenta puede tener su
- * hilo de correo aparte), se haya empezado por donde se haya empezado.
+ * Todas las fichas de UNA persona, no solo la de la cuenta con la que escribió: la ficha dada, sus cuentas (la
+ * suya, la de su correo confirmado y las que confirmaron su mismo celular) y, de cada una, su ficha del chat, la
+ * de su correo confirmado y la de su celular confirmado. ?1 la ficha, ?2 su cuenta, ?3 un correo canónico.
  */
-const SUS_FICHAS = `id = ?1 OR usuario_id = ?2
-  OR correo = (SELECT u.correo_canonico FROM usuarios u WHERE u.id = ?2 AND u.correo_confirmado_en IS NOT NULL)
-  OR usuario_id = (SELECT u.id FROM camila_personas f JOIN usuarios u ON u.correo_canonico = f.correo
-                    WHERE f.id = ?1 AND u.correo_confirmado_en IS NOT NULL)`;
+const FICHAS_DE_LA_PERSONA = `
+  WITH base(id) AS (
+    SELECT ?2 WHERE ?2 <> ''
+    UNION SELECT usuario_id FROM camila_personas WHERE id = ?1 AND usuario_id IS NOT NULL
+    UNION SELECT u.id FROM usuarios u WHERE u.correo_confirmado_en IS NOT NULL AND ?3 <> '' AND u.correo_canonico = ?3
+    UNION SELECT u.id FROM camila_personas f JOIN usuarios u ON u.correo_canonico = f.correo
+           WHERE f.id = ?1 AND u.correo_confirmado_en IS NOT NULL
+  ), cuentas(id) AS (
+    SELECT id FROM base
+    UNION SELECT o.id FROM base b JOIN usuarios u ON u.id = b.id
+            JOIN usuarios o ON o.telefono_canonico IN (u.telefono_canonico, '+' || u.telefono_canonico)
+           WHERE u.telefono_verificado_en IS NOT NULL AND o.telefono_verificado_en IS NOT NULL
+  )
+  SELECT ?1 AS id
+  UNION SELECT p.id FROM cuentas c JOIN camila_personas p ON p.usuario_id = c.id
+  UNION SELECT p.id FROM camila_personas p WHERE ?3 <> '' AND p.correo = ?3
+  UNION SELECT p.id FROM cuentas c JOIN usuarios u ON u.id = c.id JOIN camila_personas p ON p.correo = u.correo_canonico
+         WHERE u.correo_confirmado_en IS NOT NULL
+  UNION SELECT p.id FROM cuentas c JOIN usuarios u ON u.id = c.id
+          JOIN camila_personas p ON p.telefono = '+' || ltrim(u.telefono_canonico, '+')
+         WHERE u.telefono_verificado_en IS NOT NULL`;
+/** Con qué se reconoce a la persona. El correo de un caso sin cuenta entra igual que el de un correo. */
+type Quien = { id?: string; usuario_id: string | null; correo?: string | null };
+const datos = (p: Quien) => [
+  p.id ?? '',
+  p.usuario_id ?? '',
+  p.correo ? correoCanonico(p.correo) : '',
+];
 
-export async function marcarSoloPersonas(
-  db: D1Database,
-  p: { id: string; usuario_id: string | null },
-) {
+export async function marcarSoloPersonas(db: D1Database, p: Quien) {
   await db
     .prepare(
-      `UPDATE camila_personas SET humano_hasta = '${SIN_FIN}', humano_id = NULL, actualizado_en = datetime('now') WHERE ${SUS_FICHAS}`,
+      `UPDATE camila_personas SET humano_hasta = '${SIN_FIN}', humano_id = NULL, actualizado_en = datetime('now') WHERE id IN (${FICHAS_DE_LA_PERSONA})`,
     )
-    .bind(p.id, p.usuario_id ?? '')
+    .bind(...datos(p))
     .run();
 }
 
 /** La quita el equipo, desde el panel. */
-export async function quitarSoloPersonas(
-  db: D1Database,
-  p: { id: string; usuario_id: string | null },
-) {
+export async function quitarSoloPersonas(db: D1Database, p: Quien) {
   await db
     .prepare(
-      `UPDATE camila_personas SET humano_hasta = NULL, humano_id = NULL WHERE (${SUS_FICHAS}) AND ${soloPersonasSql('camila_personas')}`,
+      `UPDATE camila_personas SET humano_hasta = NULL, humano_id = NULL WHERE id IN (${FICHAS_DE_LA_PERSONA}) AND ${soloPersonasSql('camila_personas')}`,
     )
-    .bind(p.id, p.usuario_id ?? '')
+    .bind(...datos(p))
     .run();
 }
 
-/** ¿La cuenta (o, sin cuenta, el correo) de un ticket pidió que solo la atiendan personas? */
-export async function cuentaSoloPersonas(
-  db: D1Database,
-  usuarioId: string | null,
-  correo: string | null,
-) {
+/**
+ * ¿Esta persona pidió que solo la atiendan personas, con esta cuenta, con otra suya o por correo? Se mira en
+ * cada mensaje: la marca vale también en la ficha o la cuenta que nació después de pedirlo. Solo lee.
+ */
+export async function pidioSoloPersonas(db: D1Database, p: Quien) {
   return Boolean(
     await db
       .prepare(
-        `SELECT 1 FROM camila_personas p WHERE (p.usuario_id = ?1 OR p.correo = ?2) AND ${soloPersonasSql('p')} LIMIT 1`,
+        `SELECT 1 FROM camila_personas p WHERE p.id IN (${FICHAS_DE_LA_PERSONA}) AND ${soloPersonasSql('p')} LIMIT 1`,
       )
-      .bind(usuarioId ?? '', correo ?? '')
+      .bind(...datos(p))
       .first(),
   );
+}
+/** Lo mismo para un ticket: por su cuenta y por su correo (también escrito de otra forma: a.b@ y ab@). */
+export const cuentaSoloPersonas = (
+  db: D1Database,
+  usuarioId: string | null,
+  correo: string | null,
+) => pidioSoloPersonas(db, { usuario_id: usuarioId, correo });
+
+/**
+ * Lo pidió en el chat de la web sin sesión y después entró con su cuenta: la marca pasa a la cuenta, UNA vez. En
+ * la ficha del navegador queda anotado a qué cuenta pasó (`humano_id`): si el equipo la quita, no vuelve sola.
+ */
+export async function pasarMarcaDeVisita(db: D1Database, huella: string, cuenta: Quien) {
+  const paso = await db
+    .prepare(
+      `UPDATE camila_personas SET humano_id = ?2 WHERE visitante_hash = ?1 AND usuario_id IS NULL
+          AND humano_hasta >= '9999' AND humano_id IS NOT ?2 RETURNING id`,
+    )
+    .bind(huella, cuenta.usuario_id)
+    .first();
+  if (paso) await marcarSoloPersonas(db, cuenta);
+  return Boolean(paso);
 }
 
 // ------------------------------------------------------------------ ¿lo está pidiendo?
 
-const IA =
-  /\b(ia|i a|ai|a i|inteligencia artificial|artificial intelligence|chatgpt|machine learning)\b/;
-const SUYO =
-  /\b(mis? (datos|informacion|mensajes?|conversacion(es)?|chats?|fotos?|documentos?|capturas?)|(los )?datos de mi cuenta|lo que (escribo|les escribo|te escribo|mando)|conmigo|my (personal )?(data|information|info|messages?|chats?|conversations?|photos?|documents?|screenshots?)|what i (write|send)|with me|on me)\b/;
+const IA_ES =
+  '(?:ia|i a|ai|a i|inteligencia artificial|artificial intelligence|chatgpt|machine learning)';
+const IA = new RegExp(`\\b${IA_ES}\\b`);
+const LO_SUYO =
+  '(?:mis? (?:propi[oa]s? )?(?:datos|informacion|mensajes?|conversacion(?:es)?|chats?|fotos?|documentos?|capturas?|cuenta|cosas)|(?:los )?datos de mi cuenta|lo que (?:les |te )?(?:escribo|mando|digo)|conmigo|my (?:personal |own )?(?:data|information|info|messages?|chats?|conversations?|photos?|documents?|screenshots?|account|stuff)|what i (?:write|send|say)|with me|on me)';
+const SUYO = new RegExp(`\\b${LO_SUYO}\\b`);
 const USAR =
-  'us(?:e|en|es|ar|ando|o)|utilic(?:e|en|es)|utiliz(?:ar|ando)|proces(?:e|en|es|ar|ando)|analic(?:e|en|es)|analiz(?:ar|ando)|mand(?:e|en|es|ar|ando)|envi(?:e|en|es|ar|ando)|compart(?:a|an|as|ir|iendo)|pas(?:e|en|es|ar|ando)|le(?:a|an|as|er|yendo)|entren(?:e|en|es|ar|ando)';
+  'us(?:e|en|es|ar|ando)|utilic(?:e|en|es)|utiliz(?:ar|ando)|proces(?:e|en|es|ar|ando)|analic(?:e|en|es)|analiz(?:ar|ando)|mand(?:e|en|es|ar|ando)|envi(?:e|en|es|ar|ando)|compart(?:a|an|as|ir|iendo)|pas(?:e|en|es|ar|ando)|le(?:a|an|as|er|yendo)|entren(?:e|en|es|ar|ando)|met(?:a|an|as|er|iendo)|pong(?:a|an|as)|poner|sub(?:a|an|as|ir|iendo)|entreg(?:ue|uen|ues|ar)|d(?:e|en|es|ar|ando)|dej(?:e|en|es)|permit(?:a|an|as|ir)|guard(?:e|en|es|ar)|trat(?:e|en|es|ar)|toqu(?:e|en|es)|revis(?:e|en|es|ar)|ve(?:a|an|as)';
 const USE =
-  'us(?:e|ed|ing)|process(?:ed|ing)?|send(?:ing)?|sent|shar(?:e|ed|ing)|feed(?:ing)?|analyz(?:e|ed|ing)|train(?:ed|ing)?|run(?:ning)?|read(?:ing)?|pass(?:ed|ing)?|put(?:ting)?';
-/** Una orden de no hacerlo: «no usen…», «dejen de usar…», "don't use…", "stop using…". */
-const ORDEN = new RegExp(
-  `\\bno (?:me |se |lo |los |la |las |le |les )*(?:${USAR})\\b|\\b(?:dejen|deje|deja|paren|pare|eviten|evita) (?:de )?(?:${USAR})\\b|\\b(?:do not|don t|dont|stop|never|quit) (?:${USE})\\b`,
-);
+  'us(?:e|ed|ing)|process(?:ed|ing)?|send(?:ing)?|sent|shar(?:e|ed|ing)|feed(?:ing)?|analyz(?:e|ed|ing)|train(?:ed|ing)?|run(?:ning)?|read(?:ing)?|pass(?:ed|ing)?|put(?:ting)?|let(?:ting)?|allow(?:ing)?|giv(?:e|ing)|upload(?:ing)?|stor(?:e|ing)|expos(?:e|ing)|submit(?:ting)?|touch(?:ing)?|look(?:ing)?|see(?:ing)?';
+/** Una orden de no hacerlo: «no usen…», «dejen de usar…», "don't use…", "stop using…" ("I don't use…", no). */
+const UNA_ORDEN = `\\b(?:no|nunca|jamas) (?:me |se |lo |los |la |las |le |les )*(?:${USAR})\\b|\\b(?:dejen|deje|deja|paren|pare|eviten|evita) (?:de )?(?:${USAR})\\b|(?<!\\b(?:i|we|they|you) )\\b(?:do not|don t|dont|didn t|stop|never|quit|to not|not to|avoid) (?:${USE})\\b|\\b(?:rather|prefer)(?: that)? you (?:do not|don t|did not|didn t|not) (?:${USE})\\b`;
+const ORDEN = new RegExp(UNA_ORDEN);
 /** Una negativa suya: «no quiero que…», «no autorizo…», «me opongo…», "I don't want…", "I object…". */
 const NEGATIVA =
-  /\b(no (les |le |te )?(quiero|permito|autorizo|acepto|deseo|consiento|doy (mi |el |ningun )?(permiso|consentimiento))|prohibo|me opongo|me niego|(retiro|revoco) (mi|el) (permiso|consentimiento)|i (do not|don t|dont) (want|consent|agree|allow|authorize|give)|i (refuse|object|withdraw))\b/;
-const ALGO_DE_USAR = new RegExp(`\\b(?:${USAR}|${USE}|en|in|into|to|con|with)\\b`);
+  /\b(no (les |le |te )?(quiero|permito|autorizo|acepto|deseo|consiento|apruebo|doy (mi |el |ningun )?(permiso|consentimiento|autorizacion)|di (mi |el |ningun )?(permiso|consentimiento|autorizacion)|he dado (mi |el |ningun )?(permiso|consentimiento|autorizacion)|estoy de acuerdo)|prohibo|prefiero que no|me opongo|me niego|i (do not|don t|dont|did not|didn t|never) (want|consent|agree|allow|authorize|give|gave)|i (refuse|object)|i m not (ok|okay|comfortable|fine)|i am not (ok|okay|comfortable|fine))\b/;
+/** La negativa cerrada («no autorizo la IA», "I do not consent to AI") no necesita nombrar sus datos. */
+const NEGATIVA_CERRADA =
+  /\b(no (les |le |te )?(permito|autorizo|consiento|doy (mi |el |ningun )?(permiso|consentimiento|autorizacion))|prohibo|me opongo|i (do not|don t|dont) (consent|authorize|give (you )?(my )?(permission|consent))|i object)\b/;
+/** Retirar el permiso: «retiro mi permiso para la IA», "I withdraw my consent for AI". */
+const RETIRO =
+  /\b((retiro|revoco|quito|cancelo|anulo|retirar|revocar|quitar|cancelar|retiren|quiten|cancelen) (mi|el|ese) (permiso|consentimiento|autorizacion)|(withdraw|revoke|cancel|remove|withdrawing|revoking) my (permission|consent|authorization))\b/;
+const ALGO_DE_USAR = new RegExp(
+  `\\b(?:${USAR}|${USE}|vaya|vayan|ir|llegue|lleguen|terminen|caigan|tenga|tengan|acceda|go|going|goes|have|having|access|near|en|in|into|to|con|with|sin)\\b`,
+);
+const DE_LA_IA = `(?:(?:la|una|su|sus|esa|the|your|any|an) )?(?:sistema de |base de )?${IA_ES}`;
+/** Sacarlos de ahí: «borren mis datos de la IA», «mis datos, fuera de la IA», "keep my data out of AI". */
+const FUERA_DE_LA_IA = new RegExp(
+  `\\b(?:borr(?:e|en|es|ar)|elimin(?:e|en|es|ar)|saqu(?:e|en|es)|sacar|quit(?:e|en|es|ar)|retir(?:e|en|es|ar)|remuev(?:a|an|as)|delete|remove|erase|take|pull|get|wipe) ${LO_SUYO} (?:de|from|out of|off) ${DE_LA_IA}\\b|\\b${LO_SUYO} (?:\\w+ )?(?:fuera de|lejos de|out of|away from|off) ${DE_LA_IA}\\b`,
+);
+/** «Nada de IA con mis datos», "no AI on my messages". */
+const NADA_DE_IA = new RegExp(
+  `\\b(?:nada de|sin|ninguna|cero|no) (?:usar )?${IA_ES} (?:con|en|para|sobre|with|on|for|in|near) ${LO_SUYO}\\b`,
+);
+/** «Que la IA no lea mis mensajes», "AI must not read my messages". «La IA no lee mis fotos» es una queja. */
+const LA_IA_NO = new RegExp(
+  `\\b${IA_ES} (?:no (?:me |se |le |los |las )*(?:${USAR})|(?:should|must|may|can|shall)(?: not| never|n t)?(?<=not|never|n t) (?:${USE}))\\b`,
+);
+/** «No usen IA», "don't use AI": la orden es sobre la IA misma. */
+const NO_USEN_IA = new RegExp(
+  `(?:${UNA_ORDEN}) (?:(?:la|su|esa|the|your|any) )?${IA_ES}(?! para (?:hablar|contestar|responder))\\b`,
+);
+/** «Con IA no usen mis datos»: la IA va delante, pegada a la orden. */
+const iaDelante = (antes: string) =>
+  /^(con|en|para|with|in) /.test(antes) && IA.test(antes) && antes.trim().split(' ').length <= 4;
+/** «…No usen mis datos con eso»: lo de la frase anterior. */
+const CON_ESO = /\b(con|para|en|a|with|for|in|to) (eso|esa|ese|esto|ella|that|it|this)\b/;
 /** "opt me out of AI": no necesita nombrar sus datos. */
 const SALIR = /\bopt(ing)? (me )?out\b/;
+/** Quiere una persona, no que se deje de usar la IA: «no quiero hablar con una IA». */
+const QUIERE_PERSONA =
+  /\b(hablar|hable|chatear|contest\w*|respond\w*|atiend\w*|atender|talk\w*|speak\w*|chat with|chatting|answer\w*)\b/;
 /** Una pregunta sobre el tema no es el pedido. */
 const PREGUNTA_SOBRE =
   /\b(que (pasa|pasaria|sucede) si|por que|what (happens|would happen) if|why)\b/;
+/** Un trozo tras una coma que sigue la idea del anterior: «no usen mis datos, ni mis fotos, con IA». */
+const SIGUE = /^(ni|o|con|en|para|a|por|nor|or|with|in|into|to|for|by|and|y)\b/;
+
+/** Las ideas de un mensaje: por frase y, dentro de ella, por coma, para no juntar lo que no va junto. */
+function ideas(texto: string) {
+  const salida: string[] = [];
+  for (const frase of texto.replace(/[’‘]/g, "'").split(/[.!?¡¿\n;:]+/)) {
+    let primera = true;
+    for (const trozo of frase.split(/,|\bpero\b|\bbut\b/i).map(normalizar)) {
+      if (!trozo) continue;
+      if (!primera && SIGUE.test(trozo)) salida.push(`${salida.pop()} ${trozo}`);
+      else salida.push(trozo);
+      primera = false;
+    }
+  }
+  return salida;
+}
 
 /**
- * ¿La persona está pidiendo, con sus palabras, que no se usen sus datos con IA? Frase por frase, y tiene que
- * nombrar las tres cosas: la negativa, la IA y lo suyo. «¿Usan IA?», «quiero hablar con una persona» o «no
- * quiero que me conteste un robot» no lo son: eso pide una persona, no que se deje de usar la IA.
+ * ¿La persona está pidiendo, con sus palabras, que no se usen sus datos con IA? Idea por idea: la negativa tiene
+ * que ser sobre el uso de sus datos o sobre la IA, y las dos cosas ir juntas. «¿Usan IA?», «quiero hablar con una
+ * persona» o «no quiero que me conteste un robot» no lo son: eso pide una persona, no que se deje de usar la IA.
  */
 export function pideSinIa(texto: string): boolean {
-  const frases = texto
-    .split(/[.!?¡¿\n;]+/)
-    .map(normalizar)
-    .filter(Boolean);
-  const nombraIa = frases.some((f) => IA.test(f));
-  return (
-    nombraIa &&
-    frases.some((f) => {
-      if (PREGUNTA_SOBRE.test(f)) return false;
-      if (ORDEN.test(f) && SUYO.test(f)) return true;
-      if (!IA.test(f)) return false;
-      return SALIR.test(f) || (NEGATIVA.test(f) && SUYO.test(f) && ALGO_DE_USAR.test(f));
-    })
-  );
+  const lista = ideas(texto);
+  return lista.some((entera, i) => {
+    if (PREGUNTA_SOBRE.test(entera)) return false;
+    const orden = ORDEN.exec(entera);
+    if (!IA.test(entera))
+      return Boolean(
+        orden && SUYO.test(entera) && CON_ESO.test(entera) && i > 0 && IA.test(lista[i - 1]!),
+      );
+    if (SALIR.test(entera) || RETIRO.test(entera) || FUERA_DE_LA_IA.test(entera)) return true;
+    if (NADA_DE_IA.test(entera) || NO_USEN_IA.test(entera)) return true;
+    const suyo = SUYO.test(entera);
+    if (suyo && LA_IA_NO.test(entera)) return true;
+    // La IA después de la orden («no usen mis datos con IA»), o pegada delante («con IA no usen mis datos»).
+    if (
+      orden &&
+      suyo &&
+      (IA.test(entera.slice(orden.index + orden[0].length)) ||
+        iaDelante(entera.slice(0, orden.index)))
+    )
+      return true;
+    if (NEGATIVA.test(entera) && suyo && ALGO_DE_USAR.test(entera)) return true;
+    return NEGATIVA_CERRADA.test(entera) && !QUIERE_PERSONA.test(entera);
+  });
 }

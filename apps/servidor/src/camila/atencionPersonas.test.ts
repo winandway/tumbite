@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { claveHiloCandidato } from '../candidatoMensajes';
 import { usarTransporteCorreo } from '../correo';
 import type { Env } from '../env';
 import { darPermisoIa } from '../pruebas/ayuda';
-import { PREGUNTA, enviado, escenario } from '../pruebas/soporteCamila';
+import { PREGUNTA, enviado, escenario, otraIp } from '../pruebas/soporteCamila';
 import { SIN_FIN, pideSinIa, soloPersonas } from './atencionPersonas';
 import { type Persona, canalesParaElModelo } from './memoria';
 import { usarModeloCamila } from './modelo';
@@ -50,6 +51,43 @@ describe('pideSinIa: la detección, por código', () => {
     "I don't want my information processed by artificial intelligence",
     'I do not consent to AI reading my messages',
     'Opt me out of AI',
+    'Retiro mi permiso para la IA',
+    'Quiero retirar mi consentimiento de la inteligencia artificial',
+    'Revoco la autorización: no usen mis datos con IA',
+    'No quiero que mis datos vayan a una IA',
+    'No quiero que mis fotos terminen en una IA',
+    'No quiero que la IA vea mis documentos',
+    'No quiero que la IA tenga mis datos',
+    'Borren mis datos de la IA',
+    'Saquen mi información de la inteligencia artificial',
+    'Quiero que eliminen mis mensajes de su IA',
+    'Mantengan mis datos fuera de la IA',
+    'Nada de IA con mis datos',
+    'Que la IA no lea mis mensajes',
+    'No le den mis datos a la IA',
+    'No permitan que la IA lea mis conversaciones',
+    'No usen mis datos, ni mis fotos, con inteligencia artificial',
+    'Con IA no usen mis datos',
+    'Hola, buenas tardes, por favor no usen IA con lo que escribo',
+    'No usen inteligencia artificial conmigo',
+    'No autorizo el uso de inteligencia artificial',
+    'No estoy de acuerdo con que usen mis datos en una IA',
+    'Prefiero que no pasen mis mensajes por una IA',
+    'Nunca les di permiso, no usen mi información para entrenar inteligencia artificial',
+    'I withdraw my permission for AI',
+    'I revoke my consent to artificial intelligence',
+    "I don't want my data going to an AI",
+    'Delete my data from the AI',
+    'Remove my messages from your AI',
+    'Keep my data out of AI',
+    'Keep AI away from my messages. Do not let AI read my messages',
+    "Don't let AI read my messages",
+    'No AI on my messages please',
+    'AI must not read my documents',
+    "I'm not comfortable with AI reading my messages",
+    'I do not consent to AI',
+    'I’d rather you didn’t use my data with AI',
+    'Do not use AI with me',
   ])('pide: «%s»', (t) => expect(pideSinIa(t)).toBe(true));
 
   it.each([
@@ -69,6 +107,24 @@ describe('pideSinIa: la detección, por código', () => {
     "I can't use my account",
     "Don't send my package to that address",
     'Why do you use AI to read my messages?',
+    'Con la IA todo bien. No me manden mensajes, ya cambié mis documentos',
+    'La IA está bien, no me manden mensajes, ya cambié mis documentos',
+    'Me ayudó la inteligencia artificial y no me manden más mensajes, ya subí mis fotos',
+    'No usen mis documentos viejos, la IA ya leyó los nuevos',
+    'La IA me ayudó mucho. No usen mi foto vieja',
+    'La IA no lee mis documentos, arréglenlo',
+    'La IA no puede leer mis fotos',
+    'No quiero que me atienda una IA',
+    'No quiero perder mi viaje. La IA me contestó bien',
+    'No borren mis datos',
+    'Borren mis datos de la app',
+    'Retiro mi solicitud',
+    'No me llega el permiso de la app',
+    'No usen ese número, ya cambié de celular',
+    "I don't use AI",
+    'AI is great. Do not send me messages, I already changed my documents',
+    'The AI did not read my photo right',
+    'Delete my account',
   ])('no pide: «%s»', (t) => expect(pideSinIa(t)).toBe(false));
 });
 
@@ -206,5 +262,342 @@ describe('lo que pasa cuando lo pide', () => {
     await e.wa('Quiero hablar con una persona');
     expect(e.whatsapps.join()).not.toMatch(/inteligencia artificial/i);
     expect(soloPersonas(await marca(e, u.id))).toBe(false);
+  });
+});
+
+/** El ticket por su puerta de verdad: el formulario, la respuesta de la persona y «mejorar» del equipo. */
+const contacto = (e: Escenario, correo: string, mensaje: string) =>
+  e.m.llamar(
+    'POST',
+    '/datos/contacto',
+    {
+      nombre: 'Marina Ejemplo',
+      correo,
+      ciudad: 'El Vigía',
+      soy: 'cliente',
+      mensaje,
+      idioma: 'es',
+    },
+    undefined,
+    otraIp(),
+  );
+const ultimoTicket = async (e: Escenario) =>
+  (await e.m.DB.prepare('SELECT id, codigo FROM tickets ORDER BY rowid DESC LIMIT 1').first<{
+    id: string;
+    codigo: string;
+  }>())!;
+const marcados = async (e: Escenario) =>
+  Number(
+    await e.m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM camila_personas WHERE humano_hasta >= '9999'",
+    ).first<number>('n'),
+  );
+
+describe('se puede pedir por cualquier camino, y vale después en todos', () => {
+  type Cuenta = Awaited<ReturnType<Escenario['cuenta']>>;
+  const queja = (e: Escenario, u: Cuenta, texto: string, app = false) =>
+    e.m.llamar('POST', '/datos/quejas', { tipo: 'soporte', texto }, u.token, {
+      ...otraIp(),
+      ...(app ? { 'x-tumbite-app': 'cliente/0.1.104' } : {}),
+    });
+  const responderTicket = async (e: Escenario, texto: string) =>
+    e.m.llamar(
+      'POST',
+      `/datos/tickets/${(await ultimoTicket(e)).codigo}/mensajes`,
+      { texto },
+      undefined,
+      otraIp(),
+    );
+  const equipoContesta = async (e: Escenario) => {
+    const admin = (await e.m.cuenta('admin')).token;
+    const { id } = await ultimoTicket(e);
+    const r = await e.m.llamar(
+      'POST',
+      `/datos/admin/tickets/${id}/mensajes`,
+      { texto: 'Hola, te ayudo yo.' },
+      admin,
+    );
+    expect(r.estado).toBeLessThan(300);
+  };
+  const foto = (e: Escenario, caption: string) =>
+    e.wa('', undefined, { type: 'image', image: { id: 'foto-1', caption } });
+
+  /** La Gerencia le escribió a este número o correo desde la ficha de un candidato a Gerente de Zona. */
+  const candidato = async (e: Escenario, canal: 'whatsapp' | 'correo') => {
+    const clave = await claveHiloCandidato(e.m.extra as never, 'post-1');
+    await e.m.DB.prepare(
+      "INSERT INTO postulaciones_gerente (id, nombre, documento, celular, correo, pais, zona) VALUES ('post-1', 'Marina Ejemplo', 'V0000001', '+584121234567', 'marina@ejemplo.com', 'VE', 'El Vigía')",
+    ).run();
+    await e.m.DB.prepare(
+      "INSERT INTO postulaciones_gerente_mensajes (id, postulacion_id, canal, direccion, texto, para, hilo, resultado) VALUES ('sal-1', 'post-1', ?, 'salida', 'Hola', '+584121234567', ?, 'enviado')",
+    )
+      .bind(canal, clave)
+      .run();
+    return `support+g${clave}@divoox.com`;
+  };
+
+  const CAMINOS: Record<string, (e: Escenario, u: Cuenta) => Promise<unknown>> = {
+    'chat de la web': (e, u) => e.chat(u.token, PIDE, 'web'),
+    'chat de la app': (e, u) => e.chat(u.token, PIDE, 'app'),
+    WhatsApp: (e) => e.wa(PIDE),
+    'pie de una foto por WhatsApp': (e) => foto(e, PIDE),
+    correo: (e, u) => e.correo(u.correo, PIDE),
+    'asunto de un correo': (e, u) => e.correo(u.correo, 'Gracias por su atención', PIDE),
+    'respuesta a un correo del equipo': async (e, u) => {
+      await e.correo(u.correo, 'Quiero hablar con una persona');
+      const admin = (await e.m.cuenta('admin')).token;
+      const r = await e.m.llamar(
+        'POST',
+        `/datos/admin/camila/hilos/p-${u.id}/responder`,
+        { texto: 'Hola, te ayudo yo.' },
+        admin,
+      );
+      expect(r.estado).toBe(200);
+      await e.correo(
+        u.correo,
+        `${PIDE}\n\nEl lun, 21 dic 2026 a las 10:00, Divoox <soporte@divoox.com> escribió:\n> Hola`,
+      );
+    },
+    'ticket nuevo desde la web': (e, u) => queja(e, u, PIDE),
+    'ticket nuevo desde la app': (e, u) => queja(e, u, PIDE, true),
+    'ticket nuevo que además pregunta por su regalo': (e, u) =>
+      queja(e, u, `No recibí mi regalo de bienvenida. ${PIDE}`),
+    'respuesta en un ticket que el equipo ya contestó': async (e, u) => {
+      await queja(e, u, 'Quiero hablar con una persona');
+      await equipoContesta(e);
+      expect((await responderTicket(e, PIDE)).estado).toBe(201);
+    },
+    'formulario de contacto, con el correo de su cuenta': async (e, u) =>
+      expect((await contacto(e, u.correo, PIDE)).estado).toBe(201),
+    'formulario de franquicia': async (e, u) =>
+      expect(
+        (
+          await e.m.llamar(
+            'POST',
+            '/datos/franquicias',
+            {
+              nombre: 'Marina Ejemplo',
+              correo: u.correo,
+              telefono: '+13055550142',
+              pais: 'Estados Unidos',
+              ciudad: 'Novi',
+              capital: '50k-150k',
+              cuando: 'ya',
+              mensaje: PIDE,
+              idioma: 'es',
+            },
+            undefined,
+            otraIp(),
+          )
+        ).estado,
+      ).toBe(201),
+    'respuesta por WhatsApp a la ficha de un candidato': async (e) => {
+      await candidato(e, 'whatsapp');
+      await e.wa(PIDE);
+      expect(
+        await e.m.DB.prepare(
+          "SELECT COUNT(*) AS n FROM postulaciones_gerente_mensajes WHERE direccion = 'entrada'",
+        ).first<number>('n'),
+      ).toBe(1);
+      // Se cierra esa ventana para que lo siguiente llegue a Camila.
+      await e.m.DB.prepare('DELETE FROM postulaciones_gerente_mensajes').run();
+    },
+    'respuesta por correo a la ficha de un candidato': async (e, u) => {
+      const para = await candidato(e, 'correo');
+      await e.correo(u.correo, PIDE, 'Re: Tu solicitud', { para });
+      expect(
+        await e.m.DB.prepare(
+          "SELECT COUNT(*) AS n FROM postulaciones_gerente_mensajes WHERE direccion = 'entrada'",
+        ).first<number>('n'),
+      ).toBe(1);
+    },
+    'reporte de un fallo a medias': async (e, u) => {
+      await e.chat(u.token, 'La app se cierra sola cuando abro el mapa', 'web');
+      await e.chat(u.token, PIDE, 'web');
+    },
+  };
+
+  it.each(Object.keys(CAMINOS))('%s', async (camino) => {
+    const e = await escenario();
+    const u = await e.cuenta('cliente', 'Marina Ejemplo');
+    await e.m.DB.prepare('UPDATE camila_personas SET correo = ? WHERE usuario_id = ?')
+      .bind(u.correo, u.id)
+      .run();
+    await CAMINOS[camino]!(e, u);
+    expect(soloPersonas(await marca(e, u.id))).toBe(true);
+    const abiertos = (await casos(e)).filter((c) => c.estado === 'abierto');
+    expect(abiertos).toHaveLength(1);
+    expect(abiertos[0]!.resumen).toMatch(/^Pidió que no se usen sus datos con IA/);
+    // Desde ahí, nada suyo sale al proveedor: por ningún canal ni en un ticket nuevo.
+    e.llamadas.length = 0;
+    await e.chat(u.token, PREGUNTA, 'web');
+    await e.chat(u.token, PREGUNTA, 'app');
+    await e.wa(PREGUNTA);
+    await e.correo(u.correo, PREGUNTA);
+    await queja(e, u, PREGUNTA);
+    expect(e.llamadas).toHaveLength(0);
+  });
+
+  it('sin la petición, esos mismos caminos sí llegan al modelo (la prueba de arriba mide algo)', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('cliente', 'Marina Ejemplo');
+    await e.chat(u.token, PREGUNTA, 'web');
+    await e.wa(`${PREGUNTA} Voy a la playa.`);
+    await e.correo(u.correo, `${PREGUNTA} Voy a la montaña.`);
+    expect(e.llamadas).toHaveLength(3);
+  });
+
+  it('un ticket sin sesión y sin cuenta: la marca queda en ese correo, escrito como lo escriba', async () => {
+    const e = await escenario();
+    await contacto(e, 'Juan.Perez@gmail.com', PIDE);
+    expect(await casos(e)).toMatchObject([{ motivo: 'solo_personas', estado: 'abierto' }]);
+    await e.correo('juanperez@gmail.com', PREGUNTA);
+    await contacto(e, 'juanperez+algo@gmail.com', PREGUNTA);
+    expect(e.llamadas).toHaveLength(0);
+    // Y «mejorar» de ese último ticket tampoco manda nada.
+    const admin = (await e.m.cuenta('admin')).token;
+    const r = await e.m.llamar(
+      'POST',
+      `/datos/admin/tickets/${(await ultimoTicket(e)).id}/mejorar`,
+      { texto: 'Hola Juan, ya lo revisamos.' },
+      admin,
+    );
+    expect(r.estado).toBe(409);
+    expect(e.llamadas).toHaveLength(0);
+  });
+
+  it('un correo que la cuenta NO confirmó no marca esa cuenta: solo ese correo', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('cliente', 'Marina Ejemplo');
+    await e.m.DB.prepare('UPDATE usuarios SET correo_confirmado_en = NULL WHERE id = ?')
+      .bind(u.id)
+      .run();
+    await contacto(e, u.correo, PIDE);
+    expect(soloPersonas(await marca(e, u.id))).toBe(false);
+    expect(await marcados(e)).toBe(1);
+  });
+
+  it('«mejorar» con IA la respuesta a una persona marcada: 409 y nada al proveedor', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('cliente', 'Marina Ejemplo');
+    await queja(e, u, 'Quiero hablar con una persona');
+    const admin = (await e.m.cuenta('admin')).token;
+    const mejorar = async () =>
+      e.m.llamar(
+        'POST',
+        `/datos/admin/tickets/${(await ultimoTicket(e)).id}/mejorar`,
+        { texto: 'Hola Marina, ya lo revisamos.' },
+        admin,
+      );
+    await mejorar();
+    expect(e.llamadas).toHaveLength(1);
+    await e.wa(PIDE);
+    const r = await mejorar();
+    expect(r.estado).toBe(409);
+    expect(e.llamadas).toHaveLength(1);
+  });
+});
+
+describe('la marca es de la persona, no de una sola cuenta', () => {
+  it('su hilo de correo aparte también queda marcado, aunque la cuenta no haya confirmado el correo', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('cliente', 'Marina Ejemplo');
+    await e.m.DB.prepare('UPDATE usuarios SET correo_confirmado_en = NULL WHERE id = ?')
+      .bind(u.id)
+      .run();
+    await e.m.DB.prepare("INSERT INTO camila_personas (id, correo) VALUES ('hilo-correo', ?)")
+      .bind(u.correo)
+      .run();
+    await e.chat(u.token, PIDE, 'web');
+    await e.correo(u.correo, PREGUNTA);
+    expect(e.llamadas).toHaveLength(0);
+    expect(
+      soloPersonas(
+        await e.m.DB.prepare(
+          "SELECT humano_hasta FROM camila_personas WHERE id = 'hilo-correo'",
+        ).first<{ humano_hasta: string | null }>(),
+      ),
+    ).toBe(true);
+  });
+
+  const visita = { 'x-camila-visita': 'v'.repeat(40) };
+  const enWeb = (e: Escenario, texto: string, token?: string) =>
+    e.m.llamar('POST', '/datos/camila/mensaje', { texto, canal: 'web' }, token, {
+      ...visita,
+      ...otraIp(),
+    });
+
+  it('lo pide en la web sin sesión y después entra con su cuenta: la marca pasa, y quitarla vale', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('cliente', 'Marina Ejemplo');
+    await enWeb(e, PIDE);
+    await enWeb(e, PREGUNTA, u.token);
+    expect(e.llamadas).toHaveLength(0);
+    expect(soloPersonas(await marca(e, u.id))).toBe(true);
+    await e.wa(PREGUNTA);
+    expect(e.llamadas).toHaveLength(0);
+    // El equipo la quita: no vuelve sola por la ficha del navegador.
+    const admin = (await e.m.cuenta('admin')).token;
+    await e.m.llamar(
+      'POST',
+      `/datos/admin/camila/hilos/p-${u.id}/devolver`,
+      { quitarMarca: true },
+      admin,
+    );
+    await enWeb(e, PREGUNTA, u.token);
+    expect(e.llamadas).toHaveLength(1);
+  });
+
+  it('dos cuentas en un celular: si la otra pasa a ser la del WhatsApp, sigue sin ir al modelo', async () => {
+    const e = await escenario();
+    const conductor = await e.cuenta('repartidor', 'Marina Ejemplo');
+    const cliente = await e.cuenta('cliente', 'Marina Ejemplo');
+    const confirmo = (id: string, cuando: string) =>
+      e.m.DB.prepare('UPDATE usuarios SET telefono_verificado_en = ? WHERE id = ?')
+        .bind(cuando, id)
+        .run();
+    await confirmo(conductor.id, '2026-11-01 10:00:00');
+    await confirmo(cliente.id, '2026-12-01 10:00:00');
+    await e.wa(PIDE);
+    expect(soloPersonas(await marca(e, conductor.id))).toBe(true);
+    await confirmo(conductor.id, '2026-12-20 10:00:00');
+    await e.wa(PREGUNTA);
+    await e.chat(conductor.token, PREGUNTA, 'web');
+    expect(e.llamadas).toHaveLength(0);
+  });
+
+  it('la otra cuenta confirma el celular DESPUÉS de pedirlo: también vale', async () => {
+    const e = await escenario();
+    const cliente = await e.cuenta('cliente', 'Marina Ejemplo');
+    await e.wa(PIDE);
+    const conductor = await e.cuenta('repartidor', 'Marina Ejemplo');
+    await e.m.DB.prepare(
+      "UPDATE usuarios SET telefono_verificado_en = datetime('now', '-1 day') WHERE id = ?",
+    )
+      .bind(cliente.id)
+      .run();
+    await e.wa(PREGUNTA);
+    await e.chat(conductor.token, PREGUNTA, 'web');
+    expect(e.llamadas).toHaveLength(0);
+  });
+
+  it('el equipo la pone a mano: vale en todos los canales y la puede quitar', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('cliente', 'Marina Ejemplo');
+    const admin = (await e.m.cuenta('admin')).token;
+    const ruta = `/datos/admin/camila/hilos/p-${u.id}`;
+    expect((await e.m.llamar('POST', `${ruta}/solo-personas`, undefined, u.token)).estado).toBe(
+      403,
+    );
+    expect(soloPersonas(await marca(e, u.id))).toBe(false);
+    expect((await e.m.llamar('POST', `${ruta}/solo-personas`, undefined, admin)).estado).toBe(200);
+    await e.wa(PREGUNTA);
+    await e.correo(u.correo, PREGUNTA);
+    await e.chat(u.token, PREGUNTA, 'web');
+    expect(e.llamadas).toHaveLength(0);
+    expect(await casos(e)).toMatchObject([{ motivo: 'solo_personas', estado: 'abierto' }]);
+    await e.m.llamar('POST', `${ruta}/devolver`, { quitarMarca: true }, admin);
+    await e.wa(PREGUNTA);
+    expect(e.llamadas).toHaveLength(1);
   });
 });

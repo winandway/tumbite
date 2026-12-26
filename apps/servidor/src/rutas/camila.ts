@@ -17,7 +17,12 @@ import { desdeLaApp } from '../desdeLaApp';
 import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
-import { quitarSoloPersonas, soloPersonas } from '../camila/atencionPersonas';
+import {
+  marcarSoloPersonas,
+  pasarMarcaDeVisita,
+  quitarSoloPersonas,
+  soloPersonas,
+} from '../camila/atencionPersonas';
 import { recibirMensaje } from '../camila/cerebro';
 import { numeroDeCaso } from '../camila/reportaConCaso';
 import { usarPersonaDelChat } from './camilaFallos';
@@ -93,10 +98,16 @@ const idiomaDe = (c: Ctx): 'es' | 'en' =>
 async function personaDelChat(c: Ctx, crear = true): Promise<Persona | null> {
   const db = base(c);
   const u = c.get('usuario');
-  if (u) return personaDeUsuario(db, u.id);
   const visita = c.req.header('x-camila-visita') ?? '';
-  if (!/^[A-Za-z0-9_-]{32,80}$/.test(visita))
-    throw new ErrorDatos('Recarga la página para abrir el chat.', undefined, 400);
+  const conVisita = /^[A-Za-z0-9_-]{32,80}$/.test(visita);
+  if (u) {
+    const p = await personaDeUsuario(db, u.id);
+    // C-CAMILA-SOPORTE-SIN-PERMISO: antes de entrar pidió en este navegador que no se usen sus datos con IA.
+    if (crear && conVisita && (await pasarMarcaDeVisita(db, await sha256(`camila:${visita}`), p)))
+      return personaPorId(db, p.id);
+    return p;
+  }
+  if (!conVisita) throw new ErrorDatos('Recarga la página para abrir el chat.', undefined, 400);
   const huella = await sha256(`camila:${visita}`);
   // Mirar no escribe: la ficha anónima nace con su primer mensaje, no al abrir el chat.
   if (!crear)
@@ -749,6 +760,16 @@ camila.post('/admin/camila/hilos/:persona/devolver', async (c) => {
     .prepare('UPDATE camila_personas SET humano_hasta = NULL, humano_id = NULL WHERE id = ?')
     .bind(p.id)
     .run();
+  return c.json({ ok: true });
+});
+
+/**
+ * C-CAMILA-SOPORTE-SIN-PERMISO: el equipo pone la marca a mano, cuando la persona lo pidió por teléfono, en otro
+ * idioma o con palabras que Camila no reconoció. La misma marca, para todas sus fichas y canales.
+ */
+camila.post('/admin/camila/hilos/:persona/solo-personas', async (c) => {
+  exigir(c, 'admin');
+  await marcarSoloPersonas(base(c), await personaEnAlcance(c, c.req.param('persona')));
   return c.json({ ok: true });
 });
 

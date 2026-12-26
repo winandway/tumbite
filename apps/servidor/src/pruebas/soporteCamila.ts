@@ -17,6 +17,12 @@ export const CELULAR = '584121234567';
 export const PREGUNTA = '¿Puedo viajar con mi perro grande y una bicicleta plegable?';
 export const DEL_MODELO = 'Sí, avísale a tu conductor antes de salir.';
 
+/** Otra dirección en cada petición: el límite por minuto se lleva en memoria y lo comparten las pruebas. */
+let peticiones = 0;
+export const otraIp = () => ({
+  'cf-connecting-ip': `10.78.${Math.floor(++peticiones / 250)}.${peticiones % 250}`,
+});
+
 export async function escenario(extra: Record<string, string> = {}) {
   const llamadas: Parameters<LlamadaModelo>[1][] = [];
   usarModeloCamila(async (_env, p) => {
@@ -79,7 +85,8 @@ export async function escenario(extra: Record<string, string> = {}) {
     return { ...u, correo };
   };
   let n = 0;
-  const wa = (texto: string, desde = CELULAR) => {
+  /** `otro`: un mensaje que no es de texto (una foto con su pie). */
+  const wa = async (texto: string, desde = CELULAR, otro?: object) => {
     n++;
     const cuerpo = JSON.stringify({
       object: 'whatsapp_business_account',
@@ -96,8 +103,7 @@ export async function escenario(extra: Record<string, string> = {}) {
                     from: desde,
                     timestamp: '1',
                     id: `wamid.${n}`,
-                    type: 'text',
-                    text: { body: texto },
+                    ...(otro ?? { type: 'text', text: { body: texto } }),
                   },
                 ],
               },
@@ -115,7 +121,7 @@ export async function escenario(extra: Record<string, string> = {}) {
       body: cuerpo,
     });
   };
-  const correo = (de: string, texto: string) => {
+  const correo = async (de: string, texto: string, asunto = 'Una pregunta', extra: object = {}) => {
     n++;
     return m.crudo('/datos/gerente/camila/correo', {
       method: 'POST',
@@ -126,10 +132,11 @@ export async function escenario(extra: Record<string, string> = {}) {
       },
       body: JSON.stringify({
         de,
-        asunto: 'Una pregunta',
+        asunto,
         texto,
         messageId: `<c-${n}-${Math.random().toString(36).slice(2)}@buzon.test>`,
         autenticado: true,
+        ...extra,
       }),
     });
   };
@@ -140,6 +147,7 @@ export async function escenario(extra: Record<string, string> = {}) {
       headers: {
         'content-type': 'application/json',
         authorization: `Bearer ${token}`,
+        ...otraIp(),
         ...(canal === 'app' ? { 'x-tumbite-app': 'repartidor/0.1.165' } : {}),
       },
       body: JSON.stringify({ texto, canal, ...extra }),

@@ -308,6 +308,7 @@ const LISTAS_DE_NUMEROS = [
   'POST /admin/camila/preguntas/:id/:decision',
   'POST /admin/camila/hilos/:persona/responder',
   'POST /admin/camila/hilos/:persona/devolver',
+  'POST /admin/camila/hilos/:persona/solo-personas',
   'POST /admin/camila/casos/:id/cerrar',
   'GET /admin/camila/aprendizaje',
   'POST /admin/camila/aprendizaje/armar',

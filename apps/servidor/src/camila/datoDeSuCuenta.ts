@@ -279,6 +279,32 @@ async function estadoDeSuTienda(c: Contexto, id: string): Promise<DatoDeSuCuenta
   return { texto: lineas.join('\n'), reservado: true };
 }
 
+/** De lo que falta, solo papeles: su saldo, su pago móvil o su ciudad no se nombran. */
+const ES_PAPEL = /^(cara|documento|identidad|papeles|requisitos|sin_placa)|vehiculo/;
+export const papelesQueFaltan = (fichas: ReturnType<typeof fichasDe>, idioma: 'es' | 'en') =>
+  fichas
+    .filter((f) => !f.loHaceDivoox && ES_PAPEL.test(f.clave))
+    .map((f) => queParaLaPersona(f.que, idioma));
+const ESTADO_OTRA_TIENDA = new Map<string, [string, string]>([
+  ['aprobado', ['Está activa.', 'It is active.']],
+  ['pendiente', ['Está en revisión.', 'It is under review.']],
+  ['pausado', ['Está en pausa.', 'It is on hold.']],
+  ['rechazado', ['No está activa.', 'It is not active.']],
+]);
+/** ¿La cuenta de conductor está frenada, por el equipo o por sus papeles? Solo el sí o el no. */
+const enPausa = async (db: D1Database, id: string) =>
+  Boolean(
+    await db
+      .prepare(
+        `SELECT 1 WHERE EXISTS (SELECT 1 FROM usuario_papeles WHERE usuario_id = ?1
+             AND papel = 'repartidor' AND estado = 'suspendido')
+           OR EXISTS (SELECT 1 FROM conductor_bloqueos WHERE conductor_id = ?1 AND servicio_id IS NULL
+             AND levantado_en IS NULL AND (hasta IS NULL OR hasta > datetime('now')))`,
+      )
+      .bind(id)
+      .first(),
+  );
+
 /** Si su cuenta está activa o en pausa, y por qué; y, al conductor, lo de siempre (`estadoCuenta`). */
 export async function situacionDeSuCuenta(c: Contexto): Promise<DatoDeSuCuenta | null> {
   const id = c.persona.usuario_id;
@@ -382,22 +408,60 @@ export const cuentaQuePide = (normalizado: string) => {
   if (!m) return null;
   return PAPEL_NOMBRADO.find(([r]) => r.test(m))?.[1] ?? 'otra';
 };
-/** Lo de su otra cuenta, escrito por el código: el modelo no la ve. Null: pasa al equipo. */
+/**
+ * Lo de su otra cuenta: SOLO si está activa o en pausa y qué papel falta, por su nombre genérico. El mismo número
+ * no prueba que sea la misma persona: una línea cambia de dueño y la cuenta anterior la sigue teniendo confirmada
+ * (número reciclado). Nunca su viaje, una dirección, el motivo que escribió el equipo, el nombre de una tienda ni
+ * nada de otra persona, y no abre un caso. Para lo demás tiene que entrar con esa cuenta. Null: pasa al equipo.
+ */
 export async function datoDeSuOtraCuenta(
   c: Contexto,
   otra: { id: string; rol: string },
-  tema: TemaDeSuCuenta,
 ): Promise<DatoDeSuCuenta | null> {
-  const suya: Contexto = {
-    ...c,
-    persona: { ...c.persona, usuario_id: otra.id },
-    rol: otra.rol as Contexto['rol'],
-  };
-  const dato = await datoDeSuCuenta(suya, tema);
-  c.abrioCaso ||= suya.abrioCaso;
   const nombre = NOMBRE_CUENTA.get(otra.rol);
-  if (!dato || !nombre) return null;
-  return { texto: `${t(c.idioma, ...nombre)}\n${dato.texto}`, reservado: true };
+  if (!nombre) return null;
+  const falta: string[] = [];
+  let estado: [string, string] = ['Está activa.', 'It is active.'];
+  if (otra.rol === 'restaurante') {
+    const tienda = await c.db
+      .prepare('SELECT estado FROM restaurantes WHERE dueno_id = ?')
+      .bind(otra.id)
+      .first<string>('estado');
+    const dice = ESTADO_OTRA_TIENDA.get(tienda ?? '');
+    if (!dice) return null;
+    estado = dice;
+  } else if (otra.rol === 'repartidor') {
+    const [{ barraActivacion }, { faltanDeBarra, faltanEnPlazo }] = await Promise.all([
+      import('../activacion'),
+      import('../kycSimple'),
+    ]);
+    const [pausa, pedidos, barra] = await Promise.all([
+      enPausa(c.db, otra.id),
+      pedidosAbiertos(c.db, otra.id),
+      barraActivacion(c.db, otra.id, c.env),
+    ]);
+    const pendientes = fichasDe([...faltanDeBarra(barra), ...faltanEnPlazo(barra)], c.idioma);
+    if (pausa || pedidos.some((p) => p.bloquea)) estado = ['Está en pausa.', 'It is on hold.'];
+    else if (pendientes.length)
+      estado = ['Todavía no está activa del todo.', 'It is not fully active yet.'];
+    for (const p of pedidos) falta.push(pieza(p.clave, c.idioma));
+    falta.push(...papelesQueFaltan(pendientes, c.idioma));
+  }
+  return {
+    texto: [
+      t(c.idioma, ...nombre),
+      t(c.idioma, ...estado),
+      ...(falta.length
+        ? [t(c.idioma, 'Falta:', 'Missing:'), ...[...new Set(falta)].map((f) => `- ${f}`)]
+        : []),
+      t(
+        c.idioma,
+        'Para ver algo más de esa cuenta, entra con ella en la app o en divoox.com y escríbeme desde el chat: así sé que es tuya.',
+        'To see anything else on that account, sign in with it in the app or at divoox.com and write to me from the chat: that is how I know it is yours.',
+      ),
+    ].join('\n'),
+    reservado: true,
+  };
 }
 
 /** El dato, buscado y escrito por el código. Null: no lo sabe (pasa al equipo a la primera). */

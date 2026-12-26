@@ -109,7 +109,14 @@ import {
   saldoDivoox,
   type Contexto,
 } from './herramientas';
-import { SIN_FIN, marcarSoloPersonas, pideSinIa, soloPersonas } from './atencionPersonas';
+import {
+  SIN_FIN,
+  marcarSoloPersonas,
+  pideSinIa,
+  pidioSoloPersonas,
+  soloPersonas,
+} from './atencionPersonas';
+import { MOTIVO_SOLO_PERSONAS, casoSoloPersonas, lineaDelPedido } from './pedidoSinIa';
 import {
   DATO_DE_SU_CUENTA,
   cuentaQuePide,
@@ -192,8 +199,6 @@ const LO_ATIENDEN_PERSONAS = {
   es: 'Listo: desde ahora la inteligencia artificial no lee lo que escribas a soporte.\nUna persona de nuestro equipo te responderá aquí mismo.',
   en: 'Done: from now on, artificial intelligence does not read what you write to support.\nA person on our team will reply right here.',
 };
-/** El motivo de su caso en la bandeja. Camila no lo cierra ni lo retoma. */
-export const MOTIVO_SOLO_PERSONAS = 'solo_personas';
 
 /**
  * C-CAMILA-SOPORTE-SIN-PERMISO: por WhatsApp, a quien escribe desde un número que no es el celular confirmado de
@@ -879,6 +884,8 @@ export async function recibirMensaje(
   opciones: {
     sesion?: string;
     asunto?: string;
+    /** El asunto de un correo nuevo: solo se mira si ahí pide que no se usen sus datos con IA. */
+    asuntoNuevo?: string;
     peticion?: ContextoPeticion;
     medioWa?: { tipo: string; id: string };
     adjunto?: AdjuntoDeMensaje;
@@ -962,8 +969,9 @@ export async function recibirMensaje(
     ]);
   // C-CAMILA-SOPORTE-SIN-PERMISO: pidió con sus palabras que no se usen sus datos con IA. Se marca antes de
   // cualquier otra cosa: desde este mensaje nada suyo sale al proveedor.
-  const loPide = pideSinIa(escrito);
-  if (loPide && !soloPersonas(persona)) {
+  // Y si lo pidió con otra cuenta suya, con otro canal o antes de tener esta ficha, vale igual aquí.
+  const loPide = pideSinIa(escrito) || pideSinIa(opciones.asuntoNuevo ?? '');
+  if (!soloPersonas(persona) && (loPide || (await pidioSoloPersonas(db, persona)))) {
     await marcarSoloPersonas(db, persona);
     persona = { ...persona, humano_hasta: SIN_FIN };
   }
@@ -995,25 +1003,15 @@ export async function recibirMensaje(
   // cuida que siempre haya un caso abierto (si no, su mensaje quedaría sin dueño) y que tenga su número.
   const atenderSoloPersonas = async (pide: boolean): Promise<ResultadoCerebro> => {
     const abierto = await db
-      .prepare(
-        "SELECT id, motivo FROM camila_casos WHERE persona_id = ? AND estado = 'abierto' ORDER BY creado_en DESC LIMIT 1",
-      )
+      .prepare("SELECT 1 FROM camila_casos WHERE persona_id = ? AND estado = 'abierto' LIMIT 1")
       .bind(persona.id)
-      .first<{ id: string; motivo: string }>();
+      .first();
     // Con su caso ya abierto lo ve el equipo; un «gracias» suelto no abre otro.
     if (!pide && (abierto || cortesiaDe(escrito)))
       return { respuesta: null, silencio: 'equipo', modo: 'silencio' };
     const de = { env, db, persona, idioma, ajustes, pregunta: escrito } as Contexto;
-    const linea = pide ? `Pidió que no se usen sus datos con IA · ${texto}` : texto;
-    // El caso que ya tenía se queda con su tema; si era de los que Camila cierra sola, deja de serlo.
-    if (abierto)
-      await db
-        .prepare(
-          "UPDATE camila_casos SET resumen = substr(?1 || ' · ' || resumen, 1, 600), motivo = CASE WHEN motivo IN ('sin_permiso_ia', 'no_supo') THEN ?2 ELSE motivo END WHERE id = ?3",
-        )
-        .bind(linea.replace(/\s+/g, ' ').slice(0, 160), MOTIVO_SOLO_PERSONAS, abierto.id)
-        .run();
-    await abrirCaso(de, linea, 'solo_personas');
+    if (pide) await casoSoloPersonas(de, lineaDelPedido(texto));
+    else await abrirCaso(de, texto, MOTIVO_SOLO_PERSONAS);
     const dice = segun(pide ? LO_ATIENDEN_PERSONAS : LO_ATIENDE_UNA_PERSONA, idioma);
     const respuesta =
       (await conCaso(formatoDeChat(dice), de)) || formatoDeChat(segun(NO_SE_PUDO_PASAR, idioma));
@@ -1462,7 +1460,7 @@ export async function recibirMensaje(
     marca = resultado ? 'confirmacion_correo' : 'traspaso';
   } else if (temaFijo) {
     const dato = suOtraCuenta
-      ? await datoDeSuOtraCuenta(c, suOtraCuenta, temaFijo)
+      ? await datoDeSuOtraCuenta(c, suOtraCuenta)
       : await datoDeSuCuenta(c, temaFijo);
     if (dato) {
       respuesta = dato.texto;

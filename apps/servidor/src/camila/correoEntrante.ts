@@ -5,7 +5,9 @@ import { MAX_ADJUNTO_BYTES, tipoAdjunto } from '../adjuntosTicket';
 import { nuevoId } from '../cripto';
 import type { Env } from '../env';
 import { guardarFoto } from '../fotoLimpia';
+import { pideSinIa } from './atencionPersonas';
 import { type AdjuntoDeMensaje, recibirMensaje } from './cerebro';
+import { atenderPedidoSinIa } from './pedidoSinIa';
 import { claveDeHilo } from './correoHilo';
 import { claveDeAdjunto } from './fallos';
 import { type Persona, personaDeCorreo } from './memoria';
@@ -278,8 +280,16 @@ export async function recibirCorreo(
       texto: limpio || '(adjunto)',
       messageId,
     })
-  )
+  ) {
+    if (pideSinIa(limpio))
+      await atenderPedidoSinIa(
+        env,
+        db,
+        { persona: await personaDeCorreo(db, d.de, d.nombre) },
+        limpio,
+      );
     return { ok: true, atendido: true, motivo: 'candidato' };
+  }
   const cuenta = await db
     .prepare(
       `SELECT (SELECT 1 FROM camila_correos WHERE message_id = ?1) AS repetido,
@@ -338,6 +348,8 @@ export async function recibirCorreo(
     const adjunto = await guardarImagen(env, db, persona, d.adjuntos);
     r = await recibirMensaje(env, db, persona, 'correo', limpio, {
       ...(adjunto ? { adjunto } : {}),
+      // El asunto que escribió ella (el de una respuesta puede ser de otro día).
+      asuntoNuevo: /^\s*(re|rv|fwd?|aw|tr)\s*:/i.test(asunto) ? '' : asunto,
       sinCuenta: !(await esLaCuentaConfirmada(env, db, persona, d)),
     });
   } catch (e) {

@@ -8,8 +8,9 @@ import { type Celular, lineasInstalar } from './enlacesApps';
 import { type Tema, respuestaFrecuente, temaFrecuente } from './frecuentes';
 import { type IdiomaCamila, conFirma, estaMolesta, pideHumano } from './identidad';
 import { idiomaDelMensaje } from './idioma';
-import { cuentaSoloPersonas, marcarSoloPersonas, pideSinIa } from './atencionPersonas';
-import { leerAjustes, personaDeUsuario } from './memoria';
+import { cuentaSoloPersonas } from './atencionPersonas';
+import { atenderPedidoSinIa } from './pedidoSinIa';
+import { leerAjustes } from './memoria';
 import { iaDisponible, preguntarAlModelo } from './modelo';
 import { preguntaPorRegalo } from './regaloCliente';
 
@@ -341,9 +342,13 @@ export async function camilaAtiendeTicket(
   if (!mensajes.length || mensajes.some((m) => m.autor === 'equipo')) return { hecho: 'nada' };
   const texto = mensajes.map((m) => m.texto).join('\n');
   // C-CAMILA-SOPORTE-SIN-PERMISO: pidió que no se usen sus datos con IA, en este caso o antes. Lo atiende el
-  // equipo, y la marca queda en su cuenta para todos los canales.
-  const pide = pideSinIa(`${t.asunto}\n${texto}`);
-  if (pide && t.usuario_id) await marcarSoloPersonas(db, await personaDeUsuario(db, t.usuario_id));
+  // equipo, y la marca queda en su cuenta (o en su correo, si escribió sin sesión) para todos los canales.
+  const pide = await atenderPedidoSinIa(
+    env,
+    db,
+    { usuarioId: t.usuario_id, correo: t.correo, nombre: t.nombre, idioma: t.idioma },
+    `${t.asunto}\n${texto}`,
+  );
   const atiendenPersonas = pide || (await cuentaSoloPersonas(db, t.usuario_id, t.correo));
 
   // Quién es: lo que dice su cuenta (o la del mismo correo), o lo que eligió en el formulario.
