@@ -1,6 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { ViajeCompartido } from './ViajeCompartido';
+
+// C-MAPA-EN-EL-ENLACE: el mapa de Google no se carga en la prueba; se mira qué se le manda pintar.
+const pintado = vi.hoisted(() => ({ ultimo: null as Record<string, unknown> | null }));
+vi.mock('@tumbite/compartido/src/mapaWebGoogle', async (original) => ({
+  ...(await original<typeof import('@tumbite/compartido/src/mapaWebGoogle')>()),
+  MapaGoogleBajoDemanda: (props: Record<string, unknown>) => {
+    pintado.ultimo = props;
+    return <div data-testid="mapa-google-de-prueba" />;
+  },
+}));
 
 /**
  * C-VIAJE-TERCERO (6 dic 2026): la persona sin app abre su enlace y ve que el viaje es para ella,
@@ -71,5 +81,86 @@ describe('C-VIAJE-TERCERO · el enlace de la persona sin app', () => {
     expect(screen.queryByTestId('compartido-para-ti')).toBeNull();
     expect(screen.queryByTestId('compartido-codigo')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Seguridad' })).toBeNull();
+  });
+});
+
+describe('C-MAPA-EN-EL-ENLACE · el mapa en vivo del enlace compartido', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    pintado.ultimo = null;
+  });
+  const LLAVE = `AIza${'k'.repeat(35)}`;
+  // Una línea corta por una calle, de sur a norte (codificada como la manda el servidor).
+  const LINEA = '_ibE_seK_ibE?_ibE?';
+  const EN_VIAJE = {
+    ...BASE,
+    estado: 'en_curso',
+    ubicacion: { lat: 2.0001, lng: 2.0 },
+    destinoPunto: { lat: 3, lng: 2 },
+    origenPunto: { lat: 1, lng: 2 },
+  };
+  function conLinea(viaje: Record<string, unknown>, linea: Record<string, unknown>) {
+    const pedidas: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => {
+      const u = String(url);
+      pedidas.push(u);
+      if (u.endsWith(`/datos/publico/viaje/${CODIGO}/ruta-mapa`))
+        return new Response(JSON.stringify(linea), { status: 200 });
+      if (u.includes(`/datos/publico/viaje/${CODIGO}`))
+        return new Response(JSON.stringify({ viaje }), { status: 200 });
+      return new Response('{}', { status: 404 });
+    });
+    return pedidas;
+  }
+  type Linea = { id: string; viva?: boolean; puntos: { lat: number; lng: number }[] };
+  const lineas = () => (pintado.ultimo?.lineas ?? []) as Linea[];
+
+  it('con la línea del servidor: la ruta por las calles, desde el carro hacia adelante', async () => {
+    vi.stubEnv('VITE_GOOGLE_MAPS_WEB_KEY', LLAVE);
+    const pedidas = conLinea(
+      { ...EN_VIAJE, rutaMarca: 1000 },
+      { etapa: 'destino', puntos: LINEA, marca: 1000 },
+    );
+    render(<ViajeCompartido codigo={CODIGO} idioma="es" />);
+    expect(await screen.findByTestId('compartido-mapa')).toBeTruthy();
+    await waitFor(() => expect(lineas()).toHaveLength(1));
+    const [l] = lineas();
+    expect(l).toMatchObject({ id: 'ruta-real', viva: true });
+    // Empieza donde va el carro (lo ya recorrido se borra) y termina en el destino de la línea.
+    expect(l.puntos[0].lat).toBeCloseTo(2.0001, 3);
+    expect(l.puntos.at(-1)?.lat).toBeCloseTo(3, 3);
+    expect(pintado.ultimo?.abierto).toBe(true);
+    // La línea se pide una sola vez por marca.
+    expect(pedidas.filter((u) => u.endsWith('/ruta-mapa'))).toHaveLength(1);
+  });
+
+  it('sin línea guardada no se inventa una raya recta', async () => {
+    vi.stubEnv('VITE_GOOGLE_MAPS_WEB_KEY', LLAVE);
+    const pedidas = conLinea({ ...EN_VIAJE, rutaMarca: null }, {});
+    render(<ViajeCompartido codigo={CODIGO} idioma="es" />);
+    expect(await screen.findByTestId('compartido-mapa')).toBeTruthy();
+    expect(lineas()).toHaveLength(0);
+    expect(pedidas.filter((u) => u.endsWith('/ruta-mapa'))).toHaveLength(0);
+  });
+
+  it('la línea de otro tramo no se pinta', async () => {
+    vi.stubEnv('VITE_GOOGLE_MAPS_WEB_KEY', LLAVE);
+    const pedidas = conLinea(
+      { ...EN_VIAJE, rutaMarca: 1000 },
+      { etapa: 'recogida', puntos: LINEA, marca: 1000 },
+    );
+    render(<ViajeCompartido codigo={CODIGO} idioma="es" />);
+    await screen.findByTestId('compartido-mapa');
+    await waitFor(() => expect(pedidas.some((u) => u.endsWith('/ruta-mapa'))).toBe(true));
+    expect(lineas()).toHaveLength(0);
+  });
+
+  it('sin llave de mapas queda el enlace de siempre, sin mapa', async () => {
+    vi.stubEnv('VITE_GOOGLE_MAPS_WEB_KEY', '');
+    conLinea({ ...EN_VIAJE, rutaMarca: 1000 }, { etapa: 'destino', puntos: LINEA, marca: 1000 });
+    render(<ViajeCompartido codigo={CODIGO} idioma="en" />);
+    expect(await screen.findByText('See the driver’s location on the map')).toBeTruthy();
+    expect(screen.queryByTestId('compartido-mapa')).toBeNull();
   });
 });

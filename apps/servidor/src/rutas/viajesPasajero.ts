@@ -2951,6 +2951,7 @@ viajesPasajero.get('/publico/viaje/:codigo', async (c) => {
   const f = await base(c)
     .prepare(
       `SELECT o.id, v.estado, v.origen_direccion, v.destino_direccion, v.destino_lat, v.destino_lng,
+              v.origen_lat, v.origen_lng,
               o.servicio_id, u.nombre AS conductor, d.lat, d.lng, d.ubicacion_en, h.marca, h.modelo, h.color, h.placa,
               s.motivo, v.pasajero_nombre, v.pin_recogida, v.metodo_pago, v.pago_movil_parte,
               (SELECT c2.nombre FROM usuarios c2 WHERE c2.id = o.cliente_id) AS quien_pide,
@@ -2989,6 +2990,17 @@ viajesPasajero.get('/publico/viaje/:codigo', async (c) => {
         : null,
       ubicacion: f.lat != null && f.lng != null ? { lat: Number(f.lat), lng: Number(f.lng) } : null,
       ubicacionEn: f.ubicacion_en ?? null,
+      // C-MAPA-EN-EL-ENLACE: lo que la página necesita para pintar el mapa. La línea por las calles se
+      // pide aparte, solo cuando esta marca cambia.
+      destinoPunto:
+        f.destino_lat != null && f.destino_lng != null
+          ? { lat: Number(f.destino_lat), lng: Number(f.destino_lng) }
+          : null,
+      origenPunto:
+        f.origen_lat != null && f.origen_lng != null
+          ? { lat: Number(f.origen_lat), lng: Number(f.origen_lng) }
+          : null,
+      rutaMarca: (await llegadaDelViaje(base(c), String(f.id), estado)).rutaMarca,
       // C-VIAJE-TERCERO: el enlace que le llegó a la persona dice que es para ella, quién lo pidió, su
       // código (hasta que sube), si ya está pagado, la foto del conductor y el botón de seguridad.
       paraTi:
@@ -3006,6 +3018,30 @@ viajesPasajero.get('/publico/viaje/:codigo', async (c) => {
           : null,
     },
   });
+});
+
+/**
+ * C-MAPA-EN-EL-ENLACE (26 dic 2026, Richard) — todos los países. La línea por las calles del tramo en
+ * marcha, para quien tiene el enlace. Es la misma que ya se guardó para la hora de llegada: no llama
+ * a Google ni escribe nada. Con el viaje terminado, o con un enlace que no existe, no entrega nada.
+ */
+viajesPasajero.get('/publico/viaje/:codigo/ruta-mapa', async (c) => {
+  const codigo = c.req.param('codigo');
+  if (!/^[A-Za-z0-9_-]{40,60}$/.test(codigo))
+    throw new ErrorDatos('Este enlace no existe.', undefined, 404);
+  const db = base(c);
+  const f = await db
+    .prepare(
+      `SELECT o.id, v.estado FROM viajes_compartidos s JOIN operaciones o ON o.id = s.operacion_id
+         JOIN viajes v ON v.operacion_id = o.id WHERE s.huella = ?`,
+    )
+    .bind(await sha256(codigo))
+    .first<{ id: string; estado: string }>();
+  if (!f) throw new ErrorDatos('Este enlace no existe.', undefined, 404);
+  const fase = faseDeViaje(f.estado);
+  const r = fase ? rutaParaPasajero(await leerLlegada(db, `viaje:${f.id}`), fase) : null;
+  c.header('Cache-Control', 'private, no-store');
+  return c.json({ etapa: r?.etapa ?? null, puntos: r?.puntos ?? null, marca: r?.marca ?? null });
 });
 
 /** C-VIAJE-TERCERO: el enlace de la persona (solo ese), si el viaje sigue en marcha. */
