@@ -11283,3 +11283,29 @@ a.boton:active,
     opacity: 0.8;
   }
 }
+
+/* C-CARGA-A-LA-VISTA (caso C-6): la fila del conductor elegido en «Saldo de conductores» y su formulario. */
+.saldo-fila-elegida td {
+  background: #f1f2f4;
+  font-weight: 600;
+}
+.saldo-carga-zona {
+  scroll-margin: 96px;
+}
+.saldo-carga-zona:focus-visible {
+  outline: 2px solid #101010;
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+.saldo-buscador {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 12px 0;
+}
+.saldo-buscador .campo {
+  flex: 1 1 260px;
+  max-width: 420px;
+  margin: 0;
+}

@@ -1,11 +1,12 @@
 import { SelectorCiudad } from './SelectorCiudad';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   formatearMonto,
+  sinAcentos,
   useBorrador,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -44,6 +45,10 @@ const T = {
     arranque: 'Regalo de arranque',
     cargar: 'Cargar',
     sinConductores: 'Esta ciudad todavía no tiene conductores.',
+    buscar: 'Buscar conductor',
+    buscarPista: 'Escribe un nombre',
+    buscarCuenta: (n: number, total: number) => `${n} de ${total} conductores`,
+    sinCoincidencia: (q: string) => `Ningún conductor de esta ciudad coincide con «${q}».`,
     cargarA: (n: string) => `Cargar saldo a ${n}`,
     monto: 'Monto (dólares)',
     motivo: 'Motivo',
@@ -105,6 +110,10 @@ const T = {
     arranque: 'Starter gift',
     cargar: 'Top up',
     sinConductores: 'This city has no drivers yet.',
+    buscar: 'Search driver',
+    buscarPista: 'Type a name',
+    buscarCuenta: (n: number, total: number) => `${n} of ${total} drivers`,
+    sinCoincidencia: (q: string) => `No driver in this city matches “${q}”.`,
     cargarA: (n: string) => `Top up ${n}’s balance`,
     monto: 'Amount (dollars)',
     motivo: 'Reason',
@@ -198,6 +207,17 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
   const [cargarA, setCargarA] = useState<Conductor | null>(null);
+  // C-CARGA-A-LA-VISTA: el buscador de la lista y el formulario que queda a la vista en cada toque.
+  const [buscar, setBuscar] = useState('');
+  const [toque, setToque] = useState(0);
+  const zonaCarga = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!toque) return;
+    const caja = zonaCarga.current;
+    if (!caja) return;
+    caja.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    caja.focus({ preventScroll: true });
+  }, [toque]);
   useEffect(() => {
     let vivo = true;
     pedir<Datos>(
@@ -233,6 +253,10 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
   const dinero = (c: number) => formatearMonto(c, moneda, idioma);
   const regalo = datos.regalosNuevos.find((r) => r.zonaId === ciudad?.zonaId) ?? null;
   const regaloComercio = datos.regalosComercio?.find((r) => r.zonaId === ciudad?.zonaId) ?? null;
+  const buscado = sinAcentos(buscar).trim();
+  const aLaVista = buscado
+    ? (ciudad?.conductores ?? []).filter((c) => sinAcentos(c.nombre).includes(buscado))
+    : (ciudad?.conductores ?? []);
   return (
     <div className="super" data-testid="super-saldo-conductores">
       <h2>
@@ -246,7 +270,11 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
         zonas={datos.zonas}
         valor={ciudad?.zonaId ?? null}
         alCambiar={(id) => {
-          if (id) setZona(id);
+          if (!id) return;
+          // C-CARGA-A-LA-VISTA: otra ciudad empieza limpia (sin buscador, sin elegido, sin marca).
+          setZona(id);
+          setBuscar('');
+          setCargarA(null);
         }}
         idioma={idioma}
         pantalla="saldo-conductores"
@@ -279,23 +307,53 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
             ))}
           </div>
           {cargarA ? (
-            <FormCarga
-              key={cargarA.id}
-              c={cargarA}
-              t={t}
-              idioma={idioma}
-              dinero={dinero}
-              tope={datos.topes.cargaMaxima}
-              alTerminar={(mensaje) => {
-                setCargarA(null);
-                setOk(mensaje);
-                recargar();
-              }}
-              alCancelar={() => setCargarA(null)}
-            />
+            // El desplazamiento y el foco viven aquí, fuera del formulario que comparten otras pantallas.
+            <div
+              ref={zonaCarga}
+              tabIndex={-1}
+              className="saldo-carga-zona"
+              data-testid="saldo-carga-zona"
+            >
+              <FormCarga
+                key={cargarA.id}
+                c={cargarA}
+                t={t}
+                idioma={idioma}
+                dinero={dinero}
+                tope={datos.topes.cargaMaxima}
+                alTerminar={(mensaje) => {
+                  setCargarA(null);
+                  setOk(mensaje);
+                  recargar();
+                }}
+                alCancelar={() => setCargarA(null)}
+              />
+            </div>
+          ) : null}
+          {ciudad.conductores.length > 0 ? (
+            <div className="saldo-buscador">
+              <label className="campo">
+                {t.buscar}
+                <input
+                  type="search"
+                  value={buscar}
+                  placeholder={t.buscarPista}
+                  onChange={(e) => setBuscar(e.target.value)}
+                />
+              </label>
+              {buscado ? (
+                <p className="pista" role="status" data-testid="saldo-buscador-cuenta">
+                  {t.buscarCuenta(aLaVista.length, ciudad.conductores.length)}
+                </p>
+              ) : null}
+            </div>
           ) : null}
           {ciudad.conductores.length === 0 ? (
             <p className="pista">{t.sinConductores}</p>
+          ) : aLaVista.length === 0 ? (
+            <p className="pista" role="status">
+              {t.sinCoincidencia(buscar.trim())}
+            </p>
           ) : (
             <div className="tabla-ancha">
               <table className="tabla" aria-label={t.conductores} data-testid="saldo-tabla">
@@ -310,8 +368,12 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {ciudad.conductores.map((c) => (
-                    <tr key={c.id}>
+                  {aLaVista.map((c) => (
+                    <tr
+                      key={c.id}
+                      aria-selected={cargarA?.id === c.id}
+                      className={cargarA?.id === c.id ? 'saldo-fila-elegida' : undefined}
+                    >
                       <td>
                         {c.nombre} <ChuloGerente si={c.esGerente} idioma={idioma} />
                         {c.regaloArranque ? (
@@ -339,6 +401,7 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
                           onClick={() => {
                             setOk('');
                             setCargarA(c);
+                            setToque((n) => n + 1);
                           }}
                         >
                           {t.cargar}

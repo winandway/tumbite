@@ -12,7 +12,7 @@ Commit:
 Aplica a todos los países. Caso C-6 de Gerencia, pantalla «Saldo de conductores» del panel de operaciones.
 
 - `apps/servidor/src/saldoConductores.ts`: la carga manual reconoce dos motivos nuevos, «Abono» y «Fiado». El dinero se mueve igual que hoy: la misma fila en `cargas_saldo_conductor`, el mismo asiento en el libro, el mismo tope por carga y la misma doble firma. Cuando el motivo es «Fiado», en el mismo lote nace una fila en la tabla nueva `fiados_conductor`. Toda carga manual deja además una fila en la tabla nueva `recibos_saldo`, con su número corto.
-- `apps/servidor/src/rutas/saldoConductores.ts`: rutas nuevas para leer el recibo, ver la deuda por persona, registrar el pago de un fiado con su captura obligatoria y pasar a fiado una carga manual ya hecha (para la carga de Luis Villamizar del 25 de diciembre).
+- `apps/servidor/src/rutas/saldoConductores.ts`: rutas nuevas para leer el recibo, ver la deuda por persona, registrar el pago de un fiado con su captura obligatoria y pasar a fiado una carga manual ya hecha (para la carga del 25 de diciembre a un Fleet Partner).
 - Archivos nuevos del servidor para el fiado y el recibo, y la página pública del recibo, que solo muestra el nombre de pila, el monto, el motivo, la fecha y el número.
 - Tablas nuevas, sin cambiar ninguna columna de las que existen: `fiados_conductor`, `pagos_fiado` y `recibos_saldo`.
 - El pago de un fiado no mueve saldo ni ganancias. Solo baja la deuda, nunca por debajo de cero, y deja su propio recibo.

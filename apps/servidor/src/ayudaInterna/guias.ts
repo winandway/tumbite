@@ -2828,7 +2828,7 @@ const saldoConductores: Record<IdiomaAyuda, Guia> = {
     ],
     pasos: [
       'Abre «Saldo de conductores» en el menú de Dinero y elige la ciudad.',
-      'Busca al conductor y toca «Cargar saldo».',
+      'Escribe su nombre en «Buscar conductor» y toca «Cargar» en su fila. La fila queda marcada y el formulario se abre a la vista con su nombre.',
       'Escribe el monto, elige el motivo y la referencia si la hay; toca «Revisar la carga».',
       'Lee el resumen y toca «Confirmar la carga».',
       'Para el regalo de arranque, llena el monto, el presupuesto, el tope por día y los días de vigencia abajo, marca «Encendido» y guarda.',
@@ -2873,7 +2873,7 @@ const saldoConductores: Record<IdiomaAyuda, Guia> = {
     ],
     pasos: [
       'Open “Driver balances” in the Money menu and pick the city.',
-      'Find the driver and tap “Top up.”',
+      'Type their name in “Search driver” and tap “Top up” on their row. The row stays highlighted and the form opens in view with their name.',
       'Enter the amount, choose the reason and add the reference if there is one; tap “Review the top-up.”',
       'Read the summary and tap “Confirm the top-up.”',
       'For the starter gift, fill in the amount, budget, daily cap and days it lasts below, check “On” and save.',
