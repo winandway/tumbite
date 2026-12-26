@@ -12,17 +12,14 @@ import { join } from 'node:path';
 
 const carpeta = join(import.meta.dirname, '..', '..', 'e2e', 'recorrido');
 
-export const NUMERO_DE_TANDAS = 5;
-/**
- * Lo más que puede sumar de pruebas una tanda. Preparar y compilar va aparte (~2,5 min) y el corte es a los 20.
- * La meta es 600 s (10 min) y pide siete tandas: cambiar la lista de verify.yml (módulo congelado) lleva la
- * firma de Gerencia. Con cinco, lo más parejo posible es ~710 s; al pasar a siete, esto baja a 600.
- */
-export const MARGEN_SEGUNDOS = 750;
+export const NUMERO_DE_TANDAS = 7;
+/** Lo más que puede sumar de pruebas una tanda (10 min). Preparar y compilar va aparte (~2,5 min). */
+export const MARGEN_SEGUNDOS = 600;
 /**
  * Archivos cuyas pruebas se reparten por idioma: el pedido de punta a punta tarda ~5 min en CADA idioma y,
- * junto, ya pasaba de los 10. La mitad «en» lleva todo menos la prueba «es», y al revés: una prueba nueva
- * en ese archivo correría en las dos, nunca en ninguna. Los puntos evitan comillas en la consola.
+ * junto, ya pasaba de los 10. La mitad «en» lleva todo menos la prueba «es», y al revés: otra prueba
+ * en ese archivo correría en las dos, así que va en su propio archivo (lo exige recorridoTandas.test.ts).
+ * Los puntos evitan comillas en la consola.
  */
 export const PARTIDOS = new Map([
   [
@@ -38,6 +35,20 @@ export function archivosDeRecorrido() {
   return readdirSync(carpeta)
     .filter((f) => f.endsWith('.spec.ts'))
     .sort();
+}
+
+/**
+ * Títulos de las pruebas de un archivo partido que correrían en más de una mitad: todas menos la que se
+ * reparte por idioma. Tiene que salir vacío. `fuente`: el texto del archivo. Pura.
+ */
+export function pruebasRepetidas(fuente, repartida) {
+  const titulos = [...fuente.matchAll(/\btest([.\w]*)\(\s*(['"`])/g)]
+    .filter((m) => m[1] !== '.step')
+    .map((m) => {
+      const desde = m.index + m[0].length;
+      return fuente.slice(desde, fuente.indexOf(m[2], desde));
+    });
+  return titulos.filter((t, i) => t !== repartida || titulos.indexOf(t) !== i);
 }
 
 /** Lo que se reparte: el archivo, o «archivo#idioma» si está partido. */
