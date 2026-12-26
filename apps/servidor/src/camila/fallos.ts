@@ -2,7 +2,7 @@ import type { Env } from '../env';
 import { nuevoId } from '../cripto';
 import { normalizar } from './conocimiento';
 import { type IdiomaCamila, segun } from './identidad';
-import type { Canal, MensajeHilo, Persona } from './memoria';
+import { type CanalPermitido, type MensajeHilo, type Persona, permitidoSql } from './memoria';
 import type { Parte, Turno } from './modelo';
 
 /**
@@ -1106,7 +1106,11 @@ export type CasoDeLaPersona = { codigo: string; resumen: string; arreglado: bool
  * reporte nació en uno de ellos: la persona escribió ahí durante el reporte y hasta su cierre nunca en un
  * canal que no puede salir. Si no consta, viene vacío: quedan el número y el estado.
  */
-export async function casosDeLaPersona(db: D1Database, personaId: string, canales?: Canal[]) {
+export async function casosDeLaPersona(
+  db: D1Database,
+  personaId: string,
+  canales?: CanalPermitido[],
+) {
   const suyos = `SELECT 1 FROM camila_mensajes m WHERE m.persona_id = r.persona_id AND m.autor = 'persona'
               AND m.creado_en <= datetime(r.completo_en, '+1 minutes')`;
   const permitidos = '(SELECT value FROM json_each(?2))';
@@ -1114,8 +1118,8 @@ export async function casosDeLaPersona(db: D1Database, personaId: string, canale
     .prepare(
       `SELECT f.codigo, f.estado, ${
         canales
-          ? `CASE WHEN EXISTS (${suyos} AND m.creado_en >= datetime(r.creado_en, '-1 minutes') AND m.canal IN ${permitidos})
-              AND NOT EXISTS (${suyos} AND m.canal NOT IN ${permitidos}) THEN r.resumen ELSE '' END AS resumen`
+          ? `CASE WHEN EXISTS (${suyos} AND m.creado_en >= datetime(r.creado_en, '-1 minutes') AND ${permitidoSql('m', permitidos)})
+              AND NOT EXISTS (${suyos} AND NOT ${permitidoSql('m', permitidos)}) THEN r.resumen ELSE '' END AS resumen`
           : 'r.resumen'
       } FROM camila_reportes_fallo r JOIN camila_fallos f ON f.id = r.fallo_id
         WHERE r.persona_id = ?1 AND r.estado = 'completo' ORDER BY r.completo_en DESC LIMIT 3`,

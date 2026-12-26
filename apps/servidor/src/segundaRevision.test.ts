@@ -139,3 +139,44 @@ it('el borrado de cuenta elimina solo sus revisiones incluso tras unir fichas', 
     { caso: segunda.id },
   ]);
 });
+
+// C-CAMILA-ANDROID-SIN-PERMISO: lo escrito en la app entra solo si salió con la línea a la vista, mensaje por
+// mensaje; un «no» guardado de antes, del chat o de las fotos, no lo frena.
+it.each([
+  ['sin la línea', null, null, null, 0],
+  ['con la línea', 'linea-2026-12-26b/android', null, null, 1],
+  ['con la línea y un «no» en su ficha', 'linea-2026-12-26b/android', 0, null, 1],
+  ['sin la línea y un «no» en su ficha', null, 0, null, 0],
+  [
+    'con la línea y el «no» de antes',
+    'linea-2026-12-26b/android',
+    null,
+    'aviso-2026-12-10/android/aviso',
+    1,
+  ],
+  [
+    'con la línea y un «no» de las fotos',
+    'linea-2026-12-26b/android',
+    null,
+    'aviso-2026-12-26/android/aviso',
+    1,
+  ],
+])('lo escrito en la app, %s', async (_, marca, permiso, aviso, entra) => {
+  const e = await preparar();
+  await e.DB.prepare(
+    "INSERT INTO usuarios(id,nombre,correo,correo_canonico,clave_hash,rol,correo_confirmado_en) VALUES('u','Marina','contacto@ejemplo.com','contacto@ejemplo.com','x','repartidor',datetime('now'))",
+  ).run();
+  await e.DB.prepare("UPDATE camila_personas SET usuario_id='u',permiso_ia=? WHERE id='p'")
+    .bind(permiso)
+    .run();
+  await e.DB.prepare("UPDATE camila_mensajes SET canal='app',herramienta=? WHERE id='m'")
+    .bind(marca)
+    .run();
+  if (aviso)
+    await e.DB.prepare(
+      "INSERT INTO verificacion_permiso_ia(conductor_id,acepto,texto_version) VALUES('u',0,?)",
+    )
+      .bind(aviso)
+      .run();
+  expect((await e.DB.prepare(bandeja).all()).results).toHaveLength(entra);
+});

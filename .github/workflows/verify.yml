@@ -101,17 +101,18 @@ jobs:
           retention-days: 7
 
   # C-RECORRIDO-TANDAS (16 nov 2026): el recorrido completo en el navegador (restaurante, cliente,
-  # repartidor, pago simulado, entrega y calificación, en inglés y en español), en CINCO tandas a la vez,
-  # cada una en su máquina y con su propia base. En un solo carril pasaba de 20 minutos y frenaba la
-  # publicación. Las tandas salen de scripts/recorrido/tandas.mjs (por tiempo medido; la 3 y la 4 se reparten «todo lo
-  # demás»; 12 dic 2026: la 1 era la más larga de todo verify y Camila y el correo pasan a la 5). Cada tanda
-  # avisa en la corrida si pasa del 70 % de su límite. Si una se rompe, no se publica.
+  # repartidor, pago simulado, entrega y calificación, en inglés y en español), en SIETE tandas a la vez,
+  # cada una en su máquina y con su propia base. Las arma scripts/recorrido/tandas.mjs por los segundos
+  # medidos en la nube (tiempos-tandas.json; se refrescan con medir-tandas.mjs), con un margen de 10 min de
+  # pruebas por tanda. Para cambiar el número: NUMERO_DE_TANDAS y esta lista, juntos (lo vigila
+  # apps/servidor/src/recorridoTandas.test.ts). Cada tanda avisa al pasar el 70 % de su límite y, si no
+  # alcanza, se corta ella misma diciendo cuántas pruebas faltaban. Si una se rompe, no se publica.
   recorrido:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        tanda: [1, 2, 3, 4, 5]
+        tanda: [1, 2, 3, 4, 5, 6, 7]
     needs: previo
     # C-VERIFY-PANTALLAS-EN-TRENES: en main, trenes y cola, o si la rama suelta las pide.
     if: ${{ needs.previo.outputs.ya != 'true' && needs.previo.outputs.ligero != 'true' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/fase-tren-') || startsWith(github.ref, 'refs/heads/cola/') || inputs.pantallas == true || contains(github.event.head_commit.message, '[pantallas]')) }}

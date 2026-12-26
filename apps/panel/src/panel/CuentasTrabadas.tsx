@@ -151,6 +151,8 @@ const T = {
     mAvisados: 'Avisados',
     mEspera: 'En espera',
     mDestrabados: 'Destrabados esta semana',
+    mPapeles: 'Por completar papeles',
+    mPapelesDetalle: 'Solo les falta la foto del vehículo. No suman al número del menú.',
     cerrado: 'Se cerró',
     conAvisos: (n: number) => (n === 1 ? 'con un aviso' : n ? `con ${n} avisos` : 'sin avisos'),
     ajustes: 'Ajustes del automático',
@@ -187,6 +189,8 @@ const T = {
     mAvisados: 'Notified',
     mEspera: 'Waiting',
     mDestrabados: 'Unstuck this week',
+    mPapeles: 'Paperwork to finish',
+    mPapelesDetalle: 'Only the vehicle photo is missing. Not part of the menu number.',
     cerrado: 'Closed',
     conAvisos: (n: number) =>
       n === 1 ? 'with one notice' : n ? `with ${n} notices` : 'with no notices',
@@ -514,6 +518,12 @@ export function CuentasTrabadas({ base, idioma }: { base: string; idioma: Idioma
               etiqueta={t.mDestrabados}
               valor={String(destrabadas.length)}
               tono="exito"
+            />
+            <TarjetaMetrica
+              icono="vehicles"
+              etiqueta={t.mPapeles}
+              valor={String(lista.length - demas.length)}
+              detalle={t.mPapelesDetalle}
             />
           </Metricas>
           <p className="suave" data-testid="camila-balance">

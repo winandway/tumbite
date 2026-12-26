@@ -1,18 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import {
+  AVISO_DEL_NO,
   ErrorApi,
   type HiloCamila,
+  type Idioma,
   type MensajeCamila,
   type RespuestaCamila,
   TEXTOS_CHAT_SOPORTE,
   enIdioma,
+  enlacePrivacidad,
   esMarcaDeCaptura,
+  marcaConAviso,
+  marcaLineaIa,
+  modoPermisoIa,
   nombreAutorCamila,
   trozosDeMensaje,
   cronometroDeEscritura,
+  plataformaIa,
   problemaDeCaptura,
+  textosLineaIa,
   useBorrador,
   VERSION_PERMISO_IA_CHAT,
 } from '@tumbite/compartido';
@@ -32,6 +40,7 @@ import {
   useSondeo,
 } from '@tumbite/movil';
 import { COLOR_TEXTO_DE_FONDO } from '@tumbite/movil';
+import { CHAT_FIJO, ENCOGE, OCUPA_LO_QUE_QUEDA } from './chatFijo';
 
 /**
  * C-CAMILA-CHAT en Divoox Driver (17 nov 2026) — todos los países. «Habla con soporte», dentro de
@@ -45,6 +54,17 @@ import { COLOR_TEXTO_DE_FONDO } from '@tumbite/movil';
  * cierra, la captura del borrador vuelve al abrir el chat (la guarda el servidor). Igual que la web.
  */
 const ESPERA_RECARGA_MS = 8_000;
+
+/**
+ * C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026) — todos los países: en Android el chat no pide permiso; una línea
+ * junto a la casilla dice qué pasa al enviar y su marca viaja con cada mensaje. En el iPhone no hay línea ni
+ * marca (`null`): ahí manda el permiso explícito, como siempre.
+ */
+const PLATAFORMA = plataformaIa(Platform.OS);
+const MARCA_LINEA =
+  PLATAFORMA !== 'ios' && modoPermisoIa(PLATAFORMA) === 'linea' ? marcaLineaIa(PLATAFORMA) : null;
+/** La de quien tenía además el aviso de arriba (`AVISO_DEL_NO`). */
+const MARCA_AVISO = PLATAFORMA !== 'ios' && MARCA_LINEA ? marcaConAviso(PLATAFORMA) : null;
 
 const CAMARA = {
   pedirPermiso: () => ImagePicker.requestCameraPermissionsAsync(),
@@ -115,6 +135,11 @@ export function ChatSoporteApp() {
   // C-SESION-TERMINADA: cada 8 s; si falla, espera cada vez más.
   useSondeo(cargar, ESPERA_RECARGA_MS);
 
+  // De quien pidió que no se usen sus datos con IA no va nada al proveedor: la línea no va.
+  const conLinea = MARCA_LINEA !== null && !hilo?.soloPersonas;
+  // Solo a quien el servidor dice que había dicho «no», y hasta su primer envío.
+  const conAviso = conLinea && hilo?.avisoDelNo === true;
+
   /** Manda lo escrito y la captura del borrador, juntos. */
   async function enviar() {
     const texto = b.valores.texto.trim();
@@ -135,6 +160,8 @@ export function ChatSoporteApp() {
         texto,
         canal: 'app',
         ...(conAdjunto ? { adjunto: conAdjunto.id } : {}),
+        // La marca solo va si la persona tenía la línea a la vista.
+        ...(conLinea ? { avisoIa: conAviso ? MARCA_AVISO : MARCA_LINEA } : {}),
       });
       // El mensaje ya llegó: la casilla y la captura se vacían AHORA, antes de la espera. Lo que la
       // persona escriba mientras Camila «escribe» es su siguiente mensaje y no se borra.
@@ -150,6 +177,8 @@ export function ChatSoporteApp() {
         equipoAtendiendo: r.equipoAtendiendo,
         // C-PERMISO-IA-CHAT: lo que la persona contestó no se pierde al refrescar el hilo.
         permisoIa: r.permisoIa ?? h?.permisoIa ?? null,
+        soloPersonas: r.soloPersonas,
+        avisoDelNo: r.avisoDelNo,
         mensajes: r.mensajes,
       }));
     } catch (x) {
@@ -262,8 +291,79 @@ export function ChatSoporteApp() {
       </View>
     );
   };
-  return (
-    <View style={{ padding: 16, gap: 10 }} testID="chat-soporte-app">
+  // Lo que va entre los mensajes y la línea: la captura y los avisos.
+  const extras = (
+    <>
+      {adjuntar ? (
+        <BloqueCapturaApp
+          ocupado={enviando}
+          conLinea={conLinea}
+          alSubir={(id, local) => {
+            setAdjuntar(false);
+            setLocales((m) => new Map(m).set(id, local));
+            setAdjunto({ id, local });
+          }}
+          alCerrar={() => setAdjuntar(false)}
+        />
+      ) : adjunto ? (
+        <View
+          testID="chat-captura-lista"
+          style={[e.tarjeta, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}
+        >
+          <MiniaturaApp id={adjunto.id} local={adjunto.local} lado={56} />
+          <Text style={{ flex: 1, color: C.secundario, fontSize: 13 }}>{t.capturaLista}</Text>
+          <Pressable
+            onPress={() => void quitarAdjunto()}
+            disabled={enviando}
+            accessibilityRole="button"
+            accessibilityLabel={t.quitarCaptura}
+            testID="chat-captura-quitar"
+            hitSlop={10}
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: 17,
+              borderWidth: 1,
+              borderColor: C.secundario,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Text style={{ color: C.secundario, fontSize: 18, fontWeight: '700' }}>×</Text>
+          </Pressable>
+        </View>
+      ) : hilo?.equipoAtendiendo ? null : (
+        <Pressable
+          onPress={() => setAdjuntar(true)}
+          accessibilityRole="button"
+          testID="chat-adjuntar"
+          hitSlop={8}
+          style={{ alignSelf: 'flex-start', paddingVertical: 6 }}
+        >
+          <Text style={{ color: C.secundario, fontWeight: '700', textDecorationLine: 'underline' }}>
+            {t.adjuntar}
+          </Text>
+        </Pressable>
+      )}
+      {hilo?.equipoAtendiendo ? (
+        <Text
+          testID="chat-equipo-atiende"
+          accessibilityRole="alert"
+          style={{ color: C.secundario, fontWeight: '700' }}
+        >
+          {t.equipoAtiende}
+        </Text>
+      ) : null}
+      {error ? (
+        <Text style={e.error} accessibilityRole="alert">
+          {error}
+        </Text>
+      ) : null}
+      <AvisoBorrador visible={b.recuperado} idioma={idioma} empezar={b.empezarDeNuevo} />
+    </>
+  );
+  const cabeza = (
+    <>
       <View style={e.tarjeta}>
         <Text
           accessibilityRole="header"
@@ -273,10 +373,42 @@ export function ChatSoporteApp() {
         </Text>
         <Text style={{ color: '#666B73', fontSize: 13 }}>{t.camila}</Text>
       </View>
+      {conAviso ? (
+        <Text
+          testID="chat-aviso-del-no"
+          style={{ color: C.secundario, fontSize: 14, lineHeight: 20 }}
+        >
+          {enIdioma(AVISO_DEL_NO, idioma)}
+        </Text>
+      ) : null}
+    </>
+  );
+  return (
+    <View
+      style={[{ padding: 16, gap: 10 }, CHAT_FIJO && OCUPA_LO_QUE_QUEDA]}
+      testID="chat-soporte-app"
+    >
+      {CHAT_FIJO ? (
+        <ScrollView
+          automaticallyAdjustKeyboardInsets
+          style={ENCOGE}
+          contentContainerStyle={{ gap: 10 }}
+        >
+          {cabeza}
+        </ScrollView>
+      ) : (
+        cabeza
+      )}
       <ScrollView
         automaticallyAdjustKeyboardInsets
         ref={lista}
-        style={{ backgroundColor: '#F6F6F6', borderRadius: 14, maxHeight: 460 }}
+        style={{
+          backgroundColor: '#F6F6F6',
+          borderRadius: 14,
+          ...(CHAT_FIJO ? { ...OCUPA_LO_QUE_QUEDA, minHeight: 56 } : { maxHeight: 460 }),
+        }}
+        // Al achicarse la caja (un aviso, una captura) lo último sigue a la vista.
+        onLayout={CHAT_FIJO ? () => lista.current?.scrollToEnd({ animated: false }) : undefined}
         contentContainerStyle={{ padding: 10 }}
         onContentSizeChange={() => lista.current?.scrollToEnd({ animated: true })}
         accessibilityLiveRegion="polite"
@@ -302,97 +434,66 @@ export function ChatSoporteApp() {
           <Text style={{ color: '#666B73', marginTop: 4 }}>{t.cargando}</Text>
         ) : null}
       </ScrollView>
-      {/* C-AVISO-IA-UNICO: el conductor da (o no) su permiso de IA una sola vez, en el aviso del
-          registro; el chat ya no le hace otra pregunta. Sin permiso, le responde una persona. */}
-      <>
-        {adjuntar ? (
-          <BloqueCapturaApp
-            ocupado={enviando}
-            alSubir={(id, local) => {
-              setAdjuntar(false);
-              setLocales((m) => new Map(m).set(id, local));
-              setAdjunto({ id, local });
-            }}
-            alCerrar={() => setAdjuntar(false)}
-          />
-        ) : adjunto ? (
-          <View
-            testID="chat-captura-lista"
-            style={[e.tarjeta, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}
-          >
-            <MiniaturaApp id={adjunto.id} local={adjunto.local} lado={56} />
-            <Text style={{ flex: 1, color: C.secundario, fontSize: 13 }}>{t.capturaLista}</Text>
-            <Pressable
-              onPress={() => void quitarAdjunto()}
-              disabled={enviando}
-              accessibilityRole="button"
-              accessibilityLabel={t.quitarCaptura}
-              testID="chat-captura-quitar"
-              hitSlop={10}
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: 17,
-                borderWidth: 1,
-                borderColor: C.secundario,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Text style={{ color: C.secundario, fontSize: 18, fontWeight: '700' }}>×</Text>
-            </Pressable>
-          </View>
-        ) : hilo?.equipoAtendiendo ? null : (
-          <Pressable
-            onPress={() => setAdjuntar(true)}
-            accessibilityRole="button"
-            testID="chat-adjuntar"
-            hitSlop={8}
-            style={{ alignSelf: 'flex-start', paddingVertical: 6 }}
-          >
-            <Text
-              style={{ color: C.secundario, fontWeight: '700', textDecorationLine: 'underline' }}
-            >
-              {t.adjuntar}
-            </Text>
-          </Pressable>
-        )}
-        {hilo?.equipoAtendiendo ? (
-          <Text
-            testID="chat-equipo-atiende"
-            accessibilityRole="alert"
-            style={{ color: C.secundario, fontWeight: '700' }}
-          >
-            {t.equipoAtiende}
-          </Text>
-        ) : null}
-        {error ? (
-          <Text style={e.error} accessibilityRole="alert">
-            {error}
-          </Text>
-        ) : null}
-        <AvisoBorrador visible={b.recuperado} idioma={idioma} empezar={b.empezarDeNuevo} />
-        <FilaConBoton>
-          <TextInput
-            placeholderTextColor={COLOR_TEXTO_DE_FONDO}
-            value={b.valores.texto}
-            onChangeText={(x) => b.cambiar('texto', x)}
-            placeholder={adjunto ? t.escribeConCaptura : t.escribe}
-            accessibilityLabel={t.escribe}
-            multiline
-            maxLength={2000}
-            style={[e.input, CASILLA_EN_FILA, { minHeight: 48, maxHeight: 120 }]}
-            testID="chat-soporte-casilla"
-          />
-          <Boton
-            texto={respondiendo ? t.unMomento : t.enviar}
-            alTocar={() => void enviar()}
-            cargando={enviando && !respondiendo}
-            testID="chat-soporte-enviar"
-            enFila
-          />
-        </FilaConBoton>
-      </>
+      {/* C-AVISO-IA-UNICO: en el iPhone, el conductor da (o no) su permiso de IA una sola vez, en el aviso
+          del registro; el chat no le hace otra pregunta. Sin permiso, le responde una persona. */}
+      {CHAT_FIJO ? (
+        <ScrollView
+          automaticallyAdjustKeyboardInsets
+          style={ENCOGE}
+          contentContainerStyle={{ gap: 10 }}
+          keyboardShouldPersistTaps="handled"
+        >
+          {extras}
+        </ScrollView>
+      ) : (
+        extras
+      )}
+      {/* Encima de la casilla: con el teclado abierto o una captura lista sigue a la vista. */}
+      {conLinea ? <LineaIaApp idioma={idioma} /> : null}
+      <FilaConBoton>
+        <TextInput
+          placeholderTextColor={COLOR_TEXTO_DE_FONDO}
+          value={b.valores.texto}
+          onChangeText={(x) => b.cambiar('texto', x)}
+          placeholder={adjunto ? t.escribeConCaptura : t.escribe}
+          accessibilityLabel={t.escribe}
+          multiline
+          maxLength={2000}
+          style={[e.input, CASILLA_EN_FILA, { minHeight: 48, maxHeight: 120 }]}
+          testID="chat-soporte-casilla"
+        />
+        <Boton
+          texto={respondiendo ? t.unMomento : t.enviar}
+          alTocar={() => void enviar()}
+          cargando={enviando && !respondiendo}
+          testID="chat-soporte-enviar"
+          enFila
+        />
+      </FilaConBoton>
+    </View>
+  );
+}
+
+/**
+ * La línea del chat en Android, con el mismo texto de la web (`textosLineaIa`): entera siempre, sin recortar ni
+ * «Leer más» y también con la letra grande del teléfono.
+ */
+function LineaIaApp({ idioma }: { idioma: Idioma }) {
+  const t = textosLineaIa(idioma);
+  const letra = { fontSize: 12, lineHeight: 17, color: '#666B73' } as const;
+  return (
+    <View testID="chat-linea-ia">
+      <Text style={letra}>
+        {t.linea}{' '}
+        <Text
+          accessibilityRole="link"
+          onPress={() => abrirPagina(enlacePrivacidad(idioma))}
+          testID="chat-linea-ia-privacidad"
+          style={[letra, { fontWeight: '700', textDecorationLine: 'underline' }]}
+        >
+          {t.privacidad}
+        </Text>
+      </Text>
     </View>
   );
 }
@@ -445,10 +546,13 @@ function MiniaturaApp({ id, local, lado }: { id: string; local?: string; lado: n
  */
 function BloqueCapturaApp({
   ocupado,
+  conLinea,
   alSubir,
   alCerrar,
 }: {
   ocupado: boolean;
+  /** Lo que manda va al proveedor (la línea está a la vista). */
+  conLinea: boolean;
   /** La captura ya está guardada: su id y su imagen local para la miniatura. */
   alSubir: (id: string, local: string) => void;
   alCerrar: () => void;
@@ -537,7 +641,13 @@ function BloqueCapturaApp({
           {t.cancelarCaptura}
         </Text>
       </Pressable>
-      <Text style={{ color: '#666B73', fontSize: 12 }}>{t.capturaPrivada}</Text>
+      <Text style={{ color: '#666B73', fontSize: 12 }}>
+        {MARCA_LINEA === null
+          ? t.capturaPrivada
+          : conLinea
+            ? t.capturaPrivadaLinea
+            : t.capturaPrivadaEquipo}
+      </Text>
     </View>
   );
 }
