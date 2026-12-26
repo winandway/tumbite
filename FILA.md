@@ -21,6 +21,14 @@
 - [x] [para: desarrollador] C-VERSION-SOLA devuelto en 5e78726194 (todos los países): corte a pasajero sin token de avisos, programado vencido que traba la mínima, mínima manual revertida e instalación de cero que sí cuenta (`apps/servidor/src/rutas/versionesApp.ts`).
 - [x] [para: desarrollador] C-FLEX-NUMERO-VERAZ (todos los países · Docs) — hecho en 764c85026c: quitar «sin que ninguno vea el número del otro» / «without either of you seeing the other’s number» de las guías de Flex en guias.ts (líneas 328, 4151, 7409, 11189) y de docsPublicos.ts, y ampliar el candado para que esa frase salga en rojo.
 
+## Solo las señales graves apagan el crédito (26 dic 2026, C-CREDITO-SOLO-GRAVES, Richard por Gerencia) — todos los países · rama `fase-credito-avisos`
+
+- [x] HECHO 25 dic [para: gerencia] Firma del papel `docs/autorizaciones/2026-12-26-billetera.md`: Gerencia la concedió por mensaje entre sesiones tras el visto bueno de calidad (tercera pasada, 0f3a415a86b); anotada en un commit aparte.
+- [x] DECIDIDO por Gerencia (26 dic 2026): siguen como graves, es lo seguro; se revisa con datos más adelante. [para: gerencia] Decidir si `cuentas_mismo_dia`, `clientes_conductor_muchos` y `clientes_conductor_viajes_cortos` siguen como graves: el código que las anota las trata como «revisar, no cortar», y el día que abre una ciudad podrían apagarle el crédito a conductores honestos. Se cambia con una palabra en `packages/compartido/src/senalesCredito.ts`.
+- [ ] [para: desarrollador] Al entrar a main: subir las cuatro capturas de la ayuda interna con `node scripts/docs/subir-ayuda-interna.mjs`, y comprobar por lectura la nota `reparacion:credito-solo-graves:1`.
+- [ ] [para: desarrollador] Hueco que ya existía (tesorero, 26 dic): `alertaUnaVez` (`programaReferidos.ts`) evita repetidos por tipo y texto sin mirar al conductor; con dos conductores en la misma trampa el mismo día, el segundo no queda anotado y conserva el crédito. Pide papel de promociones.
+- [ ] [para: desarrollador] Hueco que ya existía (tesorero, 26 dic): en «viajes solo entre quien invita y su invitado» (`referido_entre_ellos`) solo queda anotado el invitado; quien invita conserva el crédito. Pide papel de promociones.
+
 ## Devuelto por revisor-calidad el 25 dic · C-ENLACE-SECRETO-NO-SALE (todos los países)
 
 - [x] [para: desarrollador] apps/servidor/src/seguridad.ts, líneas 20 a 38: sumar las páginas con código después del «?» (/reset-password, /confirm-email, /team-invite, /manager/password y /gerente/password) a la privacidad (sin medición, «no-referrer», noindex), con prueba en rojo; hoy cargan el píxel de Meta en divoox.com. Ojo: medicionMeta.ts quita el último carácter de cada entrada de la lista actual. — hecho y en producción el 25 dic (C-ENLACE-SECRETO-NO-SALE).
