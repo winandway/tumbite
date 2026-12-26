@@ -1792,11 +1792,13 @@ viajes.post(
       const regaloDivoox = cierre.monto;
       // C-PROMO-CONDUCTOR-FUNDADOR: la carrera invitada cubre lo que costó hasta su tope (lo que sobra
       // desaparece; Divoox no le paga nada a nadie). Los puntos del conductor, solo con viaje real.
+      // C-DEUDA-TARJETA-NO-DESCUENTA: la invitación cubre la carrera, nunca una cancelación anterior
+      // del pasajero (esa la paga él en mano; si no, la pondría el conductor que invita).
       const invitada =
         totalFinal != null
           ? ((
               await cerrarFundador(db, id, {
-                totalFinal,
+                totalFinal: totalFinal - (await deudaAnteriorDe(db, id)),
                 real: !(
                   await medirViajeReal(db, { operacionId: id, conductorId: u.id, alTerminar: true })
                 )?.motivos.length,
@@ -1906,10 +1908,7 @@ viajes.post(
       }
       // C-AJUSTE-CON-NOMBRE: cuánto de ese total era una cancelación anterior del pasajero (es de
       // Divoox). El conductor lo ve desglosado al terminar, antes de verlo en su billetera.
-      const anterior = await db
-        .prepare('SELECT COALESCE(SUM(monto), 0) AS s FROM deudas_pasajero WHERE cobrada_en = ?')
-        .bind(id)
-        .first<{ s: number }>();
+      const anterior = { s: await deudaAnteriorDe(db, id) };
       return c.json({
         ok: true,
         estado: paso.hacia,
@@ -2381,11 +2380,35 @@ async function cobrarTerminarRepetido(env: Env, db: D1Database, id: string, cond
     );
 }
 
+/**
+ * Una cancelación anterior del pasajero se cobra dentro de un viaje solo si el conductor recibe ese
+ * dinero en la mano y a la vista.
+ * - C-DEUDA-TARJETA-NO-DESCUENTA: con tarjeta no. La autorización es por el precio cotizado y la
+ *   captura nunca la pasa.
+ * - C-DEUDA-SOLO-SI-LA-RECIBE: con pago a celular (Pago Móvil, Yape, Plin) tampoco. El conductor
+ *   confirma el precio del viaje con el pasajero a bordo, y la deuda se sumaba después, al terminar:
+ *   se le descontaba aunque hubiera confirmado un monto sin ella o reportado que no le llegó.
+ * - Con el viaje pagado entero con Saldo Divoox («saldo») tampoco: el conductor no cobra el viaje en
+ *   la mano (como mucho, la espera de más) y no tiene cómo confirmar ni reportar un pago. Esa deuda
+ *   se cobra del saldo del pasajero.
+ */
+const deudaSeCobraEnMano = (metodoPago: string | null | undefined) =>
+  metodoPago !== 'tarjeta' && metodoPago !== 'saldo' && !esPagoACelular(metodoPago);
+
+/** Cuánto del total de un viaje es una cancelación anterior del pasajero (es de Divoox). */
+async function deudaAnteriorDe(db: D1Database, operacionId: string) {
+  const f = await db
+    .prepare('SELECT COALESCE(SUM(monto), 0) AS s FROM deudas_pasajero WHERE cobrada_en = ?')
+    .bind(operacionId)
+    .first<{ s: number }>();
+  return Number(f?.s ?? 0);
+}
+
 async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: string) {
   const db = base(c);
   const f = await db
     .prepare(
-      `SELECT o.cliente_id, v.total_final_centavos, q.total, q.moneda, q.tarifa_json,
+      `SELECT o.cliente_id, v.total_final_centavos, v.metodo_pago, q.total, q.moneda, q.tarifa_json,
               json_extract(q.desglose_json, '$.recargoNochePb') AS recargo_noche_pb,
               EXISTS (SELECT 1 FROM inicios_viaje i WHERE i.operacion_id = o.id AND i.con_pin = 0
                        AND i.distancia_recogida_m > ${METROS_LLEGUE_LEJOS}) AS inicio_lejos,
@@ -2397,6 +2420,7 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
     .first<{
       cliente_id: string;
       total_final_centavos: number | null;
+      metodo_pago: string | null;
       total: number | null;
       moneda: string | null;
       tarifa_json: string | null;
@@ -2441,13 +2465,24 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
   } catch {
     console.error('viajes: copia de tarifa dañada al cerrar', operacionId);
   }
+  // C-DEUDA-TARJETA-NO-DESCUENTA: la deuda anterior del pasajero solo se suma a un viaje donde el
+  // conductor la recibe en mano. Con tarjeta se captura lo autorizado (el precio cotizado) y nada más:
+  // sumarla la marcaba cobrada y se la descontaba al conductor sin que nadie la hubiera pagado.
   await db.batch([
     db
       .prepare(
         `UPDATE deudas_pasajero SET estado = 'cobrada', resuelta_en = datetime('now'), cobrada_en = ?1
-          WHERE cliente_id = ?2 AND estado = 'pendiente' AND moneda = ?3 AND operacion_id != ?1 AND ?4 = 0`,
+          WHERE cliente_id = ?2 AND estado = 'pendiente' AND moneda = ?3 AND operacion_id != ?1
+            AND ?4 = 1`,
       )
-      .bind(operacionId, f.cliente_id, f.moneda, retenido ? 1 : 0),
+      // Ni en un viaje cuyo cobro quedó en revisión (C-COBRO-EN-REVISION), ni donde el conductor no
+      // recibe la deuda en la mano.
+      .bind(
+        operacionId,
+        f.cliente_id,
+        f.moneda,
+        !retenido && deudaSeCobraEnMano(f.metodo_pago) ? 1 : 0,
+      ),
     db
       .prepare(
         `UPDATE viajes SET total_final_centavos = ? + ? +
