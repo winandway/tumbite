@@ -509,8 +509,13 @@ async function marcarYAvisar(
     filas.map((r) =>
       db
         .prepare(
-          `INSERT OR IGNORE INTO flota_cortes (id, semana, tipo, conductor_id, monto, comision, socio_id, pais, moneda, creado_en)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          // C-FLOTA-DUENO-MANEJA: el corte del propio dueño nace cerrado para la participación (con la
+          // cuenta unida de ESE momento). Así, si el equipo une otra cuenta antes del jueves, la nueva
+          // no cobra el 3 % de lo que manejó el dueño anterior.
+          `INSERT OR IGNORE INTO flota_cortes (id, semana, tipo, conductor_id, monto, comision, socio_id, pais, moneda, creado_en, participacion_en)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10,
+                   CASE WHEN ?3 = 'corte' AND EXISTS (SELECT 1 FROM socios_flota s WHERE s.id = ?7 AND s.usuario_id = ?4)
+                        THEN ?10 END)`,
         )
         .bind(
           nuevoId(),

@@ -233,12 +233,13 @@ export async function entrarAFlota(
   // C-FLOTA-DUENO-MANEJA (26 dic 2026, Richard por Gerencia) — todos los países: el dueño de la flota
   // puede manejar dentro de ella, pero solo si lo agrega el equipo desde el superadmin (queda el autor
   // y la auditoría). Con su propio código no: se daría a sí mismo el crédito de la flota.
-  if (socio.usuarioId === usuarioId && alta.via !== 'admin')
-    throw new ErrorDatos(MENSAJE_DUENO_CON_SU_CODIGO, 'codigo', 409);
   const ya = await db
     .prepare('SELECT socio_id FROM flota_socio WHERE usuario_id = ?')
     .bind(usuarioId)
     .first<{ socio_id: string }>();
+  // Si el equipo ya lo agregó, repetir su código no es un error: ya está dentro (y no cambia nada).
+  if (socio.usuarioId === usuarioId && alta.via !== 'admin' && ya?.socio_id !== socio.id)
+    throw new ErrorDatos(MENSAJE_DUENO_CON_SU_CODIGO, 'codigo', 409);
   if (ya && ya.socio_id !== socio.id)
     throw new ErrorDatos('Ya estás en la flota de otro socio.', 'codigo', 409);
   const [, , entro] = await db.batch([

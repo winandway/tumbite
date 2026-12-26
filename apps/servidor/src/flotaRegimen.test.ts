@@ -627,6 +627,41 @@ describe('C-FLOTA-REGIMEN: las decisiones de Richard del 16 dic 2026', () => {
     expect(suyo?.participacion_en).toBeTruthy();
   });
 
+  it('si el equipo cambia la cuenta unida después del corte, la cuenta nueva no cobra el 3 % del viaje del dueño anterior', async () => {
+    const e = await escenario();
+    await desde(e, '2026-12-18 04:00:00');
+    const dueno = await duenoDe(e, 'Luis Dueño');
+    await e.agregar(dueno.id);
+    await altaEn(e, dueno.id, '2026-12-14 12:00:00');
+    await e.libro(dueno.id, -1_500, 'reserva_viaje:car', '2026-12-20 15:00:00');
+    await e.interruptor(true);
+    await relojFlota(null, e.m.DB, VIERNES_25);
+    await e.libro(dueno.id, 1_500, 'recarga_agente', '2026-12-26 15:00:00');
+    // Antes del jueves, el equipo une otra cuenta al Fleet Partner.
+    const otra = await e.conductor('Cuenta Nueva');
+    await e.m.DB.prepare('UPDATE socios_flota SET usuario_id = ? WHERE id = ?')
+      .bind(otra.id, e.socio.id)
+      .run();
+    await relojFlota(null, e.m.DB, new Date('2026-12-31T16:00:00Z'));
+    const pagos = await e.m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM libro WHERE concepto = 'participacion_flota'",
+    ).first<{ n: number }>();
+    expect(pagos?.n).toBe(0);
+  });
+
+  it('el dueño que ya maneja en su flota y escribe su código no recibe un error: ya está dentro', async () => {
+    const e = await escenario();
+    const dueno = await duenoDe(e, 'Luis Dueño');
+    await e.agregar(dueno.id);
+    const r = await e.m.llamar(
+      'POST',
+      '/datos/repartidor/invitacion',
+      { codigo: e.socio.codigo },
+      dueno.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBeLessThan(300);
+  });
+
   it('«Mi flota» no le promete el 3 % de lo que él mismo trabajó', async () => {
     const e = await escenario();
     const dueno = await duenoDe(e, 'Luis Dueño');
