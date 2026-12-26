@@ -41,7 +41,7 @@ jobs:
       # Solo hace falta el guion: bajar el repositorio entero tardaba medio minuto.
       - uses: actions/checkout@v4
         with: { sparse-checkout: scripts/verify }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - id: p
         env:
@@ -143,7 +143,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0, filter: 'blob:none' }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - name: Ningún módulo congelado se toca sin su autorización escrita
         run: >-
@@ -167,7 +167,7 @@ jobs:
       # Solo hace falta el guion: bajar el repositorio entero tardaba medio minuto.
       - uses: actions/checkout@v4
         with: { sparse-checkout: scripts/verify }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - env:
           PREVIO: ${{ needs.previo.result }}
