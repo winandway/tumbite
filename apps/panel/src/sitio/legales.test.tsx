@@ -384,6 +384,27 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
       'Por WhatsApp, por correo y en el chat de nuestra web eso se hace para poder atenderte, sin pedirte un permiso aparte; en el chat propio de las apps, solo si diste tu permiso ahí',
     );
     expect(es).toContain('solo si nos escribes desde el celular que confirmaste en ella');
+    expect(es).toContain(
+      'con tu sesión abierta o después de confirmar tu correo en el chat con el código que te enviamos',
+    );
+    expect(en).toContain(
+      'when you are signed in or after you confirm your email in the chat with the code we send you',
+    );
+    expect(es).toContain(
+      'El proveedor que procesa esos mensajes, capturas y datos de tu cuenta puede',
+    );
+    expect(en).toContain(
+      'The provider that processes those messages, screenshots, and account details may',
+    );
+    // Quien pide que no se usen sus datos con IA: lo escribe, tiene su caso y lo atienden personas. Sin casilla.
+    // En la sección 2 y donde se explica cómo retirar un consentimiento.
+    expect(es.match(/queda marcada para que solo te respondan personas/g)).toHaveLength(2);
+    expect(en.match(/is marked so only people answer you/g)).toHaveLength(2);
+    expect(es).toContain('No te lo preguntamos ni te lo ofrecemos con una casilla');
+    expect(en).toContain('We do not ask you about this or offer it as a checkbox');
+    // El análisis de fondo también se dice.
+    expect(es).toContain('revisamos conversaciones de ayuda ya terminadas');
+    expect(en).toContain('we review help conversations that have already ended');
     expect(es).not.toMatch(
       /solo lo que escribes en ese momento|solo el mensaje que escribes en ese momento|solo si diste tu permiso en la app o si/,
     );

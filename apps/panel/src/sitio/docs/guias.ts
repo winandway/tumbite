@@ -4833,7 +4833,7 @@ const es: SeccionDocs[] = [
           'En el chat de la web escribes de una vez. Debajo de la casilla, una línea te dice cómo procesamos tus mensajes y tiene el enlace a la privacidad y «Prefiero que me atienda una persona»: si lo tocas, Camila le pasa tu conversación al equipo y te responde una persona, aquí mismo. En Divoox Driver vale el permiso que diste en la pantalla «Verificamos tus documentos en segundos»; lo cambias cuando quieras en Perfil.',
           'Si le preguntas si es una persona, siempre te dice la verdad. Y si prefieres hablar con alguien del equipo, escribe «hablar con una persona»: abre un caso y una persona del equipo te responde en la misma conversación.',
           'Es una sola conversación por persona. Si empiezas por correo y sigues por el chat de la app, Camila ya sabe lo que hablaron. En la web, sin entrar a tu cuenta, puedes unir el chat con tu correo con un código de seis números.',
-          'Para mirar tu cuenta, Camila necesita saber que es la tuya: entra al chat desde Divoox Driver con tu cuenta o escríbele desde el correo con el que te registraste. Nunca te pide tu contraseña.',
+          'Para mirar tu cuenta, Camila necesita saber que es la tuya: entra al chat desde Divoox Driver o desde divoox.com con tu cuenta, o escríbele desde el correo confirmado de tu cuenta. Por WhatsApp hace falta tu celular confirmado: en la app, en «Confirma tu celular», toca «Verificar por WhatsApp». En divoox.com sin entrar, confirma tu correo en el chat con el código que te enviamos. Nunca te pide tu contraseña.',
           'Lo que no sepa responder lo anota y se lo pasa al equipo. Cada semana el equipo revisa esas preguntas y aprueba las respuestas nuevas: Camila solo usa lo que el equipo aprobó.',
           'Si eres Gerente de Zona, el enlace y el código QR de tu equipo están en Divoox Driver, «Mi equipo». Camila te manda el plan para registrar a tu gente y te avisa cada vez que alguien se registra y cada vez que alguien queda aprobado, con cuántos llevas.',
           'Si algo de la app o de la página falla (no carga, se cierra, no te deja pagar o no ves algo que debería estar), cuéntaselo a Camila con tus palabras, como se lo contarías a una persona. No hay formulario: Camila lee lo que escribes y solo te pregunta lo que falte, una cosa a la vez.',
@@ -4841,7 +4841,7 @@ const es: SeccionDocs[] = [
           'Para reportarlo, Camila reúne cuatro cosas: qué pasó, en qué parte te pasó, tu nombre y un correo o teléfono para avisarte. Si le das varias en un mismo mensaje, las anota todas y no te las vuelve a preguntar. Si entraste con tu cuenta, tu nombre y tu contacto ya los tiene. Si prefieres no dar tu nombre o un contacto, díselo: el reporte se hace igual.',
           'Al terminar, Camila te dice lo que entendió, te da tu número de caso (empieza por F-) y te dice cómo te va a avisar. Cuando el equipo lo arregle, el aviso te llega a ese contacto y queda escrito en tu chat.',
           'Camila te recuerda: si vuelves desde el mismo aparato o con tu cuenta, no te pide otra vez tu nombre ni tu contacto, y si le preguntas «¿cómo va mi caso?» te dice en qué va.',
-          'Las capturas que mandas por el chat son privadas: las ve el equipo de Divoox y también las lee nuestra asistente para entender el problema, y en el chat de la app, nuestra asistente solo si diste tu permiso. Se borran solas a los 90 días y también al borrar tu cuenta.',
+          'Las capturas que mandas por el chat son privadas: las ven el equipo de Divoox y nuestra asistente, para entender el problema. En el chat de la app, nuestra asistente las lee solo si diste tu permiso. Se borran solas a los 90 días y también al borrar tu cuenta.',
         ],
         capturas: [
           {
@@ -7047,7 +7047,7 @@ const es: SeccionDocs[] = [
         resumen:
           'En «Mis casos de ayuda» puedes adjuntar hasta tres capturas de pantalla por mensaje, para que el equipo vea exactamente lo que ves tú.',
         explicacion: [
-          'Una captura vale más que muchas palabras: muestra el error, el pedido o la pantalla tal como la ves. Divoox la guarda en privado: la ve el equipo de soporte, con un enlace que vence, y también la lee nuestra asistente, y en el chat de la app, nuestra asistente solo si diste tu permiso.',
+          'Una captura vale más que muchas palabras: muestra el error, el pedido o la pantalla tal como la ves. Divoox la guarda en privado: la ve el equipo de soporte, con un enlace que vence, y también la lee nuestra asistente. En el chat de la app, nuestra asistente la lee solo si diste tu permiso.',
           'Primero toma la captura en tu celular: en iPhone, botón lateral y subir volumen a la vez; en Android, encendido y bajar volumen a la vez. Queda en tu galería.',
           'Abre tu caso en «Mis casos de ayuda» (clientes: en tu cuenta; repartidores: en Soporte; restaurantes: en Configuración) y toca «Adjuntar captura». Elige hasta tres imágenes de tu galería.',
           'Antes de enviar ves la miniatura de cada una; si te equivocaste, toca «Quitar». Puedes escribir un mensaje o mandar solo las capturas.',
@@ -7076,7 +7076,7 @@ const es: SeccionDocs[] = [
           'Toca «Adjuntar captura» y elige hasta tres imágenes.',
           'Revisa las miniaturas y toca «Enviar».',
         ],
-        nota: 'Las capturas que mandas por el chat no se publican: las ve el equipo de soporte de Divoox y nuestra asistente, y en el chat de la app, nuestra asistente solo si diste tu permiso.',
+        nota: 'Las capturas que mandas por el chat no se publican: las ven el equipo de soporte de Divoox y nuestra asistente. En el chat de la app, nuestra asistente las ve solo si diste tu permiso.',
       },
       {
         id: 'support',
@@ -11864,7 +11864,7 @@ const en: SeccionDocs[] = [
           'In the chat on the website you write right away. Below the box, a line tells you how we process your messages, with the privacy link and “I’d rather talk to a person”: if you tap it, Camila passes your conversation to the team and a person replies, right here. In Divoox Driver, the permission you gave on the “We verify your documents in seconds” screen applies; change it anytime under Profile.',
           'If you ask whether she is a person, she always tells you the truth. And if you would rather talk to someone on the team, write “talk to a person”: she opens a case and a person on the team replies in the same conversation.',
           'There is one conversation per person. If you start by email and continue in the app chat, Camila already knows what you talked about. On the web, without signing in, you can link the chat to your email with a six-digit code.',
-          'To look at your account, Camila needs to know it is yours: open the chat from Divoox Driver with your account, or write from the email you signed up with. She never asks for your password.',
+          'To look at your account, Camila needs to know it is yours: open the chat from Divoox Driver or divoox.com with your account, or write from your account’s confirmed email. On WhatsApp, your phone must be confirmed: in the app, under “Confirm your cell phone,” tap “Verify with WhatsApp.” On divoox.com without signing in, confirm your email in the chat with the code we send you. She never asks for your password.',
           'Whatever she cannot answer, she writes down and passes to the team. Every week the team reviews those questions and approves the new answers: Camila only uses what the team approved.',
           'If you are a Zone Manager, your team’s link and QR code are in Divoox Driver, “My team.” Camila sends you the plan to sign up your people and tells you every time someone signs up and every time someone is approved, with how many you have.',
           'If something in the app or on the site is broken (it won’t load, it closes, it won’t let you pay, or you can’t see something that should be there), tell Camila in your own words, the way you would tell a person. There is no form: Camila reads what you write and only asks for what is missing, one thing at a time.',
@@ -11872,7 +11872,7 @@ const en: SeccionDocs[] = [
           'To report it, Camila gathers four things: what happened, where it happened, your name, and an email or phone number to notify you. If you give her several in one message, she notes them all and does not ask again. If you signed in with your account, she already has your name and your contact. If you would rather not give your name or a contact, tell her: the report is filed anyway.',
           'When she is done, Camila tells you what she understood, gives you your case number (it starts with F-) and tells you how she will notify you. When the team fixes it, the notice goes to that contact and stays written in your chat.',
           'Camila remembers you: if you come back from the same device or with your account, she does not ask for your name or contact again, and if you ask “how is my case going?” she tells you where it stands.',
-          'The screenshots you send in the chat are private: the Divoox team sees them and our assistant reads them too, to understand the problem, and in the app chat, our assistant only if you gave your permission. They’re deleted automatically after 90 days and when you delete your account.',
+          'The screenshots you send in the chat are private: the Divoox team and our assistant see them, to understand the problem. In the app chat, our assistant reads them only if you gave your permission. They’re deleted automatically after 90 days and when you delete your account.',
         ],
         capturas: [
           {
@@ -14068,7 +14068,7 @@ const en: SeccionDocs[] = [
         resumen:
           'In “My help cases” you can attach up to three screenshots per message, so our team sees exactly what you see.',
         explicacion: [
-          'A screenshot is worth many words: it shows the error, the order or the screen just as you see it. Divoox keeps it private: the support team sees it, through a link that expires, and our assistant reads it too, and in the app chat, our assistant only if you gave your permission.',
+          'A screenshot is worth many words: it shows the error, the order or the screen just as you see it. Divoox keeps it private: the support team sees it, through a link that expires, and our assistant reads it too. In the app chat, our assistant reads it only if you gave your permission.',
           'First take the screenshot on your phone: on iPhone, press the side button and volume up together; on Android, power and volume down together. It goes to your gallery.',
           'Open your case in “My help cases” (customers: in your account; drivers: in Support; restaurants: in Settings) and tap “Attach screenshot.” Pick up to three images from your gallery.',
           'Before sending you see a thumbnail of each one; if you picked the wrong one, tap “Remove.” You can write a message or send just the screenshots.',
@@ -14097,7 +14097,7 @@ const en: SeccionDocs[] = [
           'Tap “Attach screenshot” and pick up to three images.',
           'Check the thumbnails and tap “Send.”',
         ],
-        nota: 'The screenshots you send in the chat are never published: the Divoox support team sees them and so does our assistant, and in the app chat, our assistant only if you gave your permission.',
+        nota: 'The screenshots you send in the chat are never published: the Divoox support team and our assistant see them. In the app chat, our assistant sees them only if you gave your permission.',
       },
       {
         id: 'support',

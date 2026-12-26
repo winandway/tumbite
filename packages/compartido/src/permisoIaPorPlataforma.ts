@@ -34,7 +34,7 @@ export const modoPermisoIa = (p: PlataformaIa): ModoPermisoIa =>
  * La versión del texto de la línea. Cambiar una palabra de `LINEA_IA` exige subir esta fecha: queda
  * guardada con la persona como prueba de qué se le dijo.
  */
-export const VERSION_LINEA_IA = 'linea-2026-12-10';
+export const VERSION_LINEA_IA = 'linea-2026-12-26';
 
 /** La marca que viaja con el mensaje para que el servidor registre que se informó. */
 export const marcaLineaIa = (p: 'web') => `${VERSION_LINEA_IA}/${p}`;
@@ -48,7 +48,7 @@ export const esMarcaLineaIa = (s: unknown): s is string =>
 const LINEA_IA = {
   es: {
     linea:
-      'Al enviar, la inteligencia artificial de un proveedor externo procesa tus mensajes y capturas; puede guardarlos fuera de tu país, incluida China.',
+      'Al enviar, la inteligencia artificial de un proveedor externo procesa tus mensajes, capturas y datos de tu cuenta; puede guardarlos fuera de tu país, incluida China.',
     privacidad: 'Privacidad',
     prefieroPersona: 'Prefiero que me atienda una persona',
     /** Lo que manda ese botón: un mensaje normal que abre su caso para el equipo. */
@@ -56,7 +56,7 @@ const LINEA_IA = {
   },
   en: {
     linea:
-      'When you send, an outside provider’s artificial intelligence processes your messages and screenshots; it may store them outside your country, including in China.',
+      'When you send, an outside provider’s artificial intelligence processes your messages, screenshots, and account details; it may store them outside your country, including in China.',
     privacidad: 'Privacy',
     prefieroPersona: 'I’d rather talk to a person',
     pidePersona: 'I want to talk to a person',

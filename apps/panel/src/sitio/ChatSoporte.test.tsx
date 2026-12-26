@@ -6,6 +6,7 @@ import {
   esVisitaCamila,
   esperaDeEscrituraMs,
   usarEsperaDeEscritura,
+  marcaLineaIa,
 } from '@tumbite/compartido';
 import { ChatSoporte } from './ChatSoporte';
 
@@ -111,7 +112,7 @@ describe('C-CAMILA-CHAT: la burbuja de soporte de la web', () => {
     expect(envio.cuerpo).toEqual({
       texto: '¿Cómo recargo mi saldo?',
       canal: 'web',
-      avisoIa: 'linea-2026-12-10/web',
+      avisoIa: marcaLineaIa('web'),
     });
     const visita = envio.cabeceras.get('x-camila-visita');
     expect(esVisitaCamila(visita)).toBe(true);
@@ -354,7 +355,7 @@ describe('C-CHAT-WEB-SIN-MURO: el chat de la web deja escribir de una vez', () =
       expect(llamadas.find((l) => l.url.endsWith('/camila/mensaje'))?.cuerpo).toMatchObject({
         texto: '¿Cómo pago?',
         canal: 'web',
-        avisoIa: 'linea-2026-12-10/web',
+        avisoIa: marcaLineaIa('web'),
       }),
     );
   });
