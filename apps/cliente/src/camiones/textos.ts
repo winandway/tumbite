@@ -10,6 +10,7 @@ const ES = {
   volver: 'Volver',
   cargando: 'Cargando…',
   reintentar: 'Volver a intentar',
+  noSeCerro: 'No pudimos cerrar tu carga. Revisa tu conexión y vuelve a tocar.',
   sinRed: 'No pudimos cargar esto. Revisa tu conexión y vuelve a intentar.',
   // Ciudad
   enQueCiudad: '¿En qué ciudad necesitas el camión?',
@@ -127,6 +128,7 @@ const EN: typeof ES = {
   volver: 'Back',
   cargando: 'Loading…',
   reintentar: 'Try again',
+  noSeCerro: 'We could not close your load. Check your connection and tap again.',
   sinRed: 'We couldn’t load this. Check your connection and try again.',
   enQueCiudad: 'Which city do you need the truck in?',
   enQueCiudadSub: 'Choose the city where the load is picked up. You can hire from any country.',

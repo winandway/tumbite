@@ -39,6 +39,7 @@ export function PantallaCamiones() {
   const [camiones, setCamiones] = useState<CamionPublico[] | null>(null);
   const [cargas, setCargas] = useState<MiCarga[]>([]);
   const [contratos, setContratos] = useState<ContratoVivo[]>([]);
+  const [falloLista, setFalloLista] = useState(false);
 
   const cargarCiudades = useCallback(
     () =>
@@ -84,18 +85,25 @@ export function PantallaCamiones() {
 
   const cargar = useCallback(async () => {
     if (!zona) return;
-    const [lista, mias, vivos] = await Promise.all([
-      api.pedir<{ camiones: CamionPublico[] }>('GET', `/datos/camiones?zona=${zona}`),
-      usuario
-        ? api.pedir<{ cargas: MiCarga[] }>('GET', '/datos/camiones/cargas/mias')
-        : Promise.resolve({ cargas: [] }),
-      usuario
-        ? api.pedir<{ contratos: ContratoVivo[] }>('GET', '/datos/camiones/contratos/vivo')
-        : Promise.resolve({ contratos: [] }),
-    ]);
-    setCamiones(lista.camiones);
-    setCargas(mias.cargas.filter((c) => c.estado === 'abierta'));
-    setContratos(vivos.contratos);
+    try {
+      const [lista, mias, vivos] = await Promise.all([
+        api.pedir<{ camiones: CamionPublico[] }>('GET', `/datos/camiones?zona=${zona}`),
+        usuario
+          ? api.pedir<{ cargas: MiCarga[] }>('GET', '/datos/camiones/cargas/mias')
+          : Promise.resolve({ cargas: [] }),
+        usuario
+          ? api.pedir<{ contratos: ContratoVivo[] }>('GET', '/datos/camiones/contratos/vivo')
+          : Promise.resolve({ contratos: [] }),
+      ]);
+      setCamiones(lista.camiones);
+      setCargas(mias.cargas.filter((c) => c.estado === 'abierta'));
+      setContratos(vivos.contratos);
+      setFalloLista(false);
+    } catch (e) {
+      // Sin red la lista no se queda en «Cargando…»: se dice y se puede reintentar. El sondeo sigue.
+      setFalloLista(true);
+      throw e;
+    }
   }, [api, zona, usuario]);
   // Los camiones se conectan y se desconectan: la lista se refresca sola cada medio minuto.
   useSondeo(cargar, 30_000, Boolean(zona));
@@ -210,7 +218,11 @@ export function PantallaCamiones() {
             {t.camionesDe(ciudad.nombre)}
           </Text>
           {!camiones ? (
-            <Text style={LETRA.secundario}>{t.cargando}</Text>
+            <EstadoDeCarga
+              idioma={idioma}
+              fallo={falloLista}
+              reintentar={() => void cargar().catch(() => undefined)}
+            />
           ) : !camiones.length ? (
             <Text style={LETRA.cuerpo} testID="camiones-vacio">
               {t.sinCamiones}

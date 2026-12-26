@@ -37,6 +37,7 @@ export function PantallaCarga() {
   const [fallo, setFallo] = useState(false);
   const [noEsta, setNoEsta] = useState('');
   const [cerrando, setCerrando] = useState(false);
+  const [falloCerrar, setFalloCerrar] = useState(false);
   const [ocupado, setOcupado] = useState(false);
 
   const cargar = useCallback(async () => {
@@ -68,9 +69,10 @@ export function PantallaCarga() {
     try {
       await api.pedir('POST', `/datos/camiones/cargas/${id}/cerrar`, {});
       setCerrando(false);
+      setFalloCerrar(false);
       await cargar();
     } catch {
-      setFallo(true);
+      setFalloCerrar(true);
     } finally {
       setOcupado(false);
     }
@@ -202,6 +204,15 @@ export function PantallaCarga() {
             cerrando ? (
               <View style={{ gap: 8 }}>
                 <Text style={LETRA.cuerpo}>{t.cerrarCargaSeguro}</Text>
+                {falloCerrar ? (
+                  <Text
+                    style={[LETRA.secundario, { color: COLOR.error }]}
+                    accessibilityRole="alert"
+                    testID="camiones-cerrar-fallo"
+                  >
+                    {t.noSeCerro}
+                  </Text>
+                ) : null}
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   <View style={{ flex: 1 }}>
                     <Boton

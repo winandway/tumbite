@@ -8,7 +8,9 @@ const retiro = readFileSync(
   'utf8',
 );
 it('todos los accesos a recarga seleccionan viajes', () => {
-  expect(inicio.match(/alRecargar=\{verSaldoViajes\}/g)?.length).toBe(3);
+  // Cuatro accesos: los tres de siempre y el de Camiones (C-CAMIONES-CLASIFICADOS, 26 dic 2026), que
+  // manda a recargar cuando el saldo no cubre la comisión del flete.
+  expect(inicio.match(/alRecargar=\{verSaldoViajes\}/g)?.length).toBe(4);
   expect(inicio.includes("case 'recargar':\n        return verSaldoViajes()")).toBe(true);
 });
 it('ganancias y retiros son verdes y los negativos no', () => {

@@ -128,4 +128,27 @@ describe('C-CAMIONES-CLASIFICADOS · Camiones en la app del cliente', () => {
     // Un id raro nunca arma una ruta: cae a la portada de Camiones.
     expect(rutaDeAvisoDeCamiones({ tipo: 'camiones_paso', cargaId: '../../x' })).toBe('/trucks');
   });
+
+  it('un fallo de red se dice: la lista no se queda en «Cargando…» y cerrar la carga avisa si no pudo', () => {
+    const lista = leer('PantallaCamiones.tsx');
+    expect(lista).toMatch(/catch \(e\) \{[\s\S]{0,200}setFalloLista\(true\);\s+throw e;/);
+    expect(lista).toMatch(
+      /!camiones \? \(\s+<EstadoDeCarga\s+idioma=\{idioma\}\s+fallo=\{falloLista\}/,
+    );
+    const carga = leer('PantallaCarga.tsx');
+    expect(carga).toMatch(/catch \{\s+setFalloCerrar\(true\);/);
+    expect(carga).toMatch(/falloCerrar \? \([\s\S]{0,260}\{t\.noSeCerro\}/);
+    for (const i of ['es', 'en'] as const)
+      expect(textosCamiones(i).noSeCerro.length).toBeGreaterThan(20);
+  });
+
+  it('la tarjeta viva del inicio sigue aunque apaguen la ciudad, y con Camiones apagado nadie más pregunta', () => {
+    const f = leer('FletesVivos.tsx');
+    // Pregunta con Camiones abierto O si el teléfono recuerda un flete en curso de ESTA cuenta.
+    expect(f).toContain('const preguntar = Boolean(usuario) && (activo || recordado);');
+    expect(f).toContain('setRecordado(v === cuenta)');
+    expect(f).toContain('useSondeo(leer, 60_000, preguntar);');
+    // Al terminar el flete se olvida: no queda preguntando para siempre.
+    expect(f).toContain('almacenTelefono.borrar(LLAVE_FLETE_VIVO)');
+  });
 });

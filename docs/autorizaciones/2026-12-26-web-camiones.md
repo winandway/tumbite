@@ -1,0 +1,31 @@
+# Web pública de Divoox · Las dos guías de Docs de Camiones (contratar un camión y ofrecer tu camión)
+
+Módulo: web
+Tipo: normal
+Autor: desarrollador (rama fase-camiones-clasificados)
+Ordenó: Richard
+Cita: «autorizo romper el congelamiento de base, comun, app-divoox, app-driver, avisos, publicidad, registro, superadmin-armazon, superadmin-pantallas, web, docs y publicacion para construir Camiones, y ordeno cambiar el candado de los ocho íconos para que el cuarto cuadro sea Camiones y el de anuncios para permitir el banner «Contrata camiones» en el carrusel» — escrito por Richard en el chat de control de Gerencia el 26 de diciembre de 2026, a las 19:52 UTC, y pasado a esta sesión por Gerencia.
+Commit:
+
+## Qué se cambia
+
+En el módulo: dos archivos nuevos, `apps/panel/src/sitio/docs/camiones.ts` (las dos guías, en español e inglés) y `apps/panel/src/sitio/docs/camiones.test.ts` (su prueba), y ocho líneas en `apps/panel/src/sitio/docs/guias.ts` que las suman a las secciones «Pedir» y «Repartidores». Las guías nacen SIN publicar (`CAMIONES_PUBLICADA = false`): no aparecen en Docs, ni en el buscador, ni en el mapa del sitio hasta que existan sus capturas reales. No cambia la portada, el pie, el menú ni ningún texto de las páginas que ya existen.
+
+## Por qué
+
+La regla del proyecto dice que toda función nueva visible para clientes y terceros lleva su guía en Docs, en los dos idiomas y con capturas, y que una función no está hecha hasta que la persona final la puede usar y entender. Camiones es una función nueva completa (cliente y Driver). El revisor de calidad devolvió la rama el 26 de diciembre de 2026, entre otras cosas, porque faltaba esta guía.
+
+## Riesgo y consecuencias
+
+Bajo mientras el interruptor esté apagado: el cambio suma dos entradas a una lista y no toca lo que ya se sirve. La prueba `camiones.test.ts` exige que las guías se publiquen solo cuando existen todas sus capturas en los dos idiomas, que la del cliente no hable de la comisión y que la versión en inglés sea la de una persona en Estados Unidos que contrata en Venezuela. Si saliera mal, el efecto sería una guía de más o de menos en Docs; no toca pedidos, cobros ni cuentas.
+
+## Cómo se vuelve atrás
+
+Revertir el commit por el tren, alrededor de una hora. Mientras tanto basta con dejar `CAMIONES_PUBLICADA` en falso: las guías no se ven.
+
+## Respuesta del dueño
+
+Contesta:
+Qué gana:
+Qué puede romper:
+¿Puede esperar a la 1.0?:

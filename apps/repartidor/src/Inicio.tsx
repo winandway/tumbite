@@ -4214,7 +4214,7 @@ export function Inicio() {
         key={destinoCamiones.vez}
         destino={destinoCamiones.destino}
         alSalir={() => setVista(ultimaPestana === 'ganancias' ? 'billetera' : ultimaPestana)}
-        alRecargar={() => verSaldoViajes()}
+        alRecargar={verSaldoViajes}
       />,
       true,
     );
