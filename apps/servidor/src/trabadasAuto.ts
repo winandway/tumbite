@@ -266,6 +266,9 @@ export type ResumenSeguimiento = {
  * otra cosa vuelve a la fila de avisos. Mientras el motivo de la foto siga abierto no se mueve: todavía
  * no puede trabajar, o la revisión de la hora no lo ha aclarado, y el aviso le diría algo falso.
  *
+ * Los avisos de antes no se reinician: con alguno vuelve como «avisado», con su contador y la causa de
+ * ese aviso, y siguen valiendo los topes (uno por día, dos por caso, el segundo solo con actividad nueva).
+ *
  * Nunca pisa lo que una persona ya atiende: un contacto del Gerente de Zona, un mensaje o una atención
  * del equipo, un caso de Camila o un ticket abierto. Sin candidatos no consulta nada; sin cambios no
  * escribe. El filtro va dentro de la consulta para que los ya atendidos no gasten el tope.
@@ -279,7 +282,6 @@ async function volverALaFila(
     const motivos = de.get(c.conductor_id)?.motivos ?? [];
     return c.estado === 'necesita_persona' &&
       c.porque === null &&
-      c.avisos === 0 &&
       motivos.length &&
       !motivos.includes('vehiculo_sin_fotos')
       ? [{ id: c.id, causa: causaPrincipal(motivos, false) }]
@@ -288,13 +290,14 @@ async function volverALaFila(
   if (!candidatos.length) return;
   const { results } = await db
     .prepare(
-      `UPDATE trabadas_seguimiento SET estado = 'en_espera',
-              causa = (SELECT json_extract(j.value, '$.causa') FROM json_each(?1) j
-                        WHERE json_extract(j.value, '$.id') = trabadas_seguimiento.id)
+      `UPDATE trabadas_seguimiento SET estado = CASE WHEN avisos > 0 THEN 'avisado' ELSE 'en_espera' END,
+              causa = CASE WHEN avisos > 0 THEN causa
+                           ELSE (SELECT json_extract(j.value, '$.causa') FROM json_each(?1) j
+                                  WHERE json_extract(j.value, '$.id') = trabadas_seguimiento.id) END
         WHERE id IN (
           SELECT s.id FROM json_each(?1) j
             JOIN trabadas_seguimiento s ON s.id = json_extract(j.value, '$.id')
-           WHERE s.cerrado_en IS NULL AND s.estado = 'necesita_persona' AND s.porque IS NULL AND s.avisos = 0
+           WHERE s.cerrado_en IS NULL AND s.estado = 'necesita_persona' AND s.porque IS NULL
              AND NOT EXISTS (SELECT 1 FROM cuentas_trabadas t
                                JOIN contactos_seguimiento_zona x ON x.incidente_id = t.id
                               WHERE t.conductor_id = s.conductor_id AND x.contactado_en >= s.abierto_en)
@@ -310,7 +313,7 @@ async function volverALaFila(
     .bind(JSON.stringify(candidatos))
     .all<{ id: string }>();
   const volvieron = new Set(results.map((f) => f.id));
-  for (const c of vivos) if (volvieron.has(c.id)) c.estado = 'en_espera';
+  for (const c of vivos) if (volvieron.has(c.id)) c.estado = c.avisos ? 'avisado' : 'en_espera';
 }
 
 /**
@@ -394,9 +397,14 @@ export async function seguirTrabadas(
   // eso: el caso pasa de una vez a una persona (el equipo o su Gerente), con los avisos encendidos o
   // apagados. Solo escribe cuando cambia (una vez por caso). Sin «por qué»: esa columna tiene su lista
   // cerrada y el panel saca el texto del motivo (`detalleCasoTrabada`).
+  // C-TRABADAS-FOTO-Y-OTRO: el «por qué» de un motivo que ya no tiene también se borra (con tope por
+  // vuelta): así dice lo que le falta de verdad y puede volver a la fila cuando la foto deje de faltar.
+  let porqueBorrados = 0;
   for (const c of vivos) {
     const motivos = de.get(c.conductor_id)?.motivos ?? [];
-    if (c.estado === 'necesita_persona' || !soloVehiculoSinFotos(motivos)) continue;
+    if (!soloVehiculoSinFotos(motivos)) continue;
+    const yaEstaba = c.estado === 'necesita_persona';
+    if (yaEstaba && (c.porque === null || porqueBorrados++ >= LOTE_VUELVEN_A_LA_FILA)) continue;
     await db
       .prepare(
         "UPDATE trabadas_seguimiento SET estado = 'necesita_persona', porque = NULL WHERE id = ? AND cerrado_en IS NULL",
@@ -404,7 +412,8 @@ export async function seguirTrabadas(
       .bind(c.id)
       .run();
     c.estado = 'necesita_persona';
-    r.aPersona++;
+    c.porque = null;
+    if (!yaEstaba) r.aPersona++;
   }
   await volverALaFila(db, vivos, de);
   if (!ajustes.avisos || !env) return r;

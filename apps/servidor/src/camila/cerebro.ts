@@ -14,7 +14,7 @@ import {
   sentenciaUso,
   solucionAprendida,
 } from './problemas';
-import { FIN_BONO_BIENVENIDA_SQL, formatearMonto } from '@tumbite/compartido';
+import { FIN_BONO_BIENVENIDA_SQL, esMarcaConAviso, formatearMonto } from '@tumbite/compartido';
 import { corteBono } from '../finBono';
 import { promoParaCamila } from '../promoCarreras';
 import { venceParaCamila } from '../promoVenceZona';
@@ -157,6 +157,8 @@ import {
   CITA_OTRO_CANAL,
   DATO_POR_CODIGO,
   canalesParaElModelo,
+  faltaElAvisoDelNo,
+  permitidoSql,
   type MensajeHilo,
   escribioEnOtroCanal,
   otraCuentaDelCelular,
@@ -902,6 +904,11 @@ export async function recibirMensaje(
      * contestar del todo, no dice nada (el caso sigue para el equipo).
      */
     retomar?: { mensajeId: string };
+    /**
+     * C-CAMILA-ANDROID-SIN-PERMISO: la marca de la línea que la persona tenía a la vista al enviar ESTE
+     * mensaje desde la app (`marcaLineaIa`). Se guarda con él. Sin ella rige el permiso de la app.
+     */
+    avisoIa?: string;
   } = {},
 ): Promise<ResultadoCerebro> {
   // C-CAMILA-IDIOMA-DEL-MENSAJE: se contesta en el idioma del MENSAJE (no en el de la página ni en el
@@ -935,6 +942,19 @@ export async function recibirMensaje(
   let texto = escrito || (adjunto ? segun(MARCA_CAPTURA, idioma) : '');
   const retomar = opciones.retomar ?? null;
   const mensajeId = retomar?.mensajeId ?? nuevoId();
+  // Un «no» guardado de antes frena hasta que envía algo con el aviso de arriba a la vista; desde ahí basta la
+  // línea. El iPhone nunca trae la marca (`lineaDeLaApp`): ahí un «no» corta como siempre.
+  const sinSi = Number(persona.permiso_app ?? -1) !== 1;
+  const conLinea =
+    canal === 'app' &&
+    sinSi &&
+    Boolean(opciones.avisoIa) &&
+    ((!retomar && esMarcaConAviso(opciones.avisoIa)) || !(await faltaElAvisoDelNo(db, persona)));
+  // C-CAMILA-SOPORTE-SIN-PERMISO: ¿pide aquí, con sus palabras, que no se usen sus datos con IA?
+  const loPide = pideSinIa(escrito) || pideSinIa(opciones.asuntoNuevo ?? '');
+  // Ese mensaje (y lo que escriba mientras lo atienden personas) se guarda sin la marca de la línea: no cuenta
+  // como «vio el aviso y siguió» ni sale después al proveedor, tampoco si el equipo le quita la marca.
+  const guardaLinea = conLinea && !loPide && !soloPersonas(persona);
   if (!retomar)
     await db.batch([
       sentenciaMensaje(db, {
@@ -943,6 +963,7 @@ export async function recibirMensaje(
         canal,
         autor: 'persona',
         texto,
+        ...(guardaLinea ? { herramienta: opciones.avisoIa } : {}),
       }),
       ...(canal === 'whatsapp' && opciones.medioWa
         ? [
@@ -968,10 +989,8 @@ export async function recibirMensaje(
           ]
         : []),
     ]);
-  // C-CAMILA-SOPORTE-SIN-PERMISO: pidió con sus palabras que no se usen sus datos con IA. Se marca antes de
-  // cualquier otra cosa: desde este mensaje nada suyo sale al proveedor.
+  // Si lo pidió, se marca antes de cualquier otra cosa: desde este mensaje nada suyo sale al proveedor.
   // Y si lo pidió con otra cuenta suya, con otro canal o antes de tener esta ficha, vale igual aquí.
-  const loPide = pideSinIa(escrito) || pideSinIa(opciones.asuntoNuevo ?? '');
   if (!soloPersonas(persona) && (loPide || (await pidioSoloPersonas(db, persona)))) {
     await marcarSoloPersonas(db, persona);
     persona = { ...persona, humano_hasta: SIN_FIN };
@@ -1122,7 +1141,8 @@ export async function recibirMensaje(
   // mínimo de las tiendas. Sin su permiso, nada de lo que escribe ahí sale al proveedor de IA (ni la
   // captura): el mensaje ya quedó guardado, va a la bandeja del equipo y se le dice, una vez, que una
   // persona le responderá. Este corte va antes de toda llamada al modelo.
-  if (canal === 'app' && Number(persona.permiso_app ?? -1) !== 1) {
+  // C-CAMILA-ANDROID-SIN-PERMISO: salvo el mensaje que Driver en Android mandó con la línea a la vista.
+  if (canal === 'app' && Number(persona.permiso_app ?? -1) !== 1 && !conLinea) {
     const abierto = await db
       .prepare("SELECT 1 FROM camila_casos WHERE persona_id = ? AND estado = 'abierto' LIMIT 1")
       .bind(persona.id)
@@ -1252,7 +1272,11 @@ export async function recibirMensaje(
     if (adjunto) await ponerCaptura(db, r.id, adjunto);
     const canales = canalesParaElModelo(persona);
     mezclado = r.turnos > 0 && (await escribioEnOtroCanal(db, persona.id, [canal], r.id));
-    ajeno = mezclado && (await escribioEnOtroCanal(db, persona.id, canales, r.id));
+    // Dentro de la app también puede haber parte sin permiso: lo que mandó antes de ver la línea.
+    ajeno =
+      r.turnos > 0 &&
+      (mezclado || conLinea) &&
+      (await escribioEnOtroCanal(db, persona.id, canales, r.id));
     const conIa = !ajeno && (await hayIa());
     const historial = await ultimosMensajes(db, persona.id, 11, canales);
     return turnoDeReporte(
@@ -1489,7 +1513,7 @@ export async function recibirMensaje(
   } else if (turno && enReporte) {
     respuesta = turno.respuesta;
     // La respuesta puede repetir lo que contó en otro canal: queda marcada para no entrar al historial.
-    if (mezclado) marca = CITA_OTRO_CANAL;
+    if (mezclado || ajeno) marca = CITA_OTRO_CANAL;
   } else if (
     !adjunto &&
     !retomar &&
@@ -1780,19 +1804,27 @@ export async function recibirMensaje(
     marca === null &&
     !preguntaSiEsHumana(escrito) &&
     salida?.enviado !== false;
-  if (resolvio) await cerrarLoQueCamilaResolvio(db, persona.id);
+  if (resolvio) await cerrarLoQueCamilaResolvio(db, persona);
   await actualizarResumen(db, persona);
   return { respuesta, modo, pideCaptura: false, ...(salida ? { salida } : {}) };
 }
 
-/** C-CAMILA-CIERRA-SOLA: cierra los casos que Camila abrió por no poder contestar. Una escritura. */
-export async function cerrarLoQueCamilaResolvio(db: D1Database, personaId: string) {
+/**
+ * C-CAMILA-CIERRA-SOLA: cierra los casos que Camila abrió por no poder contestar. Una escritura.
+ * C-CAMILA-ANDROID-SIN-PERMISO: el que se abrió por algo escrito en la app que ella no puede leer sigue
+ * abierto: contestó otra cosa, y eso todavía lo tiene que ver el equipo.
+ */
+export async function cerrarLoQueCamilaResolvio(db: D1Database, persona: Persona) {
   const r = await db
     .prepare(
       `UPDATE camila_casos SET estado = 'cerrado', cerrado_en = datetime('now'), cerrado_por = 'camila'
-        WHERE persona_id = ? AND estado = 'abierto' AND motivo IN ('sin_permiso_ia', 'no_supo')`,
+        WHERE persona_id = ?1 AND estado = 'abierto' AND motivo IN ('sin_permiso_ia', 'no_supo')
+          AND NOT (motivo = 'sin_permiso_ia' AND EXISTS (SELECT 1 FROM camila_mensajes m
+            WHERE m.persona_id = camila_casos.persona_id AND m.autor = 'persona'
+              AND m.creado_en >= datetime(camila_casos.creado_en, '-5 minutes')
+              AND NOT ${permitidoSql('m', '(SELECT value FROM json_each(?2))')}))`,
     )
-    .bind(personaId)
+    .bind(persona.id, JSON.stringify(canalesParaElModelo(persona)))
     .run();
   return Number(r.meta.changes ?? 0);
 }

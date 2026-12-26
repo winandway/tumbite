@@ -173,7 +173,8 @@ export function ChatSoporte({ idioma, conSesion }: { idioma: Idioma; conSesion?:
 
   /**
    * Manda lo escrito y la captura del borrador, juntos. Con `directo` (el botón «Prefiero que me atienda una
-   * persona») manda solo ese texto: lo que la persona estaba escribiendo se queda en su casilla.
+   * persona») manda solo ese texto y desde ahí le contesta el equipo, no Camila; lo que la persona estaba
+   * escribiendo se queda en su casilla.
    */
   async function enviar(directo?: string) {
     const texto = directo ?? b.valores.texto.trim();
@@ -199,6 +200,7 @@ export function ChatSoporte({ idioma, conSesion }: { idioma: Idioma; conSesion?:
           ...(conAdjunto ? { adjunto: conAdjunto.id } : {}),
           // C-CHAT-WEB-SIN-MURO: la marca de la línea que la persona tiene a la vista.
           avisoIa: marcaLineaIa('web'),
+          ...(directo ? { soloPersonas: true } : {}),
         },
         { cabeceras },
       );
@@ -217,6 +219,7 @@ export function ChatSoporte({ idioma, conSesion }: { idioma: Idioma; conSesion?:
         adjuntoPendiente: r.adjuntoPendiente,
         verificada: r.verificada,
         equipoAtendiendo: r.equipoAtendiendo,
+        soloPersonas: r.soloPersonas,
         mensajes: r.mensajes,
       });
     } catch (x) {
@@ -462,12 +465,15 @@ export function ChatSoporte({ idioma, conSesion }: { idioma: Idioma; conSesion?:
                 {respondiendo ? t.unMomento : enviando ? t.enviando : t.enviar}
               </button>
             </form>
-            <LineaIa
-              idioma={idioma}
-              ocupado={enviando}
-              conPersona={Boolean(hilo?.equipoAtendiendo)}
-              alPedirPersona={(texto) => void enviar(texto)}
-            />
+            {/* A quien pidió que lo atiendan personas no se le dice lo del proveedor: ya no le llega nada. */}
+            {hilo?.soloPersonas ? null : (
+              <LineaIa
+                idioma={idioma}
+                ocupado={enviando}
+                conPersona={Boolean(hilo?.equipoAtendiendo)}
+                alPedirPersona={(texto) => void enviar(texto)}
+              />
+            )}
           </>
           {hilo?.verificada || conCuenta ? (
             unido ? (

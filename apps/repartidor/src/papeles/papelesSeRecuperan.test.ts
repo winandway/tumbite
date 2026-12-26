@@ -9,7 +9,11 @@ import { ErrorApi, _azarSondeo, avisarRed, reanudarSondeos } from '@tumbite/comp
  * releía con «Reintentar». Ahora se relee sola (espera creciente, al volver la red y al volver a la
  * app), una lectura a la vez, y lo ya leído no se pierde. Vista en ROJO antes del arreglo.
  */
-vi.mock('react-native', () => ({ Pressable: () => null, View: () => null }));
+vi.mock('react-native', () => ({
+  Platform: { OS: 'android' },
+  Pressable: () => null,
+  View: () => null,
+}));
 vi.mock('@tumbite/movil', () => ({
   Boton: () => null,
   COLOR: {},

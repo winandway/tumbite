@@ -89,5 +89,5 @@ export async function desbordes(p: Page, raiz = 'body'): Promise<string[]> {
 export async function sinDesbordes(p: Page, donde: string, raiz = 'body') {
   // Las letras de la app (Poppins y Montserrat) cargan aparte: se espera a que estén puestas.
   await p.evaluate(() => document.fonts.ready.then(() => true));
-  expect(await desbordes(p, raiz), `${donde}: algo se sale o se parte a 360 px`).toEqual([]);
+  expect(await desbordes(p, raiz), `${donde}: algo se sale o se parte`).toEqual([]);
 }

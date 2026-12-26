@@ -13,7 +13,8 @@ import { z } from 'zod';
 import type { Env } from '../env';
 import { enviarCorreo } from '../correo';
 import { nuevoId, sha256 } from '../cripto';
-import { desdeLaApp } from '../desdeLaApp';
+import { desdeLaApp, paginaDentroDeLaApp } from '../desdeLaApp';
+import { plataformaDeCabeceraApp } from '../versionApp';
 import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
@@ -38,6 +39,7 @@ import {
   REGALOS_POR_DIA_MAXIMO,
   anotarPais,
   guardarAjustes,
+  faltaElAvisoDelNo,
   humanoActivo,
   leerAjustes,
   limpiarNombreFirma,
@@ -54,7 +56,9 @@ import {
   VERSION_PERMISO_IA_CHAT_ANTERIOR,
   alcanceEsTotal,
   correoCanonico,
+  marcaConAviso,
   marcaLineaIa,
+  modoPermisoIa,
 } from '@tumbite/compartido';
 import {
   CODIGOS_POR_CORREO_DIA,
@@ -135,10 +139,25 @@ usarPersonaDelChat(personaDelChat);
 
 const aSiONo = (v: number | null | undefined) => (v == null ? null : Number(v) === 1);
 
+/**
+ * C-CAMILA-ANDROID-SIN-PERMISO: Driver donde el chat va con la línea (Android, o abierto en un navegador). Nunca el
+ * iPhone, tampoco una página abierta dentro de su app.
+ */
+const plataformaConLinea = (c: Ctx) => {
+  const p = plataformaDeCabeceraApp(c.req.header('x-tumbite-app'));
+  if (p !== 'android' && p !== 'web') return null;
+  if (paginaDentroDeLaApp(c.req) && !/android/i.test(c.req.header('user-agent') ?? '')) return null;
+  return modoPermisoIa(p) === 'linea' ? p : null;
+};
+
 async function hiloPublico(
   db: D1Database,
   p: Persona,
-  { enApp, version = '' }: { enApp: boolean; version?: string },
+  {
+    enApp,
+    version = '',
+    conLinea = false,
+  }: { enApp: boolean; version?: string; conLinea?: boolean },
 ) {
   // C-CAMILA-IA-SIN-PREGUNTAR: a cada pantalla, el permiso que vale en ella.
   const permiso = enApp ? p.permiso_app : p.permiso_ia;
@@ -172,6 +191,11 @@ async function hiloPublico(
     adjuntoPendiente: pendiente?.id ?? null,
     verificada: Boolean(p.usuario_id || p.correo),
     equipoAtendiendo: humanoActivo(p),
+    soloPersonas: soloPersonas(p),
+    // Solo a quien le toca el aviso de arriba: a los demás (y al iPhone) no se les manda ni el campo.
+    ...(enApp && conLinea && !soloPersonas(p) && (await faltaElAvisoDelNo(db, p))
+      ? { avisoDelNo: true }
+      : {}),
     // C-PERMISO-IA-CHAT: null = todavía no contestó (la pantalla le pregunta antes del primer mensaje).
     // C-PERMISO-DEL-TEXTO-DE-HOY: solo se le vuelve a preguntar a la pantalla que ya trae el texto
     // de hoy; la app vieja enseñaría el anterior una y otra vez.
@@ -199,6 +223,7 @@ camila.get('/camila/hilo', async (c) => {
     await hiloPublico(base(c), p, {
       enApp: desdeLaApp(c.req),
       version: c.req.query('version'),
+      conLinea: plataformaConLinea(c) !== null,
     }),
   );
 });
@@ -233,6 +258,16 @@ camila.post('/camila/permiso-ia', async (c) => {
       .run();
   return c.json({ ok: true, permisoIa: d.acepto });
 });
+
+/**
+ * C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026) — todos los países. ¿Este mensaje salió de Driver con la línea de
+ * HOY a la vista? La marca tiene que ser la de la plataforma que dice la cabecera (Android, o Driver abierto en
+ * un navegador). El iPhone no vale nunca, tampoco una página abierta dentro de su app.
+ */
+const lineaDeLaApp = (c: Ctx, marca: string | undefined) => {
+  const p = plataformaConLinea(c);
+  return p !== null && (marca === marcaLineaIa(p) || marca === marcaConAviso(p));
+};
 
 camila.post('/camila/mensaje', async (c) => {
   const d = await leerCuerpo(
@@ -299,7 +334,7 @@ camila.post('/camila/mensaje', async (c) => {
   // la casilla informa y su marca viaja con el mensaje. Si la persona nunca contestó (ni sí ni no), se
   // guarda UNA vez cuándo y con qué versión se le informó. Es la constancia de
   // que se informó: no condiciona nada (C-CAMILA-SOPORTE-SIN-PERMISO) y un «no» guardado no se toca.
-  // Android e iPhone no valen (el patrón solo acepta la web) y las apps ya publicadas tampoco: siguen como hoy.
+  // En la app no se guarda en la persona: la marca de Android va en cada mensaje (abajo).
   // La marca de una línea anterior (una página en caché) no se guarda, y su mensaje se contesta igual.
   if (canal === 'web' && p.permiso_ia == null && d.avisoIa === marcaLineaIa('web')) {
     await db
@@ -321,12 +356,16 @@ camila.post('/camila/mensaje', async (c) => {
       sesion: c.get('usuario')?.id,
       peticion: { app: c.req.header('x-tumbite-app'), aparato: c.req.header('user-agent') },
       ...(adjunto ? { adjunto } : {}),
+      ...(canal === 'app' && lineaDeLaApp(c, d.avisoIa) ? { avisoIa: d.avisoIa } : {}),
     },
   );
   const fresca = (await personaPorId(db, p.id)) ?? p;
   return c.json({
     respuesta: r.respuesta,
-    ...(await hiloPublico(db, fresca, { enApp: canal === 'app' })),
+    ...(await hiloPublico(db, fresca, {
+      enApp: canal === 'app',
+      conLinea: plataformaConLinea(c) !== null,
+    })),
   });
 });
 
