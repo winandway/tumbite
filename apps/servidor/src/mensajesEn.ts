@@ -911,6 +911,10 @@ export const MENSAJES_EN = new Map<string, string>([
     'This site doesn’t have the clock secret (RELOJ_SECRETO): the robot accounts can’t be set up without it.',
   ],
   ['No puedes usar tu propio código.', 'You can’t use your own code.'],
+  [
+    'No puedes entrar a tu propia flota con tu código. Escríbele al equipo de Divoox para que te agregue.',
+    'You can’t join your own fleet with your code. Message the Divoox team and they’ll add you.',
+  ],
   ['El código es solo para tu primer pedido.', 'This code is only for your first order.'],
   ['Ya usaste un código de invitación.', 'You already used an invite code.'],
   ['No pudimos crear tu código. Intenta de nuevo.', 'We couldn’t create your code. Try again.'],
