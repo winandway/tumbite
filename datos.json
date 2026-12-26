@@ -1,7 +1,7 @@
 {
-  "actualizado": "2026-12-26T16:58:50Z",
+  "actualizado": "2026-12-26T18:47:59Z",
   "version": "3e6bf90",
-  "ahora": "Driver 0.1.200 en revisión de Google. Corrigiendo tres detalles de Divoox 0.1.109 antes de mandarla a la tienda.",
+  "ahora": "Driver 0.1.200 publicada. Divoox 0.1.109 espera su verificación en la nube para entrar a main y salir a la tienda.",
   "proximo": "Visto bueno del revisor al mapa del pasajero, entregarlo al tren y compilar Divoox para Android. Poner el mapa de Google en iPhone apenas esté la llave. Mapa en el enlace compartido del viaje y guía de Docs cuando salga el papel del módulo de la web. Leer los cortes de ubicación por marca de teléfono con la versión nueva.",
   "esperando": [
     {
@@ -738,6 +738,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Divoox Driver 0.1.200 ya está publicada en Google Play",
+      "texto": "Google aprobó la versión nueva de Driver y ya se puede actualizar (todos los países). Trae el viaje sin código para el pasajero, «Viaje sin iniciar» con el botón que pasa de negro a verde, el aviso con sonido si el carro rueda sin iniciar, la tarjeta «Actualizar» que baja la versión sin salir de la app, el recibo con código QR, la ayuda para recargar y el paso de las fotos del vehículo. Falta oír el aviso en un teléfono real. Construido y revisado, esperando su tren: el registro de cuándo un conductor logra conectarse y por qué se le rechaza un intento. En corrección: Divoox 0.1.109 (distancias en millas para Estados Unidos y la pregunta «¿Ya vas en el viaje?») y que un cobro de viaje en revisión no cuente para premios ni dispare alarmas."
+    },
     {
       "fecha": "2026-12-26",
       "titulo": "Driver nueva enviada a Google Play: viajes sin código, actualizar sin salir de la app y recibo con QR",
