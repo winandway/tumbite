@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -153,6 +154,39 @@ class OfertaBloqueoModule : Module() {
         true
       } catch (e: SecurityException) {
         false
+      }
+    }
+
+    // C-AVISO-PUESTO (26 dic 2026): qué le impide sonar a ese canal ahora mismo. Solo mira: no cambia
+    // nada ni pide permisos. Driver lo llama DESPUÉS de poner el aviso, para medir.
+    Function("comoSuena") { canal: String ->
+      val c = contexto ?: return@Function "nd"
+      try {
+        if (!NotificationManagerCompat.from(c).areNotificationsEnabled()) return@Function "avisos"
+        val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        var pasaNoMolestar = false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+          val ch = nm.getNotificationChannel(canal) ?: return@Function "canal"
+          if (ch.importance == NotificationManager.IMPORTANCE_NONE) return@Function "canal"
+          if (ch.importance < NotificationManager.IMPORTANCE_DEFAULT || ch.sound == null) {
+            return@Function "canal_mudo"
+          }
+          pasaNoMolestar = ch.canBypassDnd()
+        }
+        val filtro = nm.currentInterruptionFilter
+        val molesta = filtro == NotificationManager.INTERRUPTION_FILTER_ALL ||
+          filtro == NotificationManager.INTERRUPTION_FILTER_UNKNOWN ||
+          (filtro == NotificationManager.INTERRUPTION_FILTER_PRIORITY && pasaNoMolestar)
+        if (!molesta) return@Function "no_molestar"
+        val audio = c.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        when {
+          audio.ringerMode == AudioManager.RINGER_MODE_VIBRATE -> "vibracion"
+          audio.ringerMode == AudioManager.RINGER_MODE_SILENT -> "silencio"
+          audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0 -> "silencio"
+          else -> "ok"
+        }
+      } catch (e: Exception) {
+        "nd"
       }
     }
 

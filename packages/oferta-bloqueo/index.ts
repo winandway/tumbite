@@ -12,6 +12,8 @@ type OfertaBloqueoNativo = {
   abrirAjuste(): boolean;
   /** Muestra el aviso de la oferta con pantalla completa; false si no se pudo. */
   mostrar(id: string, titulo: string, cuerpo: string, segundos: number, canal: string): boolean;
+  /** C-AVISO-PUESTO: qué le impide sonar a ese canal ahora mismo (SONIDOS_AVISO_PUESTO); `ok` si nada. */
+  comoSuena(canal: string): string;
   /** Quita el aviso de una oferta, o de todas con null. */
   quitar(id: string | null): void;
   /** ¿Driver está abierto ahora encima del bloqueo por una oferta? */

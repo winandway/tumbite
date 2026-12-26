@@ -2077,7 +2077,9 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "km",
     "fuente",
     "aviso_estado",
-    "vista_en"
+    "vista_en",
+    "puesta_en",
+    "puesta_codigo"
   ],
   "eventos_operacion": [
     "id",

@@ -182,6 +182,22 @@ describe(
       // Y el toque del aviso la encuentra disponible.
       const estado = await s.aragua.yo('GET', `/datos/conductor/ofertas/${v.id}/estado`);
       expect(estado.datos).toMatchObject({ disponible: true, celda: 'VE-CAR' });
+      // C-AVISO-PUESTO: que su teléfono puso el aviso se anota en la base donde vive la oferta.
+      const puesto = await s.enSuBase(
+        s.aragua.rep.token,
+        'POST',
+        `/datos/conductor/ofertas/${v.id}/aviso-puesto`,
+        { codigo: 'nativo:ok' },
+      );
+      expect(puesto.estado, JSON.stringify(puesto.datos)).toBe(200);
+      expect(
+        await s.contar(
+          s.CAR,
+          "SELECT COUNT(*) AS n FROM ofertas_operacion WHERE operacion_id = ? AND conductor_id = ? AND estado = 'ofrecida' AND puesta_en IS NOT NULL AND puesta_codigo = 'nativo:ok'",
+          v.id,
+          s.aragua.rep.id,
+        ),
+      ).toBe(1);
 
       // Su cuenta NO se mudó: el usuario de verdad sigue en la central y en Carabobo hay un reflejo.
       expect(

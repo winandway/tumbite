@@ -4,9 +4,12 @@ import { OfertaBloqueo } from '@tumbite/oferta-bloqueo';
 import {
   CANAL_OFERTAS,
   CAPACIDAD_OFERTA_PANTALLA_COMPLETA,
+  type CaminoAvisoPuesto,
+  codigoAvisoPuesto,
   leerOfertaPantalla,
 } from '@tumbite/compartido';
 import { registrarCapacidadesExtra } from '@tumbite/movil';
+import { contarAvisoPuesto } from './avisoPuesto';
 import { avisoSobraConAppAbierta } from './ofertaBloqueoLogica';
 
 /**
@@ -31,6 +34,15 @@ registrarCapacidadesExtra(() =>
   puedeOfertaSobreBloqueo() ? [CAPACIDAD_OFERTA_PANTALLA_COMPLETA] : [],
 );
 
+/** C-AVISO-PUESTO: qué le impedía sonar al canal de ofertas (`nd` si el módulo no lo sabe decir). */
+function comoSuena(): string {
+  try {
+    return OfertaBloqueo?.comoSuena(CANAL_OFERTAS) ?? 'nd';
+  } catch {
+    return 'nd';
+  }
+}
+
 /**
  * La tarea de fondo recibió un aviso de datos: si es una oferta, se pinta. Con la app a la vista no
  * hace nada (el aviso trae la hoja por `useAvisosPrimerPlano`). Si el aviso nativo no se pudo poner,
@@ -40,6 +52,8 @@ export async function ofertaDesdeFondo(data: unknown): Promise<boolean> {
   const o = leerOfertaPantalla(data);
   if (!o) return false;
   if (AppState.currentState === 'active') return true;
+  const camino: CaminoAvisoPuesto = 'nativo';
+  await contarAvisoPuesto(o.id, codigoAvisoPuesto(camino, comoSuena()));
   let puesto = false;
   try {
     puesto = OfertaBloqueo?.mostrar(o.id, o.titulo, o.cuerpo, o.segundos, CANAL_OFERTAS) ?? false;
@@ -55,7 +69,9 @@ export async function ofertaDesdeFondo(data: unknown): Promise<boolean> {
         priority: Notifications.AndroidNotificationPriority.MAX,
       },
       trigger: { channelId: CANAL_OFERTAS },
-    }).catch((e: unknown) => console.warn('oferta sobre el bloqueo: tampoco salió el normal', e));
+    }).catch((e: unknown) => {
+      console.warn('oferta sobre el bloqueo: tampoco salió el normal', e);
+    });
   return true;
 }
 

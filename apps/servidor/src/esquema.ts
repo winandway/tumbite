@@ -137,6 +137,10 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['ofertas_operacion', 'fuente', 'TEXT'],
   ['ofertas_operacion', 'aviso_estado', 'TEXT'],
   ['ofertas_operacion', 'vista_en', 'TEXT'],
+  // C-AVISO-PUESTO (26 dic 2026, todos los países): cuándo Driver puso el aviso de la oferta en el teléfono y
+  // si podía sonar. Sin estas líneas la base que ya existe no las tiene.
+  ['ofertas_operacion', 'puesta_en', 'TEXT'],
+  ['ofertas_operacion', 'puesta_codigo', 'TEXT'],
   // Paquete E (30 nov 2026): el Agente Divoox completo. PIN (C-AGENTE-PIN), tope de ventas del día
   // (C-AGENTE-LIMITES), la cuenta desde la que se nombró (C-AGENTE-ROL), dónde atiende
   // (C-AGENTES-CERCA), cómo le pagaron la venta (C-AGENTE-CAJA), comisión sin valor

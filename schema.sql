@@ -3420,6 +3420,10 @@ CREATE TABLE IF NOT EXISTS ofertas_operacion (
   fuente TEXT,
   aviso_estado TEXT,
   vista_en TEXT,
+  -- C-AVISO-PUESTO (26 dic 2026): cuándo Driver (Android) puso el aviso en el teléfono y si podía sonar
+  -- («camino:sonido», CODIGOS_AVISO_PUESTO). Solo mide: ninguna regla lo lee. También en COLUMNAS.
+  puesta_en TEXT,
+  puesta_codigo TEXT,
   PRIMARY KEY (operacion_id, conductor_id)
 );
 CREATE INDEX IF NOT EXISTS ofertas_operacion_conductor ON ofertas_operacion(conductor_id, estado);

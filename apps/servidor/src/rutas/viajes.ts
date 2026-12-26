@@ -1,3 +1,4 @@
+import { anotarAvisoPuesto } from '../avisoPuesto';
 import { agrupador } from '../agrupador';
 import { type Celda, celdasEncendidas } from '../celdas';
 import { baseDeLaCelda, celdaQueAtiende, visitaDe } from '../visitasConductor';
@@ -64,6 +65,7 @@ import {
   reservarComisionViaje,
 } from '../finanzas/conductor';
 import {
+  CODIGOS_AVISO_PUESTO,
   ESPERA_NO_SE_PRESENTO_S,
   cargoEspera,
   cargoNoSePresentoJusto,
@@ -460,6 +462,34 @@ viajes.get('/conductor/ofertas/:id/estado', async (c) => {
     },
   );
   return c.json({ ...estado, ...texto });
+});
+
+/**
+ * C-AVISO-PUESTO (26 dic 2026, todos los países): Driver con la app detrás ya puso el aviso de esta oferta
+ * y dice si el teléfono podía sonar. Como mucho una escritura por oferta, y solo en la suya.
+ */
+const esquemaAvisoPuesto = z.object({
+  codigo: z.string().refine((x) => CODIGOS_AVISO_PUESTO.includes(x)),
+});
+viajes.post('/conductor/ofertas/:id/aviso-puesto', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const { codigo } = await leerCuerpo(c, esquemaAvisoPuesto);
+  const marca = { operacionId: c.req.param('id').slice(0, 80), conductorId: u.id, codigo };
+  try {
+    if (!(await anotarAvisoPuesto(base(c), marca))) {
+      // C-DESPACHO-VISITANTE: la oferta del estado donde está de visita vive en la base de allí.
+      const visita = await visitaDe(c.env, u.id);
+      const alla =
+        visita && visita.casa === celdaQueAtiende(c.env)
+          ? baseDeLaCelda(c.env, visita.lugar)
+          : undefined;
+      if (alla && !u.id) await anotarAvisoPuesto(alla, marca);
+    }
+  } catch (e) {
+    console.error('ofertas: no se pudo anotar que el aviso se puso', e);
+    throw e;
+  }
+  return c.json({ ok: true });
 });
 
 viajes.get('/conductor/operaciones/ofertas', async (c) => {

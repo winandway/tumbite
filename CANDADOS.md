@@ -72,6 +72,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-AVISO-IA-UNICO](docs/candados/C-AVISO-IA-UNICO.md) · C-AVISO-IA-UNICO: un solo aviso de IA para el conductor, en su propia pantalla, antes de la primera foto (21 nov 2026, dictamen duodécimo del auditor de tiendas, orden de Gerencia) — todos los países
 - [C-AVISO-LLEGADA-NO-SE-PEGA](docs/candados/C-AVISO-LLEGADA-NO-SE-PEGA.md) · C-AVISO-LLEGADA-NO-SE-PEGA · «Llegada registrada» se ve solo mientras el conductor está en el restaurante (24 dic 2026, visto al hacer las capturas de Driver) — todos los países · Driver, Comida
 - [C-AVISO-PAQUETE](docs/candados/C-AVISO-PAQUETE.md) · C-AVISO-PAQUETE · Avisos push al destinatario con sonido propio, no SMS (28 oct 2026)
+- [C-AVISO-PUESTO](docs/candados/C-AVISO-PUESTO.md) · Por qué
 - [C-AVISO-SENAL-RAPIDO](docs/candados/C-AVISO-SENAL-RAPIDO.md) · C-AVISO-SENAL-RAPIDO.md
 - [C-AVISOS-EQUIPO-LECTURAS](docs/candados/C-AVISOS-EQUIPO-LECTURAS.md) · C-AVISOS-EQUIPO-LECTURAS · saber a quién del equipo avisar no recorre a todos los administradores (15 dic 2026) — todos los países · servidor
 - [C-AVISOS-EQUIPO](docs/candados/C-AVISOS-EQUIPO.md) · C-AVISOS-EQUIPO (29 oct 2026) — todos los países

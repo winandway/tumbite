@@ -49,6 +49,7 @@ export * from './confirmarSesion';
 export * from './version';
 export * from './senal';
 export * from './avisosCanal';
+export * from './avisoPuesto';
 export * from './territorio';
 export * from './servicios';
 export * from './filtrosComida';
