@@ -54,6 +54,7 @@ automática.
 | `camiones_acuerdos`       | La tarjeta de acuerdo y el contrato: precio, comisión, paso actual y la hora de cada paso        |
 | `camiones_avisos`         | Cada aviso enviado (notificación, correo o texto), para los topes                                |
 | `camiones_calificaciones` | Estrellas de cada lado; una por acuerdo y autor                                                  |
+| `camiones_problemas`      | Lo que contó cada parte de un flete, con su ticket; uno abierto por lado                         |
 
 Ninguna columna nueva en tablas que ya existen.
 
@@ -66,9 +67,10 @@ Cliente:
 - `GET /camiones/:id` — ficha con la marca de verificado y las calificaciones.
 - `POST /camiones/cargas` — publicar (o avisar a un camión, con `camionId`); `pesoKg` opcional.
 - `GET /camiones/cargas/mias` y `GET /camiones/cargas/:id` — mis cargas con sus respuestas.
-- `PUT /camiones/cargas/:id` y `POST /camiones/cargas/:id/cerrar`.
+- `PUT /camiones/cargas/:id` y `POST /camiones/cargas/:id/cerrar`, `…/repetir` (con `dia`) y `…/abrir`.
 - `GET|POST /camiones/cargas/:id/chat/:conductor`.
-- `POST /camiones/acuerdos/:id/aceptar`, `…/pedir-cambio`, `…/cancelar`, `…/pague`, `…/calificar`.
+- `POST /camiones/acuerdos/:id/aceptar`, `…/pedir-cambio`, `…/cancelar`, `…/pague`, `…/calificar`,
+  `…/problema`.
 - `GET /camiones/contratos/vivo` — la tarjeta viva del inicio.
 
 Conductor:
@@ -79,11 +81,12 @@ Conductor:
 - `GET|POST /conductor/camiones/cargas/:id/chat`.
 - `POST /conductor/camiones/cargas/:id/acuerdo` — proponer la tarjeta.
 - `POST /conductor/camiones/acuerdos/:id/recogida` (con foto), `…/en-viaje`, `…/entregado`,
-  `…/pago-recibido`, `…/cancelar`, `…/calificar`.
+  `…/pago-recibido`, `…/cancelar`, `…/calificar`, `…/problema`.
 - `GET /conductor/camiones/contratos` — sus contratos con la franja.
 
 Equipo:
 
+- `POST /admin/camiones/acuerdos/:id/disputa` y `…/problema-resuelto`, con motivo y auditoría.
 - `GET /admin/camiones` — interruptor por ciudad, conteos y topes.
 - `PUT /admin/camiones/config` — topes y decisiones con interruptor.
 - `GET /admin/camiones/acuerdos` — lista para mirar; el encendido por ciudad usa la ruta de servicios
@@ -93,24 +96,24 @@ Equipo:
 
 Fuente: la ficha. Lo que la ficha no pudo verificar va como inferencia y así se rotula allí.
 
-| Tema                                  | Como nace                                                                                                                                                                                                      | Interruptor                   |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| Celular en el chat antes del acuerdo  | Solo aviso amarillo; no se tapa                                                                                                                                                                                | `tapar_celular`               |
-| Qué se comparte al aceptar            | Nada nuevo: siguen por el chat de la app. Compartir el celular después del acuerdo NO está construido                                                                                                          | —                             |
-| Cuánto dura abierta una carga         | Hasta el día del viaje, siete días como mucho                                                                                                                                                                  | `dias_abierta`                |
-| Quién propone el acuerdo              | El conductor; el cliente acepta o pide un cambio con su precio                                                                                                                                                 | —                             |
-| Cuándo se cobra la comisión           | Se aparta al aceptar, se cobra al «Entregado», se suelta si se cancela                                                                                                                                         | `momento_comision`            |
-| Conductor sin saldo ni crédito        | Puede contestar con su precio; no puede mandar la tarjeta de acuerdo hasta recargar. El cliente conserva las demás respuestas                                                                                  | —                             |
-| Cancelar después del acuerdo          | Antes de recoger: sin cargo, cuenta en el perfil de quien cancela. Después de recoger: abre un caso                                                                                                            | `cancelacion_sin_cargo_hasta` |
-| Ciudad que manda en la comisión       | La de recogida                                                                                                                                                                                                 | —                             |
-| A quién le llega la carga             | A los camiones de la ciudad de recogida que pueden con su peso, si el cliente lo dijo (`pesoKg`). Avisar a la ciudad de destino NO está construido                                                             | —                             |
-| Avisos a desconectados                | Al publicar: notificación en Driver y un correo a cada camión que puede con la carga; nunca mensaje de texto. Al avisarle a un camión concreto: notificación y, si está desconectado, un solo mensaje de texto | `smsActivo`                   |
-| Topes de mensajes de texto            | Tres por camión y día; diez por cliente y día; tope del día por ciudad; nunca de noche                                                                                                                         | en la configuración           |
-| Precio de referencia                  | NO está construido. Cada acuerdo guarda su precio, su ruta y su carga                                                                                                                                          | —                             |
-| Calificación                          | A ciegas: se publica cuando califican los dos o a los catorce días                                                                                                                                             | —                             |
-| Adelanto                              | Solo anotado en el acuerdo; Divoox no lo cobra ni lo guarda                                                                                                                                                    | —                             |
-| Foto del camión                       | La que el conductor publique en su aviso; mientras tanto, el dibujo de su tipo. La del registro no se publica                                                                                                  | —                             |
-| Otros contactos (fijo, correo, redes) | Sin aviso por ahora; anotado para Richard                                                                                                                                                                      | —                             |
+| Tema                                  | Como nace                                                                                                                                                                                                      | Interruptor                     |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Celular en el chat antes del acuerdo  | Solo aviso amarillo; no se tapa                                                                                                                                                                                | `tapar_celular`                 |
+| Qué se comparte al aceptar            | Nada nuevo: siguen por el chat de la app. Compartir el celular después del acuerdo NO está construido                                                                                                          | —                               |
+| Cuánto dura abierta una carga         | Hasta el día del viaje, siete días como mucho                                                                                                                                                                  | `dias_abierta`                  |
+| Quién propone el acuerdo              | El conductor; el cliente acepta o pide un cambio con su precio                                                                                                                                                 | —                               |
+| Cuándo se cobra la comisión           | Al «Entregado», una vez. Al armar y al aceptar se comprueba que el saldo cubra esa y las de sus fletes vivos; no se aparta dinero                                                                              | —                               |
+| Conductor sin saldo ni crédito        | Puede contestar con su precio; no puede mandar la tarjeta de acuerdo hasta recargar. El cliente conserva las demás respuestas                                                                                  | —                               |
+| Cancelar después del acuerdo          | Antes de recoger: sin cargo, y la carga se vuelve a avisar una vez. Después de recoger: «Tengo un problema con este flete», que abre un ticket. En disputa no cancela ninguno de los dos                       | —                               |
+| Ciudad que manda en la comisión       | La de recogida                                                                                                                                                                                                 | —                               |
+| A quién le llega la carga             | Por anillos (sección 8), siempre a los que pueden con su peso, si el cliente lo dijo (`pesoKg`)                                                                                                                | `radioCercaKm`, `avisarDestino` |
+| Avisos a desconectados                | Al publicar: notificación en Driver y un correo a cada camión que puede con la carga; nunca mensaje de texto. Al avisarle a un camión concreto: notificación y, si está desconectado, un solo mensaje de texto | `smsActivo`                     |
+| Topes de mensajes de texto            | Tres por camión y día; diez por cliente y día; tope del día por ciudad; nunca de noche                                                                                                                         | en la configuración             |
+| Precio de referencia                  | NO está construido. Cada acuerdo guarda su precio, su ruta y su carga                                                                                                                                          | —                               |
+| Calificación                          | A ciegas: se publica cuando califican los dos o a los catorce días                                                                                                                                             | —                               |
+| Adelanto                              | Solo anotado en el acuerdo; Divoox no lo cobra ni lo guarda                                                                                                                                                    | —                               |
+| Foto del camión                       | La que el conductor publique en su aviso; mientras tanto, el dibujo de su tipo. La del registro no se publica                                                                                                  | —                               |
+| Otros contactos (fijo, correo, redes) | Sin aviso por ahora; anotado para Richard                                                                                                                                                                      | —                               |
 
 ## 4. Lo que solo enciende Richard
 
@@ -152,8 +155,9 @@ billetera, pido esa frase aparte y mientras tanto la comisión queda apagada.
 | `docs`                 | La guía pública en español e inglés con sus capturas                                        | «autorizo romper el congelamiento de docs»                 |
 | `publicacion`          | Los guiones de capturas y de punta a punta                                                  | «autorizo romper el congelamiento de publicacion»          |
 
-No toca `viajes`, `despacho`, `reloj`, `verificaciones`, `gerentes`, `zonas-precios`, `recargas` ni
-`promociones`. El vencimiento de una carga se calcula al leerla; no hay tarea nueva del reloj.
+No toca `viajes`, `despacho`, `verificaciones`, `gerentes`, `zonas-precios`, `recargas` ni
+`promociones`. El vencimiento de una carga se calcula al leerla. Toca `reloj` solo para sumar la
+tarea `camiones` (cada hora, minuto 25): los avisos de «¿Llegó tu camión?» y de carga vencida.
 
 ### Dos candados que cambian por esta orden
 
@@ -182,8 +186,8 @@ carga, por orden suya del mismo día.
 
 ## 8. A qué camiones les llega una carga publicada (orden de Richard, 26 dic 2026) — Venezuela
 
-Estado: **decidido, sin construir**. Hasta este punto el servidor avisa solo a los camiones de la
-ciudad de recogida, con el filtro de kilos.
+Estado: **construido en el servidor, con pruebas; falta conectar las pantallas**. Vive en
+`apps/servidor/src/camiones/anillos.ts`. Las ciudades internas de pruebas no se mezclan con las reales.
 
 > Richard: «la oferta le sale a los camiones de la ciudad que él seleccionó… no va a salir a todos los
 > camiones, va a salir los camiones que estén en la trayectoria que él señaló».
@@ -201,15 +205,17 @@ ciudad de recogida, con el filtro de kilos.
 - **El tercer anillo:** [DOC] en Uber Freight, «Reloads» ofrece cargas que se recogen cerca de donde
   el camión descarga. [INF] Avisar al camión con base en el destino es decisión nuestra, no estándar:
   ese camión tendría que ir vacío hasta la recogida. Va último y se puede apagar.
-- **Los tres anillos se avisan a la vez**, no escalonados (pendiente de confirmar con Gerencia).
+- **Los tres anillos se avisan a la vez**, no escalonados.
+- **La ciudad manda:** si el punto de recogida cae en otra ciudad nuestra, la carga se guarda en esa.
 - **El cliente** ve a cuántos camiones se les avisó, sin nombres ni datos. Si son cero, se le dice
   claro y se le ofrecen los camiones registrados de las ciudades más cercanas para avisarle a uno.
 - **Prueba en rojo:** una carga de Maturín no le llega a un camión de una ciudad lejana.
 
 ## 9. El camionero que estaba desconectado (orden de Richard, 26 dic 2026) — Venezuela
 
-Estado: **decidido, sin construir**. Hoy ve una fila «Camiones» con el número de cargas y tiene que
-tocarla.
+Estado: **los datos están en el servidor, con pruebas; falta la hoja en Driver**. La lista del conductor
+trae cada carga con su camión y las `perdidas` (tres, de siete días); la ficha trae `correoConfirmado`.
+Lo que sigue describe la pantalla, que no está construida.
 
 - Al abrir Driver y al conectarse le salta la hoja «Cargas para tu camión»: una tarjeta por carga
   abierta que le sirve (ruta, kilos, día, qué lleva, para cuál camión) con un solo campo, «¿Cuánto
@@ -220,7 +226,9 @@ tocarla.
   Debajo: «Qué pena, no estabas conectado. Mantén Driver conectado: no te gasta nada y no pierdes la
   próxima». Mirar no escribe en la base: lo recuerda el teléfono.
 - La notificación va por el canal de mayor importancia que suena una vez (no el bucle de las ofertas
-  de viaje) y al tocarla abre esa carga. **Sin probar con Driver cerrada del todo.**
+  de viaje) y al tocarla abre esa carga. El
+  servidor ya la manda así; mientras Driver no declare la capacidad `canal-pedido-nuevo`, suena por el
+  canal de pedidos. **Sin probar con Driver cerrada del todo.**
 - A quien no tiene correo confirmado se le invita, en una línea y sin frenarlo, a ponerlo.
 
 ## 10. Simulación (regla de Richard, 26 dic 2026)
@@ -228,4 +236,5 @@ tocarla.
 Antes de lanzar, la función se recorre entera y por escrito: `docs/SIMULACION-CAMIONES.md`, veintiséis
 casos con qué ve cada quien, qué pasa hoy en el código y su veredicto. Sin ella no hay visto bueno del
 revisor ni tren. Al cierre de la primera pasada: ningún caso resuelto del todo, veintitrés con hueco,
-dos decididos sin construir y uno sin verificar. Cada hueco lleva su arreglo propuesto.
+dos decididos sin construir y uno sin verificar. Cada hueco lleva su arreglo propuesto. La segunda vuelta
+(servidor) está anotada caso por caso en ese mismo documento.

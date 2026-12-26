@@ -9329,9 +9329,17 @@ CREATE TABLE IF NOT EXISTS camiones_cargas (
   avisados INTEGER NOT NULL DEFAULT 0,
   -- Peso aproximado en kilos, si el cliente lo dijo: solo la ven los camiones que pueden con ella.
   peso_kg INTEGER CHECK (peso_kg BETWEEN 1 AND 60000),
+  -- Cuándo se le avisó al cliente que venció sin contratar, y cuándo se volvió a avisar a los camiones
+  -- porque se canceló el flete: cada una, una sola vez.
+  vencida_avisada_en TEXT,
+  reavisada_en TEXT,
+  -- La carga de la que salió esta con «Publicar otra vez».
+  repetida_de TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE INDEX IF NOT EXISTS camiones_cargas_por_vencer ON camiones_cargas(dia) WHERE estado = 'abierta' AND vencida_avisada_en IS NULL;
+CREATE INDEX IF NOT EXISTS camiones_cargas_repetida ON camiones_cargas(repetida_de) WHERE repetida_de IS NOT NULL;
 CREATE INDEX IF NOT EXISTS camiones_cargas_cliente ON camiones_cargas(cliente_id, creado_en);
 CREATE INDEX IF NOT EXISTS camiones_cargas_zona ON camiones_cargas(zona_id, estado, creado_en);
 CREATE INDEX IF NOT EXISTS camiones_cargas_camion ON camiones_cargas(camion_id, estado);
@@ -9344,6 +9352,8 @@ CREATE TABLE IF NOT EXISTS camiones_respuestas (
   precio INTEGER NOT NULL CHECK (precio >= 0),
   moneda TEXT NOT NULL,
   estado TEXT NOT NULL DEFAULT 'enviada' CHECK (estado IN ('enviada', 'retirada', 'no_interesa')),
+  -- Cuántas veces cambió su precio (tope en Configuración de Camiones).
+  cambios INTEGER NOT NULL DEFAULT 0,
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (carga_id, conductor_id)
@@ -9407,9 +9417,14 @@ CREATE TABLE IF NOT EXISTS camiones_acuerdos (
   cancelado_por TEXT CHECK (cancelado_por IS NULL OR cancelado_por IN ('cliente', 'conductor', 'equipo')),
   cancelado_motivo TEXT NOT NULL DEFAULT '',
   cancelado_en TEXT,
+  -- «¿Llegó tu camión?»: pasó el día y nadie marcó la recogida. Un aviso, una sola vez.
+  atraso_avisado_en TEXT,
+  -- El equipo lo está revisando: ni el cliente ni el conductor lo cancelan, ni se da por cerrado.
+  en_disputa INTEGER NOT NULL DEFAULT 0 CHECK (en_disputa IN (0, 1)),
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE INDEX IF NOT EXISTS camiones_acuerdos_atrasados ON camiones_acuerdos(dia) WHERE estado = 'aceptado' AND paso = 'contratado' AND atraso_avisado_en IS NULL;
 CREATE INDEX IF NOT EXISTS camiones_acuerdos_carga ON camiones_acuerdos(carga_id, estado);
 CREATE INDEX IF NOT EXISTS camiones_acuerdos_cliente ON camiones_acuerdos(cliente_id, estado);
 CREATE INDEX IF NOT EXISTS camiones_acuerdos_conductor ON camiones_acuerdos(conductor_id, estado);
@@ -9448,3 +9463,16 @@ CREATE TABLE IF NOT EXISTS camiones_calificaciones (
 );
 CREATE INDEX IF NOT EXISTS camiones_calificaciones_para ON camiones_calificaciones(para_id, de);
 CREATE INDEX IF NOT EXISTS camiones_calificaciones_autor ON camiones_calificaciones(autor_id);
+
+-- «Tengo un problema con este flete»: lo que contó cada uno y su ticket de soporte. No cambia el paso.
+-- Uno abierto por persona y flete: dos toques no abren dos casos.
+CREATE TABLE IF NOT EXISTS camiones_problemas (
+  id TEXT PRIMARY KEY,
+  acuerdo_id TEXT NOT NULL REFERENCES camiones_acuerdos(id),
+  de TEXT NOT NULL CHECK (de IN ('cliente', 'conductor')),
+  texto TEXT NOT NULL,
+  ticket_id TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  resuelto_en TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS camiones_problemas_uno_abierto ON camiones_problemas(acuerdo_id, de) WHERE resuelto_en IS NULL;

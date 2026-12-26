@@ -9,6 +9,7 @@ import {
   cargaVigente,
   carroceriaEsCamion,
   configCamiones,
+  diaLegible,
   diasParaElViaje,
   enSilencio,
   esDia,
@@ -82,7 +83,11 @@ describe('C-CAMIONES-CLASIFICADOS: la pieza compartida', () => {
     expect(viejo).toEqual(CONFIG_CAMIONES_FABRICA);
     expect(Object.keys(CONFIG_CAMIONES_FABRICA).sort()).toEqual(
       [
+        'avisarDestino',
         'bannerInicio',
+        'cambiosDePrecio',
+        'cargasAbiertasPorCliente',
+        'radioCercaKm',
         'calificacionDiasCiega',
         'cargasPorClienteDia',
         'diasAbierta',
@@ -161,5 +166,22 @@ describe('C-CAMIONES-CLASIFICADOS: la pieza compartida', () => {
     expect(
       calificacionPublicada({ calificaronLosDos: false, creadaMs: ahora - 15 * DIA }, ahora, cfg),
     ).toBe(true);
+  });
+
+  it('el día de los avisos se lee como se dice, en cada idioma', () => {
+    expect(diaLegible('2026-12-28', 'es')).toBe('lunes 28 de diciembre');
+    expect(diaLegible('2026-12-28', 'en')).toBe('Monday, December 28');
+  });
+
+  it('los topes nuevos nacen en 5, 3 y 100 km, y se acotan a su rango', () => {
+    const topes = { cargasAbiertasPorCliente: 5, cambiosDePrecio: 3, radioCercaKm: 100 };
+    expect(CONFIG_CAMIONES_FABRICA).toMatchObject({ ...topes, avisarDestino: true });
+    expect(
+      configCamiones({ cargasAbiertasPorCliente: 0, cambiosDePrecio: -1, radioCercaKm: 9_000 }),
+    ).toMatchObject({ cargasAbiertasPorCliente: 1, cambiosDePrecio: 0, radioCercaKm: 500 });
+    expect(configCamiones({ radioCercaKm: 0, avisarDestino: false })).toMatchObject({
+      radioCercaKm: 0,
+      avisarDestino: false,
+    });
   });
 });

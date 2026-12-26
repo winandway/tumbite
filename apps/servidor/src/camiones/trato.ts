@@ -8,6 +8,7 @@ import {
 } from '@tumbite/compartido';
 import { prepararComision } from '../creditoConductor';
 import { nuevoId } from '../cripto';
+import type { Env } from '../env';
 import { taparOfensivas } from '../filtroPalabras';
 import { cobrarComisionConductor, comisionConductor } from '../finanzas/conductor';
 import { conComisionFlota } from '../flotaComision';
@@ -15,6 +16,7 @@ import { sinCobroVigente } from '../fundador';
 import { saldoLibro } from '../internacional/libro';
 import { marcarPorFiltro } from '../rutas/moderacion';
 import { ErrorDatos } from '../validar';
+import { avisarSinComision } from './avisos';
 import { type FilaAcuerdo, sqlMensajeALaVista } from './comun';
 
 /**
@@ -39,6 +41,9 @@ export type FilaCarga = {
   camion_id: string | null;
   avisados: number;
   peso_kg: number | null;
+  vencida_avisada_en: string | null;
+  reavisada_en: string | null;
+  repetida_de: string | null;
   creado_en: string;
 };
 
@@ -48,18 +53,25 @@ export async function cargaPorId(db: D1Database, id: string): Promise<FilaCarga 
 
 /**
  * ¿Ese conductor tiene hilo con esa carga? Solo si contestó con su precio, si el cliente le avisó a
- * su camión, o si ya hay un acuerdo entre los dos. Un conductor no le escribe a un cliente en frío.
+ * su camión, si ya hay un acuerdo entre los dos, o si el cliente ya le escribió (le avisó a él y después
+ * abrió la carga a todos: la conversación no se pierde). Un conductor no le escribe a un cliente en frío.
  */
 export async function hayHilo(db: D1Database, carga: FilaCarga, conductorId: string) {
   const f = await db
     .prepare(
       `SELECT (SELECT 1 FROM camiones_respuestas r WHERE r.carga_id = ?1 AND r.conductor_id = ?2 AND r.estado = 'enviada') AS contesto,
               (SELECT 1 FROM vehiculos v WHERE v.id = ?3 AND v.conductor_id = ?2) AS suyo,
+              (SELECT 1 FROM camiones_mensajes m WHERE m.carga_id = ?1 AND m.conductor_id = ?2 AND m.de = 'cliente' LIMIT 1) AS escrito,
               (SELECT 1 FROM camiones_acuerdos a WHERE a.carga_id = ?1 AND a.conductor_id = ?2 LIMIT 1) AS acuerdo`,
     )
     .bind(carga.id, conductorId, carga.camion_id ?? '')
-    .first<{ contesto: number | null; suyo: number | null; acuerdo: number | null }>();
-  return Boolean(f?.contesto || f?.suyo || f?.acuerdo);
+    .first<{
+      contesto: number | null;
+      suyo: number | null;
+      escrito: number | null;
+      acuerdo: number | null;
+    }>();
+  return Boolean(f?.contesto || f?.suyo || f?.escrito || f?.acuerdo);
 }
 
 /** Bloquea a la otra persona del hilo. La app nunca manda su id: sale de la carga y del conductor. */
@@ -204,14 +216,15 @@ export async function escribirEnHilo(
 const SERVICIO_FINANCIERO = 'car' as const;
 
 /**
- * La comisión que Divoox le cobraría HOY a ese conductor por ese precio en esa ciudad (0 si la ciudad
- * no tiene política de cobro). Las mismas piezas y en el mismo orden que `cobrarComisionConductor`:
+ * La comisión que Divoox le cobraría HOY a ese conductor por ese precio en esa ciudad: la de la ciudad o,
+ * si no tiene, la general del país (varias filas iguales no se suman: rige una). `null` = no hay ninguna
+ * política, y entonces no se firma nada; el cero solo sale de sus días sin cobro o de su flota. Las mismas piezas y en el mismo orden que `cobrarComisionConductor`:
  * sus días sin cobro, la comisión de la ciudad y la de su flota. Lo que se muestra es lo que se cobra.
  */
 export async function comisionDe(
   db: D1Database,
   a: { conductorId: string; pais: string; zonaId: string; moneda: string; precio: number },
-): Promise<number> {
+): Promise<number | null> {
   if (await sinCobroVigente(db, a.conductorId)) return 0;
   const c = await conComisionFlota(
     db,
@@ -225,7 +238,40 @@ export async function comisionDe(
       valor: a.precio,
     }),
   );
-  return Math.max(0, c?.monto ?? 0);
+  return c ? Math.max(0, c.monto) : null;
+}
+
+/** Sin política de comisión no se prepara ni se firma un acuerdo: se le avisa al equipo y se dice. */
+export async function exigirComision(
+  env: Env,
+  db: D1Database,
+  a: { conductorId: string; pais: string; zonaId: string; moneda: string; precio: number },
+): Promise<number> {
+  const comision = await comisionDe(db, a);
+  if (comision !== null) return comision;
+  await avisarSinComision(env, db, a.zonaId).catch((e: unknown) =>
+    console.error('camiones: avisar al equipo que falta la comisión', String(e)),
+  );
+  throw new ErrorDatos('No pudimos preparar este acuerdo. Ya avisamos al equipo.', undefined, 409);
+}
+
+/**
+ * Las comisiones de sus fletes contratados que todavía no se cobran (se cobran al entregar): ese saldo
+ * ya está comprometido, aunque siga en su cuenta.
+ */
+export async function comisionComprometida(
+  db: D1Database,
+  a: { conductorId: string; pais: string; moneda: string },
+): Promise<number> {
+  const f = await db
+    .prepare(
+      `SELECT COALESCE(SUM(comision_prevista), 0) AS n FROM camiones_acuerdos
+        WHERE conductor_id = ? AND pais = ? AND moneda = ? AND estado = 'aceptado'
+          AND paso IN ('contratado', 'recogida', 'en_viaje') AND comision_estado != 'cobrada'`,
+    )
+    .bind(a.conductorId, a.pais, a.moneda)
+    .first<{ n: number }>();
+  return Number(f?.n ?? 0);
 }
 
 /**
@@ -246,23 +292,31 @@ export async function alcanzaParaComision(
 
 /**
  * Cobra la comisión del acuerdo, UNA sola vez (la pieza de comisiones la reconoce por su referencia).
- * Si el saldo no alcanza queda «pendiente»: el flete sigue su curso y el cliente no se entera.
+ * Si el saldo no alcanza queda «pendiente»: el flete sigue su curso y el cliente no se entera. Si la
+ * política desapareció con el flete en curso también queda pendiente, y se entera el equipo: nunca cero
+ * en silencio.
  */
-export async function cobrarComision(db: D1Database, a: FilaAcuerdo) {
+export async function cobrarComision(env: Env, db: D1Database, a: FilaAcuerdo) {
   if (a.comision_estado === 'cobrada')
     return { estado: 'cobrada' as const, monto: a.comision_cobrada };
+  // La de hoy, que es la que se cobra: sus días sin cobro pudieron terminar desde que propuso.
+  const monto = await comisionDe(db, {
+    conductorId: a.conductor_id,
+    pais: a.pais,
+    zonaId: a.zona_id,
+    moneda: a.moneda,
+    precio: a.precio,
+  });
+  if (monto === null) {
+    await dejarComisionPendiente(db, a.id);
+    await avisarSinComision(env, db, a.zona_id);
+    return { estado: 'sin_politica' as const, monto: 0 };
+  }
   await prepararComision(db, {
     conductorId: a.conductor_id,
     pais: a.pais,
     moneda: a.moneda,
-    // La de hoy, que es la que se cobra: sus días sin cobro pudieron terminar desde que propuso.
-    monto: await comisionDe(db, {
-      conductorId: a.conductor_id,
-      pais: a.pais,
-      zonaId: a.zona_id,
-      moneda: a.moneda,
-      precio: a.precio,
-    }),
+    monto,
   }).catch((e: unknown) => console.error('camiones: preparar comisión', String(e)));
   const r = await cobrarComisionConductor(db, {
     servicio: SERVICIO_FINANCIERO,

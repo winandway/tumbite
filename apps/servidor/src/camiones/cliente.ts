@@ -10,6 +10,8 @@ import {
   type RespuestaDeCamion,
   cargaVigente,
   esDia,
+  estadoDeCiudad,
+  formatearMonto,
   primerNombre,
 } from '@tumbite/compartido';
 import { nuevoId } from '../cripto';
@@ -18,6 +20,15 @@ import { bloqueo, bloqueoEntre } from '../rutas/moderacion';
 import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import {
+  type Punto,
+  camionesPorCiudad,
+  ciudadCorrecta,
+  ciudadDeEntrega,
+  ciudadesCercanas,
+  ciudadesComo,
+  puntoDe,
+} from './anillos';
 import { avisarA, avisarCarga } from './avisos';
 import {
   type FilaAcuerdo,
@@ -36,6 +47,9 @@ import {
   idiomaDe,
   leerConfig,
   relojDe,
+  aMs,
+  type Zona,
+  SQL_FLETE_VIVO,
   sqlMensajeALaVista,
   sqlSinBloqueo,
   zonaDe,
@@ -45,10 +59,14 @@ import {
   bloquearEnHilo,
   cargaPorId,
   escribirEnHilo,
+  alcanzaParaComision,
+  comisionComprometida,
+  exigirComision,
   exigirSinCelular,
   hayHilo,
   leerHilo,
 } from './trato';
+import { CuerpoProblema, contarProblema } from './problemas';
 
 /**
  * C-CAMIONES-CLASIFICADOS (26 dic 2026, orden de Richard por Gerencia) — Venezuela, visible desde
@@ -80,8 +98,16 @@ camionesCliente.get('/camiones/ciudades', async (c) => {
     .all<{ id: string; nombre: string; pais: string }>();
   const abiertas: typeof results = [];
   for (const zona of results) if (await abiertoEn(db, zona.id, u?.id ?? null)) abiertas.push(zona);
+  const cuantos = await camionesPorCiudad(db, u?.id ?? null);
+  const idioma = idiomaDe(c);
   sinCache(c);
-  return c.json({ ciudades: abiertas });
+  return c.json({
+    ciudades: abiertas.map((zona) => ({
+      ...zona,
+      estado: estadoDeCiudad(zona, idioma).nombre,
+      camiones: cuantos.get(zona.id) ?? 0,
+    })),
+  });
 });
 
 camionesCliente.get('/camiones', async (c) => {
@@ -153,15 +179,10 @@ const CuerpoCarga = z
   .strict();
 
 const sigueVigente = (f: FilaCarga, cfg: ConfigCamiones, hoy: string) =>
-  cargaVigente(
-    { dia: f.dia, creadaMs: Date.parse(`${f.creado_en.replace(' ', 'T')}Z`) },
-    Date.now(),
-    hoy,
-    cfg,
-  );
+  cargaVigente({ dia: f.dia, creadaMs: aMs(f.creado_en) }, Date.now(), hoy, cfg);
 
-function cargaPublica(f: FilaCarga & { ciudad: string }, cfg: ConfigCamiones, hoy: string) {
-  const vigente = sigueVigente(f, cfg, hoy);
+function cargaPublica(f: FilaCarga & { ciudad: string; zonaHoraria: string }, cfg: ConfigCamiones) {
+  const vigente = sigueVigente(f, cfg, relojDe(f.zonaHoraria).hoy);
   const carga: CargaPublicada = {
     id: f.id,
     queLleva: f.que_lleva,
@@ -175,22 +196,82 @@ function cargaPublica(f: FilaCarga & { ciudad: string }, cfg: ConfigCamiones, ho
     avisados: f.avisados,
     pesoKg: f.peso_kg,
     creadaEn: f.creado_en,
+    zonaHoraria: f.zonaHoraria,
   };
   return carga;
 }
 
-camionesCliente.post('/camiones/cargas', async (c) => {
-  const u = exigir(c);
-  const db = base(c);
-  const d = await leerCuerpo(c, CuerpoCarga);
-  const zona = await zonaDe(db, d.zonaId);
-  if (!zona) throw new ErrorDatos('Elige la ciudad donde se recoge la carga.', 'zonaId', 422);
-  await exigirAbierto(db, zona.id, u.id);
-  const { hoy } = relojDe(zona.zonaHoraria);
-  if (!esDia(d.dia) || d.dia < hoy)
+type DatosCarga = z.infer<typeof CuerpoCarga>;
+
+/**
+ * Lo que tiene que cumplir una carga al publicarla y al cambiarla. La ciudad la decide el punto de
+ * recogida: si cae en otra ciudad nuestra, la carga es de esa (y ahí se cuenta el día y la comisión).
+ */
+async function revisarCarga(db: D1Database, cfg: ConfigCamiones, d: DatosCarga, yo: string) {
+  const enviada = await zonaDe(db, d.zonaId);
+  if (!enviada) throw new ErrorDatos('Elige la ciudad donde se recoge la carga.', 'zonaId', 422);
+  const recogida = puntoDe(d.recogerLat, d.recogerLng);
+  const entrega = puntoDe(d.entregarLat, d.entregarLng);
+  const ciudades = recogida || entrega ? await ciudadesComo(db, enviada) : [];
+  const otra = ciudadCorrecta(ciudades, enviada, recogida);
+  const zona = (otra && (await zonaDe(db, otra.id))) || enviada;
+  await exigirAbierto(db, zona.id, yo);
+  if (!esDia(d.dia) || d.dia < relojDe(zona.zonaHoraria).hoy)
     throw new ErrorDatos('Elige el día del viaje: hoy o más adelante.', 'dia', 422);
   exigirSinCelular({ queLleva: d.queLleva, recoger: d.recoger, entregar: d.entregar });
+  return {
+    zona,
+    ciudadCorregida: zona.id === enviada.id ? null : { zonaId: zona.id, nombre: zona.nombre },
+    va: {
+      recogida,
+      zonaEntregaId: d.zonaEntregaId || ciudadDeEntrega(ciudades, entrega, cfg)?.id || null,
+    },
+  };
+}
+
+/** A cuántos camiones les llegó y, si a ninguno, las ciudades más cercanas que sí tienen. */
+async function alcanceDe(
+  db: D1Database,
+  zona: Zona,
+  g: { avisados: number; recogida: Punto | null; pesoKg: number | null; sinCamiones: boolean },
+  yo: string,
+  idioma: Idioma,
+) {
+  return {
+    avisados: g.avisados,
+    sinCamiones: g.sinCamiones,
+    ciudadesCercanas: g.sinCamiones
+      ? await ciudadesCercanas(db, zona, g.recogida, g.pesoKg, yo, idioma)
+      : [],
+  };
+}
+
+/** Las cargas de esa persona que siguen abiertas de verdad (las vencidas no le gastan el cupo). */
+async function cargasAbiertas(db: D1Database, clienteId: string, cfg: ConfigCamiones) {
+  const { results } = await db
+    .prepare(
+      `SELECT g.*, z.zona_horaria AS zonaHoraria FROM camiones_cargas g JOIN zonas z ON z.id = g.zona_id
+        WHERE g.cliente_id = ? AND g.estado = 'abierta' AND g.creado_en > datetime('now', ?) LIMIT 100`,
+    )
+    .bind(clienteId, `-${cfg.diasAbierta} days`)
+    .all<FilaCarga & { zonaHoraria: string }>();
+  return results.filter((g) => sigueVigente(g, cfg, relojDe(g.zonaHoraria).hoy));
+}
+
+/**
+ * Publica una carga y avisa a los camiones. `repetidaDe` es la carga vencida o cerrada de la que sale:
+ * dos toques seguidos no la publican dos veces, devuelven la misma.
+ */
+async function publicarCarga(
+  env: Env,
+  db: D1Database,
+  u: { id: string; nombre: string },
+  d: DatosCarga,
+  idioma: Idioma,
+  repetidaDe: string | null = null,
+) {
   const cfg = await leerConfig(db);
+  const { zona, ciudadCorregida, va } = await revisarCarga(db, cfg, d, u.id);
   const hechas = await db
     .prepare(
       "SELECT COUNT(*) AS n FROM camiones_cargas WHERE cliente_id = ? AND creado_en > datetime('now', '-1 day')",
@@ -203,11 +284,17 @@ camionesCliente.post('/camiones/cargas', async (c) => {
       undefined,
       429,
     );
+  if ((await cargasAbiertas(db, u.id, cfg)).length >= cfg.cargasAbiertasPorCliente)
+    throw new ErrorDatos(
+      'Ya tienes varias cargas abiertas. Cierra una o contrata un camión para publicar otra.',
+      undefined,
+      429,
+    );
   let camionId: string | null = null;
   if (d.camionId) {
-    const r = await camionPorId(db, d.camionId, cfg, idiomaDe(c), u.id);
-    if (!r || r.camion.zonaId !== zona.id)
-      throw new ErrorDatos('Ese camión ya no está disponible.', 'camionId', 404);
+    // El camión puede ser de otra ciudad: el cliente lo escogió a él.
+    const r = await camionPorId(db, d.camionId, cfg, idioma, u.id);
+    if (!r) throw new ErrorDatos('Ese camión ya no está disponible.', 'camionId', 404);
     if (r.conductorId === u.id)
       throw new ErrorDatos('Ese camión es tuyo. Elige otro.', 'camionId', 422);
     if (
@@ -222,11 +309,13 @@ camionesCliente.post('/camiones/cargas', async (c) => {
     camionId = r.camion.id;
   }
   const id = nuevoId();
-  await db
+  const puesta = await db
     .prepare(
       `INSERT INTO camiones_cargas (id, cliente_id, zona_id, que_lleva, recoger, recoger_lat, recoger_lng,
-         entregar, entregar_lat, entregar_lng, zona_entrega_id, dia, camion_id, peso_kg)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         entregar, entregar_lat, entregar_lng, zona_entrega_id, dia, camion_id, peso_kg, repetida_de)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15
+        WHERE ?15 IS NULL OR NOT EXISTS (SELECT 1 FROM camiones_cargas x
+                WHERE x.repetida_de = ?15 AND x.dia = ?12 AND x.estado = 'abierta')`,
     )
     .bind(
       id,
@@ -234,32 +323,57 @@ camionesCliente.post('/camiones/cargas', async (c) => {
       zona.id,
       d.queLleva,
       d.recoger,
-      d.recogerLat ?? null,
-      d.recogerLng ?? null,
+      va.recogida?.lat ?? null,
+      va.recogida?.lng ?? null,
       d.entregar,
       d.entregarLat ?? null,
       d.entregarLng ?? null,
-      d.zonaEntregaId || null,
+      va.zonaEntregaId,
       d.dia,
       camionId,
       d.pesoKg ?? null,
+      repetidaDe,
     )
     .run();
-  // La carga ya quedó publicada: los avisos no la frenan.
-  const salio = await avisarCarga(c.env, db, cfg, zona, {
+  if (Number(puesta.meta.changes) === 0) return null;
+  // La carga ya quedó publicada: los avisos no la frenan (y si fallan, no se dice que no hay camiones).
+  const salio = await avisarCarga(env, db, cfg, zona, {
     id,
     clienteId: u.id,
+    cliente: primerNombre(u.nombre),
     queLleva: d.queLleva,
     recoger: d.recoger,
     entregar: d.entregar,
     dia: d.dia,
     pesoKg: d.pesoKg ?? null,
     camionId,
+    va,
   }).catch((e: unknown) => {
     console.error('camiones: avisar la carga', String(e));
-    return { avisados: 0, sms: 0 };
+    return null;
   });
-  return c.json({ id, avisados: salio.avisados }, 201);
+  return {
+    id,
+    ciudadCorregida,
+    ...(await alcanceDe(
+      db,
+      zona,
+      {
+        avisados: salio?.avisados ?? 0,
+        recogida: va.recogida,
+        pesoKg: d.pesoKg ?? null,
+        sinCamiones: salio?.avisados === 0 && !camionId,
+      },
+      u.id,
+      idioma,
+    )),
+  };
+}
+
+camionesCliente.post('/camiones/cargas', async (c) => {
+  const u = exigir(c);
+  const d = await leerCuerpo(c, CuerpoCarga);
+  return c.json(await publicarCarga(c.env, base(c), u, d, idiomaDe(c)), 201);
 });
 
 camionesCliente.get('/camiones/cargas/mias', async (c) => {
@@ -283,7 +397,7 @@ camionesCliente.get('/camiones/cargas/mias', async (c) => {
   sinCache(c);
   return c.json({
     cargas: results.map((f) => ({
-      ...cargaPublica(f, cfg, relojDe(f.zonaHoraria).hoy),
+      ...cargaPublica(f, cfg),
       respuestas: Number(f.respuestas),
       sinLeer: Number(f.sinLeer),
     })),
@@ -335,6 +449,8 @@ camionesCliente.get('/camiones/cargas/:id', async (c) => {
       conductorId: r.conductorId,
       conductor: camion.conductor,
       camion,
+      estrellas: camion.estrellas,
+      calificaciones: camion.calificaciones ?? 0,
       precio: r.precio,
       moneda: r.moneda,
       enviadaEn: r.enviadaEn,
@@ -351,18 +467,311 @@ camionesCliente.get('/camiones/cargas/:id', async (c) => {
     )
     .bind(g.id)
     .first<FilaAcuerdo>();
+  const carga = cargaPublica(
+    { ...g, ciudad: zona?.nombre ?? '', zonaHoraria: zona?.zonaHoraria ?? 'UTC' },
+    cfg,
+  );
+  const esperando = carga.estado === 'abierta' && !acuerdo;
+  const alcance = zona
+    ? await alcanceDe(
+        db,
+        zona,
+        {
+          avisados: g.avisados,
+          recogida: puntoDe(g.recoger_lat, g.recoger_lng),
+          pesoKg: g.peso_kg,
+          sinCamiones: esperando && !g.camion_id && g.avisados === 0 && !respuestas.length,
+        },
+        u.id,
+        idioma,
+      )
+    : { avisados: g.avisados, sinCamiones: false, ciudadesCercanas: [] };
   sinCache(c);
   return c.json({
-    carga: cargaPublica(
-      { ...g, ciudad: zona?.nombre ?? '' },
-      cfg,
-      relojDe(zona?.zonaHoraria ?? 'UTC').hoy,
-    ),
+    carga,
+    ...alcance,
     respuestas,
     avisado: avisado ? { conductorId: avisado.conductorId, camion: avisado.camion } : null,
-    acuerdo: acuerdo ? acuerdoPublico(acuerdo, idioma) : null,
+    // Le avisó a un camión y todavía no contesta: el nombre del camión, sin datos del conductor.
+    sinContestar:
+      esperando && avisado && !results.some((r) => r.conductorId === avisado.conductorId)
+        ? [avisado.camion.nombre]
+        : [],
+    acuerdo: acuerdo ? acuerdoPublico(acuerdo, idioma, 'cliente', cfg) : null,
   });
 });
+
+const yaNoEstaAbierta = (g: FilaCarga | null) =>
+  g?.estado === 'contratada'
+    ? new ErrorDatos('Esa carga ya tiene un camión contratado.', undefined, 409)
+    : g?.estado === 'cerrada'
+      ? new ErrorDatos('Esa carga ya no está abierta.', undefined, 409)
+      : new ErrorDatos('Esa carga ya venció. Publícala otra vez con el día nuevo.', undefined, 409);
+
+/** La carga de ese cliente con su ciudad, si sigue abierta y vigente. */
+async function cargaAbierta(db: D1Database, id: string, clienteId: string, cfg: ConfigCamiones) {
+  const g = await cargaDelCliente(db, id, clienteId);
+  const zona = await zonaDe(db, g.zona_id);
+  if (!zona || g.estado !== 'abierta' || !sigueVigente(g, cfg, relojDe(zona.zonaHoraria).hoy))
+    throw yaNoEstaAbierta(g);
+  return { g, zona };
+}
+
+/** Publicar otra vez una carga vencida o cerrada: los mismos datos con un día nuevo. */
+camionesCliente.post('/camiones/cargas/:id/repetir', async (c) => {
+  const u = exigir(c);
+  const db = base(c);
+  const idioma = idiomaDe(c);
+  const { dia } = await leerCuerpo(c, z.object({ dia: z.string().trim().max(10) }).strict());
+  const g = await cargaDelCliente(db, c.req.param('id'), u.id);
+  if (g.estado === 'contratada') throw yaNoEstaAbierta(g);
+  const cfg = await leerConfig(db);
+  const zona = await zonaDe(db, g.zona_id);
+  if (g.estado === 'abierta' && sigueVigente(g, cfg, relojDe(zona?.zonaHoraria ?? 'UTC').hoy))
+    throw new ErrorDatos('Esa carga sigue abierta. Puedes cambiarle el día.', undefined, 409);
+  const yaPuesta = () =>
+    db
+      .prepare(
+        "SELECT * FROM camiones_cargas WHERE repetida_de = ? AND dia = ? AND estado = 'abierta' LIMIT 1",
+      )
+      .bind(g.id, dia)
+      .first<FilaCarga>();
+  let misma = await yaPuesta();
+  if (!misma) {
+    // Si el camión al que le avisó ya no está o ya no puede con el peso, sale para todos.
+    const suCamion = g.camion_id ? await camionPorId(db, g.camion_id, cfg, idioma, u.id) : null;
+    const puede =
+      suCamion &&
+      (await camionDelConductor(
+        db,
+        suCamion.conductorId,
+        cfg,
+        idioma,
+        suCamion.camion.id,
+        g.peso_kg,
+      ));
+    const nueva = await publicarCarga(
+      c.env,
+      db,
+      u,
+      {
+        zonaId: g.zona_id,
+        queLleva: g.que_lleva,
+        recoger: g.recoger,
+        entregar: g.entregar,
+        dia,
+        recogerLat: g.recoger_lat ?? undefined,
+        recogerLng: g.recoger_lng ?? undefined,
+        entregarLat: g.entregar_lat ?? undefined,
+        entregarLng: g.entregar_lng ?? undefined,
+        zonaEntregaId: g.zona_entrega_id ?? undefined,
+        pesoKg: g.peso_kg ?? undefined,
+        camionId: puede ? puede.id : undefined,
+      },
+      idioma,
+      g.id,
+    );
+    if (nueva) return c.json(nueva, 201);
+    misma = await yaPuesta();
+  }
+  if (!misma) throw new ErrorDatos('No encontramos esa carga.', undefined, 404);
+  return c.json({
+    id: misma.id,
+    ciudadCorregida: null,
+    ...(await alcanceDe(
+      db,
+      (await zonaDe(db, misma.zona_id)) as Zona,
+      {
+        avisados: misma.avisados,
+        recogida: puntoDe(misma.recoger_lat, misma.recoger_lng),
+        pesoKg: misma.peso_kg,
+        sinCamiones: misma.avisados === 0 && !misma.camion_id,
+      },
+      u.id,
+      idioma,
+    )),
+  });
+});
+
+/** Lo que necesita `avisarCarga` de una carga que ya está guardada. */
+const paraAvisar = (g: FilaCarga, cliente: string) => ({
+  id: g.id,
+  clienteId: g.cliente_id,
+  cliente: primerNombre(cliente),
+  queLleva: g.que_lleva,
+  recoger: g.recoger,
+  entregar: g.entregar,
+  dia: g.dia,
+  pesoKg: g.peso_kg,
+  camionId: g.camion_id,
+  va: { recogida: puntoDe(g.recoger_lat, g.recoger_lng), zonaEntregaId: g.zona_entrega_id },
+});
+
+/** Vuelve a mirar a quién le sirve una carga que cambió, y dice a cuántos les llegó en total. */
+async function avisarCambiada(
+  env: Env,
+  db: D1Database,
+  cfg: ConfigCamiones,
+  zona: Zona,
+  id: string,
+  u: { id: string; nombre: string },
+  idioma: Idioma,
+) {
+  const g = (await cargaPorId(db, id)) as FilaCarga;
+  const salio = await avisarCarga(env, db, cfg, zona, paraAvisar(g, u.nombre)).catch(
+    (e: unknown) => {
+      console.error('camiones: avisar la carga', String(e));
+      return null;
+    },
+  );
+  const avisados = g.avisados + (salio?.avisados ?? 0);
+  return alcanceDe(
+    db,
+    zona,
+    {
+      avisados,
+      recogida: puntoDe(g.recoger_lat, g.recoger_lng),
+      pesoKg: g.peso_kg,
+      sinCamiones: salio !== null && avisados === 0 && !g.camion_id,
+    },
+    u.id,
+    idioma,
+  );
+}
+
+/** Abrir a todos la carga que iba para un solo camión: su conversación con él no se pierde. */
+camionesCliente.post('/camiones/cargas/:id/abrir', async (c) => {
+  const u = exigir(c);
+  const db = base(c);
+  const cfg = await leerConfig(db);
+  const { g, zona } = await cargaAbierta(db, c.req.param('id'), u.id, cfg);
+  await exigirAbierto(db, zona.id, u.id);
+  const r = await db
+    .prepare(
+      `UPDATE camiones_cargas SET camion_id = NULL, actualizado_en = datetime('now')
+        WHERE id = ? AND estado = 'abierta' AND camion_id IS NOT NULL`,
+    )
+    .bind(g.id)
+    .run();
+  if (Number(r.meta.changes) === 0 && g.camion_id)
+    throw yaNoEstaAbierta(await cargaPorId(db, g.id));
+  return c.json({
+    id: g.id,
+    ...(await avisarCambiada(c.env, db, cfg, zona, g.id, u, idiomaDe(c))),
+  });
+});
+
+/**
+ * Cambiar una carga abierta. Los que ya contestaron se enteran y pueden volver a poner su precio; las
+ * tarjetas de acuerdo que llevaban los datos viejos dejan de valer; y se avisa a los camiones a los que
+ * ahora les sirve. Guardar sin cambiar nada no molesta a nadie.
+ */
+camionesCliente.put('/camiones/cargas/:id', async (c) => {
+  const u = exigir(c);
+  const db = base(c);
+  const idioma = idiomaDe(c);
+  const d = await leerCuerpo(c, CuerpoCarga.omit({ camionId: true }));
+  const cfg = await leerConfig(db);
+  const { g } = await cargaAbierta(db, c.req.param('id'), u.id, cfg);
+  const { zona, ciudadCorregida, va } = await revisarCarga(db, cfg, d, u.id);
+  if (g.camion_id && d.pesoKg) {
+    const suyo = await camionPorId(db, g.camion_id, cfg, idioma, u.id);
+    if (
+      suyo &&
+      !(await camionDelConductor(db, suyo.conductorId, cfg, idioma, g.camion_id, d.pesoKg))
+    )
+      throw new ErrorDatos(
+        'Ese camión no puede con ese peso. Elige uno más grande o publica tu carga para todos.',
+        'pesoKg',
+        422,
+      );
+  }
+  const antes = [
+    [g.zona_id, zona.id],
+    [g.que_lleva, d.queLleva],
+    [g.recoger, d.recoger],
+    [g.recoger_lat, va.recogida?.lat ?? null],
+    [g.recoger_lng, va.recogida?.lng ?? null],
+    [g.entregar, d.entregar],
+    [g.entregar_lat, d.entregarLat ?? null],
+    [g.entregar_lng, d.entregarLng ?? null],
+    [g.dia, d.dia],
+    [g.peso_kg, d.pesoKg ?? null],
+  ];
+  if (antes.some(([a, b]) => a !== b)) {
+    const [r] = await db.batch([
+      db
+        .prepare(
+          `UPDATE camiones_cargas SET zona_id = ?, que_lleva = ?, recoger = ?, recoger_lat = ?, recoger_lng = ?,
+                  entregar = ?, entregar_lat = ?, entregar_lng = ?, zona_entrega_id = ?, dia = ?, peso_kg = ?,
+                  actualizado_en = datetime('now')
+            WHERE id = ? AND estado = 'abierta'`,
+        )
+        .bind(
+          zona.id,
+          d.queLleva,
+          d.recoger,
+          va.recogida?.lat ?? null,
+          va.recogida?.lng ?? null,
+          d.entregar,
+          d.entregarLat ?? null,
+          d.entregarLng ?? null,
+          va.zonaEntregaId,
+          d.dia,
+          d.pesoKg ?? null,
+          g.id,
+        ),
+      db
+        .prepare(
+          `UPDATE camiones_acuerdos SET estado = 'retirado', actualizado_en = datetime('now')
+            WHERE carga_id = ? AND estado IN ('propuesto', 'cambio_pedido')`,
+        )
+        .bind(g.id),
+      // Con otra carga delante, cambiar el precio no le gasta sus veces. En otra moneda, su precio no vale.
+      db
+        .prepare(
+          `UPDATE camiones_respuestas SET cambios = 0,
+                  estado = CASE WHEN estado = 'enviada' AND moneda != ?2 THEN 'retirada' ELSE estado END
+            WHERE carga_id = ?1`,
+        )
+        .bind(g.id, zona.moneda),
+    ]);
+    if (Number(r?.meta.changes ?? 0) === 0) throw yaNoEstaAbierta(await cargaPorId(db, g.id));
+    for (const conductorId of await queContestaron(db, g.id, u.id))
+      await avisarA(
+        c.env,
+        db,
+        { id: conductorId, app: 'repartidor' },
+        {
+          titulo: `${primerNombre(u.nombre)} cambió su carga`,
+          cuerpo: 'Ábrela, mira lo que cambió y revisa tu precio.',
+        },
+        {
+          titulo: `${primerNombre(u.nombre)} changed their load`,
+          cuerpo: 'Open it, see what changed and check your price.',
+        },
+        { tipo: 'camiones_cambio', cargaId: g.id },
+      );
+  }
+  return c.json({
+    id: g.id,
+    ciudadCorregida,
+    ...(await avisarCambiada(c.env, db, cfg, zona, g.id, u, idioma)),
+  });
+});
+
+/** Los conductores con un precio puesto en esa carga (sin los de un bloqueo ni el que se indica). */
+async function queContestaron(db: D1Database, cargaId: string, clienteId: string, menos = '') {
+  const { results } = await db
+    .prepare(
+      `SELECT r.conductor_id AS id FROM camiones_respuestas r
+        WHERE r.carga_id = ?1 AND r.estado = 'enviada' AND r.conductor_id != ?3
+          AND ${sqlSinBloqueo('r.conductor_id', '?2')} LIMIT 120`,
+    )
+    .bind(cargaId, clienteId, menos)
+    .all<{ id: string }>();
+  return results.map((r) => r.id);
+}
 
 /** Cerrar la carga: ya no la ven los camiones. Las respuestas que llegaron se conservan. */
 camionesCliente.post('/camiones/cargas/:id/cerrar', async (c) => {
@@ -394,8 +803,9 @@ camionesCliente.get('/camiones/cargas/:id/chat/:conductor', async (c) => {
   const db = base(c);
   const conductorId = c.req.param('conductor');
   const g = await hiloDelCliente(db, c.req.param('id'), conductorId, u.id);
-  const [mensajes, acuerdo, bloqueaste] = await Promise.all([
+  const [mensajes, cfg, acuerdo, bloqueaste] = await Promise.all([
     leerHilo(db, g, conductorId, 'cliente'),
+    leerConfig(db),
     acuerdoDelHilo(db, g.id, conductorId),
     // Quien bloqueó lo ve en su chat; el bloqueado nunca se entera.
     bloqueo(db, u.id, conductorId),
@@ -404,7 +814,7 @@ camionesCliente.get('/camiones/cargas/:id/chat/:conductor', async (c) => {
   return c.json({
     bloqueaste,
     mensajes,
-    acuerdo: acuerdo ? acuerdoPublico(acuerdo, idiomaDe(c)) : null,
+    acuerdo: acuerdo ? acuerdoPublico(acuerdo, idiomaDe(c), 'cliente', cfg) : null,
   });
 });
 
@@ -463,6 +873,58 @@ async function exigirPropuestaSinBloqueo(db: D1Database, a: FilaAcuerdo) {
     );
 }
 
+/** Desde que propuso, al conductor o a su camión se le pudo caer la aprobación: así no se contrata. */
+async function exigirQuePuedaTrabajar(db: D1Database, a: FilaAcuerdo) {
+  const f = await db
+    .prepare(
+      `SELECT 1 FROM vehiculos v JOIN usuarios u ON u.id = v.conductor_id AND u.activo = 1
+         JOIN kyc k ON k.usuario_id = u.id AND k.estado = 'aprobado'
+        WHERE v.id = ? AND v.conductor_id = ? AND v.estado = 'aprobado'`,
+    )
+    .bind(a.vehiculo_id, a.conductor_id)
+    .first();
+  if (!f)
+    throw new ErrorDatos(
+      'Ese conductor o su camión ya no está disponible. Elige otro camión.',
+      undefined,
+      409,
+    );
+}
+
+/**
+ * El saldo del conductor tiene que cubrir la comisión de todos sus fletes contratados y la de este (pudo
+ * firmar otro mientras el cliente lo pensaba). Al cliente no se le habla de comisiones; al conductor le
+ * llega cuánto le falta.
+ */
+async function exigirSaldoDelConductor(env: Env, db: D1Database, a: FilaAcuerdo) {
+  const quien = { conductorId: a.conductor_id, pais: a.pais, moneda: a.moneda };
+  const comision = await exigirComision(env, db, { ...quien, zonaId: a.zona_id, precio: a.precio });
+  const saldo = await alcanzaParaComision(db, {
+    ...quien,
+    monto: comision + (await comisionComprometida(db, quien)),
+  });
+  if (comision === 0 || saldo.alcanza) return;
+  await avisarA(
+    env,
+    db,
+    { id: a.conductor_id, app: 'repartidor' },
+    {
+      titulo: 'El cliente quiere aceptar tu acuerdo',
+      cuerpo: `Te faltan ${formatearMonto(saldo.falta, a.moneda, 'es')} de saldo para la comisión de tus fletes. Recarga y avísale por el chat.`,
+    },
+    {
+      titulo: 'The customer wants to accept your deal',
+      cuerpo: `You need ${formatearMonto(saldo.falta, a.moneda, 'en')} more in your balance for the commission on your hauls. Top up and let them know in the chat.`,
+    },
+    { tipo: 'camiones_saldo', cargaId: a.carga_id, acuerdoId: a.id },
+  );
+  throw new ErrorDatos(
+    'El conductor todavía no puede confirmar este acuerdo. Ya le avisamos.',
+    undefined,
+    409,
+  );
+}
+
 /**
  * El cliente acepta la tarjeta: desde aquí queda contratado y corre la franja. Un solo acuerdo por
  * carga (lo garantiza la base): dos toques a la vez no contratan dos camiones.
@@ -471,7 +933,8 @@ camionesCliente.post('/camiones/acuerdos/:id/aceptar', async (c) => {
   const u = exigir(c);
   const db = base(c);
   const a = await acuerdoDelCliente(db, c.req.param('id'), u.id);
-  if (a.estado === 'aceptado') return c.json({ acuerdo: acuerdoPublico(a, idiomaDe(c)) });
+  if (a.estado === 'aceptado')
+    return c.json({ acuerdo: acuerdoPublico(a, idiomaDe(c), 'cliente', await leerConfig(db)) });
   if (a.estado !== 'propuesto')
     throw new ErrorDatos(
       'Ese acuerdo ya no está vigente. Pídele uno nuevo al conductor.',
@@ -500,6 +963,8 @@ camionesCliente.post('/camiones/acuerdos/:id/aceptar', async (c) => {
       undefined,
       409,
     );
+  await exigirQuePuedaTrabajar(db, a);
+  await exigirSaldoDelConductor(c.env, db, a);
   let aceptado = false;
   try {
     const r = await db
@@ -544,8 +1009,24 @@ camionesCliente.post('/camiones/acuerdos/:id/aceptar', async (c) => {
     },
     { tipo: 'camiones_acuerdo', cargaId: a.carga_id, acuerdoId: a.id },
   );
+  // Quien ya había puesto su precio se entera; quien solo tenía el aviso lo ve en su lista de Driver.
+  for (const conductorId of await queContestaron(db, a.carga_id, u.id, a.conductor_id))
+    await avisarA(
+      c.env,
+      db,
+      { id: conductorId, app: 'repartidor' },
+      {
+        titulo: 'El cliente ya escogió otro camión',
+        cuerpo: `${a.recoger} a ${a.entregar}. Gracias por mandar tu precio.`,
+      },
+      {
+        titulo: 'The customer chose another truck',
+        cuerpo: `${a.recoger} to ${a.entregar}. Thanks for sending your price.`,
+      },
+      { tipo: 'camiones_tomada', cargaId: a.carga_id },
+    );
   const nuevo = await acuerdoPorId(db, a.id);
-  return c.json({ acuerdo: nuevo ? acuerdoPublico(nuevo, idiomaDe(c)) : null });
+  return c.json({ acuerdo: nuevo ? acuerdoPublico(nuevo, idiomaDe(c), 'cliente', cfg) : null });
 });
 
 const CuerpoCambio = z
@@ -599,6 +1080,12 @@ camionesCliente.post('/camiones/acuerdos/:id/pedir-cambio', async (c) => {
 function noSeCancela(a: FilaAcuerdo | null) {
   if (a?.paso === 'entregado' || a?.paso === 'pagado')
     return new ErrorDatos('Ese flete ya se entregó.', undefined, 409);
+  if (a?.en_disputa && a.estado === 'aceptado')
+    return new ErrorDatos(
+      'El equipo de Divoox está revisando este flete. No se puede cancelar hasta que termine.',
+      undefined,
+      409,
+    );
   if (a?.estado === 'aceptado' && a.paso !== 'contratado')
     return new ErrorDatos(
       'La carga ya se recogió. Escríbenos por el chat de soporte y lo resolvemos contigo.',
@@ -610,7 +1097,7 @@ function noSeCancela(a: FilaAcuerdo | null) {
 
 const SQL_CANCELABLE = {
   personas:
-    "(estado IN ('propuesto', 'cambio_pedido') OR (estado = 'aceptado' AND paso = 'contratado'))",
+    "(estado IN ('propuesto', 'cambio_pedido') OR (estado = 'aceptado' AND paso = 'contratado' AND en_disputa = 0))",
   equipo:
     "(estado IN ('propuesto', 'cambio_pedido') OR (estado = 'aceptado' AND paso NOT IN ('entregado', 'pagado')))",
 };
@@ -653,6 +1140,39 @@ export async function cancelarAcuerdo(
   return true;
 }
 
+/**
+ * Después de cancelar un flete. Si la carga volvió a quedar abierta y su día no pasó, se avisa otra vez a
+ * los camiones a quienes les sirve: una sola vez en la vida de esa carga. Si ya venció, el cliente lo
+ * sabe por el mismo aviso de la cancelación (la pasada no se lo repite). Dice si sigue publicada.
+ */
+export async function trasCancelar(env: Env, db: D1Database, a: FilaAcuerdo): Promise<boolean> {
+  const g = await cargaPorId(db, a.carga_id);
+  const zona = g ? await zonaDe(db, g.zona_id) : null;
+  if (!g || !zona || g.estado !== 'abierta') return false;
+  const cfg = await leerConfig(db);
+  const marcar = async (columna: 'vencida_avisada_en' | 'reavisada_en') =>
+    Number(
+      (
+        await db
+          .prepare(
+            `UPDATE camiones_cargas SET ${columna} = datetime('now')
+              WHERE id = ? AND ${columna} IS NULL AND estado = 'abierta'`,
+          )
+          .bind(g.id)
+          .run()
+      ).meta.changes,
+    ) > 0;
+  if (!sigueVigente(g, cfg, relojDe(zona.zonaHoraria).hoy)) {
+    await marcar('vencida_avisada_en');
+    return false;
+  }
+  if (a.paso && (await marcar('reavisada_en')))
+    await avisarCarga(env, db, cfg, zona, paraAvisar(g, a.cliente ?? ''), {
+      menos: a.conductor_id,
+    }).catch((e: unknown) => console.error('camiones: volver a avisar la carga', String(e)));
+  return true;
+}
+
 const CuerpoMotivo = z.object({ motivo: z.string().trim().max(200).default('') }).strict();
 
 /** El motivo es opcional: cancelar sin escribir nada también vale. */
@@ -668,6 +1188,7 @@ camionesCliente.post('/camiones/acuerdos/:id/cancelar', async (c) => {
   const motivo = await leerMotivo(c);
   const a = await acuerdoDelCliente(db, c.req.param('id'), u.id);
   if (!(await cancelarAcuerdo(db, a, 'cliente', motivo))) return c.json({ ok: true });
+  await trasCancelar(c.env, db, a);
   await avisarA(
     c.env,
     db,
@@ -714,7 +1235,26 @@ camionesCliente.post('/camiones/acuerdos/:id/pague', async (c) => {
       { tipo: 'camiones_acuerdo', cargaId: a.carga_id, acuerdoId: a.id },
     );
   }
-  return c.json({ ok: true });
+  const nuevo = (await acuerdoPorId(db, a.id)) ?? a;
+  return c.json({
+    ok: true,
+    acuerdo: acuerdoPublico(nuevo, idiomaDe(c), 'cliente', await leerConfig(db)),
+  });
+});
+
+/** «Tengo un problema con este flete»: le llega al equipo y lo ven los dos. No cambia el paso. */
+camionesCliente.post('/camiones/acuerdos/:id/problema', limiteIntentos(10, 60_000), async (c) => {
+  const u = exigir(c);
+  const db = base(c);
+  const idioma = idiomaDe(c);
+  const { texto } = await leerCuerpo(c, CuerpoProblema);
+  const a = await acuerdoDelCliente(db, c.req.param('id'), u.id);
+  const abierto = await contarProblema(c.env, db, u, a, 'cliente', texto, idioma);
+  const nuevo = (await acuerdoPorId(db, a.id)) ?? a;
+  return c.json(
+    { acuerdo: acuerdoPublico(nuevo, idioma, 'cliente', await leerConfig(db)) },
+    abierto ? 201 : 200,
+  );
 });
 
 const CuerpoCalificar = z
@@ -775,10 +1315,11 @@ camionesCliente.get('/camiones/contratos/vivo', async (c) => {
   const u = exigir(c);
   const db = base(c);
   const idioma = idiomaDe(c);
+  const cfg = await leerConfig(db);
   const { results } = await db
     .prepare(
       `${SQL_ACUERDO} WHERE a.cliente_id = ? AND a.estado = 'aceptado'
-         AND (a.paso != 'pagado' OR (a.pagado_en > datetime('now', '-7 days')
+         AND (${SQL_FLETE_VIVO} OR (a.pagado_en > datetime('now', '-7 days')
            AND NOT EXISTS (SELECT 1 FROM camiones_calificaciones q WHERE q.acuerdo_id = a.id AND q.de = 'cliente')))
        ORDER BY a.aceptado_en DESC LIMIT 5`,
     )
@@ -788,16 +1329,11 @@ camionesCliente.get('/camiones/contratos/vivo', async (c) => {
   for (const a of results) {
     const entregado = a.paso === 'entregado' || a.paso === 'pagado';
     contratos.push({
-      ...acuerdoPublico(a, idioma),
+      ...acuerdoPublico(a, idioma, 'cliente', cfg),
       conductorId: a.conductor_id,
       // Los datos de pago aparecen al entregar; antes no hay nada que pagar por aquí.
       pagoMovil: entregado ? await pagoMovilDe(db, a.conductor_id) : null,
-      calificado: Boolean(
-        await db
-          .prepare("SELECT 1 FROM camiones_calificaciones WHERE acuerdo_id = ? AND de = 'cliente'")
-          .bind(a.id)
-          .first(),
-      ),
+      calificado: a.estrellas_cliente != null,
     });
   }
   sinCache(c);

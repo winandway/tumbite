@@ -4,6 +4,7 @@ import type { Env } from './env';
 import { PREFIJO_CAPTURA as PREFIJO_CAPTURA_RECARGA } from './recargasPagoMovil';
 import { borrarCarpeta } from './archivosPorBorrar';
 import { borrarPuertasDeUsuario } from './rutas/fotoPuerta';
+import { SQL_FLETE_VIVO } from './camiones/comun';
 import { ErrorDatos } from './validar';
 import { PERSONAS_DE_CUENTA } from './casosSoporte/codigos';
 import { capturasDeCamila, sentenciasBorrarDeCamila } from './camila/memoria';
@@ -74,6 +75,20 @@ export async function borrarCuenta(
   if (viajeActivo)
     throw new ErrorDatos(
       'Tienes un viaje o un envío en curso. Espera a que termine para borrar tu cuenta.',
+      undefined,
+      409,
+    );
+  // C-CAMIONES-CLASIFICADOS (26 dic 2026): tampoco con un flete de camión contratado sin terminar, como
+  // cliente o como conductor, ni con uno que el equipo está revisando: el otro se quedaría solo.
+  const fleteVivo = await db
+    .prepare(
+      `SELECT 1 FROM camiones_acuerdos a WHERE (a.cliente_id = ?1 OR a.conductor_id = ?1) AND ${SQL_FLETE_VIVO} LIMIT 1`,
+    )
+    .bind(u.id)
+    .first();
+  if (fleteVivo)
+    throw new ErrorDatos(
+      'Tienes un flete de camión en curso. Termínalo o cancélalo antes de borrar tu cuenta.',
       undefined,
       409,
     );
@@ -423,6 +438,13 @@ export async function borrarCuenta(
       .bind(u.id),
     db.prepare('DELETE FROM camiones_avisos WHERE cliente_id = ?1 OR conductor_id = ?1').bind(u.id),
     db.prepare('DELETE FROM camiones_calificaciones WHERE para_id = ?1').bind(u.id),
+    db
+      .prepare(
+        `UPDATE camiones_problemas SET texto = '' WHERE id IN (SELECT p.id FROM camiones_acuerdos a
+           JOIN camiones_problemas p ON p.acuerdo_id = a.id
+          WHERE (a.cliente_id = ?1 AND p.de = 'cliente') OR (a.conductor_id = ?1 AND p.de = 'conductor'))`,
+      )
+      .bind(u.id),
     db.prepare("UPDATE camiones_calificaciones SET comentario = '' WHERE autor_id = ?1").bind(u.id),
     db
       .prepare(

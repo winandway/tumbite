@@ -4678,6 +4678,18 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       await canarioBonoPendiente(db, env);
     },
   },
+  // C-CAMIONES-CLASIFICADOS: «¿Llegó tu camión?» y la carga que venció sin contratar. Un aviso por caso,
+  // una sola vez. Sin nada que avisar, dos lecturas por índice y ninguna escritura.
+  {
+    nombre: 'camiones',
+    critica: false,
+    cada: 'hora',
+    minuto: 25, // C-RELOJ-ESCALONADO
+    escriturasEsperadas: 200,
+    correr: async (env, db) => {
+      await (await import('../camiones/pasada')).pasadaCamiones(env, db);
+    },
+  },
   // C-ROBOT-IDENTIDAD: el robot aprueba lo que está en verde (apagado: solo lee su interruptor).
   {
     nombre: 'robot_identidad',

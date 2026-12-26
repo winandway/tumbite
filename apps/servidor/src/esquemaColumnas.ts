@@ -6022,6 +6022,9 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "camion_id",
     "avisados",
     "peso_kg",
+    "vencida_avisada_en",
+    "reavisada_en",
+    "repetida_de",
     "creado_en",
     "actualizado_en"
   ],
@@ -6032,6 +6035,7 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "precio",
     "moneda",
     "estado",
+    "cambios",
     "creado_en",
     "actualizado_en"
   ],
@@ -6080,6 +6084,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "cancelado_por",
     "cancelado_motivo",
     "cancelado_en",
+    "atraso_avisado_en",
+    "en_disputa",
     "creado_en",
     "actualizado_en"
   ],
@@ -6100,5 +6106,14 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "estrellas",
     "comentario",
     "creado_en"
+  ],
+  "camiones_problemas": [
+    "id",
+    "acuerdo_id",
+    "de",
+    "texto",
+    "ticket_id",
+    "creado_en",
+    "resuelto_en"
   ]
 };

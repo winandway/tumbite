@@ -61,6 +61,18 @@ export interface ConfigCamiones {
   silencioHasta: number;
   /** Cargas que un cliente puede publicar en un día. */
   cargasPorClienteDia: number;
+  /** Cargas abiertas a la vez que puede tener un cliente. */
+  cargasAbiertasPorCliente: number;
+  /** Veces que un conductor puede cambiar su precio en una misma carga. */
+  cambiosDePrecio: number;
+  /**
+   * Kilómetros en línea recta alrededor de la recogida para avisar a camiones de otra ciudad. Es de
+   * Venezuela, el único país del servicio. Los 100 de arranque son un punto de partida SIN FUENTE: no
+   * sale de un estudio; se ajusta con los fletes reales.
+   */
+  radioCercaKm: number;
+  /** Interruptor: avisar también a los camiones con base en la ciudad de destino (les sirve de regreso). */
+  avisarDestino: boolean;
   /** Interruptor de Richard: tapar el celular escrito antes del acuerdo (apagado = solo se avisa). */
   taparCelular: boolean;
   /** Días tras los que una calificación se publica aunque el otro no haya calificado. */
@@ -78,6 +90,10 @@ export const CONFIG_CAMIONES_FABRICA: ConfigCamiones = {
   silencioDesde: 21,
   silencioHasta: 7,
   cargasPorClienteDia: 5,
+  cargasAbiertasPorCliente: 5,
+  cambiosDePrecio: 3,
+  radioCercaKm: 100,
+  avisarDestino: true,
   taparCelular: false,
   calificacionDiasCiega: 14,
   bannerInicio: true,
@@ -91,10 +107,14 @@ const ENTEROS: ReadonlyArray<[keyof ConfigCamiones, number, number]> = [
   ['silencioDesde', 0, 23],
   ['silencioHasta', 0, 23],
   ['cargasPorClienteDia', 1, 50],
+  ['cargasAbiertasPorCliente', 1, 50],
+  ['cambiosDePrecio', 0, 20],
+  ['radioCercaKm', 0, 500],
   ['calificacionDiasCiega', 1, 60],
 ];
 const INTERRUPTORES: ReadonlyArray<keyof ConfigCamiones> = [
   'smsActivo',
+  'avisarDestino',
   'taparCelular',
   'bannerInicio',
 ];
@@ -204,6 +224,19 @@ export function esDia(texto: string): boolean {
   return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === texto;
 }
 
+/** El día para leerlo una persona: «lunes 28 de diciembre» · «Monday, December 28». */
+export function diaLegible(dia: string, idioma: 'es' | 'en'): string {
+  if (!esDia(dia)) return dia;
+  return new Intl.DateTimeFormat(idioma === 'en' ? 'en-US' : 'es', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  })
+    .format(new Date(`${dia}T12:00:00Z`))
+    .replace(/, (?=\d)/, ' ');
+}
+
 /** Días completos que faltan desde `hoy` (AAAA-MM-DD) hasta `dia`. Negativo si ya pasó. */
 export function diasParaElViaje(dia: string, hoy: string): number {
   return Math.round((Date.parse(`${dia}T00:00:00Z`) - Date.parse(`${hoy}T00:00:00Z`)) / DIA_MS);
@@ -256,7 +289,26 @@ export interface CamionPublico {
   /** Conductor, documentos y vehículo aprobados por Divoox. */
   verificado: boolean;
   estrellas: number | null;
+  /** De cuántas calificaciones ya publicadas sale ese promedio. */
+  calificaciones?: number;
   viajes: number;
+}
+
+/** Una ciudad con camiones, para ofrecerla cuando a la carga no le contesta ninguno. */
+export interface CiudadConCamiones {
+  zonaId: string;
+  nombre: string;
+  estado: string;
+  camiones: number;
+}
+
+/** Una carga que se le avisó a un camión y que ya no está abierta. */
+export interface CargaPerdida {
+  id: string;
+  recoger: string;
+  entregar: string;
+  motivo: 'tomada' | 'vencida';
+  cuando: string;
 }
 
 export interface CargaPublicada {
@@ -274,12 +326,17 @@ export interface CargaPublicada {
   /** Peso aproximado en kilos (null = el cliente no lo dijo). */
   pesoKg?: number | null;
   creadaEn: string;
+  /** El `dia` se cuenta en la hora de la ciudad de recogida (p. ej. «America/Caracas»). */
+  zonaHoraria?: string;
 }
 
 export interface RespuestaDeCamion {
   conductorId: string;
   conductor: string;
   camion: CamionPublico;
+  /** Promedio del conductor (null = sin calificaciones publicadas) y de cuántas sale. */
+  estrellas?: number | null;
+  calificaciones?: number;
   precio: number;
   moneda: string;
   enviadaEn: string;
@@ -312,11 +369,35 @@ export interface AcuerdoDeCamion {
   pasos: Partial<Record<PasoCamion, string>>;
   /** El cliente tocó «Ya pagué» y falta que el conductor confirme. */
   pagoAvisado: boolean;
+  /** El cliente ya dijo que pagó (sigue en verdadero cuando el conductor lo confirma). */
+  clienteDicePagado?: boolean;
   fotoRecogida: string;
   conductor: string;
   cliente: string;
   camion: string;
+  /** La foto del aviso del camión contratado; vacío = se pinta el dibujo de su tipo. */
+  fotoCamion?: string;
+  pesoKg?: number | null;
+  /** Lo que calificó quien mira, y lo que le pusieron (null mientras no se publica: es a ciegas). */
+  miCalificacion?: number | null;
+  calificacionRecibida?: number | null;
+  /** El problema abierto que contó uno de los dos. No cambia el paso del flete. */
+  problema?: ProblemaDeFlete | null;
+  /** El equipo de Divoox lo está revisando: nadie más lo cancela mientras tanto. */
+  enDisputa?: boolean;
 }
+
+export interface ProblemaDeFlete {
+  texto: string;
+  de: 'cliente' | 'conductor';
+  creadoEn: string;
+}
+
+/** La única frase sobre cómo se paga un flete (orden de Gerencia, 26 dic 2026): no promete otra vía. */
+export const FRASE_PAGO = {
+  es: 'El pago se hace en Venezuela, por pago móvil, directo al conductor.',
+  en: 'Payment is made in Venezuela, by pago móvil, directly to the driver.',
+} as const;
 
 /** El aviso amarillo, igual para los dos. Sin botón ni casilla: no bloquea. */
 export const AVISO_CELULAR = {
@@ -354,3 +435,4 @@ export const MARCA_VERIFICADO = {
 export const LARGO_QUE_LLEVA = 200;
 export const LARGO_LUGAR = 160;
 export const LARGO_MENSAJE = 300;
+export const LARGO_PROBLEMA = 600;

@@ -11,6 +11,8 @@
 
 ## La fila
 
+- [ ] [para: revisor-calidad] Servidor de Camiones por la simulación (C-CAMIONES-CLASIFICADOS, Venezuela, visible desde cualquier país): mirar `apps/servidor/src/camiones/` (`anillos.ts`, `problemas.ts`, `pasada.ts`, `trato.ts`), la tarea `camiones` del reloj, `borrarCuenta.ts` y `simulacion.test.ts`. Motivo: mueve la comisión y los avisos.
+- [ ] [para: desarrollador] Conectar en la app del cliente y en Driver los datos nuevos del servidor de Camiones (Venezuela, visible desde cualquier país): caso por caso en `docs/SIMULACION-CAMIONES.md`, líneas «Servidor».
 - [ ] [para: revisor-calidad] C-CAMIONES-DISENO-APROBADO (Venezuela, visible desde cualquier país): revisar las pantallas de Camiones del cliente y de Driver contra `docs/disenos/camiones-demo/referencia.json`, el peso opcional y las pruebas; después, mirarlas en capturas, porque nadie las ha visto en un teléfono.
 - [ ] [para: revisor-calidad] Moderación del chat de Camiones (C-CAMIONES-CLASIFICADOS, Venezuela, visible desde cualquier país): reportar, bloquear y bandeja. Mirar `rutas/moderacion.ts`, `esquemaModeracion.ts`, el grupo «reportar y bloquear en el chat de Camiones» y, cuando estén conectadas, las dos pantallas de chat (`packages/movil/src/chatCamionesModeracion.test.ts`).
 - [ ] [para: revisor-calidad] Segunda vuelta del servidor de Camiones (C-CAMIONES-CLASIFICADOS, Venezuela): los diez puntos devueltos y el punto 11 (publicar sin mensajes de texto, correo a cada camión y `pesoKg`). Mirar `apps/servidor/src/camiones/` y sus casos «i» a «p».

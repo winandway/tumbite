@@ -6,7 +6,9 @@ import {
   type EstadoAcuerdo,
   PAISES_CAMIONES,
   type PasoCamion,
+  type ProblemaDeFlete,
   SERVICIO_CAMIONES,
+  calificacionPublicada,
   capacidadDeCamion,
   capacidadKgDeCamion,
   configCamiones,
@@ -49,12 +51,14 @@ export type Zona = {
   pais: string;
   moneda: string;
   zonaHoraria: string;
+  lat: number;
+  lng: number;
 };
 
 export async function zonaDe(db: D1Database, id: string): Promise<Zona | null> {
   return db
     .prepare(
-      'SELECT id, nombre, pais, moneda, zona_horaria AS zonaHoraria FROM zonas WHERE id = ? AND activa = 1',
+      'SELECT id, nombre, pais, moneda, zona_horaria AS zonaHoraria, lat, lng FROM zonas WHERE id = ? AND activa = 1',
     )
     .bind(id)
     .first<Zona>();
@@ -77,6 +81,17 @@ export async function abiertoEn(db: D1Database, zonaId: string, usuarioId: strin
 export async function exigirAbierto(db: D1Database, zonaId: string, usuarioId: string | null) {
   if (!(await abiertoEn(db, zonaId, usuarioId)))
     throw new ErrorDatos('Camiones no está disponible en esa ciudad.', undefined, 409);
+}
+
+/** Milisegundos de una fecha de la base («AAAA-MM-DD HH:MM:SS», UTC). */
+export const aMs = (sql: string) => Date.parse(`${sql.replace(' ', 'T')}Z`);
+
+/** El instante (ms) en que termina ese día en la ciudad. */
+export function finDelDia(dia: string, zonaHoraria: string): number {
+  const utc = Date.parse(`${dia}T24:00:00Z`);
+  const l = relojDe(zonaHoraria, new Date(utc));
+  // Lo que marca el reloj de la ciudad en ese instante dice cuánto se le resta o se le suma.
+  return utc - (Date.parse(`${l.hoy}T${String(l.hora).padStart(2, '0')}:00:00Z`) - utc);
 }
 
 /** El día de hoy (AAAA-MM-DD) y la hora (0 a 23) en la ciudad. */
@@ -121,7 +136,10 @@ const LISTA_CARROCERIAS = CARROCERIAS_CAMION.map((c) => `'${c}'`).join(', ');
  * La calificación que ya se puede ver de un conductor: a ciegas, solo cuentan las que el otro lado ya
  * contestó o las que cumplieron los días de espera (`?dias` va como «-14 days»).
  */
-const SQL_ESTRELLAS = (dias: string) => `(SELECT AVG(q.estrellas) FROM camiones_calificaciones q
+const SQL_ESTRELLAS = (
+  dias: string,
+  cuenta: 'AVG(q.estrellas)' | 'COUNT(*)',
+) => `(SELECT ${cuenta} FROM camiones_calificaciones q
    WHERE q.para_id = u.id AND q.de = 'cliente'
      AND (q.creado_en < datetime('now', ${dias})
        OR EXISTS (SELECT 1 FROM camiones_calificaciones o WHERE o.acuerdo_id = q.acuerdo_id AND o.de = 'conductor')))`;
@@ -139,6 +157,7 @@ type FilaCamion = {
   oculta: number;
   conectado: number;
   estrellas: number | null;
+  calificaciones: number;
   viajes: number;
   ciudad: string;
   zonaId: string;
@@ -151,7 +170,8 @@ const SQL_CAMION = (
         f.capacidad_kg AS capacidadKg, f.foto, f.nota, f.actualizado_en AS actualizado,
         EXISTS (SELECT 1 FROM contenido_oculto oc WHERE oc.tipo = 'ficha_camion' AND oc.ref = v.id) AS oculta,
         CASE WHEN ${SQL_CONECTADO_REAL} THEN 1 ELSE 0 END AS conectado,
-        ${SQL_ESTRELLAS(dias)} AS estrellas,
+        ${SQL_ESTRELLAS(dias, 'AVG(q.estrellas)')} AS estrellas,
+        ${SQL_ESTRELLAS(dias, 'COUNT(*)')} AS calificaciones,
         (SELECT COUNT(*) FROM camiones_acuerdos a WHERE a.conductor_id = u.id
            AND a.estado = 'aceptado' AND a.paso IN ('entregado', 'pagado')) AS viajes,
         z.nombre AS ciudad, z.id AS zonaId
@@ -184,6 +204,7 @@ function aPublico(r: FilaCamion, idioma: Idioma): CamionPublico {
     // Solo entran al directorio los aprobados: conductor (identidad), documentos y vehículo.
     verificado: true,
     estrellas: r.estrellas === null ? null : Math.round(Number(r.estrellas) * 10) / 10,
+    calificaciones: Number(r.calificaciones),
     viajes: Number(r.viajes),
   };
 }
@@ -295,11 +316,46 @@ export type FilaAcuerdo = {
   comision_cobrada: number;
   comision_estado: 'sin_cobro' | 'cobrada' | 'pendiente';
   creado_en: string;
+  en_disputa: number;
   cliente?: string;
   conductor?: string;
+  peso_kg?: number | null;
+  /** Cuándo cambió la ficha del camión, si tiene una foto que se puede mostrar. */
+  foto_camion?: string | null;
+  /** El problema abierto más reciente, en JSON. */
+  problema?: string | null;
+  estrellas_cliente?: number | null;
+  estrellas_cliente_en?: string | null;
+  estrellas_conductor?: number | null;
+  estrellas_conductor_en?: string | null;
 };
 
-export const SQL_ACUERDO = `SELECT a.*, cl.nombre AS cliente, co.nombre AS conductor
+const SQL_CALIFICACION = (de: 'cliente' | 'conductor', columna: 'estrellas' | 'creado_en') =>
+  `(SELECT q.${columna} FROM camiones_calificaciones q WHERE q.acuerdo_id = a.id AND q.de = '${de}')`;
+
+/** Condición SQL sobre `a`: alguien contó un problema de ese flete y el equipo no lo ha resuelto. */
+const SQL_PROBLEMA_ABIERTO =
+  'EXISTS (SELECT 1 FROM camiones_problemas p WHERE p.acuerdo_id = a.id AND p.resuelto_en IS NULL)';
+
+/**
+ * Condición SQL sobre `a`: el flete sigue vivo. Pagado, se da por cerrado solo si no quedó un problema
+ * abierto ni una disputa: mientras el equipo lo revisa, los dos lo siguen viendo.
+ */
+export const SQL_FLETE_VIVO = `(a.estado = 'aceptado' AND (a.paso != 'pagado' OR a.en_disputa = 1 OR ${SQL_PROBLEMA_ABIERTO}))`;
+
+/** Condición SQL sobre `a`: nada automático lo toca (ni avisos de atraso, ni cierres). */
+export const SQL_FLETE_EN_REVISION = `(a.en_disputa = 1 OR ${SQL_PROBLEMA_ABIERTO})`;
+
+export const SQL_ACUERDO = `SELECT a.*, cl.nombre AS cliente, co.nombre AS conductor,
+        (SELECT g.peso_kg FROM camiones_cargas g WHERE g.id = a.carga_id) AS peso_kg,
+        (SELECT f.actualizado_en FROM camiones_fichas f WHERE f.vehiculo_id = a.vehiculo_id AND f.visible = 1 AND f.foto != ''
+            AND NOT EXISTS (SELECT 1 FROM contenido_oculto oc WHERE oc.tipo = 'ficha_camion' AND oc.ref = f.vehiculo_id)) AS foto_camion,
+        (SELECT json_object('texto', p.texto, 'de', p.de, 'creadoEn', p.creado_en) FROM camiones_problemas p
+          WHERE p.acuerdo_id = a.id AND p.resuelto_en IS NULL ORDER BY p.creado_en DESC, p.rowid DESC LIMIT 1) AS problema,
+        ${SQL_CALIFICACION('cliente', 'estrellas')} AS estrellas_cliente,
+        ${SQL_CALIFICACION('cliente', 'creado_en')} AS estrellas_cliente_en,
+        ${SQL_CALIFICACION('conductor', 'estrellas')} AS estrellas_conductor,
+        ${SQL_CALIFICACION('conductor', 'creado_en')} AS estrellas_conductor_en
    FROM camiones_acuerdos a
    JOIN usuarios cl ON cl.id = a.cliente_id
    JOIN usuarios co ON co.id = a.conductor_id`;
@@ -307,8 +363,27 @@ export const SQL_ACUERDO = `SELECT a.*, cl.nombre AS cliente, co.nombre AS condu
 /** Condición SQL sobre `a`: una propuesta entre dos con un bloqueo no se ve; un flete contratado, sí. */
 export const SQL_ACUERDO_A_LA_VISTA = `(a.paso IS NOT NULL OR ${sqlSinBloqueo('a.cliente_id', 'a.conductor_id')})`;
 
-/** El acuerdo como lo ven los dos: nombres de pila, nunca un celular ni un apellido. */
-export function acuerdoPublico(a: FilaAcuerdo, idioma: Idioma): AcuerdoDeCamion {
+/**
+ * El acuerdo como lo ve uno de los dos: nombres de pila, nunca un celular ni un apellido. La
+ * calificación que le pusieron a `quien` solo va cuando ya es pública (a ciegas).
+ */
+export function acuerdoPublico(
+  a: FilaAcuerdo,
+  idioma: Idioma,
+  quien: 'cliente' | 'conductor',
+  cfg: ConfigCamiones,
+): AcuerdoDeCamion {
+  const [mia, recibida, recibidaEn] =
+    quien === 'cliente'
+      ? [a.estrellas_cliente, a.estrellas_conductor, a.estrellas_conductor_en]
+      : [a.estrellas_conductor, a.estrellas_cliente, a.estrellas_cliente_en];
+  const seVe =
+    recibida != null &&
+    calificacionPublicada(
+      { calificaronLosDos: mia != null, creadaMs: aMs(recibidaEn ?? '') },
+      Date.now(),
+      cfg,
+    );
   const pasos: Partial<Record<PasoCamion, string>> = {};
   if (a.aceptado_en) pasos.contratado = a.aceptado_en;
   if (a.recogida_en) pasos.recogida = a.recogida_en;
@@ -329,10 +404,19 @@ export function acuerdoPublico(a: FilaAcuerdo, idioma: Idioma): AcuerdoDeCamion 
     paso: a.paso,
     pasos,
     pagoAvisado: Boolean(a.pago_avisado_en) && !a.pagado_en,
+    clienteDicePagado: Boolean(a.pago_avisado_en),
     fotoRecogida: a.foto_recogida ? `/datos/camiones/acuerdos/${a.id}/foto-recogida` : '',
     conductor: primerNombre(a.conductor),
     cliente: primerNombre(a.cliente),
     camion: nombreDeCamion(a.carroceria, idioma),
+    fotoCamion: a.foto_camion
+      ? `/datos/camiones/${a.vehiculo_id}/foto?v=${encodeURIComponent(a.foto_camion)}`
+      : '',
+    pesoKg: a.peso_kg ?? null,
+    miCalificacion: mia ?? null,
+    calificacionRecibida: seVe ? recibida : null,
+    problema: a.problema ? (JSON.parse(a.problema) as ProblemaDeFlete) : null,
+    enDisputa: a.en_disputa === 1,
   };
 }
 

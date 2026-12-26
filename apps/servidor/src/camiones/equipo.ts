@@ -17,7 +17,7 @@ import { olvidarQuienLoTome } from '../servicioSinOferta';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { avisarA } from './avisos';
-import { cancelarAcuerdo } from './cliente';
+import { cancelarAcuerdo, trasCancelar } from './cliente';
 import { CLAVE_CONFIG, acuerdoPorId, leerConfig, zonaDe } from './comun';
 
 /**
@@ -53,15 +53,19 @@ camionesEquipo.get('/admin/camiones', async (c) => {
         `SELECT a.id, a.estado, a.paso, a.precio, a.moneda, a.que_lleva AS queLleva, a.recoger, a.entregar, a.dia,
                 a.comision_prevista AS comisionPrevista, a.comision_cobrada AS comisionCobrada,
                 a.comision_estado AS comisionEstado, a.aceptado_en AS aceptadoEn, a.creado_en AS creadoEn,
+                a.en_disputa AS enDisputa,
+                (SELECT p.texto FROM camiones_problemas p WHERE p.acuerdo_id = a.id AND p.resuelto_en IS NULL
+                  ORDER BY p.creado_en DESC, p.rowid DESC LIMIT 1) AS problema,
                 z.nombre AS ciudad, z.id AS zonaId, cl.nombre AS cliente, co.nombre AS conductor
            FROM camiones_acuerdos a
            JOIN zonas z ON z.id = a.zona_id
            JOIN usuarios cl ON cl.id = a.cliente_id
            JOIN usuarios co ON co.id = a.conductor_id
           WHERE a.estado IN ('aceptado', 'cancelado')
-          ORDER BY a.actualizado_en DESC LIMIT 200`,
+          -- Primero lo que espera al equipo: con un problema sin resolver o en disputa.
+          ORDER BY (a.en_disputa = 1 OR problema IS NOT NULL) DESC, a.actualizado_en DESC LIMIT 200`,
       )
-      .all(),
+      .all<Record<string, unknown> & { enDisputa: number }>(),
     db
       .prepare(
         `SELECT (SELECT COUNT(*) FROM camiones_cargas WHERE creado_en > datetime('now', '-7 days')) AS cargas7,
@@ -72,7 +76,13 @@ camionesEquipo.get('/admin/camiones', async (c) => {
       )
       .first(),
   ]);
-  return c.json({ config, fabrica: CONFIG_CAMIONES_FABRICA, zonas, acuerdos, totales });
+  return c.json({
+    config,
+    fabrica: CONFIG_CAMIONES_FABRICA,
+    zonas,
+    acuerdos: acuerdos.map((a) => ({ ...a, enDisputa: a.enDisputa === 1 })),
+    totales,
+  });
 });
 
 /** Encender o apagar Camiones en una ciudad. Solo en los países donde el servicio existe. */
@@ -111,6 +121,10 @@ const CuerpoConfig = z
     silencioDesde: z.number().int(),
     silencioHasta: z.number().int(),
     cargasPorClienteDia: z.number().int(),
+    cargasAbiertasPorCliente: z.number().int(),
+    cambiosDePrecio: z.number().int(),
+    radioCercaKm: z.number().int(),
+    avisarDestino: z.boolean(),
     taparCelular: z.boolean(),
     calificacionDiasCiega: z.number().int(),
     bannerInicio: z.boolean(),
@@ -156,6 +170,7 @@ camionesEquipo.post('/admin/camiones/acuerdos/:id/cancelar', async (c) => {
   const a = await acuerdoPorId(db, c.req.param('id'));
   if (!a) throw new ErrorDatos('No encontramos ese acuerdo.', undefined, 404);
   if (!(await cancelarAcuerdo(db, a, 'equipo', motivo))) return c.json({ ok: true });
+  await trasCancelar(c.env, db, a);
   await db
     .prepare(
       `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json)
@@ -186,5 +201,87 @@ camionesEquipo.post('/admin/camiones/acuerdos/:id/cancelar', async (c) => {
       },
       { tipo: 'camiones_acuerdo', cargaId: a.carga_id, acuerdoId: a.id },
     );
+  return c.json({ ok: true });
+});
+
+const auditar = (
+  db: D1Database,
+  a: { actor: string; accion: string; acuerdo: string; antes: object; despues: object },
+) =>
+  db
+    .prepare(
+      `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json)
+       VALUES (?, ?, ?, ?, ?)`,
+    )
+    .bind(
+      a.actor,
+      a.accion,
+      `camiones_acuerdo:${a.acuerdo}`,
+      JSON.stringify(a.antes),
+      JSON.stringify(a.despues),
+    );
+
+/**
+ * Marca o quita «en disputa» en un flete contratado. Mientras esté así no lo cancelan ni el cliente ni el
+ * conductor, no le llega nada automático y no se da por cerrado. El motivo queda en la auditoría.
+ */
+camionesEquipo.post('/admin/camiones/acuerdos/:id/disputa', async (c) => {
+  const admin = exigir(c, 'admin');
+  const db = base(c);
+  const { enDisputa, motivo } = await leerCuerpo(
+    c,
+    z
+      .object({
+        enDisputa: z.boolean(),
+        motivo: z.string().trim().min(3, 'Escribe el motivo.').max(200),
+      })
+      .strict(),
+  );
+  const a = await acuerdoPorId(db, c.req.param('id'));
+  if (!a) throw new ErrorDatos('No encontramos ese acuerdo.', undefined, 404);
+  if (a.estado !== 'aceptado') throw new ErrorDatos('Ese flete ya no está activo.', undefined, 409);
+  if ((a.en_disputa === 1) !== enDisputa)
+    await db.batch([
+      db
+        .prepare(
+          "UPDATE camiones_acuerdos SET en_disputa = ?, actualizado_en = datetime('now') WHERE id = ?",
+        )
+        .bind(enDisputa ? 1 : 0, a.id),
+      auditar(db, {
+        actor: admin.id,
+        accion: 'camiones.disputa',
+        acuerdo: a.id,
+        antes: { enDisputa: !enDisputa },
+        despues: { enDisputa, motivo },
+      }),
+    ]);
+  return c.json({ ok: true, enDisputa });
+});
+
+/** El equipo ya resolvió lo que contaron de ese flete: deja de estar abierto para los dos. */
+camionesEquipo.post('/admin/camiones/acuerdos/:id/problema-resuelto', async (c) => {
+  const admin = exigir(c, 'admin');
+  const db = base(c);
+  const { nota } = await leerCuerpo(
+    c,
+    z.object({ nota: z.string().trim().min(3, 'Escribe cómo se resolvió.').max(300) }).strict(),
+  );
+  const a = await acuerdoPorId(db, c.req.param('id'));
+  if (!a) throw new ErrorDatos('No encontramos ese acuerdo.', undefined, 404);
+  if (a.problema)
+    await db.batch([
+      db
+        .prepare(
+          "UPDATE camiones_problemas SET resuelto_en = datetime('now') WHERE acuerdo_id = ? AND resuelto_en IS NULL",
+        )
+        .bind(a.id),
+      auditar(db, {
+        actor: admin.id,
+        accion: 'camiones.problema-resuelto',
+        acuerdo: a.id,
+        antes: { problema: a.problema },
+        despues: { nota },
+      }),
+    ]);
   return c.json({ ok: true });
 });

@@ -95,7 +95,7 @@ const ACUERDOS = [
   },
 ];
 
-function montar() {
+function montar(acuerdos: object[] = ACUERDOS) {
   const llamadas: { url: string; metodo: string; cuerpo: unknown }[] = [];
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     const metodo = init?.method ?? 'GET';
@@ -108,7 +108,7 @@ function montar() {
       config: CONFIG_CAMIONES_FABRICA,
       fabrica: CONFIG_CAMIONES_FABRICA,
       zonas: ZONAS,
-      acuerdos: ACUERDOS,
+      acuerdos,
       totales: { cargas7: 9, respuestas7: 14, acuerdos7: 3, smsHoy: 0, avisosCelular7: 2 },
     });
   });
@@ -138,8 +138,8 @@ describe('C-CAMIONES-CLASIFICADOS · Camiones en Países y servicios', () => {
     expect((screen.getByTestId('camiones-taparCelular') as HTMLInputElement).checked).toBe(false);
     // Solo los interruptores que hacen algo: nada de compartir el celular ni de rango de precios.
     const ajustes = within(screen.getByTestId('camiones-ajustes'));
-    expect(ajustes.getAllByRole('checkbox')).toHaveLength(3);
-    expect(ajustes.getAllByRole('spinbutton')).toHaveLength(8);
+    expect(ajustes.getAllByRole('checkbox')).toHaveLength(4);
+    expect(ajustes.getAllByRole('spinbutton')).toHaveLength(11);
     expect((screen.getByTestId('camiones-bannerInicio') as HTMLInputElement).checked).toBe(true);
     const guardar = screen.getByRole('button', { name: 'Guardar los cambios de Camiones' });
     expect((guardar as HTMLButtonElement).disabled).toBe(true);
@@ -194,5 +194,39 @@ describe('C-CAMIONES-CLASIFICADOS · Camiones en Países y servicios', () => {
       ).toBeNull();
     // Con más de una ciudad hay filtro por ciudad.
     expect(screen.getByTestId('filtro-ciudad')).toBeTruthy();
+  });
+
+  it('un problema y una disputa se ven en la tarjeta y se resuelven con su motivo', async () => {
+    const [entregado, enViaje] = ACUERDOS;
+    const llamadas = montar([
+      { ...entregado!, problema: 'Faltan dos cajas', enDisputa: false },
+      { ...enViaje!, problema: null, enDisputa: true },
+    ]);
+    const conProblema = within(await screen.findByTestId('camiones-acuerdo-a3'));
+    expect(conProblema.getByText('Problema: Faltan dos cajas')).toBeTruthy();
+    const resolver = { name: 'Dar por resuelto el problema de Rosa con Tomás Díaz' };
+    await userEvent.click(conProblema.getByRole('button', resolver));
+    await userEvent.click(conProblema.getByRole('button', resolver));
+    expect(await conProblema.findByText('Escribe el motivo.')).toBeTruthy();
+    await userEvent.type(screen.getByTestId('camiones-motivo-a3'), 'Aparecieron las cajas');
+    await userEvent.click(conProblema.getByRole('button', resolver));
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.metodo === 'POST')).toMatchObject({
+        url: expect.stringContaining('/acuerdos/a3/problema-resuelto'),
+        cuerpo: { nota: 'Aparecieron las cajas' },
+      }),
+    );
+    const enDisputa = within(screen.getByTestId('camiones-acuerdo-a1'));
+    expect(enDisputa.getByText('En disputa')).toBeTruthy();
+    const quitar = { name: 'Quitar la disputa del flete de Mariana con José Pérez' };
+    await userEvent.click(enDisputa.getByRole('button', quitar));
+    await userEvent.type(screen.getByTestId('camiones-motivo-a1'), 'Se arreglaron');
+    await userEvent.click(enDisputa.getByRole('button', quitar));
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.url.endsWith('/acuerdos/a1/disputa'))?.cuerpo).toEqual({
+        enDisputa: false,
+        motivo: 'Se arreglaron',
+      }),
+    );
   });
 });

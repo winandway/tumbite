@@ -52,10 +52,6 @@ export const MENSAJES_EN_CAMIONES: [string, string][] = [
     'Tienes pendiente la comisión de un flete anterior. Recarga tu saldo y vuelve a enviar el acuerdo.',
     'You have a pending fee from an earlier haul. Top up your balance and send the deal again.',
   ],
-  [
-    'Tu saldo no alcanza para la comisión de este flete. Recarga y vuelve a enviar el acuerdo.',
-    'Your balance doesn’t cover the fee for this haul. Top up and send the deal again.',
-  ],
   ['Ese flete ya no está activo.', 'That haul is no longer active.'],
   ['Ese flete ya se entregó.', 'That haul was already delivered.'],
   [
@@ -81,9 +77,52 @@ export const MENSAJES_EN_CAMIONES: [string, string][] = [
   ['No pudimos enviar tu respuesta a esta carga.', 'We couldn’t send your reply to this load.'],
   ['No pudimos enviar tu acuerdo para esta carga.', 'We couldn’t send your deal for this load.'],
   ['Escribe tu precio.', 'Enter your price.'],
+  [
+    'Ya tienes varias cargas abiertas. Cierra una o contrata un camión para publicar otra.',
+    'You already have several open loads. Close one or book a truck to post another.',
+  ],
+  [
+    'Esa carga sigue abierta. Puedes cambiarle el día.',
+    'That load is still open. You can change its day.',
+  ],
+  [
+    'Ya cambiaste tu precio varias veces en esta carga. Escríbele al cliente para acordarlo.',
+    'You already changed your price several times on this load. Message the customer to agree on it.',
+  ],
+  [
+    'Ese conductor o su camión ya no está disponible. Elige otro camión.',
+    'That driver or their truck is no longer available. Pick another truck.',
+  ],
+  [
+    'El conductor todavía no puede confirmar este acuerdo. Ya le avisamos.',
+    'The driver can’t confirm this deal yet. We already let them know.',
+  ],
+  [
+    'No pudimos preparar este acuerdo. Ya avisamos al equipo.',
+    'We couldn’t prepare this deal. Our team has already been notified.',
+  ],
+  [
+    'El equipo de Divoox está revisando este flete. No se puede cancelar hasta que termine.',
+    'The Divoox team is reviewing this haul. It can’t be cancelled until they finish.',
+  ],
+  ['Cuéntanos qué pasó con tu flete.', 'Tell us what happened with your haul.'],
+  ['Escribe cómo se resolvió.', 'Enter how it was resolved.'],
+  [
+    'Tienes un flete de camión en curso. Termínalo o cancélalo antes de borrar tu cuenta.',
+    'You have a truck haul in progress. Finish it or cancel it before deleting your account.',
+  ],
   ['Camiones todavía no se abre en ese país.', 'Trucks isn’t open in that country yet.'],
   [
     'Vas muy rápido. Espera un momento y sigue escribiendo.',
     'You’re going too fast. Wait a moment and keep writing.',
+  ],
+];
+
+/** Los que llevan un monto: va como lo escribe el servidor («$2.00»). */
+export const MENSAJES_EN_PATRONES_CAMIONES: [RegExp, (m: RegExpExecArray) => string][] = [
+  [
+    /^Tu saldo no alcanza para la comisión de tus fletes\. Te faltan (.+): recarga y vuelve a enviar el acuerdo\.$/,
+    (m) =>
+      `Your balance doesn’t cover the commission for your hauls. You need ${m[1]} more: top up and send the deal again.`,
   ],
 ];

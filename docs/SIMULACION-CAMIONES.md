@@ -11,8 +11,13 @@ Cada hueco se cierra aquí mismo: al arreglarlo, su veredicto pasa a «Resuelto�
 ficha del camión, commit eaf3daeeae6, prueba `packages/movil/src/chatCamionesModeracion.test.ts`).
 Sin ver en un teléfono.
 
-**Cuenta:** 0 casos resueltos del todo. 23 con hueco. 2 decididos sin construir (5 y 6). 1 sin verificar (26).
-Casi todos tienen una parte que sí funciona; va dicha en cada caso.
+**Servidor, segunda vuelta (26 dic 2026):** cada caso lleva abajo su línea «Servidor», con lo que quedó
+construido y lo que no. Las pruebas están en `apps/servidor/src/camiones/simulacion.test.ts`, vistas en
+rojo antes de construir. Los veredictos de arriba de esa línea son los de la primera lectura. Falta el
+commit, conectar las pantallas y verlo en un teléfono.
+
+**Cuenta de la primera lectura:** 0 casos resueltos del todo. 23 con hueco. 2 decididos sin construir
+(5 y 6). 1 sin verificar (26). Sin tocar en el servidor: 7, 10, 20 y 23.
 
 Rutas abreviadas:
 
@@ -45,6 +50,8 @@ Rutas abreviadas:
 
 **Veredicto: Hueco de pantalla.** El recorrido existe. Si el cliente pierde el aviso, la pantalla de su carga no le dice que hay un acuerdo esperando. Tiene que abrir chat por chat.
 
+**Servidor (26 dic 2026):** el acuerdo propuesto ya viene en la respuesta de la carga. Falta pantalla.
+
 **Arreglo propuesto:** en `PantallaCarga`, tarjeta arriba «Andrés te mandó el acuerdo por X» con botón que abre ese chat. Marcar esa respuesta en la lista y en «Tus cargas».
 
 ### 2. Cliente en otra ciudad de Venezuela
@@ -63,6 +70,8 @@ Rutas abreviadas:
 - `srv/cliente.ts` no comprueba que el punto de recogida caiga en la ciudad escogida.
 
 **Veredicto: Hueco.** Puede publicar en su ciudad una carga que se recoge en otra. Los camiones avisados serían los equivocados. La comisión también saldría de la ciudad equivocada.
+
+**Servidor (26 dic 2026):** **servidor resuelto, falta pantalla.** La carga queda en la ciudad donde de verdad cae la recogida y la respuesta trae `ciudadCorregida`. Prueba «15».
 
 **Arreglo propuesto:** poner «¿Dónde se recoge? Ciudad» como primer dato de publicar. Sugerir direcciones cerca de esa ciudad. Si el punto elegido está lejos, cambiar la ciudad a la que corresponde y decirlo en una línea.
 
@@ -90,6 +99,8 @@ Rutas abreviadas:
 
 **Veredicto: Hueco.** Tres cosas: el día, el pago desde fuera y la cifra en bolívares.
 
+**Servidor (26 dic 2026):** **resuelto en parte.** La carga trae `zonaHoraria` (prueba «16») y ningún texto del servidor promete cómo paga quien está fuera (prueba «E»): «El pago se hace en Venezuela, por pago móvil, directo al conductor». Falta la pantalla del día. La cifra en bolívares y el correo al cliente siguen sin construir. La línea propuesta «¿No tienes banco en Venezuela?…» queda descartada por esa misma decisión.
+
 **Arreglo propuesto:**
 
 - Calcular «Hoy», «Mañana», la validación y «Faltan N días» con la hora de la ciudad de recogida. Decir «Hora de Venezuela» bajo el día.
@@ -116,6 +127,8 @@ Dato del dueño: hay 23 camiones aprobados en todo el país.
 
 **Veredicto: Hueco.** La pantalla promete respuestas que no pueden llegar. El caso de cero por peso es igual.
 
+**Servidor (26 dic 2026):** **servidor resuelto, falta pantalla.** Tres anillos; con cero avisados llega `sinCamiones` y `ciudadesCercanas`. `ciudades` trae cuántos camiones hay. Pruebas del bloque 2. «¿No ves tu ciudad?» sigue sin construir.
+
 **Arreglo propuesto:** construir los anillos de la sección 8. Con cero avisados, decirlo claro, mostrar los camiones de las ciudades más cercanas con «Avisarle» y no prometer respuesta. Para la ciudad que no está, una línea «¿No ves tu ciudad?» con lo más cercano.
 
 ---
@@ -139,6 +152,8 @@ Dato del dueño: hay 23 camiones aprobados en todo el país.
 
 **Veredicto: Decidido sin construir** (plano, sección 9). La notificación y la lista sí están.
 
+**Servidor (26 dic 2026):** **servidor resuelto, falta pantalla** (la hoja). La notificación pide el canal que suena una vez; hoy Driver no declara esa capacidad y suena por el canal de pedidos. Prueba «18».
+
 **Arreglo propuesto:** construir la hoja «Cargas para tu camión» con «¿Cuánto cobrarías?», en vivo y al abrir Driver, nunca encima de un viaje u oferta. Canal de aviso de mayor importancia.
 
 ### 6. Desconectado
@@ -155,6 +170,8 @@ Dato del dueño: hay 23 camiones aprobados en todo el país.
 - No existe «Mientras estabas desconectado».
 
 **Veredicto: Decidido sin construir** (plano, sección 9). Si Driver está cerrada del todo: sin verificar.
+
+**Servidor (26 dic 2026):** **servidor resuelto, falta pantalla.** `perdidas` con «tomada» o «vencida». Prueba «17». Con Driver cerrada del todo: sin verificar.
 
 **Arreglo propuesto:** construir la sección 9 completa y probar la notificación con Driver cerrada.
 
@@ -192,6 +209,8 @@ Dato del dueño: hay 23 camiones aprobados en todo el país.
 
 **Veredicto: Hueco.** Rompe la regla y arriesga que los correos caigan como basura.
 
+**Servidor (26 dic 2026):** **servidor resuelto, falta pantalla** (la invitación). Sin correo confirmado no sale correo y la ficha trae `correoConfirmado`. Prueba «1».
+
 **Arreglo propuesto:** `AND u.correo_confirmado_en IS NOT NULL` para el canal de correo, con prueba en rojo. La invitación a confirmar va en una línea, sin frenar (sección 9).
 
 ### 9. Con dos camiones
@@ -209,6 +228,8 @@ Dato del dueño: hay 23 camiones aprobados en todo el país.
 - El servidor acepta `vehiculoId`. `drv/CargasPublicadas.tsx` y `drv/FormularioAcuerdo.tsx` nunca lo mandan.
 
 **Veredicto: Hueco de pantalla.** Puede salir ofrecido el camión equivocado.
+
+**Servidor (26 dic 2026):** **servidor resuelto, falta pantalla.** Cada carga dice para cuál camión es y el precio acepta `vehiculoId`. Prueba «17 · con dos camiones» y las que ya había.
 
 **Arreglo propuesto:** con dos o más, selector de camión en la tarjeta de la carga y en el acuerdo, y el nombre del camión escrito en cada tarjeta y flete.
 
@@ -252,6 +273,8 @@ Dato del dueño: hay 23 camiones aprobados en todo el país.
 
 **Veredicto: Hueco.** El bloqueo por falta de saldo está resuelto. La reserva no está.
 
+**Servidor (26 dic 2026):** **resuelto en el servidor.** Al armar y al aceptar, el saldo tiene que cubrir la comisión de todos sus fletes vivos más la nueva; dice cuánto falta. Prueba «C». La pendiente todavía no se cobra sola al recargar: eso toca la billetera.
+
 **Arreglo propuesto:** restar en la revisión las comisiones de sus fletes aceptados sin cobrar. Cobrar la pendiente al acreditarse una recarga. Avisar en la tarjeta del precio si no le alcanza. Alinear el plano con el candado.
 
 ---
@@ -273,6 +296,8 @@ Dato del dueño: hay 23 camiones aprobados en todo el país.
 
 **Veredicto: Hueco.** El cliente queda sin salida salvo cerrar y escribir todo otra vez.
 
+**Servidor (26 dic 2026):** **servidor resuelto, falta pantalla.** `abrir`, `repetir` y cambiar la carga. Pruebas «8» y «20». El recordatorio a las pocas horas sigue sin construir.
+
 **Arreglo propuesto:** botón «Publicarla para todos» en la carga directa. A las pocas horas sin precios, aviso al cliente con camiones cercanos y un recordatorio a los camiones. Botón «Cambiar el día».
 
 ### 13. Responden varios
@@ -292,6 +317,8 @@ Dato del dueño: hay 23 camiones aprobados en todo el país.
 
 **Veredicto: Hueco de pantalla.** Orden y cantidad resueltos.
 
+**Servidor (26 dic 2026):** **servidor resuelto en parte, falta pantalla.** Cada respuesta trae estrellas y cuántas calificaciones (prueba «21»). Siguen abiertos el aviso de «cambió su precio» y la tarjeta gris del camión que ya no está.
+
 **Arreglo propuesto:** estrellas y número de fletes en cada tarjeta. Aviso de «cambió su precio». Si el camión sale, dejar la tarjeta gris «Ya no está disponible».
 
 ### 14. El cliente no acepta ninguna
@@ -309,6 +336,8 @@ Dato del dueño: hay 23 camiones aprobados en todo el país.
 - No hay «No acepto» ni forma de retirar el cambio pedido.
 
 **Veredicto: Hueco.**
+
+**Servidor (26 dic 2026):** **resuelto en parte.** Al contratar, a quien puso precio le llega «El cliente ya escogió otro camión» y a los demás les queda en `perdidas` (prueba «10»). Siguen abiertos el precio en «Pedir un cambio» y el aviso al cerrar la carga.
 
 **Arreglo propuesto:** casilla de precio en «Pedir un cambio». Permitir aceptar la tarjeta anterior mientras no llegue otra. Aviso a los que contestaron: «El cliente ya escogió» o «cerró la carga».
 
@@ -335,6 +364,8 @@ Dato del dueño: hay 23 camiones aprobados en todo el país.
 
 **Veredicto: Hueco.**
 
+**Servidor (26 dic 2026):** **servidor resuelto, falta pantalla.** Al reabrir se avisa otra vez, una sola vez; si el día pasó, el aviso lo dice (pruebas «4»). Después de recoger, «Tengo un problema con este flete» (prueba «5»). Las cancelaciones no se muestran en la ficha.
+
 **Arreglo propuesto:** después de recoger, botón «Tengo un problema con este flete» que abre un caso con los datos. Al reabrir, avisar otra vez a los camiones; si venció, decirlo y ofrecer cambiar el día. Quitar la respuesta de quien canceló y mostrar sus cancelaciones en su ficha.
 
 ### 16. La carga vence
@@ -355,6 +386,8 @@ Dato del dueño: hay 23 camiones aprobados en todo el país.
 
 **Veredicto: Hueco.**
 
+**Servidor (26 dic 2026):** **servidor resuelto, falta pantalla.** Aviso único al vencer y `repetir` con un día nuevo (pruebas «7» y «8»). Una carga para dentro de tres semanas sigue venciendo a los siete días.
+
 **Arreglo propuesto:** dejar la vencida visible unos días con «Publicar otra vez» ya llena. No dejar escoger un día que la carga no alcance, o hacer que viva hasta su día. Avisar un día antes si no tiene camión.
 
 ### 17. El camión no llega el día acordado
@@ -371,6 +404,8 @@ Dato del dueño: hay 23 camiones aprobados en todo el país.
 - El panel `CamionesZonas.tsx` no marca fletes atrasados.
 
 **Veredicto: Hueco.**
+
+**Servidor (26 dic 2026):** **servidor resuelto, falta pantalla.** Pasado el día sin recoger, «¿Llegó tu camión?» a los dos, una sola vez (prueba «7»). El recordatorio del día anterior sigue sin construir.
 
 **Arreglo propuesto:** recordatorio a los dos el día anterior. Pasado el día sin recogida: «¿Llegó tu camión?» con «No llegó» (cancela, reabre, avisa a los demás y queda anotado) y la tarjeta en rojo en el panel.
 
@@ -397,6 +432,8 @@ Dato del dueño: hay 23 camiones aprobados en todo el país.
 
 **Veredicto: Hueco.** Es dinero en disputa sin ninguna salida en la pantalla.
 
+**Servidor (26 dic 2026):** **servidor resuelto, falta pantalla.** «Tengo un problema» vale también tras «Entregado», «Ya pagué» queda dicho y los dos califican sin esperar la confirmación (pruebas «5» y «6»). El comprobante y el recordatorio siguen sin construir.
+
 **Arreglo propuesto:** en los dos lados «Tengo un problema con este pago» (o «con la entrega»), que abre un caso con acuerdo, pasos y horas. El cliente puede subir su comprobante. Recordatorio al camionero al día siguiente y caso automático a los tres. Pedir el pago móvil antes de enviar el primer acuerdo.
 
 ### 19. Discuten: otro precio, daños, pedir cambio
@@ -417,6 +454,8 @@ Dato del dueño: hay 23 camiones aprobados en todo el país.
 - Foto de recogida opcional. No hay foto de entrega.
 
 **Veredicto: Hueco.**
+
+**Servidor (26 dic 2026):** **servidor y panel resueltos en parte, falta pantalla en las apps.** El problema abre un ticket de soporte con el flete dentro; el equipo puede poner el flete en disputa (pruebas «5» y «B»). Camila sigue sin leer los fletes y no hay foto de entrega.
 
 **Arreglo propuesto:** botón de problema dentro del flete que abre un caso ligado al acuerdo, con hilo visible para el equipo. Camila lee el flete de quien escribe. Foto de entrega. Cambio de acuerdo aceptado con nueva aceptación del cliente.
 
@@ -487,6 +526,8 @@ Dato del dueño: hay 23 camiones aprobados en todo el país.
 
 **Veredicto: Hueco.**
 
+**Servidor (26 dic 2026):** **servidor resuelto, falta pantalla.** El acuerdo trae `miCalificacion` y `calificacionRecibida`, y se califica desde «Entregado» (pruebas «6» y «20»).
+
 **Arreglo propuesto:** mostrar al camionero las estrellas del cliente en la carga. Dejarle calificar desde «Entregado». Mostrar los comentarios en la ficha del camión, o quitar la casilla.
 
 ---
@@ -532,6 +573,8 @@ Dato del dueño: hay 23 camiones aprobados en todo el país.
 
 **Veredicto: Hueco.** Deja una carga y dinero en el aire.
 
+**Servidor (26 dic 2026):** **resuelto en el servidor.** No se borra la cuenta con un flete vivo, y aceptar exige conductor activo y camión aprobado (pruebas «2» y «3»). Avisar al suspender un camión con un flete vivo sigue sin construir.
+
 **Arreglo propuesto:**
 
 - No permitir borrar la cuenta con un flete sin pagar, como con los viajes. Mensaje claro.
@@ -567,6 +610,8 @@ Dato del dueño: hay 23 camiones aprobados en todo el país.
 
 **Veredicto: Hueco.**
 
+**Servidor (26 dic 2026):** **resuelto en parte.** Tope de cargas abiertas y de cambios de precio (pruebas «9»). Siguen abiertos el peso falso y el tope de correos por día.
+
 **Arreglo propuesto:** limitar los kilos declarados a un máximo por carrocería. Avisar de un precio nuevo una vez por carga y camión. Tope diario de correos de Camiones por camión y en total. Límite de ráfaga en publicar y responder.
 
 ### 26. Dinero: la comisión
@@ -589,11 +634,15 @@ Dato del dueño: hay 23 camiones aprobados en todo el país.
 
 **Veredicto: Sin verificar** el porcentaje real de cada ciudad en producción.
 
+**Servidor (26 dic 2026):** **resuelto en el servidor lo que era código.** Filas repetidas no suman, sin política de la ciudad vale la del país y sin ninguna no se firma y se avisa al equipo (pruebas «A»). Gerencia informó los porcentajes de producción (15 % general, 10 % en Ciudad Guayana); aquí no se volvieron a medir.
+
 **Arreglo propuesto:** antes de encender cada ciudad, leer la política vigente y comprobar con un flete de prueba: 15 % en una ciudad y 10 % en Ciudad Guayana. Hacerlo parte del encendido.
 
 ---
 
 ## Resumen de huecos por gravedad
+
+Es el de la primera lectura; el estado de hoy está en la línea «Servidor» de cada caso.
 
 | Orden | Caso  | Hueco                                                                                     | Tipo                      |
 | ----- | ----- | ----------------------------------------------------------------------------------------- | ------------------------- |

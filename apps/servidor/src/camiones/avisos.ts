@@ -1,18 +1,19 @@
-import { CARROCERIAS_CAMION, type ConfigCamiones, enSilencio } from '@tumbite/compartido';
-import { SQL_CONECTADO_REAL } from '../conectadosReales';
+import { type ConfigCamiones, diaLegible, enSilencio } from '@tumbite/compartido';
+import { correosEquipo } from '../avisosEquipo';
 import { enviarCorreo } from '../correo';
 import { nuevoId } from '../cripto';
 import type { Env } from '../env';
 import { notificar } from '../notificaciones';
 import { enviarSms } from '../sms';
-import { SQL_CAPACIDAD_KG, type Zona, relojDe, sqlSinBloqueo } from './comun';
+import { type Destino, type DondeVa, destinos } from './anillos';
+import { type Zona, relojDe, zonaDe } from './comun';
 
 /**
  * C-CAMIONES-CLASIFICADOS — Venezuela. A quién le llega una carga nueva (orden de Richard, 26 dic 2026:
  * «mandar SMS masivo, no… que le llegue un correo al dueño del camión y que le llegue por la aplicación»):
  *
- * - Publicada para todos: el aviso de Driver y un correo a cada camión de la ciudad que puede con ese
- *   peso. NUNCA un mensaje de texto, tampoco con el interruptor encendido.
+ * - Publicada para todos: el aviso de Driver y un correo (si lo confirmó) a cada camión de sus anillos
+ *   (`anillos.ts`) que puede con ese peso. NUNCA un mensaje de texto, tampoco con el interruptor encendido.
  * - «Avisarle que lo necesito» a un camión concreto: el aviso de Driver y, si está desconectado, UN
  *   mensaje de texto, con sus frenos: el interruptor, las horas de silencio y los topes del día por
  *   cliente, por camión y por ciudad.
@@ -20,18 +21,6 @@ import { SQL_CAPACIDAD_KG, type Zona, relojDe, sqlSinBloqueo } from './comun';
  * A un conductor con un bloqueo entre él y el cliente (en cualquier sentido) no le llega nada.
  * Cada aviso se anota ANTES de salir, así dos toques seguidos no mandan dos.
  */
-const TOPE_AVISOS_POR_CARGA = 120;
-const LISTA = CARROCERIAS_CAMION.map((c) => `'${c}'`).join(', ');
-
-type Destino = {
-  id: string;
-  telefono: string | null;
-  correo: string;
-  idioma: string;
-  conectado: number;
-  smsHoy: number;
-};
-
 export type CargaParaAvisar = {
   id: string;
   clienteId: string;
@@ -42,29 +31,10 @@ export type CargaParaAvisar = {
   pesoKg: number | null;
   /** Si el cliente le avisó a un solo camión. */
   camionId: string | null;
+  /** Nombre de pila del cliente: lo único suyo que ve el conductor antes del acuerdo. */
+  cliente: string;
+  va: DondeVa;
 };
-
-async function destinos(db: D1Database, zonaId: string, carga: CargaParaAvisar) {
-  const { results } = await db
-    .prepare(
-      `SELECT u.id, u.telefono, u.correo, u.idioma, MAX(CASE WHEN ${SQL_CONECTADO_REAL} THEN 1 ELSE 0 END) AS conectado,
-              (SELECT COUNT(*) FROM camiones_avisos s WHERE s.conductor_id = u.id AND s.canal = 'sms'
-                  AND s.creado_en > datetime('now', '-1 day')) AS smsHoy
-         FROM vehiculos v
-         JOIN usuarios u ON u.id = v.conductor_id AND u.activo = 1
-         JOIN repartidores d ON d.usuario_id = u.id
-         JOIN kyc k ON k.usuario_id = u.id AND k.estado = 'aprobado'
-         LEFT JOIN camiones_fichas f ON f.vehiculo_id = v.id
-        WHERE v.tipo = 'carro' AND v.estado = 'aprobado' AND v.carroceria IN (${LISTA})
-          AND COALESCE(f.visible, 1) = 1 AND d.zona_id = ?1 AND (?2 = '' OR v.id = ?2)
-          AND (?3 IS NULL OR ${SQL_CAPACIDAD_KG} >= ?3)
-          AND ${sqlSinBloqueo('u.id', '?4')}
-        GROUP BY u.id ORDER BY conectado DESC, smsHoy LIMIT ${TOPE_AVISOS_POR_CARGA}`,
-    )
-    .bind(zonaId, carga.camionId ?? '', carga.pesoKg, carga.clienteId)
-    .all<Destino>();
-  return results;
-}
 
 /** Aparta el aviso (una fila por carga, conductor y canal). Falso si ya había salido. */
 async function apartar(
@@ -160,7 +130,9 @@ async function avisarPorCorreo(
     enUnaLinea,
   );
   const uno = async (d: Destino) => {
-    if (!d.correo || !(await apartar(db, carga, d.id, zona.id, 'correo'))) return;
+    // Orden de Gerencia (26 dic 2026): a un correo sin confirmar no se le escribe.
+    if (!d.correo || !d.correoConfirmado || !(await apartar(db, carga, d.id, zona.id, 'correo')))
+      return;
     const en = d.idioma === 'en';
     const kg = carga.pesoKg?.toLocaleString(en ? 'en-US' : 'es-VE', { useGrouping: true });
     const texto = en
@@ -171,7 +143,7 @@ async function avisarPorCorreo(
           ...(kg ? [`Weight: ${kg} kg`] : []),
           `From: ${recoger}`,
           `To: ${entregar}`,
-          `Day: ${carga.dia}`,
+          `Day: ${diaLegible(carga.dia, 'en')}`,
           '',
           'Open Divoox Driver and send your price.',
         ]
@@ -182,7 +154,7 @@ async function avisarPorCorreo(
           ...(kg ? [`Peso: ${kg} kg`] : []),
           `Se recoge en: ${recoger}`,
           `Se entrega en: ${entregar}`,
-          `Día: ${carga.dia}`,
+          `Día: ${diaLegible(carga.dia, 'es')}`,
           '',
           'Abre Divoox Driver y pon tu precio.',
         ];
@@ -207,9 +179,42 @@ async function avisarPorCorreo(
     );
 }
 
+/** Los que todavía no abrieron la campana después de que les llegó el aviso de esa carga. */
+async function sinLeerLaCarga(db: D1Database, cargaId: string, ids: string[]) {
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT e.usuario_id AS id FROM avisos_enviados e
+         LEFT JOIN campana_vista v ON v.usuario_id = e.usuario_id AND v.campana = 'repartidor'
+        WHERE e.usuario_id IN (SELECT value FROM json_each(?1)) AND e.tipo = 'camiones_carga'
+          AND json_extract(e.datos_json, '$.cargaId') = ?2 AND e.creado_en > COALESCE(v.visto_hasta, '')`,
+    )
+    .bind(JSON.stringify(ids), cargaId)
+    .all<{ id: string }>();
+  return new Set(results.map((r) => r.id));
+}
+
+/** El aviso de Driver: quién necesita el camión, de dónde a dónde y qué día. */
+function textoDeCarga(idioma: 'es' | 'en', zona: Zona, carga: CargaParaAvisar) {
+  const dia = diaLegible(carga.dia, idioma);
+  const directo = carga.camionId !== null;
+  return idioma === 'en'
+    ? {
+        titulo: directo ? 'A customer needs your truck' : `New load in ${zona.nombre}`,
+        cuerpo: `${carga.cliente} needs ${directo ? 'your' : 'a'} truck: from ${carga.recoger} to ${carga.entregar}, ${dia}.`,
+      }
+    : {
+        titulo: directo ? 'Un cliente necesita tu camión' : `Carga nueva en ${zona.nombre}`,
+        cuerpo: `${carga.cliente} necesita ${directo ? 'tu' : 'un'} camión: de ${carga.recoger} a ${carga.entregar}, ${dia}.`,
+      };
+}
+
 /**
- * Avisa una carga. Devuelve cuántos camiones recibieron el aviso de Driver y cuántos mensajes de
- * texto salieron. Nunca frena la publicación: lo que falle queda en el registro.
+ * Avisa una carga a los camiones de sus anillos. Devuelve cuántos recibieron por primera vez el aviso
+ * de Driver y cuántos mensajes de texto salieron. Nunca frena la publicación: lo que falle queda en el
+ * registro.
+ *
+ * `otraVez`: el flete se canceló y la carga volvió a quedar libre. Suena de nuevo a quien ya había visto
+ * el aviso; a quien no lo ha leído no se le repite, y al conductor `menos` (el del flete cancelado) no.
  */
 export async function avisarCarga(
   env: Env,
@@ -217,49 +222,83 @@ export async function avisarCarga(
   cfg: ConfigCamiones,
   zona: Zona,
   carga: CargaParaAvisar,
+  otraVez?: { menos: string },
 ): Promise<{ avisados: number; sms: number }> {
-  const lista = await destinos(db, zona.id, carga);
-  const directo = carga.camionId !== null;
-  let avisados = 0;
-  for (let i = 0; i < lista.length; i += 10) {
-    const tanda = await Promise.all(
+  const lista = (await destinos(db, cfg, zona, carga)).filter((d) => d.id !== otraVez?.menos);
+  const sinLeer = otraVez
+    ? await sinLeerLaCarga(
+        db,
+        carga.id,
+        lista.map((d) => d.id),
+      )
+    : new Set<string>();
+  const nuevos: Destino[] = [];
+  for (let i = 0; i < lista.length; i += 10)
+    await Promise.all(
       lista.slice(i, i + 10).map(async (d) => {
-        if (!(await apartar(db, carga, d.id, zona.id, 'aviso'))) return false;
-        await notificar(env, db, { id: d.id, app: 'repartidor' }, (idioma) =>
-          idioma === 'en'
-            ? {
-                titulo: directo ? 'A customer needs your truck' : `New load in ${zona.nombre}`,
-                cuerpo: `${carga.queLleva}. From ${carga.recoger} to ${carga.entregar}. Open it and send your price.`,
-                datos: { tipo: 'camiones_carga', cargaId: carga.id },
-              }
-            : {
-                titulo: directo ? 'Un cliente necesita tu camión' : `Carga nueva en ${zona.nombre}`,
-                cuerpo: `${carga.queLleva}. De ${carga.recoger} a ${carga.entregar}. Ábrela y pon tu precio.`,
-                datos: { tipo: 'camiones_carga', cargaId: carga.id },
-              },
-        ).catch((e: unknown) => console.error('camiones: aviso de carga', String(e)));
-        return true;
+        const primero = await apartar(db, carga, d.id, zona.id, 'aviso');
+        if (primero) nuevos.push(d);
+        else if (!otraVez || sinLeer.has(d.id)) return;
+        // C-AVISOS-SONIDO: el canal de más importancia, que suena UNA vez (nunca el bucle de ofertas).
+        await notificar(env, db, { id: d.id, app: 'repartidor' }, (idioma) => ({
+          ...textoDeCarga(idioma, zona, carga),
+          canal: 'pedido_nuevo',
+          datos: { tipo: 'camiones_carga', cargaId: carga.id },
+        })).catch((e: unknown) => console.error('camiones: aviso de carga', String(e)));
       }),
     );
-    avisados += tanda.filter(Boolean).length;
-  }
-
-  // Para todos: además, un correo a cada uno, después de responderle al cliente (sin esperar al correo).
-  if (!directo) {
-    const correos = avisarPorCorreo(env, db, zona, carga, lista);
-    if (env.ESPERAR_DESPUES) env.ESPERAR_DESPUES(correos);
-    else await correos;
-  }
-
-  const sms = directo && lista[0] ? await mensajeAlCamion(env, db, cfg, zona, carga, lista[0]) : 0;
-  if (avisados > 0)
+  if (nuevos.length)
     await db
       .prepare(
         "UPDATE camiones_cargas SET avisados = avisados + ?, actualizado_en = datetime('now') WHERE id = ?",
       )
-      .bind(avisados, carga.id)
+      .bind(nuevos.length, carga.id)
       .run();
-  return { avisados, sms };
+  const directo = carga.camionId !== null;
+  // Para todos: además, un correo a cada uno, después de responderle al cliente (sin esperar al correo).
+  if (!directo) {
+    const correos = avisarPorCorreo(env, db, zona, carga, nuevos);
+    if (env.ESPERAR_DESPUES) env.ESPERAR_DESPUES(correos);
+    else await correos;
+  }
+  const sms =
+    directo && nuevos[0] ? await mensajeAlCamion(env, db, cfg, zona, carga, nuevos[0]) : 0;
+  return { avisados: nuevos.length, sms };
+}
+
+/**
+ * Una ciudad con Camiones y sin política de comisión: nadie puede firmar un acuerdo ahí. El equipo se
+ * entera por correo, una vez al día por ciudad (la marca se aparta antes de enviar).
+ */
+export async function avisarSinComision(env: Env, db: D1Database, zonaId: string) {
+  const dia = new Date().toISOString().slice(0, 10);
+  const r = await db
+    .prepare(
+      `INSERT INTO config (clave, valor) VALUES (?1, ?2)
+       ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, actualizado_en = datetime('now')
+        WHERE config.valor != excluded.valor`,
+    )
+    .bind(`camiones_sin_comision:${zonaId}`, dia)
+    .run();
+  if (Number(r.meta.changes) === 0) return;
+  const zona = await zonaDe(db, zonaId);
+  console.error('camiones: ciudad sin política de comisión', zonaId);
+  for (const para of await correosEquipo(env, 'dinero')) {
+    const salio = await enviarCorreo(env, {
+      de: 'avisos',
+      para,
+      asunto: `Camiones sin comisión en ${zona?.nombre ?? zonaId}`,
+      texto: [
+        `Un conductor de Camiones quiso cerrar un acuerdo en ${zona?.nombre ?? zonaId} y no hay ninguna política de comisión que valga ahí, ni de la ciudad ni del país.`,
+        '',
+        'El acuerdo no se firmó. Carga la política en Finanzas y podrán cerrarlo.',
+      ].join('\n'),
+      idioma: 'es',
+      tipo: 'camiones: sin comisión',
+      prioridad: 'indispensable',
+    });
+    if (!salio.ok) console.error('camiones: correo al equipo', salio.motivo);
+  }
 }
 
 /** Un aviso suelto a una persona (respuesta nueva, mensaje, acuerdo, paso). Nunca frena la acción. */

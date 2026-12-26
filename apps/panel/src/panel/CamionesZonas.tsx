@@ -48,10 +48,14 @@ const T = {
       smsActivo:
         'Mensaje de texto cuando un cliente le avisa a un camión desconectado (publicar una carga nunca manda)',
       taparCelular: 'Tapar el celular escrito antes del acuerdo (apagado: solo se avisa)',
+      avisarDestino: 'Avisar también a los camiones de la ciudad de destino',
     },
     topes: {
       diasAbierta: 'Días que una carga queda abierta',
       cargasPorClienteDia: 'Cargas por cliente al día',
+      cargasAbiertasPorCliente: 'Cargas abiertas a la vez por cliente',
+      cambiosDePrecio: 'Veces que un conductor cambia su precio en una carga',
+      radioCercaKm: 'Kilómetros a la redonda para avisar a camiones cercanos',
       smsPorCamionDia: 'Mensajes de texto por camión al día',
       smsPorClienteDia: 'Mensajes de texto por cliente al día',
       smsPorCiudadDia: 'Mensajes de texto por ciudad al día',
@@ -87,6 +91,17 @@ const T = {
       `Sí, cancelar el flete de ${cliente} con ${conductor}`,
     volver: 'No cancelar',
     faltaMotivo: 'Escribe el motivo.',
+    enDisputa: 'En disputa',
+    problema: 'Problema',
+    motivoInterno: 'Motivo (queda en la auditoría)',
+    comoSeResolvio: 'Cómo se resolvió (queda en la auditoría)',
+    dejarlo: 'Volver',
+    disputa: (cliente: string, conductor: string) =>
+      `Poner en disputa el flete de ${cliente} con ${conductor}`,
+    quitarDisputa: (cliente: string, conductor: string) =>
+      `Quitar la disputa del flete de ${cliente} con ${conductor}`,
+    resolver: (cliente: string, conductor: string) =>
+      `Dar por resuelto el problema de ${cliente} con ${conductor}`,
   },
   en: {
     titulo: 'Trucks by city',
@@ -116,10 +131,14 @@ const T = {
       smsActivo:
         'Text message when a customer contacts one offline truck (posting a load never sends any)',
       taparCelular: 'Hide a phone number written before the deal (off: notice only)',
+      avisarDestino: 'Also notify trucks based in the destination city',
     },
     topes: {
       diasAbierta: 'Days a load stays open',
       cargasPorClienteDia: 'Loads per customer per day',
+      cargasAbiertasPorCliente: 'Open loads per customer at the same time',
+      cambiosDePrecio: 'Times a driver can change their price on a load',
+      radioCercaKm: 'Kilometers around the pickup to notify nearby trucks',
       smsPorCamionDia: 'Text messages per truck per day',
       smsPorClienteDia: 'Text messages per customer per day',
       smsPorCiudadDia: 'Text messages per city per day',
@@ -154,6 +173,17 @@ const T = {
       `Yes, cancel ${cliente}’s haul with ${conductor}`,
     volver: 'Keep the haul',
     faltaMotivo: 'Enter the reason.',
+    enDisputa: 'In dispute',
+    problema: 'Problem',
+    motivoInterno: 'Reason (kept in the audit log)',
+    comoSeResolvio: 'How it was resolved (kept in the audit log)',
+    dejarlo: 'Back',
+    disputa: (cliente: string, conductor: string) =>
+      `Mark ${cliente}’s haul with ${conductor} as in dispute`,
+    quitarDisputa: (cliente: string, conductor: string) =>
+      `Remove the dispute from ${cliente}’s haul with ${conductor}`,
+    resolver: (cliente: string, conductor: string) =>
+      `Mark ${cliente}’s problem with ${conductor} as resolved`,
   },
 };
 
@@ -184,7 +214,11 @@ type Acuerdo = {
   ciudad: string;
   cliente: string;
   conductor: string;
+  /** Lo que contó una de las partes y el equipo no ha resuelto. */
+  problema?: string | null;
+  enDisputa?: boolean;
 };
+type Accion = 'cancelar' | 'disputa' | 'resolver';
 type Totales = {
   cargas7: number;
   respuestas7: number;
@@ -199,10 +233,13 @@ type Respuesta = {
   totales: Totales | null;
 };
 
-const INTERRUPTORES = ['bannerInicio', 'smsActivo', 'taparCelular'] as const;
+const INTERRUPTORES = ['bannerInicio', 'smsActivo', 'taparCelular', 'avisarDestino'] as const;
 const TOPES = [
   'diasAbierta',
   'cargasPorClienteDia',
+  'cargasAbiertasPorCliente',
+  'cambiosDePrecio',
+  'radioCercaKm',
   'smsPorCamionDia',
   'smsPorClienteDia',
   'smsPorCiudadDia',
@@ -432,7 +469,7 @@ function TarjetaAcuerdo({
   idioma: Idioma;
   alCambiar: () => void;
 }) {
-  const [cancelando, setCancelando] = useState(false);
+  const [accion, setAccion] = useState<Accion | null>(null);
   const [motivo, setMotivo] = useState('');
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
@@ -448,16 +485,34 @@ function TarjetaAcuerdo({
   // Se puede cancelar mientras la carga no esté entregada (el servidor tampoco deja después).
   const vivo = a.estado === 'aceptado' && a.paso !== 'entregado' && a.paso !== 'pagado';
 
-  async function cancelar() {
+  const nombres: Record<Accion, string> = {
+    cancelar: t.cancelar(a.cliente, a.conductor),
+    disputa: (a.enDisputa ? t.quitarDisputa : t.disputa)(a.cliente, a.conductor),
+    resolver: t.resolver(a.cliente, a.conductor),
+  };
+  const posibles: Accion[] = [
+    ...(a.problema ? (['resolver'] as const) : []),
+    // Entregado también se puede disputar; pagado y sin nada abierto, ya no queda qué revisar.
+    ...(a.enDisputa || (a.estado === 'aceptado' && (vivo || a.problema))
+      ? (['disputa'] as const)
+      : []),
+    ...(vivo ? (['cancelar'] as const) : []),
+  ];
+
+  async function mandar(cual: Accion) {
     if (ocupado) return;
-    if (motivo.trim().length < 3) return setError(t.faltaMotivo);
+    const texto = motivo.trim();
+    if (texto.length < 3) return setError(t.faltaMotivo);
     setOcupado(true);
     setError('');
     try {
-      await pedir('POST', `/datos/admin/camiones/acuerdos/${a.id}/cancelar`, {
-        motivo: motivo.trim(),
-      });
-      setCancelando(false);
+      const ruta = `/datos/admin/camiones/acuerdos/${a.id}`;
+      if (cual === 'cancelar') await pedir('POST', `${ruta}/cancelar`, { motivo: texto });
+      else if (cual === 'disputa')
+        await pedir('POST', `${ruta}/disputa`, { enDisputa: !a.enDisputa, motivo: texto });
+      else await pedir('POST', `${ruta}/problema-resuelto`, { nota: texto });
+      setAccion(null);
+      setMotivo('');
       alCambiar();
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
@@ -476,10 +531,16 @@ function TarjetaAcuerdo({
       montoTono={a.comisionEstado === 'pendiente' ? 'neutro' : 'exito'}
       detalle={`${t.comision}: ${estadoComision}`}
       acciones={
-        !vivo ? undefined : cancelando ? (
+        !posibles.length ? undefined : accion ? (
           <div className="camiones-cancelar">
             <label>
-              <span>{t.motivo}</span>
+              <span>
+                {accion === 'cancelar'
+                  ? t.motivo
+                  : accion === 'disputa'
+                    ? t.motivoInterno
+                    : t.comoSeResolvio}
+              </span>
               <input
                 value={motivo}
                 maxLength={200}
@@ -490,28 +551,38 @@ function TarjetaAcuerdo({
             <div className="fila-botones">
               <button
                 type="button"
-                className="boton peligro"
+                className={accion === 'cancelar' ? 'boton peligro' : 'boton'}
                 disabled={ocupado}
-                onClick={() => void cancelar()}
+                onClick={() => void mandar(accion)}
               >
-                {t.confirmar(a.cliente, a.conductor)}
+                {accion === 'cancelar' ? t.confirmar(a.cliente, a.conductor) : de(nombres, accion)}
               </button>
               <button
                 type="button"
                 className="boton terciario"
                 onClick={() => {
-                  setCancelando(false);
+                  setAccion(null);
+                  setMotivo('');
                   setError('');
                 }}
               >
-                {t.volver}
+                {accion === 'cancelar' ? t.volver : t.dejarlo}
               </button>
             </div>
           </div>
         ) : (
-          <button type="button" className="boton terciario" onClick={() => setCancelando(true)}>
-            {t.cancelar(a.cliente, a.conductor)}
-          </button>
+          <div className="fila-botones">
+            {posibles.map((cual) => (
+              <button
+                key={cual}
+                type="button"
+                className="boton terciario"
+                onClick={() => setAccion(cual)}
+              >
+                {de(nombres, cual)}
+              </button>
+            ))}
+          </div>
         )
       }
     >
@@ -521,7 +592,9 @@ function TarjetaAcuerdo({
             ? t.cancelado
             : ((de(t.pasos, a.paso ?? 'contratado') as string | undefined) ?? t.pasos.contratado)}
         </Insignia>
+        {a.enDisputa ? <Insignia tono="pendiente">{t.enDisputa}</Insignia> : null}
       </p>
+      {a.problema ? <p>{`${t.problema}: ${a.problema}`}</p> : null}
       <p>{a.queLleva}</p>
       <p>{`${a.recoger} → ${a.entregar}`}</p>
       <p>
