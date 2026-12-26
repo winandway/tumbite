@@ -9,7 +9,7 @@ Commit: (los de la rama fase-deuda-anterior-tarjeta-26dic que tocan `apps/servid
 
 ## Qué se cambia
 
-Aplica a todos los países. En `apps/servidor/src/rutas/viajes.ts`, el cierre del viaje (`cerrarCuentaViaje`) ya no suma la cancelación anterior del pasajero cuando el viaje se paga con tarjeta. Con tarjeta la deuda no se marca cobrada, no entra al total del viaje, no se le descuenta al conductor y Divoox no la anota como recuperada. Sigue pendiente y se cobra del Saldo Divoox del pasajero o en su próximo viaje pagado en mano.
+Aplica a todos los países. En `apps/servidor/src/rutas/viajes.ts`, el cierre del viaje (`cerrarCuentaViaje`) ya no suma la cancelación anterior del pasajero cuando el viaje se paga con tarjeta. Con tarjeta la deuda no se marca cobrada, no entra al total del viaje, no se le descuenta al conductor y Divoox no la anota como recuperada. Sigue pendiente y se cobra del Saldo Divoox del pasajero o en su próximo viaje pagado en mano. En Estados Unidos no hay Saldo Divoox: allá solo queda el pago en mano.
 
 En efectivo, pago móvil, Saldo Divoox y regalo no cambia nada: ahí el conductor recibe en mano lo que falta del total.
 
@@ -41,7 +41,9 @@ Contesta: tesorero
 Qué gana: Con tarjeta, la deuda anterior del pasajero deja de descontársele a un conductor que no la recibió, y Divoox deja de anotar como recuperado un dinero que no entró. En la carrera invitada, el conductor deja de poner la deuda dos veces.
 Qué puede romper: Quien paga siempre con tarjeta y no tiene saldo nunca salda la deuda, y Divoox ya se la acreditó al conductor afectado. Es poco dinero y ningún conductor pierde.
 ¿Puede esperar a la 1.0?: No, porque saltaría con el primer viaje con tarjeta en Estados Unidos y es dinero de conductores.
-Decisión del tesorero: CUADRA el arreglo de tarjeta (26 dic, sobre e0f5a3ff013). Corrió la prueba de tarjeta, tres de tres en verde, y las lecturas de producción; lo demás lo leyó. Señaló la carrera invitada, que se corrigió después en esta misma rama y él todavía no ha visto. Su respuesta la transcribió el autor porque el tesorero solo mira y no escribe archivos.
+Decisión del tesorero: CUADRA (26 dic), en dos miradas: el arreglo de tarjeta sobre e0f5a3ff013 y la carrera invitada sobre b1a126d65df. Corrió las pruebas de tarjeta y de la carrera invitada, todas en verde, y las lecturas de producción; lo demás lo leyó. Su respuesta la transcribió el autor porque el tesorero solo mira y no escribe archivos.
+
+Revisor de calidad: APROBADO sobre b1a126d65df, en segunda pasada. Vio fallar las dos pruebas nuevas sin el arreglo.
 
 Riesgos que deja anotados y no frenan:
 
