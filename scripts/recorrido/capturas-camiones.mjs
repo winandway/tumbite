@@ -505,7 +505,10 @@ async function pasada(idioma, { cliente, uno, dos }) {
   await c.getByTestId('camiones-que-llevas').fill(L.carga);
   await c.getByTestId('camiones-recoger').fill(D.origen);
   await c.getByTestId('camiones-entregar').fill(D.destino);
-  await c.getByTestId('camiones-dia-manana').click();
+  // La casilla del día se escribe con números, en el orden del país (día, mes, año en Venezuela).
+  await c
+    .getByTestId('camiones-dia')
+    .pressSequentially(DIA.slice(8, 10) + DIA.slice(5, 7) + DIA.slice(0, 4));
   await app.ver(c.getByTestId('camiones-que-llevas'));
   await app.foto('cliente-publicar');
   // Se publica por la ruta (la misma que llama ese botón), con el día fijo del recorrido.

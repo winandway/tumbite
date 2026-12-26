@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ErrorApi, LARGO_LUGAR, LARGO_QUE_LLEVA, esDia, useBorrador } from '@tumbite/compartido';
 import {
@@ -204,36 +203,6 @@ export function PantallaPublicar() {
         error={errores.dia}
         testID="camiones-dia"
       />
-      {/* Hoy o mañana, a un toque: lo más pedido no se escribe. */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {(
-          [
-            [t.hoy, hoyDelTelefono()],
-            [t.manana, hoyDelTelefono(new Date(), 1)],
-          ] as const
-        ).map(([nombre, dia]) => (
-          <Pressable
-            key={dia}
-            onPress={() => cambiar({ dia })}
-            accessibilityRole="button"
-            accessibilityState={{ selected: b.dia === dia }}
-            testID={`camiones-dia-${dia === hoyDelTelefono() ? 'hoy' : 'manana'}`}
-            style={{
-              minHeight: 44,
-              paddingHorizontal: 18,
-              justifyContent: 'center',
-              borderRadius: 22,
-              borderWidth: 1,
-              borderColor: b.dia === dia ? COLOR.texto : COLOR.bordeFuerte,
-              backgroundColor: b.dia === dia ? COLOR.texto : COLOR.blanco,
-            }}
-          >
-            <Text style={[LETRA.tarjeta, { color: b.dia === dia ? COLOR.blanco : COLOR.texto }]}>
-              {nombre}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
       <Text style={LETRA.secundario} testID="camiones-a-quien">
         {params.camion
           ? t.siDesconectado

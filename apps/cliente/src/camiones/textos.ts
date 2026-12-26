@@ -59,8 +59,6 @@ const ES = {
   recoger: 'Recoger en',
   entregar: 'Entregar en',
   dia: 'Qué día',
-  hoy: 'Hoy',
-  manana: 'Mañana',
   aQuien: (n: number, ciudad: string) =>
     n === 1
       ? `Le llega al camión de ${ciudad}. Te contesta con su precio, y tú escoges.`
@@ -224,8 +222,6 @@ const EN: typeof ES = {
   recoger: 'Pick up at',
   entregar: 'Deliver to',
   dia: 'Which day',
-  hoy: 'Today',
-  manana: 'Tomorrow',
   aQuien: (n: number, ciudad: string) =>
     n === 1
       ? `It goes to the truck in ${ciudad}. They reply with their price, and you choose.`
