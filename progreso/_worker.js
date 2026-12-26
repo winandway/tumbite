@@ -6,6 +6,8 @@
 //   GET  /datos/salud   → el estado en vivo de divoox.com (sin datos privados)
 //   POST /datos/cuentas  → las cuentas demo del sitio de pruebas, SOLO con la clave del equipo
 //   POST /datos/cuentas/guardar → la IA las carga o las cambia, con la clave del equipo
+//   POST /datos/pase/crear → con la clave del equipo, un pase de UN SOLO USO para una cuenta
+//   POST /datos/pase/usar  → el teléfono que leyó el código QR cambia el pase por esa cuenta, una vez
 // Las cuentas demo viven en la base de este sitio, nunca en el repositorio (que es público).
 // La clave del equipo no está en el repositorio: solo su huella SHA-256.
 const HUELLA_CLAVE = 'a937141f91d693b02fb8abc404928bc823a78b807b2383d467e18f3925b64753';
@@ -92,6 +94,70 @@ async function cuentas(request, env, guardar) {
 }
 
 /**
+ * C-PASE-DE-UN-USO (26 dic 2026, Richard): llevar la cuenta de prueba a un teléfono sin WhatsApp.
+ * Quien tiene la clave del equipo crea un pase para UNA cuenta; la página lo pinta como código QR.
+ * El pase vale una sola vez y `MINUTOS_PASE` minutos. Aquí se guarda solo su huella: ni el pase ni
+ * la clave de la cuenta quedan escritos en otro lado, y el código QR no lleva ninguna clave.
+ */
+export const MINUTOS_PASE = 10;
+export const PASES_VIVOS_MAXIMO = 20;
+
+async function crearPase(request, env) {
+  const d = await leerCuerpo(request);
+  if (!d) return json({ error: 'No pudimos leer lo que mandaste.' }, 400);
+  if ((await huella(String(d.clave ?? '').trim())) !== HUELLA_CLAVE)
+    return json({ error: 'La clave del equipo no es correcta.' }, 401);
+  const fila = await env.DB.prepare('SELECT contenido FROM cuentas_demo WHERE id = 1').first();
+  const lista = fila ? (JSON.parse(fila.contenido).cuentas ?? []) : [];
+  const cuenta = Number(d.cuenta);
+  if (!Number.isInteger(cuenta) || cuenta < 0 || cuenta >= lista.length)
+    return json({ error: 'Esa cuenta no existe.' }, 400);
+  // Limpieza: lo vencido o usado hace más de un día se borra; así la tabla no crece.
+  await env.DB.prepare("DELETE FROM pases WHERE vence_en < datetime('now', '-1 day')").run();
+  const vivos = await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM pases WHERE usado_en IS NULL AND vence_en > datetime('now')",
+  ).first();
+  if ((vivos?.n ?? 0) >= PASES_VIVOS_MAXIMO)
+    return json(
+      { error: 'Hay muchos códigos sin usar. Espera unos minutos e intenta otra vez.' },
+      429,
+    );
+  const azar = crypto.getRandomValues(new Uint8Array(24));
+  const pase = [...azar].map((b) => b.toString(16).padStart(2, '0')).join('');
+  await env.DB.prepare(
+    `INSERT INTO pases (huella, cuenta, vence_en) VALUES (?, ?, datetime('now', '+${MINUTOS_PASE} minutes'))`,
+  )
+    .bind(await huella(pase), cuenta)
+    .run();
+  return json({ pase, minutos: MINUTOS_PASE });
+}
+
+async function usarPase(request, env) {
+  const d = await leerCuerpo(request);
+  const pase = String(d?.pase ?? '');
+  const GASTADO = { error: 'Este código ya se usó o venció. Pide uno nuevo a tu equipo.' };
+  if (!/^[0-9a-f]{48}$/.test(pase)) return json(GASTADO, 410);
+  // Una sola sentencia lo marca usado y dice cuál era: dos teléfonos a la vez no entran los dos.
+  const fila = await env.DB.prepare(
+    `UPDATE pases SET usado_en = datetime('now')
+     WHERE huella = ? AND usado_en IS NULL AND vence_en > datetime('now')
+     RETURNING cuenta`,
+  )
+    .bind(await huella(pase))
+    .first();
+  if (!fila) return json(GASTADO, 410);
+  const guardadas = await env.DB.prepare('SELECT contenido FROM cuentas_demo WHERE id = 1').first();
+  const c = guardadas ? (JSON.parse(guardadas.contenido).cuentas ?? [])[fila.cuenta] : null;
+  if (!c) return json(GASTADO, 410);
+  return json({
+    titulo: c.titulo ?? '',
+    para: c.para ?? '',
+    usuario: c.usuario ?? '',
+    clave: c.clave ?? '',
+  });
+}
+
+/**
  * El estado de Divoox. Desde la plataforma un sitio no alcanza a otro (se queda esperando), así que
  * se sirve la foto que toma scripts/progreso/publicar.sh en cada publicación, con su hora.
  */
@@ -118,6 +184,10 @@ export default {
         return cuentas(request, env, false);
       if (url.pathname === '/datos/cuentas/guardar' && request.method === 'POST')
         return cuentas(request, env, true);
+      if (url.pathname === '/datos/pase/crear' && request.method === 'POST')
+        return crearPase(request, env);
+      if (url.pathname === '/datos/pase/usar' && request.method === 'POST')
+        return usarPase(request, env);
     } catch (e) {
       console.error('progreso:', e);
       return json({ error: 'Algo falló de nuestro lado. Intenta otra vez.' }, 500);

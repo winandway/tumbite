@@ -1,5 +1,6 @@
 /**
- * C-RUTA-AL-PASAJERO (17 dic 2026, todos los países; Android): la lógica, sin React ni Expo, de la línea
+ * C-RUTA-AL-PASAJERO (17 dic 2026, todos los países; sobre el mapa de Google: Android siempre, iPhone
+ * solo con su llave, C-MAPA-GOOGLE-EN-IPHONE): la lógica, sin React ni Expo, de la línea
  * por las calles que Driver dibuja al aceptar un viaje. El servidor da la línea de la etapa en que va
  * (`/datos/conductor/operaciones/:id/ruta-mapa`); aquí se decodifica y se decide CUÁNDO volver a pedirla,
  * porque cada consulta cuesta megas y dinero: una vez por etapa, y otra solo si se salió de la ruta.
@@ -104,14 +105,15 @@ export function claveDeEtapa(
 
 /** ¿Toca pedir la línea ahora? Una vez por etapa; después, solo si se salió de la ruta o falló. */
 export function debePedirRuta(o: {
-  plataforma: string;
+  /** ¿El mapa de este teléfono es el de Google? (Android siempre; iPhone solo con su llave). */
+  mapaDeGoogle: boolean;
   yo: Punto | null;
   clave: string;
   estado: EstadoRuta;
   ahora: number;
 }): boolean {
-  // Solo el mapa de Google (Android): la ruta de Google no se dibuja sobre el mapa de Apple ni de OSM.
-  if (o.plataforma !== 'android' || !o.yo) return false;
+  // Solo el mapa de Google: la ruta de Google no se dibuja sobre el mapa de Apple ni de OSM.
+  if (!o.mapaDeGoogle || !o.yo) return false;
   const e = o.estado;
   if (e.clave !== o.clave) return true;
   const desde = o.ahora - e.pedidaEn;

@@ -2,7 +2,7 @@ import { PETROLEO, useColoresViaje } from '../viajes/coloresViaje';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
-import { DK, useCapturaMarcador, usePropsMapaDivoox } from '@tumbite/movil';
+import { DK, proveedorDelMapa, useCapturaMarcador, usePropsMapaDivoox } from '@tumbite/movil';
 import { altitudDeZoom } from '@tumbite/compartido/src/mapaLlegada';
 import {
   INCLINACION_MANEJANDO,
@@ -248,6 +248,7 @@ export function MapaViaje({
     >
       <MapView
         ref={mapa}
+        provider={proveedorDelMapa()}
         style={{ flex: 1 }}
         initialCamera={{
           center: { latitude: centro.lat, longitude: centro.lng },
