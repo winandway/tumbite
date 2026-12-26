@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-26T03:20:00Z",
+  "actualizado": "2026-12-26T03:02:59Z",
   "version": "3e6bf90",
   "ahora": "Mapa del viaje, por tu prueba en Novi: el pasajero ya tiene, en una rama en revisión, la ruta real por las calles (no una raya recta), el carro encajado en la calle y el botón «Ver mapa» a pantalla completa, en Android y en la web. En iPhone falta la llave de mapas de Google para iPhone. La versión obligatoria con aviso de ocho horas ya tiene visto bueno y espera su tren. Los botones del equipo para aprobar una foto pedida y quitar una pausa ya están en vivo.",
   "proximo": "Visto bueno del revisor al mapa del pasajero, entregarlo al tren y compilar Divoox para Android. Poner el mapa de Google en iPhone apenas esté la llave. Mapa en el enlace compartido del viaje y guía de Docs cuando salga el papel del módulo de la web. Leer los cortes de ubicación por marca de teléfono con la versión nueva.",
@@ -698,6 +698,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Aviso de ocho horas antes de exigir una versión, y botones para resolver un documento pedido",
+      "texto": "Ya está en producción: cuando sale una versión nueva de una app, deja de volverse obligatoria al instante. Queda ocho horas pendiente, avisa al celular primero a quienes la están usando y solo se exige si la mitad ya actualizó. También están en el panel los botones «Aprobar esta foto» y «Quitar la pausa» en un documento pedido de nuevo, para el equipo y para el Gerente de Zona. Las catorce pausas que había puesto el robot quedaron levantadas. Y la foto de recogida queda en el pedido entregado del cliente, junto a la de entrega; ese cambio llega con la próxima versión de la app."
+    },
     {
       "fecha": "2026-12-26",
       "titulo": "El pasajero ve la ruta real y abre el mapa en grande",
