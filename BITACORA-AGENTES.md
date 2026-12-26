@@ -1,3 +1,4 @@
+2026-12-25 · revisor de calidad · revisé fase-pedido-aprobar-y-quitar-pausa-25dic, cuarta mirada: VISTO BUENO · ok · a6f8e75d18c
 2026-12-25 · revisor de calidad · revisé 2bf14771225 (C-DATOS-FUERA-DE-LA-CONSULTA) y firmé como dueño de web: APROBADO; 79 pruebas dirigidas, typecheck del cliente, eslint y módulos congelados en verde · ok · 67ffbeef825
 2026-12-25 · revisor de calidad · tercera vuelta de C-ENLACE-CORREO-LIGADO (75552068fd5): APROBADO y firmado como dueño de camila; 40 pruebas pedidas, tsc y eslint en verde, prueba nueva en rojo sin el arreglo · ok · d0f9d487d6a
 2026-12-25 · revisor de calidad · segunda vuelta de C-ENLACE-CORREO-LIGADO (f1bb719e1b8): DEVUELTO (con el cupo agotado el reenvío queda aplazado pero se borra su enlace: llega muerto y el tope no cuenta); lo demás cerrado; sin firma de camila · falló · sin commit
