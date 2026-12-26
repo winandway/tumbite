@@ -1,7 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { diaLargo, diaTitulo, enMinuscula, botonDelPaso, franja, textoDias } from './logica';
+import {
+  botonDelPaso,
+  diaLargo,
+  diaTitulo,
+  enMinuscula,
+  franja,
+  pesoEscrito,
+  textoDias,
+} from './logica';
 import { TEXTOS_CAMIONES } from './textos';
 
 /**
@@ -11,20 +19,23 @@ import { TEXTOS_CAMIONES } from './textos';
  */
 type Pantalla = { app: string; textos: string[]; fuera: { texto: string; motivo: string }[] };
 const RAIZ = join(import.meta.dirname, '..', '..', '..', '..');
+const REFERENCIA = JSON.parse(
+  readFileSync(join(RAIZ, 'docs/disenos/camiones-demo/referencia.json'), 'utf8'),
+) as {
+  anadidos: { pantalla: string; texto: string; despuesDe: string }[];
+  pantallas: Record<string, Pantalla>;
+};
 const PANTALLAS = new Map(
-  Object.entries(
-    (
-      JSON.parse(
-        readFileSync(join(RAIZ, 'docs/disenos/camiones-demo/referencia.json'), 'utf8'),
-      ) as { pantallas: Record<string, Pantalla> }
-    ).pantallas,
-  ).filter(([, p]) => p.app === 'driver'),
+  Object.entries(REFERENCIA.pantallas).filter(([, p]) => p.app === 'driver'),
 );
+const anadidosA = (id: string) => REFERENCIA.anadidos.filter((x) => x.pantalla === id);
 function aprobado(id: string): string[] {
   const p = PANTALLAS.get(id);
   if (!p) throw new Error(`No está en la referencia: ${id}`);
   const fuera = new Set(p.fuera.map((f) => f.texto));
-  return p.textos.filter((x) => !fuera.has(x));
+  const sale = p.textos.filter((x) => !fuera.has(x));
+  for (const a of anadidosA(id)) sale.splice(sale.indexOf(a.despuesDe) + 1, 0, a.texto);
+  return sale;
 }
 
 const t = TEXTOS_CAMIONES.es;
@@ -78,9 +89,26 @@ const APP = new Map<string, string[]>([
       '−$27.00',
       botonDelPaso(contratado, 'es')?.texto ?? '',
       t.escribirle('Ana'),
+      t.problema,
     ],
   ],
 ]);
+/** La hoja que salta sola: no está en la demostración, la pidió Richard el 26 dic 2026. */
+const HOJA_CARGAS = [
+  t.hojaTitulo,
+  t.deUnaAOtra('Valencia', 'Valera'),
+  `${pesoEscrito(5_000, 'es')} · ${diaLargo(DIA, 'es')}`,
+  LLEVA,
+  t.paraTu(enMinuscula('Camión 350')),
+  t.cuantoCobrarias,
+  t.enviarPrecio,
+  t.noInteresa,
+  t.mientras,
+  t.perdidaTomada('Valencia', 'Valera'),
+  t.perdidaVencida('Valencia', 'Valera'),
+  t.animo,
+  t.cerrar,
+];
 
 const leer = (n: string) => readFileSync(join(import.meta.dirname, n), 'utf8');
 function enOrden(codigo: string, marcas: string[]) {
@@ -98,6 +126,29 @@ describe('C-CAMIONES-DISENO-APROBADO · Camiones en Driver', () => {
   });
   it.each([...APP.keys()])('%s: mismas palabras y mismo orden', (id) => {
     expect(APP.get(id)).toEqual(aprobado(id));
+  });
+
+  it('la hoja que salta sola: las palabras de Richard, en orden, con el estilo de la oferta aprobada', () => {
+    expect(HOJA_CARGAS).toEqual(anadidosA('driverHojaCargas').map((a) => a.texto));
+    const f = leer('HojaCargas.tsx');
+    enOrden(f.slice(f.indexOf('function CuerpoHojaCargas')), [
+      'color: COLOR.marca',
+      '{t.hojaTitulo}',
+      '<Perdidas',
+      't.cerrar',
+      'borderColor: COLOR.texto',
+      't.deUnaAOtra(',
+      '{c.queLleva}',
+      't.paraTu(',
+      't.cuantoCobrarias',
+      '<TarjetaGanancia',
+      't.enviarPrecio',
+      't.noInteresa',
+    ]);
+    expect(f).toMatch(/<Boton\s+exito\s+texto=\{t\.enviarPrecio\}/);
+    // Lo perdido va en gris: sin rojo y sin botones.
+    const perdidas = f.slice(f.indexOf('function Perdidas'));
+    expect(perdidas).not.toMatch(/COLOR\.(error|marca)|<Boton|Pressable/);
   });
 
   it('la oferta: título rojo, datos, precio, nota y «Enviar mi precio» en verde', () => {
@@ -130,6 +181,7 @@ describe('C-CAMIONES-DISENO-APROBADO · Camiones en Driver', () => {
       '<TarjetaGanancia',
       'testID={`camiones-avanzar-${a.id}`}',
       't.escribirle(a.cliente)',
+      'texto={t.problema}',
     ]);
     expect(tarjeta).toMatch(/<Boton\s+exito\s+texto=\{boton\.texto\}/);
   });

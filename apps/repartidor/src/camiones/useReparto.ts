@@ -20,7 +20,7 @@ export function useReparto(api: Api, cargaId: string, precio: number | null): Re
           `/datos/conductor/camiones/cargas/${encodeURIComponent(cargaId)}/reparto?precio=${precio}`,
         )
         .then((r) => {
-          if (vivo) setLeido({ precio: r.precio, comision: r.comision, ganancia: r.ganancia });
+          if (vivo) setLeido(r);
         })
         .catch((e: unknown) => console.warn('camiones: no se pudo calcular la ganancia', e));
     }, ESPERA_MS);

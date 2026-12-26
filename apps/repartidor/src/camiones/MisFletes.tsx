@@ -21,8 +21,10 @@ import {
   useSondeo,
 } from '@tumbite/movil';
 import { subirFotoDeCamion } from './foto';
+import { HojaProblema } from './HojaProblema';
 import {
   type AcuerdoMio,
+  avisoDelProblema,
   botonDelPaso,
   cargaConPeso,
   diaLargo,
@@ -51,12 +53,15 @@ const CADA_MS = 30_000;
  */
 export function MisFletes({
   primero,
+  faltaSaldo,
   alEscribir,
   alCargas,
   alRecargar,
 }: {
   /** El flete del aviso que tocó. */
   primero?: string;
+  /** El acuerdo que el cliente quiso aceptar y no le alcanzó el saldo. */
+  faltaSaldo?: string;
   alEscribir: (a: { cargaId: string; acuerdo?: boolean }) => void;
   alCargas: () => void;
   alRecargar: () => void;
@@ -117,6 +122,7 @@ export function MisFletes({
               a={a}
               idioma={idioma}
               recargar={cargar}
+              sinSaldo={a.id === faltaSaldo}
               alEscribir={(acuerdo) => alEscribir({ cargaId: a.cargaId, acuerdo })}
               alRecargar={alRecargar}
             />
@@ -131,11 +137,13 @@ function TarjetaFlete({
   a,
   idioma,
   recargar,
+  sinSaldo,
   alEscribir,
   alRecargar,
 }: {
   a: AcuerdoMio;
   idioma: Idioma;
+  sinSaldo: boolean;
   recargar: () => Promise<unknown>;
   alEscribir: (acuerdo: boolean) => void;
   alRecargar: () => void;
@@ -145,6 +153,9 @@ function TarjetaFlete({
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState<Fallo | null>(null);
   const [opciones, setOpciones] = useState(false);
+  const [contando, setContando] = useState(false);
+  const problema = avisoDelProblema(a);
+  const calificado = a.calificado || a.miCalificacion != null;
   const ruta = `/datos/conductor/camiones/acuerdos/${encodeURIComponent(a.id)}`;
   const boton = botonDelPaso(a, idioma);
   // La cuenta de días vale hasta que sale de viaje; después manda el paso.
@@ -249,7 +260,18 @@ function TarjetaFlete({
           />
         </View>
       ) : null}
-      {a.paso === 'entregado' && a.pagoAvisado ? (
+      {sinSaldo && a.estado === 'propuesto' ? (
+        <View style={{ gap: 8 }} testID="camiones-saldo-corto">
+          <Text style={LETRA.secundario}>{t.saldoCorto(a.cliente)}</Text>
+          <BotonDriver
+            variante="negro"
+            texto={t.recargar}
+            alTocar={alRecargar}
+            testID="camiones-recargar-corto"
+          />
+        </View>
+      ) : null}
+      {a.paso === 'entregado' && (a.clienteDicePagado || a.pagoAvisado) ? (
         <Text style={LETRA.cuerpoFuerte} testID="camiones-ya-pago">
           {t.yaPago(a.cliente)}
         </Text>
@@ -277,14 +299,49 @@ function TarjetaFlete({
         testID={`camiones-flete-escribir-${a.id}`}
       />
       <LineaFallo fallo={fallo} idioma={idioma} alRecargar={alRecargar} />
-      {a.paso === 'pagado' ? (
-        a.calificado ? (
-          <Text style={LETRA.secundario} testID="camiones-calificado">
-            {t.calificado}
-          </Text>
-        ) : (
-          <CalificarFlete a={a} idioma={idioma} ruta={ruta} recargar={recargar} />
-        )
+      {problema === 'contar' || problema === 'del_cliente' ? (
+        <>
+          {problema === 'del_cliente' ? (
+            <Text style={LETRA.secundario} testID="camiones-problema-cliente">
+              {t.problemaDelCliente(a.cliente)}
+            </Text>
+          ) : null}
+          <EnlaceSuave
+            texto={t.problema}
+            alTocar={() => setContando(true)}
+            testID={`camiones-problema-${a.id}`}
+          />
+        </>
+      ) : problema ? (
+        <Text style={LETRA.secundario} testID="camiones-problema-estado">
+          {problema === 'disputa' ? t.enDisputa : t.problemaRecibido}
+        </Text>
+      ) : null}
+      {contando ? (
+        <HojaProblema
+          acuerdoId={a.id}
+          idioma={idioma}
+          alCerrar={() => setContando(false)}
+          alEnviar={recargar}
+        />
+      ) : null}
+      {a.paso === 'entregado' || a.paso === 'pagado' ? (
+        <>
+          {calificado ? (
+            <Text style={LETRA.secundario} testID="camiones-calificado">
+              {[t.calificado, a.miCalificacion ? t.miNota(a.cliente, a.miCalificacion) : '']
+                .filter(Boolean)
+                .join(' · ')}
+            </Text>
+          ) : (
+            <CalificarFlete a={a} idioma={idioma} ruta={ruta} recargar={recargar} />
+          )}
+          {a.calificacionRecibida ? (
+            <Text style={LETRA.secundario} testID="camiones-su-nota">
+              {t.suNota(a.cliente, a.calificacionRecibida)}
+            </Text>
+          ) : null}
+        </>
       ) : null}
       {a.estado === 'aceptado' && (a.paso === 'contratado' || a.paso === 'recogida') ? (
         a.fotoRecogida ? (
@@ -302,7 +359,7 @@ function TarjetaFlete({
           />
         )
       ) : null}
-      {seCancela(a) ? (
+      {seCancela(a) && !a.enDisputa ? (
         opciones ? (
           <EnlaceSuave
             texto={t.cancelar}

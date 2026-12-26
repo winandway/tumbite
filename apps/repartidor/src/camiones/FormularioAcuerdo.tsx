@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView } from 'react-native';
 import {
   LARGO_LUGAR,
@@ -23,7 +23,7 @@ import {
   almacenTelefono,
   useSesion,
 } from '@tumbite/movil';
-import { type AcuerdoMio, type BorradorAcuerdo, hoyLocal } from './logica';
+import { type AcuerdoMio, type BorradorAcuerdo, fleteElMismoDia, hoyLocal } from './logica';
 import { AvisoSuave, type Fallo, LineaFallo, TarjetaGanancia, falloDe, useTextos } from './piezas';
 import { useReparto } from './useReparto';
 
@@ -74,6 +74,18 @@ export function FormularioAcuerdo({
     adelanto:
       adelanto === null || (precio !== null && adelanto > precio) ? t.adelantoMalo : undefined,
   };
+  // Sus fletes, para decirle si ya tiene uno ese día. Si no se pueden leer, el acuerdo sale igual.
+  const [fletes, setFletes] = useState<AcuerdoMio[]>([]);
+  useEffect(() => {
+    let vivo = true;
+    api
+      .pedir<{ contratos: AcuerdoMio[] }>('GET', '/datos/conductor/camiones/contratos')
+      .then((r) => vivo && setFletes(r.contratos))
+      .catch((x: unknown) => console.warn('camiones: no se pudieron leer sus fletes', x));
+    return () => {
+      vivo = false;
+    };
+  }, [api]);
   const ver = (e?: string) => (intento ? e : undefined);
 
   async function enviar() {
@@ -163,6 +175,11 @@ export function FormularioAcuerdo({
           error={ver(errores.dia)}
           testID="camiones-acuerdo-dia"
         />
+        {fleteElMismoDia(fletes, v.dia, cargaId) ? (
+          <AvisoSuave titulo={t.mismoDia} testID="camiones-mismo-dia">
+            {t.mismoDiaTexto}
+          </AvisoSuave>
+        ) : null}
         <Campo
           etiqueta={t.precio(moneda)}
           tipo="monto"

@@ -150,6 +150,8 @@ import { Camiones } from './camiones/Camiones';
 import { type DestinoCamiones, destinoDelAviso } from './camiones/logica';
 import { FilaCamiones } from './camiones/FilaCamiones';
 import { useEntradaCamiones } from './camiones/useEntradaCamiones';
+import { HojaCargas } from './camiones/HojaCargas';
+import { useHojaCargas } from './camiones/useHojaCargas';
 import { CalificarCliente } from './grandes/CalificarCliente';
 import { MisViajesConductor } from './viajes/MisViajesConductor';
 import { ESPERA_FILAS_CUENTA_MS, filasDeCuenta } from './piezas/filasDeCuenta';
@@ -1732,6 +1734,30 @@ export function Inicio() {
     faltas,
     abrir: abrirFotosDe,
   });
+  // C-CAMIONES-CLASIFICADOS: «Cargas para tu camión» salta sola, nunca encima de un viaje, una oferta
+  // ni otra hoja; si algo la frena, espera.
+  const hojaCargas = useHojaCargas({
+    api,
+    vista,
+    conCamion: entradaCamiones !== null,
+    conectado: !!estado?.conectado,
+    ocupado:
+      estado === null ||
+      Boolean(viajeActivo || viajePerdido || estado?.activo) ||
+      hayOfertaAVista ||
+      enBloque ||
+      cierreAbierto,
+    otraHoja:
+      hojaSinAvisos.abierta ||
+      bateria.ver ||
+      pantallaCompleta.ver ||
+      timbre.fase !== 'cerrada' ||
+      hojaLugar !== 'cerrada' ||
+      hayQueMostrarAvisoIa(papeles.v) ||
+      ubicacionLider.preguntar ||
+      hojaDestino ||
+      escaneando,
+  });
 
   // C-MAPA-DEMANDA: las zonas con más pedidos de la última hora, cada minuto (como el «Dash Now»).
   const [zonasDemanda, setZonasDemanda] = useState<ZonaDemanda[]>([]);
@@ -3258,6 +3284,14 @@ export function Inicio() {
           />
           {/* C-AVISOS-PARA-TODOS: conectado sin avisos. Una hoja a la vez: la oferta va primero. */}
           <HojaAvisosApagados visible={hojaSinAvisos.abierta} alCerrar={hojaSinAvisos.cerrar} />
+          {/* C-CAMIONES-CLASIFICADOS: las cargas para su camión, cuando nada más ocupa la pantalla. */}
+          <HojaCargas
+            hoja={hojaCargas}
+            alRecargar={() => {
+              hojaCargas.cerrar();
+              verSaldoViajes();
+            }}
+          />
           {/* C-BIENVENIDA-GRUPO-ZONA: después del registro, una sola vez, el grupo de su zona.
             C-WHATSAPP-EN-CUENTA (16 dic 2026, Richard: «quiero quitar de la pantalla principal… eso se
             iba para cuenta»): sale al abrir Cuenta, nunca encima del inicio. Una hoja a la vez. */}

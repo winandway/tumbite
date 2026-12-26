@@ -5,20 +5,33 @@ import { PASOS_CAMION, type PasoCamion } from '@tumbite/compartido';
 import {
   type AcuerdoMio,
   type CargaParaMi,
+  type FichaDeCamion,
   type RespuestaCargas,
   type RespuestaFicha,
+  SIN_VISTAS,
+  TOPE_VISTAS,
   acuerdoInicial,
+  avisoDelProblema,
   botonDelPaso,
+  camionesQuePueden,
+  cargasQueSaltan,
   conPrimera,
   destinoDelAviso,
   diaCorto,
   diaLargo,
   entradaDe,
+  esAvisoDeCargaNueva,
   faltaSaldo,
+  fleteElMismoDia,
   franja,
+  hojaPuedeSaltar,
   hoyLocal,
+  juntarHoja,
+  leerVistas,
+  perdidasNuevas,
   porcentajeDe,
   seCancela,
+  sumarVistas,
   textoDias,
 } from './logica';
 import { TEXTOS_CAMIONES } from './textos';
@@ -139,6 +152,19 @@ describe('C-CAMIONES-CLASIFICADOS: saldo, acuerdo, avisos y entrada', () => {
     expect(
       destinoDelAviso({ tipo: 'camiones_acuerdo', cargaId: 'c1', acuerdoId: 'a1' }),
     ).toMatchObject({ seccion: 'fletes', acuerdoId: 'a1' });
+    // La que ya tomó otro y la que cambió, a su carga; el atraso, a su flete.
+    for (const tipo of ['camiones_tomada', 'camiones_cambio'])
+      expect(destinoDelAviso({ tipo, cargaId: 'c1' })).toEqual({
+        seccion: 'cargas',
+        cargaId: 'c1',
+      });
+    expect(
+      destinoDelAviso({ tipo: 'camiones_atraso', cargaId: 'c1', acuerdoId: 'a1' }),
+    ).toMatchObject({ seccion: 'fletes', acuerdoId: 'a1' });
+    // Le falta saldo: su flete, con el botón de recargar a la vista.
+    expect(
+      destinoDelAviso({ tipo: 'camiones_saldo', cargaId: 'c1', acuerdoId: 'a1' }),
+    ).toMatchObject({ seccion: 'fletes', acuerdoId: 'a1', faltaSaldo: true });
     expect(destinoDelAviso({ tipo: 'viaje' })).toBeNull();
   });
 
@@ -198,5 +224,150 @@ describe('C-CAMIONES-CLASIFICADOS: cómo se conecta en Driver', () => {
     expect(inicio).toMatch(
       /<Camiones[\s\S]{0,300}alRecargar=\{(?:\(\) => verSaldoViajes\(\)|verSaldoViajes)\}/,
     );
+  });
+});
+
+describe('C-CAMIONES-CLASIFICADOS: la hoja «Cargas para tu camión»', () => {
+  const carga = (id: string, contestada = false) =>
+    ({
+      id,
+      miRespuesta: contestada ? { precio: 1, comision: 0, ganancia: 1 } : null,
+    }) as unknown as CargaParaMi;
+  const perdida = (id: string) => ({
+    id,
+    recoger: 'Valencia',
+    entregar: 'Valera',
+    motivo: 'tomada' as const,
+    cuando: '',
+  });
+  const ids = (l: readonly { id: string }[]) => l.map((x) => x.id);
+
+  it('salta cada carga sin contestar, una sola vez', () => {
+    const l = [carga('a'), carga('b', true), carga('c')];
+    expect(ids(cargasQueSaltan(l, SIN_VISTAS))).toEqual(['a', 'c']);
+    const vistas = sumarVistas(SIN_VISTAS, ['a'], []);
+    expect(ids(cargasQueSaltan(l, vistas))).toEqual(['c']);
+    expect(cargasQueSaltan(l, sumarVistas(vistas, ['c'], []))).toEqual([]);
+  });
+  it('lo perdido se cuenta una vez, tres como mucho, y nunca de una carga que ya vio', () => {
+    const l = ['a', 'b', 'c', 'd'].map(perdida);
+    expect(ids(perdidasNuevas(l, SIN_VISTAS))).toEqual(['a', 'b', 'c']);
+    expect(ids(perdidasNuevas(l, sumarVistas(SIN_VISTAS, [], ['a', 'b'])))).toEqual(['c', 'd']);
+    // Le saltó y no contestó: no es cierto que «no estaba conectado».
+    expect(ids(perdidasNuevas(l, sumarVistas(SIN_VISTAS, ['a'], [])))).toEqual(['b', 'c', 'd']);
+    expect(perdidasNuevas(undefined, SIN_VISTAS)).toEqual([]);
+  });
+  it('lo recuerda el teléfono: se lee de vuelta, no crece sin fin y aguanta un dato roto', () => {
+    const v = sumarVistas(sumarVistas(SIN_VISTAS, ['a'], ['p']), ['a', 'b'], ['p']);
+    expect(v).toEqual({ cargas: ['a', 'b'], perdidas: ['p'] });
+    expect(leerVistas(JSON.stringify(v))).toEqual(v);
+    for (const roto of [null, '', '{', '[]', '{"cargas":3}', '{"cargas":[1,"a"]}'])
+      expect(leerVistas(roto).perdidas).toEqual([]);
+    const muchas = Array.from({ length: TOPE_VISTAS + 5 }, (_, i) => `x${i}`);
+    const lleno = sumarVistas(SIN_VISTAS, muchas, []);
+    expect(lleno.cargas).toHaveLength(TOPE_VISTAS);
+    expect(lleno.cargas.at(-1)).toBe(`x${TOPE_VISTAS + 4}`);
+  });
+  it('nunca encima de un viaje, una oferta ni otra hoja; solo en el inicio', () => {
+    const libre = { enInicio: true, ocupado: false, otraHoja: false };
+    expect(hojaPuedeSaltar(libre)).toBe(true);
+    expect(hojaPuedeSaltar({ ...libre, ocupado: true })).toBe(false);
+    expect(hojaPuedeSaltar({ ...libre, otraHoja: true })).toBe(false);
+    expect(hojaPuedeSaltar({ ...libre, enInicio: false })).toBe(false);
+  });
+  it('si un viaje la interrumpió, al volver sigue con lo que aún está abierto y suma lo nuevo', () => {
+    const antes = { cargas: [carga('a'), carga('b')], perdidas: [perdida('p')] };
+    const abiertas = [carga('c'), carga('b', true)];
+    const h = juntarHoja(antes, abiertas, { cargas: [carga('c')], perdidas: [perdida('p')] });
+    expect(ids(h.cargas)).toEqual(['b', 'c']);
+    expect(h.cargas[0]?.miRespuesta).not.toBeNull();
+    expect(ids(h.perdidas)).toEqual(['p']);
+    // La que acaba de perderse sale de «abiertas» y no queda dos veces.
+    expect(juntarHoja(null, [], { cargas: [], perdidas: [] })).toEqual({
+      cargas: [],
+      perdidas: [],
+    });
+  });
+  it('en vivo solo la trae el aviso de una carga', () => {
+    expect(esAvisoDeCargaNueva({ tipo: 'camiones_carga', cargaId: 'c1' })).toBe(true);
+    expect(esAvisoDeCargaNueva({ tipo: 'camiones_mensaje' })).toBe(false);
+    expect(esAvisoDeCargaNueva(null)).toBe(false);
+  });
+});
+
+describe('C-CAMIONES-CLASIFICADOS: dos camiones, el mismo día y los problemas', () => {
+  const camion = (vehiculoId: string, x: Partial<FichaDeCamion> = {}) =>
+    ({
+      vehiculoId,
+      estado: 'aprobado',
+      visible: true,
+      carroceria: 'camion_350',
+      capacidadKg: 0,
+      ...x,
+    }) as FichaDeCamion;
+  it('escoge solo entre los aprobados, a la vista y que pueden con el peso', () => {
+    const l = [
+      camion('grande', { capacidadKg: 8_000 }),
+      camion('chico', { capacidadKg: 900 }),
+      camion('pendiente', { estado: 'pendiente', capacidadKg: 9_000 }),
+      camion('oculto', { visible: false, capacidadKg: 9_000 }),
+    ];
+    expect(camionesQuePueden(l, 5_000).map((c) => c.vehiculoId)).toEqual(['grande']);
+    // Sin peso caben los dos; sin kilos declarados valen los de su carrocería.
+    expect(camionesQuePueden(l, null).map((c) => c.vehiculoId)).toEqual(['grande', 'chico']);
+    expect(camionesQuePueden([camion('x')], 1)).toHaveLength(1);
+    expect(camionesQuePueden([camion('x')], 60_000)).toEqual([]);
+  });
+  const uno = (x: Partial<AcuerdoMio>) =>
+    ({
+      cargaId: 'c1',
+      estado: 'aceptado',
+      paso: 'contratado',
+      dia: '2026-12-28',
+      ...x,
+    }) as AcuerdoMio;
+  it('avisa si ya tiene un flete contratado ese día, sin contar el de la misma carga ni el entregado', () => {
+    const dia = '2026-12-28';
+    expect(fleteElMismoDia([uno({})], dia, 'c2')).toBe(true);
+    expect(fleteElMismoDia([uno({ paso: 'en_viaje' })], dia, 'c2')).toBe(true);
+    expect(fleteElMismoDia([uno({})], dia, 'c1')).toBe(false);
+    expect(fleteElMismoDia([uno({})], '2026-12-29', 'c2')).toBe(false);
+    expect(fleteElMismoDia([uno({ paso: 'entregado' })], dia, 'c2')).toBe(false);
+    expect(fleteElMismoDia([uno({ estado: 'propuesto', paso: null })], dia, 'c2')).toBe(false);
+  });
+  it('un problema se puede contar en todos los pasos; en disputa manda la revisión', () => {
+    const p = (de: 'cliente' | 'conductor') => ({ texto: 'x', de, creadoEn: '' });
+    for (const paso of PASOS_CAMION) expect(avisoDelProblema(uno({ paso }))).toBe('contar');
+    expect(avisoDelProblema(uno({ problema: p('conductor') }))).toBe('recibido');
+    expect(avisoDelProblema(uno({ problema: p('cliente') }))).toBe('del_cliente');
+    expect(avisoDelProblema(uno({ problema: p('conductor'), enDisputa: true }))).toBe('disputa');
+    expect(avisoDelProblema(uno({ estado: 'propuesto', paso: null }))).toBeNull();
+  });
+});
+
+describe('C-CAMIONES-CLASIFICADOS: dónde salta la hoja en Driver', () => {
+  const inicio = readFileSync(join(import.meta.dirname, '..', 'Inicio.tsx'), 'utf8');
+  const i = inicio.indexOf('useHojaCargas({');
+  const llamada = inicio.slice(i, inicio.indexOf('});', i));
+  it('mira el viaje, la oferta, el pedido, el bloque de Flex y las demás hojas', () => {
+    expect(i).toBeGreaterThan(0);
+    for (const x of [
+      'viajeActivo',
+      'viajePerdido',
+      'estado?.activo',
+      'hayOfertaAVista',
+      'enBloque',
+      'cierreAbierto',
+      'hojaSinAvisos.abierta',
+      'bateria.ver',
+      'pantallaCompleta.ver',
+      'timbre.fase',
+      "hojaLugar !== 'cerrada'",
+      'hayQueMostrarAvisoIa(papeles.v)',
+      'ubicacionLider.preguntar',
+      'hojaDestino',
+    ])
+      expect(llamada, x).toContain(x);
+    expect(inicio).toMatch(/<HojaCargas\s+hoja=\{hojaCargas\}/);
   });
 });

@@ -19,7 +19,7 @@ import {
   RADIO,
   Text,
 } from '@tumbite/movil';
-import { type Reparto, faltaSaldo, franja, porcentajeDe } from './logica';
+import { type FichaDeCamion, type Reparto, faltaSaldo, franja, porcentajeDe } from './logica';
 import { TEXTOS_CAMIONES } from './textos';
 
 export const useTextos = (idioma: Idioma) => enIdioma(TEXTOS_CAMIONES, idioma);
@@ -83,6 +83,19 @@ export function TarjetaGanancia({
 }) {
   const t = useTextos(idioma);
   const letra = { fontSize: 13.5, lineHeight: 19, color: COLOR.texto };
+  // Sin la comisión de la ciudad no se anuncia una ganancia: la cifra todavía no es la final.
+  if (reparto.comisionPorConfirmar)
+    return (
+      <View testID="camiones-ganancia-por-confirmar" style={{ gap: 4 }}>
+        <FilaMonto
+          etiqueta={conNota ? t.tuPrecioFila : t.precioAcordado}
+          monto={formatearMonto(reparto.precio, moneda, idioma)}
+          estiloEtiqueta={letra}
+          estiloMonto={letra}
+        />
+        <Text style={LETRA.secundario}>{t.gananciaPorConfirmar}</Text>
+      </View>
+    );
   return (
     <View style={{ gap: 8 }}>
       <View
@@ -270,5 +283,48 @@ export function EnlaceSuave({
       {icono ? <Icono nombre={icono} tamano={18} color={COLOR.textoSuave} /> : null}
       <Text style={[LETRA.secundario, { flexShrink: 1, fontWeight: '600' }]}>{texto}</Text>
     </Pressable>
+  );
+}
+
+/** Con cuál de sus camiones contesta: solo sale si tiene más de uno que puede con la carga. */
+export function ElegirCamion({
+  camiones,
+  elegido,
+  alElegir,
+  idioma,
+}: {
+  camiones: readonly FichaDeCamion[];
+  elegido: string | undefined;
+  alElegir: (vehiculoId: string) => void;
+  idioma: Idioma;
+}) {
+  const t = useTextos(idioma);
+  if (camiones.length < 2) return null;
+  return (
+    <View style={{ gap: 4 }} accessibilityRole="radiogroup" accessibilityLabel={t.conCual}>
+      <Text style={[LETRA.pequeno, { fontWeight: '700', color: COLOR.texto }]}>{t.conCual}</Text>
+      {camiones.map((c) => {
+        const este = c.vehiculoId === elegido;
+        return (
+          <Pressable
+            key={c.vehiculoId}
+            onPress={() => alElegir(c.vehiculoId)}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: este }}
+            testID={`camiones-elegir-${c.vehiculoId}`}
+            style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 }}
+          >
+            <Icono
+              nombre={este ? 'radio-button-on' : 'radio-button-off'}
+              tamano={20}
+              color={este ? COLOR.texto : COLOR.textoSuave}
+            />
+            <Text style={[LETRA.secundario, { flex: 1, color: COLOR.texto }]}>
+              {[c.nombre, c.placa].filter(Boolean).join(' · ')}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }

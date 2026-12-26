@@ -11,6 +11,8 @@
 
 ## La fila
 
+- [ ] [para: revisor-calidad] Camiones en Divoox Driver (C-CAMIONES-CLASIFICADOS, Venezuela): la hoja que salta sola. Mirar `apps/repartidor/src/camiones/useHojaCargas.ts`, `HojaCargas.tsx`, `useContestar.ts`, `MisFletes.tsx` y las señales de `useHojaCargas` en `Inicio.tsx`. Falta verla en un teléfono, con Driver cerrada del todo incluida.
+- [ ] [para: desarrollador] `scripts/recorrido/capturas-camiones.mjs` tiene que cerrar la hoja nueva (`camiones-hoja-cerrar`) antes de tocar la entrada de Camiones en Driver.
 - [ ] [para: revisor-calidad] Servidor de Camiones por la simulación (C-CAMIONES-CLASIFICADOS, Venezuela, visible desde cualquier país): mirar `apps/servidor/src/camiones/` (`anillos.ts`, `problemas.ts`, `pasada.ts`, `trato.ts`), la tarea `camiones` del reloj, `borrarCuenta.ts` y `simulacion.test.ts`. Motivo: mueve la comisión y los avisos.
 - [ ] [para: desarrollador] Conectar en la app del cliente y en Driver los datos nuevos del servidor de Camiones (Venezuela, visible desde cualquier país): caso por caso en `docs/SIMULACION-CAMIONES.md`, líneas «Servidor».
 - [ ] [para: revisor-calidad] C-CAMIONES-DISENO-APROBADO (Venezuela, visible desde cualquier país): revisar las pantallas de Camiones del cliente y de Driver contra `docs/disenos/camiones-demo/referencia.json`, el peso opcional y las pruebas; después, mirarlas en capturas, porque nadie las ha visto en un teléfono.

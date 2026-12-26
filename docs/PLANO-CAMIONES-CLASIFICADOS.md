@@ -213,9 +213,9 @@ Estado: **construido en el servidor, con pruebas; falta conectar las pantallas**
 
 ## 9. El camionero que estaba desconectado (orden de Richard, 26 dic 2026) — Venezuela
 
-Estado: **los datos están en el servidor, con pruebas; falta la hoja en Driver**. La lista del conductor
-trae cada carga con su camión y las `perdidas` (tres, de siete días); la ficha trae `correoConfirmado`.
-Lo que sigue describe la pantalla, que no está construida.
+Estado: **construida en el servidor y en Driver, con pruebas; nadie la ha visto en un teléfono**. La lista
+del conductor trae cada carga con su camión y las `perdidas` (tres, de siete días); la ficha trae
+`correoConfirmado`. En Driver vive en `apps/repartidor/src/camiones/HojaCargas.tsx` y `useHojaCargas.ts`.
 
 - Al abrir Driver y al conectarse le salta la hoja «Cargas para tu camión»: una tarjeta por carga
   abierta que le sirve (ruta, kilos, día, qué lleva, para cuál camión) con un solo campo, «¿Cuánto

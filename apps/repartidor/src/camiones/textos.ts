@@ -50,6 +50,24 @@ export const TEXTOS_CAMIONES = {
     cambiarPrecio: 'Cambiar mi precio',
     retirarPrecio: 'Retirar mi precio',
     dejarPrecio: 'Dejar el que envié',
+    // la hoja que salta sola: «Cargas para tu camión» (orden de Richard, 26 dic 2026)
+    hojaTitulo: 'Cargas para tu camión',
+    deUnaAOtra: (recoger: string, entregar: string) => `De ${recoger} a ${entregar}`,
+    paraTu: (camion: string) => `Para tu ${camion}`,
+    cuantoCobrarias: '¿Cuánto cobrarías?',
+    mientras: 'Mientras estabas desconectado',
+    perdidaTomada: (recoger: string, entregar: string) =>
+      `Te llegó esta carga de ${recoger} a ${entregar}, pero ya la tomó otro camión.`,
+    perdidaVencida: (recoger: string, entregar: string) =>
+      `Te llegó esta carga de ${recoger} a ${entregar}, pero ya venció.`,
+    animo:
+      'Qué pena, no estabas conectado. Mantén Driver conectado: no te gasta nada y no pierdes la próxima.',
+    cerrar: 'Cerrar',
+    conCual: '¿Con cuál camión?',
+    gananciaPorConfirmar:
+      'Estamos confirmando la comisión de tu ciudad. Tu ganancia final sale aquí apenas esté.',
+    correoLinea: 'Confirma tu correo y te avisamos también por ahí cuando salga una carga.',
+    correoEnlace: 'Confirmar mi correo',
     // el dinero
     tuGanancia: 'Ganas',
     precioAcordado: 'Precio acordado',
@@ -81,6 +99,8 @@ export const TEXTOS_CAMIONES = {
     faltaLugar: 'Escribe la dirección.',
     faltaDia: 'Elige el día del viaje.',
     adelantoMalo: 'El adelanto va en números y no puede ser mayor que el precio.',
+    mismoDia: 'Ya tienes un flete ese día',
+    mismoDiaTexto: 'Revisa que te dé tiempo de hacer los dos.',
     // mis fletes
     sinFletes: 'Aquí salen tus fletes',
     sinFletesTexto: 'Contesta una carga con tu precio y envíale el acuerdo al cliente.',
@@ -91,7 +111,17 @@ export const TEXTOS_CAMIONES = {
     fleteFuera: 'Ese flete ya no está activo.',
     esperando: (x: string) => `Esperando que ${x} lo acepte`,
     adelantoFila: 'Adelanto acordado',
-    yaPago: (x: string) => `${x} dice que ya te pagó`,
+    yaPago: (x: string) => `${x} dice que ya te pagó. Confírmalo cuando lo veas en tu cuenta.`,
+    saldoCorto: (x: string) =>
+      `${x} quiere aceptar tu acuerdo y te falta saldo para la comisión. Recarga y avísale por el chat.`,
+    problema: 'Tengo un problema con este flete',
+    problemaQue: 'Cuéntanos qué pasó',
+    problemaCorto: 'Escribe qué pasó con tu flete.',
+    problemaEnviar: 'Enviar',
+    problemaRecibido: 'Recibimos tu reporte. El equipo de soporte te escribe.',
+    problemaDelCliente: (x: string) =>
+      `${x} contó un problema con este flete. El equipo de soporte lo está viendo.`,
+    enDisputa: 'El equipo de soporte está revisando este flete.',
     fotoCarga: 'Agregar foto de la carga',
     fotoCargaLista: 'Foto de la carga guardada',
     opciones: 'Más opciones',
@@ -105,6 +135,10 @@ export const TEXTOS_CAMIONES = {
     comentario: 'Comentario (opcional)',
     calificar: (x: string) => `Calificar a ${x}`,
     calificado: 'Gracias por calificar',
+    miNota: (x: string, n: number) =>
+      n === 1 ? `Le pusiste 1 estrella a ${x}` : `Le pusiste ${n} estrellas a ${x}`,
+    suNota: (x: string, n: number) =>
+      n === 1 ? `${x} te puso 1 estrella` : `${x} te puso ${n} estrellas`,
     // mi aviso
     avisoTexto: 'Así te encuentran los clientes que buscan camión en tu ciudad.',
     sinCamion: 'No tienes un camión registrado',
@@ -171,6 +205,23 @@ export const TEXTOS_CAMIONES = {
     cambiarPrecio: 'Change my price',
     retirarPrecio: 'Withdraw my price',
     dejarPrecio: 'Keep the one I sent',
+    hojaTitulo: 'Loads for your truck',
+    deUnaAOtra: (recoger: string, entregar: string) => `From ${recoger} to ${entregar}`,
+    paraTu: (camion: string) => `For your ${camion}`,
+    cuantoCobrarias: 'How much would you charge?',
+    mientras: 'While you were offline',
+    perdidaTomada: (recoger: string, entregar: string) =>
+      `You got this load from ${recoger} to ${entregar}, but another truck already took it.`,
+    perdidaVencida: (recoger: string, entregar: string) =>
+      `You got this load from ${recoger} to ${entregar}, but it already expired.`,
+    animo:
+      'Too bad, you weren’t online. Keep Driver online: it costs you nothing and you won’t miss the next one.',
+    cerrar: 'Close',
+    conCual: 'Which truck?',
+    gananciaPorConfirmar:
+      'We’re confirming the fee for your city. Your final earnings show here as soon as it’s set.',
+    correoLinea: 'Confirm your email and we’ll also let you know there when a load comes up.',
+    correoEnlace: 'Confirm my email',
     tuGanancia: 'You earn',
     precioAcordado: 'Agreed price',
     tuPrecioFila: 'Your price',
@@ -200,6 +251,8 @@ export const TEXTOS_CAMIONES = {
     faltaLugar: 'Enter the address.',
     faltaDia: 'Choose the day of the trip.',
     adelantoMalo: 'Enter the advance in numbers. It can’t be more than the price.',
+    mismoDia: 'You already have a haul that day',
+    mismoDiaTexto: 'Make sure you have time for both.',
     sinFletes: 'Your hauls show up here',
     sinFletesTexto: 'Answer a load with your price and send the customer the agreement.',
     verCargas: 'See the loads',
@@ -209,7 +262,18 @@ export const TEXTOS_CAMIONES = {
     fleteFuera: 'That haul is no longer active.',
     esperando: (x: string) => `Waiting for ${x} to accept`,
     adelantoFila: 'Agreed advance',
-    yaPago: (x: string) => `${x} says you’ve been paid`,
+    yaPago: (x: string) =>
+      `${x} says you’ve been paid. Confirm it when you see it in your account.`,
+    saldoCorto: (x: string) =>
+      `${x} wants to accept your agreement and you’re short on balance for the fee. Add balance and let them know in the chat.`,
+    problema: 'I have a problem with this haul',
+    problemaQue: 'Tell us what happened',
+    problemaCorto: 'Write what happened with your haul.',
+    problemaEnviar: 'Send',
+    problemaRecibido: 'We got your report. The support team will write to you.',
+    problemaDelCliente: (x: string) =>
+      `${x} reported a problem with this haul. The support team is looking into it.`,
+    enDisputa: 'The support team is reviewing this haul.',
     fotoCarga: 'Add a photo of the load',
     fotoCargaLista: 'Photo of the load saved',
     opciones: 'More options',
@@ -223,6 +287,10 @@ export const TEXTOS_CAMIONES = {
     comentario: 'Comment (optional)',
     calificar: (x: string) => `Rate ${x}`,
     calificado: 'Thanks for rating',
+    miNota: (x: string, n: number) =>
+      n === 1 ? `You gave ${x} 1 star` : `You gave ${x} ${n} stars`,
+    suNota: (x: string, n: number) =>
+      n === 1 ? `${x} gave you 1 star` : `${x} gave you ${n} stars`,
     avisoTexto: 'This is how customers looking for a truck in your city find you.',
     sinCamion: 'You don’t have a truck registered',
     sinCamionTexto: 'Register your truck to get the loads in your city.',

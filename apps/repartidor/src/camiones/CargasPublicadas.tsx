@@ -1,12 +1,6 @@
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import {
-  type Idioma,
-  formatearMonto,
-  montoATexto,
-  montoEscrito,
-  useBorrador,
-} from '@tumbite/compartido';
+import { type Idioma, formatearMonto, montoATexto } from '@tumbite/compartido';
 import {
   AnchoDriver,
   AvisoBorrador,
@@ -19,12 +13,11 @@ import {
   LETRA,
   RutaDriver,
   Text,
-  alSalirTelefono,
-  almacenTelefono,
   useSesion,
 } from '@tumbite/movil';
 import {
   type CargaParaMi,
+  type FichaDeCamion,
   type RespuestaCargas,
   cargaConPeso,
   conPrimera,
@@ -33,6 +26,7 @@ import {
 import {
   AvisoSuave,
   DatosDeCarga,
+  ElegirCamion,
   EnlaceSuave,
   type Fallo,
   LineaFallo,
@@ -40,7 +34,7 @@ import {
   falloDe,
   useTextos,
 } from './piezas';
-import { useReparto } from './useReparto';
+import { useContestar } from './useContestar';
 
 /**
  * C-CAMIONES-CLASIFICADOS — Venezuela. Las cargas publicadas en su ciudad, una tarjeta por carga, con
@@ -49,19 +43,25 @@ import { useReparto } from './useReparto';
  */
 export function CargasPublicadas({
   datos,
+  camiones = [],
   fallo,
   primera,
   recargar,
   alEscribir,
   alAviso,
+  alRecargar,
 }: {
   datos: RespuestaCargas | null;
+  /** Sus camiones: con más de uno que pueda, elige con cuál contesta. */
+  camiones?: readonly FichaDeCamion[];
   fallo: Fallo | null;
   /** La carga del aviso que tocó: va primero. */
   primera?: string;
   recargar: () => Promise<unknown>;
   alEscribir: (c: CargaParaMi) => void;
   alAviso: () => void;
+  /** Lleva a recargar el saldo. */
+  alRecargar?: () => void;
 }) {
   const { api, idioma } = useSesion();
   const t = useTextos(idioma);
@@ -103,8 +103,10 @@ export function CargasPublicadas({
             <TarjetaCarga
               key={c.id}
               carga={c}
+              camiones={camiones}
               idioma={idioma}
               recargar={recargar}
+              alRecargar={alRecargar}
               alEscribir={() => alEscribir(c)}
               alDescartar={() => {
                 setFalloDescarte(null);
@@ -129,60 +131,30 @@ export function CargasPublicadas({
 
 function TarjetaCarga({
   carga: c,
+  camiones,
   idioma,
   recargar,
+  alRecargar,
   alEscribir,
   alDescartar,
 }: {
   carga: CargaParaMi;
+  camiones: readonly FichaDeCamion[];
   idioma: Idioma;
   recargar: () => Promise<unknown>;
+  alRecargar?: () => void;
   alEscribir: () => void;
   alDescartar: () => void;
 }) {
-  const { api, usuario } = useSesion();
+  const { api } = useSesion();
   const t = useTextos(idioma);
-  const b = useBorrador({
-    formulario: `camiones-precio-${c.id}`,
-    cuenta: usuario?.id,
-    inicial: { precio: '' },
-    almacen: almacenTelefono,
-    alSalir: alSalirTelefono,
-  });
   const [cambiando, setCambiando] = useState(false);
-  const [ocupado, setOcupado] = useState(false);
-  const [fallo, setFallo] = useState<Fallo | null>(null);
-  const [malo, setMalo] = useState(false);
-  const precio = montoEscrito(b.valores.precio, c.moneda);
-  const reparto = useReparto(api, c.id, precio);
-  const ruta = `/datos/conductor/camiones/cargas/${encodeURIComponent(c.id)}`;
+  const respuesta = useContestar(c, camiones, async () => {
+    await recargar();
+    setCambiando(false);
+  });
+  const { b, reparto, ruta, malo, ocupado, fallo, hacer, enviar } = respuesta;
   const contestada = c.miRespuesta && !cambiando;
-
-  /** Una orden a la vez; si falla, lo escrito se queda y se dice por qué. */
-  async function hacer(orden: () => Promise<unknown>) {
-    if (ocupado) return;
-    setOcupado(true);
-    setFallo(null);
-    try {
-      await orden();
-    } catch (x) {
-      setFallo(falloDe(x, idioma));
-    } finally {
-      setOcupado(false);
-    }
-  }
-  const enviar = () => {
-    if (!precio) {
-      setMalo(true);
-      return;
-    }
-    void hacer(async () => {
-      await api.pedir('PUT', `${ruta}/respuesta`, { precio });
-      await b.limpiar();
-      await recargar();
-      setCambiando(false);
-    });
-  };
 
   return (
     <BloqueDriver testID={`camiones-carga-${c.id}`} estilo={{ gap: 12 }}>
@@ -226,16 +198,19 @@ function TarjetaCarga({
             tipo="monto"
             placeholder={formatearMonto(0, c.moneda, idioma)}
             value={b.valores.precio}
-            onChangeText={(x) => {
-              setMalo(false);
-              b.cambiar('precio', x);
-            }}
+            onChangeText={respuesta.escribir}
             error={malo ? t.precioMalo : undefined}
             testID={`camiones-precio-${c.id}`}
           />
           {reparto ? (
             <TarjetaGanancia reparto={reparto} moneda={c.moneda} idioma={idioma} conNota />
           ) : null}
+          <ElegirCamion
+            camiones={respuesta.opciones}
+            elegido={respuesta.elegido}
+            alElegir={respuesta.alElegir}
+            idioma={idioma}
+          />
           <Text style={LETRA.secundario}>{c.paraMi ? t.porElChat : t.veTuPrecio}</Text>
           <Boton
             exito
@@ -246,7 +221,7 @@ function TarjetaCarga({
           />
         </>
       )}
-      <LineaFallo fallo={fallo} idioma={idioma} />
+      <LineaFallo fallo={fallo} idioma={idioma} alRecargar={alRecargar} />
       {/* Con precio enviado, o si se lo pidió a él, ya pueden hablar. */}
       {c.miRespuesta || c.paraMi ? (
         <BotonDriver

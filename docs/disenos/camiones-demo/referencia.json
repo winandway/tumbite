@@ -10,6 +10,150 @@
       "texto": "Cuánto pesa, más o menos (kg)",
       "despuesDe": "Una sala, una nevera y diez cajas",
       "motivo": "Añadido por orden de Richard del 26 dic 2026: el aviso va solo a camiones que pueden con la carga. Opcional."
+    },
+    {
+      "pantalla": "conductorViaje",
+      "texto": "Tengo un problema con este flete",
+      "despuesDe": "Escribirle a Ana",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: sin simulación resuelta no se lanza (casos 15, 18 y 19). Enlace discreto, debajo de lo aprobado."
+    },
+    {
+      "pantalla": "driverHojaCargas",
+      "texto": "Cargas para tu camión",
+      "despuesDe": "",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: la hoja que le salta sola al camionero. No está en la demostración."
+    },
+    {
+      "pantalla": "driverHojaCargas",
+      "texto": "De Valencia a Valera",
+      "despuesDe": "Cargas para tu camión",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: la hoja que le salta sola al camionero. No está en la demostración."
+    },
+    {
+      "pantalla": "driverHojaCargas",
+      "texto": "Unos 5.000 kg · lunes 28 de diciembre",
+      "despuesDe": "De Valencia a Valera",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: la hoja que le salta sola al camionero. No está en la demostración."
+    },
+    {
+      "pantalla": "driverHojaCargas",
+      "texto": "Una sala, una nevera y diez cajas",
+      "despuesDe": "Unos 5.000 kg · lunes 28 de diciembre",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: la hoja que le salta sola al camionero. No está en la demostración."
+    },
+    {
+      "pantalla": "driverHojaCargas",
+      "texto": "Para tu camión 350",
+      "despuesDe": "Una sala, una nevera y diez cajas",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: la hoja que le salta sola al camionero. No está en la demostración."
+    },
+    {
+      "pantalla": "driverHojaCargas",
+      "texto": "¿Cuánto cobrarías?",
+      "despuesDe": "Para tu camión 350",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: la hoja que le salta sola al camionero. No está en la demostración."
+    },
+    {
+      "pantalla": "driverHojaCargas",
+      "texto": "Enviar mi precio",
+      "despuesDe": "¿Cuánto cobrarías?",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: la hoja que le salta sola al camionero. No está en la demostración."
+    },
+    {
+      "pantalla": "driverHojaCargas",
+      "texto": "No me interesa",
+      "despuesDe": "Enviar mi precio",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: la hoja que le salta sola al camionero. No está en la demostración."
+    },
+    {
+      "pantalla": "driverHojaCargas",
+      "texto": "Mientras estabas desconectado",
+      "despuesDe": "No me interesa",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: la hoja que le salta sola al camionero. No está en la demostración."
+    },
+    {
+      "pantalla": "driverHojaCargas",
+      "texto": "Te llegó esta carga de Valencia a Valera, pero ya la tomó otro camión.",
+      "despuesDe": "Mientras estabas desconectado",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: la hoja que le salta sola al camionero. No está en la demostración."
+    },
+    {
+      "pantalla": "driverHojaCargas",
+      "texto": "Te llegó esta carga de Valencia a Valera, pero ya venció.",
+      "despuesDe": "Te llegó esta carga de Valencia a Valera, pero ya la tomó otro camión.",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: la hoja que le salta sola al camionero. No está en la demostración."
+    },
+    {
+      "pantalla": "driverHojaCargas",
+      "texto": "Qué pena, no estabas conectado. Mantén Driver conectado: no te gasta nada y no pierdes la próxima.",
+      "despuesDe": "Te llegó esta carga de Valencia a Valera, pero ya venció.",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: la hoja que le salta sola al camionero. No está en la demostración."
+    },
+    {
+      "pantalla": "driverHojaCargas",
+      "texto": "Cerrar",
+      "despuesDe": "Qué pena, no estabas conectado. Mantén Driver conectado: no te gasta nada y no pierdes la próxima.",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: la hoja que le salta sola al camionero. No está en la demostración."
+    },
+    {
+      "pantalla": "publicar",
+      "texto": "Día en la hora de El Vigía",
+      "despuesDe": "Lunes 28 de diciembre",
+      "motivo": "El día se cuenta en la ciudad de recogida, no en la del teléfono (caso 3). Añadido el 26 dic 2026 por docs/SIMULACION-CAMIONES.md."
+    },
+    {
+      "pantalla": "respuestas",
+      "texto": "4.8 · 12 calificaciones",
+      "despuesDe": "Verificado por Divoox",
+      "motivo": "Para comparar a quienes contestan (caso 13). Añadido el 26 dic 2026 por docs/SIMULACION-CAMIONES.md."
+    },
+    {
+      "pantalla": "espera",
+      "texto": "Le dejamos el aviso; lo ve cuando abra Driver.",
+      "despuesDe": "No tienes que quedarte en esta pantalla. Te llega un aviso al celular.",
+      "motivo": "A un desconectado no se le dice «le avisamos» a secas (caso 7). Añadido el 26 dic 2026 por docs/SIMULACION-CAMIONES.md."
+    },
+    {
+      "pantalla": "espera",
+      "texto": "Abrirla a todos los camiones",
+      "despuesDe": "Valencia, Carabobo",
+      "motivo": "Salida si ese camión no contesta (caso 12). Añadido el 26 dic 2026 por docs/SIMULACION-CAMIONES.md."
+    },
+    {
+      "pantalla": "espera_conectado",
+      "texto": "Abrirla a todos los camiones",
+      "despuesDe": "Valencia, Carabobo",
+      "motivo": "Salida si ese camión no contesta (caso 12). Añadido el 26 dic 2026 por docs/SIMULACION-CAMIONES.md."
+    },
+    {
+      "pantalla": "recogida",
+      "texto": "Tengo un problema con este flete",
+      "despuesDe": "Camioneta de estacas",
+      "motivo": "Un flete contratado siempre tiene salida (casos 15, 18 y 19). Añadido el 26 dic 2026 por docs/SIMULACION-CAMIONES.md."
+    },
+    {
+      "pantalla": "viaje",
+      "texto": "Tengo un problema con este flete",
+      "despuesDe": "Camioneta de estacas",
+      "motivo": "Un flete contratado siempre tiene salida (casos 15, 18 y 19). Añadido el 26 dic 2026 por docs/SIMULACION-CAMIONES.md."
+    },
+    {
+      "pantalla": "pago",
+      "texto": "Tengo un problema con este flete",
+      "despuesDe": "Paga a estos datos el equivalente en bolívares a la tasa oficial del día. Tu conductor confirma que le llegó.",
+      "motivo": "Un flete contratado siempre tiene salida (casos 15, 18 y 19). Añadido el 26 dic 2026 por docs/SIMULACION-CAMIONES.md."
+    },
+    {
+      "pantalla": "recibo",
+      "texto": "Tengo un problema con este flete",
+      "despuesDe": "¿Cómo te fue con Luis?",
+      "motivo": "Un flete contratado siempre tiene salida (casos 15, 18 y 19). Añadido el 26 dic 2026 por docs/SIMULACION-CAMIONES.md."
+    },
+    {
+      "pantalla": "recibo_calificado",
+      "texto": "Tengo un problema con este flete",
+      "despuesDe": "Luis también te calificó a ti: 5 estrellas.",
+      "motivo": "Un flete contratado siempre tiene salida (casos 15, 18 y 19). Añadido el 26 dic 2026 por docs/SIMULACION-CAMIONES.md."
     }
   ],
   "pantallas": {
@@ -396,18 +540,6 @@
         {
           "texto": "Estás en Novi, Michigan. Puedes contratar un camión en cualquier ciudad donde Divoox tenga camiones.",
           "motivo": "Sale solo la segunda frase: falta la ciudad donde está la persona."
-        },
-        {
-          "texto": "Mérida · 3 camiones",
-          "motivo": "Faltan `estado` y `camiones` por ciudad en /datos/camiones/ciudades."
-        },
-        {
-          "texto": "Carabobo · 2 camiones",
-          "motivo": "Faltan `estado` y `camiones` por ciudad en /datos/camiones/ciudades."
-        },
-        {
-          "texto": "Bolívar · 4 camiones",
-          "motivo": "Faltan `estado` y `camiones` por ciudad en /datos/camiones/ciudades."
         }
       ]
     },
@@ -486,12 +618,7 @@
         "Cambiar mi carga"
       ],
       "piezas": ["aviso-verde", "titular", "texto gris", "tarjeta", "linea", "boton borde"],
-      "fuera": [
-        {
-          "texto": "Cambiar mi carga",
-          "motivo": "Falta la ruta del servidor PUT /datos/camiones/cargas/:id. Queda «Cerrar esta carga»."
-        }
-      ]
+      "fuera": []
     },
     "conductorOferta": {
       "app": "driver",
@@ -591,11 +718,11 @@
         },
         {
           "texto": "Está conectado ahora. Lo pides y ves el precio antes de confirmar.",
-          "motivo": "Pide por el flujo de Carga, que no está conectado con el camión elegido. Va «Avisarle que lo necesito»."
+          "motivo": "El pedido de Carga solo recibe el tipo de vehículo: su despacho lo ofrece a cualquier conductor de ese tipo, no al camión elegido. Va «Avisarle que lo necesito»."
         },
         {
           "texto": "Pedir este camión",
-          "motivo": "Pide por el flujo de Carga, que no está conectado con el camión elegido. Va «Avisarle que lo necesito»."
+          "motivo": "El pedido de Carga solo recibe el tipo de vehículo: su despacho lo ofrece a cualquier conductor de ese tipo, no al camión elegido. Va «Avisarle que lo necesito»."
         }
       ]
     },
@@ -1082,10 +1209,6 @@
       "piezas": ["franja", "franja-n", "titular", "texto gris", "tarjeta", "avatar", "texto gris"],
       "fuera": [
         {
-          "texto": "Ayuda",
-          "motivo": "Falta decidir a dónde lleva «Ayuda» desde un flete."
-        },
-        {
           "texto": "Aquí va la foto de la carga al recogerla",
           "motivo": "Rótulo de la demostración: en la app va la foto real."
         }
@@ -1123,10 +1246,6 @@
         "texto gris"
       ],
       "fuera": [
-        {
-          "texto": "Ayuda",
-          "motivo": "Falta decidir a dónde lleva «Ayuda» desde un flete."
-        },
         {
           "texto": "214 km",
           "motivo": "No hay ubicación en vivo del flete: faltan `kmRecorridos`, `minutos` y `kmFaltan`."
@@ -1188,10 +1307,6 @@
         "boton rojo"
       ],
       "fuera": [
-        {
-          "texto": "Ayuda",
-          "motivo": "Falta decidir a dónde lleva «Ayuda» desde un flete."
-        },
         {
           "texto": "Bs. 43.200,00 · Tasa del día: Bs. 240,00 por dólar",
           "motivo": "Faltan `montoBs` y `tasa` en el contrato."
@@ -1256,10 +1371,6 @@
       ],
       "fuera": [
         {
-          "texto": "Ayuda",
-          "motivo": "Falta decidir a dónde lleva «Ayuda» desde un flete."
-        },
-        {
           "texto": "Distancia medida",
           "motivo": "Faltan `kmMedidos` y `minutos` en el acuerdo."
         },
@@ -1274,10 +1385,6 @@
         {
           "texto": "9 h 28 min",
           "motivo": "Faltan `kmMedidos` y `minutos` en el acuerdo."
-        },
-        {
-          "texto": "Este viaje queda guardado en Pedidos, con su acuerdo y su recibo.",
-          "motivo": "Los fletes todavía no salen en Pedidos: no se promete."
         }
       ]
     },
@@ -1325,10 +1432,6 @@
       ],
       "fuera": [
         {
-          "texto": "Ayuda",
-          "motivo": "Falta decidir a dónde lleva «Ayuda» desde un flete."
-        },
-        {
           "texto": "Distancia medida",
           "motivo": "Faltan `kmMedidos` y `minutos` en el acuerdo."
         },
@@ -1343,14 +1446,6 @@
         {
           "texto": "9 h 28 min",
           "motivo": "Faltan `kmMedidos` y `minutos` en el acuerdo."
-        },
-        {
-          "texto": "Este viaje queda guardado en Pedidos, con su acuerdo y su recibo.",
-          "motivo": "Los fletes todavía no salen en Pedidos: no se promete."
-        },
-        {
-          "texto": "Luis también te calificó a ti: 5 estrellas.",
-          "motivo": "Falta `calificacionRecibida` en el contrato."
         }
       ]
     }

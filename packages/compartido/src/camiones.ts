@@ -323,6 +323,8 @@ export interface CargaPublicada {
   /** Si fue un aviso a un solo camión. */
   camionId: string | null;
   avisados: number;
+  /** De esos, cuántos NO son de la ciudad de recogida (cercanos o del destino). */
+  avisadosFuera?: number;
   /** Peso aproximado en kilos (null = el cliente no lo dijo). */
   pesoKg?: number | null;
   creadaEn: string;

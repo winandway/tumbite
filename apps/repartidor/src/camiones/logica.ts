@@ -1,11 +1,13 @@
 import {
   type AcuerdoDeCamion,
   type CamionPublico,
+  type CargaPerdida,
   type Idioma,
   type MensajeDeCamion,
   PASOS_CAMION,
   type PasoCamion,
   TEXTO_PASO_CAMION,
+  capacidadKgDeCamion,
   diasParaElViaje,
   esDia,
   montoATexto,
@@ -17,7 +19,13 @@ import {
  * botón toca en cada paso, cómo se lee el día, si falta saldo para la comisión, a dónde lleva un aviso
  * y si la entrada «Camiones» se ve.
  */
-export type Reparto = { precio: number; comision: number; ganancia: number };
+export type Reparto = {
+  precio: number;
+  comision: number;
+  ganancia: number;
+  /** La ciudad no tiene su comisión puesta: esa ganancia todavía no es la final. */
+  comisionPorConfirmar?: boolean;
+};
 
 export type CargaParaMi = {
   id: string;
@@ -34,17 +42,22 @@ export type CargaParaMi = {
   moneda: string;
   creadaEn: string;
   sinLeer: number;
+  /** Para cuál de sus camiones es. */
+  camion?: { id: string; nombre: string } | null;
   miRespuesta: Reparto | null;
 };
 export type RespuestaCargas = {
   abierto: boolean;
   camion: CamionPublico | null;
   cargas: CargaParaMi[];
+  /** Las que se le avisaron y ya no están abiertas: tres como mucho, de los últimos siete días. */
+  perdidas?: CargaPerdida[];
 };
 
 export type FichaDeCamion = {
   vehiculoId: string;
   estado: string;
+  carroceria: string;
   nombre: string;
   vehiculo: string;
   placa: string;
@@ -59,6 +72,8 @@ export type RespuestaFicha = {
   abierto: boolean;
   /** Tiene un flete contratado sin terminar, aunque el equipo haya cerrado la ciudad después. */
   fletesVivos?: boolean;
+  /** El correo de una carga nueva solo sale a un correo confirmado. */
+  correoConfirmado?: boolean;
   camiones: FichaDeCamion[];
 };
 
@@ -199,19 +214,20 @@ export function diaTitulo(dia: string, idioma: Idioma): string {
 export const enMinuscula = (x: string) =>
   /^\p{Lu}(?!\p{Lu})/u.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x;
 
-/** Lo que lleva y, si el cliente lo dijo, cuánto pesa: «Una sala · Unos 5.000 kg». */
-export function cargaConPeso(
-  c: { queLleva: string; pesoKg?: number | null },
-  idioma: Idioma,
-): string {
-  if (!c.pesoKg || c.pesoKg <= 0) return c.queLleva;
-  const kilos = Math.round(c.pesoKg);
+/** «Unos 5.000 kg»; vacío si el cliente no dijo el peso. */
+export function pesoEscrito(pesoKg: number | null | undefined, idioma: Idioma): string {
+  if (!pesoKg || pesoKg <= 0) return '';
+  const kilos = Math.round(pesoKg);
   const miles = Math.floor(kilos / 1000);
   const n = miles
     ? `${miles}${en(idioma) ? ',' : '.'}${String(kilos % 1000).padStart(3, '0')}`
     : String(kilos);
-  return `${c.queLleva} · ${en(idioma) ? `About ${n} kg` : `Unos ${n} kg`}`;
+  return en(idioma) ? `About ${n} kg` : `Unos ${n} kg`;
 }
+
+/** Lo que lleva y, si el cliente lo dijo, cuánto pesa: «Una sala · Unos 5.000 kg». */
+export const cargaConPeso = (c: { queLleva: string; pesoKg?: number | null }, idioma: Idioma) =>
+  [c.queLleva, pesoEscrito(c.pesoKg, idioma)].filter(Boolean).join(' · ');
 
 /** El porcentaje de la comisión, si sale entero: 15 de 18.000 → 2.700. Si no, no se dice. */
 export function porcentajeDe(r: Reparto): number | null {
@@ -279,6 +295,8 @@ export type DestinoCamiones = {
   acuerdoId?: string;
   /** Abre directo la conversación de esa carga. */
   chat?: boolean;
+  /** El cliente quiso aceptar y no le alcanza el saldo: su flete sale con «Recargar saldo». */
+  faltaSaldo?: boolean;
 };
 
 /** Qué abre un aviso de Camiones tocado en el celular; `null` si el aviso es de otra cosa. */
@@ -288,12 +306,18 @@ export function destinoDelAviso(d: Record<string, unknown>): DestinoCamiones | n
   const acuerdoId = id(d.acuerdoId);
   switch (d.tipo) {
     case 'camiones_carga':
+    case 'camiones_cambio':
+    case 'camiones_tomada':
+      // Si ya no está abierta, la lista lo dice arriba.
       return { seccion: 'cargas', cargaId };
     case 'camiones_mensaje':
     case 'camiones_respuesta':
       return { seccion: 'cargas', cargaId, chat: Boolean(cargaId) };
     case 'camiones_acuerdo':
+    case 'camiones_atraso':
       return { seccion: 'fletes', cargaId, acuerdoId };
+    case 'camiones_saldo':
+      return { seccion: 'fletes', cargaId, acuerdoId, faltaSaldo: true };
     default:
       return null;
   }
@@ -327,4 +351,118 @@ export function entradaDe(
 export function conPrimera(cargas: CargaParaMi[], id?: string): CargaParaMi[] {
   if (!id || !cargas.some((c) => c.id === id)) return cargas;
   return [...cargas.filter((c) => c.id === id), ...cargas.filter((c) => c.id !== id)];
+}
+
+// ---------------------------------------------------------------- la hoja «Cargas para tu camión»
+
+/** Lo que ya le saltó en este teléfono: ids de cargas abiertas y de cargas perdidas. */
+export type CargasVistas = { cargas: string[]; perdidas: string[] };
+export const SIN_VISTAS: CargasVistas = { cargas: [], perdidas: [] };
+/** El servidor muestra una carga unos días: con las últimas doscientas sobra. */
+export const TOPE_VISTAS = 200;
+const TOPE_PERDIDAS = 3;
+
+export function leerVistas(texto: string | null | undefined): CargasVistas {
+  let crudo: Partial<Record<keyof CargasVistas, unknown>> | null;
+  try {
+    crudo = texto ? JSON.parse(texto) : null;
+  } catch {
+    // Un dato roto cuenta como «no ha visto ninguna»: a lo sumo una carga salta otra vez.
+    crudo = null;
+  }
+  const ids = (x: unknown) =>
+    Array.isArray(x) ? x.filter((i): i is string => typeof i === 'string') : [];
+  return { cargas: ids(crudo?.cargas), perdidas: ids(crudo?.perdidas) };
+}
+
+/** Suma las que acaban de salir, sin repetir y sin crecer sin fin (se van las más viejas). */
+export function sumarVistas(
+  v: CargasVistas,
+  cargas: readonly string[],
+  perdidas: readonly string[],
+): CargasVistas {
+  const sumar = (antes: string[], mas: readonly string[]) =>
+    [...new Set([...antes, ...mas])].slice(-TOPE_VISTAS);
+  return { cargas: sumar(v.cargas, cargas), perdidas: sumar(v.perdidas, perdidas) };
+}
+
+/** Las que saltan: abiertas, sin su precio todavía y que no le habían saltado. */
+export const cargasQueSaltan = (cargas: readonly CargaParaMi[], v: CargasVistas): CargaParaMi[] =>
+  cargas.filter((c) => !c.miRespuesta && !v.cargas.includes(c.id));
+
+/** Lo que se perdió, una sola vez. Si la carga ya le había salido abierta, no se perdió por estar fuera. */
+export const perdidasNuevas = (
+  perdidas: readonly CargaPerdida[] | undefined,
+  v: CargasVistas,
+): CargaPerdida[] =>
+  (perdidas ?? [])
+    .filter((p) => !v.perdidas.includes(p.id) && !v.cargas.includes(p.id))
+    .slice(0, TOPE_PERDIDAS);
+
+export type DatosHojaCargas = { cargas: CargaParaMi[]; perdidas: CargaPerdida[] };
+
+/**
+ * La hoja con lo recién leído. Si un viaje la interrumpió, sigue con las que aún están abiertas (tal
+ * como están ahora) y suma las nuevas.
+ */
+export function juntarHoja(
+  antes: DatosHojaCargas | null,
+  abiertas: readonly CargaParaMi[],
+  nuevas: DatosHojaCargas,
+): DatosHojaCargas {
+  const estaban = (antes?.cargas ?? []).flatMap((c) => abiertas.find((x) => x.id === c.id) ?? []);
+  const perdidas = antes?.perdidas ?? [];
+  return {
+    cargas: [...estaban, ...nuevas.cargas.filter((c) => !estaban.some((x) => x.id === c.id))],
+    perdidas: [
+      ...perdidas,
+      ...nuevas.perdidas.filter((p) => !perdidas.some((x) => x.id === p.id)),
+    ].slice(0, TOPE_PERDIDAS),
+  };
+}
+
+/** Salta solo en el inicio, sin viaje, oferta ni pedido en curso, y nunca encima de otra hoja. */
+export const hojaPuedeSaltar = (e: { enInicio: boolean; ocupado: boolean; otraHoja: boolean }) =>
+  e.enInicio && !e.ocupado && !e.otraHoja;
+
+/** El aviso que, con la app abierta, trae la hoja en vivo. */
+export const esAvisoDeCargaNueva = (d: Record<string, unknown> | null | undefined): boolean =>
+  d?.tipo === 'camiones_carga';
+
+// ---------------------------------------------------------------- dos camiones, el mismo día, problemas
+
+/** Con cuáles de sus camiones puede contestar: aprobados, a la vista y que pueden con el peso. */
+export const camionesQuePueden = (
+  camiones: readonly FichaDeCamion[],
+  pesoKg: number | null | undefined,
+): FichaDeCamion[] =>
+  camiones.filter(
+    (c) =>
+      c.estado === 'aprobado' &&
+      c.visible &&
+      capacidadKgDeCamion(c.carroceria, c.capacidadKg) >= (pesoKg ?? 0),
+  );
+
+/** ¿Ya tiene otro flete contratado ese día, sin entregar? Se le dice; no se le impide. */
+export const fleteElMismoDia = (
+  fletes: readonly Pick<AcuerdoMio, 'cargaId' | 'estado' | 'paso' | 'dia'>[],
+  dia: string,
+  cargaId: string,
+): boolean =>
+  fletes.some(
+    (a) =>
+      a.estado === 'aceptado' &&
+      a.dia === dia &&
+      a.cargaId !== cargaId &&
+      (a.paso === 'contratado' || a.paso === 'recogida' || a.paso === 'en_viaje'),
+  );
+
+/** Qué va donde se cuenta un problema del flete; `null` si todavía no hay flete contratado. */
+export function avisoDelProblema(
+  a: Pick<AcuerdoMio, 'estado' | 'problema' | 'enDisputa'>,
+): 'contar' | 'recibido' | 'del_cliente' | 'disputa' | null {
+  if (a.estado !== 'aceptado') return null;
+  if (a.enDisputa) return 'disputa';
+  if (!a.problema) return 'contar';
+  return a.problema.de === 'conductor' ? 'recibido' : 'del_cliente';
 }
