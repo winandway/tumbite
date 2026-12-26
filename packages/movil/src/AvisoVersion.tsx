@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   type AppConVersion,
   type AvisoVersion as Aviso,
+  type SituacionApp,
   LLAVE_AVISO_CERRADO,
   type VersionesTienda,
   decidirAviso,
@@ -12,8 +13,11 @@ import {
   nombreApp,
   textosAvisoVersion,
   trabajoEnCursoSegunSesion,
+  versionMenor,
 } from '@tumbite/compartido';
 import { abrirOtraApp } from './abrirOtraApp';
+import { debeRelanzar } from './actualizarDentro';
+import { alRevisarActualizacion, fijarVersiones } from './versionesVistas';
 import { almacenTelefono } from './almacen';
 import { Icono, Text } from './diseno';
 import { Modal } from './Hoja';
@@ -32,20 +36,28 @@ import { VERSION_APP } from './version';
  * C-ACTUALIZAR-OBLIGATORIO (16 dic 2026): la pantalla que no se cierra espera a que termine el viaje
  * en curso (`enCurso`), y en Android «Actualizar» usa primero el flujo inmediato de Google Play
  * (`actualizarDentro`); si Play no lo ofrece, abre la tienda como siempre.
+ * C-ACTUALIZAR-COMO-LOS-GRANDES (26 dic 2026): en Driver con sesión (`tarjetaAparte`) aquí solo queda la
+ * pantalla que no se cierra, para quien no está conectado ni lleva nada; la tarjeta va en el Inicio.
  */
 export function AvisoVersion({
   app,
   enCurso,
   actualizarDentro,
+  aMedias,
+  tarjetaAparte = false,
 }: {
   app: AppConVersion;
   /**
    * C-ACTUALIZAR-OBLIGATORIO: ¿tiene un viaje, pedido o ruta en curso? (Driver). Con trabajo en
    * curso, la pantalla que no se cierra espera a que termine. Sin esta función, bloquea como antes.
    */
-  enCurso?: () => Promise<boolean>;
+  enCurso?: () => Promise<boolean | SituacionApp>;
   /** C-ACTUALIZAR-OBLIGATORIO: el flujo inmediato de Google Play; false si Play no lo ofrece. */
   actualizarDentro?: () => Promise<boolean>;
+  /** ¿Google Play dejó una actualización a medias? Solo entonces se vuelve a abrir sola. */
+  aMedias?: () => Promise<boolean>;
+  /** La tarjeta la pinta la pantalla de la app (TarjetaActualizar), no encima de todo. */
+  tarjetaAparte?: boolean;
 }) {
   const { idioma } = useSesion();
   const t = textosAvisoVersion(idioma);
@@ -61,7 +73,11 @@ export function AvisoVersion({
       signal: AbortSignal.timeout(8000),
     })
       .then((r) => (r.ok ? (r.json() as Promise<VersionesTienda>) : null))
-      .then((v) => v && setVersiones(v))
+      .then((v) => {
+        if (!v) return;
+        setVersiones(v);
+        fijarVersiones(v);
+      })
       .catch(() => undefined);
   }, [app]);
 
@@ -71,7 +87,12 @@ export function AvisoVersion({
       .catch(() => undefined);
     consultar();
     const s = AppState.addEventListener('change', (e) => e === 'active' && consultar());
-    return () => s.remove();
+    // Al conectarse o desconectarse (o si el servidor pide actualizar), también la versión al día.
+    const soltar = alRevisarActualizacion(consultar);
+    return () => {
+      soltar();
+      s.remove();
+    };
   }, [consultar]);
 
   const obligatorio = Boolean(
@@ -84,7 +105,7 @@ export function AvisoVersion({
   );
   // C-ACTUALIZAR-OBLIGATORIO: con la versión por debajo de la mínima, se pregunta cada 30 s (y al
   // volver a la app) si sigue con trabajo en curso; sin la función, como si no lo tuviera.
-  const [ocupado, setOcupado] = useState<boolean | null>(enCurso ? null : false);
+  const [ocupado, setOcupado] = useState<boolean | null | SituacionApp>(enCurso ? null : false);
   useEffect(() => {
     if (!obligatorio || !enCurso) return;
     let vivo = true;
@@ -95,24 +116,34 @@ export function AvisoVersion({
     preguntar();
     const cada = setInterval(preguntar, 30_000);
     const s = AppState.addEventListener('change', (e) => e === 'active' && preguntar());
+    // Acaba de conectarse o desconectarse, o el servidor le pidió actualizar: se sabe ya.
+    const soltar = alRevisarActualizacion(preguntar);
     return () => {
       vivo = false;
+      soltar();
       clearInterval(cada);
       s.remove();
     };
   }, [obligatorio, enCurso]);
-  const modo = modoObligatorio(ocupado);
-  // En Android, al bloquear se abre una vez el flujo inmediato de Google Play (y otra vez al volver
-  // a la app, como pide Google si quedó a medias). Si Play no lo ofrece, queda el botón de la tienda.
+  const critica = versionMenor(VERSION_APP.version, versiones?.critica);
+  const modo = modoObligatorio(ocupado, critica);
+  // En Android, al bloquear se abre UNA vez el flujo inmediato de Google Play. Al volver a la app, solo
+  // si Play dice que quedó a medias y pasó un minuto (antes se relanzaba en cada vuelta, sin salida).
+  const lanzadoEn = useRef<number | null>(null);
   useEffect(() => {
     if (!obligatorio || modo !== 'bloquear' || !actualizarDentro) return;
-    void actualizarDentro().catch(() => false);
-    const s = AppState.addEventListener(
-      'change',
-      (e) => e === 'active' && void actualizarDentro().catch(() => false),
-    );
+    const lanzar = async () => {
+      const primera = lanzadoEn.current === null;
+      const quedo = !primera && aMedias ? await aMedias().catch(() => false) : false;
+      if (!debeRelanzar({ ultimaVez: lanzadoEn.current, ahora: Date.now(), aMedias: quedo }))
+        return;
+      lanzadoEn.current = Date.now();
+      await actualizarDentro().catch(() => false);
+    };
+    void lanzar();
+    const s = AppState.addEventListener('change', (e) => e === 'active' && void lanzar());
     return () => s.remove();
-  }, [obligatorio, modo, actualizarDentro]);
+  }, [obligatorio, modo, actualizarDentro, aMedias]);
 
   const aviso: Aviso = decidirAviso({
     instalada: VERSION_APP.version,
@@ -129,7 +160,10 @@ export function AvisoVersion({
       (dentro) => !dentro && abrir(),
     );
 
-  if (aviso.tipo === 'obligatorio' && modo === 'al-terminar')
+  const pantallaEntera = aviso.tipo === 'obligatorio' && modo === 'bloquear';
+  if (tarjetaAparte && !pantallaEntera && aviso.tipo !== 'pasarse-a-play') return null;
+
+  if (aviso.tipo === 'obligatorio' && modo !== 'bloquear')
     return (
       <SafeAreaView
         edges={['top']}

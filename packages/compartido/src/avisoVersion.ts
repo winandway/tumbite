@@ -100,8 +100,39 @@ export function decidirAviso(p: {
  * pedido o una ruta en curso. Con trabajo en curso, o mientras no se sabe (sin red), se avisa
  * arriba que actualice al terminar; el servidor igual no le da nada nuevo ni lo deja conectarse.
  */
-export function modoObligatorio(enCurso: boolean | null): 'bloquear' | 'al-terminar' {
-  return enCurso === false ? 'bloquear' : 'al-terminar';
+export function modoObligatorio(
+  estado: boolean | null | SituacionApp,
+  critica = false,
+): 'bloquear' | 'al-terminar' | 'tarjeta' {
+  if (estado === null || typeof estado === 'boolean')
+    return estado === false ? 'bloquear' : 'al-terminar';
+  if (estado.trabajando) return 'al-terminar';
+  return estado.conectado && !critica ? 'tarjeta' : 'bloquear';
+}
+
+/**
+ * C-ACTUALIZAR-COMO-LOS-GRANDES (26 dic 2026): cómo está un conductor. `trabajando` incluye una oferta
+ * que le está sonando. Conectado y esperando, una mínima de rutina es solo la tarjeta: la pantalla que
+ * no se cierra es de quien no está trabajando (o de la crítica, cuando ya no lleva nada).
+ */
+export type SituacionApp = { trabajando: boolean; conectado: boolean };
+
+/**
+ * La hora del teléfono desde la que la versión será necesaria («3:05 p. m.»); null si el plazo ya pasó o
+ * la fecha no se entiende. `desde` viene del servidor en UTC. Sin Intl: en Android viejo no es confiable.
+ */
+export function horaDelCorte(
+  desde: string,
+  idioma: Idioma,
+  ahora: number = Date.now(),
+): string | null {
+  const iso = desde.includes('T') ? desde : `${desde.replace(' ', 'T')}Z`;
+  const f = new Date(iso);
+  if (Number.isNaN(f.getTime()) || f.getTime() <= ahora) return null;
+  const tarde = f.getHours() >= 12;
+  const hora = `${f.getHours() % 12 || 12}:${String(f.getMinutes()).padStart(2, '0')}`;
+  if (idioma === 'en') return `${hora} ${tarde ? 'PM' : 'AM'}`;
+  return `${hora} ${tarde ? 'p. m.' : 'a. m.'}`;
 }
 
 /**
@@ -116,6 +147,17 @@ export async function trabajoEnCursoSegunSesion(
   if (sesion.cargando) throw new Error('sesión cargando');
   if (!sesion.conUsuario) return false;
   return (await preguntar()).enCurso;
+}
+
+/** Lo mismo para Driver, con su conexión (C-ACTUALIZAR-COMO-LOS-GRANDES). */
+export async function situacionSegunSesion(
+  sesion: { cargando: boolean; conUsuario: boolean },
+  preguntar: () => Promise<SituacionApp>,
+): Promise<SituacionApp> {
+  if (sesion.cargando) throw new Error('sesión cargando');
+  if (!sesion.conUsuario) return { trabajando: false, conectado: false };
+  const { trabajando, conectado } = await preguntar();
+  return { trabajando, conectado };
 }
 
 /** A dónde lleva «Actualizar» en este teléfono (Google Play en Android, el App Store en iPhone). */
@@ -150,6 +192,20 @@ export const TEXTOS_AVISO_VERSION = {
     actualizar: 'Actualizar',
     abrirPlay: 'Abrir Google Play',
     ahoraNo: 'Ahora no',
+    // C-ACTUALIZAR-COMO-LOS-GRANDES (26 dic 2026): la tarjeta de Driver.
+    tarjetaSinApuro: 'Sigue trabajando. Actualiza cuando no tengas viajes.',
+    tarjetaConHora: (hora: string) =>
+      `Desde las ${hora} la necesitarás para conectarte. Si ya estás conectado, sigues recibiendo.`,
+    tarjetaNecesaria:
+      'La necesitarás la próxima vez que te conectes. Mientras sigas conectado, sigues recibiendo.',
+    descargando: (p: number | null) =>
+      p === null ? 'Descargando la versión nueva' : `Descargando la versión nueva: ${p} %`,
+    descargandoDetalle: 'Sigue trabajando; te avisamos aquí cuando esté lista.',
+    lista: 'La versión nueva está lista',
+    listaDetalle: 'La app se reinicia en unos segundos. Hazlo cuando no tengas viajes.',
+    instalar: 'Reiniciar e instalar',
+    ocupado: 'Tienes un viaje, un pedido o una oferta. Instálala al terminar.',
+    sinSaber: 'No pudimos comprobar si llevas un viaje. Revisa tu conexión y vuelve a tocar.',
     aviso: (app: string) => `Hay una versión nueva de ${app}. Actualiza para recibir lo último.`,
     avisoConPlazo: (app: string, horas: number) =>
       `Hay una versión nueva de ${app}. Actualízala cuanto antes: en ${horas === 1 ? 'una hora' : `unas ${horas} horas`} será necesaria para seguir usando la app.`,
@@ -174,6 +230,19 @@ export const TEXTOS_AVISO_VERSION = {
     actualizar: 'Update',
     abrirPlay: 'Open Google Play',
     ahoraNo: 'Not now',
+    tarjetaSinApuro: 'Keep working. Update when you have no trips.',
+    tarjetaConHora: (hora: string) =>
+      `From ${hora} you’ll need it to go online. If you’re already online, you keep getting offers.`,
+    tarjetaNecesaria:
+      'You’ll need it the next time you go online. While you stay online, you keep getting offers.',
+    descargando: (p: number | null) =>
+      p === null ? 'Downloading the new version' : `Downloading the new version: ${p}%`,
+    descargandoDetalle: 'Keep working; we’ll tell you here when it’s ready.',
+    lista: 'The new version is ready',
+    listaDetalle: 'The app restarts in a few seconds. Do it when you have no trips.',
+    instalar: 'Restart and install',
+    ocupado: 'You have a trip, an order or an offer. Install it when you’re done.',
+    sinSaber: 'We couldn’t check whether you have a trip. Check your connection and tap again.',
     aviso: (app: string) => `There’s a new version of ${app}. Update to get the latest.`,
     avisoConPlazo: (app: string, horas: number) =>
       `There’s a new version of ${app}. Update as soon as you can: in about ${horas === 1 ? 'an hour' : `${horas} hours`} it will be required to keep using the app.`,

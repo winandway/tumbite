@@ -333,6 +333,8 @@ import {
   PildoraGanancias,
   AvisoLugarCuenta,
   AvisoActivarAvisos,
+  TarjetaActualizar,
+  revisarActualizacion,
   TarjetaInvitacionGerente,
   HojaAvisosApagados,
   useHojaSinAvisos,
@@ -355,6 +357,7 @@ import {
   useRegaloCuenta,
 } from '@tumbite/movil';
 import { desdeGananciasInicio, pantallaDeEnlaceDriver } from '@tumbite/compartido';
+import { ActualizarPlay } from '@tumbite/actualizar-play';
 
 /** C-CAMARA-EN-TODA-SUBIDA: la cámara del teléfono, para la pieza común «Tomar foto». */
 const CAMARA = {
@@ -1312,6 +1315,10 @@ export function Inicio() {
   // C-BATERIA-AL-CONECTAR: también quien ya venía conectado al abrir la app (antes solo al tocar
   // «Conectarse»): si el ahorro de batería sigue encendido para Driver, se le pide quitarlo.
   const yaConectado = !!estado?.conectado;
+  // C-ACTUALIZAR-COMO-LOS-GRANDES: al conectarse o desconectarse cambia lo que le toca (tarjeta o
+  // pantalla de actualizar): se vuelve a mirar en el momento, no a los 30 segundos.
+  useEffect(() => revisarActualizacion(), [yaConectado]);
+  const situacionActual = useCallback(() => api.trabajoEnCurso(), [api]);
   const revisarBateria = bateria.revisar;
   useEffect(() => {
     if (yaConectado) void revisarBateria();
@@ -2174,6 +2181,7 @@ export function Inicio() {
       hojaSinAvisos.intentar();
       await cargar();
     } catch (x) {
+      if (x instanceof ErrorApi && x.campo === 'version') revisarActualizacion();
       if (x instanceof ErrorApi) motivo(x.message, x.campo, esperaSuCiudad(x));
       else motivo(t.ubicacionTarda);
     } finally {
@@ -2218,6 +2226,7 @@ export function Inicio() {
       hojaSinAvisos.intentar();
       return true;
     } catch (x) {
+      if (x instanceof ErrorApi && x.campo === 'version') revisarActualizacion();
       setMotivoConexion({
         texto: x instanceof ErrorApi ? x.message : t.ubicacionTarda,
         campo: x instanceof ErrorApi ? x.campo : undefined,
@@ -5692,6 +5701,14 @@ export function Inicio() {
           alTocar={() => void resolverFaltaDelTelefono()}
           testID={accionMotivo === 'permiso' ? 'motivo-dar-permiso' : 'motivo-quitar-ahorro'}
         />
+      ) : accionMotivo === 'actualizar' && Platform.OS === 'android' ? (
+        <Boton
+          texto={idioma === 'en' ? 'Update' : 'Actualizar'}
+          icono="download-outline"
+          alTocar={() => abrirOtraApp(playDeApp('repartidor'))}
+          exito
+          testID="motivo-actualizar"
+        />
       ) : null}
     </View>
   ) : null;
@@ -6028,6 +6045,15 @@ export function Inicio() {
         {barraActivacion ? (
           <AnchoDriver estilo={{ paddingHorizontal: 12 }}>{barraActivacion}</AnchoDriver>
         ) : null}
+        {/* C-ACTUALIZAR-COMO-LOS-GRANDES: hay versión nueva. Nunca con un viaje ni una oferta. */}
+        <TarjetaActualizar
+          app="repartidor"
+          play={ActualizarPlay}
+          situacion={situacionActual}
+          ocupado={Boolean(
+            activo || estado?.ocupadoEn || ofertas.length > 0 || ofertasViaje.length > 0,
+          )}
+        />
       </View>
       {/* C-MAPA-COMO-GOOGLE: los mismos − y + del viaje. La hoja, que va después, queda encima. */}
       {hojaRecogida && Platform.OS !== 'web' ? (

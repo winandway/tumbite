@@ -725,8 +725,15 @@ export function crearApi(op: OpcionesApi) {
     entrar: (d: DatosEntrar) => pedir<RespuestaSesion>('POST', '/datos/cuentas/entrar', d),
     salir: () => pedir<{ ok: true }>('POST', '/datos/cuentas/salir', {}),
     yo: () => pedir<{ usuario: Usuario }>('GET', '/datos/cuentas/yo'),
-    /** C-ACTUALIZAR-OBLIGATORIO: ¿el conductor tiene un viaje, pedido o ruta en curso? */
-    trabajoEnCurso: () => pedir<{ enCurso: boolean }>('GET', '/datos/conductor/trabajo-en-curso'),
+    /**
+     * C-ACTUALIZAR-OBLIGATORIO: ¿el conductor lleva un viaje, pedido o ruta, o le suena una oferta
+     * (`trabajando`)? ¿Está conectado? (C-ACTUALIZAR-COMO-LOS-GRANDES).
+     */
+    trabajoEnCurso: () =>
+      pedir<{ enCurso: boolean; trabajando: boolean; conectado: boolean }>(
+        'GET',
+        '/datos/conductor/trabajo-en-curso',
+      ),
     /**
      * C-VERSION-SOLA (22 dic 2026): lo mismo para Divoox (un viaje, pedido o viaje programado
      * próximo) y Merchant (un pedido por atender).
