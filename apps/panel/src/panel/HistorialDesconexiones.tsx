@@ -29,10 +29,11 @@ export type EventoConexion = {
 
 const T = {
   es: {
-    titulo: (n: number) => `Desconexiones de las últimas 72 horas (${n})`,
+    titulo: (n: number) =>
+      `Conexiones y desconexiones de las últimas 72 horas (${n} ${n === 1 ? 'desconexión' : 'desconexiones'})`,
     detalle:
       'Cada desconexión con su motivo, quién la hizo y la versión de la app. Antes de desconectar por falta de señal, el conductor recibe el aviso «Abre Divoox Driver». También sale cuándo se conectó y, si no pudo, por qué.',
-    vacio: 'Nadie se desconectó en las últimas 72 horas.',
+    vacio: 'No hay conexiones ni desconexiones en las últimas 72 horas.',
     error: 'No pudimos leer el historial. Vuelve a intentar en un momento.',
     aviso: 'Aviso «Abre Divoox Driver»',
     desconectado: 'Desconectado',
@@ -61,10 +62,11 @@ const T = {
     } as Record<string, string>,
   },
   en: {
-    titulo: (n: number) => `Disconnections in the last 72 hours (${n})`,
+    titulo: (n: number) =>
+      `Connections and disconnections in the last 72 hours (${n} ${n === 1 ? 'disconnection' : 'disconnections'})`,
     detalle:
       'Each disconnection with its reason, who did it and the app version. Before going offline for lack of signal, the driver gets an “Open Divoox Driver” message. It also shows when they went online and, if they couldn’t, why.',
-    vacio: 'Nobody went offline in the last 72 hours.',
+    vacio: 'No connections or disconnections in the last 72 hours.',
     error: 'We couldn’t load the history. Try again in a moment.',
     aviso: '“Open Divoox Driver” message',
     desconectado: 'Went offline',
