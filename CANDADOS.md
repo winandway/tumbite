@@ -717,6 +717,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FOTO-VEHICULO-PARA-EMPEZAR](docs/candados/C-FOTO-VEHICULO-PARA-EMPEZAR.md) · C-FOTO-VEHICULO-PARA-EMPEZAR — la foto del frente del vehículo no entra en el plazo (12 dic 2026)
 - [C-FOTO-VERIFICADA](docs/candados/C-FOTO-VERIFICADA.md) · C-FOTO-VERIFICADA y C-IDENTIDAD-UNICA (29 oct 2026, pedido de Richard) — todos los países
 - [C-FOTOS-DEEPSEEK](docs/candados/C-FOTOS-DEEPSEEK.md) · C-FOTOS-DEEPSEEK y C-AVISO-QUE-SE-VIO (10 dic 2026, decisión de Richard) — todos los países · servidor y Driver
+- [C-FOTOS-EN-EL-HISTORIAL](docs/candados/C-FOTOS-EN-EL-HISTORIAL.md) · C-FOTOS-EN-EL-HISTORIAL · Las dos fotos del pedido quedan en el historial del cliente y del restaurante (25 dic 2026, Richard) — todos los países
 - [C-FOTOS-HEIC-LIMPIAS--2](docs/candados/C-FOTOS-HEIC-LIMPIAS--2.md) · C-FOTOS-HEIC-LIMPIAS · lista blanca (NXT-4x, 3 nov 2026). Todos los países.
 - [C-FOTOS-HEIC-LIMPIAS--3](docs/candados/C-FOTOS-HEIC-LIMPIAS--3.md) · C-FOTOS-HEIC-LIMPIAS · vía segura: el HEIC no se guarda (NXT-4y, 3 nov 2026). Todos los países.
 - [C-FOTOS-HEIC-LIMPIAS--4](docs/candados/C-FOTOS-HEIC-LIMPIAS--4.md) · C-FOTOS-HEIC-LIMPIAS · toda galería en JPEG y aviso claro en el panel (NXT-4z, 3 nov 2026). Todos los países.
