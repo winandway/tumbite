@@ -4,14 +4,14 @@ Módulo: billetera
 Tipo: normal
 Autor: desarrollador (sesión fase-credito-avisos, rama fase-credito-avisos)
 Ordenó: Richard
-Cita: «Acepto» (26 dic 2026, en el chat de control de Gerencia, a la propuesta del caso C-4: «que solo las alertas de fraude apaguen el crédito; los avisos de operación, no»). Gerencia lo pasó a esta sesión por escrito: «Richard autorizó que los avisos normales dejen de apagar el crédito; las señales graves siguen apagándolo. Si el módulo está congelado hasta la versión 1.0, esta autorización de Richard cubre este cambio»; con eso Richard autoriza romper el congelamiento de billetera solo para este cambio.
+Cita: «Acepto» (26 dic 2026, en el chat de control de Gerencia. La pregunta fue: «¿Autorizas que los avisos normales de un viaje (llegué lejos, sin código y parecidos) dejen de apagarle el crédito a los conductores? Hoy hay 116 con el crédito apagado por eso.»)
 Commit: (el de la rama fase-credito-avisos que trae este papel)
 
 ## Qué se cambia
 
 Aplica a todos los países. En `apps/servidor/src/creditoConductor.ts` (dependencia de la billetera), el límite de crédito de un conductor ya no queda en cero por cualquier fila de la tabla de alertas de los últimos 30 días: queda en cero solo si la alerta es una señal grave. La lista de qué es grave vive en una sola pieza nueva, `packages/compartido/src/senalesCredito.ts`, y sus frenos en SQL en `apps/servidor/src/senalesCredito.ts`.
 
-Graves (siguen apagando el crédito 30 días): fraude con regalos y con saldo de regalo, fraude con invitados y con clientes propios, saldo promocional repetido por un Gerente, «el pasajero avisó que no iba en el vehículo» y «No se presentó» en un viaje que antes tuvo otro conductor. Avisos normales (quedan anotados, no tocan el crédito): el pasajero se bajó antes del destino, «Llegué» marcado lejos, inicio lejos de la recogida, paso guardado sin señal, cargo en revisión por «Llegué» lejos o sin prueba del punto, viaje cerrado como hecho por el equipo y el aviso del bono de bienvenida atascado.
+Graves (siguen apagando el crédito 30 días): fraude con regalos y con saldo de regalo, fraude con invitados y con clientes propios, saldo promocional repetido por un Gerente, «el pasajero avisó que no iba en el vehículo» y «No se presentó» en un viaje que antes tuvo otro conductor. Avisos normales (quedan anotados, no tocan el crédito): el pasajero se bajó antes del destino, «Llegué» marcado lejos, inicio lejos de la recogida, paso guardado sin señal, cargo en revisión por «Llegué» lejos o sin prueba del punto (este último lleva su propio tipo, para poder pasarlo a grave con una palabra si Richard lo decide), viaje cerrado como hecho por el equipo y el aviso del bono de bienvenida atascado.
 
 No cambian los otros frenos: retiro por pago móvil pendiente, regalo en revisión, pausa por el corte de la flota, cuenta que nunca tuvo saldo y límite de la ciudad en cero. No cambia el límite (10 dólares de fábrica por ciudad) ni el orden de cobro.
 

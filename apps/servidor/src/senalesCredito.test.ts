@@ -3,10 +3,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   MARCA_CARGO_REOFRECIDO,
+  MARCAS_CARGO_VIEJO,
   SENALES_CONDUCTOR,
   SENALES_GRAVES,
   esSenalGrave,
   senalConductor,
+  textoMotivoCredito,
 } from '@tumbite/compartido';
 import { limiteCredito, sqlLimiteCredito } from './creditoConductor';
 import { ORIGEN_CCS, abrirCaracas, conductorListoVe, escenarioVe } from './pruebas/motoVe';
@@ -107,6 +109,12 @@ describe('C-CREDITO-SOLO-GRAVES · solo las señales graves apagan el crédito',
     });
   });
 
+  it('cada fila vieja de cargo en revisión tiene su tipo en la lista, y el cargo sin prueba del punto es hoy un aviso', () => {
+    for (const m of MARCAS_CARGO_VIEJO) expect(senalConductor(m.tipo), m.tipo).toBeTruthy();
+    expect(MARCAS_CARGO_VIEJO.map((m) => m.tipo)).toEqual(['cargo_reofrecido', 'cargo_sin_prueba']);
+    expect(esSenalGrave('cargo_sin_prueba')).toBe(false);
+  });
+
   it('un tipo de alerta que no está en la lista no apaga nada', async () => {
     const { e, c } = await listo();
     await anotar(e, c.rep.id, 'aviso_que_nadie_clasifico');
@@ -190,6 +198,52 @@ describe('C-CREDITO-SOLO-GRAVES · solo las señales graves apagan el crédito',
       hasta: null,
     });
   });
+
+  it('un regalo en revisión que además dejó una señal grave: resolver la revisión no devuelve el crédito, y el panel lo dice', async () => {
+    const { e, c } = await listo();
+    await e.m.DB.prepare(
+      `INSERT INTO regalos_en_revision (uso_id, operacion_id, codigo, cliente_id, telefono, aparato, conductor_id, monto, moneda, motivos, datos, detalle)
+       VALUES (?, ?, 'PRUEBA', ?, '+580000000000', 'aparato-de-prueba', ?, 100, 'USD', '["sin_moverse"]', '{}', 'prueba')`,
+    )
+      .bind(crypto.randomUUID(), crypto.randomUUID(), e.cliente.id, c.rep.id)
+      .run();
+    // Como en producción: la revisión del regalo llega con su alerta grave.
+    await anotar(e, c.rep.id, 'sin_moverse');
+    expect((await creditoApagado(e.m.DB))[0]).toMatchObject({
+      motivos: ['senal_grave', 'regalo_en_revision'],
+      senales: ['sin_moverse'],
+    });
+    await e.m.DB.prepare(
+      "UPDATE regalos_en_revision SET estado = 'aprobado' WHERE conductor_id = ?",
+    )
+      .bind(c.rep.id)
+      .run();
+    expect(await limiteCredito(e.m.DB, c.rep.id)).toBe(0);
+    const [yo] = await creditoApagado(e.m.DB);
+    expect(yo).toMatchObject({ motivos: ['senal_grave'], senales: ['sin_moverse'] });
+    expect(yo?.hasta).toBeTruthy();
+    for (const idioma of ['es', 'en'] as const)
+      expect(textoMotivoCredito('regalo_en_revision', idioma)).toMatch(/señal grave|serious flag/);
+  });
+
+  it('en la tabla solo sale quien tendría crédito sin el freno: ni quien nunca tuvo saldo ni una ciudad que no presta', async () => {
+    const { e, c } = await listo();
+    const nuevo = await conductorListoVe(e, 0, 'Conductor que nunca tuvo saldo');
+    await anotar(e, c.rep.id, 'misma_pareja');
+    await anotar(e, nuevo.rep.id, 'misma_pareja');
+    expect((await creditoApagado(e.m.DB)).map((a) => a.conductorId)).toEqual([c.rep.id]);
+    // La ciudad deja de prestar: ya no hay crédito que «vuelva», y nadie sale con una fecha.
+    const zona = await e.m.DB.prepare('SELECT zona_id FROM repartidores WHERE usuario_id = ?')
+      .bind(c.rep.id)
+      .first<{ zona_id: string }>();
+    await e.m.DB.prepare(
+      `INSERT INTO credito_conductor_ciudad (zona_id, limite) VALUES (?, 0)
+       ON CONFLICT(zona_id) DO UPDATE SET limite = 0`,
+    )
+      .bind(zona!.zona_id)
+      .run();
+    expect(await creditoApagado(e.m.DB)).toEqual([]);
+  });
 });
 
 describe('C-CREDITO-SOLO-GRAVES · la reparación deja anotado a quién le volvió el crédito', () => {
@@ -221,6 +275,41 @@ describe('C-CREDITO-SOLO-GRAVES · la reparación deja anotado a quién le volvi
     const r = await e.m.llamar('GET', '/datos/admin/credito-conductores', undefined, e.admin.token);
     expect(r.datos.devolucion).toMatchObject({ devueltos: 1, siguen: 2 });
   });
+
+  it('la nota no se pierde: si la lectura falla suelta la marca, y una marca vieja a medias se retoma', async () => {
+    const { e, c } = await listo();
+    await anotar(e, c.rep.id, 'fin_fuera_destino');
+    const sinMarca = () =>
+      e.m.DB.prepare('DELETE FROM config WHERE clave = ?')
+        .bind(CLAVE_REPARACION_CREDITO_AVISOS)
+        .run();
+    const marca = () =>
+      e.m.DB.prepare('SELECT valor FROM config WHERE clave = ?')
+        .bind(CLAVE_REPARACION_CREDITO_AVISOS)
+        .first<{ valor: string }>();
+    await sinMarca();
+    // La lectura falla (una consulta rota): la marca no queda tomada para siempre.
+    await expect(anotarDevolucionCredito(e.m.DB, () => 'no_existe(')).rejects.toThrow();
+    expect(await marca()).toBeNull();
+    // El servidor se cortó a medias hace un minuto: otro arranque todavía no la toca.
+    await e.m.DB.prepare(
+      "INSERT INTO config (clave, valor, actualizado_en) VALUES (?, 'corriendo', datetime('now', '-1 minutes'))",
+    )
+      .bind(CLAVE_REPARACION_CREDITO_AVISOS)
+      .run();
+    expect(await anotarDevolucionCredito(e.m.DB, sqlLimiteCredito)).toBeNull();
+    expect(await devolucionCredito(e.m.DB)).toBeNull();
+    // Pasados diez minutos se retoma y queda anotada.
+    await e.m.DB.prepare(
+      "UPDATE config SET actualizado_en = datetime('now', '-11 minutes') WHERE clave = ?",
+    )
+      .bind(CLAVE_REPARACION_CREDITO_AVISOS)
+      .run();
+    expect((await anotarDevolucionCredito(e.m.DB, sqlLimiteCredito))?.devueltos).toEqual([
+      c.rep.id,
+    ]);
+    expect((await devolucionCredito(e.m.DB))?.devueltos).toEqual([c.rep.id]);
+  });
 });
 
 describe('C-CREDITO-SOLO-GRAVES · ninguna alerta nueva entra sin clasificar', () => {
@@ -236,7 +325,17 @@ describe('C-CREDITO-SOLO-GRAVES · ninguna alerta nueva entra sin clasificar', (
           : [],
     );
 
-  /** Todos los tipos que el servidor anota en la tabla de alertas, y las llamadas que no son un texto fijo. */
+  /** Las ramas de un valor: un texto fijo, o un ternario cuyas ramas son todas textos fijos. */
+  function textosFijos(valor: string): string[] | null {
+    const ramas = valor.split(':').map((p) => (p.includes('?') ? p.slice(p.indexOf('?') + 1) : p));
+    const fijos = ramas.map((r) => /^\s*'([a-z_0-9]+)'\s*$/.exec(r)?.[1]);
+    return fijos.every((f): f is string => !!f) ? fijos : null;
+  }
+
+  /**
+   * Todos los tipos que el servidor anota en la tabla de alertas. `dinamicos`: lo que no es un texto
+   * fijo o tiene una forma que el barrido no sabe leer (una llamada o un INSERT así no pasa callado).
+   */
   function tiposDelCodigo() {
     const tipos = new Map<string, string>();
     const dinamicos: string[] = [];
@@ -244,20 +343,30 @@ describe('C-CREDITO-SOLO-GRAVES · ninguna alerta nueva entra sin clasificar', (
       // Sin los comentarios de línea: una nota entre la llave y el tipo no esconde la alerta.
       const s = readFileSync(ruta, 'utf8').replace(/^\s*\/\/.*$/gm, '');
       const corto = ruta.slice(RAIZ.length + 1);
-      for (const m of s.matchAll(/\balerta\(\s*[\w.]+,\s*\{\s*tipo:\s*([^,\n]+),/g)) {
-        const v = m[1]!.trim();
-        const fijos = [...v.matchAll(/'([a-z_0-9]+)'/g)].map((x) => x[1]!);
-        if (fijos.length && !/\bas\b/.test(v)) fijos.forEach((t) => tipos.set(t, corto));
-        else dinamicos.push(`${corto}: ${v}`);
+      const anotar = (valor: string | undefined, donde: string) => {
+        const fijos = valor == null ? null : textosFijos(valor);
+        if (fijos) fijos.forEach((t) => tipos.set(t, corto));
+        else dinamicos.push(`${corto}: ${donde} ${(valor ?? 'forma no reconocida').trim()}`);
+      };
+      // Cada llamada a alerta(…): el tipo es la primera propiedad del objeto.
+      for (const m of s.matchAll(/(?<!function )\balerta\(/g)) {
+        const resto = s.slice(m.index + m[0].length, m.index + m[0].length + 400);
+        anotar(/^\s*[\w.()]+,\s*\{\s*tipo:\s*([^,]+),/.exec(resto)?.[1], 'alerta');
       }
-      for (const m of s.matchAll(/\balerta(?:Referido|UnaVez)\(\s*\w+,\s*([^,\n]+),/g)) {
-        const v = m[1]!.trim();
-        const fijo = /^'([a-z_0-9]+)'$/.exec(v);
-        if (fijo) tipos.set(fijo[1]!, corto);
-        else dinamicos.push(`${corto}: ${v}`);
+      // alertaReferido(db, 'tipo', …) y alertaUnaVez(db, 'tipo', …).
+      for (const m of s.matchAll(/(?<!function )\balerta(?:Referido|UnaVez)\(/g)) {
+        const resto = s.slice(m.index + m[0].length, m.index + m[0].length + 400);
+        anotar(/^\s*\w+,\s*([^,]+),/.exec(resto)?.[1], 'alertaReferido');
       }
-      for (const m of s.matchAll(/INSERT INTO alertas_regalo[^;`]*?SELECT \?\d*, '([a-z_0-9]+)'/g))
-        tipos.set(m[1]!, corto);
+      // Cada INSERT directo a la tabla: con el tipo escrito, o es uno de los tres que lo reciben.
+      for (const m of s.matchAll(
+        /INSERT INTO alertas_regalo|INSERT OR [A-Z]+ INTO alertas_regalo/g,
+      )) {
+        const resto = s.slice(m.index, m.index + 400);
+        const fijo = /^[^;`]*?SELECT \?\d*, '([a-z_0-9]+)'/.exec(resto)?.[1];
+        if (fijo) tipos.set(fijo, corto);
+        else dinamicos.push(`${corto}: INSERT con el tipo por parámetro`);
+      }
     }
     return { tipos, dinamicos };
   }
@@ -273,8 +382,15 @@ describe('C-CREDITO-SOLO-GRAVES · ninguna alerta nueva entra sin clasificar', (
       sinClasificar,
       'Alerta nueva sin clasificar: agrégala en packages/compartido/src/senalesCredito.ts como «grave» (apaga el crédito) o «aviso» (no lo toca).',
     ).toEqual([]);
-    // La única llamada sin texto fijo es la de los viajes con regalo en revisión: sus motivos son graves.
-    expect(dinamicos).toEqual(['regalosDivoox.ts: motivos[0] as MotivoRevision']);
+    // Lo único sin texto fijo: los viajes con regalo en revisión (sus motivos son graves) y los tres
+    // INSERT de las funciones que reciben el tipo (`alerta`, `alertaReferido` y `alertaUnaVez`), que el
+    // barrido ya lee en cada llamada. Cualquier otra forma nueva cae aquí y no pasa callada.
+    expect(dinamicos.sort()).toEqual([
+      'programaReferidos.ts: INSERT con el tipo por parámetro',
+      'programaReferidos.ts: INSERT con el tipo por parámetro',
+      'regalosDivoox.ts: INSERT con el tipo por parámetro',
+      'regalosDivoox.ts: alerta motivos[0] as MotivoRevision',
+    ]);
     for (const t of MOTIVOS_REVISION) expect(esSenalGrave(t), t).toBe(true);
   });
 
@@ -285,6 +401,7 @@ describe('C-CREDITO-SOLO-GRAVES · ninguna alerta nueva entra sin clasificar', (
       'llegue_fuera_recogida',
       'paso_sin_senal',
       'cargo_en_revision',
+      'cargo_sin_prueba',
       'viaje_hecho_sin_iniciar',
       'bono_conductor_atascado',
     ])

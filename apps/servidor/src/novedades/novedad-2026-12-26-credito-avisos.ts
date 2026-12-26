@@ -11,5 +11,5 @@ export default {
     'Si marcaste «Llegué» lejos del punto, tu pasajero se bajó antes del destino o te quedaste sin señal en un viaje, tu crédito para comisiones sigue encendido. Si lo tenías apagado por eso, ya volvió: puedes tomar carreras aunque tu saldo no alcance para la comisión.',
   tituloEn: 'Your credit no longer turns off over a notice',
   cuerpoEn:
-    'If you marked «Arrived» far from the pickup, your rider got off before the drop-off or you lost signal during a ride, your credit for fees stays on. If it was off because of that, it is back: you can take rides even when your balance does not cover the fee.',
+    'If you marked “Arrived” far from the pickup, your rider got off before the drop-off or you lost signal during a ride, your credit for fees stays on. If it was off because of that, it is back: you can take rides even when your balance does not cover the fee.',
 } satisfies NovedadConductores;

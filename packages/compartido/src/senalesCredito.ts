@@ -150,6 +150,13 @@ export const SENALES_CONDUCTOR: Readonly<Record<string, SenalConductor>> = {
     es: 'Cargo por espera o cancelación en revisión',
     en: 'Wait or cancellation fee under review',
   },
+  // «No se presentó» sin prueba de haber estado en el punto. Para que apague el crédito basta
+  // cambiar aquí `aviso` por `grave`: las filas viejas se reconocen por `MARCAS_CARGO_VIEJO`.
+  cargo_sin_prueba: {
+    clase: 'aviso',
+    es: 'Marcó «No se presentó» sin prueba de estar en el punto de recogida',
+    en: 'Marked “No-show” with no proof of being at the pickup',
+  },
   viaje_hecho_sin_iniciar: {
     clase: 'aviso',
     es: 'Viaje hecho sin poder iniciarse en la app',
@@ -233,6 +240,17 @@ export function nombreSenal(tipo: string, idioma: 'es' | 'en'): string {
  * lo anota con su propio tipo (`cargo_reofrecido`); esta marca reconoce las filas viejas.
  */
 export const MARCA_CARGO_REOFRECIDO = 'antes tuvo otro conductor';
+/** Lo mismo para «No se presentó» sin prueba del punto (`cargo_sin_prueba`). */
+export const MARCA_CARGO_SIN_PRUEBA = 'sin prueba de estar en el punto';
+
+/**
+ * Las filas viejas de `cargo_en_revision` y el tipo que les toca según la frase de su detalle. La
+ * clase de cada una (grave o aviso) sale de `SENALES_CONDUCTOR`, igual que la de las filas nuevas.
+ */
+export const MARCAS_CARGO_VIEJO: readonly { marca: string; tipo: string }[] = [
+  { marca: MARCA_CARGO_REOFRECIDO, tipo: 'cargo_reofrecido' },
+  { marca: MARCA_CARGO_SIN_PRUEBA, tipo: 'cargo_sin_prueba' },
+];
 
 /** Por qué un conductor tiene el crédito apagado (lo que ve el equipo y su Gerente de Zona). */
 export type MotivoCreditoApagado =
@@ -250,8 +268,8 @@ export const TEXTO_MOTIVO_CREDITO: Readonly<
     en: 'They have a serious flag under review.',
   },
   regalo_en_revision: {
-    es: 'Tiene un viaje con regalo en revisión. El crédito vuelve cuando el equipo lo resuelva.',
-    en: 'They have a gift ride under review. Credit comes back once the team resolves it.',
+    es: 'Tiene un viaje con regalo en revisión. El crédito vuelve cuando el equipo lo resuelva, salvo que ese viaje haya dejado además una señal grave.',
+    en: 'They have a gift ride under review. Credit comes back once the team resolves it, unless that ride also left a serious flag.',
   },
   pausa_flota: {
     es: 'Está en pausa por el corte semanal de su flota. El crédito vuelve cuando pague lo de la semana.',

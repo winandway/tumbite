@@ -1,10 +1,11 @@
 import {
   DIAS_SENAL_GRAVE,
-  MARCA_CARGO_REOFRECIDO,
+  esSenalGrave,
+  MARCAS_CARGO_VIEJO,
   type MotivoCreditoApagado,
   SENALES_GRAVES,
 } from '@tumbite/compartido';
-import { sqlEnFlota, sqlPausaCorte } from './flotaRegimen';
+import { sqlEnFlota, sqlPausaCorte, sqlTopeFlota } from './flotaRegimen';
 
 /**
  * C-CREDITO-SOLO-GRAVES (26 dic 2026, Richard por Gerencia: «Acepto») — todos los países.
@@ -13,12 +14,25 @@ import { sqlEnFlota, sqlPausaCorte } from './flotaRegimen';
  * Todo esto solo lee: el crédito se enciende o se apaga, nunca se mueve dinero.
  */
 
+/** Lo que Divoox presta de fábrica en una ciudad en dólares (centavos). Una ciudad puede fijar otro. */
+export const LIMITE_CREDITO_FABRICA = 1_000;
+
 const DESDE = `datetime('now', '-${DIAS_SENAL_GRAVE} days')`;
 const LISTA_GRAVES = SENALES_GRAVES.map((t) => `'${t}'`).join(', ');
 
-/** SQL: ¿la alerta `a` (alias) es una señal grave? Incluye el cargo reofrecido anotado con el tipo viejo. */
+/** Las filas viejas de `cargo_en_revision` cuyo tipo de hoy es grave (la frase de su detalle lo dice). */
+const VIEJAS_GRAVES = MARCAS_CARGO_VIEJO.filter((m) => esSenalGrave(m.tipo));
+const sqlViejaGrave = (a: string) =>
+  VIEJAS_GRAVES.length
+    ? `(${a}.tipo = 'cargo_en_revision' AND (${VIEJAS_GRAVES.map((m) => `instr(${a}.detalle, '${m.marca}') > 0`).join(' OR ')}))`
+    : '0';
+/** SQL: el tipo de hoy de la alerta `a` (las filas viejas de cargo en revisión toman el suyo). */
+const sqlTipoDeHoy = (a: string) =>
+  `CASE ${MARCAS_CARGO_VIEJO.map((m) => `WHEN ${a}.tipo = 'cargo_en_revision' AND instr(${a}.detalle, '${m.marca}') > 0 THEN '${m.tipo}'`).join(' ')} ELSE ${a}.tipo END`;
+
+/** SQL: ¿la alerta `a` (alias) es una señal grave? Incluye las filas viejas de cargo en revisión. */
 export const sqlAlertaGrave = (a: string) =>
-  `(${a}.tipo IN (${LISTA_GRAVES}) OR (${a}.tipo = 'cargo_en_revision' AND instr(${a}.detalle, '${MARCA_CARGO_REOFRECIDO}') > 0))`;
+  `(${a}.tipo IN (${LISTA_GRAVES}) OR ${sqlViejaGrave(a)})`;
 
 /** SQL: ¿el conductor `u` tiene una señal grave de los últimos 30 días? */
 export const sqlSenalGrave = (u: string) =>
@@ -31,6 +45,17 @@ export const sqlRetiroPendiente = (u: string) =>
 /** SQL: ¿tiene un viaje con regalo en revisión? */
 export const sqlRegaloEnRevision = (u: string) =>
   `EXISTS (SELECT 1 FROM regalos_en_revision cr_v WHERE cr_v.conductor_id = ${u} AND cr_v.estado = 'pendiente')`;
+
+/**
+ * SQL: ¿el conductor `u` (de la ciudad `z`, fila de `zonas`) tendría crédito si no tuviera ningún
+ * freno? En una flota, si su moneda tiene tope; fuera de ella, si tuvo saldo alguna vez y su ciudad
+ * presta. Es la misma cuenta de `sqlLimiteCredito` sin los frenos.
+ */
+const sqlTendriaCredito = (u: string, z: string) => `(CASE
+    WHEN ${sqlEnFlota(u)} THEN ${sqlTopeFlota(`${z}.moneda`)} > 0
+    ELSE EXISTS (SELECT 1 FROM libro cr_l WHERE cr_l.cuenta_id = ${u} AND cr_l.bolsillo = 'prepago' AND cr_l.monto > 0)
+         AND COALESCE((SELECT cr_c.limite FROM credito_conductor_ciudad cr_c WHERE cr_c.zona_id = ${z}.id),
+                      CASE WHEN ${z}.moneda = 'USD' THEN ${LIMITE_CREDITO_FABRICA} ELSE 0 END) > 0 END)`;
 
 export type CreditoApagado = {
   conductorId: string;
@@ -53,7 +78,7 @@ const sqlFrenos = (u: string) => `
        ${sqlRetiroPendiente(u)} AS retiro,
        ${sqlRegaloEnRevision(u)} AS regalo,
        (${sqlEnFlota(u)} AND ${sqlPausaCorte(u)}) AS pausa,
-       (SELECT group_concat(DISTINCT CASE WHEN cr_a.tipo = 'cargo_en_revision' THEN 'cargo_reofrecido' ELSE cr_a.tipo END)
+       (SELECT group_concat(DISTINCT ${sqlTipoDeHoy('cr_a')})
           FROM alertas_regalo cr_a
          WHERE cr_a.conductor_id = ${u} AND cr_a.creado_en > ${DESDE} AND ${sqlAlertaGrave('cr_a')}) AS senales,
        (SELECT MAX(cr_a.creado_en) FROM alertas_regalo cr_a
@@ -90,7 +115,9 @@ function hastaCuando(ultima: string | null): string | null {
 /**
  * Quién tiene el crédito apagado por un freno y por cuál. `zonaId` limita a una ciudad (el Gerente de
  * Zona solo ve la suya). Parte de las tablas de los frenos (pocas filas), nunca de todos los
- * conductores. Solo lee.
+ * conductores. Solo salen los que tendrían crédito sin el freno: quien nunca tuvo saldo o está en una
+ * ciudad que no presta no sale (no hay nada que «vuelva»). El filtro va antes del tope de filas.
+ * Solo lee.
  */
 export async function creditoApagado(db: D1Database, zonaId?: string): Promise<CreditoApagado[]> {
   const { results } = await db
@@ -101,11 +128,13 @@ export async function creditoApagado(db: D1Database, zonaId?: string): Promise<C
          UNION SELECT cr_g.conductor_id FROM alertas_regalo cr_g
                 WHERE cr_g.conductor_id IS NOT NULL AND cr_g.creado_en > ${DESDE} AND ${sqlAlertaGrave('cr_g')}
          UNION SELECT conductor_id FROM flota_cortes WHERE tipo = 'corte')
-       SELECT f.id, us.nombre, d.zona_id, z.nombre AS ciudad, ${sqlFrenos('f.id')}
-         FROM f JOIN repartidores d ON d.usuario_id = f.id
-         JOIN usuarios us ON us.id = f.id JOIN zonas z ON z.id = d.zona_id
-        WHERE (?1 IS NULL OR d.zona_id = ?1)
-        ORDER BY us.nombre LIMIT 500`,
+       SELECT x.* FROM (
+         SELECT f.id, us.nombre, d.zona_id, z.nombre AS ciudad, ${sqlFrenos('f.id')}
+           FROM f JOIN repartidores d ON d.usuario_id = f.id
+           JOIN usuarios us ON us.id = f.id JOIN zonas z ON z.id = d.zona_id
+          WHERE (?1 IS NULL OR d.zona_id = ?1) AND ${sqlTendriaCredito('f.id', 'z')}) x
+        WHERE x.retiro OR x.regalo OR x.pausa OR x.senales IS NOT NULL
+        ORDER BY x.nombre LIMIT 500`,
     )
     .bind(zonaId ?? null)
     .all<
@@ -151,7 +180,9 @@ export type DevolucionCredito = {
  * Una sola vez, al publicar la regla nueva: deja ANOTADO a quién se le devolvió el crédito y quién
  * sigue apagado y por qué. El crédito no se guarda en ninguna parte (se calcula con la regla), así que
  * vuelve solo con este cambio; aquí no se toca ni un saldo. Una fila en `config`; la marca se toma
- * antes (`INSERT OR IGNORE`): con dos servidores a la vez, solo uno corre.
+ * antes (`INSERT OR IGNORE`): con dos servidores a la vez, solo uno corre. Si la lectura falla, la
+ * marca se suelta; si el servidor se cortó a medias, la marca vieja (más de diez minutos «corriendo»)
+ * se retoma en el arranque siguiente: la nota no se pierde.
  * Devuelve lo anotado, o null si ya había corrido.
  */
 export async function anotarDevolucionCredito(
@@ -162,10 +193,29 @@ export async function anotarDevolucionCredito(
     .prepare("INSERT OR IGNORE INTO config (clave, valor) VALUES (?, 'corriendo')")
     .bind(CLAVE_REPARACION_CREDITO_AVISOS)
     .run();
-  if (!Number(marca.meta?.changes ?? 0)) return null;
-  const { results } = await db
-    .prepare(SQL_CANDIDATOS_CREDITO_AVISOS(sqlLimite))
-    .all<FilaFrenos & { id: string; limite: number }>();
+  if (!Number(marca.meta?.changes ?? 0)) {
+    const retomada = await db
+      .prepare(
+        `UPDATE config SET actualizado_en = datetime('now')
+          WHERE clave = ? AND valor = 'corriendo' AND actualizado_en < datetime('now', '-10 minutes')`,
+      )
+      .bind(CLAVE_REPARACION_CREDITO_AVISOS)
+      .run();
+    if (!Number(retomada.meta?.changes ?? 0)) return null;
+  }
+  let results: (FilaFrenos & { id: string; limite: number })[];
+  try {
+    ({ results } = await db
+      .prepare(SQL_CANDIDATOS_CREDITO_AVISOS(sqlLimite))
+      .all<FilaFrenos & { id: string; limite: number }>());
+  } catch (e) {
+    await db
+      .prepare("DELETE FROM config WHERE clave = ? AND valor = 'corriendo'")
+      .bind(CLAVE_REPARACION_CREDITO_AVISOS)
+      .run()
+      .catch((e2: unknown) => console.error('crédito: no se pudo soltar la marca de la nota', e2));
+    throw e;
+  }
   const hecho: DevolucionCredito = {
     hecha: true,
     fecha: new Date().toISOString(),

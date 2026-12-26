@@ -1889,9 +1889,13 @@ viajes.post(
       if (monto > 0 && q?.moneda) {
         await cargoARevision(db, id, { motivo: 'no_se_presento', monto, moneda: q.moneda });
         await alerta(db, {
-          // C-CREDITO-SOLO-GRAVES: el viaje reofrecido lleva su propio tipo (es la señal grave); los
-          // demás cargos en revisión son avisos de operación y no tocan el crédito del conductor.
-          tipo: reofrecido ? 'cargo_reofrecido' : 'cargo_en_revision',
+          // C-CREDITO-SOLO-GRAVES: el viaje reofrecido lleva su propio tipo (es la señal grave) y el
+          // cargo sin prueba del punto, el suyo (aviso); la lista compartida dice cuál apaga el crédito.
+          tipo: reofrecido
+            ? 'cargo_reofrecido'
+            : sinPruebaDelPunto
+              ? 'cargo_sin_prueba'
+              : 'cargo_en_revision',
           operacionId: id,
           conductorId: u.id,
           detalle: `«No se presentó» ${

@@ -32,6 +32,7 @@ const T = {
     vuelve: 'Vuelve',
     avisos: 'Avisos anotados',
     alResolver: 'Al resolverse',
+    noAntes: (f: string) => `Al resolverse, y no antes del ${f}`,
     devolucion: (n: number, m: number, f: string) =>
       `El ${f} se le devolvió el crédito a ${n} ${n === 1 ? 'conductor que lo tenía' : 'conductores que lo tenían'} apagado solo por avisos normales. ${m} ${m === 1 ? 'siguió apagado' : 'siguieron apagados'} por otro motivo.`,
     limite: 'Límite por conductor',
@@ -60,6 +61,7 @@ const T = {
     vuelve: 'Comes back',
     avisos: 'Logged notices',
     alResolver: 'Once resolved',
+    noAntes: (f: string) => `Once resolved, and not before ${f}`,
     devolucion: (n: number, m: number, f: string) =>
       `On ${f}, credit was restored to ${n} ${n === 1 ? 'driver who had' : 'drivers who had'} it off only because of routine notices. ${m} stayed off for another reason.`,
     limite: 'Limit per driver',
@@ -143,8 +145,10 @@ export function TablaApagados({ apagados, idioma }: { apagados: Apagado[]; idiom
                 ))}
               </td>
               <td>
-                {a.motivos.length === 1 && a.motivos[0] === 'senal_grave' && a.hasta
-                  ? fechaCorta(a.hasta, idioma)
+                {a.motivos.includes('senal_grave') && a.hasta
+                  ? a.motivos.length === 1
+                    ? fechaCorta(a.hasta, idioma)
+                    : t.noAntes(fechaCorta(a.hasta, idioma))
                   : t.alResolver}
               </td>
               <td>{a.avisos}</td>

@@ -3,7 +3,12 @@ import { saldoLibro } from './internacional/libro';
 import { porCobrarRegalos } from './regalosDivoox';
 import { sqlGanancias } from './retirable';
 import { regalosASaldo } from './saldoConductores';
-import { sqlRegaloEnRevision, sqlRetiroPendiente, sqlSenalGrave } from './senalesCredito';
+import {
+  LIMITE_CREDITO_FABRICA,
+  sqlRegaloEnRevision,
+  sqlRetiroPendiente,
+  sqlSenalGrave,
+} from './senalesCredito';
 
 /**
  * C-CREDITO-CONDUCTOR (8 dic 2026, Richard: «es el pan de cada día… quiero financiarlo»). Si al
@@ -20,7 +25,7 @@ import { sqlRegaloEnRevision, sqlRetiroPendiente, sqlSenalGrave } from './senale
  */
 
 /** De fábrica: 10 USD por conductor donde el saldo va en dólares. En otra moneda, 0 hasta fijarlo. */
-export const LIMITE_CREDITO_FABRICA = 1_000;
+export { LIMITE_CREDITO_FABRICA };
 
 /**
  * SQL: el límite de crédito del conductor (`u`, la columna o el parámetro con su id) en su ciudad.

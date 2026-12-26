@@ -169,6 +169,7 @@ describe('C-CREDITO-CONDUCTOR: crédito para comisiones en «Saldo de conductore
     const fila = screen.getByTestId('credito-apagado-c1');
     expect(fila.textContent).toContain('They have a serious flag under review.');
     expect(fila.textContent).toContain('Marked “No-show” on a ride another driver had before');
-    expect(fila.textContent).toContain('Once resolved');
+    // Con una señal grave y otro freno a la vez dice las dos cosas: resolver no basta.
+    expect(fila.textContent).toMatch(/Once resolved, and not before .*15/);
   });
 });
