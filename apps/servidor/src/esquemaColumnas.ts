@@ -223,7 +223,9 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "usuario_id",
     "creada_en",
     "expira_en",
-    "usada_en"
+    "usada_en",
+    "correo",
+    "origen"
   ],
   "recuperaciones": [
     "id",

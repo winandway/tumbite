@@ -1,6 +1,7 @@
 import { enmascararCorreo, enmascararTelefono, telefonoCanonico } from '@tumbite/compartido';
 import type { Env } from '../env';
-import { mandarConfirmacion } from '../rutas/cuentas';
+import { CODIGO_REENVIOS_AGOTADOS, mandarConfirmacion } from '../rutas/cuentas';
+import { ErrorDatos } from '../validar';
 import type { IdiomaCamila } from './identidad';
 import type { Persona } from './memoria';
 
@@ -128,21 +129,31 @@ export async function turnoDatoSuelto(
   }
 
   // En qué va su cuenta, y lo que falte se le vuelve a mandar.
-  let reenviado: 'si' | 'reciente' | 'no' = 'no';
+  let reenviado: 'si' | 'reciente' | 'tope' | 'no' = 'no';
   if (!Number(u.correo_ok)) {
     if (Number(u.reenviado)) reenviado = 'reciente';
     else {
-      const r = await mandarConfirmacion(c.env, c.db, {
-        id: u.id,
-        nombre: u.nombre,
-        correo: u.correo,
-        idioma: u.idioma === 'en' ? 'en' : 'es',
-      }).catch((e: unknown) => {
-        console.error('camila: reenviar la confirmación del correo', e);
+      // C-ENLACE-CORREO-LIGADO: pedírselo a Camila es el mismo reenvío que pide la persona en su app, con
+      // el mismo tope diario por cuenta. Alcanzado el tope no es un fallo: se le dice que ya los tiene.
+      let tope = false;
+      const r = await mandarConfirmacion(
+        c.env,
+        c.db,
+        {
+          id: u.id,
+          nombre: u.nombre,
+          correo: u.correo,
+          idioma: u.idioma === 'en' ? 'en' : 'es',
+        },
+        false,
+        true,
+      ).catch((e: unknown) => {
+        if (e instanceof ErrorDatos && e.codigo === CODIGO_REENVIOS_AGOTADOS) tope = true;
+        else console.error('camila: reenviar la confirmación del correo', e);
         return null;
       });
       if (r && !r.ok) console.error('camila: la confirmación no salió', r.motivo);
-      reenviado = r?.ok ? 'si' : 'no';
+      reenviado = tope ? 'tope' : r?.ok ? 'si' : 'no';
     }
   }
   const mascara = enmascararCorreo(u.correo);
@@ -159,9 +170,13 @@ export async function turnoDatoSuelto(
           ? en
             ? `Your email: not confirmed yet. I sent the confirmation email to ${mascara} a few minutes ago: check your inbox and spam folder.`
             : `Tu correo: sin confirmar. Te mandé el correo de confirmación a ${mascara} hace unos minutos: búscalo en tu bandeja y en correo no deseado.`
-          : en
-            ? `Your email: not confirmed yet. Open ${app} and ask for the confirmation email again.`
-            : `Tu correo: sin confirmar. Entra a ${app} y pide otra vez el correo de confirmación.`,
+          : reenviado === 'tope'
+            ? en
+              ? `Your email: not confirmed yet. I’ve already sent several confirmation emails to ${mascara} today: check your inbox and spam folder. The latest one still works.`
+              : `Tu correo: sin confirmar. Hoy ya te mandé varios correos de confirmación a ${mascara}: búscalos en tu bandeja y en correo no deseado. El último sigue sirviendo.`
+            : en
+              ? `Your email: not confirmed yet. Open ${app} and ask for the confirmation email again.`
+              : `Tu correo: sin confirmar. Entra a ${app} y pide otra vez el correo de confirmación.`,
   );
   lineas.push(
     Number(u.telefono_ok)
