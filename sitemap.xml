@@ -293,6 +293,8 @@
   <url><loc>https://divoox.com/docs/business/zone-manager-complete-verification</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/business/zone-manager-several-zones</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/business/zone-manager-sign-ups</loc><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/business/zone-manager-businesses</loc><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/business/zone-manager-food-coupons</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/business/zone-manager-support-inbox</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/business/zone-manager-forgot-pin</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/business/zone-manager-settle-with-divoox</loc><priority>0.7</priority></url>
@@ -700,6 +702,8 @@
   <url><loc>https://divoox.com/es/docs/business/zone-manager-complete-verification</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/business/zone-manager-several-zones</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/business/zone-manager-sign-ups</loc><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/business/zone-manager-businesses</loc><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/business/zone-manager-food-coupons</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/business/zone-manager-support-inbox</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/business/zone-manager-forgot-pin</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/business/zone-manager-settle-with-divoox</loc><priority>0.7</priority></url>
