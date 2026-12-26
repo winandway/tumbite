@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import {
   C,
@@ -15,6 +15,7 @@ import {
   useVistaDeLlegada,
 } from '@tumbite/compartido/src/mapaLlegada';
 import { IMG_COMIDA } from './comida/recursos';
+import { carroEnElMapa, debeEncuadrar, lineaDelPasajero } from './viajes/rutaPasajero';
 
 export type Punto = { lat: number; lng: number };
 
@@ -41,6 +42,8 @@ export function MapaEntrega({
   paradas = [],
   alto = 260,
   vistaPrevia = false,
+  lineaReal,
+  textoRecentrar,
 }: {
   restaurante: Punto | null;
   casa: Punto | null;
@@ -54,8 +57,20 @@ export function MapaEntrega({
   meta?: 'casa' | 'restaurante';
   /** C-VIAJE-PARADAS: las paradas intermedias de un viaje (se pintan numeradas, en gris). */
   paradas?: readonly (Punto & { etiqueta: string })[];
-  /** C-MAPA-PRECIO-PEDIR: el alto del mapa (260 de siempre; 160 en el precio antes de pedir). */
-  alto?: number;
+  /**
+   * C-MAPA-PRECIO-PEDIR: el alto del mapa (260 de siempre; 160 en el precio antes de pedir).
+   * C-MAPA-DEL-PASAJERO: «lleno» ocupa todo el espacio (el mapa a pantalla completa del viaje).
+   */
+  alto?: number | 'lleno';
+  /**
+   * C-MAPA-DEL-PASAJERO (26 dic 2026): el mapa de un VIAJE. Con esta propiedad (aunque venga en null)
+   * el mapa deja la raya punteada recta: pinta la línea real por las calles que mandó el servidor, o
+   * ninguna; el conductor va encajado sobre ella; y la cámara respeta a la persona (si movió el mapa,
+   * no se le vuelve a encuadrar hasta que toque «Volver a centrar»). Los mapas de comida no la pasan.
+   */
+  lineaReal?: readonly Punto[] | null;
+  /** El texto del botón «Volver a centrar» (solo en el mapa de un viaje). */
+  textoRecentrar?: string;
   /** Solo en la web (C-MAPA-GOOGLE-WEB): el mapa de Google se carga al tocarlo. En el teléfono, nada. */
   bajoDemanda?: boolean;
   /**
@@ -83,11 +98,32 @@ export function MapaEntrega({
 
   // Estando cerca, la cámara se mueve solo al entrar al radio y en cada escalón de zoom
   // (`llegada.clave`), no en cada lectura de GPS (se puede mover el mapa con el dedo).
+  // C-MAPA-DEL-PASAJERO: en un viaje, la cámara no pelea con la persona.
+  const deViaje = lineaReal !== undefined;
+  const [laMovio, setLaMovio] = useState(false);
+  const etapaEncuadrada = useRef<string | null>(null);
+  // La línea de Google solo va sobre el mapa de Google: en iPhone el mapa es el de Apple.
+  const linea = deViaje
+    ? lineaDelPasajero({
+        mapaDeGoogle: Platform.OS === 'android',
+        linea: lineaReal,
+        carro: repartidor,
+        sinSenal,
+      })
+    : null;
+  const carro = deViaje ? carroEnElMapa(repartidor, linea) : repartidor;
+
   const latMovil = cerca ? 0 : repartidor?.lat;
   const lngMovil = cerca ? 0 : repartidor?.lng;
 
   useEffect(() => {
     if (!listo || puntos.length < 1) return;
+    if (deViaje) {
+      if (!debeEncuadrar({ etapa: meta, etapaEncuadrada: etapaEncuadrada.current, laMovio }))
+        return;
+      if (etapaEncuadrada.current !== meta && laMovio) setLaMovio(false);
+      etapaEncuadrada.current = meta;
+    }
     if (llegada) {
       // Cerca de la casa no se encuadra todo el recorrido: la casa y el repartidor juntos, de cerca.
       mapa.current?.animateCamera(
@@ -118,16 +154,25 @@ export function MapaEntrega({
     latMovil,
     lngMovil,
     llegada?.clave,
+    laMovio,
+    meta,
   ]);
 
   if (puntos.length === 0) return null;
   const centro = puntos[0] as Punto;
+  // La raya punteada recta es de los mapas de comida. En un viaje nunca: o la línea real, o ninguna.
   const ruta =
-    !sinSenal && (repartidor ?? restaurante) && casa ? [repartidor ?? restaurante, casa] : null;
+    !deViaje && !sinSenal && (repartidor ?? restaurante) && casa
+      ? [repartidor ?? restaurante, casa]
+      : null;
 
   return (
     <View
-      style={{ height: alto, borderRadius: 16, overflow: 'hidden', marginBottom: 12 }}
+      style={
+        alto === 'lleno'
+          ? { flex: 1 }
+          : { height: alto, borderRadius: 16, overflow: 'hidden', marginBottom: 12 }
+      }
       pointerEvents={vistaPrevia ? 'none' : 'auto'}
     >
       <MapView
@@ -143,6 +188,7 @@ export function MapaEntrega({
           setListo(true);
           vista.listo();
         }}
+        onPanDrag={deViaje && !vistaPrevia ? () => setLaMovio(true) : undefined}
         showsUserLocation={false}
         toolbarEnabled={false}
         scrollEnabled={!vistaPrevia}
@@ -239,9 +285,9 @@ export function MapaEntrega({
             </View>
           </Marker>
         ))}
-        {repartidor && (
+        {carro && (
           <Marker
-            coordinate={{ latitude: repartidor.lat, longitude: repartidor.lng }}
+            coordinate={{ latitude: carro.lat, longitude: carro.lng }}
             title={nombreRepartidor ?? etiquetas.repartidor}
             anchor={{ x: 0.5, y: 0.5 }}
             zIndex={10}
@@ -251,6 +297,16 @@ export function MapaEntrega({
             <MarcaIsotipo fuente={IMG_COMIDA.mascota} apagado={sinSenal} alCargar={vista.listo} />
           </Marker>
         )}
+        {linea ? (
+          <Polyline
+            testID="mapa-linea-real"
+            coordinates={linea.map((p) => ({ latitude: p.lat, longitude: p.lng }))}
+            strokeColor={C.secundario}
+            strokeWidth={5}
+            lineCap="round"
+            lineJoin="round"
+          />
+        ) : null}
         {ruta && ruta[0] && ruta[1] && (
           <Polyline
             coordinates={ruta.map((p) => ({
@@ -263,7 +319,29 @@ export function MapaEntrega({
           />
         )}
       </MapView>
-      {repartidor && nombreRepartidor ? (
+      {deViaje && laMovio && textoRecentrar ? (
+        <Pressable
+          testID="mapa-recentrar"
+          accessibilityRole="button"
+          accessibilityLabel={textoRecentrar}
+          onPress={() => setLaMovio(false)}
+          style={{
+            position: 'absolute',
+            right: 10,
+            bottom: 10,
+            minHeight: 44,
+            justifyContent: 'center',
+            backgroundColor: '#fff',
+            borderRadius: 999,
+            borderWidth: 1,
+            borderColor: '#2a2a2a',
+            paddingHorizontal: 14,
+          }}
+        >
+          <Text style={{ fontWeight: '700', color: C.secundario }}>{textoRecentrar}</Text>
+        </Pressable>
+      ) : null}
+      {repartidor && nombreRepartidor && alto !== 'lleno' ? (
         <View
           style={{
             position: 'absolute',

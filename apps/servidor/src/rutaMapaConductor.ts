@@ -73,7 +73,78 @@ export const MASCARA_RUTA_MAPA =
   'routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline';
 export const cuerpoRutaMapa = cuerpoRutas;
 
+/**
+ * C-TRAZO-AVISA (26 dic 2026, Richard tras su prueba en Novi; todos los países): cuando el conductor
+ * se queda sin la línea por las calles, su app dibuja la recta de respaldo. Eso no puede pasar sin que
+ * nadie lo sepa: cada fallo real (Google no responde, la API apagada, sin ruta) suma uno al contador
+ * del día, y con `FALLOS_TRAZO_PARA_AVISAR` la pieza `trazo` de la salud pasa a rojo y el canario
+ * avisa al equipo. No cuentan «muy lejos» (no es un fallo) ni el tope del día ni la falta de llave
+ * (esos se leen del contador de consultas y de la configuración, sin escribir nada).
+ * Presupuesto: una escritura por fallo, en la misma fila del día.
+ */
+export const FALLOS_TRAZO_PARA_AVISAR = 5;
+const NO_SON_FALLO = new Set(['', 'muy_lejos', 'tope_del_dia', 'sin_llave']);
+
+export function claveContadorFallosTrazo(fecha = new Date()): string {
+  return `rutas-mapa-fallos:${fecha.toISOString().slice(0, 10)}`;
+}
+
 export async function rutaParaElMapa(
+  env: Env,
+  db: D1Database,
+  desde: Punto,
+  hacia: Punto,
+  etapa: EtapaRuta,
+): Promise<RutaMapa> {
+  const r = await calcularRutaParaElMapa(env, db, desde, hacia, etapa);
+  if (!NO_SON_FALLO.has(r.motivo)) {
+    console.warn('rutas-mapa: el conductor quedó sin línea por las calles', r.motivo);
+    await db
+      .prepare(
+        `INSERT INTO contadores (clave, n) VALUES (?1, 1)
+         ON CONFLICT(clave) DO UPDATE SET n = n + 1`,
+      )
+      .bind(claveContadorFallosTrazo())
+      .run()
+      .catch((e: unknown) => console.error('rutas-mapa: no se pudo anotar el fallo', e));
+  }
+  return r;
+}
+
+/** Pieza `trazo` de la salud. Solo lee (dos filas por su clave). */
+export async function saludTrazo(
+  env: Env,
+  db: D1Database | undefined,
+): Promise<{
+  estado: 'ok' | 'estimada' | 'tope' | 'error';
+  consultasHoy: number;
+  fallosHoy: number;
+  tope: number;
+}> {
+  const leer = async (clave: string) =>
+    db
+      ? Number(
+          (
+            await db
+              .prepare('SELECT n FROM contadores WHERE clave = ?')
+              .bind(clave)
+              .first<{ n: number }>()
+          )?.n ?? 0,
+        )
+      : 0;
+  const consultasHoy = await leer(claveContadorRutasMapa());
+  const fallosHoy = await leer(claveContadorFallosTrazo());
+  const estado = !llaveRutas(env)
+    ? 'estimada'
+    : fallosHoy >= FALLOS_TRAZO_PARA_AVISAR
+      ? 'error'
+      : consultasHoy >= TOPE_RUTAS_MAPA_DIA
+        ? 'tope'
+        : 'ok';
+  return { estado, consultasHoy, fallosHoy, tope: TOPE_RUTAS_MAPA_DIA };
+}
+
+async function calcularRutaParaElMapa(
   env: Env,
   db: D1Database,
   desde: Punto,
