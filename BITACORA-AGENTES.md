@@ -1,3 +1,4 @@
+2026-12-26 · revisor de calidad · revisé fase-mapa-pasajero-26dic (VISTO BUENO, 9c024de947f) y fase-mapa-google-iphone-26dic (VISTO BUENO, d68dc807836), según el reporte de su sesión · ok · tren 13
 2026-12-25 · revisor de calidad · revisé C-COMERCIOS-DEL-GERENTE (pestaña Comercios del Gerente) · DEVUELTO por dos textos de pantalla; corregidos junto con el orden del corte, el testid repetido y la descripción del permiso de contacto · ok · 12 archivos
 2026-12-26 · revisor de calidad · revisé C-FLOTA-DUENO-MANEJA (35619301df2): DEVUELTO (faltan las guías públicas ES y EN del Fleet Partner y el 👤 de la decisión del 3 % en PENDIENTES.md); código y dinero bien: pruebas dirigidas, tsc de servidor y panel y prueba en rojo comprobada; verify de la nube en cola · ok · sin push
 2026-12-25 · revisor de calidad · revisé fase-minima-con-aviso-25dic · APROBADO (ok) · d0cf081f581

@@ -51,6 +51,7 @@ export * from './Disponibilidad';
 export * from './camara';
 export * from './HojaFoto';
 export * from './mapaDivoox';
+export * from './mapaGoogle';
 export * from './SobreLosBotones';
 export * from './FotosPuerta';
 export * from './VerVideo';

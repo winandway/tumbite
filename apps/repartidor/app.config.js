@@ -12,6 +12,9 @@ const esPruebas = process.env.EAS_BUILD_PROFILE === 'pruebas';
 const { enlacesDelPerfil } = require('../../packages/compartido/enlacesPerfil.cjs');
 // C-COMPILA-CON-LLAVE-REAL: una compilación de Android sin la llave real del mapa se para aquí.
 const { exigirLlaveMapaReal } = require('../../packages/compartido/llaveMapa.cjs');
+// C-MAPA-GOOGLE-EN-IPHONE: con GOOGLE_MAPS_IOS_KEY en la compilación, el iPhone sale con el mapa de
+// Google en los mapas de manejo. Sin la variable no cambia nada.
+const { conMapaGoogleEnIphone } = require('../../packages/compartido/mapaIphone.cjs');
 // Producción declara solo divoox.com (C-ENLACES-SIN-PRUEBAS-EN-PRODUCCION).
 const enlaces = enlacesDelPerfil(
   require('../../packages/compartido/enlaces-apps.json').repartidor,
@@ -32,25 +35,27 @@ const versionDeCompilacion = (version) => {
 };
 
 module.exports = ({ config }) =>
-  exigirLlaveMapaReal({
-    ...config,
-    version: versionDeCompilacion(config.version),
-    name: esPruebas ? `${config.name} PRUEBAS` : config.name,
-    ios: {
-      ...config.ios,
-      associatedDomains: enlaces.associatedDomains,
-    },
-    android: {
-      ...config.android,
-      intentFilters: enlaces.intentFilters,
-      ...(process.env.GOOGLE_SERVICES_JSON
-        ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON }
-        : {}),
-      config: {
-        ...config.android?.config,
-        ...(process.env.GOOGLE_MAPS_ANDROID_KEY
-          ? { googleMaps: { apiKey: process.env.GOOGLE_MAPS_ANDROID_KEY } }
-          : {}),
+  conMapaGoogleEnIphone(
+    exigirLlaveMapaReal({
+      ...config,
+      version: versionDeCompilacion(config.version),
+      name: esPruebas ? `${config.name} PRUEBAS` : config.name,
+      ios: {
+        ...config.ios,
+        associatedDomains: enlaces.associatedDomains,
       },
-    },
-  });
+      android: {
+        ...config.android,
+        intentFilters: enlaces.intentFilters,
+        ...(process.env.GOOGLE_SERVICES_JSON
+          ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON }
+          : {}),
+        config: {
+          ...config.android?.config,
+          ...(process.env.GOOGLE_MAPS_ANDROID_KEY
+            ? { googleMaps: { apiKey: process.env.GOOGLE_MAPS_ANDROID_KEY } }
+            : {}),
+        },
+      },
+    }),
+  );
