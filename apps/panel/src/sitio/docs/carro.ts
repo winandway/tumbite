@@ -26,7 +26,7 @@ const ES: { pasajero: Guia[]; conductor: Guia[] } = {
         'Divoox Carro es el taxi de Divoox: un conductor verificado te lleva en su carro de un punto a otro de la ciudad. Está disponible en las ciudades donde Divoox Carro esté abierto; si en la tuya todavía no lo está, la app no te deja pedirlo.',
         'Al ver el precio, la app te muestra los carros que hay en tu ciudad, cada uno con su precio para ese mismo viaje. Carro lleva hasta cuatro pasajeros con equipaje de mano. Camioneta lleva hasta seis, para grupos o con más maletas. Donde estén disponibles, también puedes elegir Carro Comfort o Carro Premium.',
         'El precio es fijo: lo ves antes de pedir y no cambia por el tráfico. En Venezuela va en dólares y, al lado, ves su equivalente en bolívares con la tasa del día. La tasa es, por defecto, la oficial del Banco Central de Venezuela, que se actualiza sola cada día hábil; al lado ves de qué día es. Es solo de referencia: el precio se fija en dólares.',
-        'Cuando un conductor acepta, ves su nombre, su foto (si la tiene), el carro con su color y sus plazas, la placa y en cuántos minutos llega. Para empezar el viaje le dices tu código de cuatro números: así sabes que te subes con la persona correcta.',
+        'Cuando un conductor acepta, ves su nombre, su foto (si la tiene), el carro con su color y sus plazas, la placa y en cuántos minutos llega. Antes de subirte, compara la placa y la foto con las de tu pantalla: así sabes que es la persona correcta. No tienes que dictarle ningún código.',
         'Arriba del viaje ves el último mensaje de tu conductor y un número rojo con los que no has leído. Tócalo para abrir el chat; el número vuelve a cero. Si te llega el aviso de un mensaje, al tocarlo se abre el viaje con el chat abierto.',
         'Si pides desde una dirección guardada que tiene fotos de la entrada, tu conductor las ve mientras va a recogerte y reconoce tu casa a la primera. Solo la ve tu conductor, y solo mientras va hacia ti: deja de verla en cuanto te recoge. Si esa dirección todavía no tiene fotos, la app te invita a agregar una; es opcional. Si pides desde una esquina o un punto suelto del mapa, no hay foto.',
       ],
@@ -51,21 +51,21 @@ const ES: { pasajero: Guia[]; conductor: Guia[] } = {
         foto(
           'pasajero-conductor',
           'es',
-          'El viaje asignado: el mapa, el conductor con su carro, el color, las plazas, la placa y la llegada estimada, y el código del viaje.',
+          'El viaje asignado: el mapa, el conductor con su carro, el color, las plazas, la placa y la llegada estimada.',
           'Ves a tu conductor, su carro, la placa y en cuánto llega.',
         ),
         foto(
           'driver-codigo',
           'es',
-          'La app del conductor pidiendo el código de cuatro números del pasajero para empezar el viaje.',
-          'Tu conductor escribe tu código para empezar el viaje.',
+          'La app del conductor en la recogida con la pantalla «Viaje sin iniciar» y la barra «Ya tengo al pasajero · Desliza para iniciar».',
+          'Tu conductor inicia el viaje cuando ya vas con él.',
         ),
       ],
       preguntas: [
         '¿Cómo pido un taxi en Divoox?',
         '¿Qué diferencia hay entre Carro y Camioneta?',
         '¿El precio del carro puede cambiar?',
-        '¿Para qué sirve el código del viaje?',
+        '¿Cómo sé que me subo con el conductor correcto?',
       ],
       pasos: [
         'Abre Divoox y toca «Carro».',
@@ -73,9 +73,9 @@ const ES: { pasajero: Guia[]; conductor: Guia[] } = {
         'Toca «Ver precio». En «Elige tu carro» ves cada carro con su precio; toca el que quieras (por ejemplo «Camioneta» si son hasta seis).',
         'Mira el precio fijo y elige cómo pagas: la app te muestra los métodos de tu país (en Venezuela, efectivo o pago móvil; en Estados Unidos, tarjeta).',
         'Toca «Pedir Carro». Cuando el conductor acepte, verás sus datos y su ubicación en el mapa.',
-        'Al subirte, comprueba la placa y dile al conductor tu código de cuatro números.',
+        'Antes de subirte, comprueba la placa y la foto. Tu conductor inicia el viaje y te llega «Tu viaje empezó».',
       ],
-      nota: 'No compartas tu código por mensaje: díselo al conductor en persona cuando te recoja.',
+      nota: 'Si te llega «Tu viaje empezó» y no vas en ese vehículo, toca «No estoy en el vehículo»: nuestro equipo revisa el viaje.',
     },
     {
       id: 'ride-car-pay',
@@ -95,7 +95,7 @@ const ES: { pasajero: Guia[]; conductor: Guia[] } = {
         foto(
           'pasajero-codigo',
           'es',
-          'El viaje en curso con el código para empezar y los datos de pago móvil del conductor: banco, nombre, teléfono y cédula.',
+          'El viaje en curso con los datos de pago móvil del conductor: banco, nombre, teléfono y cédula.',
           'Con pago móvil ves a quién le pagas en cuanto te asignan conductor.',
         ),
         foto(
@@ -167,7 +167,7 @@ const ES: { pasajero: Guia[]; conductor: Guia[] } = {
         foto(
           'pasajero-conductor-comfort',
           'es',
-          'El viaje asignado en Carro Comfort: el conductor, su carro con el color y las plazas, la placa y el código del viaje.',
+          'El viaje asignado en Carro Comfort: el conductor, su carro con el color y las plazas y la placa.',
           'Al asignarte conductor ves el carro que viene.',
         ),
       ],
@@ -325,10 +325,10 @@ const ES: { pasajero: Guia[]; conductor: Guia[] } = {
       id: 'drive-car',
       titulo: 'Recibir y hacer viajes de Divoox Carro',
       resumen:
-        'Acepta la oferta, busca al pasajero, empieza con su código y cobra al terminar según la forma de pago.',
+        'Acepta la oferta, busca al pasajero, inicia el viaje cuando ya va contigo y cobra al terminar según la forma de pago.',
       explicacion: [
         'Con Carro aprobado y conectado, te llegan ofertas de viaje con lo que ganas, la distancia, la recogida y el destino.',
-        'Al llegar a la recogida deslizas la barra «Desliza al llegar». Arriba aparece el aviso «Pídele el código al pasajero» con la casilla lista para escribir: el viaje empieza solo con el código de cuatro números que te dice el pasajero. Si te equivocas, el aviso te dice cuántos intentos te quedan.',
+        'Al llegar a la recogida deslizas la barra «Desliza al llegar». Se abre la pantalla «Viaje sin iniciar», con el tiempo de espera, a quién recoges y dónde. El mapa con la ruta al destino aparece cuando deslizas «Ya tengo al pasajero · Desliza para iniciar»: hazlo apenas tu pasajero esté contigo. Mientras esperas, la barra va en negro; con el viaje iniciado, pasa a verde. Si arrancas sin iniciar, la app te lo recuerda con sonido y vibración.',
         'Los mensajes del pasajero salen arriba del viaje, con un número rojo hasta que abres el chat.',
         'Si el pasajero paga por pago móvil, en el viaje confirmas si te llegó el pago: «Sí, me llegó» o «No me llegó». Si paga en efectivo, al terminar la app te dice cuánto cobrar.',
         'En los países con saldo para comisiones, la comisión de cada viaje sale de tu saldo; con tarjeta, lo tuyo se suma a tus ganancias.',
@@ -343,8 +343,8 @@ const ES: { pasajero: Guia[]; conductor: Guia[] } = {
         foto(
           'driver-codigo',
           'es',
-          'El viaje en la recogida con la casilla para escribir el código del pasajero.',
-          'Empiezas el viaje con el código del pasajero.',
+          'La pantalla «Viaje sin iniciar» en la recogida, con el tiempo de espera y la barra negra para iniciar.',
+          'Al llegar, el viaje espera a que lo inicies.',
         ),
         foto(
           'driver-viaje',
@@ -361,14 +361,14 @@ const ES: { pasajero: Guia[]; conductor: Guia[] } = {
       ],
       preguntas: [
         '¿Cómo recibo viajes de taxi en Divoox?',
-        '¿Para qué es el código del pasajero?',
+        '¿Por qué no veo el mapa al llegar a la recogida?',
         '¿Cómo confirmo un pago móvil?',
       ],
       pasos: [
         'Conéctate en la pantalla de Inicio.',
         'Cuando llegue la oferta, revisa la ganancia y la ruta, y toca «Aceptar viaje».',
         'Ve a la recogida y desliza la barra «Desliza al llegar».',
-        'Pídele al pasajero su código, escríbelo y desliza la barra «Desliza para iniciar el viaje».',
+        'Cuando tu pasajero ya esté contigo, desliza «Ya tengo al pasajero · Desliza para iniciar»: aparece la ruta al destino.',
         'Si paga por pago móvil, confirma si te llegó. Al llegar al destino, desliza «Desliza para terminar el viaje» y, si es en efectivo, cobra lo que te dice la app.',
       ],
     },
@@ -476,7 +476,7 @@ const EN: { pasajero: Guia[]; conductor: Guia[] } = {
         'Divoox Car is the Divoox taxi: a verified driver takes you in their car from one place to another in the city. It’s available in cities where Divoox Car is open; if it isn’t open in yours yet, the app won’t let you request it.',
         'There are two sizes. Car fits up to four riders with carry-on bags. SUV fits up to six, for groups or more luggage.',
         'The price is fixed: you see it before you request and traffic doesn’t change it. In the United States it’s in US dollars. In countries where people also think in a local currency, the app shows the equivalent next to it, for reference only.',
-        'When a driver accepts, you see their name, their photo (if they have one), the car with its color and seats, the license plate, and how many minutes away they are. To start the ride you tell them your four-digit code, so you know you’re getting in with the right person.',
+        'When a driver accepts, you see their name, their photo (if they have one), the car with its color and seats, the license plate, and how many minutes away they are. Before you get in, check the plate and the photo against your screen, so you know it’s the right person. You don’t have to read them any code.',
         'At the top of the ride you see your driver’s latest message and a red number with the ones you haven’t read. Tap it to open the chat; the number goes back to zero. If you get a message notification, tapping it opens the ride with the chat open.',
         'If you request from a saved address that has entrance photos, your driver sees them while heading to pick you up and recognizes your place on the first try. Only your driver sees it, and only while on the way to you: they stop seeing it as soon as they pick you up. If that address has no photos yet, the app invites you to add one; it’s optional. If you request from a corner or a loose spot on the map, there’s no photo.',
       ],
@@ -501,21 +501,21 @@ const EN: { pasajero: Guia[]; conductor: Guia[] } = {
         foto(
           'pasajero-conductor',
           'en',
-          'The assigned ride: the map, the driver with their car, color, seats, license plate, and estimated arrival, and the ride code.',
+          'The assigned ride: the map, the driver with their car, color, seats, license plate, and estimated arrival.',
           'You see your driver, their car, the plate, and when they arrive.',
         ),
         foto(
           'driver-codigo',
           'en',
-          'The driver app asking for the rider’s four-digit code to start the ride.',
-          'Your driver enters your code to start the ride.',
+          'The driver app at pickup with the “Ride not started” screen and the “Rider on board · Slide to start” bar.',
+          'Your driver starts the ride once you’re with them.',
         ),
       ],
       preguntas: [
         'How do I request a taxi on Divoox?',
         'What’s the difference between Car and SUV?',
         'Can the car price change?',
-        'What is the ride code for?',
+        'How do I know I’m getting in with the right driver?',
       ],
       pasos: [
         'Open Divoox and tap “Car.”',
@@ -523,9 +523,9 @@ const EN: { pasajero: Guia[]; conductor: Guia[] } = {
         'Tap “See price.” Under “Choose your car” you see each car with its price; tap the one you want (for example “SUV” for up to six).',
         'Check the fixed price and choose how to pay: the app shows the methods available in your country (in the United States, card or cash).',
         'Tap “Request Car.” When the driver accepts, you’ll see their details and location on the map.',
-        'When you get in, check the plate and tell the driver your four-digit code.',
+        'Before you get in, check the plate and the photo. Your driver starts the ride and you get “Your ride started.”',
       ],
-      nota: 'Don’t share your code by message: tell it to the driver in person when they pick you up.',
+      nota: 'If you get “Your ride started” and you’re not in that vehicle, tap “I’m not in the vehicle”: our team reviews the ride.',
     },
     {
       id: 'ride-car-pay',
@@ -545,8 +545,8 @@ const EN: { pasajero: Guia[]; conductor: Guia[] } = {
         foto(
           'pasajero-codigo',
           'en',
-          'The ride with your driver on the way on the map and your four-digit code to start the ride.',
-          'Your code is on the ride screen as soon as a driver is assigned.',
+          'The ride with your driver on the way on the map, with their car and plate.',
+          'You see who is picking you up as soon as a driver is assigned.',
         ),
         foto(
           'pasajero-propina',
@@ -616,7 +616,7 @@ const EN: { pasajero: Guia[]; conductor: Guia[] } = {
         foto(
           'pasajero-conductor-comfort',
           'en',
-          'The assigned Car Comfort ride: the driver, their car with its color and seats, the plate, and the ride code.',
+          'The assigned Car Comfort ride: the driver, their car with its color and seats, and the plate.',
           'Once a driver is assigned, you see the car that’s coming.',
         ),
       ],
@@ -774,10 +774,10 @@ const EN: { pasajero: Guia[]; conductor: Guia[] } = {
       id: 'drive-car',
       titulo: 'Receive and complete Divoox Car rides',
       resumen:
-        'Accept the offer, pick up the rider, start with their code, and collect at the end based on the payment method.',
+        'Accept the offer, pick up the rider, start the ride once they’re with you, and collect at the end based on the payment method.',
       explicacion: [
         'Once approved for Car and online, you receive ride offers with your earnings, the distance, the pickup, and the destination.',
-        'When you reach the pickup, slide the bar “Slide when you arrive.” The notice “Ask your rider for their code” shows at the top with the box ready to type: the ride starts only with the four-digit code the rider gives you. If you get it wrong, the notice tells you how many attempts you have left.',
+        'When you reach the pickup, slide the bar “Slide when you arrive.” The “Ride not started” screen opens with the wait time, who you’re picking up, and where. The map with the route to the destination shows when you slide “Rider on board · Slide to start”: do it as soon as your rider is with you. While you wait, the bar is black; once the ride has started, it turns green. If you drive off without starting, the app reminds you with sound and vibration.',
         'The rider’s messages show at the top of the ride, with a red number until you open the chat.',
         'During the ride the screen shows where you’re going and, if the rider pays cash, how much to collect. When the ride ends, the app shows the final amount. In countries with local payment methods, the app also asks you to confirm that the payment arrived.',
         'In countries with a commission balance, each ride’s commission comes out of your balance; with card payments, your share is added to your earnings.',
@@ -792,8 +792,8 @@ const EN: { pasajero: Guia[]; conductor: Guia[] } = {
         foto(
           'driver-codigo',
           'en',
-          'The ride at pickup with the box to enter the rider’s code.',
-          'You start the ride with the rider’s code.',
+          'The “Ride not started” screen at pickup, with the wait time and the black bar to start.',
+          'When you arrive, the ride waits for you to start it.',
         ),
         foto(
           'driver-viaje',
@@ -810,14 +810,14 @@ const EN: { pasajero: Guia[]; conductor: Guia[] } = {
       ],
       preguntas: [
         'How do I receive taxi rides on Divoox?',
-        'What is the rider’s code for?',
+        'Why don’t I see the map when I reach the pickup?',
         'How much do I collect when the rider pays cash?',
       ],
       pasos: [
         'Go online on the Home screen.',
         'When an offer arrives, check the earnings and route, and tap “Accept ride.”',
         'Go to the pickup and slide the bar “Slide when you arrive.”',
-        'Ask the rider for their code, enter it, and slide the bar “Slide to start the ride.”',
+        'Once your rider is with you, slide “Rider on board · Slide to start”: the route to the destination shows.',
         'At the destination, slide “Slide to end the ride” and, if it’s cash, collect what the app tells you.',
       ],
     },

@@ -17,7 +17,7 @@ import { avisarPagoMovilSinConfirmar, revisarParaOtro } from '../viajeTercero';
  * lo paga y lo sigue en vivo. Paga siempre quien pide: saldo, tarjeta o pago móvil antes de que la
  * persona suba, o efectivo solo si quien pide está en el punto de recogida. El conductor ve para quién
  * es y si ya está pagado, pide el código de cuatro cifras y, en efectivo, confirma «Cobré en efectivo»
- * antes de arrancar. La persona recibe por SMS la placa, su código y el seguimiento; quien pide recibe
+ * antes de arrancar. La persona recibe por SMS la placa y el seguimiento; quien pide recibe
  * «Rosa llegó a su destino».
  */
 afterEach(() => vi.unstubAllGlobals());
@@ -120,14 +120,8 @@ const EN_EFECTIVO = {
 };
 
 describe('C-VIAJE-TERCERO · pedir para otra persona', () => {
-  it('el viaje guarda a Rosa, el conductor y quien pide la ven, y SIEMPRE pide el código', async () => {
+  it('el viaje guarda a Rosa, el conductor y quien pide la ven, y nace SIN código', async () => {
     const e = await escenario();
-    // La ciudad no pide código: igual, un viaje para otra persona lo pide siempre.
-    await e.m.DB.prepare(
-      "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES ('viaje_pin_requerido', '0')",
-    )
-      .run()
-      .catch(() => undefined);
     const v = await e.pedir(EN_EFECTIVO);
     expect(v.estado).toBe(201);
     const id = v.datos.viaje.id as string;
@@ -139,7 +133,7 @@ describe('C-VIAJE-TERCERO · pedir para otra persona', () => {
     expect(fila).toEqual({
       pasajero_nombre: 'Rosa Pérez',
       pasajero_telefono: '+13055550123',
-      pin_requerido: 1,
+      pin_requerido: 0,
     });
     // En efectivo, la oferta dice a quién cobrarle: a quien pidió (Carmen), nunca a Rosa.
     expect((await e.oferta())?.paraOtro).toEqual({
@@ -156,11 +150,61 @@ describe('C-VIAJE-TERCERO · pedir para otra persona', () => {
     });
     const mia = await e.vista();
     expect(mia.paraOtro).toEqual({ nombre: 'Rosa Pérez', conCelular: true });
-    expect(mia.pin).toMatch(/^\d{4}$/);
+    expect(mia.pin).toBeNull();
+    expect(mia.pinRequerido).toBe(false);
+    // Las Driver anteriores al 26 dic piden el código en todo viaje para otra persona: desde que
+    // aceptan se les dice que no hace falta. Desde antes de «Llegué»: si lo marcan sin señal, la app se
+    // queda con lo último que leyó y pediría un código que nadie tiene.
+    expect((await e.actual()).abordaje_confirmado).toBe(true);
     await e.cond.paso(id, 'llegue');
-    // Sin el código no arranca; con el código y el efectivo cobrado, sí.
+    expect((await e.actual()).abordaje_confirmado).toBe(true);
+    expect(await e.cond.paso(id, 'iniciar', { efectivoCobrado: true })).toBe(200);
+  });
+
+  it('un viaje que ya llevaba código cuando se publicó el cambio termina normal, con su código', async () => {
+    const e = await escenario();
+    const id = (await e.pedir(EN_EFECTIVO)).datos.viaje.id as string;
+    await e.m.DB.prepare('UPDATE viajes SET pin_requerido = 1 WHERE operacion_id = ?')
+      .bind(id)
+      .run();
+    expect(await e.cond.paso(id, 'aceptar')).toBe(200);
+    const { pin } = await e.vista();
+    expect(pin).toMatch(/^\d{4}$/);
+    // La persona recibe su código, en el mensaje y en el enlace.
+    const texto = e.sms.find((s) => s.para === '+13055550123')?.texto ?? '';
+    expect(texto).toContain(String(pin));
+    const codigo = /\/ride\/([A-Za-z0-9_-]+)/.exec(texto)?.[1] ?? '';
+    const enlace = await e.m.llamar('GET', `/datos/publico/viaje/${codigo}`);
+    expect(enlace.datos.viaje.paraTi.pin).toBe(pin);
+    await e.cond.paso(id, 'llegue');
+    expect((await e.actual()).abordaje_confirmado).toBe(false);
     expect(await e.cond.paso(id, 'iniciar', { efectivoCobrado: true })).toBe(400);
-    expect(await e.cond.paso(id, 'iniciar', { pin: mia.pin, efectivoCobrado: true })).toBe(200);
+    expect(await e.cond.paso(id, 'iniciar', { pin, efectivoCobrado: true })).toBe(200);
+    expect(await e.cond.paso(id, 'terminar')).toBe(200);
+  });
+
+  it('«Mi pasajero no está en el vehículo»: quien pidió lo avisa; quedan el reporte y la alerta', async () => {
+    const e = await escenario();
+    const id = (await e.pedir(EN_EFECTIVO)).datos.viaje.id as string;
+    await e.cond.paso(id, 'aceptar');
+    await e.cond.paso(id, 'llegue');
+    await e.cond.paso(id, 'iniciar', { efectivoCobrado: true });
+    expect((await e.vista()).noAbordo).toEqual({ puede: true, reportado: false });
+    const r = await e.m.llamar(
+      'POST',
+      `/datos/viajes/${id}/no-estoy-en-el-vehiculo`,
+      {},
+      e.cliente.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect((await e.vista()).noAbordo).toEqual({ puede: true, reportado: true });
+    const al = await e.m.DB.prepare(
+      "SELECT detalle FROM alertas_regalo WHERE operacion_id = ? AND tipo = 'pasajero_no_abordo'",
+    )
+      .bind(id)
+      .all<{ detalle: string }>();
+    expect(al.results).toHaveLength(1);
+    expect(al.results[0]?.detalle).toContain('Mi pasajero no está en el vehículo');
   });
 
   it('el nombre es de persona, el celular es un celular y no vale para un envío', async () => {
@@ -206,10 +250,9 @@ describe('C-VIAJE-TERCERO · pedir para otra persona', () => {
     const e = await escenario();
     const id = (await e.pedir(EN_EFECTIVO)).datos.viaje.id as string;
     expect(await e.cond.paso(id, 'aceptar')).toBe(200);
-    const { pin } = await e.vista();
     await e.cond.paso(id, 'llegue');
-    expect(await e.cond.paso(id, 'iniciar', { pin })).toBe(409);
-    expect(await e.cond.paso(id, 'iniciar', { pin, efectivoCobrado: true })).toBe(200);
+    expect(await e.cond.paso(id, 'iniciar', {})).toBe(409);
+    expect(await e.cond.paso(id, 'iniciar', { efectivoCobrado: true })).toBe(200);
     const fila = await e.m.DB.prepare(
       'SELECT efectivo_cobrado_en IS NOT NULL AS cobrado FROM viajes WHERE operacion_id = ?',
     )
@@ -218,7 +261,7 @@ describe('C-VIAJE-TERCERO · pedir para otra persona', () => {
     expect(fila?.cobrado).toBe(1);
   });
 
-  it('la persona recibe UN mensaje con la placa, su código y el seguimiento', async () => {
+  it('la persona recibe UN mensaje con la placa y el seguimiento, sin ningún código', async () => {
     const e = await escenario();
     const id = (await e.pedir(EN_EFECTIVO)).datos.viaje.id as string;
     expect(await e.cond.paso(id, 'aceptar')).toBe(200);
@@ -228,11 +271,10 @@ describe('C-VIAJE-TERCERO · pedir para otra persona', () => {
         .bind(e.cond.vehiculo)
         .first<{ placa: string }>()
     )?.placa;
-    const { pin } = await e.vista();
     const aRosa = e.sms.filter((s) => s.para === '+13055550123');
     expect(aRosa).toHaveLength(1);
     expect(aRosa[0]?.texto).toContain(String(placa));
-    expect(aRosa[0]?.texto).toContain(String(pin));
+    expect(aRosa[0]?.texto).not.toMatch(/code|código/i);
     expect(aRosa[0]?.texto).toMatch(/\/ride\/[A-Za-z0-9_-]{16,}/);
     expect(aRosa[0]?.texto).toMatch(/Carmen/);
     const fila = await e.m.DB.prepare(
@@ -259,9 +301,8 @@ describe('C-VIAJE-TERCERO · pedir para otra persona', () => {
     const id = (await e.pedir(EN_EFECTIVO)).datos.viaje.id as string;
     await e.cond.paso(id, 'aceptar');
     expect((await e.avisos('aceptado'))[0]?.titulo_es).toMatch(/va por Rosa/);
-    const { pin } = await e.vista();
     await e.cond.paso(id, 'llegue');
-    await e.cond.paso(id, 'iniciar', { pin, efectivoCobrado: true });
+    await e.cond.paso(id, 'iniciar', { efectivoCobrado: true });
     expect(await e.cond.paso(id, 'terminar')).toBe(200);
     const fin = await e.avisos('terminado');
     expect(fin).toHaveLength(1);
@@ -292,17 +333,16 @@ describe('C-VIAJE-TERCERO · pedir para otra persona', () => {
 });
 
 describe('C-VIAJE-TERCERO · el enlace de la persona, sin app', () => {
-  it('muestra su código, quién lo pidió y si está pagado; el botón de seguridad llega al equipo; caduca al terminar', async () => {
+  it('muestra quién lo pidió y si está pagado; el botón de seguridad llega al equipo; caduca al terminar', async () => {
     const e = await escenario();
     const id = (await e.pedir(EN_EFECTIVO)).datos.viaje.id as string;
     expect(await e.cond.paso(id, 'aceptar')).toBe(200);
     const codigo = /\/ride\/([A-Za-z0-9_-]+)/.exec(e.sms[0]?.texto ?? '')?.[1] ?? '';
     const ver = () => e.m.llamar('GET', `/datos/publico/viaje/${codigo}`);
-    const { pin } = await e.vista();
     expect((await ver()).datos.viaje.paraTi).toEqual({
       nombre: 'Rosa',
       pidio: 'Carmen',
-      pin,
+      pin: null,
       pagado: false,
       conductorFoto: false,
     });
@@ -318,7 +358,7 @@ describe('C-VIAJE-TERCERO · el enlace de la persona, sin app', () => {
       .first();
     expect(fila).toEqual({ actor_id: e.cliente.id, rol: 'pasajero' });
     await e.cond.paso(id, 'llegue');
-    await e.cond.paso(id, 'iniciar', { pin, efectivoCobrado: true });
+    await e.cond.paso(id, 'iniciar', { efectivoCobrado: true });
     // Ya a bordo, el código no se muestra más.
     expect((await ver()).datos.viaje.paraTi.pin).toBeNull();
     await e.cond.paso(id, 'terminar');
@@ -408,15 +448,13 @@ describe('C-VIAJE-TERCERO · pago móvil en Venezuela', () => {
     expect(oferta.paraOtro).toEqual({ nombre: 'Rosa', pagado: true, cobrarEfectivo: false });
     expect((await c.paso(id, 'aceptar')).estado).toBe(200);
     await c.paso(id, 'llegue');
-    const pin = (await e.m.llamar('GET', '/datos/viajes/actual', undefined, e.cliente.token)).datos
-      .viaje.pin as string;
-    const sinPago = await c.paso(id, 'iniciar', { pin });
+    const sinPago = await c.paso(id, 'iniciar', {});
     expect(sinPago.estado).toBe(409);
     expect(sinPago.datos.error).toMatch(/pago móvil|Pago Móvil|mobile payment/);
     expect((await c.paso(id, 'pago-movil', { recibido: true, referencia: '000123' })).estado).toBe(
       200,
     );
-    expect((await c.paso(id, 'iniciar', { pin })).estado).toBe(200);
+    expect((await c.paso(id, 'iniciar', {})).estado).toBe(200);
   });
 
   it('si a los cinco minutos el pago móvil sigue sin confirmar, quien pidió recibe UN aviso', async () => {

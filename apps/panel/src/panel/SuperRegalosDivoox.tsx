@@ -10,6 +10,7 @@ import {
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
 import { pedir } from './api';
+import { type CobroViaje, CobrosViajeEnRevision } from './CobrosViajeEnRevision';
 import { CuponesComida } from './CuponesComida';
 import { PromocionesDivoox } from './PromocionesDivoox';
 import { ListaCasos, TarjetaCaso, useFiltroCiudad } from './armazon/Piezas';
@@ -131,6 +132,7 @@ const T = {
       pasajero_no_abordo: 'El pasajero avisó que no iba en el vehículo',
       cuentas_mismo_dia: 'Regalos con cuentas creadas el mismo día',
       fin_fuera_destino: 'Viaje terminado fuera del destino',
+      rodando_sin_iniciar: 'Marcó «Llegué» y va rodando sin iniciar el viaje',
       inicio_fuera_recogida: 'Viaje iniciado lejos de la recogida',
       llegue_fuera_recogida: '«Llegué» marcado lejos de la recogida',
       cargo_en_revision: 'Cargo por espera o cancelación en revisión',
@@ -138,6 +140,8 @@ const T = {
       cargo_sin_prueba: '«No se presentó» sin prueba de estar en el punto de recogida',
       paso_sin_senal: 'Paso del viaje guardado sin conexión',
       viaje_hecho_sin_iniciar: 'Viaje hecho sin poder iniciarse: revisar el pago',
+      inicio_tarde: 'Llegó a la recogida y olvidó iniciar el viaje',
+      cobro_viaje_en_revision: 'Cobro de un viaje en revisión',
     } as Record<string, string>,
     revisiones: 'Regalos en revisión',
     revisionesAyuda:
@@ -269,6 +273,7 @@ const T = {
       pasajero_no_abordo: 'The rider reported they weren’t in the vehicle',
       cuentas_mismo_dia: 'Gifts with accounts created the same day',
       fin_fuera_destino: 'Trip completed away from the drop-off',
+      rodando_sin_iniciar: 'Marked “Arrived” and is driving without starting the ride',
       inicio_fuera_recogida: 'Trip started away from the pickup',
       llegue_fuera_recogida: '“Arrived” tapped away from the pickup',
       cargo_en_revision: 'Wait or cancellation fee under review',
@@ -276,6 +281,8 @@ const T = {
       cargo_sin_prueba: '“No-show” with no proof of being at the pickup',
       paso_sin_senal: 'Trip step saved offline',
       viaje_hecho_sin_iniciar: 'Trip done but never started: review the payment',
+      inicio_tarde: 'Reached the pickup and forgot to start the ride',
+      cobro_viaje_en_revision: 'Trip payment under review',
     } as Record<string, string>,
     revisiones: 'Gifts under review',
     revisionesAyuda:
@@ -389,6 +396,8 @@ type Datos = {
   alertas: Alerta[];
   /** C-REGALO-VIAJE-REAL: regalos de viajes que no se pudieron comprobar como reales. */
   revisiones?: Revision[];
+  /** C-INICIO-IMPOSIBLE-DE-OLVIDAR: cobros de viajes que esperan al equipo. */
+  cobrosViaje?: CobroViaje[];
   zonas: { id: string; nombre: string; pais: string; moneda: string }[];
   servicios: string[];
   topes: { valorMaximo: number; presupuestoMaximo: number; presupuestoGlobalMaximo: number };
@@ -777,6 +786,13 @@ export function SuperRegalosDivoox({ idioma }: { idioma: Idioma }) {
           {t.guardar}
         </button>
       </form>
+
+      <CobrosViajeEnRevision
+        idioma={idioma}
+        cobros={datos.cobrosViaje ?? []}
+        motivo={(m) => de(t.tiposAlerta, m)}
+        alResolver={cargar}
+      />
 
       <h3 id="regalos-en-revision">
         {t.revisiones}

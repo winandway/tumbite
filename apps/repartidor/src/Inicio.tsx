@@ -284,6 +284,9 @@ import {
   leerViajeLocal,
   useFilaSinSenal,
 } from './viajes/pasosSinSenal';
+import { fijarViajeSinIniciar, lecturaParaRecordatorio } from './viajes/recordatorioInicio';
+import { type ViajeSinIniciar, loQueSeVigila } from './viajes/recordatorioLogica';
+import { esServicioConEnvio } from './viajes/carga';
 import {
   PantallaViajePerdido,
   type ViajePerdido,
@@ -1764,6 +1767,19 @@ export function Inicio() {
     fijarViajeRastreado(viajeActivo?.id ?? null);
   }, [viajeActivo?.id]);
   const viajeRastreadoId = viajeActivo?.id ?? null;
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: con «Llegué» y sin iniciar (también guardado sin señal), se vigila si
+  // rueda. Sin respuesta del servidor todavía no se sabe si hay viaje: no se borra lo vigilado.
+  const seVigila = JSON.stringify(
+    loQueSeVigila(viajeConFila, esServicioConEnvio(viajeConFila?.servicio_id), {
+      titulo: textosMapaViaje(idioma).recordatorioTitulo,
+      cuerpo: textosMapaViaje(idioma).recordatorioTexto,
+    }),
+  );
+  const sinViajeSeguro = estado !== null;
+  useEffect(() => {
+    const v = JSON.parse(seVigila) as ViajeSinIniciar | null;
+    if (v || sinViajeSeguro) void fijarViajeSinIniciar(v);
+  }, [seVigila, sinViajeSeguro]);
   useEffect(
     () =>
       alPerderViaje((p) => {
@@ -1829,6 +1845,8 @@ export function Inicio() {
         setAqui({ lat: p.coords.latitude, lng: p.coords.longitude });
         setCurso({ rumbo: p.coords.heading ?? null, velocidad: p.coords.speed ?? null });
         setPrecision(p.coords.accuracy ?? null);
+        // C-INICIO-IMPOSIBLE-DE-OLVIDAR: rodando con «Llegué» y sin iniciar, avisa.
+        lecturaParaRecordatorio(p);
         setGpsSimulado(p.mocked === true);
         void mandar(ultimaLectura.current);
       },

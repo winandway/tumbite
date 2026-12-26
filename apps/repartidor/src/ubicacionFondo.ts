@@ -30,6 +30,11 @@ import {
 } from '@tumbite/compartido';
 import { pedirDivulgacion } from './divulgacionFondo';
 import { informarEstadoTelefono } from './permisosDeTrabajo';
+import {
+  fijarPreguntaSigue,
+  fijarViajeSinIniciar,
+  lecturaParaRecordatorio,
+} from './viajes/recordatorioInicio';
 import { fijarAntesDeLosPasos, vaciarFilaDesdeFondo } from './viajes/pasosSinSenal';
 import { marcarRed } from './estadoRed';
 import { ofertaDesdeFondo } from './ofertaBloqueo';
@@ -105,6 +110,8 @@ export function alPerderViaje(f: (p: Perdido | null) => void) {
 }
 function avisarPerdido(p: Perdido | null) {
   viajeRastreado = null;
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: sin viaje, «No has iniciado el viaje» se calla ya.
+  void fijarViajeSinIniciar(null);
   for (const f of oyentes) f(p);
 }
 /**
@@ -171,6 +178,8 @@ TaskManager.defineTask(TAREA_UBICACION, async ({ data, error }) => {
   // Nunca se rastrea a alguien desconectado: si el inicio dijo «apagado», el servicio se cierra.
   if (modo === 'apagado') return detenerUbicacionFondo();
   const { locations } = data as { locations: Location.LocationObject[] };
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: detrás de Google Maps o con la pantalla apagada también se vigila.
+  for (const l of locations) lecturaParaRecordatorio(l);
   const ultima = locations.at(-1);
   if (!ultima) return;
   // El sistema puede entregar el lote tarde. Conservar la edad del último punto.
@@ -286,6 +295,24 @@ const TOPE_ENVIO_MS = 9_000;
 const TOPE_PREGUNTA_MS = 4_000;
 const pedirConTope = (url: string, init: RequestInit, tope = TOPE_ENVIO_MS) =>
   conCorte((signal) => fetch(url, { ...init, signal }), tope);
+
+/**
+ * C-INICIO-IMPOSIBLE-DE-OLVIDAR: ¿ese viaje sigue en «Llegué»? Se pregunta antes de cada aviso con la app
+ * detrás (como mucho cuatro por viaje). Solo un «no» claro del servidor lo apaga: sin señal, avisa.
+ */
+async function sigueSinIniciar(viajeId: string): Promise<boolean> {
+  const { token } = await leerTokenConEstado();
+  if (!token) return true;
+  const r = await pedirConTope(
+    `${URL_SERVIDOR}/datos/conductor/operaciones/actual`,
+    { headers: { authorization: `Bearer ${token}` } },
+    TOPE_PREGUNTA_MS,
+  );
+  if (!r.ok) return true;
+  const d = (await r.json()) as { operacion?: { id?: string; estado?: string } | null };
+  return d.operacion?.id === viajeId && d.operacion.estado === 'conductor_llego';
+}
+fijarPreguntaSigue(sigueSinIniciar);
 
 /** Manda la cola de puntos en un lote; lo recibido (o lo de un viaje que ya no es suyo) se suelta. */
 async function mandarLote(cabeceras: Record<string, string>): Promise<Response> {

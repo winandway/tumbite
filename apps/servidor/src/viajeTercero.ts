@@ -22,12 +22,13 @@ import { ErrorDatos } from './validar';
  * - Paga SIEMPRE quien pide: saldo, tarjeta o pago móvil antes de que la persona suba, o efectivo
  *   solo si quien pide está con ella en el punto de recogida (casilla obligatoria y su celular a
  *   menos de RADIO_LLEGADA_M del punto). La persona nunca paga ni ve precios.
- * - El código de cuatro cifras es obligatorio aunque la ciudad no lo pida: así el conductor no se
- *   lleva a quien no es.
+ * - Desde el 26 dic 2026 (orden de Richard) nace SIN código, como el viaje propio. Quedan la placa,
+ *   la foto del conductor, el enlace en vivo y «Mi pasajero no está en el vehículo». Solo los viajes
+ *   que ya estaban en marcha con código lo conservan hasta terminar.
  * - Con pago móvil, el conductor confirma que le llegó ANTES de que la persona suba; sin eso el viaje
  *   no arranca, y si a los cinco minutos sigue sin confirmar, se le avisa a quien pidió.
  * - Con efectivo, el conductor toca «Cobré en efectivo» antes de arrancar.
- * - La persona, si quien pide puso su celular, recibe UN mensaje con la placa, su código y el enlace
+ * - La persona, si quien pide puso su celular, recibe UN mensaje con la placa y el enlace
  *   para seguir el viaje sin app (el mismo seguimiento público de «Compartir viaje»).
  * - Quien pide recibe cada paso con el nombre de la persona y, al llegar, «Rosa llegó a su destino».
  * - Al borrar la cuenta de quien pidió, el nombre y el celular de la persona se borran.
@@ -143,7 +144,8 @@ export function textoSmsTercero(
     conductor: string;
     vehiculo: string;
     placa: string;
-    pin: string;
+    /** Solo en un viaje que nació con código (antes del 26 dic 2026). */
+    pin: string | null;
     pagado: boolean;
     enlace: string;
   },
@@ -158,14 +160,14 @@ export function textoSmsTercero(
     return [
       `Hi ${d.persona}. ${d.quienPide} requested a ride for you with Divoox.`,
       `${d.conductor || 'Your driver'} is picking you up${carro ? ` in a ${carro}` : ''}.`,
-      `Your code to get in: ${d.pin}.`,
+      ...(d.pin ? [`Your code to get in: ${d.pin}.`] : []),
       d.pagado ? 'It’s already paid.' : `${d.quienPide} pays the driver at pickup.`,
       `Follow it live: ${d.enlace}`,
     ].join(' ');
   return [
     `Hola ${d.persona}. ${d.quienPide} te pidió un viaje con Divoox.`,
     `Te recoge ${d.conductor || 'tu conductor'}${carro ? ` en un ${carro}` : ''}.`,
-    `Tu código para subir: ${d.pin}.`,
+    ...(d.pin ? [`Tu código para subir: ${d.pin}.`] : []),
     d.pagado ? 'Ya está pagado.' : `${d.quienPide} le paga al conductor al recogerte.`,
     `Síguelo en vivo: ${d.enlace}`,
   ].join(' ');
@@ -179,6 +181,7 @@ type FilaTercero = {
   pasajero_nombre: string | null;
   pasajero_telefono: string | null;
   pin_recogida: string;
+  pin_requerido: number;
   metodo_pago: string;
   pago_movil_parte: number | null;
   conductor: string | null;
@@ -190,7 +193,7 @@ type FilaTercero = {
 };
 
 /**
- * Al aceptar un conductor: UN mensaje a la persona con la placa, su código y el seguimiento en vivo
+ * Al aceptar un conductor: UN mensaje a la persona con la placa y el seguimiento en vivo
  * (una sola vez por viaje; si el conductor cambia, el enlace sigue sirviendo y muestra al nuevo).
  * Nunca frena el viaje: si falla, queda en el registro de errores.
  */
@@ -205,7 +208,7 @@ export async function avisarPasajeroTercero(
     const f = await db
       .prepare(
         `SELECT o.cliente_id, c.nombre AS quien_pide, c.idioma, z.pais, v.pasajero_nombre,
-                v.pasajero_telefono, v.pin_recogida, v.metodo_pago, v.pago_movil_parte,
+                v.pasajero_telefono, v.pin_recogida, v.pin_requerido, v.metodo_pago, v.pago_movil_parte,
                 u.nombre AS conductor, h.marca, h.modelo, h.color, h.placa,
                 EXISTS (SELECT 1 FROM viajes_compartidos x WHERE x.operacion_id = o.id
                           AND x.creado_por = o.cliente_id AND x.motivo = 'tercero') AS ya_avisado
@@ -239,7 +242,7 @@ export async function avisarPasajeroTercero(
       conductor: primerNombre(f.conductor),
       vehiculo: [f.marca, f.modelo, f.color].filter(Boolean).join(' '),
       placa: f.placa ?? '',
-      pin: f.pin_recogida,
+      pin: Number(f.pin_requerido) === 1 ? f.pin_recogida : null,
       pagado: !llevaEfectivo(f.metodo_pago, f.pago_movil_parte),
       enlace,
     };

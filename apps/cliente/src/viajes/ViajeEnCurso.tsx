@@ -98,6 +98,8 @@ export type ViajePasajero = {
   abordajeConfirmado?: boolean;
   /** C-PIN-MATA-MAPA: el precio desde donde está con su conductor, si espera su respuesta. */
   recogidaReal?: { totalActual: number; totalNuevo: number; distanciaM: number } | null;
+  /** C-INICIO-IMPOSIBLE-DE-OLVIDAR: empezó lejos de la recogida; falta que confirme que va en el viaje. */
+  confirmarViaje?: { distanciaM: number } | null;
   /** C-LLEGUE-LEJOS: con el conductor en el punto, la espera (gratis y lo que cuesta cada minuto). */
   espera?: { segundos: number; gratisS: number; porMinuto: number } | null;
   /**
@@ -621,8 +623,10 @@ export function ViajeEnCurso({
   // C-VIAJE-SIN-PIN: «No estoy en el vehículo» (con una pregunta antes, para no tocarlo sin querer).
   const [reportandoNoAbordo, setReportandoNoAbordo] = useState(false);
   const [noAbordoListo, setNoAbordoListo] = useState(false);
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: mientras espera su respuesta, la pregunta ocupa el lugar del aviso.
+  const confirmarViaje = noAbordoListo ? null : (viaje.confirmarViaje ?? null);
   async function reportarNoAbordo() {
-    const q = t.noAbordoConfirmar;
+    const q = tercero ? tpo.noAbordoConfirmar(tercero) : t.noAbordoConfirmar;
     if (!(await confirmarConSistema(q.pregunta, q.si, q.no))) return;
     setError('');
     setReportandoNoAbordo(true);
@@ -656,7 +660,7 @@ export function ViajeEnCurso({
     try {
       await api.pedir('POST', `/datos/viajes/${viaje.id}/recogida-real`, {
         aceptar,
-        ...(aceptar ? { totalVisto: viaje.recogidaReal?.totalNuevo } : {}),
+        ...(aceptar && viaje.recogidaReal ? { totalVisto: viaje.recogidaReal?.totalNuevo } : {}),
       });
       alCambiar();
     } catch (x) {
@@ -1341,8 +1345,38 @@ export function ViajeEnCurso({
         </Tarjeta>
       ) : null}
       {/* C-VIAJE-SIN-PIN (21 dic 2026): el viaje empezó sin código; si el pasajero no va en el
-          vehículo, lo avisa con un toque y el viaje va a revisión del equipo. */}
-      {viaje.estado === 'en_curso' && !tercero && viaje.noAbordo?.puede ? (
+          vehículo, lo avisa con un toque y el viaje va a revisión del equipo. En un viaje para otra
+          persona lo avisa quien lo pidió (26 dic 2026). */}
+      {confirmarViaje ? (
+        // C-INICIO-IMPOSIBLE-DE-OLVIDAR: el conductor inició a más de 1 km. Sin el «sí» del pasajero, el
+        // cobro del viaje espera la revisión del equipo.
+        <Tarjeta>
+          <View testID="viaje-confirmar-viaje" style={{ gap: 8 }}>
+            <Text style={{ fontWeight: '700', fontSize: 16, color: C.secundario }}>
+              {tercero ? tpo.vaEnElViaje(tercero) : t.vasEnElViaje}
+            </Text>
+            <Text style={{ color: '#666B73' }}>
+              {tercero
+                ? tpo.vaEnElViajeTexto(tercero, textoDistancia(confirmarViaje.distanciaM, idioma))
+                : t.vasEnElViajeTexto(textoDistancia(confirmarViaje.distanciaM, idioma))}
+            </Text>
+            <Boton
+              texto={tercero ? tpo.vaEnElViajeSi(tercero) : t.vasEnElViajeSi}
+              alTocar={() => void responderRecogidaReal(true)}
+              cargando={respondiendo}
+              testID="viaje-confirmar-viaje-si"
+            />
+            <Boton
+              tipo="terciario"
+              icono="alert-circle-outline"
+              texto={tercero ? tpo.noAbordoBoton : t.noAbordoBoton}
+              alTocar={() => void reportarNoAbordo()}
+              cargando={reportandoNoAbordo}
+              testID="viaje-confirmar-viaje-no"
+            />
+          </View>
+        </Tarjeta>
+      ) : ['en_curso', 'terminado'].includes(viaje.estado) && viaje.noAbordo?.puede ? (
         <Tarjeta>
           {viaje.noAbordo.reportado || noAbordoListo ? (
             <Text testID="viaje-no-abordo-listo" style={{ color: C.secundario, fontWeight: '700' }}>
@@ -1350,12 +1384,14 @@ export function ViajeEnCurso({
             </Text>
           ) : (
             <View testID="viaje-no-abordo" style={{ gap: 6 }}>
-              <Text style={{ color: C.secundario, fontWeight: '700' }}>{t.noAbordoTitulo}</Text>
+              <Text style={{ color: C.secundario, fontWeight: '700' }}>
+                {tercero ? tpo.noAbordoTitulo(tercero) : t.noAbordoTitulo}
+              </Text>
               <Text style={{ color: '#666B73' }}>{t.noAbordoAyuda}</Text>
               <Boton
                 tipo="terciario"
                 icono="alert-circle-outline"
-                texto={t.noAbordoBoton}
+                texto={tercero ? tpo.noAbordoBoton : t.noAbordoBoton}
                 cargando={reportandoNoAbordo}
                 alTocar={() => void reportarNoAbordo()}
                 testID="viaje-no-abordo-boton"

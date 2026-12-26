@@ -54,7 +54,7 @@ const ES: Guia = {
     'Si ya lo ves, toca «Ya lo veo»: empieza tu espera gratis.',
     'Si no lo ves, espera: no se cobra nada hasta que de verdad esté contigo. Puedes escribirle desde el chat del viaje.',
   ],
-  nota: 'El PIN de tu viaje no cambia: dáselo al conductor cuando se encuentren.',
+  nota: 'Antes de subirte, comprueba la placa y la foto de tu conductor.',
 };
 
 const EN: Guia = {
@@ -87,7 +87,7 @@ const EN: Guia = {
     'If you can see them, tap “I see them”: your free wait starts.',
     'If you can’t see them, hold on: nothing is charged until they’re really with you. You can message them from the ride chat.',
   ],
-  nota: 'Your ride PIN doesn’t change: give it to your driver when you meet.',
+  nota: 'Before you get in, check your driver’s plate and photo.',
 };
 
 export const GUIA_LLEGUE_LEJOS: Record<Idioma, Guia> = { es: ES, en: EN };

@@ -20,9 +20,13 @@ const inicio = leer('Inicio.tsx');
 
 describe('C-VIAJE-MAPA-COMPLETO · la pantalla del viaje es el mapa', () => {
   it('el mapa va de fondo, a pantalla completa, y la pantalla no es un formulario que se desplaza', () => {
-    const raiz = viaje.indexOf('<View testID="viaje-activo" style={{ flex: 1');
+    const raiz = viaje.search(/<View\s+testID="viaje-activo"\s+style=\{\{ flex: 1/);
     expect(raiz).toBeGreaterThan(0);
-    const fondo = viaje.slice(raiz, raiz + 500);
+    // C-INICIO-IMPOSIBLE-DE-OLVIDAR (26 dic 2026): en todo el viaje menos entre «Llegué» e «Iniciar».
+    expect(viaje.slice(raiz, raiz + 260)).toContain('{sinIniciar ? (');
+    const mapaDeFondo = viaje.indexOf('El mapa, de fondo y a pantalla completa', raiz);
+    expect(mapaDeFondo).toBeGreaterThan(raiz);
+    const fondo = viaje.slice(mapaDeFondo, mapaDeFondo + 500);
     expect(fondo).toContain("position: 'absolute', left: 0, right: 0, top: 0, bottom: 0");
     expect(fondo).toContain('<MapaViaje');
     // El formulario largo de antes (todo dentro de AnchoDriver con relleno) no vuelve.
@@ -168,7 +172,7 @@ describe('C-LOGO-DEL-MAPA-A-LA-VISTA: el botón de seguridad no tapa el logo del
 
   it('el botón de seguridad del viaje va subido ese hueco', () => {
     expect(viaje).toMatch(
-      /<View style=\{\{ marginBottom: HUECO_LOGO_MAPA \}\}>\s*<BotonRedondoMapa\s+icono="shield-checkmark-outline"/,
+      /<View style=\{\{ marginBottom: sinIniciar \? 0 : HUECO_LOGO_MAPA \}\}>\s*<BotonRedondoMapa\s+icono="shield-checkmark-outline"/,
     );
   });
 });

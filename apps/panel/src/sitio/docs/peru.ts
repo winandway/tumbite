@@ -82,7 +82,7 @@ const ES: Guias = {
     pasos: [
       'Escribe tu destino y mira el precio fijo en soles.',
       'Elige «Yape» o «Plin» y pide tu viaje.',
-      'Cuando llegue tu conductor, dile el código de tu viaje.',
+      'Cuando llegue tu conductor, comprueba la placa y la foto, y súbete.',
       'Mira en tu viaje su número y el titular, y envía el monto exacto desde tu billetera.',
       'Espera a que tu conductor confirme que le llegó.',
     ],
@@ -133,7 +133,7 @@ const ES: Guias = {
     pasos: [
       'Abre Ganancias y toca «Cargar mi número» en «Dónde te pagan los pasajeros».',
       'Elige Yape o Plin, escribe el titular, tu celular y tu contraseña, y toca «Guardar».',
-      'Acepta el viaje y, cuando tu pasajero suba, escribe su código para empezar.',
+      'Acepta el viaje y, cuando tu pasajero suba, desliza «Ya tengo al pasajero» para iniciar.',
       'Revisa tu billetera y toca «Sí, me llegó» o «No me llegó».',
       'Al llegar al destino, desliza para terminar el viaje.',
     ],
@@ -243,8 +243,8 @@ const EN: Guias = {
       ),
       fotoUs(
         'moto-us-cliente-viaje-v2',
-        'The rider’s trip in progress with the map, the driver, the vehicle, and the code to start the ride.',
-        'Your ride in progress, with your driver and your code.',
+        'The rider’s trip in progress with the map, the driver, and the vehicle.',
+        'Your ride in progress, with your driver and their plate.',
       ),
     ],
     preguntas: [
@@ -256,7 +256,7 @@ const EN: Guias = {
     pasos: [
       'Enter your destination and check the fixed price.',
       'Choose your payment method and request your ride.',
-      'When your driver arrives, tell them your ride code.',
+      'When your driver arrives, check the plate and the photo, and get in.',
       'If you chose a phone wallet, check the number and the account holder in your ride and send the exact amount.',
       'Wait for your driver to confirm the payment arrived.',
     ],
@@ -302,7 +302,7 @@ const EN: Guias = {
     pasos: [
       'In Peru, open Earnings and tap “Add my number” under “Where riders pay you”.',
       'Choose Yape or Plin, enter the account holder, your mobile number, and your password, and tap “Save”.',
-      'Accept the ride and, when your rider gets in, enter their code to start.',
+      'Accept the ride and, when your rider gets in, slide “Rider on board” to start.',
       'Check your wallet and tap “Yes, it arrived” or “It didn’t arrive”.',
       'At the destination, slide to end the ride.',
     ],

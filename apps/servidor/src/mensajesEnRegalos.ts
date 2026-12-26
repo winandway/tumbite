@@ -223,6 +223,41 @@ export const MENSAJES_EN_REGALOS: [string, string][] = [
     'This gift was already reviewed. Refresh the screen.',
   ],
   ['Escribe por qué se rechaza este regalo.', 'Write why this gift is being rejected.'],
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: el cobro de un viaje en revisión.
+  [
+    'Este cobro ya fue revisado. Actualiza la pantalla.',
+    'This payment was already reviewed. Refresh the screen.',
+  ],
+  ['Escribe por qué se rechaza este cobro.', 'Write why this payment is being rejected.'],
+  [
+    'Este viaje se resuelve en «Cobros de viajes en revisión», dentro de Regalos Divoox.',
+    'This trip is resolved in “Trip payments under review,” inside Divoox gifts.',
+  ],
+  [
+    'El Saldo Divoox de este viaje ya volvió al pasajero, así que no se puede aprobar. Recházalo para cerrarlo.',
+    'This trip’s Divoox Balance already went back to the rider, so it can’t be approved. Reject it to close it.',
+  ],
+  [
+    'No pudimos cobrar la tarjeta en este momento. El cobro sigue por revisar: vuelve a intentarlo en unos minutos.',
+    'We couldn’t charge the card right now. The payment is still under review: try again in a few minutes.',
+  ],
+  [
+    'La autorización de la tarjeta venció o se anuló, así que ya no se puede cobrar. Recházalo para cerrar el viaje: la comisión vuelve al conductor. Si el viaje sí se hizo, abre un caso para decidir cómo se le paga.',
+    'The card hold expired or was canceled, so it can no longer be charged. Reject it to close the trip: the commission goes back to the driver. If the trip did happen, open a case to decide how they get paid.',
+  ],
+  [
+    'Alguien del equipo está resolviendo este cobro ahora. Espera unos minutos y actualiza la pantalla.',
+    'Someone on the team is resolving this payment right now. Wait a few minutes and refresh the screen.',
+  ],
+  [
+    'El cobro de este viaje ya se empezó a devolver al pasajero, así que no se puede aprobar. Toca «Rechazar» otra vez para terminar.',
+    'This trip’s payment has already started going back to the rider, so it can’t be approved. Tap “Reject” again to finish.',
+  ],
+  [
+    'No pudimos soltar la tarjeta en este momento. Toca «Rechazar» otra vez en unos minutos.',
+    'We couldn’t release the card right now. Tap “Reject” again in a few minutes.',
+  ],
+  ['No pudimos devolver el pago en este momento.', 'We couldn’t refund the payment right now.'],
   // C-MIS-COMERCIOS y C-VENTA-COMERCIO (1 dic 2026)
   [
     'Ese código es de una persona. Pídele a tu Gerente de Zona el código de su equipo.',

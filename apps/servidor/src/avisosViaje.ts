@@ -131,11 +131,15 @@ function textoTercero(
       return en
         ? {
             titulo: `${quien} arrived for ${rosa}`,
-            cuerpo: `${rosa} gives the driver the code to get in${carro ? ` · ${carro}` : ''}.`,
+            cuerpo: carro
+              ? `${carro}. Ask ${rosa} to check the plate before getting in.`
+              : `Let ${rosa} know the driver is outside.`,
           }
         : {
             titulo: `${quien} llegó por ${rosa}`,
-            cuerpo: `${rosa} le da el código al conductor para subir${carro ? ` · ${carro}` : ''}.`,
+            cuerpo: carro
+              ? `${carro}. Dile a ${rosa} que mire la placa antes de subir.`
+              : `Dile a ${rosa} que el conductor está afuera.`,
           };
     case 'en_curso':
       return en

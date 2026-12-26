@@ -14,3 +14,4 @@
 > **Ajuste del 17 dic 2026 (ver C-LLEGUE-LEJOS-HONESTO):** «Llegué» lejos se sigue aceptando igual. Lo que cambió es lo que ve el pasajero: ya no recibe «Tu conductor ya llegó» ni «Se está cobrando la espera» cuando el conductor está a más de 300 m. Ve «Tu conductor dice que llegó» con la distancia, y la espera corre solo cuando el conductor está de verdad en el punto o cuando el pasajero toca «Ya lo veo». Driver pregunta «¿Llegaste?» antes de avisar.
 
 - **Ajuste del 21 dic 2026 (C-VIAJE-SIN-PIN):** como los viajes nacen sin código, «Llegué» lejos manda el cobro a revisión en todos ellos (lo de este candado sin cambios).
+- **Ajuste del 26 dic 2026 (C-INICIO-IMPOSIBLE-DE-OLVIDAR, todos los países):** sin cambios en el cobro a revisión. Con «Llegué» lejos, Driver ofrece «Ver punto de recogida» en un mapa quieto, y un inicio lejos sigue pidiendo el precio desde el punto real.

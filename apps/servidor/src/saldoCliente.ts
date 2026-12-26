@@ -11,6 +11,7 @@ import { CUENTA_TUMBITE, escribirEnLibro } from './internacional/libro';
 import { notificar } from './notificaciones';
 import { detalleParaConductor, detalleRevision, type MotivoRevision } from './viajeReal';
 import { medirViajeReal } from './regalosDivoox';
+import { SIN_COBRO_PENDIENTE, revisionDelCobro } from './cobroRetenido';
 import {
   DEVOLVER_TODO,
   SQL_PARTE_DE_USO,
@@ -859,19 +860,30 @@ export async function cerrarSaldoDeViaje(
       }),
     ]);
   }
-  const medida = await medirViajeReal(db, p);
-  if (!medida || medida.motivos.length === 0) {
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: UNA decisión por viaje. Si el equipo ya resolvió su cobro, el saldo la
+  // sigue; si está pendiente, espera con él aunque sus propias medidas den bien.
+  const cobro = await revisionDelCobro(db, p.operacionId);
+  if (cobro?.estado === 'rechazado') {
+    await liberarSaldoViaje(db, p.operacionId, 'revision_rechazada');
+    return { monto: 0, enRevision: false };
+  }
+  const medida = cobro?.estado === 'aprobado' ? null : await medirViajeReal(db, p);
+  if (cobro?.estado !== 'pendiente' && (!medida || medida.motivos.length === 0)) {
     await pagarSaldoAlConductor(db, { ...p, monto, desde: 'apartado' });
     return { monto, enRevision: false };
   }
-  const detalle = detalleRevision(medida.motivos, medida.medidas);
+  const propios = medida?.motivos.length ? medida : null;
+  const motivos = propios?.motivos ?? cobro?.motivos ?? [];
+  const detalle = propios
+    ? detalleRevision(propios.motivos, propios.medidas)
+    : (cobro?.detalle ?? '');
   await db.batch([
     db
       .prepare(
         `UPDATE usos_saldo_divoox SET estado = 'en_revision', monto = ?, conductor_id = ?, motivos = ?, detalle = ?
           WHERE operacion_id = ? AND estado = 'apartado'`,
       )
-      .bind(monto, p.conductorId, JSON.stringify(medida.motivos), detalle, p.operacionId),
+      .bind(monto, p.conductorId, JSON.stringify(motivos), detalle, p.operacionId),
     db
       .prepare('UPDATE viajes SET saldo_divoox = ? WHERE operacion_id = ?')
       .bind(monto, p.operacionId),
@@ -913,7 +925,10 @@ export async function revisionesSaldo(db: D1Database) {
          LEFT JOIN repartidores r ON r.usuario_id = u.conductor_id
          LEFT JOIN zonas zr ON zr.id = r.zona_id
          LEFT JOIN zonas zb ON zb.id = r.zona_base_id
-        WHERE u.estado = 'en_revision' ORDER BY u.creado_en DESC LIMIT 100`,
+        WHERE u.estado = 'en_revision'
+          -- Los que se deciden en «Cobros de viajes en revisión» no salen aquí también.
+          AND ${SIN_COBRO_PENDIENTE('u.operacion_id')}
+        ORDER BY u.creado_en DESC LIMIT 100`,
     )
     .all<Record<string, unknown>>();
   const { results: lotes } = await db
@@ -1131,6 +1146,95 @@ export async function resolverRevisionSaldo(
     throw new ErrorDatos('Este saldo ya fue revisado. Actualiza la pantalla.', undefined, 409);
   await avisarRevisionResuelta(p.env, db, { ...aviso, aprobado: false });
   return { pagado: 0 };
+}
+
+/**
+ * C-INICIO-IMPOSIBLE-DE-OLVIDAR: el equipo resuelve el cobro del viaje y el Saldo Divoox va con esa
+ * decisión. Aprobado: lo retenido se le acredita al conductor. Rechazado: vuelve al pasajero y, si el
+ * conductor ya lo había recibido (el aviso llegó después de terminar), sale de sus ganancias. Idempotente:
+ * con el saldo ya cerrado así, no hace nada. Lo que sigue apartado lo cierra `cerrarSaldoDeViaje`.
+ */
+export async function resolverSaldoDelViaje(
+  db: D1Database,
+  p: { operacionId: string; aprobar: boolean; autorId: string; nota: string },
+) {
+  const u = await db
+    .prepare('SELECT estado, motivo FROM usos_saldo_divoox WHERE operacion_id = ?')
+    .bind(p.operacionId)
+    .first<{ estado: string; motivo: string | null }>();
+  if (!u) return;
+  if (u.estado === 'en_revision') await resolverRevisionSaldo(db, p);
+  else if (u.estado === 'apartado' && !p.aprobar)
+    await liberarSaldoViaje(db, p.operacionId, 'revision_rechazada');
+  else if (u.estado === 'cobrado' && !p.aprobar) await revertirSaldoCobrado(db, p);
+  else if (u.estado === 'liberado' && p.aprobar && u.motivo === 'revision_rechazada')
+    throw new ErrorDatos(
+      'El Saldo Divoox de este viaje ya volvió al pasajero, así que no se puede aprobar. Recházalo para cerrarlo.',
+      undefined,
+      409,
+    );
+}
+
+/** El saldo que el conductor ya recibió vuelve al pasajero, a los mismos lotes, con sus asientos contrarios. */
+async function revertirSaldoCobrado(
+  db: D1Database,
+  p: { operacionId: string; autorId: string; nota: string },
+) {
+  await asegurarLotesDeOperacion(db, p.operacionId);
+  const refCliente = `viaje:${p.operacionId}:rechazo`;
+  const ref = `cobro-rechazado:${p.operacionId}:saldo`;
+  const movimientoId = nuevoId();
+  const contrario = (parte: 'divoox' | 'prepago') =>
+    escribirEnLibro(
+      db,
+      `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
+         SELECT ?1, cuenta_id, bolsillo, pais, moneda, -monto, concepto, ?2, ?3 FROM libro WHERE referencia = ?4`,
+    ).bind(
+      crypto.randomUUID(),
+      `${ref}:${parte}`,
+      p.autorId,
+      `saldo-divoox:${p.operacionId}:${parte}`,
+    );
+  await db.batch([
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO saldo_cliente_movimientos (id, cliente_id, monto, moneda, concepto, referencia, operacion_id, motivo)
+         SELECT ?, cliente_id, monto, moneda, 'devolucion', ?, operacion_id, 'revision_rechazada'
+           FROM usos_saldo_divoox WHERE operacion_id = ? AND estado = 'cobrado' AND monto > 0`,
+      )
+      .bind(movimientoId, refCliente, p.operacionId),
+    ...sentenciasDevolver(db, {
+      operacionId: p.operacionId,
+      referencia: refCliente,
+      monto: DEVOLVER_TODO,
+      movimientoId,
+    }),
+    db
+      .prepare(
+        `INSERT INTO movimientos (id, usuario_id, monto, concepto, referencia)
+         SELECT ?1, conductor_id, -monto, 'ajuste', ?2 FROM usos_saldo_divoox
+          WHERE operacion_id = ?3 AND estado = 'cobrado' AND monto > 0
+            AND NOT EXISTS (SELECT 1 FROM movimientos WHERE referencia = ?2)`,
+      )
+      .bind(nuevoId(), ref, p.operacionId),
+    contrario('divoox'),
+    contrario('prepago'),
+    db.prepare('UPDATE viajes SET saldo_divoox = 0 WHERE operacion_id = ?').bind(p.operacionId),
+    db
+      .prepare(
+        `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json)
+         SELECT ?1, 'saldo_cliente_cobro_revertido', 'viaje:' || operacion_id,
+                json_object('estado', estado, 'monto', monto), json_object('nota', ?2)
+           FROM usos_saldo_divoox WHERE operacion_id = ?3 AND estado = 'cobrado'`,
+      )
+      .bind(p.autorId, p.nota.slice(0, 200), p.operacionId),
+    db
+      .prepare(
+        `UPDATE usos_saldo_divoox SET estado = 'liberado', monto = 0, cerrado_en = datetime('now'), motivo = 'revision_rechazada', resuelto_por = ?
+          WHERE operacion_id = ? AND estado = 'cobrado'`,
+      )
+      .bind(p.autorId, p.operacionId),
+  ]);
 }
 
 /** Minutos que el reloj espera antes de cerrar el saldo de un viaje recién terminado. */
@@ -1390,7 +1494,8 @@ export async function resumenSaldoClientes(db: D1Database) {
                                                    GROUP BY m.cliente_id) t
                 WHERE t.cliente_id NOT IN (SELECT l.cliente_id FROM saldo_cliente_lotes l)) AS disponible,
               (SELECT COALESCE(SUM(apartado), 0) FROM usos_saldo_divoox WHERE estado = 'apartado') AS apartado,
-              (SELECT COUNT(*) FROM usos_saldo_divoox WHERE estado = 'en_revision') AS en_revision`,
+              (SELECT COUNT(*) FROM usos_saldo_divoox u WHERE u.estado = 'en_revision'
+                AND ${SIN_COBRO_PENDIENTE('u.operacion_id')}) AS en_revision`,
     )
     .first<{ disponible: number; apartado: number; en_revision: number }>();
   return {
