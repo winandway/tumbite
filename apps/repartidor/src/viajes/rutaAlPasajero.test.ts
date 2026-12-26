@@ -80,7 +80,7 @@ describe('debePedirRuta · una consulta por etapa', () => {
     { lat: 8.63, lng: -71.65 },
   ];
   const clave = 'v1|recogida';
-  const base = { plataforma: 'android', yo: { lat: 8.625, lng: -71.65 }, clave, ahora: 1_000_000 };
+  const base = { mapaDeGoogle: true, yo: { lat: 8.625, lng: -71.65 }, clave, ahora: 1_000_000 };
   const conLinea = (pedidaEn: number): EstadoRuta => ({ clave, linea, pedidaEn, fallos: 0 });
 
   it('recién aceptado, con ubicación: se pide ya (de una vez)', () => {
@@ -90,8 +90,8 @@ describe('debePedirRuta · una consulta por etapa', () => {
     expect(debePedirRuta({ ...base, yo: null, estado: RUTA_VACIA })).toBe(false);
   });
   it('iPhone y web no piden: la ruta de Google no se dibuja sobre el mapa de Apple ni el de OSM', () => {
-    for (const plataforma of ['ios', 'web'])
-      expect(debePedirRuta({ ...base, plataforma, estado: RUTA_VACIA })).toBe(false);
+    // iPhone sin su llave y la web: no es el mapa de Google.
+    expect(debePedirRuta({ ...base, mapaDeGoogle: false, estado: RUTA_VACIA })).toBe(false);
   });
   it('con la línea de esta etapa y sobre la ruta, NO se vuelve a pedir (ni pasado el rato)', () => {
     expect(debePedirRuta({ ...base, estado: conLinea(base.ahora - 10_000) })).toBe(false);

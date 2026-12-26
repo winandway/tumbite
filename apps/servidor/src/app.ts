@@ -322,6 +322,7 @@ import { saludCobros } from './liquidaciones';
 import { saludAutorizaciones } from './autorizacionVencida';
 import { saludRutas } from './rutaPorCalles';
 import { saludLlegada } from './llegadaEstimada';
+import { saludTrazo } from './rutaMapaConductor';
 
 import { candadoVistaPrevia, esCargaDeVistaPrevia } from './vistaPrevia';
 import { geobloqueo, geobloqueoRutas } from './geobloqueo';
@@ -1099,6 +1100,13 @@ app.get('/datos/salud', async (c) => {
     return { estado: 'error' as const, calculosHoy: 0, tope: 0 };
   });
   piezas.llegada = llegada.estado;
+  // C-TRAZO-AVISA: la línea por las calles del mapa del conductor. Rojo si hoy falló varias veces
+  // (su app está dibujando la recta de respaldo); «tope» si se acabaron las consultas del día. Solo lee.
+  const trazo = await saludTrazo(c.env, c.env.DB).catch((e: unknown) => {
+    console.error('salud: trazo', e);
+    return { estado: 'error' as const, consultasHoy: 0, fallosHoy: 0, tope: 0 };
+  });
+  piezas.trazo = trazo.estado;
   // C-MEDIDOR-BASES: lo que decidió el medidor en su última vuelta (rojo desde el 70 % de un tope;
   // avisa al equipo sin tumbar el sitio). Una sola lectura: aquí no se vuelve a medir.
   if (c.env.DB)
@@ -1158,6 +1166,7 @@ app.get('/datos/salud', async (c) => {
       informativo: { aprobadosEsperandoAlConductor },
       rutas: { consultasHoy: rutas.consultasHoy, tope: rutas.tope },
       llegada: { calculosHoy: llegada.calculosHoy, tope: llegada.tope },
+      trazo: { consultasHoy: trazo.consultasHoy, fallosHoy: trazo.fallosHoy, tope: trazo.tope },
       correo: correo
         ? {
             fallos24h: correo.fallos24h,

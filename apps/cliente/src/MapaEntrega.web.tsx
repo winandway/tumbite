@@ -11,6 +11,7 @@ import {
 } from '@tumbite/compartido/src/mapaLlegada';
 import { useSesion } from '@tumbite/movil';
 import { LLAVE_MAPA_WEB, MAP_ID_MAPA_WEB, proveedorMapaWeb } from './mapaGoogleWeb';
+import { carroEnElMapa, lineaDelPasajero } from './viajes/rutaPasajero';
 
 /**
  * Mapa en vivo de la entrega en la versión web: restaurante (gris oscuro), tu casa (escarlata)
@@ -30,7 +31,15 @@ type Props = {
   /** C-VIAJE-PARADAS: las paradas intermedias de un viaje (se pintan numeradas, en gris). */
   paradas?: readonly (Punto & { etiqueta: string })[];
   /** C-MAPA-PRECIO-PEDIR: el alto del mapa (260 de siempre; 160 en el precio antes de pedir). */
-  alto?: number;
+  alto?: number | 'lleno';
+  /**
+   * C-MAPA-DEL-PASAJERO (26 dic 2026): el mapa de un VIAJE. La línea real por las calles que mandó el
+   * servidor (o ninguna: nunca una recta) y el conductor encajado sobre ella. Solo sobre el mapa de
+   * Google; sin llave (Leaflet) no se pinta.
+   */
+  lineaReal?: readonly Punto[] | null;
+  /** Solo en el teléfono (el botón «Volver a centrar»). */
+  textoRecentrar?: string;
   /**
    * C-MAPA-GOOGLE-WEB: fuera de un viaje o una entrega en curso, el mapa de Google de la web se carga
    * solo al tocar «Ver en el mapa» (mirar no gasta cargas de mapa).
@@ -53,6 +62,15 @@ type Props = {
  */
 /** C-VIAJE-PARADAS: las paradas van en gris de apoyo, entre la recogida y el destino. */
 const COLOR_PARADA = '#666B73';
+/**
+ * C-MAPA-DEL-PASAJERO: en la web, «lleno» ocupa el alto de la ventana menos el pie con la llegada
+ * (así no queda un hueco blanco debajo, ni en un celular ni en una pantalla grande).
+ */
+const PIE_MAPA_LLENO = 150;
+const altoWeb = (alto: number | 'lleno') =>
+  alto !== 'lleno'
+    ? alto
+    : Math.max(320, (typeof window === 'undefined' ? 670 : window.innerHeight) - PIE_MAPA_LLENO);
 
 export function MapaEntrega(props: Props) {
   return proveedorMapaWeb(['google', 'gps']) === 'google' ? (
@@ -74,8 +92,14 @@ function MapaEntregaGoogle({
   paradas = [],
   alto = 260,
   bajoDemanda = false,
+  lineaReal,
 }: Props) {
   const { idioma } = useSesion();
+  const linea =
+    lineaReal === undefined
+      ? null
+      : lineaDelPasajero({ mapaDeGoogle: true, linea: lineaReal, carro: repartidor, sinSenal });
+  const carro = lineaReal === undefined ? repartidor : carroEnElMapa(repartidor, linea);
   const hacia = meta === 'restaurante' ? restaurante : casa;
   const llegada = useVistaDeLlegada(repartidor, hacia);
   const rotulo = llegada ? rotuloDestino(direccion) : '';
@@ -107,9 +131,9 @@ function MapaEntregaGoogle({
       etiqueta: p.etiqueta,
       texto: String(i + 1),
     })),
-    repartidor && {
+    carro && {
       id: 'repartidor',
-      ...repartidor,
+      ...carro,
       color: COLORES.repartidor,
       radio: 12,
       isotipo: true,
@@ -128,7 +152,8 @@ function MapaEntregaGoogle({
       puntos={puntos}
       etiqueta={etiquetas.repartidor}
       abierto={!bajoDemanda}
-      alto={alto}
+      alto={altoWeb(alto)}
+      lineas={linea ? [{ id: 'ruta-real', puntos: [...linea], color: '#101010', viva: true }] : []}
       inclinado
       rumbo={desde && hacia ? rumboEntre(desde, hacia) : 0}
       llegada={llegada}
@@ -228,7 +253,13 @@ function MapaEntregaLeaflet({
       ref={caja}
       role="img"
       aria-label={etiquetas.repartidor}
-      style={{ height: alto, borderRadius: 16, overflow: 'hidden', marginBottom: 12, zIndex: 0 }}
+      style={{
+        height: altoWeb(alto),
+        borderRadius: 16,
+        overflow: 'hidden',
+        marginBottom: 12,
+        zIndex: 0,
+      }}
     />
   );
 }
