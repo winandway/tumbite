@@ -170,7 +170,8 @@ export const TEXTOS_MOTO = {
     reintentarPago: 'Intentar de nuevo',
     casco: 'El casco es obligatorio. Si tienes uno, llévalo; tu conductor lleva otro para ti.',
     unPasajero: 'Un pasajero, con mochila o bolso pequeño.',
-    deuda: 'Se suma un cargo pendiente de un viaje anterior:',
+    // C-DEUDA-SOLO-SI-LA-RECIBE: solo se suma cuando el conductor la recibe en la mano (efectivo).
+    deuda: 'Tienes un cargo pendiente de un viaje anterior. Se suma si pagas en efectivo:',
     faltaProhibidos: 'Marca la casilla para confirmar que no envías nada prohibido.',
     faltaDatosEnvio: 'Completa qué envías y el nombre y celular de quien recibe.',
     faltaOrigen: 'No pudimos leer tu ubicación. Activa la ubicación o marca el punto de recogida.',
@@ -483,7 +484,7 @@ export const TEXTOS_MOTO = {
     reintentarPago: 'Try again',
     casco: 'Helmets are required. Bring yours if you have one; your driver carries one for you.',
     unPasajero: 'One rider, with a backpack or small bag.',
-    deuda: 'A pending fee from a previous ride is added:',
+    deuda: 'You have a pending fee from a previous ride. It’s added if you pay in cash:',
     faltaProhibidos: 'Check the box to confirm you’re not sending anything prohibited.',
     faltaDatosEnvio: 'Fill in what you’re sending and the recipient’s name and phone.',
     faltaOrigen: 'We couldn’t read your location. Turn on location or mark the pickup point.',

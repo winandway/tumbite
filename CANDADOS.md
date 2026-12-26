@@ -440,6 +440,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-DESPERTAR-NO-APAGA](docs/candados/C-DESPERTAR-NO-APAGA.md) · C-DESPERTAR-NO-APAGA.md
 - [C-DESTINO-EN-EL-PAIS](docs/candados/C-DESTINO-EN-EL-PAIS.md) · C-DESTINO-EN-EL-PAIS · La recogida en una ciudad abierta; el destino en cualquier punto del mismo país (25 nov 2026) — todos los países · servidor, panel y Docs; las apps NO cambian
 - [C-DESTINO-TABULADOR](docs/candados/C-DESTINO-TABULADOR.md) · C-DESTINO-TABULADOR (26 nov 2026) — al buscar el destino, los lugares del tabulador de su ciudad primero y solo su país — toda ciudad con tabulador
+- [C-DEUDA-SOLO-SI-LA-RECIBE](docs/candados/C-DEUDA-SOLO-SI-LA-RECIBE.md) · C-DEUDA-SOLO-SI-LA-RECIBE · con pago móvil, la deuda anterior del pasajero no se marca cobrada ni se le descuenta al conductor (26 dic 2026, Gerencia; lo halló el tesorero) — Venezuela y Perú, y todo país con pago a celular · servidor, app del pasajero y Docs
 - [C-DEUDA-TARJETA-NO-DESCUENTA](docs/candados/C-DEUDA-TARJETA-NO-DESCUENTA.md) · C-DEUDA-TARJETA-NO-DESCUENTA · con tarjeta, la deuda anterior del pasajero no se marca cobrada ni se le descuenta al conductor (26 dic 2026, Gerencia; lo halló el tesorero) — todos los países · servidor
 - [C-DEVOLUCION-SIN-ID](docs/candados/C-DEVOLUCION-SIN-ID.md) · C-DEVOLUCION-SIN-ID (LAN-1, 3 nov 2026). Todos los países.
 - [C-DEVOLUCIONES-AJUSTE](docs/candados/C-DEVOLUCIONES-AJUSTE.md) · C-DEVOLUCIONES-AJUSTE (ETP-2, 3 nov 2026). Todos los países.

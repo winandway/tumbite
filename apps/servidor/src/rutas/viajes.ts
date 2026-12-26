@@ -2310,11 +2310,16 @@ async function cobrarTerminarRepetido(env: Env, db: D1Database, id: string, cond
 }
 
 /**
- * C-DEUDA-TARJETA-NO-DESCUENTA (26 dic 2026): una cancelación anterior del pasajero se cobra dentro
- * de un viaje solo si el conductor recibe ese dinero en mano. Con tarjeta no: la autorización es por
- * el precio cotizado y la captura nunca la pasa.
+ * Una cancelación anterior del pasajero se cobra dentro de un viaje solo si el conductor recibe ese
+ * dinero en la mano y a la vista.
+ * - C-DEUDA-TARJETA-NO-DESCUENTA: con tarjeta no. La autorización es por el precio cotizado y la
+ *   captura nunca la pasa.
+ * - C-DEUDA-SOLO-SI-LA-RECIBE: con pago a celular (Pago Móvil, Yape, Plin) tampoco. El conductor
+ *   confirma el precio del viaje con el pasajero a bordo, y la deuda se sumaba después, al terminar:
+ *   se le descontaba aunque hubiera confirmado un monto sin ella o reportado que no le llegó.
  */
-const deudaSeCobraEnMano = (metodoPago: string | null | undefined) => metodoPago !== 'tarjeta';
+const deudaSeCobraEnMano = (metodoPago: string | null | undefined) =>
+  metodoPago !== 'tarjeta' && !esPagoACelular(metodoPago);
 
 /** Cuánto del total de un viaje es una cancelación anterior del pasajero (es de Divoox). */
 async function deudaAnteriorDe(db: D1Database, operacionId: string) {
