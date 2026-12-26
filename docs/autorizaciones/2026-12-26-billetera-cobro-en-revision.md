@@ -54,16 +54,17 @@ Antes de revertir se resuelven en el panel los cobros pendientes, porque el cód
 ## Respuesta del dueño
 
 Contesta: tesorero
-Qué gana: Se cierra el cobro completo de un viaje sin pasajero. Tarjeta, Saldo Divoox, regalo y comisión se deciden juntos, y en los caminos normales de aprobar y rechazar el dinero cuadra.
-Qué puede romper: Hay dos fallos de dinero, reproducidos el 26 dic con una prueba temporal sobre 9e041da68e4. Uno: si un rechazo se corta después de devolver la tarjeta, el viaje vuelve a pendiente y se puede aprobar; el pasajero ya tiene su dinero, el conductor no recibe nada y aun así paga la comisión (150 centavos en la prueba). Dos: si el aviso llega con el viaje terminado y el pasajero tenía una deuda anterior, rechazar deja la deuda como cobrada y al conductor con menos 200 centavos que nunca cobró.
-¿Puede esperar a la 1.0?: No, porque sin esta revisión, al quitar el código queda abierto el cobro de un viaje sin pasajero. Pero no entra con los dos fallos.
-Decisión del tesorero: NO firmo todavía. Antes, cada uno con su prueba en rojo: (1) `resolverCobroEnRevision` no deja aprobar un viaje cuya tarjeta ya se devolvió (existe el movimiento `cobro-rechazado:<viaje>:tarjeta`, o la devolución queda anotada antes de seguir); (2) al rechazar un viaje terminado, las deudas con `cobrada_en` igual al viaje vuelven a pendiente y se deshacen `deuda-viaje:<id>:cobrador` y su asiento `cancelacion_recuperada`, en todas las formas de pago donde Divoox no las haya cobrado de verdad.
+Qué gana: Se cierra el cobro completo de un viaje sin pasajero. Tarjeta, Saldo Divoox, regalo, comisión y deuda anterior se deciden juntos, y el dinero cuadra al aprobar, al rechazar y al retomar una decisión cortada.
+Qué puede romper: Un rechazo tardío puede dejar las ganancias del conductor en negativo si ya retiró el dinero; si no vuelve, Divoox pierde ese monto. En efectivo, si el conductor sí cobró en mano una deuda anterior, se la queda y el pasajero la vuelve a deber.
+¿Puede esperar a la 1.0?: No, porque sin esta revisión, al quitar el código queda abierto el cobro de un viaje sin pasajero.
+Decisión del tesorero: CUADRA (segunda pasada, 26 dic, sobre d632276b7e7). Los dos fallos de la primera pasada quedaron corregidos en 5d9b4710ae5. La firma de riesgo alto es de Gerencia o de Richard.
 
-Otros riesgos, que no frenan la firma pero quedan dichos:
+Comprobado con pruebas temporales: rechazo cortado (aprobar da 409 y repetir el rechazo lo termina), deuda anterior con tarjeta y en efectivo (vuelve a pendiente y el conductor queda en cero), devolución hecha en Stripe sin anotar (no se repite), aprobación cortada después de capturar (el rechazo devuelve una sola vez), dos rechazos a la vez (uno recibe 409) y bloqueo vencido. Las pruebas de dinero relacionadas pasan: 414 de 414.
 
-- Un aviso tardío deja el dinero ya acreditado disponible para retiro mientras se revisa. Si lo retira y se rechaza, las ganancias quedan en negativo. El retiro nunca baja de cero y lo siguiente compensa; si el conductor no vuelve, Divoox pierde ese monto.
-- Si el proceso se cae a mitad de una decisión (sin error que capturar), el viaje queda como resuelto, no se puede repetir y, si era rechazo, la conciliación no lo ve.
-- Rechazar una comisión ya cobrada no la resta del informe de dinero (`historialDinero.ts` suma solo `comision_viaje`) ni quita los puntos que ya dio.
-- Visto al revisar, ya existía antes de este cambio y hay que confirmarlo aparte: con tarjeta se captura como máximo lo autorizado (el precio cotizado), pero a un pasajero con deuda anterior se le marca cobrada y se le descuenta al conductor.
+Criterio del efectivo: lo acepto. Rechazar es decir que el pasajero no iba. Antes de rechazar un viaje con deuda anterior, el equipo debe preguntarle al pasajero si pagó; si pagó, se anula la deuda después y Divoox asume ese monto.
 
-Comprobado: las pruebas de cobro en revisión, finanzas, conciliación, saldo, regalos, comisiones y retiros pasan (los cinco fallos de la corrida grande fueron por tiempo agotado; repetidos solos, pasan).
+Riesgos que quedan y no frenan la firma:
+
+- El bloqueo de 5 minutos no identifica a su dueño. Para mover dinero dos veces haría falta que una petición siguiera viva más de 5 minutos mientras otra persona toma la decisión contraria. No lo veo probable en el servidor actual.
+- La ganancia por cliente invitado no se deshace al rechazar. No frena esta rama: el programa nace apagado (no comprobé su estado en producción). Hay que corregirlo antes de encenderlo.
+- La deuda anterior con tarjeta ya estaba en main: se captura solo el precio cotizado, pero la deuda se marca cobrada y se le descuenta al conductor. No frena esta rama, que no lo empeora. Es dinero de conductores y debe ir arriba en la fila.
