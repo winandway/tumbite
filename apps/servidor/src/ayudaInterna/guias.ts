@@ -31,6 +31,7 @@ import { lugaresCiudad } from './lugaresCiudad';
 import { ciudadesMunicipios } from './ciudadesMunicipios';
 import { tabuladorSectores } from './tabuladorSectores';
 import { cobroCiudad } from './cobroCiudad';
+import { cuponComida } from './cuponComida';
 import { topeRegalos } from './topeRegalos';
 import { esperaPuntosAyuda, promoEsperaPuntosAyuda } from './esperaPuntos';
 import { medirLugares } from './medirLugares';
@@ -4682,6 +4683,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
       titulo: esp ? 'Dinero' : 'Money',
       guias: [
         de(regalosDivoox),
+        // C-CUPON-COMIDA: el generador de cupones de comida.
+        de(cuponComida),
         // C-PROMOCIONES-PANEL: el fin del regalo de bienvenida, la promo y los clientes de conductores.
         de(promocionesDivoox),
         de(aguinaldoDivoox),

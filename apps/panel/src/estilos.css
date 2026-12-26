@@ -6182,6 +6182,15 @@ body.modo-tableta .cabecera {
   text-decoration: underline;
   cursor: pointer;
 }
+/* C-CUPON-COMIDA: un enlace de verdad (WhatsApp, correo) se ve igual que el botón con cara de
+   enlace que tiene al lado, también dentro de una tabla del panel. */
+a.enlace-boton,
+a.enlace-boton:visited,
+.pd-contenido a.enlace-boton,
+.pd-contenido table a.enlace-boton {
+  color: #1f5f8b;
+  text-decoration: underline;
+}
 .contacto-quienes p {
   margin: 4px 0;
 }
