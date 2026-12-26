@@ -14,8 +14,8 @@ Todos los países. Candados C-CAMILA-ANDROID-SIN-PERMISO y C-IA-SIN-PAIS-NI-PROV
 - **Web y Driver para Android:** una línea junto a «Enviar», siempre visible y entera, dice qué sale, a quién y para qué. No hay pantalla de permiso para el chat.
 - **iPhone y iPad:** sigue el permiso explícito, sin cambios.
 - **Fotos de los papeles:** su permiso queda aparte del chat en Android.
-- **Texto:** ni la línea ni la política nombran el país ni el proveedor, porque pueden cambiar. La política explica que es inteligencia artificial, qué recibe y para qué.
-- **«Prefiero que me atienda una persona»:** la conversación pasa al equipo de verdad.
+- **Texto:** ni la línea ni la política nombran el país ni el proveedor, porque pueden cambiar. La política explica que es inteligencia artificial, qué recibe y para qué. Tampoco prometen qué hará el proveedor: dicen «según sus condiciones».
+- **«Prefiero que me atienda una persona»:** la conversación pasa al equipo de verdad, con su caso, su número y aviso al equipo.
 
 ## Pruebas de aceptación
 
