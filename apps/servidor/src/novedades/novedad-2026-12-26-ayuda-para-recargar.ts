@@ -9,9 +9,9 @@ export default {
     'Ayuda para recargar el saldo con el Gerente de Zona, en el inicio de Driver (26 dic 2026)',
   tituloEs: 'Recargar tu saldo es más fácil',
   cuerpoEs:
-    'Cuando tu saldo se acaba, el inicio de Divoox Driver te dice quién es tu Gerente de Zona, si hay pago móvil activo y los pasos para comprar saldo, con los botones para recargar o escribirle por WhatsApp. Actualiza Divoox Driver para tenerlo.',
+    'Cuando tu saldo se acaba, el inicio de Divoox Driver te dice quién es tu Gerente de Zona, si hay pago móvil activo y los pasos para comprar saldo, con los botones para recargar o ver a tu Gerente. Actualiza Divoox Driver para tenerlo.',
   tituloEn: 'Topping up your balance is easier',
   cuerpoEn:
-    'When your balance runs out, the Divoox Driver home screen tells you who your Zone Manager is, whether mobile payment is on and the steps to buy balance, with buttons to top up or message them on WhatsApp. Update Divoox Driver to get it.',
+    'When your balance runs out, the Divoox Driver home screen tells you who your Zone Manager is, whether mobile payment is on and the steps to buy balance, with buttons to top up or see your Manager. Update Divoox Driver to get it.',
   boton: 'actualizar',
 } satisfies NovedadConductores;

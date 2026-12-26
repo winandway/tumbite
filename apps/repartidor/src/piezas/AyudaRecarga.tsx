@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import type { Api, Idioma } from '@tumbite/compartido';
 import { Boton, C, Text } from '@tumbite/movil';
 import {
@@ -7,16 +7,14 @@ import {
   type RecargaParaAyuda,
   TEXTOS_AYUDA_RECARGA,
   ayudaRecarga,
-  whatsappParaRecargar,
 } from './ayudaRecargaLogica';
 import { type SaldoPrepagoInicio, tarjetaSaldoInicio } from './saldoInicioLogica';
-
-const VERDE_WA = '#25D366';
 
 /**
  * C-AYUDA-PARA-RECARGAR (26 dic 2026, Richard por Gerencia) — países con saldo prepago · Driver.
  * Debajo de la tarjeta roja del saldo, cuando se acaba: quién es su Gerente de Zona, si hoy hay pago
- * móvil, los pasos para comprar y los botones para recargar o escribirle. Con saldo de sobra no sale.
+ * móvil, los pasos para comprar y los botones «Recargar saldo» y «Ver a mi Gerente». Con saldo de
+ * sobra no sale. Aquí no hay botón de WhatsApp (C-WHATSAPP-EN-CUENTA): el contacto vive en Mi equipo.
  * Lee una vez si hoy se puede recargar por pago móvil (solo lectura, solo cuando hace falta la ayuda).
  */
 export function AyudaRecarga({
@@ -24,14 +22,18 @@ export function AyudaRecarga({
   saldo,
   miGerente,
   idioma,
-  alRecargar,
+  alComprar,
+  alVerGerente,
   alEscribirSoporte,
 }: {
   api: Api;
   saldo: SaldoPrepagoInicio | null;
   miGerente: GerenteParaRecarga;
   idioma: Idioma;
-  alRecargar: () => void;
+  /** Abre «Saldo para viajes» con la compra ya abierta. */
+  alComprar: () => void;
+  /** Abre «Mi equipo», donde está su Gerente con Llamar y WhatsApp. */
+  alVerGerente: () => void;
   alEscribirSoporte: () => void;
 }) {
   const tarjeta = tarjetaSaldoInicio(saldo);
@@ -68,7 +70,9 @@ export function AyudaRecarga({
         : t.pmActivo
       : a.pagoMovil === 'sin'
         ? t.pmSin
-        : null;
+        : a.pagoMovil === 'sin_saldo'
+          ? t.pmSinSaldo
+          : null;
   return (
     <View
       testID="ayuda-recarga"
@@ -113,73 +117,22 @@ export function AyudaRecarga({
           </View>
         ))}
       </View>
-      {a.pasos.includes('tocar') ? (
-        <Boton texto={t.recargar} exito alTocar={alRecargar} testID="ayuda-recarga-recargar" />
-      ) : null}
-      {a.whatsappUrl || a.telefonoUrl ? (
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {a.whatsappUrl ? (
-            <BotonContacto
-              texto={t.whatsapp}
-              fondo={VERDE_WA}
-              color="#0B3D20"
-              alTocar={() =>
-                void Linking.openURL(whatsappParaRecargar(a.whatsappUrl ?? '', idioma))
-              }
-              testID="ayuda-recarga-whatsapp"
-            />
-          ) : null}
-          {a.telefonoUrl ? (
-            <BotonContacto
-              texto={t.llamar}
-              fondo="#EEF0F2"
-              color={C.secundario}
-              alTocar={() => void Linking.openURL(a.telefonoUrl ?? '')}
-              testID="ayuda-recarga-llamar"
-            />
-          ) : null}
-        </View>
-      ) : null}
-      {a.quien === 'soporte' ? (
+      <Boton texto={t.recargar} exito alTocar={alComprar} testID="ayuda-recarga-recargar" />
+      {a.quien === 'gerente' ? (
+        <Boton
+          texto={t.verGerente}
+          secundario
+          alTocar={alVerGerente}
+          testID="ayuda-recarga-ver-gerente"
+        />
+      ) : (
         <Boton
           texto={t.escribirSoporte}
           secundario
           alTocar={alEscribirSoporte}
           testID="ayuda-recarga-soporte"
         />
-      ) : null}
+      )}
     </View>
-  );
-}
-
-function BotonContacto({
-  texto,
-  fondo,
-  color,
-  alTocar,
-  testID,
-}: {
-  texto: string;
-  fondo: string;
-  color: string;
-  alTocar: () => void;
-  testID: string;
-}) {
-  return (
-    <Pressable
-      onPress={alTocar}
-      accessibilityRole="button"
-      testID={testID}
-      style={{
-        flex: 1,
-        minHeight: 46,
-        borderRadius: 12,
-        backgroundColor: fondo,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Text style={{ color, fontWeight: '800' }}>{texto}</Text>
-    </Pressable>
   );
 }

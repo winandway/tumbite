@@ -5790,7 +5790,14 @@ export function Inicio() {
           saldo={tieneViajes ? prepago : null}
           miGerente={miGerente}
           idioma={idioma}
-          alRecargar={verSaldoViajes}
+          alComprar={() => {
+            verBilletera(true);
+            setComprando(true);
+          }}
+          alVerGerente={() => {
+            setUltimaPestana('cuenta');
+            setVista('miEquipo');
+          }}
           alEscribirSoporte={() => {
             setAyudaEnChat(true);
             setVista('ayuda');

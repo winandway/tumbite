@@ -1,10 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   TEXTOS_AYUDA_RECARGA,
   ayudaRecarga,
   esAvisoDeSaldo,
   leFaltaDelRegistro,
-  whatsappParaRecargar,
 } from './ayudaRecargaLogica';
 import type { TarjetaSaldo } from './saldoInicioLogica';
 
@@ -20,12 +20,12 @@ const gerente = (o: Partial<Record<string, unknown>> = {}) => ({
     nombre: 'Marta Rojas',
     esUsted: false,
     pais: 'VE',
-    telefonoUrl: 'tel:+580000000000',
-    whatsappUrl: 'https://wa.me/580000000000',
     pagoMovil: { banco: '0102' },
     ...o,
   },
 });
+const APP = ['tocar', 'pagar', 'yaPague', 'enviar', 'llega'];
+const SIN_APP = ['opciones', 'verGerente'];
 
 describe('C-AYUDA-PARA-RECARGAR · qué dice la ayuda', () => {
   it('con saldo de sobra no sale nada; tampoco antes de saber quién lo atiende', () => {
@@ -34,7 +34,7 @@ describe('C-AYUDA-PARA-RECARGAR · qué dice la ayuda', () => {
     expect(ayudaRecarga(sin, null)).toBeNull();
   });
 
-  it('sin saldo dice quién es su Gerente, que hay pago móvil y los pasos dentro de la app', () => {
+  it('sin saldo dice quién es su Gerente, que hay pago móvil y los pasos de la pantalla real', () => {
     const a = ayudaRecarga(sin, gerente(), {
       disponible: true,
       motivo: null,
@@ -45,21 +45,53 @@ describe('C-AYUDA-PARA-RECARGAR · qué dice la ayuda', () => {
       nombre: 'Marta Rojas',
       pagoMovil: 'activo',
       receptor: null,
-      whatsappUrl: 'https://wa.me/580000000000',
     });
-    expect(a?.pasos).toEqual(['tocar', 'monto', 'pagar', 'enviar', 'llega']);
+    expect(a?.pasos).toEqual(APP);
   });
 
   it('con saldo bajo también sale (no espera a que se quede en cero)', () => {
     expect(ayudaRecarga({ ...sin, nivel: 'bajo' }, gerente())?.quien).toBe('gerente');
   });
 
-  it('si hoy no se puede pagar por la app (sin pago móvil, apagado o sin saldo para vender), lo manda a escribirle', () => {
-    for (const motivo of ['sin_pago_movil', 'servicio_apagado', 'sin_saldo', 'sin_responsable']) {
+  it('si hoy no se puede pagar por la app, NUNCA le dice que pague: lo manda a ver las formas de comprar y a preguntar', () => {
+    for (const motivo of ['sin_pago_movil', 'servicio_apagado', 'sin_responsable', 'sin_zona']) {
       const a = ayudaRecarga(sin, gerente(), { disponible: false, motivo, receptor: null });
       expect(a?.pagoMovil, motivo).toBe('sin');
-      expect(a?.pasos, motivo).toEqual(['escribir', 'acordar', 'llega']);
-      expect(a?.whatsappUrl, motivo).toBeTruthy();
+      expect(a?.pasos, motivo).toEqual(SIN_APP);
+    }
+  });
+
+  it('si quien vende no tiene saldo para vender, dice que no pague todavía', () => {
+    const a = ayudaRecarga(sin, gerente(), {
+      disponible: false,
+      motivo: 'sin_saldo',
+      receptor: null,
+    });
+    expect(a?.pagoMovil).toBe('sin_saldo');
+    expect(a?.pasos).toEqual(SIN_APP);
+    // También en un país sin pago móvil: el motivo no se pierde.
+    expect(
+      ayudaRecarga(sin, gerente({ pais: 'CO', pagoMovil: null }), {
+        disponible: false,
+        motivo: 'sin_saldo',
+        receptor: null,
+      })?.pagoMovil,
+    ).toBe('sin_saldo');
+  });
+
+  it('ningún paso de «no se puede por la app» habla de pagar, y los de la app nombran los botones reales', () => {
+    for (const i of ['es', 'en'] as const) {
+      const t = TEXTOS_AYUDA_RECARGA[i];
+      for (const p of ['opciones', 'verGerente', 'soporte'] as const)
+        expect(t.pasos[p], `${i}:${p}`).not.toMatch(
+          /\bpaga\b|\bpay to\b|te carga|add the balance/i,
+        );
+      expect(t.pasos.yaPague).toContain(i === 'es' ? '«Ya pagué»' : '“I paid”');
+      expect(t.pasos.enviar).toContain(
+        i === 'es' ? '«Enviar a mi Gerente»' : '“Send to my Manager”',
+      );
+      expect(t.pasos.tocar).toContain(t.recargar);
+      expect(t.pasos.verGerente).toContain(t.verGerente);
     }
   });
 
@@ -80,38 +112,43 @@ describe('C-AYUDA-PARA-RECARGAR · qué dice la ayuda', () => {
   it('fuera de los países con pago móvil no habla de pago móvil', () => {
     const a = ayudaRecarga(sin, gerente({ pais: 'CO', pagoMovil: null }));
     expect(a?.pagoMovil).toBe('no_aplica');
-    expect(a?.pasos).toEqual(['escribir', 'acordar', 'llega']);
+    expect(a?.pasos).toEqual(SIN_APP);
   });
 
-  it('zona sin Gerente: lo atiende Soporte y recarga en la app', () => {
-    const a = ayudaRecarga(sin, { tipo: 'soporte', gerente: null });
+  it('zona sin Gerente: lo atiende Soporte; sin pago móvil no promete recargar «aquí mismo»', () => {
+    const a = ayudaRecarga(
+      sin,
+      { tipo: 'soporte', gerente: null },
+      { disponible: false, motivo: 'sin_responsable', receptor: null },
+    );
     expect(a).toMatchObject({ quien: 'soporte', nombre: null, pagoMovil: 'no_aplica' });
-    expect(a?.pasos).toEqual(['tocar', 'monto', 'llega']);
+    expect(a?.pasos).toEqual(['opciones', 'soporte']);
+    // Con un responsable de la ciudad que sí cobra, los pasos de la app y a quién le paga.
+    const b = ayudaRecarga(
+      sin,
+      { tipo: 'soporte', gerente: null },
+      { disponible: true, motivo: null, receptor: { nombre: 'Luis Peña' } },
+    );
+    expect(b).toMatchObject({ quien: 'soporte', pagoMovil: 'activo', receptor: 'Luis Peña' });
+    expect(b?.pasos).toEqual(APP);
   });
 
   it('el propio Gerente no se ve a sí mismo', () => {
     expect(ayudaRecarga(sin, gerente({ esUsted: true }))).toBeNull();
   });
+});
 
-  it('cada paso tiene su texto en español y en inglés', () => {
-    for (const i of ['es', 'en'] as const)
-      for (const p of [
-        'tocar',
-        'monto',
-        'pagar',
-        'enviar',
-        'escribir',
-        'acordar',
-        'llega',
-      ] as const)
-        expect(TEXTOS_AYUDA_RECARGA[i].pasos[p].length, `${i}:${p}`).toBeGreaterThan(10);
+describe('C-AYUDA-PARA-RECARGAR · la tarjeta no rompe candados vecinos', () => {
+  const leer = (r: string) => readFileSync(new URL(r, import.meta.url), 'utf8');
+  it('no trae WhatsApp ni saca a la persona de la app (C-WHATSAPP-EN-CUENTA, C-PAGINA-EN-APP)', () => {
+    const pieza = leer('./AyudaRecarga.tsx') + leer('./ayudaRecargaLogica.ts');
+    expect(pieza).not.toMatch(/Linking|wa\.me|whatsappUrl|telefonoUrl/);
   });
-
-  it('el WhatsApp va con el pedido de saldo ya escrito', () => {
-    expect(whatsappParaRecargar('https://wa.me/580000000000', 'es')).toBe(
-      `https://wa.me/580000000000?text=${encodeURIComponent(TEXTOS_AYUDA_RECARGA.es.mensaje)}`,
+  it('«Recargar saldo» abre el saldo con la compra ya abierta', () => {
+    const inicio = leer('../Inicio.tsx');
+    expect(inicio).toMatch(
+      /alComprar=\{\(\) => \{\s+verBilletera\(true\);\s+setComprando\(true\);/,
     );
-    expect(whatsappParaRecargar('https://wa.me/1?x=1', 'en')).toContain('&text=');
   });
 });
 

@@ -97,7 +97,7 @@ for (const idioma of ['es', 'en']) {
     },
     [idioma, cuenta.token, cuenta.usuario.id],
   );
-  await page.route('**/datos/repartidor/saldo-prepago', (x) =>
+  await page.route('**/datos/repartidor/saldo-prepago*', (x) =>
     x.fulfill({
       json: {
         moneda: 'USD',
@@ -131,8 +131,8 @@ for (const idioma of ['es', 'en']) {
           // En español, un país con pago móvil; en inglés, uno sin él (no sale en la foto).
           pais: en ? 'XX' : 'VE',
           telefono: null,
-          telefonoUrl: 'tel:+10000000000',
-          whatsappUrl: 'https://wa.me/10000000000',
+          telefonoUrl: null,
+          whatsappUrl: null,
           grupoUrl: null,
           venta: null,
           pagoMovil: en
