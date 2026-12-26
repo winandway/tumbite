@@ -11,7 +11,7 @@ import { type Variables, base } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { numeroDeTicket } from './tickets';
 import { correoEntrante } from './camila';
-import { apartarSoloPersonas } from '../camila/atencionPersonas';
+import { apartarSoloPersonas, pidioSoloPersonas } from '../camila/atencionPersonas';
 import { personaPorId } from '../camila/memoria';
 import { responderComoEquipo } from '../camila/respuestaEquipo';
 import { PERSONA_HABLO_SIN_RESOLVER_SQL } from '../soporteGerente';
@@ -56,6 +56,18 @@ gerente.use('/gerente/*', limiteIntentos(30, 60_000), async (c, next) => {
  * se usen sus datos con IA no sale: lo ve y lo contesta el equipo en el panel. Se leen de más y se corta después.
  */
 const LISTA = 100;
+/**
+ * Tampoco se le contesta por aquí (decisión de control): lo suyo queda abierto para una persona, en el panel. Se
+ * mira antes de escribir o mandar nada. Cerrar un caso sin escribirle sí se puede.
+ */
+async function noSiPidioPersonas(db: D1Database, quien: Parameters<typeof pidioSoloPersonas>[1]) {
+  if (await pidioSoloPersonas(db, quien))
+    throw new ErrorDatos(
+      'Esta persona pidió ser atendida por el equipo: desde aquí no se le contesta. Una persona del equipo le responde en el panel.',
+      'solo_personas',
+      409,
+    );
+}
 /** La app de donde vino el ticket, por el papel de la cuenta (sin cuenta: la app Divoox). */
 const APP_POR_ROL = new Map([
   ['repartidor', 'divoox.driver'],
@@ -177,6 +189,7 @@ gerente.post('/gerente/tickets/:id/responder', async (c) => {
       usuario_id: string | null;
     }>();
   if (!t) throw new ErrorDatos('Ese ticket no existe.', undefined, 404);
+  await noSiPidioPersonas(db, { usuario_id: t.usuario_id, correo: t.correo });
   await db.batch([
     db
       .prepare(
@@ -322,6 +335,7 @@ gerente.post('/gerente/camila/hilos/:persona/responder', async (c) => {
     throw new ErrorDatos('Se alcanzó el tope de respuestas por hora de la puerta.', undefined, 429);
   const p = await personaPorId(db, c.req.param('persona'));
   if (!p) throw new ErrorDatos('No encontramos esa conversación.', undefined, 404);
+  await noSiPidioPersonas(db, p);
   const entrega = await responderComoEquipo(c.env, db, p, d.texto, autor);
   if (d.cerrar)
     await db

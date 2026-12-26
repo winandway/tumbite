@@ -775,6 +775,12 @@ camila.post('/admin/camila/hilos/:persona/solo-personas', async (c) => {
 
 camila.post('/admin/camila/casos/:id/cerrar', async (c) => {
   const yo = exigir(c, 'admin');
+  // Como el resto de la bandeja: solo los casos de personas de su ciudad (404 fuera de su alcance).
+  const caso = await base(c)
+    .prepare('SELECT persona_id FROM camila_casos WHERE id = ?')
+    .bind(c.req.param('id'))
+    .first<{ persona_id: string }>();
+  if (caso) await personaEnAlcance(c, caso.persona_id);
   const r = await base(c)
     .prepare(
       "UPDATE camila_casos SET estado = 'cerrado', cerrado_en = datetime('now'), cerrado_por = ? WHERE id = ? AND estado = 'abierto'",

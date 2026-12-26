@@ -5,6 +5,7 @@ import { app } from '../app';
 import { bandeja } from '../consultaRevision';
 import { usarTransporteCorreo } from '../correo';
 import { escenario, otraIp } from '../pruebas/soporteCamila';
+import { despacharRevisiones } from '../segundaRevision';
 import { marcarSoloPersonas } from './atencionPersonas';
 import { personaPorId } from './memoria';
 import { usarModeloCamila } from './modelo';
@@ -12,7 +13,12 @@ import { usarModeloCamila } from './modelo';
 /**
  * C-CAMILA-SOPORTE-SIN-PERMISO (decisión de control, 26 dic 2026) — todos los países. Ninguna lectura AUTOMÁTICA
  * (una puerta que se abre con una llave y no con la sesión de una persona, o un guion) entrega lo de quien pidió
- * que no se usen sus datos con IA. Se recorren TODAS las rutas registradas, así que una puerta nueva cae aquí sola.
+ * que no se usen sus datos con IA, ni le contesta. Se recorren TODAS las rutas registradas, así que una puerta nueva
+ * cae aquí sola: aunque exija un filtro o lea con una función de otro archivo, abre con la llave y no está en la lista.
+ *
+ * Qué NO cubre: una puerta que revise los datos ANTES que la llave (contesta lo mismo con ella que sin ella), una
+ * que reciba la llave en una cabecera distinta de las de `CABECERAS`, las de los sitios de pruebas (no abren en
+ * producción) y una consulta escrita a mano sobre la base.
  */
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -136,6 +142,43 @@ const conLlave = async (e: E, ruta: string, bearer: string) => {
 };
 const BEARERS = [ABREN.GERENTE_SECRETO, ABREN.GERENCIA_CAMILA_SECRETO, ABREN.CAMILA_FALLOS_TOKEN];
 
+/** Cómo se presenta cada llave. */
+const CABECERAS: Record<string, string>[] = [
+  ...BEARERS.map((b) => ({ authorization: `Bearer ${b}` })),
+  { 'x-reloj-secreto': ABREN.RELOJ_SECRETO },
+  { 'x-mudanza-secreto': ABREN.MUDANZA_SECRETO },
+];
+/** Una llamada como en producción (las de los sitios de pruebas no abren con este nombre). */
+const enProduccion = (e: E, metodo: string, ruta: string, cabeceras: object, cuerpo: object = {}) =>
+  e.m.crudo(`https://divoox.com${ruta}`, {
+    method: metodo,
+    headers: { 'content-type': 'application/json', ...otraIp(), ...cabeceras },
+    ...(['GET', 'HEAD'].includes(metodo) ? {} : { body: JSON.stringify(cuerpo) }),
+  });
+
+/**
+ * Todo lo que HOY se abre con una llave en producción, y qué hace con lo de una persona marcada. Si esta lista sale
+ * en rojo hay una puerta nueva: si entrega soporte, pasa por `apartarSoloPersonas`; si le escribe, la rechaza.
+ */
+const SE_ABREN: Record<string, string> = {
+  'GET /datos/gerente/tickets': 'la aparta',
+  'GET /datos/gerente/camila/hilos': 'la aparta',
+  'GET /datos/camila-fallos/casos-flex': 'la aparta',
+  'GET /datos/camila-fallos/reportes': 'la aparta',
+  'POST /datos/gerente/tickets/:id/responder': 'no le contesta (409)',
+  'POST /datos/gerente/camila/hilos/:persona/responder': 'no le contesta (409)',
+  'POST /datos/gerente/camila/casos/:id/cerrar': 'cierra sin escribirle: se permite',
+  'POST /datos/gerente/camila/correo': 'por ahí ENTRA su correo a Camila, que respeta la marca',
+  'POST /datos/reloj': 'la vuelta de cada minuto: la retoma y la segunda revisión la apartan',
+  'POST /datos/interno/mudanza': 'pasa las filas de una base a otra: devuelve cuentas de filas',
+  'POST /datos/respaldo': 'la copia de la base: devuelve cuántas tablas y filas',
+  'GET /datos/interno-stripe/avisos': 'Stripe, sin soporte',
+  'GET /datos/interno-stripe/plataforma': 'Stripe, sin soporte',
+  'POST /datos/interno-stripe/avisos/principal/eventos': 'Stripe, sin soporte',
+  'POST /datos/interno-stripe/avisos/conectadas': 'Stripe, sin soporte',
+  'POST /datos/interno-stripe/connect/alta': 'Stripe, sin soporte',
+};
+
 /** Las puertas que hoy entregan soporte con una llave. Una nueva pone esta lista en rojo: se mira y se suma. */
 const PUERTAS = [
   '/datos/camila-fallos/casos-flex',
@@ -184,11 +227,137 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: ninguna lectura automática entrega lo d
     expect([...entregan].sort()).toEqual(PUERTAS);
   }, 180_000);
 
+  it('lo que se abre con una llave en producción es una lista cerrada', async () => {
+    const e = await escenario(ABREN);
+    const rutas = new Set(
+      app.routes
+        .filter((r) => r.path.startsWith('/datos/') && !r.path.includes('*'))
+        .flatMap((r) =>
+          (r.method === 'ALL' ? ['GET', 'POST'] : [r.method]).map((x) => `${x} ${r.path}`),
+        ),
+    );
+    expect(rutas.size).toBeGreaterThan(1000);
+    const abren = new Set<string>();
+    for (const una of rutas) {
+      const [metodo, ruta] = una.split(' ') as [string, string];
+      const estado = async (cabeceras: object) =>
+        (await enProduccion(e, metodo, ruta.replace(/:\w+/g, 'x1'), cabeceras)).status;
+      const cerrada = await estado({});
+      for (const cabecera of CABECERAS) if ((await estado(cabecera)) !== cerrada) abren.add(una);
+    }
+    expect([...abren].sort()).toEqual(Object.keys(SE_ABREN).sort());
+  }, 180_000);
+
+  it('por ninguna puerta con llave se le contesta: 409, nada guardado ni enviado, y su caso sigue abierto', async () => {
+    const { e, marcada, libre } = await mundoConLlaves();
+    const DB = e.m.DB;
+    const cuantos = async (persona: string, ticket: string) => {
+      const a = await DB.prepare(
+        "SELECT COUNT(*) AS n FROM camila_mensajes WHERE persona_id = ? AND autor <> 'persona'",
+      )
+        .bind(persona)
+        .first<number>('n');
+      const b = await DB.prepare(
+        "SELECT COUNT(*) AS n FROM ticket_mensajes WHERE ticket_id LIKE ? || '%' AND autor <> 'persona'",
+      )
+        .bind(ticket)
+        .first<number>('n');
+      return Number(a) + Number(b);
+    };
+    const abiertos = () =>
+      DB.prepare(
+        "SELECT (SELECT COUNT(*) FROM camila_casos WHERE id = 'k-Zafiro' AND estado = 'abierto') + (SELECT COUNT(*) FROM tickets WHERE id LIKE 't-Zafiro%' AND estado = 'abierto') AS n",
+      ).first<number>('n');
+    const cuerpo = { texto: 'Hola, te escribe la puerta.', cerrar: true };
+    const responder = (ruta: string, llave: string) =>
+      enProduccion(
+        e,
+        'POST',
+        ruta,
+        { authorization: `Bearer ${llave}`, 'x-quien': 'gerencia', 'x-idioma': 'es' },
+        cuerpo,
+      );
+    const hilo = (id: string) =>
+      responder(`/datos/gerente/camila/hilos/${id}/responder`, ABREN.GERENCIA_CAMILA_SECRETO);
+    const ticket = (id: string) =>
+      responder(`/datos/gerente/tickets/${id}/responder`, ABREN.GERENTE_SECRETO);
+    const antes = e.correos.length;
+    // Su hilo, su ticket con cuenta y el que abrió sin ella, con su correo escrito de otra forma.
+    for (const r of [
+      await hilo(marcada.de),
+      await ticket('t-Zafiro'),
+      await ticket('t-Zafiro-2'),
+    ]) {
+      expect(r.status).toBe(409);
+      expect(await r.text()).toContain('pidió ser atendida por el equipo');
+    }
+    // Y por cualquier otra que se abra con una llave, con cada identificador suyo.
+    for (const una of Object.keys(SE_ABREN)) {
+      const [metodo, ruta] = una.split(' ') as [string, string];
+      if (metodo === 'GET' || /correo$|cerrar$|respaldo|mudanza/.test(ruta)) continue;
+      for (const id of ruta.includes(':') ? marcada.ids : [''])
+        for (const cabecera of CABECERAS) {
+          const r = await enProduccion(
+            e,
+            metodo,
+            ruta.replace(/:\w+/g, id),
+            { ...cabecera, 'x-quien': 'gerencia' },
+            cuerpo,
+          );
+          expect(await r.text(), una).not.toMatch(/Zafiro/i);
+        }
+    }
+    expect(await cuantos(marcada.de, 't-Zafiro')).toBe(0);
+    expect(await abiertos()).toBe(3);
+    expect(JSON.stringify(e.correos.slice(antes))).not.toMatch(/zafiro/i);
+    expect(e.whatsapps).toEqual([]);
+    // A la otra sí se le contesta: la prueba mide algo.
+    expect((await hilo(libre.de)).status).toBe(200);
+    expect((await ticket('t-Rubiela')).status).toBe(200);
+    expect(await cuantos(libre.de, 't-Rubiela')).toBe(2);
+    // Cerrar su caso sin escribirle sí se puede.
+    const cierre = await enProduccion(e, 'POST', '/datos/gerente/camila/casos/k-Zafiro/cerrar', {
+      authorization: `Bearer ${ABREN.GERENCIA_CAMILA_SECRETO}`,
+      'x-quien': 'gerencia',
+    });
+    expect(cierre.status).toBe(200);
+    expect(await cuantos(marcada.de, 't-Zafiro')).toBe(0);
+  });
+
+  it('una respuesta de la segunda revisión que ya estaba en la fila no sale si la persona pide personas', async () => {
+    const { e, marcada, libre } = await mundoConLlaves();
+    const DB = e.m.DB;
+    for (const [p, palabra] of [
+      [marcada, 'Zafiro'],
+      [libre, 'Rubiela'],
+    ] as const)
+      await DB.prepare(
+        "INSERT INTO revision_gerencia (respuesta, codigo, evidencia, caso, pregunta_id, ultimo, persona, cuenta, destino, datos) VALUES ('Hola', 'abc1234', 'apps/x.ts', ?1, ?2, ?2, ?3, ?4, ?5, 1)",
+      )
+        .bind(
+          `k-${palabra}`,
+          `cm-${palabra}`,
+          p.de,
+          p.u.id,
+          `${palabra.toLowerCase()}ejemplo@gmail.com`,
+        )
+        .run();
+    await despacharRevisiones({ ...e.m.extra, DB } as never, DB);
+    const { results } = await DB.prepare(
+      'SELECT caso, estado FROM revision_gerencia ORDER BY caso',
+    ).all();
+    expect(results).toEqual([
+      { caso: 'k-Rubiela', estado: 'enviado' },
+      { caso: 'k-Zafiro', estado: 'descartado' },
+    ]);
+  });
+
   it('las que escriben con llave no devuelven conversaciones: lista cerrada, con su motivo', () => {
     const EXENTAS: Record<string, string> = {
-      'rutas/gerente.ts /gerente/tickets/:id/responder': 'devuelve si salió, no lo que escribió',
+      'rutas/gerente.ts /gerente/tickets/:id/responder':
+        'devuelve si salió; a quien pidió personas, 409',
       'rutas/gerente.ts /gerente/camila/hilos/:persona/responder':
-        'devuelve si salió, no lo que escribió',
+        'devuelve si salió; a quien pidió personas, 409',
       'rutas/gerente.ts /gerente/camila/correo':
         'por ahí ENTRA el correo de la persona a Camila, que respeta la marca (atencionPersonas.test.ts)',
     };

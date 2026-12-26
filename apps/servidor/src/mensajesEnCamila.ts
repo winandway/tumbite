@@ -95,4 +95,17 @@ export const MENSAJES_EN_CAMILA: [string, string][] = [
   ['Escribe el mensaje o elige una plantilla.', 'Write the message or pick a template.'],
   // C-CANDIDATO-ESCRIBIRLE: el equipo le escribe a un candidato desde su ficha.
   ['Escribe el mensaje.', 'Write the message.'],
+  // C-CAMILA-SOPORTE-SIN-PERMISO: a quien pidió que no se usen sus datos con IA lo atiende el equipo.
+  [
+    'Esta persona pidió que no se usen sus datos con IA. Para que Camila le conteste otra vez, quita la marca.',
+    'This person asked us not to use their data with AI. To have Camila answer them again, remove the mark.',
+  ],
+  [
+    'Esta persona pidió que no se usen sus datos con IA: su respuesta no se puede mejorar con IA. Tu texto quedó igual.',
+    'This person asked us not to use their data with AI, so their reply can’t be improved with AI. Your text is unchanged.',
+  ],
+  [
+    'Esta persona pidió ser atendida por el equipo: desde aquí no se le contesta. Una persona del equipo le responde en el panel.',
+    'This person asked to be helped by the team, so they can’t be answered from here. Someone on the team replies to them in the dashboard.',
+  ],
 ];

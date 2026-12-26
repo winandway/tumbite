@@ -589,6 +589,37 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: la marca de «solo personas» respeta la
   });
 });
 
+describe('C-PERMISOS-FINOS: cerrar un caso de Camila respeta la ciudad', () => {
+  it('el equipo de otra ciudad no lo cierra (404) ni sabe si existe; el de la suya sí', async () => {
+    const m = mundo();
+    const total = await m.cuenta('admin', 'Soporte Total');
+    const { zona, otraZona } = await ciudadA(m, total.token);
+    const aqui = await empleado(m, total.token, ['total'], { alcance: { zonas: [zona] } });
+    const otra = await empleado(m, total.token, ['total'], { alcance: { zonas: [otraZona] } });
+    const persona = (await m.DB.prepare(
+      'SELECT id FROM camila_personas WHERE zona_id = ? AND mensajes > 0 LIMIT 1',
+    )
+      .bind(zona)
+      .first<string>('id'))!;
+    await m.DB.prepare(
+      "INSERT INTO camila_casos (id, persona_id, resumen) VALUES ('k-alcance', ?, 'Un caso')",
+    )
+      .bind(persona)
+      .run();
+    const caso = () =>
+      m.DB.prepare("SELECT estado, cerrado_por FROM camila_casos WHERE id = 'k-alcance'").first();
+    const cerrar = (token: string) =>
+      m.llamar('POST', '/datos/admin/camila/casos/k-alcance/cerrar', {}, token);
+    expect((await cerrar(otra.token)).estado).toBe(404);
+    expect(await caso()).toEqual({ estado: 'abierto', cerrado_por: null });
+    expect((await cerrar(aqui.token)).estado).toBe(200);
+    expect(await caso()).toEqual({ estado: 'cerrado', cerrado_por: aqui.id });
+    // Cerrado: el de su ciudad lee que ya lo estaba; el de otra, lo mismo que antes.
+    expect((await cerrar(aqui.token)).estado).toBe(404);
+    expect((await cerrar(otra.token)).estado).toBe(404);
+  });
+});
+
 describe('C-PERMISOS-FINOS: el buscador de arriba', () => {
   it('cada grupo exige su permiso de lectura (no basta monitoreo.buscar)', async () => {
     const m = mundo();
