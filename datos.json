@@ -1,7 +1,7 @@
 {
-  "actualizado": "2026-12-26T18:59:37Z",
+  "actualizado": "2026-12-26T20:42:34Z",
   "version": "3e6bf90",
-  "ahora": "Plan de Camila en seis etapas: el auditor, los asuntos y las señales están en obra; los audios están construidos y apagados. Trenes hasta el treinta y cuatro en vivo. Divoox 0.1.109 se prepara para la tienda. En verificación, el registro de intentos de conexión.",
+  "ahora": "Plan de Camila en seis etapas: el auditor, los asuntos y las señales están en obra; los audios están construidos y apagados. Trenes hasta el treinta y cuatro en vivo. Divoox 0.1.112 está en revisión de Google Play. El registro de intentos de conexión ya está en main. En obra: la carrera de prueba por conductor y el arreglo de cuentas trabadas.",
   "proximo": "Visto bueno del revisor al mapa del pasajero, entregarlo al tren y compilar Divoox para Android. Poner el mapa de Google en iPhone apenas esté la llave. Mapa en el enlace compartido del viaje y guía de Docs cuando salga el papel del módulo de la web. Leer los cortes de ubicación por marca de teléfono con la versión nueva.",
   "esperando": [
     {
@@ -738,6 +738,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Divoox 0.1.112 enviada a Google Play",
+      "texto": "La app del pasajero va a revisión de Google (todos los países): iniciar el viaje ya no pide dictar un código en la mayoría de los viajes, la app pregunta al pasajero si el conductor inicia lejos del punto de recogida, las distancias salen en millas en Estados Unidos y el recibo mejora. La ficha en español viaja en el mismo envío sin la captura que mostraba el código. Todavía no está publicada: espera la aprobación de Google."
+    },
     {
       "fecha": "2026-12-26",
       "titulo": "En vivo: Camila atiende a todos, corregir nombre en la ficha y ciudades que no se pisan",
