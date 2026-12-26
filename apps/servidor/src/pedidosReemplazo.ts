@@ -179,6 +179,72 @@ export async function cumplirPorAprobacion(
   return cumplirPedidos(db, conductorId, aprobado);
 }
 
+/**
+ * C-PEDIDO-LO-RESUELVE-EL-EQUIPO: una PERSONA mira la foto que ya está y la da por buena. Cierra el
+ * pedido abierto de esa clave y levanta su pausa. Devuelve si había pedido. Nunca para el robot.
+ */
+export async function aprobarLoPedido(
+  db: D1Database,
+  conductorId: string,
+  clave: string,
+  por: string,
+): Promise<boolean> {
+  if (pideSinMirar(por)) return false;
+  const r = await db
+    .prepare(
+      'SELECT id, bloqueo_id FROM pedidos_reemplazo WHERE conductor_id = ? AND clave = ? AND resuelto_en IS NULL',
+    )
+    .bind(conductorId, clave)
+    .first<{ id: string; bloqueo_id: string | null }>();
+  if (!r) return false;
+  await db.batch([
+    db
+      .prepare(
+        "UPDATE pedidos_reemplazo SET resuelto_en = datetime('now') WHERE id = ? AND resuelto_en IS NULL",
+      )
+      .bind(r.id),
+    ...(r.bloqueo_id
+      ? [
+          db
+            .prepare(
+              "UPDATE conductor_bloqueos SET levantado_en = datetime('now'), levantado_por = ? WHERE id = ? AND levantado_en IS NULL",
+            )
+            .bind(por, r.bloqueo_id),
+        ]
+      : []),
+  ]);
+  return true;
+}
+
+/**
+ * C-PEDIDO-LO-RESUELVE-EL-EQUIPO: una persona quita la pausa de un pedido y lo deja abierto (el
+ * conductor todavía tiene que mandarlo, pero vuelve a trabajar). El pedido no vuelve a pausar solo:
+ * conserva su `bloqueo_id`, y el reloj solo pausa los que nunca tuvieron uno. Devuelve si había pausa.
+ */
+export async function quitarPausaDelPedido(
+  db: D1Database,
+  conductorId: string,
+  clave: string,
+  por: string,
+): Promise<boolean> {
+  const r = await db
+    .prepare(
+      `SELECT b.id FROM pedidos_reemplazo p
+         JOIN conductor_bloqueos b ON b.id = p.bloqueo_id AND b.levantado_en IS NULL
+        WHERE p.conductor_id = ? AND p.clave = ? AND p.resuelto_en IS NULL`,
+    )
+    .bind(conductorId, clave)
+    .first<{ id: string }>();
+  if (!r) return false;
+  await db
+    .prepare(
+      "UPDATE conductor_bloqueos SET levantado_en = datetime('now'), levantado_por = ? WHERE id = ? AND levantado_en IS NULL",
+    )
+    .bind(por, r.id)
+    .run();
+  return true;
+}
+
 /** Las escrituras que cierran un pedido y levantan su pausa, si la tenía. */
 function cierre(db: D1Database, r: { id: string; bloqueo_id: string | null }) {
   return [

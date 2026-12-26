@@ -3602,6 +3602,8 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Cuenta qué pasó.', 'Tell us what happened.'],
   // C-PLACA-CRUZADA (5 dic 2026)
   ['Ese documento no existe.', 'That document does not exist.'],
+  ['Ese documento ya no está pedido de nuevo.', 'That document is no longer requested again.'],
+  ['Ese documento no tiene una pausa puesta.', 'That document has no pause on it.'],
   ['No encontramos el archivo.', 'We could not find that file.'],
   [
     'La placa solo se lee en la foto de la placa o en el registro.',

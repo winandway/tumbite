@@ -1,6 +1,6 @@
 import { encenderPuenteAdmin } from './puenteAdmin';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   anclaDoc,
@@ -171,6 +171,52 @@ describe('C-KYC-SIN-BOTON: lo que le toca al equipo siempre trae Aprobar y Pedir
     // La licencia sin lectura automática ya no es «A mano» sin botón: dice qué hacer y tiene botón.
     expect(screen.getByTestId('doc-licencia')).toHaveTextContent('decide mirando la foto');
     expect(screen.getByTestId('doc-licencia')).toHaveTextContent('No lo frena');
+  });
+
+  // C-PEDIDO-LO-RESUELVE-EL-EQUIPO (25 dic 2026): lo pedido de nuevo nunca queda sin salida.
+  it('lo pedido de nuevo trae «Aprobar esta foto» y, si está en pausa, «Quitar la pausa» con motivo', async () => {
+    const pedida = (bloquea: boolean): FichaKyc => ({
+      ...FICHA,
+      documentos: [
+        doc({
+          clave: 'foto_interior',
+          estado: 'pedido',
+          fotos: [{ url: '/f/9' }],
+          motivo: 'No se ve bien',
+          frena: bloquea,
+          accion: { tipo: 'vehiculo_doc', vehiculoId: 'v1', docId: 'd9' },
+          pedido: { venceEn: '2026-12-25 00:00:00', bloquea },
+        }),
+      ],
+    });
+    // Sin pausa: se puede aprobar la foto, pero no hay pausa que quitar.
+    servidor(() => pedida(false));
+    const r = render(<FichaKycSimple id={ID} idioma="es" />);
+    expect(await screen.findByTestId('aprobar-pedida-foto_interior')).toBeEnabled();
+    expect(screen.queryByTestId('quitar-pausa-foto_interior')).toBeNull();
+    r.unmount();
+    // En pausa: los dos botones.
+    const llamadas = servidor(() => pedida(true));
+    vi.stubGlobal('confirm', () => true);
+    render(<FichaKycSimple id={ID} idioma="es" />);
+    fireEvent.click(await screen.findByTestId('quitar-pausa-foto_interior'));
+    fireEvent.click(screen.getByTestId('quitar-pausa-enviar-foto_interior'));
+    expect(llamadas.some((l) => l.url.endsWith('/kyc/pedido/quitar-pausa'))).toBe(false);
+    fireEvent.change(screen.getByTestId('quitar-pausa-motivo-foto_interior'), {
+      target: { value: 'El camión hace falta hoy' },
+    });
+    fireEvent.click(screen.getByTestId('quitar-pausa-enviar-foto_interior'));
+    await waitFor(() =>
+      expect(
+        llamadas.find((l) => l.url.endsWith(`/conductores/${ID}/kyc/pedido/quitar-pausa`))?.cuerpo,
+      ).toEqual({ clave: 'foto_interior', motivo: 'El camión hace falta hoy' }),
+    );
+    fireEvent.click(await screen.findByTestId('aprobar-pedida-foto_interior'));
+    await waitFor(() =>
+      expect(
+        llamadas.find((l) => l.url.endsWith(`/conductores/${ID}/kyc/pedido/aprobar`))?.cuerpo,
+      ).toEqual({ clave: 'foto_interior' }),
+    );
   });
 
   // C-LICENCIA-CON-SU-NOMBRE (1 dic 2026): la tarjeta de la licencia de moto se llama «Licencia de moto».

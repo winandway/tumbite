@@ -13,8 +13,10 @@ import { llegaSoloARevision } from './verificacionConductor';
 import {
   abrirPedido,
   diasReemplazo,
+  aprobarLoPedido,
   guardarDiasReemplazo,
   pideSinMirar,
+  quitarPausaDelPedido,
 } from '../pedidosReemplazo';
 import { enviarUno } from '../whatsappFalta';
 import { personaDe } from './whatsappFalta';
@@ -250,6 +252,98 @@ export async function pedirDeNuevo(
     console.error('kyc: WhatsApp de pedir de nuevo', String(err));
   }
   return { venceEn: pedido.venceEn, dias: pedido.dias, bloqueado: pedido.bloqueado, whatsapp };
+}
+
+const CLAVE_PEDIDO = z.enum([
+  'cedula',
+  'cara',
+  'licencia',
+  'seguro',
+  'vehiculo',
+  'foto_frente',
+  'foto_placa',
+  'foto_interior',
+  'foto_equipo_frio',
+  'permiso_sanitario',
+  'registro',
+]);
+
+/**
+ * C-PEDIDO-LO-RESUELVE-EL-EQUIPO (25 dic 2026, EMERGENCIA, Richard por Gerencia) — todos los países.
+ * El equipo (y el Gerente en su ciudad, por el puente) resuelve un «Pedido de nuevo» sin esperar al
+ * conductor: «Aprobar esta foto» (la que ya está sirve: cierra el pedido y levanta la pausa) y
+ * «Quitar la pausa» con su motivo (el pedido sigue abierto; el conductor vuelve a trabajar). Cada una
+ * queda en la auditoría con quién la hizo.
+ */
+activacion.post('/admin/conductores/:id/kyc/pedido/aprobar', async (c) => {
+  const admin = exigir(c, 'admin');
+  const d = await leerCuerpo(c, z.object({ clave: CLAVE_PEDIDO }).strict());
+  const db = base(c);
+  const id = c.req.param('id');
+  await esConductor(db, id);
+  if (!(await aprobarLoPedido(db, id, d.clave, admin.id)))
+    throw new ErrorDatos('Ese documento ya no está pedido de nuevo.', undefined, 409);
+  await anotarPedido(db, admin.id, id, 'kyc.pedido_aprobado', { clave: d.clave });
+  await notificar(c.env, db, { id, app: 'repartidor' }, (i) =>
+    i === 'en'
+      ? {
+          titulo: 'All good with what we asked for',
+          cuerpo: 'Our team reviewed it and you do not need to send it again.',
+          datos: { tipo: 'papeles', documento: d.clave },
+        }
+      : {
+          titulo: 'Ya está bien lo que te pedimos',
+          cuerpo: 'El equipo lo revisó y no hace falta que lo mandes de nuevo.',
+          datos: { tipo: 'papeles', documento: d.clave },
+        },
+  ).catch((e: unknown) => console.error('pedido aprobado: aviso', String(e)));
+  return c.json({ ok: true });
+});
+
+activacion.post('/admin/conductores/:id/kyc/pedido/quitar-pausa', async (c) => {
+  const admin = exigir(c, 'admin');
+  const d = await leerCuerpo(
+    c,
+    z.object({ clave: CLAVE_PEDIDO, motivo: z.string().trim().min(3).max(200) }).strict(),
+  );
+  const db = base(c);
+  const id = c.req.param('id');
+  await esConductor(db, id);
+  if (!(await quitarPausaDelPedido(db, id, d.clave, admin.id)))
+    throw new ErrorDatos('Ese documento no tiene una pausa puesta.', undefined, 409);
+  await anotarPedido(db, admin.id, id, 'kyc.pedido_sin_pausa', {
+    clave: d.clave,
+    motivo: d.motivo,
+  });
+  await notificar(c.env, db, { id, app: 'repartidor' }, (i) =>
+    i === 'en'
+      ? {
+          titulo: 'You can work again',
+          cuerpo: 'We lifted the pause. Please still send what we asked for when you can.',
+          datos: { tipo: 'papeles', documento: d.clave },
+        }
+      : {
+          titulo: 'Ya puedes volver a trabajar',
+          cuerpo: 'Te quitamos la pausa. Igual manda lo que te pedimos cuando puedas.',
+          datos: { tipo: 'papeles', documento: d.clave },
+        },
+  ).catch((e: unknown) => console.error('pedido sin pausa: aviso', String(e)));
+  return c.json({ ok: true });
+});
+
+function anotarPedido(
+  db: D1Database,
+  actorId: string,
+  id: string,
+  accion: string,
+  despues: Record<string, string>,
+) {
+  return db
+    .prepare(
+      'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+    )
+    .bind(actorId, accion, `conductor:${id}`, '{}', JSON.stringify(despues))
+    .run();
 }
 
 /** Los textos del pedido: el aviso de la app y la frase de WhatsApp (va en «te falta: …»). */
