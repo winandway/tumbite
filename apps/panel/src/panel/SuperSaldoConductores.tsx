@@ -424,7 +424,11 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
             <p className="pista">{t.sinCoincidencia(buscar.trim())}</p>
           ) : (
             <div className="tabla-ancha">
-              <table className="tabla" aria-label={t.conductores} data-testid="saldo-tabla">
+              <table
+                className="tabla saldo-tabla"
+                aria-label={t.conductores}
+                data-testid="saldo-tabla"
+              >
                 <thead>
                   <tr>
                     <th>{t.nombre}</th>
@@ -466,10 +470,10 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
                       <td>
                         {c.carreras7d} / {c.carreras}
                       </td>
-                      <td>
+                      <td className="saldo-acciones">
                         <button
                           type="button"
-                          className="boton secundario"
+                          className="boton secundario chico"
                           onClick={() => {
                             setOk('');
                             setCargarA(c);
@@ -480,7 +484,7 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
                         </button>{' '}
                         <button
                           type="button"
-                          className="boton secundario"
+                          className="boton secundario chico"
                           onClick={() => {
                             setOk('');
                             setCuentaDe({ id: c.id, nombre: c.nombre, pagar: false });
@@ -499,6 +503,14 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
           <QuienDebeFiado
             idioma={idioma}
             vuelta={vuelta}
+            ciudad={
+              ciudad
+                ? {
+                    zonaId: ciudad.zonaId,
+                    nombre: datos.zonas.find((z) => z.id === ciudad.zonaId)?.nombre ?? '',
+                  }
+                : null
+            }
             alElegir={(d, pagar) => {
               setOk('');
               setCuentaDe({ id: d.id, nombre: d.nombre, pagar });

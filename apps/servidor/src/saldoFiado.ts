@@ -239,7 +239,7 @@ export async function anularFiado(
     db
       .prepare(
         `UPDATE fiados_conductor SET anulado_en = datetime('now'), anulado_por = ?2, anulado_motivo = ?3
-          WHERE id = ?1 AND anulado_en IS NULL AND ${sqlDeudaFiado('conductor_id', 'moneda')} >= monto`,
+          WHERE id = ?1 AND anulado_en IS NULL AND ${sqlDeudaFiado('fiados_conductor.conductor_id', 'fiados_conductor.moneda')} >= monto`,
       )
       .bind(f.id, p.autorId, motivo),
     sentenciaRecibo(db, {

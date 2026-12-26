@@ -1,3 +1,4 @@
+2026-12-26 · desarrollador · construí C-FIADO-RECIBO (caso C-6): recibo de cada carga, «Abono», «Fiado», deuda con pagos y anulaciones, servidor y panel · ok, 28 y 8 pruebas, siete reglas vistas en rojo, prueba en navegador con el servidor local en español e inglés y doce capturas de la ayuda interna subidas a pruebas; falta revisor, firma de Gerencia y papel de web
 2026-12-25 · revisor-calidad · revisé C-CARGA-A-LA-VISTA (caso C-6) · ok, APROBADO con observaciones; falta verify en la nube · 51563865ea9
 2026-12-25 · jefe-operaciones · contesté como dueño de superadmin-pantallas el cambio de «Saldo de conductores» (C-6): no puede esperar, con condiciones · ok · sin commit
 2026-12-25 · tesorero · contesté el papel de billetera (recibo y fiado, C-6): puede esperar a la 1.0 · ok · sin commit

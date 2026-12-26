@@ -11350,6 +11350,21 @@ a.boton:active,
 .tabla td.peligro {
   color: #c20a1a;
 }
+/* Con la columna de lo que debe y los dos botones, la tabla tiene que caber en la pantalla del
+   equipo sin desplazarse: los títulos largos bajan a dos renglones. */
+.super .tabla.saldo-tabla th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+/* Los dos botones de la fila van compactos y juntos, pegados a la derecha. */
+.super .tabla td.saldo-acciones {
+  width: 1%;
+  text-align: right;
+}
+.super .tabla td.saldo-acciones .boton {
+  margin: 2px 0 2px 4px;
+  white-space: nowrap;
+}
 .aviso-fiado {
   padding: 10px 12px;
   border: 1px solid #e3b341;

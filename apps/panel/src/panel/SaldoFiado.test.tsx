@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SuperSaldoConductores } from './SuperSaldoConductores';
 import { ReciboSaldoPublico } from '../sitio/ReciboSaldoPublico';
@@ -58,7 +58,7 @@ function servidor(pedidos: Pedido[], opciones: { debe?: number } = {}) {
         : undefined;
     pedidos.push({ metodo, ruta, cuerpo });
     const json = (datos: unknown, status = 200) => new Response(JSON.stringify(datos), { status });
-    if (ruta.endsWith('/conductores-ciudad/fiados'))
+    if (ruta.replace(/\?.*$/, '').endsWith('/conductores-ciudad/fiados'))
       return json({
         deudores: [
           {
@@ -150,6 +150,19 @@ describe('C-FIADO-RECIBO en «Saldo de conductores»', () => {
       within(tarjetas).getByRole('button', { name: 'Registrar pago de Carlos MENDOZA' }),
     ).toBeTruthy();
     expect(within(tarjetas).getByTestId('caso-ciudad').textContent).toBe('Ciudad Ejemplo');
+  });
+
+  it('«Quién debe fiado» empieza por la ciudad elegida arriba y un botón la abre a todas', async () => {
+    servidor(pedidos);
+    render(<SuperSaldoConductores idioma="es" />);
+    await screen.findByTestId('fiado-deudores');
+    const listas = () =>
+      pedidos.filter((p) => p.ruta.includes('/conductores-ciudad/fiados')).map((p) => p.ruta);
+    expect(listas().at(-1)).toMatch(/\/fiados\?zona=Z1$/);
+    expect(screen.getByText('Quién debe fiado en Ciudad Ejemplo')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('fiado-todas'));
+    await waitFor(() => expect(listas().at(-1)).toMatch(/\/fiados$/));
+    expect(screen.getByTestId('fiado-todas').textContent).toBe('Ver solo Ciudad Ejemplo');
   });
 
   it('el buscador encuentra por celular y por placa', async () => {

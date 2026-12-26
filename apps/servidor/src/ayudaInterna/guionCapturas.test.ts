@@ -133,10 +133,6 @@ const SIN_GUION_ANTERIORES: readonly string[] = [
   'regalos-divoox-super-cupon-es.webp',
   'regalos-divoox-super-revision-en.webp',
   'regalos-divoox-super-revision-es.webp',
-  'saldo-conductores-super-saldo-carga-en.webp',
-  'saldo-conductores-super-saldo-carga-es.webp',
-  'saldo-conductores-super-saldo-en.webp',
-  'saldo-conductores-super-saldo-es.webp',
   'tasa-bolivar-super-pantalla-en.webp',
   'tasa-bolivar-super-pantalla-es.webp',
 ];

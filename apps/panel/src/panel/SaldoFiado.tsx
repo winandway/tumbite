@@ -35,6 +35,9 @@ const T = {
     saludo: (n: string, num: string, mo: string, m: string, url: string) =>
       `Hola ${n}, este es tu recibo de Divoox ${num}: ${mo}, ${m}. ${url}`,
     quienDebe: 'Quién debe fiado',
+    quienDebeEn: (c: string) => `Quién debe fiado en ${c}`,
+    verTodas: 'Ver todas las ciudades',
+    verSolo: (c: string) => `Ver solo ${c}`,
     nadieDebe: 'Nadie debe fiado.',
     debe: 'Debe',
     desde: 'Debe desde',
@@ -46,6 +49,11 @@ const T = {
     pago: 'Monto del pago',
     captura: 'Captura del pago (obligatoria)',
     capturaLista: 'Captura lista.',
+    capturaFalta: 'Sin la captura el pago no se anota.',
+    tomarFoto: 'Tomar foto',
+    subirCaptura: 'Subir captura',
+    cambiarCaptura: 'Cambiar captura',
+    subiendo: 'Subiendo…',
     faltaCaptura: 'Sube la captura del pago. Sin captura no se anota.',
     referencia: 'Referencia del pago (opcional)',
     guardarPago: (m: string, n: string) => `Registrar pago de ${m} de ${n}`,
@@ -91,6 +99,9 @@ const T = {
     saludo: (n: string, num: string, mo: string, m: string, url: string) =>
       `Hi ${n}, here is your Divoox receipt ${num}: ${mo}, ${m}. ${url}`,
     quienDebe: 'Who owes credit',
+    quienDebeEn: (c: string) => `Who owes credit in ${c}`,
+    verTodas: 'See all cities',
+    verSolo: (c: string) => `See only ${c}`,
     nadieDebe: 'Nobody owes credit.',
     debe: 'Owes',
     desde: 'Owes since',
@@ -102,6 +113,11 @@ const T = {
     pago: 'Payment amount',
     captura: 'Payment screenshot (required)',
     capturaLista: 'Screenshot ready.',
+    capturaFalta: 'Without the screenshot the payment is not recorded.',
+    tomarFoto: 'Take photo',
+    subirCaptura: 'Upload screenshot',
+    cambiarCaptura: 'Change screenshot',
+    subiendo: 'Uploading…',
     faltaCaptura: 'Upload the payment screenshot. Without it nothing is recorded.',
     referencia: 'Payment reference (optional)',
     guardarPago: (m: string, n: string) => `Record ${m} payment from ${n}`,
@@ -290,9 +306,12 @@ type Deudor = {
 export function QuienDebeFiado({
   idioma,
   vuelta,
+  ciudad,
   alElegir,
 }: {
   idioma: Idioma;
+  /** La ciudad elegida arriba: la lista empieza por ella, y un botón la abre a todas. */
+  ciudad?: { zonaId: string; nombre: string } | null;
   /** Cambia cuando hubo una carga o un pago: se vuelve a leer. */
   vuelta: number;
   alElegir: (c: { id: string; nombre: string }, pagar: boolean) => void;
@@ -300,20 +319,37 @@ export function QuienDebeFiado({
   const t = enIdioma(T, idioma);
   const [lista, setLista] = useState<Deudor[] | null>(null);
   const [error, setError] = useState('');
+  const [todas, setTodas] = useState(false);
+  const zona = todas ? '' : (ciudad?.zonaId ?? '');
   useEffect(() => {
     let vivo = true;
-    pedir<{ deudores: Deudor[] }>('GET', '/datos/admin/conductores-ciudad/fiados')
+    pedir<{ deudores: Deudor[] }>(
+      'GET',
+      `/datos/admin/conductores-ciudad/fiados${zona ? `?zona=${encodeURIComponent(zona)}` : ''}`,
+    )
       // Un servidor que todavía no trae la lista se toma como «nadie debe».
       .then((d) => vivo && setLista(Array.isArray(d.deudores) ? d.deudores : []))
       .catch((x: unknown) => vivo && setError(mensaje(x)));
     return () => {
       vivo = false;
     };
-  }, [vuelta]);
+  }, [vuelta, zona]);
   const { visibles, selector } = useFiltroCiudad(lista ?? [], idioma === 'en' ? 'en' : 'es');
   return (
     <section className="quien-debe-fiado" data-testid="quien-debe-fiado">
-      <h3>{t.quienDebe}</h3>
+      <h3>{zona && ciudad ? t.quienDebeEn(ciudad.nombre) : t.quienDebe}</h3>
+      {ciudad ? (
+        <p>
+          <button
+            type="button"
+            className="enlace"
+            data-testid="fiado-todas"
+            onClick={() => setTodas((v) => !v)}
+          >
+            {todas ? t.verSolo(ciudad.nombre) : t.verTodas}
+          </button>
+        </p>
+      ) : null}
       {error ? (
         <p className="error-general" role="alert">
           {error}
@@ -614,24 +650,46 @@ export function CuentaFiado({
               onChange={(e) => setPago((p) => ({ ...p, monto: e.target.value }))}
             />
           </label>
-          <label className="campo">
-            {t.captura}
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              data-testid="fiado-captura"
-              disabled={subiendo}
-              onChange={(e) => {
-                void subir(e.target.files?.[0]);
-                e.target.value = '';
-              }}
-            />
-          </label>
-          {pago.captura ? (
-            <p className="texto-exito" data-testid="fiado-captura-lista">
-              {t.capturaLista}
-            </p>
-          ) : null}
+          <div className="campo">
+            <span>{t.captura}</span>
+            <div className="fila-botones">
+              <label className="boton secundario">
+                {t.tomarFoto}
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  hidden
+                  disabled={subiendo}
+                  onChange={(e) => {
+                    void subir(e.target.files?.[0]);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+              <label className="boton secundario">
+                {subiendo ? t.subiendo : pago.captura ? t.cambiarCaptura : t.subirCaptura}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  hidden
+                  data-testid="fiado-captura"
+                  disabled={subiendo}
+                  onChange={(e) => {
+                    void subir(e.target.files?.[0]);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            </div>
+            {pago.captura ? (
+              <small className="texto-exito" data-testid="fiado-captura-lista">
+                {t.capturaLista}
+              </small>
+            ) : (
+              <small className="pista">{t.capturaFalta}</small>
+            )}
+          </div>
           <label className="campo">
             {t.referencia}
             <input

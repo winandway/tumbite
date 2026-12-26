@@ -7,11 +7,23 @@ import { nuevoId, nuevoToken } from './cripto';
  * La deuda del fiado NO vive en el libro ni en ganancias: es lo fiado sin anular menos lo pagado sin
  * anular, por persona y por moneda. Nunca se convierte de una moneda a otra y nunca se cobra sola.
  */
-export const sqlDeudaFiado = (quien: string, moneda: string) =>
-  `((SELECT COALESCE(SUM(f.monto), 0) FROM fiados_conductor f
-      WHERE f.conductor_id = ${quien} AND f.moneda = ${moneda} AND f.anulado_en IS NULL)
-  - (SELECT COALESCE(SUM(g.monto), 0) FROM pagos_fiado g
-      WHERE g.conductor_id = ${quien} AND g.moneda = ${moneda} AND g.anulado_en IS NULL))`;
+/**
+ * `quien` y `moneda` son un parámetro (`?2`) o una columna SIEMPRE con su tabla o su alias delante
+ * (`u.id`, `fiados_conductor.moneda`). Una columna a secas, o un alias `deuda_f` o `deuda_p`, la
+ * tomaría la consulta de adentro y la deuda saldría como la suma de todas las personas (pasó el
+ * 26 dic 2026 en «Quién debe fiado» y al anular un fiado).
+ */
+export const sqlDeudaFiado = (quien: string, moneda: string) => {
+  for (const v of [quien, moneda])
+    if (!/^(\?\d+|(?!deuda_[fp]\.)[a-z_]+\.[a-z_]+)$/.test(v))
+      throw new Error(
+        `sqlDeudaFiado: «${v}» tiene que ser un parámetro o una columna con su tabla`,
+      );
+  return `((SELECT COALESCE(SUM(deuda_f.monto), 0) FROM fiados_conductor deuda_f
+      WHERE deuda_f.conductor_id = ${quien} AND deuda_f.moneda = ${moneda} AND deuda_f.anulado_en IS NULL)
+  - (SELECT COALESCE(SUM(deuda_p.monto), 0) FROM pagos_fiado deuda_p
+      WHERE deuda_p.conductor_id = ${quien} AND deuda_p.moneda = ${moneda} AND deuda_p.anulado_en IS NULL))`;
+};
 
 export async function deudaFiado(db: D1Database, conductorId: string, moneda: string) {
   const f = await db

@@ -295,6 +295,42 @@ describe('C-FIADO-RECIBO: pagar el fiado', () => {
     expect(lista.datos.deudores).toEqual([]);
   });
 
+  it('con dos personas que deben, cada tarjeta dice lo de ESA persona, no la suma de todas', async () => {
+    const { e, admin, a, conductor, cargar } = await conDeuda(2_500);
+    const b = await conductor('Otra Deuda');
+    expect((await cargar(b.id, { monto: 800, clase: 'fiado' })).estado).toBe(200);
+    const lista = await e.m.llamar(
+      'GET',
+      '/datos/admin/conductores-ciudad/fiados',
+      undefined,
+      admin,
+    );
+    const deudores = lista.datos.deudores as { id: string; debe: number }[];
+    expect(deudores.map((d) => [d.id, d.debe])).toEqual([
+      [a.id, 2_500],
+      [b.id, 800],
+    ]);
+  });
+
+  it('lo que debe OTRA persona no deja anular un fiado que ya se pagó en parte', async () => {
+    const { e, admin, a, conductor, cargar, pagar, fiado, captura } = await conDeuda(2_000);
+    const b = await conductor('Otra Deuda');
+    expect((await cargar(b.id, { monto: 3_000, clase: 'fiado' })).estado).toBe(200);
+    expect((await pagar(a.id, { monto: 500, captura, clave: 'pago-parcial' })).estado).toBe(201);
+    const elFiado = (await fiado(a.id)).movimientos.find((m: { que: string }) => m.que === 'fiado');
+    // Debe 15 y el fiado es de 20: anularlo dejaría la deuda bajo cero. La deuda de la otra
+    // persona (30) no cuenta.
+    expect((await fiado(a.id)).debe).toBe(1_500);
+    const r = await e.m.llamar(
+      'POST',
+      `/datos/admin/conductores-ciudad/fiados/${elFiado.id}/anular`,
+      { motivo: 'Se anotó por error' },
+      admin,
+    );
+    expect(r.estado).toBeGreaterThanOrEqual(400);
+    expect((await fiado(a.id)).debe).toBe(1_500);
+  });
+
   it('un pago mayor que la deuda se rechaza diciendo cuánto debe', async () => {
     const { a, pagar, fiado, captura } = await conDeuda();
     const r = await pagar(a.id, { monto: 2_500, captura, clave: 'pago-de-mas' });
