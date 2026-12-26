@@ -7,7 +7,8 @@ import {
 import { TOPES_CUPON_GERENTE } from './cuponesComidaGerente';
 import { type Mundo, mundo } from './pruebas/agentesMundo';
 import { FOTO_PRUEBA } from './pruebas/ayuda';
-import { EL_VIGIA } from './pruebas/comidaVe';
+import { EL_VIGIA, restauranteVe } from './pruebas/comidaVe';
+import { CASA, CUENTA_RESTAURANTE } from './pruebas/pagoComidaVe';
 
 /**
  * C-CUPON-COMIDA-GERENTE (26 dic 2026, Richard: «dejarlo abierto para que el mismo gerente agregue los
@@ -280,5 +281,71 @@ describe('C-CUPON-COMIDA-GERENTE', () => {
     expect(anulado.estado).toBe(200);
     expect(anulado.datos.anulados).toBe(5);
     expect((await m.como(a.cookie, 'GET', 'food-coupons')).datos.uso.sinUsar).toBe(0);
+  });
+
+  it('de punta a punta: el cliente pide con el cupón del Gerente, la comida sale pagada y solo paga la carrera', async () => {
+    const { m, a } = await escenario();
+    await m.admin('PUT', 'tasas-referencia/VE', { tasa: 250 });
+    const r = await restauranteVe(m.e);
+    expect(
+      (
+        await m.e.m.llamar(
+          'POST',
+          '/datos/restaurante/cuenta-cobro',
+          CUENTA_RESTAURANTE,
+          r.dueno.token,
+        )
+      ).estado,
+    ).toBe(201);
+    await encender(m, a.id, PERMISO_COMERCIOS);
+    await encender(m, a.id, PERMISO_CUPONES_COMIDA);
+    const cap = await captura(m, a.cookie);
+    // El combo vale lo mismo que el plato: 4,50.
+    const l = await m.como(
+      a.cookie,
+      'POST',
+      'food-coupons',
+      lote(r.rid, cap.captura, { combo: 'Arepa reina pepiada', valor: 450, cantidad: 2 }),
+    );
+    expect(l.estado, JSON.stringify(l.datos)).toBe(201);
+    const codigo = l.datos.codigos[0] as string;
+    const pedir = (cupon: string) =>
+      m.e.m.llamar(
+        'POST',
+        '/datos/pedidos',
+        {
+          restauranteId: r.rid,
+          lineas: [{ platoId: r.platoId, cantidad: 1 }],
+          propinaCentavos: 0,
+          direccion: 'Calle de ejemplo 1',
+          ...CASA,
+          metodoPago: 'efectivo',
+          cupon,
+        },
+        m.e.cliente.token,
+      );
+    const p = await pedir(codigo);
+    expect(p.estado, JSON.stringify(p.datos)).toBe(201);
+    const d = p.datos.desglose;
+    // El cupón descuenta justo la comida: el cliente paga la carrera y los cargos del servicio.
+    expect(d.envio).toBeGreaterThan(0);
+    expect(d.descuento).toBe(450);
+    expect(d.pagoRestaurante).toBe(450);
+    expect(d.totalCliente).toBe(
+      d.envio + d.servicio + d.cargoPedidoPequeno + d.impuesto + d.propina,
+    );
+    const pago = await m.DB.prepare(
+      'SELECT estado, monto, confirmado_por FROM pagos_comida WHERE pedido_id = ?',
+    )
+      .bind(p.datos.pedidoId)
+      .first();
+    expect(pago).toEqual({ estado: 'confirmado', monto: 0, confirmado_por: 'divoox:cupon-comida' });
+    // El mismo código no sirve dos veces, y el Gerente lo ve ya en un pedido.
+    const otra = await pedir(codigo);
+    expect(otra.estado).toBeGreaterThanOrEqual(400);
+    const lista = await m.como(a.cookie, 'GET', 'food-coupons');
+    const suyo = lista.datos.cupones.find((c: { codigo: string }) => c.codigo === codigo);
+    expect(suyo).toMatchObject({ estado: 'apartado', combo: 'Arepa reina pepiada' });
+    expect(lista.datos.uso).toEqual({ hoy: 2, sinUsar: 1 });
   });
 });

@@ -28,7 +28,8 @@ type Cupon = {
   restaurante: string;
   valor: number;
   moneda: string;
-  estado: 'libre' | 'usado' | 'anulado';
+  /** «apartado»: ya está en un pedido que todavía no se entregó. */
+  estado: 'libre' | 'apartado' | 'usado' | 'anulado';
   venceEn: string | null;
   combo: string;
 };
@@ -95,6 +96,7 @@ const T = {
     copiar: 'Copiar',
     copiado: 'Copiado',
     usado: 'Usado',
+    apartado: 'En un pedido',
     anulado: 'Anulado',
     codigo: 'Código',
   },
@@ -147,6 +149,7 @@ const T = {
     copiar: 'Copy',
     copiado: 'Copied',
     usado: 'Used',
+    apartado: 'In an order',
     anulado: 'Voided',
     codigo: 'Code',
   },
@@ -208,7 +211,9 @@ function Tique({ c, idioma }: { c: Cupon; idioma: Idioma }) {
           </button>
         </span>
       ) : (
-        <small className="tique-cupon-estado">{c.estado === 'usado' ? t.usado : t.anulado}</small>
+        <small className="tique-cupon-estado">
+          {c.estado === 'usado' ? t.usado : c.estado === 'apartado' ? t.apartado : t.anulado}
+        </small>
       )}
     </li>
   );
@@ -473,7 +478,9 @@ export function CuponesComidaGerente({ idioma, cuenta }: { idioma: Idioma; cuent
             const uno = cupones[0];
             if (!uno) return null;
             const libres = cupones.filter((c) => c.estado === 'libre').length;
-            const usados = cupones.filter((c) => c.estado === 'usado').length;
+            const usados = cupones.filter(
+              (c) => c.estado === 'usado' || c.estado === 'apartado',
+            ).length;
             const visible = abierto === lote;
             return (
               <li key={lote} className={visible ? 'cupones-lote-abierto' : undefined}>

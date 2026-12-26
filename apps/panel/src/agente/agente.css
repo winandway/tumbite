@@ -2592,6 +2592,7 @@ small.agente-op-perfil.completo {
   margin-top: 8px;
 }
 .tique-cupon-usado,
+.tique-cupon-apartado,
 .tique-cupon-anulado {
   opacity: 0.55;
 }
@@ -2615,6 +2616,7 @@ small.agente-op-perfil.completo {
   }
   .tique-cupon-acciones,
   .tique-cupon-usado,
+  .tique-cupon-apartado,
   .tique-cupon-anulado,
   .cupones-no-imprimir {
     display: none !important;
