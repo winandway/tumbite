@@ -46,6 +46,8 @@ const CARPETAS: Record<string, Clase> = {
   'camila-adjuntos/': { borra: 'filas', tablas: ['camila_adjuntos'] },
   // Se conservan, con el motivo del borrado del esquema.
   'agente-fondo/': { conserva: 'agente' },
+  // C-CUPON-COMIDA-GERENTE: la captura del pago del Gerente al comercio, respaldo de la compra.
+  'cupon-combo/': { conserva: 'agente' },
   'promo-prueba/': { conserva: 'agente' },
   'operaciones-perfil/': { conserva: 'agente' },
   'flex/': { conserva: 'empresa' },
