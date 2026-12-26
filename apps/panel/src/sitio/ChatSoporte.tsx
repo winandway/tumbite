@@ -370,6 +370,7 @@ export function ChatSoporte({ idioma, conSesion }: { idioma: Idioma; conSesion?:
                 idioma={idioma}
                 cabeceras={cabeceras}
                 ocupado={enviando}
+                conLinea={!hilo?.soloPersonas}
                 alSubir={(id, local) => {
                   setAdjuntar(false);
                   guardarConverso();
@@ -651,12 +652,15 @@ function BloqueCaptura({
   idioma,
   cabeceras,
   ocupado,
+  conLinea,
   alSubir,
   alCerrar,
 }: {
   idioma: Idioma;
   cabeceras: Record<string, string>;
   ocupado: boolean;
+  /** Con la línea a la vista la procesa el proveedor; a quien atienden solo personas, no. */
+  conLinea: boolean;
   /** La captura ya está guardada: su id y su imagen local para la miniatura. */
   alSubir: (id: string, local: string) => void;
   alCerrar: () => void;
@@ -740,7 +744,7 @@ function BloqueCaptura({
       >
         {t.cancelarCaptura}
       </button>
-      <small className="pista">{t.capturaPrivada}</small>
+      <small className="pista">{conLinea ? t.capturaPrivadaLinea : t.capturaPrivadaEquipo}</small>
     </div>
   );
 }

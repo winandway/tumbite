@@ -146,9 +146,10 @@ const CHAT_ES = {
   capturaTitulo: 'Adjunta tu captura de pantalla',
   capturaAviso: 'Antes de adjuntarla, tapa cualquier contraseña o número de tarjeta.',
   // C-QUIEN-LO-VE (décimo dictamen del auditor): con el permiso de IA dado, también la lee la asistente.
+  // Solo donde se pide ese permiso (Driver para iPhone).
   capturaPrivada:
     'Solo la ve el equipo de Divoox y, si diste tu permiso de IA, también nuestra asistente. Se borra a los 90 días.',
-  // C-CAMILA-ANDROID-SIN-PERMISO: Driver para Android, donde no hay permiso; dice lo mismo que la línea.
+  // La web y Driver para Android, donde no hay permiso (C-CAMILA-ANDROID-SIN-PERMISO); dice lo mismo que la línea.
   capturaPrivadaLinea:
     'La ve el equipo de Divoox y la procesa un proveedor externo para responderte. En Divoox se borra a los 90 días.',
   // La misma, para quien pidió que no se usen sus datos con IA: nada suyo va al proveedor.
