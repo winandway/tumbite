@@ -56,7 +56,7 @@ export async function escenario(extra: Record<string, string> = {}) {
     CORREO_HILO_URL: 'https://hilo.ejemplo.com',
     ...extra,
   });
-  const cuenta = async (rol: 'cliente' | 'repartidor', nombre: string) => {
+  const cuenta = async (rol: 'cliente' | 'repartidor' | 'restaurante', nombre: string) => {
     const u = await m.cuenta(rol, nombre);
     await m.DB.prepare(
       "UPDATE usuarios SET idioma = 'es', telefono = ?, telefono_canonico = ?, telefono_verificado_en = datetime('now') WHERE id = ?",

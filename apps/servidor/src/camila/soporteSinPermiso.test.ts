@@ -5,7 +5,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { usarTransporteCorreo } from '../correo';
 import { abrirPedido } from '../pedidosReemplazo';
 import { darPermisoIa } from '../pruebas/ayuda';
-import { CELULAR, PREGUNTA, enviado, escenario } from '../pruebas/soporteCamila';
+import { CELULAR, DEL_MODELO, PREGUNTA, enviado, escenario } from '../pruebas/soporteCamila';
+import type { Env } from '../env';
+import { enviarPorCanal } from './canales';
+import { personaPorId } from './memoria';
 import { usarModeloCamila } from './modelo';
 
 /**
@@ -82,12 +85,12 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: ningún permiso de IA frena el soporte f
       // Cómo se calculan, y lo único que deciden: si lo escrito DENTRO de una app sale al proveedor.
       'camila/memoria.ts': [
         /^permiso_(ia|app|ia_respondido)\?: number \| null;$/,
-        /^'CASE WHEN permiso_ia = 0 THEN 0 ' \+$/,
-        /^`WHEN permiso_ia = 1 AND permiso_ia_version IN/,
-        /^'FROM verificacion_permiso_ia v WHERE v\.conductor_id = camila_personas\.usuario_id\) END';$/,
+        /^`CASE WHEN \$\{de\}\.permiso_ia = 0 THEN 0 ` \+$/,
+        /^`WHEN \$\{de\}\.permiso_ia = 1 AND \$\{de\}\.permiso_ia_version IN/,
+        /^`FROM verificacion_permiso_ia v WHERE v\.conductor_id = \$\{de\}\.usuario_id\) END`;$/,
         /AS permiso_ia, \$\{permisoSql\(VERSIONES_APP\)\} AS permiso_app, ` \+$/,
         /AS permiso_ia_respondido';$/,
-        /^return Number\(p\.permiso_app \?\? -1\) === 0 \? \{ \.\.\.ya, permiso_app: 0 \} : ya;$/,
+        /^return Number\(p\.permiso_app \?\? -1\) === 0 \? \{ \.\.\.hilo, permiso_app: 0 \} : hilo;$/,
         /^`UPDATE camila_personas SET permiso_ia = 0, permiso_ia_en/,
         /a\.permiso_ia = 0\)`,$/,
         /^if \(Number\(p\.permiso_app \?\? -1\) === 1\) canales\.push\('app'\);$/,
@@ -106,13 +109,13 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: ningún permiso de IA frena el soporte f
         /^"UPDATE camila_personas SET permiso_ia = 1, /,
         /^p = \{ \.\.\.p, permiso_ia: 1 \};$/,
       ],
+      // El análisis de fondo: de un caso de la app, solo lo que tenga el permiso de la app.
+      'camila/problemas.ts': [/^\(Number\(p\?\.permiso_app \?\? -1\) === 1 \|\|$/],
       'consultaRevision.ts': [
         /^1 datos,coalesce\(p\.permiso_ia,1\)<>0 .*permiso_ia_version='explicito-2026-12-10\/app'\)$/,
         /^LEFT JOIN verificacion_permiso_ia v ON v\.conductor_id=p\.usuario_id$/,
       ],
     };
-    // Análisis de fondo: no contestan a nadie (problemas repetidos y aprendizaje).
-    const DE_FONDO = ['camila/problemas.ts', 'camila/inteligencia.ts'];
     const src = join(__dirname, '..');
     const archivos = [
       ...readdirSync(join(src, 'camila'))
@@ -122,7 +125,7 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: ningún permiso de IA frena el soporte f
       'whatsappEntrante.ts',
       'consultaRevision.ts',
       'segundaRevision.ts',
-    ].filter((f) => !DE_FONDO.includes(f));
+    ];
     const fuera = archivos.flatMap((f) =>
       readFileSync(join(src, f), 'utf8')
         .split('\n')
@@ -213,13 +216,115 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: el WhatsApp abre la cuenta solo con su c
     expect(await hilo(e, otra.id)).toBeGreaterThan(0);
   });
 
-  it('dos cuentas confirmadas con el mismo número: no se une a ninguna', async () => {
+  /** La misma persona con dos papeles y el mismo celular confirmado; `fechas` = cuándo lo confirmó en cada uno. */
+  const dosCuentas = async (conductor: string, cliente: string) => {
     const e = await escenario();
     const u = await e.cuenta('repartidor', 'Marina Ejemplo');
-    const otra = await e.cuenta('cliente', 'Marina Segunda');
+    const otra = await e.cuenta('cliente', 'Zoraida Cliente');
+    for (const [id, cuando] of [
+      [u.id, conductor],
+      [otra.id, cliente],
+    ])
+      await e.m.DB.prepare('UPDATE usuarios SET telefono_verificado_en = ? WHERE id = ?')
+        .bind(cuando, id)
+        .run();
+    return { e, u, otra };
+  };
+  const ANTES = '2026-11-01 10:00:00';
+  const DESPUES = '2026-12-01 10:00:00';
+
+  it.each([
+    [DESPUES, ANTES, 'Marina', 'Zoraida'],
+    [ANTES, DESPUES, 'Zoraida', 'Marina'],
+  ])(
+    'dos cuentas con el mismo celular confirmado (%s y %s): gana la confirmación más reciente',
+    async (conductor, cliente, gana, pierde) => {
+      const { e } = await dosCuentas(conductor, cliente);
+      await e.wa(PREGUNTA);
+      expect(enviado(e.llamadas)).toContain(gana);
+      expect(enviado(e.llamadas)).not.toContain(pierde);
+    },
+  );
+
+  it('la misma fecha exacta en las dos: no se adivina, ninguna', async () => {
+    const { e, u, otra } = await dosCuentas(ANTES, ANTES);
     await e.wa(PREGUNTA);
     expect(await nadaDe(e, u.id)).toBe(0);
     expect(await hilo(e, otra.id)).toBe(0);
+  });
+
+  it('a la otra cuenta se llega pidiéndola: la contesta el código y no llega al modelo', async () => {
+    const { e, u } = await dosCuentas(ANTES, DESPUES);
+    const equipo = await e.m.cuenta('cliente', 'Equipo Divoox');
+    await abrirPedido(e.m.DB, {
+      conductorId: u.id,
+      clave: 'licencia',
+      motivo: 'la foto salió borrosa',
+      bloquear: false,
+      actorId: equipo.id,
+    });
+    await e.wa('¿Qué documento me falta en mi cuenta de conductor?');
+    expect(e.llamadas).toHaveLength(0);
+    expect(e.whatsapps[0]).toMatch(/^En tu cuenta de conductor:/);
+    expect(e.whatsapps[0]).toContain('la foto salió borrosa');
+    await e.wa(PREGUNTA);
+    expect(enviado(e.llamadas)).not.toMatch(/borrosa|En tu cuenta de conductor/);
+  });
+
+  it('pedir una cuenta que no tiene con ese celular no abre ninguna', async () => {
+    const { e, u } = await dosCuentas(ANTES, DESPUES);
+    await verificado(e, u.id, CELULAR, false);
+    await e.wa('¿Y mi otra cuenta está activa?');
+    expect(e.whatsapps.join()).not.toMatch(/En tu cuenta de conductor|Marina/);
+  });
+
+  it('sin celular confirmado: una vez por conversación dice cómo confirmarlo, igual haya o no una cuenta', async () => {
+    const AVISO = /Si tienes cuenta en Divoox, confirma tu celular/;
+    const dice = async (conCuenta: boolean) => {
+      const e = await escenario();
+      if (conCuenta)
+        await verificado(e, (await e.cuenta('cliente', 'Marina Ejemplo')).id, CELULAR, false);
+      await e.wa(PREGUNTA);
+      // Que haya pasado un rato: Camila no repite la misma respuesta en dos minutos.
+      await e.m.DB.prepare(
+        "UPDATE camila_mensajes SET creado_en = datetime(creado_en, '-10 minutes')",
+      ).run();
+      await e.wa('¿Y con dos perros?');
+      expect(e.llamadas).toHaveLength(2);
+      return e.whatsapps;
+    };
+    const con = await dice(true);
+    expect(con[0]).toMatch(AVISO);
+    expect(con[0]).toContain(DEL_MODELO);
+    expect(con[0]).toContain('Verificar por WhatsApp');
+    expect(con).toHaveLength(2);
+    expect(con[1]).not.toMatch(AVISO);
+    // No confirma ni niega: a quien no tiene cuenta le sale exactamente lo mismo.
+    expect(await dice(false)).toEqual(con);
+  });
+
+  it('con su celular confirmado no le sale', async () => {
+    const e = await escenario();
+    await e.cuenta('cliente', 'Marina Ejemplo');
+    await e.wa(PREGUNTA);
+    expect(e.whatsapps.join()).not.toMatch(/confirma tu celular/);
+  });
+
+  it('la respuesta del equipo sale solo al celular que es hoy el de la cuenta', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('cliente', 'Marina Ejemplo');
+    await e.wa(PREGUNTA);
+    const p = (await personaPorId(e.m.DB, `p-${u.id}`))!;
+    const env = e.m.extra as unknown as Env;
+    expect(await enviarPorCanal(env, e.m.DB, p, 'whatsapp', 'Hola')).toMatchObject({
+      enviado: true,
+    });
+    const viejo = { ...p, telefono: `+${CELULAR}` };
+    await verificado(e, u.id, '584129998877');
+    expect(await enviarPorCanal(env, e.m.DB, viejo, 'whatsapp', 'Dato')).toEqual({
+      enviado: false,
+      motivo: 'sin_telefono',
+    });
   });
 
   it('BAJA vale aunque el celular esté sin confirmar: deja de recibir avisos', async () => {
@@ -341,5 +446,111 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: su viaje, su documento y su pausa los es
     ).toBe('ayuda');
     await e.wa(PREGUNTA);
     expect(enviado(e.llamadas)).not.toMatch(/NOTA-INTERNA|en pausa el equipo/);
+  });
+
+  it('en pausa por papeles y sin ningún pedido abierto: abre su caso, no queda sin salida', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('repartidor', 'Marina Ejemplo');
+    await e.m.DB.prepare(
+      "INSERT INTO usuario_papeles (usuario_id, papel, estado) VALUES (?, 'repartidor', 'suspendido') ON CONFLICT DO UPDATE SET estado = 'suspendido'",
+    )
+      .bind(u.id)
+      .run();
+    await e.wa('¿Mi cuenta está activa?');
+    expect(e.whatsapps[0]).toMatch(/en pausa por tus papeles/);
+    expect(e.whatsapps[0]).toMatch(/Una persona del equipo te explica el motivo/);
+    expect(e.whatsapps[0]).not.toMatch(/en tus papeles/);
+    expect(
+      await e.m.DB.prepare("SELECT COUNT(*) n FROM camila_casos WHERE estado = 'abierto'").first(
+        'n',
+      ),
+    ).toBe(1);
+  });
+
+  it.each([
+    ['pendiente', /Tu tienda Sabor Neutro está en revisión: todavía no recibe pedidos/, 0],
+    ['pausado', /Tu tienda Sabor Neutro está en pausa: no recibe pedidos/, 1],
+    ['rechazado', /Tu tienda Sabor Neutro no fue aprobada/, 1],
+    ['aprobado', /Tu tienda Sabor Neutro está aprobada/, 0],
+  ])('comercio con su tienda en «%s»: dice el estado real', async (estado, dice, casos) => {
+    const e = await escenario();
+    const u = await e.cuenta('restaurante', 'Marina Ejemplo');
+    await e.m.DB.prepare(
+      "INSERT INTO restaurantes (id, dueno_id, nombre, estado) VALUES ('r1', ?1, 'Sabor Neutro', ?2) ON CONFLICT(dueno_id) DO UPDATE SET nombre = excluded.nombre, estado = excluded.estado",
+    )
+      .bind(u.id, estado)
+      .run();
+    await e.wa('¿Mi cuenta está activa?');
+    expect(e.whatsapps[0]).toMatch(dice);
+    expect(e.whatsapps[0]).not.toContain('Tu cuenta está activa');
+    expect(await e.m.DB.prepare('SELECT COUNT(*) n FROM camila_casos').first<number>('n')).toBe(
+      casos,
+    );
+  });
+});
+
+describe('C-CAMILA-SOPORTE-SIN-PERMISO: el correo abre la cuenta solo a quien prueba que controla su buzón', () => {
+  const VISITA = { 'x-camila-visita': 'v'.repeat(40) };
+  const codigoDe = (e: Escenario) => /\b(\d{6})\b/.exec(e.correos.at(-1)?.texto ?? '')?.[1] ?? '';
+  const confirmar = async (e: Escenario, correo: string, codigo?: string) => {
+    await e.m.llamar(
+      'POST',
+      '/datos/camila/mensaje',
+      { texto: 'Hola', canal: 'web' },
+      undefined,
+      VISITA,
+    );
+    await e.m.llamar('POST', '/datos/camila/verificar', { correo }, undefined, VISITA);
+    return e.m.llamar(
+      'POST',
+      '/datos/camila/verificar/confirmar',
+      { codigo: codigo ?? codigoDe(e) },
+      undefined,
+      VISITA,
+    );
+  };
+  const preguntar = (e: Escenario) =>
+    e.m.llamar(
+      'POST',
+      '/datos/camila/mensaje',
+      { texto: PREGUNTA, canal: 'web' },
+      undefined,
+      VISITA,
+    );
+
+  it('sin sesión, con el código que llega a su correo: ve su cuenta; con otro código, no', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('cliente', 'Marina Ejemplo');
+    await e.m.DB.prepare('UPDATE usuarios SET correo_confirmado_en = NULL WHERE id = ?')
+      .bind(u.id)
+      .run();
+    const buena = await confirmar(e, u.correo, '000000');
+    if (buena.estado !== 200) {
+      await preguntar(e);
+      expect(enviado(e.llamadas)).not.toContain('Marina');
+    }
+    const codigo = codigoDe(e);
+    expect(codigo).toMatch(/^\d{6}$/);
+    await e.m.llamar('POST', '/datos/camila/verificar/confirmar', { codigo }, undefined, VISITA);
+    await preguntar(e);
+    expect(enviado(e.llamadas.slice(-1))).toContain('Marina');
+  });
+
+  it('el correo que la cuenta tenía antes ya no la abre, ni por el chat ni por correo', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('cliente', 'Marina Ejemplo');
+    await e.correo(u.correo, PREGUNTA);
+    expect(enviado(e.llamadas)).toContain('Marina');
+    await e.m.DB.prepare(
+      "UPDATE usuarios SET correo = 'nuevo@ejemplo.test', correo_canonico = 'nuevo@ejemplo.test' WHERE id = ?",
+    )
+      .bind(u.id)
+      .run();
+    const antes = e.llamadas.length;
+    await e.correo(u.correo, '¿Y con dos perros?');
+    await confirmar(e, u.correo);
+    await preguntar(e);
+    expect(e.llamadas.length).toBeGreaterThan(antes);
+    expect(enviado(e.llamadas.slice(antes))).not.toContain('Marina');
   });
 });

@@ -109,9 +109,12 @@ import {
   saldoDivoox,
   type Contexto,
 } from './herramientas';
+import { SIN_FIN, marcarSoloPersonas, pideSinIa, soloPersonas } from './atencionPersonas';
 import {
   DATO_DE_SU_CUENTA,
+  cuentaQuePide,
   datoDeSuCuenta,
+  datoDeSuOtraCuenta,
   esSenalEscrita,
   temaDeSuCuenta,
   temaEscrito,
@@ -148,6 +151,7 @@ import {
   canalesParaElModelo,
   type MensajeHilo,
   escribioEnOtroCanal,
+  otraCuentaDelCelular,
   ultimosMensajes,
 } from './memoria';
 import {
@@ -182,6 +186,26 @@ const LO_ATIENDE_UNA_PERSONA = {
   es: 'Recibimos tu mensaje. Una persona de nuestro equipo te responderá aquí mismo.',
   en: 'We got your message. A person on our team will reply right here.',
 };
+
+/** C-CAMILA-SOPORTE-SIN-PERMISO: a quien pidió, por su cuenta, que no se usen sus datos con IA. */
+const LO_ATIENDEN_PERSONAS = {
+  es: 'Listo: desde ahora la inteligencia artificial no lee lo que escribas a soporte.\nUna persona de nuestro equipo te responderá aquí mismo.',
+  en: 'Done: from now on, artificial intelligence does not read what you write to support.\nA person on our team will reply right here.',
+};
+/** El motivo de su caso en la bandeja. Camila no lo cierra ni lo retoma. */
+export const MOTIVO_SOLO_PERSONAS = 'solo_personas';
+
+/**
+ * C-CAMILA-SOPORTE-SIN-PERMISO: por WhatsApp, a quien escribe desde un número que no es el celular confirmado de
+ * ninguna cuenta. Va igual para todos, haya o no una cuenta con ese número: así no confirma ni niega nada.
+ * El camino es el de siempre (C-CODIGO-LLEGA): la app comprueba el número con un mensaje de WhatsApp.
+ */
+export const CONFIRMA_TU_CELULAR = {
+  es: 'Si tienes cuenta en Divoox, confirma tu celular y te ayudo con ella por aquí: abre la app con tu cuenta y, en «Confirma tu celular», toca «Verificar por WhatsApp».',
+  en: 'If you have a Divoox account, confirm your phone and I can help you with it here: open the app with your account and, under “Confirm your cell phone,” tap “Verify with WhatsApp.”',
+};
+/** Una vez por conversación: no se repite en este hilo antes de estos días. */
+const DIAS_CONFIRMA_CELULAR = 30;
 
 /**
  * C-CAMILA-AUDIO (12 dic 2026, Gerencia por orden de Richard): por WhatsApp un audio llega como
@@ -936,7 +960,16 @@ export async function recibirMensaje(
           ]
         : []),
     ]);
-  if (humanoActivo(persona)) return { respuesta: null, silencio: 'equipo', modo: 'silencio' };
+  // C-CAMILA-SOPORTE-SIN-PERMISO: pidió con sus palabras que no se usen sus datos con IA. Se marca antes de
+  // cualquier otra cosa: desde este mensaje nada suyo sale al proveedor.
+  const loPide = pideSinIa(escrito);
+  if (loPide && !soloPersonas(persona)) {
+    await marcarSoloPersonas(db, persona);
+    persona = { ...persona, humano_hasta: SIN_FIN };
+  }
+  // La pasada del reloj no le escribe: su caso lo contesta el equipo.
+  if (humanoActivo(persona) && (retomar || !soloPersonas(persona)))
+    return { respuesta: null, silencio: 'equipo', modo: 'silencio' };
   const ajustes = await leerAjustes(db);
   // C-CAMILA-RAFAGA: se espera un momento y se contesta una sola vez a todo lo que escribió seguido.
   const callar = (silencio: 'rafaga' | 'repetido') =>
@@ -957,6 +990,50 @@ export async function recibirMensaje(
     const verdad = esChino(r) ? NO_SE_PUDO_PASAR.zh : segun(NO_SE_PUDO_PASAR, idioma);
     return canal === 'correo' ? verdad : formatoDeChat(verdad);
   };
+
+  // C-CAMILA-SOPORTE-SIN-PERMISO: a quien pidió atención solo por personas le contesta el equipo. Aquí solo se
+  // cuida que siempre haya un caso abierto (si no, su mensaje quedaría sin dueño) y que tenga su número.
+  const atenderSoloPersonas = async (pide: boolean): Promise<ResultadoCerebro> => {
+    const abierto = await db
+      .prepare(
+        "SELECT id, motivo FROM camila_casos WHERE persona_id = ? AND estado = 'abierto' ORDER BY creado_en DESC LIMIT 1",
+      )
+      .bind(persona.id)
+      .first<{ id: string; motivo: string }>();
+    // Con su caso ya abierto lo ve el equipo; un «gracias» suelto no abre otro.
+    if (!pide && (abierto || cortesiaDe(escrito)))
+      return { respuesta: null, silencio: 'equipo', modo: 'silencio' };
+    const de = { env, db, persona, idioma, ajustes, pregunta: escrito } as Contexto;
+    const linea = pide ? `Pidió que no se usen sus datos con IA · ${texto}` : texto;
+    // El caso que ya tenía se queda con su tema; si era de los que Camila cierra sola, deja de serlo.
+    if (abierto)
+      await db
+        .prepare(
+          "UPDATE camila_casos SET resumen = substr(?1 || ' · ' || resumen, 1, 600), motivo = CASE WHEN motivo IN ('sin_permiso_ia', 'no_supo') THEN ?2 ELSE motivo END WHERE id = ?3",
+        )
+        .bind(linea.replace(/\s+/g, ' ').slice(0, 160), MOTIVO_SOLO_PERSONAS, abierto.id)
+        .run();
+    await abrirCaso(de, linea, 'solo_personas');
+    const dice = segun(pide ? LO_ATIENDEN_PERSONAS : LO_ATIENDE_UNA_PERSONA, idioma);
+    const respuesta =
+      (await conCaso(formatoDeChat(dice), de)) || formatoDeChat(segun(NO_SE_PUDO_PASAR, idioma));
+    if (canal === 'whatsapp' && (await yaLoDije(db, persona.id, respuesta, 60)))
+      return callar('repetido');
+    await sentenciaMensaje(db, {
+      personaId: persona.id,
+      canal,
+      autor: 'camila',
+      texto: respuesta,
+      herramienta: MOTIVO_SOLO_PERSONAS,
+    }).run();
+    const salida = enPantalla
+      ? null
+      : await enviarPorCanal(env, db, persona, canal, respuesta, {
+          asunto: opciones.asunto,
+        }).catch((e: unknown): Salida => ({ enviado: false, motivo: String(e) }));
+    return { respuesta, modo: 'fija', pideCaptura: false, ...(salida ? { salida } : {}) };
+  };
+  if (soloPersonas(persona)) return atenderSoloPersonas(loPide);
 
   // C-CAMILA-FORMULARIO: el formulario por conversación («mi ficha», los documentos y la postulación a medias).
   // Sin IA: va antes del permiso de IA, y su respuesta sale con el mismo formato del chat.
@@ -1016,6 +1093,11 @@ export async function recibirMensaje(
     // Mientras esperaba pudo dar o retirar su permiso en la app: para lo escrito ahí vale el de ahora.
     const deAhora = await personaPorId(db, persona.id);
     if (deAhora) persona = { ...persona, permiso_app: deAhora.permiso_app };
+    // O pedir, en el mensaje de al lado, que no se usen sus datos con IA.
+    if (soloPersonas(deAhora)) {
+      persona = { ...persona, humano_hasta: SIN_FIN };
+      return atenderSoloPersonas(false);
+    }
     escrito = (await pendientesJuntos(db, persona.id, canal)) || escrito;
     texto = escrito;
   }
@@ -1210,21 +1292,35 @@ export async function recibirMensaje(
   // C-CAMILA-REPORTE-CONVERSADO: si el mensaje abre o continúa un reporte de fallo, lo lleva su
   // conversación (el modelo sin herramientas: lo que la persona escribe solo se guarda).
   // C-CAMILA-ESTADO-DE-LA-BASE: el conductor que pregunta por su estado recibe el de la base.
+  const nombrada =
+    canal === 'whatsapp' && persona.usuario_id && !sinCuenta && !regalo && !molesta && !dinero
+      ? cuentaQuePide(normalizar(escrito))
+      : null;
+  // Su otra cuenta con el mismo celular: solo si la pide, y la contesta el código.
+  const otra =
+    nombrada && nombrada !== rol ? await otraCuentaDelCelular(db, persona.usuario_id!) : null;
+  const suOtraCuenta = otra && (nombrada === 'otra' || nombrada === otra.rol) ? otra : null;
   const suEstado =
-    !regalo && !molesta && papelDe(c) === 'conductor' && preguntaPorSuEstado(escrito);
+    !regalo &&
+    !molesta &&
+    !suOtraCuenta &&
+    papelDe(c) === 'conductor' &&
+    preguntaPorSuEstado(escrito);
   // C-CAMILA-SOPORTE-SIN-PERMISO: su viaje en curso, su documento pedido de nuevo y su cuenta en pausa los
   // contesta el código, sin pasar por el modelo. Ceden ante un fallo que cuenta y ante un reporte a medias.
   const pregunta =
     persona.usuario_id && !sinCuenta && !regalo && !molesta && !dinero && !adjunto
       ? temaDeSuCuenta(normalizar(escrito))
       : null;
-  const temaFijo = suEstado
-    ? ('estado' as const)
-    : pregunta &&
-        (pregunta === 'estado' || !detectarFallo(escrito)) &&
-        !(enChat && (await reporteEnCurso(db, persona.id)))
-      ? pregunta
-      : null;
+  const temaFijo = suOtraCuenta
+    ? (temaDeSuCuenta(normalizar(escrito)) ?? ('estado' as const))
+    : suEstado
+      ? ('estado' as const)
+      : pregunta &&
+          (pregunta === 'estado' || !detectarFallo(escrito)) &&
+          !(enChat && (await reporteEnCurso(db, persona.id)))
+        ? pregunta
+        : null;
   // C-CAMILA-PAPELES-DE-LA-BASE: «¿qué papeles necesito?» se contesta con la base, desde el código.
   const navegacion = !adjunto && !retomar && !flexAqui?.empresa ? ubicar(escrito, idioma) : null;
   const papeles =
@@ -1365,7 +1461,9 @@ export async function recibirMensaje(
     respuesta = resultado ?? segun(LO_VE_EL_EQUIPO, idioma);
     marca = resultado ? 'confirmacion_correo' : 'traspaso';
   } else if (temaFijo) {
-    const dato = await datoDeSuCuenta(c, temaFijo);
+    const dato = suOtraCuenta
+      ? await datoDeSuOtraCuenta(c, suOtraCuenta, temaFijo)
+      : await datoDeSuCuenta(c, temaFijo);
     if (dato) {
       respuesta = dato.texto;
       reservado = dato.reservado;
@@ -1642,7 +1740,20 @@ export async function recibirMensaje(
   // WhatsApp no se manda dos veces el mismo texto.
   if (porWhatsapp) {
     if (await llegoOtro(db, persona.id, mensajeId, canal)) return callar('rafaga');
-    if (await yaLoDije(db, persona.id, respuesta, 2)) return callar('repetido');
+    // Empieza igual: a un visitante, la primera vez, ese texto le salió con el renglón de abajo.
+    if (await yaLoDije(db, persona.id, respuesta, 2, { empieza: !persona.usuario_id }))
+      return callar('repetido');
+    if (!persona.usuario_id && !retomar && !cortesia && !chino) {
+      const renglon = segun(CONFIRMA_TU_CELULAR, idioma);
+      const dicho = await db
+        .prepare(
+          `SELECT 1 FROM camila_mensajes WHERE persona_id = ? AND autor = 'camila' AND instr(texto, ?) > 0
+              AND creado_en > datetime('now', '-${DIAS_CONFIRMA_CELULAR} days') LIMIT 1`,
+        )
+        .bind(persona.id, renglon)
+        .first();
+      if (!dicho) respuesta = `${respuesta}\n\n${renglon}`;
+    }
   }
   await sentenciaMensaje(db, {
     personaId: persona.id,

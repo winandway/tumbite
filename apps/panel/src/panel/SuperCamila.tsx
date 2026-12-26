@@ -57,6 +57,7 @@ const T = {
       reporte: 'Camila prometió reportarlo al equipo',
       no_supo: 'Camila no supo responder',
       sin_permiso_ia: 'Sin permiso para la IA: lo atiende una persona',
+      solo_personas: 'Pidió que no se usen sus datos con IA: lo atiende el equipo',
       respuesta_reportada: 'Reportó una respuesta de Camila',
       resuelto: 'Resuelto por el equipo',
       fallo_sigue: 'Un fallo sigue sin resolverse',
@@ -98,6 +99,12 @@ const T = {
     fueraDeVentana:
       'Quedó en el hilo, pero por WhatsApp solo se puede responder dentro de las 24 horas desde su último mensaje. Escríbele por otro canal con «Enviar mensaje».',
     devolver: 'Devolver a Camila',
+    soloPersonas: 'Pidió que no se usen sus datos con IA: siempre lo atiende el equipo.',
+    quitarMarca: 'Quitar la marca de solo personas',
+    quitarMarcaPregunta: (n: string) =>
+      `${n} pidió que no se usen sus datos con IA. Si quitas la marca, Camila vuelve a leer y a contestar lo que escriba. Hazlo solo si te lo pidió.`,
+    quitarMarcaSi: 'Sí, quitar la marca',
+    quitarMarcaNo: 'No, dejarla',
     devuelta: 'Camila vuelve a responder esta conversación.',
     casosDe: 'Casos de esta persona',
     cerrarCaso: 'Cerrar el caso',
@@ -183,6 +190,7 @@ const T = {
       reporte: 'Camila promised to report it to the team',
       no_supo: 'Camila didn’t know the answer',
       sin_permiso_ia: 'No AI permission: a person handles it',
+      solo_personas: 'Asked us not to use their data with AI: the team handles it',
       respuesta_reportada: 'Reported one of Camila’s answers',
       resuelto: 'Resolved by the team',
       fallo_sigue: 'A failure is still unresolved',
@@ -219,6 +227,12 @@ const T = {
     fueraDeVentana:
       'It’s in the thread, but on WhatsApp you can only reply within 24 hours of their last message. Write to them on another channel with “Send message.”',
     devolver: 'Give back to Camila',
+    soloPersonas: 'Asked us not to use their data with AI: the team always answers.',
+    quitarMarca: 'Remove the people-only mark',
+    quitarMarcaPregunta: (n: string) =>
+      `${n} asked us not to use their data with AI. If you remove the mark, Camila will read and answer what they write again. Do it only if they asked you to.`,
+    quitarMarcaSi: 'Yes, remove the mark',
+    quitarMarcaNo: 'No, keep it',
     devuelta: 'Camila is answering this conversation again.',
     casosDe: 'This person’s cases',
     cerrarCaso: 'Close the case',
@@ -312,6 +326,8 @@ type Atendida = {
   nombre: string;
   canal_ultimo: string;
   humano_hasta: string | null;
+  /** Pidió que no se usen sus datos con IA: la marca no vence. */
+  soloPersonas?: boolean;
   ultimo: string | null;
   autor_ultimo: string | null;
 };
@@ -359,6 +375,7 @@ type HiloCompleto = {
     canal_ultimo: string;
     usuario_id: string | null;
     equipoAtendiendo: boolean;
+    soloPersonas?: boolean;
   };
   mensajes: MensajeEquipo[];
   casos: {
@@ -599,7 +616,9 @@ function BandejaCamila({
                     <strong>{a.nombre || t.sinCuenta}</strong>
                     <small className="pista">
                       {t.canal[a.canal_ultimo] ?? a.canal_ultimo} ·{' '}
-                      {t.hasta(fechaCamila(a.humano_hasta, idioma))}
+                      {a.soloPersonas
+                        ? t.soloPersonas
+                        : t.hasta(fechaCamila(a.humano_hasta, idioma))}
                     </small>
                   </span>
                   {a.ultimo ? (
@@ -697,6 +716,7 @@ function HiloEquipo({ t, idioma, persona }: { t: Textos; idioma: Idioma; persona
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const [quitando, setQuitando] = useState(false);
   // Lo escrito no se pierde si se cierra la ventana (regla de los formularios).
   const b = useBorrador({
     formulario: `camila-respuesta-${persona}`,
@@ -795,23 +815,44 @@ function HiloEquipo({ t, idioma, persona }: { t: Textos; idioma: Idioma; persona
         </div>
         {p.equipoAtendiendo ? (
           <div className="camila-tomada">
-            <span className="camila-chip">{t.tomadaPorEquipo}</span>
+            <span className="camila-chip">
+              {p.soloPersonas ? t.soloPersonas : t.tomadaPorEquipo}
+            </span>
+            {quitando ? (
+              <p className="pista" role="alert">
+                {t.quitarMarcaPregunta(p.nombre || p.correo || t.sinCuenta)}
+              </p>
+            ) : null}
             <button
               type="button"
               className="boton secundario"
               disabled={enviando}
               onClick={() =>
-                void accion(async () => {
-                  await pedir(
-                    'POST',
-                    `/datos/admin/camila/hilos/${encodeURIComponent(p.id)}/devolver`,
-                  );
-                  return t.devuelta;
-                })
+                p.soloPersonas && !quitando
+                  ? setQuitando(true)
+                  : void accion(async () => {
+                      await pedir(
+                        'POST',
+                        `/datos/admin/camila/hilos/${encodeURIComponent(p.id)}/devolver`,
+                        p.soloPersonas ? { quitarMarca: true } : undefined,
+                      );
+                      setQuitando(false);
+                      return t.devuelta;
+                    })
               }
             >
-              {t.devolver}
+              {quitando ? t.quitarMarcaSi : p.soloPersonas ? t.quitarMarca : t.devolver}
             </button>
+            {quitando ? (
+              <button
+                type="button"
+                className="boton secundario"
+                disabled={enviando}
+                onClick={() => setQuitando(false)}
+              >
+                {t.quitarMarcaNo}
+              </button>
+            ) : null}
           </div>
         ) : null}
       </div>

@@ -1,8 +1,12 @@
+import { VERSION_PERMISO_IA_CHAT } from '@tumbite/compartido';
+import { marcarSoloPersonas } from './atencionPersonas';
 import { expect, it } from 'vitest';
 import { asegurarEsquema } from '../esquema';
 import { procesar, modoMotor, tablero } from './inteligencia';
 import { mundo } from '../pruebas/ayuda';
 import { observar, resolver, diagnostico, corte, priorizar, leerMotor } from './inteligencia';
+
+const DEL_CHAT_DE_LA_APP = `'explicito-${VERSION_PERMISO_IA_CHAT}/app'`;
 
 it('aprende de tres personas, confirma en otro canal y retira la guía si falla', async () => {
   const { DB } = mundo();
@@ -72,7 +76,10 @@ it('reconstruye desde conversaciones de tres canales sin aprender de sí misma, 
   await asegurarEsquema(DB);
   await DB.prepare("INSERT INTO verificacion_permiso_ia(conductor_id,acepto) VALUES('u6',0)").run();
   for (const [i, canal] of ['app', 'correo', 'whatsapp', 'web', 'app', 'web', 'app'].entries()) {
-    await DB.prepare('INSERT INTO camila_personas(id,usuario_id,permiso_ia) VALUES(?,?,?)')
+    // Un «no» guardado (la 5) no la saca; lo escrito en la app cuenta solo con el permiso de la app (la 6 no lo dio).
+    await DB.prepare(
+      `INSERT INTO camila_personas(id,usuario_id,permiso_ia,permiso_ia_version) VALUES(?,?,?,${DEL_CHAT_DE_LA_APP})`,
+    )
       .bind(String(i), 'u' + i, i === 5 ? 0 : i === 6 ? null : 1)
       .run();
     for (const [j, texto] of [
@@ -96,8 +103,8 @@ it('reconstruye desde conversaciones de tres canales sin aprender de sí misma, 
   expect(await modoMotor(DB, 'activo')).toBe(false);
   await procesar(DB);
   const panel = await tablero(DB);
-  expect(panel.datos.mensajes).toBe(15);
-  expect(panel.datos.temas[0]).toMatchObject({ exitos: 3, personas: 3, apta: true });
+  expect(panel.datos.mensajes).toBe(18);
+  expect(panel.datos.temas[0]).toMatchObject({ exitos: 4, personas: 3, apta: true });
   expect(await resolver(DB, 'no escucho la alerta', 'es', 'repartidor')).toBeNull();
   expect(panel.modo).toBe('piloto');
   expect(await modoMotor(DB, 'activo')).toBe(true);
@@ -225,7 +232,7 @@ it('no suma dos veces al reintentar ni publica cortes parciales', async () => {
   await asegurarEsquema(DB);
   await DB.prepare("INSERT INTO camila_personas(id) VALUES('x')").run();
   await DB.prepare(
-    "WITH RECURSIVE serie(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM serie WHERE i<351) INSERT INTO camila_mensajes(id,persona_id,canal,autor,texto) SELECT CAST(i AS TEXT),'x','app','persona','hola' FROM serie",
+    "WITH RECURSIVE serie(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM serie WHERE i<351) INSERT INTO camila_mensajes(id,persona_id,canal,autor,texto) SELECT CAST(i AS TEXT),'x','web','persona','hola' FROM serie",
   ).run();
   await procesar(DB);
   expect((await tablero(DB)).procesando).toBe(350);
@@ -342,7 +349,7 @@ it('aprende el inicio por primeras licencias y utiliza la guía en otra conversa
   await procesar(db);
   await procesar(db);
   expect((await tablero(db)).datos.temas).toMatchObject([
-    { tema: 'inicio_conductor', personas: 3, avances: 5, apta: true },
+    { tema: 'inicio_conductor', personas: 3, avances: 6, apta: true },
   ]);
   await modoMotor(db, 'activo');
   const nuevo = await m.cuenta('repartidor');
@@ -412,7 +419,9 @@ it('permite una cortesía antes de confirmar pero una pregunta nueva corta el v�
   const { DB } = mundo();
   await asegurarEsquema(DB);
   for (const [i, medio] of ['Gracias', 'Ok', '¿Dónde está mi viaje?', 'Gracias'].entries()) {
-    await DB.prepare('INSERT INTO camila_personas(id,usuario_id,permiso_ia) VALUES(?,?,1)')
+    await DB.prepare(
+      `INSERT INTO camila_personas(id,usuario_id,permiso_ia,permiso_ia_version) VALUES(?,?,1,${DEL_CHAT_DE_LA_APP})`,
+    )
       .bind(String(i), 'p' + i)
       .run();
     for (const [j, t] of [
@@ -508,7 +517,8 @@ it('reconstruye avances técnicos por cuenta sin convertir envíos en soluciones
     const { personaDeUsuario } = await import('./memoria');
     const p = await personaDeUsuario(db, id);
     if (i === 4)
-      await db.prepare('UPDATE camila_personas SET permiso_ia=0 WHERE id=?').bind(p.id).run();
+      // Pidió que no se usen sus datos con IA: es lo único que la saca de la cuenta.
+      await marcarSoloPersonas(db, p);
     for (let j = 0; j < 2; j++)
       await db
         .prepare(

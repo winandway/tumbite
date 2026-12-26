@@ -4,6 +4,7 @@ import { nuevoId } from '../cripto';
 import { paisConLugarSql } from '../cuentaPais';
 import { TOPE_DIARIO_CENTAVOS, TOPE_MAXIMO_CENTAVOS } from './modelo';
 import type { IdiomaCamila } from './identidad';
+import { marcarSoloPersonas, soloPersonas } from './atencionPersonas';
 
 /**
  * C-CAMILA-MEMORIA (17 nov 2026) — todos los países. UNA persona, UNA memoria, venga por donde venga.
@@ -61,12 +62,14 @@ export const versionExplicita = (version: string, origen: 'app' | 'web') =>
 const VERSIONES_APP = `'${versionExplicita(VERSION_PERMISO_IA_CHAT, 'app')}'`;
 const VERSIONES_WEB = `${VERSIONES_APP}, '${versionExplicita(VERSION_PERMISO_IA_CHAT, 'web')}', 'explicito-${VERSION_PERMISO_IA_CHAT}', '${VERSION_LINEA_IA}/web'`;
 /** El permiso que vale hoy: un «no» vale siempre; un «sí», solo con el texto de hoy y de ese sitio. */
-const permisoSql = (versiones: string) =>
-  'CASE WHEN permiso_ia = 0 THEN 0 ' +
-  `WHEN permiso_ia = 1 AND permiso_ia_version IN (${versiones}) THEN 1 ` +
+const permisoSql = (versiones: string, de = 'camila_personas') =>
+  `CASE WHEN ${de}.permiso_ia = 0 THEN 0 ` +
+  `WHEN ${de}.permiso_ia = 1 AND ${de}.permiso_ia_version IN (${versiones}) THEN 1 ` +
   'ELSE (SELECT CASE WHEN v.acepto = 0 THEN 0 ' +
   `WHEN v.acepto = 1 AND v.texto_version LIKE '${VERSION_AVISO_IA}/%' THEN 1 END ` +
-  'FROM verificacion_permiso_ia v WHERE v.conductor_id = camila_personas.usuario_id) END';
+  `FROM verificacion_permiso_ia v WHERE v.conductor_id = ${de}.usuario_id) END`;
+/** En SQL: ¿lo que la persona (alias de `camila_personas`) escribió DENTRO de una app tiene su permiso? */
+export const conPermisoDeLaAppSql = (de: string) => `(${permisoSql(VERSIONES_APP, de)}) IS 1`;
 
 const COLUMNAS =
   'id, usuario_id, correo, telefono, nombre, idioma, pais, zona_id, resumen, canal_ultimo, mensajes, humano_hasta, humano_id, aviso_ia_dado, contacto_correo, contacto_telefono, ' +
@@ -171,11 +174,26 @@ export async function personaDeUsuario(db: D1Database, usuarioId: string) {
 /** La persona de un correo entrante (el correo que llega por el buzón ya viene de su dueño). */
 export async function personaDeCorreo(db: D1Database, correoCrudo: string, nombre = '') {
   const correo = correoCanonico(correoCrudo);
-  const ya = await db
+  let ya = await db
     .prepare(`SELECT ${COLUMNAS} FROM camila_personas WHERE correo = ?`)
     .bind(correo)
     .first<Persona>();
-  if (ya?.usuario_id) return ya;
+  if (ya?.usuario_id) {
+    // La ficha guarda el correo con el que se unió. Si la cuenta ya cambió de correo, el viejo no abre nada
+    // de ella (puede ser hoy de otra persona): se suelta, y quien escribe desde ahí empieza su propio hilo.
+    const suyo = await db
+      .prepare('SELECT correo FROM usuarios WHERE id = ?')
+      .bind(ya.usuario_id)
+      .first<string>('correo');
+    if (suyo && correoCanonico(suyo) === correo) return ya;
+    await db
+      .prepare(
+        "UPDATE camila_personas SET correo = NULL, actualizado_en = datetime('now') WHERE id = ?",
+      )
+      .bind(ya.id)
+      .run();
+    ya = null;
+  }
   // Una cuenta de Divoox con ese correo: es esa persona.
   const u = await db
     .prepare('SELECT id FROM usuarios WHERE correo = ? OR correo_canonico = ? LIMIT 1')
@@ -186,8 +204,12 @@ export async function personaDeCorreo(db: D1Database, correoCrudo: string, nombr
     // Escribía antes de tener cuenta: la ficha pasa a ser la de su cuenta. Si la cuenta ya tenía otra,
     // sigue en su hilo de siempre, pero el «no» de la cuenta también vale para lo escrito en las apps.
     const p = await personaDeUsuario(db, u.id);
-    if (ya && p.id !== ya.id)
-      return Number(p.permiso_app ?? -1) === 0 ? { ...ya, permiso_app: 0 } : ya;
+    if (ya && p.id !== ya.id) {
+      // Si pidió que solo la atiendan personas, vale también en este hilo.
+      if (soloPersonas(p) && !soloPersonas(ya)) await marcarSoloPersonas(db, ya);
+      const hilo = soloPersonas(p) ? { ...ya, humano_hasta: p.humano_hasta } : ya;
+      return Number(p.permiso_app ?? -1) === 0 ? { ...hilo, permiso_app: 0 } : hilo;
+    }
     if (!p.correo) {
       await db
         .prepare('UPDATE camila_personas SET correo = ? WHERE id = ?')
@@ -201,9 +223,10 @@ export async function personaDeCorreo(db: D1Database, correoCrudo: string, nombr
 }
 
 /**
- * C-CAMILA-SOPORTE-SIN-PERMISO (26 dic 2026) — todos los países. De quién es HOY un número: la única
- * cuenta activa que lo tiene CONFIRMADO (`telefono_verificado_en`). Un celular sin confirmar no es de
- * nadie: cualquiera pudo escribirlo en su cuenta. Con dos cuentas confirmadas, tampoco se adivina.
+ * C-CAMILA-SOPORTE-SIN-PERMISO (26 dic 2026) — todos los países. De quién es HOY un número: la cuenta
+ * activa que lo tiene CONFIRMADO (`telefono_verificado_en`). Un celular sin confirmar no es de nadie:
+ * cualquiera pudo escribirlo en su cuenta. Con dos cuentas confirmadas (la misma persona con dos papeles)
+ * gana la confirmación MÁS RECIENTE; con la misma fecha exacta no se adivina: ninguna.
  *
  * C-WHATSAPP-CUENTA (30 nov 2026): el celular canónico de la cuenta se guarda SOLO con dígitos
  * («584121234567») y el número de Meta llega con «+». Se busca de las dos formas.
@@ -212,11 +235,29 @@ async function cuentaDelCelular(db: D1Database, telefono: string): Promise<strin
   const canonico = telefonoCanonico(telefono) ?? telefono.replace(/\D/g, '');
   const { results } = await db
     .prepare(
-      "SELECT id FROM usuarios WHERE telefono_canonico IN (?1, ?2) AND telefono_verificado_en IS NOT NULL AND activo = 1 AND rol <> 'admin' LIMIT 2",
+      "SELECT id, telefono_verificado_en AS en FROM usuarios WHERE telefono_canonico IN (?1, ?2) AND telefono_verificado_en IS NOT NULL AND activo = 1 AND rol <> 'admin' ORDER BY telefono_verificado_en DESC LIMIT 2",
     )
     .bind(canonico, telefono)
-    .all<{ id: string }>();
-  return results.length === 1 ? (results[0]?.id ?? null) : null;
+    .all<{ id: string; en: string }>();
+  const [reciente, otra] = results;
+  return !reciente || reciente.en === otra?.en ? null : reciente.id;
+}
+
+/**
+ * La OTRA cuenta que confirmó el mismo celular (la misma persona con dos papeles). Solo se llega a ella
+ * pidiéndola, y lo suyo lo escribe el código. Con más de dos no se adivina: ninguna.
+ */
+export async function otraCuentaDelCelular(db: D1Database, usuarioId: string) {
+  const { results } = await db
+    .prepare(
+      `SELECT o.id, o.rol FROM usuarios u JOIN usuarios o
+           ON o.telefono_canonico IN (u.telefono_canonico, '+' || u.telefono_canonico) AND o.id <> u.id
+        WHERE u.id = ? AND u.telefono_verificado_en IS NOT NULL AND o.telefono_verificado_en IS NOT NULL
+          AND o.activo = 1 AND o.rol <> 'admin' LIMIT 2`,
+    )
+    .bind(usuarioId)
+    .all<{ id: string; rol: string }>();
+  return results.length === 1 ? (results[0] ?? null) : null;
 }
 
 /**
@@ -236,7 +277,7 @@ export async function sigueSiendoSuCelular(db: D1Database, p: Persona): Promise<
 
 /**
  * La persona de un teléfono (WhatsApp y SMS), comprobada en CADA mensaje: si el número es el celular
- * confirmado de una sola cuenta, la ficha de esa cuenta; si no, una ficha SIN cuenta (solo el número). Un
+ * confirmado de una cuenta, la ficha de esa cuenta; si no, una ficha SIN cuenta (solo el número). Un
  * enlace viejo no vale: si la ficha del número es de una cuenta que ya no lo tiene confirmado, el número
  * sale de esa ficha, y lo que escriba quien lo tiene ahora va a un hilo aparte.
  */
@@ -269,7 +310,12 @@ export async function personaDeTelefono(db: D1Database, telefono: string) {
     // Se vuelve a leer: con la cuenta puesta cambian sus permisos de las apps.
     return (await personaPorId(db, ya.id)) as Persona;
   }
-  const p = await personaDeUsuario(db, dueno);
+  let p = await personaDeUsuario(db, dueno);
+  // Desde este número ya pidió que solo la atiendan personas: vale también para su cuenta.
+  if (ya && !ya.usuario_id && soloPersonas(ya) && !soloPersonas(p)) {
+    await marcarSoloPersonas(db, p);
+    p = { ...p, humano_hasta: ya.humano_hasta };
+  }
   // Cambió de celular: su ficha guardaba el número viejo, y la respuesta saldría a ese.
   if (p.telefono && p.telefono !== telefono) {
     await soltar(p.id);
@@ -338,6 +384,13 @@ export async function unirConCorreo(db: D1Database, anonima: Persona, correoCrud
           WHERE id = ?1 AND EXISTS (SELECT 1 FROM camila_personas a WHERE a.id = ?2 AND a.permiso_ia = 0)`,
       )
       .bind(destino.id, anonima.id),
+    // Si en el chat ya pidió que solo la atiendan personas, eso también va con ella.
+    db
+      .prepare(
+        `UPDATE camila_personas SET humano_hasta = (SELECT a.humano_hasta FROM camila_personas a WHERE a.id = ?2)
+          WHERE id = ?1 AND EXISTS (SELECT 1 FROM camila_personas a WHERE a.id = ?2 AND a.humano_hasta >= '9999')`,
+      )
+      .bind(destino.id, anonima.id),
     db.prepare('DELETE FROM camila_personas WHERE id = ?').bind(anonima.id),
     // El navegador queda unido a la persona del correo: la próxima vez entra directo a su hilo.
     db
@@ -366,6 +419,8 @@ export type MensajeHilo = {
  * por WhatsApp mandaría al proveedor lo que la persona escribió dentro de la app sin dar su permiso.
  */
 export function canalesParaElModelo(p: Persona): Canal[] {
+  // Pidió que no se usen sus datos con IA: nada suyo sale, de ningún canal.
+  if (soloPersonas(p)) return [];
   const canales: Canal[] = ['whatsapp', 'correo', 'sms', 'web'];
   if (Number(p.permiso_app ?? -1) === 1) canales.push('app');
   return canales;

@@ -4,6 +4,7 @@ import { ErrorDatos } from './validar';
 import type { QuienOpera } from './gerentesOperaciones';
 import { zonasDeRegistros } from './registrosCiudad';
 import { responderComoEquipo } from './camila/respuestaEquipo';
+import { soloPersonasSql } from './camila/atencionPersonas';
 import { humanoActivo, personaPorId } from './camila/memoria';
 
 /**
@@ -323,7 +324,10 @@ export async function resolverGerente(
       )
       .bind(firmaInterna(a), p.id),
     db
-      .prepare('UPDATE camila_personas SET humano_hasta = NULL, humano_id = NULL WHERE id = ?')
+      // La de quien pidió que solo la atiendan personas la quita el equipo de Divoox, no «Resuelto».
+      .prepare(
+        `UPDATE camila_personas SET humano_hasta = NULL, humano_id = NULL WHERE id = ? AND NOT (${soloPersonasSql('camila_personas')})`,
+      )
       .bind(p.id),
   ]);
   return { ok: true, cerrados: Number(cierre?.meta.changes ?? 0) };

@@ -219,6 +219,66 @@ async function documentos(c: Contexto, id: string): Promise<DatoDeSuCuenta | nul
   return { texto: lineas.join('\n'), reservado: true };
 }
 
+const LO_EXPLICA_UNA_PERSONA = (i: IdiomaCamila) =>
+  t(
+    i,
+    'Una persona del equipo te explica el motivo por aquí.',
+    'A person on the team will explain why right here.',
+  );
+
+/** El estado de una tienda, como está en la base. Los que solo cambia el equipo abren su caso. */
+const ESTADOS_TIENDA = new Map<string, { dice: [string, string]; caso: boolean }>([
+  [
+    'aprobado',
+    {
+      dice: [
+        'está aprobada: recibe pedidos cuando la tienes abierta.',
+        'is approved: it gets orders while you have it open.',
+      ],
+      caso: false,
+    },
+  ],
+  [
+    'pendiente',
+    {
+      dice: [
+        'está en revisión: todavía no recibe pedidos.',
+        'is under review: it is not getting orders yet.',
+      ],
+      caso: false,
+    },
+  ],
+  [
+    'pausado',
+    {
+      dice: ['está en pausa: no recibe pedidos.', 'is on hold: it is not getting orders.'],
+      caso: true,
+    },
+  ],
+  [
+    'rechazado',
+    {
+      dice: ['no fue aprobada: no recibe pedidos.', 'was not approved: it is not getting orders.'],
+      caso: true,
+    },
+  ],
+]);
+/** Un comercio pregunta por su cuenta: lo que cuenta es su tienda. Sin tienda o sin saberlo, null. */
+async function estadoDeSuTienda(c: Contexto, id: string): Promise<DatoDeSuCuenta | null> {
+  const r = await c.db
+    .prepare('SELECT nombre, estado FROM restaurantes WHERE dueno_id = ?')
+    .bind(id)
+    .first<{ nombre: string; estado: string }>();
+  const e = r ? ESTADOS_TIENDA.get(r.estado) : undefined;
+  if (!r || !e) return null;
+  if (e.caso) await abrirCaso(c, c.pregunta, 'ayuda');
+  const lineas = [
+    `${t(c.idioma, 'Tu tienda', 'Your store')} ${r.nombre} ${t(c.idioma, ...e.dice)}`,
+    ...(e.caso ? [LO_EXPLICA_UNA_PERSONA(c.idioma)] : []),
+  ];
+  return { texto: lineas.join('\n'), reservado: true };
+}
+
 /** Si su cuenta está activa o en pausa, y por qué; y, al conductor, lo de siempre (`estadoCuenta`). */
 export async function situacionDeSuCuenta(c: Contexto): Promise<DatoDeSuCuenta | null> {
   const id = c.persona.usuario_id;
@@ -245,7 +305,10 @@ export async function situacionDeSuCuenta(c: Contexto): Promise<DatoDeSuCuenta |
     }>();
   // La cuenta entera cerrada por el equipo: el motivo lo explica una persona, no Camila.
   if (!u || !Number(u.activo)) return null;
-  if (u.rol !== 'repartidor')
+  if (u.rol === 'restaurante') return estadoDeSuTienda(c, id);
+  // De los demás papeles (franquicia, equipo…) el código no sabe si algo suyo está frenado: lo ve el equipo.
+  if (u.rol !== 'cliente' && u.rol !== 'repartidor') return null;
+  if (u.rol === 'cliente')
     return {
       texto: t(
         c.idioma,
@@ -264,19 +327,23 @@ export async function situacionDeSuCuenta(c: Contexto): Promise<DatoDeSuCuenta |
     // El motivo lo escribió el equipo para el equipo: no se copia. Lo explica una persona, con su caso.
     await abrirCaso(c, c.pregunta, 'ayuda');
     return {
-      texto: `${EN_PAUSA}.\n${t(c.idioma, 'La puso en pausa el equipo de Divoox. Una persona del equipo te explica el motivo por aquí.', 'The Divoox team put it on hold. A person on the team will explain why right here.')}`,
+      texto: `${EN_PAUSA}.\n${t(c.idioma, 'La puso en pausa el equipo de Divoox.', 'The Divoox team put it on hold.')} ${LO_EXPLICA_UNA_PERSONA(c.idioma)}`,
       reservado: true,
     };
   }
-  if (Number(u.por_papeles) || pedidos.enPausa)
+  if (Number(u.por_papeles) || pedidos.enPausa) {
+    // Sin un pedido abierto no hay qué mandar: sin su caso, la persona quedaría en pausa y sin salida.
+    if (!pedidos.lineas.length) await abrirCaso(c, c.pregunta, 'ayuda');
     return {
       texto: [
         `${EN_PAUSA} ${t(c.idioma, 'por tus papeles', 'because of your documents')}.`,
-        ...pedidos.lineas,
-        DONDE_SE_MANDA(c.idioma),
+        ...(pedidos.lineas.length
+          ? [...pedidos.lineas, DONDE_SE_MANDA(c.idioma)]
+          : [LO_EXPLICA_UNA_PERSONA(c.idioma)]),
       ].join('\n'),
       reservado: true,
     };
+  }
   const { texto } = await estadoCuenta(c);
   const antes = [
     ...pedidos.lineas,
@@ -291,6 +358,46 @@ export async function situacionDeSuCuenta(c: Contexto): Promise<DatoDeSuCuenta |
       : []),
   ];
   return { texto: [...antes, texto].join('\n'), reservado: antes.length > 0 };
+}
+
+/**
+ * El mismo celular confirmado en dos cuentas suyas (cliente y conductor): por WhatsApp se abre la que lo
+ * confirmó más tarde, y a la otra se llega pidiéndola.
+ */
+const OTRA_CUENTA =
+  /\b(mi|la) otra cuenta\b|\bmy other (account|profile)\b|\bcuenta (de|como) (cliente|pasajer[oa]|conductor[a]?|chofer|repartidor[a]?|comercio|tienda|restaurante)\b|\b(customer|passenger|rider|driver|store|restaurant) account\b/;
+const PAPEL_NOMBRADO: [RegExp, string][] = [
+  [/\b(cliente|pasajer[oa]|customer|passenger|rider)\b/, 'cliente'],
+  [/\b(conductor[a]?|chofer|repartidor[a]?|driver)\b/, 'repartidor'],
+  [/\b(comercio|tienda|restaurante|store|restaurant)\b/, 'restaurante'],
+];
+const NOMBRE_CUENTA = new Map<string, [string, string]>([
+  ['cliente', ['En tu cuenta de cliente:', 'On your customer account:']],
+  ['repartidor', ['En tu cuenta de conductor:', 'On your driver account:']],
+  ['restaurante', ['En la cuenta de tu tienda:', 'On your store account:']],
+]);
+/** ¿Pide otra cuenta? «otra» sin decir cuál, el papel que nombró, o null. Texto ya normalizado. */
+export const cuentaQuePide = (normalizado: string) => {
+  const m = OTRA_CUENTA.exec(normalizado)?.[0];
+  if (!m) return null;
+  return PAPEL_NOMBRADO.find(([r]) => r.test(m))?.[1] ?? 'otra';
+};
+/** Lo de su otra cuenta, escrito por el código: el modelo no la ve. Null: pasa al equipo. */
+export async function datoDeSuOtraCuenta(
+  c: Contexto,
+  otra: { id: string; rol: string },
+  tema: TemaDeSuCuenta,
+): Promise<DatoDeSuCuenta | null> {
+  const suya: Contexto = {
+    ...c,
+    persona: { ...c.persona, usuario_id: otra.id },
+    rol: otra.rol as Contexto['rol'],
+  };
+  const dato = await datoDeSuCuenta(suya, tema);
+  c.abrioCaso ||= suya.abrioCaso;
+  const nombre = NOMBRE_CUENTA.get(otra.rol);
+  if (!dato || !nombre) return null;
+  return { texto: `${t(c.idioma, ...nombre)}\n${dato.texto}`, reservado: true };
 }
 
 /** El dato, buscado y escrito por el código. Null: no lo sabe (pasa al equipo a la primera). */

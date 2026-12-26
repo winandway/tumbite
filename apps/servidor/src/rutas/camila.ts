@@ -17,6 +17,7 @@ import { desdeLaApp } from '../desdeLaApp';
 import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { quitarSoloPersonas, soloPersonas } from '../camila/atencionPersonas';
 import { recibirMensaje } from '../camila/cerebro';
 import { numeroDeCaso } from '../camila/reportaConCaso';
 import { usarPersonaDelChat } from './camilaFallos';
@@ -288,6 +289,7 @@ camila.post('/camila/mensaje', async (c) => {
   // guarda UNA vez cuándo y con qué versión se le informó. Es la constancia de
   // que se informó: no condiciona nada (C-CAMILA-SOPORTE-SIN-PERMISO) y un «no» guardado no se toca.
   // Android e iPhone no valen (el patrón solo acepta la web) y las apps ya publicadas tampoco: siguen como hoy.
+  // La marca de una línea anterior (una página en caché) no se guarda, y su mensaje se contesta igual.
   if (canal === 'web' && p.permiso_ia == null && d.avisoIa === marcaLineaIa('web')) {
     await db
       .prepare(
@@ -361,7 +363,14 @@ camila.post('/camila/mensajes/:id/reportar', async (c) => {
   return c.json({ ok: true });
 });
 
-/** Unir el chat anónimo a un correo: se manda un código de 6 dígitos a ese correo. */
+/**
+ * Unir el chat anónimo a un correo: se manda un código de 6 dígitos a ese correo.
+ *
+ * C-CAMILA-SOPORTE-SIN-PERMISO: escribir ese código PRUEBA que la persona controla el buzón, así que abre la
+ * cuenta que tiene HOY ese correo, esté o no confirmado en ella: es la misma prueba que pide confirmarlo (el
+ * enlace o el código llegan al mismo buzón). Lo que nunca abre una cuenta es decir un correo sin probarlo, ni
+ * el correo que la cuenta tenía antes (`personaDeCorreo`).
+ */
 camila.post('/camila/verificar', async (c) => {
   const d = await leerCuerpo(
     c,
@@ -549,7 +558,10 @@ camila.get('/admin/camila/bandeja', async (c) => {
   return c.json({
     // C-CAMILA-REPORTA-CON-CASO: el mismo número que Camila le dio a la persona.
     casos: casos.results.map((k) => ({ ...k, numero: numeroDeCaso(String(k.id)) })),
-    atendiendo: esperando.results,
+    atendiendo: esperando.results.map((a) => ({
+      ...a,
+      soloPersonas: soloPersonas(a as { humano_hasta: string | null }),
+    })),
     hoy: { ...gasto, topeMicro: topeEnMicro(ajustes.topeDiarioCentavos) },
   });
 });
@@ -677,7 +689,7 @@ camila.get('/admin/camila/hilos/:persona', async (c) => {
       p.usuario_id && (!accesoDe(c) || alcanceEsTotal(accesoDe(c)!.alcance))
         ? await expediente(db, p.usuario_id)
         : null,
-    persona: { ...p, equipoAtendiendo: humanoActivo(p) },
+    persona: { ...p, equipoAtendiendo: humanoActivo(p), soloPersonas: soloPersonas(p) },
     cuenta: cuenta
       ? {
           id: cuenta.id,
@@ -717,6 +729,22 @@ camila.post('/admin/camila/hilos/:persona/responder', async (c) => {
 camila.post('/admin/camila/hilos/:persona/devolver', async (c) => {
   exigir(c, 'admin');
   const p = await personaEnAlcance(c, c.req.param('persona'));
+  // C-CAMILA-SOPORTE-SIN-PERMISO: a quien pidió que no se usen sus datos con IA no se le devuelve a Camila con
+  // el botón de siempre: hay que quitarle la marca a propósito.
+  if (soloPersonas(p)) {
+    const { quitarMarca } = z
+      .object({ quitarMarca: z.boolean().optional() })
+      .catch({})
+      .parse(await c.req.json().catch(() => ({})));
+    if (!quitarMarca)
+      throw new ErrorDatos(
+        'Esta persona pidió que no se usen sus datos con IA. Para que Camila le conteste otra vez, quita la marca.',
+        'solo_personas',
+        409,
+      );
+    await quitarSoloPersonas(base(c), p);
+    return c.json({ ok: true });
+  }
   await base(c)
     .prepare('UPDATE camila_personas SET humano_hasta = NULL, humano_id = NULL WHERE id = ?')
     .bind(p.id)

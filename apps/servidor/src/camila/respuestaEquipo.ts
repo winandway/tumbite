@@ -5,6 +5,7 @@ import type { Env } from '../env';
 import { notificar } from '../notificaciones';
 import { AVISO } from '../whatsappPlantillasAvisos';
 import { avisarPorWhatsapp } from '../avisosWhatsapp';
+import { soloPersonasSql } from './atencionPersonas';
 import { enviarPorCanal } from './canales';
 import { firmaDelEquipo } from './identidad';
 import { type Persona, leerAjustes, sentenciaMensaje } from './memoria';
@@ -64,7 +65,9 @@ export async function responderComoEquipo(
     }),
     db
       .prepare(
-        "UPDATE camila_personas SET humano_hasta = datetime('now', '+12 hours'), humano_id = ?, actualizado_en = datetime('now') WHERE id = ?",
+        // A quien pidió que solo la atiendan personas no se le acorta: eso lo quita el equipo aparte.
+        `UPDATE camila_personas SET humano_hasta = CASE WHEN ${soloPersonasSql('camila_personas')} THEN humano_hasta
+           ELSE datetime('now', '+12 hours') END, humano_id = ?, actualizado_en = datetime('now') WHERE id = ?`,
       )
       .bind(autorId, p.id),
   ]);

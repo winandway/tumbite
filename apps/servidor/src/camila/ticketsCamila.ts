@@ -8,7 +8,8 @@ import { type Celular, lineasInstalar } from './enlacesApps';
 import { type Tema, respuestaFrecuente, temaFrecuente } from './frecuentes';
 import { type IdiomaCamila, conFirma, estaMolesta, pideHumano } from './identidad';
 import { idiomaDelMensaje } from './idioma';
-import { leerAjustes } from './memoria';
+import { cuentaSoloPersonas, marcarSoloPersonas, pideSinIa } from './atencionPersonas';
+import { leerAjustes, personaDeUsuario } from './memoria';
 import { iaDisponible, preguntarAlModelo } from './modelo';
 import { preguntaPorRegalo } from './regaloCliente';
 
@@ -32,7 +33,7 @@ import { preguntaPorRegalo } from './regaloCliente';
 
 export type QuienEs = 'comercio' | 'conductor' | 'camion' | 'cliente';
 export type MotivoEquipo =
-  'seguridad' | 'dinero' | 'cuenta' | 'reclamo' | 'pide_persona' | 'no_segura';
+  'seguridad' | 'dinero' | 'cuenta' | 'reclamo' | 'pide_persona' | 'no_segura' | 'solo_personas';
 export type Prioridad = 'urgente' | 'alta';
 
 export type Decision =
@@ -339,6 +340,11 @@ export async function camilaAtiendeTicket(
     .all<{ autor: string; texto: string }>();
   if (!mensajes.length || mensajes.some((m) => m.autor === 'equipo')) return { hecho: 'nada' };
   const texto = mensajes.map((m) => m.texto).join('\n');
+  // C-CAMILA-SOPORTE-SIN-PERMISO: pidió que no se usen sus datos con IA, en este caso o antes. Lo atiende el
+  // equipo, y la marca queda en su cuenta para todos los canales.
+  const pide = pideSinIa(`${t.asunto}\n${texto}`);
+  if (pide && t.usuario_id) await marcarSoloPersonas(db, await personaDeUsuario(db, t.usuario_id));
+  const atiendenPersonas = pide || (await cuentaSoloPersonas(db, t.usuario_id, t.correo));
 
   // Quién es: lo que dice su cuenta (o la del mismo correo), o lo que eligió en el formulario.
   const papel =
@@ -372,7 +378,9 @@ export async function camilaAtiendeTicket(
     celularDelTexto(texto) ??
     (datos.celular === 'android' || datos.celular === 'iphone' ? datos.celular : null);
 
-  let decision = decidirPorReglas(texto, pistas);
+  let decision: ReturnType<typeof decidirPorReglas> = atiendenPersonas
+    ? { accion: 'equipo', motivo: 'solo_personas', prioridad: 'alta' }
+    : decidirPorReglas(texto, pistas);
   const aprendida =
     (!decision ||
       (decision.accion === 'responder' &&

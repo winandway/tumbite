@@ -1,3 +1,4 @@
+import { cuentaSoloPersonas } from '../camila/atencionPersonas';
 import { conSeguimiento } from '../camila/inteligencia';
 import { correoSinErrata, ERRATA_CORREO } from '@tumbite/compartido';
 import {
@@ -1321,10 +1322,18 @@ tickets.post('/admin/tickets/:id/mejorar', limiteIntentos(20, 60_000), async (c)
   );
   const db = base(c);
   const t = await db
-    .prepare('SELECT idioma FROM tickets WHERE id = ?')
+    .prepare('SELECT idioma, usuario_id, correo FROM tickets WHERE id = ?')
     .bind(c.req.param('id'))
-    .first<{ idioma: string }>();
+    .first<{ idioma: string; usuario_id: string | null; correo: string | null }>();
   if (!t) throw new ErrorDatos('Ese ticket no existe.', undefined, 404);
+  // C-CAMILA-SOPORTE-SIN-PERMISO: la respuesta del equipo habla de la persona; si pidió que no se usen sus datos
+  // con IA, tampoco va al proveedor.
+  if (await cuentaSoloPersonas(db, t.usuario_id, t.correo))
+    throw new ErrorDatos(
+      'Esta persona pidió que no se usen sus datos con IA: su respuesta no se puede mejorar con IA. Tu texto quedó igual.',
+      'solo_personas',
+      409,
+    );
   const mejorado = await mejorarRedaccion(c.env, db, texto, t.idioma === 'en' ? 'en' : 'es');
   if (!mejorado)
     throw new ErrorDatos(
