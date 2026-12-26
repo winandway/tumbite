@@ -66,6 +66,21 @@ describe('C-MAPA-EN-MARCO · la página habla con el marco, nunca con Google', (
     expect(mover).toHaveBeenCalledWith({ lat: 9, lng: 9 });
   });
 
+  it('el marco mide lo que mide su contenido: el botón primero, el mapa al abrirse', () => {
+    render(<MapaEnMarco {...DATOS} />);
+    const marco = screen.getByTestId('mapa-en-marco') as HTMLIFrameElement;
+    const ventana = marco.contentWindow as Window;
+    // Bajo demanda: antes de abrir, solo cabe el botón (sin hueco en blanco debajo).
+    expect(marco.style.height).toBe('56px');
+    mensaje({ divooxMapa: 'alto', alto: 320 }, window.location.origin, ventana);
+    expect(marco.style.height).toBe('320px');
+    // Nunca más que el mapa, ni por un número absurdo ni por otro sitio.
+    mensaje({ divooxMapa: 'alto', alto: 99_999 }, window.location.origin, ventana);
+    expect(marco.style.height).toBe('320px');
+    mensaje({ divooxMapa: 'alto', alto: 100 }, 'https://otro-sitio.example', ventana);
+    expect(marco.style.height).toBe('320px');
+  });
+
   it('la regla de confianza: mismo sitio y la ventana esperada', () => {
     const v = {};
     expect(

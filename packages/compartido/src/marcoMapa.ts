@@ -43,7 +43,11 @@ export type DatosMapaEnMarco = {
 };
 
 export type MensajeAlMarco = { divooxMapa: 'pintar'; datos: DatosMapaEnMarco };
-export type MensajeDelMarco = { divooxMapa: 'listo' } | { divooxMapa: 'centro'; punto: PuntoMarco };
+export type MensajeDelMarco =
+  | { divooxMapa: 'listo' }
+  | { divooxMapa: 'centro'; punto: PuntoMarco }
+  /** Cuánto mide lo que hay dentro del marco: la página lo ajusta (sin huecos en blanco). */
+  | { divooxMapa: 'alto'; alto: number };
 
 /**
  * ¿Este mensaje viene de quien debe? Solo de nuestro mismo sitio y de la ventana esperada (el marco
