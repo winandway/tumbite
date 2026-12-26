@@ -206,6 +206,10 @@ for (const idioma of ['es', 'en'] as const) {
     await expect(pr.getByTestId('chat-soporte-app')).toBeVisible({ timeout: 30_000 });
     // La línea se lee entera y sin moverse, junto a «Enviar».
     await expect(pr.getByTestId('chat-linea-ia')).toContainText(textosLineaIa(idioma).linea);
+    // Sin botón de pedir una persona: en Driver se pide escribiéndolo.
+    await expect(pr.getByTestId('chat-linea-ia')).not.toContainText(
+      textosLineaIa(idioma).prefieroPersona,
+    );
     await pr.getByTestId('chat-soporte-enviar').scrollIntoViewIfNeeded();
     await expect(pr.getByTestId('chat-linea-ia')).toBeInViewport({ ratio: 1 });
     if (CAPTURAS) await pr.screenshot({ path: join(CARPETA, `camila-driver-linea-${idioma}.png`) });
