@@ -2,6 +2,7 @@ import { Component, useContext, type ReactNode } from 'react';
 import {
   Modal as ModalNativo,
   Platform,
+  StatusBar,
   View,
   type ColorValue,
   type ModalProps,
@@ -97,6 +98,18 @@ function RellenoBarra({ colorBarra, children }: { colorBarra: ColorValue; childr
 }
 
 /**
+ * C-BARRA-DE-ARRIBA (26 dic 2026, prueba manejando) — todos los países, Android. Una ventana a pantalla
+ * completa copia los íconos de arriba (hora, señal, batería) de la pantalla que la abre: desde una
+ * portada oscura salían blancos sobre una hoja blanca. Aquí los decide el fondo de la ventana: oscuros
+ * sobre blanco, claros en cámaras y fotos. Las transparentes dejan ver la pantalla de atrás y no los
+ * tocan; en iPhone la hoja no llega hasta arriba.
+ */
+function IconosDeArriba({ colorBarra }: { colorBarra: ColorValue }) {
+  if (Platform.OS !== 'android') return null;
+  return <StatusBar barStyle={colorBarra === '#FFFFFF' ? 'dark-content' : 'light-content'} />;
+}
+
+/**
  * El margen de abajo que va DENTRO de una ventana cuando se leyó fuera de ella (con
  * `useSafeAreaInsets()` en el componente que abre la ventana): en Android la Hoja ya lo rellenó.
  */
@@ -118,6 +131,7 @@ export function Modal({
 }: PropsHoja) {
   return (
     <ModalNativo {...props} testID={testID} onRequestClose={onRequestClose}>
+      {props.transparent ? null : <IconosDeArriba colorBarra={colorBarra} />}
       <RellenoBarra colorBarra={colorBarra}>
         <AtrapaFallos
           pantalla={`hoja ${testID ?? ''}`.trim()}

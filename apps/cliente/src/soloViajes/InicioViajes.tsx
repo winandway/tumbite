@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { StatusBar } from 'expo-status-bar';
 import { router, useFocusEffect } from 'expo-router';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import {
@@ -16,6 +15,7 @@ import {
   Text,
   useSesion,
 } from '@tumbite/movil';
+import { BarraDeArribaClara } from '../BarraDeArribaClara';
 import logoOscuro from '../../assets/inicio-nuevo/logo-oscuro.png';
 import heroeCarro from '../../assets/inicio-nuevo/heroe-carro.webp';
 import { EntrarViajes } from './EntrarViajes';
@@ -86,7 +86,7 @@ export function InicioViajes() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }} edges={['left', 'right']}>
-      <StatusBar style="light" />
+      <BarraDeArribaClara />
       <ScrollView
         testID="portada-viajes"
         keyboardShouldPersistTaps="handled"
