@@ -86,6 +86,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-AVISOS-ZONA-LOCALES](docs/candados/C-AVISOS-ZONA-LOCALES.md) · C-AVISOS-ZONA-LOCALES · Los avisos de una zona los resuelve su equipo local; al centro solo sube lo que nadie atendió (12 dic 2026, Richard por Gerencia) — todos los países · servidor y panel
 - [C-AVISOS](docs/candados/C-AVISOS.md) · C-AVISOS — Los cinco correos automáticos (11 oct 2026)
 - [C-AYUDA-AQUI](docs/candados/C-AYUDA-AQUI.md) · C-AYUDA-AQUI — el «?» al lado de cada parte del superadmin que tiene explicación (16 nov 2026, Richard) — todos los países
+- [C-AYUDA-PARA-RECARGAR](docs/candados/C-AYUDA-PARA-RECARGAR.md) · C-AYUDA-PARA-RECARGAR · sin saldo, Driver le dice quién es su Gerente, si hay pago móvil y cómo comprar (26 dic 2026, Richard por Gerencia) — países con saldo prepago · Driver
 - [C-AYUDA-PEDIDO](docs/candados/C-AYUDA-PEDIDO.md) · C-AYUDA-PEDIDO (29 oct 2026) — todos los países
 - [C-BANDEJA-DINERO](docs/candados/C-BANDEJA-DINERO.md) · C-BANDEJA-DINERO: bandeja de soporte del cobro en mano (19 oct 2026)
 - [C-BANDEJA-PAGINAS](docs/candados/C-BANDEJA-PAGINAS.md) · C-BANDEJA-PAGINAS: la bandeja no esconde casos; textos del sistema en el idioma de la pantalla (19 oct 2026)

@@ -200,6 +200,8 @@ import { MiEquipo } from './grandes/MiEquipo';
 import { InvitaClientes, useInvitaClientesActivo } from './grandes/InvitaClientes';
 import { MiCodigoPasajeros } from './grandes/MiCodigoPasajeros';
 import { TuGerente, useMiGerente } from './grandes/TuGerente';
+import { AyudaRecarga } from './piezas/AyudaRecarga';
+import { esAvisoDeSaldo, leFaltaDelRegistro } from './piezas/ayudaRecargaLogica';
 import {
   InterruptorUbicacionLider,
   PreguntaUbicacionLider,
@@ -1041,6 +1043,9 @@ export function Inicio() {
     setVista('billetera');
   };
   const verSaldoViajes = () => verBilletera(true);
+  // El toque de un aviso llega por una función fija (useCallback): lee siempre la última versión.
+  const verBilleteraRef = useRef(verBilletera);
+  verBilleteraRef.current = verBilletera;
   const [altoInicio, setAltoInicio] = useState(0);
   // Cada pantalla nueva arranca arriba (antes heredaba lo deslizado de la anterior).
   useEffect(() => {
@@ -1225,6 +1230,11 @@ export function Inicio() {
         setVueltaPapeles('inicio');
         void recargarPapeles();
         setVista('papeles');
+        return;
+      }
+      // C-AYUDA-PARA-RECARGAR: «te quedaste sin saldo» abre el saldo, donde se recarga.
+      if (esAvisoDeSaldo(d)) {
+        verBilleteraRef.current(true);
         return;
       }
       if (d.tipo === 'aviso_general' && typeof d.avisoId === 'string') {
@@ -4296,9 +4306,8 @@ export function Inicio() {
 
   // ───────── Perfil: datos, vehículo, documentos, idioma, soporte, salir ─────────
   // Tramo 1: ¿le falta algo del registro? (lo que hace él, no lo que hacemos nosotros).
-  const registroIncompleto = Boolean(
-    faltas?.some((f) => f.quien === 'conductor' && f.clave !== 'desconectado'),
-  );
+  // C-AYUDA-PARA-RECARGAR: la falta de saldo no es un papel pendiente (su ayuda va con el saldo).
+  const registroIncompleto = leFaltaDelRegistro(faltas);
   // C-REDISENO-DRIVER: la pestaña «Cuenta» (cabecera de perfil y todo en filas).
   if (vista === 'cuenta') {
     const niveles = new Map(Object.entries(t.niveles));
@@ -5774,6 +5783,20 @@ export function Inicio() {
           alRecargar={verSaldoViajes}
         />
       ) : null}
+      {/* C-AYUDA-PARA-RECARGAR: sin saldo, quién es su Gerente, si hay pago móvil y cómo comprar. */}
+      {!estado?.activo ? (
+        <AyudaRecarga
+          api={api}
+          saldo={tieneViajes ? prepago : null}
+          miGerente={miGerente}
+          idioma={idioma}
+          alRecargar={verSaldoViajes}
+          alEscribirSoporte={() => {
+            setAyudaEnChat(true);
+            setVista('ayuda');
+          }}
+        />
+      ) : null}
       {/* C-CANDIDATO-GERENTE: ciudad sin servicio o sin Gerente: gracias e invitación. Va DEBAJO de
           lo que el conductor usa para trabajar: llega un momento después (lee su ciudad) y arriba
           empujaba el deslizador de conectarse justo cuando lo tocaba (C-INVITACION-SIN-EMPUJAR). */}
@@ -5883,7 +5906,7 @@ export function Inicio() {
   // lo de siempre: los servicios para conectarse deslizando, lo que le falta, sus papeles y su saldo.
   const avanceFotos = papeles.v ? avanceDeFotos(papeles.v) : null;
   const faltasConductor = (faltasVista ?? []).filter(
-    (f) => f.quien === 'conductor' && f.clave !== 'desconectado',
+    (f) => f.quien === 'conductor' && f.clave !== 'desconectado' && f.clave !== 'sin_saldo',
   );
   const barraActivacion =
     registroIncompleto && !estado?.activo ? (
