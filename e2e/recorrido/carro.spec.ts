@@ -216,6 +216,31 @@ for (const idioma of ['es', 'en'] as const)
       .toBe(1);
     await foto(pp, 'pasajero-no-estoy-en-el-vehiculo-enviado');
 
+    // C-MAPA-DEL-PASAJERO (26 dic 2026): con una línea por las calles ya guardada para el viaje, el
+    // pasajero la recibe (sin llamar a Google) y abre el mapa a pantalla completa; lo cierra y sigue
+    // en su viaje. La base local no tiene llave de Google: la línea se deja como la deja el servidor.
+    const ahora = Date.now();
+    sql(
+      `INSERT OR REPLACE INTO llegadas_estimadas (clave, fase, duracion_s, distancia_m, fuente, ruta, desde_lat, desde_lng, calculada_en, ancla_lat, ancla_lng, ancla_en, destino_lat, destino_lng)
+       VALUES ('viaje:${op}', 'en_viaje', 900, 7400, 'trafico', 'sqf|CvmmhN{r@gJo}@ozDo}@ozD', ${ORIGEN.lat}, ${ORIGEN.lng}, ${ahora}, ${ORIGEN.lat}, ${ORIGEN.lng}, ${ahora}, ${DESTINO.lat}, ${DESTINO.lng})`,
+    );
+    const linea = await request.get(`/datos/viajes/${op}/ruta-mapa`, { headers: h(cli.token) });
+    expect(linea.ok(), await linea.text()).toBe(true);
+    expect(await linea.json()).toMatchObject({
+      etapa: 'destino',
+      puntos: 'sqf|CvmmhN{r@gJo}@ozDo}@ozD',
+      marca: ahora,
+    });
+    const verMapa = pp.getByTestId('viaje-ver-mapa');
+    await verMapa.scrollIntoViewIfNeeded();
+    await expect(verMapa).toBeVisible({ timeout: 30_000 });
+    await verMapa.click();
+    await expect(pp.getByTestId('viaje-mapa-grande')).toBeVisible({ timeout: 30_000 });
+    await foto(pp, 'pasajero-mapa-pantalla-completa');
+    await pp.getByTestId('viaje-cerrar-mapa').click();
+    await expect(pp.getByTestId('viaje-mapa-grande')).toHaveCount(0);
+    await expect(pp.getByTestId('viaje-estado-en_curso')).toBeVisible();
+
     await pp.goto('/app/account');
     await expect(pp.getByTestId('codigo-de-viaje')).toHaveCount(0);
     await ctxP.close();
