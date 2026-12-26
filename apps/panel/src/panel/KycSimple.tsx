@@ -121,7 +121,7 @@ export type DocKyc = {
   motivo: string;
   accion: AccionDoc | null;
   /** C-PEDIDO-A-LA-VISTA: pedido de nuevo y todavía sin mandar; hasta cuándo y si ya lo frena. */
-  pedido?: { venceEn: string; bloquea: boolean };
+  pedido?: { venceEn: string; bloquea: boolean; aprobable?: boolean; porRevisar?: boolean };
   /** C-PLACA-CRUZADA: la placa leída en la foto de la placa o en el registro, ya cruzada. */
   placa?: {
     estado: 'igual' | 'dudosa' | 'distinta' | 'unica';
@@ -384,6 +384,14 @@ export const T_KYC = {
     noFrena: 'No lo frena para trabajar',
     pedidoPlazo: (f: string) => `Sigue trabajando: tiene hasta el ${f} para mandarlo`,
     pedidoPausa: 'En pausa hasta que lo mande',
+    aprobarPedida: 'Aprobar esta foto',
+    aprobarPedidaConfirmar:
+      '¿La foto que ya está sirve? Se cierra el pedido y, si estaba en pausa, vuelve a trabajar.',
+    pedidaAprobada: 'Listo: la foto quedó aprobada y el pedido cerrado.',
+    quitarPausa: 'Quitar la pausa',
+    quitarPausaMotivo: 'Por qué se la quitas',
+    quitarPausaEnviar: 'Quitar la pausa ahora',
+    pausaQuitada: 'Listo: ya puede trabajar. El pedido sigue abierto.',
     pedidosArriba: 'Le pedimos de nuevo',
     juntas: 'La cédula y la cara se aprueban juntas: son una sola verificación de identidad.',
     ia: 'Lo que vio la comprobación automática',
@@ -586,6 +594,14 @@ export const T_KYC = {
     noFrena: 'Not blocking them from working',
     pedidoPlazo: (f: string) => `Still working: they have until ${f} to send it`,
     pedidoPausa: 'Paused until they send it',
+    aprobarPedida: 'Approve this photo',
+    aprobarPedidaConfirmar:
+      'Is the photo already on file good? The request closes and, if they were paused, they can work again.',
+    pedidaAprobada: 'Done: the photo is approved and the request is closed.',
+    quitarPausa: 'Lift the pause',
+    quitarPausaMotivo: 'Why you are lifting it',
+    quitarPausaEnviar: 'Lift the pause now',
+    pausaQuitada: 'Done: they can work now. The request stays open.',
     pedidosArriba: 'Requested again',
     juntas: 'The ID and the face are approved together: it is one identity check.',
     ia: 'What the automatic check saw',
@@ -1039,6 +1055,22 @@ export function FichaKycSimple({
     cambio();
   }
 
+  // C-PEDIDO-LO-RESUELVE-EL-EQUIPO: el equipo cierra un «Pedido de nuevo» sin esperar al conductor.
+  async function resolverPedido(d: DocKyc, accion: 'aprobar' | 'quitar-pausa', motivo?: string) {
+    setAviso('');
+    // Las dos direcciones van escritas enteras: el candado de la ficha del Gerente las lee del código.
+    const ruta =
+      accion === 'aprobar'
+        ? `/datos/admin/conductores/${id}/kyc/pedido/aprobar`
+        : `/datos/admin/conductores/${id}/kyc/pedido/quitar-pausa`;
+    await pedir('POST', ruta, {
+      clave: d.clave,
+      ...(motivo ? { motivo } : {}),
+    });
+    setAviso(accion === 'aprobar' ? t.pedidaAprobada : t.pausaQuitada);
+    cambio();
+  }
+
   async function rechazarFila(d: DocKyc, motivo: string) {
     const a = d.accion;
     if (a?.tipo === 'identidad' && d.estado === 'revision')
@@ -1107,6 +1139,7 @@ export function FichaKycSimple({
             cara={d.clave === 'cara' ? (cara ?? null) : null}
             aprobar={() => aprobar(d)}
             pedirDeNuevo={(m, b) => pedirDeNuevo(d, m, b)}
+            resolverPedido={(a, m) => resolverPedido(d, a, m)}
             tipoVehiculo={tipoVehiculo}
           />
         ))}
@@ -1169,6 +1202,7 @@ function TarjetaDoc({
   cara,
   aprobar,
   pedirDeNuevo,
+  resolverPedido,
   tipoVehiculo,
 }: {
   d: DocKyc;
@@ -1181,11 +1215,13 @@ function TarjetaDoc({
   cara?: ResumenCara;
   aprobar: () => Promise<void>;
   pedirDeNuevo: (motivo: string, bloquear: boolean) => Promise<void>;
+  resolverPedido: (accion: 'aprobar' | 'quitar-pausa', motivo?: string) => Promise<void>;
 }) {
   const [grande, setGrande] = useState<{ src: string; titulo: string } | null>(null);
   // C-KYC-ZONA: leer la placa con la IA es del superadmin (cuesta y no hace falta para decidir).
   const zona = useModoKycZona();
   const [pidiendo, setPidiendo] = useState(false);
+  const [quitando, setQuitando] = useState(false);
   const [motivo, setMotivo] = useState('');
   const [bloquear, setBloquear] = useState(false);
   const [error, setError] = useState('');
@@ -1202,12 +1238,20 @@ function TarjetaDoc({
           : 'apagado';
   // C-KYC-SIN-BOTON: lo que le toca al equipo siempre trae «Aprobar»; todo lo que tiene foto o ya se
   // decidió puede pedirse de nuevo.
-  const puedeAprobar = Boolean(d.accion) && d.estado === 'revision';
+  // C-PEDIDO-LO-RESUELVE-EL-EQUIPO: lo pedido de nuevo que ya está esperando al equipo (una foto en
+  // revisión) conserva su «Aprobar»: aprobarlo cierra el pedido y levanta la pausa.
+  const puedeAprobar =
+    Boolean(d.accion) && (d.estado === 'revision' || Boolean(d.pedido?.porRevisar));
   // La identidad ya aprobada no se reabre desde aquí (se suspende desde la ficha, con su motivo).
   const puedePedir =
     Boolean(d.accion) &&
     (d.fotos.length > 0 || d.estado !== 'falta') &&
     !(d.accion?.tipo === 'identidad' && d.estado === 'aprobado');
+  // C-PEDIDO-LO-RESUELVE-EL-EQUIPO: lo pedido de nuevo se puede dar por bueno con la foto que ya
+  // está, y su pausa se puede quitar con un motivo. Nunca queda un pedido sin salida para el equipo.
+  // Solo si lo de antes seguía aprobado (lo dice el servidor): lo rechazado no se da por bueno aquí.
+  const puedeAprobarPedida = Boolean(d.pedido?.aprobable);
+  const puedeQuitarPausa = Boolean(d.pedido?.bloquea);
   async function hacer(fn: () => Promise<void>) {
     setError('');
     setOcupado(true);
@@ -1494,8 +1538,77 @@ function TarjetaDoc({
             </button>
           </div>
         </div>
-      ) : puedeAprobar || puedePedir ? (
+      ) : quitando ? (
+        <div className="kyc-doc-pedir" role="group" aria-label={t.quitarPausa}>
+          <label className="campo">
+            <span>{t.quitarPausaMotivo}</span>
+            <textarea
+              rows={2}
+              maxLength={200}
+              value={motivo}
+              onChange={(e) => setMotivo(e.target.value)}
+              data-testid={`quitar-pausa-motivo-${d.clave}`}
+            />
+          </label>
+          <div className="fila-botones">
+            <button
+              type="button"
+              className="boton"
+              disabled={ocupado}
+              onClick={() => {
+                if (motivo.trim().length < 3) {
+                  setError(t.faltaMotivo);
+                  return;
+                }
+                void hacer(async () => {
+                  await resolverPedido('quitar-pausa', motivo.trim());
+                  setQuitando(false);
+                  setMotivo('');
+                });
+              }}
+              data-testid={`quitar-pausa-enviar-${d.clave}`}
+            >
+              {t.quitarPausaEnviar}
+            </button>
+            <button
+              type="button"
+              className="boton terciario"
+              onClick={() => {
+                setQuitando(false);
+                setError('');
+              }}
+            >
+              {t.cancelar}
+            </button>
+          </div>
+        </div>
+      ) : puedeAprobar || puedePedir || puedeAprobarPedida || puedeQuitarPausa ? (
         <div className="fila-botones">
+          {puedeAprobarPedida ? (
+            <button
+              type="button"
+              className="boton exito"
+              disabled={ocupado}
+              onClick={() => {
+                if (!window.confirm(t.aprobarPedidaConfirmar)) return;
+                void hacer(() => resolverPedido('aprobar'));
+              }}
+              data-testid={`aprobar-pedida-${d.clave}`}
+            >
+              {t.aprobarPedida}
+            </button>
+          ) : null}
+          {puedeQuitarPausa ? (
+            <button
+              type="button"
+              className="boton secundario"
+              disabled={ocupado}
+              onClick={() => setQuitando(true)}
+              data-testid={`quitar-pausa-${d.clave}`}
+            >
+              {t.quitarPausa}
+            </button>
+          ) : null}
           {puedeAprobar ? (
             <button
               type="button"

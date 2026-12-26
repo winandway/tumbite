@@ -695,6 +695,9 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['dispositivos', 'corte_origen', 'TEXT'],
   ['dispositivos', 'corte_en', 'TEXT'],
   ['dispositivos', 'cortes', 'INTEGER'],
+  // C-MINIMA-CON-AVISO (25 dic 2026): la mínima que viene y desde cuándo puede subir.
+  ['versiones_app', 'pendiente', 'TEXT'],
+  ['versiones_app', 'pendiente_desde', 'TEXT'],
   ['puentes_sesion', 'papel', 'TEXT'],
   // C-REGISTRO-TODO-EL-PAIS (25 nov 2026; Venezuela y Estados Unidos): dónde VIVE la persona (País →
   // Estado → Ciudad del catálogo, `packages/compartido/src/lugarCuenta.ts`). `lugar_espera` = 1

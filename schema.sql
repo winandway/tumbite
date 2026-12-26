@@ -102,7 +102,10 @@ CREATE TABLE IF NOT EXISTS versiones_app (
   ultima TEXT,
   minima TEXT,
   actualizado_por TEXT REFERENCES usuarios(id),
-  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- C-MINIMA-CON-AVISO (25 dic 2026): la versión a la que subirá la mínima y desde cuándo puede subir.
+  pendiente TEXT,
+  pendiente_desde TEXT
 );
 
 -- C-ANUNCIOS-CON-TOPE (16 dic 2026, Richard): el estado de cada anuncio interno (el catálogo vive en
