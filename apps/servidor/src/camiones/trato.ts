@@ -6,14 +6,13 @@ import {
   taparCelulares,
   traeCelular,
 } from '@tumbite/compartido';
-import { prepararComision } from '../creditoConductor';
+import { poderParaComision, prepararComision } from '../creditoConductor';
 import { nuevoId } from '../cripto';
 import type { Env } from '../env';
 import { taparOfensivas } from '../filtroPalabras';
 import { cobrarComisionConductor, comisionConductor } from '../finanzas/conductor';
 import { conComisionFlota } from '../flotaComision';
 import { sinCobroVigente } from '../fundador';
-import { saldoLibro } from '../internacional/libro';
 import { marcarPorFiltro } from '../rutas/moderacion';
 import { ErrorDatos } from '../validar';
 import { avisarSinComision } from './avisos';
@@ -278,15 +277,18 @@ export async function comisionComprometida(
  * ¿Puede el conductor pagar esa comisión? Cuenta su saldo prepago más lo que la pieza de crédito le
  * deja usar (sus ganancias en la app y su crédito). Se pregunta ANTES de proponer el acuerdo: así el
  * cliente nunca acepta un trato que después no se puede cobrar.
+ * Riesgo conocido: dos acuerdos aceptados en el mismo instante pueden pasar los dos esta comprobación;
+ * solo lo cierra una reserva real de la comisión, que toca la billetera (pendiente de orden de Richard).
  */
 export async function alcanzaParaComision(
   db: D1Database,
   a: { conductorId: string; pais: string; moneda: string; monto: number },
 ): Promise<{ alcanza: boolean; falta: number }> {
   if (a.monto <= 0) return { alcanza: true, falta: 0 };
-  const credito = await prepararComision(db, a);
-  const saldo = await saldoLibro(db, a.conductorId, 'prepago', a.pais, a.moneda);
-  const falta = a.monto - (saldo + Math.max(0, credito));
+  // SOLO LECTURA (orden de Gerencia, 26 dic 2026): comprobar no mueve dinero. Las ganancias se suman
+  // al leer, sin pasarlas al saldo; eso solo ocurre al cobrar la comisión, cuando marca «Entregado».
+  const poder = (await poderParaComision(db, [a.conductorId], a.pais, a.moneda)).get(a.conductorId);
+  const falta = a.monto - (poder ?? 0);
   return { alcanza: falta <= 0, falta: Math.max(0, falta) };
 }
 

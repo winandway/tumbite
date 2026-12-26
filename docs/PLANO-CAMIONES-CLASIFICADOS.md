@@ -238,3 +238,13 @@ casos con qué ve cada quien, qué pasa hoy en el código y su veredicto. Sin el
 revisor ni tren. Al cierre de la primera pasada: ningún caso resuelto del todo, veintitrés con hueco,
 dos decididos sin construir y uno sin verificar. Cada hueco lleva su arreglo propuesto. La segunda vuelta
 (servidor) está anotada caso por caso en ese mismo documento.
+
+## 11. Riesgos conocidos del dinero (26 dic 2026)
+
+- **Comprobar el saldo es solo lectura.** Camiones no mueve dinero al armar ni al aceptar un acuerdo:
+  suma al leer el saldo, las ganancias y el crédito. Solo se mueve dinero al cobrar la comisión, cuando
+  el conductor marca «Entregado» (y al reintentar una comisión pendiente antes de armar otro acuerdo).
+  Prueba: `apps/servidor/src/camiones/saldoSoloLectura.test.ts`.
+- **Sin reserva real.** La comisión no se aparta: dos acuerdos aceptados en el mismo instante pueden
+  pasar los dos la comprobación. Cierre: una reserva de verdad, que toca la billetera (congelada).
+  Pendiente de una frase de Richard.
