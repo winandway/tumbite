@@ -1,3 +1,4 @@
+2026-12-26 · revisor-calidad · código y pie también en la respuesta de Camila por correo, revisado hasta aa3057b3a27 · APROBADO, nada frena · sin commit
 2026-12-26 · revisor-calidad · correo del caso con código y pie nuevo, revisado hasta 8a47295bc00 · DEVUELTO por un punto: la respuesta de Camila no los traía · sin commit
 2026-12-25 · revisor-calidad · borrado de capturas por tandas, revisado hasta 6a6dd20bc76 · DEVUELTO solo por falta de prueba; el código bien · sin commit
 2026-12-25 · revisor-calidad · borrado de capturas por la gerencia que las mandó, revisado hasta 3369e13a321 · APROBADO, nada frena · sin commit
@@ -14,6 +15,7 @@
 2026-12-25 · revisor-calidad · revisión de «Casos» en el menú y de las pantallas (c3a341a8789) · DEVUELTO, sin firma · papel superadmin-armazon
 2026-12-25 · revisor-calidad · firma del dueño de camila al gancho de casos de soporte, revisado hasta 1a64080113c · APROBADO · cb50d63a818
 2026-12-25 · desarrollador · C-CASOS-SOPORTE, pantallas del panel en dos vueltas (capturas, casos de la ciudad, otra dirección; Casos, Lo aprendido, Mis casos del Gerente y del Fleet Partner, fichas y contador del menú), todos los países; pruebas puntuales, tipos y lint en verde, sin batería completa ni navegador · a medias: falta la revisión · sin commit
+2026-12-25 · revisor de calidad · revisé C-COMERCIOS-DEL-GERENTE (pestaña Comercios del Gerente) · DEVUELTO por dos textos de pantalla; corregidos junto con el orden del corte, el testid repetido y la descripción del permiso de contacto · ok · 12 archivos
 2026-12-25 · revisor de calidad · revisé fase-minima-con-aviso-25dic · APROBADO (ok) · d0cf081f581
 2026-12-25 · revisor de calidad · revisé fase-pedido-aprobar-y-quitar-pausa-25dic, cuarta mirada: VISTO BUENO · ok · a6f8e75d18c
 2026-12-25 · revisor de calidad · revisé 2bf14771225 (C-DATOS-FUERA-DE-LA-CONSULTA) y firmé como dueño de web: APROBADO; 79 pruebas dirigidas, typecheck del cliente, eslint y módulos congelados en verde · ok · 67ffbeef825
