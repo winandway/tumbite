@@ -32,6 +32,8 @@ describe('C-CHAT-WEB-SIN-MURO: una sola pieza decide por plataforma', () => {
   it('la línea habla de privacidad y del proveedor, nunca de «soy una IA» ni de asistente virtual', () => {
     for (const idioma of ['es', 'en'] as const) {
       const t = textosLineaIa(idioma);
+      // La línea y su enlace, nada más: ni un botón de pedir una persona.
+      expect(Object.keys(t)).toEqual(['linea', 'privacidad']);
       // C-IA-SIN-PAIS-NI-PROVEEDOR (26 dic 2026): sin la tecnología, el país ni la marca; la política los explica.
       expect(t.linea).not.toMatch(/inteligencia artificial|artificial intelligence|\bbot\b/i);
       expect(t.linea).not.toMatch(/Gemini|Google|DeepSeek|China/i);

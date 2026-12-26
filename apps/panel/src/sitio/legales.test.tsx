@@ -391,11 +391,8 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
       'ese «no» sigue valiendo en iPhone y iPad y en las versiones de Android sin la línea; en Divoox Driver para Android, lo que envías con la línea a la vista se procesa como explicamos aquí, y lo que escribiste antes sin ella no se envía a ese servicio',
     );
     expect(es).toContain('es solo para revisar las fotos de tus documentos');
-    // El botón de pedir una persona existe solo en el chat de la web.
-    expect(es).toContain(
-      'Si tocas «Prefiero que me atienda una persona» en el chat de la web, abrimos ese caso igual que si lo escribieras',
-    );
-    expect(es.match(/Prefiero que me atienda una persona/g)).toHaveLength(1);
+    // Ningún chat tiene ya un botón de pedir una persona: la política no lo nombra.
+    expect(es).not.toMatch(/Prefiero que me atienda una persona/);
     expect(es).toContain('nada de lo que escribas en ese chat se envía a ese servicio');
     expect(es).toContain(
       'En iPhone y iPad puedes dar o retirar el permiso de la app cuando quieras',
@@ -446,10 +443,7 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
       'that “no” still applies on iPhone and iPad and in Android versions without the line; in Divoox Driver for Android, what you send with the line in view is processed as explained here, and what you wrote before without it is not sent to that service',
     );
     expect(en).toContain('is only for reviewing the photos of your documents');
-    expect(en).toContain(
-      'If you tap “I’d rather talk to a person” in the website chat, we open that case just as if you had written it',
-    );
-    expect(en.match(/I’d rather talk to a person/g)).toHaveLength(1);
+    expect(en).not.toMatch(/I’d rather talk to a person/);
     expect(en).toContain('nothing you write in that chat is sent to that service');
     expect(en).toContain(
       'On iPhone and iPad you can give or withdraw the app permission at any time',
