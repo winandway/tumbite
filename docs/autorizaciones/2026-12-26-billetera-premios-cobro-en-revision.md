@@ -58,3 +58,7 @@ Qué puede romper: No hallé doble pago. Aprobar o rechazar dos veces responde 4
 ¿Puede esperar a la 1.0?: no
 
 Veredicto: CUADRA (leído sobre 9e0cc7bfd04, sin correr pruebas).
+
+## Firma de Gerencia
+
+Aprobado por Gerencia (sesión de control) el 26 dic 2026 sobre c8621eb2837, con base en las dos autorizaciones de Richard citadas arriba, el CUADRA del tesorero y el visto bueno del revisor sobre 11c67509f99 (después solo cambiaron este papel y la bitácora). Condición: no entra a main sin el verde de la nube; «Carro de punta a punta» no corrió en la vista previa de la rama y lo tiene que correr el tren.
