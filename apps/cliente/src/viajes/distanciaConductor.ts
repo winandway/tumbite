@@ -10,7 +10,7 @@ import { METROS_LLEGUE_LEJOS, textoDistanciaLlegada } from '@tumbite/compartido'
 /** A esta distancia (o menos) del punto, el conductor «está llegando» (el mismo radio de «llegó»). */
 export const METROS_CONDUCTOR_LLEGANDO = METROS_LLEGUE_LEJOS;
 
-/** «450 m» o «1,2 km»: la pieza única de `@tumbite/compartido`. */
+/** «450 m», «1,2 km» o, en Estados Unidos, «0.8 mi»: la pieza única de `@tumbite/compartido`. */
 export const textoDistancia = textoDistanciaLlegada;
 
 /** ¿Va en camino y ya está a 300 m o menos del punto? (se le dice «está llegando»). */

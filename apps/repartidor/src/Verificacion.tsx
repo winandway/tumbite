@@ -5,6 +5,7 @@ import { CALIDAD_FOTO_DOCUMENTO, type Api, ErrorApi, enIdioma } from '@tumbite/c
 import { Boton, C, e, useSesion, abrirPagina, Text } from '@tumbite/movil';
 import { piezasPedidas, type PedidoIdentidad, type PiezaPedida } from './verificacionPedidos';
 import { CambiarFotoPerfil } from './CambiarFotoPerfil';
+import { LineaFotoProveedor } from './papeles/LineaFotoProveedor';
 
 const T = {
   es: {
@@ -313,6 +314,7 @@ export function Verificacion() {
                 cargando={subiendo === p.pieza}
                 testID={`kyc-pedido-${p.pieza}`}
               />
+              <LineaFotoProveedor foto={p.pieza} />
             </View>
           ))}
           {error ? (
@@ -381,6 +383,7 @@ export function Verificacion() {
                 cargando={subiendo === pieza}
                 secundario
               />
+              <LineaFotoProveedor foto={pieza} />
             </View>
           ))}
           {error ? (

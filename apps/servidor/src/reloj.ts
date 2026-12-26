@@ -642,6 +642,38 @@ export function olvidarArranqueInstancia() {
   arranqueInstancia = null;
 }
 
+type TareaPeriodica = { nombre: string; cada: 'hora' | 'media_hora' };
+
+/** Las que llevan más de un turno sin correr; aparte, las que acaban de nacer con esta versión. */
+function tareasSinTurno(
+  marcas: Record<string, string>,
+  periodicas: readonly TareaPeriodica[],
+  ahora: Date,
+  edadMs: number,
+) {
+  const ventana = ahora.toISOString().slice(0, 16);
+  const atrasadas: string[] = [];
+  const nuevas: string[] = [];
+  for (const t of periodicas) {
+    const m = marcas[t.nombre];
+    const antes = new Date(ahora.getTime() - (t.cada === 'hora' ? 60 : 30) * 60_000);
+    if (m === turnoDe(t.cada, ventana)) continue;
+    if (m === turnoDe(t.cada, antes.toISOString().slice(0, 16))) continue;
+    (m === undefined && edadMs < MS_TAREA_NUEVA ? nuevas : atrasadas).push(t.nombre);
+  }
+  return { atrasadas, nuevas };
+}
+
+/** C-SEMAFORO-DICE-LA-CAUSA: qué tareas ponen `relojHorarias` en rojo. Solo se llama ya en rojo. */
+export async function tareasHorariasAtrasadas(
+  db: D1Database,
+  periodicas: readonly TareaPeriodica[],
+  ahora: Date,
+  edadMs: number,
+): Promise<string[]> {
+  return tareasSinTurno(await leerMarcasPeriodicas(db), periodicas, ahora, edadMs).atrasadas;
+}
+
 export async function saludRelojHorarias(
   db: D1Database,
   periodicas: readonly { nombre: string; cada: 'hora' | 'media_hora' }[],
@@ -651,18 +683,7 @@ export async function saludRelojHorarias(
 ): Promise<'ok' | 'error' | 'pendiente'> {
   const marcas = await leerMarcasPeriodicas(db);
   if (!Object.keys(marcas).length) return 'pendiente';
-  const ventana = ahora.toISOString().slice(0, 16);
-  const antes = (cada: 'hora' | 'media_hora') =>
-    new Date(ahora.getTime() - (cada === 'hora' ? 60 : 30) * 60_000).toISOString().slice(0, 16);
-  let nuevas = 0;
-  for (const t of periodicas) {
-    const m = marcas[t.nombre];
-    const actual = turnoDe(t.cada, ventana);
-    const previo = turnoDe(t.cada, antes(t.cada));
-    if (m !== actual && m !== previo) {
-      if (m === undefined && edadInstanciaMs < MS_TAREA_NUEVA) nuevas++;
-      else return 'error';
-    }
-  }
-  return nuevas ? 'pendiente' : 'ok';
+  const { atrasadas, nuevas } = tareasSinTurno(marcas, periodicas, ahora, edadInstanciaMs);
+  if (atrasadas.length) return 'error';
+  return nuevas.length ? 'pendiente' : 'ok';
 }

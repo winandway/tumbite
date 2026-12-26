@@ -552,6 +552,8 @@ export type EstadoConductor = {
   preferencia: boolean;
   puedeActivar: boolean;
   motivo: string;
+  /** C-CONEXION-INTENTOS: de los que faltan, los que tuvo aprobados y se vencieron (solo si hay). */
+  requisitosVencidos?: string[];
   /** C-CAMBIAR-VEHICULO: otro vehículo aprobado suyo que cumple todo lo de este servicio. */
   cambiarA?: { id: string; nombre: string; tipo: string } | null;
 };
@@ -730,21 +732,31 @@ export async function estadoDelConductor(
     edadesDe,
     db
       .prepare(
-        `SELECT sr.servicio_id, sr.requisito FROM servicio_requisitos sr
+        // C-CONEXION-INTENTOS: `vencido` = lo tuvo aprobado y se le pasó la fecha. Misma consulta; solo
+        // mira, por su clave, la fila de lo que falta.
+        `SELECT sr.servicio_id, sr.requisito, EXISTS (
+                SELECT 1 FROM cumplimientos x
+                 WHERE x.conductor_id = ?1 AND x.requisito = sr.requisito AND x.estado = 'aprobado'
+                   AND x.vehiculo_id = CASE rd.nivel WHEN 'vehiculo' THEN ?2 ELSE '' END) AS vencido
+           FROM servicio_requisitos sr
            JOIN requisitos_def rd ON rd.requisito = sr.requisito
           WHERE sr.obligatorio = 1 AND NOT EXISTS (
                 SELECT 1 FROM cumplimientos c
-                 WHERE c.conductor_id = ? AND c.requisito = sr.requisito AND c.estado = 'aprobado'
-                   AND c.vehiculo_id = CASE rd.nivel WHEN 'vehiculo' THEN ? ELSE '' END
+                 WHERE c.conductor_id = ?1 AND c.requisito = sr.requisito AND c.estado = 'aprobado'
+                   AND c.vehiculo_id = CASE rd.nivel WHEN 'vehiculo' THEN ?2 ELSE '' END
                    AND (c.vence_en IS NULL OR c.vence_en > datetime('now')))
          UNION
          -- G4: lo que pide el vehículo activo (licencia y seguro en carro o moto).
-         SELECT svr.servicio_id, svr.requisito FROM servicio_vehiculo_requisitos svr
+         SELECT svr.servicio_id, svr.requisito, EXISTS (
+                SELECT 1 FROM cumplimientos x
+                 WHERE x.conductor_id = ?1 AND x.requisito = svr.requisito AND x.estado = 'aprobado'
+                   AND x.vehiculo_id = CASE rd.nivel WHEN 'vehiculo' THEN ?2 ELSE '' END) AS vencido
+           FROM servicio_vehiculo_requisitos svr
            JOIN requisitos_def rd ON rd.requisito = svr.requisito
-          WHERE svr.vehiculo_tipo = ? AND NOT EXISTS (
+          WHERE svr.vehiculo_tipo = ?3 AND NOT EXISTS (
                 SELECT 1 FROM cumplimientos c
-                 WHERE c.conductor_id = ? AND c.requisito = svr.requisito AND c.estado = 'aprobado'
-                   AND c.vehiculo_id = CASE rd.nivel WHEN 'vehiculo' THEN ? ELSE '' END
+                 WHERE c.conductor_id = ?1 AND c.requisito = svr.requisito AND c.estado = 'aprobado'
+                   AND c.vehiculo_id = CASE rd.nivel WHEN 'vehiculo' THEN ?2 ELSE '' END
                    AND (c.vence_en IS NULL OR c.vence_en > datetime('now')))
           ORDER BY 1, 2`,
       )
@@ -752,10 +764,8 @@ export async function estadoDelConductor(
         conductorId,
         vehiculo && vale(vehiculo) ? vehiculo.id : '-',
         vehiculo && vale(vehiculo) ? vehiculo.tipo : '-',
-        conductorId,
-        vehiculo && vale(vehiculo) ? vehiculo.id : '-',
       )
-      .all<{ servicio_id: string; requisito: string }>(),
+      .all<{ servicio_id: string; requisito: string; vencido: number }>(),
   ]);
   // C-EDAD-POR-PAIS: la edad de CADA servicio se mira con la fecha guardada y la edad de su país (no con
   // el requisito suelto, que es uno para todos): falta si no hay fecha o no llega a la de ese servicio.
@@ -789,6 +799,13 @@ export async function estadoDelConductor(
       prueba,
     }),
   );
+  const vencidos = new Set(
+    faltan.results.filter((f) => f.vencido).map((f) => `${f.servicio_id}|${f.requisito}`),
+  );
+  for (const x of vencidos.size ? serviciosConductor : []) {
+    const suyos = x.requisitosFaltantes.filter((r) => vencidos.has(`${x.servicioId}|${r}`));
+    if (suyos.length) x.requisitosVencidos = suyos;
+  }
   // C-CAMBIAR-VEHICULO (robot, 18 nov 2026): si un servicio no se puede activar con el vehículo
   // activo pero SÍ con otro vehículo aprobado del conductor, se dice cuál (como «Vehicles» de Uber
   // Driver). Solo se consulta con un servicio aprobado que no se puede activar (lecturas pequeñas).
@@ -3368,6 +3385,18 @@ export async function saludServicios(
   return 'ok';
 }
 
+/** Lo encendido (o en piloto) sin tarifa activa (?1 la lista de servicios en JSON): la salud y su causa. */
+export const SQL_ENCENDIDOS_SIN_TARIFA = `SELECT e.zona_id AS zona, e.servicio_id AS servicio FROM (
+         SELECT z.servicio_id, z.zona_id FROM servicios_zona z JOIN servicios s ON s.id = z.servicio_id
+          WHERE z.estado = 'disponible' AND s.estado = 'disponible'
+            AND z.servicio_id IN (SELECT value FROM json_each(?1))
+         UNION
+         SELECT p.servicio_id, p.zona_id FROM servicios_piloto p
+          WHERE p.servicio_id IN (SELECT value FROM json_each(?1))
+       ) e
+       WHERE NOT EXISTS (SELECT 1 FROM tarifas_viaje t
+                          WHERE t.servicio_id = e.servicio_id AND t.zona_id = e.zona_id AND t.activa = 1)`;
+
 /**
  * C-SERVICIO-SIN-TARIFA: pieza «tarifas» de /datos/salud. Un servicio con tarifa por ciudad
  * encendido (o en piloto) en una zona sin tarifa activa: el cliente no lo ve (el catálogo lo oculta)
@@ -3378,20 +3407,9 @@ export async function saludTarifas(
   db: D1Database,
   entorno: Entorno | null = null,
 ): Promise<'ok' | 'error' | 'pendiente'> {
-  const lista = [...SERVICIOS_CON_TARIFA];
-  const marcas = lista.map(() => '?').join(',');
   const f = await db
-    .prepare(
-      `SELECT COUNT(*) AS n FROM (
-         SELECT z.servicio_id, z.zona_id FROM servicios_zona z JOIN servicios s ON s.id = z.servicio_id
-          WHERE z.estado = 'disponible' AND s.estado = 'disponible' AND z.servicio_id IN (${marcas})
-         UNION
-         SELECT p.servicio_id, p.zona_id FROM servicios_piloto p WHERE p.servicio_id IN (${marcas})
-       ) e
-       WHERE NOT EXISTS (SELECT 1 FROM tarifas_viaje t
-                          WHERE t.servicio_id = e.servicio_id AND t.zona_id = e.zona_id AND t.activa = 1)`,
-    )
-    .bind(...lista, ...lista)
+    .prepare(`SELECT COUNT(*) AS n FROM (${SQL_ENCENDIDOS_SIN_TARIFA})`)
+    .bind(JSON.stringify([...SERVICIOS_CON_TARIFA]))
     .first<{ n: number }>();
   if (!Number(f?.n)) return 'ok';
   return entorno === 'produccion' ? 'error' : 'pendiente';

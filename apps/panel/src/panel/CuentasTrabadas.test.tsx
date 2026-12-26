@@ -166,4 +166,34 @@ describe('C-CUENTAS-TRABADAS: la pantalla del superadmin', () => {
       'Cuentas trabadas',
     );
   });
+
+  it.each([
+    ['es', 'Por completar papeles', 'Necesitan a una persona'],
+    ['en', 'Paperwork to finish', 'Need a person'],
+  ] as const)(
+    'C-TRABADAS-FOTO-Y-OTRO: a quien solo le falta la foto se cuenta aparte del número rojo (%s)',
+    async (idioma, papeles, persona) => {
+      const aPersona = {
+        estado: 'necesita_persona',
+        avisos: 0,
+        via: null,
+        porque: null,
+        ultimoAvisoEn: null,
+      };
+      const conDos = cuenta('3', 'vehiculo_sin_fotos', false, aPersona);
+      conDos.motivos.push({ motivo: 'sin_avisos', desde: conDos.desde, referencia: null });
+      servidor([
+        cuenta('1', 'vehiculo_sin_fotos', false, aPersona),
+        cuenta('2', 'vehiculo_sin_fotos', false, aPersona),
+        conDos,
+      ]);
+      render(<CuentasTrabadas base="/panel/super" idioma={idioma} />);
+      const valor = async (etiqueta: string) =>
+        (
+          await screen.findByText(etiqueta, { selector: '.pd-metrica-etiqueta' })
+        ).parentElement?.querySelector('.pd-metrica-valor')?.textContent;
+      expect(await valor(papeles)).toBe('2');
+      expect(await valor(persona)).toBe('1');
+    },
+  );
 });

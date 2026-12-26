@@ -105,18 +105,9 @@ export async function candidatasColgadas(
   );
 }
 
-/**
- * C-RESERVA-SIN-VENTANA: la pieza `reservasColgadas` de la salud. Rojo si algo sigue apartado de un
- * viaje o un pedido que ya no está en curso y la reparación no lo arregló en más de una hora (dos
- * vueltas del reloj): ni se devolvió ni se cobró. Cuenta desde que dejó de ser suyo (el viaje que se
- * actualizó o el pedido que se canceló hace menos de una hora todavía tiene tiempo). Es pieza de
- * operación: se ve en rojo y avisa, sin tumbar el sitio. Solo lee (nada escribe por mirar).
- */
-export async function saludReservasColgadas(db: D1Database): Promise<'ok' | 'error'> {
-  const vieja = await db
-    .prepare(
-      `SELECT 1 FROM (
-         SELECT r.op, r.pedido, r.cuenta_id
+/** Lo que la pieza `reservasColgadas` pone en rojo (?1 el corte, ?2 los minutos): la salud y su causa. */
+export const SQL_RESERVAS_SIN_ARREGLAR = `SELECT g.op AS operacion, g.pedido AS pedido, g.desde AS desde FROM (
+         SELECT r.op, r.pedido, r.cuenta_id, MIN(r.creado_en) AS desde
            FROM (${FILAS_APARTADAS}) r
           WHERE r.op IS NOT NULL OR r.pedido IS NOT NULL
           GROUP BY r.op, r.pedido, r.cuenta_id
@@ -128,9 +119,18 @@ export async function saludReservasColgadas(db: D1Database): Promise<'ok' | 'err
                              AND o.actualizado_en >= datetime('now', ?2))
           AND NOT EXISTS (SELECT 1 FROM pedidos p
                            WHERE g.pedido IS NOT NULL AND p.id = g.pedido
-                             AND p.cancelado_en >= datetime('now', ?2))
-        LIMIT 1`,
-    )
+                             AND p.cancelado_en >= datetime('now', ?2))`;
+
+/**
+ * C-RESERVA-SIN-VENTANA: la pieza `reservasColgadas` de la salud. Rojo si algo sigue apartado de un
+ * viaje o un pedido que ya no está en curso y la reparación no lo arregló en más de una hora (dos
+ * vueltas del reloj): ni se devolvió ni se cobró. Cuenta desde que dejó de ser suyo (el viaje que se
+ * actualizó o el pedido que se canceló hace menos de una hora todavía tiene tiempo). Es pieza de
+ * operación: se ve en rojo y avisa, sin tumbar el sitio. Solo lee (nada escribe por mirar).
+ */
+export async function saludReservasColgadas(db: D1Database): Promise<'ok' | 'error'> {
+  const vieja = await db
+    .prepare(`${SQL_RESERVAS_SIN_ARREGLAR} LIMIT 1`)
     .bind(await leerCorteReservas(db), `-${MINUTOS_SALUD_RESERVAS} minutes`)
     .first();
   return vieja ? 'error' : 'ok';

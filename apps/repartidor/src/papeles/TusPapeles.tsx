@@ -1,16 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
-import {
-  type Api,
-  ErrorApi,
-  type Idioma,
-  VERSION_AVISO_IA,
-  crearSondeo,
-} from '@tumbite/compartido';
+import { Platform, Pressable, View } from 'react-native';
+import { type Api, ErrorApi, type Idioma, crearSondeo, versionAvisoIa } from '@tumbite/compartido';
 import { Boton, COLOR, FUENTE, Icono, Text } from '@tumbite/movil';
 import { textoCara } from '../piezas/esperaCiudadTextos';
 import { useMiniaturas } from './AsistentePapeles';
 import { AnilloPerfil } from './Horma';
+import { recordarLoSabido } from './avisoFotoProveedor';
+import { plataformaAviso } from './textosAvisoIa';
 import {
   type Verificacion,
   avanceDeFotos,
@@ -42,7 +38,7 @@ export function usePapeles(api: Api) {
       try {
         const r = await api.pedir<Verificacion>(
           'GET',
-          `/datos/conductor/verificacion?opcionales=1&aviso=${VERSION_AVISO_IA}`,
+          `/datos/conductor/verificacion?opcionales=1&aviso=${versionAvisoIa(plataformaAviso(Platform.OS))}`,
         );
         yaLeidos.current = true;
         if (vivo.current) {
@@ -83,6 +79,9 @@ export function usePapeles(api: Api) {
       vivo.current = false;
     };
   }, [leer]);
+  // C-LINEA-FOTO-PROVEEDOR: lo que se leyó dice a las demás pantallas si a esta persona le va la línea.
+  useEffect(() => recordarLoSabido(v), [v]);
+  useEffect(() => () => recordarLoSabido(null), []);
   // C-PAPELES-SE-RECUPERAN (T3, 23 dic 2026): con el error a la vista se relee sola, con espera
   // creciente (5 s, 10 s… hasta 1 min), ya al volver la red y al volver a la app (los sondeos se
   // despiertan solos). Antes solo «Reintentar» la quitaba y empujaba «Desliza para conectarte».

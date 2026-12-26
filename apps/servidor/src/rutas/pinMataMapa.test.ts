@@ -187,6 +187,9 @@ describe('C-PIN-MATA-MAPA: con el PIN del pasajero el mapa no bloquea', { timeou
     const sinConfirmar = await e.paso('iniciar', { conPasajero: false });
     expect(sinConfirmar.estado).toBe(409);
     expect(sinConfirmar.datos.codigo).toBe('CONFIRMAR_LEJOS');
+    // Miami: en millas (C-DISTANCIA-POR-PAIS).
+    expect(JSON.stringify(sinConfirmar.datos)).toContain('0.6 miles');
+    expect(JSON.stringify(sinConfirmar.datos)).not.toContain('km');
     // Un código escrito de más no cuenta: sin código no hay nada que comprobar.
     expect((await e.paso('iniciar', { pin: '0000', conPasajero: false })).datos.codigo).toBe(
       'CONFIRMAR_LEJOS',
@@ -200,6 +203,7 @@ describe('C-PIN-MATA-MAPA: con el PIN del pasajero el mapa no bloquea', { timeou
     const primero = await e.paso('iniciar', { pin: e.pin });
     expect(primero.estado).toBe(409);
     expect(primero.datos.codigo).toBe(CODIGO_PRECIO_PUNTO_REAL);
+    expect(JSON.stringify(primero.datos)).toContain('0.6 miles');
     expect(await e.estado()).toBe('asignado');
     const v = await e.viaje();
     expect(v.recogidaReal?.totalActual).toBe(e.cot.total);
@@ -330,7 +334,7 @@ describe(
         .bind(e.cliente.id)
         .first<{ titulo_es: string; cuerpo_es: string }>();
       expect(aviso?.titulo_es).toBe('Tu conductor dice que llegó');
-      expect(aviso?.cuerpo_es).toMatch(/Está a \d+ m de tu punto/);
+      expect(aviso?.cuerpo_es).toMatch(/Está a 0\.\d mi de tu punto/);
       expect(aviso?.cuerpo_es).not.toContain('se cobra la espera');
     });
 
