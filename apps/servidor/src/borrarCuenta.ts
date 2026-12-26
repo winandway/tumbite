@@ -467,6 +467,19 @@ export async function borrarCuenta(
       .prepare('UPDATE pasos_sin_senal SET lat = NULL, lng = NULL WHERE conductor_id = ?')
       .bind(u.id),
     db.prepare('DELETE FROM viajes_compartidos WHERE creado_por = ?').bind(u.id),
+    // C-RECIBO-VIAJE: su elección del recibo, los enlaces públicos de los recibos de sus viajes y la
+    // marca de los que se le enviaron.
+    db.prepare('DELETE FROM recibos_preferencia WHERE usuario_id = ?').bind(u.id),
+    db
+      .prepare(
+        'DELETE FROM recibos_enlaces WHERE operacion_id IN (SELECT id FROM operaciones WHERE cliente_id = ?)',
+      )
+      .bind(u.id),
+    db
+      .prepare(
+        'DELETE FROM recibos_envios WHERE operacion_id IN (SELECT id FROM operaciones WHERE cliente_id = ?)',
+      )
+      .bind(u.id),
     db.prepare('DELETE FROM contactos_confianza WHERE cliente_id = ?').bind(u.id),
     // C-VIAJE-SIN-PIN: su preferencia del código de viaje.
     db.prepare('DELETE FROM codigo_viaje_cliente WHERE usuario_id = ?').bind(u.id),

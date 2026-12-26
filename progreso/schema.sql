@@ -21,3 +21,13 @@ CREATE TABLE IF NOT EXISTS historial_marcas (
   quien TEXT NOT NULL DEFAULT '',
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- C-PASE-DE-UN-USO (26 dic 2026, Richard): pases para llevar la cuenta de prueba a un teléfono con un
+-- código QR. Se guarda la HUELLA del pase, nunca el pase ni la clave de la cuenta. Vale una sola vez
+-- y pocos minutos.
+CREATE TABLE IF NOT EXISTS pases (
+  huella TEXT PRIMARY KEY,
+  cuenta INTEGER NOT NULL,
+  vence_en TEXT NOT NULL,
+  usado_en TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);

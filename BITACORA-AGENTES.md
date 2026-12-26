@@ -1,4 +1,9 @@
+2026-12-25 · revisor de calidad · revisé fase-recibo-viaje-25dic tras mezclar main y copiar las citas de Richard: APROBADO; 12758 pruebas verdes y 2 omitidas, typecheck, lint y módulos congelados en verde · ok · dffde6af807
+2026-12-26 · revisor de calidad · fase-pase-un-uso-26dic con visto bueno, según el reporte de su sesión · ok · 72dafb4e077 · tren 14
 2026-12-26 · revisor de calidad · revisé fase-mapa-pasajero-26dic (VISTO BUENO, 9c024de947f) y fase-mapa-google-iphone-26dic (VISTO BUENO, d68dc807836), según el reporte de su sesión · ok · tren 13
+2026-12-25 · revisor de calidad · revisé 27fa8daddb9 (recibo de viaje, módulo web): DEVUELTO (restablecer clave, confirmar correo, invitación al equipo y contraseña del Gerente llevan el código después del «?» y hoy cargan el píxel de Meta en producción) · ok · sin commit
+2026-12-25 · revisor de calidad · revisé 86c393abafd (recibo de viaje, módulo web): DEVUELTO (la lista de enlaces secretos deja fuera /order-status/, /driver-trip/ y las invitaciones con token; hoy cargan el píxel de Meta) · ok · sin commit
+2026-12-26 · desarrollador · guía «Comercios» en el manual público del Gerente de Zona, español e inglés, con capturas reales (C-COMERCIOS-DEL-GERENTE); aceptado por Richard con botón, vía Gerencia · ok · rama fase-manual-comercios-26dic
 2026-12-25 · revisor de calidad · revisé C-COMERCIOS-DEL-GERENTE (pestaña Comercios del Gerente) · DEVUELTO por dos textos de pantalla; corregidos junto con el orden del corte, el testid repetido y la descripción del permiso de contacto · ok · 12 archivos
 2026-12-25 · revisor de calidad · revisé fase-minima-con-aviso-25dic · APROBADO (ok) · d0cf081f581
 2026-12-25 · revisor de calidad · revisé fase-pedido-aprobar-y-quitar-pausa-25dic, cuarta mirada: VISTO BUENO · ok · a6f8e75d18c
@@ -426,3 +431,4 @@
 - 2026-12-23 · desarrollador · C-CAMILA-IA-SIN-PREGUNTAR (fase-camila-sin-permiso-23dic) · WhatsApp y correo contestan con el modelo también a quien dijo que no, y a ese le sale al proveedor solo lo que escribe ahora; lo escrito en la app no sale por fallos, reportes ni formularios; política, Docs y candados al día · ok, sin publicar, falta la nueva revisión · a1866705d6 y e9a85bdf51
 - 2026-12-23 · desarrollador · C-CAMILA-IA-SIN-PREGUNTAR (fase-camila-sin-permiso-23dic) · por WhatsApp y correo los datos de la cuenta salen al proveedor solo con el permiso de la app; resueltos los cuatro motivos del revisor, el punto del auditor y las dos comprobaciones de Astra · ok, sin publicar, falta la nueva revisión · 4be160b728, 56bb51d638 y 2bb569a550
   2026-12-25 · revisor-calidad · firmé como dueño de «web» el párrafo de privacidad de Driver (a6e3c7f23ee), APROBADO · ok · 132e792536f
+  2026-12-26 · revisor de calidad · revisé fase-manual-comercios-26dic · DEVUELTO (fechas crudas y nombre partido en capturas, dos frases falsas en la guía) · e86a7a8f505

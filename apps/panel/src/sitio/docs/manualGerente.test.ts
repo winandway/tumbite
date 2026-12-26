@@ -14,12 +14,12 @@ describe('C-GUIA-GERENTE · manual del Gerente de Zona', () => {
     return DOCS[idioma].find((s) => s.id === sid)?.guias.find((g) => g.id === gid);
   };
 
-  it('la portada existe en los dos idiomas, en «business», con el índice de las veinte partes (C-GERENTE-OPERACIONES, C-GERENTE-DOS-ZONAS, C-PALANCAS-GERENTE y C-RECARGA-PAGO-MOVIL)', () => {
+  it('la portada existe en los dos idiomas, en «business», con el índice de las veintiuna partes (C-COMERCIOS-DEL-GERENTE, C-GERENTE-OPERACIONES, C-GERENTE-DOS-ZONAS, C-PALANCAS-GERENTE y C-RECARGA-PAGO-MOVIL)', () => {
     for (const idioma of ['es', 'en'] as const) {
       const portada = buscar(idioma, `business/${PORTADA_MANUAL_GERENTE}`);
       expect(portada, idioma).toBeDefined();
       expect(portada?.indice).toEqual(INDICE_MANUAL_GERENTE);
-      expect(portada?.indice).toHaveLength(20);
+      expect(portada?.indice).toHaveLength(21);
     }
   });
 

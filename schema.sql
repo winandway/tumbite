@@ -9001,3 +9001,27 @@ CREATE TABLE IF NOT EXISTS revision_gerencia (
   UNIQUE(pregunta_id)
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS revision_gerencia_estado ON revision_gerencia(estado,creado_en);
+-- C-RECIBO-VIAJE (rama fase-recibo-viaje-25dic, 25 dic 2026, pedido de los clientes) — todos los
+-- países. El «Recibo de viaje» que se entrega al pasajero (no es factura fiscal). Tres tablas nuevas:
+-- la preferencia del pasajero (por dónde lo quiere, o que no lo quiere), el enlace público del recibo
+-- de un viaje (un código largo y secreto por viaje: el QR del conductor y el botón del correo) y lo
+-- que ya se envió (un envío por viaje y canal: nunca dos correos del mismo recibo).
+-- El canal va sin CHECK: WhatsApp se suma después sin rehacer la tabla; lo valida el servidor.
+-- Sin claves foráneas (no suman lecturas al borrar una cuenta): se borran con la cuenta (borrarCuenta.ts).
+CREATE TABLE IF NOT EXISTS recibos_preferencia (
+  usuario_id TEXT PRIMARY KEY,
+  canal TEXT NOT NULL,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS recibos_enlaces (
+  operacion_id TEXT PRIMARY KEY,
+  codigo TEXT NOT NULL UNIQUE,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS recibos_envios (
+  operacion_id TEXT NOT NULL,
+  canal TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'enviado',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (operacion_id, canal)
+);
