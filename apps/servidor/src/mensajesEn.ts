@@ -1945,6 +1945,20 @@ export const MENSAJES_EN = new Map<string, string>([
     'Esa verificación no la aprobó la revisión automática o ya se corrigió.',
     'The automatic check didn’t approve that verification, or it was already corrected.',
   ],
+  // C-CORREGIR-NOMBRE
+  ['Esa cuenta ya tiene ese nombre.', 'That account already has that name.'],
+  [
+    'Su identidad ya está aprobada: ese nombre lo corrige el equipo de Divoox.',
+    'Their identity is already approved: the Divoox team fixes that name.',
+  ],
+  [
+    'A esta cuenta ya se le corrigió el nombre varias veces hoy. Inténtalo mañana.',
+    'This account’s name was already fixed several times today. Try again tomorrow.',
+  ],
+  [
+    'Alguien cambió ese nombre hace un momento. Vuelve a abrir la ficha.',
+    'Someone changed that name a moment ago. Open the file again.',
+  ],
   ['Esa zona no existe.', 'That zone doesn’t exist.'],
   [
     'La forma de pago de este viaje fijo ya no está disponible en tu ciudad. Elige otra.',
@@ -4025,6 +4039,12 @@ export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = 
     /^Tiene papeles, vehículo o servicios de ([A-Z]{2}), que no valen en ([A-Z]{2}): el equipo tiene que revisarlos antes de cambiarlo de país\.$/,
     (m) =>
       `They have documents, a vehicle or services from ${m[1]} that aren’t valid in ${m[2]}: the team has to review them before changing their country.`,
+  ],
+  // C-CORREGIR-NOMBRE
+  [
+    /^Su identidad ya está aprobada: el nombre nuevo tiene que ser el de su documento \((.+)\)\.$/,
+    (m) =>
+      `Their identity is already approved: the new name has to be the one on their document (${m[1]}).`,
   ],
   [
     /^Es un cambio de país \(de ([A-Z]{2}) a ([A-Z]{2})\): confírmalo para seguir\.$/,

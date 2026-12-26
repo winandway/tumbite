@@ -2,9 +2,9 @@
   "_nota": "C-ALARMA-APPS-SIN-SUBIR: la última versión de cada app que se mandó a revisión de Google Play, con el commit de main con que se compiló. La pone sola scripts/tiendas/publicar-google-play.mjs al subir. Las tres primeras se anotaron a mano el 1 dic 2026 con el commit de main anterior a la subida (aproximado).",
   "repartidor": {
     "paquete": "com.windoce.tumbite.driver",
-    "version": "0.1.197",
-    "commit": "8aafddd21098a552c0791e8a876dd3916a6bd48d",
-    "fecha": "2026-12-26T00:05:09.446Z"
+    "version": "0.1.200 (200)",
+    "commit": "275ad199e9d5b19b754d99ec655b3ba02b97f6ce",
+    "fecha": "2026-12-26T16:56:13.090Z"
   },
   "cliente": {
     "paquete": "com.windoce.tumbite",
