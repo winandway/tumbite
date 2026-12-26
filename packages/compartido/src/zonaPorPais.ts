@@ -19,6 +19,12 @@ export function zonaDeFabrica(pais: string | null | undefined): {
   return { moneda: d?.monedaCobro ?? 'USD', zonaHoraria: d?.zonaHoraria ?? 'America/New_York' };
 }
 
+/**
+ * C-ZONA-GUARDAR-SIN-PISAR: el radio, en kilómetros, con que nace una ciudad si nadie escribe otro, según por
+ * dónde se crea. La única lista: el servidor lo pone y el panel lo enseña.
+ */
+export const RADIO_CIUDAD_NUEVA_KM = { zonas: 30, viajes: 25, comida: 25 } as const;
+
 /** Países de habla hispana que todavía no tienen su fila en `PAISES` (al sumarla, sale de ahí). */
 const HABLA_HISPANA = new Set('AR BO CR CU DO EC ES GQ GT HN NI PA PR SV UY'.split(' '));
 

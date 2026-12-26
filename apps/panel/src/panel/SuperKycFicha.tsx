@@ -39,6 +39,7 @@ import { RevisionConductor } from './RevisionConductor';
 import { PerfilTienda } from './PerfilTienda';
 import { FichaKycSimple, type Luz } from './KycSimple';
 import { CabeceraFicha } from './CabeceraFicha';
+import { BotonCorregirNombre, CorregirNombre, usePuedeCorregirNombre } from './CorregirNombre';
 import { MarcaVerificado } from './MarcaVerificado';
 import { EquipoDelConductor } from './EquipoDelConductor';
 import { FormSaldoCabecera, SaldoCabecera, useSaldoConductor } from './SaldoCabecera';
@@ -367,6 +368,10 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
   const [avisoSaldo, setAvisoSaldo] = useState('');
   // C-KYC-ZONA: un Gerente revisando su ciudad no ve el saldo, ni nombra gerentes, ni libera fotos.
   const zona = useModoKycZona();
+  // C-CORREGIR-NOMBRE: junto al nombre, para quien tiene la herramienta (el servidor es quien frena).
+  const puedeCorregirNombre = usePuedeCorregirNombre(id);
+  const [corrigiendoNombre, setCorrigiendoNombre] = useState(false);
+  const [avisoNombre, setAvisoNombre] = useState('');
   const saldoConductor = useSaldoConductor(id, !zona && d?.persona?.rol === 'repartidor');
   const b = useBorrador({
     formulario: 'kyc-motivo',
@@ -492,6 +497,15 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
           <>
             <ChuloGerente si={esGerente} idioma={idioma} />
             <EtiquetaPrueba si={Number(p.es_prueba) === 1} idioma={idioma} />
+            {puedeCorregirNombre && !corrigiendoNombre ? (
+              <BotonCorregirNombre
+                idioma={idioma}
+                alTocar={() => {
+                  setAvisoNombre('');
+                  setCorrigiendoNombre(true);
+                }}
+              />
+            ) : null}
           </>
         }
         correo={p.correo ?? ''}
@@ -545,6 +559,26 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
       {/* C-KYC-SIMPLE (28 nov 2026): del conductor, arriba UNA luz y UNA lista de documentos con sus
           dos botones, del mismo cálculo que el reparto; debajo, sus servicios. Lo demás, en «Más
           detalles». Para un restaurante, la ficha de siempre. */}
+      {corrigiendoNombre ? (
+        <CorregirNombre
+          id={id}
+          nombre={p.nombre}
+          idioma={idioma}
+          alCerrar={() => setCorrigiendoNombre(false)}
+          alCorregir={(texto) => {
+            setCorrigiendoNombre(false);
+            setAvisoNombre(texto);
+            // El nombre nuevo, el cruce con el documento y la luz se vuelven a leer.
+            setVueltaFicha((n) => n + 1);
+            void cargar();
+          }}
+        />
+      ) : null}
+      {avisoNombre ? (
+        <p className="texto-exito" role="status" data-testid="corregir-nombre-aviso">
+          {avisoNombre}
+        </p>
+      ) : null}
       {p.rol === 'repartidor' && cargandoSaldo && !zona ? (
         <FormSaldoCabecera
           conductor={{ id, nombre: p.nombre }}

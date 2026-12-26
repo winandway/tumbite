@@ -10,6 +10,7 @@ import { conciliarViajes } from '../conciliacionViajes';
 import { limiteCredito } from '../creditoConductor';
 import { candidatasColgadas, saludReservasColgadas } from '../reservasColgadas';
 import { MINUTOS_NO_ABORDO_DESPUES } from './viajeSinPin';
+import { saludViajes } from './viajesPasajero';
 
 /**
  * C-INICIO-IMPOSIBLE-DE-OLVIDAR (26 dic 2026, devolución del revisor) — todos los países, viajes de
@@ -513,6 +514,64 @@ describe('El equipo resuelve el cobro en revisión, una sola vez', { timeout: 60
     expect(await saludReservasColgadas(e.m.DB)).toBe('ok');
     const hoy = new Date().toISOString().slice(0, 10);
     expect((await conciliarViajes(e.m.DB, hoy)).cuadra).toBe(true);
+  });
+
+  // C-SALUD-VIAJES-EN-REVISION (26 dic 2026): un viaje de prueba en efectivo con el cobro en revisión
+  // dejó la pieza «viajes» de la salud en error, el sitio de pruebas en 503 y la publicación a
+  // producción frenada. La prueba de arriba miraba la otra pieza (reservasColgadas), no esta.
+  for (const metodo of ['efectivo', 'tarjeta'] as const)
+    it(`mientras espera al equipo, la pieza «viajes» de la salud sigue en verde (${metodo})`, async () => {
+      const e = await viajeAceptado(metodo);
+      await e.apartar(150);
+      await e.iniciarLejos(DESTINO);
+      expect((await e.paso('terminar')).estado).toBe(200);
+      expect((await e.revision())?.estado).toBe('pendiente');
+      expect(await e.bolsillo('reservado')).toBe(150);
+      const hace = (cuanto: string) =>
+        e.m.DB.prepare("UPDATE operaciones SET actualizado_en = datetime('now', ?) WHERE id = ?")
+          .bind(cuanto, e.id)
+          .run();
+      for (const cuanto of ['-15 minutes', '-5 hours', '-3 days']) {
+        await hace(cuanto);
+        expect(await saludViajes(e.m.DB)).toBe('ok');
+      }
+    });
+
+  // Hallazgo del revisor: al RECHAZAR, la comisión vuelve al conductor (suma cero, sin marca de
+  // cobrada) y la rama de C-RESERVA-POR-VUELTA lo tomaba por una devolución indebida durante un día.
+  for (const metodo of ['efectivo', 'tarjeta'] as const)
+    for (const aprobar of [true, false])
+      it(`resuelto por el equipo (${aprobar ? 'aprobado' : 'rechazado'}, ${metodo}), la pieza «viajes» queda en verde`, async () => {
+        const e = await viajeAceptado(metodo);
+        await e.apartar(150);
+        await e.iniciarLejos(DESTINO);
+        expect((await e.paso('terminar')).estado).toBe(200);
+        expect((await e.resolver(aprobar)).estado).toBe(200);
+        expect(await e.bolsillo('reservado')).toBe(0);
+        await e.m.DB.prepare(
+          "UPDATE operaciones SET actualizado_en = datetime('now', '-15 minutes') WHERE id = ?",
+        )
+          .bind(e.id)
+          .run();
+        expect(await saludViajes(e.m.DB)).toBe('ok');
+      });
+
+  it('resuelto el cobro, lo apartado que nadie cobró ni devolvió sí pone la pieza «viajes» en rojo', async () => {
+    const e = await viajeAceptado('efectivo');
+    await e.apartar(150);
+    await e.iniciarLejos(DESTINO);
+    expect((await e.paso('terminar')).estado).toBe(200);
+    await e.m.DB.batch([
+      e.m.DB.prepare(
+        "UPDATE operaciones SET actualizado_en = datetime('now', '-15 minutes') WHERE id = ?",
+      ).bind(e.id),
+      // Una decisión que quedó anotada sin tocar lo apartado: eso ya no es «a propósito».
+      e.m.DB.prepare(
+        "UPDATE cobros_viaje_revision SET estado = 'rechazado' WHERE operacion_id = ?",
+      ).bind(e.id),
+    ]);
+    expect(await e.bolsillo('reservado')).toBe(150);
+    expect(await saludViajes(e.m.DB)).toBe('error');
   });
 });
 

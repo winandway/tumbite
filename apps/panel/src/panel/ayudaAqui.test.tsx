@@ -62,6 +62,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['CambiarCiudadConductor.tsx', 'change-driver-city'],
   ['PerfilTienda.tsx', 'store-profile-qrbott'],
   ['CorregirCorreo.tsx', 'fix-account-email'],
+  // C-CORREGIR-NOMBRE
+  ['CorregirNombre.tsx', 'fix-account-name'],
   // C-CUENTA-UNICA-UNIR
   ['UnirCuentas.tsx', 'merge-two-accounts'],
   ['SuperFichas.tsx', 'test-accounts'],
@@ -69,6 +71,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['MunicipioZona.tsx', 'zone-municipality'],
   // C-ZONA-IDIOMA: la casilla «Idioma de la ciudad» de cada zona.
   ['AdminZonas.tsx', 'city-language'],
+  // C-ZONA-HORA-ESTADO: el renglón «Zona horaria» de cada zona.
+  ['HoraCobertura.tsx', 'city-time-zone'],
   // C-CARRO-EEUU: «Abrir un servicio de viajes en una ciudad» y el renglón «US · Carro».
   ['SuperMoto.tsx', 'us-car-service'],
   ['VerificacionCelular.tsx', 'sms-code-at-sign-up'],

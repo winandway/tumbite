@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type { Env } from '../env';
 import { crearBasePruebas } from '../pruebas/d1';
 import { mundo } from '../pruebas/ayuda';
+import type { TareaReloj } from '../reloj';
 import { TAREAS_RELOJ, correrRelojUnaVez } from './operacion';
 import { TAREA_TASA_BCV, saludTasaBcv, tasaVigente, tomarTasaBcv } from './tasasReferencia';
 
@@ -350,32 +352,100 @@ describe('C-TASA-BCV-AUTO', () => {
     ).toBe('guardada');
   });
 
+  /**
+   * C-TASA-PRUEBA-ESTABLE (26 dic 2026): antes se restaba el total de escrituras del reloj ENTERO de dos
+   * pasadas. Las demás tareas miran la hora real, no la ventana: «estado_publico» no mide en los minutos
+   * 20, 30 ni 40 y sí en el siguiente. Si el minuto real pasaba del 40 al 41 durante la primera pasada,
+   * solo esa escribía su medición y la línea de la vuelta, y la resta daba -2 sin culpa de la tasa.
+   * Ahora se cuenta lo que escriben las tareas de la tasa, y ese cruce de minuto se provoca siempre.
+   */
   it('en el reloj real: declara dos filas y 60 vueltas (una hora entera) leen una sola vez y escriben solo esa fila de más', async () => {
-    const t = TAREAS_RELOJ.find((x) => x.nombre === 'tasa_bcv');
-    expect(t).toMatchObject({ critica: false, cada: 'hora', escriturasEsperadas: 2 });
-    const vueltas = async (html: string | null) => {
+    const DE_LA_TASA = ['tasa_bcv', 'vigila_tasa_bcv'];
+    const deLaTasa = TAREAS_RELOJ.filter((x) => DE_LA_TASA.includes(x.nombre));
+    expect(deLaTasa.map((x) => x.nombre)).toEqual(DE_LA_TASA);
+    expect(deLaTasa[0]).toMatchObject({ critica: false, cada: 'hora', escriturasEsperadas: 2 });
+
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const minuto40 = Math.floor(Date.now() / 3600_000) * 3600_000 + 40 * 60_000;
+
+    const vueltas = async (html: string | null, lista: readonly TareaReloj[], cruce?: number) => {
       const m = mundo();
       await m.cuenta('cliente');
       const l = lector(html);
       const base = { ...(m.extra as object), ENTORNO_RELOJ: 'produccion', __lectorTasaBcv: l.leer };
-      await correrRelojUnaVez(base as never, m.DB, '2026-11-14T13:29', 'externo');
       const cambios = async () =>
         Number((await m.DB.prepare('SELECT total_changes() AS n').first<{ n: number }>())?.n ?? 0);
+      // Lo que escriben las dos tareas de la tasa, contado alrededor de cada una (corren en fila).
+      let deTasa = 0;
+      let corridas = 0;
+      const tareas = lista.map((t) =>
+        DE_LA_TASA.includes(t.nombre)
+          ? {
+              ...t,
+              correr: async (e: Env, d: D1Database) => {
+                const antes = await cambios();
+                corridas++;
+                try {
+                  return await t.correr(e, d);
+                } finally {
+                  deTasa += (await cambios()) - antes;
+                }
+              },
+            }
+          : t,
+      );
+      const vuelta = (ventana: string, ahora?: number) =>
+        correrRelojUnaVez(
+          (ahora ? { ...base, __ahora: ahora } : base) as never,
+          m.DB,
+          ventana,
+          'externo',
+          // La misma lista y el mismo nombre del reloj de verdad, con su espaciado de hora pico.
+          { tareas, tarea: 'reloj', horaPico: true },
+        );
+      vi.setSystemTime(minuto40 + 59_000);
+      await vuelta('2026-11-14T13:29', Date.parse('2026-11-14T13:29:00Z'));
+      const primera = deTasa;
       const antes = await cambios();
       for (let i = 0; i < 60; i++) {
+        if (i === cruce) vi.setSystemTime(minuto40 + 61_000);
         const ventana = `2026-11-14T${i < 30 ? '13' : '14'}:${String((30 + i) % 60).padStart(2, '0')}`;
-        const env = { ...base, __ahora: Date.parse(`${ventana}:00Z`) };
-        await correrRelojUnaVez(env as never, m.DB, ventana, 'externo');
+        await vuelta(ventana, Date.parse(`${ventana}:00Z`));
       }
-      return { escritas: (await cambios()) - antes, lecturas: l.llamadas };
+      return {
+        primera,
+        enLaHora: deTasa - primera,
+        corridas,
+        total: (await cambios()) - antes,
+        lecturas: l.llamadas,
+        filas: await filas(m.DB),
+      };
     };
-    const sinTasa = await vueltas(null);
-    const conTasa = await vueltas(pagina('914,02180000', '2026-11-14'));
-    // Sin respuesta, una lectura por hora (las 13 y las 14) con sus tres intentos; con respuesta, una.
-    expect(sinTasa.lecturas).toBe(6);
-    expect(conTasa.lecturas).toBe(1);
-    // Con la tasa ya leída, la hora entera no escribe ni una fila de más por la tasa.
-    expect(conTasa.escritas - sinTasa.escritas).toBeLessThanOrEqual(1);
-    expect(conTasa.escritas - sinTasa.escritas).toBeGreaterThanOrEqual(0);
-  });
+    const html = pagina('914,02180000', '2026-11-14');
+    try {
+      // El reloj entero, con el minuto real cruzando del 40 al 41 en medio de la primera pasada.
+      const sinTasa = await vueltas(null, TAREAS_RELOJ, 40);
+      const conTasa = await vueltas(html, TAREAS_RELOJ);
+      // Sin respuesta, una lectura por hora (las 13 y las 14) con sus tres intentos; con respuesta, una.
+      expect(sinTasa.lecturas).toBe(6);
+      expect(conTasa.lecturas).toBe(1);
+      // Las dos tareas corrieron en las dos horas (13 y 14): lo de abajo no pasa por no haber corrido.
+      expect(sinTasa.corridas).toBe(4);
+      expect(conTasa.corridas).toBe(4);
+      // Leída la tasa, queda UNA fila y la hora entera no escribe nada más por ella; sin respuesta, nada.
+      expect(conTasa).toMatchObject({ primera: 1, enLaHora: 0 });
+      expect(conTasa.filas).toEqual([{ fecha: '2026-11-14', fuente: 'bcv', tasa: 914.0218 }]);
+      expect(sinTasa).toMatchObject({ primera: 0, enLaHora: 0, filas: [] });
+
+      // Lo que el motor del reloj escribe alrededor (marcas y línea de la vuelta), sin tareas ajenas:
+      // la hora con la tasa ya leída cuesta exactamente lo mismo que la hora sin tasa.
+      const motorSin = await vueltas(null, deLaTasa, 40);
+      const motorCon = await vueltas(html, deLaTasa);
+      expect(motorCon.lecturas).toBe(1);
+      expect(motorCon.total).toBe(motorSin.total);
+    } finally {
+      vi.useRealTimers();
+    }
+    // Arma cuatro bases enteras: con la máquina muy cargada no cabe en los 20 s de siempre.
+  }, 60_000);
 });

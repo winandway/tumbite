@@ -1,4 +1,4 @@
-import { LIBRE, type PermisoRuta } from './permisosInternos';
+import { LIBRE, type PermisoInterno, type PermisoRuta } from './permisosInternos';
 
 /**
  * C-PERMISOS-FINOS (MON-5, 15 nov 2026) — todos los países. EL MAPA ruta → permiso, en un solo lugar.
@@ -310,6 +310,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/kyc/:id/foto/:pieza/miniatura': 'kyc.decidir',
   'PATCH /admin/kyc/:id': 'kyc.decidir',
   'POST /admin/kyc/:id/corregir': 'kyc.decidir',
+  // C-CORREGIR-NOMBRE: el equipo de verificaciones corrige el nombre mal escrito de una cuenta.
+  'GET /admin/kyc/:id/nombre': 'kyc.ver',
+  'POST /admin/kyc/:id/nombre': 'kyc.decidir',
   // C-ROBOT-IDENTIDAD: el robot que aprueba lo que está en verde (interruptor, tope y muestra del día).
   'GET /admin/robot-identidad': 'config.ver',
   'PUT /admin/robot-identidad': 'config.editar',
@@ -1267,6 +1270,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/kyc/:id/foto/:pieza/miniatura': ficha('persona'),
   'PATCH /admin/kyc/:id': ficha('persona'),
   'POST /admin/kyc/:id/corregir': ficha('persona'),
+  'GET /admin/kyc/:id/nombre': ficha('persona'),
+  'POST /admin/kyc/:id/nombre': ficha('persona'),
   'GET /admin/robot-identidad': CONFIG,
   'PUT /admin/robot-identidad': CONFIG,
   'GET /admin/foto-al-conectar': CONFIG,
@@ -1812,11 +1817,27 @@ export function alcanceDeRuta(metodo: string, patron: string): AlcanceRuta | nul
 
 export const RUTAS_ADMIN_PREVISTAS = new Set<string>([]);
 
-type Patron = { metodo: string; partes: string[]; literales: number; permiso: PermisoRuta };
+/**
+ * C-ZONA-GUARDAR-SIN-PISAR (26 dic 2026): lecturas que también abre otro permiso, porque su formulario no
+ * funciona sin ellas. Abrir una ciudad exige `viajes.configurar` y antes lee la tarifa que ya tiene: quien
+ * puede cambiarla puede verla. Solo lecturas; un cambio nunca se abre por aquí.
+ */
+const LECTURA_TAMBIEN_CON = new Map<string, PermisoInterno>([
+  ['GET /admin/viajes/tarifas', 'viajes.configurar'],
+]);
+
+type Patron = {
+  clave: string;
+  metodo: string;
+  partes: string[];
+  literales: number;
+  permiso: PermisoRuta;
+};
 const PATRONES: Patron[] = Object.entries(PERMISOS_RUTAS_ADMIN).map(([clave, permiso]) => {
   const [metodo = 'GET', ruta = ''] = clave.split(' ');
   const partes = ruta.split('/').filter(Boolean);
-  return { metodo, partes, literales: partes.filter((p) => !p.startsWith(':')).length, permiso };
+  const literales = partes.filter((p) => !p.startsWith(':')).length;
+  return { clave, metodo, partes, literales, permiso };
 });
 
 /**
@@ -1827,7 +1848,7 @@ const PATRONES: Patron[] = Object.entries(PERMISOS_RUTAS_ADMIN).map(([clave, per
 export function permisoDeRuta(
   metodo: string,
   ruta: string,
-): { permiso: PermisoRuta; patron: string } | null {
+): { permiso: PermisoRuta; tambien?: PermisoInterno; patron: string } | null {
   const m = metodo === 'HEAD' ? 'GET' : metodo;
   const partes = ruta
     .replace(/^\/datos(?=\/)/, '')
@@ -1839,7 +1860,13 @@ export function permisoDeRuta(
     const encaja = p.partes.every((x, i) => x.startsWith(':') || x === partes.at(i));
     if (encaja && (!mejor || p.literales > mejor.literales)) mejor = p;
   }
-  return mejor ? { permiso: mejor.permiso, patron: `/${mejor.partes.join('/')}` } : null;
+  if (!mejor) return null;
+  const tambien = LECTURA_TAMBIEN_CON.get(mejor.clave);
+  return {
+    permiso: mejor.permiso,
+    ...(tambien ? { tambien } : {}),
+    patron: `/${mejor.partes.join('/')}`,
+  };
 }
 
 /** Las entradas del mapa como pares (para traducir los perfiles viejos y para las pruebas). */

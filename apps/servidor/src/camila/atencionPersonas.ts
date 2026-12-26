@@ -186,12 +186,17 @@ const PREGUNTA_SOBRE =
 const SIGUE = /^(ni|o|con|en|para|a|por|nor|or|with|in|into|to|for|by|and|y)\b/;
 
 /**
- * La frase que propone el aviso de Driver para Android (`AVISO_DEL_NO`), sin nombrar la IA. Se mira en el mensaje
- * entero: con cualquier cosa delante y, detrás, solo cortesía, énfasis («para nada»), otra oración o nada. Si sigue con un complemento
- * («no usen mis datos viejos») no es el pedido; ante la duda, se respeta.
+ * C-CAMILA-ANDROID-SIN-PERMISO: las frases que propone `AVISO_DEL_NO` y las que dicen lo mismo valen sin nombrar la
+ * IA, con cualquier cosa delante. Detrás, solo el final de la oración: «no usen mis datos viejos» habla de otra
+ * cosa. Ante la duda se respeta el pedido.
  */
 const FRASE_DEL_AVISO =
-  /(?:^| )(?:no usen mis datos|no usen mas mis datos|no usen mis datos mas|don ?t use my data|do not use my data|never use my data)(?: \||$)/;
+  /(?:^| )no (?:quiero que )?(?:me )?(?:usen|use|uses|utilicen|utilice|utilices)(?: mas)? mis datos(?: mas)?(?: \||$)/;
+const FRASE_DEL_AVISO_EN =
+  /(?:^| )(?:(?:dont|don t|do not|never) use|(?:dont|don t|do not) want (?:you|them) to use|stop using) my data(?: \||$)/;
+/** Lo que la persona cuenta de sí misma no es un pedido: “I don’t use my data, I use wifi”. */
+const HABLA_DE_SI =
+  /(?:^| )(?:(?:i|we|they) (?:dont|don t|do not|never) use|(?:i|we|they|how to|want to) stop using) my data(?= |$)/g;
 /** Cortesía y énfasis: no cambian lo que pide. */
 const RELLENO =
   / (?:por ?favor|porfa|please|muchas gracias|gracias|thanks|thank you|para nada|nunca mas|nunca|jamas|any ?more|at all|ever)(?= |$)/g;
@@ -232,7 +237,9 @@ function ideas(texto: string) {
  * persona» o «no quiero que me conteste un robot» no lo son: eso pide una persona, no que se deje de usar la IA.
  */
 export function pideSinIa(texto: string): boolean {
-  if (FRASE_DEL_AVISO.test(conCortes(texto))) return true;
+  const dicho = conCortes(texto);
+  if (FRASE_DEL_AVISO.test(dicho) || FRASE_DEL_AVISO_EN.test(dicho.replace(HABLA_DE_SI, '')))
+    return true;
   const dichas = ideas(texto);
   return dichas.some((entera, i) => {
     if (PREGUNTA_SOBRE.test(entera)) return false;
