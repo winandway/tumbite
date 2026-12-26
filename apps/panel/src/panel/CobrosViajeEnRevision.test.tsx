@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { type CobroViaje, CobrosViajeEnRevision } from './CobrosViajeEnRevision';
 
 // C-INICIO-IMPOSIBLE-DE-OLVIDAR: el equipo ve y resuelve los cobros de viajes que quedaron en revisión.
@@ -8,12 +8,14 @@ const COBRO: CobroViaje = {
   metodo: 'tarjeta',
   monto: 1947,
   moneda: 'USD',
-  motivos: ['inicio_sin_confirmar'],
-  detalle: 'Empezó a más de 1 km de la recogida y el pasajero no confirmó que iba en el viaje.',
+  motivos: ['pasajero_no_abordo'],
+  detalle: 'El pasajero avisó desde su app que no iba en el vehículo.',
   estado: 'pendiente',
   nota: '',
   creadoEn: '2026-12-26 10:00:00',
+  partes: { tarjeta: 1947, saldo: 0, regalo: 0, enMano: 0 },
   yaCobrado: true,
+  diasAutorizacion: null,
   pasajeroConfirmo: false,
   cliente: 'Ana',
   conductor: 'Luis',
@@ -23,7 +25,10 @@ const COBRO: CobroViaje = {
 
 describe('Cobros de viajes en revisión', () => {
   beforeEach(() => localStorage.clear());
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
 
   it('muestra el motivo y, al rechazar, manda la nota de ese viaje', async () => {
     const pedidos: { url: string; cuerpo: unknown }[] = [];
@@ -41,8 +46,8 @@ describe('Cobros de viajes en revisión', () => {
       />,
     );
     expect(screen.getByTestId('cobros-viaje-cuenta').textContent).toContain('1 por revisar');
-    expect(screen.getByText('motivo inicio_sin_confirmar')).toBeTruthy();
-    expect(screen.getByText(/si rechazas, se le devuelve el dinero/)).toBeTruthy();
+    expect(screen.getByText('motivo pasajero_no_abordo')).toBeTruthy();
+    expect(screen.getByText(/se le devuelven \$19\.47 a la tarjeta del pasajero/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Nota de la revisión'), {
       target: { value: 'El pasajero no iba' },
     });
@@ -54,6 +59,66 @@ describe('Cobros de viajes en revisión', () => {
         cuerpo: { aprobar: false, nota: 'El pasajero no iba' },
       },
     ]);
+  });
+
+  const ver = (cobro: Partial<CobroViaje>, idioma: 'es' | 'en' = 'es') => {
+    render(
+      <CobrosViajeEnRevision
+        idioma={idioma}
+        cobros={[{ ...COBRO, yaCobrado: false, ...cobro }]}
+        motivo={(m) => m}
+        alResolver={vi.fn()}
+      />,
+    );
+    const texto = (id: string) => screen.queryByTestId(id)?.textContent ?? null;
+    return {
+      pago: texto('cobro-viaje-pago'),
+      aprueba: texto('cobro-viaje-si-aprueba'),
+      rechaza: texto('cobro-viaje-si-rechaza'),
+      dias: texto('cobro-viaje-dias'),
+    };
+  };
+
+  it('con Saldo Divoox dice Saldo Divoox (nunca «en mano») y a dónde va en cada caso', () => {
+    const v = ver({
+      metodo: 'saldo',
+      monto: 314,
+      partes: { tarjeta: 0, saldo: 314, regalo: 0, enMano: 0 },
+    });
+    expect(v.pago).toBe('Cómo se pagó: Saldo Divoox $3.14.');
+    expect(v.aprueba).toContain('el conductor recibe $3.14 del Saldo Divoox');
+    expect(v.rechaza).toContain('vuelven $3.14 al Saldo Divoox del pasajero');
+    expect(v.rechaza).toContain('la comisión vuelve');
+    expect(v.dias).toBeNull();
+  });
+
+  it('ya recibido: rechazar lo saca de las ganancias del conductor', () => {
+    const v = ver({
+      metodo: 'saldo',
+      yaCobrado: true,
+      partes: { tarjeta: 0, saldo: 314, regalo: 0, enMano: 0 },
+    });
+    expect(v.aprueba).toContain('se queda con $3.14');
+    expect(v.rechaza).toContain('salen de las ganancias del conductor');
+  });
+
+  it('mitad saldo y mitad efectivo: cada parte con su nombre', () => {
+    const v = ver({
+      metodo: 'efectivo',
+      partes: { tarjeta: 0, saldo: 100, regalo: 0, enMano: 214 },
+    });
+    expect(v.pago).toBe('Cómo se pagó: Saldo Divoox $1.00 + Efectivo $2.14.');
+    expect(v.rechaza).toContain(
+      'los $2.14 que el pasajero le pagó directo al conductor no los mueve',
+    );
+  });
+
+  it('con tarjeta dice cuántos días le quedan a la autorización, en los dos idiomas', () => {
+    expect(ver({ diasAutorizacion: 5 }).dias).toBe('Quedan 5 días para cobrar la tarjeta.');
+    cleanup();
+    expect(ver({ diasAutorizacion: 1 }, 'en').dias).toBe('1 day left to charge the card.');
+    cleanup();
+    expect(ver({ diasAutorizacion: -1 }).dias).toContain('ya pudo vencer');
   });
 
   it('en inglés y sin nada pendiente lo dice', () => {

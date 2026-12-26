@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ErrorApi,
   type Idioma,
@@ -12,8 +12,9 @@ import { ListaCasos, TarjetaCaso, useFiltroCiudad } from './armazon/Piezas';
 
 /**
  * C-INICIO-IMPOSIBLE-DE-OLVIDAR (26 dic 2026) — todos los países. Los cobros de viajes que no salieron
- * solos: empezó lejos y el pasajero no confirmó, o avisó que no iba. Aprobar cobra la tarjeta, acredita
- * al conductor y cobra la comisión; rechazar suelta o devuelve la tarjeta y le regresa la comisión.
+ * solos: el pasajero avisó que no iba, o el viaje empezó lejos y casi no hubo recorrido. Es UNA decisión
+ * por viaje: mueve juntos la tarjeta, el Saldo Divoox, el regalo y la comisión. La tarjeta dice con qué se
+ * pagó y qué pasa con ese dinero en cada caso.
  */
 export type CobroViaje = {
   id: string;
@@ -25,7 +26,12 @@ export type CobroViaje = {
   estado: 'pendiente' | 'aprobado' | 'rechazado';
   nota: string;
   creadoEn: string;
+  /** Con qué se pagó el viaje, en centavos. */
+  partes: { tarjeta: number; saldo: number; regalo: number; enMano: number };
+  /** El conductor ya recibió ese dinero (el aviso llegó después de terminar). */
   yaCobrado: boolean;
+  /** Días que le quedan a la autorización de la tarjeta sin cobrar; null si no aplica. */
+  diasAutorizacion: number | null;
   pasajeroConfirmo: boolean;
   cliente: string;
   conductor: string;
@@ -38,11 +44,50 @@ const T = {
     titulo: 'Cobros de viajes en revisión',
     pendientes: (n: number) => `${n} por revisar`,
     ayuda:
-      'Viajes que empezaron lejos de la recogida sin que el pasajero lo confirmara, o en los que avisó que no iba. Con tarjeta, el cobro espera tu decisión; la autorización del banco dura unos siete días. En efectivo o pago móvil el conductor ya pudo recibir el dinero: aquí decides la comisión de Divoox.',
+      'Viajes en los que el pasajero avisó que no iba, o que empezaron lejos de la recogida y casi no tuvieron recorrido. Tu decisión mueve todo el dinero del viaje a la vez; cada tarjeta dice qué pasa si apruebas y si rechazas. Los que más esperan salen primero.',
     vacio: 'No hay cobros de viajes por revisar.',
+    metodos: {
+      efectivo: 'Efectivo',
+      pago_movil: 'Pago móvil al conductor',
+      yape: 'Yape al conductor',
+      plin: 'Plin al conductor',
+    } as Record<string, string>,
+    enMano: 'Pagado directo al conductor',
     tarjeta: 'Tarjeta',
-    enMano: 'Pagado en mano al conductor',
-    yaCobrado: 'La tarjeta ya se cobró: si rechazas, se le devuelve el dinero al pasajero.',
+    saldo: 'Saldo Divoox',
+    regalo: 'Regalo de Divoox',
+    pago: 'Cómo se pagó',
+    siApruebas: 'Si apruebas',
+    siRechazas: 'Si rechazas',
+    aprueba: {
+      tarjeta: (m: string) => `se cobran ${m} a la tarjeta y se le acreditan al conductor`,
+      saldo: (m: string) => `el conductor recibe ${m} del Saldo Divoox en sus ganancias`,
+      regalo: (m: string) => `el conductor recibe ${m} del regalo en sus ganancias`,
+      yaRecibido: (m: string) => `el conductor se queda con ${m} que ya recibió`,
+      comision: 'se cobra la comisión de Divoox',
+    },
+    rechaza: {
+      tarjeta: () => 'la tarjeta no se cobra',
+      saldo: (m: string) => `vuelven ${m} al Saldo Divoox del pasajero`,
+      regalo: (m: string) => `vuelven ${m} al presupuesto del cupón`,
+      yaTarjeta: (m: string) =>
+        `se le devuelven ${m} a la tarjeta del pasajero y salen del conductor`,
+      yaSaldo: (m: string) =>
+        `vuelven ${m} al Saldo Divoox del pasajero y salen de las ganancias del conductor`,
+      yaRegalo: (m: string) =>
+        `vuelven ${m} al presupuesto del cupón y salen de las ganancias del conductor`,
+      enMano: (m: string) =>
+        `los ${m} que el pasajero le pagó directo al conductor no los mueve Divoox`,
+      comision: 'la comisión vuelve al saldo del conductor',
+    },
+    dias: (n: number) =>
+      n < 0
+        ? 'La autorización de la tarjeta ya pudo vencer. Si al aprobar no se puede cobrar, recházalo para cerrar el viaje.'
+        : n === 0
+          ? 'La autorización de la tarjeta vence hoy.'
+          : n === 1
+            ? 'Queda 1 día para cobrar la tarjeta.'
+            : `Quedan ${n} días para cobrar la tarjeta.`,
     confirmo: 'El pasajero contestó «Sí, voy en el viaje» después de terminar.',
     nota: 'Nota de la revisión',
     notaPista: 'Qué comprobaste (obligatoria para rechazar)',
@@ -56,11 +101,49 @@ const T = {
     titulo: 'Trip payments under review',
     pendientes: (n: number) => `${n} to review`,
     ayuda:
-      'Trips that started away from the pickup without the rider confirming it, or where the rider reported they weren’t on board. For cards, the charge waits for your decision; the bank hold lasts about seven days. For cash or mobile payment the driver may already have the money: here you decide the Divoox commission.',
+      'Trips where the rider reported they weren’t on board, or that started away from the pickup and had almost no route. Your decision moves all of the trip’s money at once; each card says what happens if you approve and if you reject. The ones waiting longest come first.',
     vacio: 'No trip payments to review.',
-    tarjeta: 'Card',
+    metodos: {
+      efectivo: 'Cash',
+      pago_movil: 'Mobile payment to the driver',
+      yape: 'Yape to the driver',
+      plin: 'Plin to the driver',
+    } as Record<string, string>,
     enMano: 'Paid directly to the driver',
-    yaCobrado: 'The card was already charged: if you reject, the rider gets a refund.',
+    tarjeta: 'Card',
+    saldo: 'Divoox Balance',
+    regalo: 'Divoox gift',
+    pago: 'How it was paid',
+    siApruebas: 'If you approve',
+    siRechazas: 'If you reject',
+    aprueba: {
+      tarjeta: (m: string) => `${m} is charged to the card and credited to the driver`,
+      saldo: (m: string) => `the driver gets ${m} of Divoox Balance in their earnings`,
+      regalo: (m: string) => `the driver gets ${m} of the gift in their earnings`,
+      yaRecibido: (m: string) => `the driver keeps the ${m} they already received`,
+      comision: 'the Divoox commission is charged',
+    },
+    rechaza: {
+      tarjeta: () => 'the card isn’t charged',
+      saldo: (m: string) => `${m} goes back to the rider’s Divoox Balance`,
+      regalo: (m: string) => `${m} goes back to the code’s budget`,
+      yaTarjeta: (m: string) =>
+        `${m} is refunded to the rider’s card and taken back from the driver`,
+      yaSaldo: (m: string) =>
+        `${m} goes back to the rider’s Divoox Balance and comes out of the driver’s earnings`,
+      yaRegalo: (m: string) =>
+        `${m} goes back to the code’s budget and comes out of the driver’s earnings`,
+      enMano: (m: string) => `Divoox doesn’t move the ${m} the rider paid the driver directly`,
+      comision: 'the commission goes back to the driver’s balance',
+    },
+    dias: (n: number) =>
+      n < 0
+        ? 'The card hold may have expired. If approving can’t charge it, reject it to close the trip.'
+        : n === 0
+          ? 'The card hold expires today.'
+          : n === 1
+            ? '1 day left to charge the card.'
+            : `${n} days left to charge the card.`,
     confirmo: 'The rider answered “Yes, I’m on the ride” after it ended.',
     nota: 'Review note',
     notaPista: 'What you checked (required to reject)',
@@ -85,8 +168,14 @@ export function CobrosViajeEnRevision({ idioma, cobros, motivo, alResolver }: Pr
   const pendientes = cobros.filter((c) => c.estado === 'pendiente');
   const resueltos = cobros.filter((c) => c.estado !== 'pendiente');
   const { visibles, selector } = useFiltroCiudad(pendientes, idioma);
+  // La campana trae hasta aquí.
+  const lugar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (window.location.hash === '#cobros-viaje')
+      lugar.current?.scrollIntoView?.({ block: 'start' });
+  }, []);
   return (
-    <section data-testid="cobros-viaje">
+    <section id="cobros-viaje" ref={lugar} data-testid="cobros-viaje">
       <h3>
         {t.titulo}
         {pendientes.length ? (
@@ -139,6 +228,41 @@ export function CobrosViajeEnRevision({ idioma, cobros, motivo, alResolver }: Pr
   );
 }
 
+/** Con qué se pagó y qué pasa con ese dinero en cada decisión, según la forma de pago de ESTE viaje. */
+function quePasa(c: CobroViaje, idioma: Idioma) {
+  const t = enIdioma(T, idioma);
+  const m = (n: number) => formatearMonto(n, c.moneda, idioma);
+  const { tarjeta, saldo, regalo, enMano } = c.partes;
+  const deApp = tarjeta + saldo + regalo;
+  const si = (n: number, texto: string) => (n > 0 ? [texto] : []);
+  const ya = c.yaCobrado;
+  return {
+    pago: [
+      ...si(tarjeta, `${t.tarjeta} ${m(tarjeta)}`),
+      ...si(saldo, `${t.saldo} ${m(saldo)}`),
+      ...si(regalo, `${t.regalo} ${m(regalo)}`),
+      ...si(enMano, `${new Map(Object.entries(t.metodos)).get(c.metodo) ?? t.enMano} ${m(enMano)}`),
+    ].join(' + '),
+    aprueba: [
+      ...(ya
+        ? si(deApp, t.aprueba.yaRecibido(m(deApp)))
+        : [
+            ...si(tarjeta, t.aprueba.tarjeta(m(tarjeta))),
+            ...si(saldo, t.aprueba.saldo(m(saldo))),
+            ...si(regalo, t.aprueba.regalo(m(regalo))),
+          ]),
+      t.aprueba.comision,
+    ].join('; '),
+    rechaza: [
+      ...si(tarjeta, ya ? t.rechaza.yaTarjeta(m(tarjeta)) : t.rechaza.tarjeta()),
+      ...si(saldo, ya ? t.rechaza.yaSaldo(m(saldo)) : t.rechaza.saldo(m(saldo))),
+      ...si(regalo, ya ? t.rechaza.yaRegalo(m(regalo)) : t.rechaza.regalo(m(regalo))),
+      ...si(enMano, t.rechaza.enMano(m(enMano))),
+      t.rechaza.comision,
+    ].join('; '),
+  };
+}
+
 function TarjetaCobro({
   c,
   idioma,
@@ -146,6 +270,7 @@ function TarjetaCobro({
   alResolver,
 }: Omit<Props, 'cobros'> & { c: CobroViaje }) {
   const t = enIdioma(T, idioma);
+  const pasa = quePasa(c, idioma);
   // Lo escrito no se pierde si se cierra la ventana (regla de los formularios).
   const f = useBorrador({
     formulario: `cobro-viaje-${c.id}`,
@@ -200,12 +325,22 @@ function TarjetaCobro({
         </>
       }
     >
-      <p>
-        {c.metodo === 'tarjeta' ? t.tarjeta : t.enMano}
-        {c.cliente ? ` · ${c.cliente}` : ''} · {c.creadoEn}
-      </p>
+      <p>{[c.cliente, c.creadoEn].filter(Boolean).join(' · ')}</p>
       <p>{c.detalle}</p>
-      {c.yaCobrado ? <p>{t.yaCobrado}</p> : null}
+      <p data-testid="cobro-viaje-pago">{`${t.pago}: ${pasa.pago}.`}</p>
+      {c.diasAutorizacion != null ? (
+        <p data-testid="cobro-viaje-dias">
+          <strong className={c.diasAutorizacion <= 2 ? 'error-campo' : undefined}>
+            {t.dias(c.diasAutorizacion)}
+          </strong>
+        </p>
+      ) : null}
+      <p data-testid="cobro-viaje-si-aprueba">
+        <strong>{t.siApruebas}:</strong> {pasa.aprueba}.
+      </p>
+      <p data-testid="cobro-viaje-si-rechaza">
+        <strong>{t.siRechazas}:</strong> {pasa.rechaza}.
+      </p>
       {c.pasajeroConfirmo ? <p>{t.confirmo}</p> : null}
       <label className="campo">
         {t.nota}
