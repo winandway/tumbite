@@ -6,3 +6,4 @@
 - **Cómo comprobar.** `apps/servidor/src/fase3.test.ts` (C-VIAJE-PASOS-REALES, tres pruebas «Empezar…»), en ROJO comprobado al volver a meter `iniciar` en la condición de la recogida.
 - **Qué NO tocar.** No volver a exigir la recogida en «Iniciar» cuando el pasajero dio su código. No quitar la alerta: es lo que deja revisar un inicio raro. No aflojar «Llegué» ni «No se presentó».
 - **Ajuste del 21 dic 2026 (C-VIAJE-SIN-PIN):** sin código a más de 1 km ya no hay 409 de «vuelve»: responde `CONFIRMAR_LEJOS`, Driver pregunta si el pasajero ya va y, con `conPasajero`, empieza con la misma alerta (que lo dice).
+- **Ajuste del 26 dic 2026 (C-INICIO-IMPOSIBLE-DE-OLVIDAR, todos los países):** la pregunta y la alerta a más de 1 km siguen igual. Cambia el precio: si marcó «Llegué» en la recogida, no se recalcula.
