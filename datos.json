@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-26T13:53:22Z",
+  "actualizado": "2026-12-26T14:08:43Z",
   "version": "3e6bf90",
   "ahora": "Corrigiendo el inicio de viaje sin código tras la revisión; después, una sola versión nueva de Driver a la tienda. Divoox 0.1.108 espera la aprobación de Google.",
   "proximo": "Visto bueno del revisor al mapa del pasajero, entregarlo al tren y compilar Divoox para Android. Poner el mapa de Google en iPhone apenas esté la llave. Mapa en el enlace compartido del viaje y guía de Docs cuando salga el papel del módulo de la web. Leer los cortes de ubicación por marca de teléfono con la versión nueva.",
@@ -543,6 +543,20 @@
       "titulo": "Decidir en qué ciudades se enciende el recordatorio de la foto del vehículo",
       "para": "Hay 104 conductores reales que guardaron su vehículo en Driver y no le tomaron la foto: 40 en Ciudad Guayana, 36 en Valencia, 13 en El Vigía y el resto repartido. El recordatorio automático hoy solo corre en El Vigía y Tucaní. El botón para encenderlo ciudad por ciudad queda listo en Configuración y dice a cuántos les llegaría. Encenderlo manda mensajes a personas reales: dile a Claude en qué ciudades lo quieres.",
       "destraba": "Que los conductores de Guayana y Valencia reciban el recordatorio y terminen su registro."
+    },
+    {
+      "id": "deuda-pago-movil-devolver-cinco-viajes",
+      "prioridad": "media",
+      "numero": 81,
+      "titulo": "Decidir si se devuelve a cinco conductores la deuda descontada en viajes por pago móvil",
+      "para": "Entre el 10 y el 18 de diciembre, en cinco viajes por pago móvil se le descontó al conductor una cancelación anterior del pasajero que él no confirmó haber recibido. En total son 6,24 dólares como máximo. El fallo ya está arreglado en vivo y no vuelve a pasar. Devolver ese dinero es decisión tuya: la lista con cada viaje está en tu carpeta de Entregas y Gerencia te la lleva."
+    },
+    {
+      "id": "texto-legal-deuda-proximo-viaje",
+      "prioridad": "media",
+      "numero": 82,
+      "titulo": "Decidir si los términos legales dicen que la deuda de una cancelación se suma solo en efectivo",
+      "para": "Los términos dicen que una cancelación sin pagar «se suma a tu próximo viaje». Desde hoy solo se suma en un viaje en efectivo; con tarjeta, pago móvil o Saldo Divoox queda pendiente. La app y la guía pública ya lo dicen así. El texto legal no se tocó porque cambiarlo es decisión tuya."
     }
   ],
   "terceros": [
@@ -722,6 +736,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Al conductor ya no se le descuenta una deuda del pasajero que no recibió",
+      "texto": "Cuando un pasajero debía una cancelación anterior, ese cargo se sumaba a su próximo viaje y se le descontaba al conductor, aunque el viaje fuera por pago móvil, con Saldo Divoox o con tarjeta y él no recibiera ese dinero. Pasó en cinco viajes por pago móvil. Desde hoy el cargo se suma solo en viajes en efectivo, donde el conductor lo recibe en la mano; en los demás queda pendiente. Con tarjeta no había pasado nunca y queda cerrado antes de abrir Carro en Estados Unidos. La app del pasajero y la guía pública de cancelación ya lo explican así, y los conductores tienen su aviso listo como borrador. Publicado y comprobado en vivo. Aplica a todos los países. No se devolvió dinero a nadie: eso lo decide Richard."
+    },
     {
       "fecha": "2026-12-26",
       "titulo": "El recibo por WhatsApp respeta el pago en revisión",
@@ -2473,5 +2492,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 81
+  "siguienteProgreso": 83
 }
