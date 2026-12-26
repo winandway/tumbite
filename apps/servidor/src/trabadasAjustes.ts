@@ -32,7 +32,7 @@ export const AJUSTES_TRABADAS_DE_FABRICA: AjustesTrabadas = {
   avisos: true,
   desconectar: true,
   ofertasSeguidas: OFERTAS_SIN_RESPUESTA_SEGUIDAS,
-  pruebaAutomatica: true,
+  pruebaAutomatica: false,
 };
 
 /** Una lectura. Si la fila no existe o es ilegible, van los de fábrica (y se dice en el registro). */

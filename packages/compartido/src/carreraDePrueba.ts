@@ -138,7 +138,7 @@ export function textoResultadoCarrera(r: ResultadoCarrera, idioma: string): stri
         : `La prueba le llegó: la rechazó en ${s} s.`;
     return en ? `Test OK: accepted in ${s} s.` : `Prueba bien: la aceptó en ${s} s.`;
   }
-  const causa = CAUSA[r.causa ? 'sin_senal' : 'sin_aviso'];
+  const causa = CAUSA[r.causa ?? 'sin_senal'];
   return en ? `Test failed: ${causa.en}.` : `Prueba falló: ${causa.es}.`;
 }
 

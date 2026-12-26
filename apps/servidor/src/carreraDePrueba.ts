@@ -152,6 +152,9 @@ function motivoNoDe(
 ): MotivoNoCarrera | null {
   if (!c || c.rol !== 'repartidor' || !c.activo) return 'no_conductor';
   if (puede === false) return 'no_puede_trabajar';
+  if (!c.telefonos) return 'sin_avisos';
+  if (!c.conectado) return 'desconectado';
+  if (c.ocupado || c.con_oferta_real) return 'ocupado';
   if (!servicioDe(c)) return 'sin_servicio';
   if (!c.zona) return 'sin_zona';
   const vivas = filas.filter(cuenta);
@@ -161,14 +164,17 @@ function motivoNoDe(
     vivas.filter((f) => f.tanda.startsWith(PREFIJO_TANDA_EQUIPO) && f.edad_s <= 24 * HORA).length >=
     PRUEBAS_EQUIPO_POR_DIA
   )
-    return null;
+    return 'muchas_hoy';
   return null;
 }
 
 // ───────────────────────── Cómo salió ─────────────────────────
 
 /** Mientras la prueba estuvo abierta, ¿le llegó una oferta de verdad? (la real manda y tapa la prueba). */
-const SQL_INTERRUMPIDA = `(0)`;
+const SQL_INTERRUMPIDA = `(EXISTS (SELECT 1 FROM ofertas_operacion o WHERE o.conductor_id = t.conductor_id
+            AND o.creada_en >= t.creada_en AND o.creada_en <= t.expira_en)
+        OR EXISTS (SELECT 1 FROM ofertas f WHERE f.repartidor_id = t.conductor_id
+            AND f.creada_en >= t.creada_en AND f.creada_en <= t.expira_en))`;
 
 function resultadoDe(f: FilaPrueba, interrumpida: boolean): ResultadoCarrera {
   const d = diagnosticoDe(f);
@@ -320,7 +326,9 @@ async function avisarFin(
   segundos: number,
 ) {
   const r = await db
-    .prepare("UPDATE pruebas_timbre SET resultado_avisado_en = datetime('now') WHERE id = ?")
+    .prepare(
+      "UPDATE pruebas_timbre SET resultado_avisado_en = datetime('now') WHERE id = ? AND resultado_avisado_en IS NULL",
+    )
     .bind(f.id)
     .run();
   if (!Number(r.meta?.changes ?? 0)) return false;
@@ -348,7 +356,7 @@ export async function responderCarrera(
     .prepare('SELECT tanda FROM pruebas_timbre WHERE id = ? AND conductor_id = ?')
     .bind(a.id, a.conductorId)
     .first<{ tanda: string }>();
-  if (!f || esTandaPersonal(f.tanda)) return null;
+  if (!f || !esTandaPersonal(f.tanda)) return null;
   if (!(await responderPrueba(db, a.id, a.conductorId, a.respuesta)))
     return { texto: textoFinCarrera('tarde', 0, a.idioma) };
   const s = await db
@@ -367,7 +375,7 @@ export async function cerrarCarrerasVencidas(env: Env, db: D1Database): Promise<
       `SELECT t.id, t.conductor_id, t.vista_en, ${SQL_INTERRUMPIDA} AS interrumpida
          FROM pruebas_timbre t
         WHERE t.creada_en > datetime('now', '-1 day') AND ${SQL_PERSONAL}
-          AND t.respuesta IS NULL AND t.expira_en <= datetime('now')
+          AND t.respuesta IS NULL AND t.resultado_avisado_en IS NULL AND t.expira_en <= datetime('now')
         ORDER BY t.creada_en LIMIT ${CIERRES_POR_VUELTA}`,
     )
     .all<{ id: string; conductor_id: string; vista_en: string | null; interrumpida: number }>();
@@ -403,7 +411,7 @@ export async function pruebasAutomaticas(
         WHERE t.creada_en > datetime('now', '-1 day') AND substr(t.tanda, 1, 3) = '${PREFIJO_TANDA_AUTOMATICA}'`,
     )
     .first<{ n: number }>();
-  const cupo = AUTOMATICAS_POR_DIA - Number(hoy?.n ?? 0);
+  const cupo = Math.min(AUTOMATICAS_POR_VUELTA, AUTOMATICAS_POR_DIA - Number(hoy?.n ?? 0));
   if (cupo <= 0) return { enviadas: 0 };
   // Al azar: si unos cuantos no se pueden probar hoy, no le quitan el lugar a los demás cada hora.
   const { results } = await db
@@ -426,9 +434,7 @@ export async function pruebasAutomaticas(
         ORDER BY random() LIMIT 200`,
     )
     .all<{ id: string; hora: string | null }>();
-  const enHora = results
-    .filter((f) => enHorario(f.hora, ahora) || f.id)
-    .slice(0, CANDIDATOS_POR_VUELTA);
+  const enHora = results.filter((f) => enHorario(f.hora, ahora)).slice(0, CANDIDATOS_POR_VUELTA);
   let enviadas = 0;
   for (const f of enHora) {
     if (enviadas >= cupo) break;
