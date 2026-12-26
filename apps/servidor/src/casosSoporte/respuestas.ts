@@ -147,6 +147,8 @@ export async function contestarEnCaso(
     porCorreo: boolean;
     /** Quien escribe no es la persona del caso: solo se anota, sin mover el caso ni contestar. */
     desdeOtra?: string;
+    /** Lo escribió desde una página abierta dentro de una app. */
+    enLaApp?: boolean;
     /** `false`: se anota pero Camila no contesta (freno de respuestas seguidas). */
     responder?: boolean;
     /**
@@ -162,6 +164,7 @@ export async function contestarEnCaso(
     texto: d.texto,
     messageId: d.messageId ?? null,
     ...(d.desdeOtra ? { desdeOtra: d.desdeOtra } : {}),
+    ...(d.enLaApp ? { enLaApp: true } : {}),
   });
   if (entrada.hecho === 'repetido') return { texto: '', via: 'nada', caso };
   const capturas = d.alAnotar
@@ -251,7 +254,7 @@ export async function contestarPregunta(
   db: D1Database,
   q: QuienPregunta,
   pregunta: string,
-  o: { abrirSiNoResuelve: boolean } = { abrirSiNoResuelve: true },
+  o: { abrirSiNoResuelve: boolean; enLaApp?: boolean } = { abrirSiNoResuelve: true },
 ): Promise<Respuesta> {
   const i = q.persona.idioma;
   const di = dice(i);
@@ -363,6 +366,7 @@ export async function contestarPregunta(
       ? { afectado: { tipo: afectado.tipo, id: afectado.id, nombre: afectado.nombre } }
       : {}),
     quien: 'camila:casos',
+    enLaApp: Boolean(o.enLaApp),
     paso: {
       entendimos: texto,
       falta: di(

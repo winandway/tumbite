@@ -5,6 +5,7 @@ import type { Env } from '../env';
 import { notificar } from '../notificaciones';
 import { AVISO } from '../whatsappPlantillasAvisos';
 import { avisarPorWhatsapp } from '../avisosWhatsapp';
+import { soloPersonasSql } from './atencionPersonas';
 import { enviarPorCanal } from './canales';
 import { firmaDelEquipo } from './identidad';
 import { type Persona, leerAjustes, sentenciaMensaje } from './memoria';
@@ -50,8 +51,7 @@ export async function responderComoEquipo(
   /** Quién del equipo contestó, para el hilo (p. ej. `gerencia:gerente:<id>` de C-SOPORTE-GERENTE). */
   extra: { herramienta?: string | null } = {},
 ): Promise<Entrega> {
-  if (p.usuario_id && p.permiso_ia !== 0)
-    texto = await conSeguimiento(db, texto, p.idioma === 'en');
+  if (p.usuario_id) texto = await conSeguimiento(db, texto, p.idioma === 'en');
   const mensajeId = nuevoId();
   await db.batch([
     sentenciaMensaje(db, {
@@ -65,7 +65,10 @@ export async function responderComoEquipo(
     }),
     db
       .prepare(
-        "UPDATE camila_personas SET humano_hasta = datetime('now', '+12 hours'), humano_id = ?, actualizado_en = datetime('now') WHERE id = ?",
+        // A quien pidió que solo la atiendan personas no se le acorta: eso lo quita el equipo aparte. Ahí
+        // `humano_id` guarda a qué cuenta pasó su pedido, no quién contestó.
+        `UPDATE camila_personas SET humano_hasta = CASE WHEN ${soloPersonasSql('camila_personas')} THEN humano_hasta
+           ELSE datetime('now', '+12 hours') END, humano_id = CASE WHEN ${soloPersonasSql('camila_personas')} THEN humano_id ELSE ? END, actualizado_en = datetime('now') WHERE id = ?`,
       )
       .bind(autorId, p.id),
   ]);

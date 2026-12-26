@@ -57,7 +57,7 @@ async function escenario(extra: Record<string, unknown> = {}) {
   const rep = await m.cuenta('repartidor', 'Marina Ejemplo');
   await m.DB.prepare(
     // El registro guarda el celular canónico SOLO con dígitos (C-WHATSAPP-CUENTA).
-    "UPDATE usuarios SET idioma = 'es', telefono = '+584121234567', telefono_canonico = '584121234567' WHERE id = ?",
+    "UPDATE usuarios SET idioma = 'es', telefono = '+584121234567', telefono_canonico = '584121234567', telefono_verificado_en = datetime('now') WHERE id = ?",
   )
     .bind(rep.id)
     .run();
@@ -244,7 +244,9 @@ describe('C-WHATSAPP-ENTRANTE', () => {
         text: { body: 'Acepto avisos técnicos de Divoox Driver por WhatsApp' },
       },
     ]);
-    expect(salidas).toHaveLength(0);
+    // Ese número ya no es el de su cuenta: se le contesta como a un visitante, sin autorizar nada ni nombrarla.
+    expect(salidas).toHaveLength(1);
+    expect(salidas[0]!.texto).not.toMatch(/Marina|autoriz|avisos técnicos/i);
     expect(
       await s.m.DB.prepare(
         "SELECT count(*) n FROM camila_mensajes WHERE herramienta GLOB 'permiso_driver_v1:*'",

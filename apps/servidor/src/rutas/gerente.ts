@@ -11,6 +11,18 @@ import { type Variables, base } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { numeroDeTicket } from './tickets';
 import { correoEntrante } from './camila';
+import {
+  AVISO_SOLO_PERSONAS,
+  apartarSoloPersonas,
+  pidioSoloPersonas,
+} from '../camila/atencionPersonas';
+import {
+  AVISO_ESCRITO_EN_LA_APP,
+  faltaLoDeLaAppSql,
+  hiloPuedeSalirSql,
+  mensajePuedeSalirSql,
+  ticketPuedeSalirSql,
+} from '../camila/escritoEnLaApp';
 import { personaPorId } from '../camila/memoria';
 import { responderComoEquipo } from '../camila/respuestaEquipo';
 import { PERSONA_HABLO_SIN_RESOLVER_SQL } from '../soporteGerente';
@@ -50,6 +62,24 @@ gerente.use('/gerente/*', limiteIntentos(30, 60_000), async (c, next) => {
   await next();
 });
 
+/**
+ * C-CAMILA-SOPORTE-SIN-PERMISO (26 dic 2026): por estas puertas lee un asistente de IA. Lo de quien pidió que no
+ * se usen sus datos con IA no sale: lo ve y lo contesta el equipo en el panel. Se leen de más y se corta después.
+ */
+const LISTA = 100;
+/**
+ * Tampoco se le contesta por aquí (decisión de control): lo suyo queda abierto para una persona, en el panel. Se
+ * mira antes de escribir o mandar nada. Cerrar un caso sin escribirle sí se puede.
+ */
+async function noSiPidioPersonas(db: D1Database, quien: Parameters<typeof pidioSoloPersonas>[1]) {
+  if (await pidioSoloPersonas(db, quien))
+    throw new ErrorDatos(AVISO_SOLO_PERSONAS, 'solo_personas', 409);
+}
+/** Ni a lo escrito dentro de una app sin su permiso, que por estas puertas tampoco se lee. */
+async function noSiEsDeLaApp(db: D1Database, consulta: string, id: string) {
+  if (!(await db.prepare(consulta).bind(id).first()))
+    throw new ErrorDatos(AVISO_ESCRITO_EN_LA_APP, 'escrito_en_la_app', 409);
+}
 /** La app de donde vino el ticket, por el papel de la cuenta (sin cuenta: la app Divoox). */
 const APP_POR_ROL = new Map([
   ['repartidor', 'divoox.driver'],
@@ -59,15 +89,18 @@ const APP_POR_ROL = new Map([
 gerente.get('/gerente/tickets', async (c) => {
   const db = base(c);
   const abiertos = c.req.query('estado') !== 'todos';
-  const { results } = await db
+  const { results: todos } = await db
     .prepare(
-      `SELECT t.id, t.nombre, t.idioma, t.asunto, t.estado, t.creado_en, t.datos_json, t.ciudad, u.rol
+      `SELECT t.id, t.usuario_id, t.correo, t.nombre, t.idioma, t.asunto, t.estado, t.creado_en, t.datos_json, t.ciudad, u.rol
          FROM tickets t LEFT JOIN usuarios u ON u.id = t.usuario_id
         WHERE t.tipo IN ('soporte', 'queja') ${abiertos ? "AND t.estado = 'abierto'" : ''}
-        ORDER BY t.actualizado_en DESC LIMIT 100`,
+          AND ${ticketPuedeSalirSql('t')}
+        ORDER BY t.actualizado_en DESC LIMIT ${LISTA * 2}`,
     )
     .all<{
       id: string;
+      usuario_id: string | null;
+      correo: string;
       nombre: string;
       idioma: string;
       asunto: string;
@@ -77,6 +110,9 @@ gerente.get('/gerente/tickets', async (c) => {
       ciudad: string | null;
       rol: string | null;
     }>();
+  const results = (
+    await apartarSoloPersonas(db, todos, (t) => ({ usuario_id: t.usuario_id, correo: t.correo }))
+  ).slice(0, LISTA);
   const mensajes = results.length
     ? (
         await db
@@ -166,6 +202,12 @@ gerente.post('/gerente/tickets/:id/responder', async (c) => {
       usuario_id: string | null;
     }>();
   if (!t) throw new ErrorDatos('Ese ticket no existe.', undefined, 404);
+  await noSiPidioPersonas(db, { usuario_id: t.usuario_id, correo: t.correo });
+  await noSiEsDeLaApp(
+    db,
+    `SELECT 1 FROM tickets t WHERE t.id = ? AND ${ticketPuedeSalirSql('t')}`,
+    t.id,
+  );
   await db.batch([
     db
       .prepare(
@@ -247,7 +289,7 @@ const quienContesta = (v: string | undefined) => {
   return `puerta:${q}`;
 };
 gerente.get('/gerente/camila/hilos', async (c) => {
-  const { results } = await base(c)
+  const { results: todos } = await base(c)
     .prepare(
       `SELECT * FROM (
          SELECT p.id, p.nombre, p.idioma, p.canal_ultimo, p.zona_id, p.usuario_id, p.actualizado_en,
@@ -255,19 +297,22 @@ gerente.get('/gerente/camila/hilos', async (c) => {
            (SELECT MAX(m.creado_en) FROM camila_mensajes m WHERE m.persona_id = p.id AND m.autor = 'persona') AS ultimo_persona,
            (SELECT MAX(k.cerrado_en) FROM camila_casos k WHERE k.persona_id = p.id AND k.estado = 'cerrado') AS ultimo_resuelto,
            (SELECT k.id FROM camila_casos k WHERE k.persona_id = p.id AND k.estado = 'abierto' ORDER BY k.creado_en DESC LIMIT 1) AS caso,
-           (SELECT k.motivo FROM camila_casos k WHERE k.persona_id = p.id AND k.estado = 'abierto' ORDER BY k.creado_en DESC LIMIT 1) AS motivo
-         FROM camila_personas p WHERE p.mensajes > 0
+           (SELECT k.motivo FROM camila_casos k WHERE k.persona_id = p.id AND k.estado = 'abierto' ORDER BY k.creado_en DESC LIMIT 1) AS motivo,
+           ${faltaLoDeLaAppSql('p')} AS escribio_en_la_app
+         FROM camila_personas p WHERE p.mensajes > 0 AND ${hiloPuedeSalirSql('p')}
        ) h WHERE caso IS NOT NULL OR ${PERSONA_HABLO_SIN_RESOLVER_SQL('h')}
-       ORDER BY actualizado_en DESC LIMIT 100`,
+       ORDER BY actualizado_en DESC LIMIT ${LISTA * 2}`,
     )
-    .all<Record<string, unknown> & { id: string }>();
+    .all<Record<string, unknown> & { id: string; usuario_id: string | null }>();
+  const results = (await apartarSoloPersonas(base(c), todos, (h) => h)).slice(0, LISTA);
   const mensajes = results.length
     ? (
         await base(c)
           .prepare(
             `SELECT persona_id, autor, canal, texto, creado_en FROM (
                SELECT m.*, ROW_NUMBER() OVER (PARTITION BY m.persona_id ORDER BY m.creado_en DESC, m.rowid DESC) AS n
-               FROM camila_mensajes m WHERE m.persona_id IN (SELECT value FROM json_each(?))
+               FROM camila_mensajes m JOIN camila_personas p ON p.id = m.persona_id
+                WHERE m.persona_id IN (SELECT value FROM json_each(?)) AND ${mensajePuedeSalirSql('m', 'p')}
              ) WHERE n <= 8 ORDER BY creado_en`,
           )
           .bind(JSON.stringify(results.map((r) => r.id)))
@@ -283,6 +328,8 @@ gerente.get('/gerente/camila/hilos', async (c) => {
   return c.json({
     hilos: results.map((h) => ({
       ...h,
+      // Hay más, escrito dentro de la app: aquí se dice que existe y se lee en el panel.
+      escribio_en_la_app: Boolean(h.escribio_en_la_app),
       mensajes: mensajes
         .filter((m) => m.persona_id === h.id)
         .map((m) => ({ autor: m.autor, canal: m.canal, texto: m.texto, creado_en: m.creado_en })),
@@ -310,6 +357,12 @@ gerente.post('/gerente/camila/hilos/:persona/responder', async (c) => {
     throw new ErrorDatos('Se alcanzó el tope de respuestas por hora de la puerta.', undefined, 429);
   const p = await personaPorId(db, c.req.param('persona'));
   if (!p) throw new ErrorDatos('No encontramos esa conversación.', undefined, 404);
+  await noSiPidioPersonas(db, p);
+  await noSiEsDeLaApp(
+    db,
+    `SELECT 1 FROM camila_personas p WHERE p.id = ? AND ${hiloPuedeSalirSql('p')}`,
+    p.id,
+  );
   const entrega = await responderComoEquipo(c.env, db, p, d.texto, autor);
   if (d.cerrar)
     await db

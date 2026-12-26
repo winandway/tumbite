@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
  */
 import { reiniciarEsquema } from '../esquema';
 
-import { LIMITES_D1 } from '../limitesD1';
+import { LIMITES_D1, MESAS_CTE_MAX } from '../limitesD1';
+import { mesasDeSql } from './mesasCte';
 
 /**
  * `archivo`: abre esa base SQLite (una COPIA) en vez de una vacía; sirve para probar una
@@ -37,7 +38,32 @@ export function crearBasePruebas(archivo?: string): D1Database {
     );
   }
 
+  // C-MESAS-CTE (26 dic 2026): lo que rechaza el SQLite de la nube y el de esta computadora deja pasar.
+  const medidas = new Set<string>();
+  function medirMesas(sql: string) {
+    if (medidas.has(sql) || !/\bWITH\b/i.test(sql)) return;
+    const vistas = db.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'view'").all();
+    const indices = db
+      .prepare("SELECT tbl_name, COUNT(*) AS n FROM sqlite_master WHERE type = 'index' GROUP BY 1")
+      .all();
+    const mesas = mesasDeSql(sql, {
+      vistas: new Map(
+        vistas.map((v) => [
+          String(v.name).toLowerCase(),
+          String(v.sql).replace(/^[\s\S]*?\bAS\b/i, ''),
+        ]),
+      ),
+      indices: new Map(indices.map((i) => [String(i.tbl_name).toLowerCase(), Number(i.n)])),
+    });
+    if (mesas > MESAS_CTE_MAX)
+      throw new Error(
+        `C-MESAS-CTE: VIEWs and/or subqueries nested too deep (${mesas} mesas al abrir un WITH; tope ${MESAS_CTE_MAX}, la base rechaza desde 100)`,
+      );
+    medidas.add(sql);
+  }
+
   function sentencia(sql: string, valores: unknown[] = []) {
+    medirMesas(sql);
     const params = valores.map((v) =>
       v === undefined ? null : typeof v === 'boolean' ? Number(v) : v,
     ) as never[];

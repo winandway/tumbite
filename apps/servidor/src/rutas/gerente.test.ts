@@ -60,6 +60,25 @@ describe('puerta del gerente para los tickets', () => {
       ciudad: 'Novi',
       asunto: 'Contacto · Restaurante',
     });
+    // Desde la página de contacto abierta por dentro de una app, queda para el equipo en el panel.
+    const enLaApp = await m.llamar(
+      'POST',
+      '/datos/contacto',
+      {
+        nombre: 'Lucía En La App',
+        correo: 'lucia2@ejemplo.com',
+        soy: 'cliente',
+        mensaje: 'Una pregunta sobre mi zona.',
+        idioma: 'es',
+      },
+      undefined,
+      { 'user-agent': 'Mozilla/5.0 (Linux; Android 15) DivooxApp' },
+    );
+    expect(enLaApp.estado).toBe(201);
+    const otra = await m.crudo('/datos/gerente/tickets?estado=todos', {
+      headers: { authorization: `Bearer ${SECRETO}` },
+    });
+    expect(await otra.text()).not.toContain('Lucía En La App');
   });
 
   it('sin el secreto o con uno malo da 401', async () => {
@@ -106,6 +125,8 @@ describe('puerta del gerente para los tickets', () => {
       asunto: 'No me llega la oferta',
       // Algo que Camila no contesta sola (C-CAMILA-TICKETS): queda abierto para el gerente.
       mensaje: 'La oferta de ayer se quedó congelada en la pantalla.',
+      // Lo escrito dentro de una app sin su permiso no sale por aquí (lecturasConLlave.test.ts).
+      datos: { desde: 'web' },
       usuarioId: rep.id,
     });
     const gerente = (metodo: string, ruta: string, cuerpo?: unknown) =>
@@ -165,6 +186,7 @@ describe('puerta del gerente para los tickets', () => {
       idioma: 'es',
       asunto: '¿Cuándo sale la app?',
       mensaje: 'Quiero saber cuándo sale.',
+      datos: { desde: 'web' },
     });
     const responder = (plantilla: string) =>
       m.crudo(`/datos/gerente/tickets/${t.id}/responder`, {
@@ -188,6 +210,7 @@ describe('puerta del gerente para los tickets', () => {
       idioma: 'en',
       asunto: 'Help',
       mensaje: 'Help me',
+      datos: { desde: 'web' },
     });
     const r = await m.crudo(`/datos/gerente/tickets/${t.id}/responder`, {
       method: 'POST',

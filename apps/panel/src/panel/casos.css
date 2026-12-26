@@ -37,6 +37,12 @@
 .casos-panel h3 {
   margin: 0 0 10px;
 }
+/* La marca «Escrito en la app»: el texto y su botón van separados igual que el resto del recuadro. */
+.casos-marca-app {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
 /* Las dos capas: a la izquierda lo que sale; a la derecha, con otro fondo, lo que nunca sale. */
 .casos-capas {
   display: grid;

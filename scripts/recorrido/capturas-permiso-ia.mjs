@@ -97,6 +97,9 @@ try {
     ]) {
       const ctxW = await contexto(null, ancho);
       const w = await ctxW.newPage();
+      // El anuncio emergente de la portada, sea cual sea, tapa la burbuja del chat: se cierra.
+      const cerrar = w.getByTestId('anuncio-interno-cerrar').first();
+      await w.addLocatorHandler(cerrar, () => cerrar.click());
       await w.goto(en ? '/' : '/es');
       await w
         .getByRole('button', { name: en ? /support/i : /soporte/i })

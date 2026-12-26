@@ -17,6 +17,12 @@ import { desdeLaApp } from '../desdeLaApp';
 import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import {
+  marcarSoloPersonas,
+  pasarMarcaDeVisita,
+  quitarSoloPersonas,
+  soloPersonas,
+} from '../camila/atencionPersonas';
 import { recibirMensaje } from '../camila/cerebro';
 import { numeroDeCaso } from '../camila/reportaConCaso';
 import { usarPersonaDelChat } from './camilaFallos';
@@ -92,10 +98,16 @@ const idiomaDe = (c: Ctx): 'es' | 'en' =>
 async function personaDelChat(c: Ctx, crear = true): Promise<Persona | null> {
   const db = base(c);
   const u = c.get('usuario');
-  if (u) return personaDeUsuario(db, u.id);
   const visita = c.req.header('x-camila-visita') ?? '';
-  if (!/^[A-Za-z0-9_-]{32,80}$/.test(visita))
-    throw new ErrorDatos('Recarga la página para abrir el chat.', undefined, 400);
+  const conVisita = /^[A-Za-z0-9_-]{32,80}$/.test(visita);
+  if (u) {
+    const p = await personaDeUsuario(db, u.id);
+    // C-CAMILA-SOPORTE-SIN-PERMISO: antes de entrar pidió en este navegador que no se usen sus datos con IA.
+    if (crear && conVisita && (await pasarMarcaDeVisita(db, await sha256(`camila:${visita}`), p)))
+      return personaPorId(db, p.id);
+    return p;
+  }
+  if (!conVisita) throw new ErrorDatos('Recarga la página para abrir el chat.', undefined, 400);
   const huella = await sha256(`camila:${visita}`);
   // Mirar no escribe: la ficha anónima nace con su primer mensaje, no al abrir el chat.
   if (!crear)
@@ -206,17 +218,18 @@ camila.post('/camila/permiso-ia', async (c) => {
     d.version === VERSION_PERMISO_IA_CHAT
       ? VERSION_PERMISO_IA_CHAT
       : VERSION_PERMISO_IA_CHAT_ANTERIOR;
+  // C-CAMILA-SOPORTE-SIN-PERMISO (26 dic 2026): en la web no se da ni se retira un permiso, así que no se guarda
+  // nada (una página que quedó abierta de antes todavía puede llamar). Este permiso es solo de las apps.
+  if (!desdeLaApp(c.req)) return c.json({ ok: true, permisoIa: true });
   const p = await personaQueEscribe(c);
   const valor = d.acepto ? 1 : 0;
-  // C-CAMILA-IA-SIN-PREGUNTAR: queda guardado dónde lo contestó. El «sí» de la web no vale en las apps.
-  const origen = desdeLaApp(c.req) ? 'app' : 'web';
-  const suyo = origen === 'app' ? p.permiso_app : p.permiso_ia;
+  const suyo = p.permiso_app;
   if (suyo == null || Number(suyo) !== valor)
     await base(c)
       .prepare(
         "UPDATE camila_personas SET permiso_ia = ?, permiso_ia_en = datetime('now'), permiso_ia_version = ? WHERE id = ?",
       )
-      .bind(valor, versionExplicita(version, origen), p.id)
+      .bind(valor, versionExplicita(version, 'app'), p.id)
       .run();
   return c.json({ ok: true, permisoIa: d.acepto });
 });
@@ -284,8 +297,10 @@ camila.post('/camila/mensaje', async (c) => {
   const canal = desdeLaApp(c.req) ? 'app' : d.canal;
   // C-CHAT-WEB-SIN-MURO (23 nov 2026): en el chat de la web no hay muro; la línea debajo de
   // la casilla informa y su marca viaja con el mensaje. Si la persona nunca contestó (ni sí ni no), se
-  // guarda UNA vez cuándo y con qué versión se le informó. Un «no» (prefiero una persona) no se toca.
+  // guarda UNA vez cuándo y con qué versión se le informó. Es la constancia de
+  // que se informó: no condiciona nada (C-CAMILA-SOPORTE-SIN-PERMISO) y un «no» guardado no se toca.
   // Android e iPhone no valen (el patrón solo acepta la web) y las apps ya publicadas tampoco: siguen como hoy.
+  // La marca de una línea anterior (una página en caché) no se guarda, y su mensaje se contesta igual.
   if (canal === 'web' && p.permiso_ia == null && d.avisoIa === marcaLineaIa('web')) {
     await db
       .prepare(
@@ -359,7 +374,14 @@ camila.post('/camila/mensajes/:id/reportar', async (c) => {
   return c.json({ ok: true });
 });
 
-/** Unir el chat anónimo a un correo: se manda un código de 6 dígitos a ese correo. */
+/**
+ * Unir el chat anónimo a un correo: se manda un código de 6 dígitos a ese correo.
+ *
+ * C-CAMILA-SOPORTE-SIN-PERMISO: escribir ese código PRUEBA que la persona controla el buzón, así que abre la
+ * cuenta que tiene HOY ese correo, esté o no confirmado en ella: es la misma prueba que pide confirmarlo (el
+ * enlace o el código llegan al mismo buzón). Lo que nunca abre una cuenta es decir un correo sin probarlo, ni
+ * el correo que la cuenta tenía antes (`personaDeCorreo`).
+ */
 camila.post('/camila/verificar', async (c) => {
   const d = await leerCuerpo(
     c,
@@ -548,7 +570,10 @@ camila.get('/admin/camila/bandeja', async (c) => {
   return c.json({
     // C-CAMILA-REPORTA-CON-CASO: el mismo número que Camila le dio a la persona.
     casos: casos.results.map((k) => ({ ...k, numero: numeroDeCaso(String(k.id)) })),
-    atendiendo: esperando.results,
+    atendiendo: esperando.results.map((a) => ({
+      ...a,
+      soloPersonas: soloPersonas(a as { humano_hasta: string | null }),
+    })),
     hoy: { ...gasto, topeMicro: topeEnMicro(ajustes.topeDiarioCentavos) },
   });
 });
@@ -676,7 +701,7 @@ camila.get('/admin/camila/hilos/:persona', async (c) => {
       p.usuario_id && (!accesoDe(c) || alcanceEsTotal(accesoDe(c)!.alcance))
         ? await expediente(db, p.usuario_id)
         : null,
-    persona: { ...p, equipoAtendiendo: humanoActivo(p) },
+    persona: { ...p, equipoAtendiendo: humanoActivo(p), soloPersonas: soloPersonas(p) },
     cuenta: cuenta
       ? {
           id: cuenta.id,
@@ -714,8 +739,24 @@ camila.post('/admin/camila/hilos/:persona/responder', async (c) => {
 
 /** El equipo le devuelve la conversación a Camila. */
 camila.post('/admin/camila/hilos/:persona/devolver', async (c) => {
-  exigir(c, 'admin');
+  const yo = exigir(c, 'admin');
   const p = await personaEnAlcance(c, c.req.param('persona'));
+  // C-CAMILA-SOPORTE-SIN-PERMISO: a quien pidió que no se usen sus datos con IA no se le devuelve a Camila con
+  // el botón de siempre: hay que quitarle la marca a propósito.
+  if (soloPersonas(p)) {
+    const { quitarMarca } = z
+      .object({ quitarMarca: z.boolean().optional() })
+      .catch({})
+      .parse(await c.req.json().catch(() => ({})));
+    if (!quitarMarca)
+      throw new ErrorDatos(
+        'Esta persona pidió que no se usen sus datos con IA. Para que Camila le conteste otra vez, quita la marca.',
+        'solo_personas',
+        409,
+      );
+    await quitarSoloPersonas(base(c), p, yo.id);
+    return c.json({ ok: true });
+  }
   await base(c)
     .prepare('UPDATE camila_personas SET humano_hasta = NULL, humano_id = NULL WHERE id = ?')
     .bind(p.id)
@@ -723,8 +764,24 @@ camila.post('/admin/camila/hilos/:persona/devolver', async (c) => {
   return c.json({ ok: true });
 });
 
+/**
+ * C-CAMILA-SOPORTE-SIN-PERMISO: el equipo pone la marca a mano, cuando la persona lo pidió por teléfono, en otro
+ * idioma o con palabras que Camila no reconoció. La misma marca, para todas sus fichas y canales.
+ */
+camila.post('/admin/camila/hilos/:persona/solo-personas', async (c) => {
+  exigir(c, 'admin');
+  await marcarSoloPersonas(base(c), await personaEnAlcance(c, c.req.param('persona')));
+  return c.json({ ok: true });
+});
+
 camila.post('/admin/camila/casos/:id/cerrar', async (c) => {
   const yo = exigir(c, 'admin');
+  // Como el resto de la bandeja: solo los casos de personas de su ciudad (404 fuera de su alcance).
+  const caso = await base(c)
+    .prepare('SELECT persona_id FROM camila_casos WHERE id = ?')
+    .bind(c.req.param('id'))
+    .first<{ persona_id: string }>();
+  if (caso) await personaEnAlcance(c, caso.persona_id);
   const r = await base(c)
     .prepare(
       "UPDATE camila_casos SET estado = 'cerrado', cerrado_en = datetime('now'), cerrado_por = ? WHERE id = ? AND estado = 'abierto'",

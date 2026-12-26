@@ -107,7 +107,7 @@ describe('C-PERMISO-IA-CHAT: sin un «sí», nada sale al proveedor de IA', () =
     expect(llamadas).toHaveLength(antes);
   });
 
-  it('el permiso es de cada persona: el «sí» de una no vale para otra, ni para un visitante sin cuenta', async () => {
+  it('el permiso es de cada persona: el «sí» de una no vale para otra; un visitante de la web no lo necesita', async () => {
     const llamadas = modelo();
     const e = await escenario();
     await e.permiso(true);
@@ -117,32 +117,20 @@ describe('C-PERMISO-IA-CHAT: sin un «sí», nada sale al proveedor de IA', () =
     const otra = await e.m.cuenta('cliente', 'Otra Persona');
     await e.decir('¿Y yo cómo pago?', otra.token);
     expect(llamadas).toHaveLength(propias);
-    // Un visitante de la web, sin sesión: tampoco, hasta que diga que sí.
-    const visitante = (ruta: string, cuerpo: object) =>
-      e.m.crudo(ruta, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'x-camila-visita': 'visita-de-prueba-0123456789abcdefghij',
-        },
-        body: JSON.stringify(cuerpo),
-      });
-    const visita = await visitante('/datos/camila/mensaje', {
-      texto: '¿Divoox llega a mi ciudad?',
-      canal: 'web',
+    // C-CAMILA-SOPORTE-SIN-PERMISO: un visitante de la web, sin sesión, se atiende sin haber dicho nada.
+    const visita = await e.m.crudo('/datos/camila/mensaje', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-camila-visita': 'visita-de-prueba-0123456789abcdefghij',
+      },
+      body: JSON.stringify({ texto: '¿Divoox llega a mi ciudad?', canal: 'web' }),
     });
     expect(visita.status).toBe(200);
-    expect(llamadas).toHaveLength(propias);
-    // Con su «sí», el visitante sí se atiende como siempre.
-    expect(
-      (await visitante('/datos/camila/permiso-ia', { acepto: true, version: '2026-12-10' })).status,
-    ).toBe(200);
-    await e.m.DB.prepare("UPDATE camila_casos SET estado = 'cerrado'").run();
-    await visitante('/datos/camila/mensaje', { texto: '¿Cómo me registro?', canal: 'web' });
     expect(llamadas.length).toBeGreaterThan(propias);
   });
 
-  it('candados del código: el chat pide el permiso antes del primer mensaje, en la web y en Driver', () => {
+  it('candados del código: Driver pide el permiso antes del primer mensaje; la web no pide ni guarda ninguno', () => {
     const leer = (ruta: string) =>
       readFileSync(join(__dirname, '..', '..', '..', '..', ruta), 'utf8');
     const cerebro = leer('apps/servidor/src/camila/cerebro.ts');
@@ -151,18 +139,17 @@ describe('C-PERMISO-IA-CHAT: sin un «sí», nada sale al proveedor de IA', () =
     expect(cerebro.indexOf('C-PERMISO-IA-CHAT')).toBeLessThan(
       cerebro.indexOf('await leerAjustes(db)'),
     );
-    // La web pide el permiso en el chat; Driver usa el aviso único del registro (C-AVISO-IA-UNICO),
+    // La web solo informa con su línea (C-CAMILA-SOPORTE-SIN-PERMISO); Driver usa el aviso único del registro (C-AVISO-IA-UNICO),
     // que guarda el mismo permiso para las fotos y para este chat.
     const web = leer('apps/panel/src/sitio/ChatSoporte.tsx');
-    expect(web).toContain('/datos/camila/permiso-ia');
-    expect(web).toContain('textosPermisoIaChat');
+    expect(web).toContain('textosLineaIa');
+    expect(web).not.toMatch(/\/datos\/camila\/permiso-ia|textosPermisoIaChat|<AjusteIaChat/);
     expect(leer('apps/repartidor/src/soporte/AjusteIaChat.tsx')).toContain(
       '/datos/conductor/aviso-ia',
     );
     expect(leer('apps/servidor/src/camila/memoria.ts')).toContain('FROM verificacion_permiso_ia');
-    // Y se puede cambiar después: en Ajustes de Driver y al pie del chat de la web.
+    // Y se puede cambiar después: en Ajustes de Driver.
     expect(leer('apps/repartidor/src/Inicio.tsx')).toContain('<AjusteIaChat />');
-    expect(leer('apps/panel/src/sitio/ChatSoporte.tsx')).toContain('<AjusteIaChat');
     // Las apps de clientes y de Restaurants no traen este chat: si un día lo traen, piden el permiso.
     for (const app of ['cliente', 'restaurante']) {
       const pkg = leer(`apps/${app}/package.json`);
