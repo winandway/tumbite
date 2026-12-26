@@ -164,6 +164,8 @@ async function ultimasPruebas(db: D1Database, zonaId: string, servicio: string) 
          FROM pruebas_timbre t
         WHERE t.zona_id = ?1 AND t.servicio_id = ?2 AND t.creada_en > datetime('now', ?3)
           AND COALESCE(t.aviso_estado, '') NOT IN ('programada', 'abandonada')
+          -- C-CARRERA-DE-PRUEBA: la de UNA persona no es un resultado de la prueba de la ciudad.
+          AND substr(t.tanda, 1, 3) NOT IN ('eq_', 'au_')
         ORDER BY t.creada_en DESC, t.id DESC
         LIMIT 5000`,
     )

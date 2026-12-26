@@ -11089,6 +11089,20 @@ a.enlace-boton:visited,
 .trabadas-ajuste input[type='number'] {
   width: 72px;
 }
+/* C-CARRERA-DE-PRUEBA: el botón, cómo salió la última y, si no se puede, por qué. */
+.carrera-prueba {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 340px;
+}
+.carrera-prueba-bien {
+  color: #1b7a3d;
+}
+.carrera-prueba-fallo {
+  color: #c20a1a;
+}
 @media (max-width: 900px) {
   .trabadas-fila {
     grid-template-columns: 1fr;

@@ -26,7 +26,7 @@ export type TimbreConductor = {
     | 'abandonada'
     | null;
   intentos: number;
-  origen: 'bienvenida' | 'ciudad' | null;
+  origen: 'bienvenida' | 'ciudad' | 'equipo' | 'automatica' | null;
   canalOfertas: boolean | null;
 };
 
@@ -40,7 +40,12 @@ const TEXTO = {
     llego: (cuando: string, s: number | null) =>
       `le llegó el ${cuando}${s != null ? ` y respondió en ${s} s` : ''}`,
     version: (v: string) => `app ${v}`,
-    origen: { bienvenida: 'prueba de bienvenida', ciudad: 'prueba de la ciudad' },
+    origen: {
+      bienvenida: 'prueba de bienvenida',
+      ciudad: 'prueba de la ciudad',
+      equipo: 'carrera de prueba',
+      automatica: 'carrera de prueba automática',
+    },
     sinProbarDetalle: 'Todavía no se probó que le suene el timbre de las ofertas.',
     enCursoDetalle: 'La oferta de prueba está en su pantalla.',
     porque: {
@@ -62,7 +67,12 @@ const TEXTO = {
     llego: (cuando: string, s: number | null) =>
       `it reached them on ${cuando}${s != null ? ` and they answered in ${s} s` : ''}`,
     version: (v: string) => `app ${v}`,
-    origen: { bienvenida: 'welcome test', ciudad: 'city test' },
+    origen: {
+      bienvenida: 'welcome test',
+      ciudad: 'city test',
+      equipo: 'test ride',
+      automatica: 'automatic test ride',
+    },
     sinProbarDetalle: 'The offer ring has not been tested on their phone yet.',
     enCursoDetalle: 'The test offer is on their screen.',
     porque: {

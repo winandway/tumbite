@@ -65,6 +65,7 @@ import { usePreferencias } from './usePreferencias';
 import { FiltroPapeles, InsigniaPapeles, PapelesConductor } from './SuperPapeles';
 import { EquipoDelConductor } from './EquipoDelConductor';
 import { EsperaAlEquipo, RevisionConductor } from './RevisionConductor';
+import { CarreraDePruebaFicha } from './CarreraDePrueba';
 import { FichaKycSimple, LuzTrabajo, useLuces } from './KycSimple';
 import { RegistrarConductor } from './RegistrarConductor';
 import { EtiquetaEstado } from './diseno/EtiquetaEstado';
@@ -1571,6 +1572,7 @@ export function SuperRepartidor({
       {/* C-KYC-SIMPLE (28 nov 2026): la MISMA ficha única que en Verificaciones: la luz «Puede
           trabajar» / «Le falta» y la lista de documentos con sus dos botones (vehículo incluido). */}
       <FichaKycSimple id={id} idioma={idioma} />
+      <CarreraDePruebaFicha id={id} idioma={idioma} />
       <RevisionConductor id={id} base={base} idioma={idioma} enFicha soloServicios />
       <KycFicha base={base} kyc={r.kyc} idioma={idioma} />
       <PapelesConductor id={id} idioma={idioma} />

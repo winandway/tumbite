@@ -4,6 +4,7 @@ import {
   PERMISO_KYC,
   PERMISO_KYC_REVISAR,
   PERMISO_PANICO_ZONA,
+  PERMISO_PROBAR_TIMBRE,
   PERMISO_REGISTROS,
   PERMISO_REGISTROS_CONTACTO,
   PERMISO_SOPORTE,
@@ -70,6 +71,8 @@ describe('C-DELEGAR-GERENTE: qué se puede pasar al equipo', () => {
         PERMISO_SOPORTE,
         PERMISO_KYC_REVISAR,
         PERMISO_PANICO_ZONA,
+        // C-CARRERA-DE-PRUEBA: mandar una carrera de prueba a un conductor de su ciudad.
+        PERMISO_PROBAR_TIMBRE,
       ].sort(),
     );
     expect(PERMISOS_DELEGABLES.map((p) => p.clave)).not.toContain(PERMISO_REGISTROS_CONTACTO);

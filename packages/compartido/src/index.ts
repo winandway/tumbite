@@ -185,6 +185,7 @@ export * from './invitacionEnlace';
 export * from './modeloZona';
 export * from './senalesCredito';
 export * from './cuentasTrabadas';
+export * from './carreraDePrueba';
 export * from './tiempoOferta';
 export * from './radioOferta';
 export * from './gerenteZona';

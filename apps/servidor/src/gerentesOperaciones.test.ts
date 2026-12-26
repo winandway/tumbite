@@ -218,6 +218,12 @@ describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero',
       (await revisar('POST', '/agent/team/stuck/:id/close-trip', `team/stuck/${c.id}/close-trip`))
         .estado,
     ).toBe(409);
+    // C-CARRERA-DE-PRUEBA: sin el permiso `timbre.probar` (nace apagado) no ve ni manda ninguna.
+    for (const metodo of ['GET', 'POST'])
+      expect(
+        (await revisar(metodo, '/agent/team/stuck/:id/test', `team/stuck/${c.id}/test`)).estado,
+        metodo,
+      ).toBe(403);
     // C-HISTORIAL-DESCONEXIONES: ve quién se desconectó en la zona, sin dinero.
     expect((await revisar('GET', '/agent/team/disconnections', 'team/disconnections')).estado).toBe(
       200,

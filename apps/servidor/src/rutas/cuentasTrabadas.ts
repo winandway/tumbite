@@ -1,7 +1,9 @@
 import { etiquetarDesconexion, leerHistorialConexion } from '../historialConexion';
 import { Hono } from 'hono';
-import { alcanceEsTotal } from '@tumbite/compartido';
+import { textoNoCarrera, alcanceEsTotal } from '@tumbite/compartido';
 import { accesoDe, alcanceObjetoSql } from '../accesoInterno';
+import { carreraDe, carrerasDe, mandarCarreraDePrueba } from '../carreraDePrueba';
+import { idiomaDeLaPeticion } from '../mensajesEn';
 import { listarCuentasTrabadas, revisarConductor } from '../cuentasTrabadas';
 import { nuevoId } from '../cripto';
 import type { Env } from '../env';
@@ -45,8 +47,24 @@ cuentasTrabadasRutas.get('/admin/cuentas-trabadas', async (c) => {
     listarDestrabadas(db, filtro),
     leerAjustesTrabadas(db),
   ]);
+  // C-CARRERA-DE-PRUEBA: cómo salió la última y si se le puede mandar otra. «Puede trabajar» ya lo dice la
+  // lista (salvo el vehículo sin fotos, que todavía no puede); al mandarla se vuelve a comprobar.
+  const sinPoder = new Set(
+    lista
+      .filter((x) => x.motivos.some((m) => m.motivo === 'vehiculo_sin_fotos'))
+      .map((x) => x.conductorId),
+  );
+  const carreras = await carrerasDe(
+    db,
+    lista.map((x) => x.conductorId),
+    (id) => (sinPoder.has(id) ? false : undefined),
+  );
   c.header('Cache-Control', 'private, no-store');
-  return c.json({ cuentas: lista, destrabadas, ajustes });
+  return c.json({
+    cuentas: lista.map((x) => ({ ...x, carrera: carreras.get(x.conductorId) ?? null })),
+    destrabadas,
+    ajustes,
+  });
 });
 
 /**
@@ -87,11 +105,17 @@ cuentasTrabadasRutas.put('/admin/viajes/trabadas-ajustes', async (c) => {
       'permiso',
       403,
     );
-  const nuevo = esquemaAjustesTrabadas.safeParse(await c.req.json().catch(() => null));
-  if (!nuevo.success)
-    throw new ErrorDatos('Revisa los ajustes: el umbral va de 2 a 10 ofertas seguidas.');
   const db = base(c);
   const antes = await leerAjustesTrabadas(db);
+  const cuerpo: unknown = await c.req.json().catch(() => null);
+  // Un panel abierto desde antes no manda la prueba automática: se queda como estaba, no se apaga sola.
+  const nuevo = esquemaAjustesTrabadas.safeParse(
+    cuerpo && typeof cuerpo === 'object'
+      ? { pruebaAutomatica: antes.pruebaAutomatica, ...cuerpo }
+      : cuerpo,
+  );
+  if (!nuevo.success)
+    throw new ErrorDatos('Revisa los ajustes: el umbral va de 2 a 10 ofertas seguidas.');
   await guardarAjustesTrabadas(db, nuevo.data);
   await db
     .prepare(
@@ -133,6 +157,34 @@ async function auditar(
     .bind(actor, accion, objeto, '{}', JSON.stringify(despues))
     .run();
 }
+
+/**
+ * C-CARRERA-DE-PRUEBA: una oferta de prueba a UN conductor, por el mismo camino de una real, para saber
+ * si le llega. No crea viaje ni mueve nada; aceptarla no cierra su caso. Cada envío queda en la auditoría.
+ * Si no se puede mandar, la respuesta dice por qué (la misma razón que muestra el botón).
+ */
+cuentasTrabadasRutas.get('/admin/repartidores/:id/prueba-timbre', async (c) => {
+  exigir(c, 'admin');
+  c.header('Cache-Control', 'private, no-store');
+  return c.json(await carreraDe(base(c), c.req.param('id')));
+});
+
+cuentasTrabadasRutas.post('/admin/repartidores/:id/prueba-timbre', async (c) => {
+  const u = exigir(c, 'admin');
+  const db = base(c);
+  const id = c.req.param('id');
+  const r = await mandarCarreraDePrueba(c.env, db, {
+    conductorId: id,
+    origen: 'equipo',
+    porId: u.id,
+  });
+  if (!r.ok) {
+    const idioma = idiomaDeLaPeticion((n) => c.req.header(n));
+    return c.json({ error: textoNoCarrera(r.motivo, idioma), motivo: r.motivo }, 409);
+  }
+  await auditar(db, u.id, 'conductor.carrera_de_prueba', `repartidor:${id}`, { prueba: r.id });
+  return c.json({ ok: true, segundos: r.segundos, carrera: await carreraDe(db, id) });
+});
 
 cuentasTrabadasRutas.post('/admin/repartidores/:id/trabada/revisar', async (c) => {
   exigir(c, 'admin');

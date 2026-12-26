@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Bike, Car, Phone, Radio, Share2, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import {
+  type CarreraDeConductor,
   type MotivoTrabada,
   DIAS_SIN_CONECTARSE,
   type Idioma,
   enIdioma,
 } from '@tumbite/compartido';
+import { CarreraDePrueba } from '../panel/CarreraDePrueba';
 import { CerrarViajeSinEmpezar } from '../panel/CerrarViajeSinEmpezar';
 import { VehiculosSinFotos } from '../panel/VehiculosSinFotos';
 
@@ -597,6 +599,8 @@ type Seguimiento = {
   incidentes: string[];
   estado: Grupo;
   avisos: number;
+  /** C-CARRERA-DE-PRUEBA: solo llega con el permiso `timbre.probar` encendido. */
+  carrera?: CarreraDeConductor | null;
 };
 const mensajes = {
   es: {
@@ -790,6 +794,17 @@ export function TrabadasGerente({
                     testid="gerente-cerrar-viaje"
                     ocupado={ocupado || fallo}
                     enviar={(hecho) => registrar(c, hecho)}
+                  />
+                </div>
+              )}
+              {/* C-CARRERA-DE-PRUEBA: solo si el equipo le encendió el permiso (el servidor manda el dato). */}
+              {c.carrera && !fallo && (
+                <div className="gerente-persona-botones">
+                  <CarreraDePrueba
+                    carrera={c.carrera}
+                    ruta={`/datos/agent/team/stuck/${encodeURIComponent(c.conductorId)}/test`}
+                    pedir={pedir}
+                    idioma={idioma}
                   />
                 </div>
               )}

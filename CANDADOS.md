@@ -241,6 +241,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CARGA](docs/candados/C-CARGA.md) · C-CARGA · Carga y mudanzas se pide de verdad: vehículo, ayudantes y reparto por tamaño (8 dic 2026, orden de Richard para la campaña) — todos los países (abierta solo donde se abra: Venezuela y Perú por la compuerta) · compartido, servidor, Divoox, Driver, panel y Docs
 - [C-CARGAR-SALDO-GERENTE](docs/candados/C-CARGAR-SALDO-GERENTE.md) · C-CARGAR-SALDO-GERENTE · cargar saldo a un Gerente de Zona a un toque, en dólares o en bolívares (8 dic 2026, Richard no encontró cómo cargarle fondo) — todos los países; los bolívares, donde hay tasa del día (Venezuela) · servidor y panel del superadmin
 - [C-CARGO-AL-AFECTADO](docs/candados/C-CARGO-AL-AFECTADO.md) · C-CARGO-AL-AFECTADO (30 oct 2026) — todos los países (Moto y lo que venga: Carro)
+- [C-CARRERA-DE-PRUEBA](docs/candados/C-CARRERA-DE-PRUEBA.md) · C-CARRERA-DE-PRUEBA · una oferta de prueba a UNA persona, para saber si de verdad le llega (26 dic 2026, Richard) — todos los países · servidor y panel
 - [C-CARRERA-MINIMA](docs/candados/C-CARRERA-MINIMA.md) · C-CARRERA-MINIMA · Un precio fijo de la zona nunca baja del mínimo de la tarifa de su ciudad (12 dic 2026, Richard por Gerencia) — todos los países · servidor
 - [C-CARRITO-INVITADO](docs/candados/C-CARRITO-INVITADO.md) · C-CARRITO-INVITADO (4 nov 2026, Richard grabando el video para Apple). Todos los países.
 - [C-CARRITO-NO-SE-BORRA-SOLO](docs/candados/C-CARRITO-NO-SE-BORRA-SOLO.md) · C-CARRITO-NO-SE-BORRA-SOLO (31 oct 2026) — todos los países

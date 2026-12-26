@@ -45,6 +45,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/viajes/trabadas-ajustes': 'viajes.configurar',
   // C-HISTORIAL-DESCONEXIONES: quién se desconectó, por qué, desde dónde y con qué versión (solo lee).
   'GET /admin/historial-conexion': 'repartidores.ver',
+  // C-CARRERA-DE-PRUEBA: el resultado de la carrera de prueba de UN conductor, y mandársela.
+  'GET /admin/repartidores/:id/prueba-timbre': 'repartidores.ver',
+  'POST /admin/repartidores/:id/prueba-timbre': 'repartidores.editar',
   'POST /admin/repartidores/:id/trabada/revisar': 'repartidores.editar',
   'POST /admin/repartidores/:id/trabada/desconectar': 'repartidores.editar',
   'POST /admin/repartidores/:id/trabada/cerrar-viaje': 'pedidos.reasignar',
@@ -1058,6 +1061,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/vehiculos-sin-fotos': CONSULTA,
   'PUT /admin/viajes/trabadas-ajustes': CONFIG,
   'GET /admin/historial-conexion': CONSULTA,
+  'GET /admin/repartidores/:id/prueba-timbre': ficha('repartidor'),
+  'POST /admin/repartidores/:id/prueba-timbre': ficha('repartidor'),
   'POST /admin/repartidores/:id/trabada/revisar': ficha('repartidor'),
   'POST /admin/repartidores/:id/trabada/desconectar': ficha('repartidor'),
   'POST /admin/repartidores/:id/trabada/cerrar-viaje': ficha('repartidor'),

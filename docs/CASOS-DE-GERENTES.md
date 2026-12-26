@@ -2,6 +2,14 @@
 
 Lo que pide un Gerente se resuelve de raíz con su herramienta en el panel. Cada caso dice qué pidió, quién, qué se hizo y para quién quedó encendido. Lo más nuevo va arriba.
 
+## 26 dic 2026 · Saber si a un conductor de verdad le suenan las ofertas · todas las gerencias
+
+- **Qué pidió:** poder mandarle a una persona una carrera de prueba y que, al aceptarla, se le diga que era una prueba.
+- **Quién:** Richard, 26 dic 2026, por los conductores conectados a los que se les vencen las ofertas.
+- **¿Le puede pasar a otro Gerente?** Sí, a toda ciudad.
+- **Qué se hizo:** botón «Mandar carrera de prueba» con su resultado en el seguimiento de conductores del panel del Gerente, en «Cuentas trabadas» y en la ficha del conductor (C-CARRERA-DE-PRUEBA).
+- **Para quién queda encendido:** para el equipo, al entrar a main. Para los Gerentes nace cerrado: se enciende por persona o por ciudad en «Permisos de gerentes» con «Mandar una carrera de prueba a un conductor de su ciudad».
+
 ## 26 dic 2026 · Cupones de los combos que el Gerente le compra a un comercio · todas las gerencias
 
 - **Qué pidió:** Richard, por las gerencias: el Gerente acuerda un combo con un negocio, compra varios y necesita sacar él mismo los cupones con el combo y el precio correctos, sin depender de Gerencia.

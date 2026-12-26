@@ -282,6 +282,7 @@ import { anotarRechazoConectar, origenDePeticion } from '../rastro';
 import { cobrarViajesTerminados } from '../viajesCobro';
 import { sincronizarPlantillasMeta } from '../whatsappFalta';
 import { PRESUPUESTO_REPARACION_CIUDAD, repararCiudades } from '../reparacionCiudad';
+import { PRESUPUESTO_CARRERA_DE_PRUEBA, relojCarreraDePrueba } from '../carreraDePrueba';
 import { vigilarViajeSinIniciar } from '../inicioOlvidado';
 import { PRESUPUESTO_REPARACION_MIAMI, repararCiudadMiami } from '../reparacionCiudadMiami';
 import {
@@ -4394,6 +4395,17 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       const { seguirTrabadas } = await import('../trabadasAuto');
       return { ...lista, seguimiento: await seguirTrabadas(env, db) };
     },
+  },
+  // C-CARRERA-DE-PRUEBA: a quien se le venció una prueba se le dice qué revisar (una lectura por índice
+  // cada minuto, una vez por prueba) y, con su interruptor encendido (nace apagado), sale sola a quien deja
+  // vencer ofertas o acaba de registrar su celular. Sin a quién, cero escrituras.
+  {
+    nombre: 'carrera_de_prueba',
+    critica: false,
+    fondo: true,
+    turnoPropio: true,
+    escriturasEsperadas: PRESUPUESTO_CARRERA_DE_PRUEBA,
+    correr: (env, db) => relojCarreraDePrueba(env, db),
   },
   // C-SIN-CIUDAD-NO-EXISTE: le da su ciudad, UNA vez por base y de a 25 por hora, a cada cuenta que
   // quedó sin ella y cuya ciudad ya se sabe (su lugar, su restaurante, su dueño o su otra cuenta).

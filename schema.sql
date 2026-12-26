@@ -213,10 +213,15 @@ CREATE TABLE IF NOT EXISTS pruebas_timbre (
   vista_en TEXT,
   respuesta TEXT CHECK (respuesta IS NULL OR respuesta IN ('aceptada', 'rechazada')),
   respondida_en TEXT,
-  segundos INTEGER
+  segundos INTEGER,
+  -- C-CARRERA-DE-PRUEBA (26 dic 2026): cuándo se le dijo al conductor cómo salió (una sola vez). También
+  -- en COLUMNAS de esquema.ts: esta tabla ya existe en producción.
+  resultado_avisado_en TEXT
 );
 CREATE INDEX IF NOT EXISTS pruebas_timbre_conductor ON pruebas_timbre(conductor_id, creada_en);
 CREATE INDEX IF NOT EXISTS pruebas_timbre_zona ON pruebas_timbre(zona_id, servicio_id, creada_en);
+-- C-CARRERA-DE-PRUEBA: las de las últimas horas, para cerrar las vencidas sin recorrer la tabla.
+CREATE INDEX IF NOT EXISTS pruebas_timbre_creada ON pruebas_timbre(creada_en);
 -- C-AVISOS-WEB (13 nov 2026, todos los países): suscripciones Web Push de las apps instaladas desde el
 -- navegador (/app, /driver, /restaurant y el panel). Una fila por navegador; se borra al cerrar sesión
 -- o cuando el servicio de avisos responde 404/410.

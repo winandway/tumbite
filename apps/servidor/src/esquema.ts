@@ -110,6 +110,8 @@ import {
  */
 export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = [
   ['avisos_recibos', 'registro_visto_en', 'TEXT'],
+  // C-CARRERA-DE-PRUEBA (26 dic 2026): cuándo se le dijo al conductor cómo salió su prueba (una sola vez).
+  ['pruebas_timbre', 'resultado_avisado_en', 'TEXT'],
   // C-FLOTA-REGIMEN (16 dic 2026): lo que se cobró de la semana, de qué socio, en qué país y cuándo se le pagó
   // su 3 %. La tabla nace en el mismo cambio; estas líneas cubren la base de una vista previa ya creada.
   ['flota_cortes', 'comision', 'INTEGER NOT NULL DEFAULT 0'],

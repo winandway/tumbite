@@ -148,7 +148,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "vista_en",
     "respuesta",
     "respondida_en",
-    "segundos"
+    "segundos",
+    "resultado_avisado_en"
   ],
   "suscripciones_web": [
     "endpoint",

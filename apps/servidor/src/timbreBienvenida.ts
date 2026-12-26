@@ -68,7 +68,7 @@ export type Diagnostico =
   | 'sin_senal'
   | 'abandonada';
 
-type FilaIntento = {
+export type FilaIntento = {
   id: string;
   tanda: string;
   servicio_id: string;
@@ -104,7 +104,8 @@ export function diagnosticoDe(f: FilaIntento): Diagnostico {
   if (f.respuesta) return 'ok';
   if (f.aviso_estado === 'programada')
     return f.edad_s <= MINUTOS_MAXIMOS_CUENTA * 60 ? 'esperando' : 'abandonada';
-  if (f.aviso_estado === 'abandonada') return 'abandonada';
+  // C-CARRERA-DE-PRUEBA: una oferta de verdad la tapó («interrumpida»); no dice nada de su celular.
+  if (f.aviso_estado === 'abandonada' || f.aviso_estado === 'interrumpida') return 'abandonada';
   if (f.abierta && f.aviso_estado !== 'sin_telefono' && f.aviso_estado !== 'no_enviado')
     return 'en_curso';
   if (f.aviso_estado === 'sin_telefono') return 'sin_aviso';
@@ -232,7 +233,9 @@ export async function tieneTarjetaDeTimbre(db: D1Database, conductorId: string):
 }
 
 /** El servicio con el que se prueba: el del vehículo activo si es Moto o Carro; si no, el primero activo. */
-function servicioDe(c: Contexto): ServicioPrueba | null {
+export function servicioDe(
+  c: Pick<Contexto, 'servicios' | 'vehiculo_tipo'>,
+): ServicioPrueba | null {
   const activos = (c.servicios ?? '').split(',');
   const delVehiculo =
     c.vehiculo_tipo === 'carro' ? 'carro' : c.vehiculo_tipo === 'moto' ? 'moto' : null;
@@ -420,8 +423,8 @@ export type TimbreDeConductor = {
   versionApp: string | null;
   diagnostico: Diagnostico | null;
   intentos: number;
-  /** ¿La prueba fue del propio conductor al aprobarse (bienvenida) o de la ciudad? */
-  origen: 'bienvenida' | 'ciudad' | null;
+  /** ¿Fue del propio conductor (bienvenida), de la ciudad, del equipo o automática (C-CARRERA-DE-PRUEBA)? */
+  origen: 'bienvenida' | 'ciudad' | 'equipo' | 'automatica' | null;
   canalOfertas: boolean | null;
 };
 
@@ -434,7 +437,7 @@ export async function timbreDeConductor(
   conductorId: string,
 ): Promise<TimbreDeConductor> {
   const filas = (await intentosDe(db, conductorId, '-180 days')).filter(
-    (f) => f.aviso_estado !== 'programada' && f.aviso_estado !== 'abandonada',
+    (f) => !['programada', 'abandonada', 'interrumpida'].includes(f.aviso_estado ?? ''),
   );
   const vacio: TimbreDeConductor = {
     estado: 'sin_probar',
@@ -448,8 +451,11 @@ export async function timbreDeConductor(
   };
   const ultimo = filas[0];
   if (!ultimo) return vacio;
-  const origen = (f: FilaIntento) =>
-    f.tanda.startsWith(PREFIJO_TANDA_BIENVENIDA) ? 'bienvenida' : 'ciudad';
+  const origen = (f: FilaIntento) => {
+    if (f.tanda.startsWith(PREFIJO_TANDA_BIENVENIDA)) return 'bienvenida';
+    if (f.tanda.startsWith('eq_')) return 'equipo';
+    return f.tanda.startsWith('au_') ? 'automatica' : 'ciudad';
+  };
   const ok = filas.find((f) => f.respuesta);
   // Si hubo un éxito y después un fallo, lo que vale es lo más reciente: quien llegó a confirmar una vez
   // y después falló sigue «probado» hasta que falle otra vez con una prueba que ya cerró.

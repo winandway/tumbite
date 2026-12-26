@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   arregloTrabada,
+  type CarreraDeConductor,
   detalleCasoTrabada,
   ErrorApi,
   ESTADO_CASO_TRABADA,
@@ -15,6 +16,7 @@ import {
   type ViaAvisoTrabada,
   enIdioma,
 } from '@tumbite/compartido';
+import { CarreraDePrueba } from './CarreraDePrueba';
 import { ChatOficial } from './ChatOficial';
 import { Enlace } from '../Enlace';
 import { pedir } from './api';
@@ -52,6 +54,8 @@ export type CuentaTrabada = {
   desde: string;
   /** C-TRABADAS-AUTO: en qué va su caso. Una respuesta vieja sin él cuenta como «en espera». */
   caso?: CasoTrabada;
+  /** C-CARRERA-DE-PRUEBA: si se le puede mandar una y cómo salió la última. */
+  carrera?: CarreraDeConductor | null;
 };
 export type CasoTrabada = {
   estado: EstadoCasoTrabada;
@@ -68,7 +72,13 @@ type Destrabada = {
   avisos: number;
   via: ViaAvisoTrabada | null;
 };
-type Ajustes = { avisos: boolean; desconectar: boolean; ofertasSeguidas: number };
+type Ajustes = {
+  avisos: boolean;
+  desconectar: boolean;
+  ofertasSeguidas: number;
+  /** C-CARRERA-DE-PRUEBA: nace apagada; un servidor de antes no la manda. */
+  pruebaAutomatica?: boolean;
+};
 type Comprobacion = { total: number; porWhatsapp: number; porApp: number; aPersona: number };
 
 const EN_FILA: CasoTrabada = {
@@ -147,6 +157,8 @@ const T = {
     aAvisos: 'Avisar solo al conductor (WhatsApp oficial de Divoox o la app)',
     aDesconectar: 'Desconectar solo a quien deja vencer varias ofertas seguidas',
     aUmbral: 'Ofertas seguidas sin respuesta que desconectan',
+    aPrueba:
+      'Mandar sola una carrera de prueba a quien deja vencer ofertas o acaba de registrar su celular (de 9 a 18, máximo 10 por vuelta)',
     guardar: 'Guardar ajustes',
     guardado: 'Ajustes guardados.',
     comprobar: 'Comprobar ahora',
@@ -182,6 +194,8 @@ const T = {
     aAvisos: 'Notify the driver automatically (Divoox’s official WhatsApp or the app)',
     aDesconectar: 'Take offline automatically whoever lets several requests in a row expire',
     aUmbral: 'Unanswered requests in a row that take a driver offline',
+    aPrueba:
+      'Automatically send a test ride to whoever lets requests expire or just registered their phone (9 to 6, up to 10 per round)',
     guardar: 'Save settings',
     guardado: 'Settings saved.',
     comprobar: 'Check now',
@@ -254,6 +268,13 @@ function Acciones({
           {t.desconectar}
         </button>
       ) : null}
+      <CarreraDePrueba
+        carrera={c.carrera}
+        ruta={`/datos/admin/repartidores/${encodeURIComponent(c.conductorId)}/prueba-timbre`}
+        pedir={pedir}
+        idioma={idioma}
+        puede={puedeVer('repartidores.editar')}
+      />
       <ChatOficial id={c.conductorId} nombre={c.nombre} idioma={idioma} />
       <button
         type="button"
@@ -326,6 +347,15 @@ function AjustesAutomatico({ inicial, idioma }: { inicial: Ajustes; idioma: Idio
           onChange={(e) => setA({ ...a, desconectar: e.target.checked })}
         />
         <span>{t.aDesconectar}</span>
+      </label>
+      <label className="trabadas-ajuste">
+        <input
+          type="checkbox"
+          checked={a.pruebaAutomatica ?? false}
+          disabled={!puede}
+          onChange={(e) => setA({ ...a, pruebaAutomatica: e.target.checked })}
+        />
+        <span>{t.aPrueba}</span>
       </label>
       <label className="trabadas-ajuste">
         <span>{t.aUmbral}</span>

@@ -19,14 +19,20 @@ export const esquemaAjustesTrabadas = z.object({
   desconectar: z.boolean(),
   /** Cuántas ofertas seguidas sin respuesta lo desconectan. */
   ofertasSeguidas: z.number().int().min(UMBRAL_OFERTAS_MIN).max(UMBRAL_OFERTAS_MAX),
+  /**
+   * C-CARRERA-DE-PRUEBA: la carrera de prueba sale sola a quien deja vencer ofertas o acaba de registrar
+   * su celular. NACE APAGADA. Una fila guardada antes de existir vale como apagada (y no se pierde).
+   */
+  pruebaAutomatica: z.boolean().default(false),
 });
 export type AjustesTrabadas = z.infer<typeof esquemaAjustesTrabadas>;
 
-/** De fábrica: todo encendido, con el umbral de siempre (como Uber: tres seguidas). */
+/** De fábrica: encendido con el umbral de siempre (como Uber: tres seguidas), menos la prueba automática. */
 export const AJUSTES_TRABADAS_DE_FABRICA: AjustesTrabadas = {
   avisos: true,
   desconectar: true,
   ofertasSeguidas: OFERTAS_SIN_RESPUESTA_SEGUIDAS,
+  pruebaAutomatica: false,
 };
 
 /** Una lectura. Si la fila no existe o es ilegible, van los de fábrica (y se dice en el registro). */

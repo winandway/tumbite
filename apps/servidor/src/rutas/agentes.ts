@@ -15,6 +15,8 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import {
+  PERMISO_PROBAR_TIMBRE,
+  textoNoCarrera,
   aE164,
   rutaPanelGerente,
   telefonoCanonico,
@@ -155,7 +157,9 @@ import {
 import { altaConductor, tituloOpcionalEn } from './altaEquipo';
 import { equipoDelLider } from '../equipoLider';
 import { completarVerificacion, estadoVerificacion } from '../verificacionGerente';
-import { permisosDe } from '../permisosGerente';
+import { exigirPermisoGerente, permisosDe, tienePermisoGerente } from '../permisosGerente';
+import { carreraDe, carrerasDe, mandarCarreraDePrueba } from '../carreraDePrueba';
+import { idiomaDeLaPeticion } from '../mensajesEn';
 import { exigirPalancaKyc, ponerKycGerente, ponerKycOperador, puedeKyc } from '../palancaKyc';
 import { zonaRecibeConductores } from '../zonaRecibeConductores';
 import { bienvenidaOperador, sugerenciaCelular } from '../operacionesBienvenida';
@@ -961,7 +965,76 @@ agentes.get('/agent/team/stuck', async (c) => {
   const a = await exigirAgente(c);
   const db = base(c);
   if (!(await gerenteActivo(db, a)) || !a.zona_id) return c.json({ cuentas: [] });
-  return c.json({ cuentas: await seguimientoZona(db, a) });
+  const cuentas = await seguimientoZona(db, a);
+  // C-CARRERA-DE-PRUEBA: el botón solo existe con el permiso encendido (nace apagado).
+  if (!(await tienePermisoGerente(db, a, PERMISO_PROBAR_TIMBRE)).activo) return c.json({ cuentas });
+  const carreras = await carrerasDe(
+    db,
+    cuentas.map((x) => x.conductorId),
+  );
+  return c.json({
+    cuentas: cuentas.map((x) => ({ ...x, carrera: carreras.get(x.conductorId) ?? null })),
+  });
+});
+
+/**
+ * C-CARRERA-DE-PRUEBA: el Gerente (o su equipo de operaciones, si se lo pasó) le manda la carrera de
+ * prueba a un conductor de SU ciudad. Permiso `timbre.probar`, que nace apagado. Queda en la auditoría.
+ */
+async function conductorParaProbar(c: C) {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  await exigirPermisoGerente(db, a, PERMISO_PROBAR_TIMBRE);
+  const id = c.req.param('id') ?? '';
+  const suyo =
+    a.zona_id && (await gerenteActivo(db, a))
+      ? await db
+          .prepare(
+            `SELECT 1 AS si FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id
+              WHERE u.id = ? AND u.rol = 'repartidor' AND COALESCE(r.zona_id, u.zona_id) = ?`,
+          )
+          .bind(id, a.zona_id)
+          .first()
+      : null;
+  if (!suyo || !a.usuario_id || !(await conductorDelTipo(db, id, a.operador?.vehiculo ?? '')))
+    throw new ErrorDatos('Este conductor no pertenece a tu equipo.', undefined, 403);
+  return { a, db, id, gerenteId: a.usuario_id };
+}
+
+agentes.get('/agent/team/stuck/:id/test', async (c) => {
+  const { db, id } = await conductorParaProbar(c);
+  c.header('Cache-Control', 'private, no-store');
+  return c.json(await carreraDe(db, id));
+});
+
+agentes.post('/agent/team/stuck/:id/test', limiteIntentos(20, 60_000), async (c) => {
+  const { a, db, id, gerenteId } = await conductorParaProbar(c);
+  const r = await mandarCarreraDePrueba(c.env, db, {
+    conductorId: id,
+    origen: 'equipo',
+    porId: gerenteId,
+  });
+  if (!r.ok) {
+    const idioma = idiomaDeLaPeticion((n) => c.req.header(n));
+    return c.json({ error: textoNoCarrera(r.motivo, idioma), motivo: r.motivo }, 409);
+  }
+  await db
+    .prepare(
+      'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+    )
+    .bind(
+      gerenteId,
+      'conductor.carrera_de_prueba',
+      `repartidor:${id}`,
+      '{}',
+      JSON.stringify({
+        prueba: r.id,
+        por: a.operador ? 'operaciones' : 'gerente_de_zona',
+        operador: a.operador?.id ?? null,
+      }),
+    )
+    .run();
+  return c.json({ ok: true, segundos: r.segundos, carrera: await carreraDe(db, id) });
 });
 
 // C-VEHICULO-SIN-FOTOS: los de SU ciudad que guardaron el vehículo sin la foto del frente, con su

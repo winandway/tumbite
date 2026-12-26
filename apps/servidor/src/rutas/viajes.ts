@@ -83,6 +83,7 @@ import {
   puedeRecibirOferta,
   repartirOperaciones,
 } from '../operaciones';
+import { responderCarrera } from '../carreraDePrueba';
 import { leerSegundosOferta } from '../tiempoOferta';
 import { idiomaDeLaPeticion } from '../mensajesEn';
 import {
@@ -964,6 +965,15 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
   const id = c.req.param('id');
   // C-PRUEBA-TIMBRE: tocar Aceptar en una prueba solo cuenta «Me llegó»: ni viaje, ni cobro, ni bono.
   if (esIdPrueba(id)) {
+    // C-CARRERA-DE-PRUEBA: la que mandó el equipo se contesta con «era una prueba» y NO como un éxito:
+    // Driver mide «conductor activado» ante cualquier «aceptar» correcto.
+    const fin = await responderCarrera(c.env, base(c), {
+      id,
+      conductorId: u.id,
+      respuesta: 'aceptada',
+      idioma: idiomaDeLaPeticion((n) => c.req.header(n)),
+    });
+    if (fin) return c.json({ error: fin.texto, prueba: true }, 409);
     if (await responderPrueba(base(c), id, u.id, 'aceptada'))
       return c.json({ ok: true, prueba: true });
     throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
@@ -1140,7 +1150,13 @@ viajes.post('/conductor/operaciones/:id/rechazar', async (c) => {
   const u = exigir(c, 'repartidor');
   // C-PRUEBA-TIMBRE: rechazar una prueba también es «la tuve delante»; no mueve el despacho ni cuenta en su contra.
   if (esIdPrueba(c.req.param('id'))) {
-    await responderPrueba(base(c), c.req.param('id'), u.id, 'rechazada');
+    const fin = await responderCarrera(c.env, base(c), {
+      id: c.req.param('id'),
+      conductorId: u.id,
+      respuesta: 'rechazada',
+      idioma: idiomaDeLaPeticion((n) => c.req.header(n)),
+    });
+    if (!fin) await responderPrueba(base(c), c.req.param('id'), u.id, 'rechazada');
     return c.json({ ok: true, prueba: true });
   }
   await base(c)

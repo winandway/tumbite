@@ -77,6 +77,8 @@ export const PERMISOS_FICHA_GERENTE = [
 ] as const;
 /** C-PANICO-PREGUNTA: atender los pánicos de los viajes de SU ciudad como un caso (respuesta, mapa, chat). */
 export const PERMISO_PANICO_ZONA = 'panico.zona';
+/** C-CARRERA-DE-PRUEBA: mandarle una carrera de prueba a UN conductor de su ciudad, desde el seguimiento. */
+export const PERMISO_PROBAR_TIMBRE = 'timbre.probar';
 
 export const PERMISOS_GERENTE: readonly PermisoGerente[] = [
   {
@@ -239,6 +241,21 @@ export const PERMISOS_GERENTE: readonly PermisoGerente[] = [
     descripcion: {
       es: 'Su pestaña «Pánico»: cada vez que alguien de un viaje de su ciudad toca el botón de pánico, ve si respondió «Fue sin querer» o «Necesito ayuda», el mapa, el botón para llamar y un chat por el canal oficial de Divoox con preguntas listas. Lo cierra eligiendo qué pasó.',
       en: 'Their “Panic” tab: every time someone on a ride in their city taps the panic button, they see whether they answered “It was an accident” or “I need help”, the map, a call button and a chat through the official Divoox channel with ready-made questions. They close it by choosing what happened.',
+    },
+    papeles: ['gerente', 'operaciones'],
+    construido: true,
+    delegable: true,
+  },
+  // C-CARRERA-DE-PRUEBA (26 dic 2026, Richard): saber de verdad si a un conductor le suenan las ofertas.
+  {
+    clave: PERMISO_PROBAR_TIMBRE,
+    nombre: {
+      es: 'Mandar una carrera de prueba a un conductor de su ciudad',
+      en: 'Send a test ride to a driver in their city',
+    },
+    descripcion: {
+      es: 'En el seguimiento de conductores, le manda una oferta de prueba a un conductor de su ciudad que está conectado, para saber si le llega. No es un viaje: no mueve dinero ni cuenta para nada. Ve si la aceptó, en cuántos segundos, o qué falló. Máximo tres por conductor al día.',
+      en: 'In driver follow-up, sends a test offer to a driver in their city who is online, to find out if it reaches them. It is not a ride: it moves no money and counts for nothing. They see whether it was accepted, in how many seconds, or what failed. At most three per driver per day.',
     },
     papeles: ['gerente', 'operaciones'],
     construido: true,
