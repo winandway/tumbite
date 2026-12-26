@@ -621,7 +621,7 @@ export function ViajeEnCurso({
   const [reportandoNoAbordo, setReportandoNoAbordo] = useState(false);
   const [noAbordoListo, setNoAbordoListo] = useState(false);
   async function reportarNoAbordo() {
-    const q = t.noAbordoConfirmar;
+    const q = tercero ? tpo.noAbordoConfirmar(tercero) : t.noAbordoConfirmar;
     if (!(await confirmarConSistema(q.pregunta, q.si, q.no))) return;
     setError('');
     setReportandoNoAbordo(true);
@@ -1340,8 +1340,9 @@ export function ViajeEnCurso({
         </Tarjeta>
       ) : null}
       {/* C-VIAJE-SIN-PIN (21 dic 2026): el viaje empezó sin código; si el pasajero no va en el
-          vehículo, lo avisa con un toque y el viaje va a revisión del equipo. */}
-      {viaje.estado === 'en_curso' && !tercero && viaje.noAbordo?.puede ? (
+          vehículo, lo avisa con un toque y el viaje va a revisión del equipo. En un viaje para otra
+          persona lo avisa quien lo pidió (26 dic 2026). */}
+      {viaje.estado === 'en_curso' && viaje.noAbordo?.puede ? (
         <Tarjeta>
           {viaje.noAbordo.reportado || noAbordoListo ? (
             <Text testID="viaje-no-abordo-listo" style={{ color: C.secundario, fontWeight: '700' }}>
@@ -1349,12 +1350,14 @@ export function ViajeEnCurso({
             </Text>
           ) : (
             <View testID="viaje-no-abordo" style={{ gap: 6 }}>
-              <Text style={{ color: C.secundario, fontWeight: '700' }}>{t.noAbordoTitulo}</Text>
+              <Text style={{ color: C.secundario, fontWeight: '700' }}>
+                {tercero ? tpo.noAbordoTitulo(tercero) : t.noAbordoTitulo}
+              </Text>
               <Text style={{ color: '#666B73' }}>{t.noAbordoAyuda}</Text>
               <Boton
                 tipo="terciario"
                 icono="alert-circle-outline"
-                texto={t.noAbordoBoton}
+                texto={tercero ? tpo.noAbordoBoton : t.noAbordoBoton}
                 cargando={reportandoNoAbordo}
                 alTocar={() => void reportarNoAbordo()}
                 testID="viaje-no-abordo-boton"

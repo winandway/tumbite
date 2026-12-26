@@ -215,7 +215,8 @@ export const TEXTOS_MOTO = {
     otraVez: 'Pedir otra vez',
     codigo: 'Tu código para empezar el viaje',
     codigoAyuda: 'Díselo a tu conductor cuando te recoja. No lo compartas por mensaje.',
-    // C-PIN-MATA-MAPA (8 dic 2026): con tu PIN el conductor empieza aunque no lo dejen entrar.
+    // C-PIN-MATA-MAPA (8 dic 2026): el conductor empieza aunque no lo dejen entrar. El código solo lo lleva
+    // el viaje de un menor (C-INICIO-IMPOSIBLE-DE-OLVIDAR, 26 dic 2026).
     pinTitulo: 'Tu PIN para empezar el viaje',
     // C-LLEGUE-LEJOS: la cuenta regresiva de la espera, con el conductor en el punto.
     esperaGratisQueda: 'Tu conductor te espera · espera gratis',

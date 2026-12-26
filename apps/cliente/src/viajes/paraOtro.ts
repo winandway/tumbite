@@ -105,7 +105,7 @@ export const TEXTOS_PARA_OTRO = {
     celular: 'Celular (opcional)',
     celularEjemplo: 'Número de celular',
     celularAyuda:
-      'Si pones su celular, le mandamos por mensaje de texto la placa, su código y el enlace para seguir el viaje en vivo, con la foto del conductor. No necesita la app.',
+      'Si pones su celular, le mandamos por mensaje de texto la placa y el enlace para seguir el viaje en vivo, con la foto del conductor. No necesita la app.',
     guardar: (n: string) =>
       n ? `Guardar a ${n} para la próxima vez` : 'Guardar para la próxima vez',
     seguir: 'Seguir',
@@ -135,6 +135,15 @@ export const TEXTOS_PARA_OTRO = {
     llegoPor: (c: string, n: string) => `${c} llegó por ${n}`,
     vaEnCamino: (n: string) => `${n} va en camino`,
     llegoDestino: (n: string) => `${n} llegó a su destino`,
+    // C-VIAJE-SIN-PIN: «Mi pasajero no está en el vehículo» (el viaje va a revisión del equipo).
+    noAbordoTitulo: (n: string) => `¿El viaje empezó y ${n} no va en el vehículo?`,
+    noAbordoBoton: 'Mi pasajero no está en el vehículo',
+    noAbordoConfirmar: (n: string) => ({
+      pregunta: `¿Confirmas que ${n} no va en el vehículo? Avisaremos al equipo de soporte.`,
+      si: 'Sí, no va en el vehículo',
+      no: 'Cancelar',
+    }),
+    // Solo los viajes que nacieron con código antes del 26 dic 2026.
     codigoDe: (n: string) => `Código de ${n}`,
     codigoAyudaConCel: (n: string) =>
       `Ya se lo mandamos a ${n} por mensaje. Se lo dice al conductor al subir.`,
@@ -162,7 +171,7 @@ export const TEXTOS_PARA_OTRO = {
     celular: 'Mobile number (optional)',
     celularEjemplo: 'Mobile number',
     celularAyuda:
-      'If you add their number, we text them the plate, their code and a link to follow the ride live, with the driver’s photo. They don’t need the app.',
+      'If you add their number, we text them the plate and a link to follow the ride live, with the driver’s photo. They don’t need the app.',
     guardar: (n: string) => (n ? `Save ${n} for next time` : 'Save for next time'),
     seguir: 'Continue',
     volver: 'Back',
@@ -187,6 +196,13 @@ export const TEXTOS_PARA_OTRO = {
     llegoPor: (c: string, n: string) => `${c} arrived for ${n}`,
     vaEnCamino: (n: string) => `${n} is on the way`,
     llegoDestino: (n: string) => `${n} arrived at the destination`,
+    noAbordoTitulo: (n: string) => `Did the ride start without ${n}?`,
+    noAbordoBoton: 'My rider is not in the vehicle',
+    noAbordoConfirmar: (n: string) => ({
+      pregunta: `Are you sure ${n} isn’t in the vehicle? We’ll alert our support team.`,
+      si: 'Yes, they’re not in the vehicle',
+      no: 'Cancel',
+    }),
     codigoDe: (n: string) => `${n}’s code`,
     codigoAyudaConCel: (n: string) =>
       `We already texted it to ${n}. They tell it to the driver when getting in.`,
