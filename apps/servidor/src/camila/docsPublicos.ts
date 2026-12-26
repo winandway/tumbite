@@ -1154,6 +1154,28 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "ordering/ride-receipt",
+  "titulo": "Tu recibo de viaje",
+  "resumen": "Al terminar cada viaje puedes tener tu recibo por correo, descargarlo en PDF, compartirlo o imprimirlo. Tú decides si lo quieres, y siempre queda guardado en «Mis viajes».",
+  "preguntas": [
+   "¿Cómo recibo el recibo de mi viaje?",
+   "¿Dónde está el recibo de mi viaje?",
+   "¿Por qué no me llega el recibo de mi viaje al correo?",
+   "¿Puedo descargar el recibo de un viaje en PDF?",
+   "¿Cómo hago para que no me lleguen recibos por correo?",
+   "¿Puedo imprimir el recibo de mi viaje?",
+   "¿El recibo de viaje es una factura?"
+  ],
+  "pasos": [
+   "Al terminar tu viaje, toca «Por correo» en «¿Quieres tu recibo?».",
+   "Para verlo después, entra a «Mis viajes» y abre el viaje.",
+   "Toca «Descargar PDF», «Compartir» o «Enviar a mi correo».",
+   "Para cambiar tu elección, entra a «Cuenta» y busca «Recibo de viaje»."
+  ],
+  "cuerpo": "Cuando termina tu viaje, la app te pregunta «¿Quieres tu recibo?». Toca «Por correo» y te llega al correo de tu cuenta. Si no lo quieres, toca «No, gracias». Donde el recibo es obligatorio después de cada viaje, te lo enviamos por correo automáticamente. Si marcas «Recordar mi elección», no te volvemos a preguntar: te lo enviamos siempre, o nunca, según lo que elegiste. Puedes cambiarlo cuando quieras en «Cuenta», en «Recibo de viaje». Tu recibo queda guardado en «Mis viajes» aunque hayas dicho que no. Abre el viaje y toca «Descargar PDF» para guardarlo o imprimirlo, «Compartir» para mandar el enlace por la app que prefieras, o «Enviar a mi correo». El recibo dice la fecha, la recogida y el destino, la distancia y el tiempo, el desglose del precio, lo que cubrió un regalo o tu saldo, lo que pagaste y cómo lo pagaste, y el nombre y el vehículo de tu conductor. También puedes pedírselo a tu conductor al bajarte: te muestra un código QR, lo escaneas con la cámara de tu celular y ves tu recibo al momento. El recibo de viaje es un comprobante de tu pago. No es una factura fiscal."
+ },
+ {
+  "idioma": "es",
   "ruta": "ordering/ride-move-pickup",
   "titulo": "Mueve el punto de recogida",
   "resumen": "Si el pin quedó en el lugar equivocado, no tienes que cancelar. Mueve el punto de recogida una vez, cerca de donde pediste, y tu conductor va al punto nuevo. El precio no cambia.",
@@ -2779,6 +2801,23 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Sigue la navegación al destino nuevo y cobra el precio que ves en la pantalla."
   ],
   "cuerpo": "El pasajero puede cambiar a dónde va mientras vas a recogerlo o con el viaje en marcha, como en las apps de viajes más grandes. Te llega un aviso al celular: «El pasajero cambió el destino». En la pantalla del viaje aparece un recuadro con el destino nuevo, el de antes y el precio nuevo del viaje. Toca «Entendido» para quitarlo. El mapa y el botón «Navegar» ya te llevan al destino nuevo. Si el viaje tiene paradas, siguen igual. Lo que cobras es el precio nuevo: en efectivo o pago móvil, cobras el total que ves en la pantalla. Lo que ganas se calcula con ese precio."
+ },
+ {
+  "idioma": "es",
+  "ruta": "drivers/drive-give-receipt",
+  "titulo": "Entrega el recibo a tu pasajero",
+  "resumen": "Si tu pasajero te pide un recibo, toca «Entregar recibo» y muéstrale el código QR. Lo escanea con su cámara y ve su recibo con el logo de Divoox, para guardarlo o imprimirlo.",
+  "preguntas": [
+   "¿Cómo le doy un recibo a mi pasajero?",
+   "¿Qué hago si el pasajero me pide una factura o un recibo?",
+   "¿Puedo entregar el recibo de un viaje que ya terminó?"
+  ],
+  "pasos": [
+   "En «Viaje terminado», toca «Entregar recibo».",
+   "Muestra el código QR a tu pasajero para que lo escanee.",
+   "O toca «Compartir enlace» para mandárselo."
+  ],
+  "cuerpo": "Al terminar un viaje, en la pantalla «Viaje terminado» aparece el botón «Entregar recibo». Tócalo y la app muestra un código QR. Tu pasajero lo escanea con la cámara de su celular y se abre su recibo de viaje: la recogida, el destino, el precio y lo que pagó. Desde ahí lo descarga en PDF o lo imprime. Si prefieres, toca «Compartir enlace» y mándalo por la app que uses con tu pasajero. También lo encuentras después: en «Cuenta», abre «Mis viajes», toca el viaje y luego «Entregar recibo». No necesitas el correo ni el celular de tu pasajero, y la app no te los muestra. El recibo no cambia lo que ganas ni tu saldo."
  },
  {
   "idioma": "es",
@@ -4977,6 +5016,28 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
+  "ruta": "ordering/ride-receipt",
+  "titulo": "Your ride receipt",
+  "resumen": "After every ride you can get your receipt by email, download it as a PDF, share it or print it. Your receipt is always saved in “My rides.”",
+  "preguntas": [
+   "How do I get a receipt for my ride?",
+   "Where is my ride receipt?",
+   "Why didn’t I get my ride receipt by email?",
+   "Can I download my ride receipt as a PDF?",
+   "How do I stop getting receipts by email?",
+   "Can I print my ride receipt?",
+   "Is the ride receipt an invoice?"
+  ],
+  "pasos": [
+   "When your ride ends, tap “By email” under “Want your receipt?”",
+   "To see it later, go to “My rides” and open the ride.",
+   "Tap “Download PDF,” “Share” or “Send to my email.”",
+   "To change your choice, go to “Account” and find “Ride receipt.”"
+  ],
+  "cuerpo": "When your ride ends, the app asks “Want your receipt?” Tap “By email” and it goes to the email on your account. If you don’t want it, tap “No, thanks.” Where a receipt is required after every ride, we email it automatically. If you check “Remember my choice,” we won’t ask again: we send it every time, or never, depending on what you picked. You can change it anytime in “Account,” under “Ride receipt.” Your receipt stays in “My rides” even if you said no. Open the ride and tap “Download PDF” to save or print it, “Share” to send the link with the app you prefer, or “Send to my email.” The receipt shows the date, the pickup and drop-off, the distance and time, the price breakdown, what a gift or your balance covered, what you paid and how, and your driver’s name and vehicle. You can also ask your driver as you get out: they show you a QR code, you scan it with your phone’s camera, and you see your receipt right away. The ride receipt is proof of your payment. It is not a tax invoice."
+ },
+ {
+  "idioma": "en",
   "ruta": "ordering/ride-move-pickup",
   "titulo": "Move your pickup point",
   "resumen": "If the pin ended up in the wrong place, you don’t need to cancel. Move your pickup point once, near where you requested, and your driver heads to the new point. The price stays the same.",
@@ -6591,6 +6652,23 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Follow navigation to the new destination and collect the price you see on screen."
   ],
   "cuerpo": "The rider can change where they are going while you head to the pickup or during the ride, as in the largest ride apps. You get a notification on your phone: “The rider changed the destination.” On the ride screen, a box shows the new destination, the previous one and the new ride price. Tap “Got it” to dismiss it. The map and the “Navigate” button already take you to the new destination. If the ride has stops, they stay the same. You collect the new price: in cash, you collect the total you see on screen. Your earnings are calculated from that price."
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/drive-give-receipt",
+  "titulo": "Give your rider a receipt",
+  "resumen": "If your rider asks for a receipt, tap “Give receipt” and show them the QR code. They scan it with their camera and see their receipt with the Divoox logo, ready to save or print.",
+  "preguntas": [
+   "How do I give my rider a receipt?",
+   "What do I do if a rider asks me for an invoice or a receipt?",
+   "Can I give a receipt for a ride that already ended?"
+  ],
+  "pasos": [
+   "On “Ride completed,” tap “Give receipt.”",
+   "Show the QR code to your rider so they can scan it.",
+   "Or tap “Share link” to send it to them."
+  ],
+  "cuerpo": "When a ride ends, the “Ride completed” screen shows the “Give receipt” button. Tap it and the app shows a QR code. Your rider scans it with their phone’s camera and their ride receipt opens: the pickup, the drop-off, the price and what they paid. From there they can download it as a PDF or print it. If you prefer, tap “Share link” and send it with the app you use with your rider. You can also find it later: in “Account,” open “My rides,” tap the ride and then “Give receipt.” You don’t need your rider’s email or phone number, and the app doesn’t show them to you. The receipt doesn’t change your earnings or your balance."
  },
  {
   "idioma": "en",

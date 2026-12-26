@@ -139,6 +139,7 @@ export * from './crucesDocumento';
 export * from './tasaReferencia';
 export * from './recargaRecibida';
 export * from './regaloDivoox';
+export * from './reciboViaje';
 export * from './saldoDivoox';
 export * from './sondeo';
 export * from './preguntaCorta';

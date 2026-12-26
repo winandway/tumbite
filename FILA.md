@@ -8,6 +8,7 @@
 > El gancho de la fábrica (`scripts/fabrica/seguir.sh`) no deja que la sesión se quede parada
 > mientras quede un `- [ ] [para: desarrollador] Rehacer el reporte de fallo de Camila como conversación conducida por el modelo (esquema JSON plano por turno, el código elige la casilla que falta, guion fijo como respaldo, captura como borrador con miniatura, memoria de quien vuelve, ficha del caso en el superadmin). Decisión y pruebas de aceptación en `docs/investigaciones-rea/2026-11-19-reporte-de-fallo-conversado.md`. No adoptar Chatwoot. Todos los países.
 
+- [~] [para: desarrollador] F1000 · **Recibo de viaje para entregar al cliente (pedido de los clientes, Richard, 25 dic).** Ficha con la decisión: `docs/investigaciones-rea/2026-12-25-recibo-de-viaje.md`. Paso 1: pieza única `reciboViaje` (pantalla, PDF vertical con logo, texto para térmica) sobre la función `recibo()` de `apps/servidor/src/rutas/viajesHistorial.ts`; «Descargar PDF» y «Compartir» en Mis viajes; pregunta «¿Quieres tu recibo?» al cierre con preferencia recordada; correo; «Entregar recibo» con QR en Driver; Docs y web con capturas. Paso 2: plantilla de WhatsApp de utilidad con tope diario. Paso 3: impresora térmica en Driver con interruptor «Tengo impresora» (espera el aparato, P318). Antes de construir: leer el texto oficial de la ley de Michigan y confirmar la tarifa de WhatsApp en la tabla de Meta. Candados C-RECIBO-UNA-SOLA-PIEZA y C-RECIBO-SOLO-SI-LO-PIDE. Todos los países; en EE. UU. el correo sale siempre. **Avance 25 dic:** paso 1 construido en la rama `fase-recibo-viaje-25dic` (candado C-RECIBO-VIAJE); falta que entre a main por el tren y subir Divoox y Driver a las tiendas. Pasos 2 y 3 pendientes.
 - [ ]` aquí: le devuelve el siguiente punto.
 
 > - `[ ]` por hacer · `[x]` hecho (con commit) · `[!]` trabado por Richard (la razón al lado).
@@ -20,6 +21,11 @@
 
 - [x] [para: desarrollador] C-VERSION-SOLA devuelto en 5e78726194 (todos los países): corte a pasajero sin token de avisos, programado vencido que traba la mínima, mínima manual revertida e instalación de cero que sí cuenta (`apps/servidor/src/rutas/versionesApp.ts`).
 - [x] [para: desarrollador] C-FLEX-NUMERO-VERAZ (todos los países · Docs) — hecho en 764c85026c: quitar «sin que ninguno vea el número del otro» / «without either of you seeing the other’s number» de las guías de Flex en guias.ts (líneas 328, 4151, 7409, 11189) y de docsPublicos.ts, y ampliar el candado para que esa frase salga en rojo.
+
+## Devuelto por revisor-calidad el 25 dic · C-ENLACE-SECRETO-NO-SALE (todos los países)
+
+- [x] [para: desarrollador] apps/servidor/src/seguridad.ts, líneas 20 a 38: sumar las páginas con código después del «?» (/reset-password, /confirm-email, /team-invite, /manager/password y /gerente/password) a la privacidad (sin medición, «no-referrer», noindex), con prueba en rojo; hoy cargan el píxel de Meta en divoox.com. Ojo: medicionMeta.ts quita el último carácter de cada entrada de la lista actual. — hecho y en producción el 25 dic (C-ENLACE-SECRETO-NO-SALE).
+- [x] [para: desarrollador] apps/servidor/src/seguridad.ts, línea 19: sumar a RUTAS_CON_ENLACE_SECRETO «/order-status/», «/driver-trip/», «/driver/join/», «/driver/fleet/», «/driver/lead/» y «/precios/encuesta/», con prueba en rojo; hoy cargan el píxel de Meta, que recibe la dirección secreta. «/join/<código>» se sigue midiendo. — hecho y en producción el 25 dic (C-ENLACE-SECRETO-NO-SALE).
 
 ## Retiro con los datos mal escritos: corregir o devolver (25 dic 2026, C-RETIRO-CORREGIR-DATOS, Gerencia) — países donde el Gerente paga el retiro, hoy Venezuela · rama `fase-retiro-corregir-datos`
 

@@ -11283,3 +11283,142 @@ a.boton:active,
     opacity: 0.8;
   }
 }
+
+/* C-RECIBO-VIAJE: el recibo de un viaje por su enlace (/receipt/<codigo>). Tarjeta sobria: borde
+   fino, sin franjas de color; se imprime sola, sin la cabecera ni el pie del sitio. */
+.recibo-viaje {
+  max-width: 520px;
+}
+.recibo-tarjeta {
+  background: #fff;
+  border: 1px solid #d9dbdf;
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(16, 16, 16, 0.06);
+  padding: 28px 24px;
+  color: #101010;
+}
+.recibo-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e6e7ea;
+}
+.recibo-cabeza img {
+  flex-shrink: 1;
+  min-width: 96px;
+  height: auto;
+}
+.recibo-cabeza h1 {
+  font-size: 18px;
+  margin: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+.recibo-cabeza p {
+  margin: 2px 0 0;
+  color: #666b73;
+  font-size: 13px;
+  text-align: right;
+}
+.recibo-fecha {
+  color: #666b73;
+  margin: 16px 0 12px;
+}
+.recibo-ruta {
+  margin: 0 0 16px;
+}
+.recibo-ruta dt {
+  color: #666b73;
+  font-size: 13px;
+  margin-top: 8px;
+}
+.recibo-ruta dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+.recibo-lineas,
+.recibo-datos {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 1px solid #e6e7ea;
+}
+.recibo-lineas th,
+.recibo-datos th {
+  text-align: left;
+  font-weight: 400;
+  color: #666b73;
+  padding: 7px 0;
+  white-space: nowrap;
+  vertical-align: top;
+}
+.recibo-lineas td,
+.recibo-datos td {
+  text-align: right;
+  padding: 7px 0 7px 12px;
+  overflow-wrap: anywhere;
+}
+.recibo-lineas th small {
+  display: block;
+  font-size: 12px;
+}
+.recibo-lineas .recibo-total th,
+.recibo-lineas .recibo-total td {
+  border-top: 1px solid #e6e7ea;
+  font-weight: 700;
+  font-size: 18px;
+  color: #101010;
+  padding-top: 12px;
+}
+.recibo-lineas .recibo-descuento th,
+.recibo-lineas .recibo-descuento td {
+  color: #0b7a3e;
+}
+.recibo-lineas .recibo-pagado th,
+.recibo-lineas .recibo-pagado td {
+  font-weight: 700;
+  color: #101010;
+  background: #f4f5f7;
+  padding: 10px 8px;
+}
+.recibo-datos {
+  margin-top: 12px;
+}
+.recibo-pie {
+  display: grid;
+  gap: 4px;
+  border-top: 1px solid #e6e7ea;
+  margin-top: 12px;
+  padding-top: 16px;
+}
+.recibo-pie span {
+  color: #666b73;
+  font-size: 13px;
+}
+.recibo-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+@media print {
+  body:has(.recibo-viaje) header:not(.recibo-cabeza),
+  body:has(.recibo-viaje) footer:not(.recibo-pie),
+  body:has(.recibo-viaje) nav,
+  .recibo-no-imprimir {
+    display: none !important;
+  }
+  .recibo-tarjeta {
+    box-shadow: none;
+  }
+}
+
+/* C-METODOS-PAGO-POR-ZONA: una fila por forma de pago, con su interruptor. */
+.metodos-pago-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 360px;
+}

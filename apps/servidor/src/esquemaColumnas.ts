@@ -1050,6 +1050,13 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "actualizado_en",
     "actualizado_por"
   ],
+  "metodos_pago_zona": [
+    "zona_id",
+    "metodo",
+    "activo",
+    "actualizado_en",
+    "actualizado_por"
+  ],
   "requisitos_def": [
     "requisito",
     "nivel",
@@ -5807,6 +5814,22 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "respuesta",
     "codigo",
     "evidencia",
+    "estado",
+    "creado_en"
+  ],
+  "recibos_preferencia": [
+    "usuario_id",
+    "canal",
+    "actualizado_en"
+  ],
+  "recibos_enlaces": [
+    "operacion_id",
+    "codigo",
+    "creado_en"
+  ],
+  "recibos_envios": [
+    "operacion_id",
+    "canal",
     "estado",
     "creado_en"
   ]

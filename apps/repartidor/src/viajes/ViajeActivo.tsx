@@ -9,6 +9,7 @@ import {
   useRegistroAccionFija,
 } from '../piezas/AccionFija';
 import { type CierreViaje, cierreConRespuesta, empezarCierre } from './cierreViaje';
+import { EntregarRecibo } from './EntregarRecibo';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Image, Linking, Platform, Pressable, View } from 'react-native';
 import {
@@ -1177,6 +1178,10 @@ export function ViajeActivo({
                 ))}
               </View>
             </View>
+          ) : null}
+          {/* C-RECIBO-VIAJE: el pasajero pide su recibo; el conductor se lo entrega con un código QR. */}
+          {cierre.final === 'terminado' && !esEnvio && !respuesta?.sinSenal ? (
+            <EntregarRecibo viajeId={viaje.id} />
           ) : null}
           {/* C-BOTON-SOBRE-BARRA: la acción principal de cada paso va fija sobre la barra de abajo. */}
           <AccionFija testID="accion-fija-viaje-listo">

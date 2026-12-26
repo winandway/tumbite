@@ -14,7 +14,7 @@ import { zonaRealDe } from './cuentaPais';
 import type { Env } from './env';
 import { guardarError } from './errores';
 import { ZONA_REVISION_TIENDAS } from './panicoZona';
-import { cobertura } from './territorio';
+import { coberturaParaCuenta } from './territorio';
 import { zonaRecibeConductores } from './zonaRecibeConductores';
 import { SQL_CUENTA_INTERNA, evaluarVarios } from './whatsappFalta';
 
@@ -82,9 +82,13 @@ export async function zonaDeLugar(
    * C-ZONA-SIN-PANICO-SIN-CONDUCTORES: para un CONDUCTOR, la zona que todavía no recibe conductores (sin
    * contacto de pánico donde se exige) no cuenta: queda en espera de su ciudad. Negocios: sin cambio.
    */
-  opciones: { conductor?: boolean } = {},
+  /**
+   * `usuarioId` (C-ZONA-REAL-Y-PRUEBAS): la cuenta de la que se decide la zona. Una cuenta de prueba
+   * cae en la zona de pruebas y, en producción, esa no se asigna: se queda donde está.
+   */
+  opciones: { conductor?: boolean; usuarioId?: string | null } = {},
 ): Promise<ZonaDeLugar | null> {
-  const c = await cobertura(db, lugar.lat, lugar.lng);
+  const c = await coberturaParaCuenta(db, opciones.usuarioId, lugar.lat, lugar.lng);
   if (c.estado !== 'dentro' || !c.zona) return null;
   const z = c.zona;
   if (z.pais.toUpperCase() !== lugar.pais) return null;
@@ -102,8 +106,10 @@ export async function zonaDeLugar(
 export async function zonaDelCliente(
   db: D1Database,
   lugar: Pick<LugarCuenta, 'pais' | 'lat' | 'lng'>,
+  /** C-ZONA-REAL-Y-PRUEBAS: la cuenta de prueba sigue en la zona de pruebas que cubre su ciudad. */
+  usuarioId: string | null = null,
 ): Promise<ZonaDeLugar | null> {
-  const c = await cobertura(db, lugar.lat, lugar.lng);
+  const c = await coberturaParaCuenta(db, usuarioId, lugar.lat, lugar.lng);
   if (c.estado !== 'dentro' || !c.zona) return null;
   if (c.zona.pais.toUpperCase() !== lugar.pais) return null;
   return { id: c.zona.id, nombre: c.zona.nombre, pais: c.zona.pais.toUpperCase() };
@@ -115,10 +121,11 @@ export const zonaSegunRol = (
   rol: string,
   lugar: Pick<LugarCuenta, 'pais' | 'lat' | 'lng'>,
   produccion: boolean,
+  usuarioId: string | null = null,
 ) =>
   rol === 'cliente'
-    ? zonaDelCliente(db, lugar)
-    : zonaDeLugar(db, lugar, produccion, { conductor: rol === 'repartidor' });
+    ? zonaDelCliente(db, lugar, usuarioId)
+    : zonaDeLugar(db, lugar, produccion, { conductor: rol === 'repartidor', usuarioId });
 
 type FilaLugar = {
   rol: string;
@@ -219,7 +226,7 @@ export async function respuestaLugar(
     conZona = Boolean(real);
   } else {
     if (lugar) {
-      const z = await zonaSegunRol(db, l?.rol ?? 'cliente', lugar, produccion);
+      const z = await zonaSegunRol(db, l?.rol ?? 'cliente', lugar, produccion, usuarioId);
       zona = z ? { id: z.id, nombre: z.nombre } : null;
     }
     conZona =
@@ -263,7 +270,7 @@ export async function aplicarLugar(
   lugar: LugarCuenta,
   produccion: boolean,
 ): Promise<ZonaDeLugar | null> {
-  const zona = await zonaSegunRol(db, usuario.rol, lugar, produccion);
+  const zona = await zonaSegunRol(db, usuario.rol, lugar, produccion, usuario.id);
   if (usuario.rol === 'repartidor') {
     const real = await zonaRealDe(db, usuario.id);
     if (zona && zona.id !== real?.zonaId) {
@@ -443,7 +450,7 @@ export async function pasarEspera(
         { pais: cand.lugar_pais as LugarCuenta['pais'], lat: cand.lugar_lat, lng: cand.lugar_lng },
         o.produccion,
         // C-ZONA-SIN-PANICO-SIN-CONDUCTORES: el conductor sigue esperando si su zona aún no los recibe.
-        { conductor: cand.rol === 'repartidor' },
+        { conductor: cand.rol === 'repartidor', usuarioId: cand.id },
       );
       if (zona?.id !== z.id) continue;
       if (await pasarUna(env, db, z.id, cand)) pasados.push(cand);

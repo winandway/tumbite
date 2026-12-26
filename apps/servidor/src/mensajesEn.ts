@@ -7,6 +7,7 @@ import { MENSAJES_EN_SALDO_CLIENTE } from './mensajesEnSaldoCliente';
 import { MENSAJES_EN_AGENTES } from './mensajesEnAgentes';
 import { MENSAJES_EN_RETIROS_PAGO_MOVIL } from './mensajesEnRetirosPagoMovil';
 import { MENSAJES_EN_CREDITO } from './mensajesEnCredito';
+import { MENSAJES_EN_RECIBO } from './mensajesEnRecibo';
 import { MENSAJES_EN_VISITANTE } from './mensajesEnVisitante';
 import { MENSAJES_EN_BANNERS } from './mensajesEnBanners';
 import { MENSAJES_EN_PANICO } from './mensajesEnPanico';
@@ -657,6 +658,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ...MENSAJES_EN_AGENTES,
   ...MENSAJES_EN_RETIROS_PAGO_MOVIL,
   ...MENSAJES_EN_CREDITO,
+  ...MENSAJES_EN_RECIBO,
   ...MENSAJES_EN_BANNERS,
   ...MENSAJES_EN_PANICO,
   ...MENSAJES_EN_FLEX_COMPRADOR,
@@ -1846,6 +1848,26 @@ export const MENSAJES_EN = new Map<string, string>([
     'The automatic check didn’t approve that verification, or it was already corrected.',
   ],
   ['Esa zona no existe.', 'That zone doesn’t exist.'],
+  [
+    'La forma de pago de este viaje fijo ya no está disponible en tu ciudad. Elige otra.',
+    'This regular ride’s payment method is no longer available in your city. Choose another.',
+  ],
+  [
+    'Tu Saldo Divoox no alcanza para todo el viaje. Elige cómo pagas el resto.',
+    'Your Divoox Balance doesn’t cover the whole ride. Choose how you pay the rest.',
+  ],
+  [
+    'En tu ciudad no se puede dividir el pago. Paga todo por Pago Móvil.',
+    'Splitting the payment isn’t available in your city. Pay it all by Pago Móvil.',
+  ],
+  [
+    'Esa forma de pago no existe en el país de esta ciudad.',
+    'That payment method doesn’t exist in this city’s country.',
+  ],
+  [
+    'La ciudad tiene que quedar con al menos una forma de pago encendida.',
+    'The city has to keep at least one payment method turned on.',
+  ],
   // C-WHATSAPP-FALTA
   [
     'Esa es la zona de revisión de las tiendas: ahí no se manda nada.',

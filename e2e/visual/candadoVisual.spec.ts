@@ -1696,3 +1696,224 @@ test('C-ESPERA-CON-TOPE · un marco que nunca calla la red no cuelga la captura'
   for (const f of ['candadoVisual.spec.ts', 'superadmin.spec.ts'])
     expect(readFileSync(join(__dirname, f), 'utf8')).not.toMatch(/\.waitForLoadState\(/);
 });
+
+/**
+ * C-RECIBO-VIAJE (25 dic 2026, pedido de los clientes): el «Recibo de viaje» que se entrega al
+ * pasajero. La pregunta «¿Quieres tu recibo?» al terminar, los botones del recibo en «Mis viajes», el
+ * código QR de «Entregar recibo» en Driver y la página pública del recibo. Datos fijos y neutros (sin
+ * ciudad ni datos reales): el servidor lo cuida reciboViaje.test.ts. Estas mismas capturas son las de
+ * las guías de Docs (scripts/docs/capturas-recibo-viaje.mjs).
+ */
+const CODIGO_RECIBO = 'reciboEjemplo0000000000000000000000000000001';
+function reciboEjemplo() {
+  const v = viajeEjemplo();
+  return {
+    id: VIAJE_EJEMPLO,
+    servicio: 'carro',
+    categoria: 'estandar',
+    estado: 'terminado',
+    metodoPago: 'efectivo',
+    origen: v.origen.direccion,
+    destino: v.destino.direccion,
+    fecha: '2026-12-01 19:40:00',
+    zonaHoraria: 'America/New_York',
+    pais: en() ? 'US' : 'CO',
+    total: 1450,
+    moneda: 'USD',
+    regalo: { codigo: 'EJEMPLO', monto: 200 },
+    saldoDivoox: 0,
+    desglose: { base: 300, distancia: 780, tiempo: 370, total: 1450 },
+    enManoLocal: null,
+    propina: 0,
+    distanciaM: 9000,
+    duracionS: 780,
+    conductor: {
+      nombre: v.conductor.nombre,
+      deConfianza: false,
+      vehiculo: v.conductor.vehiculo,
+    },
+    puntos: null,
+    paradas: [],
+  };
+}
+const entregaEjemplo = (mas: Record<string, unknown> = {}) => ({
+  terminado: true,
+  canal: null,
+  siempre: false,
+  enviado: false,
+  tieneCorreo: true,
+  correo: en() ? 'e***@example.com' : 'a***@ejemplo.com',
+  preguntar: true,
+  ...mas,
+});
+
+test.describe('C-CANDADO-VISUAL · Recibo de viaje (C-RECIBO-VIAJE)', () => {
+  test('cliente-recibo-pregunta', async ({ page, request }) => {
+    const c = await cuenta(request, 'cliente');
+    await preparar(page, c);
+    await page.route('**/datos/viajes/**', (r) => {
+      const u = r.request().url();
+      if (u.includes('/datos/viajes/actual') || u.endsWith(`/datos/viajes/${VIAJE_EJEMPLO}`))
+        return r.fulfill({
+          json: {
+            viaje: { ...viajeEjemplo(), estado: 'terminado' },
+            deudaPendiente: null,
+            alerta: null,
+          },
+        });
+      if (u.endsWith(`/datos/viajes/${VIAJE_EJEMPLO}/recibo/entrega`))
+        return r.fulfill({ json: entregaEjemplo() });
+      if (u.endsWith(`/datos/viajes/${VIAJE_EJEMPLO}/recibo/enviar`))
+        return r.fulfill({
+          json: { enviado: true, correo: entregaEjemplo().correo, recordado: false },
+        });
+      return r.continue();
+    });
+    await page.goto('/app/ride?servicio=carro');
+    const pregunta = page.getByTestId('recibo-pregunta');
+    await expect(pregunta).toBeVisible({ timeout: 45_000 });
+    await pregunta.scrollIntoViewIfNeeded();
+    await quieta(page);
+    await expect(pregunta).toHaveScreenshot('cliente-recibo-pregunta.png');
+    await page.getByTestId('recibo-por-correo').click();
+    const enviado = page.getByTestId('recibo-enviado');
+    await expect(enviado).toBeVisible({ timeout: 30_000 });
+    await quieta(page);
+    await expect(enviado).toHaveScreenshot('cliente-recibo-enviado.png');
+  });
+
+  test('cliente-recibo-acciones', async ({ page, request }) => {
+    const c = await cuenta(request, 'cliente');
+    await preparar(page, c);
+    const r0 = reciboEjemplo();
+    await page.route('**/datos/viajes/**', (r) => {
+      const u = r.request().url();
+      if (u.includes('/datos/viajes/historial'))
+        return r.fulfill({
+          json: {
+            viajes: [
+              {
+                id: r0.id,
+                servicio: r0.servicio,
+                categoria: r0.categoria,
+                estado: r0.estado,
+                origen: r0.origen,
+                destino: r0.destino,
+                total: r0.total,
+                moneda: r0.moneda,
+                metodoPago: r0.metodoPago,
+                saldoDivoox: 0,
+                creadoEn: r0.fecha,
+                puntos: null,
+                conductor: r0.conductor.nombre,
+                deConfianza: false,
+                regalo: r0.regalo,
+              },
+            ],
+            siguiente: null,
+          },
+        });
+      if (u.endsWith(`/datos/viajes/${VIAJE_EJEMPLO}/recibo`))
+        return r.fulfill({ json: { recibo: r0, ayuda: [] } });
+      if (u.endsWith(`/datos/viajes/${VIAJE_EJEMPLO}/recibo/entrega`))
+        return r.fulfill({ json: entregaEjemplo({ preguntar: false }) });
+      return r.continue();
+    });
+    await page.goto('/app/rides');
+    await page.getByTestId(`viaje-opciones-${VIAJE_EJEMPLO}`).click({ timeout: 45_000 });
+    await page.getByTestId('viaje-opcion-recibo').click();
+    const acciones = page.getByTestId('recibo-acciones');
+    await expect(acciones).toBeVisible({ timeout: 30_000 });
+    const recibo = page.getByTestId('recibo-viaje');
+    await acciones.scrollIntoViewIfNeeded();
+    await quieta(page);
+    await expect(recibo).toHaveScreenshot('cliente-recibo-acciones.png', { mask: tapar(page) });
+  });
+
+  test('driver-entregar-recibo', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    await page.route('**/datos/conductor/viajes/**', (r) => {
+      const u = r.request().url();
+      if (u.includes('/datos/conductor/viajes/historial'))
+        return r.fulfill({
+          json: {
+            viajes: [
+              {
+                id: VIAJE_EJEMPLO,
+                servicio: 'carro',
+                categoria: 'estandar',
+                estado: 'terminado',
+                destino: viajeEjemplo().destino.direccion,
+                total: 1450,
+                moneda: 'USD',
+                metodoPago: 'efectivo',
+                creadoEn: '2026-12-01 19:40:00',
+              },
+            ],
+            siguiente: null,
+            objetosOlvidados: [],
+          },
+        });
+      if (u.endsWith(`/datos/conductor/viajes/${VIAJE_EJEMPLO}/recibo`))
+        return r.fulfill({
+          json: {
+            recibo: {
+              total: 1450,
+              moneda: 'USD',
+              propina: 0,
+              metodoPago: 'efectivo',
+              distanciaM: 9000,
+              duracionS: 780,
+              origen: viajeEjemplo().origen.direccion,
+              destino: viajeEjemplo().destino.direccion,
+              saldoEnRevision: null,
+            },
+          },
+        });
+      if (u.endsWith(`/datos/conductor/viajes/${VIAJE_EJEMPLO}/recibo/enlace`))
+        return r.fulfill({
+          json: {
+            url: `https://divoox.com/${en() ? '' : 'es/'}receipt/${CODIGO_RECIBO}`,
+            pdf: `https://divoox.com/datos/recibos/${CODIGO_RECIBO}/pdf`,
+          },
+        });
+      return r.continue();
+    });
+    await page.goto('/driver');
+    await irAPestanaDriver(page, 'cuenta');
+    await page
+      .getByText(en() ? 'My details and vehicle' : 'Mis datos y vehículo', { exact: true })
+      .first()
+      .click({ timeout: 30_000 });
+    // La cuenta nueva todavía no termina su registro: «Mis viajes» está detrás de «Más opciones».
+    const mas = page.getByText(en() ? 'More options' : 'Más opciones', { exact: true });
+    const misViajes = page.getByText(en() ? 'My rides' : 'Mis viajes', { exact: true }).first();
+    await expect(mas.or(misViajes).first()).toBeVisible({ timeout: 30_000 });
+    if (await mas.isVisible()) await mas.click();
+    await misViajes.click({ timeout: 30_000 });
+    const lista = page.getByTestId('mis-viajes-conductor');
+    await expect(lista).toBeVisible({ timeout: 30_000 });
+    await lista.getByText(viajeEjemplo().destino.direccion).click();
+    await page.getByTestId('entregar-recibo-abrir').click({ timeout: 30_000 });
+    const qr = page.getByTestId('entregar-recibo-qr');
+    await expect(qr).toBeVisible({ timeout: 30_000 });
+    await qr.scrollIntoViewIfNeeded();
+    await quieta(page);
+    await expect(qr).toHaveScreenshot('driver-entregar-recibo.png');
+  });
+
+  test('sitio-recibo-viaje', async ({ page }) => {
+    await preparar(page);
+    await page.route(`**/datos/recibos/${CODIGO_RECIBO}`, (r) =>
+      r.fulfill({ json: { recibo: reciboEjemplo() } }),
+    );
+    await page.goto(`${en() ? '' : '/es'}/receipt/${CODIGO_RECIBO}`);
+    await expect(page.getByTestId('recibo-viaje')).toBeVisible({ timeout: 45_000 });
+    // La página entera del recibo (con «Descargar PDF» e «Imprimir»), de una sola vez.
+    const pagina = page.locator('main.recibo-viaje');
+    await enteraEnPantalla(page, pagina);
+    await quieta(page);
+    await expect(pagina).toHaveScreenshot('sitio-recibo-viaje.png');
+  });
+});

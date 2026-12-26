@@ -770,6 +770,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-AVISOS-ZONA-LOCALES: lo que sube de las zonas al equipo central (resumido).
   'GET /admin/avisos-zona': 'config.ver',
   'PUT /admin/zonas/:id/grupo-whatsapp': 'config.editar',
+  // C-METODOS-PAGO-POR-ZONA: qué formas de pago ofrece un viaje en la ciudad.
+  'GET /admin/zonas/:id/metodos-pago': 'config.ver',
+  'PUT /admin/zonas/:id/metodos-pago': 'config.editar',
   // C-ESPERA-APERTURA y C-ESPERA-LUGAR-REAL (2 dic 2026): avisos de apertura (solo confirmados por el
   // equipo), pendientes para contactar y completar la ciudad real de la lista de espera.
   'GET /admin/aperturas': 'monitoreo.ver',
@@ -1608,6 +1611,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/zonas/:id/grupo-whatsapp': CONFIG,
   'GET /admin/avisos-zona': CONFIG,
   'PUT /admin/zonas/:id/grupo-whatsapp': CONFIG,
+  'GET /admin/zonas/:id/metodos-pago': CONFIG,
+  'PUT /admin/zonas/:id/metodos-pago': CONFIG,
   'GET /admin/aperturas': CONFIG,
   'GET /admin/aperturas/:zona/contactos': CONFIG,
   'POST /admin/aperturas/:zona/avisar': CONFIG,

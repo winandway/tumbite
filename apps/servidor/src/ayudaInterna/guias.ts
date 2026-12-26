@@ -44,6 +44,7 @@ import { contratosZona } from './contratosZona';
 import { permisosGerentes } from './permisosGerentes';
 import { panicoCasoAyuda } from './panicoCaso';
 import { grupoZonaAyuda } from './grupoZona';
+import { metodosPagoZonaAyuda } from './metodosPagoZona';
 import { comisionesCiudad } from './comisionesCiudad';
 import { divooxOneAyuda } from './divooxOne';
 import { medidorBasesAyuda } from './medidorBases';
@@ -4765,6 +4766,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(permisosGerentes),
         // C-BIENVENIDA-GRUPO-ZONA: el grupo de WhatsApp de cada zona y la bienvenida al registrarse.
         de(grupoZonaAyuda),
+        // C-METODOS-PAGO-POR-ZONA: qué formas de pago ofrece un viaje en cada ciudad.
+        de(metodosPagoZonaAyuda),
       ],
     },
   ];

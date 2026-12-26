@@ -25,7 +25,7 @@ import {
   tiposComercioQueSeRegistran,
 } from '../tiendasEncendidas';
 import { esParticipante } from './piloto';
-import { zonaPara } from './zonas';
+import { zonaParaCuenta } from './zonas';
 import { aRestaurante, conHorarios } from './catalogo';
 import { minutosPausa } from '../pausa';
 import { nuevoId } from '../cripto';
@@ -488,7 +488,7 @@ tiendas.get('/tiendas', async (c) => {
     .parse(c.req.query());
   await exigirServicio(c, q.servicio);
   const db = base(c);
-  const zona = await zonaPara(db, q.lat, q.lng);
+  const zona = await zonaParaCuenta(db, c.get('usuario')?.id, q.lat, q.lng);
   if (!zona) return c.json({ tiendas: [], fueraDeZona: true });
   const tipos = tiposDeServicio(q.servicio);
   const { results } = await db
@@ -660,7 +660,7 @@ tiendas.get('/tiendas-buscar', async (c) => {
     .parse(c.req.query());
   await exigirServicio(c, q.servicio);
   const db = base(c);
-  const zona = await zonaPara(db, q.lat, q.lng);
+  const zona = await zonaParaCuenta(db, c.get('usuario')?.id, q.lat, q.lng);
   if (!zona) return c.json({ resultados: [] });
   const patron = patronLike(q.q, 'contiene');
   const { results } = await db
