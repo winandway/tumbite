@@ -129,12 +129,39 @@
     return 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
   }
 
+  // C-DATOS-FUERA-DE-LA-CONSULTA y C-ENLACE-SECRETO-NO-SALE: el servidor ya no pone este guion en una
+  // página que llega con un código o con datos de la persona en la consulta. Esto es el segundo
+  // seguro, para los cambios de página sin recargar: con uno de estos parámetros en la dirección, el
+  // píxel no manda nada (él lee la dirección completa) y la copia del servidor va sin ellos.
+  var PRIVADOS = ['lat', 'lng', 'direccion', 'invitacion', 'token', 'code'];
+  function llevaPrivado() {
+    try {
+      var q = new URLSearchParams(location.search);
+      return PRIVADOS.some(function (p) {
+        return !!q.get(p);
+      });
+    } catch {
+      return true;
+    }
+  }
+  function direccionLimpia() {
+    try {
+      var u = new URL(location.href);
+      PRIVADOS.forEach(function (p) {
+        u.searchParams.delete(p);
+      });
+      return u.toString().slice(0, 1000);
+    } catch {
+      return location.origin + location.pathname;
+    }
+  }
+
   /** Manda el evento por el píxel y (si `servidor`) su copia por el servidor, con el mismo id. */
   function track(evento, params, eventId, servidor) {
     if (!pixel) return null;
     var id = eventId || idEvento();
     try {
-      window.fbq('track', evento, params || {}, { eventID: id });
+      if (!llevaPrivado()) window.fbq('track', evento, params || {}, { eventID: id });
     } catch {
       /* el píxel no cargó (bloqueador): queda la copia del servidor */
     }
@@ -142,7 +169,7 @@
       var cuerpo = JSON.stringify({
         evento: evento,
         eventId: id,
-        url: location.href.slice(0, 1000),
+        url: direccionLimpia(),
         params: params || undefined,
       });
       try {
@@ -168,7 +195,7 @@
     var ruta = location.pathname + location.search;
     if (ruta === ultimaRuta) return;
     ultimaRuta = ruta;
-    if (pixel) window.fbq('track', 'PageView');
+    if (pixel && !llevaPrivado()) window.fbq('track', 'PageView');
     var equipo = equipoDeRuta();
     if (equipo)
       track('ViewContent', { content_name: 'join_driver', content_category: equipo }, null, true);
