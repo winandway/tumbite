@@ -1,7 +1,7 @@
 {
-  "actualizado": "2026-12-26T04:22:17Z",
+  "actualizado": "2026-12-26T05:02:33Z",
   "version": "3e6bf90",
-  "ahora": "Arreglo de privacidad del mapa en las páginas con enlace privado: en revisión y en verificación. Mapa del pasajero y mapa de Google en iPhone: en los trenes 13 y 14.",
+  "ahora": "Compilando Divoox para Android con el mapa del pasajero; tres ramas esperan la nube para el próximo tren (privacidad del mapa web, mapa del enlace compartido y botón de la versión de Driver).",
   "proximo": "Visto bueno del revisor al mapa del pasajero, entregarlo al tren y compilar Divoox para Android. Poner el mapa de Google en iPhone apenas esté la llave. Mapa en el enlace compartido del viaje y guía de Docs cuando salga el papel del módulo de la web. Leer los cortes de ubicación por marca de teléfono con la versión nueva.",
   "esperando": [
     {
@@ -11,14 +11,6 @@
       "titulo": "Confirmar el aviso a conductores y la versión obligatoria de Driver",
       "para": "Gerencia pidió avisar a los conductores que mañana la versión nueva de Driver será obligatoria, y subir la versión mínima. Es un mensaje a personas reales y decide quién recibe viajes: hace falta tu «sí» escrito en el chat de la sesión de mapas.",
       "destraba": "Sale el aviso emergente en Driver y, ocho horas después, la versión nueva pasa a ser obligatoria."
-    },
-    {
-      "id": "mapa-enlace-frase-congelamiento",
-      "prioridad": "media",
-      "numero": 75,
-      "titulo": "Escribir la frase que deja entrar el mapa en el enlace compartido del viaje",
-      "para": "El mapa en vivo del enlace compartido está construido y probado. El dueño de la web contestó que puede esperar a la versión estable; solo entra si escribes tú la frase «autorizo romper el congelamiento de web». La misma frase sirve para el recibo de viaje (Progreso 69).",
-      "destraba": "El familiar del pasajero ve por dónde va el carro, con la ruta real, y se hace la guía con capturas."
     },
     {
       "id": "arquitectura-acceso-global-colombia",
@@ -690,6 +682,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-26",
+      "titulo": "El mapa del pasajero ya está en vivo y Divoox para Android se está compilando",
+      "texto": "El tren trece entró y está publicado: en un viaje de Moto o Carro el pasajero ve la ruta real por las calles, el carro moviéndose y el mapa a pantalla completa (todos los países). El iPhone ya puede llevar el mapa de Google; se compila solo en la Mac principal. Divoox para Android se compila ahora con ese cambio y el auditor de tiendas la revisa antes de subirla, sin cancelar la revisión que Google tenga abierta. Quedan en fila para el próximo tren tres ramas: el arreglo de privacidad del mapa de la web, el mapa en vivo del enlace compartido (Progreso 75 resuelto: Gerencia pasó tu frase de autorización y el dueño de la web firmó) y un botón nuevo en Configuración, «Volver al automático», para que la versión nueva de Driver se anuncie con ocho horas de plazo en vez de cortar de golpe. Las tres esperan su verificación en la nube."
+    },
     {
       "fecha": "2026-12-26",
       "titulo": "El recibo de viaje ya tiene tu autorización y va en el próximo tren",
