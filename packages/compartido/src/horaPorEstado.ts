@@ -76,8 +76,8 @@ function porLongitud(lat: number, lng: number): string {
   return lng < -85.2 ? CENTRO : ESTE;
 }
 
-/** El código de dos letras: del estado escrito (AL o Alabama) o del código de la ciudad (US-AL-…). */
-function estadoDe(id: string, region: string): string | null {
+/** Estados Unidos: el código de dos letras, del estado escrito (AL o Alabama) o del código de la ciudad (US-AL-…). */
+export function siglaDelEstado(id: string, region: string): string | null {
   const escrito = region.trim().toUpperCase();
   const porNombre = ESTADOS_US.find((e) => e.nombre.toUpperCase() === escrito)?.codigo;
   const partes = id.toUpperCase().split('-');
@@ -103,7 +103,7 @@ export function horaDeCiudadNueva(z: CiudadParaHora): { zonaHoraria: string; con
   if (pais !== 'US') return { zonaHoraria: delPais, confirmar: false };
   const { lat, lng } = z;
   const conPunto = lat !== undefined && lng !== undefined;
-  const estado = estadoDe(z.id, z.region ?? '');
+  const estado = siglaDelEstado(z.id, z.region ?? '');
   if (!estado) return { zonaHoraria: conPunto ? porLongitud(lat, lng) : delPais, confirmar: true };
   const otras = LA_OTRA_HORA.get(estado) ?? [];
   const otra = conPunto

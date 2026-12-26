@@ -80,7 +80,9 @@ import {
   perfilPasajeros,
   tienePerfilPasajerosPropio,
   METODOS_PAGO_VIAJE,
-  tarifaDeMercado,
+  RADIO_CIUDAD_NUEVA_KM,
+  monedaDeViajes,
+  tarifaDeMercadoEn,
   distanciaKm,
   estimarRuta,
   faseDeViaje,
@@ -133,7 +135,7 @@ import { ESTADOS_ACTIVOS, crearViajeDeCotizacion, pinNuevo, programarViaje } fro
 import { revisarDesvio } from './seguridadViaje';
 import { enviarSms } from '../sms';
 import { encenderServicioEnZona, estadoServicioEnZona, exigirPuedeEncender } from './servicios';
-import { leerConfigPais, MONEDA_POR_PAIS, paisIncompleto } from '../internacional/paises';
+import { leerConfigPais, paisIncompleto } from '../internacional/paises';
 import { zonaParaCuenta } from './zonas';
 import { conPrecioNocheRuta, conPrecioZona, rutaPrecioPara } from '../precioZona';
 import { REUSO_RUTA_MINUTOS, REUSO_RUTA_RADIO_M, rutaParaCotizar } from '../rutaPorCalles';
@@ -339,7 +341,7 @@ const sqlFecha = (d: Date) => d.toISOString().slice(0, 19).replace('T', ' ');
 viajesPasajero.get('/admin/viajes/tarifas', async (c) => {
   exigir(c, 'admin');
   const q = z
-    .object({ servicio: z.enum(SERVICIOS_VIAJE).optional(), zona: z.string().max(40).optional() })
+    .object({ servicio: z.enum(SERVICIOS_VIAJE).optional(), zona: z.string().max(64).optional() })
     .parse(c.req.query());
   const { results } = await base(c)
     .prepare(
@@ -348,7 +350,15 @@ viajesPasajero.get('/admin/viajes/tarifas', async (c) => {
     )
     .bind(q.servicio ?? null, q.servicio ?? null, q.zona ?? null, q.zona ?? null)
     .all<FilaTarifa>();
-  return c.json({ tarifas: results.map(tarifaPublica) });
+  // Con una ciudad concreta, también en qué moneda cobra (null = no existe): el formulario de abrir un
+  // servicio decide con eso si enseña la tarifa que ya tiene, la de mercado o las casillas.
+  const ciudad = q.zona
+    ? await base(c)
+        .prepare('SELECT moneda FROM zonas WHERE id = ?')
+        .bind(q.zona)
+        .first<{ moneda: string }>()
+    : null;
+  return c.json({ tarifas: results.map(tarifaPublica), ciudad });
 });
 
 /**
@@ -501,14 +511,11 @@ viajesPasajero.post('/admin/viajes/ciudades', async (c) => {
       'zona',
       422,
     );
-  const perfil = perfilPasajeros(pais);
-  const monedaDelPais =
-    perfil.monedaViajes ?? new Map(Object.entries(MONEDA_POR_PAIS)).get(pais) ?? 'USD';
   // C-ZONA-GUARDAR-SIN-PISAR: una ciudad que ya existe conserva su moneda, y lo que no llega escrito.
   const ciudad = await prepararCiudad(
     db,
     { ...d.zona, pais, activa: true },
-    { radioKm: 25, moneda: monedaDelPais },
+    { radioKm: RADIO_CIUDAD_NUEVA_KM.viajes, moneda: monedaDeViajes(pais) },
   );
   const { moneda } = ciudad;
   // C-TABULADOR-VIGIA: volver a abrir una ciudad que ya tiene su tarifa (la del tabulador de El Vigía,
@@ -518,7 +525,7 @@ viajesPasajero.post('/admin/viajes/ciudades', async (c) => {
   const yaTenia = d.tarifa ? null : await tarifaActiva(db, d.servicio, d.zona.id);
   // C-CARRO-TARIFA-VE: Moto y Carro en Venezuela traen la tarifa de mercado si no se escribe otra. Va en
   // la moneda del país: a una ciudad que cobra en otra no se le pone (3 soles no son 3 dólares).
-  const tarifa = d.tarifa ?? (moneda === monedaDelPais ? tarifaDeMercado(pais, d.servicio) : null);
+  const tarifa = d.tarifa ?? tarifaDeMercadoEn(pais, d.servicio, moneda);
   if (!tarifa && !yaTenia)
     throw new ErrorDatos('Escribe la tarifa del servicio para esta ciudad.', 'tarifa', 422);
   // Antes de tocar nada: la compuerta del servicio y la comisión en la moneda de la ciudad.

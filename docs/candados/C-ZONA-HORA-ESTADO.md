@@ -12,6 +12,11 @@
 - **Estados con dos horas:** se elige por el punto de la ciudad con recuadros sencillos, no con el mapa
   oficial. Pegado a la línea puede fallar, y por eso la tarjeta pide confirmarla. No hay en el proyecto otra
   fuente de zona horaria por punto, y no se sumó ningún servicio de pago ni dependencia.
+- **Dos ciudades con el mismo nombre (Estados Unidos, 26 dic 2026):** la que se abre sola agrupaba por nombre y
+  país: Springfield de Illinois y de Massachusetts quedaban en una, con el punto en el medio y la hora de
+  cualquiera. Ahora agrupa y busca también por estado; la segunda lleva su estado en el código
+  (US-MA-SPRINGFIELD). Sin estado conocido va aparte, y solo entra a una del mismo nombre si está a menos de
+  60 km. Los demás países siguen por nombre. Las que ya se hubieran juntado no se separan solas.
 - **Corregir una que ya existe:** en su tarjeta de Zonas, «Corregir hora o cobertura» manda solo lo escrito
   (hora, radio o punto). Solo vale una zona horaria real de la lista IANA; el servidor lo exige en las tres
   puertas. La tarjeta avisa cuando la hora guardada no es la de su estado.

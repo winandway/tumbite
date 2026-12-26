@@ -229,6 +229,34 @@ describe('C-ZONA-GUARDAR-SIN-PISAR: abrir un servicio en una ciudad que ya exist
     expect(await e.fila()).toEqual({ ...ANTES, radio: 21 });
   });
 
+  it('una ciudad con su tarifa: la lista la trae con la moneda de la ciudad, y reabrir la conserva', async () => {
+    const e = await escena();
+    await peruEnDolares(e);
+    // Una tarifa propia en dólares, donde la de mercado (en soles) no sirve.
+    await e.m.DB.prepare(
+      `INSERT INTO tarifas_viaje (id, servicio_id, zona_id, moneda, base, por_km, por_minuto, minimo,
+         espera_gratis_s, por_minuto_espera, cancelacion_gratis_s, cargo_cancelacion,
+         cargo_no_se_presento, tope_dinamico_pb, redondeo, activa)
+       VALUES ('t-propia', 'moto', 'PE-EJ-DOLARES', 'USD', 175, 46, 8, 325, 120, 5, 120, 100, 100, 10000, 5, 1)`,
+    ).run();
+    const leer = (zona: string) =>
+      e.m.llamar(
+        'GET',
+        `/datos/admin/viajes/tarifas?servicio=moto&zona=${zona}`,
+        undefined,
+        e.admin.token,
+      );
+    const r = await leer('PE-EJ-DOLARES');
+    expect(r.datos.ciudad).toEqual({ moneda: 'USD' });
+    expect(r.datos.tarifas[0]).toMatchObject({ activa: true, base: 175 });
+    expect((await leer('PE-EJ-NOEXISTE')).datos.ciudad).toBeNull();
+    await abrir(e, { id: 'PE-EJ-DOLARES' });
+    const activas = await e.m.DB.prepare(
+      "SELECT id FROM tarifas_viaje WHERE zona_id = 'PE-EJ-DOLARES' AND activa = 1",
+    ).all();
+    expect(activas.results).toEqual([{ id: 't-propia' }]);
+  });
+
   it('una ciudad NUEVA nace completa con lo de su país, y sin nombre ni punto no nace', async () => {
     const e = await escena();
     expect((await abrir(e, { id: 'VE-EJ-NUEVA' })).estado).toBe(422);
@@ -267,6 +295,21 @@ describe('C-ZONA-GUARDAR-SIN-PISAR: abrir un servicio en una ciudad que ya exist
     expect(await e.fila('VE-EJ-EJEMPLO')).toEqual(antes);
     expect((await abrirComida({ id: 'VE-EJ-EJEMPLO' })).estado).toBe(201);
     expect(await e.fila('VE-EJ-EJEMPLO')).toEqual(antes);
+  });
+
+  it('Comida: una ciudad NUEVA sin radio escrito nace con 25 km, como antes', async () => {
+    const e = await escena();
+    const r = await e.m.llamar(
+      'POST',
+      '/datos/admin/comida/ciudades',
+      {
+        zona: { id: 'VE-EJ-NUEVA', nombre: 'Nueva', lat: 9, lng: -70 },
+        motivo: 'Prueba de apertura',
+      },
+      e.admin.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    expect(await e.fila('VE-EJ-NUEVA')).toMatchObject({ radio: 25 });
   });
 
   it('Comida en una de Perú que cobra en dólares no la pasa a soles', async () => {

@@ -21,13 +21,20 @@
   `POST /admin/comida/ciudades` pasan por UNA pieza, `prepararCiudad` (`apps/servidor/src/guardarCiudad.ts`):
   - la moneda y el **país** de una ciudad que ya existe no cambian: si llega otro, 409 y no se guarda nada;
   - el servidor decide si la ciudad existe, no el panel (la lista podía no haber cargado); el radio de una
-    nueva lo pone él: 30 km en Zonas, 25 en viajes, 15 en Comida;
+    nueva lo pone él: 30 km en Zonas, 25 en viajes y 25 en Comida (`RADIO_CIUDAD_NUEVA_KM`, en compartido, la única lista);
   - la tarifa de mercado va en la moneda del país: a una ciudad que cobra en otra no se le pone sola, se
     pide escrita. La tarifa escrita en el panel viaja con su moneda;
   - Comida no le cambia la moneda al país por abrir una ciudad que cobra en otra.
 - **En la pantalla «Países y servicios»:** el formulario ya no trae radio ni hora de fábrica; si la ciudad
   existe, bastan su código y el motivo. «Usar los datos de esta zona», «Usar Caracas» y «Usar El Vigía» traen
   lo que la ciudad ya tiene; los datos de fábrica solo se usan si todavía no existe.
+- **La tarifa que la ciudad ya tiene (26 dic 2026, tercera vuelta):** el servidor ya la conservaba, pero el panel
+  exigía escribir una donde no hay de mercado (Envíos, Moto en Colombia), y la escrita la reemplazaba. Ahora el
+  formulario lee la tarifa y la moneda de la ciudad (`GET /admin/viajes/tarifas`, que suma `ciudad`), la enseña
+  y no la manda. Reemplazarla es un botón aparte, con aviso; en Carga no se ofrece, porque borraría sus
+  camiones. Si no se puede leer, no deja abrir a ciegas.
+- **Panel y servidor deciden igual** si hay tarifa de mercado: `tarifaDeMercadoEn(pais, servicio, moneda)`.
+  Antes, Venezuela con bolívares quedaba sin casillas y sin poder abrir.
 - **Quitar un estado mal puesto:** acción aparte en la tarjeta («Quitar el estado», en los tres puntos, con
   confirmación), que manda `quitarRegion`. Queda en la auditoría como `zonas.quitar_estado`. En Venezuela se
   rechaza: el estado decide en qué base viven las cuentas (C-TERRITORIOS-VE).

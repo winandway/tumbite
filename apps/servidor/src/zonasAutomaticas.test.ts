@@ -157,3 +157,82 @@ describe('C-ZONA-HORA-ESTADO: la ciudad que se abre sola nace con la hora de su 
     ).toEqual({ hora: 'America/Chicago', region: 'AL' });
   });
 });
+
+/** En Estados Unidos el mismo nombre de ciudad se repite entre estados. */
+describe('C-ZONA-HORA-ESTADO: dos ciudades del mismo nombre en estados distintos no se juntan', () => {
+  type M = ReturnType<typeof mundo>;
+  async function conductor(
+    m: M,
+    d: { pais?: string; estado: string | null; ciudad?: string; lat: number; lng: number },
+  ) {
+    const rep = await m.cuenta('repartidor', 'Conductor de Ejemplo');
+    await m.DB.prepare(
+      'UPDATE usuarios SET lugar_pais = ?, lugar_ciudad = ?, lugar_estado = ?, lugar_lat = ?, lugar_lng = ?, zona_id = NULL WHERE id = ?',
+    )
+      .bind(d.pais ?? 'US', d.ciudad ?? 'Springfield', d.estado, d.lat, d.lng, rep.id)
+      .run();
+    return async () =>
+      (
+        await m.DB.prepare('SELECT zona_id AS z FROM usuarios WHERE id = ?')
+          .bind(rep.id)
+          .first<{ z: string }>()
+      )?.z;
+  }
+  const zona = (m: M, id: string | undefined) =>
+    m.DB.prepare('SELECT region, zona_horaria AS hora, lat, lng FROM zonas WHERE id = ?')
+      .bind(id ?? '')
+      .first();
+  const IL = { estado: 'IL', lat: 39.8, lng: -89.65 };
+  const MA = { estado: 'MA', lat: 42.1, lng: -72.59 };
+
+  it('Springfield de Illinois y de Massachusetts: dos ciudades, cada una con su punto y su hora', async () => {
+    const m = mundo();
+    const [deIL, deMA] = [await conductor(m, IL), await conductor(m, MA)];
+    expect((await abrirZonasDeConductores(m.DB)).creadas).toHaveLength(2);
+    expect(await zona(m, await deIL())).toEqual({
+      region: 'IL',
+      hora: 'America/Chicago',
+      lat: IL.lat,
+      lng: IL.lng,
+    });
+    expect(await zona(m, await deMA())).toEqual({
+      region: 'MA',
+      hora: 'America/New_York',
+      lat: MA.lat,
+      lng: MA.lng,
+    });
+    expect((await abrirZonasDeConductores(m.DB)).creadas).toEqual([]);
+  });
+
+  it('una ciudad que ya existe en otro estado no recibe a sus conductores; la de su estado, sí', async () => {
+    const m = mundo();
+    const primero = await conductor(m, IL);
+    await abrirZonasDeConductores(m.DB);
+    const otro = await conductor(m, MA);
+    const vecino = await conductor(m, { ...IL, lat: 40.2 });
+    await abrirZonasDeConductores(m.DB);
+    expect(await otro()).not.toBe(await primero());
+    expect(await vecino()).toBe(await primero());
+  });
+
+  it('sin estado conocido no se mezcla con las que sí lo tienen', async () => {
+    const m = mundo();
+    const conEstado = await conductor(m, IL);
+    const sinEstado = await conductor(m, { estado: null, lat: 37.2, lng: -93.29 });
+    await abrirZonasDeConductores(m.DB);
+    expect(await zona(m, await conEstado())).toMatchObject({ lat: IL.lat, lng: IL.lng });
+    expect(await zona(m, await sinEstado())).toMatchObject({ lat: 37.2, lng: -93.29 });
+    expect(await sinEstado()).not.toBe(await conEstado());
+  });
+
+  it('en Venezuela y Perú sigue igual: una sola ciudad por nombre', async () => {
+    for (const pais of ['VE', 'PE']) {
+      const m = mundo();
+      const ciudad = 'Pueblo de Ejemplo';
+      const a = await conductor(m, { pais, ciudad, estado: 'A', lat: 8, lng: -70 });
+      const b = await conductor(m, { pais, ciudad, estado: 'B', lat: 9, lng: -71 });
+      expect((await abrirZonasDeConductores(m.DB)).creadas).toHaveLength(1);
+      expect(await a()).toBe(await b());
+    }
+  });
+});

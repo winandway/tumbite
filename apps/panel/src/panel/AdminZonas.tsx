@@ -9,6 +9,7 @@ import {
   idiomaDeFabrica,
   useBorrador,
   nombrePais,
+  RADIO_CIUDAD_NUEVA_KM,
 } from '@tumbite/compartido';
 import { AreasCiudad } from './AreasCiudad';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -169,7 +170,7 @@ const T = {
 
 const ZONA_VACIA = { id: '', nombre: '', region: '', municipio: '', lat: '', lng: '', radio: '' };
 /** El radio con que el servidor hace nacer una ciudad si no se escribe otro (solo se enseña). */
-const RADIO_NUEVA_KM = 30;
+const RADIO_NUEVA_KM = RADIO_CIUDAD_NUEVA_KM.zonas;
 const numero = (v: string) => Number(v.trim().replace(',', '.'));
 /** C-ZONA-MUNICIPIO: la clave del filtro para las zonas sin municipio. */
 const SIN_MUNICIPIO = 'sin-municipio';

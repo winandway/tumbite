@@ -1,5 +1,12 @@
 import { PAISES_PASAJEROS_POR_ESTADO } from './pasajerosPais';
-import { horaDeCiudadNueva, idiomaDeFabrica, sinAcentos, zonaDeFabrica } from '@tumbite/compartido';
+import {
+  distanciaKm,
+  siglaDelEstado,
+  horaDeCiudadNueva,
+  idiomaDeFabrica,
+  sinAcentos,
+  zonaDeFabrica,
+} from '@tumbite/compartido';
 import { nuevoId } from './cripto';
 import { cobertura } from './territorio';
 import { zonaRecibeConductores } from './zonaRecibeConductores';
@@ -24,6 +31,8 @@ type Grupo = {
   pais: string;
   ciudad: string;
   estado: string | null;
+  /** El estado por el que se agrupó (vacío donde el nombre basta). */
+  grupoEstado: string;
   municipio: string | null;
   lat: number;
   lng: number;
@@ -38,6 +47,40 @@ const idDeZona = (pais: string, ciudad: string) =>
       .toUpperCase()
       .replace(/[^A-Z0-9]+/g, '')
   ).slice(0, 60);
+
+/**
+ * C-ZONA-HORA-ESTADO: países donde el mismo nombre de ciudad se repite entre estados (Springfield,
+ * Columbus…). Ahí la ciudad se reconoce por su nombre Y su estado; en los demás, por su nombre, como siempre.
+ */
+const CIUDAD_CON_ESTADO: ReadonlySet<string> = new Set(['US']);
+/** Sin saber los dos estados, se toma por la misma ciudad solo si su centro está así de cerca. */
+const MISMA_CIUDAD_KM = 60;
+/** El estado tal como se agrupa: vacío fuera de esos países y cuando no se conoce. */
+const SQL_ESTADO = `CASE WHEN upper(u.lugar_pais) IN (${[...CIUDAD_CON_ESTADO].map((p) => `'${p}'`).join(', ')})
+  THEN upper(trim(coalesce(u.lugar_estado, ''))) ELSE '' END`;
+
+/** La ciudad que ya existe con ese nombre (y, donde se repite, en ese estado). */
+async function ciudadQueYaExiste(db: D1Database, g: Grupo, pais: string) {
+  const { results } = await db
+    .prepare(
+      `SELECT id, coalesce(region, '') AS region, lat, lng FROM zonas
+        WHERE upper(pais) = ? AND lower(trim(nombre)) = ?`,
+    )
+    .bind(pais, String(g.ciudad).toLowerCase())
+    .all<{ id: string; region: string; lat: number; lng: number }>();
+  if (!CIUDAD_CON_ESTADO.has(pais)) return results[0] ?? null;
+  const estado = siglaDelEstado('', g.estado ?? '');
+  const enLosDos = results.map((z) => ({ z, suyo: siglaDelEstado(z.id, z.region) }));
+  const mismoEstado = estado ? enLosDos.find((x) => x.suyo === estado) : undefined;
+  if (mismoEstado) return mismoEstado.z;
+  const cerca = enLosDos.find(
+    (x) =>
+      (!estado || !x.suyo) &&
+      distanciaKm({ lat: x.z.lat, lng: x.z.lng }, { lat: Number(g.lat), lng: Number(g.lng) }) <=
+        MISMA_CIUDAD_KM,
+  );
+  return cerca?.z ?? null;
+}
 
 /** La ciudad mas cercana del mismo pais que ya tiene precios (para copiarselos). */
 async function zonaConPreciosCerca(
@@ -123,15 +166,16 @@ async function zonaQueYaAtiende(db: D1Database, pais: string, lat: number, lng: 
 }
 
 /** Pone a los repartidores de esa ciudad en la zona (sin tocar a quien ya tiene una zona valida). */
-async function asignarConductores(db: D1Database, pais: string, ciudad: string, zonaId: string) {
+async function asignarConductores(db: D1Database, pais: string, g: Grupo, zonaId: string) {
   await db
     .prepare(
-      'UPDATE usuarios SET zona_id = ? ' +
+      'UPDATE usuarios AS u SET zona_id = ? ' +
         "WHERE rol = 'repartidor' AND activo = 1 " +
         'AND upper(lugar_pais) = ? AND lower(trim(lugar_ciudad)) = ? ' +
-        'AND NOT EXISTS (SELECT 1 FROM zonas z WHERE z.id = usuarios.zona_id)',
+        `AND ${SQL_ESTADO} = ? ` +
+        'AND NOT EXISTS (SELECT 1 FROM zonas z WHERE z.id = u.zona_id)',
     )
-    .bind(zonaId, pais, ciudad.trim().toLowerCase())
+    .bind(zonaId, pais, String(g.ciudad).trim().toLowerCase(), g.grupoEstado)
     .run();
 }
 
@@ -147,6 +191,7 @@ export async function abrirZonasDeConductores(
   const { results } = await db
     .prepare(
       'SELECT upper(u.lugar_pais) AS pais, trim(u.lugar_ciudad) AS ciudad, ' +
+        `${SQL_ESTADO} AS grupoEstado, ` +
         'u.lugar_estado AS estado, u.lugar_municipio AS municipio, ' +
         'avg(u.lugar_lat) AS lat, avg(u.lugar_lng) AS lng, count(*) AS conductores ' +
         'FROM usuarios u ' +
@@ -155,7 +200,7 @@ export async function abrirZonasDeConductores(
         "AND u.lugar_pais IS NOT NULL AND trim(u.lugar_pais) <> '' " +
         'AND u.lugar_lat IS NOT NULL AND u.lugar_lng IS NOT NULL ' +
         'AND NOT EXISTS (SELECT 1 FROM zonas z WHERE z.id = u.zona_id) ' +
-        'GROUP BY lower(trim(u.lugar_ciudad)), upper(u.lugar_pais)',
+        `GROUP BY lower(trim(u.lugar_ciudad)), upper(u.lugar_pais), ${SQL_ESTADO}`,
     )
     .all<Grupo>();
   const creadas: ZonaCreada[] = [];
@@ -169,21 +214,21 @@ export async function abrirZonasDeConductores(
     const atiende = await zonaQueYaAtiende(config, pais, Number(g.lat), Number(g.lng));
     if (atiende) {
       if (await zonaRecibeConductores(config, atiende))
-        await asignarConductores(db, pais, ciudad, atiende);
+        await asignarConductores(db, pais, g, atiende);
       continue;
     }
-    const ya = await config
-      .prepare('SELECT id FROM zonas WHERE upper(pais) = ? AND lower(trim(nombre)) = ?')
-      .bind(pais, ciudad.toLowerCase())
-      .first<{ id: string }>();
+    const ya = await ciudadQueYaExiste(config, g, pais);
     if (ya) {
-      if (await zonaRecibeConductores(config, ya.id))
-        await asignarConductores(db, pais, ciudad, ya.id);
+      if (await zonaRecibeConductores(config, ya.id)) await asignarConductores(db, pais, g, ya.id);
       continue;
     }
     let id = idDeZona(pais, ciudad);
-    const tomado = await config.prepare('SELECT id FROM zonas WHERE id = ?').bind(id).first();
-    if (tomado) id = id + '-' + String(Date.now()).slice(-4);
+    const tomado = (x: string) =>
+      config.prepare('SELECT id FROM zonas WHERE id = ?').bind(x).first();
+    // El segundo Springfield lleva su estado en el código (US-MA-SPRINGFIELD); si no, un número al final.
+    const estado = CIUDAD_CON_ESTADO.has(pais) ? siglaDelEstado('', g.estado ?? '') : null;
+    if (estado && (await tomado(id))) id = id.replace('-', `-${estado}-`).slice(0, 60);
+    if (await tomado(id)) id = id + '-' + String(Date.now()).slice(-4);
     const { moneda } = zonaDeFabrica(pais);
     const lat = Number(g.lat);
     const lng = Number(g.lng);
@@ -215,7 +260,7 @@ export async function abrirZonasDeConductores(
     if (fuente) await copiarPrecios(config, id, fuente, pais);
     // El estado recibe la zona nueva antes de que sus conductores la nombren.
     if (config !== db) await (await import('./replicaGlobal')).replicarGlobales(config, db);
-    await asignarConductores(db, pais, ciudad, id);
+    await asignarConductores(db, pais, g, id);
     creadas.push({ id, nombre: ciudad, conductores: Number(g.conductores ?? 0) });
   }
   // C-PANICO-SIN-COPIA: la ciudad que se abre sola NO recibe el teléfono de pánico de otra (nadie pone el

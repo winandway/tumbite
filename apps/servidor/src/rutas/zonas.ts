@@ -14,6 +14,7 @@ import {
   validarPoligono,
 } from '@tumbite/compartido';
 import {
+  RADIO_CIUDAD_NUEVA_KM,
   type Disponibilidad,
   type ZonaDelCatalogo,
   aE164,
@@ -194,7 +195,7 @@ zonas.put('/admin/zonas', async (c) => {
   const yo = exigir(c, 'admin');
   const d = await leerCuerpo(c, esquemaZona);
   // C-ZONA-GUARDAR-SIN-PISAR: qué se guarda y qué se queda como estaba lo decide una sola pieza.
-  const ciudad = await prepararCiudad(base(c), d, { radioKm: 30 });
+  const ciudad = await prepararCiudad(base(c), d, { radioKm: RADIO_CIUDAD_NUEVA_KM.zonas });
   // C-TOPES-PAIS: una ciudad de un país incompleto (sin tarifas o sin topes) no se activa.
   if (d.activa) {
     const pais = d.pais.toUpperCase();

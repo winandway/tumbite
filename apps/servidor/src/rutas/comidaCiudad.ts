@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import {
   PROPINAS_VENEZUELA_PB,
+  RADIO_CIUDAD_NUEVA_KM,
   TARIFAS_COMIDA_VENEZUELA,
   TOPES_COMIDA_VENEZUELA,
 } from '@tumbite/compartido';
@@ -76,7 +77,7 @@ comidaCiudad.post('/admin/comida/ciudades', async (c) => {
   const ciudad = await prepararCiudad(
     db,
     { ...d.zona, pais, activa: true },
-    { radioKm: 15, moneda: monedaComida(pais) },
+    { radioKm: RADIO_CIUDAD_NUEVA_KM.comida, moneda: monedaComida(pais) },
   );
   const { moneda } = ciudad;
   const antes = await leerConfigPais(db, pais);
