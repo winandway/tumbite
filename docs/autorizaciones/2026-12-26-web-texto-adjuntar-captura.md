@@ -35,5 +35,5 @@ Revertir los seis commits: vuelven los dos textos. No hay datos ni tablas que de
 
 Contesta: revisor-calidad
 Qué gana: al adjuntar una captura en la web se ven solo el título, los botones y «Cancelar», como eligió Richard; lo legal queda en la política y el consejo de tapar claves, en la guía.
-Qué puede romper: alguien puede mandar una captura con una clave o una tarjeta a la vista porque la pantalla ya no lo avisa; las dos capturas de la guía muestran los textos viejos hasta rehacerlas.
+Qué puede romper: alguien puede mandar una captura con una clave o una tarjeta a la vista porque la pantalla ya no lo avisa; la guía se queda sin las dos imágenes de ese paso hasta reponerlas con la web en vivo.
 ¿Puede esperar a la 1.0?: No. Richard eligió «Borrarlo todo».
