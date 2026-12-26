@@ -5,6 +5,7 @@ import {
   type Referencia,
   enIdioma,
   formatearMonto,
+  textoDistancia,
   useBorrador,
 } from '@tumbite/compartido';
 import {
@@ -76,6 +77,8 @@ type Recibo = {
   /** C-BS-EN-MANO: lo pagado en mano en bolívares, con la tasa y la fecha usadas. */
   enManoLocal?: Referencia | null;
   propina: number;
+  /** País de la ciudad del viaje (ISO): millas en EE. UU., kilómetros en el resto. */
+  pais?: string | null;
   distanciaM: number | null;
   duracionS: number | null;
   conductor: {
@@ -223,7 +226,8 @@ function Detalle({ id, alVolver }: { id: string; alVolver: () => void }) {
           </View>
           <Text style={{ color: '#666B73', marginTop: 8 }}>
             {t.pago}: {de(t.pagos, r.metodoPago)}
-            {r.distanciaM ? ` · ${t.km(r.distanciaM)}` : ''}
+            {/* C-DISTANCIA-POR-PAIS: la unidad la decide el país del viaje, como en el PDF. */}
+            {r.distanciaM ? ` · ${textoDistancia(r.distanciaM / 1000, idioma, r.pais)}` : ''}
             {r.duracionS != null ? ` · ${t.min(r.duracionS)}` : ''}
           </Text>
           {r.conductor ? (

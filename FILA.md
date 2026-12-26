@@ -2,6 +2,7 @@
 
 ## 26 dic 2026 · Camila: cinco fallos de raíz hallados por Gerencia al leer doce conversaciones sin respuesta (todos los países) — después de subir C-CAMILA-SOPORTE-SIN-PERMISO, junto con el aprendizaje
 
+- [ ] [para: desarrollador] C-DISTANCIA-POR-PAIS en la app del pasajero (hallado el 26 dic al arreglar el recibo, Estados Unidos): tres distancias siguen con la unidad por idioma o fija en kilómetros: la cotización al pedir (`apps/cliente/src/viajes/PedirMoto.tsx`, función `distancia`), la recogida movida (`ViajeEnCurso.tsx`, «recogidaReal») y el texto de la cancelación con cargo (`textos.ts`, «ya recorrió … km»). Pasarlas a la pieza única por país con su prueba en rojo.
 - [ ] [para: desarrollador] La ciudad sale de las tablas, nunca de memoria del modelo: Camila le dijo dos veces a un conductor de Valencia que Valencia no estaba abierta. Con prueba en rojo. ¿Le pasa a otro?
 - [ ] [para: desarrollador] Solo puede decir «ya tengo tus documentos» si el documento quedó guardado en la cuenta: hoy lo contesta a cualquier foto. Con prueba en rojo. ¿Le pasa a otro?
 - [ ] [para: desarrollador] Una reacción (pulgar) o una respuesta automática de WhatsApp no abre espera: hoy deja la conversación «esperando» para siempre. Con prueba en rojo. ¿Le pasa a otro?
