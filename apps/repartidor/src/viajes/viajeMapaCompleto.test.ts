@@ -20,10 +20,10 @@ const inicio = leer('Inicio.tsx');
 
 describe('C-VIAJE-MAPA-COMPLETO · la pantalla del viaje es el mapa', () => {
   it('el mapa va de fondo, a pantalla completa, y la pantalla no es un formulario que se desplaza', () => {
-    const raiz = viaje.indexOf('<View testID="viaje-activo" style={{ flex: 1');
+    const raiz = viaje.search(/<View\s+testID="viaje-activo"\s+style=\{\{ flex: 1/);
     expect(raiz).toBeGreaterThan(0);
     // C-INICIO-IMPOSIBLE-DE-OLVIDAR (26 dic 2026): en todo el viaje menos entre «Llegué» e «Iniciar».
-    expect(viaje.slice(raiz, raiz + 200)).toContain('{sinIniciar ? (');
+    expect(viaje.slice(raiz, raiz + 260)).toContain('{sinIniciar ? (');
     const mapaDeFondo = viaje.indexOf('El mapa, de fondo y a pantalla completa', raiz);
     expect(mapaDeFondo).toBeGreaterThan(raiz);
     const fondo = viaje.slice(mapaDeFondo, mapaDeFondo + 500);

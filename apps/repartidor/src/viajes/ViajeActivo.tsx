@@ -2175,10 +2175,10 @@ export function ViajeActivo({
           {viaje.estado === 'en_curso' && !parada && (!esEnvio || pinEntrega.length === 4) ? (
             // C-CERRAR-DESLIZANDO (robot, 18 nov 2026): entregar un envío o terminar un viaje se
             // desliza, como el cierre de la entrega de comida: un toque accidental no lo cierra.
+            // C-INICIO-IMPOSIBLE-DE-OLVIDAR: negro hasta iniciar; verde, el viaje está en curso.
             <AccionFija testID="accion-fija-viaje-terminar">
               <Deslizador
                 variante="accion"
-                // C-INICIO-IMPOSIBLE-DE-OLVIDAR: negro hasta iniciar; verde, el viaje está en curso.
                 tono={esEnvio ? 'logistica' : 'exito'}
                 testID="viaje-terminar"
                 texto={esEnvio ? t.entregar : t.terminar}
