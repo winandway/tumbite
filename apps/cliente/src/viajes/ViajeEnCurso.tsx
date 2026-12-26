@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { Animated, Easing, Image, Linking, Platform, Pressable, Share, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ErrorApi,
   type LlegadaEnVivo,
@@ -35,6 +36,8 @@ import {
   Text,
   COLOR,
   Icono,
+  Modal,
+  margenAbajoEnHoja,
   InicialConductor,
   LETRA,
   MarcaDeAgua,
@@ -50,6 +53,7 @@ import { Tarjeta } from '../comida/piezas';
 import { miUbicacion } from '../ubicacion';
 import { TEXTOS_MOTO } from './textos';
 import { SenalDebilConductor } from './SenalDebilConductor';
+import { useLineaDelViaje } from './useLineaDelViaje';
 import { type ParadaDelViaje, ParadasDelViaje } from './Paradas';
 import { CambiarDestino } from './CambiarDestino';
 import { MoverRecogida } from './MoverRecogida';
@@ -174,6 +178,8 @@ export type ViajePasajero = {
   paradas?: ParadaDelViaje[];
   /** C-HORA-LLEGADA: la hora calculada con tráfico en el servidor (recogida o destino). */
   llegadaEnVivo?: LlegadaEnVivo | null;
+  /** C-MAPA-DEL-PASAJERO: cambia cuando el servidor guardó una línea nueva por las calles. */
+  rutaMarca?: number | null;
   paradasMaximas?: number;
   /** C-PRECIO-ZONA: el viaje va con precio de la zona (no admite cambios de paradas). */
   precioZona?: boolean;
@@ -449,6 +455,15 @@ export function ViajeEnCurso({
         servicio: viaje.servicio,
       });
   }, [terminado, usuario?.id, viaje.id, viaje.total, viaje.moneda, viaje.servicio]);
+  // C-MAPA-DEL-PASAJERO: la línea real por las calles y el mapa a pantalla completa.
+  const lineaReal = useLineaDelViaje(
+    api,
+    viaje.id,
+    viaje.rutaMarca,
+    viaje.estado === 'asignado' ? 'recogida' : viaje.estado === 'en_curso' ? 'destino' : null,
+  );
+  const [mapaGrande, setMapaGrande] = useState(false);
+  const bordes = useSafeAreaInsets();
   const base = enIdioma(TEXTOS_MOTO, idioma);
   // C-ENVIO-TEXTOS: un envío no es un viaje de pasajero; cada pantalla habla del paquete.
   const t = esServicioDeEnvio(viaje.servicio) ? { ...base, ...base.envio } : base;
@@ -740,6 +755,40 @@ export function ViajeEnCurso({
         )}
       </Text>
     ) : null;
+  // C-MAPA-DEL-PASAJERO: un solo mapa del viaje, en la tarjeta y a pantalla completa.
+  const mapaDelViaje = (alto: number | 'lleno') => (
+    <MapaEntrega
+      alto={alto}
+      lineaReal={lineaReal}
+      textoRecentrar={t.volverACentrar}
+      // C-SEGUIMIENTO-HONESTO: sin señal del conductor, su marca se ve apagada y sin línea.
+      sinSenal={viaje.conductor?.senal?.debil === true}
+      restaurante={{ lat: viaje.origen.lat, lng: viaje.origen.lng }}
+      casa={{ lat: viaje.destino.lat, lng: viaje.destino.lng }}
+      repartidor={viaje.conductor?.ubicacion ?? null}
+      nombreRepartidor={viaje.conductor?.nombre}
+      // C-MAPA-LLEGADA: mientras viene a buscarte el mapa se acerca a la recogida; ya en viaje, al destino.
+      meta={
+        viaje.estado === 'asignado' || viaje.estado === 'conductor_llego' ? 'restaurante' : 'casa'
+      }
+      direccion={
+        viaje.estado === 'asignado' || viaje.estado === 'conductor_llego'
+          ? viaje.origen.direccion
+          : viaje.destino.direccion
+      }
+      etiquetas={{
+        restaurante: t.etiquetaRecogida,
+        casa: t.etiquetaDestino,
+        repartidor: t.etiquetaConductor,
+      }}
+      // C-VIAJE-PARADAS: las paradas que faltan o en las que está, numeradas en el mapa.
+      paradas={(viaje.paradas ?? []).map((p, i) => ({
+        lat: p.lat,
+        lng: p.lng,
+        etiqueta: `${base.parada(i + 1)} · ${p.direccion}`,
+      }))}
+    />
+  );
   const lineaLlegada = (enOscuro: boolean) =>
     viaje.llegadaEnVivo && (viaje.estado === 'asignado' || viaje.estado === 'en_curso') ? (
       <Text
@@ -892,34 +941,83 @@ export function ViajeEnCurso({
 
       {!FINALES.has(viaje.estado) && !buscando ? (
         <Fundido activo={vioBuscar}>
-          <MapaEntrega
-            restaurante={{ lat: viaje.origen.lat, lng: viaje.origen.lng }}
-            casa={{ lat: viaje.destino.lat, lng: viaje.destino.lng }}
-            repartidor={viaje.conductor?.ubicacion ?? null}
-            nombreRepartidor={viaje.conductor?.nombre}
-            // C-MAPA-LLEGADA: mientras viene a buscarte el mapa se acerca a la recogida; ya en viaje, al destino.
-            meta={
-              viaje.estado === 'asignado' || viaje.estado === 'conductor_llego'
-                ? 'restaurante'
-                : 'casa'
-            }
-            direccion={
-              viaje.estado === 'asignado' || viaje.estado === 'conductor_llego'
-                ? viaje.origen.direccion
-                : viaje.destino.direccion
-            }
-            etiquetas={{
-              restaurante: t.etiquetaRecogida,
-              casa: t.etiquetaDestino,
-              repartidor: t.etiquetaConductor,
-            }}
-            // C-VIAJE-PARADAS: las paradas que faltan o en las que está, numeradas en el mapa.
-            paradas={(viaje.paradas ?? []).map((p, i) => ({
-              lat: p.lat,
-              lng: p.lng,
-              etiqueta: `${base.parada(i + 1)} · ${p.direccion}`,
-            }))}
-          />
+          <View>
+            {mapaDelViaje(260)}
+            <Pressable
+              testID="viaje-ver-mapa"
+              accessibilityRole="button"
+              accessibilityLabel={t.verMapa}
+              onPress={() => setMapaGrande(true)}
+              style={{
+                position: 'absolute',
+                right: 10,
+                top: 10,
+                minHeight: 44,
+                justifyContent: 'center',
+                backgroundColor: '#fff',
+                borderRadius: 999,
+                borderWidth: 1,
+                borderColor: '#2a2a2a',
+                paddingHorizontal: 14,
+              }}
+            >
+              <Text style={{ fontWeight: '700', color: C.secundario }}>{t.verMapa}</Text>
+            </Pressable>
+          </View>
+          {/* C-MAPA-DEL-PASAJERO: el mismo mapa a pantalla completa, con la llegada abajo. */}
+          <Modal
+            visible={mapaGrande}
+            animationType="slide"
+            presentationStyle="pageSheet"
+            testID="viaje-mapa-ventana"
+            onRequestClose={() => setMapaGrande(false)}
+          >
+            <View testID="viaje-mapa-grande" style={{ flex: 1, backgroundColor: '#fff' }}>
+              {mapaGrande ? mapaDelViaje('lleno') : null}
+              <Pressable
+                testID="viaje-cerrar-mapa"
+                accessibilityRole="button"
+                accessibilityLabel={t.cerrarMapa}
+                onPress={() => setMapaGrande(false)}
+                style={{
+                  position: 'absolute',
+                  // A la derecha: a la izquierda van los botones de acercar del mapa en la web.
+                  right: 12,
+                  // En iPhone la hoja ya empieza debajo de la barra de estado; en Android, no.
+                  top: 12 + (Platform.OS === 'android' ? bordes.top : 0),
+                  width: 44,
+                  height: 44,
+                  borderRadius: 22,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: '#fff',
+                  borderWidth: 1,
+                  borderColor: '#2a2a2a',
+                }}
+              >
+                <Icono nombre="close" tamano={22} color={C.secundario} />
+              </Pressable>
+              <View
+                style={{
+                  paddingHorizontal: 16,
+                  paddingTop: 14,
+                  paddingBottom: 14 + margenAbajoEnHoja(bordes.bottom),
+                  gap: 4,
+                  borderTopWidth: 1,
+                  borderTopColor: '#e3e3e3',
+                  backgroundColor: '#fff',
+                }}
+              >
+                <Text style={{ fontSize: 18, fontWeight: '700', color: C.secundario }}>
+                  {titulo}
+                </Text>
+                {lineaLlegada(false)}
+                {viaje.conductor?.nombre ? (
+                  <Text style={{ color: '#666B73' }}>{viaje.conductor.nombre}</Text>
+                ) : null}
+              </View>
+            </View>
+          </Modal>
         </Fundido>
       ) : null}
 

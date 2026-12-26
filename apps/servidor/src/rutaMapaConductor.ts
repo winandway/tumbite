@@ -9,8 +9,9 @@ import { URL_RUTAS, cuerpoRutas, llaveRutas, TIEMPO_RUTA_MS } from './rutaPorCal
  * la línea de ESA etapa.
  *
  * Reglas que no se tocan:
- * - Solo se dibuja sobre el mapa de Google de Android (lo exigen los términos de Google); en iPhone
- *   y en la web la app dibuja la línea recta como siempre. Esta ruta nunca sirve para cobrar.
+ * - Solo se dibuja sobre el mapa de Google (lo exigen los términos de Google): Android siempre, y el
+ *   iPhone solo cuando su compilación trae el mapa de Google (C-MAPA-GOOGLE-EN-IPHONE). Sobre el mapa
+ *   de Apple y en la web de Driver la app dibuja la línea recta como siempre. Esta ruta nunca sirve para cobrar.
  * - Se pide SIN tráfico (`TRAFFIC_UNAWARE`, plan Essentials de Routes: la línea sale en el mismo
  *   precio básico; con tráfico sería «Pro»). Es el mismo cuerpo que la cotización (`cuerpoRutas`).
  * - Tope propio por día, separado del de las cotizaciones (`TOPE_RUTAS_MAPA_DIA`), para que dibujar
@@ -73,7 +74,86 @@ export const MASCARA_RUTA_MAPA =
   'routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline';
 export const cuerpoRutaMapa = cuerpoRutas;
 
+/**
+ * C-TRAZO-AVISA (26 dic 2026, Richard tras su prueba en Novi; todos los países): cuando el conductor
+ * se queda sin la línea por las calles, su app dibuja la recta de respaldo. Eso no puede pasar sin que
+ * nadie lo sepa: cada fallo real (Google no responde, la API apagada, sin ruta) suma uno al contador
+ * del día, y con `FALLOS_TRAZO_PARA_AVISAR` (que sean al menos uno de cada cinco intentos) la pieza
+ * `trazo` de la salud pasa a rojo y el canario
+ * avisa al equipo. No cuentan «muy lejos» (no es un fallo) ni el tope del día ni la falta de llave
+ * (esos se leen del contador de consultas y de la configuración, sin escribir nada).
+ * Presupuesto: una escritura por fallo, en la misma fila del día.
+ */
+export const FALLOS_TRAZO_PARA_AVISAR = 5;
+/**
+ * Y además al menos uno de cada cinco intentos del día tiene que haber fallado: unos pocos tiempos
+ * agotados sueltos en un día de mucho uso no son una caída, y si Google se recupera la proporción
+ * baja sola y la pieza vuelve a verde sin esperar al día siguiente.
+ */
+export const PARTE_FALLOS_TRAZO_PARA_AVISAR = 5;
+const NO_SON_FALLO = new Set(['', 'muy_lejos', 'tope_del_dia', 'sin_llave']);
+
+export function claveContadorFallosTrazo(fecha = new Date()): string {
+  return `rutas-mapa-fallos:${fecha.toISOString().slice(0, 10)}`;
+}
+
 export async function rutaParaElMapa(
+  env: Env,
+  db: D1Database,
+  desde: Punto,
+  hacia: Punto,
+  etapa: EtapaRuta,
+): Promise<RutaMapa> {
+  const r = await calcularRutaParaElMapa(env, db, desde, hacia, etapa);
+  if (!NO_SON_FALLO.has(r.motivo)) {
+    console.warn('rutas-mapa: el conductor quedó sin línea por las calles', r.motivo);
+    await db
+      .prepare(
+        `INSERT INTO contadores (clave, n) VALUES (?1, 1)
+         ON CONFLICT(clave) DO UPDATE SET n = n + 1`,
+      )
+      .bind(claveContadorFallosTrazo())
+      .run()
+      .catch((e: unknown) => console.error('rutas-mapa: no se pudo anotar el fallo', e));
+  }
+  return r;
+}
+
+/** Pieza `trazo` de la salud. Solo lee (dos filas por su clave). */
+export async function saludTrazo(
+  env: Env,
+  db: D1Database | undefined,
+): Promise<{
+  estado: 'ok' | 'estimada' | 'tope' | 'error';
+  consultasHoy: number;
+  fallosHoy: number;
+  tope: number;
+}> {
+  const leer = async (clave: string) =>
+    db
+      ? Number(
+          (
+            await db
+              .prepare('SELECT n FROM contadores WHERE clave = ?')
+              .bind(clave)
+              .first<{ n: number }>()
+          )?.n ?? 0,
+        )
+      : 0;
+  const consultasHoy = await leer(claveContadorRutasMapa());
+  const fallosHoy = await leer(claveContadorFallosTrazo());
+  const estado = !llaveRutas(env)
+    ? 'estimada'
+    : fallosHoy >= FALLOS_TRAZO_PARA_AVISAR &&
+        fallosHoy * PARTE_FALLOS_TRAZO_PARA_AVISAR >= consultasHoy
+      ? 'error'
+      : consultasHoy >= TOPE_RUTAS_MAPA_DIA
+        ? 'tope'
+        : 'ok';
+  return { estado, consultasHoy, fallosHoy, tope: TOPE_RUTAS_MAPA_DIA };
+}
+
+async function calcularRutaParaElMapa(
   env: Env,
   db: D1Database,
   desde: Punto,
