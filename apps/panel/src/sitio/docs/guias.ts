@@ -4874,11 +4874,6 @@ const es: SeccionDocs[] = [
             pie: 'Escribe tu pregunta y Camila te responde en la misma pantalla.',
           },
           {
-            src: '/docs/camila-web-adjuntar-es.webp',
-            alt: 'El chat de soporte de la web con «Adjunta tu captura de pantalla»: los botones «Subir desde archivos» y «Tomar foto», y el aviso de tapar contraseñas y tarjetas.',
-            pie: 'Toca «Adjuntar captura» y elige la imagen o toma la foto.',
-          },
-          {
             src: '/docs/camila-web-adjuntada-es.webp',
             alt: 'El chat de soporte de la web con la captura ya adjunta: una imagen pequeña con su equis, el texto «Captura lista. Se envía con tu mensaje.» y el mensaje escrito en la casilla, antes de enviar.',
             pie: 'La captura queda junto a tu mensaje y se envía cuando tocas Enviar.',
@@ -11895,11 +11890,6 @@ const en: SeccionDocs[] = [
             src: '/docs/camila-driver-chat-en.webp',
             alt: 'The “Talk to support” chat in Divoox Driver with a question about the balance and the answer from Camila Campos of the Support Team.',
             pie: 'Write your question and Camila answers on the same screen.',
-          },
-          {
-            src: '/docs/camila-web-adjuntar-en.webp',
-            alt: 'The support chat on the website showing “Attach your screenshot”: the “Upload from files” and “Take photo” buttons, and the notice to cover passwords and cards.',
-            pie: 'Tap “Attach screenshot” and choose the image or take the photo.',
           },
           {
             src: '/docs/camila-web-adjuntada-en.webp',
