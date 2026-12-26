@@ -1329,6 +1329,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-RIESGOS-19OCT](docs/candados/C-RIESGOS-19OCT.md) · C-RIESGOS-19OCT: revisión de riesgos del 19 oct 2026 (dinero, permisos, evidencias, GPS)
 - [C-ROBOT-IDENTIDAD](docs/candados/C-ROBOT-IDENTIDAD.md) · C-ROBOT-IDENTIDAD · El robot aprueba la identidad solo cuando todo está en verde (30 nov 2026, roadmap 0.5) — todos los países · servidor y panel
 - [C-ROBOT-MAPA-CON-MOSAICOS](docs/candados/C-ROBOT-MAPA-CON-MOSAICOS.md) · C-ROBOT-MAPA-CON-MOSAICOS · Ningún robot da por buena una pantalla con el mapa liso (18 nov 2026) — todos los países
+- [C-ROBOT-NO-PAUSA](docs/candados/C-ROBOT-NO-PAUSA.md) · C-ROBOT-NO-PAUSA · Lo que pide de nuevo el robot nunca pausa a un conductor (25 dic 2026, EMERGENCIA, Richard por Gerencia) — todos los países · servidor
 - [C-ROBOT-NOCTURNO](docs/candados/C-ROBOT-NOCTURNO.md) · C-ROBOT-NOCTURNO y C-ROBOT-PANEL · Los tres robots de la lista de aceptación corren cada noche en la Mac contra el sitio de pruebas (26 nov 2026, Gerencia con autorización de Richard, plan de mejoras puntos 2, 4 y 7b) — todos los países · solo herramientas, el producto no cambia
 - [C-ROBOTS-TELEFONO-PROPIO](docs/candados/C-ROBOTS-TELEFONO-PROPIO.md) · C-ROBOTS-TELEFONO-PROPIO (10 dic 2026) — todos los países
 - [C-ROLES-INTERNOS](docs/candados/C-ROLES-INTERNOS.md) · C-ROLES-INTERNOS (29 oct 2026) — todos los países
