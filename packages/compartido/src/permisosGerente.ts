@@ -151,8 +151,8 @@ export const PERMISOS_GERENTE: readonly PermisoGerente[] = [
       en: 'See phone and email of new sign-ups',
     },
     descripcion: {
-      es: 'En la lista de registros recientes, además del nombre y la fecha, ve el celular y el correo de cada persona.',
-      en: 'In the list of recent sign-ups, besides the name and the date, they see each person’s phone and email.',
+      es: 'En la lista de registros recientes, además del nombre y la fecha, ve el celular y el correo de cada persona. Si también ve los comercios de su ciudad, ve además el teléfono de cada comercio.',
+      en: 'In the list of recent sign-ups, besides the name and the date, they see each person’s phone and email. If they also see the businesses in their city, they see each business’s phone too.',
     },
     papeles: ['gerente', 'operaciones'],
     construido: true,

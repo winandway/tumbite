@@ -9,4 +9,5 @@
   - El permiso pasó a `construido: true` en `packages/compartido/src/permisosGerente.ts`; nace cerrado y se enciende por Gerente o por ciudad desde «Permisos de gerentes».
 - **Cómo se comprueba:** `npx vitest run apps/servidor/src/comerciosCiudad.test.ts apps/panel/src/agente/Comercios.test.tsx`. Comprobado en rojo: sin la puerta del permiso, «nace cerrado» falla.
 - **Qué NO tocar:** no quitar la puerta ni leer la ciudad de la petición; no mandar el teléfono sin el permiso de contacto; no mostrar cuentas de prueba, internas ni la zona de revisión de tiendas; no usar la ruta `/agent/businesses`, que ya es de la venta de saldo a comercios.
+- **Si pasan de 500:** la consulta trae primero los aprobados con menos productos y más antiguos, para que el corte nunca deje fuera a los que hay que ayudar.
 - **Pendiente:** la sección del manual público del Gerente (`apps/panel/src/sitio/docs/manualGerente.ts`) vive en el módulo congelado de la web y necesita la firma de Richard.

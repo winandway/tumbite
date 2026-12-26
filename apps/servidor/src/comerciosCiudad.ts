@@ -87,7 +87,7 @@ export async function leerComerciosCiudad(
           AND u.activo = 1
           AND NOT (COALESCE(u.es_prueba, 0) = 1 OR lower(u.correo) LIKE '%@windoce.com' OR lower(u.nombre) LIKE '%soporte%')
           AND r.zona_id != '${ZONA_REVISION_TIENDAS}'
-        ORDER BY r.creado_en DESC LIMIT ${LIMITE + 1}`,
+        ORDER BY (r.estado = 'aprobado') DESC, productos ASC, r.creado_en ASC LIMIT ${LIMITE + 1}`,
     )
     .bind(...zonas.map((z) => z.id))
     .all<{

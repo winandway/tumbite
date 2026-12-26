@@ -60,8 +60,11 @@ const T = {
     },
     ayudarTitulo: (n: number) =>
       n === 1 ? 'Un comercio aprobado no tiene carta' : `${n} comercios aprobados no tienen carta`,
-    ayudarTexto: (n: number) =>
-      `Ya pueden vender, pero no cargaron ningún producto y por eso los clientes no los ven. Visítalos y ayúdalos a subir sus primeros ${n} productos desde la app Divoox Merchant: uno por uno, con una foto de su carta o con una planilla.`,
+    ayudarTexto: (cuantos: number, n: number) =>
+      cuantos === 1
+        ? `Ya puede vender, pero no cargó ningún producto y por eso los clientes no lo ven. Visítalo y ayúdalo a subir sus primeros ${n} productos desde la app Divoox Merchant: uno por uno, con una foto de su carta o con una planilla.`
+        : `Ya pueden vender, pero no cargaron ningún producto y por eso los clientes no los ven. Visítalos y ayúdalos a subir sus primeros ${n} productos desde la app Divoox Merchant: uno por uno, con una foto de su carta o con una planilla.`,
+    registrado: (f: string) => `se registró el ${f}`,
     productos: (n: number) => (n === 1 ? '1 producto' : `${n} productos`),
     faltan: (tiene: number, meta: number) => `tiene ${tiene} de ${meta} para empezar`,
     aprobadoHace: (d: number) =>
@@ -90,8 +93,11 @@ const T = {
     },
     ayudarTitulo: (n: number) =>
       n === 1 ? 'One approved business has no menu' : `${n} approved businesses have no menu`,
-    ayudarTexto: (n: number) =>
-      `They can already sell, but they have not added any items, so customers cannot see them. Visit them and help them add their first ${n} items from the Divoox Merchant app: one by one, with a photo of their menu or with a spreadsheet.`,
+    ayudarTexto: (cuantos: number, n: number) =>
+      cuantos === 1
+        ? `It can already sell, but it has not added any items, so customers cannot see it. Visit the business and help it add its first ${n} items from the Divoox Merchant app: one by one, with a photo of its menu or with a spreadsheet.`
+        : `They can already sell, but they have not added any items, so customers cannot see them. Visit them and help them add their first ${n} items from the Divoox Merchant app: one by one, with a photo of their menu or with a spreadsheet.`,
+    registrado: (f: string) => `signed up on ${f}`,
     productos: (n: number) => (n === 1 ? '1 item' : `${n} items`),
     faltan: (tiene: number, meta: number) => `has ${tiene} of ${meta} to get started`,
     aprobadoHace: (d: number) =>
@@ -104,12 +110,24 @@ const T = {
 };
 export const TEXTOS_COMERCIOS = T;
 
+/** «1 dic»: el día de una fecha del servidor (UTC), en el idioma del panel. */
+function fechaCorta(fecha: string, idioma: Idioma): string {
+  const d = new Date(`${fecha.replace(' ', 'T')}Z`);
+  if (Number.isNaN(d.getTime())) return fecha.slice(0, 10);
+  return d.toLocaleDateString(idioma === 'en' ? 'en-US' : 'es', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
+}
+
 /** La línea de detalle de un comercio, en el orden en que el Gerente la necesita. */
 export function detalleComercio(c: ComercioCiudad, meta: number, idioma: Idioma): string {
   const t = enIdioma(T, idioma);
   const partes: string[] = [];
   if (c.paso === 'pocos') partes.push(t.faltan(c.productos, meta));
   else if (c.paso !== 'revision') partes.push(t.productos(c.productos));
+  else partes.push(t.registrado(fechaCorta(c.registrado, idioma)));
   if (c.dias != null && c.paso !== 'listo') partes.push(t.aprobadoHace(c.dias));
   if (c.recordatorios > 0 && (c.paso === 'sin_carta' || c.paso === 'pocos'))
     partes.push(t.recordatorios(c.recordatorios));
@@ -134,7 +152,7 @@ export function ComerciosGerente({ idioma }: { idioma: Idioma }) {
   }, []);
   if (error || !datos)
     return (
-      <section className="agente-flujo" data-testid="agente-comercios">
+      <section className="agente-flujo" data-testid="agente-comercios-ciudad">
         <h2>{t.titulo}</h2>
         {error ? (
           <p className="agente-aviso" role="alert">
@@ -152,13 +170,13 @@ export function ComerciosGerente({ idioma }: { idioma: Idioma }) {
   const visibles = datos.comercios.filter((c) => filtro === 'todos' || c.paso === filtro);
   const sinCarta = datos.totales.sin_carta;
   return (
-    <section className="agente-flujo registros" data-testid="agente-comercios">
+    <section className="agente-flujo registros" data-testid="agente-comercios-ciudad">
       <h2>{t.titulo}</h2>
       <p className="pista">{t.de(datos.zonas.map((z) => z.nombre).join(', '))}</p>
       {sinCarta > 0 ? (
         <div className="comercios-ayudar" data-testid="comercios-ayudar">
           <strong>{t.ayudarTitulo(sinCarta)}</strong>
-          <p>{t.ayudarTexto(datos.paraEmpezar)}</p>
+          <p>{t.ayudarTexto(sinCarta, datos.paraEmpezar)}</p>
         </div>
       ) : null}
       {datos.comercios.length === 0 ? (
@@ -195,8 +213,12 @@ export function ComerciosGerente({ idioma }: { idioma: Idioma }) {
                   <div>
                     <strong>{c.nombre}</strong>
                     <span>
-                      {datos.zonas.length > 1 && c.ciudad ? `${c.ciudad} · ` : ''}
-                      {detalleComercio(c, datos.paraEmpezar, idioma)}
+                      {[
+                        datos.zonas.length > 1 ? c.ciudad : '',
+                        detalleComercio(c, datos.paraEmpezar, idioma),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </span>
                     {datos.conContacto && c.telefono ? (
                       <a className="registros-contacto" href={`tel:${c.telefono}`}>

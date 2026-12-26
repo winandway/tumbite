@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PERMISO_COMERCIOS, PERMISO_REGISTROS_CONTACTO } from '@tumbite/compartido';
-import { type Mundo, mundo } from './pruebas/agentesMundo';
+import { PIN_PRUEBA, type Mundo, mundo } from './pruebas/agentesMundo';
 import { EL_VIGIA } from './pruebas/comidaVe';
 import { pasoDelComercio } from './comerciosCiudad';
 
@@ -124,6 +124,42 @@ describe('C-COMERCIOS-DEL-GERENTE', () => {
     expect(r.datos.conContacto).toBe(false);
     expect(filas.every((f) => !('telefono' in f))).toBe(true);
     expect(JSON.stringify(r.datos)).not.toContain('0414-555');
+  });
+
+  it('el gerente de operaciones, con su permiso, ve solo la ciudad base', async () => {
+    const { m, a } = await escenario();
+    await comercio(m, 'Perros De Ejemplo');
+    await comercio(m, 'De Otra Ciudad', { zona: VALENCIA });
+    const lista = await m.como(a.cookie, 'GET', 'operations');
+    const ag = await m.como(a.cookie, 'POST', 'operations', {
+      nombre: 'Operaciones De Ejemplo',
+      telefono: '0414-9990022',
+      zonaId: lista.datos.ciudades[0].id,
+      parteBp: 1_000,
+      pin: PIN_PRUEBA,
+    });
+    expect(ag.estado, JSON.stringify(ag.datos)).toBe(201);
+    const r = await m.e.m.llamar('POST', '/datos/agent/login/phone', { telefono: '0414-9990022' });
+    const v = await m.e.m.llamar(
+      'POST',
+      '/datos/agent/verify',
+      { codigo: r.datos.codigoPrueba },
+      undefined,
+      { cookie: m.galleta(r.res) },
+    );
+    expect(v.estado, JSON.stringify(v.datos)).toBe(200);
+    const op = m.galleta(v.res);
+    expect((await m.como(op, 'GET', 'city-businesses')).estado).toBe(403);
+    const dado = await m.admin('PUT', 'permisos-gerentes', {
+      tipo: 'operaciones',
+      id: ag.datos.id,
+      permiso: PERMISO_COMERCIOS,
+      activo: true,
+    });
+    expect(dado.estado, JSON.stringify(dado.datos)).toBe(200);
+    const vista = await m.como(op, 'GET', 'city-businesses');
+    expect(vista.estado, JSON.stringify(vista.datos)).toBe(200);
+    expect((vista.datos.comercios as Fila[]).map((c) => c.nombre)).toEqual(['Perros De Ejemplo']);
   });
 
   it('el teléfono del comercio viaja solo con el permiso de ver el contacto', async () => {

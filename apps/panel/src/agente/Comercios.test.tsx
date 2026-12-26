@@ -70,6 +70,15 @@ describe('C-COMERCIOS-DEL-GERENTE · la pestaña «Comercios»', () => {
       'tiene 1 de 3 para empezar · aprobado hace 2 días',
     );
     expect(detalleComercio(DATOS.comercios[2]!, 3, 'es')).toBe('8 productos · abierto ahora');
+    // En revisión no hay productos ni días de aprobado: dice cuándo se registró, nunca queda vacía.
+    const nuevo = {
+      ...DATOS.comercios[0]!,
+      paso: 'revision' as const,
+      dias: null,
+      recordatorios: 0,
+    };
+    expect(detalleComercio(nuevo, 3, 'es')).toMatch(/^se registró el 1 dic/);
+    expect(detalleComercio(nuevo, 3, 'en')).toBe('signed up on Dec 1');
     expect(detalleComercio(DATOS.comercios[0]!, 3, 'en')).toBe(
       '0 items · approved 6 days ago · we sent 2 reminders',
     );
@@ -83,6 +92,8 @@ describe('C-COMERCIOS-DEL-GERENTE · la pestaña «Comercios»', () => {
       'Un comercio aprobado no tiene carta',
     );
     expect(screen.getByTestId('comercios-ayudar').textContent).toContain('primeros 3 productos');
+    // Con uno solo, el texto va en singular.
+    expect(screen.getByTestId('comercios-ayudar').textContent).toContain('Visítalo y ayúdalo');
     expect(screen.getByTestId('comercios-lista').querySelectorAll('li')).toHaveLength(3);
     expect(document.querySelector('a[href^="tel:"]')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Listo para vender (1)' }));
