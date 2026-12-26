@@ -7,7 +7,7 @@ import { type Variables, base } from '../sesion';
 import { ErrorDatos } from '../validar';
 import { minutosPausa } from '../pausa';
 import { aRestaurante, conCalificaciones, conHorarios } from './catalogo';
-import { ZONA_INICIAL, zonaPara } from './zonas';
+import { ZONA_INICIAL, zonaParaCuenta } from './zonas';
 import { admiteCiudadInicial } from '../cuentaPais';
 import { enTrozos } from '../trozos';
 import { esDeRevision } from '../revisionAislada';
@@ -50,7 +50,12 @@ buscar.get('/buscar', async (c) => {
   const db = base(c);
   const ingles = (c.req.header('x-idioma') ?? '').startsWith('en');
   const u = c.get('usuario');
-  let zona: { id: string; nombre: string } | null = await zonaPara(db, q.data.lat, q.data.lng);
+  let zona: { id: string; nombre: string } | null = await zonaParaCuenta(
+    db,
+    u?.id,
+    q.data.lat,
+    q.data.lng,
+  );
   if (!zona && q.data.lat == null && u) {
     const f = await db
       .prepare(

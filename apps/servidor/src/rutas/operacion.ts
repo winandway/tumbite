@@ -159,7 +159,7 @@ import {
 import { exigirSegundoFactor } from '../segundoFactor';
 import { Hono } from 'hono';
 import { LOTE_PAUSAS_ROBOT, LOTE_VENCIDOS, vencerPedidos } from '../pedidosReemplazo';
-import { cobertura } from '../territorio';
+import { coberturaParaCuenta } from '../territorio';
 import { z } from 'zod';
 import { zNombreOpcional } from '@tumbite/compartido';
 import { taparOfensivas } from '../filtroPalabras';
@@ -2207,7 +2207,8 @@ export async function conectarRepartidor(
       );
   }
   // Ciudad y área de cobertura donde está ahora (C-TERRITORIO): define qué franquicia lo ve.
-  const aqui = await cobertura(db, d.lat, d.lng);
+  // C-ZONA-REAL-Y-PRUEBAS: la cuenta de prueba se queda en la zona de pruebas que cubre el punto.
+  const aqui = await coberturaParaCuenta(db, u.id, d.lat, d.lng);
   await db
     .prepare(
       // C-REGRESO-PASAJERO: la ciudad base se llena sola la primera vez, en la misma escritura: la
@@ -2571,7 +2572,7 @@ async function recibirUbicacion(
     return { ok: true, salto: true };
   }
   if (hayQueReescribirPosicion(ficha, d, Date.now(), libre === true)) {
-    const aqui = await cobertura(db, d.lat, d.lng);
+    const aqui = await coberturaParaCuenta(db, u.id, d.lat, d.lng);
     const tramo = tramoRecorrido(ficha, d);
     const zona = aqui.estado === 'dentro' ? (aqui.zona?.id ?? null) : null;
     const area = aqui.area?.id ?? null;

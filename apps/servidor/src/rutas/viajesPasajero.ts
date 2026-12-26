@@ -130,7 +130,7 @@ import { revisarDesvio } from './seguridadViaje';
 import { enviarSms } from '../sms';
 import { encenderServicioEnZona, estadoServicioEnZona, exigirPuedeEncender } from './servicios';
 import { leerConfigPais, MONEDA_POR_PAIS, paisIncompleto } from '../internacional/paises';
-import { zonaPara } from './zonas';
+import { zonaParaCuenta } from './zonas';
 import { conPrecioNocheRuta, conPrecioZona, rutaPrecioPara } from '../precioZona';
 import { REUSO_RUTA_MINUTOS, REUSO_RUTA_RADIO_M, rutaParaCotizar } from '../rutaPorCalles';
 import { multiplicadorVigente } from '../viajesDinamica';
@@ -734,7 +734,8 @@ export async function cotizarParaCliente(
   /** C-CUPON-DIVOOX: la huella del aparato (sin ella no se calcula regalo: viajes fijos del reloj). */
   aparato: string | null = null,
 ) {
-  const zona = await zonaPara(db, d.origen.lat, d.origen.lng);
+  // C-ZONA-REAL-Y-PRUEBAS: una cuenta de prueba cotiza en la zona de pruebas que cubre el punto.
+  const zona = await zonaParaCuenta(db, clienteId, d.origen.lat, d.origen.lng);
   if (!zona) throw new ErrorDatos('Todavía no llegamos a esa dirección.', 'origen', 409);
   // C-VIAJE-EN-SU-ESTADO: el viaje vive en el estado donde empieza.
   await exigirOperacionEnSuEstado(env, zona.id);
@@ -2228,7 +2229,7 @@ viajesPasajero.post('/viajes/avisame', async (c) => {
   const u = exigir(c, 'cliente');
   const d = await leerCuerpo(c, esquemaAvisame);
   const db = base(c);
-  const zona = await zonaPara(db, d.origen.lat, d.origen.lng);
+  const zona = await zonaParaCuenta(db, u.id, d.origen.lat, d.origen.lng);
   if (!zona) throw new ErrorDatos('Todavía no llegamos a esa dirección.', 'origen', 409);
   const { guardarAvisame } = await import('../sinConductoresCerca');
   const r = await guardarAvisame(db, {
