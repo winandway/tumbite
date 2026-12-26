@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-26T08:24:12Z",
+  "actualizado": "2026-12-26T10:16:40Z",
   "version": "3e6bf90",
   "ahora": "Corrigiendo el inicio de viaje sin código tras la revisión; después, una sola versión nueva de Driver a la tienda. Divoox 0.1.108 espera la aprobación de Google.",
   "proximo": "Visto bueno del revisor al mapa del pasajero, entregarlo al tren y compilar Divoox para Android. Poner el mapa de Google en iPhone apenas esté la llave. Mapa en el enlace compartido del viaje y guía de Docs cuando salga el papel del módulo de la web. Leer los cortes de ubicación por marca de teléfono con la versión nueva.",
@@ -503,6 +503,30 @@
       "para": "Su retiro de 2 dólares quedó pendiente con la cédula mal escrita. Hay dos salidas y Gerencia te las lleva: que el equipo lo devuelva a su saldo para que lo pida de nuevo, o que la gerencia de Valencia le pague a la cédula correcta y lo marque pagado. Responde a Gerencia cuál prefieres.",
       "numero": 70,
       "destraba": "Que ese conductor cobre hoy, sin esperar la herramienta nueva."
+    },
+    {
+      "id": "aviso-codigos-gerentes",
+      "prioridad": "media",
+      "titulo": "Mandar a cada Gerente su código de soporte",
+      "para": "El mensaje para cada uno está listo, con su código ya puesto, en la carpeta de Entregas. Falta enviarlo por WhatsApp.",
+      "numero": 76,
+      "destraba": "Que cada Gerente conozca su código y abra sus casos solo."
+    },
+    {
+      "id": "fleet-partner-tres-por-ciento-propio",
+      "prioridad": "media",
+      "titulo": "Decidir si el Fleet Partner que maneja cobra el 3 % de sus propios viajes",
+      "para": "Hoy no lo cobra: paga el 15 % como cualquier conductor de su flota y su 3 % cuenta solo a los demás. Si quieres que lo cobre, dilo y se cambia.",
+      "numero": 77,
+      "destraba": "Dejar cerrada la regla de pago del dueño que maneja en su propia flota."
+    },
+    {
+      "id": "carro-novi-registro-y-seguro",
+      "prioridad": "alta",
+      "titulo": "Confirmar el registro ante el estado de Michigan y el seguro de pasajeros para abrir Carro en Novi",
+      "para": "El camino para abrir Carro en Estados Unidos ya está en el panel, cerrado. Lo que el estado publica para una empresa de viajes: registrarse antes de operar, seguro de un millón durante el viaje, antecedentes del conductor cada año, inspección del vehículo y viajes sin efectivo. La ficha con las fuentes está en Entregas.",
+      "numero": 78,
+      "destraba": "Abrir Carro en la zona real de Novi, con tarjeta."
     }
   ],
   "terceros": [
@@ -682,6 +706,46 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Carro en Estados Unidos listo para abrir, cerrado hasta tu confirmación, y casilla de idioma por ciudad",
+      "texto": "En main y publicándose (Estados Unidos; la casilla de idioma, todos los países). Carro entra por la misma compuerta de país y nace cerrada. Tiene su tarifa estudiada con el área de Detroit: tres dólares de salida, ochenta y cuatro centavos por kilómetro y mínimo de nueve. Una ciudad que se abre sola allá no hereda Carro de la vecina. En Zonas, cada ciudad tiene su casilla de idioma. Driver: las filas de Cuenta ya no saltan bajo el dedo."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Cupón de comida del Gerente, en vivo y cerrado hasta encender el permiso",
+      "texto": "En vivo (todos los países). El Gerente de Zona anota la compra de un combo con su captura de pago y el panel le genera los cupones, cada uno con su código y su tique para WhatsApp. La persona pide con el código y solo paga la carrera y el servicio. Nace cerrado: se enciende por Gerente o por ciudad. Falta el pedido real de punta a punta en el sitio de pruebas antes de usarlo con gente. También en vivo: el manual de Comercios y Camila que reporta el caso."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Tren dieciséis en vivo: crédito, regalo, casos de soporte, Fleet Partner y mapas",
+      "texto": "En vivo (todos los países). Los avisos del crédito, el regalo que entrega el robot, los casos de soporte de las gerencias, el primer toque del panel, Fleet Partner en su flota, el mapa del enlace compartido con su arreglo de privacidad, la actualización de Driver que no corta a un conductor conectado y la ayuda de recarga."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Cada carga de saldo deja su recibo, con «Abono» y «Fiado», en vivo",
+      "texto": "En vivo (todos los países), en «Saldo de conductores» del panel de operaciones. Cada carga deja un recibo con número, que se manda por WhatsApp, se abre en PDF o se comparte con un enlace sin datos privados. Los motivos son una lista fija, con «Abono» (saldo que Divoox entrega, sin deuda) y «Fiado» (saldo a crédito). La deuda del fiado se ve en rojo y cada pago exige su captura. Comprobado en vivo por lectura; todavía no se ha hecho ninguna carga real con el sistema nuevo. La guía con capturas está en la ayuda interna."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "El primer toque en el panel ya responde, en vivo",
+      "texto": "En vivo (todos los países). Antes, al entrar al panel o mientras sonaba la alarma, había que tocar dos veces un botón para que respondiera. La causa: la franja de la alarma desaparecía al apoyar el dedo y movía la página. Ahora el primer toque llega al botón, en el panel de operaciones y en el del comercio."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "El dueño de una flota ya puede manejar dentro de su propia flota, en vivo",
+      "texto": "En vivo (todos los países). El equipo lo agrega desde el panel, sin tocar su saldo. Paga el 15 % como los demás, con corte los jueves, y en su lista sale marcado con «Tú». El primer Fleet Partner ya quedó dentro de su flota con su saldo intacto."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "El crédito de los conductores ya no se apaga por avisos normales de un viaje, en vivo",
+      "texto": "En vivo (todos los países). Antes, cualquier aviso normal de un viaje apagaba el crédito del conductor por treinta días. Ahora solo lo apagan las señales graves. Al publicar, ciento cinco conductores recuperaron su crédito solos, sin tocar ningún saldo. Once siguen sin crédito por otro motivo: cuatro tienen un retiro pendiente, dos tienen un cargo en revisión del diecinueve de diciembre, y cinco nunca tuvieron saldo o están en una ciudad que no presta. El panel de operaciones y el del Gerente muestran quién tiene el crédito apagado y por qué, con su guía en la ayuda interna. Además, el regalo de arranque de un conductor nuevo ya lo entrega el robot de cada hora por el camino normal: el conductor de Valencia que estaba trabado recibió su dólar hoy; el de Bejuma y el de Caracas lo reciben en las próximas vueltas del robot. Seis conductores quedan fuera de la regla del regalo y no se les cargó nada. La guía pública del saldo de Driver ya explica cómo recargar con el Gerente de la zona; la tarjeta dentro de la app llega con la próxima versión de Driver en la tienda. Comprobado en producción por lectura. No comprobado todavía: la guía de la ayuda interna vista dentro del panel con la sesión del equipo."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Casos de soporte para gerencias, en vivo: cada pedido de un Gerente tiene su número y su correo",
+      "texto": "En vivo (todos los países; arranca en Venezuela): cada Gerente de Zona, Gerente de Operaciones y Fleet Partner tiene su código por ciudad, y cada cosa que pide es un caso con número. El caso se abre desde su panel («Mis casos»), escribiendo a soporte desde el correo de su cuenta, o desde una sesión de trabajo con una orden. En cada avance le llega un correo que le dice su código arriba, lo que entendimos, lo que hicimos, lo que falta y lo que le toca; si responde ese mismo correo, la respuesta cae en su caso y Camila le contesta el estado real. Lo técnico va en una nota interna que nunca sale. Un caso resuelto se cierra solo a las 72 horas. El equipo los ve en la pantalla «Casos» del panel de operaciones, con alarma a las 24 horas sin movimiento. Comprobado: la prueba de punta a punta pasó en la nube (abrir desde el panel y por correo, respuesta, Camila, cierre a las 72 horas); en producción la puerta abre y los tres primeros casos reales quedaron cargados con su correo enviado. No comprobado todavía: la respuesta de un Gerente real por correo."
+    },
     {
       "fecha": "2026-12-26",
       "titulo": "Una versión nueva de Driver ya no deja a nadie sin viajes, y Divoox con el mapa nuevo está en revisión de Google",
@@ -2378,5 +2442,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 76
+  "siguienteProgreso": 79
 }
