@@ -14,6 +14,7 @@ import {
   TEXTOS_TIPO_COMERCIO_CERRADO,
   TIPOS_ALTA,
   useBorrador,
+  puntosActivacion,
   textoActivacion,
 } from '@tumbite/compartido';
 import { CampoDireccion } from '../sitio/CampoDireccion';
@@ -306,7 +307,7 @@ export function MiRestaurante({ usuario, idioma }: { usuario: Usuario; idioma: I
           <h2>{t.activacion}</h2>
           <p className="suave">{rest.activacion.lista ? t.activacionLista : t.activacionAyuda}</p>
           <ul>
-            {rest.activacion.items.map((i) => (
+            {puntosActivacion(rest.activacion).map((i) => (
               <li key={i.clave} className={i.listo ? 'activacion-ok' : 'activacion-falta'}>
                 <span aria-hidden="true">{i.listo ? '✓' : '○'}</span>{' '}
                 {textoActivacion(i.clave, idioma, i.obligatorio)}

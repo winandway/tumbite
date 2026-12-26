@@ -86,7 +86,7 @@ describe('C-COMERCIO-LISTA-UNICA: lo que falta lleva a su paso', () => {
     expect(a).toMatch(
       /\{sinCobro \? \(\s*<View[^>]*>\s*<CuentaCobroRestaurante alGuardar=\{recargar\}/,
     );
-    expect(a).toMatch(/\) : r\?\.faltan\.length \? \(/);
+    expect(a).toMatch(/\) : quedan\.length \? \(/);
     expect(a).toContain('testID="asistente-no-activo"');
   });
 });

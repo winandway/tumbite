@@ -20,6 +20,8 @@ import {
   distanciaKm,
   abiertoPorHorario,
   listaActivacion,
+  pendientesActivacion,
+  textoActivacion,
   esquemaGrupos,
   esquemaHorarios,
   type Turno,
@@ -60,6 +62,7 @@ import { enTrozos } from '../trozos';
 import { topesDeZona } from '../internacional/tarifas';
 import { cuentaRestauranteVigente, usaPagoRestaurante } from '../internacional/pagoComida';
 import { paisDeZona } from '../internacional/paises';
+import { idiomaDeLaPeticion } from '../mensajesEn';
 import { propinasDePais, tarifasDeZona } from '../internacional/tarifas';
 import { tasaVigente } from './tasasReferencia';
 import { leerConfigDinero } from './dinero';
@@ -1016,14 +1019,25 @@ catalogo.post('/mi-restaurante/encender', async (c) => {
     )
     .bind(rid)
     .first<{ resultado: string; faltan_json: string | null; dudas_json: string | null }>();
-  // Lo que pide el revisor y lo que pide la lista de activación, en una sola lista y sin repetir.
+  const delRevisor = JSON.parse(String(rev?.faltan_json ?? '[]')) as string[];
+  const sinHacer = pendientesActivacion(activacion).map((i) => i.clave);
+  // C-COMERCIO-LISTA-UNICA: lo que frena, una sola vez. La portada y el punto del mapa salen con la
+  // clave del revisor. De un comercio ya aprobado no se arrastra la fila vieja del revisor, que no
+  // se actualiza después de aprobar.
+  const pendientes = [
+    ...new Set([
+      ...(f.estado === 'aprobado' ? [] : delRevisor),
+      ...sinHacer.map((k) => (k === 'portada' ? 'foto' : k === 'direccion' ? 'punto' : k)),
+    ]),
+  ];
+  // `faltan` es lo que leen las apps Merchant ya instaladas: las claves de siempre. No conocen
+  // «cobro», así que les va la frase entera en su idioma (la muestran tal cual).
+  const idioma = idiomaDeLaPeticion((n) => c.req.header(n));
   const faltan = [
     ...new Set([
-      ...(JSON.parse(String(rev?.faltan_json ?? '[]')) as string[]),
-      // La portada y el punto del mapa ya los nombra el revisor con su clave: no se repiten.
-      ...activacion.items
-        .filter((i) => i.obligatorio && !i.listo)
-        .map((i) => (i.clave === 'portada' ? 'foto' : i.clave === 'direccion' ? 'punto' : i.clave)),
+      ...delRevisor,
+      ...sinHacer.filter((k) => k !== 'portada' && k !== 'cobro'),
+      ...(sinHacer.includes('cobro') ? [textoActivacion('cobro', idioma)] : []),
     ]),
   ];
   const enRevision =
@@ -1031,7 +1045,7 @@ catalogo.post('/mi-restaurante/encender', async (c) => {
   const encendido = f.estado === 'aprobado' && activacion.lista;
   if (encendido)
     await db.prepare('UPDATE restaurantes SET abierto = 1 WHERE id = ?').bind(rid).run();
-  return c.json({ encendido, estado: f.estado, enRevision, faltan, activacion });
+  return c.json({ encendido, estado: f.estado, enRevision, faltan, pendientes, activacion });
 });
 
 catalogo.patch('/mi-restaurante/abierto', async (c) => {

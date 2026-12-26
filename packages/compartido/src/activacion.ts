@@ -14,7 +14,12 @@ import type { Idioma } from './idiomas';
 export type ClaveActivacion =
   'telefono' | 'direccion' | 'horario' | 'platos' | 'portada' | 'fotos' | 'cobro';
 export type ItemActivacion = { clave: ClaveActivacion; listo: boolean; obligatorio: boolean };
-export type Activacion = { items: ItemActivacion[]; lista: boolean };
+/**
+ * `puntos` es la lista entera y la única que se muestra. `items` es la forma que conocen las apps
+ * Merchant ya instaladas (sin la portada, que ellas agregan por su cuenta): se sigue mandando para
+ * que no muestren una palabra cruda ni un punto repetido hasta que actualicen.
+ */
+export type Activacion = { items: ItemActivacion[]; puntos?: ItemActivacion[]; lista: boolean };
 
 /** Platos con foto que se recomiendan antes de abrir. */
 export const MINIMO_PLATOS_CON_FOTO = 5;
@@ -37,7 +42,7 @@ export function listaActivacion(d: {
   /** En este país el cliente le paga directo al comercio: sin cuenta no puede recibir pedidos. */
   cobroExigido: boolean;
 }): Activacion {
-  const items: ItemActivacion[] = [
+  const puntos: ItemActivacion[] = [
     { clave: 'telefono', listo: d.telefono.trim().length >= 7, obligatorio: true },
     { clave: 'direccion', listo: d.lat != null && d.lng != null, obligatorio: true },
     { clave: 'horario', listo: d.turnos > 0, obligatorio: true },
@@ -46,7 +51,10 @@ export function listaActivacion(d: {
     { clave: 'cobro', listo: d.cobroConectado, obligatorio: d.cobroExigido },
     { clave: 'fotos', listo: d.platosConFoto >= MINIMO_PLATOS_CON_FOTO, obligatorio: false },
   ];
-  return { items, lista: items.every((i) => i.listo || !i.obligatorio) };
+  // La forma de siempre, en su orden de siempre, para las apps ya instaladas.
+  const de = (c: ClaveActivacion) => puntos.find((x) => x.clave === c)!;
+  const items = (['telefono', 'direccion', 'horario', 'platos', 'fotos', 'cobro'] as const).map(de);
+  return { items, puntos, lista: puntos.every((i) => i.listo || !i.obligatorio) };
 }
 
 const TEXTOS_ES = new Map<ClaveActivacion, string>([
@@ -82,4 +90,8 @@ export const textoActivacion = (clave: ClaveActivacion, idioma: Idioma, obligato
 
 /** Lo que todavía frena el encendido: los puntos obligatorios sin hacer, en el orden de la lista. */
 export const pendientesActivacion = (a: Activacion | null | undefined): ItemActivacion[] =>
-  (a?.items ?? []).filter((i) => i.obligatorio && !i.listo);
+  puntosActivacion(a).filter((i) => i.obligatorio && !i.listo);
+
+/** La lista entera para mostrar (un servidor anterior solo manda `items`). */
+export const puntosActivacion = (a: Activacion | null | undefined): ItemActivacion[] =>
+  a?.puntos ?? a?.items ?? [];

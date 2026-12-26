@@ -84,7 +84,9 @@ describe('C-ASISTENTE-COMERCIO: del alta a «Encender» desde el celular', () =>
     expect(r.datos.faltan).toEqual(expect.arrayContaining(['foto', 'horario', 'platos']));
     // C-COMERCIO-LISTA-UNICA: cada cosa sale una sola vez (la portada no va también como «portada»).
     expect(r.datos.faltan).not.toContain('portada');
-    expect(new Set(r.datos.faltan).size).toBe(r.datos.faltan.length);
+    expect(r.datos.pendientes).toEqual(expect.arrayContaining(['foto', 'horario', 'platos']));
+    expect(r.datos.pendientes).not.toContain('portada');
+    expect(new Set(r.datos.pendientes).size).toBe(r.datos.pendientes.length);
   });
 
   for (const [tipo, activa] of [
@@ -165,11 +167,11 @@ describe('C-ASISTENTE-COMERCIO: del alta a «Encender» desde el celular', () =>
     const a = (await x.m.llamar('GET', '/datos/mi-restaurante', undefined, x.dueno.token)).datos
       .restaurante.activacion as {
       lista: boolean;
-      items: { clave: string; listo: boolean; obligatorio: boolean }[];
+      puntos: { clave: string; listo: boolean; obligatorio: boolean }[];
     };
     return {
       lista: a.lista,
-      faltan: a.items.filter((i) => i.obligatorio && !i.listo).map((i) => i.clave),
+      faltan: a.puntos.filter((i) => i.obligatorio && !i.listo).map((i) => i.clave),
     };
   };
 
@@ -188,7 +190,12 @@ describe('C-ASISTENTE-COMERCIO: del alta a «Encender» desde el celular', () =>
     expect(await pendientes(x)).toEqual({ lista: false, faltan: ['cobro'] });
     const r = await m.llamar('POST', '/datos/mi-restaurante/encender', {}, dueno.token);
     expect(r.datos.encendido).toBe(false);
-    expect(r.datos.faltan).toEqual(['cobro']);
+    expect(r.datos.pendientes).toEqual(['cobro']);
+    // Una app Merchant ya instalada no conoce la clave «cobro»: recibe la frase, nunca la palabra cruda.
+    expect(r.datos.faltan).toHaveLength(1);
+    expect(r.datos.faltan[0]).toMatch(
+      /^(Cuenta donde recibes tu dinero|Account where you get paid)$/,
+    );
     const f = await m.DB.prepare('SELECT abierto FROM restaurantes WHERE id = ?')
       .bind(rid)
       .first<{ abierto: number }>();
@@ -205,7 +212,7 @@ describe('C-ASISTENTE-COMERCIO: del alta a «Encender» desde el celular', () =>
     await conCuentaDeCobro(x);
     expect(await pendientes(x)).toEqual({ lista: true, faltan: [] });
     const otra = await m.llamar('POST', '/datos/mi-restaurante/encender', {}, dueno.token);
-    expect(otra.datos).toMatchObject({ encendido: true, faltan: [] });
+    expect(otra.datos).toMatchObject({ encendido: true, faltan: [], pendientes: [] });
   });
 
   it('C-COMERCIO-LISTA-UNICA: sin pago directo al comercio, la cuenta de cobro no bloquea', async () => {

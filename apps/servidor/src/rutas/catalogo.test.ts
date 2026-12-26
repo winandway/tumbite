@@ -195,6 +195,13 @@ describe('lista de activación del restaurante (C-ACTIVACION)', () => {
     expect(faltan(mio.datos.restaurante.activacion)).toEqual([
       'horario',
       'platos',
+      'fotos',
+      'cobro',
+    ]);
+    // C-COMERCIO-LISTA-UNICA: la lista entera va en «puntos» (ya aprobado, la portada no frena).
+    expect(faltan({ items: mio.datos.restaurante.activacion.puntos })).toEqual([
+      'horario',
+      'platos',
       'portada',
       'cobro',
       'fotos',
@@ -212,7 +219,7 @@ describe('lista de activación del restaurante (C-ACTIVACION)', () => {
     expect((await m.abrir(dueno.token)).estado).toBe(200);
     mio = await m.llamar('GET', '/datos/mi-restaurante', undefined, dueno.token);
     expect(mio.datos.restaurante.activacion.lista).toBe(true);
-    expect(faltan(mio.datos.restaurante.activacion)).toEqual(['portada', 'cobro', 'fotos']);
+    expect(faltan(mio.datos.restaurante.activacion)).toEqual(['fotos', 'cobro']);
   });
 });
 

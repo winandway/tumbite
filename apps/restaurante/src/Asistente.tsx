@@ -10,6 +10,7 @@ import {
   datosPais,
   enIdioma,
   formatearMonto,
+  puntosActivacion,
   textoActivacion,
 } from '@tumbite/compartido';
 import {
@@ -186,7 +187,13 @@ function guardarNegocio(api: Api, rest: RestConActivacion, cambios: Record<strin
     ...cambios,
   });
 }
-type Resultado = { encendido: boolean; enRevision: boolean; faltan: string[] };
+/** `pendientes` es la lista de este servidor; `faltan`, la de uno anterior (mismas claves). */
+type Resultado = {
+  encendido: boolean;
+  enRevision: boolean;
+  faltan: string[];
+  pendientes?: string[];
+};
 
 export function Asistente({
   cerrar,
@@ -579,8 +586,9 @@ function PasoHorario({ listo }: { listo: () => void }) {
 }
 
 /**
- * C-COMERCIO-LISTA-UNICA: una cosa que falta. Si tiene su paso, se toca y lleva allí; lo que se
- * resuelve en esta misma pantalla (teléfono, cuenta de cobro) solo se nombra: su casilla está abajo.
+ * C-COMERCIO-LISTA-UNICA: una cosa que falta. Si tiene su paso, se toca y lleva allí. El teléfono y
+ * la cuenta de cobro se resuelven en esta misma pantalla (su casilla está abajo). La dirección, el
+ * nombre y la identidad todavía no tienen casilla en el asistente: solo se nombran.
  */
 function FilaFalta({
   clave,
@@ -642,15 +650,17 @@ function PasoEncender({
   const [telefono, setTelefono] = useState('');
   const nombres = new Map(Object.entries(t.faltan));
   // La lista de activación ya trae la portada y, donde se exige, la cuenta de cobro: una sola lista.
-  const items = (rest.activacion?.items.filter((i) => i.obligatorio) ?? []).map((i) => ({
-    clave: i.clave as string,
-    texto: nombres.get(i.clave) ?? textoActivacion(i.clave, idioma),
-    listo: i.listo,
-  }));
-  const sinCobro = rest.activacion?.items.some(
-    (i) => i.clave === 'cobro' && i.obligatorio && !i.listo,
-  );
-  const sinTelefono = rest.activacion?.items.some((i) => i.clave === 'telefono' && !i.listo);
+  const puntos = puntosActivacion(rest.activacion);
+  const items = puntos
+    .filter((i) => i.obligatorio)
+    .map((i) => ({
+      clave: i.clave as string,
+      texto: nombres.get(i.clave) ?? textoActivacion(i.clave, idioma),
+      listo: i.listo,
+    }));
+  const sinCobro = puntos.some((i) => i.clave === 'cobro' && i.obligatorio && !i.listo);
+  const quedan = r ? (r.pendientes ?? r.faltan) : [];
+  const sinTelefono = puntos.some((i) => i.clave === 'telefono' && !i.listo);
   async function guardarTelefono() {
     setError('');
     try {
@@ -711,15 +721,17 @@ function PasoEncender({
         <Tarjeta style={{ backgroundColor: '#E8F5EC', marginTop: 12 }}>
           <Text style={{ color: C.exito, fontWeight: '800' }}>{t.encendido}</Text>
         </Tarjeta>
-      ) : r?.enRevision && !r.faltan.length ? (
+      ) : r?.enRevision && !quedan.length ? (
         <Tarjeta style={{ marginTop: 12 }}>
           <Text style={{ fontWeight: '700', color: C.secundario }}>{t.enRevision}</Text>
         </Tarjeta>
-      ) : r?.faltan.length ? (
+      ) : quedan.length ? (
         <Tarjeta style={{ marginTop: 12 }}>
-          <Text style={{ fontWeight: '800', color: C.secundario }}>{t.falta}</Text>
-          <Text style={{ color: '#666B73', fontSize: 13, marginBottom: 8 }}>{t.tocar}</Text>
-          {r.faltan.map((f) => (
+          <Text style={{ fontWeight: '800', color: C.secundario, marginBottom: 8 }}>{t.falta}</Text>
+          {quedan.some((f) => pasoDeFalta(f) !== 'encender') ? (
+            <Text style={{ color: '#666B73', fontSize: 13, marginBottom: 8 }}>{t.tocar}</Text>
+          ) : null}
+          {quedan.map((f) => (
             <FilaFalta key={f} clave={f} texto={nombres.get(f) ?? f} listo={false} irA={irA} />
           ))}
         </Tarjeta>
@@ -733,7 +745,7 @@ function PasoEncender({
         </Tarjeta>
       ) : null}
       <View style={{ marginTop: 16 }}>
-        {r?.encendido || (r?.enRevision && !r.faltan.length) ? (
+        {r?.encendido || (r?.enRevision && !quedan.length) ? (
           <BotonGrande texto={t.irInicio} alTocar={cerrar} />
         ) : (
           <BotonGrande
