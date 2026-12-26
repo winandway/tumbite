@@ -4,8 +4,8 @@ import type { CapturaAyuda, GuiaAyuda, IdiomaAyuda } from './guias';
  * C-CORREGIR-NOMBRE (26 dic 2026, Richard por Gerencia) — todos los países. «Corregir nombre» en la ficha
  * de verificación. Ayuda INTERNA (nunca va a Docs públicos: es una herramienta del equipo).
  *
- * Capturas en la carpeta privada (~/Divoox-privado/ayuda-interna/capturas), tomadas con
- * `scripts/docs/capturas-corregir-nombre.mjs`, con datos de ejemplo.
+ * Capturas en la carpeta privada (~/Divoox-privado/ayuda-interna/capturas), tomadas en el
+ * sitio de pruebas con `scripts/docs/capturas-corregir-nombre.mjs`, con datos de ejemplo.
  */
 const cap = (nombre: string, idioma: IdiomaAyuda, alt: string, pie: string): CapturaAyuda => ({
   archivo: `corregir-nombre-${nombre}-${idioma}.webp`,
@@ -39,7 +39,7 @@ export const corregirNombreAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       cap(
         'formulario',
         'es',
-        'El formulario Corregir nombre abierto: la casilla Nombre y apellido con el nombre corregido, la línea con lo que se leyó en su documento y el motivo escrito.',
+        'El formulario Corregir nombre abierto: la casilla Nombre y apellido con el nombre corregido y el motivo escrito.',
         'Escribe el nombre como está en el documento y el motivo.',
       ),
       cap(
@@ -51,8 +51,8 @@ export const corregirNombreAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       cap(
         'listo',
         'es',
-        'La ficha después del cambio: el nombre corregido en la cabecera y el aviso «Listo. Ahora se llama… El nombre ya cuadra con su documento».',
-        'El nombre nuevo se ve al momento y la ficha dice si ya cuadra.',
+        'La ficha después del cambio: el nombre corregido en la cabecera y el aviso «Listo. Ahora se llama…».',
+        'El nombre nuevo se ve al momento, con su aviso.',
       ),
     ],
     preguntas: [
@@ -96,7 +96,7 @@ export const corregirNombreAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       cap(
         'formulario',
         'en',
-        'The Fix name form open: the First and last name field with the corrected name, the line showing what was read on their document, and the reason filled in.',
+        'The Fix name form open: the First and last name field with the corrected name and the reason filled in.',
         'Write the name as it appears on the document, and the reason.',
       ),
       cap(
@@ -108,8 +108,8 @@ export const corregirNombreAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       cap(
         'listo',
         'en',
-        'The file after the change: the corrected name in the header and the notice “Done. Their name is now… The name now matches their document.”',
-        'The new name shows right away and the file says whether it matches.',
+        'The file after the change: the corrected name in the header and the notice “Done. Their name is now….”',
+        'The new name shows right away, with its notice.',
       ),
     ],
     preguntas: [
