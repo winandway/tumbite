@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
-import { ErrorApi, VERSION_AVISO_IA } from '@tumbite/compartido';
+import { ErrorApi, versionAvisoIa } from '@tumbite/compartido';
 import { Boton, C, Modal, Text, e, useSesion } from '@tumbite/movil';
 import { AvisoIa } from '../papeles/AvisoIa';
 import { DetalleAvisoIa } from '../papeles/DetalleAvisoIa';
+import { loSabido, recordarLoSabido } from '../papeles/avisoFotoProveedor';
 import { plataformaAviso } from '../papeles/textosAvisoIa';
 
 const T = {
@@ -36,8 +37,9 @@ const T = {
 
 /**
  * C-AVISO-IA-UNICO (21 nov 2026) — todos los países. En el perfil: el mismo permiso del aviso de IA
- * (fotos de verificación y chat de ayuda) se puede retirar o volver a dar cuando se quiera, en
- * cualquier plataforma (Apple 5.1.1(ii)). Retirarlo corta el envío al momento (lo hace cumplir el
+ * se puede retirar o volver a dar cuando se quiera, en cualquier plataforma (Apple 5.1.1(ii)). En el
+ * iPhone vale para las fotos de verificación y el chat de ayuda; en Android, solo para las fotos
+ * (C-CAMILA-ANDROID-SIN-PERMISO: el chat ahí no pide permiso). Retirarlo corta el envío al momento (lo hace cumplir el
  * servidor); darlo lo reanuda y lo pendiente pasa por la revisión automática.
  */
 export function AjusteIaChat() {
@@ -60,6 +62,11 @@ export function AjusteIaChat() {
     };
   }, [api]);
   if (permiso === undefined) return null;
+  /** C-LINEA-FOTO-PROVEEDOR: la línea de las fotos sale o se quita en ese momento. */
+  const cambio = (acepto: boolean) => {
+    setPermiso(acepto);
+    recordarLoSabido({ ...loSabido(), permisoIa: acepto });
+  };
   const cambiar = async (acepto: boolean) => {
     setOcupado(true);
     setError('');
@@ -68,9 +75,9 @@ export function AjusteIaChat() {
         acepto,
         plataforma: plataformaAviso(Platform.OS),
         desde: 'perfil',
-        aviso: VERSION_AVISO_IA,
+        aviso: versionAvisoIa(plataformaAviso(Platform.OS)),
       });
-      setPermiso(r.permisoIa);
+      cambio(r.permisoIa);
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : t.error);
     } finally {
@@ -117,7 +124,7 @@ export function AjusteIaChat() {
           idioma={idioma}
           desde="perfil"
           alListo={(acepto) => {
-            setPermiso(acepto);
+            cambio(acepto);
             setAviso(false);
           }}
         />

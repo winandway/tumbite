@@ -32,6 +32,7 @@ type Tandas = {
   tandasPasadas: (tandas: string[][], peso: Peso) => { tanda: number; segundos: number }[];
   reparto: () => string[][];
   argumentos: (unidades: string[]) => string[];
+  pruebasRepetidas: (fuente: string, repartida: string) => string[];
 };
 type ConTiempo = {
   UMBRAL: number;
@@ -87,6 +88,24 @@ describe('C-RECORRIDO-TANDAS', () => {
     ]);
   });
 
+  it('una prueba nueva en recorrido.spec.ts no puede correr en las dos mitades', async () => {
+    const t = await tandas();
+    const fuente = readFileSync(raiz('e2e/recorrido/recorrido.spec.ts'), 'utf8');
+    const repartida = 'recorrido completo de un pedido (${idioma})';
+    expect(
+      t.pruebasRepetidas(fuente, repartida),
+      'recorrido.spec.ts se parte por idioma: pon la prueba nueva en su propio archivo .spec.ts',
+    ).toEqual([]);
+    // El control la ve: sin sufijo de idioma, con sufijo, saltada, o la misma repetida.
+    const con = (linea: string) => t.pruebasRepetidas(`${fuente}\n${linea}`, repartida);
+    expect(con("test('algo nuevo', async () => {});")).toEqual(['algo nuevo']);
+    expect(con("test('algo nuevo (es)', async () => {});")).toEqual(['algo nuevo (es)']);
+    expect(con("test.skip(\n  'algo saltado', async () => {});")).toEqual(['algo saltado']);
+    expect(con(`test(\`${repartida}\`, async () => {});`)).toEqual([repartida]);
+    // Lo que no es una prueba aparte no cuenta.
+    expect(con("await test.step('un paso', async () => {}); test.setTimeout(5);")).toEqual([]);
+  });
+
   it('una prueba no deja una ciudad real en un punto falso para las que comparten su tanda', () => {
     // 26 dic 2026: panelCelular sembraba Novi en (10, -70) y el regalo en inglés, al caer en su misma
     // tanda, recibía «Todavía no llegamos a esa dirección» (verify 51975918948).
@@ -98,7 +117,7 @@ describe('C-RECORRIDO-TANDAS', () => {
 
   it('ninguna tanda pasa del margen con los tiempos medidos en la nube', async () => {
     const t = await tandas();
-    expect(t.MARGEN_SEGUNDOS).toBeLessThanOrEqual(750);
+    expect(t.MARGEN_SEGUNDOS).toBeLessThanOrEqual(600);
     expect(t.TIEMPOS.corridas.length).toBeGreaterThan(0);
     const sinMedir = t.sinMedir(t.unidadesDe(t.archivosDeRecorrido()));
     expect(

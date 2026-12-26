@@ -18,6 +18,7 @@ import {
 } from '@tumbite/movil';
 import { AvisoIa } from './AvisoIa';
 import { AsiTeVeranTusPasajeros } from './AsiTeVeranTusPasajeros';
+import { LineaFotoProveedor, useLineaFoto } from './LineaFotoProveedor';
 import { hayQueMostrarAvisoIa } from './textosAvisoIa';
 import { CamaraConMarco } from './CamaraConMarco';
 import { sistemaWeb, tomarConCamaraNativa, usaCamaraNativaWeb } from './camaraNativaWeb';
@@ -244,6 +245,8 @@ export function AsistentePapeles({
     void api.hito('asistente_abierto');
   }, [api]);
 
+  // C-LINEA-FOTO-PROVEEDOR: el pie le hace lugar a la línea solo cuando va.
+  const conLinea = useLineaFoto(pantalla.tipo === 'paso' ? pantalla.paso : '');
   const orden = pasosEnOrden(v);
   const irA = (p: Pantalla) => {
     setNueva(null);
@@ -780,6 +783,7 @@ export function AsistentePapeles({
           cargando={ocupado}
           testID="papeles-usar"
         />
+        <LineaFotoProveedor foto={paso} />
         <Boton
           texto={t.repetir}
           icono="camera-outline"
@@ -985,7 +989,12 @@ export function AsistentePapeles({
           </Text>
         ) : null}
       </ScrollView>
-      <PieFijo error={textoError} principal={principal} secundario={enlaces} />
+      <PieFijo
+        error={textoError}
+        principal={principal}
+        secundario={enlaces}
+        desliza={conLinea && momento === 'vista_previa'}
+      />
       <AsiTeVeranTusPasajeros
         visible={ejemplo}
         alCerrar={() => setEjemplo(false)}
@@ -1024,11 +1033,30 @@ function PieFijo({
   error,
   principal,
   secundario,
+  desliza,
 }: {
   error: ReactNode;
   principal: ReactNode;
   secundario: ReactNode;
+  /** C-LINEA-FOTO-PROVEEDOR: con la línea y la letra grande el pie crece; ocupa a lo sumo 3/4 y se desliza. */
+  desliza?: boolean;
 }) {
+  if (desliza)
+    return (
+      <View
+        testID="papeles-pie"
+        style={{ maxHeight: '75%', borderTopWidth: 1, borderTopColor: COLOR.borde }}
+      >
+        <ScrollView
+          style={{ flexGrow: 0, backgroundColor: '#FFFFFF' }}
+          contentContainerStyle={{ paddingHorizontal: 22, paddingVertical: 10, gap: 8 }}
+        >
+          {error}
+          {principal}
+          {secundario}
+        </ScrollView>
+      </View>
+    );
   return (
     <View
       testID="papeles-pie"

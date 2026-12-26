@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { limpiarRecarga } from '../grandes/recargaLocal';
-import { Image, View } from 'react-native';
+import { Image, Platform, View } from 'react-native';
 import {
   Acceso,
   C,
@@ -11,8 +11,9 @@ import {
   useSesion,
   Text,
 } from '@tumbite/movil';
-import { VERSION_AVISO_IA, rutasArranqueDriver } from '@tumbite/compartido';
+import { rutasArranqueDriver, versionAvisoIa } from '@tumbite/compartido';
 import { Inicio } from '../Inicio';
+import { plataformaAviso } from '../papeles/textosAvisoIa';
 import { IMG } from '../piezas/recursos';
 
 /** El azul petróleo de la pantalla de arranque (app.json, expo-splash-screen). */
@@ -65,7 +66,11 @@ export default function Entrada() {
     // C-BASE-CARGA: todo lo que Inicio pide al abrir llega en una sola petición, en lotes.
     <PuertaTelefono
       key={usuario.id}
-      precargar={() => api.precargar(rutasArranqueDriver({ avisoIa: VERSION_AVISO_IA }))}
+      precargar={() =>
+        api.precargar(
+          rutasArranqueDriver({ avisoIa: versionAvisoIa(plataformaAviso(Platform.OS)) }),
+        )
+      }
     >
       <Inicio />
       {/* C-REGISTRO-TODO-EL-PAIS: la cuenta vieja sin ciudad la elige una vez, sin perder nada. */}

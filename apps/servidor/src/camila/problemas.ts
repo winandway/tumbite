@@ -12,6 +12,7 @@ import {
   canalesParaElModelo,
   fichaDeUsuario,
   leerAjustes,
+  permitidoSql,
   personaPorId,
   REPITEN_OTRO_CANAL,
 } from './memoria';
@@ -596,9 +597,9 @@ async function casosCerrados(db: D1Database, desde: Cursor, max: number): Promis
               `SELECT m.canal, CASE WHEN m.autor = 'equipo' AND NOT ${HUMANA} THEN 'camila' ELSE m.autor END autor,
                       substr(m.texto, 1, 700) texto
                  FROM camila_mensajes m
-                WHERE m.persona_id = ? AND m.creado_en >= datetime(?, '-2 hours')
-                  AND m.creado_en <= datetime(?, '+1 hour')
-                  AND m.canal IN (SELECT value FROM json_each(?))
+                WHERE m.persona_id = ?1 AND m.creado_en >= datetime(?2, '-2 hours')
+                  AND m.creado_en <= datetime(?3, '+1 hour')
+                  AND ${permitidoSql('m', '(SELECT value FROM json_each(?4))')}
                   AND COALESCE(m.herramienta, '') NOT IN ('sin_respuesta', ${REPITEN_OTRO_CANAL})
                 ORDER BY m.creado_en DESC, m.rowid DESC LIMIT 40`,
             )

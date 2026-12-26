@@ -316,8 +316,8 @@ describe('C-CHAT-WEB-SIN-MURO: el chat de la web deja escribir de una vez', () =
   };
 
   it.each([
-    ['es', 'Privacidad', /inteligencia artificial/, 'https://divoox.com/es/privacy'],
-    ['en', 'Privacy', /artificial intelligence/, 'https://divoox.com/privacy'],
+    ['es', 'Privacidad', /un proveedor externo/, 'https://divoox.com/es/privacy'],
+    ['en', 'Privacy', /an outside provider/, 'https://divoox.com/privacy'],
   ] as const)(
     'en %s: sin muro, la casilla está desde el principio y la línea discreta enlaza la privacidad',
     async (idioma, privacidad, proveedor, enlace) => {
@@ -380,12 +380,23 @@ describe('C-CHAT-WEB-SIN-MURO: el chat de la web deja escribir de una vez', () =
         expect(llamadas.find((l) => l.url.endsWith('/camila/mensaje'))?.cuerpo).toMatchObject({
           texto: pide,
           canal: 'web',
+          // C-CAMILA-ANDROID-SIN-PERMISO: el botón activa la marca de verdad, no solo abre un caso.
+          soloPersonas: true,
         }),
       );
       expect(screen.getByRole('textbox')).toHaveValue('mi borrador');
       expect(llamadas.some((l) => l.url.includes('/camila/permiso-ia'))).toBe(false);
     },
   );
+
+  it('a quien atienden solo personas no le sale la línea ni el botón: nada suyo va al proveedor', async () => {
+    localStorage.setItem(LLAVE_VISITA_CAMILA, 'visita-de-prueba-0123456789abcdefghij');
+    servidor(() => json({ ...SIN_CONTESTAR, equipoAtendiendo: true, soloPersonas: true }));
+    render(<ChatSoporte idioma="es" conSesion />);
+    await userEvent.click(screen.getByRole('button', { name: /soporte/i }));
+    expect(await screen.findByTestId('chat-equipo-atiende')).toBeInTheDocument();
+    expect(screen.queryByTestId('chat-linea-ia')).toBeNull();
+  });
 
   it.each([null, true, false])(
     'con lo que haya guardado (%s) no hay muro, ni ajuste para dar o retirar un permiso',
