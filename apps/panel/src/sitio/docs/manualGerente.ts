@@ -353,10 +353,12 @@ const es: Guia[] = [
       'Primero llegas a un acuerdo con el comercio y le pagas tú los combos. Divoox no mueve dinero con estos cupones: solo deja anotado cuántos combos compraste, a qué precio y a quién.',
       'Después llenas los datos: el comercio, qué combo lleva el cupón (escríbelo como lo va a leer la persona), el precio de cada combo, cuántos compraste y hasta qué día sirven.',
       'La captura del pago al comercio es obligatoria. El comercio recibe un aviso con cuántos combos le compraste y cuánto fue, para que sepa que van a llegar esos pedidos.',
-      'Solo aparecen los comercios de tu ciudad que ya están aprobados y tienen productos en su carta. Si el comercio todavía no cargó nada, ayúdalo primero a subir sus productos.',
+      'Solo aparecen los comercios de tu ciudad que ya están aprobados, tienen productos en su carta y cargaron su cuenta para recibir pagos. Si a un comercio le falta la carta o esa cuenta, la pantalla te lo dice: ayúdalo primero a cargarla en Divoox Merchant y después cómprale los combos.',
       'Al generar, sale un cupón por cada combo, cada uno con su código. El tique dice qué combo lleva, en qué comercio, que la comida ya está pagada y que quien lo usa le paga la carrera al conductor cuando llega el pedido.',
-      'Cada cupón sirve una sola vez y solo en ese comercio. Si la persona pide algo más caro que el combo, paga la diferencia.',
-      'En «Tus cupones» ves cada compra con cuántos cupones quedan sin usar y cuántos ya se usaron. Puedes imprimir los tiques, mandar uno por WhatsApp o anular los que no vas a entregar.',
+      'Cada cupón sirve una sola vez y solo en ese comercio, hasta el final del día que elegiste. Si la persona pide algo más caro que el combo, paga la diferencia. Al recibir el pedido le paga al conductor la carrera y el servicio que la app le muestra al pedir.',
+      'En «Tus cupones» ves cada compra con cuántos cupones quedan sin usar, cuántos ya se usaron y cuántos vencieron. Puedes imprimir los tiques o mandar uno por WhatsApp.',
+      'Si no vas a entregar los que quedan, puedes anularlos. La pantalla te pide confirmar, porque no se puede deshacer: la captura de ese pago no sirve para otra compra y el comercio recibe un aviso.',
+      'La captura es una por compra. La misma imagen no sirve para dos compras, aunque la subas otra vez.',
       'Hay un máximo de cupones por vez y por día, y un precio máximo por combo. La pantalla te dice cuántos puedes generar hoy.',
     ],
     capturas: [
@@ -367,8 +369,8 @@ const es: Guia[] = [
       },
       {
         src: '/docs/gerente-cupones-lote-es.webp',
-        alt: 'El final del formulario con la fecha hasta la que sirven, la captura del pago al comercio, el total y el botón Generar cupones.',
-        pie: 'Elige hasta cuándo sirven, sube la captura del pago y revisa el total antes de generar. Datos de ejemplo.',
+        alt: 'El final del formulario con la captura del pago al comercio, el total y el botón Generar cupones; debajo, Tus cupones con la compra y cuántos quedan sin usar.',
+        pie: 'Sube la captura del pago y revisa el total antes de generar. Debajo queda cada compra con sus cupones. Datos de ejemplo.',
       },
       {
         src: '/docs/gerente-cupones-tique-es.webp',
@@ -381,6 +383,7 @@ const es: Guia[] = [
       '¿Quién le paga al comercio los combos de los cupones?',
       '¿Qué paga la persona que usa un cupón de comida?',
       '¿Puedo anular los cupones que no entregué?',
+      '¿Por qué un comercio de mi ciudad no aparece para comprarle combos?',
     ],
     pasos: [
       'Acuerda el combo y su precio con el comercio, y págale.',
@@ -1242,16 +1245,18 @@ const en: Guia[] = [
     id: 'zone-manager-food-coupons',
     titulo: 'Food coupons: give away the combos you bought from a business',
     resumen:
-      'When you buy combos from a business in your city to give away, you record them in your panel and get one coupon per combo. Each coupon is a ticket with the combo, the business and its code, ready for WhatsApp or printing. Whoever uses it gets the food free and pays the driver for the delivery.',
+      'When you buy combos from a business in your city to give away, you record them in your panel and get one coupon per combo. Each coupon is a ticket with the combo, the business and its code, ready for WhatsApp or printing. Whoever uses it does not pay for the food, because it is already paid for, and pays the driver for the delivery.',
     explicacion: [
       '“Food coupons” appears below the list of businesses, in the “Businesses” tab, when Divoox enables it for your account. If you do not see it and you need it for your work, ask Divoox Management.',
       'First you reach an agreement with the business and you pay it for the combos. Divoox moves no money with these coupons: it only records how many combos you bought, at what price and from whom.',
       'Then you fill in the details: the business, which combo the coupon is for (write it as the person will read it), the price of each combo, how many you bought and until which day they are valid.',
       'The proof of payment to the business is required. The business gets a notice with how many combos you bought and the total, so it knows those orders are coming.',
-      'Only businesses in your city that are approved and have items on their menu appear. If the business has not added anything yet, help it add its items first.',
-      'When you generate, you get one coupon per combo, each with its own code. The ticket says which combo it is for, at which business, that the food is free and that whoever uses it pays the driver for the delivery when the order arrives.',
-      'Each coupon works once and only at that business. If the person orders something more expensive than the combo, they pay the difference.',
-      'Under “Your coupons” you see each purchase with how many coupons are unused and how many were used. You can print the tickets, send one on WhatsApp or void the ones you will not hand out.',
+      'Only businesses in your city that are approved, have items on their menu and have added their account to receive payments appear. If a business is missing its menu or that account, the screen tells you: help it add it in Divoox Merchant first and then buy the combos from it.',
+      'When you generate, you get one coupon per combo, each with its own code. The ticket says which combo it is for, at which business, that the food is already paid for and that whoever uses it pays the driver for the delivery when the order arrives.',
+      'Each coupon works once and only at that business, until the end of the day you chose. If the person orders something more expensive than the combo, they pay the difference. When the order arrives they pay the driver the delivery and the service the app shows when ordering.',
+      'Under “Your coupons” you see each purchase with how many coupons are unused, how many were used and how many expired. You can print the tickets or send one on WhatsApp.',
+      'If you will not hand out the remaining ones, you can void them. The screen asks you to confirm, because it cannot be undone: the proof of that payment cannot be used for another purchase and the business gets a notice.',
+      'One proof per purchase. The same image cannot back two purchases, even if you upload it again.',
       'There is a maximum number of coupons at a time and per day, and a maximum price per combo. The screen tells you how many you can generate today.',
     ],
     capturas: [
@@ -1262,12 +1267,12 @@ const en: Guia[] = [
       },
       {
         src: '/docs/gerente-cupones-lote-en.webp',
-        alt: 'The end of the form with the valid-until date, the proof of payment to the business, the total and the Generate coupons button.',
-        pie: 'Choose until when they are valid, upload the proof of payment and check the total before generating. Sample data.',
+        alt: 'The end of the form with the proof of payment to the business, the total and the Generate coupons button; below, Your coupons with the purchase and how many are unused.',
+        pie: 'Upload the proof of payment and check the total before generating. Below, each purchase with its coupons. Sample data.',
       },
       {
         src: '/docs/gerente-cupones-tique-en.webp',
-        alt: 'The tickets of a purchase: each with the combo, the business, the code, the free food and the delivery paid to the driver.',
+        alt: 'The tickets of a purchase: each with the combo, the business, the code, the note that the food is already paid for and the delivery paid to the driver.',
         pie: 'Each coupon is a ticket to print or send on WhatsApp. Sample codes.',
       },
     ],
@@ -1276,6 +1281,7 @@ const en: Guia[] = [
       'Who pays the business for the combos on the coupons?',
       'What does the person who uses a food coupon pay?',
       'Can I void the coupons I did not hand out?',
+      'Why does a business in my city not appear so I can buy combos from it?',
     ],
     pasos: [
       'Agree on the combo and its price with the business, and pay it.',

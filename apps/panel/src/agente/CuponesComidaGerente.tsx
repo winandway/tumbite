@@ -3,6 +3,7 @@ import {
   ErrorApi,
   type Idioma,
   almacenNavegador,
+  diaDelTique,
   enIdioma,
   formatearMonto,
   lineasTiqueCuponComida,
@@ -76,7 +77,7 @@ const T = {
   es: {
     titulo: 'Cupones de comida',
     ayuda:
-      'Cuando le compras combos a un comercio de tu ciudad, anótalos aquí y saca un cupón por cada combo. Tú le pagas al comercio; Divoox solo lo deja anotado. Quien use el cupón recibe la comida gratis y le paga la carrera al conductor.',
+      'Cuando le compras combos a un comercio de tu ciudad, anótalos aquí y saca un cupón por cada combo. Tú le pagas al comercio; Divoox solo lo deja anotado. Quien use el cupón no paga la comida: le paga al conductor la carrera y el servicio.',
     sinComercios:
       'Todavía no hay un comercio aprobado y con su carta en tu ciudad. Ayuda a uno a subir sus productos y vuelve.',
     comercio: 'Comercio',
@@ -90,6 +91,7 @@ const T = {
       `Hasta ${lote} por vez. Hoy puedes generar ${quedan} más.`,
     vence: 'Sirven hasta',
     vencePista: (dias: number) => `Como mucho ${dias} días.`,
+    venceEco: (dia: string) => `Sirven hasta el final del día ${dia}.`,
     captura: 'Captura del pago al comercio',
     capturaPista: 'La foto o captura del pago que le hiciste al comercio por estos combos.',
     subir: 'Subir captura',
@@ -148,7 +150,7 @@ const T = {
   en: {
     titulo: 'Food coupons',
     ayuda:
-      'When you buy combos from a business in your city, record them here and get one coupon per combo. You pay the business; Divoox only records it. Whoever uses the coupon gets the food free and pays the driver for the delivery.',
+      'When you buy combos from a business in your city, record them here and get one coupon per combo. You pay the business; Divoox only records it. Whoever uses the coupon does not pay for the food: they pay the driver the delivery and the service.',
     sinComercios:
       'There is no approved business with a menu in your city yet. Help one add its items and come back.',
     comercio: 'Business',
@@ -162,6 +164,7 @@ const T = {
       `Up to ${lote} at a time. Today you can generate ${quedan} more.`,
     vence: 'Valid until',
     vencePista: (dias: number) => `At most ${dias} days.`,
+    venceEco: (dia: string) => `Valid until the end of ${dia}.`,
     captura: 'Proof of payment to the business',
     capturaPista:
       'The photo or screenshot of the payment you made to the business for these combos.',
@@ -536,7 +539,11 @@ export function CuponesComidaGerente({ idioma, cuenta }: { idioma: Idioma; cuent
                 value={v.vence}
                 onChange={(e) => b.cambiar('vence', e.target.value)}
               />
-              <span className="pista">{t.vencePista(datos.topes.diasMaximo)}</span>
+              <span className="pista">
+                {v.vence
+                  ? t.venceEco(diaDelTique(v.vence, idioma))
+                  : t.vencePista(datos.topes.diasMaximo)}
+              </span>
             </label>
             <div className="campo">
               <span>{t.captura}</span>

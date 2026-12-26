@@ -130,26 +130,45 @@ function datos(en) {
     cupones: {
       topes: { porLote: 40, porDia: 100, sinUsar: 200, diasMaximo: 60, valorMaximo: 2000 },
       uso: { hoy: 0, sinUsar: 3 },
-      fechas: { hoy: hace(0).slice(0, 10), maximo: hace(-60).slice(0, 10) },
       comercios: [
         {
           id: 'c5',
           nombre: en ? 'Sample Pizza' : 'Pizzas de Ejemplo',
           ciudad,
           moneda: 'USD',
+          hoy: hace(0).slice(0, 10),
+          maximo: hace(-60).slice(0, 10),
         },
       ],
-      cupones: ['EJEMPLO01', 'EJEMPLO02', 'EJEMPLO03', 'EJEMPLO04'].map((codigo, i) => ({
-        codigo,
-        lote: 'lote-de-ejemplo',
-        restaurante: en ? 'Sample Pizza' : 'Pizzas de Ejemplo',
-        valor: 500,
-        moneda: 'USD',
-        estado: i === 3 ? 'usado' : 'libre',
-        venceEn: `${hace(-20).slice(0, 10)} 23:59:59`,
-        combo: en ? 'Slice of pizza with a soda' : 'Porción de pizza con refresco',
-      })),
+      sinCuenta: [],
+      lotes: [
+        {
+          lote: 'lote-de-ejemplo',
+          restaurante: en ? 'Sample Pizza' : 'Pizzas de Ejemplo',
+          combo: en ? 'Slice of pizza with a soda' : 'Porción de pizza con refresco',
+          valor: 500,
+          moneda: 'USD',
+          cantidad: 4,
+          vence: hace(-20).slice(0, 10),
+          libres: 3,
+          enPedido: 0,
+          usados: 1,
+          vencidos: 0,
+          anulados: 0,
+        },
+      ],
+      siguiente: null,
     },
+    tiques: ['EJEMPLO01', 'EJEMPLO02', 'EJEMPLO03', 'EJEMPLO04'].map((codigo, i) => ({
+      codigo,
+      lote: 'lote-de-ejemplo',
+      restaurante: en ? 'Sample Pizza' : 'Pizzas de Ejemplo',
+      valor: 500,
+      moneda: 'USD',
+      estado: i === 3 ? 'usado' : 'libre',
+      vence: hace(-20).slice(0, 10),
+      combo: en ? 'Slice of pizza with a soda' : 'Porción de pizza con refresco',
+    })),
   };
 }
 
@@ -163,16 +182,27 @@ async function guardar(buffer, nombre, idioma) {
   console.log('captura pública:', `gerente-cupones-${nombre}-${idioma}.webp`);
 }
 
-const navegador = await chromium.launch();
+// Un navegador por idioma: la casilla de fecha se dibuja en el idioma del NAVEGADOR (día/mes/año
+// en español), no en el de la página.
+let navegador = null;
 const errores = [];
 try {
   for (const idioma of ['es', 'en']) {
     const en = idioma === 'en';
+    navegador = await chromium.launch({
+      args: [`--lang=${en ? 'en-US' : 'es-MX'}`],
+      env: {
+        ...process.env,
+        LANG: en ? 'en_US.UTF-8' : 'es_MX.UTF-8',
+        LANGUAGE: en ? 'en_US' : 'es_MX',
+      },
+    });
     const d = datos(en);
     const ctx = await navegador.newContext({
       viewport: { width: 375, height: 812 },
       deviceScaleFactor: 2,
-      locale: en ? 'en-US' : 'es-US',
+      // En español la casilla de fecha se lee día/mes/año, como en las ciudades de habla hispana.
+      locale: en ? 'en-US' : 'es-MX',
     });
     await ctx.addInitScript((i) => localStorage.setItem('tumbite.idioma', i), idioma);
     const p = await ctx.newPage();
@@ -187,6 +217,8 @@ try {
         if (ruta === '/datos/agent/team') return responder(r, d.team);
         if (ruta === '/datos/agent/city-businesses') return responder(r, d.comercios);
         if (ruta === '/datos/agent/food-coupons') return responder(r, d.cupones);
+        if (ruta.startsWith('/datos/agent/food-coupons/'))
+          return responder(r, { cupones: d.tiques });
         if (ruta === '/datos/agent/promo')
           return responder(r, {
             disponible: 0,
@@ -220,7 +252,7 @@ try {
     await casillas.nth(0).fill(en ? 'Slice of pizza with a soda' : 'Porción de pizza con refresco');
     await casillas.nth(1).fill('5');
     await casillas.nth(2).fill('30');
-    await forma.locator('input[type=date]').fill(d.cupones.fechas.maximo);
+    await forma.locator('input[type=date]').fill(d.cupones.comercios[0].maximo);
     await p.evaluate(() => document.activeElement?.blur());
     await p.getByTestId('agente-cupones-comida').evaluate((e) => {
       // Desde el borde de la sección, sin el final de la anterior.
@@ -230,10 +262,30 @@ try {
       });
     });
     await p.waitForTimeout(400);
-    await guardar(await p.screenshot(), 'formulario', idioma);
+    // La casilla de fecha la dibuja el sistema de cada aparato (en esta computadora sale mes/día/año):
+    // las capturas se recortan para no mostrarla en un formato que no es el del lector.
+    const fecha = await forma.locator('input[type=date]').evaluate((e) => {
+      const r = e.closest('.campo').getBoundingClientRect();
+      return { arriba: r.top, abajo: r.bottom };
+    });
+    await guardar(
+      await p.screenshot({
+        clip: { x: 0, y: 0, width: 375, height: Math.floor(fecha.arriba - 10) },
+      }),
+      'formulario',
+      idioma,
+    );
     await p.getByTestId('cupones-gerente-total').scrollIntoViewIfNeeded();
     await p.waitForTimeout(300);
-    await guardar(await p.screenshot(), 'lote', idioma);
+    const desde = await p
+      .getByTestId('cupones-gerente-captura')
+      .evaluate((e) => e.closest('.campo').getBoundingClientRect().top);
+    const y = Math.max(0, Math.floor(desde - 14));
+    await guardar(
+      await p.screenshot({ clip: { x: 0, y, width: 375, height: 812 - y } }),
+      'lote',
+      idioma,
+    );
     await p
       .getByTestId('cupones-gerente-lotes')
       .getByRole('button', { name: en ? 'See the tickets' : 'Ver los tiques' })
@@ -257,9 +309,11 @@ try {
       errores.push(`${idioma}: la pantalla se desborda ${desborde} px a 375: ${quien.join(' | ')}`);
     }
     await ctx.close();
+    await navegador.close();
+    navegador = null;
   }
 } finally {
-  await navegador.close();
+  await navegador?.close();
   vista.kill();
 }
 if (errores.length) {

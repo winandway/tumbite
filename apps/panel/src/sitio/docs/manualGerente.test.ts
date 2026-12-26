@@ -68,7 +68,7 @@ describe('C-GUIA-GERENTE · manual del Gerente de Zona', () => {
         const g = buscar(idioma, ref);
         const texto = JSON.stringify(g);
         expect(texto, ref).not.toMatch(
-          /gratis|sin costo|free of charge|12 meses|12 months|se te retira/i,
+          /gratis|sin costo|free of charge|is free\b|food free|for free|12 meses|12 months|se te retira/i,
         );
       }
   });
