@@ -1,3 +1,4 @@
+2026-12-25 · revisor-calidad · borrado de capturas por tandas, revisado hasta 6a6dd20bc76 · DEVUELTO solo por falta de prueba; el código bien · sin commit
 2026-12-25 · revisor-calidad · borrado de capturas por la gerencia que las mandó, revisado hasta 3369e13a321 · APROBADO, nada frena · sin commit
 2026-12-25 · revisor-calidad · excepción del buzón, clase del borrado y cuenta de prueba, revisado hasta 26e77df15c0 · APROBADO, nada frena · sin commit
 2026-12-25 · revisor-calidad · candados, migración, guion de punta a punta y capturas, revisado hasta ff8af705e73 · DEVUELTO por un punto: la guía esquivaba el candado del correo; lo demás bien · sin commit

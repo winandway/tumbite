@@ -985,6 +985,46 @@ describe('C-CASOS-SOPORTE-CAPTURAS: la captura que manda la gerencia se guarda c
     expect(await almacen.head(clave?.clave ?? '')).toBeNull();
     expect(JSON.stringify(despues)).toContain('Aquí va la captura de lo que pasó.');
   });
+
+  it('con más de dos mil capturas no queda ni una fila ni un archivo suelto al borrarse la cuenta', async () => {
+    const e = await escenario();
+    const g = await e.gerente('Ana Gerente');
+    await e.abrir(g.codigo);
+    const caso = await e.m.DB.prepare('SELECT id FROM casos_soporte LIMIT 1').first<{
+      id: string;
+    }>();
+    const almacen = (e.m.e.m.extra as unknown as Env).BUCKET as R2Bucket;
+    const TOTAL = 2001;
+    const claves = Array.from({ length: TOTAL }, (_, n) => `casos-soporte/${caso?.id}/zz-${n}`);
+    for (const clave of claves) await almacen.put(clave, 'x');
+    for (let n = 0; n < TOTAL; n += 100)
+      await e.m.DB.batch(
+        claves
+          .slice(n, n + 100)
+          .map((clave, k) =>
+            e.m.DB.prepare(
+              "INSERT INTO casos_soporte_adjuntos (id, caso_id, nota_id, clave, tipo, nombre) VALUES (?, ?, 'n', ?, 'image/png', '')",
+            ).bind(`zz-${n + k}`, caso?.id, clave),
+          ),
+      );
+    const { borrarCuenta } = await import('../borrarCuenta');
+    const cuenta = await e.m.DB.prepare('SELECT correo FROM usuarios WHERE id = ?')
+      .bind(g.usuarioId)
+      .first<{ correo: string }>();
+    await borrarCuenta(
+      e.m.e.m.extra as unknown as Env,
+      e.m.DB,
+      { id: g.usuarioId, correo: cuenta?.correo ?? '' },
+      { saldoAceptado: true },
+    );
+    const filas = await e.m.DB.prepare('SELECT COUNT(*) AS n FROM casos_soporte_adjuntos').first<{
+      n: number;
+    }>();
+    expect(filas?.n).toBe(0);
+    const sueltos = [];
+    for (const clave of claves) if (await almacen.head(clave)) sueltos.push(clave);
+    expect(sueltos).toEqual([]);
+  });
 });
 
 describe('C-CASOS-SOPORTE-DOS-CAPAS: la nota interna nunca le llega a quien pidió el caso', () => {

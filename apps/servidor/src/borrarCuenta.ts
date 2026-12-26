@@ -242,7 +242,9 @@ export async function borrarCuenta(
         .all<{ id: string; clave: string }>()
     ).results;
     if (!capturasCasos.length) break;
-    if (env.BUCKET) await env.BUCKET.delete(capturasCasos.map((f) => f.clave));
+    // Sin almacén no se borran las filas: quedan apuntando a sus archivos para el próximo intento.
+    if (!env.BUCKET) break;
+    await env.BUCKET.delete(capturasCasos.map((f) => f.clave));
     await db
       .prepare('DELETE FROM casos_soporte_adjuntos WHERE id IN (SELECT value FROM json_each(?))')
       .bind(JSON.stringify(capturasCasos.map((f) => f.id)))
