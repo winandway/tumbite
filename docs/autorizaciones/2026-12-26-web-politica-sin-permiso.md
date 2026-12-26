@@ -33,4 +33,7 @@ Se revierte junto con el cambio de Camila, en el mismo tren. No hay datos que de
 
 ## Respuesta del dueño
 
-PENDIENTE_DUENO
+Contesta: revisor-calidad
+Qué gana: la política de privacidad y la línea del chat dicen en los dos idiomas lo que hace el servidor, incluido cómo pedir que no se usen los datos con IA.
+Qué puede romper: quien había dicho que no ahora lee otra cosa sin aviso aparte; y si la política y el servidor se publican por separado, uno de los dos queda diciendo algo falso.
+¿Puede esperar a la 1.0?: No. Tiene que salir en el mismo tren que el cambio de Camila.
