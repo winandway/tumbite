@@ -1636,6 +1636,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-WHATSAPP-PLANTILLAS-SYNC](docs/candados/C-WHATSAPP-PLANTILLAS-SYNC.md) · C-WHATSAPP-PLANTILLAS-SYNC — el estado de las plantillas de WhatsApp se lee de Meta, no solo de su aviso (29 nov 2026, orden de Richard por Gerencia) — todos los países
 - [C-ZONA-CONDUCTOR-NUEVO](docs/candados/C-ZONA-CONDUCTOR-NUEVO.md) · C-ZONA-CONDUCTOR-NUEVO · El conductor nuevo de El Vigía quedaba en Miami (robot, 18 nov 2026) — todos los países
 - [C-ZONA-DENTRO-DE-OTRA](docs/candados/C-ZONA-DENTRO-DE-OTRA.md) · C-ZONA-DENTRO-DE-OTRA · Quien espera su ciudad no abre una zona dentro de otra (11 dic 2026) — todos los países · servidor
+- [C-ZONA-IDIOMA](docs/candados/C-ZONA-IDIOMA.md) · C-ZONA-IDIOMA.md
 - [C-ZONA-MARACAY](docs/candados/C-ZONA-MARACAY.md) · C-ZONA-MARACAY · Maracay se abre como Valencia (8 dic 2026, Richard por Gerencia) — Venezuela
 - [C-ZONA-MUNICIPIO](docs/candados/C-ZONA-MUNICIPIO.md) · C-ZONA-MUNICIPIO · El municipio de cada zona: se elige o se escribe, se ve y filtra la lista (24 nov 2026) — todos los países · servidor y panel salen al publicar; las apps NO cambian
 - [C-ZONA-POR-PAIS](docs/candados/C-ZONA-POR-PAIS.md) · C-ZONA-POR-PAIS — una ciudad nueva nace con la moneda y la hora de su país (19 nov 2026) — todos los países

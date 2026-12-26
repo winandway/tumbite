@@ -466,3 +466,4 @@
 - 2026-12-26 · desarrollador · C-ZONA-REAL-Y-PRUEBAS (fase-zona-real-y-pruebas-26dic) · la ciudad real gana a la zona de pruebas en la misma área; la cuenta de prueba se queda en la de pruebas (viajes, comida, conexión y GPS) · ok
   2026-12-26 · revisor de calidad · segunda pasada C-ZONA-REAL-Y-PRUEBAS · DEVUELTO (faltaban dos pruebas por ruta) · e7e58c21849
   2026-12-26 · revisor de calidad · C-ZONA-REAL-Y-PRUEBAS, tercera pasada: APROBADO · ok · 086eb305c85
+  2026-12-26 · desarrollador · C-ZONA-IDIOMA: casilla de idioma en la tarjeta de Zonas, con prueba en rojo (servidor y panel) · ok
