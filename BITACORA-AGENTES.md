@@ -1,3 +1,4 @@
+2026-12-26 · desarrollador · pulido del inicio sin código antes de la tienda (C-INICIO-IMPOSIBLE-DE-OLVIDAR y C-BARRA-DE-ARRIBA, todos los países): vibración y aviso de fondo que se perdía en Driver; «¿Ya vas en el viaje?» fija arriba y barra de estado legible en Divoox · ok en pruebas; falta verlo en Android · rama fase-inicio-sin-codigo-pulido-26dic
 2026-12-26 · revisor de calidad · revisé la unión con main (tren 22) de fase-deuda-anterior-pago-movil-26dic: APROBADO · ok · fbd93773a53
 2026-12-26 · revisor de calidad · revisé la unión con main (tren 22) de fase-deuda-anterior-tarjeta-26dic: APROBADO · ok · 1be72037b8b
 2026-12-26 · revisor de calidad · unión de main (tren 22) en fase-recibo-whatsapp-26dic: el cobro en revisión frena también el WhatsApp; 73/73 pruebas, módulos congelados en regla, rojo comprobado en las dos puertas; APROBADO · ok · 3a27892c984
