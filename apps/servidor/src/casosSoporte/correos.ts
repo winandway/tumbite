@@ -227,6 +227,16 @@ export async function avisarPaso(env: Env, db: D1Database, casoId: string, notaI
   return resultado;
 }
 
+/**
+ * La respuesta que sale por correo lleva lo mismo que los avisos: su código después del saludo y el
+ * pie antes de la firma. Lo que se anota en el caso y lo que ve en su panel va sin eso.
+ */
+export function conCodigoYPie(texto: string, tuCodigo: string, pie: string) {
+  const partes = texto.split('\n\n');
+  if (partes.length < 2) return [tuCodigo, texto, pie].join('\n\n');
+  return [partes[0], tuCodigo, ...partes.slice(1, -1), pie, partes.at(-1)].join('\n\n');
+}
+
 /** La respuesta de Camila a quien escribió sobre su caso, en el mismo hilo. */
 export async function responderEnElCaso(
   env: Env,
@@ -244,7 +254,11 @@ export async function responderEnElCaso(
     contacto,
     persona.idioma,
     `Re: ${asuntoDeCaso(caso, t.asunto[caso.estado])}`.slice(0, 180),
-    texto,
+    conCodigoYPie(
+      texto,
+      t.tuCodigo(t.cargo[persona.cargo], persona.codigo),
+      t.pie(caso.estado === 'resuelto'),
+    ),
     'camila',
   );
 }

@@ -1,3 +1,4 @@
+2026-12-26 · revisor-calidad · correo del caso con código y pie nuevo, revisado hasta 8a47295bc00 · DEVUELTO por un punto: la respuesta de Camila no los traía · sin commit
 2026-12-25 · revisor-calidad · borrado de capturas por tandas, revisado hasta 6a6dd20bc76 · DEVUELTO solo por falta de prueba; el código bien · sin commit
 2026-12-25 · revisor-calidad · borrado de capturas por la gerencia que las mandó, revisado hasta 3369e13a321 · APROBADO, nada frena · sin commit
 2026-12-25 · revisor-calidad · excepción del buzón, clase del borrado y cuenta de prueba, revisado hasta 26e77df15c0 · APROBADO, nada frena · sin commit

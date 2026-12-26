@@ -239,6 +239,15 @@ describe('C-CASOS-SOPORTE: de punta a punta, con el número en cada correo', () 
     expect(e.enviados[2]).toMatchObject({ para: correoGerente });
     expect(e.enviados[2]?.asunto).toMatch(/\[C-1\]/);
     expect(e.enviados[2]?.texto).toMatch(/Camila/);
+    // La respuesta por correo también le dice su código, después del saludo, y lleva el pie antes de
+    // la firma (Richard, 26 dic 2026). Lo anotado en el caso va sin el pie.
+    const deCamila = e.enviados[2]?.texto ?? '';
+    expect(deCamila.split('\n\n')[1]).toMatch(
+      /^Tu código de Gerente es [A-Z]{3}-\d+\. Con él te ubicamos al instante\.$/,
+    );
+    expect(deCamila).toContain(PIE_ES);
+    expect(deCamila.indexOf(PIE_ES)).toBeLessThan(deCamila.lastIndexOf('Camila'));
+    expect(JSON.stringify(ver.datos.publico)).not.toContain('respóndenos aquí mismo');
     // No abrió una conversación de Camila aparte.
     const sueltos = await e.m.DB.prepare('SELECT COUNT(*) AS n FROM camila_correos').first<{
       n: number;
