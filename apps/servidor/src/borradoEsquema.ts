@@ -310,6 +310,7 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   cobros: 'dinero',
   cobros_efectivo: 'dinero',
   cobros_viaje: 'dinero',
+  cobros_viaje_revision: 'dinero',
   codigos_recarga: 'dinero',
   comprobantes: 'dinero',
   conciliacion_excepciones: 'dinero',

@@ -19,6 +19,7 @@ import {
   leerCorteReservas,
   reservasSinViaje,
 } from './finanzas/conductor';
+import { SIN_COBRO_RETENIDO } from './cobroRetenido';
 import { cerrarReservasPorCancelacion } from './internacional/cobroDirecto';
 import { liberarSiNoEsSuyo, reservaVigente } from './internacional/libro';
 
@@ -54,7 +55,8 @@ const FILAS_APARTADAS = `SELECT
 
 /**
  * Fuera lo que sigue siendo suyo y en curso (no hay nada que arreglar todavía): su viaje sin terminar
- * (ni cancelado, ni sin conductor, ni «no se presentó») o su pedido sin cancelar. Las mismas reglas
+ * (ni cancelado, ni sin conductor, ni «no se presentó»), su viaje con el cobro en revisión del equipo
+ * (C-INICIO-IMPOSIBLE-DE-OLVIDAR: la comisión espera con él) o su pedido sin cancelar. Las mismas reglas
  * que confirman cada una abajo, dentro de la consulta: lo que siguen haciendo, por mucho que sea, no
  * ocupa el lote de lo que sí hay que arreglar.
  */
@@ -63,6 +65,7 @@ const NO_SIGUE_EN_CURSO = `NOT EXISTS (
           WHERE g.op IS NOT NULL AND o.id = g.op AND o.conductor_id = g.cuenta_id
             AND o.estado_general NOT IN ('terminada', 'cancelada', 'sin_conductor')
             AND v.estado <> 'no_show')
+     AND (g.op IS NULL OR ${SIN_COBRO_RETENIDO('g.op')})
      AND NOT EXISTS (
          SELECT 1 FROM pedidos p
           WHERE g.pedido IS NOT NULL AND p.id = g.pedido AND p.repartidor_id = g.cuenta_id
@@ -150,7 +153,8 @@ async function viajeTerminadoPor(db: D1Database, operacionId: string, conductorI
     .prepare(
       `SELECT 1 FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
         WHERE o.id = ?1 AND o.conductor_id = ?2 AND v.estado = 'terminado'
-          AND o.actualizado_en < datetime('now', ?3)`,
+          AND o.actualizado_en < datetime('now', ?3)
+          AND ${SIN_COBRO_RETENIDO('o.id')}`,
     )
     .bind(operacionId, conductorId, `-${MINUTOS_RESERVA_COLGADA} minutes`)
     .first();

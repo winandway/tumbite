@@ -137,7 +137,7 @@ export const GUIAS_PLAZO_PERFIL: Record<Idioma, PorSeccion> = {
           'Si ya tiene trayectoria, ves cuántos viajes ha hecho, su calificación y cuánto tiempo lleva en Divoox. Si es nuevo, dice «Nuevo en Divoox»: nunca verás ceros ni una calificación vacía.',
           'El aro verde y el sello «Identidad verificada» significan que Divoox revisó su identidad. «Vehículo verificado» significa que revisó el vehículo. Solo salen si de verdad lo están.',
           'Si el conductor lo agregó, también ves la línea a la que pertenece, los idiomas que habla y un dato corto suyo.',
-          'Del conductor solo ves lo necesario para reconocerlo: nunca su apellido, su teléfono ni su correo. Debajo del perfil está tu código para empezar el viaje: se lo dices cuando te recoja.',
+          'Del conductor solo ves lo necesario para reconocerlo: nunca su apellido, su teléfono ni su correo. Compara la foto y la placa antes de subirte.',
         ],
         capturas: [
           foto(
@@ -285,7 +285,7 @@ export const GUIAS_PLAZO_PERFIL: Record<Idioma, PorSeccion> = {
           'If they have a track record, you see how many trips they’ve done, their rating, and how long they’ve been with Divoox. If they’re new, it says “New to Divoox”: you’ll never see zeros or an empty rating.',
           'The green ring and the “Identity verified” badge mean Divoox checked their identity. “Vehicle verified” means we checked the vehicle. They only show if they really are verified.',
           'If the driver added them, you also see their fleet, the languages they speak, and something short about them.',
-          'You only see what you need to recognize them: never their last name, phone number, or email. Below the profile is your code to start the ride: you tell it to your driver when they pick you up.',
+          'You only see what you need to recognize them: never their last name, phone number, or email. Check the photo and the plate before you get in.',
         ],
         capturas: [
           foto(
@@ -308,7 +308,7 @@ export const GUIAS_PLAZO_PERFIL: Record<Idioma, PorSeccion> = {
         ],
         pasos: [
           'Request your moto or car ride and, when a driver accepts it, look at their profile on the ride screen.',
-          'When they arrive, check that their photo, vehicle, and plate match and tell them your code.',
+          'When they arrive, check that their photo, vehicle, and plate match, and get in.',
         ],
       },
     ],

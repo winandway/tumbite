@@ -174,6 +174,16 @@ export async function acreditarPuntos(db: D1Database, rid: string, autorId: stri
     )
     .bind(rid)
     .run();
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: el equipo rechazó el cobro del viaje y su comisión volvió al conductor.
+  await db
+    .prepare(
+      `UPDATE puntos_movimientos SET anulado = 1, motivo = 'cobro_rechazado'
+        WHERE repartidor_id = ?1 AND anulado = 0
+          AND operacion_id IN (SELECT operacion_id FROM cobros_viaje_revision
+                                WHERE conductor_id = ?1 AND estado = 'rechazado')`,
+    )
+    .bind(rid)
+    .run();
   const suma = await db
     .prepare(
       'SELECT COALESCE(SUM(centipuntos), 0) AS c FROM puntos_movimientos WHERE repartidor_id = ? AND anulado = 0',

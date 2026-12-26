@@ -11,6 +11,7 @@ import {
   cargoARevision,
   llegadaLejosSinPin,
   ponerEnPunto,
+  confirmarViajeParaPasajero,
   recogidaRealParaPasajero,
 } from './pinMataMapa';
 import { codigoParaPasajero } from './pinConSalida';
@@ -2058,8 +2059,8 @@ function viajePublico(f: FilaViajeCliente) {
     precioZona: f.precio_zona != null,
     estado: f.estado,
     // El código solo lo ve el pasajero, y solo hasta que empieza el viaje. C-VIAJE-SIN-PIN (21 dic
-    // 2026): solo si el viaje lo lleva (el pasajero lo encendió en su perfil, o es para otra persona o
-    // de un menor). Sin código, no se muestra ninguno: el conductor empieza con su botón.
+    // 2026): solo si el viaje lo lleva (el de un menor; los demás nacen sin él desde el 26 dic). Sin
+    // código, no se muestra ninguno: el conductor empieza con su botón.
     pin:
       f.pin_requerido && ['buscando', 'asignado', 'conductor_llego'].includes(f.estado)
         ? f.pin_recogida
@@ -2410,11 +2411,12 @@ viajesPasajero.get('/viajes/actual', async (c) => {
         }),
         // C-PIN-MATA-MAPA: el precio desde el punto real, si espera su respuesta.
         recogidaReal: await recogidaRealParaPasajero(db, f.id),
+        confirmarViaje: await confirmarViajeParaPasajero(db, f.id),
         // C-PIN-CON-SALIDA: cuántas veces no coincidió el código y si ya confirmó «Ya estoy con mi
         // conductor» (la app ofrece ese botón cuando el código falla).
         ...(await codigoParaPasajero(db, f.id, f.estado)),
         // C-VIAJE-SIN-PIN: si ya avisó «No estoy en el vehículo» (la app deja de ofrecerlo).
-        noAbordo: f.estado === 'en_curso' ? await noAbordoDelViaje(db, f.id) : null,
+        noAbordo: await noAbordoDelViaje(db, f.id),
         // C-ESPERA-PUNTOS: los segundos buscando (del servidor) y los puntos de este viaje.
         esperaPuntos: await esperaPuntosDelViaje(db, u.id, f.id, f.estado),
       }
@@ -2464,10 +2466,11 @@ viajesPasajero.get('/viajes/:id', async (c) => {
     }),
     // C-PIN-MATA-MAPA: también aquí.
     recogidaReal: await recogidaRealParaPasajero(db, f.id),
+    confirmarViaje: await confirmarViajeParaPasajero(db, f.id),
     // C-PIN-CON-SALIDA: también aquí.
     ...(await codigoParaPasajero(db, f.id, f.estado)),
     // C-VIAJE-SIN-PIN: también aquí.
-    noAbordo: f.estado === 'en_curso' ? await noAbordoDelViaje(db, f.id) : null,
+    noAbordo: await noAbordoDelViaje(db, f.id),
     // C-ESPERA-PUNTOS: también aquí.
     esperaPuntos: await esperaPuntosDelViaje(db, u.id, f.id, f.estado),
   };
@@ -2964,7 +2967,7 @@ viajesPasajero.get('/publico/viaje/:codigo', async (c) => {
       `SELECT o.id, v.estado, v.origen_direccion, v.destino_direccion, v.destino_lat, v.destino_lng,
               v.origen_lat, v.origen_lng,
               o.servicio_id, u.nombre AS conductor, d.lat, d.lng, d.ubicacion_en, h.marca, h.modelo, h.color, h.placa,
-              s.motivo, v.pasajero_nombre, v.pin_recogida, v.metodo_pago, v.pago_movil_parte,
+              s.motivo, v.pasajero_nombre, v.pin_recogida, v.pin_requerido, v.metodo_pago, v.pago_movil_parte,
               (SELECT c2.nombre FROM usuarios c2 WHERE c2.id = o.cliente_id) AS quien_pide,
               (SELECT 1 FROM kyc ky WHERE ky.usuario_id = o.conductor_id AND ky.estado = 'aprobado'
                  AND ky.selfie_miniatura IS NOT NULL) AS conductor_foto
@@ -3019,7 +3022,11 @@ viajesPasajero.get('/publico/viaje/:codigo', async (c) => {
           ? {
               nombre: primerNombre(String(f.pasajero_nombre)),
               pidio: primerNombre(String(f.quien_pide ?? '')),
-              pin: ['asignado', 'conductor_llego'].includes(estado) ? String(f.pin_recogida) : null,
+              // Desde el 26 dic 2026 nace sin código: null, y la página no lo muestra.
+              pin:
+                Number(f.pin_requerido) === 1 && ['asignado', 'conductor_llego'].includes(estado)
+                  ? String(f.pin_recogida)
+                  : null,
               pagado: !llevaEfectivo(
                 String(f.metodo_pago),
                 f.pago_movil_parte == null ? null : Number(f.pago_movil_parte),

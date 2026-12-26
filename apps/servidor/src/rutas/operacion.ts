@@ -282,6 +282,7 @@ import { anotarRechazoConectar, origenDePeticion } from '../rastro';
 import { cobrarViajesTerminados } from '../viajesCobro';
 import { sincronizarPlantillasMeta } from '../whatsappFalta';
 import { PRESUPUESTO_REPARACION_CIUDAD, repararCiudades } from '../reparacionCiudad';
+import { vigilarViajeSinIniciar } from '../inicioOlvidado';
 import { PRESUPUESTO_REPARACION_MIAMI, repararCiudadMiami } from '../reparacionCiudadMiami';
 import {
   PRESUPUESTO_CIERRE_CASOS,
@@ -2608,6 +2609,11 @@ async function recibirUbicacion(
   await registrarHitos(c.env, db, u.id, d, muestras).catch((e: unknown) =>
     console.error('hitos', e),
   );
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: marcó «Llegué» y va rodando sin iniciar el viaje.
+  if (!libre)
+    await vigilarViajeSinIniciar(c.env, db, u.id, d, muestras).catch((e: unknown) =>
+      console.error('viaje sin iniciar', e),
+    );
   // C-MODO-DESTINO: al llegar a su destino, el modo se apaga solo.
   await revisarLlegadaDestino(db, u.id, d);
   // C-HORA-LLEGADA: la hora de llegada de sus pedidos o viaje en marcha, si toca (como mucho cada

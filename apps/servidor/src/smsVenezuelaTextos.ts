@@ -89,19 +89,20 @@ export const mapaCorto = (lat?: number | null, lng?: number | null) =>
 type Idioma = 'es' | 'en';
 
 /**
- * C-VIAJE-TERCERO: a la persona para quien alguien pidió un viaje. El código va primero (nunca se
- * pierde al recortar), después quién lo pidió y la placa, y el enlace al final. Sin montos.
+ * C-VIAJE-TERCERO: a la persona para quien alguien pidió un viaje: quién lo pidió, la placa y el
+ * enlace al final. Sin montos. Desde el 26 dic 2026 el viaje no lleva código; si nació antes con uno,
+ * va primero (nunca se pierde al recortar).
  */
 export const cortoViajeTercero = (
   i: Idioma,
   quienPide: string,
   placa: string,
-  pin: string,
+  pin: string | null,
   enlace: string,
 ) =>
   i === 'en'
-    ? `Divoox: your code to get in is ${pin}. ${cupo(quienPide, 15, 'Someone')} requested a ride for you${placa ? `, plate ${cupo(placa, 10)}` : ''}. Track: ${enlace}`
-    : `Divoox: tu codigo para subir es ${pin}. ${cupo(quienPide, 15, 'Alguien')} te pidio un viaje${placa ? `, placa ${cupo(placa, 10)}` : ''}. Siguelo: ${enlace}`;
+    ? `Divoox: ${pin ? `your code to get in is ${pin}. ` : ''}${cupo(quienPide, 15, 'Someone')} requested a ride for you${placa ? `, plate ${cupo(placa, 10)}` : ''}. Track: ${enlace}`
+    : `Divoox: ${pin ? `tu codigo para subir es ${pin}. ` : ''}${cupo(quienPide, 15, 'Alguien')} te pidio un viaje${placa ? `, placa ${cupo(placa, 10)}` : ''}. Siguelo: ${enlace}`;
 
 /** Paquete de persona a persona: quién lo manda, dónde seguirlo y el PIN (lo último, nunca se pierde). */
 export const cortoEnvioDestinatario = (i: Idioma, nombre: string, enlace: string, pin: string) =>

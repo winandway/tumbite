@@ -1,3 +1,5 @@
+import { SIN_COBRO_RETENIDO } from './cobroRetenido';
+
 /**
  * C-CONCILIACION-VIAJES (16 nov 2026, todos los países): la conciliación diaria de los viajes pagados
  * con tarjeta (Moto, Carro, Envíos de persona a persona). La de los pedidos (`conciliar`) deja fuera lo
@@ -38,6 +40,7 @@ export async function conciliarViajes(db: D1Database, dia: string): Promise<Conc
   const { results } = await db
     .prepare(
       `SELECT c.operacion_id, c.estado, c.autorizado, c.capturado, c.propina, v.estado AS viaje,
+         NOT ${SIN_COBRO_RETENIDO('c.operacion_id')} AS retenido,
          (SELECT COALESCE(SUM(m.monto), 0) FROM movimientos m
             WHERE m.usuario_id = o.conductor_id AND m.creado_en >= c.creado_en
               AND m.referencia IN ('viaje-tarjeta-' || c.operacion_id, 'cargo-viaje-' || c.operacion_id)
@@ -59,7 +62,8 @@ export async function conciliarViajes(db: D1Database, dia: string): Promise<Conc
         WHERE v.metodo_pago = 'tarjeta' AND v.estado = 'terminado'
           AND v.terminado_en >= ?1 AND v.terminado_en < ?2
           AND COALESCE(v.total_final_centavos, 0) > 0
-          AND COALESCE(c.estado, 'sin_cobro') != 'capturado'`,
+          AND COALESCE(c.estado, 'sin_cobro') != 'capturado'
+          AND ${SIN_COBRO_RETENIDO('v.operacion_id')}`,
     )
     .bind(desde, hasta)
     .all<{ operacion_id: string; cobro: string | null }>();
@@ -83,7 +87,8 @@ export async function conciliarViajes(db: D1Database, dia: string): Promise<Conc
       difs.push(`${id}: cobrado ${cap} ≠ abonado al conductor ${abonado}`);
     if (n(f.propina) !== n(f.propina_abonada))
       difs.push(`${id}: propina ${n(f.propina)} ≠ abonada ${n(f.propina_abonada)}`);
-    if (f.estado === 'autorizado' && cerrados.has(String(f.viaje)))
+    // C-INICIO-IMPOSIBLE-DE-OLVIDAR: retenido a propósito; el equipo lo tiene en su lista.
+    if (f.estado === 'autorizado' && cerrados.has(String(f.viaje)) && n(f.retenido) !== 1)
       difs.push(`${id}: viaje ${String(f.viaje)} con la autorización todavía abierta`);
   }
   for (const s of sinCobrar)
