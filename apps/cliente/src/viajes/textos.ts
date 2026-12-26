@@ -255,6 +255,11 @@ export const TEXTOS_MOTO = {
     },
     noAbordoListo:
       'Avisamos al equipo de soporte de Divoox y estamos revisando este viaje. Si hace falta, te escribimos por Ayuda.',
+    // C-INICIO-IMPOSIBLE-DE-OLVIDAR: el viaje empezó lejos de la recogida; el pasajero confirma que va.
+    vasEnElViaje: '¿Ya vas en el viaje?',
+    vasEnElViajeTexto: (d: string) =>
+      `Tu conductor inició el viaje a ${d} del punto de recogida. Pagas el precio que aceptaste.`,
+    vasEnElViajeSi: 'Sí, voy en el viaje',
     recogidaRealTitulo: 'Tu viaje empieza donde estás con tu conductor',
     recogidaRealTexto: (km: string, antes: string, nuevo: string) =>
       `Estás a ${km} del punto que marcaste. Desde aquí el viaje cuesta ${nuevo} (antes ${antes}).`,
@@ -560,6 +565,10 @@ export const TEXTOS_MOTO = {
     },
     noAbordoListo:
       'We notified Divoox Support and we’re reviewing this ride. If needed, we’ll message you in Help.',
+    vasEnElViaje: 'Are you on the ride?',
+    vasEnElViajeTexto: (d: string) =>
+      `Your driver started the ride ${d} from the pickup point. You pay the price you accepted.`,
+    vasEnElViajeSi: 'Yes, I’m on the ride',
     recogidaRealTitulo: 'Your ride starts where you are with your driver',
     recogidaRealTexto: (km: string, antes: string, nuevo: string) =>
       `You’re ${km} from the pickup point you chose. From here the ride costs ${nuevo} (it was ${antes}).`,

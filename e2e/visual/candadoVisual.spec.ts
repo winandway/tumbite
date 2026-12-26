@@ -1526,11 +1526,16 @@ test.describe('C-CANDADO-VISUAL · El PIN mata el mapa (C-PIN-MATA-MAPA)', () =>
     const c = await cuenta(request, 'cliente');
     await preparar(page, c);
     let recogida: object | null = null;
+    let enCurso: object = {};
     await page.route('**/datos/viajes/**', (r) => {
       const u = r.request().url();
       if (u.includes('/datos/viajes/actual') || u.endsWith(`/datos/viajes/${VIAJE_EJEMPLO}`))
         return r.fulfill({
-          json: { viaje: viajeEnLaEntrada(recogida), deudaPendiente: null, alerta: null },
+          json: {
+            viaje: { ...viajeEnLaEntrada(recogida), ...enCurso },
+            deudaPendiente: null,
+            alerta: null,
+          },
         });
       if (u.endsWith(`/datos/viajes/${VIAJE_EJEMPLO}/aviso-conductor`))
         return r.fulfill({ json: { ok: true } });
@@ -1554,6 +1559,22 @@ test.describe('C-CANDADO-VISUAL · El PIN mata el mapa (C-PIN-MATA-MAPA)', () =>
     await real.scrollIntoViewIfNeeded();
     await quieta(page);
     await expect(real.locator('xpath=..')).toHaveScreenshot('cliente-recogida-real.png', {
+      mask: tapar(page),
+    });
+    // C-INICIO-IMPOSIBLE-DE-OLVIDAR: el conductor inició lejos: «¿Ya vas en el viaje?».
+    recogida = null;
+    enCurso = {
+      estado: 'en_curso',
+      confirmarViaje: { distanciaM: 1400 },
+      noAbordo: { puede: true, reportado: false },
+    };
+    await page.reload();
+    const confirmar = page.getByTestId('viaje-confirmar-viaje');
+    await expect(confirmar).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByTestId('viaje-no-abordo')).toHaveCount(0);
+    await confirmar.scrollIntoViewIfNeeded();
+    await quieta(page);
+    await expect(confirmar.locator('xpath=..')).toHaveScreenshot('cliente-confirmar-viaje.png', {
       mask: tapar(page),
     });
   });

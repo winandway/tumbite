@@ -136,6 +136,11 @@ export const TEXTOS_PARA_OTRO = {
     vaEnCamino: (n: string) => `${n} va en camino`,
     llegoDestino: (n: string) => `${n} llegó a su destino`,
     // C-VIAJE-SIN-PIN: «Mi pasajero no está en el vehículo» (el viaje va a revisión del equipo).
+    // C-INICIO-IMPOSIBLE-DE-OLVIDAR: empezó lejos de la recogida; lo confirma quien lo pidió.
+    vaEnElViaje: (n: string) => `¿${n} ya va en el viaje?`,
+    vaEnElViajeTexto: (n: string, d: string) =>
+      `El conductor inició el viaje de ${n} a ${d} del punto de recogida. El precio no cambia.`,
+    vaEnElViajeSi: (n: string) => `Sí, ${n} va en el viaje`,
     noAbordoTitulo: (n: string) => `¿El viaje empezó y ${n} no va en el vehículo?`,
     noAbordoBoton: 'Mi pasajero no está en el vehículo',
     noAbordoConfirmar: (n: string) => ({
@@ -196,6 +201,10 @@ export const TEXTOS_PARA_OTRO = {
     llegoPor: (c: string, n: string) => `${c} arrived for ${n}`,
     vaEnCamino: (n: string) => `${n} is on the way`,
     llegoDestino: (n: string) => `${n} arrived at the destination`,
+    vaEnElViaje: (n: string) => `Is ${n} on the ride?`,
+    vaEnElViajeTexto: (n: string, d: string) =>
+      `The driver started ${n}’s ride ${d} from the pickup point. The price doesn’t change.`,
+    vaEnElViajeSi: (n: string) => `Yes, ${n} is on the ride`,
     noAbordoTitulo: (n: string) => `Did the ride start without ${n}?`,
     noAbordoBoton: 'My rider is not in the vehicle',
     noAbordoConfirmar: (n: string) => ({

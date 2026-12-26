@@ -15,7 +15,8 @@ describe('C-VIAJE-SIN-PIN en la app del pasajero', () => {
   it('sin código, con el viaje en curso, se puede avisar «No estoy en el vehículo»', () => {
     const tarjeta = pantalla.indexOf('testID="viaje-no-abordo"');
     expect(tarjeta).toBeGreaterThan(0);
-    expect(pantalla).toContain("viaje.estado === 'en_curso' && viaje.noAbordo?.puede");
+    // También recién terminado (el servidor manda `noAbordo` solo mientras se pueda avisar).
+    expect(pantalla).toContain("['en_curso', 'terminado'].includes(viaje.estado) &&");
     expect(pantalla).toContain('`/datos/viajes/${viaje.id}/no-estoy-en-el-vehiculo`');
     expect(pantalla).toContain('testID="viaje-no-abordo-listo"');
     // Se confirma antes de mandar el aviso.
@@ -51,5 +52,18 @@ describe('C-VIAJE-SIN-PIN en la app del pasajero', () => {
   it('al pedir para otra persona ya no se promete un código', () => {
     for (const idioma of ['es', 'en'] as const)
       expect(textosParaOtro(idioma).celularAyuda).not.toMatch(/código|code/i);
+  });
+
+  it('C-INICIO-IMPOSIBLE-DE-OLVIDAR: «¿Ya vas en el viaje?», para él y para quien pidió, en los dos idiomas', () => {
+    expect(pantalla).toContain('testID="viaje-confirmar-viaje"');
+    expect(pantalla).toContain('testID="viaje-confirmar-viaje-si"');
+    expect(pantalla).toContain('testID="viaje-confirmar-viaje-no"');
+    expect(textos).toContain("vasEnElViaje: '¿Ya vas en el viaje?'");
+    expect(textos).toContain("vasEnElViaje: 'Are you on the ride?'");
+    expect(textos).toContain("vasEnElViajeSi: 'Sí, voy en el viaje'");
+    expect(textos).toContain("vasEnElViajeSi: 'Yes, I’m on the ride'");
+    const [es, en] = [textosParaOtro('es'), textosParaOtro('en')];
+    expect(es.vaEnElViaje('Rosa')).toBe('¿Rosa ya va en el viaje?');
+    expect(en.vaEnElViaje('Rose')).toBe('Is Rose on the ride?');
   });
 });
