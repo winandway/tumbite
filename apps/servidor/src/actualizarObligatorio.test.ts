@@ -87,6 +87,7 @@ describe('C-ACTUALIZAR-OBLIGATORIO · una Driver vieja no trabaja hasta actualiz
     const { m, minima } = await escenario();
     const c = await conductorDeMoto(m, ORIGEN, 'US-FL-MIAMI', 'carro');
     await m.llamar('POST', '/datos/repartidor/conectar', { conectado: false }, c.token);
+    await m.DB.prepare("UPDATE historial_conexion SET en = datetime('now', '-1 day')").run();
     expect((await minima('0.1.110')).estado).toBe(200);
     const vieja = await m.llamar(
       'POST',

@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { app } from './app';
 import type { Env } from './env';
-import { conductoresConAppVieja } from './appVieja';
+import { conductoresConAppVieja, situacionConductor } from './appVieja';
+import { etiquetarDesconexion } from './historialConexion';
 import { repartirOperaciones } from './operaciones';
 import { mundo } from './pruebas/ayuda';
 import { conductorDeMoto } from './pruebas/conductorMoto';
@@ -103,8 +104,26 @@ async function viajes(extra: Record<string, unknown> = {}) {
       token,
       cabecera(version),
     );
+  /** Pasó el rato: lo que terminó y su última desconexión quedan tan atrás como se diga. */
+  const hace = async (id: string, minutos: number) => {
+    const m0 = `-${minutos} minutes`;
+    await m.DB.prepare(
+      "UPDATE historial_conexion SET en = datetime('now', ?2) WHERE conductor_id = ?1",
+    )
+      .bind(id, m0)
+      .run();
+    await m.DB.prepare(
+      `UPDATE asignaciones_operacion SET fin = datetime('now', ?2)
+        WHERE conductor_id = ?1 AND fin IS NOT NULL`,
+    )
+      .bind(id, m0)
+      .run();
+  };
+  const situacion = async (token: string) =>
+    (await m.llamar('GET', '/datos/conductor/trabajo-en-curso', undefined, token, cabecera(VIEJA)))
+      .datos;
   const env = { DB: m.DB, ...m.extra } as unknown as Env;
-  return { m, admin, minima, pedirViaje, pasajera, conductor, conectar, env };
+  return { m, admin, minima, pedirViaje, pasajera, conductor, conectar, hace, situacion, env };
 }
 
 describe('C-ACTUALIZAR-COMO-LOS-GRANDES · la noche del 25 de diciembre', () => {
@@ -194,7 +213,7 @@ describe('C-ACTUALIZAR-COMO-LOS-GRANDES · la mínima de rutina se exige solo en
       c.token,
       cabecera(VIEJA),
     );
-    expect(s.datos).toEqual({ enCurso: true, trabajando: false, conectado: true });
+    expect(s.datos).toMatchObject({ enCurso: true, trabajando: false, conectado: true });
   });
 
   it('desconectado y sin trabajo: al conectarse se le pide actualizar; al día, entra', async () => {
@@ -202,6 +221,7 @@ describe('C-ACTUALIZAR-COMO-LOS-GRANDES · la mínima de rutina se exige solo en
     const c = await w.conductor(VIEJA);
     await w.minima();
     expect((await w.conectar(c.token, false)).estado).toBe(200);
+    await w.hace(c.id, 24 * 60);
     const s = await w.m.llamar(
       'GET',
       '/datos/conductor/trabajo-en-curso',
@@ -209,7 +229,13 @@ describe('C-ACTUALIZAR-COMO-LOS-GRANDES · la mínima de rutina se exige solo en
       c.token,
       cabecera(VIEJA),
     );
-    expect(s.datos).toEqual({ enCurso: false, trabajando: false, conectado: false });
+    expect(s.datos).toEqual({
+      enCurso: false,
+      trabajando: false,
+      conectado: false,
+      recienTermino: false,
+      enTurno: false,
+    });
     const no = await w.conectar(c.token, true);
     expect(no.estado).toBe(426);
     expect(no.datos).toMatchObject({ codigo: 'actualizar_app', campo: 'version' });
@@ -260,6 +286,178 @@ describe('C-ACTUALIZAR-COMO-LOS-GRANDES · la mínima de rutina se exige solo en
   });
 });
 
+describe('C-ACTUALIZAR-COMO-LOS-GRANDES · volver dentro del mismo turno no es la puerta', () => {
+  it('el aviso «desconéctate y vuelve a conectarte» no lo deja afuera a mitad de turno', async () => {
+    const w = await viajes();
+    const c = await w.conductor(VIEJA);
+    await w.minima();
+    expect((await w.conectar(c.token, false)).estado).toBe(200);
+    // Las Driver ya instaladas solo miran «enCurso»: con falso, la pantalla taparía «Conectarme».
+    expect(await w.situacion(c.token)).toMatchObject({ enCurso: true, enTurno: true });
+    expect((await w.conectar(c.token, true)).estado).toBe(200);
+    await w.conectar(c.token, false);
+    await w.hace(c.id, 31);
+    expect(await w.situacion(c.token)).toMatchObject({ enCurso: false, enTurno: false });
+    expect((await w.conectar(c.token, true)).estado).toBe(426);
+  });
+
+  it.each(['sin_senal', 'ofertas_sin_respuesta'] as const)(
+    'si lo desconectó el sistema (%s), vuelve sin actualizar aunque hayan pasado horas',
+    async (motivo) => {
+      const w = await viajes();
+      const c = await w.conductor(VIEJA);
+      await w.minima();
+      const caer = async (minutos: number) => {
+        await w.m.DB.prepare('UPDATE repartidores SET conectado = 1 WHERE usuario_id = ?')
+          .bind(c.id)
+          .run();
+        await w.m.DB.prepare('UPDATE repartidores SET conectado = 0 WHERE usuario_id = ?')
+          .bind(c.id)
+          .run();
+        await etiquetarDesconexion(w.m.DB, c.id, motivo, 'servidor').run();
+        await w.hace(c.id, minutos);
+      };
+      await caer(3 * 60);
+      expect((await w.conectar(c.token, true)).estado).toBe(200);
+      await caer(5 * 60);
+      expect((await w.conectar(c.token, true)).estado).toBe(426);
+    },
+  );
+
+  it('terminó un viaje estando desconectado: cobra y vuelve a conectarse sin que se le pida nada', async () => {
+    const w = await viajes();
+    const c = await w.conductor(VIEJA);
+    const id = await w.pedirViaje();
+    expect(await c.paso(id, 'aceptar')).toBe(200);
+    await w.conectar(c.token, false);
+    await w.hace(c.id, 60);
+    await w.minima();
+    const { pin } = (await w.m.llamar('GET', `/datos/viajes/${id}`, undefined, w.pasajera(id)))
+      .datos.viaje as { pin: string };
+    expect(await c.paso(id, 'llegue')).toBe(200);
+    expect(await c.paso(id, 'iniciar', { pin })).toBe(200);
+    expect(await c.paso(id, 'terminar')).toBe(200);
+    expect(await w.situacion(c.token)).toMatchObject({ enCurso: true, recienTermino: true });
+    expect((await w.conectar(c.token, true)).estado).toBe(200);
+  });
+
+  it('la crítica sí aplica siempre: ni en el mismo turno', async () => {
+    const w = await viajes();
+    const c = await w.conductor(VIEJA);
+    await w.minima(true);
+    await w.conectar(c.token, false);
+    expect(await w.situacion(c.token)).toMatchObject({ enCurso: false });
+    expect((await w.conectar(c.token, true)).estado).toBe(426);
+  });
+
+  it('un pedido entregado o una ruta Flex cerrada hace minutos también cuentan', async () => {
+    const p = await mundoPago(true);
+    const db = p.e.m.DB;
+    const c = await p.conductor('Conductor de ejemplo', 0);
+    expect(await situacionConductor(db, c.id)).toMatchObject({ recienTermino: false });
+    await db
+      .prepare(
+        `INSERT INTO pedidos (id, cliente_id, restaurante_id, repartidor_id, estado, lineas_json, subtotal, envio,
+                servicio, cargo_pequeno, propina, total, comision, pago_restaurante, pago_repartidor, complemento,
+                ganancia, plan, direccion, lat, lng, zona_id, entregado_en)
+         SELECT 'entregado-1', ?1, r.id, ?3, 'entregado', '[]', 1000, 200, 100, 0, 100, 1400, 150, 850, 400,
+                0, 0, 'basico', 'Calle de ejemplo', r.lat, r.lng, r.zona_id, datetime('now', '-2 minutes')
+           FROM restaurantes r WHERE r.id = ?2`,
+      )
+      .bind(p.e.cliente.id, p.r.rid, c.id)
+      .run();
+    expect(await situacionConductor(db, c.id)).toMatchObject({
+      trabajando: false,
+      recienTermino: true,
+      enTurno: true,
+    });
+    await db.prepare("UPDATE pedidos SET entregado_en = datetime('now', '-2 hours')").run();
+    expect(await situacionConductor(db, c.id)).toMatchObject({ recienTermino: false });
+    await db
+      .prepare(
+        "INSERT INTO empresas (id, nombre, pais, moneda, dueno_id) VALUES ('emp-1', 'Empresa de ejemplo', 'US', 'USD', ?)",
+      )
+      .bind(c.id)
+      .run();
+    await db
+      .prepare(
+        `INSERT INTO rutas_flex (id, empresa_id, nombre, estado, conductor_id, cerrada_en)
+         VALUES ('ruta-1', 'emp-1', 'Ruta de ejemplo', 'completada', ?, datetime('now', '-2 minutes'))`,
+      )
+      .bind(c.id)
+      .run();
+    expect(await situacionConductor(db, c.id)).toMatchObject({ recienTermino: true });
+  });
+});
+
+describe('C-ACTUALIZAR-COMO-LOS-GRANDES · la crítica en Divoox Flex', () => {
+  const FLEX = '/datos/v1/flex';
+  const clave = () => ({ 'idempotency-key': `crit-${crypto.randomUUID()}` });
+
+  it('no se le asigna ni se le ofrece una ruta nueva; la que lleva sigue', async () => {
+    const w = await viajes();
+    const c = await w.conductor(VIEJA);
+    const dueno = await w.m.cuenta('cliente', 'Dueña de Ejemplo');
+    await w.m.confirmarCorreo(dueno.id);
+    const e = await w.m.llamar(
+      'POST',
+      `${FLEX}/empresas`,
+      { nombre: 'Empresa de ejemplo', pais: 'US', moneda: 'USD' },
+      dueno.token,
+      clave(),
+    );
+    const emp = e.datos.empresa.id as string;
+    await w.m.DB.prepare(
+      "INSERT INTO empresa_conductores (empresa_id, usuario_id, vinculo, estado) VALUES (?, ?, 'hibrido', 'activo')",
+    )
+      .bind(emp, c.id)
+      .run();
+    const ruta = async (id: string, estado: string, conductor: string | null = null) =>
+      w.m.DB.prepare(
+        'INSERT INTO rutas_flex (id, empresa_id, nombre, estado, conductor_id) VALUES (?, ?, ?, ?, ?)',
+      )
+        .bind(id, emp, 'Ruta de ejemplo', estado, conductor)
+        .run();
+    await ruta('ruta-nueva', 'borrador');
+    const dar = (como: string) =>
+      w.m.llamar(
+        'POST',
+        `${FLEX}/empresas/${emp}/rutas/ruta-nueva/${como}`,
+        { conductorId: c.id },
+        dueno.token,
+        clave(),
+      );
+    // Con la de rutina no se frena (falla por otra cosa: la ruta está vacía).
+    await w.minima();
+    expect((await dar('asignar')).datos.codigo).not.toBe('conductor_por_actualizar');
+    await w.minima(true);
+    for (const como of ['asignar', 'ofrecer']) {
+      const no = await dar(como);
+      expect(no.estado, como).toBe(409);
+      expect(no.datos).toMatchObject({ campo: 'conductorId', codigo: 'conductor_por_actualizar' });
+    }
+    // Tomar un bloque abierto o aceptar una ruta ofrecida es trabajo nuevo: se le pide actualizar.
+    await ruta('ruta-oferta', 'borrador');
+    await w.m.DB.prepare(
+      "UPDATE rutas_flex SET estado = 'ofrecida', conductor_id = ? WHERE id = 'ruta-oferta'",
+    )
+      .bind(c.id)
+      .run();
+    const aceptar = (version: string) =>
+      w.m.llamar('POST', `${FLEX}/conductor/rutas/ruta-oferta/aceptar`, {}, c.token, {
+        ...cabecera(version),
+        ...clave(),
+      });
+    const no = await aceptar(VIEJA);
+    expect(no.estado).toBe(426);
+    expect(no.datos.codigo).toBe('actualizar_app');
+    expect((await aceptar(NUEVA)).estado).toBe(200);
+    // Ya la lleva: con la versión vieja sigue contestando y puede avanzar.
+    const lleva = await aceptar(VIEJA);
+    expect(lleva.estado, JSON.stringify(lleva.datos)).toBe(200);
+  });
+});
+
 describe('C-ACTUALIZAR-COMO-LOS-GRANDES · la crítica', () => {
   it('no recibe ofertas nuevas ni se conecta, pero termina su viaje hasta el cobro', async () => {
     const w = await viajes();
@@ -276,13 +474,41 @@ describe('C-ACTUALIZAR-COMO-LOS-GRANDES · la crítica', () => {
     expect(await c.paso(id, 'llegue')).toBe(200);
     expect(await c.paso(id, 'iniciar', { pin: viaje.pin })).toBe(200);
     expect(await c.paso(id, 'terminar')).toBe(200);
+    // El cobro y la calificación van DESPUÉS de terminar: hasta ahí no se le pide nada.
+    const enElCierre = { enCurso: true, recienTermino: true };
+    expect(await w.situacion(c.token)).toMatchObject(enElCierre);
+    const cobro = await w.m.llamar(
+      'POST',
+      `/datos/conductor/operaciones/${id}/efectivo`,
+      { recibido: true },
+      c.token,
+      cabecera(VIEJA),
+    );
+    expect(cobro.estado, JSON.stringify(cobro.datos)).toBe(200);
+    expect(await w.situacion(c.token)).toMatchObject(enElCierre);
+    const nota = await w.m.llamar(
+      'POST',
+      `/datos/conductor/operaciones/${id}/calificar`,
+      { estrellas: 5 },
+      c.token,
+      cabecera(VIEJA),
+    );
+    expect(nota.estado, JSON.stringify(nota.datos)).toBe(200);
+    expect(await w.situacion(c.token)).toMatchObject(enElCierre);
     const op = await w.m.DB.prepare('SELECT estado_general FROM operaciones WHERE id = ?')
       .bind(id)
       .first<{ estado_general: string }>();
     expect(op?.estado_general).toBe('terminada');
-    // Terminado, conectado y con la crítica: nada nuevo, y la app ya puede pedirle que actualice.
-    expect((await s()).datos).toEqual({ enCurso: false, trabajando: false, conectado: true });
+    // La crítica no espera para lo nuevo: ni se conecta ni recibe, aunque acabe de terminar.
     expect((await w.conectar(c.token, true)).estado).toBe(426);
+    // Pasados los minutos del cierre, la app ya puede pedirle que actualice.
+    await w.hace(c.id, 11);
+    expect(await w.situacion(c.token)).toMatchObject({
+      enCurso: false,
+      trabajando: false,
+      conectado: true,
+      recienTermino: false,
+    });
     const otro = await w.pedirViaje();
     await repartirOperaciones(w.env, w.m.DB);
     const o = await w.m.DB.prepare(
@@ -385,6 +611,31 @@ describe('C-ACTUALIZAR-COMO-LOS-GRANDES · el panel ve a quién toca antes de gu
     expect((await w.minima(true, false)).estado).toBe(409);
     expect((await w.minima(true, true)).estado).toBe(200);
   });
+
+  it('guardar la misma mínima sin marcar no quita la crítica; dejarla vacía pide confirmar', async () => {
+    const w = await viajes();
+    const critica = async () =>
+      (await w.m.llamar('GET', '/datos/version-app/repartidor')).datos.critica;
+    await w.minima(true);
+    expect((await w.minima(false)).estado).toBe(200);
+    expect(await critica()).toBe(NUEVA);
+    const guardar = (minima: string | null, confirmar: boolean) =>
+      w.m.llamar(
+        'PUT',
+        '/datos/admin/versiones-app',
+        { app: 'repartidor', ultima: NUEVA, minima, confirmar },
+        w.admin.token,
+      );
+    for (const m0 of [null, VIEJA]) {
+      const no = await guardar(m0, false);
+      expect(no.estado).toBe(409);
+      expect(no.datos.codigo).toBe('confirmar_minima');
+      expect(await critica()).toBe(NUEVA);
+    }
+    expect((await guardar(null, true)).estado).toBe(200);
+    expect(await critica()).toBeNull();
+    expect((await guardar(null, false)).estado).toBe(200);
+  });
 });
 
 describe('C-ACTUALIZAR-COMO-LOS-GRANDES · la variable APP_VERSION_MINIMA', () => {
@@ -404,6 +655,8 @@ describe('C-ACTUALIZAR-COMO-LOS-GRANDES · la variable APP_VERSION_MINIMA', () =
       .run();
     expect(await pedir()).toBe(200);
     await w.m.DB.prepare('DELETE FROM conductor_ocupacion').run();
+    expect(await pedir()).toBe(200); // recién desconectado: el mismo turno
+    await w.hace(c.id, 24 * 60);
     expect(await pedir()).toBe(426);
     // La pregunta de la pantalla de actualizar siempre contesta (si no, nunca sabría que puede salir).
     const s = await w.m.llamar(
@@ -446,6 +699,8 @@ describe('C-ACTUALIZAR-COMO-LOS-GRANDES · la variable APP_VERSION_MINIMA', () =
     await w.minima();
     expect(await laVersionLoFrena(w.env, w.m.DB, c.id)).toBe(false); // conectado: no lo frena
     await w.conectar(c.token, false);
+    expect(await laVersionLoFrena(w.env, w.m.DB, c.id)).toBe(false); // recién salió: puede volver
+    await w.hace(c.id, 24 * 60);
     expect(await laVersionLoFrena(w.env, w.m.DB, c.id)).toBe(true);
     await w.m.DB.prepare('UPDATE repartidores SET conectado = 1 WHERE usuario_id = ?')
       .bind(c.id)

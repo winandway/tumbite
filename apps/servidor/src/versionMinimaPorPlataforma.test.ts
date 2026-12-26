@@ -100,6 +100,7 @@ describe('C-VERSION-MINIMA-POR-PLATAFORMA · el mínimo de Android no corta al i
     const c = await conductorDeMoto(m, ORIGEN, 'US-FL-MIAMI', 'carro');
     expect((await conectar(c.token, IPHONE)).estado).toBe(200);
     await m.llamar('POST', '/datos/repartidor/conectar', { conectado: false }, c.token);
+    await m.DB.prepare("UPDATE historial_conexion SET en = datetime('now', '-1 day')").run();
     const viejo = await conectar(c.token, ANDROID_VIEJO);
     expect(viejo.estado).toBe(426);
     expect(JSON.stringify(viejo.datos)).toContain('Google Play');
@@ -112,6 +113,7 @@ describe('C-VERSION-MINIMA-POR-PLATAFORMA · el mínimo de Android no corta al i
     const c = await conductorDeMoto(m, ORIGEN, 'US-FL-MIAMI', 'carro');
     // C-ACTUALIZAR-COMO-LOS-GRANDES: se exige en la puerta, a quien viene desconectado.
     await m.llamar('POST', '/datos/repartidor/conectar', { conectado: false }, c.token);
+    await m.DB.prepare("UPDATE historial_conexion SET en = datetime('now', '-1 day')").run();
     const es = await conectar(c.token, IPHONE);
     expect(es.estado).toBe(426);
     expect(JSON.stringify(es.datos)).toContain('App Store o TestFlight');
@@ -121,6 +123,7 @@ describe('C-VERSION-MINIMA-POR-PLATAFORMA · el mínimo de Android no corta al i
     expect(JSON.stringify(en.datos)).not.toContain('Google Play');
     // Y el Android con ese ajuste solo de iPhone: la mínima de Configuración lo sigue cortando.
     await m.llamar('POST', '/datos/repartidor/conectar', { conectado: false }, c.token);
+    await m.DB.prepare("UPDATE historial_conexion SET en = datetime('now', '-1 day')").run();
     expect((await conectar(c.token, ANDROID_VIEJO)).estado).toBe(426);
   });
 

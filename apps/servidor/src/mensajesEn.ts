@@ -79,6 +79,14 @@ export const MENSAJES_EN = new Map<string, string>([
     'A critical minimum stops new offers for online drivers on an older version. Check how many and confirm to save it.',
   ],
   [
+    'Hay una mínima crítica puesta y con este cambio se quita. Confirma para guardarlo.',
+    'A critical minimum is in effect and this change removes it. Confirm to save it.',
+  ],
+  [
+    'Ese conductor tiene que actualizar Divoox Driver antes de recibir una ruta nueva. Pídele que la actualice o elige a otro.',
+    'That driver has to update Divoox Driver before getting a new route. Ask them to update it or choose someone else.',
+  ],
+  [
     'La marca «Crítica» es solo para Divoox Driver, y pide una versión mínima.',
     'The “Critical” mark is only for Divoox Driver, and it needs a minimum version.',
   ],

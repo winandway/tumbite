@@ -116,15 +116,17 @@ versionesApp.get('/version-app/:app', async (c) => {
  * C-ACTUALIZAR-OBLIGATORIO: Driver pregunta, antes de mostrar la pantalla de actualizar que no se
  * cierra, si tiene un viaje, pedido o ruta en curso. Si lo tiene, espera a que termine.
  * C-ACTUALIZAR-COMO-LOS-GRANDES: `trabajando` es lo que lleva o una oferta sonando, y `conectado`, su
- * marca. `enCurso` es la respuesta corta a «¿todavía no se le puede bloquear?»: las Driver ya instaladas
+ * marca; `recienTermino`, que puede estar cobrando o calificando; `enTurno`, que volver no es la puerta.
+ * `enCurso` es la respuesta corta a «¿todavía no se le puede bloquear?»: las Driver ya instaladas
  * solo miran esa, así que un conectado con una versión vieja de rutina también cuenta como «sí».
  */
 versionesApp.get('/conductor/trabajo-en-curso', async (c) => {
   const u = exigir(c);
   const s: SituacionConductor = await situacionConductor(base(c), u.id);
+  const ocupado = s.trabajando || s.recienTermino;
   const critica =
-    s.conectado &&
-    !s.trabajando &&
+    !ocupado &&
+    (s.conectado || s.enTurno) &&
     (await appDebajoDeMinima(
       base(c),
       c.env,
@@ -132,7 +134,7 @@ versionesApp.get('/conductor/trabajo-en-curso', async (c) => {
       'repartidor',
       'critica',
     ));
-  return c.json({ enCurso: s.trabajando || (s.conectado && !critica), ...s });
+  return c.json({ enCurso: ocupado || ((s.conectado || s.enTurno) && !critica), ...s });
 });
 
 /**
@@ -301,6 +303,8 @@ export const MENSAJE_CONFIRMAR_MINIMA =
   'Hay conductores conectados con una versión más vieja que esa mínima. Revisa cuántos son y confirma para guardarla.';
 export const MENSAJE_CONFIRMAR_CRITICA =
   'Una mínima crítica deja sin ofertas nuevas a los conductores conectados con una versión más vieja. Revisa cuántos son y confirma para guardarla.';
+export const MENSAJE_CONFIRMAR_QUITAR_CRITICA =
+  'Hay una mínima crítica puesta y con este cambio se quita. Confirma para guardarlo.';
 export const MENSAJE_CRITICA_SOLO_DRIVER =
   'La marca «Crítica» es solo para Divoox Driver, y pide una versión mínima.';
 
@@ -337,14 +341,15 @@ versionesApp.put('/admin/versiones-app', async (c) => {
     .prepare('SELECT minima, minima_critica FROM versiones_app WHERE app = ?')
     .bind(d.app)
     .first<{ minima: string | null; minima_critica: string | null }>();
-  // Sin marcar «Crítica», la que ya había en una versión MÁS VIEJA sigue: subir una rutina no la borra.
-  const critica = d.critica
-    ? d.minima
-    : versionMenor(antes?.minima_critica, d.minima)
-      ? (antes?.minima_critica ?? null)
-      : null;
+  // Sin marcar «Crítica», la que ya había sigue: guardar una rutina no la borra. Solo se va si la mínima
+  // queda vacía o por debajo de ella, y eso se confirma.
+  const puesta = antes?.minima_critica ?? null;
+  const seQuita = Boolean(puesta && !d.critica && (!d.minima || versionMenor(d.minima, puesta)));
+  const critica = d.critica ? d.minima : seQuita ? null : puesta;
+  if (seQuita && !d.confirmar)
+    throw new ErrorDatos(MENSAJE_CONFIRMAR_QUITAR_CRITICA, 'minima', 409, 'confirmar_minima');
   if (d.app === 'repartidor' && d.minima && !d.confirmar) {
-    if (d.critica && antes?.minima_critica !== d.minima)
+    if (d.critica)
       throw new ErrorDatos(MENSAJE_CONFIRMAR_CRITICA, 'minima', 409, 'confirmar_minima');
     if (
       antes?.minima !== d.minima &&

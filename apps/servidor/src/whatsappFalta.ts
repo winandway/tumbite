@@ -8,7 +8,7 @@ import { guardarError } from './errores';
 import { ZONA_REVISION_TIENDAS } from './panicoZona';
 import { type Activacion, barraActivacion } from './activacion';
 import { telefonoE164 } from './sms';
-import { situacionConductor } from './appVieja';
+import { situacionConductor, vieneDeAfuera } from './appVieja';
 import { versionesDe } from './rutas/versionesApp';
 import { proveedorWhatsapp, whatsappConfigurado } from './whatsapp';
 import {
@@ -495,8 +495,8 @@ export async function appVieja(env: Env, db: D1Database, id: string): Promise<bo
   const v = await versionesDe(db, env, 'repartidor', f?.plataforma ?? null);
   if (!versionMenor(version, v.minima)) return false;
   const s = await situacionConductor(db, id);
-  if (s.trabajando) return false;
-  return !s.conectado || versionMenor(version, v.critica);
+  if (s.trabajando || s.recienTermino) return false;
+  return vieneDeAfuera(s) || versionMenor(version, v.critica);
 }
 
 // ───────────────────────── Consentimiento, historial y presupuesto ─────────────────────────
