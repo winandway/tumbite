@@ -41,4 +41,6 @@ Contesta: tesorero
 Qué gana: Por pago móvil, al conductor ya no se le descuenta una deuda que no confirmó haber recibido.
 Qué puede romper: Divoox tarda más en recuperar deudas de quien no paga en efectivo. Hoy es muy poco lo pendiente de pasajeros que viajan y nunca pagan en efectivo.
 ¿Puede esperar a la 1.0?: No. Es dinero de conductores en producción y puede volver a pasar hoy.
-Decisión del tesorero: CUADRA (26 dic, sobre 40037c0d11b). Aprobado. Corrió las pruebas del pago móvil y del pago dividido, quince de quince en verde, y las lecturas de producción; el resto lo leyó. Pidió cerrar también el viaje pagado entero con Saldo Divoox, que se agregó después en esta rama y él todavía no ha visto. Devolver lo ya descontado es decisión de Richard. Su respuesta la transcribió el autor porque el tesorero solo mira y no escribe archivos.
+Decisión del tesorero: CUADRA (26 dic). Aprobado en dos miradas: el pago móvil sobre 40037c0d11b y el cierre con Saldo Divoox sobre d1b65cb40dc. Corrió las pruebas del pago móvil, del pago dividido y del saldo, todas en verde, y las lecturas de producción; el cobro posterior de la deuda, el saldo parcial y el viaje para otra persona los comprobó leyendo el código. Devolver lo ya descontado es decisión de Richard. Su respuesta la transcribió el autor porque el tesorero solo mira y no escribe archivos.
+
+Revisor de calidad: APROBADO sobre d1b65cb40dc, en tercera pasada. Vio fallar las pruebas nuevas sin el arreglo.
