@@ -15,6 +15,9 @@ import { notificar } from '../notificaciones';
 import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { SQL_INICIO_SIN_CONFIRMAR } from '../regalosDivoox';
+import { SQL_PUEDE_REPORTAR, reportarNoAbordo } from '../noAbordo';
+import { primerNombre } from '../viajeTercero';
 import { paradasDe, precioDelRecorrido, viajeParaCambiar } from './paradasViaje';
 import { tasaDeOperacion } from './tasasReferencia';
 
@@ -78,21 +81,97 @@ const mismaPropuesta = (f: FilaInicio | null, yo: { lat: number; lng: number }) 
   f.propuesta_lng != null &&
   metrosEntre({ lat: f.propuesta_lat, lng: f.propuesta_lng }, yo) <= METROS_MISMA_PROPUESTA;
 
+/** El pasajero ya aceptó en su app el precio desde este punto: es su sí a que va con ese conductor. */
+export async function aceptoElPrecioDesdeAqui(
+  db: D1Database,
+  id: string,
+  yo: { lat: number; lng: number },
+): Promise<boolean> {
+  const f = await filaInicio(db, id);
+  return f?.precio_estado === 'aceptado' && f.total_nuevo != null && mismaPropuesta(f, yo);
+}
+
 /** Dónde empezó de verdad el viaje (una fila por viaje; nunca frena el inicio). */
 export async function guardarInicioViaje(
   db: D1Database,
   id: string,
-  i: { lat: number | null; lng: number | null; distanciaM: number | null; conPin: boolean },
+  i: {
+    lat: number | null;
+    lng: number | null;
+    distanciaM: number | null;
+    conPin: boolean;
+    /** C-INICIO-IMPOSIBLE-DE-OLVIDAR: el pasajero tiene que contestar «¿Ya vas en el viaje?». */
+    pedirConfirmacion?: boolean;
+  },
 ) {
   await db
     .prepare(
       `INSERT INTO inicios_viaje (operacion_id, lat, lng, distancia_recogida_m, con_pin, iniciado_en)
        VALUES (?1, ?2, ?3, ?4, ?5, datetime('now'))
        ON CONFLICT(operacion_id) DO UPDATE SET lat = ?2, lng = ?3, distancia_recogida_m = ?4,
-         con_pin = ?5, iniciado_en = datetime('now'), actualizado_en = datetime('now')`,
+         con_pin = ?5, iniciado_en = datetime('now'), actualizado_en = datetime('now'),
+         precio_estado = CASE WHEN total_nuevo IS NULL THEN NULL ELSE precio_estado END`,
     )
     .bind(id, i.lat, i.lng, i.distanciaM, i.conPin ? 1 : 0)
     .run();
+  // La misma fila de la propuesta de precio, pero sin precio nuevo: aquí solo se pregunta si va.
+  if (i.pedirConfirmacion)
+    await db
+      .prepare(
+        `UPDATE inicios_viaje SET precio_estado = 'pendiente', propuesta_lat = NULL, propuesta_lng = NULL,
+            propuesta_distancia_m = distancia_recogida_m, total_antes = NULL, total_nuevo = NULL,
+            desglose_json = NULL WHERE operacion_id = ?`,
+      )
+      .bind(id)
+      .run();
+}
+
+/**
+ * C-INICIO-IMPOSIBLE-DE-OLVIDAR (26 dic 2026, devolución del revisor): el viaje empezó a más de 1 km de
+ * la recogida con el precio acordado. Al pasajero se le pregunta «¿Ya vas en el viaje?» por el mismo
+ * camino del precio desde el punto real. El viaje sigue; si no contesta que sí, el cobro va a revisión.
+ */
+export async function preguntarSiVaEnElViaje(env: Env, db: D1Database, id: string) {
+  const v = await db
+    .prepare(
+      `SELECT o.cliente_id, v.pasajero_nombre FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
+        WHERE o.id = ?`,
+    )
+    .bind(id)
+    .first<{ cliente_id: string; pasajero_nombre: string | null }>();
+  if (!v) return;
+  const persona = primerNombre(v.pasajero_nombre);
+  await notificar(env, db, { id: v.cliente_id, app: 'cliente' }, (i) => ({
+    titulo:
+      i === 'en'
+        ? persona
+          ? `Is ${persona} on the ride?`
+          : 'Are you on the ride?'
+        : persona
+          ? `¿${persona} ya va en el viaje?`
+          : '¿Ya vas en el viaje?',
+    cuerpo:
+      i === 'en'
+        ? 'Your driver started the ride away from the pickup point. Open Divoox and confirm it.'
+        : 'Tu conductor inició el viaje lejos del punto de recogida. Abre Divoox y confírmalo.',
+    datos: { tipo: 'viaje', viajeId: id, paso: 'confirmar_viaje' },
+  }));
+}
+
+/** Lo que ve el pasajero mientras no contesta «¿Ya vas en el viaje?» (en curso o recién terminado). */
+export async function confirmarViajeParaPasajero(
+  db: D1Database,
+  id: string,
+): Promise<{ distanciaM: number } | null> {
+  const f = await db
+    .prepare(
+      `SELECT i.distancia_recogida_m AS m FROM inicios_viaje i JOIN viajes v ON v.operacion_id = i.operacion_id
+        WHERE i.operacion_id = ? AND ${SQL_INICIO_SIN_CONFIRMAR} AND ${SQL_PUEDE_REPORTAR}
+          AND NOT EXISTS (SELECT 1 FROM reportes_no_abordo r WHERE r.operacion_id = i.operacion_id)`,
+    )
+    .bind(id)
+    .first<{ m: number | null }>();
+  return f ? { distanciaM: Number(f.m ?? 0) } : null;
 }
 
 /**
@@ -310,6 +389,19 @@ pinMataMapa.post('/viajes/:id/recogida-real', limiteIntentos(20, 60_000), async 
   );
   const v = await viajeParaCambiar(db, id);
   if (!v || v.cliente_id !== u.id) throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: con el viaje ya empezado no hay precio que aceptar: contesta si va.
+  if (await confirmarViajeParaPasajero(db, id)) {
+    if (d.aceptar)
+      await db
+        .prepare(
+          `UPDATE inicios_viaje SET precio_estado = 'aceptado', actualizado_en = datetime('now')
+            WHERE operacion_id = ? AND precio_estado = 'pendiente' AND total_nuevo IS NULL`,
+        )
+        .bind(id)
+        .run();
+    else await reportarNoAbordo(c.env, db, id, u.id);
+    return c.json({ ok: true, aplicado: d.aceptar });
+  }
   const f = await filaInicio(db, id);
   if (f?.precio_estado !== 'pendiente' || f.total_nuevo == null || f.propuesta_lat == null)
     throw new ErrorDatos('Ya no hay un precio por confirmar en este viaje.', undefined, 409);
@@ -477,11 +569,16 @@ pinMataMapa.post('/viajes/:id/aviso-conductor', limiteIntentos(6, 60_000), async
   const { tipo } = await leerCuerpo(c, z.object({ tipo: z.enum(['afuera', 'voy_a_la_entrada']) }));
   const v = await db
     .prepare(
-      `SELECT o.cliente_id, o.conductor_id, v.estado FROM operaciones o
+      `SELECT o.cliente_id, o.conductor_id, v.estado, v.pin_requerido FROM operaciones o
          JOIN viajes v ON v.operacion_id = o.id WHERE o.id = ?`,
     )
     .bind(id)
-    .first<{ cliente_id: string; conductor_id: string | null; estado: string }>();
+    .first<{
+      cliente_id: string;
+      conductor_id: string | null;
+      estado: string;
+      pin_requerido: number;
+    }>();
   if (!v || v.cliente_id !== u.id) throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
   if (!v.conductor_id || !['asignado', 'conductor_llego'].includes(v.estado))
     throw new ErrorDatos('Tu conductor todavía no está en camino.', undefined, 409);
@@ -495,10 +592,15 @@ pinMataMapa.post('/viajes/:id/aviso-conductor', limiteIntentos(6, 60_000), async
   const conductorId = v.conductor_id;
   await notificar(c.env, db, { id: conductorId, app: 'repartidor' }, (i) => ({
     titulo: i === 'en' ? a.titulo[1] : a.titulo[0],
+    // C-VIAJE-SIN-PIN: el PIN solo se nombra si este viaje lo lleva (el de un menor).
     cuerpo:
-      i === 'en'
-        ? 'If you can’t get in, wait at the entrance and ask for their PIN to start.'
-        : 'Si no te dejan entrar, espera en la entrada y pídele su PIN para empezar.',
+      Number(v.pin_requerido) === 1
+        ? i === 'en'
+          ? 'If you can’t get in, wait at the entrance and ask for their PIN to start.'
+          : 'Si no te dejan entrar, espera en la entrada y pídele su PIN para empezar.'
+        : i === 'en'
+          ? 'If you can’t get in, wait at the entrance. When they get in, start the ride.'
+          : 'Si no te dejan entrar, espera en la entrada. Cuando suba, inicia el viaje.',
     datos: { tipo: 'viaje', viajeId: id, mensaje: '1' },
   })).catch((e: unknown) => console.error('pin-mata-mapa: aviso «estoy afuera»', id, e));
   return c.json({ ok: true });

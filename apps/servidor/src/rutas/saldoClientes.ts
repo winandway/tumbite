@@ -1,3 +1,4 @@
+import { exigirSinCobroPendiente } from '../cobroRetenido';
 import { Hono } from 'hono';
 import { anotarFirmaTope, exigirFirmaTope } from '../topeRegalosZona';
 import { z } from 'zod';
@@ -153,6 +154,7 @@ saldoClientes.post('/admin/saldo-clientes/revisiones/:op', async (c) => {
     c,
     z.object({ aprobar: z.boolean(), nota: z.string().trim().min(3).max(200) }),
   );
+  await exigirSinCobroPendiente(base(c), c.req.param('op'));
   return c.json(
     await resolverRevisionSaldo(base(c), {
       operacionId: c.req.param('op'),

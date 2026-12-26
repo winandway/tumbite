@@ -959,7 +959,7 @@ test.describe('C-CANDADO-VISUAL · Cambiar el destino (C-CAMBIAR-DESTINO)', () =
             pasajeros: 1,
             metodo_pago: 'efectivo',
             intentos_pin: 0,
-            pin_requerido: 1,
+            pin_requerido: 0,
             llego_en: null,
             segundos_esperando: null,
             espera_gratis_s: 120,
@@ -1078,7 +1078,7 @@ test.describe('C-CANDADO-VISUAL · Mover la recogida (C-MOVER-RECOGIDA)', () => 
             pasajeros: 1,
             metodo_pago: 'efectivo',
             intentos_pin: 0,
-            pin_requerido: 1,
+            pin_requerido: 0,
             llego_en: null,
             segundos_esperando: null,
             espera_gratis_s: 120,
@@ -1131,7 +1131,6 @@ test.describe('C-CANDADO-VISUAL · Mover la recogida (C-MOVER-RECOGIDA)', () => 
  * (scripts/docs/capturas-viaje-tercero.mjs). El servidor lo cuida viajeTercero.test.ts.
  */
 const ROSA = () => lugar('Rosa Pérez', 'Rose Miller');
-const PIN_EJEMPLO = '4827';
 const CODIGO_ENLACE = 'enlaceEjemploViajeParaOtraPersona0000000001';
 
 function cotizacionEjemplo() {
@@ -1236,8 +1235,11 @@ test.describe('C-CANDADO-VISUAL · Viaje para otra persona (C-VIAJE-TERCERO)', (
     await preparar(page, c);
     const viaje = {
       ...viajeEjemplo(),
-      estado: 'asignado',
-      pin: PIN_EJEMPLO,
+      estado: 'en_curso',
+      // C-INICIO-IMPOSIBLE-DE-OLVIDAR: sin código; quien pidió avisa si la persona no va.
+      pin: null,
+      pinRequerido: false,
+      noAbordo: { puede: true, reportado: false },
       paraOtro: { nombre: ROSA(), conCelular: true },
     };
     await page.route('**/datos/viajes/**', (r) => {
@@ -1247,7 +1249,10 @@ test.describe('C-CANDADO-VISUAL · Viaje para otra persona (C-VIAJE-TERCERO)', (
       return r.continue();
     });
     await page.goto('/app/ride?servicio=carro');
-    await expect(page.getByTestId('viaje-codigo')).toBeVisible({ timeout: 45_000 });
+    const noAbordo = page.getByTestId('viaje-no-abordo');
+    await expect(noAbordo).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByTestId('viaje-codigo')).toHaveCount(0);
+    await noAbordo.scrollIntoViewIfNeeded();
     await quieta(page);
     await expect(page).toHaveScreenshot('cliente-tercero-en-curso.png', {
       mask: taparCliente(page),
@@ -1277,7 +1282,7 @@ test.describe('C-CANDADO-VISUAL · Viaje para otra persona (C-VIAJE-TERCERO)', (
             paraTi: {
               nombre: ROSA().split(' ')[0],
               pidio: lugar('Ana', 'Emma'),
-              pin: PIN_EJEMPLO,
+              pin: null,
               pagado: true,
               conductorFoto: false,
             },
@@ -1286,7 +1291,8 @@ test.describe('C-CANDADO-VISUAL · Viaje para otra persona (C-VIAJE-TERCERO)', (
       }),
     );
     await page.goto(`${en() ? '' : '/es'}/ride/${CODIGO_ENLACE}`);
-    await expect(page.getByTestId('compartido-codigo')).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByTestId('compartido-para-ti')).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByTestId('compartido-codigo')).toHaveCount(0);
     await quieta(page);
     await expect(page).toHaveScreenshot('persona-tercero-enlace.png', { mask: tapar(page) });
   });
@@ -1373,7 +1379,9 @@ test.describe('C-CANDADO-VISUAL · Viaje para otra persona (C-VIAJE-TERCERO)', (
             pasajeros: 1,
             metodo_pago: 'efectivo',
             intentos_pin: 0,
-            pin_requerido: 1,
+            pin_requerido: 0,
+            abordaje_confirmado: true,
+            llegada: { lat: v.origen.lat, lng: v.origen.lng, lejos: false, enPunto: true },
             llego_en: '2026-12-01 20:00:00',
             segundos_esperando: 30,
             espera_gratis_s: 300,
@@ -1407,10 +1415,9 @@ test.describe('C-CANDADO-VISUAL · Viaje para otra persona (C-VIAJE-TERCERO)', (
       }),
     );
     await page.goto('/driver');
-    // C-VIAJE-MAPA-COMPLETO: el código en su pantalla; quién viaja y cómo paga, en los detalles.
-    await page.getByTestId('viaje-escribir-codigo').click({ timeout: 45_000 });
-    await page.getByTestId('viaje-pin').fill(PIN_EJEMPLO);
-    await page.getByTestId('codigo-cerrar').click();
+    // C-INICIO-IMPOSIBLE-DE-OLVIDAR: sin código y sin mapa; quién viaja y cómo paga, en los detalles.
+    await expect(page.getByTestId('viaje-sin-iniciar')).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByTestId('viaje-escribir-codigo')).toHaveCount(0);
     await page.getByTestId('viaje-pendiente').click();
     const caja = page.getByTestId('viaje-tercero');
     await expect(caja).toBeVisible({ timeout: 45_000 });
@@ -1499,22 +1506,22 @@ test.describe('C-CANDADO-VISUAL · Mapa sin señal (C-MAPA-SIN-SENAL)', () => {
 });
 
 /**
- * C-PIN-MATA-MAPA (8 dic 2026, orden de Richard): con el PIN del pasajero el conductor empieza aunque
- * no lo dejen entrar hasta el punto del mapa (universidades, residencias, conjuntos). El pasajero ve
- * su PIN con «Voy a la entrada» y «Estoy afuera», y el precio desde el punto real si empieza a más de
- * 1 km; Driver pide el PIN en vez de bloquear. Datos neutros (sin ciudades). Estas mismas capturas son
+ * C-PIN-MATA-MAPA (8 dic 2026, orden de Richard): el conductor empieza aunque no lo dejen entrar hasta
+ * el punto del mapa (universidades, residencias, conjuntos). El pasajero avisa con «Voy a la entrada» y
+ * «Estoy afuera», y ve el precio desde el punto real si empieza a más de 1 km. Desde
+ * C-INICIO-IMPOSIBLE-DE-OLVIDAR (26 dic 2026) no hay código: Driver marca «Llegué» en la entrada y ve
+ * «Viaje sin iniciar», sin mapa, hasta que inicia. Datos neutros (sin ciudades). Estas mismas capturas son
  * las de la guía de Docs (scripts/docs/capturas-pin-mata-mapa.mjs). El servidor lo cuida
  * pinMataMapa.test.ts.
  */
-const PIN_ENTRADA = '4821';
-function viajeConPin(recogidaReal: object | null = null) {
+function viajeEnLaEntrada(recogidaReal: object | null = null) {
   return {
     ...viajeEjemplo(),
     servicio: 'moto',
     categoria: 'estandar',
     estado: 'asignado',
-    pin: PIN_ENTRADA,
-    pinRequerido: true,
+    pin: null,
+    pinRequerido: false,
     recogidaReal,
     origen: {
       direccion: lugar('Universidad Ejemplo, salón 12', 'Sample University, room 12'),
@@ -1540,22 +1547,28 @@ test.describe('C-CANDADO-VISUAL · El PIN mata el mapa (C-PIN-MATA-MAPA)', () =>
     const c = await cuenta(request, 'cliente');
     await preparar(page, c);
     let recogida: object | null = null;
+    let enCurso: object = {};
     await page.route('**/datos/viajes/**', (r) => {
       const u = r.request().url();
       if (u.includes('/datos/viajes/actual') || u.endsWith(`/datos/viajes/${VIAJE_EJEMPLO}`))
         return r.fulfill({
-          json: { viaje: viajeConPin(recogida), deudaPendiente: null, alerta: null },
+          json: {
+            viaje: { ...viajeEnLaEntrada(recogida), ...enCurso },
+            deudaPendiente: null,
+            alerta: null,
+          },
         });
       if (u.endsWith(`/datos/viajes/${VIAJE_EJEMPLO}/aviso-conductor`))
         return r.fulfill({ json: { ok: true } });
       return r.continue();
     });
     await page.goto('/app/ride?servicio=moto');
-    const codigo = page.getByTestId('viaje-codigo');
-    await expect(codigo).toBeVisible({ timeout: 45_000 });
+    const avisar = page.getByTestId('viaje-avisar-conductor');
+    await expect(avisar).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByTestId('viaje-codigo')).toHaveCount(0);
     await page.getByTestId('viaje-estoy-afuera').click();
     await expect(page.getByTestId('viaje-aviso-enviado')).toBeVisible({ timeout: 30_000 });
-    const tarjeta = codigo.locator('xpath=..');
+    const tarjeta = avisar.locator('xpath=..');
     await tarjeta.scrollIntoViewIfNeeded();
     await quieta(page);
     await expect(tarjeta).toHaveScreenshot('cliente-pin-entrada.png', { mask: tapar(page) });
@@ -1569,12 +1582,28 @@ test.describe('C-CANDADO-VISUAL · El PIN mata el mapa (C-PIN-MATA-MAPA)', () =>
     await expect(real.locator('xpath=..')).toHaveScreenshot('cliente-recogida-real.png', {
       mask: tapar(page),
     });
+    // C-INICIO-IMPOSIBLE-DE-OLVIDAR: el conductor inició lejos: «¿Ya vas en el viaje?».
+    recogida = null;
+    enCurso = {
+      estado: 'en_curso',
+      confirmarViaje: { distanciaM: 1400 },
+      noAbordo: { puede: true, reportado: false },
+    };
+    await page.reload();
+    const confirmar = page.getByTestId('viaje-confirmar-viaje');
+    await expect(confirmar).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByTestId('viaje-no-abordo')).toHaveCount(0);
+    await confirmar.scrollIntoViewIfNeeded();
+    await quieta(page);
+    await expect(confirmar.locator('xpath=..')).toHaveScreenshot('cliente-confirmar-viaje.png', {
+      mask: tapar(page),
+    });
   });
 
   test('driver-pin-lejos', async ({ page, request }) => {
     const c = await cuenta(request, 'repartidor');
     await preparar(page, c);
-    const v = viajeConPin();
+    const v = viajeEnLaEntrada();
     await page.route('**/datos/conductor/operaciones/actual', (r) =>
       r.fulfill({
         json: {
@@ -1582,7 +1611,7 @@ test.describe('C-CANDADO-VISUAL · El PIN mata el mapa (C-PIN-MATA-MAPA)', () =>
             id: VIAJE_EJEMPLO,
             servicio_id: 'moto',
             version: 2,
-            estado: 'asignado',
+            estado: 'conductor_llego',
             origen_direccion: v.origen.direccion,
             destino_direccion: v.destino.direccion,
             origen_lat: v.origen.lat,
@@ -1592,9 +1621,10 @@ test.describe('C-CANDADO-VISUAL · El PIN mata el mapa (C-PIN-MATA-MAPA)', () =>
             pasajeros: 1,
             metodo_pago: 'efectivo',
             intentos_pin: 0,
-            pin_requerido: 1,
-            llego_en: null,
-            segundos_esperando: null,
+            pin_requerido: 0,
+            llegada: { lat: 25.7655, lng: v.origen.lng, lejos: true, enPunto: false },
+            llego_en: '2026-12-01 20:00:00',
+            segundos_esperando: 30,
             espera_gratis_s: 300,
             intentos_pin_quedan: 5,
             total: 1450,
@@ -1622,15 +1652,11 @@ test.describe('C-CANDADO-VISUAL · El PIN mata el mapa (C-PIN-MATA-MAPA)', () =>
       }),
     );
     await page.goto('/driver');
-    // C-VIAJE-MAPA-COMPLETO: «Empieza con su PIN» está en los detalles de la hoja.
-    await page.getByTestId('viaje-hoja-asa').click({ timeout: 45_000 });
-    const boton = page.getByTestId('viaje-empezar-con-pin');
-    await expect(boton).toBeVisible({ timeout: 45_000 });
-    await boton.click();
-    const caja = page.getByTestId('codigo-a-la-vista');
-    await expect(caja).toBeVisible({ timeout: 30_000 });
-    await page.getByTestId('viaje-pin').fill(PIN_ENTRADA);
-    await expect(page.getByTestId('viaje-iniciar-pin')).toBeVisible({ timeout: 30_000 });
+    // C-INICIO-IMPOSIBLE-DE-OLVIDAR: sin mapa ni ruta, con el punto de recogida a un toque.
+    await expect(page.getByTestId('viaje-sin-iniciar')).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByTestId('viaje-mapa')).toHaveCount(0);
+    await expect(page.getByTestId('viaje-ver-punto')).toBeVisible();
+    await expect(page.getByTestId('viaje-iniciar')).toBeVisible();
     await quieta(page);
     await expect(page).toHaveScreenshot('driver-pin-lejos.png', { mask: tapar(page) });
   });

@@ -10,10 +10,21 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
  */
 const h = vi.hoisted(() => {
   const disco = new Map<string, string>();
-  const deslizadores = new Map<string, { ocupado?: boolean; alConfirmar: () => unknown }>();
+  const deslizadores = new Map<
+    string,
+    { ocupado?: boolean; tono?: string; alConfirmar: () => unknown }
+  >();
   const tomarLectura = (): Promise<null> => Promise.resolve(null);
   const ultima = (): Promise<unknown> => new Promise(() => undefined);
-  return { disco, deslizadores, tomarLectura, ultima };
+  return {
+    disco,
+    deslizadores,
+    tomarLectura,
+    ultima,
+    pideRuta: [] as boolean[],
+    espera: [] as Record<string, unknown>[],
+    rodando: { si: false },
+  };
 });
 
 /** Una pieza de mentira que pinta sus hijos y todo lo que le llega como pantalla. */
@@ -102,7 +113,17 @@ vi.mock('./PantallaViajeMapa', () => ({
 }));
 vi.mock('../piezas/FotosPuerta', () => ({ TarjetaRecogida: nada }));
 vi.mock('./useRutaMapa', () => ({
-  useRutaMapa: () => ({ linea: null, pasos: [], segundosPorMetro: null }),
+  useRutaMapa: (o: { yo: unknown }) => {
+    h.pideRuta.push(o.yo != null);
+    return { linea: null, pasos: [], segundosPorMetro: null };
+  },
+}));
+vi.mock('./recordatorioInicio', () => ({ useRodandoSinIniciar: () => h.rodando.si }));
+vi.mock('./ViajeSinIniciar', () => ({
+  ViajeSinIniciar: (p: Record<string, unknown>) => {
+    h.espera.push(p);
+    return createElement('section', null, 'viaje-sin-iniciar');
+  },
 }));
 vi.mock('../voz/BotonVozViaje', () => ({ BotonVozViaje: nada }));
 vi.mock('../voz/vozDelViaje', () => ({ avisarVozDelPaso: nada }));
@@ -233,6 +254,66 @@ describe('C-PASO-GUARDADO-ANTES: el deslizador nunca se queda «ocupado»', () =
         );
     },
   );
+
+  it('C-INICIO-IMPOSIBLE-DE-OLVIDAR: en «Llegué» no hay mapa ni ruta y el botón va en negro; al iniciar, mapa y verde', async () => {
+    h.pideRuta.length = 0;
+    h.espera.length = 0;
+    const espera = await montar(
+      { estado: 'conductor_llego', llegada: { ...PUNTO, lejos: true, enPunto: false } },
+      async () => ({}),
+    );
+    expect(espera.r.container.textContent).toContain('viaje-sin-iniciar');
+    expect(espera.r.container.querySelector('output')).toBeNull();
+    expect(h.pideRuta).not.toContain(true);
+    expect(h.espera.at(-1)?.recogida).toEqual(PUNTO);
+    expect(h.deslizadores.get('viaje-iniciar')?.tono).toBe('neutro');
+    expect(h.deslizadores.has('viaje-terminar')).toBe(false);
+    cleanup();
+
+    // Iniciado (lo diga el servidor o el paso guardado sin señal): el mapa y el botón verde, sin red.
+    const enCurso = await montar({ estado: 'en_curso' }, () => new Promise(() => undefined));
+    expect(enCurso.r.container.querySelector('output')).not.toBeNull();
+    expect(enCurso.r.container.textContent).not.toContain('viaje-sin-iniciar');
+    expect(h.pideRuta.at(-1)).toBe(true);
+    expect(h.deslizadores.get('viaje-terminar')?.tono).toBe('exito');
+    cleanup();
+
+    // Un envío conserva su pantalla: el mapa sigue y su azul de siempre.
+    const envio = await montar(
+      { estado: 'conductor_llego', servicio_id: 'envios' },
+      async () => ({}),
+    );
+    expect(envio.r.container.querySelector('output')).not.toBeNull();
+    expect(envio.r.container.textContent).not.toContain('viaje-sin-iniciar');
+  });
+
+  it('C-INICIO-IMPOSIBLE-DE-OLVIDAR: «Iniciar» sin señal queda guardado y se suelta (la pantalla sigue sola)', async () => {
+    const p = await montar(
+      { estado: 'conductor_llego' },
+      () => new Promise<never>(() => undefined),
+    );
+    await deslizar('viaje-iniciar');
+    expect(enDisco()).toMatchObject([{ paso: 'iniciar', cuerpo: { conPasajero: false } }]);
+    await act(() => vi.advanceTimersByTimeAsync(8_000));
+    expect(h.deslizadores.get('viaje-iniciar')?.ocupado).toBe(false);
+    expect(p.alGuardar).toHaveBeenCalled();
+  });
+
+  it('un viaje para otra persona se inicia sin código; uno que ya lo llevaba lo sigue pidiendo', async () => {
+    const paraOtro = { nombre: 'Rosa', pagado: true, cobrarEfectivo: false };
+    await montar(
+      { estado: 'conductor_llego', paraOtro, abordaje_confirmado: true, metodo_pago: 'tarjeta' },
+      async () => ({}),
+    );
+    expect(h.deslizadores.has('viaje-iniciar')).toBe(true);
+    cleanup();
+    h.deslizadores.clear();
+    await montar(
+      { estado: 'conductor_llego', paraOtro, pin_requerido: 1, metodo_pago: 'tarjeta' },
+      async () => ({}),
+    );
+    expect(h.deslizadores.has('viaje-iniciar')).toBe(false);
+  });
 
   it('el servidor contesta tarde: el paso sale de la fila y el viaje se vuelve a leer', async () => {
     let contestar: (v: unknown) => void = () => undefined;

@@ -13,6 +13,7 @@ import {
   marcarReciboWhatsapp,
 } from '../recibo/reciboWhatsapp';
 import { guardarEstadoPlantilla } from '../whatsappFalta';
+import { enviarReciboPorWhatsapp } from './reciboViaje';
 import {
   AVISO,
   PLANTILLAS_AVISOS,
@@ -492,6 +493,50 @@ describe('C-RECIBO-VIAJE paso 2: el envío', () => {
     await anotarEstadosAvisos(s.m.DB, [{ id: 'wamid.recibo2', status: 'delivered' }]);
     await anotarEstadosAvisos(s.m.DB, [{ id: 'wamid.recibo2', status: 'failed' }]);
     expect((await s.entrega(v.id)).whatsapp.enviado).toBe(true);
+  });
+});
+
+describe('C-RECIBO-VIAJE paso 2: el cobro en revisión', () => {
+  it('con el pago en revisión no se ofrece ni se manda: sin Meta, sin tope y sin intento; aprobado, sale', async () => {
+    const s = await escenario();
+    const v = await s.terminar();
+    await s.m.DB.prepare(
+      `INSERT INTO cobros_viaje_revision (operacion_id, cliente_id, conductor_id, metodo_pago, monto, moneda)
+       VALUES (?, ?, ?, 'tarjeta', 500, 'USD')`,
+    )
+      .bind(v.id, s.cliente.id, s.conductor.rep.id)
+      .run();
+    expect(await s.entrega(v.id)).toMatchObject({
+      preguntar: false,
+      whatsapp: { disponible: false, numero: '', enviado: false },
+    });
+    const r = await s.pedir(v.id);
+    expect(r.estado).toBe(409);
+    expect(JSON.stringify(r.datos)).toMatch(/no tiene recibo|has no receipt/);
+    // El camino que sale solo al terminar (elección recordada) pasa por la misma puerta.
+    const env = { ...ENTORNO, DB: s.m.DB } as never;
+    expect(await enviarReciboPorWhatsapp(env, s.m.DB, 'https://divoox.com', v.id)).toBe(
+      'en_revision',
+    );
+    expect(s.meta.mensajes).toHaveLength(0);
+    const filas = await s.m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM recibos_envios WHERE operacion_id = ? AND canal = 'whatsapp'",
+    )
+      .bind(v.id)
+      .first<{ n: number }>();
+    expect(filas?.n).toBe(0);
+    // El equipo aprueba el cobro: ahora sí se ofrece y sale, una sola vez.
+    await s.m.DB.prepare(
+      "UPDATE cobros_viaje_revision SET estado = 'aprobado' WHERE operacion_id = ?",
+    )
+      .bind(v.id)
+      .run();
+    expect(await s.entrega(v.id)).toMatchObject({
+      preguntar: true,
+      whatsapp: { disponible: true },
+    });
+    expect((await s.pedir(v.id)).estado).toBe(200);
+    expect(s.meta.mensajes).toHaveLength(1);
   });
 });
 

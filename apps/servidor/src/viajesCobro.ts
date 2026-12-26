@@ -2,6 +2,7 @@ import type { Env } from './env';
 import { nuevoId } from './cripto';
 import { ErrorStripe, crearStripe } from './stripe';
 import { ErrorDatos } from './validar';
+import { SIN_COBRO_RETENIDO, cobroRetenido } from './cobroRetenido';
 
 /**
  * C-VIAJE-TARJETA (29 oct 2026), copiado del circuito de Comida y de Uber: el viaje con tarjeta se
@@ -254,7 +255,11 @@ export async function capturarCobroViaje(
   operacionId: string,
   conductorId: string,
   total: number,
+  /** Lo está aprobando el equipo (cobroEnRevision.ts): es el único que cobra algo retenido. */
+  aprobando = false,
 ) {
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: en revisión (o rechazado) no se cobra: ni aquí ni desde el reloj.
+  if (!aprobando && (await cobroRetenido(db, operacionId))) return 0;
   const f = await db
     .prepare('SELECT stripe_pago, estado, autorizado FROM cobros_viaje WHERE operacion_id = ?')
     .bind(operacionId)
@@ -313,6 +318,7 @@ export async function cobrarViajesTerminados(env: Env, db: D1Database) {
         WHERE c.estado = 'autorizado' AND v.estado = 'terminado' AND v.metodo_pago = 'tarjeta'
           AND COALESCE(v.total_final_centavos, 0) > 0 AND o.conductor_id IS NOT NULL
           AND v.terminado_en < datetime('now', '-5 minutes')
+          AND ${SIN_COBRO_RETENIDO('v.operacion_id')}
         LIMIT 25`,
     )
     .all<{ operacion_id: string; conductor_id: string; total: number }>();

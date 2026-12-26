@@ -22,6 +22,7 @@ import {
 } from '../recibo/reciboWhatsapp';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { tarjetaRetenida } from '../cobroRetenido';
 import { filaRecibo, recibo } from './viajesHistorial';
 
 /**
@@ -51,7 +52,7 @@ export type CanalRecibo = (typeof CANALES_RECIBO)[number];
 
 const esCanal = (x: unknown): x is CanalRecibo =>
   (CANALES_RECIBO as readonly unknown[]).includes(x);
-const sitioDe = (env: Env, url: string) =>
+export const sitioDe = (env: Env, url: string) =>
   (env.SITIO_URL ?? new URL(url).origin).replace(/\/$/, '');
 
 /** «a•••@dominio.com»: el pasajero reconoce su correo sin que quede escrito entero en la pantalla. */
@@ -140,7 +141,7 @@ export function textoCorreoRecibo(
 }
 
 export type ResultadoEnvioRecibo =
-  'enviado' | 'ya_enviado' | 'sin_correo' | 'no_terminado' | 'fallo';
+  'enviado' | 'ya_enviado' | 'sin_correo' | 'no_terminado' | 'en_revision' | 'fallo';
 
 /**
  * Manda el recibo de un viaje terminado al correo de su pasajero. Un solo correo por viaje: el
@@ -155,6 +156,8 @@ export async function enviarReciboPorCorreo(
 ): Promise<ResultadoEnvioRecibo> {
   const f = await filaRecibo(db, operacionId, 'enlace');
   if (!f || f.estado !== 'terminado') return 'no_terminado';
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: un cobro en revisión no lleva recibo; sale cuando el equipo lo aprueba.
+  if (await tarjetaRetenida(db, operacionId)) return 'en_revision';
   const u = await db
     .prepare('SELECT correo, nombre, idioma FROM usuarios WHERE id = ?')
     .bind(f.cliente_id)
@@ -198,7 +201,13 @@ export async function enviarReciboPorCorreo(
 }
 
 export type ResultadoReciboWhatsapp =
-  'enviado' | 'ya_enviado' | 'no_disponible' | 'no_terminado' | 'fallo' | 'sin_confirmar';
+  | 'enviado'
+  | 'ya_enviado'
+  | 'no_disponible'
+  | 'no_terminado'
+  | 'en_revision'
+  | 'fallo'
+  | 'sin_confirmar';
 
 const nombrePdf = (r: ReciboViaje, idioma: 'es' | 'en') =>
   `${idioma === 'en' ? 'divoox-receipt' : 'recibo-divoox'}-${reciboParaMostrar(r, idioma).numero}.pdf`;
@@ -216,6 +225,9 @@ export async function enviarReciboPorWhatsapp(
 ): Promise<ResultadoReciboWhatsapp> {
   const f = await filaRecibo(db, operacionId, 'enlace');
   if (!f || f.estado !== 'terminado') return 'no_terminado';
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: un cobro en revisión no lleva recibo por ningún canal. Se corta
+  // antes de apartar: no llama a Meta ni gasta el tope del día ni un intento del recibo.
+  if (await tarjetaRetenida(db, operacionId)) return 'en_revision';
   const yaVa = async (): Promise<ResultadoReciboWhatsapp | null> => {
     const e = await estadoReciboWhatsapp(db, operacionId);
     if (e === 'enviado') return 'ya_enviado';
@@ -293,6 +305,12 @@ async function viajeTerminadoDe(
   if (!f) throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
   if (f.estado !== 'terminado')
     throw new ErrorDatos('El recibo está listo cuando el viaje termina.', undefined, 409);
+  if (await tarjetaRetenida(db, id))
+    throw new ErrorDatos(
+      'Este viaje no tiene recibo: su pago está en revisión o no se cobró.',
+      undefined,
+      409,
+    );
   return f;
 }
 
@@ -317,8 +335,11 @@ reciboViaje.get('/viajes/:id/recibo/entrega', async (c) => {
   const conCorreo = tieneCorreoReal(u.correo);
   const terminado = f.estado === 'terminado';
   // Se ofrece si no salió ya (lo que Meta rechazó se puede volver a pedir, hasta agotar los intentos).
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: un cobro en revisión no lleva recibo por ningún canal.
+  const retenida = terminado && (await tarjetaRetenida(db, f.id));
   const whatsapp =
     terminado &&
+    !retenida &&
     (porWhatsapp === null ||
       (porWhatsapp === 'fallido' && !(await sinIntentosReciboWhatsapp(db, f.id))))
       ? await canalReciboWhatsapp(c.env, db, { usuarioId: u.id, pais: f.pais })
@@ -343,9 +364,14 @@ reciboViaje.get('/viajes/:id/recibo/entrega', async (c) => {
       enviado: porWhatsapp === 'enviado',
     },
     // Se pregunta solo si el viaje terminó, no hay elección recordada (o la de WhatsApp no salió), no
-    // salió ya y el país no lo manda siempre.
+    // salió ya, el país no lo manda siempre y el cobro no está en revisión.
     preguntar:
-      terminado && (canal === null || whatsappNoSalio) && !envio && !salioPorWhatsapp && !siempre,
+      terminado &&
+      (canal === null || whatsappNoSalio) &&
+      !envio &&
+      !salioPorWhatsapp &&
+      !siempre &&
+      !retenida,
   });
 });
 

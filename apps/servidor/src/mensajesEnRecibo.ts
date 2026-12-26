@@ -29,6 +29,10 @@ export const MENSAJES_EN_RECIBO: [string, string][] = [
     'In that country receipts always go out by email: WhatsApp stays off.',
   ],
   [
+    'Este viaje no tiene recibo: su pago está en revisión o no se cobró.',
+    'This ride has no receipt: its payment is under review or wasn’t charged.',
+  ],
+  [
     'Este recibo no existe o su enlace ya venció.',
     'This receipt doesn’t exist or its link has expired.',
   ],

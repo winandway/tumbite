@@ -24,7 +24,7 @@ const ES: Guia = {
   capturas: [
     {
       src: '/docs/recorrido-carro-pasajero-conductor-v2-es.webp',
-      alt: 'La pantalla del viaje en Carro con el título «Tu conductor va en camino», el mapa, la tarjeta del conductor con su vehículo y su placa, y el código para empezar el viaje.',
+      alt: 'La pantalla del viaje en Carro con el título «Tu conductor va en camino», el mapa, la tarjeta del conductor con su vehículo y su placa.',
       pie: 'Al tocar el aviso «Tu conductor aceptó y va por ti» se abre tu viaje: el conductor, su vehículo y su placa.',
     },
   ],
@@ -61,7 +61,7 @@ const EN: Guia = {
   capturas: [
     {
       src: '/docs/recorrido-carro-pasajero-conductor-v2-en.webp',
-      alt: 'The Car ride screen with the title “Your driver is on the way,” the map, the driver card with their vehicle and plate, and the code to start the ride.',
+      alt: 'The Car ride screen with the title “Your driver is on the way,” the map, the driver card with their vehicle and plate.',
       pie: 'Tapping “Your driver accepted and is on the way” opens your ride: the driver, their vehicle, and their plate.',
     },
   ],

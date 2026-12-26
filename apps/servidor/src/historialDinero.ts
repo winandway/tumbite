@@ -1,3 +1,5 @@
+import { CONCEPTO_COMISION_RECHAZADA } from './finanzas/conductor';
+
 /**
  * C-HISTORIAL-DINERO (2 dic 2026, orden de Richard por Gerencia: «números reales y métricas para
  * inversionistas») — todos los países. El historial completo de dinero de una persona (cliente o
@@ -73,9 +75,11 @@ export async function leerHistorial(
                    FROM saldo_cliente_consumos c JOIN saldo_cliente_lotes sl ON sl.id = c.lote_id
                   WHERE c.operacion_id = o.id AND sl.tipo = 'prepago') AS saldo_prepago,
                 (SELECT SUM(lb.monto) FROM libro lb
-                  WHERE lb.bolsillo = 'comisiones' AND lb.concepto = 'comision_viaje'
+                  WHERE lb.bolsillo = 'comisiones' AND lb.concepto IN ('comision_viaje', '${CONCEPTO_COMISION_RECHAZADA}')
                     AND lb.referencia >= 'reserva_viaje:' || o.id || ':' AND lb.referencia < 'reserva_viaje:' || o.id || ';') AS comision,
-                (SELECT SUM(gp.parte) FROM gerente_partes_viaje gp WHERE gp.operacion_id = o.id) AS gerente
+                (SELECT SUM(gp.parte) FROM gerente_partes_viaje gp WHERE gp.operacion_id = o.id) AS gerente,
+                EXISTS (SELECT 1 FROM cobros_viaje_revision cr
+                         WHERE cr.operacion_id = o.id AND cr.estado = 'rechazado') AS rechazado
            FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
            LEFT JOIN usuarios uc ON uc.id = o.cliente_id
            LEFT JOIN usuarios ud ON ud.id = o.conductor_id
@@ -123,8 +127,11 @@ export async function leerHistorial(
 
   const filas: FilaHistorial[] = [];
   for (const r of (viajes?.results ?? []) as Record<string, unknown>[]) {
-    const total = n(r.total);
-    const comision = r.comision == null ? null : n(r.comision);
+    // C-INICIO-IMPOSIBLE-DE-OLVIDAR: el equipo rechazó su cobro. El dinero volvió: no es una venta, ni una
+    // comisión, ni una ganancia.
+    const rechazado = n(r.rechazado) === 1;
+    const total = rechazado ? 0 : n(r.total);
+    const comision = rechazado ? 0 : r.comision == null ? null : n(r.comision);
     filas.push({
       fecha: String(r.fecha),
       tipo: 'viaje',

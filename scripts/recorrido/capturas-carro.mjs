@@ -530,26 +530,25 @@ async function correr(M, idiomas) {
     await foto(d, 'driver-oferta', idioma);
     await paso(viaje.id, 'aceptar');
 
-    // ───────── Pasajero: conductor asignado con foto, carro, placa, llegada y código
+    // ───────── Pasajero: conductor asignado con foto, carro, placa y llegada
     await c.reload();
     await c.getByTestId('viaje-conductor').waitFor({ timeout: 60_000 });
     // El mapa termina de cargar sus cuadros antes de la foto.
     await espera(4_000);
     await foto(c, 'pasajero-conductor', idioma);
-    await arribaDe(c.getByTestId('viaje-codigo'));
+    await arribaDe(c.getByTestId('viaje-conductor'));
     await c.evaluate(() => globalThis.scrollBy(0, -200));
     await espera(600);
     await foto(c, 'pasajero-codigo', idioma);
 
     await paso(viaje.id, 'llegue');
-    const pin = (await pasajero('GET', `/datos/viajes/${viaje.id}`)).viaje.pin;
-    // ───────── Driver: el código del pasajero para empezar
+    // ───────── Driver: «Viaje sin iniciar» (C-INICIO-IMPOSIBLE-DE-OLVIDAR): sin código y sin mapa
     await d.reload();
-    await d.getByTestId('viaje-pin').waitFor({ timeout: 60_000 });
-    await d.getByTestId('viaje-pin').fill(pin);
+    await d.getByTestId('viaje-sin-iniciar').waitFor({ timeout: 60_000 });
+    await d.getByTestId('viaje-iniciar').waitFor({ timeout: 60_000 });
     await espera(600);
     await foto(d, 'driver-codigo', idioma);
-    await paso(viaje.id, 'iniciar', { pin });
+    await paso(viaje.id, 'iniciar', { conPasajero: true });
     await d.reload();
     if (M.pagoMovil) {
       await d.getByTestId('viaje-pago-movil').waitFor({ timeout: 60_000 });
