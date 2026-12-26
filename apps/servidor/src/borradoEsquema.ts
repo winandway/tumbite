@@ -419,6 +419,7 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   referidos_conductor: 'antifraude',
   regalos_en_revision: 'antifraude',
   cupones_comida: 'dinero',
+  lotes_cupon_comida: 'dinero',
   usos_cupon_divoox: 'antifraude',
   // Datos de un negocio (restaurante, empresa de Flex o franquicia) y de sus envíos
   clasif_grupos: 'empresa',

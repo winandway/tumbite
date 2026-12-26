@@ -6,12 +6,27 @@ import { ErrorDatos, leerCuerpo } from '../validar';
 import { paisDeZona } from '../internacional/paises';
 import { sqlTieneQueVender } from '../servicioSinOferta';
 import { usaPagoRestaurante } from '../internacional/pagoComida';
+import { PERMISO_CUPONES_COMIDA, formatearMonto } from '@tumbite/compartido';
+import { nuevoId } from '../cripto';
 import {
   TOPES_CUPON_COMIDA,
   anularCuponesComida,
   crearLoteCuponesComida,
   listarCuponesComida,
 } from '../cuponesComida';
+import {
+  TOPES_CUPON_GERENTE,
+  comerciosParaCupon,
+  crearLoteGerente,
+  prefijoCapturaCombo,
+  usoCuponesGerente,
+} from '../cuponesComidaGerente';
+import { guardarFoto } from '../fotoLimpia';
+import { notificar } from '../notificaciones';
+import { exigirPermisoGerente } from '../permisosGerente';
+import { limiteIntentos } from '../seguridad';
+import { exigirAgente } from './agentes';
+import { MAX_FOTO_BYTES, tipoReal } from './fotos';
 
 /**
  * C-CUPON-COMIDA: el generador de cupones de comida del superadmin (crear un lote para un
@@ -25,6 +40,8 @@ const esquemaLote = z.object({
   valor: z.number().int().positive(),
   cantidad: z.number().int().positive(),
   nota: z.string().trim().max(120).default(''),
+  /** C-CUPON-COMIDA-GERENTE: qué combo lleva (sale en el tique). Vacío: el tique dice solo el monto. */
+  combo: z.string().trim().max(80).default(''),
   /** Último día que sirve (AAAA-MM-DD); sin fecha no vence. */
   vence: z
     .string()
@@ -94,6 +111,25 @@ cuponesComida.post('/admin/cupones-comida', async (c) => {
     venceEn: d.vence ? `${d.vence} 23:59:59` : null,
     creadoPor: u.id,
   });
+  // El lote del equipo también queda anotado, con su combo (el mismo tique que el del Gerente).
+  await db
+    .prepare(
+      `INSERT INTO lotes_cupon_comida
+         (lote, restaurante_id, zona_id, combo, valor, moneda, cantidad, vence_en, origen, creado_por)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'equipo', ?)`,
+    )
+    .bind(
+      lote.lote,
+      r.id,
+      String(r.zona_id),
+      d.combo,
+      d.valor,
+      moneda,
+      d.cantidad,
+      d.vence ? `${d.vence} 23:59:59` : null,
+      u.id,
+    )
+    .run();
   await db
     .prepare(
       'INSERT INTO auditoria_admin (actor_id, accion, objeto, despues_json) VALUES (?, ?, ?, ?)',
@@ -128,4 +164,142 @@ cuponesComida.post('/admin/cupones-comida/anular', async (c) => {
     .bind(u.id, 'cupon_comida.anular', d.lote ?? d.codigo ?? '', JSON.stringify({ anulados }))
     .run();
   return c.json({ anulados });
+});
+
+// ───────────────────────────── El Gerente de Zona ─────────────────────────────
+
+/**
+ * C-CUPON-COMIDA-GERENTE: el Gerente genera, desde SU panel, los cupones de los combos que le compró
+ * a un comercio de su ciudad. Todas con la puerta única del permiso (nace cerrado; se enciende por
+ * Gerente). Las ciudades salen del Gerente en la base, nunca de la petición. Solo el Gerente: una
+ * persona de su equipo de operaciones no entra.
+ */
+async function gerenteConCupones(c: Parameters<typeof exigirAgente>[0]) {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  const { alcance } = await exigirPermisoGerente(db, a, PERMISO_CUPONES_COMIDA);
+  if (a.operador)
+    throw new ErrorDatos(
+      'Los cupones de comida los genera el Gerente de Zona con su propia cuenta.',
+      undefined,
+      403,
+    );
+  return { a, db, alcance };
+}
+
+cuponesComida.get('/agent/food-coupons', limiteIntentos(60, 60_000), async (c) => {
+  const { a, db, alcance } = await gerenteConCupones(c);
+  return c.json({
+    topes: { ...TOPES_CUPON_GERENTE, valorMaximo: TOPES_CUPON_COMIDA.valorMaximo },
+    uso: await usoCuponesGerente(db, a.id),
+    comercios: await comerciosParaCupon(db, a, alcance),
+    cupones: await listarCuponesComida(db, 400, a.id),
+  });
+});
+
+/** La captura del pago al comercio (obligatoria, siempre privada). */
+cuponesComida.post('/agent/food-coupons/proof', limiteIntentos(20, 60_000), async (c) => {
+  const { a } = await gerenteConCupones(c);
+  const bytes = new Uint8Array(await c.req.arrayBuffer());
+  if (bytes.byteLength === 0) throw new ErrorDatos('No llegó ninguna foto.', 'foto', 400);
+  if (bytes.byteLength > MAX_FOTO_BYTES)
+    throw new ErrorDatos('La foto pesa demasiado. El máximo es 3 MB.', 'foto', 413);
+  const tipo = tipoReal(bytes);
+  if (!tipo) throw new ErrorDatos('Sube una foto en JPG, PNG o WebP.', 'foto', 415);
+  if (!c.env.BUCKET)
+    throw new ErrorDatos(
+      'El almacén de fotos no está disponible en este momento. Intenta más tarde.',
+      undefined,
+      503,
+    );
+  const archivo = nuevoId();
+  await guardarFoto(c.env.BUCKET, `${prefijoCapturaCombo(a.id)}${archivo}`, bytes, tipo, {
+    cacheControl: 'private, no-store',
+  });
+  return c.json({ captura: archivo }, 201);
+});
+
+cuponesComida.post('/agent/food-coupons', limiteIntentos(20, 60_000), async (c) => {
+  const { a, db, alcance } = await gerenteConCupones(c);
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      restauranteId: z.string().min(1).max(64),
+      combo: z.string().trim().min(1).max(200),
+      valor: z.number().int().positive(),
+      cantidad: z.number().int().positive(),
+      vence: z.string().max(10),
+      captura: z.string().max(64),
+    }),
+  );
+  const lote = await crearLoteGerente(db, c.env.BUCKET, a, alcance, d);
+  // El comercio se entera de cada lote: si no recibió ese pago, lo dice y el equipo lo anula.
+  const dueno = await db
+    .prepare('SELECT dueno_id FROM restaurantes WHERE id = ?')
+    .bind(lote.comercio.id)
+    .first<{ dueno_id: string }>();
+  if (dueno?.dueno_id) {
+    const aviso = notificar(c.env, db, { id: dueno.dueno_id, app: 'restaurante' }, (i) => {
+      const total = formatearMonto(lote.valor * lote.cantidad, lote.moneda, i);
+      return i === 'en'
+        ? {
+            titulo: `Divoox bought ${lote.cantidad} combos from you`,
+            cuerpo: `“${lote.combo}”, ${total} in total. Each customer will order in the app with a coupon: prepare it like any order. If you did not receive that payment, tell Divoox support.`,
+          }
+        : {
+            titulo: `Divoox te compró ${lote.cantidad} combos`,
+            cuerpo: `«${lote.combo}», ${total} en total. Cada cliente lo va a pedir por la app con un cupón: prepáralo como cualquier pedido. Si no recibiste ese pago, avísale a soporte de Divoox.`,
+          };
+    }).catch((e: unknown) => console.error('cupón de comida: no salió el aviso al comercio', e));
+    const ctx = (() => {
+      try {
+        return c.executionCtx;
+      } catch {
+        return null;
+      }
+    })();
+    if (ctx) ctx.waitUntil(aviso);
+    else await aviso;
+  }
+  return c.json(
+    {
+      lote: lote.lote,
+      restaurante: lote.comercio.nombre,
+      combo: lote.combo,
+      valor: lote.valor,
+      moneda: lote.moneda,
+      vence: lote.vence,
+      codigos: lote.codigos,
+    },
+    201,
+  );
+});
+
+/** Anula los cupones de un lote SUYO que nadie usó (se equivocó de combo, o no los va a entregar). */
+cuponesComida.post('/agent/food-coupons/:lote/void', limiteIntentos(20, 60_000), async (c) => {
+  const { a, db } = await gerenteConCupones(c);
+  const lote = c.req.param('lote');
+  const suyo = await db
+    .prepare('SELECT 1 FROM lotes_cupon_comida WHERE lote = ? AND agente_id = ?')
+    .bind(lote, a.id)
+    .first();
+  if (!suyo) throw new ErrorDatos('No encontramos ese lote.', undefined, 404);
+  return c.json({ anulados: await anularCuponesComida(db, { lote }) });
+});
+
+/** El equipo mira la captura del pago de un lote. */
+cuponesComida.get('/admin/cupones-comida/lotes/:lote/captura', async (c) => {
+  exigir(c, 'admin');
+  const f = await base(c)
+    .prepare('SELECT captura FROM lotes_cupon_comida WHERE lote = ?')
+    .bind(c.req.param('lote'))
+    .first<{ captura: string | null }>();
+  const archivo = f?.captura && c.env.BUCKET ? await c.env.BUCKET.get(f.captura) : null;
+  if (!archivo) throw new ErrorDatos('Eso ya no está disponible.', undefined, 404);
+  return new Response(archivo.body, {
+    headers: {
+      'content-type': archivo.httpMetadata?.contentType ?? 'image/jpeg',
+      'cache-control': 'private, no-store',
+    },
+  });
 });

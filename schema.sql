@@ -5620,6 +5620,25 @@ CREATE TABLE IF NOT EXISTS cupones_comida (
 );
 CREATE INDEX IF NOT EXISTS cupones_comida_pedido ON cupones_comida(pedido_id) WHERE pedido_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS cupones_comida_lote ON cupones_comida(lote);
+-- C-CUPON-COMIDA-GERENTE (26 dic 2026): cada lote que compra un Gerente de Zona (o el equipo) con su
+-- combo, lo que vale, cuántos y la captura del pago al comercio. El dinero no pasa por Divoox: el
+-- Gerente le paga al comercio y aquí queda anotado. Solo guarda; nunca mueve una caja.
+CREATE TABLE IF NOT EXISTS lotes_cupon_comida (
+  lote TEXT PRIMARY KEY,
+  restaurante_id TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  combo TEXT NOT NULL DEFAULT '',
+  valor INTEGER NOT NULL CHECK (valor > 0),
+  moneda TEXT NOT NULL,
+  cantidad INTEGER NOT NULL CHECK (cantidad > 0),
+  vence_en TEXT,
+  origen TEXT NOT NULL DEFAULT 'gerente' CHECK (origen IN ('gerente', 'equipo')),
+  agente_id TEXT,
+  captura TEXT,
+  creado_por TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS lotes_cupon_comida_agente ON lotes_cupon_comida(agente_id, creado_en);
 -- Cada uso: apartado al pedir, cobrado al terminar (y acreditado al conductor) o liberado si no
 -- hubo viaje. telefono y aparato van en huella (sha-256), nunca en claro.
 CREATE TABLE IF NOT EXISTS usos_cupon_divoox (

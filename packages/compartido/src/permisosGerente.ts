@@ -45,6 +45,11 @@ export const PERMISO_REGISTROS_CONTACTO = 'registros.contacto';
 export const PERMISO_SOPORTE = 'soporte.ver';
 /** C-COMERCIOS-DEL-GERENTE: la lista de comercios de su ciudad y en qué va cada uno. */
 export const PERMISO_COMERCIOS = 'comercios.ver';
+/**
+ * C-CUPON-COMIDA-GERENTE: generar cupones de comida de un combo que el Gerente le compró a un
+ * comercio de su ciudad. Solo el Gerente (es dinero: no se delega).
+ */
+export const PERMISO_CUPONES_COMIDA = 'comercios.cupones';
 /** C-AVISOS-GENERALES: el Gerente de Zona escribe y manda avisos a los conductores de SU ciudad. */
 export const PERMISO_AVISOS_CONDUCTORES = 'avisos.conductores';
 /** C-KYC-ZONA: revisar y decidir las verificaciones de SU ciudad (la bandeja del superadmin). */
@@ -301,6 +306,20 @@ export const PERMISOS_GERENTE: readonly PermisoGerente[] = [
     },
     papeles: ['gerente', 'operaciones'],
     construido: true,
+  },
+  {
+    clave: PERMISO_CUPONES_COMIDA,
+    nombre: {
+      es: 'Regalar cupones de comida de un comercio',
+      en: 'Give out food coupons for a business',
+    },
+    descripcion: {
+      es: 'Después de comprarle combos a un comercio de su ciudad, genera los cupones con el nombre del combo, su precio, cuántos son y hasta cuándo sirven, y los manda por WhatsApp o los imprime. Tiene que adjuntar la captura del pago al comercio. Divoox no mueve dinero: solo queda anotado.',
+      en: 'After buying combos from a business in their city, they generate the coupons with the combo name, its price, how many and until when they are valid, and send them on WhatsApp or print them. They must attach the proof of payment to the business. Divoox moves no money: it is only recorded.',
+    },
+    papeles: ['gerente'],
+    construido: true,
+    requiere: PERMISO_COMERCIOS,
   },
 ];
 

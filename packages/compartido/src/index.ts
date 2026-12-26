@@ -188,6 +188,7 @@ export * from './fichaFalta';
 export * from './fichaComercio';
 export * from './rastro';
 export * from './pagoComidaVista';
+export * from './tiqueCuponComida';
 export * from './campanaVista';
 export * from './lugarCuenta';
 export * from './lugarEnSuEstado';
