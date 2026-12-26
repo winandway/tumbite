@@ -966,6 +966,8 @@ export function Inicio() {
   // C-BOTON-SOBRE-BARRA: la acción principal de la hoja va fija sobre la barra de abajo.
   const accionFija = useRegistroAccionFija();
   const [altoBarra, setAltoBarra] = useState(0);
+  // Lo que se ve de la pantalla sin deslizar: el chat de ayuda acomoda en eso su conversación.
+  const [altoLienzo, setAltoLienzo] = useState(0);
   // C-VIAJE-MAPA-COMPLETO: el viaje está en modo mapa (hoja corta): sin la barra de abajo.
   const [viajeModoMapa, setViajeModoMapa] = useState(false);
   // C-UNA-HOJA-A-LA-VEZ: el aviso de IA espera a que «¿Dónde vives?» esté cerrada.
@@ -3210,6 +3212,7 @@ export function Inicio() {
           ) : (
             <ScrollView
               ref={scrollLienzo}
+              onLayout={(ev) => setAltoLienzo(ev.nativeEvent.layout.height)}
               onScroll={(ev) => {
                 desplazado.current = ev.nativeEvent.contentOffset.y;
               }}
@@ -4196,6 +4199,7 @@ export function Inicio() {
       <AyudaDriver
         key={ayudaEnChat ? 'chat' : 'menu'}
         inicial={ayudaEnChat ? 'chat' : 'menu'}
+        altoVisible={altoLienzo}
         alCasos={() => {
           setSeccionPerfil('soporte');
           setVista('datos');

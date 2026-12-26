@@ -40,6 +40,7 @@ import {
   useSondeo,
 } from '@tumbite/movil';
 import { COLOR_TEXTO_DE_FONDO } from '@tumbite/movil';
+import { altoDeMensajes } from './altoMensajes';
 
 /**
  * C-CAMILA-CHAT en Divoox Driver (17 nov 2026) — todos los países. «Habla con soporte», dentro de
@@ -65,6 +66,9 @@ const MARCA_LINEA =
 /** La de quien tenía además el aviso de arriba (`AVISO_DEL_NO`). */
 const MARCA_AVISO = PLATAFORMA !== 'ios' && MARCA_LINEA ? marcaConAviso(PLATAFORMA) : null;
 
+/** En el iPhone no hay línea que dejar a la vista: su caja de mensajes conserva la altura de siempre. */
+const LIBRE_MEDIDO = PLATAFORMA !== 'ios';
+
 const CAMARA = {
   pedirPermiso: () => ImagePicker.requestCameraPermissionsAsync(),
   tomar: () => ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.7 }),
@@ -80,7 +84,12 @@ const deArchivos = async () => {
   return r.canceled ? null : (r.assets[0] ?? null);
 };
 
-export function ChatSoporteApp() {
+export function ChatSoporteApp({
+  libre,
+}: {
+  /** Lo que queda a la vista para el chat, sin deslizar la pantalla (0 mientras no se mida). */
+  libre: number;
+}) {
   const { api, idioma, usuario } = useSesion();
   const t = enIdioma(TEXTOS_CHAT_SOPORTE, idioma);
   const [hilo, setHilo] = useState<HiloCamila | null>(null);
@@ -98,6 +107,9 @@ export function ChatSoporteApp() {
   const [locales, setLocales] = useState<ReadonlyMap<string, string>>(() => new Map());
   const [error, setError] = useState('');
   const lista = useRef<ScrollView>(null);
+  // Lo que ocupan el título con los avisos y el pie con la línea y «Enviar»: el resto es de los mensajes.
+  const [arriba, setArriba] = useState(0);
+  const [abajo, setAbajo] = useState(0);
   // Los tres puntitos de «Camila está escribiendo», uno tras otro.
   const [puntos, setPuntos] = useState(1);
   useEffect(() => {
@@ -292,27 +304,35 @@ export function ChatSoporteApp() {
   };
   return (
     <View style={{ padding: 16, gap: 10 }} testID="chat-soporte-app">
-      <View style={e.tarjeta}>
-        <Text
-          accessibilityRole="header"
-          style={{ fontWeight: '800', fontSize: 18, color: C.secundario }}
-        >
-          {t.titulo}
-        </Text>
-        <Text style={{ color: '#666B73', fontSize: 13 }}>{t.camila}</Text>
+      <View style={{ gap: 10 }} onLayout={(ev) => setArriba(ev.nativeEvent.layout.height)}>
+        <View style={e.tarjeta}>
+          <Text
+            accessibilityRole="header"
+            style={{ fontWeight: '800', fontSize: 18, color: C.secundario }}
+          >
+            {t.titulo}
+          </Text>
+          <Text style={{ color: '#666B73', fontSize: 13 }}>{t.camila}</Text>
+        </View>
+        {conAviso ? (
+          <Text
+            testID="chat-aviso-del-no"
+            style={{ color: C.secundario, fontSize: 14, lineHeight: 20 }}
+          >
+            {enIdioma(AVISO_DEL_NO, idioma)}
+          </Text>
+        ) : null}
       </View>
-      {conAviso ? (
-        <Text
-          testID="chat-aviso-del-no"
-          style={{ color: C.secundario, fontSize: 14, lineHeight: 20 }}
-        >
-          {enIdioma(AVISO_DEL_NO, idioma)}
-        </Text>
-      ) : null}
       <ScrollView
         automaticallyAdjustKeyboardInsets
         ref={lista}
-        style={{ backgroundColor: '#F6F6F6', borderRadius: 14, maxHeight: 460 }}
+        style={{
+          backgroundColor: '#F6F6F6',
+          borderRadius: 14,
+          maxHeight: altoDeMensajes({ libre: LIBRE_MEDIDO ? libre : 0, arriba, abajo }),
+        }}
+        // Al achicarse la caja (el teclado, un aviso) lo último sigue a la vista.
+        onLayout={LIBRE_MEDIDO ? () => lista.current?.scrollToEnd({ animated: false }) : undefined}
         contentContainerStyle={{ padding: 10 }}
         onContentSizeChange={() => lista.current?.scrollToEnd({ animated: true })}
         accessibilityLiveRegion="polite"
@@ -340,7 +360,7 @@ export function ChatSoporteApp() {
       </ScrollView>
       {/* C-AVISO-IA-UNICO: en el iPhone, el conductor da (o no) su permiso de IA una sola vez, en el aviso
           del registro; el chat no le hace otra pregunta. Sin permiso, le responde una persona. */}
-      <>
+      <View style={{ gap: 10 }} onLayout={(ev) => setAbajo(ev.nativeEvent.layout.height)}>
         {adjuntar ? (
           <BloqueCapturaApp
             ocupado={enviando}
@@ -431,7 +451,7 @@ export function ChatSoporteApp() {
             enFila
           />
         </FilaConBoton>
-      </>
+      </View>
     </View>
   );
 }

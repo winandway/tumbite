@@ -210,8 +210,10 @@ for (const idioma of ['es', 'en'] as const) {
     await expect(pr.getByTestId('chat-linea-ia')).not.toContainText(
       textosLineaIa(idioma).prefieroPersona,
     );
-    await pr.getByTestId('chat-soporte-enviar').scrollIntoViewIfNeeded();
+    // Con la conversación ya cargada (Camila le escribió al registrarse) y sin deslizar la pantalla.
+    await expect(pr.getByTestId('chat-mensaje-camila').first()).toBeVisible({ timeout: 30_000 });
     await expect(pr.getByTestId('chat-linea-ia')).toBeInViewport({ ratio: 1 });
+    await expect(pr.getByTestId('chat-soporte-enviar')).toBeInViewport({ ratio: 1 });
     if (CAPTURAS) await pr.screenshot({ path: join(CARPETA, `camila-driver-linea-${idioma}.png`) });
     // Camila ya le escribió (la bienvenida de líder y el aviso del registro): se cuenta desde aquí.
     await pr.waitForTimeout(1500);

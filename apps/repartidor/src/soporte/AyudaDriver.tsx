@@ -16,15 +16,19 @@ type Parte = 'menu' | 'chat' | 'mapa';
 export function AyudaDriver({
   alCasos,
   inicial = 'menu',
+  altoVisible,
 }: {
   /** Abre «Soporte» del perfil (reportar un problema y los casos). */
   alCasos: () => void;
   inicial?: Parte;
+  /** Lo que se ve de la pantalla sin deslizar (0 mientras no se mida). */
+  altoVisible: number;
 }) {
   const { idioma } = useSesion();
   const t = textosSoporte(idioma);
   const tm = textosMapaSinSenal(idioma);
   const [parte, setParte] = useState<Parte>(inicial);
+  const [altoVolver, setAltoVolver] = useState(0);
 
   const volver = (
     <Pressable
@@ -38,8 +42,8 @@ export function AyudaDriver({
   if (parte === 'chat')
     return (
       <View>
-        {volver}
-        <ChatSoporteApp />
+        <View onLayout={(ev) => setAltoVolver(ev.nativeEvent.layout.height)}>{volver}</View>
+        <ChatSoporteApp libre={altoVisible && altoVolver ? altoVisible - altoVolver : 0} />
       </View>
     );
 
