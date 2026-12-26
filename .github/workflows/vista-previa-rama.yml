@@ -89,6 +89,12 @@ jobs:
           URL_PRUEBAS: ${{ steps.vp.outputs.url }}
           RELOJ_SECRETO: ${{ steps.vp.outputs.reloj }}
         run: node scripts/staging/probar-moto.mjs
+      - name: Casos de soporte de las gerencias de punta a punta (C-CASOS-SOPORTE)
+        if: ${{ !cancelled() }}
+        env:
+          URL_PRUEBAS: ${{ steps.vp.outputs.url }}
+          RELOJ_SECRETO: ${{ steps.vp.outputs.reloj }}
+        run: node scripts/staging/probar-casos-soporte.mjs
       - name: Moto en Venezuela de punta a punta (alta, recarga, efectivo, pago móvil, sin saldo)
         if: ${{ !cancelled() }}
         env:

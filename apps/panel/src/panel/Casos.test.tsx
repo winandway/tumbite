@@ -1,0 +1,436 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { SuperCasos } from './Casos';
+import { CasosDeCuenta } from './CasosFicha';
+import { useCasosPendientes } from './casosPendientes';
+
+/**
+ * C-CASOS-SOPORTE (25 dic 2026) — todos los países. La pantalla «Casos» del superadmin: la ciudad, la
+ * alarma y los botones con nombre en cada tarjeta; las dos capas separadas en el detalle; y los errores
+ * del servidor tal cual, sin perder lo escrito.
+ */
+type Llamada = { url: string; metodo: string; cuerpo: unknown };
+let llamadas: Llamada[] = [];
+let respuestas: (url: string, metodo: string) => { estado?: number; cuerpo: unknown } | null;
+
+const caso = (numero: number, mas: Record<string, unknown> = {}) => ({
+  id: `caso-${numero}`,
+  numero,
+  codigo: 'EJE-2',
+  persona_id: 'p1',
+  zona_id: 'z1',
+  ciudad: 'Ciudad Ejemplo',
+  pais: 'VE',
+  afectado_tipo: 'conductor',
+  afectado_id: 'u9',
+  afectado_nombre: 'Conductor Uno',
+  tipo: 'recarga',
+  urgencia: 'normal',
+  estado: 'en_proceso',
+  resumen: 'Su recarga no aparece',
+  hilo: 'h',
+  creado_en: '2026-12-24 10:00:00',
+  movido_en: '2026-12-24 12:00:00',
+  cerrado_en: null,
+  lleva: 'Ana',
+  horas_quieto: 3,
+  alarma: false,
+  problema: '',
+  causa: '',
+  solucion: '',
+  persona_nombre: 'Gerente Prueba',
+  ...mas,
+});
+const nota = (id: string, mas: Record<string, unknown>) => ({
+  id,
+  autor: 'equipo',
+  estado: '',
+  entendimos: '',
+  hicimos: '',
+  falta: '',
+  te_toca: '',
+  texto: '',
+  correo: '',
+  creado_en: '2026-12-24 12:00:00',
+  ...mas,
+});
+const PERSONAS = [
+  {
+    codigo: 'EJE-2',
+    cargo: 'gerente_operaciones',
+    ciudad: 'Ciudad Ejemplo',
+    zonaId: 'z1',
+    nombre: 'Gerente Prueba',
+    tieneCorreo: false,
+    idioma: 'es',
+    abiertos: 1,
+  },
+];
+const DETALLE = {
+  caso: caso(214),
+  publico: [
+    nota('n1', { autor: 'gerente', texto: 'No le llegó la recarga' }),
+    nota('n2', { hicimos: 'Buscamos el pago', te_toca: 'Mandar la captura', correo: 'aplazado' }),
+  ],
+  interno: [
+    {
+      id: 'i1',
+      quien: 'sesion:prueba',
+      texto: 'Tabla de pagos revisada',
+      creado_en: '2026-12-24 12:00:00',
+    },
+  ],
+};
+
+beforeEach(() => {
+  llamadas = [];
+  localStorage.clear();
+  window.scrollTo = vi.fn() as never;
+  respuestas = () => null;
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    const metodo = init?.method ?? 'GET';
+    llamadas.push({ url, metodo, cuerpo: init?.body ? JSON.parse(String(init.body)) : null });
+    const propia = respuestas(url, metodo);
+    const cuerpo =
+      propia?.cuerpo ??
+      (url.endsWith('/personas')
+        ? { personas: PERSONAS }
+        : url.includes('?estado=')
+          ? {
+              // A propósito más que la lista: el contador sale del resumen, no de contar.
+              resumen: { abiertos: 612, alarma: 7 },
+              casos: [
+                caso(214, { alarma: true, horas_quieto: 30, urgencia: 'alta' }),
+                caso(215, { estado: 'esperando_gerente', ciudad: 'Otra Ciudad' }),
+              ],
+            }
+          : url.endsWith('/C-214')
+            ? DETALLE
+            : {});
+    return new Response(JSON.stringify(cuerpo), { status: propia?.estado ?? 200 });
+  });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const lista = () => render(<SuperCasos base="/panel/x" idioma="es" id={null} />);
+const detalle = () => render(<SuperCasos base="/panel/x" idioma="es" id="C-214" />);
+
+describe('C-CASOS-SOPORTE: la lista', () => {
+  it('cada tarjeta dice ciudad, quién lo pidió, cuánto lleva quieto y botones con su nombre', async () => {
+    lista();
+    const t = await screen.findByTestId('caso-C-214');
+    await waitFor(() => expect(t).toHaveTextContent('Gerente Prueba · EJE-2'));
+    expect(t).toHaveTextContent('Ciudad Ejemplo');
+    expect(t).toHaveTextContent('Conductor: Conductor Uno');
+    expect(t).toHaveTextContent('Lleva 30 h sin moverse');
+    expect(t).toHaveTextContent('Lo lleva: Ana');
+    expect(t).toHaveTextContent('Urgente');
+    expect(within(t).getByTestId('caso-alarma')).toHaveTextContent('24 h sin moverse');
+    expect(
+      within(t).getByRole('button', { name: 'Ver y anotar el caso de Gerente Prueba' }),
+    ).toBeVisible();
+    expect(
+      within(t).getByRole('button', { name: 'Cerrar el caso de Gerente Prueba' }),
+    ).toBeVisible();
+    expect(within(screen.getByTestId('caso-C-215')).queryByTestId('caso-alarma')).toBeNull();
+    expect(llamadas.some((l) => l.url.includes('?estado=abiertos'))).toBe(true);
+  });
+
+  it('el filtro de estado vuelve a leer la lista', async () => {
+    lista();
+    await screen.findByTestId('caso-C-214');
+    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'resuelto' } });
+    await waitFor(() => expect(llamadas.at(-1)?.url).toContain('?estado=resuelto'));
+  });
+
+  it('el buscador sin casos muestra las soluciones parecidas', async () => {
+    respuestas = (url) =>
+      url.includes('/buscar?')
+        ? {
+            cuerpo: {
+              puerta: 'parecido',
+              casos: [],
+              soluciones: [
+                {
+                  id: 's1',
+                  tema: 'recarga distinta',
+                  pais: 'VE',
+                  problema: 'Monto distinto',
+                  causa: '',
+                  solucion: 'Se corrige el monto',
+                  frases: '',
+                  veces: 2,
+                  estado: 'aprobada',
+                },
+              ],
+            },
+          }
+        : null;
+    lista();
+    await screen.findByTestId('caso-C-214');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'monto' } });
+    expect(await screen.findByTestId('casos-parecidas')).toHaveTextContent('Se corrige el monto');
+    expect(llamadas.at(-1)?.url).toContain('q=monto&pais=VE');
+  });
+
+  it('abrir un caso avisa «sin correo» y manda la persona, el resumen y el afectado', async () => {
+    respuestas = (url, metodo) =>
+      metodo === 'POST' && url.endsWith('/casos-soporte')
+        ? {
+            estado: 201,
+            cuerpo: { ok: true, caso: caso(216), correo: 'sin_correo', cuentaEncontrada: true },
+          }
+        : null;
+    lista();
+    await screen.findByTestId('caso-C-214');
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir caso' }));
+    await screen.findByRole('option', { name: /^EJE-2/ });
+    fireEvent.change(screen.getByLabelText('Quién lo pide'), { target: { value: 'EJE-2' } });
+    expect(screen.getByTestId('caso-sin-correo')).toHaveTextContent('sin correo para sus casos');
+    fireEvent.change(screen.getByLabelText('Resumen en una línea'), {
+      target: { value: 'No puede entrar' },
+    });
+    fireEvent.change(screen.getByLabelText('A quién le pasa'), { target: { value: 'conductor' } });
+    fireEvent.change(screen.getByLabelText(/últimos números de la cédula/), {
+      target: { value: 'Conductor Uno' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir el caso de Gerente Prueba' }));
+    await waitFor(() => expect(window.location.pathname).toBe('/panel/x/cases/C-216'));
+    expect(llamadas.find((l) => l.metodo === 'POST')?.cuerpo).toEqual({
+      persona: 'EJE-2',
+      resumen: 'No puede entrar',
+      tipo: 'otro',
+      urgencia: 'normal',
+      afectado: { tipo: 'conductor', buscar: 'Conductor Uno' },
+    });
+  });
+});
+
+describe('C-CASOS-SOPORTE-DOS-CAPAS: el detalle', () => {
+  it('lo escrito desde otra dirección se avisa arriba de su nota, y solo en esa', async () => {
+    respuestas = (url) =>
+      url.endsWith('/C-214')
+        ? {
+            cuerpo: {
+              ...DETALLE,
+              publico: [
+                nota('n1', { autor: 'gerente', texto: 'La mía', desde_otra: '' }),
+                nota('n2', { autor: 'gerente', texto: 'La otra', desde_otra: 'otra@ejemplo.test' }),
+              ],
+            },
+          }
+        : null;
+    detalle();
+    const marca = await screen.findByTestId('caso-desde-otra');
+    expect(marca).toHaveTextContent('Escribió desde otra dirección: otra@ejemplo.test');
+    expect(marca).toHaveTextContent('No movió el caso. Revisa si es la misma persona.');
+    const suya = marca.closest('li');
+    expect(suya).toHaveTextContent('La otra');
+    expect(suya?.firstElementChild).toBe(marca);
+    expect(suya).not.toHaveTextContent('Quien lo pidió');
+  });
+
+  it('la captura va bajo su nota, se pide con la sesión y nunca en el bloque interno', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:captura');
+    URL.revokeObjectURL = vi.fn();
+    respuestas = (url) =>
+      url.endsWith('/C-214')
+        ? {
+            cuerpo: {
+              ...DETALLE,
+              adjuntos: [
+                { id: 'a1', nota_id: 'n1', tipo: 'image/png', nombre: 'pago.png', creado_en: '' },
+              ],
+            },
+          }
+        : null;
+    detalle();
+    const foto = await screen.findByAltText('Captura del caso: pago.png');
+    expect(foto.closest('[data-testid="caso-nota"]')).toHaveTextContent('No le llegó la recarga');
+    expect(within(screen.getByTestId('caso-interno')).queryByRole('img')).toBeNull();
+    expect(llamadas.at(-1)?.url).toBe('/datos/admin/casos-soporte/C-214/capturas/a1');
+  });
+
+  it('lo público y lo interno van en bloques distintos y no se mezclan', async () => {
+    detalle();
+    const publico = await screen.findByTestId('caso-publico');
+    const interno = screen.getByTestId('caso-interno');
+    expect(publico).toHaveTextContent('Lo que ve quien lo pidió');
+    expect(publico).toHaveTextContent('Buscamos el pago');
+    expect(publico).toHaveTextContent('Correo en espera');
+    expect(publico).not.toHaveTextContent('Tabla de pagos');
+    expect(interno).toHaveTextContent('Nota interna (nunca sale)');
+    expect(interno).toHaveTextContent('Tabla de pagos revisada');
+    expect(interno).not.toHaveTextContent('Buscamos el pago');
+  });
+
+  it('anotar: el error del servidor se ve tal cual y lo escrito no se pierde', async () => {
+    respuestas = (url) =>
+      url.endsWith('/paso') ? { estado: 400, cuerpo: { error: 'Dile qué le toca hacer.' } } : null;
+    detalle();
+    const f = within(await screen.findByTestId('caso-anotar'));
+    fireEvent.change(f.getByLabelText('Estado del caso'), {
+      target: { value: 'esperando_gerente' },
+    });
+    fireEvent.change(f.getByLabelText('Lo que hicimos'), { target: { value: 'Revisamos' } });
+    fireEvent.change(f.getByLabelText('Nota interna'), { target: { value: 'solo equipo' } });
+    expect(screen.getAllByTestId('caso-bloque-interno')[0]).toHaveTextContent('no se envía');
+    fireEvent.click(
+      f.getByRole('button', { name: 'Guardar el paso en el caso de Gerente Prueba' }),
+    );
+    expect(await f.findByRole('alert')).toHaveTextContent('Dile qué le toca hacer.');
+    expect(f.getByLabelText('Lo que hicimos')).toHaveValue('Revisamos');
+    expect(llamadas.at(-1)?.cuerpo).toEqual({
+      estado: 'esperando_gerente',
+      hicimos: 'Revisamos',
+      interna: 'solo equipo',
+    });
+  });
+
+  it('cerrar no sale sin lo aprendido, y con todo manda cada campo', async () => {
+    respuestas = (url) =>
+      url.endsWith('/cerrar')
+        ? {
+            cuerpo: {
+              ok: true,
+              caso: caso(214),
+              correo: 'enviado',
+              afectado: 'avisado',
+              solucionId: 's',
+              veces: 3,
+              subioALaFila: true,
+            },
+          }
+        : null;
+    detalle();
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Cerrar el caso de Gerente Prueba' }),
+    );
+    const f = within(screen.getByTestId('caso-cerrar'));
+    const enviar = f.getByRole('button', { name: 'Cerrar el caso y avisarle a Gerente Prueba' });
+    fireEvent.click(enviar);
+    expect(f.getByRole('alert')).toHaveTextContent('Para cerrar hacen falta');
+    expect(llamadas.some((l) => l.metodo === 'POST')).toBe(false);
+    for (const [etiqueta, value] of [
+      ['Lo que hicimos', 'Acreditamos la recarga'],
+      ['Cuál era el problema', 'Monto distinto'],
+      ['Cuál fue la causa', 'Error al escribir'],
+      ['Cómo se resolvió', 'Se corrigió el monto'],
+      ['Tema, en pocas palabras', 'recarga distinta'],
+      ['Aviso para el afectado (opcional)', 'Tu saldo ya está'],
+    ] as const)
+      fireEvent.change(f.getByLabelText(etiqueta), { target: { value } });
+    fireEvent.click(enviar);
+    expect(await screen.findByRole('status')).toHaveTextContent('Subió a la fila');
+    expect(llamadas.find((l) => l.metodo === 'POST')?.cuerpo).toEqual({
+      hicimos: 'Acreditamos la recarga',
+      problema: 'Monto distinto',
+      causa: 'Error al escribir',
+      solucion: 'Se corrigió el monto',
+      tema: 'recarga distinta',
+      avisoAlAfectado: 'Tu saldo ya está',
+    });
+  });
+});
+
+describe('C-CASOS-SOPORTE: lo aprendido, la ficha y el menú', () => {
+  it('lo aprendido: corregir manda solo lo que cambió y apagar nombra el tema', async () => {
+    respuestas = (url, metodo) =>
+      url.endsWith('/soluciones') && metodo === 'GET'
+        ? {
+            cuerpo: {
+              soluciones: [
+                {
+                  id: 's1',
+                  tema: 'recarga distinta',
+                  pais: 'VE',
+                  tipo: 'recarga',
+                  problema: 'P',
+                  causa: 'Causa vieja',
+                  solucion: 'Solución vieja',
+                  frases: 'monto malo',
+                  veces: 3,
+                  estado: 'aprobada',
+                  usos: 0,
+                  subio_en: '2026-12-24 12:00:00',
+                  arreglado_en: null,
+                  ultima_vez: null,
+                },
+              ],
+            },
+          }
+        : null;
+    lista();
+    fireEvent.click(screen.getByRole('tab', { name: 'Lo aprendido' }));
+    const t = within(await screen.findByTestId('solucion-s1'));
+    expect(screen.getByTestId('solucion-s1')).toHaveTextContent('Subió a la fila');
+    expect(screen.getByTestId('solucion-s1')).toHaveTextContent('Pasó 3 veces');
+    expect(
+      t.getByRole('button', { name: 'Marcar arreglado de raíz «Recarga distinta»' }),
+    ).toBeVisible();
+    fireEvent.click(t.getByRole('button', { name: 'Corregir «Recarga distinta»' }));
+    fireEvent.change(t.getByLabelText('Causa'), { target: { value: 'Causa nueva' } });
+    fireEvent.click(t.getByRole('button', { name: 'Guardar «Recarga distinta»' }));
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.metodo === 'POST')?.cuerpo).toEqual({
+        accion: 'corregir',
+        causa: 'Causa nueva',
+      }),
+    );
+    fireEvent.click(await t.findByRole('button', { name: 'Apagar «Recarga distinta»' }));
+    await waitFor(() =>
+      expect(llamadas.filter((l) => l.metodo === 'POST').at(-1)?.cuerpo).toEqual({
+        accion: 'apagar',
+      }),
+    );
+  });
+
+  it('la ficha enlaza cada caso, y sin casos lo dice sobrio', async () => {
+    respuestas = (url) => (url.includes('/de/u9') ? { cuerpo: { casos: [caso(214)] } } : null);
+    const { unmount } = render(<CasosDeCuenta base="/panel/x" usuarioId="u9" idioma="es" />);
+    expect(await screen.findByRole('link', { name: 'C-214' })).toHaveAttribute(
+      'href',
+      '/panel/x/cases/C-214',
+    );
+    unmount();
+    const vacia = render(<CasosDeCuenta base="/panel/x" usuarioId="u8" idioma="es" />);
+    expect(await screen.findByText('Sin casos de soporte.')).toBeVisible();
+    expect(screen.queryByTestId('codigo-de-soporte')).toBeNull();
+    vacia.unmount();
+    // La cuenta de una gerencia: su código de soporte, con su cargo y su ciudad, y los casos que pidió.
+    respuestas = (url) =>
+      url.includes('/de/u7')
+        ? {
+            cuerpo: {
+              casos: [],
+              codigos: [
+                { codigo: 'EJE-2', cargo: 'gerente_operaciones', ciudad: 'Ciudad Ejemplo' },
+              ],
+              pedidos: [caso(215)],
+            },
+          }
+        : null;
+    render(<CasosDeCuenta base="/panel/x" usuarioId="u7" idioma="es" />);
+    expect(await screen.findByTestId('codigo-de-soporte')).toHaveTextContent(
+      'Código de soporte: EJE-2 · Gerente de Operaciones · Ciudad Ejemplo',
+    );
+    expect(screen.getByRole('heading', { name: 'Casos que pidió' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'C-215' })).toBeVisible();
+    expect(screen.queryByText('Sin casos de soporte.')).toBeNull();
+  });
+
+  it('el menú cuenta los abiertos y se pone urgente con la alarma; sin permiso no pregunta', async () => {
+    let ultimo: unknown;
+    const Sonda = ({ activo }: { activo: boolean }) => {
+      ultimo = useCasosPendientes(activo);
+      return null;
+    };
+    const { rerender } = render(<Sonda activo={false} />);
+    await act(async () => {});
+    expect(llamadas).toHaveLength(0);
+    rerender(<Sonda activo />);
+    await waitFor(() =>
+      expect(ultimo).toEqual([{ clave: 'cases', cantidad: 612, tono: 'urgente', urgentes: 7 }]),
+    );
+  });
+});

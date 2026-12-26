@@ -105,7 +105,10 @@ CREATE TABLE IF NOT EXISTS versiones_app (
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
   -- C-MINIMA-CON-AVISO (25 dic 2026): la versión a la que subirá la mínima y desde cuándo puede subir.
   pendiente TEXT,
-  pendiente_desde TEXT
+  pendiente_desde TEXT,
+  -- C-ACTUALIZAR-COMO-LOS-GRANDES (26 dic 2026): la versión por debajo de la que Driver no recibe nada
+  -- nuevo aunque esté conectado. Solo la pone el equipo a mano; el reloj nunca la toca. También en COLUMNAS.
+  minima_critica TEXT
 );
 
 -- C-ANUNCIOS-CON-TOPE (16 dic 2026, Richard): el estado de cada anuncio interno (el catálogo vive en
@@ -1551,6 +1554,17 @@ CREATE TABLE IF NOT EXISTS servicios_zona (
   CHECK (activo_hasta IS NULL OR activo_desde IS NULL OR activo_hasta > activo_desde)
 );
 CREATE INDEX IF NOT EXISTS servicios_zona_zona ON servicios_zona(zona_id, estado);
+
+-- C-METODOS-PAGO-POR-ZONA: una ciudad puede apagar una forma de pago de su país para los viajes (por
+-- ejemplo, la tarjeta). Solo se guardan los cambios; sin filas, la ciudad cobra como su país.
+CREATE TABLE IF NOT EXISTS metodos_pago_zona (
+  zona_id TEXT NOT NULL REFERENCES zonas(id),
+  metodo TEXT NOT NULL,
+  activo INTEGER NOT NULL DEFAULT 1,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_por TEXT REFERENCES usuarios(id),
+  PRIMARY KEY (zona_id, metodo)
+);
 
 CREATE TABLE IF NOT EXISTS requisitos_def (
   requisito TEXT PRIMARY KEY,
@@ -9006,3 +9020,137 @@ CREATE TABLE IF NOT EXISTS recibos_envios (
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (operacion_id, canal)
 );
+
+-- C-CASOS-SOPORTE (25 dic 2026, Richard: «ya no aguanto más estar perdiendo el hilo de un tema») — todos
+-- los países. Casos de soporte que piden las gerencias (Gerente de Zona, Gerente de Operaciones y
+-- Fleet Partner). Diseño: docs/CASOS-DE-SOPORTE-GERENCIAS.md.
+-- El prefijo de tres letras de cada ciudad: único, y una vez dado no cambia.
+CREATE TABLE IF NOT EXISTS soporte_ciudades (
+  zona_id TEXT PRIMARY KEY,
+  prefijo TEXT NOT NULL UNIQUE CHECK (length(prefijo) = 3),
+  -- El último número dado en la ciudad. Solo sube: un código nunca se repite ni se reutiliza.
+  n INTEGER NOT NULL DEFAULT 0,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- El código de la persona que pide soporte («VAL-1»). `ref_id` es su cargo: gerentes_zona.id,
+-- gerentes_operaciones.id o socios_flota.id.
+CREATE TABLE IF NOT EXISTS soporte_personas (
+  id TEXT PRIMARY KEY,
+  cargo TEXT NOT NULL CHECK (cargo IN ('gerente_zona', 'gerente_operaciones', 'fleet_partner')),
+  ref_id TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  codigo TEXT NOT NULL UNIQUE,
+  -- El correo al que van sus casos (sin valor = el de su cuenta).
+  correo TEXT COLLATE NOCASE,
+  idioma TEXT NOT NULL DEFAULT 'es' CHECK (idioma IN ('es', 'en')),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (cargo, ref_id)
+);
+CREATE INDEX IF NOT EXISTS soporte_personas_zona ON soporte_personas(zona_id);
+CREATE INDEX IF NOT EXISTS soporte_personas_correo ON soporte_personas(correo);
+-- El caso. `numero` es el contador único de la empresa («C-214»).
+CREATE TABLE IF NOT EXISTS casos_soporte (
+  id TEXT PRIMARY KEY,
+  numero INTEGER NOT NULL UNIQUE,
+  persona_id TEXT NOT NULL REFERENCES soporte_personas(id),
+  zona_id TEXT NOT NULL,
+  pais TEXT NOT NULL,
+  afectado_tipo TEXT NOT NULL DEFAULT '' CHECK (afectado_tipo IN ('', 'conductor', 'cliente', 'comercio')),
+  afectado_id TEXT,
+  afectado_nombre TEXT NOT NULL DEFAULT '',
+  tipo TEXT NOT NULL DEFAULT 'otro' CHECK (tipo IN ('recarga', 'retiro', 'verificacion', 'acceso', 'viaje', 'otro')),
+  urgencia TEXT NOT NULL DEFAULT 'normal' CHECK (urgencia IN ('normal', 'alta')),
+  lleva TEXT NOT NULL DEFAULT '',
+  estado TEXT NOT NULL DEFAULT 'recibido' CHECK (estado IN ('recibido', 'en_proceso', 'esperando_gerente', 'resuelto')),
+  resumen TEXT NOT NULL,
+  -- La clave opaca de la dirección de respuesta («support+s…»): una respuesta cae en su caso.
+  hilo TEXT NOT NULL UNIQUE,
+  -- Si reabre uno cerrado hace más de siete días, el caso de origen.
+  sigue_a TEXT,
+  -- Lo aprendido al cerrar (sin datos de nadie): problema, causa y solución; y el grupo de
+  -- lo aprendido donde se cuenta.
+  problema TEXT NOT NULL DEFAULT '',
+  causa TEXT NOT NULL DEFAULT '',
+  solucion TEXT NOT NULL DEFAULT '',
+  problema_id TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  movido_en TEXT NOT NULL DEFAULT (datetime('now')),
+  cerrado_en TEXT,
+  -- La última vez que la alarma de 24 horas avisó de este caso.
+  alarma_en TEXT
+);
+CREATE INDEX IF NOT EXISTS casos_soporte_persona ON casos_soporte(persona_id, estado, movido_en);
+CREATE INDEX IF NOT EXISTS casos_soporte_abiertos ON casos_soporte(estado, movido_en);
+CREATE INDEX IF NOT EXISTS casos_soporte_zona ON casos_soporte(zona_id, estado, movido_en);
+CREATE INDEX IF NOT EXISTS casos_soporte_afectado ON casos_soporte(afectado_id);
+CREATE INDEX IF NOT EXISTS casos_soporte_tipo ON casos_soporte(tipo, estado);
+-- La capa PÚBLICA de la bitácora: lo que ve quien pidió el caso, en palabras sencillas.
+CREATE TABLE IF NOT EXISTS casos_soporte_publico (
+  id TEXT PRIMARY KEY,
+  caso_id TEXT NOT NULL REFERENCES casos_soporte(id),
+  -- 'equipo' (una nota nuestra), 'gerente' (lo que escribió quien pidió) o 'camila'.
+  autor TEXT NOT NULL CHECK (autor IN ('equipo', 'gerente', 'camila')),
+  estado TEXT NOT NULL DEFAULT '',
+  entendimos TEXT NOT NULL DEFAULT '',
+  hicimos TEXT NOT NULL DEFAULT '',
+  falta TEXT NOT NULL DEFAULT '',
+  te_toca TEXT NOT NULL DEFAULT '',
+  -- El texto libre de un mensaje (de quien pidió o de Camila).
+  texto TEXT NOT NULL DEFAULT '',
+  -- El correo de este paso: 'enviado', 'aplazado', 'fallido', 'sin_correo' o '' (no llevaba).
+  correo TEXT NOT NULL DEFAULT '',
+  message_id TEXT,
+  -- Si quien escribió NO es la persona del caso (otra dirección, o un correo sin autenticar): desde
+  -- dónde escribió. Vacío = la persona del caso. Va en su columna para que el texto no la pueda tapar.
+  desde_otra TEXT NOT NULL DEFAULT '',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS casos_soporte_publico_caso ON casos_soporte_publico(caso_id, creado_en);
+CREATE UNIQUE INDEX IF NOT EXISTS casos_soporte_publico_mensaje ON casos_soporte_publico(message_id) WHERE message_id IS NOT NULL;
+-- La capa INTERNA: la nota técnica del equipo. Nunca sale del equipo (C-CASOS-SOPORTE-DOS-CAPAS).
+CREATE TABLE IF NOT EXISTS casos_soporte_interno (
+  id TEXT PRIMARY KEY,
+  caso_id TEXT NOT NULL REFERENCES casos_soporte(id),
+  quien TEXT NOT NULL,
+  texto TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS casos_soporte_interno_caso ON casos_soporte_interno(caso_id, creado_en);
+-- Las capturas que manda la gerencia por correo dentro de su caso: se guardan con su nota y nunca son
+-- públicas (C-CASOS-SOPORTE-CAPTURAS).
+CREATE TABLE IF NOT EXISTS casos_soporte_adjuntos (
+  id TEXT PRIMARY KEY,
+  caso_id TEXT NOT NULL REFERENCES casos_soporte(id),
+  nota_id TEXT NOT NULL,
+  clave TEXT NOT NULL,
+  tipo TEXT NOT NULL,
+  nombre TEXT NOT NULL DEFAULT '',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS casos_soporte_adjuntos_caso ON casos_soporte_adjuntos(caso_id, creado_en);
+-- Lo aprendido de los casos cerrados: un grupo por problema y país. Sin datos de nadie. Usa el motor
+-- de C-CAMILA-PROBLEMAS (frases, puntaje y umbral de tres), en tabla propia porque es solo para
+-- gerencias y sí trata temas de dinero y de verificación.
+CREATE TABLE IF NOT EXISTS casos_soporte_soluciones (
+  id TEXT PRIMARY KEY,
+  tema TEXT NOT NULL,
+  pais TEXT NOT NULL,
+  tipo TEXT NOT NULL DEFAULT 'otro',
+  frases TEXT NOT NULL DEFAULT '',
+  problema TEXT NOT NULL,
+  causa TEXT NOT NULL,
+  solucion TEXT NOT NULL,
+  -- El último correo de cierre que funcionó (capa pública, ya sin datos de nadie).
+  correo TEXT NOT NULL DEFAULT '',
+  veces INTEGER NOT NULL DEFAULT 0,
+  estado TEXT NOT NULL DEFAULT 'aprobada' CHECK (estado IN ('aprobada', 'apagada')),
+  usos INTEGER NOT NULL DEFAULT 0,
+  -- Cuándo subió a la fila para arreglarlo de raíz (a la tercera vez) y cuándo se dio por arreglado.
+  subio_en TEXT,
+  arreglado_en TEXT,
+  corregido_por TEXT,
+  primera_vez TEXT NOT NULL DEFAULT (datetime('now')),
+  ultima_vez TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (tema, pais)
+);
+CREATE INDEX IF NOT EXISTS casos_soporte_soluciones_vivas ON casos_soporte_soluciones(estado, pais);

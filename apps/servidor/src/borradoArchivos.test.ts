@@ -44,6 +44,8 @@ const CARPETAS: Record<string, Clase> = {
   'evidencias/': { borra: 'filas', tablas: ['evidencias', 'pagos_comida', 'recargas_pedido'] },
   'envios/': { borra: 'filas', tablas: ['envios_persona'] },
   'camila-adjuntos/': { borra: 'filas', tablas: ['camila_adjuntos'] },
+  // C-CASOS-SOPORTE-CAPTURAS: las capturas de los casos donde la cuenta fue la afectada.
+  'casos-soporte/': { borra: 'filas', tablas: ['casos_soporte_adjuntos'] },
   // Se conservan, con el motivo del borrado del esquema.
   'agente-fondo/': { conserva: 'agente' },
   'promo-prueba/': { conserva: 'agente' },

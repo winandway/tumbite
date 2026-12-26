@@ -1,12 +1,20 @@
-import { type CSSProperties, useCallback, useEffect, useState } from 'react';
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ErrorApi,
   type Idioma,
   PANICO_ESCALA_MS,
   TEXTOS_PREGUNTA_PANICO,
+  decodificarRuta,
   enIdioma,
   estiloWebMarcaAgua,
 } from '@tumbite/compartido';
+import { elegirMapaWeb } from '@tumbite/compartido/src/mapaWebGoogle';
+import { MapaEnMarco } from './MapaEnMarco';
+import {
+  carroEnElMapa,
+  debePedirLinea,
+  lineaDelPasajero,
+} from '@tumbite/compartido/src/rutaPasajero';
 import { api } from '../panel/api';
 import { Enlace } from '../Enlace';
 
@@ -57,6 +65,9 @@ const T = {
     paradaHecha: 'hecha',
     hacia: 'Hacia',
     mapa: 'Ver la ubicación del conductor en el mapa',
+    mapaVivo: 'Mapa del viaje en vivo',
+    destinoEnMapa: 'Destino',
+    recogidaEnMapa: 'Recogida',
     actualizado: 'Se actualiza solo cada pocos segundos.',
     volver: '← Volver al inicio',
     // C-VIAJE-TERCERO (6 dic 2026): el enlace que le llega a la persona sin app.
@@ -107,6 +118,9 @@ const T = {
     paradaHecha: 'done',
     hacia: 'To',
     mapa: 'See the driver’s location on the map',
+    mapaVivo: 'Live map of the ride',
+    destinoEnMapa: 'Destination',
+    recogidaEnMapa: 'Pickup',
     actualizado: 'Updates on its own every few seconds.',
     volver: '← Back to home',
     tuViaje: (n: string) => `Your ride, ${n}`,
@@ -137,6 +151,10 @@ type Compartido = {
     placa: string | null;
   } | null;
   ubicacion?: { lat: number; lng: number } | null;
+  /** C-MAPA-EN-EL-ENLACE: los puntos del viaje y la marca de la línea por las calles. */
+  destinoPunto?: { lat: number; lng: number } | null;
+  origenPunto?: { lat: number; lng: number } | null;
+  rutaMarca?: number | null;
   paradas?: { direccion: string; hecha: boolean }[];
   /** C-VIAJE-TERCERO: solo en el enlace de la persona para quien se pidió el viaje. */
   paraTi?: {
@@ -147,6 +165,105 @@ type Compartido = {
     conductorFoto: boolean;
   } | null;
 };
+
+type LineaGuardada = {
+  etapa: 'recogida' | 'destino' | null;
+  puntos: { lat: number; lng: number }[];
+};
+
+/**
+ * C-MAPA-EN-EL-ENLACE (26 dic 2026, Richard) — todos los países. El mapa en vivo del enlace
+ * compartido: el conductor encajado sobre la ruta real por las calles (la misma que ve el pasajero
+ * en la app; nunca una raya recta), la recogida mientras viene y el destino. Solo con el mapa de
+ * Google; sin llave queda el enlace de siempre a la ubicación.
+ * C-MAPA-EN-MARCO: esta página se abre con un código secreto, así que NO carga Google: el mapa va en
+ * el marco de dirección fija. El carro se desliza y la cámara no se mueve sola (quien mira no pierde
+ * su acercamiento).
+ */
+function MapaDelEnlace({
+  codigo,
+  viaje,
+  idioma,
+  textos,
+}: {
+  codigo: string;
+  viaje: Compartido;
+  idioma: Idioma;
+  textos: { mapaVivo: string; destinoEnMapa: string; recogidaEnMapa: string };
+}) {
+  const llave = (import.meta.env.VITE_GOOGLE_MAPS_WEB_KEY as string | undefined) ?? '';
+  const [linea, setLinea] = useState<LineaGuardada | null>(null);
+  const pedida = useRef<number | null>(null);
+  const marca = viaje.rutaMarca ?? null;
+  // La línea se pide solo cuando su marca cambia, no cada cinco segundos.
+  useEffect(() => {
+    if (marca == null) {
+      pedida.current = null;
+      return;
+    }
+    if (!debePedirLinea(marca, pedida.current)) return;
+    pedida.current = marca;
+    let vivo = true;
+    api
+      .pedir<{ etapa: LineaGuardada['etapa']; puntos: string | null }>(
+        'GET',
+        `/datos/publico/viaje/${codigo}/ruta-mapa`,
+      )
+      .then((r) => {
+        if (!vivo) return;
+        const puntos = decodificarRuta(r.puntos);
+        setLinea(puntos.length > 1 ? { etapa: r.etapa, puntos } : null);
+      })
+      .catch((x: unknown) => console.warn('enlace: no se pudo traer la línea del mapa', x));
+    return () => {
+      vivo = false;
+    };
+  }, [codigo, marca]);
+
+  const carro = viaje.ubicacion ?? null;
+  if (!carro || elegirMapaWeb({ llave }) !== 'google') return null;
+  const etapa =
+    viaje.estado === 'asignado' ? 'recogida' : viaje.estado === 'en_curso' ? 'destino' : null;
+  const vigente = marca != null && etapa != null && linea?.etapa === etapa ? linea.puntos : null;
+  const dibujada = lineaDelPasajero({ mapaDeGoogle: true, linea: vigente, carro, sinSenal: false });
+  // El carro va encajado en el comienzo de lo que FALTA por recorrer (no en el de la línea guardada).
+  const enCalle = carroEnElMapa(carro, dibujada) ?? carro;
+  const meta = viaje.estado === 'en_curso' ? viaje.destinoPunto : viaje.origenPunto;
+  return (
+    <div data-testid="compartido-mapa" style={{ margin: '12px 0' }}>
+      <MapaEnMarco
+        idioma={idioma === 'en' ? 'en' : 'es'}
+        centro={enCalle}
+        alto={320}
+        etiqueta={textos.mapaVivo}
+        abierto
+        deslizar
+        puntos={[
+          ...(meta
+            ? [
+                {
+                  // Un nombre por tramo: al subir el pasajero el punto cambia de recogida a destino
+                  // y el mapa vuelve a encuadrar una vez (con el mismo nombre, la cámara se quedaba
+                  // en la recogida y el destino quedaba fuera de la vista).
+                  id: viaje.estado === 'en_curso' ? 'destino' : 'recogida',
+                  lat: meta.lat,
+                  lng: meta.lng,
+                  color: '#F20D20',
+                  radio: 9,
+                  etiqueta:
+                    viaje.estado === 'en_curso' ? textos.destinoEnMapa : textos.recogidaEnMapa,
+                },
+              ]
+            : []),
+          { id: 'conductor', lat: enCalle.lat, lng: enCalle.lng, color: '#101010', isotipo: true },
+        ]}
+        lineas={
+          dibujada ? [{ id: 'ruta-real', puntos: [...dibujada], color: '#101010', viva: true }] : []
+        }
+      />
+    </div>
+  );
+}
 
 /**
  * Divoox Moto · M6: lo que ve quien recibe el enlace de «Compartir mi viaje» (como «Share My Ride»
@@ -309,6 +426,7 @@ export function ViajeCompartido({ codigo, idioma }: { codigo: string; idioma: Id
         ))}
         <strong>{t.hacia}:</strong> {viaje.destino}
       </p>
+      <MapaDelEnlace codigo={codigo} viaje={viaje} idioma={idioma} textos={t} />
       {viaje.ubicacion ? (
         <p>
           <a

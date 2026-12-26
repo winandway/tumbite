@@ -1,0 +1,209 @@
+/* C-CASOS-SOPORTE: la pantalla «Casos», su detalle en dos capas y «Mis casos». Bordes finos, sin
+   franjas de color; el rojo solo para lo que está mal (24 horas sin moverse, un correo que no salió). */
+.casos-suave {
+  color: #666b73;
+  margin: 0;
+}
+.casos-correo-mal {
+  color: #c20a1a;
+  font-weight: 700;
+}
+.casos-marcas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.casos-numero {
+  font-family: Poppins, system-ui, sans-serif;
+  font-weight: 800;
+  color: #101010;
+}
+.casos-resumen {
+  font-weight: 600;
+}
+.pd-caso-cuerpo p.casos-resumen {
+  color: #101010;
+}
+.casos-panel {
+  background: #fff;
+  border: 1px solid #2a2a2a;
+  border-radius: 14px;
+  padding: 18px 20px;
+  margin: 14px 0;
+  min-width: 0;
+}
+.casos-panel h2,
+.casos-panel h3 {
+  margin: 0 0 10px;
+}
+/* Las dos capas: a la izquierda lo que sale; a la derecha, con otro fondo, lo que nunca sale. */
+.casos-capas {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 18px;
+  align-items: start;
+}
+.casos-capas .casos-panel {
+  margin: 14px 0 0;
+}
+.casos-panel.casos-interna,
+.casos-bloque-interno {
+  background: #eceef1;
+  border-style: dashed;
+}
+.casos-bloque-interno {
+  border: 1px dashed #2a2a2a;
+  border-radius: 12px;
+  padding: 14px 16px 2px;
+  margin-bottom: 14px;
+}
+.casos-rotulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.casos-notas {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.casos-nota {
+  border: 1px solid #d9dbdf;
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #fff;
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.casos-nota[data-autor='gerente'] {
+  background: #f6f6f7;
+}
+.casos-nota p {
+  margin: 0;
+}
+.casos-nota-cabeza {
+  color: #666b73;
+  font-size: 0.86rem;
+}
+.casos-nota-cabeza strong {
+  color: #101010;
+}
+.casos-parte span {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #666b73;
+}
+.casos-parte p,
+.casos-texto {
+  white-space: pre-wrap;
+}
+.casos-te-toca {
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #fff8e6;
+}
+.casos-te-toca span {
+  color: #101010;
+}
+.casos-te-toca p {
+  font-weight: 600;
+}
+.casos-desde-otra {
+  display: inline-block;
+  border: 1px solid #2a2a2a;
+  border-radius: 8px;
+  padding: 3px 8px;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.casos-desde-otra + small {
+  display: block;
+  margin-top: 4px;
+}
+.casos-capturas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.casos-captura {
+  display: block;
+  max-width: min(180px, 100%);
+  max-height: 200px;
+  height: auto;
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+}
+.casos-dos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0 16px;
+}
+.casos-aviso {
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 10px 14px;
+  background: #fff;
+  margin: 0 0 14px;
+}
+.casos-fichas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.casos-fichas li {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+/* «Mis casos» (panel del Gerente y Fleet Partner) */
+.mis-casos-codigo {
+  margin: 0 0 14px;
+  border: 1px solid #2a2a2a;
+  border-radius: 14px;
+  padding: 16px 18px;
+  background: #fff;
+}
+.mis-casos-codigo p {
+  margin: 0;
+}
+.mis-casos-codigo strong {
+  display: block;
+  font-family: Poppins, system-ui, sans-serif;
+  font-size: 2rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.mis-casos-respuesta {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mis-casos textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+.mis-casos h3 {
+  font-family: Poppins, system-ui, sans-serif;
+  margin: 20px 0 8px;
+}
+@media (max-width: 900px) {
+  .casos-capas {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* El botón de volver de un caso: la flecha con su espacio. */
+.soporte-hilo > .boton.secundario {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  align-self: flex-start;
+}

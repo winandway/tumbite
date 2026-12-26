@@ -1,16 +1,16 @@
 {
-  "actualizado": "2026-12-25T03:20:03Z",
+  "actualizado": "2026-12-25T23:40:00Z",
   "version": "3e6bf90",
-  "ahora": "Ubicación de los conductores: se hallaron y corrigieron dos causas del corte. Una va en Driver 0.1.192, ya en Google Play. La otra era un aviso del servidor que apagaba el rastreo: quedó apagado y publicado. Merchant 0.1.47 espera la revisión de Google.",
-  "proximo": "Medir cuántos conductores conectados siguen con la ubicación atrasada y preparar la versión de Driver que no deja conectarse sin los permisos de ubicación y batería, con registro del motivo de cada corte.",
+  "ahora": "Ubicación de los conductores: Driver 0.1.196 ya está en Google Play, en revisión de Google. No deja conectarse sin «Permitir todo el tiempo» ni con el ahorro de batería y anota cada corte de ubicación con su causa. El servidor que lo acompaña está en vivo.",
+  "proximo": "Cuando Google apruebe Driver 0.1.196, leer los cortes anotados por marca de teléfono y atacar la causa que más se repita. Arreglar dos fallos de papeles en Driver (el aviso que no abre la pantalla y el botón de repetir que falta). Prueba en teléfono real con la pantalla apagada.",
   "esperando": [
     {
-      "id": "documentos-vehiculo-48-horas",
+      "id": "recibo-frase-congelamiento",
       "prioridad": "alta",
-      "numero": 65,
-      "titulo": "Documentos de vehículo que esperan días: falta tu frase para construir el aviso",
-      "para": "El análisis de Camila mostró que el problema más repetido es el conductor que espera días por la revisión de un documento de su vehículo. En producción había diez pólizas de seguro esperando hace más de dos días. El aviso automático cae en dos módulos congelados. Responde a Claude con estas palabras exactas: «autorizo romper el congelamiento de verificaciones» y «autorizo romper el congelamiento de avisos».",
-      "destraba": "Un aviso repetido al equipo por cada documento con más de dos días sin decidir, un «seguimos revisando» al conductor y la cola con lo más viejo a la vista."
+      "titulo": "Escribir la frase que deja entrar el recibo de viaje",
+      "para": "El recibo de viaje está construido y probado, pero toca dos partes congeladas para la versión estable: la web y Camila. El dueño de esas partes contestó que puede esperar a la 1.0. Solo entra si escribes en el chat de Claude estas dos frases, tal cual: «autorizo romper el congelamiento de web» y «autorizo romper el congelamiento de camila».",
+      "numero": 69,
+      "destraba": "Subir el recibo de viaje a producción y mandar a Google Play las versiones nuevas de Divoox y de Driver."
     },
     {
       "id": "arquitectura-acceso-global-colombia",
@@ -62,15 +62,6 @@
       "hecho": false,
       "numero": 51,
       "id": "tarifa-navidad-decidir"
-    },
-    {
-      "prioridad": "alta",
-      "titulo": "Autorizar que Soporte confirme el celular de las dos cuentas de revisión de Divoox Merchant",
-      "para": "Todos los países, Merchant",
-      "destraba": "Con la versión nueva, el revisor de Google tiene que confirmar el WhatsApp antes de entrar, y no le puede llegar el código. Soporte confirma a mano el celular de esas dos cuentas nuestras (la de restaurante y la de tienda), como hace con cualquier persona a la que no le llega el SMS. Con eso se compila y se sube Merchant a Google Play.",
-      "hecho": false,
-      "numero": 50,
-      "id": "merchant-revision-celular"
     },
     {
       "prioridad": "media",
@@ -490,20 +481,28 @@
       "destraba": "Cerrar bien ese reclamo."
     },
     {
-      "id": "pin-gerente-firma-billetera",
-      "prioridad": "alta",
-      "numero": 63,
-      "titulo": "Firmar el arreglo del PIN del Gerente (toca la billetera)",
-      "para": "El PIN que el Gerente escribe antes de pagar o vender saldo no respetaba su tope de cinco equivocados cuando llegaban muchos intentos a la vez. Ya está arreglado y probado en su propia rama, y el dueño de la billetera lo revisó. Como la billetera es un módulo congelado de riesgo alto, falta tu firma. Responde a Claude: «apruebo el arreglo del PIN del Gerente».",
-      "destraba": "Que el arreglo entre a producción en el próximo tren y el tope del PIN se cumpla siempre."
+      "id": "recibo-frase-legal-venezuela",
+      "prioridad": "media",
+      "titulo": "Preguntar al contador la frase legal del recibo de viaje",
+      "para": "Los clientes piden un recibo al terminar el viaje. Pregunta a tu contador si puede decir «Este recibo no es una factura fiscal» y si un viaje por app cuenta como transporte público de pasajeros en Venezuela.",
+      "numero": 67,
+      "destraba": "Dejar el texto legal definitivo del recibo en Venezuela."
     },
     {
-      "id": "tren-pendientes-corte",
+      "id": "recibo-impresora-termica",
       "prioridad": "media",
-      "titulo": "Autorizar el tren de los pendientes del corte",
-      "para": "La rama con los pendientes antes del primer corte ya pasó su verificación completa. Con los estados apagados no cambia nada de lo que hoy funciona. Falta tu sí para subirla a producción.",
-      "destraba": "Deja el motor de mudanza completo en producción, listo para el primer corte.",
-      "numero": "66"
+      "titulo": "Conseguir una impresora térmica Bluetooth de 58 milímetros",
+      "para": "Para que el conductor pueda imprimir el recibo en su carro hace falta probar con un aparato real. Dile a Claude cuál compraste o cuál usan los conductores.",
+      "numero": 68,
+      "destraba": "La impresión del recibo desde la app Driver."
+    },
+    {
+      "id": "retiro-valencia-cedula-mal-escrita",
+      "prioridad": "media",
+      "titulo": "Decidir cómo se le paga hoy a un conductor de Valencia con el retiro trabado",
+      "para": "Su retiro de 2 dólares quedó pendiente con la cédula mal escrita. Hay dos salidas y Gerencia te las lleva: que el equipo lo devuelva a su saldo para que lo pida de nuevo, o que la gerencia de Valencia le pague a la cédula correcta y lo marque pagado. Responde a Gerencia cuál prefieres.",
+      "numero": 70,
+      "destraba": "Que ese conductor cobre hoy, sin esperar la herramienta nueva."
     }
   ],
   "terceros": [
@@ -685,8 +684,93 @@
   "bitacora": [
     {
       "fecha": "2026-12-25",
-      "titulo": "Arquitectura por estado: cerrados los pendientes antes del primer corte",
-      "texto": "Se cerró toda la lista que quedaba antes de mudar el primer estado, cada punto con su prueba y su candado. Lo más importante: se halló y se corrigió un fallo que, al devolver un estado a la base central, habría pisado registros de otras personas sin que la verificación lo notara. También quedaron resueltos el cupo de correo, las marcas del equipo, los casos de dinero, la tanda de confirmar celular, el medidor de bases, la encuesta de precios del Gerente y el aviso de corte en las apps. Son pruebas locales con datos de ensayo: ningún estado está encendido y ninguna cuenta real se movió. La rama ya pasó su verificación completa en la nube y el dueño del módulo de correo la revisó y firmó. Espera el sí de Richard para subir a producción."
+      "titulo": "Casos de soporte para las gerencias: construido y revisado, camino a producción",
+      "texto": "Todo lo que pide un Gerente de Zona, un Gerente de Operaciones o un Fleet Partner pasa a ser un caso con su número, y cada persona tiene su código por ciudad. El equipo los lleva en la pantalla «Casos» del panel, con alarma cuando uno pasa un día sin moverse. La gerencia los sigue en «Mis casos», recibe un correo en cada cambio y le puede preguntar a Camila cómo va cada uno. Lo interno del equipo nunca sale. Las guías con capturas están listas en español y en inglés. Los dueños de los módulos ya firmaron. Falta que pase la verificación en la nube y que suba en el próximo tren; todavía no está en vivo."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Driver 0.1.196 en Google Play: no se conecta sin los permisos que mantienen viva la ubicación",
+      "texto": "La versión nueva de Driver ya está en Google Play, en revisión de Google. En Android no deja conectarse sin la ubicación en «Permitir todo el tiempo» ni con el ahorro de batería encima, que era lo que cerraba la app con la pantalla apagada y dejaba al conductor conectado sin recibir viajes. Además anota cada corte de ubicación con su duración y la marca del teléfono. La política de privacidad ya lo cuenta, en español e inglés, y hay una guía nueva para conductores con capturas. Aprobada por el auditor de tiendas. También se confirmó en Play Console que Driver y Merchant superan lo que Google exige para febrero en optimización del código."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Divoox y Divoox Merchant, a Google Play con el cambio de número de celular",
+      "texto": "Todos los países. Se subieron a Google Play, a revisión de Google, Divoox 0.1.107 y Divoox Merchant 0.1.48, las dos con el cambio de número de celular, y Merchant además con lo último de comida. Con la autorización de Richard (Progreso 50), Soporte confirmó a mano el celular de las dos cuentas con las que Google revisa Merchant, que se quedaban trabadas en «Confirma tu celular»; quedó anotado en el registro del equipo. El auditor de tiendas dio el APTO a los dos paquetes y se abrió la pantalla de entrar de cada uno antes de subirlo. Driver lo sube su propia sesión con su versión nueva."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Recargas: el Gerente ya anota el monto que llegó de verdad",
+      "texto": "Primer caso de la regla nueva «lo que pide un Gerente se resuelve de raíz». Publicado y comprobado en vivo, para todas las gerencias: al confirmar una recarga por pago móvil, el Gerente puede corregir el «Monto que llegó» y el conductor recibe su saldo por lo que pagó de verdad, a la tasa de ese momento. Si llegó menos, el panel pide confirmarlo aparte. La guía del Gerente lleva sus capturas nuevas en español y en inglés. Falta que una gerencia confirme la primera recarga con monto corregido. Segundo caso, en revisión y todavía no en vivo: corregir o devolver un retiro pendiente cuando los datos de pago están mal. Calidad lo devolvió una vez por un hueco de dinero (se podía pagar a datos que el conductor ya había cambiado); está corregido y en segunda revisión."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Recibo de viaje: construido y probado, espera la frase de Richard para entrar",
+      "texto": "Primer paso del recibo de viaje terminado en su rama: el pasajero elige si lo quiere por correo y se recuerda su elección; en «Mis viajes» puede descargarlo en PDF, compartirlo o enviarlo a su correo; el conductor lo entrega con un código QR desde Driver, sin ver el contacto del pasajero; y hay una página pública del recibo con «Descargar PDF» e «Imprimir». El recibo ahora dice lo cobrado de verdad, con la espera y los cargos anteriores. Dos guías nuevas en español e inglés con sus capturas. La revisión halló y se corrigió que el enlace secreto del recibo no llegue a medición de terceros, y que Camila no confunda «recibo» con «recibir carreras». No está en producción: toca la web y Camila, que están congeladas hasta la versión estable, y el dueño de esas partes pide la frase de Richard (Progreso 69). Faltan después WhatsApp y la impresora."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Lo que se le pide de nuevo a un conductor ya se cierra solo cuando cumple",
+      "texto": "Había pantallas donde el conductor subía el papel que se le pidió, o el equipo se lo aprobaba, y el pedido seguía abierto: la persona podía quedar en pausa aunque ya había cumplido. Ahora toda subida y toda aprobación hecha por una persona del equipo cierra el pedido y levanta la pausa. Lo que aprueba un proceso automático no lo cierra, porque puede estar mirando la foto vieja. Además, cada hora se revisa que nadie quede en pausa por algo que ya atendió. Aplica a todos los países. Comprobado en vivo el 25 de diciembre: en la primera vuelta se cerró el único pedido que estaba cumplido y en pausa, y nadie más fue liberado."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "La tasa del bolívar ya entiende los feriados bancarios",
+      "texto": "El banco central no publica tasa nueva en feriados. Antes, el sistema habría contado esos días como atraso y habría dado el sitio por caído, frenando las publicaciones hasta el lunes. Ahora los feriados no cuentan. Comprobado en vivo el 25 de diciembre: la salud del sitio y la tasa están en verde. Aplica a Venezuela."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Cambiar el número de celular: cada persona lo hace sola",
+      "texto": "Todos los países. Quien cambió de número ya lo actualiza por su cuenta, también si lo había confirmado: en Configuración, «Cambiar número de celular», escribe el número nuevo y su contraseña, y lo confirma con el código que le llega a ese número. No hace falta tener el número anterior, y se avisa del cambio al correo. Tiene sus cuidados: máximo tres cambios al día, un conductor conectado o en viaje primero se desconecta, y un número que ya es de otra cuenta no se puede tomar. Publicado y comprobado en vivo en divoox.com; la guía «Confirma tu celular» de Docs lo explica con capturas en español y en inglés. Las apps de las tiendas lo reciben en su próxima versión."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Comida solo se ofrece donde un restaurante ya tiene carta",
+      "texto": "Todos los países. Un restaurante aprobado sin platos ya no abre la Comida de su ciudad: ni la app de clientes ni Driver la ofrecen hasta que carga su primer plato, y ahí aparece sola y se avisa a los conductores. En vivo hoy: El Vigía, Guacara y Barquisimeto dejaron de mostrar Comida; Guayana sigue con sus dos restaurantes con carta. Además, el restaurante aprobado sin carta recibe recordatorios por la app, por correo y por WhatsApp (el de WhatsApp espera la aprobación de la plantilla en Meta). Entró en un tren conjunto con el cambio de celular, el cierre de lo pedido y la recarga con el monto que llegó. Pendiente: el cupón de comida para la prueba piloto todavía no está construido; hoy un regalo no hace gratis la comida cuando se paga directo al restaurante."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Driver: no se conecta sin los permisos que mantienen viva la ubicación",
+      "texto": "En Android, Driver ahora pide dos cosas antes de conectar: la ubicación en «Permitir todo el tiempo» y quitarle el ahorro de batería a la app. Sin eso el teléfono cerraba Driver con la pantalla apagada y el conductor quedaba conectado sin recibir viajes. Cada corte de ubicación queda anotado con su duración y la marca del teléfono, para saber dónde atacar. El aviso «Tu ubicación no se está actualizando» ahora revisa la causa real. Probado en el emulador de punta a punta; el servidor ya está en vivo y la app espera el visto bueno para la tienda. Hay guía nueva para conductores con capturas, en español e inglés."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Estudio del recibo de viaje para entregar al cliente",
+      "texto": "Los clientes piden un recibo bonito al terminar la carrera. Se estudió cómo lo hacen las grandes: el recibo vive en el historial, sale por correo y se puede bajar en PDF; imprimirlo es cosa de taxis. Divoox ya tiene el recibo dentro de la app; falta entregarlo hacia afuera. Quedó decidido el diseño: el cliente elige correo, WhatsApp o nada, y se recuerda; el conductor lo entrega con un código QR o lo imprime si tiene impresora. La construcción está en la fila. Todos los países."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Recordatorio a los conductores de lo que les falta subir",
+      "texto": "Había más de treinta conductores con algo pedido de nuevo (sobre todo el seguro y el título del vehículo) y casi nadie se lo recordaba. Desde hoy la app les avisa qué les falta y dónde subirlo: como mucho una vez cada tres días, solo de día en su zona y durante el primer mes del pedido. No le insiste a quien ya lo mandó. Aplica a todos los países. Comprobado en vivo: a las ocho de la mañana de Venezuela lo recibieron treinta conductores."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Documentos que esperan más de dos días: ahora avisan",
+      "texto": "Salió de los problemas repetidos que encontró Camila: lo que más escribían los conductores era que sus documentos seguían pendientes tras días. Desde hoy, cada día el equipo recibe un correo con cuántos documentos llevan más de dos días sin decidir, de cuántos conductores, en qué pestaña están y desde cuándo. Al conductor le llega «Seguimos revisando», sin prometer plazo, y solo si no tiene nada pedido. Comprobado en vivo: el primer correo salió con diez documentos. Aplica a todos los países."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Ubicación: aviso a los cuatro minutos y segunda auditoría",
+      "texto": "El conductor que queda conectado sin ubicación recibe el aviso con sonido a los cuatro minutos, no a los diez. Una segunda auditoría del rastreo encontró ocho fallos: tres graves (una sesión que no se pudo leer apagaba el rastreo, un reinicio del servicio que podía dejarlo apagado y teléfonos con la hora adelantada cuyos puntos se descartaban). Cuatro quedaron arreglados en el código de Driver, con sus pruebas; falta probarlos en teléfono real y la versión de tienda. Medición de la madrugada: 12 de 29 conductores conectados sin ubicación reciente; todavía no hay mejora firme. El estudio completo quedó en un documento con gráficas para Richard."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "PIN del Gerente: el tope de intentos se cumple siempre",
+      "texto": "Con la firma de Richard, el PIN del Gerente de Zona y el de su Gerente de Operaciones ahora cuentan cada intento antes de comparar: una ráfaga de intentos a la vez ya no pasa del tope. De camino se encontró por qué ningún cambio podía subir desde la medianoche: una prueba tenía escrita la fecha 25 de diciembre de 2026 y ese día cerraba el restaurante de prueba. La fecha ahora se calcula y quedó un candado para que no se repita."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Arquitectura por estado: los pendientes antes del primer corte ya están en producción",
+      "texto": "Con el sí de Richard (Progreso 66) subieron a producción los arreglos que faltaban antes de mudar el primer estado de Venezuela: la numeración propia de cada estado, las marcas y los casos de dinero que viajan con la cuenta, el cupo de correo nacional y el aviso amable durante un corte. Todo sigue apagado: ningún estado está encendido y ninguna cuenta real se movió. De paso entró el arreglo de una prueba que cerraba el restaurante de ensayo el día de Navidad y frenaba todas las publicaciones de hoy."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Ficha del conductor: de 7 megas de fotos a menos de uno",
+      "texto": "Las tarjetas de documentos de la ficha ahora muestran una copia liviana y la lupa sigue abriendo el original completo. Medido en producción: las fotos de una ficha pasaron de 7 MB a 0,77 MB. La primera vez que el equipo abre una ficha se crean las copias; desde la segunda visita llega liviana. Los documentos originales no se tocan."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Camila ya contesta sola cuatro de los problemas más repetidos",
+      "texto": "En vivo. Camila reconoce y contesta al instante, sin costo de modelo: el código del celular que la app no acepta, cuál es la app para recibir carreras, cómo cancelar una búsqueda y cómo pedir un taxi. El dueño del módulo lo devolvió dos veces y lo aprobó a la tercera: nada de eso contesta casos de dinero, de seguridad ni fallos de la app. El problema más repetido, los documentos de vehículo que esperan días, cae en otros módulos y espera tu frase (Progreso 65). Todos los países."
     },
     {
       "fecha": "2026-12-25",
@@ -2194,5 +2278,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 67
+  "siguienteProgreso": 71
 }

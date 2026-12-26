@@ -101,6 +101,8 @@ const PERMISO_DE_SECCION: Readonly<Record<string, PermisoRuta | PermisoRuta[]>> 
   'stuck-accounts': 'repartidores.ver',
   orders: 'pedidos.ver',
   tickets: 'tickets.ver',
+  // C-CASOS-SOPORTE: los casos de las gerencias son parte del soporte.
+  cases: 'tickets.ver',
   // C-CAMILA-BUZON: el buzón de Camila es parte del soporte.
   camila: 'tickets.ver',
   // C-REZAGADOS: los recordatorios de registro son parte del soporte (guardar pide tickets.configurar).

@@ -1632,6 +1632,14 @@
   "flex-comprador-recorrido-es": [540, 1169],
   "flex-comprador-web-en": [540, 1169],
   "flex-comprador-web-es": [540, 1169],
+  "gerente-casos-camila-en": [1100, 773, 2000, 1406, "c56b98c8"],
+  "gerente-casos-camila-es": [1100, 773, 2000, 1406, "794931f7"],
+  "gerente-casos-caso-en": [1100, 773, 2000, 1406, "8b618c78"],
+  "gerente-casos-caso-es": [1100, 773, 2000, 1406, "2fe684d5"],
+  "gerente-casos-celular-en": [480, 1039, 750, 1624, "ab41acf3"],
+  "gerente-casos-celular-es": [480, 1039, 750, 1624, "2061ec43"],
+  "gerente-casos-lista-en": [1100, 773, 2000, 1406, "c99d09d8"],
+  "gerente-casos-lista-es": [1100, 773, 2000, 1406, "18e26585"],
   "recorrido-celular-ajustes-en": [540, 715],
   "recorrido-celular-ajustes-es": [540, 715],
   "recorrido-celular-nuevo-en": [540, 1169],
@@ -1649,5 +1657,10 @@
   "recorrido-recibo-viaje-pregunta-en": [315, 257],
   "recorrido-recibo-viaje-pregunta-es": [315, 257],
   "recorrido-recibo-viaje-qr-en": [275, 487],
-  "recorrido-recibo-viaje-qr-es": [275, 487]
+  "recorrido-recibo-viaje-qr-es": [275, 487],
+  "gerente-casos-confirmar-en": [1100, 773, 2000, 1406, "a5a0d625"],
+  "gerente-casos-confirmar-es": [1100, 773, 2000, 1406, "6bdb59e2"],
+  "gerente-casos-flota-en": [1100, 533, 2000, 969, "97a09e4f"],
+  "gerente-casos-flota-es": [1100, 533, 2000, 969, "df0ecd26"],
+  "driver-ayuda-recarga-es": [750, 1800]
 }

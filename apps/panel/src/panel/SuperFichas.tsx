@@ -1,6 +1,7 @@
 import { Insignia } from './diseno/Insignia';
 import { ActividadCuenta } from './ActividadCuenta';
 import { MensajesCuenta } from './MensajesCuenta';
+import { CasosDeCuenta } from './CasosFicha';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fechaSuper } from './horario';
 import { ImportarMenu } from './ImportarMenu';
@@ -1877,6 +1878,8 @@ export function SuperRepartidor({
         </ul>
       </div>
       <Quejas base={base} quejas={r.quejas} idioma={idioma} />
+      {/* C-CASOS-SOPORTE: los casos que una gerencia pidió sobre esta cuenta. */}
+      <CasosDeCuenta base={base} usuarioId={id} idioma={idioma} />
     </section>
   );
 }
@@ -2123,6 +2126,7 @@ export function SuperCliente({ base, id, idioma }: { base: string; id: string; i
           </dl>
         </div>
         <Quejas base={base} quejas={c.quejas} idioma={idioma} />
+        <CasosDeCuenta base={base} usuarioId={id} idioma={idioma} />
       </div>
       <HistorialCorreo lista={c.historialCorreo} idioma={idioma} />
       {/* C-RASTRO: de dónde vino el alta, qué pasos dio y todo lo que ha hecho. */}
@@ -2378,6 +2382,8 @@ export function SuperRestaurante({
           </dl>
         </div>
         <Quejas base={base} quejas={r.quejas} idioma={idioma} />
+        {/* C-CASOS-SOPORTE: el caso de un comercio se guarda con la cuenta de su dueño. */}
+        {r.duenoId ? <CasosDeCuenta base={base} usuarioId={r.duenoId} idioma={idioma} /> : null}
       </div>
       <div className="tarjeta-form">
         <h2>{t.ultimos}</h2>

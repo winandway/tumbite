@@ -12,3 +12,5 @@
 - **Cómo se comprueba:** en Configuración poner la última de Driver por encima de la instalada: al abrir Driver sale la tarjeta y, en los minutos siguientes, el aviso al celular (una sola vez). Poner la mínima por encima: la pantalla no se puede cerrar.
 - **Pruebas:** `packages/compartido/src/avisoVersion.test.ts` (decisión), `apps/servidor/src/rutas/versionesApp.test.ts` (rutas, permisos y el aviso una vez por versión). Rojo comprobado: sin marcar `aviso_version`, el aviso sale dos veces y la prueba falla.
 - **Qué NO tocar:** no poner una versión que la tienda no aprobó (la gente toca «Actualizar» y no hay nada nuevo); no avisar en iPhone sin enlace del App Store; no quitar la marca `aviso_version` (sin ella el aviso sale cada media hora); no usar la mínima para empujar una versión que solo trae mejoras.
+
+**26 dic 2026 (C-ACTUALIZAR-COMO-LOS-GRANDES).** En Driver la tarjeta ya no sale «una vez por versión»: se queda arriba del Inicio mientras haya versión nueva y vuelve al abrir la app otra vez. En Divoox y Merchant sigue igual.

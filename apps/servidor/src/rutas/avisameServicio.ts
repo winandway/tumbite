@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Env } from '../env';
 import { type Variables, base } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
-import { zonaPara } from './zonas';
+import { zonaParaCuenta } from './zonas';
 
 /**
  * C-OCHO-ICONOS-SIEMPRE (18 nov 2026, orden de Richard) — todos los países. El inicio del cliente
@@ -64,7 +64,7 @@ avisameServicio.post('/servicios/avisame', async (c) => {
   if (!u) throw new ErrorDatos('Entra a tu cuenta para que te avisemos.', undefined, 401);
   const dueno = u.id;
   const punto = d.lat != null && d.lng != null ? { lat: d.lat, lng: d.lng } : null;
-  const zona = punto ? await zonaPara(db, punto.lat, punto.lng) : null;
+  const zona = punto ? await zonaParaCuenta(db, u?.id, punto.lat, punto.lng) : null;
   const lat = punto ? redondear(punto.lat) : null;
   const lng = punto ? redondear(punto.lng) : null;
   const zonaClave = zona ? zona.id : punto ? `~${lat},${lng}` : '';

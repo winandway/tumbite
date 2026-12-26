@@ -108,6 +108,12 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // caso mirado lleva una casilla numérica, no la cuenta.
   camila_problemas: 'sin_persona',
   camila_problema_casos: 'sin_persona',
+  // C-CASOS-SOPORTE: los prefijos por ciudad no apuntan a nadie; las notas de los casos y lo
+  // aprendido al cerrarlos son trabajo del equipo (el caso y la persona se limpian en borrarCuenta).
+  soporte_ciudades: 'sin_persona',
+  casos_soporte_publico: 'equipo',
+  casos_soporte_interno: 'equipo',
+  casos_soporte_soluciones: 'equipo',
   camila_correo_dia: 'sin_persona',
   camila_fallos: 'sin_persona',
   camila_gasto: 'sin_persona',
@@ -187,6 +193,7 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   servicios_implementados: 'sin_persona',
   servicios_piloto: 'sin_persona',
   servicios_prueba: 'sin_persona',
+  metodos_pago_zona: 'sin_persona',
   servicios_zona: 'sin_persona',
   // C-CIUDAD-PILOTO: el modo piloto de una ciudad (quién lo encendió es trabajo del equipo).
   ciudades_piloto: 'equipo',

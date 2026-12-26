@@ -51,6 +51,12 @@ import { INDICES_LUGAR, LUGAR_COLUMNAS } from './esquemaLugar';
 import { SQL_CANDIDATOS_LLEGA_SOLO, repararLlegaSoloARevision } from './reparacionLlegaSolo';
 import { SQL_UNIR_SEGUROS, unirSeguros } from './seguroUnico';
 import { SQL_CANDIDATOS_VEHICULO_ACTIVO, repararVehiculoActivo } from './reparacionVehiculoActivo';
+import { sqlLimiteCredito } from './creditoConductor';
+import {
+  CLAVE_REPARACION_CREDITO_AVISOS,
+  SQL_CANDIDATOS_CREDITO_AVISOS,
+  anotarDevolucionCredito,
+} from './senalesCredito';
 import {
   SQL_CANDIDATOS_VEHICULO_QUE_DA_TRABAJO,
   repararVehiculoQueDaTrabajo,
@@ -635,6 +641,8 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['envios_persona', 'foto_entrega', 'TEXT'],
   ['vehiculos', 'con_cajon', 'INTEGER NOT NULL DEFAULT 0'],
   // C-LECTURAS-CATALOGO (14 nov 2026): el resumen de calificaciones y turnos de cada restaurante.
+  // C-CASOS-SOPORTE: la nota que llegó desde otra dirección (la vista previa nació antes de la columna).
+  ['casos_soporte_publico', 'desde_otra', "TEXT NOT NULL DEFAULT ''"],
   ...COLUMNAS_RESUMEN_CATALOGO,
   // C-PERMISOS-FINOS (15 nov 2026): los permisos efectivos del equipo, calculados una vez por sesión
   // (cargarSesion ya lee la sesión: comprobar un permiso no cuesta lecturas), y cuándo confirmó el
@@ -696,6 +704,8 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // C-MINIMA-CON-AVISO (25 dic 2026): la mínima que viene y desde cuándo puede subir.
   ['versiones_app', 'pendiente', 'TEXT'],
   ['versiones_app', 'pendiente_desde', 'TEXT'],
+  // C-ACTUALIZAR-COMO-LOS-GRANDES (26 dic 2026): la mínima crítica (solo a mano).
+  ['versiones_app', 'minima_critica', 'TEXT'],
   ['puentes_sesion', 'papel', 'TEXT'],
   // C-REGISTRO-TODO-EL-PAIS (25 nov 2026; Venezuela y Estados Unidos): dónde VIVE la persona (País →
   // Estado → Ciudad del catálogo, `packages/compartido/src/lugarCuenta.ts`). `lugar_espera` = 1
@@ -1212,6 +1222,8 @@ export function huellaEsquema(entorno: Entorno | null): string {
         String(sembrarPalancaKyc),
         SQL_PALANCA_KYC_INICIAL.join(';'),
         SQL_CANDIDATOS_VEHICULO_ACTIVO,
+        String(anotarDevolucionCredito),
+        SQL_CANDIDATOS_CREDITO_AVISOS(sqlLimiteCredito),
         String(repararVehiculoQueDaTrabajo),
         SQL_CANDIDATOS_VEHICULO_QUE_DA_TRABAJO,
         String(repararVehiculosDeReparto),
@@ -1263,7 +1275,8 @@ export function huellaEsquema(entorno: Entorno | null): string {
 export const SQL_ARRANQUE = `SELECT valor,
   (SELECT s.valor FROM config s WHERE s.clave = ?2) AS semilla,
   (SELECT COUNT(*) FROM zonas z WHERE z.id = ?3) AS zona_vigia,
-  (SELECT l.valor FROM config l WHERE l.clave = ?4) AS semilla_lugares
+  (SELECT l.valor FROM config l WHERE l.clave = ?4) AS semilla_lugares,
+  (SELECT n.valor FROM config n WHERE n.clave = ?5) AS nota_credito
   FROM config WHERE clave = ?1`;
 
 async function migrar(db: D1Database, entorno: Entorno | null, celda = 'DB'): Promise<void> {
@@ -1275,12 +1288,14 @@ async function migrar(db: D1Database, entorno: Entorno | null, celda = 'DB'): Pr
       CLAVE_SEMILLA_TABULADOR_VIGIA,
       ZONA_TABULADOR_VIGIA,
       CLAVE_SEMILLA_LUGARES_VIGIA,
+      CLAVE_REPARACION_CREDITO_AVISOS,
     )
     .first<{
       valor: string;
       semilla: string | null;
       zona_vigia: number;
       semilla_lugares: string | null;
+      nota_credito: string | null;
     }>()
     .catch(() => null);
   if (hecha?.valor === huella) {
@@ -1299,6 +1314,12 @@ async function migrar(db: D1Database, entorno: Entorno | null, celda = 'DB'): Pr
     )
       await sembrarLugaresVigia(db).catch((e: unknown) =>
         console.error('esquema: la semilla de lugares propios de El Vigía falló', e),
+      );
+    // C-CREDITO-SOLO-GRAVES: la nota de la devolución tiene su propio reintento: si falló o un
+    // servidor se cortó a mitad, se vuelve a intentar aquí (la función solo corre si le toca).
+    if (hecha.nota_credito == null || hecha.nota_credito === 'corriendo')
+      await anotarDevolucionCredito(db, sqlLimiteCredito).catch((e: unknown) =>
+        console.error('esquema: el reintento de la nota de la devolución del crédito falló', e),
       );
     return;
   }
@@ -1446,6 +1467,11 @@ async function migrarCompleto(
   // C-VEHICULO-ACTIVO-SOLO: una sola vez, el único vehículo aprobado queda activo.
   await repararVehiculoActivo(db).catch((e: unknown) =>
     console.error('esquema: la reparación «vehículo activo» falló', e),
+  );
+  // C-CREDITO-SOLO-GRAVES: una sola vez, queda anotado a quién le volvió el crédito con la regla nueva
+  // (solo las señales graves lo apagan) y quién sigue apagado y por qué. No toca saldos.
+  await anotarDevolucionCredito(db, sqlLimiteCredito).catch((e: unknown) =>
+    console.error('esquema: la nota de la devolución del crédito falló', e),
   );
   // C-VEHICULO-QUE-DA-TRABAJO: una sola vez, quien tenía en uso un vehículo que no le da trabajo en su
   // ciudad y otro aprobado que sí, queda con ese.

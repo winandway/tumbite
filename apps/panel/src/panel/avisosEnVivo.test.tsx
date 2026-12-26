@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -348,6 +348,71 @@ describe('C-ALARMA-INSISTENTE · el aviso insiste hasta «Visto»', () => {
     await userEvent.click(screen.getByText('contenido'));
     await waitFor(() => expect(screen.queryByTestId('alarma-insistente')).toBeNull());
     r.unmount();
+  });
+
+  // C-TOQUE-NO-SE-PIERDE (26 dic 2026): la franja ocupa lugar arriba. Si desaparece al APOYAR el dedo,
+  // la página sube antes de soltar y el toque cae en otro lugar: el botón tocado «no hace nada».
+  it('C-TOQUE-NO-SE-PIERDE: apoyar el dedo no quita la franja de la alarma; se quita al completar el toque, y el botón tocado recibe su clic', async () => {
+    const nav = navegadorDeMentira();
+    servidor([
+      conEventos('a', { soporte: null }),
+      conEventos('b', { soporte: '2026-12-01 04:00:00' }),
+    ]);
+    const tocado = vi.fn();
+    const r = montar(
+      nav,
+      <button type="button" onClick={tocado}>
+        Cargar
+      </button>,
+    );
+    await screen.findByTestId('alarma-insistente');
+    const boton = screen.getByRole('button', { name: 'Cargar' });
+    fireEvent.pointerDown(boton);
+    // Entre apoyar y soltar, la franja sigue en su lugar: nada se mueve bajo el dedo.
+    await act(async () => {
+      await new Promise((ok) => setTimeout(ok, 30));
+    });
+    expect(screen.queryByTestId('alarma-insistente')).not.toBeNull();
+    fireEvent.pointerUp(boton);
+    fireEvent.click(boton);
+    expect(tocado).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByTestId('alarma-insistente')).toBeNull());
+    r.unmount();
+  });
+
+  it('C-TOQUE-NO-SE-PIERDE: la franja «Activa el sonido» tampoco se quita al apoyar el dedo', async () => {
+    vi.stubGlobal('navigator', { ...navigator, userActivation: { hasBeenActive: false } });
+    const nav = navegadorDeMentira();
+    servidor([conEventos('a', { soporte: null })]);
+    const tocado = vi.fn();
+    const r = montar(
+      nav,
+      <button type="button" onClick={tocado}>
+        Cargar
+      </button>,
+    );
+    await screen.findByTestId('alarma-activar');
+    const boton = screen.getByRole('button', { name: 'Cargar' });
+    fireEvent.pointerDown(boton);
+    await act(async () => {
+      await new Promise((ok) => setTimeout(ok, 30));
+    });
+    expect(screen.queryByTestId('alarma-activar')).not.toBeNull();
+    fireEvent.pointerUp(boton);
+    fireEvent.click(boton);
+    expect(tocado).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByTestId('alarma-activar')).toBeNull());
+    r.unmount();
+  });
+
+  it('C-TOQUE-NO-SE-PIERDE: ninguna franja del panel cambia al apoyar el dedo (candado del código)', () => {
+    const fuente = readFileSync(join(__dirname, 'avisosEnVivo.tsx'), 'utf8');
+    // Las dos franjas escuchan el toque COMPLETO («click»), nunca «pointerdown» ni «mousedown».
+    expect(fuente).toMatch(/addEventListener\('click', toque/);
+    expect(fuente).toMatch(/addEventListener\('click', visto/);
+    expect(fuente).not.toMatch(
+      /addEventListener\('(pointerdown|mousedown|touchstart)', (toque|visto)/,
+    );
   });
 
   it('candados: el interruptor está en Configuración y en Soporte; el sonido nunca se repite solo', () => {

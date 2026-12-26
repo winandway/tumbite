@@ -27,12 +27,14 @@ import { estadoPublico } from './estadoPublico';
 import { verificarCelularEquipo } from './verificarCelular';
 import { esperaCiudad } from './esperaCiudad';
 import { soporteTickets } from './soporteTickets';
+import { casosSoporteAyuda } from './casosSoporte';
 import { lugaresCiudad } from './lugaresCiudad';
 import { ciudadesMunicipios } from './ciudadesMunicipios';
 import { tabuladorSectores } from './tabuladorSectores';
 import { cobroCiudad } from './cobroCiudad';
 import { cuponComida } from './cuponComida';
 import { topeRegalos } from './topeRegalos';
+import { creditoApagado } from './creditoApagado';
 import { esperaPuntosAyuda, promoEsperaPuntosAyuda } from './esperaPuntos';
 import { medirLugares } from './medirLugares';
 import { postulacionesGerente } from './postulacionesGerente';
@@ -44,6 +46,7 @@ import { contratosZona } from './contratosZona';
 import { permisosGerentes } from './permisosGerentes';
 import { panicoCasoAyuda } from './panicoCaso';
 import { grupoZonaAyuda } from './grupoZona';
+import { metodosPagoZonaAyuda } from './metodosPagoZona';
 import { comisionesCiudad } from './comisionesCiudad';
 import { divooxOneAyuda } from './divooxOne';
 import { medidorBasesAyuda } from './medidorBases';
@@ -2802,7 +2805,7 @@ const saldoConductores: Record<IdiomaAyuda, Guia> = {
       'En «Saldo de conductores» eliges la ciudad y ves cuántos conductores hay, cuántos están activos (conectados o con carreras en los últimos 7 días), cuántos no tienen saldo, y el saldo, lo apartado, las ganancias y las carreras de cada uno.',
       'Cargar saldo a mano: toca «Cargar saldo» en su fila, escribe el monto, elige el motivo («Regalo de arranque», «Pagó por pago móvil» o «Corrección del equipo») y, si hay, la referencia del banco. Toca «Revisar la carga», lee el resumen y toca «Confirmar la carga». Queda en el libro con tu nombre.',
       'Topes: hasta 50 dólares por carga (fijo en el código). Si con esa carga pasas tu límite del día, no se mueve nada: queda en «Para aprobar» para que otra persona del equipo la firme.',
-      'Regalo de arranque: en la misma pantalla, por ciudad, pones cuánto saldo recibe cada conductor nuevo, el presupuesto total, el tope por día (cada 24 horas) y los días que vale si no lo usa, y lo enciendes. Lo reciben solo las cuentas que se registran desde que lo enciendes: quien ya estaba registrado no lo recibe. Le llega solo, una vez, al aprobarlo o al conectarse por primera vez con permiso para trabajar. Si el tope del día está lleno, lo recibe al conectarse cuando vuelva a caber. Al vencer se le retira solo lo que no usó, nunca su dinero. Cada cambio queda en la auditoría con tu nombre. Al gastarse el presupuesto se apaga solo.',
+      'Regalo de arranque: en la misma pantalla, por ciudad, pones cuánto saldo recibe cada conductor nuevo, el presupuesto total, el tope por día (cada 24 horas) y los días que vale si no lo usa, y lo enciendes. Lo reciben solo las cuentas que se registran desde que lo enciendes: quien ya estaba registrado no lo recibe. Le llega solo, una vez, al aprobarlo o al conectarse por primera vez con permiso para trabajar. Si ninguno de esos dos momentos se lo dio y ya puede trabajar, el robot de cada hora se lo entrega solo, con las mismas reglas y topes. Si el tope del día está lleno, lo recibe al conectarse cuando vuelva a caber. Al vencer se le retira solo lo que no usó, nunca su dinero. Cada cambio queda en la auditoría con tu nombre. Al gastarse el presupuesto se apaga solo.',
       'Dónde se ve si le llegó: en Verificaciones, debajo de cada conductor, y en su ficha, la línea «Bono de bienvenida». En verde dice «entregado» con la fecha. En ámbar dice «pendiente» con el motivo: todavía no está listo para trabajar, o se llenó el tope del día. En gris dice por qué no le toca: su cuenta es de antes del encendido, la ciudad no tiene bono o se acabó el presupuesto. A una cuenta de antes del encendido se le puede dar a mano con «Dar regalo de arranque» en Verificaciones.',
       'Cupos de regalo de campaña (abajo, «Cupos de regalo de campaña»): por ciudad, tres cupos con su contador: los primeros clientes con su celular confirmado, las primeras motos aprobadas y los primeros autos aprobados. Cada uno lleva el regalo por persona, cuántas personas como máximo y los días para usarlo. Lo paga el aporte del Gerente de Zona. Cada cupo muestra cuántos se dieron y cuántos quedan, y se cierra solo al llenarse: nunca se pasa, aunque lleguen dos a la vez. Va aparte del regalo para todas las cuentas: quien ya recibió ese (o el de arranque de su ciudad) no recibe el de campaña, y nunca se suman. El cupo no puede bajar de lo ya dado. Cada cambio queda en la auditoría con tu nombre. Nace apagado; en una ciudad abierta por guion se enciende solo el día que se activa con su Gerente.',
     ],
@@ -2847,7 +2850,7 @@ const saldoConductores: Record<IdiomaAyuda, Guia> = {
       'In “Driver balances” you pick the city and see how many drivers there are, how many are active (online or with trips in the last 7 days), how many have no balance, and each one’s balance, amount set aside, earnings and trips.',
       'Top up by hand: tap “Top up” on their row, enter the amount, choose the reason and, if there is one, the bank reference. Tap “Review the top-up,” read the summary and tap “Confirm the top-up.” It’s recorded in the ledger under your name.',
       'Limits: up to 50 dollars per top-up (fixed in the code). If that top-up takes you over your daily limit, nothing moves: it waits in “To approve” for another team member to sign off.',
-      'Starter gift: on the same screen, per city, set how much balance each new driver gets, the total budget, the daily cap (every 24 hours) and how many days it lasts if unused, and turn it on. Only accounts that sign up after you turn it on get it: drivers who were already signed up don’t. It arrives on its own, once, when they are approved or the first time they go online with permission to drive. If the daily cap is full, they get it when they go online once it fits again. When it expires, only the unused part is removed, never their own money. Every change is logged in the audit with your name. When the budget runs out, it turns off on its own.',
+      'Starter gift: on the same screen, per city, set how much balance each new driver gets, the total budget, the daily cap (every 24 hours) and how many days it lasts if unused, and turn it on. Only accounts that sign up after you turn it on get it: drivers who were already signed up don’t. It arrives on its own, once, when they are approved or the first time they go online with permission to drive. If neither moment delivered it and they can already drive, the hourly check delivers it on its own, with the same rules and caps. If the daily cap is full, they get it when they go online once it fits again. When it expires, only the unused part is removed, never their own money. Every change is logged in the audit with your name. When the budget runs out, it turns off on its own.',
       'Where to see if they got it: in Verifications, under each driver, and in their file, the “Welcome bonus” line. In green it says “delivered” with the date. In amber it says “pending” with the reason: they aren’t ready to work yet, or today’s cap is full. In grey it says why they don’t get it: their account is older than the bonus, the city has no bonus, or the budget ran out. An account older than the bonus can get it by hand with “Give the starter gift” in Verifications.',
       'Campaign gift quotas (below, “Campaign gift quotas”): per city, three quotas with their counter: the first customers with a confirmed phone, the first approved motorcycles and the first approved cars. Each one has the gift per person, the maximum number of people and the days to use it. The Zone Manager’s contribution pays for it. Each quota shows how many were given and how many are left, and closes on its own when it fills up: it never goes over, even if two arrive at once. It is separate from the gift for every account: whoever already got that one (or their city’s starter gift) does not get the campaign gift, and they never add up. A quota can’t go below what was already given. Every change is logged in the audit with your name. It starts off; in a city opened by script it turns on by itself the day the city is activated with its Zone Manager.',
     ],
@@ -3544,6 +3547,8 @@ const referidosEquipos: Record<IdiomaAyuda, Guia> = {
       // C-SOCIO-FLOTA
       'Fleet Partners (al final de la pantalla): escribe el nombre del Fleet Partner, elige su ciudad y toca «Crear el Fleet Partner». Recibe su código, su enlace y su QR («Descargar el QR para imprimir» lo baja grande, con el código debajo). Quien se registra con ese código, con cualquier vehículo y sin tope, queda en su flota Y sigue siendo del Gerente de Zona de su ciudad. No da premio de referido.',
       'Para que el Fleet Partner vea «Fleet Partner» en divoox.com/panel, une su cuenta: en su ficha escribe el correo o el celular con el que entra a Divoox y toca «Unir la cuenta». El Fleet Partner solo mira: no aprueba verificaciones, no confirma pagos (eso lo hace el Gerente de Zona) ni saca a nadie, y no ve conductores de otros. Cada alta y cada cuenta unida quedan en la auditoría.',
+      // C-FLOTA-DUENO-MANEJA
+      'Si el Fleet Partner también maneja, se agrega a su propia flota desde aquí: en su ficha toca «Agregar conductores», búscalo por nombre, placa o cédula y toca «Agregar a la flota». Con su propio código no entra: tiene que hacerlo el equipo. Su dinero propio no se mueve; lo que le quede de regalo se pone en cero, igual que a cualquiera. Antes de agregarlo, mira en su ficha dos cosas: si parte de su saldo es de regalo, avísale que esa parte se pone en cero al entrar (se puede agregar igual); y que no tenga un viaje en curso. La cuenta que se agrega tiene que ser la MISMA que está unida al Fleet Partner: si maneja con otra cuenta, el sistema no sabe que es el dueño. Avísale también que en la flota paga el 15 % con corte los jueves. Su 3 % cuenta a los conductores de su flota, no lo que él mismo maneja.',
     ],
     capturas: [
       capRef(
@@ -3591,6 +3596,8 @@ const referidosEquipos: Record<IdiomaAyuda, Guia> = {
       'In the teams table you filter by city and see signed up, approved, active in 7 days and trips. “View” opens the file with the QR, the link and the members list. The leader sees the same numbers in their app, under Profile → “My team and invitations.”',
       'Fleet Partners (at the bottom of the screen): enter the Fleet Partner’s name, pick their city and tap “Create the Fleet Partner.” They get a code, a link and a QR (“Download the QR to print” saves it large, with the code underneath). Whoever signs up with that code, with any vehicle and no limit, joins their fleet AND still belongs to their city’s Zone Manager. It gives no referral reward.',
       'So the Fleet Partner sees “Fleet Partner” at divoox.com/panel, link their account: in their file, enter the email or cell phone they use in Divoox and tap “Link the account.” The Fleet Partner only views: they don’t approve verifications, confirm payments (the Zone Manager does) or remove anyone, and they don’t see other drivers. Every new partner and linked account is in the audit log.',
+      // C-FLOTA-DUENO-MANEJA
+      'If the Fleet Partner also drives, add them to their own fleet from here: in their file tap “Add drivers,” find them by name, plate or ID and tap “Add to the fleet.” They can’t join with their own code: the team has to do it. Their own money isn’t touched; whatever gift balance they have left is set to zero, same as anyone. Before adding them, check two things in their file: if part of their balance is a gift, tell them that part is set to zero when they join (you can still add them); and that they have no trip in progress. The account you add must be the SAME one linked to the Fleet Partner: if they drive with another account, the system can’t tell they’re the owner. Also let them know that in the fleet they pay 15 % with the cutoff on Thursdays. Their 3 % counts the drivers in their fleet, not what they drive themselves.',
     ],
     capturas: [
       capRef(
@@ -4648,6 +4655,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(verificarCelularEquipo),
         // C-TICKET-CUENTA: leer un ticket de un vistazo y «Mejorar redacción».
         de(soporteTickets),
+        // C-CASOS-SOPORTE: los casos de las gerencias, con su número, sus dos capas y lo aprendido.
+        de(casosSoporteAyuda),
         ...tomar(['link-support-ticket', 'flagged-content', 'resolve-expired-card-authorization']),
         de(dobleFirma),
         de(cambiarCiudad),
@@ -4693,6 +4702,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(promocionesDivoox),
         de(aguinaldoDivoox),
         de(saldoConductores),
+        // C-CREDITO-SOLO-GRAVES: por qué un conductor tiene el crédito apagado.
+        de(creditoApagado),
         // C-REGALO-ARRANQUE-LOTE y C-CIUDAD-NACE-CON-REGALOS.
         de(regaloArranqueLote),
         de(saldoClientes),
@@ -4767,6 +4778,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(permisosGerentes),
         // C-BIENVENIDA-GRUPO-ZONA: el grupo de WhatsApp de cada zona y la bienvenida al registrarse.
         de(grupoZonaAyuda),
+        // C-METODOS-PAGO-POR-ZONA: qué formas de pago ofrece un viaje en cada ciudad.
+        de(metodosPagoZonaAyuda),
       ],
     },
   ];

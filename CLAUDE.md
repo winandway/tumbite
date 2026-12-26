@@ -40,6 +40,16 @@ Las reglas globales de Richard aplican; estas se suman.
 
 - Si una rama cambia algo que el conductor tiene que saber (una función nueva, un arreglo, un paso distinto en Driver), agrega en el mismo cambio su novedad: un archivo nuevo en `apps/servidor/src/novedades/` (`node scripts/devex/novedades.mjs nueva novedad-AAAA-MM-DD-algo`), en español y en inglés, con su botón y su país si aplica. El índice `NOVEDADES_CONDUCTORES` se genera solo (C-NOVEDADES-UN-ARCHIVO). Al llegar a producción aparece como borrador en «Avisos a conductores» para que Gerencia lo revise y lo mande; nunca sale solo. Candado C-AVISOS-GENERALES.
 
+## LO QUE PIDE UNA GERENCIA ES UN CASO CON NÚMERO, Y LA SESIÓN LO ANOTA SOLA (REGLA PRINCIPAL, Richard, 25 dic 2026)
+
+> Sus palabras: _«ya no aguanto más estar perdiendo el hilo de un tema… tiene que ser algo muy completo, no algo por la mitad»_.
+
+- Todo lo que pide un Gerente de Zona, un Gerente de Operaciones o un Fleet Partner es un **caso de soporte** con su número (`C-214`). Cada persona tiene su código por ciudad (`VAL-1`). Nada de eso vive en la memoria de una sesión ni en un documento suelto.
+- **Cuando Richard nombre un código (`VAL-2`) o un número de caso (`C-214`), la sesión lo busca y anota sola**, sin que él lo pida: `node scripts/casos/caso.mjs ver C-214`, `… buscar VAL-2`, `… abrir VAL-2 --resumen "…"`, `… anotar C-214 …`, `… cerrar C-214 …`. Lo que la sesión averigüe o haga sobre ese caso queda anotado en el caso en ese mismo trabajo.
+- **Dos capas, siempre.** Lo que va en `--entendimos`, `--hicimos`, `--falta` y `--te-toca` le llega por correo a quien pidió el caso, en palabras simples. Lo técnico (tablas, commits, consultas) va en `--interna` y nunca sale. Esperar al Gerente exige decirle qué le toca; cerrar exige problema, causa, solución y tema.
+- El token de la puerta vive en `~/.config/tumbite/casos-soporte-token` (fuera del repositorio). Nada se escribe a mano en la base de producción: los casos se abren y se mueven por la puerta o por la pantalla «Casos» del superadmin.
+- Diseño: `docs/CASOS-DE-SOPORTE-GERENCIAS.md`. Candado C-CASOS-SOPORTE.
+
 ## UN SOLO GERENTE DE ZONA, SIN LÍNEAS CON JEFE (REGLA PRINCIPAL, Richard, 30 nov 2026)
 
 - **Antes de tocar líderes, equipos, invitaciones, registro con código, publicidad, videos o textos de conductores, se lee `docs/MODELO-GERENTE-DE-ZONA.md`** (copia de la fuente única de Gerencia). Si un pedido lo contradice, se para y se dice en una línea qué regla choca.

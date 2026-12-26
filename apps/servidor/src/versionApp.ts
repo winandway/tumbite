@@ -1,6 +1,10 @@
-import type { MiddlewareHandler } from 'hono';
+import type { Context, MiddlewareHandler } from 'hono';
+import type { AppConVersion } from '@tumbite/compartido';
 import type { Env } from './env';
-import type { Variables } from './sesion';
+import { type Variables, consultaSesion, leerToken } from './sesion';
+import { trabajaConLaApp } from './appVieja';
+import { baseDeSesion } from './celdas';
+import { sha256 } from './cripto';
 import { enIdiomaDePeticion, idiomaDeLaPeticion } from './mensajesEn';
 
 export const MENSAJE_ACTUALIZAR =
@@ -14,7 +18,10 @@ export const MENSAJE_ACTUALIZAR_IOS =
 export function leerCabeceraApp(valor: string | undefined) {
   const m = /^(cliente|repartidor|restaurante)\/(\d+)\.(\d+)\.(\d+)/.exec(valor ?? '');
   if (!m) return null;
-  return { app: m[1]!, version: [Number(m[2]), Number(m[3]), Number(m[4])] as const };
+  return {
+    app: m[1] as AppConVersion,
+    version: [Number(m[2]), Number(m[3]), Number(m[4])] as const,
+  };
 }
 
 /**
@@ -76,11 +83,31 @@ export function esMenor(a: readonly number[], b: readonly number[]): boolean {
   return a2 < b2;
 }
 
+/** La pantalla de actualizar pregunta aquí si ya puede salir: siempre se le contesta. */
+const PREGUNTA_DE_LA_PANTALLA = /^\/datos\/(conductor|cliente|comercio)\/trabajo-en-curso$/;
+async function estaTrabajando(
+  c: Context<{ Bindings: Env; Variables: Variables }>,
+  app: AppConVersion,
+) {
+  const token = leerToken(c);
+  const db = baseDeSesion(c.env);
+  if (!token || !db || !c.env.DB) return false;
+  try {
+    const u = await consultaSesion(db, await sha256(token)).first<{ id: string }>();
+    return u ? await trabajaConLaApp(c.env.DB, app, u.id) : false;
+  } catch (e) {
+    console.error('versión mínima: no se pudo saber si está trabajando; no se corta', e);
+    return true;
+  }
+}
+
 /**
  * Versión mínima de cada app (F16 de la auditoría). Las apps mandan `x-tumbite-app: cliente/0.1.0`;
  * si la variable `APP_VERSION_MINIMA` dice que esa versión ya no sirve, TODA la API responde 426
  * con un mensaje claro y la app pide actualizar. La web (sin cabecera) y las rutas públicas no se
  * tocan. Sin variable, nada cambia. El mínimo es por plataforma (`minimoParaPlataforma`).
+ * C-ACTUALIZAR-COMO-LOS-GRANDES (26 dic 2026): nunca corta a quien está trabajando: un conductor
+ * conectado, o cualquiera con un viaje o pedido en curso. Si no se puede saber, tampoco se corta.
  */
 export const versionMinimaApp: MiddlewareHandler<{
   Bindings: Env;
@@ -97,6 +124,7 @@ export const versionMinimaApp: MiddlewareHandler<{
   // C-VERSION-MINIMA-POR-PLATAFORMA: el mínimo de Android no corta al iPhone.
   const minimo = minimoParaPlataforma(minimos, cab.app, plataformaDeCabeceraApp(cabecera));
   if (!minimo || !esMenor(cab.version, minimo)) return next();
+  if (PREGUNTA_DE_LA_PANTALLA.test(c.req.path) || (await estaTrabajando(c, cab.app))) return next();
   return c.json(
     {
       error: enIdiomaDePeticion(
@@ -105,6 +133,7 @@ export const versionMinimaApp: MiddlewareHandler<{
       ),
       campo: 'version',
       actualizar: true,
+      codigo: 'actualizar_app',
     },
     426,
   );

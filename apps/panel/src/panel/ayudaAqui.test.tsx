@@ -95,6 +95,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['PruebaTimbre.tsx', 'ring-test'],
   // C-PREGUNTA-CORTA: la tarjeta «Pregunta corta de las apps» de Configuración.
   ['PreguntaCorta.tsx', 'apps-quick-check'],
+  // C-CASOS-SOPORTE: la pantalla «Casos».
+  ['Casos.tsx', 'cases'],
 ];
 const fuente = (archivo: string) => readFileSync(join(AQUI, archivo), 'utf8');
 
