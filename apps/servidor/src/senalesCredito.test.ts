@@ -429,7 +429,7 @@ describe('C-CREDITO-SOLO-GRAVES · ninguna alerta nueva entra sin clasificar', (
       sinClasificar,
       'Alerta nueva sin clasificar: agrégala en packages/compartido/src/senalesCredito.ts como «grave» (apaga el crédito) o «aviso» (no lo toca).',
     ).toEqual([]);
-    // Lo único sin texto fijo: los viajes con regalo en revisión (clasificados abajo) y los tres
+    // Lo único sin texto fijo: los viajes con regalo en revisión (sus motivos son graves) y los tres
     // INSERT de las funciones que reciben el tipo (`alerta`, `alertaReferido` y `alertaUnaVez`), que el
     // barrido ya lee en cada llamada. Cualquier otra forma nueva cae aquí y no pasa callada.
     expect(dinamicos.sort()).toEqual([
@@ -438,8 +438,7 @@ describe('C-CREDITO-SOLO-GRAVES · ninguna alerta nueva entra sin clasificar', (
       'regalosDivoox.ts: INSERT con el tipo por parámetro',
       'regalosDivoox.ts: alerta motivos[0] as MotivoRevision',
     ]);
-    // C-INICIO-IMPOSIBLE-DE-OLVIDAR: que el pasajero no conteste es el único motivo que no es grave.
-    for (const t of MOTIVOS_REVISION) expect(esSenalGrave(t), t).toBe(t !== 'inicio_sin_confirmar');
+    for (const t of MOTIVOS_REVISION) expect(esSenalGrave(t), t).toBe(true);
   });
 
   it('los avisos de operación de un viaje no son graves, y el fraude sí', () => {

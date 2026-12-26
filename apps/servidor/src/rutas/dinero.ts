@@ -123,6 +123,8 @@ dinero.get('/billetera', async (c) => {
                    WHEN m.referencia LIKE 'deuda-viaje:%:anulada' THEN 'anulacion_cancelacion'
                    WHEN m.referencia LIKE 'cargo-viaje-%' THEN 'cancelacion_pagada'
                    WHEN m.referencia LIKE 'propina-extra-%' THEN 'propina_extra'
+                   -- C-INICIO-IMPOSIBLE-DE-OLVIDAR: el equipo no aprobó el cobro de ese viaje.
+                   WHEN m.referencia LIKE 'cobro-rechazado:%' THEN 'cobro_rechazado'
                    WHEN m.referencia LIKE 'devolucion:%' THEN 'devolucion'
                    WHEN m.referencia LIKE 'anuncio:%' THEN 'anuncio'
                    WHEN m.referencia LIKE 'premio:%' THEN 'premio'

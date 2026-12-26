@@ -8,6 +8,7 @@ import {
 import { ErrorDatos } from './validar';
 import { CUENTA_TUMBITE, escribirEnLibro } from './internacional/libro';
 import { METROS_LLEGUE_LEJOS, metrosEntre } from '@tumbite/compartido';
+import { SIN_COBRO_PENDIENTE, revisionDelCobro } from './cobroRetenido';
 import {
   type MedidasViaje,
   type MotivoRevision,
@@ -641,7 +642,7 @@ export async function medirViajeReal(
               v.pasajero_cerca, v.pasajero_lejos,
               EXISTS (SELECT 1 FROM reportes_no_abordo rn WHERE rn.operacion_id = v.operacion_id) AS no_abordo,
               i.distancia_recogida_m AS inicio_m, i.iniciado_en IS NOT NULL AS inicio_guardado, COALESCE(i.con_pin, 0) AS inicio_con_pin,
-              i.precio_estado AS inicio_respuesta, ${SQL_INICIO_SIN_CONFIRMAR} AS sin_confirmar,
+              i.precio_estado AS inicio_respuesta,
               CAST((julianday(COALESCE(v.terminado_en, 'now')) - julianday(v.iniciado_en)) * 86400 AS INTEGER) AS duracion,
               q.distancia_m, q.duracion_s, r.lat, r.lng,
               r.ubicacion_en > datetime('now', ?2) AS fresca
@@ -668,7 +669,6 @@ export async function medirViajeReal(
       inicio_guardado: number;
       inicio_con_pin: number;
       inicio_respuesta: string | null;
-      sin_confirmar: number | null;
       duracion: number | null;
       distancia_m: number | null;
       duracion_s: number | null;
@@ -707,7 +707,6 @@ export async function medirViajeReal(
     pasajeroLejos: Number(v.pasajero_lejos ?? 0),
     ...(Number(v.no_abordo) === 1 ? { pasajeroNoAbordo: true } : {}),
     // C-INICIO-IMPOSIBLE-DE-OLVIDAR: empezó lejos y nadie más que el conductor lo dice.
-    ...(Number(v.sin_confirmar ?? 0) === 1 ? { inicioSinConfirmar: true } : {}),
     ...(Number(v.inicio_m ?? 0) > METROS_LLEGUE_LEJOS &&
     Number(v.inicio_con_pin) !== 1 &&
     v.inicio_respuesta !== 'aceptado'
@@ -769,16 +768,22 @@ export async function cerrarRegaloDeViaje(
   if (u.revision === 'pendiente') return { monto, enRevision: true };
   const pagar = async () => ({ monto: await cerrarRegalo(db, p), enRevision: false });
   if (u.revision === 'aprobado' || monto === 0) return pagar();
-  if (u.revision === 'rechazado') {
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: UNA decisión por viaje. Si el equipo ya resolvió su cobro, el regalo
+  // la sigue; si está pendiente, el regalo espera con él aunque sus propias medidas den bien.
+  const cobro = await revisionDelCobro(db, p.operacionId);
+  if (!u.revision && cobro?.estado === 'aprobado') return pagar();
+  if (u.revision === 'rechazado' || (!u.revision && cobro?.estado === 'rechazado')) {
     // El rechazo se cortó antes de devolver el dinero al presupuesto: se termina aquí.
     await liberarRegalo(db, p.operacionId, 'revision_rechazada');
     return { monto: 0, enRevision: false };
   }
   const medida = await medirViajeReal(db, p);
   // Sin viaje o sin cotización no hay con qué medir: se paga como siempre (no pasa en un viaje normal).
-  if (!medida || medida.motivos.length === 0) return pagar();
-  const { motivos, medidas } = medida;
-  const detalle = detalleRevision(motivos, medidas);
+  if ((!medida || medida.motivos.length === 0) && !cobro) return pagar();
+  const medidas = medida?.medidas ?? null;
+  const motivos = medida?.motivos.length ? medida.motivos : (cobro?.motivos ?? []);
+  const detalle =
+    medida?.motivos.length && medidas ? detalleRevision(motivos, medidas) : (cobro?.detalle ?? '');
   const [abierta] = await db.batch([
     db
       .prepare(
@@ -869,7 +874,9 @@ export async function revisionesRegalo(db: D1Database) {
          LEFT JOIN repartidores rp ON rp.usuario_id = r.conductor_id
          LEFT JOIN zonas zr ON zr.id = rp.zona_id
          LEFT JOIN zonas zb ON zb.id = rp.zona_base_id
-        WHERE r.estado = 'pendiente' OR r.creado_en > datetime('now', '-30 days')
+        WHERE (r.estado = 'pendiente' OR r.creado_en > datetime('now', '-30 days'))
+          -- Los que se deciden en «Cobros de viajes en revisión» no salen aquí también.
+          AND ${SIN_COBRO_PENDIENTE('r.operacion_id')}
         ORDER BY (r.estado = 'pendiente') DESC, r.creado_en DESC LIMIT 100`,
     )
     .all<FilaRevision>();
@@ -937,6 +944,53 @@ export async function resolverRevisionRegalo(
     : 0;
   if (!p.aprobar) await liberarRegalo(db, r.operacion_id, 'revision_rechazada');
   return { conductorId: r.conductor_id, monto: Number(r.monto), moneda: r.moneda, pagado };
+}
+
+/**
+ * C-INICIO-IMPOSIBLE-DE-OLVIDAR: el equipo resuelve el cobro del viaje y el regalo va con esa decisión.
+ * Aprobado: se le acredita. Rechazado: vuelve al presupuesto y, si el conductor ya lo había recibido, sale
+ * de sus ganancias. Idempotente: con el regalo ya cerrado así, no hace nada.
+ */
+export async function resolverRegaloDelViaje(
+  db: D1Database,
+  p: { operacionId: string; aprobar: boolean; autorId: string; nota: string },
+) {
+  const u = await db
+    .prepare(
+      `SELECT u.id, u.estado, rv.estado AS revision FROM usos_cupon_divoox u
+         LEFT JOIN regalos_en_revision rv ON rv.uso_id = u.id WHERE u.operacion_id = ?`,
+    )
+    .bind(p.operacionId)
+    .first<{ id: string; estado: string; revision: string | null }>();
+  if (!u) return;
+  if (u.estado === 'apartado' && u.revision === 'pendiente')
+    await resolverRevisionRegalo(db, { ...p, usoId: u.id });
+  else if (u.estado === 'apartado' && !p.aprobar)
+    await liberarRegalo(db, p.operacionId, 'revision_rechazada');
+  else if (u.estado === 'cobrado' && !p.aprobar) {
+    const ref = `cobro-rechazado:${p.operacionId}:regalo`;
+    await db.batch([
+      db
+        .prepare(
+          `INSERT INTO movimientos (id, usuario_id, monto, concepto, referencia)
+           SELECT ?1, conductor_id, -monto, 'ajuste', ?2 FROM usos_cupon_divoox
+            WHERE id = ?3 AND estado = 'cobrado' AND NOT EXISTS (SELECT 1 FROM movimientos WHERE referencia = ?2)`,
+        )
+        .bind(nuevoId(), ref, u.id),
+      // El asiento contrario del que se escribió al pagarlo.
+      escribirEnLibro(
+        db,
+        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
+         SELECT ?1, cuenta_id, bolsillo, pais, moneda, -monto, concepto, ?2, ?3 FROM libro WHERE referencia = ?4`,
+      ).bind(crypto.randomUUID(), `${ref}:divoox`, p.autorId, `regalo-divoox:${u.id}:divoox`),
+      db
+        .prepare(
+          "UPDATE usos_cupon_divoox SET estado = 'liberado', cerrado_en = datetime('now'), motivo = 'revision_rechazada' WHERE id = ? AND estado = 'cobrado'",
+        )
+        .bind(u.id),
+    ]);
+    await reencenderRecuperados(db);
+  }
 }
 
 /** Lo que el conductor tiene en revisión (para su pantalla de ganancias). */

@@ -1131,3 +1131,95 @@ describe('C-VIAJE-REAL-SIN-TRAZA: sin traza del GPS se mide la línea recta', ()
     void p;
   });
 });
+
+/**
+ * C-INICIO-IMPOSIBLE-DE-OLVIDAR (26 dic 2026) — todos los países: si el cobro del viaje está en revisión,
+ * el regalo no se decide aparte. Una sola decisión mueve el regalo y la comisión.
+ */
+describe('El regalo de un viaje con el cobro en revisión', { timeout: 60_000 }, () => {
+  async function viajeConRegalo(avisa: 'en_viaje' | 'despues') {
+    const { e, cond, p, id } = await conRegalo();
+    const avisar = async () =>
+      expect(
+        (await p.llamar('POST', `/datos/viajes/${id}/no-estoy-en-el-vehiculo`, {})).estado,
+      ).toBe(200);
+    await hacerViaje(e, cond, p, id, async () => {
+      await recorrer(e, cond.id, id);
+      if (avisa === 'en_viaje') await avisar();
+    });
+    if (avisa === 'despues') {
+      expect(await ganancias(e, cond.id)).toBe(300);
+      await avisar();
+    }
+    const uso = () =>
+      e.m.DB.prepare('SELECT id, estado FROM usos_cupon_divoox WHERE operacion_id = ?')
+        .bind(id)
+        .first<{ id: string; estado: string }>();
+    const resolver = (aprobar: boolean) =>
+      e.m.llamar(
+        'POST',
+        `/datos/admin/regalos-divoox/cobros-viaje/${id}`,
+        { aprobar, nota: 'Hablamos con los dos' },
+        e.admin.token,
+      );
+    const lista = async () =>
+      (await e.m.llamar('GET', '/datos/admin/regalos-divoox', undefined, e.admin.token)).datos;
+    return { e, cond, p, id, uso, resolver, lista };
+  }
+
+  it('avisó en el viaje: su pantalla no lo muestra ni lo resuelve; aprobar el cobro lo acredita', async () => {
+    const v = await viajeConRegalo('en_viaje');
+    const d = await v.lista();
+    expect(d.revisiones).toEqual([]);
+    expect(d.cobrosViaje[0]).toMatchObject({ id: v.id, partes: { regalo: 300 }, yaCobrado: false });
+    const usoId = (await v.uso())?.id;
+    const aparte = await v.e.m.llamar(
+      'POST',
+      `/datos/admin/regalos-divoox/revisiones/${usoId}`,
+      { aprobar: true },
+      v.e.admin.token,
+    );
+    expect(aparte.estado).toBe(409);
+    expect(await ganancias(v.e, v.cond.id)).toBe(0);
+    expect((await v.resolver(true)).estado).toBe(200);
+    expect(await ganancias(v.e, v.cond.id)).toBe(300);
+    expect(await bolsillo(v.e, v.cond.id, 'reservado')).toBe(0);
+    await barrerRegalos(v.e.m.DB);
+    expect(await ganancias(v.e, v.cond.id)).toBe(300);
+    expect(await saludRegalos(v.e.m.DB)).toBe('ok');
+  });
+
+  it('avisó después de terminar, con el regalo ya acreditado: rechazar lo saca del conductor', async () => {
+    const v = await viajeConRegalo('despues');
+    expect((await v.resolver(false)).estado).toBe(200);
+    expect(await ganancias(v.e, v.cond.id)).toBe(0);
+    expect(await bolsillo(v.e, v.cond.id, 'reservado')).toBe(0);
+    expect(await bolsillo(v.e, v.cond.id, 'prepago')).toBe(10_000);
+    expect((await v.uso())?.estado).toBe('liberado');
+    await barrerRegalos(v.e.m.DB);
+    expect(await ganancias(v.e, v.cond.id)).toBe(0);
+    expect(await saludRegalos(v.e.m.DB)).toBe('ok');
+  });
+
+  it('en la lista, lo que más espera sale primero', async () => {
+    const v = await viajeConRegalo('en_viaje');
+    const p2 = await pasajero(v.e);
+    await v.e.m.DB.prepare(
+      "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+    )
+      .bind(ORIGEN.lat, ORIGEN.lng, v.cond.id)
+      .run();
+    const { id } = await pedirViaje(v.e, p2);
+    await hacerViaje(v.e, v.cond, p2, id, async () => {
+      await recorrer(v.e, v.cond.id, id);
+      await p2.llamar('POST', `/datos/viajes/${id}/no-estoy-en-el-vehiculo`, {});
+    });
+    await v.e.m.DB.prepare(
+      "UPDATE cobros_viaje_revision SET creado_en = datetime('now', '-3 days') WHERE operacion_id = ?",
+    )
+      .bind(v.id)
+      .run();
+    const ids = (await v.lista()).cobrosViaje.map((x: { id: string }) => x.id);
+    expect(ids).toEqual([v.id, id]);
+  });
+});

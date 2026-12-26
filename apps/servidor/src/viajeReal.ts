@@ -39,8 +39,6 @@ export const MOTIVOS_REVISION = [
   'pasajero_lejos',
   // C-VIAJE-SIN-PIN: el pasajero avisó desde su app «No estoy en el vehículo».
   'pasajero_no_abordo',
-  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: empezó a más de 1 km y el pasajero no confirmó que iba.
-  'inicio_sin_confirmar',
 ] as const;
 export type MotivoRevision = (typeof MOTIVOS_REVISION)[number];
 
@@ -69,8 +67,6 @@ export type MedidasViaje = {
   recorridoEstimado?: boolean;
   /** C-VIAJE-SIN-PIN: el pasajero avisó desde su app que el viaje empezó sin él. */
   pasajeroNoAbordo?: boolean;
-  /** C-INICIO-IMPOSIBLE-DE-OLVIDAR: empezó a más de 1 km y el pasajero no contestó «voy en el viaje». */
-  inicioSinConfirmar?: boolean;
   /** Empezó lejos de la recogida, sin código y sin el sí del pasajero. */
   inicioLejos?: boolean;
   /** Inició sin código y sin una ubicación reciente: no se sabe si fue lejos. */
@@ -101,14 +97,15 @@ export function evaluarViajeReal(m: MedidasViaje): MotivoRevision[] {
   if (m.pasajeroCerca + m.pasajeroLejos >= U.lecturasPasajero && m.pasajeroLejos > m.pasajeroCerca)
     motivos.push('pasajero_lejos');
   if (m.pasajeroNoAbordo === true) motivos.push('pasajero_no_abordo');
-  if (m.inicioSinConfirmar === true) motivos.push('inicio_sin_confirmar');
   return motivos;
 }
 
 /**
  * C-INICIO-IMPOSIBLE-DE-OLVIDAR (26 dic 2026) — todos los países. Cuándo no sale solo el cobro de un
  * viaje que paga el PASAJERO (tarjeta, efectivo). Es más corto que `evaluarViajeReal` a propósito: un
- * viaje normal se cobra siempre; aquí solo entran los que empezaron lejos o los que él reportó.
+ * viaje normal se cobra siempre. Entran SOLO los que él reportó («No estoy en el vehículo») y los que
+ * empezaron lejos (o sin ubicación) y casi no tuvieron viaje. Que no conteste «¿Ya vas en el viaje?» no
+ * retiene nada: se cobra y puede reclamar (estándar del mercado; decisión de Gerencia, 26 dic 2026).
  * [INF] Umbral nuestro, de arranque: ninguna plataforma publica el suyo.
  */
 export const UMBRALES_COBRO_VIAJE = {
@@ -119,7 +116,6 @@ export const UMBRALES_COBRO_VIAJE = {
 export function evaluarCobroViaje(m: MedidasViaje): MotivoRevision[] {
   const motivos: MotivoRevision[] = [];
   if (m.pasajeroNoAbordo === true) motivos.push('pasajero_no_abordo');
-  if (m.inicioSinConfirmar === true) motivos.push('inicio_sin_confirmar');
   const parte = UMBRALES_COBRO_VIAJE.parteMinima;
   const pocoTiempo = m.duracionS < m.cotizadaS * parte;
   // Con la ubicación apagada no se sabe dónde empezó ni cuánto recorrió: solo cuenta el tiempo.
@@ -145,8 +141,6 @@ export function detalleRevision(motivos: MotivoRevision[], m: MedidasViaje): str
     sin_ubicacion: 'Terminó sin una ubicación reciente del conductor.',
     pasajero_lejos: `El teléfono del pasajero estuvo lejos del conductor (${m.pasajeroLejos} de ${m.pasajeroCerca + m.pasajeroLejos} lecturas).`,
     pasajero_no_abordo: 'El pasajero avisó desde su app que no iba en el vehículo.',
-    inicio_sin_confirmar:
-      'Empezó a más de 1 km de la recogida y el pasajero no confirmó que iba en el viaje.',
   };
   const de = new Map(Object.entries(frases));
   return motivos.map((x) => de.get(x) ?? '').join(' ');
@@ -199,8 +193,6 @@ function fraseEnIngles(f: string): string {
     return `it ended ${distanciaEn(r[1] ?? '')} from the destination`;
   if (/^Terminó sin una ubicación reciente del conductor$/.test(f))
     return 'it ended without a recent location from your phone';
-  if (/^Empezó a más de 1 km de la recogida y el pasajero no confirmó/.test(f))
-    return 'it started far from the pickup point and the rider didn’t confirm they were on board';
   if (
     (r = /^El teléfono del pasajero estuvo lejos del conductor \((\d+) de (\d+) lecturas\)$/.exec(
       f,

@@ -2,19 +2,20 @@ import { nuevoId } from './cripto';
 import type { Env } from './env';
 import { cobrarReservaViaje, devolverComisionRechazada } from './finanzas/conductor';
 import { reembolsoConfirmado } from './reembolsoStripe';
-import { alerta, medirViajeReal } from './regalosDivoox';
+import { alerta, medirViajeReal, resolverRegaloDelViaje } from './regalosDivoox';
+import { resolverSaldoDelViaje } from './saldoCliente';
 import { crearStripe } from './stripe';
 import { ErrorDatos } from './validar';
 import { type MotivoRevision, detalleRevision, evaluarCobroViaje } from './viajeReal';
 import { capturarCobroViaje, soltarCobroViaje } from './viajesCobro';
-import { cobroRetenido } from './cobroRetenido';
+import { DIAS_AUTORIZACION_TARJETA, cobroRetenido } from './cobroRetenido';
 
 /**
  * C-INICIO-IMPOSIBLE-DE-OLVIDAR (26 dic 2026, devolución del revisor) — todos los países, viajes de
  * pasajeros. El cobro que no sale solo. El conductor siempre puede iniciar y terminar; lo que espera es
  * el dinero: la tarjeta no se captura, no se le acredita al conductor y la comisión sigue apartada hasta
- * que una persona del equipo apruebe o rechace. El Saldo Divoox y los regalos siguen con su propia
- * revisión (C-REGALO-VIAJE-REAL), que mira lo mismo.
+ * que una persona del equipo apruebe o rechace. Es UNA decisión por viaje: mueve juntos la tarjeta, el
+ * Saldo Divoox, el regalo y la comisión, y mientras espera nada de eso se resuelve en otra pantalla.
  */
 
 /** Deja el cobro en revisión y avisa al equipo. Una sola vez por viaje. */
@@ -102,6 +103,12 @@ type FilaCobro = {
   creado_en: string;
   resuelto_en: string | null;
   cobro: string | null;
+  dias_autorizacion: number | null;
+  saldo: number | null;
+  saldo_estado: string | null;
+  regalo: number | null;
+  regalo_estado: string | null;
+  invitada: number | null;
   respuesta: string | null;
   cliente: string | null;
   conductor: string | null;
@@ -109,22 +116,38 @@ type FilaCobro = {
   ciudad: string | null;
 };
 
+function partesDelPago(r: FilaCobro) {
+  const saldo = Number(r.saldo ?? 0);
+  const regalo = Number(r.regalo ?? 0);
+  const resto = Math.max(0, Number(r.monto) - saldo - regalo - Number(r.invitada ?? 0));
+  const tarjeta = r.metodo_pago === 'tarjeta';
+  return { tarjeta: tarjeta ? resto : 0, saldo, regalo, enMano: tarjeta ? 0 : resto };
+}
+
 /** Los cobros de viajes en revisión (lo pendiente primero) y lo resuelto en los últimos 30 días. */
 export async function cobrosEnRevision(db: D1Database) {
   const { results } = await db
     .prepare(
       `SELECT r.operacion_id, r.metodo_pago, r.monto, r.moneda, r.motivos, r.detalle, r.estado, r.nota,
-              r.creado_en, r.resuelto_en, cv.estado AS cobro, i.precio_estado AS respuesta,
+              r.creado_en, r.resuelto_en, cv.estado AS cobro,
+              julianday(cv.creado_en, '+${DIAS_AUTORIZACION_TARJETA} days') - julianday('now') AS dias_autorizacion,
+              us.monto AS saldo, us.estado AS saldo_estado, rg.monto AS regalo, rg.estado AS regalo_estado,
+              fv.cubre AS invitada, i.precio_estado AS respuesta,
               cli.nombre AS cliente, con.nombre AS conductor, eq.nombre AS resolvio, z.nombre AS ciudad
          FROM cobros_viaje_revision r
          JOIN operaciones o ON o.id = r.operacion_id
          LEFT JOIN zonas z ON z.id = o.zona_id
          LEFT JOIN cobros_viaje cv ON cv.operacion_id = r.operacion_id
+         LEFT JOIN usos_saldo_divoox us ON us.operacion_id = r.operacion_id AND us.estado <> 'liberado'
+         LEFT JOIN usos_cupon_divoox rg ON rg.operacion_id = r.operacion_id AND rg.estado <> 'liberado'
+         LEFT JOIN fundador_viajes fv ON fv.operacion_id = r.operacion_id AND fv.estado <> 'liberado'
          LEFT JOIN inicios_viaje i ON i.operacion_id = r.operacion_id
          LEFT JOIN usuarios cli ON cli.id = r.cliente_id LEFT JOIN usuarios con ON con.id = r.conductor_id
          LEFT JOIN usuarios eq ON eq.id = r.resuelto_por
         WHERE r.estado = 'pendiente' OR r.creado_en > datetime('now', '-30 days')
-        ORDER BY (r.estado = 'pendiente') DESC, r.creado_en DESC LIMIT 100`,
+        -- Lo que espera, del más viejo al más nuevo (la autorización de la tarjeta vence); lo resuelto, al revés.
+        ORDER BY (r.estado = 'pendiente') DESC,
+                 CASE WHEN r.estado = 'pendiente' THEN r.creado_en END ASC, r.creado_en DESC LIMIT 100`,
     )
     .all<FilaCobro>();
   return results.map((r) => ({
@@ -138,8 +161,16 @@ export async function cobrosEnRevision(db: D1Database) {
     nota: r.nota,
     creadoEn: r.creado_en,
     resueltoEn: r.resuelto_en,
-    /** La tarjeta ya se había cobrado cuando llegó el aviso: rechazar devuelve el dinero. */
-    yaCobrado: r.cobro === 'capturado',
+    /** Con qué se pagó, en centavos (lo que falte lo pagó en mano). */
+    partes: partesDelPago(r),
+    /** El conductor ya recibió ese dinero cuando llegó el aviso: rechazar lo saca de sus ganancias. */
+    yaCobrado:
+      r.cobro === 'capturado' || r.saldo_estado === 'cobrado' || r.regalo_estado === 'cobrado',
+    /** Días que le quedan a la autorización de la tarjeta sin cobrar (0 o menos: ya pudo vencer). */
+    diasAutorizacion:
+      r.metodo_pago === 'tarjeta' && r.cobro === 'autorizado' && r.dias_autorizacion != null
+        ? Math.floor(Number(r.dias_autorizacion))
+        : null,
     /** Contestó «Sí, voy en el viaje» (si está en revisión, lo dijo después de terminar). */
     pasajeroConfirmo: r.respuesta === 'aceptado',
     cliente: (r.cliente ?? '').split(' ')[0] ?? '',
@@ -150,9 +181,10 @@ export async function cobrosEnRevision(db: D1Database) {
 }
 
 /**
- * El equipo resuelve el cobro. Aprobado: se captura la tarjeta, se acredita al conductor y se cobra la
- * comisión. Rechazado: la tarjeta se suelta (o se devuelve si ya se había cobrado), el conductor no
- * recibe nada y su comisión vuelve a su saldo. Una sola vez: el segundo toque es un 409. Si Stripe
+ * El equipo resuelve el cobro, todo junto. Aprobado: el conductor recibe lo suyo (tarjeta capturada, Saldo
+ * Divoox y regalo liberados) y se cobra la comisión. Rechazado: la tarjeta se suelta o se devuelve, el saldo
+ * vuelve al pasajero, el regalo al presupuesto, lo que el conductor ya hubiera recibido sale de sus
+ * ganancias y la comisión vuelve a su saldo. Una sola vez: el segundo toque es un 409. Si Stripe
  * falla, el cobro vuelve a quedar pendiente y se puede reintentar (todo lo de abajo es idempotente).
  */
 export async function resolverCobroEnRevision(
@@ -176,12 +208,17 @@ export async function resolverCobroEnRevision(
   if (!r)
     throw new ErrorDatos('Este cobro ya fue revisado. Actualiza la pantalla.', undefined, 409);
   try {
+    // Primero lo que puede fallar por fuera (la tarjeta); después lo de adentro.
     if (p.aprobar) {
-      await capturarCobroViaje(env, db, p.operacionId, r.conductor_id, Number(r.monto));
+      if (r.metodo_pago === 'tarjeta') await cobrarTarjetaAprobada(env, db, p.operacionId, r);
+      await resolverSaldoDelViaje(db, p);
+      await resolverRegaloDelViaje(db, p);
       await cobrarReservaViaje(db, p.operacionId, r.conductor_id);
     } else {
       await devolverCobrado(env, db, p.operacionId, r.conductor_id);
       await soltarCobroViaje(env, db, p.operacionId, 0);
+      await resolverSaldoDelViaje(db, p);
+      await resolverRegaloDelViaje(db, p);
       await devolverComisionRechazada(db, p.operacionId, r.conductor_id);
     }
   } catch (e) {
@@ -194,6 +231,37 @@ export async function resolverCobroEnRevision(
     throw e;
   }
   return { ...r, monto: Number(r.monto) };
+}
+
+const TARJETA_VENCIDA =
+  'La autorización de la tarjeta venció o se anuló, así que ya no se puede cobrar. Recházalo para cerrar el viaje: la comisión vuelve al conductor. Si el viaje sí se hizo, abre un caso para decidir cómo se le paga.';
+
+/** Captura la tarjeta de un viaje aprobado. Si ya no se puede, dice por qué y qué hacer. */
+async function cobrarTarjetaAprobada(
+  env: Env,
+  db: D1Database,
+  operacionId: string,
+  r: { conductor_id: string; monto: number },
+) {
+  const c = await db
+    .prepare('SELECT estado FROM cobros_viaje WHERE operacion_id = ?')
+    .bind(operacionId)
+    .first<{ estado: string }>();
+  if (c?.estado === 'capturado') return;
+  if (c?.estado !== 'autorizado') throw new ErrorDatos(TARJETA_VENCIDA, undefined, 409);
+  try {
+    await capturarCobroViaje(env, db, operacionId, r.conductor_id, Number(r.monto));
+  } catch (e) {
+    // «Venció o se anuló»: capturarCobroViaje ya se lo preguntó a Stripe.
+    if (e instanceof ErrorDatos && e.estado === 409)
+      throw new ErrorDatos(TARJETA_VENCIDA, undefined, 409);
+    console.error('cobro en revisión: la tarjeta', operacionId, e);
+    throw new ErrorDatos(
+      'No pudimos cobrar la tarjeta en este momento. El cobro sigue por revisar: vuelve a intentarlo en unos minutos.',
+      undefined,
+      503,
+    );
+  }
 }
 
 /** La tarjeta ya cobrada de un viaje rechazado: vuelve entera al pasajero y sale del conductor. */
@@ -213,7 +281,7 @@ async function devolverCobrado(env: Env, db: D1Database, operacionId: string, co
     { payment_intent: c.stripe_pago, amount: monto, metadata: { viaje_id: operacionId } },
     `devolver-viaje-${operacionId}`,
   );
-  const ref = `viaje-tarjeta-${operacionId}:devuelto`;
+  const ref = `cobro-rechazado:${operacionId}:tarjeta`;
   await db
     .prepare(
       `INSERT INTO movimientos (id, usuario_id, monto, concepto, referencia)

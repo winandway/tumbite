@@ -1,3 +1,6 @@
+import { ErrorDatos } from './validar';
+import type { MotivoRevision } from './viajeReal';
+
 /**
  * C-INICIO-IMPOSIBLE-DE-OLVIDAR (26 dic 2026) — todos los países. ¿El cobro de este viaje está retenido
  * por la revisión del equipo? Pendiente: nadie lo cobra todavía. Rechazado: nadie lo cobra nunca. Vive
@@ -26,6 +29,35 @@ export async function tarjetaRetenida(db: D1Database, operacionId: string): Prom
   );
 }
 
+/** La decisión del equipo sobre el cobro de este viaje, si está (o estuvo) en revisión. */
+export async function revisionDelCobro(db: D1Database, operacionId: string) {
+  const f = await db
+    .prepare('SELECT estado, motivos, detalle FROM cobros_viaje_revision WHERE operacion_id = ?')
+    .bind(operacionId)
+    .first<{ estado: string; motivos: string; detalle: string }>();
+  return f ? { ...f, motivos: JSON.parse(f.motivos) as MotivoRevision[] } : null;
+}
+
+/** Para las otras listas de revisión: solo lo que NO se decide en «Cobros de viajes en revisión». */
+export const SIN_COBRO_PENDIENTE = (operacion: string) =>
+  `NOT EXISTS (SELECT 1 FROM cobros_viaje_revision cvr WHERE cvr.operacion_id = ${operacion} AND cvr.estado = 'pendiente')`;
+
+/**
+ * UNA sola decisión por viaje: el saldo o el regalo de un viaje cuyo cobro está en revisión no se
+ * resuelve por separado desde su propia pantalla.
+ */
+export async function exigirSinCobroPendiente(db: D1Database, operacionId: string) {
+  if ((await revisionDelCobro(db, operacionId))?.estado === 'pendiente')
+    throw new ErrorDatos(
+      'Este viaje se resuelve en «Cobros de viajes en revisión», dentro de Regalos Divoox.',
+      undefined,
+      409,
+    );
+}
+
 /** Lo mismo dentro de una consulta: solo los viajes cuyo cobro NO está retenido. */
 export const SIN_COBRO_RETENIDO = (operacion: string) =>
   `NOT EXISTS (SELECT 1 FROM cobros_viaje_revision cvr WHERE cvr.operacion_id = ${operacion} AND cvr.estado <> 'aprobado')`;
+
+/** Días que un banco sostiene la autorización de una tarjeta (Stripe, captura manual: unos siete). */
+export const DIAS_AUTORIZACION_TARJETA = 7;

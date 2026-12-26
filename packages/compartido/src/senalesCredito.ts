@@ -146,13 +146,6 @@ export const SENALES_CONDUCTOR: Readonly<Record<string, SenalConductor>> = {
     es: 'Llegó a la recogida y olvidó iniciar el viaje',
     en: 'Reached the pickup and forgot to start the ride',
   },
-  // El pasajero no contestó «¿Ya vas en el viaje?»: el viaje espera al equipo, pero no contestar no
-  // es una trampa del conductor (si dice que no iba, eso sí es `pasajero_no_abordo`, grave).
-  inicio_sin_confirmar: {
-    clase: 'aviso',
-    es: 'El pasajero no confirmó que iba en el viaje',
-    en: 'The rider didn’t confirm they were on the ride',
-  },
   cobro_viaje_en_revision: {
     clase: 'aviso',
     es: 'Cobro de un viaje en revisión',

@@ -12,8 +12,8 @@ import { MINUTOS_NO_ABORDO_DESPUES } from './viajeSinPin';
 /**
  * C-INICIO-IMPOSIBLE-DE-OLVIDAR (26 dic 2026, devolución del revisor) — todos los países, viajes de
  * pasajeros. Iniciar a más de 1 km de la recogida mantiene el precio acordado, pero el pasajero
- * confirma en su app que va en el viaje. Si dice que no, o no contesta antes de que termine, el cobro
- * queda EN REVISIÓN: no se captura la tarjeta, no se le acredita al conductor y la comisión sigue
+ * contesta en su app si va en el viaje. Si dice que no, o el viaje casi no existió, el cobro queda EN
+ * REVISIÓN (si no contesta y el viaje fue normal, se cobra; puede reclamar después): no se captura la tarjeta, no se le acredita al conductor y la comisión sigue
  * apartada hasta que el equipo lo resuelva.
  */
 const SECRETO = 'whsec_prueba';
@@ -37,7 +37,10 @@ const aMetros = (m: number) => ({ lat: ORIGEN.lat + m / 111_195, lng: ORIGEN.lng
 type Metodo = 'tarjeta' | 'efectivo';
 
 let stripe: { url: string; cuerpo: string }[] = [];
+/** La autorización ya venció en el banco. */
+let vencida = false;
 beforeEach(() => {
+  vencida = false;
   olvidarPaisesDePuntos();
   stripe = [];
   vi.stubGlobal('fetch', async (url: string | URL | Request, init?: RequestInit) => {
@@ -48,6 +51,11 @@ beforeEach(() => {
       });
     const cuerpo = String(init?.body ?? '');
     if (u.includes('api.stripe.com')) stripe.push({ url: u, cuerpo });
+    if (vencida && u.includes('/payment_intents/pi_viaje')) {
+      if (init?.method === 'POST')
+        return Response.json({ error: { message: 'canceled' } }, { status: 400 });
+      return Response.json({ id: 'pi_viaje', status: 'canceled' });
+    }
     if (u.endsWith('/capture'))
       return Response.json({
         id: 'pi_viaje',
@@ -184,9 +192,9 @@ async function viajeAceptado(metodo: Metodo = 'tarjeta') {
   const alConductor = async () =>
     (
       await m.DB.prepare(
-        'SELECT COALESCE(SUM(monto), 0) AS s FROM movimientos WHERE usuario_id = ? AND instr(referencia, ?) = 1',
+        'SELECT COALESCE(SUM(monto), 0) AS s FROM movimientos WHERE usuario_id = ? AND instr(referencia, ?) > 0',
       )
-        .bind(c.id, `viaje-tarjeta-${id}`)
+        .bind(c.id, id)
         .first<{ s: number }>()
     )?.s;
   const revision = () =>
@@ -196,7 +204,7 @@ async function viajeAceptado(metodo: Metodo = 'tarjeta') {
   const bolsillo = async (cual: string, cuenta = c.id) =>
     (
       await m.DB.prepare(
-        'SELECT COALESCE(SUM(monto), 0) AS s FROM libro WHERE cuenta_id = ? AND bolsillo = ? AND instr(referencia, ?) = 1',
+        'SELECT COALESCE(SUM(monto), 0) AS s FROM libro WHERE cuenta_id = ? AND bolsillo = ? AND instr(referencia, ?) > 0',
       )
         .bind(cuenta, cual, `reserva_viaje:${id}`)
         .first<{ s: number }>()
@@ -247,7 +255,7 @@ async function viajeAceptado(metodo: Metodo = 'tarjeta') {
   };
 }
 
-describe('Iniciar lejos: sin el sí del pasajero no se cobra solo', { timeout: 60_000 }, () => {
+describe('Iniciar lejos: qué cobros esperan al equipo', { timeout: 60_000 }, () => {
   it('el caso del revisor: «Llegué», iniciar en el destino y terminar enseguida queda en revisión', async () => {
     const e = await viajeAceptado('tarjeta');
     await e.apartar(150);
@@ -261,7 +269,7 @@ describe('Iniciar lejos: sin el sí del pasajero no se cobra solo', { timeout: 6
     const r = await e.revision();
     expect(r?.estado).toBe('pendiente');
     expect(r?.monto).toBe(e.cot.total);
-    expect(JSON.parse(r?.motivos ?? '[]')).toContain('inicio_sin_confirmar');
+    expect(JSON.parse(r?.motivos ?? '[]')).toEqual(['muy_corto']);
     // La comisión tampoco se cobra: sigue apartada.
     expect(await e.bolsillo('reservado')).toBe(150);
     // Repetir «terminar» y el reloj no se saltan la revisión.
@@ -313,6 +321,24 @@ describe('Iniciar lejos: sin el sí del pasajero no se cobra solo', { timeout: 6
     expect(e.capturas()).toHaveLength(1);
     expect(await e.alConductor()).toBe(e.cot.total);
     expect(await e.bolsillo('reservado')).toBe(0);
+  });
+
+  it('el olvidadizo honesto cuyo pasajero no contesta (o tiene la app vieja) cobra lo acordado, sin espera', async () => {
+    const e = await viajeAceptado('tarjeta');
+    await e.apartar(150);
+    await e.iniciarLejos(aMetros(3000));
+    expect((await e.viaje()).confirmarViaje).not.toBeNull();
+    await e.recorrer(4000, 600);
+    const fin = await e.paso('terminar');
+    expect(fin.datos.totalFinal).toBe(e.cot.total);
+    expect(fin.datos.cobroEnRevision).toBe(false);
+    expect(await e.revision()).toBeNull();
+    expect(e.capturas()).toHaveLength(1);
+    expect(await e.alConductor()).toBe(e.cot.total);
+    expect(await e.bolsillo('reservado')).toBe(0);
+    // Y todavía puede reclamar unos minutos.
+    expect((await e.contestar(false)).estado).toBe(200);
+    expect((await e.revision())?.estado).toBe('pendiente');
   });
 
   it('el pasajero dice que no está: queda el reporte y el cobro en revisión', async () => {
@@ -410,6 +436,47 @@ describe('El equipo resuelve el cobro en revisión, una sola vez', { timeout: 60
     expect(e.capturas()).toHaveLength(0);
   });
 
+  it('la autorización vencida: aprobar dice qué pasó y qué hacer, y sigue por revisar', async () => {
+    const e = await viajeAceptado('tarjeta');
+    await e.iniciarLejos(DESTINO);
+    await e.paso('terminar');
+    await e.m.DB.prepare(
+      "UPDATE cobros_viaje SET creado_en = datetime('now', '-5 days', '-1 hour') WHERE operacion_id = ?",
+    )
+      .bind(e.id)
+      .run();
+    const lista = async () =>
+      (await e.m.llamar('GET', '/datos/admin/regalos-divoox', undefined, e.admin.token)).datos
+        .cobrosViaje as { diasAutorizacion: number | null; partes: unknown }[];
+    expect((await lista())[0]).toMatchObject({
+      diasAutorizacion: 1,
+      partes: { tarjeta: e.cot.total, saldo: 0, regalo: 0, enMano: 0 },
+    });
+    const menu = (await e.m.llamar('GET', '/datos/panel/avisos', undefined, e.admin.token)).datos;
+    expect(menu.menu).toContainEqual({
+      clave: 'gift-codes',
+      cantidad: 1,
+      tono: 'urgente',
+      urgentes: 1,
+    });
+    expect(menu.campana.avisos).toContainEqual(
+      expect.objectContaining({ tipo: 'cobro_viaje', id: e.id, resuelto: false }),
+    );
+    vencida = true;
+    const r = await e.resolver(true);
+    expect(r.estado).toBe(409);
+    expect(JSON.stringify(r.datos)).toContain('Recházalo para cerrar el viaje');
+    expect((await e.revision())?.estado).toBe('pendiente');
+    expect(await e.alConductor()).toBe(0);
+    expect((await e.resolver(false)).estado).toBe(200);
+    expect(await e.cobro()).toBe('anulado');
+    expect(
+      (await e.m.llamar('GET', '/datos/panel/avisos', undefined, e.admin.token)).datos.menu.some(
+        (x: { clave: string }) => x.clave === 'gift-codes',
+      ),
+    ).toBe(false);
+  });
+
   it('mientras espera, ni el reloj de reservas ni la salud ni la conciliación lo toman por colgado', async () => {
     const e = await viajeAceptado('tarjeta');
     await e.apartar(150);
@@ -468,29 +535,27 @@ describe('«No estoy en el vehículo» también después de terminar', { timeout
 });
 
 describe('Olvidar iniciar no es fraude: no toca el crédito del conductor', () => {
-  it.each([
-    'rodando_sin_iniciar',
-    'inicio_tarde',
-    'inicio_sin_confirmar',
-    'cobro_viaje_en_revision',
-  ])('con la alerta «%s» sigue con su crédito; con una de fraude, no', async (tipo) => {
-    const e = await viajeAceptado('efectivo');
-    await e.m.DB.prepare(
-      "INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia) VALUES ('l1', ?, 'prepago', 'US', 'USD', 500, 'recarga', 'recarga-credito')",
-    )
-      .bind(e.c.id)
-      .run();
-    const antes = await limiteCredito(e.m.DB, e.c.id);
-    expect(antes).toBeGreaterThan(0);
-    const alertar = (t: string) =>
-      e.m.DB.prepare(
-        'INSERT INTO alertas_regalo (id, tipo, operacion_id, conductor_id) VALUES (?, ?, ?, ?)',
+  it.each(['rodando_sin_iniciar', 'inicio_tarde', 'cobro_viaje_en_revision'])(
+    'con la alerta «%s» sigue con su crédito; con una de fraude, no',
+    async (tipo) => {
+      const e = await viajeAceptado('efectivo');
+      await e.m.DB.prepare(
+        "INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia) VALUES ('l1', ?, 'prepago', 'US', 'USD', 500, 'recarga', 'recarga-credito')",
       )
-        .bind(crypto.randomUUID(), t, e.id, e.c.id)
+        .bind(e.c.id)
         .run();
-    await alertar(tipo);
-    expect(await limiteCredito(e.m.DB, e.c.id)).toBe(antes);
-    await alertar('misma_pareja');
-    expect(await limiteCredito(e.m.DB, e.c.id)).toBe(0);
-  });
+      const antes = await limiteCredito(e.m.DB, e.c.id);
+      expect(antes).toBeGreaterThan(0);
+      const alertar = (t: string) =>
+        e.m.DB.prepare(
+          'INSERT INTO alertas_regalo (id, tipo, operacion_id, conductor_id) VALUES (?, ?, ?, ?)',
+        )
+          .bind(crypto.randomUUID(), t, e.id, e.c.id)
+          .run();
+      await alertar(tipo);
+      expect(await limiteCredito(e.m.DB, e.c.id)).toBe(antes);
+      await alertar('misma_pareja');
+      expect(await limiteCredito(e.m.DB, e.c.id)).toBe(0);
+    },
+  );
 });

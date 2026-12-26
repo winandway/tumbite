@@ -132,6 +132,7 @@ export type AvisoSuper = {
     | 'regalo'
     | 'foto'
     | 'caja'
+    | 'cobro_viaje'
     | 'estado'
     | 'candidato';
   id: string;
@@ -272,6 +273,17 @@ export async function avisosSuperadmin(
        WHERE a.tipo IN ('regalo_80', 'regalo_firma', 'regalo_cupo_lleno') AND a.creado_en >= ${desde}
        ORDER BY a.creado_en DESC LIMIT ${POR_TIPO}`,
       [],
+    ],
+    // C-INICIO-IMPOSIBLE-DE-OLVIDAR: el cobro de un viaje espera la decisión del equipo (la autorización
+    // de una tarjeta vence). Resuelto al aprobarlo o rechazarlo. Lleva a «Cobros de viajes en revisión».
+    [
+      `SELECT 'cobro_viaje' AS tipo, e.operacion_id AS id, COALESCE(u.nombre, '') AS titulo,
+        e.creado_en AS en, e.estado <> 'pendiente' AS resuelto
+       FROM cobros_viaje_revision e LEFT JOIN usuarios u ON u.id = e.conductor_id
+       WHERE e.estado IN ('pendiente', 'aprobado', 'rechazado') AND e.creado_en >= ${desde}
+         AND ${REAL('e.cliente_id')} AND ${REAL('e.conductor_id')}${viaje.sql}
+       ORDER BY e.creado_en DESC LIMIT ${POR_TIPO}`,
+      viaje.valores,
     ],
     // C-CAJA-SIN-NEGATIVO (9 dic 2026): la caja de un Gerente de Zona: falta fondo para un pago, su
     // fondo está en otra moneda o bajó del umbral. Resuelto cuando el equipo la marca vista. Lleva a

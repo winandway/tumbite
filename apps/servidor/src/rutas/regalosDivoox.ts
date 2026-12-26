@@ -1,4 +1,5 @@
 import { reciboAlTerminar, sitioDe } from './reciboViaje';
+import { exigirSinCobroPendiente } from '../cobroRetenido';
 import { cobrosEnRevision, resolverCobroEnRevision } from '../cobroEnRevision';
 import { ahoraSql, estadoPromociones, guardarCorte } from '../promocionesPanel';
 import { esPromo, estadoPromo, guardarPromo } from '../promoCarreras';
@@ -488,6 +489,11 @@ regalosDivoox.post('/admin/regalos-divoox/revisiones/:id', async (c) => {
   if (!d.aprobar && d.nota.length < 5)
     throw new ErrorDatos('Escribe por qué se rechaza este regalo.', 'nota', 422);
   const usoId = c.req.param('id');
+  const uso = await db
+    .prepare('SELECT operacion_id FROM usos_cupon_divoox WHERE id = ?')
+    .bind(usoId)
+    .first<{ operacion_id: string }>();
+  if (uso) await exigirSinCobroPendiente(db, uso.operacion_id);
   const r = await resolverRevisionRegalo(db, {
     usoId,
     aprobar: d.aprobar,
