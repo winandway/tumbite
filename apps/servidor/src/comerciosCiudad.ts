@@ -1,5 +1,5 @@
 import type { AlcancePermiso } from '@tumbite/compartido';
-import type { QuienOpera } from './rutas/agentes';
+import type { QuienOpera } from './gerentesOperaciones';
 import { CANAL_SIN_CARTA, PLATOS_PARA_EMPEZAR } from './comercioSinCarta';
 import { zonasDeRegistros } from './registrosCiudad';
 import { ZONA_REVISION_TIENDAS } from './panicoZona';

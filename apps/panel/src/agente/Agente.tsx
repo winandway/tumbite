@@ -767,6 +767,10 @@ function Dentro({
   // C-PANICO-ALERTAS-ZONA: su interruptor de alertas y los pánicos abiertos (una lectura al entrar).
   const alertas = useAlertasPanico();
   const panicosAbiertos = alertas.estado?.panicos?.abiertos ?? 0;
+  // Con su tipo escrito: otra rama condicional dentro de la lista la vuelve demasiado compleja para tsc.
+  const pestanaComercios: readonly (readonly ['comercios', string, typeof Store])[] = veComercios
+    ? [['comercios', enIdioma(TEXTOS_COMERCIOS, idioma).pestana, Store]]
+    : [];
   const pestanas = [
     ['inicio', t.inicio, House],
     ...(vePanico
@@ -788,9 +792,7 @@ function Dentro({
     ...(veRegistros
       ? ([['registros', enIdioma(TEXTOS_REGISTROS, idioma).pestana, UserPlus]] as const)
       : []),
-    ...(veComercios
-      ? ([['comercios', enIdioma(TEXTOS_COMERCIOS, idioma).pestana, Store]] as const)
-      : []),
+    ...pestanaComercios,
     ...(veAvisos ? ([['avisos', idioma === 'en' ? 'Notices' : 'Avisos', Send]] as const) : []),
     ['retiros', tr.pestana, Banknote],
     ['caja', tc.caja, Calculator],
