@@ -221,6 +221,17 @@ export async function aprobarLoPedido(
  * conductor todavía tiene que mandarlo, pero vuelve a trabajar). El pedido no vuelve a pausar solo:
  * conserva su `bloqueo_id`, y el reloj solo pausa los que nunca tuvieron uno. Devuelve si había pausa.
  */
+/** Quién pidió el pedido abierto de esa clave y si pausó en el momento (para saber quién puede tocarlo). */
+export async function pedidoAbiertoDe(db: D1Database, conductorId: string, clave: string) {
+  const r = await db
+    .prepare(
+      'SELECT creado_por, bloquear_ya FROM pedidos_reemplazo WHERE conductor_id = ? AND clave = ? AND resuelto_en IS NULL',
+    )
+    .bind(conductorId, clave)
+    .first<{ creado_por: string | null; bloquear_ya: number }>();
+  return r ? { creadoPor: r.creado_por ?? '', bloquearYa: Number(r.bloquear_ya) === 1 } : null;
+}
+
 export async function quitarPausaDelPedido(
   db: D1Database,
   conductorId: string,

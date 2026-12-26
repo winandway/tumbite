@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mundo } from './pruebas/ayuda';
 import { conductorDeMoto } from './pruebas/conductorMoto';
 import { RUTAS_KYC_ZONA } from './rutas/puenteKycZona';
+import { pausaReservadaAlEquipo } from './rutas/activacion';
 import { permisoDeRuta } from '@tumbite/compartido';
 
 /**
@@ -35,20 +36,44 @@ async function escenario() {
   return { m, admin, cond, ruta, pedir, pausas, abiertos, auditoria };
 }
 
+type Doc = { clave: string; estado: string; pedido?: { aprobable: boolean; bloquea: boolean } };
+const PEDIBLES = ['seguro', 'registro', 'foto_placa', 'foto_frente', 'foto_interior', 'licencia'];
+
 describe('C-PEDIDO-LO-RESUELVE-EL-EQUIPO', () => {
-  it('«Aprobar esta foto» cierra el pedido, levanta la pausa y queda anotado quién', async () => {
+  it('«Aprobar esta foto» sobre algo que seguía aprobado: cierra el pedido, levanta la pausa y la tarjeta vuelve a «aprobado»', async () => {
     const s = await escenario();
-    await s.pedir('foto_interior');
-    expect(await s.pausas()).toBe(1);
-    const r = await s.m.llamar(
-      'POST',
-      s.ruta('/aprobar'),
-      { clave: 'foto_interior' },
-      s.admin.token,
+    const ficha = async () =>
+      (
+        (
+          await s.m.llamar(
+            'GET',
+            `/datos/admin/conductores/${s.cond.id}/kyc`,
+            undefined,
+            s.admin.token,
+          )
+        ).datos as { documentos: Doc[] }
+      ).documentos;
+    // Un documento del vehículo aprobado por el equipo, como el del caso real.
+    await s.m.DB.prepare(
+      "INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado) VALUES ('doc-int', ?, 'foto_interior', 'vehiculos/x/interior.jpg', 'aprobado')",
+    )
+      .bind(s.cond.vehiculo)
+      .run();
+    const aprobado = (await ficha()).find(
+      (d) => d.estado === 'aprobado' && PEDIBLES.includes(d.clave),
     );
+    expect(aprobado, 'la ficha de prueba necesita un documento aprobado').toBeTruthy();
+    const clave = aprobado!.clave;
+    await s.pedir(clave);
+    expect(await s.pausas()).toBe(1);
+    const pedida = (await ficha()).find((d) => d.clave === clave);
+    expect(pedida?.estado).toBe('pedido');
+    expect(pedida?.pedido?.aprobable).toBe(true);
+    const r = await s.m.llamar('POST', s.ruta('/aprobar'), { clave }, s.admin.token);
     expect(r.estado).toBe(200);
     expect(await s.pausas()).toBe(0);
     expect(await s.abiertos()).toBe(0);
+    expect((await ficha()).find((d) => d.clave === clave)?.estado).toBe('aprobado');
     const a = await s.auditoria('kyc.pedido_aprobado');
     expect(a?.actor_id).toBe(s.admin.id);
     const b = await s.m.DB.prepare(
@@ -57,14 +82,44 @@ describe('C-PEDIDO-LO-RESUELVE-EL-EQUIPO', () => {
       .bind(s.cond.id)
       .first<{ levantado_por: string }>();
     expect(b?.levantado_por).toBe(s.admin.id);
-    // Ya no hay nada que aprobar: 409, sin escribir de más.
-    const otra = await s.m.llamar(
+    // Ya no hay nada que aprobar: 409.
+    expect((await s.m.llamar('POST', s.ruta('/aprobar'), { clave }, s.admin.token)).estado).toBe(
+      409,
+    );
+  });
+
+  it('lo que NO estaba aprobado no se da por bueno: 409, el pedido y la pausa siguen', async () => {
+    const s = await escenario();
+    // Como hace el panel: la fila en revisión se rechaza y después se pide de nuevo.
+    await s.m.DB.prepare(
+      "INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado) VALUES ('doc-int', ?, 'foto_interior', 'vehiculos/x/interior.jpg', 'rechazado')",
+    )
+      .bind(s.cond.vehiculo)
+      .run();
+    await s.pedir('foto_interior');
+    const r = await s.m.llamar(
       'POST',
       s.ruta('/aprobar'),
       { clave: 'foto_interior' },
       s.admin.token,
     );
-    expect(otra.estado).toBe(409);
+    expect(r.estado).toBe(409);
+    expect(await s.pausas()).toBe(1);
+    expect(await s.abiertos()).toBe(1);
+    expect(await s.auditoria('kyc.pedido_aprobado')).toBeNull();
+  });
+
+  it('la pausa inmediata que puso el equipo no la toca la cuenta de un Gerente', () => {
+    const delEquipo = { creadoPor: 'admin-1', bloquearYa: true };
+    expect(pausaReservadaAlEquipo(delEquipo, 'gerencia-gz-7')).toBe(true);
+    expect(pausaReservadaAlEquipo(delEquipo, 'admin-2')).toBe(false);
+    // La que venció por plazo, o la que pidió el propio Gerente, sí.
+    expect(
+      pausaReservadaAlEquipo({ creadoPor: 'admin-1', bloquearYa: false }, 'gerencia-gz-7'),
+    ).toBe(false);
+    expect(
+      pausaReservadaAlEquipo({ creadoPor: 'gerencia-gz-7', bloquearYa: true }, 'gerencia-op-3'),
+    ).toBe(false);
   });
 
   it('«Quitar la pausa» pide motivo, deja el pedido abierto y el reloj no lo vuelve a pausar', async () => {

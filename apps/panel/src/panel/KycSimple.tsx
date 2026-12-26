@@ -121,7 +121,7 @@ export type DocKyc = {
   motivo: string;
   accion: AccionDoc | null;
   /** C-PEDIDO-A-LA-VISTA: pedido de nuevo y todavía sin mandar; hasta cuándo y si ya lo frena. */
-  pedido?: { venceEn: string; bloquea: boolean };
+  pedido?: { venceEn: string; bloquea: boolean; aprobable?: boolean };
   /** C-PLACA-CRUZADA: la placa leída en la foto de la placa o en el registro, ya cruzada. */
   placa?: {
     estado: 'igual' | 'dudosa' | 'distinta' | 'unica';
@@ -1246,7 +1246,8 @@ function TarjetaDoc({
     !(d.accion?.tipo === 'identidad' && d.estado === 'aprobado');
   // C-PEDIDO-LO-RESUELVE-EL-EQUIPO: lo pedido de nuevo se puede dar por bueno con la foto que ya
   // está, y su pausa se puede quitar con un motivo. Nunca queda un pedido sin salida para el equipo.
-  const puedeAprobarPedida = Boolean(d.pedido) && d.fotos.length > 0;
+  // Solo si lo de antes seguía aprobado (lo dice el servidor): lo rechazado no se da por bueno aquí.
+  const puedeAprobarPedida = Boolean(d.pedido?.aprobable);
   const puedeQuitarPausa = Boolean(d.pedido?.bloquea);
   async function hacer(fn: () => Promise<void>) {
     setError('');

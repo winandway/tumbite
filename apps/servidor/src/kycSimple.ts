@@ -149,7 +149,8 @@ export type DocKyc = {
    * C-PEDIDO-A-LA-VISTA: el equipo lo pidió de nuevo y el conductor todavía no lo manda. Hasta cuándo
    * tiene y si ya lo frena (con «bloquear» o al vencer el plazo).
    */
-  pedido?: { venceEn: string; bloquea: boolean };
+  /** `aprobable`: lo de antes seguía aprobado, así que el equipo puede darlo por bueno sin foto nueva. */
+  pedido?: { venceEn: string; bloquea: boolean; aprobable: boolean };
   /**
    * C-PLACA-CRUZADA: en la foto de la placa y en el registro, la matrícula que leyó la IA cruzada con
    * la del otro papel y con la escrita. null = todavía sin leer (el equipo puede pedir la lectura).
@@ -975,11 +976,13 @@ export function marcarPedidos(
   for (const p of pedidos)
     for (const d of docs) {
       if (d.clave !== p.clave || d.opcional) continue;
+      // C-PEDIDO-LO-RESUELVE-EL-EQUIPO: solo se puede «Aprobar esta foto» si lo de antes seguía aprobado.
+      const aprobable = d.estado === 'aprobado';
       d.estado = 'pedido';
       d.quien = 'conductor';
       d.motivo = p.motivo;
       d.frena = p.bloquea;
-      d.pedido = { venceEn: p.venceEn, bloquea: p.bloquea };
+      d.pedido = { venceEn: p.venceEn, bloquea: p.bloquea, aprobable };
     }
 }
 

@@ -9,11 +9,13 @@ import { z } from 'zod';
 import { accesoDe, alcanceObjetoSql } from '../accesoInterno';
 import { type ClaveDoc, fichaKyc, lucesDeVarios } from '../kycSimple';
 import { notificar } from '../notificaciones';
+import { PREFIJO_CUENTA_GERENCIA } from '../cuentaSistemaGerente';
 import { llegaSoloARevision } from './verificacionConductor';
 import {
   abrirPedido,
   diasReemplazo,
   aprobarLoPedido,
+  pedidoAbiertoDe,
   guardarDiasReemplazo,
   pideSinMirar,
   quitarPausaDelPedido,
@@ -281,8 +283,30 @@ activacion.post('/admin/conductores/:id/kyc/pedido/aprobar', async (c) => {
   const db = base(c);
   const id = c.req.param('id');
   await esConductor(db, id);
+  await exigirPedidoQuePuedeTocar(db, id, d.clave, admin.id);
+  // Solo se da por bueno lo que seguía aprobado: si la foto estaba rechazada o en revisión, no hay
+  // nada que «aprobar» aquí (se decide en su tarjeta, o se quita la pausa).
+  const doc = (await fichaKyc(db, id, c.env)).documentos.find((x) => x.clave === d.clave);
+  if (!doc?.pedido?.aprobable)
+    throw new ErrorDatos(
+      'Ese documento no estaba aprobado: no se puede dar por bueno sin una foto nueva.',
+      undefined,
+      409,
+    );
   if (!(await aprobarLoPedido(db, id, d.clave, admin.id)))
     throw new ErrorDatos('Ese documento ya no está pedido de nuevo.', undefined, 409);
+  // La foto del asistente que se había marcado «repetir» vuelve a valer (si no llegó otra en su lugar).
+  const pasos = PASOS_DE_PEDIDO[d.clave] ?? [];
+  if (pasos.length)
+    await db
+      .prepare(
+        `UPDATE verificacion_fotos SET estado = 'vigente', motivo = NULL WHERE conductor_id = ?
+          AND estado = 'repetir' AND paso IN (${pasos.map(() => '?').join(',')})
+          AND NOT EXISTS (SELECT 1 FROM verificacion_fotos g WHERE g.conductor_id = verificacion_fotos.conductor_id
+                           AND g.paso = verificacion_fotos.paso AND g.estado = 'vigente')`,
+      )
+      .bind(id, ...pasos)
+      .run();
   await anotarPedido(db, admin.id, id, 'kyc.pedido_aprobado', { clave: d.clave });
   await notificar(c.env, db, { id, app: 'repartidor' }, (i) =>
     i === 'en'
@@ -309,6 +333,7 @@ activacion.post('/admin/conductores/:id/kyc/pedido/quitar-pausa', async (c) => {
   const db = base(c);
   const id = c.req.param('id');
   await esConductor(db, id);
+  await exigirPedidoQuePuedeTocar(db, id, d.clave, admin.id);
   if (!(await quitarPausaDelPedido(db, id, d.clave, admin.id)))
     throw new ErrorDatos('Ese documento no tiene una pausa puesta.', undefined, 409);
   await anotarPedido(db, admin.id, id, 'kyc.pedido_sin_pausa', {
@@ -330,6 +355,35 @@ activacion.post('/admin/conductores/:id/kyc/pedido/quitar-pausa', async (c) => {
   ).catch((e: unknown) => console.error('pedido sin pausa: aviso', String(e)));
   return c.json({ ok: true });
 });
+
+/** La pausa inmediata que puso el equipo de Divoox no la toca la cuenta de un Gerente. */
+export const pausaReservadaAlEquipo = (
+  p: { creadoPor: string; bloquearYa: boolean },
+  actorId: string,
+): boolean =>
+  actorId.startsWith(PREFIJO_CUENTA_GERENCIA) &&
+  p.bloquearYa &&
+  !p.creadoPor.startsWith(PREFIJO_CUENTA_GERENCIA);
+
+/**
+ * El pedido tiene que estar abierto, y un Gerente (su cuenta de sistema, por el puente de su ciudad) no
+ * toca la pausa inmediata que puso el equipo de Divoox («bloquear hasta que lo mande», por algo grave).
+ */
+async function exigirPedidoQuePuedeTocar(
+  db: D1Database,
+  conductorId: string,
+  clave: string,
+  actorId: string,
+) {
+  const p = await pedidoAbiertoDe(db, conductorId, clave);
+  if (!p) throw new ErrorDatos('Ese documento ya no está pedido de nuevo.', undefined, 409);
+  if (pausaReservadaAlEquipo(p, actorId))
+    throw new ErrorDatos(
+      'Esa pausa la puso el equipo de Divoox. Escríbele a soporte para que la revise.',
+      undefined,
+      403,
+    );
+}
 
 function anotarPedido(
   db: D1Database,

@@ -185,7 +185,7 @@ describe('C-KYC-SIN-BOTON: lo que le toca al equipo siempre trae Aprobar y Pedir
           motivo: 'No se ve bien',
           frena: bloquea,
           accion: { tipo: 'vehiculo_doc', vehiculoId: 'v1', docId: 'd9' },
-          pedido: { venceEn: '2026-12-25 00:00:00', bloquea },
+          pedido: { venceEn: '2026-12-25 00:00:00', bloquea, aprobable: true },
         }),
       ],
     });

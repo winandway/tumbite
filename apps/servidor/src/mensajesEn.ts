@@ -3604,6 +3604,14 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Ese documento no existe.', 'That document does not exist.'],
   ['Ese documento ya no está pedido de nuevo.', 'That document is no longer requested again.'],
   ['Ese documento no tiene una pausa puesta.', 'That document has no pause on it.'],
+  [
+    'Ese documento no estaba aprobado: no se puede dar por bueno sin una foto nueva.',
+    'That document was not approved: it cannot be accepted without a new photo.',
+  ],
+  [
+    'Esa pausa la puso el equipo de Divoox. Escríbele a soporte para que la revise.',
+    'That pause was set by the Divoox team. Write to support to have it reviewed.',
+  ],
   ['No encontramos el archivo.', 'We could not find that file.'],
   [
     'La placa solo se lee en la foto de la placa o en el registro.',
