@@ -1106,6 +1106,18 @@ async function crearSalida(env: Env, db: D1Database, f: FilaRutina, s: Salida) {
   const origen = { lat: f.origen_lat, lng: f.origen_lng, direccion: f.origen_direccion };
   const destino = { lat: f.destino_lat, lng: f.destino_lng, direccion: f.destino_direccion };
   try {
+    // C-METODOS-PAGO-POR-ZONA: si la ciudad apagó la forma de pago de este viaje fijo, la salida no
+    // nace con ella: queda fallida con el motivo y se avisa al cliente para que la cambie.
+    if (
+      !(await metodosPagoDeZona(db, { id: f.zona_id, pais: f.pais })).includes(
+        f.metodo_pago as never,
+      )
+    )
+      throw new ErrorDatos(
+        'La forma de pago de este viaje fijo ya no está disponible en tu ciudad. Elige otra.',
+        'metodoPago',
+        422,
+      );
     const cot = await cotizarParaCliente(env, db, f.cliente_id, {
       servicio: f.servicio_id as 'moto' | 'carro' | 'envios',
       categoria: f.categoria as 'estandar',

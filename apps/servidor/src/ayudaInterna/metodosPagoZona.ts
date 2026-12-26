@@ -23,7 +23,7 @@ export const metodosPagoZonaAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       'Dónde está: Sistema y configuración, «Zonas». En la ficha de cada zona, «Formas de pago de los viajes». Sale un interruptor por cada forma de pago del país de esa ciudad.',
       'Qué cambia al apagar una: en esa ciudad, el pasajero ya no la ve al elegir cómo paga y el servidor no acepta un viaje pedido con ella, tampoco un viaje fijo. Las demás ciudades del país siguen igual.',
       'Qué no hace: no agrega una forma de pago que el país no tiene, y no deja la ciudad sin ninguna. Si intentas apagar la última, la pantalla te lo dice y no cambia nada.',
-      'Vale para Moto, Carro y los demás viajes de pasajeros de esa ciudad. No cambia cómo se paga la comida ni los envíos.',
+      'Vale para todo lo que se pide como viaje en esa ciudad: Moto, Carro, los envíos de persona a persona y la carga. No cambia cómo se paga la comida. Una reserva que el pasajero ya había hecho antes del cambio se respeta con la forma de pago que eligió; un viaje fijo no: su próxima salida no nace y la app le pide elegir otra.',
       'Cada cambio queda anotado con quién lo hizo y cuándo, en la bitácora del equipo.',
     ],
     capturas: [
@@ -57,7 +57,7 @@ export const metodosPagoZonaAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       'Where it is: System and settings, “Zones”. On each zone card, “Ride payment methods”. There is one switch for each payment method of that city’s country.',
       'What changes when you turn one off: in that city, riders no longer see it when choosing how to pay, and the server does not accept a ride requested with it, including scheduled recurring rides. Other cities in the country stay the same.',
       'What it does not do: it does not add a payment method the country does not have, and it does not leave the city with none. If you try to turn off the last one, the screen tells you and nothing changes.',
-      'It applies to Moto, Car and the other passenger rides in that city. It does not change how food or deliveries are paid.',
+      'It applies to everything requested as a ride in that city: Moto, Car, person-to-person deliveries and cargo. It does not change how food is paid. A booking the rider had already made before the change keeps the payment method they chose; a recurring ride does not: its next departure is not created and the app asks them to choose another.',
       'Every change is recorded with who made it and when, in the team log.',
     ],
     capturas: [

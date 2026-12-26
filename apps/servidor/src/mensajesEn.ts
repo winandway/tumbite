@@ -1847,6 +1847,18 @@ export const MENSAJES_EN = new Map<string, string>([
   ],
   ['Esa zona no existe.', 'That zone doesn’t exist.'],
   [
+    'La forma de pago de este viaje fijo ya no está disponible en tu ciudad. Elige otra.',
+    'This regular ride’s payment method is no longer available in your city. Choose another.',
+  ],
+  [
+    'Tu Saldo Divoox no alcanza para todo el viaje. Elige cómo pagas el resto.',
+    'Your Divoox Balance doesn’t cover the whole ride. Choose how you pay the rest.',
+  ],
+  [
+    'En tu ciudad no se puede dividir el pago. Paga todo por Pago Móvil.',
+    'Splitting the payment isn’t available in your city. Pay it all by Pago Móvil.',
+  ],
+  [
     'Esa forma de pago no existe en el país de esta ciudad.',
     'That payment method doesn’t exist in this city’s country.',
   ],

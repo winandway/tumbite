@@ -1504,7 +1504,10 @@ viajesPasajero.post('/viajes', async (c) => {
     // M2: si el regalo ya cubre todo, no hay resto: «saldo» no es «no alcanza» (el regalo se queda).
     if (cuenta.resto > 0 && d.metodoPago === 'saldo')
       await falla(
-        'Tu Saldo Divoox no alcanza para todo el viaje. Elige cómo pagas el resto: Pago Móvil o Efectivo.',
+        // C-METODOS-PAGO-POR-ZONA: no se nombra una forma de pago que la ciudad tiene apagada.
+        metodosAqui.includes('pago_movil') && metodosAqui.includes('efectivo')
+          ? 'Tu Saldo Divoox no alcanza para todo el viaje. Elige cómo pagas el resto: Pago Móvil o Efectivo.'
+          : 'Tu Saldo Divoox no alcanza para todo el viaje. Elige cómo pagas el resto.',
       );
     if (cuenta.saldoUsado > 0) {
       const apartado = await apartarSaldoViaje(db, {
@@ -1535,13 +1538,16 @@ viajesPasajero.post('/viajes', async (c) => {
     const resto = pagaEnMano(Number(cot.total), regalo, saldoUsado);
     const rango = rangoParteDividida(resto);
     const mensaje =
-      d.metodoPago !== 'pago_movil'
-        ? 'Para dividir el pago, elige Pago Móvil y escribe cuánto mandas por Pago Móvil; el resto va en efectivo.'
-        : !rango
-          ? 'Lo que queda por pagar es muy poco para dividirlo. Elige Pago Móvil o Efectivo.'
-          : d.pagoMovilParte < rango.min || d.pagoMovilParte > rango.max
-            ? `Por Pago Móvil puedes mandar entre ${(rango.min / 100).toFixed(2)} y ${(rango.max / 100).toFixed(2)} ${cot.moneda}; el resto va en efectivo.`
-            : null;
+      // C-METODOS-PAGO-POR-ZONA: dividir deja una parte en efectivo; sin efectivo en la ciudad, no hay.
+      !metodosAqui.includes('efectivo')
+        ? 'En tu ciudad no se puede dividir el pago. Paga todo por Pago Móvil.'
+        : d.metodoPago !== 'pago_movil'
+          ? 'Para dividir el pago, elige Pago Móvil y escribe cuánto mandas por Pago Móvil; el resto va en efectivo.'
+          : !rango
+            ? 'Lo que queda por pagar es muy poco para dividirlo. Elige Pago Móvil o Efectivo.'
+            : d.pagoMovilParte < rango.min || d.pagoMovilParte > rango.max
+              ? `Por Pago Móvil puedes mandar entre ${(rango.min / 100).toFixed(2)} y ${(rango.max / 100).toFixed(2)} ${cot.moneda}; el resto va en efectivo.`
+              : null;
     if (mensaje) {
       await deshacerSaldo('pago_dividido_invalido');
       if (regalo) await liberarRegalo(db, op, 'pago_dividido_invalido');

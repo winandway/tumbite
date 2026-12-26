@@ -84,6 +84,10 @@ describe('C-METODOS-PAGO-POR-ZONA', () => {
       cliente.token,
     );
     expect(conTarjeta.estado).toBe(422);
+    expect(conTarjeta.datos).toMatchObject({
+      error: 'Ese método de pago no está disponible en tu ciudad.',
+      campo: 'metodoPago',
+    });
     const enEfectivo = await m.llamar(
       'POST',
       '/datos/viajes',
@@ -97,6 +101,13 @@ describe('C-METODOS-PAGO-POR-ZONA', () => {
     const { m, cotizar, poner } = await escenario();
     expect((await poner('tarjeta', false)).estado).toBe(200);
     expect((await poner('efectivo', false)).estado).toBe(409);
+    // Sin carrera: aunque la comprobación previa no lo viera, la sentencia misma se niega.
+    const directo = await m.DB.prepare(
+      'SELECT COUNT(*) AS n FROM metodos_pago_zona WHERE zona_id = ? AND activo = 0',
+    )
+      .bind(ZONA)
+      .first<{ n: number }>();
+    expect(directo?.n).toBe(1);
     expect((await poner('pago_movil', true)).estado).toBe(422);
     expect((await poner('no_existe', true)).estado).toBe(422);
     expect((await poner('tarjeta', false, 'NO-EXISTE')).estado).toBe(404);

@@ -81,26 +81,38 @@ metodosPagoZona.put('/admin/zonas/:id/metodos-pago', async (c) => {
       'metodo',
       409,
     );
-  await db.batch([
-    db
-      .prepare(
-        `INSERT INTO metodos_pago_zona (zona_id, metodo, activo, actualizado_por)
-         VALUES (?, ?, ?, ?)
-         ON CONFLICT (zona_id, metodo) DO UPDATE SET activo = excluded.activo,
-           actualizado_en = datetime('now'), actualizado_por = excluded.actualizado_por`,
-      )
-      .bind(zona.id, d.metodo, d.activo ? 1 : 0, yo.id),
-    db
-      .prepare(
-        `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json)
-         VALUES (?, 'zona.metodo_pago', ?, ?, ?)`,
-      )
-      .bind(
-        yo.id,
-        zona.id,
-        JSON.stringify({ metodo: d.metodo, activo: antes.includes(d.metodo) }),
-        JSON.stringify({ metodo: d.metodo, activo: d.activo }),
-      ),
-  ]);
+  const escribir = `INSERT INTO metodos_pago_zona (zona_id, metodo, activo, actualizado_por)
+     SELECT ?1, ?2, ?3, ?4 WHERE __PUERTA__
+     ON CONFLICT (zona_id, metodo) DO UPDATE SET activo = excluded.activo,
+       actualizado_en = datetime('now'), actualizado_por = excluded.actualizado_por`;
+  // «Al menos una encendida» va DENTRO de la misma sentencia: dos apagados a la vez no pueden dejar la
+  // ciudad sin ninguna (el segundo no escribe y recibe el mismo 409).
+  const otros = delPais.filter((m) => m !== d.metodo);
+  const puerta = d.activo
+    ? '1 = 1'
+    : `(SELECT COUNT(*) FROM metodos_pago_zona WHERE zona_id = ?1 AND activo = 0
+          AND metodo IN (${otros.map((_, i) => `?${i + 5}`).join(', ') || 'NULL'})) < ${otros.length}`;
+  const hecho = await db
+    .prepare(escribir.replace('__PUERTA__', puerta))
+    .bind(zona.id, d.metodo, d.activo ? 1 : 0, yo.id, ...(d.activo ? [] : otros))
+    .run();
+  if (!hecho.meta.changes)
+    throw new ErrorDatos(
+      'La ciudad tiene que quedar con al menos una forma de pago encendida.',
+      'metodo',
+      409,
+    );
+  await db
+    .prepare(
+      `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json)
+       VALUES (?, 'zona.metodo_pago', ?, ?, ?)`,
+    )
+    .bind(
+      yo.id,
+      zona.id,
+      JSON.stringify({ metodo: d.metodo, activo: antes.includes(d.metodo) }),
+      JSON.stringify({ metodo: d.metodo, activo: d.activo }),
+    )
+    .run();
   return c.json(await vistaAdmin(db, zona));
 });
