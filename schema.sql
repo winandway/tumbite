@@ -9112,6 +9112,8 @@ CREATE TABLE IF NOT EXISTS recibos_envios (
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (operacion_id, canal)
 );
+-- Paso 2 (WhatsApp): el tope diario cuenta los envíos del día sin recorrer la tabla entera.
+CREATE INDEX IF NOT EXISTS recibos_envios_dia ON recibos_envios(canal, creado_en);
 
 -- C-CASOS-SOPORTE (25 dic 2026, Richard: «ya no aguanto más estar perdiendo el hilo de un tema») — todos
 -- los países. Casos de soporte que piden las gerencias (Gerente de Zona, Gerente de Operaciones y

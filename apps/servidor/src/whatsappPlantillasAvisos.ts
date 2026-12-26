@@ -45,6 +45,8 @@ export type PlantillaAviso = {
   ejemplos: readonly string[];
   /** Lleva una foto arriba (la del paquete o la comida al recogerlos). */
   imagen?: boolean;
+  /** C-RECIBO-VIAJE: lleva un PDF arriba (el recibo del viaje). */
+  documento?: boolean;
   /**
    * C-CODIGO-LLEGA: un botón de enlace. `url` termina en `{{1}}` (el final del enlace se pone al
    * mandarla); `ejemplo` es un enlace completo de muestra para la revisión de Meta.
@@ -65,9 +67,10 @@ const par = (
   es: Idiomas,
   en: Idiomas,
   imagen = false,
+  documento = false,
 ): Par => ({
-  es: { nombre, categoria: 'UTILITY', servicio, imagen, ...es },
-  en: { nombre, categoria: 'UTILITY', servicio, imagen, ...en },
+  es: { nombre, categoria: 'UTILITY', servicio, imagen, documento, ...es },
+  en: { nombre, categoria: 'UTILITY', servicio, imagen, documento, ...en },
 });
 
 /** El nombre de cada aviso (la llave en el código). */
@@ -137,6 +140,8 @@ export const AVISO = {
   // ciudad (permiso panico.zona y su propio consentimiento). Nada sensible: nombre de pila, quién es,
   // la hora y el botón al caso en su panel.
   panicoZona: 'divoox_panico_zona',
+  // C-RECIBO-VIAJE, paso 2 (26 dic 2026): el recibo de un viaje, con su PDF, a quien lo pidió por WhatsApp.
+  reciboViaje: 'divoox_recibo_viaje',
 } as const;
 export type NombreAviso = (typeof AVISO)[keyof typeof AVISO];
 
@@ -267,6 +272,35 @@ const PARES: readonly Par[] = [
         'Hi {{1}} 👋 We couldn’t find drivers near your pickup point in {{2}}, so you weren’t charged for this trip. You can request it again in a few minutes in the Divoox app.',
       ejemplos: ['Maria', 'Downtown'],
     },
+  ),
+  // C-RECIBO-VIAJE: {{1}} nombre de pila, {{2}} fecha del viaje, {{3}} total. El PDF va arriba y el
+  // botón abre el recibo (el final del enlace es su código secreto). Sale por su propio camino
+  // (recibo/reciboWhatsapp.ts), solo si el pasajero lo pidió.
+  par(
+    AVISO.reciboViaje,
+    'viaje',
+    {
+      cuerpo:
+        'Hola {{1}}, este es el recibo de tu viaje del {{2}} en Divoox. Total: {{3}}. Abre el PDF para ver el detalle.',
+      ejemplos: ['María', '26/12/2026, 14:05', '4,00 USD'],
+      boton: {
+        texto: 'Ver mi recibo',
+        url: 'https://divoox.com/es/receipt/{{1}}',
+        ejemplo: 'https://divoox.com/es/receipt/reciboEjemplo0000000000000000000000000000001',
+      },
+    },
+    {
+      cuerpo:
+        'Hi {{1}}, here is the receipt for your Divoox ride on {{2}}. Total: {{3}}. Open the PDF to see the details.',
+      ejemplos: ['Maria', '12/26/2026, 2:05 PM', '$14.50'],
+      boton: {
+        texto: 'View my receipt',
+        url: 'https://divoox.com/receipt/{{1}}',
+        ejemplo: 'https://divoox.com/receipt/reciboEjemplo0000000000000000000000000000001',
+      },
+    },
+    false,
+    true,
   ),
   // ───────── Envíos de persona a persona
   par(
@@ -870,16 +904,22 @@ export function textoAviso(p: PlantillaAviso, valores: readonly string[]) {
   return p.cuerpo.replace(/\{\{(\d+)\}\}/g, (_, n: string) => valores[Number(n) - 1] ?? '');
 }
 
-/** Lo que se manda a Meta para CREARLA. `muestraImagen`: el identificador de la foto de muestra. */
-export function creacionAvisoEnMeta(p: PlantillaAviso, muestraImagen?: string) {
+/** Lo que se manda a Meta para CREARLA. `muestra`: el identificador de la foto o del PDF de muestra. */
+export function creacionAvisoEnMeta(p: PlantillaAviso, muestra?: string) {
   return {
     name: p.nombre,
     language: p.idioma,
     category: p.categoria,
     parameter_format: 'positional',
     components: [
-      ...(p.imagen
-        ? [{ type: 'HEADER', format: 'IMAGE', example: { header_handle: [muestraImagen ?? ''] } }]
+      ...(p.imagen || p.documento
+        ? [
+            {
+              type: 'HEADER',
+              format: p.documento ? 'DOCUMENT' : 'IMAGE',
+              example: { header_handle: [muestra ?? ''] },
+            },
+          ]
         : []),
       { type: 'BODY', text: p.cuerpo, example: { body_text: [[...p.ejemplos]] } },
       ...(p.boton
@@ -904,6 +944,8 @@ export function envioAvisoEnMeta(
   imagen?: string | null,
   /** C-CODIGO-LLEGA: el final del enlace del botón (lo que va en su `{{1}}`). */
   finalEnlace?: string,
+  /** C-RECIBO-VIAJE: el PDF de arriba (enlace público que baja Meta y el nombre del archivo). */
+  pdf?: { enlace: string; nombre: string },
 ) {
   return {
     messaging_product: 'whatsapp',
@@ -916,6 +958,16 @@ export function envioAvisoEnMeta(
       components: [
         ...(p.imagen && imagen
           ? [{ type: 'header', parameters: [{ type: 'image', image: { link: imagen } }] }]
+          : []),
+        ...(p.documento && pdf
+          ? [
+              {
+                type: 'header',
+                parameters: [
+                  { type: 'document', document: { link: pdf.enlace, filename: pdf.nombre } },
+                ],
+              },
+            ]
           : []),
         { type: 'body', parameters: valores.map((text) => ({ type: 'text', text })) },
         ...(p.boton && finalEnlace

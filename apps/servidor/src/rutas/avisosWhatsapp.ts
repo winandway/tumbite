@@ -14,7 +14,15 @@ import {
 import { type Variables, base, exigir } from '../sesion';
 import { limiteIntentos } from '../seguridad';
 import { ErrorDatos, leerCuerpo } from '../validar';
-import { PLANTILLAS_AVISOS } from '../whatsappPlantillasAvisos';
+import {
+  TOPE_RECIBO_WHATSAPP_SUGERIDO,
+  esquemaAjustesReciboWhatsapp,
+  guardarAjustesReciboWhatsapp,
+  leerAjustesReciboWhatsapp,
+  paisAdmiteReciboWhatsapp,
+  recibosWhatsappHoy,
+} from '../recibo/reciboWhatsapp';
+import { AVISO, PLANTILLAS_AVISOS } from '../whatsappPlantillasAvisos';
 
 /**
  * C-WHATSAPP-PEDIDOS (30 nov 2026): la foto de un aviso (la baja Meta al mandarlo) y, para el equipo,
@@ -85,6 +93,68 @@ avisosWhatsappRutas.put('/admin/camila/whatsapp-avisos', async (c) => {
       yo.id,
       'whatsapp_avisos_ajustes',
       'config:whatsapp_avisos',
+      JSON.stringify(antes),
+      JSON.stringify(d),
+    )
+    .run();
+  return c.json({ ajustes: d });
+});
+
+// ───────── C-RECIBO-VIAJE, paso 2: el recibo de viaje por WhatsApp, con interruptor y tope por país
+
+avisosWhatsappRutas.get('/admin/camila/whatsapp-recibo', async (c) => {
+  exigir(c, 'admin');
+  const db = base(c);
+  const { leerPlantillasEstado } = await import('../whatsappFalta');
+  const [ajustes, estados, zonas] = await Promise.all([
+    leerAjustesReciboWhatsapp(db),
+    leerPlantillasEstado(db),
+    db
+      .prepare('SELECT DISTINCT pais FROM zonas WHERE activa = 1 ORDER BY pais')
+      .all<{ pais: string }>(),
+  ]);
+  const guardados = new Map(Object.entries(ajustes.paises));
+  const paises = [...new Set([...zonas.results.map((z) => z.pais), ...guardados.keys()])].sort();
+  return c.json({
+    paises: await Promise.all(
+      paises.map(async (pais) => ({
+        pais,
+        admite: paisAdmiteReciboWhatsapp(pais),
+        encendido: guardados.get(pais)?.encendido ?? false,
+        topeDiario: guardados.get(pais)?.topeDiario ?? TOPE_RECIBO_WHATSAPP_SUGERIDO,
+        hoy: await recibosWhatsappHoy(c.env, db, pais),
+      })),
+    ),
+    plantillas: PLANTILLAS_AVISOS.filter((p) => p.nombre === AVISO.reciboViaje).map((p) => ({
+      nombre: p.nombre,
+      idioma: p.idioma,
+      cuerpo: p.cuerpo,
+      estado: new Map(Object.entries(estados)).get(`${p.nombre}:${p.idioma}`) ?? null,
+    })),
+  });
+});
+
+avisosWhatsappRutas.put('/admin/camila/whatsapp-recibo', async (c) => {
+  const yo = exigir(c, 'admin');
+  exigirAlcanceTotal(c);
+  const db = base(c);
+  const d = await leerCuerpo(c, esquemaAjustesReciboWhatsapp);
+  if (Object.entries(d.paises).some(([p, a]) => a.encendido && !paisAdmiteReciboWhatsapp(p)))
+    throw new ErrorDatos(
+      'En ese país el recibo ya sale siempre por correo: por WhatsApp se queda apagado.',
+      undefined,
+      409,
+    );
+  const antes = await leerAjustesReciboWhatsapp(db);
+  await guardarAjustesReciboWhatsapp(db, d);
+  await db
+    .prepare(
+      'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+    )
+    .bind(
+      yo.id,
+      'recibo_whatsapp_ajustes',
+      'config:recibo_whatsapp',
       JSON.stringify(antes),
       JSON.stringify(d),
     )

@@ -31,6 +31,7 @@ export const whatsappFalta: Record<IdiomaAyuda, GuiaAyuda> = {
       'Las respuestas llegan a la bandeja de Camila: lo que la persona escribe por WhatsApp entra a su conversación (canal «WhatsApp»), unida a su cuenta por su celular. Camila le contesta por el mismo WhatsApp, haya dado o no su permiso de IA en la app; si pide una persona o Camila no puede resolverlo, abre su caso para el equipo. Una foto, un audio o un documento se anota («mandó una foto»), no se descarga. Un número que no es de ninguna cuenta deja su caso sin cuenta y nunca recibe datos de nadie.',
       'Responder desde el panel: abre su conversación en Camila y responde como siempre; sale por WhatsApp. Meta solo deja responder dentro de las 24 horas desde su último mensaje: fuera de esa ventana tu respuesta queda en el hilo, el panel te lo dice, y le escribes por otro canal con «Enviar mensaje».',
       'La baja: si responde «BAJA», «STOP» o «no más», deja de recibir los avisos de registro (la misma baja del enlace del correo) y se le confirma por WhatsApp.',
+      'El recibo de viaje por WhatsApp es otra cosa, para pasajeros, y tiene su propio interruptor: en Configuración, «Recibo de viaje por WhatsApp». Nace apagado. Al encender un país se le pone su tope de mensajes al día; al llegar, la app ofrece solo el correo hasta el día siguiente. Lo recibe solo quien lo pide y en su celular confirmado, con la plantilla divoox_recibo_viaje aprobada por Meta. En Estados Unidos no se enciende: allá el recibo sale siempre por correo, por ley.',
       'Para que todo esto llegue, el aviso (webhook) de la app de Meta tiene que estar suscrito a los mensajes y al estado de las plantillas. Lo hace el equipo técnico una sola vez con el guion suscribir-webhook; mientras no esté suscrito, ni las respuestas ni la aprobación de la plantilla llegan solas.',
     ],
     capturas: [
@@ -53,6 +54,7 @@ export const whatsappFalta: Record<IdiomaAyuda, GuiaAyuda> = {
       '¿Cómo les mando el WhatsApp a todos los trabados de una ciudad?',
       '¿Por qué no sale ningún WhatsApp?',
       '¿Cómo apago el WhatsApp en un país?',
+      '¿Cómo enciendo el recibo de viaje por WhatsApp?',
     ],
     pasos: [
       'Para uno: abre su ficha (en Verificaciones o en Repartidores), toca «Mandarle por WhatsApp lo que le falta», revisa el texto y toca «Mandar por WhatsApp».',
@@ -82,6 +84,7 @@ export const whatsappFalta: Record<IdiomaAyuda, GuiaAyuda> = {
       'Replies reach Camila’s inbox: what the person writes on WhatsApp goes into their conversation (channel “WhatsApp”), linked to their account by their phone number. Camila answers on the same WhatsApp, whether or not they gave their AI permission in the app; if they ask for a person or Camila can’t solve it, she opens their case for the team. A photo, an audio message or a document is noted (“sent a photo”), never downloaded. A number that belongs to no account gets its case without an account and never receives anyone’s data.',
       'Replying from the panel: open their conversation in Camila and reply as usual; it goes out on WhatsApp. Meta only allows replies within 24 hours of their last message: outside that window your reply stays in the thread, the panel tells you, and you write to them on another channel with “Send message.”',
       'Opting out: if they reply “STOP,” “BAJA” or “no más,” they stop getting sign-up notices (the same opt-out as the email link) and get a confirmation on WhatsApp.',
+      'The ride receipt on WhatsApp is something else, for riders, and has its own switch: in Configuration, “Ride receipt on WhatsApp.” It starts off. When you turn a country on you set its daily message cap; once it is reached, the app only offers email until the next day. Only riders who ask for it get it, on their confirmed phone, with the divoox_recibo_viaje template approved by Meta. It cannot be turned on in the United States: there the receipt always goes out by email, by law.',
       'For all of this to arrive, the Meta app’s webhook has to be subscribed to messages and to template status. The technical team does it once with the suscribir-webhook script; until it is subscribed, neither replies nor the template approval arrive on their own.',
     ],
     capturas: [
@@ -104,6 +107,7 @@ export const whatsappFalta: Record<IdiomaAyuda, GuiaAyuda> = {
       'How do I send the WhatsApp message to everyone stuck in a city?',
       'Why is no WhatsApp message going out?',
       'How do I turn WhatsApp off in a country?',
+      'How do I turn on the ride receipt on WhatsApp?',
     ],
     pasos: [
       'For one driver: open their file (in Verifications or Drivers), tap “Send them what is missing on WhatsApp,” check the text and tap “Send on WhatsApp.”',
