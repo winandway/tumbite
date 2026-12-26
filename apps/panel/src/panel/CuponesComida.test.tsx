@@ -70,7 +70,10 @@ describe('C-CUPON-COMIDA en el panel', () => {
     const texto = decodeURIComponent(wa.getAttribute('href')!.split('text=')[1]!);
     expect(texto).toContain('Tu código: CABCD2345');
     expect(texto).toContain('Comercio de ejemplo');
-    expect(texto).toContain('Solo le pagas la carrera al conductor');
+    // C-CUPON-COMIDA-GERENTE: el mismo tique que saca el Gerente (comida gratis, carrera al conductor).
+    expect(texto).toContain('La comida es gratis');
+    expect(texto).toContain('le pagas la carrera al conductor');
+    expect(texto).not.toMatch(/repartidor/i);
     expect(filas[0]!.querySelector('a[href^="mailto:"]')).not.toBeNull();
     expect(filas[1]!.querySelector('a')).toBeNull();
     expect(filas[1]!.textContent).toContain('Usado');

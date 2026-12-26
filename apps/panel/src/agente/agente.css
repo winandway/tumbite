@@ -2508,3 +2508,115 @@ small.agente-op-perfil.completo {
   border-color: #1b7a3d;
   color: #1b7a3d;
 }
+
+/* C-CUPON-COMIDA-GERENTE: los lotes de cupones y sus tiques (para WhatsApp y para imprimir). */
+.cupones-total {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  font-weight: 700;
+  color: #101010;
+}
+.cupones-lotes > li {
+  display: block;
+}
+.cupones-lote-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cupones-lote-cabeza > div {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.cupones-lote-cabeza small {
+  color: #666b73;
+}
+.tiques-cupon {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+.tique-cupon {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  background: #fff;
+  border: 1px dashed #2a2a2a;
+  border-radius: 12px;
+  color: #101010;
+  font-size: 0.9rem;
+  break-inside: avoid;
+}
+.tique-cupon-titulo {
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #666b73;
+}
+.tique-cupon-combo {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.tique-cupon-codigo {
+  display: grid;
+  margin: 6px 0;
+  padding: 8px 10px;
+  border: 1px solid #2a2a2a;
+  border-radius: 8px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+.tique-cupon-codigo small {
+  font-size: 0.7rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: #666b73;
+}
+.tique-cupon-gratis {
+  font-weight: 700;
+  color: #0b7a3e;
+}
+.tique-cupon-carrera {
+  font-weight: 700;
+}
+.tique-cupon-acciones {
+  margin-top: 8px;
+}
+.tique-cupon-usado,
+.tique-cupon-anulado {
+  opacity: 0.55;
+}
+.tique-cupon-estado {
+  font-weight: 700;
+}
+@media print {
+  /* Al imprimir sale solo el lote abierto: sus tiques libres, sin botones ni el resto del panel. */
+  body:has(.cupones-lote-abierto) * {
+    visibility: hidden;
+  }
+  body:has(.cupones-lote-abierto) .cupones-lote-abierto .tiques-cupon,
+  body:has(.cupones-lote-abierto) .cupones-lote-abierto .tiques-cupon * {
+    visibility: visible;
+  }
+  .cupones-lote-abierto .tiques-cupon {
+    position: absolute;
+    inset: 0 0 auto 0;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .tique-cupon-acciones,
+  .tique-cupon-usado,
+  .tique-cupon-anulado,
+  .cupones-no-imprimir {
+    display: none !important;
+  }
+}

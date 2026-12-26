@@ -191,6 +191,13 @@ cuponesComida.get('/agent/food-coupons', limiteIntentos(60, 60_000), async (c) =
   const { a, db, alcance } = await gerenteConCupones(c);
   return c.json({
     topes: { ...TOPES_CUPON_GERENTE, valorMaximo: TOPES_CUPON_COMIDA.valorMaximo },
+    // El primer y el último día que puede elegir como vencimiento (los decide el servidor).
+    fechas: {
+      hoy: new Date().toISOString().slice(0, 10),
+      maximo: new Date(Date.now() + TOPES_CUPON_GERENTE.diasMaximo * 86_400_000)
+        .toISOString()
+        .slice(0, 10),
+    },
     uso: await usoCuponesGerente(db, a.id),
     comercios: await comerciosParaCupon(db, a, alcance),
     cupones: await listarCuponesComida(db, 400, a.id),

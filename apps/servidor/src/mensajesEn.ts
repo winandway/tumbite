@@ -24,6 +24,10 @@ import {
   MENSAJES_EN_VIAJE_DIRECTO,
 } from './mensajesEnViajeDirecto';
 import { MENSAJES_EN_VIAJE_SIN_PIN } from './mensajesEnViajeSinPin';
+import {
+  MENSAJES_EN_CUPON_GERENTE,
+  MENSAJES_EN_PATRONES_CUPON_GERENTE,
+} from './mensajesEnCuponGerente';
 import { TEXTOS_TIPO_COMERCIO_CERRADO } from '@tumbite/compartido';
 
 /**
@@ -683,6 +687,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ...MENSAJES_EN_PREGUNTA_CORTA,
   ...MENSAJES_EN_VIAJE_DIRECTO,
   ...MENSAJES_EN_VIAJE_SIN_PIN,
+  ...MENSAJES_EN_CUPON_GERENTE,
   // C-CAMBIAR-DESTINO (2 dic 2026): cambiar el destino con el viaje en curso.
   [
     'Este viaje ya no admite cambiar el destino.',
@@ -3704,6 +3709,7 @@ export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = 
   ],
   ...MENSAJES_EN_PATRONES_COPIA_BASE,
   ...MENSAJES_EN_PATRONES_VIAJE_DIRECTO,
+  ...MENSAJES_EN_PATRONES_CUPON_GERENTE,
   // C-CUPON-COMIDA (25 dic 2026)
   [/^Este cupón es para pedir en (.+)\.$/, (m) => `This coupon is for ordering from ${m[1]}.`],
   [
