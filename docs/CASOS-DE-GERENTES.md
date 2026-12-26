@@ -18,6 +18,14 @@ Lo que pide un Gerente se resuelve de raíz con su herramienta en el panel. Cada
 - **Qué se hizo:** el formulario queda a la vista con el nombre del elegido, su fila queda marcada y hay buscador por nombre. Candado C-CARGA-A-LA-VISTA. El recibo, «Abono», «Fiado» y buscar por celular o placa van en el caso de arriba (26 dic). El diseño completo está en `docs/disenos/recibo-abono-fiado-c6/` y el estudio en `docs/investigaciones-rea/2026-12-25-recibo-abono-fiado-saldo-conductores.md`.
 - **Para quién queda encendido:** para todo el equipo del panel de operaciones, al entrar a main.
 
+## 25 dic 2026 · Comercios aprobados que no suben su carta · todas las gerencias
+
+- **Qué pidió:** Richard, por las gerencias: los restaurantes se registran, se les aprueba la cuenta y se quedan ahí, sin un solo plato. El Gerente no tenía cómo saber cuáles eran para ir a ayudarlos.
+- **Quién:** Richard, 25 dic 2026, al preparar la prueba de comida con cupones.
+- **¿Le puede pasar a otro Gerente?** Sí, a toda ciudad con comercios.
+- **Qué se hizo:** la pestaña «Comercios» en el panel del Gerente (C-COMERCIOS-DEL-GERENTE): los comercios de sus ciudades y en qué va cada uno, con los aprobados sin carta arriba, los días que llevan así y los recordatorios enviados.
+- **Para quién queda encendido:** nace cerrada, como todo permiso. Se enciende por Gerente o por ciudad desde «Permisos de gerentes» con «Ver los comercios de su ciudad».
+
 ## 25 dic 2026 · Retiro con la cédula mal escrita · Valencia, Venezuela
 
 - **Qué pidió:** un conductor pidió su retiro por pago móvil con una cifra de más en la cédula. La gerencia no podía corregirlo ni devolverlo.

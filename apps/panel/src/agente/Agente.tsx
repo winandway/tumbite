@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Siren,
   Smartphone,
+  Store,
   UserPlus,
   Users,
   Wallet,
@@ -66,6 +67,7 @@ import {
 } from './Operaciones';
 import { Deudores } from './Deudores';
 import { RegistrosGerente, TEXTOS_REGISTROS } from './Registros';
+import { ComerciosGerente, TEXTOS_COMERCIOS } from './Comercios';
 import { SoporteGerente, TEXTOS_SOPORTE, useSoporte } from './Soporte';
 import { Recargas, TEXTOS_RECARGAS, useRecargasPendientes } from './Recargas';
 import { AvisosConductores } from '../panel/AvisosConductores';
@@ -708,6 +710,7 @@ function Dentro({
     | 'retiros'
     | 'operaciones'
     | 'registros'
+    | 'comercios'
     | 'soporte'
     | 'avisos'
     | 'perfil'
@@ -743,6 +746,8 @@ function Dentro({
   const retiros = useRetirosPorPagar();
   const tr = enIdioma(TEXTOS_RETIROS, idioma);
   const veRegistros = yo.permisos?.['registros.ver'] === true;
+  // C-COMERCIOS-DEL-GERENTE: «Comercios», solo con el permiso encendido.
+  const veComercios = yo.permisos?.['comercios.ver'] === true;
   // C-SOPORTE-GERENTE: «Soporte», solo con el permiso encendido; su número son las personas que esperan.
   const veSoporte = yo.permisos?.['soporte.ver'] === true;
   const soporte = useSoporte(veSoporte);
@@ -762,6 +767,10 @@ function Dentro({
   // C-PANICO-ALERTAS-ZONA: su interruptor de alertas y los pánicos abiertos (una lectura al entrar).
   const alertas = useAlertasPanico();
   const panicosAbiertos = alertas.estado?.panicos?.abiertos ?? 0;
+  // Con su tipo escrito: otra rama condicional dentro de la lista la vuelve demasiado compleja para tsc.
+  const pestanaComercios: readonly (readonly ['comercios', string, typeof Store])[] = veComercios
+    ? [['comercios', enIdioma(TEXTOS_COMERCIOS, idioma).pestana, Store]]
+    : [];
   const pestanas = [
     ['inicio', t.inicio, House],
     ...(vePanico
@@ -783,6 +792,7 @@ function Dentro({
     ...(veRegistros
       ? ([['registros', enIdioma(TEXTOS_REGISTROS, idioma).pestana, UserPlus]] as const)
       : []),
+    ...pestanaComercios,
     ...(veAvisos ? ([['avisos', idioma === 'en' ? 'Notices' : 'Avisos', Send]] as const) : []),
     ['retiros', tr.pestana, Banknote],
     ['caja', tc.caja, Calculator],
@@ -1052,6 +1062,8 @@ function Dentro({
         />
       ) : vista === 'registros' && veRegistros ? (
         <RegistrosGerente idioma={idioma} />
+      ) : vista === 'comercios' && veComercios ? (
+        <ComerciosGerente idioma={idioma} />
       ) : vista === 'avisos' && veAvisos ? (
         <AvisosConductores idioma={idioma} modo="gerente" />
       ) : vista === 'perfil' && op ? (

@@ -5,6 +5,8 @@
 2026-12-25 · revisor-calidad · revisé C-CARGA-A-LA-VISTA (caso C-6) · ok, APROBADO con observaciones; falta verify en la nube · 51563865ea9
 2026-12-25 · jefe-operaciones · contesté como dueño de superadmin-pantallas el cambio de «Saldo de conductores» (C-6): no puede esperar, con condiciones · ok · sin commit
 2026-12-25 · tesorero · contesté el papel de billetera (recibo y fiado, C-6): puede esperar a la 1.0 · ok · sin commit
+2026-12-26 · revisor de calidad · revisé fase-mapa-pasajero-26dic (VISTO BUENO, 9c024de947f) y fase-mapa-google-iphone-26dic (VISTO BUENO, d68dc807836), según el reporte de su sesión · ok · tren 13
+2026-12-25 · revisor de calidad · revisé C-COMERCIOS-DEL-GERENTE (pestaña Comercios del Gerente) · DEVUELTO por dos textos de pantalla; corregidos junto con el orden del corte, el testid repetido y la descripción del permiso de contacto · ok · 12 archivos
 2026-12-25 · revisor de calidad · revisé fase-minima-con-aviso-25dic · APROBADO (ok) · d0cf081f581
 2026-12-25 · revisor de calidad · revisé fase-pedido-aprobar-y-quitar-pausa-25dic, cuarta mirada: VISTO BUENO · ok · a6f8e75d18c
 2026-12-25 · revisor de calidad · revisé 2bf14771225 (C-DATOS-FUERA-DE-LA-CONSULTA) y firmé como dueño de web: APROBADO; 79 pruebas dirigidas, typecheck del cliente, eslint y módulos congelados en verde · ok · 67ffbeef825
