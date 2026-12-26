@@ -1,7 +1,7 @@
 import { correosEquipo } from './avisosEquipo';
-import { PAUSA_SIN_SENAL_MINUTOS } from '@tumbite/compartido';
+import { APP_WEB, PAUSA_SIN_SENAL_MINUTOS } from '@tumbite/compartido';
 import type { Env } from './env';
-import { enviarCorreo } from './correo';
+import { DOMINIO_PUBLICO, enviarCorreo } from './correo';
 import { AVISOS, notificar } from './notificaciones';
 
 /**
@@ -63,7 +63,7 @@ export async function pausarSinSenal(env: Env, db: D1Database) {
       .run();
     if (!marca.meta.changes) continue;
     pausados++;
-    await avisar(env, db, r, 'pausa');
+    await avisar(env, db, r, 'pausa', minutos);
   }
   // Vuelve la señal (o el dueño cerró, o la pausa se apagó): se borra la marca.
   const { results: marcados } = await db
@@ -93,20 +93,47 @@ export async function pausarSinSenal(env: Env, db: D1Database) {
   return { pausados, reanudados };
 }
 
-async function avisar(env: Env, db: D1Database, r: Fila, que: 'pausa' | 'vuelta') {
-  const aviso = que === 'pausa' ? AVISOS.tiendaSinSenal(r.idioma) : AVISOS.tiendaConSenal(r.idioma);
+/** Los dos finales posibles del asunto del correo al dueño (español e inglés). */
+const ASUNTOS_SIN_SENAL = ['% no está recibiendo pedidos', '% isn’t receiving orders'] as const;
+
+/**
+ * C-TIENDA-SIN-SENAL-CLARO: ¿ya le llegó hoy al dueño el correo de «sin señal»? Se mira en el
+ * historial de comunicaciones (solo lee); un correo omitido por cupo o que falló no cuenta: no llegó. El aviso al celular sale siempre; el correo, uno por día:
+ * un negocio que abre y cierra la app varias veces no recibe un correo cada vez.
+ */
+async function yaTuvoCorreoHoy(db: D1Database, duenoId: string): Promise<boolean> {
+  const f = await db
+    .prepare(
+      `SELECT 1 AS hay FROM comunicaciones WHERE usuario_id = ? AND canal = 'correo'
+         AND creado_en >= datetime('now', '-24 hours') AND estado IN ('enviado', 'rebotado')
+         AND (asunto LIKE ? OR asunto LIKE ?) LIMIT 1`,
+    )
+    .bind(duenoId, ...ASUNTOS_SIN_SENAL)
+    .first<{ hay: number }>();
+  return Boolean(f);
+}
+
+async function avisar(env: Env, db: D1Database, r: Fila, que: 'pausa' | 'vuelta', minutos = 5) {
+  const sinSenal = (i: string) => AVISOS.tiendaSinSenal(i, r.nombre, minutos);
+  const aviso = que === 'pausa' ? sinSenal(r.idioma) : AVISOS.tiendaConSenal(r.idioma);
   await notificar(env, db, { id: r.dueno_id, app: 'restaurante' }, (i) =>
-    que === 'pausa' ? AVISOS.tiendaSinSenal(i) : AVISOS.tiendaConSenal(i),
+    que === 'pausa' ? sinSenal(i) : AVISOS.tiendaConSenal(i),
   ).catch((e: unknown) => console.error('pausa sin señal: aviso al celular', r.id, e));
   if (que !== 'pausa') return;
-  await enviarCorreo(env, {
-    de: 'avisos',
-    para: r.correo,
-    asunto: aviso.titulo,
-    texto: aviso.cuerpo,
-    // C-CORREO-CUPO: el dueño ya recibe el aviso en la app; el correo solo sirve en el momento.
-    prioridad: 'momento',
-  }).catch((e: unknown) => console.error('pausa sin señal: correo al dueño', r.id, e));
+  const repetido = await yaTuvoCorreoHoy(db, r.dueno_id).catch(() => false);
+  if (!repetido) {
+    const abrir = `${String(env.SITIO_URL ?? `https://${DOMINIO_PUBLICO}`).replace(/\/$/, '')}${APP_WEB.restaurantes.ruta}`;
+    await enviarCorreo(env, {
+      de: 'avisos',
+      para: r.correo,
+      idioma: r.idioma === 'en' ? 'en' : 'es',
+      asunto: aviso.titulo,
+      // El enlace solo en su línea se vuelve el botón «Abrir Divoox Merchant».
+      texto: `${aviso.cuerpo}\n\n${abrir}`,
+      // C-CORREO-CUPO: el dueño ya recibe el aviso en la app; el correo solo sirve en el momento.
+      prioridad: 'momento',
+    }).catch((e: unknown) => console.error('pausa sin señal: correo al dueño', r.id, e));
+  }
   for (const para of await correosEquipo(env, 'pedidos'))
     await enviarCorreo(env, {
       de: 'avisos',

@@ -778,17 +778,18 @@ export const AVISOS = {
           canal: 'dinero',
         },
   // C-PAUSA-SIN-SENAL: la tienda dejó de recibir pedidos porque su app o su panel no responden.
-  tiendaSinSenal: (i: string): Aviso =>
+  // C-TIENDA-SIN-SENAL-CLARO: dice QUÉ negocio es (antes «tu tienda», sin nombre) y cuántos minutos.
+  tiendaSinSenal: (i: string, nombre = '', minutos = 5): Aviso =>
     i === 'en'
       ? {
-          titulo: 'Your store isn’t receiving orders',
-          cuerpo:
-            'Your Divoox app or panel hasn’t checked in for 5 minutes, so customers can’t order. Open it to start receiving orders again.',
+          titulo: nombre ? `${nombre} isn’t receiving orders` : 'Your store isn’t receiving orders',
+          cuerpo: `Divoox Merchant hasn’t connected for ${minutos} minutes, so customers can’t order from you. Open it to start receiving orders again.`,
         }
       : {
-          titulo: 'Tu tienda no está recibiendo pedidos',
-          cuerpo:
-            'Tu app o tu panel de Divoox no responden hace 5 minutos y los clientes no pueden pedirte. Ábrelo para volver a recibir pedidos.',
+          titulo: nombre
+            ? `${nombre} no está recibiendo pedidos`
+            : 'Tu tienda no está recibiendo pedidos',
+          cuerpo: `Divoox Merchant no se conecta hace ${minutos} minutos y los clientes no pueden pedirte. Ábrela para volver a recibir pedidos.`,
         },
   tiendaConSenal: (i: string): Aviso =>
     i === 'en'
