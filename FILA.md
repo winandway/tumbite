@@ -1,5 +1,6 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+- [ ] [para: revisor-calidad] Revisar la rama `fase-camila-sin-permiso-26dic` (C-CAMILA-SOPORTE-SIN-PERMISO, todos los países) y contestar los dos papeles del 26 dic (`camila-sin-permiso` y `web-politica-sin-permiso`). Mirar sobre todo: `camila/memoria.ts` (celular confirmado), `camila/datoDeSuCuenta.ts` y la política de privacidad.
 - [x] [para: desarrollador] (corregido en la tercera vuelta) C-ENLACE-CORREO-LIGADO segunda vuelta DEVUELTA (f1bb719e1b8): apps/servidor/src/rutas/cuentas.ts, mandarConfirmacion, no borrar la reserva cuando porCupo es 'aplazado' (el correo sale mañana con ese token), con prueba.
 - [x] [para: desarrollador] C-ENLACE-CORREO-LIGADO DEVUELTO (16a9558bea4), corregido en la segunda vuelta de la rama `fase-enlace-correo-ligado-25dic`: condicionar el UPDATE de /confirmar (rutas/cuentas.ts) contra la carrera con /correo, con prueba; candado de lecturas en rojo por el índice confirmaciones_usuario (schema.sql); tope saltable por /correo y camila/datoSuelto.ts; envíos fallidos gastan el tope.
 

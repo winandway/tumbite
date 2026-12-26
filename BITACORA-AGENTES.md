@@ -1,3 +1,4 @@
+2026-12-26 · desarrollador · C-CAMILA-SOPORTE-SIN-PERMISO en `fase-camila-sin-permiso-26dic` (todos los países): Camila atiende por WhatsApp, correo y web con la cuenta delante, sin permiso; WhatsApp solo con celular confirmado; política es/en; sin subir, falta el revisor y la firma de los dueños · ok · commits de esta rama
 2026-12-26 · revisor-calidad · tercera revisión de C-CAMILA-REPORTA-CON-CASO · APROBADO (ok) · 3f5f366fcf0
 2026-12-25 · revisor de calidad · revisé C-COMERCIOS-DEL-GERENTE (pestaña Comercios del Gerente) · DEVUELTO por dos textos de pantalla; corregidos junto con el orden del corte, el testid repetido y la descripción del permiso de contacto · ok · 12 archivos
 2026-12-25 · revisor de calidad · revisé fase-minima-con-aviso-25dic · APROBADO (ok) · d0cf081f581

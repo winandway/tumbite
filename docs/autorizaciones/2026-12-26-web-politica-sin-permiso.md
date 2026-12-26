@@ -1,0 +1,35 @@
+# Política de privacidad y chat de la web: el soporte no pide permiso de IA
+
+Módulo: web
+Tipo: normal
+Autor: desarrollo de Camila (sesión fase-camila-sin-permiso-26dic)
+Ordenó: Richard
+Cita: «Elimina esa … de firma, de acepta, no acepta… Esto no es un permiso que se le pide a la gente. Esto es obligatorio… quita esa … de regla. Pensé que ya lo habías hecho.» (escrita por Richard en el chat de control de Gerencia el 26 dic 2026; la transmitió Gerencia textual).
+Commit:
+
+## Qué se cambia
+
+Todos los países, en español y en inglés. Acompaña a `2026-12-26-camila-sin-permiso.md`.
+
+- `apps/panel/src/sitio/legales.ts`, política de privacidad: la fecha, la sección 2 (cómo se procesan los mensajes de ayuda), la lista de proveedores, la línea de las capturas y la sección de WhatsApp. Ya no dice que los datos de la cuenta van al servicio de inteligencia artificial solo con un permiso dado en la app para WhatsApp, correo y web, ni que a quien dijo que no solo se le procesa lo que escribe en ese momento. Dice que en las apps sigue haciendo falta el permiso, cómo reconocemos a la persona en cada canal y qué datos contesta nuestro sistema sin enviarlos.
+- `apps/panel/src/sitio/ChatSoporte.tsx`: se quitan el muro que ya no se usaba y el ajuste para dar o retirar el permiso. La línea con el enlace a Privacidad se queda igual. «Prefiero que me atienda una persona» manda ese pedido y abre su caso, sin guardar un «no» ni borrar lo que la persona estaba escribiendo.
+- `apps/panel/src/estilos.css`: se quitan los estilos de esas dos piezas.
+- Pruebas: `legales.test.tsx` y `ChatSoporte.test.tsx`. Las dos pruebas del «no» y del ajuste se reescribieron para afirmar lo contrario; ninguna se saltó.
+
+## Por qué
+
+La política tiene que decir la verdad de lo que hace el servidor. Si el servidor cambia y la política no, engaña a quien la lee.
+
+## Riesgo y consecuencias
+
+- Es un texto legal público. Quien había dicho que no leía antes que sus datos de cuenta no iban a ese servicio por WhatsApp ni correo; ahora lee que sí. No se le manda un aviso aparte.
+- La política y el servidor tienen que publicarse en el mismo tren: por separado, uno de los dos queda mintiendo.
+- El dibujo del chat no cambia para quien nunca dijo que no: las capturas de Docs siguen siendo fieles.
+
+## Cómo se vuelve atrás
+
+Se revierte junto con el cambio de Camila, en el mismo tren. No hay datos que deshacer.
+
+## Respuesta del dueño
+
+PENDIENTE_DUENO

@@ -1,5 +1,6 @@
 ## C-CAMILA-TICKETS y C-CAMILA-ENLACES-APPS · Camila contesta sola lo frecuente de los tickets, con el enlace de SU app y SU celular (11 dic 2026, orden urgente de Richard) — todos los países · servidor y panel
 
+- **Cambió el 26 dic 2026 (C-CAMILA-SOPORTE-SIN-PERMISO, orden de Richard transmitida por Gerencia):** en un caso abierto en la web con cuenta, el modelo puede elegir la categoría sin permiso. Uno abierto desde una app sigue sin ir al modelo.
 - **Qué pasaba.** Había 29 tickets abiertos (todos de la lista de espera) y 25 casos de «Camila · Soporte». Richard contestaba a mano, uno por uno, «¿cómo hago para ser conductor?» con el enlace de Google Play. Con las campañas pagadas van a llegar miles. Los tickets no pasaban por Camila (solo «no recibí mi regalo» de un cliente).
 - **Qué se hizo.**
   - `camila/ticketsCamila.ts`: cada ticket nuevo de ayuda o de lista de espera (en `crearTicket`) pasa por `camilaAtiendeTicket`. `decidirPorReglas` ve quién es (cuenta, formulario «soy» o el texto) y qué quiere. Lo frecuente (conductor, camión, comercio, cliente, lista de espera, no me llegan carreras, seguro, pedir viaje) lo responde con texto FIJO de `frecuentes.ts`; lo delicado va al equipo: seguridad y dinero urgentes; reclamo, ticket con pedido o viaje, cuenta trabada, pide persona y «no estoy segura», alta. La franquicia no pasa por Camila.
