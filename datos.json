@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-26T06:20:00Z",
+  "actualizado": "2026-12-26T04:22:17Z",
   "version": "3e6bf90",
   "ahora": "Arreglo de privacidad del mapa en las páginas con enlace privado: en revisión y en verificación. Mapa del pasajero y mapa de Google en iPhone: en los trenes 13 y 14.",
   "proximo": "Visto bueno del revisor al mapa del pasajero, entregarlo al tren y compilar Divoox para Android. Poner el mapa de Google en iPhone apenas esté la llave. Mapa en el enlace compartido del viaje y guía de Docs cuando salga el papel del módulo de la web. Leer los cortes de ubicación por marca de teléfono con la versión nueva.",
@@ -19,14 +19,6 @@
       "titulo": "Escribir la frase que deja entrar el mapa en el enlace compartido del viaje",
       "para": "El mapa en vivo del enlace compartido está construido y probado. El dueño de la web contestó que puede esperar a la versión estable; solo entra si escribes tú la frase «autorizo romper el congelamiento de web». La misma frase sirve para el recibo de viaje (Progreso 69).",
       "destraba": "El familiar del pasajero ve por dónde va el carro, con la ruta real, y se hace la guía con capturas."
-    },
-    {
-      "id": "recibo-frase-congelamiento",
-      "prioridad": "alta",
-      "titulo": "Escribir la frase que deja entrar el recibo de viaje",
-      "para": "El recibo de viaje está construido y probado, pero toca dos partes congeladas para la versión estable: la web y Camila. El dueño de esas partes contestó que puede esperar a la 1.0. Solo entra si escribes en el chat de Claude estas dos frases, tal cual: «autorizo romper el congelamiento de web» y «autorizo romper el congelamiento de camila».",
-      "numero": 69,
-      "destraba": "Subir el recibo de viaje a producción y mandar a Google Play las versiones nuevas de Divoox y de Driver."
     },
     {
       "id": "arquitectura-acceso-global-colombia",
@@ -698,6 +690,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-26",
+      "titulo": "El recibo de viaje ya tiene tu autorización y va en el próximo tren",
+      "texto": "Escribiste las dos frases que dejan entrar el recibo de viaje a la web y a Camila (Progreso 69, resuelto). La rama quedó al día, con todas las pruebas en verde, la verificación de la nube aprobada y el visto bueno del revisor de calidad. Ya está en manos de la sesión que lleva los trenes. Todavía no está publicado: cuando entre se comprueba en vivo y se mandan Divoox y Driver a Google Play."
+    },
     {
       "fecha": "2026-12-26",
       "titulo": "El mapa de las páginas con enlace privado ya no le cuenta nada a Google",
