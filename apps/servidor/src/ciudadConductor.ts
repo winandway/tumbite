@@ -2,7 +2,7 @@ import type { Env } from './env';
 import { asegurarCodigoRepartidor } from './cuentaPais';
 import { empezarPlazo } from './plazoPapeles';
 import { entrarAlUnicoGerente } from './equipoAutomatico';
-import { cobertura } from './territorio';
+import { coberturaParaCuenta } from './territorio';
 import { heredarResponsablesPanico } from './panicoZona';
 import { ALTA_REPARTIDOR } from './zonaConductor';
 import { zonaRecibeConductores } from './zonaRecibeConductores';
@@ -52,7 +52,7 @@ export async function fijarZonaPorUbicacion(
     .bind(usuarioId)
     .first<{ zona_id: string; ubicacion_en: string | null; ciudad_elegida_en: string | null }>();
   if (ficha?.ubicacion_en || ficha?.ciudad_elegida_en) return null;
-  const aqui = await cobertura(db, lat, lng);
+  const aqui = await coberturaParaCuenta(db, usuarioId, lat, lng);
   const zona = aqui.estado === 'dentro' ? (aqui.zona?.id ?? null) : null;
   if (!zona) return null;
   // C-ZONA-SIN-PANICO-SIN-CONDUCTORES: la ubicación tampoco mete a un conductor en una zona que

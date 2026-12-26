@@ -376,6 +376,37 @@ describe('C-VIAJES-FIJOS', () => {
     expect(deudas?.n).toBe(0);
   });
 
+  it('C-METODOS-PAGO-POR-ZONA: si la ciudad apaga su forma de pago, la salida no nace con ella y se le avisa', async () => {
+    const e = await escenario();
+    const r = await e.m.llamar('POST', '/datos/rutinas', rutinaBase(), e.cliente.token);
+    expect(r.estado).toBe(201);
+    const rid = r.datos.rutina.id as string;
+    const apagar = await e.m.llamar(
+      'PUT',
+      '/datos/admin/zonas/US-FL-MIAMI/metodos-pago',
+      { metodo: 'efectivo', activo: false },
+      e.admin.token,
+    );
+    expect(apagar.estado, JSON.stringify(apagar.datos)).toBe(200);
+    expect((await correrViajesFijos(env(e.m), e.m.DB)).creadas).toBe(0);
+    const salida = await e.m.DB.prepare(
+      'SELECT estado, motivo, programado_id FROM rutina_salidas WHERE rutina_id = ?',
+    )
+      .bind(rid)
+      .first<{ estado: string; motivo: string; programado_id: string | null }>();
+    expect(salida).toMatchObject({ estado: 'fallida', programado_id: null });
+    expect(salida?.motivo).toContain('ya no está disponible en tu ciudad');
+    const reservas = await e.m.DB.prepare(
+      'SELECT COUNT(*) AS n FROM viajes_programados WHERE rutina_id = ?',
+    )
+      .bind(rid)
+      .first<{ n: number }>();
+    expect(reservas?.n).toBe(0);
+    // Y una rutina nueva con esa forma de pago tampoco se acepta.
+    const otra = await e.m.llamar('POST', '/datos/rutinas', rutinaBase(), e.cliente.token);
+    expect(otra.estado).toBe(422);
+  });
+
   it('saltar un día lo cancela gratis y no vuelve a nacer ese día', async () => {
     const e = await escenario();
     const r = await e.m.llamar('POST', '/datos/rutinas', rutinaBase(), e.cliente.token);

@@ -120,6 +120,7 @@ import {
   horaDelEvento,
 } from '../finanzas/conductor';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
+import { metodosPagoDeZona } from '../metodosPagoZona';
 import { tasaDeOperacion, tasaParaFijar } from './tasasReferencia';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { esquemaParaOtro, llevaEfectivo, primerNombre, revisarParaOtro } from '../viajeTercero';
@@ -130,7 +131,7 @@ import { revisarDesvio } from './seguridadViaje';
 import { enviarSms } from '../sms';
 import { encenderServicioEnZona, estadoServicioEnZona, exigirPuedeEncender } from './servicios';
 import { leerConfigPais, MONEDA_POR_PAIS, paisIncompleto } from '../internacional/paises';
-import { zonaPara } from './zonas';
+import { zonaParaCuenta } from './zonas';
 import { conPrecioNocheRuta, conPrecioZona, rutaPrecioPara } from '../precioZona';
 import { REUSO_RUTA_MINUTOS, REUSO_RUTA_RADIO_M, rutaParaCotizar } from '../rutaPorCalles';
 import { multiplicadorVigente } from '../viajesDinamica';
@@ -734,7 +735,8 @@ export async function cotizarParaCliente(
   /** C-CUPON-DIVOOX: la huella del aparato (sin ella no se calcula regalo: viajes fijos del reloj). */
   aparato: string | null = null,
 ) {
-  const zona = await zonaPara(db, d.origen.lat, d.origen.lng);
+  // C-ZONA-REAL-Y-PRUEBAS: una cuenta de prueba cotiza en la zona de pruebas que cubre el punto.
+  const zona = await zonaParaCuenta(db, clienteId, d.origen.lat, d.origen.lng);
   if (!zona) throw new ErrorDatos('Todavía no llegamos a esa dirección.', 'origen', 409);
   // C-VIAJE-EN-SU-ESTADO: el viaje vive en el estado donde empieza.
   await exigirOperacionEnSuEstado(env, zona.id);
@@ -1036,7 +1038,8 @@ export async function cotizarParaCliente(
     quienPaga,
     venceEn,
     dePrueba: fila.de_prueba === 1,
-    metodosPago: [...perfilPasajeros(zona.pais).metodosPago],
+    // C-METODOS-PAGO-POR-ZONA: las del país menos las que la ciudad tiene apagadas.
+    metodosPago: await metodosPagoDeZona(db, zona),
     // C-PRECIO-ZONA: el precio fijo de la zona (con el lugar de la ruta) y la ida y vuelta.
     precioZona: desglose.precioZona != null,
     ...(desglose.precioZona != null && rutaZona ? { lugarZona: rutaZona.hasta_nombre } : {}),
@@ -1129,7 +1132,7 @@ export async function cotizarParaCliente(
   // apagada y la app dice por qué (C-PAGO-CLARO), nunca una ventana de error.
   const disponibles = Object.fromEntries(
     await Promise.all(
-      perfil.metodosPago.map(async (m) => [
+      (await metodosPagoDeZona(db, zona)).map(async (m) => [
         m,
         m === 'pago_movil'
           ? await hayConductorQueRecibe(db, {
@@ -1368,7 +1371,9 @@ viajesPasajero.post('/viajes', async (c) => {
       'metodoPago',
       422,
     );
-  if (d.metodoPago !== 'saldo' && !perfilViaje.metodosPago.includes(d.metodoPago))
+  // C-METODOS-PAGO-POR-ZONA: tampoco se acepta una forma de pago que la ciudad tiene apagada.
+  const metodosAqui = await metodosPagoDeZona(db, { id: cot.zona_id, pais: paisViaje?.pais });
+  if (d.metodoPago !== 'saldo' && !metodosAqui.includes(d.metodoPago))
     throw new ErrorDatos('Ese método de pago no está disponible en tu ciudad.', 'metodoPago', 422);
   if (conSaldo && cot.moneda !== MONEDA_SALDO_DIVOOX)
     throw new ErrorDatos('El Saldo Divoox se usa en viajes en dólares.', 'metodoPago', 422);
@@ -1500,7 +1505,10 @@ viajesPasajero.post('/viajes', async (c) => {
     // M2: si el regalo ya cubre todo, no hay resto: «saldo» no es «no alcanza» (el regalo se queda).
     if (cuenta.resto > 0 && d.metodoPago === 'saldo')
       await falla(
-        'Tu Saldo Divoox no alcanza para todo el viaje. Elige cómo pagas el resto: Pago Móvil o Efectivo.',
+        // C-METODOS-PAGO-POR-ZONA: no se nombra una forma de pago que la ciudad tiene apagada.
+        metodosAqui.includes('pago_movil') && metodosAqui.includes('efectivo')
+          ? 'Tu Saldo Divoox no alcanza para todo el viaje. Elige cómo pagas el resto: Pago Móvil o Efectivo.'
+          : 'Tu Saldo Divoox no alcanza para todo el viaje. Elige cómo pagas el resto.',
       );
     if (cuenta.saldoUsado > 0) {
       const apartado = await apartarSaldoViaje(db, {
@@ -1531,13 +1539,16 @@ viajesPasajero.post('/viajes', async (c) => {
     const resto = pagaEnMano(Number(cot.total), regalo, saldoUsado);
     const rango = rangoParteDividida(resto);
     const mensaje =
-      d.metodoPago !== 'pago_movil'
-        ? 'Para dividir el pago, elige Pago Móvil y escribe cuánto mandas por Pago Móvil; el resto va en efectivo.'
-        : !rango
-          ? 'Lo que queda por pagar es muy poco para dividirlo. Elige Pago Móvil o Efectivo.'
-          : d.pagoMovilParte < rango.min || d.pagoMovilParte > rango.max
-            ? `Por Pago Móvil puedes mandar entre ${(rango.min / 100).toFixed(2)} y ${(rango.max / 100).toFixed(2)} ${cot.moneda}; el resto va en efectivo.`
-            : null;
+      // C-METODOS-PAGO-POR-ZONA: dividir deja una parte en efectivo; sin efectivo en la ciudad, no hay.
+      !metodosAqui.includes('efectivo')
+        ? 'En tu ciudad no se puede dividir el pago. Paga todo por Pago Móvil.'
+        : d.metodoPago !== 'pago_movil'
+          ? 'Para dividir el pago, elige Pago Móvil y escribe cuánto mandas por Pago Móvil; el resto va en efectivo.'
+          : !rango
+            ? 'Lo que queda por pagar es muy poco para dividirlo. Elige Pago Móvil o Efectivo.'
+            : d.pagoMovilParte < rango.min || d.pagoMovilParte > rango.max
+              ? `Por Pago Móvil puedes mandar entre ${(rango.min / 100).toFixed(2)} y ${(rango.max / 100).toFixed(2)} ${cot.moneda}; el resto va en efectivo.`
+              : null;
     if (mensaje) {
       await deshacerSaldo('pago_dividido_invalido');
       if (regalo) await liberarRegalo(db, op, 'pago_dividido_invalido');
@@ -2228,7 +2239,7 @@ viajesPasajero.post('/viajes/avisame', async (c) => {
   const u = exigir(c, 'cliente');
   const d = await leerCuerpo(c, esquemaAvisame);
   const db = base(c);
-  const zona = await zonaPara(db, d.origen.lat, d.origen.lng);
+  const zona = await zonaParaCuenta(db, u.id, d.origen.lat, d.origen.lng);
   if (!zona) throw new ErrorDatos('Todavía no llegamos a esa dirección.', 'origen', 409);
   const { guardarAvisame } = await import('../sinConductoresCerca');
   const r = await guardarAvisame(db, {

@@ -141,7 +141,7 @@ lugarCuenta.put('/cuentas/lugar', async (c) => {
       u.id,
       actual.lugar,
       nuevo,
-      await zonaDeLugar(db, nuevo, produccion, { conductor: true }),
+      await zonaDeLugar(db, nuevo, produccion, { conductor: true, usuarioId: u.id }),
     );
   await aplicarLugar(c.env, db, { id: u.id, rol }, nuevo, produccion);
   return c.json(await respuestaLugar(db, u.id, produccion));
@@ -402,6 +402,7 @@ lugarCuenta.put('/admin/usuarios/:id/lugar', async (c) => {
   const produccion = enProduccion(c);
   const zonaNueva = await zonaDeLugar(db, nuevo, produccion, {
     conductor: actual.rol === 'repartidor',
+    usuarioId: id,
   });
   if (actual.rol === 'repartidor') {
     const real = await zonaRealDe(db, id);

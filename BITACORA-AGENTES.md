@@ -4,6 +4,7 @@
 2026-12-25 · revisor de calidad · revisé 27fa8daddb9 (recibo de viaje, módulo web): DEVUELTO (restablecer clave, confirmar correo, invitación al equipo y contraseña del Gerente llevan el código después del «?» y hoy cargan el píxel de Meta en producción) · ok · sin commit
 2026-12-25 · revisor de calidad · revisé 86c393abafd (recibo de viaje, módulo web): DEVUELTO (la lista de enlaces secretos deja fuera /order-status/, /driver-trip/ y las invitaciones con token; hoy cargan el píxel de Meta) · ok · sin commit
 2026-12-26 · desarrollador · guía «Comercios» en el manual público del Gerente de Zona, español e inglés, con capturas reales (C-COMERCIOS-DEL-GERENTE); aceptado por Richard con botón, vía Gerencia · ok · rama fase-manual-comercios-26dic
+2026-12-26 · desarrollador · C-METODOS-PAGO-POR-ZONA: una ciudad puede apagar una forma de pago de su país en los viajes (interruptor en Zonas), por orden de Richard vía Gerencia para Carro en Novi · ok · rama fase-metodos-pago-por-zona-26dic
 2026-12-25 · revisor de calidad · revisé C-COMERCIOS-DEL-GERENTE (pestaña Comercios del Gerente) · DEVUELTO por dos textos de pantalla; corregidos junto con el orden del corte, el testid repetido y la descripción del permiso de contacto · ok · 12 archivos
 2026-12-25 · revisor de calidad · revisé fase-minima-con-aviso-25dic · APROBADO (ok) · d0cf081f581
 2026-12-25 · revisor de calidad · revisé fase-pedido-aprobar-y-quitar-pausa-25dic, cuarta mirada: VISTO BUENO · ok · a6f8e75d18c
@@ -433,3 +434,8 @@
   2026-12-25 · revisor-calidad · firmé como dueño de «web» el párrafo de privacidad de Driver (a6e3c7f23ee), APROBADO · ok · 132e792536f
   2026-12-26 · revisor de calidad · revisé fase-manual-comercios-26dic · DEVUELTO (fechas crudas y nombre partido en capturas, dos frases falsas en la guía) · e86a7a8f505
   2026-12-26 · desarrollador · C-CUPON-COMIDA-GERENTE (fase-cupon-gerente-26dic) · el Gerente genera los cupones de los combos que le compró a un comercio; tique con el combo; pedido de punta a punta probado; no toca billetera · ok
+  2026-12-25 · revisor de calidad · tercera pasada C-METODOS-PAGO-POR-ZONA, APROBADO lo nuevo desde 94aeecfbcfa · ok · 4b940786d99
+- 2026-12-26 · desarrollador · C-ZONA-REAL-Y-PRUEBAS (fase-zona-real-y-pruebas-26dic) · la ciudad real gana a la zona de pruebas en la misma área; la cuenta de prueba se queda en la de pruebas (viajes, comida, conexión y GPS) · ok
+  2026-12-26 · revisor de calidad · segunda pasada C-ZONA-REAL-Y-PRUEBAS · DEVUELTO (faltaban dos pruebas por ruta) · e7e58c21849
+  2026-12-26 · revisor de calidad · C-ZONA-REAL-Y-PRUEBAS, tercera pasada: APROBADO · ok · 086eb305c85
+  2026-12-26 · revisor de calidad · segunda pasada de fase-manual-comercios-26dic: APROBADO (capturas, frases, pruebas de Docs y módulos congelados) · ok · 6652b41c363

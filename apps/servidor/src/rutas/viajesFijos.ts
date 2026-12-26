@@ -11,7 +11,6 @@ import {
   esquemaPinMenor,
   esquemaRutina,
   fechaLocalRutina,
-  perfilPasajeros,
   proximasSalidas,
   siguienteSalida,
   telefonoCanonico,
@@ -20,12 +19,13 @@ import type { Env } from '../env';
 import { nuevoId } from '../cripto';
 import { notificar } from '../notificaciones';
 import { type Variables, base, exigir } from '../sesion';
+import { metodosPagoDeZona } from '../metodosPagoZona';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { fechaSql, programarViaje, tarjetaGuardada } from '../viajeCrear';
 import { accesoDe, filtroAlcance, servicioOperacionSql } from '../accesoInterno';
 import type { TareaReloj } from '../reloj';
 import { estadoServicioEnZona } from './servicios';
-import { zonaPara } from './zonas';
+import { zonaParaCuenta } from './zonas';
 import { cotizarParaCliente } from './viajesPasajero';
 
 /**
@@ -435,13 +435,14 @@ viajesFijos.get('/rutinas', async (c) => {
 
 /** Comprueba todo lo que un viaje fijo necesita para funcionar (lo mismo al crear y al cambiar). */
 async function validarRutina(env: Env, db: D1Database, clienteId: string, d: DatosRutina) {
-  const zona = await zonaPara(db, d.origen.lat, d.origen.lng);
+  const zona = await zonaParaCuenta(db, clienteId, d.origen.lat, d.origen.lng);
   if (!zona) throw new ErrorDatos('Todavía no llegamos a esa dirección.', 'origen', 409);
   if ((await estadoServicioEnZona(db, d.servicio, zona.id, clienteId)) !== 'disponible')
     throw new ErrorDatos('Este servicio todavía no está disponible en tu ciudad.', 'servicio', 409);
   // C-DESTINO-EN-EL-PAIS: el destino puede salir de la ciudad, sin salir del país.
   await exigirPuntoEnElPais(env, db, zona, d.destino, 'destino');
-  if (!perfilPasajeros(zona.pais).metodosPago.includes(d.metodoPago))
+  // C-METODOS-PAGO-POR-ZONA: las del país menos las que la ciudad tiene apagadas.
+  if (!(await metodosPagoDeZona(db, zona)).includes(d.metodoPago))
     throw new ErrorDatos('Ese método de pago no está disponible en tu ciudad.', 'metodoPago', 422);
   if (d.metodoPago === 'tarjeta' && !(await tarjetaGuardada(env, db, clienteId)))
     throw new ErrorDatos(
@@ -1105,6 +1106,18 @@ async function crearSalida(env: Env, db: D1Database, f: FilaRutina, s: Salida) {
   const origen = { lat: f.origen_lat, lng: f.origen_lng, direccion: f.origen_direccion };
   const destino = { lat: f.destino_lat, lng: f.destino_lng, direccion: f.destino_direccion };
   try {
+    // C-METODOS-PAGO-POR-ZONA: si la ciudad apagó la forma de pago de este viaje fijo, la salida no
+    // nace con ella: queda fallida con el motivo y se avisa al cliente para que la cambie.
+    if (
+      !(await metodosPagoDeZona(db, { id: f.zona_id, pais: f.pais })).includes(
+        f.metodo_pago as never,
+      )
+    )
+      throw new ErrorDatos(
+        'La forma de pago de este viaje fijo ya no está disponible en tu ciudad. Elige otra.',
+        'metodoPago',
+        422,
+      );
     const cot = await cotizarParaCliente(env, db, f.cliente_id, {
       servicio: f.servicio_id as 'moto' | 'carro' | 'envios',
       categoria: f.categoria as 'estandar',
