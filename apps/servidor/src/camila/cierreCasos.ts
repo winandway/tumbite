@@ -1,4 +1,5 @@
 import type { Env } from '../env';
+import { NUMERO_ENTREGADO_SQL } from './reportaConCaso';
 import { enviarPorCanal } from './canales';
 import { esCasoDeDinero } from './dinero';
 import { estaMolesta } from './identidad';
@@ -43,7 +44,11 @@ type Fila = {
 
 export type ResultadoCierre = { avisados: number; cerrados: number; revisados: number };
 
-/** Los casos abiertos sin noticias de la persona desde hace DIAS_AVISO días (por su índice). */
+/**
+ * Los casos abiertos sin noticias de la persona desde hace DIAS_AVISO días (por su índice).
+ * C-CAMILA-REPORTA-CON-CASO: el caso cuyo número Camila le dio a la persona no se cierra por esta regla
+ * mientras el equipo no le haya escrito: los que no contestamos fuimos nosotros.
+ */
 const SQL_CASOS = `SELECT k.id, k.persona_id, cc.avisado_en,
     MAX(k.creado_en, COALESCE((SELECT MAX(m.creado_en) FROM camila_mensajes m
       WHERE m.persona_id = k.persona_id AND m.autor = 'persona'), k.creado_en)) AS referencia
@@ -51,6 +56,8 @@ const SQL_CASOS = `SELECT k.id, k.persona_id, cc.avisado_en,
   LEFT JOIN camila_casos_cierre cc ON cc.caso_id = k.id
   WHERE k.estado = 'abierto' AND k.creado_en < datetime('now', '-${DIAS_AVISO} days')
     AND referencia < datetime('now', '-${DIAS_AVISO} days')
+    AND NOT (${NUMERO_ENTREGADO_SQL} AND NOT EXISTS (SELECT 1 FROM camila_mensajes e
+      WHERE e.persona_id = k.persona_id AND e.autor = 'equipo' AND e.creado_en >= k.creado_en))
   ORDER BY k.creado_en LIMIT ${LOTE_CIERRE}`;
 
 const fecha = (s: string) => new Date(`${s.replace(' ', 'T')}Z`).getTime();

@@ -72,11 +72,19 @@ export async function anteriorDeLaPersona(db: D1Database, personaId: string) {
 }
 
 /** ¿Camila ya mandó este mismo texto hace poco? */
-export async function yaLoDije(db: D1Database, personaId: string, texto: string, minutos: number) {
+export async function yaLoDije(
+  db: D1Database,
+  personaId: string,
+  texto: string,
+  minutos: number,
+  /** `empieza`: vale también si lo dicho EMPIEZA con ese texto (lo fijo que termina con un número de caso). */
+  op: { empieza?: boolean } = {},
+) {
   const r = await db
     .prepare(
-      `SELECT 1 FROM camila_mensajes WHERE persona_id = ? AND autor = 'camila' AND texto = ?
-          AND creado_en >= datetime('now', ?) LIMIT 1`,
+      `SELECT 1 FROM camila_mensajes WHERE persona_id = ?1 AND autor = 'camila' AND ${
+        op.empieza ? 'substr(texto, 1, length(?2)) = ?2' : 'texto = ?2'
+      } AND creado_en >= datetime('now', ?3) LIMIT 1`,
     )
     .bind(personaId, texto, `-${minutos} minutes`)
     .first();

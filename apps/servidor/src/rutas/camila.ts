@@ -18,6 +18,7 @@ import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { recibirMensaje } from '../camila/cerebro';
+import { numeroDeCaso } from '../camila/reportaConCaso';
 import { usarPersonaDelChat } from './camilaFallos';
 import { recibirCorreo } from '../camila/correoEntrante';
 import { anotarErrorDeCorreo, hiloDeCorreo } from '../camila/correoHilo';
@@ -544,7 +545,8 @@ camila.get('/admin/camila/bandeja', async (c) => {
     gastoDeHoy(db),
   ]);
   return c.json({
-    casos: casos.results,
+    // C-CAMILA-REPORTA-CON-CASO: el mismo número que Camila le dio a la persona.
+    casos: casos.results.map((k) => ({ ...k, numero: numeroDeCaso(String(k.id)) })),
     atendiendo: esperando.results,
     hoy: { ...gasto, topeMicro: topeEnMicro(ajustes.topeDiarioCentavos) },
   });
@@ -684,7 +686,8 @@ camila.get('/admin/camila/hilos/:persona', async (c) => {
       : null,
     mensajes: mensajes.results.reverse(),
     esperandoDriver: await esperandoDriver(db, p.id),
-    casos: casos.results,
+    // C-CAMILA-REPORTA-CON-CASO: el mismo número que Camila le dio a la persona.
+    casos: casos.results.map((k) => ({ ...k, numero: numeroDeCaso(String(k.id)) })),
     correo: correo ? { asunto: correo.asunto, de: correo.para } : null,
   });
 });
@@ -883,10 +886,13 @@ camila.put('/admin/camila/ajustes', async (c) => {
           error: 'El nombre de firma lleva solo letras y espacios.',
         })
         .optional(),
+      // C-CAMILA-REPORTA-CON-CASO: sin mandarlo se queda como estaba.
+      reportaConCaso: z.boolean().optional(),
     }),
   );
   const d: AjustesCamila = {
     ...cuerpo,
+    reportaConCaso: cuerpo.reportaConCaso ?? antes.reportaConCaso,
     nombreFirmaEquipo:
       cuerpo.nombreFirmaEquipo === undefined
         ? antes.nombreFirmaEquipo
