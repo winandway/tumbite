@@ -115,7 +115,7 @@ Camila contesta todo junto; pregunta solo por lo dudoso
 
 - Una pieza: `apps/servidor/src/camila/percepcion/` (formato, motor, recorrido, contadores).
 - El motor es intercambiable: lista cerrada `MOTORES_ESCUCHA`, elegido por ajuste del servidor. Sin
-  ajuste corre el motor de fábrica (sección 8); el ajuste en «apagado» lo apaga.
+  ajuste la escucha está apagada; el motor elegido (sección 8) se enciende poniendo su nombre en el ajuste.
 - Cada audio deja una fila en `camila_medios` con su estado: `transcrito`, `entendido_mal`, `sin_voz`,
   `no_transcribio`, `apagado`, `tope`, `muy_largo`, `grande`, `formato`, `no_descargo`, `sin_archivo`,
   `solo_personas`. De ahí salen los contadores del panel.

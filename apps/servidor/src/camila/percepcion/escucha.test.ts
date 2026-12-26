@@ -159,8 +159,8 @@ describe('C-CAMILA-ESCUCHA: cada fallo se distingue y se le dice a la persona', 
   const unaRespuesta = async (s: Awaited<ReturnType<typeof escenario>>) =>
     (await s.hilo()).filter((x) => x.autor === 'camila').map((x) => x.texto);
 
-  it('DE FÁBRICA: sin ningún ajuste escucha con el motor del proveedor del texto, con su misma llave', async () => {
-    const s = await escenario();
+  it('EL MOTOR ELEGIDO: con solo su nombre en el ajuste escucha con el proveedor del texto y su misma llave', async () => {
+    const s = await escenario({ CAMILA_ESCUCHA_MOTOR: MOTOR_DE_FABRICA });
     simularMeta(VOZ);
     const usados: string[] = [];
     usarMotorEscucha(async (_env, m) => {
@@ -185,8 +185,8 @@ describe('C-CAMILA-ESCUCHA: cada fallo se distingue y se le dice a la persona', 
     expect(fila!.microdolares).toBeLessThan(400);
   });
 
-  it('DE FÁBRICA: lo que ese motor no recibe (más de dos minutos) no se le manda', async () => {
-    const s = await escenario();
+  it('EL MOTOR ELEGIDO: lo que ese motor no recibe (más de dos minutos) no se le manda', async () => {
+    const s = await escenario({ CAMILA_ESCUCHA_MOTOR: MOTOR_DE_FABRICA });
     simularMeta({ 'media-largo': { bytes: conDuracion(VOZ['media-voz'].bytes, 150) } });
     const oido = motor(() => dijo('no'));
     await s.entra([nota('wamid.b', 'media-largo')]);
@@ -194,8 +194,8 @@ describe('C-CAMILA-ESCUCHA: cada fallo se distingue y se le dice a la persona', 
     expect((await s.medios())[0]).toMatchObject({ estado: 'muy_largo' });
   });
 
-  it('APAGADO (el ajuste lo apaga): el audio se baja y se mide igual, no se transcribe y se dice la verdad', async () => {
-    const s = await escenario({ CAMILA_ESCUCHA_MOTOR: 'apagado' });
+  it('APAGADO (sin ajuste, aunque esté la llave del texto): el audio se baja y se mide igual, no se transcribe y se dice la verdad', async () => {
+    const s = await escenario();
     const meta = simularMeta(VOZ);
     const oido = motor(() => dijo('no debería llegar aquí'));
     await s.entra([nota('wamid.voz')]);

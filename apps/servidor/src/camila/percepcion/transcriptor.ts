@@ -6,10 +6,11 @@ import { ARCHIVO_DE, type FormatoAudio } from './formatoAudio';
  * C-CAMILA-ESCUCHA (26 dic 2026, encargo de Richard, sección 4) — todos los países.
  *
  * El motor que pasa un audio a texto es INTERCAMBIABLE y su lista es CERRADA: solo corre una entrada de
- * MOTORES_ESCUCHA y solo si tiene su llave. Por decisión de Gerencia (26 dic 2026) el motor de fábrica es
- * el del mismo proveedor que ya contesta el texto de Camila, con su misma llave prepago: no hace falta
- * otra cuenta. El ajuste CAMILA_ESCUCHA_MOTOR lo apaga («apagado») o elige otro de la lista. Sin llave no
- * se transcribe nada (el audio se recibe, se baja y se mide igual: eso no cuesta).
+ * MOTORES_ESCUCHA, la que diga el ajuste CAMILA_ESCUCHA_MOTOR, y solo si tiene su llave. Sin ese ajuste la
+ * escucha está APAGADA: encenderla en producción es el sí de Richard. El motor elegido por Gerencia (26
+ * dic 2026) es `voz-del-texto`, el del mismo proveedor que ya contesta el texto de Camila, con su misma
+ * llave prepago: encenderlo es poner ese nombre en el ajuste, sin cuenta ni llave nuevas. Apagado, el
+ * audio se recibe, se baja y se mide igual (eso no cuesta).
  *
  * Costo con tope EN CÓDIGO: cada entrada lleva su precio por minuto (leído en la página oficial el día
  * que se anotó) y nada se manda si
@@ -56,7 +57,7 @@ const TODOS: readonly FormatoAudio[] = [
   'webm',
 ];
 export const MOTORES_ESCUCHA = {
-  // El de fábrica. 0,116 USD por hora de audio a precio de lista (unos 0,0019 USD por minuto; hoy tiene
+  // El elegido por Gerencia. 0,116 USD por hora de audio a precio de lista (unos 0,0019 USD por minuto; hoy tiene
   // una rebaja temporal a la mitad, que no se cuenta). Recibe solo Ogg Opus (la nota de voz de WhatsApp)
   // y WAV, hasta 120 segundos y 8 megas. Detecta el idioma solo y devuelve solo el texto: no dice qué
   // tan seguro está, así que con este motor no hay fragmentos dudosos marcados.
@@ -104,15 +105,15 @@ const MS_POR_MEGA_SIN_DURACION = 8 * 60_000;
 export const esMotorEscucha = (id: string | undefined): id is IdMotorEscucha =>
   Boolean(id) && Object.hasOwn(MOTORES_ESCUCHA, id ?? '');
 
-/** El motor de fábrica: el del proveedor que ya contesta el texto, con su misma llave. */
+/** El motor elegido: el del proveedor que ya contesta el texto, con su misma llave. */
 export const MOTOR_DE_FABRICA: IdMotorEscucha = 'voz-del-texto';
 
 /**
- * El motor encendido en este servidor, o null. Apagado: el ajuste dice «apagado» o nombra algo fuera de
- * la lista, o falta la llave de ese motor.
+ * El motor encendido en este servidor, o null. Apagado: no hay ajuste, el ajuste nombra algo fuera de la
+ * lista (por ejemplo «apagado»), o falta la llave de ese motor.
  */
 export function motorEncendido(env: Env): { id: IdMotorEscucha; motor: MotorEscucha } | null {
-  const id = env.CAMILA_ESCUCHA_MOTOR || MOTOR_DE_FABRICA;
+  const id = env.CAMILA_ESCUCHA_MOTOR;
   if (!esMotorEscucha(id)) return null;
   const motor: MotorEscucha = MOTORES_ESCUCHA[id];
   if (!env[motor.llave]) return null;

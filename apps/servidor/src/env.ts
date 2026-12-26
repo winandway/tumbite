@@ -36,9 +36,9 @@ export const esquemaEnv = z.object({
     .regex(/^\d{1,5}$/)
     .optional(),
   /**
-   * C-CAMILA-ESCUCHA: qué motor pasa los audios a texto. Sin este ajuste corre el de fábrica (el del
-   * proveedor que ya contesta el texto, con su misma llave). «apagado» lo apaga. Otro motor de la
-   * lista cerrada MOTORES_ESCUCHA necesita además su propia llave prepago, que solo autoriza Richard.
+   * C-CAMILA-ESCUCHA: qué motor pasa los audios a texto. Sin este ajuste la escucha está apagada:
+   * encenderla es el sí de Richard. `voz-del-texto` usa la llave del texto, sin cuenta nueva. Otro motor
+   * de la lista cerrada MOTORES_ESCUCHA necesita además su propia llave prepago.
    */
   CAMILA_ESCUCHA_MOTOR: z.string().max(40).optional(),
   CAMILA_ESCUCHA_LLAVE: z.string().min(20).optional(),
