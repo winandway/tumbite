@@ -45,7 +45,17 @@ Antes de revertir se resuelven en el panel los cobros pendientes, porque el cód
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: tesorero
+Qué gana: Se cierra el cobro completo de un viaje sin pasajero. Tarjeta, Saldo Divoox, regalo y comisión se deciden juntos, y en los caminos normales de aprobar y rechazar el dinero cuadra.
+Qué puede romper: Hay dos fallos de dinero, reproducidos el 26 dic con una prueba temporal sobre 9e041da68e4. Uno: si un rechazo se corta después de devolver la tarjeta, el viaje vuelve a pendiente y se puede aprobar; el pasajero ya tiene su dinero, el conductor no recibe nada y aun así paga la comisión (150 centavos en la prueba). Dos: si el aviso llega con el viaje terminado y el pasajero tenía una deuda anterior, rechazar deja la deuda como cobrada y al conductor con menos 200 centavos que nunca cobró.
+¿Puede esperar a la 1.0?: No, porque sin esta revisión, al quitar el código queda abierto el cobro de un viaje sin pasajero. Pero no entra con los dos fallos.
+Decisión del tesorero: NO firmo todavía. Antes, cada uno con su prueba en rojo: (1) `resolverCobroEnRevision` no deja aprobar un viaje cuya tarjeta ya se devolvió (existe el movimiento `cobro-rechazado:<viaje>:tarjeta`, o la devolución queda anotada antes de seguir); (2) al rechazar un viaje terminado, las deudas con `cobrada_en` igual al viaje vuelven a pendiente y se deshacen `deuda-viaje:<id>:cobrador` y su asiento `cancelacion_recuperada`, en todas las formas de pago donde Divoox no las haya cobrado de verdad.
+
+Otros riesgos, que no frenan la firma pero quedan dichos:
+
+- Un aviso tardío deja el dinero ya acreditado disponible para retiro mientras se revisa. Si lo retira y se rechaza, las ganancias quedan en negativo. El retiro nunca baja de cero y lo siguiente compensa; si el conductor no vuelve, Divoox pierde ese monto.
+- Si el proceso se cae a mitad de una decisión (sin error que capturar), el viaje queda como resuelto, no se puede repetir y, si era rechazo, la conciliación no lo ve.
+- Rechazar una comisión ya cobrada no la resta del informe de dinero (`historialDinero.ts` suma solo `comision_viaje`) ni quita los puntos que ya dio.
+- Visto al revisar, ya existía antes de este cambio y hay que confirmarlo aparte: con tarjeta se captura como máximo lo autorizado (el precio cotizado), pero a un pasajero con deuda anterior se le marca cobrada y se le descuenta al conductor.
+
+Comprobado: las pruebas de cobro en revisión, finanzas, conciliación, saldo, regalos, comisiones y retiros pasan (los cinco fallos de la corrida grande fueron por tiempo agotado; repetidos solos, pasan).
