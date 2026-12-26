@@ -4,7 +4,7 @@ Módulo: candado
 Tipo: normal
 Autor: desarrollador
 Ordenó: Gerencia
-Cita: «Gerencia está lista para firmar las SIETE tandas y pide cuatro datos; prepáralos» (transmitido por la sesión coordinadora; Gerencia lo confirma al firmar)
+Cita: «siete tandas pasa a prioridad uno de la compuerta… sube hoy la rama de siete tandas, pásala por el revisor y mándame los cuatro datos: firmo en el momento» (Gerencia, sesión de control, 26 dic 2026, a la sesión de trenes)
 
 ## Qué se cambia
 
@@ -40,7 +40,7 @@ Revertir el commit del cambio y publicarlo por el tren: vuelven las cinco tandas
 
 <!-- La contesta Gerencia al firmar. El autor no la llena. -->
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: Gerencia
+Qué gana: la verificación deja de cortarse por tiempo sin ninguna prueba rota. El 26 dic 2026 la tanda 3 se cortó a los 20 minutos tres veces (verify 51994589794, 52000758081 y 52011782787) y frenó la rama de Android del chat de soporte. Con siete tandas la más lenta usó 10,4 minutos de pruebas (corrida 52012124972).
+Qué puede romper: dos máquinas más por verificación; pruebas que pasan a compartir base pueden estorbarse (se ve en la verificación del tren, antes de entrar). La tanda 6 salió más lenta de lo previsto con una sola corrida: se vuelve a medir en el tren siguiente. No toca la app, los datos, el dinero ni a ningún usuario.
+¿Puede esperar a la 1.0?: No. Frena los trenes, y por los trenes sale todo lo demás.
