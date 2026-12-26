@@ -226,7 +226,13 @@ export async function canarioBonoPendiente(
       return !b || !(b.listo || b.listoSinSaldo);
     })
     .map((r) => r.id);
-  const aptos = sinListo.length ? await veredictosTrabajo(db, sinListo).catch(() => null) : null;
+  const aptos = sinListo.length
+    ? await veredictosTrabajo(db, sinListo).catch((e: unknown) => {
+        // Sin esta lectura, quien nunca encendió un servicio espera a la vuelta siguiente: que se vea.
+        console.error('canario bono conductor: no se pudo leer quién es apto', e);
+        return null;
+      })
+    : null;
   for (const r of turno) {
     const barra = listos.get(r.id);
     const apto = (aptos?.get(r.id)?.aptos.length ?? 0) > 0;

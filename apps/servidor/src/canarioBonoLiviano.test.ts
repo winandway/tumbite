@@ -49,7 +49,11 @@ function base(candidatos: string[], avisadosHoy: string[] = []) {
       bind: () => s,
       all: async () => ({
         results: sql.includes('FROM kyc')
-          ? candidatos.map((id) => ({ id, nombre: id }))
+          ? // Como la base de verdad: en orden por id y solo hasta el LIMIT de la consulta.
+            [...candidatos]
+              .sort()
+              .slice(0, Number(/LIMIT (\d+)/.exec(sql)?.[1] ?? candidatos.length))
+              .map((id) => ({ id, nombre: id }))
           : sql.includes('FROM alertas_regalo')
             ? avisadosHoy.map((conductor_id) => ({ conductor_id }))
             : [],

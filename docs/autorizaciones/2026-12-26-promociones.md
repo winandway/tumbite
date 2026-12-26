@@ -9,7 +9,7 @@ Commit: (el de la rama fase-regalo-lo-entrega-el-robot que trae este papel)
 
 ## Qué se cambia
 
-Aplica a todos los países. En `apps/servidor/src/canarioRegalos.ts`, el robot de cada hora que miraba a los conductores aprobados con el regalo de arranque pendiente (`canarioBonoPendiente`) ahora, antes de dejar el aviso, se lo entrega llamando a la pieza de siempre, `darRegaloConductorNuevo`, sin la opción de carga a mano. Además mira a quien es apto en algún servicio aunque no haya encendido ninguno. No cambia la regla del regalo, su monto, el presupuesto ni el tope del día de cada ciudad, y sigue siendo una vez en la vida. Donde la zona tiene un cupo de campaña encendido y con lugar, esa pieza entrega primero el regalo de la campaña, con el monto y el cupo de la campaña (no el tope del día de la ciudad), igual que cuando se entrega al aprobar o al conectarse. La lista del robot ahora va en orden fijo y por bloques de 60 que rotan cada hora, para que nadie quede fuera cuando hay más de 60 cuentas nuevas sin regalo.
+Aplica a todos los países. En `apps/servidor/src/canarioRegalos.ts`, el robot de cada hora que miraba a los conductores aprobados con el regalo de arranque pendiente (`canarioBonoPendiente`) ahora, antes de dejar el aviso, se lo entrega llamando a la pieza de siempre, `darRegaloConductorNuevo`, sin la opción de carga a mano. Además mira a quien es apto en algún servicio aunque no haya encendido ninguno. No cambia la regla del regalo, su monto, el presupuesto ni el tope del día de cada ciudad, y sigue siendo una vez en la vida. Donde la zona tiene un cupo de campaña encendido y con lugar, esa pieza entrega primero el regalo de la campaña (y, antes, el regalo para todas las cuentas si estuviera encendido), con el monto y el cupo de la campaña (no el tope del día de la ciudad), igual que cuando se entrega al aprobar o al conectarse. La lista del robot ahora va en orden fijo y por bloques de 60 que rotan cada hora, para que nadie quede fuera cuando hay más de 60 cuentas nuevas sin regalo.
 
 ## Por qué
 
@@ -17,7 +17,7 @@ Lectura de producción del 25 dic 2026 (solo lectura): de 745 conductores aproba
 
 ## Riesgo y consecuencias
 
-Se entrega dinero de regalo sin que una persona lo mire, pero es el mismo dinero que la regla ya le debía a ese conductor y por la misma pieza que lo entrega al aprobar. Hoy son tres conductores a 1 dólar: 3 dólares. De aquí en adelante, como mucho diez entregas por hora (el turno del robot), siempre dentro del presupuesto y del tope del día de cada ciudad (300 dólares por día y ciudad hoy). El robot solo mira cuentas con la identidad aprobada en los últimos 30 días.
+Se entrega dinero de regalo sin que una persona lo mire, pero es el mismo dinero que la regla ya le debía a ese conductor y por la misma pieza que lo entrega al aprobar. Hoy son tres conductores a 1 dólar: 3 dólares. De aquí en adelante, como mucho diez entregas por hora (el turno del robot), siempre dentro del presupuesto y del tope del día de cada ciudad (300 dólares por día y ciudad hoy). El robot solo mira cuentas con la identidad aprobada y enviada en los últimos 30 días.
 
 El cambio adelanta la entrega a quien nunca se conectó: un conductor que se registra, queda apto y no vuelve recibe igual su dólar (antes lo recibía solo si se conectaba). Ese saldo vence a los 30 días si no se usa (C-REGALO-CONDUCTOR-TOPE-VENCE) y nunca se retira. No alcanza a quien quedó fuera de la regla: cuentas anteriores al encendido de su ciudad y quien ya cobró y usó el regalo como cliente.
 
