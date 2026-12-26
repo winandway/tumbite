@@ -175,6 +175,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/conductores/luces': 'repartidores.ver',
   'POST /admin/conductores/:id/kyc/enviar': 'repartidores.gestionar',
   'POST /admin/conductores/:id/kyc/pedido': 'repartidores.gestionar',
+  // C-PEDIDO-LO-RESUELVE-EL-EQUIPO: aprobar la foto pedida o quitar su pausa.
+  'POST /admin/conductores/:id/kyc/pedido/aprobar': 'repartidores.gestionar',
+  'POST /admin/conductores/:id/kyc/pedido/quitar-pausa': 'repartidores.gestionar',
   'GET /admin/reemplazo-plazo': 'config.ver',
   'PUT /admin/reemplazo-plazo': 'config.editar',
   // C-AVISO-ACTUALIZAR: la última versión de cada app en la tienda y la mínima que sirve.
@@ -1128,6 +1131,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/conductores/luces': CONSULTA,
   'POST /admin/conductores/:id/kyc/enviar': ficha('repartidor'),
   'POST /admin/conductores/:id/kyc/pedido': ficha('repartidor'),
+  'POST /admin/conductores/:id/kyc/pedido/aprobar': ficha('repartidor'),
+  'POST /admin/conductores/:id/kyc/pedido/quitar-pausa': ficha('repartidor'),
   'GET /admin/reemplazo-plazo': CONFIG,
   'PUT /admin/reemplazo-plazo': CONFIG,
   'PUT /admin/conductores/:id/ciudad': ficha('repartidor'),

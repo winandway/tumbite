@@ -1068,6 +1068,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PEDIDO-CON-BOTON](docs/candados/C-PEDIDO-CON-BOTON.md) · C-PEDIDO-CON-BOTON · Lo que el equipo pide de nuevo tiene su botón en Driver, y el aviso de papeles abre «Tus papeles» (25 dic 2026, Gerencia; incluye C-AVISO-DE-PAPELES-ABRE-PAPELES) — todos los países · Driver y servidor
 - [C-PEDIDO-CON-LIMITE](docs/candados/C-PEDIDO-CON-LIMITE.md) · C-PEDIDO-CON-LIMITE (27 oct 2026)
 - [C-PEDIDO-GRUPO](docs/candados/C-PEDIDO-GRUPO.md) · C-PEDIDO-GRUPO (29 oct 2026) — todos los países
+- [C-PEDIDO-LO-RESUELVE-EL-EQUIPO](docs/candados/C-PEDIDO-LO-RESUELVE-EL-EQUIPO.md) · C-PEDIDO-LO-RESUELVE-EL-EQUIPO · Lo pedido de nuevo siempre tiene salida para el equipo y el Gerente (25 dic 2026, EMERGENCIA, Richard por Gerencia) — todos los países · servidor y panel
 - [C-PEDIDO-NUEVO-ARRIBA](docs/candados/C-PEDIDO-NUEVO-ARRIBA.md) · C-PEDIDO-NUEVO-ARRIBA.md
 - [C-PEDIDO-PROGRAMADO](docs/candados/C-PEDIDO-PROGRAMADO.md) · C-PEDIDO-PROGRAMADO (29 oct 2026) — todos los países
 - [C-PEDIDO-PRUEBA](docs/candados/C-PEDIDO-PRUEBA.md) · C-PEDIDO-PRUEBA (2 nov 2026, BRE-4) — todos los países
