@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-26T00:01:48Z",
+  "actualizado": "2026-12-26T00:20:00Z",
   "version": "3e6bf90",
-  "ahora": "Ubicación de los conductores: Driver 0.1.196 ya está en Google Play, en revisión de Google. No deja conectarse sin «Permitir todo el tiempo» ni con el ahorro de batería y anota cada corte de ubicación con su causa. El servidor que lo acompaña está en vivo.",
-  "proximo": "Cuando Google apruebe Driver 0.1.196, leer los cortes anotados por marca de teléfono y atacar la causa que más se repita. Arreglar dos fallos de papeles en Driver (el aviso que no abre la pantalla y el botón de repetir que falta). Prueba en teléfono real con la pantalla apagada.",
+  "ahora": "Driver 0.1.196 ya está publicada en Google Play: no deja conectarse sin los permisos que mantienen viva la ubicación y anota cada corte. Driver 0.1.197 está en revisión de Google con los arreglos de papeles.",
+  "proximo": "Leer los cortes de ubicación anotados por marca de teléfono, ahora que la versión nueva está en uso, y atacar la causa que más se repita. Prueba en teléfono real con la pantalla apagada. Capturas de los papeles para Docs.",
   "esperando": [
     {
       "id": "recibo-frase-congelamiento",
@@ -682,6 +682,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Driver: el aviso de papeles abre «Tus papeles» y lo pedido de nuevo tiene su botón",
+      "texto": "Google aprobó y publicó Driver 0.1.196. Enseguida subimos Driver 0.1.197, que está en revisión. Arregla dos fallos: tocar un aviso de papeles no abría nada, y cuando el equipo pedía de nuevo la cédula o la cara a un conductor ya aprobado, la app no mostraba el botón para tomar la foto. Ahora el aviso lleva a «Tus papeles», la app muestra lo pedido con su motivo y su botón, y la foto nueva llega a la ficha y cierra el pedido. La parte del servidor ya está en vivo. Aprobada por el auditor de tiendas."
+    },
     {
       "fecha": "2026-12-25",
       "titulo": "Retiros: el Gerente ya puede corregir o devolver un retiro con los datos mal escritos",
