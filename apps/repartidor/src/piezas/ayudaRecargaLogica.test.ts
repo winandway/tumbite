@@ -146,9 +146,11 @@ describe('C-AYUDA-PARA-RECARGAR · la tarjeta no rompe candados vecinos', () => 
   });
   it('«Recargar saldo» abre el saldo con la compra ya abierta', () => {
     const inicio = leer('../Inicio.tsx');
-    expect(inicio).toMatch(
-      /alComprar=\{\(\) => \{\s+verBilletera\(true\);\s+setComprando\(true\);/,
-    );
+    const alComprar = inicio.slice(inicio.indexOf('alComprar={'), inicio.indexOf('alVerGerente={'));
+    expect(alComprar).toContain('verBilletera(true);');
+    expect(alComprar).toContain('setComprando(true);');
+    // Con los montos ocultos la compra salía vacía: «Recargar saldo» los muestra.
+    expect(alComprar).toContain('ocultar(false);');
   });
 });
 

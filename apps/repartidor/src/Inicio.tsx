@@ -5792,6 +5792,8 @@ export function Inicio() {
           idioma={idioma}
           alComprar={() => {
             verBilletera(true);
+            // Con los montos ocultos (el ojo), la compra no se dibuja: se muestran, como «Comprar saldo».
+            ocultar(false);
             setComprando(true);
           }}
           alVerGerente={() => {

@@ -79,7 +79,11 @@ export function ayudaRecarga(
           ? 'activo'
           : 'sin';
   if (mi.tipo !== 'gerente' || !g) {
-    const pagoMovil = recarga?.disponible ? 'activo' : 'no_aplica';
+    const pagoMovil = recarga?.disponible
+      ? 'activo'
+      : recarga?.motivo === 'sin_saldo'
+        ? 'sin_saldo'
+        : 'no_aplica';
     return {
       quien: 'soporte',
       nombre: null,
