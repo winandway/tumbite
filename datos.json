@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-26T22:42:32Z",
+  "actualizado": "2026-12-26T23:32:33Z",
   "version": "3e6bf90",
   "ahora": "Plan de Camila en seis etapas: el auditor, los asuntos y las señales están en obra; los audios están construidos y apagados. Trenes hasta el treinta y cuatro en vivo. Divoox 0.1.112 está en revisión de Google Play. El registro de intentos de conexión ya está en main. En obra: la carrera de prueba por conductor y el arreglo de cuentas trabadas.",
   "proximo": "Visto bueno del revisor al mapa del pasajero, entregarlo al tren y compilar Divoox para Android. Poner el mapa de Google en iPhone apenas esté la llave. Mapa en el enlace compartido del viaje y guía de Docs cuando salga el papel del módulo de la web. Leer los cortes de ubicación por marca de teléfono con la versión nueva.",
@@ -738,6 +738,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-26",
+      "titulo": "En vivo: Camila en Android sin pedir permiso (servidor y web) y cincuenta conductores vuelven a la fila de avisos",
+      "texto": "Producción sirve la versión nueva con la salud en verde (todos los países). Medido en cuentas trabadas: los conductores con foto pendiente y otro motivo abierto pasaron de 50 a 0, y los que esperaban a una persona del equipo en ese grupo bajaron de 120 a 69; volvieron a los avisos automáticos, y falta medir cuántos resuelven lo suyo. Las pruebas del recorrido ya corren en siete tandas y dejaron de cortarse por tiempo en tres corridas seguidas. Falta: la versión de Driver para Android en la tienda, que espera el visto bueno del auditor."
+    },
     {
       "fecha": "2026-12-26",
       "titulo": "En vivo: cuentas trabadas separa los casos de foto y de papeles por completar",
