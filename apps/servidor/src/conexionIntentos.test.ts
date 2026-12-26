@@ -277,8 +277,19 @@ describe('C-CONEXION-INTENTOS: cada «no» del servidor deja su motivo', () => {
   it('en el catálogo de servicios, un papel vencido no es un papel que falta (un servicio y el encendido general)', async () => {
     const MIAMI = { lat: 25.7617, lng: -80.1918 };
     const m = mundo({}, { host: 'staging.tumbite.com' });
-    const c = await conductorDeMoto(m, MIAMI, 'US-FL-MIAMI', 'envios');
     const admin = await m.cuenta('admin');
+    for (const ruta of ['envios', 'envios/zonas/US-FL-MIAMI'])
+      expect(
+        (
+          await m.llamar(
+            'PUT',
+            `/datos/admin/servicios/${ruta}`,
+            { estado: 'disponible' },
+            admin.token,
+          )
+        ).estado,
+      ).toBe(200);
+    const c = await conductorDeMoto(m, MIAMI, 'US-FL-MIAMI', 'envios');
     await m.DB.batch([
       m.DB.prepare(
         "INSERT INTO cumplimientos (conductor_id, vehiculo_id, requisito, estado, fuente, aprobado_por) VALUES (?, ?, 'seguro_vehiculo', 'aprobado', 'revision_manual', ?)",
