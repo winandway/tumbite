@@ -4652,7 +4652,7 @@ export function Inicio() {
         <AjusteNavegacion />
         {/* C-VOZ-BIENVENIDA: la voz que saluda y despide al pasajero (encendida de fábrica). */}
         <AjusteVoz />
-        {/* C-AVISO-IA-UNICO: dar o retirar el permiso de IA (fotos y chat de ayuda). */}
+        {/* C-AVISO-IA-UNICO: dar o retirar el permiso de IA (las fotos; en iPhone, también el chat de ayuda). */}
         <AjusteIaChat />
         {/* C-MODERACION: a quién bloqueó y «Desbloquear». */}
         <PersonasBloqueadas />

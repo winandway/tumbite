@@ -90,15 +90,18 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: ningún permiso de IA frena el soporte f
         /^`WHEN \$\{de\}\.permiso_ia = 1 AND \$\{de\}\.permiso_ia_version IN/,
         /^`FROM verificacion_permiso_ia v WHERE v\.conductor_id = \$\{de\}\.usuario_id\) END`;$/,
         /AS permiso_ia, \$\{permisoSql\(VERSIONES_APP\)\} AS permiso_app, ` \+$/,
-        /AS permiso_ia_respondido';$/,
+        /AS permiso_ia_respondido`;$/,
         /^return Number\(p\.permiso_app \?\? -1\) === 0 \? \{ \.\.\.hilo, permiso_app: 0 \} : hilo;$/,
         /^`UPDATE camila_personas SET permiso_ia = 0, permiso_ia_en/,
         /a\.permiso_ia = 0\)`,$/,
         /^if \(Number\(p\.permiso_app \?\? -1\) === 1\) canales\.push\('app'\);$/,
+        // C-CAMILA-ANDROID-SIN-PERMISO: quien no contestó nada, solo lo que envió con la línea a la vista.
+        /^else if \(p\.permiso_app == null\) canales\.push\(APP_CON_LINEA\);$/,
       ],
       'camila/cerebro.ts': [
         /^if \(deAhora\) persona = \{ \.\.\.persona, permiso_app: deAhora\.permiso_app \};$/,
-        /^if \(canal === 'app' && Number\(persona\.permiso_app \?\? -1\) !== 1\) \{$/,
+        /^if \(canal === 'app' && Number\(persona\.permiso_app \?\? -1\) !== 1 && !conLinea\) \{$/,
+        /^const conLinea = canal === 'app' && persona\.permiso_app == null && Boolean\(opciones\.avisoIa\);$/,
       ],
       // El permiso del chat de las apps (lo da y lo retira la persona) y la constancia de la línea de la web.
       'rutas/camila.ts': [
@@ -113,7 +116,7 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: ningún permiso de IA frena el soporte f
       // El análisis de fondo: de un caso de la app, solo lo que tenga el permiso de la app.
       'camila/problemas.ts': [/^\(Number\(p\?\.permiso_app \?\? -1\) === 1 \|\|$/],
       'consultaRevision.ts': [
-        /^1 datos,coalesce\(p\.permiso_ia,1\)<>0 .*permiso_ia_version='explicito-2026-12-10\/app'\)$/,
+        /^1 datos,coalesce\(p\.permiso_ia,1\)<>0 .*aviso-2026-12-26\/%'\) .*permiso_ia_version='explicito-2026-12-10\/app'\)$/,
         /^LEFT JOIN verificacion_permiso_ia v ON v\.conductor_id=p\.usuario_id$/,
       ],
     };

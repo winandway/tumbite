@@ -1,4 +1,10 @@
-import { VERSION_AVISO_IA, VERSION_LINEA_IA, VERSION_PERMISO_IA_CHAT } from '@tumbite/compartido';
+import {
+  VERSION_AVISO_IA,
+  VERSION_AVISO_IA_FOTOS,
+  VERSION_LINEA_IA,
+  VERSION_PERMISO_IA_CHAT,
+  VERSIONES_LINEA_IA_ANTERIORES,
+} from '@tumbite/compartido';
 import { correoCanonico, telefonoCanonico } from '@tumbite/compartido';
 import { nuevoId } from '../cripto';
 import { paisConLugarSql } from '../cuentaPais';
@@ -60,12 +66,14 @@ export type Persona = {
 export const versionExplicita = (version: string, origen: 'app' | 'web') =>
   `explicito-${version}/${origen}`;
 const VERSIONES_APP = `'${versionExplicita(VERSION_PERMISO_IA_CHAT, 'app')}'`;
-const VERSIONES_WEB = `${VERSIONES_APP}, '${versionExplicita(VERSION_PERMISO_IA_CHAT, 'web')}', 'explicito-${VERSION_PERMISO_IA_CHAT}', '${VERSION_LINEA_IA}/web'`;
+const VERSIONES_WEB = `${VERSIONES_APP}, '${versionExplicita(VERSION_PERMISO_IA_CHAT, 'web')}', 'explicito-${VERSION_PERMISO_IA_CHAT}', ${[VERSION_LINEA_IA, ...VERSIONES_LINEA_IA_ANTERIORES].map((v) => `'${v}/web'`).join(', ')}`;
+/** Lo contestado con el aviso que solo habla de las fotos de los papeles: del chat no dice nada, ni sí ni no. */
+const SOLO_FOTOS = `COALESCE(v.texto_version, '') LIKE '${VERSION_AVISO_IA_FOTOS}/%'`;
 /** El permiso que vale hoy: un «no» vale siempre; un «sí», solo con el texto de hoy y de ese sitio. */
 const permisoSql = (versiones: string, de = 'camila_personas') =>
   `CASE WHEN ${de}.permiso_ia = 0 THEN 0 ` +
   `WHEN ${de}.permiso_ia = 1 AND ${de}.permiso_ia_version IN (${versiones}) THEN 1 ` +
-  'ELSE (SELECT CASE WHEN v.acepto = 0 THEN 0 ' +
+  `ELSE (SELECT CASE WHEN ${SOLO_FOTOS} THEN NULL WHEN v.acepto = 0 THEN 0 ` +
   `WHEN v.acepto = 1 AND v.texto_version LIKE '${VERSION_AVISO_IA}/%' THEN 1 END ` +
   `FROM verificacion_permiso_ia v WHERE v.conductor_id = ${de}.usuario_id) END`;
 /** En SQL: ¿lo que la persona (alias de `camila_personas`) escribió DENTRO de una app tiene su permiso? */
@@ -79,7 +87,7 @@ const COLUMNAS =
   // la línea de la web o el aviso de Driver). Las versiones son constantes del código.
   // C-CAMILA-IA-SIN-PREGUNTAR: el de las apps va aparte (un «sí» de la web no vale dentro de ellas).
   `${permisoSql(VERSIONES_WEB)} AS permiso_ia, ${permisoSql(VERSIONES_APP)} AS permiso_app, ` +
-  'COALESCE(permiso_ia, (SELECT v.acepto FROM verificacion_permiso_ia v WHERE v.conductor_id = camila_personas.usuario_id)) AS permiso_ia_respondido';
+  `COALESCE(permiso_ia, (SELECT v.acepto FROM verificacion_permiso_ia v WHERE v.conductor_id = camila_personas.usuario_id AND NOT ${SOLO_FOTOS})) AS permiso_ia_respondido`;
 
 export async function personaPorId(db: D1Database, id: string) {
   return db
@@ -456,14 +464,49 @@ export type MensajeHilo = {
  * de la web, siempre y para todos: el soporte no depende de ningún permiso. Lo escrito DENTRO de una
  * app, solo con el permiso de la app (lo que piden las tiendas). El hilo es uno solo: sin esto, contestar
  * por WhatsApp mandaría al proveedor lo que la persona escribió dentro de la app sin dar su permiso.
+ * C-CAMILA-ANDROID-SIN-PERMISO: a quien no ha contestado nada (ni sí ni no) le sale además lo que envió desde
+ * Android con la línea a la vista, mensaje por mensaje (`APP_CON_LINEA`): ni lo de antes ni lo del iPhone.
  */
-export function canalesParaElModelo(p: Persona): Canal[] {
+export function canalesParaElModelo(p: Persona): CanalPermitido[] {
   // Pidió que no se usen sus datos con IA: nada suyo sale, de ningún canal.
   if (soloPersonas(p)) return [];
-  const canales: Canal[] = ['whatsapp', 'correo', 'sms', 'web'];
+  const canales: CanalPermitido[] = ['whatsapp', 'correo', 'sms', 'web'];
   if (Number(p.permiso_app ?? -1) === 1) canales.push('app');
+  else if (p.permiso_app == null) canales.push(APP_CON_LINEA);
   return canales;
 }
+
+/** No es un canal: dice que de la app sale solo lo que se envió con la línea a la vista. */
+export const APP_CON_LINEA = 'app_linea';
+export type CanalPermitido = Canal | typeof APP_CON_LINEA;
+/** En SQL: ¿este mensaje de la persona salió de la app con la línea a la vista? Lleva su marca (`herramienta`). */
+const conLineaSql = (m: string) => `COALESCE(${m}.herramienta, '') LIKE 'linea-%'`;
+/**
+ * En SQL, para un mensaje `m` de la app de quien no dio su permiso. De la persona, el que lleva la marca. De
+ * Camila, la respuesta a uno de esos. Del equipo, solo si en la app no hay nada sin marca: su respuesta pudo
+ * citar lo que escribió antes.
+ */
+const loDeLaLineaSql = (m: string) => `CASE ${m}.autor WHEN 'persona' THEN ${conLineaSql(m)}
+    WHEN 'camila' THEN COALESCE((SELECT ${conLineaSql('la')} FROM camila_mensajes la WHERE la.persona_id = ${m}.persona_id
+      AND la.autor = 'persona' AND (la.creado_en, la.rowid) < (${m}.creado_en, ${m}.rowid)
+      ORDER BY la.creado_en DESC, la.rowid DESC LIMIT 1), 0)
+    ELSE NOT EXISTS (SELECT 1 FROM camila_mensajes la WHERE la.persona_id = ${m}.persona_id AND la.canal = 'app'
+      AND la.autor = 'persona' AND NOT ${conLineaSql('la')}) END`;
+/** En SQL: ¿el mensaje `m` está entre los permitidos (`lista`: el SELECT de la lista de `canalesParaElModelo`)? */
+export const permitidoSql = (m: string, lista: string) =>
+  `(${m}.canal IN ${lista} OR (${m}.canal = 'app' AND '${APP_CON_LINEA}' IN ${lista} AND ${loDeLaLineaSql(m)}))`;
+/** Lo mismo cuando se mira a muchas personas a la vez: `p`, su ficha. Un «no» suyo manda sobre la marca. */
+export const enviadoConLineaSql = (m: string, p: string) =>
+  `(${m}.canal = 'app' AND (${permisoSql(VERSIONES_APP, p)}) IS NULL AND ${loDeLaLineaSql(m)})`;
+/** Y para un mensaje ya leído (`herramienta`: su marca). */
+export const mensajePermitido = (
+  canales: readonly CanalPermitido[],
+  m: { canal: string; herramienta?: string | null },
+) =>
+  canales.some((c) => c === m.canal) ||
+  (m.canal === 'app' &&
+    canales.includes(APP_CON_LINEA) &&
+    Boolean(m.herramienta?.startsWith('linea-')));
 
 /**
  * La marca de una respuesta de Camila que puede repetir lo que la persona escribió en otro canal (el
@@ -488,17 +531,17 @@ export async function ultimosMensajes(
   db: D1Database,
   personaId: string,
   n = HISTORIAL_AL_MODELO,
-  canales?: Canal[],
+  canales?: CanalPermitido[],
 ) {
   const sinCitas = canales && !canales.includes('app');
   const { results } = await db
     .prepare(
-      `SELECT id, canal, autor, texto, creado_en, herramienta FROM camila_mensajes
-        WHERE persona_id = ? ${canales ? 'AND canal IN (SELECT value FROM json_each(?))' : ''}
+      `SELECT id, canal, autor, texto, creado_en, herramienta FROM camila_mensajes m
+        WHERE persona_id = ?1 ${canales ? `AND ${permitidoSql('m', '(SELECT value FROM json_each(?3))')}` : ''}
           ${sinCitas ? `AND COALESCE(herramienta, '') NOT IN (${CITAS})` : ''}
-        ORDER BY creado_en DESC, rowid DESC LIMIT ?`,
+        ORDER BY creado_en DESC, rowid DESC LIMIT ?2`,
     )
-    .bind(personaId, ...(canales ? [JSON.stringify(canales)] : []), n)
+    .bind(personaId, n, ...(canales ? [JSON.stringify(canales)] : []))
     .all<MensajeHilo>();
   return results
     .reverse()
@@ -512,13 +555,13 @@ export async function ultimosMensajes(
 export async function escribioEnOtroCanal(
   db: D1Database,
   personaId: string,
-  canales: Canal[],
+  canales: CanalPermitido[],
   reporteId: string | null = null,
 ) {
   const r = await db
     .prepare(
-      `SELECT 1 FROM camila_mensajes WHERE persona_id = ?1 AND autor = 'persona'
-          AND canal NOT IN (SELECT value FROM json_each(?2))
+      `SELECT 1 FROM camila_mensajes m WHERE persona_id = ?1 AND autor = 'persona'
+          AND NOT ${permitidoSql('m', '(SELECT value FROM json_each(?2))')}
           AND (?3 IS NULL OR creado_en >=
             (SELECT datetime(creado_en, '-1 minutes') FROM camila_reportes_fallo WHERE id = ?3))
         LIMIT 1`,

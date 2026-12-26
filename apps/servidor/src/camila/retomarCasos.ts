@@ -5,6 +5,7 @@ import { cortesiaDe } from './identidad';
 import {
   type Canal,
   canalesParaElModelo,
+  mensajePermitido,
   humanoActivo,
   personaPorId,
   sigueSiendoSuCelular,
@@ -184,7 +185,7 @@ export async function retomarCasosDeCamila(env: Env, db: D1Database): Promise<Re
     // una app sin el permiso de la app, no: si era lo único, el caso queda para el equipo.
     const canales = canalesParaElModelo(persona);
     const paraCamila = suyos.filter(
-      (x) => x.herramienta !== SIN_RESPUESTA && canales.includes(x.canal),
+      (x) => x.herramienta !== SIN_RESPUESTA && mensajePermitido(canales, x),
     );
     const ultimo = paraCamila.at(-1);
     // Ya le escribió alguien del equipo, o por WhatsApp pasó la ventana de 24 horas: queda al equipo.
@@ -206,6 +207,8 @@ export async function retomarCasosDeCamila(env: Env, db: D1Database): Promise<Re
     const res = canal
       ? await recibirMensaje(env, db, persona, canal, texto, {
           retomar: { mensajeId: ultimo.id },
+          // Lo que se le pasa de la app ya salió permitido: por su permiso o por la línea que vio.
+          ...(canal === 'app' && ultimo.herramienta ? { avisoIa: ultimo.herramienta } : {}),
         }).catch((e: unknown) => {
           console.error('camila retoma: falló', f.id, e);
           return null;
@@ -213,7 +216,7 @@ export async function retomarCasosDeCamila(env: Env, db: D1Database): Promise<Re
       : null;
     if (res?.respuesta && res.salida?.enviado !== false) {
       // El cerebro ya cerró lo suyo; por si el caso era de otro motivo de los que ella cierra.
-      await cerrarLoQueCamilaResolvio(db, f.persona_id);
+      await cerrarLoQueCamilaResolvio(db, persona);
       await db
         .prepare("UPDATE camila_casos_retomados SET resultado = 'contestado' WHERE caso_id = ?")
         .bind(f.id)

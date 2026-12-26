@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
-import { ErrorApi, VERSION_AVISO_IA } from '@tumbite/compartido';
+import { ErrorApi, versionAvisoIa } from '@tumbite/compartido';
 import { Boton, C, Modal, Text, e, useSesion } from '@tumbite/movil';
 import { AvisoIa } from '../papeles/AvisoIa';
 import { DetalleAvisoIa } from '../papeles/DetalleAvisoIa';
@@ -36,8 +36,9 @@ const T = {
 
 /**
  * C-AVISO-IA-UNICO (21 nov 2026) — todos los países. En el perfil: el mismo permiso del aviso de IA
- * (fotos de verificación y chat de ayuda) se puede retirar o volver a dar cuando se quiera, en
- * cualquier plataforma (Apple 5.1.1(ii)). Retirarlo corta el envío al momento (lo hace cumplir el
+ * se puede retirar o volver a dar cuando se quiera, en cualquier plataforma (Apple 5.1.1(ii)). En el
+ * iPhone vale para las fotos de verificación y el chat de ayuda; en Android, solo para las fotos
+ * (C-CAMILA-ANDROID-SIN-PERMISO: el chat ahí no pide permiso). Retirarlo corta el envío al momento (lo hace cumplir el
  * servidor); darlo lo reanuda y lo pendiente pasa por la revisión automática.
  */
 export function AjusteIaChat() {
@@ -68,7 +69,7 @@ export function AjusteIaChat() {
         acepto,
         plataforma: plataformaAviso(Platform.OS),
         desde: 'perfil',
-        aviso: VERSION_AVISO_IA,
+        aviso: versionAvisoIa(plataformaAviso(Platform.OS)),
       });
       setPermiso(r.permisoIa);
     } catch (x) {

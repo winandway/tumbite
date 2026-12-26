@@ -1,16 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
-import {
-  type Api,
-  ErrorApi,
-  type Idioma,
-  VERSION_AVISO_IA,
-  crearSondeo,
-} from '@tumbite/compartido';
+import { Platform, Pressable, View } from 'react-native';
+import { type Api, ErrorApi, type Idioma, crearSondeo, versionAvisoIa } from '@tumbite/compartido';
 import { Boton, COLOR, FUENTE, Icono, Text } from '@tumbite/movil';
 import { textoCara } from '../piezas/esperaCiudadTextos';
 import { useMiniaturas } from './AsistentePapeles';
 import { AnilloPerfil } from './Horma';
+import { plataformaAviso } from './textosAvisoIa';
 import {
   type Verificacion,
   avanceDeFotos,
@@ -42,7 +37,7 @@ export function usePapeles(api: Api) {
       try {
         const r = await api.pedir<Verificacion>(
           'GET',
-          `/datos/conductor/verificacion?opcionales=1&aviso=${VERSION_AVISO_IA}`,
+          `/datos/conductor/verificacion?opcionales=1&aviso=${versionAvisoIa(plataformaAviso(Platform.OS))}`,
         );
         yaLeidos.current = true;
         if (vivo.current) {

@@ -310,6 +310,32 @@ describe('C-AVISO-IA-UNICO: un solo aviso de IA, en su pantalla, antes de la pri
     expect(detalle.indexOf('{t.casillaCorta}')).toBeLessThan(detalle.indexOf('{t.texto}'));
   });
 
+  it('C-CAMILA-ANDROID-SIN-PERMISO: en Android el aviso es solo de las fotos y sin el país; en el iPhone no cambia nada', async () => {
+    const { TEXTOS_AVISO_IA, textosAvisoIa } = await import('./textosAvisoIa');
+    for (const idioma of ['es', 'en'] as const) {
+      expect(textosAvisoIa(idioma, 'ios')).toEqual(TEXTOS_AVISO_IA[idioma]);
+      for (const p of ['android', 'web'] as const) {
+        const t = textosAvisoIa(idioma, p);
+        for (const x of [t.casillaCorta, t.texto]) {
+          expect(x).not.toMatch(/mensajes|messages|chat|China/i);
+          expect(x).toMatch(
+            /inteligencia artificial de un proveedor externo|artificial intelligence service from an outside provider/,
+          );
+          expect(x).toMatch(/fuera de (mi|tu) país|outside (my|your) country/);
+          expect(x).toMatch(/cara|face/);
+        }
+        // Lo que se ve junto a la casilla sigue siendo el arranque exacto de la frase completa.
+        expect(t.casillaCorta.startsWith(t.casillaVisible.slice(0, -1))).toBe(true);
+        // Lo demás es palabra por palabra el de siempre.
+        expect({ ...t, casillaCorta: '', texto: '' }).toEqual({
+          ...TEXTOS_AVISO_IA[idioma],
+          casillaCorta: '',
+          texto: '',
+        });
+      }
+    }
+  });
+
   it('se muestra mientras el servidor lo marque pendiente; un servidor viejo no la inventa', async () => {
     const { hayQueMostrarAvisoIa } = await import('./textosAvisoIa');
     expect(hayQueMostrarAvisoIa({ avisoIaPendiente: true })).toBe(true);
@@ -357,8 +383,8 @@ describe('C-AVISO-IA-UNICO: un solo aviso de IA, en su pantalla, antes de la pri
 /**
  * C-CHAT-WEB-SIN-MURO (23 nov 2026, decisión de Gerencia) — todos los países. Solo el chat de la web
  * pública pierde el muro. En Divoox Driver (iPhone, Android y también servido en el navegador) la
- * pantalla «Cómo revisamos tus documentos» sigue saliendo antes de la primera foto y al entrar, y es la
- * que da el permiso del chat de ayuda. Si alguien la condiciona por plataforma, esto se pone en rojo.
+ * pantalla «Cómo revisamos tus documentos» sigue saliendo antes de la primera foto y al entrar; en el iPhone
+ * es además la que da el permiso del chat de ayuda. Si alguien la condiciona por plataforma, esto se pone en rojo.
  */
 describe('C-CHAT-WEB-SIN-MURO: Driver conserva su pantalla de permiso en todas las plataformas', () => {
   it('la pantalla depende solo de lo que diga el servidor, nunca de la plataforma', async () => {
@@ -370,8 +396,11 @@ describe('C-CHAT-WEB-SIN-MURO: Driver conserva su pantalla de permiso en todas l
     expect(asistente).toMatch(/if \(hayQueMostrarAvisoIa\(v\)\)\s*return <AvisoIa/);
     expect(inicio).toMatch(/hayQueMostrarAvisoIa\(papeles\.v\) &&/);
     expect(inicio).toContain('<AvisoIa');
-    // El chat de Driver no manda la marca de la línea de la web en ninguna plataforma.
-    expect(chat).not.toMatch(/avisoIa:/);
+    // C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026): el chat manda la marca de la línea en Android, nunca en iPhone.
+    expect(chat).toMatch(
+      /PLATAFORMA !== 'ios' && modoPermisoIa\(PLATAFORMA\) === 'linea' \? marcaLineaIa\(PLATAFORMA\) : null/,
+    );
+    expect(chat).toContain('...(conLinea ? { avisoIa: MARCA_LINEA } : {})');
     const { hayQueMostrarAvisoIa } = await import('./textosAvisoIa');
     expect(hayQueMostrarAvisoIa.length).toBe(1);
     expect(hayQueMostrarAvisoIa({ avisoIaPendiente: true })).toBe(true);

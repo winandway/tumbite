@@ -1,18 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import {
   ErrorApi,
   type HiloCamila,
+  type Idioma,
   type MensajeCamila,
   type RespuestaCamila,
   TEXTOS_CHAT_SOPORTE,
   enIdioma,
+  enlacePrivacidad,
   esMarcaDeCaptura,
+  marcaLineaIa,
+  modoPermisoIa,
   nombreAutorCamila,
   trozosDeMensaje,
   cronometroDeEscritura,
+  plataformaIa,
   problemaDeCaptura,
+  textosLineaIa,
   useBorrador,
   VERSION_PERMISO_IA_CHAT,
 } from '@tumbite/compartido';
@@ -45,6 +51,15 @@ import { COLOR_TEXTO_DE_FONDO } from '@tumbite/movil';
  * cierra, la captura del borrador vuelve al abrir el chat (la guarda el servidor). Igual que la web.
  */
 const ESPERA_RECARGA_MS = 8_000;
+
+/**
+ * C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026) — todos los países: en Android el chat no pide permiso; una línea
+ * junto a la casilla dice qué pasa al enviar y su marca viaja con cada mensaje. En el iPhone no hay línea ni
+ * marca (`null`): ahí manda el permiso explícito, como siempre.
+ */
+const PLATAFORMA = plataformaIa(Platform.OS);
+const MARCA_LINEA =
+  PLATAFORMA !== 'ios' && modoPermisoIa(PLATAFORMA) === 'linea' ? marcaLineaIa(PLATAFORMA) : null;
 
 const CAMARA = {
   pedirPermiso: () => ImagePicker.requestCameraPermissionsAsync(),
@@ -115,10 +130,16 @@ export function ChatSoporteApp() {
   // C-SESION-TERMINADA: cada 8 s; si falla, espera cada vez más.
   useSondeo(cargar, ESPERA_RECARGA_MS);
 
-  /** Manda lo escrito y la captura del borrador, juntos. */
-  async function enviar() {
-    const texto = b.valores.texto.trim();
-    const conAdjunto = adjunto;
+  // Quien dijo que no, o pidió que lo atiendan personas, no manda nada al proveedor: la línea no va.
+  const conLinea = MARCA_LINEA !== null && hilo?.permisoIa !== false && !hilo?.soloPersonas;
+
+  /**
+   * Manda lo escrito y la captura del borrador, juntos. Con `directo` (el botón «Prefiero que me atienda una
+   * persona») manda solo ese texto y desde ahí le contesta el equipo; lo que estaba escribiendo se queda.
+   */
+  async function enviar(directo?: string) {
+    const texto = directo ?? b.valores.texto.trim();
+    const conAdjunto = directo ? null : adjunto;
     if ((!texto && !conAdjunto) || enviando) return;
     setError('');
     setEnviando(true);
@@ -135,12 +156,17 @@ export function ChatSoporteApp() {
         texto,
         canal: 'app',
         ...(conAdjunto ? { adjunto: conAdjunto.id } : {}),
+        // La marca solo va si la persona tenía la línea a la vista.
+        ...(conLinea ? { avisoIa: MARCA_LINEA } : {}),
+        ...(directo ? { soloPersonas: true } : {}),
       });
       // El mensaje ya llegó: la casilla y la captura se vacían AHORA, antes de la espera. Lo que la
       // persona escriba mientras Camila «escribe» es su siguiente mensaje y no se borra.
-      await b.limpiar();
-      if (conAdjunto) quitadas.current.add(conAdjunto.id);
-      setAdjunto(null);
+      if (!directo) {
+        await b.limpiar();
+        if (conAdjunto) quitadas.current.add(conAdjunto.id);
+        setAdjunto(null);
+      }
       setRespondiendo(true);
       // C-CAMILA-TONO: «Camila está escribiendo…» de 2 a 4 segundos según el largo de la respuesta.
       await esperar(r.respuesta);
@@ -150,6 +176,7 @@ export function ChatSoporteApp() {
         equipoAtendiendo: r.equipoAtendiendo,
         // C-PERMISO-IA-CHAT: lo que la persona contestó no se pierde al refrescar el hilo.
         permisoIa: r.permisoIa ?? h?.permisoIa ?? null,
+        soloPersonas: r.soloPersonas,
         mensajes: r.mensajes,
       }));
     } catch (x) {
@@ -302,8 +329,8 @@ export function ChatSoporteApp() {
           <Text style={{ color: '#666B73', marginTop: 4 }}>{t.cargando}</Text>
         ) : null}
       </ScrollView>
-      {/* C-AVISO-IA-UNICO: el conductor da (o no) su permiso de IA una sola vez, en el aviso del
-          registro; el chat ya no le hace otra pregunta. Sin permiso, le responde una persona. */}
+      {/* C-AVISO-IA-UNICO: en el iPhone, el conductor da (o no) su permiso de IA una sola vez, en el aviso
+          del registro; el chat no le hace otra pregunta. Sin permiso, le responde una persona. */}
       <>
         {adjuntar ? (
           <BloqueCapturaApp
@@ -372,6 +399,15 @@ export function ChatSoporteApp() {
           </Text>
         ) : null}
         <AvisoBorrador visible={b.recuperado} idioma={idioma} empezar={b.empezarDeNuevo} />
+        {/* Encima de la casilla: con el teclado abierto o una captura lista sigue a la vista. */}
+        {conLinea ? (
+          <LineaIaApp
+            idioma={idioma}
+            ocupado={enviando}
+            conPersona={Boolean(hilo?.equipoAtendiendo)}
+            alPedirPersona={(texto) => void enviar(texto)}
+          />
+        ) : null}
         <FilaConBoton>
           <TextInput
             placeholderTextColor={COLOR_TEXTO_DE_FONDO}
@@ -393,6 +429,54 @@ export function ChatSoporteApp() {
           />
         </FilaConBoton>
       </>
+    </View>
+  );
+}
+
+/**
+ * La línea del chat en Android, con el mismo texto de la web (`textosLineaIa`): entera siempre, sin recortar ni
+ * «Leer más» (condición del auditor de tiendas), también con la letra grande del teléfono.
+ */
+function LineaIaApp({
+  idioma,
+  ocupado,
+  conPersona,
+  alPedirPersona,
+}: {
+  idioma: Idioma;
+  ocupado: boolean;
+  conPersona: boolean;
+  alPedirPersona: (texto: string) => void;
+}) {
+  const t = textosLineaIa(idioma);
+  const letra = { fontSize: 12, lineHeight: 17, color: '#666B73' } as const;
+  return (
+    <View testID="chat-linea-ia" style={{ gap: 2 }}>
+      <Text style={letra}>
+        {t.linea}{' '}
+        <Text
+          accessibilityRole="link"
+          onPress={() => abrirPagina(enlacePrivacidad(idioma))}
+          testID="chat-linea-ia-privacidad"
+          style={[letra, { fontWeight: '700', textDecorationLine: 'underline' }]}
+        >
+          {t.privacidad}
+        </Text>
+      </Text>
+      {conPersona ? null : (
+        <Pressable
+          onPress={() => alPedirPersona(t.pidePersona)}
+          disabled={ocupado}
+          accessibilityRole="button"
+          testID="chat-linea-ia-persona"
+          hitSlop={8}
+          style={{ alignSelf: 'flex-start', paddingVertical: 6 }}
+        >
+          <Text style={[letra, { fontWeight: '700', textDecorationLine: 'underline' }]}>
+            {t.prefieroPersona}
+          </Text>
+        </Pressable>
+      )}
     </View>
   );
 }

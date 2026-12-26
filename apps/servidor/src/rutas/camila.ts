@@ -13,7 +13,8 @@ import { z } from 'zod';
 import type { Env } from '../env';
 import { enviarCorreo } from '../correo';
 import { nuevoId, sha256 } from '../cripto';
-import { desdeLaApp } from '../desdeLaApp';
+import { desdeLaApp, paginaDentroDeLaApp } from '../desdeLaApp';
+import { plataformaDeCabeceraApp } from '../versionApp';
 import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
@@ -55,6 +56,7 @@ import {
   alcanceEsTotal,
   correoCanonico,
   marcaLineaIa,
+  modoPermisoIa,
 } from '@tumbite/compartido';
 import {
   CODIGOS_POR_CORREO_DIA,
@@ -172,6 +174,7 @@ async function hiloPublico(
     adjuntoPendiente: pendiente?.id ?? null,
     verificada: Boolean(p.usuario_id || p.correo),
     equipoAtendiendo: humanoActivo(p),
+    soloPersonas: soloPersonas(p),
     // C-PERMISO-IA-CHAT: null = todavía no contestó (la pantalla le pregunta antes del primer mensaje).
     // C-PERMISO-DEL-TEXTO-DE-HOY: solo se le vuelve a preguntar a la pantalla que ya trae el texto
     // de hoy; la app vieja enseñaría el anterior una y otra vez.
@@ -234,6 +237,19 @@ camila.post('/camila/permiso-ia', async (c) => {
   return c.json({ ok: true, permisoIa: d.acepto });
 });
 
+/**
+ * C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026) — todos los países. ¿Este mensaje salió de Driver con la línea de
+ * HOY a la vista? La marca tiene que ser la de la plataforma que dice la cabecera (Android, o Driver abierto en
+ * un navegador). El iPhone no vale nunca, tampoco una página abierta dentro de su app.
+ */
+const lineaDeLaApp = (c: Ctx, marca: string | undefined) => {
+  const p = plataformaDeCabeceraApp(c.req.header('x-tumbite-app'));
+  if (p !== 'android' && p !== 'web') return false;
+  if (paginaDentroDeLaApp(c.req) && !/android/i.test(c.req.header('user-agent') ?? ''))
+    return false;
+  return modoPermisoIa(p) === 'linea' && marca === marcaLineaIa(p);
+};
+
 camila.post('/camila/mensaje', async (c) => {
   const d = await leerCuerpo(
     c,
@@ -243,6 +259,8 @@ camila.post('/camila/mensaje', async (c) => {
         canal: z.enum(['web', 'app']).default('web'),
         // C-CHAT-WEB-SIN-MURO: la marca de la línea informativa (solo la web, sin muro).
         avisoIa: z.string().max(40).optional(),
+        // C-CAMILA-ANDROID-SIN-PERMISO: tocó «Prefiero que me atienda una persona».
+        soloPersonas: z.boolean().optional(),
         // C-CAMILA-REPORTE-CONVERSADO: la captura del borrador viaja con el mensaje.
         adjunto: z
           .string()
@@ -299,7 +317,7 @@ camila.post('/camila/mensaje', async (c) => {
   // la casilla informa y su marca viaja con el mensaje. Si la persona nunca contestó (ni sí ni no), se
   // guarda UNA vez cuándo y con qué versión se le informó. Es la constancia de
   // que se informó: no condiciona nada (C-CAMILA-SOPORTE-SIN-PERMISO) y un «no» guardado no se toca.
-  // Android e iPhone no valen (el patrón solo acepta la web) y las apps ya publicadas tampoco: siguen como hoy.
+  // En la app no se guarda en la persona: la marca de Android va en cada mensaje (abajo).
   // La marca de una línea anterior (una página en caché) no se guarda, y su mensaje se contesta igual.
   if (canal === 'web' && p.permiso_ia == null && d.avisoIa === marcaLineaIa('web')) {
     await db
@@ -321,6 +339,8 @@ camila.post('/camila/mensaje', async (c) => {
       sesion: c.get('usuario')?.id,
       peticion: { app: c.req.header('x-tumbite-app'), aparato: c.req.header('user-agent') },
       ...(adjunto ? { adjunto } : {}),
+      ...(canal === 'app' && lineaDeLaApp(c, d.avisoIa) ? { avisoIa: d.avisoIa } : {}),
+      ...(d.soloPersonas ? { soloPersonas: true } : {}),
     },
   );
   const fresca = (await personaPorId(db, p.id)) ?? p;
@@ -750,7 +770,7 @@ camila.post('/admin/camila/hilos/:persona/devolver', async (c) => {
       .parse(await c.req.json().catch(() => ({})));
     if (!quitarMarca)
       throw new ErrorDatos(
-        'Esta persona pidió que no se usen sus datos con IA. Para que Camila le conteste otra vez, quita la marca.',
+        'Esta persona pidió que la atiendan personas. Para que Camila le conteste otra vez, quita la marca.',
         'solo_personas',
         409,
       );

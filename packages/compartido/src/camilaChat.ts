@@ -28,6 +28,8 @@ export type HiloCamila = {
   equipoAtendiendo: boolean;
   /** C-PERMISO-IA-CHAT: null = todavía no contestó; true = dio su permiso; false = dijo que no. */
   permisoIa?: boolean | null;
+  /** C-CAMILA-ANDROID-SIN-PERMISO: pidió que la atiendan personas: Camila no le contesta y nada va al proveedor. */
+  soloPersonas?: boolean;
   mensajes: MensajeCamila[];
 };
 export type RespuestaCamila = HiloCamila & { respuesta: string | null };

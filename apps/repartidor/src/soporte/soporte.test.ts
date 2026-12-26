@@ -40,6 +40,36 @@ describe('C-CAMILA-CHAT en Driver', () => {
     expect(chat).toMatch(/<Boton[\s\S]*?enFila\s*\/>/);
   });
 
+  /** C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026): las condiciones del auditor de tiendas, leídas del código. */
+  it('en Android la línea va entera junto a la casilla, con su enlace y su botón, y solo si algo suyo va al proveedor', () => {
+    const chat = leer('soporte', 'ChatSoporteApp.tsx');
+    // Encima de la casilla y después de la captura y los avisos: con teclado o captura lista sigue a la vista.
+    const linea = chat.indexOf('<LineaIaApp');
+    expect(linea).toBeGreaterThan(chat.indexOf('testID="chat-captura-lista"'));
+    expect(linea).toBeLessThan(chat.indexOf('testID="chat-soporte-casilla"'));
+    // Nada entre la línea y la fila de «Enviar».
+    expect(chat.slice(linea, chat.indexOf('testID="chat-soporte-casilla"'))).toMatch(
+      /^<LineaIaApp[^>]*alPedirPersona=\{\(texto\) => void enviar\(texto\)\}\s*\/>\s*\) : null\}\s*<FilaConBoton>\s*<TextInput/,
+    );
+    // Entera: sin recortar, sin «Leer más» y sin quitarle la letra grande del teléfono.
+    const pieza = chat.slice(
+      chat.indexOf('function LineaIaApp('),
+      chat.indexOf('type FotoElegida'),
+    );
+    expect(pieza).toContain('{t.linea}');
+    expect(pieza).not.toMatch(
+      /numberOfLines|ellipsizeMode|allowFontScaling|maxFontSizeMultiplier|eerMas/,
+    );
+    expect(pieza).toContain('abrirPagina(enlacePrivacidad(idioma))');
+    // Quien dijo que no, o pidió personas: ni línea ni marca, porque nada suyo sale.
+    expect(chat).toContain(
+      'MARCA_LINEA !== null && hilo?.permisoIa !== false && !hilo?.soloPersonas',
+    );
+    // El botón pide la marca de verdad y no borra lo que se estaba escribiendo.
+    expect(chat).toContain('...(directo ? { soloPersonas: true } : {})');
+    expect(chat).toMatch(/if \(!directo\) \{\s*await b\.limpiar\(\);/);
+  });
+
   it('la casilla se vacía antes de la espera de «escribiendo»: lo que se escribe mientras tanto no se borra', () => {
     const chat = leer('soporte', 'ChatSoporteApp.tsx');
     expect(chat.indexOf('await b.limpiar();')).toBeGreaterThan(-1);

@@ -1,7 +1,12 @@
+import { personaDeUsuario } from '../camila/memoria';
 import { fotoPedida, guardarMiniDoc, pideMini } from '../miniDocumento';
 import { agrupador } from '../agrupador';
 import { anotarCamisa } from '../fotoCamisa';
-import { VERSION_AVISO_IA, VERSION_AVISO_IA_ANTERIOR } from '../avisoIaVersion';
+import {
+  VERSION_AVISO_IA,
+  VERSION_AVISO_IA_ANTERIOR,
+  VERSION_AVISO_IA_FOTOS,
+} from '../avisoIaVersion';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import {
@@ -307,7 +312,8 @@ verificacionConductor.post('/conductor/verificacion/permiso-ia', async (c) => {
 /**
  * C-AVISO-IA-UNICO (21 nov 2026, dictamen duodécimo del auditor de tiendas). Un solo aviso de IA
  * para el conductor, en su propia pantalla antes de la primera foto: vale para las fotos de
- * verificación y para el chat de ayuda. Reemplaza los dos «Sí / No».
+ * verificación y, en el iPhone, también para el chat de ayuda. Reemplaza los dos «Sí / No».
+ *  - C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026): en Android vale solo para las fotos (`VERSION_AVISO_IA_FOTOS`).
  *  - C-AVISO-IA-AMIGABLE (12 dic 2026, orden de Richard por Gerencia): en las tres plataformas se
  *    puede contestar «Prefiero que lo revise una persona», sin castigo: sus fotos las revisa una persona.
  * La versión guarda la plataforma donde se contestó (prueba ante las tiendas). C-AVISO-IA-ROBOT
@@ -328,10 +334,15 @@ export async function avisoIaPendiente(
     .bind(conductorId)
     .first<{ acepto: number; texto_version: string | null }>();
   if (!f) return true;
-  if (String(f.texto_version ?? '').startsWith(`${VERSION_AVISO_IA}/`)) return false;
+  const vio = String(f.texto_version ?? '');
+  if (vio.startsWith(`${VERSION_AVISO_IA}/`)) return false;
+  // C-CAMILA-ANDROID-SIN-PERMISO: aceptó en Android, donde el aviso solo habla de las fotos, y ahora usa un
+  // iPhone: ahí el mismo aviso vale también para el chat, y Apple pide preguntarlo. Al que dijo que no, no.
+  if (vio.startsWith(`${VERSION_AVISO_IA_FOTOS}/`))
+    return versionDeLaApp === VERSION_AVISO_IA && Number(f.acepto) === 1;
   // C-AVISO-QUE-SE-VIO: solo se le vuelve a preguntar a la app que ya trae el texto de hoy. La vieja
   // mostraría el texto anterior una y otra vez; sus fotos, mientras tanto, las revisa una persona.
-  return versionDeLaApp === VERSION_AVISO_IA;
+  return versionDeLaApp === VERSION_AVISO_IA || versionDeLaApp === VERSION_AVISO_IA_FOTOS;
 }
 
 /**
@@ -429,6 +440,27 @@ export async function revisarPendientesConIa(
   return revisadas;
 }
 
+/**
+ * C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026): quien dijo «no» con el aviso de antes, que valía para las fotos Y
+ * para el chat, y ahora cambia lo de las fotos: esa fila se va a reescribir, así que su «no» del chat pasa a su
+ * ficha del chat. Lo siguen atendiendo personas.
+ */
+async function guardarNoDelChat(db: D1Database, conductorId: string) {
+  const f = await db
+    .prepare('SELECT acepto, texto_version FROM verificacion_permiso_ia WHERE conductor_id = ?')
+    .bind(conductorId)
+    .first<{ acepto: number; texto_version: string | null }>();
+  if (!f || Number(f.acepto) === 1) return;
+  if (String(f.texto_version ?? '').startsWith(`${VERSION_AVISO_IA_FOTOS}/`)) return;
+  const p = await personaDeUsuario(db, conductorId);
+  await db
+    .prepare(
+      "UPDATE camila_personas SET permiso_ia = 0, permiso_ia_en = datetime('now') WHERE id = ? AND permiso_ia IS NOT 0",
+    )
+    .bind(p.id)
+    .run();
+}
+
 verificacionConductor.post('/conductor/aviso-ia', async (c) => {
   const u = exigir(c, 'repartidor');
   const d = await leerCuerpo(
@@ -443,6 +475,14 @@ verificacionConductor.post('/conductor/aviso-ia', async (c) => {
     }),
   );
   const db = base(c);
+  // C-CAMILA-ANDROID-SIN-PERMISO: el aviso de Android habla solo de las fotos; no da ni quita nada en el chat.
+  const soloFotos = d.aviso === VERSION_AVISO_IA_FOTOS && d.plataforma !== 'ios';
+  const version = soloFotos
+    ? VERSION_AVISO_IA_FOTOS
+    : d.aviso === VERSION_AVISO_IA
+      ? VERSION_AVISO_IA
+      : VERSION_AVISO_IA_ANTERIOR;
+  if (soloFotos) await guardarNoDelChat(db, u.id);
   await db.batch([
     db
       .prepare(
@@ -450,18 +490,19 @@ verificacionConductor.post('/conductor/aviso-ia', async (c) => {
          ON CONFLICT(conductor_id) DO UPDATE SET acepto = excluded.acepto,
            texto_version = excluded.texto_version, decidido_en = datetime('now')`,
       )
-      .bind(
-        u.id,
-        d.acepto ? 1 : 0,
-        `${d.aviso === VERSION_AVISO_IA ? VERSION_AVISO_IA : VERSION_AVISO_IA_ANTERIOR}/${d.plataforma}/${d.desde}`,
-      ),
-    // El mismo permiso vale para su chat de ayuda (una escritura, solo si cambia).
-    db
-      .prepare(
-        `UPDATE camila_personas SET permiso_ia = ?, permiso_ia_en = datetime('now')
+      .bind(u.id, d.acepto ? 1 : 0, `${version}/${d.plataforma}/${d.desde}`),
+    // En el iPhone (y en las versiones de Android de antes) el mismo permiso vale para su chat de ayuda
+    // (una escritura, solo si cambia).
+    ...(soloFotos
+      ? []
+      : [
+          db
+            .prepare(
+              `UPDATE camila_personas SET permiso_ia = ?, permiso_ia_en = datetime('now')
          WHERE usuario_id = ? AND (permiso_ia IS NULL OR permiso_ia != ?)`,
-      )
-      .bind(d.acepto ? 1 : 0, u.id, d.acepto ? 1 : 0),
+            )
+            .bind(d.acepto ? 1 : 0, u.id, d.acepto ? 1 : 0),
+        ]),
   ]);
   if (d.acepto) {
     const trabajo = revisarPendientesConIa(c.env, db, u).catch((e: unknown) =>

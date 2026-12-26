@@ -1,10 +1,10 @@
-import { CITAS, conPermisoDeLaAppSql } from './memoria';
+import { CITAS, conPermisoDeLaAppSql, enviadoConLineaSql } from './memoria';
 
 /**
  * C-CAMILA-SOPORTE-SIN-PERMISO (condición del auditor de tiendas, 26 dic 2026; Apple 5.1.2(i)) — todos los países.
  * Por las puertas que se abren con una llave lee un asistente de IA. Lo que una persona escribió DENTRO de una app
  * sin el permiso de la app no sale por ahí: queda para el equipo, que en el panel lo ve todo. WhatsApp, el correo y
- * la web salen siempre. Si no se sabe de dónde vino algo que pudo escribirse en la app, tampoco sale.
+ * la web salen siempre; de la app, además, lo enviado desde Android con la línea a la vista (C-CAMILA-ANDROID-SIN-PERMISO). Si no se sabe de dónde vino algo que pudo escribirse en la app, tampoco sale.
  */
 export const AVISO_ESCRITO_EN_LA_APP =
   'Esto se escribió dentro de la app: desde aquí no se contesta. Una persona del equipo lo atiende en el panel.';
@@ -13,21 +13,21 @@ export const AVISO_ESCRITO_EN_LA_APP =
 export const cuentaConPermisoSql = (cuenta: string) =>
   `EXISTS (SELECT 1 FROM camila_personas cp WHERE cp.usuario_id = ${cuenta} AND ${conPermisoDeLaAppSql('cp')})`;
 
-/** ¿Escribió la persona `p` algo en la app dentro de este tramo? */
+/** ¿Escribió la persona `p` algo en la app dentro de este tramo, sin la línea a la vista? */
 const escribioEnLaAppSql = (p: string, tramo = '') =>
-  `EXISTS (SELECT 1 FROM camila_mensajes ma WHERE ma.persona_id = ${p}.id AND ma.canal = 'app' AND ma.autor = 'persona' ${tramo})`;
+  `EXISTS (SELECT 1 FROM camila_mensajes ma WHERE ma.persona_id = ${p}.id AND ma.canal = 'app' AND ma.autor = 'persona' AND NOT ${enviadoConLineaSql('ma', p)} ${tramo})`;
 
 /**
  * La conversación de `p` sale si lo ÚLTIMO que escribió puede salir: si lo que espera respuesta está en la app, el
  * resto no dice qué falta contestar. De la que sale se quitan los mensajes de la app (`mensajePuedeSalirSql`).
  */
 export const hiloPuedeSalirSql = (p: string) =>
-  `(${conPermisoDeLaAppSql(p)} OR COALESCE((SELECT mu.canal FROM camila_mensajes mu WHERE mu.persona_id = ${p}.id
+  `(${conPermisoDeLaAppSql(p)} OR COALESCE((SELECT CASE WHEN ${enviadoConLineaSql('mu', p)} THEN 'linea' ELSE mu.canal END FROM camila_mensajes mu WHERE mu.persona_id = ${p}.id
      AND mu.autor = 'persona' ORDER BY mu.creado_en DESC, mu.rowid DESC LIMIT 1), '') <> 'app')`;
 
 /** Un mensaje `m` de `p`: ni los de la app, ni la respuesta de Camila que puede repetir lo que escribió allí. */
 export const mensajePuedeSalirSql = (m: string, p: string) =>
-  `(${conPermisoDeLaAppSql(p)} OR (${m}.canal <> 'app'
+  `(${conPermisoDeLaAppSql(p)} OR ((${m}.canal <> 'app' OR ${enviadoConLineaSql(m, p)})
      AND (COALESCE(${m}.herramienta, '') NOT IN (${CITAS}) OR NOT ${escribioEnLaAppSql(p)})))`;
 
 /** ¿Falta algo en esa conversación porque se escribió en la app? (Para decirlo sin decir qué.) */

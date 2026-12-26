@@ -10,6 +10,10 @@ import { fichaDeCorreoDicho, leerAjustes, personaDeUsuario, type Persona } from 
 
 export const lineaDelPedido = (texto: string) => `Pidió que no se usen sus datos con IA · ${texto}`;
 
+/** Lo que ve el equipo cuando lo pidió con el botón del chat, sin decir nada de la IA. */
+export const LINEA_DEL_BOTON =
+  'Pidió que lo atienda una persona (botón del chat): Camila ya no le contesta';
+
 /**
  * El caso de «solo personas», uno por persona. El que ya tenía abierto se queda con su tema y el equipo ve
  * arriba lo que pidió; si era de los que Camila cierra sola, deja de serlo.
