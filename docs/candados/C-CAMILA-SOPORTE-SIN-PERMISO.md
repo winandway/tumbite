@@ -56,4 +56,4 @@
   - No aflojar `pideSinIa` para juntar dos frases o lo que va a cada lado de una coma: marca sin fin a quien no lo pidió.
   - No sumar datos a `datoDeSuOtraCuenta`.
   - No mandarle al modelo lo que escribe `datoDeSuCuenta`, ni enseñar el código del viaje, datos de la otra persona o el motivo interno de una pausa.
-- **Cambio del 26 dic 2026 (orden de Richard vía Gerencia, C-CAMILA-ANDROID-SIN-PERMISO):** lo escrito en Driver para Android con la línea a la vista también sale al proveedor, mensaje por mensaje; y «Prefiero que me atienda una persona» ya no es solo un caso: activa la marca «solo personas».
+- **Cambio del 26 dic 2026 (orden de Richard vía Gerencia, C-CAMILA-ANDROID-SIN-PERMISO):** lo escrito en Driver para Android con la línea a la vista también sale al proveedor, mensaje por mensaje, aunque haya un «no» guardado de antes.
