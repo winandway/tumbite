@@ -447,10 +447,12 @@ export function Pedidos({ idioma }: { idioma: Idioma }) {
           .catch(() => undefined);
       else setBloqueado(false);
     };
-    window.addEventListener('pointerdown', destrabar);
+    // C-TOQUE-NO-SE-PIERDE: con el toque COMPLETO, nunca al apoyar el dedo. El aviso ocupa lugar: si se
+    // quita entre apoyar y soltar, los pedidos suben y el toque cae en otro.
+    window.addEventListener('click', destrabar);
     window.addEventListener('keydown', destrabar);
     return () => {
-      window.removeEventListener('pointerdown', destrabar);
+      window.removeEventListener('click', destrabar);
       window.removeEventListener('keydown', destrabar);
     };
   }, [bloqueado, hayNuevos, hayUrgente]);
