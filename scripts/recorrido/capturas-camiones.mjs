@@ -536,6 +536,9 @@ async function pasada(idioma, { cliente, uno, dos }) {
     await driver.ver(d.getByTestId('camiones-entrada-inicio'));
     await espera(1_500);
     await driver.cerrarAvisos();
+    // La hoja «Cargas para tu camión» salta sola al abrir: se cierra para seguir por la entrada.
+    const cerrarHoja = d.getByTestId('camiones-hoja-cerrar');
+    if (await cerrarHoja.count()) await cerrarHoja.click();
   };
   await entrar();
   await driver.ver(d.getByTestId('camiones-entrada-inicio'));
