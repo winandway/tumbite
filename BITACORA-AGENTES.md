@@ -1,3 +1,4 @@
+2026-12-26 · desarrollador · un viaje de Carro cortado a mitad ya no frena la vista previa siguiente (C-GUIONES-CIERRAN-COLGADOS, todos los países); rojo visto en 52023603051 [para: revisor-calidad] · a medias, falta el verde de la nube · fase-autodriver-colgado-26dic
 2026-12-26 · revisor de calidad · revisé por lectura fase-recorrido-siete-tandas-26dic (siete tandas): APROBADO; verify 52012124972 rojo solo por la firma del módulo «candado»; tanda 6 midió 622 s frente a 508 previstos, volver a medir tras firmar [para: desarrollador] · ok · 35feaf37ebd
 2026-12-26 · sesión de trenes · tren 40: tren 39 + siete tandas del recorrido firmadas por Gerencia (1b09eb08209) · ok · fase-tren-26dic-cuarenta
 2026-12-26 · sesión de trenes · tren 39: tren 38 + cuentas trabadas con foto y otro motivo (ee2dc115973, C-TRABADAS-FOTO-Y-OTRO) · ok · fase-tren-26dic-treintaynueve

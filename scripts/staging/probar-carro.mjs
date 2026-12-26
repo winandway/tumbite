@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { pedirConReintento } from './pedirConReintento.mjs';
-import { cerrarColgados } from './cerrarColgados.mjs';
+import { cerrarAlFinal, cerrarColgados } from './cerrarColgados.mjs';
 import { saludDelGuion } from './saludGuion.mjs';
 import { ubicarEnElPaso } from './ubicarEnElPaso.mjs';
 // Divoox Carro de punta a punta (C-CARRO-GUION, 14 nov 2026) — Venezuela y EE. UU. Hermano de
@@ -100,8 +100,8 @@ const cerrarLoAbierto = () =>
     vuelta: VUELTA,
     pasajeros: [{ token: tokens.cliente }],
     conductores: [
-      { nombre: 'Autodriver de El Vigía', pais: 'VE', token: tokens.conductorVe },
-      { nombre: 'Autodriver de Detroit', pais: 'US', token: tokens.conductorUs },
+      { nombre: 'el Autodriver de El Vigía', token: tokens.conductorVe },
+      { nombre: 'el Autodriver de Detroit', token: tokens.conductorUs },
     ],
   });
 
@@ -679,7 +679,7 @@ try {
   exigir(salud.piezas?.viajes === 'ok', `salud viajes: ${salud.piezas?.viajes}`);
   casos.push('la salud de viajes sigue en verde');
 } finally {
-  await cerrarLoAbierto().catch(() => null);
+  await cerrarAlFinal(cerrarLoAbierto);
   const l = await interno('limpiar');
   casos.push(l.d.ok ? 'nadie quedó conectado ni con sesión' : 'LA LIMPIEZA FALLÓ');
 }

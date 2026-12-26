@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { mundo } from './pruebas/ayuda';
@@ -22,7 +23,7 @@ type Cerrar = (o: {
   pedir: Pedir;
   vuelta: string;
   pasajeros: { token: string; servicios?: string[] }[];
-  conductores: { nombre: string; pais?: string; token: string }[];
+  conductores: { nombre: string; token: string }[];
   avisar?: (t: string) => void;
   dormir?: (ms: number) => Promise<void>;
 }) => Promise<void>;
@@ -122,8 +123,8 @@ async function vueltaCortada() {
       vuelta: 'vuelta-nueva',
       pasajeros: [{ token: tokens.cliente }],
       conductores: [
-        { nombre: 'Autodriver de El Vigía', pais: 'VE', token: tokens.conductorVe },
-        { nombre: 'Autodriver de Detroit', pais: 'US', token: tokens.conductorUs },
+        { nombre: 'el Autodriver de El Vigía', token: tokens.conductorVe },
+        { nombre: 'el Autodriver de Detroit', token: tokens.conductorUs },
       ],
       avisar: (t) => avisos.push(t),
       dormir: () => Promise.resolve(),
@@ -174,4 +175,74 @@ describe('C-GUIONES-CIERRAN-COLGADOS: una vuelta cortada no frena la siguiente',
       expect(await t.pedirViaje()).toBeTruthy();
     },
   );
+
+  it('el conductor asignado hace rato se suelta antes de cancelar: sin cargo ni deuda', async () => {
+    const t = await vueltaCortada();
+    const id = await t.dejarEn('conductor_llego');
+    await t.m.DB.prepare(
+      "UPDATE viajes SET asignado_en = datetime('now', '-40 minutes'), llego_en = datetime('now', '-30 minutes') WHERE operacion_id = ?",
+    )
+      .bind(id)
+      .run();
+    await t.cerrar();
+    expect(await t.estado(id), t.avisos.join('\n')).toBe('cancelado');
+    expect(await t.deudas()).toBe(0);
+    expect(await t.preparar()).toBe(200);
+  });
+
+  it('una reserva olvidada también se cancela, para que no salga en medio de otra vuelta', async () => {
+    const t = await vueltaCortada();
+    await t.pedirViaje([], { programadoPara: new Date(Date.now() + 2 * 3_600_000).toISOString() });
+    const reservas = async () =>
+      (await t.pedir('GET', '/datos/viajes/programados', undefined, t.tokens.cliente)).d.programados
+        .length;
+    expect(await reservas()).toBe(1);
+    await t.cerrar();
+    expect(await reservas()).toBe(0);
+  });
+
+  it('lo encuentra por el conductor aunque el viaje sea de un pasajero de otro guion', async () => {
+    const t = await vueltaCortada();
+    const id = await t.dejarEn('en_curso', PARADAS);
+    await t.cerrar({ pasajeros: [] });
+    expect(await t.estado(id)).toBe('terminado');
+    expect(await t.preparar()).toBe(200);
+  });
+
+  it('si no se puede cerrar, el error dice qué viaje, en qué estado y qué contestó el servidor', async () => {
+    const t = await vueltaCortada();
+    const id = await t.dejarEn('en_curso');
+    const terco: Pedir = (metodo, ruta, ...resto) =>
+      ruta.endsWith('/terminar')
+        ? Promise.resolve({ estado: 409, d: { error: 'No se deja.' } })
+        : t.pedir(metodo, ruta, ...resto);
+    const fallo = await t.cerrar({ pedir: terco }).then(
+      () => '',
+      (e: Error) => e.message,
+    );
+    expect(fallo).toContain(id);
+    expect(fallo).toContain('«en_curso» de el Autodriver de Detroit');
+    expect(fallo).toContain('/terminar → 409 No se deja.');
+  });
+
+  it('si no se pudo ni mirar, tampoco se calla', async () => {
+    const t = await vueltaCortada();
+    const caido: Pedir = () => Promise.resolve({ estado: 500, d: { error: 'caído' } });
+    await expect(t.cerrar({ pedir: caido })).rejects.toThrow('500 caído');
+  });
+
+  it.each([
+    'probar-carro',
+    'probar-moto-venezuela',
+    'probar-moto-peru',
+    'probar-carga-venezuela',
+    'probar-comida-venezuela',
+  ])('%s usa la pieza única y no calla sus fallos', (guion) => {
+    const t = readFileSync(raiz(`scripts/staging/${guion}.mjs`), 'utf8');
+    expect(t).toContain("from './cerrarColgados.mjs'");
+    expect(t).toContain('await cerrarLoAbierto();');
+    expect(t).toContain('await cerrarAlFinal(cerrarLoAbierto);');
+    expect(t).not.toContain('async function cerrarColgados');
+    expect(t).not.toMatch(/cerrarLoAbierto\(\)\.catch/);
+  });
 });
