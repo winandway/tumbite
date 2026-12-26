@@ -11,8 +11,8 @@ Commit:
 
 Todos los países, en español y en inglés. Acompaña a `2026-12-26-camila-sin-permiso.md`.
 
-- `apps/panel/src/sitio/legales.ts`, política de privacidad: la fecha, la sección 2 (cómo se procesan los mensajes de ayuda), la lista de proveedores, la línea de las capturas y la sección de WhatsApp. Ya no dice que los datos de la cuenta van al servicio de inteligencia artificial solo con un permiso dado en la app para WhatsApp, correo y web, ni que a quien dijo que no solo se le procesa lo que escribe en ese momento. Dice que en las apps sigue haciendo falta el permiso, cómo reconocemos a la persona en cada canal y qué datos contesta nuestro sistema sin enviarlos.
-- `apps/panel/src/sitio/ChatSoporte.tsx`: se quitan el muro que ya no se usaba y el ajuste para dar o retirar el permiso. La línea con el enlace a Privacidad se queda igual. «Prefiero que me atienda una persona» manda ese pedido y abre su caso, sin guardar un «no» ni borrar lo que la persona estaba escribiendo.
+- `apps/panel/src/sitio/legales.ts`, política de privacidad: la fecha, la sección 2 (cómo se procesan los mensajes de ayuda), la lista de proveedores, la línea de las capturas y la sección de WhatsApp. Ya no dice que los datos de la cuenta van al servicio de inteligencia artificial solo con un permiso dado en la app para WhatsApp, correo y web, ni que a quien dijo que no solo se le procesa lo que escribe en ese momento. Dice que en las apps sigue haciendo falta el permiso, cómo reconocemos a la persona en cada canal y qué datos contesta nuestro sistema sin enviarlos. Dice que en la web también vale confirmar el correo en el chat con el código, que el proveedor recibe además los datos de la cuenta, que revisamos conversaciones ya terminadas con ese servicio, y cómo pedir que no se usen los datos con IA (secciones 2, 7 y 8): escribirlo, caso con número, atención por personas.
+- `apps/panel/src/sitio/ChatSoporte.tsx`: se quitan el muro que ya no se usaba y el ajuste para dar o retirar el permiso. La línea con el enlace a Privacidad se queda y ahora nombra también los datos de la cuenta (`permisoIaPorPlataforma.ts`, versión `linea-2026-12-26`). «Prefiero que me atienda una persona» manda ese pedido y abre su caso, sin guardar un «no» ni borrar lo que la persona estaba escribiendo.
 - `apps/panel/src/estilos.css`: se quitan los estilos de esas dos piezas.
 - Pruebas: `legales.test.tsx` y `ChatSoporte.test.tsx`. Las dos pruebas del «no» y del ajuste se reescribieron para afirmar lo contrario; ninguna se saltó.
 
@@ -24,7 +24,7 @@ La política tiene que decir la verdad de lo que hace el servidor. Si el servido
 
 - Es un texto legal público. Quien había dicho que no leía antes que sus datos de cuenta no iban a ese servicio por WhatsApp ni correo; ahora lee que sí. No se le manda un aviso aparte.
 - La política y el servidor tienen que publicarse en el mismo tren: por separado, uno de los dos queda mintiendo.
-- El dibujo del chat no cambia para quien nunca dijo que no: las capturas de Docs siguen siendo fieles.
+- La línea del chat cambió: las dos capturas de Docs que la enseñan (`camila-permiso-web-es` y `-en`) se rehicieron con la web real.
 
 ## Cómo se vuelve atrás
 
