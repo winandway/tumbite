@@ -212,7 +212,7 @@ export async function detectarTrabadas(
   // «puede trabajar» (por eso no sale de la regla única): tiene su consulta propia. Con `aptosDados`
   // (un solo conductor, o una prueba) se mira solo a esos.
   // Quien SÍ puede trabajar no recibe este motivo (se le quitarían sus avisos de siempre): al que ya
-  // está en la lista por esto no se le repite la regla cara; al nuevo sí, con tope por vuelta y siguiendo donde
+  // está en la lista por esto no se le repite la regla cara aquí (se le repasa abajo, en su tanda); al nuevo sí, con tope por vuelta y siguiendo donde
   // quedó la anterior (los que no caben entran en las vueltas siguientes).
   const sinFotos = await sinFotosQueNoPueden(
     db,
@@ -280,6 +280,9 @@ export async function detectarTrabadas(
     }
   }
   if (aptosDados) return salida;
+  // C-TRABADAS-FOTO-Y-OTRO: quién tiene hoy el vehículo sin la foto (nadie de estos se da por «puede
+  // trabajar» sin preguntarlo).
+  const conFoto = new Set(sinFotos.map((v) => v.conductorId));
   // Solo los que tienen algún motivo pasan por la regla única (el viaje trabado no la necesita).
   const conMotivo = [
     ...new Set(salida.filter((t) => !sinRegla(t.motivo)).map((t) => t.conductorId)),
@@ -290,29 +293,46 @@ export async function detectarTrabadas(
   // no está en la lista abierta se revisa siempre (lo nuevo aparece en la hora); los ya listados se
   // repasan por tandas, una sexta parte cada hora (cada uno al menos cada seis horas), y mientras no
   // les toque siguen como estaban. Si pierde su motivo (datos baratos), sale de la lista en la hora.
+  // C-TRABADAS-FOTO-Y-OTRO (26 dic 2026): «ya está en la lista» solo vale como «puede trabajar» si está
+  // por un motivo que pasó por la regla. Quien está por la foto del vehículo es justo quien NO puede:
+  // antes se daba por apto fuera de su tanda y ganaba «sin avisos» o «nunca se ha conectado» (54 casos
+  // falsos en el número del menú). Ahora a los de la foto se les pregunta solo en su tanda, y mientras
+  // tanto no ganan nada. Si ya puede trabajar, el motivo de la foto se cierra ahí mismo.
   const { results: listados } = await db
     .prepare(
-      'SELECT DISTINCT conductor_id AS id FROM cuentas_trabadas WHERE resuelta_en IS NULL LIMIT 3000',
+      `SELECT conductor_id AS id, MAX(motivo NOT IN (SELECT value FROM json_each(?))) AS por_regla,
+              MAX(motivo = 'vehiculo_sin_fotos') AS por_foto
+         FROM cuentas_trabadas WHERE resuelta_en IS NULL GROUP BY conductor_id LIMIT 3000`,
     )
-    .all<{ id: string }>();
-  const yaListados = new Set(listados.map((l) => l.id));
+    .bind(JSON.stringify(MOTIVOS_TRABADA.filter(sinRegla)))
+    .all<{ id: string; por_regla: number; por_foto: number }>();
+  const porRegla = new Set(listados.filter((l) => Number(l.por_regla)).map((l) => l.id));
   const tanda = ahora.getUTCHours() % TANDAS_REGLA_TRABADAS;
-  const esperan = conMotivo.filter((id) => yaListados.has(id) && tandaDeConductor(id) !== tanda);
+  const leToca = (id: string) => tandaDeConductor(id) === tanda;
+  const esperan = conMotivo.filter((id) => !conFoto.has(id) && porRegla.has(id) && !leToca(id));
   const sinEspera = new Set(esperan);
+  // Los de la foto que ya estaban en la lista, en su tanda (los nuevos acaban de pasar por la regla).
+  const fotoPorVer = listados
+    .filter((l) => Number(l.por_foto) && conFoto.has(l.id) && leToca(l.id))
+    .map((l) => l.id);
   const pueden = new Set([
     ...esperan,
     ...[
       ...(
-        await veredictosTrabajo(
-          db,
-          conMotivo.filter((id) => !sinEspera.has(id)),
-        )
+        await veredictosTrabajo(db, [
+          ...conMotivo.filter((id) => !conFoto.has(id) && !sinEspera.has(id)),
+          ...fotoPorVer,
+        ])
       ).entries(),
     ]
       .filter(([, v]) => v.servicios.length)
       .map(([id]) => id),
   ]);
-  return salida.filter((t) => sinRegla(t.motivo) || pueden.has(t.conductorId));
+  return salida.filter((t) =>
+    t.motivo === 'vehiculo_sin_fotos'
+      ? !pueden.has(t.conductorId)
+      : sinRegla(t.motivo) || pueden.has(t.conductorId),
+  );
 }
 
 /** C-TRABADAS-POR-TANDAS: en cuántas horas se repasa entera la regla de los ya listados. */

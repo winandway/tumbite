@@ -657,6 +657,8 @@ it('cuarenta alertas obsoletas no bloquean al siguiente conductor', async () => 
 
 describe('C-TRABADAS-FOTO-Y-OTRO · del «solo le falta la foto» se vuelve al camino de avisos', () => {
   const FOTO = 'vehiculo_sin_fotos' as const;
+  /** La fecha con el reloj simulado de la prueba (el caso se abre con ese reloj, no con el de la base). */
+  const sql = (d: Date) => d.toISOString().slice(0, 19).replace('T', ' ');
   /** Quedó en «Necesitan a una persona» porque solo le faltaba la foto; después ya no es eso. */
   async function pasoPorLaFoto(m: M, env: Env, id: string) {
     await trabar(m, [{ id, motivo: FOTO }]);
@@ -726,17 +728,16 @@ describe('C-TRABADAS-FOTO-Y-OTRO · del «solo le falta la foto» se vuelve al c
       if (quien === 'gerente')
         // El Gerente de Zona lo contactó por la foto: esa fila se cierra después y el contacto queda.
         await m.DB.prepare(
-          `INSERT INTO contactos_seguimiento_zona (incidente_id, zona_id, agente_id)
-           SELECT id, ?, 'gerente' FROM cuentas_trabadas WHERE conductor_id = ?`,
+          `INSERT INTO contactos_seguimiento_zona (incidente_id, zona_id, agente_id, contactado_en)
+           SELECT id, ?, 'gerente', ? FROM cuentas_trabadas WHERE conductor_id = ?`,
         )
-          .bind(ZONA, a.id)
+          .bind(ZONA, sql(en(0.5)), a.id)
           .run();
       if (quien === 'equipo')
-        // `creado_en` de la prueba va con el reloj simulado, como el caso.
         await m.DB.prepare(
           "INSERT INTO camila_mensajes (id, persona_id, autor, canal, texto, creado_en) VALUES ('eq', ?, 'equipo', 'whatsapp', 'Hola', ?)",
         )
-          .bind(persona.id, en(0.5).toISOString().slice(0, 19).replace('T', ' '))
+          .bind(persona.id, sql(en(0.5)))
           .run();
       if (quien === 'atencion')
         await m.DB.prepare(
@@ -786,10 +787,10 @@ describe('C-TRABADAS-FOTO-Y-OTRO · del «solo le falta la foto» se vuelve al c
     await seguirTrabadas(undefined, m.DB);
     // Veinticinco ya los atendió el Gerente (más que el tope): no le quitan el turno a los demás.
     await m.DB.prepare(
-      `INSERT INTO contactos_seguimiento_zona (incidente_id, zona_id, agente_id)
-       SELECT id, ?, 'gerente' FROM cuentas_trabadas WHERE conductor_id < 'foto25'`,
+      `INSERT INTO contactos_seguimiento_zona (incidente_id, zona_id, agente_id, contactado_en)
+       SELECT id, ?, 'gerente', ? FROM cuentas_trabadas WHERE conductor_id < 'foto25'`,
     )
-      .bind(ZONA)
+      .bind(ZONA, sql(en(0.5)))
       .run();
     await trabar(
       m,
