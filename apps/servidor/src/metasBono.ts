@@ -232,11 +232,11 @@ export async function pagarMetasDelViaje(
     await db
       .prepare(
         `INSERT INTO alertas_regalo (id, tipo, operacion_id, conductor_id, detalle)
-         SELECT ?1, '${ALERTA_META_SIN_LUGAR}', ?2, ?3, ?4 FROM metas_bono m
+         SELECT ?1, 'bono_meta_sin_presupuesto', ?2, ?3, ?4 FROM metas_bono m
           WHERE m.id = ?5 AND ${avance('?3')} >= m.objetivo
             AND NOT EXISTS (SELECT 1 FROM metas_bono_premios p WHERE p.meta_id = m.id AND p.conductor_id = ?3)
             AND NOT EXISTS (SELECT 1 FROM alertas_regalo a WHERE a.conductor_id = ?3
-                              AND a.tipo = '${ALERTA_META_SIN_LUGAR}' AND a.detalle = ?4)`,
+                              AND a.tipo = 'bono_meta_sin_presupuesto' AND a.detalle = ?4)`,
       )
       .bind(
         nuevoId(),
@@ -249,8 +249,6 @@ export async function pagarMetasDelViaje(
   }
   return pagados;
 }
-
-export const ALERTA_META_SIN_LUGAR = 'bono_meta_sin_presupuesto';
 
 /** Las metas `m` en las que cae el viaje `o` y que su conductor todavía no cobró. */
 export const SQL_META_DEL_VIAJE = `m.activa = 1 AND m.zona_id = o.zona_id AND o.estado_general = 'terminada'
