@@ -4850,7 +4850,7 @@ const es: SeccionDocs[] = [
           'Para reportarlo, Camila reúne cuatro cosas: qué pasó, en qué parte te pasó, tu nombre y un correo o teléfono para avisarte. Si le das varias en un mismo mensaje, las anota todas y no te las vuelve a preguntar. Si entraste con tu cuenta, tu nombre y tu contacto ya los tiene. Si prefieres no dar tu nombre o un contacto, díselo: el reporte se hace igual.',
           'Al terminar, Camila te dice lo que entendió, te da tu número de caso (empieza por F-) y te dice cómo te va a avisar. Cuando el equipo lo arregle, el aviso te llega a ese contacto y queda escrito en tu chat.',
           'Camila te recuerda: si vuelves desde el mismo aparato o con tu cuenta, no te pide otra vez tu nombre ni tu contacto, y si le preguntas «¿cómo va mi caso?» te dice en qué va.',
-          'Las capturas que mandas por el chat son privadas: las ven el equipo de Divoox y nuestra asistente, para entender el problema. En el chat de la app, nuestra asistente las lee solo si diste tu permiso. Se borran solas a los 90 días y también al borrar tu cuenta.',
+          'Las capturas que mandas por el chat son privadas: las ven el equipo de Divoox y nuestra asistente, para entender el problema. En el chat de la app para iPhone, nuestra asistente las lee solo si diste tu permiso. Se borran solas a los 90 días y también al borrar tu cuenta.',
         ],
         capturas: [
           {
@@ -7046,7 +7046,7 @@ const es: SeccionDocs[] = [
         resumen:
           'En «Mis casos de ayuda» puedes adjuntar hasta tres capturas de pantalla por mensaje, para que el equipo vea exactamente lo que ves tú.',
         explicacion: [
-          'Una captura vale más que muchas palabras: muestra el error, el pedido o la pantalla tal como la ves. Divoox la guarda en privado: la ve el equipo de soporte, con un enlace que vence, y también la lee nuestra asistente. En el chat de la app, nuestra asistente la lee solo si diste tu permiso.',
+          'Una captura vale más que muchas palabras: muestra el error, el pedido o la pantalla tal como la ves. Divoox la guarda en privado: la ve el equipo de soporte, con un enlace que vence, y también la lee nuestra asistente. En el chat de la app para iPhone, nuestra asistente la lee solo si diste tu permiso.',
           'Primero toma la captura en tu celular: en iPhone, botón lateral y subir volumen a la vez; en Android, encendido y bajar volumen a la vez. Queda en tu galería.',
           'Abre tu caso en «Mis casos de ayuda» (clientes: en tu cuenta; repartidores: en Soporte; restaurantes: en Configuración) y toca «Adjuntar captura». Elige hasta tres imágenes de tu galería.',
           'Antes de enviar ves la miniatura de cada una; si te equivocaste, toca «Quitar». Puedes escribir un mensaje o mandar solo las capturas.',
@@ -7075,7 +7075,7 @@ const es: SeccionDocs[] = [
           'Toca «Adjuntar captura» y elige hasta tres imágenes.',
           'Revisa las miniaturas y toca «Enviar».',
         ],
-        nota: 'Las capturas que mandas por el chat no se publican: las ven el equipo de soporte de Divoox y nuestra asistente. En el chat de la app, nuestra asistente las ve solo si diste tu permiso.',
+        nota: 'Las capturas que mandas por el chat no se publican: las ven el equipo de soporte de Divoox y nuestra asistente. En el chat de la app para iPhone, nuestra asistente las ve solo si diste tu permiso.',
       },
       {
         id: 'support',
@@ -11873,7 +11873,7 @@ const en: SeccionDocs[] = [
           'To report it, Camila gathers four things: what happened, where it happened, your name, and an email or phone number to notify you. If you give her several in one message, she notes them all and does not ask again. If you signed in with your account, she already has your name and your contact. If you would rather not give your name or a contact, tell her: the report is filed anyway.',
           'When she is done, Camila tells you what she understood, gives you your case number (it starts with F-) and tells you how she will notify you. When the team fixes it, the notice goes to that contact and stays written in your chat.',
           'Camila remembers you: if you come back from the same device or with your account, she does not ask for your name or contact again, and if you ask “how is my case going?” she tells you where it stands.',
-          'The screenshots you send in the chat are private: the Divoox team and our assistant see them, to understand the problem. In the app chat, our assistant reads them only if you gave your permission. They’re deleted automatically after 90 days and when you delete your account.',
+          'The screenshots you send in the chat are private: the Divoox team and our assistant see them, to understand the problem. In the iPhone app chat, our assistant reads them only if you gave your permission. They’re deleted automatically after 90 days and when you delete your account.',
         ],
         capturas: [
           {
@@ -14059,7 +14059,7 @@ const en: SeccionDocs[] = [
         resumen:
           'In “My help cases” you can attach up to three screenshots per message, so our team sees exactly what you see.',
         explicacion: [
-          'A screenshot is worth many words: it shows the error, the order or the screen just as you see it. Divoox keeps it private: the support team sees it, through a link that expires, and our assistant reads it too. In the app chat, our assistant reads it only if you gave your permission.',
+          'A screenshot is worth many words: it shows the error, the order or the screen just as you see it. Divoox keeps it private: the support team sees it, through a link that expires, and our assistant reads it too. In the iPhone app chat, our assistant reads it only if you gave your permission.',
           'First take the screenshot on your phone: on iPhone, press the side button and volume up together; on Android, power and volume down together. It goes to your gallery.',
           'Open your case in “My help cases” (customers: in your account; drivers: in Support; restaurants: in Settings) and tap “Attach screenshot.” Pick up to three images from your gallery.',
           'Before sending you see a thumbnail of each one; if you picked the wrong one, tap “Remove.” You can write a message or send just the screenshots.',
@@ -14088,7 +14088,7 @@ const en: SeccionDocs[] = [
           'Tap “Attach screenshot” and pick up to three images.',
           'Check the thumbnails and tap “Send.”',
         ],
-        nota: 'The screenshots you send in the chat are never published: the Divoox support team and our assistant see them. In the app chat, our assistant sees them only if you gave your permission.',
+        nota: 'The screenshots you send in the chat are never published: the Divoox support team and our assistant see them. In the iPhone app chat, our assistant sees them only if you gave your permission.',
       },
       {
         id: 'support',
