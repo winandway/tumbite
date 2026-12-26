@@ -40,6 +40,7 @@ import {
 import { buscarAfectados } from '../casosSoporte/consultas';
 import { quienPregunta } from '../casosSoporte/entrada';
 import {
+  type CasoPublico,
   AFECTADOS_CASO,
   ESTADOS_CASO,
   TIPOS_CASO,
@@ -48,8 +49,18 @@ import {
   casosDeLaCiudad,
   gerenciaDeCuenta,
   historialDePersona,
+  notaPublica,
   notasPublicas,
 } from '../casosSoporte/publico';
+import {
+  casosSinMarcados,
+  cuentasSinMarcadas,
+  marcasDeCasos,
+  noEscribirle,
+  notasSinMarcados,
+  pedidoEnSusCasos,
+  personasSinMarcadas,
+} from '../casosSoporte/soloPersonas';
 import { alcanceDe, contestarEnCaso, contestarPregunta } from '../casosSoporte/respuestas';
 
 /**
@@ -143,6 +154,26 @@ async function paisDe(db: D1Database, zonaId: string) {
   return z?.pais ?? '';
 }
 
+/**
+ * ¿Llega por la puerta de las sesiones? Ahí lee una IA: lo de quien pidió que no se usen sus datos con IA no sale
+ * y no se le escribe (C-CAMILA-SOPORTE-SIN-PERMISO). El superadmin, con la sesión de una persona, ve y hace todo.
+ */
+const porLaPuerta = (c: Ctx) => c.req.path.includes('/casos-soporte/puerta/');
+
+/** Un caso para LEERLO. Por la puerta, el de alguien que pidió personas responde como si no existiera. */
+async function casoParaLeer(c: Ctx) {
+  const caso = await casoDe(c);
+  if (porLaPuerta(c) && !(await casosSinMarcados(base(c), [caso])).length)
+    throw new ErrorDatos('Ese caso no existe.', undefined, 404);
+  return caso;
+}
+
+/** Lo que vuelve después de escribir en un caso: por la puerta, del de alguien marcado solo número y estado. */
+async function resultado<T extends { caso: CasoPublico }>(c: Ctx, r: T) {
+  if (!porLaPuerta(c) || (await casosSinMarcados(base(c), [r.caso])).length) return r;
+  return { ...r, caso: { numero: r.caso.numero, estado: r.caso.estado } };
+}
+
 async function casoDe(c: Ctx) {
   const caso = await casoPorReferencia(base(c), c.req.param('ref') ?? '');
   if (!caso || !enAlcance(c, caso)) throw new ErrorDatos('Ese caso no existe.', undefined, 404);
@@ -160,6 +191,8 @@ async function abrir(c: Ctx, quien: string) {
     !enAlcance(c, { zona_id: persona.zona_id, pais: await paisDe(db, persona.zona_id) })
   )
     throw new ErrorDatos('No hay nadie con ese código. Mira la lista de personas.', 'persona', 404);
+  // Abrir un caso le manda un correo a quien lo pide.
+  if (porLaPuerta(c)) noEscribirle(!(await personasSinMarcadas(db, [persona])).length);
   let afectado:
     { tipo: (typeof AFECTADOS_CASO)[number]; id?: string | null; nombre?: string } | undefined;
   if (d.afectado) {
@@ -174,12 +207,14 @@ async function abrir(c: Ctx, quien: string) {
         d.afectado.buscar,
         alcanceDe(quienPregunta(persona), '').cuentas,
       );
-      if (hallados.length > 1)
+      if (hallados.length > 1) {
+        const nombrables = porLaPuerta(c) ? await cuentasSinMarcadas(db, hallados) : hallados;
         throw new ErrorDatos(
-          `Hay ${hallados.length} cuentas con ese dato en su ciudad: ${hallados.map((h) => h.nombre).join(', ')}. Da uno más exacto.`,
+          `Hay ${hallados.length} cuentas con ese dato en su ciudad: ${nombrables.map((h) => h.nombre).join(', ')}. Da uno más exacto.`,
           'afectado',
           409,
         );
+      }
       const unico = hallados[0];
       if (unico) afectado = { tipo: unico.tipo, id: unico.id, nombre: unico.nombre };
       else if (!afectado.nombre) afectado.nombre = d.afectado.buscar;
@@ -196,17 +231,23 @@ async function abrir(c: Ctx, quien: string) {
     paso: paso(d),
     ...(d.interna ? { interna: d.interna } : {}),
   });
-  return c.json({ ok: true, ...r, cuentaEncontrada: Boolean(afectado?.id) }, 201);
+  return c.json(
+    { ok: true, ...(await resultado(c, r)), cuentaEncontrada: Boolean(afectado?.id) },
+    201,
+  );
 }
 
 async function verCaso(c: Ctx) {
-  const caso = await casoDe(c);
+  const caso = await casoParaLeer(c);
   const db = base(c);
-  const [publico, interno, adjuntos] = await Promise.all([
+  const [notas, interno, archivos] = await Promise.all([
     notasPublicas(db, caso.id),
     bitacoraInterna(db, caso.id),
     adjuntosDeCaso(db, caso.id),
   ]);
+  const publico = porLaPuerta(c) ? await notasSinMarcados(db, notas) : notas;
+  const quitadas = new Set(notas.filter((n) => !publico.includes(n)).map((n) => n.id));
+  const adjuntos = archivos.filter((a) => !quitadas.has(a.nota_id));
   return c.json({ caso: (await casoDeEquipo(db, caso.id)) ?? caso, publico, interno, adjuntos });
 }
 
@@ -229,6 +270,9 @@ async function verCaptura(c: Ctx, casoId: string) {
 async function anotar(c: Ctx, quien: string) {
   const caso = await casoDe(c);
   const d = await leerCuerpo(c, pasoCuerpoZ);
+  // Una nota solo interna no le llega a nadie: se permite siempre.
+  if (porLaPuerta(c) && Object.keys(paso(d)).length)
+    noEscribirle((await marcasDeCasos(base(c), [caso]))[0]?.pidio);
   const r = await anotarPaso(c.env, base(c), caso.id, {
     quien,
     ...(d.estado ? { estado: d.estado } : {}),
@@ -236,12 +280,17 @@ async function anotar(c: Ctx, quien: string) {
     ...(d.interna ? { interna: d.interna } : {}),
     ...(d.lleva ? { lleva: d.lleva } : {}),
   });
-  return c.json({ ok: true, ...r });
+  return c.json({ ok: true, ...(await resultado(c, r)) });
 }
 
 async function cerrar(c: Ctx, quien: string) {
   const caso = await casoDe(c);
   const d = await leerCuerpo(c, cierreZ);
+  if (porLaPuerta(c)) {
+    // Cerrar le manda un correo a quien lo pidió y, si se escribe, un aviso a la cuenta afectada.
+    const [marca] = await marcasDeCasos(base(c), [caso]);
+    noEscribirle(marca?.pidio || (marca?.afectado && Boolean(d.avisoAlAfectado)));
+  }
   const r = await cerrarConTodo(c.env, base(c), caso.id, {
     quien,
     paso: {
@@ -255,7 +304,7 @@ async function cerrar(c: Ctx, quien: string) {
     ...(d.interna ? { interna: d.interna } : {}),
     ...(d.avisoAlAfectado ? { avisoAlAfectado: d.avisoAlAfectado } : {}),
   });
-  return c.json({ ok: true, ...r });
+  return c.json({ ok: true, ...(await resultado(c, r)) });
 }
 
 async function lista(c: Ctx) {
@@ -274,9 +323,11 @@ async function lista(c: Ctx) {
     cuentaPorCiudad(base(c)),
   ]);
   // El contador del menú sale de aquí: todos los abiertos del alcance de quien mira, no solo la página.
+  // Por la puerta cuenta también los apartados: así la sesión sabe que hay casos que ve el equipo en el panel.
   const suyas = cuenta.filter((x) => enAlcance(c, x));
+  const visibles = casos.filter((x) => enAlcance(c, x));
   return c.json({
-    casos: casos.filter((x) => enAlcance(c, x)),
+    casos: porLaPuerta(c) ? await casosSinMarcados(base(c), visibles) : visibles,
     resumen: {
       abiertos: suyas.reduce((n, x) => n + Number(x.abiertos), 0),
       alarma: suyas.reduce((n, x) => n + Number(x.alarma), 0),
@@ -288,13 +339,14 @@ async function buscar(c: Ctx) {
   const q = (c.req.query('q') ?? '').slice(0, 300);
   const zonas = await zonasConGerencia(c);
   const total = accesoDe(c) === null || zonas.todas;
-  return c.json(
-    await buscarCasos(base(c), q, {
-      zonas: total ? 'todas' : zonas.ids,
-      pais: (c.req.query('pais') ?? 'VE').toUpperCase().slice(0, 2),
-      afectados: { zonas: zonas.ids },
-    }),
-  );
+  const r = await buscarCasos(base(c), q, {
+    zonas: total ? 'todas' : zonas.ids,
+    pais: (c.req.query('pais') ?? 'VE').toUpperCase().slice(0, 2),
+    afectados: { zonas: zonas.ids },
+  });
+  if (!porLaPuerta(c) || !r.casos.length) return c.json(r);
+  const casos = await casosSinMarcados(base(c), r.casos);
+  return c.json({ ...r, casos, puerta: casos.length ? r.puerta : 'nada' });
 }
 
 /** Las ciudades que tienen gerencia y que quien pide puede ver. */
@@ -323,7 +375,7 @@ async function personas(c: Ctx) {
     )
     .all<PersonaSoporte & { ciudad: string; pais: string; abiertos: number }>();
   const lista = [];
-  for (const p of results) {
+  for (const p of porLaPuerta(c) ? await personasSinMarcadas(db, results) : results) {
     if (!enAlcance(c, p)) continue;
     const contacto = await contactoDe(db, p);
     lista.push({
@@ -348,6 +400,8 @@ async function ponerCorreo(c: Ctx) {
     !enAlcance(c, { zona_id: persona.zona_id, pais: await paisDe(base(c), persona.zona_id) })
   )
     throw new ErrorDatos('No hay nadie con ese código.', undefined, 404);
+  // A dónde le escribimos a quien pidió personas lo cambia una persona, en el panel.
+  if (porLaPuerta(c)) noEscribirle(!(await personasSinMarcadas(base(c), [persona])).length);
   await guardarCorreoDePersona(base(c), persona.id, d.correo);
   return c.json({ ok: true, codigo: persona.codigo });
 }
@@ -416,9 +470,15 @@ casosSoporte.post('/casos-soporte/puerta/soluciones/:id', (c) =>
   tocarSolucion(c, quienDeLaPuerta(c)),
 );
 casosSoporte.get('/casos-soporte/puerta/casos/:ref', verCaso);
-casosSoporte.get('/casos-soporte/puerta/casos/:ref/capturas/:adjunto', async (c) =>
-  verCaptura(c, (await casoDe(c)).id),
-);
+casosSoporte.get('/casos-soporte/puerta/casos/:ref/capturas/:adjunto', async (c) => {
+  const caso = await casoParaLeer(c);
+  // La captura de una nota apartada tampoco sale.
+  const una = (await adjuntosDeCaso(base(c), caso.id)).find((a) => a.id === c.req.param('adjunto'));
+  const nota = una ? await notaPublica(base(c), una.nota_id) : null;
+  if (nota && !(await notasSinMarcados(base(c), [nota])).length)
+    throw new ErrorDatos('Esa imagen ya no está disponible.', undefined, 404);
+  return verCaptura(c, caso.id);
+});
 casosSoporte.post('/casos-soporte/puerta/casos/:ref/paso', (c) => anotar(c, quienDeLaPuerta(c)));
 casosSoporte.post('/casos-soporte/puerta/casos/:ref/cerrar', (c) => cerrar(c, quienDeLaPuerta(c)));
 
@@ -567,6 +627,11 @@ async function cuentaSinConfirmar(db: D1Database, usuarioId: string | null) {
   return u ? { ...u, idioma: u.idioma === 'en' ? ('en' as const) : ('es' as const) } : null;
 }
 
+const loPideAhi = async (c: Ctx, p: PersonaSoporte, escrito: string) => {
+  const db = base(c);
+  await pedidoEnSusCasos(c.env, db, { ...(await contactoDe(db, p)), idioma: p.idioma }, escrito);
+};
+
 function misCasos(ruta: string, quien: (c: Ctx) => Promise<PersonaSoporte>) {
   casosSoporte.get(ruta, limiteIntentos(120, 60_000), async (c) => {
     const persona = await quien(c);
@@ -616,6 +681,7 @@ function misCasos(ruta: string, quien: (c: Ctx) => Promise<PersonaSoporte>) {
       d.abrir ? `abre un caso: ${d.texto}` : d.texto,
       { abrirSiNoResuelve: d.abrir },
     );
+    await loPideAhi(c, persona, d.texto);
     return c.json({ respuesta: r.texto, via: r.via, caso: r.caso?.numero ?? null });
   });
   casosSoporte.get(`${ruta}/:numero`, limiteIntentos(120, 60_000), async (c) => {
@@ -648,6 +714,7 @@ function misCasos(ruta: string, quien: (c: Ctx) => Promise<PersonaSoporte>) {
       texto: d.texto,
       porCorreo: false,
     });
+    await loPideAhi(c, persona, d.texto);
     return c.json({ respuesta: r.texto, caso: r.caso?.numero ?? caso.numero });
   });
 }

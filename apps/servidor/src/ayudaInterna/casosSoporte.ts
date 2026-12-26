@@ -35,6 +35,7 @@ export const casosSoporteAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       'La pestaña «Lo aprendido» junta los cierres por tema y por país. Cuando el mismo tema se cierra tres veces, sube a la fila para arreglarlo de raíz y el equipo recibe un aviso. Al abrir un caso parecido, la pantalla te muestra cómo se resolvió la vez anterior.',
       'Quien trabaja solo unas ciudades ve y toca solo los casos de esas ciudades.',
       'Las sesiones de trabajo también abren, anotan y cierran casos por su puerta. Por eso a veces verás que un paso lo anotó una sesión, con su nombre.',
+      'Si quien pidió el caso, o la cuenta afectada, pidió que no usemos sus datos con IA, las sesiones no ven ese caso ni le escriben: lo lleva una persona del equipo desde esta pantalla. La marca la pide la propia persona, también respondiendo el correo de su caso, y se quita en su conversación con Camila.',
     ],
     capturas: [
       cap(
@@ -106,6 +107,7 @@ export const casosSoporteAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       'The “What we learned” tab groups closings by topic and by country. When the same topic is closed three times, it goes up to the queue to be fixed at the root and the team gets a notice. When you open a similar case, the screen shows how it was solved last time.',
       'Team members who work only some cities see and touch only the cases of those cities.',
       'Work sessions also open, update and close cases through their own door. That is why you will sometimes see a step written by a session, with its name.',
+      'If the person who asked for the case, or the affected account, asked us not to use their data with AI, work sessions can’t see that case or write to them: someone on the team handles it from this screen. The person makes that request themselves, including by replying to their case email, and it is removed in their conversation with Camila.',
     ],
     capturas: [
       cap(

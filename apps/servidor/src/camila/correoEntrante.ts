@@ -327,6 +327,14 @@ export async function recibirCorreo(
     ...(d.adjuntosOmitidos ? { adjuntosOmitidos: d.adjuntosOmitidos } : {}),
   });
   if (deCaso !== 'no') {
+    // Si ahí pide que no se usen sus datos con IA, vale igual que en cualquier otro correo suyo.
+    if (pideSinIa(pedido))
+      await atenderPedidoSinIa(
+        env,
+        db,
+        { persona: await personaDeCorreo(db, d.de, d.nombre) },
+        pedido,
+      );
     await anotarDia(db, deCaso === 'atendido' ? 'atendidos' : 'ignorados');
     // «desviar»: quedó en el caso (o pasó su tope) y además lo tiene que ver una persona del equipo.
     return deCaso === 'atendido'

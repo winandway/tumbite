@@ -11,7 +11,11 @@ import { type Variables, base } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { numeroDeTicket } from './tickets';
 import { correoEntrante } from './camila';
-import { apartarSoloPersonas, pidioSoloPersonas } from '../camila/atencionPersonas';
+import {
+  AVISO_SOLO_PERSONAS,
+  apartarSoloPersonas,
+  pidioSoloPersonas,
+} from '../camila/atencionPersonas';
 import { personaPorId } from '../camila/memoria';
 import { responderComoEquipo } from '../camila/respuestaEquipo';
 import { PERSONA_HABLO_SIN_RESOLVER_SQL } from '../soporteGerente';
@@ -62,11 +66,7 @@ const LISTA = 100;
  */
 async function noSiPidioPersonas(db: D1Database, quien: Parameters<typeof pidioSoloPersonas>[1]) {
   if (await pidioSoloPersonas(db, quien))
-    throw new ErrorDatos(
-      'Esta persona pidió ser atendida por el equipo: desde aquí no se le contesta. Una persona del equipo le responde en el panel.',
-      'solo_personas',
-      409,
-    );
+    throw new ErrorDatos(AVISO_SOLO_PERSONAS, 'solo_personas', 409);
 }
 /** La app de donde vino el ticket, por el papel de la cuenta (sin cuenta: la app Divoox). */
 const APP_POR_ROL = new Map([

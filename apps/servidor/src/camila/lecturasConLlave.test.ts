@@ -37,6 +37,7 @@ const ABREN = {
   CAMILA_FALLOS_TOKEN: 'f'.repeat(48),
   RELOJ_SECRETO: 'r'.repeat(48),
   MUDANZA_SECRETO: 'm'.repeat(48),
+  CASOS_SOPORTE_TOKEN: 'c'.repeat(48),
 };
 /** Las que no: con qué se identifica Divoox ante otro, o firmas que no entregan mensajes de personas. */
 const NO_ABREN: Record<string, string> = {
@@ -61,6 +62,8 @@ const NO_ABREN: Record<string, string> = {
   DEEPSEEK_API_KEY: 'el proveedor de Camila; lo que sale se prueba en atencionPersonas.test.ts',
 };
 
+/** La ciudad de los casos de las gerencias en estas pruebas. */
+const ZONA_CASOS = 'zona-de-casos';
 type E = Awaited<ReturnType<typeof escenario>>;
 /** Una persona con todo lo de soporte: conversación, caso de Flex, ticket con su cuenta, otro sin ella y un fallo. */
 async function conTodo(e: E, palabra: string, celular: string) {
@@ -117,11 +120,60 @@ async function conTodo(e: E, palabra: string, celular: string) {
     `f-${palabra}`,
     `${palabra} no puede entrar`,
   );
-  return { u, de, ids: [de, t, `k-${palabra}`, `f-${palabra}`, `r-${palabra}`, u.id] };
+  // Lo suyo en los casos de las gerencias («C-214»): como gerencia que pide y como cuenta afectada.
+  const n = palabra === 'Zafiro' ? 1 : 2;
+  await e.m.DB.batch([
+    e.m.DB.prepare(
+      "INSERT INTO socios_flota (id, usuario_id, nombre, codigo, zona_id) VALUES ('sf-' || ?1, ?2, ?1, 'F-' || ?1, ?3)",
+    ).bind(palabra, u.id, ZONA_CASOS),
+    e.m.DB.prepare(
+      "INSERT INTO soporte_personas (id, cargo, ref_id, zona_id, codigo) VALUES ('sp-' || ?1, 'fleet_partner', 'sf-' || ?1, ?2, ?3)",
+    ).bind(palabra, ZONA_CASOS, `NOV-${n}`),
+    ...[1, 2].map((k) =>
+      e.m.DB.prepare(
+        "INSERT INTO casos_soporte (id, numero, persona_id, zona_id, pais, afectado_tipo, afectado_id, afectado_nombre, resumen, hilo) VALUES (?1, ?2, ?3, ?4, 'US', ?5, ?6, ?7, ?8, ?1)",
+      ).bind(
+        `cs-${palabra}-${k}`,
+        n * 10 + k,
+        k === 1 ? `sp-${palabra}` : 'sp-otra',
+        ZONA_CASOS,
+        k === 1 ? '' : 'cliente',
+        k === 1 ? null : u.id,
+        k === 1 ? '' : palabra,
+        k === 1 ? `${palabra} pide ayuda` : `Retiro de ${palabra}`,
+      ),
+    ),
+  ]);
+  return {
+    u,
+    de,
+    ids: [
+      `C-${n}1`,
+      `C-${n}2`,
+      `NOV-${n}`,
+      de,
+      t,
+      `k-${palabra}`,
+      `f-${palabra}`,
+      `r-${palabra}`,
+      u.id,
+    ],
+  };
 }
 
 const mundoConLlaves = async () => {
   const e = await escenario(ABREN);
+  await e.m.DB.prepare(
+    "INSERT INTO zonas (id, nombre, pais, lat, lng) VALUES (?, 'Novi', 'US', 42.48, -83.47)",
+  )
+    .bind(ZONA_CASOS)
+    .run();
+  // La gerencia sin marca que pidió los casos donde ellas son las afectadas.
+  await e.m.DB.prepare(
+    "INSERT INTO soporte_personas (id, cargo, ref_id, zona_id, codigo) VALUES ('sp-otra', 'fleet_partner', 'sf-otra', ?, 'NOV-3')",
+  )
+    .bind(ZONA_CASOS)
+    .run();
   const marcada = await conTodo(e, 'Zafiro', '584140000001');
   const libre = await conTodo(e, 'Rubiela', '584140000002');
   // La marca llega por SU CUENTA; su ticket sin sesión y su fallo cuelgan de otras fichas o de su correo.
@@ -140,7 +192,12 @@ const conLlave = async (e: E, ruta: string, bearer: string) => {
   });
   return { estado: r.status, texto: await r.text() };
 };
-const BEARERS = [ABREN.GERENTE_SECRETO, ABREN.GERENCIA_CAMILA_SECRETO, ABREN.CAMILA_FALLOS_TOKEN];
+const BEARERS = [
+  ABREN.GERENTE_SECRETO,
+  ABREN.GERENCIA_CAMILA_SECRETO,
+  ABREN.CAMILA_FALLOS_TOKEN,
+  ABREN.CASOS_SOPORTE_TOKEN,
+];
 
 /** Cómo se presenta cada llave. */
 const CABECERAS: Record<string, string>[] = [
@@ -169,6 +226,22 @@ const SE_ABREN: Record<string, string> = {
   'POST /datos/gerente/camila/hilos/:persona/responder': 'no le contesta (409)',
   'POST /datos/gerente/camila/casos/:id/cerrar': 'cierra sin escribirle: se permite',
   'POST /datos/gerente/camila/correo': 'por ahí ENTRA su correo a Camila, que respeta la marca',
+  'GET /datos/casos-soporte/puerta/personas': 'la aparta',
+  'GET /datos/casos-soporte/puerta/casos':
+    'la aparta; el contador dice cuántos hay, sin decir de quién',
+  'GET /datos/casos-soporte/puerta/casos/:ref': 'como si no existiera (404)',
+  'GET /datos/casos-soporte/puerta/casos/:ref/capturas/:adjunto': 'como si no existiera (404)',
+  'GET /datos/casos-soporte/puerta/buscar': 'la aparta',
+  'GET /datos/casos-soporte/puerta/soluciones': 'lo aprendido, sin datos de nadie',
+  'POST /datos/casos-soporte/puerta/soluciones/:id': 'corrige lo aprendido, sin datos de nadie',
+  'POST /datos/casos-soporte/puerta/casos':
+    'no le escribe si ella lo pide (409); si es la afectada, lo abre y devuelve solo el número',
+  'POST /datos/casos-soporte/puerta/casos/:ref/paso':
+    'no le escribe (409); la nota solo interna se permite y devuelve solo el número',
+  'POST /datos/casos-soporte/puerta/casos/:ref/cerrar':
+    'no le escribe (409); siendo la afectada, sin aviso para ella se permite',
+  'PUT /datos/casos-soporte/puerta/personas/:codigo/correo':
+    'no cambia a dónde se le escribe (409)',
   'POST /datos/reloj': 'la vuelta de cada minuto: la retoma y la segunda revisión la apartan',
   'POST /datos/interno/mudanza': 'pasa las filas de una base a otra: devuelve cuentas de filas',
   'POST /datos/respaldo': 'la copia de la base: devuelve cuántas tablas y filas',
@@ -183,6 +256,10 @@ const SE_ABREN: Record<string, string> = {
 const PUERTAS = [
   '/datos/camila-fallos/casos-flex',
   '/datos/camila-fallos/reportes',
+  '/datos/casos-soporte/puerta/buscar',
+  '/datos/casos-soporte/puerta/casos',
+  '/datos/casos-soporte/puerta/casos/:ref',
+  '/datos/casos-soporte/puerta/personas',
   '/datos/gerente/camila/hilos',
   '/datos/gerente/tickets',
 ];
@@ -216,10 +293,14 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: ninguna lectura automática entrega lo d
     expect(rutas.length).toBeGreaterThan(300);
     const entregan = new Set<string>();
     for (const ruta of rutas) {
-      const ids = ruta.includes(':') ? [...marcada.ids, ...libre.ids] : [''];
+      const ids = ruta.includes(':') ? [...marcada.ids, ...libre.ids] : ['C-12', 'C-22'];
       for (const id of ids)
         for (const bearer of BEARERS) {
-          const r = await conLlave(e, `${ruta.replace(/:\w+/g, id)}?estado=todos&todos=1`, bearer);
+          const r = await conLlave(
+            e,
+            `${ruta.replace(/:\w+/g, id)}?estado=todos&todos=1&q=${id}`,
+            bearer,
+          );
           expect(r.texto, `${ruta} entrega lo de quien pidió sin IA`).not.toMatch(/Zafiro/i);
           if (/Rubiela/i.test(r.texto)) entregan.add(ruta);
         }
@@ -447,11 +528,13 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: ninguna lectura automática entrega lo d
   it('los guiones que leen soporte de producción pasan por la consulta que aparta', () => {
     const EXENTOS: Record<string, string> = {
       'scripts/staging/': 'solo el sitio de pruebas',
+      'scripts/docs/capturas-casos-soporte.mjs': 'capturas, con una base local y datos neutros',
       'scripts/recorrido/': 'capturas, con una base local o de pruebas',
       'scripts/aceptacion/': 'sus propias cuentas de prueba, en el sitio de pruebas',
       'scripts/camila/banco-': 'el banco de preguntas, con una base en memoria',
     };
-    const SOPORTE = /\b(?:FROM|JOIN) (?:camila_\w+|tickets|ticket_mensajes)\b/;
+    const SOPORTE =
+      /\b(?:FROM|JOIN) (?:camila_\w+|tickets|ticket_mensajes|casos_soporte\w*|soporte_personas)\b/;
     const sueltos = readdirSync(join(RAIZ, 'scripts'), { recursive: true })
       .map((a) => `scripts/${String(a)}`)
       .filter((a) => /\.(mjs|ts|js|sh)$/.test(a) && !a.includes('node_modules'))

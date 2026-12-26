@@ -12,6 +12,9 @@ import { normalizar } from './conocimiento';
  * todo lo que ya respeta esa columna (la retoma, la segunda revisión, el silencio de Camila) la respeta.
  */
 export const SIN_FIN = '9999-12-31 23:59:59';
+/** Lo que responde una puerta con llave cuando alguien quiere escribirle a esa persona desde ahí (409). */
+export const AVISO_SOLO_PERSONAS =
+  'Esta persona pidió ser atendida por el equipo: desde aquí no se le contesta. Una persona del equipo le responde en el panel.';
 /** El motivo de su caso en la bandeja. Camila no lo cierra ni lo retoma. */
 export const MOTIVO_SOLO_PERSONAS = 'solo_personas';
 export const soloPersonas = (p: { humano_hasta?: string | null } | null | undefined) =>
