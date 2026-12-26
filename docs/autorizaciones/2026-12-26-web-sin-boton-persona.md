@@ -4,12 +4,14 @@ Módulo: web
 Tipo: normal
 Autor: desarrollo de Camila (sesión fase-camila-web-sin-boton-26dic)
 Ordenó: Richard
-Cita: PENDIENTE_FRASE_RICHARD. Falta la frase de Richard que autoriza este cambio en el módulo web. Gerencia pidió preparar la rama mientras llega; nadie la da por escrita. Hasta que esté aquí, textual y con su fecha, esta rama no entra a main.
+Cita: «autorizo romper el congelamiento de web para quitar el botón de pedir una persona del chat de ayuda» (Richard, chat de Gerencia, 26 dic 2026, 19:06 UTC).
 Commit: cc0a33a0aa26a2287ceef3ffa906a2b501a145f3
 
 ## Qué se cambia
 
 Todos los países, en español y en inglés. Sale de la punta de `fase-camila-android-sin-permiso-26dic`, que quita el mismo botón en Driver para Android, y va después de ella.
+
+Solo eso, que es lo que autoriza la frase. El texto de «Adjuntar captura» de la web no se toca: necesita otra autorización.
 
 - `ChatSoporte.tsx`: debajo de la casilla queda solo la línea con «Privacidad». Fuera el botón y el envío especial que hacía.
 - `legales.ts`: la política deja de nombrar el botón. Todo lo demás de la política queda igual.
