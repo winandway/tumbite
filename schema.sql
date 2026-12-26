@@ -8568,8 +8568,9 @@ INSERT OR IGNORE INTO config (clave, valor) VALUES ('ciudades_catalogo:semilla:c
 CREATE TABLE IF NOT EXISTS cuentas_trabadas (
   id TEXT PRIMARY KEY,
   conductor_id TEXT NOT NULL,
+  -- C-VEHICULO-SIN-FOTOS: la misma lista que MOTIVOS_TRABADA (una base vieja la rehace el arranque).
   motivo TEXT NOT NULL CHECK (motivo IN ('viaje_trabado', 'ofertas_sin_respuesta', 'sin_avisos',
-    'nunca_conectado', 'sin_conectarse')),
+    'vehiculo_sin_fotos', 'nunca_conectado', 'sin_conectarse')),
   zona_id TEXT,
   desde TEXT NOT NULL,
   referencia TEXT,
