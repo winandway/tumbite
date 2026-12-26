@@ -10,7 +10,8 @@ import { nuevoToken, sha256 } from './cripto';
  * - Lo que la persona puede repetir a voluntad lleva tope diario por cuenta, para que una sola cuenta no
  *   gaste el cupo de correo de todos: «Mandar el enlace otra vez» (`origen = 'reenvio'`, también cuando
  *   se lo pide a Camila) y cambiar el correo (`origen = 'cambio'`). Los enlaces que manda el sistema
- *   (registro, recordatorios) no cuentan. Un envío que falló no gasta el tope.
+ *   (registro, recordatorios) no cuentan. Un reenvío que falló no gasta el tope, salvo el aplazado por
+ *   cupo, que sí sale después. El cambio de correo cuenta siempre: el cambio se hizo.
  * - `/confirmar` comprueba el correo DENTRO de la misma escritura que confirma: cambiar el correo a la
  *   vez que se abre un enlace viejo no confirma el correo nuevo.
  */
@@ -65,8 +66,9 @@ export async function crearEnlaceConfirmacion(
 }
 
 /**
- * El correo no salió (el proveedor falló): la reserva se deshace. Un envío fallido no gasta el tope de
- * la persona ni deja vivo un enlace que nadie recibió.
+ * El correo no salió ni va a salir (el proveedor falló): la reserva se deshace. Un envío fallido no
+ * gasta el tope de la persona ni deja vivo un enlace que nadie recibió. NO se llama con un correo
+ * aplazado por cupo: ese sale después y lleva este enlace adentro.
  */
 export async function deshacerEnlaceConfirmacion(db: D1Database, id: string): Promise<void> {
   await db.prepare('DELETE FROM confirmaciones WHERE id = ? AND usada_en IS NULL').bind(id).run();

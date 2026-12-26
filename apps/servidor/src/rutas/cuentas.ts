@@ -992,7 +992,9 @@ export async function mandarConfirmacion(
     disculpa,
   });
   // Si el correo no salió, el reenvío no gasta el tope de la persona (ni promete un enlace que no llegó).
-  if (!r.ok && reenvio) await deshacerEnlaceConfirmacion(db, enlace.id);
+  // Salvo el aplazado por cupo: ese correo quedó en la fila con este enlace adentro y sale después; si
+  // se borrara la reserva llegaría un enlace muerto, y una cuenta podría llenar la fila sin tope.
+  if (!r.ok && reenvio && r.porCupo !== 'aplazado') await deshacerEnlaceConfirmacion(db, enlace.id);
   return r;
 }
 

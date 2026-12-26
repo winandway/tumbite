@@ -262,6 +262,30 @@ describe('C-ENLACE-CORREO-LIGADO · el reenvío tiene tope diario por cuenta', (
     expect(correos.length).toBe(1);
   });
 
+  it('con el cupo de correo agotado el enlace queda en la fila: la reserva se conserva, cuenta para el tope y sirve al llegar', async () => {
+    const m = mundo({ ...YAD }, PRODUCCION);
+    espiarCorreos();
+    const u = await registrar(m, 'ana.propia@gmail.com');
+    const reenviar = () => m.llamar('POST', '/datos/cuentas/confirmar/reenviar', {}, u.token, ES);
+    usarTransporteCorreo(
+      async () =>
+        new Response(
+          JSON.stringify({ success: false, error: 'limite_alcanzado', codigo: 'limite_alcanzado' }),
+          { status: 429 },
+        ),
+    );
+    for (let i = 0; i < MAX_REENVIOS_CONFIRMACION_DIA; i += 1)
+      expect((await reenviar()).estado).toBe(503);
+    // El tope sí contó: una cuenta no llena la fila de aplazados.
+    expect((await reenviar()).estado).toBe(429);
+    const fila = await m.DB.prepare(
+      'SELECT correo_json AS c FROM correos_aplazados ORDER BY id',
+    ).all<{ c: string }>();
+    expect(fila.results.length).toBe(MAX_REENVIOS_CONFIRMACION_DIA);
+    // El enlace que va dentro del correo en fila sigue vivo cuando por fin llegue.
+    expect((await confirmar(m, enlace({ cuerpo: fila.results.at(-1)!.c }))).estado).toBe(200);
+  });
+
   it('cambiar el correo también tiene tope diario por cuenta: no sirve para gastar el cupo de todos', async () => {
     const correos = espiarCorreos();
     const m = mundo({ ...YAD }, PRODUCCION);
