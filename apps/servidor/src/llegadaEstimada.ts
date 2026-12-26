@@ -523,6 +523,30 @@ export function llegadaParaMostrar(
   };
 }
 
+/**
+ * C-MAPA-DEL-PASAJERO (26 dic 2026): la línea por calles que ya se guardó para ESTE tramo del viaje,
+ * para el mapa del pasajero. `marca` cambia con cada cálculo: la app solo vuelve a pedir la línea
+ * cuando cambia. Sin línea (fórmula, tope del día, sin llave) o en otro tramo, null: la app no pinta
+ * ninguna recta que parezca ruta. Solo lee; nunca consulta a Google.
+ */
+export type RutaDelPasajero = {
+  etapa: 'recogida' | 'destino';
+  puntos: string;
+  marca: number;
+};
+export function rutaParaPasajero(
+  fila: FilaLlegada | null,
+  faseActual: FaseRastreo | null,
+): RutaDelPasajero | null {
+  if (!fila?.ruta || !faseActual || fila.calculo.fase !== faseActual) return null;
+  if (faseActual !== 'a_recogida' && faseActual !== 'en_viaje') return null;
+  return {
+    etapa: faseActual === 'a_recogida' ? 'recogida' : 'destino',
+    puntos: fila.ruta,
+    marca: fila.calculo.calculadaEn,
+  };
+}
+
 /** ¿Detenido? Con la fila (ancla, objetivo y destino) y la posición. */
 export function detenidoDe(
   fila: FilaLlegada | null,

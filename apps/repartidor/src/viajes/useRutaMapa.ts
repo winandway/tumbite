@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { esMapaDeGoogle } from '@tumbite/movil';
 import type { Api } from '@tumbite/compartido';
 import {
   type EstadoRuta,
@@ -14,7 +14,7 @@ const SIN_RUTA: RutaDelMapa = { linea: null, segundosPorMetro: null };
 
 /**
  * C-RUTA-AL-PASAJERO: la línea por las calles hasta donde va el conductor (la recogida, la parada que
- * toca o el destino), lista apenas acepta. Mientras llega (o si no llega: sin señal, iPhone, sin
+ * toca o el destino), lista apenas acepta. Mientras llega (o si no llega: sin señal, iPhone con el mapa de Apple, sin
  * tope), devuelve null y el mapa dibuja la línea recta de siempre. Nunca lanza.
  */
 /** La línea por las calles y su ritmo (segundos por metro, según el tiempo que estimó el servidor). */
@@ -47,7 +47,7 @@ export function useRutaMapa(o: {
     const ahora = Date.now();
     if (
       !debePedirRuta({
-        plataforma: Platform.OS,
+        mapaDeGoogle: esMapaDeGoogle(),
         yo: { lat, lng },
         clave,
         estado: guardado.current,

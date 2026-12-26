@@ -57,6 +57,9 @@ describe('las páginas legales se abren dentro de la app', () => {
       'apps/repartidor/src/mapaSinSenal/TarjetaMapaSinSenal.tsx',
       // C-AMBULANCIA: «Llamar» al dueño de la ambulancia abre el marcador del celular (tel:).
       'apps/cliente/src/ambulancia/PantallaAmbulancia.tsx',
+      // C-RECIBO-VIAJE: «Descargar PDF» abre el PDF del recibo en el navegador del celular, que es
+      // quien lo guarda o lo imprime (el visor de la app no descarga archivos).
+      'apps/cliente/src/viajes/ReciboEntrega.tsx',
     ]);
     const malos = [
       'apps/cliente/src',

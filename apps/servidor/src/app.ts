@@ -252,6 +252,7 @@ import { saludComidaPaises } from './internacional/tarifas';
 import { saludComisionComercios } from './saludComisionComercios';
 import { saludPagoComida } from './internacional/pagoComida';
 import { pagoComidaRutas } from './rutas/pagoComida';
+import { reciboViaje } from './rutas/reciboViaje';
 import { viajesHistorial } from './rutas/viajesHistorial';
 import { seguridadViaje } from './rutas/seguridadViaje';
 import { ajustesViaje } from './rutas/ajustesViaje';
@@ -321,6 +322,7 @@ import { saludCobros } from './liquidaciones';
 import { saludAutorizaciones } from './autorizacionVencida';
 import { saludRutas } from './rutaPorCalles';
 import { saludLlegada } from './llegadaEstimada';
+import { saludTrazo } from './rutaMapaConductor';
 
 import { candadoVistaPrevia, esCargaDeVistaPrevia } from './vistaPrevia';
 import { geobloqueo, geobloqueoRutas } from './geobloqueo';
@@ -1097,6 +1099,13 @@ app.get('/datos/salud', async (c) => {
     return { estado: 'error' as const, calculosHoy: 0, tope: 0 };
   });
   piezas.llegada = llegada.estado;
+  // C-TRAZO-AVISA: la línea por las calles del mapa del conductor. Rojo si hoy falló varias veces
+  // (su app está dibujando la recta de respaldo); «tope» si se acabaron las consultas del día. Solo lee.
+  const trazo = await saludTrazo(c.env, c.env.DB).catch((e: unknown) => {
+    console.error('salud: trazo', e);
+    return { estado: 'error' as const, consultasHoy: 0, fallosHoy: 0, tope: 0 };
+  });
+  piezas.trazo = trazo.estado;
   // C-MEDIDOR-BASES: lo que decidió el medidor en su última vuelta (rojo desde el 70 % de un tope;
   // avisa al equipo sin tumbar el sitio). Una sola lectura: aquí no se vuelve a medir.
   if (c.env.DB)
@@ -1156,6 +1165,7 @@ app.get('/datos/salud', async (c) => {
       informativo: { aprobadosEsperandoAlConductor },
       rutas: { consultasHoy: rutas.consultasHoy, tope: rutas.tope },
       llegada: { calculosHoy: llegada.calculosHoy, tope: llegada.tope },
+      trazo: { consultasHoy: trazo.consultasHoy, fallosHoy: trazo.fallosHoy, tope: trazo.tope },
       correo: correo
         ? {
             fallos24h: correo.fallos24h,
@@ -1614,6 +1624,8 @@ app.route('/datos', oneRutas);
 usarRaizOne(app);
 // C-VIAJES-HISTORIAL: antes que viajesPasajero, para que /viajes/historial no caiga en /viajes/:id.
 app.route('/datos', viajesHistorial);
+// C-RECIBO-VIAJE: el recibo que se entrega al pasajero (correo, enlace con QR y PDF).
+app.route('/datos', reciboViaje);
 // C-VIAJE-PROGRAMADO: antes que viajesPasajero, para que /viajes/programados no caiga en /viajes/:id.
 app.route('/datos', viajesProgramados);
 app.route('/datos', viajesFijos);

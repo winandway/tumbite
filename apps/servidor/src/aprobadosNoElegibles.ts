@@ -275,6 +275,8 @@ export const PIEZAS_DE_OPERACION: ReadonlySet<string> = new Set([
   'celdas',
   // C-COPIA-A-SU-HORA: una copia de la base de más de 25 horas es rojo y avisa, pero el sitio funciona.
   'respaldo',
+  // C-TRAZO-AVISA: el mapa del conductor sin la línea por las calles avisa al equipo; el sitio sigue.
+  'trazo',
 ]);
 
 /** El canario se llama a menudo: el resultado se guarda en memoria unos minutos (sin escribir nada). */
