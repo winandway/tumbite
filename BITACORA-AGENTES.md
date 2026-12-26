@@ -1,5 +1,21 @@
+2026-12-26 · revisor de calidad · revisé fase-casos-soporte-25dic · APROBADO (según el reporte de su sesión) · ok · 417fd3b5d17
 2026-12-26 · revisor de calidad · revisé fase-mapa-pasajero-26dic, segunda mirada: VISTO BUENO (según el reporte de su sesión) · ok · 9c024de947f
 2026-12-25 · revisor de calidad · revisé C-COMERCIOS-DEL-GERENTE (pestaña Comercios del Gerente) · DEVUELTO por dos textos de pantalla; corregidos junto con el orden del corte, el testid repetido y la descripción del permiso de contacto · ok · 12 archivos
+2026-12-25 · revisor-calidad · borrado de capturas por tandas, revisado hasta 6a6dd20bc76 · DEVUELTO solo por falta de prueba; el código bien · sin commit
+2026-12-25 · revisor-calidad · borrado de capturas por la gerencia que las mandó, revisado hasta 3369e13a321 · APROBADO, nada frena · sin commit
+2026-12-25 · revisor-calidad · excepción del buzón, clase del borrado y cuenta de prueba, revisado hasta 26e77df15c0 · APROBADO, nada frena · sin commit
+2026-12-25 · revisor-calidad · candados, migración, guion de punta a punta y capturas, revisado hasta ff8af705e73 · DEVUELTO por un punto: la guía esquivaba el candado del correo; lo demás bien · sin commit
+2026-12-25 · revisor-calidad · arreglo de la variante del buzón y captura del aviso, revisado hasta 7e3d5e1ceb3 · APROBADO, nada frena · sin commit
+2026-12-25 · revisor-calidad · último arreglo y aviso de confirmar el correo, revisado hasta 5288720b952 · DEVUELTO: se esquivaba con una variante del mismo buzón; la ruta nueva está bien · sin commit
+2026-12-25 · revisor-calidad · pieza del Gerente con dos ciudades, revisado hasta 877704a46aa · DEVUELTO: con el correo sin confirmar aún se abría un caso respondiendo a uno viejo · sin commit
+2026-12-25 · revisor-calidad · confirmación de la tercera vuelta (casos por correo) · APROBADO, revisado hasta 5479ad854d8 · sin commit
+2026-12-25 · revisor-calidad · tercera vuelta sobre f512e31c9d1 (casos por correo) · DEVUELTO: una ex gerencia respondía a un caso viejo y recibía datos; faltaban pruebas del correo confirmado · sin commit
+2026-12-25 · revisor-calidad · segunda vuelta de casos por correo, b3e25ef9f4e y 1abf0ea3403 (29 pruebas tocadas en verde) · DEVUELTO: el correo de la cuenta sin confirmar todavía abre casos · sin commit
+2026-12-25 · revisor-calidad · revisión de 3a8dd2b5072, 9cdd774b652 y 67fc3654f9a (casos de soporte) · DEVUELTO el tercero; los dos primeros sin objeción de fondo · sin papel
+2026-12-25 · revisor-calidad · «Casos» en el menú y pantallas de casos, segunda vuelta, revisado hasta f9023bd300e · APROBADO · firma en el papel superadmin-armazon
+2026-12-25 · revisor-calidad · revisión de «Casos» en el menú y de las pantallas (c3a341a8789) · DEVUELTO, sin firma · papel superadmin-armazon
+2026-12-25 · revisor-calidad · firma del dueño de camila al gancho de casos de soporte, revisado hasta 1a64080113c · APROBADO · cb50d63a818
+2026-12-25 · desarrollador · C-CASOS-SOPORTE, pantallas del panel en dos vueltas (capturas, casos de la ciudad, otra dirección; Casos, Lo aprendido, Mis casos del Gerente y del Fleet Partner, fichas y contador del menú), todos los países; pruebas puntuales, tipos y lint en verde, sin batería completa ni navegador · a medias: falta la revisión · sin commit
 2026-12-25 · revisor de calidad · revisé fase-minima-con-aviso-25dic · APROBADO (ok) · d0cf081f581
 2026-12-25 · revisor de calidad · revisé fase-pedido-aprobar-y-quitar-pausa-25dic, cuarta mirada: VISTO BUENO · ok · a6f8e75d18c
 2026-12-25 · revisor de calidad · revisé 2bf14771225 (C-DATOS-FUERA-DE-LA-CONSULTA) y firmé como dueño de web: APROBADO; 79 pruebas dirigidas, typecheck del cliente, eslint y módulos congelados en verde · ok · 67ffbeef825

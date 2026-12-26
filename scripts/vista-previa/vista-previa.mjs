@@ -17,7 +17,7 @@
 // imprime en GITHUB_OUTPUT / en pantalla para los guiones).
 /* eslint-disable security/detect-non-literal-fs-filename -- rutas del paquete y de una carpeta temporal propia */
 import { execFileSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import {
   appendFileSync,
   existsSync,
@@ -380,6 +380,11 @@ async function abrir() {
     const reloj = process.env.RELOJ_SECRETO_VISTA || randomBytes(24).toString('hex');
     const secretos = {
       RELOJ_SECRETO: reloj,
+      // C-CASOS-SOPORTE: el token de la puerta de casos y la llave del correo entrante de ESTA vista
+      // previa, derivados de su secreto del reloj (el guion probar-casos-soporte.mjs los deriva igual).
+      // Ninguna llave de producción: no abren nada fuera de esta vista previa.
+      CASOS_SOPORTE_TOKEN: createHash('sha256').update(`casos-soporte:${reloj}`).digest('hex'),
+      GERENCIA_CAMILA_SECRETO: createHash('sha256').update(`camila-correo:${reloj}`).digest('hex'),
       // La dirección privada del superadmin sale de esta semilla (C-SUPERADMIN): una propia, al azar.
       ADMIN_SEMILLA: randomBytes(24).toString('hex'),
       // C-BASE-POR-PAIS fase 3: la ruta de la mudanza, solo si quien abre la vista previa la pide.

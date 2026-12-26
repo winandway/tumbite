@@ -24,6 +24,7 @@ import {
   MENSAJES_EN_VIAJE_DIRECTO,
 } from './mensajesEnViajeDirecto';
 import { MENSAJES_EN_VIAJE_SIN_PIN } from './mensajesEnViajeSinPin';
+import { MENSAJES_EN_CASOS_SOPORTE } from './mensajesEnCasosSoporte';
 import { TEXTOS_TIPO_COMERCIO_CERRADO } from '@tumbite/compartido';
 
 /**
@@ -683,6 +684,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ...MENSAJES_EN_PREGUNTA_CORTA,
   ...MENSAJES_EN_VIAJE_DIRECTO,
   ...MENSAJES_EN_VIAJE_SIN_PIN,
+  ...MENSAJES_EN_CASOS_SOPORTE,
   // C-CAMBIAR-DESTINO (2 dic 2026): cambiar el destino con el viaje en curso.
   [
     'Este viaje ya no admite cambiar el destino.',
