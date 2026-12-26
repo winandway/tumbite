@@ -89,4 +89,20 @@ describe('C-METODOS-PAGO-POR-ZONA · el interruptor en Zonas', () => {
       'true',
     );
   });
+
+  it('una respuesta sin la lista de formas de pago no rompe la pantalla de Zonas', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ zonas: [] }), {
+            headers: { 'content-type': 'application/json' },
+          }),
+      ),
+    );
+    render(<MetodosPagoZona zonaId={ZONA} idioma="es" />);
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+    expect(screen.getByTestId(`metodos-pago-${ZONA}`)).toBeTruthy();
+    expect(screen.queryAllByRole('switch')).toHaveLength(0);
+  });
 });

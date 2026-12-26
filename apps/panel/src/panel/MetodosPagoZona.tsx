@@ -90,7 +90,8 @@ export function MetodosPagoZona({ zonaId, idioma }: { zonaId: string; idioma: Id
       </strong>
       <span className="pista">{t.ayuda}</span>
       {!datos && !error ? <span className="pista">{t.cargando}</span> : null}
-      {datos?.metodos.map((f) => {
+      {/* Una respuesta sin la lista (servidor más viejo) no rompe la pantalla de Zonas. */}
+      {(datos?.metodos ?? []).map((f) => {
         const nombre = nombres.get(f.metodo) ?? f.metodo;
         return (
           <div key={f.metodo} className="metodos-pago-fila">
