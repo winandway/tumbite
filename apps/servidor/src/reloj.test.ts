@@ -20,7 +20,10 @@ import {
  * falle, el resultado de cada una queda guardado, la salud lo vigila, y nada que mueva dinero se
  * hace dos veces aunque se crucen relojes o se repita una llamada.
  */
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 type Mundo = ReturnType<typeof mundo>;
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -497,6 +500,12 @@ describe('LECT-3 · el registro del reloj escribe una fila fija por minuto', () 
     const m = mundo();
     await m.cuenta('cliente');
     const env = { ...(m.extra as object), ENTORNO_RELOJ: 'produccion' } as never;
+    // C-TASA-PRUEBA-ESTABLE: «estado_publico» mira el minuto REAL (no mide en el 20, 30 ni 40 y sí en
+    // el siguiente). Si ese cruce caía entre las 60 vueltas, su medición (una fila, más la línea de la
+    // vuelta) se contaba como si el reloj ocioso escribiera de más. El minuto real queda quieto en uno
+    // en que sí mide: la medición cae en las vueltas previas, como el resto del estado inicial.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Math.floor(Date.now() / 3600_000) * 3600_000 + 41 * 60_000);
     // La primera vuelta puede dejar el estado inicial (la primera conciliación, la del día).
     // C-RELOJ-HORA-PICO: en hora pico cada tarea que puede esperar tiene su minuto entre cinco; el
     // estado inicial lo dejan las diez vueltas anteriores (dos turnos de cada una: lo que deja una lo
