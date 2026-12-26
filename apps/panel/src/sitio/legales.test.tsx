@@ -419,10 +419,10 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
     expect(es.match(/queda marcada para que solo te respondan personas/g)).toHaveLength(2);
     expect(en.match(/is marked so only people answer you/g)).toHaveLength(2);
     expect(es).toContain(
-      'Ni en ese chat ni en el de Divoox Driver para Android hay una casilla o una pantalla de permiso que aceptar antes de escribir',
+      'Ni en el chat de la web ni en el de Divoox Driver para Android hay una casilla o una pantalla de permiso que aceptar antes de escribir',
     );
     expect(en).toContain(
-      'Neither that chat nor the one in Divoox Driver for Android has a checkbox or permission screen to accept before you write',
+      'Neither the website chat nor the one in Divoox Driver for Android has a checkbox or permission screen to accept before you write',
     );
     // El análisis de fondo también se dice.
     expect(es).toContain('revisamos conversaciones de ayuda ya terminadas');
