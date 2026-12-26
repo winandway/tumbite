@@ -18,6 +18,7 @@ import { Docs } from './sitio/docs/Docs';
 import { ComoFunciona } from './sitio/ComoFunciona';
 import { Calculadora } from './sitio/Calculadora';
 import { TicketPublico } from './sitio/TicketPublico';
+import { ReciboSaldoPublico } from './sitio/ReciboSaldoPublico';
 import { ViajeCompartido } from './sitio/ViajeCompartido';
 import { PedidoCompartido } from './sitio/PedidoCompartido';
 import { ReciboViaje } from './sitio/ReciboViaje';
@@ -218,6 +219,14 @@ export function App() {
       </Sitio>
     );
   }
+  // C-FIADO-RECIBO: el recibo de una carga de saldo (enlace secreto, sin indexar, con lo mínimo).
+  const reciboSaldo = /^\/balance-receipt\/([A-Za-z0-9_-]{40,60})$/.exec(ruta);
+  if (reciboSaldo?.[1])
+    return (
+      <Sitio idioma={idioma} cambiar={cambiar}>
+        <ReciboSaldoPublico llave={reciboSaldo[1]} idioma={idioma} />
+      </Sitio>
+    );
   // La conversación de un ticket: enlace secreto largo, privado y sin indexar.
   const ticket = /^\/t\/([A-Za-z0-9_-]{40,60})$/.exec(ruta);
   if (ticket?.[1])

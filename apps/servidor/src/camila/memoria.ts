@@ -451,6 +451,11 @@ export type AjustesCamila = {
    * Camila. Vacío: firma solo «Soporte Divoox».
    */
   nombreFirmaEquipo: string;
+  /**
+   * C-CAMILA-REPORTA-CON-CASO (26 dic 2026): si una respuesta promete reportar o pasar algo al equipo,
+   * se abre su caso y se da el número. Apagado, todo queda como antes de ese día.
+   */
+  reportaConCaso: boolean;
 };
 
 /** El nombre de firma, limpio: letras, espacios y apóstrofos, hasta 40. Lo demás no vale. */
@@ -473,6 +478,7 @@ export const AJUSTES_CAMILA_INICIALES: AjustesCamila = {
   topeDiarioCentavos: TOPE_DIARIO_CENTAVOS,
   regalosPorDia: 20,
   nombreFirmaEquipo: 'Samira',
+  reportaConCaso: true,
 };
 
 export const REGALOS_POR_DIA_MAXIMO = 50;
@@ -496,6 +502,7 @@ export async function leerAjustes(db: D1Database): Promise<AjustesCamila> {
         v.nombreFirmaEquipo === undefined
           ? AJUSTES_CAMILA_INICIALES.nombreFirmaEquipo
           : limpiarNombreFirma(v.nombreFirmaEquipo),
+      reportaConCaso: v.reportaConCaso !== false,
     };
   } catch (e) {
     console.error('camila: ajustes ilegibles, van los de fábrica', e);
@@ -515,6 +522,7 @@ export async function guardarAjustes(db: D1Database, a: AjustesCamila) {
         topeDiarioCentavos: a.topeDiarioCentavos,
         regalosPorDia: a.regalosPorDia,
         nombreFirmaEquipo: limpiarNombreFirma(a.nombreFirmaEquipo),
+        reportaConCaso: a.reportaConCaso !== false,
       }),
     )
     .run();

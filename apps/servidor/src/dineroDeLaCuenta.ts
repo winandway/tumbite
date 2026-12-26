@@ -15,6 +15,10 @@ export const DINERO_DE_LA_CUENTA: ReadonlyMap<string, string> = new Map([
   ['saldo_cliente_consumos', 'cliente_id'],
   ['promo_gerente_libro', 'persona_id'],
   ['cargas_saldo_conductor', 'conductor_id'],
+  // C-FIADO-RECIBO: la deuda del fiado, sus pagos y los recibos viajan con la cuenta.
+  ['fiados_conductor', 'conductor_id'],
+  ['pagos_fiado', 'conductor_id'],
+  ['recibos_saldo', 'conductor_id'],
   ['pagos_regalo_conductor', 'conductor_id'],
   ['metas_bono_premios', 'conductor_id'],
   ['rewards_reservas', 'repartidor_id'],

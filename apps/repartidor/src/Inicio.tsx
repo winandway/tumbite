@@ -15,6 +15,7 @@ import { comoLlegar } from './comoLlegar';
 import { esperaSuCiudad } from './esperaSuCiudad';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   AppState,
   Image,
@@ -145,6 +146,7 @@ import { Seguridad } from './grandes/Seguridad';
 import { cargarAccesibilidad } from './grandes/accesibilidad';
 import { CalificarCliente } from './grandes/CalificarCliente';
 import { MisViajesConductor } from './viajes/MisViajesConductor';
+import { ESPERA_FILAS_CUENTA_MS, filasDeCuenta } from './piezas/filasDeCuenta';
 import {
   type CierreViaje,
   cierreTrasRechazo,
@@ -1165,11 +1167,23 @@ export function Inicio() {
     }
   }, [api]);
   useEffect(() => {
-    if (vista !== 'inicio' && vista !== 'datos') return;
+    if (vista !== 'inicio' && vista !== 'datos' && vista !== 'cuenta') return;
     const primero = setTimeout(() => void cargarFaltas(), 0);
     return () => clearTimeout(primero);
   }, [vista, cargarFaltas]);
   const [masPerfil, setMasPerfil] = useState(false);
+  // C-CUENTA-SIN-SALTO: sin señal, las filas de Cuenta salen igual pasada una espera corta, que
+  // cuenta desde que ENTRA a Cuenta. Si salieron por la espera, se quedan abiertas aunque la
+  // respuesta llegue después (plegarlas entonces sería el mismo salto bajo el dedo).
+  const [esperaFaltasVencida, setEsperaFaltasVencida] = useState(false);
+  useEffect(() => {
+    if (vista !== 'cuenta' || faltas !== null || esperaFaltasVencida) return;
+    const t = setTimeout(() => {
+      setEsperaFaltasVencida(true);
+      setMasPerfil(true);
+    }, ESPERA_FILAS_CUENTA_MS);
+    return () => clearTimeout(t);
+  }, [vista, faltas, esperaFaltasVencida]);
   // C-QUE-TE-FALTA: el vehículo que se completa o corrige desde el bloque de arriba.
   const [tipoVehiculo, setTipoVehiculo] = useState<'moto' | 'carro'>('moto');
   // C-FOTO-CARA-A-LA-VISTA: por qué el servidor no lo dejó conectarse; va pegado a la barra.
@@ -4342,6 +4356,12 @@ export function Inicio() {
   // Tramo 1: ¿le falta algo del registro? (lo que hace él, no lo que hacemos nosotros).
   // C-AYUDA-PARA-RECARGAR: la falta de saldo no es un papel pendiente (su ayuda va con el saldo).
   const registroIncompleto = leFaltaDelRegistro(faltas);
+  // C-CUENTA-SIN-SALTO: hasta saber qué le falta, las filas de abajo guardan su lugar (no saltan).
+  const filasCuenta = filasDeCuenta({
+    registroIncompleto: faltas === null ? null : registroIncompleto,
+    abrioMas: masPerfil,
+    esperaVencida: esperaFaltasVencida,
+  });
   // C-REDISENO-DRIVER: la pestaña «Cuenta» (cabecera de perfil y todo en filas).
   if (vista === 'cuenta') {
     const niveles = new Map(Object.entries(t.niveles));
@@ -4451,10 +4471,18 @@ export function Inicio() {
         </View>
         <View style={[e.tarjeta, { paddingVertical: 2 }]}>
           {/* Tramo 1: con el registro sin terminar, lo de después va plegado en «Más opciones». */}
-          {registroIncompleto && !masPerfil
+          {filasCuenta === 'reservadas' ? (
+            <View
+              style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
+              testID="cuenta-filas-reservadas"
+            >
+              <ActivityIndicator color="#101010" />
+            </View>
+          ) : null}
+          {filasCuenta === 'plegadas'
             ? fila(idioma === 'en' ? 'More options' : 'Más opciones', () => setMasPerfil(true))
             : null}
-          {!registroIncompleto || masPerfil ? (
+          {filasCuenta === 'abiertas' ? (
             <>
               {/* C-PERFIL-CONDUCTOR: su perfil tal como lo ven los pasajeros. */}
               {fila(

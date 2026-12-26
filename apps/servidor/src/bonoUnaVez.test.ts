@@ -101,7 +101,8 @@ describe('C-BONO-UNA-VEZ: un solo bono de bienvenida por conductor', () => {
       join(__dirname, '../../panel/src/panel/SuperSaldoConductores.tsx'),
       'utf8',
     );
-    const primeros = [...panel.matchAll(/motivos:\s*\[\s*'([^']+)'/g)].map((x) => x[1] ?? '');
+    // C-FIADO-RECIBO: los motivos pasaron a una lista fija con su clave; el del bono es «arranque».
+    const primeros = [...panel.matchAll(/\barranque:\s*'([^']+)'/g)].map((x) => x[1] ?? '');
     expect(primeros.length).toBeGreaterThanOrEqual(2);
     for (const m of primeros) expect(esMotivoRegaloArranque(m), m).toBe(true);
   });

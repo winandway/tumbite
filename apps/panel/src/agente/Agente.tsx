@@ -69,6 +69,7 @@ import {
 import { Deudores } from './Deudores';
 import { RegistrosGerente, TEXTOS_REGISTROS } from './Registros';
 import { ComerciosGerente, TEXTOS_COMERCIOS } from './Comercios';
+import { CuponesComidaGerente } from './CuponesComidaGerente';
 import { MisCasos, TEXTOS_MIS_CASOS } from './MisCasos';
 import { SoporteGerente, TEXTOS_SOPORTE, useSoporte } from './Soporte';
 import { Recargas, TEXTOS_RECARGAS, useRecargasPendientes } from './Recargas';
@@ -1072,7 +1073,13 @@ function Dentro({
       ) : vista === 'registros' && veRegistros ? (
         <RegistrosGerente idioma={idioma} />
       ) : vista === 'comercios' && veComercios ? (
-        <ComerciosGerente idioma={idioma} />
+        <>
+          <ComerciosGerente idioma={idioma} />
+          {/* C-CUPON-COMIDA-GERENTE: solo el Gerente, y solo con su interruptor encendido. */}
+          {!op && yo.permisos?.['comercios.cupones'] === true ? (
+            <CuponesComidaGerente idioma={idioma} cuenta={yo.nombre} />
+          ) : null}
+        </>
       ) : vista === 'avisos' && veAvisos ? (
         <AvisosConductores idioma={idioma} modo="gerente" />
       ) : vista === 'perfil' && op ? (

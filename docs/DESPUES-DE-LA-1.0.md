@@ -50,3 +50,13 @@ de cada módulo puede sacar de aquí lo que resulte ser una emergencia.
         Mismo origen.
 17. [ ] 24 dic · `viajes` · Botón de cancelar más visible mientras se busca conductor y aviso de que la búsqueda
         se cierra sola a los diez minutos. Mismo origen.
+18. [x] 25 dic · `billetera` · Recibo de cada carga de saldo, motivos «Abono» y «Fiado», deuda del fiado con
+        pago y captura, y buscar por celular o placa en «Saldo de conductores». Pedido de Richard del 25 dic,
+        caso C-6 de Gerencia. El tesorero contestó que podía esperar; Richard lo autorizó el 26 dic en el chat
+        de control y se construyó (C-FIADO-RECIBO). Detalle:
+        `docs/autorizaciones/2026-12-25-billetera-recibo-fiado.md`.
+19. [ ] 26 dic · `app-driver` · Tarjeta fija «Lo que debes de fiado» y la lista de recibos dentro de Driver. Hoy
+        el conductor ve su deuda en el aviso que le llega con cada fiado, pago o anulación (queda en su
+        campana) y en el recibo que el equipo le manda. Sale de C-FIADO-RECIBO; pide versión de tienda.
+20. [ ] 26 dic · `panel-gerentes` · Que el Gerente de Zona vea, solo de su zona, quién debe fiado y cuánto (sin
+        registrar pagos ni fiar). Hoy solo lo ve el equipo con permiso de dinero. Sale de C-FIADO-RECIBO.

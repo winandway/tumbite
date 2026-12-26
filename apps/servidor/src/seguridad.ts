@@ -23,6 +23,7 @@ export const RUTAS_CON_ENLACE_SECRETO = [
   '/t/', // ticket de soporte
   '/ride/', // viaje compartido en vivo
   '/receipt/', // recibo de viaje
+  '/balance-receipt/', // recibo de una carga de saldo o de un pago de fiado (C-FIADO-RECIBO)
   '/deliver/', // entrega de un paquete
   '/contract/', // contrato para firmar
   '/order-status/', // pedido compartido en vivo

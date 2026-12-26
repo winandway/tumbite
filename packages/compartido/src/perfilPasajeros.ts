@@ -425,18 +425,55 @@ export const TARIFA_CARRO_PERU: TarifaViaje = {
   velocidadKmh: 24,
 };
 
+/**
+ * C-CARRO-TARIFA-EEUU (26 dic 2026): tarifa de Carro de mercado para una ciudad de Estados Unidos, en
+ * centavos de dólar y por kilómetro (0,84 por km = 1,35 por milla). Calibrada con el área de Detroit:
+ * Novi a Detroit, 28 millas y 34 minutos, 55 dólares en UberX [OBS]; con esta tarifa da unos 50, cerca
+ * de 8 % menos. Espera gratis de 2 minutos como UberX [DOC]. El minuto de espera y los cargos de
+ * cancelación son nuestros [INF]. Sin precio dinámico ni recargo de aeropuerto todavía.
+ * Ficha: docs/investigaciones-rea/2026-12-26-carro-estados-unidos.md.
+ */
+export const TARIFA_CARRO_EEUU: TarifaViaje = {
+  base: 300,
+  porKm: 84,
+  porMinuto: 28,
+  minimo: 900,
+  esperaGratisS: 120,
+  porMinutoEspera: 35,
+  cancelacionGratisS: 120,
+  cargoCancelacion: 400,
+  cargoNoSePresento: 500,
+  // Sin precio dinámico todavía (tope en 1,0) y sin redondeo: allá se cobra al centavo.
+  topeDinamicoPb: 10_000,
+  redondeo: 1,
+  cargoFijo: 0,
+  // Camioneta × 1,5, Comfort × 1,3 y Premium × 1,8: los mismos factores de Venezuela [INF].
+  xlPb: 15_000,
+  comfortPb: 13_000,
+  premiumPb: 18_000,
+  esperaParadaGratisS: 120,
+  factorCallePb: 13_000,
+  // Calles de suburbio con tramos de autopista: 40 km/h para estimar sin ruta [INF].
+  velocidadKmh: 40,
+};
+
 // C-CARGA: Carga sale de su propia tarifa de partida (la pick-up y los factores de cada vehículo).
-const TARIFAS_DE_MERCADO = new Map<string, Readonly<Record<'moto' | 'carro', TarifaViaje>>>([
+const TARIFAS_DE_MERCADO = new Map<
+  string,
+  Readonly<Partial<Record<'moto' | 'carro', TarifaViaje>>>
+>([
   ['VE', { moto: TARIFA_MOTO_VENEZUELA, carro: TARIFA_CARRO_VENEZUELA }],
   ['PE', { moto: TARIFA_MOTO_PERU, carro: TARIFA_CARRO_PERU }],
+  // Estados Unidos solo tiene Carro: no hay Moto de pasajeros allá.
+  ['US', { carro: TARIFA_CARRO_EEUU }],
 ]);
 
 /** La tarifa de mercado sembrada para un servicio de viajes en un país (null = hay que escribirla). */
 export function tarifaDeMercado(pais: string, servicio: string): TarifaViaje | null {
   const delPais = TARIFAS_DE_MERCADO.get(pais.toUpperCase());
   if (!delPais) return null;
-  if (servicio === 'moto') return delPais.moto;
-  if (servicio === 'carro') return delPais.carro;
+  if (servicio === 'moto') return delPais.moto ?? null;
+  if (servicio === 'carro') return delPais.carro ?? null;
   // C-CARGA: Venezuela tiene tarifa de Carga de partida (ficha 2026-12-08, [INF]).
   if (servicio === 'carga' && pais.toUpperCase() === 'VE') return { ...TARIFA_CARGA_VENEZUELA };
   return null;

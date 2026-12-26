@@ -28,7 +28,7 @@ const LARGO = 8;
 export const normalizarCuponComida = (escrito: string) =>
   escrito.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
-function codigoNuevo() {
+export function codigoCuponComida() {
   const azar = crypto.getRandomValues(new Uint8Array(LARGO));
   let s = '';
   for (const b of azar) s += ALFABETO[b % ALFABETO.length];
@@ -71,6 +71,8 @@ export async function crearLoteCuponesComida(
     nota: string;
     venceEn: string | null;
     creadoPor: string;
+    /** C-CUPON-COMIDA-GERENTE: el lote ya anotado (con su combo y su captura). */
+    lote?: string;
   },
 ) {
   if (!Number.isSafeInteger(p.valor) || p.valor <= 0 || p.valor > TOPES_CUPON_COMIDA.valorMaximo)
@@ -89,13 +91,13 @@ export async function crearLoteCuponesComida(
       'cantidad',
       422,
     );
-  const lote = crypto.randomUUID();
+  const lote = p.lote ?? crypto.randomUUID();
   const codigos: string[] = [];
   let intentos = 0;
   while (codigos.length < p.cantidad) {
     if (++intentos > p.cantidad * 5)
       throw new Error('cupones de comida: no se pudo generar el lote');
-    const codigo = codigoNuevo();
+    const codigo = codigoCuponComida();
     // Un código nunca choca con un cupón de restaurante ni con un regalo de Divoox.
     const r = await db
       .prepare(
@@ -200,17 +202,28 @@ export async function cubiertoPorDivoox(db: D1Database, pedidoId: string): Promi
 }
 
 /** Los cupones para el equipo, lo más nuevo arriba, con su estado a la vista y su pedido. */
-export async function listarCuponesComida(db: D1Database, limite = 300) {
+export async function listarCuponesComida(
+  db: D1Database,
+  limite = 300,
+  /** Solo los lotes de ese Gerente (su panel). */
+  deAgente: string | null = null,
+) {
   const { results } = await db
     .prepare(
       `SELECT cc.codigo, cc.lote, cc.restaurante_id, r.nombre AS restaurante, cc.valor, cc.moneda, cc.nota,
-              cc.vence_en, cc.creado_en, cc.pedido_id, cc.cubierto, ${ESTADO_VISIBLE} AS estado
+              cc.vence_en, cc.creado_en, cc.pedido_id, cc.cubierto, ${ESTADO_VISIBLE} AS estado,
+              COALESCE(l.combo, '') AS combo, COALESCE(l.origen, 'equipo') AS origen,
+              COALESCE(l.vence_dia, substr(cc.vence_en, 1, 10)) AS vence,
+              l.captura IS NOT NULL AS con_captura, g.nombre AS gerente
        FROM cupones_comida cc
        JOIN restaurantes r ON r.id = cc.restaurante_id
        LEFT JOIN pedidos p ON p.id = cc.pedido_id
-       ORDER BY cc.creado_en DESC, cc.codigo LIMIT ?`,
+       LEFT JOIN lotes_cupon_comida l ON l.lote = cc.lote
+       LEFT JOIN agentes g ON g.id = l.agente_id
+       WHERE (?2 IS NULL OR l.agente_id = ?2)
+       ORDER BY cc.creado_en DESC, cc.codigo LIMIT ?1`,
     )
-    .bind(limite)
+    .bind(limite, deAgente)
     .all<Record<string, unknown>>();
   return results.map((f) => ({
     codigo: String(f.codigo),
@@ -220,7 +233,13 @@ export async function listarCuponesComida(db: D1Database, limite = 300) {
     valor: Number(f.valor),
     moneda: String(f.moneda),
     nota: String(f.nota ?? ''),
+    combo: String(f.combo ?? ''),
+    origen: String(f.origen) === 'gerente' ? ('gerente' as const) : ('equipo' as const),
+    gerente: f.gerente ? String(f.gerente) : null,
+    conCaptura: Number(f.con_captura) === 1,
     venceEn: f.vence_en ? String(f.vence_en) : null,
+    /** El último día que sirve, en la fecha de la ciudad del comercio (para el tique). */
+    vence: f.vence ? String(f.vence) : null,
     creadoEn: String(f.creado_en),
     estado: String(f.estado),
     pedidoId:

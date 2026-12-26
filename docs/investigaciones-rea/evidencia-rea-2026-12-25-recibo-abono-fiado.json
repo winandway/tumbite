@@ -1,0 +1,3767 @@
+{
+  "artifacts": [],
+  "captures": [],
+  "environments": [
+    {
+      "architecture": "unknown",
+      "id": "Chromium@159.0.8154.113",
+      "isolation": "process",
+      "platform": "unknown"
+    }
+  ],
+  "providers": [
+    {
+      "id": "rea-playwright-browser-scenario",
+      "name": "REA Playwright browser scenario capture provider",
+      "version": "1"
+    }
+  ],
+  "records": [
+    {
+      "analysis_profile": null,
+      "authority": "controlled-replay",
+      "confidence": "observed",
+      "environment": {
+        "architecture": "unknown",
+        "id": "Chromium@159.0.8154.113",
+        "isolation": "process",
+        "platform": "unknown"
+      },
+      "evidence_id": "ev_344e43a6007534eecd990fa4e637fdf9a8b1c3f4c1e9dd753d673c3c3ffc2072",
+      "evidence_links": [],
+      "limitations": [
+        "Artifact identity is unavailable for this observation.",
+        "Event sequence records provider receipt order; simultaneous browser causality is not inferred.",
+        "Network content is retained only when selected; Playwright response-body bytes are API results and are not guaranteed to match wire bytes.",
+        "Request bytes are limited to what Playwright exposes; not_exposed does not establish body absence or multipart file coverage.",
+        "Network content reads settle within 5 seconds each and the observer does not request bodies from unfinished responses.",
+        "Playwright scenario events do not expose request initiator stacks; receipt order does not prove causality.",
+        "Storage values are hashed only after declared-secret redaction.",
+        "Browser host platform and architecture were not observed."
+      ],
+      "locations": [],
+      "normalized_result": {
+        "browser": {
+          "cleanup": "terminated-owned-process",
+          "mode": "launch",
+          "process_ownership": "provider-owned",
+          "product": "Chromium",
+          "version": "159.0.8154.113"
+        },
+        "completeness": {
+          "equality_eligible": true,
+          "missing_sections": [],
+          "status": "complete",
+          "truncated_sections": []
+        },
+        "duration_ms": 6069,
+        "events": {
+          "dropped": 0,
+          "items": [
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "upgrade-insecure-requests",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "document",
+              "sequence": 1,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-1",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/panel"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-security-policy",
+                "content-type",
+                "date",
+                "nel",
+                "permissions-policy",
+                "priority",
+                "referrer-policy",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-content-type-options",
+                "x-frame-options",
+                "x-robots-tag",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "document",
+              "sequence": 2,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-1",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/panel"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 3,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-2",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/dominio.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 4,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-3",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app-ios.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 5,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-4",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/letras/montserrat.woff2"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 6,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-5",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/letras/poppins-700.woff2"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 7,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-6",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/index-Dj6DiFo3.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 8,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-7",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/rolldown-runtime-hePW80VL.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 9,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-8",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/react-KED7qcHj.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 10,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-9",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/territoriosVE-CTi0fA2I.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 11,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-10",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/VersionPublicada-Cz2G0iEG.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "stylesheet",
+              "sequence": 12,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-11",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/index-DDyRuQq-.css"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 13,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-12",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/web/divoox.svg"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 14,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-13",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/web/facade.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 15,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-14",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/vehiculos/grande/sedan-izq.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 16,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-15",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/vehiculos/grande/moto-der.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 17,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-16",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/vehiculos/grande/camioneta-izq.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 18,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-17",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/vehiculos/grande/robot-der.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 19,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-18",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/vehiculos/grande/compacto-izq.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 20,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-19",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/vehiculos/grande/moto2-der.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 21,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-20",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/portada/carro-en.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 22,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-21",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/portada/moto-en.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 23,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-22",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/entradas/comida.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 24,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-23",
+              "url": {
+                "origin": "https://static.cloudflareinsights.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "upgrade-insecure-requests",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "document",
+              "sequence": 25,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-1",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/panel"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-length",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 26,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-14",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/vehiculos/grande/sedan-izq.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 27,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-14",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/vehiculos/grande/sedan-izq.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 28,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-2",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/dominio.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 29,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-2",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/dominio.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-length",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 30,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-13",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/web/facade.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 31,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-3",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app-ios.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 32,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-3",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app-ios.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 33,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-9",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/territoriosVE-CTi0fA2I.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 34,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-9",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/territoriosVE-CTi0fA2I.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "stylesheet",
+              "sequence": 35,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-11",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/index-DDyRuQq-.css"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "stylesheet",
+              "sequence": 36,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-11",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/index-DDyRuQq-.css"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-length",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 37,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-21",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/portada/moto-en.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 38,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-7",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/rolldown-runtime-hePW80VL.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 39,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-7",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/rolldown-runtime-hePW80VL.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 40,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-8",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/react-KED7qcHj.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 41,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-8",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/react-KED7qcHj.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-length",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 42,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-4",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/letras/montserrat.woff2"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 43,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-4",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/letras/montserrat.woff2"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-length",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 44,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-5",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/letras/poppins-700.woff2"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 45,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-5",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/letras/poppins-700.woff2"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 46,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-24",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/letras/poppins-600.woff2"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 47,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-21",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/portada/moto-en.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 48,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-12",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/web/divoox.svg"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 49,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-12",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/web/divoox.svg"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-length",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 50,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-15",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/vehiculos/grande/moto-der.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-length",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 51,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-22",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/entradas/comida.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-length",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 52,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-18",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/vehiculos/grande/compacto-izq.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-length",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 53,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-20",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/portada/carro-en.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-length",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 54,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-16",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/vehiculos/grande/camioneta-izq.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-length",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 55,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-17",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/vehiculos/grande/robot-der.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-length",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 56,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-19",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/vehiculos/grande/moto2-der.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "access-control-allow-origin",
+                "cache-control",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "cross-origin-resource-policy",
+                "date",
+                "etag",
+                "last-modified",
+                "server"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 57,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-23",
+              "url": {
+                "origin": "https://static.cloudflareinsights.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 58,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-23",
+              "url": {
+                "origin": "https://static.cloudflareinsights.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 59,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-20",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/portada/carro-en.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 60,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-18",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/vehiculos/grande/compacto-izq.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 61,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-13",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/web/facade.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 62,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-17",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/vehiculos/grande/robot-der.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 63,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-16",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/vehiculos/grande/camioneta-izq.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 64,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-15",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/vehiculos/grande/moto-der.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 65,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-19",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/vehiculos/grande/moto2-der.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 66,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-22",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/entradas/comida.webp"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-length",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 67,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-24",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/letras/poppins-600.woff2"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 68,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-24",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/letras/poppins-600.woff2"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 69,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-10",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/VersionPublicada-Cz2G0iEG.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 70,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-10",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/VersionPublicada-Cz2G0iEG.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 71,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-6",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/index-Dj6DiFo3.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 72,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-6",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/index-Dj6DiFo3.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 73,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-25",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/PanelApp-zxNg2-2K.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 74,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-26",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/agente-BE6wyl5a.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "stylesheet",
+              "sequence": 75,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-27",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/agente-CZk9A2t6.css"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 76,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-28",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/jsQR-CmkuKojn.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "stylesheet",
+              "sequence": 77,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-29",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/PanelApp-CYYzwOAP.css"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "content-type",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "POST",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "xhr",
+              "sequence": 78,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-30",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/cdn-cgi/rum?"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "other",
+              "sequence": 79,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-31",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/icono.png"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "access-control-allow-credentials",
+                "access-control-allow-methods",
+                "access-control-allow-origin",
+                "access-control-max-age",
+                "alt-svc",
+                "cf-ray",
+                "content-type",
+                "date",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "vary"
+              ],
+              "kind": "response",
+              "method": "POST",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "xhr",
+              "sequence": 80,
+              "status": 204,
+              "step_index": 1,
+              "transaction_id": "request-30",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/cdn-cgi/rum?"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "content-type",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "POST",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "xhr",
+              "sequence": 81,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-30",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/cdn-cgi/rum?"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "stylesheet",
+              "sequence": 82,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-29",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/PanelApp-CYYzwOAP.css"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "stylesheet",
+              "sequence": 83,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-29",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/PanelApp-CYYzwOAP.css"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-length",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "other",
+              "sequence": 84,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-31",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/icono.png"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "other",
+              "sequence": 85,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-31",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/icono.png"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 86,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-28",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/jsQR-CmkuKojn.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 87,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-28",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/jsQR-CmkuKojn.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "stylesheet",
+              "sequence": 88,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-27",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/agente-CZk9A2t6.css"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "stylesheet",
+              "sequence": 89,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-27",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/agente-CZk9A2t6.css"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 90,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-26",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/agente-BE6wyl5a.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 91,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-26",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/agente-BE6wyl5a.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 92,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-25",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/PanelApp-zxNg2-2K.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 93,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-25",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/assets/PanelApp-zxNg2-2K.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 94,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-32",
+              "url": {
+                "origin": "https://js.stripe.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://js.stripe.com/endive/stripe.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 95,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-33",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/divoox-logo.svg"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept",
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent",
+                "x-idioma"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "fetch",
+              "sequence": 96,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-34",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/datos/cuentas/yo"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 97,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-33",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/divoox-logo.svg"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 98,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-33",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/marca/divoox-logo.svg"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "access-control-allow-credentials",
+                "alt-svc",
+                "cf-ray",
+                "content-length",
+                "content-security-policy",
+                "content-type",
+                "date",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "vary",
+                "x-content-type-options",
+                "x-frame-options",
+                "x-robots-tag",
+                "x-sesion",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "fetch",
+              "sequence": 99,
+              "status": 401,
+              "step_index": 1,
+              "transaction_id": "request-34",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/datos/cuentas/yo"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept",
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent",
+                "x-idioma"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "fetch",
+              "sequence": 100,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-34",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/datos/cuentas/yo"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept",
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent",
+                "x-idioma"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "fetch",
+              "sequence": 101,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-35",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/datos/publico"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "access-control-allow-origin",
+                "age",
+                "alt-svc",
+                "cache-control",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "last-modified",
+                "server",
+                "strict-transport-security",
+                "timing-allow-origin",
+                "vary",
+                "via",
+                "x-amz-cf-id",
+                "x-amz-cf-pop",
+                "x-cache",
+                "x-content-type-options"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 102,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-32",
+              "url": {
+                "origin": "https://js.stripe.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://js.stripe.com/endive/stripe.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 103,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-32",
+              "url": {
+                "origin": "https://js.stripe.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://js.stripe.com/endive/stripe.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "access-control-allow-credentials",
+                "alt-svc",
+                "cache-control",
+                "cf-ray",
+                "content-encoding",
+                "content-security-policy",
+                "content-type",
+                "date",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "vary",
+                "x-content-type-options",
+                "x-frame-options",
+                "x-robots-tag",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "fetch",
+              "sequence": 104,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-35",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/datos/publico"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept",
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent",
+                "x-idioma"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "fetch",
+              "sequence": 105,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-35",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/datos/publico"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "upgrade-insecure-requests",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "document",
+              "sequence": 106,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-36",
+              "url": {
+                "origin": "https://js.stripe.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://js.stripe.com/v3/m-outer-0edadf75b42c6ef7240c043f3272f3f9.html"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-ranges",
+                "access-control-allow-origin",
+                "age",
+                "alt-svc",
+                "cache-control",
+                "content-length",
+                "content-security-policy",
+                "content-security-policy-report-only",
+                "content-type",
+                "date",
+                "etag",
+                "last-modified",
+                "origin-agent-cluster",
+                "server",
+                "strict-transport-security",
+                "timing-allow-origin",
+                "vary",
+                "via",
+                "x-amz-cf-id",
+                "x-amz-cf-pop",
+                "x-cache",
+                "x-content-type-options"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "document",
+              "sequence": 107,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-36",
+              "url": {
+                "origin": "https://js.stripe.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://js.stripe.com/v3/m-outer-0edadf75b42c6ef7240c043f3272f3f9.html"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 108,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-37",
+              "url": {
+                "origin": "https://js.stripe.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://js.stripe.com/v3/fingerprinted/js/m-outer-df5ee3b49f88025f22168cdfc5823764.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "upgrade-insecure-requests",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "document",
+              "sequence": 109,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-36",
+              "url": {
+                "origin": "https://js.stripe.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://js.stripe.com/v3/m-outer-0edadf75b42c6ef7240c043f3272f3f9.html"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-ranges",
+                "access-control-allow-origin",
+                "age",
+                "alt-svc",
+                "cache-control",
+                "content-length",
+                "content-type",
+                "date",
+                "etag",
+                "last-modified",
+                "server",
+                "strict-transport-security",
+                "timing-allow-origin",
+                "vary",
+                "via",
+                "x-amz-cf-id",
+                "x-amz-cf-pop",
+                "x-cache",
+                "x-content-type-options"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 110,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-37",
+              "url": {
+                "origin": "https://js.stripe.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://js.stripe.com/v3/fingerprinted/js/m-outer-df5ee3b49f88025f22168cdfc5823764.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 111,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-37",
+              "url": {
+                "origin": "https://js.stripe.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://js.stripe.com/v3/fingerprinted/js/m-outer-df5ee3b49f88025f22168cdfc5823764.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "upgrade-insecure-requests",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "document",
+              "sequence": 112,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-38",
+              "url": {
+                "origin": "https://m.stripe.network",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://m.stripe.network/inner.html"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-ranges",
+                "age",
+                "alt-svc",
+                "cache-control",
+                "content-length",
+                "content-security-policy",
+                "content-type",
+                "date",
+                "etag",
+                "last-modified",
+                "server",
+                "strict-transport-security",
+                "vary",
+                "via",
+                "x-amz-cf-id",
+                "x-amz-cf-pop",
+                "x-cache",
+                "x-content-type-options"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "document",
+              "sequence": 113,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-38",
+              "url": {
+                "origin": "https://m.stripe.network",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://m.stripe.network/inner.html"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 114,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-39",
+              "url": {
+                "origin": "https://m.stripe.network",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://m.stripe.network/out-4.5.45.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "upgrade-insecure-requests",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "document",
+              "sequence": 115,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-38",
+              "url": {
+                "origin": "https://m.stripe.network",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://m.stripe.network/inner.html"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "age",
+                "alt-svc",
+                "cache-control",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "last-modified",
+                "server",
+                "strict-transport-security",
+                "vary",
+                "via",
+                "x-amz-cf-id",
+                "x-amz-cf-pop",
+                "x-cache",
+                "x-content-type-options"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 116,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-39",
+              "url": {
+                "origin": "https://m.stripe.network",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://m.stripe.network/out-4.5.45.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 117,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-39",
+              "url": {
+                "origin": "https://m.stripe.network",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://m.stripe.network/out-4.5.45.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "content-type",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "POST",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "xhr",
+              "sequence": 118,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-40",
+              "url": {
+                "origin": "https://m.stripe.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://m.stripe.com/6"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "access-control-allow-credentials",
+                "access-control-allow-headers",
+                "access-control-allow-origin",
+                "content-length",
+                "content-type",
+                "date",
+                "server",
+                "strict-transport-security",
+                "x-content-type-options",
+                "x-stripe-proxy-response",
+                "x-stripe-server-rpc-duration-micros"
+              ],
+              "kind": "response",
+              "method": "POST",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "xhr",
+              "sequence": 119,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-40",
+              "url": {
+                "origin": "https://m.stripe.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://m.stripe.com/6"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "content-type",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "POST",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "xhr",
+              "sequence": 120,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-40",
+              "url": {
+                "origin": "https://m.stripe.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://m.stripe.com/6"
+              }
+            }
+          ],
+          "retained": 120
+        },
+        "limitations": [
+          "Event sequence records provider receipt order; simultaneous browser causality is not inferred.",
+          "Network content is retained only when selected; Playwright response-body bytes are API results and are not guaranteed to match wire bytes.",
+          "Request bytes are limited to what Playwright exposes; not_exposed does not establish body absence or multipart file coverage.",
+          "Network content reads settle within 5 seconds each and the observer does not request bodies from unfinished responses.",
+          "Playwright scenario events do not expose request initiator stacks; receipt order does not prove causality.",
+          "Storage values are hashed only after declared-secret redaction."
+        ],
+        "scenario": {
+          "action_count": 1,
+          "event_families": ["network"],
+          "network_content": {
+            "header_values": false,
+            "request_body": false,
+            "response_body": false
+          },
+          "secret_references": [],
+          "start_origin": "https://staging.tumbite.com"
+        },
+        "steps": [
+          {
+            "action": "goto_start",
+            "after_url": {
+              "origin": "https://staging.tumbite.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://staging.tumbite.com/panel"
+            },
+            "artifacts": {
+              "accessibility": { "state": "not_requested" },
+              "dom": { "state": "not_requested" },
+              "history": { "state": "not_requested" },
+              "screenshot": { "state": "not_requested" },
+              "storage": { "state": "not_requested" },
+              "url": { "state": "not_requested" }
+            },
+            "before_url": {
+              "origin": null,
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "about:blank"
+            },
+            "completeness": {
+              "equality_eligible": true,
+              "missing_sections": [],
+              "status": "complete",
+              "truncated_sections": []
+            },
+            "elapsed_ms": 1952,
+            "error": null,
+            "event_sequence_end": 72,
+            "event_sequence_start": 1,
+            "status": "completed",
+            "step_id": "scenario_start",
+            "step_index": 0
+          },
+          {
+            "action": "wait_for_timeout",
+            "after_url": {
+              "origin": "https://staging.tumbite.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://staging.tumbite.com/panel"
+            },
+            "artifacts": {
+              "accessibility": {
+                "state": "captured",
+                "value": {
+                  "bytes": 551,
+                  "sha256": "066a84f522f61f3e00e1b28baeb7da3a6a21935eaf019a6ad6f48a098da26d5f",
+                  "text": "- document:\n  - banner:\n    - link \"Divoox\":\n      - /url: /\n      - img \"Divoox\"\n    - button \"ES · Cambiar idioma\": ES\n  - main:\n    - heading \"Entrar al panel de tu comercio\" [level=1]\n    - text: Correo\n    - textbox \"Correo\":\n      - /placeholder: correo@ejemplo.com\n    - text: Contraseña\n    - textbox \"Contraseña\"\n    - button \"Ver la contraseña\"\n    - button \"Entrar\"\n    - button \"¿Tu comercio aún no está en Divoox? Crea tu cuenta\"\n    - button \"¿Olvidaste tu contraseña?\"\n    - link \"¿Necesitas ayuda?\":\n      - /url: /es/support"
+                }
+              },
+              "dom": { "state": "not_requested" },
+              "history": { "state": "not_requested" },
+              "screenshot": { "state": "not_requested" },
+              "storage": { "state": "not_requested" },
+              "url": {
+                "state": "captured",
+                "value": {
+                  "origin": "https://staging.tumbite.com",
+                  "query_parameter_names": [],
+                  "redacted": false,
+                  "url": "https://staging.tumbite.com/panel"
+                }
+              }
+            },
+            "before_url": {
+              "origin": "https://staging.tumbite.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://staging.tumbite.com/panel"
+            },
+            "completeness": {
+              "equality_eligible": true,
+              "missing_sections": [],
+              "status": "complete",
+              "truncated_sections": []
+            },
+            "elapsed_ms": 4036,
+            "error": null,
+            "event_sequence_end": 120,
+            "event_sequence_start": 73,
+            "status": "completed",
+            "step_id": "wait",
+            "step_index": 1
+          }
+        ]
+      },
+      "operation": "capture_browser_scenario",
+      "parameters": {
+        "actions": [{ "action": "wait_for_timeout", "duration_ms": 4000, "step_id": "wait" }],
+        "browser": {
+          "executable_path": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+          "headless": true,
+          "mode": "launch"
+        },
+        "capture": {
+          "after_each_step": [],
+          "at_end": ["url", "accessibility"],
+          "events": ["network"],
+          "network": { "header_values": false, "request_body": false, "response_body": false }
+        },
+        "environment": {
+          "color_scheme": "light",
+          "locale": "es-US",
+          "reduced_motion": "reduce",
+          "service_workers": "block",
+          "timezone": "UTC",
+          "viewport": { "device_scale_factor": 1, "height": 844, "width": 390 }
+        },
+        "scenario_sha256": "f0901493e74c773fb4a7324fb6db68552d796ac743cc6d4dbd3c6d4401d19cf0",
+        "secrets": [],
+        "start_url": { "query": [], "url": "https://staging.tumbite.com/panel" },
+        "storage": { "cookies": [], "local_storage": [], "session_storage": [] }
+      },
+      "predicate_type": "rea.browser-scenario-capture",
+      "provider": {
+        "id": "rea-playwright-browser-scenario",
+        "name": "REA Playwright browser scenario capture provider",
+        "version": "1"
+      },
+      "raw_result": null,
+      "relationship_coverage": null,
+      "subject": null
+    }
+  ],
+  "scenarios": [
+    {
+      "authority": "controlled-replay",
+      "evidence_id": "ev_344e43a6007534eecd990fa4e637fdf9a8b1c3f4c1e9dd753d673c3c3ffc2072",
+      "operation": "capture_browser_scenario"
+    }
+  ],
+  "unknowns": []
+}

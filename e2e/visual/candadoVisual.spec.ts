@@ -143,8 +143,29 @@ test.describe('C-BURBUJA-NO-TAPA · la burbuja de ayuda no tapa texto al final d
       await page.goto(`${en() ? '' : '/es'}${ruta}` || '/');
       const burbuja = page.getByTestId('chat-soporte-burbuja');
       await expect(burbuja).toBeVisible({ timeout: 30_000 });
-      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-      await page.waitForTimeout(500);
+      // El final de verdad: la página crece mientras cargan sus imágenes. Bajar antes de que termine
+      // deja la burbuja a media página, encima de un texto que no es el último (así tembló /drivers).
+      // Se espera a que carguen y se baja hasta que el alto deje de cambiar y la página esté abajo.
+      await quieta(page);
+      let altoAntes = -1;
+      await expect
+        .poll(
+          async () => {
+            const { alto, abajo } = await page.evaluate(() => {
+              const d = document.documentElement;
+              window.scrollTo(0, d.scrollHeight);
+              return {
+                alto: d.scrollHeight,
+                abajo: Math.ceil(window.scrollY + window.innerHeight) >= d.scrollHeight - 1,
+              };
+            });
+            const firme = abajo && alto === altoAntes;
+            altoAntes = alto;
+            return firme;
+          },
+          { timeout: 30_000 },
+        )
+        .toBe(true);
       const tapados = await page.evaluate(() => {
         const bb = document.querySelector('[data-testid="chat-soporte-burbuja"]');
         if (!bb) return ['sin burbuja'];
@@ -1880,21 +1901,32 @@ test.describe('C-CANDADO-VISUAL · Recibo de viaje (C-RECIBO-VIAJE)', () => {
         });
       return r.continue();
     });
+    // La cuenta de esta prueba es nueva y su registro está sin terminar. Driver pinta «Mis viajes» a la
+    // vista y, cuando llega «qué te falta», lo pliega en «Más opciones»: la fila se quita de la pantalla
+    // justo cuando la prueba la toca (así falló en el tren 17). Esta prueba es del recibo, no del
+    // registro: se le contesta que no falta nada y la fila se queda en su sitio desde el principio.
+    await page.route('**/datos/conductor/que-te-falta', (r) =>
+      r.fulfill({ json: { faltas: [], enEspera: false } }),
+    );
+    const historial = page.waitForResponse((r) =>
+      r.url().includes('/datos/conductor/viajes/historial'),
+    );
     await page.goto('/driver');
     await irAPestanaDriver(page, 'cuenta');
     await page
       .getByText(en() ? 'My details and vehicle' : 'Mis datos y vehículo', { exact: true })
       .first()
       .click({ timeout: 30_000 });
-    // La cuenta nueva todavía no termina su registro: «Mis viajes» está detrás de «Más opciones».
-    const mas = page.getByText(en() ? 'More options' : 'Más opciones', { exact: true });
-    const misViajes = page.getByText(en() ? 'My rides' : 'Mis viajes', { exact: true }).first();
-    await expect(mas.or(misViajes).first()).toBeVisible({ timeout: 30_000 });
-    if (await mas.isVisible()) await mas.click();
-    await misViajes.click({ timeout: 30_000 });
+    await page
+      .getByText(en() ? 'My rides' : 'Mis viajes', { exact: true })
+      .first()
+      .click({ timeout: 30_000 });
+    // La lista ya pidió sus viajes y trae el de ejemplo antes de tocarlo.
+    await historial;
     const lista = page.getByTestId('mis-viajes-conductor');
-    await expect(lista).toBeVisible({ timeout: 30_000 });
-    await lista.getByText(viajeEjemplo().destino.direccion).click();
+    const fila = lista.getByText(viajeEjemplo().destino.direccion);
+    await expect(fila).toBeVisible({ timeout: 30_000 });
+    await fila.click();
     await page.getByTestId('entregar-recibo-abrir').click({ timeout: 30_000 });
     const qr = page.getByTestId('entregar-recibo-qr');
     await expect(qr).toBeVisible({ timeout: 30_000 });

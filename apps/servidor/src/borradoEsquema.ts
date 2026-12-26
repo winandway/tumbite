@@ -301,6 +301,10 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   aprobaciones_dinero: 'dinero',
   bonos_pedido: 'dinero',
   cargas_saldo_conductor: 'dinero',
+  // C-FIADO-RECIBO: lo fiado, lo pagado y sus recibos son contabilidad (por número interno).
+  fiados_conductor: 'dinero',
+  pagos_fiado: 'dinero',
+  recibos_saldo: 'dinero',
   casos_dinero: 'dinero',
   casos_dinero_historial: 'dinero',
   cobros: 'dinero',
@@ -427,6 +431,7 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   referidos_conductor: 'antifraude',
   regalos_en_revision: 'antifraude',
   cupones_comida: 'dinero',
+  lotes_cupon_comida: 'dinero',
   usos_cupon_divoox: 'antifraude',
   // Datos de un negocio (restaurante, empresa de Flex o franquicia) y de sus envíos
   clasif_grupos: 'empresa',

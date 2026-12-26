@@ -462,6 +462,7 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-CUPON-DIVOOX: regalos que paga Divoox (presupuesto, reporte y pago al conductor).
   'GET /admin/regalos-divoox': 'dinero.ver',
   'GET /admin/cupones-comida': 'dinero.ver',
+  'GET /admin/cupones-comida/lotes/:lote/captura': 'dinero.ver',
   // C-SALDO-CONDUCTOR: conductores por ciudad, carga manual de saldo y regalo de arranque.
   // C-REFERIDOS-EQUIPOS: programas de referidos y equipos con su líder.
   'GET /admin/referidos-programas': 'dinero.ver',
@@ -534,6 +535,17 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/conductores-ciudad': 'dinero.ver',
   'GET /admin/conductores-ciudad/:id/cargas': 'dinero.ver',
   'POST /admin/conductores-ciudad/:id/saldo': 'dinero.reembolsar',
+  // C-FIADO-RECIBO: el fiado del saldo de conductores y los recibos. Ver pide «dinero.ver»; registrar
+  // un pago, anular o pasar a fiado pide el mismo permiso que cargar saldo.
+  'GET /admin/conductores-ciudad/fiados': 'dinero.ver',
+  'GET /admin/conductores-ciudad/:id/fiado': 'dinero.ver',
+  'GET /admin/conductores-ciudad/:id/fiado/captura/:archivo': 'dinero.ver',
+  'GET /admin/recibos-saldo/:id': 'dinero.ver',
+  'POST /admin/conductores-ciudad/:id/fiado/captura': 'dinero.reembolsar',
+  'POST /admin/conductores-ciudad/:id/fiado/pagos': 'dinero.reembolsar',
+  'POST /admin/conductores-ciudad/fiados/:id/anular': 'dinero.reembolsar',
+  'POST /admin/conductores-ciudad/pagos-fiado/:id/anular': 'dinero.reembolsar',
+  'POST /admin/conductores-ciudad/cargas/:id/pasar-a-fiado': 'dinero.reembolsar',
   // C-SALDO-CLIENTE: el Saldo Divoox de los clientes (buscar, ver, cargar, revisar y sus topes).
   'GET /admin/saldo-clientes': 'dinero.ver',
   'GET /admin/saldo-clientes/:id': 'dinero.ver',
@@ -1374,6 +1386,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PATCH /admin/cupones/:codigo': DINERO,
   'GET /admin/regalos-divoox': DINERO,
   'GET /admin/cupones-comida': DINERO,
+  'GET /admin/cupones-comida/lotes/:lote/captura': DINERO,
   'GET /admin/referidos-programas': DINERO,
   'PUT /admin/referidos-programas/:tipo/:ambito': DINERO,
   'GET /admin/equipos': DINERO,
@@ -1433,6 +1446,16 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/conductores-ciudad': DINERO,
   'GET /admin/conductores-ciudad/:id/cargas': DINERO,
   'POST /admin/conductores-ciudad/:id/saldo': DINERO,
+  // C-FIADO-RECIBO: el fiado, sus pagos y el recibo son dinero, como la carga de la que salen.
+  'GET /admin/conductores-ciudad/fiados': DINERO,
+  'GET /admin/conductores-ciudad/:id/fiado': DINERO,
+  'GET /admin/conductores-ciudad/:id/fiado/captura/:archivo': DINERO,
+  'POST /admin/conductores-ciudad/:id/fiado/captura': DINERO,
+  'POST /admin/conductores-ciudad/:id/fiado/pagos': DINERO,
+  'POST /admin/conductores-ciudad/cargas/:id/pasar-a-fiado': DINERO,
+  'POST /admin/conductores-ciudad/fiados/:id/anular': DINERO,
+  'POST /admin/conductores-ciudad/pagos-fiado/:id/anular': DINERO,
+  'GET /admin/recibos-saldo/:id': DINERO,
   'GET /admin/saldo-clientes': DINERO,
   'GET /admin/saldo-clientes/:id': DINERO,
   'GET /admin/historial-dinero': DINERO,

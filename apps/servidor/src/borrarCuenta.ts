@@ -890,6 +890,8 @@ export async function borrarCuenta(
       `verificacion/${u.id}/`,
       // C-BORRADO-RECARGAS: las capturas de sus compras de saldo, también las que nunca envió.
       `${PREFIJO_CAPTURA_RECARGA}${u.id}/`,
+      // C-FIADO-RECIBO: las capturas de sus pagos de fiado. La fila del pago se conserva (dinero).
+      `fiado-pago/${u.id}/`,
     ])
       // C-BORRADO-RECARGAS: página por página; lo que falle queda anotado y se reintenta, nunca en silencio.
       await borrarCarpeta(env.BUCKET, db, prefix);
