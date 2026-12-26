@@ -55,6 +55,11 @@ export const PERMISO_AVISOS_CONDUCTORES = 'avisos.conductores';
 /** C-KYC-ZONA: revisar y decidir las verificaciones de SU ciudad (la bandeja del superadmin). */
 export const PERMISO_KYC_REVISAR = 'kyc.revisar';
 /**
+ * C-CORREGIR-NOMBRE: corregir el nombre mal escrito de un conductor de SU ciudad desde la ficha. Es un
+ * dato de identidad: se enciende aparte de «revisar verificaciones», persona por persona, y no se delega.
+ */
+export const PERMISO_CORREGIR_NOMBRE = 'kyc.corregir_nombre';
+/**
  * C-GERENTE-FICHA-SIN-ERRORES (17 dic 2026): los permisos del equipo con los que el puente de
  * verificaciones (C-KYC-ZONA) deja actuar al Gerente, y los ÚNICOS que el panel le da a la ficha: lo que
  * no está aquí (ver el dato personal completo, editar el equipo…) se esconde en su pantalla en vez de
@@ -207,6 +212,21 @@ export const PERMISOS_GERENTE: readonly PermisoGerente[] = [
     papeles: ['gerente', 'operaciones'],
     construido: true,
     delegable: true,
+  },
+  // C-CORREGIR-NOMBRE (26 dic 2026, Richard por Gerencia): nace cerrado y solo sirve con el de revisar.
+  {
+    clave: PERMISO_CORREGIR_NOMBRE,
+    nombre: {
+      es: 'Corregir el nombre de un conductor de su ciudad',
+      en: 'Fix the name of a driver in their city',
+    },
+    descripcion: {
+      es: 'En la ficha de verificación, corrige el nombre de un conductor de su ciudad cuando lo escribió mal (una letra cambiada, un apellido que falta). Tiene que escribir el motivo. Queda anotado quién lo cambió, el nombre de antes y el nuevo, y el conductor recibe un aviso.',
+      en: 'On the verification file, fixes the name of a driver in their city when it was typed wrong (a swapped letter, a missing surname). A reason is required. Who changed it, the old name and the new one are logged, and the driver gets a notice.',
+    },
+    papeles: ['gerente'],
+    construido: true,
+    requiere: PERMISO_KYC_REVISAR,
   },
   // C-PANICO-PREGUNTA (16 dic 2026, Richard por Gerencia: «si yo no sé, menos van a saber los gerentes
   // de zona»): la misma tarjeta de emergencia del superadmin, recortada a su ciudad, con la misma guía.

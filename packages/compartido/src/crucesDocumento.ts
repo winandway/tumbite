@@ -32,6 +32,16 @@ export function mismoNombre(a: string, b: string): boolean {
   return corto.every((p) => enLargo.has(p));
 }
 
+/**
+ * C-CORREGIR-NOMBRE: ¿todas las palabras de `nombre` están en lo leído del documento? Más estricto que
+ * `mismoNombre`: aquí no vale agregar palabras que el documento no trae.
+ */
+export function nombreDentroDe(nombre: string, leido: string): boolean {
+  const x = palabras(nombre);
+  const enLeido = new Set(palabras(leido));
+  return x.length > 0 && x.every((p) => enLeido.has(p));
+}
+
 const soloNumero = (s: string) => s.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
 
 export function crucesDocumento(d: {
