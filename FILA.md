@@ -11,7 +11,8 @@
 
 ## La fila
 
-- [ ] [para: revisor-calidad] Revisar `fase-trabadas-foto-y-otro-motivo-26dic` (C-TRABADAS-FOTO-Y-OTRO, todos los países): `detectarTrabadas` en `cuentasTrabadas.ts` y `volverALaFila` en `trabadasAuto.ts`. El tren espera su visto bueno.
+- [ ] [para: revisor-calidad] Revisar `fase-trabadas-foto-menores-26dic` (C-TRABADAS-FOTO-Y-OTRO, todos los países): los dos menores, `volverALaFila` con avisos de antes y `fotoPorVer` solo con identidad aprobada.
+- [x] [para: revisor-calidad] (atendida: aprobada) Revisar `fase-trabadas-foto-y-otro-motivo-26dic` (C-TRABADAS-FOTO-Y-OTRO, todos los países): `detectarTrabadas` en `cuentasTrabadas.ts` y `volverALaFila` en `trabadasAuto.ts`. El tren espera su visto bueno.
 - [ ] [para: desarrollador] Capturas de la ayuda interna de «Cuentas trabadas» con la tarjeta «Por completar papeles» (`scripts/recorrido/capturas-cuentas-trabadas.mjs`), en español y en inglés, y subirlas con `scripts/docs/subir-ayuda-interna.mjs` al entrar a main.
 - [ ] [para: revisor-calidad] Octava vuelta de `fase-camila-sin-permiso-26dic` (C-CAMILA-SOPORTE-SIN-PERMISO, todos los países): los dos bloqueantes de la séptima y el botón «Escrito en la app» de «Casos». Mirar `entradaDeGerente`, `abrirCaso` y `marcarEscritoEnLaApp` en `casosSoporte/casos.ts`, la ruta `escrito-en-la-app` en `rutas/casosSoporte.ts` y `MarcaDeLaApp` en `Casos.tsx`. Los módulos camila y web siguen necesitando firma nueva.
 - [ ] [para: gerencia] (26 dic 2026) El día que C-CAMILA-SOPORTE-SIN-PERMISO entre a producción: superadmin, «Casos», filtro «De «Mis casos», sin marca de la app», y marcar uno por uno. Lo escrito en «Mis casos» desde la app antes del cambio no tiene marca, y hasta marcarlo la frase de la política «de lo escrito dentro de las apps, solo lo que tenga tu permiso» no es cierta para esos casos (límite que señaló el auditor de tiendas).

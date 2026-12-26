@@ -311,9 +311,11 @@ export async function detectarTrabadas(
   const leToca = (id: string) => tandaDeConductor(id) === tanda;
   const esperan = conMotivo.filter((id) => !conFoto.has(id) && porRegla.has(id) && !leToca(id));
   const sinEspera = new Set(esperan);
-  // Los de la foto que ya estaban en la lista, en su tanda (los nuevos acaban de pasar por la regla).
+  // Los de la foto que ya estaban en la lista, en su tanda (los nuevos acaban de pasar por la regla) y
+  // solo con la identidad aprobada: los demás no pueden ganar otro motivo, y preguntarlo es gasto.
+  const aprobados = new Set(aptos);
   const fotoPorVer = listados
-    .filter((l) => Number(l.por_foto) && conFoto.has(l.id) && leToca(l.id))
+    .filter((l) => Number(l.por_foto) && conFoto.has(l.id) && aprobados.has(l.id) && leToca(l.id))
     .map((l) => l.id);
   const pueden = new Set([
     ...esperan,

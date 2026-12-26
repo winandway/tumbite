@@ -718,6 +718,82 @@ describe('C-TRABADAS-FOTO-Y-OTRO · del «solo le falta la foto» se vuelve al c
     }
   });
 
+  /** Ya se le avisó por un motivo que no era suyo, y al aclararse solo le queda la foto. */
+  async function avisadoYSoloFoto(m: M, env: Env, id: string) {
+    await trabar(m, [{ id, motivo: 'sin_avisos' }]);
+    await seguirTrabadas(env, m.DB);
+    expect(await caso(m, id)).toMatchObject({ estado: 'avisado', avisos: 1 });
+    await trabar(m, [{ id, motivo: FOTO }]);
+    await seguirTrabadas(env, m.DB, { ahora: en(1) });
+    expect(await caso(m, id)).toMatchObject({
+      estado: 'necesita_persona',
+      porque: null,
+      avisos: 1,
+    });
+  }
+  const entro = (m: M, id: string, h: number) =>
+    m.DB.prepare(
+      "INSERT INTO rastro_cuenta(usuario_id,tipo,app,creado_en) VALUES(?,'entrada','repartidor',?)",
+    )
+      .bind(id, sql(en(h)))
+      .run();
+
+  it('avisado de antes y solo con la foto: no suma al número del menú', async () => {
+    const { m, env } = await escenario();
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    const a = await conductor(m);
+    await avisadoYSoloFoto(m, env, a.id);
+    const r = await m.llamar('GET', '/datos/panel/avisos', undefined, admin.token);
+    const menu = r.datos.menu as { clave: string; cantidad: number }[];
+    expect(menu.find((x) => x.clave === 'stuck-accounts')?.cantidad ?? 0).toBe(0);
+  });
+
+  it('avisado de antes: al quedarle un motivo real vuelve con su contador, y nunca pasa de dos avisos', async () => {
+    const { m, env, salidas } = await escenario();
+    const a = await conductor(m);
+    await avisadoYSoloFoto(m, env, a.id);
+    await trabar(m, [{ id: a.id, motivo: 'sin_avisos' }]);
+    await seguirTrabadas(env, m.DB, { ahora: en(2) });
+    expect(await caso(m, a.id)).toMatchObject({ estado: 'avisado', porque: null, avisos: 1 });
+    expect(await contarCuentasTrabadas(m.DB)).toBe(0);
+    // Uno por día: volver a la fila no adelanta el segundo.
+    expect(salidas).toHaveLength(1);
+    await entro(m, a.id, 3);
+    await seguirTrabadas(env, m.DB, { ahora: en(24.5) });
+    expect(salidas).toHaveLength(2);
+    expect(await caso(m, a.id)).toMatchObject({ estado: 'avisado', avisos: MAX_AVISOS_TRABADA });
+    // Otra vez solo la foto y otra vez el motivo real: el tope de dos sigue en pie.
+    await trabar(m, [{ id: a.id, motivo: FOTO }]);
+    await seguirTrabadas(env, m.DB, { ahora: en(25) });
+    await trabar(m, [{ id: a.id, motivo: 'sin_avisos' }]);
+    await entro(m, a.id, 26);
+    for (const h of [26, 49, 80]) await seguirTrabadas(env, m.DB, { ahora: en(h) });
+    expect(salidas).toHaveLength(2);
+    expect(await caso(m, a.id)).toMatchObject({
+      estado: 'necesita_persona',
+      porque: 'sin_cambio',
+      avisos: MAX_AVISOS_TRABADA,
+    });
+  });
+
+  it('el porqué del motivo falso se borra cuando solo queda la foto, y así también puede volver', async () => {
+    const { m, env } = await escenario();
+    const a = await conductor(m);
+    await trabar(m, [{ id: a.id, motivo: 'sin_avisos' }]);
+    await seguirTrabadas(env, m.DB);
+    // Un día después, sin actividad nueva: a una persona con «sin cambio».
+    await seguirTrabadas(env, m.DB, { ahora: en(25) });
+    expect(await caso(m, a.id)).toMatchObject({ estado: 'necesita_persona', porque: 'sin_cambio' });
+    await trabar(m, [{ id: a.id, motivo: FOTO }]);
+    const r = await seguirTrabadas(env, m.DB, { ahora: en(26) });
+    // No es un caso nuevo para una persona: ya lo era.
+    expect(r.aPersona).toBe(0);
+    expect(await caso(m, a.id)).toMatchObject({ estado: 'necesita_persona', porque: null });
+    await trabar(m, [{ id: a.id, motivo: 'sin_conectarse' }]);
+    await seguirTrabadas(env, m.DB, { ahora: en(27) });
+    expect(await caso(m, a.id)).toMatchObject({ estado: 'avisado', porque: null, avisos: 1 });
+  });
+
   it.each(['gerente', 'equipo', 'atencion', 'caso', 'ticket'])(
     'lo que una persona ya atiende no se pisa: %s',
     async (quien) => {
