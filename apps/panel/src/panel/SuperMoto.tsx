@@ -9,8 +9,10 @@ import {
   type CruceDocumento,
   ErrorApi,
   type Idioma,
+  type TarifaViaje,
   CODIGO_CIUDAD,
-  tarifaDeMercado,
+  monedaDeViajes,
+  tarifaDeMercadoEn,
   CIUDAD_EL_VIGIA,
   REQUISITOS_POR_HECHO,
   almacenNavegador,
@@ -60,7 +62,7 @@ const T = {
     // 1. Abrir en una ciudad
     abrir: 'Abrir un servicio de viajes en una ciudad',
     abrirAyuda:
-      'Para cualquier país: crea la ciudad (o la pone al día), le pone la tarifa y enciende el servicio en ella. En producción, primero tiene que estar abierto el país (abajo). Para cubrir un estado entero, dibuja después el área en Áreas de cobertura de esa ciudad.',
+      'Para cualquier país: crea la ciudad si no existe, le pone la tarifa y enciende el servicio en ella. Si la ciudad ya existe, basta su código: lo que dejes vacío se queda como está y su moneda no cambia. Si ya tiene tarifa de ese servicio, se conserva: abajo la ves y solo cambia si escribes otra. Si no la tiene, se pone la de mercado de su país o, donde no la hay, te pide escribirla. En producción, primero tiene que estar abierto el país (abajo). Para cubrir un estado entero, dibuja después el área en Áreas de cobertura de esa ciudad.',
     servicio: 'Servicio',
     nombresServicio: {
       moto: 'Moto',
@@ -83,10 +85,22 @@ const T = {
     tarifaEscribe: 'Tarifa de esta ciudad (en la moneda de los viajes)',
     tarifaEscribeAyuda:
       'Se cobra por calles: banderazo, más lo que cuesta cada kilómetro y cada minuto por la ruta real, sin bajar del mínimo. Se puede cambiar después en «Viajes · Emergencias y tarifas».',
+    tarifaActual: 'Tarifa que ya tiene esta ciudad',
+    tarifaActualAyuda:
+      'Se queda igual al abrir el servicio. Para cambiar solo una parte, usa «Viajes · Emergencias y tarifas».',
+    escribirOtra: 'Escribir otra tarifa',
+    dejarLaSuya: 'Dejar la que tiene',
+    reemplaza: (actual: string) =>
+      `Reemplaza la tarifa que ya tiene esta ciudad (${actual}). Lo demás de esa tarifa (espera, cancelación, recargo de noche, categorías del carro) se pierde y vuelve a lo de fábrica.`,
+    buscandoTarifa: 'Mirando si la ciudad ya tiene tarifa. El botón se enciende al terminar.',
+    primeroCodigo: 'Escribe primero el código de la ciudad.',
+    sinLeerTarifa:
+      'No pudimos ver si la ciudad ya tiene tarifa de este servicio. Hasta saberlo no se abre, para no reemplazarla.',
+    reintentar: 'Volver a intentar',
     traerZona: 'Usar los datos de esta zona',
     zonaNoExiste: 'Esa zona no existe todavía. Escribe sus datos para crearla.',
     zonaTraida: (nombre: string) =>
-      `Datos de ${nombre} cargados. Su cobertura queda igual; revisa y abre el servicio.`,
+      `Datos de ${nombre} cargados. Si no los cambias, la ciudad queda igual; su moneda no se cambia aquí. Revisa y abre el servicio.`,
     usarCaracas: 'Usar Caracas de pruebas',
     usarElVigia: 'Usar El Vigía',
     codigo: 'Código de la ciudad',
@@ -99,7 +113,9 @@ const T = {
     radio: 'Radio de cobertura (km)',
     zonaHoraria: 'Zona horaria',
     moneda: 'Moneda de los viajes (opcional)',
-    monedaEjemplo: 'Código de tres letras; vacío = la del país',
+    radioEjemplo: 'Vacío: el que ya tiene, o el de fábrica si es nueva',
+    horaEjemplo: 'Vacío: la que ya tiene, o la de su estado o país',
+    monedaEjemplo: 'Vacío: la que ya tiene, o la de su país si es nueva',
     motivo: 'Motivo (queda en el registro)',
     motivoEjemplo: 'Por qué se abre esta ciudad',
     abrirBoton: (servicio: string) => `Abrir ${servicio} en esta ciudad`,
@@ -112,7 +128,7 @@ const T = {
     } as Record<string, string>,
     tarifaTitulo: 'Tarifa que se va a cobrar (tarifa de mercado del país)',
     tarifaAyuda:
-      'Es la tarifa de mercado del país de la ciudad, en dólares. Si la ciudad ya tiene su tarifa de este servicio, se conserva la suya. Se puede cambiar después en «Viajes · Emergencias y tarifas».',
+      'Es la tarifa de mercado del país de la ciudad, en la moneda de sus viajes. Se puede cambiar después en «Viajes · Emergencias y tarifas».',
     base: 'Banderazo',
     porKm: 'Por kilómetro',
     porMinuto: 'Por minuto',
@@ -347,7 +363,7 @@ const T = {
       'Settings: this is where a ride service is opened in a city, along with each country gate and the reference rate. No driver or vehicle is approved here: that is decided in Verifications. Pricing and emergencies stay in “Rides · Emergencies and fares”.',
     abrir: 'Open a ride service in a city',
     abrirAyuda:
-      'For any country: creates the city (or updates it), sets its pricing and turns the service on there. In production, the country has to be open first (below). To cover a whole state, draw the area afterwards in that city’s Coverage areas.',
+      'For any country: creates the city if it doesn’t exist, sets its pricing and turns the service on there. If the city already exists, its code is enough: anything left empty stays as it is, and its currency doesn’t change. If it already has pricing for that service, it keeps it: you see it below and it only changes if you enter new pricing. If it has none, it gets its country’s market pricing or, where there is none, you are asked to enter it. In production, the country has to be open first (below). To cover a whole state, draw the area afterwards in that city’s Coverage areas.',
     servicio: 'Service',
     nombresServicio: {
       moto: 'Moto',
@@ -368,10 +384,23 @@ const T = {
     tarifaEscribe: 'Pricing for this city (in the ride currency)',
     tarifaEscribeAyuda:
       'Charged by street distance: a base fare, plus each kilometer and each minute along the real route, never below the minimum. You can change it later in “Rides · Emergencies and fares”.',
+    tarifaActual: 'Pricing this city already has',
+    tarifaActualAyuda:
+      'It stays the same when you open the service. To change only one part, use “Rides · Emergencies and fares”.',
+    escribirOtra: 'Enter new pricing',
+    dejarLaSuya: 'Keep current pricing',
+    reemplaza: (actual: string) =>
+      `This replaces the pricing the city already has (${actual}). Everything else in that pricing (waiting, cancellation, night surcharge, car categories) is lost and goes back to the defaults.`,
+    buscandoTarifa:
+      'Checking whether the city already has pricing. The button turns on when it’s done.',
+    primeroCodigo: 'Enter the city code first.',
+    sinLeerTarifa:
+      'We couldn’t check whether the city already has pricing for this service. It can’t be opened until we know, so nothing gets replaced.',
+    reintentar: 'Try again',
     traerZona: 'Use this zone’s details',
     zonaNoExiste: 'That zone does not exist yet. Enter its details to create it.',
     zonaTraida: (nombre: string) =>
-      `${nombre} details loaded. Its coverage stays the same; review and open the service.`,
+      `${nombre} details loaded. If you don’t change them, the city stays the same; its currency can’t be changed here. Review and open the service.`,
     usarCaracas: 'Use Caracas test city',
     usarElVigia: 'Use El Vigía',
     codigo: 'City code',
@@ -384,7 +413,9 @@ const T = {
     radio: 'Coverage radius (km)',
     zonaHoraria: 'Time zone',
     moneda: 'Ride currency (optional)',
-    monedaEjemplo: 'Three-letter code; empty = the country’s',
+    radioEjemplo: 'Empty: the one it has, or the default for a new city',
+    horaEjemplo: 'Empty: the one it has, or its state’s or country’s',
+    monedaEjemplo: 'Empty: the one it has, or its country’s for a new city',
     motivo: 'Reason (kept in the log)',
     motivoEjemplo: 'Why this city is opening',
     abrirBoton: (servicio: string) => `Open ${servicio} in this city`,
@@ -397,7 +428,7 @@ const T = {
     } as Record<string, string>,
     tarifaTitulo: 'Pricing that will be charged (the country’s market pricing)',
     tarifaAyuda:
-      'This is the market pricing of the city’s country, in dollars. If the city already has its own pricing for this service, it keeps it. You can change it later in “Rides · Emergencies and fares”.',
+      'This is the market pricing of the city’s country, in its ride currency. You can change it later in “Rides · Emergencies and fares”.',
     base: 'Base fare',
     porKm: 'Per kilometer',
     porMinuto: 'Per minute',
@@ -629,24 +660,129 @@ const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
 
 // ---------------------------------------------------------------- 1. abrir en una ciudad
 
-/** C-CARRO-EEUU: países cuya tarifa de mercado sembrada está en dólares y se enseña tal cual. */
-const PAISES_TARIFA_EN_DOLARES = ['VE', 'US'];
-
 /** C-CASCO-POR-HECHO (17 dic 2026, Richard): el casco del pasajero no se pide ni se muestra. */
 const sinPorHecho = (lista: readonly string[]) =>
   lista.filter((r) => !REQUISITOS_POR_HECHO.includes(r));
 
+/** Lo que se rellena de una ciudad, venga de la zona guardada o de los datos de fábrica. */
+interface DatosCiudad {
+  id: string;
+  nombre: string;
+  lat: number;
+  lng: number;
+  radioKm: number;
+  zonaHoraria: string;
+  moneda: string;
+}
+
+/** La tarifa que se va a cobrar, para mirar: la de mercado o la que la ciudad ya tiene. */
+function TarifaALaVista({
+  titulo,
+  ayuda,
+  lineas,
+  carga,
+}: {
+  titulo: string;
+  ayuda: string;
+  lineas: readonly (readonly [string, string])[];
+  carga: readonly string[];
+}) {
+  return (
+    <div role="group" aria-label={titulo}>
+      <h3>{titulo}</h3>
+      <p className="pista">{ayuda}</p>
+      <ul className="lista">
+        {lineas.map(([nombre, monto]) => (
+          <li key={nombre}>
+            <div className="lista-texto">
+              <strong>{nombre}</strong>
+              <span>{monto}</span>
+            </div>
+          </li>
+        ))}
+        {carga.map((linea) => (
+          <li key={linea} data-testid="carga-tarifa-mercado">
+            <div className="lista-texto">
+              <span>{linea}</span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+type TarifaCiudad = TarifaViaje & { activa: boolean; moneda: string };
+/** Lo que ya tiene una ciudad en un servicio. `clave` dice de cuál es: la de otra no se usa. */
+type LoQueTiene = {
+  clave: string;
+  tarifa: TarifaCiudad | null;
+  moneda: string | null;
+  fallo: boolean;
+};
+
+/** Lo que se espera sin teclas nuevas antes de leer: escribir el código no es una lectura por letra. */
+const ESPERA_LECTURA_MS = 300;
+
+/**
+ * C-ZONA-GUARDAR-SIN-PISAR: la tarifa y la moneda que la ciudad ya tiene en ese servicio. `buscando` es
+ * cierto desde la primera tecla de un código nuevo: mientras tanto no se puede abrir.
+ */
+function useLoQueTiene(servicio: string, codigo: string, buscar: boolean) {
+  const clave = buscar ? `${servicio}|${codigo}` : '';
+  const [dato, setDato] = useState<LoQueTiene | null>(null);
+  const [vuelta, setVuelta] = useState(0);
+  useEffect(() => {
+    if (!clave) return;
+    let vigente = true;
+    const q = new URLSearchParams({ servicio, zona: codigo });
+    const leer = () =>
+      pedir<{ tarifas?: TarifaCiudad[]; ciudad?: { moneda: string } | null }>(
+        'GET',
+        `/datos/admin/viajes/tarifas?${q}`,
+      )
+        .then((r) => {
+          if (!vigente) return;
+          const tarifa = (r.tarifas ?? []).find((x) => x.activa) ?? null;
+          setDato({ clave, tarifa, moneda: r.ciudad?.moneda ?? null, fallo: false });
+        })
+        .catch(() => {
+          if (vigente) setDato({ clave, tarifa: null, moneda: null, fallo: true });
+        });
+    const reloj = setTimeout(() => void leer(), ESPERA_LECTURA_MS);
+    return () => {
+      vigente = false;
+      clearTimeout(reloj);
+    };
+  }, [clave, servicio, codigo, vuelta]);
+  const suyo = dato?.clave === clave ? dato : null;
+  return {
+    clave,
+    buscando: Boolean(clave) && !suyo,
+    fallo: suyo?.fallo ?? false,
+    tarifa: suyo?.tarifa ?? null,
+    moneda: suyo?.moneda ?? null,
+    volverALeer: () => {
+      setDato(null);
+      setVuelta((n) => n + 1);
+    },
+  };
+}
+
+const TARIFA_EN_BLANCO = { base: '', porKm: '', porMinuto: '', minimo: '' };
+
 function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
   const b = useBorrador({
-    formulario: 'moto-abrir-ciudad',
+    // C-ZONA-GUARDAR-SIN-PISAR: nombre nuevo para no recuperar borradores con el radio y la hora de antes.
+    formulario: 'abrir-servicio-ciudad',
     cuenta: 'superadmin',
     inicial: {
       id: '',
       nombre: '',
       lat: '',
       lng: '',
-      radioKm: '25',
-      zonaHoraria: 'America/Caracas',
+      radioKm: '',
+      zonaHoraria: '',
       moneda: '',
       motivo: '',
       servicio: 'moto',
@@ -654,6 +790,8 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
       porKm: '',
       porMinuto: '',
       minimo: '',
+      // Para qué servicio, ciudad y moneda se escribió la tarifa: la de otra no se usa.
+      tarifaPara: '',
     },
     almacen: almacenNavegador,
   });
@@ -675,60 +813,68 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
   // (C-CARRO-TARIFA-VE); Comida trae las suyas (C-COMIDA-CIUDAD); lo demás se escribe.
   // C-CARRO-EEUU (26 dic 2026): la tarifa de mercado es la del PAÍS de la ciudad (las dos primeras
   // letras de su código), no siempre la de Venezuela. Sin código todavía, se enseña la de Venezuela.
-  const paisCiudad = v.id.trim().toUpperCase().slice(0, 2);
-  // Solo los países cuya tarifa de mercado está en dólares (la de Perú va en soles y se escribe).
-  const paisTarifa = paisCiudad.length < 2 ? 'VE' : paisCiudad;
+  const codigo = v.id.trim().toUpperCase();
+  const paisTarifa = codigo.length < 2 ? 'VE' : codigo.slice(0, 2);
+  // C-ZONA-GUARDAR-SIN-PISAR: una ciudad que ya tiene tarifa de este servicio la conserva; reemplazarla se
+  // pide a propósito, y ese pedido vale solo para esa ciudad y ese servicio.
+  const codigoValido = CODIGO_CIUDAD.test(codigo);
+  const tiene = useLoQueTiene(servicio, codigo, !comida && codigoValido);
+  const [otraPara, setOtraPara] = useState('');
+  const conserva = Boolean(tiene.tarifa) && otraPara !== tiene.clave;
+  // La moneda de la tarifa: la escrita o, vacía, la que ya tiene la ciudad o la de su país. Viaja con la
+  // tarifa escrita, para que el servidor la rechace si la ciudad cobra en otra.
+  const monedaTarifa =
+    v.moneda.trim().toUpperCase() || (tiene.moneda ?? monedaDeViajes(paisTarifa));
+  // La misma función del servidor: en otra moneda no hay tarifa de mercado y se pide escribirla.
   const deMercado =
-    comida || !PAISES_TARIFA_EN_DOLARES.includes(paisTarifa)
-      ? null
-      : tarifaDeMercado(paisTarifa, servicio);
-  const conTarifaDeMercado = comida || Boolean(deMercado);
-  const monedaTarifa = v.moneda.trim().toUpperCase() || 'USD';
+    comida || tiene.tarifa ? null : tarifaDeMercadoEn(paisTarifa, servicio, monedaTarifa);
+  const escribe = !comida && !conserva && !deMercado;
+  const claveTarifa = `${servicio}|${codigo}|${monedaTarifa}`;
+  const casillas = v.tarifaPara === claveTarifa ? v : TARIFA_EN_BLANCO;
   const tarifaEscrita = {
-    base: textoAMonto(v.base || '', monedaTarifa),
-    porKm: textoAMonto(v.porKm || '', monedaTarifa),
-    porMinuto: textoAMonto(v.porMinuto || '', monedaTarifa),
-    minimo: textoAMonto(v.minimo || '', monedaTarifa),
+    base: textoAMonto(casillas.base, monedaTarifa),
+    porKm: textoAMonto(casillas.porKm, monedaTarifa),
+    porMinuto: textoAMonto(casillas.porMinuto, monedaTarifa),
+    minimo: textoAMonto(casillas.minimo, monedaTarifa),
   };
   const tarifaLista =
-    [v.base, v.porKm, v.porMinuto, v.minimo].every((x) => (x ?? '').trim() !== '') &&
-    Object.values(tarifaEscrita).every((n) => Number.isFinite(n) && n >= 0);
-  const usd = (c: number) => formatearMonto(c, 'USD', idioma);
-
-  function usarCiudad(c: typeof CIUDAD_PRUEBAS_VENEZUELA | typeof CIUDAD_EL_VIGIA) {
+    [casillas.base, casillas.porKm, casillas.porMinuto, casillas.minimo].every(
+      (x) => x.trim() !== '',
+    ) && Object.values(tarifaEscrita).every((n) => Number.isFinite(n) && n >= 0);
+  /** Cambia una casilla de la tarifa; si lo escrito era de otra ciudad o moneda, las demás se vacían. */
+  const escribirTarifa = (clave: keyof typeof TARIFA_EN_BLANCO, texto: string) =>
     b.setValores((antes) => ({
       ...antes,
-      id: c.id,
-      nombre: c.nombre,
-      lat: String(c.lat),
-      lng: String(c.lng),
-      radioKm: String(c.radioKm),
-      zonaHoraria: c.zonaHoraria,
-      moneda: c.moneda,
+      ...(antes.tarifaPara === claveTarifa ? {} : TARIFA_EN_BLANCO),
+      [clave]: texto,
+      tarifaPara: claveTarifa,
     }));
-  }
+  const vaciarTarifa = () =>
+    b.setValores((antes) => ({ ...antes, ...TARIFA_EN_BLANCO, tarifaPara: '' }));
+  const usd = (c: number) => formatearMonto(c, 'USD', idioma);
+  const lineasTarifa = (x: TarifaViaje, moneda: string) =>
+    (
+      [
+        [t.base, x.base],
+        [t.porKm, x.porKm],
+        [t.porMinuto, x.porMinuto],
+        [t.minimo, x.minimo],
+      ] as const
+    ).map(([nombre, monto]) => [nombre, formatearMonto(monto, moneda, idioma)] as const);
 
   // C-CARRO-EEUU: abrir un servicio en una zona que YA existe no obliga a escribir de nuevo su centro,
   // su radio ni su hora (un número distinto le cambiaría la cobertura): se traen de la zona.
   const [trayendo, setTrayendo] = useState(false);
-  async function traerZona() {
+  /** Con `deFabrica` (los botones de una ciudad conocida), si la zona no existe se usan esos datos. */
+  async function traerZona(deFabrica?: DatosCiudad) {
     setError('');
     setOk('');
     setTrayendo(true);
     try {
-      const codigo = v.id.trim().toUpperCase();
-      const r = await pedir<{
-        zonas?: {
-          id: string;
-          nombre: string;
-          lat: number;
-          lng: number;
-          radioKm: number;
-          zonaHoraria: string;
-          moneda: string;
-        }[];
-      }>('GET', '/datos/admin/zonas');
-      const z = (r.zonas ?? []).find((x) => x.id === codigo);
+      const codigo = deFabrica?.id ?? v.id.trim().toUpperCase();
+      const r = await pedir<{ zonas?: DatosCiudad[] }>('GET', '/datos/admin/zonas');
+      const guardada = (r.zonas ?? []).find((x) => x.id === codigo);
+      const z = guardada ?? deFabrica;
       if (!z) {
         setError(t.zonaNoExiste);
         return;
@@ -743,7 +889,7 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
         zonaHoraria: z.zonaHoraria,
         moneda: z.moneda,
       }));
-      setOk(t.zonaTraida(z.nombre));
+      if (guardada) setOk(t.zonaTraida(z.nombre));
     } catch (x) {
       setError(mensaje(x));
     } finally {
@@ -751,20 +897,31 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
     }
   }
 
+  const listo =
+    codigoValido &&
+    v.motivo.trim().length >= 3 &&
+    !trayendo &&
+    !tiene.buscando &&
+    !tiene.fallo &&
+    (!escribe || tarifaLista);
+
   async function abrir(e: React.FormEvent) {
     e.preventDefault();
+    // El botón apagado no basta: el formulario también se puede mandar sin tocarlo.
+    if (!listo || enviando) return;
     setError('');
     setOk('');
-    const lat = Number(v.lat);
-    const lng = Number(v.lng);
-    const radioKm = Number(v.radioKm || '25');
-    if (![lat, lng, radioKm].every(Number.isFinite) || v.lat.trim() === '' || v.lng.trim() === '') {
+    // Viaja solo lo escrito: si la ciudad ya existe, lo vacío se queda como estaba.
+    const numeros = Object.entries({ lat: v.lat, lng: v.lng, radioKm: v.radioKm })
+      .filter(([, texto]) => texto.trim() !== '')
+      .map(([casilla, texto]) => [casilla, Number(texto.trim().replace(',', '.'))] as const);
+    if (!numeros.every(([, n]) => Number.isFinite(n))) {
       setError(t.numeroInvalido);
       return;
     }
     setEnviando(true);
     try {
-      const moneda = v.moneda.trim().toUpperCase();
+      const moneda = escribe ? monedaTarifa : v.moneda.trim().toUpperCase();
       const r = await pedir<{
         zona: { id: string; pais: string; moneda: string };
         estado: string;
@@ -772,17 +929,17 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
         ...(comida ? {} : { servicio }),
         zona: {
           id: v.id.trim().toUpperCase(),
-          nombre: v.nombre.trim(),
-          lat,
-          lng,
-          radioKm,
-          zonaHoraria: v.zonaHoraria.trim(),
+          ...(v.nombre.trim() ? { nombre: v.nombre.trim() } : {}),
+          ...Object.fromEntries(numeros),
+          ...(v.zonaHoraria.trim() ? { zonaHoraria: v.zonaHoraria.trim() } : {}),
           ...(moneda ? { moneda } : {}),
         },
-        ...(conTarifaDeMercado || comida ? {} : { tarifa: tarifaEscrita }),
+        ...(escribe ? { tarifa: tarifaEscrita } : {}),
         motivo: v.motivo.trim(),
       });
       await b.limpiar();
+      setOtraPara('');
+      tiene.volverALeer();
       setOk(
         t.abierta(
           nombreServicio,
@@ -799,15 +956,6 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
       setEnviando(false);
     }
   }
-
-  const listo =
-    CODIGO_CIUDAD.test(v.id.trim().toUpperCase()) &&
-    v.nombre.trim().length >= 2 &&
-    v.lat.trim() !== '' &&
-    v.lng.trim() !== '' &&
-    v.zonaHoraria.trim().length >= 3 &&
-    v.motivo.trim().length >= 3 &&
-    (conTarifaDeMercado || tarifaLista);
 
   return (
     <form
@@ -838,14 +986,16 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
         <button
           type="button"
           className="boton secundario"
-          onClick={() => usarCiudad(CIUDAD_PRUEBAS_VENEZUELA)}
+          disabled={trayendo}
+          onClick={() => void traerZona(CIUDAD_PRUEBAS_VENEZUELA)}
         >
           {t.usarCaracas}
         </button>
         <button
           type="button"
           className="boton secundario"
-          onClick={() => usarCiudad(CIUDAD_EL_VIGIA)}
+          disabled={trayendo}
+          onClick={() => void traerZona(CIUDAD_EL_VIGIA)}
         >
           {comida ? t.usarElVigiaComida : t.usarElVigia}
         </button>
@@ -904,11 +1054,16 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
           max="100"
           value={v.radioKm}
           onChange={(e) => b.cambiar('radioKm', e.target.value)}
+          placeholder={t.radioEjemplo}
         />
       </label>
       <label>
         {t.zonaHoraria}
-        <input value={v.zonaHoraria} onChange={(e) => b.cambiar('zonaHoraria', e.target.value)} />
+        <input
+          value={v.zonaHoraria}
+          onChange={(e) => b.cambiar('zonaHoraria', e.target.value)}
+          placeholder={t.horaEjemplo}
+        />
       </label>
       <label>
         {t.moneda}
@@ -963,41 +1118,72 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
             </>
           ) : null}
         </div>
-      ) : conTarifaDeMercado && deMercado ? (
-        <div aria-label={t.tarifaTitulo}>
-          <h3>{t.tarifaTitulo}</h3>
-          <p className="pista">{t.tarifaAyuda}</p>
-          <ul className="lista">
-            {(
-              [
-                [t.base, deMercado.base],
-                [t.porKm, deMercado.porKm],
-                [t.porMinuto, deMercado.porMinuto],
-                [t.minimo, deMercado.minimo],
-              ] as const
-            ).map(([nombre, centavos]) => (
-              <li key={nombre}>
-                <div className="lista-texto">
-                  <strong>{nombre}</strong>
-                  <span>{usd(centavos)}</span>
-                </div>
-              </li>
-            ))}
-            {servicio === 'carga'
-              ? // C-CARGA: la pick-up es la base; cada vehículo por su factor, y cada ayudante.
-                lineasTarifaCarga({ ...deMercado, moneda: 'USD' }, idioma).map((linea) => (
-                  <li key={linea} data-testid="carga-tarifa-mercado">
-                    <div className="lista-texto">
-                      <span>{linea}</span>
-                    </div>
-                  </li>
-                ))
-              : null}
-          </ul>
-        </div>
+      ) : tiene.buscando ? (
+        <p className="pista" id="abrir-ciudad-espera" aria-live="polite">
+          {t.buscandoTarifa}
+        </p>
+      ) : tiene.fallo ? (
+        <>
+          <p className="error-general" role="alert">
+            {t.sinLeerTarifa}
+          </p>
+          <button type="button" className="boton secundario" onClick={tiene.volverALeer}>
+            {t.reintentar}
+          </button>
+        </>
+      ) : conserva && tiene.tarifa ? (
+        <>
+          <TarifaALaVista
+            titulo={t.tarifaActual}
+            ayuda={t.tarifaActualAyuda}
+            lineas={lineasTarifa(tiene.tarifa, tiene.tarifa.moneda)}
+            carga={servicio === 'carga' ? lineasTarifaCarga(tiene.tarifa, idioma) : []}
+          />
+          {/* C-CARGA: cuatro casillas borrarían sus camiones; la de Carga se cambia en Viajes. */}
+          {servicio === 'carga' ? null : (
+            <button
+              type="button"
+              className="boton secundario"
+              onClick={() => {
+                vaciarTarifa();
+                setOtraPara(tiene.clave);
+              }}
+            >
+              {t.escribirOtra}
+            </button>
+          )}
+        </>
+      ) : deMercado ? (
+        <TarifaALaVista
+          titulo={t.tarifaTitulo}
+          ayuda={t.tarifaAyuda}
+          lineas={lineasTarifa(deMercado, monedaTarifa)}
+          // C-CARGA: la pick-up es la base; cada vehículo por su factor, y cada ayudante.
+          carga={
+            servicio === 'carga'
+              ? lineasTarifaCarga({ ...deMercado, moneda: monedaTarifa }, idioma)
+              : []
+          }
+        />
+      ) : !codigoValido ? (
+        <p className="pista">{t.primeroCodigo}</p>
       ) : (
         <fieldset aria-label={t.tarifaEscribe}>
           <legend>{t.tarifaEscribe}</legend>
+          {tiene.tarifa ? (
+            <>
+              <p className="aviso-ambar">
+                {t.reemplaza(
+                  lineasTarifa(tiene.tarifa, tiene.tarifa.moneda)
+                    .map(([nombre, monto]) => `${nombre}: ${monto}`)
+                    .join(' · '),
+                )}
+              </p>
+              <button type="button" className="boton secundario" onClick={() => setOtraPara('')}>
+                {t.dejarLaSuya}
+              </button>
+            </>
+          ) : null}
           <p className="pista">{t.tarifaEscribeAyuda}</p>
           {(
             [
@@ -1011,8 +1197,8 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
               {nombre}
               <input
                 inputMode="decimal"
-                value={new Map(Object.entries(v)).get(clave) ?? ''}
-                onChange={(e) => b.cambiar(clave, e.target.value)}
+                value={new Map(Object.entries(casillas)).get(clave) ?? ''}
+                onChange={(e) => escribirTarifa(clave, e.target.value)}
                 placeholder="0.00"
               />
             </label>
@@ -1029,7 +1215,12 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
           {ok}
         </p>
       ) : null}
-      <button type="submit" className="boton" disabled={!listo || enviando}>
+      <button
+        type="submit"
+        className="boton"
+        disabled={!listo || enviando}
+        aria-describedby={tiene.buscando ? 'abrir-ciudad-espera' : undefined}
+      >
         {t.abrirBoton(nombreServicio)}
       </button>
     </form>

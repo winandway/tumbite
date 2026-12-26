@@ -282,6 +282,24 @@ describe('C-PERMISOS-FINOS: invitación, plantillas y «nadie da más de lo que 
     ).toBe(403);
   });
 
+  it('C-ZONA-GUARDAR-SIN-PISAR: con solo «Tarifas y ciudades de viajes» lee la tarifa de la ciudad, y nada más', async () => {
+    const m = mundo();
+    const total = await m.cuenta('admin', 'Soporte Total');
+    const p = await m.llamar(
+      'POST',
+      '/datos/admin/equipo/plantillas',
+      { nombre: { es: 'Ciudades', en: 'Cities' }, permisos: ['viajes.configurar'] },
+      total.token,
+    );
+    expect(p.estado, JSON.stringify(p.datos)).toBe(200);
+    const persona = await empleado(m, total.token, [p.datos.id as string]);
+    const leer = async (ruta: string) =>
+      (await m.llamar('GET', ruta, undefined, persona.token)).estado;
+    expect(await leer('/datos/admin/viajes/tarifas?servicio=moto&zona=US-FL-MIAMI')).toBe(200);
+    // El segundo permiso abre solo esa lectura.
+    expect(await leer('/datos/admin/viajes/ajustes')).toBe(403);
+  });
+
   it('una cuenta de @windoce.com exige «Soporte» en el nombre; un correo con cuenta no se invita', async () => {
     const m = mundo();
     const total = await m.cuenta('admin', 'Soporte Total');
