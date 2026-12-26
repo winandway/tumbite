@@ -731,7 +731,14 @@ describe('Una decisión cortada, y las deudas anteriores', { timeout: 60_000 }, 
         e.m.DB.prepare(
           "SELECT estado, cobrada_en FROM deudas_pasajero WHERE id = 'deuda-vieja'",
         ).first();
-      expect(await deuda()).toEqual({ estado: 'cobrada', cobrada_en: e.id });
+      // C-DEUDA-TARJETA-NO-DESCUENTA: con tarjeta la deuda ni siquiera llega a sumarse (se captura solo
+      // el precio cotizado); en efectivo sí se suma y el rechazo la deshace.
+      const enMano = metodo !== 'tarjeta';
+      expect(await deuda()).toEqual(
+        enMano
+          ? { estado: 'cobrada', cobrada_en: e.id }
+          : { estado: 'pendiente', cobrada_en: null },
+      );
       expect((await e.resolver(false)).estado).toBe(200);
       expect(await deuda()).toEqual({ estado: 'pendiente', cobrada_en: null });
       expect(await e.ganancias()).toBe(0);
@@ -745,7 +752,10 @@ describe('Una decisión cortada, y las deudas anteriores', { timeout: 60_000 }, 
       // La próxima vez que se cobre, se le descuenta a quien de verdad la cobró; y anularla después
       // devuelve solo ese descuento, no el que ya se deshizo.
       const ref = await refCobroDeuda(e.m.DB, 'deuda-vieja', 'op-nueva');
-      expect(ref).toBe('deuda-viaje:deuda-vieja:op-nueva:cobrador');
+      // Con tarjeta nunca se cobró ni se deshizo: su primer cobro lleva la referencia de siempre.
+      expect(ref).toBe(
+        enMano ? 'deuda-viaje:deuda-vieja:op-nueva:cobrador' : 'deuda-viaje:deuda-vieja:cobrador',
+      );
       const anular = await anularDeudaPasajero(undefined, e.m.DB, {
         deudaId: 'deuda-vieja',
         motivo: 'Fue un error de la aplicación',

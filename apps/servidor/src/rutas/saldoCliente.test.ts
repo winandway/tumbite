@@ -1372,3 +1372,49 @@ describe('C-SALDO-CLIENTE (ajustes finales): regalo y saldo en el mismo viaje', 
     expect(regalo).toEqual({ conductor_id: null, tomado_en: null });
   });
 });
+
+// C-DEUDA-SOLO-SI-LA-RECIBE: en un viaje pagado entero con Saldo Divoox el conductor no cobra nada
+// en la mano y no puede confirmar ni reportar un pago. Una deuda anterior del pasajero no se le
+// suma ni se le descuenta: sigue pendiente y se cobra del saldo del pasajero.
+describe('C-DEUDA-SOLO-SI-LA-RECIBE: viaje pagado con Saldo Divoox', () => {
+  it('una deuda anterior del pasajero no se le descuenta al conductor ni se le pide cobrarla', async () => {
+    const p = await preparar();
+    const c = await conductorListoVe(p.e, 2000);
+    expect((await p.cargar(2000)).estado).toBe(201);
+    const viejo = await hastaIniciar(p, c, { metodoPago: 'saldo', usarSaldo: true });
+    await recorrer(p, c.rep.id, viejo.id);
+    expect((await c.paso(viejo.id, 'terminar')).estado).toBe(200);
+    await p.e.m.DB.prepare(
+      "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+    )
+      .bind(ORIGEN_CCS.lat, ORIGEN_CCS.lng, c.rep.id)
+      .run();
+    const { id, q } = await hastaIniciar(p, c, { metodoPago: 'saldo', usarSaldo: true });
+    // La deuda aparece con el viaje ya pedido: el saldo que quedaba está apartado para este viaje.
+    await p.e.m.DB.prepare(
+      `INSERT INTO deudas_pasajero (id, cliente_id, operacion_id, motivo, monto, moneda)
+       SELECT 'deuda-vieja', ?, ?, 'cancelacion', 150, q.moneda
+         FROM viajes v JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id WHERE v.operacion_id = ?`,
+    )
+      .bind(p.e.cliente.id, viejo.id, viejo.id)
+      .run();
+    await recorrer(p, c.rep.id, id);
+    const fin = await c.paso(id, 'terminar');
+    expect(fin.estado).toBe(200);
+    expect(fin.datos).toMatchObject({ cobrarEnMano: 0, totalFinal: q.total, deudaAnterior: 0 });
+    expect(
+      await p.e.m.DB.prepare(
+        "SELECT estado, cobrada_en FROM deudas_pasajero WHERE id = 'deuda-vieja'",
+      ).first(),
+    ).toEqual({ estado: 'pendiente', cobrada_en: null });
+    expect(
+      (
+        await p.e.m.DB.prepare(
+          "SELECT monto FROM movimientos WHERE usuario_id = ? AND referencia LIKE 'deuda-viaje:%'",
+        )
+          .bind(c.rep.id)
+          .all()
+      ).results,
+    ).toEqual([]);
+  });
+});

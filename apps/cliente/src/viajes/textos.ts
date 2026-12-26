@@ -170,7 +170,8 @@ export const TEXTOS_MOTO = {
     reintentarPago: 'Intentar de nuevo',
     casco: 'El casco es obligatorio. Si tienes uno, llévalo; tu conductor lleva otro para ti.',
     unPasajero: 'Un pasajero, con mochila o bolso pequeño.',
-    deuda: 'Se suma un cargo pendiente de un viaje anterior:',
+    // C-DEUDA-SOLO-SI-LA-RECIBE: solo se suma cuando el conductor la recibe en la mano (efectivo).
+    deuda: 'Tienes un cargo pendiente de un viaje anterior. Se suma si pagas en efectivo:',
     faltaProhibidos: 'Marca la casilla para confirmar que no envías nada prohibido.',
     faltaDatosEnvio: 'Completa qué envías y el nombre y celular de quien recibe.',
     faltaOrigen: 'No pudimos leer tu ubicación. Activa la ubicación o marca el punto de recogida.',
@@ -289,7 +290,7 @@ export const TEXTOS_MOTO = {
     cancelarSeguir: 'No, seguir esperando',
     cargoConSaldo: (m: string) => `Pagaste ${m} con tu Saldo Divoox. Tu conductor ya lo recibió.`,
     cargoPendiente: (m: string) =>
-      `Quedan ${m} pendientes: se pagan solos al recargar tu saldo o se suman a tu próximo viaje. Tu conductor ya los recibió.`,
+      `Quedan ${m} pendientes: se pagan solos al recargar tu saldo o se suman a tu próximo viaje en efectivo. Tu conductor ya los recibió.`,
     avisoStrikes: (n: number) =>
       `Ya van ${n} cancelaciones con cargo. Te pedimos pagar lo pendiente y cancelar solo si de verdad lo necesitas: tu conductor hace el camino por ti.`,
     etiquetaRecogida: 'Recogida',
@@ -489,7 +490,7 @@ export const TEXTOS_MOTO = {
     reintentarPago: 'Try again',
     casco: 'Helmets are required. Bring yours if you have one; your driver carries one for you.',
     unPasajero: 'One rider, with a backpack or small bag.',
-    deuda: 'A pending fee from a previous ride is added:',
+    deuda: 'You have a pending fee from a previous ride. It’s added if you pay in cash:',
     faltaProhibidos: 'Check the box to confirm you’re not sending anything prohibited.',
     faltaDatosEnvio: 'Fill in what you’re sending and the recipient’s name and phone.',
     faltaOrigen: 'We couldn’t read your location. Turn on location or mark the pickup point.',
@@ -597,7 +598,7 @@ export const TEXTOS_MOTO = {
     cargoConSaldo: (m: string) =>
       `You paid ${m} with your Divoox Balance. Your driver already got it.`,
     cargoPendiente: (m: string) =>
-      `${m} is pending: it’s paid automatically when you top up your balance or added to your next ride. Your driver already got it.`,
+      `${m} is pending: it’s paid automatically when you top up your balance or added to your next cash ride. Your driver already got it.`,
     avisoStrikes: (n: number) =>
       `That’s ${n} cancellations with a fee. Please pay what’s pending and cancel only when you really need to: your driver drives to you.`,
     etiquetaRecogida: 'Pickup',

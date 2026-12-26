@@ -205,4 +205,68 @@ describe('viaje con tarjeta (C-VIAJE-TARJETA)', () => {
     await cancelar(b.id);
     expect((await mov()).results).toHaveLength(1);
   });
+
+  // C-DEUDA-TARJETA-NO-DESCUENTA (26 dic 2026): con tarjeta solo se captura lo autorizado (el precio
+  // cotizado). Una cancelación anterior del pasajero no cabe en esa captura: no se marca cobrada ni se
+  // le descuenta al conductor. Sigue pendiente para un viaje que sí la cobre.
+  it('una deuda anterior del pasajero no se marca cobrada ni se le descuenta al conductor', async () => {
+    const e = await escenario();
+    // Un viaje anterior del mismo pasajero, cancelado, que le dejó una deuda de 1,50.
+    const viejo = await e.pedir();
+    await e.autorizar(viejo.id, viejo.cot.total);
+    const cancelado = await e.m.crudo(`/datos/viajes/${viejo.id}/cancelar`, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${e.cliente.token}`,
+        'content-type': 'application/json',
+        'idempotency-key': `cancelar-${viejo.id.slice(0, 8)}-cliente`,
+      },
+      body: '{}',
+    });
+    expect(cancelado.status).toBe(200);
+    await e.m.DB.prepare(
+      `INSERT INTO deudas_pasajero (id, cliente_id, operacion_id, motivo, monto, moneda)
+       VALUES ('deuda-vieja', ?, ?, 'cancelacion', 150, 'USD')`,
+    )
+      .bind(e.cliente.id, viejo.id)
+      .run();
+    const { cot, id } = await e.pedir();
+    await e.autorizar(id, cot.total);
+    expect(await e.cond.paso(id, 'aceptar')).toBe(200);
+    expect(await e.cond.paso(id, 'llegue')).toBe(200);
+    const pin = (await e.m.llamar('GET', '/datos/viajes/actual', undefined, e.cliente.token)).datos
+      .viaje.pin;
+    expect(await e.cond.paso(id, 'iniciar', { pin })).toBe(200);
+    expect(await e.cond.paso(id, 'terminar')).toBe(200);
+    // El total del viaje es el del viaje: la deuda anterior no se le suma.
+    expect(
+      await e.m.DB.prepare('SELECT total_final_centavos AS t FROM viajes WHERE operacion_id = ?')
+        .bind(id)
+        .first(),
+    ).toEqual({ t: cot.total });
+    // La tarjeta paga exactamente lo autorizado.
+    const capturas = e.stripe.filter((x) => x.url.endsWith('/payment_intents/pi_viaje/capture'));
+    expect(capturas).toHaveLength(1);
+    expect(capturas[0]?.cuerpo).toContain(`amount_to_capture=${cot.total}`);
+    // La deuda sigue pendiente: nadie la cobró.
+    expect(
+      await e.m.DB.prepare(
+        "SELECT estado, cobrada_en FROM deudas_pasajero WHERE id = 'deuda-vieja'",
+      ).first(),
+    ).toEqual({ estado: 'pendiente', cobrada_en: null });
+    // Al conductor le entra el viaje entero y no sale ningún descuento por la deuda.
+    const { results } = await e.m.DB.prepare(
+      'SELECT monto, referencia FROM movimientos WHERE usuario_id = ? ORDER BY referencia',
+    )
+      .bind(e.cond.id)
+      .all<{ monto: number; referencia: string }>();
+    expect(results.filter((x) => x.referencia.startsWith('deuda-viaje:'))).toEqual([]);
+    expect(results.find((x) => x.referencia === `viaje-tarjeta-${id}`)?.monto).toBe(cot.total);
+    // Divoox no anota como recuperado un dinero que no entró.
+    expect(
+      await e.m.DB.prepare(
+        "SELECT COUNT(*) AS n FROM libro WHERE concepto = 'cancelacion_recuperada'",
+      ).first(),
+    ).toEqual({ n: 0 });
+  });
 });
