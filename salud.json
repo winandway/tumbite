@@ -64,8 +64,9 @@
     "esperaCiudades": "ok",
     "rutas": "ok",
     "llegada": "ok",
+    "trazo": "ok",
     "capacidad": "ok",
     "respaldo": "ok"
   },
-  "medido": "2026-12-26T04:22:19.025987+00:00"
+  "medido": "2026-12-26T05:02:46.196972+00:00"
 }
