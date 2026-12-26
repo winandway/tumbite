@@ -105,6 +105,7 @@
   <url><loc>https://divoox.com/docs/ordering/order-covered-trike</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/order-cargo-trike</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/ride-change-destination</loc><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/ordering/ride-receipt</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/ride-move-pickup</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/ride-pin-at-the-entrance</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/ride-for-someone-else</loc><priority>0.7</priority></url>
@@ -239,6 +240,7 @@
   <url><loc>https://divoox.com/docs/drivers/drive-covered-trike</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-cargo-trike</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-destination-changed</loc><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/drivers/drive-give-receipt</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-pickup-moved</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-start-with-pin</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/driver-service-fee</loc><priority>0.7</priority></url>
@@ -509,6 +511,7 @@
   <url><loc>https://divoox.com/es/docs/ordering/order-covered-trike</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/order-cargo-trike</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/ride-change-destination</loc><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/ordering/ride-receipt</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/ride-move-pickup</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/ride-pin-at-the-entrance</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/ride-for-someone-else</loc><priority>0.7</priority></url>
@@ -643,6 +646,7 @@
   <url><loc>https://divoox.com/es/docs/drivers/drive-covered-trike</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-cargo-trike</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-destination-changed</loc><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/drivers/drive-give-receipt</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-pickup-moved</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-start-with-pin</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/driver-service-fee</loc><priority>0.7</priority></url>
