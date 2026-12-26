@@ -339,7 +339,7 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
     const { PRIVACIDAD } = await import('./legales');
     const es = JSON.stringify(PRIVACIDAD.es);
     const en = JSON.stringify(PRIVACIDAD.en);
-    expect(es).toContain('analiza las fotos de tu verificación');
+    expect(es).toContain('analizan las fotos de tu verificación');
     // C-LECTURA-SIN-CASILLA (12 dic 2026, decisión de Richard): la revisión automática es parte de la
     // verificación, sin casilla aparte; la hacen sistemas automáticos y proveedores por cuenta de Divoox.
     expect(es).toContain(
@@ -353,7 +353,7 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
       'se revisan con sistemas automáticos y con proveedores de servicios que actúan por cuenta de Divoox',
     );
     expect(es).toContain('los pasajeros de tus viajes, junto con tu nombre de pila');
-    expect(en).toContain('it analyzes your verification photos');
+    expect(en).toContain('they analyze your verification photos');
     expect(en).toContain(
       'they are reviewed with automated systems, including an artificial intelligence service, and with service providers acting on behalf of Divoox',
     );
@@ -478,7 +478,11 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se proc
       'también puede recibir los datos de tu cuenta (tu nombre, tu país y tu ciudad',
     );
     expect(es).toContain('nuestra asistente virtual puede seguir contestando lo que escribas');
-    expect(es).not.toMatch(/deepseek|gemini|openai/i);
+    // La segunda revisión la hace otro proveedor: se dice, sin su marca.
+    expect(es).toContain(
+      'Otro proveedor de inteligencia artificial que actúa por cuenta de Divoox',
+    );
+    expect(es).not.toMatch(/deepseek|gemini|openai|claude|anthropic/i);
   });
   it('en inglés, lo mismo', () => {
     const en = todo(PRIVACIDAD.en);
@@ -513,7 +517,10 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se proc
     expect(en).toContain('in the iPhone and iPad app, however, that chat follows the rule');
     expect(en).toContain('may also receive your account details (your name, your country and city');
     expect(en).toContain('our virtual assistant may keep answering what you write');
-    expect(en).not.toMatch(/deepseek|gemini|openai/i);
+    expect(en).toContain(
+      'Another artificial intelligence provider acting on behalf of Divoox reviews help conversations',
+    );
+    expect(en).not.toMatch(/deepseek|gemini|openai|claude|anthropic/i);
   });
 });
 
@@ -669,11 +676,11 @@ describe('fotos del catálogo leídas con inteligencia artificial', () => {
     // C-IA-SIN-MARCA (1 dic 2026, Richard): el proveedor se nombra por lo que es, sin su marca.
     expect(es).toMatch(/Fotos del catálogo de una tienda.*«Leer la foto».*proveedor externo/);
     expect(es).toMatch(
-      /proveedor de inteligencia artificial \(ayuda a preparar.*lee las fotos de productos y de listas de precios/,
+      /proveedores de inteligencia artificial que actúan por cuenta de Divoox \(revisan conversaciones de ayuda.*para mejorar la atención; ayudan a preparar.*leen las fotos de productos y de listas de precios/,
     );
     expect(en).toMatch(/Store catalog photos.*“Read the photo”.*outside provider/);
     expect(en).toMatch(
-      /artificial intelligence provider \(it helps prepare.*reads the product and price list photos/,
+      /artificial intelligence providers acting on behalf of Divoox \(they review help conversations.*to improve our support; they help prepare.*read the product and price list photos/,
     );
   });
 });
