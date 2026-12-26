@@ -1,6 +1,7 @@
 import type { Env } from './env';
 import { nuevoId } from './cripto';
 import { notificar } from './notificaciones';
+import { PREFIJO_CUENTA_GERENCIA } from './cuentaSistemaGerente';
 
 /**
  * C-PEDIR-NO-QUITA-VERDE (30 nov 2026, EMERGENCIA de Victor VE-TUC-000008, orden de Richard por
@@ -61,6 +62,39 @@ const SIN_MIRAR_SQL = APRUEBAN_SIN_MIRAR.map((x) => `'${x}'`).join(', ');
  */
 export const pideSinMirar = (actorId: string | null | undefined): boolean =>
   APRUEBAN_SIN_MIRAR.includes(actorId ?? '');
+/**
+ * C-PEDIDO-LO-RESUELVE-EL-EQUIPO: la pausa inmediata que puso el equipo de Divoox («bloquear hasta que
+ * lo mande», por algo grave) no la toca la cuenta de un Gerente, por ningún camino: ni quitándola, ni
+ * aprobando, ni volviendo a pedir sin bloqueo.
+ */
+const esCuentaDeGerencia = (id: string | null | undefined): boolean =>
+  (id ?? '').startsWith(PREFIJO_CUENTA_GERENCIA);
+const RESERVADO_AL_EQUIPO_SQL = `(bloquear_ya = 1 AND COALESCE(creado_por, '') NOT LIKE '${PREFIJO_CUENTA_GERENCIA}%')`;
+export const pausaReservadaAlEquipo = (
+  p: { creadoPor: string; bloquearYa: boolean },
+  actorId: string,
+): boolean => esCuentaDeGerencia(actorId) && p.bloquearYa && !esCuentaDeGerencia(p.creadoPor);
+
+/**
+ * Cómo está lo de fondo de un pedido abierto: `revision` (hay algo esperando que el equipo decida),
+ * `aprobado` (lo de antes sigue aprobado) u `otro` (rechazado o sin nada). De ahí salen los botones.
+ */
+const fondoEn = (estado: string) => `(CASE
+  WHEN p.clave IN ('cedula', 'cara') THEN EXISTS (SELECT 1 FROM kyc k
+        WHERE k.usuario_id = p.conductor_id AND k.estado = '${estado}')
+  WHEN p.clave = 'licencia' THEN EXISTS (SELECT 1 FROM conductor_documentos c
+        WHERE c.conductor_id = p.conductor_id AND c.estado = '${estado}'
+          AND c.tipo IN ('licencia_moto', 'licencia_conducir'))
+  WHEN p.clave = 'vehiculo' THEN EXISTS (SELECT 1 FROM vehiculos v
+        WHERE v.conductor_id = p.conductor_id AND v.estado = '${estado}')
+  ELSE EXISTS (SELECT 1 FROM vehiculos v CROSS JOIN vehiculo_documentos d ON d.vehiculo_id = v.id
+        WHERE v.conductor_id = p.conductor_id AND d.tipo = p.clave AND d.estado = '${estado}')
+  END)`;
+const FONDO_SQL = `(CASE WHEN ${fondoEn('pendiente')} THEN 'revision'
+  WHEN ${fondoEn('rechazado')} THEN 'otro'
+  WHEN ${fondoEn('aprobado')} THEN 'aprobado' ELSE 'otro' END)`;
+export type FondoPedido = 'revision' | 'aprobado' | 'otro';
+
 /** Cuántas pausas del robot levanta el reloj en una vuelta (cada una, una escritura). */
 export const LOTE_PAUSAS_ROBOT = 25;
 
@@ -149,14 +183,17 @@ export async function cumplirPedidos(
   db: D1Database,
   conductorId: string,
   subido: string,
+  por?: string,
 ): Promise<number> {
   const claves = pedidosQueCumple(subido);
   if (!claves.length) return 0;
   const marcas = claves.map(() => '?').join(',');
+  // La aprobación de un Gerente no cierra el pedido con pausa inmediata que puso el equipo de Divoox.
+  const reservado = esCuentaDeGerencia(por) ? `AND NOT ${RESERVADO_AL_EQUIPO_SQL}` : '';
   const { results } = await db
     .prepare(
       `SELECT id, bloqueo_id FROM pedidos_reemplazo
-        WHERE conductor_id = ? AND resuelto_en IS NULL AND clave IN (${marcas})`,
+        WHERE conductor_id = ? AND resuelto_en IS NULL AND clave IN (${marcas}) ${reservado}`,
     )
     .bind(conductorId, ...claves)
     .all<{ id: string; bloqueo_id: string | null }>();
@@ -176,7 +213,7 @@ export async function cumplirPorAprobacion(
   por: string,
 ): Promise<number> {
   if (APRUEBAN_SIN_MIRAR.includes(por)) return 0;
-  return cumplirPedidos(db, conductorId, aprobado);
+  return cumplirPedidos(db, conductorId, aprobado, por);
 }
 
 /**
@@ -221,17 +258,6 @@ export async function aprobarLoPedido(
  * conductor todavía tiene que mandarlo, pero vuelve a trabajar). El pedido no vuelve a pausar solo:
  * conserva su `bloqueo_id`, y el reloj solo pausa los que nunca tuvieron uno. Devuelve si había pausa.
  */
-/** Quién pidió el pedido abierto de esa clave y si pausó en el momento (para saber quién puede tocarlo). */
-export async function pedidoAbiertoDe(db: D1Database, conductorId: string, clave: string) {
-  const r = await db
-    .prepare(
-      'SELECT creado_por, bloquear_ya FROM pedidos_reemplazo WHERE conductor_id = ? AND clave = ? AND resuelto_en IS NULL',
-    )
-    .bind(conductorId, clave)
-    .first<{ creado_por: string | null; bloquear_ya: number }>();
-  return r ? { creadoPor: r.creado_por ?? '', bloquearYa: Number(r.bloquear_ya) === 1 } : null;
-}
-
 export async function quitarPausaDelPedido(
   db: D1Database,
   conductorId: string,
@@ -334,7 +360,7 @@ export async function cerrarPedidosCumplidos(db: D1Database): Promise<number> {
 export async function pedidosAbiertos(db: D1Database, conductorId: string) {
   const { results } = await db
     .prepare(
-      `SELECT p.clave, p.motivo, p.vence_en, p.bloquear_ya,
+      `SELECT p.clave, p.motivo, p.vence_en, p.bloquear_ya, p.creado_por, ${FONDO_SQL} AS fondo,
               (b.id IS NOT NULL AND b.levantado_en IS NULL) AS bloquea
          FROM pedidos_reemplazo p LEFT JOIN conductor_bloqueos b ON b.id = p.bloqueo_id
         WHERE p.conductor_id = ? AND p.resuelto_en IS NULL ORDER BY p.vence_en`,
@@ -345,6 +371,8 @@ export async function pedidosAbiertos(db: D1Database, conductorId: string) {
       motivo: string;
       vence_en: string;
       bloquear_ya: number;
+      creado_por: string | null;
+      fondo: FondoPedido;
       bloquea: number;
     }>();
   return results.map((r) => ({
@@ -352,6 +380,9 @@ export async function pedidosAbiertos(db: D1Database, conductorId: string) {
     motivo: r.motivo,
     venceEn: r.vence_en,
     bloquea: Number(r.bloquea) === 1,
+    fondo: r.fondo,
+    creadoPor: r.creado_por ?? '',
+    bloquearYa: Number(r.bloquear_ya) === 1,
   }));
 }
 

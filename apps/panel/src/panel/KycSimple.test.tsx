@@ -189,6 +189,20 @@ describe('C-KYC-SIN-BOTON: lo que le toca al equipo siempre trae Aprobar y Pedir
         }),
       ],
     });
+    // Con la foto en revisión (el caso del camión): conserva su «Aprobar» de siempre.
+    servidor(() => ({
+      ...FICHA,
+      documentos: [
+        {
+          ...pedida(false).documentos[0]!,
+          pedido: { venceEn: '2026-12-25 00:00:00', bloquea: false, porRevisar: true },
+        },
+      ],
+    }));
+    const enRevision = render(<FichaKycSimple id={ID} idioma="es" />);
+    expect(await screen.findByTestId('aprobar-foto_interior')).toBeEnabled();
+    expect(screen.queryByTestId('aprobar-pedida-foto_interior')).toBeNull();
+    enRevision.unmount();
     // Sin pausa: se puede aprobar la foto, pero no hay pausa que quitar.
     servidor(() => pedida(false));
     const r = render(<FichaKycSimple id={ID} idioma="es" />);

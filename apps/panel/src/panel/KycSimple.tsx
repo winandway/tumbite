@@ -121,7 +121,7 @@ export type DocKyc = {
   motivo: string;
   accion: AccionDoc | null;
   /** C-PEDIDO-A-LA-VISTA: pedido de nuevo y todavía sin mandar; hasta cuándo y si ya lo frena. */
-  pedido?: { venceEn: string; bloquea: boolean; aprobable?: boolean };
+  pedido?: { venceEn: string; bloquea: boolean; aprobable?: boolean; porRevisar?: boolean };
   /** C-PLACA-CRUZADA: la placa leída en la foto de la placa o en el registro, ya cruzada. */
   placa?: {
     estado: 'igual' | 'dudosa' | 'distinta' | 'unica';
@@ -1238,7 +1238,10 @@ function TarjetaDoc({
           : 'apagado';
   // C-KYC-SIN-BOTON: lo que le toca al equipo siempre trae «Aprobar»; todo lo que tiene foto o ya se
   // decidió puede pedirse de nuevo.
-  const puedeAprobar = Boolean(d.accion) && d.estado === 'revision';
+  // C-PEDIDO-LO-RESUELVE-EL-EQUIPO: lo pedido de nuevo que ya está esperando al equipo (una foto en
+  // revisión) conserva su «Aprobar»: aprobarlo cierra el pedido y levanta la pausa.
+  const puedeAprobar =
+    Boolean(d.accion) && (d.estado === 'revision' || Boolean(d.pedido?.porRevisar));
   // La identidad ya aprobada no se reabre desde aquí (se suspende desde la ficha, con su motivo).
   const puedePedir =
     Boolean(d.accion) &&

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { mundo } from './pruebas/ayuda';
 import { conductorDeMoto } from './pruebas/conductorMoto';
 import { RUTAS_KYC_ZONA } from './rutas/puenteKycZona';
-import { pausaReservadaAlEquipo } from './rutas/activacion';
+import { pausaReservadaAlEquipo } from './pedidosReemplazo';
+import { mundo as mundoGerentes } from './pruebas/agentesMundo';
+import { PERMISO_KYC_REVISAR } from '@tumbite/compartido';
 import { permisoDeRuta } from '@tumbite/compartido';
 
 /**
@@ -36,7 +38,11 @@ async function escenario() {
   return { m, admin, cond, ruta, pedir, pausas, abiertos, auditoria };
 }
 
-type Doc = { clave: string; estado: string; pedido?: { aprobable: boolean; bloquea: boolean } };
+type Doc = {
+  clave: string;
+  estado: string;
+  pedido?: { aprobable: boolean; porRevisar: boolean; bloquea: boolean };
+};
 const PEDIBLES = ['seguro', 'registro', 'foto_placa', 'foto_frente', 'foto_interior', 'licencia'];
 
 describe('C-PEDIDO-LO-RESUELVE-EL-EQUIPO', () => {
@@ -180,5 +186,173 @@ describe('C-PEDIDO-LO-RESUELVE-EL-EQUIPO', () => {
         'repartidores.gestionar',
       );
     }
+  });
+
+  // El caso real del camión de El Vigía: la foto estaba EN REVISIÓN y la tarjeta salía «Pedido de
+  // nuevo» sin ningún botón. Ahora conserva su «Aprobar», y aprobarla cierra el pedido.
+  it('lo pedido de nuevo que está en revisión se aprueba con su botón de siempre y cierra el pedido', async () => {
+    const s = await escenario();
+    await s.m.DB.prepare(
+      "INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado) VALUES ('doc-pla', ?, 'foto_placa', 'vehiculos/x/placa.jpg', 'pendiente')",
+    )
+      .bind(s.cond.vehiculo)
+      .run();
+    await s.pedir('foto_placa');
+    expect(await s.pausas()).toBe(1);
+    const ficha = (
+      (
+        await s.m.llamar(
+          'GET',
+          `/datos/admin/conductores/${s.cond.id}/kyc`,
+          undefined,
+          s.admin.token,
+        )
+      ).datos as { documentos: Doc[] }
+    ).documentos.find((d) => d.clave === 'foto_placa');
+    expect(ficha?.pedido?.porRevisar).toBe(true);
+    expect(ficha?.pedido?.aprobable).toBe(false);
+    const r = await s.m.llamar(
+      'PUT',
+      `/datos/admin/vehiculos/${s.cond.vehiculo}/documentos/doc-pla`,
+      { estado: 'aprobado', venceEn: null },
+      s.admin.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(await s.abiertos()).toBe(0);
+    expect(await s.pausas()).toBe(0);
+  });
+
+  it('la cédula aprobada con la foto del asistente «a repetir»: se da por buena sin error y la foto vuelve a valer', async () => {
+    const s = await escenario();
+    await s.m.DB.batch([
+      s.m.DB.prepare(
+        `INSERT INTO kyc (usuario_id, estado, doc_frente, selfie) VALUES (?, 'aprobado', 'kyc/a', 'kyc/b')
+         ON CONFLICT(usuario_id) DO UPDATE SET estado = 'aprobado'`,
+      ).bind(s.cond.id),
+      s.m.DB.prepare(
+        "INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, pais, estado, motivo) VALUES ('vf-1', ?, 'doc_frente', 'verificacion/x/doc_frente.jpg', 'VE', 'vigente', '')",
+      ).bind(s.cond.id),
+    ]);
+    await s.pedir('cedula');
+    const foto = () =>
+      s.m.DB.prepare("SELECT estado FROM verificacion_fotos WHERE id = 'vf-1'").first<{
+        estado: string;
+      }>();
+    expect((await foto())?.estado).toBe('repetir');
+    const r = await s.m.llamar('POST', s.ruta('/aprobar'), { clave: 'cedula' }, s.admin.token);
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect((await foto())?.estado).toBe('vigente');
+    expect(await s.abiertos()).toBe(0);
+    expect(await s.pausas()).toBe(0);
+    expect(await s.auditoria('kyc.pedido_aprobado')).toBeTruthy();
+  });
+});
+
+describe('C-PEDIDO-LO-RESUELVE-EL-EQUIPO: el Gerente, por el puente de su ciudad', () => {
+  async function conGerente() {
+    const m = await mundoGerentes();
+    const a = await m.agente('Gerente De Ejemplo');
+    const r = await m.admin('PUT', 'permisos-gerentes', {
+      tipo: 'gerente',
+      id: a.id,
+      permiso: PERMISO_KYC_REVISAR,
+      activo: true,
+    });
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    const suyo = await m.conductor('Conductor De Ejemplo Uno');
+    const pausas = async () =>
+      Number(
+        (
+          await m.DB.prepare(
+            'SELECT COUNT(*) AS n FROM conductor_bloqueos WHERE conductor_id = ? AND levantado_en IS NULL',
+          )
+            .bind(suyo.id)
+            .first<{ n: number }>()
+        )?.n,
+      );
+    const ruta = (fin = '') => `admin/conductores/${suyo.id}/kyc/pedido${fin}`;
+    return { m, a, suyo, pausas, ruta };
+  }
+
+  it('no toca la pausa inmediata del equipo por ningún camino: ni quitarla, ni aprobar, ni volver a pedir', async () => {
+    const g = await conGerente();
+    const p = await g.m.admin('POST', `conductores/${g.suyo.id}/kyc/pedido`, {
+      clave: 'seguro',
+      motivo: 'El papel parece alterado',
+      bloquear: true,
+    });
+    expect(p.estado, JSON.stringify(p.datos)).toBe(200);
+    expect(await g.pausas()).toBe(1);
+    const quitar = await g.m.como(g.a.cookie, 'POST', g.ruta('/quitar-pausa'), {
+      clave: 'seguro',
+      motivo: 'Lo necesito trabajando',
+    });
+    expect(quitar.estado).toBe(403);
+    const aprobar = await g.m.como(g.a.cookie, 'POST', g.ruta('/aprobar'), { clave: 'seguro' });
+    expect(aprobar.estado).toBe(403);
+    const repedir = await g.m.como(g.a.cookie, 'POST', g.ruta(), {
+      clave: 'seguro',
+      motivo: 'Mándalo otra vez',
+    });
+    expect(repedir.estado).toBe(403);
+    expect(await g.pausas()).toBe(1);
+  });
+
+  it('sí quita la pausa que llegó por plazo vencido, y queda a su nombre', async () => {
+    const g = await conGerente();
+    const p = await g.m.admin('POST', `conductores/${g.suyo.id}/kyc/pedido`, {
+      clave: 'seguro',
+      motivo: 'La foto salió borrosa',
+    });
+    expect(p.estado, JSON.stringify(p.datos)).toBe(200);
+    await g.m.DB.prepare(
+      "UPDATE pedidos_reemplazo SET vence_en = datetime('now', '-1 hour') WHERE conductor_id = ?",
+    )
+      .bind(g.suyo.id)
+      .run();
+    const { vencerPedidos } = await import('./pedidosReemplazo');
+    await vencerPedidos({ DB: g.m.DB, ...g.m.e.m.extra } as never, g.m.DB);
+    expect(await g.pausas()).toBe(1);
+    const quitar = await g.m.como(g.a.cookie, 'POST', g.ruta('/quitar-pausa'), {
+      clave: 'seguro',
+      motivo: 'Hace falta en la calle hoy',
+    });
+    expect(quitar.estado, JSON.stringify(quitar.datos)).toBe(200);
+    expect(await g.pausas()).toBe(0);
+    const b = await g.m.DB.prepare(
+      'SELECT levantado_por FROM conductor_bloqueos WHERE conductor_id = ?',
+    )
+      .bind(g.suyo.id)
+      .first<{ levantado_por: string }>();
+    expect(b?.levantado_por).toMatch(/^gerencia-/);
+  });
+
+  it('un conductor de otra ciudad no existe para él: 404 y su pausa sigue', async () => {
+    const g = await conGerente();
+    await g.m.DB.prepare(
+      "INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, activa) VALUES ('VE-CAR-VALENCIA', 'Valencia', 'VE', 'USD', 'America/Caracas', 10.16, -68.0, 1)",
+    ).run();
+    const ajeno = await g.m.conductor('Conductor De Ejemplo Tres', 0, 'VE-CAR-VALENCIA');
+    await g.m.admin('POST', `conductores/${ajeno.id}/kyc/pedido`, {
+      clave: 'seguro',
+      motivo: 'La foto salió borrosa',
+      bloquear: true,
+    });
+    const r = await g.m.como(
+      g.a.cookie,
+      'POST',
+      `admin/conductores/${ajeno.id}/kyc/pedido/quitar-pausa`,
+      {
+        clave: 'seguro',
+        motivo: 'No es de mi ciudad',
+      },
+    );
+    expect(r.estado).toBe(404);
+    const n = await g.m.DB.prepare(
+      'SELECT COUNT(*) AS n FROM conductor_bloqueos WHERE conductor_id = ? AND levantado_en IS NULL',
+    )
+      .bind(ajeno.id)
+      .first<{ n: number }>();
+    expect(Number(n?.n)).toBe(1);
   });
 });
