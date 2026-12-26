@@ -21,7 +21,7 @@ import {
   miFicha,
 } from './operacion';
 import { anotarRechazoConectar, origenDePeticion } from '../rastro';
-import { anotarIntentoRechazado, conMotivo, motivoDeServicio } from '../conexionIntentos';
+import { anotarIntentoRechazado, conMotivo, rechazoDeServicio } from '../conexionIntentos';
 import { queTeFalta } from '../queTeFalta';
 import { agrupador } from '../agrupador';
 import { MS_MEMORIA_CONDUCTOR, claveDeConductor, recordar } from '../memoriaCorta';
@@ -219,12 +219,14 @@ serviciosConectados.post('/conductor/servicios/:id/conexion', async (c) => {
       // C-SERVICIO-SIN-OFERTA: Comida sin restaurantes en la zona no se conecta (se dice la verdad).
       if (servicioId === 'comida' && !(await hayRestaurantesDelConductor(db, u.id)))
         throw new ErrorDatos(MENSAJE_SIN_RESTAURANTES, 'sin_restaurantes', 409);
-      if (!s.puedeActivar)
+      if (!s.puedeActivar) {
+        const r = rechazoDeServicio(s);
         throw conMotivo(
           new ErrorDatos('Este servicio todavía no está aprobado para ti.', 'servicioId', 409),
-          motivoDeServicio(s.motivo),
-          s.motivo,
+          r.motivo,
+          r.detalle,
         );
+      }
       // Primero las puertas del encendido general (si alguna falla, no se toca la preferencia).
       return await conectarRepartidor(c, u, db, d);
     })().catch(async (e: unknown) => {

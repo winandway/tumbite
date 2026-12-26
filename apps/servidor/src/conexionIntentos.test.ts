@@ -8,10 +8,18 @@ import {
   motivoDeServicio,
 } from './conexionIntentos';
 import { errorSinComida } from './despachoCatalogo';
-import { contadorDesconexiones, leerHistorialConexion } from './historialConexion';
+import {
+  contadorDesconexiones,
+  leerHistorialConexion,
+  logroConectarseEntre,
+  rechazosEntre,
+  TOPE_RECHAZOS,
+  ultimoRechazoAntesDe,
+} from './historialConexion';
 import { DESDE_OBLIGATORIO } from './instaladorViejo';
 import { contarFilas } from './presupuestoFilas';
 import { mundo } from './pruebas/ayuda';
+import { conductorDeMoto } from './pruebas/conductorMoto';
 import { ErrorDatos } from './validar';
 
 /**
@@ -266,6 +274,58 @@ describe('C-CONEXION-INTENTOS: cada «no» del servidor deja su motivo', () => {
     expect(f[0]?.detalle).toBeTruthy();
   });
 
+  it('en el catálogo de servicios, un papel vencido no es un papel que falta (un servicio y el encendido general)', async () => {
+    const MIAMI = { lat: 25.7617, lng: -80.1918 };
+    const m = mundo({}, { host: 'staging.tumbite.com' });
+    const c = await conductorDeMoto(m, MIAMI, 'US-FL-MIAMI', 'envios');
+    const admin = await m.cuenta('admin');
+    await m.DB.batch([
+      m.DB.prepare(
+        "INSERT INTO cumplimientos (conductor_id, vehiculo_id, requisito, estado, fuente, aprobado_por) VALUES (?, ?, 'seguro_vehiculo', 'aprobado', 'revision_manual', ?)",
+      ).bind(c.id, c.vehiculo, admin.id),
+      m.DB.prepare('UPDATE repartidores SET conectado = 0 WHERE usuario_id = ?').bind(c.id),
+      m.DB.prepare(
+        "INSERT INTO despacho_catalogo_zonas (zona_id, activo) VALUES ('US-FL-MIAMI', 1) ON CONFLICT(zona_id) DO UPDATE SET activo = 1",
+      ),
+    ]);
+    const enviosYGeneral = async () => {
+      const uno = await m.llamar(
+        'POST',
+        '/datos/conductor/servicios/envios/conexion',
+        { conectado: true, ...MIAMI },
+        c.token,
+        DRIVER,
+      );
+      const general = await conectar(m, c.token, MIAMI);
+      const f = await filas(m, c.id);
+      await m.DB.prepare('DELETE FROM conexion_intentos').run();
+      return { uno, general, f };
+    };
+    // Nunca subió la licencia: falta.
+    const falta = await enviosYGeneral();
+    expect([falta.uno.estado, falta.general.estado]).toEqual([409, 409]);
+    expect(falta.f).toMatchObject([
+      { motivo: 'documento_pendiente', detalle: 'requisitos_faltantes', veces: 2 },
+    ]);
+    // La tuvo aprobada y se le venció. A la app se le responde exactamente lo mismo.
+    await m.DB.prepare(
+      "INSERT INTO cumplimientos (conductor_id, vehiculo_id, requisito, estado, fuente, vence_en, aprobado_por) VALUES (?, '', 'licencia_moto', 'aprobado', 'revision_manual', '2020-01-01', ?)",
+    )
+      .bind(c.id, admin.id)
+      .run();
+    const vencida = await enviosYGeneral();
+    expect(vencida.f).toMatchObject([
+      { motivo: 'documento_vencido', detalle: 'vencido_licencia_moto', veces: 2 },
+    ]);
+    expect(vencida.uno.datos).toEqual(falta.uno.datos);
+    expect(vencida.general.datos).toEqual(falta.general.datos);
+    // Con la licencia rechazada (no vencida) vuelve a ser un papel que falta.
+    await m.DB.prepare(
+      "UPDATE cumplimientos SET estado = 'rechazado' WHERE requisito = 'licencia_moto'",
+    ).run();
+    expect((await enviosYGeneral()).f).toMatchObject([{ motivo: 'documento_pendiente' }]);
+  });
+
   it('cada puerta tiene su motivo; lo desconocido es «otro» con un código corto, nunca un texto', () => {
     const de = (campo?: string, codigo?: string) =>
       motivoDelRechazo(new ErrorDatos('Texto con el nombre de la persona', campo, 409, codigo));
@@ -430,6 +490,110 @@ describe('C-CONEXION-INTENTOS: la lectura', () => {
     const luego = new Date(Date.now() + 3600_000).toISOString();
     expect(await logroConectarseDesde(m.DB, c.id, luego)).toBeNull();
     await expect(logroConectarseDesde(m.DB, c.id, 'ayer')).rejects.toThrow(/fecha/);
+  });
+});
+
+describe('C-CONEXION-INTENTOS: las tres lecturas por conductor', () => {
+  /** Rechazos a las 10:00:00, 10:20:00 y 10:40:00; conexiones a las 10:30:00 y 11:00:00. */
+  async function conHistoria() {
+    const m = mundo();
+    const c = await m.cuenta('repartidor');
+    const otro = await m.cuenta('repartidor');
+    const fila = (id: string, evento: string, motivo: string, hora: string, veces = 1) =>
+      m.DB.prepare(
+        "INSERT INTO conexion_intentos (conductor_id, evento, motivo, detalle, veces, origen, en) VALUES (?, ?, ?, ?, ?, 'servidor', ?)",
+      ).bind(
+        id,
+        evento,
+        motivo,
+        motivo === 'ok' ? null : `d_${motivo}`,
+        veces,
+        `2026-12-20 ${hora}`,
+      );
+    await m.DB.batch([
+      // Desordenadas a propósito: manda la hora, no el orden en que se escribieron.
+      fila(c.id, 'rechazado', 'cara', '10:40:00'),
+      fila(c.id, 'rechazado', 'documento_vencido', '10:00:00', 3),
+      fila(c.id, 'conectado', 'ok', '11:00:00'),
+      fila(c.id, 'rechazado', 'version_vieja', '10:20:00'),
+      fila(c.id, 'conectado', 'ok', '10:30:00'),
+      fila(otro.id, 'rechazado', 'terminos_sin_aceptar', '10:10:00'),
+      fila(otro.id, 'conectado', 'ok', '10:05:00'),
+    ]);
+    return { m, id: c.id };
+  }
+  const h = (hora: string) => `2026-12-20 ${hora}`;
+
+  it('ultimoRechazoAntesDe: el más cercano hacia atrás, con su mismo segundo incluido; sin ninguno, null', async () => {
+    const { m, id } = await conHistoria();
+    const de = (hora: string) => ultimoRechazoAntesDe(m.DB, id, hora);
+    expect(await de(h('10:19:59'))).toEqual({
+      motivo: 'documento_vencido',
+      detalle: 'd_documento_vencido',
+      veces: 3,
+      en: h('10:00:00'),
+    });
+    expect((await de(h('10:20:00')))?.motivo).toBe('version_vieja');
+    // ISO con milésimas: se corta al segundo y sigue siendo UTC.
+    expect((await de('2026-12-20T10:20:00.900Z'))?.motivo).toBe('version_vieja');
+    expect((await de('2026-12-20T06:20:00-04:00'))?.motivo).toBe('version_vieja');
+    // Una conexión no es un rechazo.
+    expect((await de(h('10:35:00')))?.motivo).toBe('version_vieja');
+    expect(await de(h('09:59:59'))).toBeNull();
+    expect(await ultimoRechazoAntesDe(m.DB, 'sin-filas', h('23:00:00'))).toBeNull();
+  });
+
+  it('rechazosEntre: `desde` entra, `hasta` no; por hora y con tope', async () => {
+    const { m, id } = await conHistoria();
+    const en = async (a: string, b: string) =>
+      (await rechazosEntre(m.DB, id, h(a), h(b))).map((r) => r.motivo);
+    expect(await rechazosEntre(m.DB, id, h('10:00:00'), h('10:20:00'))).toEqual([
+      { motivo: 'documento_vencido', detalle: 'd_documento_vencido', veces: 3, en: h('10:00:00') },
+    ]);
+    expect(await en('10:00:00', '10:40:01')).toEqual([
+      'documento_vencido',
+      'version_vieja',
+      'cara',
+    ]);
+    expect(await en('10:00:01', '10:40:00')).toEqual(['version_vieja']);
+    expect(await en('10:40:00', '10:00:00')).toEqual([]);
+    expect(await rechazosEntre(m.DB, 'sin-filas', h('00:00:00'), h('23:00:00'))).toEqual([]);
+    await m.DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 250)
+       INSERT INTO conexion_intentos (conductor_id, evento, motivo, origen, en)
+       SELECT ?, 'rechazado', 'otro', 'servidor', '2026-12-20 12:00:00' FROM n`,
+    )
+      .bind(id)
+      .run();
+    const muchos = await rechazosEntre(m.DB, id, h('00:00:00'), h('23:00:00'));
+    expect(muchos).toHaveLength(TOPE_RECHAZOS);
+    expect(muchos[0]?.motivo).toBe('documento_vencido');
+  });
+
+  it('logroConectarseEntre: sí o no, con la hora de la primera; `desde` entra, `hasta` no', async () => {
+    const { m, id } = await conHistoria();
+    const en = (a: string, b: string) => logroConectarseEntre(m.DB, id, h(a), h(b));
+    const no = { logro: false, en: null };
+    expect(await en('10:00:00', '12:00:00')).toEqual({ logro: true, en: h('10:30:00') });
+    expect(await en('10:30:00', '10:30:01')).toEqual({ logro: true, en: h('10:30:00') });
+    expect(await en('10:30:01', '12:00:00')).toEqual({ logro: true, en: h('11:00:00') });
+    expect(await en('10:00:00', '10:30:00')).toEqual(no);
+    expect(await logroConectarseEntre(m.DB, 'sin-filas', h('00:00:00'), h('23:00:00'))).toEqual(no);
+  });
+
+  it('ninguna escribe, y una hora que no se entiende se dice en vez de contestar que no', async () => {
+    const { m, id } = await conHistoria();
+    const todo = () => m.DB.prepare('SELECT * FROM conexion_intentos ORDER BY id').all();
+    const antes = (await todo()).results;
+    const { db, cuenta } = contarFilas(m.DB, { conFirst: true });
+    await ultimoRechazoAntesDe(db, id, h('12:00:00'));
+    await rechazosEntre(db, id, h('00:00:00'), h('12:00:00'));
+    await logroConectarseEntre(db, id, h('00:00:00'), h('12:00:00'));
+    expect(cuenta.escritas).toBe(0);
+    expect((await todo()).results).toEqual(antes);
+    await expect(ultimoRechazoAntesDe(m.DB, id, 'ayer')).rejects.toThrow(/fecha/);
+    await expect(rechazosEntre(m.DB, id, h('10:00:00'), '')).rejects.toThrow(/fecha/);
+    await expect(logroConectarseEntre(m.DB, id, 'ayer', h('10:00:00'))).rejects.toThrow(/fecha/);
   });
 });
 
