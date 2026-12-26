@@ -6,6 +6,7 @@ import {
 } from '@tumbite/compartido';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Env } from '../env';
+import { quitarSoloPersonas } from './atencionPersonas';
 import { PREGUNTA, enviado, escenario } from '../pruebas/soporteCamila';
 import { type Persona, canalesParaElModelo, mensajePermitido } from './memoria';
 import { usarModeloCamila } from './modelo';
@@ -268,6 +269,15 @@ describe('C-CAMILA-ANDROID-SIN-PERMISO: a quien había dicho «no» se le contes
     expect(e.llamadas).toHaveLength(0);
     expect(await casos(e, u.id)).toEqual([{ motivo: 'solo_personas', estado: 'abierto' }]);
     expect(await aviso(e, u.token)).not.toHaveProperty('avisoDelNo');
+    // Nada de eso cuenta como «vio el aviso y siguió».
+    expect(await marcas(e, u.id)).toEqual([null, null]);
+    // El equipo le quita la marca: vuelve a ver el aviso, y lo que escribió entonces no sale nunca.
+    await quitarSoloPersonas(e.m.DB, { usuario_id: u.id }, 'equipo');
+    expect((await aviso(e, u.token)).avisoDelNo).toBe(true);
+    await desde(e, u.token, '¿Y con dos perros?', CON_AVISO);
+    expect(e.llamadas).toHaveLength(1);
+    expect(enviado(e.llamadas)).not.toContain(frase);
+    expect(enviado(e.llamadas)).not.toContain('perro grande');
   });
 
   it.each(NO)('%s: con el aviso a la vista contesta, y lo de antes no sale', async (_, decirNo) => {

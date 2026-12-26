@@ -151,6 +151,8 @@ const CHAT_ES = {
   // C-CAMILA-ANDROID-SIN-PERMISO: Driver para Android, donde no hay permiso; dice lo mismo que la línea.
   capturaPrivadaLinea:
     'La ve el equipo de Divoox y la procesa un proveedor externo para responderte. En Divoox se borra a los 90 días.',
+  // La misma, para quien pidió que no se usen sus datos con IA: nada suyo va al proveedor.
+  capturaPrivadaEquipo: 'La ve el equipo de Divoox. En Divoox se borra a los 90 días.',
   subirArchivos: 'Subir desde archivos',
   tomarFoto: 'Tomar foto',
   adjuntar: 'Adjuntar captura',
@@ -203,6 +205,7 @@ const CHAT_EN: typeof CHAT_ES = {
     'Only the Divoox team sees it and, if you gave your AI permission, our assistant too. It’s deleted after 90 days.',
   capturaPrivadaLinea:
     'The Divoox team sees it, and an outside provider processes it to answer you. Divoox deletes it after 90 days.',
+  capturaPrivadaEquipo: 'The Divoox team sees it. Divoox deletes it after 90 days.',
   subirArchivos: 'Upload from files',
   tomarFoto: 'Take photo',
   adjuntar: 'Attach screenshot',
