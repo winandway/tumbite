@@ -208,13 +208,19 @@ async function avisarAnulacion(
       i === 'en'
         ? {
             titulo: uno ? '1 food coupon was voided' : `${r.anulados} food coupons were voided`,
-            cuerpo: `${deEn}${r.anulados} of the ${r.cantidad} coupons will no longer be used. Orders with the other coupons still arrive as usual.`,
+            cuerpo:
+              r.cantidad <= 1
+                ? `${deEn}that coupon will no longer be used.`
+                : `${deEn}${r.anulados} of the ${r.cantidad} coupons will no longer be used. Orders with the other coupons still arrive as usual.`,
           }
         : {
             titulo: uno
               ? 'Se anuló 1 cupón de comida'
               : `Se anularon ${r.anulados} cupones de comida`,
-            cuerpo: `${de}${r.anulados} de los ${r.cantidad} cupones ya no se van a usar. Los pedidos con los demás cupones siguen llegando como siempre.`,
+            cuerpo:
+              r.cantidad <= 1
+                ? `${de}ese cupón ya no se va a usar.`
+                : `${de}${r.anulados} de los ${r.cantidad} cupones ya no ${uno ? 'se va' : 'se van'} a usar. Los pedidos con los demás cupones siguen llegando como siempre.`,
           },
     ).catch((e: unknown) =>
       console.error('cupón de comida: no salió el aviso de anulación al comercio', e),

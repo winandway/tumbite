@@ -446,6 +446,37 @@ describe('C-CUPON-COMIDA-GERENTE', () => {
     expect((await avisos()).length).toBe(antes);
   });
 
+  it('la nota interna del equipo nunca le llega al comercio, ni en un lote viejo sin su fila', async () => {
+    const { m, c } = await listo();
+    const r = await m.admin('POST', 'cupones-comida', {
+      restauranteId: c.id,
+      valor: 300,
+      cantidad: 3,
+      combo: 'Combo de ejemplo',
+      nota: 'NOTA PRIVADA del equipo',
+      vence: VENCE,
+    });
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    // Como un lote del equipo de antes de este candado: sus cupones existen, su fila de lote no.
+    await m.DB.prepare('DELETE FROM lotes_cupon_comida WHERE lote = ?').bind(r.datos.lote).run();
+    const uno = await m.admin('POST', 'cupones-comida/anular', { codigo: r.datos.codigos[0] });
+    expect(uno.datos.anulados).toBe(1);
+    const aviso = await m.DB.prepare(
+      'SELECT titulo_es, cuerpo_es, titulo_en, cuerpo_en FROM avisos_enviados WHERE usuario_id = ? ORDER BY rowid DESC LIMIT 1',
+    )
+      .bind(c.dueno)
+      .first<Record<string, string>>();
+    expect(aviso?.titulo_es).toBe('Se anuló 1 cupón de comida');
+    expect(aviso?.cuerpo_es).toBe(
+      '1 de los 3 cupones ya no se va a usar. Los pedidos con los demás cupones siguen llegando como siempre.',
+    );
+    expect(JSON.stringify(aviso)).not.toContain('NOTA PRIVADA');
+    // Un código que no existe no rompe nada.
+    const nada = await m.admin('POST', 'cupones-comida/anular', { codigo: 'CNOEXISTE9' });
+    expect(nada.estado).toBe(200);
+    expect(nada.datos.anulados).toBe(0);
+  });
+
   it('un lote del equipo que falla al crear sus cupones no deja el lote anotado', async () => {
     const { m, c } = await listo();
     const cuerpo = {

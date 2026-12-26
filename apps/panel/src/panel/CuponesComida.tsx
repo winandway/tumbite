@@ -239,6 +239,7 @@ export function CuponesComida({ idioma }: { idioma: Idioma }) {
         }
       })
       .catch((x: unknown) => {
+        conservarViejos.current = false;
         if (vivo) setError(x instanceof ErrorApi ? x.message : String(x));
       });
     return () => {
@@ -300,7 +301,17 @@ export function CuponesComida({ idioma }: { idioma: Idioma }) {
     try {
       await pedir('POST', '/datos/admin/cupones-comida/anular', { codigo });
       setOk(t.anulado);
+      // Las páginas viejas ya abiertas se quedan, con la cuenta de ese lote al día.
+      const suLote = datos?.cupones.find((x) => x.codigo === codigo)?.lote;
       conservarViejos.current = true;
+      setViejos((v) => ({
+        ...v,
+        lotes: v.lotes.map((l) =>
+          l.lote === suLote && l.libres > 0
+            ? { ...l, libres: l.libres - 1, anulados: l.anulados + 1 }
+            : l,
+        ),
+      }));
       setVuelta((n) => n + 1);
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));

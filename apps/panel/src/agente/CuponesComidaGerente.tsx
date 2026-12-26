@@ -326,7 +326,10 @@ export function CuponesComidaGerente({ idioma, cuenta }: { idioma: Idioma; cuent
         if (conservarViejos.current) conservarViejos.current = false;
         else setViejos({ lotes: [], siguiente: d.siguiente ?? null });
       })
-      .catch((x: unknown) => vivo && setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => {
+        conservarViejos.current = false;
+        if (vivo) setError(x instanceof ErrorApi ? x.message : String(x));
+      });
     return () => {
       vivo = false;
     };

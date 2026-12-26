@@ -439,9 +439,9 @@ export async function anularCuponesConRastro(
 ) {
   const cupon = p.codigo
     ? await db
-        .prepare('SELECT lote, restaurante_id, nota FROM cupones_comida WHERE codigo = ?')
+        .prepare('SELECT lote, restaurante_id FROM cupones_comida WHERE codigo = ?')
         .bind(p.codigo)
-        .first<{ lote: string; restaurante_id: string; nota: string | null }>()
+        .first<{ lote: string; restaurante_id: string }>()
     : null;
   const lote = cupon?.lote ?? p.lote ?? '';
   if (!lote) return null;
@@ -456,11 +456,9 @@ export async function anularCuponesConRastro(
   const suelto = anotado
     ? null
     : await db
-        .prepare(
-          'SELECT restaurante_id, MAX(nota) AS nota, COUNT(*) AS cantidad FROM cupones_comida WHERE lote = ?',
-        )
+        .prepare('SELECT restaurante_id, COUNT(*) AS cantidad FROM cupones_comida WHERE lote = ?')
         .bind(lote)
-        .first<{ restaurante_id: string | null; nota: string | null; cantidad: number }>();
+        .first<{ restaurante_id: string | null; cantidad: number }>();
   const restauranteId = anotado?.restaurante_id ?? suelto?.restaurante_id ?? null;
   if (!restauranteId) return null;
   const anulados = await anularCuponesComida(db, p.codigo ? { codigo: p.codigo } : { lote });
@@ -475,7 +473,8 @@ export async function anularCuponesConRastro(
   return {
     lote,
     restaurante_id: restauranteId,
-    combo: anotado?.combo ?? suelto?.nota ?? '',
+    // La nota de un cupón es interna del equipo: al comercio solo se le nombra el combo anotado.
+    combo: anotado?.combo ?? '',
     cantidad: Number(anotado?.cantidad ?? suelto?.cantidad ?? 0),
     anulados,
   };

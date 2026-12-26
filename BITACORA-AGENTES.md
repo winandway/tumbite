@@ -443,3 +443,5 @@
   2026-12-26 · desarrollador · C-CUPON-COMIDA-GERENTE: corregidos los once hallazgos del revisor, cada arreglo de dinero con su prueba vista en rojo · ok
   2026-12-26 · revisor de calidad · segunda pasada de fase-cupon-gerente-26dic · DEVUELTO (anular desde el equipo sin rastro ni aviso; consulta de lotes costosa; «hoy puedes generar» sin el tope de sin usar) · 05520d0bac8
   2026-12-26 · desarrollador · C-CUPON-COMIDA-GERENTE: corregidos los ocho hallazgos de la segunda pasada; anular pasa por una sola pieza para Gerente y equipo · ok
+  2026-12-26 · revisor de calidad · tercera pasada de fase-cupon-gerente-26dic · DEVUELTO (la nota interna del equipo le llegaba al comercio al anular un lote viejo) · 390dce417c8
+  2026-12-26 · desarrollador · C-CUPON-COMIDA-GERENTE: la nota interna ya no sale en el aviso, singular del aviso y cuentas del panel al anular un cupón · ok
