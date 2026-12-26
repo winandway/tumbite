@@ -33,8 +33,8 @@ Contesta: revisor-calidad
 
 Qué gana: quien recibe el enlace (el familiar, o la persona sin app para quien se pidió el viaje) ve el carro y la ruta dentro de la página, sin salir a Google Maps. Es una función nueva: no arregla nada roto.
 
-Qué puede romper: la página que abre una persona sin cuenta durante el viaje. En ea8f3a738b8 están corregidos la marca del carro, el reencuadre con cada ubicación y la carga de Google en una página con código. Queda un fallo: al pasar de la recogida al viaje, el mapa no vuelve a encuadrar y el destino y el carro pueden quedar fuera de la vista (`ViajeCompartido.tsx`, el punto `meta` conserva su identificador). Suma una carga de mapa por visita y depende del marco de C-MAPA-EN-MARCO.
+Qué puede romper: la página que abre una persona sin cuenta durante el viaje. En ea8f3a738b8 están corregidos la marca del carro, el reencuadre con cada ubicación y la carga de Google en una página con código. El fallo de encuadre al pasar de la recogida al viaje quedó corregido en 2bdde5eed57; no se ha visto en un navegador con el mapa de Google pintado, así que al publicar se comprueba en `/ride/` que pinta, que encuadra al cambiar de tramo y que el código no sale. Suma una carga de mapa por visita y depende del marco de C-MAPA-EN-MARCO.
 
 ¿Puede esperar a la 1.0?: Sí. Nada de clientes ni de dinero queda roto sin este cambio. Entra porque la cita trae la frase de Richard con «Ordenó: Richard»; la acepto como la trae Gerencia, por su regla de que una autorización suya citada por Gerencia vale. No la leí de su mano.
 
-Contestado el 25 dic 2026 como dueño de «web», sobre ea8f3a738b8. Revisión del cambio: devuelto por el fallo de encuadre; sin firma hasta corregirlo.
+Contestado el 25 dic 2026 como dueño de «web», sobre ea8f3a738b8. Revisión del cambio: VISTO BUENO en 2bdde5eed57.
