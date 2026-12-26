@@ -1,3 +1,4 @@
+2026-12-26 · revisor de calidad · revisé fase-mapa-google-iphone-26dic, segunda mirada: VISTO BUENO (según el reporte de su sesión) · ok · d68dc807836
 2026-12-26 · revisor de calidad · revisé fase-casos-soporte-25dic · APROBADO (según el reporte de su sesión) · ok · 417fd3b5d17
 2026-12-26 · revisor de calidad · revisé fase-mapa-pasajero-26dic, segunda mirada: VISTO BUENO (según el reporte de su sesión) · ok · 9c024de947f
 2026-12-25 · revisor de calidad · revisé C-COMERCIOS-DEL-GERENTE (pestaña Comercios del Gerente) · DEVUELTO por dos textos de pantalla; corregidos junto con el orden del corte, el testid repetido y la descripción del permiso de contacto · ok · 12 archivos
