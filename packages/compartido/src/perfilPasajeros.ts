@@ -1,6 +1,7 @@
 import type { CategoriaCarro, ConfigDinamica, RequisitosCategoria, TarifaViaje } from './viajes';
 import { CIUDAD_PRUEBAS_EL_VIGIA } from './comidaVenezuela';
 import { TARIFA_CARGA_VENEZUELA } from './carga';
+import { datosPais } from './pais/paises';
 
 /**
  * Divoox Moto por país (13 nov 2026, regla «cada país es su propio sistema»): una sola pieza dice,
@@ -477,6 +478,24 @@ export function tarifaDeMercado(pais: string, servicio: string): TarifaViaje | n
   // C-CARGA: Venezuela tiene tarifa de Carga de partida (ficha 2026-12-08, [INF]).
   if (servicio === 'carga' && pais.toUpperCase() === 'VE') return { ...TARIFA_CARGA_VENEZUELA };
   return null;
+}
+
+/** La moneda en que se cobran los viajes de una ciudad nueva de ese país, si no se escribe otra. */
+export function monedaDeViajes(pais: string): string {
+  return perfilPasajeros(pais).monedaViajes ?? datosPais(pais)?.moneda ?? 'USD';
+}
+
+/**
+ * C-ZONA-GUARDAR-SIN-PISAR: la tarifa de mercado que se le pone a una ciudad que cobra en esa moneda. Va en
+ * la moneda del país: en otra no hay (3 soles no son 3 dólares) y hay que escribirla. La usan el servidor
+ * al abrir y el panel al decidir si enseña las casillas: los dos deciden igual.
+ */
+export function tarifaDeMercadoEn(
+  pais: string,
+  servicio: string,
+  moneda: string,
+): TarifaViaje | null {
+  return moneda.toUpperCase() === monedaDeViajes(pais) ? tarifaDeMercado(pais, servicio) : null;
 }
 
 /** Caracas como ciudad de PRUEBAS de Moto (la ciudad real la decide Richard). */

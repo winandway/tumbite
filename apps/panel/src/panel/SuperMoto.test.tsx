@@ -20,6 +20,10 @@ function servidor(
     servicios?: unknown[];
     esPrueba?: boolean;
     zonas?: unknown[];
+    ciudad?: { moneda: string } | null;
+    tarifas?: unknown[];
+    /** La lectura de la tarifa falla mientras sea verdadero. */
+    fallaTarifa?: boolean;
   } = {},
 ) {
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -32,6 +36,10 @@ function servidor(
     });
     if (metodo === 'GET' && u.endsWith('/datos/admin/zonas') && op.zonas)
       return responder({ zonas: op.zonas });
+    if (metodo === 'GET' && u.includes('/datos/admin/viajes/tarifas?') && op.fallaTarifa)
+      return responder({ error: 'No disponible' }, 500);
+    if (metodo === 'GET' && u.includes('/datos/admin/viajes/tarifas?'))
+      return responder({ tarifas: op.tarifas ?? [], ciudad: op.ciudad ?? null });
     if (u.includes('/ciudades-destino'))
       return responder({
         actual: { zonaId: 'VE-MER-ELVIGIA', pais: 'VE' },
@@ -150,7 +158,7 @@ describe('C-MOTO-PANEL: la sección Moto del superadmin', () => {
       'VE-CCS-PRUEBAS',
     );
     // La tarifa de mercado de Venezuela, de solo lectura y en dólares.
-    expect(screen.getByText('$0.50')).toBeTruthy();
+    expect(await screen.findByText('$0.50')).toBeTruthy();
     expect(screen.getByText('$1.00')).toBeTruthy();
     await userEvent.type(screen.getByLabelText('Motivo (queda en el registro)'), 'Pruebas Moto');
     await userEvent.click(screen.getByRole('button', { name: 'Abrir Moto en esta ciudad' }));
@@ -181,7 +189,7 @@ describe('C-MOTO-PANEL: la sección Moto del superadmin', () => {
     expect(
       screen.getByText('Tarifas de comida que se van a cobrar (mercado de Venezuela)'),
     ).toBeTruthy();
-    expect(screen.getByText('$1.50')).toBeTruthy();
+    expect(await screen.findByText('$1.50')).toBeTruthy();
     // C-COMIDA-VE-QUIEN-PAGA: ni líneas en cero ni «0 %»; el modelo dicho en una frase.
     expect(screen.queryByText('Cargo de servicio')).toBeNull();
     expect(screen.queryByText(/Pedido pequeño/)).toBeNull();
@@ -239,7 +247,7 @@ describe('C-MOTO-PANEL: la sección Moto del superadmin', () => {
     await userEvent.selectOptions(screen.getByLabelText('Servicio'), 'carga');
     await userEvent.click(screen.getByRole('button', { name: 'Usar El Vigía' }));
     // La tarifa de partida de Venezuela: la pick-up es la base y los demás van por su factor.
-    expect(screen.getByText('Van × 1,25')).toBeTruthy();
+    expect(await screen.findByText('Van × 1,25')).toBeTruthy();
     expect(screen.getByText('Mudanza × 3,1')).toBeTruthy();
     expect(screen.getByText('Por ayudante $5.00')).toBeTruthy();
     await userEvent.type(screen.getByLabelText('Motivo (queda en el registro)'), 'Pruebas Carga');
@@ -368,6 +376,167 @@ describe('C-MOTO-PANEL: la sección Moto del superadmin', () => {
       await screen.findByText('Esa zona no existe todavía. Escribe sus datos para crearla.'),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Nombre de la ciudad')).toHaveValue('');
+  });
+
+  it('C-ZONA-GUARDAR-SIN-PISAR: con solo el código y el motivo manda solo eso: ni radio ni hora de fábrica', async () => {
+    const llamadas: Llamada[] = [];
+    servidor(llamadas);
+    render(<SuperMoto base="/panel/control-x" idioma="es" />);
+    await userEvent.selectOptions(screen.getByLabelText('Servicio'), 'carro');
+    await userEvent.type(screen.getByLabelText('Código de la ciudad'), 'US-EJ-EJEMPLO');
+    await userEvent.type(screen.getByLabelText('Motivo (queda en el registro)'), 'Abrir Carro');
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir Carro en esta ciudad' }));
+    await waitFor(() => expect(llamadas.find((l) => l.metodo === 'POST')).toBeTruthy());
+    expect(llamadas.find((l) => l.metodo === 'POST')?.cuerpo).toEqual({
+      servicio: 'carro',
+      zona: { id: 'US-EJ-EJEMPLO' },
+      motivo: 'Abrir Carro',
+    });
+  });
+
+  it('C-ZONA-GUARDAR-SIN-PISAR: «Usar El Vigía» trae los datos que la ciudad ya tiene, no los de fábrica', async () => {
+    const llamadas: Llamada[] = [];
+    servidor(llamadas, {
+      zonas: [
+        {
+          id: 'VE-MER-ELVIGIA',
+          nombre: 'El Vigía',
+          lat: 8.62,
+          lng: -71.65,
+          radioKm: 22,
+          zonaHoraria: 'America/Caracas',
+          moneda: 'USD',
+        },
+      ],
+    });
+    render(<SuperMoto base="/panel/control-x" idioma="es" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Usar El Vigía' }));
+    await waitFor(() => expect(screen.getByLabelText('Radio de cobertura (km)')).toHaveValue(22));
+  });
+
+  it('C-ZONA-GUARDAR-SIN-PISAR: una tarifa escrita viaja con la moneda en que se escribió', async () => {
+    const llamadas: Llamada[] = [];
+    servidor(llamadas);
+    render(<SuperMoto base="/panel/control-x" idioma="es" />);
+    await userEvent.type(screen.getByLabelText('Código de la ciudad'), 'CO-EJ-EJEMPLO');
+    for (const [casilla, valor] of [
+      ['Banderazo', '3000'],
+      ['Por kilómetro', '1100'],
+      ['Por minuto', '300'],
+      ['Precio mínimo', '7000'],
+      ['Motivo (queda en el registro)', 'Abrir Moto'],
+    ] as const)
+      await userEvent.type(screen.getByLabelText(casilla), valor);
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir Moto en esta ciudad' }));
+    await waitFor(() => expect(llamadas.find((l) => l.metodo === 'POST')).toBeTruthy());
+    expect(llamadas.find((l) => l.metodo === 'POST')?.cuerpo).toMatchObject({
+      zona: { id: 'CO-EJ-EJEMPLO', moneda: 'COP' },
+      tarifa: { base: 3000, porKm: 1100, porMinuto: 300, minimo: 7000 },
+    });
+  });
+
+  const ENVIOS = {
+    ciudad: { moneda: 'USD' },
+    tarifas: [
+      { id: 't-vieja', activa: false, moneda: 'USD', base: 1, porKm: 1, porMinuto: 1, minimo: 1 },
+      { id: 't1', activa: true, moneda: 'USD', base: 175, porKm: 46, porMinuto: 8, minimo: 325 },
+    ],
+  };
+  const abrirEnvios = async (llamadas: Llamada[]) => {
+    servidor(llamadas, ENVIOS);
+    render(<SuperMoto base="/panel/control-x" idioma="es" />);
+    await userEvent.selectOptions(screen.getByLabelText('Servicio'), 'envios');
+    await userEvent.type(screen.getByLabelText('Código de la ciudad'), 'VE-EJ-EJEMPLO');
+    await userEvent.type(screen.getByLabelText('Motivo (queda en el registro)'), 'Reabrir');
+  };
+
+  it('C-ZONA-GUARDAR-SIN-PISAR: con tarifa propia, reabrir la enseña, no la pide y no la manda', async () => {
+    const llamadas: Llamada[] = [];
+    await abrirEnvios(llamadas);
+    const actual = await screen.findByLabelText('Tarifa que ya tiene esta ciudad');
+    expect(actual).toHaveTextContent('$1.75');
+    expect(actual).toHaveTextContent('$3.25');
+    expect(screen.queryByLabelText('Banderazo')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir Envíos en esta ciudad' }));
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.metodo === 'POST')?.cuerpo).toEqual({
+        servicio: 'envios',
+        zona: { id: 'VE-EJ-EJEMPLO' },
+        motivo: 'Reabrir',
+      }),
+    );
+  });
+
+  it('C-ZONA-GUARDAR-SIN-PISAR: cambiarla es a propósito, dice que reemplaza la actual y se puede volver atrás', async () => {
+    const llamadas: Llamada[] = [];
+    await abrirEnvios(llamadas);
+    await userEvent.click(await screen.findByRole('button', { name: 'Escribir otra tarifa' }));
+    expect(screen.getByText(/Reemplaza la tarifa que ya tiene esta ciudad/)).toHaveTextContent(
+      '$1.75',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Dejar la que tiene' }));
+    expect(screen.queryByLabelText('Banderazo')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Escribir otra tarifa' }));
+    const boton = screen.getByRole('button', { name: 'Abrir Envíos en esta ciudad' });
+    expect(boton).toBeDisabled();
+    for (const casilla of ['Banderazo', 'Por kilómetro', 'Por minuto', 'Precio mínimo'])
+      await userEvent.type(screen.getByLabelText(casilla), '2');
+    await userEvent.click(boton);
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.metodo === 'POST')?.cuerpo).toMatchObject({
+        zona: { id: 'VE-EJ-EJEMPLO', moneda: 'USD' },
+        tarifa: { base: 200, porKm: 200, porMinuto: 200, minimo: 200 },
+      }),
+    );
+  });
+
+  it('C-ZONA-GUARDAR-SIN-PISAR: si cambia el código, no queda pedido reemplazar la tarifa de otra ciudad', async () => {
+    await abrirEnvios([]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Escribir otra tarifa' }));
+    await userEvent.type(screen.getByLabelText('Código de la ciudad'), 'X');
+    expect(await screen.findByLabelText('Tarifa que ya tiene esta ciudad')).toBeInTheDocument();
+  });
+
+  it('C-CARGA: con tarifa propia no se ofrece reemplazarla aquí (cuatro casillas borrarían sus camiones)', async () => {
+    servidor([], ENVIOS);
+    render(<SuperMoto base="/panel/control-x" idioma="es" />);
+    await userEvent.selectOptions(screen.getByLabelText('Servicio'), 'carga');
+    await userEvent.type(screen.getByLabelText('Código de la ciudad'), 'VE-EJ-EJEMPLO');
+    await screen.findByLabelText('Tarifa que ya tiene esta ciudad');
+    expect(screen.queryByRole('button', { name: 'Escribir otra tarifa' })).toBeNull();
+  });
+
+  it('C-ZONA-GUARDAR-SIN-PISAR: si no se puede leer la tarifa que tiene, no abre a ciegas y deja reintentar', async () => {
+    const op = { ...ENVIOS, fallaTarifa: true };
+    servidor([], op);
+    render(<SuperMoto base="/panel/control-x" idioma="es" />);
+    // Moto en Venezuela tiene tarifa de mercado: sin este freno, el botón quedaría encendido.
+    await userEvent.type(screen.getByLabelText('Motivo (queda en el registro)'), 'Reabrir');
+    await userEvent.type(screen.getByLabelText('Código de la ciudad'), 'VE-EJ-EJEMPLO');
+    expect(await screen.findByText(/No pudimos ver si la ciudad ya tiene tarifa/)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Abrir Moto en esta ciudad' })).toBeDisabled();
+    op.fallaTarifa = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Volver a intentar' }));
+    expect(await screen.findByLabelText('Tarifa que ya tiene esta ciudad')).toBeInTheDocument();
+  });
+
+  it('C-ZONA-GUARDAR-SIN-PISAR: Venezuela en bolívares pide la tarifa, igual que el servidor', async () => {
+    servidor([]);
+    render(<SuperMoto base="/panel/control-x" idioma="es" />);
+    await userEvent.type(screen.getByLabelText('Código de la ciudad'), 'VE-EJ-EJEMPLO');
+    expect(screen.queryByLabelText('Banderazo')).toBeNull();
+    await userEvent.type(screen.getByLabelText('Moneda de los viajes (opcional)'), 'VES');
+    expect(screen.getByLabelText('Banderazo')).toBeInTheDocument();
+  });
+
+  it('C-ZONA-GUARDAR-SIN-PISAR: Moto en Perú trae su tarifa de mercado en soles, la misma del servidor', async () => {
+    servidor([]);
+    render(<SuperMoto base="/panel/control-x" idioma="es" />);
+    await userEvent.type(screen.getByLabelText('Código de la ciudad'), 'PE-EJ-EJEMPLO');
+    expect(
+      screen.getByLabelText('Tarifa que se va a cobrar (tarifa de mercado del país)'),
+    ).toHaveTextContent('S/');
+    expect(screen.queryByLabelText('Banderazo')).toBeNull();
   });
 
   it('lo escrito al abrir una ciudad se recupera al volver a la pantalla', async () => {

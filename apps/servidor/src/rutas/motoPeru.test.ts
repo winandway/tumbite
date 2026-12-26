@@ -380,7 +380,7 @@ describe('C-ZONA-POR-PAIS: el formulario «Zonas» ya no deja una ciudad de Per�
       e.admin.token,
     );
     expect((await leer())?.moneda).toBe('USD');
-    // Y Estados Unidos sigue naciendo en dólares con su hora de siempre.
+    // Y Estados Unidos sigue naciendo en dólares, con la hora de su estado (C-ZONA-HORA-ESTADO).
     await e.m.llamar(
       'PUT',
       '/datos/admin/zonas',
@@ -390,7 +390,7 @@ describe('C-ZONA-POR-PAIS: el formulario «Zonas» ya no deja una ciudad de Per�
     const us = await e.m.DB.prepare(
       "SELECT moneda, zona_horaria AS hora FROM zonas WHERE id = 'US-MI-NOVI2'",
     ).first();
-    expect(us).toEqual({ moneda: 'USD', hora: 'America/New_York' });
+    expect(us).toEqual({ moneda: 'USD', hora: 'America/Detroit' });
   });
 });
 
