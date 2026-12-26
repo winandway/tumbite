@@ -36,4 +36,7 @@ Se revierte junto con el cambio de Camila. No hay datos que deshacer.
 
 ## Respuesta del dueño
 
-PENDIENTE_DUENO
+Contesta: revisor-calidad
+Qué gana: la política y la línea dejan de nombrar un país que puede cambiar, ya no prometen lo que hará un tercero, explican Android y iPhone por separado y dejan el botón de pedir una persona solo en el chat de la web.
+Qué puede romper: es texto legal público que ahora dice menos sobre dónde se guardan los datos; describe Driver para Android antes de que esté en Google Play; la web conserva un campo y un comentario que ya no sirven; y a quien pidió que no usen sus datos con IA deja de mostrarle la línea y el botón.
+¿Puede esperar a la 1.0?: No. Es orden de Richard.
