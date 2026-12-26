@@ -1846,6 +1846,14 @@ export const MENSAJES_EN = new Map<string, string>([
     'The automatic check didn’t approve that verification, or it was already corrected.',
   ],
   ['Esa zona no existe.', 'That zone doesn’t exist.'],
+  [
+    'Esa forma de pago no existe en el país de esta ciudad.',
+    'That payment method doesn’t exist in this city’s country.',
+  ],
+  [
+    'La ciudad tiene que quedar con al menos una forma de pago encendida.',
+    'The city has to keep at least one payment method turned on.',
+  ],
   // C-WHATSAPP-FALTA
   [
     'Esa es la zona de revisión de las tiendas: ahí no se manda nada.',

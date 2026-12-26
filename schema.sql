@@ -1552,6 +1552,17 @@ CREATE TABLE IF NOT EXISTS servicios_zona (
 );
 CREATE INDEX IF NOT EXISTS servicios_zona_zona ON servicios_zona(zona_id, estado);
 
+-- C-METODOS-PAGO-POR-ZONA: una ciudad puede apagar una forma de pago de su país para los viajes (por
+-- ejemplo, la tarjeta). Solo se guardan los cambios; sin filas, la ciudad cobra como su país.
+CREATE TABLE IF NOT EXISTS metodos_pago_zona (
+  zona_id TEXT NOT NULL REFERENCES zonas(id),
+  metodo TEXT NOT NULL,
+  activo INTEGER NOT NULL DEFAULT 1,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_por TEXT REFERENCES usuarios(id),
+  PRIMARY KEY (zona_id, metodo)
+);
+
 CREATE TABLE IF NOT EXISTS requisitos_def (
   requisito TEXT PRIMARY KEY,
   nivel TEXT NOT NULL CHECK (nivel IN ('conductor', 'vehiculo')),

@@ -120,6 +120,7 @@ import {
   horaDelEvento,
 } from '../finanzas/conductor';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
+import { metodosPagoDeZona } from '../metodosPagoZona';
 import { tasaDeOperacion, tasaParaFijar } from './tasasReferencia';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { esquemaParaOtro, llevaEfectivo, primerNombre, revisarParaOtro } from '../viajeTercero';
@@ -1036,7 +1037,8 @@ export async function cotizarParaCliente(
     quienPaga,
     venceEn,
     dePrueba: fila.de_prueba === 1,
-    metodosPago: [...perfilPasajeros(zona.pais).metodosPago],
+    // C-METODOS-PAGO-POR-ZONA: las del país menos las que la ciudad tiene apagadas.
+    metodosPago: await metodosPagoDeZona(db, zona),
     // C-PRECIO-ZONA: el precio fijo de la zona (con el lugar de la ruta) y la ida y vuelta.
     precioZona: desglose.precioZona != null,
     ...(desglose.precioZona != null && rutaZona ? { lugarZona: rutaZona.hasta_nombre } : {}),
@@ -1129,7 +1131,7 @@ export async function cotizarParaCliente(
   // apagada y la app dice por qué (C-PAGO-CLARO), nunca una ventana de error.
   const disponibles = Object.fromEntries(
     await Promise.all(
-      perfil.metodosPago.map(async (m) => [
+      (await metodosPagoDeZona(db, zona)).map(async (m) => [
         m,
         m === 'pago_movil'
           ? await hayConductorQueRecibe(db, {
@@ -1368,7 +1370,9 @@ viajesPasajero.post('/viajes', async (c) => {
       'metodoPago',
       422,
     );
-  if (d.metodoPago !== 'saldo' && !perfilViaje.metodosPago.includes(d.metodoPago))
+  // C-METODOS-PAGO-POR-ZONA: tampoco se acepta una forma de pago que la ciudad tiene apagada.
+  const metodosAqui = await metodosPagoDeZona(db, { id: cot.zona_id, pais: paisViaje?.pais });
+  if (d.metodoPago !== 'saldo' && !metodosAqui.includes(d.metodoPago))
     throw new ErrorDatos('Ese método de pago no está disponible en tu ciudad.', 'metodoPago', 422);
   if (conSaldo && cot.moneda !== MONEDA_SALDO_DIVOOX)
     throw new ErrorDatos('El Saldo Divoox se usa en viajes en dólares.', 'metodoPago', 422);

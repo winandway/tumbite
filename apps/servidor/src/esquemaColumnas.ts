@@ -1050,6 +1050,13 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "actualizado_en",
     "actualizado_por"
   ],
+  "metodos_pago_zona": [
+    "zona_id",
+    "metodo",
+    "activo",
+    "actualizado_en",
+    "actualizado_por"
+  ],
   "requisitos_def": [
     "requisito",
     "nivel",
