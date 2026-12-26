@@ -111,7 +111,7 @@ const T = {
     } as Record<string, string>,
     tarifaTitulo: 'Tarifa que se va a cobrar (tarifa de mercado del país)',
     tarifaAyuda:
-      'Es la tarifa de mercado del país de la ciudad, en dólares. Se puede cambiar después en «Viajes · Emergencias y tarifas».',
+      'Es la tarifa de mercado del país de la ciudad, en dólares. Si la ciudad ya tiene su tarifa de este servicio, se conserva la suya. Se puede cambiar después en «Viajes · Emergencias y tarifas».',
     base: 'Banderazo',
     porKm: 'Por kilómetro',
     porMinuto: 'Por minuto',
@@ -396,7 +396,7 @@ const T = {
     } as Record<string, string>,
     tarifaTitulo: 'Pricing that will be charged (the country’s market pricing)',
     tarifaAyuda:
-      'This is the market pricing of the city’s country, in dollars. You can change it later in “Rides · Emergencies and fares”.',
+      'This is the market pricing of the city’s country, in dollars. If the city already has its own pricing for this service, it keeps it. You can change it later in “Rides · Emergencies and fares”.',
     base: 'Base fare',
     porKm: 'Per kilometer',
     porMinuto: 'Per minute',
@@ -852,6 +852,7 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
         {t.codigo}
         <input
           value={v.id}
+          disabled={trayendo}
           onChange={(e) => b.cambiar('id', e.target.value.toUpperCase())}
           placeholder={t.codigoEjemplo}
           autoComplete="off"

@@ -469,3 +469,5 @@
   2026-12-26 · desarrollador · C-ZONA-IDIOMA: casilla de idioma en la tarjeta de Zonas, con prueba en rojo (servidor y panel) · ok
   2026-12-26 · investigador · ficha de Carro en Estados Unidos (tarifa del área de Detroit y requisitos públicos de Michigan) · docs/investigaciones-rea/2026-12-26-carro-estados-unidos.md
   2026-12-26 · desarrollador · C-CARRO-EEUU: compuerta de país para Carro en Estados Unidos (nace cerrada), tarifa de mercado y formulario con la zona existente; prueba en rojo · ok
+  2026-12-26 · revisor de calidad · C-ZONA-IDIOMA y C-CARRO-EEUU: APROBADO (sin verify completo ni e2e) · ok · 8f207b3ff42
+  2026-12-26 · desarrollador · C-CARRO-EEUU: nota del revisor cerrada, una ciudad automática de Estados Unidos no hereda pasajeros (prueba en rojo); tarifa propia y casilla bloqueada al traer la zona · ok

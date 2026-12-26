@@ -1,3 +1,4 @@
+import { PAISES_PASAJEROS_POR_ESTADO } from './pasajerosPais';
 import { sinAcentos, zonaDeFabrica } from '@tumbite/compartido';
 import { nuevoId } from './cripto';
 import { cobertura } from './territorio';
@@ -59,9 +60,14 @@ async function zonaConPreciosCerca(
 }
 
 /** Copia los precios y los servicios de una zona a otra. Si no hay fuente, no copia nada. */
-async function copiarPrecios(db: D1Database, nueva: string, fuente: string) {
+async function copiarPrecios(db: D1Database, nueva: string, fuente: string, pais: string) {
+  // C-CARRO-EEUU: donde los pasajeros se regulan por estado, la ciudad nueva no hereda ni la tarifa ni
+  // el encendido de un servicio que lleva personas. Lo demás (comida, envíos) se copia como siempre.
+  const sinPasajeros = PAISES_PASAJEROS_POR_ESTADO.has(pais.toUpperCase())
+    ? ' AND servicio_id NOT IN (SELECT id FROM servicios WHERE transporta_personas = 1)'
+    : '';
   const tarifas = await db
-    .prepare('SELECT * FROM tarifas_viaje WHERE zona_id = ?')
+    .prepare('SELECT * FROM tarifas_viaje WHERE zona_id = ?' + sinPasajeros)
     .bind(fuente)
     .all<Record<string, unknown>>();
   for (const fila of tarifas.results ?? []) {
@@ -80,7 +86,10 @@ async function copiarPrecios(db: D1Database, nueva: string, fuente: string) {
       .run();
   }
   const servicios = await db
-    .prepare("SELECT servicio_id FROM servicios_zona WHERE zona_id = ? AND estado = 'disponible'")
+    .prepare(
+      "SELECT servicio_id FROM servicios_zona WHERE zona_id = ? AND estado = 'disponible'" +
+        sinPasajeros,
+    )
     .bind(fuente)
     .all<{ servicio_id: string }>();
   // C-ZONA-DENTRO-DE-OTRA: el disparador `zonas_catalogo_alta` ya dejó cada servicio «proximamente» al
@@ -199,7 +208,7 @@ export async function abrirZonasDeConductores(
       )
       .run();
     const fuente = await zonaConPreciosCerca(config, pais, id, lat, lng);
-    if (fuente) await copiarPrecios(config, id, fuente);
+    if (fuente) await copiarPrecios(config, id, fuente, pais);
     // El estado recibe la zona nueva antes de que sus conductores la nombren.
     if (config !== db) await (await import('./replicaGlobal')).replicarGlobales(config, db);
     await asignarConductores(db, pais, ciudad, id);

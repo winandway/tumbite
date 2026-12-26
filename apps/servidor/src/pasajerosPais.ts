@@ -38,6 +38,13 @@ export const PAISES_PASAJEROS_ABRIBLES: ReadonlyMap<string, ReadonlySet<string>>
 ]);
 
 /**
+ * C-CARRO-EEUU: países donde llevar pasajeros se regula por estado o provincia. Allí una ciudad que
+ * se abre sola NUNCA hereda un servicio de pasajeros de la ciudad vecina: abrir Carro en una ciudad es
+ * siempre un paso de una persona del equipo, ciudad por ciudad.
+ */
+export const PAISES_PASAJEROS_POR_ESTADO: ReadonlySet<string> = new Set(['US']);
+
+/**
  * La solicitud de registro de la marca Divoox presentada en Estados Unidos (regla de Richard: no
  * se arranca en un país sin la marca en proceso; desde el 14 nov 2026 la de EE. UU. vale para abrir
  * el piloto de otro país). Es un dato fijo del registro: nadie tiene que escribirlo al abrir.

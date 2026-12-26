@@ -1,4 +1,4 @@
-# C-ZONA-IDIOMA — El idioma de la ciudad se cambia desde su tarjeta
+## C-ZONA-IDIOMA · el idioma de la ciudad se cambia desde su tarjeta (26 dic 2026, Gerencia) — todos los países · servidor y panel
 
 - **Fecha:** 26 dic 2026 · **País:** todos · **Pidió:** Gerencia, al abrir la zona real de Novi.
 - **Qué pasaba:** la zona real de Novi quedó con idioma español y no había dónde cambiarlo. El servidor

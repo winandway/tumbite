@@ -1,4 +1,4 @@
-# C-CARRO-EEUU — Carro en Estados Unidos por la compuerta de país, con su tarifa
+## C-CARRO-EEUU · Carro en Estados Unidos por la compuerta de país, con su tarifa (26 dic 2026, Richard por Gerencia) — Estados Unidos · servidor y panel
 
 - **Fecha:** 26 dic 2026 · **País:** Estados Unidos · **Pidió:** Richard, por Gerencia, para Novi.
 - **Qué pasaba:** no había camino para abrir Carro en una ciudad de Estados Unidos. «Producción por
@@ -22,7 +22,10 @@
   confirmación, abre con la tarifa de Estados Unidos, no abre lo demás, cerrar suspende) y
   `apps/panel/src/panel/SuperMoto.test.tsx` («C-CARRO-EEUU»). Comprobado en rojo: sin Estados Unidos
   en la compuerta fallan las pruebas de abrir y cerrar; sin la tarifa, la ciudad responde «escribe la
-  tarifa».
+  tarifa». 4. Una ciudad que se abre sola en Estados Unidos NO hereda Carro de la ciudad vecina, ni su tarifa ni
+  su encendido (`PAISES_PASAJEROS_POR_ESTADO`, `apps/servidor/src/zonasAutomaticas.ts`): allá los
+  pasajeros se regulan por estado y cada ciudad la abre una persona. Venezuela sigue heredando como
+  antes. Prueba en rojo en `apps/servidor/src/zonasAutomaticas.test.ts`.
 - **Qué NO tocar:** la compuerta no se abre desde código ni desde una semilla. No quitar la
   confirmación. No sumar Moto, Envíos ni Carga para Estados Unidos sin su estudio.
 - **No cubierto (queda dicho a Richard):**
@@ -32,6 +35,8 @@
     código: es la confirmación que da la persona al abrir.
   - El perfil de Estados Unidos ofrece efectivo y tarjeta para todos los servicios; no hay todavía una
     regla que quite el efectivo solo en Carro.
+  - La compuerta es por país, no por estado: abrirla vale para todo Estados Unidos. Lo que frena otra
+    ciudad es que cada una se abre a mano.
   - Sin recargo de aeropuerto ni precio dinámico. La tarifa queda muy por debajo de la referencia en
     viajes al aeropuerto.
   - El minuto de espera y los cargos de cancelación son propuesta nuestra, no dato observado.

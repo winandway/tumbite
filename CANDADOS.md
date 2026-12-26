@@ -240,7 +240,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CARRERA-MINIMA](docs/candados/C-CARRERA-MINIMA.md) · C-CARRERA-MINIMA · Un precio fijo de la zona nunca baja del mínimo de la tarifa de su ciudad (12 dic 2026, Richard por Gerencia) — todos los países · servidor
 - [C-CARRITO-INVITADO](docs/candados/C-CARRITO-INVITADO.md) · C-CARRITO-INVITADO (4 nov 2026, Richard grabando el video para Apple). Todos los países.
 - [C-CARRITO-NO-SE-BORRA-SOLO](docs/candados/C-CARRITO-NO-SE-BORRA-SOLO.md) · C-CARRITO-NO-SE-BORRA-SOLO (31 oct 2026) — todos los países
-- [C-CARRO-EEUU](docs/candados/C-CARRO-EEUU.md) · C-CARRO-EEUU.md
+- [C-CARRO-EEUU](docs/candados/C-CARRO-EEUU.md) · C-CARRO-EEUU · Carro en Estados Unidos por la compuerta de país, con su tarifa (26 dic 2026, Richard por Gerencia) — Estados Unidos · servidor y panel
 - [C-CARRO-GUION-ZONA](docs/candados/C-CARRO-GUION-ZONA.md) · C-CARRO-GUION-ZONA · El guion de Carro pone al taxista en la zona y el punto del viaje (14 nov 2026) — EE. UU. y Venezuela
 - [C-CARRO-GUION](docs/candados/C-CARRO-GUION.md) · C-CARRO-GUION · Carro de punta a punta contra el sitio de pruebas y en el simulador (14 nov 2026) — Venezuela y EE. UU.
 - [C-CARRO-PAPELES-PAIS](docs/candados/C-CARRO-PAPELES-PAIS.md) · C-CARRO-PAPELES-PAIS · Pulido del 14 nov (noche): el papel de licencia de Carro y su mensaje — Venezuela y EE. UU.
@@ -1637,7 +1637,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-WHATSAPP-PLANTILLAS-SYNC](docs/candados/C-WHATSAPP-PLANTILLAS-SYNC.md) · C-WHATSAPP-PLANTILLAS-SYNC — el estado de las plantillas de WhatsApp se lee de Meta, no solo de su aviso (29 nov 2026, orden de Richard por Gerencia) — todos los países
 - [C-ZONA-CONDUCTOR-NUEVO](docs/candados/C-ZONA-CONDUCTOR-NUEVO.md) · C-ZONA-CONDUCTOR-NUEVO · El conductor nuevo de El Vigía quedaba en Miami (robot, 18 nov 2026) — todos los países
 - [C-ZONA-DENTRO-DE-OTRA](docs/candados/C-ZONA-DENTRO-DE-OTRA.md) · C-ZONA-DENTRO-DE-OTRA · Quien espera su ciudad no abre una zona dentro de otra (11 dic 2026) — todos los países · servidor
-- [C-ZONA-IDIOMA](docs/candados/C-ZONA-IDIOMA.md) · C-ZONA-IDIOMA.md
+- [C-ZONA-IDIOMA](docs/candados/C-ZONA-IDIOMA.md) · C-ZONA-IDIOMA · el idioma de la ciudad se cambia desde su tarjeta (26 dic 2026, Gerencia) — todos los países · servidor y panel
 - [C-ZONA-MARACAY](docs/candados/C-ZONA-MARACAY.md) · C-ZONA-MARACAY · Maracay se abre como Valencia (8 dic 2026, Richard por Gerencia) — Venezuela
 - [C-ZONA-MUNICIPIO](docs/candados/C-ZONA-MUNICIPIO.md) · C-ZONA-MUNICIPIO · El municipio de cada zona: se elige o se escribe, se ve y filtra la lista (24 nov 2026) — todos los países · servidor y panel salen al publicar; las apps NO cambian
 - [C-ZONA-POR-PAIS](docs/candados/C-ZONA-POR-PAIS.md) · C-ZONA-POR-PAIS — una ciudad nueva nace con la moneda y la hora de su país (19 nov 2026) — todos los países
