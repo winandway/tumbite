@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DISPARADORES_BLOQUE_FLEX, saludExclusividad } from './operaciones';
 import { mundo } from './pruebas/ayuda';
@@ -12,14 +14,19 @@ import { SIN_EXPLICACION, causasDeSalud } from './saludCausas';
  * `viajes: error` y nada decía por qué: hubo que leer la base a mano para dar con un viaje de prueba, y
  * mientras tanto no se publicaba. Cada pieza en rojo dice cuál de sus cuentas falló, cuántas son y hasta
  * tres ejemplos; en verde no se hace ninguna consulta de más, y nunca sale un dato de una persona.
+ *
+ * C-SALUD-CAUSA-CON-SECRETO (26 dic 2026): la salud es pública y estos detalles son datos internos. Solo
+ * se buscan y se dicen con el secreto del reloj; sin él, la respuesta es la de siempre.
  */
 const ZONA = 'US-FL-MIAMI';
+const SECRETO = 'secreto-del-reloj-de-prueba-123456';
+const CON_SECRETO = { 'x-reloj-secreto': SECRETO };
 const HORA = /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/;
 
 async function escenario() {
   const consultas: string[] = [];
   const m = mundo(
-    {},
+    { RELOJ_SECRETO: SECRETO },
     {
       host: 'staging.tumbite.com',
       envolver: (db) =>
@@ -38,9 +45,9 @@ async function escenario() {
   );
   const cliente = await m.cuenta('cliente', 'Zoraida Pasajera');
   const conductor = await m.cuenta('repartidor', 'Wilmer Conductor');
-  const salud = async () => {
+  const salud = async (cabeceras: Record<string, string> = CON_SECRETO) => {
     consultas.length = 0;
-    const r = await m.llamar('GET', '/datos/salud');
+    const r = await m.llamar('GET', '/datos/salud', undefined, undefined, cabeceras);
     return { ...r, piezas: r.datos.piezas, detalles: r.datos.detalles };
   };
   const correr = (sql: string, ...v: unknown[]) =>
@@ -161,6 +168,33 @@ describe('C-SEMAFORO-DICE-LA-CAUSA: las demás piezas de dinero y operación', (
       atrasados: { cuantas: 1, ejemplos: [{ pedido: 'vol-p-2', estado: 'pendiente' }] },
     });
     expect(JSON.stringify(s.detalles.cobros)).not.toMatch(/777|pi_secreto|Zoraida/);
+  });
+
+  // `saludCobros` cuenta todas; la lista del equipo se corta en 200 y el detalle decía 200.
+  it('cobros: cuenta las mismas que la pieza, también con más de 200', async () => {
+    await sembrarVolumen(e.m.DB);
+    await e.correr(
+      `INSERT INTO liquidaciones (pedido_id, estado, monto)
+       SELECT id, 'revision', 777 FROM pedidos WHERE id LIKE 'vol-p-%' LIMIT 203`,
+    );
+    const s = await e.salud();
+    expect(s.detalles.cobros.enRevision.cuantas).toBe(203);
+    expect(s.detalles.cobros.enRevision.ejemplos).toHaveLength(3);
+  });
+
+  // liquidaciones.ts es de la billetera congelada: su condición se copia, y esto avisa si cambia allá.
+  it('cobros: la condición copiada es la misma que la de `saludCobros`', () => {
+    const plano = (archivo: string) =>
+      readFileSync(join(__dirname, archivo), 'utf8').replace(/\s+/g, ' ');
+    const pieza = plano('liquidaciones.ts').split('export async function saludCobros')[1] ?? '';
+    const causa = plano('saludCausas.ts');
+    for (const condicion of [
+      "FROM liquidaciones WHERE estado = 'revision'",
+      "FROM liquidaciones WHERE estado IN ('pendiente', 'capturando', 'reintentar') AND creado_en < datetime('now', '-2 hours')",
+    ]) {
+      expect(pieza.slice(0, 700)).toContain(condicion);
+      expect(causa).toContain(condicion);
+    }
   });
 
   it('dinero: los días que no cuadran', async () => {
@@ -311,13 +345,82 @@ describe('C-SEMAFORO-DICE-LA-CAUSA: las demás piezas de dinero y operación', (
 
   it('relojHorarias: el nombre de la tarea que no corre', async () => {
     const tarea = TAREAS_RELOJ.find((t) => t.cada === 'hora')!.nombre;
-    const m = mundo();
+    const m = mundo({ RELOJ_SECRETO: SECRETO });
     await m.DB.prepare('INSERT OR REPLACE INTO config (clave, valor) VALUES (?, ?)')
       .bind(claveMarcaPeriodicas('reloj'), JSON.stringify({ [tarea]: '2026-01-01T00' }))
       .run();
-    const { piezas, detalles } = (await m.llamar('GET', '/datos/salud')).datos;
+    const { piezas, detalles } = (
+      await m.llamar('GET', '/datos/salud', undefined, undefined, CON_SECRETO)
+    ).datos;
     expect(piezas.relojHorarias).toBe('error');
     expect(detalles.relojHorarias).toEqual({ tareasSinCorrer: [tarea] });
+  });
+});
+
+describe('C-SALUD-CAUSA-CON-SECRETO: el detalle interno no se le dice al público', () => {
+  const enRojo = async () => {
+    await e.operacion('op-privada');
+    await e.apartar('op-privada');
+    await e.correr(
+      "INSERT INTO disputas (id, stripe_pago, monto, motivo, estado, vence_en) VALUES ('dp_1', 'pi_1', 777, 'fraudulent', 'needs_response', '2026-01-02 00:00:00')",
+    );
+    await e.correr(
+      "INSERT OR REPLACE INTO config (clave, valor) VALUES ('retiros_conciliacion', ?)",
+      JSON.stringify({ cuadra: false, cuando: '2026-12-26T10:00:00.000Z' }),
+    );
+  };
+  const equivocado = `${SECRETO.slice(0, -1)}X`;
+
+  it.each([
+    ['sin la cabecera', {}],
+    ['con otro secreto del mismo largo', { 'x-reloj-secreto': equivocado }],
+    ['con un secreto de otro largo', { 'x-reloj-secreto': 'corto' }],
+    ['con la cabecera vacía', { 'x-reloj-secreto': '' }],
+  ])('%s: las mismas piezas en rojo, sin detalle nuevo y sin buscarlo', async (_, cabeceras) => {
+    await enRojo();
+    const s = await e.salud(cabeceras as Record<string, string>);
+    expect(s.estado).toBe(503);
+    expect(s.piezas).toMatchObject({ viajes: 'error', disputas: 'error', retiros: 'error' });
+    // Los únicos detalles públicos son los que ya existían.
+    const deSiempre = [
+      'esquema',
+      'saldo_clientes',
+      'verificacion_ia',
+      'avisosGenerales',
+      'avisosCelular',
+    ];
+    expect(Object.keys(s.detalles).filter((k) => !deSiempre.includes(k))).toEqual([]);
+    expect(JSON.stringify(s.datos)).not.toContain('op-privada');
+    expect(e.consultas.length).toBeGreaterThan(0);
+    expect(e.consultas.filter((q) => q.includes('causa de la salud'))).toEqual([]);
+  });
+
+  it('con el secreto: el detalle, las mismas piezas que ve el público, y sin guardarse en caché', async () => {
+    await enRojo();
+    const publica = await e.salud({});
+    const interna = await e.salud();
+    expect(interna.estado).toBe(503);
+    expect(interna.piezas).toEqual(publica.piezas);
+    expect(interna.detalles).toMatchObject({
+      viajes: { reservasColgadas: { cuantas: 1 } },
+      disputas: { porResponder: { cuantas: 1 } },
+      retiros: { conciliacionSinCuadrar: { desde: '2026-12-26T10:00:00.000Z' } },
+    });
+    expect(interna.res.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('un sitio sin secreto configurado no lo dice con ninguna cabecera', async () => {
+    const m = mundo();
+    await m.DB.prepare(
+      "INSERT INTO disputas (id, stripe_pago, monto, motivo, estado, vence_en) VALUES ('dp_1', 'pi_1', 777, 'fraudulent', 'needs_response', '2026-01-02 00:00:00')",
+    ).run();
+    for (const dado of ['', SECRETO]) {
+      const { datos } = await m.llamar('GET', '/datos/salud', undefined, undefined, {
+        'x-reloj-secreto': dado,
+      });
+      expect(datos.piezas.disputas).toBe('error');
+      expect(datos.detalles.disputas).toBeUndefined();
+    }
   });
 });
 
