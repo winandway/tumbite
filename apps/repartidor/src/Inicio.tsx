@@ -1150,13 +1150,6 @@ export function Inicio() {
   // C-REGISTRO-TODO-EL-PAIS: su ciudad todavía no abre. Los pasos son para dejar la cuenta lista y el
   // bloque de conectarse dice que no hay viajes en su ciudad (`piezas/esperaCiudadTextos`).
   const [enEspera, setEnEspera] = useState(false);
-  // C-CUENTA-SIN-SALTO: sin señal, las filas de Cuenta salen igual pasada una espera corta.
-  const [esperaFaltasVencida, setEsperaFaltasVencida] = useState(false);
-  useEffect(() => {
-    if (faltas !== null || esperaFaltasVencida) return;
-    const t = setTimeout(() => setEsperaFaltasVencida(true), ESPERA_FILAS_CUENTA_MS);
-    return () => clearTimeout(t);
-  }, [faltas, esperaFaltasVencida]);
   const cargarFaltas = useCallback(async () => {
     try {
       const r = await api.pedir<{ faltas: FaltaServidor[]; enEspera?: boolean }>(
@@ -1176,6 +1169,18 @@ export function Inicio() {
     return () => clearTimeout(primero);
   }, [vista, cargarFaltas]);
   const [masPerfil, setMasPerfil] = useState(false);
+  // C-CUENTA-SIN-SALTO: sin señal, las filas de Cuenta salen igual pasada una espera corta, que
+  // cuenta desde que ENTRA a Cuenta. Si salieron por la espera, se quedan abiertas aunque la
+  // respuesta llegue después (plegarlas entonces sería el mismo salto bajo el dedo).
+  const [esperaFaltasVencida, setEsperaFaltasVencida] = useState(false);
+  useEffect(() => {
+    if (vista !== 'cuenta' || faltas !== null || esperaFaltasVencida) return;
+    const t = setTimeout(() => {
+      setEsperaFaltasVencida(true);
+      setMasPerfil(true);
+    }, ESPERA_FILAS_CUENTA_MS);
+    return () => clearTimeout(t);
+  }, [vista, faltas, esperaFaltasVencida]);
   // C-QUE-TE-FALTA: el vehículo que se completa o corrige desde el bloque de arriba.
   const [tipoVehiculo, setTipoVehiculo] = useState<'moto' | 'carro'>('moto');
   // C-FOTO-CARA-A-LA-VISTA: por qué el servidor no lo dejó conectarse; va pegado a la barra.
@@ -4450,7 +4455,7 @@ export function Inicio() {
           {/* Tramo 1: con el registro sin terminar, lo de después va plegado en «Más opciones». */}
           {filasCuenta === 'reservadas' ? (
             <View
-              style={{ minHeight: 56, alignItems: 'center', justifyContent: 'center' }}
+              style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
               testID="cuenta-filas-reservadas"
             >
               <ActivityIndicator color="#101010" />
