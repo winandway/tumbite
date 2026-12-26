@@ -1,6 +1,6 @@
 import type { Env } from '../env';
 import { DOMINIO_CORREO, dominioCorreo, enviarCorreo } from '../correo';
-import { type ContactoSoporte, contactoDe, personaPorId } from './codigos';
+import { type CargoSoporte, type ContactoSoporte, contactoDe, personaPorId } from './codigos';
 import {
   type CasoPublico,
   type EstadoCaso,
@@ -55,13 +55,24 @@ const T = {
     hicimos: 'Lo que hicimos',
     falta: 'Lo que falta',
     teToca: 'Lo que te toca a ti',
-    // El pie fijo de cada correo de un caso (Richard, 25 dic 2026).
+    // Su código, arriba y claro, para que lo conozca (Richard, 26 dic 2026).
+    tuCodigo: (cargo: string, codigo: string) =>
+      `Tu código de ${cargo} es ${codigo}. Con él te ubicamos al instante.`,
+    cargo: {
+      gerente_zona: 'Gerente',
+      gerente_operaciones: 'Gerente',
+      fleet_partner: 'Fleet Partner',
+    },
+    // El pie fijo de cada correo de un caso (Richard, 26 dic 2026): amable, y pide seguir en este
+    // mismo correo antes que por otro medio. El cierre a las 72 horas solo se dice al resolverlo.
     pie: (resuelto: boolean) =>
-      resuelto
-        ? 'Tu caso sigue abierto 72 horas más. Si tienes otra pregunta, responde a este mismo correo y lo retomamos. Si no, se cierra solo en 72 horas.'
-        : 'Tu caso sigue abierto. Si tienes otra pregunta o quieres agregar algo, responde a este mismo correo: tu respuesta llega directo a este caso.',
+      `En estos días estamos recibiendo muchas consultas. Si tienes otra pregunta sobre este mismo tema, respóndenos aquí mismo, en este correo, antes de escribir por WhatsApp u otro medio. Así mantenemos el hilo, no se pierde nada y te contestamos desde la oficina con todo el historial a la vista. Estamos a la orden. ${
+        resuelto
+          ? 'Si no hay más preguntas, este caso se cierra solo en 72 horas.'
+          : 'Tu caso sigue abierto hasta que lo resolvamos.'
+      }`,
     panel: (u: string) => `También lo ves en tu panel, en «Mis casos»: ${u}`,
-    firma: 'Soporte Divoox',
+    firma: 'El equipo de soporte de Divoox',
   },
   en: {
     asunto: {
@@ -86,12 +97,21 @@ const T = {
     hicimos: 'What we did',
     falta: 'What is left',
     teToca: 'What you need to do',
+    tuCodigo: (cargo: string, codigo: string) =>
+      `Your ${cargo} code is ${codigo}. With it we find you right away.`,
+    cargo: {
+      gerente_zona: 'Manager',
+      gerente_operaciones: 'Manager',
+      fleet_partner: 'Fleet Partner',
+    },
     pie: (resuelto: boolean) =>
-      resuelto
-        ? 'Your case stays open for 72 more hours. If you have another question, reply to this same email and we will pick it up again. If not, it closes on its own in 72 hours.'
-        : 'Your case is still open. If you have another question or want to add something, reply to this same email: your reply goes straight to this case.',
+      `We are receiving many requests these days. If you have another question about this same topic, reply right here, in this email, before writing on WhatsApp or anywhere else. That way we keep the thread, nothing gets lost, and we answer you from the office with the full history in front of us. We are here for you. ${
+        resuelto
+          ? 'If there are no more questions, this case closes on its own in 72 hours.'
+          : 'Your case stays open until we resolve it.'
+      }`,
     panel: (u: string) => `You can also see it in your panel, under “My cases”: ${u}`,
-    firma: 'Divoox Support',
+    firma: 'The Divoox support team',
   },
 } as const;
 
@@ -115,7 +135,7 @@ export const asuntoDeCaso = (caso: Pick<CasoPublico, 'numero' | 'resumen'>, titu
 export function textoDelPaso(
   caso: CasoPublico,
   nota: Pick<NotaPublica, 'entendimos' | 'hicimos' | 'falta' | 'te_toca' | 'texto'>,
-  o: { nombre: string; idioma: Idioma; estado: EstadoCaso; panel: string },
+  o: { nombre: string; idioma: Idioma; estado: EstadoCaso; panel: string; cargo: CargoSoporte },
 ) {
   const t = T[o.idioma];
   const codigo = numeroDeCaso(caso.numero);
@@ -123,6 +143,7 @@ export function textoDelPaso(
     cuerpo.trim() ? [`${titulo}: ${cuerpo.trim()}`] : [];
   return [
     t.hola(primerNombre(o.nombre)),
+    t.tuCodigo(t.cargo[o.cargo], caso.codigo),
     t.entrada[o.estado](codigo),
     [
       `${t.caso}: ${codigo} · ${caso.resumen}`,
@@ -195,6 +216,7 @@ export async function avisarPaso(env: Env, db: D1Database, casoId: string, notaI
       idioma,
       estado,
       panel: enlacePanel(env, idioma),
+      cargo: persona.cargo,
     }),
     'sistema',
   );

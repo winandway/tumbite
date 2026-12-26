@@ -122,3 +122,9 @@ Por la puerta nueva, nunca a mano en la base: los dos casos de Loriana Ortega y 
 ## Hecho significa
 
 Loriana recibe un correo con su número de caso, responde, y Camila le contesta el estado real. Y desde una sesión se abre, se anota y se cierra un caso con una orden.
+
+## El correo que recibe la gerencia (ajuste del 26 dic 2026, Richard) — todos los países
+
+- Arriba, su código: «Tu código de Gerente es VIG-1. Con él te ubicamos al instante.» Así lo conoce y Gerencia puede ubicarlo por nombre y zona.
+- El pie: «En estos días estamos recibiendo muchas consultas. Si tienes otra pregunta sobre este mismo tema, respóndenos aquí mismo, en este correo, antes de escribir por WhatsApp u otro medio…». Mientras el caso camina dice que sigue abierto; al resolverlo, que se cierra solo en 72 horas.
+- Firma: «El equipo de soporte de Divoox».

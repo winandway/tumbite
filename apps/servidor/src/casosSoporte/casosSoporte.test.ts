@@ -8,7 +8,9 @@ import { EL_VIGIA } from '../pruebas/comidaVe';
 import { olvidarSegundoFactor } from '../segundoFactor';
 import { pasadaDeCasos } from './alarma';
 import { prefijosPosibles } from './codigos';
+import { textoDelPaso } from './correos';
 import { recibirCorreoDeCaso } from './entrada';
+import type { CasoPublico } from './publico';
 
 /**
  * C-CASOS-SOPORTE (25 dic 2026, Richard: «ya no aguanto más estar perdiendo el hilo de un tema») —
@@ -284,13 +286,18 @@ describe('C-CASOS-SOPORTE: de punta a punta, con el número en cada correo', () 
     const e = await escenario();
     const g = await e.gerente('Ana Gerente');
     await e.abrir(g.codigo);
-    // El pie fijo: mientras el caso camina dice que sigue abierto; al resolverlo, avisa de las 72 horas.
-    expect(e.enviados[0]?.texto).toContain('Tu caso sigue abierto. Si tienes otra pregunta');
-    expect(e.enviados[0]?.texto).not.toContain('72 horas');
+    // El pie (Richard, 26 dic 2026): amable, pide seguir en este mismo correo antes que por WhatsApp.
+    // Mientras el caso camina no habla del cierre; al resolverlo, avisa de las 72 horas.
+    const primero = e.enviados[0]?.texto ?? '';
+    expect(primero).toContain(PIE_ES);
+    expect(primero).toContain('Tu caso sigue abierto hasta que lo resolvamos.');
+    expect(primero).not.toContain('72 horas');
+    expect(primero).not.toMatch(/asistente virtual|inteligencia artificial|\bbot\b/i);
+    expect(primero.trimEnd().endsWith('El equipo de soporte de Divoox')).toBe(true);
     expect((await e.cerrar('C-1')).estado).toBe(200);
-    expect(e.enviados.at(-1)?.texto).toContain(
-      'Si tienes otra pregunta, responde a este mismo correo y lo retomamos. Si no, se cierra solo en 72 horas.',
-    );
+    const ultimo = e.enviados.at(-1)?.texto ?? '';
+    expect(ultimo).toContain(PIE_ES);
+    expect(ultimo).toContain('Si no hay más preguntas, este caso se cierra solo en 72 horas.');
     const correo = e.enviados[0]?.para ?? '';
     const para = e.enviados[0]?.responderA;
     // A las 71 horas todavía está abierto: la respuesta lo reabre.
@@ -1024,6 +1031,53 @@ describe('C-CASOS-SOPORTE-CAPTURAS: la captura que manda la gerencia se guarda c
     const sueltos = [];
     for (const clave of claves) if (await almacen.head(clave)) sueltos.push(clave);
     expect(sueltos).toEqual([]);
+  });
+});
+
+const PIE_ES =
+  'En estos días estamos recibiendo muchas consultas. Si tienes otra pregunta sobre este mismo tema, respóndenos aquí mismo, en este correo, antes de escribir por WhatsApp u otro medio. Así mantenemos el hilo, no se pierde nada y te contestamos desde la oficina con todo el historial a la vista. Estamos a la orden.';
+
+describe('C-CASOS-SOPORTE-CORREO: el correo le dice su código a la gerencia, arriba y claro', () => {
+  afterEach(() => usarTransporteCorreo(null));
+
+  it('cada correo de un caso trae el código de quien lo pidió, antes de los datos del caso', async () => {
+    const e = await escenario();
+    const g = await e.gerente('Ana Gerente');
+    await e.abrir(g.codigo);
+    const texto = e.enviados[0]?.texto ?? '';
+    const frase = `Tu código de Gerente es ${g.codigo}. Con él te ubicamos al instante.`;
+    expect(texto).toContain(frase);
+    expect(texto.indexOf(frase)).toBeLessThan(texto.indexOf('Caso: C-1'));
+    await e.cerrar('C-1');
+    expect(e.enviados.at(-1)?.texto).toContain(frase);
+  });
+
+  it('el Fleet Partner lee su cargo, y en inglés todo va en inglés', () => {
+    const caso = {
+      numero: 7,
+      codigo: 'NOV-3',
+      resumen: 'Payout',
+      afectado_nombre: '',
+    } as CasoPublico;
+    const nota = { entendimos: '', hicimos: '', falta: '', te_toca: '', texto: '' };
+    const o = {
+      nombre: 'Sam Lee',
+      estado: 'resuelto' as const,
+      panel: 'https://divoox.com/manager',
+    };
+    const en = textoDelPaso(caso, nota, { ...o, idioma: 'en', cargo: 'fleet_partner' });
+    expect(en).toContain('Your Fleet Partner code is NOV-3. With it we find you right away.');
+    expect(en).toContain('reply right here, in this email, before writing on WhatsApp');
+    expect(en).toContain(
+      'If there are no more questions, this case closes on its own in 72 hours.',
+    );
+    expect(en.trimEnd().endsWith('The Divoox support team')).toBe(true);
+    expect(en).not.toMatch(/[áéíóúñ¿¡]/);
+    const es = textoDelPaso(caso, nota, { ...o, idioma: 'es', cargo: 'fleet_partner' });
+    expect(es).toContain('Tu código de Fleet Partner es NOV-3. Con él te ubicamos al instante.');
+    expect(
+      textoDelPaso(caso, nota, { ...o, idioma: 'es', cargo: 'gerente_operaciones' }),
+    ).toContain('Tu código de Gerente es NOV-3.');
   });
 });
 
