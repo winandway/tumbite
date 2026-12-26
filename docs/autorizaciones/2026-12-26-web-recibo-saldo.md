@@ -25,7 +25,7 @@ Revertir el commit por el tren: la dirección deja de existir y el enlace cae en
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: el enlace que se manda por WhatsApp abre en el celular una página clara con el recibo, en español o en inglés, además del PDF.
+Qué puede romper: poco, porque es una ruta nueva y aislada; pero toca el enrutador de toda la web (`App.tsx`), la página no tiene prueba automática y ante un fallo de red muestra el error en crudo.
+¿Puede esperar a la 1.0?: sí, porque el mismo recibo ya sale en PDF desde el servidor y el mensaje de WhatsApp puede enlazar ese PDF sin tocar la web; solo dejaría de esperar si Richard escribe «autorizo romper el congelamiento de web».
