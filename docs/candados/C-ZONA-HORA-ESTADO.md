@@ -15,8 +15,10 @@
 - **Dos ciudades con el mismo nombre (Estados Unidos, 26 dic 2026):** la que se abre sola agrupaba por nombre y
   país: Springfield de Illinois y de Massachusetts quedaban en una, con el punto en el medio y la hora de
   cualquiera. Ahora agrupa y busca también por estado; la segunda lleva su estado en el código
-  (US-MA-SPRINGFIELD). Sin estado conocido va aparte, y solo entra a una del mismo nombre si está a menos de
-  60 km. Los demás países siguen por nombre. Las que ya se hubieran juntado no se separan solas.
+  (US-MA-SPRINGFIELD). Una ciudad guardada sin estado recibe a quien la eligió al
+  registrarse si su centro cae en ese estado, aunque el equipo lo haya movido; donde los recuadros de dos
+  estados se cruzan, además tiene que estar a menos de 150 km. Sin estado del conductor, vale el radio de
+  cobertura de la ciudad. Los demás países siguen por nombre. Las que ya se hubieran juntado no se separan solas.
 - **Corregir una que ya existe:** en su tarjeta de Zonas, «Corregir hora o cobertura» manda solo lo escrito
   (hora, radio o punto). Solo vale una zona horaria real de la lista IANA; el servidor lo exige en las tres
   puertas. La tarjeta avisa cuando la hora guardada no es la de su estado.

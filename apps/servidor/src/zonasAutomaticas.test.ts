@@ -215,6 +215,43 @@ describe('C-ZONA-HORA-ESTADO: dos ciudades del mismo nombre en estados distintos
     expect(await vecino()).toBe(await primero());
   });
 
+  /** Una ciudad de código corto, sin estado guardado, como las que creó el equipo a mano. */
+  const sinEstadoGuardado = (m: M, lat: number, lng: number, radioKm: number) =>
+    m.DB.prepare(
+      `INSERT INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa, region)
+       VALUES ('US-SPRINGFIELD', 'Springfield', 'US', 'USD', 'America/Chicago', ?, ?, ?, 1, '')`,
+    )
+      .bind(lat, lng, radioKm)
+      .run();
+
+  it('una ciudad sin estado guardado recibe a quien la eligió, aunque su centro esté a 78 km', async () => {
+    const m = mundo();
+    const deIL = await conductor(m, IL);
+    await sinEstadoGuardado(m, 40.5, -89.65, 20);
+    expect((await abrirZonasDeConductores(m.DB)).creadas).toEqual([]);
+    expect(await deIL()).toBe('US-SPRINGFIELD');
+  });
+
+  it('y no recibe a quien eligió la del mismo nombre en otro estado, ni en el vecino', async () => {
+    const m = mundo();
+    const deMO = await conductor(m, { estado: 'MO', lat: 37.2, lng: -93.29 });
+    const deMA = await conductor(m, MA);
+    // Springfield de Illinois cae también dentro del recuadro de Misuri: ahí manda la distancia.
+    await sinEstadoGuardado(m, IL.lat, IL.lng, 20);
+    expect((await abrirZonasDeConductores(m.DB)).creadas).toHaveLength(2);
+    expect(await deMO()).toBe('US-MO-SPRINGFIELD');
+    expect(await deMA()).toBe('US-MA-SPRINGFIELD');
+  });
+
+  it('sin saber el estado del conductor, vale la cobertura de la ciudad y no una distancia fija', async () => {
+    const m = mundo();
+    // A unos 45 km: fuera de sus 20 km de cobertura.
+    const lejos = await conductor(m, { estado: null, lat: 40.2, lng: -89.65 });
+    await sinEstadoGuardado(m, IL.lat, IL.lng, 20);
+    await abrirZonasDeConductores(m.DB);
+    expect(await lejos()).not.toBe('US-SPRINGFIELD');
+  });
+
   it('sin estado conocido no se mezcla con las que sí lo tienen', async () => {
     const m = mundo();
     const conEstado = await conductor(m, IL);

@@ -1,6 +1,7 @@
 import { PAISES_PASAJEROS_POR_ESTADO } from './pasajerosPais';
 import {
   distanciaKm,
+  estadosDelPunto,
   siglaDelEstado,
   horaDeCiudadNueva,
   idiomaDeFabrica,
@@ -53,33 +54,45 @@ const idDeZona = (pais: string, ciudad: string) =>
  * Columbus…). Ahí la ciudad se reconoce por su nombre Y su estado; en los demás, por su nombre, como siempre.
  */
 const CIUDAD_CON_ESTADO: ReadonlySet<string> = new Set(['US']);
-/** Sin saber los dos estados, se toma por la misma ciudad solo si su centro está así de cerca. */
-const MISMA_CIUDAD_KM = 60;
+/** La cobertura que se le supone a una ciudad que no la tiene guardada. */
+const COBERTURA_SIN_DATO_KM = 60;
+/** Cerca de una frontera entre estados: hasta aquí sigue siendo la ciudad que eligió el conductor. */
+const CERCA_DE_FRONTERA_KM = 150;
 /** El estado tal como se agrupa: vacío fuera de esos países y cuando no se conoce. */
 const SQL_ESTADO = `CASE WHEN upper(u.lugar_pais) IN (${[...CIUDAD_CON_ESTADO].map((p) => `'${p}'`).join(', ')})
   THEN upper(trim(coalesce(u.lugar_estado, ''))) ELSE '' END`;
 
-/** La ciudad que ya existe con ese nombre (y, donde se repite, en ese estado). */
+/**
+ * La ciudad que ya existe con ese nombre (y, donde se repite, en ese estado). Una guardada SIN estado se
+ * reconoce así: manda la ciudad que el conductor eligió al registrarse, que trae su estado. Si el centro de
+ * la guardada cae en ese estado, es la suya, aunque el equipo haya movido el centro. Donde los recuadros de
+ * dos estados se cruzan, además tiene que estar cerca. Sin estado del conductor, vale su cobertura.
+ */
 async function ciudadQueYaExiste(db: D1Database, g: Grupo, pais: string) {
   const { results } = await db
     .prepare(
-      `SELECT id, coalesce(region, '') AS region, lat, lng FROM zonas
+      `SELECT id, coalesce(region, '') AS region, lat, lng, radio_km FROM zonas
         WHERE upper(pais) = ? AND lower(trim(nombre)) = ?`,
     )
     .bind(pais, String(g.ciudad).toLowerCase())
-    .all<{ id: string; region: string; lat: number; lng: number }>();
+    .all<{ id: string; region: string; lat: number; lng: number; radio_km: number | null }>();
   if (!CIUDAD_CON_ESTADO.has(pais)) return results[0] ?? null;
   const estado = siglaDelEstado('', g.estado ?? '');
-  const enLosDos = results.map((z) => ({ z, suyo: siglaDelEstado(z.id, z.region) }));
-  const mismoEstado = estado ? enLosDos.find((x) => x.suyo === estado) : undefined;
+  const candidatas = results.map((z) => ({
+    z,
+    suyo: siglaDelEstado(z.id, z.region),
+    km: distanciaKm({ lat: z.lat, lng: z.lng }, { lat: Number(g.lat), lng: Number(g.lng) }),
+  }));
+  const mismoEstado = estado ? candidatas.find((x) => x.suyo === estado) : undefined;
   if (mismoEstado) return mismoEstado.z;
-  const cerca = enLosDos.find(
-    (x) =>
-      (!estado || !x.suyo) &&
-      distanciaKm({ lat: x.z.lat, lng: x.z.lng }, { lat: Number(g.lat), lng: Number(g.lng) }) <=
-        MISMA_CIUDAD_KM,
-  );
-  return cerca?.z ?? null;
+  const esLaSuya = (x: (typeof candidatas)[number]) => {
+    if (estado && x.suyo) return false;
+    if (x.km <= (Number(x.z.radio_km) || COBERTURA_SIN_DATO_KM)) return true;
+    if (!estado) return false;
+    const posibles = estadosDelPunto(pais, x.z.lat, x.z.lng);
+    return posibles.includes(estado) && (posibles.length === 1 || x.km <= CERCA_DE_FRONTERA_KM);
+  };
+  return candidatas.sort((x, y) => x.km - y.km).find(esLaSuya)?.z ?? null;
 }
 
 /** La ciudad mas cercana del mismo pais que ya tiene precios (para copiarselos). */

@@ -33,6 +33,13 @@
   formulario lee la tarifa y la moneda de la ciudad (`GET /admin/viajes/tarifas`, que suma `ciudad`), la enseña
   y no la manda. Reemplazarla es un botón aparte, con aviso; en Carga no se ofrece, porque borraría sus
   camiones. Si no se puede leer, no deja abrir a ciegas.
+- **La lectura en camino (26 dic 2026, cuarta vuelta):** el botón está apagado, con su motivo escrito, desde la
+  primera tecla del código hasta que llega la respuesta, y el formulario tampoco sale si se manda sin tocar el
+  botón. Se lee una vez al dejar de escribir (300 ms), y la respuesta de un código anterior se descarta. La
+  tarifa escrita vale solo para su servicio, ciudad y moneda: en otra, las casillas nacen vacías. Lo destapó
+  una prueba intermitente en el tren 28: leía la tarifa sin esperar la respuesta.
+- **Permiso:** quien puede abrir (`viajes.configurar`) puede leer esa tarifa aunque no tenga `viajes.ver`
+  (`LECTURA_TAMBIEN_CON`, en `rutasAdmin.ts`). Solo esa lectura.
 - **Panel y servidor deciden igual** si hay tarifa de mercado: `tarifaDeMercadoEn(pais, servicio, moneda)`.
   Antes, Venezuela con bolívares quedaba sin casillas y sin poder abrir.
 - **Quitar un estado mal puesto:** acción aparte en la tarjeta («Quitar el estado», en los tres puntos, con

@@ -67,7 +67,7 @@ export const permisosInternos: MiddlewareHandler<{ Bindings: Env; Variables: Var
       undefined,
       403,
     );
-  if (!puedeVer(acceso, ruta.permiso)) {
+  if (!puedeVer(acceso, ruta.permiso) && !(ruta.tambien && puedeVer(acceso, ruta.tambien))) {
     // Un intento de cambio sin permiso también queda anotado (con su 403): es lo que más importa auditar.
     if (metodo !== 'GET' && metodo !== 'HEAD')
       await anotarAccion(db, u.id, acceso, metodo, c.req.path, 403);
