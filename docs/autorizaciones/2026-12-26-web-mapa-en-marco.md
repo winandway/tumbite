@@ -27,7 +27,12 @@ Revertir el commit por el tren: la pieza vuelve a cargar Google en la página (y
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad (dueño de «web»), 25 dic 2026, sobre 11a735d2793.
+
+Qué gana: el código secreto de «confirma dónde recibes» deja de salir hacia Google al abrir el mapa. Cierra una fuga que ya está en producción.
+
+Qué puede romper: marcar el punto arrastrando el mapa, en esa página y en los lugares del panel. Si el marco falla, quedan «Estoy aquí», la búsqueda y la referencia escrita. Antes de tocar «Ver en el mapa» el marco deja un hueco en blanco bajo el botón. El mapa pintado dentro del marco y el arrastre no se han visto en un dominio autorizado: al publicar se comprueban en vivo, y ahí mismo se mira en la red que el código no salga en la dirección, el cuerpo ni el referente.
+
+¿Puede esperar a la 1.0?: No. Es privacidad de quien recibe un paquete, está pasando hoy y el arreglo es acotado. Lo decido como dueño: la regla general citada arriba no es una orden de Richard para romper el congelamiento.
+
+Revisión del cambio: DEVUELTO por una línea. El candado C-MAPA-EN-MARCO dice que el recorrido de Carro vigila la fuga, y esa prueba no está en esta rama. Sin firma hasta corregirlo.
