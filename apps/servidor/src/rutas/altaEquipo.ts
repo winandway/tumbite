@@ -7,6 +7,7 @@ import {
   VERSION_TERMINOS,
   edadEnAnios,
   mensajeTelefono,
+  idiomaDeCiudad,
   perfilPasajeros,
   zAnioVehiculo,
   zNombreCompleto,
@@ -225,9 +226,9 @@ export async function altaConductor(
   const d = p.data;
   // 1. La ciudad, y que sea del alcance de quien registra (un Gerente de Zona, solo las suyas).
   const zona = await db
-    .prepare('SELECT id, pais, nombre FROM zonas WHERE id = ?')
+    .prepare('SELECT id, pais, nombre, idioma FROM zonas WHERE id = ?')
     .bind(d.zonaId)
-    .first<{ id: string; pais: string; nombre: string }>();
+    .first<{ id: string; pais: string; nombre: string; idioma: string | null }>();
   if (!zona || !enAlcance(zona)) throw new ErrorDatos('No encontramos esa ciudad.', 'zonaId', 404);
   // C-ZONA-SIN-PANICO-SIN-CONDUCTORES: tampoco desde el panel entra un conductor a una zona que todavía
   // no recibe conductores. Se dice antes de escribir nada, sin hablar del contacto de pánico
@@ -319,6 +320,10 @@ export async function altaConductor(
       throw new ErrorDatos(`Falta la foto de ${NOMBRE_FOTO[campo]}.`, campo, 422);
   }
 
+  // C-ZONA-IDIOMA: la persona todavía no ha elegido idioma. `d.idioma` es el del panel de quien la
+  // registra (sirve para los errores del formulario); a ella se le escribe en el de su ciudad.
+  const suIdioma = idiomaDeCiudad(zona);
+
   // ───── Todo comprobado: se escribe ─────
   const id = nuevoId();
   await db.batch([
@@ -334,7 +339,7 @@ export async function altaConductor(
         d.nombre,
         tel.telefono,
         d.fechaNacimiento,
-        d.idioma,
+        suIdioma,
         await hashClave(nuevoToken()),
         correo,
         tel.canonico,
@@ -539,8 +544,8 @@ export async function altaConductor(
         aviso: {
           whatsappEnviado: salio?.estado === 'enviado',
           texto: aprobar
-            ? textoAvisoAltaEquipo(d.nombre, celularEnPalabras(tel.canonico), d.idioma)
-            : textoAvisoRegistroGerente(d.nombre, celularEnPalabras(tel.canonico), d.idioma),
+            ? textoAvisoAltaEquipo(d.nombre, celularEnPalabras(tel.canonico), suIdioma)
+            : textoAvisoRegistroGerente(d.nombre, celularEnPalabras(tel.canonico), suIdioma),
           telefono: tel.canonico,
         },
       },

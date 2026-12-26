@@ -14,6 +14,12 @@ describe('G3: edad mínima del repartidor por estado y vehículo (estudios E2 p.
     expect(edadMinimaRepartidor({ zonaId: 'US-TX-HOUSTON', vehiculo: 'a_pie' })).toBe(19);
     expect(edadMinimaRepartidor({ zonaId: 'US-CA-LA', vehiculo: 'bicicleta' })).toBe(21);
   });
+  it('una ciudad que se abrió sola (US-EJEMPLO) toma la edad de su estado, no la base', () => {
+    const z = { zonaId: 'US-EJEMPLO', vehiculo: 'bicicleta' };
+    expect(edadMinimaRepartidor({ ...z, region: 'CA' })).toBe(21);
+    expect(edadMinimaRepartidor({ ...z, region: 'MI' })).toBe(18);
+    expect(edadMinimaRepartidor(z)).toBe(18);
+  });
   it('en moto o carro, 19 como Uber; manda la mayor de las dos reglas', () => {
     expect(edadMinimaRepartidor({ zonaId: 'US-MI-NOVI', vehiculo: 'carro' })).toBe(19);
     expect(edadMinimaRepartidor({ zonaId: 'US-CA-LA', vehiculo: 'moto' })).toBe(21);

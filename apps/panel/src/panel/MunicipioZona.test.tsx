@@ -115,6 +115,8 @@ describe('C-ZONA-MUNICIPIO · casilla de municipio en Zonas', () => {
     await waitFor(() => {
       const put = llamadas.find((l) => l.metodo === 'PUT' && l.url.endsWith('/datos/admin/zonas'));
       expect(put?.cuerpo?.municipio).toBe('Tucaní');
+      // El formulario nunca manda «apagada»: guardar de nuevo una ciudad activa la apagaba.
+      expect(put?.cuerpo).not.toHaveProperty('activa');
     });
   });
 

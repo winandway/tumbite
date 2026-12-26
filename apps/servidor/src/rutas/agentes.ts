@@ -1,3 +1,4 @@
+import { idiomaDeZona } from '../idiomaCiudad';
 import { flotaZona } from '../flotaZona';
 import { contarEquipo } from '../equipoLider';
 import { delVehiculo, registrarContacto, seguimientoZona } from '../seguimientoZona';
@@ -2288,7 +2289,7 @@ agentes.post('/admin/agentes/:id/operaciones', limiteIntentos(20, 60_000), async
   const operador = await agregarOperador(
     db,
     { ...g, operador: null },
-    { ...d, zonaId: g.zona_id, idioma: d.idioma ?? (g.idioma === 'en' ? 'en' : 'es') },
+    { ...d, zonaId: g.zona_id, idioma: d.idioma ?? (await idiomaDeZona(db, g.zona_id)) },
   );
   await auditar(db, u.id, 'agente.operaciones.agregar', `agente:${g.id}`, {
     operador,

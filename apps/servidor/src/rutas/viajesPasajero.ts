@@ -90,6 +90,7 @@ import {
   referenciaConTasa,
   MONEDA_SALDO_DIVOOX,
   cuentaConSaldo,
+  idiomaDeFabrica,
 } from '@tumbite/compartido';
 import { avisoEmergenciaViaje } from '../avisos';
 import {
@@ -120,6 +121,7 @@ import {
   exigirComisionEnMoneda,
   horaDelEvento,
 } from '../finanzas/conductor';
+import { exigirCodigoDeNueva, zCodigoCiudad } from '../codigoCiudad';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import { metodosPagoDeZona } from '../metodosPagoZona';
 import { tasaDeOperacion, tasaParaFijar } from './tasasReferencia';
@@ -477,12 +479,7 @@ viajesPasajero.post('/admin/viajes/ciudades', async (c) => {
     z.object({
       servicio: z.enum(SERVICIOS_VIAJE),
       zona: z.object({
-        id: z
-          .string()
-          .trim()
-          .regex(/^[A-Z]{2}-[A-Z0-9]{2,3}-[A-Z0-9-]{2,30}$/, {
-            error: 'El código de la ciudad va como VE-CCS-CENTRO.',
-          }),
+        id: zCodigoCiudad,
         nombre: z.string().trim().min(2).max(60),
         lat: z.number().min(-90).max(90),
         lng: z.number().min(-180).max(180),
@@ -519,13 +516,14 @@ viajesPasajero.post('/admin/viajes/ciudades', async (c) => {
   // C-PANICO-ANTES-DE-ACTIVAR retirado (15 dic 2026, orden de Richard): abrir el servicio en una
   // ciudad sin responsable de pánico ya no se frena (C-SIN-AVISO-PANICO-SIN-RESPONSABLE).
   const existia = await db.prepare('SELECT 1 FROM zonas WHERE id = ?').bind(d.zona.id).first();
+  exigirCodigoDeNueva(d.zona.id, existia);
   // C-REABRIR-CIUDAD (7 dic 2026): primero se crea si no existe y DESPUÉS se actualiza aparte. Con un
   // «insertar o actualizar» en una sola orden, el «ignorar duplicados» del disparador zonas_catalogo_activa
   // queda anulado y reabrir una ciudad apagada reventaba (choque en servicios_zona).
   const escrita = await db.batch([
     db
       .prepare(
-        `INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+        `INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa, idioma) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
       )
       .bind(
         d.zona.id,
@@ -536,6 +534,8 @@ viajesPasajero.post('/admin/viajes/ciudades', async (c) => {
         d.zona.lat,
         d.zona.lng,
         d.zona.radioKm,
+        // C-ZONA-IDIOMA: nace en el idioma de su país; a una que ya existe no se le toca.
+        idiomaDeFabrica(pais),
       ),
     db
       .prepare(

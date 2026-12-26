@@ -1,5 +1,6 @@
 import { correoCanonico } from '@tumbite/compartido';
 import { nuevoId } from '../cripto';
+import { idiomaPropioODeZona } from '../idiomaCiudad';
 
 /**
  * C-CASOS-SOPORTE (25 dic 2026, Richard) — todos los países. El código de la persona que pide soporte:
@@ -150,13 +151,19 @@ export async function asegurarPersona(
       d.refId,
       d.zonaId,
       `${prefijo}-${c.n}`,
-      d.idioma === 'en' ? 'en' : 'es',
+      // C-ZONA-IDIOMA: sin idioma propio (no tiene cuenta), el de su ciudad.
+      await idiomaPropioODeZona(db, d.idioma, d.zonaId),
     )
     .run();
   return leer();
 }
 
-type CargoPendiente = { cargo: CargoSoporte; ref_id: string; zona_id: string; idioma: string };
+type CargoPendiente = {
+  cargo: CargoSoporte;
+  ref_id: string;
+  zona_id: string;
+  idioma: string | null;
+};
 
 /**
  * Un Gerente de Operaciones trabaja para un Gerente de Zona: en los casos de soporte solo cuenta como
@@ -211,14 +218,15 @@ export async function gerenciaVigente(db: D1Database, p: Pick<PersonaSoporte, 'c
 /** Los cargos vigentes que todavía no tienen código, del más antiguo al más nuevo. */
 const PENDIENTES_SQL = `
   SELECT cargo, ref_id, zona_id, idioma FROM (
-    SELECT 'gerente_zona' AS cargo, g.id AS ref_id, g.zona_id, COALESCE(u.idioma, 'es') AS idioma, g.creado_en
+    SELECT 'gerente_zona' AS cargo, g.id AS ref_id, g.zona_id, u.idioma AS idioma, g.creado_en
       FROM gerentes_zona g LEFT JOIN usuarios u ON u.id = g.usuario_id WHERE g.fin_en IS NULL
     UNION ALL
     SELECT 'gerente_operaciones', o.id, a.zona_id, o.idioma, o.creado_en
       FROM gerentes_operaciones o JOIN agentes a ON a.id = o.agente_id
      WHERE o.estado <> 'quitado' AND ${OPERACIONES_CON_GERENTE}
     UNION ALL
-    SELECT 'fleet_partner', s.id, s.zona_id, 'es', s.creado_en FROM socios_flota s WHERE s.activo = 1
+    SELECT 'fleet_partner', s.id, s.zona_id, us.idioma, s.creado_en
+      FROM socios_flota s LEFT JOIN usuarios us ON us.id = s.usuario_id WHERE s.activo = 1
   ) c
   WHERE NOT EXISTS (SELECT 1 FROM soporte_personas p WHERE p.cargo = c.cargo AND p.ref_id = c.ref_id)
   ORDER BY c.creado_en, c.ref_id LIMIT ?`;

@@ -325,6 +325,40 @@ describe('C-MOTO-PANEL: la sección Moto del superadmin', () => {
     expect(cuerpo.tarifa).toBeUndefined();
   });
 
+  it('C-CARRO-EEUU: una ciudad que se abrió sola (US-EJEMPLO, código de dos partes) también se puede abrir', async () => {
+    const llamadas: Llamada[] = [];
+    servidor(llamadas, {
+      zonas: [
+        {
+          id: 'US-EJEMPLO',
+          nombre: 'Ciudad que se abrió sola',
+          lat: 42.4,
+          lng: -83.4,
+          radioKm: 12,
+          zonaHoraria: 'America/New_York',
+          moneda: 'USD',
+        },
+      ],
+    });
+    render(<SuperMoto base="/panel/control-x" idioma="es" />);
+    await userEvent.selectOptions(screen.getByLabelText('Servicio'), 'carro');
+    await userEvent.type(screen.getByLabelText('Código de la ciudad'), 'US-EJEMPLO');
+    await userEvent.click(screen.getByRole('button', { name: 'Usar los datos de esta zona' }));
+    await waitFor(() =>
+      expect(screen.getByLabelText('Nombre de la ciudad')).toHaveValue('Ciudad que se abrió sola'),
+    );
+    expect(
+      screen.getByLabelText('Tarifa que se va a cobrar (tarifa de mercado del país)'),
+    ).toHaveTextContent('$0.84');
+    await userEvent.type(screen.getByLabelText('Motivo (queda en el registro)'), 'Abrir Carro');
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir Carro en esta ciudad' }));
+    await waitFor(() => expect(llamadas.find((l) => l.metodo === 'POST')).toBeTruthy());
+    expect(llamadas.find((l) => l.metodo === 'POST')?.cuerpo).toMatchObject({
+      servicio: 'carro',
+      zona: { id: 'US-EJEMPLO', moneda: 'USD' },
+    });
+  });
+
   it('C-CARRO-EEUU: una zona que no existe lo dice y no rellena nada', async () => {
     servidor([], { zonas: [] });
     render(<SuperMoto base="/panel/control-x" idioma="es" />);

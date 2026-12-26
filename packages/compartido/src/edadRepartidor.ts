@@ -18,18 +18,29 @@ export const EDAD_POR_VEHICULO: ReadonlyMap<string, number> = new Map([
   ['moto', 19],
 ]);
 
-/** «US-FL-MIAMI» → «FL». Solo EE. UU.; en otro país no hay estado que aplique. */
-export function estadoEeuuDeZona(zonaId: string | null | undefined): string | null {
-  const m = /^US-([A-Z]{2})-/.exec(zonaId ?? '');
-  return m?.[1] ?? null;
+/**
+ * «US-FL-MIAMI» → «FL». Solo EE. UU.; en otro país no hay estado que aplique. La ciudad que se abrió
+ * sola no lo lleva en el código («US-NOVI»): ahí sale de su `region` («MI»).
+ */
+export function estadoEeuuDeZona(
+  zonaId: string | null | undefined,
+  region?: string | null,
+): string | null {
+  const id = zonaId ?? '';
+  const m = /^US-([A-Z]{2})-/.exec(id);
+  if (m?.[1]) return m[1];
+  const r = (region ?? '').trim().toUpperCase();
+  return id.startsWith('US-') && /^[A-Z]{2}$/.test(r) ? r : null;
 }
 
 export function edadMinimaRepartidor(d: {
   zonaId: string | null | undefined;
+  /** El estado de la ciudad (`zonas.region`), para la que no lo lleva en el código. */
+  region?: string | null;
   vehiculo: string | null | undefined;
 }): number {
   if (!(d.zonaId ?? '').startsWith('US-')) return EDAD_BASE_REPARTIDOR;
-  const estado = estadoEeuuDeZona(d.zonaId);
+  const estado = estadoEeuuDeZona(d.zonaId, d.region);
   return Math.max(
     EDAD_BASE_REPARTIDOR,
     (estado && EDAD_POR_ESTADO.get(estado)) || 0,

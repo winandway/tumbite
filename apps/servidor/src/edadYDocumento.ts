@@ -45,6 +45,7 @@ export function edadPorDefecto(d: {
   pais: string;
   servicio: string;
   zonaId?: string | null;
+  region?: string | null;
   vehiculo?: string | null;
 }): number {
   // C-MOTOCARRO: el Motocarro lleva pasajeros con papeles de moto: pide la edad de pasajeros.
@@ -52,6 +53,7 @@ export function edadPorDefecto(d: {
     return perfilPasajeros(d.pais).edadMinima;
   return edadMinimaRepartidor({
     zonaId: d.zonaId ?? `${d.pais}-`,
+    region: d.region,
     vehiculo: d.vehiculo ?? null,
   });
 }
@@ -91,7 +93,13 @@ export async function edadesConfiguradas(db: Db): Promise<EdadesPais> {
 /** La edad mínima de un servicio en un país: la del equipo o la de por defecto. Pura. */
 export function edadMinimaDe(
   config: EdadesPais,
-  d: { pais: string; servicio: string; zonaId?: string | null; vehiculo?: string | null },
+  d: {
+    pais: string;
+    servicio: string;
+    zonaId?: string | null;
+    region?: string | null;
+    vehiculo?: string | null;
+  },
 ): number {
   const delPais = new Map(Object.entries(new Map(Object.entries(config)).get(d.pais) ?? {}));
   // C-MOTOCARRO: sin una edad propia, el Motocarro sigue la que el equipo fijó para Moto.
@@ -122,6 +130,8 @@ type Persona = {
   fecha: string | null;
   pais: string;
   zonaId: string;
+  /** El estado de su ciudad, para la que se abrió sola y no lo lleva en el código. */
+  region: string | null;
   vehiculo: string | null;
   /** Sin fecha, la edad que ya aprobó una persona antes de este cambio se respeta (nunca se pierde). */
   edadAprobada: boolean;
@@ -130,7 +140,7 @@ type Persona = {
 async function persona(db: Db, id: string): Promise<Persona | null> {
   const f = await db
     .prepare(
-      `SELECT u.fecha_nacimiento AS fecha, ${PAIS_CONDUCTOR_SQL} AS pais, z.id AS zona_id,
+      `SELECT u.fecha_nacimiento AS fecha, ${PAIS_CONDUCTOR_SQL} AS pais, z.id AS zona_id, z.region,
               (SELECT v.tipo FROM vehiculos v WHERE v.id = r.vehiculo_activo_id) AS vehiculo,
               EXISTS (SELECT 1 FROM cumplimientos c WHERE c.conductor_id = u.id AND c.vehiculo_id = ''
                         AND c.requisito = '${REQUISITO_EDAD}' AND c.estado = 'aprobado'
@@ -144,6 +154,7 @@ async function persona(db: Db, id: string): Promise<Persona | null> {
       fecha: string | null;
       pais: string | null;
       zona_id: string | null;
+      region: string | null;
       vehiculo: string | null;
       aprobada: number;
     }>();
@@ -152,6 +163,7 @@ async function persona(db: Db, id: string): Promise<Persona | null> {
     fecha: f.fecha || null,
     pais: (f.pais ?? 'US').toUpperCase(),
     zonaId: f.zona_id ?? 'US-FL-MIAMI',
+    region: f.region,
     vehiculo: f.vehiculo,
     edadAprobada: Number(f.aprobada) === 1,
   };
@@ -180,6 +192,7 @@ export async function edadPorServicio(
         pais: p?.pais ?? 'US',
         servicio,
         zonaId: p?.zonaId,
+        region: p?.region,
         vehiculo: p?.vehiculo,
       });
       return [

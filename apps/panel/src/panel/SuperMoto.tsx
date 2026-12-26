@@ -9,6 +9,7 @@ import {
   type CruceDocumento,
   ErrorApi,
   type Idioma,
+  CODIGO_CIUDAD,
   tarifaDeMercado,
   CIUDAD_EL_VIGIA,
   REQUISITOS_POR_HECHO,
@@ -628,7 +629,6 @@ const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
 
 // ---------------------------------------------------------------- 1. abrir en una ciudad
 
-const CODIGO_CIUDAD = /^[A-Z]{2}-[A-Z0-9]{2,3}-[A-Z0-9-]{2,30}$/;
 /** C-CARRO-EEUU: países cuya tarifa de mercado sembrada está en dólares y se enseña tal cual. */
 const PAISES_TARIFA_EN_DOLARES = ['VE', 'US'];
 
@@ -815,7 +815,9 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
       onSubmit={(e) => void abrir(e)}
       noValidate
     >
-      <h2>{t.abrir}</h2>
+      <h2>
+        {t.abrir} <AyudaAqui guia="us-car-service" parrafo={3} idioma={idioma} />
+      </h2>
       <p className="pista">{t.abrirAyuda}</p>
       <AvisoBorrador
         visible={b.recuperado}
@@ -1044,7 +1046,17 @@ type PaisPasajeros = {
   abiertoEn: string | null;
 };
 
-function FilaPais({ p, t, alCambiar }: { p: PaisPasajeros; t: Textos; alCambiar: () => void }) {
+function FilaPais({
+  p,
+  t,
+  idioma,
+  alCambiar,
+}: {
+  p: PaisPasajeros;
+  t: Textos;
+  idioma: Idioma;
+  alCambiar: () => void;
+}) {
   // C-MOTO-POR-PAIS (14 nov 2026, Richard): un botón y una sola confirmación en línea. Sin número
   // de marca ni contraseña: el superadmin ya inició sesión y la marca es un dato fijo del registro.
   const [confirmando, setConfirmando] = useState<'abrir' | 'cerrar' | null>(null);
@@ -1084,6 +1096,13 @@ function FilaPais({ p, t, alCambiar }: { p: PaisPasajeros; t: Textos; alCambiar:
           <Insignia tono={p.abierto ? 'hecho' : 'apagado'}>
             {p.abierto ? t.abiertoEstado : t.cerradoEstado}
           </Insignia>
+          {/* C-CARRO-EEUU: por qué nace cerrada y quién da la orden de abrirla. */}
+          {p.pais === 'US' && p.servicio === 'carro' ? (
+            <>
+              {' '}
+              <AyudaAqui guia="us-car-service" parrafo={1} idioma={idioma} />
+            </>
+          ) : null}
         </strong>
         {p.abierto ? (
           <span>
@@ -1170,7 +1189,13 @@ function CompuertaPais({ t, idioma }: { t: Textos; idioma: Idioma }) {
       {paises && paises.length === 0 ? <p className="pista">{t.sinPaises}</p> : null}
       <ul className="lista">
         {(paises ?? []).map((p) => (
-          <FilaPais key={`${p.pais}-${p.servicio}`} p={p} t={t} alCambiar={cargar} />
+          <FilaPais
+            key={`${p.pais}-${p.servicio}`}
+            p={p}
+            t={t}
+            idioma={idioma}
+            alCambiar={cargar}
+          />
         ))}
       </ul>
     </>

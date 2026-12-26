@@ -47,9 +47,33 @@ describe('G3: edad mínima del repartidor por estado y vehículo', () => {
       `/datos/admin/kyc/${rep.id}`,
       { estado: 'aprobado' },
       admin.token,
+      { 'accept-language': 'es' },
     );
     expect(r.estado).toBe(409);
     expect(r.datos.error).toMatch(/18 años.*FL.*19/);
+  });
+
+  it('en una ciudad que se abrió sola (código corto) nombra el estado, en español y en inglés', async () => {
+    const { m, rep, admin } = await pendiente(haceAnios(18));
+    await m.DB.prepare(
+      "INSERT INTO zonas (id, nombre, pais, moneda, lat, lng, radio_km, activa, region, idioma) VALUES ('US-EJEMPLO', 'Ciudad de ejemplo', 'US', 'USD', 27.9, -82.4, 12, 1, 'FL', 'en')",
+    ).run();
+    await m.DB.prepare("UPDATE usuarios SET zona_id = 'US-EJEMPLO' WHERE id = ?")
+      .bind(rep.id)
+      .run();
+    await m.DB.prepare("UPDATE repartidores SET zona_id = 'US-EJEMPLO' WHERE usuario_id = ?")
+      .bind(rep.id)
+      .run();
+    const aprobar = (idioma: string) =>
+      m.llamar('PATCH', `/datos/admin/kyc/${rep.id}`, { estado: 'aprobado' }, admin.token, {
+        'accept-language': idioma,
+      });
+    const es = await aprobar('es');
+    expect(es.estado, JSON.stringify(es.datos)).toBe(409);
+    expect(es.datos.error).toMatch(/para repartir en FL .*hacen falta 19/);
+    const en = await aprobar('en');
+    expect(en.estado).toBe(409);
+    expect(en.datos.error).toMatch(/^This person is 18; to deliver in FL .*they must be 19\.$/);
   });
 
   it('en Florida, con 19 años sí se aprueba', async () => {

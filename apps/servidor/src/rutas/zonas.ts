@@ -1,3 +1,4 @@
+import { exigirCodigoDeNueva, zCodigoCiudad } from '../codigoCiudad';
 import { leerConfigPais, paisIncompleto } from '../internacional/paises';
 import { asignarMunicipio, municipioParaMostrar } from '../municipioDeZona';
 import { claveMunicipio, resolverMunicipio } from '@tumbite/compartido/src/pais/territorio';
@@ -17,6 +18,7 @@ import {
   aE164,
   nombrePais,
   planEstadosOficiales,
+  idiomaDeFabrica,
   zonaDeFabrica,
 } from '@tumbite/compartido';
 import { nuevoId } from '../cripto';
@@ -115,12 +117,7 @@ zonas.get('/zonas', async (c) => {
 });
 
 const esquemaZona = z.object({
-  id: z
-    .string()
-    .trim()
-    .regex(/^[A-Z]{2}-[A-Z0-9]{2,3}-[A-Z0-9-]{2,30}$/, {
-      error: 'El código va así: US-FL-OCALA (país, estado, ciudad).',
-    }),
+  id: zCodigoCiudad,
   nombre: z.string().trim().min(2).max(60),
   pais: z.string().trim().length(2),
   // C-ZONA-POR-PAIS: sin escribir, salen del país de la ciudad (Perú: soles y hora de Lima).
@@ -129,10 +126,12 @@ const esquemaZona = z.object({
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
   radioKm: z.number().min(1).max(200).default(40),
-  activa: z.boolean().default(false),
+  // Una nueva nace apagada; una que ya existe sigue como estaba si no se dice.
+  activa: z.boolean().optional(),
   // Estado o provincia (FL, ON, JAL…) e idioma principal de la ciudad. Opcionales.
   region: z.string().trim().max(40).default(''),
-  idioma: z.enum(['en', 'es']).default('en'),
+  // C-ZONA-IDIOMA: sin escribirlo, una ciudad nueva nace en el idioma de su país.
+  idioma: z.enum(['en', 'es']).optional(),
   // C-ZONA-MUNICIPIO: el municipio elegido de la lista o escrito a mano. Vacío al editar = se queda el que tenía.
   municipio: z.string().trim().max(80).default(''),
 });
@@ -189,6 +188,7 @@ zonas.put('/admin/zonas', async (c) => {
   const d = await leerCuerpo(c, esquemaZona);
   // C-CIUDAD-NACE-CON-REGALOS: si es nueva, nace con los tres regalos de bienvenida.
   const existia = await base(c).prepare('SELECT 1 FROM zonas WHERE id = ?').bind(d.id).first();
+  exigirCodigoDeNueva(d.id, existia);
   // C-TOPES-PAIS: una ciudad de un país incompleto (sin tarifas o sin topes) no se activa.
   if (d.activa) {
     const pais = d.pais.toUpperCase();
@@ -217,9 +217,11 @@ zonas.put('/admin/zonas', async (c) => {
     d.radioKm,
     d.activa ? 1 : 0,
     d.region.toUpperCase(),
-    d.idioma,
+    d.idioma ?? idiomaDeFabrica(d.pais),
     d.moneda ? 1 : 0,
     d.zonaHoraria ? 1 : 0,
+    d.idioma ? 1 : 0,
+    d.activa === undefined ? 0 : 1,
   ];
   const escrita = await base(c).batch([
     base(c)
@@ -233,7 +235,13 @@ zonas.put('/admin/zonas', async (c) => {
            -- C-ZONA-POR-PAIS: editar una ciudad sin mandar moneda u hora NO se las cambia.
            moneda = CASE WHEN ?12 = 1 THEN ?4 ELSE moneda END,
            zona_horaria = CASE WHEN ?13 = 1 THEN ?5 ELSE zona_horaria END,
-           lat = ?6, lng = ?7, radio_km = ?8, activa = ?9, region = ?10, idioma = ?11
+           lat = ?6, lng = ?7, radio_km = ?8,
+           -- C-CARRO-EEUU: guardarla de nuevo no la apaga ni le borra su estado (la edad de reparto sale
+           -- de ahí en una ciudad de código corto). Solo cambian si llegan escritos.
+           activa = CASE WHEN ?15 = 1 THEN ?9 ELSE activa END,
+           region = CASE WHEN ?10 <> '' THEN ?10 ELSE region END,
+           -- C-ZONA-IDIOMA: editarla sin mandar idioma tampoco se lo cambia.
+           idioma = CASE WHEN ?14 = 1 THEN ?11 ELSE idioma END
          WHERE id = ?1`,
       )
       .bind(...valores),

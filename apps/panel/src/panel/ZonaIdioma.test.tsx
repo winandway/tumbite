@@ -24,7 +24,7 @@ const zona = (idioma: string) => ({
   municipio: null,
 });
 
-function servidor(falla = false) {
+function servidor(falla = false, pais = 'US') {
   const llamadas: Llamada[] = [];
   let idioma = 'es';
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -35,7 +35,7 @@ function servidor(falla = false) {
     if (u.includes('/admin/preferencias/'))
       return new Response(JSON.stringify({ valor: {}, guardada: false }));
     if (u.endsWith('/datos/admin/zonas') && metodo === 'GET')
-      return new Response(JSON.stringify({ zonas: [zona(idioma)] }));
+      return new Response(JSON.stringify({ zonas: [{ ...zona(idioma), pais }] }));
     if (metodo === 'PATCH' && u.endsWith('/datos/admin/zonas/US-EJ-EJEMPLO')) {
       if (falla)
         return new Response(JSON.stringify({ error: 'No pudimos guardar el cambio.' }), {
@@ -74,6 +74,21 @@ describe('C-ZONA-IDIOMA · casilla de idioma en la tarjeta de la zona', () => {
       url: expect.stringMatching(/\/datos\/admin\/zonas\/US-EJ-EJEMPLO$/),
       cuerpo: { idioma: 'en' },
     });
+  });
+
+  it('dice a quién le escribe en ese idioma, y en un país de habla hispana, que es siempre español', async () => {
+    servidor();
+    const { unmount } = pintar();
+    expect(
+      await screen.findByText(/En este idioma les escribimos a las personas que invitamos/),
+    ).toBeInTheDocument();
+    unmount();
+    servidor(false, 'VE');
+    pintar();
+    expect(
+      await screen.findByText(/En este país, a las personas .* siempre en español/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/En este idioma les escribimos/)).toBeNull();
   });
 
   it('si el servidor no lo guarda, lo dice y la casilla vuelve al idioma de antes', async () => {
