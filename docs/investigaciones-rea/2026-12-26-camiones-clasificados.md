@@ -150,3 +150,17 @@ Los interruptores viven en el servidor (Configuración, Países y servicios). To
 12. Con 9 acuerdos, o con 10 de solo 2 conductores, no hay precio de referencia.
 13. Una calificación no se ve hasta que la otra parte califica o pasan 14 días.
 14. En producción, con el interruptor apagado, nada de esto aparece. Guía de Docs en español e inglés con capturas reales.
+
+## A qué transportistas les llega una carga (agregado el 26 dic 2026)
+
+- [DOC] DAT, guía de su bolsa de carga: el origen se busca por ciudad y el campo «DH-O» es cuántas
+  millas está dispuesto el transportista a ir a recoger, hasta 450.
+  https://www.dat.com/resources/wp-content/uploads/resource-assets/whitepaper/complete-guide-to-using-the-dat-load-board.pdf
+- [DOC] DAT, preguntas frecuentes: el radio se mide en línea recta, no en kilómetros de carretera.
+  https://dat.com/faq
+- [DOC] Uber Freight, ayuda «Find the right loads»: la búsqueda lleva lugar de recogida y radio de
+  recogida, que pone el transportista.
+  https://uberfreight.zendesk.com/hc/en-150/articles/360051173113-Find-the-right-loads
+- [DOC] Uber Freight, «Reloads»: cargas que se recogen cerca de donde el camión descarga.
+  https://www.freightwaves.com/news/uber-adds-new-app-features
+- [NV] Ninguno publica un radio de fábrica. Nuestro valor de arranque es una inferencia.

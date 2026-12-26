@@ -179,3 +179,46 @@ cada pantalla de la app lleva los textos, el orden y las piezas de la suya, y so
 foto real del camión. La referencia está en `docs/disenos/camiones-demo/`; cada cosa que la app todavía
 no puede mostrar está ahí, en `fuera`, con el dato que falta. Lo único añadido es el peso opcional de la
 carga, por orden suya del mismo día.
+
+## 8. A qué camiones les llega una carga publicada (orden de Richard, 26 dic 2026) — Venezuela
+
+Estado: **decidido, sin construir**. Hasta este punto el servidor avisa solo a los camiones de la
+ciudad de recogida, con el filtro de kilos.
+
+> Richard: «la oferta le sale a los camiones de la ciudad que él seleccionó… no va a salir a todos los
+> camiones, va a salir los camiones que estén en la trayectoria que él señaló».
+
+- **Nunca a todos.** La carga llega por anillos, siempre filtrada por kilos si el cliente los puso:
+  1. los camiones de la ciudad de recogida;
+  2. los que están cerca de la recogida, dentro de un radio por país (Configuración);
+  3. los que tienen base en la ciudad de destino (les sirve de viaje de vuelta), con su interruptor.
+- **Dónde está un camión:** conectado, su última ubicación de Driver si es reciente; si no, la ciudad
+  de su registro. No se toca el despacho ni el rastreo.
+- **El radio:** [DOC] DAT busca por radio en línea recta alrededor de la ciudad de recogida y el
+  número lo escribe el transportista, hasta 450 millas; Uber Freight igual («pickup radius»). Ninguno
+  publica un valor de fábrica. [INF] El valor de arranque (100 km) no tiene fuente: es un punto de
+  partida para ajustar con los primeros datos reales, y vive en Configuración.
+- **El tercer anillo:** [DOC] en Uber Freight, «Reloads» ofrece cargas que se recogen cerca de donde
+  el camión descarga. [INF] Avisar al camión con base en el destino es decisión nuestra, no estándar:
+  ese camión tendría que ir vacío hasta la recogida. Va último y se puede apagar.
+- **Los tres anillos se avisan a la vez**, no escalonados (pendiente de confirmar con Gerencia).
+- **El cliente** ve a cuántos camiones se les avisó, sin nombres ni datos. Si son cero, se le dice
+  claro y se le ofrecen los camiones registrados de las ciudades más cercanas para avisarle a uno.
+- **Prueba en rojo:** una carga de Maturín no le llega a un camión de una ciudad lejana.
+
+## 9. El camionero que estaba desconectado (orden de Richard, 26 dic 2026) — Venezuela
+
+Estado: **decidido, sin construir**. Hoy ve una fila «Camiones» con el número de cargas y tiene que
+tocarla.
+
+- Al abrir Driver y al conectarse le salta la hoja «Cargas para tu camión»: una tarjeta por carga
+  abierta que le sirve (ruta, kilos, día, qué lleva, para cuál camión) con un solo campo, «¿Cuánto
+  cobrarías?», «Enviar mi precio» y «No me interesa». Una vez por carga; nunca encima de un viaje u
+  oferta en curso. Al conectado le salta igual, en vivo, cuando llega el aviso. Sin reloj ni castigo.
+- Aparte y sin botones, «Mientras estabas desconectado»: máximo tres, de los últimos siete días, una
+  sola vez. «…pero ya la tomó otro camión» o «…pero ya venció» (la cerró el cliente o pasó su día).
+  Debajo: «Qué pena, no estabas conectado. Mantén Driver conectado: no te gasta nada y no pierdes la
+  próxima». Mirar no escribe en la base: lo recuerda el teléfono.
+- La notificación va por el canal de mayor importancia que suena una vez (no el bucle de las ofertas
+  de viaje) y al tocarla abre esa carga. **Sin probar con Driver cerrada del todo.**
+- A quien no tiene correo confirmado se le invita, en una línea y sin frenarlo, a ponerlo.
