@@ -186,11 +186,28 @@ const PREGUNTA_SOBRE =
 const SIGUE = /^(ni|o|con|en|para|a|por|nor|or|with|in|into|to|for|by|and|y)\b/;
 
 /**
- * La frase exacta que propone el aviso de Driver para Android (`AVISO_DEL_NO`), sin nombrar la IA. Entera, con un saludo o un
- * «por favor» como mucho (`ideas` pega «por favor» a lo que va antes): «no usen mis datos viejos» no lo es.
+ * La frase que propone el aviso de Driver para Android (`AVISO_DEL_NO`), sin nombrar la IA. Se mira en el mensaje
+ * entero: con cualquier cosa delante y, detrás, solo cortesía, otra oración o nada. Si sigue con un complemento
+ * («no usen mis datos viejos») no es el pedido; ante la duda, se respeta.
  */
 const FRASE_DEL_AVISO =
-  /^(?:(?:hola|hello|hi) )?(?:(?:por favor|please) )?(?:no usen mis datos|(?:don t|dont|do not) use my data)(?: (?:por favor|please))?$/;
+  /(?:^| )(?:no usen mis datos|don ?t use my data|do not use my data)(?: \||$)/;
+const CORTESIA = / (?:por ?favor|porfa|please|muchas gracias|gracias|thanks|thank you)(?= |$)/g;
+/**
+ * Minúsculas, sin acentos ni apóstrofos; cada signo o salto de línea queda como « | »: ahí acaba la oración. Sin la
+ * cortesía, para que lo que quede tras la frase sea su complemento.
+ */
+const conCortes = (texto: string) =>
+  texto
+    .toLowerCase()
+    .replace(/['’‘`´ʼ]/g, '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\S\r\n]+/g, ' ')
+    .replace(/[^a-z0-9 ]+/g, ' | ')
+    .replace(/ +/g, ' ')
+    .trim()
+    .replace(CORTESIA, '');
 
 /** Las ideas de un mensaje: por frase y, dentro de ella, por coma, para no juntar lo que no va junto. */
 function ideas(texto: string) {
@@ -213,9 +230,9 @@ function ideas(texto: string) {
  * persona» o «no quiero que me conteste un robot» no lo son: eso pide una persona, no que se deje de usar la IA.
  */
 export function pideSinIa(texto: string): boolean {
+  if (FRASE_DEL_AVISO.test(conCortes(texto))) return true;
   const dichas = ideas(texto);
   return dichas.some((entera, i) => {
-    if (FRASE_DEL_AVISO.test(entera)) return true;
     if (PREGUNTA_SOBRE.test(entera)) return false;
     const orden = ORDEN.exec(entera);
     if (!IA.test(entera))
