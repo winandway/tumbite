@@ -687,7 +687,6 @@ function BloqueCaptura({
   return (
     <div className="chat-soporte-captura" data-testid="chat-captura">
       <strong>{t.capturaTitulo}</strong>
-      <p className="chat-soporte-captura-aviso">{t.capturaAviso}</p>
       <div className="chat-soporte-captura-botones">
         <button
           type="button"

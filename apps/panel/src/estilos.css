@@ -6523,12 +6523,6 @@ a.enlace-boton:visited,
   border-top: 1px solid #e3e6eb;
   background: #fff;
 }
-.chat-soporte-captura-aviso {
-  margin: 0;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #101010;
-}
 .chat-soporte-captura-botones {
   display: flex;
   flex-wrap: wrap;
