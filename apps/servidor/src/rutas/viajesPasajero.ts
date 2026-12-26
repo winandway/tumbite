@@ -80,7 +80,9 @@ import {
   perfilPasajeros,
   tienePerfilPasajerosPropio,
   METODOS_PAGO_VIAJE,
-  tarifaDeMercado,
+  RADIO_CIUDAD_NUEVA_KM,
+  monedaDeViajes,
+  tarifaDeMercadoEn,
   distanciaKm,
   estimarRuta,
   faseDeViaje,
@@ -90,7 +92,6 @@ import {
   referenciaConTasa,
   MONEDA_SALDO_DIVOOX,
   cuentaConSaldo,
-  idiomaDeFabrica,
 } from '@tumbite/compartido';
 import { avisoEmergenciaViaje } from '../avisos';
 import {
@@ -121,7 +122,8 @@ import {
   exigirComisionEnMoneda,
   horaDelEvento,
 } from '../finanzas/conductor';
-import { exigirCodigoDeNueva, zCodigoCiudad } from '../codigoCiudad';
+import { zCodigoCiudad } from '../codigoCiudad';
+import { prepararCiudad } from '../guardarCiudad';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import { metodosPagoDeZona } from '../metodosPagoZona';
 import { tasaDeOperacion, tasaParaFijar } from './tasasReferencia';
@@ -133,7 +135,7 @@ import { ESTADOS_ACTIVOS, crearViajeDeCotizacion, pinNuevo, programarViaje } fro
 import { revisarDesvio } from './seguridadViaje';
 import { enviarSms } from '../sms';
 import { encenderServicioEnZona, estadoServicioEnZona, exigirPuedeEncender } from './servicios';
-import { leerConfigPais, MONEDA_POR_PAIS, paisIncompleto } from '../internacional/paises';
+import { leerConfigPais, paisIncompleto } from '../internacional/paises';
 import { zonaParaCuenta } from './zonas';
 import { conPrecioNocheRuta, conPrecioZona, rutaPrecioPara } from '../precioZona';
 import { REUSO_RUTA_MINUTOS, REUSO_RUTA_RADIO_M, rutaParaCotizar } from '../rutaPorCalles';
@@ -339,7 +341,7 @@ const sqlFecha = (d: Date) => d.toISOString().slice(0, 19).replace('T', ' ');
 viajesPasajero.get('/admin/viajes/tarifas', async (c) => {
   exigir(c, 'admin');
   const q = z
-    .object({ servicio: z.enum(SERVICIOS_VIAJE).optional(), zona: z.string().max(40).optional() })
+    .object({ servicio: z.enum(SERVICIOS_VIAJE).optional(), zona: z.string().max(64).optional() })
     .parse(c.req.query());
   const { results } = await base(c)
     .prepare(
@@ -348,7 +350,15 @@ viajesPasajero.get('/admin/viajes/tarifas', async (c) => {
     )
     .bind(q.servicio ?? null, q.servicio ?? null, q.zona ?? null, q.zona ?? null)
     .all<FilaTarifa>();
-  return c.json({ tarifas: results.map(tarifaPublica) });
+  // Con una ciudad concreta, también en qué moneda cobra (null = no existe): el formulario de abrir un
+  // servicio decide con eso si enseña la tarifa que ya tiene, la de mercado o las casillas.
+  const ciudad = q.zona
+    ? await base(c)
+        .prepare('SELECT moneda FROM zonas WHERE id = ?')
+        .bind(q.zona)
+        .first<{ moneda: string }>()
+    : null;
+  return c.json({ tarifas: results.map(tarifaPublica), ciudad });
 });
 
 /**
@@ -480,11 +490,12 @@ viajesPasajero.post('/admin/viajes/ciudades', async (c) => {
       servicio: z.enum(SERVICIOS_VIAJE),
       zona: z.object({
         id: zCodigoCiudad,
-        nombre: z.string().trim().min(2).max(60),
-        lat: z.number().min(-90).max(90),
-        lng: z.number().min(-180).max(180),
-        radioKm: z.number().min(1).max(100).default(25),
-        zonaHoraria: z.string().trim().min(3).max(60),
+        // C-ZONA-GUARDAR-SIN-PISAR: obligatorios solo en una ciudad nueva (los exige `prepararCiudad`).
+        nombre: z.string().trim().min(2).max(60).optional(),
+        lat: z.number().min(-90).max(90).optional(),
+        lng: z.number().min(-180).max(180).optional(),
+        radioKm: z.number().min(1).max(100).optional(),
+        zonaHoraria: z.string().trim().min(3).max(60).optional(),
         moneda: z.string().trim().length(3).toUpperCase().optional(),
       }),
       tarifa: esquemaTarifaViaje.optional(),
@@ -500,62 +511,32 @@ viajesPasajero.post('/admin/viajes/ciudades', async (c) => {
       'zona',
       422,
     );
-  const perfil = perfilPasajeros(pais);
-  const moneda =
-    d.zona.moneda ??
-    perfil.monedaViajes ??
-    new Map(Object.entries(MONEDA_POR_PAIS)).get(pais) ??
-    'USD';
-  // C-CARRO-TARIFA-VE: Moto y Carro en Venezuela traen la tarifa de mercado si no se escribe otra.
-  const tarifa = d.tarifa ?? tarifaDeMercado(pais, d.servicio);
-  if (!tarifa)
+  // C-ZONA-GUARDAR-SIN-PISAR: una ciudad que ya existe conserva su moneda, y lo que no llega escrito.
+  const ciudad = await prepararCiudad(
+    db,
+    { ...d.zona, pais, activa: true },
+    { radioKm: RADIO_CIUDAD_NUEVA_KM.viajes, moneda: monedaDeViajes(pais) },
+  );
+  const { moneda } = ciudad;
+  // C-TABULADOR-VIGIA: volver a abrir una ciudad que ya tiene su tarifa (la del tabulador de El Vigía,
+  // con su tarifa nocturna, o la que puso el equipo) NO la cambia por la de mercado: solo una tarifa
+  // escrita a propósito la reemplaza. Antes, un segundo «abrir» (o el guion del sitio de pruebas
+  // cuando una cotización fallaba) borraba el 0,46 $/km y el +30 % de noche.
+  const yaTenia = d.tarifa ? null : await tarifaActiva(db, d.servicio, d.zona.id);
+  // C-CARRO-TARIFA-VE: Moto y Carro en Venezuela traen la tarifa de mercado si no se escribe otra. Va en
+  // la moneda del país: a una ciudad que cobra en otra no se le pone (3 soles no son 3 dólares).
+  const tarifa = d.tarifa ?? tarifaDeMercadoEn(pais, d.servicio, moneda);
+  if (!tarifa && !yaTenia)
     throw new ErrorDatos('Escribe la tarifa del servicio para esta ciudad.', 'tarifa', 422);
   // Antes de tocar nada: la compuerta del servicio y la comisión en la moneda de la ciudad.
   await exigirPuedeEncender(c, d.servicio, pais);
   await exigirComisionEnMoneda(db, d.servicio, { pais, moneda });
   // C-PANICO-ANTES-DE-ACTIVAR retirado (15 dic 2026, orden de Richard): abrir el servicio en una
   // ciudad sin responsable de pánico ya no se frena (C-SIN-AVISO-PANICO-SIN-RESPONSABLE).
-  const existia = await db.prepare('SELECT 1 FROM zonas WHERE id = ?').bind(d.zona.id).first();
-  exigirCodigoDeNueva(d.zona.id, existia);
-  // C-REABRIR-CIUDAD (7 dic 2026): primero se crea si no existe y DESPUÉS se actualiza aparte. Con un
-  // «insertar o actualizar» en una sola orden, el «ignorar duplicados» del disparador zonas_catalogo_activa
-  // queda anulado y reabrir una ciudad apagada reventaba (choque en servicios_zona).
-  const escrita = await db.batch([
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa, idioma) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
-      )
-      .bind(
-        d.zona.id,
-        d.zona.nombre,
-        pais,
-        moneda,
-        d.zona.zonaHoraria,
-        d.zona.lat,
-        d.zona.lng,
-        d.zona.radioKm,
-        // C-ZONA-IDIOMA: nace en el idioma de su país; a una que ya existe no se le toca.
-        idiomaDeFabrica(pais),
-      ),
-    db
-      .prepare(
-        `UPDATE zonas SET nombre = ?, moneda = ?, zona_horaria = ?, lat = ?, lng = ?, radio_km = ?, activa = 1 WHERE id = ?`,
-      )
-      .bind(
-        d.zona.nombre,
-        moneda,
-        d.zona.zonaHoraria,
-        d.zona.lat,
-        d.zona.lng,
-        d.zona.radioKm,
-        d.zona.id,
-      ),
-  ]);
-  if (!escrita.at(1)?.meta.changes)
-    throw new ErrorDatos('No pudimos guardar la ciudad. Revisa sus datos.', undefined, 422);
+  await ciudad.escribir();
   // C-CIUDAD-NACE-CON-REGALOS: la ciudad nueva nace con los tres regalos de bienvenida.
-  if (!existia) await encenderRegalosDeFabrica(c.env, db, d.zona.id, admin.id);
-  if (!existia && paisIncompleto(pais, await leerConfigPais(db, pais)))
+  if (!ciudad.existia) await encenderRegalosDeFabrica(c.env, db, d.zona.id, admin.id);
+  if (!ciudad.existia && paisIncompleto(pais, await leerConfigPais(db, pais)))
     await db
       .prepare(
         `UPDATE servicios_zona SET estado = 'proximamente', motivo = 'ciudad abierta solo para viajes', actualizado_por = ?,
@@ -563,20 +544,17 @@ viajesPasajero.post('/admin/viajes/ciudades', async (c) => {
       )
       .bind(admin.id, d.zona.id)
       .run();
-  // C-TABULADOR-VIGIA: volver a abrir una ciudad que ya tiene su tarifa (la del tabulador de El Vigía,
-  // con su tarifa nocturna, o la que puso el equipo) NO la cambia por la de mercado: solo una tarifa
-  // escrita a propósito la reemplaza. Antes, un segundo «abrir» (o el guion del sitio de pruebas
-  // cuando una cotización fallaba) borraba el 0,46 $/km y el +30 % de noche.
-  const yaTenia = d.tarifa ? null : await tarifaActiva(db, d.servicio, d.zona.id);
   const fila =
     yaTenia ??
-    (await guardarTarifaViaje(db, admin.id, {
-      servicio: d.servicio,
-      zona: d.zona.id,
-      tarifa,
-      dePrueba: true,
-      motivo: d.motivo,
-    }));
+    (tarifa
+      ? await guardarTarifaViaje(db, admin.id, {
+          servicio: d.servicio,
+          zona: d.zona.id,
+          tarifa,
+          dePrueba: true,
+          motivo: d.motivo,
+        })
+      : null);
   const estado = await encenderServicioEnZona(c, admin.id, d.servicio, d.zona.id, d.motivo);
   // C-REGISTRO-TODO-EL-PAIS: los que esperan en esta ciudad pasan solos (nunca frena la apertura).
   await pasarEsperaAlAbrir(

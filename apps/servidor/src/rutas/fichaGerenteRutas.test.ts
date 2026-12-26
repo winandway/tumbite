@@ -96,6 +96,7 @@ export const OCULTAS_AL_GERENTE: Oculta[] = [
     '/admin/tasas-referencia/:x/modo',
     '/admin/comida/ciudades',
     '/admin/viajes/ciudades',
+    '/admin/viajes/tarifas',
   ].map((ruta) => ({
     ruta,
     motivo:
