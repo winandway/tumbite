@@ -1593,7 +1593,8 @@ test.describe('C-CANDADO-VISUAL · El PIN mata el mapa (C-PIN-MATA-MAPA)', () =>
     const confirmar = page.getByTestId('viaje-confirmar-viaje');
     await expect(confirmar).toBeVisible({ timeout: 45_000 });
     await expect(page.getByTestId('viaje-no-abordo')).toHaveCount(0);
-    await confirmar.scrollIntoViewIfNeeded();
+    // Fija arriba: a la vista sin deslizar, con sus dos botones.
+    await expect(page.getByTestId('viaje-confirmar-viaje-no')).toBeInViewport({ ratio: 1 });
     await quieta(page);
     await expect(confirmar.locator('xpath=..')).toHaveScreenshot('cliente-confirmar-viaje.png', {
       mask: tapar(page),
