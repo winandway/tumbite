@@ -1,6 +1,17 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
-- [ ] [para: revisor-calidad] Quinta vuelta de `fase-camila-sin-permiso-26dic` (C-CAMILA-SOPORTE-SIN-PERMISO, todos los países): los dos rojos del revisor, las decisiones de control y los dos huecos del candado. Mirar sobre todo `SE_ABREN` en `camila/lecturasConLlave.test.ts`, `noSiPidioPersonas` en `rutas/gerente.ts` y el cierre de casos en `rutas/camila.ts`. Siguen pendientes las dos respuestas del dueño.
+## 26 dic 2026 · Camila: cinco fallos de raíz hallados por Gerencia al leer doce conversaciones sin respuesta (todos los países) — después de subir C-CAMILA-SOPORTE-SIN-PERMISO, junto con el aprendizaje
+
+- [ ] [para: desarrollador] La ciudad sale de las tablas, nunca de memoria del modelo: Camila le dijo dos veces a un conductor de Valencia que Valencia no estaba abierta. Con prueba en rojo. ¿Le pasa a otro?
+- [ ] [para: desarrollador] Solo puede decir «ya tengo tus documentos» si el documento quedó guardado en la cuenta: hoy lo contesta a cualquier foto. Con prueba en rojo. ¿Le pasa a otro?
+- [ ] [para: desarrollador] Una reacción (pulgar) o una respuesta automática de WhatsApp no abre espera: hoy deja la conversación «esperando» para siempre. Con prueba en rojo. ¿Le pasa a otro?
+- [ ] [para: desarrollador] Un audio no se oye y la persona queda sin respuesta: contestar pidiendo que lo escriba, y abrir caso si insiste. Con prueba en rojo. ¿Le pasa a otro?
+- [ ] [para: desarrollador] Cuando un conductor dice «no me suena», Camila mira su versión de Driver y le dice si está por debajo de la mínima, con los pasos. Con prueba en rojo. ¿Le pasa a otro?
+
+## La fila
+
+- [ ] [para: revisor-calidad] Sexta vuelta de `fase-camila-sin-permiso-26dic` (C-CAMILA-SOPORTE-SIN-PERMISO, todos los países): la puerta de los casos de las gerencias aparta a quien pidió personas y no le escribe. Mirar `casosSoporte/soloPersonas.ts`, `porLaPuerta` en `rutas/casosSoporte.ts` y el pedido en `camila/correoEntrante.ts`. Lo de `camila/` necesita firma nueva.
+- [x] [para: revisor-calidad] (atendida: aprobada) Quinta vuelta de `fase-camila-sin-permiso-26dic` (C-CAMILA-SOPORTE-SIN-PERMISO, todos los países): los dos rojos del revisor, las decisiones de control y los dos huecos del candado. Mirar sobre todo `SE_ABREN` en `camila/lecturasConLlave.test.ts`, `noSiPidioPersonas` en `rutas/gerente.ts` y el cierre de casos en `rutas/camila.ts`. Siguen pendientes las dos respuestas del dueño.
 - [x] [para: desarrollador] C-CAMILA-SOPORTE-SIN-PERMISO DEVUELTO (e409a136c0b): (1) unionesD1.test.ts en rojo, consultaRevision.ts fichasSql con 9 términos; (2) mensajesEn.test.ts en rojo, faltan en inglés dos avisos de «solo personas».
 - [x] [para: desarrollador] Aparte: POST /datos/admin/camila/casos/:id/cerrar no comprueba la ciudad.
 - [x] [para: revisor-calidad] (atendida: devuelta, ver arriba) Cuarta vuelta de `fase-camila-sin-permiso-26dic` (C-CAMILA-SOPORTE-SIN-PERMISO, todos los países): los dos bloqueantes y lo de paso, corregidos. Mirar sobre todo `camila/lecturasConLlave.test.ts`, `apartarSoloPersonas` y `quitarSoloPersonas` en `camila/atencionPersonas.ts`, y `fichasSql` en `consultaRevision.ts`. Siguen pendientes las dos respuestas del dueño.
