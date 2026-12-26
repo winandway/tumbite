@@ -11287,6 +11287,144 @@ a.boton:active,
   }
 }
 
+/* C-CARGA-A-LA-VISTA (caso C-6): la fila del conductor elegido en «Saldo de conductores» y su formulario. */
+.saldo-fila-elegida td {
+  background: #f1f2f4;
+  font-weight: 600;
+}
+.saldo-carga-zona {
+  scroll-margin: 96px;
+}
+.saldo-carga-zona:focus-visible {
+  outline: 2px solid #101010;
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+.saldo-buscador {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 12px 0;
+}
+.saldo-buscador .campo {
+  flex: 1 1 260px;
+  max-width: 420px;
+  margin: 0;
+}
+
+/* C-FIADO-RECIBO: el recibo de una carga, la cuenta del fiado y sus avisos. Borde fino, sin franjas. */
+.recibo-saldo,
+.cuenta-fiado {
+  margin: 16px 0;
+}
+.recibo-saldo-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.recibo-saldo-cabeza h3 {
+  margin: 0;
+}
+.recibo-saldo-anulado {
+  margin-left: 10px;
+  padding: 2px 8px;
+  border: 1px solid #c20a1a;
+  border-radius: 6px;
+  color: #c20a1a;
+  font-size: 0.8rem;
+}
+.recibo-saldo-datos {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin: 14px 0;
+}
+.recibo-saldo-datos dt {
+  color: #666b73;
+}
+.recibo-saldo-datos dd {
+  margin: 0;
+  font-weight: 600;
+}
+.recibo-saldo-datos dd.peligro,
+.tabla td.peligro {
+  color: #c20a1a;
+}
+/* Con la columna de lo que debe y los dos botones, la tabla tiene que caber en la pantalla del
+   equipo sin desplazarse: los títulos largos bajan a dos renglones. */
+.super .tabla.saldo-tabla th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+/* Los dos botones de la fila van compactos y juntos, pegados a la derecha. */
+.super .tabla td.saldo-acciones {
+  width: 1%;
+  text-align: right;
+}
+.super .tabla td.saldo-acciones .boton {
+  margin: 2px 0 2px 4px;
+  white-space: nowrap;
+}
+.aviso-fiado {
+  padding: 10px 12px;
+  border: 1px solid #e3b341;
+  border-radius: 10px;
+  background: #fff8e1;
+  color: #101010;
+}
+.cuenta-fiado-motivo {
+  margin-top: 8px;
+}
+.cuenta-fiado-foto {
+  max-width: min(100%, 420px);
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+}
+.cuenta-fiado-recibos {
+  padding-left: 18px;
+  line-height: 1.9;
+}
+.quien-debe-fiado {
+  margin: 24px 0;
+}
+.recibo-publico {
+  max-width: 460px;
+  margin: 32px auto;
+  padding: 24px;
+  border: 1px solid #2a2a2a;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 18px rgb(0 0 0 / 8%);
+}
+.recibo-publico-logo {
+  height: 30px;
+  width: auto;
+}
+.recibo-publico-monto {
+  margin: 16px 0;
+  padding: 16px;
+  border-radius: 12px;
+  font-size: 2rem;
+  font-weight: 800;
+}
+.recibo-publico-monto small {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #666b73;
+}
+.recibo-publico-monto.entra {
+  color: #0d7a3a;
+  background: #e6f4ec;
+}
+.recibo-publico-monto.deuda {
+  color: #c20a1a;
+  background: #fdecee;
+}
+
 /* C-RECIBO-VIAJE: el recibo de un viaje por su enlace (/receipt/<codigo>). Tarjeta sobria: borde
    fino, sin franjas de color; se imprime sola, sin la cabecera ni el pie del sitio. */
 .recibo-viaje {

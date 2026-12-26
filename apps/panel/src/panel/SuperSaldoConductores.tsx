@@ -1,11 +1,15 @@
 import { SelectorCiudad } from './SelectorCiudad';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ErrorApi,
   type Idioma,
+  CLASES_CARGA,
   almacenNavegador,
   enIdioma,
+  esClaseCarga,
+  etiquetaMotivoRecibo,
   formatearMonto,
+  sinAcentos,
   useBorrador,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -14,6 +18,7 @@ import { ChuloGerente } from './ChuloGerente';
 import { CreditoConductores } from './CreditoConductores';
 import { CuposCampana } from './CuposCampana';
 import { ReservasColgadas } from './ReservasColgadas';
+import { CuentaFiado, QuienDebeFiado, ReciboSaldo, useDeudaFiado } from './SaldoFiado';
 import { pedir } from './api';
 import { conFirmaDueno } from './firmaDueno';
 
@@ -44,10 +49,27 @@ const T = {
     arranque: 'Regalo de arranque',
     cargar: 'Cargar',
     sinConductores: 'Esta ciudad todavía no tiene conductores.',
+    buscar: 'Buscar conductor',
+    buscarPista: 'Nombre, celular o placa',
+    debe: 'Debe (fiado)',
+    cuenta: 'Fiado y recibos',
+    debenFiado: 'Deben fiado',
+    nota: 'Nota (opcional)',
+    avisoAbono: (m: string) =>
+      `Esta persona debe ${m} de fiado. Un abono le carga saldo pero NO baja esa deuda: si te está pagando, usa «Registrar pago» en su cuenta de fiado.`,
+    avisoFiado: (m: string, total: string, tope: string) =>
+      `Le vas a fiar ${m}: quedará debiendo ${total}. Se le puede fiar hasta ${tope} a la vez.`,
+    confirmarFiado: (m: string, n: string, total: string) =>
+      `Vas a FIAR ${m} de saldo a ${n}. Quedará debiendo ${total}. Queda en el libro con tu nombre.`,
+    sinDeudaLeida:
+      'No pudimos leer cuánto debe esta persona de fiado. Abre «Fiado y recibos» en su fila antes de seguir.',
+    confirmarFiadoSinDeuda: (m: string, n: string) =>
+      `Vas a FIAR ${m} de saldo a ${n}. No pudimos leer cuánto debe ya: quedará debiendo eso más lo de antes. Queda en el libro con tu nombre.`,
+    buscarCuenta: (n: number, total: number) => `${n} de ${total} conductores`,
+    sinCoincidencia: (q: string) => `Ningún conductor de esta ciudad coincide con «${q}».`,
     cargarA: (n: string) => `Cargar saldo a ${n}`,
     monto: 'Monto (dólares)',
     motivo: 'Motivo',
-    motivos: ['Regalo de arranque', 'Pagó por pago móvil', 'Corrección del equipo'],
     comprobante: 'Comprobante (opcional, por ejemplo la referencia del banco)',
     revisar: 'Revisar la carga',
     confirmarTexto: (m: string, n: string, mo: string) =>
@@ -105,10 +127,27 @@ const T = {
     arranque: 'Starter gift',
     cargar: 'Top up',
     sinConductores: 'This city has no drivers yet.',
+    buscar: 'Search driver',
+    buscarPista: 'Name, phone, or plate',
+    debe: 'Owes (credit)',
+    cuenta: 'Credit and receipts',
+    debenFiado: 'Owe credit',
+    nota: 'Note (optional)',
+    avisoAbono: (m: string) =>
+      `This person owes ${m} on credit. This top-up adds balance but does NOT lower that debt: if they are paying you, use “Record payment” in their credit account.`,
+    avisoFiado: (m: string, total: string, tope: string) =>
+      `You are giving ${m} on credit: they will owe ${total}. They can owe up to ${tope} at a time.`,
+    confirmarFiado: (m: string, n: string, total: string) =>
+      `You are giving ${n} ${m} of balance ON CREDIT. They will owe ${total}. It goes in the ledger under your name.`,
+    sinDeudaLeida:
+      'We couldn’t read how much this person owes on credit. Open “Credit and receipts” on their row before going on.',
+    confirmarFiadoSinDeuda: (m: string, n: string) =>
+      `You are giving ${n} ${m} of balance ON CREDIT. We couldn’t read how much they already owe: they will owe that plus what they owed before. It goes in the ledger under your name.`,
+    buscarCuenta: (n: number, total: number) => `${n} of ${total} drivers`,
+    sinCoincidencia: (q: string) => `No driver in this city matches “${q}”.`,
     cargarA: (n: string) => `Top up ${n}’s balance`,
     monto: 'Amount (dollars)',
     motivo: 'Reason',
-    motivos: ['Starter gift', 'Paid by mobile payment', 'Team correction'],
     comprobante: 'Receipt (optional, for example the bank reference)',
     revisar: 'Review the top-up',
     confirmarTexto: (m: string, n: string, mo: string) =>
@@ -156,6 +195,10 @@ type Conductor = {
   carreras: number;
   carreras7d: number;
   regaloArranque: boolean;
+  /** C-FIADO-RECIBO: para buscar por celular o placa, y lo que debe de fiado. */
+  celular?: string;
+  placas?: string;
+  debe?: number;
   /** C-GERENTE-ZONA: cargo activo de Gerente de Zona (chulito azul). */
   esGerente?: boolean;
 };
@@ -168,6 +211,8 @@ type Datos = {
     activos: number;
     conectados: number;
     sinSaldo: number;
+    debenFiado?: number;
+    totalFiado?: number;
     conductores: Conductor[];
   } | null;
   regalosNuevos: {
@@ -198,6 +243,22 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
   const [cargarA, setCargarA] = useState<Conductor | null>(null);
+  // C-FIADO-RECIBO: el recibo de lo último que se hizo y la cuenta de fiado que está abierta.
+  const [recibo, setRecibo] = useState('');
+  const [cuentaDe, setCuentaDe] = useState<{ id: string; nombre: string; pagar: boolean } | null>(
+    null,
+  );
+  // C-CARGA-A-LA-VISTA: el buscador de la lista y el formulario que queda a la vista en cada toque.
+  const [buscar, setBuscar] = useState('');
+  const [toque, setToque] = useState(0);
+  const zonaCarga = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!toque) return;
+    const caja = zonaCarga.current;
+    if (!caja) return;
+    caja.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    caja.focus({ preventScroll: true });
+  }, [toque]);
   useEffect(() => {
     let vivo = true;
     pedir<Datos>(
@@ -205,7 +266,12 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
       `/datos/admin/conductores-ciudad${zona ? `?zona=${encodeURIComponent(zona)}` : ''}`,
     )
       .then((d) => {
-        if (vivo) setDatos(d);
+        if (!vivo) return;
+        setDatos(d);
+        // C-CARGA-A-LA-VISTA: el elegido solo sigue si está en la ciudad que acaba de llegar.
+        setCargarA((antes) =>
+          antes && d.ciudad?.conductores.some((c) => c.id === antes.id) ? antes : null,
+        );
       })
       .catch((x: unknown) => {
         if (vivo) setError(x instanceof ErrorApi ? x.message : String(x));
@@ -233,6 +299,20 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
   const dinero = (c: number) => formatearMonto(c, moneda, idioma);
   const regalo = datos.regalosNuevos.find((r) => r.zonaId === ciudad?.zonaId) ?? null;
   const regaloComercio = datos.regalosComercio?.find((r) => r.zonaId === ciudad?.zonaId) ?? null;
+  const buscado = sinAcentos(buscar).trim();
+  const aLaVista = buscado
+    ? (ciudad?.conductores ?? []).filter((c) => {
+        // C-FIADO-RECIBO: también por celular (solo sus cifras) o por placa.
+        const cifras = buscado.replace(/\D/g, '');
+        return (
+          sinAcentos(c.nombre).includes(buscado) ||
+          sinAcentos(c.placas ?? '')
+            .replace(/[\s-]/g, '')
+            .includes(buscado.replace(/[\s-]/g, '')) ||
+          (cifras.length >= 3 && (c.celular ?? '').replace(/\D/g, '').includes(cifras))
+        );
+      })
+    : (ciudad?.conductores ?? []);
   return (
     <div className="super" data-testid="super-saldo-conductores">
       <h2>
@@ -246,7 +326,13 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
         zonas={datos.zonas}
         valor={ciudad?.zonaId ?? null}
         alCambiar={(id) => {
-          if (id) setZona(id);
+          if (!id) return;
+          // C-CARGA-A-LA-VISTA: otra ciudad empieza limpia (sin buscador, sin elegido, sin marca).
+          setZona(id);
+          setBuscar('');
+          setCargarA(null);
+          setCuentaDe(null);
+          setRecibo('');
         }}
         idioma={idioma}
         pantalla="saldo-conductores"
@@ -270,6 +356,7 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
                 [t.activos, ciudad.activos],
                 [t.conectados, ciudad.conectados],
                 [t.sinSaldo, ciudad.sinSaldo],
+                [t.debenFiado, ciudad.debenFiado ?? 0],
               ] as const
             ).map(([etiqueta, n]) => (
               <div key={etiqueta} className="flex-kpi">
@@ -279,39 +366,95 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
             ))}
           </div>
           {cargarA ? (
-            <FormCarga
-              key={cargarA.id}
-              c={cargarA}
-              t={t}
+            // El desplazamiento y el foco viven aquí, fuera del formulario que comparten otras pantallas.
+            <div
+              ref={zonaCarga}
+              tabIndex={-1}
+              className="saldo-carga-zona"
+              data-testid="saldo-carga-zona"
+            >
+              <FormCarga
+                key={cargarA.id}
+                c={cargarA}
+                t={t}
+                idioma={idioma}
+                dinero={dinero}
+                tope={datos.topes.cargaMaxima}
+                alTerminar={(mensaje, reciboId) => {
+                  setCargarA(null);
+                  setOk(mensaje);
+                  setRecibo(reciboId ?? '');
+                  recargar();
+                }}
+                alCancelar={() => setCargarA(null)}
+              />
+            </div>
+          ) : null}
+          {/* C-FIADO-RECIBO: el recibo de la carga que se acaba de hacer, para mandarlo. */}
+          {recibo ? (
+            <ReciboSaldo
+              key={recibo}
+              reciboId={recibo}
               idioma={idioma}
-              dinero={dinero}
-              tope={datos.topes.cargaMaxima}
-              alTerminar={(mensaje) => {
-                setCargarA(null);
-                setOk(mensaje);
-                recargar();
-              }}
-              alCancelar={() => setCargarA(null)}
+              alCerrar={() => setRecibo('')}
             />
+          ) : null}
+          {cuentaDe ? (
+            <CuentaFiado
+              key={`${cuentaDe.id}-${cuentaDe.pagar ? 'pago' : 'cuenta'}`}
+              conductor={cuentaDe}
+              idioma={idioma}
+              pagando={cuentaDe.pagar}
+              alCambiar={recargar}
+              alCerrar={() => setCuentaDe(null)}
+            />
+          ) : null}
+          {ciudad.conductores.length > 0 ? (
+            <div className="saldo-buscador">
+              <label className="campo">
+                {t.buscar}
+                <input
+                  type="search"
+                  value={buscar}
+                  placeholder={t.buscarPista}
+                  onChange={(e) => setBuscar(e.target.value)}
+                />
+              </label>
+              {/* Siempre presente para que el lector de pantalla anuncie el primer resultado. */}
+              <p className="pista" aria-live="polite" data-testid="saldo-buscador-cuenta">
+                {buscado ? t.buscarCuenta(aLaVista.length, ciudad.conductores.length) : ''}
+              </p>
+            </div>
           ) : null}
           {ciudad.conductores.length === 0 ? (
             <p className="pista">{t.sinConductores}</p>
+          ) : aLaVista.length === 0 ? (
+            <p className="pista">{t.sinCoincidencia(buscar.trim())}</p>
           ) : (
             <div className="tabla-ancha">
-              <table className="tabla" aria-label={t.conductores} data-testid="saldo-tabla">
+              <table
+                className="tabla saldo-tabla"
+                aria-label={t.conductores}
+                data-testid="saldo-tabla"
+              >
                 <thead>
                   <tr>
                     <th>{t.nombre}</th>
                     <th>{t.estado}</th>
                     <th>{t.saldo}</th>
+                    <th>{t.debe}</th>
                     <th>{t.ganancias}</th>
                     <th>{t.carreras}</th>
                     <th />
                   </tr>
                 </thead>
                 <tbody>
-                  {ciudad.conductores.map((c) => (
-                    <tr key={c.id}>
+                  {aLaVista.map((c) => (
+                    <tr
+                      key={c.id}
+                      aria-current={cargarA?.id === c.id ? 'true' : undefined}
+                      className={cargarA?.id === c.id ? 'saldo-fila-elegida' : undefined}
+                    >
                       <td>
                         {c.nombre} <ChuloGerente si={c.esGerente} idioma={idioma} />
                         {c.regaloArranque ? (
@@ -328,20 +471,34 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
                           </small>
                         ) : null}
                       </td>
+                      <td className={c.debe ? 'peligro' : undefined} data-testid="saldo-debe">
+                        {c.debe ? dinero(c.debe) : '—'}
+                      </td>
                       <td>{dinero(c.ganancias)}</td>
                       <td>
                         {c.carreras7d} / {c.carreras}
                       </td>
-                      <td>
+                      <td className="saldo-acciones">
                         <button
                           type="button"
-                          className="boton secundario"
+                          className="boton secundario chico"
                           onClick={() => {
                             setOk('');
                             setCargarA(c);
+                            setToque((n) => n + 1);
                           }}
                         >
                           {t.cargar}
+                        </button>{' '}
+                        <button
+                          type="button"
+                          className="boton secundario chico"
+                          onClick={() => {
+                            setOk('');
+                            setCuentaDe({ id: c.id, nombre: c.nombre, pagar: false });
+                          }}
+                        >
+                          {t.cuenta}
                         </button>
                       </td>
                     </tr>
@@ -350,6 +507,23 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
               </table>
             </div>
           )}
+          {/* C-FIADO-RECIBO: quién debe fiado, una tarjeta por persona. */}
+          <QuienDebeFiado
+            idioma={idioma}
+            vuelta={vuelta}
+            ciudad={
+              ciudad
+                ? {
+                    zonaId: ciudad.zonaId,
+                    nombre: datos.zonas.find((z) => z.id === ciudad.zonaId)?.nombre ?? '',
+                  }
+                : null
+            }
+            alElegir={(d, pagar) => {
+              setOk('');
+              setCuentaDe({ id: d.id, nombre: d.nombre, pagar });
+            }}
+          />
           {/* C-CREDITO-CONDUCTOR: el límite de crédito de la ciudad y quién debe. */}
           <CreditoConductores
             key={`credito-${ciudad.zonaId}`}
@@ -412,6 +586,22 @@ export function CargarSaldoConductor({
   alCancelar: () => void;
 }) {
   const t = enIdioma(T, idioma);
+  // C-FIADO-RECIBO: un recibo cada vez, también desde la ficha, el alta y la cabecera. Al cerrarlo
+  // se avisa a la pantalla de afuera, que vuelve a leer el saldo.
+  const [hecho, setHecho] = useState<{ mensaje: string; reciboId: string } | null>(null);
+  if (hecho)
+    return (
+      <div className="flex-tarjeta" data-testid="saldo-carga-hecha">
+        <p className="texto-exito" role="status">
+          {hecho.mensaje}
+        </p>
+        <ReciboSaldo
+          reciboId={hecho.reciboId}
+          idioma={idioma}
+          alCerrar={() => alTerminar(hecho.mensaje)}
+        />
+      </div>
+    );
   return (
     <FormCarga
       c={conductor}
@@ -419,7 +609,9 @@ export function CargarSaldoConductor({
       idioma={idioma}
       dinero={(n) => formatearMonto(n, moneda, idioma)}
       tope={tope}
-      alTerminar={alTerminar}
+      alTerminar={(mensaje, reciboId) =>
+        reciboId ? setHecho({ mensaje, reciboId }) : alTerminar(mensaje)
+      }
       alCancelar={alCancelar}
     />
   );
@@ -439,31 +631,45 @@ function FormCarga({
   idioma: Idioma;
   dinero: (n: number) => string;
   tope: number;
-  alTerminar: (mensaje: string) => void;
+  alTerminar: (mensaje: string, reciboId?: string) => void;
   alCancelar: () => void;
 }) {
   // Lo escrito no se pierde si se cierra la ventana (regla de los formularios).
   const b = useBorrador({
     formulario: `carga-saldo-${c.id}`,
     cuenta: 'superadmin',
-    inicial: { monto: '', motivo: t.motivos[0] ?? '', comprobante: '' },
+    inicial: { monto: '', clase: CLASES_CARGA[0] as string, nota: '', comprobante: '' },
     almacen: almacenNavegador,
   });
   const [revisando, setRevisando] = useState(false);
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
   const monto = aCentavos(b.valores.monto);
+  // C-FIADO-RECIBO: el motivo es de lista fija. Un borrador viejo sin él arranca con el primero.
+  const clase = esClaseCarga(b.valores.clase) ? b.valores.clase : CLASES_CARGA[0];
+  const idiomaMotivo = idioma === 'en' ? 'en' : 'es';
+  const motivo = etiquetaMotivoRecibo(clase, idiomaMotivo);
+  const deuda = useDeudaFiado(c.id);
+  // Una clave por formulario: el doble toque en «Confirmar» es una sola carga.
+  const [clave] = useState(() => crypto.randomUUID());
   async function confirmar() {
     setError('');
     setEnviando(true);
     try {
-      const r = await pedir<{ id?: string; pendiente?: boolean }>(
+      const r = await pedir<{ id?: string; pendiente?: boolean; recibo?: { id: string } | null }>(
         'POST',
         `/datos/admin/conductores-ciudad/${c.id}/saldo`,
-        { monto, motivo: b.valores.motivo, comprobante: b.valores.comprobante },
+        {
+          monto,
+          clase,
+          motivo,
+          nota: b.valores.nota ?? '',
+          comprobante: b.valores.comprobante,
+          clave,
+        },
       );
       await b.limpiar();
-      alTerminar(r.id ? t.cargado : t.pendiente);
+      alTerminar(r.id ? t.cargado : t.pendiente, r.recibo?.id);
     } catch (x) {
       setRevisando(false);
       setError(x instanceof ErrorApi ? x.message : String(x));
@@ -483,7 +689,11 @@ function FormCarga({
       {revisando ? (
         <>
           <p data-testid="saldo-confirmar-texto">
-            {t.confirmarTexto(dinero(monto), c.nombre, b.valores.motivo)}
+            {clase === 'fiado'
+              ? deuda
+                ? t.confirmarFiado(dinero(monto), c.nombre, dinero(deuda.debe + monto))
+                : t.confirmarFiadoSinDeuda(dinero(monto), c.nombre)
+              : t.confirmarTexto(dinero(monto), c.nombre, motivo)}
           </p>
           <div className="fila-botones">
             <button
@@ -507,7 +717,6 @@ function FormCarga({
             e.preventDefault();
             setError('');
             if (monto <= 0) return setError(t.monto);
-            if (b.valores.motivo.trim().length < 3) return setError(t.motivo);
             setRevisando(true);
           }}
         >
@@ -524,14 +733,44 @@ function FormCarga({
           </label>
           <label className="campo">
             {t.motivo}
-            <select value={b.valores.motivo} onChange={(e) => b.cambiar('motivo', e.target.value)}>
-              {t.motivos.map((m) => (
+            <select
+              value={clase}
+              data-testid="saldo-motivo"
+              onChange={(e) => b.cambiar('clase', e.target.value)}
+            >
+              {CLASES_CARGA.map((m) => (
                 <option key={m} value={m}>
-                  {m}
+                  {etiquetaMotivoRecibo(m, idiomaMotivo)}
                 </option>
               ))}
             </select>
           </label>
+          {clase === 'abono' && deuda && deuda.debe > 0 ? (
+            <p className="aviso-fiado" role="note" data-testid="saldo-aviso-abono">
+              {t.avisoAbono(dinero(deuda.debe))}
+            </p>
+          ) : null}
+          {clase === 'fiado' && deuda ? (
+            <p className="aviso-fiado" role="note" data-testid="saldo-aviso-fiado">
+              {t.avisoFiado(dinero(monto), dinero(deuda.debe + monto), dinero(deuda.tope))}
+            </p>
+          ) : null}
+          {/* La deuda no se pudo leer: se dice, en vez de dar por hecho que no debe nada. */}
+          {(clase === 'fiado' || clase === 'abono') && deuda === null ? (
+            <p className="aviso-fiado" role="note" data-testid="saldo-aviso-sin-deuda">
+              {t.sinDeudaLeida}
+            </p>
+          ) : null}
+          {clase !== 'regalo_arranque' ? (
+            <label className="campo">
+              {t.nota}
+              <input
+                maxLength={80}
+                value={b.valores.nota ?? ''}
+                onChange={(e) => b.cambiar('nota', e.target.value)}
+              />
+            </label>
+          ) : null}
           <label className="campo">
             {t.comprobante}
             <input
@@ -540,7 +779,12 @@ function FormCarga({
             />
           </label>
           <div className="fila-botones">
-            <button type="submit" className="boton">
+            {/* Un fiado no se revisa mientras todavía se lee lo que la persona debe. */}
+            <button
+              type="submit"
+              className="boton"
+              disabled={clase === 'fiado' && deuda === undefined}
+            >
               {t.revisar}
             </button>
             <button type="button" className="boton secundario" onClick={alCancelar}>

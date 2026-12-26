@@ -50,6 +50,23 @@ async function escenario() {
 }
 
 describe('C-CONTROL-DUAL · dinero a mano con dos firmas', () => {
+  it('repetir la solicitud con el motivo reescrito NO deja dos solicitudes del mismo dinero', async () => {
+    const { m, pide, e } = await escenario();
+    const pedir = (motivo: string) =>
+      m.llamar(
+        'POST',
+        `/datos/admin/finanzas/empresas/${e.id}/ajuste`,
+        { monto: 15_000, motivo, clave: CLAVE },
+        pide.token,
+      );
+    expect((await pedir('compensación acordada')).estado).toBe(202);
+    expect((await pedir('compensación acordada con el local')).estado).toBe(202);
+    const n = await m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM aprobaciones_dinero WHERE estado = 'pendiente'",
+    ).first<{ n: number }>();
+    expect(n?.n).toBe(1);
+  });
+
   it('por encima del umbral no mueve nada: queda pendiente y lo aprueba otra persona con su contraseña', async () => {
     const { m, pide, env, saldo, ajuste, aprobar, bandeja } = await escenario();
     // Bajo el umbral, como siempre: se hace de una.

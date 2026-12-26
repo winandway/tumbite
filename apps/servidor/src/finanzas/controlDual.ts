@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { verificarClave } from '../cripto';
 import type { Env } from '../env';
-import { PLANTILLAS_SISTEMA } from '@tumbite/compartido';
+import { type ClaseCarga, PLANTILLAS_SISTEMA } from '@tumbite/compartido';
 import { accesoDe, tienePermiso } from '../accesoInterno';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import { crearStripe } from '../stripe';
@@ -197,7 +197,23 @@ export async function ejecutarDual(
         motivo: texto(d, 'motivo'),
         comprobante: texto(d, 'comprobante'),
         autorId: aprobadorId ?? actorId,
+        // C-FIADO-RECIBO: el motivo de lista fija, la nota y la clave contra el doble toque.
+        clase: texto(d, 'clase') as ClaseCarga | '',
+        nota: texto(d, 'nota'),
+        clave: texto(d, 'clave') || undefined,
       });
+      if (hecho.fiado) {
+        const { avisarFiado } = await import('../saldoFiado');
+        await avisarFiado(
+          env,
+          db,
+          texto(d, 'conductorId'),
+          'fiado',
+          numero(d, 'monto'),
+          hecho.moneda,
+          hecho.debe,
+        );
+      }
       // Tramo 1 (orden de Richard): la carga manual del equipo también le llega como aviso.
       const { avisarSaldoRecargado } = await import('../avisoSaldo');
       await avisarSaldoRecargado(
@@ -410,6 +426,12 @@ export async function apartarManual(
   return r.meta.changes ? id : null;
 }
 
+/** La clase de lista fija de una solicitud (solo la traen las cargas de saldo de conductores). */
+const claseDe = (datos: unknown) => {
+  const c = (datos as { clase?: unknown } | null)?.clase;
+  return typeof c === 'string' ? c : '';
+};
+
 /** Deja la solicitud pendiente (sin duplicarla) y responde 202 con el aviso en palabras. */
 export async function pedirAprobacion(
   c: Ctx,
@@ -421,9 +443,13 @@ export async function pedirAprobacion(
   const db = base(c);
   const ya = await db
     .prepare(
-      "SELECT id FROM aprobaciones_dinero WHERE tipo = ? AND objeto = ? AND monto = ? AND pedido_por = ? AND estado = 'pendiente'",
+      // C-FIADO-RECIBO: la misma solicitud es la de la misma CLASE de la lista fija. Un «Abono» esperando
+      // no se traga el «Fiado» del mismo monto a la misma persona (sin esto se cargaba sin deuda). El
+      // motivo escrito no cuenta: reescribirlo no crea una segunda solicitud del mismo dinero, y los
+      // tipos sin clase (restaurantes, reembolsos, ajustes) siguen como siempre.
+      "SELECT id FROM aprobaciones_dinero WHERE tipo = ? AND objeto = ? AND monto = ? AND pedido_por = ? AND COALESCE(json_extract(datos, '$.clase'), '') = ? AND estado = 'pendiente'",
     )
-    .bind(s.tipo, s.objeto, mm.monto, u.id)
+    .bind(s.tipo, s.objeto, mm.monto, u.id, claseDe(s.datos))
     .first<{ id: string }>();
   const id = ya?.id ?? crypto.randomUUID();
   if (!ya)

@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Maqueta · Recibo, Abono y Fiado en «Saldo de conductores» (C-6)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&family=Poppins:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --rojo: #f20d20;
+        --negro: #101010;
+        --gris: #666b73;
+        --borde: #d9dbdf;
+        --verde: #0d7a3a;
+        --verde-suave: #e8f5ec;
+        --deuda: #c20a1a;
+        --deuda-suave: #fdecee;
+        --fondo: #f5f6f7;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--fondo);
+        color: var(--negro);
+        font-family: Montserrat, system-ui, sans-serif;
+        font-size: 15px;
+        line-height: 1.5;
+      }
+      h1,
+      h2,
+      h3,
+      button,
+      .boton {
+        font-family: Poppins, system-ui, sans-serif;
+      }
+      main {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 24px 16px 80px;
+      }
+      header.portada img {
+        height: 34px;
+      }
+      h1 {
+        font-size: 26px;
+        margin: 16px 0 4px;
+      }
+      h2 {
+        font-size: 19px;
+        margin: 44px 0 6px;
+      }
+      h2 small {
+        font-family: Montserrat, sans-serif;
+        font-weight: 500;
+        color: var(--gris);
+        font-size: 13px;
+      }
+      p.nota {
+        color: var(--gris);
+        margin: 0 0 14px;
+      }
+      .tarjeta {
+        background: #fff;
+        border: 1px solid var(--borde);
+        border-radius: 12px;
+        padding: 18px;
+        box-shadow: 0 1px 3px rgba(16, 16, 16, 0.06);
+        margin-bottom: 14px;
+      }
+      .fila {
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .fila > * {
+        flex: 1 1 280px;
+      }
+      label {
+        display: block;
+        font-weight: 600;
+        font-size: 13px;
+        margin: 10px 0 4px;
+      }
+      input,
+      select,
+      textarea {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #b9bcc2;
+        border-radius: 8px;
+        font: inherit;
+        background: #fff;
+      }
+      .boton {
+        display: inline-block;
+        border: 0;
+        border-radius: 8px;
+        padding: 10px 16px;
+        font-weight: 600;
+        font-size: 14px;
+        cursor: pointer;
+        background: var(--negro);
+        color: #fff;
+      }
+      .boton.exito {
+        background: var(--verde);
+      }
+      .boton.secundario {
+        background: #fff;
+        color: var(--negro);
+        border: 1px solid #b9bcc2;
+      }
+      .boton.peligro {
+        background: #fff;
+        color: var(--deuda);
+        border: 1px solid var(--deuda);
+      }
+      .botones {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 14px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 9px 8px;
+        border-bottom: 1px solid var(--borde);
+        vertical-align: middle;
+      }
+      th {
+        font-size: 12px;
+        color: var(--gris);
+        text-transform: none;
+      }
+      tr.elegida td {
+        background: #fff7e0;
+      }
+      .debe {
+        color: var(--deuda);
+        font-weight: 600;
+      }
+      .verde {
+        color: var(--verde);
+        font-weight: 600;
+      }
+      .aviso {
+        border: 1px solid #e3b93c;
+        background: #fff9e6;
+        border-radius: 8px;
+        padding: 10px 12px;
+        margin-top: 12px;
+        font-size: 14px;
+      }
+      .pista {
+        color: var(--gris);
+        font-size: 13px;
+        margin: 4px 0 0;
+      }
+      .caja-verde {
+        background: var(--verde-suave);
+        border: 1px solid #bfe3cb;
+        border-radius: 12px;
+        padding: 14px;
+      }
+      .caja-deuda {
+        background: var(--deuda-suave);
+        border: 1px solid #f3c3c8;
+        border-radius: 12px;
+        padding: 14px;
+      }
+      .monto {
+        font-family: Poppins, sans-serif;
+        font-weight: 700;
+        font-size: 30px;
+        line-height: 1.1;
+      }
+      /* El recibo: hoja vertical, una columna, logo arriba. */
+      .recibo {
+        width: 360px;
+        max-width: 100%;
+        background: #fff;
+        border: 1px solid var(--borde);
+        border-radius: 14px;
+        padding: 22px 22px 18px;
+        box-shadow: 0 2px 10px rgba(16, 16, 16, 0.08);
+      }
+      .recibo img {
+        height: 30px;
+        display: block;
+        margin: 0 auto 14px;
+      }
+      .recibo h3 {
+        text-align: center;
+        font-size: 15px;
+        margin: 0 0 12px;
+      }
+      .recibo dl {
+        margin: 14px 0 0;
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 6px 12px;
+        font-size: 14px;
+      }
+      .recibo dt {
+        color: var(--gris);
+      }
+      .recibo dd {
+        margin: 0;
+        text-align: right;
+        font-weight: 600;
+      }
+      .recibo .pie {
+        margin-top: 16px;
+        padding-top: 12px;
+        border-top: 1px dashed var(--borde);
+        font-size: 12px;
+        color: var(--gris);
+        text-align: center;
+      }
+      .telefono {
+        width: 300px;
+        border: 8px solid var(--negro);
+        border-radius: 30px;
+        padding: 16px 14px;
+        background: #fff;
+      }
+      .etiqueta {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 600;
+        border-radius: 999px;
+        padding: 2px 10px;
+        border: 1px solid var(--borde);
+        color: var(--gris);
+      }
+      .etiqueta.fiado {
+        color: var(--deuda);
+        border-color: #f3c3c8;
+        background: var(--deuda-suave);
+      }
+      .etiqueta.pago,
+      .etiqueta.abono {
+        color: var(--verde);
+        border-color: #bfe3cb;
+        background: var(--verde-suave);
+      }
+      ol.condiciones li {
+        margin-bottom: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="portada">
+        <img
+          src="../../../identidad-divoox/Divoox_Vectoriales/01_Logo_Completo_Fondo_Claro.svg"
+          alt="Divoox"
+        />
+        <h1>Recibo, Abono y Fiado en «Saldo de conductores»</h1>
+        <p class="nota">
+          Maqueta fiel para aprobar antes de construir. Caso C-6 de Gerencia. Vale para todos los
+          países. Los nombres y montos son de ejemplo. Nada de esto existe todavía en el panel: la
+          billetera está congelada y espera la autorización de Richard.
+        </p>
+      </header>
+
+      <h2>
+        1. Buscar y elegir al conductor
+        <small>· panel de operaciones → Dinero → Saldo de conductores</small>
+      </h2>
+      <p class="nota">
+        Buscador encima de la lista. Al tocar «Cargar», la fila queda marcada y el formulario se
+        abre a la vista, con el nombre de la persona. La columna «Debe» solo aparece en rojo cuando
+        hay fiado pendiente.
+      </p>
+      <div class="tarjeta">
+        <label for="buscar">Buscar conductor</label>
+        <input id="buscar" value="carlos" aria-label="Buscar por nombre, celular o placa" />
+        <p class="pista">Por nombre, celular o placa · 2 de 224 conductores de El Vigía</p>
+        <table style="margin-top: 12px">
+          <thead>
+            <tr>
+              <th>Conductor</th>
+              <th>Estado</th>
+              <th>Saldo</th>
+              <th>Debe (fiado)</th>
+              <th>Ganancias</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="elegida">
+              <td><strong>Carlos MENDOZA</strong> <span class="etiqueta">Fleet Partner</span></td>
+              <td>Conectado</td>
+              <td>US$12.40</td>
+              <td class="debe">US$10.00</td>
+              <td class="verde">US$38.75</td>
+              <td><button class="boton secundario">Cargar</button></td>
+            </tr>
+            <tr>
+              <td>Carlos RIVAS</td>
+              <td>Activo</td>
+              <td>US$3.10</td>
+              <td>—</td>
+              <td class="verde">US$9.20</td>
+              <td><button class="boton secundario">Cargar</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>2. Cargar saldo: cinco motivos de una lista fija</h2>
+      <p class="nota">
+        El motivo se elige de la lista, nunca se escribe. Cada motivo dice en una línea qué
+        significa, para que «Abono» no se confunda con cobrar un fiado.
+      </p>
+      <div class="fila">
+        <div class="tarjeta">
+          <h3 style="margin-top: 0">Cargar saldo a Carlos MENDOZA · El Vigía</h3>
+          <p class="pista">Tope fijo de Divoox: hasta US$50.00 por carga.</p>
+          <label>Monto (dólares)</label>
+          <input value="10.00" />
+          <label>Motivo</label>
+          <select>
+            <option>Regalo de arranque</option>
+            <option>Pagó por pago móvil</option>
+            <option>Corrección del equipo</option>
+            <option>Abono</option>
+            <option selected>Fiado</option>
+          </select>
+          <p class="pista">
+            <strong>Fiado:</strong> saldo que Divoox le entrega hoy y que la persona queda debiendo.
+            Suma a su deuda hasta que pague.
+          </p>
+          <div class="caja-deuda" style="margin-top: 12px">
+            Carlos ya debe <strong class="debe">US$10.00</strong>. Con esta carga deberá
+            <strong class="debe">US$20.00</strong>. Lo más que una persona puede deber es US$50.00.
+          </div>
+          <label>Comprobante (opcional)</label>
+          <input placeholder="Por ejemplo, la referencia del banco" />
+          <div class="botones">
+            <button class="boton">Revisar la carga</button>
+            <button class="boton secundario">Cancelar</button>
+          </div>
+        </div>
+        <div class="tarjeta">
+          <h3 style="margin-top: 0">Lo que dice cada motivo</h3>
+          <p>
+            <strong>Abono:</strong> dinero que Divoox le entrega a la persona como saldo. No queda
+            debiendo nada.
+          </p>
+          <p><strong>Fiado:</strong> saldo a crédito. Queda debiendo ese monto.</p>
+          <p class="pista">
+            Los otros tres motivos siguen igual que hoy. Un regalo de arranque nunca puede ser
+            fiado.
+          </p>
+          <div class="aviso">
+            <strong>Si eliges «Abono» y la persona tiene deuda:</strong> «Carlos debe US$10.00 de
+            fiado. Un abono le suma saldo y no baja esa deuda. Si lo que quieres es anotar que pagó,
+            usa “Registrar pago de fiado”.»
+          </div>
+          <div class="aviso">
+            <strong>Si el fiado pasa el tope:</strong> «Carlos ya debe US$45.00. Con US$10.00 más
+            pasaría de US$50.00, que es lo más que una persona puede deber. Registra primero su
+            pago.»
+          </div>
+        </div>
+      </div>
+
+      <h2>3. Confirmar, con el nombre y el monto</h2>
+      <div class="tarjeta">
+        <p>
+          Vas a cargar <strong>US$10.00</strong> al saldo de <strong>Carlos MENDOZA</strong> como
+          <strong>Fiado</strong>. Carlos quedará debiendo <strong class="debe">US$20.00</strong>.
+          Queda en el libro con tu nombre y él recibe el aviso con su recibo.
+        </p>
+        <div class="botones">
+          <button class="boton exito">Confirmar el fiado de US$10.00 a Carlos MENDOZA</button>
+          <button class="boton secundario">Volver</button>
+        </div>
+      </div>
+
+      <h2>4. El recibo sale apenas se guarda</h2>
+      <p class="nota">
+        A la izquierda, lo que ve el equipo en el panel: el recibo completo y los botones para
+        mandarlo. A la derecha, lo que ve cualquiera que abra el enlace: solo nombre de pila, monto,
+        motivo, fecha y número.
+      </p>
+      <div class="fila">
+        <div>
+          <div class="recibo">
+            <img
+              src="../../../identidad-divoox/Divoox_Vectoriales/01_Logo_Completo_Fondo_Claro.svg"
+              alt="Divoox"
+            />
+            <h3>Recibo de carga de saldo</h3>
+            <div class="caja-deuda" style="text-align: center">
+              <span class="etiqueta fiado">Fiado</span>
+              <div class="monto debe" style="margin-top: 6px">US$10.00</div>
+            </div>
+            <dl>
+              <dt>Número</dt>
+              <dd>R-000128</dd>
+              <dt>Fecha</dt>
+              <dd>25 dic 2026, 3:42 p. m.</dd>
+              <dt>Para</dt>
+              <dd>Carlos MENDOZA</dd>
+              <dt>Ciudad</dt>
+              <dd>El Vigía</dd>
+              <dt>Moneda</dt>
+              <dd>Dólares (USD)</dd>
+              <dt>Hecha por</dt>
+              <dd>Soporte Divoox · Richard</dd>
+              <dt>Debe después de esta carga</dt>
+              <dd class="debe">US$20.00</dd>
+            </dl>
+            <div class="pie">Vista del equipo · no se comparte</div>
+          </div>
+          <div class="botones">
+            <button class="boton exito">Enviar a Carlos por WhatsApp</button>
+            <button class="boton secundario">Descargar PDF</button>
+            <button class="boton secundario">Copiar enlace</button>
+          </div>
+          <p class="pista">
+            El PDF es una hoja vertical, a una columna, con el logo arriba. Es el mismo recibo
+            público de la derecha.
+          </p>
+        </div>
+        <div>
+          <div class="recibo">
+            <img
+              src="../../../identidad-divoox/Divoox_Vectoriales/01_Logo_Completo_Fondo_Claro.svg"
+              alt="Divoox"
+            />
+            <h3>Recibo de saldo</h3>
+            <div class="caja-deuda" style="text-align: center">
+              <span class="etiqueta fiado">Fiado</span>
+              <div class="monto debe" style="margin-top: 6px">US$10.00</div>
+            </div>
+            <dl>
+              <dt>Número</dt>
+              <dd>R-000128</dd>
+              <dt>Fecha</dt>
+              <dd>25 dic 2026</dd>
+              <dt>Para</dt>
+              <dd>Carlos</dd>
+              <dt>Motivo</dt>
+              <dd>Fiado: saldo a crédito</dd>
+            </dl>
+            <div class="pie">
+              Divoox · divoox.com<br />
+              Para ver cuánto debes, abre Divoox Driver → Saldo.
+            </div>
+          </div>
+          <p class="pista">
+            Enlace con llave larga al azar. No muestra apellido, celular, placa, ciudad, saldo,
+            deuda total, quién la hizo ni el comprobante. No se puede buscar por número y los
+            buscadores no lo guardan.
+          </p>
+        </div>
+      </div>
+      <div class="tarjeta" style="margin-top: 14px">
+        <strong>Mensaje de WhatsApp que se abre listo para enviar:</strong>
+        <p style="margin: 8px 0 0">
+          «Hola, Carlos. Divoox te cargó US$10.00 de saldo como fiado. Aquí está tu recibo R-000128:
+          divoox.com/recibo/…»
+        </p>
+      </div>
+
+      <h2>5. Quién debe: una tarjeta por persona, con su botón dentro</h2>
+      <p class="nota">
+        Lista nueva dentro de «Saldo de conductores», con filtro por ciudad. Solo aparecen las
+        personas con deuda. Con la deuda en cero, la persona sale de la lista.
+      </p>
+      <div class="tarjeta">
+        <div class="fila" style="align-items: center">
+          <div>
+            <strong>Carlos MENDOZA</strong> · El Vigía <span class="etiqueta">Fleet Partner</span>
+            <p class="pista">2 fiados · el más viejo, del 25 dic 2026</p>
+          </div>
+          <div style="text-align: right">
+            <span class="pista">Debe</span>
+            <div class="monto debe">US$20.00</div>
+          </div>
+        </div>
+        <div class="botones">
+          <button class="boton exito">Registrar pago de fiado de Carlos MENDOZA</button>
+          <button class="boton secundario">Ver historial de Carlos MENDOZA</button>
+        </div>
+      </div>
+
+      <h2>6. Registrar el pago: la captura es obligatoria</h2>
+      <p class="nota">
+        Pagar un fiado no mueve saldo ni ganancias: solo baja la deuda. Se puede pagar una parte.
+        Nunca más de lo que debe.
+      </p>
+      <div class="fila">
+        <div class="tarjeta">
+          <h3 style="margin-top: 0">Registrar pago de fiado de Carlos MENDOZA</h3>
+          <div class="caja-deuda">Debe hoy <strong class="debe">US$20.00</strong></div>
+          <label>Cuánto pagó (dólares)</label>
+          <input value="20.00" />
+          <label>Captura del pago (obligatoria)</label>
+          <div class="botones" style="margin-top: 0">
+            <button class="boton secundario">Tomar foto</button>
+            <button class="boton secundario">Elegir archivo</button>
+          </div>
+          <label>Referencia del pago</label>
+          <input value="00412877" />
+          <div class="aviso">
+            Esa referencia ya se usó el 20 dic en otro pago. Revisa que no sea el mismo comprobante.
+          </div>
+          <div class="botones">
+            <button class="boton exito">Registrar el pago de US$20.00 de Carlos MENDOZA</button>
+            <button class="boton secundario">Cancelar</button>
+          </div>
+          <p class="pista">
+            Sin captura, el botón explica: «Adjunta la captura del pago para registrarlo».
+          </p>
+        </div>
+        <div>
+          <div class="recibo">
+            <img
+              src="../../../identidad-divoox/Divoox_Vectoriales/01_Logo_Completo_Fondo_Claro.svg"
+              alt="Divoox"
+            />
+            <h3>Recibo de pago de fiado</h3>
+            <div class="caja-verde" style="text-align: center">
+              <span class="etiqueta pago">Pago recibido</span>
+              <div class="monto verde" style="margin-top: 6px">US$20.00</div>
+            </div>
+            <dl>
+              <dt>Número</dt>
+              <dd>R-000131</dd>
+              <dt>Fecha</dt>
+              <dd>28 dic 2026</dd>
+              <dt>De</dt>
+              <dd>Carlos</dd>
+              <dt>Motivo</dt>
+              <dd>Pago de fiado</dd>
+            </dl>
+            <div class="pie">Divoox · divoox.com<br />Gracias por tu pago.</div>
+          </div>
+          <p class="pista">
+            El pago deja su propio recibo, con su número, para mandarlo igual por WhatsApp.
+          </p>
+        </div>
+      </div>
+
+      <h2>7. Historial completo por persona</h2>
+      <div class="tarjeta">
+        <strong>Carlos MENDOZA · El Vigía</strong>
+        <table style="margin-top: 10px">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Qué fue</th>
+              <th>Monto</th>
+              <th>Debe después</th>
+              <th>Hecho por</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>28 dic</td>
+              <td><span class="etiqueta pago">Pago de fiado</span> · ref. 00412877</td>
+              <td class="verde">−US$20.00</td>
+              <td>US$0.00</td>
+              <td>Soporte Divoox</td>
+              <td>
+                <button class="boton secundario">Ver recibo</button>
+                <button class="boton secundario">Ver captura</button>
+              </td>
+            </tr>
+            <tr>
+              <td>26 dic</td>
+              <td><span class="etiqueta fiado">Fiado</span></td>
+              <td class="debe">US$10.00</td>
+              <td class="debe">US$20.00</td>
+              <td>Soporte Divoox</td>
+              <td>
+                <button class="boton secundario">Ver recibo</button>
+                <button class="boton peligro">Anular</button>
+              </td>
+            </tr>
+            <tr>
+              <td>25 dic</td>
+              <td>
+                <span class="etiqueta fiado">Fiado</span> · pasada a fiado el 26 dic (antes
+                «Corrección del equipo»)
+              </td>
+              <td class="debe">US$10.00</td>
+              <td class="debe">US$10.00</td>
+              <td>Soporte Divoox</td>
+              <td>
+                <button class="boton secundario">Ver recibo</button>
+                <button class="boton peligro">Anular</button>
+              </td>
+            </tr>
+            <tr>
+              <td>20 dic</td>
+              <td><span class="etiqueta abono">Abono</span></td>
+              <td class="verde">US$5.00</td>
+              <td>—</td>
+              <td>Soporte Divoox</td>
+              <td><button class="boton secundario">Ver recibo</button></td>
+            </tr>
+            <tr>
+              <td>18 dic</td>
+              <td>Corrección del equipo</td>
+              <td>US$3.00</td>
+              <td>—</td>
+              <td>Soporte Divoox</td>
+              <td>
+                <button class="boton secundario">Ver recibo</button>
+                <button class="boton secundario">Pasar a fiado</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>8. Corregir sin inventar pagos</h2>
+      <div class="fila">
+        <div class="tarjeta">
+          <h3 style="margin-top: 0">Anular el fiado de US$10.00 de Carlos MENDOZA</h3>
+          <p>
+            Se usa cuando el fiado se anotó por error. La deuda baja, el registro se conserva
+            tachado con tu nombre y el motivo, y Carlos recibe el aviso. El saldo que ya se le cargó
+            no se le quita.
+          </p>
+          <label>Motivo (obligatorio)</label>
+          <textarea rows="2">Se anotó dos veces la misma entrega de etiquetas.</textarea>
+          <div class="botones">
+            <button class="boton peligro">Anular el fiado de US$10.00 de Carlos MENDOZA</button>
+            <button class="boton secundario">Cancelar</button>
+          </div>
+        </div>
+        <div class="tarjeta">
+          <h3 style="margin-top: 0">Pasar a fiado una carga ya hecha</h3>
+          <p>
+            Para la carga del 25 de diciembre, que quedó como «Corrección del equipo» porque no
+            existía «Fiado». Solo vale para cargas a mano, una sola vez por carga, con tu nombre y
+            el motivo. No mueve saldo: solo anota la deuda y deja su recibo.
+          </p>
+          <label>Motivo (obligatorio)</label>
+          <textarea rows="2">Era un fiado por etiquetas; no existía el motivo ese día.</textarea>
+          <div class="botones">
+            <button class="boton">Pasar a fiado los US$10.00 de Carlos MENDOZA</button>
+            <button class="boton secundario">Cancelar</button>
+          </div>
+        </div>
+      </div>
+
+      <h2>9. Cómo lo ve el conductor</h2>
+      <p class="nota">
+        Recibe un aviso con su recibo en cada fiado, pago o anulación. Y en Divoox Driver, dentro de
+        «Saldo», ve cuánto debe. Con la deuda en cero, la tarjeta roja no aparece.
+      </p>
+      <div class="fila">
+        <div class="telefono">
+          <strong>Saldo</strong>
+          <div class="caja-verde" style="margin-top: 10px">
+            <span class="pista">Tu saldo</span>
+            <div class="monto verde">US$22.40</div>
+          </div>
+          <div class="caja-deuda" style="margin-top: 10px">
+            <span class="pista">Fiado pendiente con Divoox</span>
+            <div class="monto debe">US$20.00</div>
+            <p class="pista">
+              No se descuenta solo de tu saldo ni de tus ganancias. Cuando pagues, tu Gerente o
+              Soporte lo anota y recibes tu recibo.
+            </p>
+          </div>
+          <p class="pista" style="margin-top: 10px">Últimos movimientos</p>
+          <p style="margin: 4px 0"><span class="etiqueta fiado">Fiado</span> US$10.00 · 26 dic</p>
+          <p style="margin: 4px 0"><span class="etiqueta fiado">Fiado</span> US$10.00 · 25 dic</p>
+          <p style="margin: 4px 0"><span class="etiqueta abono">Abono</span> US$5.00 · 20 dic</p>
+        </div>
+        <div class="tarjeta">
+          <h3 style="margin-top: 0">Aviso que le llega</h3>
+          <p>
+            «Divoox te cargó US$10.00 de saldo como fiado. Hoy debes US$20.00. Toca para ver tu
+            recibo.»
+          </p>
+          <p>
+            «Recibimos tu pago de US$20.00. Ya no debes nada de fiado. Toca para ver tu recibo.»
+          </p>
+          <p class="pista">
+            La tarjeta dentro de Driver pide una versión nueva de la app. Mientras Google la
+            aprueba, el conductor se entera por el aviso y por el recibo.
+          </p>
+        </div>
+      </div>
+
+      <h2>10. Quién puede hacer qué</h2>
+      <div class="tarjeta">
+        <p>
+          <strong>Equipo con permiso de dinero:</strong> carga Abono y Fiado, registra pagos, anula
+          y pasa a fiado. Los topes y la segunda firma del dinero siguen como hoy.
+        </p>
+        <p>
+          <strong>Gerente de Zona:</strong> no registra pagos ni fía con dinero de Divoox, y en esta
+          entrega tampoco ve la lista. Que la vea, solo de su zona, quedó anotado para después de la
+          versión estable.
+        </p>
+        <p>
+          <strong>Conductor o Fleet Partner:</strong> ve lo que debe en el aviso que le llega a
+          Driver con cada fiado, pago o anulación, y en el recibo que el equipo le manda.
+        </p>
+      </div>
+
+      <h2>Las diez condiciones del tesorero y dónde quedan resueltas</h2>
+      <div class="tarjeta">
+        <ol class="condiciones">
+          <li>
+            <strong>Abono y pago separados.</strong> Pantallas 2 y 6: «Abono» carga saldo;
+            «Registrar pago de fiado» es otro botón y no mueve saldo. Aviso si hay deuda al elegir
+            «Abono».
+          </li>
+          <li>
+            <strong>Fiado explícito.</strong> Pantalla 2: lista fija en español e inglés; el
+            servidor recibe la clase de la carga, no un texto. Un regalo de arranque no puede ser
+            fiado.
+          </li>
+          <li>
+            <strong>Tope en código.</strong> Pantalla 2: la deuda abierta no pasa de 50 dólares por
+            persona (200 soles en Perú), comprobado en la misma sentencia que guarda. No se
+            convierten monedas.
+          </li>
+          <li>
+            <strong>Atomicidad.</strong> Carga, asiento, recibo y fiado en un solo lote. El pago
+            solo entra si no pasa la deuda, también con dos toques a la vez, y lleva clave contra
+            repetidos.
+          </li>
+          <li>
+            <strong>Pasar a fiado una carga vieja.</strong> Pantalla 8: solo cargas a mano, una vez,
+            con autor y motivo.
+          </li>
+          <li>
+            <strong>Quién registra.</strong> Pantalla 10: solo el equipo con permiso de dinero.
+            Captura obligatoria y privada, aviso de referencia repetida, aviso a la persona en cada
+            movimiento.
+          </li>
+          <li>
+            <strong>Corregir sin inventar pagos.</strong> Pantalla 8: anular con motivo y autor; el
+            registro se conserva.
+          </li>
+          <li>
+            <strong>Sin cobro automático.</strong> Pantalla 9: la deuda no se descuenta sola. La
+            regla de lo que se puede retirar no se toca.
+          </li>
+          <li>
+            <strong>Recibo público.</strong> Pantalla 4: solo nombre de pila, monto, motivo de la
+            lista, fecha y número. Llave al azar de 128 bits o más, sin búsqueda por número, sin
+            indexar.
+          </li>
+          <li>
+            <strong>El conductor ve cuánto debe.</strong> Pantalla 9. Y la deuda entra en la cuenta
+            del dinero de cada persona, para que mudar o cerrar una cuenta la tenga presente.
+          </li>
+        </ol>
+      </div>
+    </main>
+  </body>
+</html>

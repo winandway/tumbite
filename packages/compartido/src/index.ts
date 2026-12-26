@@ -3,6 +3,7 @@ export * from './idiomas';
 export * from './idiomasFlex';
 export * from './dinero';
 export * from './movimientos';
+export * from './motivosCarga';
 export * from './esquemas';
 export * from './appDeCuenta';
 export * from './api';
