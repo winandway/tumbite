@@ -1,3 +1,4 @@
+import { reciboAlTerminar, sitioDe } from './reciboViaje';
 import { cobrosEnRevision, resolverCobroEnRevision } from '../cobroEnRevision';
 import { ahoraSql, estadoPromociones, guardarCorte } from '../promocionesPanel';
 import { esPromo, estadoPromo, guardarPromo } from '../promoCarreras';
@@ -568,6 +569,11 @@ regalosDivoox.post('/admin/regalos-divoox/cobros-viaje/:id', async (c) => {
       JSON.stringify({ monto: r.monto, moneda: r.moneda, metodo: r.metodo_pago, nota: d.nota }),
     )
     .run();
+  // C-RECIBO-VIAJE: el recibo que esperaba la revisión sale ahora, si el pasajero lo tiene pedido.
+  if (d.aprobar)
+    await reciboAlTerminar(c.env, db, sitioDe(c.env, c.req.url), id).catch((e: unknown) =>
+      console.error('regalos: recibo del viaje aprobado', e),
+    );
   await notificar(c.env, db, { id: r.conductor_id, app: 'repartidor' }, (i) =>
     d.aprobar
       ? i === 'es'

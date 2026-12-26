@@ -274,6 +274,14 @@ describe('Iniciar lejos: sin el sí del pasajero no se cobra solo', { timeout: 6
     await cobrarViajesTerminados(ENTORNO as unknown as Env, e.m.DB);
     expect(e.capturas()).toHaveLength(0);
     expect(await e.bolsillo('reservado')).toBe(150);
+    // C-RECIBO-VIAJE: sin cobro no hay recibo que diga «pagado».
+    const recibo = await e.m.llamar(
+      'POST',
+      `/datos/viajes/${e.id}/recibo/enviar`,
+      {},
+      e.cliente.token,
+    );
+    expect(recibo.estado).toBe(409);
     // El equipo lo tiene en su lista.
     const lista = (await e.m.llamar('GET', '/datos/admin/regalos-divoox', undefined, e.admin.token))
       .datos.cobrosViaje as { id: string; estado: string; conductor: string }[];
@@ -376,6 +384,13 @@ describe('El equipo resuelve el cobro en revisión, una sola vez', { timeout: 60
     expect(await e.bolsillo('reservado')).toBe(0);
     expect(await e.bolsillo('prepago')).toBe(-150);
     expect((await e.resolver(false)).estado).toBe(409);
+    const recibo = await e.m.llamar(
+      'POST',
+      `/datos/viajes/${e.id}/recibo/enviar`,
+      {},
+      e.cliente.token,
+    );
+    expect(recibo.estado, JSON.stringify(recibo.datos)).toBe(200);
   });
 
   it('rechazado: la tarjeta se suelta, el conductor no recibe nada y su comisión vuelve', async () => {

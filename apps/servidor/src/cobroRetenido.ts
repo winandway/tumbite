@@ -14,6 +14,18 @@ export async function cobroRetenido(db: D1Database, operacionId: string): Promis
   );
 }
 
+/** ¿Es un viaje con tarjeta cuyo cobro está retenido? (en efectivo el pasajero ya le pagó al conductor). */
+export async function tarjetaRetenida(db: D1Database, operacionId: string): Promise<boolean> {
+  return Boolean(
+    await db
+      .prepare(
+        "SELECT 1 FROM cobros_viaje_revision WHERE operacion_id = ? AND estado <> 'aprobado' AND metodo_pago = 'tarjeta'",
+      )
+      .bind(operacionId)
+      .first(),
+  );
+}
+
 /** Lo mismo dentro de una consulta: solo los viajes cuyo cobro NO está retenido. */
 export const SIN_COBRO_RETENIDO = (operacion: string) =>
   `NOT EXISTS (SELECT 1 FROM cobros_viaje_revision cvr WHERE cvr.operacion_id = ${operacion} AND cvr.estado <> 'aprobado')`;

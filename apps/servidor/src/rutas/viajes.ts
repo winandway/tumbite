@@ -96,7 +96,7 @@ import {
 } from '@tumbite/compartido';
 import { capturarCobroViaje, soltarCobroViaje } from '../viajesCobro';
 import { revisarCobroAlTerminar } from '../cobroEnRevision';
-import { cobroRetenido } from '../cobroRetenido';
+import { cobroRetenido, tarjetaRetenida } from '../cobroRetenido';
 import {
   type TasaFijada,
   aplicaReferencia,
@@ -1820,7 +1820,7 @@ viajes.post(
       const saldoDivoox = saldo.monto;
       // C-INICIO-IMPOSIBLE-DE-OLVIDAR: con tarjeta, lo que espera es su pago: se le dice.
       const cobroRevision = await cobroRetenido(db, id);
-      const tarjetaRevision = cobroRevision && (await pagaConTarjeta(db, id));
+      const tarjetaRevision = cobroRevision && (await tarjetaRetenida(db, id));
       const cobrarEnMano =
         totalFinal == null
           ? null
@@ -2372,14 +2372,6 @@ async function cobrarTerminarRepetido(env: Env, db: D1Database, id: string, cond
     await capturarCobroViaje(env, db, id, conductorId, Number(fin.t)).catch((e: unknown) =>
       console.error('viajes: el cobro del reintento queda para el reloj', id, e),
     );
-}
-
-async function pagaConTarjeta(db: D1Database, id: string): Promise<boolean> {
-  const f = await db
-    .prepare("SELECT metodo_pago = 'tarjeta' AS t FROM viajes WHERE operacion_id = ?")
-    .bind(id)
-    .first<{ t: number }>();
-  return Number(f?.t ?? 0) === 1;
 }
 
 async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: string) {
