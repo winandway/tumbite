@@ -27,6 +27,12 @@ const SALTAR = new Set([
 ]);
 const EXTENSIONES = new Set(['.ts', '.tsx', '.js', '.mjs', '.json', '.html']);
 const DIRECCION = /[\w.%+-]+@[\w.-]+/g;
+/**
+ * La única excepción, declarada (25 dic 2026, C-CASOS-SOPORTE): la guía pública de «Mis casos» le dice
+ * a una gerencia a qué buzón escribir para abrir un caso. Ese buzón sí recibe: lo atiende la entrada de
+ * correo de Divoox (C-CAMILA-CORREO-HILO); escribiendo a windoce.com el caso no se abriría.
+ */
+const PERMITIDAS = new Set(['apps/panel/src/sitio/docs/casosSoporte.ts: support@divoox.com']);
 const deDivoox = (d: string) => /(^|[.@])divoox\.com$/i.test(d.replace(/\.+$/, ''));
 
 function archivos(dir: string, fuera: string[] = []): string[] {
@@ -49,7 +55,7 @@ describe('divoox.com no recibe correo', () => {
         for (const d of readFileSync(ruta, 'utf8').match(DIRECCION) ?? [])
           if (deDivoox(d) && !d.toLowerCase().startsWith('no-reply@'))
             halladas.push(`${relative(RAIZ, ruta)}: ${d}`);
-    expect(halladas).toEqual([]);
+    expect(halladas.filter((h) => !PERMITIDAS.has(h.replace(/[.,;:]+$/, '')))).toEqual([]);
   });
 
   it('los buzones de soporte y el contacto público reciben en windoce.com', () => {

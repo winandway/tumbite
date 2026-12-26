@@ -3,6 +3,23 @@
 2026-12-25 · revisor de calidad · revisé 4382b2d0f5c (C-CREDITO-SOLO-GRAVES) · DEVUELTO: textos falsos sobre regalo en revisión y sobre quién sale en la tabla; corregido en c63540763e6 · falló · 4382b2d0f5c
 2026-12-25 · revisor de calidad · revisé fase-recibo-viaje-25dic tras mezclar main y copiar las citas de Richard: APROBADO; 12758 pruebas verdes y 2 omitidas, typecheck, lint y módulos congelados en verde · ok · dffde6af807
 2026-12-26 · revisor de calidad · fase-pase-un-uso-26dic con visto bueno, según el reporte de su sesión · ok · 72dafb4e077 · tren 14
+2026-12-26 · revisor-calidad · código y pie también en la respuesta de Camila por correo, revisado hasta aa3057b3a27 · APROBADO, nada frena · sin commit
+2026-12-26 · revisor-calidad · correo del caso con código y pie nuevo, revisado hasta 8a47295bc00 · DEVUELTO por un punto: la respuesta de Camila no los traía · sin commit
+2026-12-25 · revisor-calidad · borrado de capturas por tandas, revisado hasta 6a6dd20bc76 · DEVUELTO solo por falta de prueba; el código bien · sin commit
+2026-12-25 · revisor-calidad · borrado de capturas por la gerencia que las mandó, revisado hasta 3369e13a321 · APROBADO, nada frena · sin commit
+2026-12-25 · revisor-calidad · excepción del buzón, clase del borrado y cuenta de prueba, revisado hasta 26e77df15c0 · APROBADO, nada frena · sin commit
+2026-12-25 · revisor-calidad · candados, migración, guion de punta a punta y capturas, revisado hasta ff8af705e73 · DEVUELTO por un punto: la guía esquivaba el candado del correo; lo demás bien · sin commit
+2026-12-25 · revisor-calidad · arreglo de la variante del buzón y captura del aviso, revisado hasta 7e3d5e1ceb3 · APROBADO, nada frena · sin commit
+2026-12-25 · revisor-calidad · último arreglo y aviso de confirmar el correo, revisado hasta 5288720b952 · DEVUELTO: se esquivaba con una variante del mismo buzón; la ruta nueva está bien · sin commit
+2026-12-25 · revisor-calidad · pieza del Gerente con dos ciudades, revisado hasta 877704a46aa · DEVUELTO: con el correo sin confirmar aún se abría un caso respondiendo a uno viejo · sin commit
+2026-12-25 · revisor-calidad · confirmación de la tercera vuelta (casos por correo) · APROBADO, revisado hasta 5479ad854d8 · sin commit
+2026-12-25 · revisor-calidad · tercera vuelta sobre f512e31c9d1 (casos por correo) · DEVUELTO: una ex gerencia respondía a un caso viejo y recibía datos; faltaban pruebas del correo confirmado · sin commit
+2026-12-25 · revisor-calidad · segunda vuelta de casos por correo, b3e25ef9f4e y 1abf0ea3403 (29 pruebas tocadas en verde) · DEVUELTO: el correo de la cuenta sin confirmar todavía abre casos · sin commit
+2026-12-25 · revisor-calidad · revisión de 3a8dd2b5072, 9cdd774b652 y 67fc3654f9a (casos de soporte) · DEVUELTO el tercero; los dos primeros sin objeción de fondo · sin papel
+2026-12-25 · revisor-calidad · «Casos» en el menú y pantallas de casos, segunda vuelta, revisado hasta f9023bd300e · APROBADO · firma en el papel superadmin-armazon
+2026-12-25 · revisor-calidad · revisión de «Casos» en el menú y de las pantallas (c3a341a8789) · DEVUELTO, sin firma · papel superadmin-armazon
+2026-12-25 · revisor-calidad · firma del dueño de camila al gancho de casos de soporte, revisado hasta 1a64080113c · APROBADO · cb50d63a818
+2026-12-25 · desarrollador · C-CASOS-SOPORTE, pantallas del panel en dos vueltas (capturas, casos de la ciudad, otra dirección; Casos, Lo aprendido, Mis casos del Gerente y del Fleet Partner, fichas y contador del menú), todos los países; pruebas puntuales, tipos y lint en verde, sin batería completa ni navegador · a medias: falta la revisión · sin commit
 2026-12-26 · revisor de calidad · revisé fase-mapa-pasajero-26dic (VISTO BUENO, 9c024de947f) y fase-mapa-google-iphone-26dic (VISTO BUENO, d68dc807836), según el reporte de su sesión · ok · tren 13
 2026-12-25 · revisor de calidad · revisé 27fa8daddb9 (recibo de viaje, módulo web): DEVUELTO (restablecer clave, confirmar correo, invitación al equipo y contraseña del Gerente llevan el código después del «?» y hoy cargan el píxel de Meta en producción) · ok · sin commit
 2026-12-25 · revisor de calidad · revisé 86c393abafd (recibo de viaje, módulo web): DEVUELTO (la lista de enlaces secretos deja fuera /order-status/, /driver-trip/ y las invitaciones con token; hoy cargan el píxel de Meta) · ok · sin commit

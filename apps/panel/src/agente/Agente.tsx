@@ -4,6 +4,7 @@ import {
   Briefcase,
   Calculator,
   CircleHelp,
+  ClipboardList,
   History,
   House,
   LifeBuoy,
@@ -68,6 +69,7 @@ import {
 import { Deudores } from './Deudores';
 import { RegistrosGerente, TEXTOS_REGISTROS } from './Registros';
 import { ComerciosGerente, TEXTOS_COMERCIOS } from './Comercios';
+import { MisCasos, TEXTOS_MIS_CASOS } from './MisCasos';
 import { SoporteGerente, TEXTOS_SOPORTE, useSoporte } from './Soporte';
 import { Recargas, TEXTOS_RECARGAS, useRecargasPendientes } from './Recargas';
 import { AvisosConductores } from '../panel/AvisosConductores';
@@ -212,6 +214,7 @@ const bolivares = (monto: number | null, tasa: number | null, idioma: Idioma) =>
  * bandeja que toca: «?vista=soporte», «?vista=recargas», «?vista=retiros» o «?vista=caja». Cualquier otro valor: el inicio.
  */
 // C-PANICO-ALERTAS-ZONA: «?vista=panico» abre la pestaña «Pánico» (el enlace de la alerta).
+// C-CASOS-SOPORTE: «?vista=casos» abre «Mis casos».
 export const VISTAS_DE_ENLACE = [
   'soporte',
   'recargas',
@@ -219,6 +222,7 @@ export const VISTAS_DE_ENLACE = [
   'caja',
   'registros',
   'panico',
+  'casos',
 ] as const;
 export function vistaDeEnlace(search: string): 'inicio' | (typeof VISTAS_DE_ENLACE)[number] {
   const v = new URLSearchParams(search).get('vista');
@@ -712,6 +716,7 @@ function Dentro({
     | 'registros'
     | 'comercios'
     | 'soporte'
+    | 'casos'
     | 'avisos'
     | 'perfil'
     | 'ayuda'
@@ -785,6 +790,8 @@ function Dentro({
       ? ([['billetera', enIdioma(TEXTOS_BILLETERA_GERENTE, idioma).pestana, Wallet]] as const)
       : []),
     ...(veSoporte ? ([['soporte', ts.pestana, LifeBuoy]] as const) : []),
+    // C-CASOS-SOPORTE: lo que él le pide a Divoox, para todos los que entran, sin permiso aparte.
+    ['casos', enIdioma(TEXTOS_MIS_CASOS, idioma).pestana, ClipboardList],
     ...(equipo.vista?.esGerente ? ([['equipo', te.enVivo, Users]] as const) : []),
     // C-GERENTE-OPERACIONES: su equipo de operaciones, solo para el Gerente de Zona.
     ...(!op && equipo.vista?.esGerente ? ([['operaciones', to.pestana, Briefcase]] as const) : []),
@@ -1035,6 +1042,8 @@ function Dentro({
           fallo={soporte.fallo}
           releer={soporte.releer}
         />
+      ) : vista === 'casos' ? (
+        <MisCasos key={yo.zona} idioma={idioma} ruta="/datos/agent/cases" />
       ) : vista === 'panico' && vePanico ? (
         <PanicoZona
           idioma={idioma}

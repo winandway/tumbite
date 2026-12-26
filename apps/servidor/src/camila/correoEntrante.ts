@@ -1,4 +1,5 @@
 import { recibirCorreoCandidato } from '../candidatoMensajes';
+import { recibirCorreoDeCaso } from '../casosSoporte/entrada';
 import { esChino } from './idioma';
 import { correoCanonico } from '@tumbite/compartido';
 import { MAX_ADJUNTO_BYTES, tipoAdjunto } from '../adjuntosTicket';
@@ -56,6 +57,8 @@ export type CorreoQueEntra = {
   /** Las cabeceras que delatan un correo automático. */
   cabeceras?: Record<string, string>;
   adjuntos?: { nombre?: string; tipo?: string; base64: string }[];
+  /** Cuántos adjuntos traía el correo que el Worker no reenvió (un PDF, una tercera imagen). */
+  adjuntosOmitidos?: number;
 };
 
 export type ResultadoCorreoEntrante = {
@@ -292,6 +295,27 @@ export async function recibirCorreo(
   if (Number(cuenta?.atendidos ?? 0) >= CORREOS_CAMILA_DIA) {
     await anotarDia(db, 'ignorados');
     return { ok: true, atendido: false, motivo: 'tope_dia' };
+  }
+  // C-CASOS-SOPORTE: la respuesta de una gerencia al correo de su caso («support+s…», o con su número
+  // «[C-214]» en el asunto) cae en ESE caso y se contesta con su capa pública; no abre una conversación
+  // de Camila. Va después del tope del día (cuenta como un correo atendido más) y lleva su propio freno
+  // por caso: pasado ese freno se desvía al buzón del equipo, sin respuesta.
+  const deCaso = await recibirCorreoDeCaso(env, db, {
+    de: d.de,
+    para: d.para ?? '',
+    asunto: d.asunto,
+    texto: limpio || '(adjunto)',
+    messageId,
+    autenticado: d.autenticado,
+    ...(d.adjuntos ? { adjuntos: d.adjuntos } : {}),
+    ...(d.adjuntosOmitidos ? { adjuntosOmitidos: d.adjuntosOmitidos } : {}),
+  });
+  if (deCaso !== 'no') {
+    await anotarDia(db, deCaso === 'atendido' ? 'atendidos' : 'ignorados');
+    // «desviar»: quedó en el caso (o pasó su tope) y además lo tiene que ver una persona del equipo.
+    return deCaso === 'atendido'
+      ? { ok: true, atendido: true, motivo: 'caso_soporte' }
+      : { ok: true, atendido: false, motivo: 'caso_soporte_equipo' };
   }
   let persona = await personaDeCorreo(db, d.de, d.nombre);
   const suyos = await db

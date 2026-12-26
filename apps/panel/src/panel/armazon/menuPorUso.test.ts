@@ -39,6 +39,17 @@ describe('C-MENU-POR-USO: el menú del panel va por uso', () => {
     expect(grupos.flatMap((g) => g.items).filter((i) => i.clave === 'restaurants')).toHaveLength(1);
   });
 
+  it('C-CASOS-SOPORTE: «Casos» justo debajo de Tickets, en los dos idiomas', () => {
+    for (const [idioma, texto] of [
+      ['es', 'Casos'],
+      ['en', 'Cases'],
+    ] as const) {
+      const items = menu(idioma)[0]?.items ?? [];
+      const i = items.findIndex((x) => x.clave === 'tickets');
+      expect(items[i + 1]).toMatchObject({ clave: 'cases', texto });
+    }
+  });
+
   it('lo del día arriba; Personas después; Sistema y configuración al final', () => {
     const grupos = menu('es');
     expect(grupos.map((g) => g.titulo)).toEqual([

@@ -12,6 +12,8 @@ const SOPORTE = [
   'tickets',
   // C-CAMILA: la bandeja de la asistente de soporte (responder, devolver, aprender, líderes).
   'camila',
+  // C-CASOS-SOPORTE: los casos de soporte de las gerencias (abrir, anotar, cerrar).
+  'casos-soporte',
   'clientes',
   'restaurantes',
   // C-FLEX-ALTA-POR-EQUIPO: crear la cuenta de una empresa de Flex y entregarle la propiedad, como los comercios.
