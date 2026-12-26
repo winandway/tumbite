@@ -1,3 +1,6 @@
+import { reciboAlTerminar, sitioDe } from './reciboViaje';
+import { exigirSinCobroPendiente } from '../cobroRetenido';
+import { cobrosEnRevision, resolverCobroEnRevision } from '../cobroEnRevision';
 import { ahoraSql, estadoPromociones, guardarCorte } from '../promocionesPanel';
 import { esPromo, estadoPromo, guardarPromo } from '../promoCarreras';
 import { Hono } from 'hono';
@@ -258,6 +261,8 @@ regalosDivoox.get('/admin/regalos-divoox', async (c) => {
     alertas: await alertasRegalo(db),
     // C-REGALO-VIAJE-REAL: los regalos de viajes que no se pudieron comprobar como reales.
     revisiones: await revisionesRegalo(db),
+    // C-INICIO-IMPOSIBLE-DE-OLVIDAR: los cobros de viajes que esperan al equipo.
+    cobrosViaje: await cobrosEnRevision(db),
     zonas,
     servicios: SERVICIOS_REGALO,
     topes: TOPES_REGALO,
@@ -484,6 +489,11 @@ regalosDivoox.post('/admin/regalos-divoox/revisiones/:id', async (c) => {
   if (!d.aprobar && d.nota.length < 5)
     throw new ErrorDatos('Escribe por qué se rechaza este regalo.', 'nota', 422);
   const usoId = c.req.param('id');
+  const uso = await db
+    .prepare('SELECT operacion_id FROM usos_cupon_divoox WHERE id = ?')
+    .bind(usoId)
+    .first<{ operacion_id: string }>();
+  if (uso) await exigirSinCobroPendiente(db, uso.operacion_id);
   const r = await resolverRevisionRegalo(db, {
     usoId,
     aprobar: d.aprobar,
@@ -532,6 +542,62 @@ regalosDivoox.post('/admin/regalos-divoox/revisiones/:id', async (c) => {
           },
   ).catch((e: unknown) => console.error('regalos: aviso de la revisión', e));
   return c.json({ ok: true, pagado: r.pagado });
+});
+
+/**
+ * C-INICIO-IMPOSIBLE-DE-OLVIDAR: una persona del equipo aprueba o rechaza el cobro de un viaje. Rechazar
+ * pide el motivo por escrito. Queda en la auditoría, y el conductor recibe el aviso.
+ */
+regalosDivoox.post('/admin/regalos-divoox/cobros-viaje/:id', async (c) => {
+  const u = exigir(c, 'admin');
+  const db = base(c);
+  const d = await leerCuerpo(
+    c,
+    z.object({ aprobar: z.boolean(), nota: z.string().trim().max(200).default('') }),
+  );
+  if (!d.aprobar && d.nota.length < 5)
+    throw new ErrorDatos('Escribe por qué se rechaza este cobro.', 'nota', 422);
+  const id = c.req.param('id');
+  const r = await resolverCobroEnRevision(c.env, db, {
+    operacionId: id,
+    aprobar: d.aprobar,
+    autorId: u.id,
+    nota: d.nota,
+  });
+  await db
+    .prepare(
+      'INSERT INTO auditoria_admin (actor_id, accion, objeto, despues_json) VALUES (?, ?, ?, ?)',
+    )
+    .bind(
+      u.id,
+      d.aprobar ? 'viaje.cobro.aprobar' : 'viaje.cobro.rechazar',
+      `viaje:${id}`,
+      JSON.stringify({ monto: r.monto, moneda: r.moneda, metodo: r.metodo_pago, nota: d.nota }),
+    )
+    .run();
+  // C-RECIBO-VIAJE: el recibo que esperaba la revisión sale ahora, si el pasajero lo tiene pedido.
+  if (d.aprobar)
+    await reciboAlTerminar(c.env, db, sitioDe(c.env, c.req.url), id).catch((e: unknown) =>
+      console.error('regalos: recibo del viaje aprobado', e),
+    );
+  await notificar(c.env, db, { id: r.conductor_id, app: 'repartidor' }, (i) =>
+    d.aprobar
+      ? i === 'es'
+        ? { titulo: 'Viaje aprobado', cuerpo: 'Revisamos tu viaje y todo está en orden.' }
+        : { titulo: 'Trip approved', cuerpo: 'We reviewed your trip and everything is in order.' }
+      : i === 'es'
+        ? {
+            titulo: 'Pago del viaje no aprobado',
+            cuerpo:
+              'Revisamos tu viaje y no pudimos comprobar que tu pasajero iba contigo. No te cobramos la comisión. Si crees que es un error, escríbenos desde Ayuda.',
+          }
+        : {
+            titulo: 'Trip payment not approved',
+            cuerpo:
+              'We reviewed your trip and couldn’t confirm your rider was with you. You weren’t charged the commission. If you think this is a mistake, contact us from Help.',
+          },
+  ).catch((e: unknown) => console.error('regalos: aviso del cobro revisado', e));
+  return c.json({ ok: true });
 });
 
 regalosDivoox.post('/admin/regalos-divoox/conductores/:id/pago-movil', async (c) => {

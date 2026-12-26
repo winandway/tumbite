@@ -25,13 +25,13 @@ const TODAS_MOTO: Record<Idioma, { pasajero: Guia[]; conductor: Guia[] }> = {
           'Divoox Moto te lleva rápido por la ciudad. Está disponible en las ciudades donde Divoox Moto esté abierto; si en la tuya todavía no lo está, la app no te deja pedirlo.',
           'El precio es fijo: lo ves antes de pedir y no cambia por el tráfico. En Venezuela el precio va en dólares y, al lado, ves su equivalente en bolívares con la tasa del día. La tasa es, por defecto, la oficial del Banco Central de Venezuela, que se actualiza sola cada día hábil; al lado ves de qué día es. Es solo de referencia: el precio se fija en dólares.',
           'Al confirmar buscamos al conductor más cercano. Cuando acepta, ves su nombre, su moto, el color y la placa, y lo sigues en el mapa.',
-          'Para empezar el viaje, en las ciudades donde se usa, le dices al conductor tu código de cuatro números. Así sabes que te subes con la persona correcta.',
+          'Antes de subirte, compara la placa y la foto del conductor con las de tu pantalla. Así sabes que te subes con la persona correcta. No tienes que dictarle ningún código.',
           'Si tu recogida o tu destino es un lugar conocido de la ciudad que el equipo de Divoox ya confirmó en la calle, en tu viaje aparece «Así se ve el lugar» con tres fotos: la entrada, el letrero y la vista desde la calle. Toca cualquiera para verla en grande y reconocer el punto al llegar.',
         ],
         preguntas: [
           '¿Cómo pido una moto?',
           '¿El precio puede cambiar?',
-          '¿Para qué sirve el código del viaje?',
+          '¿Cómo sé que me subo con el conductor correcto?',
           '¿Qué es «Así se ve el lugar»?',
         ],
         pasos: [
@@ -39,7 +39,7 @@ const TODAS_MOTO: Record<Idioma, { pasajero: Guia[]; conductor: Guia[] }> = {
           'Confirma el punto de recogida (puedes moverlo en el mapa) y escribe tu destino.',
           'Mira el precio fijo y toca «Continuar»: en «Método de pago» eliges cómo pagas con los métodos de tu ciudad (en Venezuela, tu Saldo Divoox, Pago Móvil o efectivo).',
           'Toca «Solicitar moto». Cuando el conductor acepte, verás sus datos y su ubicación.',
-          'Al subirte, comprueba la placa y, si la app te muestra un código, díselo al conductor.',
+          'Al subirte, comprueba la placa y la foto del conductor.',
         ],
         nota: 'Usa siempre el casco que te ofrece el conductor.',
       },
@@ -179,11 +179,11 @@ const TODAS_MOTO: Record<Idioma, { pasajero: Guia[]; conductor: Guia[] }> = {
         id: 'drive-moto',
         titulo: 'Conducir con Divoox Moto',
         resumen:
-          'Recibe ofertas de viaje con la ganancia a la vista, recoge al pasajero con su código y termina el viaje en la app.',
+          'Recibe ofertas de viaje con la ganancia a la vista, recoge al pasajero, inicia el viaje y termina el viaje en la app.',
         explicacion: [
           'Cada oferta te muestra antes de aceptar lo que ganas, dónde recoges, a dónde vas, cuánto dura y cómo paga el pasajero.',
           'Al llegar, desliza la barra «Desliza al llegar». El pasajero tiene unos minutos de espera incluidos; si no aparece, puedes cerrar el viaje como «no se presentó» y recibes el cargo.',
-          'Para empezar, si la ciudad lo usa, escribe el código que te dice el pasajero. Un consejo: lleva un casco para tu pasajero. Al llegar al destino, toca «Terminar».',
+          'Cuando tu pasajero ya esté contigo, desliza «Ya tengo al pasajero · Desliza para iniciar»: aparece la ruta al destino. Un consejo: lleva un casco para tu pasajero. Al llegar al destino, toca «Terminar».',
         ],
         preguntas: [
           '¿Cómo acepto un viaje en moto?',
@@ -193,7 +193,7 @@ const TODAS_MOTO: Record<Idioma, { pasajero: Guia[]; conductor: Guia[] }> = {
         pasos: [
           'Conéctate y espera una oferta. Revisa la ganancia y la ruta, y toca «Aceptar».',
           'Ve al punto de recogida y desliza la barra «Desliza al llegar» cuando estés ahí.',
-          'Escribe el código del pasajero si la app lo pide. Un consejo amable: lleva un casco para tu pasajero.',
+          'Desliza «Ya tengo al pasajero · Desliza para iniciar». Un consejo amable: lleva un casco para tu pasajero.',
           'Llévalo a su destino y toca «Terminar». En efectivo, cobra el total que muestra la app.',
           'Si el pasajero cancela tarde o no aparece, el cargo es para ti.',
         ],
@@ -277,13 +277,13 @@ const TODAS_MOTO: Record<Idioma, { pasajero: Guia[]; conductor: Guia[] }> = {
           'Divoox Moto gets you across the city fast. It’s available in the cities where Divoox Moto is open; if it isn’t open in yours yet, the app won’t let you request it.',
           'The price is upfront: you see it before you request and it doesn’t change with traffic. In the United States the price is in US dollars, and the app shows it next to the distance and the time of your ride, so you know what you’ll pay before you get on.',
           'When you confirm, we find the nearest driver. Once they accept, you see their name, motorcycle, color and plate, and you can follow them on the map.',
-          'To start the ride, in cities that use it, you tell the driver your four-digit code. That way you know you’re getting on with the right person.',
+          'Before you get on, check the plate and the driver’s photo against your screen. That way you know you’re getting on with the right person. You don’t have to read them any code.',
           'If your pickup or destination is a well-known place in the city that the Divoox team already checked on the street, your ride shows «What the place looks like» with three photos: the entrance, the sign and the view from the street. Tap any of them to see it full size and recognize the spot when you get there.',
         ],
         preguntas: [
           'How do I request a motorcycle ride?',
           'Can the price change?',
-          'What is the ride code for?',
+          'How do I know I’m getting on with the right driver?',
           'What is «What the place looks like»?',
         ],
         pasos: [
@@ -291,7 +291,7 @@ const TODAS_MOTO: Record<Idioma, { pasajero: Guia[]; conductor: Guia[] }> = {
           'Confirm your pickup point (you can move it on the map) and enter your destination.',
           'Check the upfront price and tap “Continue”: on “Payment method” you choose how to pay with the methods available in your city (in the United States, cash or card).',
           'Tap “Request moto”. When a driver accepts, you’ll see their details and location.',
-          'When you get on, check the plate and, if the app shows a code, tell it to the driver.',
+          'When you get on, check the plate and the driver’s photo.',
         ],
         nota: 'Always wear the helmet your driver offers you.',
       },
@@ -413,11 +413,11 @@ const TODAS_MOTO: Record<Idioma, { pasajero: Guia[]; conductor: Guia[] }> = {
         id: 'drive-moto',
         titulo: 'Driving with Divoox Moto',
         resumen:
-          'Get ride offers with your earnings upfront, pick up the rider with their code and end the ride in the app.',
+          'Get ride offers with your earnings upfront, pick up the rider, start the ride and end the ride in the app.',
         explicacion: [
           'Each offer shows you, before you accept, what you earn, where you pick up, where you’re going, how long it takes and how the rider pays.',
           'When you arrive, slide the bar “Slide when you arrive”. The rider has a few minutes of included wait time; if they don’t show up, you can close the ride as a no-show and you get the fee.',
-          'To start, if the city uses it, enter the code the rider tells you. A tip: bring a helmet for your rider. When you reach the destination, tap “End”.',
+          'Once your rider is with you, slide “Rider on board · Slide to start”: the route to the destination shows. A tip: bring a helmet for your rider. When you reach the destination, tap “End”.',
         ],
         preguntas: [
           'How do I accept a motorcycle ride?',
@@ -427,7 +427,7 @@ const TODAS_MOTO: Record<Idioma, { pasajero: Guia[]; conductor: Guia[] }> = {
         pasos: [
           'Go online and wait for an offer. Check the earnings and route, and tap “Accept”.',
           'Go to the pickup point and slide the bar “Slide when you arrive” when you’re there.',
-          'Enter the rider’s code if the app asks for it. A friendly tip: bring a helmet for your rider.',
+          'Slide “Rider on board · Slide to start.” A friendly tip: bring a helmet for your rider.',
           'Take them to their destination and tap “End”. For cash rides, collect the total the app shows.',
           'If the rider cancels late or doesn’t show up, the fee is yours.',
         ],

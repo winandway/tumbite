@@ -135,6 +135,22 @@ export const SENALES_CONDUCTOR: Readonly<Record<string, SenalConductor>> = {
     es: 'Viaje iniciado lejos de la recogida',
     en: 'Ride started far from the pickup',
   },
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: olvidar «Iniciar viaje» no es fraude y nunca toca el crédito.
+  rodando_sin_iniciar: {
+    clase: 'aviso',
+    es: 'Marcó «Llegué» y va rodando sin iniciar el viaje',
+    en: 'Marked “Arrived” and is driving without starting the ride',
+  },
+  inicio_tarde: {
+    clase: 'aviso',
+    es: 'Llegó a la recogida y olvidó iniciar el viaje',
+    en: 'Reached the pickup and forgot to start the ride',
+  },
+  cobro_viaje_en_revision: {
+    clase: 'aviso',
+    es: 'Cobro de un viaje en revisión',
+    en: 'Ride payment under review',
+  },
   llegue_fuera_recogida: {
     clase: 'aviso',
     es: '«Llegué» marcado lejos de la recogida',

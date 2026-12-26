@@ -128,6 +128,13 @@ jobs:
           RELOJ_SECRETO: ${{ steps.vp.outputs.reloj }}
           VUELTA_PRUEBAS: rama-comida-${{ github.run_id }}-${{ github.run_attempt }}
         run: node scripts/staging/probar-comida-venezuela.mjs
+      - name: Cupón de comida del Gerente de punta a punta (C-CUPON-COMIDA-GERENTE, permiso, lote, pedido, entrega, bordes)
+        if: ${{ !cancelled() }}
+        env:
+          URL_PRUEBAS: ${{ steps.vp.outputs.url }}
+          RELOJ_SECRETO: ${{ steps.vp.outputs.reloj }}
+          VUELTA_PRUEBAS: rama-cupon-${{ github.run_id }}-${{ github.run_attempt }}
+        run: node scripts/staging/probar-cupon-gerente.mjs
       # Lo que cobra con tarjeta necesita las llaves de Stripe de MODO PRUEBA de la vista previa
       # (secretos STRIPE_SECRET_KEY_PRUEBA y STRIPE_PUBLISHABLE_KEY_PRUEBA). Sin ellas se dice en rojo.
       - name: Sin llaves de Stripe de prueba — los pasos con tarjeta NO se probaron

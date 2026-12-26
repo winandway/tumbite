@@ -21,7 +21,7 @@ import { resumenChatViaje } from './chatViaje';
 import { z } from 'zod';
 import type { Env } from '../env';
 import { CUENTA_TUMBITE, escribirEnLibro } from '../internacional/libro';
-import { acreditarCancelacion, despuesDelCargo } from '../cancelacionCredito';
+import { acreditarCancelacion, despuesDelCargo, refCobroDeuda } from '../cancelacionCredito';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import {
   esIdPrueba,
@@ -71,6 +71,7 @@ import {
   esquemaTarifaViaje,
   recargoNocheDe,
   sinPlusCode,
+  METROS_LLEGUE_LEJOS,
 } from '@tumbite/compartido';
 import {
   type ResultadoAceptar,
@@ -94,6 +95,8 @@ import {
   radioConPrecision,
 } from '@tumbite/compartido';
 import { capturarCobroViaje, soltarCobroViaje } from '../viajesCobro';
+import { revisarCobroAlTerminar } from '../cobroEnRevision';
+import { cobroRetenido, tarjetaRetenida } from '../cobroRetenido';
 import {
   type TasaFijada,
   aplicaReferencia,
@@ -191,13 +194,17 @@ import { sectoresParaApp } from '../sectorPunto';
 import {
   CODIGO_PIN_PARA_INICIAR,
   PIN_PARA_INICIAR,
+  aceptoElPrecioDesdeAqui,
   cargoARevision,
   guardarInicioViaje,
   guardarLlegada,
   llegadaLejosSinPin,
+  preguntarSiVaEnElViaje,
+  METROS_PRECIO_DESDE_PUNTO_REAL,
   SQL_ESPERA_DESDE,
   precioDesdePuntoReal,
 } from './pinMataMapa';
+import { NOTA_INICIO_TARDE, llegadaParaDriver, llegueEnLaRecogida } from '../inicioOlvidado';
 import {
   abordajeConfirmado,
   codigoQueNoCoincide,
@@ -925,8 +932,18 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
       espera_gratis_s:
         f.espera_gratis_s == null ? ESPERA_GRATIS_S_POR_DEFECTO : Number(f.espera_gratis_s),
       intentos_pin_quedan: Math.max(0, INTENTOS_PIN_MAXIMOS - Number(f.intentos_pin ?? 0)),
+      // C-INICIO-IMPOSIBLE-DE-OLVIDAR: dónde marcó «Llegué» (la pantalla «Viaje sin iniciar» y el
+      // recordatorio miden desde ahí).
+      llegada:
+        f.estado === 'conductor_llego' ? await llegadaParaDriver(base(c), String(f.id)) : null,
       // C-PIN-CON-SALIDA: el pasajero confirmó «Ya estoy con mi conductor»: empieza sin código.
-      abordaje_confirmado: await abordajeConfirmado(base(c), String(f.id), u.id),
+      // C-VIAJE-TERCERO (26 dic 2026): un viaje para otra persona ya no lleva código, pero las Driver
+      // anteriores lo piden siempre y nadie podría dárselo. Con esto no lo piden. Va desde que acepta:
+      // una Driver vieja que marca «Llegué» sin señal se queda con lo último que leyó. La Driver nueva
+      // no lo mira en un viaje sin código.
+      abordaje_confirmado:
+        (paraOtro != null && !Number(f.pin_requerido)) ||
+        (await abordajeConfirmado(base(c), String(f.id), u.id)),
       // C-CHAT-VIAJE-LLEGA: lo que el conductor no ha visto del chat y el último mensaje.
       ...(await resumenChatViaje(base(c), String(f.id), u.id)),
     },
@@ -1437,7 +1454,7 @@ viajes.post(
     // ciudades sin código el PIN es opcional y sirve igual cuando el conductor está lejos.
     const esPasajero = op.tipo_operacion === 'viaje_pasajero';
     // C-VIAJE-SIN-PIN (21 dic 2026, orden de Richard): el código solo existe en los viajes que lo
-    // llevan (para otra persona o de un menor). Sin código,
+    // llevan (de un menor, o los que ya lo tenían al publicarse el cambio del 26 dic). Sin código,
     // el conductor marca «Llegué» y luego «Ya tengo al pasajero · Iniciar viaje»; un código que mande
     // una app vieja no se mira ni cuenta.
     const conCodigo = Number(op.pin_requerido) === 1;
@@ -1486,6 +1503,8 @@ viajes.post(
     let inicioViaje: InicioViaje | null = null;
     let yoAlIniciar: { lat: number; lng: number; precision_m: number | null } | null = null;
     let notaPrecio: string | null = null;
+    /** C-INICIO-IMPOSIBLE-DE-OLVIDAR: el pasajero tiene que contestar «¿Ya vas en el viaje?». */
+    let pedirConfirmacion = false;
     /** C-VIAJE-SIN-PIN: el conductor confirmó en Driver «Ya tengo al pasajero» lejos del punto. */
     let lejosConfirmado = false;
     /** C-VIAJE-SIN-PIN: el inicio viene de una Driver sin la pregunta (no mandó `conPasajero`). */
@@ -1518,8 +1537,37 @@ viajes.post(
         inicioViaje.distanciaM > RADIO_INICIO_SIN_CODIGO_M;
       // C-PIN-MATA-MAPA y C-VIAJE-SIN-PIN: a más de 1 km se cobra desde el punto real; el pasajero
       // lo acepta antes en su app (también sin código: es su sí a que va con ese conductor).
-      if (esPasajero && (pinBueno || !conCodigo) && yoAlIniciar && inicioViaje?.distanciaM != null)
-        notaPrecio = await precioDesdePuntoReal(c.env, db, id, yoAlIniciar, inicioViaje.distanciaM);
+      // C-INICIO-IMPOSIBLE-DE-OLVIDAR: salvo que «Llegué» se marcara en la recogida. Entonces salió
+      // de ahí y se le olvidó iniciar: el precio acordado no baja por eso.
+      if (
+        esPasajero &&
+        (pinBueno || !conCodigo) &&
+        yoAlIniciar &&
+        inicioViaje?.distanciaM != null &&
+        inicioViaje.distanciaM > METROS_PRECIO_DESDE_PUNTO_REAL
+      )
+        notaPrecio = (await llegueEnLaRecogida(db, id))
+          ? NOTA_INICIO_TARDE
+          : await precioDesdePuntoReal(c.env, db, id, yoAlIniciar, inicioViaje.distanciaM);
+      // C-INICIO-IMPOSIBLE-DE-OLVIDAR (devolución del revisor): sin código, a más de 1 km y con el precio
+      // que ya tenía, solo el conductor dice que el pasajero va. El viaje empieza igual y se le pregunta
+      // al pasajero; sin su sí, el cobro va a revisión. Se guarda ANTES de empezar: si no se puede
+      // guardar, el inicio falla y se reintenta (nunca un viaje lejano sin su pregunta).
+      pedirConfirmacion =
+        esPasajero &&
+        !pinBueno &&
+        yoAlIniciar != null &&
+        inicioViaje?.distanciaM != null &&
+        inicioViaje.distanciaM > METROS_PRECIO_DESDE_PUNTO_REAL &&
+        !(await aceptoElPrecioDesdeAqui(db, id, yoAlIniciar));
+      if (pedirConfirmacion)
+        await guardarInicioViaje(db, id, {
+          lat: yoAlIniciar?.lat ?? null,
+          lng: yoAlIniciar?.lng ?? null,
+          distanciaM: inicioViaje?.distanciaM ?? null,
+          conPin: false,
+          pedirConfirmacion: true,
+        });
       // «Llegué» no traba el inicio con PIN: el paso se marca por dentro (la base guarda la hora).
       // C-AVISOS-VIAJE: sin aviso — el pasajero está con el conductor y en el mismo paso recibe
       // «Tu viaje empezó» (avisarPasoViaje de «iniciar», más abajo).
@@ -1682,7 +1730,11 @@ viajes.post(
         console.error('viajes: aviso a contactos de confianza', e),
       );
     // C-PIN-MATA-MAPA: dónde empezó de verdad y a qué distancia del punto (para revisión).
-    if (nombre === 'iniciar' && inicioViaje)
+    if (pedirConfirmacion)
+      await preguntarSiVaEnElViaje(c.env, db, id).catch((e: unknown) =>
+        console.error('viajes: «¿Ya vas en el viaje?»', id, e),
+      );
+    else if (nombre === 'iniciar' && inicioViaje)
       await guardarInicioViaje(db, id, {
         lat: yoAlIniciar?.lat ?? null,
         lng: yoAlIniciar?.lng ?? null,
@@ -1691,7 +1743,8 @@ viajes.post(
       }).catch((e: unknown) => console.error('viajes: inicio real del viaje', id, e));
     if (nombre === 'iniciar' && inicioViaje?.fuera)
       await alerta(db, {
-        tipo: 'inicio_fuera_recogida',
+        // Quien llegó a la recogida y olvidó iniciar no es una alerta de fraude (no toca su crédito).
+        tipo: notaPrecio === NOTA_INICIO_TARDE ? 'inicio_tarde' : 'inicio_fuera_recogida',
         operacionId: id,
         conductorId: u.id,
         detalle: `Viaje iniciado lejos de la recogida ${
@@ -1711,7 +1764,7 @@ viajes.post(
           llegadaLejos.distanciaM != null
             ? ` (a ${Math.round(llegadaLejos.distanciaM)} m)`
             : ' (sin ubicación reciente)'
-        }. Si el viaje no empieza con el PIN, el cobro por espera o cancelación queda en revisión.`,
+        }. El cobro por espera o cancelación queda en revisión${conCodigo ? ' si el viaje no empieza con el código' : ''}.`,
       }).catch((e: unknown) => console.error('viajes: alerta de «Llegué» lejos', id, e));
     if (nombre === 'terminar' && finViaje) await guardarFinViaje(db, id, u.id, finViaje);
     if (nombre === 'terminar') {
@@ -1767,11 +1820,28 @@ viajes.post(
             })
           : { monto: 0, enRevision: false };
       const saldoDivoox = saldo.monto;
+      // C-INICIO-IMPOSIBLE-DE-OLVIDAR: con tarjeta, lo que espera es su pago: se le dice.
+      const cobroRevision = await cobroRetenido(db, id);
+      const tarjetaRevision = cobroRevision && (await tarjetaRetenida(db, id));
       const cobrarEnMano =
         totalFinal == null
           ? null
           : pagaEnMano(totalFinal, { monto: regaloDivoox + invitada }, saldoDivoox);
-      if (cierre.enRevision || saldo.enRevision)
+      if (tarjetaRevision)
+        await notificar(c.env, db, { id: u.id, app: 'repartidor' }, (i) =>
+          i === 'es'
+            ? {
+                titulo: 'Divoox está revisando el pago de este viaje',
+                cuerpo:
+                  'Falta comprobar que tu pasajero iba contigo. Nuestro equipo lo revisa y te avisamos; no tienes que hacer nada.',
+              }
+            : {
+                titulo: 'Divoox is reviewing this trip’s payment',
+                cuerpo:
+                  'We still need to confirm your rider was with you. Our team is reviewing it and will let you know; there’s nothing you need to do.',
+              },
+        ).catch((e: unknown) => console.error('viajes: aviso del cobro en revisión', e));
+      else if (cierre.enRevision || saldo.enRevision)
         await notificar(c.env, db, { id: u.id, app: 'repartidor' }, (i) =>
           !cierre.enRevision
             ? i === 'es'
@@ -1845,9 +1915,10 @@ viajes.post(
         totalFinal,
         deudaAnterior: Number(anterior?.s ?? 0),
         regaloDivoox,
-        regaloEnRevision: cierre.enRevision || saldo.enRevision,
+        regaloEnRevision: cierre.enRevision || saldo.enRevision || tarjetaRevision,
+        cobroEnRevision: cobroRevision,
         // C-SALDO-CLIENTE: lo que se revisa es el pago con Saldo Divoox (Driver lo dice así).
-        saldoEnRevision: saldo.enRevision,
+        saldoEnRevision: saldo.enRevision || tarjetaRevision,
         saldoDivoox,
         // C-PROMO-CONDUCTOR-FUNDADOR: lo que invitó él en esta carrera (0 si no lo era).
         invitadaFundador: invitada,
@@ -2339,6 +2410,8 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
     .prepare(
       `SELECT o.cliente_id, v.total_final_centavos, v.metodo_pago, q.total, q.moneda, q.tarifa_json,
               json_extract(q.desglose_json, '$.recargoNochePb') AS recargo_noche_pb,
+              EXISTS (SELECT 1 FROM inicios_viaje i WHERE i.operacion_id = o.id AND i.con_pin = 0
+                       AND i.distancia_recogida_m > ${METROS_LLEGUE_LEJOS}) AS inicio_lejos,
               CAST((julianday(v.iniciado_en) - julianday(${SQL_ESPERA_DESDE})) * 86400 AS INTEGER) AS espera_s
          FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id WHERE o.id = ?`,
@@ -2352,9 +2425,13 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
       moneda: string | null;
       tarifa_json: string | null;
       recargo_noche_pb: number | null;
+      inicio_lejos: number;
       espera_s: number | null;
     }>();
-  await cobrarReservaViaje(db, operacionId, conductorId);
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: si el cobro va a revisión, la comisión sigue apartada y no se junta
+  // con lo que el pasajero debía de antes (eso se cobra en su próximo viaje).
+  const retenido = await revisarCobroAlTerminar(db, { operacionId, conductorId });
+  if (!retenido) await cobrarReservaViaje(db, operacionId, conductorId);
   // C-PUNTOS-POR-COMISION: la comisión del viaje, pagada con su saldo, se vuelve puntos.
   await acreditarPuntos(db, conductorId).catch((e: unknown) =>
     console.error('puntos: al terminar el viaje (los pone la vuelta del reloj)', operacionId, e),
@@ -2372,9 +2449,12 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
     const tarifa = esquemaTarifaViaje.parse(JSON.parse(f.tarifa_json ?? '{}'));
     // C-LLEGUE-LEJOS: con «Llegué» marcado lejos y un viaje que empezó sin el PIN, la espera de la
     // recogida no se cobra (no hay prueba de que el conductor esperara en el punto).
-    const esperaRecogida = (await llegadaLejosSinPin(db, operacionId))
-      ? 0
-      : cargoEspera(tarifa, f.espera_s ?? 0);
+    // C-INICIO-IMPOSIBLE-DE-OLVIDAR: si inició lejos de la recogida, el tiempo desde «Llegué» lo pasó
+    // rodando, no esperando: cobra el precio acordado, sin espera.
+    const esperaRecogida =
+      Number(f.inicio_lejos ?? 0) === 1 || (await llegadaLejosSinPin(db, operacionId))
+        ? 0
+        : cargoEspera(tarifa, f.espera_s ?? 0);
     // C-VIAJE-PARADAS: la espera de más en cada parada se cobra igual que la de la recogida.
     espera = esperaRecogida + (await cargoParadasDe(db, operacionId, tarifa));
     // C-RECARGO-NOCHE: un viaje de noche cobra la espera con el mismo recargo que el viaje.
@@ -2395,7 +2475,14 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
           WHERE cliente_id = ?2 AND estado = 'pendiente' AND moneda = ?3 AND operacion_id != ?1
             AND ?4 = 1`,
       )
-      .bind(operacionId, f.cliente_id, f.moneda, deudaSeCobraEnMano(f.metodo_pago) ? 1 : 0),
+      // Ni en un viaje cuyo cobro quedó en revisión (C-COBRO-EN-REVISION), ni donde el conductor no
+      // recibe la deuda en la mano.
+      .bind(
+        operacionId,
+        f.cliente_id,
+        f.moneda,
+        !retenido && deudaSeCobraEnMano(f.metodo_pago) ? 1 : 0,
+      ),
     db
       .prepare(
         `UPDATE viajes SET total_final_centavos = ? + ? +
@@ -2403,6 +2490,13 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
           WHERE operacion_id = ? AND total_final_centavos IS NULL`,
       )
       .bind(f.total, espera, operacionId, operacionId),
+    // El cobro en revisión lleva el total de verdad (con la espera de las paradas).
+    db
+      .prepare(
+        `UPDATE cobros_viaje_revision SET monto = (SELECT total_final_centavos FROM viajes WHERE operacion_id = ?1)
+          WHERE operacion_id = ?1 AND estado = 'pendiente'`,
+      )
+      .bind(operacionId),
   ]);
   await pasarDeudasAlAfectado(c.env, db, operacionId, conductorId);
   const fin = await db
@@ -2434,7 +2528,7 @@ async function pasarDeudasAlAfectado(
     .all<{ id: string; monto: number; pais: string | null; moneda: string }>();
   for (const d of results) {
     await acreditarCancelacion(env, db, d.id);
-    const ref = `deuda-viaje:${d.id}:cobrador`;
+    const ref = await refCobroDeuda(db, d.id, operacionId);
     await db.batch([
       db
         .prepare(

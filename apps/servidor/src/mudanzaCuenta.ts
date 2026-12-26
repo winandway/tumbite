@@ -111,6 +111,12 @@ const ABIERTO_EN_EL_ORIGEN: readonly (readonly [string, NoViaja, string])[] = [
     'pendiente',
     "estado IN ('pendiente', 'autorizado') AND operacion_id IN (SELECT id FROM operaciones WHERE cliente_id = ?1)",
   ],
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: un cobro en revisión se resuelve donde nació.
+  [
+    'cobros_viaje_revision',
+    'pendiente',
+    "(cliente_id = ?1 OR conductor_id = ?1) AND estado = 'pendiente'",
+  ],
   [
     'liquidaciones',
     'pendiente',

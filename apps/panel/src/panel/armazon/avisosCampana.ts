@@ -31,6 +31,7 @@ const TEXTOS = {
     tabulador: 'Precio del tabulador de un Gerente de Zona',
     regalo: 'Regalos de una zona: revisa el presupuesto',
     caja: 'Caja de un Gerente de Zona: falta fondo',
+    cobro_viaje: 'Cobro de un viaje en revisión',
     pedido: 'Pedido nuevo',
     incidencia: 'Incidencia en una entrega',
     estado: 'Página de estado',
@@ -52,6 +53,7 @@ const TEXTOS = {
     tabulador: 'Zone Manager price list change',
     regalo: 'Zone gifts: check the budget',
     caja: 'Zone Manager cash: fund running out',
+    cobro_viaje: 'Trip payment under review',
     pedido: 'New order',
     incidencia: 'Delivery issue',
     estado: 'Status page',
@@ -74,6 +76,7 @@ const TEXTOS = {
     tabulador: '区域经理价目表变更',
     regalo: '区域赠礼：请核对预算',
     caja: '区域经理备用金不足',
+    cobro_viaje: '行程收款待审核',
     pedido: '新订单',
     incidencia: '派送异常',
     estado: '状态页面',
@@ -127,6 +130,9 @@ function enlaceSuper(a: AvisoServidor, raiz: string) {
     // C-CAJA-SIN-NEGATIVO: falta fondo, fondo bajo o fondo en otra moneda; en Saldo de Gerentes.
     case 'caja':
       return `${raiz}/agents`;
+    // C-INICIO-IMPOSIBLE-DE-OLVIDAR: donde se aprueba o se rechaza.
+    case 'cobro_viaje':
+      return `${raiz}/gift-codes#cobros-viaje`;
     // C-ESTADO-AVISA-EQUIPO: la página de estado en amarillo o rojo, en «Estado público».
     case 'estado':
       return `${raiz}/public-status`;

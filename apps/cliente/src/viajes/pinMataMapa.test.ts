@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * C-PIN-MATA-MAPA (8 dic 2026, orden de Richard) — todos los países. El pasajero ve su PIN siempre
- * (también en las ciudades sin código), avisa con un toque «Estoy afuera» o «Voy a la entrada» (aviso
+ * C-PIN-MATA-MAPA (8 dic 2026, orden de Richard) — todos los países. El viaje empieza sin
+ * código (C-INICIO-IMPOSIBLE-DE-OLVIDAR); el pasajero avisa con un toque «Estoy afuera» o «Voy a la entrada» (aviso
  * de la app, sin SMS) y acepta el precio desde el punto real cuando el viaje empieza a más de 1 km.
  */
 const pantalla = readFileSync(join(__dirname, 'ViajeEnCurso.tsx'), 'utf8');

@@ -1,3 +1,4 @@
+import { DIAS_AUTORIZACION_TARJETA } from '../cobroRetenido';
 import { Hono } from 'hono';
 import type { Env } from '../env';
 import { zonaRealSql } from '../cuentaPais';
@@ -239,6 +240,14 @@ export async function pendientesDelMenu(
            AND ${REAL('t.conductor_id')}${trabada.sql}) AS trabadas_urgentes,
         (SELECT COUNT(*) FROM emergencias_viaje e WHERE e.atendida_en IS NULL
            AND ${REAL('e.actor_id')}${viaje.sql}) AS emergencias,
+        -- C-INICIO-IMPOSIBLE-DE-OLVIDAR: los cobros de viajes que esperan al equipo; en rojo si a la
+        -- tarjeta le quedan dos días o menos de autorización.
+        (SELECT COUNT(*) FROM cobros_viaje_revision e WHERE e.estado = 'pendiente'
+           AND ${REAL('e.cliente_id')} AND ${REAL('e.conductor_id')}${viaje.sql}) AS cobros_viaje,
+        (SELECT COUNT(*) FROM cobros_viaje_revision e JOIN cobros_viaje cv ON cv.operacion_id = e.operacion_id
+           WHERE e.estado = 'pendiente' AND cv.estado = 'autorizado'
+           AND cv.creado_en <= datetime('now', '-${DIAS_AUTORIZACION_TARJETA - 2} days')
+           AND ${REAL('e.cliente_id')} AND ${REAL('e.conductor_id')}${viaje.sql}) AS cobros_viaje_urgentes,
         -- C-PENDIENTE-UNA-FUENTE: los retiros atrasados que el Resumen avisa (los mismos en rojo de su lista).
         (SELECT COUNT(*) FROM retiros_pago_movil r JOIN usuarios u ON u.id = r.conductor_id
            WHERE ${sqlRetiroAtrasado('?')}${retiro.sql}) AS retiros_atrasados`,
@@ -253,6 +262,8 @@ export async function pendientesDelMenu(
       ...conductorD.valores,
       ...trabada.valores,
       ...trabada.valores,
+      ...viaje.valores,
+      ...viaje.valores,
       ...viaje.valores,
       correosRevision,
       ...retiro.valores,
@@ -301,6 +312,12 @@ export async function pendientesDelMenu(
       cantidad: n('retiros_atrasados'),
       tono: 'urgente',
       urgentes: n('retiros_atrasados'),
+    },
+    {
+      clave: 'gift-codes',
+      cantidad: n('cobros_viaje'),
+      tono: n('cobros_viaje_urgentes') > 0 ? 'urgente' : 'trabajo',
+      urgentes: n('cobros_viaje_urgentes'),
     },
     // Una emergencia de viaje sin atender es lo más urgente del panel.
     {

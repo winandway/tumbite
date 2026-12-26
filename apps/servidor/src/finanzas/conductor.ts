@@ -636,5 +636,65 @@ export async function cobrarReservaViaje(
   return v.monto;
 }
 
+/**
+ * C-INICIO-IMPOSIBLE-DE-OLVIDAR (26 dic 2026): el equipo rechazó el cobro del viaje, así que Divoox no se
+ * queda con la comisión: vuelve al saldo del conductor, siga apartada o ya cobrada (el pasajero avisó
+ * después de terminar). Solo la llama quien está rechazando ese cobro. Idempotente.
+ */
+export async function devolverComisionRechazada(
+  db: D1Database,
+  operacionId: string,
+  conductorId: string,
+): Promise<number> {
+  const r = refReserva(operacionId, conductorId);
+  const apartada = await reservaDeViaje(db, operacionId, conductorId);
+  const { results: cobradas } = await db
+    .prepare(
+      "SELECT monto, pais, moneda, concepto FROM libro WHERE referencia IN (?1 || ':cobrada:divoox', ?1 || ':cobrada:tarifa')",
+    )
+    .bind(r)
+    .all<{ monto: number; pais: string; moneda: string; concepto: string }>();
+  const cobrada = cobradas.reduce((s, f) => s + Number(f.monto), 0);
+  const monto = apartada.monto > 0 ? apartada.monto : cobrada;
+  if (monto <= 0) return 0;
+  const pata = (
+    cuentaId: string,
+    bolsillo: 'reservado' | 'comisiones' | 'prepago',
+    n: number,
+    concepto = CONCEPTO_COMISION_RECHAZADA,
+    sufijo: string = bolsillo,
+  ) =>
+    sentenciaLibro(db, {
+      cuentaId,
+      bolsillo,
+      pais: cobradas[0]?.pais ?? apartada.pais,
+      moneda: cobradas[0]?.moneda ?? apartada.moneda,
+      monto: n,
+      concepto,
+      referencia: `${r}:rechazada:${sufijo}`,
+    });
+  await db.batch([
+    ...(apartada.monto > 0
+      ? [pata(conductorId, 'reservado', -monto)]
+      : // La comisión y la tarifa de servicio se deshacen cada una con su nombre, como se cobraron.
+        cobradas.map((f) =>
+          f.concepto === CONCEPTO_TARIFA_SERVICIO
+            ? pata(
+                CUENTA_TUMBITE,
+                'comisiones',
+                -Number(f.monto),
+                'devolucion_viaje:tarifa_rechazada',
+                'tarifa',
+              )
+            : pata(CUENTA_TUMBITE, 'comisiones', -Number(f.monto)),
+        )),
+    pata(conductorId, 'prepago', monto),
+  ]);
+  return monto;
+}
+
+/** La comisión de un viaje cuyo cobro rechazó el equipo: resta de lo que ganó Divoox. */
+export const CONCEPTO_COMISION_RECHAZADA = 'devolucion_viaje:cobro_rechazado';
+
 /** C-QUIEN-PAGA-VIAJES: la tarifa de servicio que pagó el pasajero, en el libro. */
 export const CONCEPTO_TARIFA_SERVICIO = 'tarifa_servicio_viaje';

@@ -338,7 +338,9 @@ for (const idioma of ['es', 'en'] as const)
         data: {},
       });
       expect(llegue.status()).toBe(200);
-      // Esperando al pasajero: el reloj de la espera en la hoja corta, sobre el mapa.
+      // Esperando al pasajero (C-INICIO-IMPOSIBLE-DE-OLVIDAR): el reloj de la espera, sin mapa.
+      await expect(p.getByTestId('viaje-sin-iniciar')).toBeVisible({ timeout: 30_000 });
+      await expect(p.getByTestId('viaje-mapa')).toHaveCount(0);
       await expect(p.getByTestId('viaje-espera')).toBeInViewport({ timeout: 30_000 });
       await revisar(p, t, 'esperando al pasajero');
       await foto(p, t, '10-esperando', idioma, 'driver-rediseno-esperando');

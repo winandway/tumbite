@@ -6,3 +6,4 @@
 - **Siguen siendo botón, a propósito:** abrir navegación, «Cómo llegar», chat, llamar, ayuda, fotos, escanear, pausar, soltar el trabajo, «no se presentó» / «no aparece» (excepciones con su propio aviso), «Cobré» y la confirmación del pago móvil (van con el monto escrito y tienen corrección), «Terminar entregas y volver al centro» (se puede volver a la lista).
 - **Cómo se comprueba:** `packages/movil/src/candadoPasosDeslizando.test.ts` (vista en ROJO antes del cambio). Recorridos: `e2e/recorrido/recorrido.spec.ts` (desliza «Llegué al restaurante» con `deslizar(rep, 'pedido-llegue')`) y `e2e/recorrido/flexBloque.spec.ts` (desliza centro, salida, estacionar y cierre).
 - **Qué NO tocar:** no volver a poner un `<Boton>` en esos pasos; no convertir en deslizante lo que es navegación o se deshace.
+- **Ajuste del 26 dic 2026 (C-INICIO-IMPOSIBLE-DE-OLVIDAR, todos los países):** los pasos se siguen deslizando; «Llegué» e «Iniciar» van en negro y terminar el viaje en verde.

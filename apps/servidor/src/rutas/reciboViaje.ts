@@ -12,6 +12,7 @@ import type { Env } from '../env';
 import { pdfReciboViaje } from '../recibo/reciboPdf';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { tarjetaRetenida } from '../cobroRetenido';
 import { filaRecibo, recibo } from './viajesHistorial';
 
 /**
@@ -38,7 +39,7 @@ export const CANALES_RECIBO = ['correo', 'ninguno'] as const;
 export type CanalRecibo = (typeof CANALES_RECIBO)[number];
 
 const esCanal = (x: unknown): x is CanalRecibo => x === 'correo' || x === 'ninguno';
-const sitioDe = (env: Env, url: string) =>
+export const sitioDe = (env: Env, url: string) =>
   (env.SITIO_URL ?? new URL(url).origin).replace(/\/$/, '');
 
 /** «a•••@dominio.com»: el pasajero reconoce su correo sin que quede escrito entero en la pantalla. */
@@ -127,7 +128,7 @@ export function textoCorreoRecibo(
 }
 
 export type ResultadoEnvioRecibo =
-  'enviado' | 'ya_enviado' | 'sin_correo' | 'no_terminado' | 'fallo';
+  'enviado' | 'ya_enviado' | 'sin_correo' | 'no_terminado' | 'en_revision' | 'fallo';
 
 /**
  * Manda el recibo de un viaje terminado al correo de su pasajero. Un solo correo por viaje: el
@@ -142,6 +143,8 @@ export async function enviarReciboPorCorreo(
 ): Promise<ResultadoEnvioRecibo> {
   const f = await filaRecibo(db, operacionId, 'enlace');
   if (!f || f.estado !== 'terminado') return 'no_terminado';
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: un cobro en revisión no lleva recibo; sale cuando el equipo lo aprueba.
+  if (await tarjetaRetenida(db, operacionId)) return 'en_revision';
   const u = await db
     .prepare('SELECT correo, nombre, idioma FROM usuarios WHERE id = ?')
     .bind(f.cliente_id)
@@ -219,6 +222,12 @@ async function viajeTerminadoDe(
   if (!f) throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
   if (f.estado !== 'terminado')
     throw new ErrorDatos('El recibo está listo cuando el viaje termina.', undefined, 409);
+  if (await tarjetaRetenida(db, id))
+    throw new ErrorDatos(
+      'Este viaje no tiene recibo: su pago está en revisión o no se cobró.',
+      undefined,
+      409,
+    );
   return f;
 }
 
@@ -249,7 +258,12 @@ reciboViaje.get('/viajes/:id/recibo/entrega', async (c) => {
     correo: conCorreo ? correoEnmascarado(u.correo) : '',
     // Se pregunta solo si el viaje terminó, no hay elección recordada, no salió ya y el país no lo
     // manda siempre.
-    preguntar: f.estado === 'terminado' && canal === null && !envio && !siempre,
+    preguntar:
+      f.estado === 'terminado' &&
+      canal === null &&
+      !envio &&
+      !siempre &&
+      !(await tarjetaRetenida(db, f.id)),
   });
 });
 

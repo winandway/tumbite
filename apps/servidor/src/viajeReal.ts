@@ -67,6 +67,10 @@ export type MedidasViaje = {
   recorridoEstimado?: boolean;
   /** C-VIAJE-SIN-PIN: el pasajero avisó desde su app que el viaje empezó sin él. */
   pasajeroNoAbordo?: boolean;
+  /** Empezó lejos de la recogida, sin código y sin el sí del pasajero. */
+  inicioLejos?: boolean;
+  /** Inició sin código y sin una ubicación reciente: no se sabe si fue lejos. */
+  inicioSinUbicacion?: boolean;
 };
 
 /** Los motivos por los que este regalo pasa a revisión. Vacío: el viaje fue real y se acredita. */
@@ -93,6 +97,33 @@ export function evaluarViajeReal(m: MedidasViaje): MotivoRevision[] {
   if (m.pasajeroCerca + m.pasajeroLejos >= U.lecturasPasajero && m.pasajeroLejos > m.pasajeroCerca)
     motivos.push('pasajero_lejos');
   if (m.pasajeroNoAbordo === true) motivos.push('pasajero_no_abordo');
+  return motivos;
+}
+
+/**
+ * C-INICIO-IMPOSIBLE-DE-OLVIDAR (26 dic 2026) — todos los países. Cuándo no sale solo el cobro de un
+ * viaje que paga el PASAJERO (tarjeta, efectivo). Es más corto que `evaluarViajeReal` a propósito: un
+ * viaje normal se cobra siempre. Entran SOLO los que él reportó («No estoy en el vehículo») y los que
+ * empezaron lejos (o sin ubicación) y casi no tuvieron viaje. Que no conteste «¿Ya vas en el viaje?» no
+ * retiene nada: se cobra y puede reclamar (estándar del mercado; decisión de Gerencia, 26 dic 2026).
+ * [INF] Umbral nuestro, de arranque: ninguna plataforma publica el suyo.
+ */
+export const UMBRALES_COBRO_VIAJE = {
+  /** [INF] Menos de esta parte de la distancia o del tiempo estimados es «casi nada de viaje». */
+  parteMinima: 0.2,
+} as const;
+
+export function evaluarCobroViaje(m: MedidasViaje): MotivoRevision[] {
+  const motivos: MotivoRevision[] = [];
+  if (m.pasajeroNoAbordo === true) motivos.push('pasajero_no_abordo');
+  const parte = UMBRALES_COBRO_VIAJE.parteMinima;
+  const pocoTiempo = m.duracionS < m.cotizadaS * parte;
+  // Con la ubicación apagada no se sabe dónde empezó ni cuánto recorrió: solo cuenta el tiempo.
+  if (
+    (m.inicioLejos === true && (m.recorridoM < m.cotizadaM * parte || pocoTiempo)) ||
+    (m.inicioSinUbicacion === true && pocoTiempo)
+  )
+    motivos.push('muy_corto');
   return motivos;
 }
 
