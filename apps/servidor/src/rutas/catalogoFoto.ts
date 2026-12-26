@@ -4,6 +4,8 @@ import {
   CODIGO_FALTA_PERMISO_IA,
   VERSION_PERMISO_IA_COMERCIO,
   equivalenteLocal,
+  exigePermisoIaComercio,
+  plataformaDeCabeceraApp,
 } from '@tumbite/compartido';
 import type { Env } from '../env';
 import { paisDeZona } from '../internacional/paises';
@@ -241,18 +243,21 @@ catalogoFoto.post('/mi-restaurante/productos/leer-foto', async (c) => {
   if (!m || m[1] !== rid)
     throw new ErrorDatos('Esa foto no es de tu tienda. Tómala otra vez.', 'imagen', 422);
   const db = base(c);
-  // C-PERMISO-IA-COMERCIO: sin el «sí» de este comercio, la foto no sale hacia la IA.
-  const permiso = await db
-    .prepare('SELECT acepto FROM comercio_permiso_ia WHERE restaurante_id = ?')
-    .bind(rid)
-    .first<{ acepto: number }>();
-  if (permiso?.acepto !== 1)
-    throw new ErrorDatos(
-      'Para leer la foto necesitamos tu permiso: actualiza Divoox Merchant o dalo en el panel de comercios, en Productos. Si no, escribe los datos a mano.',
-      'permisoIa',
-      403,
-      CODIGO_FALTA_PERMISO_IA,
-    );
+  // C-COMERCIO-FOTO-SIN-PERMISO (26 dic 2026, Richard): el «sí» guardado se exige SOLO al iPhone
+  // (Apple 5.1.2(i)). En Android y en la web no hay ventana de permiso: lo dice una línea junto al botón.
+  if (exigePermisoIaComercio(plataformaDeCabeceraApp(c.req.header('x-tumbite-app')))) {
+    const permiso = await db
+      .prepare('SELECT acepto FROM comercio_permiso_ia WHERE restaurante_id = ?')
+      .bind(rid)
+      .first<{ acepto: number }>();
+    if (permiso?.acepto !== 1)
+      throw new ErrorDatos(
+        'Para leer la foto necesitamos tu permiso: dalo cuando la app te lo pregunte. Si no, escribe los datos a mano.',
+        'permisoIa',
+        403,
+        CODIGO_FALTA_PERMISO_IA,
+      );
+  }
   if (!(await puedeLeer(c.env, db, rid)))
     throw new ErrorDatos(
       'No pudimos leer la foto ahora. Escribe los datos a mano.',
