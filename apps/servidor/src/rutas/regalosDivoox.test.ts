@@ -1189,6 +1189,20 @@ describe('El regalo de un viaje con el cobro en revisión', { timeout: 60_000 },
     expect(await saludRegalos(v.e.m.DB)).toBe('ok');
   });
 
+  it('una aprobación cortada entre aprobar el regalo y pagarlo: repetirla lo paga, una vez', async () => {
+    const v = await viajeConRegalo('en_viaje');
+    // Así queda si el proceso muere justo ahí.
+    await v.e.m.DB.prepare(
+      "UPDATE regalos_en_revision SET estado = 'aprobado' WHERE operacion_id = ?",
+    )
+      .bind(v.id)
+      .run();
+    expect((await v.resolver(true)).estado).toBe(200);
+    expect(await ganancias(v.e, v.cond.id)).toBe(300);
+    expect((await v.uso())?.estado).toBe('cobrado');
+    expect(await saludRegalos(v.e.m.DB)).toBe('ok');
+  });
+
   it('avisó después de terminar, con el regalo ya acreditado: rechazar lo saca del conductor', async () => {
     const v = await viajeConRegalo('despues');
     expect((await v.resolver(false)).estado).toBe(200);

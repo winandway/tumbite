@@ -21,7 +21,7 @@ import { resumenChatViaje } from './chatViaje';
 import { z } from 'zod';
 import type { Env } from '../env';
 import { CUENTA_TUMBITE, escribirEnLibro } from '../internacional/libro';
-import { acreditarCancelacion, despuesDelCargo } from '../cancelacionCredito';
+import { acreditarCancelacion, despuesDelCargo, refCobroDeuda } from '../cancelacionCredito';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import {
   esIdPrueba,
@@ -2493,7 +2493,7 @@ async function pasarDeudasAlAfectado(
     .all<{ id: string; monto: number; pais: string | null; moneda: string }>();
   for (const d of results) {
     await acreditarCancelacion(env, db, d.id);
-    const ref = `deuda-viaje:${d.id}:cobrador`;
+    const ref = await refCobroDeuda(db, d.id, operacionId);
     await db.batch([
       db
         .prepare(

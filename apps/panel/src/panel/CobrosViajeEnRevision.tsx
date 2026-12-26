@@ -28,6 +28,10 @@ export type CobroViaje = {
   creadoEn: string;
   /** Con qué se pagó el viaje, en centavos. */
   partes: { tarjeta: number; saldo: number; regalo: number; enMano: number };
+  /** Una cancelación anterior del pasajero que se sumó a este viaje, en centavos. */
+  deudaAnterior: number;
+  /** Se empezó a rechazar y no terminó: ya no se puede aprobar. */
+  rechazoSinTerminar: boolean;
   /** El conductor ya recibió ese dinero (el aviso llegó después de terminar). */
   yaCobrado: boolean;
   /** Días que le quedan a la autorización de la tarjeta sin cobrar; null si no aplica. */
@@ -78,8 +82,12 @@ const T = {
         `vuelven ${m} al presupuesto del cupón y salen de las ganancias del conductor`,
       enMano: (m: string) =>
         `los ${m} que el pasajero le pagó directo al conductor no los mueve Divoox`,
+      deuda: (m: string) =>
+        `la cancelación anterior de ${m} vuelve a quedar pendiente para el pasajero y no se le descuenta al conductor`,
       comision: 'la comisión vuelve al saldo del conductor',
     },
+    sinTerminar:
+      'Este viaje ya se empezó a rechazar y no terminó. El pago pudo volver al pasajero, así que ya no se puede aprobar: toca «Rechazar» otra vez para terminar.',
     dias: (n: number) =>
       n < 0
         ? 'La autorización de la tarjeta ya pudo vencer. Si al aprobar no se puede cobrar, recházalo para cerrar el viaje.'
@@ -134,8 +142,12 @@ const T = {
       yaRegalo: (m: string) =>
         `${m} goes back to the code’s budget and comes out of the driver’s earnings`,
       enMano: (m: string) => `Divoox doesn’t move the ${m} the rider paid the driver directly`,
+      deuda: (m: string) =>
+        `the rider’s earlier ${m} cancellation fee becomes pending again and isn’t deducted from the driver`,
       comision: 'the commission goes back to the driver’s balance',
     },
+    sinTerminar:
+      'Rejecting this trip already started and didn’t finish. The payment may have gone back to the rider, so it can’t be approved anymore: tap “Reject” again to finish.',
     dias: (n: number) =>
       n < 0
         ? 'The card hold may have expired. If approving can’t charge it, reject it to close the trip.'
@@ -258,6 +270,7 @@ function quePasa(c: CobroViaje, idioma: Idioma) {
       ...si(saldo, ya ? t.rechaza.yaSaldo(m(saldo)) : t.rechaza.saldo(m(saldo))),
       ...si(regalo, ya ? t.rechaza.yaRegalo(m(regalo)) : t.rechaza.regalo(m(regalo))),
       ...si(enMano, t.rechaza.enMano(m(enMano))),
+      ...si(c.deudaAnterior, t.rechaza.deuda(m(c.deudaAnterior))),
       t.rechaza.comision,
     ].join('; '),
   };
@@ -309,7 +322,7 @@ function TarjetaCobro({
           <button
             type="button"
             className="boton exito"
-            disabled={enviando}
+            disabled={enviando || c.rechazoSinTerminar}
             onClick={() => void resolver(true)}
           >
             {t.aprobar(c.conductor)}
@@ -335,9 +348,15 @@ function TarjetaCobro({
           </strong>
         </p>
       ) : null}
-      <p data-testid="cobro-viaje-si-aprueba">
-        <strong>{t.siApruebas}:</strong> {pasa.aprueba}.
-      </p>
+      {c.rechazoSinTerminar ? (
+        <p className="error-campo" data-testid="cobro-viaje-sin-terminar">
+          {t.sinTerminar}
+        </p>
+      ) : (
+        <p data-testid="cobro-viaje-si-aprueba">
+          <strong>{t.siApruebas}:</strong> {pasa.aprueba}.
+        </p>
+      )}
       <p data-testid="cobro-viaje-si-rechaza">
         <strong>{t.siRechazas}:</strong> {pasa.rechaza}.
       </p>

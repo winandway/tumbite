@@ -957,16 +957,29 @@ export async function resolverRegaloDelViaje(
 ) {
   const u = await db
     .prepare(
-      `SELECT u.id, u.estado, rv.estado AS revision FROM usos_cupon_divoox u
+      `SELECT u.id, u.estado, rv.estado AS revision, rv.monto, rv.conductor_id FROM usos_cupon_divoox u
          LEFT JOIN regalos_en_revision rv ON rv.uso_id = u.id WHERE u.operacion_id = ?`,
     )
     .bind(p.operacionId)
-    .first<{ id: string; estado: string; revision: string | null }>();
+    .first<{
+      id: string;
+      estado: string;
+      revision: string | null;
+      monto: number | null;
+      conductor_id: string | null;
+    }>();
   if (!u) return;
   if (u.estado === 'apartado' && u.revision === 'pendiente')
     await resolverRevisionRegalo(db, { ...p, usoId: u.id });
   else if (u.estado === 'apartado' && !p.aprobar)
     await liberarRegalo(db, p.operacionId, 'revision_rechazada');
+  // Una aprobación anterior se cortó después de aprobarlo y antes de pagarlo: se paga ahora.
+  else if (u.estado === 'apartado' && u.revision === 'aprobado' && u.conductor_id)
+    await cerrarRegalo(db, {
+      operacionId: p.operacionId,
+      conductorId: u.conductor_id,
+      maximo: Number(u.monto),
+    });
   else if (u.estado === 'cobrado' && !p.aprobar) {
     const ref = `cobro-rechazado:${p.operacionId}:regalo`;
     await db.batch([

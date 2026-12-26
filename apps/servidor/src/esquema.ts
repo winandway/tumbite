@@ -496,6 +496,9 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['viajes', 'cotizacion_id', 'TEXT'],
   // Divoox Moto · M7: el viaje en el que se cobró la deuda del pasajero.
   ['deudas_pasajero', 'cobrada_en', 'TEXT'],
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: la decisión en marcha de un cobro en revisión.
+  ['cobros_viaje_revision', 'decision', 'TEXT'],
+  ['cobros_viaje_revision', 'decidiendo_en', 'TEXT'],
   // Flex · Fase 5 (C-FLEX-UBICACION): destinatario y ubicación exacta de cada envío.
   ['envios', 'destinatario_correo', "TEXT NOT NULL DEFAULT ''"],
   ['envios', 'destinatario_documento', "TEXT NOT NULL DEFAULT ''"],

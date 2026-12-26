@@ -14,6 +14,8 @@ const COBRO: CobroViaje = {
   nota: '',
   creadoEn: '2026-12-26 10:00:00',
   partes: { tarjeta: 1947, saldo: 0, regalo: 0, enMano: 0 },
+  deudaAnterior: 0,
+  rechazoSinTerminar: false,
   yaCobrado: true,
   diasAutorizacion: null,
   pasajeroConfirmo: false,
@@ -111,6 +113,17 @@ describe('Cobros de viajes en revisión', () => {
     expect(v.rechaza).toContain(
       'los $2.14 que el pasajero le pagó directo al conductor no los mueve',
     );
+  });
+
+  it('un rechazo a medias: aprobar queda apagado y dice por qué; una deuda anterior se nombra', () => {
+    const v = ver({ rechazoSinTerminar: true, deudaAnterior: 200 });
+    expect(screen.getByRole('button', { name: /Aprobar/ })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: /Rechazar/ })).toHaveProperty('disabled', false);
+    expect(screen.getByTestId('cobro-viaje-sin-terminar').textContent).toContain(
+      'ya no se puede aprobar',
+    );
+    expect(v.aprueba).toBeNull();
+    expect(v.rechaza).toContain('la cancelación anterior de $2.00 vuelve a quedar pendiente');
   });
 
   it('con tarjeta dice cuántos días le quedan a la autorización, en los dos idiomas', () => {

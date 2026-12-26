@@ -2668,6 +2668,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "motivos",
     "detalle",
     "estado",
+    "decision",
+    "decidiendo_en",
     "nota",
     "resuelto_por",
     "resuelto_en",

@@ -164,6 +164,41 @@ describe('Con Saldo Divoox, una sola decisión mueve todo', { timeout: 60_000 },
     expect(await saludSaldoClientes(p.e.m.DB)).toBe('ok');
   });
 
+  it('una aprobación cortada después de pagar el saldo se puede terminar o rechazar, sin dinero partido', async () => {
+    for (const aprobar of [true, false]) {
+      const p = await viajeConSaldo();
+      const antes = await p.dinero();
+      await p.iniciarEnElDestino();
+      await p.c.paso(p.id, 'terminar');
+      await p.e.m.DB.prepare(
+        "CREATE TRIGGER corte BEFORE INSERT ON libro WHEN NEW.concepto = 'comision_viaje' BEGIN SELECT RAISE(ABORT, 'corte de prueba'); END",
+      ).run();
+      expect((await p.resolver(true)).estado).toBeGreaterThanOrEqual(500);
+      expect((await cobrosEnRevision(p.e.m.DB))[0]?.estado).toBe('pendiente');
+      expect((await p.dinero()).ganancias).toBe(p.total);
+      await p.e.m.DB.prepare('DROP TRIGGER corte').run();
+      expect((await p.resolver(aprobar)).estado).toBe(200);
+      expect(await p.dinero()).toEqual(
+        aprobar
+          ? {
+              pasajero: CARGA - p.total,
+              ganancias: p.total,
+              apartado: 0,
+              prepago: antes.prepago,
+              gastoDivoox: -p.total,
+            }
+          : {
+              pasajero: CARGA,
+              ganancias: 0,
+              apartado: 0,
+              prepago: antes.prepago + antes.apartado,
+              gastoDivoox: 0,
+            },
+      );
+      expect(await saludSaldoClientes(p.e.m.DB)).toBe('ok');
+    }
+  });
+
   it('dos personas aprueban a la vez: se paga una sola vez', async () => {
     const p = await viajeConSaldo();
     await p.iniciarEnElDestino();

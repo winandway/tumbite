@@ -4273,6 +4273,11 @@ CREATE TABLE IF NOT EXISTS cobros_viaje_revision (
   motivos TEXT NOT NULL DEFAULT '[]',
   detalle TEXT NOT NULL DEFAULT '',
   estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'aprobado', 'rechazado')),
+  -- La decisión que está en marcha: el viaje sigue «pendiente» hasta que todo el dinero se movió. Una vez
+  -- que empezó un rechazo solo se puede terminar ese rechazo (la tarjeta ya pudo volver al pasajero).
+  decision TEXT CHECK (decision IN ('aprobar', 'rechazar')),
+  -- Desde cuándo la está moviendo alguien (vence sola si el proceso se cayó).
+  decidiendo_en TEXT,
   nota TEXT NOT NULL DEFAULT '',
   resuelto_por TEXT,
   resuelto_en TEXT,

@@ -255,9 +255,11 @@ export async function capturarCobroViaje(
   operacionId: string,
   conductorId: string,
   total: number,
+  /** Lo está aprobando el equipo (cobroEnRevision.ts): es el único que cobra algo retenido. */
+  aprobando = false,
 ) {
   // C-INICIO-IMPOSIBLE-DE-OLVIDAR: en revisión (o rechazado) no se cobra: ni aquí ni desde el reloj.
-  if (await cobroRetenido(db, operacionId)) return 0;
+  if (!aprobando && (await cobroRetenido(db, operacionId))) return 0;
   const f = await db
     .prepare('SELECT stripe_pago, estado, autorizado FROM cobros_viaje WHERE operacion_id = ?')
     .bind(operacionId)

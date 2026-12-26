@@ -120,7 +120,9 @@ dinero.get('/billetera', async (c) => {
                    -- C-AJUSTE-CON-NOMBRE: de dónde salió, para que la app lo diga en palabras.
                    WHEN m.referencia LIKE 'deuda-viaje:%:cobrador' THEN 'cancelacion_cobrada'
                    -- C-ORIGEN-ANULACION: el equipo anuló ese cargo y le devolvió el descuento.
-                   WHEN m.referencia LIKE 'deuda-viaje:%:anulada' THEN 'anulacion_cancelacion'
+                   -- También cuando el equipo rechazó el cobro del viaje en que se la descontaron.
+                   WHEN m.referencia LIKE 'deuda-viaje:%:anulada'
+                     OR m.referencia LIKE 'deuda-viaje:%:rechazada' THEN 'anulacion_cancelacion'
                    WHEN m.referencia LIKE 'cargo-viaje-%' THEN 'cancelacion_pagada'
                    WHEN m.referencia LIKE 'propina-extra-%' THEN 'propina_extra'
                    -- C-INICIO-IMPOSIBLE-DE-OLVIDAR: el equipo no aprobó el cobro de ese viaje.
@@ -137,7 +139,7 @@ dinero.get('/billetera', async (c) => {
               v.terminado_en AS viajeFecha, v.metodo_pago AS metodoViaje
          FROM movimientos m
          LEFT JOIN deudas_pasajero d ON m.referencia LIKE 'deuda-viaje:%:cobrador'
-          AND d.id = substr(m.referencia, 13, length(m.referencia) - 21)
+          AND d.id = substr(m.referencia, 13, instr(substr(m.referencia, 13), ':') - 1)
          LEFT JOIN viajes v ON v.operacion_id = d.cobrada_en
         WHERE m.usuario_id = ? ORDER BY m.creado_en DESC LIMIT 100`,
     )

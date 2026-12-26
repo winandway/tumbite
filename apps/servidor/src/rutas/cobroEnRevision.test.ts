@@ -1,3 +1,5 @@
+import { anularDeudaPasajero, refCobroDeuda } from '../cancelacionCredito';
+import { leerHistorial } from '../historialDinero';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Env } from '../env';
 import { mundo } from '../pruebas/ayuda';
@@ -39,8 +41,14 @@ type Metodo = 'tarjeta' | 'efectivo';
 let stripe: { url: string; cuerpo: string }[] = [];
 /** La autorización ya venció en el banco. */
 let vencida = false;
+/** Lo que Stripe cobró sin que alcanzáramos a anotarlo. */
+let cobradaEnStripe = 0;
+/** Devoluciones que Stripe ya hizo, para cuando se le pregunta. */
+let devueltas: { id: string; status: string; metadata: Record<string, string> }[] = [];
 beforeEach(() => {
   vencida = false;
+  devueltas = [];
+  cobradaEnStripe = 0;
   olvidarPaisesDePuntos();
   stripe = [];
   vi.stubGlobal('fetch', async (url: string | URL | Request, init?: RequestInit) => {
@@ -56,6 +64,15 @@ beforeEach(() => {
         return Response.json({ error: { message: 'canceled' } }, { status: 400 });
       return Response.json({ id: 'pi_viaje', status: 'canceled' });
     }
+    if (cobradaEnStripe && u.includes('/payment_intents/pi_viaje')) {
+      if (init?.method === 'POST')
+        return Response.json({ error: { message: 'already captured' } }, { status: 400 });
+      return Response.json({
+        id: 'pi_viaje',
+        status: 'succeeded',
+        amount_received: cobradaEnStripe,
+      });
+    }
     if (u.endsWith('/capture'))
       return Response.json({
         id: 'pi_viaje',
@@ -64,6 +81,7 @@ beforeEach(() => {
       });
     if (u.endsWith('/cancel')) return Response.json({ id: 'pi_viaje', status: 'canceled' });
     if (u.endsWith('/refunds')) return Response.json({ id: 're_viaje' });
+    if (u.includes('/refunds?')) return Response.json({ data: devueltas });
     if (u.includes('/payment_intents'))
       return Response.json({
         id: 'pi_viaje',
@@ -559,4 +577,248 @@ describe('Olvidar iniciar no es fraude: no toca el crédito del conductor', () =
       expect(await limiteCredito(e.m.DB, e.c.id)).toBe(0);
     },
   );
+});
+
+/**
+ * Devolución del tesorero (26 dic 2026): una decisión cortada a la mitad nunca deja el dinero partido, y
+ * una deuda anterior del pasajero no la paga el conductor de un viaje rechazado.
+ */
+describe('Una decisión cortada, y las deudas anteriores', { timeout: 60_000 }, () => {
+  /** Terminó y se cobró con tarjeta; después el pasajero avisó que no iba. */
+  async function cobradoYAvisado(metodo: Metodo = 'tarjeta', deuda = 0) {
+    const e = await viajeAceptado(metodo);
+    await e.apartar(150);
+    if (deuda)
+      await e.m.DB.batch([
+        e.m.DB.prepare(
+          `INSERT INTO operaciones (id, servicio_id, tipo_operacion, cliente_id, zona_id, estado_general)
+           VALUES ('op-vieja', 'moto', 'viaje_pasajero', ?, ?, 'cancelada')`,
+        ).bind(e.cliente.id, ZONA),
+        e.m.DB.prepare(
+          `INSERT INTO deudas_pasajero (id, cliente_id, operacion_id, motivo, monto, moneda)
+           VALUES ('deuda-vieja', ?, 'op-vieja', 'cancelacion', ?, 'USD')`,
+        ).bind(e.cliente.id, deuda),
+      ]);
+    await e.ir(ORIGEN);
+    await e.paso('llegue');
+    await e.paso('iniciar', { conPasajero: false });
+    await e.recorrer(6000, 700);
+    expect((await e.paso('terminar')).estado).toBe(200);
+    expect((await e.noEstoy()).estado).toBe(200);
+    const ganancias = async () =>
+      Number(
+        (
+          await e.m.DB.prepare(
+            'SELECT COALESCE(SUM(monto), 0) AS s FROM movimientos WHERE usuario_id = ?',
+          )
+            .bind(e.c.id)
+            .first<{ s: number }>()
+        )?.s,
+      );
+    const comisiones = async () =>
+      Number(
+        (
+          await e.m.DB.prepare(
+            "SELECT COALESCE(SUM(monto), 0) AS s FROM libro WHERE cuenta_id = 'tumbite' AND bolsillo = 'comisiones'",
+          ).first<{ s: number }>()
+        )?.s,
+      );
+    /** Lo próximo que escriba en esta tabla falla, como un corte en ese paso. */
+    const cortarEn = (tabla: string, cuando: string) =>
+      e.m.DB.prepare(
+        `CREATE TRIGGER corte BEFORE INSERT ON ${tabla} WHEN ${cuando} BEGIN SELECT RAISE(ABORT, 'corte de prueba'); END`,
+      ).run();
+    const arreglar = () => e.m.DB.prepare('DROP TRIGGER corte').run();
+    const devoluciones = () => stripe.filter((x) => x.url.endsWith('/refunds'));
+    return { ...e, ganancias, comisiones, cortarEn, arreglar, devoluciones };
+  }
+  const RECHAZO_COMISION = "NEW.concepto LIKE 'devolucion_viaje:%'";
+
+  it('un rechazo cortado después de devolver la tarjeta no se puede aprobar; se termina sin repetir nada', async () => {
+    const e = await cobradoYAvisado();
+    await e.cortarEn('libro', RECHAZO_COMISION);
+    expect((await e.resolver(false)).estado).toBeGreaterThanOrEqual(500);
+    expect((await e.revision())?.estado).toBe('pendiente');
+    expect(e.devoluciones()).toHaveLength(1);
+    await e.arreglar();
+    const aprobar = await e.resolver(true);
+    expect(aprobar.estado).toBe(409);
+    expect(JSON.stringify(aprobar.datos)).toContain('already started going back to the rider');
+    expect((await e.revision())?.estado).toBe('pendiente');
+    // Terminar el rechazo: una sola devolución, un solo descuento, la comisión de vuelta.
+    expect((await e.resolver(false)).estado).toBe(200);
+    expect((await e.revision())?.estado).toBe('rechazado');
+    expect(e.devoluciones()).toHaveLength(1);
+    expect(await e.ganancias()).toBe(0);
+    expect(await e.bolsillo('prepago')).toBe(0);
+    expect(await e.comisiones()).toBe(0);
+    expect((await e.resolver(false)).estado).toBe(409);
+    expect(await e.ganancias()).toBe(0);
+  });
+
+  it('Stripe devolvió pero el proceso se cayó antes de anotarlo: al retomar no se devuelve otra vez', async () => {
+    const e = await cobradoYAvisado();
+    await e.cortarEn('movimientos', "NEW.referencia LIKE 'cobro-rechazado:%'");
+    expect((await e.resolver(false)).estado).toBeGreaterThanOrEqual(500);
+    await e.arreglar();
+    devueltas = [{ id: 're_viaje', status: 'succeeded', metadata: { viaje_id: e.id } }];
+    expect((await e.resolver(true)).estado).toBe(409);
+    expect((await e.resolver(false)).estado).toBe(200);
+    expect(e.devoluciones()).toHaveLength(1);
+    expect(await e.ganancias()).toBe(0);
+  });
+
+  it('una caída a mitad nunca deja el viaje como resuelto: bloquea unos minutos y se retoma', async () => {
+    const e = await cobradoYAvisado();
+    // Así queda la fila si el proceso muere sin error que capturar.
+    const caida = (hace: string) =>
+      e.m.DB.prepare(
+        "UPDATE cobros_viaje_revision SET decision = 'rechazar', decidiendo_en = datetime('now', ?) WHERE operacion_id = ?",
+      )
+        .bind(hace, e.id)
+        .run();
+    await caida('-1 minutes');
+    expect((await e.resolver(false)).estado).toBe(409);
+    expect(e.devoluciones()).toHaveLength(0);
+    await caida('-10 minutes');
+    const lista = await e.m.llamar('GET', '/datos/admin/regalos-divoox', undefined, e.admin.token);
+    expect(lista.datos.cobrosViaje[0]).toMatchObject({
+      estado: 'pendiente',
+      rechazoSinTerminar: true,
+    });
+    expect((await e.resolver(false)).estado).toBe(200);
+    expect(await e.ganancias()).toBe(0);
+  });
+
+  it('mientras se decide, el viaje sigue pendiente (se marca resuelto al final)', async () => {
+    const e = await cobradoYAvisado();
+    await e.m.DB.prepare('CREATE TABLE vio (estado TEXT)').run();
+    await e.m.DB.prepare(
+      `CREATE TRIGGER mira AFTER INSERT ON libro WHEN ${RECHAZO_COMISION}
+       BEGIN INSERT INTO vio SELECT estado FROM cobros_viaje_revision; END`,
+    ).run();
+    expect((await e.resolver(false)).estado).toBe(200);
+    const { results } = await e.m.DB.prepare('SELECT DISTINCT estado FROM vio').all();
+    expect(results).toEqual([{ estado: 'pendiente' }]);
+  });
+
+  it('una aprobación cortada que sí cobró en Stripe se puede rechazar y se devuelve', async () => {
+    const e = await viajeAceptado('tarjeta');
+    await e.iniciarLejos(DESTINO);
+    await e.paso('terminar');
+    await e.m.DB.prepare(
+      "CREATE TRIGGER corte BEFORE INSERT ON movimientos BEGIN SELECT RAISE(ABORT, 'corte de prueba'); END",
+    ).run();
+    expect((await e.resolver(true)).estado).toBeGreaterThanOrEqual(500);
+    await e.m.DB.prepare('DROP TRIGGER corte').run();
+    expect(await e.cobro()).toBe('autorizado');
+    cobradaEnStripe = e.cot.total;
+    expect((await e.resolver(false)).estado).toBe(200);
+    expect(stripe.filter((x) => x.url.endsWith('/refunds'))).toHaveLength(1);
+    const suma = await e.m.DB.prepare(
+      'SELECT COALESCE(SUM(monto), 0) AS s FROM movimientos WHERE usuario_id = ?',
+    )
+      .bind(e.c.id)
+      .first<{ s: number }>();
+    expect(suma?.s).toBe(0);
+  });
+
+  it.each(['tarjeta', 'efectivo'] as Metodo[])(
+    'con %s y una deuda anterior: rechazar la deja pendiente y no se la cobra al conductor',
+    async (metodo) => {
+      const e = await cobradoYAvisado(metodo, 200);
+      const deuda = () =>
+        e.m.DB.prepare(
+          "SELECT estado, cobrada_en FROM deudas_pasajero WHERE id = 'deuda-vieja'",
+        ).first();
+      expect(await deuda()).toEqual({ estado: 'cobrada', cobrada_en: e.id });
+      expect((await e.resolver(false)).estado).toBe(200);
+      expect(await deuda()).toEqual({ estado: 'pendiente', cobrada_en: null });
+      expect(await e.ganancias()).toBe(0);
+      expect(await e.comisiones()).toBe(0);
+      const total = await e.m.DB.prepare(
+        'SELECT total_final_centavos AS t FROM viajes WHERE operacion_id = ?',
+      )
+        .bind(e.id)
+        .first<{ t: number }>();
+      expect(total?.t).toBe(e.cot.total);
+      // La próxima vez que se cobre, se le descuenta a quien de verdad la cobró; y anularla después
+      // devuelve solo ese descuento, no el que ya se deshizo.
+      const ref = await refCobroDeuda(e.m.DB, 'deuda-vieja', 'op-nueva');
+      expect(ref).toBe('deuda-viaje:deuda-vieja:op-nueva:cobrador');
+      const anular = await anularDeudaPasajero(undefined, e.m.DB, {
+        deudaId: 'deuda-vieja',
+        motivo: 'Fue un error de la aplicación',
+        devolverAlPasajero: false,
+        autorId: e.admin.id,
+      });
+      expect(anular.devueltoAlConductor).toBe(0);
+      expect(await e.ganancias()).toBe(0);
+    },
+  );
+
+  it('anular una deuda cobrada en un segundo viaje devuelve ese descuento, una vez', async () => {
+    const e = await cobradoYAvisado('efectivo', 200);
+    await e.resolver(false);
+    const otro = await e.m.cuenta('repartidor', 'Otro Conductor');
+    await e.m.DB.batch([
+      e.m.DB.prepare(
+        "UPDATE deudas_pasajero SET estado = 'cobrada', cobrada_en = 'op-nueva' WHERE id = 'deuda-vieja'",
+      ),
+      e.m.DB.prepare(
+        "INSERT INTO movimientos (id, usuario_id, monto, concepto, referencia) VALUES ('mov-2', ?, -200, 'ajuste', 'deuda-viaje:deuda-vieja:op-nueva:cobrador')",
+      ).bind(otro.id),
+    ]);
+    const anular = await anularDeudaPasajero(undefined, e.m.DB, {
+      deudaId: 'deuda-vieja',
+      motivo: 'Fue un error de la aplicación',
+      devolverAlPasajero: false,
+      autorId: e.admin.id,
+    });
+    expect(anular.devueltoAlConductor).toBe(200);
+    const de = async (id: string) =>
+      (
+        await e.m.DB.prepare(
+          'SELECT COALESCE(SUM(monto), 0) AS s FROM movimientos WHERE usuario_id = ?',
+        )
+          .bind(id)
+          .first<{ s: number }>()
+      )?.s;
+    expect(await de(otro.id)).toBe(0);
+    expect(await de(e.c.id)).toBe(0);
+  });
+
+  it('la comisión devuelta sale del informe de dinero y deja de dar puntos', async () => {
+    const e = await cobradoYAvisado('efectivo');
+    const puntos = async () =>
+      Number(
+        (
+          await e.m.DB.prepare('SELECT puntos FROM repartidores WHERE usuario_id = ?')
+            .bind(e.c.id)
+            .first<{ puntos: number }>()
+        )?.puntos,
+      );
+    const informe = async () =>
+      (
+        await leerHistorial(e.m.DB, {
+          personaId: e.c.id,
+          desde: '2020-01-01',
+          hasta: '2999-01-01',
+          limite: 50,
+        })
+      ).filas.find((x) => x.id === e.id);
+    expect(await puntos()).toBeGreaterThan(0);
+    expect(await informe()).toMatchObject({ total: e.cot.total, comisionDivoox: 150 });
+    expect((await e.resolver(false)).estado).toBe(200);
+    expect(await puntos()).toBe(0);
+    // La parte del Gerente sale de la suma de estas filas (gerentesZona.ts): la devolución la deja en cero.
+    const base = await e.m.DB.prepare(
+      `SELECT COUNT(*) AS filas, SUM(monto) AS s FROM libro
+        WHERE cuenta_id = 'tumbite' AND bolsillo = 'comisiones' AND instr(referencia, ':' || ? || ':') > 0`,
+    )
+      .bind(e.c.id)
+      .first();
+    expect(base).toEqual({ filas: 2, s: 0 });
+    expect(await informe()).toMatchObject({ total: 0, comisionDivoox: 0, conductorRecibe: 0 });
+  });
 });
