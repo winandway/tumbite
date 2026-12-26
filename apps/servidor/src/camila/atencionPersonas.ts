@@ -206,7 +206,10 @@ const RELLENO =
  */
 const conCortes = (texto: string) =>
   texto
+    .normalize('NFC')
     .toLowerCase()
+    // «No usé mis datos» cuenta algo que pasó: se aparta antes de quitar los acentos, que lo igualan a «no use».
+    .replace(/(us|utilic)é/g, '$1aba')
     .replace(/['’‘`´ʼ]/g, '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')

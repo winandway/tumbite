@@ -200,6 +200,8 @@ describe('pideSinIa: la detección, por código', () => {
     "I don't use my data, I use wifi",
     'at home I never use my data',
     'yo no uso mis datos',
+    'No usé mis datos, estaba con wifi',
+    'No utilicé mis datos',
     'They don’t use my data',
     'How do I stop using my data',
     'No uses mis datos viejos',
