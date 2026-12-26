@@ -125,10 +125,10 @@ describe('C-MAPA-EN-EL-ENLACE · el mapa en vivo del enlace compartido', () => {
     render(<ViajeCompartido codigo={CODIGO} idioma="es" />);
     expect(await screen.findByTestId('compartido-mapa')).toBeTruthy();
     await waitFor(() => expect(lineas()).toHaveLength(1));
-    const [l] = lineas();
+    const l = lineas()[0] as Linea;
     expect(l).toMatchObject({ id: 'ruta-real', viva: true });
     // Empieza donde va el carro (lo ya recorrido se borra) y termina en el destino de la línea.
-    expect(l.puntos[0].lat).toBeCloseTo(2.0001, 3);
+    expect(l.puntos[0]?.lat).toBeCloseTo(2.0001, 3);
     expect(l.puntos.at(-1)?.lat).toBeCloseTo(3, 3);
     expect(pintado.ultimo?.abierto).toBe(true);
     // La línea se pide una sola vez por marca.
