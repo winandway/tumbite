@@ -11,7 +11,7 @@
     "webhookStripeConectadas": "ok",
     "turnstile": "pendiente",
     "correo": "ok",
-    "correoRebotes": "atrasado",
+    "correoRebotes": "ok",
     "avisosCelular": "ok",
     "avisosGenerales": "ok",
     "avisosGuardados": "ok",
@@ -68,5 +68,5 @@
     "capacidad": "ok",
     "respaldo": "ok"
   },
-  "medido": "2026-12-26T10:16:42.672956+00:00"
+  "medido": "2026-12-26T11:53:20.539712+00:00"
 }

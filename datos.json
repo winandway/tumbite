@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-26T10:16:40Z",
+  "actualizado": "2026-12-26T11:53:18Z",
   "version": "3e6bf90",
   "ahora": "Corrigiendo el inicio de viaje sin código tras la revisión; después, una sola versión nueva de Driver a la tienda. Divoox 0.1.108 espera la aprobación de Google.",
   "proximo": "Visto bueno del revisor al mapa del pasajero, entregarlo al tren y compilar Divoox para Android. Poner el mapa de Google en iPhone apenas esté la llave. Mapa en el enlace compartido del viaje y guía de Docs cuando salga el papel del módulo de la web. Leer los cortes de ubicación por marca de teléfono con la versión nueva.",
@@ -527,6 +527,14 @@
       "para": "El camino para abrir Carro en Estados Unidos ya está en el panel, cerrado. Lo que el estado publica para una empresa de viajes: registrarse antes de operar, seguro de un millón durante el viaje, antecedentes del conductor cada año, inspección del vehículo y viajes sin efectivo. La ficha con las fuentes está en Entregas.",
       "numero": 78,
       "destraba": "Abrir Carro en la zona real de Novi, con tarjeta."
+    },
+    {
+      "id": "recibo-whatsapp-encender",
+      "prioridad": "media",
+      "titulo": "Decidir el encendido del recibo por WhatsApp",
+      "para": "El recibo de viaje por WhatsApp está construido y apagado en todos los países. Cada mensaje cuesta cerca de un centavo de dólar en Venezuela. Dile a Claude: «presenta la plantilla del recibo en Meta» y en qué país se enciende primero y con qué tope de envíos al día (el panel propone cien).",
+      "numero": 79,
+      "destraba": "Que el pasajero pueda recibir su recibo por WhatsApp, además del correo."
     }
   ],
   "terceros": [
@@ -706,6 +714,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-26",
+      "titulo": "El recibo por WhatsApp está construido y apagado",
+      "texto": "El pasajero podrá pedir su recibo de viaje por WhatsApp, con el PDF y sin publicidad, solo a su propio celular confirmado. Nace apagado en todos los países, con un tope diario por país que se pone desde Configuración. El revisor de calidad lo devolvió una vez por tres fallos del tope y los reintentos; se corrigieron y lo aprobó. Va en el próximo tren. No se enciende ni se presenta la plantilla a Meta hasta que Richard lo decida, porque es gasto."
+    },
     {
       "fecha": "2026-12-26",
       "titulo": "Carro en Estados Unidos listo para abrir, cerrado hasta tu confirmación, y casilla de idioma por ciudad",
@@ -2442,5 +2455,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 79
+  "siguienteProgreso": 80
 }
