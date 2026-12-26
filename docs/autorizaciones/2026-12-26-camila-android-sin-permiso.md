@@ -42,4 +42,7 @@ Se revierte en un tren y vuelve el corte de antes: los mensajes marcados dejan d
 
 ## Respuesta del dueño
 
-PENDIENTE_DUENO
+Contesta: revisor-calidad
+Qué gana: en Driver para Android la persona recibe respuesta sin aceptar nada antes; quien había dicho «no» ve primero un aviso de una línea y puede negarse con «No usen mis datos» o frases parecidas, que se reconocen antes de llamar al proveedor.
+Qué puede romper: a quien había dicho «no» se le procesa lo que envíe con el aviso a la vista; la frase con otras palabras detrás no se reconoce; contar que no usó los datos del celular puede dejar a alguien solo con personas; más gasto de modelo dentro del tope diario; la versión publicada de Driver sigue pidiendo permiso hasta que salga la nueva; y la punta todavía no tiene pruebas en verde en la nube ni prueba en un Android real.
+¿Puede esperar a la 1.0?: No. Es orden de Richard.
