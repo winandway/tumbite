@@ -1515,6 +1515,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-TOPES-PAIS](docs/candados/C-TOPES-PAIS.md) · C-TOPES-PAIS: topes por país y moneda; un país incompleto no se enciende (19 oct 2026)
 - [C-TOPES-SALDO-MONEDA](docs/candados/C-TOPES-SALDO-MONEDA.md) · C-TOPES-SALDO-MONEDA — los topes de la carga de saldo a mano van en la moneda del país (19 nov 2026) — Perú
 - [C-TOQUE-ESTABLE](docs/candados/C-TOQUE-ESTABLE.md) · C-TOQUE-ESTABLE · lo que la persona toca mientras la app termina de leer algo no se pierde (3 dic 2026, corrida 47049581484, recorridos en inglés que fallaban a veces) — todos los países · Divoox (web y apps), compartido
+- [C-TOQUE-NO-SE-PIERDE](docs/candados/C-TOQUE-NO-SE-PIERDE.md) · C-TOQUE-NO-SE-PIERDE · El primer toque en el panel llega al botón que la persona tocó (26 dic 2026, Richard por Gerencia) — todos los países · panel de operaciones y todo panel que monte los avisos en vivo
 - [C-TRABADAS-AUTO](docs/candados/C-TRABADAS-AUTO.md) · C-TRABADAS-AUTO · Las cuentas trabadas se avisan y se siguen solas (11 dic 2026, orden de Richard vía Gerencia) — todos los países · servidor y panel
 - [C-TRABADAS-POR-TANDAS](docs/candados/C-TRABADAS-POR-TANDAS.md) · C-TRABADAS-POR-TANDAS · las cuentas trabadas repasan la regla cara por tandas (16 dic 2026, Gerencia, emergencia por base saturada) — todos los países · reloj
 - [C-TRAZO-AVISA](docs/candados/C-TRAZO-AVISA.md) · C-TRAZO-AVISA · El mapa del conductor sin línea por las calles queda anotado y avisa (26 dic 2026, Richard) — todos los países
