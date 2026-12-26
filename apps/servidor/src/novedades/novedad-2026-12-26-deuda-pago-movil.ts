@@ -7,8 +7,8 @@ export default {
     'El cargo pendiente del pasajero ya no se te descuenta en viajes por pago móvil (2026-12-26)',
   tituloEs: 'El cargo pendiente del pasajero solo se suma en efectivo',
   cuerpoEs:
-    'Si un pasajero debía una cancelación anterior, ese cargo se sumaba a su próximo viaje y se te descontaba de tus ganancias. Desde ahora eso pasa solo en viajes en efectivo, donde recibes el dinero en la mano. En un viaje por pago móvil o pagado con Saldo Divoox no se te descuenta nada: cobras el precio del viaje y listo.',
+    'Si un pasajero debía una cancelación anterior, ese cargo se sumaba a su próximo viaje y se te descontaba de tus ganancias. Desde ahora eso pasa solo en viajes en efectivo, donde recibes el dinero en la mano. En un viaje por pago móvil o pagado con Saldo Divoox ese cargo no se suma ni se te descuenta.',
   tituloEn: 'A rider’s pending fee is only added on cash rides',
   cuerpoEn:
-    'If a rider owed a fee from an earlier cancellation, it was added to their next ride and taken out of your earnings. From now on that happens only on cash rides, where you get the money in hand. On a ride paid by mobile payment or with Divoox Balance nothing is taken out: you collect the ride price and that’s it.',
+    'If a rider owed a fee from an earlier cancellation, it was added to their next ride and taken out of your earnings. From now on that happens only on cash rides, where you get the money in hand. On a ride paid by mobile payment or with Divoox Balance, that fee isn’t added and isn’t taken out of your earnings.',
 } satisfies NovedadConductores;
