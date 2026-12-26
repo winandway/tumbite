@@ -3,8 +3,8 @@
 // capturas y lo apaga. NO toca el sitio de pruebas ni producción, y no manda ningún mensaje.
 // Las pantallas son las reales; sus datos son de EJEMPLO (nombres «… Ejemplo», ciudades «Zona
 // Norte» y «Zona Sur», celulares imposibles; ninguna persona real).
-//   vehiculo-sin-fotos-lista-<es|en>        → la lista dentro de «Cuentas trabadas» (ayuda interna)
-//   vehiculo-sin-fotos-recordatorio-<es|en> → el interruptor por ciudad en Configuración (ayuda interna)
+//   cuentas-trabadas-sin-fotos-lista-<es|en>        → la lista dentro de «Cuentas trabadas» (ayuda interna)
+//   cuentas-trabadas-sin-fotos-recordatorio-<es|en> → el interruptor por ciudad en Configuración (ayuda interna)
 //   → ~/Divoox-privado/ayuda-interna/{originales,capturas} (privadas, fuera del repositorio)
 //   gerente-vehiculo-sin-fotos-<es|en>.png  → la lista en el panel del Gerente (Docs públicos), en
 //   .recorrido/gerente (de ahí se pasa a WebP en apps/panel/public/docs)
@@ -206,13 +206,13 @@ try {
     const texto = await lista.innerText();
     if (!/WhatsApp/.test(texto))
       throw new Error(`${idioma}: la lista no trae el botón de WhatsApp`);
-    await guardar(lista, 'vehiculo-sin-fotos-lista');
+    await guardar(lista, 'cuentas-trabadas-sin-fotos-lista');
 
     // 2. El interruptor por ciudad, en Configuración.
     await s.goto(`/panel/${ruta}/configuration`);
     const tarjeta = s.getByTestId('recordatorio-foto-vehiculo');
     await tarjeta.getByTestId('recordatorio-foto-vehiculo-XX-NORTE').waitFor({ timeout: 60_000 });
-    await guardar(tarjeta, 'vehiculo-sin-fotos-recordatorio');
+    await guardar(tarjeta, 'cuentas-trabadas-sin-fotos-recordatorio');
     await ctx.close();
   }
 

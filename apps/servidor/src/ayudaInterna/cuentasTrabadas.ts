@@ -41,16 +41,18 @@ export const cuentasTrabadas: Record<IdiomaAyuda, GuiaAyuda> = {
         'Cuentas trabadas: arriba, cuántos necesitan a una persona, cuántos están avisados, en espera y destrabados; debajo, cada conductor con su ciudad, en qué va su caso, el motivo en palabras, cómo se arregla y sus botones.',
         'Arriba, lo que necesita a una persona; debajo, lo que el sistema sigue solo.',
       ),
-      {
-        archivo: 'vehiculo-sin-fotos-lista-es.webp',
-        alt: 'La lista Vehículo sin fotos: cada conductor en su tarjeta con su ciudad, su vehículo y desde cuándo, su celular, su identidad, si tiene la app y el último mensaje, y dentro de la tarjeta los botones Escribirle por WhatsApp, Llamar y Abrir la ficha con su nombre.',
-        pie: 'Cada conductor en su tarjeta, con el botón que le escribe por su nombre. Datos de ejemplo.',
-      },
-      {
-        archivo: 'vehiculo-sin-fotos-recordatorio-es.webp',
-        alt: 'Configuración, Recordatorio de la foto del vehículo: cada ciudad con su interruptor, cuántos conductores tienen el vehículo sin fotos, cuántos con WhatsApp confirmado y cuántos con la identidad aprobada.',
-        pie: 'El interruptor por ciudad, con el número de personas a las que les llegaría. Datos de ejemplo.',
-      },
+      cap(
+        'sin-fotos-lista',
+        'es',
+        'La lista Vehículo sin fotos: cada conductor en su tarjeta con su ciudad, su vehículo y desde cuándo, su celular, su identidad, si tiene la app y el último mensaje, y dentro de la tarjeta los botones Escribirle por WhatsApp, Llamar y Abrir la ficha con su nombre.',
+        'Cada conductor en su tarjeta, con el botón que le escribe por su nombre. Datos de ejemplo.',
+      ),
+      cap(
+        'sin-fotos-recordatorio',
+        'es',
+        'Configuración, Recordatorio de la foto del vehículo: cada ciudad con su interruptor, cuántos conductores tienen el vehículo sin fotos, cuántos con WhatsApp confirmado y cuántos con la identidad aprobada.',
+        'El interruptor por ciudad, con el número de personas a las que les llegaría. Datos de ejemplo.',
+      ),
     ],
     preguntas: [
       '¿Por qué un conductor que puede trabajar no recibe viajes?',
@@ -99,16 +101,18 @@ export const cuentasTrabadas: Record<IdiomaAyuda, GuiaAyuda> = {
         'Stuck accounts: at the top, how many need a person, how many are notified, waiting and unstuck; below, each driver with their city, where their case stands, the reason in words, how to fix it and their buttons.',
         'At the top, what needs a person; below, what the system follows automatically.',
       ),
-      {
-        archivo: 'vehiculo-sin-fotos-lista-en.webp',
-        alt: 'The Vehicle with no photos list: each driver on their own card with their city, vehicle and since when, their phone, identity, whether they have the app and the last message, and inside the card the Message on WhatsApp, Call and Open profile buttons with their name.',
-        pie: 'Each driver on their own card, with the button that messages them by name. Sample data.',
-      },
-      {
-        archivo: 'vehiculo-sin-fotos-recordatorio-en.webp',
-        alt: 'Settings, Vehicle photo reminder: each city with its switch, how many drivers have no vehicle photos, how many have WhatsApp confirmed and how many have their identity approved.',
-        pie: 'The switch per city, with the number of people it would reach. Sample data.',
-      },
+      cap(
+        'sin-fotos-lista',
+        'en',
+        'The Vehicle with no photos list: each driver on their own card with their city, vehicle and since when, their phone, identity, whether they have the app and the last message, and inside the card the Message on WhatsApp, Call and Open profile buttons with their name.',
+        'Each driver on their own card, with the button that messages them by name. Sample data.',
+      ),
+      cap(
+        'sin-fotos-recordatorio',
+        'en',
+        'Settings, Vehicle photo reminder: each city with its switch, how many drivers have no vehicle photos, how many have WhatsApp confirmed and how many have their identity approved.',
+        'The switch per city, with the number of people it would reach. Sample data.',
+      ),
     ],
     preguntas: [
       'Why isn’t a driver who can work getting trips?',
