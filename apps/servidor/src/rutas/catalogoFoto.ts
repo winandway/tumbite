@@ -252,7 +252,7 @@ catalogoFoto.post('/mi-restaurante/productos/leer-foto', async (c) => {
       .first<{ acepto: number }>();
     if (permiso?.acepto !== 1)
       throw new ErrorDatos(
-        'Para leer la foto necesitamos tu permiso: dalo cuando la app te lo pregunte. Si no, escribe los datos a mano.',
+        'Para leer la foto necesitamos tu permiso: dalo cuando la app te lo pregunte; si no te lo pregunta, actualiza Divoox Merchant. Si no, escribe los datos a mano.',
         'permisoIa',
         403,
         CODIGO_FALTA_PERMISO_IA,

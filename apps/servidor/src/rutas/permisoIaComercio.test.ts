@@ -153,7 +153,12 @@ describe('C-COMERCIO-FOTO-SIN-PERMISO: en Android y en la web la foto se lee sin
     await s.decidir(false);
     expect((await s.leer({ 'x-tumbite-app': 'restaurante/0.1.49 android' })).estado).toBe(200);
     expect((await s.leer({})).estado).toBe(200);
-    expect((await s.leer()).estado).toBe(403);
+    const frenado = await s.leer();
+    expect(frenado.estado).toBe(403);
+    // Un iPhone con una versión sin la ventana tiene que saber qué hacer: actualizar.
+    expect(JSON.stringify(frenado.datos)).toMatch(
+      /actualiza Divoox Merchant|update Divoox Merchant/,
+    );
     expect(s.llamadas()).toBe(2);
   });
 });

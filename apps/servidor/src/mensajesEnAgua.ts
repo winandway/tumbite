@@ -28,8 +28,8 @@ export const MENSAJES_EN_AGUA: [string, string][] = [
   ['Ese pedido no es una recarga de agua.', 'That order isn’t a water refill.'],
   // C-COMERCIO-FOTO-SIN-PERMISO (26 dic 2026): el «sí» solo se exige al iPhone.
   [
-    'Para leer la foto necesitamos tu permiso: dalo cuando la app te lo pregunte. Si no, escribe los datos a mano.',
-    'To read the photo we need your permission: give it when the app asks. Otherwise, type the details yourself.',
+    'Para leer la foto necesitamos tu permiso: dalo cuando la app te lo pregunte; si no te lo pregunta, actualiza Divoox Merchant. Si no, escribe los datos a mano.',
+    'To read the photo we need your permission: give it when the app asks; if it doesn’t ask, update Divoox Merchant. Otherwise, type the details yourself.',
   ],
   [
     'Ya recogiste los botellones vacíos de este pedido.',
