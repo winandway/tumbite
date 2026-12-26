@@ -1,5 +1,7 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+- [ ] [para: revisor-calidad] Revisar la rama `fase-actualizar-como-los-grandes-26dic` (C-ACTUALIZAR-COMO-LOS-GRANDES, todos los países): puerta de la versión, reparto, corte de `APP_VERSION_MINIMA`, tarjeta de Driver y panel.
+- [ ] [para: tiendas-lanzamientos] Probar en un teléfono real, con una Driver instalada desde Google Play, la descarga dentro de la app y el reinicio (C-ACTUALIZAR-COMO-LOS-GRANDES, todos los países).
 - [x] [para: desarrollador] (corregido en la tercera vuelta) C-ENLACE-CORREO-LIGADO segunda vuelta DEVUELTA (f1bb719e1b8): apps/servidor/src/rutas/cuentas.ts, mandarConfirmacion, no borrar la reserva cuando porCupo es 'aplazado' (el correo sale mañana con ese token), con prueba.
 - [x] [para: desarrollador] C-ENLACE-CORREO-LIGADO DEVUELTO (16a9558bea4), corregido en la segunda vuelta de la rama `fase-enlace-correo-ligado-25dic`: condicionar el UPDATE de /confirmar (rutas/cuentas.ts) contra la carrera con /correo, con prueba; candado de lecturas en rojo por el índice confirmaciones_usuario (schema.sql); tope saltable por /correo y camila/datoSuelto.ts; envíos fallidos gastan el tope.
 
