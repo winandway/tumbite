@@ -158,11 +158,13 @@ describe('C-CARGA-A-LA-VISTA: se ve a quién se le va a cargar', () => {
     await screen.findByTestId('saldo-tabla');
     await userEvent.click(screen.getByTestId('selector-ciudad-ciudad'));
     // La respuesta de la ciudad nueva tarda: mientras, la lista vieja sigue a la vista.
-    let soltar = () => {};
+    // (Desde C-FIADO-RECIBO el formulario también pregunta lo que debe la persona: se sueltan todas.)
+    const esperas: (() => void)[] = [];
+    const soltar = () => esperas.splice(0).forEach((listo) => listo());
     const anterior = globalThis.fetch;
     vi.stubGlobal('fetch', async (url: string) => {
       await new Promise<void>((listo) => {
-        soltar = listo;
+        esperas.push(listo);
       });
       return anterior(url);
     });
