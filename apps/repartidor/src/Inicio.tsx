@@ -334,6 +334,7 @@ import {
   AvisoLugarCuenta,
   AvisoActivarAvisos,
   TarjetaActualizar,
+  fijarCierreAbierto,
   revisarActualizacion,
   TarjetaInvitacionGerente,
   HojaAvisosApagados,
@@ -899,6 +900,12 @@ export function Inicio() {
     ViajeConductor,
     RespuestaCierre
   > | null>(null);
+  // C-ACTUALIZAR-COMO-LOS-GRANDES: con el cierre abierto no sale nada de actualizar ni se reinicia.
+  const cierreAbierto = cierreViaje !== null;
+  useEffect(() => {
+    fijarCierreAbierto('viaje', cierreAbierto);
+    return () => fijarCierreAbierto('viaje', false);
+  }, [cierreAbierto]);
   // C-VIAJE-SIN-SENAL: los pasos guardados sin conexión se ven encima de lo último que dijo el
   // servidor (la pantalla avanza) y salen solos cuando vuelve la señal.
   const recargarTrasEnvio = useRef<() => void>(() => undefined);
@@ -6051,7 +6058,11 @@ export function Inicio() {
           play={ActualizarPlay}
           situacion={situacionActual}
           ocupado={Boolean(
-            activo || estado?.ocupadoEn || ofertas.length > 0 || ofertasViaje.length > 0,
+            activo ||
+            cierreAbierto ||
+            estado?.ocupadoEn ||
+            ofertas.length > 0 ||
+            ofertasViaje.length > 0,
           )}
         />
       </View>

@@ -1,4 +1,5 @@
 import type { SituacionApp } from '@tumbite/compartido';
+import { hayCierreAbierto } from './versionesVistas';
 
 /**
  * C-ACTUALIZAR-COMO-LOS-GRANDES (26 dic 2026) — la actualización flexible de Google Play, sin pantalla
@@ -32,7 +33,7 @@ export async function pedirDescarga(
 
 /**
  * Reinicia para instalar solo cuando no corta nada: se le pregunta al servidor en ese momento. Nunca
- * con un viaje, un pedido o una oferta sonando, ni sin saberlo. `sola` (la app en segundo plano), solo
+ * con un viaje, un pedido, una oferta sonando o el cobro todavía en pantalla, ni sin saberlo. `sola` (la app en segundo plano), solo
  * desconectado; conectado y esperando, únicamente si él lo toca.
  */
 export async function reiniciarSiPuede(
@@ -44,7 +45,8 @@ export async function reiniciarSiPuede(
   if (e?.descarga !== 'descargada') return 'sin-descarga';
   const s = await situacion().catch(() => null);
   if (!s) return 'sin-saber';
-  if (s.trabajando || (como === 'sola' && s.conectado)) return 'ocupado';
+  if (s.trabajando || hayCierreAbierto()) return 'ocupado';
+  if (como === 'sola' && (s.conectado || s.recienTermino)) return 'ocupado';
   return (await play.completar().catch(() => false)) ? 'reiniciando' : 'sin-descarga';
 }
 

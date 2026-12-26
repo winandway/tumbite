@@ -25,6 +25,23 @@ describe('C-ACTUALIZAR-COMO-LOS-GRANDES · Driver', () => {
     for (const x of ['activo', 'estado?.ocupadoEn', 'ofertas.length', 'ofertasViaje.length'])
       expect(props).toContain(x);
   });
+  it('el cierre abierto (cobro y calificación, o el resumen de la ruta) cuenta como trabajo', () => {
+    expect(inicio).toContain("fijarCierreAbierto('viaje', cierreAbierto)");
+    expect(inicio).toMatch(/const cierreAbierto = cierreViaje !== null/);
+    const tarjeta = inicio.slice(inicio.indexOf('<TarjetaActualizar'));
+    expect(tarjeta.slice(0, tarjeta.indexOf('/>'))).toContain('cierreAbierto');
+    const miRuta = readFileSync(new URL('./flex/MiRuta.tsx', import.meta.url), 'utf8');
+    const resumen = miRuta.slice(miRuta.indexOf('function ResumenRuta('));
+    expect(resumen.slice(0, resumen.indexOf('return ('))).toContain(
+      "fijarCierreAbierto('ruta', true)",
+    );
+    // La pantalla que no se cierra lo mira en el momento, no cada 30 segundos.
+    const aviso = readFileSync(
+      new URL('../../../packages/movil/src/AvisoVersion.tsx', import.meta.url),
+      'utf8',
+    );
+    expect(aviso).toMatch(/const modo = cierreAbierto \? 'al-terminar' : modoObligatorio\(/);
+  });
   it('la raíz no pinta tarjetas encima de quien tiene sesión, y mira si está conectado', () => {
     expect(raiz).toContain('tarjetaAparte={Boolean(usuario)}');
     expect(raiz).toContain('situacionSegunSesion(');

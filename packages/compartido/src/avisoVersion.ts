@@ -106,16 +106,23 @@ export function modoObligatorio(
 ): 'bloquear' | 'al-terminar' | 'tarjeta' {
   if (estado === null || typeof estado === 'boolean')
     return estado === false ? 'bloquear' : 'al-terminar';
-  if (estado.trabajando) return 'al-terminar';
-  return estado.conectado && !critica ? 'tarjeta' : 'bloquear';
+  if (estado.trabajando || estado.recienTermino) return 'al-terminar';
+  return (estado.conectado || estado.enTurno) && !critica ? 'tarjeta' : 'bloquear';
 }
 
 /**
  * C-ACTUALIZAR-COMO-LOS-GRANDES (26 dic 2026): cómo está un conductor. `trabajando` incluye una oferta
  * que le está sonando. Conectado y esperando, una mínima de rutina es solo la tarjeta: la pantalla que
  * no se cierra es de quien no está trabajando (o de la crítica, cuando ya no lleva nada).
+ * `recienTermino`: terminó hace minutos y puede estar cobrando. `enTurno`: se desconectó hace un rato (o lo
+ * desconectó el sistema) y volver no es la puerta.
  */
-export type SituacionApp = { trabajando: boolean; conectado: boolean };
+export type SituacionApp = {
+  trabajando: boolean;
+  conectado: boolean;
+  recienTermino?: boolean;
+  enTurno?: boolean;
+};
 
 /**
  * La hora del teléfono desde la que la versión será necesaria («3:05 p. m.»); null si el plazo ya pasó o
@@ -156,8 +163,8 @@ export async function situacionSegunSesion(
 ): Promise<SituacionApp> {
   if (sesion.cargando) throw new Error('sesión cargando');
   if (!sesion.conUsuario) return { trabajando: false, conectado: false };
-  const { trabajando, conectado } = await preguntar();
-  return { trabajando, conectado };
+  const { trabajando, conectado, recienTermino, enTurno } = await preguntar();
+  return { trabajando, conectado, recienTermino, enTurno };
 }
 
 /** A dónde lleva «Actualizar» en este teléfono (Google Play en Android, el App Store en iPhone). */

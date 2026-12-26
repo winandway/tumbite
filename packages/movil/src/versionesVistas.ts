@@ -27,3 +27,21 @@ export function alRevisarActualizacion(f: () => void): () => void {
   revisores.add(f);
   return () => void revisores.delete(f);
 }
+
+/**
+ * El cierre de un trabajo que sigue en pantalla: el cobro y la calificación de un viaje o envío, o el
+ * resumen de una ruta Flex. El servidor ya lo ve libre, pero vive solo en la memoria de la app: mientras
+ * esté abierto, ni pantalla de actualizar, ni tarjeta, ni reinicio.
+ */
+export type Cierre = 'viaje' | 'ruta';
+const cierres = new Set<Cierre>();
+export function fijarCierreAbierto(cual: Cierre, abierto: boolean) {
+  if (cierres.has(cual) === abierto) return;
+  if (abierto) cierres.add(cual);
+  else cierres.delete(cual);
+  for (const f of oyentes) f();
+  if (!abierto) revisarActualizacion();
+}
+export const hayCierreAbierto = () => cierres.size > 0;
+export const useCierreAbierto = () =>
+  useSyncExternalStore(suscribir, hayCierreAbierto, hayCierreAbierto);

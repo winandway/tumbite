@@ -29,7 +29,7 @@ export * from './CampoDireccion';
 export * from './version';
 export * from './AvisoVersion';
 export * from './TarjetaActualizar';
-export { revisarActualizacion } from './versionesVistas';
+export { fijarCierreAbierto, revisarActualizacion } from './versionesVistas';
 export * from './RegionNoDisponible';
 export * from './AnuncioInterno';
 export * from './PantallaPermisos';

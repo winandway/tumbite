@@ -4,6 +4,7 @@ import {
   decidirAviso,
   horaDelCorte,
   modoObligatorio,
+  situacionSegunSesion,
   trabajoEnCursoSegunSesion,
   versionMayor,
   versionMenor,
@@ -127,6 +128,21 @@ describe('C-ACTUALIZAR-COMO-LOS-GRANDES · la pantalla que no se cierra es solo 
   });
   it('desconectado y sin trabajo: ahí sí, la pantalla', () => {
     expect(modoObligatorio({ trabajando: false, conectado: false })).toBe('bloquear');
+  });
+  it('recién terminado (cobro y calificación): nada que bloquee, ni con la crítica', () => {
+    const cobrando = { trabajando: false, conectado: false, recienTermino: true };
+    expect(modoObligatorio(cobrando)).toBe('al-terminar');
+    expect(modoObligatorio({ ...cobrando, conectado: true }, true)).toBe('al-terminar');
+  });
+  it('desconectado hace un rato: sigue en su turno, ve la tarjeta; con la crítica, la pantalla', () => {
+    const vuelve = { trabajando: false, conectado: false, enTurno: true };
+    expect(modoObligatorio(vuelve)).toBe('tarjeta');
+    expect(modoObligatorio(vuelve, true)).toBe('bloquear');
+  });
+  it('la situación llega entera desde el servidor', async () => {
+    const s = { trabajando: false, conectado: false, recienTermino: true, enTurno: true };
+    const sesion = { cargando: false, conUsuario: true };
+    await expect(situacionSegunSesion(sesion, async () => s)).resolves.toEqual(s);
   });
   it('la crítica alcanza también al conectado que no lleva nada', () => {
     expect(modoObligatorio(esperando, true)).toBe('bloquear');

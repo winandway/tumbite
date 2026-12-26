@@ -9,6 +9,7 @@ import {
   reiniciarSiPuede,
   vuelveATocarla,
 } from './actualizarDentro';
+import { alRevisarActualizacion, fijarCierreAbierto, hayCierreAbierto } from './versionesVistas';
 
 /** C-ACTUALIZAR-COMO-LOS-GRANDES: la descarga dentro de la app y cuándo se puede reiniciar. */
 const estado = (e: Partial<EstadoPlay> = {}): EstadoPlay => ({
@@ -88,6 +89,42 @@ describe('C-ACTUALIZAR-COMO-LOS-GRANDES · el reinicio para instalar', () => {
     const fuera = async () => ({ trabajando: false, conectado: false });
     expect(await reiniciarSiPuede(p, fuera, 'sola')).toBe('reiniciando');
     expect(completar).toHaveBeenCalledTimes(2);
+  });
+  it('recién terminó un viaje: sola no se reinicia (puede estar cobrando); si él lo toca, sí', async () => {
+    const { p, completar } = lista();
+    const s = async () => ({ trabajando: false, conectado: false, recienTermino: true });
+    expect(await reiniciarSiPuede(p, s, 'sola')).toBe('ocupado');
+    expect(completar).not.toHaveBeenCalled();
+    expect(await reiniciarSiPuede(p, s, 'toque')).toBe('reiniciando');
+  });
+  it('con el cobro abierto en pantalla no se reinicia ni tocándolo, diga lo que diga el servidor', async () => {
+    const { p, completar } = lista();
+    const libre = async () => ({ trabajando: false, conectado: false });
+    fijarCierreAbierto('viaje', true);
+    expect(await reiniciarSiPuede(p, libre, 'toque')).toBe('ocupado');
+    // Y si se abre mientras el servidor contesta, tampoco.
+    fijarCierreAbierto('viaje', false);
+    const seAbre = async () => {
+      fijarCierreAbierto('ruta', true);
+      return libre();
+    };
+    expect(await reiniciarSiPuede(p, seAbre, 'toque')).toBe('ocupado');
+    expect(completar).not.toHaveBeenCalled();
+    fijarCierreAbierto('ruta', false);
+    expect(await reiniciarSiPuede(p, libre, 'toque')).toBe('reiniciando');
+  });
+  it('al cerrar el cobro se vuelve a mirar en el momento; repetir el mismo estado no molesta', () => {
+    const mirar = vi.fn();
+    const soltar = alRevisarActualizacion(mirar);
+    fijarCierreAbierto('viaje', true);
+    fijarCierreAbierto('viaje', true);
+    expect(hayCierreAbierto()).toBe(true);
+    expect(mirar).not.toHaveBeenCalled();
+    fijarCierreAbierto('viaje', false);
+    fijarCierreAbierto('viaje', false);
+    expect(hayCierreAbierto()).toBe(false);
+    expect(mirar).toHaveBeenCalledTimes(1);
+    soltar();
   });
   it('sin la descarga completa no se reinicia nada', async () => {
     const completar = vi.fn(async () => true);

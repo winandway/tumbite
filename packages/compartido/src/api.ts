@@ -730,10 +730,13 @@ export function crearApi(op: OpcionesApi) {
      * (`trabajando`)? ¿Está conectado? (C-ACTUALIZAR-COMO-LOS-GRANDES).
      */
     trabajoEnCurso: () =>
-      pedir<{ enCurso: boolean; trabajando: boolean; conectado: boolean }>(
-        'GET',
-        '/datos/conductor/trabajo-en-curso',
-      ),
+      pedir<{
+        enCurso: boolean;
+        trabajando: boolean;
+        conectado: boolean;
+        recienTermino?: boolean;
+        enTurno?: boolean;
+      }>('GET', '/datos/conductor/trabajo-en-curso'),
     /**
      * C-VERSION-SOLA (22 dic 2026): lo mismo para Divoox (un viaje, pedido o viaje programado
      * próximo) y Merchant (un pedido por atender).
