@@ -1,3 +1,4 @@
+import { idiomaDeCiudad } from '@tumbite/compartido';
 import { enviarCorreo } from './correo';
 import type { Env } from './env';
 
@@ -53,7 +54,7 @@ export async function mandarInvitacionLider(
 ): Promise<{ ok: boolean; motivo?: string }> {
   const f = await db
     .prepare(
-      `SELECT i.nombre, i.lider_correo, i.token, z.nombre AS ciudad, z.idioma FROM invitaciones_lider i
+      `SELECT i.nombre, i.lider_correo, i.token, z.nombre AS ciudad, z.pais, z.idioma FROM invitaciones_lider i
          JOIN zonas z ON z.id = i.zona_id WHERE i.id = ? AND i.estado = 'pendiente'`,
     )
     .bind(invitacionId)
@@ -62,10 +63,12 @@ export async function mandarInvitacionLider(
       lider_correo: string | null;
       token: string | null;
       ciudad: string;
+      pais: string;
       idioma: string | null;
     }>();
   if (!f?.lider_correo || !f.token) return { ok: false, motivo: 'sin_correo' };
-  const idioma = f.idioma === 'en' ? 'en' : 'es';
+  // C-ZONA-IDIOMA: todavía no tiene cuenta; se le escribe en el idioma de su ciudad.
+  const idioma = idiomaDeCiudad(f);
   const t = idioma === 'en' ? TEXTOS.en : TEXTOS.es;
   const r = await enviarCorreo(env, {
     de: 'avisos',

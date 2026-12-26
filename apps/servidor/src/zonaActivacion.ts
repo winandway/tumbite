@@ -1,4 +1,4 @@
-import { VERSION_TERMINOS } from '@tumbite/compartido';
+import { VERSION_TERMINOS, idiomaDeCiudad } from '@tumbite/compartido';
 import type { Env } from './env';
 import { asignarCiudadElegida } from './ciudadConductor';
 import { hashClave, nuevoId, nuevoToken } from './cripto';
@@ -55,9 +55,9 @@ export async function activarZona(
   p: PedidoActivar,
 ): Promise<ResultadoActivar> {
   const zona = await db
-    .prepare('SELECT id, nombre, pais FROM zonas WHERE id = ? AND activa = 1')
+    .prepare('SELECT id, nombre, pais, idioma FROM zonas WHERE id = ? AND activa = 1')
     .bind(zonaId)
-    .first<{ id: string; nombre: string; pais: string }>();
+    .first<{ id: string; nombre: string; pais: string; idioma: string | null }>();
   if (!zona) throw new Error(`la zona ${zonaId} no existe o no está activa`);
   const nombre = p.nombre.trim();
   if (nombre.length < 3) throw new Error('falta el nombre del Gerente');
@@ -99,13 +99,15 @@ export async function activarZona(
         .prepare(
           `INSERT INTO usuarios (id, correo, nombre, telefono, rol, idioma, clave_hash, correo_canonico,
              telefono_canonico, zona_id, alta_equipo_por)
-           VALUES (?, ?, ?, ?, 'repartidor', 'es', ?, ?, ?, ?, ?)`,
+           VALUES (?, ?, ?, ?, 'repartidor', ?, ?, ?, ?, ?, ?)`,
         )
         .bind(
           usuarioId,
           correo,
           nombre,
           tel.telefono,
+          // C-ZONA-IDIOMA: la registra el equipo y ella no ha elegido: el de su ciudad.
+          idiomaDeCiudad(zona),
           await hashClave(nuevoToken()),
           correo,
           tel.canonico,
