@@ -4,6 +4,7 @@ import { ErrorApi, versionAvisoIa } from '@tumbite/compartido';
 import { Boton, C, Modal, Text, e, useSesion } from '@tumbite/movil';
 import { AvisoIa } from '../papeles/AvisoIa';
 import { DetalleAvisoIa } from '../papeles/DetalleAvisoIa';
+import { loSabido, recordarLoSabido } from '../papeles/avisoFotoProveedor';
 import { plataformaAviso } from '../papeles/textosAvisoIa';
 
 const T = {
@@ -61,6 +62,11 @@ export function AjusteIaChat() {
     };
   }, [api]);
   if (permiso === undefined) return null;
+  /** C-LINEA-FOTO-PROVEEDOR: la línea de las fotos sale o se quita en ese momento. */
+  const cambio = (acepto: boolean) => {
+    setPermiso(acepto);
+    recordarLoSabido({ ...loSabido(), permisoIa: acepto });
+  };
   const cambiar = async (acepto: boolean) => {
     setOcupado(true);
     setError('');
@@ -71,7 +77,7 @@ export function AjusteIaChat() {
         desde: 'perfil',
         aviso: versionAvisoIa(plataformaAviso(Platform.OS)),
       });
-      setPermiso(r.permisoIa);
+      cambio(r.permisoIa);
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : t.error);
     } finally {
@@ -118,7 +124,7 @@ export function AjusteIaChat() {
           idioma={idioma}
           desde="perfil"
           alListo={(acepto) => {
-            setPermiso(acepto);
+            cambio(acepto);
             setAviso(false);
           }}
         />

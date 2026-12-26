@@ -3,6 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { enIdioma } from '@tumbite/compartido';
 import { Boton, COLOR, FUENTE, Icono, Modal, Text, useSesion } from '@tumbite/movil';
 import { IMG } from '../piezas/recursos';
+import { LineaFotoProveedor } from './LineaFotoProveedor';
 import { TEXTOS_FOTO_PASAJEROS } from './textosFotoPasajeros';
 
 /**
@@ -15,7 +16,10 @@ export function AsiTeVeranTusPasajeros({
   visible,
   alEntender,
   alCerrar,
+  envia,
 }: {
+  /** La foto sube apenas se toma (el cambio de foto): la línea del proveedor va aquí, antes de la cámara. */
+  envia?: boolean;
   visible: boolean;
   alEntender: () => void;
   alCerrar: () => void;
@@ -173,13 +177,14 @@ export function AsiTeVeranTusPasajeros({
             </View>
           </View>
         </ScrollView>
-        <View style={{ padding: 20, paddingTop: 8 }}>
+        <View style={{ padding: 20, paddingTop: 8, gap: 8 }}>
           <Boton
             texto={t.boton}
             icono="camera-outline"
             alTocar={alEntender}
             testID="foto-pasajeros-entendido"
           />
+          {envia ? <LineaFotoProveedor foto="foto_perfil" /> : null}
         </View>
       </SafeAreaView>
     </Modal>
