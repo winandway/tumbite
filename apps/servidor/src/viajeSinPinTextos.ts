@@ -1,3 +1,5 @@
+import { umbralInicioLejos } from '@tumbite/compartido';
+
 /**
  * C-VIAJE-SIN-PIN (21 dic 2026): los mensajes del viaje sin código, en español. Su inglés vive en
  * `mensajesEnViajeSinPin.ts` (candado C-INGLES-PRINCIPAL).
@@ -17,3 +19,10 @@ export const TEXTO_SIN_PIN = {
   /** Una app vieja que todavía muestra el interruptor del código. */
   sinInterruptor: 'Los viajes ya no usan código de inicio.',
 } as const;
+
+/**
+ * C-DISTANCIA-POR-PAIS (26 dic 2026): los mensajes del inicio lejos dicen «1 km»; en Estados Unidos y
+ * Puerto Rico, «0.6 millas». La unidad la decide el país del viaje, no el idioma.
+ */
+export const enUnidadDelPais = (texto: string, pais: string | null | undefined): string =>
+  texto.replace('1 km', umbralInicioLejos('es', pais));

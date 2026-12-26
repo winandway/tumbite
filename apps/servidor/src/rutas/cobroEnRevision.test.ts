@@ -196,6 +196,7 @@ async function viajeAceptado(metodo: Metodo = 'tarjeta') {
       confirmarViaje: { distanciaM: number } | null;
       recogidaReal: unknown;
       noAbordo: { puede: boolean; reportado: boolean } | null;
+      pais: string | null;
     };
   const contestar = (aceptar: boolean) =>
     m.llamar('POST', `/datos/viajes/${id}/recogida-real`, { aceptar }, cliente.token);
@@ -329,10 +330,15 @@ describe('Iniciar lejos: qué cobros esperan al equipo', { timeout: 60_000 }, ()
     expect(aviso.results).toEqual([
       { titulo_es: '¿Ya vas en el viaje?', titulo_en: 'Are you on the ride?' },
     ]);
+    // La distancia sale en la unidad del país del viaje: la app lo necesita (C-DISTANCIA-POR-PAIS).
+    expect(v.pais).toBe('US');
     expect((await e.contestar(true)).estado).toBe(200);
     expect((await e.viaje()).confirmarViaje).toBeNull();
+    // Ya dijo que va: «¿Tu viaje empezó sin ti?» no vuelve a salir, ni en curso ni al terminar.
+    expect((await e.viaje()).noAbordo).toBeNull();
     await e.recorrer(4000, 600);
     const fin = await e.paso('terminar');
+    expect((await e.viaje()).noAbordo).toBeNull();
     expect(fin.datos.totalFinal).toBe(e.cot.total);
     expect(fin.datos.cobroEnRevision).toBe(false);
     expect(await e.revision()).toBeNull();
@@ -354,9 +360,19 @@ describe('Iniciar lejos: qué cobros esperan al equipo', { timeout: 60_000 }, ()
     expect(e.capturas()).toHaveLength(1);
     expect(await e.alConductor()).toBe(e.cot.total);
     expect(await e.bolsillo('reservado')).toBe(0);
-    // Y todavía puede reclamar unos minutos.
+    // Y todavía puede reclamar unos minutos: a quien no contestó, la franja le sigue saliendo.
+    expect((await e.viaje()).noAbordo).toEqual({ puede: true, reportado: false });
     expect((await e.contestar(false)).estado).toBe(200);
     expect((await e.revision())?.estado).toBe('pendiente');
+  });
+
+  it('quien dijo «Sí» sin querer todavía puede avisar: el servidor no cierra el reclamo', async () => {
+    const e = await viajeAceptado('tarjeta');
+    await e.iniciarLejos(aMetros(3000));
+    expect((await e.contestar(true)).estado).toBe(200);
+    expect((await e.noEstoy()).estado).toBe(200);
+    // Con el aviso guardado, la app vuelve a decirle que lo recibimos.
+    expect((await e.viaje()).noAbordo).toEqual({ puede: true, reportado: true });
   });
 
   it('el pasajero dice que no está: queda el reporte y el cobro en revisión', async () => {

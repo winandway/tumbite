@@ -18,7 +18,8 @@ import {
   type OneOpcion,
   type OneRespuesta,
   type OneServicio,
-  distanciaLegible,
+  paisDelCodigoZona,
+  textoDistancia,
   formatearMonto,
 } from '@tumbite/compartido';
 import {
@@ -558,9 +559,10 @@ export function PantallaOne({ servicio }: { servicio: OneServicio }) {
                   >
                     <Text style={{ color: C.secundario, flex: 1 }}>
                       {tarjeta.servicio === 'carro' ? t.carro : t.moto} ·{' '}
-                      {distanciaLegible(
-                        Number(cotizacion.distanciaM ?? 0),
-                        idioma === 'en' ? 'en' : 'es',
+                      {textoDistancia(
+                        Number(cotizacion.distanciaM ?? 0) / 1000,
+                        idioma,
+                        paisDelCodigoZona(cotizacion.zona?.id),
                       )}{' '}
                       · {Math.max(1, Math.round(Number(cotizacion.duracionS ?? 0) / 60))}{' '}
                       {t.minutos}

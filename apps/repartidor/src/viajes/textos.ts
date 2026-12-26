@@ -208,12 +208,11 @@ export const TEXTOS_VIAJE = {
         si: 'Iniciar viaje',
         no: 'Cancelar',
       },
-      confirmarLejos: {
-        pregunta:
-          'Estás a más de 1 km del punto de recogida. ¿Tu pasajero ya va contigo en el vehículo?',
+      confirmarLejos: (distancia: string) => ({
+        pregunta: `Estás a más de ${distancia} del punto de recogida. ¿Tu pasajero ya va contigo en el vehículo?`,
         si: 'Sí, va conmigo',
         no: 'No, todavía no',
-      },
+      }),
       terminar: 'Desliza para terminar el viaje',
       confirmarTerminar: { pregunta: '¿Terminar el viaje?', si: 'Terminar', no: 'Cancelar' },
       // C-VIAJE-DESTINO-TOLERANTE: fuera del destino, terminar pregunta en vez de dar error.
@@ -486,12 +485,11 @@ export const TEXTOS_VIAJE = {
         si: 'Start ride',
         no: 'Cancel',
       },
-      confirmarLejos: {
-        pregunta:
-          'You’re more than 1 km (0.6 mi) from the pickup point. Is your rider in the vehicle with you?',
+      confirmarLejos: (distancia: string) => ({
+        pregunta: `You’re more than ${distancia} from the pickup point. Is your rider in the vehicle with you?`,
         si: 'Yes, they’re with me',
         no: 'Not yet',
-      },
+      }),
       terminar: 'Slide to end the ride',
       confirmarTerminar: { pregunta: 'End the ride?', si: 'End ride', no: 'Cancel' },
       bajoAntes: {

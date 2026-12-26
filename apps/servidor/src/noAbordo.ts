@@ -41,6 +41,24 @@ export async function noAbordoDelViaje(
   return { puede: Number(f?.puede ?? 0) === 1, reportado: Number(f?.reportado ?? 0) === 1 };
 }
 
+/**
+ * Lo mismo, para lo que la app MUESTRA. Quien ya contestó «Sí, voy en el viaje» no vuelve a ver «¿Tu
+ * viaje empezó sin ti?» en ese viaje (26 dic 2026): si algo no estuvo bien, lo dice por «Ayuda con este
+ * viaje». Solo se esconde: `reportarNoAbordo` lo sigue aceptando. Quien no contestó la ve hasta el plazo.
+ */
+export async function noAbordoParaMostrar(db: D1Database, id: string) {
+  const momento = await noAbordoDelViaje(db, id);
+  if (!momento || momento.reportado) return momento;
+  const dijoSi = await db
+    .prepare(
+      `SELECT 1 AS si FROM inicios_viaje
+        WHERE operacion_id = ? AND precio_estado = 'aceptado' AND total_nuevo IS NULL`,
+    )
+    .bind(id)
+    .first<{ si: number }>();
+  return dijoSi ? null : momento;
+}
+
 /** El aviso del pasajero: el reporte, la alerta, el conductor y el cobro a revisión. No se duplica. */
 export async function reportarNoAbordo(env: Env, db: D1Database, id: string, clienteId: string) {
   const v = await db

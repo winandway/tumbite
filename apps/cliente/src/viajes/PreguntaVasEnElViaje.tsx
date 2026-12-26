@@ -20,6 +20,8 @@ export function PreguntaVasEnElViaje({
 }: {
   viaje: {
     id: string;
+    /** C-DISTANCIA-POR-PAIS: millas o kilómetros. */
+    pais?: string | null;
     confirmarViaje?: { distanciaM: number } | null;
     paraOtro?: { nombre: string } | null;
   };
@@ -92,8 +94,11 @@ export function PreguntaVasEnElViaje({
               </Text>
               <Text style={{ color: '#666B73' }}>
                 {tercero
-                  ? tpo.vaEnElViajeTexto(tercero, textoDistancia(pregunta.distanciaM, idioma))
-                  : t.vasEnElViajeTexto(textoDistancia(pregunta.distanciaM, idioma))}
+                  ? tpo.vaEnElViajeTexto(
+                      tercero,
+                      textoDistancia(pregunta.distanciaM, idioma, viaje.pais),
+                    )
+                  : t.vasEnElViajeTexto(textoDistancia(pregunta.distanciaM, idioma, viaje.pais))}
               </Text>
             </ScrollView>
             <Boton

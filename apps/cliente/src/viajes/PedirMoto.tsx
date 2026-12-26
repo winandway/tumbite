@@ -39,6 +39,8 @@ import {
   nombreMotocarro,
   paraQueMotocarro,
   paraQueMotocarga,
+  paisDelCodigoZona,
+  textoDistancia,
 } from '@tumbite/compartido';
 import { MapaEntrega } from '../MapaEntrega';
 import {
@@ -97,9 +99,6 @@ import {
 
 /** Una reserva a menos de 30 minutos ya no se puede hacer (se elige otra hora). */
 const reservaMuyCerca = (iso: string) => Date.parse(iso) < Date.now() + 30 * 60_000;
-
-const distancia = (m: number, i: Idioma) =>
-  i === 'en' ? `${((m / 1000) * 0.621371).toFixed(1)} mi` : `${(m / 1000).toFixed(1)} km`;
 
 /**
  * Pedir Moto como en Uber Moto (M5): recogida en tu ubicación, «¿A dónde vas?», precio fijo antes de
@@ -1490,8 +1489,12 @@ export function PedirMoto({
               </Text>
             ) : null}
             <Text style={{ color: '#666B73' }}>
-              {distancia(cotizacion.distanciaM, idioma)} ·{' '}
-              {Math.max(1, Math.round(cotizacion.duracionS / 60))} {t.min}
+              {textoDistancia(
+                cotizacion.distanciaM / 1000,
+                idioma,
+                paisDelCodigoZona(cotizacion.zona.id),
+              )}{' '}
+              · {Math.max(1, Math.round(cotizacion.duracionS / 60))} {t.min}
             </Text>
             {/* C-METODO-PAGO-PANTALLA: cómo se paga se elige en su pantalla, después de «Continuar». */}
             {deudaPendiente ? (
