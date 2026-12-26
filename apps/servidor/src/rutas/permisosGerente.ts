@@ -92,7 +92,7 @@ permisosGerenteRutas.get('/agent/signups', limiteIntentos(60, 60_000), async (c)
  * que ayude a cargar la carta a los que ya se aprobaron. Puerta única; el teléfono solo viaja si
  * además tiene el permiso de ver el contacto.
  */
-permisosGerenteRutas.get('/agent/businesses', limiteIntentos(60, 60_000), async (c) => {
+permisosGerenteRutas.get('/agent/city-businesses', limiteIntentos(60, 60_000), async (c) => {
   const a = await exigirAgente(c);
   const db = base(c);
   const { alcance } = await exigirPermisoGerente(db, a, PERMISO_COMERCIOS);

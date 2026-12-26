@@ -93,7 +93,7 @@ describe('C-COMERCIOS-DEL-GERENTE', () => {
     await comercio(m, 'Perros De Ejemplo');
     const yo = await m.como(a.cookie, 'GET', 'me');
     expect(yo.datos.agente.permisos[PERMISO_COMERCIOS]).toBe(false);
-    expect((await m.como(a.cookie, 'GET', 'businesses')).estado).toBe(403);
+    expect((await m.como(a.cookie, 'GET', 'city-businesses')).estado).toBe(403);
   });
 
   it('con el permiso ve solo los de su ciudad, con los aprobados sin carta arriba y sin teléfono', async () => {
@@ -108,7 +108,7 @@ describe('C-COMERCIOS-DEL-GERENTE', () => {
     await comercio(m, 'Cuenta De Prueba', { prueba: true });
     await encender(m, a.id, PERMISO_COMERCIOS);
 
-    const r = await m.como(a.cookie, 'GET', 'businesses');
+    const r = await m.como(a.cookie, 'GET', 'city-businesses');
     expect(r.estado, JSON.stringify(r.datos)).toBe(200);
     const filas = r.datos.comercios as Fila[];
     expect(filas.map((f) => [f.nombre, f.paso])).toEqual([
@@ -137,7 +137,7 @@ describe('C-COMERCIOS-DEL-GERENTE', () => {
       activo: true,
     });
     await encender(m, a.id, PERMISO_REGISTROS_CONTACTO);
-    const r = await m.como(a.cookie, 'GET', 'businesses');
+    const r = await m.como(a.cookie, 'GET', 'city-businesses');
     expect(r.datos.conContacto).toBe(true);
     expect((r.datos.comercios as Fila[])[0]?.telefono).toMatch(/^0414-555/);
   });
