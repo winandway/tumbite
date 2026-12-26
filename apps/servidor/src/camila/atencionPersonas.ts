@@ -185,6 +185,12 @@ const PREGUNTA_SOBRE =
 /** Un trozo tras una coma que sigue la idea del anterior: «no usen mis datos, ni mis fotos, con IA». */
 const SIGUE = /^(ni|o|con|en|para|a|por|nor|or|with|in|into|to|for|by|and|y)\b/;
 
+/**
+ * La frase exacta que propone el aviso de Driver para Android (`AVISO_DEL_NO`), sin nombrar la IA. Entera y sola:
+ * «no usen mis datos viejos» no lo es.
+ */
+const FRASE_DEL_AVISO = /^(?:no usen mis datos|(?:don t|dont|do not) use my data)$/;
+
 /** Las ideas de un mensaje: por frase y, dentro de ella, por coma, para no juntar lo que no va junto. */
 function ideas(texto: string) {
   const salida: string[] = [];
@@ -208,6 +214,7 @@ function ideas(texto: string) {
 export function pideSinIa(texto: string): boolean {
   const dichas = ideas(texto);
   return dichas.some((entera, i) => {
+    if (FRASE_DEL_AVISO.test(entera)) return true;
     if (PREGUNTA_SOBRE.test(entera)) return false;
     const orden = ORDEN.exec(entera);
     if (!IA.test(entera))

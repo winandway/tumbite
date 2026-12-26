@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import {
+  AVISO_DEL_NO,
   ErrorApi,
   type HiloCamila,
   type Idioma,
@@ -11,6 +12,7 @@ import {
   enIdioma,
   enlacePrivacidad,
   esMarcaDeCaptura,
+  marcaConAviso,
   marcaLineaIa,
   modoPermisoIa,
   nombreAutorCamila,
@@ -60,6 +62,8 @@ const ESPERA_RECARGA_MS = 8_000;
 const PLATAFORMA = plataformaIa(Platform.OS);
 const MARCA_LINEA =
   PLATAFORMA !== 'ios' && modoPermisoIa(PLATAFORMA) === 'linea' ? marcaLineaIa(PLATAFORMA) : null;
+/** La de quien tenía además el aviso de arriba (`AVISO_DEL_NO`). */
+const MARCA_AVISO = PLATAFORMA !== 'ios' && MARCA_LINEA ? marcaConAviso(PLATAFORMA) : null;
 
 const CAMARA = {
   pedirPermiso: () => ImagePicker.requestCameraPermissionsAsync(),
@@ -132,6 +136,8 @@ export function ChatSoporteApp() {
 
   // De quien pidió que no se usen sus datos con IA no va nada al proveedor: la línea no va.
   const conLinea = MARCA_LINEA !== null && !hilo?.soloPersonas;
+  // Solo a quien el servidor dice que había dicho «no», y hasta su primer envío.
+  const conAviso = conLinea && hilo?.avisoDelNo === true;
 
   /** Manda lo escrito y la captura del borrador, juntos. */
   async function enviar() {
@@ -154,7 +160,7 @@ export function ChatSoporteApp() {
         canal: 'app',
         ...(conAdjunto ? { adjunto: conAdjunto.id } : {}),
         // La marca solo va si la persona tenía la línea a la vista.
-        ...(conLinea ? { avisoIa: MARCA_LINEA } : {}),
+        ...(conLinea ? { avisoIa: conAviso ? MARCA_AVISO : MARCA_LINEA } : {}),
       });
       // El mensaje ya llegó: la casilla y la captura se vacían AHORA, antes de la espera. Lo que la
       // persona escriba mientras Camila «escribe» es su siguiente mensaje y no se borra.
@@ -171,6 +177,7 @@ export function ChatSoporteApp() {
         // C-PERMISO-IA-CHAT: lo que la persona contestó no se pierde al refrescar el hilo.
         permisoIa: r.permisoIa ?? h?.permisoIa ?? null,
         soloPersonas: r.soloPersonas,
+        avisoDelNo: r.avisoDelNo,
         mensajes: r.mensajes,
       }));
     } catch (x) {
@@ -294,6 +301,14 @@ export function ChatSoporteApp() {
         </Text>
         <Text style={{ color: '#666B73', fontSize: 13 }}>{t.camila}</Text>
       </View>
+      {conAviso ? (
+        <Text
+          testID="chat-aviso-del-no"
+          style={{ color: C.secundario, fontSize: 14, lineHeight: 20 }}
+        >
+          {enIdioma(AVISO_DEL_NO, idioma)}
+        </Text>
+      ) : null}
       <ScrollView
         automaticallyAdjustKeyboardInsets
         ref={lista}
@@ -422,7 +437,7 @@ export function ChatSoporteApp() {
 
 /**
  * La línea del chat en Android, con el mismo texto de la web (`textosLineaIa`): entera siempre, sin recortar ni
- * «Leer más» (condición del auditor de tiendas), también con la letra grande del teléfono.
+ * «Leer más» y también con la letra grande del teléfono.
  */
 function LineaIaApp({ idioma }: { idioma: Idioma }) {
   const t = textosLineaIa(idioma);
@@ -584,7 +599,9 @@ function BloqueCapturaApp({
           {t.cancelarCaptura}
         </Text>
       </Pressable>
-      <Text style={{ color: '#666B73', fontSize: 12 }}>{t.capturaPrivada}</Text>
+      <Text style={{ color: '#666B73', fontSize: 12 }}>
+        {MARCA_LINEA === null ? t.capturaPrivada : t.capturaPrivadaLinea}
+      </Text>
     </View>
   );
 }

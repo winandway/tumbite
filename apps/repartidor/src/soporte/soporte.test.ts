@@ -40,7 +40,7 @@ describe('C-CAMILA-CHAT en Driver', () => {
     expect(chat).toMatch(/<Boton[\s\S]*?enFila\s*\/>/);
   });
 
-  /** C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026): las condiciones del auditor de tiendas, leídas del código. */
+  /** C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026): las condiciones de la línea, leídas del código. */
   it('en Android la línea va entera junto a la casilla, con su enlace y sin botón de pedir una persona, y solo si algo suyo va al proveedor', () => {
     const chat = leer('soporte', 'ChatSoporteApp.tsx');
     // Encima de la casilla y después de la captura y los avisos: con teclado o captura lista sigue a la vista.
@@ -63,10 +63,23 @@ describe('C-CAMILA-CHAT en Driver', () => {
     expect(pieza).toContain('abrirPagina(enlacePrivacidad(idioma))');
     // Un «no» de antes ya no esconde la línea; de quien pidió que no usen sus datos con IA no sale nada.
     expect(chat).toContain('MARCA_LINEA !== null && !hilo?.soloPersonas');
-    expect(chat).toContain('...(conLinea ? { avisoIa: MARCA_LINEA } : {})');
+    expect(chat).toContain(
+      '...(conLinea ? { avisoIa: conAviso ? MARCA_AVISO : MARCA_LINEA } : {})',
+    );
+    // Al adjuntar una captura: en el iPhone el texto del permiso; en Android, el que dice lo de la línea.
+    expect(chat).toContain('{MARCA_LINEA === null ? t.capturaPrivada : t.capturaPrivadaLinea}');
     // Sin botón de pedir una persona (orden de Richard, 26 dic 2026): se pide escribiéndolo.
     expect(pieza).not.toMatch(/Pressable|Boton/);
     expect(chat).not.toMatch(/chat-linea-ia-persona|prefieroPersona|pidePersona|directo/);
+  });
+
+  it('el aviso de arriba sale solo a quien el servidor dice, fuera del iPhone, y no tiene nada que tocar', () => {
+    const chat = leer('soporte', 'ChatSoporteApp.tsx');
+    expect(chat).toContain('const conAviso = conLinea && hilo?.avisoDelNo === true;');
+    expect(chat).toContain('avisoDelNo: r.avisoDelNo,');
+    const aviso = chat.slice(chat.indexOf('{conAviso ? ('), chat.indexOf('<ScrollView\n'));
+    expect(aviso).toContain('{enIdioma(AVISO_DEL_NO, idioma)}');
+    expect(aviso).not.toMatch(/onPress|Boton|Pressable|numberOfLines|allowFontScaling/);
   });
 
   it('la casilla se vacía antes de la espera de «escribiendo»: lo que se escribe mientras tanto no se borra', () => {

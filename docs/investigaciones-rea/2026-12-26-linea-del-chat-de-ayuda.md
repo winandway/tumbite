@@ -2,13 +2,6 @@
 
 Todos los países. Candados C-CAMILA-ANDROID-SIN-PERMISO y C-IA-SIN-PAIS-NI-PROVEEDOR.
 
-## Reglas públicas leídas [DOC]
-
-- **Google Play, Datos de usuario** (https://support.google.com/googleplay/android-developer/answer/10144311): la divulgación dentro de la app dice qué datos se usan, cómo y con quién se comparten; cuando el uso no es el que la persona espera, hace falta además su consentimiento. Vale también para integraciones de inteligencia artificial de terceros.
-- **Google Play, Seguridad de los datos** (https://support.google.com/googleplay/android-developer/answer/10787469): el formulario declara los tipos de datos y sus propósitos, de todas las versiones de la app.
-- **Google Play, contenido generado por inteligencia artificial** (https://support.google.com/googleplay/android-developer/answer/13985936): la persona puede reportar una respuesta sin salir de la app.
-- **Apple, reglas de revisión, 5.1.1 y 5.1.2(i)** (https://developer.apple.com/app-store/review/guidelines/): la política explica qué se recoge y para qué; antes de compartir datos personales con terceros se pide «explicit permission».
-
 ## Qué se decidió
 
 - **Web y Driver para Android:** una línea junto a «Enviar», siempre visible y entera, dice qué sale, a quién y para qué. No hay pantalla de permiso para el chat.

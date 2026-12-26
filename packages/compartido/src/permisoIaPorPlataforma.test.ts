@@ -2,6 +2,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  AVISO_DEL_NO,
+  esMarcaConAviso,
+  marcaConAviso,
   esMarcaLineaIa,
   marcaLineaIa,
   modoPermisoIa,
@@ -29,6 +32,17 @@ describe('C-CHAT-WEB-SIN-MURO: una sola pieza decide por plataforma', () => {
     expect(esMarcaLineaIa(undefined)).toBe(false);
   });
 
+  it('la marca con el aviso es otra: la de la línea sola no cuenta como avisada', () => {
+    expect(marcaConAviso('android')).toBe('linea-2026-12-26b/android/aviso');
+    expect(esMarcaLineaIa(marcaConAviso('android'))).toBe(true);
+    expect(esMarcaConAviso(marcaConAviso('android'))).toBe(true);
+    expect(esMarcaConAviso(marcaLineaIa('android'))).toBe(false);
+    for (const t of Object.values(AVISO_DEL_NO))
+      expect(t).not.toMatch(
+        /inteligencia|intelligence|asistente|assistant|\bbot\b|proveedor|provider|China|permiso|permission/i,
+      );
+  });
+
   it('la línea habla de privacidad y del proveedor, nunca de «soy una IA» ni de asistente virtual', () => {
     for (const idioma of ['es', 'en'] as const) {
       const t = textosLineaIa(idioma);
@@ -41,7 +55,7 @@ describe('C-CHAT-WEB-SIN-MURO: una sola pieza decide por plataforma', () => {
     }
   });
 
-  it('el texto exacto que aprobó el auditor de tiendas (26 dic 2026): una palabra distinta exige subir la versión', () => {
+  it('el texto exacto aprobado (26 dic 2026): una palabra distinta exige subir la versión', () => {
     expect(textosLineaIa('es').linea).toBe(
       'Al enviar, un proveedor externo procesa automáticamente tus mensajes, capturas y datos de tu cuenta, como nombre, ciudad y saldo, para responderte. Puede guardarlos fuera de tu país y usarlos para mejorar su servicio, según sus condiciones.',
     );

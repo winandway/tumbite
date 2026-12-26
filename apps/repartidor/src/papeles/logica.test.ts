@@ -323,6 +323,12 @@ describe('C-AVISO-IA-UNICO: un solo aviso de IA, en su pantalla, antes de la pri
           );
           expect(x).toMatch(/fuera de (mi|tu) país|outside (my|your) country/);
           expect(x).toMatch(/cara|face/);
+          // Lo mismo que dice la política de estas fotos.
+          expect(x).toContain(
+            idioma === 'en'
+              ? 'and use them to improve its service, under its own terms.'
+              : 'y usarlas para mejorar su servicio, según sus condiciones.',
+          );
         }
         // Lo que se ve junto a la casilla sigue siendo el arranque exacto de la frase completa.
         expect(t.casillaCorta.startsWith(t.casillaVisible.slice(0, -1))).toBe(true);

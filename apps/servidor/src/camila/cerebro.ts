@@ -14,7 +14,7 @@ import {
   sentenciaUso,
   solucionAprendida,
 } from './problemas';
-import { FIN_BONO_BIENVENIDA_SQL, formatearMonto } from '@tumbite/compartido';
+import { FIN_BONO_BIENVENIDA_SQL, esMarcaConAviso, formatearMonto } from '@tumbite/compartido';
 import { corteBono } from '../finBono';
 import { promoParaCamila } from '../promoCarreras';
 import { venceParaCamila } from '../promoVenceZona';
@@ -157,6 +157,7 @@ import {
   CITA_OTRO_CANAL,
   DATO_POR_CODIGO,
   canalesParaElModelo,
+  faltaElAvisoDelNo,
   permitidoSql,
   type MensajeHilo,
   escribioEnOtroCanal,
@@ -941,10 +942,14 @@ export async function recibirMensaje(
   let texto = escrito || (adjunto ? segun(MARCA_CAPTURA, idioma) : '');
   const retomar = opciones.retomar ?? null;
   const mensajeId = retomar?.mensajeId ?? nuevoId();
-  // Un «no» guardado de antes no frena este mensaje: salió de Android con la línea a la vista. El iPhone
-  // nunca trae la marca (`lineaDeLaApp`): ahí un «no» corta como siempre.
+  // Un «no» guardado de antes frena hasta que envía algo con el aviso de arriba a la vista; desde ahí basta la
+  // línea. El iPhone nunca trae la marca (`lineaDeLaApp`): ahí un «no» corta como siempre.
   const sinSi = Number(persona.permiso_app ?? -1) !== 1;
-  const conLinea = canal === 'app' && sinSi && Boolean(opciones.avisoIa);
+  const conLinea =
+    canal === 'app' &&
+    sinSi &&
+    Boolean(opciones.avisoIa) &&
+    ((!retomar && esMarcaConAviso(opciones.avisoIa)) || !(await faltaElAvisoDelNo(db, persona)));
   if (!retomar)
     await db.batch([
       sentenciaMensaje(db, {

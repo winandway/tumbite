@@ -95,11 +95,15 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: ningún permiso de IA frena el soporte f
         /^`UPDATE camila_personas SET permiso_ia = 0, permiso_ia_en/,
         /a\.permiso_ia = 0\)`,$/,
         /^if \(Number\(p\.permiso_app \?\? -1\) === 1\) canales\.push\('app'\);$/,
+        // `faltaElAvisoDelNo`: si a quien dijo «no» en la app le falta ver el aviso de Android. Solo en la app.
+        /^if \(Number\(p\.permiso_app \?\? -1\) !== 0\) return false;$/,
+        /^LEFT JOIN verificacion_permiso_ia v ON v\.conductor_id = p\.usuario_id AND v\.acepto = 0 AND NOT \$\{SOLO_FOTOS\}$/,
+        /^AND m\.creado_en >= MAX\(CASE WHEN p\.permiso_ia = 0 THEN COALESCE\(p\.permiso_ia_en, ''\)/,
       ],
       'camila/cerebro.ts': [
         /^if \(deAhora\) persona = \{ \.\.\.persona, permiso_app: deAhora\.permiso_app \};$/,
         /^if \(canal === 'app' && Number\(persona\.permiso_app \?\? -1\) !== 1 && !conLinea\) \{$/,
-        // C-CAMILA-ANDROID-SIN-PERMISO: con la línea a la vista, un «no» guardado no frena.
+        // C-CAMILA-ANDROID-SIN-PERMISO: con la línea a la vista (y, si había dicho «no», con el aviso), la app no corta.
         /^const sinSi = Number\(persona\.permiso_app \?\? -1\) !== 1;$/,
       ],
       // El permiso del chat de las apps (lo da y lo retira la persona) y la constancia de la línea de la web.
