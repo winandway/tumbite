@@ -1,3 +1,4 @@
+2026-12-26 · desarrollador · siete tandas del recorrido en la nube (C-RECORRIDO-TANDAS, todos los países): unos 509 s de pruebas cada una, margen de 600; prueba que impide que algo nuevo en recorrido.spec.ts corra dos veces; papel del módulo «candado» sin firmar [para: jefe-operaciones] · a medias, falta la firma de Gerencia y el verify de la nube
 2026-12-26 · revisor de calidad · revisé por lectura fase-recorrido-tandas-26dic (reparto por tiempos medidos, corte y aviso, panelCelular): APROBADO, verify 51979505540 verde, módulos congelados en regla, main no exige volver a medir · ok · 8b8a3f32d33
 2026-12-26 · sesión de trenes · tren 38: reparto del recorrido por tiempos medidos (8b8a3f32d33) + Divoox 0.1.112 anotada (689eb55e37b) · ok · fase-tren-26dic-treintayocho
 2026-12-26 · revisor de calidad · segunda vuelta por lectura de fase-salud-viajes-dice-causa-26dic (causa de la salud solo con el secreto del reloj), verify 52000034081 verde, APROBADO · ok · 7ae0b76676c
