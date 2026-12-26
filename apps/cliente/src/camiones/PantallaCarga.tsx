@@ -9,24 +9,32 @@ import {
   type RespuestaDeCamion,
   formatearMonto,
 } from '@tumbite/compartido';
-import { Boton, COLOR, LETRA, Text, useSesion, useSondeo } from '@tumbite/movil';
+import { Boton, COLOR, LETRA, RADIO, Text, useSesion, useSondeo } from '@tumbite/movil';
 import { Caja, EstadoDeCarga, PantallaDeCamiones } from './Armazon';
-import { type ContratoVivo, TarjetaViva } from './TarjetaViva';
-import { FotoCamion, MarcaVerificado, Reputacion, ResumenAcuerdo, Ruta } from './piezas';
-import { diaLargo, nombreDePaso, textosCamiones } from './textos';
+import { type ContratoVivo, PantallaFlete, ReciboDelViaje } from './TarjetaViva';
+import {
+  AvisoVerde,
+  EstadoConexion,
+  FotoCamion,
+  MarcaVerificado,
+  Renglones,
+  ResumenAcuerdo,
+  Ruta,
+} from './piezas';
+import { cargaConPeso, diaLargo, diaTitulo, nombreDePaso, textosCamiones } from './textos';
 
 type Detalle = {
-  carga: CargaPublicada;
+  carga: CargaPublicada & { pesoKg?: number | null };
   respuestas: RespuestaDeCamion[];
   avisado: { conductorId: string; camion: CamionPublico } | null;
   acuerdo: AcuerdoDeCamion | null;
-  referencia: { desde: number; hasta: number; acuerdos: number } | null;
 };
 
 /**
  * C-CAMIONES-CLASIFICADOS (26 dic 2026, dictado por Richard): la carga que publicó el cliente. Mientras
- * está abierta, los precios que le contestan (cada uno en su tarjeta, con su botón para escribirle).
- * Cuando aceptó un acuerdo, la tarjeta viva con la franja de cinco pasos. Se refresca sola.
+ * está abierta, los precios que le contestan (cada uno en su tarjeta, que al tocarla abre su chat).
+ * Cuando aceptó un acuerdo, «Tu camión» con la franja de cinco pasos. Se refresca sola.
+ * C-CAMIONES-DISENO-APROBADO: pantallas `publicada`, `espera` y `respuestas` de la demostración.
  */
 export function PantallaCarga() {
   const { api, idioma } = useSesion();
@@ -60,8 +68,16 @@ export function PantallaCarga() {
   }, [api, id]);
   useSondeo(cargar, 8_000, !noEsta);
 
-  const chat = (conductorId: string, nombre: string) =>
-    router.push({ pathname: '/haul/chat', params: { carga: id, conductor: conductorId, nombre } });
+  const chat = (conductorId: string, camion: CamionPublico) =>
+    router.push({
+      pathname: '/haul/chat',
+      params: {
+        carga: id,
+        conductor: conductorId,
+        nombre: camion.conductor,
+        camion: camion.nombre,
+      },
+    });
 
   async function cerrar() {
     if (ocupado) return;
@@ -79,183 +95,239 @@ export function PantallaCarga() {
   }
 
   const acordado = d?.acuerdo?.estado === 'aceptado' ? d.acuerdo : null;
+  if (contrato && acordado)
+    return <PantallaFlete contrato={contrato} idioma={idioma} alCambiar={() => void cargar()} />;
+
+  const g = d?.carga;
+  const abierta = g?.estado === 'abierta';
+  const respuestas = d?.respuestas ?? [];
+  // El camión al que le avisó, mientras no haya contestado con su precio.
+  const avisado =
+    d?.avisado && !respuestas.some((r) => r.conductorId === d.avisado?.conductorId)
+      ? d.avisado
+      : null;
+  const esperaAUno = abierta && !respuestas.length ? avisado : null;
+  const enLinea = Boolean(esperaAUno?.camion.conectado);
   return (
-    <PantallaDeCamiones titulo={t.tuCarga} idioma={idioma} testID="pantalla-carga">
+    <PantallaDeCamiones
+      titulo={acordado ? t.tuCamion : esperaAUno ? t.titulo : t.tuCarga}
+      idioma={idioma}
+      testID="pantalla-carga"
+      pie={
+        !g || acordado ? undefined : !abierta ? (
+          <Boton
+            texto={t.publicar}
+            alTocar={() => router.replace({ pathname: '/haul/new', params: { zona: g.zonaId } })}
+            testID="camiones-publicar-otra"
+          />
+        ) : esperaAUno && enLinea ? (
+          <Boton
+            texto={t.abrirElChat}
+            alTocar={() => chat(esperaAUno.conductorId, esperaAUno.camion)}
+            testID="camiones-abrir-chat"
+          />
+        ) : esperaAUno ? (
+          <Boton
+            secundario
+            texto={t.verOtros}
+            alTocar={() => router.push({ pathname: '/trucks', params: { zona: g.zonaId } })}
+            testID="camiones-ver-otros"
+          />
+        ) : undefined
+      }
+    >
       {noEsta ? (
         <Text style={LETRA.cuerpo}>{noEsta}</Text>
-      ) : !d ? (
+      ) : !d || !g ? (
         <EstadoDeCarga idioma={idioma} fallo={fallo} reintentar={() => void cargar()} />
       ) : acordado ? (
-        contrato ? (
-          <TarjetaViva contrato={contrato} idioma={idioma} alCambiar={() => void cargar()} />
+        // Ya pagado y calificado: queda el recibo del viaje.
+        acordado.paso === 'pagado' ? (
+          <View style={{ gap: 12 }} testID="camiones-flete-registrado">
+            <ReciboDelViaje acuerdo={acordado} idioma={idioma} />
+          </View>
         ) : (
-          // Ya pagado y calificado hace días: queda el registro del flete.
           <Caja testID="camiones-flete-registrado">
             <Text style={[LETRA.tarjeta, { color: COLOR.exito }]}>
               {acordado.paso ? nombreDePaso(idioma, acordado.paso) : t.acordado}
             </Text>
-            <ResumenAcuerdo acuerdo={acordado} idioma={idioma} />
+            <ResumenAcuerdo acuerdo={acordado} idioma={idioma} suelto />
           </Caja>
         )
       ) : (
         <>
-          <Caja testID="camiones-carga-resumen">
-            <Text style={LETRA.cuerpoFuerte}>{d.carga.queLleva}</Text>
-            <Ruta recoger={d.carga.recoger} entregar={d.carga.entregar} />
-            <Text style={LETRA.secundario}>{diaLargo(d.carga.dia, idioma)}</Text>
-          </Caja>
-
-          {d.carga.estado !== 'abierta' ? (
+          {!abierta ? (
             <Text style={LETRA.cuerpo} testID="camiones-carga-estado">
-              {d.carga.estado === 'vencida'
+              {g.estado === 'vencida'
                 ? t.vencida
-                : d.carga.estado === 'contratada'
+                : g.estado === 'contratada'
                   ? t.contratada
                   : t.cerrada}
             </Text>
+          ) : null}
+
+          {abierta && !respuestas.length ? (
+            <>
+              <AvisoVerde
+                testID="camiones-avisados"
+                texto={
+                  esperaAUno
+                    ? enLinea
+                      ? t.seConecto(esperaAUno.camion.conductor)
+                      : t.leAvisamos(esperaAUno.camion.conductor)
+                    : t.avisados(g.avisados, g.ciudad)
+                }
+              />
+              <Text style={LETRA.titulo} accessibilityRole="header">
+                {!esperaAUno ? t.cuandoContesten : enLinea ? t.enLinea : t.apenasSeConecte}
+              </Text>
+              <Text style={LETRA.secundario}>
+                {!esperaAUno ? t.cuandoContestenSub : enLinea ? t.enLineaSub : t.apenasSeConecteSub}
+              </Text>
+            </>
+          ) : null}
+
+          {esperaAUno ? (
+            <>
+              {/* Tocarla abre el chat aunque esté desconectado: así no pierde esa salida. */}
+              <Pressable
+                onPress={() => chat(esperaAUno.conductorId, esperaAUno.camion)}
+                accessibilityRole="button"
+                accessibilityLabel={t.escribirle(esperaAUno.camion.conductor)}
+                testID="camiones-escribirle-avisado"
+                style={TARJETA}
+              >
+                <FotoCamion camion={esperaAUno.camion} estilo={{ width: 76, height: 60 }} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={LETRA.tarjeta}>{esperaAUno.camion.nombre}</Text>
+                  <Text style={[LETRA.secundario, { marginBottom: 5 }]}>
+                    {`${esperaAUno.camion.conductor} · ${esperaAUno.camion.ciudad}`}
+                  </Text>
+                  <EstadoConexion conectado={esperaAUno.camion.conectado} idioma={idioma} />
+                </View>
+              </Pressable>
+              <Ruta recoger={g.recoger} entregar={g.entregar} idioma={idioma} />
+            </>
+          ) : respuestas.length ? (
+            <View>
+              <Text style={LETRA.titulo} accessibilityRole="header">
+                {t.contestaron(respuestas.length)}
+              </Text>
+              <Text style={[LETRA.secundario, { marginTop: 4 }]}>
+                {`${t.deA(g.recoger, g.entregar)} · ${diaLargo(g.dia, idioma)}`}
+              </Text>
+            </View>
           ) : (
-            <Text style={LETRA.secundario} testID="camiones-avisados">
-              {d.avisado && !d.respuestas.length
-                ? t.avisadoA(d.avisado.camion.conductor)
-                : `${d.carga.avisados > 0 ? `${t.avisados(d.carga.avisados)} ` : ''}${
-                    d.respuestas.length ? '' : t.esperando
-                  }`.trim()}
-            </Text>
+            <Renglones
+              testID="camiones-carga-resumen"
+              filas={[
+                [t.queLlevas, cargaConPeso(g, idioma)],
+                [t.ruta, t.deA(g.recoger, g.entregar)],
+                [t.diaCorto, diaTitulo(g.dia, idioma)],
+              ]}
+            />
           )}
 
-          {d.referencia ? (
-            <Text style={LETRA.secundario} testID="camiones-referencia">
-              {t.referencia(
-                formatearMonto(d.referencia.desde, d.respuestas[0]?.moneda ?? 'USD', idioma),
-                formatearMonto(d.referencia.hasta, d.respuestas[0]?.moneda ?? 'USD', idioma),
-              )}
-            </Text>
-          ) : null}
-
-          {d.respuestas.length ? (
-            <Text style={LETRA.subtitulo} accessibilityRole="header">
-              {t.preciosRecibidos}
-            </Text>
-          ) : null}
-          {d.respuestas.map((r) => (
-            <Caja key={r.conductorId} testID={`camiones-respuesta-${r.conductorId}`}>
-              <View style={{ flexDirection: 'row', gap: 12 }}>
-                <FotoCamion camion={r.camion} estilo={{ width: 84, height: 66 }} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={LETRA.tarjeta} numberOfLines={1}>
-                    {r.conductor}
-                  </Text>
-                  <Text style={LETRA.secundario} numberOfLines={1}>
-                    {`${r.camion.nombre} · ${r.camion.capacidad}`}
-                  </Text>
-                  <Reputacion camion={r.camion} idioma={idioma} />
-                  {r.camion.verificado ? <MarcaVerificado idioma={idioma} /> : null}
-                </View>
-              </View>
-              <View
-                style={{
-                  flexDirection: 'row',
-                  justifyContent: 'space-between',
-                  alignItems: 'baseline',
-                }}
+          {respuestas.map((r) => (
+            <View key={r.conductorId} testID={`camiones-respuesta-${r.conductorId}`}>
+              <Pressable
+                onPress={() => chat(r.conductorId, r.camion)}
+                accessibilityRole="button"
+                accessibilityLabel={`${t.escribirle(r.conductor)}. ${r.camion.nombre}. ${formatearMonto(
+                  r.precio,
+                  r.moneda,
+                  idioma,
+                )}`}
+                testID={`camiones-escribirle-${r.conductorId}`}
+                style={TARJETA}
               >
-                <Text style={[LETRA.secundario, { flex: 1 }]}>{t.precio}</Text>
-                <Text style={LETRA.cifra} testID={`camiones-precio-${r.conductorId}`}>
+                <FotoCamion camion={r.camion} estilo={{ width: 72, height: 58 }} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[LETRA.tarjeta, { fontSize: 14.5, lineHeight: 19 }]}>
+                    {r.camion.nombre}
+                  </Text>
+                  <Text style={[LETRA.secundario, { fontSize: 12.5, lineHeight: 18 }]}>
+                    {t.deQuien(r.conductor, r.camion.capacidad)}
+                  </Text>
+                  {r.camion.verificado ? <MarcaVerificado idioma={idioma} /> : null}
+                  {r.sinLeer > 0 ? (
+                    <Text style={[LETRA.pequeno, { color: COLOR.marcaOscuro }]}>
+                      {t.mensajesNuevos(r.sinLeer)}
+                    </Text>
+                  ) : null}
+                </View>
+                <Text
+                  style={[LETRA.titulo, { fontSize: 19, lineHeight: 26 }]}
+                  testID={`camiones-precio-${r.conductorId}`}
+                >
                   {formatearMonto(r.precio, r.moneda, idioma)}
                 </Text>
-              </View>
-              {r.sinLeer > 0 ? (
-                <Text style={[LETRA.pequeno, { color: COLOR.marcaOscuro }]}>
-                  {t.mensajesNuevos(r.sinLeer)}
-                </Text>
-              ) : null}
-              <Boton
-                texto={t.escribirle(r.conductor)}
-                alTocar={() => chat(r.conductorId, r.conductor)}
-                testID={`camiones-escribirle-${r.conductorId}`}
-              />
-            </Caja>
+              </Pressable>
+            </View>
           ))}
-
-          {d.avisado && !d.respuestas.some((r) => r.conductorId === d.avisado?.conductorId) ? (
-            <Caja testID="camiones-avisado">
-              <View style={{ flexDirection: 'row', gap: 12 }}>
-                <FotoCamion camion={d.avisado.camion} estilo={{ width: 84, height: 66 }} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={LETRA.tarjeta}>{d.avisado.camion.conductor}</Text>
-                  <Text style={LETRA.secundario}>
-                    {`${d.avisado.camion.nombre} · ${d.avisado.camion.capacidad}`}
-                  </Text>
-                  {d.avisado.camion.verificado ? <MarcaVerificado idioma={idioma} /> : null}
-                </View>
-              </View>
-              <Boton
-                secundario
-                texto={t.escribirle(d.avisado.camion.conductor)}
-                alTocar={() =>
-                  chat(d.avisado?.conductorId ?? '', d.avisado?.camion.conductor ?? '')
-                }
-                testID="camiones-escribirle-avisado"
-              />
-            </Caja>
+          {abierta && respuestas.length && avisado ? (
+            <Text style={LETRA.secundario} testID="camiones-no-contesta">
+              {t.noContesta(avisado.camion.nombre)}
+            </Text>
           ) : null}
 
-          {d.carga.estado === 'abierta' ? (
-            cerrando ? (
-              <View style={{ gap: 8 }}>
-                <Text style={LETRA.cuerpo}>{t.cerrarCargaSeguro}</Text>
-                {falloCerrar ? (
-                  <Text
-                    style={[LETRA.secundario, { color: COLOR.error }]}
-                    accessibilityRole="alert"
-                    testID="camiones-cerrar-fallo"
-                  >
-                    {t.noSeCerro}
-                  </Text>
-                ) : null}
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <View style={{ flex: 1 }}>
-                    <Boton
-                      secundario
-                      texto={t.no}
-                      alTocar={() => setCerrando(false)}
-                      testID="camiones-cerrar-no"
-                    />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Boton
-                      secundario
-                      texto={t.siCerrar}
-                      cargando={ocupado}
-                      alTocar={() => void cerrar()}
-                      testID="camiones-cerrar-si"
-                    />
-                  </View>
+          {!abierta ? null : cerrando ? (
+            <View style={{ gap: 8 }}>
+              <Text style={LETRA.cuerpo}>{t.cerrarCargaSeguro}</Text>
+              {falloCerrar ? (
+                <Text
+                  style={[LETRA.secundario, { color: COLOR.error }]}
+                  accessibilityRole="alert"
+                  testID="camiones-cerrar-fallo"
+                >
+                  {t.noSeCerro}
+                </Text>
+              ) : null}
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <Boton
+                    secundario
+                    texto={t.no}
+                    alTocar={() => setCerrando(false)}
+                    testID="camiones-cerrar-no"
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Boton
+                    secundario
+                    texto={t.siCerrar}
+                    cargando={ocupado}
+                    alTocar={() => void cerrar()}
+                    testID="camiones-cerrar-si"
+                  />
                 </View>
               </View>
-            ) : (
-              <Pressable
-                onPress={() => setCerrando(true)}
-                accessibilityRole="button"
-                testID="camiones-cerrar-carga"
-                style={{ alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12 }}
-              >
-                <Text style={[LETRA.secundario, { textDecorationLine: 'underline' }]}>
-                  {t.cerrarCarga}
-                </Text>
-              </Pressable>
-            )
+            </View>
           ) : (
-            <Boton
-              texto={t.publicar}
-              alTocar={() =>
-                router.replace({ pathname: '/haul/new', params: { zona: d.carga.zonaId } })
-              }
-              testID="camiones-publicar-otra"
-            />
+            <Pressable
+              onPress={() => setCerrando(true)}
+              accessibilityRole="button"
+              testID="camiones-cerrar-carga"
+              style={{ alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12 }}
+            >
+              <Text style={[LETRA.secundario, { textDecorationLine: 'underline' }]}>
+                {t.cerrarCarga}
+              </Text>
+            </Pressable>
           )}
         </>
       )}
     </PantallaDeCamiones>
   );
 }
+
+const TARJETA = {
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 12,
+  padding: 10,
+  borderWidth: 1,
+  borderColor: COLOR.borde,
+  borderRadius: RADIO.l,
+  backgroundColor: COLOR.blanco,
+} as const;

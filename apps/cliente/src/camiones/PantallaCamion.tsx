@@ -2,15 +2,22 @@ import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { type CamionPublico, ErrorApi } from '@tumbite/compartido';
-import { Boton, Icono, LETRA, COLOR, Text, useSesion } from '@tumbite/movil';
+import { Boton, COLOR, LETRA, RADIO, Text, useSesion } from '@tumbite/movil';
 import { EstadoDeCarga, PantallaDeCamiones } from './Armazon';
-import { EstadoConexion, FotoCamion, MarcaVerificado, Reputacion } from './piezas';
+import {
+  EstadoConexion,
+  FotoCamion,
+  MarcaVerificado,
+  Reputacion,
+  TarjetaConductor,
+} from './piezas';
 import { textosCamiones } from './textos';
 
 /**
  * C-CAMIONES-CLASIFICADOS: la ficha de un camión (la segunda entrada: escoger de la lista). Foto,
  * capacidad, ciudad, si está conectado y su marca de verificado. Un solo botón: avisarle que lo
  * necesitas. Nunca un número de teléfono: el trato va por el chat.
+ * C-CAMIONES-DISENO-APROBADO: pantallas `fichaOn` y `fichaOff` de la demostración.
  */
 export function PantallaCamion() {
   const { api, idioma } = useSesion();
@@ -40,17 +47,17 @@ export function PantallaCamion() {
 
   return (
     <PantallaDeCamiones
-      titulo={camion?.nombre ?? t.titulo}
+      titulo={t.titulo}
       idioma={idioma}
       testID="pantalla-camion"
       pie={
         camion ? (
           <Boton
-            texto={t.avisarle(camion.conductor)}
+            texto={t.avisarle}
             alTocar={() =>
               router.push({
                 pathname: '/haul/new',
-                params: { zona: camion.zonaId, camion: camion.id, conductor: camion.conductor },
+                params: { zona: camion.zonaId, camion: camion.id },
               })
             }
             testID="camiones-avisarle"
@@ -66,28 +73,43 @@ export function PantallaCamion() {
         <EstadoDeCarga idioma={idioma} fallo={fallo} reintentar={() => void cargar()} />
       ) : (
         <>
-          <FotoCamion camion={camion} estilo={{ width: '100%', height: 210 }} />
-          <View style={{ gap: 4 }}>
-            <Text style={LETRA.titulo} accessibilityRole="header">
-              {camion.nombre}
-            </Text>
-            <Text style={LETRA.cuerpo}>{camion.capacidad}</Text>
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Icono nombre="location-outline" tamano={16} color={COLOR.textoSuave} />
-              <Text style={[LETRA.secundario, { flexShrink: 1 }]}>{camion.ciudad}</Text>
+          <FotoCamion
+            camion={camion}
+            estilo={{ width: '100%', height: camion.conectado ? 180 : 150 }}
+          />
+          <Text style={LETRA.titulo} accessibilityRole="header">
+            {camion.nombre}
+          </Text>
+          <Text style={LETRA.secundario}>{`${t.carga(camion.capacidad)} · ${camion.ciudad}`}</Text>
+          {camion.conectado ? (
+            <EstadoConexion conectado idioma={idioma} />
+          ) : (
+            <View
+              testID="camiones-aviso-desconectado"
+              style={{
+                backgroundColor: COLOR.superficie,
+                borderRadius: RADIO.m,
+                paddingVertical: 10,
+                paddingHorizontal: 12,
+              }}
+            >
+              <Text
+                style={{ fontSize: 13.5, lineHeight: 19, fontWeight: '600', color: COLOR.texto }}
+              >
+                {t.estaDesconectado}
+              </Text>
             </View>
-            <EstadoConexion conectado={camion.conectado} idioma={idioma} />
-            <Reputacion camion={camion} idioma={idioma} />
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Icono nombre="person-circle-outline" tamano={22} color={COLOR.texto} />
-            <Text style={[LETRA.cuerpoFuerte, { flex: 1 }]}>{camion.conductor}</Text>
-          </View>
+          )}
           {camion.verificado ? <MarcaVerificado idioma={idioma} entera /> : null}
+          <TarjetaConductor
+            nombre={camion.conductor}
+            detalle={t.conductorDe}
+            extra={<Reputacion camion={camion} idioma={idioma} />}
+          />
           {camion.nota ? <Text style={LETRA.cuerpo}>{camion.nota}</Text> : null}
-          <Text style={LETRA.secundario}>{t.avisarleSub}</Text>
+          <Text style={LETRA.secundario}>
+            {camion.conectado ? t.siConectado : t.siDesconectado}
+          </Text>
         </>
       )}
     </PantallaDeCamiones>

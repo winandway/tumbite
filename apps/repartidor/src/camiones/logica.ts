@@ -22,6 +22,8 @@ export type Reparto = { precio: number; comision: number; ganancia: number };
 export type CargaParaMi = {
   id: string;
   queLleva: string;
+  /** Lo que pesa, si el cliente lo dijo. */
+  pesoKg?: number | null;
   recoger: string;
   entregar: string;
   dia: string;
@@ -55,11 +57,14 @@ export type FichaDeCamion = {
 export type RespuestaFicha = {
   zona: { id: string; nombre: string } | null;
   abierto: boolean;
+  /** Tiene un flete contratado sin terminar, aunque el equipo haya cerrado la ciudad después. */
+  fletesVivos?: boolean;
   camiones: FichaDeCamion[];
 };
 
 export type AcuerdoMio = AcuerdoDeCamion &
   Reparto & {
+    pesoKg?: number | null;
     comisionEstado: 'sin_cobro' | 'cobrada' | 'pendiente';
     cambio: { precio: number | null; nota: string } | null;
     calificado?: boolean;
@@ -69,6 +74,7 @@ export type RespuestaChat = {
   carga: {
     id: string;
     queLleva: string;
+    pesoKg?: number | null;
     recoger: string;
     entregar: string;
     dia: string;
@@ -99,7 +105,7 @@ export function botonDelPaso(
       return {
         paso: sigue,
         ruta: 'recogida',
-        texto: en(idioma) ? `I picked up ${x}’s load` : `Ya recogí la carga de ${x}`,
+        texto: en(idioma) ? 'I picked up the load' : 'Ya recogí la carga',
       };
     case 'en_viaje':
       return {
@@ -167,6 +173,50 @@ export function diaCorto(dia: string, idioma: Idioma): string {
   const semana = (en(idioma) ? DIAS.en : DIAS.es).at(d.getUTCDay());
   const mes = (en(idioma) ? MESES.en : MESES.es).at(d.getUTCMonth());
   return en(idioma) ? `${semana}, ${mes} ${d.getUTCDate()}` : `${semana} ${d.getUTCDate()} ${mes}`;
+}
+
+/** «lunes 28 de diciembre» · «Monday, December 28». */
+export function diaLargo(dia: string, idioma: Idioma): string {
+  if (!esDia(dia)) return dia;
+  const texto = new Intl.DateTimeFormat(en(idioma) ? 'en-US' : 'es-US', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(`${dia}T00:00:00Z`));
+  return en(idioma) ? texto : texto.replace(', ', ' ');
+}
+
+/** El día al empezar un renglón: «Lunes 28 de diciembre». */
+export function diaTitulo(dia: string, idioma: Idioma): string {
+  const d = diaLargo(dia, idioma);
+  return d.charAt(0).toUpperCase() + d.slice(1);
+}
+
+/** «Una sala» → «una sala» en medio de una frase; «TV» se queda como está. */
+export const enMinuscula = (x: string) =>
+  /^\p{Lu}(?!\p{Lu})/u.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x;
+
+/** Lo que lleva y, si el cliente lo dijo, cuánto pesa: «Una sala · Unos 5.000 kg». */
+export function cargaConPeso(
+  c: { queLleva: string; pesoKg?: number | null },
+  idioma: Idioma,
+): string {
+  if (!c.pesoKg || c.pesoKg <= 0) return c.queLleva;
+  const kilos = Math.round(c.pesoKg);
+  const miles = Math.floor(kilos / 1000);
+  const n = miles
+    ? `${miles}${en(idioma) ? ',' : '.'}${String(kilos % 1000).padStart(3, '0')}`
+    : String(kilos);
+  return `${c.queLleva} · ${en(idioma) ? `About ${n} kg` : `Unos ${n} kg`}`;
+}
+
+/** El porcentaje de la comisión, si sale entero: 15 de 18.000 → 2.700. Si no, no se dice. */
+export function porcentajeDe(r: Reparto): number | null {
+  if (r.precio <= 0) return null;
+  const p = Math.round((r.comision * 100) / r.precio);
+  // El centavo de redondeo no cambia el porcentaje; una comisión distinta, sí.
+  return p > 0 && Math.abs(r.comision - (r.precio * p) / 100) < 1 ? p : null;
 }
 
 /** Lo que falta para el viaje. Vacío si el día ya pasó: ahí manda el paso, no la cuenta. */
@@ -258,11 +308,13 @@ export function entradaDe(
   ficha: RespuestaFicha,
   cargas: RespuestaCargas | null,
 ): EntradaCamiones | null {
-  if (!ficha.abierto) return null;
+  // Con un flete en curso la entrada NO desaparece aunque cierren la ciudad: por ahí marca los pasos.
+  if (!ficha.abierto) return ficha.fletesVivos ? { cargas: 0, sinLeer: 0 } : null;
   const aprobados = ficha.camiones.filter((c) => c.estado === 'aprobado');
   if (!aprobados.length) return null;
   if (aprobados.every((c) => !c.visible)) return { cargas: 0, sinLeer: 0 };
-  if (!cargas?.camion || !cargas.abierto) return null;
+  if (!cargas?.camion || !cargas.abierto)
+    return ficha.fletesVivos ? { cargas: 0, sinLeer: 0 } : null;
   return {
     cargas: cargas.cargas.length,
     sinLeer: cargas.cargas.reduce((s, c) => s + c.sinLeer, 0),

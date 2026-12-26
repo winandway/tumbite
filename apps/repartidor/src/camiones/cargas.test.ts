@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 /**
  * C-CAMIONES-CLASIFICADOS (26 dic 2026) — Venezuela. La pantalla de verdad de «Cargas publicadas», con
  * las piezas de React Native cambiadas por las del navegador: lo que gana sale mientras escribe, el
- * precio viaja en centavos y los botones dicen a quién afectan.
+ * precio viaja en centavos y los textos son los de la demostración aprobada.
  */
 type P = Record<string, unknown> & { children?: ReactNode };
 const { pedir } = vi.hoisted(() => ({ pedir: vi.fn() }));
@@ -35,7 +35,6 @@ vi.mock('@tumbite/movil', () => {
     Icono: () => null,
     AvisoBorrador: () => null,
     RutaDriver: () => null,
-    EstadoPapelDriver: (p: P) => createElement('span', null, p.texto as string),
     CifraDriver: (p: P) =>
       createElement('b', { 'data-testid': p.testID, 'data-verde': p.verde }, p.texto as string),
     FilaMonto: (p: P) =>
@@ -46,6 +45,9 @@ vi.mock('@tumbite/movil', () => {
     EstadoVacio: (p: P) => createElement('div', null, p.titulo as string, p.accion as ReactNode),
     BotonDriver: (p: P) =>
       createElement('button', { 'data-testid': p.testID, onClick: p.alTocar }, p.texto as string),
+    Boton: (p: P) =>
+      createElement('button', { 'data-testid': p.testID, onClick: p.alTocar }, p.texto as string),
+    BarraQueLate: () => null,
     Campo: (p: P) =>
       createElement('label', null, [
         createElement('input', {
@@ -116,7 +118,7 @@ describe('C-CAMIONES-CLASIFICADOS: cargas publicadas', () => {
       '/datos/conductor/camiones/cargas/c1/reparto?precio=18000',
     );
     const enviar = screen.getByTestId('camiones-enviar-precio-c1');
-    expect(enviar.textContent).toBe('Enviar mi precio a Ana');
+    expect(enviar.textContent).toBe('Enviar mi precio');
     fireEvent.click(enviar);
     await waitFor(() =>
       expect(pedir).toHaveBeenCalledWith('PUT', '/datos/conductor/camiones/cargas/c1/respuesta', {
@@ -124,6 +126,18 @@ describe('C-CAMIONES-CLASIFICADOS: cargas publicadas', () => {
       }),
     );
     await waitFor(() => expect(recargar).toHaveBeenCalled());
+  });
+
+  it('dice qué lleva, la ruta y el día; el peso solo si el cliente lo dijo', () => {
+    pantalla([CARGA]);
+    expect(screen.getByText('Carga nueva en Caracas')).toBeTruthy();
+    const datos = () => screen.getByTestId('camiones-datos-carga').textContent;
+    expect(datos()).toContain('Avenida Uno a Avenida Dos');
+    expect(datos()).toContain('Lunes 28 de diciembre');
+    expect(datos()).not.toContain('kg');
+    cleanup();
+    pantalla([{ ...CARGA, pesoKg: 5_000 }]);
+    expect(datos()).toContain('Nevera y cocina · Unos 5.000 kg');
   });
 
   it('sin precio no manda nada y lo dice en palabras', () => {
@@ -161,7 +175,9 @@ describe('C-CAMIONES-CLASIFICADOS: cargas publicadas', () => {
 
   it('una carga para él lo dice; la del aviso que ya cerró también; oculto lleva a su aviso', () => {
     pantalla([{ ...CARGA, paraMi: true }], {}, 'otra');
-    expect(screen.getByText('Te lo pidió a ti')).toBeTruthy();
+    expect(screen.getByText('Un cliente quiere tu camión')).toBeTruthy();
+    expect(screen.getByText('Ana te buscó en Divoox y pidió que te avisáramos.')).toBeTruthy();
+    expect(screen.getByTestId('camiones-no-interesa-c1').textContent).toBe('Ahora no');
     expect(screen.getByTestId('camiones-carga-cerrada').textContent).toContain(
       'ya no está abierta',
     );

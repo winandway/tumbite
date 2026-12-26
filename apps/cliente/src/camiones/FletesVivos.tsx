@@ -51,7 +51,7 @@ export function FletesVivos({ activo }: { activo: boolean }) {
   return (
     <View style={{ gap: 10, marginBottom: 12 }} testID="inicio-fletes-vivos">
       {contratos.map((c) => (
-        <TarjetaViva key={c.id} contrato={c} idioma={idioma} compacta />
+        <TarjetaViva key={c.id} contrato={c} idioma={idioma} />
       ))}
     </View>
   );

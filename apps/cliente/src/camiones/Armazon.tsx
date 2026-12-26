@@ -86,18 +86,21 @@ export function Caja({
   children,
   testID,
   suave,
+  verde,
 }: {
   children: ReactNode;
   testID?: string;
   suave?: boolean;
+  /** Lo que ya quedó acordado: fondo verde suave con su borde. */
+  verde?: boolean;
 }) {
   return (
     <View
       testID={testID}
       style={{
-        backgroundColor: suave ? COLOR.superficie : COLOR.blanco,
-        borderWidth: suave ? 0 : 1,
-        borderColor: COLOR.borde,
+        backgroundColor: verde ? COLOR.exitoSuave : suave ? COLOR.superficie : COLOR.blanco,
+        borderWidth: 1,
+        borderColor: verde ? COLOR.exitoBorde : COLOR.borde,
         borderRadius: RADIO.l,
         padding: 14,
         gap: 10,

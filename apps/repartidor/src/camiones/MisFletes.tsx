@@ -21,7 +21,16 @@ import {
   useSondeo,
 } from '@tumbite/movil';
 import { subirFotoDeCamion } from './foto';
-import { type AcuerdoMio, botonDelPaso, diaCorto, hoyLocal, seCancela, textoDias } from './logica';
+import {
+  type AcuerdoMio,
+  botonDelPaso,
+  cargaConPeso,
+  diaLargo,
+  enMinuscula,
+  hoyLocal,
+  seCancela,
+  textoDias,
+} from './logica';
 import {
   AvisoSuave,
   EnlaceSuave,
@@ -37,7 +46,8 @@ const CADA_MS = 30_000;
 
 /**
  * C-CAMIONES-CLASIFICADOS — Venezuela. Sus fletes: la franja de cinco pasos, lo que gana y UN botón
- * para el paso que sigue, que dice a quién afecta.
+ * para el paso que sigue.
+ * C-CAMIONES-DISENO-APROBADO: pantalla `conductorViaje` de la demostración.
  */
 export function MisFletes({
   primero,
@@ -163,36 +173,56 @@ function TarjetaFlete({
 
   return (
     <BloqueDriver testID={`camiones-flete-${a.id}`} estilo={{ gap: 12 }}>
-      <View style={{ gap: 2 }}>
-        <Text style={LETRA.subtitulo}>{a.queLleva}</Text>
-        <Text style={LETRA.secundario}>
-          {[a.cliente, diaCorto(a.dia, idioma), dias].filter(Boolean).join(' · ')}
-        </Text>
-      </View>
       {a.estado === 'aceptado' ? (
-        <FranjaPasos paso={a.paso} idioma={idioma} />
-      ) : a.estado === 'propuesto' ? (
-        <Text style={LETRA.cuerpoFuerte} testID="camiones-esperando">
-          {t.esperando(a.cliente)}
-        </Text>
+        <>
+          <View style={{ gap: 2 }}>
+            <Text style={[LETRA.titulo, { fontSize: 19, lineHeight: 25 }]}>{t.contratado}</Text>
+            <Text style={LETRA.secundario}>
+              {t.fleteDe(a.cliente, enMinuscula(cargaConPeso(a, idioma)), a.recoger, a.entregar)}
+            </Text>
+          </View>
+          <FranjaPasos paso={a.paso} idioma={idioma} />
+          {dias ? (
+            <Text
+              testID="camiones-dias"
+              style={{ fontSize: 13, lineHeight: 18, fontWeight: '700', color: COLOR.exito }}
+            >
+              {`${dias} · ${diaLargo(a.dia, idioma)}`}
+            </Text>
+          ) : null}
+        </>
       ) : (
-        <AvisoSuave titulo={t.cambioPedido(a.cliente)} testID="camiones-flete-cambio">
-          {[
-            a.cambio?.nota,
-            a.cambio?.precio
-              ? `${t.cambioPrecio}: ${formatearMonto(a.cambio.precio, a.moneda, idioma)}`
-              : '',
-          ]
-            .filter(Boolean)
-            .join('\n')}
-        </AvisoSuave>
+        <>
+          <View style={{ gap: 2 }}>
+            <Text style={LETRA.subtitulo}>{cargaConPeso(a, idioma)}</Text>
+            <Text style={LETRA.secundario}>
+              {[a.cliente, diaLargo(a.dia, idioma), dias].filter(Boolean).join(' · ')}
+            </Text>
+          </View>
+          {a.estado === 'propuesto' ? (
+            <Text style={LETRA.cuerpoFuerte} testID="camiones-esperando">
+              {t.esperando(a.cliente)}
+            </Text>
+          ) : (
+            <AvisoSuave titulo={t.cambioPedido(a.cliente)} testID="camiones-flete-cambio">
+              {[
+                a.cambio?.nota,
+                a.cambio?.precio
+                  ? `${t.cambioPrecio}: ${formatearMonto(a.cambio.precio, a.moneda, idioma)}`
+                  : '',
+              ]
+                .filter(Boolean)
+                .join('\n')}
+            </AvisoSuave>
+          )}
+          <RutaDriver
+            puntos={[
+              { etiqueta: t.recoger, lugar: a.recoger },
+              { etiqueta: t.entregar, lugar: a.entregar },
+            ]}
+          />
+        </>
       )}
-      <RutaDriver
-        puntos={[
-          { etiqueta: t.recoger, lugar: a.recoger },
-          { etiqueta: t.entregar, lugar: a.entregar },
-        ]}
-      />
       <TarjetaGanancia reparto={a} moneda={a.moneda} idioma={idioma} />
       {a.adelanto > 0 ? (
         <FilaMonto
@@ -241,6 +271,11 @@ function TarjetaFlete({
           testID={`camiones-avanzar-${a.id}`}
         />
       ) : null}
+      <EnlaceSuave
+        texto={t.escribirle(a.cliente)}
+        alTocar={() => alEscribir(false)}
+        testID={`camiones-flete-escribir-${a.id}`}
+      />
       <LineaFallo fallo={fallo} idioma={idioma} alRecargar={alRecargar} />
       {a.paso === 'pagado' ? (
         a.calificado ? (
@@ -267,12 +302,6 @@ function TarjetaFlete({
           />
         )
       ) : null}
-      <EnlaceSuave
-        icono="chatbubble-ellipses-outline"
-        texto={t.escribirle(a.cliente)}
-        alTocar={() => alEscribir(false)}
-        testID={`camiones-flete-escribir-${a.id}`}
-      />
       {seCancela(a) ? (
         opciones ? (
           <EnlaceSuave

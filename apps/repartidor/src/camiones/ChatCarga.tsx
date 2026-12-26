@@ -16,6 +16,7 @@ import {
   COLOR_TEXTO_DE_FONDO,
   DK,
   FilaConBoton,
+  Icono,
   LETRA,
   Text,
   alSalirTelefono,
@@ -25,7 +26,7 @@ import {
   useSondeo,
 } from '@tumbite/movil';
 import { FormularioAcuerdo } from './FormularioAcuerdo';
-import { type RespuestaChat, acuerdoInicial, diaCorto } from './logica';
+import { type RespuestaChat, acuerdoInicial, cargaConPeso, diaLargo } from './logica';
 import { AvisoSuave, type Fallo, LineaFallo, falloDe, useTextos } from './piezas';
 
 const CADA_MS = 5_000;
@@ -134,12 +135,19 @@ export function ChatCarga({
   return (
     <View style={{ flex: 1 }} testID="camiones-chat">
       <View
-        style={{ backgroundColor: DK.blanco, borderBottomWidth: 1, borderBottomColor: DK.borde }}
+        style={{
+          backgroundColor: COLOR.superficie,
+          borderBottomWidth: 1,
+          borderBottomColor: DK.borde,
+        }}
       >
         <AnchoDriver estilo={{ paddingHorizontal: 16, paddingVertical: 8 }}>
-          <Text style={LETRA.pequeno} testID="camiones-respaldo">
-            {idioma === 'en' ? LINEA_RESPALDO.en : LINEA_RESPALDO.es}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Icono nombre="shield-checkmark-outline" tamano={16} color={COLOR.exito} />
+            <Text style={[LETRA.pequeno, { flex: 1 }]} testID="camiones-respaldo">
+              {idioma === 'en' ? LINEA_RESPALDO.en : LINEA_RESPALDO.es}
+            </Text>
+          </View>
         </AnchoDriver>
       </View>
       <ScrollView
@@ -160,7 +168,7 @@ export function ChatCarga({
           <LineaFallo fallo={fallo} idioma={idioma} />
           {chat ? (
             <Text style={LETRA.secundario}>
-              {`${chat.carga.queLleva} · ${diaCorto(chat.carga.dia, idioma)}\n${chat.carga.recoger} → ${chat.carga.entregar}`}
+              {`${cargaConPeso(chat.carga, idioma)} · ${diaLargo(chat.carga.dia, idioma)}\n${t.deA(chat.carga.recoger, chat.carga.entregar)}`}
             </Text>
           ) : fallo ? null : (
             <Text style={LETRA.secundario}>{t.cargando}</Text>
@@ -179,16 +187,24 @@ export function ChatCarga({
                     testID={`camiones-mensaje-${m.id}`}
                     style={{
                       alignSelf: mio ? 'flex-end' : 'flex-start',
-                      maxWidth: '84%',
+                      maxWidth: '80%',
                       backgroundColor: mio ? DK.negro : DK.blanco,
                       borderWidth: 1,
                       borderColor: mio ? DK.negro : DK.borde,
                       borderRadius: 16,
-                      paddingHorizontal: 12,
-                      paddingVertical: 8,
+                      borderBottomRightRadius: mio ? 6 : 16,
+                      borderBottomLeftRadius: mio ? 16 : 6,
+                      paddingHorizontal: 13,
+                      paddingVertical: 9,
                     }}
                   >
-                    <Text style={[LETRA.cuerpo, { color: mio ? DK.blanco : DK.negro }]}>
+                    <Text
+                      style={{
+                        fontSize: 14.5,
+                        lineHeight: 20,
+                        color: mio ? DK.blanco : DK.negro,
+                      }}
+                    >
                       {m.texto}
                     </Text>
                   </View>
@@ -217,7 +233,7 @@ export function ChatCarga({
                 />
                 <Boton
                   enFila
-                  tipo="fuerte"
+                  exito
                   texto={t.enviar}
                   alTocar={() => void enviar()}
                   cargando={enviando}

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import type { CamionPublico, CargaPublicada } from '@tumbite/compartido';
+import { type CamionPublico, type CargaPublicada, nombrePais } from '@tumbite/compartido';
 import {
   Boton,
   COLOR,
   Icono,
   LETRA,
+  RADIO,
   Text,
   almacenTelefono,
   useSesion,
@@ -15,11 +16,11 @@ import {
 import { miUbicacion } from '../ubicacion';
 import { Caja, EstadoDeCarga, PantallaDeCamiones, volverDeCamiones } from './Armazon';
 import { type ContratoVivo, TarjetaViva } from './TarjetaViva';
-import { EstadoConexion, FotoCamion, MarcaVerificado, Reputacion, Ruta } from './piezas';
-import { diaLargo, textosCamiones } from './textos';
+import { EstadoConexion, FotoCamion } from './piezas';
+import { cargaConPeso, diaLargo, textosCamiones } from './textos';
 
 type Ciudad = { id: string; nombre: string; pais: string };
-type MiCarga = CargaPublicada & { respuestas: number; sinLeer: number };
+type MiCarga = CargaPublicada & { pesoKg?: number | null; respuestas: number; sinLeer: number };
 const LLAVE_CIUDAD = 'camiones-ciudad';
 
 /**
@@ -27,6 +28,8 @@ const LLAVE_CIUDAD = 'camiones-ciudad';
  * La portada de Camiones: arriba «Publica tu carga una sola vez»; abajo, los camiones registrados de la
  * ciudad, conectados o no. Quien está en una ciudad con camiones entra directo a ella; quien está en
  * otro lugar (otro país) escoge antes la ciudad. Se mira sin cuenta; publicar pide entrar.
+ * C-CAMIONES-DISENO-APROBADO: pantallas `ciudades` y `lista` de la demostración. Solo a quien ya tiene
+ * un flete o una carga le salen arriba, antes de «Publica tu carga una sola vez».
  */
 export function PantallaCamiones() {
   const { api, idioma, usuario } = useSesion();
@@ -35,7 +38,6 @@ export function PantallaCamiones() {
   const [ciudades, setCiudades] = useState<Ciudad[] | null>(null);
   const [fallo, setFallo] = useState(false);
   const [zona, setZona] = useState<string | null>(null);
-  const [eligiendo, setEligiendo] = useState(false);
   const [camiones, setCamiones] = useState<CamionPublico[] | null>(null);
   const [cargas, setCargas] = useState<MiCarga[]>([]);
   const [contratos, setContratos] = useState<ContratoVivo[]>([]);
@@ -78,7 +80,6 @@ export function PantallaCamiones() {
 
   const elegir = (id: string) => {
     setZona(id);
-    setEligiendo(false);
     setCamiones(null);
     void Promise.resolve(almacenTelefono.guardar(LLAVE_CIUDAD, id)).catch(() => undefined);
   };
@@ -124,62 +125,49 @@ export function PantallaCamiones() {
         <Text style={LETRA.cuerpo} testID="camiones-sin-ciudades">
           {t.sinCiudades}
         </Text>
-      ) : !ciudad || eligiendo ? (
+      ) : !ciudad ? (
         <View style={{ gap: 12 }} testID="camiones-elegir-ciudad">
           <Text style={LETRA.titulo} accessibilityRole="header">
             {t.enQueCiudad}
           </Text>
           <Text style={LETRA.secundario}>{t.enQueCiudadSub}</Text>
-          {ciudades.map((c) => (
-            <Pressable
-              key={c.id}
-              onPress={() => elegir(c.id)}
-              accessibilityRole="button"
-              testID={`camiones-ciudad-${c.id}`}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 10,
-                minHeight: 56,
-                paddingHorizontal: 14,
-                borderWidth: 1,
-                borderColor: c.id === zona ? COLOR.texto : COLOR.borde,
-                borderRadius: 14,
-              }}
-            >
-              <Icono nombre="location-outline" tamano={20} color={COLOR.texto} />
-              <Text style={[LETRA.cuerpoFuerte, { flex: 1 }]}>{c.nombre}</Text>
-              <Icono nombre="chevron-forward" tamano={18} color={COLOR.textoSuave} />
-            </Pressable>
+          {[...new Set(ciudades.map((c) => c.pais))].map((pais) => (
+            <View key={pais} style={{ marginTop: 6 }}>
+              <Text style={[LETRA.pequeno, { fontWeight: '600' }]}>
+                {nombrePais(pais, idioma).toUpperCase()}
+              </Text>
+              {ciudades
+                .filter((c) => c.pais === pais)
+                .map((c) => (
+                  <Pressable
+                    key={c.id}
+                    onPress={() => elegir(c.id)}
+                    accessibilityRole="button"
+                    testID={`camiones-ciudad-${c.id}`}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 12,
+                      minHeight: 56,
+                      paddingVertical: 14,
+                      paddingHorizontal: 4,
+                      borderBottomWidth: 1,
+                      borderBottomColor: COLOR.borde,
+                    }}
+                  >
+                    <Icono nombre="location-outline" tamano={22} color={COLOR.marca} />
+                    <Text style={[LETRA.cuerpoFuerte, { flex: 1 }]}>{c.nombre}</Text>
+                    <Icono nombre="chevron-forward" tamano={18} color={COLOR.textoSuave} />
+                  </Pressable>
+                ))}
+            </View>
           ))}
         </View>
       ) : (
         <>
-          {ciudades.length > 1 ? (
-            <Pressable
-              onPress={() => setEligiendo(true)}
-              accessibilityRole="button"
-              accessibilityLabel={`${t.ciudad}: ${ciudad.nombre}. ${t.cambiarCiudad}`}
-              testID="camiones-cambiar-ciudad"
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}
-            >
-              <Icono nombre="location-outline" tamano={18} color={COLOR.texto} />
-              <Text style={[LETRA.cuerpoFuerte, { flexShrink: 1 }]}>{ciudad.nombre}</Text>
-              <Icono nombre="chevron-down" tamano={16} color={COLOR.texto} />
-            </Pressable>
-          ) : null}
-
           {contratos.map((c) => (
-            <TarjetaViva key={c.id} contrato={c} idioma={idioma} compacta />
+            <TarjetaViva key={c.id} contrato={c} idioma={idioma} />
           ))}
-
-          <Caja suave testID="camiones-publica">
-            <Text style={LETRA.subtitulo} accessibilityRole="header">
-              {t.publicaTitulo}
-            </Text>
-            <Text style={LETRA.secundario}>{t.publicaSub(ciudad.nombre)}</Text>
-            <Boton texto={t.publicar} alTocar={publicar} testID="camiones-publicar" />
-          </Caja>
 
           {cargas.length ? (
             <View style={{ gap: 10 }}>
@@ -195,10 +183,11 @@ export function PantallaCamiones() {
                 >
                   <Caja>
                     <Text style={LETRA.cuerpoFuerte} numberOfLines={2}>
-                      {g.queLleva}
+                      {cargaConPeso(g, idioma)}
                     </Text>
-                    <Ruta recoger={g.recoger} entregar={g.entregar} />
-                    <Text style={LETRA.secundario}>{diaLargo(g.dia, idioma)}</Text>
+                    <Text style={LETRA.secundario}>
+                      {`${t.deA(g.recoger, g.entregar)} · ${diaLargo(g.dia, idioma)}`}
+                    </Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                       <Text style={[LETRA.tarjeta, { flex: 1 }]}>{t.respuestas(g.respuestas)}</Text>
                       {g.sinLeer > 0 ? (
@@ -214,9 +203,56 @@ export function PantallaCamiones() {
             </View>
           ) : null}
 
-          <Text style={LETRA.subtitulo} accessibilityRole="header">
-            {t.camionesDe(ciudad.nombre)}
-          </Text>
+          <Caja suave testID="camiones-publica">
+            <View>
+              <Text style={[LETRA.tarjeta, { fontSize: 16, lineHeight: 22 }]}>
+                {t.publicaTitulo}
+              </Text>
+              <Text style={[LETRA.secundario, { marginTop: 2 }]}>
+                {t.publicaSub(ciudad.nombre)}
+              </Text>
+            </View>
+            <Boton texto={t.publicar} alTocar={publicar} testID="camiones-publicar" />
+          </Caja>
+
+          <Text style={LETRA.secundario}>{t.eligeTu}</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ flexGrow: 0 }}
+            contentContainerStyle={{ gap: 8 }}
+            testID="camiones-cambiar-ciudad"
+          >
+            {ciudades.map((c) => (
+              <Pressable
+                key={c.id}
+                onPress={() => (c.id === zona ? undefined : elegir(c.id))}
+                accessibilityRole="button"
+                accessibilityState={{ selected: c.id === zona }}
+                hitSlop={4}
+                testID={`camiones-chip-${c.id}`}
+                style={{
+                  height: 36,
+                  justifyContent: 'center',
+                  paddingHorizontal: 14,
+                  borderRadius: RADIO.pildora,
+                  backgroundColor: c.id === zona ? COLOR.texto : COLOR.superficie,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 13.5,
+                    lineHeight: 18,
+                    fontWeight: '600',
+                    color: c.id === zona ? COLOR.blanco : COLOR.texto,
+                  }}
+                >
+                  {c.nombre}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+
           {!camiones ? (
             <EstadoDeCarga
               idioma={idioma}
@@ -228,46 +264,45 @@ export function PantallaCamiones() {
               {t.sinCamiones}
             </Text>
           ) : (
-            camiones.map((c) => (
-              <Pressable
-                key={c.id}
-                onPress={() => router.push(`/truck/${c.id}`)}
-                accessibilityRole="button"
-                accessibilityLabel={`${c.nombre}. ${c.capacidad}. ${c.conductor}. ${
-                  c.conectado ? t.conectado : t.desconectado
-                }`}
-                testID={`camiones-camion-${c.id}`}
-              >
-                <Caja>
-                  <View style={{ flexDirection: 'row', gap: 12 }}>
-                    <FotoCamion camion={c} estilo={{ width: 96, height: 76 }} />
-                    <View style={{ flex: 1, gap: 3 }}>
-                      <Text style={LETRA.tarjeta} numberOfLines={1}>
-                        {c.nombre}
-                      </Text>
-                      <Text style={LETRA.secundario} numberOfLines={1}>
-                        {c.capacidad}
-                      </Text>
-                      <Text style={LETRA.secundario} numberOfLines={1}>
-                        {c.conductor}
-                      </Text>
-                      <EstadoConexion conectado={c.conectado} idioma={idioma} />
-                    </View>
+            <>
+              {camiones.map((c) => (
+                <Pressable
+                  key={c.id}
+                  onPress={() => router.push(`/truck/${c.id}`)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${c.nombre}. ${t.carga(c.capacidad)}. ${c.ciudad}. ${
+                    c.conectado ? t.conectado : t.desconectado
+                  }`}
+                  testID={`camiones-camion-${c.id}`}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 12,
+                    padding: 10,
+                    borderWidth: 1,
+                    borderColor: COLOR.borde,
+                    borderRadius: RADIO.l,
+                    backgroundColor: COLOR.blanco,
+                  }}
+                >
+                  <FotoCamion camion={c} estilo={{ width: 92, height: 72 }} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={LETRA.tarjeta}>{c.nombre}</Text>
+                    <Text style={[LETRA.secundario, { marginBottom: 5 }]}>
+                      {`${t.carga(c.capacidad)} · ${c.ciudad}`}
+                    </Text>
+                    <EstadoConexion conectado={c.conectado} idioma={idioma} />
                   </View>
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: 8,
-                    }}
-                  >
-                    {c.verificado ? <MarcaVerificado idioma={idioma} /> : <View />}
-                    <Reputacion camion={c} idioma={idioma} />
-                  </View>
-                </Caja>
-              </Pressable>
-            ))
+                </Pressable>
+              ))}
+              <Text style={LETRA.secundario} testID="camiones-cuantos">
+                {t.cuantos(
+                  camiones.length,
+                  ciudad.nombre,
+                  camiones.filter((c) => c.conectado).length,
+                )}
+              </Text>
+            </>
           )}
         </>
       )}

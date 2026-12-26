@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { type AcuerdoDeCamion, ErrorApi, type Idioma } from '@tumbite/compartido';
+import { type AcuerdoDeCamion, ErrorApi, type Idioma, formatearMonto } from '@tumbite/compartido';
 import {
   Boton,
   COLOR,
@@ -13,41 +13,88 @@ import {
   useFotoPrivada,
   useSesion,
 } from '@tumbite/movil';
-import { Image } from 'react-native';
-import { FranjaPasos, ResumenAcuerdo } from './piezas';
-import { nombreDePaso, textosCamiones } from './textos';
+import { PantallaDeCamiones } from './Armazon';
+import {
+  AvisoVerde,
+  DiasQueFaltan,
+  FranjaPasos,
+  Renglones,
+  ResumenAcuerdo,
+  TarjetaConductor,
+} from './piezas';
+import { cargaConPeso, nombreDePaso, textosCamiones } from './textos';
 
 export type ContratoVivo = AcuerdoDeCamion & {
+  pesoKg?: number | null;
   conductorId: string;
   pagoMovil: { banco: string; titular: string; identificador: string } | null;
   calificado: boolean;
 };
 
-const MARCO = {
-  backgroundColor: COLOR.blanco,
-  borderWidth: 1,
-  borderColor: COLOR.borde,
-  borderRadius: RADIO.l,
-  padding: 14,
-  gap: 12,
-} as const;
+/**
+ * C-CAMIONES-CLASIFICADOS (26 dic 2026, dictado por Richard): la tarjeta viva del flete, en el inicio
+ * (arriba de la cuadrícula) y en la portada de Camiones. Desde que el cliente acepta el precio corre la
+ * franja verde de cinco pasos; al tocarla abre «Tu camión».
+ * C-CAMIONES-DISENO-APROBADO: la tarjeta «Contrataste un camión» de la pantalla `inicio`.
+ */
+export function TarjetaViva({ contrato: a, idioma }: { contrato: ContratoVivo; idioma: Idioma }) {
+  const t = textosCamiones(idioma);
+  const paso = a.paso ?? 'contratado';
+  const chica = { fontSize: 12.5, lineHeight: 17, color: COLOR.textoSuave };
+  return (
+    <Pressable
+      onPress={() => router.push(`/haul/${a.cargaId}`)}
+      accessibilityRole="button"
+      accessibilityLabel={`${t.contrataste}. ${a.conductor}. ${nombreDePaso(idioma, paso)}`}
+      testID={`camiones-viva-${a.id}`}
+      style={{
+        backgroundColor: COLOR.blanco,
+        borderWidth: 1,
+        borderColor: COLOR.exitoBorde,
+        borderRadius: RADIO.l,
+        paddingVertical: 12,
+        paddingHorizontal: 14,
+        gap: 10,
+      }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View
+          style={{
+            width: 58,
+            height: 48,
+            borderRadius: RADIO.m,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: COLOR.superficie,
+          }}
+        >
+          <Icono nombre="bus-outline" tamano={28} color={COLOR.texto} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[LETRA.tarjeta, { lineHeight: 19 }]}>{t.contrataste}</Text>
+          <Text style={chica}>{t.lleva(a.conductor, cargaConPeso(a, idioma))}</Text>
+          <Text style={chica}>{t.desdeHasta(a.recoger, a.entregar)}</Text>
+        </View>
+      </View>
+      <FranjaPasos paso={paso} idioma={idioma} />
+      {paso === 'contratado' ? <DiasQueFaltan dia={a.dia} idioma={idioma} /> : null}
+    </Pressable>
+  );
+}
 
 /**
- * C-CAMIONES-CLASIFICADOS (26 dic 2026, dictado por Richard): la tarjeta viva del flete. Desde que el
- * cliente acepta el precio corre la franja verde de cinco pasos. Al entregar salen los datos para
- * pagarle al conductor (el pago es entre ellos) y, al quedar pagado, la calificación. `compacta` es la
- * del inicio: la franja y a quién, y al tocarla abre el flete.
+ * «Tu camión»: el flete contratado, paso a paso. Al entregar salen los datos para pagarle al conductor
+ * (el pago es entre ellos) y, al quedar pagado, el recibo y la calificación.
+ * C-CAMIONES-DISENO-APROBADO: pantallas `recogida`, `viaje`, `pago` y `recibo` de la demostración.
  */
-export function TarjetaViva({
+export function PantallaFlete({
   contrato,
   idioma,
-  compacta,
   alCambiar,
 }: {
   contrato: ContratoVivo;
   idioma: Idioma;
-  compacta?: boolean;
-  alCambiar?: () => void;
+  alCambiar: () => void;
 }) {
   const t = textosCamiones(idioma);
   const { api } = useSesion();
@@ -56,166 +103,212 @@ export function TarjetaViva({
   const [cancelando, setCancelando] = useState(false);
   const paso = contrato.paso ?? 'contratado';
 
-  if (compacta)
-    return (
-      <Pressable
-        onPress={() => router.push(`/haul/${contrato.cargaId}`)}
-        accessibilityRole="button"
-        accessibilityLabel={`${t.fleteCon(contrato.conductor)}. ${nombreDePaso(idioma, paso)}`}
-        testID={`camiones-viva-${contrato.id}`}
-        style={MARCO}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Icono nombre="bus-outline" tamano={18} color={COLOR.texto} />
-          <Text style={[LETRA.tarjeta, { flex: 1 }]}>{t.fleteCon(contrato.conductor)}</Text>
-          <Icono nombre="chevron-forward" tamano={18} color={COLOR.textoSuave} />
-        </View>
-        <FranjaPasos paso={paso} dia={contrato.dia} idioma={idioma} />
-      </Pressable>
-    );
-
   const hacer = async (clave: string, ruta: string, cuerpo: object = {}) => {
     if (ocupado) return;
     setOcupado(clave);
     setError('');
     try {
       await api.pedir('POST', `/datos/camiones/acuerdos/${contrato.id}/${ruta}`, cuerpo);
-      alCambiar?.();
+      alCambiar();
     } catch (e) {
       setError(e instanceof ErrorApi ? e.message : t.sinRed);
     } finally {
       setOcupado('');
     }
   };
+  const elError = error ? (
+    <Text style={[LETRA.secundario, { color: COLOR.error }]} accessibilityRole="alert">
+      {error}
+    </Text>
+  ) : null;
+  const porPagar = paso === 'entregado' && !contrato.pagoAvisado;
 
   return (
-    <View style={MARCO} testID={`camiones-viva-${contrato.id}`}>
-      <Text style={LETRA.subtitulo} accessibilityRole="header">
-        {t.fleteCon(contrato.conductor)}
-      </Text>
-      <FranjaPasos paso={paso} dia={contrato.dia} idioma={idioma} />
-      <ResumenAcuerdo acuerdo={contrato} idioma={idioma} />
-      {contrato.fotoRecogida ? <FotoRecogida ruta={contrato.fotoRecogida} idioma={idioma} /> : null}
-
-      {paso === 'entregado' ? (
-        <View
-          testID="camiones-pago"
-          style={{ backgroundColor: COLOR.superficie, borderRadius: RADIO.m, padding: 12, gap: 6 }}
-        >
-          <Text style={LETRA.tarjeta}>{t.pagaA(contrato.conductor)}</Text>
-          <Text style={LETRA.secundario}>{t.pagaSub}</Text>
-          {contrato.pagoMovil ? (
-            <View style={{ gap: 2, marginTop: 4 }}>
-              <Dato nombre={t.banco} valor={contrato.pagoMovil.banco} />
-              <Dato nombre={t.titular} valor={contrato.pagoMovil.titular} />
-              <Dato nombre={t.pagoMovil} valor={contrato.pagoMovil.identificador} />
-            </View>
-          ) : (
-            <Text style={LETRA.cuerpo}>{t.sinPagoMovil(contrato.conductor)}</Text>
-          )}
-          {contrato.pagoAvisado ? (
-            <Text style={[LETRA.cuerpo, { marginTop: 4 }]} testID="camiones-pago-avisado">
-              {t.esperandoConfirme(contrato.conductor)}
-            </Text>
-          ) : (
+    <PantallaDeCamiones
+      titulo={t.tuCamion}
+      idioma={idioma}
+      testID="pantalla-carga"
+      pie={
+        porPagar ? (
+          <>
+            {elError}
             <Boton
-              exito
-              texto={t.yaPague(contrato.conductor)}
+              texto={t.yaPague}
               cargando={ocupado === 'pague'}
               alTocar={() => void hacer('pague', 'pague')}
               testID="camiones-ya-pague"
             />
-          )}
-        </View>
-      ) : null}
+          </>
+        ) : undefined
+      }
+    >
+      <View style={{ gap: 12 }} testID={`camiones-viva-${contrato.id}`}>
+        <FranjaPasos paso={paso} idioma={idioma} />
 
-      {(paso === 'entregado' || paso === 'pagado') && !contrato.calificado ? (
-        <Calificar
-          nombre={contrato.conductor}
-          idioma={idioma}
-          enviando={ocupado === 'calificar'}
-          enviar={(estrellas, comentario) =>
-            void hacer('calificar', 'calificar', { estrellas, comentario })
-          }
-        />
-      ) : null}
-      {paso === 'pagado' && contrato.calificado ? (
-        <Text style={[LETRA.cuerpo, { color: COLOR.exito }]} testID="camiones-gracias">
-          {t.gracias}
-        </Text>
-      ) : null}
+        {paso === 'contratado' ? <DiasQueFaltan dia={contrato.dia} idioma={idioma} /> : null}
+        {paso === 'contratado' || paso === 'recogida' || paso === 'en_viaje' ? (
+          <Text style={LETRA.titulo} accessibilityRole="header">
+            {paso === 'contratado'
+              ? t.contrataste
+              : paso === 'recogida'
+                ? t.yaRecogio(contrato.conductor)
+                : t.vaEnCamino}
+          </Text>
+        ) : null}
+        {paso === 'contratado' ? <ResumenAcuerdo acuerdo={contrato} idioma={idioma} /> : null}
+        {paso === 'recogida' ? (
+          <Text style={LETRA.secundario}>
+            {t.saleDe(cargaConPeso(contrato, idioma), contrato.recoger, contrato.entregar)}
+          </Text>
+        ) : null}
+        {contrato.fotoRecogida && (paso === 'recogida' || paso === 'en_viaje') ? (
+          <FotoRecogida ruta={contrato.fotoRecogida} idioma={idioma} />
+        ) : null}
 
-      <Boton
-        secundario
-        icono="chatbubble-ellipses-outline"
-        texto={t.abrirChat(contrato.conductor)}
-        alTocar={() =>
-          router.push({
-            pathname: '/haul/chat',
-            params: {
-              carga: contrato.cargaId,
-              conductor: contrato.conductorId,
-              nombre: contrato.conductor,
-            },
-          })
-        }
-        testID="camiones-viva-chat"
-      />
-
-      {paso === 'contratado' ? (
-        cancelando ? (
-          <View style={{ gap: 8 }}>
-            <Text style={LETRA.cuerpo}>{t.cancelarSeguro(contrato.conductor)}</Text>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <View style={{ flex: 1 }}>
-                <Boton
-                  secundario
-                  texto={t.no}
-                  alTocar={() => setCancelando(false)}
-                  testID="camiones-cancelar-no"
+        {paso === 'entregado' ? (
+          <View testID="camiones-pago" style={{ gap: 12 }}>
+            <AvisoVerde texto={t.entregadaEn(contrato.entregar)} />
+            <View>
+              <Text style={[LETRA.pequeno, { fontWeight: '700' }]}>
+                {t.precioCon(contrato.conductor)}
+              </Text>
+              <Text style={[LETRA.cifraGrande, { fontSize: 34, lineHeight: 40 }]}>
+                {formatearMonto(contrato.precio, contrato.moneda, idioma)}
+              </Text>
+            </View>
+            {contrato.pagoMovil ? (
+              <>
+                <Text style={LETRA.subtitulo} accessibilityRole="header">
+                  {t.pagaPor}
+                </Text>
+                <Renglones
+                  filas={[
+                    [t.banco, contrato.pagoMovil.banco],
+                    [t.titular, contrato.pagoMovil.titular],
+                    [t.pagoMovil, contrato.pagoMovil.identificador],
+                  ]}
                 />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Boton
-                  secundario
-                  texto={t.siCancelar}
-                  cargando={ocupado === 'cancelar'}
-                  alTocar={() => void hacer('cancelar', 'cancelar')}
-                  testID="camiones-cancelar-si"
-                />
+                <Text style={LETRA.secundario}>{t.pagaSub}</Text>
+              </>
+            ) : (
+              <Text style={LETRA.cuerpo}>{t.sinPagoMovil(contrato.conductor)}</Text>
+            )}
+            {contrato.pagoAvisado ? (
+              <Text style={LETRA.cuerpo} testID="camiones-pago-avisado">
+                {t.esperandoConfirme(contrato.conductor)}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+
+        {paso === 'pagado' ? <ReciboDelViaje acuerdo={contrato} idioma={idioma} /> : null}
+        {(paso === 'entregado' || paso === 'pagado') && !contrato.calificado && !porPagar ? (
+          <Calificar
+            nombre={contrato.conductor}
+            idioma={idioma}
+            enviando={ocupado === 'calificar'}
+            enviar={(estrellas, comentario) =>
+              void hacer('calificar', 'calificar', { estrellas, comentario })
+            }
+          />
+        ) : null}
+        {(paso === 'entregado' || paso === 'pagado') && contrato.calificado ? (
+          <Text style={[LETRA.tarjeta, { textAlign: 'center' }]} testID="camiones-gracias">
+            {t.calificaste(contrato.conductor)}
+          </Text>
+        ) : null}
+
+        {paso === 'pagado' ? null : (
+          <TarjetaConductor
+            nombre={contrato.conductor}
+            detalle={contrato.camion}
+            etiquetaChat={t.abrirChat(contrato.conductor)}
+            alChat={() =>
+              router.push({
+                pathname: '/haul/chat',
+                params: {
+                  carga: contrato.cargaId,
+                  conductor: contrato.conductorId,
+                  nombre: contrato.conductor,
+                  camion: contrato.camion,
+                },
+              })
+            }
+          />
+        )}
+
+        {paso === 'contratado' ? (
+          cancelando ? (
+            <View style={{ gap: 8 }}>
+              <Text style={LETRA.cuerpo}>{t.cancelarSeguro(contrato.conductor)}</Text>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <Boton
+                    secundario
+                    texto={t.no}
+                    alTocar={() => setCancelando(false)}
+                    testID="camiones-cancelar-no"
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Boton
+                    secundario
+                    texto={t.siCancelar}
+                    cargando={ocupado === 'cancelar'}
+                    alTocar={() => void hacer('cancelar', 'cancelar')}
+                    testID="camiones-cancelar-si"
+                  />
+                </View>
               </View>
             </View>
-          </View>
-        ) : (
-          <Pressable
-            onPress={() => setCancelando(true)}
-            accessibilityRole="button"
-            testID="camiones-cancelar"
-            style={{ alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12 }}
-          >
-            <Text style={[LETRA.secundario, { textDecorationLine: 'underline' }]}>
-              {t.cancelarFlete}
-            </Text>
-          </Pressable>
-        )
-      ) : null}
-      {error ? (
-        <Text style={[LETRA.secundario, { color: COLOR.error }]} accessibilityRole="alert">
-          {error}
-        </Text>
-      ) : null}
-    </View>
+          ) : (
+            <Pressable
+              onPress={() => setCancelando(true)}
+              accessibilityRole="button"
+              testID="camiones-cancelar"
+              style={{ alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12 }}
+            >
+              <Text style={[LETRA.secundario, { textDecorationLine: 'underline' }]}>
+                {t.cancelarFlete}
+              </Text>
+            </Pressable>
+          )
+        ) : null}
+        {porPagar ? null : elError}
+      </View>
+    </PantallaDeCamiones>
   );
 }
 
-function Dato({ nombre, valor }: { nombre: string; valor: string }) {
+/** El recibo: el conductor ya confirmó que recibió el pago. */
+export function ReciboDelViaje({
+  acuerdo: a,
+  idioma,
+}: {
+  acuerdo: AcuerdoDeCamion & {
+    pesoKg?: number | null;
+    pagoMovil?: ContratoVivo['pagoMovil'];
+  };
+  idioma: Idioma;
+}) {
+  const t = textosCamiones(idioma);
   return (
-    <View style={{ flexDirection: 'row', gap: 8 }}>
-      <Text style={[LETRA.secundario, { width: 96 }]}>{nombre}</Text>
-      <Text style={[LETRA.cuerpoFuerte, { flex: 1 }]} selectable>
-        {valor}
+    <>
+      <AvisoVerde texto={t.confirmoPago(a.conductor)} />
+      <Text style={LETRA.titulo} accessibilityRole="header">
+        {t.recibo}
       </Text>
-    </View>
+      <Renglones
+        testID="camiones-recibo"
+        filas={[
+          [t.camion, `${a.camion} · ${a.conductor}`],
+          [t.queSeLlevo, cargaConPeso(a, idioma)],
+          [t.ruta, t.deA(a.recoger, a.entregar)],
+          [t.precioAcordado, formatearMonto(a.precio, a.moneda, idioma)],
+          [t.pago, t.pagoConfirmado(Boolean(a.pagoMovil))],
+        ]}
+      />
+    </>
   );
 }
 
@@ -227,12 +320,14 @@ function FotoRecogida({ ruta, idioma }: { ruta: string; idioma: Idioma }) {
     <Image
       source={{ uri: foto }}
       accessibilityLabel={textosCamiones(idioma).fotoRecogida}
-      style={{ width: '100%', height: 180, borderRadius: RADIO.m }}
+      style={{ width: '100%', height: 150, borderRadius: RADIO.l }}
       resizeMode="cover"
       testID="camiones-foto-recogida"
     />
   );
 }
+
+const AMARILLO_ESTRELLA = '#E0A100';
 
 /** Cinco estrellas y un comentario opcional. Se califica una vez. */
 function Calificar({
@@ -250,9 +345,19 @@ function Calificar({
   const [estrellas, setEstrellas] = useState(0);
   const [comentario, setComentario] = useState('');
   return (
-    <View style={{ gap: 8 }} testID="camiones-calificar">
-      <Text style={LETRA.tarjeta}>{t.califica(nombre)}</Text>
-      <View style={{ flexDirection: 'row', gap: 4 }}>
+    <View
+      testID="camiones-calificar"
+      style={{
+        gap: 6,
+        borderWidth: 1,
+        borderColor: COLOR.borde,
+        borderRadius: RADIO.l,
+        paddingVertical: 12,
+        paddingHorizontal: 14,
+      }}
+    >
+      <Text style={[LETRA.tarjeta, { textAlign: 'center' }]}>{t.califica(nombre)}</Text>
+      <View style={{ flexDirection: 'row', gap: 6, justifyContent: 'center' }}>
         {[1, 2, 3, 4, 5].map((n) => (
           <Pressable
             key={n}
@@ -261,12 +366,12 @@ function Calificar({
             accessibilityLabel={t.estrellas(n)}
             accessibilityState={{ selected: estrellas >= n }}
             testID={`camiones-estrella-${n}`}
-            style={{ padding: 6 }}
+            style={{ width: 44, height: 48, alignItems: 'center', justifyContent: 'center' }}
           >
             <Icono
-              nombre={estrellas >= n ? 'star' : 'star-outline'}
-              tamano={30}
-              color={estrellas >= n ? COLOR.texto : COLOR.iconoApagado}
+              nombre="star"
+              tamano={34}
+              color={estrellas >= n ? AMARILLO_ESTRELLA : COLOR.bordeFuerte}
             />
           </Pressable>
         ))}

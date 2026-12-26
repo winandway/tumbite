@@ -12,10 +12,12 @@ import {
   conPrimera,
   destinoDelAviso,
   diaCorto,
+  diaLargo,
   entradaDe,
   faltaSaldo,
   franja,
   hoyLocal,
+  porcentajeDe,
   seCancela,
   textoDias,
 } from './logica';
@@ -28,11 +30,11 @@ const flete = (paso: PasoCamion | null, estado: AcuerdoMio['estado'] = 'aceptado
   cliente: 'Ana',
 });
 
-describe('C-CAMIONES-CLASIFICADOS: un solo botón por paso, que dice a quién afecta', () => {
+describe('C-CAMIONES-CLASIFICADOS: un solo botón por paso', () => {
   it('cada paso lleva al siguiente, con su texto y su ruta', () => {
     const b = PASOS_CAMION.map((p) => botonDelPaso(flete(p), 'es'));
     expect(b.map((x) => x?.texto ?? null)).toEqual([
-      'Ya recogí la carga de Ana',
+      'Ya recogí la carga',
       'Salí de viaje',
       'Entregué la carga',
       'Recibí el pago de Ana',
@@ -45,7 +47,7 @@ describe('C-CAMIONES-CLASIFICADOS: un solo botón por paso, que dice a quién af
       'pago-recibido',
       null,
     ]);
-    expect(botonDelPaso(flete('contratado'), 'en')?.texto).toBe('I picked up Ana’s load');
+    expect(botonDelPaso(flete('contratado'), 'en')?.texto).toBe('I picked up the load');
   });
   it('sin aceptar todavía, no hay botón de paso', () => {
     expect(botonDelPaso(flete(null, 'propuesto'), 'es')).toBeNull();
@@ -79,9 +81,11 @@ describe('C-CAMIONES-CLASIFICADOS: la franja y los días', () => {
     expect(textoDias('2026-12-25', '2026-12-26', 'es')).toBe('');
     expect(textoDias('', '2026-12-26', 'es')).toBe('');
   });
-  it('el día corto en cada idioma y el de hoy según el teléfono', () => {
+  it('el día en cada idioma y el de hoy según el teléfono', () => {
     expect(diaCorto('2026-12-28', 'es')).toBe('lun 28 dic');
     expect(diaCorto('2026-12-28', 'en')).toBe('Mon, Dec 28');
+    expect(diaLargo('2026-12-28', 'es')).toBe('lunes 28 de diciembre');
+    expect(diaLargo('2026-12-28', 'en')).toBe('Monday, December 28');
     expect(hoyLocal(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05');
   });
 });
@@ -152,6 +156,14 @@ describe('C-CAMIONES-CLASIFICADOS: saldo, acuerdo, avisos y entrada', () => {
     expect(entradaDe(ficha(uno, false), cargas({}))).toBeNull();
     expect(entradaDe(ficha(uno), cargas({ camion: null }))).toBeNull();
   });
+  it('con un flete en curso la entrada sigue aunque el equipo cierre la ciudad', () => {
+    const uno = [{ estado: 'aprobado' as const, visible: true }];
+    expect(entradaDe({ ...ficha(uno, false), fletesVivos: true }, null)).toEqual({
+      cargas: 0,
+      sinLeer: 0,
+    });
+    expect(entradaDe({ ...ficha(uno, false), fletesVivos: false }, null)).toBeNull();
+  });
   it('si ocultó su camión, la entrada sigue: es por donde lo vuelve a mostrar', () => {
     expect(entradaDe(ficha([{ estado: 'aprobado', visible: false }]), null)).toEqual({
       cargas: 0,
@@ -162,6 +174,12 @@ describe('C-CAMIONES-CLASIFICADOS: saldo, acuerdo, avisos y entrada', () => {
     const l = [{ id: 'a' }, { id: 'b' }, { id: 'c' }] as CargaParaMi[];
     expect(conPrimera(l, 'c').map((c) => c.id)).toEqual(['c', 'a', 'b']);
     expect(conPrimera(l, 'z')).toEqual(l);
+  });
+  it('el porcentaje de la comisión solo se dice si sale entero', () => {
+    expect(porcentajeDe({ precio: 18_000, comision: 2_700, ganancia: 15_300 })).toBe(15);
+    expect(porcentajeDe({ precio: 1_005, comision: 151, ganancia: 854 })).toBe(15);
+    expect(porcentajeDe({ precio: 18_000, comision: 2_800, ganancia: 15_200 })).toBeNull();
+    expect(porcentajeDe({ precio: 0, comision: 0, ganancia: 0 })).toBeNull();
   });
   it('los dos idiomas tienen los mismos textos', () => {
     expect(Object.keys(TEXTOS_CAMIONES.en)).toEqual(Object.keys(TEXTOS_CAMIONES.es));
@@ -177,6 +195,8 @@ describe('C-CAMIONES-CLASIFICADOS: cómo se conecta en Driver', () => {
     expect(inicio).toMatch(/camiones=\{\s+entradaCamiones \? \(/);
     expect(inicio).toMatch(/destinoDelAviso\(d\);\s+if \(camiones\) \{/);
     // Recargar la comisión abre el saldo de los viajes, no las ganancias.
-    expect(inicio).toMatch(/<Camiones[\s\S]{0,300}alRecargar=\{\(\) => verSaldoViajes\(\)\}/);
+    expect(inicio).toMatch(
+      /<Camiones[\s\S]{0,300}alRecargar=\{(?:\(\) => verSaldoViajes\(\)|verSaldoViajes)\}/,
+    );
   });
 });

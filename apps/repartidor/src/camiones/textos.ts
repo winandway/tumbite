@@ -1,4 +1,8 @@
-/** C-CAMIONES-CLASIFICADOS — Venezuela. Los textos de Camiones en Driver, en los dos idiomas. */
+/**
+ * C-CAMIONES-CLASIFICADOS — Venezuela. Los textos de Camiones en Driver, en los dos idiomas.
+ * C-CAMIONES-DISENO-APROBADO: los que están en la demostración aprobada van palabra por palabra
+ * (docs/disenos/camiones-demo/referencia.json).
+ */
 export const TEXTOS_CAMIONES = {
   es: {
     titulo: 'Camiones',
@@ -22,15 +26,24 @@ export const TEXTOS_CAMIONES = {
     ocultoTexto: 'Muéstralo para recibir las cargas de tu ciudad.',
     irAMiAviso: 'Ir a mi aviso',
     cargaCerrada: 'Esa carga ya no está abierta.',
-    paraMi: 'Te lo pidió a ti',
-    recoger: 'Recoger',
-    entregar: 'Entregar',
+    cargaNueva: (ciudad: string) => `Carga nueva en ${ciudad}`,
+    paraMi: 'Un cliente quiere tu camión',
+    paraMiTexto: (x: string) => `${x} te buscó en Divoox y pidió que te avisáramos.`,
+    recoger: 'Recoger en',
+    entregar: 'Llevar a',
+    ruta: 'Ruta',
+    deA: (recoger: string, entregar: string) => `${recoger} a ${entregar}`,
     dia: 'Día',
     cliente: 'Cliente',
-    tuPrecio: (moneda: string) => `Tu precio por el flete (${moneda})`,
+    tuPrecio: 'Tu precio por este viaje',
+    veTuPrecio:
+      'El cliente ve tu precio y tu perfil verificado. Tus datos de contacto no se ven antes de acordar el precio.',
+    porElChat:
+      'El precio lo acuerdas con el cliente por el chat. Tus datos de contacto no se ven antes de acordar el precio.',
     precioMalo: 'Escribe tu precio en números, por ejemplo 180.',
-    enviarPrecio: (x: string) => `Enviar mi precio a ${x}`,
+    enviarPrecio: 'Enviar mi precio',
     noInteresa: 'No me interesa',
+    ahoraNo: 'Ahora no',
     precioEnviado: (x: string) => `Ya le enviaste tu precio a ${x}`,
     escribirle: (x: string) => `Escribirle a ${x}`,
     nuevos: (n: number) => (n === 1 ? '1 mensaje nuevo' : `${n} mensajes nuevos`),
@@ -38,14 +51,16 @@ export const TEXTOS_CAMIONES = {
     retirarPrecio: 'Retirar mi precio',
     dejarPrecio: 'Dejar el que envié',
     // el dinero
-    tuGanancia: 'Tu ganancia',
-    precioAcordado: 'Precio del flete',
-    comision: 'Comisión de Divoox',
+    tuGanancia: 'Ganas',
+    precioAcordado: 'Precio acordado',
+    tuPrecioFila: 'Tu precio',
+    comision: (porcentaje: number | null) =>
+      porcentaje === null ? 'Comisión de Divoox' : `Comisión de Divoox (${porcentaje} %)`,
     comisionNota: 'Sale de tu saldo al entregar. El flete te lo paga el cliente a ti, directo.',
     comisionPendiente: 'Comisión pendiente',
     comisionPendienteTexto: 'Recarga tu saldo para ponerte al día y mandar otro acuerdo.',
     // chat
-    escribe: 'Escribe un mensaje',
+    escribe: 'Escribe un mensaje…',
     enviar: 'Enviar',
     chatVacio: (x: string) =>
       `Escríbele a ${x} para acordar los detalles de la carga. Cuando estén de acuerdo, envíale el acuerdo.`,
@@ -70,6 +85,9 @@ export const TEXTOS_CAMIONES = {
     sinFletes: 'Aquí salen tus fletes',
     sinFletesTexto: 'Contesta una carga con tu precio y envíale el acuerdo al cliente.',
     verCargas: 'Ver las cargas',
+    contratado: 'Camión contratado',
+    fleteDe: (x: string, queLleva: string, recoger: string, entregar: string) =>
+      `${x} · ${queLleva} · de ${recoger} a ${entregar}`,
     fleteFuera: 'Ese flete ya no está activo.',
     esperando: (x: string) => `Esperando que ${x} lo acepte`,
     adelantoFila: 'Adelanto acordado',
@@ -129,28 +147,39 @@ export const TEXTOS_CAMIONES = {
     ocultoTexto: 'Show it to get the loads in your city.',
     irAMiAviso: 'Go to my listing',
     cargaCerrada: 'That load is no longer open.',
-    paraMi: 'Asked for you',
-    recoger: 'Pickup',
-    entregar: 'Drop-off',
+    cargaNueva: (ciudad: string) => `New load in ${ciudad}`,
+    paraMi: 'A customer wants your truck',
+    paraMiTexto: (x: string) => `${x} found you on Divoox and asked us to let you know.`,
+    recoger: 'Pick up at',
+    entregar: 'Take it to',
+    ruta: 'Route',
+    deA: (recoger: string, entregar: string) => `${recoger} to ${entregar}`,
     dia: 'Day',
     cliente: 'Customer',
-    tuPrecio: (moneda: string) => `Your price for the haul (${moneda})`,
+    tuPrecio: 'Your price for this haul',
+    veTuPrecio:
+      'The customer sees your price and your verified profile. Your contact details stay hidden until you agree on the price.',
+    porElChat:
+      'You agree on the price with the customer in the chat. Your contact details stay hidden until you agree on the price.',
     precioMalo: 'Enter your price in numbers, for example 180.',
-    enviarPrecio: (x: string) => `Send my price to ${x}`,
+    enviarPrecio: 'Send my price',
     noInteresa: 'Not interested',
+    ahoraNo: 'Not now',
     precioEnviado: (x: string) => `You sent your price to ${x}`,
     escribirle: (x: string) => `Message ${x}`,
     nuevos: (n: number) => (n === 1 ? '1 new message' : `${n} new messages`),
     cambiarPrecio: 'Change my price',
     retirarPrecio: 'Withdraw my price',
     dejarPrecio: 'Keep the one I sent',
-    tuGanancia: 'Your earnings',
-    precioAcordado: 'Haul price',
-    comision: 'Divoox fee',
+    tuGanancia: 'You earn',
+    precioAcordado: 'Agreed price',
+    tuPrecioFila: 'Your price',
+    comision: (porcentaje: number | null) =>
+      porcentaje === null ? 'Divoox fee' : `Divoox fee (${porcentaje}%)`,
     comisionNota: 'Taken from your balance on delivery. The customer pays you directly.',
     comisionPendiente: 'Fee due',
     comisionPendienteTexto: 'Add balance to catch up and send another agreement.',
-    escribe: 'Write a message',
+    escribe: 'Write a message…',
     enviar: 'Send',
     chatVacio: (x: string) =>
       `Message ${x} to work out the details. Once you both agree, send the agreement.`,
@@ -174,6 +203,9 @@ export const TEXTOS_CAMIONES = {
     sinFletes: 'Your hauls show up here',
     sinFletesTexto: 'Answer a load with your price and send the customer the agreement.',
     verCargas: 'See the loads',
+    contratado: 'Truck booked',
+    fleteDe: (x: string, queLleva: string, recoger: string, entregar: string) =>
+      `${x} · ${queLleva} · from ${recoger} to ${entregar}`,
     fleteFuera: 'That haul is no longer active.',
     esperando: (x: string) => `Waiting for ${x} to accept`,
     adelantoFila: 'Agreed advance',

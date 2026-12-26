@@ -11,9 +11,10 @@ import {
   AnchoDriver,
   AvisoBorrador,
   BloqueDriver,
+  Boton,
   BotonDriver,
+  COLOR,
   Campo,
-  EstadoPapelDriver,
   EstadoVacio,
   LETRA,
   RutaDriver,
@@ -22,9 +23,16 @@ import {
   almacenTelefono,
   useSesion,
 } from '@tumbite/movil';
-import { type CargaParaMi, type RespuestaCargas, conPrimera, diaCorto } from './logica';
+import {
+  type CargaParaMi,
+  type RespuestaCargas,
+  cargaConPeso,
+  conPrimera,
+  diaTitulo,
+} from './logica';
 import {
   AvisoSuave,
+  DatosDeCarga,
   EnlaceSuave,
   type Fallo,
   LineaFallo,
@@ -37,6 +45,7 @@ import { useReparto } from './useReparto';
 /**
  * C-CAMIONES-CLASIFICADOS — Venezuela. Las cargas publicadas en su ciudad, una tarjeta por carga, con
  * la casilla del precio y los botones DENTRO de su tarjeta. Mientras escribe ve lo que gana.
+ * C-CAMIONES-DISENO-APROBADO: pantallas `conductorOferta` y `conductorDriver` de la demostración.
  */
 export function CargasPublicadas({
   datos,
@@ -177,17 +186,25 @@ function TarjetaCarga({
 
   return (
     <BloqueDriver testID={`camiones-carga-${c.id}`} estilo={{ gap: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
-        <Text style={[LETRA.subtitulo, { flex: 1, minWidth: 0 }]}>{c.queLleva}</Text>
-        {c.paraMi ? <EstadoPapelDriver texto={t.paraMi} tono="ok" /> : null}
-      </View>
-      <Text style={LETRA.secundario}>
-        {[c.cliente, c.ciudad, diaCorto(c.dia, idioma)].filter(Boolean).join(' · ')}
+      <Text style={[LETRA.titulo, { fontSize: 19, lineHeight: 25, color: COLOR.marca }]}>
+        {c.paraMi ? t.paraMi : t.cargaNueva(c.ciudad)}
       </Text>
-      <RutaDriver
-        puntos={[
-          { etiqueta: t.recoger, lugar: c.recoger },
-          { etiqueta: t.entregar, lugar: c.entregar },
+      {c.paraMi ? (
+        <>
+          <Text style={LETRA.secundario}>{t.paraMiTexto(c.cliente)}</Text>
+          <RutaDriver
+            puntos={[
+              { etiqueta: t.recoger, lugar: c.recoger },
+              { etiqueta: t.entregar, lugar: c.entregar },
+            ]}
+          />
+        </>
+      ) : null}
+      <DatosDeCarga
+        filas={[
+          [t.queLleva, cargaConPeso(c, idioma)],
+          ...(c.paraMi ? [] : [[t.ruta, t.deA(c.recoger, c.entregar)] as const]),
+          [t.dia, diaTitulo(c.dia, idioma)],
         ]}
       />
       {contestada && c.miRespuesta ? (
@@ -205,8 +222,9 @@ function TarjetaCarga({
             empezar={() => b.empezarDeNuevo()}
           />
           <Campo
-            etiqueta={t.tuPrecio(c.moneda)}
+            etiqueta={t.tuPrecio}
             tipo="monto"
+            placeholder={formatearMonto(0, c.moneda, idioma)}
             value={b.valores.precio}
             onChangeText={(x) => {
               setMalo(false);
@@ -218,9 +236,10 @@ function TarjetaCarga({
           {reparto ? (
             <TarjetaGanancia reparto={reparto} moneda={c.moneda} idioma={idioma} conNota />
           ) : null}
-          <BotonDriver
-            variante="rojo"
-            texto={t.enviarPrecio(c.cliente)}
+          <Text style={LETRA.secundario}>{c.paraMi ? t.porElChat : t.veTuPrecio}</Text>
+          <Boton
+            exito
+            texto={t.enviarPrecio}
             alTocar={enviar}
             cargando={ocupado}
             testID={`camiones-enviar-precio-${c.id}`}
@@ -275,7 +294,7 @@ function TarjetaCarga({
       ) : (
         <BotonDriver
           variante="texto"
-          texto={t.noInteresa}
+          texto={c.paraMi ? t.ahoraNo : t.noInteresa}
           alTocar={alDescartar}
           testID={`camiones-no-interesa-${c.id}`}
         />

@@ -2,7 +2,14 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PASOS_CAMION } from '@tumbite/compartido';
-import { diaLargo, hoyDelTelefono, nombreDePaso, textosCamiones } from './textos';
+import {
+  cargaConPeso,
+  diaLargo,
+  hoyDelTelefono,
+  nombreDePaso,
+  textoPeso,
+  textosCamiones,
+} from './textos';
 
 /**
  * C-CAMIONES-CLASIFICADOS (26 dic 2026, dictado por Richard) — Venezuela, visible desde cualquier país.
@@ -44,7 +51,7 @@ describe('C-CAMIONES-CLASIFICADOS · Camiones en la app del cliente', () => {
   });
 
   it('el día se dice entero y «mañana» es el día siguiente del teléfono', () => {
-    expect(diaLargo('2026-12-28', 'es')).toBe('lunes, 28 de diciembre');
+    expect(diaLargo('2026-12-28', 'es')).toBe('lunes 28 de diciembre');
     expect(diaLargo('2026-12-28', 'en')).toBe('Monday, December 28');
     const fin = new Date(2026, 11, 31, 23, 30);
     expect(hoyDelTelefono(fin)).toBe('2026-12-31');
@@ -60,6 +67,23 @@ describe('C-CAMIONES-CLASIFICADOS · Camiones en la app del cliente', () => {
     expect(f.match(/<Boton/g)).toHaveLength(1);
     // Con «Avisarle que lo necesito» el aviso va solo a ese camión.
     expect(f).toMatch(/params\.camion \? \{ camionId: params\.camion \} : \{\}/);
+  });
+
+  it('el peso es opcional: vacío no se manda, y donde sale se lee en kilos', () => {
+    const f = leer('PantallaPublicar.tsx');
+    expect(f).toContain('...(peso ? { pesoKg: kilos } : {})');
+    expect(f.indexOf('testID="camiones-que-llevas"')).toBeLessThan(
+      f.indexOf('testID="camiones-peso"'),
+    );
+    expect(f.indexOf('testID="camiones-peso"')).toBeLessThan(f.indexOf('<CampoDireccion'));
+    expect(textoPeso(5_000, 'es')).toBe('Unos 5.000 kg');
+    expect(textoPeso(12_050, 'en')).toBe('About 12,050 kg');
+    expect(textoPeso(800, 'es')).toBe('Unos 800 kg');
+    expect(textoPeso(null, 'es')).toBe('');
+    expect(cargaConPeso({ queLleva: 'Cemento' }, 'es')).toBe('Cemento');
+    expect(cargaConPeso({ queLleva: 'Cemento', pesoKg: 5_000 }, 'es')).toBe(
+      'Cemento · Unos 5.000 kg',
+    );
   });
 
   it('ninguna pantalla muestra ni pide un número de teléfono, ni abre el marcador o WhatsApp', () => {
@@ -81,13 +105,13 @@ describe('C-CAMIONES-CLASIFICADOS · Camiones en la app del cliente', () => {
     expect(f).not.toMatch(/editable=\{/);
   });
 
-  it('el acuerdo se acepta con un botón que dice el precio, en verde, y lleva a la tarjeta viva', () => {
+  it('el acuerdo se acepta con «Aceptar precio», en rojo como en la demostración, y lleva a la tarjeta viva', () => {
     const f = leer('PantallaChat.tsx');
-    expect(f).toMatch(
-      /<Boton\s+exito\s+texto=\{t\.aceptar\(formatearMonto\(a\.precio, a\.moneda, idioma\)\)\}/,
-    );
+    expect(f).toMatch(/<Boton\s+texto=\{t\.aceptar\}/);
+    // El precio que acepta está escrito en la misma tarjeta, justo encima del botón.
+    expect(f.indexOf('<ResumenAcuerdo acuerdo={a}')).toBeLessThan(f.indexOf('texto={t.aceptar}'));
     expect(f).toMatch(/clave === 'aceptar'\) router\.replace\(`\/haul\/\$\{carga\}`\)/);
-    expect(textosCamiones('es').aceptar('$120.00')).toBe('Aceptar precio de $120.00');
+    expect(textosCamiones('es').aceptar).toBe('Aceptar precio');
   });
 
   it('la tarjeta viva pinta la franja de cinco pasos; al entregar da el pago móvil y luego la calificación', () => {

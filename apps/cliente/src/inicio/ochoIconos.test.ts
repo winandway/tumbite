@@ -185,9 +185,9 @@ describe('C-OCHO-ICONOS-SIEMPRE · el inicio del cliente', () => {
     expect(f.indexOf('<FletesVivos activo={conCamiones} />')).toBeGreaterThan(0);
     expect(f.indexOf('<FletesVivos')).toBeLessThan(f.indexOf('<CuadriculaServicios'));
     expect(f).toContain('Boolean(servicios?.camiones?.banner)');
-    // Sin Camiones abierto, la tarjeta ni siquiera pregunta al servidor.
-    expect(leer('camiones', 'FletesVivos.tsx')).toMatch(
-      /useSondeo\(leer, 60_000, activo && Boolean\(usuario\)\)/,
-    );
+    // Sin sesión no pregunta; con Camiones apagado, solo si el teléfono recuerda un flete en curso.
+    const vivos = leer('camiones', 'FletesVivos.tsx');
+    expect(vivos).toContain('const preguntar = Boolean(usuario) && (activo || recordado);');
+    expect(vivos).toContain('useSondeo(leer, 60_000, preguntar);');
   });
 });

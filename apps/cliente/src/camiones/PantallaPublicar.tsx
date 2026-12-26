@@ -20,6 +20,7 @@ import { hoyDelTelefono, textosCamiones } from './textos';
 type Punto = { lat: number; lng: number } | null;
 type Borrador = {
   queLleva: string;
+  peso: string;
   recoger: string;
   entregar: string;
   dia: string;
@@ -28,23 +29,29 @@ type Borrador = {
 };
 const VACIO: Borrador = {
   queLleva: '',
+  peso: '',
   recoger: '',
   entregar: '',
   dia: '',
   puntoRecoger: null,
   puntoEntregar: null,
 };
+/** Lo que puede cargar el camión más grande que se registra (el mismo tope del servidor). */
+const PESO_MAXIMO_KG = 60_000;
 
 /**
  * C-CAMIONES-CLASIFICADOS (26 dic 2026, dictado por Richard): el cliente publica su carga UNA vez (qué
  * lleva, de dónde a dónde y qué día) y el aviso les llega a todos los camiones de esa ciudad; o a uno
  * solo, si entró desde su ficha. Cuatro datos y un botón: sin casillas de aceptar ni pasos de más. Lo
  * escrito se guarda solo en el teléfono y vuelve si la persona sale y regresa.
+ *
+ * C-CAMIONES-DISENO-APROBADO: pantalla `publicar` de la demostración. «Cuánto pesa» es lo único añadido,
+ * por orden de Richard del 26 dic 2026 (el aviso va solo a camiones que pueden con la carga): opcional.
  */
 export function PantallaPublicar() {
   const { api, idioma, usuario } = useSesion();
   const t = textosCamiones(idioma);
-  const params = useLocalSearchParams<{ zona?: string; camion?: string; conductor?: string }>();
+  const params = useLocalSearchParams<{ zona?: string; camion?: string }>();
   const [ciudad, setCiudad] = useState<{ nombre: string; pais: string } | null>(null);
   const borrador = useBorrador<Borrador>({
     formulario: 'camiones-publicar-carga',
@@ -58,6 +65,8 @@ export function PantallaPublicar() {
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
   const zona = params.zona ?? '';
+  // Cuántos camiones hay en la ciudad («Les llega a los 3 camiones de El Vigía»).
+  const [cuantos, setCuantos] = useState(0);
 
   useEffect(() => {
     let vivo = true;
@@ -67,11 +76,18 @@ export function PantallaPublicar() {
       }>('GET', '/datos/camiones/ciudades')
       .then((r) => vivo && setCiudad(r.ciudades.find((c) => c.id === zona) ?? null))
       .catch(() => undefined);
+    if (zona)
+      void api
+        .pedir<{ camiones: unknown[] }>('GET', `/datos/camiones?zona=${zona}`)
+        .then((r) => vivo && setCuantos(r.camiones.length))
+        .catch(() => undefined);
     return () => {
       vivo = false;
     };
   }, [api, zona]);
 
+  // Un borrador guardado antes de que existiera esta casilla no la trae.
+  const peso = b.peso ?? '';
   const cambiar = (parte: Partial<Borrador>) => {
     borrador.setValores({ ...b, ...parte });
     setErrores({});
@@ -81,6 +97,8 @@ export function PantallaPublicar() {
   async function enviar() {
     if (enviando) return;
     const faltan: typeof errores = {};
+    const kilos = Number(peso || '0');
+    if (peso && !(kilos >= 1 && kilos <= PESO_MAXIMO_KG)) faltan.peso = t.pesoMalo;
     if (b.queLleva.trim().length < 3) faltan.queLleva = t.faltaQue;
     if (b.recoger.trim().length < 3) faltan.recoger = t.faltaRecoger;
     if (b.entregar.trim().length < 3) faltan.entregar = t.faltaEntregar;
@@ -93,6 +111,7 @@ export function PantallaPublicar() {
       const r = await api.pedir<{ id: string }>('POST', '/datos/camiones/cargas', {
         zonaId: zona,
         queLleva: b.queLleva.trim(),
+        ...(peso ? { pesoKg: kilos } : {}),
         recoger: b.recoger.trim(),
         entregar: b.entregar.trim(),
         dia: b.dia,
@@ -112,7 +131,6 @@ export function PantallaPublicar() {
     }
   }
 
-  const aUno = params.camion && params.conductor ? params.conductor : '';
   return (
     <PantallaDeCamiones
       titulo={t.publicarTitulo}
@@ -126,7 +144,7 @@ export function PantallaPublicar() {
             </Text>
           ) : null}
           <Boton
-            texto={aUno ? t.enviarAUno(aUno) : t.enviarATodos}
+            texto={params.camion ? t.avisarle : t.publicarBoton}
             cargando={enviando}
             alTocar={() => void enviar()}
             testID="camiones-enviar-carga"
@@ -134,8 +152,8 @@ export function PantallaPublicar() {
         </>
       }
     >
-      <Text style={LETRA.secundario} testID="camiones-a-quien">
-        {aUno ? t.paraCamion(aUno) : ciudad ? t.paraTodos(ciudad.nombre) : ''}
+      <Text style={LETRA.titulo} accessibilityRole="header">
+        {t.queNecesitas}
       </Text>
       <Campo
         etiqueta={t.queLlevas}
@@ -146,6 +164,15 @@ export function PantallaPublicar() {
         multiline
         error={errores.queLleva}
         testID="camiones-que-llevas"
+      />
+      <Campo
+        etiqueta={t.peso}
+        value={peso}
+        onChangeText={(x) => cambiar({ peso: x.replace(/\D/g, '').slice(0, 6) })}
+        keyboardType="number-pad"
+        inputMode="numeric"
+        error={errores.peso}
+        testID="camiones-peso"
       />
       <CampoDireccion
         etiqueta={t.recoger}
@@ -207,7 +234,15 @@ export function PantallaPublicar() {
           </Pressable>
         ))}
       </View>
-      <Text style={LETRA.secundario}>{t.precioEntreUstedes}</Text>
+      <Text style={LETRA.secundario} testID="camiones-a-quien">
+        {params.camion
+          ? t.siDesconectado
+          : !ciudad
+            ? ''
+            : peso
+              ? t.aQuienConPeso(ciudad.nombre)
+              : t.aQuien(cuantos, ciudad.nombre)}
+      </Text>
     </PantallaDeCamiones>
   );
 }

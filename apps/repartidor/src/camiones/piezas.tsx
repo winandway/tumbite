@@ -8,6 +8,7 @@ import {
   formatearMonto,
 } from '@tumbite/compartido';
 import {
+  BarraQueLate,
   BotonDriver,
   COLOR,
   CifraDriver,
@@ -18,7 +19,7 @@ import {
   RADIO,
   Text,
 } from '@tumbite/movil';
-import { type Reparto, faltaSaldo, franja } from './logica';
+import { type Reparto, faltaSaldo, franja, porcentajeDe } from './logica';
 import { TEXTOS_CAMIONES } from './textos';
 
 export const useTextos = (idioma: Idioma) => enIdioma(TEXTOS_CAMIONES, idioma);
@@ -65,8 +66,8 @@ export function LineaFallo({
 }
 
 /**
- * Lo que gana el conductor, en verde sobre su tarjeta verde suave; el precio y la comisión de Divoox,
- * aparte, como descuento en tinta neutra (el rojo es solo de las deudas).
+ * Lo que gana el conductor, en verde sobre su tarjeta verde suave, con el precio y la comisión de
+ * Divoox debajo, dentro de la misma tarjeta; la comisión, que es lo que se le descuenta, en rojo.
  */
 export function TarjetaGanancia({
   reparto,
@@ -77,10 +78,11 @@ export function TarjetaGanancia({
   reparto: Reparto;
   moneda: string;
   idioma: Idioma;
+  /** Mientras escribe su precio: todavía no está acordado. */
   conNota?: boolean;
 }) {
   const t = useTextos(idioma);
-  const letra = [LETRA.secundario, { color: COLOR.texto }];
+  const letra = { fontSize: 13.5, lineHeight: 19, color: COLOR.texto };
   return (
     <View style={{ gap: 8 }}>
       <View
@@ -91,37 +93,84 @@ export function TarjetaGanancia({
           borderColor: COLOR.exitoBorde,
           borderWidth: 1,
           borderRadius: RADIO.l,
-          paddingHorizontal: 14,
-          paddingVertical: 12,
+          padding: 14,
+          gap: 4,
         }}
       >
-        <Text style={[LETRA.secundario, { color: COLOR.exito }]}>{t.tuGanancia}</Text>
+        <Text style={[LETRA.pequeno, { fontWeight: '700', color: COLOR.exito }]}>
+          {t.tuGanancia}
+        </Text>
         <CifraDriver
           verde
-          tamano={32}
+          tamano={34}
           texto={formatearMonto(reparto.ganancia, moneda, idioma)}
           testID="camiones-ganancia-monto"
         />
+        <FilaMonto
+          etiqueta={conNota ? t.tuPrecioFila : t.precioAcordado}
+          monto={formatearMonto(reparto.precio, moneda, idioma)}
+          estiloEtiqueta={letra}
+          estiloMonto={letra}
+        />
+        <FilaMonto
+          etiqueta={t.comision(porcentajeDe(reparto))}
+          monto={`−${formatearMonto(reparto.comision, moneda, idioma)}`}
+          estiloEtiqueta={letra}
+          estiloMonto={[letra, { color: COLOR.error }]}
+          testIDMonto="camiones-comision"
+        />
       </View>
-      <FilaMonto
-        etiqueta={t.precioAcordado}
-        monto={formatearMonto(reparto.precio, moneda, idioma)}
-        estiloEtiqueta={letra}
-        estiloMonto={letra}
-      />
-      <FilaMonto
-        etiqueta={t.comision}
-        monto={`−${formatearMonto(reparto.comision, moneda, idioma)}`}
-        estiloEtiqueta={letra}
-        estiloMonto={letra}
-        testIDMonto="camiones-comision"
-      />
       {conNota ? <Text style={LETRA.pequeno}>{t.comisionNota}</Text> : null}
     </View>
   );
 }
 
-/** La franja verde de cinco pasos, con su nombre debajo y el actual marcado. */
+/** Los datos de la carga, un renglón por dato, en la tarjeta de borde negro. */
+export function DatosDeCarga({
+  filas,
+}: {
+  filas: readonly (readonly [nombre: string, dato: string])[];
+}) {
+  return (
+    <View
+      testID="camiones-datos-carga"
+      style={{ borderWidth: 1, borderColor: COLOR.texto, borderRadius: RADIO.l }}
+    >
+      {filas.map(([nombre, dato], i) => (
+        <View
+          key={nombre}
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            gap: 12,
+            paddingVertical: 11,
+            paddingHorizontal: 14,
+            borderTopWidth: i ? 1 : 0,
+            borderTopColor: COLOR.borde,
+          }}
+        >
+          <Text style={LETRA.secundario}>{nombre}</Text>
+          <Text
+            style={{
+              flex: 1,
+              fontSize: 14,
+              lineHeight: 20,
+              fontWeight: '700',
+              textAlign: 'right',
+              color: COLOR.texto,
+            }}
+          >
+            {dato}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const BARRA = { height: 8, borderRadius: 4 } as const;
+
+/** La franja verde de cinco pasos, con su nombre debajo; el de ahora late, como en la demostración. */
 export function FranjaPasos({ paso, idioma }: { paso: PasoCamion | null; idioma: Idioma }) {
   const pasos = franja(paso, idioma);
   const van = pasos.filter((p) => p.hecho).length;
@@ -136,25 +185,24 @@ export function FranjaPasos({ paso, idioma }: { paso: PasoCamion | null; idioma:
         <View
           key={p.paso}
           testID={`camiones-paso-${p.paso}`}
-          style={{ flex: 1, minWidth: 0, gap: 6 }}
+          style={{ flex: 1, minWidth: 0, gap: 5 }}
         >
-          <View
-            style={{
-              height: 8,
-              borderRadius: 4,
-              backgroundColor: p.hecho ? COLOR.exito : COLOR.exitoSuave,
-              borderWidth: p.hecho ? 0 : 1,
-              borderColor: COLOR.exitoBorde,
-            }}
-          />
+          {p.actual && p.paso !== 'pagado' ? (
+            <BarraQueLate estilo={[BARRA, { backgroundColor: COLOR.exito }]} />
+          ) : (
+            <View
+              style={[BARRA, { backgroundColor: p.hecho ? COLOR.exito : COLOR.superficieFuerte }]}
+            />
+          )}
           <Text
             maxFontSizeMultiplier={1.1}
-            style={[
-              LETRA.pequeno,
-              { fontSize: 11, lineHeight: 14, textAlign: 'center' },
-              p.hecho ? { color: COLOR.exito } : null,
-              p.actual ? { fontWeight: '800' } : null,
-            ]}
+            style={{
+              fontSize: 9.5,
+              lineHeight: 12,
+              fontWeight: '600',
+              textAlign: 'center',
+              color: p.hecho ? COLOR.exito : COLOR.textoSuave,
+            }}
           >
             {p.nombre}
           </Text>
@@ -163,6 +211,8 @@ export function FranjaPasos({ paso, idioma }: { paso: PasoCamion | null; idioma:
     </View>
   );
 }
+
+const AMARILLO = { fontSize: 13, lineHeight: 18, color: COLOR.aviso };
 
 /** Un aviso suave (amarillo), sin botón ni casilla: informa y no frena. */
 export function AvisoSuave({
@@ -182,17 +232,10 @@ export function AvisoSuave({
         borderRadius: 12,
         paddingHorizontal: 12,
         paddingVertical: 10,
-        gap: 4,
       }}
     >
-      {titulo ? (
-        <Text style={[LETRA.secundario, { color: COLOR.texto, fontWeight: '700' }]}>{titulo}</Text>
-      ) : null}
-      {typeof children === 'string' ? (
-        <Text style={[LETRA.secundario, { color: COLOR.texto }]}>{children}</Text>
-      ) : (
-        children
-      )}
+      {titulo ? <Text style={[AMARILLO, { fontWeight: '700' }]}>{titulo}</Text> : null}
+      {typeof children === 'string' ? <Text style={AMARILLO}>{children}</Text> : children}
     </View>
   );
 }

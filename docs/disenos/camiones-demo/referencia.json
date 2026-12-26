@@ -1,0 +1,1358 @@
+{
+  "candado": "C-CAMIONES-DISENO-APROBADO",
+  "fuente": {
+    "archivo": "demo-camiones.html, aprobado por Richard el 26 dic 2026",
+    "sha256": "751807c2e34f3f2864e9dceb36cf7149491771e9af952cab96a87379edfa5c62"
+  },
+  "anadidos": [
+    {
+      "pantalla": "publicar",
+      "texto": "Cuánto pesa, más o menos (kg)",
+      "despuesDe": "Una sala, una nevera y diez cajas",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: el aviso va solo a camiones que pueden con la carga. Opcional."
+    }
+  ],
+  "pantallas": {
+    "inicio": {
+      "app": "cliente",
+      "textos": [
+        "ES ▾",
+        "Tu carrera, te llevamos a donde quieras",
+        "Entregar en",
+        "Av. Don Pepe Rojas ⌄",
+        "Buscar comida, tiendas, productos…",
+        "Contrataste un camión",
+        "Luis lleva una sala, una nevera y diez cajas",
+        "De El Vigía a Valencia",
+        "Contratado",
+        "Carga recogida",
+        "En viaje",
+        "Entregado",
+        "Pagado",
+        "Faltan 2 días para el viaje · lunes 28 de diciembre",
+        "Comida",
+        "Mercado",
+        "Farmacia",
+        "Camiones",
+        "Viajes",
+        "(Carro)",
+        "Moto",
+        "Envíos",
+        "(Express)",
+        "Más servicios",
+        "Fletes y mudanzas en tu ciudad",
+        "Contrata camiones",
+        "Restaurantes cerca de ti",
+        "Ver todos ›",
+        "Pizzería de ejemplo",
+        "Disponible · Gratis"
+      ],
+      "piezas": ["viva", "franja", "franja-n", "dias", "iconos", "banner"],
+      "fuera": [
+        {
+          "texto": "ES ▾",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Tu carrera, te llevamos a donde quieras",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Entregar en",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Av. Don Pepe Rojas ⌄",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Buscar comida, tiendas, productos…",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Comida",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Mercado",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Farmacia",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Camiones",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Viajes",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "(Carro)",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Moto",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Envíos",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "(Express)",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Más servicios",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Restaurantes cerca de ti",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Ver todos ›",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Pizzería de ejemplo",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Disponible · Gratis",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        }
+      ]
+    },
+    "inicio_mas": {
+      "app": "cliente",
+      "textos": [
+        "ES ▾",
+        "Tu carrera, te llevamos a donde quieras",
+        "Entregar en",
+        "Av. Don Pepe Rojas ⌄",
+        "Buscar comida, tiendas, productos…",
+        "Comida",
+        "Mercado",
+        "Farmacia",
+        "Camiones",
+        "Viajes",
+        "(Carro)",
+        "Moto",
+        "Envíos",
+        "(Express)",
+        "Más servicios",
+        "Licores",
+        "Regalos de Divoox",
+        "Viajes fijos",
+        "Conductores de confianza",
+        "Paquetes para mí",
+        "Divoox Flex",
+        "(Empresas)",
+        "Fletes y mudanzas en tu ciudad",
+        "Contrata camiones",
+        "Restaurantes cerca de ti",
+        "Ver todos ›",
+        "Pizzería de ejemplo",
+        "Disponible · Gratis"
+      ],
+      "piezas": ["iconos", "banner"],
+      "fuera": [
+        {
+          "texto": "ES ▾",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Tu carrera, te llevamos a donde quieras",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Entregar en",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Av. Don Pepe Rojas ⌄",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Buscar comida, tiendas, productos…",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Comida",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Mercado",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Farmacia",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Camiones",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Viajes",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "(Carro)",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Moto",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Envíos",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "(Express)",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Más servicios",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Licores",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Regalos de Divoox",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Viajes fijos",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Conductores de confianza",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Paquetes para mí",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Divoox Flex",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "(Empresas)",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Restaurantes cerca de ti",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Ver todos ›",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Pizzería de ejemplo",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Disponible · Gratis",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        }
+      ]
+    },
+    "inicio_banner_us": {
+      "app": "cliente",
+      "textos": [
+        "ES ▾",
+        "Tu carrera, te llevamos a donde quieras",
+        "Entregar en",
+        "Grand River Ave, Novi ⌄",
+        "Buscar comida, tiendas, productos…",
+        "Comida",
+        "Mercado",
+        "Farmacia",
+        "Camiones",
+        "Viajes",
+        "(Carro)",
+        "Moto",
+        "Envíos",
+        "(Express)",
+        "Más servicios",
+        "Fletes y mudanzas, también en otro país",
+        "Contrata camiones",
+        "Restaurantes cerca de ti",
+        "Ver todos ›",
+        "Pizzería de ejemplo",
+        "Disponible · Gratis"
+      ],
+      "piezas": ["iconos", "banner"],
+      "fuera": [
+        {
+          "texto": "ES ▾",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Tu carrera, te llevamos a donde quieras",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Entregar en",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Grand River Ave, Novi ⌄",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Buscar comida, tiendas, productos…",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Comida",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Mercado",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Farmacia",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Camiones",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Viajes",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "(Carro)",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Moto",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Envíos",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "(Express)",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Más servicios",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Restaurantes cerca de ti",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Ver todos ›",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Pizzería de ejemplo",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Disponible · Gratis",
+          "motivo": "Es del inicio de siempre; lo cuidan sus propios candados (C-OCHO-ICONOS-SIEMPRE)."
+        },
+        {
+          "texto": "Fletes y mudanzas, también en otro país",
+          "motivo": "Falta saber en qué país está la persona: `zona.pais` en /datos/servicios."
+        }
+      ]
+    },
+    "ciudades": {
+      "app": "cliente",
+      "textos": [
+        "Camiones",
+        "¿En qué ciudad necesitas el camión?",
+        "Estás en Novi, Michigan. Puedes contratar un camión en cualquier ciudad donde Divoox tenga camiones.",
+        "VENEZUELA",
+        "El Vigía",
+        "Mérida · 3 camiones",
+        "Valencia",
+        "Carabobo · 2 camiones",
+        "Ciudad Guayana",
+        "Bolívar · 4 camiones"
+      ],
+      "piezas": ["titular", "texto gris", "fila-lugar"],
+      "enSuLugar": ["Puedes contratar un camión en cualquier ciudad donde Divoox tenga camiones."],
+      "fuera": [
+        {
+          "texto": "Estás en Novi, Michigan. Puedes contratar un camión en cualquier ciudad donde Divoox tenga camiones.",
+          "motivo": "Sale solo la segunda frase: falta la ciudad donde está la persona."
+        },
+        {
+          "texto": "Mérida · 3 camiones",
+          "motivo": "Faltan `estado` y `camiones` por ciudad en /datos/camiones/ciudades."
+        },
+        {
+          "texto": "Carabobo · 2 camiones",
+          "motivo": "Faltan `estado` y `camiones` por ciudad en /datos/camiones/ciudades."
+        },
+        {
+          "texto": "Bolívar · 4 camiones",
+          "motivo": "Faltan `estado` y `camiones` por ciudad en /datos/camiones/ciudades."
+        }
+      ]
+    },
+    "lista": {
+      "app": "cliente",
+      "textos": [
+        "Camiones",
+        "Publica tu carga una sola vez",
+        "Les avisamos a todos los camiones de El Vigía y te contestan con su precio.",
+        "Publicar mi carga",
+        "O elige tú un camión. ¿En qué ciudad?",
+        "El Vigía",
+        "Valencia",
+        "Ciudad Guayana",
+        "Camión 350 con baranda",
+        "Carga hasta 3.500 kg · El Vigía",
+        "Conectado",
+        "Camión cava",
+        "Carga hasta 5.000 kg · El Vigía",
+        "Desconectado",
+        "Camioneta de estacas",
+        "Carga hasta 1.200 kg · El Vigía",
+        "Desconectado",
+        "3 camiones en El Vigía, 1 conectado ahora"
+      ],
+      "piezas": [
+        "publica",
+        "boton rojo",
+        "texto gris",
+        "chip",
+        "camion",
+        "fotocam",
+        "pildora conectado",
+        "camion",
+        "fotocam",
+        "pildora desconectado",
+        "camion",
+        "fotocam",
+        "pildora desconectado",
+        "texto gris"
+      ],
+      "fuera": []
+    },
+    "publicar": {
+      "app": "cliente",
+      "textos": [
+        "Publicar mi carga",
+        "¿Qué necesitas llevar?",
+        "Qué llevas",
+        "Una sala, una nevera y diez cajas",
+        "Recoger en",
+        "El Vigía, Mérida",
+        "Entregar en",
+        "Valencia, Carabobo",
+        "Qué día",
+        "Lunes 28 de diciembre",
+        "Les llega a los 3 camiones de El Vigía. Contestan los que quieran, cada uno con su precio, y tú escoges.",
+        "Publicar"
+      ],
+      "piezas": ["titular", "campo", "tarjeta", "dato", "campo", "texto gris", "boton rojo"],
+      "fuera": []
+    },
+    "publicada": {
+      "app": "cliente",
+      "textos": [
+        "Tu carga",
+        "Listo, les avisamos a 3 camiones de El Vigía",
+        "Te avisamos cuando contesten",
+        "No tienes que quedarte en esta pantalla. Cada respuesta te llega como un aviso al celular.",
+        "Qué llevas",
+        "Una sala, una nevera y diez cajas",
+        "Ruta",
+        "El Vigía a Valencia",
+        "Día",
+        "Lunes 28 de diciembre",
+        "Cambiar mi carga"
+      ],
+      "piezas": ["aviso-verde", "titular", "texto gris", "tarjeta", "linea", "boton borde"],
+      "fuera": [
+        {
+          "texto": "Cambiar mi carga",
+          "motivo": "Falta la ruta del servidor PUT /datos/camiones/cargas/:id. Queda «Cerrar esta carga»."
+        }
+      ]
+    },
+    "conductorOferta": {
+      "app": "driver",
+      "textos": [
+        "Driver",
+        "Carga nueva en El Vigía",
+        "Qué lleva",
+        "Una sala, una nevera y diez cajas",
+        "Ruta",
+        "El Vigía a Valencia",
+        "Día",
+        "Lunes 28 de diciembre",
+        "Tu precio por este viaje",
+        "$180.00",
+        "El cliente ve tu precio y tu perfil verificado. Tus datos de contacto no se ven antes de acordar el precio.",
+        "Enviar mi precio",
+        "No me interesa"
+      ],
+      "piezas": ["tarjeta", "linea", "campo", "texto gris", "boton verde"],
+      "fuera": [
+        {
+          "texto": "Driver",
+          "motivo": "Cabecera general de Driver."
+        }
+      ]
+    },
+    "respuestas": {
+      "app": "cliente",
+      "textos": [
+        "Tu carga",
+        "2 camiones te contestaron",
+        "El Vigía a Valencia · lunes 28 de diciembre",
+        "Camioneta de estacas",
+        "Luis · hasta 1.200 kg",
+        "Verificado por Divoox",
+        "$180.00",
+        "Camión cava",
+        "Pedro · hasta 5.000 kg",
+        "Verificado por Divoox",
+        "$210.00",
+        "El Camión 350 con baranda todavía no contesta.",
+        "Ejemplo",
+        "Viajes parecidos se han acordado entre $160 y $200."
+      ],
+      "piezas": [
+        "titular",
+        "texto gris",
+        "oferta",
+        "fotocam",
+        "oferta",
+        "fotocam",
+        "texto gris",
+        "referencia"
+      ],
+      "fuera": [
+        {
+          "texto": "Ejemplo",
+          "motivo": "Estado futuro: todavía no hay acuerdos guardados de donde sacar el rango."
+        },
+        {
+          "texto": "Viajes parecidos se han acordado entre $160 y $200.",
+          "motivo": "Estado futuro: todavía no hay acuerdos guardados de donde sacar el rango."
+        }
+      ]
+    },
+    "fichaOn": {
+      "app": "cliente",
+      "textos": [
+        "Camiones",
+        "Aquí va la foto real del camión",
+        "Camión cava",
+        "Carga hasta 5.000 kg · Valencia",
+        "Conectado",
+        "Perfil verificado por Divoox",
+        "Conductor, documentos y vehículo verificados.",
+        "L",
+        "Luis",
+        "Conductor de este camión",
+        "Está conectado ahora. Lo pides y ves el precio antes de confirmar.",
+        "Pedir este camión"
+      ],
+      "piezas": [
+        "fotogrande",
+        "titular",
+        "texto gris",
+        "pildora conectado",
+        "verificado",
+        "tarjeta",
+        "avatar",
+        "texto gris",
+        "boton rojo"
+      ],
+      "fuera": [
+        {
+          "texto": "Aquí va la foto real del camión",
+          "motivo": "Rótulo de la demostración: en la app va la foto real."
+        },
+        {
+          "texto": "Está conectado ahora. Lo pides y ves el precio antes de confirmar.",
+          "motivo": "Pide por el flujo de Carga, que no está conectado con el camión elegido. Va «Avisarle que lo necesito»."
+        },
+        {
+          "texto": "Pedir este camión",
+          "motivo": "Pide por el flujo de Carga, que no está conectado con el camión elegido. Va «Avisarle que lo necesito»."
+        }
+      ]
+    },
+    "pedido": {
+      "app": "cliente",
+      "textos": [
+        "Carga y mudanzas",
+        "Paso 1 de 4",
+        "¿De dónde a dónde?",
+        "Camión cava",
+        "El camión de Luis, en Valencia",
+        "Ahora",
+        "Programar",
+        "Recoger en",
+        "Zona Industrial Norte",
+        "Entregar en",
+        "Avenida Bolívar 25",
+        "Siguiente"
+      ],
+      "piezas": ["progreso", "titular", "texto gris", "tarjeta", "dato", "boton rojo"],
+      "fuera": [
+        {
+          "texto": "Carga y mudanzas",
+          "motivo": "Es el flujo de Carga y mudanzas, que ya existe aparte."
+        },
+        {
+          "texto": "Paso 1 de 4",
+          "motivo": "Es el flujo de Carga y mudanzas, que ya existe aparte."
+        },
+        {
+          "texto": "¿De dónde a dónde?",
+          "motivo": "Es el flujo de Carga y mudanzas, que ya existe aparte."
+        },
+        {
+          "texto": "Camión cava",
+          "motivo": "Es el flujo de Carga y mudanzas, que ya existe aparte."
+        },
+        {
+          "texto": "El camión de Luis, en Valencia",
+          "motivo": "Es el flujo de Carga y mudanzas, que ya existe aparte."
+        },
+        {
+          "texto": "Ahora",
+          "motivo": "Es el flujo de Carga y mudanzas, que ya existe aparte."
+        },
+        {
+          "texto": "Programar",
+          "motivo": "Es el flujo de Carga y mudanzas, que ya existe aparte."
+        },
+        {
+          "texto": "Recoger en",
+          "motivo": "Es el flujo de Carga y mudanzas, que ya existe aparte."
+        },
+        {
+          "texto": "Zona Industrial Norte",
+          "motivo": "Es el flujo de Carga y mudanzas, que ya existe aparte."
+        },
+        {
+          "texto": "Entregar en",
+          "motivo": "Es el flujo de Carga y mudanzas, que ya existe aparte."
+        },
+        {
+          "texto": "Avenida Bolívar 25",
+          "motivo": "Es el flujo de Carga y mudanzas, que ya existe aparte."
+        },
+        {
+          "texto": "Siguiente",
+          "motivo": "Es el flujo de Carga y mudanzas, que ya existe aparte."
+        }
+      ]
+    },
+    "fichaOff": {
+      "app": "cliente",
+      "textos": [
+        "Camiones",
+        "Aquí va la foto real del camión",
+        "Camioneta de estacas",
+        "Carga hasta 1.200 kg · El Vigía",
+        "Desconectado. Está disponible para que lo contactes.",
+        "Perfil verificado por Divoox",
+        "Conductor, documentos y vehículo verificados.",
+        "¿De dónde a dónde?",
+        "Recoger en",
+        "El Vigía, Mérida",
+        "Entregar en",
+        "Valencia, Carabobo",
+        "Le llega un aviso al conductor. Cuando se conecte, acuerdan el precio por el chat.",
+        "Avisarle que lo necesito"
+      ],
+      "piezas": [
+        "fotogrande",
+        "titular",
+        "texto gris",
+        "aviso-gris",
+        "verificado",
+        "tarjeta",
+        "dato",
+        "texto gris",
+        "boton rojo"
+      ],
+      "fuera": [
+        {
+          "texto": "Aquí va la foto real del camión",
+          "motivo": "Rótulo de la demostración: en la app va la foto real."
+        },
+        {
+          "texto": "¿De dónde a dónde?",
+          "motivo": "El servidor exige también `queLleva` y `dia`: la ruta se escribe en la pantalla siguiente."
+        },
+        {
+          "texto": "Recoger en",
+          "motivo": "El servidor exige también `queLleva` y `dia`: la ruta se escribe en la pantalla siguiente."
+        },
+        {
+          "texto": "El Vigía, Mérida",
+          "motivo": "El servidor exige también `queLleva` y `dia`: la ruta se escribe en la pantalla siguiente."
+        },
+        {
+          "texto": "Entregar en",
+          "motivo": "El servidor exige también `queLleva` y `dia`: la ruta se escribe en la pantalla siguiente."
+        },
+        {
+          "texto": "Valencia, Carabobo",
+          "motivo": "El servidor exige también `queLleva` y `dia`: la ruta se escribe en la pantalla siguiente."
+        }
+      ]
+    },
+    "espera": {
+      "app": "cliente",
+      "textos": [
+        "Camiones",
+        "Listo, le avisamos a Luis",
+        "Te avisamos apenas se conecte",
+        "No tienes que quedarte en esta pantalla. Te llega un aviso al celular.",
+        "Camioneta de estacas",
+        "Luis · El Vigía",
+        "Desconectado",
+        "Recoger en",
+        "El Vigía, Mérida",
+        "Entregar en",
+        "Valencia, Carabobo",
+        "Ver otros camiones"
+      ],
+      "piezas": [
+        "aviso-verde",
+        "titular",
+        "texto gris",
+        "tarjeta",
+        "fotocam",
+        "texto gris",
+        "pildora desconectado",
+        "tarjeta",
+        "dato",
+        "boton borde"
+      ],
+      "fuera": []
+    },
+    "espera_conectado": {
+      "app": "cliente",
+      "textos": [
+        "Camiones",
+        "Luis se conectó. Ya puedes hablar con él.",
+        "Tu conductor está en línea",
+        "Cuéntale qué vas a llevar y acuerden el precio.",
+        "Camioneta de estacas",
+        "Luis · El Vigía",
+        "Conectado",
+        "Recoger en",
+        "El Vigía, Mérida",
+        "Entregar en",
+        "Valencia, Carabobo",
+        "Abrir el chat"
+      ],
+      "piezas": [
+        "aviso-verde",
+        "titular",
+        "texto gris",
+        "tarjeta",
+        "fotocam",
+        "texto gris",
+        "pildora conectado",
+        "tarjeta",
+        "dato",
+        "boton rojo"
+      ],
+      "fuera": []
+    },
+    "conductorAvisos": {
+      "app": "driver",
+      "textos": [
+        "9:43",
+        "sábado 26 de diciembre",
+        "D",
+        "DIVOOX DRIVER",
+        "ahora",
+        "Carga nueva en El Vigía",
+        "De El Vigía a Valencia, el lunes 28. Entra y responde con tu precio.",
+        "✉",
+        "MENSAJES",
+        "ahora",
+        "Divoox",
+        "Un cliente de Divoox busca camión de El Vigía a Valencia. Entra a Divoox Driver y responde con tu precio."
+      ],
+      "piezas": ["notif"],
+      "fuera": [
+        {
+          "texto": "9:43",
+          "motivo": "El texto lo escribe el servidor (avisos.ts). El mensaje de texto al publicar se quitó por orden de Richard del 26 de diciembre."
+        },
+        {
+          "texto": "sábado 26 de diciembre",
+          "motivo": "El texto lo escribe el servidor (avisos.ts). El mensaje de texto al publicar se quitó por orden de Richard del 26 de diciembre."
+        },
+        {
+          "texto": "D",
+          "motivo": "El texto lo escribe el servidor (avisos.ts). El mensaje de texto al publicar se quitó por orden de Richard del 26 de diciembre."
+        },
+        {
+          "texto": "DIVOOX DRIVER",
+          "motivo": "El texto lo escribe el servidor (avisos.ts). El mensaje de texto al publicar se quitó por orden de Richard del 26 de diciembre."
+        },
+        {
+          "texto": "ahora",
+          "motivo": "El texto lo escribe el servidor (avisos.ts). El mensaje de texto al publicar se quitó por orden de Richard del 26 de diciembre."
+        },
+        {
+          "texto": "Carga nueva en El Vigía",
+          "motivo": "El texto lo escribe el servidor (avisos.ts). El mensaje de texto al publicar se quitó por orden de Richard del 26 de diciembre."
+        },
+        {
+          "texto": "De El Vigía a Valencia, el lunes 28. Entra y responde con tu precio.",
+          "motivo": "El texto lo escribe el servidor (avisos.ts). El mensaje de texto al publicar se quitó por orden de Richard del 26 de diciembre."
+        },
+        {
+          "texto": "✉",
+          "motivo": "El texto lo escribe el servidor (avisos.ts). El mensaje de texto al publicar se quitó por orden de Richard del 26 de diciembre."
+        },
+        {
+          "texto": "MENSAJES",
+          "motivo": "El texto lo escribe el servidor (avisos.ts). El mensaje de texto al publicar se quitó por orden de Richard del 26 de diciembre."
+        },
+        {
+          "texto": "ahora",
+          "motivo": "El texto lo escribe el servidor (avisos.ts). El mensaje de texto al publicar se quitó por orden de Richard del 26 de diciembre."
+        },
+        {
+          "texto": "Divoox",
+          "motivo": "El texto lo escribe el servidor (avisos.ts). El mensaje de texto al publicar se quitó por orden de Richard del 26 de diciembre."
+        },
+        {
+          "texto": "Un cliente de Divoox busca camión de El Vigía a Valencia. Entra a Divoox Driver y responde con tu precio.",
+          "motivo": "El texto lo escribe el servidor (avisos.ts). El mensaje de texto al publicar se quitó por orden de Richard del 26 de diciembre."
+        }
+      ]
+    },
+    "conductorDriver": {
+      "app": "driver",
+      "textos": [
+        "Driver",
+        "Un cliente quiere tu camión",
+        "Ana te buscó en Divoox y pidió que te avisáramos.",
+        "Recoger en",
+        "El Vigía, Mérida",
+        "Llevar a",
+        "Valencia, Carabobo",
+        "560 km",
+        "de viaje",
+        "9 h 30",
+        "aprox.",
+        "1.200 kg",
+        "tu camión",
+        "El precio lo acuerdas con el cliente por el chat. Tus datos de contacto no se ven antes de acordar el precio.",
+        "Conectarme y hablar con el cliente",
+        "Ahora no"
+      ],
+      "piezas": ["texto gris", "tarjeta", "dato", "tres", "texto gris", "boton verde"],
+      "fuera": [
+        {
+          "texto": "Driver",
+          "motivo": "Cabecera general de Driver."
+        },
+        {
+          "texto": "560 km",
+          "motivo": "Faltan `km` y `minutos` de la ruta en /datos/conductor/camiones/cargas."
+        },
+        {
+          "texto": "de viaje",
+          "motivo": "Faltan `km` y `minutos` de la ruta en /datos/conductor/camiones/cargas."
+        },
+        {
+          "texto": "9 h 30",
+          "motivo": "Faltan `km` y `minutos` de la ruta en /datos/conductor/camiones/cargas."
+        },
+        {
+          "texto": "aprox.",
+          "motivo": "Faltan `km` y `minutos` de la ruta en /datos/conductor/camiones/cargas."
+        },
+        {
+          "texto": "1.200 kg",
+          "motivo": "Faltan `km` y `minutos` de la ruta en /datos/conductor/camiones/cargas."
+        },
+        {
+          "texto": "tu camión",
+          "motivo": "Faltan `km` y `minutos` de la ruta en /datos/conductor/camiones/cargas."
+        },
+        {
+          "texto": "Conectarme y hablar con el cliente",
+          "motivo": "El botón no conecta al conductor desde ahí. Va «Escribirle a Ana»."
+        }
+      ]
+    },
+    "chat": {
+      "app": "cliente",
+      "textos": [
+        "Luis · Camioneta de estacas",
+        "Cierra tu trato aquí, en el chat de Divoox: así cuentas con nuestro respaldo.",
+        "Hola, Luis. Vi tu precio. ¿Te cabe todo en un solo viaje?",
+        "Hola. Sí, cabe bien. Mejor escríbeme al 0414 000 00 00.",
+        "Parece un número de teléfono.",
+        "Aquí esta persona está verificada por Divoox y tu trato tiene nuestro respaldo. Lo que acuerden por fuera queda por cuenta de ustedes.",
+        "Prefiero cerrarlo por aquí.",
+        "Perfecto. Te anoto el acuerdo aquí abajo.",
+        "Acuerdo que propone Luis",
+        "Qué se lleva",
+        "Una sala, una nevera y diez cajas",
+        "Ruta",
+        "El Vigía a Valencia",
+        "Día del viaje",
+        "Lunes 28 de diciembre",
+        "Precio",
+        "$180.00",
+        "Aceptar precio",
+        "Pedir un cambio",
+        "Escribe un mensaje…",
+        "Foto",
+        "Enviar"
+      ],
+      "piezas": [
+        "respaldo",
+        "globo",
+        "amarillo",
+        "globo",
+        "propuesta",
+        "acuerdo",
+        "linea",
+        "boton rojo",
+        "escribir"
+      ],
+      "fuera": [
+        {
+          "texto": "Hola, Luis. Vi tu precio. ¿Te cabe todo en un solo viaje?",
+          "motivo": "Conversación de ejemplo."
+        },
+        {
+          "texto": "Hola. Sí, cabe bien. Mejor escríbeme al 0414 000 00 00.",
+          "motivo": "Conversación de ejemplo."
+        },
+        {
+          "texto": "Prefiero cerrarlo por aquí.",
+          "motivo": "Conversación de ejemplo."
+        },
+        {
+          "texto": "Perfecto. Te anoto el acuerdo aquí abajo.",
+          "motivo": "Conversación de ejemplo."
+        },
+        {
+          "texto": "Foto",
+          "motivo": "El chat de Camiones no recibe fotos: falta `foto` al mandar un mensaje."
+        }
+      ]
+    },
+    "chat_acordado": {
+      "app": "cliente",
+      "textos": [
+        "Luis · Camioneta de estacas",
+        "Cierra tu trato aquí, en el chat de Divoox: así cuentas con nuestro respaldo.",
+        "Hola, Luis. Vi tu precio. ¿Te cabe todo en un solo viaje?",
+        "Hola. Sí, cabe bien. Mejor escríbeme al 0414 000 00 00.",
+        "Parece un número de teléfono.",
+        "Aquí esta persona está verificada por Divoox y tu trato tiene nuestro respaldo. Lo que acuerden por fuera queda por cuenta de ustedes.",
+        "Prefiero cerrarlo por aquí.",
+        "Perfecto. Te anoto el acuerdo aquí abajo.",
+        "Acuerdo aceptado",
+        "Qué se lleva",
+        "Una sala, una nevera y diez cajas",
+        "Ruta",
+        "El Vigía a Valencia",
+        "Día del viaje",
+        "Lunes 28 de diciembre",
+        "Precio",
+        "$180.00",
+        "Desde ahora pueden llamarse por la app. Los datos para pagar aparecen al entregar.",
+        "Ver mi camión contratado",
+        "Escribe un mensaje…",
+        "Foto",
+        "Enviar"
+      ],
+      "piezas": [
+        "respaldo",
+        "globo",
+        "amarillo",
+        "globo",
+        "propuesta",
+        "acuerdo",
+        "linea",
+        "texto gris",
+        "boton rojo",
+        "escribir"
+      ],
+      "enSuLugar": ["Los datos para pagar aparecen al entregar."],
+      "fuera": [
+        {
+          "texto": "Hola, Luis. Vi tu precio. ¿Te cabe todo en un solo viaje?",
+          "motivo": "Conversación de ejemplo."
+        },
+        {
+          "texto": "Hola. Sí, cabe bien. Mejor escríbeme al 0414 000 00 00.",
+          "motivo": "Conversación de ejemplo."
+        },
+        {
+          "texto": "Prefiero cerrarlo por aquí.",
+          "motivo": "Conversación de ejemplo."
+        },
+        {
+          "texto": "Perfecto. Te anoto el acuerdo aquí abajo.",
+          "motivo": "Conversación de ejemplo."
+        },
+        {
+          "texto": "Foto",
+          "motivo": "El chat de Camiones no recibe fotos: falta `foto` al mandar un mensaje."
+        },
+        {
+          "texto": "Desde ahora pueden llamarse por la app. Los datos para pagar aparecen al entregar.",
+          "motivo": "La llamada por la app no está abierta para Camiones. Sale solo la segunda frase."
+        }
+      ]
+    },
+    "conductorViaje": {
+      "app": "driver",
+      "textos": [
+        "Driver",
+        "Camión contratado",
+        "Ana · una sala, una nevera y diez cajas · de El Vigía a Valencia",
+        "Contratado",
+        "Carga recogida",
+        "En viaje",
+        "Entregado",
+        "Pagado",
+        "Faltan 2 días para el viaje · lunes 28 de diciembre",
+        "Ganas",
+        "$153.00",
+        "Precio acordado",
+        "$180.00",
+        "Comisión de Divoox (15 %)",
+        "−$27.00",
+        "Ya recogí la carga",
+        "Escribirle a Ana"
+      ],
+      "piezas": ["texto gris", "franja", "franja-n", "ganancia", "boton verde"],
+      "fuera": [
+        {
+          "texto": "Driver",
+          "motivo": "Cabecera general de Driver."
+        }
+      ]
+    },
+    "recogida": {
+      "app": "cliente",
+      "textos": [
+        "Tu camión",
+        "Ayuda",
+        "Contratado",
+        "Carga recogida",
+        "En viaje",
+        "Entregado",
+        "Pagado",
+        "Luis ya recogió tu carga",
+        "Una sala, una nevera y diez cajas. Sale de El Vigía hacia Valencia.",
+        "Aquí va la foto de la carga al recogerla",
+        "L",
+        "Luis",
+        "Camioneta de estacas"
+      ],
+      "piezas": ["franja", "franja-n", "titular", "texto gris", "tarjeta", "avatar", "texto gris"],
+      "fuera": [
+        {
+          "texto": "Ayuda",
+          "motivo": "Falta decidir a dónde lleva «Ayuda» desde un flete."
+        },
+        {
+          "texto": "Aquí va la foto de la carga al recogerla",
+          "motivo": "Rótulo de la demostración: en la app va la foto real."
+        }
+      ]
+    },
+    "viaje": {
+      "app": "cliente",
+      "textos": [
+        "Tu camión",
+        "Ayuda",
+        "Contratado",
+        "Carga recogida",
+        "En viaje",
+        "Entregado",
+        "Pagado",
+        "Tu carga va en camino",
+        "214 km",
+        "recorridos",
+        "3 h 40",
+        "de viaje",
+        "346 km",
+        "faltan",
+        "L",
+        "Luis",
+        "Camioneta de estacas"
+      ],
+      "piezas": [
+        "mapa",
+        "franja",
+        "franja-n",
+        "titular",
+        "tres",
+        "tarjeta",
+        "avatar",
+        "texto gris"
+      ],
+      "fuera": [
+        {
+          "texto": "Ayuda",
+          "motivo": "Falta decidir a dónde lleva «Ayuda» desde un flete."
+        },
+        {
+          "texto": "214 km",
+          "motivo": "No hay ubicación en vivo del flete: faltan `kmRecorridos`, `minutos` y `kmFaltan`."
+        },
+        {
+          "texto": "recorridos",
+          "motivo": "No hay ubicación en vivo del flete: faltan `kmRecorridos`, `minutos` y `kmFaltan`."
+        },
+        {
+          "texto": "3 h 40",
+          "motivo": "No hay ubicación en vivo del flete: faltan `kmRecorridos`, `minutos` y `kmFaltan`."
+        },
+        {
+          "texto": "de viaje",
+          "motivo": "No hay ubicación en vivo del flete: faltan `kmRecorridos`, `minutos` y `kmFaltan`."
+        },
+        {
+          "texto": "346 km",
+          "motivo": "No hay ubicación en vivo del flete: faltan `kmRecorridos`, `minutos` y `kmFaltan`."
+        },
+        {
+          "texto": "faltan",
+          "motivo": "No hay ubicación en vivo del flete: faltan `kmRecorridos`, `minutos` y `kmFaltan`."
+        }
+      ]
+    },
+    "pago": {
+      "app": "cliente",
+      "textos": [
+        "Tu camión",
+        "Ayuda",
+        "Contratado",
+        "Carga recogida",
+        "En viaje",
+        "Entregado",
+        "Pagado",
+        "Carga entregada en Valencia",
+        "Precio acordado con Luis",
+        "$180.00",
+        "Bs. 43.200,00 · Tasa del día: Bs. 240,00 por dólar",
+        "Paga por pago móvil a",
+        "Banco",
+        "Banco de ejemplo",
+        "Cédula",
+        "V-00.000.000",
+        "Celular del pago móvil",
+        "0412-000-0000",
+        "Paga a estos datos el equivalente en bolívares a la tasa oficial del día. Tu conductor confirma que le llegó.",
+        "Ya pagué"
+      ],
+      "piezas": [
+        "franja",
+        "franja-n",
+        "aviso-verde",
+        "texto gris",
+        "tarjeta",
+        "linea",
+        "texto gris",
+        "boton rojo"
+      ],
+      "fuera": [
+        {
+          "texto": "Ayuda",
+          "motivo": "Falta decidir a dónde lleva «Ayuda» desde un flete."
+        },
+        {
+          "texto": "Bs. 43.200,00 · Tasa del día: Bs. 240,00 por dólar",
+          "motivo": "Faltan `montoBs` y `tasa` en el contrato."
+        },
+        {
+          "texto": "Cédula",
+          "motivo": "El servidor da un solo dato, `identificador`: faltan `cedula` y `celular` por separado. Van «Titular» y «Pago móvil»."
+        },
+        {
+          "texto": "V-00.000.000",
+          "motivo": "El servidor da un solo dato, `identificador`: faltan `cedula` y `celular` por separado. Van «Titular» y «Pago móvil»."
+        },
+        {
+          "texto": "Celular del pago móvil",
+          "motivo": "El servidor da un solo dato, `identificador`: faltan `cedula` y `celular` por separado. Van «Titular» y «Pago móvil»."
+        },
+        {
+          "texto": "0412-000-0000",
+          "motivo": "El servidor da un solo dato, `identificador`: faltan `cedula` y `celular` por separado. Van «Titular» y «Pago móvil»."
+        }
+      ]
+    },
+    "recibo": {
+      "app": "cliente",
+      "textos": [
+        "Tu camión",
+        "Ayuda",
+        "Contratado",
+        "Carga recogida",
+        "En viaje",
+        "Entregado",
+        "Pagado",
+        "Luis confirmó que recibió tu pago",
+        "Recibo del viaje",
+        "Camión",
+        "Camioneta de estacas · Luis",
+        "Qué se llevó",
+        "Una sala, una nevera y diez cajas",
+        "Ruta",
+        "El Vigía a Valencia",
+        "Distancia medida",
+        "560 km",
+        "Duración",
+        "9 h 28 min",
+        "Precio acordado",
+        "$180.00",
+        "Pago",
+        "Pago móvil, confirmado",
+        "Este viaje queda guardado en Pedidos, con su acuerdo y su recibo.",
+        "¿Cómo te fue con Luis?"
+      ],
+      "piezas": [
+        "franja",
+        "franja-n",
+        "aviso-verde",
+        "titular",
+        "tarjeta",
+        "linea",
+        "texto gris",
+        "tarjeta",
+        "estrellas"
+      ],
+      "fuera": [
+        {
+          "texto": "Ayuda",
+          "motivo": "Falta decidir a dónde lleva «Ayuda» desde un flete."
+        },
+        {
+          "texto": "Distancia medida",
+          "motivo": "Faltan `kmMedidos` y `minutos` en el acuerdo."
+        },
+        {
+          "texto": "560 km",
+          "motivo": "Faltan `kmMedidos` y `minutos` en el acuerdo."
+        },
+        {
+          "texto": "Duración",
+          "motivo": "Faltan `kmMedidos` y `minutos` en el acuerdo."
+        },
+        {
+          "texto": "9 h 28 min",
+          "motivo": "Faltan `kmMedidos` y `minutos` en el acuerdo."
+        },
+        {
+          "texto": "Este viaje queda guardado en Pedidos, con su acuerdo y su recibo.",
+          "motivo": "Los fletes todavía no salen en Pedidos: no se promete."
+        }
+      ]
+    },
+    "recibo_calificado": {
+      "app": "cliente",
+      "textos": [
+        "Tu camión",
+        "Ayuda",
+        "Contratado",
+        "Carga recogida",
+        "En viaje",
+        "Entregado",
+        "Pagado",
+        "Luis confirmó que recibió tu pago",
+        "Recibo del viaje",
+        "Camión",
+        "Camioneta de estacas · Luis",
+        "Qué se llevó",
+        "Una sala, una nevera y diez cajas",
+        "Ruta",
+        "El Vigía a Valencia",
+        "Distancia medida",
+        "560 km",
+        "Duración",
+        "9 h 28 min",
+        "Precio acordado",
+        "$180.00",
+        "Pago",
+        "Pago móvil, confirmado",
+        "Este viaje queda guardado en Pedidos, con su acuerdo y su recibo.",
+        "Calificaste a Luis",
+        "Luis también te calificó a ti: 5 estrellas."
+      ],
+      "piezas": [
+        "franja",
+        "franja-n",
+        "aviso-verde",
+        "titular",
+        "tarjeta",
+        "linea",
+        "texto gris",
+        "tarjeta",
+        "estrellas",
+        "texto gris"
+      ],
+      "fuera": [
+        {
+          "texto": "Ayuda",
+          "motivo": "Falta decidir a dónde lleva «Ayuda» desde un flete."
+        },
+        {
+          "texto": "Distancia medida",
+          "motivo": "Faltan `kmMedidos` y `minutos` en el acuerdo."
+        },
+        {
+          "texto": "560 km",
+          "motivo": "Faltan `kmMedidos` y `minutos` en el acuerdo."
+        },
+        {
+          "texto": "Duración",
+          "motivo": "Faltan `kmMedidos` y `minutos` en el acuerdo."
+        },
+        {
+          "texto": "9 h 28 min",
+          "motivo": "Faltan `kmMedidos` y `minutos` en el acuerdo."
+        },
+        {
+          "texto": "Este viaje queda guardado en Pedidos, con su acuerdo y su recibo.",
+          "motivo": "Los fletes todavía no salen en Pedidos: no se promete."
+        },
+        {
+          "texto": "Luis también te calificó a ti: 5 estrellas.",
+          "motivo": "Falta `calificacionRecibida` en el contrato."
+        }
+      ]
+    }
+  }
+}
