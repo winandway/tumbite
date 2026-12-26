@@ -4839,7 +4839,7 @@ const es: SeccionDocs[] = [
           'Escríbenos por el chat de divoox.com, por el chat de Divoox Driver o por correo. Es la misma conversación por cualquier camino, te responde Camila Campos, del equipo de soporte, y una persona del equipo cuando lo pidas.',
         explicacion: [
           'Camila Campos, del equipo de soporte de Divoox, te ayuda a registrarte, a mandar tus papeles, a entender tu saldo y la comisión, a recibir tu regalo de arranque cuando te toca y a revisar qué le falta a tu cuenta para activarse.',
-          'En el chat de la web escribes de una vez. Debajo de la casilla, una línea te dice cómo procesamos tus mensajes y tiene el enlace a la privacidad y «Prefiero que me atienda una persona»: si lo tocas, Camila le pasa tu conversación al equipo y te responde una persona, aquí mismo. En Divoox Driver vale el permiso que diste en la pantalla «Verificamos tus documentos en segundos»; lo cambias cuando quieras en Perfil.',
+          'En el chat de la web escribes de una vez. Junto a la casilla, una línea te dice qué pasa con tus mensajes al enviarlos y tiene el enlace a la privacidad y «Prefiero que me atienda una persona»: si lo tocas, abrimos tu caso y desde ahí te responde una persona del equipo, aquí mismo. En Divoox Driver para Android es igual. En iPhone vale el permiso que diste en la pantalla «Verificamos tus documentos en segundos»; lo cambias cuando quieras en Perfil.',
           'Si le preguntas si es una persona, siempre te dice la verdad. Y si prefieres hablar con alguien del equipo, escribe «hablar con una persona»: abre un caso y una persona del equipo te responde en la misma conversación.',
           'Es una sola conversación por persona. Si empiezas por correo y sigues por el chat de la app, Camila ya sabe lo que hablaron. En la web, sin entrar a tu cuenta, puedes unir el chat con tu correo con un código de seis números.',
           'Para mirar tu cuenta, Camila necesita saber que es la tuya: entra al chat desde Divoox Driver o desde divoox.com con tu cuenta, o escríbele desde el correo confirmado de tu cuenta. Por WhatsApp hace falta tu celular confirmado: en la app, en «Confirma tu celular», toca «Verificar por WhatsApp». En divoox.com sin entrar, confirma tu correo en el chat con el código que te enviamos. Nunca te pide tu contraseña.',
@@ -4874,9 +4874,9 @@ const es: SeccionDocs[] = [
             pie: 'En la web escribes de una vez; la línea de debajo explica cómo procesamos tus mensajes.',
           },
           {
-            src: '/docs/camila-permiso-driver-es.webp',
-            alt: 'El chat «Habla con soporte» de Divoox Driver con el mismo aviso de permiso y sus dos botones.',
-            pie: 'En Divoox Driver el aviso es el mismo. Puedes cambiar tu respuesta después en Cuenta → «Mis datos y vehículo».',
+            src: '/docs/camila-driver-linea-es.webp',
+            alt: 'El chat «Habla con soporte» de Divoox Driver para Android, con la línea de privacidad y «Prefiero que me atienda una persona» encima de la casilla.',
+            pie: 'En Divoox Driver para Android, la misma línea va encima de la casilla.',
           },
           {
             src: '/docs/camila-driver-chat-es.webp',
@@ -11872,7 +11872,7 @@ const en: SeccionDocs[] = [
           'Write to us through the chat on divoox.com, the chat in Divoox Driver or by email. It is the same conversation on every channel, Camila Campos from the support team replies, and a person on the team does whenever you ask.',
         explicacion: [
           'Camila Campos, from the Divoox support team, helps you sign up, send your documents, understand your balance and the commission, get your starter gift when it applies, and check what your account still needs to be activated.',
-          'In the chat on the website you write right away. Below the box, a line tells you how we process your messages, with the privacy link and “I’d rather talk to a person”: if you tap it, Camila passes your conversation to the team and a person replies, right here. In Divoox Driver, the permission you gave on the “We verify your documents in seconds” screen applies; change it anytime under Profile.',
+          'In the chat on the website you write right away. Next to the box, a line tells you what happens to your messages when you send them, with the privacy link and “I’d rather talk to a person”: if you tap it, we open your case and from then on a person on the team replies, right here. Divoox Driver for Android works the same way. On iPhone, the permission you gave on the “We verify your documents in seconds” screen applies; change it anytime under Profile.',
           'If you ask whether she is a person, she always tells you the truth. And if you would rather talk to someone on the team, write “talk to a person”: she opens a case and a person on the team replies in the same conversation.',
           'There is one conversation per person. If you start by email and continue in the app chat, Camila already knows what you talked about. On the web, without signing in, you can link the chat to your email with a six-digit code.',
           'To look at your account, Camila needs to know it is yours: open the chat from Divoox Driver or divoox.com with your account, or write from your account’s confirmed email. On WhatsApp, your phone must be confirmed: in the app, under “Confirm your cell phone,” tap “Verify with WhatsApp.” On divoox.com without signing in, confirm your email in the chat with the code we send you. She never asks for your password.',
@@ -11907,9 +11907,9 @@ const en: SeccionDocs[] = [
             pie: 'On the website you write right away; the line below explains how we process your messages.',
           },
           {
-            src: '/docs/camila-permiso-driver-en.webp',
-            alt: 'The “Talk to support” chat in Divoox Driver with the same permission notice and its two buttons.',
-            pie: 'In Divoox Driver the notice is the same. You can change your answer later under Account → “My details and vehicle.”',
+            src: '/docs/camila-driver-linea-en.webp',
+            alt: 'The “Talk to support” chat in Divoox Driver for Android, with the privacy line and “I’d rather talk to a person” above the box.',
+            pie: 'In Divoox Driver for Android, the same line sits above the box.',
           },
           {
             src: '/docs/camila-driver-chat-en.webp',
