@@ -220,7 +220,7 @@ export async function causasDeSalud(
   const disparadores = new Map(Object.entries(DISPARADORES));
   const salida: [string, Causa][] = [];
   for (const [pieza, estado] of Object.entries(piezas)) {
-    if (estado === 'error') continue;
+    if (estado !== 'error') continue;
     const faltan = presentes
       ? (disparadores.get(pieza) ?? []).filter((nombre) => !presentes.has(nombre))
       : [];
