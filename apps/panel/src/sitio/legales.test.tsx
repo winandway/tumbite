@@ -407,10 +407,10 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
       'when you are signed in or after you confirm your email in the chat with the code we send you',
     );
     expect(es).toContain(
-      'Usamos proveedores externos de inteligencia artificial que procesan estos datos automáticamente por cuenta de Divoox. Pueden operar y guardar datos en países distintos del tuyo, con leyes de protección de datos diferentes, y podemos cambiar de proveedor. El proveedor que procesa esos mensajes, capturas y datos de tu cuenta puede, según sus condiciones, usarlos de forma desidentificada',
+      'Usamos proveedores externos de inteligencia artificial que procesan estos datos automáticamente por cuenta de Divoox. Pueden operar y guardar datos en países distintos del tuyo, con leyes de protección de datos diferentes, y podemos cambiar de proveedor. El proveedor que procesa esos mensajes, capturas y datos de tu cuenta puede usarlos para mejorar su servicio, según sus condiciones, y revisamos esas condiciones antes de encender un proveedor.',
     );
     expect(en).toContain(
-      'We use outside artificial intelligence providers that process this data automatically on behalf of Divoox. They may operate and store data in countries other than yours, with different data protection laws, and we may change providers. The provider that processes those messages, screenshots, and account details may, under its terms, use them in encrypted, de-identified form',
+      'We use outside artificial intelligence providers that process this data automatically on behalf of Divoox. They may operate and store data in countries other than yours, with different data protection laws, and we may change providers. The provider that processes those messages, screenshots, and account details may use them to improve its service, under its own terms, and we review those terms before turning on a provider.',
     );
     // Quien pide que no se usen sus datos con IA: lo escribe, tiene su caso y lo atienden personas. Sin casilla.
     // En la sección 2 y donde se explica cómo retirar un consentimiento.

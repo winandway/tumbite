@@ -48,14 +48,14 @@ export const esMarcaLineaIa = (s: unknown): s is string =>
   typeof s === 'string' && PATRON_MARCA_LINEA_IA.test(s);
 
 /**
- * La línea junto a la casilla del chat de ayuda (la web y Driver en Android). Texto exacto del auditor de
- * tiendas (26 dic 2026): dice el proveedor externo, qué recibe y que puede guardarlo fuera; no nombra un
- * país ni un proveedor (C-IA-SIN-PAIS-NI-PROVEEDOR). La tecnología la explica la política, a un toque.
+ * La línea junto a la casilla del chat de ayuda (la web y Driver en Android). Texto exacto de Gerencia
+ * (26 dic 2026): dice el proveedor externo, qué recibe y que puede guardarlo fuera; no nombra un país ni un
+ * proveedor, ni promete por él qué hace con lo que recibe (C-IA-SIN-PAIS-NI-PROVEEDOR). La tecnología la explica la política, a un toque.
  */
 const LINEA_IA = {
   es: {
     linea:
-      'Al enviar, un proveedor externo procesa automáticamente tus mensajes, capturas y datos de tu cuenta, como nombre, ciudad y saldo, para responderte. Puede guardarlos fuera de tu país y usarlos sin identificarte para mejorar su servicio.',
+      'Al enviar, un proveedor externo procesa automáticamente tus mensajes, capturas y datos de tu cuenta, como nombre, ciudad y saldo, para responderte. Puede guardarlos fuera de tu país y usarlos para mejorar su servicio, según sus condiciones.',
     privacidad: 'Privacidad',
     prefieroPersona: 'Prefiero que me atienda una persona',
     /**
@@ -66,7 +66,7 @@ const LINEA_IA = {
   },
   en: {
     linea:
-      'When you send, an outside provider automatically processes your messages, screenshots, and account details, like your name, city, and balance, to answer you. It may store them outside your country and use them without identifying you to improve its service.',
+      'When you send, an outside provider automatically processes your messages, screenshots, and account details, like your name, city, and balance, to answer you. It may store them outside your country and use them to improve its service, under its own terms.',
     privacidad: 'Privacy',
     prefieroPersona: 'I’d rather talk to a person',
     pidePersona: 'I want to talk to a person',

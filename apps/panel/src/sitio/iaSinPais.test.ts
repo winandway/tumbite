@@ -101,7 +101,7 @@ describe('C-IA-SIN-PAIS-NI-PROVEEDOR', () => {
     }
   });
 
-  it('la política conserva lo que importa: es IA, qué recibe, para qué, otros países y el uso sin identificar', () => {
+  it('la política conserva lo que importa: es IA, qué recibe, para qué, otros países y el uso según sus condiciones', () => {
     const es = PRIVACIDAD.es.secciones.flatMap((s) => s.parrafos).join(' ');
     const en = PRIVACIDAD.en.secciones.flatMap((s) => s.parrafos).join(' ');
     expect(es).toContain(
@@ -110,21 +110,38 @@ describe('C-IA-SIN-PAIS-NI-PROVEEDOR', () => {
     expect(en).toContain(
       'We use outside artificial intelligence providers that process this data automatically on behalf of Divoox. They may operate and store data in countries other than yours, with different data protection laws, and we may change providers.',
     );
-    // La excepción del uso para mejorar su servicio: en el chat y en la lista de proveedores.
+    // El uso para mejorar su servicio: verificación, chat, voz, catálogo y lista de proveedores (la carta
+    // remite al catálogo; la traducción lo dice sin repetir que revisamos las condiciones).
     expect(
       es.match(
-        /de forma desidentificada, cifrada y sin poder identificar a nadie, para mejorar su servicio/g,
+        /para mejorar su servicio, según sus condiciones, y revisamos esas condiciones antes de encender un proveedor/g,
       ),
-    ).toHaveLength(2);
+    ).toHaveLength(5);
     expect(
       en.match(
-        /in encrypted, de-identified form that cannot identify anyone to improve its service/g,
+        /to improve its service, under its own terms, and we review those terms before turning on a provider/g,
       ),
-    ).toHaveLength(2);
+    ).toHaveLength(5);
     // Voz, verificación, catálogo y carta: cada una dice que puede salir del país.
     expect(es.match(/países distintos del tuyo/g)?.length).toBeGreaterThanOrEqual(6);
     expect(en.match(/countries other than yours/g)?.length).toBeGreaterThanOrEqual(6);
   });
+
+  it.each(['es', 'en'] as const)(
+    'no promete por el proveedor lo que hace con lo que recibe (%s)',
+    (i) => {
+      // Solo los párrafos que hablan de la inteligencia artificial: los nuestros («contamos sin identificar a
+      // nadie» en el registro) dicen lo que hacemos nosotros.
+      const p = PRIVACIDAD[i].secciones
+        .flatMap((s) => s.parrafos)
+        .filter((x) => /inteligencia artificial|artificial intelligence/i.test(x));
+      expect(p.length).toBeGreaterThanOrEqual(5);
+      for (const t of [...p, textosLineaIa(i).linea])
+        expect(t).not.toMatch(
+          /sin (poder )?identificar|desidentificad|solo en ese momento|without identifying|cannot identify|de-identified|only at that moment/i,
+        );
+    },
+  );
 
   it('la lista de cinco preguntas antes de encender un proveedor está en la ayuda interna, en los dos idiomas', () => {
     const guias = readFileSync(join(RAIZ, 'apps/servidor/src/ayudaInterna/guias.ts'), 'utf8');
@@ -134,6 +151,9 @@ describe('C-IA-SIN-PAIS-NI-PROVEEDOR', () => {
     ]) {
       const l = guias.split('\n').find((x) => x.includes(inicio)) ?? '';
       for (const n of ['1)', '2)', '3)', '4)', '5)']) expect(l).toContain(n);
+      expect(l).toMatch(
+        /relee la línea del chat y la política contra las condiciones nuevas|reread the chat line and the policy against the new terms/,
+      );
     }
   });
 });
