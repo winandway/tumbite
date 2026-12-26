@@ -15,6 +15,8 @@ Todos los países. Candados C-CAMILA-ANDROID-SIN-PERMISO y C-IA-SIN-PAIS-NI-PROV
 - De lo escrito en la app sin permiso sale solo lo que lleva la marca, mensaje por mensaje. La misma regla en el historial, los reportes, la retoma, la segunda revisión, las puertas con llave y el análisis de fondo (`memoria.ts`, `escritoEnLaApp.ts`, `fallos.ts`, `problemas.ts`, `inteligencia.ts`, `retomarCasos.ts`; fuera del módulo, `consultaRevision.ts` y `segundaRevision.ts`).
 - Un «no» guardado de antes (el del chat o el del aviso viejo del registro) ya no deja a la persona sin respuesta en Android: se le contesta lo que envíe con la línea a la vista. Es lógica de lectura; no se escribe en la base. Lo escrito sin la línea sigue sin salir. En el iPhone el «no» corta como siempre, y el de las fotos no se toca.
 - Fuera el botón «Prefiero que me atienda una persona» de Driver, y con él todo lo que `4a3ba0ced65` había agregado: marca, caso propio, correo diario y el botón del panel para quitar el «no». `2344d2f1fa8` devuelve esos archivos a como están en main. Pedir una persona con palabras, contestar la verdad a quien pregunta si habla con una máquina y la marca de quien pide que no se usen sus datos con IA quedan igual que en main.
+- Quien tiene un «no» de la app ve en Android una línea de aviso arriba del chat hasta su primer envío, sin nada que tocar. Ese envío lleva una marca propia; sin ella sigue con personas. La constancia es esa marca en el mensaje. Al cargar el chat, el servidor hace una lectura más, solo para esas personas.
+- «No usen mis datos» y «Don’t use my data», las frases que propone ese aviso, valen solas como pedido de que no se usen sus datos con IA, por cualquier canal (`atencionPersonas.ts`).
 - El permiso de las fotos de los papeles y el del chat van aparte en Android (`rutas/verificacionConductor.ts`, fuera del módulo). El «no» de antes se conserva para el iPhone.
 - Arreglo aparte, de antes: un caso abierto por algo escrito en la app que Camila no puede leer ya no se cierra porque ella conteste otra cosa.
 - Sin tabla, columna ni índice nuevo, sin llamadas nuevas al modelo por mensaje y sin escrituras nuevas por mensaje.
@@ -27,7 +29,7 @@ Quitar el botón y contestar también a quien había dicho «no» es la orden de
 
 ## Riesgo y consecuencias
 
-- Quien dijo «no» en Android pasa a tener sus mensajes nuevos procesados por el proveedor, con la línea a la vista y sin contestar otra pregunta.
+- Quien dijo «no» en Android pasa a tener procesados por el proveedor los mensajes que envíe con el aviso y la línea a la vista, sin contestar otra pregunta.
 - La línea no cambia una palabra sin subir su versión.
 - En Driver ya no hay un botón para apagar a Camila. Quien no quiere que se usen sus datos con IA lo pide con sus palabras, y se reconoce solo en español y en inglés escritos.
 - La cabecera que dice la plataforma la manda la app y se puede inventar: quien lo haga solo abre sus propios mensajes.

@@ -41,9 +41,15 @@ export const VERSIONES_LINEA_IA_ANTERIORES = ['linea-2026-12-26', 'linea-2026-12
 
 /** La marca que viaja con el mensaje para que el servidor registre que se informó. */
 export const marcaLineaIa = (p: 'web' | 'android') => `${VERSION_LINEA_IA}/${p}`;
+/**
+ * La misma, cuando además tenía arriba el aviso de `AVISO_DEL_NO`. Es lo único que el servidor acepta como
+ * primer envío de quien había dicho «no» en la app.
+ */
+export const marcaConAviso = (p: 'web' | 'android') => `${marcaLineaIa(p)}/aviso`;
+export const esMarcaConAviso = (s: unknown) => typeof s === 'string' && s.endsWith('/aviso');
 
 /** La web y Android; una marca de iPhone no vale (allí el permiso es explícito). */
-export const PATRON_MARCA_LINEA_IA = /^linea-\d{4}-\d{2}-\d{2}[a-z]?\/(web|android)$/;
+export const PATRON_MARCA_LINEA_IA = /^linea-\d{4}-\d{2}-\d{2}[a-z]?\/(web|android)(\/aviso)?$/;
 export const esMarcaLineaIa = (s: unknown): s is string =>
   typeof s === 'string' && PATRON_MARCA_LINEA_IA.test(s);
 
@@ -70,6 +76,16 @@ const LINEA_IA = {
   },
 } as const;
 export const textosLineaIa = (idioma: Idioma) => (idioma === 'en' ? LINEA_IA.en : LINEA_IA.es);
+
+/**
+ * C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026, decidido por Richard): lo que ve arriba del chat de Driver, hasta su
+ * primer envío, solo quien antes había dicho «no». Informa; no hay nada que tocar. Las frases que propone las
+ * reconoce `pideSinIa` antes de cualquier llamada al proveedor: si cambian aquí, cambian allá.
+ */
+export const AVISO_DEL_NO = {
+  es: 'Antes elegiste que te atendiera una persona. Ahora te contestamos enseguida por aquí, como explica la línea de abajo. Si prefieres que no, escríbenos: “No usen mis datos”.',
+  en: 'You chose before to have a person help you. Now we answer you right away here, as the line below explains. If you’d rather not, write to us: ‘Don’t use my data.’',
+} as const;
 
 export const enlacePrivacidad = (idioma: Idioma) =>
   idioma === 'en' ? 'https://divoox.com/privacy' : 'https://divoox.com/es/privacy';

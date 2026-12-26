@@ -30,6 +30,8 @@ export type HiloCamila = {
   permisoIa?: boolean | null;
   /** C-CAMILA-SOPORTE-SIN-PERMISO: pidió con sus palabras que no se usen sus datos con IA: Camila no le contesta y nada va al proveedor. */
   soloPersonas?: boolean;
+  /** C-CAMILA-ANDROID-SIN-PERMISO: había dicho «no» en la app y todavía no envió nada con el aviso a la vista. */
+  avisoDelNo?: boolean;
   mensajes: MensajeCamila[];
 };
 export type RespuestaCamila = HiloCamila & { respuesta: string | null };

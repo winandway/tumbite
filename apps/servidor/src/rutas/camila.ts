@@ -39,6 +39,7 @@ import {
   REGALOS_POR_DIA_MAXIMO,
   anotarPais,
   guardarAjustes,
+  faltaElAvisoDelNo,
   humanoActivo,
   leerAjustes,
   limpiarNombreFirma,
@@ -55,6 +56,7 @@ import {
   VERSION_PERMISO_IA_CHAT_ANTERIOR,
   alcanceEsTotal,
   correoCanonico,
+  marcaConAviso,
   marcaLineaIa,
   modoPermisoIa,
 } from '@tumbite/compartido';
@@ -137,10 +139,25 @@ usarPersonaDelChat(personaDelChat);
 
 const aSiONo = (v: number | null | undefined) => (v == null ? null : Number(v) === 1);
 
+/**
+ * C-CAMILA-ANDROID-SIN-PERMISO: Driver donde el chat va con la línea (Android, o abierto en un navegador). Nunca el
+ * iPhone, tampoco una página abierta dentro de su app.
+ */
+const plataformaConLinea = (c: Ctx) => {
+  const p = plataformaDeCabeceraApp(c.req.header('x-tumbite-app'));
+  if (p !== 'android' && p !== 'web') return null;
+  if (paginaDentroDeLaApp(c.req) && !/android/i.test(c.req.header('user-agent') ?? '')) return null;
+  return modoPermisoIa(p) === 'linea' ? p : null;
+};
+
 async function hiloPublico(
   db: D1Database,
   p: Persona,
-  { enApp, version = '' }: { enApp: boolean; version?: string },
+  {
+    enApp,
+    version = '',
+    conLinea = false,
+  }: { enApp: boolean; version?: string; conLinea?: boolean },
 ) {
   // C-CAMILA-IA-SIN-PREGUNTAR: a cada pantalla, el permiso que vale en ella.
   const permiso = enApp ? p.permiso_app : p.permiso_ia;
@@ -175,6 +192,10 @@ async function hiloPublico(
     verificada: Boolean(p.usuario_id || p.correo),
     equipoAtendiendo: humanoActivo(p),
     soloPersonas: soloPersonas(p),
+    // Solo a quien le toca el aviso de arriba: a los demás (y al iPhone) no se les manda ni el campo.
+    ...(enApp && conLinea && !soloPersonas(p) && (await faltaElAvisoDelNo(db, p))
+      ? { avisoDelNo: true }
+      : {}),
     // C-PERMISO-IA-CHAT: null = todavía no contestó (la pantalla le pregunta antes del primer mensaje).
     // C-PERMISO-DEL-TEXTO-DE-HOY: solo se le vuelve a preguntar a la pantalla que ya trae el texto
     // de hoy; la app vieja enseñaría el anterior una y otra vez.
@@ -202,6 +223,7 @@ camila.get('/camila/hilo', async (c) => {
     await hiloPublico(base(c), p, {
       enApp: desdeLaApp(c.req),
       version: c.req.query('version'),
+      conLinea: plataformaConLinea(c) !== null,
     }),
   );
 });
@@ -243,11 +265,8 @@ camila.post('/camila/permiso-ia', async (c) => {
  * un navegador). El iPhone no vale nunca, tampoco una página abierta dentro de su app.
  */
 const lineaDeLaApp = (c: Ctx, marca: string | undefined) => {
-  const p = plataformaDeCabeceraApp(c.req.header('x-tumbite-app'));
-  if (p !== 'android' && p !== 'web') return false;
-  if (paginaDentroDeLaApp(c.req) && !/android/i.test(c.req.header('user-agent') ?? ''))
-    return false;
-  return modoPermisoIa(p) === 'linea' && marca === marcaLineaIa(p);
+  const p = plataformaConLinea(c);
+  return p !== null && (marca === marcaLineaIa(p) || marca === marcaConAviso(p));
 };
 
 camila.post('/camila/mensaje', async (c) => {
@@ -343,7 +362,10 @@ camila.post('/camila/mensaje', async (c) => {
   const fresca = (await personaPorId(db, p.id)) ?? p;
   return c.json({
     respuesta: r.respuesta,
-    ...(await hiloPublico(db, fresca, { enApp: canal === 'app' })),
+    ...(await hiloPublico(db, fresca, {
+      enApp: canal === 'app',
+      conLinea: plataformaConLinea(c) !== null,
+    })),
   });
 });
 

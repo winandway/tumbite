@@ -102,6 +102,16 @@ describe('pideSinIa: la detección, por código', () => {
     'I want my data to not be sent to an AI',
     'My chats should never be read by AI',
     "I don't want my data being handled by AI",
+    // La frase exacta del aviso de Driver para Android, que no nombra la IA.
+    'No usen mis datos',
+    'no usen mis datos.',
+    '“No usen mis datos”.',
+    '«NO USEN MIS DATOS»',
+    'Hola. No usen mis datos, gracias',
+    'Don’t use my data',
+    "don't use my data",
+    '‘Don’t use my data.’',
+    '"DON\'T USE MY DATA"',
   ])('pide: «%s»', (t) => expect(pideSinIa(t)).toBe(true));
 
   it.each([
@@ -135,6 +145,9 @@ describe('pideSinIa: la detección, por código', () => {
     'Retiro mi solicitud',
     'No me llega el permiso de la app',
     'No usen ese número, ya cambié de celular',
+    'No usen mis datos viejos, ya los cambié',
+    '¿Por qué no usan mis datos nuevos?',
+    "Don't use my data plan for the map",
     "I don't use AI",
     'AI is great. Do not send me messages, I already changed my documents',
     'The AI did not read my photo right',

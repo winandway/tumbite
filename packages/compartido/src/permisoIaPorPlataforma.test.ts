@@ -2,6 +2,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  AVISO_DEL_NO,
+  esMarcaConAviso,
+  marcaConAviso,
   esMarcaLineaIa,
   marcaLineaIa,
   modoPermisoIa,
@@ -27,6 +30,17 @@ describe('C-CHAT-WEB-SIN-MURO: una sola pieza decide por plataforma', () => {
     expect(esMarcaLineaIa(marcaLineaIa('android').replace('android', 'ios'))).toBe(false);
     expect(esMarcaLineaIa('linea-2026-11-23/ios')).toBe(false);
     expect(esMarcaLineaIa(undefined)).toBe(false);
+  });
+
+  it('la marca con el aviso es otra: la de la línea sola no cuenta como avisada', () => {
+    expect(marcaConAviso('android')).toBe('linea-2026-12-26b/android/aviso');
+    expect(esMarcaLineaIa(marcaConAviso('android'))).toBe(true);
+    expect(esMarcaConAviso(marcaConAviso('android'))).toBe(true);
+    expect(esMarcaConAviso(marcaLineaIa('android'))).toBe(false);
+    for (const t of Object.values(AVISO_DEL_NO))
+      expect(t).not.toMatch(
+        /inteligencia|intelligence|asistente|assistant|\bbot\b|proveedor|provider|China|permiso|permission/i,
+      );
   });
 
   it('la línea habla de privacidad y del proveedor, nunca de «soy una IA» ni de asistente virtual', () => {

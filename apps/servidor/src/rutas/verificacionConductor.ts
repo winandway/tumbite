@@ -443,21 +443,23 @@ export async function revisarPendientesConIa(
 /**
  * C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026): quien dijo «no» con el aviso de antes, que valía para las fotos Y
  * para el chat, y ahora cambia lo de las fotos: esa fila se va a reescribir, así que su «no» del chat pasa a su
- * ficha del chat. Sigue valiendo en el iPhone; en Android el chat contesta con la línea a la vista.
+ * ficha del chat, con la fecha en que lo dijo. Sigue valiendo en el iPhone.
  */
 async function guardarNoDelChat(db: D1Database, conductorId: string) {
   const f = await db
-    .prepare('SELECT acepto, texto_version FROM verificacion_permiso_ia WHERE conductor_id = ?')
+    .prepare(
+      'SELECT acepto, texto_version, decidido_en FROM verificacion_permiso_ia WHERE conductor_id = ?',
+    )
     .bind(conductorId)
-    .first<{ acepto: number; texto_version: string | null }>();
+    .first<{ acepto: number; texto_version: string | null; decidido_en: string | null }>();
   if (!f || Number(f.acepto) === 1) return;
   if (String(f.texto_version ?? '').startsWith(`${VERSION_AVISO_IA_FOTOS}/`)) return;
   const p = await personaDeUsuario(db, conductorId);
   await db
     .prepare(
-      "UPDATE camila_personas SET permiso_ia = 0, permiso_ia_en = datetime('now') WHERE id = ? AND permiso_ia IS NOT 0",
+      "UPDATE camila_personas SET permiso_ia = 0, permiso_ia_en = COALESCE(?, datetime('now')) WHERE id = ? AND permiso_ia IS NOT 0",
     )
-    .bind(p.id)
+    .bind(f.decidido_en, p.id)
     .run();
 }
 

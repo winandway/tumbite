@@ -1,4 +1,9 @@
-import { VERSION_AVISO_IA_FOTOS, marcaLineaIa } from '@tumbite/compartido';
+import {
+  AVISO_DEL_NO,
+  VERSION_AVISO_IA_FOTOS,
+  marcaConAviso,
+  marcaLineaIa,
+} from '@tumbite/compartido';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Env } from '../env';
 import { PREGUNTA, enviado, escenario } from '../pruebas/soporteCamila';
@@ -7,13 +12,16 @@ import { usarModeloCamila } from './modelo';
 import { retomarCasosDeCamila } from './retomarCasos';
 
 /**
- * C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026, orden de Richard; condiciones del auditor de tiendas) — todos los
+ * C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026, orden de Richard) — todos los
  * países. En Android el chat de Driver no pide permiso: una línea dice qué pasa al enviar, y su marca viaja con
- * CADA mensaje. Sin marca o en el iPhone rige lo de siempre; un «no» guardado de antes ya no frena a Android.
+ * CADA mensaje. Sin marca o en el iPhone rige lo de siempre; a quien había dicho «no» le hace falta además el aviso
+ * de arriba en su primer envío.
  */
 type Escenario = Awaited<ReturnType<typeof escenario>>;
 const MARCA = marcaLineaIa('android');
 const CON_LINEA = { avisoIa: MARCA };
+const MARCA_AVISO = marcaConAviso('android');
+const CON_AVISO = { avisoIa: MARCA_AVISO };
 const SECRETA = 'Topacio: ¿puedo llevar una nevera en la moto?';
 
 const desde = (e: Escenario, token: string, texto: string, extra: object = CON_LINEA) =>
@@ -156,7 +164,7 @@ describe('C-CAMILA-ANDROID-SIN-PERMISO: con la línea a la vista, Camila contest
   });
 });
 
-describe('C-CAMILA-ANDROID-SIN-PERMISO: un «no» guardado de antes no deja a la persona sin respuesta en Android', () => {
+describe('C-CAMILA-ANDROID-SIN-PERMISO: a quien había dicho «no» se le contesta desde que envía con el aviso a la vista', () => {
   const NO: [string, (e: Escenario, id: string) => Promise<unknown>][] = [
     ['el «no» del chat', (e, id) => e.permiso(id, 0, null)],
     [
@@ -178,7 +186,91 @@ describe('C-CAMILA-ANDROID-SIN-PERMISO: un «no» guardado de antes no deja a la
       .first(),
   ];
 
-  it.each(NO)('%s: con la línea a la vista contesta, y lo de antes no sale', async (_, decirNo) => {
+  /** Lo que el servidor le dice a la app al abrir el chat. */
+  const aviso = async (e: Escenario, token: string, aparato = 'android') =>
+    (
+      await e.m.llamar('GET', '/datos/camila/hilo', undefined, token, {
+        'x-tumbite-app': `repartidor/0.1.170 ${aparato}`,
+      })
+    ).datos as { avisoDelNo?: boolean };
+
+  it.each(NO)('%s: sin la marca del aviso no llega al modelo', async (_, decirNo) => {
+    const e = await escenario();
+    const u = await conductora(e);
+    await decirNo(e, u.id);
+    for (const extra of [{}, CON_LINEA]) await desde(e, u.token, SECRETA, extra);
+    expect(e.llamadas).toHaveLength(0);
+    // La marca que no valió tampoco se guarda: lo escrito así no sale después.
+    expect(await marcas(e, u.id)).toEqual([null, null]);
+    expect(await casos(e, u.id)).toEqual([{ motivo: 'sin_permiso_ia', estado: 'abierto' }]);
+    await desde(e, u.token, PREGUNTA, CON_AVISO);
+    expect(e.llamadas).toHaveLength(1);
+    expect(enviado(e.llamadas)).not.toContain('Topacio');
+  });
+
+  it.each(NO)('%s: ve el aviso hasta su primer envío; el iPhone, nunca', async (_, decirNo) => {
+    const e = await escenario();
+    const u = await conductora(e);
+    await decirNo(e, u.id);
+    expect((await aviso(e, u.token)).avisoDelNo).toBe(true);
+    // Mirar no escribe: sigue ahí la segunda vez.
+    expect((await aviso(e, u.token)).avisoDelNo).toBe(true);
+    expect(await aviso(e, u.token, 'ios')).not.toHaveProperty('avisoDelNo');
+    const r = await desde(e, u.token, PREGUNTA, CON_AVISO);
+    expect(r).not.toHaveProperty('avisoDelNo');
+    expect(await aviso(e, u.token)).not.toHaveProperty('avisoDelNo');
+    // Desde ahí basta la línea.
+    await desde(e, u.token, '¿Y con dos perros?');
+    expect(e.llamadas).toHaveLength(2);
+    expect(await marcas(e, u.id)).toEqual([MARCA_AVISO, MARCA]);
+  });
+
+  it('si después vuelve a decir que no, la constancia vieja no vale: otra vez el aviso', async () => {
+    const e = await escenario();
+    const u = await conductora(e);
+    await e.permiso(u.id, 0, null);
+    await desde(e, u.token, PREGUNTA, CON_AVISO);
+    await e.m.DB.prepare(
+      "UPDATE camila_personas SET permiso_ia_en = datetime('now', '+1 minute') WHERE usuario_id = ?",
+    )
+      .bind(u.id)
+      .run();
+    expect((await aviso(e, u.token)).avisoDelNo).toBe(true);
+    await desde(e, u.token, '¿Y con dos perros?');
+    expect(e.llamadas).toHaveLength(1);
+  });
+
+  it('quien nunca contestó, quien dijo que sí y quien solo dijo que no a las fotos no reciben el aviso', async () => {
+    const e = await escenario();
+    const u = await conductora(e);
+    expect(await aviso(e, u.token)).not.toHaveProperty('avisoDelNo');
+    await e.m.llamar(
+      'POST',
+      '/datos/conductor/aviso-ia',
+      { acepto: false, plataforma: 'android', aviso: VERSION_AVISO_IA_FOTOS },
+      u.token,
+    );
+    expect(await aviso(e, u.token)).not.toHaveProperty('avisoDelNo');
+    await e.permiso(u.id, 1, 'explicito-2026-12-10/app');
+    expect(await aviso(e, u.token)).not.toHaveProperty('avisoDelNo');
+  });
+
+  it.each([
+    [AVISO_DEL_NO.es, 'No usen mis datos'],
+    [AVISO_DEL_NO.en, 'Don’t use my data'],
+  ])('la frase que propone el aviso corta antes del modelo: %s', async (texto, frase) => {
+    expect(texto).toContain(frase);
+    const e = await escenario();
+    const u = await conductora(e);
+    await e.permiso(u.id, 0, null);
+    await desde(e, u.token, `“${frase}.”`, CON_AVISO);
+    await desde(e, u.token, PREGUNTA, CON_AVISO);
+    expect(e.llamadas).toHaveLength(0);
+    expect(await casos(e, u.id)).toEqual([{ motivo: 'solo_personas', estado: 'abierto' }]);
+    expect(await aviso(e, u.token)).not.toHaveProperty('avisoDelNo');
+  });
+
+  it.each(NO)('%s: con el aviso a la vista contesta, y lo de antes no sale', async (_, decirNo) => {
     const e = await escenario();
     const u = await conductora(e);
     await decirNo(e, u.id);
@@ -186,11 +278,11 @@ describe('C-CAMILA-ANDROID-SIN-PERMISO: un «no» guardado de antes no deja a la
     // Lo que escribió sin la línea sigue cerrado, también después.
     await desde(e, u.token, SECRETA, {});
     expect(e.llamadas).toHaveLength(0);
-    await desde(e, u.token, PREGUNTA);
+    await desde(e, u.token, PREGUNTA, CON_AVISO);
     expect(e.llamadas).toHaveLength(1);
     expect(enviado(e.llamadas)).toContain('Marina');
     expect(enviado(e.llamadas)).not.toContain('Topacio');
-    expect(await marcas(e, u.id)).toEqual([null, MARCA]);
+    expect(await marcas(e, u.id)).toEqual([null, MARCA_AVISO]);
     // No se toca lo que tenía guardado: ni pasa a «sí» ni se borra. Las fotos siguen como las eligió.
     expect(await constancia(e, u.id)).toEqual(guardado);
   });
@@ -199,11 +291,12 @@ describe('C-CAMILA-ANDROID-SIN-PERMISO: un «no» guardado de antes no deja a la
     const e = await escenario();
     const u = await conductora(e);
     await decirNo(e, u.id);
-    for (const extra of [{}, CON_LINEA]) await e.chat(u.token, SECRETA, 'app', extra, 'ios');
+    for (const extra of [{}, CON_LINEA, CON_AVISO])
+      await e.chat(u.token, SECRETA, 'app', extra, 'ios');
     expect(e.llamadas).toHaveLength(0);
     expect(await casos(e, u.id)).toEqual([{ motivo: 'sin_permiso_ia', estado: 'abierto' }]);
-    // Ni sale después, cuando escribe desde Android con la línea.
-    await desde(e, u.token, PREGUNTA);
+    // Ni sale después, cuando escribe desde Android con el aviso.
+    await desde(e, u.token, PREGUNTA, CON_AVISO);
     expect(e.llamadas).toHaveLength(1);
     expect(enviado(e.llamadas)).not.toContain('Topacio');
   });

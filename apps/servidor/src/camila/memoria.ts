@@ -508,6 +508,25 @@ export const mensajePermitido = (
     Boolean(m.herramienta?.startsWith('linea-')));
 
 /**
+ * C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026) — todos los países. ¿Había dicho «no» en la app y todavía no envió
+ * nada con el aviso de arriba a la vista (`AVISO_DEL_NO`)? La constancia es la marca de ese mensaje: no se guarda
+ * nada aparte. Si vuelve a decir que no después (en un iPhone), la constancia vieja ya no vale. Solo lee.
+ */
+export async function faltaElAvisoDelNo(db: D1Database, p: Persona): Promise<boolean> {
+  if (Number(p.permiso_app ?? -1) !== 0) return false;
+  return !(await db
+    .prepare(
+      `SELECT 1 FROM camila_mensajes m JOIN camila_personas p ON p.id = m.persona_id
+         LEFT JOIN verificacion_permiso_ia v ON v.conductor_id = p.usuario_id AND v.acepto = 0 AND NOT ${SOLO_FOTOS}
+        WHERE m.persona_id = ? AND m.canal = 'app' AND m.autor = 'persona' AND m.herramienta LIKE 'linea-%/aviso'
+          AND m.creado_en >= MAX(CASE WHEN p.permiso_ia = 0 THEN COALESCE(p.permiso_ia_en, '') ELSE '' END, COALESCE(v.decidido_en, ''))
+        LIMIT 1`,
+    )
+    .bind(p.id)
+    .first());
+}
+
+/**
  * La marca de una respuesta de Camila que puede repetir lo que la persona escribió en otro canal (el
  * cierre de un reporte empezado en la app y terminado por correo). Sin permiso en las apps, esa respuesta
  * tampoco va al proveedor.
