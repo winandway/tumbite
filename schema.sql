@@ -331,7 +331,11 @@ CREATE TABLE IF NOT EXISTS confirmaciones (
   usuario_id TEXT NOT NULL REFERENCES usuarios(id),
   creada_en TEXT NOT NULL DEFAULT (datetime('now')),
   expira_en TEXT NOT NULL,
-  usada_en TEXT
+  usada_en TEXT,
+  -- C-ENLACE-CORREO-LIGADO (25 dic 2026): el correo exacto para el que salió el enlace (solo confirma
+  -- ese) y de dónde nació ('reenvio' = lo pidió la persona; cuenta para su tope diario).
+  correo TEXT,
+  origen TEXT
 );
 
 -- Enlaces de un solo uso para recuperar la contraseña (se guarda el hash, nunca el token).
@@ -7080,6 +7084,9 @@ CREATE INDEX IF NOT EXISTS correos_rebotados_creado ON correos_rebotados(creado_
 -- C-CORREO-REBOTES-CANARIO: cuántos enlaces de confirmación salieron en 24 h (el denominador de la tasa
 -- de rebote del canario). Una escritura de índice por enlace; nada por mirar.
 CREATE INDEX IF NOT EXISTS confirmaciones_creada ON confirmaciones(creada_en);
+-- C-ENLACE-CORREO-LIGADO (25 dic 2026): el tope diario del reenvío y «¿es el último enlace de la cuenta?»
+-- bajan por este índice, sin recorrer la tabla.
+CREATE INDEX IF NOT EXISTS confirmaciones_usuario ON confirmaciones(usuario_id, creada_en);
 
 -- C-PLAZO-PAPELES (19 nov 2026, decisión de Richard; por país, por configuración): el plazo de cada
 -- conductor para subir sus papeles. Sin fila = sin plazo (los que ya existían conservan su estado).
