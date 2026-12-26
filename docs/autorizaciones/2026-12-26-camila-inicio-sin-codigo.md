@@ -33,4 +33,4 @@ Qué puede romper: nada de su lógica; son dos textos y las guías regeneradas. 
 
 ¿Puede esperar a la 1.0?: no
 
-Revisado el 26 dic 2026 sobre el commit a748fd4ba79. La orden llegó por Gerencia, como dice el papel; no la leí de mano de Richard. El cambio de Camila está bien, pero NO se firma todavía: la rama está devuelta por el cobro del inicio tardío y por el crédito del conductor, en `apps/servidor`.
+Segunda pasada del 26 dic sobre 5ec3ee799ab: la respuesta de arriba sigue valiendo (dos textos y las guías regeneradas; sus pruebas en verde). NO se firma todavía: la rama sigue devuelta por el cobro en revisión de los viajes con Saldo Divoox.
