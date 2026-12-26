@@ -16,7 +16,7 @@ import { PLANTILLA_FALTA_NOMBRE } from './whatsappPlantillaFalta';
 import {
   TOPE_DIARIO_FOTO_VEHICULO,
   ciudadesFotoVehiculo,
-  gastoFotoVehiculo,
+  gastoDelDiaPorCiudades,
   guardarZonasFotoVehiculo,
   leTocaRecordatorio,
   leerZonasFotoVehiculo,
@@ -91,16 +91,17 @@ async function escenario(extra: Record<string, unknown> = {}) {
     ).estado,
   ).toBe(200);
   /** Un conductor con la identidad aprobada; con `moto`, su vehículo guardado y sin fotos. */
-  async function conductor(nombre: string, moto: boolean) {
+  async function conductor(nombre: string, moto: boolean, conIdentidad = true) {
     const rep = await m.cuenta('repartidor', nombre);
     const yo = (metodo: string, ruta: string, cuerpo?: unknown) =>
       m.llamar(metodo, ruta, cuerpo, rep.token);
     expect((await yo('PUT', '/datos/conductor/ciudad', { zonaId: CCS.id })).estado).toBe(200);
-    await m.DB.prepare(
-      "INSERT INTO kyc (usuario_id, estado, doc_frente, selfie, enviado_en, revisado_en) VALUES (?, 'aprobado', 'kyc/doc', 'kyc/cara', datetime('now', '-2 hours'), datetime('now'))",
-    )
-      .bind(rep.id)
-      .run();
+    if (conIdentidad)
+      await m.DB.prepare(
+        "INSERT INTO kyc (usuario_id, estado, doc_frente, selfie, enviado_en, revisado_en) VALUES (?, 'aprobado', 'kyc/doc', 'kyc/cara', datetime('now', '-2 hours'), datetime('now'))",
+      )
+        .bind(rep.id)
+        .run();
     for (const p of ['foto_cara', 'foto_documento', 'foto_licencia', 'enviado'])
       await m.DB.prepare('INSERT OR IGNORE INTO embudo_cuenta (usuario_id, paso) VALUES (?, ?)')
         .bind(rep.id, p)
@@ -191,10 +192,15 @@ describe('C-VEHICULO-SIN-FOTOS: el recordatorio de la foto del vehículo, por ci
         .run();
     const hace = (h: number) =>
       new Date(Date.now() + h * 3_600_000).toISOString().slice(0, 19).replace('T', ' ');
-    expect(await gastoFotoVehiculo(s.m.DB, [CCS.id], hace(-20))).toEqual({
-      deCobro: TOPE_DIARIO_FOTO_VEHICULO,
-      whatsapp: 0,
+    // Lo de la ciudad «solo foto» va a SU cuenta y no a la de las ciudades con todo encendido.
+    expect(await gastoDelDiaPorCiudades(s.m.DB, hace(-20), [CCS.id])).toEqual({
+      resto: 0,
+      aparte: { deCobro: TOPE_DIARIO_FOTO_VEHICULO, whatsapp: 0 },
     });
+    // Si esa ciudad no estuviera aparte, sí contaría para el tope de siempre.
+    expect((await gastoDelDiaPorCiudades(s.m.DB, hace(-20), ['OTRA-CIUDAD'])).resto).toBe(
+      TOPE_DIARIO_FOTO_VEHICULO,
+    );
     const lleno = await correrRezagados(s.env, s.m.DB, dentroDe(4));
     expect(lleno.tope).toBe(true);
     expect(enviados).toEqual([]);
@@ -236,6 +242,10 @@ describe('C-VEHICULO-SIN-FOTOS: el recordatorio de la foto del vehículo, por ci
     const pablo = await s.conductor('Pablo Ejemplo', false);
     await conWhatsapp(marina.id, '+584121234567');
     await conWhatsapp(pablo.id, '+584121234568');
+    // Tiene la moto sin foto, pero por WhatsApp lo primero que le falta es otra cosa (su identidad):
+    // en una ciudad «solo foto» no le sale ese otro mensaje.
+    const sinIdentidad = await s.conductor('Camila Ejemplo', true, false);
+    await conWhatsapp(sinIdentidad.id, '+584121234569');
     // Sin encender la ciudad: nada.
     await correrRezagados(s.env, s.m.DB, dentroDe(4));
     expect(meta).toEqual([]);
@@ -249,6 +259,7 @@ describe('C-VEHICULO-SIN-FOTOS: el recordatorio de la foto del vehículo, por ci
       "SELECT usuario_id, paso FROM rezagados_mensajes WHERE canal = 'whatsapp'",
     ).all<{ usuario_id: string; paso: string }>();
     expect(results).toEqual([{ usuario_id: marina.id, paso: 'foto_vehiculo' }]);
+    expect(meta.some((x) => x.para === '584121234569')).toBe(false);
   });
 
   it('la pieza que decide: en una ciudad «solo foto» no sale ningún otro paso', () => {

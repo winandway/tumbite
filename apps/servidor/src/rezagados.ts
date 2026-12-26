@@ -1257,6 +1257,9 @@ export async function correrRezagados(env: Env, db: D1Database, ahora = new Date
   };
   if (!cuenta.zonas) return cuenta;
   const desdeAyer = sqlFecha(new Date(ahora.getTime() - 86_400_000));
+  const gastoFoto = soloFoto.length
+    ? await foto.gastoDelDiaPorCiudades(db, desdeAyer, soloFoto)
+    : null;
   /** Manda a la lista, el que más espera primero, hasta `quedan` mensajes de cobro. */
   const mandar = async (lista: Candidato[], cupo: number) => {
     let quedan = cupo;
@@ -1288,17 +1291,16 @@ export async function correrRezagados(env: Env, db: D1Database, ahora = new Date
     cuenta.resueltos = equipo.resueltos;
     cuenta.vistos = lista.length;
     if (lista.length) {
-      // Lo que salió en las ciudades «solo foto» tiene su cupo aparte y no se descuenta de este.
-      const hoy = await db
-        .prepare(
-          `SELECT COUNT(*) AS n FROM rezagados_mensajes WHERE origen = 'auto' AND canal IN ('correo', 'sms') AND creado_en >= ?${
-            soloFoto.length
-              ? ` AND usuario_id NOT IN (${foto.sqlUsuariosDeZonas(soloFoto.length)})`
-              : ''
-          }`,
-        )
-        .bind(desdeAyer, ...soloFoto)
-        .first<{ n: number }>();
+      // Lo que salió en las ciudades «solo foto» tiene su cupo aparte y no se descuenta de este. Sin
+      // ninguna ciudad aparte, la cuenta de siempre.
+      const hoy = gastoFoto
+        ? { n: gastoFoto.resto }
+        : await db
+            .prepare(
+              "SELECT COUNT(*) AS n FROM rezagados_mensajes WHERE origen = 'auto' AND canal IN ('correo', 'sms') AND creado_en >= ?",
+            )
+            .bind(desdeAyer)
+            .first<{ n: number }>();
       await mandar(lista, a.topeDiario - Number(hoy?.n ?? 0));
     }
     // C-WHATSAPP-FALTA: lo que le falta, solo por WhatsApp, con sus propios topes y su plantilla
@@ -1316,7 +1318,7 @@ export async function correrRezagados(env: Env, db: D1Database, ahora = new Date
     const suyos = todos.filter((c) => c.paso === 'foto_vehiculo');
     const lista = suyos.filter((c) => c.toca !== null);
     cuenta.vistos += lista.length;
-    const gasto = await foto.gastoFotoVehiculo(db, soloFoto, desdeAyer);
+    const gasto = gastoFoto?.aparte ?? { deCobro: 0, whatsapp: 0 };
     if (lista.length) await mandar(lista, foto.TOPE_DIARIO_FOTO_VEHICULO - gasto.deCobro);
     const maximo = Math.min(
       foto.LOTE_WHATSAPP_FOTO_VEHICULO,

@@ -32,27 +32,36 @@ export const LOTE_WHATSAPP_FOTO_VEHICULO = 10;
 /** El cursor de su vuelta de WhatsApp (aparte del de la vuelta de siempre). */
 export const CLAVE_CURSOR_WHATSAPP_FOTO = 'whatsapp_falta_cursor_foto_vehiculo';
 
-/** En SQL: los usuarios cuya ciudad es una de las `n` que se pasan como valores. */
-export const sqlUsuariosDeZonas = (n: number) =>
-  `SELECT fz_u.id FROM usuarios fz_u LEFT JOIN repartidores fz_r ON fz_r.usuario_id = fz_u.id
-    WHERE COALESCE(fz_r.zona_id, fz_u.zona_id) IN (${Array.from({ length: n }, () => '?').join(', ')})`;
-
-/** Lo que ya salió solo (últimas 24 horas) a la gente de las ciudades «solo foto». Solo lee. */
-export async function gastoFotoVehiculo(
+/**
+ * Lo que ya salió solo en las últimas 24 horas, partido en dos: `resto` (correos y SMS de las ciudades
+ * con todo encendido: lo que se descuenta de SU tope del día) y `aparte` (lo de las ciudades «solo
+ * foto», que tiene su cupo propio). Parte de los mensajes del día (por su índice de fecha) y busca a
+ * cada persona por su clave: no recorre la tabla de usuarios. Solo lee.
+ */
+export async function gastoDelDiaPorCiudades(
   db: D1Database,
-  zonas: readonly string[],
   desde: string,
-): Promise<{ deCobro: number; whatsapp: number }> {
-  if (!zonas.length) return { deCobro: 0, whatsapp: 0 };
+  aparte: readonly string[],
+): Promise<{ resto: number; aparte: { deCobro: number; whatsapp: number } }> {
+  const lista = aparte.map(() => '?').join(', ') || 'NULL';
   const f = await db
     .prepare(
-      `SELECT COALESCE(SUM(canal IN ('correo', 'sms')), 0) AS c, COALESCE(SUM(canal = 'whatsapp'), 0) AS w
-         FROM rezagados_mensajes
-        WHERE origen = 'auto' AND creado_en >= ? AND usuario_id IN (${sqlUsuariosDeZonas(zonas.length)})`,
+      `SELECT COALESCE(SUM(x.cobro AND NOT x.ap), 0) AS resto,
+              COALESCE(SUM(x.cobro AND x.ap), 0) AS c,
+              COALESCE(SUM(x.wa AND x.ap), 0) AS w
+         FROM (SELECT m.canal IN ('correo', 'sms') AS cobro, m.canal = 'whatsapp' AS wa,
+                      COALESCE(COALESCE(r.zona_id, u.zona_id) IN (${lista}), 0) AS ap
+                 FROM rezagados_mensajes m
+                 LEFT JOIN usuarios u ON u.id = m.usuario_id
+                 LEFT JOIN repartidores r ON r.usuario_id = m.usuario_id
+                WHERE m.origen = 'auto' AND m.creado_en >= ?) x`,
     )
-    .bind(desde, ...zonas)
-    .first<{ c: number; w: number }>();
-  return { deCobro: Number(f?.c ?? 0), whatsapp: Number(f?.w ?? 0) };
+    .bind(...aparte, desde)
+    .first<{ resto: number; c: number; w: number }>();
+  return {
+    resto: Number(f?.resto ?? 0),
+    aparte: { deCobro: Number(f?.c ?? 0), whatsapp: Number(f?.w ?? 0) },
+  };
 }
 
 const esquema = z.object({ zonas: z.array(z.string().min(1).max(60)).max(500) });

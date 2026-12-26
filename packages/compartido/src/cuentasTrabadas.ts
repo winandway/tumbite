@@ -149,8 +149,8 @@ export function mensajeConductorTrabado(
       en: 'Your account is ready, but Divoox Driver notifications are off on your phone, so requests don’t ring. Open the app and tap “Allow”. If it doesn’t ask, turn them on in your phone settings.',
     },
     vehiculo_sin_fotos: {
-      es: 'Tu vehículo ya quedó guardado en Divoox Driver. Solo falta su foto para terminar tu registro y recibir viajes. Abre la app, toca «Tomar la foto» y tómale la foto de frente, entero. Si algo no te deja subirla, respóndenos por aquí y te ayudamos.',
-      en: 'Your vehicle is already saved in Divoox Driver. Only its photo is missing to finish your sign-up and get trips. Open the app, tap “Take the photo” and take a front photo of the whole vehicle. If anything stops you, reply here and we’ll help.',
+      es: 'Tu vehículo ya quedó guardado en Divoox Driver. Todavía falta su foto para seguir con tu registro. Abre la app y tómale la foto de frente, entero. Si algo no te deja subirla, respóndenos por aquí y te ayudamos.',
+      en: 'Your vehicle is already saved in Divoox Driver. Its photo is still missing to continue your sign-up. Open the app and take a front photo of the whole vehicle. If anything stops you, reply here and we’ll help.',
     },
     nunca_conectado: {
       es: 'Tu cuenta ya está aprobada y puedes trabajar. Abre Divoox Driver y toca «Conectarse» para empezar a recibir viajes.',
@@ -319,19 +319,29 @@ export function nombreVehiculoSinFotos(tipo: string, idioma: 'es' | 'en'): strin
  * manda la persona desde su WhatsApp). En el idioma del conductor: aquí, el de quien mira su ciudad.
  */
 export function mensajeVehiculoSinFotos(
-  p: { nombre: string; tipo: string },
+  p: { nombre: string; tipo: string; identidad?: string },
   idioma: 'es' | 'en',
 ): string {
   const n = p.nombre.trim().split(/\s+/)[0] ?? '';
   const v = nombreVehiculoSinFotos(p.tipo, idioma);
-  return idioma === 'en'
-    ? `Hi ${n}, this is the Divoox support team. Your ${v} is already saved in Divoox Driver. Only its photo is missing to finish your sign-up and get trips. Open Divoox Driver, tap “Take the photo” and take a front photo of the whole ${v}. If anything stops you, reply here and we’ll help.`
-    : `Hola, ${n}. Te escribe el equipo de soporte de Divoox. Ya tenemos los datos de tu ${v} en Divoox Driver. Solo falta su foto para terminar tu registro y recibir viajes. Abre Divoox Driver, toca «Tomar la foto» y tómale una foto de frente, que salga completa. Si algo no te deja subirla, respóndenos por aquí y te ayudamos.`;
+  // «Solo falta su foto» se dice únicamente a quien ya tiene la identidad aprobada: a los demás les
+  // queda algo más por hacer y decirles «solo» sería falso.
+  const solo = p.identidad === 'aprobado';
+  if (idioma === 'en') {
+    const falta = solo
+      ? 'Only its photo is missing to finish your sign-up and get trips.'
+      : 'Its photo is still missing to continue your sign-up.';
+    return `Hi ${n}, this is the Divoox support team. Your ${v} is already saved in Divoox Driver. ${falta} Open Divoox Driver and take a front photo of the whole ${v}. If anything stops you, reply here and we’ll help.`;
+  }
+  const falta = solo
+    ? 'Solo falta su foto para terminar tu registro y recibir viajes.'
+    : 'Todavía falta su foto para seguir con tu registro.';
+  return `Hola, ${n}. Te escribe el equipo de soporte de Divoox. Ya tenemos los datos de tu ${v} en Divoox Driver. ${falta} Abre Divoox Driver y tómale una foto de frente, que salga completa. Si algo no te deja subirla, respóndenos por aquí y te ayudamos.`;
 }
 
 /** El enlace que abre WhatsApp con ese mensaje escrito (null sin celular válido). */
 export function enlaceWhatsappVehiculoSinFotos(
-  p: { nombre: string; tipo: string; telefono: string | null },
+  p: { nombre: string; tipo: string; telefono: string | null; identidad?: string },
   idioma: 'es' | 'en',
 ): string | null {
   const digitos = (p.telefono ?? '').replace(/\D/g, '');

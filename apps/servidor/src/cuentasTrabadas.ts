@@ -36,29 +36,51 @@ export const LOTE_SIN_FOTOS_NUEVOS = 30;
 type SinFotos = Awaited<ReturnType<typeof trabadosPorVehiculoSinFotos>>;
 
 /**
+ * El lote de casos NUEVOS de esta vuelta: rota con la hora, así nadie se queda sin turno. Sin rotar,
+ * treinta que sí pueden trabajar (nunca se anotan en ningún lado) ocupaban el lote todas las horas y
+ * el bloqueado de después no entraba nunca (hallazgo del revisor de calidad). Pieza pura.
+ */
+export function loteSinFotosNuevos<T extends { conductorId: string; desde: string }>(
+  nuevos: readonly T[],
+  ahora: Date,
+): T[] {
+  const orden = [...nuevos].sort(
+    (x, y) => x.desde.localeCompare(y.desde) || x.conductorId.localeCompare(y.conductorId),
+  );
+  if (orden.length <= LOTE_SIN_FOTOS_NUEVOS) return orden;
+  const inicio = (Math.floor(ahora.getTime() / 3_600_000) * LOTE_SIN_FOTOS_NUEVOS) % orden.length;
+  return [...orden.slice(inicio), ...orden.slice(0, inicio)].slice(0, LOTE_SIN_FOTOS_NUEVOS);
+}
+
+/**
  * C-VEHICULO-SIN-FOTOS: de los que tienen el vehículo sin fotos, los que de verdad no pueden trabajar.
  * `aptos` (cuando se mira a uno, o en una prueba) ya dice quién puede. Si no: los que ya están en la
  * lista por este motivo siguen (salen solos al subir la foto o al terminar un viaje), y a los nuevos
- * se les pasa la regla única, `LOTE_SIN_FOTOS_NUEVOS` por vuelta.
+ * se les pasa la regla única, `LOTE_SIN_FOTOS_NUEVOS` por vuelta, rotando.
  */
-async function sinFotosQueNoPueden(
+export async function sinFotosQueNoPueden(
   db: D1Database,
   candidatos: SinFotos,
-  aptos?: readonly string[],
+  o: {
+    aptos?: readonly string[];
+    ahora?: Date;
+    /** La regla única de «puede trabajar» (se cambia solo en las pruebas). */
+    veredictos?: typeof veredictosTrabajo;
+  } = {},
 ): Promise<SinFotos> {
   if (!candidatos.length) return candidatos;
-  if (aptos) return candidatos.filter((c) => !aptos.includes(c.conductorId));
+  if (o.aptos) return candidatos.filter((c) => !o.aptos!.includes(c.conductorId));
   const { results } = await db
     .prepare(
       "SELECT DISTINCT conductor_id AS id FROM cuentas_trabadas WHERE resuelta_en IS NULL AND motivo = 'vehiculo_sin_fotos' LIMIT 3000",
     )
     .all<{ id: string }>();
   const ya = new Set(results.map((f) => f.id));
-  const nuevos = candidatos
-    .filter((c) => !ya.has(c.conductorId))
-    .sort((x, y) => x.desde.localeCompare(y.desde))
-    .slice(0, LOTE_SIN_FOTOS_NUEVOS);
-  const veredictos = await veredictosTrabajo(
+  const nuevos = loteSinFotosNuevos(
+    candidatos.filter((c) => !ya.has(c.conductorId)),
+    o.ahora ?? new Date(),
+  );
+  const veredictos = await (o.veredictos ?? veredictosTrabajo)(
     db,
     nuevos.map((c) => c.conductorId),
   );
@@ -166,12 +188,12 @@ export async function detectarTrabadas(
   // «puede trabajar» (por eso no sale de la regla única): tiene su consulta propia. Con `aptosDados`
   // (un solo conductor, o una prueba) se mira solo a esos.
   // Quien SÍ puede trabajar no recibe este motivo (se le quitarían sus avisos de siempre): al que ya
-  // está en la lista por esto no se le repite la regla cara; al nuevo sí, con tope por vuelta (los que
-  // no caben entran en la hora siguiente).
+  // está en la lista por esto no se le repite la regla cara; al nuevo sí, con tope por vuelta y rotando
+  // (los que no caben entran en las horas siguientes).
   const sinFotos = await sinFotosQueNoPueden(
     db,
     await trabadosPorVehiculoSinFotos(db, soloConductor),
-    aptosDados,
+    { aptos: aptosDados, ahora },
   );
   for (const v of sinFotos)
     salida.push({

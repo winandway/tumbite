@@ -1227,14 +1227,16 @@ export async function vueltaWhatsappFalta(
     .sort((x, y) => llave(x).localeCompare(llave(y)));
   if (!listos.length) return { enviados: 0, evaluados: 0, motivo: null };
   let tanda = listos;
-  if (listos.length > LOTE_VUELTA) {
+  // La vuelta «solo foto» mira tantos como puede mandar: así su cursor no salta a quien no le tocó.
+  const lote = solo ? Math.min(LOTE_VUELTA, solo.maximo) : LOTE_VUELTA;
+  if (listos.length > lote) {
     const f = await db
       .prepare('SELECT valor FROM config WHERE clave = ?')
       .bind(claveCursor)
       .first<{ valor: string }>();
     const cursor = f?.valor ?? '';
     const despues = listos.filter((c) => llave(c) > cursor);
-    tanda = [...despues, ...listos.filter((c) => llave(c) <= cursor)].slice(0, LOTE_VUELTA);
+    tanda = [...despues, ...listos.filter((c) => llave(c) <= cursor)].slice(0, lote);
     const ultimo = llave(tanda[tanda.length - 1]!);
     if (ultimo !== cursor)
       await db

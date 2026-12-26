@@ -16,9 +16,9 @@ import { MOTIVOS_TRABADA } from '@tumbite/compartido';
  */
 const LISTA = MOTIVOS_TRABADA.map((m) => `'${m}'`).join(', ');
 
-/** ¿La tabla existe y todavía no acepta el motivo nuevo? */
+/** ¿La tabla existe y le falta algún motivo de la lista de hoy? (vale para el próximo motivo nuevo). */
 export function cuentasTrabadasViejas(sql: string | null): boolean {
-  return Boolean(sql) && !String(sql).includes("'vehiculo_sin_fotos'");
+  return Boolean(sql) && !MOTIVOS_TRABADA.every((m) => String(sql).includes(`'${m}'`));
 }
 
 /** El SQL de la tabla con la lista de motivos al día (el resto, igual). */
@@ -36,7 +36,7 @@ export async function rehacerCuentasTrabadas(db: D1Database): Promise<boolean> {
     .first<{ sql: string }>();
   if (!f || !cuentasTrabadasViejas(f.sql)) return false;
   const nueva = conMotivosNuevos(f.sql);
-  if (!nueva.includes("'vehiculo_sin_fotos'")) {
+  if (cuentasTrabadasViejas(nueva)) {
     console.error('esquema: cuentas_trabadas sin lista de motivos reconocible; no se rehace');
     return false;
   }

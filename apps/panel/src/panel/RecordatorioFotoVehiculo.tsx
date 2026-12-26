@@ -79,17 +79,20 @@ export function RecordatorioFotoVehiculo({ idioma }: { idioma: Idioma }) {
   const { puedeVer } = usePermisos();
   const puede = puedeVer('config.editar');
   const [ciudades, setCiudades] = useState<Ciudad[] | null>(null);
-  const [fallo, setFallo] = useState(false);
+  const [fallo, setFallo] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
   const cargar = useCallback(() => {
     pedir<{ ciudades: Ciudad[] }>('GET', '/datos/admin/recordatorio-foto-vehiculo')
       .then((r) => {
         setCiudades(Array.isArray(r.ciudades) ? r.ciudades : []);
-        setFallo(false);
+        setFallo(null);
       })
-      .catch(() => setFallo(true));
-  }, []);
+      // Sin alcance total el servidor dice por qué: se muestra eso, no «vuelve a intentar».
+      .catch((e: unknown) =>
+        setFallo(e instanceof ErrorApi && e.estado === 403 ? e.message : t.error),
+      );
+  }, [t.error]);
   useEffect(cargar, [cargar]);
 
   async function cambiar(c: Ciudad, encender: boolean) {
@@ -125,7 +128,7 @@ export function RecordatorioFotoVehiculo({ idioma }: { idioma: Idioma }) {
       <p className="ficha-nota">{t.ayuda}</p>
       {fallo ? (
         <p className="error-general" role="alert">
-          {t.error}
+          {fallo}
         </p>
       ) : ciudades === null ? (
         <p className="suave" role="status">

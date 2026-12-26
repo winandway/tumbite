@@ -1222,7 +1222,8 @@ export function AgregarVehiculo({
   function pasoDeFotos() {
     const indice = pasos.findIndex((p) => p.clave === 'fotos');
     const actual = pasos.at(indice);
-    const falta = cargado && sinFrente;
+    // Con «Terminar» deshabilitado siempre va su porqué, también si la lista no llegó a cargar.
+    const falta = sinFrente;
     const alTerminar = () => {
       if (alSiguiente('fotos')) void terminar();
     };

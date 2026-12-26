@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import { MOTIVOS_TRABADA, mensajeVehiculoSinFotos } from '@tumbite/compartido';
 import { mundo } from './pruebas/ayuda';
 import {
+  LOTE_SIN_FOTOS_NUEVOS,
   detectarTrabadas,
+  loteSinFotosNuevos,
+  sinFotosQueNoPueden,
   listarCuentasTrabadas,
   revisarConductor,
   revisarCuentasTrabadas,
 } from './cuentasTrabadas';
 import type { Env } from './env';
+import type { veredictosTrabajo } from './puedeTrabajar';
 import {
   conMotivosNuevos,
   cuentasTrabadasViejas,
@@ -243,6 +248,58 @@ describe('C-VEHICULO-SIN-FOTOS: motivo propio en «Cuentas trabadas»', () => {
     expect(otro.some((t) => t.conductorId === c.id && t.motivo === 'vehiculo_sin_fotos')).toBe(
       true,
     );
+  });
+
+  it('por el camino del reloj: quien puede trabajar no entra, y el bloqueado entra aunque haya más de un lote delante', async () => {
+    const m = mundo({}, { host: 'staging.tumbite.com' });
+    // Un lote entero de gente que SÍ puede trabajar, más vieja, y un bloqueado más nuevo detrás.
+    const aptos = Array.from({ length: LOTE_SIN_FOTOS_NUEVOS }, (_, i) => ({
+      conductorId: `apto-${String(i).padStart(2, '0')}`,
+      zonaId: ZONA,
+      desde: `2026-12-01 10:${String(i).padStart(2, '0')}:00`,
+    }));
+    const bloqueado = { conductorId: 'bloqueado', zonaId: ZONA, desde: '2026-12-20 10:00:00' };
+    const pueden = new Set(aptos.map((a) => a.conductorId));
+    const veredictos = (async (_db: unknown, ids: readonly string[]) =>
+      new Map(
+        ids.map((x) => [x, { servicios: pueden.has(x) ? ['carro'] : [] }]),
+      )) as unknown as typeof veredictosTrabajo;
+    const hora = (h: number) => new Date(Date.UTC(2026, 11, 26, h));
+    const entraron = new Set<string>();
+    for (let h = 0; h < 2; h++)
+      for (const c of await sinFotosQueNoPueden(m.DB, [...aptos, bloqueado], {
+        ahora: hora(h),
+        veredictos,
+      }))
+        entraron.add(c.conductorId);
+    // En dos vueltas le tocó su turno; los que pueden trabajar no entraron nunca.
+    expect([...entraron]).toEqual(['bloqueado']);
+    // El lote rota: en dos horas seguidas pasan todos.
+    const vistos = new Set(
+      [0, 1].flatMap((h) =>
+        loteSinFotosNuevos([...aptos, bloqueado], hora(h)).map((c) => c.conductorId),
+      ),
+    );
+    expect(vistos.size).toBe(LOTE_SIN_FOTOS_NUEVOS + 1);
+  });
+
+  it('el mensaje dice «solo falta su foto» únicamente a quien ya tiene la identidad aprobada', () => {
+    const p = { nombre: 'Daniel Ejemplo', tipo: 'moto' };
+    expect(mensajeVehiculoSinFotos({ ...p, identidad: 'aprobado' }, 'es')).toContain(
+      'Solo falta su foto',
+    );
+    for (const identidad of ['sin_enviar', 'rechazado', 'pendiente', undefined]) {
+      const texto = mensajeVehiculoSinFotos({ ...p, identidad }, 'es');
+      expect(texto).not.toMatch(/solo falta/i);
+      expect(texto).toContain('Todavía falta su foto');
+    }
+    expect(mensajeVehiculoSinFotos({ ...p, identidad: 'sin_enviar' }, 'en')).not.toMatch(/only/i);
+  });
+
+  it('la migración se vuelve a hacer sola con cualquier motivo nuevo de la lista, no solo con este', () => {
+    const conTodos = `CREATE TABLE cuentas_trabadas (motivo TEXT CHECK (motivo IN (${MOTIVOS_TRABADA.map((x) => `'${x}'`).join(', ')})))`;
+    expect(cuentasTrabadasViejas(conTodos)).toBe(false);
+    expect(cuentasTrabadasViejas(conTodos.replace("'sin_avisos', ", ''))).toBe(true);
   });
 
   it('la comprobación de avisos no los cuenta: por este motivo no sale ninguno', async () => {
