@@ -2310,11 +2310,18 @@ async function cobrarTerminarRepetido(env: Env, db: D1Database, id: string, cond
     );
 }
 
+/**
+ * C-DEUDA-TARJETA-NO-DESCUENTA (26 dic 2026): una cancelación anterior del pasajero se cobra dentro
+ * de un viaje solo si el conductor recibe ese dinero en mano. Con tarjeta no: la autorización es por
+ * el precio cotizado y la captura nunca la pasa.
+ */
+const deudaSeCobraEnMano = (metodoPago: string | null | undefined) => metodoPago !== 'tarjeta';
+
 async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: string) {
   const db = base(c);
   const f = await db
     .prepare(
-      `SELECT o.cliente_id, v.total_final_centavos, q.total, q.moneda, q.tarifa_json,
+      `SELECT o.cliente_id, v.total_final_centavos, v.metodo_pago, q.total, q.moneda, q.tarifa_json,
               json_extract(q.desglose_json, '$.recargoNochePb') AS recargo_noche_pb,
               CAST((julianday(v.iniciado_en) - julianday(${SQL_ESPERA_DESDE})) * 86400 AS INTEGER) AS espera_s
          FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
@@ -2324,6 +2331,7 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
     .first<{
       cliente_id: string;
       total_final_centavos: number | null;
+      metodo_pago: string | null;
       total: number | null;
       moneda: string | null;
       tarifa_json: string | null;
@@ -2361,13 +2369,17 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
   } catch {
     console.error('viajes: copia de tarifa dañada al cerrar', operacionId);
   }
+  // C-DEUDA-TARJETA-NO-DESCUENTA: la deuda anterior del pasajero solo se suma a un viaje donde el
+  // conductor la recibe en mano. Con tarjeta se captura lo autorizado (el precio cotizado) y nada más:
+  // sumarla la marcaba cobrada y se la descontaba al conductor sin que nadie la hubiera pagado.
   await db.batch([
     db
       .prepare(
-        `UPDATE deudas_pasajero SET estado = 'cobrada', resuelta_en = datetime('now'), cobrada_en = ?
-          WHERE cliente_id = ? AND estado = 'pendiente' AND moneda = ? AND operacion_id != ?`,
+        `UPDATE deudas_pasajero SET estado = 'cobrada', resuelta_en = datetime('now'), cobrada_en = ?1
+          WHERE cliente_id = ?2 AND estado = 'pendiente' AND moneda = ?3 AND operacion_id != ?1
+            AND ?4 = 1`,
       )
-      .bind(operacionId, f.cliente_id, f.moneda, operacionId),
+      .bind(operacionId, f.cliente_id, f.moneda, deudaSeCobraEnMano(f.metodo_pago) ? 1 : 0),
     db
       .prepare(
         `UPDATE viajes SET total_final_centavos = ? + ? +
