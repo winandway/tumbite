@@ -7,6 +7,7 @@ import {
   esperaDeEscrituraMs,
   usarEsperaDeEscritura,
   marcaLineaIa,
+  TEXTOS_CHAT_SOPORTE,
 } from '@tumbite/compartido';
 import { ChatSoporte } from './ChatSoporte';
 
@@ -390,6 +391,31 @@ describe('C-CHAT-WEB-SIN-MURO: el chat de la web deja escribir de una vez', () =
     expect(await screen.findByTestId('chat-equipo-atiende')).toBeInTheDocument();
     expect(screen.queryByTestId('chat-linea-ia')).toBeNull();
   });
+
+  // C-QUIEN-LO-VE: la web no pide ningún permiso, así que al adjuntar no puede hablar de uno. Dice lo
+  // mismo que la línea; y a quien pidió que no usen sus datos no le nombra al proveedor.
+  it.each([
+    ['es', false, 'capturaPrivadaLinea'],
+    ['en', false, 'capturaPrivadaLinea'],
+    ['es', true, 'capturaPrivadaEquipo'],
+    ['en', true, 'capturaPrivadaEquipo'],
+  ] as const)(
+    'al adjuntar una captura (%s, solo personas: %s) no habla de permiso ni de asistente',
+    async (idioma, soloPersonas, clave) => {
+      localStorage.setItem(LLAVE_VISITA_CAMILA, 'visita-de-prueba-0123456789abcdefghij');
+      servidor(() => json({ ...SIN_CONTESTAR, soloPersonas }));
+      render(<ChatSoporte idioma={idioma} conSesion />);
+      await userEvent.click(screen.getByRole('button', { name: /soporte|support/i }));
+      // Con el hilo ya leído: la línea sale, o no, según quién atiende.
+      await waitFor(() =>
+        expect(screen.queryAllByTestId('chat-linea-ia')).toHaveLength(soloPersonas ? 0 : 1),
+      );
+      await userEvent.click(await screen.findByTestId('chat-adjuntar'));
+      const bloque = await screen.findByTestId('chat-captura');
+      expect(bloque).toHaveTextContent(TEXTOS_CHAT_SOPORTE[idioma][clave]);
+      expect(bloque.textContent).not.toMatch(/permiso|permission|asistente|assistant/i);
+    },
+  );
 
   it.each([null, true, false])(
     'con lo que haya guardado (%s) no hay muro, ni ajuste para dar o retirar un permiso',
