@@ -242,7 +242,10 @@ function MapaDelEnlace({
           ...(meta
             ? [
                 {
-                  id: 'meta',
+                  // Un nombre por tramo: al subir el pasajero el punto cambia de recogida a destino
+                  // y el mapa vuelve a encuadrar una vez (con el mismo nombre, la cámara se quedaba
+                  // en la recogida y el destino quedaba fuera de la vista).
+                  id: viaje.estado === 'en_curso' ? 'destino' : 'recogida',
                   lat: meta.lat,
                   lng: meta.lng,
                   color: '#F20D20',

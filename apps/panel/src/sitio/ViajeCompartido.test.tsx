@@ -149,6 +149,22 @@ describe('C-MAPA-EN-EL-ENLACE · el mapa en vivo del enlace compartido', () => {
     expect(pedidas.filter((u) => u.endsWith('/ruta-mapa'))).toHaveLength(1);
   });
 
+  it('el punto de la recogida y el del destino llevan nombres distintos: al subir, el mapa encuadra de nuevo', async () => {
+    vi.stubEnv('VITE_GOOGLE_MAPS_WEB_KEY', LLAVE);
+    const nombres = () =>
+      (pintado.ultimo?.puntos as { id: string; lat: number }[]).map((m) => `${m.id}@${m.lat}`);
+    conLinea({ ...EN_VIAJE, estado: 'asignado', rutaMarca: null }, {});
+    const antes = render(<ViajeCompartido codigo={CODIGO} idioma="es" />);
+    await screen.findByTestId('compartido-mapa');
+    expect(nombres()).toContain('recogida@1');
+    antes.unmount();
+    conLinea({ ...EN_VIAJE, rutaMarca: null }, {});
+    render(<ViajeCompartido codigo={CODIGO} idioma="es" />);
+    await screen.findByTestId('compartido-mapa');
+    expect(nombres()).toContain('destino@3');
+    expect(nombres().some((n) => n.startsWith('recogida'))).toBe(false);
+  });
+
   it('sin línea guardada no se inventa una raya recta', async () => {
     vi.stubEnv('VITE_GOOGLE_MAPS_WEB_KEY', LLAVE);
     const pedidas = conLinea({ ...EN_VIAJE, rutaMarca: null }, {});

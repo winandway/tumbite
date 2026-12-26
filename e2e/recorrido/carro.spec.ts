@@ -273,6 +273,13 @@ for (const idioma of ['es', 'en'] as const)
       await expect(marco).toBeVisible();
       await expect(marco).toHaveAttribute('src', '/map-frame');
       await pe.waitForTimeout(6_000);
+    } else {
+      // Sin llave de mapas en la compilación el mapa no aparece: esta vigilancia no vio a Google.
+      test.info().annotations.push({
+        type: 'aviso',
+        description:
+          'C-MAPA-EN-MARCO: sin llave de mapas, la vigilancia del código secreto no cubrió el mapa de Google.',
+      });
     }
     await foto(pe, 'enlace-compartido-mapa');
     expect(fugas, 'el código secreto salió del sitio').toEqual([]);
