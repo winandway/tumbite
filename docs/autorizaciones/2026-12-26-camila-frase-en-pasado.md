@@ -4,7 +4,7 @@ Módulo: camila
 Tipo: normal
 Autor: desarrollo de Camila (sesión fase-camila-web-sin-boton-26dic)
 Ordenó: Gerencia
-Cita: PENDIENTE_CITA. Falta la frase que autoriza este arreglo en el módulo camila. La del 26 dic, hacia las 04:29 UTC, habla de quitar el permiso de IA; no está claro que cubra esto, y no se da por cubierto.
+Cita: «autorizo romper el congelamiento de camila para quitar el permiso de IA, el aprendizaje y que lo reporto abra un caso» (Richard, 26 dic 2026, hacia las 04:29 UTC). Que esta frase cubre este commit lo decidió Gerencia (control), no Richard: no es función nueva, es la corrección de un defecto del mismo trabajo autorizado por esa frase (el detector de «no usen mis datos» es la salida que reemplaza al permiso de IA y todavía no está en main); el arreglo solo estrecha ese detector.
 Commit: 6b1262704cc501e631c2d54a9470a1736f8c35ba
 
 ## Qué se cambia
