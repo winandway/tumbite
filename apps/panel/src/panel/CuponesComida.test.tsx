@@ -42,7 +42,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-function conServidor() {
+function conServidor(anulaCero = false) {
   const llamadas: { metodo: string; url: string; cuerpo: unknown }[] = [];
   vi.stubGlobal(
     'fetch',
@@ -50,7 +50,11 @@ function conServidor() {
       const metodo = init?.method ?? 'GET';
       llamadas.push({ metodo, url, cuerpo: init?.body ? JSON.parse(String(init.body)) : null });
       const cuerpo =
-        metodo === 'POST' ? { restaurante: 'Comercio de ejemplo', codigos: ['CNUEVO234'] } : DATOS;
+        metodo === 'POST'
+          ? String(url).endsWith('/anular')
+            ? { anulados: anulaCero ? 0 : 1 }
+            : { restaurante: 'Comercio de ejemplo', codigos: ['CNUEVO234'] }
+          : DATOS;
       return new Response(JSON.stringify(cuerpo), {
         status: metodo === 'POST' ? 201 : 200,
         headers: { 'content-type': 'application/json' },
@@ -94,6 +98,14 @@ describe('C-CUPON-COMIDA en el panel', () => {
         codigo: 'CABCD2345',
       }),
     );
+  });
+
+  it('si el cupón ya no estaba libre, no dice «anulado»: avisa que no se anuló', async () => {
+    conServidor(true);
+    render(<CuponesComida idioma="es" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Anular' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, anular' }));
+    expect(await screen.findByText('Ese cupón ya no estaba libre: no se anuló.')).toBeTruthy();
   });
 
   it('crea el lote mandando el monto en centavos', async () => {

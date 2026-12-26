@@ -445,3 +445,5 @@
   2026-12-26 · desarrollador · C-CUPON-COMIDA-GERENTE: corregidos los ocho hallazgos de la segunda pasada; anular pasa por una sola pieza para Gerente y equipo · ok
   2026-12-26 · revisor de calidad · tercera pasada de fase-cupon-gerente-26dic · DEVUELTO (la nota interna del equipo le llegaba al comercio al anular un lote viejo) · 390dce417c8
   2026-12-26 · desarrollador · C-CUPON-COMIDA-GERENTE: la nota interna ya no sale en el aviso, singular del aviso y cuentas del panel al anular un cupón · ok
+  2026-12-26 · revisor de calidad · pasada final de fase-cupon-gerente-26dic · APROBADO (nota interna fuera del aviso; carpeta cupon-combo clasificada) · e9bb12922cc
+  2026-12-26 · desarrollador · C-CUPON-COMIDA-GERENTE: las dos notas menores del revisor con su prueba (cupón que ya no estaba libre; lote de un solo cupón) · ok

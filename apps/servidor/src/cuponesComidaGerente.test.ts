@@ -471,6 +471,23 @@ describe('C-CUPON-COMIDA-GERENTE', () => {
       '1 de los 3 cupones ya no se va a usar. Los pedidos con los demás cupones siguen llegando como siempre.',
     );
     expect(JSON.stringify(aviso)).not.toContain('NOTA PRIVADA');
+    // Un lote de un solo cupón no dice «1 de los 1».
+    const solo = await m.admin('POST', 'cupones-comida', {
+      restauranteId: c.id,
+      valor: 300,
+      cantidad: 1,
+      combo: 'Combo de ejemplo',
+      nota: '',
+      vence: VENCE,
+    });
+    await m.admin('POST', 'cupones-comida/anular', { lote: solo.datos.lote });
+    const unico = await m.DB.prepare(
+      'SELECT cuerpo_es, cuerpo_en FROM avisos_enviados WHERE usuario_id = ? ORDER BY rowid DESC LIMIT 1',
+    )
+      .bind(c.dueno)
+      .first<Record<string, string>>();
+    expect(unico?.cuerpo_es).toBe('«Combo de ejemplo»: ese cupón ya no se va a usar.');
+    expect(unico?.cuerpo_en).toBe('“Combo de ejemplo”: that coupon will no longer be used.');
     // Un código que no existe no rompe nada.
     const nada = await m.admin('POST', 'cupones-comida/anular', { codigo: 'CNOEXISTE9' });
     expect(nada.estado).toBe(200);

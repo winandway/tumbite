@@ -59,6 +59,7 @@ const T = {
     anularLote: 'Anular los que no se usaron',
     anularPregunta: (n: number) => `¿Anular ${n} sin usar? No se puede deshacer.`,
     anularUno: (codigo: string) => `¿Anular ${codigo}? No se puede deshacer.`,
+    yaNoLibre: 'Ese cupón ya no estaba libre: no se anuló.',
     si: 'Sí, anular',
     no: 'No',
     loteAnulado: (n: number) => (n === 1 ? 'Se anuló 1 cupón.' : `Se anularon ${n} cupones.`),
@@ -125,6 +126,7 @@ const T = {
     anularLote: 'Void the unused ones',
     anularPregunta: (n: number) => `Void ${n} unused? This cannot be undone.`,
     anularUno: (codigo: string) => `Void ${codigo}? This cannot be undone.`,
+    yaNoLibre: 'That coupon was no longer unused: it was not voided.',
     si: 'Yes, void',
     no: 'No',
     loteAnulado: (n: number) => (n === 1 ? '1 coupon was voided.' : `${n} coupons were voided.`),
@@ -299,7 +301,15 @@ export function CuponesComida({ idioma }: { idioma: Idioma }) {
     setOk('');
     setPorAnular('');
     try {
-      await pedir('POST', '/datos/admin/cupones-comida/anular', { codigo });
+      const r = await pedir<{ anulados?: number }>('POST', '/datos/admin/cupones-comida/anular', {
+        codigo,
+      });
+      // Si alguien lo usó entre la carga y el toque, no se anuló nada: se dice y solo se recarga.
+      if (!r.anulados) {
+        setError(t.yaNoLibre);
+        setVuelta((n) => n + 1);
+        return;
+      }
       setOk(t.anulado);
       // Las páginas viejas ya abiertas se quedan, con la cuenta de ese lote al día.
       const suLote = datos?.cupones.find((x) => x.codigo === codigo)?.lote;
