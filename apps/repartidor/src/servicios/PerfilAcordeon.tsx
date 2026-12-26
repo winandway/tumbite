@@ -780,6 +780,7 @@ export function PerfilAcordeon({
                             <FilaPapel
                               key={d.tipo}
                               testID={`papel-${d.tipo}`}
+                              foto={{ tipo: d.tipo, vehiculo: v }}
                               primera={i === 0}
                               nombre={d.nombre}
                               detalle={d.detalle}
@@ -997,6 +998,7 @@ export function PerfilAcordeon({
                 {filasPerfil.map((f, i) => (
                   <FilaPapel
                     key={f.clave}
+                    foto={{ tipo: de(DOC_CONDUCTOR, f.requisito) ?? f.requisito }}
                     primera={i === 0}
                     nombre={f.nombre}
                     detalle={f.detalle}

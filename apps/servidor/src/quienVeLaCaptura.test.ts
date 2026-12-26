@@ -24,6 +24,27 @@ describe('C-QUIEN-LO-VE: nadie dice «solo el equipo» de algo que también lee 
     );
   });
 
+  it('en Driver para Android dice quién la ve y quién la procesa, sin hablar de un permiso que ahí no existe', () => {
+    const { es, en } = TEXTOS_CHAT_SOPORTE;
+    expect(es.capturaPrivadaLinea).toBe(
+      'La ve el equipo de Divoox y la procesa un proveedor externo para responderte. En Divoox se borra a los 90 días.',
+    );
+    expect(en.capturaPrivadaLinea).toBe(
+      'The Divoox team sees it, and an outside provider processes it to answer you. Divoox deletes it after 90 days.',
+    );
+    // Quien pidió que no se usen sus datos con IA: nada va al proveedor, y no se lo nombra.
+    expect(es.capturaPrivadaEquipo).toBe(
+      'La ve el equipo de Divoox. En Divoox se borra a los 90 días.',
+    );
+    expect(en.capturaPrivadaEquipo).toBe(
+      'The Divoox team sees it. Divoox deletes it after 90 days.',
+    );
+    for (const t of [es.capturaPrivadaLinea, en.capturaPrivadaLinea])
+      expect(t).not.toMatch(
+        /permiso|permission|asistente|assistant|\bIA\b|\bAI\b|\bbot\b|inteligencia|intelligence/i,
+      );
+  });
+
   // Una frase que afirma «solo el equipo» sobre una captura (o sobre el documento y la cara del
   // conductor) sin decir que, con permiso, también la lee la asistente.
   const SOLO_EL_EQUIPO =

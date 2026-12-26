@@ -171,6 +171,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CAMBIAR-FOTO-PERFIL](docs/candados/C-CAMBIAR-FOTO-PERFIL.md) · C-CAMBIAR-FOTO-PERFIL · El conductor cambia su foto de perfil, con revisión (10 dic 2026, Richard) — todos los países
 - [C-CAMILA-2](docs/candados/C-CAMILA-2.md) · C-CAMILA-2 · Aprendizaje y seguimiento por resultado
 - [C-CAMILA-ADJUNTAR](docs/candados/C-CAMILA-ADJUNTAR.md) · C-CAMILA-ADJUNTAR — la captura se manda desde el mismo chat, sin esperar a que Camila la pida (18 nov 2026, Richard) — todos los países
+- [C-CAMILA-ANDROID-SIN-PERMISO](docs/candados/C-CAMILA-ANDROID-SIN-PERMISO.md) · C-CAMILA-ANDROID-SIN-PERMISO · en Divoox Driver para Android el chat de ayuda no pide permiso: una línea avisa y cada mensaje lleva su marca (26 dic 2026, orden de Richard vía Gerencia) — todos los países · Driver Android, web y servidor
 - [C-CAMILA-ATAJOS-REPETIDOS](docs/candados/C-CAMILA-ATAJOS-REPETIDOS.md) · C-CAMILA-ATAJOS-REPETIDOS · Camila reconoce los problemas que la bandeja de repetidos encontró (24 dic 2026, Richard) — todos los países · servidor (Camila)
 - [C-CAMILA-BIENVENIDA-GERENTE](docs/candados/C-CAMILA-BIENVENIDA-GERENTE.md) · C-CAMILA-BIENVENIDA-GERENTE (6 dic 2026, Richard por Gerencia) — todos los países
 - [C-CAMILA-CHINO](docs/candados/C-CAMILA-CHINO.md) · C-CAMILA-CHINO · Camila contesta en chino a quien le escribe en chino (22 dic 2026, Gerencia por orden de Richard) — todos los países · servidor (Camila: chat y correo)
@@ -815,6 +816,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-HORARIO-EMPLEADO](docs/candados/C-HORARIO-EMPLEADO.md) · C-HORARIO-EMPLEADO: el reloj y la zona horaria de cada empleado, en todo el superadmin (15 nov 2026, pedido de Richard) — todos los países
 - [C-HOY-VIAJES](docs/candados/C-HOY-VIAJES.md) · C-HOY-VIAJES: la tarjeta «Hoy» de Driver dice «Viajes» cuando solo hubo viajes (22 nov 2026, Gerencia) — todos los países
 - [C-IA-SIN-MARCA](docs/candados/C-IA-SIN-MARCA.md) · C-IA-SIN-MARCA · La gente lee «inteligencia artificial», nunca la marca del proveedor (1 dic 2026, orden directa de Richard) — todos los países
+- [C-IA-SIN-PAIS-NI-PROVEEDOR](docs/candados/C-IA-SIN-PAIS-NI-PROVEEDOR.md) · C-IA-SIN-PAIS-NI-PROVEEDOR · ningún texto público dice en qué país está ni cómo se llama el proveedor de inteligencia artificial (26 dic 2026, regla permanente de Richard vía Gerencia) — todos los países · web, política, Driver y ayuda interna
 - [C-IA-TODA-FOTO](docs/candados/C-IA-TODA-FOTO.md) · C-IA-TODA-FOTO: con el permiso del conductor, toda foto de documento o cara pasa por la IA (21 nov 2026, caso del primer líder de El Vigía) — todos los países
 - [C-ICONOS-TRANSPARENTES](docs/candados/C-ICONOS-TRANSPARENTES.md) · C-ICONOS-TRANSPARENTES — la barra de abajo del cliente salía con cuadros grises (2 nov 2026) — todos los países
 - [C-IDENTIDAD-DIVOOX](docs/candados/C-IDENTIDAD-DIVOOX.md) · C-IDENTIDAD-DIVOOX: la identidad visual sale solo de los vectores aprobados (23 oct 2026)
@@ -885,6 +887,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-LIMITE-PARAMETROS](docs/candados/C-LIMITE-PARAMETROS.md) · C-LIMITE-PARAMETROS: nunca más de 100 parámetros por consulta (19 oct 2026)
 - [C-LIMITE-PROFUNDIDAD](docs/candados/C-LIMITE-PROFUNDIDAD.md) · C-LIMITE-PROFUNDIDAD · ninguna consulta pasa los cien niveles de expresión de D1, y la base de pruebas tiene el mismo límite (16 dic 2026, Trenes y Gerencia, fase cero F0-6) — todos los países · servidor
 - [C-LIMITES-D1](docs/candados/C-LIMITES-D1.md) · C-LIMITES-D1 · la base de pruebas tiene los topes de D1 medidos en producción, y ninguna búsqueda arma un patrón LIKE de más de 50 bytes (16 dic 2026, Gerencia, fase cero F0-6) — todos los países · servidor
+- [C-LINEA-FOTO-PROVEEDOR](docs/candados/C-LINEA-FOTO-PROVEEDOR.md) · C-LINEA-FOTO-PROVEEDOR · en Driver para Android, una línea junto al botón que envía cada foto de verificación dice quién la revisa (26 dic 2026, Gerencia) — todos los países · Driver Android
 - [C-LINEAS-TAXI](docs/candados/C-LINEAS-TAXI.md) · C-LINEAS-TAXI — líneas de taxi y mototaxi con líder y emergencia al líder (19 nov 2026, Richard) — todos los países
 - [C-LISTA-PRECIOS](docs/candados/C-LISTA-PRECIOS.md) · C-LISTA-PRECIOS · «Subir lista de precios» (14 dic 2026, Richard por Gerencia: «que usted suba un PDF y que se cargue de forma automática por dentro los precios… en tiempo real sin estar esperando que hay que compilar») — todos los países, Moto y Carro · servidor, panel (superadmin y Gerente de Zona)
 - [C-LISTAS-MAS-NUEVO-ARRIBA](docs/candados/C-LISTAS-MAS-NUEVO-ARRIBA.md) · C-LISTAS-MAS-NUEVO-ARRIBA · Clientes y Repartidores del más nuevo al más viejo, con «Nuevo hoy» (1 dic 2026, Richard por Gerencia) — todos los países
