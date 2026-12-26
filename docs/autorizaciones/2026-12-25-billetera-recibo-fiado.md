@@ -4,7 +4,7 @@ Módulo: billetera
 Tipo: normal
 Autor: desarrollador (rama fase-saldo-recibo-fiado)
 Ordenó: Richard
-Cita: «Acepto» — respuesta de Richard en el chat de control de Gerencia, el 26 de diciembre de 2026, a la pregunta «¿Autorizas romper el congelamiento de billetera, para construir el recibo, el abono y el fiado del saldo de conductores?». Gerencia la anota como su «autorizo romper el congelamiento de billetera» y firma en su nombre. Su pedido original (25 dic): «cuando uno le recarga al usuario, uno no ve el ticket o la factura… que se genere un ticket cada vez, para yo poderle mandar el ticket por WhatsApp y llevar un control de que él sepa cuánto debe… ponerle una parte que diga fiado… cuando él lo pague, uno adjunta el pago y ya a él no le va a salir deuda»
+Cita: «autorizo romper el congelamiento de billetera» — escrito por Richard en el chat de control de Gerencia el 26 de diciembre de 2026, hacia las 03:56 UTC, y pasado a esta sesión por Gerencia. Antes, ese mismo día, había respondido «Acepto» a la pregunta de Gerencia «¿Autorizas romper el congelamiento de billetera, para construir el recibo, el abono y el fiado del saldo de conductores?». Sobre «Abono» aclaró después que es saldo que Divoox le pone a alguien que no tiene (su ejemplo: un dólar para que una cuenta nueva no quede parada), sin deuda. Su pedido original (25 dic): «cuando uno le recarga al usuario, uno no ve el ticket o la factura… que se genere un ticket cada vez, para yo poderle mandar el ticket por WhatsApp y llevar un control de que él sepa cuánto debe… ponerle una parte que diga fiado… cuando él lo pague, uno adjunta el pago y ya a él no le va a salir deuda»
 Commit:
 
 ## Qué se cambia
