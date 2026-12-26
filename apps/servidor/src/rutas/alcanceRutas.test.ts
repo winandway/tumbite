@@ -258,6 +258,8 @@ const LISTAS_DE_NUMEROS = [
   // C-CUENTAS-TRABADAS: el alcance va en la consulta (alcanceObjetoSql sobre el conductor); el filtro
   // por ciudad tiene su prueba propia en cuentasTrabadas.test.ts.
   'GET /admin/cuentas-trabadas',
+  // C-VEHICULO-SIN-FOTOS: el mismo alcance en la consulta (sobre el conductor); su prueba va abajo.
+  'GET /admin/vehiculos-sin-fotos',
   // C-TRABADAS-AUTO: solo números, con el mismo alcance en la consulta (sobre el conductor).
   'GET /admin/cuentas-trabadas/comprobacion',
   // C-HISTORIAL-DESCONEXIONES: el alcance va en la consulta (alcanceObjetoSql sobre el conductor).
@@ -421,6 +423,37 @@ describe('C-PERMISOS-FINOS: cada ruta del mapa dice «con alcance» o «global»
     const todas = calcularAcceso({ ...base, asignaciones: [asignar(null)] });
     expect(todas.permisos).toEqual(expect.arrayContaining(['dinero.ver', 'auditoria.ver']));
     expect(todas.sinEfecto).toBeUndefined();
+  });
+});
+
+describe('C-VEHICULO-SIN-FOTOS: la lista respeta el alcance de ciudad', () => {
+  it('alguien de otra ciudad no ve al conductor de la ciudad A; alguien de la ciudad A sí', async () => {
+    const m = mundo();
+    const total = await m.cuenta('admin', 'Soporte Total');
+    const { zona, otraZona } = await ciudadA(m, total.token);
+    // Un conductor nuevo de la ciudad A, con su moto guardada y ninguna foto.
+    const nuevo = await m.cuenta('repartidor', 'Conductor Ejemplo');
+    const ids = { repartidor: nuevo.id };
+    await m.DB.batch([
+      m.DB.prepare('UPDATE usuarios SET zona_id = ? WHERE id = ?').bind(zona, nuevo.id),
+      m.DB.prepare(
+        `INSERT INTO repartidores (usuario_id, zona_id) VALUES (?, ?)
+         ON CONFLICT(usuario_id) DO UPDATE SET zona_id = excluded.zona_id`,
+      ).bind(nuevo.id, zona),
+      m.DB.prepare(
+        "INSERT INTO vehiculos (id, conductor_id, tipo, placa, placa_estado, estado, creado_en) VALUES ('veh-sin-fotos-alcance', ?, 'moto', 'AB1C234', 'L', 'registrado', datetime('now', '-2 days'))",
+      ).bind(nuevo.id),
+    ]);
+    const ver = async (token: string) => {
+      const r = await m.llamar('GET', '/datos/admin/vehiculos-sin-fotos', undefined, token);
+      expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+      return (r.datos.conductores as { conductorId: string }[]).map((x) => x.conductorId);
+    };
+    const otra = await empleado(m, total.token, ['total'], { alcance: { zonas: [otraZona] } });
+    const aqui = await empleado(m, total.token, ['total'], { alcance: { zonas: [zona] } });
+    expect(await ver(total.token)).toContain(ids.repartidor);
+    expect(await ver(aqui.token)).toContain(ids.repartidor);
+    expect(await ver(otra.token)).not.toContain(ids.repartidor);
   });
 });
 

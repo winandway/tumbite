@@ -964,6 +964,20 @@ agentes.get('/agent/team/stuck', async (c) => {
   return c.json({ cuentas: await seguimientoZona(db, a) });
 });
 
+// C-VEHICULO-SIN-FOTOS: los de SU ciudad que guardaron el vehículo sin la foto del frente, con su
+// celular para escribirles. Solo lee; el Gerente de Operaciones ve solo los de su tipo de vehículo.
+agentes.get('/agent/team/no-photos', async (c) => {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  if (!(await gerenteActivo(db, a)) || !a.zona_id) return c.json({ conductores: [] });
+  const { vehiculosSinFotos } = await import('../vehiculoSinFotos');
+  const lista = await vehiculosSinFotos(db, { zonaId: a.zona_id });
+  c.header('Cache-Control', 'private, no-store');
+  return c.json({
+    conductores: await delVehiculo(db, a.operador?.vehiculo, lista, (x) => x.conductorId),
+  });
+});
+
 agentes.post('/agent/team/stuck/:id/contact', limiteIntentos(90, 60000), async (c) => {
   const a = await exigirAgente(c);
   const db = base(c);

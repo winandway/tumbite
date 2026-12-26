@@ -231,7 +231,10 @@ export async function pendientesDelMenu(
            WHERE u.rol = 'repartidor' AND u.activo = 1 AND u.es_prueba = 0
              AND ${zonaRealSql('d', 'u')} IS NULL AND u.lugar_id IS NULL${conductorD.sql}) AS sin_zona,
         -- C-TRABADAS-AUTO: el número del menú cuenta SOLO lo que necesita a una persona.
+        -- C-VEHICULO-SIN-FOTOS: quien solo tiene el vehículo sin fotos va en su lista, abajo, y no sube
+        -- este número (la pantalla tampoco lo cuenta arriba).
         (SELECT COUNT(DISTINCT t.conductor_id) FROM cuentas_trabadas t WHERE t.resuelta_en IS NULL
+           AND t.motivo <> 'vehiculo_sin_fotos'
            AND ${SQL_TRABADA_NECESITA_PERSONA}
            AND ${REAL('t.conductor_id')}${trabada.sql}) AS trabadas,
         (SELECT COUNT(DISTINCT t.conductor_id) FROM cuentas_trabadas t WHERE t.resuelta_en IS NULL

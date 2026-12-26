@@ -22,6 +22,7 @@ const TITULOS: Record<string, { es: string; en: string } | null> = {
   ayuda: { es: 'Ayuda', en: 'Help' },
   alta: { es: 'Activa tu cuenta', en: 'Activate your account' },
   vehiculo: { es: 'Vehículo', en: 'Vehicle' },
+  fotosVehiculo: { es: 'Vehículo', en: 'Vehicle' },
   agregar: { es: 'Agregar un servicio', en: 'Add a service' },
   agregarCarga: { es: 'Registrar mi camión', en: 'Register my truck' },
 };

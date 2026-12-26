@@ -30,6 +30,7 @@ import {
 } from './resumenCatalogo';
 import { rehacerConductorDocumentos } from './esquemaPapeles';
 import { rehacerVehiculoDocumentos } from './esquemaVehiculoDocumentos';
+import { rehacerCuentasTrabadas } from './esquemaCuentasTrabadas';
 import { rehacerUbicacionesRecientes } from './esquemaUbicaciones';
 import { rehacerCuentasCobro } from './esquemaCuentasCobro';
 import { rehacerBanners } from './esquemaBanners';
@@ -1208,6 +1209,7 @@ export function huellaEsquema(entorno: Entorno | null): string {
         String(rehacerAprobacionesDinero),
         String(rehacerConductorDocumentos),
         String(rehacerVehiculoDocumentos),
+        String(rehacerCuentasTrabadas),
         String(rehacerUbicacionesRecientes),
         String(rehacerCuentasCobro),
         String(rehacerBanners),
@@ -1409,6 +1411,8 @@ async function migrarCompleto(
   await rehacerConductorDocumentos(db);
   // C-CARGA-REFRIGERADA: el equipo de frío y el permiso sanitario en los papeles del vehículo.
   await rehacerVehiculoDocumentos(db);
+  // C-VEHICULO-SIN-FOTOS: el motivo «vehículo sin fotos» en la lista de cuentas trabadas.
+  await rehacerCuentasTrabadas(db);
   // C-UBICACIONES-SIN-AUTOINCREMENTO: el búfer del GPS ya no escribe el contador interno en cada punto.
   await rehacerUbicacionesRecientes(db);
   // C-PAGO-A-CELULAR: Yape y Plin en los tipos de cuenta de cobro (Perú).

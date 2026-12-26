@@ -7,6 +7,7 @@ import {
   enIdioma,
 } from '@tumbite/compartido';
 import { CerrarViajeSinEmpezar } from '../panel/CerrarViajeSinEmpezar';
+import { VehiculosSinFotos } from '../panel/VehiculosSinFotos';
 
 import { type DineroConductor, DineroConductorLinea } from '../panel/DineroConductor';
 import { pedir } from './zonaPanel';
@@ -475,6 +476,13 @@ export function MiEquipo({
         </button>
       </div>
       <TrabadasGerente idioma={idioma} personas={personas} pais={vista.zona?.pais} />
+      {/* C-VEHICULO-SIN-FOTOS: los de su ciudad que guardaron el vehículo sin la foto, para escribirles. */}
+      <VehiculosSinFotos
+        ruta="/datos/agent/team/no-photos"
+        idioma={idioma}
+        pedirLista={pedir}
+        ocultarVacia
+      />
       <HistorialDesconexiones ruta="/datos/agent/team/disconnections" idioma={idioma} />
       <div className="gerente-filtros" role="group">
         {(
@@ -619,6 +627,8 @@ const mensajes = {
       'Varias solicitudes vencieron sin respuesta. Pregúntale si le llegan los avisos de viaje.',
     sin_avisos:
       'Su celular no está registrado para recibir avisos. Ayúdale a activar las notificaciones de Divoox Driver.',
+    vehiculo_sin_fotos:
+      'Guardó su vehículo y le falta la foto del frente para terminar su registro. Escríbele desde «Vehículo sin fotos».',
     nunca_conectado: 'Aún no se ha conectado. Pregúntale si necesita ayuda para comenzar.',
     sin_conectarse: `Lleva más de ${DIAS_SIN_CONECTARSE} días sin conectarse. Pregúntale si necesita ayuda para volver.`,
   },
@@ -645,6 +655,8 @@ const mensajes = {
       'Several requests expired without a reply. Ask if trip alerts are coming through.',
     sin_avisos:
       'No phone is registered for alerts. Help the driver enable Divoox Driver notifications.',
+    vehiculo_sin_fotos:
+      'Saved their vehicle but the front photo is missing to finish their sign-up. Message them from “Vehicle with no photos”.',
     nunca_conectado: 'This driver has never gone online. Ask if they need help getting started.',
     sin_conectarse: `Offline for more than ${DIAS_SIN_CONECTARSE} days. Ask if they need help going online.`,
   },

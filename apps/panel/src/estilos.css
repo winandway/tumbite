@@ -11563,3 +11563,23 @@ a.boton:active,
   gap: 12px;
   max-width: 360px;
 }
+
+/* C-VEHICULO-SIN-FOTOS: los datos de cada tarjeta de «Vehículo sin fotos», en dos columnas que caen a una. */
+.vehiculos-sin-fotos {
+  margin-top: 1.5rem;
+}
+.vehiculos-sin-fotos-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+}
+.vehiculos-sin-fotos-datos dt {
+  font-size: 0.8125rem;
+  color: var(--gris-texto, #666b73);
+}
+.vehiculos-sin-fotos-datos dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

@@ -40,6 +40,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-TRABADAS-AUTO: a cuántos les llega el aviso solo (solo lee) y los ajustes del automático (el
   // umbral que desconecta decide cómo se reparten los viajes: va con la configuración de viajes).
   'GET /admin/cuentas-trabadas/comprobacion': 'repartidores.ver',
+  // C-VEHICULO-SIN-FOTOS: la lista de quien guardó su vehículo sin la foto del frente.
+  'GET /admin/vehiculos-sin-fotos': 'repartidores.ver',
   'PUT /admin/viajes/trabadas-ajustes': 'viajes.configurar',
   // C-HISTORIAL-DESCONEXIONES: quién se desconectó, por qué, desde dónde y con qué versión (solo lee).
   'GET /admin/historial-conexion': 'repartidores.ver',
@@ -842,6 +844,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-AGENTE-OFERTA: el agente que llama a conectarse a los desconectados cuando un viaje espera.
   'GET /admin/agente-oferta': 'config.ver',
   'PUT /admin/agente-oferta': 'config.editar',
+  // C-VEHICULO-SIN-FOTOS: el interruptor por ciudad del recordatorio de la foto del vehículo.
+  'GET /admin/recordatorio-foto-vehiculo': 'config.ver',
+  'PUT /admin/recordatorio-foto-vehiculo': 'config.editar',
   // C-EDAD-POR-PAIS: la edad mínima de cada servicio en cada país.
   'GET /admin/edades-pais': 'config.ver',
   'PUT /admin/edades-pais': 'config.editar',
@@ -1042,6 +1047,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/prueba-timbre': CONSULTA,
   'GET /admin/cuentas-trabadas': CONSULTA,
   'GET /admin/cuentas-trabadas/comprobacion': CONSULTA,
+  'GET /admin/vehiculos-sin-fotos': CONSULTA,
   'PUT /admin/viajes/trabadas-ajustes': CONFIG,
   'GET /admin/historial-conexion': CONSULTA,
   'POST /admin/repartidores/:id/trabada/revisar': ficha('repartidor'),
@@ -1699,6 +1705,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/llamada-app': CONFIG,
   'GET /admin/agente-oferta': CONFIG,
   'PUT /admin/agente-oferta': CONFIG,
+  'GET /admin/recordatorio-foto-vehiculo': CONFIG,
+  'PUT /admin/recordatorio-foto-vehiculo': CONFIG,
   'GET /admin/edades-pais': CONFIG,
   'PUT /admin/edades-pais': CONFIG,
   'GET /admin/telefono-codigo': CONFIG,

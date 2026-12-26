@@ -1942,6 +1942,15 @@ export const MENSAJES_EN = new Map<string, string>([
     'Esa es la zona de revisión de las tiendas: ahí no se manda nada.',
     'That is the app store review zone: nothing is sent there.',
   ],
+  ['Esa ciudad no existe o no está activa.', 'That city doesn’t exist or isn’t active.'],
+  [
+    'Ya hay muchas ciudades con este recordatorio aparte. Apágalo en alguna y vuelve a intentar.',
+    'Too many cities already have this reminder on its own. Turn it off in one of them and try again.',
+  ],
+  [
+    'Esta ciudad ya recibe todos los recordatorios del registro. Se cambia en «Recordatorios de registro».',
+    'This city already gets every sign-up reminder. Change it under “Sign-up reminders”.',
+  ],
   [
     'Esto es de toda la empresa: lo hace alguien con alcance total.',
     'This covers the whole company: someone with full access does it.',
