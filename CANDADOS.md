@@ -1241,7 +1241,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-RECORRIDO-REINTENTA-RED](docs/candados/C-RECORRIDO-REINTENTA-RED.md) · C-RECORRIDO-REINTENTA-RED: un corte de conexión del alojamiento no tumba el recorrido (22 oct 2026)
 - [C-RECORRIDO-SOLO-CONECTADOS](docs/candados/C-RECORRIDO-SOLO-CONECTADOS.md) · C-RECORRIDO-SOLO-CONECTADOS: la limpieza del recorrido solo toca a los repartidores conectados (11 nov 2026, parte de consumo de YaDominios) — todos los países
 - [C-RECORRIDO-TANDAS--2](docs/candados/C-RECORRIDO-TANDAS--2.md) · C-RECORRIDO-TANDAS — el recorrido completo corre en tres tandas en paralelo y avisa al 70 % de su tiempo (16 nov 2026, Gerencia) — todos los países
-- [C-RECORRIDO-TANDAS](docs/candados/C-RECORRIDO-TANDAS.md) · C-RECORRIDO-TANDAS (1 dic 2026) · la tanda 3 se cortaba a los 20 minutos: lo pesado pasa a las tandas 1 y 2 — todos los países · CI
+- [C-RECORRIDO-TANDAS](docs/candados/C-RECORRIDO-TANDAS.md) · C-RECORRIDO-TANDAS (26 dic 2026) · tandas repartidas por la medición de la nube, con margen exigido y sin cortes mudos — todos los países · CI
 - [C-RECORRIDO-TIENDA-ABIERTA](docs/candados/C-RECORRIDO-TIENDA-ABIERTA.md) · C-RECORRIDO-TIENDA-ABIERTA · el recorrido comprueba que la tienda abrió antes de buscar su menú (16 dic 2026, sesión DevEx: una prueba que saca a ramas buenas es un fallo para todos) — todos los países · pruebas en la nube
 - [C-RECORRIDO](docs/candados/C-RECORRIDO.md) · C-RECORRIDO: el recorrido completo en el navegador y «¿Cómo hago…?» (13 oct 2026)
 - [C-RECUPERAR-SIN-VERIFICAR](docs/candados/C-RECUPERAR-SIN-VERIFICAR.md) · C-RECUPERAR-SIN-VERIFICAR · Nadie se queda sin forma de recuperar su cuenta (2 dic 2026, Richard por Gerencia; caso de un Gerente de El Vigía) — todos los países
