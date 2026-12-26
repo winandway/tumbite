@@ -9110,6 +9110,9 @@ CREATE TABLE IF NOT EXISTS recibos_envios (
   canal TEXT NOT NULL,
   estado TEXT NOT NULL DEFAULT 'enviado',
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- WhatsApp: cuántas veces se intentó (tres como mucho) y el mensaje de Meta del intento vigente.
+  intentos INTEGER NOT NULL DEFAULT 0,
+  referencia TEXT,
   PRIMARY KEY (operacion_id, canal)
 );
 -- Paso 2 (WhatsApp): el tope diario cuenta los envíos del día sin recorrer la tabla entera.

@@ -17,6 +17,8 @@ import {
   estadoReciboWhatsapp,
   mandarReciboPorMeta,
   marcarReciboWhatsapp,
+  type ResultadoMeta,
+  sinIntentosReciboWhatsapp,
 } from '../recibo/reciboWhatsapp';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
@@ -222,17 +224,18 @@ export async function enviarReciboPorWhatsapp(
   };
   const antes = await yaVa();
   if (antes) return antes;
+  if (await sinIntentosReciboWhatsapp(db, operacionId)) return 'no_disponible';
   const canal = await canalReciboWhatsapp(env, db, { usuarioId: f.cliente_id, pais: f.pais });
   if (!canal) return 'no_disponible';
   if (!(await apartarReciboWhatsapp(db, operacionId, f.pais ?? '', canal.tope)))
     return (await yaVa()) ?? 'no_disponible';
-  let estado: 'enviado' | 'fallido' | 'sin_respuesta' = 'fallido';
+  let r: ResultadoMeta = { estado: 'fallido', wamid: null };
   try {
     const { idioma } = canal;
     const enlace = await enlaceDeRecibo(db, sitio, operacionId, idioma);
-    const r = recibo(f);
-    const m = reciboParaMostrar(r, idioma);
-    estado = await mandarReciboPorMeta(env, db, {
+    const datos = recibo(f);
+    const m = reciboParaMostrar(datos, idioma);
+    r = await mandarReciboPorMeta(env, db, {
       canal,
       usuarioId: f.cliente_id,
       operacionId,
@@ -242,15 +245,15 @@ export async function enviarReciboPorWhatsapp(
         m.fecha,
         m.lineas.find((l) => l.tipo === 'total')?.valor ?? '-',
       ],
-      pdf: { enlace: enlace.pdf, nombre: nombrePdf(r, idioma) },
+      pdf: { enlace: enlace.pdf, nombre: nombrePdf(datos, idioma) },
       codigo: enlace.url.split('/').pop() ?? '',
     });
   } catch (e) {
     console.error('recibo: fallo al armar el de WhatsApp', operacionId, e);
   }
-  await marcarReciboWhatsapp(db, operacionId, estado);
-  if (estado === 'enviado') return 'enviado';
-  return estado === 'sin_respuesta' ? 'sin_confirmar' : 'fallo';
+  await marcarReciboWhatsapp(db, operacionId, r);
+  if (r.estado === 'enviado') return 'enviado';
+  return r.estado === 'sin_respuesta' ? 'sin_confirmar' : 'fallo';
 }
 
 /**
@@ -313,9 +316,11 @@ reciboViaje.get('/viajes/:id/recibo/entrega', async (c) => {
   const siempre = datosPais(f.pais)?.reciboPorCorreoSiempre === true;
   const conCorreo = tieneCorreoReal(u.correo);
   const terminado = f.estado === 'terminado';
-  // Se ofrece si no salió ya (lo que Meta rechazó se puede volver a pedir).
+  // Se ofrece si no salió ya (lo que Meta rechazó se puede volver a pedir, hasta agotar los intentos).
   const whatsapp =
-    terminado && (porWhatsapp === null || porWhatsapp === 'fallido')
+    terminado &&
+    (porWhatsapp === null ||
+      (porWhatsapp === 'fallido' && !(await sinIntentosReciboWhatsapp(db, f.id))))
       ? await canalReciboWhatsapp(c.env, db, { usuarioId: u.id, pais: f.pais })
       : null;
   // Eligió WhatsApp y este no salió (Meta falló, o hoy no está disponible): se le pregunta otra vez.

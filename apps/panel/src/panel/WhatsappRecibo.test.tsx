@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { PermisosContexto } from './permisosPanel';
 import { WhatsappRecibo } from './WhatsappRecibo';
 
 /**
@@ -9,6 +8,7 @@ import { WhatsappRecibo } from './WhatsappRecibo';
  * Estados Unidos no se puede encender. Datos neutros.
  */
 const DATOS = {
+  puedeCambiar: true,
   paises: [
     { pais: 'US', admite: false, encendido: false, topeDiario: 100, hoy: 0 },
     { pais: 'VE', admite: true, encendido: false, topeDiario: 100, hoy: 7 },
@@ -20,27 +20,16 @@ const DATOS = {
 };
 afterEach(() => vi.unstubAllGlobals());
 
-function montar(puede = true) {
+function montar(puedeCambiar = true) {
   const puts: unknown[] = [];
   vi.stubGlobal('fetch', async (_u: string, init?: RequestInit) => {
     if (init?.method === 'PUT') puts.push(JSON.parse(String(init.body)));
-    return new Response(JSON.stringify(DATOS), {
+    return new Response(JSON.stringify({ ...DATOS, puedeCambiar }), {
       status: 200,
       headers: { 'content-type': 'application/json' },
     });
   });
-  render(
-    <PermisosContexto.Provider
-      value={{
-        acceso: null,
-        cargando: false,
-        puedeVer: (p) => puede || p !== 'tickets.configurar',
-        recargar: () => undefined,
-      }}
-    >
-      <WhatsappRecibo idioma="es" />
-    </PermisosContexto.Provider>,
-  );
+  render(<WhatsappRecibo idioma="es" />);
   return puts;
 }
 
@@ -60,8 +49,12 @@ describe('C-RECIBO-VIAJE: el recibo por WhatsApp en Configuración', () => {
     expect(puts).toEqual([{ paises: { VE: { encendido: true, topeDiario: 40 } } }]);
   });
 
-  it('sin permiso para configurar se ve, pero no se cambia', async () => {
+  it('si el servidor dice que no puede cambiarlo, ve los valores en solo lectura y sin «Guardar»', async () => {
     montar(false);
-    expect(await screen.findByTestId('whatsapp-recibo-guardar')).toBeDisabled();
+    expect(await screen.findByTestId('whatsapp-recibo-VE')).toBeDisabled();
+    expect(screen.getByTestId('whatsapp-recibo-tope-VE')).toBeDisabled();
+    expect(screen.getByTestId('whatsapp-recibo-tope-VE')).toHaveValue(100);
+    expect(screen.queryByTestId('whatsapp-recibo-guardar')).toBeNull();
+    expect(screen.getByText(/lo cambia alguien del equipo con alcance total/)).toBeInTheDocument();
   });
 });

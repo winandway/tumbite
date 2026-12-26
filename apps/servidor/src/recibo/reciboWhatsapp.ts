@@ -26,6 +26,8 @@ import {
  * - Al llegar al tope del día (UTC, como los demás topes) deja de ofrecerse hasta el día siguiente.
  */
 export const CLAVE_RECIBO_WHATSAPP = 'recibo_whatsapp';
+/** Llamadas a Meta por recibo, contando la primera. Después queda el correo. */
+export const INTENTOS_RECIBO_WHATSAPP = 3;
 /** El tope que propone el panel al encender un país: cerca de un dólar al día en Venezuela. */
 export const TOPE_RECIBO_WHATSAPP_SUGERIDO = 100;
 
@@ -153,7 +155,8 @@ export async function estadoReciboWhatsapp(
 /**
  * Aparta el envío ANTES de llamar a Meta: una fila por viaje, así dos toques mandan uno solo, y la
  * cuenta del día va en la misma instrucción, así dos viajes a la vez no pasan el tope. Un envío que
- * Meta rechazó se puede volver a pedir. false = ya estaba apartado o se llegó al tope.
+ * Meta rechazó se puede volver a pedir, hasta `INTENTOS_RECIBO_WHATSAPP` en total (también contados
+ * aquí). false = ya estaba apartado, se acabaron los intentos o se llegó al tope.
  */
 export async function apartarReciboWhatsapp(
   db: D1Database,
@@ -163,29 +166,63 @@ export async function apartarReciboWhatsapp(
 ): Promise<boolean> {
   const r = await db
     .prepare(
-      `INSERT INTO recibos_envios (operacion_id, canal, estado)
-       SELECT ?1, 'whatsapp', 'enviando' WHERE (${SQL_ENVIADOS_HOY}?2) < ?3
-       ON CONFLICT(operacion_id, canal) DO UPDATE SET estado = 'enviando', creado_en = datetime('now')
-        WHERE recibos_envios.estado = 'fallido'`,
+      `INSERT INTO recibos_envios (operacion_id, canal, estado, intentos)
+       SELECT ?1, 'whatsapp', 'enviando', 1 WHERE (${SQL_ENVIADOS_HOY}?2) < ?3
+       ON CONFLICT(operacion_id, canal) DO UPDATE SET estado = 'enviando', creado_en = datetime('now'),
+              intentos = recibos_envios.intentos + 1, referencia = NULL
+        WHERE recibos_envios.estado = 'fallido' AND recibos_envios.intentos < ?4`,
     )
-    .bind(operacionId, pais, tope)
+    .bind(operacionId, pais, tope, INTENTOS_RECIBO_WHATSAPP)
     .run();
   return Boolean(r.meta?.changes);
 }
 
-export const marcarReciboWhatsapp = (
+/** ¿Ya se gastaron los intentos de este recibo? Entonces no se ofrece ni se llama a Meta. */
+export async function sinIntentosReciboWhatsapp(
   db: D1Database,
   operacionId: string,
-  estado: EstadoEnvioWhatsapp,
-) =>
+): Promise<boolean> {
+  const f = await db
+    .prepare(
+      `SELECT 1 AS si FROM recibos_envios
+        WHERE operacion_id = ? AND canal = 'whatsapp' AND intentos >= ?`,
+    )
+    .bind(operacionId, INTENTOS_RECIBO_WHATSAPP)
+    .first<{ si: number }>();
+  return !!f;
+}
+
+export type ResultadoMeta = {
+  estado: 'enviado' | 'fallido' | 'sin_respuesta';
+  /** El identificador que dio Meta: por él se sabe después si llegó. */
+  wamid: string | null;
+};
+
+/**
+ * En qué quedó el intento, con su mensaje de Meta. Si Meta ya avisó que ese mensaje no llegó (el aviso
+ * puede adelantarse a esta línea), queda «fallido».
+ */
+export const marcarReciboWhatsapp = (db: D1Database, operacionId: string, r: ResultadoMeta) =>
   db
-    .prepare("UPDATE recibos_envios SET estado = ? WHERE operacion_id = ? AND canal = 'whatsapp'")
-    .bind(estado, operacionId)
+    .prepare(
+      `UPDATE recibos_envios SET referencia = ?2, estado = CASE WHEN EXISTS (
+           SELECT 1 FROM rezagados_mensajes m WHERE m.canal = 'whatsapp_aviso' AND m.referencia = ?2
+              AND m.estado = 'fallido') THEN 'fallido' ELSE ?1 END
+        WHERE operacion_id = ?3 AND canal = 'whatsapp'`,
+    )
+    .bind(r.estado, r.wamid, operacionId)
     .run();
 
 /**
- * Manda la plantilla con el PDF arriba. «fallido»: Meta contestó que no. «sin_respuesta»: no contestó,
- * y pudo haber salido: cuenta para el tope y no se repite. Nunca lanza. Cada intento queda en
+ * Solo un «no» claro de Meta (4xx con su error) garantiza que el mensaje no salió. Un 5xx, un 408 o una
+ * respuesta ilegible no lo garantizan.
+ */
+const esRechazoClaro = (status: number, error: unknown) =>
+  status >= 400 && status < 500 && status !== 408 && !!error;
+
+/**
+ * Manda la plantilla con el PDF arriba. «fallido»: Meta contestó claro que no. «sin_respuesta»: no
+ * contestó, o contestó algo que no lo aclara (5xx), y pudo haber salido: cuenta para el tope y no se repite. Nunca lanza. Cada intento queda en
  * `rezagados_mensajes`, donde Meta anota después si llegó y de donde salen el tablero y los gastos.
  */
 export async function mandarReciboPorMeta(
@@ -200,12 +237,12 @@ export async function mandarReciboPorMeta(
     /** El código secreto del recibo: el final del enlace del botón. */
     codigo: string;
   },
-): Promise<'enviado' | 'fallido' | 'sin_respuesta'> {
+): Promise<ResultadoMeta> {
   const { baseMeta } = await import('../whatsappFalta');
   const version = /^v\d+\.\d+$/.test(env.META_WHATSAPP_VERSION ?? '')
     ? env.META_WHATSAPP_VERSION!
     : 'v25.0';
-  let estado: 'enviado' | 'fallido' | 'sin_respuesta' = 'sin_respuesta';
+  let estado: ResultadoMeta['estado'] = 'sin_respuesta';
   let wamid: string | null = null;
   let motivo = '';
   try {
@@ -230,7 +267,7 @@ export async function mandarReciboPorMeta(
     wamid = j?.messages?.[0]?.id ?? null;
     if (wamid) estado = 'enviado';
     else {
-      if (!res.ok) estado = 'fallido';
+      if (esRechazoClaro(res.status, j?.error)) estado = 'fallido';
       motivo = `${j?.error?.code ?? res.status} ${j?.error?.message ?? 'sin id'}`;
     }
   } catch (e) {
@@ -260,19 +297,22 @@ export async function mandarReciboPorMeta(
     .run()
     // El mensaje ya salió (o no): la bitácora nunca cambia lo que se le dice al pasajero.
     .catch((e: unknown) => console.error('recibo por WhatsApp: sin anotar', p.operacionId, e));
-  return estado;
+  return { estado, wamid };
 }
 
 /**
  * Meta avisó después que un mensaje no se entregó (por ejemplo, el número no tiene WhatsApp). Si era un
- * recibo, deja de contar como enviado: no gasta el tope y el pasajero puede volver a pedirlo.
+ * recibo, deja de contar como enviado: no gasta el tope y el pasajero puede volver a pedirlo. Solo vale
+ * para el mensaje del intento vigente: Meta repite sus avisos, y el de un intento viejo no puede tocar
+ * uno posterior, esté en camino, entregado o fallido.
  */
 export async function reciboWhatsappNoEntregado(db: D1Database, referencia: string) {
   await db
     .prepare(
-      `UPDATE recibos_envios SET estado = 'fallido' WHERE canal = 'whatsapp' AND operacion_id =
+      `UPDATE recibos_envios SET estado = 'fallido'
+        WHERE canal = 'whatsapp' AND referencia = ?1 AND estado = 'enviado' AND operacion_id =
          (SELECT json_extract(m.detalle, '$.operacion') FROM rezagados_mensajes m
-           WHERE m.canal = 'whatsapp_aviso' AND m.referencia = ? AND m.paso = '${AVISO.reciboViaje}'
+           WHERE m.canal = 'whatsapp_aviso' AND m.referencia = ?1 AND m.paso = '${AVISO.reciboViaje}'
              AND m.estado = 'fallido')`,
     )
     .bind(referencia)

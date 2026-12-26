@@ -37,7 +37,10 @@ Incluye C-RECIBO-UNA-SOLA-PIEZA y C-RECIBO-SOLO-SI-LO-PIDE. Estudio: `docs/inves
   - Donde el perfil del país lleva `reciboPorCorreoSiempre` (Estados Unidos) no se puede encender y, aunque se escriba en la base, no se ofrece.
   - El destino es el celular confirmado de la propia cuenta, nunca uno que mande la app. Con la baja pedida, o con otro número a medio confirmar, no se ofrece. El prefijo tiene que estar en `WHATSAPP_PREFIJOS` (de fábrica, +1 y +58): para encender otro país hay que sumarlo ahí.
   - El tope cuenta los recibos del día (UTC, como los demás topes) en los viajes de ese país. Al llegar, la app ofrece solo el correo, sin error.
-  - Un mensaje por viaje: la fila de `recibos_envios` se aparta antes de llamar a Meta. Si Meta contesta que no, o avisa después que no lo entregó, queda «fallido»: no gasta el tope y se puede volver a pedir. Si Meta no contesta, queda «sin_respuesta»: pudo haber salido, así que cuenta y no se repite.
+  - Un mensaje por viaje: la fila de `recibos_envios` se aparta antes de llamar a Meta. Solo un «no» claro de Meta (4xx con su error) o su aviso de «no entregado» lo dejan «fallido»: no gasta el tope y se puede volver a pedir. Un 5xx, un corte o una respuesta ilegible lo dejan «sin_respuesta»: pudo haber salido, así que cuenta y no se repite.
+  - Tres intentos por recibo como mucho (`INTENTOS_RECIBO_WHATSAPP`, columna `intentos`), contados en la misma instrucción que aparta. Después la ruta contesta que use el correo, sin llamar a Meta y sin dejar más filas.
+  - El aviso de «no entregado» vale solo para el mensaje del intento vigente (columna `referencia`). Meta repite sus avisos: el de un intento viejo no toca uno posterior.
+  - En Configuración, quien no tiene alcance total o permiso para configurar ve los valores en solo lectura (`puedeCambiar`, que lo dice el servidor).
   - Un fallo nunca rompe la pantalla ni el cierre del viaje: la app ofrece el correo. Si la elección recordada era WhatsApp y ese viaje no salió, vuelve a preguntar.
   - Cada intento queda en `rezagados_mensajes` (canal `whatsapp_aviso`): de ahí salen el tablero, los gastos y el estado de entrega.
 - **Cómo comprobar (vistas en ROJO):** `npx vitest run apps/servidor/src/rutas/reciboWhatsapp.test.ts apps/cliente/src/viajes/reciboWhatsapp.test.ts apps/panel/src/panel/WhatsappRecibo.test.tsx --coverage.enabled=false`.
@@ -47,3 +50,4 @@ Incluye C-RECIBO-UNA-SOLA-PIEZA y C-RECIBO-SOLO-SI-LO-PIDE. Estudio: `docs/inves
   - No encenderlo de fábrica en ningún país ni quitar el tope.
   - No borrar la marca de un envío «sin_respuesta» para reintentar: podría llegar dos veces.
   - No cambiar el nombre ni las variables de la plantilla: si cambia el texto, se crea otra con `_v2`. No poner palabras de promoción ni «factura».
+- **Qué falta antes de encender las bases por estado:** el tope del país no es exacto con varias bases. Al ofrecer se suman todas (`contarEnTodas`), pero `apartarReciboWhatsapp` cuenta en la misma instrucción solo la base local: dos estados que aparten a la vez pueden pasarse del tope por unos pocos mensajes. Hoy las bases por estado están apagadas y el tope es exacto. Antes de encenderlas con este recibo activo, la cuenta del día tiene que apartarse en un solo lugar.

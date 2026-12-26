@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
 import { Insignia } from './diseno/Insignia';
 import { pedir } from './api';
-import { usePermisos } from './permisosPanel';
 import './rezagados.css';
 
 /**
@@ -18,6 +17,8 @@ type FilaPais = {
   hoy: number;
 };
 type Datos = {
+  /** Lo dice el servidor: permiso para configurar y alcance total, lo mismo que exige al guardar. */
+  puedeCambiar: boolean;
   paises: FilaPais[];
   plantillas: { nombre: string; idioma: string; estado: { estado: string } | null }[];
 };
@@ -37,7 +38,8 @@ const T = {
     guardar: 'Guardar',
     guardando: 'Guardando…',
     guardado: 'Guardado.',
-    soloTotal: 'Para cambiarlo hace falta alcance total.',
+    soloTotal:
+      'Solo lectura: lo cambia alguien del equipo con alcance total y permiso para configurar Tickets.',
   },
   en: {
     titulo: 'Ride receipt on WhatsApp',
@@ -53,7 +55,8 @@ const T = {
     guardar: 'Save',
     guardando: 'Saving…',
     guardado: 'Saved.',
-    soloTotal: 'Changing this needs full access.',
+    soloTotal:
+      'Read only: someone on the team with full scope and permission to configure Tickets can change it.',
   },
 };
 
@@ -62,7 +65,6 @@ const mensajeDe = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x)
 
 export function WhatsappRecibo({ idioma }: { idioma: Idioma }) {
   const t = enIdioma(T, idioma);
-  const { puedeVer } = usePermisos();
   const [d, setD] = useState<Datos | null>(null);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
@@ -104,7 +106,6 @@ export function WhatsappRecibo({ idioma }: { idioma: Idioma }) {
   }
 
   const nombres = new Intl.DisplayNames([idioma], { type: 'region' });
-  const puedeGuardar = puedeVer('tickets.configurar');
   return (
     <section className="flex-tarjeta rez-tarjeta" data-testid="whatsapp-recibo">
       <h2>{t.titulo}</h2>
@@ -122,7 +123,7 @@ export function WhatsappRecibo({ idioma }: { idioma: Idioma }) {
               );
             })}
           </p>
-          <fieldset className="rez-sin-marco" disabled={!puedeGuardar || ocupado}>
+          <fieldset className="rez-sin-marco" disabled={!d.puedeCambiar || ocupado}>
             {d.paises.map((p) => (
               <div key={p.pais} className="wa-fila">
                 <label className="casilla-fila">
@@ -162,16 +163,18 @@ export function WhatsappRecibo({ idioma }: { idioma: Idioma }) {
                 )}
               </div>
             ))}
-            <button
-              type="button"
-              className="boton"
-              onClick={() => void guardar()}
-              data-testid="whatsapp-recibo-guardar"
-            >
-              {ocupado ? t.guardando : t.guardar}
-            </button>
+            {d.puedeCambiar ? (
+              <button
+                type="button"
+                className="boton"
+                onClick={() => void guardar()}
+                data-testid="whatsapp-recibo-guardar"
+              >
+                {ocupado ? t.guardando : t.guardar}
+              </button>
+            ) : null}
           </fieldset>
-          {!puedeGuardar ? <p className="pista">{t.soloTotal}</p> : null}
+          {!d.puedeCambiar ? <p className="pista">{t.soloTotal}</p> : null}
         </>
       ) : error ? null : (
         <p className="pista">{t.cargando}</p>

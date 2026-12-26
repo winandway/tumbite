@@ -2,7 +2,7 @@ import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { alcanceEsTotal } from '@tumbite/compartido';
 import type { Env } from '../env';
-import { accesoDe } from '../accesoInterno';
+import { accesoDe, tienePermiso } from '../accesoInterno';
 import {
   AJUSTES_AVISOS_DE_FABRICA,
   esquemaAjustesAvisos,
@@ -115,7 +115,11 @@ avisosWhatsappRutas.get('/admin/camila/whatsapp-recibo', async (c) => {
   ]);
   const guardados = new Map(Object.entries(ajustes.paises));
   const paises = [...new Set([...zonas.results.map((z) => z.pais), ...guardados.keys()])].sort();
+  const acceso = accesoDe(c);
   return c.json({
+    // Lo mismo que exige el PUT: la pantalla no enseña controles que después fallan.
+    puedeCambiar:
+      tienePermiso(c, 'tickets.configurar') && (!acceso || alcanceEsTotal(acceso.alcance)),
     paises: await Promise.all(
       paises.map(async (pais) => ({
         pais,

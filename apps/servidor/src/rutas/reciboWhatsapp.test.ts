@@ -10,6 +10,7 @@ import {
   CLAVE_RECIBO_WHATSAPP,
   apartarReciboWhatsapp,
   guardarAjustesReciboWhatsapp,
+  marcarReciboWhatsapp,
 } from '../recibo/reciboWhatsapp';
 import { guardarEstadoPlantilla } from '../whatsappFalta';
 import {
@@ -48,7 +49,7 @@ type Mensaje = {
     }[];
   };
 };
-type Respuesta = 'ok' | 'rechaza' | 'se_cae';
+type Respuesta = 'ok' | 'rechaza' | 'error_5xx' | 'ilegible' | 'se_cae';
 
 function simularMeta() {
   const meta = { mensajes: [] as Mensaje[], responde: 'ok' as Respuesta };
@@ -60,9 +61,10 @@ function simularMeta() {
       return new Response(JSON.stringify({ messages: [{ id: 'wamid.otro' }] }), { status: 200 });
     meta.mensajes.push(m);
     if (meta.responde === 'se_cae') throw new Error('timeout');
-    if (meta.responde === 'rechaza')
+    if (meta.responde === 'ilegible') return new Response('<html>', { status: 400 });
+    if (meta.responde !== 'ok')
       return new Response(JSON.stringify({ error: { code: 131000, message: 'Algo salió mal' } }), {
-        status: 500,
+        status: meta.responde === 'rechaza' ? 400 : 503,
       });
     return new Response(
       JSON.stringify({ messages: [{ id: `wamid.recibo${meta.mensajes.length}` }] }),
@@ -383,6 +385,102 @@ describe('C-RECIBO-VIAJE paso 2: el envío', () => {
     expect((await s.entrega(v2.id)).whatsapp.disponible).toBe(false);
   });
 
+  it.each(['error_5xx', 'ilegible'] as const)(
+    'un %s de Meta no aclara si salió: no se repite, cuenta para el tope y queda el correo',
+    async (responde) => {
+      const s = await escenario(1);
+      const v = await s.terminar();
+      s.meta.responde = responde;
+      const r = await s.pedir(v.id);
+      expect(r.estado).toBe(503);
+      expect(r.datos.error).toMatch(/^We couldn’t confirm the WhatsApp message/);
+      s.meta.responde = 'ok';
+      expect((await s.pedir(v.id)).estado).toBe(503);
+      expect(s.meta.mensajes).toHaveLength(1);
+      expect(await s.entrega(v.id)).toMatchObject({
+        preguntar: true,
+        tieneCorreo: true,
+        whatsapp: { disponible: false, enviado: false },
+      });
+      const v2 = await s.terminar();
+      expect((await s.entrega(v2.id)).whatsapp.disponible).toBe(false);
+    },
+  );
+
+  it('tres intentos por recibo: después contesta que use el correo, sin llamar a Meta ni dejar filas', async () => {
+    const s = await escenario();
+    const v = await s.terminar();
+    s.meta.responde = 'rechaza';
+    const estados: number[] = [];
+    for (let i = 0; i < 10; i++) estados.push((await s.pedir(v.id)).estado);
+    expect(estados).toEqual([503, 503, 503, ...Array<number>(7).fill(409)]);
+    expect(s.meta.mensajes).toHaveLength(3);
+    const filas = await s.m.DB.prepare(
+      'SELECT COUNT(*) AS n FROM rezagados_mensajes WHERE paso = ?',
+    )
+      .bind(AVISO.reciboViaje)
+      .first<{ n: number }>();
+    expect(filas?.n).toBe(3);
+    expect(await s.entrega(v.id)).toMatchObject({
+      preguntar: true,
+      tieneCorreo: true,
+      whatsapp: { disponible: false },
+    });
+    // El límite también va en la instrucción que aparta: varios a la vez no lo pasan.
+    expect(await apartarReciboWhatsapp(s.m.DB, v.id, 'VE', 100)).toBe(false);
+    // Es por recibo: el siguiente viaje empieza de cero.
+    s.meta.responde = 'ok';
+    const v2 = await s.terminar();
+    expect((await s.pedir(v2.id)).estado).toBe(200);
+  });
+
+  it('un «failed» repetido de un mensaje viejo no toca el intento posterior', async () => {
+    const s = await escenario(1);
+    const v = await s.terminar();
+    const aviso = (id: string, status: string) => anotarEstadosAvisos(s.m.DB, [{ id, status }]);
+    const estado = async () =>
+      (
+        await s.m.DB.prepare(
+          "SELECT estado FROM recibos_envios WHERE operacion_id = ? AND canal = 'whatsapp'",
+        )
+          .bind(v.id)
+          .first<{ estado: string }>()
+      )?.estado;
+    await s.pedir(v.id);
+    await aviso('wamid.recibo1', 'failed');
+    expect(await estado()).toBe('fallido');
+    // En camino: apartado y sin respuesta de Meta todavía.
+    expect(await apartarReciboWhatsapp(s.m.DB, v.id, 'VE', 1)).toBe(true);
+    await aviso('wamid.recibo1', 'failed');
+    expect(await estado()).toBe('enviando');
+    // Vuelve a fallar y se pide otra vez: este sí llega.
+    await s.m.DB.prepare("UPDATE recibos_envios SET estado = 'fallido' WHERE operacion_id = ?")
+      .bind(v.id)
+      .run();
+    expect((await s.pedir(v.id)).estado).toBe(200);
+    await aviso('wamid.recibo1', 'failed');
+    expect(await estado(), 'enviado, sin confirmar la entrega').toBe('enviado');
+    await aviso('wamid.recibo2', 'delivered');
+    await aviso('wamid.recibo1', 'failed');
+    await aviso('wamid.recibo1', 'failed');
+    expect((await s.entrega(v.id)).whatsapp).toMatchObject({ disponible: false, enviado: true });
+    expect((await s.pedir(v.id)).datos).toMatchObject({ enviado: false, yaEnviado: true });
+    expect(s.meta.mensajes).toHaveLength(2);
+    // Y sigue contando para el tope.
+    const v2 = await s.terminar();
+    expect((await s.entrega(v2.id)).whatsapp.disponible).toBe(false);
+  });
+
+  it('si el aviso de «no entregado» se adelanta a la marca del envío, gana el aviso', async () => {
+    const s = await escenario();
+    const v = await s.terminar();
+    await s.pedir(v.id);
+    await s.m.DB.prepare("UPDATE recibos_envios SET estado = 'enviando', referencia = NULL").run();
+    await anotarEstadosAvisos(s.m.DB, [{ id: 'wamid.recibo1', status: 'failed' }]);
+    await marcarReciboWhatsapp(s.m.DB, v.id, { estado: 'enviado', wamid: 'wamid.recibo1' });
+    expect((await s.entrega(v.id)).whatsapp).toMatchObject({ disponible: true, enviado: false });
+  });
+
   it('si Meta avisa después que no lo entregó, se puede volver a pedir', async () => {
     const s = await escenario();
     const v = await s.terminar();
@@ -418,6 +516,40 @@ describe('C-RECIBO-VIAJE paso 2: el interruptor por país', () => {
     expect((await s.m.llamar('GET', RUTA, undefined, s.cliente.token)).estado).toBe(403);
     // El interruptor vale en todas las bases por estado.
     expect(esConfigGlobal(CLAVE_RECIBO_WHATSAPP)).toBe(true);
+  });
+
+  it('el GET dice quién puede cambiarlo, igual que el PUT: con alcance de una zona, solo lectura', async () => {
+    const s = await escenario();
+    const zona = (await s.m.DB.prepare('SELECT id FROM zonas LIMIT 1').first<{ id: string }>())!;
+    const inv = await s.m.llamar(
+      'POST',
+      '/datos/admin/equipo/invitaciones',
+      {
+        correo: 'persona.equipo@ejemplo.com',
+        nombre: 'Persona Equipo',
+        plantillas: ['total'],
+        motivo: 'Alta de prueba',
+        alcance: { zonas: [zona.id] },
+      },
+      s.admin.token,
+    );
+    expect(inv.estado, JSON.stringify(inv.datos)).toBe(201);
+    const parcial = (
+      await s.m.llamar('POST', '/datos/equipo-interno/invitacion/aceptar', {
+        codigo: new URL(inv.datos.enlace).searchParams.get('code'),
+        nombre: 'Persona Equipo',
+        clave: 'clave-segura-1',
+      })
+    ).datos as { token: string };
+    const ver = (token: string) => s.m.llamar('GET', RUTA, undefined, token);
+    const guardar = (token: string) =>
+      s.m.llamar('PUT', RUTA, { paises: { VE: { encendido: true, topeDiario: 5 } } }, token);
+    expect((await ver(s.admin.token)).datos.puedeCambiar).toBe(true);
+    expect((await guardar(s.admin.token)).estado).toBe(200);
+    const visto = await ver(parcial.token);
+    expect(visto.estado, JSON.stringify(visto.datos)).toBe(200);
+    expect(visto.datos.puedeCambiar).toBe(false);
+    expect((await guardar(parcial.token)).estado).toBe(403);
   });
 
   it('un viaje de Estados Unidos no ofrece WhatsApp aunque alguien lo encienda en la base', async () => {
