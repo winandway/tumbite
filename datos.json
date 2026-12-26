@@ -1,7 +1,7 @@
 {
-  "actualizado": "2026-12-26T03:02:59Z",
+  "actualizado": "2026-12-26T03:12:29Z",
   "version": "3e6bf90",
-  "ahora": "Mapa del viaje, por tu prueba en Novi: el pasajero ya tiene, en una rama en revisión, la ruta real por las calles (no una raya recta), el carro encajado en la calle y el botón «Ver mapa» a pantalla completa, en Android y en la web. En iPhone falta la llave de mapas de Google para iPhone. La versión obligatoria con aviso de ocho horas ya tiene visto bueno y espera su tren. Los botones del equipo para aprobar una foto pedida y quitar una pausa ya están en vivo.",
+  "ahora": "Mapa del viaje, por tu prueba en Novi: el pasajero ya tiene, en una rama en revisión, la ruta real por las calles (no una raya recta), el carro encajado en la calle y el botón «Ver mapa» a pantalla completa, en Android y en la web. El mapa de Google para iPhone ya quedó encendido en la cuenta de Google de Divoox; falta crear su llave y compilar para iPhone. La versión obligatoria con aviso de ocho horas ya tiene visto bueno y espera su tren. Los botones del equipo para aprobar una foto pedida y quitar una pausa ya están en vivo.",
   "proximo": "Visto bueno del revisor al mapa del pasajero, entregarlo al tren y compilar Divoox para Android. Poner el mapa de Google en iPhone apenas esté la llave. Mapa en el enlace compartido del viaje y guía de Docs cuando salga el papel del módulo de la web. Leer los cortes de ubicación por marca de teléfono con la versión nueva.",
   "esperando": [
     {
@@ -519,6 +519,14 @@
       "para": "Su retiro de 2 dólares quedó pendiente con la cédula mal escrita. Hay dos salidas y Gerencia te las lleva: que el equipo lo devuelva a su saldo para que lo pida de nuevo, o que la gerencia de Valencia le pague a la cédula correcta y lo marque pagado. Responde a Gerencia cuál prefieres.",
       "numero": 70,
       "destraba": "Que ese conductor cobre hoy, sin esperar la herramienta nueva."
+    },
+    {
+      "id": "llave-mapa-iphone",
+      "prioridad": "alta",
+      "titulo": "Decir «sí» a crear la llave del mapa de Google para iPhone",
+      "para": "El mapa de Google para iPhone ya está encendido. Falta su llave, restringida a las apps de iPhone de Divoox. Es una credencial nueva y se crea con tu palabra. Responde a Gerencia «sí, crea la llave».",
+      "numero": 73,
+      "destraba": "Que Driver y Divoox en iPhone muestren la ruta por las calles, igual que en Android."
     }
   ],
   "terceros": [
@@ -698,6 +706,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Mapa de Google para iPhone encendido y versión obligatoria bajada por una noche",
+      "texto": "Por la prueba de Carro en Novi se encontró que la versión obligatoria de Driver había subido sola y dejaba sin viajes a casi todos los conductores conectados. Se bajó desde Configuración y volvieron a recibir viajes. El viaje de prueba en Novi se completó de punta a punta, en efectivo. Además quedó encendido el mapa de Google para iPhone en la cuenta de Google, primer paso para que el iPhone muestre la ruta por las calles."
+    },
     {
       "fecha": "2026-12-25",
       "titulo": "Aviso de ocho horas antes de exigir una versión, y botones para resolver un documento pedido",
@@ -2344,5 +2357,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 73
+  "siguienteProgreso": 74
 }
