@@ -456,7 +456,12 @@ export function ViajeEnCurso({
       });
   }, [terminado, usuario?.id, viaje.id, viaje.total, viaje.moneda, viaje.servicio]);
   // C-MAPA-DEL-PASAJERO: la línea real por las calles y el mapa a pantalla completa.
-  const lineaReal = useLineaDelViaje(api, viaje.id, viaje.rutaMarca);
+  const lineaReal = useLineaDelViaje(
+    api,
+    viaje.id,
+    viaje.rutaMarca,
+    viaje.estado === 'asignado' ? 'recogida' : viaje.estado === 'en_curso' ? 'destino' : null,
+  );
   const [mapaGrande, setMapaGrande] = useState(false);
   const bordes = useSafeAreaInsets();
   const base = enIdioma(TEXTOS_MOTO, idioma);
@@ -976,8 +981,10 @@ export function ViajeEnCurso({
                 onPress={() => setMapaGrande(false)}
                 style={{
                   position: 'absolute',
-                  left: 12,
-                  top: 12,
+                  // A la derecha: a la izquierda van los botones de acercar del mapa en la web.
+                  right: 12,
+                  // En iPhone la hoja ya empieza debajo de la barra de estado; en Android, no.
+                  top: 12 + (Platform.OS === 'android' ? bordes.top : 0),
                   width: 44,
                   height: 44,
                   borderRadius: 22,

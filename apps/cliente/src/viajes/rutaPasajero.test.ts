@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { lineaVigente } from './useLineaDelViaje';
 import {
   SALIDA_DE_LINEA_M,
   carroEnElMapa,
@@ -82,6 +83,19 @@ describe('C-MAPA-DEL-PASAJERO · la cámara respeta a la persona', () => {
     const base = { etapa: 'destino', etapaEncuadrada: 'destino' };
     expect(debeEncuadrar({ ...base, laMovio: true })).toBe(false);
     expect(debeEncuadrar({ ...base, laMovio: false })).toBe(true);
+  });
+});
+
+describe('C-MAPA-DEL-PASAJERO · qué línea se muestra', () => {
+  const guardada = { etapa: 'recogida' as const, puntos: LINEA };
+  it('mientras llega la línea nueva de la misma etapa se sigue viendo la anterior (sin parpadeo)', () => {
+    expect(lineaVigente(2000, 'recogida', guardada)).toBe(LINEA);
+  });
+  it('la línea de otra etapa nunca se muestra, ni sin marca', () => {
+    expect(lineaVigente(2000, 'destino', guardada)).toBeNull();
+    expect(lineaVigente(null, 'recogida', guardada)).toBeNull();
+    expect(lineaVigente(2000, null, guardada)).toBeNull();
+    expect(lineaVigente(2000, 'recogida', null)).toBeNull();
   });
 });
 

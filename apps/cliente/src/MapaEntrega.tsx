@@ -189,6 +189,14 @@ export function MapaEntrega({
           vista.listo();
         }}
         onPanDrag={deViaje && !vistaPrevia ? () => setLaMovio(true) : undefined}
+        // Acercar con dos dedos o con doble toque también cuenta como «la movió» (no solo arrastrar).
+        onRegionChangeComplete={
+          deViaje && !vistaPrevia
+            ? (_region, detalle) => {
+                if (detalle?.isGesture) setLaMovio(true);
+              }
+            : undefined
+        }
         showsUserLocation={false}
         toolbarEnabled={false}
         scrollEnabled={!vistaPrevia}

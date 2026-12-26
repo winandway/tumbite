@@ -62,9 +62,15 @@ type Props = {
  */
 /** C-VIAJE-PARADAS: las paradas van en gris de apoyo, entre la recogida y el destino. */
 const COLOR_PARADA = '#666B73';
-/** C-MAPA-DEL-PASAJERO: en la web, «lleno» es un mapa alto (la ventana lo deja crecer). */
-const ALTO_LLENO_WEB = 520;
-const altoWeb = (alto: number | 'lleno') => (alto === 'lleno' ? ALTO_LLENO_WEB : alto);
+/**
+ * C-MAPA-DEL-PASAJERO: en la web, «lleno» ocupa el alto de la ventana menos el pie con la llegada
+ * (así no queda un hueco blanco debajo, ni en un celular ni en una pantalla grande).
+ */
+const PIE_MAPA_LLENO = 150;
+const altoWeb = (alto: number | 'lleno') =>
+  alto !== 'lleno'
+    ? alto
+    : Math.max(320, (typeof window === 'undefined' ? 670 : window.innerHeight) - PIE_MAPA_LLENO);
 
 export function MapaEntrega(props: Props) {
   return proveedorMapaWeb(['google', 'gps']) === 'google' ? (
@@ -147,7 +153,7 @@ function MapaEntregaGoogle({
       etiqueta={etiquetas.repartidor}
       abierto={!bajoDemanda}
       alto={altoWeb(alto)}
-      lineas={linea ? [{ id: 'ruta-real', puntos: [...linea], color: '#101010' }] : []}
+      lineas={linea ? [{ id: 'ruta-real', puntos: [...linea], color: '#101010', viva: true }] : []}
       inclinado
       rumbo={desde && hacia ? rumboEntre(desde, hacia) : 0}
       llegada={llegada}

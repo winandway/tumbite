@@ -4,6 +4,7 @@ import { conductorDeMoto } from '../pruebas/conductorMoto';
 import { PIEZAS_DE_OPERACION } from '../aprobadosNoElegibles';
 import {
   FALLOS_TRAZO_PARA_AVISAR,
+  PARTE_FALLOS_TRAZO_PARA_AVISAR,
   MASCARA_RUTA_MAPA,
   TOPE_RUTAS_MAPA_DIA,
   claveContadorFallosTrazo,
@@ -223,6 +224,11 @@ describe('C-RUTA-AL-PASAJERO · al aceptar, la ruta hasta el pasajero', () => {
     const s = await salud();
     expect(s.piezas.trazo).toBe('error');
     expect(s.trazo.fallosHoy).toBe(FALLOS_TRAZO_PARA_AVISAR);
+    // Si Google se recupera y los fallos pasan a ser pocos frente a lo pedido, vuelve a verde sola.
+    await e.m.DB.prepare('UPDATE contadores SET n = ? WHERE clave = ?')
+      .bind(FALLOS_TRAZO_PARA_AVISAR * PARTE_FALLOS_TRAZO_PARA_AVISAR + 1, claveContadorRutasMapa())
+      .run();
+    expect((await salud()).piezas.trazo).toBe('ok');
     // Es un aviso de operación: no tumba el sitio.
     expect(PIEZAS_DE_OPERACION.has('trazo')).toBe(true);
   });

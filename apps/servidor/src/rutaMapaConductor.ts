@@ -77,12 +77,19 @@ export const cuerpoRutaMapa = cuerpoRutas;
  * C-TRAZO-AVISA (26 dic 2026, Richard tras su prueba en Novi; todos los países): cuando el conductor
  * se queda sin la línea por las calles, su app dibuja la recta de respaldo. Eso no puede pasar sin que
  * nadie lo sepa: cada fallo real (Google no responde, la API apagada, sin ruta) suma uno al contador
- * del día, y con `FALLOS_TRAZO_PARA_AVISAR` la pieza `trazo` de la salud pasa a rojo y el canario
+ * del día, y con `FALLOS_TRAZO_PARA_AVISAR` (que sean al menos uno de cada cinco intentos) la pieza
+ * `trazo` de la salud pasa a rojo y el canario
  * avisa al equipo. No cuentan «muy lejos» (no es un fallo) ni el tope del día ni la falta de llave
  * (esos se leen del contador de consultas y de la configuración, sin escribir nada).
  * Presupuesto: una escritura por fallo, en la misma fila del día.
  */
 export const FALLOS_TRAZO_PARA_AVISAR = 5;
+/**
+ * Y además al menos uno de cada cinco intentos del día tiene que haber fallado: unos pocos tiempos
+ * agotados sueltos en un día de mucho uso no son una caída, y si Google se recupera la proporción
+ * baja sola y la pieza vuelve a verde sin esperar al día siguiente.
+ */
+export const PARTE_FALLOS_TRAZO_PARA_AVISAR = 5;
 const NO_SON_FALLO = new Set(['', 'muy_lejos', 'tope_del_dia', 'sin_llave']);
 
 export function claveContadorFallosTrazo(fecha = new Date()): string {
@@ -136,7 +143,8 @@ export async function saludTrazo(
   const fallosHoy = await leer(claveContadorFallosTrazo());
   const estado = !llaveRutas(env)
     ? 'estimada'
-    : fallosHoy >= FALLOS_TRAZO_PARA_AVISAR
+    : fallosHoy >= FALLOS_TRAZO_PARA_AVISAR &&
+        fallosHoy * PARTE_FALLOS_TRAZO_PARA_AVISAR >= consultasHoy
       ? 'error'
       : consultasHoy >= TOPE_RUTAS_MAPA_DIA
         ? 'tope'

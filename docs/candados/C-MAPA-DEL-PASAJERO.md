@@ -10,7 +10,8 @@
 - App del cliente (`apps/cliente/src/viajes/rutaPasajero.ts`, sin pantalla, se prueba sola): la línea es la real o ninguna, **nunca una recta que parezca ruta**; se borra lo ya recorrido; si el carro se sale más de 150 m se oculta hasta el cálculo siguiente; el conductor se pinta encajado sobre la calle; sin señal del conductor no hay línea y su marca se ve apagada.
 - La cámara respeta a la persona: encuadra al abrir y al cambiar de etapa; si movió el mapa, no se le mueve más y aparece «Volver a centrar».
 - Botón «Ver mapa»: el mismo mapa a pantalla completa, con el estado, la hora de llegada y el conductor abajo. «Atrás» de Android lo cierra sin salir del viaje.
-- Web del cliente: la misma línea sobre el mapa de Google.
+- Web del cliente: la misma línea sobre el mapa de Google. La línea es «viva»: se actualiza con cada ubicación sin redibujar el mapa ni volver a encuadrarlo (`lineasFijas` y `ponerLineasVivas` en `packages/compartido/src/mapaWebGoogle.tsx`).
+- Mientras llega la línea nueva de la misma etapa se sigue viendo la anterior; la de otra etapa nunca se muestra.
 
 **Límites conocidos (no son descuidos).**
 
