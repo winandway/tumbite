@@ -5,7 +5,7 @@ Tipo: normal
 Autor: desarrollo de Camila (sesión fase-camila-web-sin-boton-26dic)
 Ordenó: Richard
 Cita: «autorizo romper el congelamiento de web para quitar el botón de pedir una persona del chat de ayuda» (Richard, chat de Gerencia, 26 dic 2026, 19:06 UTC).
-Commit: cc0a33a0aa26a2287ceef3ffa906a2b501a145f3
+Commit: cc0a33a0aa26a2287ceef3ffa906a2b501a145f3, cceaaef4c5dd446c7d98fbb473b8d275e1623b06
 
 ## Qué se cambia
 
@@ -36,4 +36,7 @@ Revertir el commit de esta rama: vuelven el botón, sus textos y sus capturas. N
 
 ## Respuesta del dueño
 
-PENDIENTE_DUENO
+Contesta: revisor-calidad
+Qué gana: en el chat de la web queda solo la línea con «Privacidad», igual que en Driver para Android, y la política y la guía dejan de nombrar el botón.
+Qué puede romper: quien quiere una persona tiene que escribirlo; si el chat, la política y la guía se publican por separado, alguno queda nombrando un botón que no existe; y la guía queda sin la captura de la línea hasta rehacerla.
+¿Puede esperar a la 1.0?: No. Richard autorizó romper el congelamiento de web para quitar este botón.
