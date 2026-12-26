@@ -3626,10 +3626,15 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "cantidad",
     "vence_en",
     "origen",
+    "vence_dia",
     "agente_id",
     "captura",
+    "captura_huella",
     "creado_por",
-    "creado_en"
+    "creado_en",
+    "anulado_en",
+    "anulado_por",
+    "anulados"
   ],
   "usos_cupon_divoox": [
     "id",

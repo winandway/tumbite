@@ -28,7 +28,7 @@ const LARGO = 8;
 export const normalizarCuponComida = (escrito: string) =>
   escrito.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
-function codigoNuevo() {
+export function codigoCuponComida() {
   const azar = crypto.getRandomValues(new Uint8Array(LARGO));
   let s = '';
   for (const b of azar) s += ALFABETO[b % ALFABETO.length];
@@ -97,7 +97,7 @@ export async function crearLoteCuponesComida(
   while (codigos.length < p.cantidad) {
     if (++intentos > p.cantidad * 5)
       throw new Error('cupones de comida: no se pudo generar el lote');
-    const codigo = codigoNuevo();
+    const codigo = codigoCuponComida();
     // Un código nunca choca con un cupón de restaurante ni con un regalo de Divoox.
     const r = await db
       .prepare(
@@ -213,6 +213,7 @@ export async function listarCuponesComida(
       `SELECT cc.codigo, cc.lote, cc.restaurante_id, r.nombre AS restaurante, cc.valor, cc.moneda, cc.nota,
               cc.vence_en, cc.creado_en, cc.pedido_id, cc.cubierto, ${ESTADO_VISIBLE} AS estado,
               COALESCE(l.combo, '') AS combo, COALESCE(l.origen, 'equipo') AS origen,
+              COALESCE(l.vence_dia, substr(cc.vence_en, 1, 10)) AS vence,
               l.captura IS NOT NULL AS con_captura, g.nombre AS gerente
        FROM cupones_comida cc
        JOIN restaurantes r ON r.id = cc.restaurante_id
@@ -237,6 +238,8 @@ export async function listarCuponesComida(
     gerente: f.gerente ? String(f.gerente) : null,
     conCaptura: Number(f.con_captura) === 1,
     venceEn: f.vence_en ? String(f.vence_en) : null,
+    /** El último día que sirve, en la fecha de la ciudad del comercio (para el tique). */
+    vence: f.vence ? String(f.vence) : null,
     creadoEn: String(f.creado_en),
     estado: String(f.estado),
     pedidoId:

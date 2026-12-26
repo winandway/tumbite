@@ -72,7 +72,7 @@ describe('C-CUPON-COMIDA en el panel', () => {
     expect(texto).toContain('Comercio de ejemplo');
     // C-CUPON-COMIDA-GERENTE: el mismo tique que saca el Gerente (comida gratis, carrera al conductor).
     expect(texto).toContain('La comida es gratis');
-    expect(texto).toContain('le pagas la carrera al conductor');
+    expect(texto).toContain('le pagas al conductor la carrera y el servicio');
     expect(texto).not.toMatch(/repartidor/i);
     expect(filas[0]!.querySelector('a[href^="mailto:"]')).not.toBeNull();
     expect(filas[1]!.querySelector('a')).toBeNull();

@@ -2541,11 +2541,21 @@ small.agente-op-perfil.completo {
 .cupones-lote-cabeza strong {
   overflow-wrap: anywhere;
 }
+/* El botón de un lote nunca se parte en tres renglones: en celular baja debajo del nombre. */
+.cupones-lote-cabeza .boton {
+  white-space: nowrap;
+}
 .cupones-lote-cabeza {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+@media (max-width: 520px) {
+  .cupones-lote-cabeza {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 .cupones-lote-cabeza > div {
   min-width: 0;
@@ -2616,6 +2626,7 @@ small.agente-op-perfil.completo {
 }
 .tique-cupon-usado,
 .tique-cupon-apartado,
+.tique-cupon-vencido,
 .tique-cupon-anulado {
   opacity: 0.55;
 }
@@ -2640,6 +2651,7 @@ small.agente-op-perfil.completo {
   .tique-cupon-acciones,
   .tique-cupon-usado,
   .tique-cupon-apartado,
+  .tique-cupon-vencido,
   .tique-cupon-anulado,
   .cupones-no-imprimir {
     display: none !important;

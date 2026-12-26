@@ -28,10 +28,25 @@ type Cupon = {
   restaurante: string;
   valor: number;
   moneda: string;
-  /** «apartado»: ya está en un pedido que todavía no se entregó. */
-  estado: 'libre' | 'apartado' | 'usado' | 'anulado';
-  venceEn: string | null;
+  /** «apartado»: ya está en un pedido que todavía no se entregó. «vencido»: pasó su último día. */
+  estado: 'libre' | 'apartado' | 'usado' | 'vencido' | 'anulado';
+  /** AAAA-MM-DD: el último día que sirve, en la fecha de la ciudad del comercio. */
+  vence: string | null;
   combo: string;
+};
+export type LoteCupones = {
+  lote: string;
+  restaurante: string;
+  combo: string;
+  valor: number;
+  moneda: string;
+  cantidad: number;
+  vence: string | null;
+  libres: number;
+  enPedido: number;
+  usados: number;
+  vencidos: number;
+  anulados: number;
 };
 type Datos = {
   topes: {
@@ -42,9 +57,19 @@ type Datos = {
     valorMaximo: number;
   };
   uso: { hoy: number; sinUsar: number };
-  fechas?: { hoy: string; maximo: string };
-  comercios: { id: string; nombre: string; ciudad: string; moneda: string }[];
-  cupones: Cupon[];
+  comercios: {
+    id: string;
+    nombre: string;
+    ciudad: string;
+    moneda: string;
+    hoy?: string;
+    maximo?: string;
+  }[];
+  /** Con carta, pero sin su cuenta para recibir pagos: todavía no se les compra. */
+  sinCuenta: { nombre: string; ciudad: string }[];
+  lotes: LoteCupones[];
+  /** Para pedir los lotes más viejos; null si no hay más. */
+  siguiente: string | null;
 };
 
 const T = {
@@ -58,7 +83,7 @@ const T = {
     elige: 'Elige el comercio',
     combo: 'Qué combo lleva el cupón',
     comboPista: 'Como lo va a leer la persona. Por ejemplo: «Perro caliente con refresco».',
-    valor: 'Precio de cada combo (en dólares)',
+    valor: 'Precio de cada combo',
     valorPista: (max: string) => `El precio que acordaste con el comercio. Máximo ${max}.`,
     cantidad: 'Cuántos combos compraste',
     cantidadPista: (lote: number, quedan: number) =>
@@ -86,7 +111,27 @@ const T = {
     },
     lotes: 'Tus cupones',
     sinLotes: 'Todavía no generaste cupones.',
-    uso: (libres: number, usados: number) => `${libres} sin usar · ${usados} usados`,
+    uso: (l: LoteCupones) =>
+      [
+        `${l.libres} sin usar`,
+        l.enPedido ? (l.enPedido === 1 ? '1 en un pedido' : `${l.enPedido} en pedidos`) : '',
+        l.usados === 1 ? '1 usado' : `${l.usados} usados`,
+        l.vencidos ? (l.vencidos === 1 ? '1 vencido' : `${l.vencidos} vencidos`) : '',
+        l.anulados ? (l.anulados === 1 ? '1 anulado' : `${l.anulados} anulados`) : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    sinCuenta: (nombres: string) =>
+      `Estos comercios ya tienen su carta, pero todavía no cargaron su cuenta para recibir pagos: ${nombres}. Ayúdalos a cargarla en Divoox Merchant y después cómprales los combos.`,
+    cargando: 'Cargando los tiques…',
+    masViejos: 'Ver cupones más viejos',
+    anularPregunta: (n: number) =>
+      n === 1
+        ? '¿Anular el cupón que no se usó? No se puede deshacer y la captura de este pago no sirve para otra compra.'
+        : `¿Anular los ${n} cupones que no se usaron? No se puede deshacer y la captura de este pago no sirve para otra compra.`,
+    anularSi: 'Sí, anular',
+    anularNo: 'No, dejarlos',
+    vencido: 'Vencido',
     verTiques: 'Ver los tiques',
     ocultar: 'Ocultar',
     imprimir: 'Imprimir los tiques',
@@ -110,7 +155,7 @@ const T = {
     elige: 'Choose the business',
     combo: 'Which combo the coupon is for',
     comboPista: 'As the person will read it. For example: “Hot dog with a soda”.',
-    valor: 'Price of each combo (in dollars)',
+    valor: 'Price of each combo',
     valorPista: (max: string) => `The price you agreed with the business. Maximum ${max}.`,
     cantidad: 'How many combos you bought',
     cantidadPista: (lote: number, quedan: number) =>
@@ -139,7 +184,27 @@ const T = {
     },
     lotes: 'Your coupons',
     sinLotes: 'You have not generated coupons yet.',
-    uso: (libres: number, usados: number) => `${libres} unused · ${usados} used`,
+    uso: (l: LoteCupones) =>
+      [
+        `${l.libres} unused`,
+        l.enPedido ? (l.enPedido === 1 ? '1 in an order' : `${l.enPedido} in orders`) : '',
+        `${l.usados} used`,
+        l.vencidos ? `${l.vencidos} expired` : '',
+        l.anulados ? `${l.anulados} voided` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    sinCuenta: (nombres: string) =>
+      `These businesses already have a menu, but they have not added their account to receive payments yet: ${nombres}. Help them add it in Divoox Merchant and then buy the combos from them.`,
+    cargando: 'Loading the tickets…',
+    masViejos: 'See older coupons',
+    anularPregunta: (n: number) =>
+      n === 1
+        ? 'Void the unused coupon? This cannot be undone and the proof of this payment cannot be used for another purchase.'
+        : `Void the ${n} unused coupons? This cannot be undone and the proof of this payment cannot be used for another purchase.`,
+    anularSi: 'Yes, void them',
+    anularNo: 'No, keep them',
+    vencido: 'Expired',
     verTiques: 'See the tickets',
     ocultar: 'Hide',
     imprimir: 'Print the tickets',
@@ -158,13 +223,6 @@ export const TEXTOS_CUPONES_GERENTE = T;
 
 const INICIAL = { restauranteId: '', combo: '', valor: '', cantidad: '', vence: '', captura: '' };
 
-/** Los cupones agrupados por lote, en el orden en que llegan (lo más nuevo arriba). */
-export function lotesDe(cupones: Cupon[]) {
-  const lotes = new Map<string, Cupon[]>();
-  for (const c of cupones) lotes.set(c.lote, [...(lotes.get(c.lote) ?? []), c]);
-  return [...lotes.entries()].map(([lote, suyos]) => ({ lote, cupones: suyos }));
-}
-
 function Tique({ c, idioma }: { c: Cupon; idioma: Idioma }) {
   const t = enIdioma(T, idioma);
   const [copiado, setCopiado] = useState(false);
@@ -174,7 +232,7 @@ function Tique({ c, idioma }: { c: Cupon; idioma: Idioma }) {
     moneda: c.moneda,
     restaurante: c.restaurante,
     combo: c.combo,
-    vence: c.venceEn ? c.venceEn.slice(0, 10) : null,
+    vence: c.vence,
   };
   const l = lineasTiqueCuponComida(datos, idioma);
   const texto = textoTiqueCuponComida(datos, idioma);
@@ -212,7 +270,13 @@ function Tique({ c, idioma }: { c: Cupon; idioma: Idioma }) {
         </span>
       ) : (
         <small className="tique-cupon-estado">
-          {c.estado === 'usado' ? t.usado : c.estado === 'apartado' ? t.apartado : t.anulado}
+          {c.estado === 'usado'
+            ? t.usado
+            : c.estado === 'apartado'
+              ? t.apartado
+              : c.estado === 'vencido'
+                ? t.vencido
+                : t.anulado}
         </small>
       )}
     </li>
@@ -228,6 +292,12 @@ export function CuponesComidaGerente({ idioma, cuenta }: { idioma: Idioma; cuent
   const [subiendo, setSubiendo] = useState(false);
   const [generando, setGenerando] = useState(false);
   const [abierto, setAbierto] = useState('');
+  const [tiques, setTiques] = useState<{ lote: string; cupones: Cupon[] } | null>(null);
+  const [porAnular, setPorAnular] = useState('');
+  const [viejos, setViejos] = useState<{ lotes: LoteCupones[]; siguiente: string | null }>({
+    lotes: [],
+    siguiente: null,
+  });
   const [intento, setIntento] = useState(false);
   const b = useBorrador({
     formulario: 'agente-cupones-comida',
@@ -239,13 +309,32 @@ export function CuponesComidaGerente({ idioma, cuenta }: { idioma: Idioma; cuent
     let vivo = true;
     pedir<Datos>('GET', '/datos/agent/food-coupons')
       .then((d) => {
-        if (vivo) setDatos({ ...d, comercios: d.comercios ?? [], cupones: d.cupones ?? [] });
+        if (!vivo) return;
+        setDatos({
+          ...d,
+          comercios: d.comercios ?? [],
+          sinCuenta: d.sinCuenta ?? [],
+          lotes: d.lotes ?? [],
+          siguiente: d.siguiente ?? null,
+        });
+        setViejos({ lotes: [], siguiente: d.siguiente ?? null });
       })
       .catch((x: unknown) => vivo && setError(x instanceof ErrorApi ? x.message : String(x)));
     return () => {
       vivo = false;
     };
   }, [vuelta]);
+  // Los tiques de un lote se piden al abrirlo (un lote son como mucho 40).
+  useEffect(() => {
+    if (!abierto) return;
+    let vivo = true;
+    pedir<{ cupones: Cupon[] }>('GET', `/datos/agent/food-coupons/${encodeURIComponent(abierto)}`)
+      .then((d) => vivo && setTiques({ lote: abierto, cupones: d.cupones ?? [] }))
+      .catch((x: unknown) => vivo && setError(x instanceof ErrorApi ? x.message : String(x)));
+    return () => {
+      vivo = false;
+    };
+  }, [abierto, vuelta]);
   if (!datos)
     return error ? (
       <section className="agente-flujo" data-testid="agente-cupones-comida">
@@ -323,22 +412,42 @@ export function CuponesComidaGerente({ idioma, cuenta }: { idioma: Idioma; cuent
     }
   }
 
+  async function masViejos() {
+    if (!viejos.siguiente) return;
+    setError('');
+    try {
+      const d = await pedir<Datos>(
+        'GET',
+        `/datos/agent/food-coupons?before=${encodeURIComponent(viejos.siguiente)}`,
+      );
+      setViejos((v) => ({
+        lotes: [...v.lotes, ...(d.lotes ?? [])],
+        siguiente: d.siguiente ?? null,
+      }));
+    } catch (x) {
+      setError(x instanceof ErrorApi ? x.message : String(x));
+    }
+  }
+
   async function anular(lote: string) {
     setError('');
     setOk('');
+    setPorAnular('');
     try {
       const r = await pedir<{ anulados: number }>(
         'POST',
         `/datos/agent/food-coupons/${encodeURIComponent(lote)}/void`,
       );
       setOk(t.anulados(r.anulados));
+      setViejos({ lotes: [], siguiente: null });
       setVuelta((n) => n + 1);
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
     }
   }
 
-  const lotes = lotesDe(datos.cupones);
+  const lotes = [...datos.lotes, ...viejos.lotes];
+  const variasCiudades = new Set(datos.comercios.map((c) => c.ciudad)).size > 1;
   return (
     <section className="agente-flujo" data-testid="agente-cupones-comida">
       <h2>{t.titulo}</h2>
@@ -353,8 +462,15 @@ export function CuponesComidaGerente({ idioma, cuenta }: { idioma: Idioma; cuent
           {ok}
         </p>
       ) : null}
+      {datos.sinCuenta.length > 0 ? (
+        <p className="agente-aviso" data-testid="cupones-gerente-sin-cuenta">
+          {t.sinCuenta(datos.sinCuenta.map((c) => c.nombre).join(', '))}
+        </p>
+      ) : null}
       {datos.comercios.length === 0 ? (
-        <p className="pista">{t.sinComercios}</p>
+        datos.sinCuenta.length > 0 ? null : (
+          <p className="pista">{t.sinComercios}</p>
+        )
       ) : (
         <>
           <AvisoBorrador
@@ -377,7 +493,7 @@ export function CuponesComidaGerente({ idioma, cuenta }: { idioma: Idioma; cuent
                 <option value="">{t.elige}</option>
                 {datos.comercios.map((r) => (
                   <option key={r.id} value={r.id}>
-                    {r.nombre} · {r.ciudad}
+                    {variasCiudades ? `${r.nombre} · ${r.ciudad}` : r.nombre}
                   </option>
                 ))}
               </select>
@@ -415,8 +531,8 @@ export function CuponesComidaGerente({ idioma, cuenta }: { idioma: Idioma; cuent
               {t.vence}
               <input
                 type="date"
-                min={datos.fechas?.hoy}
-                max={datos.fechas?.maximo}
+                min={(comercio ?? datos.comercios[0])?.hoy}
+                max={(comercio ?? datos.comercios[0])?.maximo}
                 value={v.vence}
                 onChange={(e) => b.cambiar('vence', e.target.value)}
               />
@@ -473,63 +589,103 @@ export function CuponesComidaGerente({ idioma, cuenta }: { idioma: Idioma; cuent
       {lotes.length === 0 ? (
         <p className="pista">{t.sinLotes}</p>
       ) : (
-        <ul className="cupones-lotes" data-testid="cupones-gerente-lotes">
-          {lotes.map(({ lote, cupones }) => {
-            const uno = cupones[0];
-            if (!uno) return null;
-            const libres = cupones.filter((c) => c.estado === 'libre').length;
-            const usados = cupones.filter(
-              (c) => c.estado === 'usado' || c.estado === 'apartado',
-            ).length;
-            const visible = abierto === lote;
-            return (
-              <li key={lote} className={visible ? 'cupones-lote-abierto' : undefined}>
-                <div className="cupones-lote-cabeza">
-                  <div>
-                    <strong>{uno.combo || formatearMonto(uno.valor, uno.moneda, idioma)}</strong>
-                    <small>
-                      {uno.restaurante} · {formatearMonto(uno.valor, uno.moneda, idioma)} ·{' '}
-                      {t.uso(libres, usados)}
-                    </small>
-                  </div>
-                  <span className="agente-botones cupones-no-imprimir">
-                    <button
-                      type="button"
-                      className="boton secundario"
-                      aria-expanded={visible}
-                      onClick={() => setAbierto(visible ? '' : lote)}
-                    >
-                      {visible ? t.ocultar : t.verTiques}
-                    </button>
-                  </span>
-                </div>
-                {visible ? (
-                  <>
+        <>
+          <ul className="cupones-lotes" data-testid="cupones-gerente-lotes">
+            {lotes.map((l) => {
+              const visible = abierto === l.lote;
+              const suyos = visible && tiques?.lote === l.lote ? tiques.cupones : null;
+              return (
+                <li key={l.lote} className={visible ? 'cupones-lote-abierto' : undefined}>
+                  <div className="cupones-lote-cabeza">
+                    <div>
+                      <strong>{l.combo || formatearMonto(l.valor, l.moneda, idioma)}</strong>
+                      <small>
+                        {l.restaurante} · {formatearMonto(l.valor, l.moneda, idioma)} · {t.uso(l)}
+                      </small>
+                    </div>
                     <span className="agente-botones cupones-no-imprimir">
-                      <button type="button" className="boton" onClick={() => window.print()}>
-                        {t.imprimir}
+                      <button
+                        type="button"
+                        className="boton secundario"
+                        aria-expanded={visible}
+                        onClick={() => {
+                          setPorAnular('');
+                          setAbierto(visible ? '' : l.lote);
+                        }}
+                      >
+                        {visible ? t.ocultar : t.verTiques}
                       </button>
-                      {libres > 0 ? (
-                        <button
-                          type="button"
-                          className="boton secundario"
-                          onClick={() => void anular(lote)}
-                        >
-                          {t.anular}
-                        </button>
-                      ) : null}
                     </span>
-                    <ul className="tiques-cupon" data-testid="tiques-cupon">
-                      {cupones.map((c) => (
-                        <Tique key={c.codigo} c={c} idioma={idioma} />
-                      ))}
-                    </ul>
-                  </>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
+                  </div>
+                  {visible ? (
+                    <>
+                      <span className="agente-botones cupones-no-imprimir">
+                        <button type="button" className="boton" onClick={() => window.print()}>
+                          {t.imprimir}
+                        </button>
+                        {l.libres > 0 && porAnular !== l.lote ? (
+                          <button
+                            type="button"
+                            className="boton secundario"
+                            onClick={() => setPorAnular(l.lote)}
+                          >
+                            {t.anular}
+                          </button>
+                        ) : null}
+                      </span>
+                      {porAnular === l.lote ? (
+                        <div
+                          className="agente-aviso cupones-no-imprimir"
+                          role="alertdialog"
+                          aria-label={t.anular}
+                          data-testid="cupones-gerente-confirmar-anular"
+                        >
+                          <p>{t.anularPregunta(l.libres)}</p>
+                          <span className="agente-botones">
+                            <button
+                              type="button"
+                              className="boton"
+                              onClick={() => void anular(l.lote)}
+                            >
+                              {t.anularSi}
+                            </button>
+                            <button
+                              type="button"
+                              className="boton secundario"
+                              onClick={() => setPorAnular('')}
+                            >
+                              {t.anularNo}
+                            </button>
+                          </span>
+                        </div>
+                      ) : null}
+                      {suyos ? (
+                        <ul className="tiques-cupon" data-testid="tiques-cupon">
+                          {suyos.map((c) => (
+                            <Tique key={c.codigo} c={c} idioma={idioma} />
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="pista" role="status">
+                          {t.cargando}
+                        </p>
+                      )}
+                    </>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+          {viejos.siguiente ? (
+            <button
+              type="button"
+              className="boton secundario cupones-no-imprimir"
+              onClick={() => void masViejos()}
+            >
+              {t.masViejos}
+            </button>
+          ) : null}
+        </>
       )}
     </section>
   );

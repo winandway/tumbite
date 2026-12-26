@@ -5644,12 +5644,22 @@ CREATE TABLE IF NOT EXISTS lotes_cupon_comida (
   cantidad INTEGER NOT NULL CHECK (cantidad > 0),
   vence_en TEXT,
   origen TEXT NOT NULL DEFAULT 'gerente' CHECK (origen IN ('gerente', 'equipo')),
+  -- El último día que sirve, en la fecha local de la ciudad del comercio (vence_en es ese fin de día
+  -- en UTC).
+  vence_dia TEXT,
   agente_id TEXT,
   captura TEXT,
+  -- sha-256 de la imagen: la misma captura no respalda dos compras aunque se suba dos veces.
+  captura_huella TEXT,
   creado_por TEXT,
-  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- Rastro de la anulación de los que no se usaron.
+  anulado_en TEXT,
+  anulado_por TEXT,
+  anulados INTEGER
 );
 CREATE INDEX IF NOT EXISTS lotes_cupon_comida_agente ON lotes_cupon_comida(agente_id, creado_en);
+CREATE INDEX IF NOT EXISTS lotes_cupon_comida_huella ON lotes_cupon_comida(captura_huella);
 -- Cada uso: apartado al pedir, cobrado al terminar (y acreditado al conductor) o liberado si no
 -- hubo viaje. telefono y aparato van en huella (sha-256), nunca en claro.
 CREATE TABLE IF NOT EXISTS usos_cupon_divoox (

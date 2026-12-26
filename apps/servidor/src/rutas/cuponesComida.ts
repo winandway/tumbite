@@ -16,8 +16,12 @@ import {
 } from '../cuponesComida';
 import {
   TOPES_CUPON_GERENTE,
-  comerciosParaCupon,
+  anularLoteGerente,
+  comerciosDelGerente,
   crearLoteGerente,
+  cuponesDeLoteGerente,
+  finDelDiaLocal,
+  lotesCuponComida,
   prefijoCapturaCombo,
   usoCuponesGerente,
 } from '../cuponesComidaGerente';
@@ -71,6 +75,8 @@ cuponesComida.get('/admin/cupones-comida', async (c) => {
       .filter((r) => directo.get(r.pais))
       .map((r) => ({ id: r.id, nombre: r.nombre, ciudad: r.ciudad, moneda: r.moneda })),
     cupones: await listarCuponesComida(db),
+    // Los lotes con sus cuentas y su Gerente (por páginas: ninguno viejo se pierde de vista).
+    ...(await lotesCuponComida(db, { antesDe: c.req.query('before') || null, limite: 50 })),
   });
 });
 
@@ -96,6 +102,12 @@ cuponesComida.post('/admin/cupones-comida', async (c) => {
       409,
     );
   const { pais, moneda } = await paisDeZona(db, String(r.zona_id));
+  const z = await db
+    .prepare('SELECT zona_horaria FROM zonas WHERE id = ?')
+    .bind(String(r.zona_id))
+    .first<{ zona_horaria: string }>();
+  // El último día sirve hasta el final de ESE día en la ciudad del comercio, no en la hora del servidor.
+  const venceEn = d.vence ? finDelDiaLocal(d.vence, z?.zona_horaria ?? 'America/New_York') : null;
   if (!(await usaPagoRestaurante(db, pais)))
     throw new ErrorDatos(
       'En este país la comida no se le paga directo al restaurante: el cupón de comida no aplica.',
@@ -108,15 +120,15 @@ cuponesComida.post('/admin/cupones-comida', async (c) => {
     moneda,
     cantidad: d.cantidad,
     nota: d.nota,
-    venceEn: d.vence ? `${d.vence} 23:59:59` : null,
+    venceEn,
     creadoPor: u.id,
   });
   // El lote del equipo también queda anotado, con su combo (el mismo tique que el del Gerente).
   await db
     .prepare(
       `INSERT INTO lotes_cupon_comida
-         (lote, restaurante_id, zona_id, combo, valor, moneda, cantidad, vence_en, origen, creado_por)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'equipo', ?)`,
+         (lote, restaurante_id, zona_id, combo, valor, moneda, cantidad, vence_en, vence_dia, origen, creado_por)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'equipo', ?)`,
     )
     .bind(
       lote.lote,
@@ -126,7 +138,8 @@ cuponesComida.post('/admin/cupones-comida', async (c) => {
       d.valor,
       moneda,
       d.cantidad,
-      d.vence ? `${d.vence} 23:59:59` : null,
+      venceEn,
+      d.vence,
       u.id,
     )
     .run();
@@ -174,6 +187,19 @@ cuponesComida.post('/admin/cupones-comida/anular', async (c) => {
  * Gerente). Las ciudades salen del Gerente en la base, nunca de la petición. Solo el Gerente: una
  * persona de su equipo de operaciones no entra.
  */
+/** El aviso sale sin frenar la respuesta (y se espera donde no hay contexto de ejecución). */
+async function enSegundoPlano(c: Parameters<typeof exigirAgente>[0], tarea: Promise<unknown>) {
+  const ctx = (() => {
+    try {
+      return c.executionCtx;
+    } catch {
+      return null;
+    }
+  })();
+  if (ctx) ctx.waitUntil(tarea);
+  else await tarea;
+}
+
 async function gerenteConCupones(c: Parameters<typeof exigirAgente>[0]) {
   const a = await exigirAgente(c);
   const db = base(c);
@@ -189,19 +215,31 @@ async function gerenteConCupones(c: Parameters<typeof exigirAgente>[0]) {
 
 cuponesComida.get('/agent/food-coupons', limiteIntentos(60, 60_000), async (c) => {
   const { a, db, alcance } = await gerenteConCupones(c);
+  const suyos = await comerciosDelGerente(db, a, alcance);
   return c.json({
     topes: { ...TOPES_CUPON_GERENTE, valorMaximo: TOPES_CUPON_COMIDA.valorMaximo },
-    // El primer y el último día que puede elegir como vencimiento (los decide el servidor).
-    fechas: {
-      hoy: new Date().toISOString().slice(0, 10),
-      maximo: new Date(Date.now() + TOPES_CUPON_GERENTE.diasMaximo * 86_400_000)
-        .toISOString()
-        .slice(0, 10),
-    },
     uso: await usoCuponesGerente(db, a.id),
-    comercios: await comerciosParaCupon(db, a, alcance),
-    cupones: await listarCuponesComida(db, 400, a.id),
+    // Cada comercio trae el primer y el último día que se puede elegir, en la fecha de SU ciudad.
+    comercios: suyos.listos.map((r) => ({
+      id: r.id,
+      nombre: r.nombre,
+      ciudad: r.ciudad,
+      moneda: r.moneda,
+      hoy: r.hoy,
+      maximo: r.maximo,
+    })),
+    // Tienen carta, pero les falta la cuenta para recibir pagos: todavía no se les compra.
+    sinCuenta: suyos.sinCuenta.map((r) => ({ nombre: r.nombre, ciudad: r.ciudad })),
+    ...(await lotesCuponComida(db, { agenteId: a.id, antesDe: c.req.query('before') || null })),
   });
+});
+
+/** Los tiques de UN lote suyo. */
+cuponesComida.get('/agent/food-coupons/:lote', limiteIntentos(120, 60_000), async (c) => {
+  const { a, db } = await gerenteConCupones(c);
+  const cupones = await cuponesDeLoteGerente(db, a.id, c.req.param('lote'));
+  if (!cupones.length) throw new ErrorDatos('No encontramos ese lote.', undefined, 404);
+  return c.json({ cupones });
 });
 
 /** La captura del pago al comercio (obligatoria, siempre privada). */
@@ -258,15 +296,7 @@ cuponesComida.post('/agent/food-coupons', limiteIntentos(20, 60_000), async (c) 
             cuerpo: `«${lote.combo}», ${total} en total. Cada cliente lo va a pedir por la app con un cupón: prepáralo como cualquier pedido. Si no recibiste ese pago, avísale a soporte de Divoox.`,
           };
     }).catch((e: unknown) => console.error('cupón de comida: no salió el aviso al comercio', e));
-    const ctx = (() => {
-      try {
-        return c.executionCtx;
-      } catch {
-        return null;
-      }
-    })();
-    if (ctx) ctx.waitUntil(aviso);
-    else await aviso;
+    await enSegundoPlano(c, aviso);
   }
   return c.json(
     {
@@ -282,16 +312,38 @@ cuponesComida.post('/agent/food-coupons', limiteIntentos(20, 60_000), async (c) 
   );
 });
 
-/** Anula los cupones de un lote SUYO que nadie usó (se equivocó de combo, o no los va a entregar). */
+/**
+ * Anula los cupones de un lote SUYO que nadie usó (se equivocó de combo, o no los va a entregar).
+ * Queda el rastro en el lote y el comercio se entera: ya no van a llegar esos pedidos.
+ */
 cuponesComida.post('/agent/food-coupons/:lote/void', limiteIntentos(20, 60_000), async (c) => {
   const { a, db } = await gerenteConCupones(c);
-  const lote = c.req.param('lote');
-  const suyo = await db
-    .prepare('SELECT 1 FROM lotes_cupon_comida WHERE lote = ? AND agente_id = ?')
-    .bind(lote, a.id)
-    .first();
-  if (!suyo) throw new ErrorDatos('No encontramos ese lote.', undefined, 404);
-  return c.json({ anulados: await anularCuponesComida(db, { lote }) });
+  const r = await anularLoteGerente(db, a.id, c.req.param('lote'));
+  if (!r) throw new ErrorDatos('No encontramos ese lote.', undefined, 404);
+  if (r.anulados > 0) {
+    const dueno = await db
+      .prepare('SELECT dueno_id FROM restaurantes WHERE id = ?')
+      .bind(r.restaurante_id)
+      .first<{ dueno_id: string }>();
+    if (dueno?.dueno_id)
+      await enSegundoPlano(
+        c,
+        notificar(c.env, db, { id: dueno.dueno_id, app: 'restaurante' }, (i) =>
+          i === 'en'
+            ? {
+                titulo: `${r.anulados} food coupons were voided`,
+                cuerpo: `“${r.combo}”: ${r.anulados} of the ${r.cantidad} coupons will no longer be used. Orders with the other coupons still arrive as usual.`,
+              }
+            : {
+                titulo: `Se anularon ${r.anulados} cupones de comida`,
+                cuerpo: `«${r.combo}»: ${r.anulados} de los ${r.cantidad} cupones ya no se van a usar. Los pedidos con los demás cupones siguen llegando como siempre.`,
+              },
+        ).catch((e: unknown) =>
+          console.error('cupón de comida: no salió el aviso de anulación al comercio', e),
+        ),
+      );
+  }
+  return c.json({ anulados: r.anulados });
 });
 
 /** El equipo mira la captura del pago de un lote. */

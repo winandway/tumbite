@@ -41,7 +41,28 @@ const T = {
     crear: 'Crear los cupones',
     creando: 'Creando…',
     creados: (n: number, r: string) => `Listo: ${n} cupones para ${r}.`,
-    lista: 'Cupones creados',
+    lotes: 'Lotes',
+    sinLotes: 'Todavía no hay lotes.',
+    fecha: 'Fecha',
+    cuentas: 'Cupones',
+    acciones: 'Acciones',
+    cuentasDe: (l: Lote) =>
+      [
+        `${l.libres} sin usar`,
+        l.enPedido ? `${l.enPedido} en pedido` : '',
+        `${l.usados} usados`,
+        l.vencidos ? `${l.vencidos} vencidos` : '',
+        l.anulados ? `${l.anulados} anulados` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    anularLote: 'Anular los que no se usaron',
+    anularPregunta: (n: number) => `¿Anular ${n} sin usar? No se puede deshacer.`,
+    si: 'Sí, anular',
+    no: 'No',
+    loteAnulado: (n: number) => (n === 1 ? 'Se anuló 1 cupón.' : `Se anularon ${n} cupones.`),
+    masLotes: 'Ver lotes más viejos',
+    lista: 'Últimos cupones creados',
     sinCupones: 'Todavía no hay cupones de comida.',
     codigo: 'Código',
     cubre: 'Cubre',
@@ -85,7 +106,28 @@ const T = {
     crear: 'Create the coupons',
     creando: 'Creating…',
     creados: (n: number, r: string) => `Done: ${n} coupons for ${r}.`,
-    lista: 'Coupons created',
+    lotes: 'Batches',
+    sinLotes: 'There are no batches yet.',
+    fecha: 'Date',
+    cuentas: 'Coupons',
+    acciones: 'Actions',
+    cuentasDe: (l: Lote) =>
+      [
+        `${l.libres} unused`,
+        l.enPedido ? `${l.enPedido} in an order` : '',
+        `${l.usados} used`,
+        l.vencidos ? `${l.vencidos} expired` : '',
+        l.anulados ? `${l.anulados} voided` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    anularLote: 'Void the unused ones',
+    anularPregunta: (n: number) => `Void ${n} unused? This cannot be undone.`,
+    si: 'Yes, void',
+    no: 'No',
+    loteAnulado: (n: number) => (n === 1 ? '1 coupon was voided.' : `${n} coupons were voided.`),
+    masLotes: 'See older batches',
+    lista: 'Latest coupons created',
     sinCupones: 'There are no food coupons yet.',
     codigo: 'Code',
     cubre: 'Covers',
@@ -116,6 +158,8 @@ type Cupon = {
   moneda: string;
   nota: string;
   venceEn: string | null;
+  /** El último día que sirve, en la fecha de la ciudad del comercio. */
+  vence?: string | null;
   estado: string;
   /** C-CUPON-COMIDA-GERENTE: qué combo lleva, quién lo generó y si trae la captura del pago. */
   combo?: string;
@@ -127,6 +171,27 @@ type Datos = {
   topes: { valorMaximo: number; porLote: number };
   restaurantes: { id: string; nombre: string; ciudad: string; moneda: string }[];
   cupones: Cupon[];
+  /** C-CUPON-COMIDA-GERENTE: los lotes con sus cuentas, por páginas. */
+  lotes: Lote[];
+  siguiente: string | null;
+};
+type Lote = {
+  lote: string;
+  restaurante: string;
+  combo: string;
+  valor: number;
+  moneda: string;
+  cantidad: number;
+  vence: string | null;
+  creadoEn: string;
+  origen: 'gerente' | 'equipo';
+  gerente: string | null;
+  conCaptura: boolean;
+  libres: number;
+  enPedido: number;
+  usados: number;
+  vencidos: number;
+  anulados: number;
 };
 
 const INICIAL = { restauranteId: '', valor: '', cantidad: '10', nota: '', combo: '', vence: '' };
@@ -139,6 +204,11 @@ export function CuponesComida({ idioma }: { idioma: Idioma }) {
   const [creando, setCreando] = useState(false);
   const [copiado, setCopiado] = useState('');
   const [vuelta, setVuelta] = useState(0);
+  const [viejos, setViejos] = useState<{ lotes: Lote[]; siguiente: string | null }>({
+    lotes: [],
+    siguiente: null,
+  });
+  const [porAnular, setPorAnular] = useState('');
   const b = useBorrador({
     formulario: 'cupones-comida',
     cuenta: 'superadmin',
@@ -155,7 +225,10 @@ export function CuponesComida({ idioma }: { idioma: Idioma }) {
             topes: d.topes ?? { valorMaximo: 2000, porLote: 100 },
             restaurantes: d.restaurantes ?? [],
             cupones: d.cupones ?? [],
+            lotes: d.lotes ?? [],
+            siguiente: d.siguiente ?? null,
           });
+        if (vivo) setViejos({ lotes: [], siguiente: d.siguiente ?? null });
       })
       .catch((x: unknown) => {
         if (vivo) setError(x instanceof ErrorApi ? x.message : String(x));
@@ -233,10 +306,40 @@ export function CuponesComida({ idioma }: { idioma: Idioma }) {
         moneda: c.moneda,
         restaurante: c.restaurante,
         combo: c.combo ?? '',
-        vence: c.venceEn ? c.venceEn.slice(0, 10) : null,
+        vence: c.vence ?? (c.venceEn ? c.venceEn.slice(0, 10) : null),
       },
       idioma,
     );
+  async function anularLote(lote: string) {
+    setError('');
+    setOk('');
+    setPorAnular('');
+    try {
+      const r = await pedir<{ anulados: number }>('POST', '/datos/admin/cupones-comida/anular', {
+        lote,
+      });
+      setOk(t.loteAnulado(r.anulados));
+      setVuelta((n) => n + 1);
+    } catch (x) {
+      setError(x instanceof ErrorApi ? x.message : String(x));
+    }
+  }
+  async function masLotes() {
+    if (!viejos.siguiente) return;
+    setError('');
+    try {
+      const d = await pedir<Datos>(
+        'GET',
+        `/datos/admin/cupones-comida?before=${encodeURIComponent(viejos.siguiente)}`,
+      );
+      setViejos((v) => ({
+        lotes: [...v.lotes, ...(d.lotes ?? [])],
+        siguiente: d.siguiente ?? null,
+      }));
+    } catch (x) {
+      setError(x instanceof ErrorApi ? x.message : String(x));
+    }
+  }
   async function verCaptura(lote: string) {
     setError('');
     try {
@@ -339,6 +442,87 @@ export function CuponesComida({ idioma }: { idioma: Idioma }) {
               {creando ? t.creando : t.crear}
             </button>
           </form>
+        </>
+      )}
+
+      <h4>{t.lotes}</h4>
+      {datos.lotes.length === 0 ? (
+        <p className="pista">{t.sinLotes}</p>
+      ) : (
+        <>
+          <div className="tabla-ancha">
+            <table className="tabla" aria-label={t.lotes} data-testid="cupones-comida-lotes">
+              <thead>
+                <tr>
+                  <th>{t.fecha}</th>
+                  <th>{t.origen}</th>
+                  <th>{t.restaurante}</th>
+                  <th>{t.cubre}</th>
+                  <th>{t.cuentas}</th>
+                  <th>{t.acciones}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...datos.lotes, ...viejos.lotes].map((l) => (
+                  <tr key={l.lote} data-testid="cupon-comida-lote">
+                    <td>{l.creadoEn.slice(0, 10)}</td>
+                    <td>{l.origen === 'gerente' ? (l.gerente ?? '—') : t.equipo}</td>
+                    <td>{l.restaurante}</td>
+                    <td>
+                      {l.cantidad} × {dinero(l.valor, l.moneda)}
+                      {l.combo ? <small className="pista"> · {l.combo}</small> : null}
+                    </td>
+                    <td>{t.cuentasDe(l)}</td>
+                    <td>
+                      {l.conCaptura ? (
+                        <button
+                          type="button"
+                          className="enlace-boton"
+                          onClick={() => void verCaptura(l.lote)}
+                        >
+                          {t.verCaptura}
+                        </button>
+                      ) : null}{' '}
+                      {l.libres > 0 ? (
+                        porAnular === l.lote ? (
+                          <span role="alertdialog" aria-label={t.anularLote}>
+                            {t.anularPregunta(l.libres)}{' '}
+                            <button
+                              type="button"
+                              className="enlace-boton"
+                              onClick={() => void anularLote(l.lote)}
+                            >
+                              {t.si}
+                            </button>{' '}
+                            <button
+                              type="button"
+                              className="enlace-boton"
+                              onClick={() => setPorAnular('')}
+                            >
+                              {t.no}
+                            </button>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="enlace-boton"
+                            onClick={() => setPorAnular(l.lote)}
+                          >
+                            {t.anularLote}
+                          </button>
+                        )
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {viejos.siguiente ? (
+            <button type="button" className="boton secundario" onClick={() => void masLotes()}>
+              {t.masLotes}
+            </button>
+          ) : null}
         </>
       )}
 

@@ -16,7 +16,7 @@ export type TiqueCuponComida = {
   restaurante: string;
   /** Qué combo lleva (vacío en los cupones viejos, que solo dicen el monto). */
   combo: string;
-  /** AAAA-MM-DD, o null si no vence. */
+  /** AAAA-MM-DD (el último día que sirve, en la fecha de la ciudad), o null si no vence. */
   vence: string | null;
 };
 
@@ -32,6 +32,22 @@ export type LineasTique = {
   vigencia: string;
 };
 
+/** «2027-01-15» → «15 de enero de 2027» / «January 15, 2027». Nunca la fecha cruda en un tique. */
+export function diaDelTique(dia: string, idioma: Idioma): string {
+  const [y, m, d] = dia.slice(0, 10).split('-').map(Number);
+  if (!y || !m || !d) return dia;
+  try {
+    return new Intl.DateTimeFormat(idioma === 'en' ? 'en-US' : 'es', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(new Date(Date.UTC(y, m - 1, d)));
+  } catch {
+    return dia;
+  }
+}
+
 /** Las piezas del tique (para dibujarlo o imprimirlo). */
 export function lineasTiqueCuponComida(c: TiqueCuponComida, idioma: Idioma): LineasTique {
   const monto = formatearMonto(c.valor, c.moneda, idioma);
@@ -43,7 +59,8 @@ export function lineasTiqueCuponComida(c: TiqueCuponComida, idioma: Idioma): Lin
       donde: `At ${c.restaurante}`,
       codigo: c.codigo,
       gratis: 'The food is free: it is already paid for.',
-      carrera: 'When your order arrives, you pay the driver for the delivery.',
+      carrera:
+        'When your order arrives, you pay the driver the delivery and the service shown in the app.',
       pasos: [
         combo
           ? `Open the Divoox app and order “${combo}” at ${c.restaurante}.`
@@ -51,7 +68,7 @@ export function lineasTiqueCuponComida(c: TiqueCuponComida, idioma: Idioma): Lin
         'In your cart, enter the code under “Coupon”.',
         `The coupon covers up to ${monto} of food. If you order more, you pay the difference.`,
       ],
-      vigencia: c.vence ? `Single use, valid until ${c.vence}.` : 'Single use.',
+      vigencia: c.vence ? `Single use, valid until ${diaDelTique(c.vence, 'en')}.` : 'Single use.',
     };
   return {
     titulo: 'Cupón de comida de Divoox',
@@ -59,7 +76,8 @@ export function lineasTiqueCuponComida(c: TiqueCuponComida, idioma: Idioma): Lin
     donde: `En ${c.restaurante}`,
     codigo: c.codigo,
     gratis: 'La comida es gratis: ya está pagada.',
-    carrera: 'Cuando llegue tu pedido, le pagas la carrera al conductor.',
+    carrera:
+      'Cuando llegue tu pedido, le pagas al conductor la carrera y el servicio que te muestra la app.',
     pasos: [
       combo
         ? `Abre la app Divoox y pide «${combo}» en ${c.restaurante}.`
@@ -67,7 +85,9 @@ export function lineasTiqueCuponComida(c: TiqueCuponComida, idioma: Idioma): Lin
       'En tu carrito, escribe el código en «Cupón».',
       `El cupón cubre hasta ${monto} de comida. Si pides algo más, pagas la diferencia.`,
     ],
-    vigencia: c.vence ? `Sirve una sola vez, hasta el ${c.vence}.` : 'Sirve una sola vez.',
+    vigencia: c.vence
+      ? `Sirve una sola vez, hasta el ${diaDelTique(c.vence, 'es')}.`
+      : 'Sirve una sola vez.',
   };
 }
 
