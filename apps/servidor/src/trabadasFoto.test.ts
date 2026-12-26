@@ -33,7 +33,7 @@ beforeEach(() => {
 });
 
 /** Identidad aprobada, sin celular para avisos, nunca conectado y con la moto guardada sin foto. */
-async function conductor(m: M) {
+async function conductor(m: M, identidad = 'aprobado') {
   const c = await m.cuenta('repartidor', 'Conductor de Ejemplo');
   const poner = (sql: string, ...v: unknown[]) =>
     m.DB.prepare(sql)
@@ -50,9 +50,10 @@ async function conductor(m: M) {
     ZONA,
   );
   await poner(
-    `INSERT INTO kyc (usuario_id, estado, enviado_en) VALUES (?, 'aprobado', datetime('now', '-3 days'))
-     ON CONFLICT(usuario_id) DO UPDATE SET estado = 'aprobado'`,
+    `INSERT INTO kyc (usuario_id, estado, enviado_en) VALUES (?, ?, datetime('now', '-3 days'))
+     ON CONFLICT(usuario_id) DO UPDATE SET estado = excluded.estado`,
     c.id,
+    identidad,
   );
   await poner(
     `INSERT INTO vehiculos (id, conductor_id, tipo, placa, placa_estado, estado, creado_en)
@@ -152,8 +153,11 @@ describe('C-TRABADAS-FOTO-Y-OTRO · quien está por la foto no se da por «puede
     const m = mundo({}, { host: 'staging.tumbite.com' });
     const ids: string[] = [];
     for (let i = 0; i < 24; i++) ids.push(await conductor(m));
+    // Sin la identidad aprobada: ya está en la lista por la foto y nunca se le pide la regla cara.
+    const sinAprobar = await conductor(m, 'pendiente');
     await vuelta(m, 0);
     await seguirTrabadas(undefined, m.DB);
+    expect(await abiertos(m, sinAprobar)).toEqual(['vehiculo_sin_fotos']);
     const cambios = async () =>
       (await m.DB.prepare('SELECT total_changes() AS n').first<{ n: number }>())?.n;
     const antes = await cambios();
@@ -169,6 +173,8 @@ describe('C-TRABADAS-FOTO-Y-OTRO · quien está por la foto no se da por «puede
       for (const id of consultados) repasados.add(id);
     }
     expect(repasados.size).toBe(ids.length);
+    expect(repasados.has(sinAprobar)).toBe(false);
+    expect(await abiertos(m, sinAprobar)).toEqual(['vehiculo_sin_fotos']);
     expect(await cambios()).toBe(antes);
   });
 });
