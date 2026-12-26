@@ -68,5 +68,12 @@ export const SIN_COBRO_RETENIDO = (operacion: string) =>
 export const SIN_COBRO_ESPERANDO_AL_EQUIPO = (operacion: string) =>
   `NOT EXISTS (SELECT 1 FROM cobros_viaje_revision cvr WHERE cvr.operacion_id = ${operacion} AND cvr.estado = 'pendiente')`;
 
+/**
+ * C-SALUD-VIAJES-EN-REVISION — solo los viajes cuyo cobro el equipo NO rechazó. Al rechazar, la
+ * comisión vuelve al conductor aunque él terminó el viaje: es lo decidido, no una devolución indebida.
+ */
+export const SIN_COBRO_RECHAZADO = (operacion: string) =>
+  `NOT EXISTS (SELECT 1 FROM cobros_viaje_revision cvr WHERE cvr.operacion_id = ${operacion} AND cvr.estado = 'rechazado')`;
+
 /** Días que un banco sostiene la autorización de una tarjeta (Stripe, captura manual: unos siete). */
 export const DIAS_AUTORIZACION_TARJETA = 7;

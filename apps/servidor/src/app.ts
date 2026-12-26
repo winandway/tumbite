@@ -138,6 +138,7 @@ import { avisameServicio } from './rutas/avisameServicio';
 import { ambulancias } from './rutas/ambulancias';
 import { docsBusquedas } from './rutas/docsBusquedas';
 import { conductorPapeles } from './rutas/conductorPapeles';
+import { corregirNombreRutas } from './rutas/corregirNombre';
 import { activacion } from './rutas/activacion';
 import { negocioKyc } from './rutas/negocioKyc';
 import { perfilTienda } from './rutas/perfilTienda';
@@ -1627,6 +1628,8 @@ app.route('/datos', docsBusquedas);
 // C-META-MEDICION: la copia de servidor (API de Conversiones) de los eventos de la web.
 app.route('/datos', rutasMedicionMeta);
 app.route('/datos', conductorPapeles);
+// C-CORREGIR-NOMBRE: el equipo de verificaciones corrige el nombre mal escrito de una cuenta.
+app.route('/datos', corregirNombreRutas);
 // C-REGISTRO-TODO-EL-PAIS: el lugar donde vive la cuenta y la lista de espera por ciudad.
 app.route('/datos', lugarCuenta);
 // C-CIUDADES-MUNICIPIOS: el catálogo de ciudades, su penetración y la tabla del Gerente de Zona.

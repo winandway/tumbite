@@ -537,6 +537,25 @@ describe('El equipo resuelve el cobro en revisión, una sola vez', { timeout: 60
       }
     });
 
+  // Hallazgo del revisor: al RECHAZAR, la comisión vuelve al conductor (suma cero, sin marca de
+  // cobrada) y la rama de C-RESERVA-POR-VUELTA lo tomaba por una devolución indebida durante un día.
+  for (const metodo of ['efectivo', 'tarjeta'] as const)
+    for (const aprobar of [true, false])
+      it(`resuelto por el equipo (${aprobar ? 'aprobado' : 'rechazado'}, ${metodo}), la pieza «viajes» queda en verde`, async () => {
+        const e = await viajeAceptado(metodo);
+        await e.apartar(150);
+        await e.iniciarLejos(DESTINO);
+        expect((await e.paso('terminar')).estado).toBe(200);
+        expect((await e.resolver(aprobar)).estado).toBe(200);
+        expect(await e.bolsillo('reservado')).toBe(0);
+        await e.m.DB.prepare(
+          "UPDATE operaciones SET actualizado_en = datetime('now', '-15 minutes') WHERE id = ?",
+        )
+          .bind(e.id)
+          .run();
+        expect(await saludViajes(e.m.DB)).toBe('ok');
+      });
+
   it('resuelto el cobro, lo apartado que nadie cobró ni devolvió sí pone la pieza «viajes» en rojo', async () => {
     const e = await viajeAceptado('efectivo');
     await e.apartar(150);

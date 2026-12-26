@@ -1,4 +1,4 @@
-import { SIN_COBRO_ESPERANDO_AL_EQUIPO } from './cobroRetenido';
+import { SIN_COBRO_ESPERANDO_AL_EQUIPO, SIN_COBRO_RECHAZADO } from './cobroRetenido';
 
 /**
  * Las tres cuentas de la pieza «viajes» de /datos/salud, cada una como lista. Viven aparte porque las
@@ -11,7 +11,8 @@ import { SIN_COBRO_ESPERANDO_AL_EQUIPO } from './cobroRetenido';
  * id del viaje sale de la referencia «reserva_viaje:<viaje>:<conductor>:…».
  * C-LECTURAS-SALUD: rango sobre la referencia (va por el índice único que ya existe); el LIKE recorría
  * el libro entero en cada llamada al canario.
- * C-SALUD-VIAJES-EN-REVISION: el cobro que espera al equipo tiene lo apartado a propósito.
+ * C-SALUD-VIAJES-EN-REVISION: el cobro que espera al equipo tiene lo apartado a propósito;
+ * y el que el equipo rechazó le devolvió la comisión al conductor porque así se decidió.
  */
 export const SQL_VIAJES_COLGADOS = `SELECT r.op AS operacion, o.actualizado_en AS desde FROM (
               SELECT substr(l.referencia, 15, instr(substr(l.referencia, 15), ':') - 1) AS op,
@@ -27,6 +28,7 @@ export const SQL_VIAJES_COLGADOS = `SELECT r.op AS operacion, o.actualizado_en A
           HAVING SUM(r.monto) != 0
               OR (MAX(r.cobrada) = 0 AND o.estado_general = 'terminada' AND o.conductor_id = r.cuenta_id
                   AND o.actualizado_en >= datetime('now', '-1 day')
+                  AND ${SIN_COBRO_RECHAZADO('r.op')}
                   AND EXISTS (SELECT 1 FROM viajes v
                                WHERE v.operacion_id = r.op AND v.estado = 'terminado'))`;
 

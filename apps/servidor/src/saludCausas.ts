@@ -87,6 +87,18 @@ const CAUSAS: Readonly<Record<string, (db: D1Database) => Promise<Causa>>> = {
     ]),
   }),
 
+  retiros: async (db) => {
+    const f = await db
+      .prepare(
+        "SELECT /* causa de la salud */ valor FROM config WHERE clave = 'retiros_conciliacion'",
+      )
+      .first<{ valor: string }>();
+    const c = f ? (JSON.parse(f.valor) as { cuadra?: boolean; cuando?: string }) : null;
+    return {
+      conciliacionSinCuadrar: c?.cuadra === false ? { desde: c.cuando ?? null } : undefined,
+    };
+  },
+
   // Hasta 200 (el tope de esa lista, la misma que ve el equipo).
   cobros: async (db) => {
     const { revision, atrasadas } = await liquidacionesParaRevisar(db);
@@ -208,7 +220,7 @@ export async function causasDeSalud(
   const disparadores = new Map(Object.entries(DISPARADORES));
   const salida: [string, Causa][] = [];
   for (const [pieza, estado] of Object.entries(piezas)) {
-    if (estado !== 'error') continue;
+    if (estado === 'error') continue;
     const faltan = presentes
       ? (disparadores.get(pieza) ?? []).filter((nombre) => !presentes.has(nombre))
       : [];

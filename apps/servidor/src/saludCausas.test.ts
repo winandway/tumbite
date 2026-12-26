@@ -274,6 +274,18 @@ describe('C-SEMAFORO-DICE-LA-CAUSA: las demás piezas de dinero y operación', (
     expect(s.detalles.retiros).toEqual({ disparadoresQueFaltan: ['retiros_descuenta_saldo'] });
   });
 
+  it('retiros: la conciliación que no cuadra, con su hora y sin sus montos', async () => {
+    await e.correr(
+      "INSERT OR REPLACE INTO config (clave, valor) VALUES ('retiros_conciliacion', ?)",
+      JSON.stringify({ cuadra: false, cuando: '2026-12-26T10:00:00.000Z', diferencia: 777 }),
+    );
+    const s = await e.salud();
+    expect(s.piezas.retiros).toBe('error');
+    expect(s.detalles.retiros).toEqual({
+      conciliacionSinCuadrar: { desde: '2026-12-26T10:00:00.000Z' },
+    });
+  });
+
   it('disputas: cuántas vencen y cuándo, sin el pago ni el monto', async () => {
     await e.correr(
       "INSERT INTO disputas (id, stripe_pago, monto, motivo, estado, vence_en) VALUES ('dp_1', 'pi_1', 777, 'fraudulent', 'needs_response', '2026-01-02 00:00:00')",
