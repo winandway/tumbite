@@ -61,4 +61,9 @@
     (`edadRepartidor.ts`) toma el estado de la `region` cuando el código no lo trae.
   - **Cómo comprobar:** `carroEstadosUnidos.test.ts` («código de dos partes»), `SuperMoto.test.tsx`
     («US-EJEMPLO»), `edadRepartidor.test.ts`. Vistas en rojo antes del arreglo.
+  - **Volver a guardar una ciudad (26 dic 2026, revisión de calidad), todos los países:** el formulario de
+    Zonas mandaba siempre «apagada» y la región vacía: guardar de nuevo una ciudad activa la apagaba y le
+    borraba el estado, sin avisar. Ahora la ruta conserva las dos si no llegan escritas y el formulario ya
+    no manda «apagada». El mensaje de edad nombra el estado también con código corto. Pruebas en rojo:
+    `zonaIdioma.test.ts` («no le borra el estado ni la apaga»), `MunicipioZona.test.tsx` y `kyc.test.ts`.
   - **Qué NO tocar:** no volver a escribir el patrón suelto en una pantalla o ruta.

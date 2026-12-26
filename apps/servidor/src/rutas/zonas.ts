@@ -126,7 +126,8 @@ const esquemaZona = z.object({
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
   radioKm: z.number().min(1).max(200).default(40),
-  activa: z.boolean().default(false),
+  // Una nueva nace apagada; una que ya existe sigue como estaba si no se dice.
+  activa: z.boolean().optional(),
   // Estado o provincia (FL, ON, JAL…) e idioma principal de la ciudad. Opcionales.
   region: z.string().trim().max(40).default(''),
   // C-ZONA-IDIOMA: sin escribirlo, una ciudad nueva nace en el idioma de su país.
@@ -220,6 +221,7 @@ zonas.put('/admin/zonas', async (c) => {
     d.moneda ? 1 : 0,
     d.zonaHoraria ? 1 : 0,
     d.idioma ? 1 : 0,
+    d.activa === undefined ? 0 : 1,
   ];
   const escrita = await base(c).batch([
     base(c)
@@ -233,7 +235,11 @@ zonas.put('/admin/zonas', async (c) => {
            -- C-ZONA-POR-PAIS: editar una ciudad sin mandar moneda u hora NO se las cambia.
            moneda = CASE WHEN ?12 = 1 THEN ?4 ELSE moneda END,
            zona_horaria = CASE WHEN ?13 = 1 THEN ?5 ELSE zona_horaria END,
-           lat = ?6, lng = ?7, radio_km = ?8, activa = ?9, region = ?10,
+           lat = ?6, lng = ?7, radio_km = ?8,
+           -- C-CARRO-EEUU: guardarla de nuevo no la apaga ni le borra su estado (la edad de reparto sale
+           -- de ahí en una ciudad de código corto). Solo cambian si llegan escritos.
+           activa = CASE WHEN ?15 = 1 THEN ?9 ELSE activa END,
+           region = CASE WHEN ?10 <> '' THEN ?10 ELSE region END,
            -- C-ZONA-IDIOMA: editarla sin mandar idioma tampoco se lo cambia.
            idioma = CASE WHEN ?14 = 1 THEN ?11 ELSE idioma END
          WHERE id = ?1`,

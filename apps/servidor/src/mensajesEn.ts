@@ -3786,6 +3786,12 @@ const dolaresEn = (s = '') =>
     .replace(/dólares$/, 'dollars')
     .replace(/dólar$/, 'dollar');
 
+const VEHICULO_EN = new Map([
+  ['moto', 'motorcycle'],
+  ['carro', 'car'],
+  ['bicicleta', 'bicycle'],
+]);
+
 export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = [
   [
     /^Cambiaron tus ganancias\. Puedes pasar hasta (\d+\.\d{2} [A-Z]{3})\. Revisa el monto antes de confirmar\.$/,
@@ -4000,6 +4006,15 @@ export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = 
     // C-CLIENTE-AUSENTE (13 nov 2026): la espera sale de la configuración.
     /^Primero avisa que el cliente no aparece y espera (\d+) minutos\.$/,
     (m) => `First report that the customer isn’t there and wait ${m[1]} minutes.`,
+  ],
+  // G3: la edad mínima de reparto de su estado y su vehículo.
+  [
+    /^Esta persona tiene (\d+) años; para repartir en (.+) hacen falta (\d+)\.$/,
+    (m) => {
+      const [lugar, vehiculo] = String(m[2]).split(' en ');
+      const con = vehiculo ? ` by ${VEHICULO_EN.get(vehiculo) ?? vehiculo}` : '';
+      return `This person is ${m[1]}; to deliver in ${lugar}${con} they must be ${m[3]}.`;
+    },
   ],
   [
     /^Esta persona todavía no tiene (\d+) años: no se puede aprobar\.$/,

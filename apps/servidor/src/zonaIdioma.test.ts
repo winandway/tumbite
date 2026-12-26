@@ -108,6 +108,28 @@ describe('C-ZONA-IDIOMA: una ciudad nace en el idioma de su país', () => {
     expect(await guardar(nueva('US-EJ-DOS', { idioma: 'en' }))).toBe('en');
   });
 
+  it('volver a guardar una ciudad que ya existe no le borra el estado ni la apaga si el equipo no lo pide', async () => {
+    const { m, guardar } = await crear();
+    const fila = (id: string) =>
+      m.DB.prepare('SELECT nombre, region, activa FROM zonas WHERE id = ?').bind(id).first();
+    // Una de tres partes y una que se abrió sola (código corto, su estado solo está en la región).
+    for (const id of ['US-EJ-TRES', 'US-EJEMPLO']) {
+      await m.DB.prepare(
+        "INSERT INTO zonas (id, nombre, pais, moneda, lat, lng, radio_km, activa, region, idioma) VALUES (?, 'Antes', 'US', 'USD', 42.4, -83.4, 12, 1, 'MI', 'en')",
+      )
+        .bind(id)
+        .run();
+      await guardar(nueva(id, { nombre: 'Después', region: '' }));
+      expect(await fila(id), id).toEqual({ nombre: 'Después', region: 'MI', activa: 1 });
+      // Lo que sí se escribe, se guarda.
+      await guardar(nueva(id, { nombre: 'Después', region: 'oh', activa: false }));
+      expect(await fila(id), id).toEqual({ nombre: 'Después', region: 'OH', activa: 0 });
+    }
+    // Una nueva sigue naciendo apagada.
+    await guardar(nueva('US-EJ-NUEVA'));
+    expect(await fila('US-EJ-NUEVA')).toMatchObject({ activa: 0, region: '' });
+  });
+
   it('la que se abre sola: Estados Unidos en inglés, Venezuela en español', async () => {
     const { m } = await crear();
     for (const [pais, ciudad, lat, lng] of [

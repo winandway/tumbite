@@ -268,8 +268,8 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
         region: nueva.region,
         // C-ZONA-MUNICIPIO: el municipio elegido de la lista o escrito a mano.
         municipio: nueva.municipio,
-        // Una ciudad nueva nace apagada: se enciende a mano cuando esté lista.
-        activa: false,
+        // «activa» no se manda: una nueva nace apagada (se enciende a mano) y una que ya existe sigue
+        // como estaba. Antes, guardar de nuevo una ciudad activa la apagaba sin avisar.
       });
       setAviso(t.guardada);
       await b.limpiar();
