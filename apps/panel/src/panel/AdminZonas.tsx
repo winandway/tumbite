@@ -15,6 +15,7 @@ import { AvisoBorrador } from './AvisoBorrador';
 import { CiudadesWeb } from './CiudadesWeb';
 import { EstadoOficialZonas } from './EstadoOficialZonas';
 import { EstadoZona } from './EstadoZona';
+import { HoraCobertura } from './HoraCobertura';
 import { ResponsableZona } from './ResponsableZona';
 import { MetodosPagoZona } from './MetodosPagoZona';
 import { GrupoZona } from './GrupoZona';
@@ -33,6 +34,7 @@ type Zona = {
   lat: number;
   lng: number;
   radioKm: number;
+  zonaHoraria?: string;
   activa: boolean;
   restaurantes: number;
   repartidores: number;
@@ -166,7 +168,7 @@ const T = {
 };
 
 const ZONA_VACIA = { id: '', nombre: '', region: '', municipio: '', lat: '', lng: '', radio: '' };
-/** El radio con que nace una ciudad si no se escribe otro. */
+/** El radio con que el servidor hace nacer una ciudad si no se escribe otro (solo se enseña). */
 const RADIO_NUEVA_KM = 30;
 const numero = (v: string) => Number(v.trim().replace(',', '.'));
 /** C-ZONA-MUNICIPIO: la clave del filtro para las zonas sin municipio. */
@@ -276,11 +278,9 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
         ...(nueva.nombre.trim() ? { nombre: nueva.nombre } : {}),
         ...(nueva.lat.trim() ? { lat: numero(nueva.lat) } : {}),
         ...(nueva.lng.trim() ? { lng: numero(nueva.lng) } : {}),
-        ...(nueva.radio.trim()
-          ? { radioKm: numero(nueva.radio) }
-          : yaExiste
-            ? {}
-            : { radioKm: RADIO_NUEVA_KM }),
+        // El radio vacío tampoco viaja: si la ciudad existe lo sabe el servidor, no esta lista, que puede
+        // no haber cargado todavía.
+        ...(nueva.radio.trim() ? { radioKm: numero(nueva.radio) } : {}),
         ...(nueva.region.trim() ? { region: nueva.region } : {}),
         // C-ZONA-MUNICIPIO: el municipio elegido de la lista o escrito a mano.
         ...(nueva.municipio.trim() ? { municipio: nueva.municipio } : {}),
@@ -403,6 +403,8 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
                 {idiomaDeFabrica(z.pais) === 'es' ? t.idiomaZonaSiempreEspanol : t.idiomaZonaAyuda}
               </span>
             </div>
+            {/* C-ZONA-HORA-ESTADO: la hora y la cobertura, y cómo corregirlas sin pisar lo demás. */}
+            <HoraCobertura zona={z} cuenta={usuario.id} idioma={idioma} alGuardar={cargar} />
             <EstadoZona zona={z} idioma={idioma} alGuardar={cargar} />
             {z.activa ? (
               <PasarEspera

@@ -1353,6 +1353,14 @@ export const MENSAJES_EN = new Map<string, string>([
     'A new city needs its name, latitude and longitude.',
   ],
   [
+    'Esa zona horaria no existe. Escríbela con su nombre completo, como America/Chicago.',
+    'That time zone does not exist. Type its full name, like America/Chicago.',
+  ],
+  [
+    'Esta ciudad ya existe en otro país, y volver a guardarla no se lo cambia. No se guardó nada.',
+    'This city already exists in another country, and saving it again doesn’t change that. Nothing was saved.',
+  ],
+  [
     'Esta ciudad ya cobra en otra moneda, y volver a guardarla no se la cambia. No se guardó nada.',
     'This city already charges in another currency, and saving it again doesn’t change it. Nothing was saved.',
   ],

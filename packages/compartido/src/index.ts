@@ -63,6 +63,7 @@ export * from './flexPaises';
 export * from './perfilChile';
 export * from './perfilPeru';
 export * from './zonaPorPais';
+export * from './horaPorEstado';
 export * from './papelesPorPais';
 export * from './papelesListaPais';
 export * from './contadores';

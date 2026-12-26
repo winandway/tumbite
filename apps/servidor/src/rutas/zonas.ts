@@ -1,4 +1,5 @@
-import { exigirCodigoDeNueva, zCodigoCiudad } from '../codigoCiudad';
+import { zCodigoCiudad } from '../codigoCiudad';
+import { prepararCiudad } from '../guardarCiudad';
 import { leerConfigPais, paisIncompleto } from '../internacional/paises';
 import { asignarMunicipio, municipioParaMostrar } from '../municipioDeZona';
 import { claveMunicipio, resolverMunicipio } from '@tumbite/compartido/src/pais/territorio';
@@ -18,8 +19,6 @@ import {
   aE164,
   nombrePais,
   planEstadosOficiales,
-  idiomaDeFabrica,
-  zonaDeFabrica,
 } from '@tumbite/compartido';
 import { nuevoId } from '../cripto';
 import { abrirZonasDeConductores } from '../zonasAutomaticas';
@@ -194,34 +193,8 @@ zonas.get('/admin/zonas', async (c) => {
 zonas.put('/admin/zonas', async (c) => {
   const yo = exigir(c, 'admin');
   const d = await leerCuerpo(c, esquemaZona);
-  // C-CIUDAD-NACE-CON-REGALOS: si es nueva, nace con los tres regalos de bienvenida.
-  const existia = await base(c)
-    .prepare('SELECT moneda, lat, lng FROM zonas WHERE id = ?')
-    .bind(d.id)
-    .first<{ moneda: string; lat: number; lng: number }>();
-  exigirCodigoDeNueva(d.id, existia);
-  // C-ZONA-GUARDAR-SIN-PISAR (26 dic 2026) — todos los países. El formulario mandaba siempre la moneda y
-  // la hora de fábrica del país, 30 km y un punto (0, 0) si se dejaba vacío, y todo eso se guardaba encima.
-  const conPunto = d.lat !== undefined && d.lng !== undefined && !(d.lat === 0 && d.lng === 0);
-  if (!conPunto && (d.lat !== undefined || d.lng !== undefined))
-    throw new ErrorDatos(
-      'Escribe la latitud y la longitud del centro, las dos, o deja las dos vacías.',
-      d.lat === undefined ? 'lat' : 'lng',
-      422,
-    );
-  if (!existia && (!d.nombre || !conPunto))
-    throw new ErrorDatos(
-      'Una ciudad nueva necesita su nombre, su latitud y su longitud.',
-      d.nombre ? 'lat' : 'nombre',
-      422,
-    );
-  // La moneda es dinero: sus tarifas, topes y saldos están en ella. Guardar la ciudad nunca se la cambia.
-  if (existia && d.moneda && d.moneda.toUpperCase() !== existia.moneda.toUpperCase())
-    throw new ErrorDatos(
-      'Esta ciudad ya cobra en otra moneda, y volver a guardarla no se la cambia. No se guardó nada.',
-      'moneda',
-      409,
-    );
+  // C-ZONA-GUARDAR-SIN-PISAR: qué se guarda y qué se queda como estaba lo decide una sola pieza.
+  const ciudad = await prepararCiudad(base(c), d, { radioKm: 30 });
   // C-TOPES-PAIS: una ciudad de un país incompleto (sin tarifas o sin topes) no se activa.
   if (d.activa) {
     const pais = d.pais.toUpperCase();
@@ -236,59 +209,12 @@ zonas.put('/admin/zonas', async (c) => {
   // C-PANICO-ANTES-DE-ACTIVAR retirado (15 dic 2026, orden de Richard): encender una zona sin
   // responsable de pánico ya no se frena ni se pide su celular. El pánico de esa zona va al equipo
   // central (C-PANICO-CENTRAL). Candado C-SIN-AVISO-PANICO-SIN-RESPONSABLE.
-  // C-REABRIR-CIUDAD (7 dic 2026): primero se crea si no existe y DESPUÉS se actualiza aparte. Con un
-  // «insertar o actualizar» en una sola orden, el «ignorar duplicados» del disparador zonas_catalogo_activa
-  // queda anulado y volver a activar una ciudad apagada reventaba (choque en servicios_zona).
-  const valores = [
-    d.id,
-    d.nombre,
-    d.pais.toUpperCase(),
-    (d.moneda ?? zonaDeFabrica(d.pais).moneda).toUpperCase(),
-    d.zonaHoraria ?? zonaDeFabrica(d.pais).zonaHoraria,
-    d.lat ?? 0,
-    d.lng ?? 0,
-    d.radioKm ?? 40,
-    d.activa ? 1 : 0,
-    d.region.toUpperCase(),
-    d.idioma ?? idiomaDeFabrica(d.pais),
-    d.zonaHoraria ? 1 : 0,
-    d.idioma ? 1 : 0,
-    d.activa === undefined ? 0 : 1,
-    conPunto ? 1 : 0,
-    d.radioKm === undefined ? 0 : 1,
-  ];
-  const escrita = await base(c).batch([
-    base(c)
-      .prepare(
-        `INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa, region, idioma) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)`,
-      )
-      .bind(...valores.slice(0, 11)),
-    base(c)
-      .prepare(
-        `UPDATE zonas SET nombre = CASE WHEN ?2 <> '' THEN ?2 ELSE nombre END, pais = ?3,
-           -- C-ZONA-POR-PAIS: la moneda no está aquí a propósito; la hora, solo si llega escrita.
-           zona_horaria = CASE WHEN ?12 = 1 THEN ?5 ELSE zona_horaria END,
-           lat = CASE WHEN ?15 = 1 THEN ?6 ELSE lat END,
-           lng = CASE WHEN ?15 = 1 THEN ?7 ELSE lng END,
-           radio_km = CASE WHEN ?16 = 1 THEN ?8 ELSE radio_km END,
-           -- C-CARRO-EEUU: guardarla de nuevo no la apaga ni le borra su estado (la edad de reparto sale
-           -- de ahí en una ciudad de código corto). Solo cambian si llegan escritos.
-           activa = CASE WHEN ?14 = 1 THEN ?9 ELSE activa END,
-           region = CASE WHEN ?10 <> '' THEN ?10 ELSE region END,
-           -- C-ZONA-IDIOMA: editarla sin mandar idioma tampoco se lo cambia.
-           idioma = CASE WHEN ?13 = 1 THEN ?11 ELSE idioma END
-         WHERE id = ?1`,
-      )
-      .bind(...valores),
-  ]);
-  if (!escrita.at(1)?.meta.changes)
-    throw new ErrorDatos('No pudimos guardar la ciudad. Revisa sus datos.', undefined, 422);
+  await ciudad.escribir();
   // C-ZONA-MUNICIPIO: el municipio elegido manda; si es oficial, también su código.
   const elegido = resolverMunicipio(d.pais, d.municipio);
   // C-TERRITORIO-OFICIAL: con el centro (nuevo o movido), su municipio oficial (si no se eligió uno).
   // Si el punto no se movió, no se recalcula: pisaría el municipio que corrigió el equipo.
-  const movida = !existia || (conPunto && (d.lat !== existia.lat || d.lng !== existia.lng));
-  if (!elegido.pcode && movida) await asignarMunicipio(c.env, base(c), d.id);
+  if (!elegido.pcode && ciudad.movida) await asignarMunicipio(c.env, base(c), d.id);
   if (elegido.nombre)
     await base(c)
       .prepare(
@@ -296,7 +222,8 @@ zonas.put('/admin/zonas', async (c) => {
       )
       .bind(elegido.nombre, elegido.pcode, d.id)
       .run();
-  if (!existia) await encenderRegalosDeFabrica(c.env, base(c), d.id, yo.id);
+  // C-CIUDAD-NACE-CON-REGALOS: si es nueva, nace con los tres regalos de bienvenida.
+  if (!ciudad.existia) await encenderRegalosDeFabrica(c.env, base(c), d.id, yo.id);
   const espera = d.activa ? await pasarLosQueEsperan(c, base(c), d.id) : null;
   return c.json({ ok: true, espera });
 });

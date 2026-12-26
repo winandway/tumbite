@@ -59,6 +59,7 @@ import { ambulanciaAyuda } from './ambulancia';
 import { agenteOfertaAyuda } from './agenteOferta';
 import { pruebaTimbreAyuda } from './pruebaTimbre';
 import { carroEeuuAyuda } from './carroEeuu';
+import { horaZonaAyuda } from './horaZona';
 import { idiomaZonaAyuda } from './idiomaZona';
 
 export type IdiomaAyuda = 'es' | 'en';
@@ -4854,6 +4855,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(zonaMunicipio),
         // C-ZONA-IDIOMA: el idioma de cada ciudad, qué cambia y qué no.
         de(idiomaZonaAyuda),
+        // C-ZONA-HORA-ESTADO: la hora y la cobertura de una ciudad, y cómo corregirlas.
+        de(horaZonaAyuda),
         // C-CARRO-EEUU: la compuerta de Carro en Estados Unidos, abrir una ciudad y su tarifa.
         de(carroEeuuAyuda),
         de(celularAlRegistrarse),

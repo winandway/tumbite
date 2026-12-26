@@ -1644,6 +1644,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-ZONA-CONDUCTOR-NUEVO](docs/candados/C-ZONA-CONDUCTOR-NUEVO.md) · C-ZONA-CONDUCTOR-NUEVO · El conductor nuevo de El Vigía quedaba en Miami (robot, 18 nov 2026) — todos los países
 - [C-ZONA-DENTRO-DE-OTRA](docs/candados/C-ZONA-DENTRO-DE-OTRA.md) · C-ZONA-DENTRO-DE-OTRA · Quien espera su ciudad no abre una zona dentro de otra (11 dic 2026) — todos los países · servidor
 - [C-ZONA-GUARDAR-SIN-PISAR](docs/candados/C-ZONA-GUARDAR-SIN-PISAR.md) · C-ZONA-GUARDAR-SIN-PISAR · volver a guardar una ciudad solo cambia lo escrito (26 dic 2026, Gerencia) — todos los países · servidor y panel
+- [C-ZONA-HORA-ESTADO](docs/candados/C-ZONA-HORA-ESTADO.md) · C-ZONA-HORA-ESTADO · una ciudad de Estados Unidos nace con la hora de su estado (26 dic 2026, Gerencia) — Estados Unidos; la corrección en la tarjeta, todos los países · servidor, panel y compartido
 - [C-ZONA-IDIOMA](docs/candados/C-ZONA-IDIOMA.md) · C-ZONA-IDIOMA · el idioma de la ciudad se cambia desde su tarjeta (26 dic 2026, Gerencia) — todos los países · servidor y panel
 - [C-ZONA-MARACAY](docs/candados/C-ZONA-MARACAY.md) · C-ZONA-MARACAY · Maracay se abre como Valencia (8 dic 2026, Richard por Gerencia) — Venezuela
 - [C-ZONA-MUNICIPIO](docs/candados/C-ZONA-MUNICIPIO.md) · C-ZONA-MUNICIPIO · El municipio de cada zona: se elige o se escribe, se ve y filtra la lista (24 nov 2026) — todos los países · servidor y panel salen al publicar; las apps NO cambian

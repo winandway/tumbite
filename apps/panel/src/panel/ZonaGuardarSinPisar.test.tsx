@@ -27,7 +27,7 @@ const zona = (id: string, pais: string, region: string) => ({
   region,
 });
 
-function pintar() {
+function pintar(listaCarga = true) {
   const llamadas: Llamada[] = [];
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     const metodo = init?.method ?? 'GET';
@@ -39,6 +39,9 @@ function pintar() {
     });
     if (u.includes('/admin/preferencias/'))
       return new Response(JSON.stringify({ valor: {}, guardada: false }));
+    // La lista que todavía no llega: quien guarda antes no debe pisar nada.
+    if (!listaCarga && u.endsWith('/datos/admin/zonas') && metodo === 'GET')
+      return new Promise<Response>(() => {});
     if (u.endsWith('/datos/admin/zonas') && metodo === 'GET')
       return new Response(
         JSON.stringify({ zonas: [zona('US-EJEMPLO', 'US', 'MI'), zona('VE-EJ-UNO', 'VE', 'L')] }),
@@ -82,7 +85,17 @@ describe('C-ZONA-GUARDAR-SIN-PISAR · Zonas', () => {
     expect(put(llamadas)).toEqual({ id: 'US-EJEMPLO', pais: 'US', nombre: 'Nombre nuevo' });
   });
 
-  it('una ciudad nueva manda su punto y nace con 30 km si no se escribe el radio', async () => {
+  it('si se guarda antes de que cargue la lista, tampoco manda un radio que nadie escribió', async () => {
+    const llamadas = pintar(false);
+    const f = formulario();
+    await userEvent.type(f.getByLabelText(/^Código/), 'US-EJEMPLO');
+    await userEvent.type(f.getByLabelText('Nombre'), 'Nombre nuevo');
+    await userEvent.click(f.getByRole('button', { name: 'Guardar zona' }));
+    await waitFor(() => expect(put(llamadas)).toBeTruthy());
+    expect(put(llamadas)).toEqual({ id: 'US-EJEMPLO', pais: 'US', nombre: 'Nombre nuevo' });
+  });
+
+  it('una ciudad nueva manda su punto; el radio de fábrica lo pone el servidor', async () => {
     const llamadas = pintar();
     await screen.findByTestId('zona-idioma-US-EJEMPLO');
     const f = formulario();
@@ -99,7 +112,6 @@ describe('C-ZONA-GUARDAR-SIN-PISAR · Zonas', () => {
       nombre: 'Nueva',
       lat: 42.5,
       lng: -83.5,
-      radioKm: 30,
     });
   });
 

@@ -1,5 +1,5 @@
 import { PAISES_PASAJEROS_POR_ESTADO } from './pasajerosPais';
-import { idiomaDeFabrica, sinAcentos, zonaDeFabrica } from '@tumbite/compartido';
+import { horaDeCiudadNueva, idiomaDeFabrica, sinAcentos, zonaDeFabrica } from '@tumbite/compartido';
 import { nuevoId } from './cripto';
 import { cobertura } from './territorio';
 import { zonaRecibeConductores } from './zonaRecibeConductores';
@@ -184,10 +184,13 @@ export async function abrirZonasDeConductores(
     let id = idDeZona(pais, ciudad);
     const tomado = await config.prepare('SELECT id FROM zonas WHERE id = ?').bind(id).first();
     if (tomado) id = id + '-' + String(Date.now()).slice(-4);
-    const { moneda, zonaHoraria } = zonaDeFabrica(pais);
+    const { moneda } = zonaDeFabrica(pais);
     const lat = Number(g.lat);
     const lng = Number(g.lng);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+    // C-ZONA-HORA-ESTADO: el estado sale del lugar que eligieron sus conductores al registrarse (el código
+    // corto de la ciudad no lo lleva), y el punto, del promedio de sus coordenadas.
+    const { zonaHoraria } = horaDeCiudadNueva({ id, pais, region: g.estado, lat, lng });
     await config
       .prepare(
         'INSERT OR IGNORE INTO zonas ' +
