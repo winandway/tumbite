@@ -113,6 +113,29 @@ versionesApp.get('/conductor/trabajo-en-curso', async (c) => {
 });
 
 /**
+ * C-MINIMA-CON-AVISO (26 dic 2026, Gerencia) — todos los países. «Volver al automático»: quita la marca
+ * de «puesto a mano» de una app. Poner la mínima a mano la sube al instante y sin aviso (es la salida
+ * de emergencia), y mientras siga a mano el reloj no anuncia ni sube nada. Con esto el equipo le
+ * devuelve el mando al reloj: en la pasada siguiente la última queda anunciada con sus ocho horas de
+ * plazo y la mínima sube sola cuando ya actualizó la mitad. No cambia ninguna versión.
+ */
+versionesApp.post('/admin/versiones-app/automatico', async (c) => {
+  exigir(c, 'admin');
+  const d = await leerCuerpo(
+    c,
+    z.object({ app: z.enum(['cliente', 'repartidor', 'restaurante']) }),
+  );
+  await base(c)
+    .prepare(
+      `UPDATE versiones_app SET actualizado_por = NULL, actualizado_en = datetime('now')
+        WHERE app = ? AND actualizado_por IS NOT NULL`,
+    )
+    .bind(d.app)
+    .run();
+  return c.json({ ok: true });
+});
+
+/**
  * C-VERSION-SOLA (22 dic 2026): lo mismo para Divoox y Merchant. Con un viaje, pedido o viaje
  * programado próximo (cliente) o un pedido por atender (comercio), la pantalla que no se cierra espera.
  */
@@ -129,9 +152,17 @@ versionesApp.get('/admin/versiones-app', async (c) => {
   exigir(c, 'admin');
   const { results } = await base(c)
     .prepare(
-      'SELECT app, ultima, minima, actualizado_en AS actualizado FROM versiones_app ORDER BY app',
+      `SELECT app, ultima, minima, actualizado_en AS actualizado, actualizado_por IS NOT NULL AS a_mano,
+              pendiente, pendiente_desde FROM versiones_app ORDER BY app`,
     )
-    .all<FilaVersion & { actualizado: string }>();
+    .all<
+      FilaVersion & {
+        actualizado: string;
+        a_mano: number;
+        pendiente: string | null;
+        pendiente_desde: string | null;
+      }
+    >();
   return c.json({
     apps: APPS_CON_VERSION.map((app) => ({
       app,
@@ -139,6 +170,10 @@ versionesApp.get('/admin/versiones-app', async (c) => {
       ultima: results.find((r) => r.app === app)?.ultima ?? null,
       minima: results.find((r) => r.app === app)?.minima ?? null,
       actualizado: results.find((r) => r.app === app)?.actualizado ?? null,
+      // C-MINIMA-CON-AVISO: si alguien la puso a mano (el reloj no la toca) y lo que está anunciado.
+      aMano: Number(results.find((r) => r.app === app)?.a_mano ?? 0) === 1,
+      pendiente: results.find((r) => r.app === app)?.pendiente ?? null,
+      pendienteDesde: results.find((r) => r.app === app)?.pendiente_desde ?? null,
     })),
   });
 });

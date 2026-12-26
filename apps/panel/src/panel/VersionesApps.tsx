@@ -16,6 +16,10 @@ type Fila = {
   ultima: string | null;
   minima: string | null;
   actualizado: string | null;
+  /** C-MINIMA-CON-AVISO: puesta a mano (el reloj no la toca) y lo anunciado con plazo. */
+  aMano?: boolean;
+  pendiente?: string | null;
+  pendienteDesde?: string | null;
 };
 
 const T = {
@@ -31,6 +35,14 @@ const T = {
     malNumero: 'Escribe la versión con tres números, como 0.1.52.',
     sinPermiso: 'Solo lo cambia quien tiene permiso de configuración.',
     nunca: 'Sin versión puesta',
+    aMano:
+      'Puesta a mano: el sistema no la sube solo ni avisa con plazo. Guardar aquí una mínima la hace obligatoria al instante.',
+    automatico: 'Volver al automático',
+    automaticoAyuda:
+      'El sistema avisa a quienes van atrás, espera ocho horas y hace obligatoria la última cuando ya actualizó la mitad.',
+    automaticoListo: 'Listo. El aviso con plazo sale en los próximos minutos.',
+    anunciada: (v: string, f: string) =>
+      `La ${v} ya está anunciada: será obligatoria desde el ${f}, cuando la mitad haya actualizado.`,
     cambiado: (f: string) => `Cambiado el ${f}`,
   },
   en: {
@@ -45,6 +57,14 @@ const T = {
     malNumero: 'Enter the version with three numbers, like 0.1.52.',
     sinPermiso: 'Only people with configuration permission can change it.',
     nunca: 'No version set',
+    aMano:
+      'Set by hand: the system won’t raise it on its own or give notice. Saving a minimum here makes it required right away.',
+    automatico: 'Back to automatic',
+    automaticoAyuda:
+      'The system notifies people on older versions, waits eight hours, and makes the latest one required once half have updated.',
+    automaticoListo: 'Done. The notice with a deadline goes out in the next few minutes.',
+    anunciada: (v: string, f: string) =>
+      `Version ${v} is already announced: it becomes required from ${f}, once half have updated.`,
     cambiado: (f: string) => `Changed on ${f}`,
   },
 };
@@ -94,6 +114,17 @@ function FilaVersion({
       setError(e instanceof ErrorApi ? e.message : t.malNumero);
     }
   }
+  async function volverAlAutomatico() {
+    setAviso('');
+    setError('');
+    try {
+      await pedir('POST', '/datos/admin/versiones-app/automatico', { app: fila.app });
+      setAviso(t.automaticoListo);
+      alGuardar();
+    } catch (e) {
+      setError(e instanceof ErrorApi ? e.message : t.malNumero);
+    }
+  }
   return (
     <div className="tarjeta" data-testid={`version-${fila.app}`}>
       <h3>{fila.nombre}</h3>
@@ -134,6 +165,27 @@ function FilaVersion({
           {t.guardar}
         </button>
       </div>
+      {fila.pendiente && fila.pendienteDesde ? (
+        <p className="suave" data-testid={`version-${fila.app}-anunciada`}>
+          {t.anunciada(fila.pendiente, fechaEnPalabras(fila.pendienteDesde, idioma))}
+        </p>
+      ) : null}
+      {fila.aMano ? (
+        <div data-testid={`version-${fila.app}-a-mano`}>
+          <p className="suave">{t.aMano}</p>
+          <button
+            type="button"
+            className="boton secundario"
+            disabled={!puede}
+            title={puede ? t.automaticoAyuda : t.sinPermiso}
+            onClick={() => void volverAlAutomatico()}
+            data-testid={`version-${fila.app}-automatico`}
+          >
+            {t.automatico}
+          </button>
+          <p className="suave">{t.automaticoAyuda}</p>
+        </div>
+      ) : null}
       {!puede ? <p className="suave">{t.sinPermiso}</p> : null}
       {aviso ? (
         <p role="status" className="ok">
