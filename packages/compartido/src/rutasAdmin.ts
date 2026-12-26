@@ -845,6 +845,7 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/camiones/acuerdos/:id/cancelar': 'config.editar',
   'POST /admin/camiones/acuerdos/:id/disputa': 'config.editar',
   'POST /admin/camiones/acuerdos/:id/problema-resuelto': 'config.editar',
+  'POST /admin/camiones/acuerdos/:id/sin-comision': 'config.editar',
   // C-PREGUNTA-CORTA (F0-6): el interruptor de la pregunta corta, por app y por ciudad.
   'GET /admin/pregunta-corta': 'config.ver',
   'PUT /admin/pregunta-corta': 'config.editar',
@@ -1722,6 +1723,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/camiones/acuerdos/:id/cancelar': CONFIG,
   'POST /admin/camiones/acuerdos/:id/disputa': CONFIG,
   'POST /admin/camiones/acuerdos/:id/problema-resuelto': CONFIG,
+  'POST /admin/camiones/acuerdos/:id/sin-comision': CONFIG,
   'GET /admin/pregunta-corta': CONFIG,
   'PUT /admin/pregunta-corta': CONFIG,
   'GET /admin/sms-respaldo-viaje': CONFIG,

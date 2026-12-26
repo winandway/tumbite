@@ -262,6 +262,7 @@ camionesConductor.post('/conductor/camiones/ficha/foto', async (c) => {
 
 type FilaLista = FilaCarga & {
   ciudad: string;
+  ciudadEntregar: string;
   zonaHoraria: string;
   pais: string;
   moneda: string;
@@ -291,24 +292,25 @@ const DIAS_PERDIDAS = 7;
 const TOPE_PERDIDAS = 3;
 
 /**
- * Lo que se perdió mientras no estaba: cargas que se le avisaron (o que contestó) y ya no están abiertas,
- * de los últimos siete días y tres como mucho. Se calcula al leer: mirar no escribe. No salen las que
- * dijo que no le interesan ni las que contrató él.
+ * Lo que se perdió: cargas que se le avisaron, no contestó y ya no están abiertas, de los últimos siete
+ * días y tres como mucho. Se calcula al leer: mirar no escribe. La que contestó (con precio o con «no me
+ * interesa») no se la perdió, ni la que contrató él.
  */
 async function cargasPerdidas(db: D1Database, conductorId: string, cfg: ConfigCamiones) {
   const { results } = await db
     .prepare(
       `SELECT g.id, z.nombre AS recoger, COALESCE(ze.nombre, g.entregar) AS entregar, g.estado, g.dia,
+              COALESCE(ze.nombre, '') AS ciudadEntregar, s.conectado,
               g.creado_en, g.actualizado_en, z.zona_horaria AS zonaHoraria,
               (SELECT a.aceptado_en FROM camiones_acuerdos a WHERE a.carga_id = g.id AND a.estado = 'aceptado') AS tomadaEn
-         FROM camiones_cargas g
+         FROM camiones_avisos s
+         JOIN camiones_cargas g ON g.id = s.carga_id
          JOIN zonas z ON z.id = g.zona_id
          LEFT JOIN zonas ze ON ze.id = g.zona_entrega_id
-        WHERE g.id IN (SELECT carga_id FROM camiones_avisos WHERE conductor_id = ?1 AND canal = 'aviso'
-                       UNION SELECT carga_id FROM camiones_respuestas WHERE conductor_id = ?1 AND estado = 'enviada')
+        WHERE s.conductor_id = ?1 AND s.canal = 'aviso'
           AND g.creado_en > datetime('now', ?2) AND g.que_lleva != ''
           AND ${sqlSinBloqueo('g.cliente_id', '?1')}
-          AND NOT EXISTS (SELECT 1 FROM camiones_respuestas r WHERE r.carga_id = g.id AND r.conductor_id = ?1 AND r.estado = 'no_interesa')
+          AND NOT EXISTS (SELECT 1 FROM camiones_respuestas r WHERE r.carga_id = g.id AND r.conductor_id = ?1)
           AND NOT EXISTS (SELECT 1 FROM camiones_acuerdos a WHERE a.carga_id = g.id AND a.conductor_id = ?1 AND a.paso IS NOT NULL)
         ORDER BY g.creado_en DESC LIMIT 60`,
     )
@@ -318,6 +320,8 @@ async function cargasPerdidas(db: D1Database, conductorId: string, cfg: ConfigCa
       id: string;
       recoger: string;
       entregar: string;
+      ciudadEntregar: string;
+      conectado: number | null;
       estado: string;
       dia: string;
       creado_en: string;
@@ -345,6 +349,9 @@ async function cargasPerdidas(db: D1Database, conductorId: string, cfg: ConfigCa
       entregar: g.entregar,
       motivo: g.tomadaEn ? 'tomada' : 'vencida',
       cuando: new Date(ms).toISOString().slice(0, 19).replace('T', ' '),
+      ciudadRecoger: g.recoger,
+      ciudadEntregar: g.ciudadEntregar,
+      estabaConectado: g.conectado === null ? null : g.conectado === 1,
     });
   }
   return perdidas.sort((a, b) => (a.cuando < b.cuando ? 1 : -1)).slice(0, TOPE_PERDIDAS);
@@ -364,13 +371,14 @@ camionesConductor.get('/conductor/camiones/cargas', async (c) => {
   if (!zona || !camion) return c.json({ abierto: false, camion, cargas: [], perdidas: [] });
   const { results } = await db
     .prepare(
-      `SELECT g.*, z.nombre AS ciudad, z.zona_horaria AS zonaHoraria, z.pais, z.moneda, cl.nombre AS cliente,
+      `SELECT g.*, z.nombre AS ciudad, COALESCE(ze.nombre, '') AS ciudadEntregar, z.zona_horaria AS zonaHoraria, z.pais, z.moneda, cl.nombre AS cliente,
               r.precio AS miPrecio, r.estado AS miEstado, r.vehiculo_id AS miCamion,
               (SELECT COUNT(*) FROM camiones_mensajes m WHERE m.carga_id = g.id AND m.conductor_id = ?1
                   AND m.de = 'cliente' AND m.leido_en IS NULL
                   AND ${sqlMensajeALaVista('m')}) AS sinLeer
          FROM camiones_cargas g
          JOIN zonas z ON z.id = g.zona_id
+         LEFT JOIN zonas ze ON ze.id = g.zona_entrega_id
          JOIN usuarios cl ON cl.id = g.cliente_id
          LEFT JOIN camiones_respuestas r ON r.carga_id = g.id AND r.conductor_id = ?1
         WHERE g.estado = 'abierta' AND g.cliente_id != ?1
@@ -416,6 +424,8 @@ camionesConductor.get('/conductor/camiones/cargas', async (c) => {
       zonaHoraria: g.zonaHoraria,
       pesoKg: g.peso_kg,
       ciudad: g.ciudad,
+      ciudadRecoger: g.ciudad,
+      ciudadEntregar: g.ciudadEntregar,
       cliente: primerNombre(g.cliente),
       paraMi: g.camion_id !== null,
       camion: suyo ? { id: suyo.id, nombre: nombreDeCamion(suyo.carroceria, idioma) } : null,
@@ -692,6 +702,7 @@ camionesConductor.get('/conductor/camiones/cargas/:id/chat', async (c) => {
       recoger: g.recoger,
       entregar: g.entregar,
       dia: g.dia,
+      pesoKg: g.peso_kg,
       estado: g.estado,
     },
     cliente: primerNombre(cliente?.nombre),
@@ -737,7 +748,12 @@ camionesConductor.post(
 
 /** El acuerdo como lo ve el conductor: con su ganancia y la comisión de Divoox aparte. */
 function paraConductor(a: FilaAcuerdo, idioma: 'es' | 'en', cfg: ConfigCamiones) {
-  const comision = a.comision_estado === 'cobrada' ? a.comision_cobrada : a.comision_prevista;
+  const comision =
+    a.comision_estado === 'cobrada'
+      ? a.comision_cobrada
+      : a.comision_anulada_en
+        ? 0
+        : a.comision_prevista;
   return {
     ...acuerdoPublico(a, idioma, 'conductor', cfg),
     ...repartoDeAcuerdo(a.precio, comision),

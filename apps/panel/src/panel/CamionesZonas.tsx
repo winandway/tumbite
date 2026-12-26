@@ -79,6 +79,8 @@ const T = {
     comisionEstados: {
       cobrada: 'cobrada',
       pendiente: 'pendiente: al conductor no le alcanzó el saldo',
+      enRevision: 'en espera hasta que el equipo resuelva',
+      anulada: 'anulada por el equipo: no se cobra',
       prevista: 'se cobra al entregar',
       sin: 'sin comisión',
     },
@@ -102,6 +104,8 @@ const T = {
       `Quitar la disputa del flete de ${cliente} con ${conductor}`,
     resolver: (cliente: string, conductor: string) =>
       `Dar por resuelto el problema de ${cliente} con ${conductor}`,
+    sinComision: (cliente: string, conductor: string) =>
+      `No cobrar la comisión del flete de ${cliente} con ${conductor}`,
   },
   en: {
     titulo: 'Trucks by city',
@@ -162,6 +166,8 @@ const T = {
     comisionEstados: {
       cobrada: 'charged',
       pendiente: 'pending: the driver’s balance was not enough',
+      enRevision: 'on hold until the team resolves it',
+      anulada: 'waived by the team: not charged',
       prevista: 'charged on delivery',
       sin: 'no commission',
     },
@@ -184,6 +190,8 @@ const T = {
       `Remove the dispute from ${cliente}’s haul with ${conductor}`,
     resolver: (cliente: string, conductor: string) =>
       `Mark ${cliente}’s problem with ${conductor} as resolved`,
+    sinComision: (cliente: string, conductor: string) =>
+      `Don’t charge the commission on ${cliente}’s haul with ${conductor}`,
   },
 };
 
@@ -217,8 +225,10 @@ type Acuerdo = {
   /** Lo que contó una de las partes y el equipo no ha resuelto. */
   problema?: string | null;
   enDisputa?: boolean;
+  /** El equipo resolvió no cobrar la comisión. */
+  comisionAnulada?: boolean;
 };
-type Accion = 'cancelar' | 'disputa' | 'resolver';
+type Accion = 'cancelar' | 'disputa' | 'resolver' | 'sinComision';
 type Totales = {
   cargas7: number;
   respuestas7: number;
@@ -473,15 +483,20 @@ function TarjetaAcuerdo({
   const [motivo, setMotivo] = useState('');
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
-  const comision = a.comisionCobrada || a.comisionPrevista;
+  const comision = a.comisionAnulada ? 0 : a.comisionCobrada || a.comisionPrevista;
+  const enRevision = Boolean(a.enDisputa || a.problema);
   const estadoComision =
     a.comisionEstado === 'cobrada'
       ? t.comisionEstados.cobrada
-      : a.comisionEstado === 'pendiente'
-        ? t.comisionEstados.pendiente
-        : comision > 0
-          ? t.comisionEstados.prevista
-          : t.comisionEstados.sin;
+      : a.comisionAnulada
+        ? t.comisionEstados.anulada
+        : a.comisionEstado === 'pendiente'
+          ? enRevision
+            ? t.comisionEstados.enRevision
+            : t.comisionEstados.pendiente
+          : comision > 0
+            ? t.comisionEstados.prevista
+            : t.comisionEstados.sin;
   // Se puede cancelar mientras la carga no esté entregada (el servidor tampoco deja después).
   const vivo = a.estado === 'aceptado' && a.paso !== 'entregado' && a.paso !== 'pagado';
 
@@ -489,13 +504,22 @@ function TarjetaAcuerdo({
     cancelar: t.cancelar(a.cliente, a.conductor),
     disputa: (a.enDisputa ? t.quitarDisputa : t.disputa)(a.cliente, a.conductor),
     resolver: t.resolver(a.cliente, a.conductor),
+    sinComision: t.sinComision(a.cliente, a.conductor),
   };
+  // Con algo por cobrar: en revisión (entregado o no), o entregado y pendiente. Entregado y sin cobro
+  // (sus días sin comisión) no tiene nada que anular; una ya cobrada no se devuelve desde aquí.
+  const porCobrar =
+    a.estado === 'aceptado' &&
+    !a.comisionAnulada &&
+    a.comisionEstado !== 'cobrada' &&
+    (enRevision || a.comisionEstado === 'pendiente');
   const posibles: Accion[] = [
     ...(a.problema ? (['resolver'] as const) : []),
     // Entregado también se puede disputar; pagado y sin nada abierto, ya no queda qué revisar.
     ...(a.enDisputa || (a.estado === 'aceptado' && (vivo || a.problema))
       ? (['disputa'] as const)
       : []),
+    ...(porCobrar ? (['sinComision'] as const) : []),
     ...(vivo ? (['cancelar'] as const) : []),
   ];
 
@@ -510,6 +534,8 @@ function TarjetaAcuerdo({
       if (cual === 'cancelar') await pedir('POST', `${ruta}/cancelar`, { motivo: texto });
       else if (cual === 'disputa')
         await pedir('POST', `${ruta}/disputa`, { enDisputa: !a.enDisputa, motivo: texto });
+      else if (cual === 'sinComision')
+        await pedir('POST', `${ruta}/sin-comision`, { motivo: texto });
       else await pedir('POST', `${ruta}/problema-resuelto`, { nota: texto });
       setAccion(null);
       setMotivo('');
@@ -537,9 +563,9 @@ function TarjetaAcuerdo({
               <span>
                 {accion === 'cancelar'
                   ? t.motivo
-                  : accion === 'disputa'
-                    ? t.motivoInterno
-                    : t.comoSeResolvio}
+                  : accion === 'resolver'
+                    ? t.comoSeResolvio
+                    : t.motivoInterno}
               </span>
               <input
                 value={motivo}

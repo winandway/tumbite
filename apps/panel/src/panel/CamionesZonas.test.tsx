@@ -196,6 +196,50 @@ describe('C-CAMIONES-CLASIFICADOS · Camiones en Países y servicios', () => {
     expect(screen.getByTestId('filtro-ciudad')).toBeTruthy();
   });
 
+  it('«No cobrar la comisión» sale solo si está sin cobrar y el flete se entregó o está en revisión', async () => {
+    const [entregado, enViaje, pagado] = ACUERDOS;
+    const llamadas = montar([
+      { ...entregado!, comisionCobrada: 0, comisionEstado: 'pendiente', enDisputa: true },
+      { ...enViaje!, comisionEstado: 'sin_cobro', problema: 'No llega' },
+      { ...enViaje!, id: 'a4', comisionEstado: 'sin_cobro' },
+      { ...pagado!, problema: 'Faltó una caja' },
+      {
+        ...entregado!,
+        id: 'a5',
+        comisionCobrada: 0,
+        comisionEstado: 'sin_cobro',
+        comisionAnulada: true,
+        enDisputa: true,
+      },
+    ]);
+    const a3 = within(await screen.findByTestId('camiones-acuerdo-a3'));
+    const de = (id: string) =>
+      within(screen.getByTestId(`camiones-acuerdo-${id}`)).queryByRole('button', {
+        name: /^No cobrar la comisión/,
+      });
+    // En revisión sin entregar, sí. Sigue su curso, ya cobrada o ya anulada, no.
+    expect(de('a1')).toBeTruthy();
+    for (const id of ['a4', 'a2', 'a5']) expect(de(id), id).toBeNull();
+    const anulada = within(screen.getByTestId('camiones-acuerdo-a5'));
+    expect(
+      anulada.getByText('Comisión de Divoox: anulada por el equipo: no se cobra'),
+    ).toBeTruthy();
+
+    const boton = { name: 'No cobrar la comisión del flete de Rosa con Tomás Díaz' };
+    await userEvent.click(a3.getByRole('button', boton));
+    await userEvent.click(a3.getByRole('button', boton));
+    expect(await a3.findByText('Escribe el motivo.')).toBeTruthy();
+    expect(llamadas.some((l) => l.metodo === 'POST')).toBe(false);
+    await userEvent.type(screen.getByTestId('camiones-motivo-a3'), 'La entrega no ocurrió');
+    await userEvent.click(a3.getByRole('button', boton));
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.metodo === 'POST')).toMatchObject({
+        url: expect.stringContaining('/datos/admin/camiones/acuerdos/a3/sin-comision'),
+        cuerpo: { motivo: 'La entrega no ocurrió' },
+      }),
+    );
+  });
+
   it('un problema y una disputa se ven en la tarjeta y se resuelven con su motivo', async () => {
     const [entregado, enViaje] = ACUERDOS;
     const llamadas = montar([

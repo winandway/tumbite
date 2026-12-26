@@ -105,6 +105,14 @@ export const MENSAJES_EN_CAMIONES: [string, string][] = [
     'El equipo de Divoox está revisando este flete. No se puede cancelar hasta que termine.',
     'The Divoox team is reviewing this haul. It can’t be cancelled until they finish.',
   ],
+  [
+    'La comisión de ese flete ya se cobró. Desde aquí no se devuelve.',
+    'The commission for that haul was already charged. It can’t be returned from here.',
+  ],
+  [
+    'Ese flete todavía no se entregó ni está en revisión.',
+    'That haul hasn’t been delivered and isn’t under review.',
+  ],
   ['Cuéntanos qué pasó con tu flete.', 'Tell us what happened with your haul.'],
   ['Escribe cómo se resolvió.', 'Enter how it was resolved.'],
   [

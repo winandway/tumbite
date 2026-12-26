@@ -43,13 +43,14 @@ async function apartar(
   conductorId: string,
   zonaId: string,
   canal: 'aviso' | 'sms' | 'correo',
+  conectado: number | null = null,
 ) {
   const r = await db
     .prepare(
-      `INSERT OR IGNORE INTO camiones_avisos (id, carga_id, cliente_id, conductor_id, zona_id, canal)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+      `INSERT OR IGNORE INTO camiones_avisos (id, carga_id, cliente_id, conductor_id, zona_id, canal, conectado)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
     )
-    .bind(nuevoId(), carga.id, carga.clienteId, conductorId, zonaId, canal)
+    .bind(nuevoId(), carga.id, carga.clienteId, conductorId, zonaId, canal, conectado)
     .run();
   return Number(r.meta.changes) > 0;
 }
@@ -210,7 +211,7 @@ function textoDeCarga(idioma: 'es' | 'en', zona: Zona, carga: CargaParaAvisar) {
 
 /**
  * Avisa una carga a los camiones de sus anillos. Devuelve cuántos recibieron por primera vez el aviso
- * de Driver y cuántos mensajes de texto salieron. Nunca frena la publicación: lo que falle queda en el
+ * de Driver, cuántos de esos no son de la ciudad de recogida y cuántos mensajes de texto salieron. Nunca frena la publicación: lo que falle queda en el
  * registro.
  *
  * `otraVez`: el flete se canceló y la carga volvió a quedar libre. Suena de nuevo a quien ya había visto
@@ -223,7 +224,7 @@ export async function avisarCarga(
   zona: Zona,
   carga: CargaParaAvisar,
   otraVez?: { menos: string },
-): Promise<{ avisados: number; sms: number }> {
+): Promise<{ avisados: number; avisadosFuera: number; sms: number }> {
   const lista = (await destinos(db, cfg, zona, carga)).filter((d) => d.id !== otraVez?.menos);
   const sinLeer = otraVez
     ? await sinLeerLaCarga(
@@ -236,9 +237,18 @@ export async function avisarCarga(
   for (let i = 0; i < lista.length; i += 10)
     await Promise.all(
       lista.slice(i, i + 10).map(async (d) => {
-        const primero = await apartar(db, carga, d.id, zona.id, 'aviso');
+        const primero = await apartar(db, carga, d.id, zona.id, 'aviso', d.conectado);
         if (primero) nuevos.push(d);
         else if (!otraVez || sinLeer.has(d.id)) return;
+        // Le suena otra vez y ahora sí está conectado: ya no se puede decir que no estaba.
+        else if (d.conectado)
+          await db
+            .prepare(
+              `UPDATE camiones_avisos SET conectado = 1
+                WHERE carga_id = ? AND conductor_id = ? AND canal = 'aviso' AND conectado = 0`,
+            )
+            .bind(carga.id, d.id)
+            .run();
         // C-AVISOS-SONIDO: el canal de más importancia, que suena UNA vez (nunca el bucle de ofertas).
         await notificar(env, db, { id: d.id, app: 'repartidor' }, (idioma) => ({
           ...textoDeCarga(idioma, zona, carga),
@@ -247,12 +257,14 @@ export async function avisarCarga(
         })).catch((e: unknown) => console.error('camiones: aviso de carga', String(e)));
       }),
     );
+  const avisadosFuera = nuevos.filter((d) => !d.deLaCiudad).length;
   if (nuevos.length)
     await db
       .prepare(
-        "UPDATE camiones_cargas SET avisados = avisados + ?, actualizado_en = datetime('now') WHERE id = ?",
+        `UPDATE camiones_cargas SET avisados = avisados + ?, avisados_fuera = avisados_fuera + ?,
+                actualizado_en = datetime('now') WHERE id = ?`,
       )
-      .bind(nuevos.length, carga.id)
+      .bind(nuevos.length, avisadosFuera, carga.id)
       .run();
   const directo = carga.camionId !== null;
   // Para todos: además, un correo a cada uno, después de responderle al cliente (sin esperar al correo).
@@ -263,7 +275,7 @@ export async function avisarCarga(
   }
   const sms =
     directo && nuevos[0] ? await mensajeAlCamion(env, db, cfg, zona, carga, nuevos[0]) : 0;
-  return { avisados: nuevos.length, sms };
+  return { avisados: nuevos.length, avisadosFuera, sms };
 }
 
 /**

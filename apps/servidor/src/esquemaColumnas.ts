@@ -6021,6 +6021,7 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "estado",
     "camion_id",
     "avisados",
+    "avisados_fuera",
     "peso_kg",
     "vencida_avisada_en",
     "reavisada_en",
@@ -6081,6 +6082,7 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "comision_prevista",
     "comision_cobrada",
     "comision_estado",
+    "comision_anulada_en",
     "cancelado_por",
     "cancelado_motivo",
     "cancelado_en",
@@ -6096,6 +6098,7 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "conductor_id",
     "zona_id",
     "canal",
+    "conectado",
     "creado_en"
   ],
   "camiones_calificaciones": [

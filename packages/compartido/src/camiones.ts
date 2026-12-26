@@ -309,6 +309,11 @@ export interface CargaPerdida {
   entregar: string;
   motivo: 'tomada' | 'vencida';
   cuando: string;
+  /** Nombres de las ciudades; vacío = no se sabe a qué ciudad va. */
+  ciudadRecoger?: string;
+  ciudadEntregar?: string;
+  /** Si estaba conectado cuando le llegó el aviso; `null` = no se anotó, no se afirma nada. */
+  estabaConectado?: boolean | null;
 }
 
 export interface CargaPublicada {
@@ -330,6 +335,25 @@ export interface CargaPublicada {
   creadaEn: string;
   /** El `dia` se cuenta en la hora de la ciudad de recogida (p. ej. «America/Caracas»). */
   zonaHoraria?: string;
+}
+
+/** Una fila de «Mis cargas». Los cuatro datos del trato van en `null` si no hay un camión contratado. */
+export interface CargaMia extends CargaPublicada {
+  respuestas: number;
+  sinLeer: number;
+  precio: number | null;
+  moneda: string | null;
+  /** Nombre de pila del conductor contratado y el tipo de su camión. */
+  conductor: string | null;
+  camion: string | null;
+}
+
+/** El acuerdo que un conductor mandó y espera al cliente. `conductorId` es el de su hilo de chat. */
+export interface AcuerdoPorAceptar {
+  conductorId: string;
+  conductor: string;
+  camion: string;
+  precio: number;
 }
 
 export interface RespuestaDeCamion {
@@ -362,6 +386,8 @@ export interface AcuerdoDeCamion {
   recoger: string;
   entregar: string;
   dia: string;
+  /** El `dia` se cuenta en la hora de la ciudad de recogida (p. ej. «America/Caracas»). */
+  zonaHoraria?: string;
   precio: number;
   moneda: string;
   /** Adelanto anotado entre ellos (Divoox no lo cobra ni lo guarda). */

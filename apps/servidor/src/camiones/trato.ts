@@ -39,6 +39,7 @@ export type FilaCarga = {
   estado: 'abierta' | 'contratada' | 'cerrada';
   camion_id: string | null;
   avisados: number;
+  avisados_fuera: number;
   peso_kg: number | null;
   vencida_avisada_en: string | null;
   reavisada_en: string | null;
@@ -266,7 +267,8 @@ export async function comisionComprometida(
     .prepare(
       `SELECT COALESCE(SUM(comision_prevista), 0) AS n FROM camiones_acuerdos
         WHERE conductor_id = ? AND pais = ? AND moneda = ? AND estado = 'aceptado'
-          AND paso IN ('contratado', 'recogida', 'en_viaje') AND comision_estado != 'cobrada'`,
+          AND paso IN ('contratado', 'recogida', 'en_viaje') AND comision_estado != 'cobrada'
+          AND comision_anulada_en IS NULL`,
     )
     .bind(a.conductorId, a.pais, a.moneda)
     .first<{ n: number }>();
@@ -292,6 +294,69 @@ export async function alcanzaParaComision(
   return { alcanza: falta <= 0, falta: Math.max(0, falta) };
 }
 
+async function comisionAnulada(db: D1Database, acuerdoId: string): Promise<boolean> {
+  const f = await db
+    .prepare(
+      'SELECT 1 AS si FROM camiones_acuerdos WHERE id = ? AND comision_anulada_en IS NOT NULL',
+    )
+    .bind(acuerdoId)
+    .first<{ si: number }>();
+  return Boolean(f);
+}
+
+const refComision = (acuerdoId: string) => `camiones:${acuerdoId}`;
+
+/**
+ * El equipo resolvió que esa comisión no se cobra (la entrega no ocurrió, por ejemplo). Solo si no se ha
+ * cobrado: devolver una ya cobrada es cosa de la billetera, no de aquí. Se mira también el libro, porque
+ * el cobro pudo salir y la marca del acuerdo quedarse atrás. La auditoría y la marca van juntas y con la
+ * misma condición: o quedan las dos o ninguna. Un segundo toque no anota nada.
+ */
+export async function anularComision(
+  db: D1Database,
+  a: FilaAcuerdo,
+  actorId: string,
+  motivo: string,
+): Promise<void> {
+  const sePuede = `a.id = ?1 AND a.estado = 'aceptado' AND a.comision_estado != 'cobrada'
+    AND a.comision_anulada_en IS NULL AND (a.paso IN ('entregado', 'pagado') OR ${SQL_FLETE_EN_REVISION})
+    AND NOT EXISTS (SELECT 1 FROM libro l WHERE l.referencia = ?2)`;
+  const ref = `comision_conductor:${SERVICIO_FINANCIERO}:${refComision(a.id)}:prepago`;
+  const [, r] = await db.batch([
+    db
+      .prepare(
+        `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json)
+         SELECT ?3, 'camiones.sin-comision', 'camiones_acuerdo:' || a.id,
+                json_object('comisionEstado', a.comision_estado, 'comisionPrevista', a.comision_prevista), ?4
+           FROM camiones_acuerdos a WHERE ${sePuede}`,
+      )
+      .bind(a.id, ref, actorId, JSON.stringify({ comisionEstado: 'sin_cobro', motivo })),
+    db
+      .prepare(
+        `UPDATE camiones_acuerdos AS a SET comision_estado = 'sin_cobro', comision_cobrada = 0,
+                comision_anulada_en = datetime('now'), actualizado_en = datetime('now')
+          WHERE ${sePuede}`,
+      )
+      .bind(a.id, ref),
+  ]);
+  if (Number(r?.meta.changes ?? 0) > 0 || (await comisionAnulada(db, a.id))) return;
+  if (a.estado !== 'aceptado') throw new ErrorDatos('Ese flete ya no está activo.', undefined, 409);
+  const cobrada = await db
+    .prepare(
+      `SELECT 1 FROM camiones_acuerdos WHERE id = ?1 AND comision_estado = 'cobrada'
+       UNION ALL SELECT 1 FROM libro WHERE referencia = ?2 LIMIT 1`,
+    )
+    .bind(a.id, ref)
+    .first();
+  throw new ErrorDatos(
+    cobrada
+      ? 'La comisión de ese flete ya se cobró. Desde aquí no se devuelve.'
+      : 'Ese flete todavía no se entregó ni está en revisión.',
+    undefined,
+    409,
+  );
+}
+
 /**
  * Cobra la comisión del acuerdo, UNA sola vez (la pieza de comisiones la reconoce por su referencia).
  * Si el saldo no alcanza queda «pendiente»: el flete sigue su curso y el cliente no se entera. Si la
@@ -301,6 +366,8 @@ export async function alcanzaParaComision(
 export async function cobrarComision(env: Env, db: D1Database, a: FilaAcuerdo) {
   if (a.comision_estado === 'cobrada')
     return { estado: 'cobrada' as const, monto: a.comision_cobrada };
+  // Se mira en la base, no en `a`: el equipo pudo resolver no cobrarla después de que se leyó.
+  if (await comisionAnulada(db, a.id)) return { estado: 'sin_cobro' as const, monto: 0 };
   // La de hoy, que es la que se cobra: sus días sin cobro pudieron terminar desde que propuso.
   const monto = await comisionDe(db, {
     conductorId: a.conductor_id,
@@ -326,7 +393,7 @@ export async function cobrarComision(env: Env, db: D1Database, a: FilaAcuerdo) {
     ciudad: a.zona_id,
     moneda: a.moneda,
     conductorId: a.conductor_id,
-    operacionRef: `camiones:${a.id}`,
+    operacionRef: refComision(a.id),
     valor: a.precio,
   });
   const estado = r.cobrado
@@ -336,7 +403,11 @@ export async function cobrarComision(env: Env, db: D1Database, a: FilaAcuerdo) {
       : 'sin_cobro';
   await db
     .prepare(
-      "UPDATE camiones_acuerdos SET comision_estado = ?, comision_cobrada = ?, actualizado_en = datetime('now') WHERE id = ?",
+      // Lo cobrado, cobrado queda dicho aunque el equipo la haya anulado en ese mismo instante; lo no
+      // cobrado nunca le quita la marca de anulada.
+      `UPDATE camiones_acuerdos SET comision_estado = ?1, comision_cobrada = ?2, comision_anulada_en = NULL,
+              actualizado_en = datetime('now')
+        WHERE id = ?3 AND (?1 = 'cobrada' OR comision_anulada_en IS NULL)`,
     )
     .bind(estado, r.cobrado ? r.monto : 0, a.id)
     .run();
@@ -351,7 +422,7 @@ export async function dejarComisionPendiente(db: D1Database, acuerdoId: string) 
   await db
     .prepare(
       `UPDATE camiones_acuerdos SET comision_estado = 'pendiente', actualizado_en = datetime('now')
-        WHERE id = ? AND comision_estado != 'cobrada'`,
+        WHERE id = ? AND comision_estado != 'cobrada' AND comision_anulada_en IS NULL`,
     )
     .bind(acuerdoId)
     .run();
@@ -377,7 +448,8 @@ export async function comisionesPendientes(db: D1Database, conductorId: string) 
   const { results } = await db
     .prepare(
       `SELECT a.*, '' AS cliente, '' AS conductor FROM camiones_acuerdos a
-        WHERE a.conductor_id = ? AND a.comision_estado = 'pendiente' AND NOT ${SQL_FLETE_EN_REVISION}
+        WHERE a.conductor_id = ? AND a.comision_estado = 'pendiente' AND a.comision_anulada_en IS NULL
+          AND NOT ${SQL_FLETE_EN_REVISION}
         ORDER BY a.entregado_en LIMIT 10`,
     )
     .bind(conductorId)

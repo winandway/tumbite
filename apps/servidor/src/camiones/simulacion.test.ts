@@ -74,6 +74,15 @@ async function proponer(s: Escena, c: Camionero, precio = 4_000) {
 }
 const aceptar = (s: Escena, acuerdo: string) =>
   s.yo('POST', `/datos/camiones/acuerdos/${acuerdo}/aceptar`);
+const sinComision = (s: Escena, acuerdo: string, motivo = 'La entrega no ocurrió') =>
+  s.equipo('POST', `/datos/admin/camiones/acuerdos/${acuerdo}/sin-comision`, { motivo });
+const comisionEn = (s: Escena, acuerdo: string) =>
+  s.m.DB.prepare(
+    `SELECT comision_estado AS estado, comision_cobrada AS cobrada,
+            (comision_anulada_en IS NOT NULL) AS anulada FROM camiones_acuerdos WHERE id = ?`,
+  )
+    .bind(acuerdo)
+    .first<{ estado: string; cobrada: number; anulada: number }>();
 const cargasDe = async (c: Camionero) =>
   (await c.yo('GET', '/datos/conductor/camiones/cargas')).datos;
 
@@ -493,12 +502,12 @@ describe('Bloque 1: personas sin salida y dinero', () => {
     const { carga, acuerdo } = await proponer(s, ana);
     await contestar(beto, carga, 4_500);
     await aceptar(s, acuerdo);
-    for (const c of [beto, caro]) {
-      const d = await cargasDe(c);
-      expect(d.cargas).toEqual([]);
-      expect(d.perdidas).toHaveLength(1);
-      expect(d.perdidas[0]).toMatchObject({ id: carga, motivo: 'tomada', recoger: CCS.nombre });
-    }
+    const d = await cargasDe(caro);
+    expect(d.cargas).toEqual([]);
+    expect(d.perdidas).toHaveLength(1);
+    expect(d.perdidas[0]).toMatchObject({ id: carga, motivo: 'tomada', recoger: CCS.nombre });
+    // Beto contestó: no se la perdió, y ya se enteró por su notificación.
+    expect(await cargasDe(beto)).toMatchObject({ cargas: [], perdidas: [] });
     // Quien puso su precio se entera; quien solo tenía el aviso no recibe otra notificación.
     expect((await avisosDe(s, beto.id, 'camiones_tomada')).map((a) => a.titulo_es)).toEqual([
       'El cliente ya escogió otro camión',
@@ -634,6 +643,124 @@ describe('Bloque 1: personas sin salida y dinero', () => {
     expect(await s.saldo(ana.id)).toBe(4_400);
   });
 
+  it('«No cobrar la comisión»: el equipo la anula con su motivo y ya no se cobra por ningún camino', async () => {
+    const s = await escena();
+    await s.encender();
+    await s.comision(1500);
+    const ana = await s.camionero('Ana Camionera', 5_000);
+    const { acuerdo } = await contratar(s, ana);
+    await s.yo('POST', `/datos/camiones/acuerdos/${acuerdo}/problema`, {
+      texto: 'El camión nunca llegó a la entrega.',
+    });
+    for (const n of ['recogida', 'en-viaje', 'entregado']) await paso(ana, acuerdo, n);
+    expect(await comisionEn(s, acuerdo)).toMatchObject({ estado: 'pendiente', anulada: 0 });
+
+    // Con su motivo, y solo el equipo.
+    expect((await sinComision(s, acuerdo, 'no')).estado).toBeGreaterThanOrEqual(400);
+    const ajeno = await s.yo('POST', `/datos/admin/camiones/acuerdos/${acuerdo}/sin-comision`, {
+      motivo: 'No llegó la carga',
+    });
+    expect(ajeno.estado).toBeGreaterThanOrEqual(400);
+    expect((await comisionEn(s, acuerdo))?.anulada).toBe(0);
+
+    for (let i = 0; i < 2; i++) {
+      const r = await sinComision(s, acuerdo, 'La entrega no ocurrió');
+      expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    }
+    expect(await comisionEn(s, acuerdo)).toEqual({ estado: 'sin_cobro', cobrada: 0, anulada: 1 });
+    const { results: auditoria } = await s.m.DB.prepare(
+      "SELECT actor_id, antes_json, despues_json FROM auditoria_admin WHERE accion = 'camiones.sin-comision' AND objeto = ?",
+    )
+      .bind(`camiones_acuerdo:${acuerdo}`)
+      .all<{ actor_id: string; antes_json: string; despues_json: string }>();
+    // Dos toques, una sola línea.
+    expect(auditoria).toHaveLength(1);
+    expect(auditoria[0]?.actor_id).toBe(s.admin.id);
+    expect(JSON.parse(auditoria[0]!.antes_json)).toMatchObject({ comisionEstado: 'pendiente' });
+    expect(JSON.parse(auditoria[0]!.despues_json)).toMatchObject({
+      comisionEstado: 'sin_cobro',
+      motivo: 'La entrega no ocurrió',
+    });
+
+    // El equipo resuelve; el conductor vuelve a tocar «Entregado» y arma otro acuerdo: nada la cobra.
+    await s.equipo('POST', `/datos/admin/camiones/acuerdos/${acuerdo}/problema-resuelto`, {
+      nota: 'Se habló con los dos',
+    });
+    const otraVez = await paso(ana, acuerdo, 'entregado');
+    expect(otraVez.estado).toBe(200);
+    expect(otraVez.datos.acuerdo).toMatchObject({
+      comisionEstado: 'sin_cobro',
+      comision: 0,
+      ganancia: 4_000,
+    });
+    expect((await proponer(s, ana)).estado).toBe(201);
+    expect(await comisionEn(s, acuerdo)).toEqual({ estado: 'sin_cobro', cobrada: 0, anulada: 1 });
+    expect(await s.saldo(ana.id)).toBe(5_000);
+    const enPanel = (await s.equipo('GET', '/datos/admin/camiones')).datos.acuerdos.find(
+      (a: { id: string }) => a.id === acuerdo,
+    );
+    expect(enPanel).toMatchObject({ comisionEstado: 'sin_cobro', comisionAnulada: true });
+  });
+
+  it('«No cobrar la comisión» de un flete en disputa sin entregar: al entregarlo no vuelve a quedar pendiente ni le ocupa el saldo', async () => {
+    const s = await escena();
+    await s.encender();
+    await s.comision(1500);
+    // Saldo: 10,00 sin crédito. Cada flete lleva 6,00 de comisión: con los dos vivos no le alcanza.
+    const ana = await s.camionero('Ana Camionera', 1_000);
+    await sql(s, 'INSERT INTO credito_conductor_ciudad (zona_id, limite) VALUES (?, 0)', CCS.id);
+    const { acuerdo } = await contratar(s, ana);
+    for (const n of ['recogida', 'en-viaje']) await paso(ana, acuerdo, n);
+    expect((await proponer(s, ana)).estado).toBe(409);
+    const disputa = (enDisputa: boolean) =>
+      s.equipo('POST', `/datos/admin/camiones/acuerdos/${acuerdo}/disputa`, {
+        enDisputa,
+        motivo: 'Cada uno cuenta una versión',
+      });
+    await disputa(true);
+    expect((await sinComision(s, acuerdo)).estado).toBe(200);
+    expect((await proponer(s, ana)).estado).toBe(201);
+    await paso(ana, acuerdo, 'entregado');
+    expect(await comisionEn(s, acuerdo)).toEqual({ estado: 'sin_cobro', cobrada: 0, anulada: 1 });
+    await disputa(false);
+    expect((await proponer(s, ana)).estado).toBe(201);
+    expect(await s.saldo(ana.id)).toBe(1_000);
+  });
+
+  it('«No cobrar la comisión» no toca una ya cobrada, ni un flete que sigue su curso, ni uno cancelado', async () => {
+    const s = await escena();
+    await s.encender();
+    await s.comision(1500);
+    const ana = await s.camionero('Ana Camionera', 5_000);
+    const { acuerdo } = await contratar(s, ana);
+    // Sigue su curso y nadie contó un problema: no hay nada que resolver.
+    const enCurso = await sinComision(s, acuerdo);
+    expect(enCurso.estado).toBe(409);
+    expect(enCurso.datos.error).toBe('That haul hasn’t been delivered and isn’t under review.');
+    for (const n of ['recogida', 'en-viaje', 'entregado']) await paso(ana, acuerdo, n);
+    const cobrada = async () => {
+      const r = await sinComision(s, acuerdo);
+      expect(r.estado).toBe(409);
+      expect(r.datos.error).toBe(
+        'The commission for that haul was already charged. It can’t be returned from here.',
+      );
+      expect((await comisionEn(s, acuerdo))?.anulada).toBe(0);
+      expect(await s.saldo(ana.id)).toBe(4_400);
+    };
+    await cobrada();
+    // El cobro salió y la marca se quedó atrás (la base ocupada): tampoco se da por anulada.
+    await sql(
+      s,
+      "UPDATE camiones_acuerdos SET comision_estado = 'pendiente', comision_cobrada = 0 WHERE id = ?",
+      acuerdo,
+    );
+    await cobrada();
+    const otro = await contratar(s, ana);
+    await s.yo('POST', `/datos/camiones/acuerdos/${otro.acuerdo}/cancelar`, {});
+    expect((await sinComision(s, otro.acuerdo)).estado).toBe(409);
+    expect((await sinComision(s, 'no-existe')).estado).toBe(404);
+  });
+
   it('E · el servidor no promete cómo paga quien está fuera', async () => {
     const s = await escena();
     await s.encender();
@@ -743,6 +870,39 @@ describe('Bloque 2: a quién le llega una carga', () => {
     await sql(s, 'UPDATE repartidores SET conectado = 0 WHERE usuario_id = ?', vecino.id);
     await s.equipo('PUT', '/datos/admin/camiones/config', { radioCercaKm: 20 });
     expect(await avisadosDe(s, await s.publicar())).toEqual([]);
+  });
+
+  it('dice cuántos de los avisados no son de la ciudad de recogida, en cada respuesta que cuenta avisados', async () => {
+    const s = await escena();
+    await s.encender();
+    await abrir(s, CIUDADES.cercana);
+    const local = await s.camionero('Ana Caracas');
+    await camioneroEn(s, CIUDADES.cercana, 'Víctor Vecino');
+    const dos = { avisados: 2, avisadosFuera: 1 };
+    const p = await s.yo('POST', '/datos/camiones/cargas', CARGA);
+    expect(p.datos).toMatchObject(dos);
+    const ruta = `/datos/camiones/cargas/${p.datos.id}`;
+    const ver = async () => (await s.yo('GET', ruta)).datos;
+    expect(await ver()).toMatchObject({ ...dos, carga: dos });
+    expect((await s.yo('GET', '/datos/camiones/cargas/mias')).datos.cargas[0]).toMatchObject(dos);
+    // Cambiarla no los cuenta dos veces.
+    expect((await s.yo('PUT', ruta, { ...CARGA, queLleva: 'Dos camas' })).datos).toMatchObject(dos);
+    // Repetirla: la primera vez y el segundo toque dicen lo mismo.
+    await s.yo('POST', `${ruta}/cerrar`);
+    for (let i = 0; i < 2; i++)
+      expect((await s.yo('POST', `${ruta}/repetir`, { dia: MANANA })).datos).toMatchObject(dos);
+    // Dirigida a uno de la ciudad y después abierta a todos: se suma el de fuera.
+    const una = await s.yo('POST', '/datos/camiones/cargas', { ...CARGA, camionId: local.camion });
+    expect(una.datos).toMatchObject({ avisados: 1, avisadosFuera: 0 });
+    const abierta = await s.yo('POST', `/datos/camiones/cargas/${una.datos.id}/abrir`);
+    expect(abierta.datos).toMatchObject(dos);
+    // Si la recogida pasa a la otra ciudad, el de fuera ahora es el de Caracas.
+    await camioneroEn(s, CIUDADES.cercana, 'Wilmer Vecino');
+    const otra = await s.yo('PUT', `/datos/camiones/cargas/${una.datos.id}`, {
+      ...CARGA,
+      zonaId: CIUDADES.cercana.id,
+    });
+    expect(otra.datos).toMatchObject({ avisados: 3, avisadosFuera: 1 });
   });
 
   it('al camión con base en el destino, solo con el interruptor encendido', async () => {
@@ -930,7 +1090,17 @@ describe('Bloque 3: el camionero que vuelve', () => {
       expect(p.recoger).toBe(CCS.nombre);
       expect(p.entregar).toBe(CARGA.entregar);
       expect(p.cuando).toMatch(/^\d{4}-\d{2}-\d{2}/);
-      expect(Object.keys(p).sort()).toEqual(['cuando', 'entregar', 'id', 'motivo', 'recoger']);
+      expect(p).toMatchObject({ ciudadRecoger: CCS.nombre, ciudadEntregar: '' });
+      expect(Object.keys(p).sort()).toEqual([
+        'ciudadEntregar',
+        'ciudadRecoger',
+        'cuando',
+        'entregar',
+        'estabaConectado',
+        'id',
+        'motivo',
+        'recoger',
+      ]);
     }
     expect(d.cargas[0]).toMatchObject({ id: abierta, pesoKg: 1_000, camion: { id: ana.camion } });
     expect(d.cargas[0].camion.nombre).not.toBe('');
@@ -938,6 +1108,62 @@ describe('Bloque 3: el camionero que vuelve', () => {
     const cuarta = await s.publicar();
     await s.yo('POST', `/datos/camiones/cargas/${cuarta}/cerrar`);
     expect((await cargasDe(ana)).perdidas).toHaveLength(3);
+  });
+
+  it('17 · lo perdido dice si estaba conectado cuando le llegó el aviso, y si no se sabe no lo afirma', async () => {
+    const s = await escena();
+    await s.encender();
+    const ana = await s.camionero('Ana Camionera');
+    const perder = async () => {
+      const carga = await s.publicar();
+      await s.yo('POST', `/datos/camiones/cargas/${carga}/cerrar`);
+      return carga;
+    };
+    const conectado = async (carga: string) =>
+      (await cargasDe(ana)).perdidas.find((p: { id: string }) => p.id === carga)?.estabaConectado;
+    await ubicar(s, ana, CCS.lat, CCS.lng);
+    const una = await perder();
+    await sql(s, 'UPDATE repartidores SET conectado = 0 WHERE usuario_id = ?', ana.id);
+    const otra = await perder();
+    // Cuenta el momento del aviso, no el de ahora.
+    expect([await conectado(una), await conectado(otra)]).toEqual([true, false]);
+    // Un aviso de antes de que se anotara: no se sabe.
+    await sql(s, 'UPDATE camiones_avisos SET conectado = NULL WHERE carga_id = ?', otra);
+    expect(await conectado(otra)).toBeNull();
+  });
+
+  it('17 · la carga dice de qué ciudad a qué ciudad va, y su chat trae el peso', async () => {
+    const s = await escena();
+    await s.encender();
+    await abrir(s, CIUDADES.cercana);
+    const ana = await s.camionero('Ana Camionera');
+    const punto = { entregarLat: CIUDADES.cercana.lat, entregarLng: CIUDADES.cercana.lng };
+    const carga = await s.publicar({ ...punto, pesoKg: 750 });
+    const deAqui = { ciudadRecoger: CCS.nombre, ciudadEntregar: CIUDADES.cercana.nombre };
+    expect((await cargasDe(ana)).cargas[0]).toMatchObject({ id: carga, ...deAqui });
+    await contestar(ana, carga);
+    expect((await ana.yo('GET', `${rutaCarga(carga)}/chat`)).datos.carga.pesoKg).toBe(750);
+    // Si el cliente cambia el destino, manda el punto nuevo, aunque la app repita la ciudad de antes.
+    await s.yo('PUT', `/datos/camiones/cargas/${carga}`, {
+      ...CARGA,
+      entregarLat: CCS.lat,
+      entregarLng: CCS.lng,
+      zonaEntregaId: CIUDADES.cercana.id,
+    });
+    expect((await cargasDe(ana)).cargas[0].ciudadEntregar).toBe(CCS.nombre);
+    const sinPunto = await s.publicar();
+    expect((await cargasDe(ana)).cargas[0]).toMatchObject({
+      id: sinPunto,
+      ciudadRecoger: CCS.nombre,
+      ciudadEntregar: '',
+    });
+    await sql(s, 'DELETE FROM camiones_respuestas WHERE carga_id = ?', carga);
+    await s.yo('POST', `/datos/camiones/cargas/${carga}/cerrar`);
+    expect((await cargasDe(ana)).perdidas[0]).toMatchObject({
+      id: carga,
+      ciudadRecoger: CCS.nombre,
+      ciudadEntregar: CCS.nombre,
+    });
   });
 
   it('17 · con dos camiones, dice para cuál es', async () => {
@@ -1099,5 +1325,158 @@ describe('Bloque 4: lo que les falta a las pantallas', () => {
       estrellas: 5,
     });
     expect(await respuesta()).toMatchObject({ estrellas: 4, calificaciones: 1 });
+  });
+
+  it('22 · el flete dice en qué hora se cuenta su día, en todas sus respuestas', async () => {
+    const s = await escena();
+    await s.encender();
+    const ana = await s.camionero('Ana Camionera');
+    // La hora es la de la ciudad de recogida, no la de quien mira.
+    await sql(s, "UPDATE zonas SET zona_horaria = 'America/Bogota' WHERE id = ?", CCS.id);
+    const { carga, acuerdo } = await proponer(s, ana);
+    const chat = `/datos/camiones/cargas/${carga}/chat/${ana.id}`;
+    const suyos = [
+      (await s.yo('GET', `/datos/camiones/cargas/${carga}`)).datos.acuerdo,
+      (await s.yo('GET', chat)).datos.acuerdo,
+      (await ana.yo('GET', `${rutaCarga(carga)}/chat`)).datos.acuerdo,
+      (await aceptar(s, acuerdo)).datos.acuerdo,
+      (await s.yo('GET', '/datos/camiones/contratos/vivo')).datos.contratos[0],
+      (await ana.yo('GET', '/datos/conductor/camiones/contratos')).datos.contratos[0],
+      (await paso(ana, acuerdo, 'recogida')).datos.acuerdo,
+    ];
+    expect(suyos.map((a) => a?.zonaHoraria)).toEqual(suyos.map(() => 'America/Bogota'));
+    expect((await s.yo('GET', '/datos/camiones/cargas/mias')).datos.cargas[0].zonaHoraria).toBe(
+      'America/Bogota',
+    );
+  });
+
+  it('23 · la carga dice de qué conductor es el acuerdo que espera al cliente, aunque otro sea más nuevo', async () => {
+    const s = await escena();
+    await s.encender();
+    const ana = await s.camionero('Ana Camionera');
+    const beto = await s.camionero('Beto Fletes');
+    const { carga, acuerdo } = await proponer(s, ana);
+    const porAceptar = async () =>
+      (await s.yo('GET', `/datos/camiones/cargas/${carga}`)).datos.acuerdoPorAceptar;
+    const deAna = {
+      conductorId: ana.id,
+      conductor: 'Ana',
+      camion: expect.any(String),
+      precio: 4_000,
+    };
+    // Ni celular, ni apellido, ni nada más que esos cuatro datos.
+    expect(await porAceptar()).toEqual(deAna);
+    expect((await s.yo('GET', `/datos/camiones/cargas/${carga}/chat/${ana.id}`)).estado).toBe(200);
+    // Beto manda el suyo después y el cliente le pide un cambio: el que espera es el de Ana.
+    await contestar(beto, carga, 3_000);
+    const suyo = await beto.yo('POST', `${rutaCarga(carga)}/acuerdo`, tarjeta(3_000));
+    await sql(
+      s,
+      "UPDATE camiones_acuerdos SET creado_en = datetime('now', '-1 hour') WHERE id = ?",
+      acuerdo,
+    );
+    expect(await porAceptar()).toMatchObject({ conductorId: beto.id, precio: 3_000 });
+    await s.yo('POST', `/datos/camiones/acuerdos/${suyo.datos.acuerdo.id}/pedir-cambio`, {
+      nota: 'Que sea más temprano',
+    });
+    expect(await porAceptar()).toEqual(deAna);
+    // Contratado, ya no espera nada; y una carga sin acuerdos tampoco.
+    expect((await aceptar(s, acuerdo)).estado).toBe(200);
+    expect(await porAceptar()).toBeNull();
+    const sola = await s.publicar();
+    expect(
+      (await s.yo('GET', `/datos/camiones/cargas/${sola}`)).datos.acuerdoPorAceptar,
+    ).toBeNull();
+  });
+
+  it('24 · «Mis cargas» trae el precio, el conductor y el camión de la contratada, y nunca pierde un flete vivo', async () => {
+    const s = await escena();
+    await s.encender();
+    const ana = await s.camionero('Ana Camionera', 5_000);
+    const vivo = await contratar(s, ana);
+    const terminado = await contratar(s, ana);
+    for (const p of ['recogida', 'en-viaje', 'entregado', 'pago-recibido'])
+      expect((await paso(ana, terminado.acuerdo, p)).estado).toBe(200);
+    await sql(s, "UPDATE camiones_cargas SET creado_en = datetime('now', '-3 days')");
+    // Treinta cargas más nuevas que esas dos.
+    for (let i = 0; i < 30; i++)
+      await sql(
+        s,
+        `INSERT INTO camiones_cargas (id, cliente_id, zona_id, que_lleva, recoger, entregar, dia, estado)
+         VALUES (?, ?, ?, 'Cajas', 'Centro', 'La Guaira', ?, 'cerrada')`,
+        `nueva-${i}`,
+        s.cliente.id,
+        CCS.id,
+        MANANA,
+      );
+    const { cargas } = (await s.yo('GET', '/datos/camiones/cargas/mias')).datos;
+    expect(cargas).toHaveLength(31);
+    // El flete vivo, después de las treinta; el ya pagado se queda atrás.
+    const suya = cargas.at(-1);
+    expect(suya).toMatchObject({
+      id: vivo.carga,
+      estado: 'contratada',
+      precio: 4_000,
+      moneda: 'USD',
+      conductor: 'Ana',
+      camion: expect.stringMatching(/.+/),
+    });
+    expect(cargas[0]).toMatchObject({ precio: null, moneda: null, conductor: null, camion: null });
+  });
+
+  it('25 · el dueño recibe los puntos de su carga: cambiarla desde otro teléfono no los pierde', async () => {
+    const s = await escena();
+    await s.encender();
+    const ana = await s.camionero('Ana Camionera');
+    const recoger = { lat: 10.5, lng: -66.9 };
+    const entregar = { lat: 10.6, lng: -66.93 };
+    const carga = await s.publicar({
+      recogerLat: recoger.lat,
+      recogerLng: recoger.lng,
+      entregarLat: entregar.lat,
+      entregarLng: entregar.lng,
+    });
+    const ver = async () => (await s.yo('GET', `/datos/camiones/cargas/${carga}`)).datos;
+    const zonaEntrega = (
+      await s.m.DB.prepare('SELECT zona_entrega_id AS z FROM camiones_cargas WHERE id = ?')
+        .bind(carga)
+        .first<{ z: string | null }>()
+    )?.z;
+    const g = await ver();
+    expect(g).toMatchObject({
+      puntoRecoger: recoger,
+      puntoEntregar: entregar,
+      zonaEntregaId: zonaEntrega,
+    });
+    // Otro teléfono, sin nada recordado: cambia la nota con lo que le dio el servidor.
+    const r = await s.yo('PUT', `/datos/camiones/cargas/${carga}`, {
+      ...CARGA,
+      queLleva: 'Una nevera y dos camas',
+      recogerLat: g.puntoRecoger.lat,
+      recogerLng: g.puntoRecoger.lng,
+      entregarLat: g.puntoEntregar.lat,
+      entregarLng: g.puntoEntregar.lng,
+      ...(g.zonaEntregaId ? { zonaEntregaId: g.zonaEntregaId } : {}),
+    });
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(await ver()).toMatchObject({
+      puntoRecoger: recoger,
+      puntoEntregar: entregar,
+      zonaEntregaId: zonaEntrega,
+    });
+    // Los puntos son solo del dueño: el camionero no los recibe y otra cuenta no abre la carga.
+    const deElla = JSON.stringify([
+      await cargasDe(ana),
+      (await ana.yo('GET', `${rutaCarga(carga)}/chat`)).datos,
+    ]);
+    expect(deElla).toContain(carga);
+    expect(deElla).not.toMatch(/punto(Recoger|Entregar)|zonaEntregaId|10\.5\b|66\.9/);
+    expect((await ana.yo('GET', `/datos/camiones/cargas/${carga}`)).estado).toBe(404);
+    const sinPuntos = await s.publicar();
+    expect((await s.yo('GET', `/datos/camiones/cargas/${sinPuntos}`)).datos).toMatchObject({
+      puntoRecoger: null,
+      puntoEntregar: null,
+      zonaEntregaId: null,
+    });
   });
 });

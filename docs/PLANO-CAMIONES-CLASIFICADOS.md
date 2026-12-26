@@ -86,7 +86,8 @@ Conductor:
 
 Equipo:
 
-- `POST /admin/camiones/acuerdos/:id/disputa` y `…/problema-resuelto`, con motivo y auditoría.
+- `POST /admin/camiones/acuerdos/:id/disputa`, `…/problema-resuelto` y `…/sin-comision`, con motivo y
+  auditoría.
 - `GET /admin/camiones` — interruptor por ciudad, conteos y topes.
 - `PUT /admin/camiones/config` — topes y decisiones con interruptor.
 - `GET /admin/camiones/acuerdos` — lista para mirar; el encendido por ciudad usa la ruta de servicios
@@ -250,8 +251,14 @@ dos decididos sin construir y uno sin verificar. Cada hueco lleva su arreglo pro
   Pendiente de una frase de Richard.
 - **La comisión espera con el flete en revisión.** Con un problema abierto o «en disputa», marcar
   «Entregado» no cobra; se cobra cuando el equipo resuelve, antes del próximo acuerdo del conductor.
-- **Hueco abierto (sin construir):** un flete entregado no se puede cancelar. Si el equipo concluye que
-  la entrega no ocurrió, hoy no tiene cómo anular esa comisión en espera: al resolver, se cobraría.
-  Arreglo: acción del equipo «Resolver sin cobrar la comisión», con motivo y auditoría.
+- **Resolver sin cobrar la comisión (construido el 26 dic 2026, sin medir en producción).** Si el equipo
+  concluye que la entrega no ocurrió, la anula con motivo y auditoría desde la tarjeta del flete. Solo
+  vale si no se ha cobrado (se mira el acuerdo y también el libro) y el flete está entregado o en
+  revisión. Queda en «sin cobro» con `comision_anulada_en`, y ningún camino la retoma: ni marcar
+  «Entregado» otra vez, ni el próximo acuerdo, ni quitar la disputa. Hay que hacerlo antes de dar el
+  problema por resuelto. No tiene vuelta atrás.
+- **Una comisión ya cobrada no se devuelve desde Camiones:** eso es de la billetera (congelada).
+- **Riesgo mínimo que queda:** si el equipo la anula en el mismo instante en que se está cobrando, puede
+  ganar el cobro. Entonces el acuerdo dice «cobrada», que es la verdad, y pierde la marca de anulada.
 - **Los viajes reservan; Camiones no.** Los viajes apartan la comisión al aceptar y por eso nunca deben.
   En Camiones puede quedar una comisión pendiente, que se cobra antes del siguiente acuerdo.

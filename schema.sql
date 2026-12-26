@@ -9327,6 +9327,8 @@ CREATE TABLE IF NOT EXISTS camiones_cargas (
   estado TEXT NOT NULL DEFAULT 'abierta' CHECK (estado IN ('abierta', 'contratada', 'cerrada')),
   camion_id TEXT REFERENCES vehiculos(id),
   avisados INTEGER NOT NULL DEFAULT 0,
+  -- De esos avisados, cuántos no son de la ciudad de recogida (cercanos o de la ciudad de destino).
+  avisados_fuera INTEGER NOT NULL DEFAULT 0,
   -- Peso aproximado en kilos, si el cliente lo dijo: solo la ven los camiones que pueden con ella.
   peso_kg INTEGER CHECK (peso_kg BETWEEN 1 AND 60000),
   -- Cuándo se le avisó al cliente que venció sin contratar, y cuándo se volvió a avisar a los camiones
@@ -9414,6 +9416,8 @@ CREATE TABLE IF NOT EXISTS camiones_acuerdos (
   comision_cobrada INTEGER NOT NULL DEFAULT 0,
   comision_estado TEXT NOT NULL DEFAULT 'sin_cobro' CHECK (comision_estado IN
     ('sin_cobro', 'cobrada', 'pendiente')),
+  -- El equipo resolvió no cobrar la comisión de este flete: queda en «sin_cobro» para siempre.
+  comision_anulada_en TEXT,
   cancelado_por TEXT CHECK (cancelado_por IS NULL OR cancelado_por IN ('cliente', 'conductor', 'equipo')),
   cancelado_motivo TEXT NOT NULL DEFAULT '',
   cancelado_en TEXT,
@@ -9441,6 +9445,8 @@ CREATE TABLE IF NOT EXISTS camiones_avisos (
   conductor_id TEXT NOT NULL REFERENCES usuarios(id),
   zona_id TEXT NOT NULL REFERENCES zonas(id),
   canal TEXT NOT NULL CHECK (canal IN ('aviso', 'sms', 'correo')),
+  -- ¿Estaba conectado cuando le llegó? NULL = no se anotó: no se afirma nada.
+  conectado INTEGER CHECK (conectado IN (0, 1)),
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (carga_id, conductor_id, canal)
 );

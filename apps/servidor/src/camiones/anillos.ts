@@ -77,6 +77,8 @@ export type Destino = {
   idioma: string;
   conectado: number;
   smsHoy: number;
+  /** Su base es la ciudad de recogida (si no, le llega por cercano o por el destino). */
+  deLaCiudad: number;
 };
 
 /** Los conductores a los que hay que avisarles esa carga, cada uno una sola vez. */
@@ -105,7 +107,7 @@ export async function destinos(
     .prepare(
       `SELECT u.id, u.telefono, u.correo, (u.correo_confirmado_en IS NOT NULL) AS correoConfirmado, u.idioma,
               (CASE WHEN ${SQL_CONECTADO_REAL} THEN 1 ELSE 0 END) AS conectado, d.lat, d.lng,
-              (d.zona_id = ?1 OR d.zona_id = ?7) AS porBase,
+              (d.zona_id = ?1 OR d.zona_id = ?7) AS porBase, (d.zona_id = ?1) AS deLaCiudad,
               (SELECT COUNT(*) FROM camiones_avisos s WHERE s.conductor_id = u.id AND s.canal = 'sms'
                   AND s.creado_en > datetime('now', '-1 day')) AS smsHoy
          FROM vehiculos v

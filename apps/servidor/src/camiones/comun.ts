@@ -315,11 +315,14 @@ export type FilaAcuerdo = {
   comision_prevista: number;
   comision_cobrada: number;
   comision_estado: 'sin_cobro' | 'cobrada' | 'pendiente';
+  /** El equipo resolvió no cobrarla: no se retoma nunca. */
+  comision_anulada_en: string | null;
   creado_en: string;
   en_disputa: number;
   cliente?: string;
   conductor?: string;
   peso_kg?: number | null;
+  zona_horaria?: string;
   /** Cuándo cambió la ficha del camión, si tiene una foto que se puede mostrar. */
   foto_camion?: string | null;
   /** El problema abierto más reciente, en JSON. */
@@ -348,6 +351,7 @@ export const SQL_FLETE_EN_REVISION = `(a.en_disputa = 1 OR ${SQL_PROBLEMA_ABIERT
 
 export const SQL_ACUERDO = `SELECT a.*, cl.nombre AS cliente, co.nombre AS conductor,
         (SELECT g.peso_kg FROM camiones_cargas g WHERE g.id = a.carga_id) AS peso_kg,
+        (SELECT z.zona_horaria FROM zonas z WHERE z.id = a.zona_id) AS zona_horaria,
         (SELECT f.actualizado_en FROM camiones_fichas f WHERE f.vehiculo_id = a.vehiculo_id AND f.visible = 1 AND f.foto != ''
             AND NOT EXISTS (SELECT 1 FROM contenido_oculto oc WHERE oc.tipo = 'ficha_camion' AND oc.ref = f.vehiculo_id)) AS foto_camion,
         (SELECT json_object('texto', p.texto, 'de', p.de, 'creadoEn', p.creado_en) FROM camiones_problemas p
@@ -398,6 +402,7 @@ export function acuerdoPublico(
     recoger: a.recoger,
     entregar: a.entregar,
     dia: a.dia,
+    zonaHoraria: a.zona_horaria ?? 'UTC',
     precio: a.precio,
     moneda: a.moneda,
     adelanto: a.adelanto,

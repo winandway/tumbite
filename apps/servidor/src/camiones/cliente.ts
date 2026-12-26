@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import {
+  type AcuerdoPorAceptar,
+  type CargaMia,
   type CargaPublicada,
   type ConfigCamiones,
   LARGO_LUGAR,
@@ -12,6 +14,7 @@ import {
   esDia,
   estadoDeCiudad,
   formatearMonto,
+  nombreDeCamion,
   primerNombre,
 } from '@tumbite/compartido';
 import { nuevoId } from '../cripto';
@@ -194,6 +197,7 @@ function cargaPublica(f: FilaCarga & { ciudad: string; zonaHoraria: string }, cf
     zonaId: f.zona_id,
     camionId: f.camion_id,
     avisados: f.avisados,
+    avisadosFuera: f.avisados_fuera,
     pesoKg: f.peso_kg,
     creadaEn: f.creado_en,
     zonaHoraria: f.zonaHoraria,
@@ -224,7 +228,10 @@ async function revisarCarga(db: D1Database, cfg: ConfigCamiones, d: DatosCarga, 
     ciudadCorregida: zona.id === enviada.id ? null : { zonaId: zona.id, nombre: zona.nombre },
     va: {
       recogida,
-      zonaEntregaId: d.zonaEntregaId || ciudadDeEntrega(ciudades, entrega, cfg)?.id || null,
+      // Manda el punto; la ciudad que diga la app solo vale si no hay punto.
+      zonaEntregaId: entrega
+        ? (ciudadDeEntrega(ciudades, entrega, cfg)?.id ?? null)
+        : d.zonaEntregaId || null,
     },
   };
 }
@@ -233,12 +240,19 @@ async function revisarCarga(db: D1Database, cfg: ConfigCamiones, d: DatosCarga, 
 async function alcanceDe(
   db: D1Database,
   zona: Zona,
-  g: { avisados: number; recogida: Punto | null; pesoKg: number | null; sinCamiones: boolean },
+  g: {
+    avisados: number;
+    avisadosFuera: number;
+    recogida: Punto | null;
+    pesoKg: number | null;
+    sinCamiones: boolean;
+  },
   yo: string,
   idioma: Idioma,
 ) {
   return {
     avisados: g.avisados,
+    avisadosFuera: g.avisadosFuera,
     sinCamiones: g.sinCamiones,
     ciudadesCercanas: g.sinCamiones
       ? await ciudadesCercanas(db, zona, g.recogida, g.pesoKg, yo, idioma)
@@ -360,6 +374,7 @@ async function publicarCarga(
       zona,
       {
         avisados: salio?.avisados ?? 0,
+        avisadosFuera: salio?.avisadosFuera ?? 0,
         recogida: va.recogida,
         pesoKg: d.pesoKg ?? null,
         sinCamiones: salio?.avisados === 0 && !camionId,
@@ -376,30 +391,53 @@ camionesCliente.post('/camiones/cargas', async (c) => {
   return c.json(await publicarCarga(c.env, base(c), u, d, idiomaDe(c)), 201);
 });
 
+const TOPE_MIAS = 30;
+
+/** Sus últimas cargas y, además, todas las que tienen un flete vivo, por viejas que sean. */
 camionesCliente.get('/camiones/cargas/mias', async (c) => {
   const u = exigir(c);
   const db = base(c);
   const cfg = await leerConfig(db);
+  const idioma = idiomaDe(c);
   const { results } = await db
     .prepare(
       `SELECT g.*, z.nombre AS ciudad, z.zona_horaria AS zonaHoraria,
+              t.precio, t.moneda, t.carroceria, co.nombre AS conductor,
               (SELECT COUNT(*) FROM camiones_respuestas r WHERE r.carga_id = g.id AND r.estado = 'enviada'
                   AND ${sqlSinBloqueo('g.cliente_id', 'r.conductor_id')}) AS respuestas,
               (SELECT COUNT(*) FROM camiones_mensajes m WHERE m.carga_id = g.id AND m.de = 'conductor' AND m.leido_en IS NULL
                   AND ${sqlMensajeALaVista('m')} AND ${sqlSinBloqueo('g.cliente_id', 'm.conductor_id')}) AS sinLeer
          FROM camiones_cargas g JOIN zonas z ON z.id = g.zona_id
-        WHERE g.cliente_id = ? ORDER BY g.creado_en DESC, g.rowid DESC LIMIT 30`,
+         LEFT JOIN camiones_acuerdos t ON t.carga_id = g.id AND t.estado = 'aceptado'
+         LEFT JOIN usuarios co ON co.id = t.conductor_id
+        WHERE g.id IN (SELECT id FROM (SELECT x.id FROM camiones_cargas x WHERE x.cliente_id = ?1
+                         ORDER BY x.creado_en DESC, x.rowid DESC LIMIT ${TOPE_MIAS})
+                       UNION SELECT a.carga_id FROM camiones_acuerdos a WHERE a.cliente_id = ?1 AND ${SQL_FLETE_VIVO})
+        ORDER BY g.creado_en DESC, g.rowid DESC`,
     )
     .bind(u.id)
     .all<
-      FilaCarga & { ciudad: string; zonaHoraria: string; respuestas: number; sinLeer: number }
+      FilaCarga & {
+        ciudad: string;
+        zonaHoraria: string;
+        respuestas: number;
+        sinLeer: number;
+        precio: number | null;
+        moneda: string | null;
+        carroceria: string | null;
+        conductor: string | null;
+      }
     >();
   sinCache(c);
   return c.json({
-    cargas: results.map((f) => ({
+    cargas: results.map((f): CargaMia => ({
       ...cargaPublica(f, cfg),
       respuestas: Number(f.respuestas),
       sinLeer: Number(f.sinLeer),
+      precio: f.precio,
+      moneda: f.moneda,
+      conductor: f.precio === null ? null : primerNombre(f.conductor),
+      camion: f.precio === null ? null : nombreDeCamion(f.carroceria, idioma),
     })),
   });
 });
@@ -409,6 +447,35 @@ async function cargaDelCliente(db: D1Database, id: string, clienteId: string) {
   if (!g || g.cliente_id !== clienteId)
     throw new ErrorDatos('No encontramos esa carga.', undefined, 404);
   return g;
+}
+
+/**
+ * El acuerdo que está esperando que el cliente lo acepte: el más reciente de los que hoy se pueden
+ * aceptar. Uno con un cambio pedido no espera al cliente, espera al conductor.
+ */
+async function acuerdoPorAceptar(
+  db: D1Database,
+  cargaId: string,
+  hoy: string,
+  idioma: Idioma,
+): Promise<AcuerdoPorAceptar | null> {
+  const a = await db
+    .prepare(
+      `SELECT a.conductor_id AS conductorId, co.nombre, a.carroceria, a.precio
+         FROM camiones_acuerdos a JOIN usuarios co ON co.id = a.conductor_id
+        WHERE a.carga_id = ? AND a.estado = 'propuesto' AND a.dia >= ? AND ${SQL_ACUERDO_A_LA_VISTA}
+        ORDER BY a.creado_en DESC, a.rowid DESC LIMIT 1`,
+    )
+    .bind(cargaId, hoy)
+    .first<{ conductorId: string; nombre: string; carroceria: string; precio: number }>();
+  return (
+    a && {
+      conductorId: a.conductorId,
+      conductor: primerNombre(a.nombre),
+      camion: nombreDeCamion(a.carroceria, idioma),
+      precio: a.precio,
+    }
+  );
 }
 
 camionesCliente.get('/camiones/cargas/:id', async (c) => {
@@ -478,6 +545,7 @@ camionesCliente.get('/camiones/cargas/:id', async (c) => {
         zona,
         {
           avisados: g.avisados,
+          avisadosFuera: g.avisados_fuera,
           recogida: puntoDe(g.recoger_lat, g.recoger_lng),
           pesoKg: g.peso_kg,
           sinCamiones: esperando && !g.camion_id && g.avisados === 0 && !respuestas.length,
@@ -485,7 +553,12 @@ camionesCliente.get('/camiones/cargas/:id', async (c) => {
         u.id,
         idioma,
       )
-    : { avisados: g.avisados, sinCamiones: false, ciudadesCercanas: [] };
+    : {
+        avisados: g.avisados,
+        avisadosFuera: g.avisados_fuera,
+        sinCamiones: false,
+        ciudadesCercanas: [],
+      };
   sinCache(c);
   return c.json({
     carga,
@@ -498,6 +571,14 @@ camionesCliente.get('/camiones/cargas/:id', async (c) => {
         ? [avisado.camion.nombre]
         : [],
     acuerdo: acuerdo ? acuerdoPublico(acuerdo, idioma, 'cliente', cfg) : null,
+    acuerdoPorAceptar:
+      acuerdo && carga.estado === 'abierta'
+        ? await acuerdoPorAceptar(db, g.id, relojDe(zona?.zonaHoraria ?? 'UTC').hoy, idioma)
+        : null,
+    // Para cambiarla desde cualquier teléfono sin perderlos. Van aquí y no en `carga`: son del dueño.
+    puntoRecoger: puntoDe(g.recoger_lat, g.recoger_lng),
+    puntoEntregar: puntoDe(g.entregar_lat, g.entregar_lng),
+    zonaEntregaId: g.zona_entrega_id,
   });
 });
 
@@ -583,6 +664,7 @@ camionesCliente.post('/camiones/cargas/:id/repetir', async (c) => {
       (await zonaDe(db, misma.zona_id)) as Zona,
       {
         avisados: misma.avisados,
+        avisadosFuera: misma.avisados_fuera,
         recogida: puntoDe(misma.recoger_lat, misma.recoger_lng),
         pesoKg: misma.peso_kg,
         sinCamiones: misma.avisados === 0 && !misma.camion_id,
@@ -630,6 +712,7 @@ async function avisarCambiada(
     zona,
     {
       avisados,
+      avisadosFuera: g.avisados_fuera + (salio?.avisadosFuera ?? 0),
       recogida: puntoDe(g.recoger_lat, g.recoger_lng),
       pesoKg: g.peso_kg,
       sinCamiones: salio !== null && avisados === 0 && !g.camion_id,
@@ -704,6 +787,10 @@ camionesCliente.put('/camiones/cargas/:id', async (c) => {
         .prepare(
           `UPDATE camiones_cargas SET zona_id = ?, que_lleva = ?, recoger = ?, recoger_lat = ?, recoger_lng = ?,
                   entregar = ?, entregar_lat = ?, entregar_lng = ?, zona_entrega_id = ?, dia = ?, peso_kg = ?,
+                  -- Si cambió la ciudad de recogida, los de fuera son otros.
+                  avisados_fuera = CASE WHEN zona_id = ? THEN avisados_fuera ELSE
+                    (SELECT COUNT(*) FROM camiones_avisos s JOIN repartidores d ON d.usuario_id = s.conductor_id
+                      WHERE s.carga_id = camiones_cargas.id AND s.canal = 'aviso' AND d.zona_id != ?) END,
                   actualizado_en = datetime('now')
             WHERE id = ? AND estado = 'abierta'`,
         )
@@ -719,6 +806,8 @@ camionesCliente.put('/camiones/cargas/:id', async (c) => {
           va.zonaEntregaId,
           d.dia,
           d.pesoKg ?? null,
+          zona.id,
+          zona.id,
           g.id,
         ),
       db
