@@ -108,7 +108,7 @@ export async function recordarUnComercio(
       let token: string | null = null;
       if (faltaCorreo) {
         // C-ENLACE-CORREO-LIGADO: el enlace nace ligado al correo al que sale.
-        token = await crearEnlaceConfirmacion(db, f.id, f.correo);
+        token = (await crearEnlaceConfirmacion(db, f.id, f.correo))?.token ?? null;
       }
       const r = await correoContactosComercio(env, {
         correo: f.correo,

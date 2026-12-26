@@ -9,7 +9,9 @@ Commit: e043c63098f9f7171225c141409a6bd2a641a69b
 
 ## Qué se cambia
 
-Una sola consulta de `apps/servidor/src/camila/inteligencia.ts`: el `INSERT` con el que Camila reserva el enlace de confirmación cuando alguien le pide que se lo mande otra vez. Ahora guarda también el correo al que sale (columna nueva `confirmaciones.correo`, en minúsculas). Los marcadores pasan de anónimos a numerados para no repetir valores; las condiciones son las mismas: la cuenta activa y sin confirmar, el mismo correo, un enlace cada diez minutos y menos de cuatro en veinticuatro horas. No cambia lo que Camila contesta, ni a quién le escribe, ni sus topes. Aplica a todos los países.
+Una sola consulta de `apps/servidor/src/camila/inteligencia.ts`: el `INSERT` con el que Camila reserva el enlace de confirmación cuando alguien le pide que se lo mande otra vez. Ahora guarda también el correo al que sale (columna nueva `confirmaciones.correo`, en minúsculas). Los marcadores pasan de anónimos a numerados para no repetir valores; las condiciones son las mismas: la cuenta activa y sin confirmar, el mismo correo, un enlace cada diez minutos y menos de cuatro en veinticuatro horas. Aplica a todos los países.
+
+Segunda vuelta, pedida por el dueño al devolverlo: en `apps/servidor/src/camila/datoSuelto.ts`, cuando alguien le pide a Camila el correo de confirmación, ese envío cuenta ahora para el mismo tope diario del reenvío (cinco por cuenta en veinticuatro horas). Antes solo tenía la espera de diez minutos, sin tope del día. Alcanzado el tope, Camila contesta una frase nueva, en español y en inglés: «Hoy ya te mandé varios correos de confirmación a … El último sigue sirviendo», y no sale otro correo. Lo demás que Camila contesta no cambia.
 
 ## Por qué
 
@@ -17,8 +19,8 @@ El revisor de calidad halló que un enlace de confirmación viejo confirmaba un 
 
 ## Riesgo y consecuencias
 
-Riesgo bajo: es una columna más en un `INSERT` que ya existía. Lo que podría salir mal es que la consulta falle si la columna no existe en la base; por eso `correo` y `origen` van en `schema.sql` y en `COLUMNAS` de `esquema.ts`, que las agrega a la base que ya existe al publicar. Pasan las pruebas de Camila (carpeta `src/camila`) junto con las del enlace. No toca dinero. Si no entra, el enlace que manda Camila no queda ligado a su correo.
+Riesgo bajo: es una columna más en un `INSERT` que ya existía. Lo que podría salir mal es que la consulta falle si la columna no existe en la base; por eso `correo` y `origen` van en `schema.sql` y en `COLUMNAS` de `esquema.ts`, que las agrega a la base que ya existe al publicar. Pasan las pruebas de Camila (carpeta `src/camila`, con un caso nuevo del tope en `datoSuelto.test.ts`) junto con las del enlace. No toca dinero. Si no entra, el enlace que manda Camila no queda ligado a su correo.
 
 ## Cómo se vuelve atrás
 
-Revertir el commit e043c63098f por el tren. Las dos columnas nuevas pueden quedarse en la base sin efecto.
+Revertir los commits de esta rama por el tren. Las dos columnas nuevas pueden quedarse en la base sin efecto.

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mundo } from '../pruebas/ayuda';
 import { usarTransporteCorreo } from '../correo';
 import { usarConsultaDns } from '../dominioCorreo';
-import { MAX_REENVIOS_CONFIRMACION_DIA } from '../enlaceConfirmacion';
+import { MAX_CAMBIOS_CORREO_DIA, MAX_REENVIOS_CONFIRMACION_DIA } from '../enlaceConfirmacion';
 
 /**
  * C-ENLACE-CORREO-LIGADO (25 dic 2026, hallazgo del revisor de calidad; todos los países).
@@ -150,6 +150,44 @@ describe('C-ENLACE-CORREO-LIGADO · el enlace confirma solo el correo para el qu
     expect((await confirmar(m, unico)).estado).toBe(200);
   });
 
+  it('cambiar el correo JUSTO mientras se abre el enlace viejo tampoco confirma el correo nuevo', async () => {
+    const correos = espiarCorreos();
+    // La base se envuelve: en el instante en que /confirmar va a escribir, entra el cambio de correo.
+    let colar: (() => Promise<void>) | null = null;
+    const m = mundo(
+      { ...YAD },
+      {
+        ...PRODUCCION,
+        envolver: (db) =>
+          new Proxy(db, {
+            get(t, p) {
+              if (p === 'batch')
+                return async (lote: D1PreparedStatement[]) => {
+                  const ahora = colar;
+                  colar = null;
+                  if (ahora) await ahora();
+                  return t.batch(lote);
+                };
+              const v = Reflect.get(t, p) as unknown;
+              return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(t) : v;
+            },
+          }),
+      },
+    );
+    const u = await registrar(m, 'ana.propia@gmail.com');
+    const viejo = enlace(correos.at(-1));
+    colar = async () => {
+      await m.DB.prepare(
+        "UPDATE usuarios SET correo = 'persona.ajena@gmail.com', correo_confirmado_en = NULL WHERE id = ?",
+      )
+        .bind(u.id)
+        .run();
+    };
+    expect((await confirmar(m, viejo)).estado).toBe(410);
+    expect(colar).toBeNull(); // el cambio sí se coló en medio
+    expect(await confirmado(m, u.id)).toBe(false);
+  });
+
   it('todo enlace que nace guarda su correo: ningún INSERT suelto sin la columna', () => {
     const raiz = join(__dirname, '..');
     const archivos: string[] = [];
@@ -202,6 +240,52 @@ describe('C-ENLACE-CORREO-LIGADO · el reenvío tiene tope diario por cuenta', (
       .bind(u.id)
       .run();
     expect((await reenviar(u.token)).estado).toBe(200);
+  });
+
+  it('un reenvío que no salió (el proveedor falló) no gasta el tope ni promete un enlace que no llegó', async () => {
+    const m = mundo({ ...YAD }, PRODUCCION);
+    espiarCorreos();
+    const u = await registrar(m, 'ana.propia@gmail.com');
+    const reenviar = () => m.llamar('POST', '/datos/cuentas/confirmar/reenviar', {}, u.token, ES);
+    usarTransporteCorreo(async () => new Response('caído', { status: 500 }));
+    for (let i = 0; i < MAX_REENVIOS_CONFIRMACION_DIA + 1; i += 1)
+      expect((await reenviar()).estado).toBe(503);
+    const quedan = await m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM confirmaciones WHERE usuario_id = ? AND origen = 'reenvio'",
+    )
+      .bind(u.id)
+      .first<{ n: number }>();
+    expect(quedan?.n).toBe(0);
+    // Vuelve el proveedor: el reenvío sale, no dice «ya te mandamos varios».
+    const correos = espiarCorreos();
+    expect((await reenviar()).estado).toBe(200);
+    expect(correos.length).toBe(1);
+  });
+
+  it('cambiar el correo también tiene tope diario por cuenta: no sirve para gastar el cupo de todos', async () => {
+    const correos = espiarCorreos();
+    const m = mundo({ ...YAD }, PRODUCCION);
+    const u = await registrar(m, 'ana.propia@gmail.com');
+    const cambiar = (n: number) =>
+      m.llamar(
+        'POST',
+        '/datos/cuentas/correo',
+        { correo: `persona.ajena${n}@gmail.com`, clave: CLAVE },
+        u.token,
+        ES,
+      );
+    for (let i = 0; i < MAX_CAMBIOS_CORREO_DIA; i += 1) expect((await cambiar(i)).estado).toBe(200);
+    const antes = correos.length;
+    const tope = await cambiar(99);
+    expect(tope.estado).toBe(429);
+    expect(String(tope.datos.error)).toMatch(/cambiaste tu correo varias veces hoy/i);
+    expect(correos.length).toBe(antes);
+    // El correo NO cambió y el último enlace que salió sigue sirviendo.
+    const f = await m.DB.prepare('SELECT correo FROM usuarios WHERE id = ?')
+      .bind(u.id)
+      .first<{ correo: string }>();
+    expect(f?.correo).toBe(`persona.ajena${MAX_CAMBIOS_CORREO_DIA - 1}@gmail.com`);
+    expect((await confirmar(m, enlace(correos.at(-1)))).estado).toBe(200);
   });
 
   it('cambiar el correo no se frena por el tope del reenvío', async () => {

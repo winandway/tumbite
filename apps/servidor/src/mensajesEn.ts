@@ -2121,6 +2121,10 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Esta página no existe.', 'This page doesn’t exist.'],
   ['Esta dirección no existe.', 'This address doesn’t exist.'],
   [
+    'Ya cambiaste tu correo varias veces hoy. Mañana puedes cambiarlo otra vez. Si necesitas ayuda, escríbenos desde «Ayuda».',
+    'You’ve already changed your email several times today. You can change it again tomorrow. If you need help, write to us from “Help”.',
+  ],
+  [
     'Ya te mandamos varios enlaces hoy. Revisa tu bandeja de entrada y el correo no deseado: el último que te llegó sigue sirviendo. Mañana puedes pedir otro.',
     'We’ve already sent you several links today. Check your inbox and spam folder: the latest one you received still works. You can request another tomorrow.',
   ],
