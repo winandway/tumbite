@@ -445,6 +445,7 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-CUPON-DIVOOX: regalos que paga Divoox (presupuesto, reporte y pago al conductor).
   'GET /admin/regalos-divoox': 'dinero.ver',
   'GET /admin/cupones-comida': 'dinero.ver',
+  'GET /admin/cupones-comida/lotes/:lote/captura': 'dinero.ver',
   // C-SALDO-CONDUCTOR: conductores por ciudad, carga manual de saldo y regalo de arranque.
   // C-REFERIDOS-EQUIPOS: programas de referidos y equipos con su líder.
   'GET /admin/referidos-programas': 'dinero.ver',
@@ -1337,6 +1338,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PATCH /admin/cupones/:codigo': DINERO,
   'GET /admin/regalos-divoox': DINERO,
   'GET /admin/cupones-comida': DINERO,
+  'GET /admin/cupones-comida/lotes/:lote/captura': DINERO,
   'GET /admin/referidos-programas': DINERO,
   'PUT /admin/referidos-programas/:tipo/:ambito': DINERO,
   'GET /admin/equipos': DINERO,
