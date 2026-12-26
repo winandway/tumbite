@@ -23,6 +23,7 @@ import { COMO_ESCRIBE_EN_CHAT, formatoDeChat } from './formatoChat';
 import { turnoDeFormulario } from './formulario';
 import {
   PIDE_RESPUESTA_DEL_EQUIPO,
+  esRespuestaAutomatica,
   respuestaFrecuente,
   temaConContexto,
   temaFrecuente,
@@ -83,10 +84,16 @@ import {
   detectarFallo,
   ponerCaptura,
   reporteEnCurso,
-  textoDeCasos,
   turnoDeReporte,
 } from './fallos';
 import { nuevoId } from '../cripto';
+import {
+  NO_SE_PUDO_PASAR,
+  estadoDeSusCasos,
+  prometeReportar,
+  reportarConCaso,
+  sinNumeroDeCaso,
+} from './reportaConCaso';
 import { buscarAprobadas, buscarEnDocs, enlaceGuia, normalizar } from './conocimiento';
 import {
   DATO_DE_SU_CUENTA,
@@ -610,7 +617,8 @@ function esTextoPublico(texto: string) {
     ]);
     publicos = new Set(todos.flatMap((x) => [x, formatoDeChat(x)]));
   }
-  return publicos.has(texto);
+  // C-CAMILA-REPORTA-CON-CASO: el renglón del número de caso no cambia de qué texto se trata.
+  return publicos.has(texto) || publicos.has(sinNumeroDeCaso(texto));
 }
 
 /**
@@ -638,7 +646,7 @@ async function porReglas(c: Contexto): Promise<string> {
     !c.sinCuenta &&
     tiene('mi caso', 'mi reporte', 'numero de caso', 'my case', 'my report', 'case number')
   )
-    return textoDeCasos(await casosDeLaPersona(c.db, c.persona.id), c.idioma);
+    return estadoDeSusCasos(c.db, c.persona.id, c.idioma);
   if (
     tiene(
       'regalo de arranque',
@@ -1015,6 +1023,26 @@ export async function recibirMensaje(
         : []),
     ]);
   if (humanoActivo(persona)) return { respuesta: null, silencio: 'equipo', modo: 'silencio' };
+  const ajustes = await leerAjustes(db);
+  // C-CAMILA-RAFAGA: se espera un momento y se contesta una sola vez a todo lo que escribió seguido.
+  const callar = (silencio: 'rafaga' | 'repetido') =>
+    ({ respuesta: null, silencio, modo: 'silencio' }) as const;
+  // C-CAMILA-REPORTA-CON-CASO (26 dic 2026): TODO lo que Camila contesta pasa por aquí antes de guardarse.
+  // Si el texto promete reportar o pasar algo al equipo, sale con su caso abierto y su número; si el caso
+  // no se pudo abrir, sale sin la promesa. Devuelve '' cuando no queda nada que decir (se calla).
+  const conCaso = async (r: string, de?: Contexto): Promise<string> => {
+    const g = await reportarConCaso(
+      de ?? ({ env, db, persona, idioma, ajustes, pregunta: escrito } as Contexto),
+      r,
+      escrito || texto,
+      { apagado: !ajustes.reportaConCaso },
+    );
+    if (g.respuesta || !g.quitada) return g.respuesta;
+    // Era solo la promesa: a una persona se le dice la verdad; a una respuesta automática, nada.
+    if (esRespuestaAutomatica(escrito)) return '';
+    const verdad = esChino(r) ? NO_SE_PUDO_PASAR.zh : segun(NO_SE_PUDO_PASAR, idioma);
+    return canal === 'correo' ? verdad : formatoDeChat(verdad);
+  };
 
   // C-CAMILA-FORMULARIO: el formulario por conversación («mi ficha», los documentos y la postulación a medias).
   // Sin IA: va antes del permiso de IA, y su respuesta sale con el mismo formato del chat.
@@ -1022,7 +1050,8 @@ export async function recibirMensaje(
   if (!porCorreo && escrito && !retomar && !pideHumano(escrito)) {
     const f = await turnoDeFormulario({ env, db, persona, idioma, sinCuenta, canal }, escrito);
     if (f) {
-      const respuesta = formatoDeChat(f.respuesta);
+      const respuesta = await conCaso(formatoDeChat(f.respuesta));
+      if (!respuesta) return callar('repetido');
       await sentenciaMensaje(db, {
         personaId: persona.id,
         canal,
@@ -1047,7 +1076,8 @@ export async function recibirMensaje(
   if (escrito && !adjunto && !retomar && !(await reporteEnCurso(db, persona.id))) {
     const d = await turnoDatoSuelto({ env, db, persona, idioma, sinCuenta }, escrito);
     if (d) {
-      const respuesta = formatoDeChat(d.respuesta);
+      const respuesta = await conCaso(formatoDeChat(d.respuesta));
+      if (!respuesta) return callar('repetido');
       await sentenciaMensaje(db, {
         personaId: persona.id,
         canal,
@@ -1071,9 +1101,6 @@ export async function recibirMensaje(
   // Este corte va antes de leer ajustes, herramientas o modelo: de aquí para abajo es donde vive toda
   // llamada al modelo. WhatsApp y el correo no pasan por aquí (ver más abajo).
   const porWhatsapp = canal === 'whatsapp';
-  // C-CAMILA-RAFAGA: se espera un momento y se contesta una sola vez a todo lo que escribió seguido.
-  const callar = (silencio: 'rafaga' | 'repetido') =>
-    ({ respuesta: null, silencio, modo: 'silencio' }) as const;
   if (porWhatsapp && !retomar) {
     await esperarRafaga(env);
     if (await llegoOtro(db, persona.id, mensajeId, canal)) return callar('rafaga');
@@ -1097,8 +1124,8 @@ export async function recibirMensaje(
   const sinDatos = !enPantalla && !soloEsto && sinPermisoDeDatos(persona);
   const permisoDeAqui = canal === 'app' ? persona.permiso_app : persona.permiso_ia;
   if (porWhatsapp && soloAudios(escrito)) {
-    const respuesta = formatoDeChat(segun(PIDE_ESCRITO, idioma));
-    if (await yaLoDije(db, persona.id, respuesta, 60)) return callar('repetido');
+    const respuesta = await conCaso(formatoDeChat(segun(PIDE_ESCRITO, idioma)));
+    if (!respuesta || (await yaLoDije(db, persona.id, respuesta, 60))) return callar('repetido');
     await sentenciaMensaje(db, {
       personaId: persona.id,
       canal,
@@ -1118,12 +1145,12 @@ export async function recibirMensaje(
       .first();
     // Ya tiene su caso abierto y su aviso: el equipo le contesta; no se le repite nada.
     if (abierto) return { respuesta: null, silencio: 'equipo', modo: 'silencio' };
-    await abrirCaso(
-      { env, db, persona, idioma, pregunta: escrito } as Contexto,
-      texto,
-      'sin_permiso_ia',
-    );
-    const respuesta = formatoDeChat(segun(LO_ATIENDE_UNA_PERSONA, idioma));
+    // El mismo contexto va al guardián: así sabe que este caso lo abrió el código y le deja su motivo.
+    const de = { env, db, persona, idioma, ajustes, pregunta: escrito } as Contexto;
+    await abrirCaso(de, texto, 'sin_permiso_ia');
+    const respuesta =
+      (await conCaso(formatoDeChat(segun(LO_ATIENDE_UNA_PERSONA, idioma)), de)) ||
+      formatoDeChat(segun(NO_SE_PUDO_PASAR, idioma));
     await sentenciaMensaje(db, {
       personaId: persona.id,
       canal,
@@ -1134,7 +1161,6 @@ export async function recibirMensaje(
     return { respuesta, modo: 'fija', pideCaptura: false };
   }
 
-  const ajustes = await leerAjustes(db);
   // Lo último que dijo Camila en este hilo: si ya saludó y si su intento anterior fue «no entendí».
   const previa = await db
     .prepare(
@@ -1586,7 +1612,7 @@ export async function recibirMensaje(
         const tema = temaFijo ?? c.pideDato;
         // Un correo sin confirmar no es el dueño de la cuenta: tampoco sus casos (C-CAMILA-CORREO-HILO).
         if (tema === 'caso' && !sinCuenta)
-          respuesta = textoDeCasos(await casosDeLaPersona(db, persona.id), idioma);
+          respuesta = await estadoDeSusCasos(db, persona.id, idioma);
         else if (tema) {
           respuesta = (await datoDeSuCuenta(c, tema)) ?? '';
           if (!respuesta) c.noSupo = true;
@@ -1603,7 +1629,10 @@ export async function recibirMensaje(
           marca = 'traspaso';
         } else if (
           porWhatsapp &&
-          (await yaLoDije(db, persona.id, formatoDeChat(segun(LO_VE_EL_EQUIPO, idioma)), 60))
+          // Empieza igual: desde C-CAMILA-REPORTA-CON-CASO ese texto termina con su número de caso.
+          (await yaLoDije(db, persona.id, formatoDeChat(segun(LO_VE_EL_EQUIPO, idioma)), 60, {
+            empieza: true,
+          }))
         ) {
           // Ya se pasó al equipo: ni «no entendí» ni el traspaso otra vez.
           return callar('repetido');
@@ -1644,6 +1673,9 @@ export async function recibirMensaje(
       c.abrioCaso ||
       c.noSupo ||
       marca !== null ||
+      // C-CAMILA-REPORTA-CON-CASO: en la pasada del reloj una promesa de reportar no sale ni cuenta como
+      // respuesta; el caso ya está abierto y lo contesta el equipo.
+      (ajustes.reportaConCaso && prometeReportar(respuesta)) ||
       preguntaSiEsHumana(escrito))
   )
     return { respuesta: null, silencio: 'equipo', modo: 'silencio' };
@@ -1698,6 +1730,9 @@ export async function recibirMensaje(
   }
   // C-CAMILA-FORMATO: por chat, una idea por renglón y una sola pregunta (el correo va completo).
   if (!porCorreo) respuesta = formatoDeChat(respuesta);
+  // C-CAMILA-REPORTA-CON-CASO: sobre el texto final (modelo, reglas, reporte o traducción).
+  respuesta = await conCaso(respuesta, c);
+  if (!respuesta) return callar('repetido');
   // C-CAMILA-RAFAGA: si mientras pensaba escribió otra cosa, contesta esa con todo junto; y por
   // WhatsApp no se manda dos veces el mismo texto.
   if (porWhatsapp) {

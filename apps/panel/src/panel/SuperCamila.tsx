@@ -54,6 +54,7 @@ const T = {
       pide_persona: 'Pidió una persona',
       molesta: 'Está molesto',
       dinero: 'Reclamo de dinero: revisar el pago o el cobro',
+      reporte: 'Camila prometió reportarlo al equipo',
       no_supo: 'Camila no supo responder',
       sin_permiso_ia: 'Sin permiso para la IA: lo atiende una persona',
       respuesta_reportada: 'Reportó una respuesta de Camila',
@@ -142,6 +143,10 @@ const T = {
     guardado: 'Ajustes guardados.',
     topeMalo: (m: string) => `El tope diario va de 0 a ${m}.`,
     regalosMalo: (n: number) => `Los regalos por día van de 0 a ${n}.`,
+    reporta: 'Abrir un caso con número cuando Camila promete reportar',
+    reportaAyuda:
+      'Encendido, si Camila dice que lo reporta o lo pasa al equipo, se abre el caso en ese momento y ella le da el número a la persona. Si el caso no se pudo abrir, la promesa no sale. Apagado, Camila contesta como antes.',
+    numeroCaso: (n: string) => `Caso ${n}`,
     firma: 'Nombre con el que firma el equipo',
     firmaAyuda: (n: string) =>
       `Lo que responde una persona del equipo desde aquí sale firmado «${n ? `${n}, de Soporte Divoox` : 'Soporte Divoox'}». Lo que responde la IA sigue firmado por Camila. Déjalo vacío para firmar solo «Soporte Divoox».`,
@@ -175,6 +180,7 @@ const T = {
       pide_persona: 'Asked for a person',
       molesta: 'Upset',
       dinero: 'Money claim: review the payment or the charge',
+      reporte: 'Camila promised to report it to the team',
       no_supo: 'Camila didn’t know the answer',
       sin_permiso_ia: 'No AI permission: a person handles it',
       respuesta_reportada: 'Reported one of Camila’s answers',
@@ -257,6 +263,10 @@ const T = {
     guardado: 'Settings saved.',
     topeMalo: (m: string) => `The daily limit goes from 0 to ${m}.`,
     regalosMalo: (n: number) => `Gifts per day go from 0 to ${n}.`,
+    reporta: 'Open a numbered case when Camila promises to report',
+    reportaAyuda:
+      'On, if Camila says she will report it or pass it to the team, the case is opened right then and she gives the person the number. If the case could not be opened, the promise is not sent. Off, Camila answers as before.',
+    numeroCaso: (n: string) => `Case ${n}`,
     firma: 'Name the team signs with',
     firmaAyuda: (n: string) =>
       `What a person on the team answers from here goes out signed «${n ? `${n}, Divoox Support` : 'Divoox Support'}». What the AI answers is still signed by Camila. Leave it empty to sign just «Divoox Support».`,
@@ -291,6 +301,7 @@ type Caso = {
   persona_id: string;
   resumen: string;
   motivo: string;
+  numero?: string;
   creado_en: string;
   nombre: string;
   canal_ultimo: string;
@@ -350,7 +361,14 @@ type HiloCompleto = {
     equipoAtendiendo: boolean;
   };
   mensajes: MensajeEquipo[];
-  casos: { id: string; resumen: string; motivo: string; estado: string; creado_en: string }[];
+  casos: {
+    id: string;
+    resumen: string;
+    motivo: string;
+    estado: string;
+    creado_en: string;
+    numero?: string;
+  }[];
   /** C-CAMILA-CORREO-HILO: el hilo de correo de la persona (el asunto con el que sale la respuesta). */
   correo?: { asunto: string | null; de: string | null } | null;
   /** C-CELULAR-VERIFICADO: su cuenta, con el celular enmascarado y si celular y correo están verificados. */
@@ -375,6 +393,7 @@ type Ajustes = {
   topeDiarioCentavos: number;
   regalosPorDia: number;
   nombreFirmaEquipo?: string;
+  reportaConCaso?: boolean;
 };
 
 const mensajeDe = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
@@ -553,6 +572,7 @@ function BandejaCamila({
                     <strong>{c.nombre || t.sinCuenta}</strong>
                     <span className="camila-chip">{palabra(t.motivo, c.motivo)}</span>
                     <small className="pista">
+                      {c.numero ? `${t.numeroCaso(c.numero)} · ` : ''}
                       {t.canal[c.canal_ultimo] ?? c.canal_ultimo} ·{' '}
                       {fechaCamila(c.creado_en, idioma)}
                     </small>
@@ -877,6 +897,7 @@ function HiloEquipo({ t, idioma, persona }: { t: Textos; idioma: Idioma; persona
               <li key={c.id} className="camila-caso">
                 <span>
                   <strong>{palabra(t.motivo, c.motivo)}</strong> ·{' '}
+                  {c.numero ? `${t.numeroCaso(c.numero)} · ` : ''}
                   {t.estadoCaso[c.estado] ?? c.estado} · {fechaCamila(c.creado_en, idioma)}
                   <br />
                   {c.resumen}
@@ -1150,6 +1171,7 @@ function FormAjustes({
       tope: String(ajustes.topeDiarioCentavos / 100),
       regalos: String(ajustes.regalosPorDia),
       firma: ajustes.nombreFirmaEquipo ?? '',
+      reporta: ajustes.reportaConCaso !== false,
     },
     almacen: almacenNavegador,
   });
@@ -1179,6 +1201,7 @@ function FormAjustes({
         regalosPorDia: regalos,
         // Un servidor que todavía no tiene el ajuste no recibe un nombre vacío que lo borre.
         ...(ajustes.nombreFirmaEquipo === undefined ? {} : { nombreFirmaEquipo: firma }),
+        ...(ajustes.reportaConCaso === undefined ? {} : { reportaConCaso: v.reporta }),
       });
       await b.limpiar();
       setOk(t.guardado);
@@ -1242,6 +1265,20 @@ function FormAjustes({
         />
       </label>
       <p className="pista">{t.firmaAyuda(String(v.firma).trim())}</p>
+      {ajustes.reportaConCaso === undefined ? null : (
+        <>
+          <label className="casilla-fila">
+            <input
+              type="checkbox"
+              data-testid="camila-reporta-con-caso"
+              checked={v.reporta}
+              onChange={(e) => b.cambiar('reporta', e.target.checked)}
+            />
+            {t.reporta}
+          </label>
+          <p className="pista">{t.reportaAyuda}</p>
+        </>
+      )}
       <Mensajes error={error} ok={ok} />
       <button type="submit" className="boton" disabled={enviando}>
         {t.guardar}
