@@ -55,22 +55,33 @@ for (const idioma of ['es', 'en']) {
   await pedir(
     '/datos/conductor/ciudad',
     cuenta.token,
-    { zonaId: process.env.ZONA ?? 'US-FL-MIAMI' },
+    // C-CAPTURAS-POR-IDIOMA: en español una ciudad de habla hispana; en inglés, una de Estados Unidos.
+    { zonaId: process.env.ZONA ?? (en ? 'US-FL-MIAMI' : 'VE-MER-ELVIGIA') },
     'PUT',
   );
   const lugar = await pedir(
     '/datos/cuentas/lugar',
     cuenta.token,
     {
-      lugar: {
-        pais: 'US',
-        estado: 'MI',
-        municipio: 'Wayne',
-        ciudad: 'Detroit',
-        lugarId: 'gn:4990729',
-        lat: 42.3314,
-        lng: -83.0458,
-      },
+      lugar: en
+        ? {
+            pais: 'US',
+            estado: 'MI',
+            municipio: 'Wayne',
+            ciudad: 'Detroit',
+            lugarId: 'gn:4990729',
+            lat: 42.3314,
+            lng: -83.0458,
+          }
+        : {
+            pais: 'VE',
+            estado: 'L',
+            municipio: 'Alberto Adriani',
+            ciudad: 'El Vigía',
+            lugarId: 'gn:3641099',
+            lat: 8.614,
+            lng: -71.657,
+          },
     },
     'PUT',
   );
@@ -83,7 +94,7 @@ for (const idioma of ['es', 'en']) {
     desde: 'aviso',
   });
   const ctx = await navegador.newContext({
-    viewport: { width: 375, height: 812 },
+    viewport: { width: 375, height: 900 },
     deviceScaleFactor: 2,
     locale: en ? 'en-US' : 'es-VE',
   });
@@ -97,52 +108,58 @@ for (const idioma of ['es', 'en']) {
     },
     [idioma, cuenta.token, cuenta.usuario.id],
   );
-  await page.route('**/datos/repartidor/saldo-prepago*', (x) =>
-    x.fulfill({
-      json: {
-        moneda: 'USD',
-        disponible: 0,
-        reservado: 0,
-        efectivoActivo: false,
-        transferenciaActiva: false,
-        recargasPuntoVenta: true,
-        recargasStripe: false,
-        comisionTipica: 50,
-        carrerasAlcanzan: 0,
-        saldoBajo: true,
-        sinSaldo: true,
-        recargas: [],
-        cargas: [],
-        regalosPorCobrar: 0,
-      },
-    }),
-  );
-  await page.route('**/datos/repartidor/mi-gerente', (x) =>
-    x.fulfill({
-      json: {
-        tipo: 'gerente',
-        nuevo: false,
-        gerente: {
-          nombre: en ? 'Sample Manager' : 'Gerente Ejemplo',
-          cargo: 'zona',
-          iniciales: en ? 'SM' : 'GE',
-          esUsted: false,
-          conductores: 12,
-          // En español, un país con pago móvil; en inglés, uno sin él (no sale en la foto).
-          pais: en ? 'XX' : 'VE',
-          telefono: null,
-          telefonoUrl: null,
-          whatsappUrl: null,
-          grupoUrl: null,
-          venta: null,
-          pagoMovil: en
-            ? null
-            : { banco: '0000', bancoNombre: 'Banco Ejemplo', telefono: null, documento: null },
-          formasPago: [],
-        },
-      },
-    }),
-  );
+  const saldoFijo = {
+    moneda: 'USD',
+    disponible: 0,
+    reservado: 0,
+    efectivoActivo: false,
+    transferenciaActiva: false,
+    recargasPuntoVenta: true,
+    recargasStripe: false,
+    comisionTipica: 50,
+    carrerasAlcanzan: 0,
+    saldoBajo: true,
+    sinSaldo: true,
+    recargas: [],
+    cargas: [],
+    regalosPorCobrar: 0,
+  };
+  const gerenteFijo = {
+    tipo: 'gerente',
+    nuevo: false,
+    gerente: {
+      nombre: en ? 'Sample Manager' : 'Gerente Ejemplo',
+      cargo: 'zona',
+      iniciales: en ? 'SM' : 'GE',
+      esUsted: false,
+      conductores: 12,
+      // En español, un país con pago móvil; en inglés, uno sin él (no sale en la foto).
+      pais: en ? 'XX' : 'VE',
+      telefono: null,
+      telefonoUrl: null,
+      whatsappUrl: null,
+      grupoUrl: null,
+      venta: null,
+      pagoMovil: en
+        ? null
+        : { banco: '0000', bancoNombre: 'Banco Ejemplo', telefono: null, documento: null },
+      formasPago: [],
+    },
+  };
+  await page.route('**/datos/repartidor/saldo-prepago*', (x) => x.fulfill({ json: saldoFijo }));
+  await page.route('**/datos/repartidor/mi-gerente', (x) => x.fulfill({ json: gerenteFijo }));
+  // Driver pide varias rutas juntas al abrir: lo fijo también se pone dentro de esa respuesta.
+  await page.route('**/datos/conductor/arranque*', async (x) => {
+    const r = await x.fetch();
+    const cuerpo = await r.json().catch(() => null);
+    const rutas = new Map(Object.entries(cuerpo?.rutas ?? {}));
+    for (const [ruta, datos] of [
+      ['/datos/repartidor/saldo-prepago', saldoFijo],
+      ['/datos/repartidor/mi-gerente', gerenteFijo],
+    ])
+      if (rutas.has(ruta)) rutas.set(ruta, { estado: 200, datos });
+    await x.fulfill({ response: r, json: { ...cuerpo, rutas: Object.fromEntries(rutas) } });
+  });
   await page.route('**/datos/repartidor/recargas-pago-movil', (x) =>
     x.fulfill({
       json: {
@@ -170,6 +187,16 @@ for (const idioma of ['es', 'en']) {
   const ahoraNo = page.getByText(en ? 'Not now' : 'Ahora no', { exact: true });
   if (await ahoraNo.isVisible({ timeout: 6_000 }).catch(() => false)) await ahoraNo.click();
   await page.addLocatorHandler(page.getByTestId('pregunta-lugar-ahora-no'), (b) => b.click());
+  // El aviso de la revisión de documentos sale antes del inicio en algunos países: se pasa sin aceptar.
+  await page.addLocatorHandler(
+    page.getByText(
+      en ? 'I’d rather have a person review it' : 'Prefiero que lo revise una persona',
+      {
+        exact: true,
+      },
+    ),
+    (b) => b.click(),
+  );
   const ayuda = page.getByTestId('ayuda-recarga');
   await ayuda.waitFor({ timeout: 60_000 }).catch(async (e) => {
     await page.screenshot({ path: join(salida, `fallo-inicio-${idioma}.png`), fullPage: true });

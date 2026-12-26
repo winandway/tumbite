@@ -3660,7 +3660,7 @@ const es: SeccionDocs[] = [
           'La comisión es un porcentaje del precio de la carrera. Por ejemplo, con una comisión del 10 %, en una carrera de 2,00 dólares se descuentan 0,20. En Billetera → «Saldo para viajes», ves cuánto tienes y para cuántas carreras te alcanza.',
           'Sin saldo para la comisión no te llegan carreras. Cuando te queda poco, la app te avisa.',
           'En Inicio, toca «Recargar saldo» o «Ver mi saldo» para abrir «Saldo para viajes». También puedes entrar por Billetera.',
-          'Cuando tu saldo se acaba, debajo de la tarjeta del saldo aparece «Cómo recargar tu saldo»: te dice quién es tu Gerente de Zona, si hay pago móvil activo y los pasos para comprar. Desde ahí tocas «Recargar saldo» para comprar, o «Ver a mi Gerente» para escribirle o llamarle. Si hoy no hay pago móvil por la app, te lo dice: no transfieras dinero antes de que tu Gerente te confirme.',
+          'Cuando tu saldo se acaba, debajo de la tarjeta del saldo aparece «Cómo recargar tu saldo»: te dice quién es tu Gerente de Zona, si hay pago móvil activo y los pasos para comprar. Desde ahí tocas «Recargar saldo» para comprar, o «Ver a mi Gerente» para escribirle o llamarle. Si hoy no hay pago móvil por la app, te lo dice: no transfieras dinero antes de que tu Gerente te confirme. Si tu zona todavía no tiene Gerente, el botón es «Escribir a Soporte».',
           'Toca «Comprar saldo». Para recargar tu saldo puedes pagarle al equipo de Divoox de tu ciudad por pago móvil si aparece esa opción. También puedes canjear un código o consultar dónde comprar en persona. En «Cargas y regalos de saldo» ves los abonos. El saldo para viajes paga comisiones y no se puede retirar.',
           'Al registrarte, Divoox puede darte un regalo de arranque: saldo para tus primeras carreras. Te llega solo, una sola vez, cuando tu cuenta queda lista para trabajar, y lo ves en tu saldo con la fecha en que vence. El regalo se usa primero; si no lo usas antes de esa fecha, lo que quede sin usar se retira. Tu propio dinero nunca se toca.',
           'Si tu pasajero usó un regalo de Divoox, te paga menos en mano y Divoox te paga la diferencia en tus ganancias.',
@@ -3678,6 +3678,11 @@ const es: SeccionDocs[] = [
             src: '/docs/driver-saldo-ve-es.webp',
             alt: 'Saldo para viajes y botón Comprar saldo en Divoox Driver.',
             pie: 'Este saldo paga comisiones. No se retira.',
+          },
+          {
+            src: '/docs/driver-ayuda-recarga-es.webp',
+            alt: 'Inicio de Divoox Driver sin saldo, con la tarjeta Cómo recargar tu saldo, el nombre del Gerente de Zona, el pago móvil activo y los pasos.',
+            pie: 'Sin saldo, el inicio te dice quién es tu Gerente y cómo recargar. Los datos de la imagen son de ejemplo.',
           },
           {
             src: '/docs/ganancias-a-saldo-inicio-es.webp',
@@ -10696,7 +10701,7 @@ const en: SeccionDocs[] = [
           'The commission is a percentage of the trip price. For example, with a 10% commission, a 2.00-dollar trip takes off 0.20. Under Wallet → Trip balance, you see how much you have and how many trips it covers.',
           'Without balance for the commission you don’t get trips. When you’re running low, the app tells you.',
           'Tap your balance on Home to open Trip balance, or go to Wallet. Your trip balance covers fees and cannot be withdrawn.',
-          'In cities that use prepaid balances, when your balance runs out, “How to top up your balance” appears under the balance card on Home: it tells you who your Zone Manager is and the steps to buy balance. From there you tap “Top up balance” to buy, or “See my Manager” to message or call them. Don’t send money before your Manager confirms.',
+          'In cities that use prepaid balances, when your balance runs out, “How to top up your balance” appears under the balance card on Home: it tells you who your Zone Manager is and the steps to buy balance. From there you tap “Top up balance” to buy, or “See my Manager” to message or call them. Don’t send money before your Manager confirms. If your zone has no Manager yet, the button is “Message Support”.',
           'In cities that use prepaid balances, tap “Buy balance” to see the options in your area. If you attach a receipt, check the suggested details and fill in any missing information. A receipt alone does not confirm payment. Check your top-up history before submitting another request. If you need to buy in person, contact your local team.',
           'When you sign up, Divoox may give you a starter gift: balance for your first trips. It arrives on its own, only once, when your account is ready to drive, and you see it in your balance with its expiration date. The gift is used first; if you don’t use it by that date, whatever is left of it is removed. Your own money is never touched.',
           'If your rider used a Divoox gift, they pay you less in person and Divoox pays you the difference in your earnings.',
@@ -10714,6 +10719,11 @@ const en: SeccionDocs[] = [
             src: '/docs/driver-banco-us-en.webp',
             alt: 'U.S. Wallet with the Connect my bank account button.',
             pie: 'In the U.S., tap Connect my bank account and follow the steps in Stripe Connect.',
+          },
+          {
+            src: '/docs/driver-ayuda-recarga-en.webp',
+            alt: 'Divoox Driver home with no balance, showing the How to top up your balance card with the Zone Manager’s name and the steps.',
+            pie: 'With no balance, the home screen tells you who your Manager is and how to top up. The data in the image is sample data.',
           },
           {
             src: '/docs/ganancias-a-saldo-inicio-en.webp',
