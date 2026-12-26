@@ -473,7 +473,7 @@ export function CuponesComidaGerente({ idioma, cuenta }: { idioma: Idioma; cuent
       {lotes.length === 0 ? (
         <p className="pista">{t.sinLotes}</p>
       ) : (
-        <ul className="registros-lista cupones-lotes" data-testid="cupones-gerente-lotes">
+        <ul className="cupones-lotes" data-testid="cupones-gerente-lotes">
           {lotes.map(({ lote, cupones }) => {
             const uno = cupones[0];
             if (!uno) return null;

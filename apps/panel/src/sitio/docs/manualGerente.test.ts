@@ -19,7 +19,7 @@ describe('C-GUIA-GERENTE · manual del Gerente de Zona', () => {
       const portada = buscar(idioma, `business/${PORTADA_MANUAL_GERENTE}`);
       expect(portada, idioma).toBeDefined();
       expect(portada?.indice).toEqual(INDICE_MANUAL_GERENTE);
-      expect(portada?.indice).toHaveLength(21);
+      expect(portada?.indice).toHaveLength(22);
     }
   });
 

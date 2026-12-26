@@ -432,3 +432,4 @@
 - 2026-12-23 · desarrollador · C-CAMILA-IA-SIN-PREGUNTAR (fase-camila-sin-permiso-23dic) · por WhatsApp y correo los datos de la cuenta salen al proveedor solo con el permiso de la app; resueltos los cuatro motivos del revisor, el punto del auditor y las dos comprobaciones de Astra · ok, sin publicar, falta la nueva revisión · 4be160b728, 56bb51d638 y 2bb569a550
   2026-12-25 · revisor-calidad · firmé como dueño de «web» el párrafo de privacidad de Driver (a6e3c7f23ee), APROBADO · ok · 132e792536f
   2026-12-26 · revisor de calidad · revisé fase-manual-comercios-26dic · DEVUELTO (fechas crudas y nombre partido en capturas, dos frases falsas en la guía) · e86a7a8f505
+  2026-12-26 · desarrollador · C-CUPON-COMIDA-GERENTE (fase-cupon-gerente-26dic) · el Gerente genera los cupones de los combos que le compró a un comercio; tique con el combo; pedido de punta a punta probado; no toca billetera · ok

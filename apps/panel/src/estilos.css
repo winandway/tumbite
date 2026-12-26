@@ -1953,6 +1953,9 @@ button {
 /* Fotos de restaurantes y platos */
 .oculto {
   position: absolute;
+  /* Pegado al borde izquierdo: dentro de una fila de botones quedaba a la derecha del último y, en
+     celular, ensanchaba la página (C-CUPON-COMIDA-GERENTE, 26 dic 2026). */
+  left: 0;
   width: 1px;
   height: 1px;
   overflow: hidden;

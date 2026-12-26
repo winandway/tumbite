@@ -2,6 +2,14 @@
 
 Lo que pide un Gerente se resuelve de raíz con su herramienta en el panel. Cada caso dice qué pidió, quién, qué se hizo y para quién quedó encendido. Lo más nuevo va arriba.
 
+## 26 dic 2026 · Cupones de los combos que el Gerente le compra a un comercio · todas las gerencias
+
+- **Qué pidió:** Richard, por las gerencias: el Gerente acuerda un combo con un negocio, compra varios y necesita sacar él mismo los cupones con el combo y el precio correctos, sin depender de Gerencia.
+- **Quién:** Richard, 26 dic 2026, para la prueba de comida con cupones.
+- **¿Le puede pasar a otro Gerente?** Sí, a toda ciudad que quiera mover la comida de sus comercios.
+- **Qué se hizo:** «Cupones de comida» en la pestaña «Comercios» del panel del Gerente (C-CUPON-COMIDA-GERENTE): anota la compra con la captura del pago y saca un tique por combo para WhatsApp o para imprimir. El tique dice el combo, que la comida ya está pagada y que la carrera se le paga al conductor. Divoox no mueve dinero: solo lo deja anotado. Lleva topes por lote y por día.
+- **Para quién queda encendido:** nace cerrado. Se enciende por Gerente o por ciudad desde «Permisos de gerentes» con «Regalar cupones de comida de un comercio», junto con «Ver los comercios de su ciudad».
+
 ## 25 dic 2026 · Comercios aprobados que no suben su carta · todas las gerencias
 
 - **Qué pidió:** Richard, por las gerencias: los restaurantes se registran, se les aprueba la cuenta y se quedan ahí, sin un solo plato. El Gerente no tenía cómo saber cuáles eran para ir a ayudarlos.
