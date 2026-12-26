@@ -30,7 +30,9 @@ for (let i = 0; i < 60; i++) {
   await new Promise((r) => setTimeout(r, 500));
 }
 
-const hace = (dias) => new Date(Date.now() - dias * 86_400_000).toISOString();
+// Como las manda el servidor: «AAAA-MM-DD HH:MM:SS» (hora universal), no ISO con T y Z.
+const hace = (dias) =>
+  new Date(Date.now() - dias * 86_400_000).toISOString().slice(0, 19).replace('T', ' ');
 function datos(en) {
   const ciudad = en ? 'Sample City' : 'Ciudad de ejemplo';
   const c = (id, nombre, tipo, paso, productos, dias, recordatorios, abierto = false) => ({
@@ -57,7 +59,7 @@ function datos(en) {
     : [
         c('c1', 'Perros de Ejemplo', 'restaurante', 'sin_carta', 0, 6, 3),
         c('c2', 'Panadería de Ejemplo', 'restaurante', 'sin_carta', 0, 2, 1),
-        c('c3', 'Hamburguesas de Ejemplo', 'restaurante', 'pocos', 1, 4, 2),
+        c('c3', 'Arepas de Ejemplo', 'restaurante', 'pocos', 1, 4, 2),
         c('c4', 'Café de Ejemplo', 'restaurante', 'revision', 0, null, 0),
         c('c5', 'Pizzas de Ejemplo', 'restaurante', 'listo', 12, 20, 0, true),
       ];

@@ -302,8 +302,8 @@ const es: Guia[] = [
     explicacion: [
       'La pestaña «Comercios» aparece en tu panel cuando Divoox la habilita para tu cuenta. Si no la ves y la necesitas para tu trabajo, pídesela a la Gerencia de Divoox.',
       'Arriba hay un aviso con cuántos comercios aprobados no tienen carta. Un comercio aprobado ya puede vender, pero si no cargó productos, los clientes no lo encuentran en la app.',
-      'Cada comercio lleva una etiqueta con su paso. «Aprobado, sin carta»: no cargó nada. «Le faltan productos»: cargó algo, pero menos de los tres que hacen falta para empezar. «En revisión»: Divoox todavía está revisando su cuenta. «Listo para vender»: ya tiene su carta. «En pausa»: el comercio se pausó.',
-      'Debajo del nombre ves cuántos productos tiene, hace cuántos días fue aprobado y cuántos recordatorios le envió Divoox. Mientras más días lleva sin carta, más arriba sale.',
+      'Cada comercio lleva una etiqueta con su paso. «Aprobado, sin carta»: no cargó nada. «Le faltan productos»: ya cargó algo y con eso ya puede vender, pero todavía no llega a los tres productos que le pedimos para arrancar con buena carta. «En revisión»: Divoox todavía está revisando su cuenta. «Listo para vender»: ya tiene su carta. «En pausa»: está en pausa y por ahora no vende.',
+      'Debajo del nombre ves lo que importa en su paso. Si no tiene carta o le faltan productos: cuántos tiene, hace cuántos días fue aprobado y cuántos recordatorios le envió Divoox. Si está en revisión: el día en que se registró. Si está listo: si está abierto o cerrado en este momento. Mientras más días lleva sin carta, más arriba sale.',
       'Con los botones de arriba de la lista ves un solo grupo: todos, los que no tienen carta, los que tienen pocos productos, los que están en revisión o los que ya están listos.',
       'Cómo ayudas: visita el comercio y acompáñalo a subir sus primeros tres productos desde la app Divoox Merchant. Puede cargarlos uno por uno, con una foto de su carta o con una planilla.',
       'Ves solo tu ciudad. Si diriges varias, ves los comercios de todas. El teléfono del comercio aparece solo si Divoox te habilitó ver los datos de contacto.',
@@ -1146,8 +1146,8 @@ const en: Guia[] = [
     explicacion: [
       'The “Businesses” tab appears in your panel when Divoox enables it for your account. If you do not see it and you need it for your work, ask Divoox management.',
       'At the top there is a notice with how many approved businesses have no menu. An approved business can already sell, but if it has not added items, customers cannot find it in the app.',
-      'Each business has a label with its step. “Approved, no menu”: it added nothing. “Needs more items”: it added something, but fewer than the three needed to get started. “Under review”: Divoox is still reviewing its account. “Ready to sell”: it has its menu. “Paused”: the business paused itself.',
-      'Under the name you see how many items it has, how many days ago it was approved and how many reminders Divoox sent it. The longer it has gone without a menu, the higher it appears.',
+      'Each business has a label with its step. “Approved, no menu”: it added nothing. “Needs more items”: it already added something and can sell with that, but it has not reached the three items we ask for to start with a good menu. “Under review”: Divoox is still reviewing its account. “Ready to sell”: it has its menu. “Paused”: it is paused and is not selling for now.',
+      'Under the name you see what matters for its step. With no menu or with few items: how many it has, how many days ago it was approved and how many reminders Divoox sent it. Under review: the day it signed up. Ready: whether it is open or closed right now. The longer it has gone without a menu, the higher it appears.',
       'With the buttons above the list you see one group at a time: all, the ones with no menu, the ones with few items, the ones under review or the ones that are ready.',
       'How you help: visit the business and help it add its first three items from the Divoox Merchant app. It can add them one by one, with a photo of its menu or with a spreadsheet.',
       'You only see your city. If you run several, you see the businesses in all of them. The business phone number appears only if Divoox enabled contact details for you.',
