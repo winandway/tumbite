@@ -25,7 +25,9 @@ Se revierte el commit nombrado arriba y se publica por el tren. El servidor pued
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: el equipo ve en la campana los cobros de viajes que esperan su decisión, antes de que venza la autorización de la tarjeta.
+Qué puede romper: solo el texto o el enlace de ese aviso; el menú, el orden y los demás avisos no cambian, y el servidor solo lee.
+¿Puede esperar a la 1.0?: no
+
+La orden llegó por Gerencia; no la leí de Richard. Revisado sobre 1cc51c08861.
