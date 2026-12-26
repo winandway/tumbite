@@ -10,6 +10,8 @@ import { prepararComision } from '../creditoConductor';
 import { nuevoId } from '../cripto';
 import { taparOfensivas } from '../filtroPalabras';
 import { cobrarComisionConductor, comisionConductor } from '../finanzas/conductor';
+import { conComisionFlota } from '../flotaComision';
+import { sinCobroVigente } from '../fundador';
 import { saldoLibro } from '../internacional/libro';
 import { ErrorDatos } from '../validar';
 import type { FilaAcuerdo } from './comun';
@@ -35,6 +37,7 @@ export type FilaCarga = {
   estado: 'abierta' | 'contratada' | 'cerrada';
   camion_id: string | null;
   avisados: number;
+  peso_kg: number | null;
   creado_en: string;
 };
 
@@ -113,6 +116,21 @@ export async function leerHilo(
   }));
 }
 
+/**
+ * Los textos que se ven ANTES del acuerdo (la nota del aviso, la carga, la tarjeta y el cambio pedido)
+ * no llevan un celular: se le dice a la persona, en su casilla. El chat es otra cosa: ahí solo sale el
+ * aviso amarillo y nada se bloquea.
+ */
+export function exigirSinCelular(textos: Record<string, string>) {
+  for (const [campo, texto] of Object.entries(textos))
+    if (traeCelular(texto))
+      throw new ErrorDatos(
+        'Aquí no va un número de teléfono. Cuando se pongan de acuerdo, hablan por el chat de Divoox.',
+        campo,
+        422,
+      );
+}
+
 const TOPE_MENSAJES_10_MIN = 40;
 
 /**
@@ -160,18 +178,28 @@ export async function escribirEnHilo(
 /** Carga, como servicio financiero, cobra como Carro (vehículo de cuatro ruedas): C-CARGA. */
 const SERVICIO_FINANCIERO = 'car' as const;
 
-/** La comisión de Divoox para ese precio en esa ciudad (0 si la ciudad no tiene política de cobro). */
+/**
+ * La comisión que Divoox le cobraría HOY a ese conductor por ese precio en esa ciudad (0 si la ciudad
+ * no tiene política de cobro). Las mismas piezas y en el mismo orden que `cobrarComisionConductor`:
+ * sus días sin cobro, la comisión de la ciudad y la de su flota. Lo que se muestra es lo que se cobra.
+ */
 export async function comisionDe(
   db: D1Database,
-  a: { pais: string; zonaId: string; moneda: string; precio: number },
+  a: { conductorId: string; pais: string; zonaId: string; moneda: string; precio: number },
 ): Promise<number> {
-  const c = await comisionConductor(db, {
-    servicio: SERVICIO_FINANCIERO,
-    pais: a.pais,
-    ciudad: a.zonaId,
-    moneda: a.moneda,
-    valor: a.precio,
-  });
+  if (await sinCobroVigente(db, a.conductorId)) return 0;
+  const c = await conComisionFlota(
+    db,
+    a.conductorId,
+    a.precio,
+    await comisionConductor(db, {
+      servicio: SERVICIO_FINANCIERO,
+      pais: a.pais,
+      ciudad: a.zonaId,
+      moneda: a.moneda,
+      valor: a.precio,
+    }),
+  );
   return Math.max(0, c?.monto ?? 0);
 }
 
@@ -202,7 +230,14 @@ export async function cobrarComision(db: D1Database, a: FilaAcuerdo) {
     conductorId: a.conductor_id,
     pais: a.pais,
     moneda: a.moneda,
-    monto: a.comision_prevista,
+    // La de hoy, que es la que se cobra: sus días sin cobro pudieron terminar desde que propuso.
+    monto: await comisionDe(db, {
+      conductorId: a.conductor_id,
+      pais: a.pais,
+      zonaId: a.zona_id,
+      moneda: a.moneda,
+      precio: a.precio,
+    }),
   }).catch((e: unknown) => console.error('camiones: preparar comisión', String(e)));
   const r = await cobrarComisionConductor(db, {
     servicio: SERVICIO_FINANCIERO,
@@ -227,7 +262,21 @@ export async function cobrarComision(db: D1Database, a: FilaAcuerdo) {
   return { estado, monto: r.cobrado ? r.monto : 0 };
 }
 
-/** Los acuerdos del conductor con la comisión sin cobrar (entregó y no le alcanzó el saldo). */
+/**
+ * El cobro falló al entregar (la base ocupada, por ejemplo): queda «pendiente», así se cobra antes de
+ * su próximo acuerdo y no se pierde.
+ */
+export async function dejarComisionPendiente(db: D1Database, acuerdoId: string) {
+  await db
+    .prepare(
+      `UPDATE camiones_acuerdos SET comision_estado = 'pendiente', actualizado_en = datetime('now')
+        WHERE id = ? AND comision_estado != 'cobrada'`,
+    )
+    .bind(acuerdoId)
+    .run();
+}
+
+/** Los acuerdos del conductor con la comisión sin cobrar (no le alcanzó el saldo o el cobro falló). */
 export async function comisionesPendientes(db: D1Database, conductorId: string) {
   const { results } = await db
     .prepare(

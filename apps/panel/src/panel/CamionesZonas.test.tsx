@@ -34,6 +34,26 @@ const ZONAS = [
 ];
 const ACUERDOS = [
   {
+    id: 'a3',
+    estado: 'aceptado',
+    paso: 'entregado',
+    precio: 5000,
+    moneda: 'USD',
+    queLleva: 'Sacos de cemento',
+    recoger: 'Naguanagua',
+    entregar: 'Guacara',
+    dia: '2026-12-24',
+    comisionPrevista: 750,
+    comisionCobrada: 750,
+    comisionEstado: 'cobrada',
+    aceptadoEn: '2026-12-23 10:00:00',
+    creadoEn: '2026-12-23 09:00:00',
+    ciudad: 'Valencia',
+    zonaId: 'z-val',
+    cliente: 'Rosa',
+    conductor: 'Tomás Díaz',
+  },
+  {
     id: 'a1',
     estado: 'aceptado',
     paso: 'en_viaje',
@@ -115,9 +135,11 @@ describe('C-CAMIONES-CLASIFICADOS · Camiones en Países y servicios', () => {
     const llamadas = montar();
     const sms = (await screen.findByTestId('camiones-smsActivo')) as HTMLInputElement;
     expect(sms.checked).toBe(false);
-    expect(
-      (screen.getByTestId('camiones-compartirCelularTrasAcuerdo') as HTMLInputElement).checked,
-    ).toBe(false);
+    expect((screen.getByTestId('camiones-taparCelular') as HTMLInputElement).checked).toBe(false);
+    // Solo los interruptores que hacen algo: nada de compartir el celular ni de rango de precios.
+    const ajustes = within(screen.getByTestId('camiones-ajustes'));
+    expect(ajustes.getAllByRole('checkbox')).toHaveLength(3);
+    expect(ajustes.getAllByRole('spinbutton')).toHaveLength(8);
     expect((screen.getByTestId('camiones-bannerInicio') as HTMLInputElement).checked).toBe(true);
     const guardar = screen.getByRole('button', { name: 'Guardar los cambios de Camiones' });
     expect((guardar as HTMLButtonElement).disabled).toBe(true);
@@ -165,9 +187,11 @@ describe('C-CAMIONES-CLASIFICADOS · Camiones en Países y servicios', () => {
         cuerpo: { motivo: 'El cliente canceló la mudanza' },
       }),
     );
-    // Un flete ya pagado no se cancela: su tarjeta no trae botones.
-    const pagado = screen.getByTestId('camiones-acuerdo-a2');
-    expect(pagado.querySelector('[data-caso-acciones]')).toBeNull();
+    // Un flete ya entregado o pagado no se cancela: su tarjeta no trae botones.
+    for (const id of ['a2', 'a3'])
+      expect(
+        screen.getByTestId(`camiones-acuerdo-${id}`).querySelector('[data-caso-acciones]'),
+      ).toBeNull();
     // Con más de una ciudad hay filtro por ciudad.
     expect(screen.getByTestId('filtro-ciudad')).toBeTruthy();
   });

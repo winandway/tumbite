@@ -11,6 +11,8 @@
 
 ## La fila
 
+- [ ] [para: revisor-calidad] C-CAMIONES-DISENO-APROBADO (Venezuela, visible desde cualquier país): revisar las pantallas de Camiones del cliente y de Driver contra `docs/disenos/camiones-demo/referencia.json`, el peso opcional y las pruebas; después, mirarlas en capturas, porque nadie las ha visto en un teléfono.
+- [ ] [para: revisor-calidad] Segunda vuelta del servidor de Camiones (C-CAMIONES-CLASIFICADOS, Venezuela): los diez puntos devueltos y el punto 11 (publicar sin mensajes de texto, correo a cada camión y `pesoKg`). Mirar `apps/servidor/src/camiones/` y sus casos «i» a «p».
 - [ ] [para: desarrollador] Camiones como avisos clasificados (Venezuela, visible desde cualquier país): construir según `docs/investigaciones-rea/2026-12-26-camiones-clasificados.md`, secciones 5 y 6, apagado tras su interruptor. Motivo: orden de Richard con ficha lista.
 - [ ] [para: revisor-calidad] Octava vuelta de `fase-camila-sin-permiso-26dic` (C-CAMILA-SOPORTE-SIN-PERMISO, todos los países): los dos bloqueantes de la séptima y el botón «Escrito en la app» de «Casos». Mirar `entradaDeGerente`, `abrirCaso` y `marcarEscritoEnLaApp` en `casosSoporte/casos.ts`, la ruta `escrito-en-la-app` en `rutas/casosSoporte.ts` y `MarcaDeLaApp` en `Casos.tsx`. Los módulos camila y web siguen necesitando firma nueva.
 - [ ] [para: gerencia] (26 dic 2026) El día que C-CAMILA-SOPORTE-SIN-PERMISO entre a producción: superadmin, «Casos», filtro «De «Mis casos», sin marca de la app», y marcar uno por uno. Lo escrito en «Mis casos» desde la app antes del cambio no tiene marca, y hasta marcarlo la frase de la política «de lo escrito dentro de las apps, solo lo que tenga tu permiso» no es cierta para esos casos (límite que señaló el auditor de tiendas).

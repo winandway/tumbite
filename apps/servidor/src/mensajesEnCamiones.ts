@@ -57,6 +57,23 @@ export const MENSAJES_EN_CAMIONES: [string, string][] = [
     'Your balance doesn’t cover the fee for this haul. Top up and send the deal again.',
   ],
   ['Ese flete ya no está activo.', 'That haul is no longer active.'],
+  ['Ese flete ya se entregó.', 'That haul was already delivered.'],
+  [
+    'Ese camión no puede con ese peso. Elige uno más grande o publica tu carga para todos.',
+    'That truck can’t carry that weight. Pick a bigger one or post your load for everyone.',
+  ],
+  [
+    'Ese camión no puede con el peso de esta carga.',
+    'That truck can’t carry the weight of this load.',
+  ],
+  [
+    'Esa carga ya venció. Publícala otra vez con el día nuevo.',
+    'That load has expired. Post it again with the new day.',
+  ],
+  [
+    'Aquí no va un número de teléfono. Cuando se pongan de acuerdo, hablan por el chat de Divoox.',
+    'No phone numbers here. Once you agree, you can talk in the Divoox chat.',
+  ],
   [
     'Ese paso todavía no toca. Sigue el orden del flete.',
     'That step isn’t next yet. Follow the order of the haul.',

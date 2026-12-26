@@ -1,6 +1,9 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CIUDAD_PRUEBAS_VENEZUELA as CCS } from '@tumbite/compartido';
+import { CIUDAD_PRUEBAS_VENEZUELA as CCS, CONFIG_CAMIONES_FABRICA } from '@tumbite/compartido';
 import { avisarSiAbreLaCiudad } from '../ciudadSinAbrir';
+import { usarTransporteCorreo } from '../correo';
 import type { Env } from '../env';
 import { saldoLibro } from '../internacional/libro';
 import { mundo } from '../pruebas/ayuda';
@@ -10,7 +13,10 @@ import {
   cargarPagoMovilVe,
   conductorListoVe,
 } from '../pruebas/motoVe';
+import { olvidarCatalogos } from '../rutas/servicios';
 import { olvidarQuienLoTome } from '../servicioSinOferta';
+import { cancelarAcuerdo } from './cliente';
+import { abiertoEn, acuerdoPorId, exigirAbierto } from './comun';
 
 /**
  * C-CAMIONES-CLASIFICADOS (26 dic 2026, orden de Richard por Gerencia) — Venezuela, visible desde
@@ -31,7 +37,10 @@ const CARGA = {
 const CELULAR_CLIENTE = '+584125550101';
 const CELULAR_CAMION = '+584245550102';
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  usarTransporteCorreo(null);
+});
 
 async function escena(opciones: { sms?: boolean } = {}) {
   const m = mundo(
@@ -41,6 +50,7 @@ async function escena(opciones: { sms?: boolean } = {}) {
           TWILIO_AUTH_TOKEN: 'token_prueba_largo',
           TWILIO_FROM: '+18665550100',
           SMS_PREFIJOS: '+1,+58',
+          YAD_TOKEN: 'tok_prueba',
         }
       : {},
     { host: 'staging.tumbite.com' },
@@ -356,7 +366,8 @@ describe('C-CAMIONES-CLASIFICADOS (b): el cliente publica su carga una vez y le 
       ['Beto', 4_500],
       ['Ana', 4_800],
     ]);
-    expect(detalle.datos.referencia).toBeNull();
+    // El rango de precios de referencia no está construido: no se promete en la respuesta.
+    expect(detalle.datos.referencia).toBeUndefined();
     const mias = await s.yo('GET', '/datos/camiones/cargas/mias');
     expect(mias.datos.cargas[0]).toMatchObject({ id: carga, respuestas: 2, estado: 'abierta' });
 
@@ -486,8 +497,9 @@ describe('C-CAMIONES-CLASIFICADOS (c): avisarle a un camión que no está conect
       .bind(carlos.id)
       .run();
     await carlos.yo('POST', '/datos/repartidor/conectar', { conectado: false });
-    // Una carga para toda la ciudad: dos camiones desconectados, pero el cliente solo dispara uno.
-    await s.publicar();
+    // Le avisa a dos camiones desconectados, pero el cliente solo dispara un mensaje en el día.
+    await s.publicar({ camionId: beto.camion });
+    await s.publicar({ camionId: carlos.camion });
     const total = await s.m.DB.prepare(
       "SELECT COUNT(*) AS n FROM camiones_avisos WHERE canal = 'sms'",
     ).first<{ n: number }>();
@@ -960,5 +972,747 @@ describe('C-CAMIONES-CLASIFICADOS (h): la comisión sale del saldo prepago del c
     );
     expect(frenado.estado).toBe(409);
     expect(JSON.stringify(frenado.datos)).toContain('You have a pending fee');
+  });
+});
+
+/** La tarjeta de acuerdo con los datos de la carga de siempre. */
+const tarjetaDe = (precio = 4_000, extra: object = {}) => ({
+  queLleva: CARGA.queLleva,
+  recoger: CARGA.recoger,
+  entregar: CARGA.entregar,
+  dia: MANANA,
+  precio,
+  ...extra,
+});
+
+/** Publicada, contestada y con la tarjeta enviada, sin aceptar todavía. */
+async function proponer(s: Escena, c: Camionero, precio = 4_000) {
+  const carga = await s.publicar();
+  await c.yo('PUT', `/datos/conductor/camiones/cargas/${carga}/respuesta`, { precio });
+  const p = await c.yo(
+    'POST',
+    `/datos/conductor/camiones/cargas/${carga}/acuerdo`,
+    tarjetaDe(precio),
+  );
+  return { carga, estado: p.estado, datos: p.datos, acuerdo: p.datos.acuerdo?.id as string };
+}
+
+async function apagar(s: Escena) {
+  const r = await s.equipo('PUT', `/datos/admin/camiones/zonas/${CCS.id}`, { activo: false });
+  expect(r.estado).toBe(200);
+  olvidarQuienLoTome(s.m.DB);
+}
+
+const estadoDeCarga = async (s: Escena, id: string) =>
+  (
+    await s.m.DB.prepare('SELECT estado FROM camiones_cargas WHERE id = ?')
+      .bind(id)
+      .first<{ estado: string }>()
+  )?.estado;
+
+const filaDe = (s: Escena, acuerdo: string) =>
+  s.m.DB.prepare(
+    'SELECT estado, paso, comision_estado, comision_prevista, comision_cobrada, vehiculo_id FROM camiones_acuerdos WHERE id = ?',
+  )
+    .bind(acuerdo)
+    .first<Record<string, unknown>>();
+
+describe('C-CAMIONES-CLASIFICADOS (i): ningún celular en los textos que se ven antes del acuerdo', () => {
+  const MENSAJE = 'No phone numbers here. Once you agree, you can talk in the Divoox chat.';
+  // Direcciones, medidas y pesos con números: nada de esto es un celular.
+  const SANOS = [
+    'Av. 100, casa 12-34',
+    '2 neveras de 300 kg',
+    'Calle 4 con av. 12, edificio 3, piso 10, apto 104',
+    'Carrera 23, casa 04-12, Barquisimeto 3001',
+    '120 sacos de 42 kg y 4 vigas de 6 x 12',
+  ];
+
+  it('la nota del aviso no acepta un celular; una dirección con números sí', async () => {
+    const s = await escena();
+    await s.encender();
+    const ana = await s.camionero('Ana Camionera');
+    const nota = (texto: string) =>
+      ana.yo('PUT', '/datos/conductor/camiones/ficha', { vehiculoId: ana.camion, nota: texto });
+    for (const malo of ['Llámame al 0414-1234567', 'cero cuatro catorce 123 45 67']) {
+      const r = await nota(malo);
+      expect(r.estado, malo).toBe(422);
+      expect(r.datos).toMatchObject({ error: MENSAJE, campo: 'nota' });
+    }
+    // No se guardó nada: el directorio no lo muestra.
+    const lista = await s.yo('GET', `/datos/camiones?zona=${CCS.id}`);
+    expect(lista.datos.camiones[0].nota).toBe('');
+    for (const sano of SANOS) expect((await nota(sano)).estado, sano).toBe(200);
+  });
+
+  it('la carga publicada no acepta un celular en ninguno de sus tres textos', async () => {
+    const s = await escena();
+    await s.encender();
+    await s.equipo('PUT', '/datos/admin/camiones/config', { cargasPorClienteDia: 50 });
+    for (const campo of ['queLleva', 'recoger', 'entregar']) {
+      const r = await s.yo('POST', '/datos/camiones/cargas', {
+        ...CARGA,
+        [campo]: 'Mudanza, escríbeme al 0412 555 01 01',
+      });
+      expect(r.estado, campo).toBe(422);
+      expect(r.datos).toMatchObject({ error: MENSAJE, campo });
+    }
+    expect((await s.yo('GET', '/datos/camiones/cargas/mias')).datos.cargas).toEqual([]);
+    for (const sano of SANOS) await s.publicar({ queLleva: sano, recoger: sano, entregar: sano });
+  });
+
+  it('la tarjeta de acuerdo y la nota de «pedir cambio» tampoco', async () => {
+    const s = await escena();
+    await s.encender();
+    const ana = await s.camionero('Ana Camionera');
+    const carga = await s.publicar();
+    await ana.yo('PUT', `/datos/conductor/camiones/cargas/${carga}/respuesta`, { precio: 4_000 });
+    const enviar = (extra: object) =>
+      ana.yo('POST', `/datos/conductor/camiones/cargas/${carga}/acuerdo`, tarjetaDe(4_000, extra));
+    for (const campo of ['queLleva', 'recoger', 'entregar']) {
+      const r = await enviar({ [campo]: 'Obra, pregunta por el +58 424 555 01 02' });
+      expect(r.estado, campo).toBe(422);
+      expect(r.datos).toMatchObject({ error: MENSAJE, campo });
+    }
+    const p = await enviar({ recoger: SANOS[0], entregar: SANOS[2], queLleva: SANOS[1] });
+    expect(p.estado).toBe(201);
+    const cambio = (nota: string) =>
+      s.yo('POST', `/datos/camiones/acuerdos/${p.datos.acuerdo.id}/pedir-cambio`, { nota });
+    const malo = await cambio('Mejor me llamas: 04145550101');
+    expect(malo.estado).toBe(422);
+    expect(malo.datos).toMatchObject({ error: MENSAJE, campo: 'nota' });
+    expect((await filaDe(s, p.datos.acuerdo.id))?.estado).toBe('propuesto');
+    expect((await cambio('Que sea en la av. 100, casa 12-34')).estado).toBe(200);
+  });
+});
+
+describe('C-CAMIONES-CLASIFICADOS (j): con la ciudad apagada o la carga vencida no se contrata', () => {
+  it('apagada la ciudad no se acepta ni se propone; al encenderla vuelve a poder', async () => {
+    const s = await escena();
+    await s.encender();
+    const ana = await s.camionero('Ana Camionera');
+    const { carga, acuerdo } = await proponer(s, ana);
+    await apagar(s);
+    const r = await s.yo('POST', `/datos/camiones/acuerdos/${acuerdo}/aceptar`);
+    expect(r.estado).toBe(409);
+    expect(r.datos.error).toBe('Trucks is not available in that city.');
+    expect((await filaDe(s, acuerdo))?.estado).toBe('propuesto');
+    expect(
+      (await ana.yo('POST', `/datos/conductor/camiones/cargas/${carga}/acuerdo`, tarjetaDe()))
+        .estado,
+    ).toBe(409);
+    await s.encender();
+    expect((await s.yo('POST', `/datos/camiones/acuerdos/${acuerdo}/aceptar`)).estado).toBe(200);
+  });
+
+  it('con la carga vencida, o con el día del acuerdo ya pasado, no se acepta ni se propone', async () => {
+    const s = await escena();
+    await s.encender();
+    const ana = await s.camionero('Ana Camionera');
+    const { carga, acuerdo } = await proponer(s, ana);
+    const aceptar = () => s.yo('POST', `/datos/camiones/acuerdos/${acuerdo}/aceptar`);
+    await s.m.DB.prepare('UPDATE camiones_acuerdos SET dia = ?').bind(AYER).run();
+    expect((await aceptar()).estado).toBe(409);
+    await s.m.DB.prepare('UPDATE camiones_acuerdos SET dia = ?').bind(MANANA).run();
+    // Publicada hace un mes: pasó sus días de vigencia aunque su día no haya llegado.
+    await s.m.DB.prepare(
+      "UPDATE camiones_cargas SET creado_en = datetime('now', '-30 days')",
+    ).run();
+    const vencida = await aceptar();
+    expect(vencida.estado).toBe(409);
+    expect(vencida.datos.error).toBe('That load has expired. Post it again with the new day.');
+    await s.m.DB.prepare("UPDATE camiones_cargas SET creado_en = datetime('now'), dia = ?")
+      .bind(AYER)
+      .run();
+    expect((await aceptar()).estado).toBe(409);
+    expect(
+      (await ana.yo('POST', `/datos/conductor/camiones/cargas/${carga}/acuerdo`, tarjetaDe()))
+        .estado,
+    ).toBe(409);
+    expect((await filaDe(s, acuerdo))?.estado).toBe('propuesto');
+  });
+});
+
+describe('C-CAMIONES-CLASIFICADOS (k): cancelar solo lo que todavía se puede cancelar', () => {
+  const MOTIVO = { motivo: 'El camión se dañó en la vía' };
+  const cancelaEquipo = (s: Escena, acuerdo: string) =>
+    s.equipo('POST', `/datos/admin/camiones/acuerdos/${acuerdo}/cancelar`, MOTIVO);
+  const avisosDe = async (s: Escena, usuario: string) =>
+    (
+      await s.m.DB.prepare(
+        "SELECT cuerpo_es, cuerpo_en FROM avisos_enviados WHERE usuario_id = ? AND cuerpo_es LIKE '%se dañó%'",
+      )
+        .bind(usuario)
+        .all<{ cuerpo_es: string; cuerpo_en: string }>()
+    ).results;
+
+  it('un flete entregado o pagado no lo cancela nadie, tampoco el equipo', async () => {
+    const s = await escena();
+    await s.encender();
+    const ana = await s.camionero('Ana Camionera');
+    const { carga, acuerdo } = await contratar(s, ana);
+    for (const p of ['recogida', 'en-viaje', 'entregado']) await paso(ana, acuerdo, p);
+    const intentar = async () => {
+      for (const r of [
+        await cancelaEquipo(s, acuerdo),
+        await s.yo('POST', `/datos/camiones/acuerdos/${acuerdo}/cancelar`, {}),
+        await paso(ana, acuerdo, 'cancelar'),
+      ]) {
+        expect(r.estado).toBe(409);
+        expect(r.datos.error).toBe('That haul was already delivered.');
+      }
+    };
+    await intentar();
+    await paso(ana, acuerdo, 'pago-recibido');
+    await intentar();
+    expect(await filaDe(s, acuerdo)).toMatchObject({ estado: 'aceptado', paso: 'pagado' });
+    expect(await estadoDeCarga(s, carga)).toBe('contratada');
+    expect(await avisosDe(s, ana.id)).toEqual([]);
+    const { results } = await s.m.DB.prepare(
+      "SELECT 1 FROM auditoria_admin WHERE accion = 'camiones.cancelar'",
+    ).all();
+    expect(results).toEqual([]);
+  });
+
+  it('el equipo cancela con la carga recogida: les avisa a los dos con el motivo y la carga no se reabre', async () => {
+    const s = await escena();
+    await s.encender();
+    const ana = await s.camionero('Ana Camionera');
+    for (const pasos of [['recogida'], ['recogida', 'en-viaje']]) {
+      const { carga, acuerdo } = await contratar(s, ana);
+      for (const p of pasos) await paso(ana, acuerdo, p);
+      expect((await cancelaEquipo(s, acuerdo)).estado).toBe(200);
+      expect(await estadoDeCarga(s, carga)).toBe('cerrada');
+      expect((await ana.yo('GET', '/datos/conductor/camiones/cargas')).datos.cargas).toEqual([]);
+      // Tocar otra vez no avisa de nuevo.
+      await cancelaEquipo(s, acuerdo);
+    }
+    for (const quien of [s.cliente.id, ana.id]) {
+      const avisos = await avisosDe(s, quien);
+      expect(avisos).toHaveLength(2);
+      expect(avisos[0]?.cuerpo_es).toContain(`Motivo: ${MOTIVO.motivo}`);
+      expect(avisos[0]?.cuerpo_en).toContain(`Reason: ${MOTIVO.motivo}`);
+    }
+  });
+
+  it('si el equipo cancela antes de recoger, la carga sí vuelve a quedar abierta', async () => {
+    const s = await escena();
+    await s.encender();
+    const ana = await s.camionero('Ana Camionera');
+    const { carga, acuerdo } = await contratar(s, ana);
+    expect((await cancelaEquipo(s, acuerdo)).estado).toBe(200);
+    expect(await estadoDeCarga(s, carga)).toBe('abierta');
+    expect(await avisosDe(s, s.cliente.id)).toHaveLength(1);
+  });
+
+  it('carrera: si el flete avanzó mientras se cancelaba, no se cancela', async () => {
+    const s = await escena();
+    await s.encender();
+    const ana = await s.camionero('Ana Camionera');
+    const { carga, acuerdo } = await contratar(s, ana);
+    // Lo que cada uno leyó ANTES de que el conductor marcara el paso.
+    const viejo = (await acuerdoPorId(s.m.DB, acuerdo))!;
+    await paso(ana, acuerdo, 'recogida');
+    for (const quien of ['cliente', 'conductor'] as const)
+      await expect(cancelarAcuerdo(s.m.DB, viejo, quien, '')).rejects.toMatchObject({
+        estado: 409,
+      });
+    for (const p of ['en-viaje', 'entregado']) await paso(ana, acuerdo, p);
+    await expect(cancelarAcuerdo(s.m.DB, viejo, 'equipo', 'x')).rejects.toMatchObject({
+      estado: 409,
+    });
+    expect(await filaDe(s, acuerdo)).toMatchObject({ estado: 'aceptado', paso: 'entregado' });
+    expect(await estadoDeCarga(s, carga)).toBe('contratada');
+  });
+});
+
+describe('C-CAMIONES-CLASIFICADOS (l): la comisión prevista es la misma que se cobra', () => {
+  it('en sus días sin cobro no se le niega el acuerdo por saldo ni se le muestra comisión', async () => {
+    const s = await escena();
+    await s.encender();
+    await s.comision(1500);
+    const ana = await s.camionero('Ana Fundadora', 0);
+    await s.m.DB.prepare(
+      `INSERT OR REPLACE INTO fundador_conductores (conductor_id, sin_cobro_desde, sin_cobro_hasta)
+       VALUES (?, datetime('now', '-1 day'), datetime('now', '+30 days'))`,
+    )
+      .bind(ana.id)
+      .run();
+    const antes = await s.saldo(ana.id);
+    const r = await proponer(s, ana, 4_000);
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    expect(r.datos.acuerdo).toMatchObject({ comision: 0, ganancia: 4_000 });
+    const reparto = await ana.yo(
+      'GET',
+      `/datos/conductor/camiones/cargas/${r.carga}/reparto?precio=4000`,
+    );
+    expect(reparto.datos).toMatchObject({ comision: 0, ganancia: 4_000 });
+    const lista = await ana.yo('GET', '/datos/conductor/camiones/cargas');
+    expect(lista.datos.cargas[0].miRespuesta).toMatchObject({ comision: 0 });
+    await s.yo('POST', `/datos/camiones/acuerdos/${r.acuerdo}/aceptar`);
+    for (const p of ['recogida', 'en-viaje', 'entregado']) await paso(ana, r.acuerdo, p);
+    expect(await s.saldo(ana.id)).toBe(antes);
+    expect(await filaDe(s, r.acuerdo)).toMatchObject({ comision_estado: 'sin_cobro' });
+  });
+
+  it('en una flota se muestra el mismo porcentaje que se cobra', async () => {
+    const s = await escena();
+    await s.encender();
+    // La ciudad cobra 10 %; la flota, 15 %.
+    await s.comision(1000);
+    const ana = await s.camionero('Ana Flotera', 2_000);
+    await s.m.DB.batch([
+      s.m.DB.prepare(
+        "INSERT INTO socios_flota (id, nombre, zona_id, codigo, activo) VALUES ('socio-camiones', 'Flota Caracas', ?, 'FLOTACAMIONES', 1)",
+      ).bind(CCS.id),
+      s.m.DB.prepare(
+        "INSERT INTO flota_socio (usuario_id, socio_id) VALUES (?, 'socio-camiones')",
+      ).bind(ana.id),
+    ]);
+    const { acuerdo } = await contratar(s, ana, 4_000);
+    const inicial = await s.saldo(ana.id);
+    for (const p of ['recogida', 'en-viaje', 'entregado']) await paso(ana, acuerdo, p);
+    const fila = await filaDe(s, acuerdo);
+    expect(fila).toMatchObject({ comision_prevista: 600, comision_cobrada: 600 });
+    expect(await s.saldo(ana.id)).toBe(inicial - 600);
+  });
+
+  it('si el cobro falla al entregar queda pendiente y se cobra antes del próximo acuerdo', async () => {
+    const s = await escena();
+    await s.encender();
+    await s.comision(1500);
+    const ana = await s.camionero('Ana Camionera', 2_000);
+    const inicial = await s.saldo(ana.id);
+    const { acuerdo } = await contratar(s, ana, 4_000);
+    for (const p of ['recogida', 'en-viaje']) await paso(ana, acuerdo, p);
+    // El libro no contesta justo en ese momento.
+    await s.m.DB.prepare(
+      `CREATE TRIGGER libro_caido BEFORE INSERT ON libro WHEN NEW.concepto LIKE 'comision_conductor%'
+         BEGIN SELECT RAISE(ABORT, 'base ocupada'); END`,
+    ).run();
+    const callado = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const r = await paso(ana, acuerdo, 'entregado');
+    expect(callado).toHaveBeenCalled();
+    callado.mockRestore();
+    // El cliente no se entera: su flete quedó entregado.
+    expect(r.estado).toBe(200);
+    expect(r.datos.acuerdo).toMatchObject({ paso: 'entregado', comisionEstado: 'pendiente' });
+    expect(await s.saldo(ana.id)).toBe(inicial);
+    await s.m.DB.prepare('DROP TRIGGER libro_caido').run();
+    const otro = await proponer(s, ana, 1_000);
+    expect(otro.estado).toBe(201);
+    expect(await filaDe(s, acuerdo)).toMatchObject({
+      comision_estado: 'cobrada',
+      comision_cobrada: 600,
+    });
+    expect(await s.saldo(ana.id)).toBe(inicial - 600);
+  });
+});
+
+describe('C-CAMIONES-CLASIFICADOS (m): solo Venezuela, sin interruptores muertos y sin tocar el inicio', () => {
+  it('cada tope e interruptor de la configuración se usa de verdad en el servidor', () => {
+    const src = join(import.meta.dirname, '..');
+    const codigo = [
+      ...readdirSync(import.meta.dirname)
+        .filter((n) => n.endsWith('.ts') && !n.endsWith('.test.ts') && n !== 'equipo.ts')
+        .map((n) => join(import.meta.dirname, n)),
+      join(src, 'rutas', 'servicios.ts'),
+      join(src, '..', '..', '..', 'packages', 'compartido', 'src', 'camiones.ts'),
+    ]
+      .map((f) => readFileSync(f, 'utf8'))
+      .join('\n');
+    const muertos = Object.keys(CONFIG_CAMIONES_FABRICA).filter(
+      (clave) =>
+        !codigo.includes(`cfg.${clave}`) &&
+        !codigo.includes(`).${clave}`) &&
+        // Las horas de silencio se leen desarmando la configuración.
+        !codigo.includes(`${clave}: d`) &&
+        !codigo.includes(`${clave}: h`),
+    );
+    expect(muertos).toEqual([]);
+  });
+
+  it('por la ruta general de servicios tampoco se enciende fuera de Venezuela', async () => {
+    const s = await escena();
+    await s.equipo('PUT', '/datos/admin/servicios/camiones', { estado: 'disponible' });
+    const ruta = '/datos/admin/servicios/camiones/zonas/US-FL-MIAMI';
+    const r = await s.equipo('PUT', ruta, { estado: 'disponible', motivo: 'prueba' });
+    expect(r.estado).toBe(422);
+    expect(r.datos.error).toBe('Trucks isn’t open in that country yet.');
+    // Apagarlo ahí sí se puede, y en Venezuela esa ruta sigue encendiendo.
+    expect((await s.equipo('PUT', ruta, { estado: 'suspendido' })).estado).toBe(200);
+    expect(
+      (
+        await s.equipo('PUT', `/datos/admin/servicios/camiones/zonas/${CCS.id}`, {
+          estado: 'disponible',
+        })
+      ).estado,
+    ).toBe(200);
+  });
+
+  it('una fila vieja encendida en otro país no abre nada: ni directorio, ni cargas, ni el inicio', async () => {
+    const s = await escena();
+    await s.m.DB.batch([
+      s.m.DB.prepare("UPDATE servicios SET estado = 'disponible' WHERE id = 'camiones'"),
+      s.m.DB.prepare(
+        "INSERT INTO servicios_zona (servicio_id, zona_id, estado) VALUES ('camiones', 'US-FL-MIAMI', 'disponible') ON CONFLICT DO UPDATE SET estado = 'disponible'",
+      ),
+    ]);
+    olvidarCatalogos();
+    expect(await abiertoEn(s.m.DB, 'US-FL-MIAMI', null)).toBe(false);
+    await expect(exigirAbierto(s.m.DB, 'US-FL-MIAMI', null)).rejects.toMatchObject({
+      estado: 409,
+    });
+    expect((await s.yo('GET', '/datos/camiones?zona=US-FL-MIAMI')).datos.abierto).toBe(false);
+    expect(
+      (await s.yo('POST', '/datos/camiones/cargas', { ...CARGA, zonaId: 'US-FL-MIAMI' })).estado,
+    ).toBe(409);
+    const inicio = (await s.yo('GET', '/datos/servicios')).datos;
+    expect(inicio.camiones).toBeUndefined();
+    expect(inicio.servicios.map((x: { id: string }) => x.id)).not.toContain('camiones');
+  });
+});
+
+describe('C-CAMIONES-CLASIFICADOS (n): un conductor con dos camiones', () => {
+  /** Otro camión aprobado del mismo conductor. */
+  async function otroCamion(s: Escena, c: Camionero, carroceria: string, estado = 'aprobado') {
+    const v = await c.yo('POST', '/datos/conductor/vehiculos', {
+      tipo: 'carro',
+      marca: 'Iveco',
+      modelo: 'Daily',
+      anio: 2018,
+      color: 'Blanco',
+      placa: `B${String(Math.floor(Math.random() * 1e6)).padStart(6, '0')}C`,
+      plazas: 2,
+      carroceria,
+    });
+    expect(v.estado, JSON.stringify(v.datos)).toBe(201);
+    const id = v.datos.id as string;
+    await s.m.DB.prepare("UPDATE vehiculos SET estado = 'en_revision' WHERE id = ?").bind(id).run();
+    for (const tipo of ['registro', 'seguro'])
+      await s.m.DB.prepare(
+        "INSERT OR REPLACE INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado) VALUES (?, ?, ?, 'doc', 'aprobado')",
+      )
+        .bind(`c-${tipo}-${id}`, id, tipo)
+        .run();
+    // El segundo siempre es más nuevo que el primero, sin depender del reloj.
+    await s.m.DB.prepare(
+      "UPDATE vehiculos SET estado = ?, creado_en = datetime('now', '+1 minute') WHERE id = ?",
+    )
+      .bind(estado, id)
+      .run();
+    return id;
+  }
+
+  it('si le avisaron a su segundo camión, la respuesta y el acuerdo salen con ese', async () => {
+    const s = await escena();
+    await s.encender();
+    const ana = await s.camionero('Ana Camionera');
+    const mudanza = await otroCamion(s, ana, 'camion_mudanza');
+    const carga = await s.publicar({ camionId: mudanza });
+    await ana.yo('PUT', `/datos/conductor/camiones/cargas/${carga}/respuesta`, { precio: 4_000 });
+    const detalle = await s.yo('GET', `/datos/camiones/cargas/${carga}`);
+    expect(detalle.datos.respuestas[0].camion).toMatchObject({
+      id: mudanza,
+      carroceria: 'camion_mudanza',
+    });
+    const p = await ana.yo(
+      'POST',
+      `/datos/conductor/camiones/cargas/${carga}/acuerdo`,
+      tarjetaDe(),
+    );
+    expect(p.estado).toBe(201);
+    expect((await filaDe(s, p.datos.acuerdo.id))?.vehiculo_id).toBe(mudanza);
+  });
+
+  it('en una carga para todos puede decir con cuál contesta, y el acuerdo sale con ese mismo', async () => {
+    const s = await escena();
+    await s.encender();
+    const ana = await s.camionero('Ana Camionera');
+    const mudanza = await otroCamion(s, ana, 'camion_mudanza');
+    const enRevision = await otroCamion(s, ana, 'camion_cerrado', 'en_revision');
+    const beto = await s.camionero('Beto Fletes');
+    const carga = await s.publicar();
+    const ruta = `/datos/conductor/camiones/cargas/${carga}`;
+    // Ni el de otro ni uno sin aprobar.
+    for (const vehiculoId of [beto.camion, enRevision, 'no-existe']) {
+      const r = await ana.yo('PUT', `${ruta}/respuesta`, { precio: 4_000, vehiculoId });
+      expect(r.estado).toBe(404);
+    }
+    const r = await ana.yo('PUT', `${ruta}/respuesta`, { precio: 4_000, vehiculoId: mudanza });
+    expect(r.estado).toBe(200);
+    // Cambiar solo el precio no le cambia el camión.
+    await ana.yo('PUT', `${ruta}/respuesta`, { precio: 3_900 });
+    const p = await ana.yo('POST', `${ruta}/acuerdo`, tarjetaDe());
+    expect((await filaDe(s, p.datos.acuerdo.id))?.vehiculo_id).toBe(mudanza);
+    // Y en la tarjeta puede escoger otro.
+    const q = await ana.yo('POST', `${ruta}/acuerdo`, tarjetaDe(4_000, { vehiculoId: ana.camion }));
+    expect((await filaDe(s, q.datos.acuerdo.id))?.vehiculo_id).toBe(ana.camion);
+  });
+});
+
+describe('C-CAMIONES-CLASIFICADOS (o): apagar la ciudad no deja colgado un flete ya contratado', () => {
+  it('los dos siguen: ver, chat, pasos, pago y calificación; Driver sabe que tiene fletes vivos', async () => {
+    const s = await escena();
+    await s.encender();
+    await s.comision(1500);
+    const ana = await s.camionero('Ana Camionera');
+    const ficha = async () => (await ana.yo('GET', '/datos/conductor/camiones/ficha')).datos;
+    expect(await ficha()).toMatchObject({ abierto: true, fletesVivos: false });
+    const { carga, acuerdo } = await contratar(s, ana, 4_000);
+    await apagar(s);
+    expect(await ficha()).toMatchObject({ abierto: false, fletesVivos: true });
+
+    const cliente = `/datos/camiones/cargas/${carga}`;
+    const conductor = `/datos/conductor/camiones/cargas/${carga}`;
+    expect((await s.yo('GET', '/datos/camiones/contratos/vivo')).datos.contratos).toHaveLength(1);
+    expect((await s.yo('GET', '/datos/camiones/cargas/mias')).datos.cargas).toHaveLength(1);
+    expect((await s.yo('GET', cliente)).datos.acuerdo.id).toBe(acuerdo);
+    expect((await s.yo('POST', `${cliente}/chat/${ana.id}`, { texto: 'Hola' })).estado).toBe(201);
+    expect((await s.yo('GET', `${cliente}/chat/${ana.id}`)).estado).toBe(200);
+    expect((await ana.yo('POST', `${conductor}/chat`, { texto: 'Voy' })).estado).toBe(201);
+    expect((await ana.yo('GET', `${conductor}/chat`)).datos.mensajes).toHaveLength(2);
+    expect(
+      (await ana.yo('GET', '/datos/conductor/camiones/contratos')).datos.contratos,
+    ).toHaveLength(1);
+    for (const p of ['recogida', 'en-viaje', 'entregado'])
+      expect((await paso(ana, acuerdo, p)).estado, p).toBe(200);
+    expect(await filaDe(s, acuerdo)).toMatchObject({ comision_estado: 'cobrada' });
+    expect((await s.yo('POST', `/datos/camiones/acuerdos/${acuerdo}/pague`)).estado).toBe(200);
+    // Entregado y sin pagar: todavía es un flete vivo.
+    expect((await ficha()).fletesVivos).toBe(true);
+    expect((await paso(ana, acuerdo, 'pago-recibido')).estado).toBe(200);
+    expect((await ficha()).fletesVivos).toBe(false);
+    expect(
+      (await s.yo('POST', `/datos/camiones/acuerdos/${acuerdo}/calificar`, { estrellas: 5 }))
+        .estado,
+    ).toBe(201);
+    expect(
+      (
+        await ana.yo('POST', `/datos/conductor/camiones/acuerdos/${acuerdo}/calificar`, {
+          estrellas: 5,
+        })
+      ).estado,
+    ).toBe(201);
+    // Lo nuevo sí exige la ciudad abierta.
+    expect((await s.yo('POST', '/datos/camiones/cargas', CARGA)).estado).toBe(409);
+  });
+});
+
+describe('C-CAMIONES-CLASIFICADOS (p): publicar avisa por Driver y por correo, nunca por mensaje de texto', () => {
+  /** Los correos que saldrían, con el servicio de correo de mentira. */
+  function buzon(
+    respuesta: () => Response = () => Response.json({ success: true, message_id: 'm' }),
+  ) {
+    const enviados: { to: string; subject: string; text: string; html: string }[] = [];
+    usarTransporteCorreo(async (_e, init) => {
+      const c = JSON.parse(String(init.body));
+      enviados.push({ to: c.to[0].address, subject: c.subject, text: c.text, html: c.html });
+      return respuesta();
+    });
+    return enviados;
+  }
+  async function conDesconectados(cuantos: number) {
+    const mensajes = vi.fn(async () => Response.json({ sid: 'SM1', data: [] }));
+    vi.stubGlobal('fetch', mensajes);
+    const s = await escena({ sms: true });
+    await s.encender();
+    await s.equipo('PUT', '/datos/admin/camiones/config', {
+      smsActivo: true,
+      silencioDesde: 0,
+      silencioHasta: 0,
+    });
+    const lista: Camionero[] = [];
+    for (let i = 0; i < cuantos; i++) {
+      const c = await s.camionero(
+        ['Luis Fletes', 'Marta Fletes', 'Pedro Cargas'][i] ?? 'Rosa Cargas',
+      );
+      await s.m.DB.prepare(
+        "UPDATE usuarios SET telefono = ?, sms_consentido_en = datetime('now') WHERE id = ?",
+      )
+        .bind(`+58414555020${i}`, c.id)
+        .run();
+      await c.yo('POST', '/datos/repartidor/conectar', { conectado: false });
+      lista.push(c);
+    }
+    const canal = async (nombre: string) =>
+      (
+        await s.m.DB.prepare(
+          'SELECT conductor_id FROM camiones_avisos WHERE canal = ? ORDER BY conductor_id',
+        )
+          .bind(nombre)
+          .all<{ conductor_id: string }>()
+      ).results.map((f) => f.conductor_id);
+    const sms = async () =>
+      Number(
+        (
+          await s.m.DB.prepare(
+            "SELECT COUNT(*) AS n FROM sms_enviados WHERE tipo = 'camiones_carga'",
+          ).first<{ n: number }>()
+        )?.n,
+      );
+    const correoDe = async (id: string) =>
+      (await s.m.DB.prepare('SELECT correo FROM usuarios WHERE id = ?')
+        .bind(id)
+        .first<{ correo: string }>())!.correo;
+    return { s, lista, canal, sms, correoDe };
+  }
+
+  it('con varios camiones desconectados y los mensajes de texto encendidos: cero mensajes y un correo a cada uno', async () => {
+    const { s, lista, canal, sms, correoDe } = await conDesconectados(3);
+    await s.m.DB.prepare("UPDATE usuarios SET idioma = 'es' WHERE id = ?").bind(lista[0]!.id).run();
+    await s.m.DB.prepare("UPDATE usuarios SET idioma = 'en' WHERE id = ?").bind(lista[1]!.id).run();
+    const correoEs = await correoDe(lista[0]!.id);
+    const correoEn = await correoDe(lista[1]!.id);
+    const correos = buzon();
+    await s.publicar({
+      queLleva: 'Cemento, mira https://otra-pagina.com/x o paula@gmail.com',
+    });
+    expect(await sms()).toBe(0);
+    expect(await canal('sms')).toEqual([]);
+    const todos = lista.map((c) => c.id).sort();
+    expect(await canal('aviso')).toEqual(todos);
+    expect(await canal('correo')).toEqual(todos);
+    expect(correos.map((c) => c.to).sort()).toEqual(
+      (await Promise.all(todos.map(correoDe))).sort(),
+    );
+    const es = correos.find((c) => c.to === correoEs)!;
+    expect(es.subject).toBe(`Carga nueva en ${CCS.nombre}`);
+    for (const dato of ['Cemento', CARGA.recoger, CARGA.entregar, MANANA])
+      expect(es.text).toContain(dato);
+    expect(es.text).toContain('Abre Divoox Driver y pon tu precio');
+    const en = correos.find((c) => c.to === correoEn)!;
+    expect(en.subject).toBe(`New load in ${CCS.nombre}`);
+    expect(en.text).toContain('Open Divoox Driver and send your price');
+    // Nada del cliente, ni un enlace o un correo que haya escrito él.
+    for (const c of correos)
+      expect(c.text + c.html).not.toMatch(/Contratante|Pérez|5550101|otra-pagina|paula@/);
+  });
+
+  it('si el correo falla o el cupo del día va alto, la carga queda publicada igual', async () => {
+    const { s, lista, canal } = await conDesconectados(1);
+    const callado = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const caidos = buzon(() => Response.json({ error: 'caído' }, { status: 500 }));
+    const una = await s.publicar();
+    expect(caidos.length).toBeGreaterThan(0);
+    expect(callado.mock.calls.flat().join(' ')).toContain('camiones: correo de carga');
+    callado.mockRestore();
+    expect((await lista[0]!.yo('GET', '/datos/conductor/camiones/cargas')).datos.cargas[0].id).toBe(
+      una,
+    );
+    // Con el 80 % del cupo gastado manda el freno de la pieza de correo: no sale ni se guarda para mañana.
+    const correos = buzon();
+    await s.m.DB.prepare(
+      "INSERT OR REPLACE INTO correo_cuentas (dia, tipo, enviados, incluidos) VALUES (date('now'), '_proveedor', 90, 100)",
+    ).run();
+    await s.publicar();
+    expect(correos).toEqual([]);
+    expect(await canal('aviso')).toHaveLength(2);
+  });
+
+  it('con el peso, solo se avisa a los camiones que pueden llevarla y a los demás no les sale', async () => {
+    const { s, lista, canal } = await conDesconectados(0);
+    expect(lista).toEqual([]);
+    const correos = buzon();
+    const chica = await s.camionero('Camioneta Chica', 2_000, 'pickup');
+    // 350 de 3.000 kg de fábrica, y otro igual que declaró 6.000 en su aviso.
+    const mediano = await s.camionero('Camión Mediano');
+    const grande = await s.camionero('Camión Grande');
+    const mudanza = await s.camionero('Mudanza Siete Mil', 2_000, 'camion_mudanza');
+    await chica.yo('PUT', '/datos/conductor/camiones/ficha', {
+      vehiculoId: chica.camion,
+      capacidadKg: 1_200,
+    });
+    await grande.yo('PUT', '/datos/conductor/camiones/ficha', {
+      vehiculoId: grande.camion,
+      capacidadKg: 6_000,
+    });
+    const carga = await s.publicar({ pesoKg: 5_000 });
+    const pueden = [grande.id, mudanza.id].sort();
+    expect(await canal('aviso')).toEqual(pueden);
+    expect(await canal('correo')).toEqual(pueden);
+    // (Los demás correos del buzón son los de sus registros.)
+    const deCarga = correos.filter((c) => /Carga nueva|New load/.test(c.subject));
+    expect(deCarga).toHaveLength(2);
+    expect(deCarga[0]?.text).toMatch(/5[.,]000 kg/);
+    const cargasDe = async (c: Camionero) =>
+      (await c.yo('GET', '/datos/conductor/camiones/cargas')).datos.cargas;
+    expect(await cargasDe(chica)).toEqual([]);
+    expect(await cargasDe(mediano)).toEqual([]);
+    expect((await cargasDe(grande))[0]).toMatchObject({ id: carga, pesoKg: 5_000 });
+    expect(await cargasDe(mudanza)).toHaveLength(1);
+    // Tampoco la contesta quien no puede con ella.
+    const no = await chica.yo('PUT', `/datos/conductor/camiones/cargas/${carga}/respuesta`, {
+      precio: 4_000,
+    });
+    expect(no.estado).toBe(422);
+    expect(no.datos.error).toBe('That truck can’t carry the weight of this load.');
+    expect((await s.yo('GET', `/datos/camiones/cargas/${carga}`)).datos.carga.pesoKg).toBe(5_000);
+    // Sin peso les llega a todos, y la respuesta lo dice con null.
+    const libre = await s.publicar();
+    expect((await cargasDe(chica)).map((g: { id: string }) => g.id)).toEqual([libre]);
+    expect((await s.yo('GET', `/datos/camiones/cargas/${libre}`)).datos.carga.pesoKg).toBeNull();
+    // A un camión que no puede no se le avisa: se le dice al cliente en su casilla.
+    const directo = await s.yo('POST', '/datos/camiones/cargas', {
+      ...CARGA,
+      pesoKg: 5_000,
+      camionId: chica.camion,
+    });
+    expect(directo.estado).toBe(422);
+    expect(directo.datos).toMatchObject({
+      campo: 'pesoKg',
+      error:
+        'That truck can’t carry that weight. Pick a bigger one or post your load for everyone.',
+    });
+    for (const pesoKg of [0, -5, 60_001, 1.5])
+      expect(
+        (await s.yo('POST', '/datos/camiones/cargas', { ...CARGA, pesoKg })).estado,
+        String(pesoKg),
+      ).toBe(400);
+  });
+
+  it('con dos camiones, contesta con el que puede llevar el peso', async () => {
+    const { s } = await conDesconectados(0);
+    buzon();
+    const ana = await s.camionero('Ana Dos Camiones', 2_000, 'pickup');
+    const beto = await s.camionero('Beto Mudanzas', 2_000, 'camion_mudanza');
+    // El segundo camión de Ana es el grande.
+    await s.m.DB.prepare(
+      "UPDATE vehiculos SET conductor_id = ?, creado_en = datetime('now', '+1 minute') WHERE id = ?",
+    )
+      .bind(ana.id, beto.camion)
+      .run();
+    const carga = await s.publicar({ pesoKg: 5_000 });
+    const ruta = `/datos/conductor/camiones/cargas/${carga}/respuesta`;
+    expect((await ana.yo('PUT', ruta, { precio: 4_000, vehiculoId: ana.camion })).estado).toBe(422);
+    expect((await ana.yo('PUT', ruta, { precio: 4_000 })).estado).toBe(200);
+    expect(
+      (await s.yo('GET', `/datos/camiones/cargas/${carga}`)).datos.respuestas[0].camion.id,
+    ).toBe(beto.camion);
+  });
+
+  it('«Avisarle que lo necesito» a un camión desconectado manda un solo mensaje de texto y respeta los topes', async () => {
+    const { s, lista, canal, sms } = await conDesconectados(2);
+    const correos = buzon();
+    const [uno, otro] = lista as [Camionero, Camionero];
+    await s.publicar({ camionId: uno.camion });
+    expect(await sms()).toBe(1);
+    expect(await canal('sms')).toEqual([uno.id]);
+    expect(await canal('aviso')).toEqual([uno.id]);
+    expect(correos).toEqual([]);
+    // Conectado no recibe mensaje de texto: ya le sonó Driver.
+    const ana = await s.camionero('Ana Conectada');
+    await s.m.DB.prepare(
+      "UPDATE usuarios SET telefono = '+584145550209', sms_consentido_en = datetime('now') WHERE id = ?",
+    )
+      .bind(ana.id)
+      .run();
+    await s.publicar({ camionId: ana.camion });
+    expect(await sms()).toBe(1);
+    // Con el tope de la ciudad ya gastado, tampoco el otro.
+    await s.equipo('PUT', '/datos/admin/camiones/config', { smsPorCiudadDia: 1 });
+    await s.publicar({ camionId: otro.camion });
+    expect(await sms()).toBe(1);
+    expect(await canal('aviso')).toContain(otro.id);
   });
 });

@@ -5,6 +5,7 @@ import {
   PASOS_CAMION,
   calificacionPublicada,
   capacidadDeCamion,
+  capacidadKgDeCamion,
   cargaVigente,
   carroceriaEsCamion,
   configCamiones,
@@ -15,7 +16,6 @@ import {
   numeroDePaso,
   pasoSiguienteDeCamion,
   primerNombre,
-  rangoDeReferencia,
   repartoDeAcuerdo,
 } from './camiones';
 
@@ -75,13 +75,26 @@ describe('C-CAMIONES-CLASIFICADOS: la pieza compartida', () => {
     expect(c.smsActivo).toBe(true);
     expect(c.taparCelular).toBe(false);
     expect('inventado' in c).toBe(false);
-    // De fábrica: sin mensajes de texto, sin tapar, sin celular tras el acuerdo y sin precio de referencia.
-    expect(CONFIG_CAMIONES_FABRICA).toMatchObject({
-      smsActivo: false,
-      taparCelular: false,
-      compartirCelularTrasAcuerdo: false,
-      referenciaActiva: false,
-    });
+    // De fábrica: sin mensajes de texto y sin tapar.
+    expect(CONFIG_CAMIONES_FABRICA).toMatchObject({ smsActivo: false, taparCelular: false });
+    // Lo que no está construido no tiene interruptor, y uno guardado de antes se ignora.
+    const viejo = configCamiones({ compartirCelularTrasAcuerdo: true, referenciaActiva: true });
+    expect(viejo).toEqual(CONFIG_CAMIONES_FABRICA);
+    expect(Object.keys(CONFIG_CAMIONES_FABRICA).sort()).toEqual(
+      [
+        'bannerInicio',
+        'calificacionDiasCiega',
+        'cargasPorClienteDia',
+        'diasAbierta',
+        'silencioDesde',
+        'silencioHasta',
+        'smsActivo',
+        'smsPorCamionDia',
+        'smsPorCiudadDia',
+        'smsPorClienteDia',
+        'taparCelular',
+      ].sort(),
+    );
   });
 
   it('las horas de silencio cruzan la medianoche', () => {
@@ -126,25 +139,14 @@ describe('C-CAMIONES-CLASIFICADOS: la pieza compartida', () => {
     expect(repartoDeAcuerdo(1_000, -5).comision).toBe(0);
   });
 
-  it('el precio de referencia no se inventa: apagado, o con pocos acuerdos o pocos conductores, no hay rango', () => {
-    const acuerdos = Array.from({ length: 12 }, (_, i) => ({
-      precio: 30_000 + i * 1_000,
-      conductorId: `c${i % 4}`,
-    }));
-    expect(rangoDeReferencia(acuerdos, CONFIG_CAMIONES_FABRICA)).toBeNull();
-    const encendido = { ...CONFIG_CAMIONES_FABRICA, referenciaActiva: true };
-    expect(rangoDeReferencia(acuerdos.slice(0, 9), encendido)).toBeNull();
-    expect(
-      rangoDeReferencia(
-        acuerdos.map((a) => ({ ...a, conductorId: 'uno' })),
-        encendido,
-      ),
-    ).toBeNull();
-    const rango = rangoDeReferencia(acuerdos, encendido);
-    expect(rango).toMatchObject({ acuerdos: 12 });
-    expect(rango!.desde).toBeGreaterThan(30_000);
-    expect(rango!.hasta).toBeLessThan(41_000);
-    expect(rango!.desde).toBeLessThan(rango!.hasta);
+  it('la capacidad en kilos es la que ya se muestra de cada carrocería, o la que declaró el conductor', () => {
+    for (const c of CARROCERIAS_CAMION) {
+      const kg = capacidadKgDeCamion(c, 0);
+      expect(kg, c).toBeGreaterThan(0);
+      expect(capacidadDeCamion(c, 0, 'es'), c).toBe(capacidadDeCamion(c, kg, 'es'));
+    }
+    expect(capacidadKgDeCamion('pickup', 1_200)).toBe(1_200);
+    expect(capacidadKgDeCamion('sedan', 0)).toBe(0);
   });
 
   it('la calificación es a ciegas: se ve cuando calificaron los dos o al pasar los días de espera', () => {

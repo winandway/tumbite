@@ -24,8 +24,8 @@ Candado que nace con esto: `C-CAMIONES-CLASIFICADOS`.
 8. **Pago.** Entre ellos, por pago móvil. Divoox no toca ese dinero. Sin tarjeta.
 9. **Comisión.** Del saldo prepago del conductor, con la pieza que ya existe.
 10. **Calificación.** De los dos, al llegar a «Pagado».
-11. **Precio guardado.** Cada acuerdo aceptado queda con su ruta y su carga. El rango de referencia nace
-    apagado.
+11. **Precio guardado.** Cada acuerdo aceptado queda con su ruta y su carga. El rango de precios de
+    referencia no está construido.
 12. **Inicio del cliente.** Cuadro «Camiones» donde hoy está Licores; Licores dentro de «Más servicios»;
     «Más servicios» se despliega hacia abajo; banner «Contrata camiones».
 
@@ -52,7 +52,7 @@ automática.
 | `camiones_respuestas`     | El precio de cada conductor para una carga; una viva por conductor                               |
 | `camiones_mensajes`       | El chat del hilo carga más conductor, con la marca de aviso amarillo                             |
 | `camiones_acuerdos`       | La tarjeta de acuerdo y el contrato: precio, comisión, paso actual y la hora de cada paso        |
-| `camiones_avisos`         | Cada aviso enviado (notificación o texto), para los topes                                        |
+| `camiones_avisos`         | Cada aviso enviado (notificación, correo o texto), para los topes                                |
 | `camiones_calificaciones` | Estrellas de cada lado; una por acuerdo y autor                                                  |
 
 Ninguna columna nueva en tablas que ya existen.
@@ -64,7 +64,7 @@ Cliente:
 - `GET /camiones/ciudades` — ciudades con camiones (para quien está en otro país o ciudad).
 - `GET /camiones?zona=` — directorio de la ciudad.
 - `GET /camiones/:id` — ficha con la marca de verificado y las calificaciones.
-- `POST /camiones/cargas` — publicar (o avisar a un camión, con `camion`).
+- `POST /camiones/cargas` — publicar (o avisar a un camión, con `camionId`); `pesoKg` opcional.
 - `GET /camiones/cargas/mias` y `GET /camiones/cargas/:id` — mis cargas con sus respuestas.
 - `PUT /camiones/cargas/:id` y `POST /camiones/cargas/:id/cerrar`.
 - `GET|POST /camiones/cargas/:id/chat/:conductor`.
@@ -93,29 +93,29 @@ Equipo:
 
 Fuente: la ficha. Lo que la ficha no pudo verificar va como inferencia y así se rotula allí.
 
-| Tema                                  | Como nace                                                                                                                     | Interruptor                      |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| Celular en el chat antes del acuerdo  | Solo aviso amarillo; no se tapa                                                                                               | `tapar_celular`                  |
-| Qué se comparte al aceptar            | Llamada por la app, sin números; al entregar, los datos de pago móvil del conductor                                           | `compartir_celular_tras_acuerdo` |
-| Cuánto dura abierta una carga         | Hasta el día del viaje, siete días como mucho                                                                                 | `dias_abierta`                   |
-| Quién propone el acuerdo              | El conductor; el cliente acepta o pide un cambio con su precio                                                                | —                                |
-| Cuándo se cobra la comisión           | Se aparta al aceptar, se cobra al «Entregado», se suelta si se cancela                                                        | `momento_comision`               |
-| Conductor sin saldo ni crédito        | Puede contestar con su precio; no puede mandar la tarjeta de acuerdo hasta recargar. El cliente conserva las demás respuestas | —                                |
-| Cancelar después del acuerdo          | Antes de recoger: sin cargo, cuenta en el perfil de quien cancela. Después de recoger: abre un caso                           | `cancelacion_sin_cargo_hasta`    |
-| Ciudad que manda en la comisión       | La de recogida                                                                                                                | —                                |
-| A quién le llega la carga             | A los camiones de la ciudad de recogida                                                                                       | `avisar_ciudad_destino`          |
-| Avisos a desconectados                | Notificación a todos; mensaje de texto solo a quien no tiene la notificación activa                                           | —                                |
-| Topes de mensajes de texto            | Tres por camión y día; diez por cliente y día; tope del día por ciudad; nunca de noche                                        | en la configuración              |
-| Precio de referencia                  | Apagado. Se enciende con diez acuerdos de tres conductores distintos en noventa días                                          | `referencia_activa`              |
-| Calificación                          | A ciegas: se publica cuando califican los dos o a los catorce días                                                            | —                                |
-| Adelanto                              | Solo anotado en el acuerdo; Divoox no lo cobra ni lo guarda                                                                   | —                                |
-| Foto del camión                       | La que el conductor publique en su aviso; mientras tanto, el dibujo de su tipo                                                | `foto_registro_publica`          |
-| Otros contactos (fijo, correo, redes) | Sin aviso por ahora; anotado para Richard                                                                                     | —                                |
+| Tema                                  | Como nace                                                                                                                                                                                                      | Interruptor                   |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| Celular en el chat antes del acuerdo  | Solo aviso amarillo; no se tapa                                                                                                                                                                                | `tapar_celular`               |
+| Qué se comparte al aceptar            | Nada nuevo: siguen por el chat de la app. Compartir el celular después del acuerdo NO está construido                                                                                                          | —                             |
+| Cuánto dura abierta una carga         | Hasta el día del viaje, siete días como mucho                                                                                                                                                                  | `dias_abierta`                |
+| Quién propone el acuerdo              | El conductor; el cliente acepta o pide un cambio con su precio                                                                                                                                                 | —                             |
+| Cuándo se cobra la comisión           | Se aparta al aceptar, se cobra al «Entregado», se suelta si se cancela                                                                                                                                         | `momento_comision`            |
+| Conductor sin saldo ni crédito        | Puede contestar con su precio; no puede mandar la tarjeta de acuerdo hasta recargar. El cliente conserva las demás respuestas                                                                                  | —                             |
+| Cancelar después del acuerdo          | Antes de recoger: sin cargo, cuenta en el perfil de quien cancela. Después de recoger: abre un caso                                                                                                            | `cancelacion_sin_cargo_hasta` |
+| Ciudad que manda en la comisión       | La de recogida                                                                                                                                                                                                 | —                             |
+| A quién le llega la carga             | A los camiones de la ciudad de recogida que pueden con su peso, si el cliente lo dijo (`pesoKg`). Avisar a la ciudad de destino NO está construido                                                             | —                             |
+| Avisos a desconectados                | Al publicar: notificación en Driver y un correo a cada camión que puede con la carga; nunca mensaje de texto. Al avisarle a un camión concreto: notificación y, si está desconectado, un solo mensaje de texto | `smsActivo`                   |
+| Topes de mensajes de texto            | Tres por camión y día; diez por cliente y día; tope del día por ciudad; nunca de noche                                                                                                                         | en la configuración           |
+| Precio de referencia                  | NO está construido. Cada acuerdo guarda su precio, su ruta y su carga                                                                                                                                          | —                             |
+| Calificación                          | A ciegas: se publica cuando califican los dos o a los catorce días                                                                                                                                             | —                             |
+| Adelanto                              | Solo anotado en el acuerdo; Divoox no lo cobra ni lo guarda                                                                                                                                                    | —                             |
+| Foto del camión                       | La que el conductor publique en su aviso; mientras tanto, el dibujo de su tipo. La del registro no se publica                                                                                                  | —                             |
+| Otros contactos (fijo, correo, redes) | Sin aviso por ahora; anotado para Richard                                                                                                                                                                      | —                             |
 
 ## 4. Lo que solo enciende Richard
 
 1. El servicio en producción, por ciudad.
-2. Los mensajes de texto reales a conductores.
+2. Los mensajes de texto reales a un camión desconectado (solo al avisarle a él; publicar no manda).
 3. El cobro real de la comisión (depende de que la política de comisión de cada ciudad esté cargada y
    aprobada: 15 % en Venezuela, 10 % en Ciudad Guayana).
 
@@ -139,18 +139,18 @@ billetera, pido esa frase aparte y mientras tanto la comisión queda apagada.
 
 ### Por estabilizar que toca (frena la carta)
 
-| Módulo                 | Para qué                                                                   | Frase literal de Richard                                   |
-| ---------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `base`                 | Siete tablas nuevas, el servicio en el catálogo y el enrutado por estado   | «autorizo romper el congelamiento de base»                 |
-| `comun`                | Piezas compartidas, lista del inicio, textos en inglés y registro de rutas | «autorizo romper el congelamiento de comun»                |
-| `app-divoox`           | Inicio nuevo y las pantallas de Camiones del cliente                       | «autorizo romper el congelamiento de app-divoox»           |
-| `app-driver`           | Aviso del camión, cargas, precio, chat, acuerdo y franja en Driver         | «autorizo romper el congelamiento de app-driver»           |
-| `avisos`               | Los avisos nuevos, el mensaje de texto y la novedad para conductores       | «autorizo romper el congelamiento de avisos»               |
-| `publicidad`           | Que un banner pueda abrir Camiones                                         | «autorizo romper el congelamiento de publicidad»           |
-| `registro`             | Que borrar una cuenta borre también lo suyo de Camiones                    | «autorizo romper el congelamiento de registro»             |
-| `superadmin-pantallas` | La tarjeta del interruptor, la pantalla de acuerdos y la ayuda interna     | «autorizo romper el congelamiento de superadmin-pantallas» |
-| `docs`                 | La guía pública en español e inglés con sus capturas                       | «autorizo romper el congelamiento de docs»                 |
-| `publicacion`          | Los guiones de capturas y de punta a punta                                 | «autorizo romper el congelamiento de publicacion»          |
+| Módulo                 | Para qué                                                                                    | Frase literal de Richard                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `base`                 | Siete tablas nuevas, el servicio en el catálogo y el enrutado por estado                    | «autorizo romper el congelamiento de base»                 |
+| `comun`                | Piezas compartidas, lista del inicio, textos en inglés y registro de rutas                  | «autorizo romper el congelamiento de comun»                |
+| `app-divoox`           | Inicio nuevo y las pantallas de Camiones del cliente                                        | «autorizo romper el congelamiento de app-divoox»           |
+| `app-driver`           | Aviso del camión, cargas, precio, chat, acuerdo y franja en Driver                          | «autorizo romper el congelamiento de app-driver»           |
+| `avisos`               | Los avisos nuevos, el correo, el mensaje de texto a un camión y la novedad para conductores | «autorizo romper el congelamiento de avisos»               |
+| `publicidad`           | Que un banner pueda abrir Camiones                                                          | «autorizo romper el congelamiento de publicidad»           |
+| `registro`             | Que borrar una cuenta borre también lo suyo de Camiones                                     | «autorizo romper el congelamiento de registro»             |
+| `superadmin-pantallas` | La tarjeta del interruptor, la pantalla de acuerdos y la ayuda interna                      | «autorizo romper el congelamiento de superadmin-pantallas» |
+| `docs`                 | La guía pública en español e inglés con sus capturas                                        | «autorizo romper el congelamiento de docs»                 |
+| `publicacion`          | Los guiones de capturas y de punta a punta                                                  | «autorizo romper el congelamiento de publicacion»          |
 
 No toca `viajes`, `despacho`, `reloj`, `verificaciones`, `gerentes`, `zonas-precios`, `recargas` ni
 `promociones`. El vencimiento de una carga se calcula al leerla; no hay tarea nueva del reloj.
@@ -171,3 +171,11 @@ No toca `viajes`, `despacho`, `reloj`, `verificaciones`, `gerentes`, `zonas-prec
 3. Cliente: pantallas de Camiones y el inicio.
 4. Panel, ayuda interna, Docs y web.
 5. Candado, revisor de calidad, vista previa, tren y tiendas.
+
+## 7. El diseño aprobado no se rompe
+
+Richard aprobó la demostración el 26 dic 2026 y pidió que quede como regla (C-CAMIONES-DISENO-APROBADO):
+cada pantalla de la app lleva los textos, el orden y las piezas de la suya, y solo cambia el dibujo por la
+foto real del camión. La referencia está en `docs/disenos/camiones-demo/`; cada cosa que la app todavía
+no puede mostrar está ahí, en `fuera`, con el dato que falta. Lo único añadido es el peso opcional de la
+carga, por orden suya del mismo día.

@@ -4,9 +4,11 @@ import {
   type CamionPublico,
   type ConfigCamiones,
   type EstadoAcuerdo,
+  PAISES_CAMIONES,
   type PasoCamion,
   SERVICIO_CAMIONES,
   capacidadDeCamion,
+  capacidadKgDeCamion,
   configCamiones,
   nombreDeCamion,
   primerNombre,
@@ -58,8 +60,16 @@ export async function zonaDe(db: D1Database, id: string): Promise<Zona | null> {
     .first<Zona>();
 }
 
-/** ¿Camiones está abierto en esa ciudad para esa persona? (El interruptor de Países y servicios.) */
+/**
+ * ¿Camiones está abierto en esa ciudad para esa persona? (El interruptor de Países y servicios.)
+ * Fuera de los países del servicio siempre está cerrado, diga lo que diga la fila de la ciudad.
+ */
 export async function abiertoEn(db: D1Database, zonaId: string, usuarioId: string | null) {
+  const zona = await db
+    .prepare('SELECT pais FROM zonas WHERE id = ?')
+    .bind(zonaId)
+    .first<{ pais: string }>();
+  if (!zona || !PAISES_CAMIONES.includes(zona.pais)) return false;
   return (await estadoServicioEnZona(db, SERVICIO_CAMIONES, zonaId, usuarioId)) === 'disponible';
 }
 
@@ -82,6 +92,14 @@ export function relojDe(zonaHoraria: string, ahora = new Date()) {
   const de = (t: string) => partes.find((p) => p.type === t)?.value ?? '';
   return { hoy: `${de('year')}-${de('month')}-${de('day')}`, hora: Number(de('hour')) };
 }
+
+/**
+ * Los kilos que lleva el vehículo `v` con su ficha `f` (LEFT JOIN camiones_fichas): los que declaró el
+ * conductor o los de su carrocería, los mismos de `capacidadKgDeCamion`.
+ */
+export const SQL_CAPACIDAD_KG = `(CASE WHEN COALESCE(f.capacidad_kg, 0) > 0 THEN f.capacidad_kg ELSE CASE v.carroceria ${CARROCERIAS_CAMION.map(
+  (c) => `WHEN '${c}' THEN ${capacidadKgDeCamion(c, 0)}`,
+).join(' ')} ELSE 0 END END)`;
 
 const LISTA_CARROCERIAS = CARROCERIAS_CAMION.map((c) => `'${c}'`).join(', ');
 
@@ -197,16 +215,24 @@ export async function camionesPorIds(
   return new Map(results.map((r) => [r.id, aPublico(r, idioma)]));
 }
 
-/** El camión con que trabaja un conductor en Camiones: su vehículo activo si es camión; si no, el primero. */
+/**
+ * Un camión de ese conductor que hoy sale en el directorio (aprobado y a la vista): el que se pide con
+ * `vehiculoId` o, si no se pide ninguno, el primero que registró. Con `pesoKg`, solo uno que pueda con él.
+ */
 export async function camionDelConductor(
   db: D1Database,
   conductorId: string,
   cfg: ConfigCamiones,
   idioma: Idioma,
+  vehiculoId: string | null = null,
+  pesoKg: number | null = null,
 ): Promise<CamionPublico | null> {
   const r = await db
-    .prepare(`${SQL_CAMION(dias(cfg))} AND u.id = ? ORDER BY v.creado_en LIMIT 1`)
-    .bind(conductorId)
+    .prepare(
+      `${SQL_CAMION(dias(cfg))} AND u.id = ?1 AND (?2 IS NULL OR v.id = ?2)
+          AND (?3 IS NULL OR ${SQL_CAPACIDAD_KG} >= ?3) ORDER BY v.creado_en LIMIT 1`,
+    )
+    .bind(conductorId, vehiculoId, pesoKg)
     .first<FilaCamion>();
   return r ? aPublico(r, idioma) : null;
 }

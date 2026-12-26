@@ -48,13 +48,13 @@ export type EstadoAcuerdo = 'propuesto' | 'cambio_pedido' | 'aceptado' | 'cancel
 export interface ConfigCamiones {
   /** Días que una carga sigue abierta como mucho (se cierra antes si llega el día del viaje). */
   diasAbierta: number;
-  /** Mensajes de texto que puede recibir un camión en un día por cargas nuevas. */
+  /** Mensajes de texto que puede recibir un camión en un día porque un cliente le avisó a él. */
   smsPorCamionDia: number;
   /** Mensajes de texto que puede disparar un cliente en un día. */
   smsPorClienteDia: number;
   /** Mensajes de texto de Camiones que salen en una ciudad en un día. */
   smsPorCiudadDia: number;
-  /** ¿Salen mensajes de texto? Apagado: solo el aviso de Driver. */
+  /** ¿Sale el mensaje de texto de «Avisarle que lo necesito» a un camión desconectado? Publicar nunca manda. */
   smsActivo: boolean;
   /** Hora local desde la que no sale ningún mensaje de texto, y hasta cuál. */
   silencioDesde: number;
@@ -63,17 +63,6 @@ export interface ConfigCamiones {
   cargasPorClienteDia: number;
   /** Interruptor de Richard: tapar el celular escrito antes del acuerdo (apagado = solo se avisa). */
   taparCelular: boolean;
-  /** Interruptor de Richard: mostrar el celular de cada uno al aceptar el acuerdo. */
-  compartirCelularTrasAcuerdo: boolean;
-  /** Interruptor: avisar también a los camiones de la ciudad de destino. */
-  avisarCiudadDestino: boolean;
-  /** Interruptor: mostrar la foto del registro del vehículo si el conductor no publicó la suya. */
-  fotoRegistroPublica: boolean;
-  /** El rango de precios de referencia. Nace apagado: se muestra solo con datos reales suficientes. */
-  referenciaActiva: boolean;
-  referenciaMinAcuerdos: number;
-  referenciaMinConductores: number;
-  referenciaDias: number;
   /** Días tras los que una calificación se publica aunque el otro no haya calificado. */
   calificacionDiasCiega: number;
   /** Interruptor: el banner «Contrata camiones» del carrusel del inicio (sale solo donde hay Camiones). */
@@ -90,13 +79,6 @@ export const CONFIG_CAMIONES_FABRICA: ConfigCamiones = {
   silencioHasta: 7,
   cargasPorClienteDia: 5,
   taparCelular: false,
-  compartirCelularTrasAcuerdo: false,
-  avisarCiudadDestino: false,
-  fotoRegistroPublica: false,
-  referenciaActiva: false,
-  referenciaMinAcuerdos: 10,
-  referenciaMinConductores: 3,
-  referenciaDias: 90,
   calificacionDiasCiega: 14,
   bannerInicio: true,
 };
@@ -109,18 +91,11 @@ const ENTEROS: ReadonlyArray<[keyof ConfigCamiones, number, number]> = [
   ['silencioDesde', 0, 23],
   ['silencioHasta', 0, 23],
   ['cargasPorClienteDia', 1, 50],
-  ['referenciaMinAcuerdos', 3, 1000],
-  ['referenciaMinConductores', 2, 100],
-  ['referenciaDias', 7, 730],
   ['calificacionDiasCiega', 1, 60],
 ];
 const INTERRUPTORES: ReadonlyArray<keyof ConfigCamiones> = [
   'smsActivo',
   'taparCelular',
-  'compartirCelularTrasAcuerdo',
-  'avisarCiudadDestino',
-  'fotoRegistroPublica',
-  'referenciaActiva',
   'bannerInicio',
 ];
 
@@ -162,6 +137,28 @@ export const CARROCERIAS_CAMION: readonly string[] = CARROCERIAS.filter((c) =>
 export function vehiculoDeCarroceria(carroceria: string | null | undefined): VehiculoCarga | null {
   if (carroceria === 'pickup_doble') return 'pickup';
   return carroceria && carroceria in RANGO_CARGA ? (carroceria as VehiculoCarga) : null;
+}
+
+/** Los kilos de cada tipo de vehículo cuando el conductor no declaró los suyos (los que muestra Carga). */
+const CAPACIDAD_KG: Record<VehiculoCarga, number> = {
+  pickup: 800,
+  van: 1_000,
+  camion_350: 3_000,
+  camion_cerrado: 3_000,
+  camion_refrigerado: 3_000,
+  camion_mudanza: 7_000,
+};
+
+/** Los kilos que lleva un camión: los que declaró el conductor o, si no, los de su tipo (0 = no es camión). */
+export function capacidadKgDeCamion(
+  carroceria: string | null | undefined,
+  declarada: number | null | undefined,
+): number {
+  const kg = Math.round(Number(declarada ?? 0));
+  if (kg > 0) return kg;
+  const v = vehiculoDeCarroceria(carroceria);
+  // eslint-disable-next-line security/detect-object-injection -- `v` es de tipo cerrado
+  return v ? CAPACIDAD_KG[v] : 0;
 }
 
 /**
@@ -232,25 +229,6 @@ export function repartoDeAcuerdo(precio: number, comision: number) {
   return { precio, comision: c, ganancia: precio - c };
 }
 
-/**
- * El rango de referencia de una ruta, o null si todavía no hay datos reales suficientes. Nunca se
- * muestra con pocos acuerdos ni con pocos conductores: delataría el precio de alguien.
- */
-export function rangoDeReferencia(
-  acuerdos: ReadonlyArray<{ precio: number; conductorId: string }>,
-  cfg: ConfigCamiones,
-): { desde: number; hasta: number; acuerdos: number } | null {
-  if (!cfg.referenciaActiva) return null;
-  if (acuerdos.length < cfg.referenciaMinAcuerdos) return null;
-  if (new Set(acuerdos.map((a) => a.conductorId)).size < cfg.referenciaMinConductores) return null;
-  const precios = acuerdos.map((a) => a.precio).sort((a, b) => a - b);
-  const en = (q: number) => precios[Math.min(precios.length - 1, Math.floor(q * precios.length))];
-  const desde = en(0.2);
-  const hasta = en(0.8);
-  if (desde === undefined || hasta === undefined) return null;
-  return { desde, hasta, acuerdos: acuerdos.length };
-}
-
 /** ¿Ya se ve la calificación? A ciegas: cuando calificaron los dos, o pasados los días de espera. */
 export function calificacionPublicada(
   c: { calificaronLosDos: boolean; creadaMs: number },
@@ -293,6 +271,8 @@ export interface CargaPublicada {
   /** Si fue un aviso a un solo camión. */
   camionId: string | null;
   avisados: number;
+  /** Peso aproximado en kilos (null = el cliente no lo dijo). */
+  pesoKg?: number | null;
   creadaEn: string;
 }
 

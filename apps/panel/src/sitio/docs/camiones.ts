@@ -52,7 +52,7 @@ const ES: Par = {
     explicacion: [
       'En el inicio de la app Divoox toca «Camiones». Ves los camiones de la ciudad con su foto, su capacidad y si están conectados ahora. Cada uno lleva la marca «Perfil verificado por Divoox»: conductor, documentos y vehículo verificados.',
       'Puedes contratar un camión en Venezuela desde cualquier país. Si estás fuera, primero escoges la ciudad donde está la carga.',
-      'Toca «Publicar mi carga». Escribes qué llevas, de dónde a dónde y qué día. La publicas una sola vez y el aviso les llega a todos los camiones de esa ciudad.',
+      'Toca «Publicar mi carga». Escribes qué llevas, de dónde a dónde y qué día. Si sabes cuánto pesa, lo pones, y así solo se les avisa a los camiones que pueden con esa carga. La publicas una sola vez y el aviso les llega a los camiones de esa ciudad.',
       'Los que quieran te contestan con su precio. Ves todas las respuestas juntas, con la foto del camión y la reputación del conductor, y abres el chat con el que te interese.',
       'También puedes abrir un camión de la lista y tocar «Avisarle que lo necesito». Le llega un aviso aunque esté desconectado.',
       'Todo se conversa en el chat de Divoox. Cierra tu trato ahí: así cuentas con nuestro respaldo. Cuando se ponen de acuerdo, el conductor te manda una tarjeta con la carga, la ruta, el día y el precio. Tú la aceptas o le pides un cambio.',
@@ -136,7 +136,7 @@ const ES: Par = {
     explicacion: [
       'En Divoox Driver aparece «Camiones» cuando tienes un camión de carga aprobado y el servicio está abierto en tu ciudad. No hay que registrarlo de nuevo.',
       'Tu camión sale en la lista de los clientes con su foto, su capacidad y si estás conectado. En «Mi aviso» puedes cambiar la foto, escribir una nota y esconderlo cuando no quieras recibir cargas.',
-      'En «Cargas publicadas» ves lo que la gente necesita mover: qué lleva, de dónde a dónde y qué día. Si te interesa, contestas con tu precio. Lo puedes cambiar o retirar mientras no haya acuerdo.',
+      'Cuando alguien publica una carga que tu camión puede llevar, te avisamos en Divoox Driver y por correo. En «Cargas publicadas» ves lo que la gente necesita mover: qué lleva, de dónde a dónde y qué día. Si te interesa, contestas con tu precio. Lo puedes cambiar o retirar mientras no haya acuerdo.',
       'Después de contestar, se abre el chat con el cliente. Cierra tu trato ahí: así cuentas con nuestro respaldo.',
       'Cuando se pongan de acuerdo, tú llenas la tarjeta de acuerdo con la carga, la ruta, el día y el precio, y se la mandas. Cuando el cliente la acepta, el flete queda contratado.',
       'En «Mis fletes» marcas cada paso: carga recogida, en viaje y entregado. El cliente los ve en su app.',
@@ -198,7 +198,7 @@ const EN: Par = {
     explicacion: [
       'On the Divoox home screen, tap “Trucks.” You see the trucks in the city with their photo, their capacity and whether they are online now. Each one carries the “Profile verified by Divoox” mark: driver, documents and vehicle verified.',
       'Trucks are available in Venezuela, and you can hire one from any country. If you are in the United States and need to move something for your family there, you first choose the city in Venezuela where the load is.',
-      'Tap “Post my load.” You write what you are moving, from where to where, and on what day. You post it once and the notice reaches every truck in that city.',
+      'Tap “Post my load.” You write what you are moving, from where to where, and on what day. If you know about how much it weighs, add it, so only trucks that can carry it are notified. You post it once and the notice reaches the trucks in that city.',
       'The ones who want the job reply with their price. You see all the replies together, with the truck’s photo and the driver’s rating, and open the chat with the one you like.',
       'You can also open a truck from the list and tap “Let them know I need a truck.” The driver gets a notice even when offline.',
       'Everything is discussed in the Divoox chat. Close your deal there: that is how you count on our support. Once you agree, the driver sends you a card with the load, the route, the day and the price. You accept it or ask for a change.',
@@ -282,7 +282,7 @@ const EN: Par = {
     explicacion: [
       '“Trucks” shows in Divoox Driver when you have an approved cargo truck and the service is open in your city. Today it is open in cities in Venezuela. You do not register the truck again.',
       'Your truck appears on the customers’ list with its photo, its capacity and whether you are online. In “My listing” you can change the photo, write a note and hide it when you do not want loads.',
-      'In “Posted loads” you see what people need moved: what it is, from where to where, and on what day. If you want the job, you reply with your price. You can change or withdraw it while there is no agreement.',
+      'When someone posts a load your truck can carry, we let you know in Divoox Driver and by email. In “Posted loads” you see what people need moved: what it is, from where to where, and on what day. If you want the job, you reply with your price. You can change or withdraw it while there is no agreement.',
       'After you reply, the chat with the customer opens. Close your deal there: that is how you count on our support.',
       'Once you agree, you fill in the agreement card with the load, the route, the day and the price, and send it. When the customer accepts it, the haul is hired.',
       'In “My hauls” you mark each step: load picked up, on the way and delivered. The customer sees them in their app.',

@@ -45,12 +45,9 @@ const T = {
     guardado: 'Guardado.',
     interruptores: {
       bannerInicio: 'Banner «Contrata camiones» en el inicio',
-      smsActivo: 'Mensaje de texto al camión desconectado',
+      smsActivo:
+        'Mensaje de texto cuando un cliente le avisa a un camión desconectado (publicar una carga nunca manda)',
       taparCelular: 'Tapar el celular escrito antes del acuerdo (apagado: solo se avisa)',
-      compartirCelularTrasAcuerdo: 'Mostrar el celular de cada uno al aceptar el acuerdo',
-      avisarCiudadDestino: 'Avisar también a los camiones de la ciudad de destino',
-      fotoRegistroPublica: 'Usar la foto del registro si el conductor no publicó la suya',
-      referenciaActiva: 'Mostrar el rango de precios de viajes parecidos',
     },
     topes: {
       diasAbierta: 'Días que una carga queda abierta',
@@ -60,9 +57,6 @@ const T = {
       smsPorCiudadDia: 'Mensajes de texto por ciudad al día',
       silencioDesde: 'Sin mensajes de texto desde las (hora)',
       silencioHasta: 'Sin mensajes de texto hasta las (hora)',
-      referenciaMinAcuerdos: 'Acuerdos mínimos para mostrar el rango',
-      referenciaMinConductores: 'Conductores distintos para mostrar el rango',
-      referenciaDias: 'Días que cuentan para el rango',
       calificacionDiasCiega: 'Días para publicar una calificación sin la del otro',
     },
     acuerdos: 'Acuerdos',
@@ -119,12 +113,9 @@ const T = {
     guardado: 'Saved.',
     interruptores: {
       bannerInicio: '“Hire a truck” banner on the home screen',
-      smsActivo: 'Text message to an offline truck',
+      smsActivo:
+        'Text message when a customer contacts one offline truck (posting a load never sends any)',
       taparCelular: 'Hide a phone number written before the deal (off: notice only)',
-      compartirCelularTrasAcuerdo: 'Show each other’s phone once the deal is accepted',
-      avisarCiudadDestino: 'Also notify trucks in the destination city',
-      fotoRegistroPublica: 'Use the registration photo when the driver has not posted one',
-      referenciaActiva: 'Show the price range of similar hauls',
     },
     topes: {
       diasAbierta: 'Days a load stays open',
@@ -134,9 +125,6 @@ const T = {
       smsPorCiudadDia: 'Text messages per city per day',
       silencioDesde: 'No text messages from (hour)',
       silencioHasta: 'No text messages until (hour)',
-      referenciaMinAcuerdos: 'Minimum deals to show the range',
-      referenciaMinConductores: 'Different drivers to show the range',
-      referenciaDias: 'Days counted for the range',
       calificacionDiasCiega: 'Days to publish a rating without the other one',
     },
     acuerdos: 'Deals',
@@ -211,15 +199,7 @@ type Respuesta = {
   totales: Totales | null;
 };
 
-const INTERRUPTORES = [
-  'bannerInicio',
-  'smsActivo',
-  'taparCelular',
-  'compartirCelularTrasAcuerdo',
-  'avisarCiudadDestino',
-  'fotoRegistroPublica',
-  'referenciaActiva',
-] as const;
+const INTERRUPTORES = ['bannerInicio', 'smsActivo', 'taparCelular'] as const;
 const TOPES = [
   'diasAbierta',
   'cargasPorClienteDia',
@@ -228,9 +208,6 @@ const TOPES = [
   'smsPorCiudadDia',
   'silencioDesde',
   'silencioHasta',
-  'referenciaMinAcuerdos',
-  'referenciaMinConductores',
-  'referenciaDias',
   'calificacionDiasCiega',
 ] as const;
 const TOTALES = ['cargas7', 'respuestas7', 'acuerdos7', 'avisosCelular7', 'smsHoy'] as const;
@@ -468,8 +445,8 @@ function TarjetaAcuerdo({
         : comision > 0
           ? t.comisionEstados.prevista
           : t.comisionEstados.sin;
-  // Se puede cancelar mientras el flete no quedó pagado.
-  const vivo = a.estado === 'aceptado' && a.paso !== 'pagado';
+  // Se puede cancelar mientras la carga no esté entregada (el servidor tampoco deja después).
+  const vivo = a.estado === 'aceptado' && a.paso !== 'entregado' && a.paso !== 'pagado';
 
   async function cancelar() {
     if (ocupado) return;

@@ -9327,6 +9327,8 @@ CREATE TABLE IF NOT EXISTS camiones_cargas (
   estado TEXT NOT NULL DEFAULT 'abierta' CHECK (estado IN ('abierta', 'contratada', 'cerrada')),
   camion_id TEXT REFERENCES vehiculos(id),
   avisados INTEGER NOT NULL DEFAULT 0,
+  -- Peso aproximado en kilos, si el cliente lo dijo: solo la ven los camiones que pueden con ella.
+  peso_kg INTEGER CHECK (peso_kg BETWEEN 1 AND 60000),
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -9423,7 +9425,7 @@ CREATE TABLE IF NOT EXISTS camiones_avisos (
   cliente_id TEXT NOT NULL REFERENCES usuarios(id),
   conductor_id TEXT NOT NULL REFERENCES usuarios(id),
   zona_id TEXT NOT NULL REFERENCES zonas(id),
-  canal TEXT NOT NULL CHECK (canal IN ('aviso', 'sms')),
+  canal TEXT NOT NULL CHECK (canal IN ('aviso', 'sms', 'correo')),
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (carga_id, conductor_id, canal)
 );

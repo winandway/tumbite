@@ -6021,6 +6021,7 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "estado",
     "camion_id",
     "avisados",
+    "peso_kg",
     "creado_en",
     "actualizado_en"
   ],

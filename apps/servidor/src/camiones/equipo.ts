@@ -16,6 +16,7 @@ import {
 import { olvidarQuienLoTome } from '../servicioSinOferta';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { avisarA } from './avisos';
 import { cancelarAcuerdo } from './cliente';
 import { CLAVE_CONFIG, acuerdoPorId, leerConfig, zonaDe } from './comun';
 
@@ -111,13 +112,6 @@ const CuerpoConfig = z
     silencioHasta: z.number().int(),
     cargasPorClienteDia: z.number().int(),
     taparCelular: z.boolean(),
-    compartirCelularTrasAcuerdo: z.boolean(),
-    avisarCiudadDestino: z.boolean(),
-    fotoRegistroPublica: z.boolean(),
-    referenciaActiva: z.boolean(),
-    referenciaMinAcuerdos: z.number().int(),
-    referenciaMinConductores: z.number().int(),
-    referenciaDias: z.number().int(),
     calificacionDiasCiega: z.number().int(),
     bannerInicio: z.boolean(),
   })
@@ -148,7 +142,10 @@ camionesEquipo.put('/admin/camiones/config', async (c) => {
   return c.json({ config: despues });
 });
 
-/** El equipo cancela un flete (el caso que llega a soporte con la carga ya recogida). */
+/**
+ * El equipo cancela un flete (el caso que llega a soporte con la carga ya recogida). El motivo les
+ * llega a los dos. Entregado o pagado, tampoco el equipo lo cancela.
+ */
 camionesEquipo.post('/admin/camiones/acuerdos/:id/cancelar', async (c) => {
   const admin = exigir(c, 'admin');
   const db = base(c);
@@ -158,7 +155,7 @@ camionesEquipo.post('/admin/camiones/acuerdos/:id/cancelar', async (c) => {
   );
   const a = await acuerdoPorId(db, c.req.param('id'));
   if (!a) throw new ErrorDatos('No encontramos ese acuerdo.', undefined, 404);
-  await cancelarAcuerdo(db, a, 'equipo', motivo);
+  if (!(await cancelarAcuerdo(db, a, 'equipo', motivo))) return c.json({ ok: true });
   await db
     .prepare(
       `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json)
@@ -171,5 +168,23 @@ camionesEquipo.post('/admin/camiones/acuerdos/:id/cancelar', async (c) => {
       JSON.stringify({ estado: 'cancelado', motivo }),
     )
     .run();
+  for (const destino of [
+    { id: a.cliente_id, app: 'cliente' },
+    { id: a.conductor_id, app: 'repartidor' },
+  ] as const)
+    await avisarA(
+      c.env,
+      db,
+      destino,
+      {
+        titulo: 'El equipo de Divoox canceló el flete',
+        cuerpo: `${a.recoger} a ${a.entregar}, ${a.dia}. Motivo: ${motivo}`,
+      },
+      {
+        titulo: 'The Divoox team cancelled the haul',
+        cuerpo: `${a.recoger} to ${a.entregar}, ${a.dia}. Reason: ${motivo}`,
+      },
+      { tipo: 'camiones_acuerdo', cargaId: a.carga_id, acuerdoId: a.id },
+    );
   return c.json({ ok: true });
 });
