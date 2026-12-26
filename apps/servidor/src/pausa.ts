@@ -98,14 +98,15 @@ const ASUNTOS_SIN_SENAL = ['% no está recibiendo pedidos', '% isn’t receiving
 
 /**
  * C-TIENDA-SIN-SENAL-CLARO: ¿ya le llegó hoy al dueño el correo de «sin señal»? Se mira en el
- * historial de comunicaciones (solo lee). El aviso al celular sale siempre; el correo, uno por día:
+ * historial de comunicaciones (solo lee); un correo omitido por cupo o que falló no cuenta: no llegó. El aviso al celular sale siempre; el correo, uno por día:
  * un negocio que abre y cierra la app varias veces no recibe un correo cada vez.
  */
 async function yaTuvoCorreoHoy(db: D1Database, duenoId: string): Promise<boolean> {
   const f = await db
     .prepare(
       `SELECT 1 AS hay FROM comunicaciones WHERE usuario_id = ? AND canal = 'correo'
-         AND creado_en >= datetime('now', '-24 hours') AND (asunto LIKE ? OR asunto LIKE ?) LIMIT 1`,
+         AND creado_en >= datetime('now', '-24 hours') AND estado IN ('enviado', 'rebotado')
+         AND (asunto LIKE ? OR asunto LIKE ?) LIMIT 1`,
     )
     .bind(duenoId, ...ASUNTOS_SIN_SENAL)
     .first<{ hay: number }>();

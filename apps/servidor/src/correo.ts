@@ -704,11 +704,13 @@ function etiquetaBoton(url: string, l: Lengua): string {
   // C-CORREO-BOTON-CON-SU-NOMBRE: el enlace a la ficha de una app en la tienda dice qué app se
   // descarga. Antes decía «Abrir Divoox» aunque llevara a la tienda de Divoox Merchant.
   const ficha = limpiarDireccion(url);
-  if (ficha === GOOGLE_PLAY.restaurantes || ficha === APP_STORE.restaurantes)
+  // La ficha entera o con parámetros detrás («&hl=es»): la de clientes es prefijo de las otras dos.
+  const esFicha = (u?: string) => !!u && (ficha === u || ficha.startsWith(`${u}&`));
+  if (esFicha(GOOGLE_PLAY.restaurantes) || esFicha(APP_STORE.restaurantes))
     return en3(l, 'Descargar Divoox Merchant', 'Get Divoox Merchant', '下载 Divoox Merchant');
-  if (ficha === GOOGLE_PLAY.driver || ficha === APP_STORE.driver)
+  if (esFicha(GOOGLE_PLAY.driver) || esFicha(APP_STORE.driver))
     return en3(l, 'Descargar Divoox Driver', 'Get Divoox Driver', '下载 Divoox Driver');
-  if (ficha === GOOGLE_PLAY.cliente || ficha === APP_STORE.cliente)
+  if (esFicha(GOOGLE_PLAY.cliente) || esFicha(APP_STORE.cliente))
     return en3(l, 'Descargar Divoox', 'Get Divoox', '下载 Divoox');
   const ruta = url.replace(/^https?:\/\/[^/]+/, '');
   // La app web de Merchant (el aviso de tienda sin señal lleva ahí).

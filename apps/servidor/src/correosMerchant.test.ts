@@ -21,6 +21,15 @@ describe('C-CORREO-BOTON-CON-SU-NOMBRE: el botón dice qué app se descarga', ()
     );
   });
 
+  it('el enlace de la tienda con parámetros detrás se reconoce igual', () => {
+    expect(aHtml(`Descárgala:\n${GOOGLE_PLAY.restaurantes}&hl=es`, 'es')).toContain(
+      '>Descargar Divoox Merchant</a>',
+    );
+    expect(aHtml(`Descárgala:\n${GOOGLE_PLAY.cliente}&hl=es`, 'es')).toContain(
+      '>Descargar Divoox</a>',
+    );
+  });
+
   it('cada app lleva su nombre: Driver y la de clientes', () => {
     expect(aHtml(`Descárgala:\n${GOOGLE_PLAY.driver}`, 'es')).toContain(
       '>Descargar Divoox Driver</a>',
@@ -51,19 +60,27 @@ describe('C-CORREO-BOTON-CON-SU-NOMBRE: el botón dice qué app se descarga', ()
 });
 
 describe('C-TIENDA-SIN-SENAL-CLARO: el aviso dice qué negocio es, trae botón y no se repite', () => {
-  afterEach(() => usarTransporteCorreo(null));
+  let listo = false;
+  afterEach(() => {
+    usarTransporteCorreo(null);
+    listo = false;
+  });
 
-  async function escenario() {
+  async function escenario(op: { idioma?: 'en'; falla?: { veces: number } } = {}) {
     vi.stubGlobal('fetch', async () => new Response('{}', { status: 200 }));
     const enviados: { to: string; subject: string; text: string }[] = [];
     usarTransporteCorreo(async (_e, init) => {
+      if (op.falla && op.falla.veces > 0 && enviados.length === 0 && listo) {
+        op.falla.veces--;
+        return new Response('{"success":false,"error":"caído"}', { status: 500 });
+      }
       const c = JSON.parse(String(init.body)) as {
         to: { address: string }[];
         subject: string;
         text: string;
       };
       enviados.push({ to: c.to[0]!.address, subject: c.subject, text: c.text });
-      return new Response('{"ok":true}', { status: 200 });
+      return new Response('{"success":true,"message_id":"m1"}', { status: 200 });
     });
     const m = mundo({ YAD_TOKEN: 'x'.repeat(40) });
     const dueno = await m.cuenta('restaurante');
@@ -95,7 +112,12 @@ describe('C-TIENDA-SIN-SENAL-CLARO: el aviso dice qué negocio es, trae botón y
         .run();
     const env = { DB: m.DB, YAD_TOKEN: 'x'.repeat(40) } as never;
     const alDueno = () => enviados.filter((e) => e.to === correo);
+    if (op.idioma)
+      await m.DB.prepare('UPDATE usuarios SET idioma = ? WHERE id = ?')
+        .bind(op.idioma, dueno.id)
+        .run();
     enviados.length = 0;
+    listo = true;
     return { m, env, nombre, senal, alDueno };
   }
 
@@ -120,5 +142,37 @@ describe('C-TIENDA-SIN-SENAL-CLARO: el aviso dice qué negocio es, trae botón y
       expect((await pausarSinSenal(env, m.DB)).reanudados).toBe(1);
     }
     expect(alDueno()).toHaveLength(1);
+  });
+
+  const vuelta = async (e: Awaited<ReturnType<typeof escenario>>) => {
+    await e.senal('-6 minutes');
+    await pausarSinSenal(e.env, e.m.DB);
+    await e.senal('-5 seconds');
+    await pausarSinSenal(e.env, e.m.DB);
+  };
+
+  it('un correo que no salió (falló el envío) no gasta el tope: el siguiente sí sale', async () => {
+    const e = await escenario({ falla: { veces: 5 } });
+    await vuelta(e);
+    expect(e.alDueno()).toHaveLength(0);
+    // El servicio de correo vuelve: la segunda pausa del día sí le avisa.
+    usarTransporteCorreo(null);
+    const llegaron: string[] = [];
+    usarTransporteCorreo(async (_e, init) => {
+      llegaron.push((JSON.parse(String(init.body)) as { subject: string }).subject);
+      return new Response('{"success":true,"message_id":"m1"}', { status: 200 });
+    });
+    await vuelta(e);
+    expect(
+      llegaron.filter((a) => /recibiendo pedidos|receiving orders/.test(a)).length,
+    ).toBeGreaterThanOrEqual(1);
+  });
+
+  it('dueño en inglés: el tope también ve el asunto en inglés (con su apóstrofo)', async () => {
+    const e = await escenario({ idioma: 'en' });
+    await vuelta(e);
+    await vuelta(e);
+    expect(e.alDueno()).toHaveLength(1);
+    expect(e.alDueno()[0]!.subject).toMatch(/isn’t receiving orders$/);
   });
 });
