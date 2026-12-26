@@ -1,3 +1,5 @@
+2026-12-26 · revisor de calidad · revisé por lectura fase-recorrido-tandas-26dic (reparto por tiempos medidos, corte y aviso, panelCelular): APROBADO, verify 51979505540 verde, módulos congelados en regla, main no exige volver a medir · ok · 8b8a3f32d33
+2026-12-26 · sesión de trenes · tren 38: reparto del recorrido por tiempos medidos (8b8a3f32d33) + Divoox 0.1.112 anotada (689eb55e37b) · ok · fase-tren-26dic-treintayocho
 2026-12-26 · revisor de calidad · segunda vuelta por lectura de fase-salud-viajes-dice-causa-26dic (causa de la salud solo con el secreto del reloj), verify 52000034081 verde, APROBADO · ok · 7ae0b76676c
 2026-12-26 · sesión de trenes · tren 37: tren 36 + lecturas de conexión (2446a19b553) + la salud dice la causa solo con el secreto del reloj (7ae0b76676c) · ok · fase-tren-26dic-treintaysiete
 2026-12-26 · revisor-calidad · `fase-revision-no-cuenta-26dic` segunda vuelta (C-INICIO-IMPOSIBLE-DE-OLVIDAR, todos los países) APROBADO solo leyendo (nube 52001379566: rojo solo módulos congelados; sin correr pruebas en la Mac); el papel de billetera y el CUADRA del tesorero describen el código anterior (ab89481f426) · ok · 9e0cc7bfd04
