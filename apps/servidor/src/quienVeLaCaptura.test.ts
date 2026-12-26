@@ -24,7 +24,7 @@ describe('C-QUIEN-LO-VE: nadie dice «solo el equipo» de algo que también lee 
     );
   });
 
-  it('en la web y en Driver para Android dice quién la ve y quién la procesa, sin hablar de un permiso que ahí no existe', () => {
+  it('en Driver para Android dice quién la ve y quién la procesa, sin hablar de un permiso que ahí no existe', () => {
     const { es, en } = TEXTOS_CHAT_SOPORTE;
     expect(es.capturaPrivadaLinea).toBe(
       'La ve el equipo de Divoox y la procesa un proveedor externo para responderte. En Divoox se borra a los 90 días.',

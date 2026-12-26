@@ -149,7 +149,8 @@ const CHAT_ES = {
   // Solo donde se pide ese permiso (Driver para iPhone).
   capturaPrivada:
     'Solo la ve el equipo de Divoox y, si diste tu permiso de IA, también nuestra asistente. Se borra a los 90 días.',
-  // La web y Driver para Android, donde no hay permiso (C-CAMILA-ANDROID-SIN-PERMISO); dice lo mismo que la línea.
+  // C-CAMILA-ANDROID-SIN-PERMISO: Driver para Android, donde no hay permiso; dice lo mismo que la línea.
+  // La web no pinta ninguno de los tres: lo dice la política.
   capturaPrivadaLinea:
     'La ve el equipo de Divoox y la procesa un proveedor externo para responderte. En Divoox se borra a los 90 días.',
   // La misma, para quien pidió que no se usen sus datos con IA: nada suyo va al proveedor.
