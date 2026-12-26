@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-26T11:53:18Z",
+  "actualizado": "2026-12-26T13:53:22Z",
   "version": "3e6bf90",
   "ahora": "Corrigiendo el inicio de viaje sin código tras la revisión; después, una sola versión nueva de Driver a la tienda. Divoox 0.1.108 espera la aprobación de Google.",
   "proximo": "Visto bueno del revisor al mapa del pasajero, entregarlo al tren y compilar Divoox para Android. Poner el mapa de Google en iPhone apenas esté la llave. Mapa en el enlace compartido del viaje y guía de Docs cuando salga el papel del módulo de la web. Leer los cortes de ubicación por marca de teléfono con la versión nueva.",
@@ -535,6 +535,14 @@
       "para": "El recibo de viaje por WhatsApp está construido y apagado en todos los países. Cada mensaje cuesta cerca de un centavo de dólar en Venezuela. Dile a Claude: «presenta la plantilla del recibo en Meta» y en qué país se enciende primero y con qué tope de envíos al día (el panel propone cien).",
       "numero": 79,
       "destraba": "Que el pasajero pueda recibir su recibo por WhatsApp, además del correo."
+    },
+    {
+      "id": "recordatorio-foto-vehiculo-ciudades",
+      "prioridad": "media",
+      "numero": 80,
+      "titulo": "Decidir en qué ciudades se enciende el recordatorio de la foto del vehículo",
+      "para": "Hay 104 conductores reales que guardaron su vehículo en Driver y no le tomaron la foto: 40 en Ciudad Guayana, 36 en Valencia, 13 en El Vigía y el resto repartido. El recordatorio automático hoy solo corre en El Vigía y Tucaní. El botón para encenderlo ciudad por ciudad queda listo en Configuración y dice a cuántos les llegaría. Encenderlo manda mensajes a personas reales: dile a Claude en qué ciudades lo quieres.",
+      "destraba": "Que los conductores de Guayana y Valencia reciban el recordatorio y terminen su registro."
     }
   ],
   "terceros": [
@@ -714,6 +722,16 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-26",
+      "titulo": "El recibo por WhatsApp respeta el pago en revisión",
+      "texto": "Otra mejora que entró hoy hace que un viaje con el pago en revisión no lleve recibo hasta que el equipo lo apruebe. El recibo por WhatsApp ahora sigue esa misma regla: no se ofrece ni se manda, y no gasta el tope del día. Aprobado por calidad y verde en la nube; va en el próximo tren. Sigue apagado en todos los países."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Los vehículos guardados sin fotos ya no se pierden de vista",
+      "texto": "Uno de cada siete vehículos nuevos quedaba guardado en Driver sin ninguna foto, y el equipo no los veía juntos. Ahora hay una lista «Vehículo sin fotos» en operaciones y en el panel del Gerente de Zona, con el celular y un toque para escribirle; entran con su propio motivo a Cuentas trabadas; y Driver lleva al conductor directo a las fotos al abrir la app. El recordatorio por ciudad queda con su interruptor, apagado donde hoy no corre. El revisor de calidad lo devolvió tres veces y se corrigió todo; la verificación completa pasó. Va a main en el próximo tren; lo de Driver sale con su próxima versión."
+    },
     {
       "fecha": "2026-12-26",
       "titulo": "El recibo por WhatsApp está construido y apagado",
@@ -2455,5 +2473,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 80
+  "siguienteProgreso": 81
 }
