@@ -190,6 +190,7 @@ export * from './radioOferta';
 export * from './gerenteZona';
 export * from './contratoZona';
 export * from './fichaFalta';
+export * from './motivosConexion';
 export * from './fichaComercio';
 export * from './rastro';
 export * from './pagoComidaVista';

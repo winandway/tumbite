@@ -168,6 +168,7 @@ import { edadInstanciaMs, relojEnPausa, saludReloj, saludRelojHorarias } from '.
 import { alertarCanario } from './canario';
 import { saludCapacidad } from './medidorBases';
 import { contadorDesconexiones } from './historialConexion';
+import { anotarCorteDeVersion } from './conexionIntentos';
 import { contadorRecargas } from './recargasPagoMovil';
 import { versionMinimaApp } from './versionApp';
 import { compuertaInstaladorViejo } from './instaladorViejo';
@@ -612,6 +613,8 @@ app.use('/datos/docs/busqueda-sin-resultado', limiteIntentos(10, 60_000));
 app.use('/datos/pedidos/:id/pago-comida', limiteIntentos(20, 60_000));
 app.use('/datos/restaurante/cuenta-cobro', limiteIntentos(20, 60_000));
 app.use('/datos/restaurante/saldo/recargas', limiteIntentos(20, 60_000));
+// C-CONEXION-INTENTOS: si una de las dos compuertas de versión corta a quien quiso conectarse, queda anotado.
+app.use('/datos/*', anotarCorteDeVersion);
 // F16: una app vieja recibe 426 «actualiza» en toda la API (lo público y la web no se tocan).
 app.use('/datos/*', (c, next) =>
   ['/datos/publico', '/datos/version', '/datos/salud', '/datos/whatsapp/aviso'].includes(c.req.path)

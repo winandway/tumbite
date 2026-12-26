@@ -21,6 +21,7 @@ import {
   miFicha,
 } from './operacion';
 import { anotarRechazoConectar, origenDePeticion } from '../rastro';
+import { anotarIntentoRechazado, conMotivo, motivoDeServicio } from '../conexionIntentos';
 import { queTeFalta } from '../queTeFalta';
 import { agrupador } from '../agrupador';
 import { MS_MEMORIA_CONDUCTOR, claveDeConductor, recordar } from '../memoriaCorta';
@@ -219,10 +220,16 @@ serviciosConectados.post('/conductor/servicios/:id/conexion', async (c) => {
       if (servicioId === 'comida' && !(await hayRestaurantesDelConductor(db, u.id)))
         throw new ErrorDatos(MENSAJE_SIN_RESTAURANTES, 'sin_restaurantes', 409);
       if (!s.puedeActivar)
-        throw new ErrorDatos('Este servicio todavía no está aprobado para ti.', 'servicioId', 409);
+        throw conMotivo(
+          new ErrorDatos('Este servicio todavía no está aprobado para ti.', 'servicioId', 409),
+          motivoDeServicio(s.motivo),
+          s.motivo,
+        );
       // Primero las puertas del encendido general (si alguna falla, no se toca la preferencia).
       return await conectarRepartidor(c, u, db, d);
     })().catch(async (e: unknown) => {
+      // C-CONEXION-INTENTOS: cada «no» queda con su motivo y su hora.
+      await anotarIntentoRechazado(db, u.id, e, origenDePeticion(c.req));
       throw await anotarRechazoConectar(db, u.id, e, origenDePeticion(c.req));
     });
     await db.prepare(UPSERT_PREFERENCIA).bind(u.id, servicioId, 1).run();

@@ -1,3 +1,4 @@
+import { conMotivo, motivoDeServicio } from './conexionIntentos';
 import { ZONA_CONDUCTOR_SQL } from './cuentaPais';
 import {
   ahoraServicios,
@@ -258,6 +259,11 @@ export async function frenoAlConectar(
 }
 
 export function errorSinComida(motivo: MotivoSinComida): ErrorDatos {
+  // C-CONEXION-INTENTOS: el motivo exacto viaja con el error para el registro (la app no lo recibe).
+  return conMotivo(textoSinComida(motivo), motivoDeServicio(motivo), motivo);
+}
+
+function textoSinComida(motivo: MotivoSinComida): ErrorDatos {
   switch (motivo) {
     case 'pendiente_aprobacion':
       return new ErrorDatos(

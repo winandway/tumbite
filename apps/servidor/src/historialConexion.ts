@@ -61,8 +61,12 @@ export type FilaHistorial = {
   conductor_id: string;
   nombre: string | null;
   zona_id: string | null;
-  evento: 'aviso_senal' | 'desconectado';
+  /** `conectado` y `rechazado` vienen de `conexion_intentos` (C-CONEXION-INTENTOS). Los `id` son de cada tabla. */
+  evento: 'aviso_senal' | 'desconectado' | 'conectado' | 'rechazado';
   motivo: string;
+  /** Solo en `rechazado`: el código corto del servidor y cuántas veces lo intentó en diez minutos. */
+  detalle?: string | null;
+  veces?: number;
   origen: string;
   plataforma: string | null;
   version: string | null;
@@ -76,6 +80,8 @@ export const FILAS_HISTORIAL = 300;
 /**
  * El historial de las últimas HORAS_HISTORIAL horas, lo más nuevo arriba. Con `zonas`, solo esas
  * (el Gerente de Zona); con `filtro`, el alcance del equipo interno. Solo lee.
+ * C-CONEXION-INTENTOS: trae también cuándo se conectó cada uno y por qué no pudo. Cada tabla lleva SU
+ * tope de filas: muchas conexiones nunca sacan una desconexión de la lista.
  */
 export async function leerHistorialConexion(
   db: D1Database,
@@ -89,17 +95,22 @@ export async function leerHistorialConexion(
     valores.push(...opciones.zonas);
   }
   const filtro = opciones.filtro;
-  const { results } = await db
-    .prepare(
-      `SELECT h.id, h.conductor_id, u.nombre, h.zona_id, h.evento, h.motivo, h.origen, h.plataforma,
-              h.version, h.en
-         FROM historial_conexion h LEFT JOIN usuarios u ON u.id = h.conductor_id
-        WHERE ${donde}${filtro ? filtro.sql : ''}
-        ORDER BY h.en DESC, h.id DESC LIMIT ${FILAS_HISTORIAL}`,
-    )
-    .bind(...valores, ...(filtro ? filtro.valores : []))
-    .all<FilaHistorial>();
-  return results;
+  const leer = (tabla: 'historial_conexion' | 'conexion_intentos', ademas = '') =>
+    db
+      .prepare(
+        `SELECT h.id, h.conductor_id, u.nombre, h.zona_id, h.evento, h.motivo, h.origen, h.plataforma,
+                h.version, h.en${ademas}
+           FROM ${tabla} h LEFT JOIN usuarios u ON u.id = h.conductor_id
+          WHERE ${donde}${filtro ? filtro.sql : ''}
+          ORDER BY h.en DESC, h.id DESC LIMIT ${FILAS_HISTORIAL}`,
+      )
+      .bind(...valores, ...(filtro ? filtro.valores : []));
+  const tablas = await db.batch<FilaHistorial>([
+    leer('historial_conexion'),
+    leer('conexion_intentos', ', h.detalle, h.veces'),
+  ]);
+  // Lo más nuevo arriba; en el mismo segundo se respeta el orden de cada tabla.
+  return tablas.flatMap((t) => t.results).sort((a, b) => b.en.localeCompare(a.en));
 }
 
 /**
