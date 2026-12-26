@@ -242,7 +242,7 @@ export async function pagarMetasDelViaje(
         nuevoId(),
         operacionId,
         m.conductor_id,
-        `Cumplió la meta «${m.nombre}» (cerraba el ${m.fin} UTC) con un viaje aprobado tarde, y no se le pagó el bono de ${formatearMonto(m.bono, m.moneda, 'es')}: la meta ya no tiene presupuesto o cupo.`,
+        `Cumplió la meta «${m.nombre}» (cierre: ${m.fin} UTC) con un viaje cuyo cobro aprobó el equipo, y no se le pagó el bono de ${formatearMonto(m.bono, m.moneda, 'es')}: la meta no tiene presupuesto o cupo.`,
         m.id,
       )
       .run();

@@ -514,6 +514,54 @@ describe('Lo que se cuenta al terminar el viaje', { timeout: 60_000 }, () => {
     expect(await p.acreditado()).toBe(ganado);
   });
 
+  // Con los otros premios ya contados, solo la condición de ese premio puede traer el viaje a la lista.
+  it.each([
+    [
+      'el regalo por viajes',
+      "INSERT ON saldo_fidelidad_viajes WHEN NEW.operacion_id NOT LIKE 'promo:%'",
+      { fidelidad: 0, regalos: 1 },
+    ],
+    [
+      'la promo de carreras',
+      "INSERT ON saldo_fidelidad_viajes WHEN NEW.operacion_id LIKE 'promo:%'",
+      { promo: 0, regalos: 1 },
+    ],
+    [
+      'la ganancia de quien trajo al cliente',
+      'INSERT ON ganancias_clientes_conductor',
+      { ganancias: 0 },
+    ],
+  ])('si solo faltó %s, el reloj lo encuentra y lo cuenta', async (_cual, sentencia, falta) => {
+    const p = await conProgramas();
+    const id = await viajeReal(p.e, p.con, p.cliente, 'durante');
+    const vuelve = await seCae(p.db, [sentencia]);
+    await resolver(p.e, id, true);
+    expect(await p.cuentas()).toEqual({ ...TODO, ...falta });
+    await vuelve();
+    expect((await reparar(p.db)).mirados).toBe(1);
+    expect(await p.cuentas()).toEqual(TODO);
+    expect(await reparar(p.db)).toEqual({ mirados: 0, escritas: 0 });
+  });
+
+  it('la red del reloj repara lo aprobado en el último día; más viejo, no lo toca', async () => {
+    const p = await conProgramas();
+    const id = await viajeReal(p.e, p.con, p.cliente, 'durante');
+    const vuelve = await seCae(p.db, ['INSERT ON ganancias_clientes_conductor']);
+    await resolver(p.e, id, true);
+    await vuelve();
+    const aprobadoHace = (horas: number) =>
+      p.db
+        .prepare("UPDATE cobros_viaje_revision SET resuelto_en = datetime('now', ?)")
+        .bind(`-${horas} hours`)
+        .run();
+    await aprobadoHace(25);
+    expect(await reparar(p.db)).toEqual({ mirados: 0, escritas: 0 });
+    expect(await p.cuentas()).toMatchObject({ ganancias: 0 });
+    await aprobadoHace(23);
+    expect((await reparar(p.db)).mirados).toBe(1);
+    expect(await p.cuentas()).toEqual(TODO);
+  });
+
   it('la red del reloj: declarada con su presupuesto; ni toca ni escribe por un pendiente o un rechazado', async () => {
     const { TAREAS_RELOJ } = await import('./rutas/operacion');
     expect(TAREAS_RELOJ.find((t) => t.nombre === 'premios_cobro_aprobado')).toMatchObject({
