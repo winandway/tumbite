@@ -159,17 +159,18 @@ export async function registrarPagoFiado(
     return hechoCon(db, 'pago_fiado', id, cuenta.moneda, p.conductorId);
   }
   // Una captura es de UN pago (la carpeta es de la persona: basta mirar los suyos).
-  if (
-    await db
+  const capturaUsada = () =>
+    db
       .prepare('SELECT 1 AS si FROM pagos_fiado WHERE conductor_id = ? AND captura = ? LIMIT 1')
       .bind(p.conductorId, p.captura)
-      .first()
-  )
-    throw new ErrorDatos(
+      .first();
+  const errorCaptura = () =>
+    new ErrorDatos(
       'Esa captura ya se usó en otro pago. Sube la captura de este pago.',
       'captura',
       409,
     );
+  if (await capturaUsada()) throw errorCaptura();
   const debe = await deudaFiado(db, p.conductorId, cuenta.moneda);
   if (debe <= 0) throw new ErrorDatos('Esta persona no debe nada de fiado.', 'monto', 409);
   const deMas = () =>
@@ -207,7 +208,8 @@ export async function registrarPagoFiado(
       .prepare(
         // Una sola orden: el pago entra SOLO si la deuda de ese momento lo cubre.
         `INSERT OR IGNORE INTO pagos_fiado (id, conductor_id, zona_id, pais, moneda, monto, captura, referencia, autor_id)
-         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9 WHERE ${sqlDeudaFiado('?2', '?5')} >= ?6`,
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9 WHERE ${sqlDeudaFiado('?2', '?5')} >= ?6
+            AND NOT EXISTS (SELECT 1 FROM pagos_fiado otro WHERE otro.conductor_id = ?2 AND otro.captura = ?7)`,
       )
       .bind(
         id,
@@ -222,7 +224,9 @@ export async function registrarPagoFiado(
       ),
     sentenciaRecibo(db, { ...comun, clase: 'pago_fiado', referencia: id, motivo: 'pago_fiado' }),
   ]);
-  if (!Number(res[0]?.meta?.changes ?? 0) && !(await yaEsta())) throw deMas();
+  if (!Number(res[0]?.meta?.changes ?? 0) && !(await yaEsta()))
+    // No entró: o otro pago se llevó la captura en el mismo instante, o la deuda ya no lo cubre.
+    throw (await capturaUsada()) ? errorCaptura() : deMas();
   const hecho = await hechoCon(db, 'pago_fiado', id, cuenta.moneda, p.conductorId);
   await avisarFiado(env, db, p.conductorId, 'pago', p.monto, cuenta.moneda, hecho.debe);
   return hecho;

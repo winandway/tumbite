@@ -500,6 +500,8 @@ describe('C-FIADO-RECIBO: lo que encontró el revisor de calidad (26 dic 2026)',
       .bind(a.id)
       .all<{ motivo: string }>();
     expect(results.map((r) => r.motivo)).toEqual(['Abono', 'Fiado']);
+    // La nota escrita no cuenta: el mismo fiado con otra nota sigue siendo la misma solicitud.
+    await cargar(a.id, { monto: 3_000, clase: 'fiado', nota: 'otra nota', clave: 'fiado-nota' });
     // El mismo pedido repetido sigue siendo una sola solicitud.
     await cargar(a.id, { monto: 3_000, clase: 'fiado', clave: 'fiado-espera' });
     expect(

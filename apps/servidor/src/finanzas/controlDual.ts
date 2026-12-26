@@ -426,6 +426,12 @@ export async function apartarManual(
   return r.meta.changes ? id : null;
 }
 
+/** La clase de lista fija de una solicitud (solo la traen las cargas de saldo de conductores). */
+const claseDe = (datos: unknown) => {
+  const c = (datos as { clase?: unknown } | null)?.clase;
+  return typeof c === 'string' ? c : '';
+};
+
 /** Deja la solicitud pendiente (sin duplicarla) y responde 202 con el aviso en palabras. */
 export async function pedirAprobacion(
   c: Ctx,
@@ -437,11 +443,13 @@ export async function pedirAprobacion(
   const db = base(c);
   const ya = await db
     .prepare(
-      // C-FIADO-RECIBO: la misma solicitud es la del mismo motivo. Un «Abono» esperando no se traga el
-      // «Fiado» del mismo monto a la misma persona (sin esto se cargaba sin deuda).
-      "SELECT id FROM aprobaciones_dinero WHERE tipo = ? AND objeto = ? AND monto = ? AND pedido_por = ? AND motivo = ? AND estado = 'pendiente'",
+      // C-FIADO-RECIBO: la misma solicitud es la de la misma CLASE de la lista fija. Un «Abono» esperando
+      // no se traga el «Fiado» del mismo monto a la misma persona (sin esto se cargaba sin deuda). El
+      // motivo escrito no cuenta: reescribirlo no crea una segunda solicitud del mismo dinero, y los
+      // tipos sin clase (restaurantes, reembolsos, ajustes) siguen como siempre.
+      "SELECT id FROM aprobaciones_dinero WHERE tipo = ? AND objeto = ? AND monto = ? AND pedido_por = ? AND COALESCE(json_extract(datos, '$.clase'), '') = ? AND estado = 'pendiente'",
     )
-    .bind(s.tipo, s.objeto, mm.monto, u.id, s.motivo.slice(0, 500))
+    .bind(s.tipo, s.objeto, mm.monto, u.id, claseDe(s.datos))
     .first<{ id: string }>();
   const id = ya?.id ?? crypto.randomUUID();
   if (!ya)

@@ -219,6 +219,12 @@ export function ReciboSaldo({
         ) : (
           <p className="pista">{t.cargando}</p>
         )}
+        {/* Si el recibo no se pudo leer, igual se puede cerrar: la pantalla de afuera se entera. */}
+        {error ? (
+          <button type="button" className="boton secundario" onClick={alCerrar}>
+            {t.cerrar}
+          </button>
+        ) : null}
       </div>
     );
   const dinero = (n: number) => formatearMonto(n, r.moneda, idioma);

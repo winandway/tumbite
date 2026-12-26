@@ -779,7 +779,12 @@ function FormCarga({
             />
           </label>
           <div className="fila-botones">
-            <button type="submit" className="boton">
+            {/* Un fiado no se revisa mientras todavía se lee lo que la persona debe. */}
+            <button
+              type="submit"
+              className="boton"
+              disabled={clase === 'fiado' && deuda === undefined}
+            >
               {t.revisar}
             </button>
             <button type="button" className="boton secundario" onClick={alCancelar}>
