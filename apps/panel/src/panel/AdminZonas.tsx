@@ -360,9 +360,16 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
               </span>
               <span>{t.fotoPuertaAyuda}</span>
             </label>
-            <label className="lista-texto" style={{ flexBasis: '100%' }}>
-              <strong>{t.idiomaZona}</strong>
+            {/* El «?» va fuera del <label>: dentro, el <label> apuntaría al botón y no a la casilla. */}
+            <div className="lista-texto" style={{ flexBasis: '100%' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <label htmlFor={`zona-idioma-${z.id}`} style={{ margin: 0 }}>
+                  <strong>{t.idiomaZona}</strong>
+                </label>
+                <AyudaAqui guia="city-language" parrafo={1} idioma={idioma} />
+              </span>
               <select
+                id={`zona-idioma-${z.id}`}
                 value={z.idioma ?? 'es'}
                 onChange={(e) => void cambiarIdioma(z, e.target.value)}
                 data-testid={`zona-idioma-${z.id}`}
@@ -372,7 +379,7 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
                 <option value="en">{t.ingles}</option>
               </select>
               <span>{t.idiomaZonaAyuda}</span>
-            </label>
+            </div>
             {z.activa ? (
               <PasarEspera
                 // Una respuesta nueva al encenderla arranca el aviso de cero.

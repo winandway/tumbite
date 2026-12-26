@@ -40,3 +40,9 @@
   - Sin recargo de aeropuerto ni precio dinámico. La tarifa queda muy por debajo de la referencia en
     viajes al aeropuerto.
   - El minuto de espera y los cargos de cancelación son propuesta nuestra, no dato observado.
+- **Ayuda interna «?» (26 dic 2026):** guía `us-car-service` (`apps/servidor/src/ayudaInterna/carroEeuu.ts`),
+  con su «?» en «Abrir un servicio de viajes en una ciudad» y en el renglón «US · Carro». Las capturas
+  salen de `scripts/recorrido/capturas-carro-eeuu.mjs`. `carroEeuu.test.ts` falla si la tarifa o los
+  servicios que se pueden abrir allá cambian y la guía no.
+- **Límite del formulario:** solo acepta códigos de tres partes (US-MI-NOVI). Una ciudad que se abrió
+  sola nace con código de dos (US-NOVI) y no se puede abrir desde ahí.

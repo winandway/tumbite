@@ -58,6 +58,8 @@ import { ofertaRadioAyuda } from './ofertaRadio';
 import { ambulanciaAyuda } from './ambulancia';
 import { agenteOfertaAyuda } from './agenteOferta';
 import { pruebaTimbreAyuda } from './pruebaTimbre';
+import { carroEeuuAyuda } from './carroEeuu';
+import { idiomaZonaAyuda } from './idiomaZona';
 
 export type IdiomaAyuda = 'es' | 'en';
 export type CapturaAyuda = { archivo: string; alt: string; pie: string };
@@ -4814,6 +4816,10 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(banners),
         de(cuentasPrueba),
         de(zonaMunicipio),
+        // C-ZONA-IDIOMA: el idioma de cada ciudad, qué cambia y qué no.
+        de(idiomaZonaAyuda),
+        // C-CARRO-EEUU: la compuerta de Carro en Estados Unidos, abrir una ciudad y su tarifa.
+        de(carroEeuuAyuda),
         de(celularAlRegistrarse),
         // C-AVISO-ACTUALIZAR: la última versión en la tienda y el aviso de actualizar.
         de(versionesApps),

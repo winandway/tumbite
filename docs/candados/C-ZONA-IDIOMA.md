@@ -15,3 +15,11 @@
 - **Qué NO tocar:** cambiar el idioma no cambia nombre, moneda, hora ni si la ciudad está activa. Otro
   cambio de la tarjeta (activar, foto de la puerta) no cambia el idioma.
 - **No cubierto:** la ruta que crea la ciudad entera sigue poniendo inglés si no se le manda idioma.
+- **Ayuda interna «?» (26 dic 2026):** guía `city-language` (`apps/servidor/src/ayudaInterna/idiomaZona.ts`),
+  con su «?» al lado de la casilla. Va fuera del `<label>`: dentro, el rótulo apuntaría al botón.
+- **Quién lee hoy ese idioma:** solo el correo de invitación a llevar un equipo
+  (`correoInvitacionLider.ts`) y la lectura de esa invitación (`lineas.ts`). El panel no tiene hoy un
+  botón que mande ese correo. Los demás avisos usan el idioma de cada cuenta. `carroEeuu.test.ts` falla
+  si otro archivo empieza a leer `z.idioma`: ahí se corrige la guía.
+- **Con qué idioma nace:** inglés si la crea el equipo; español si se abre sola
+  (`zonasAutomaticas.ts`), también en Estados Unidos.

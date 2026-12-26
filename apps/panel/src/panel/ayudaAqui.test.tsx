@@ -67,6 +67,10 @@ const MAPA: [archivo: string, guia: string][] = [
   ['SuperFichas.tsx', 'test-accounts'],
   ['AdminZonas.tsx', 'zone-municipality'],
   ['MunicipioZona.tsx', 'zone-municipality'],
+  // C-ZONA-IDIOMA: la casilla «Idioma de la ciudad» de cada zona.
+  ['AdminZonas.tsx', 'city-language'],
+  // C-CARRO-EEUU: «Abrir un servicio de viajes en una ciudad» y el renglón «US · Carro».
+  ['SuperMoto.tsx', 'us-car-service'],
   ['VerificacionCelular.tsx', 'sms-code-at-sign-up'],
   ['armazon/Campana.tsx', 'bell-and-menu-numbers'],
   ['avisosEnVivo.tsx', 'live-verifications'],
