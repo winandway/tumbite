@@ -5,7 +5,7 @@ Tipo: normal
 Autor: desarrollo de Camila (sesión fase-camila-android-sin-permiso-26dic)
 Ordenó: Richard
 Cita: «autorizo romper el congelamiento de camila para quitar el permiso de IA, el aprendizaje y que lo reporto abra un caso» (26 dic 2026, hacia las 04:29 UTC); y «autorizo romper el congelamiento de web y de camila para quitar el país y la tecnología de la línea del chat de ayuda» (26 dic 2026, hacia las 15:17 UTC). Escritas por Richard; las transmitió Gerencia textuales.
-Commit: 3c6f8f82e52bab61a0a95e3416dd9430f9c4b19c, 4a3ba0ced65e23ce4fe49e93d7f0f462fb75b6e0
+Commit: 3c6f8f82e52bab61a0a95e3416dd9430f9c4b19c, 4a3ba0ced65e23ce4fe49e93d7f0f462fb75b6e0, 833893766573478dfce1550b30bfc471d289cfc6
 
 ## Qué se cambia
 
