@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { olvidarCargaGoogleMaps } from '@tumbite/compartido/src/mapaWebGoogle';
 
 /**
@@ -55,7 +54,9 @@ describe('ElegirPunto: qué mapa se usa (C-MAPA-GOOGLE-WEB)', () => {
   });
   afterEach(() => vi.unstubAllEnvs());
 
-  it('con la llave y la búsqueda de Google: botón «Ver en el mapa» y Google se carga al tocarlo', async () => {
+  // C-MAPA-EN-MARCO (26 dic 2026): con la llave, el mapa de Google va en el marco de dirección fija.
+  // La página (que puede abrirse con un código secreto) nunca carga Google.
+  it('con la llave y la búsqueda de Google: el mapa va en el marco y la página no carga Google', async () => {
     vi.stubEnv('VITE_GOOGLE_MAPS_WEB_KEY', LLAVE);
     render(
       <ElegirPunto
@@ -66,15 +67,14 @@ describe('ElegirPunto: qué mapa se usa (C-MAPA-GOOGLE-WEB)', () => {
         idioma="es"
       />,
     );
-    const boton = await screen.findByRole('button', { name: 'Ver en el mapa' });
+    const marco = await screen.findByTestId('mapa-en-marco');
+    expect(marco.getAttribute('src')).toBe('/map-frame');
+    await new Promise((r) => setTimeout(r, 20));
     expect(scriptsDeGoogle()).toHaveLength(0);
-    await userEvent.click(boton);
-    await waitFor(() => expect(scriptsDeGoogle()).toHaveLength(1));
-    expect(scriptsDeGoogle()[0]?.src).toContain('loading=async');
     expect(leaflet.creados).toBe(0);
   });
 
-  it('con la llave, aunque la búsqueda de Google esté apagada: también el mapa de Google (14 nov)', async () => {
+  it('con la llave, aunque la búsqueda de Google esté apagada: también el marco (14 nov)', async () => {
     vi.stubEnv('VITE_GOOGLE_MAPS_WEB_KEY', LLAVE);
     vi.mocked(api.pedir).mockResolvedValueOnce({ busqueda: false });
     render(
@@ -86,8 +86,9 @@ describe('ElegirPunto: qué mapa se usa (C-MAPA-GOOGLE-WEB)', () => {
         idioma="es"
       />,
     );
-    expect(await screen.findByRole('button', { name: 'Ver en el mapa' })).toBeInTheDocument();
+    expect(await screen.findByTestId('mapa-en-marco')).toBeInTheDocument();
     await new Promise((r) => setTimeout(r, 20));
+    expect(scriptsDeGoogle()).toHaveLength(0);
     expect(leaflet.creados).toBe(0);
   });
 
