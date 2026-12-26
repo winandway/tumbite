@@ -2245,7 +2245,7 @@ const es: SeccionDocs[] = [
         ],
         pasos: [
           'Deja la app o el panel de Divoox abiertos mientras tu tienda está abierta.',
-          'Si recibes el aviso «Tu tienda no está recibiendo pedidos», revisa la conexión y abre la app o el panel.',
+          'Si recibes el aviso de que tu negocio no está recibiendo pedidos, revisa la conexión y abre la app o el panel.',
           'En cuanto lo abres, tu tienda vuelve sola y te llega el aviso «Ya recibes pedidos otra vez».',
         ],
       },
@@ -9313,7 +9313,7 @@ const en: SeccionDocs[] = [
         ],
         pasos: [
           'Keep the Divoox app or panel open while your store is open.',
-          'If you get the “Your store isn’t receiving orders” notification, check your connection and open the app or panel.',
+          'If you get the notification that your business isn’t receiving orders, check your connection and open the app or panel.',
           'As soon as you open it, your store comes back on its own and you get the “You’re receiving orders again” notification.',
         ],
       },
