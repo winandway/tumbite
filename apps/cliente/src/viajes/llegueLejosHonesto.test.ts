@@ -46,10 +46,21 @@ describe('C-LLEGUE-LEJOS-HONESTO en la app del pasajero', () => {
   });
 
   it('la distancia se escribe en metros (redondeada a 10) y en kilómetros desde 1 km', () => {
-    expect(textoDistancia(452, 'es')).toBe('450 m');
-    expect(textoDistancia(4, 'es')).toBe('10 m');
-    expect(textoDistancia(1234, 'es')).toBe('1,2 km');
-    expect(textoDistancia(1234, 'en')).toBe('1.2 km');
+    expect(textoDistancia(452, 'es', 'VE')).toBe('450 m');
+    expect(textoDistancia(4, 'es', 'VE')).toBe('10 m');
+    expect(textoDistancia(1234, 'es', 'VE')).toBe('1,2 km');
+    expect(textoDistancia(1234, 'en', 'VE')).toBe('1.2 km');
+    expect(textoDistancia(1234, 'es', 'US')).toBe('0.8 mi');
+  });
+
+  // 26 dic 2026, emulador en Michigan: «¿Ya vas en el viaje?» decía «1.8 km».
+  it('ninguna distancia del viaje en curso se escribe sin el país', () => {
+    for (const f of ['ViajeEnCurso.tsx', 'PreguntaVasEnElViaje.tsx']) {
+      const s = readFileSync(join(import.meta.dirname, f), 'utf8');
+      // Que ninguna llamada olvide el país lo cuidan el tipo (obligatorio) y distanciaPorPais.test.ts.
+      expect(s, f).toMatch(/textoDistancia\([^,]+, idioma, viaje\.pais\)/);
+      expect(s, f).not.toMatch(/distanciaM \/ 1000/);
+    }
   });
 
   it('«está llegando» solo en camino y a 300 m o menos', () => {

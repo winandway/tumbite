@@ -92,7 +92,11 @@ describe('semáforo de la publicación', () => {
 });
 
 /** Corre el guion de verdad contra un sitio de mentira y un «git» de mentira que anota los empujones. */
-async function correr(vueltasViejas: number, intentos: number) {
+async function correr(
+  vueltasViejas: number,
+  intentos: number,
+  opciones: { saludEnRojo?: boolean; secreto?: string } = {},
+) {
   const dir = mkdtempSync(join(tmpdir(), 'semaforo-'));
   const anotado = join(dir, 'git.log');
   writeFileSync(anotado, '');
@@ -107,6 +111,17 @@ async function correr(vueltasViejas: number, intentos: number) {
       vistas += 1;
       const v = vistas > vueltasViejas ? 'nueva12' : 'vieja00';
       res.end(`<meta name="version" content="${v}">`);
+    } else if (ruta === '/datos/salud' && opciones.saludEnRojo) {
+      // Como el servidor: la causa solo se dice con el secreto del reloj.
+      const interna = opciones.secreto && req.headers['x-reloj-secreto'] === opciones.secreto;
+      res.statusCode = 503;
+      res.end(
+        JSON.stringify({
+          piezas: { base: 'ok', viajes: 'error' },
+          detalles: interna ? { viajes: { reservasColgadas: { cuantas: 1 } } } : {},
+          version: { commit: 'nueva12' },
+        }),
+      );
     } else if (ruta === '/datos/salud') res.end('{"commit":"nueva12"}');
     else if (ruta === '/estado_del_sitio') res.end('{"al_dia":false,"minutos_de_atraso":45}');
     else if (ruta === '/leer_registro') res.end('[{"tipo":"publicacion_atascada"}]');
@@ -128,6 +143,7 @@ async function correr(vueltasViejas: number, intentos: number) {
           SEMAFORO_EMPUJON: '2',
           SEMAFORO_PAUSA: '0',
           SEMAFORO_PAUSA_SERVIDOR: '0',
+          RELOJ_SECRETO: opciones.secreto ?? '',
           YAD_LLAVE_SITIO: 'llave-de-mentira',
           YAD_API: url,
         },
@@ -161,4 +177,16 @@ describe('C-SEMAFORO-INSISTE: el guion corriendo de verdad', () => {
     expect(r.pedidas).toContain('POST /leer_registro');
     expect(r.salida).toContain('publicacion_atascada');
   }, 30_000);
+
+  it('C-SALUD-CAUSA-CON-SECRETO: con el secreto del reloj imprime la causa; sin él, solo la pieza', async () => {
+    const con = await correr(0, 1, { saludEnRojo: true, secreto: 'secreto con espacio 12345678' });
+    expect(con.codigo).toBe(1);
+    expect(con.salida).toContain('viajes: error');
+    expect(con.salida).toContain('::error::viajes → {"reservasColgadas":{"cuantas":1}}');
+    expect(con.salida).not.toContain('secreto con espacio');
+    const sin = await correr(0, 1, { saludEnRojo: true });
+    expect(sin.codigo).toBe(1);
+    expect(sin.salida).toContain('viajes: error');
+    expect(sin.salida).not.toContain('reservasColgadas');
+  }, 60_000);
 });

@@ -77,6 +77,8 @@ import { PreguntaRecibo } from './ReciboEntrega';
 /** Lo que manda GET /datos/viajes/actual y /datos/viajes/:id. */
 export type ViajePasajero = {
   id: string;
+  /** C-DISTANCIA-POR-PAIS: el país del viaje, que decide millas o kilómetros. */
+  pais?: string | null;
   /** C-SIN-CONDUCTORES-CERCA: lleva 60 segundos buscando y nadie recibió la oferta todavía. */
   sinConductoresCerca?: boolean;
   /** C-CHAT-VIAJE-LLEGA: lo que no ha visto del chat y el último mensaje (de la ficha del viaje). */
@@ -466,6 +468,8 @@ export function ViajeEnCurso({
     viaje.estado === 'asignado' ? 'recogida' : viaje.estado === 'en_curso' ? 'destino' : null,
   );
   const [mapaGrande, setMapaGrande] = useState(false);
+  // «¿Ya vas en el viaje?» cierra el mapa grande: al contestar no se vuelve a abrir solo.
+  if (viaje.confirmarViaje && mapaGrande) setMapaGrande(false);
   const bordes = useSafeAreaInsets();
   const base = enIdioma(TEXTOS_MOTO, idioma);
   // C-ENVIO-TEXTOS: un envío no es un viaje de pasajero; cada pantalla habla del paquete.
@@ -754,10 +758,15 @@ export function ViajeEnCurso({
     metrosConductor != null && (viaje.estado === 'asignado' || viaje.estado === 'en_curso') ? (
       <Text testID="viaje-distancia" style={{ color: enOscuro ? '#D0D3D8' : '#666B73' }}>
         {(viaje.estado === 'asignado' ? t.aDistanciaRecogida : t.aDistanciaDestino)(
-          textoDistancia(metrosConductor, idioma),
+          textoDistancia(metrosConductor, idioma, viaje.pais),
         )}
       </Text>
     ) : null;
+  // C-CANCELACION-JUSTA: lo que se paga por cancelar y lo que el conductor ya recorrió.
+  const cargoPorCancelar = t.cancelarCargoKm(
+    monto(viaje.cancelacion?.cargo ?? 0),
+    textoDistancia((viaje.cancelacion?.km ?? 0) * 1000, idioma, viaje.pais),
+  );
   // C-MAPA-DEL-PASAJERO: un solo mapa del viaje, en la tarjeta y a pantalla completa.
   const mapaDelViaje = (alto: number | 'lleno') => (
     <MapaEntrega
@@ -1208,7 +1217,7 @@ export function ViajeEnCurso({
           <View testID="viaje-llegada-lejos" style={{ gap: 8, alignItems: 'center' }}>
             <Text style={{ fontWeight: '700', fontSize: 16, color: C.secundario }}>
               {llegadaLejos.metros != null
-                ? t.llegoLejosDistancia(textoDistancia(llegadaLejos.metros, idioma))
+                ? t.llegoLejosDistancia(textoDistancia(llegadaLejos.metros, idioma, viaje.pais))
                 : t.llegoLejosSinDato}
             </Text>
             <Text style={{ color: '#666B73', textAlign: 'center' }}>{t.llegoLejosAyuda}</Text>
@@ -1231,7 +1240,7 @@ export function ViajeEnCurso({
             </Text>
             <Text style={{ color: '#666B73' }}>
               {t.recogidaRealTexto(
-                `${(viaje.recogidaReal.distanciaM / 1000).toLocaleString(idioma === 'en' ? 'en-US' : 'es', { maximumFractionDigits: 1 })} km`,
+                textoDistancia(viaje.recogidaReal.distanciaM, idioma, viaje.pais),
                 monto(viaje.recogidaReal.totalActual),
                 monto(viaje.recogidaReal.totalNuevo),
               )}
@@ -1637,14 +1646,12 @@ export function ViajeEnCurso({
               ? buscando
                 ? te.cancelarNota
                 : t.cancelarGratis
-              : t.cancelarCargoKm(monto(viaje.cancelacion.cargo), viaje.cancelacion.km ?? 0)}
+              : cargoPorCancelar}
           </Text>
           {confirmarCancelar && viaje.cancelacion.cargo > 0 ? (
             <Tarjeta>
               <View style={{ gap: 8 }} testID="viaje-confirmar-cancelar">
-                <Text style={{ fontWeight: '700', color: C.secundario }}>
-                  {t.cancelarCargoKm(monto(viaje.cancelacion.cargo), viaje.cancelacion.km ?? 0)}
-                </Text>
+                <Text style={{ fontWeight: '700', color: C.secundario }}>{cargoPorCancelar}</Text>
                 <Text style={{ color: '#666B73' }}>{t.cancelarParaQuien}</Text>
                 <Boton
                   texto={t.cancelarConfirmar(monto(viaje.cancelacion.cargo))}
