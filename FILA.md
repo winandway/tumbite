@@ -1,5 +1,8 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+- [x] [para: desarrollador] (corregido en la tercera vuelta) C-ENLACE-CORREO-LIGADO segunda vuelta DEVUELTA (f1bb719e1b8): apps/servidor/src/rutas/cuentas.ts, mandarConfirmacion, no borrar la reserva cuando porCupo es 'aplazado' (el correo sale mañana con ese token), con prueba.
+- [x] [para: desarrollador] C-ENLACE-CORREO-LIGADO DEVUELTO (16a9558bea4), corregido en la segunda vuelta de la rama `fase-enlace-correo-ligado-25dic`: condicionar el UPDATE de /confirmar (rutas/cuentas.ts) contra la carrera con /correo, con prueba; candado de lecturas en rojo por el índice confirmaciones_usuario (schema.sql); tope saltable por /correo y camila/datoSuelto.ts; envíos fallidos gastan el tope.
+
 > Esta es LA lista de trabajo de la IA. Una sola, en orden, solo con lo que la IA puede hacer sola.
 > El gancho de la fábrica (`scripts/fabrica/seguir.sh`) no deja que la sesión se quede parada
 > mientras quede un `- [ ] [para: desarrollador] Rehacer el reporte de fallo de Camila como conversación conducida por el modelo (esquema JSON plano por turno, el código elige la casilla que falta, guion fijo como respaldo, captura como borrador con miniatura, memoria de quien vuelve, ficha del caso en el superadmin). Decisión y pruebas de aceptación en `docs/investigaciones-rea/2026-11-19-reporte-de-fallo-conversado.md`. No adoptar Chatwoot. Todos los países.

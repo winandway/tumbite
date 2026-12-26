@@ -507,6 +507,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-EN-VIVO-ZONA](docs/candados/C-EN-VIVO-ZONA.md) · C-EN-VIVO-ZONA — el tablero en vivo por zona con semáforo (30 nov 2026, roadmap 0.5b-1, Richard vía Gerencia) — todos los países · panel
 - [C-ENCUESTA-DESDE-EL-ESTADO](docs/candados/C-ENCUESTA-DESDE-EL-ESTADO.md) · C-ENCUESTA-DESDE-EL-ESTADO · lo que el Gerente aprueba en su encuesta de precios queda en la central, y el enlace de votar encuentra la encuesta (25 dic 2026, Richard: pendientes antes del primer corte) — Venezuela · servidor
 - [C-ENLACE-CELULAR-UTILITY](docs/candados/C-ENLACE-CELULAR-UTILITY.md) · C-ENLACE-CELULAR-UTILITY · el botón «mandarle el enlace para verificar» sale con la plantilla aprobada como utilidad (7 dic 2026) — todos los países
+- [C-ENLACE-CORREO-LIGADO](docs/candados/C-ENLACE-CORREO-LIGADO.md) · C-ENLACE-CORREO-LIGADO — el enlace de confirmación solo confirma el correo para el que salió, y el reenvío tiene tope diario por cuenta (25 dic 2026, hallazgo del revisor de calidad, orden de Gerencia) — todos los países
 - [C-ENLACE-EN-FRASE](docs/candados/C-ENLACE-EN-FRASE.md) · C-ENLACE-EN-FRASE · la frase con su dirección queda completa y el botón sale igual (22 dic 2026, Gerencia) — todos los países · servidor (plantilla de correos)
 - [C-ENLACE-INVITACION](docs/candados/C-ENLACE-INVITACION.md) · C-ENLACE-INVITACION: el enlace de invitación de un repartidor abre su página, no la app Driver (10 nov 2026) — todos los países
 - [C-ENLACE-MI-EQUIPO](docs/candados/C-ENLACE-MI-EQUIPO.md) · C-ENLACE-MI-EQUIPO · un clic directo a «Mi equipo» del Gerente de Zona (30 nov 2026, orden de Richard por Gerencia) — todos los países · compartido, servidor y Driver (celular y web)
@@ -1330,6 +1331,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-RIESGOS-19OCT](docs/candados/C-RIESGOS-19OCT.md) · C-RIESGOS-19OCT: revisión de riesgos del 19 oct 2026 (dinero, permisos, evidencias, GPS)
 - [C-ROBOT-IDENTIDAD](docs/candados/C-ROBOT-IDENTIDAD.md) · C-ROBOT-IDENTIDAD · El robot aprueba la identidad solo cuando todo está en verde (30 nov 2026, roadmap 0.5) — todos los países · servidor y panel
 - [C-ROBOT-MAPA-CON-MOSAICOS](docs/candados/C-ROBOT-MAPA-CON-MOSAICOS.md) · C-ROBOT-MAPA-CON-MOSAICOS · Ningún robot da por buena una pantalla con el mapa liso (18 nov 2026) — todos los países
+- [C-ROBOT-NO-PAUSA](docs/candados/C-ROBOT-NO-PAUSA.md) · C-ROBOT-NO-PAUSA · Lo que pide de nuevo el robot nunca pausa a un conductor (25 dic 2026, EMERGENCIA, Richard por Gerencia) — todos los países · servidor
 - [C-ROBOT-NOCTURNO](docs/candados/C-ROBOT-NOCTURNO.md) · C-ROBOT-NOCTURNO y C-ROBOT-PANEL · Los tres robots de la lista de aceptación corren cada noche en la Mac contra el sitio de pruebas (26 nov 2026, Gerencia con autorización de Richard, plan de mejoras puntos 2, 4 y 7b) — todos los países · solo herramientas, el producto no cambia
 - [C-ROBOTS-TELEFONO-PROPIO](docs/candados/C-ROBOTS-TELEFONO-PROPIO.md) · C-ROBOTS-TELEFONO-PROPIO (10 dic 2026) — todos los países
 - [C-ROLES-INTERNOS](docs/candados/C-ROLES-INTERNOS.md) · C-ROLES-INTERNOS (29 oct 2026) — todos los países

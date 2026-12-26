@@ -4,6 +4,7 @@ import { enviarCorreo } from './correo';
 import { zonaRealSql } from './cuentaPais';
 import type { Env } from './env';
 import { notificar } from './notificaciones';
+import { APRUEBAN_SIN_MIRAR } from './pedidosReemplazo';
 import { NUEVA_SQL, SUBIDAS_SQL } from './rutas/kycBandeja';
 
 /**
@@ -277,6 +278,11 @@ const YA_LLEGO = `(
               WHERE k.usuario_id = p.conductor_id AND k.estado IN ('pendiente', 'aprobado')
                 AND (k.enviado_en > p.creado_en OR k.revisado_en > p.creado_en))))`;
 
+// C-ROBOT-NO-PAUSA: solo se le dice «vuelves a trabajar apenas lo mandes» a quien de verdad está en
+// pausa: con una pausa sin levantar, o con el plazo vencido de algo que pidió una persona. Lo que pidió
+// el robot nunca pausa, y una pausa ya levantada tampoco cuenta.
+const SIN_MIRAR_SQL = APRUEBAN_SIN_MIRAR.map((x) => `'${x}'`).join(', ');
+
 /**
  * La vuelta de la hora: a cada conductor con algo pedido hace más de dos días y sin subir, un
  * recordatorio que nombra lo que falta. Uno cada tres días como mucho, solo de día en su zona y solo
@@ -297,7 +303,10 @@ export async function recordarLoPedido(
   const { results } = await db
     .prepare(
       `SELECT p.conductor_id AS id, p.clave,
-              (p.bloqueo_id IS NOT NULL OR p.vence_en <= ?1) AS pausa,
+              (EXISTS (SELECT 1 FROM conductor_bloqueos b
+                        WHERE b.id = p.bloqueo_id AND b.levantado_en IS NULL)
+               OR (p.bloqueo_id IS NULL AND p.vence_en <= ?1
+                   AND COALESCE(p.creado_por, '') NOT IN (${SIN_MIRAR_SQL}))) AS pausa,
               COALESCE(z.zona_horaria, 'America/Caracas') AS zona_horaria
          FROM pedidos_reemplazo p CROSS JOIN usuarios u ON u.id = p.conductor_id
          LEFT JOIN repartidores r ON r.usuario_id = u.id

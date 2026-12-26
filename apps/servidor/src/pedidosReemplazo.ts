@@ -50,6 +50,20 @@ export const CUMPLE_PEDIDO: Readonly<Record<string, readonly string[]>> = {
 export const APRUEBAN_SIN_MIRAR: readonly string[] = ['robot-verificacion', 'motor'];
 const SIN_MIRAR_SQL = APRUEBAN_SIN_MIRAR.map((x) => `'${x}'`).join(', ');
 
+/**
+ * C-ROBOT-NO-PAUSA (25 dic 2026, EMERGENCIA, orden de Richard por Gerencia: «no puede estar suspendida
+ * solo porque una foto no le gustó a la IA») — todos los países. Lo que pide de nuevo el robot o el
+ * motor automático NUNCA pausa a un conductor: ni al pedirlo ni al vencer el plazo. Queda como aviso
+ * al conductor y como «Pedido de nuevo» a la vista del equipo. Solo pausa lo que pidió una PERSONA
+ * (al vencer su plazo, o en el momento con «bloquear hasta que lo mande»).
+ * Caso: VE-ELV-000177, camión de mudanza aprobado; la lectura automática dudó de la foto del cajón de
+ * carga, el pedido venció y el conductor quedó sin recibir viajes en todos los servicios.
+ */
+export const pideSinMirar = (actorId: string | null | undefined): boolean =>
+  APRUEBAN_SIN_MIRAR.includes(actorId ?? '');
+/** Cuántas pausas del robot levanta el reloj en una vuelta (cada una, una escritura). */
+export const LOTE_PAUSAS_ROBOT = 25;
+
 /** Los pedidos que cumple subir este paso o este documento. */
 export function pedidosQueCumple(subido: string): string[] {
   return Object.entries(CUMPLE_PEDIDO)
@@ -87,7 +101,9 @@ export async function abrirPedido(
 ): Promise<{ venceEn: string; dias: number; bloqueado: boolean }> {
   const dias = await diasReemplazo(db);
   const id = nuevoId();
-  const bloqueoId = p.bloquear ? nuevoId() : null;
+  // C-ROBOT-NO-PAUSA: el robot no pausa a nadie aunque lo pida.
+  const bloquear = p.bloquear && !pideSinMirar(p.actorId);
+  const bloqueoId = bloquear ? nuevoId() : null;
   const venceEn = new Date(Date.now() + dias * 86_400_000)
     .toISOString()
     .slice(0, 19)
@@ -120,18 +136,9 @@ export async function abrirPedido(
         `INSERT INTO pedidos_reemplazo (id, conductor_id, clave, motivo, vence_en, bloquear_ya, bloqueo_id, creado_por)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .bind(
-        id,
-        p.conductorId,
-        p.clave,
-        p.motivo,
-        venceEn,
-        p.bloquear ? 1 : 0,
-        bloqueoId,
-        p.actorId,
-      ),
+      .bind(id, p.conductorId, p.clave, p.motivo, venceEn, bloquear ? 1 : 0, bloqueoId, p.actorId),
   ]);
-  return { venceEn, dias, bloqueado: p.bloquear };
+  return { venceEn, dias, bloqueado: bloquear };
 }
 
 /**
@@ -272,20 +279,51 @@ export async function pedidosAbiertos(db: D1Database, conductorId: string) {
 }
 
 /**
+ * C-ROBOT-NO-PAUSA: levanta las pausas que nacieron de un pedido del robot o del motor (las de antes
+ * de este candado, o cualquiera que vuelva a aparecer). El pedido sigue abierto, a la vista del equipo
+ * y del conductor; solo se va la pausa. Solo escribe cuando encuentra alguna, de a LOTE_PAUSAS_ROBOT.
+ * Devuelve cuántas filas escribió.
+ */
+export async function levantarPausasDelRobot(db: D1Database): Promise<number> {
+  const { results } = await db
+    .prepare(
+      `SELECT b.id, p.creado_por FROM pedidos_reemplazo p
+         JOIN conductor_bloqueos b ON b.id = p.bloqueo_id AND b.levantado_en IS NULL
+        WHERE p.resuelto_en IS NULL AND p.creado_por IN (${SIN_MIRAR_SQL})
+        ORDER BY b.desde LIMIT ${LOTE_PAUSAS_ROBOT}`,
+    )
+    .all<{ id: string; creado_por: string }>();
+  if (!results.length) return 0;
+  await db.batch(
+    results.map((r) =>
+      db
+        .prepare(
+          "UPDATE conductor_bloqueos SET levantado_en = datetime('now'), levantado_por = ? WHERE id = ? AND levantado_en IS NULL",
+        )
+        .bind(r.creado_por, r.id),
+    ),
+  );
+  return results.length;
+}
+
+/**
  * El reloj (cada hora): los pedidos vencidos sin reemplazo pasan a bloquear, con su aviso. De a
  * LOTE_VENCIDOS. Devuelve cuántas filas escribió.
  */
 export async function vencerPedidos(env: Env, db: D1Database): Promise<number> {
   // C-PEDIDO-SE-CIERRA: primero se cierra lo ya cumplido; a ese no se le pausa por plazo vencido.
   const cerradas = await cerrarPedidosCumplidos(db);
+  // C-ROBOT-NO-PAUSA: y se levanta toda pausa que venga de un pedido del robot.
+  const levantadas = await levantarPausasDelRobot(db);
   const { results } = await db
     .prepare(
       `SELECT id, conductor_id, clave, creado_por FROM pedidos_reemplazo
         WHERE resuelto_en IS NULL AND bloqueo_id IS NULL AND vence_en <= datetime('now')
+          AND COALESCE(creado_por, '') NOT IN (${SIN_MIRAR_SQL})
         ORDER BY vence_en LIMIT ${LOTE_VENCIDOS}`,
     )
     .all<{ id: string; conductor_id: string; clave: string; creado_por: string | null }>();
-  let escritas = cerradas;
+  let escritas = cerradas + levantadas;
   for (const r of results) {
     const bloqueoId = nuevoId();
     await db.batch([

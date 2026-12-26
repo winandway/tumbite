@@ -158,7 +158,7 @@ import {
 } from '../accesoInterno';
 import { exigirSegundoFactor } from '../segundoFactor';
 import { Hono } from 'hono';
-import { LOTE_VENCIDOS, vencerPedidos } from '../pedidosReemplazo';
+import { LOTE_PAUSAS_ROBOT, LOTE_VENCIDOS, vencerPedidos } from '../pedidosReemplazo';
 import { cobertura } from '../territorio';
 import { z } from 'zod';
 import { zNombreOpcional } from '@tumbite/compartido';
@@ -4460,7 +4460,8 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'pedidos_reemplazo_vencidos',
     critica: false,
     cada: 'hora',
-    escriturasEsperadas: LOTE_VENCIDOS * 2,
+    // C-ROBOT-NO-PAUSA: más las pausas del robot que levanta (una escritura cada una).
+    escriturasEsperadas: LOTE_VENCIDOS * 2 + LOTE_PAUSAS_ROBOT,
     correr: (env, db) => vencerPedidos(env, db),
   },
   // C-CAMILA-CIERRE-ROBOT: el caso sin noticias de la persona recibe su aviso a los 4 días y se cierra
