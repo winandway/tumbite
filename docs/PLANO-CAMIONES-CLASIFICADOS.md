@@ -248,3 +248,10 @@ dos decididos sin construir y uno sin verificar. Cada hueco lleva su arreglo pro
 - **Sin reserva real.** La comisión no se aparta: dos acuerdos aceptados en el mismo instante pueden
   pasar los dos la comprobación. Cierre: una reserva de verdad, que toca la billetera (congelada).
   Pendiente de una frase de Richard.
+- **La comisión espera con el flete en revisión.** Con un problema abierto o «en disputa», marcar
+  «Entregado» no cobra; se cobra cuando el equipo resuelve, antes del próximo acuerdo del conductor.
+- **Hueco abierto (sin construir):** un flete entregado no se puede cancelar. Si el equipo concluye que
+  la entrega no ocurrió, hoy no tiene cómo anular esa comisión en espera: al resolver, se cobraría.
+  Arreglo: acción del equipo «Resolver sin cobrar la comisión», con motivo y auditoría.
+- **Los viajes reservan; Camiones no.** Los viajes apartan la comisión al aceptar y por eso nunca deben.
+  En Camiones puede quedar una comisión pendiente, que se cobra antes del siguiente acuerdo.
