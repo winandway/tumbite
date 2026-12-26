@@ -166,8 +166,10 @@ for (const idioma of ['es', 'en'] as const)
     const ctx = await telefono(cond.token, cond.usuario.id);
     const pr = await ctx.newPage();
     await pr.goto('/driver');
-    // C-VIAJE-MAPA-COMPLETO: la pantalla es el mapa. Sin código no hay «Escribir el código».
-    await expect(pr.getByTestId('viaje-mapa')).toBeVisible({ timeout: 30_000 });
+    // C-INICIO-IMPOSIBLE-DE-OLVIDAR: entre «Llegué» e «Iniciar» no hay mapa ni ruta, ni código.
+    await expect(pr.getByTestId('viaje-sin-iniciar')).toBeVisible({ timeout: 30_000 });
+    await expect(pr.getByTestId('viaje-mapa')).toHaveCount(0);
+    await expect(pr.getByTestId('viaje-letrero')).toHaveCount(0);
     await pr.screenshot({
       path: join(RAIZ, 'docs', 'capturas', `carro-driver-espera-${idioma}.png`),
     });
@@ -191,6 +193,11 @@ for (const idioma of ['es', 'en'] as const)
         timeout: 30_000,
       })
       .toBe('en_curso');
+    // Iniciado: ahora sí el mapa, a dónde va y el paso de terminar.
+    await expect(pr.getByTestId('viaje-mapa')).toBeVisible({ timeout: 30_000 });
+    await expect(pr.getByTestId('viaje-sin-iniciar')).toHaveCount(0);
+    await expect(pr.getByTestId('viaje-terminar')).toBeVisible({ timeout: 30_000 });
+    await foto(pr, 'driver-viaje-iniciado');
     await ctx.close();
 
     // El pasajero, con el viaje en curso: «No estoy en el vehículo» (con confirmación).
