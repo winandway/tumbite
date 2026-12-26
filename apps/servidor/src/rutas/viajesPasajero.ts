@@ -1,4 +1,4 @@
-import { SIN_COBRO_ESPERANDO_AL_EQUIPO } from '../cobroRetenido';
+import { SIN_COBRO_ESPERANDO_AL_EQUIPO, SIN_COBRO_RECHAZADO } from '../cobroRetenido';
 import { exigirDireccionPermitida } from '../geobloqueo';
 import {
   LIMITES_REGLA_ESPERA,
@@ -3143,6 +3143,8 @@ export async function saludViajes(db: D1Database): Promise<'ok' | 'error'> {
           HAVING SUM(r.monto) != 0
               OR (MAX(r.cobrada) = 0 AND o.estado_general = 'terminada' AND o.conductor_id = r.cuenta_id
                   AND o.actualizado_en >= datetime('now', '-1 day')
+                  -- Rechazado por el equipo: la comisión volvió al conductor porque así se decidió.
+                  AND ${SIN_COBRO_RECHAZADO('r.op')}
                   AND EXISTS (SELECT 1 FROM viajes v
                                WHERE v.operacion_id = r.op AND v.estado = 'terminado')))) AS colgadas,
          (SELECT COUNT(*) FROM deudas_pasajero WHERE estado = 'cobrada' AND cobrada_en IS NULL) AS huerfanas,
