@@ -717,6 +717,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FOTO-VEHICULO-PARA-EMPEZAR](docs/candados/C-FOTO-VEHICULO-PARA-EMPEZAR.md) · C-FOTO-VEHICULO-PARA-EMPEZAR — la foto del frente del vehículo no entra en el plazo (12 dic 2026)
 - [C-FOTO-VERIFICADA](docs/candados/C-FOTO-VERIFICADA.md) · C-FOTO-VERIFICADA y C-IDENTIDAD-UNICA (29 oct 2026, pedido de Richard) — todos los países
 - [C-FOTOS-DEEPSEEK](docs/candados/C-FOTOS-DEEPSEEK.md) · C-FOTOS-DEEPSEEK y C-AVISO-QUE-SE-VIO (10 dic 2026, decisión de Richard) — todos los países · servidor y Driver
+- [C-FOTOS-EN-EL-HISTORIAL](docs/candados/C-FOTOS-EN-EL-HISTORIAL.md) · C-FOTOS-EN-EL-HISTORIAL · Las dos fotos del pedido quedan en el historial del cliente y del restaurante (25 dic 2026, Richard) — todos los países
 - [C-FOTOS-HEIC-LIMPIAS--2](docs/candados/C-FOTOS-HEIC-LIMPIAS--2.md) · C-FOTOS-HEIC-LIMPIAS · lista blanca (NXT-4x, 3 nov 2026). Todos los países.
 - [C-FOTOS-HEIC-LIMPIAS--3](docs/candados/C-FOTOS-HEIC-LIMPIAS--3.md) · C-FOTOS-HEIC-LIMPIAS · vía segura: el HEIC no se guarda (NXT-4y, 3 nov 2026). Todos los países.
 - [C-FOTOS-HEIC-LIMPIAS--4](docs/candados/C-FOTOS-HEIC-LIMPIAS--4.md) · C-FOTOS-HEIC-LIMPIAS · toda galería en JPEG y aviso claro en el panel (NXT-4z, 3 nov 2026). Todos los países.
@@ -935,6 +936,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-METODO-PAGO-PANTALLA](docs/candados/C-METODO-PAGO-PANTALLA.md) · C-METODO-PAGO-PANTALLA (25 nov 2026) — Venezuela; sirve a todos los países
 - [C-MI-EQUIPO-A-LA-VISTA](docs/candados/C-MI-EQUIPO-A-LA-VISTA.md) · C-MI-EQUIPO-A-LA-VISTA · el Gerente encuentra «Mi equipo» de un toque (2 dic 2026, URGENTE por Gerencia: Rubén y Elensi, Gerentes de El Vigía, no lo encontraban) — todos los países · servidor y Driver (celular y web)
 - [C-MIEMBRO-UNICO](docs/candados/C-MIEMBRO-UNICO.md) · C-MIEMBRO-UNICO: una persona en un solo equipo, garantizado por la base (19 oct 2026)
+- [C-MINIMA-CON-AVISO](docs/candados/C-MINIMA-CON-AVISO.md) · C-MINIMA-CON-AVISO · la versión obligatoria sube con ocho horas de aviso y cuando la mitad ya actualizó (25 dic 2026, Richard por Gerencia) — todos los países · servidor (reloj «aviso_version») · Driver, Divoox y Merchant en Android
 - [C-MIRAR-SIN-CUENTA](docs/candados/C-MIRAR-SIN-CUENTA.md) · C-MIRAR-SIN-CUENTA (4 nov 2026, Gerencia con el dictamen previo del auditor de tiendas, Apple 5.1.1 v). Todos los países.
 - [C-MIS-COMERCIOS](docs/candados/C-MIS-COMERCIOS.md) · C-MIS-COMERCIOS y C-VENTA-COMERCIO · «Mis comercios» del Gerente de Zona y su venta de saldo a comercios (1 dic 2026, Richard por Gerencia: «todo el que le recargue saldo, él lo tiene que ver, en qué estado está») — todos los países · servidor, panel, panel del agente y Driver
 - [C-MODELO-GERENTE-ZONA](docs/candados/C-MODELO-GERENTE-ZONA.md) · C-MODELO-GERENTE-ZONA — un solo Gerente de Zona; el modelo de líneas con jefe queda apagado (30 nov 2026, Richard vía Gerencia) — todos los países
