@@ -56,6 +56,24 @@ function capturarAvisos() {
 async function escenario() {
   const m = mundo({}, { host: 'staging.tumbite.com' });
   const admin = await m.cuenta('admin', 'Soporte Divoox');
+  // Con Moto abierta y con tarifa en su ciudad: si no, nadie «puede trabajar» y no habría qué probar.
+  for (const [metodo, r, cuerpo] of [
+    ['PUT', 'servicios/moto', { estado: 'disponible' }],
+    ['PUT', `servicios/moto/zonas/${ZONA}`, { estado: 'disponible' }],
+    [
+      'POST',
+      'viajes/tarifas',
+      {
+        servicio: 'moto',
+        zona: ZONA,
+        tarifa: { base: 300, porKm: 120, porMinuto: 25, minimo: 800, cargoCancelacion: 500 },
+        motivo: 'Tarifa de prueba',
+      },
+    ],
+  ] as const) {
+    const x = await m.llamar(metodo, `/datos/admin/${r}`, cuerpo, admin.token);
+    expect(x.estado, r).toBeLessThan(300);
+  }
   const env = { ...(m.extra as object), DB: m.DB } as unknown as Env;
   return { m, admin, env };
 }
