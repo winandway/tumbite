@@ -8,7 +8,8 @@ import {
   enIdioma,
   estiloWebMarcaAgua,
 } from '@tumbite/compartido';
-import { MapaGoogleBajoDemanda, elegirMapaWeb } from '@tumbite/compartido/src/mapaWebGoogle';
+import { elegirMapaWeb } from '@tumbite/compartido/src/mapaWebGoogle';
+import { MapaEnMarco } from './MapaEnMarco';
 import {
   carroEnElMapa,
   debePedirLinea,
@@ -175,6 +176,9 @@ type LineaGuardada = {
  * compartido: el conductor encajado sobre la ruta real por las calles (la misma que ve el pasajero
  * en la app; nunca una raya recta), la recogida mientras viene y el destino. Solo con el mapa de
  * Google; sin llave queda el enlace de siempre a la ubicación.
+ * C-MAPA-EN-MARCO: esta página se abre con un código secreto, así que NO carga Google: el mapa va en
+ * el marco de dirección fija. El carro se desliza y la cámara no se mueve sola (quien mira no pierde
+ * su acercamiento).
  */
 function MapaDelEnlace({
   codigo,
@@ -188,7 +192,6 @@ function MapaDelEnlace({
   textos: { mapaVivo: string; destinoEnMapa: string; recogidaEnMapa: string };
 }) {
   const llave = (import.meta.env.VITE_GOOGLE_MAPS_WEB_KEY as string | undefined) ?? '';
-  const mapId = (import.meta.env.VITE_GOOGLE_MAPS_WEB_MAP_ID as string | undefined) ?? '';
   const [linea, setLinea] = useState<LineaGuardada | null>(null);
   const pedida = useRef<number | null>(null);
   const marca = viaje.rutaMarca ?? null;
@@ -223,18 +226,18 @@ function MapaDelEnlace({
     viaje.estado === 'asignado' ? 'recogida' : viaje.estado === 'en_curso' ? 'destino' : null;
   const vigente = marca != null && etapa != null && linea?.etapa === etapa ? linea.puntos : null;
   const dibujada = lineaDelPasajero({ mapaDeGoogle: true, linea: vigente, carro, sinSenal: false });
-  const enCalle = carroEnElMapa(carro, vigente) ?? carro;
+  // El carro va encajado en el comienzo de lo que FALTA por recorrer (no en el de la línea guardada).
+  const enCalle = carroEnElMapa(carro, dibujada) ?? carro;
   const meta = viaje.estado === 'en_curso' ? viaje.destinoPunto : viaje.origenPunto;
   return (
     <div data-testid="compartido-mapa" style={{ margin: '12px 0' }}>
-      <MapaGoogleBajoDemanda
-        llave={llave}
-        mapId={mapId}
+      <MapaEnMarco
         idioma={idioma === 'en' ? 'en' : 'es'}
         centro={enCalle}
         alto={320}
         etiqueta={textos.mapaVivo}
         abierto
+        deslizar
         puntos={[
           ...(meta
             ? [

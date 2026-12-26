@@ -13,6 +13,8 @@ Nota del autor sobre la cita: la autorización de Richard me llegó por un mensa
 
 En el módulo: solo `apps/panel/src/sitio/ViajeCompartido.tsx` (y su prueba). La página del enlace compartido (`/ride/…`) hoy no tiene mapa: muestra el estado del viaje y un enlace que saca a la persona a Google Maps con un punto. Ahora muestra, dentro de la página, el mapa en vivo con el conductor encajado sobre la ruta real por las calles, la recogida mientras viene y el destino con el pasajero a bordo. Fuera del módulo: el servidor entrega esa línea a quien tiene el enlace (`GET /datos/publico/viaje/:codigo/ruta-mapa`) y la lógica de la ruta pasó a la pieza compartida.
 
+Actualización tras la devolución del dueño (26 dic): corregidos los dos fallos (el carro se pinta en el comienzo de lo que falta por recorrer, y la cámara ya no se reencuadra: la marca se desliza). La duda de privacidad se comprobó y era cierta: el mapa de Google manda la dirección de la página. Por eso este mapa ya no se carga en la página: va en el marco de dirección fija de C-MAPA-EN-MARCO (cambio aparte, `2026-12-26-web-mapa-en-marco.md`), del que este depende. El recorrido de Carro abre un enlace real y falla si el código sale del sitio.
+
 ## Por qué
 
 Richard hizo un viaje real de Carro en Novi el 25 de diciembre y pidió que el cliente vea por dónde va, como en Uber, y que la web del seguimiento quede igual (orden por Gerencia del 26 dic). El enlace compartido es lo que recibe el familiar del pasajero y la persona sin app para quien se pidió el viaje: es justo quien más necesita ver por dónde va el carro. Dejarlo sin mapa mientras la app ya lo tiene es dejar la función por la mitad.

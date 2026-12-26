@@ -2,8 +2,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { ViajeCompartido } from './ViajeCompartido';
 
-// C-MAPA-EN-EL-ENLACE: el mapa de Google no se carga en la prueba; se mira qué se le manda pintar.
+// C-MAPA-EN-EL-ENLACE: el marco del mapa no se carga en la prueba; se mira qué se le manda pintar.
 const pintado = vi.hoisted(() => ({ ultimo: null as Record<string, unknown> | null }));
+vi.mock('./MapaEnMarco', () => ({
+  MapaEnMarco: (props: Record<string, unknown>) => {
+    pintado.ultimo = props;
+    return <div data-testid="mapa-en-marco-de-prueba" />;
+  },
+}));
 vi.mock('@tumbite/compartido/src/mapaWebGoogle', async (original) => ({
   ...(await original<typeof import('@tumbite/compartido/src/mapaWebGoogle')>()),
   MapaGoogleBajoDemanda: (props: Record<string, unknown>) => {
@@ -131,6 +137,14 @@ describe('C-MAPA-EN-EL-ENLACE · el mapa en vivo del enlace compartido', () => {
     expect(l.puntos[0]?.lat).toBeCloseTo(2.0001, 3);
     expect(l.puntos.at(-1)?.lat).toBeCloseTo(3, 3);
     expect(pintado.ultimo?.abierto).toBe(true);
+    // El carro se pinta donde va de verdad: en el comienzo de lo que falta, no en el de la línea
+    // guardada (que empieza donde iba el conductor cuando se calculó, lejos de aquí).
+    const marcas = pintado.ultimo?.puntos as { id: string; lat: number; isotipo?: boolean }[];
+    const carro = marcas.find((m) => m.id === 'conductor');
+    expect(carro).toMatchObject({ isotipo: true });
+    expect(carro?.lat).toBeCloseTo(2.0001, 3);
+    // La cámara no se reencuadra con cada ubicación: la marca se desliza.
+    expect(pintado.ultimo?.deslizar).toBe(true);
     // La línea se pide una sola vez por marca.
     expect(pedidas.filter((u) => u.endsWith('/ruta-mapa'))).toHaveLength(1);
   });
