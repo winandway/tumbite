@@ -1,3 +1,4 @@
+import { RUTA_MARCO_MAPA } from '@tumbite/compartido/src/marcoMapa';
 import { vigenciaPortada } from './vigenciaPortada';
 import { bonoClientesPublico } from './promocionesPanel';
 import { CUENTA_EN_OTRA_BASE, MENSAJE_CUENTA_EN_OTRA_BASE } from './dineroDeLaCuenta';
@@ -544,6 +545,7 @@ export const RUTAS_PRIVADAS = [
   // contrato (C-CONTRATO-FIRMA). La lista vive en seguridad.ts.
   ...RUTAS_CON_ENLACE_SECRETO,
   ...PAGINAS_CON_CODIGO_EN_LA_CONSULTA,
+  RUTA_MARCO_MAPA, // C-MAPA-EN-MARCO: el marco del mapa no es una página para buscadores
   '/panel',
   '/agent',
   '/manager',

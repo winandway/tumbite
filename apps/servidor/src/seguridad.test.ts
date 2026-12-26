@@ -170,6 +170,28 @@ describe('cabeceras de seguridad', () => {
       }
     });
 
+    it('C-MAPA-EN-MARCO: solo el marco del mapa se deja enmarcar, y solo por nuestro sitio', async () => {
+      const marco = await mini.request('/map-frame');
+      expect(marco.headers.get('X-Frame-Options')).toBe('SAMEORIGIN');
+      const csp = marco.headers.get('Content-Security-Policy') ?? '';
+      expect(csp).toContain("frame-ancestors 'self'");
+      expect(csp).not.toContain("frame-ancestors 'none'");
+      // El marco carga el mapa de Google y nada de medición.
+      expect(csp).toContain('https://maps.googleapis.com');
+      const guiones = csp.split(';').find((d) => d.trim().startsWith('script-src')) ?? '';
+      for (const origen of GUIONES_DE_MEDICION) expect(guiones).not.toContain(origen);
+      // Cualquier otra página, también una que se le parezca, sigue sin poder enmarcarse.
+      for (const ruta of ['/terms', '/map-frame/x', '/otra/map-frame']) {
+        const r = await mini.request(ruta);
+        expect(r.headers.get('X-Frame-Options'), ruta).toBe('DENY');
+        expect(r.headers.get('Content-Security-Policy') ?? '', ruta).toContain(
+          "frame-ancestors 'none'",
+        );
+        // Y las páginas pueden poner el marco propio (mismo sitio), nada ajeno nuevo.
+        expect(r.headers.get('Content-Security-Policy') ?? '', ruta).toContain("frame-src 'self' ");
+      }
+    });
+
     it('esRespuestaDeDatos mira la ruta y el tipo', () => {
       expect(esRespuestaDeDatos('/datos/salud', 'application/json')).toBe(true);
       expect(esRespuestaDeDatos('/datos/salud', 'application/json; charset=UTF-8')).toBe(true);
