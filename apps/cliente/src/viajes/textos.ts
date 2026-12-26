@@ -261,6 +261,7 @@ export const TEXTOS_MOTO = {
     vasEnElViajeTexto: (d: string) =>
       `Tu conductor inició el viaje a ${d} del punto de recogida. Pagas el precio que aceptaste.`,
     vasEnElViajeSi: 'Sí, voy en el viaje',
+    entendido: 'Entendido',
     recogidaRealTitulo: 'Tu viaje empieza donde estás con tu conductor',
     recogidaRealTexto: (km: string, antes: string, nuevo: string) =>
       `Estás a ${km} del punto que marcaste. Desde aquí el viaje cuesta ${nuevo} (antes ${antes}).`,
@@ -570,6 +571,7 @@ export const TEXTOS_MOTO = {
     vasEnElViajeTexto: (d: string) =>
       `Your driver started the ride ${d} from the pickup point. You pay the price you accepted.`,
     vasEnElViajeSi: 'Yes, I’m on the ride',
+    entendido: 'Got it',
     recogidaRealTitulo: 'Your ride starts where you are with your driver',
     recogidaRealTexto: (km: string, antes: string, nuevo: string) =>
       `You’re ${km} from the pickup point you chose. From here the ride costs ${nuevo} (it was ${antes}).`,

@@ -2,14 +2,20 @@ import { useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
-import { CANAL_AVISOS, type LecturaInicio } from '@tumbite/compartido';
+import {
+  CANAL_AVISOS,
+  CANAL_SIN_INICIAR,
+  VIBRACION_SIN_INICIAR,
+  canalSinIniciar,
+  type LecturaInicio,
+} from '@tumbite/compartido';
 import { avisoCorto, callarAvisoCorto } from '../sonidoOferta';
 import { crearRecordatorio } from './recordatorioLogica';
 
 /**
  * C-INICIO-IMPOSIBLE-DE-OLVIDAR: el recordatorio de verdad. Con la app a la vista, sonido y vibración
  * (la franja la pinta `ViajeSinIniciar`); detrás (Google Maps, pantalla apagada), una notificación por
- * el canal de siempre. Reutiliza el tono de las ofertas: ningún archivo de sonido nuevo.
+ * su propio canal, que suena y vibra. Reutiliza el tono de las ofertas: ningún archivo de sonido nuevo.
  */
 const LLAVE = 'divoox.viaje-sin-iniciar';
 const ID_AVISO = 'divoox-viaje-sin-iniciar';
@@ -20,26 +26,54 @@ export function fijarPreguntaSigue(f: typeof preguntaSigue) {
   preguntaSigue = f;
 }
 
+/**
+ * El canal se crea aquí, justo antes de usarlo (repetirlo no hace nada): si Android relanzó solo la tarea
+ * de fondo, la pantalla que crea los demás canales no llegó a abrirse. Si no se pudo, sale por el de siempre.
+ */
+async function canalListo(nombre: string): Promise<string> {
+  if (Platform.OS !== 'android') return CANAL_AVISOS;
+  try {
+    await Notifications.setNotificationChannelAsync(
+      CANAL_SIN_INICIAR,
+      canalSinIniciar(nombre, Notifications.AndroidImportance.MAX),
+    );
+    return CANAL_SIN_INICIAR;
+  } catch (e) {
+    console.warn('viaje sin iniciar: no se pudo crear su canal', e);
+    return CANAL_AVISOS;
+  }
+}
+
+/** Cambia cada vez que se calla o sale otro: un aviso que todavía estaba saliendo ya no sale. */
+let turno = 0;
+
 const recordatorio = crearRecordatorio({
   delante: () => AppState.currentState === 'active',
   avisarDelante: avisoCorto,
-  avisarDetras(v) {
+  ahora: () => Date.now(),
+  async avisarDetras(v) {
     if (Platform.OS === 'web') return;
     // Con el mismo identificador: el aviso nuevo reemplaza al anterior, no se amontonan.
-    void Notifications.scheduleNotificationAsync({
+    // Si uno anterior quedó a medio salir, este lo reemplaza. Si falla, lo dice: no cuenta como dado.
+    const mio = ++turno;
+    const channelId = await canalListo(v.textos.titulo);
+    if (mio !== turno) return;
+    await Notifications.scheduleNotificationAsync({
       identifier: ID_AVISO,
       content: {
         title: v.textos.titulo,
         body: v.textos.cuerpo,
         sound: true,
+        vibrate: VIBRACION_SIN_INICIAR,
         data: { tipo: 'viaje', viajeId: v.viajeId },
         priority: Notifications.AndroidNotificationPriority.MAX,
       },
-      trigger: { channelId: CANAL_AVISOS },
-    }).catch((e: unknown) => console.warn('viaje sin iniciar: el aviso no salió', e));
+      trigger: { channelId },
+    });
   },
   sigue: (viajeId) => preguntaSigue(viajeId),
   callar() {
+    turno += 1;
     callarAvisoCorto();
     if (Platform.OS === 'web') return;
     void Notifications.dismissNotificationAsync(ID_AVISO).catch(() => undefined);
@@ -53,7 +87,10 @@ const recordatorio = crearRecordatorio({
 
 export const fijarViajeSinIniciar = recordatorio.fijar;
 
-/** Una lectura del GPS como la da expo-location (la pantalla y la tarea de fondo). */
+/**
+ * Una lectura del GPS como la da expo-location (la pantalla y la tarea de fondo). Nunca falla; termina
+ * cuando el aviso, si tocaba, ya salió.
+ */
 export function lecturaParaRecordatorio(p: {
   coords: {
     latitude: number;
@@ -62,7 +99,7 @@ export function lecturaParaRecordatorio(p: {
     speed: number | null;
   };
   timestamp: number;
-}): void {
+}): Promise<void> {
   const l: LecturaInicio = {
     lat: p.coords.latitude,
     lng: p.coords.longitude,
@@ -70,9 +107,9 @@ export function lecturaParaRecordatorio(p: {
     precisionM: p.coords.accuracy,
     velocidad: p.coords.speed,
   };
-  void recordatorio
+  return recordatorio
     .lectura(l)
-    .catch((e: unknown) => console.warn('viaje sin iniciar: la lectura no se revisó', e));
+    .catch((e: unknown) => console.warn('viaje sin iniciar: la lectura o su aviso falló', e));
 }
 
 /** ¿Va rodando sin haber iniciado? (la franja de la pantalla). */

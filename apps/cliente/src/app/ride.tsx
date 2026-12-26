@@ -18,6 +18,7 @@ import { marcarRelleno } from '../viajes/relleno';
 import { ANCHO_MAX, Encabezado } from '../comida/piezas';
 import { PedirMoto } from '../viajes/PedirMoto';
 import { type PaqueteCliente, type ViajePasajero, ViajeEnCurso } from '../viajes/ViajeEnCurso';
+import { PreguntaVasEnElViaje } from '../viajes/PreguntaVasEnElViaje';
 import { ContactosConfianza, PreguntaTodoBien } from '../viajes/Seguridad';
 import { MisViajes } from '../viajes/MisViajes';
 import { TEXTOS_MOTO } from '../viajes/textos';
@@ -197,9 +198,15 @@ function PantallaMoto() {
         alVolver={() => (router.canGoBack() ? router.back() : router.replace('/'))}
         etiquetaVolver={tc.volver}
       />
+      {/* Fija, fuera de la lista: se ve sin deslizar. */}
+      {viaje ? (
+        <PreguntaVasEnElViaje key={viaje.id} viaje={viaje} alCambiar={() => void cargar()} />
+      ) : null}
       {viaje ? (
         <ScrollView
           ref={lista}
+          // Toma el espacio que queda: nunca aprieta la pregunta fija de arriba.
+          style={{ flex: 1 }}
           // C-TECLADO-NO-TAPA (31 oct 2026): el teclado no tapa el formulario y se esconde al deslizar.
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
