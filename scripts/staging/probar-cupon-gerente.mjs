@@ -229,7 +229,6 @@ async function montarComercio(quien, nombre, telefono) {
     }),
     'horario',
   );
-  ok(await quien('PATCH', '/datos/mi-restaurante/abierto', { abierto: true }), `abrir ${nombre}`);
   if (!ok(await quien('GET', '/datos/restaurante/cuenta-cobro'), 'cuenta del comercio').cuenta)
     ok(
       await quien('POST', '/datos/restaurante/cuenta-cobro', {
@@ -241,6 +240,8 @@ async function montarComercio(quien, nombre, telefono) {
       }),
       'cuenta de cobro del comercio',
     );
+  // C-COMERCIO-LISTA-UNICA: se abre DESPUÉS de cargar la cuenta (sin ella el local no enciende).
+  ok(await quien('PATCH', '/datos/mi-restaurante/abierto', { abierto: true }), `abrir ${nombre}`);
   return { id: r.id, nombre, platoId: plato.id };
 }
 

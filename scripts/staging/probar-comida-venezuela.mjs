@@ -225,7 +225,6 @@ try {
     }),
     'horario',
   );
-  ok(await resto('PATCH', '/datos/mi-restaurante/abierto', { abierto: true }), 'abrir el local');
   // C-COMIDA-PAGO-RESTAURANTE: el restaurante tiene su cuenta de pago móvil (sin ella no recibe pedidos).
   const cobroRest = ok(
     await resto('GET', '/datos/restaurante/cuenta-cobro'),
@@ -242,6 +241,8 @@ try {
       }),
       'cuenta de cobro del restaurante',
     );
+  // C-COMERCIO-LISTA-UNICA: se abre DESPUÉS de cargar la cuenta (sin ella el local no enciende).
+  ok(await resto('PATCH', '/datos/mi-restaurante/abierto', { abierto: true }), 'abrir el local');
   casos.push('el restaurante de El Vigía quedó aprobado, con su menú y abierto');
 
   // C-ENTREGA-CON-REPARTIDOR (30 nov 2026): con nadie en línea en la zona, a domicilio no se crea el

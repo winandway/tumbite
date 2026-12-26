@@ -38,6 +38,7 @@ import {
   textoLinea,
   type OpcionElegida,
   type Plato,
+  pendientesActivacion,
   textoActivacion,
   OPCIONES_COCINA_OCUPADA,
   type OpcionMas,
@@ -72,6 +73,7 @@ import { Catalogo } from './Catalogo';
 import { AltaRapida } from './AltaRapida';
 import { RegaloComercio } from './RegaloComercio';
 import { Asistente } from './Asistente';
+import { type PasoAsistente, pasoDeFalta, primerPasoPendiente } from './asistenteLogica';
 import { Mas } from './Mas';
 import { PantallaMas } from './MasPantallas';
 import { Promociones } from './Promociones';
@@ -376,6 +378,7 @@ export function Inicio() {
   const [vista, setVista] = useState<Pestana>('inicio');
   // C-ASISTENTE-COMERCIO: el asistente paso a paso (productos, portada, horario y encender).
   const [asistente, setAsistente] = useState(false);
+  const [pasoAsistente, setPasoAsistente] = useState<PasoAsistente>('productos');
   // C-APP-RESTAURANTE-PAR: pantalla abierta desde «Más» (reseñas u horario).
   const [pantallaMas, setPantallaMas] = useState<NonNullable<OpcionMas['pantalla']> | null>(null);
   const [detalleId, setDetalleId] = useState<string | null>(null);
@@ -1012,16 +1015,6 @@ export function Inicio() {
 
   const avisosRest = (
     <>
-      {rest?.activacion && !rest.activacion.lista ? (
-        <Tarjeta>
-          <Text style={{ fontWeight: '800' }}>{t.activacion}</Text>
-          {rest.activacion.items
-            .filter((i) => !i.listo && i.obligatorio)
-            .map((i) => (
-              <Text key={i.clave}>○ {textoActivacion(i.clave, idioma)}</Text>
-            ))}
-        </Tarjeta>
-      ) : null}
       {rest ? (
         <Tarjeta>
           <Text style={{ fontWeight: '800' }}>{t.cocina}</Text>
@@ -1097,6 +1090,11 @@ export function Inicio() {
     </>
   );
 
+  const porHacer = pendientesActivacion(rest?.activacion);
+  const abrirAsistente = (p: PasoAsistente) => {
+    setPasoAsistente(p);
+    setAsistente(true);
+  };
   // C-ASISTENTE-COMERCIO: mientras no esté encendido, el inicio lleva al asistente (arriba de todo).
   const tarjetaAsistente =
     rest && (rest.estado !== 'aprobado' || rest.activacion?.lista === false) ? (
@@ -1105,10 +1103,43 @@ export function Inicio() {
           {t.asistenteTitulo}
         </Text>
         <Text style={{ color: '#666B73', marginVertical: 6 }}>{t.asistenteTexto}</Text>
+        {/* C-COMERCIO-LISTA-UNICA: lo que falta va AQUÍ, arriba, y cada punto se toca y lleva a su
+            paso. Sin nada pendiente no sale ni el título. */}
+        {porHacer.length ? (
+          <View testID="lista-que-falta" style={{ marginBottom: 8 }}>
+            <Text style={{ fontWeight: '800', color: C.secundario, marginBottom: 6 }}>
+              {t.activacion}
+            </Text>
+            {porHacer.map((i) => (
+              <Pressable
+                key={i.clave}
+                testID={`falta-${i.clave}`}
+                accessibilityRole="button"
+                onPress={() => abrirAsistente(pasoDeFalta(i.clave))}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  minHeight: 44,
+                  paddingHorizontal: 12,
+                  marginBottom: 6,
+                  borderRadius: 10,
+                  borderWidth: 1,
+                  borderColor: '#D5D8DC',
+                }}
+              >
+                <Text style={{ color: C.secundario, fontWeight: '700', flex: 1 }}>
+                  ○ {textoActivacion(i.clave, idioma)}
+                </Text>
+                <Text style={{ color: C.secundario, fontSize: 18 }}>›</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
         <BotonGrande
           testID="abrir-asistente"
           texto={t.asistenteBoton}
-          alTocar={() => setAsistente(true)}
+          alTocar={() => abrirAsistente(primerPasoPendiente(rest.activacion))}
         />
       </Tarjeta>
     ) : null;
@@ -1634,6 +1665,7 @@ export function Inicio() {
 
   const cuerpo = asistente ? (
     <Asistente
+      pasoInicial={pasoAsistente}
       cerrar={() => {
         setAsistente(false);
         setVista('inicio');
