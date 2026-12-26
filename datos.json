@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-26T00:38:31Z",
+  "actualizado": "2026-12-26T01:33:20Z",
   "version": "3e6bf90",
   "ahora": "Driver 0.1.196 ya está publicada en Google Play: no deja conectarse sin los permisos que mantienen viva la ubicación y anota cada corte. Driver 0.1.197 está en revisión de Google con los arreglos de papeles.",
   "proximo": "Leer los cortes de ubicación anotados por marca de teléfono, ahora que la versión nueva está en uso, y atacar la causa que más se repita. Prueba en teléfono real con la pantalla apagada. Capturas de los papeles para Docs.",
@@ -682,6 +682,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-25",
+      "titulo": "El robot de revisión ya no pausa a los conductores",
+      "texto": "Había conductores pausados por pedidos de papeles que hizo el robot de revisión, no una persona. Quedó en producción el arreglo: el robot ya no pausa a nadie, y la pasada del reloj levanta sola, cada hora, las pausas que había puesto. Las pausas que pone una persona del equipo no cambian. Detrás entró otro tren con un arreglo de seguridad del enlace que confirma el correo y la guía interna del generador de cupones de comida, con sus capturas. El rótulo «Pagado por Divoox» de las apps del cliente y del restaurante sale con su próxima versión: las dos están hoy en revisión de Google y no se cancela una revisión en curso."
+    },
     {
       "fecha": "2026-12-25",
       "titulo": "Driver: el aviso de papeles abre «Tus papeles» y lo pedido de nuevo tiene su botón",
