@@ -18,7 +18,7 @@ import {
   olvidarCatalogos,
 } from './servicios';
 import { olvidarQuienLoTome } from '../servicioSinOferta';
-import { zonaPara } from './zonas';
+import { zonaParaCuenta } from './zonas';
 
 /**
  * C-AMBULANCIA (17 dic 2026, orden de Richard por Gerencia) — todos los países donde el equipo abra el
@@ -75,7 +75,7 @@ ambulancias.get('/ambulancias', async (c) => {
   const lat = q.success ? q.data.lat : undefined;
   const lng = q.success ? q.data.lng : undefined;
   const u = c.get('usuario');
-  let zona: { id: string; nombre: string } | null = await zonaPara(db, lat, lng);
+  let zona: { id: string; nombre: string } | null = await zonaParaCuenta(db, u?.id, lat, lng);
   if (!zona && u) {
     zona = await db
       .prepare(
@@ -132,7 +132,7 @@ ambulancias.post('/ambulancias/:id/solicitud', async (c) => {
   if (!a) throw new ErrorDatos('Esa ambulancia ya no está disponible.', undefined, 404);
   if ((await estadoServicioEnZona(db, SERVICIO_AMBULANCIA, a.zona_id, u.id)) !== 'disponible')
     throw new ErrorDatos('Ambulancia no está disponible en esa zona.', undefined, 409);
-  const donde = await zonaPara(db, d.lat, d.lng);
+  const donde = await zonaParaCuenta(db, u.id, d.lat, d.lng);
   if (donde?.id !== a.zona_id)
     throw new ErrorDatos(
       'Esa ambulancia trabaja en otra zona. Elige una de tu zona.',

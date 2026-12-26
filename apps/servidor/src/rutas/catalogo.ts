@@ -48,7 +48,7 @@ import {
 import type { Env } from '../env';
 import { nuevoId } from '../cripto';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
-import { ZONA_INICIAL, zonaPara } from './zonas';
+import { ZONA_INICIAL, zonaPara, zonaParaCuenta } from './zonas';
 import { kycAprobado } from './kyc';
 import { limitesDelDia } from './operacion';
 import { exigirFotoPropia } from '../fotoPropia';
@@ -412,7 +412,7 @@ catalogo.get('/restaurantes', async (c) => {
   const zona = zonaPedida
     ? { id: zonaPedida }
     : tieneCoords
-      ? await zonaPara(db, lat, lng)
+      ? await zonaParaCuenta(db, c.get('usuario')?.id, lat, lng)
       : { id: ZONA_INICIAL };
   if (!zona) return c.json({ restaurantes: [], zona: null, fueraDeZona: true });
   const pagina = esquemaPagina.safeParse({
@@ -882,7 +882,9 @@ catalogo.put('/mi-restaurante', async (c) => {
   // NXT-8x: la portada tiene que ser una foto que subió ESTE restaurante.
   exigirFotoPropia(d.imagen, actual ? String(actual.id) : null);
   // Zona y celda del mapa salen de la ubicación del restaurante.
-  const zona = d.lat != null && d.lng != null ? await zonaPara(db, d.lat, d.lng, false) : null;
+  // C-ZONA-REAL-Y-PRUEBAS: el comercio de una cuenta de prueba queda en la zona de pruebas.
+  const zona =
+    d.lat != null && d.lng != null ? await zonaParaCuenta(db, u.id, d.lat, d.lng, false) : null;
   // C-NEGOCIO-CON-CIUDAD: fuera de cobertura, la zona de la cuenta del negocio (la de su ciudad),
   // nunca Miami por defecto; Miami queda solo para una cuenta vieja sin ninguna.
   const zonaCuenta = actual

@@ -25,7 +25,7 @@ import { fechaSql, programarViaje, tarjetaGuardada } from '../viajeCrear';
 import { accesoDe, filtroAlcance, servicioOperacionSql } from '../accesoInterno';
 import type { TareaReloj } from '../reloj';
 import { estadoServicioEnZona } from './servicios';
-import { zonaPara } from './zonas';
+import { zonaParaCuenta } from './zonas';
 import { cotizarParaCliente } from './viajesPasajero';
 
 /**
@@ -435,7 +435,7 @@ viajesFijos.get('/rutinas', async (c) => {
 
 /** Comprueba todo lo que un viaje fijo necesita para funcionar (lo mismo al crear y al cambiar). */
 async function validarRutina(env: Env, db: D1Database, clienteId: string, d: DatosRutina) {
-  const zona = await zonaPara(db, d.origen.lat, d.origen.lng);
+  const zona = await zonaParaCuenta(db, clienteId, d.origen.lat, d.origen.lng);
   if (!zona) throw new ErrorDatos('Todavía no llegamos a esa dirección.', 'origen', 409);
   if ((await estadoServicioEnZona(db, d.servicio, zona.id, clienteId)) !== 'disponible')
     throw new ErrorDatos('Este servicio todavía no está disponible en tu ciudad.', 'servicio', 409);

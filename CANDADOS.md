@@ -1631,6 +1631,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-ZONA-MARACAY](docs/candados/C-ZONA-MARACAY.md) · C-ZONA-MARACAY · Maracay se abre como Valencia (8 dic 2026, Richard por Gerencia) — Venezuela
 - [C-ZONA-MUNICIPIO](docs/candados/C-ZONA-MUNICIPIO.md) · C-ZONA-MUNICIPIO · El municipio de cada zona: se elige o se escribe, se ve y filtra la lista (24 nov 2026) — todos los países · servidor y panel salen al publicar; las apps NO cambian
 - [C-ZONA-POR-PAIS](docs/candados/C-ZONA-POR-PAIS.md) · C-ZONA-POR-PAIS — una ciudad nueva nace con la moneda y la hora de su país (19 nov 2026) — todos los países
+- [C-ZONA-REAL-Y-PRUEBAS](docs/candados/C-ZONA-REAL-Y-PRUEBAS.md) · C-ZONA-REAL-Y-PRUEBAS · Una ciudad real y su zona de pruebas conviven en la misma área (26 dic 2026, Richard por Gerencia) — todos los países
 - [C-ZONA-SIN-PANICO-SIN-CONDUCTORES](docs/candados/C-ZONA-SIN-PANICO-SIN-CONDUCTORES.md) · C-ZONA-SIN-PANICO-SIN-CONDUCTORES — una zona que lo exige no recibe conductores sin su contacto de pánico (6 dic 2026, Richard por Gerencia) — todos los países, por zona
 - [C-ZONA-VALENCIA](docs/candados/C-ZONA-VALENCIA.md) · C-ZONA-VALENCIA — la zona de Valencia abierta por guion, idempotente, con su paso único de activación (6 dic 2026, Richard por Gerencia) — Venezuela
 - [C-ZONAS-1](docs/candados/C-ZONAS-1.md) · C-ZONAS-1 · Pueblo en pueblo: nunca se cruza de zona
