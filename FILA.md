@@ -11,8 +11,6 @@
 
 ## La fila
 
-<<<<<<< HEAD
-
 - [ ] [para: revisor-calidad] `fase-conexion-lecturas-26dic` (C-CONEXION-INTENTOS, todos los países; sale de `fase-conexion-intentos-26dic`): las tres lecturas por conductor en `historialConexion.ts`, la columna `vencido` en la consulta de `estadoDelConductor` (`rutas/servicios.ts`) y el título del historial. Las capturas de la ayuda interna de «Cuentas trabadas» muestran el título viejo: rehacerlas.
 - [ ] [para: revisor-calidad] `fase-conexion-intentos-26dic` (C-CONEXION-INTENTOS, todos los países): cada conexión lograda y el motivo de cada rechazo. Mirar el disparador `conexion_intentos_conectado`, `conexionIntentos.ts` (la traducción de errores a motivos y el corte de versión delante de las compuertas) y la lectura unida de `historialConexion.ts`. No toca módulos congelados.
 - [ ] [para: revisor-calidad] `fase-divoox-pregunta-millas-26dic` (todos los países; Divoox, Driver y servidor): millas en Estados Unidos en los textos del inicio sin código, «¿Tu viaje empezó sin ti?» callada tras el «Sí», el mapa grande que se reabría solo y la oferta del Inicio encima de la foto. Mirar que quien NO contestó siga viendo el aviso tardío. También la cotización, los resultados de «¿A dónde vas?», Divoox One y la cancelación con cargo, con un barrido que falla si el cliente arma una distancia sin el país.
