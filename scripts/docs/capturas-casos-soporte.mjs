@@ -14,6 +14,7 @@
 //   npx wrangler dev -c .recorrido/wrangler.jsonc --persist-to .recorrido/estado --port 8790 --local
 //   (en apps/panel) PUERTO_PANEL=5187 DATOS_URL=http://localhost:8790 npx vite --port 5187
 //   API=http://localhost:8790 PANEL=http://localhost:5187 node scripts/docs/capturas-casos-soporte.mjs
+//   Con SOLO=marca saca nada más las de la marca «Escrito en la app» (no toca las públicas).
 // Salida:
 //   - Guía pública del Gerente: apps/panel/public/docs/gerente-casos-<paso>-<es|en>.webp
 //     (originales en docs/capturas/gerente-casos/).
@@ -217,6 +218,16 @@ const T = {
       interna: 'La foto de la licencia tiene la fecha cortada. Aprobar apenas suba la nueva.',
     },
     primerNumero: 211,
+    marca: {
+      pide: 'Un conductor no ve su recarga en la app',
+      abrir: 'Abrir un caso nuevo',
+      estado: 'Estado',
+      filtro: 'De «Mis casos», sin marca de la app',
+      ver: 'Ver y anotar el caso de Ana Pérez',
+      marcar:
+        'Marcar el caso de Ana Pérez como escrito en la app: no sale por las puertas automáticas',
+      listo: 'marcado como escrito en la app. Ya no sale por las puertas automáticas.',
+    },
     pregunta: '¿Cómo va lo de Luis Gómez?',
     mensaje: 'Ya revisé con el conductor: el banco le confirmó el pago.',
     espera: {
@@ -282,6 +293,16 @@ const T = {
         'The license photo has the date cut off. Approve as soon as the new one is uploaded.',
     },
     primerNumero: 311,
+    marca: {
+      pide: 'A driver can’t see their top-up in the app',
+      abrir: 'Open a new case',
+      estado: 'Status',
+      filtro: 'From “My cases,” no app mark',
+      ver: 'View and update Alex Carter’s case',
+      marcar:
+        'Mark Alex Carter’s case as written in the app: it won’t go out through the automated doors',
+      listo: 'marked as written in the app. It no longer goes out through the automated doors.',
+    },
     pregunta: 'How is Jamie Brooks’s case going?',
     mensaje: 'I checked with the driver: the bank confirmed the payment.',
     espera: {
@@ -664,6 +685,59 @@ async function delSuperadmin(idioma, casos) {
   await cel.ctx.close();
 }
 
+// ───────────────────────── «Escrito en la app»: el filtro y la marca a mano ───────────────────────────
+/** El Gerente abre un caso en «Mis casos» y el equipo lo busca por el filtro y lo marca. */
+async function laMarcaDeLaApp(idioma, galleta) {
+  const m = T[idioma].marca;
+  const g = await pagina(idioma, 1280, [{ name: galleta.nombre, value: galleta.valor }]);
+  await g.p.goto(`${PANEL}${idioma === 'en' ? '/manager' : '/es/gerente'}?vista=casos`, {
+    waitUntil: 'networkidle',
+  });
+  const caja = g.p.getByTestId('mis-casos-preguntar');
+  await caja.locator('textarea').fill(m.pide);
+  await caja.getByRole('button', { name: m.abrir }).click();
+  await g.p.getByTestId('camila-respuesta').waitFor({ timeout: 20_000 });
+  const [caso] = /C-\d+/.exec(await g.p.getByTestId('camila-respuesta').innerText()) ?? [];
+  afirmar(caso, `${idioma}: el Gerente abrió su caso en «Mis casos» (${caso})`);
+  await g.ctx.close();
+
+  for (const ancho of [375, 1280]) {
+    const { ctx, p } = await pagina(idioma, ancho, [{ name: 'tumbite_sesion', value: dueno }]);
+    p.on('dialog', (d) => void d.accept());
+    /** La foto llega hasta el final de la pieza: lo de abajo no es de este paso. */
+    const foto = async (nombre, pieza) => {
+      await quieta(p);
+      await sinDesborde(p, `${nombre} a ${ancho} px (${idioma})`);
+      const c = await pieza.boundingBox();
+      const clip = { x: 0, y: 0, width: ancho, height: Math.ceil(c.y + c.height + 16) };
+      if (ancho === 1280) await guardar(await p.screenshot({ clip }), nombre, idioma, false);
+      else await p.screenshot({ path: join(REVISAR, `${nombre}-375-${idioma}.png`) });
+    };
+    const recuadro = p.locator('.casos-panel').first();
+    await p.goto(`${BASE}/cases`, { waitUntil: 'networkidle' });
+    await p.getByRole('heading', { level: 1 }).click();
+    await p.getByLabel(m.estado, { exact: true }).selectOption({ label: m.filtro });
+    await p.getByRole('button', { name: m.ver }).first().waitFor();
+    await foto('filtro-app', p.getByTestId(`caso-${caso}`));
+    await p.getByRole('button', { name: m.ver }).first().click();
+    await p.getByRole('button', { name: m.marcar }).waitFor();
+    await foto('marcar-app', recuadro);
+    await p.getByRole('button', { name: m.marcar }).click();
+    await p.getByRole('status').filter({ hasText: m.listo }).waitFor();
+    await p.getByTestId('caso-de-la-app').waitFor();
+    const aire = await p.getByTestId('caso-marca-app').evaluate((e) => {
+      const [texto, boton] = [e.querySelector('p'), e.querySelector('button')];
+      return boton.getBoundingClientRect().top - texto.getBoundingClientRect().bottom;
+    });
+    afirmar(aire >= 8, `${idioma}/${ancho}: el botón queda separado del texto (${aire} px)`);
+    await foto('marcado-app', recuadro);
+    // Sin la marca otra vez, para la pasada del otro ancho.
+    await p.getByTestId('caso-marca-app').getByRole('button').click();
+    await p.getByTestId('caso-de-la-app').waitFor({ state: 'detached' });
+    await ctx.close();
+  }
+}
+
 // ───────────────────────── «Mis casos» del Fleet Partner: al final de su pantalla «Fleet Partner» ─────
 /** La cuenta de prueba no ha dicho dónde vive: la pregunta del panel se deja para después. */
 async function sinPreguntaDeCiudad(p, idioma) {
@@ -760,6 +834,12 @@ try {
     console.log(`Casos de soporte (${idioma})`);
     const s = await sembrar(idioma, usuarioId, flota);
     restaurar = s.restaurar;
+    if (process.env.SOLO === 'marca') {
+      await laMarcaDeLaApp(idioma, galleta);
+      await restaurar();
+      restaurar = async () => {};
+      continue;
+    }
     // Otra ciudad no ve nada: sin sesión, la ruta responde 401.
     afirmar(
       (await llamar('GET', '/datos/agent/cases')).estado === 401,
@@ -768,6 +848,7 @@ try {
     await delGerente(idioma, s.casos, galleta);
     await delFleetPartner(idioma, s.casos, flota);
     await delSuperadmin(idioma, s.casos);
+    await laMarcaDeLaApp(idioma, galleta);
     await gerenteContesta(idioma, s.casos, galleta);
     await restaurar();
     restaurar = async () => {};
