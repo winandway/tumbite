@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -10,59 +11,193 @@ import { describe, expect, it } from 'vitest';
  * aviso al 70 % con el mismo número, y el aviso sale justo al pasar ese umbral.
  * 21 nov 2026: la tanda 3 («todo lo demás») ya rozaba los 20 minutos (19 min 39 s en una corrida verde)
  * y se cortó tres veces seguidas, frenando toda publicación: «todo lo demás» se parte en dos (3 y 4).
+ * 26 dic 2026 (tren 29): la 3 se cortó otra vez, por la 76 de 88 y sin una prueba rota. Los tiempos eran
+ * del 1 dic y lo nuevo pesaba 6 s. Ahora TODO se reparte por la medición de la nube, con margen exigido.
  */
 const raiz = (f: string) => fileURLToPath(new URL(`../../../${f}`, import.meta.url).href);
 
+type Peso = (unidad: string) => number;
 type Tandas = {
-  tanda: (n: number) => string[];
-  pesoDe: (f: string) => number;
+  NUMERO_DE_TANDAS: number;
+  MARGEN_SEGUNDOS: number;
+  PESO_SIN_MEDIR: number;
+  PARTIDOS: Map<string, Map<string, string>>;
+  TIEMPOS: { corridas: number[]; segundos: Record<string, number> };
   archivosDeRecorrido: () => string[];
+  unidadesDe: (archivos: string[]) => string[];
+  unidadDe: (archivo: string, titulo: string) => string;
+  pesoDe: Peso;
+  sinMedir: (unidades: string[]) => string[];
+  repartir: (unidades: string[], peso: Peso, cuantas: number) => string[][];
+  tandasPasadas: (tandas: string[][], peso: Peso) => { tanda: number; segundos: number }[];
+  reparto: () => string[][];
+  argumentos: (unidades: string[]) => string[];
 };
 type ConTiempo = {
   UMBRAL: number;
+  CORTE: number;
   avisoDeTiempo: (nombre: string, segundos: number, limiteMin: number) => string | null;
 };
+type Medir = {
+  medirRegistro: (texto: string) => Map<string, number> | null;
+  juntar: (m: Map<string, number>[]) => Map<string, number>;
+};
+const tandas = async () => (await import(raiz('scripts/recorrido/tandas.mjs'))) as Tandas;
 
 describe('C-RECORRIDO-TANDAS', () => {
-  it('las cinco tandas cubren todas las pruebas del recorrido, cada una una sola vez', async () => {
-    const t = (await import(raiz('scripts/recorrido/tandas.mjs'))) as Tandas;
+  it('todo archivo del recorrido corre en exactamente una tanda', async () => {
+    const t = await tandas();
     const todas = t.archivosDeRecorrido();
     expect(todas.length).toBeGreaterThan(30);
-    const repartidas = [1, 2, 3, 4, 5].flatMap((n) => t.tanda(n));
-    expect([...repartidas].sort()).toEqual(todas);
-    expect(new Set(repartidas).size).toBe(repartidas.length);
-    for (const n of [1, 2, 3, 4, 5]) expect(t.tanda(n).length, `tanda ${n}`).toBeGreaterThan(0);
-    // «Todo lo demás» se reparte parejo POR TIEMPO entre la 3 y la 4 (1 dic 2026: por cantidad de
-    // archivos el rediseño de Driver y otros dos pesados cayeron juntos en la 4, 18 de sus 20 min).
-    const peso = (n: number) => t.tanda(n).reduce((s, f) => s + t.pesoDe(f), 0);
-    const total = peso(3) + peso(4);
-    expect(Math.abs(peso(3) - peso(4)) / total).toBeLessThan(0.15);
-    // El rediseño de Driver (el más pesado) no comparte tanda con los dos que le siguen.
-    const conDriver = t.tanda(3).includes('redisenoDriver.spec.ts') ? 3 : 4;
-    for (const f of ['regresoPasajero.spec.ts', 'conectarDeslizando.spec.ts'])
-      expect(t.tanda(conDriver)).not.toContain(f);
+    const reparto = t.reparto();
+    expect(reparto).toHaveLength(t.NUMERO_DE_TANDAS);
+    expect(reparto.flat().sort()).toEqual(t.unidadesDe(todas).sort());
+    for (const [i, us] of reparto.entries()) expect(us.length, `tanda ${i + 1}`).toBeGreaterThan(0);
+    // Y es lo que de verdad recibe Playwright: solo un archivo partido por idioma se repite, y cada
+    // mitad deja fuera justo la prueba del otro idioma.
+    const recibidos = reparto.flatMap((us) => t.argumentos(us)).filter((a) => a.startsWith('e2e/'));
+    expect([...new Set(recibidos)].sort()).toEqual(todas.map((f) => `e2e/recorrido/${f}`));
+    expect(recibidos).toHaveLength(t.unidadesDe(todas).length);
   });
 
-  it('1 dic 2026: lo pesado de «todo lo demás» va a las tandas 1 y 2 (la 3 rozaba los 20 minutos)', async () => {
-    // La tanda 3 tenía ~17 min de pruebas (rediseño de Driver, Camila, regalos, correo) y se cortó a
-    // los 20 min con una máquina lenta; la 1 y la 2 terminaban en ~11. Medido en la corrida 46544587238.
-    const t = (await import(raiz('scripts/recorrido/tandas.mjs'))) as Tandas;
-    // 12 dic 2026 (plan CI/CD): la 1 era la más larga de todo verify (802 s); el pedido de punta a
-    // punta queda solo y Camila y el correo pasan juntas a la tanda 5.
-    expect(t.tanda(1)).toEqual(['recorrido.spec.ts']);
-    expect(t.tanda(5)).toEqual(['camila.spec.ts', 'correoObligatorio.spec.ts']);
-    expect(t.tanda(2)).toEqual(
-      expect.arrayContaining(['regalosDivoox.spec.ts', 'agenteDivoox.spec.ts']),
+  it('el pedido de punta a punta se parte por idioma sin perder ni repetir ninguno', async () => {
+    const t = await tandas();
+    const fuente = readFileSync(raiz('e2e/recorrido/recorrido.spec.ts'), 'utf8');
+    expect(fuente).toContain("for (const idioma of ['en', 'es'] as const) {");
+    expect(fuente).toContain('test(`recorrido completo de un pedido (${idioma})`');
+    const titulo = (i: string) => `recorrido completo de un pedido (${i})`;
+    const partes = t.PARTIDOS.get('recorrido.spec.ts')!;
+    expect([...partes.keys()]).toEqual(['en', 'es']);
+    for (const [idioma, fuera] of partes) {
+      // eslint-disable-next-line security/detect-non-literal-regexp -- patrones fijos de tandas.mjs
+      const corren = ['en', 'es'].filter((i) => !new RegExp(fuera).test(titulo(i)));
+      expect(corren).toEqual([idioma]);
+      expect(t.unidadDe('recorrido.spec.ts', titulo(idioma))).toBe(`recorrido.spec.ts#${idioma}`);
+      // Pasa sin comillas por dos consolas: nada que ellas interpreten.
+      expect(fuera).toMatch(/^[\w.]+$/);
+      expect(t.argumentos([`recorrido.spec.ts#${idioma}`])).toEqual([
+        'e2e/recorrido/recorrido.spec.ts',
+        '--grep-invert',
+        fuera,
+      ]);
+    }
+    // Si los dos idiomas cayeran juntos, el archivo va entero.
+    expect(t.argumentos(['recorrido.spec.ts#en', 'recorrido.spec.ts#es'])).toEqual([
+      'e2e/recorrido/recorrido.spec.ts',
+    ]);
+  });
+
+  it('ninguna tanda pasa del margen con los tiempos medidos en la nube', async () => {
+    const t = await tandas();
+    expect(t.MARGEN_SEGUNDOS).toBeLessThanOrEqual(720);
+    expect(t.TIEMPOS.corridas.length).toBeGreaterThan(0);
+    const sinMedir = t.sinMedir(t.unidadesDe(t.archivosDeRecorrido()));
+    expect(
+      t.tandasPasadas(t.reparto(), t.pesoDe),
+      `Refresca con scripts/recorrido/medir-tandas.mjs o suma una tanda. Sin medir: ${sinMedir.join(', ') || 'ninguna'}`,
+    ).toEqual([]);
+  });
+
+  it('26 dic 2026: el reparto viejo (cinco tandas, tabla del 1 dic) no pasa este control', async () => {
+    const t = await tandas();
+    const viejos = new Map([
+      ['redisenoDriver', 266],
+      ['regresoPasajero', 115],
+      ['conectarDeslizando', 101],
+      ['panelCelular', 96],
+      ['accesibilidad', 80],
+      ['recogerCompleto', 48],
+      ['referidosEquipos', 48],
+      ['formularioPorPasos', 39],
+      ['envios', 34],
+      ['tiendas', 32],
+      ['carro', 30],
+      ['tasaBolivar', 29],
+      ['fichasSinCortes', 24],
+      ['cambiarCiudadAdmin', 18],
+      ['sesion', 16],
+      ['pantallasDeEntrada', 14],
+      ['corregirCorreoAdmin', 12],
+      ['versionVisible', 11],
+      ['notaPlato', 10],
+    ]);
+    const pesoViejo = (u: string) => viejos.get(u.replace('.spec.ts', '')) ?? 6;
+    const fijas = [
+      ['recorrido.spec.ts#en', 'recorrido.spec.ts#es'],
+      [
+        'serviciosConectados.spec.ts',
+        'internacional.spec.ts',
+        'ciudadJuego.spec.ts',
+        'flexBloque.spec.ts',
+        'regalosDivoox.spec.ts',
+        'agenteDivoox.spec.ts',
+      ],
+      ['camila.spec.ts', 'correoObligatorio.spec.ts'],
+    ];
+    const resto = t
+      .unidadesDe(t.archivosDeRecorrido())
+      .filter((u) => u in t.TIEMPOS.segundos && !fijas.flat().includes(u));
+    const [tres, cuatro] = t.repartir(resto, pesoViejo, 2) as [string[], string[]];
+    const pasadas = t.tandasPasadas([fijas[0]!, fijas[1]!, tres, cuatro, fijas[2]!], t.pesoDe);
+    expect(pasadas.map((p) => p.tanda)).toContain(3);
+    // Con la tabla vieja la 3 y la 4 se veían parejas: por eso nadie lo notó.
+    const suma = (us: string[], peso: Peso) => us.reduce((s, u) => s + peso(u), 0);
+    expect(Math.abs(suma(tres, pesoViejo) - suma(cuatro, pesoViejo))).toBeLessThan(60);
+  });
+
+  it('lo que nadie ha medido pesa como una prueba de verdad', async () => {
+    const t = await tandas();
+    expect(t.pesoDe('algoNuevo.spec.ts')).toBe(t.PESO_SIN_MEDIR);
+    expect(t.PESO_SIN_MEDIR).toBeGreaterThanOrEqual(30);
+    expect(t.sinMedir(['algoNuevo.spec.ts', 'camila.spec.ts'])).toEqual(['algoNuevo.spec.ts']);
+  });
+
+  it('la medición sale del registro de la nube, y una tanda cortada o con fallos no cuenta', async () => {
+    const m = (await import(raiz('scripts/recorrido/medir-tandas.mjs'))) as Medir;
+    const linea = (seg: number, texto: string) =>
+      `${new Date(Date.UTC(2026, 11, 26, 16, 0, seg)).toISOString()} ${texto}`;
+    const verde = [
+      linea(0, 'Running 4 tests using 1 worker'),
+      linea(10, '  ✓   1 e2e/recorrido/carro.spec.ts:5:7 › un viaje (es) (6.0s)'),
+      linea(30, '  ✓   2 e2e/recorrido/carro.spec.ts:5:7 › un viaje (en) (20.0s)'),
+      linea(30, '  -   3 e2e/recorrido/soloStaging.spec.ts:9:5 › se salta aquí'),
+      linea(
+        50,
+        '  ✓   4 e2e/recorrido/recorrido.spec.ts:140:3 › recorrido completo de un pedido (es) (20s)',
+      ),
+    ];
+    // Entra también lo que se prepara antes del archivo (los 4 s de más de la primera).
+    expect(m.medirRegistro(verde.join('\n'))).toEqual(
+      new Map([
+        ['carro.spec.ts', 30],
+        ['soloStaging.spec.ts', 0],
+        ['recorrido.spec.ts#es', 20],
+      ]),
     );
-    for (const n of [3, 4])
-      for (const pesado of ['camila', 'correoObligatorio', 'regalosDivoox', 'agenteDivoox'])
-        expect(t.tanda(n)).not.toContain(`${pesado}.spec.ts`);
+    expect(m.medirRegistro(verde.slice(0, 4).join('\n'))).toBeNull();
+    expect(m.medirRegistro(verde.join('\n').replace('✓   2', '✘   2'))).toBeNull();
+    expect(
+      m.juntar([
+        new Map([['a', 10.4]]),
+        new Map([
+          ['a', 30.6],
+          ['b', 0],
+        ]),
+      ]),
+    ).toEqual(
+      new Map([
+        ['a', 31],
+        ['b', 1],
+      ]),
+    );
   });
 
-  it('la corrida tiene las cinco tandas en paralelo, cada una con su aviso al 70 % de su límite', () => {
+  it('la corrida tiene todas las tandas en paralelo, cada una con su aviso al 70 % de su límite', async () => {
+    const t = await tandas();
     const y = readFileSync(raiz('.github/workflows/verify.yml'), 'utf8');
     expect(y).toMatch(/recorrido:\n\s+runs-on: ubuntu-latest\n\s+strategy:/);
-    expect(y).toMatch(/tanda: \[1, 2, 3, 4, 5\]\n/);
+    const lista = Array.from({ length: t.NUMERO_DE_TANDAS }, (_, i) => i + 1).join(', ');
+    expect(y).toContain(`tanda: [${lista}]\n`);
     expect(y).not.toMatch(/needs: verify/);
     const limite = /con-tiempo\.mjs (\d+) /.exec(y)?.[1];
     const corte =
@@ -83,4 +218,35 @@ describe('C-RECORRIDO-TANDAS', () => {
     expect(aviso).toContain('Recorrido, tanda 3');
     expect(aviso).toContain('73 %');
   });
+
+  it('si no alcanza el tiempo, la tanda lo dice antes de que GitHub la corte en silencio', async () => {
+    const c = (await import(raiz('scripts/recorrido/con-tiempo.mjs'))) as ConTiempo;
+    expect(c.CORTE).toBeLessThan(1);
+    // Una tanda de mentira que dice «1 de 3» y se queda pegada; límite de 3 segundos.
+    const falsa =
+      "echo 'Running 3 tests using 1 worker'; echo '  ✓  1 e2e/recorrido/a.spec.ts:1:1 › uno (1.0s)'; sleep 60";
+    const r = spawnSync(
+      process.execPath,
+      [raiz('scripts/recorrido/con-tiempo.mjs'), '0.05', 'Recorrido, tanda 9', '--', falsa],
+      { encoding: 'utf8', env: { PATH: process.env.PATH }, timeout: 20_000 },
+    );
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain(
+      '::warning title=Tiempo del recorrido::Recorrido, tanda 9 pasó del 70 %',
+    );
+    expect(r.stdout).toMatch(
+      /::error title=Tiempo del recorrido::Recorrido, tanda 9 NO ALCANZÓ A TERMINAR.*iba por la 1 de 3 pruebas \(faltaban 2\); ninguna falló\. Reparte de nuevo/,
+    );
+  }, 25_000);
+
+  it('el resultado de la tanda es el de sus pruebas', () => {
+    const correr = (comando: string) =>
+      spawnSync(
+        process.execPath,
+        [raiz('scripts/recorrido/con-tiempo.mjs'), '1', 'Recorrido, tanda 9', '--', comando],
+        { encoding: 'utf8', env: { PATH: process.env.PATH }, timeout: 20_000 },
+      ).status;
+    expect(correr('exit 0')).toBe(0);
+    expect(correr('exit 3')).toBe(3);
+  }, 25_000);
 });
