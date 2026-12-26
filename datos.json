@@ -1,7 +1,7 @@
 {
-  "actualizado": "2026-12-26T18:57:42Z",
+  "actualizado": "2026-12-26T18:59:37Z",
   "version": "3e6bf90",
-  "ahora": "Plan de Camila en seis etapas: el auditor, los asuntos y las señales están en obra; los audios están construidos y apagados. Trenes hasta el treinta y cuatro en vivo; en verificación, el registro de intentos de conexión; en construcción, que la salud diga qué dato la puso en rojo.",
+  "ahora": "Plan de Camila en seis etapas: el auditor, los asuntos y las señales están en obra; los audios están construidos y apagados. Trenes hasta el treinta y cuatro en vivo. Divoox 0.1.109 se prepara para la tienda. En verificación, el registro de intentos de conexión.",
   "proximo": "Visto bueno del revisor al mapa del pasajero, entregarlo al tren y compilar Divoox para Android. Poner el mapa de Google en iPhone apenas esté la llave. Mapa en el enlace compartido del viaje y guía de Docs cuando salga el papel del módulo de la web. Leer los cortes de ubicación por marca de teléfono con la versión nueva.",
   "esperando": [
     {
@@ -741,7 +741,12 @@
     {
       "fecha": "2026-12-26",
       "titulo": "En vivo: Camila atiende a todos, corregir nombre en la ficha y ciudades que no se pisan",
-      "texto": "Producción ya sirve la versión nueva, con la salud en verde (todos los países). Trae: Camila contesta por WhatsApp, correo y web sin pedir permiso; la herramienta «Corregir nombre» en la ficha de verificación; ciudades que conservan su moneda y su hora al guardarlas, con «Corregir hora o cobertura»; el recibo del pasajero en millas donde corresponde; y el pulido del viaje sin código. La publicación estuvo frenada unas horas por un fallo nuestro: un cobro de viaje en revisión del equipo ponía la salud en rojo. Quedó arreglado de raíz, también para el cobro rechazado, con sus pruebas y su candado. Falta: que la salud diga sola qué dato la tumbó (en construcción) y el registro de intentos de conexión (en verificación)."
+      "texto": "Producción ya sirve la versión nueva, con la salud en verde (todos los países). Trae: Camila contesta por WhatsApp, correo y web sin pedir permiso; la herramienta «Corregir nombre» en la ficha de verificación; ciudades que conservan su moneda y su hora al guardarlas, con «Corregir hora o cobertura»; el recibo del pasajero en millas donde corresponde; y el pulido del viaje sin código. La publicación estuvo frenada unas horas por un fallo nuestro: un cobro de viaje en revisión del equipo ponía la salud en rojo. Quedó arreglado de raíz, también para el cobro rechazado, con sus pruebas y su candado, y comprobado en el sitio de pruebas. Falta: que la salud diga sola qué dato la tumbó (en construcción) y el registro de intentos de conexión (en verificación)."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "El recibo dice millas en Estados Unidos, en la app y en el PDF",
+      "texto": "Al revisar el recibo en el emulador se vio que, en un viaje de Detroit, la app del pasajero decía kilómetros y su PDF millas. La app elegía la unidad por el idioma. Ahora los dos usan el país del viaje. Está en la rama principal y en la web. En las apps de la tienda todavía no: va en la versión del pasajero que se compila hoy."
     },
     {
       "fecha": "2026-12-26",
