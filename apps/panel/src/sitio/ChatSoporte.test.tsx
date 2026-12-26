@@ -392,16 +392,16 @@ describe('C-CHAT-WEB-SIN-MURO: el chat de la web deja escribir de una vez', () =
     expect(screen.queryByTestId('chat-linea-ia')).toBeNull();
   });
 
-  // C-QUIEN-LO-VE: la web no pide ningún permiso, así que al adjuntar no puede hablar de uno. Dice lo
-  // mismo que la línea; y a quien pidió que no usen sus datos no le nombra al proveedor.
+  // C-QUIEN-LO-VE (Richard, 26 dic 2026: «Borrarlo todo»): al adjuntar, la web no explica quién ve la
+  // captura ni cuándo se borra. Eso lo dice la política. Queda solo el aviso de tapar contraseñas.
   it.each([
-    ['es', false, 'capturaPrivadaLinea'],
-    ['en', false, 'capturaPrivadaLinea'],
-    ['es', true, 'capturaPrivadaEquipo'],
-    ['en', true, 'capturaPrivadaEquipo'],
+    ['es', false],
+    ['en', false],
+    ['es', true],
+    ['en', true],
   ] as const)(
-    'al adjuntar una captura (%s, solo personas: %s) no habla de permiso ni de asistente',
-    async (idioma, soloPersonas, clave) => {
+    'al adjuntar una captura (%s, solo personas: %s) no sale ningún texto de quién la ve',
+    async (idioma, soloPersonas) => {
       localStorage.setItem(LLAVE_VISITA_CAMILA, 'visita-de-prueba-0123456789abcdefghij');
       servidor(() => json({ ...SIN_CONTESTAR, soloPersonas }));
       render(<ChatSoporte idioma={idioma} conSesion />);
@@ -412,8 +412,13 @@ describe('C-CHAT-WEB-SIN-MURO: el chat de la web deja escribir de una vez', () =
       );
       await userEvent.click(await screen.findByTestId('chat-adjuntar'));
       const bloque = await screen.findByTestId('chat-captura');
-      expect(bloque).toHaveTextContent(TEXTOS_CHAT_SOPORTE[idioma][clave]);
-      expect(bloque.textContent).not.toMatch(/permiso|permission|asistente|assistant/i);
+      const t = TEXTOS_CHAT_SOPORTE[idioma];
+      expect(bloque).toHaveTextContent(t.capturaAviso);
+      for (const texto of [t.capturaPrivada, t.capturaPrivadaLinea, t.capturaPrivadaEquipo])
+        expect(bloque).not.toHaveTextContent(texto);
+      expect(bloque.textContent).not.toMatch(
+        /permiso|permission|asistente|assistant|proveedor|provider|90/i,
+      );
     },
   );
 
