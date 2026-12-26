@@ -1,5 +1,6 @@
 import { Modal } from './Hoja';
 import { useEffect, useState } from 'react';
+import { useHayBloqueo } from './bloqueoDeUso';
 import { Text } from './diseno';
 import { ActivityIndicator, Linking, Platform, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -72,9 +73,11 @@ export function VisorPaginas({
   }, []);
   const t = idioma === 'en' ? T.en : T.es;
   const cerrar = () => setUrl(null);
+  // C-AVISO-ARRANQUE-FRIO: la versión obligatoria y los permisos van primero; la página espera guardada.
+  const hayBloqueo = useHayBloqueo();
   return (
     <Modal
-      visible={url !== null}
+      visible={url !== null && !hayBloqueo}
       animationType="slide"
       presentationStyle="pageSheet"
       onRequestClose={cerrar}
