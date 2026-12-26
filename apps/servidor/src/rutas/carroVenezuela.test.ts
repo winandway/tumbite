@@ -204,9 +204,8 @@ describe('C-CARRO-POR-PAIS: Carro en Venezuela se abre en producción por la mis
     expect((await abrirElVigia(e)).estado).toBe(409);
   });
 
-  it('EE. UU. y Colombia siguen bloqueados por código; Venezuela exige marca, confirmación y contraseña', async () => {
+  it('Colombia sigue bloqueada por código (EE. UU.: C-CARRO-EEUU); Venezuela exige la confirmación', async () => {
     const e = await escenario('divoox.com');
-    expect((await abrir(e, 'US', marca)).estado).toBe(409);
     expect((await abrir(e, 'CO', marca)).estado).toBe(409);
     // 14 nov 2026: sin contraseña ni número de marca; solo falta la confirmación.
     expect((await abrir(e, 'VE', { abierto: true })).estado).toBe(422);

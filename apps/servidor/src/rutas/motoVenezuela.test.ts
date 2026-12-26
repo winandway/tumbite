@@ -590,6 +590,8 @@ describe('C-MOTO-POR-PAIS: la compuerta de producción por país (hoy cerrada)',
       { servicio: 'moto', pais: 'PE', abierto: false, solicitudMarca: null, abiertoEn: null },
       { servicio: 'carro', pais: 'VE', abierto: false, solicitudMarca: null, abiertoEn: null },
       { servicio: 'carro', pais: 'PE', abierto: false, solicitudMarca: null, abiertoEn: null },
+      // C-CARRO-EEUU: Carro en Estados Unidos, por la misma compuerta (nace cerrado).
+      { servicio: 'carro', pais: 'US', abierto: false, solicitudMarca: null, abiertoEn: null },
       // C-ENVIOS-POR-PAIS: Envíos de A a B en Venezuela, por la misma compuerta (nace cerrado).
       { servicio: 'envios', pais: 'VE', abierto: false, solicitudMarca: null, abiertoEn: null },
       { servicio: 'envios', pais: 'PE', abierto: false, solicitudMarca: null, abiertoEn: null },

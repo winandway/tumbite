@@ -5,7 +5,8 @@ import { z } from 'zod';
  * PRODUCCIÓN. Hoy está CERRADA en todos: no hay ninguna fila `pasajeros_pais:*` en `config`.
  *
  * - Solo se pueden abrir los pares que el código permite (`PAISES_PASAJEROS_ABRIBLES`): Moto y Carro
- *   en Venezuela. Estados Unidos y Colombia siguen bloqueados por código, con o sin fila.
+ *   en Venezuela y Perú, y Carro en Estados Unidos (C-CARRO-EEUU, 26 dic 2026). Lo demás de Estados
+ *   Unidos y Colombia siguen bloqueados por código, con o sin fila.
  * - Abrirlo lo hace una persona del equipo desde el superadmin, con UNA confirmación de que lo
  *   legal y el seguro están listos. Desde el 14 nov 2026 (Richard) no se escribe el número de la
  *   marca ni se repite la contraseña: la solicitud de Estados Unidos queda guardada como dato fijo
@@ -17,7 +18,10 @@ export const PAISES_PASAJEROS_ABRIBLES: ReadonlyMap<string, ReadonlySet<string>>
   ['moto', new Set(['VE', 'PE'])],
   // C-CARRO-POR-PAIS (13 nov 2026, orden de Richard): Carro (taxi) en Venezuela por la MISMA compuerta
   // (una confirmación de lo legal y el seguro). Nace cerrada.
-  ['carro', new Set(['VE', 'PE'])],
+  // C-CARRO-EEUU (26 dic 2026, orden de Richard por Gerencia para Novi): Carro en Estados Unidos entra
+  // por la MISMA compuerta y NACE CERRADA. Abrirla sigue siendo de una persona, con la confirmación de
+  // que lo legal y el seguro de pasajeros de ese país están listos. Moto no existe allá.
+  ['carro', new Set(['VE', 'PE', 'US'])],
   // C-ENVIOS-POR-PAIS (16 nov 2026, piloto en vivo de El Vigía y Tucaní): Envíos de A a B (un paquete
   // en moto) por la MISMA compuerta, para el piloto en Venezuela. Estados Unidos sigue cerrado.
   ['envios', new Set(['VE', 'PE'])],
@@ -32,6 +36,13 @@ export const PAISES_PASAJEROS_ABRIBLES: ReadonlyMap<string, ReadonlySet<string>>
   // Venezuela; la semilla de Motocarro lo agrega a la apertura de Venezuela al publicar.
   ['motocarro', new Set(['VE'])],
 ]);
+
+/**
+ * C-CARRO-EEUU: países donde llevar pasajeros se regula por estado o provincia. Allí una ciudad que
+ * se abre sola NUNCA hereda un servicio de pasajeros de la ciudad vecina: abrir Carro en una ciudad es
+ * siempre un paso de una persona del equipo, ciudad por ciudad.
+ */
+export const PAISES_PASAJEROS_POR_ESTADO: ReadonlySet<string> = new Set(['US']);
 
 /**
  * La solicitud de registro de la marca Divoox presentada en Estados Unidos (regla de Richard: no
