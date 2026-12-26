@@ -90,7 +90,9 @@ type FilaLista = {
 };
 
 const COLUMNAS_LISTA = `o.id, o.servicio_id AS servicio, v.categoria, v.estado, v.origen_direccion AS origen,
-  v.destino_direccion AS destino, q.total, q.moneda, v.metodo_pago AS metodoPago, o.creado_en AS creadoEn,
+  v.destino_direccion AS destino,
+  COALESCE(CASE WHEN v.estado = 'terminado' THEN v.total_final_centavos END, q.total) AS total,
+  q.moneda, v.metodo_pago AS metodoPago, o.creado_en AS creadoEn,
   v.ref_tasa AS refTasa, v.ref_fecha AS refFecha, v.ref_monto AS refMonto,
   (SELECT z.pais FROM zonas z WHERE z.id = o.zona_id) AS pais`;
 
@@ -285,9 +287,24 @@ type FilaRecibo = FilaRegaloPasajero & {
   refFecha: string | null;
   refMonto: number | null;
   pais: string | null;
+  zonaHoraria: string | null;
+  cliente_id: string;
+  /** Lo cobrado de verdad al terminar (precio + espera + cargos anteriores), o null si no terminó. */
+  total_final: number | null;
+  /** Cancelaciones anteriores del pasajero cobradas en este viaje (C-AJUSTE-CON-NOMBRE). */
+  cargo_anterior: number | null;
 };
 
-async function filaRecibo(db: D1Database, id: string, quien: 'cliente' | 'conductor', uid: string) {
+/**
+ * La fila del recibo de un viaje. «cliente» y «conductor» solo ven el suyo; «enlace» es el recibo
+ * público por su código secreto (C-RECIBO-VIAJE), que ya dice de qué viaje es.
+ */
+export async function filaRecibo(
+  db: D1Database,
+  id: string,
+  quien: 'cliente' | 'conductor' | 'enlace',
+  uid = '',
+) {
   return db
     .prepare(
       `SELECT o.id, o.servicio_id AS servicio, v.categoria, v.estado, v.metodo_pago, v.origen_direccion AS origen,
@@ -297,6 +314,9 @@ async function filaRecibo(db: D1Database, id: string, quien: 'cliente' | 'conduc
               u.nombre AS conductor, h.marca, h.modelo, h.color, h.placa, h.plazas, h.tipo AS vehiculo_tipo,
               v.ref_tasa AS refTasa, v.ref_fecha AS refFecha, v.ref_monto AS refMonto,
               (SELECT z.pais FROM zonas z WHERE z.id = o.zona_id) AS pais,
+              (SELECT z.zona_horaria FROM zonas z WHERE z.id = o.zona_id) AS zonaHoraria,
+              o.cliente_id, v.total_final_centavos AS total_final,
+              (SELECT COALESCE(SUM(d.monto), 0) FROM deudas_pasajero d WHERE d.cobrada_en = o.id) AS cargo_anterior,
               COALESCE(v.saldo_divoox, 0) AS saldo_divoox,
               ${COLUMNAS_REGALO_PASAJERO}
          FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
@@ -305,7 +325,13 @@ async function filaRecibo(db: D1Database, id: string, quien: 'cliente' | 'conduc
          LEFT JOIN cobros_viaje cv ON cv.operacion_id = o.id
          LEFT JOIN usuarios u ON u.id = o.conductor_id
          LEFT JOIN vehiculos h ON h.id = o.vehiculo_id
-        WHERE o.id = ? AND ${quien === 'cliente' ? 'o.cliente_id' : 'o.conductor_id'} = ?`,
+        WHERE o.id = ?1 AND ${
+          quien === 'enlace'
+            ? '?2 = ?2'
+            : quien === 'cliente'
+              ? 'o.cliente_id = ?2'
+              : 'o.conductor_id = ?2'
+        }`,
     )
     .bind(id, uid)
     .first<FilaRecibo>();
@@ -325,7 +351,29 @@ function desgloseDe(json: string | null): Record<string, number> {
   }
 }
 
-function recibo(f: FilaRecibo) {
+/**
+ * C-RECIBO-VIAJE: el total del recibo es lo cobrado de verdad. Un viaje terminado guarda su total
+ * final (precio + espera de la recogida y de las paradas + cancelaciones anteriores del pasajero); el
+ * recibo lo muestra con esas dos piezas a la vista, para que el desglose sume el total.
+ */
+function totalYDesglose(f: FilaRecibo) {
+  const desglose = desgloseDe(f.desglose_json);
+  const final = f.estado === 'terminado' && f.total_final != null ? Number(f.total_final) : null;
+  if (final == null || f.total == null || final <= f.total) return { total: f.total, desglose };
+  const cargoAnterior = Math.min(Math.max(0, Number(f.cargo_anterior ?? 0)), final - f.total);
+  const espera = final - f.total - cargoAnterior;
+  return {
+    total: final,
+    desglose: {
+      ...desglose,
+      ...(espera > 0 ? { espera } : {}),
+      ...(cargoAnterior > 0 ? { cargoAnterior } : {}),
+    },
+  };
+}
+
+export function recibo(f: FilaRecibo) {
+  const { total, desglose } = totalYDesglose(f);
   return {
     id: f.id,
     servicio: f.servicio,
@@ -335,13 +383,16 @@ function recibo(f: FilaRecibo) {
     origen: sinCodigo(f.origen),
     destino: sinCodigo(f.destino),
     fecha: f.creado_en,
-    total: f.total,
+    // C-RECIBO-VIAJE: la hora del recibo es la de la ciudad del viaje.
+    zonaHoraria: f.zonaHoraria || null,
+    pais: f.pais,
+    total,
     moneda: f.moneda,
     // C-PRECIO-CON-REGALO: lo que pagó Divoox (el recibo dice lo que se pagó de verdad).
     regalo: regaloPasajero(f),
     // C-SALDO-CLIENTE: lo que pagó con su Saldo Divoox.
     saldoDivoox: Number(f.saldo_divoox ?? 0),
-    desglose: desgloseDe(f.desglose_json),
+    desglose,
     // C-PRECIO-ZONA: el viaje fue con el precio fijo de la zona («Precio de la zona»).
     precioZona: desgloseDe(f.desglose_json).precioZona != null,
     // C-BS-EN-MANO: lo pagado en mano en bolívares, con la tasa y la fecha usadas.

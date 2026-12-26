@@ -169,7 +169,7 @@ type MarcaAvanzadaG = {
   position?: LatLng | null;
   addListener(evento: string, cb: () => void): Escuchador;
 };
-type FiguraG = { setMap(m: MapaG | null): void };
+type FiguraG = { setMap(m: MapaG | null): void; setPath?(puntos: LatLng[]): void };
 export type GoogleMapsApi = {
   Map: new (div: HTMLElement, opciones: Record<string, unknown>) => MapaG;
   Marker: new (opciones: Record<string, unknown>) => MarcaG;
@@ -293,8 +293,62 @@ export type PuntoMapaWeb = {
   alTocar?: () => void;
 };
 
-/** Línea entre puntos (por ejemplo, el orden de las paradas de una ruta Flex). */
-export type LineaMapaWeb = { id: string; puntos: LatLng[]; color: string; punteada?: boolean };
+/**
+ * Línea entre puntos (por ejemplo, el orden de las paradas de una ruta Flex).
+ * `viva` (C-MAPA-DEL-PASAJERO): una línea que cambia con cada lectura de GPS (la ruta que le falta al
+ * carro). Se actualiza sola, sin redibujar el mapa ni volver a encuadrar: si no, cada ubicación del
+ * conductor deshacía lo que la persona movió o acercó.
+ */
+export type LineaMapaWeb = {
+  id: string;
+  puntos: LatLng[];
+  color: string;
+  punteada?: boolean;
+  viva?: boolean;
+};
+
+/** Las líneas que sí obligan a redibujar: todas menos las vivas. */
+export function lineasFijas(lineas: readonly LineaMapaWeb[]): LineaMapaWeb[] {
+  return lineas.filter((l) => !l.viva);
+}
+
+/**
+ * Pone al día las líneas vivas sobre el mapa: crea la que falta, le cambia el camino a la que ya
+ * está y quita la que ya no viene. No toca la cámara.
+ */
+export function ponerLineasVivas(
+  g: Pick<GoogleMapsApi, 'Polyline'>,
+  m: MapaG,
+  lineas: readonly LineaMapaWeb[],
+  puestas: Map<string, FiguraG>,
+): void {
+  const vivas = lineas.filter((l) => l.viva && l.puntos.length > 1);
+  for (const [id, f] of puestas)
+    if (!vivas.some((l) => l.id === id)) {
+      f.setMap(null);
+      puestas.delete(id);
+    }
+  if (!g.Polyline) return;
+  for (const l of vivas) {
+    const camino = l.puntos.map((p) => ({ lat: p.lat, lng: p.lng }));
+    const ya = puestas.get(l.id);
+    if (ya?.setPath) ya.setPath(camino);
+    else {
+      ya?.setMap(null);
+      puestas.set(
+        l.id,
+        new g.Polyline({
+          map: m,
+          path: camino,
+          strokeColor: l.color,
+          strokeWeight: 5,
+          strokeOpacity: 0.9,
+          clickable: false,
+        }),
+      );
+    }
+  }
+}
 
 /** Área redonda (el área de entrega de Flex, las zonas con más pedidos del conductor). */
 export type CirculoMapaWeb = {
@@ -491,7 +545,7 @@ function dibujarTodo(
       });
       nuevos.push({ quitar: () => f.setMap(null) });
     }
-  for (const l of d.lineas)
+  for (const l of lineasFijas(d.lineas))
     if (g.Polyline && l.puntos.length > 1) {
       const f = new g.Polyline({
         map: m,
@@ -527,13 +581,19 @@ function dibujarTodo(
  * su texto, las líneas y las áreas. Si solo cambian las posiciones (una lectura de GPS), se mueven
  * las marcas y nada más.
  */
-function firmaFija(puntos: PuntoMapaWeb[], lineas: LineaMapaWeb[], circulos: CirculoMapaWeb[]) {
+export function firmaFija(
+  puntos: PuntoMapaWeb[],
+  lineas: LineaMapaWeb[],
+  circulos: CirculoMapaWeb[],
+) {
   return [
     ...puntos.map(
       (p) =>
         `${p.id}:${p.color}:${p.radio ?? ''}:${p.texto ?? ''}:${p.isotipo ? 'i' : ''}${p.apagado ? 'a' : ''}`,
     ),
-    ...lineas.map((l) => `${l.id}:${l.puntos.map((p) => `${p.lat},${p.lng}`).join(';')}`),
+    ...lineasFijas(lineas).map(
+      (l) => `${l.id}:${l.puntos.map((p) => `${p.lat},${p.lng}`).join(';')}`,
+    ),
     ...circulos.map((c) => `${c.id}:${c.centro.lat},${c.centro.lng}:${c.metros}`),
   ].join('|');
 }
@@ -719,6 +779,8 @@ export function MapaGoogleBajoDemanda({
   const dibujados = useRef<Quitable[]>([]);
   const marcasPorId = useRef(new Map<string, Quitable>());
   const fijaDibujada = useRef<string | null>(null);
+  // C-MAPA-DEL-PASAJERO: las líneas vivas se llevan aparte (no redibujan ni reencuadran).
+  const lineasVivas = useRef(new Map<string, FiguraG>());
   const llegadaAplicada = useRef('');
   const centroAplicado = useRef('');
   const ultimas = useRef(new Map<string, LatLng>());
@@ -784,6 +846,7 @@ export function MapaGoogleBajoDemanda({
       dibujados.current = [];
       marcasPorId.current = new Map();
       fijaDibujada.current = null;
+      lineasVivas.current = new Map();
       llegadaAplicada.current = '';
       centroAplicado.current = '';
       mapa.current = null;
@@ -811,6 +874,7 @@ export function MapaGoogleBajoDemanda({
     const claveLlegada = claveDeLlegada(llegada);
     const cambioLlegada = claveLlegada !== llegadaAplicada.current;
     llegadaAplicada.current = claveLlegada;
+    ponerLineasVivas(g, m, lineas, lineasVivas.current);
     if (fija === fijaDibujada.current && deslizar) {
       // C-RASTREO-VIVO: la marca se desliza del punto anterior al nuevo; la cámara queda quieta.
       for (const p of puntos) {

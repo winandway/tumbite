@@ -711,6 +711,9 @@ function etiquetaBoton(url: string, l: Lengua): string {
   // C-CAMILA-ENLACE-GUIA: el enlace a una guía de Docs lleva el mismo texto que en el chat.
   if (/^\/(es\/)?docs\//.test(ruta))
     return en3(l, 'Ver la guía con capturas', 'See the guide with screenshots', '查看带截图的指南');
+  // C-RECIBO-VIAJE: el enlace del recibo de un viaje.
+  if (/^\/(es\/)?receipt\//.test(ruta))
+    return en3(l, 'Ver mi recibo', 'View my receipt', '查看我的收据');
   if (ruta.includes('/team-invite')) return en3(l, 'Unirme al equipo', 'Join the team', '加入团队');
   if (ruta.includes('/app/order/'))
     return en3(l, 'Seguir mi pedido', 'Follow my order', '跟踪我的订单');
