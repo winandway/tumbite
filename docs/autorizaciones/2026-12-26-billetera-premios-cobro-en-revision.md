@@ -3,8 +3,8 @@
 Módulo: billetera
 Tipo: normal
 Autor: desarrollador (rama fase-revision-no-cuenta-26dic)
-Ordenó: Gerencia (corrección de un hueco del inicio de viaje sin código, C-INICIO-IMPOSIBLE-DE-OLVIDAR, que Gerencia ordenó el 26 dic por encargo de Richard; el hueco lo halló el tesorero ese mismo día; se confirma con la firma)
-Cita: sin cita textual propia: no es un pedido nuevo sino el cierre de un fallo de lo ya ordenado; la frase que estaba aquí era del encargo interno al desarrollador, no de Gerencia ni de Richard
+Ordenó: Richard (26 dic 2026, 22:52 UTC, por escrito en la sesión de Gerencia)
+Cita: «autorizo romper el congelamiento de billetera para que un viaje con el cobro en revisión no cuente para premios y se devuelva la carrera invitada si se rechaza»
 Commit: 99b645b5a7ffd612138d3d465a4d70a0b0ae80c9, c894342455b01043f92d2801d42f4acde693774a, 7eddeaf0724e7fb5806c45b56137fbd24f7dc405, d79418b06f8d409f815b08785b4577c569fcc9f6, 9e0cc7bfd046656f530b8b0909a6834ca50e42b2, 1f3a59cd32ba29563374475ddb5ed8ceaa75b7ae
 
 ## Qué se cambia
