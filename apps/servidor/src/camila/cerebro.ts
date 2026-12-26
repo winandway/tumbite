@@ -950,6 +950,11 @@ export async function recibirMensaje(
     sinSi &&
     Boolean(opciones.avisoIa) &&
     ((!retomar && esMarcaConAviso(opciones.avisoIa)) || !(await faltaElAvisoDelNo(db, persona)));
+  // C-CAMILA-SOPORTE-SIN-PERMISO: ¿pide aquí, con sus palabras, que no se usen sus datos con IA?
+  const loPide = pideSinIa(escrito) || pideSinIa(opciones.asuntoNuevo ?? '');
+  // Ese mensaje (y lo que escriba mientras lo atienden personas) se guarda sin la marca de la línea: no cuenta
+  // como «vio el aviso y siguió» ni sale después al proveedor, tampoco si el equipo le quita la marca.
+  const guardaLinea = conLinea && !loPide && !soloPersonas(persona);
   if (!retomar)
     await db.batch([
       sentenciaMensaje(db, {
@@ -958,7 +963,7 @@ export async function recibirMensaje(
         canal,
         autor: 'persona',
         texto,
-        ...(conLinea ? { herramienta: opciones.avisoIa } : {}),
+        ...(guardaLinea ? { herramienta: opciones.avisoIa } : {}),
       }),
       ...(canal === 'whatsapp' && opciones.medioWa
         ? [
@@ -984,10 +989,8 @@ export async function recibirMensaje(
           ]
         : []),
     ]);
-  // C-CAMILA-SOPORTE-SIN-PERMISO: pidió con sus palabras que no se usen sus datos con IA. Se marca antes de
-  // cualquier otra cosa: desde este mensaje nada suyo sale al proveedor.
+  // Si lo pidió, se marca antes de cualquier otra cosa: desde este mensaje nada suyo sale al proveedor.
   // Y si lo pidió con otra cuenta suya, con otro canal o antes de tener esta ficha, vale igual aquí.
-  const loPide = pideSinIa(escrito) || pideSinIa(opciones.asuntoNuevo ?? '');
   if (!soloPersonas(persona) && (loPide || (await pidioSoloPersonas(db, persona)))) {
     await marcarSoloPersonas(db, persona);
     persona = { ...persona, humano_hasta: SIN_FIN };

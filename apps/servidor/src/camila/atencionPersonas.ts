@@ -186,10 +186,11 @@ const PREGUNTA_SOBRE =
 const SIGUE = /^(ni|o|con|en|para|a|por|nor|or|with|in|into|to|for|by|and|y)\b/;
 
 /**
- * La frase exacta que propone el aviso de Driver para Android (`AVISO_DEL_NO`), sin nombrar la IA. Entera y sola:
- * «no usen mis datos viejos» no lo es.
+ * La frase exacta que propone el aviso de Driver para Android (`AVISO_DEL_NO`), sin nombrar la IA. Entera, con un saludo o un
+ * «por favor» como mucho (`ideas` pega «por favor» a lo que va antes): «no usen mis datos viejos» no lo es.
  */
-const FRASE_DEL_AVISO = /^(?:no usen mis datos|(?:don t|dont|do not) use my data)$/;
+const FRASE_DEL_AVISO =
+  /^(?:(?:hola|hello|hi) )?(?:(?:por favor|please) )?(?:no usen mis datos|(?:don t|dont|do not) use my data)(?: (?:por favor|please))?$/;
 
 /** Las ideas de un mensaje: por frase y, dentro de ella, por coma, para no juntar lo que no va junto. */
 function ideas(texto: string) {

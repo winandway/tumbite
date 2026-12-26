@@ -344,6 +344,7 @@ export function ChatSoporteApp() {
         {adjuntar ? (
           <BloqueCapturaApp
             ocupado={enviando}
+            conLinea={conLinea}
             alSubir={(id, local) => {
               setAdjuntar(false);
               setLocales((m) => new Map(m).set(id, local));
@@ -507,10 +508,13 @@ function MiniaturaApp({ id, local, lado }: { id: string; local?: string; lado: n
  */
 function BloqueCapturaApp({
   ocupado,
+  conLinea,
   alSubir,
   alCerrar,
 }: {
   ocupado: boolean;
+  /** Lo que manda va al proveedor (la línea está a la vista). */
+  conLinea: boolean;
   /** La captura ya está guardada: su id y su imagen local para la miniatura. */
   alSubir: (id: string, local: string) => void;
   alCerrar: () => void;
@@ -600,7 +604,11 @@ function BloqueCapturaApp({
         </Text>
       </Pressable>
       <Text style={{ color: '#666B73', fontSize: 12 }}>
-        {MARCA_LINEA === null ? t.capturaPrivada : t.capturaPrivadaLinea}
+        {MARCA_LINEA === null
+          ? t.capturaPrivada
+          : conLinea
+            ? t.capturaPrivadaLinea
+            : t.capturaPrivadaEquipo}
       </Text>
     </View>
   );

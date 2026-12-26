@@ -32,6 +32,13 @@ describe('C-QUIEN-LO-VE: nadie dice «solo el equipo» de algo que también lee 
     expect(en.capturaPrivadaLinea).toBe(
       'The Divoox team sees it, and an outside provider processes it to answer you. Divoox deletes it after 90 days.',
     );
+    // Quien pidió que no se usen sus datos con IA: nada va al proveedor, y no se lo nombra.
+    expect(es.capturaPrivadaEquipo).toBe(
+      'La ve el equipo de Divoox. En Divoox se borra a los 90 días.',
+    );
+    expect(en.capturaPrivadaEquipo).toBe(
+      'The Divoox team sees it. Divoox deletes it after 90 days.',
+    );
     for (const t of [es.capturaPrivadaLinea, en.capturaPrivadaLinea])
       expect(t).not.toMatch(
         /permiso|permission|asistente|assistant|\bIA\b|\bAI\b|\bbot\b|inteligencia|intelligence/i,
