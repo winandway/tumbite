@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-26T01:33:20Z",
+  "actualizado": "2026-12-26T02:05:45Z",
   "version": "3e6bf90",
   "ahora": "Driver 0.1.196 ya está publicada en Google Play: no deja conectarse sin los permisos que mantienen viva la ubicación y anota cada corte. Driver 0.1.197 está en revisión de Google con los arreglos de papeles.",
   "proximo": "Leer los cortes de ubicación anotados por marca de teléfono, ahora que la versión nueva está en uso, y atacar la causa que más se repita. Prueba en teléfono real con la pantalla apagada. Capturas de los papeles para Docs.",
@@ -682,6 +682,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Pausas del robot levantadas y versión obligatoria con aviso",
+      "texto": "El reloj levantó solo las catorce pausas que el robot de revisión había puesto, entre ellas la de un camión de mudanzas de El Vigía que los clientes estaban pidiendo. Sus pedidos de papeles siguen abiertos, sin pausa. Quedaron listos para el próximo tren los botones «Aprobar esta foto» y «Quitar la pausa» en la ficha, para el equipo y para el Gerente de Zona. Además, tras la noche en que una versión nueva de Driver se volvió obligatoria sin aviso, se construyó la regla nueva: la versión nueva se anuncia al instante y pasa a ser obligatoria ocho horas después, cuando al menos la mitad de quienes usan la app ya la tiene. Está en revisión de calidad, todavía no en producción."
+    },
     {
       "fecha": "2026-12-25",
       "titulo": "El robot de revisión ya no pausa a los conductores",
