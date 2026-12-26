@@ -1,0 +1,174 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { CONFIG_CAMIONES_FABRICA } from '@tumbite/compartido';
+import { CamionesZonas } from './CamionesZonas';
+
+/**
+ * C-CAMIONES-CLASIFICADOS (26 dic 2026, dictado por Richard) — Venezuela. La tarjeta «Camiones por
+ * ciudad» de Países y servicios: el interruptor por ciudad dice la ciudad, los cambios se guardan con
+ * un solo botón, y cada acuerdo va en su tarjeta con la comisión en verde y su botón con los nombres.
+ */
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const ZONAS = [
+  {
+    id: 'z-val',
+    nombre: 'Valencia',
+    pais: 'VE',
+    estado: 'proximamente',
+    camiones: 4,
+    cargasAbiertas: 0,
+  },
+  {
+    id: 'z-gua',
+    nombre: 'Ciudad Guayana',
+    pais: 'VE',
+    estado: 'disponible',
+    camiones: 2,
+    cargasAbiertas: 1,
+  },
+];
+const ACUERDOS = [
+  {
+    id: 'a1',
+    estado: 'aceptado',
+    paso: 'en_viaje',
+    precio: 12000,
+    moneda: 'USD',
+    queLleva: 'Una nevera y diez cajas',
+    recoger: 'Av. Bolívar',
+    entregar: 'San Diego',
+    dia: '2026-12-28',
+    comisionPrevista: 1800,
+    comisionCobrada: 0,
+    comisionEstado: null,
+    aceptadoEn: '2026-12-26 15:00:00',
+    creadoEn: '2026-12-26 14:00:00',
+    ciudad: 'Valencia',
+    zonaId: 'z-val',
+    cliente: 'Mariana',
+    conductor: 'José Pérez',
+  },
+  {
+    id: 'a2',
+    estado: 'aceptado',
+    paso: 'pagado',
+    precio: 8000,
+    moneda: 'USD',
+    queLleva: 'Mudanza pequeña',
+    recoger: 'Alta Vista',
+    entregar: 'Unare',
+    dia: '2026-12-20',
+    comisionPrevista: 800,
+    comisionCobrada: 800,
+    comisionEstado: 'cobrada',
+    aceptadoEn: '2026-12-19 10:00:00',
+    creadoEn: '2026-12-19 09:00:00',
+    ciudad: 'Ciudad Guayana',
+    zonaId: 'z-gua',
+    cliente: 'Luis',
+    conductor: 'Ana Gómez',
+  },
+];
+
+function montar() {
+  const llamadas: { url: string; metodo: string; cuerpo: unknown }[] = [];
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    const metodo = init?.method ?? 'GET';
+    const cuerpo = init?.body ? JSON.parse(String(init.body)) : null;
+    llamadas.push({ url, metodo, cuerpo });
+    if (metodo === 'PUT' && url.includes('/camiones/config'))
+      return Response.json({ config: { ...CONFIG_CAMIONES_FABRICA, ...cuerpo } });
+    if (metodo !== 'GET') return Response.json({ ok: true });
+    return Response.json({
+      config: CONFIG_CAMIONES_FABRICA,
+      fabrica: CONFIG_CAMIONES_FABRICA,
+      zonas: ZONAS,
+      acuerdos: ACUERDOS,
+      totales: { cargas7: 9, respuestas7: 14, acuerdos7: 3, smsHoy: 0, avisosCelular7: 2 },
+    });
+  });
+  render(<CamionesZonas idioma="es" />);
+  return llamadas;
+}
+
+describe('C-CAMIONES-CLASIFICADOS · Camiones en Países y servicios', () => {
+  it('cada ciudad dice su estado y su botón nombra la ciudad', async () => {
+    const llamadas = montar();
+    const fila = await screen.findByTestId('camiones-zona-z-val');
+    expect(within(fila).getByText('Apagada')).toBeTruthy();
+    expect(within(screen.getByTestId('camiones-zona-z-gua')).getByText('Encendida')).toBeTruthy();
+    await userEvent.click(within(fila).getByRole('button', { name: 'Encender en Valencia' }));
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.metodo === 'PUT')).toMatchObject({
+        url: expect.stringContaining('/datos/admin/camiones/zonas/z-val'),
+        cuerpo: { activo: true },
+      }),
+    );
+  });
+
+  it('los interruptores nacen como en la fábrica y guardar manda solo lo que cambió', async () => {
+    const llamadas = montar();
+    const sms = (await screen.findByTestId('camiones-smsActivo')) as HTMLInputElement;
+    expect(sms.checked).toBe(false);
+    expect(
+      (screen.getByTestId('camiones-compartirCelularTrasAcuerdo') as HTMLInputElement).checked,
+    ).toBe(false);
+    expect((screen.getByTestId('camiones-bannerInicio') as HTMLInputElement).checked).toBe(true);
+    const guardar = screen.getByRole('button', { name: 'Guardar los cambios de Camiones' });
+    expect((guardar as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.click(screen.getByTestId('camiones-bannerInicio'));
+    await userEvent.click(guardar);
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.url.includes('/camiones/config'))?.cuerpo).toEqual({
+        bannerInicio: false,
+      }),
+    );
+    expect(await screen.findByText('Guardado.')).toBeTruthy();
+  });
+
+  it('cada acuerdo va en su tarjeta, con la ciudad, la comisión en verde y el botón con los nombres', async () => {
+    const llamadas = montar();
+    const tarjeta = await screen.findByTestId('camiones-acuerdo-a1');
+    expect(tarjeta.getAttribute('data-caso')).toBe('');
+    expect(within(tarjeta).getByTestId('caso-ciudad').textContent).toBe('Valencia');
+    const monto = tarjeta.querySelector('.pd-caso-monto');
+    expect(monto?.className).toContain('pd-caso-monto-exito');
+    expect(monto?.textContent).toBe('$18.00');
+    // El botón está DENTRO de la tarjeta y dice a quién afecta.
+    const acciones = tarjeta.querySelector('[data-caso-acciones]') as HTMLElement;
+    const boton = within(acciones).getByRole('button', {
+      name: 'Cancelar el flete de Mariana con José Pérez',
+    });
+    await userEvent.click(boton);
+    // Sin motivo no se cancela nada.
+    await userEvent.click(
+      within(acciones).getByRole('button', {
+        name: 'Sí, cancelar el flete de Mariana con José Pérez',
+      }),
+    );
+    expect(await within(tarjeta).findByText('Escribe el motivo.')).toBeTruthy();
+    expect(llamadas.some((l) => l.metodo === 'POST')).toBe(false);
+    await userEvent.type(screen.getByTestId('camiones-motivo-a1'), 'El cliente canceló la mudanza');
+    await userEvent.click(
+      within(acciones).getByRole('button', {
+        name: 'Sí, cancelar el flete de Mariana con José Pérez',
+      }),
+    );
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.metodo === 'POST')).toMatchObject({
+        url: expect.stringContaining('/datos/admin/camiones/acuerdos/a1/cancelar'),
+        cuerpo: { motivo: 'El cliente canceló la mudanza' },
+      }),
+    );
+    // Un flete ya pagado no se cancela: su tarjeta no trae botones.
+    const pagado = screen.getByTestId('camiones-acuerdo-a2');
+    expect(pagado.querySelector('[data-caso-acciones]')).toBeNull();
+    // Con más de una ciudad hay filtro por ciudad.
+    expect(screen.getByTestId('filtro-ciudad')).toBeTruthy();
+  });
+});

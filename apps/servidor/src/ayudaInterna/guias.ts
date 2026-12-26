@@ -57,6 +57,7 @@ import { repartoTurnosAyuda } from './repartoTurnos';
 import { ofertaSegundosAyuda } from './ofertaSegundos';
 import { ofertaRadioAyuda } from './ofertaRadio';
 import { ambulanciaAyuda } from './ambulancia';
+import { camionesAyuda } from './camiones';
 import { agenteOfertaAyuda } from './agenteOferta';
 import { pruebaTimbreAyuda } from './pruebaTimbre';
 import { carroEeuuAyuda } from './carroEeuu';
@@ -4883,6 +4884,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(ofertaRadioAyuda),
         // C-AMBULANCIA: encender la zona, revisar los papeles y leer las solicitudes.
         de(ambulanciaAyuda),
+        // C-CAMIONES-CLASIFICADOS: encender Camiones por ciudad, sus interruptores y los acuerdos.
+        de(camionesAyuda),
         // C-PRUEBA-TIMBRE: probar que el timbre de las ofertas suena en una ciudad.
         de(pruebaTimbreAyuda),
         // C-AGENTE-OFERTA: avisar a los conductores desconectados cuando hay viajes sin conductor.
