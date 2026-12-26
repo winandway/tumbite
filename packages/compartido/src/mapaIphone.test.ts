@@ -29,6 +29,18 @@ describe('C-MAPA-GOOGLE-EN-IPHONE', () => {
     const c = conMapaGoogleEnIphone(BASE, { GOOGLE_MAPS_IOS_KEY: LLAVE });
     expect(c.ios).toEqual({ bundleIdentifier: 'x', config: { googleMapsApiKey: LLAVE } });
     expect(c.plugins).toEqual(['uno', ['react-native-maps', { iosGoogleMapsApiKey: LLAVE }]]);
+    // Con la llave de Android (por variable o ya en la configuración), el complemento la recibe:
+    // si no, la borra del manifiesto y Android sale sin mapa.
+    const ANDROID = `AIza${'a'.repeat(30)}`;
+    const esperado = { iosGoogleMapsApiKey: LLAVE, androidGoogleMapsApiKey: ANDROID };
+    expect(
+      conMapaGoogleEnIphone(BASE, { GOOGLE_MAPS_IOS_KEY: LLAVE, GOOGLE_MAPS_ANDROID_KEY: ANDROID })
+        .plugins,
+    ).toEqual(['uno', ['react-native-maps', esperado]]);
+    const conLlaveEnConfig = { ...BASE, android: { config: { googleMaps: { apiKey: ANDROID } } } };
+    expect(conMapaGoogleEnIphone(conLlaveEnConfig, { GOOGLE_MAPS_IOS_KEY: LLAVE }).plugins).toEqual(
+      ['uno', ['react-native-maps', esperado]],
+    );
     expect(c.extra).toEqual({ a: 1, mapaGoogleIphone: true });
   });
 

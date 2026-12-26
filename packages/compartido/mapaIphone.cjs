@@ -9,6 +9,13 @@
 // La misma forma de llave que exige llaveMapa.cjs para Android.
 const LLAVE_GOOGLE = /^AIza[0-9A-Za-z_-]{20,}$/;
 
+function llaveDeAndroid(config, env) {
+  const android = String(
+    env.GOOGLE_MAPS_ANDROID_KEY ?? config?.android?.config?.googleMaps?.apiKey ?? '',
+  ).trim();
+  return LLAVE_GOOGLE.test(android) ? { androidGoogleMapsApiKey: android } : {};
+}
+
 function conMapaGoogleEnIphone(config, env = process.env) {
   const llave = String(env.GOOGLE_MAPS_IOS_KEY ?? '').trim();
   if (!llave) return config;
@@ -20,7 +27,12 @@ function conMapaGoogleEnIphone(config, env = process.env) {
   return {
     ...config,
     ios: { ...config.ios, config: { ...config.ios?.config, googleMapsApiKey: llave } },
-    plugins: [...(config.plugins ?? []), ['react-native-maps', { iosGoogleMapsApiKey: llave }]],
+    plugins: [
+      ...(config.plugins ?? []),
+      // OJO: este complemento BORRA la llave de Android del manifiesto si no se la pasan. Por eso
+      // recibe también la de Android (la misma que ya lleva la configuración).
+      ['react-native-maps', { iosGoogleMapsApiKey: llave, ...llaveDeAndroid(config, env) }],
+    ],
     extra: { ...config.extra, mapaGoogleIphone: true },
   };
 }

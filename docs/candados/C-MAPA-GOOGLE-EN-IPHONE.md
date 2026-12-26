@@ -24,6 +24,8 @@
 
 **Pruebas (vistas en rojo).** `packages/compartido/src/mapaIphone.test.ts` (sin llave no cambia nada; con llave enciende; un relleno para la compilación; los mapas y la ruta pasan por la pieza), `packages/movil/src/mapaGoogle.test.ts` (qué mapa pinta cada teléfono), `apps/repartidor/src/viajes/rutaAlPasajero.test.ts` (Driver no pide la ruta sobre el mapa de Apple) y `scripts/tiendas/llaveMapaIphone.test.mjs`.
 
+**Trampa que ya se pisó (revisor, 26 dic).** El complemento de mapas, cuando recibe solo la llave de iPhone, BORRA la llave de Android del manifiesto: los Android siguientes habrían salido sin mapa. Por eso la pieza le pasa siempre las dos. Se comprobó mirando el manifiesto final de Divoox y de Driver (`expo config --type introspect`, con llaves de mentira): la llave de Android está con y sin la de iPhone. Al tocar esta pieza se repite esa mirada.
+
 **Qué NO tocar.**
 
 - No poner la llave en el repositorio ni en `app.json`.
