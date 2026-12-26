@@ -1,6 +1,11 @@
 import { esCodigoDeGerente } from './ciudadDeSuGerente';
 import { entrarAlUnicoGerente } from './equipoAutomatico';
-import { LINEAS_CON_JEFE_ACTIVAS, pareceTelefono, telefonoCanonico } from '@tumbite/compartido';
+import {
+  LINEAS_CON_JEFE_ACTIVAS,
+  idiomaDeCiudad,
+  pareceTelefono,
+  telefonoCanonico,
+} from '@tumbite/compartido';
 import { nuevoId, nuevoToken } from './cripto';
 import { sqlFiltroCuentas } from './rutas/cuentaPrueba';
 import type { Env } from './env';
@@ -475,7 +480,7 @@ export async function invitacionPorToken(db: D1Database, token: string) {
         ciudad: f.ciudad,
         pais: f.pais,
         correo: f.lider_correo,
-        idioma: f.idioma === 'en' ? ('en' as const) : ('es' as const),
+        idioma: idiomaDeCiudad(f),
       }
     : null;
 }

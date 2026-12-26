@@ -605,6 +605,41 @@ describe('C-PROMO-CONDUCTOR-FUNDADOR: El Aguinaldo Divoox, la primera carrera la
     expect(v.cotizacion.regalo ?? null).toBeNull();
   });
 
+  // C-DEUDA-TARJETA-NO-DESCUENTA: la invitación cubre la carrera, nunca una cancelación anterior del
+  // pasajero. Esa deuda la paga él en mano; si la invitación la cubriera, la pondría el conductor.
+  it('la invitación no cubre una deuda anterior del pasajero: cubre solo la carrera', async () => {
+    const e = await ciudad();
+    const c = await fundadorListo(e, 1000);
+    const cli = await clienteNuevo(e);
+    // Un viaje anterior cualquiera, ya terminado, del que cuelga la deuda del pasajero.
+    const otroCliente = await clienteNuevo(e);
+    const otro = await pedirComo(e, otroCliente);
+    await viajeCompleto(e, c, otro.id, otroCliente.token);
+    await e.m.DB.prepare(
+      `INSERT INTO deudas_pasajero (id, cliente_id, operacion_id, motivo, monto, moneda)
+       SELECT 'deuda-vieja', ?, ?, 'cancelacion', 150, q.moneda
+         FROM viajes v JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id WHERE v.operacion_id = ?`,
+    )
+      .bind(cli.id, otro.id, otro.id)
+      .run();
+    const v = await pedirComo(e, cli);
+    expect((await c.paso(v.id, 'aceptar')).estado).toBe(200);
+    // Un tope alto, para que se vea qué cubre la invitación y no el tope.
+    await e.m.DB.prepare('UPDATE fundador_viajes SET maximo = 100000 WHERE operacion_id = ?')
+      .bind(v.id)
+      .run();
+    await terminarAceptado(e, c, v.id, cli.token);
+    const f = await e.m.DB.prepare(
+      `SELECT fv.cubre, v.total_final_centavos AS total,
+              (SELECT COALESCE(SUM(monto), 0) FROM deudas_pasajero WHERE cobrada_en = v.operacion_id) AS deuda
+         FROM fundador_viajes fv JOIN viajes v ON v.operacion_id = fv.operacion_id WHERE fv.operacion_id = ?`,
+    )
+      .bind(v.id)
+      .first<{ cubre: number; total: number; deuda: number }>();
+    expect(f?.deuda).toBe(150);
+    expect(f?.cubre).toBe(Number(f?.total) - 150);
+  });
+
   it('nunca hay vuelto: un viaje de 1,35 $ queda cubierto en 1,35 $ (lo demás desaparece)', async () => {
     const e = await ciudad();
     const c = await fundadorListo(e, 1000);

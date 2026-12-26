@@ -17,7 +17,7 @@ const PASAJERO_ES: Guia = {
   explicacion: [
     'Mientras buscamos conductor, cancelar no cuesta nada. Cuando un conductor acepta, tienes unos minutos para cancelar gratis, y también es gratis si tu conductor todavía no se movió hacia ti.',
     'Si tu conductor ya hizo camino para buscarte, cancelar tiene un cargo: el tiempo y la distancia que manejó hacia ti, con la tarifa por kilómetro y por minuto de tu ciudad y un mínimo. Nunca pagas más que el precio del viaje. Antes de cancelar la app te dice cuánto y por qué, por ejemplo: «Si cancelas ahora pagas 1,00, porque tu conductor ya recorrió 1,5 km para buscarte». Solo se cancela cuando lo confirmas.',
-    'Tu conductor recibe el cargo al instante. Si tienes Saldo Divoox, se descuenta de tu saldo en ese momento; si no tienes, queda pendiente y se paga solo: al recargar tu saldo o sumado a tu próximo viaje. Puedes seguir pidiendo viajes.',
+    'Tu conductor recibe el cargo al instante. Si tienes Saldo Divoox, se descuenta de tu saldo en ese momento; si no tienes, queda pendiente y se paga solo: al recargar tu saldo o sumado a tu próximo viaje en efectivo. Puedes seguir pidiendo viajes.',
     'Si cancelas con cargo varias veces, te lo recordamos con amabilidad para que pagues lo pendiente y canceles solo cuando de verdad lo necesites. Esas cancelaciones se olvidan solas cuando completas varios viajes sin cancelar.',
     'Si tu conductor llega, te espera en el punto y no te presentas, después de 5 minutos puede marcar «No se presentó». Eso tiene el mismo cargo, que también va completo a tu conductor.',
   ],
@@ -38,7 +38,7 @@ const PASAJERO_ES: Guia = {
     'En la pantalla de tu viaje, mira la nota debajo de «Cancelar el viaje»: dice si es gratis o cuánto pagarías.',
     'Toca «Cancelar el viaje». Si tiene cargo, la app te dice cuánto y por qué.',
     'Toca «Cancelar y pagar» para confirmar, o «No, seguir esperando».',
-    'Si te queda un monto pendiente, se paga solo al recargar tu saldo o en tu próximo viaje.',
+    'Si te queda un monto pendiente, se paga solo al recargar tu saldo o en tu próximo viaje en efectivo.',
   ],
   nota: 'El cargo de una cancelación nunca se queda en Divoox: va completo al conductor que hizo el camino para buscarte.',
 };
@@ -51,7 +51,7 @@ const PASAJERO_EN: Guia = {
   explicacion: [
     'While we look for a driver, canceling costs nothing. Once a driver accepts, you have a few minutes to cancel for free, and it’s also free if your driver hasn’t moved toward you yet.',
     'If your driver already drove toward you, canceling has a fee: the time and distance they drove toward you, at your city’s per-kilometer and per-minute rates, with a minimum. You never pay more than the ride’s price. Before you cancel, the app tells you how much and why, for example: “If you cancel now you pay $1.00, because your driver already drove 1.5 km to pick you up.” The ride is only canceled once you confirm.',
-    'Your driver gets the fee right away. If you have Divoox Balance, it comes out of your balance at that moment; if you don’t, it stays pending and is paid automatically: when you top up your balance or added to your next ride. You can keep requesting rides.',
+    'Your driver gets the fee right away. If you have Divoox Balance, it comes out of your balance at that moment; if you don’t, it stays pending and is paid automatically: when you top up your balance or added to your next cash ride. You can keep requesting rides.',
     'If you cancel with a fee several times, we kindly remind you to pay what’s pending and to cancel only when you really need to. Those cancellations are forgotten on their own once you complete several rides without canceling.',
     'If your driver arrives, waits at the pickup spot, and you don’t show up, after 5 minutes they can mark “No-show.” That has the same fee, which also goes entirely to your driver.',
   ],
@@ -72,7 +72,7 @@ const PASAJERO_EN: Guia = {
     'On your ride screen, check the note below “Cancel ride”: it says whether it’s free or how much you’d pay.',
     'Tap “Cancel ride.” If there’s a fee, the app tells you how much and why.',
     'Tap “Cancel and pay” to confirm, or “No, keep waiting.”',
-    'If you have an amount pending, it’s paid automatically when you top up your balance or on your next ride.',
+    'If you have an amount pending, it’s paid automatically when you top up your balance or on your next cash ride.',
   ],
   nota: 'A cancellation fee never stays with Divoox: it goes entirely to the driver who drove to pick you up.',
 };

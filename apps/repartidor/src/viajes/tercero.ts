@@ -2,8 +2,9 @@ import type { Idioma } from '@tumbite/compartido';
 
 /**
  * C-VIAJE-TERCERO (6 dic 2026, borrador aprobado por Richard) — todos los países con Moto o Carro.
- * Lo que Driver dice cuando el viaje es para otra persona: a quién recoge, que pida SU código, si ya
- * está pagado (no le cobra nada) o si cobra en efectivo a quien pidió, que estará en el punto.
+ * Lo que Driver dice cuando el viaje es para otra persona: a quién recoge, si ya está
+ * pagado (no le cobra nada) o si cobra en efectivo a quien pidió, que estará en el punto.
+ * Desde el 26 dic 2026 no lleva código; `pideCodigo` queda para los que ya iban con uno.
  */
 export type TerceroOferta = { nombre: string; pagado: boolean; cobrarEfectivo: boolean };
 

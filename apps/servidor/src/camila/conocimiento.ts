@@ -220,8 +220,8 @@ export const CONOCIMIENTO_DOCS: readonly EntradaDocs[] = [
       ...['para mi mama', 'para mi papa', 'para mi hijo', 'para mi familia', 'no tiene la app'],
       ...['for someone else', 'ride for another', 'for my mom', 'for my dad', 'without the app'],
     ],
-    es: 'Puedes pedir una moto o un carro para otra persona: al pedir, toca «Para mí», elige «Otra persona», escribe su nombre y, si quieres, su celular, y marca dónde la recogen. Tú pagas y sigues el viaje en vivo. Esa persona no necesita la app: con su celular le llegan por mensaje la placa, su código para subir y un enlace para seguir el viaje. En efectivo solo si tú estás con ella al recogerla.',
-    en: 'You can request a moto or car ride for someone else: when ordering, tap “For me”, choose “Someone else”, enter their name and, if you want, their mobile number, and set where they get picked up. You pay and follow the ride live. They do not need the app: with their number they get a text with the plate, their code to get in and a link to follow the ride. Cash only works if you are with them at pickup.',
+    es: 'Puedes pedir una moto o un carro para otra persona: al pedir, toca «Para mí», elige «Otra persona», escribe su nombre y, si quieres, su celular, y marca dónde la recogen. Tú pagas y sigues el viaje en vivo. Esa persona no necesita la app: con su celular le llegan por mensaje la placa y un enlace para seguir el viaje. No hace falta ningún código para subir. En efectivo solo si tú estás con ella al recogerla.',
+    en: 'You can request a moto or car ride for someone else: when ordering, tap “For me”, choose “Someone else”, enter their name and, if you want, their mobile number, and set where they get picked up. You pay and follow the ride live. They do not need the app: with their number they get a text with the plate and a link to follow the ride. No code is needed to get in. Cash only works if you are with them at pickup.',
   },
 ];
 

@@ -170,7 +170,8 @@ export const TEXTOS_MOTO = {
     reintentarPago: 'Intentar de nuevo',
     casco: 'El casco es obligatorio. Si tienes uno, llévalo; tu conductor lleva otro para ti.',
     unPasajero: 'Un pasajero, con mochila o bolso pequeño.',
-    deuda: 'Se suma un cargo pendiente de un viaje anterior:',
+    // C-DEUDA-SOLO-SI-LA-RECIBE: solo se suma cuando el conductor la recibe en la mano (efectivo).
+    deuda: 'Tienes un cargo pendiente de un viaje anterior. Se suma si pagas en efectivo:',
     faltaProhibidos: 'Marca la casilla para confirmar que no envías nada prohibido.',
     faltaDatosEnvio: 'Completa qué envías y el nombre y celular de quien recibe.',
     faltaOrigen: 'No pudimos leer tu ubicación. Activa la ubicación o marca el punto de recogida.',
@@ -215,7 +216,8 @@ export const TEXTOS_MOTO = {
     otraVez: 'Pedir otra vez',
     codigo: 'Tu código para empezar el viaje',
     codigoAyuda: 'Díselo a tu conductor cuando te recoja. No lo compartas por mensaje.',
-    // C-PIN-MATA-MAPA (8 dic 2026): con tu PIN el conductor empieza aunque no lo dejen entrar.
+    // C-PIN-MATA-MAPA (8 dic 2026): el conductor empieza aunque no lo dejen entrar. El código solo lo lleva
+    // el viaje de un menor (C-INICIO-IMPOSIBLE-DE-OLVIDAR, 26 dic 2026).
     pinTitulo: 'Tu PIN para empezar el viaje',
     // C-LLEGUE-LEJOS: la cuenta regresiva de la espera, con el conductor en el punto.
     esperaGratisQueda: 'Tu conductor te espera · espera gratis',
@@ -254,6 +256,11 @@ export const TEXTOS_MOTO = {
     },
     noAbordoListo:
       'Avisamos al equipo de soporte de Divoox y estamos revisando este viaje. Si hace falta, te escribimos por Ayuda.',
+    // C-INICIO-IMPOSIBLE-DE-OLVIDAR: el viaje empezó lejos de la recogida; el pasajero confirma que va.
+    vasEnElViaje: '¿Ya vas en el viaje?',
+    vasEnElViajeTexto: (d: string) =>
+      `Tu conductor inició el viaje a ${d} del punto de recogida. Pagas el precio que aceptaste.`,
+    vasEnElViajeSi: 'Sí, voy en el viaje',
     recogidaRealTitulo: 'Tu viaje empieza donde estás con tu conductor',
     recogidaRealTexto: (km: string, antes: string, nuevo: string) =>
       `Estás a ${km} del punto que marcaste. Desde aquí el viaje cuesta ${nuevo} (antes ${antes}).`,
@@ -283,7 +290,7 @@ export const TEXTOS_MOTO = {
     cancelarSeguir: 'No, seguir esperando',
     cargoConSaldo: (m: string) => `Pagaste ${m} con tu Saldo Divoox. Tu conductor ya lo recibió.`,
     cargoPendiente: (m: string) =>
-      `Quedan ${m} pendientes: se pagan solos al recargar tu saldo o se suman a tu próximo viaje. Tu conductor ya los recibió.`,
+      `Quedan ${m} pendientes: se pagan solos al recargar tu saldo o se suman a tu próximo viaje en efectivo. Tu conductor ya los recibió.`,
     avisoStrikes: (n: number) =>
       `Ya van ${n} cancelaciones con cargo. Te pedimos pagar lo pendiente y cancelar solo si de verdad lo necesitas: tu conductor hace el camino por ti.`,
     etiquetaRecogida: 'Recogida',
@@ -483,7 +490,7 @@ export const TEXTOS_MOTO = {
     reintentarPago: 'Try again',
     casco: 'Helmets are required. Bring yours if you have one; your driver carries one for you.',
     unPasajero: 'One rider, with a backpack or small bag.',
-    deuda: 'A pending fee from a previous ride is added:',
+    deuda: 'You have a pending fee from a previous ride. It’s added if you pay in cash:',
     faltaProhibidos: 'Check the box to confirm you’re not sending anything prohibited.',
     faltaDatosEnvio: 'Fill in what you’re sending and the recipient’s name and phone.',
     faltaOrigen: 'We couldn’t read your location. Turn on location or mark the pickup point.',
@@ -559,6 +566,10 @@ export const TEXTOS_MOTO = {
     },
     noAbordoListo:
       'We notified Divoox Support and we’re reviewing this ride. If needed, we’ll message you in Help.',
+    vasEnElViaje: 'Are you on the ride?',
+    vasEnElViajeTexto: (d: string) =>
+      `Your driver started the ride ${d} from the pickup point. You pay the price you accepted.`,
+    vasEnElViajeSi: 'Yes, I’m on the ride',
     recogidaRealTitulo: 'Your ride starts where you are with your driver',
     recogidaRealTexto: (km: string, antes: string, nuevo: string) =>
       `You’re ${km} from the pickup point you chose. From here the ride costs ${nuevo} (it was ${antes}).`,
@@ -587,7 +598,7 @@ export const TEXTOS_MOTO = {
     cargoConSaldo: (m: string) =>
       `You paid ${m} with your Divoox Balance. Your driver already got it.`,
     cargoPendiente: (m: string) =>
-      `${m} is pending: it’s paid automatically when you top up your balance or added to your next ride. Your driver already got it.`,
+      `${m} is pending: it’s paid automatically when you top up your balance or added to your next cash ride. Your driver already got it.`,
     avisoStrikes: (n: number) =>
       `That’s ${n} cancellations with a fee. Please pay what’s pending and cancel only when you really need to: your driver drives to you.`,
     etiquetaRecogida: 'Pickup',

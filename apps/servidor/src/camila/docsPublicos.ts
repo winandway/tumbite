@@ -267,7 +267,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Tu conductor inicia el viaje; te llega «Tu viaje empezó».",
    "Si no vas en ese vehículo, toca «No estoy en el vehículo»."
   ],
-  "cuerpo": "Cuando tu conductor llega, la app te avisa. Te subes al vehículo y tu conductor inicia el viaje desde su app. No tienes que dictarle nada. Antes de subir, revisa siempre la placa, el vehículo y la foto de tu conductor en la pantalla de tu viaje. Cuando el viaje empieza, te llega el aviso «Tu viaje empezó». Si tú no vas en ese vehículo, toca «No estoy en el vehículo» en la pantalla de tu viaje: le avisamos a tu conductor y nuestro equipo revisa ese viaje. Los viajes que pides para otra persona y los de un menor siempre llevan código, para que solo suba quien debe."
+  "cuerpo": "Cuando tu conductor llega, la app te avisa. Te subes al vehículo y tu conductor inicia el viaje desde su app. No tienes que dictarle nada. Antes de subir, revisa siempre la placa, el vehículo y la foto de tu conductor en la pantalla de tu viaje. Cuando el viaje empieza, te llega el aviso «Tu viaje empezó». Si tú no vas en ese vehículo, toca «No estoy en el vehículo» en la pantalla de tu viaje: le avisamos a tu conductor y nuestro equipo revisa ese viaje. Puedes hacerlo hasta 30 minutos después de terminado. Un viaje que pides para otra persona también empieza sin código: si no va en ese vehículo, tocas «Mi pasajero no está en el vehículo». Solo el viaje de un menor lleva código siempre, para protegerlo."
  },
  {
   "idioma": "es",
@@ -789,7 +789,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "preguntas": [
    "¿Cómo pido una moto?",
    "¿El precio puede cambiar?",
-   "¿Para qué sirve el código del viaje?",
+   "¿Cómo sé que me subo con el conductor correcto?",
    "¿Qué es «Así se ve el lugar»?"
   ],
   "pasos": [
@@ -797,9 +797,9 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Confirma el punto de recogida (puedes moverlo en el mapa) y escribe tu destino.",
    "Mira el precio fijo y toca «Continuar»: en «Método de pago» eliges cómo pagas con los métodos de tu ciudad (en Venezuela, tu Saldo Divoox, Pago Móvil o efectivo).",
    "Toca «Solicitar moto». Cuando el conductor acepte, verás sus datos y su ubicación.",
-   "Al subirte, comprueba la placa y, si la app te muestra un código, díselo al conductor."
+   "Al subirte, comprueba la placa y la foto del conductor."
   ],
-  "cuerpo": "Divoox Moto te lleva rápido por la ciudad. Está disponible en las ciudades donde Divoox Moto esté abierto; si en la tuya todavía no lo está, la app no te deja pedirlo. El precio es fijo: lo ves antes de pedir y no cambia por el tráfico. En Venezuela el precio va en dólares y, al lado, ves su equivalente en bolívares con la tasa del día. La tasa es, por defecto, la oficial del Banco Central de Venezuela, que se actualiza sola cada día hábil; al lado ves de qué día es. Es solo de referencia: el precio se fija en dólares. Al confirmar buscamos al conductor más cercano. Cuando acepta, ves su nombre, su moto, el color y la placa, y lo sigues en el mapa. Para empezar el viaje, en las ciudades donde se usa, le dices al conductor tu código de cuatro números. Así sabes que te subes con la persona correcta. Si tu recogida o tu destino es un lugar conocido de la ciudad que el equipo de Divoox ya confirmó en la calle, en tu viaje aparece «Así se ve el lugar» con tres fotos: la entrada, el letrero y la vista desde la calle. Toca cualquiera para verla en grande y reconocer el punto al llegar."
+  "cuerpo": "Divoox Moto te lleva rápido por la ciudad. Está disponible en las ciudades donde Divoox Moto esté abierto; si en la tuya todavía no lo está, la app no te deja pedirlo. El precio es fijo: lo ves antes de pedir y no cambia por el tráfico. En Venezuela el precio va en dólares y, al lado, ves su equivalente en bolívares con la tasa del día. La tasa es, por defecto, la oficial del Banco Central de Venezuela, que se actualiza sola cada día hábil; al lado ves de qué día es. Es solo de referencia: el precio se fija en dólares. Al confirmar buscamos al conductor más cercano. Cuando acepta, ves su nombre, su moto, el color y la placa, y lo sigues en el mapa. Antes de subirte, compara la placa y la foto del conductor con las de tu pantalla. Así sabes que te subes con la persona correcta. No tienes que dictarle ningún código. Si tu recogida o tu destino es un lugar conocido de la ciudad que el equipo de Divoox ya confirmó en la calle, en tu viaje aparece «Así se ve el lugar» con tres fotos: la entrada, el letrero y la vista desde la calle. Toca cualquiera para verla en grande y reconocer el punto al llegar."
  },
  {
   "idioma": "es",
@@ -908,7 +908,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "¿Cómo pido un taxi en Divoox?",
    "¿Qué diferencia hay entre Carro y Camioneta?",
    "¿El precio del carro puede cambiar?",
-   "¿Para qué sirve el código del viaje?"
+   "¿Cómo sé que me subo con el conductor correcto?"
   ],
   "pasos": [
    "Abre Divoox y toca «Carro».",
@@ -916,9 +916,9 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Toca «Ver precio». En «Elige tu carro» ves cada carro con su precio; toca el que quieras (por ejemplo «Camioneta» si son hasta seis).",
    "Mira el precio fijo y elige cómo pagas: la app te muestra los métodos de tu país (en Venezuela, efectivo o pago móvil; en Estados Unidos, tarjeta).",
    "Toca «Pedir Carro». Cuando el conductor acepte, verás sus datos y su ubicación en el mapa.",
-   "Al subirte, comprueba la placa y dile al conductor tu código de cuatro números."
+   "Antes de subirte, comprueba la placa y la foto. Tu conductor inicia el viaje y te llega «Tu viaje empezó»."
   ],
-  "cuerpo": "Divoox Carro es el taxi de Divoox: un conductor verificado te lleva en su carro de un punto a otro de la ciudad. Está disponible en las ciudades donde Divoox Carro esté abierto; si en la tuya todavía no lo está, la app no te deja pedirlo. Al ver el precio, la app te muestra los carros que hay en tu ciudad, cada uno con su precio para ese mismo viaje. Carro lleva hasta cuatro pasajeros con equipaje de mano. Camioneta lleva hasta seis, para grupos o con más maletas. Donde estén disponibles, también puedes elegir Carro Comfort o Carro Premium. El precio es fijo: lo ves antes de pedir y no cambia por el tráfico. En Venezuela va en dólares y, al lado, ves su equivalente en bolívares con la tasa del día. La tasa es, por defecto, la oficial del Banco Central de Venezuela, que se actualiza sola cada día hábil; al lado ves de qué día es. Es solo de referencia: el precio se fija en dólares. Cuando un conductor acepta, ves su nombre, su foto (si la tiene), el carro con su color y sus plazas, la placa y en cuántos minutos llega. Para empezar el viaje le dices tu código de cuatro números: así sabes que te subes con la persona correcta. Arriba del viaje ves el último mensaje de tu conductor y un número rojo con los que no has leído. Tócalo para abrir el chat; el número vuelve a cero. Si te llega el aviso de un mensaje, al tocarlo se abre el viaje con el chat abierto. Si pides desde una dirección guardada que tiene fotos de la entrada, tu conductor las ve mientras va a recogerte y reconoce tu casa a la primera. Solo la ve tu conductor, y solo mientras va hacia ti: deja de verla en cuanto…"
+  "cuerpo": "Divoox Carro es el taxi de Divoox: un conductor verificado te lleva en su carro de un punto a otro de la ciudad. Está disponible en las ciudades donde Divoox Carro esté abierto; si en la tuya todavía no lo está, la app no te deja pedirlo. Al ver el precio, la app te muestra los carros que hay en tu ciudad, cada uno con su precio para ese mismo viaje. Carro lleva hasta cuatro pasajeros con equipaje de mano. Camioneta lleva hasta seis, para grupos o con más maletas. Donde estén disponibles, también puedes elegir Carro Comfort o Carro Premium. El precio es fijo: lo ves antes de pedir y no cambia por el tráfico. En Venezuela va en dólares y, al lado, ves su equivalente en bolívares con la tasa del día. La tasa es, por defecto, la oficial del Banco Central de Venezuela, que se actualiza sola cada día hábil; al lado ves de qué día es. Es solo de referencia: el precio se fija en dólares. Cuando un conductor acepta, ves su nombre, su foto (si la tiene), el carro con su color y sus plazas, la placa y en cuántos minutos llega. Antes de subirte, compara la placa y la foto con las de tu pantalla: así sabes que es la persona correcta. No tienes que dictarle ningún código. Arriba del viaje ves el último mensaje de tu conductor y un número rojo con los que no has leído. Tócalo para abrir el chat; el número vuelve a cero. Si te llega el aviso de un mensaje, al tocarlo se abre el viaje con el chat abierto. Si pides desde una dirección guardada que tiene fotos de la entrada, tu conductor las ve mientras va a recogerte y reconoce tu casa a la primera. Solo la ve tu conductor, y solo mientras…"
  },
  {
   "idioma": "es",
@@ -1195,34 +1195,34 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  {
   "idioma": "es",
   "ruta": "ordering/ride-pin-at-the-entrance",
-  "titulo": "Si no dejan entrar a tu conductor: sal con tu PIN",
-  "resumen": "En universidades, residencias y conjuntos cerrados muchas veces no dejan entrar al conductor. Sal a la entrada y dale tu PIN: con él empieza el viaje desde ahí.",
+  "titulo": "Si no dejan entrar a tu conductor: encuéntrense en la entrada",
+  "resumen": "En universidades, residencias y conjuntos cerrados muchas veces no dejan entrar al conductor. Sal a la entrada: el viaje empieza desde ahí, sin ningún código.",
   "preguntas": [
    "¿Qué hago si no dejan entrar al conductor a mi universidad?",
-   "¿Dónde veo mi PIN del viaje?",
+   "¿Tengo que darle un código al conductor?",
    "¿Cómo le aviso al conductor que estoy afuera?",
    "¿Cambia el precio si el viaje empieza lejos de mi punto?"
   ],
   "pasos": [
    "Mientras tu conductor viene, toca «Voy a la entrada» o «Estoy afuera».",
    "Sal a la entrada y busca a tu conductor.",
-   "Dile tu PIN de 4 números en persona.",
+   "Comprueba la placa y la foto, y súbete.",
    "Si empiezan a más de 1 km de tu punto, revisa el precio y toca «Aceptar el precio»."
   ],
-  "cuerpo": "Por ejemplo: pides una moto desde tu salón en una universidad de El Vigía y al motorizado no lo dejan pasar. No tiene que llegar hasta tu salón. Mientras tu conductor viene, la pantalla de tu viaje muestra tu PIN de 4 números en grande. Debajo tienes dos botones: «Voy a la entrada» y «Estoy afuera». Con un toque le llega un aviso a tu conductor en su app, y el mensaje queda en el chat del viaje. Cuando se encuentren, dile tu PIN. Con tu PIN correcto el viaje empieza aunque tu conductor esté lejos del punto que marcaste en el mapa. El PIN es la prueba de que va con la persona correcta. Si empiezan a menos de 1 km del punto que marcaste, el precio no cambia. Si empiezan más lejos, el viaje se cobra desde donde están, con la misma tarifa: en tu pantalla ves el precio nuevo y el de antes, y nada cambia hasta que tocas «Aceptar el precio». Si prefieres que te busque en tu punto, toca «No, búscame en el punto». Cuando tu conductor marca que llegó, te llega un aviso con sonido: «Tu conductor ya llegó». Desde ese momento corre el tiempo de espera, y en tu pantalla ves la cuenta regresiva de la espera gratis. Si tardas más, se cobra la espera. Tu PIN es solo para tu conductor: díselo en persona, nunca por mensaje."
+  "cuerpo": "Por ejemplo: pides una moto desde tu salón en una universidad de El Vigía y al motorizado no lo dejan pasar. No tiene que llegar hasta tu salón. Mientras tu conductor viene, la pantalla de tu viaje tiene dos botones: «Voy a la entrada» y «Estoy afuera». Con un toque le llega un aviso a tu conductor en su app, y el mensaje queda en el chat del viaje. Cuando se encuentren, compara la placa y la foto con las de tu pantalla y súbete. Tu conductor inicia el viaje aunque esté lejos del punto que marcaste en el mapa. No tienes que dictarle nada. Si empiezan a menos de 1 km del punto que marcaste, el precio no cambia. Si empiezan más lejos, el viaje se cobra desde donde están, con la misma tarifa: en tu pantalla ves el precio nuevo y el de antes, y nada cambia hasta que tocas «Aceptar el precio». Si prefieres que te busque en tu punto, toca «No, búscame en el punto». Cuando tu conductor marca que llegó, te llega un aviso con sonido: «Tu conductor ya llegó». Desde ese momento corre el tiempo de espera, y en tu pantalla ves la cuenta regresiva de la espera gratis. Si tardas más, se cobra la espera. Cuando empieza, te llega «Tu viaje empezó». Si no vas en ese vehículo, toca «No estoy en el vehículo»; puedes avisarlo también hasta 30 minutos después de terminado. Si tu conductor llegó a tu punto pero inició el viaje a más de 1 km de ahí, el precio no cambia y la app te pregunta «¿Ya vas en el viaje?». Toca «Sí, voy en el viaje» o «No estoy en el vehículo»."
  },
  {
   "idioma": "es",
   "ruta": "ordering/ride-for-someone-else",
   "titulo": "Pide un viaje para otra persona",
-  "resumen": "Pide un Moto o un Carro para alguien que no tiene la app: un familiar, un amigo o una visita. Tú lo pagas y lo sigues en vivo; la persona no paga nada y recibe por mensaje su código y el seguimiento.",
+  "resumen": "Pide un Moto o un Carro para alguien que no tiene la app: un familiar, un amigo o una visita. Tú lo pagas y lo sigues en vivo; la persona no paga nada y recibe por mensaje la placa y el seguimiento.",
   "preguntas": [
    "¿Cómo pido un viaje para otra persona?",
    "¿Puedo pedir un viaje para alguien que no tiene la app?",
    "¿Quién paga el viaje para otra persona?",
    "¿Puedo pagar en efectivo un viaje para otra persona?",
    "¿Cómo sabe la persona qué carro la recoge?",
-   "¿Qué es el código de la persona?",
+   "¿Qué hago si el viaje empezó y la persona no va en el vehículo?",
    "¿Puedo seguir en vivo el viaje de otra persona?",
    "¿Qué ve el conductor en un viaje para otra persona?"
   ],
@@ -1231,11 +1231,11 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Elige una persona guardada o «Otra persona», y escribe su nombre y, si quieres, su celular.",
    "Marca dónde está la persona y a dónde va.",
    "Toca el botón para seguir y elige cómo pagas. En efectivo, marca que vas a estar con ella.",
-   "Toca «Pedir Carro para…» (o Moto). Si pusiste su celular, le llega un mensaje con la placa, su código y el enlace.",
-   "Sigue el viaje en tu app. La persona le dice su código al conductor al subir.",
+   "Toca «Pedir Carro para…» (o Moto). Si pusiste su celular, le llega un mensaje con la placa y el enlace.",
+   "Sigue el viaje en tu app. La persona comprueba la placa y la foto, y se sube.",
    "Cuando llegue, te avisamos. Califica al conductor."
   ],
-  "cuerpo": "No es un servicio aparte: es la misma pantalla de siempre para pedir Moto o Carro. Arriba a la derecha está «Para mí». Tócalo y elige para quién es el viaje: para ti, una de las personas que guardaste o «Otra persona». Para otra persona pones su nombre y apellido. El celular es opcional: si lo pones, le mandamos un mensaje de texto con la placa del vehículo, su código para subir y un enlace para seguir el viaje en vivo con la foto del conductor. No necesita la app. Después marcas dónde está la persona (no tu ubicación) y a dónde va. El viaje para otra persona se pide para ahora. Pagas tú. Con saldo, tarjeta o pago móvil, el conductor ve el viaje como pagado y no le cobra nada a la persona. Con pago móvil, el conductor confirma que le llegó antes de que la persona suba. El efectivo solo se puede si vas a estar con la persona en el punto de recogida: marcas la casilla y tu celular tiene que estar cerca de ese punto. Sigues el viaje igual que si viajaras tú. En tu pantalla ves el código de cuatro cifras de la persona: el conductor se lo pide antes de arrancar, y sin el código el viaje no empieza. Así nadie se lleva a quien no es. El botón de seguridad funciona desde tu app y desde el enlace de la persona. Avisa al equipo de Divoox con la ubicación del vehículo. Cuando la persona llega, te avisamos al celular y calificas al conductor en su nombre. El enlace de la persona deja de funcionar al terminar el viaje. Si eres conductor, la oferta te dice que el viaje es para otra persona, su nombre y si ya está pagado. Si es en efectivo, dice a quién cobrarle: a quien pidió, que estar…"
+  "cuerpo": "No es un servicio aparte: es la misma pantalla de siempre para pedir Moto o Carro. Arriba a la derecha está «Para mí». Tócalo y elige para quién es el viaje: para ti, una de las personas que guardaste o «Otra persona». Para otra persona pones su nombre y apellido. El celular es opcional: si lo pones, le mandamos un mensaje de texto con la placa del vehículo y un enlace para seguir el viaje en vivo con la foto del conductor. No necesita la app. Después marcas dónde está la persona (no tu ubicación) y a dónde va. El viaje para otra persona se pide para ahora. Pagas tú. Con saldo, tarjeta o pago móvil, el conductor ve el viaje como pagado y no le cobra nada a la persona. Con pago móvil, el conductor confirma que le llegó antes de que la persona suba. El efectivo solo se puede si vas a estar con la persona en el punto de recogida: marcas la casilla y tu celular tiene que estar cerca de ese punto. Sigues el viaje igual que si viajaras tú. El viaje empieza sin código: la persona compara la placa y la foto del conductor antes de subir, y tú recibes el aviso cuando arranca. Si no va en ese vehículo, toca «Mi pasajero no está en el vehículo»: le avisamos al conductor y nuestro equipo revisa el viaje. El botón de seguridad funciona desde tu app y desde el enlace de la persona. Avisa al equipo de Divoox con la ubicación del vehículo. Cuando la persona llega, te avisamos al celular y calificas al conductor en su nombre. El enlace de la persona deja de funcionar al terminar el viaje. Si eres conductor, la oferta te dice que el viaje es para otra persona, su nombre y si ya está pagado.…"
  },
  {
   "idioma": "es",
@@ -1312,9 +1312,9 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "En la pantalla de tu viaje, mira la nota debajo de «Cancelar el viaje»: dice si es gratis o cuánto pagarías.",
    "Toca «Cancelar el viaje». Si tiene cargo, la app te dice cuánto y por qué.",
    "Toca «Cancelar y pagar» para confirmar, o «No, seguir esperando».",
-   "Si te queda un monto pendiente, se paga solo al recargar tu saldo o en tu próximo viaje."
+   "Si te queda un monto pendiente, se paga solo al recargar tu saldo o en tu próximo viaje en efectivo."
   ],
-  "cuerpo": "Mientras buscamos conductor, cancelar no cuesta nada. Cuando un conductor acepta, tienes unos minutos para cancelar gratis, y también es gratis si tu conductor todavía no se movió hacia ti. Si tu conductor ya hizo camino para buscarte, cancelar tiene un cargo: el tiempo y la distancia que manejó hacia ti, con la tarifa por kilómetro y por minuto de tu ciudad y un mínimo. Nunca pagas más que el precio del viaje. Antes de cancelar la app te dice cuánto y por qué, por ejemplo: «Si cancelas ahora pagas 1,00, porque tu conductor ya recorrió 1,5 km para buscarte». Solo se cancela cuando lo confirmas. Tu conductor recibe el cargo al instante. Si tienes Saldo Divoox, se descuenta de tu saldo en ese momento; si no tienes, queda pendiente y se paga solo: al recargar tu saldo o sumado a tu próximo viaje. Puedes seguir pidiendo viajes. Si cancelas con cargo varias veces, te lo recordamos con amabilidad para que pagues lo pendiente y canceles solo cuando de verdad lo necesites. Esas cancelaciones se olvidan solas cuando completas varios viajes sin cancelar. Si tu conductor llega, te espera en el punto y no te presentas, después de 5 minutos puede marcar «No se presentó». Eso tiene el mismo cargo, que también va completo a tu conductor."
+  "cuerpo": "Mientras buscamos conductor, cancelar no cuesta nada. Cuando un conductor acepta, tienes unos minutos para cancelar gratis, y también es gratis si tu conductor todavía no se movió hacia ti. Si tu conductor ya hizo camino para buscarte, cancelar tiene un cargo: el tiempo y la distancia que manejó hacia ti, con la tarifa por kilómetro y por minuto de tu ciudad y un mínimo. Nunca pagas más que el precio del viaje. Antes de cancelar la app te dice cuánto y por qué, por ejemplo: «Si cancelas ahora pagas 1,00, porque tu conductor ya recorrió 1,5 km para buscarte». Solo se cancela cuando lo confirmas. Tu conductor recibe el cargo al instante. Si tienes Saldo Divoox, se descuenta de tu saldo en ese momento; si no tienes, queda pendiente y se paga solo: al recargar tu saldo o sumado a tu próximo viaje en efectivo. Puedes seguir pidiendo viajes. Si cancelas con cargo varias veces, te lo recordamos con amabilidad para que pagues lo pendiente y canceles solo cuando de verdad lo necesites. Esas cancelaciones se olvidan solas cuando completas varios viajes sin cancelar. Si tu conductor llega, te espera en el punto y no te presentas, después de 5 minutos puede marcar «No se presentó». Eso tiene el mismo cargo, que también va completo a tu conductor."
  },
  {
   "idioma": "es",
@@ -1643,7 +1643,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Pide tu viaje en moto o en carro y, cuando un conductor lo acepte, mira su perfil en la pantalla del viaje.",
    "Cuando llegue, confirma que su foto, su vehículo y su placa coinciden y dile tu código."
   ],
-  "cuerpo": "Apenas un conductor acepta tu viaje, en la pantalla del viaje aparece su perfil con la etiqueta «Tu conductor»: su foto, su nombre de pila, la hora a la que llega, su vehículo con el color y la placa. Si ya tiene trayectoria, ves cuántos viajes ha hecho, su calificación y cuánto tiempo lleva en Divoox. Si es nuevo, dice «Nuevo en Divoox»: nunca verás ceros ni una calificación vacía. El aro verde y el sello «Identidad verificada» significan que Divoox revisó su identidad. «Vehículo verificado» significa que revisó el vehículo. Solo salen si de verdad lo están. Si el conductor lo agregó, también ves la línea a la que pertenece, los idiomas que habla y un dato corto suyo. Del conductor solo ves lo necesario para reconocerlo: nunca su apellido, su teléfono ni su correo. Debajo del perfil está tu código para empezar el viaje: se lo dices cuando te recoja."
+  "cuerpo": "Apenas un conductor acepta tu viaje, en la pantalla del viaje aparece su perfil con la etiqueta «Tu conductor»: su foto, su nombre de pila, la hora a la que llega, su vehículo con el color y la placa. Si ya tiene trayectoria, ves cuántos viajes ha hecho, su calificación y cuánto tiempo lleva en Divoox. Si es nuevo, dice «Nuevo en Divoox»: nunca verás ceros ni una calificación vacía. El aro verde y el sello «Identidad verificada» significan que Divoox revisó su identidad. «Vehículo verificado» significa que revisó el vehículo. Solo salen si de verdad lo están. Si el conductor lo agregó, también ves la línea a la que pertenece, los idiomas que habla y un dato corto suyo. Del conductor solo ves lo necesario para reconocerlo: nunca su apellido, su teléfono ni su correo. Compara la foto y la placa antes de subirte."
  },
  {
   "idioma": "es",
@@ -2529,7 +2529,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "es",
   "ruta": "drivers/drive-moto",
   "titulo": "Conducir con Divoox Moto",
-  "resumen": "Recibe ofertas de viaje con la ganancia a la vista, recoge al pasajero con su código y termina el viaje en la app.",
+  "resumen": "Recibe ofertas de viaje con la ganancia a la vista, recoge al pasajero, inicia el viaje y termina el viaje en la app.",
   "preguntas": [
    "¿Cómo acepto un viaje en moto?",
    "¿Qué hago si el pasajero no aparece?",
@@ -2538,11 +2538,11 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "pasos": [
    "Conéctate y espera una oferta. Revisa la ganancia y la ruta, y toca «Aceptar».",
    "Ve al punto de recogida y desliza la barra «Desliza al llegar» cuando estés ahí.",
-   "Escribe el código del pasajero si la app lo pide. Un consejo amable: lleva un casco para tu pasajero.",
+   "Desliza «Ya tengo al pasajero · Desliza para iniciar». Un consejo amable: lleva un casco para tu pasajero.",
    "Llévalo a su destino y toca «Terminar». En efectivo, cobra el total que muestra la app.",
    "Si el pasajero cancela tarde o no aparece, el cargo es para ti."
   ],
-  "cuerpo": "Cada oferta te muestra antes de aceptar lo que ganas, dónde recoges, a dónde vas, cuánto dura y cómo paga el pasajero. Al llegar, desliza la barra «Desliza al llegar». El pasajero tiene unos minutos de espera incluidos; si no aparece, puedes cerrar el viaje como «no se presentó» y recibes el cargo. Para empezar, si la ciudad lo usa, escribe el código que te dice el pasajero. Un consejo: lleva un casco para tu pasajero. Al llegar al destino, toca «Terminar»."
+  "cuerpo": "Cada oferta te muestra antes de aceptar lo que ganas, dónde recoges, a dónde vas, cuánto dura y cómo paga el pasajero. Al llegar, desliza la barra «Desliza al llegar». El pasajero tiene unos minutos de espera incluidos; si no aparece, puedes cerrar el viaje como «no se presentó» y recibes el cargo. Cuando tu pasajero ya esté contigo, desliza «Ya tengo al pasajero · Desliza para iniciar»: aparece la ruta al destino. Un consejo: lleva un casco para tu pasajero. Al llegar al destino, toca «Terminar»."
  },
  {
   "idioma": "es",
@@ -2621,20 +2621,20 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "es",
   "ruta": "drivers/drive-car",
   "titulo": "Recibir y hacer viajes de Divoox Carro",
-  "resumen": "Acepta la oferta, busca al pasajero, empieza con su código y cobra al terminar según la forma de pago.",
+  "resumen": "Acepta la oferta, busca al pasajero, inicia el viaje cuando ya va contigo y cobra al terminar según la forma de pago.",
   "preguntas": [
    "¿Cómo recibo viajes de taxi en Divoox?",
-   "¿Para qué es el código del pasajero?",
+   "¿Por qué no veo el mapa al llegar a la recogida?",
    "¿Cómo confirmo un pago móvil?"
   ],
   "pasos": [
    "Conéctate en la pantalla de Inicio.",
    "Cuando llegue la oferta, revisa la ganancia y la ruta, y toca «Aceptar viaje».",
    "Ve a la recogida y desliza la barra «Desliza al llegar».",
-   "Pídele al pasajero su código, escríbelo y desliza la barra «Desliza para iniciar el viaje».",
+   "Cuando tu pasajero ya esté contigo, desliza «Ya tengo al pasajero · Desliza para iniciar»: aparece la ruta al destino.",
    "Si paga por pago móvil, confirma si te llegó. Al llegar al destino, desliza «Desliza para terminar el viaje» y, si es en efectivo, cobra lo que te dice la app."
   ],
-  "cuerpo": "Con Carro aprobado y conectado, te llegan ofertas de viaje con lo que ganas, la distancia, la recogida y el destino. Al llegar a la recogida deslizas la barra «Desliza al llegar». Arriba aparece el aviso «Pídele el código al pasajero» con la casilla lista para escribir: el viaje empieza solo con el código de cuatro números que te dice el pasajero. Si te equivocas, el aviso te dice cuántos intentos te quedan. Los mensajes del pasajero salen arriba del viaje, con un número rojo hasta que abres el chat. Si el pasajero paga por pago móvil, en el viaje confirmas si te llegó el pago: «Sí, me llegó» o «No me llegó». Si paga en efectivo, al terminar la app te dice cuánto cobrar. En los países con saldo para comisiones, la comisión de cada viaje sale de tu saldo; con tarjeta, lo tuyo se suma a tus ganancias."
+  "cuerpo": "Con Carro aprobado y conectado, te llegan ofertas de viaje con lo que ganas, la distancia, la recogida y el destino. Al llegar a la recogida deslizas la barra «Desliza al llegar». Se abre la pantalla «Viaje sin iniciar», con el tiempo de espera, a quién recoges y dónde. El mapa con la ruta al destino aparece cuando deslizas «Ya tengo al pasajero · Desliza para iniciar»: hazlo apenas tu pasajero esté contigo. Mientras esperas, la barra va en negro; con el viaje iniciado, pasa a verde. Si arrancas sin iniciar, la app te lo recuerda con sonido y vibración. Los mensajes del pasajero salen arriba del viaje, con un número rojo hasta que abres el chat. Si el pasajero paga por pago móvil, en el viaje confirmas si te llegó el pago: «Sí, me llegó» o «No me llegó». Si paga en efectivo, al terminar la app te dice cuánto cobrar. En los países con saldo para comisiones, la comisión de cada viaje sale de tu saldo; con tarjeta, lo tuyo se suma a tus ganancias."
  },
  {
   "idioma": "es",
@@ -2838,8 +2838,8 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  {
   "idioma": "es",
   "ruta": "drivers/drive-start-with-pin",
-  "titulo": "Empieza el viaje con el PIN del pasajero",
-  "resumen": "Si no te dejan entrar hasta el punto del mapa (una universidad, una residencia o un conjunto), espera en la entrada y pídele su PIN al pasajero. Con el PIN correcto empiezas desde donde están.",
+  "titulo": "Empieza el viaje en la entrada si no te dejan pasar",
+  "resumen": "Si no te dejan entrar hasta el punto del mapa (una universidad, una residencia o un conjunto), espera en la entrada. Cuando tu pasajero esté contigo, empiezas desde donde están, sin código.",
   "preguntas": [
    "¿Qué hago si no me dejan entrar a la universidad a recoger al pasajero?",
    "¿Puedo empezar el viaje lejos del punto de recogida?",
@@ -2847,11 +2847,11 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   ],
   "pasos": [
    "Espera en la entrada y escríbele al pasajero por el chat si hace falta.",
-   "Toca «¿Ya estás con el pasajero? Empieza con su PIN».",
-   "Escribe el PIN que te dice el pasajero.",
-   "Desliza para iniciar el viaje."
+   "Desliza «Desliza al llegar».",
+   "Espera a que tu pasajero esté contigo.",
+   "Desliza «Ya tengo al pasajero · Desliza para iniciar»."
   ],
-  "cuerpo": "Por ejemplo: te piden una moto desde un salón de una universidad de El Vigía y en la puerta no te dejan pasar. No tienes que entrar. En la pantalla del viaje, antes de llegar, toca «¿Ya estás con el pasajero? Empieza con su PIN». Si el GPS dice que estás lejos pero ya llegaste (el punto del pasajero quedó mal marcado), igual puedes deslizar «Desliza al llegar». Al pasajero le llega el aviso con sonido y los dos ven la cuenta regresiva de la espera. Si marcas «Llegué» lejos del punto y el viaje no empieza con el PIN del pasajero, el cobro por espera o por cancelación no se hace solo: lo revisa el equipo. Con el PIN correcto, el viaje empieza normal. Escribe el PIN de 4 números que el pasajero ve en su app. Luego desliza para iniciar el viaje. Con el PIN correcto el viaje empieza a cualquier distancia del punto. Con un PIN equivocado no empieza y se cuenta el intento: tienes 5. Si empiezan a menos de 1 km del punto, el precio no cambia. Si empiezan más lejos, el pasajero ve en su app el precio desde donde están y lo acepta. Cuando lo acepta, te llega un aviso y vuelves a deslizar para empezar. Cuando el pasajero toca «Estoy afuera» o «Voy a la entrada», te llega un aviso y lo ves en el chat del viaje."
+  "cuerpo": "Por ejemplo: te piden una moto desde un salón de una universidad de El Vigía y en la puerta no te dejan pasar. No tienes que entrar. Escríbele por el chat que estás en la entrada y desliza «Desliza al llegar». Se abre la pantalla «Viaje sin iniciar». Si el GPS dice que estás lejos pero ya llegaste (el punto del pasajero quedó mal marcado), igual puedes deslizar «Desliza al llegar». Al pasajero le llega el aviso con sonido y los dos ven la cuenta regresiva de la espera. Si marcas «Llegué» lejos del punto y el viaje no empieza, el cobro por espera o por cancelación no se hace solo: lo revisa el equipo. Cuando tu pasajero ya esté contigo, desliza «Ya tengo al pasajero · Desliza para iniciar». Aparecen el mapa y la ruta al destino. El viaje empieza a cualquier distancia del punto. A más de 1 km, la app te pregunta primero si tu pasajero ya va contigo, y ese inicio queda marcado para revisión. Si empiezan a menos de 1 km del punto, el precio no cambia. Si empiezan más lejos, el pasajero ve en su app el precio desde donde están y lo acepta. Cuando lo acepta, te llega un aviso y vuelves a deslizar para empezar. Si marcaste «Llegué» en el punto y olvidaste iniciar, el precio acordado no baja: el viaje empieza y tu pasajero confirma en su app que va contigo. Si no contesta, un viaje normal se cobra como siempre. Si dice que no iba en el vehículo, o casi no hubo viaje, nuestro equipo revisa el cobro. Cuando el pasajero toca «Estoy afuera» o «Voy a la entrada», te llega un aviso y lo ves en el chat del viaje."
  },
  {
   "idioma": "es",
@@ -4143,7 +4143,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Your driver starts the ride; you get “Your ride started.”",
    "If you’re not in that vehicle, tap “I’m not in the vehicle.”"
   ],
-  "cuerpo": "When your driver arrives, the app lets you know. You get in the vehicle and your driver starts the ride from their app. You don’t have to read them anything. Before you get in, always check the plate, the vehicle and your driver’s photo on your ride screen. When the ride starts, you get the “Your ride started” notification. If you’re not in that vehicle, tap “I’m not in the vehicle” on your ride screen: we let your driver know and our team reviews that ride. Rides you request for someone else and rides for a minor always have a code, so only the right person gets in."
+  "cuerpo": "When your driver arrives, the app lets you know. You get in the vehicle and your driver starts the ride from their app. You don’t have to read them anything. Before you get in, always check the plate, the vehicle and your driver’s photo on your ride screen. When the ride starts, you get the “Your ride started” notification. If you’re not in that vehicle, tap “I’m not in the vehicle” on your ride screen: we let your driver know and our team reviews that ride. You can do it up to 30 minutes after the ride ends. A ride you request for someone else also starts without a code: if they’re not in that vehicle, tap “My rider is not in the vehicle.” Only a minor’s ride always has a code, to protect them."
  },
  {
   "idioma": "en",
@@ -4665,7 +4665,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "preguntas": [
    "How do I request a motorcycle ride?",
    "Can the price change?",
-   "What is the ride code for?",
+   "How do I know I’m getting on with the right driver?",
    "What is «What the place looks like»?"
   ],
   "pasos": [
@@ -4673,9 +4673,9 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Confirm your pickup point (you can move it on the map) and enter your destination.",
    "Check the upfront price and tap “Continue”: on “Payment method” you choose how to pay with the methods available in your city (in the United States, cash or card).",
    "Tap “Request moto”. When a driver accepts, you’ll see their details and location.",
-   "When you get on, check the plate and, if the app shows a code, tell it to the driver."
+   "When you get on, check the plate and the driver’s photo."
   ],
-  "cuerpo": "Divoox Moto gets you across the city fast. It’s available in the cities where Divoox Moto is open; if it isn’t open in yours yet, the app won’t let you request it. The price is upfront: you see it before you request and it doesn’t change with traffic. In the United States the price is in US dollars, and the app shows it next to the distance and the time of your ride, so you know what you’ll pay before you get on. When you confirm, we find the nearest driver. Once they accept, you see their name, motorcycle, color and plate, and you can follow them on the map. To start the ride, in cities that use it, you tell the driver your four-digit code. That way you know you’re getting on with the right person. If your pickup or destination is a well-known place in the city that the Divoox team already checked on the street, your ride shows «What the place looks like» with three photos: the entrance, the sign and the view from the street. Tap any of them to see it full size and recognize the spot when you get there."
+  "cuerpo": "Divoox Moto gets you across the city fast. It’s available in the cities where Divoox Moto is open; if it isn’t open in yours yet, the app won’t let you request it. The price is upfront: you see it before you request and it doesn’t change with traffic. In the United States the price is in US dollars, and the app shows it next to the distance and the time of your ride, so you know what you’ll pay before you get on. When you confirm, we find the nearest driver. Once they accept, you see their name, motorcycle, color and plate, and you can follow them on the map. Before you get on, check the plate and the driver’s photo against your screen. That way you know you’re getting on with the right person. You don’t have to read them any code. If your pickup or destination is a well-known place in the city that the Divoox team already checked on the street, your ride shows «What the place looks like» with three photos: the entrance, the sign and the view from the street. Tap any of them to see it full size and recognize the spot when you get there."
  },
  {
   "idioma": "en",
@@ -4774,7 +4774,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "How do I request a taxi on Divoox?",
    "What’s the difference between Car and SUV?",
    "Can the car price change?",
-   "What is the ride code for?"
+   "How do I know I’m getting in with the right driver?"
   ],
   "pasos": [
    "Open Divoox and tap “Car.”",
@@ -4782,9 +4782,9 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Tap “See price.” Under “Choose your car” you see each car with its price; tap the one you want (for example “SUV” for up to six).",
    "Check the fixed price and choose how to pay: the app shows the methods available in your country (in the United States, card or cash).",
    "Tap “Request Car.” When the driver accepts, you’ll see their details and location on the map.",
-   "When you get in, check the plate and tell the driver your four-digit code."
+   "Before you get in, check the plate and the photo. Your driver starts the ride and you get “Your ride started.”"
   ],
-  "cuerpo": "Divoox Car is the Divoox taxi: a verified driver takes you in their car from one place to another in the city. It’s available in cities where Divoox Car is open; if it isn’t open in yours yet, the app won’t let you request it. There are two sizes. Car fits up to four riders with carry-on bags. SUV fits up to six, for groups or more luggage. The price is fixed: you see it before you request and traffic doesn’t change it. In the United States it’s in US dollars. In countries where people also think in a local currency, the app shows the equivalent next to it, for reference only. When a driver accepts, you see their name, their photo (if they have one), the car with its color and seats, the license plate, and how many minutes away they are. To start the ride you tell them your four-digit code, so you know you’re getting in with the right person. At the top of the ride you see your driver’s latest message and a red number with the ones you haven’t read. Tap it to open the chat; the number goes back to zero. If you get a message notification, tapping it opens the ride with the chat open. If you request from a saved address that has entrance photos, your driver sees them while heading to pick you up and recognizes your place on the first try. Only your driver sees it, and only while on the way to you: they stop seeing it as soon as they pick you up. If that address has no photos yet, the app invites you to add one; it’s optional. If you request from a corner or a loose spot on the map, there’s no photo."
+  "cuerpo": "Divoox Car is the Divoox taxi: a verified driver takes you in their car from one place to another in the city. It’s available in cities where Divoox Car is open; if it isn’t open in yours yet, the app won’t let you request it. There are two sizes. Car fits up to four riders with carry-on bags. SUV fits up to six, for groups or more luggage. The price is fixed: you see it before you request and traffic doesn’t change it. In the United States it’s in US dollars. In countries where people also think in a local currency, the app shows the equivalent next to it, for reference only. When a driver accepts, you see their name, their photo (if they have one), the car with its color and seats, the license plate, and how many minutes away they are. Before you get in, check the plate and the photo against your screen, so you know it’s the right person. You don’t have to read them any code. At the top of the ride you see your driver’s latest message and a red number with the ones you haven’t read. Tap it to open the chat; the number goes back to zero. If you get a message notification, tapping it opens the ride with the chat open. If you request from a saved address that has entrance photos, your driver sees them while heading to pick you up and recognizes your place on the first try. Only your driver sees it, and only while on the way to you: they stop seeing it as soon as they pick you up. If that address has no photos yet, the app invites you to add one; it’s optional. If you request from a corner or a loose spot on the map, there’s no photo."
  },
  {
   "idioma": "en",
@@ -5057,34 +5057,34 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  {
   "idioma": "en",
   "ruta": "ordering/ride-pin-at-the-entrance",
-  "titulo": "If your driver can’t get in: meet them with your PIN",
-  "resumen": "Campuses, dorms and gated communities often don’t let drivers in. Go to the entrance and give your driver your PIN: with it, the ride starts from there.",
+  "titulo": "If your driver can’t get in: meet them at the entrance",
+  "resumen": "Campuses, dorms and gated communities often don’t let drivers in. Go to the entrance: the ride starts from there, with no code.",
   "preguntas": [
    "What do I do if my driver can’t get onto campus?",
-   "Where do I see my ride PIN?",
+   "Do I have to give my driver a code?",
    "How do I tell my driver I’m outside?",
    "Does the price change if the ride starts far from my point?"
   ],
   "pasos": [
    "While your driver is on the way, tap “Heading to the entrance” or “I’m outside.”",
    "Go to the entrance and look for your driver.",
-   "Tell them your 4-digit PIN in person.",
+   "Check the plate and the photo, and get in.",
    "If you start more than 1 km from your point, check the price and tap “Accept the price.”"
   ],
-  "cuerpo": "For example: you request a ride from your class on a campus in Michigan and the driver can’t get past the gate. They don’t need to reach your classroom. While your driver is on the way, your ride screen shows your 4-digit PIN in large numbers. Below it you have two buttons: “Heading to the entrance” and “I’m outside.” One tap sends your driver an alert in their app, and the message stays in the ride chat. When you meet, tell them your PIN. With your correct PIN the ride starts even if your driver is far from the point you set on the map. The PIN proves they are with the right person. If you start less than 1 km (about 0.6 mi) from the point you set, the price doesn’t change. If you start farther away, the ride is charged from where you are, with the same rates: your screen shows the new price and the previous one, and nothing changes until you tap “Accept the price.” If you’d rather be picked up at your point, tap “No, pick me up at the point.” When your driver marks that they’ve arrived, you get an alert with sound: “Your driver has arrived.” From that moment your wait time starts, and your screen shows the countdown of the free wait. If you take longer, waiting is charged. Your PIN is only for your driver: say it in person, never by message."
+  "cuerpo": "For example: you request a ride from your class on a campus in Michigan and the driver can’t get past the gate. They don’t need to reach your classroom. While your driver is on the way, your ride screen has two buttons: “Heading to the entrance” and “I’m outside.” One tap sends your driver an alert in their app, and the message stays in the ride chat. When you meet, check the plate and the photo against your screen and get in. Your driver starts the ride even if they’re far from the point you set on the map. You don’t have to read them anything. If you start less than 1 km (about 0.6 mi) from the point you set, the price doesn’t change. If you start farther away, the ride is charged from where you are, with the same rates: your screen shows the new price and the previous one, and nothing changes until you tap “Accept the price.” If you’d rather be picked up at your point, tap “No, pick me up at the point.” When your driver marks that they’ve arrived, you get an alert with sound: “Your driver has arrived.” From that moment your wait time starts, and your screen shows the countdown of the free wait. If you take longer, waiting is charged. When it starts, you get “Your ride started.” If you’re not in that vehicle, tap “I’m not in the vehicle”; you can also tell us up to 30 minutes after it ends. If your driver reached your pickup point but started the ride more than 1 km (about 0.6 mi) away from it, the price doesn’t change and the app asks “Are you on the ride?” Tap “Yes, I’m on the ride” or “I’m not in the vehicle.”"
  },
  {
   "idioma": "en",
   "ruta": "ordering/ride-for-someone-else",
   "titulo": "Request a ride for someone else",
-  "resumen": "Request a Moto or a Car for someone who doesn’t have the app: a relative, a friend or a guest. You pay and follow it live; they don’t pay anything and get their code and live tracking by text.",
+  "resumen": "Request a Moto or a Car for someone who doesn’t have the app: a relative, a friend or a guest. You pay and follow it live; they don’t pay anything and get the plate and live tracking by text.",
   "preguntas": [
    "How do I request a ride for someone else?",
    "Can I request a ride for someone who doesn’t have the app?",
    "Who pays for a ride for someone else?",
    "Can I pay cash for a ride for someone else?",
    "How does the rider know which car is picking them up?",
-   "What is the rider’s code?",
+   "What do I do if the ride started and they’re not in the vehicle?",
    "Can I follow someone else’s ride live?",
    "What does the driver see on a ride for someone else?"
   ],
@@ -5093,11 +5093,11 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Choose a saved person or “Someone else,” and enter their name and, if you want, their mobile number.",
    "Set where they are and where they’re going.",
    "Tap the button to continue and choose how you pay. For cash, check that you’ll be with them.",
-   "Tap “Request Car for…” (or Moto). If you added their number, they get a text with the plate, their code and the link.",
-   "Follow the ride in your app. They tell the driver their code when getting in.",
+   "Tap “Request Car for…” (or Moto). If you added their number, they get a text with the plate and the link.",
+   "Follow the ride in your app. They check the plate and the photo, and get in.",
    "When they arrive, we notify you. Rate the driver."
   ],
-  "cuerpo": "It isn’t a separate service: it’s the same screen you always use to request a Moto or a Car. At the top right you’ll see “For me.” Tap it and choose who the ride is for: you, someone you saved, or “Someone else.” For someone else, enter their first and last name. Their mobile number is optional: if you add it, we text them the vehicle’s plate, their code to get in and a link to follow the ride live with the driver’s photo. They don’t need the app. Then set where they are (not your location) and where they’re going. A ride for someone else is requested for now. You pay. With balance or card, the driver sees the ride as paid and never charges them. Cash is only allowed if you’ll be with them at the pickup point: you check the box and your phone has to be near that point. You follow the ride as if you were riding. Your screen shows their four-digit code: the driver asks them for it before starting, and without the code the ride doesn’t start. That way no one picks up the wrong person. The safety button works from your app and from their link. It alerts the Divoox team with the vehicle’s location. When they arrive, we notify you and you rate the driver on their behalf. Their link stops working when the ride ends. If you’re a driver, the offer tells you the ride is for someone else, their name and whether it’s already paid. If it’s cash, it tells you who to collect from: the requester, who will be at the pickup point. At pickup, ask the rider for their code and, if it’s cash, check “I collected cash” before starting."
+  "cuerpo": "It isn’t a separate service: it’s the same screen you always use to request a Moto or a Car. At the top right you’ll see “For me.” Tap it and choose who the ride is for: you, someone you saved, or “Someone else.” For someone else, enter their first and last name. Their mobile number is optional: if you add it, we text them the vehicle’s plate and a link to follow the ride live with the driver’s photo. They don’t need the app. Then set where they are (not your location) and where they’re going. A ride for someone else is requested for now. You pay. With balance or card, the driver sees the ride as paid and never charges them. Cash is only allowed if you’ll be with them at the pickup point: you check the box and your phone has to be near that point. You follow the ride as if you were riding. The ride starts without a code: they check the plate and the driver’s photo before getting in, and you get an alert when it starts. If they’re not in that vehicle, tap “My rider is not in the vehicle”: we let the driver know and our team reviews the ride. The safety button works from your app and from their link. It alerts the Divoox team with the vehicle’s location. When they arrive, we notify you and you rate the driver on their behalf. Their link stops working when the ride ends. If you’re a driver, the offer tells you the ride is for someone else, their name and whether it’s already paid. If it’s cash, it tells you who to collect from: the requester, who will be at the pickup point. At pickup, call them by name and, if it’s cash, check “I collected cash” before starting."
  },
  {
   "idioma": "en",
@@ -5174,9 +5174,9 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "On your ride screen, check the note below “Cancel ride”: it says whether it’s free or how much you’d pay.",
    "Tap “Cancel ride.” If there’s a fee, the app tells you how much and why.",
    "Tap “Cancel and pay” to confirm, or “No, keep waiting.”",
-   "If you have an amount pending, it’s paid automatically when you top up your balance or on your next ride."
+   "If you have an amount pending, it’s paid automatically when you top up your balance or on your next cash ride."
   ],
-  "cuerpo": "While we look for a driver, canceling costs nothing. Once a driver accepts, you have a few minutes to cancel for free, and it’s also free if your driver hasn’t moved toward you yet. If your driver already drove toward you, canceling has a fee: the time and distance they drove toward you, at your city’s per-kilometer and per-minute rates, with a minimum. You never pay more than the ride’s price. Before you cancel, the app tells you how much and why, for example: “If you cancel now you pay $1.00, because your driver already drove 1.5 km to pick you up.” The ride is only canceled once you confirm. Your driver gets the fee right away. If you have Divoox Balance, it comes out of your balance at that moment; if you don’t, it stays pending and is paid automatically: when you top up your balance or added to your next ride. You can keep requesting rides. If you cancel with a fee several times, we kindly remind you to pay what’s pending and to cancel only when you really need to. Those cancellations are forgotten on their own once you complete several rides without canceling. If your driver arrives, waits at the pickup spot, and you don’t show up, after 5 minutes they can mark “No-show.” That has the same fee, which also goes entirely to your driver."
+  "cuerpo": "While we look for a driver, canceling costs nothing. Once a driver accepts, you have a few minutes to cancel for free, and it’s also free if your driver hasn’t moved toward you yet. If your driver already drove toward you, canceling has a fee: the time and distance they drove toward you, at your city’s per-kilometer and per-minute rates, with a minimum. You never pay more than the ride’s price. Before you cancel, the app tells you how much and why, for example: “If you cancel now you pay $1.00, because your driver already drove 1.5 km to pick you up.” The ride is only canceled once you confirm. Your driver gets the fee right away. If you have Divoox Balance, it comes out of your balance at that moment; if you don’t, it stays pending and is paid automatically: when you top up your balance or added to your next cash ride. You can keep requesting rides. If you cancel with a fee several times, we kindly remind you to pay what’s pending and to cancel only when you really need to. Those cancellations are forgotten on their own once you complete several rides without canceling. If your driver arrives, waits at the pickup spot, and you don’t show up, after 5 minutes they can mark “No-show.” That has the same fee, which also goes entirely to your driver."
  },
  {
   "idioma": "en",
@@ -5499,9 +5499,9 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   ],
   "pasos": [
    "Request your moto or car ride and, when a driver accepts it, look at their profile on the ride screen.",
-   "When they arrive, check that their photo, vehicle, and plate match and tell them your code."
+   "When they arrive, check that their photo, vehicle, and plate match, and get in."
   ],
-  "cuerpo": "As soon as a driver accepts your ride, their profile appears on the ride screen with the label “Your driver”: their photo, first name, arrival time, and their vehicle with its color and license plate. If they have a track record, you see how many trips they’ve done, their rating, and how long they’ve been with Divoox. If they’re new, it says “New to Divoox”: you’ll never see zeros or an empty rating. The green ring and the “Identity verified” badge mean Divoox checked their identity. “Vehicle verified” means we checked the vehicle. They only show if they really are verified. If the driver added them, you also see their fleet, the languages they speak, and something short about them. You only see what you need to recognize them: never their last name, phone number, or email. Below the profile is your code to start the ride: you tell it to your driver when they pick you up."
+  "cuerpo": "As soon as a driver accepts your ride, their profile appears on the ride screen with the label “Your driver”: their photo, first name, arrival time, and their vehicle with its color and license plate. If they have a track record, you see how many trips they’ve done, their rating, and how long they’ve been with Divoox. If they’re new, it says “New to Divoox”: you’ll never see zeros or an empty rating. The green ring and the “Identity verified” badge mean Divoox checked their identity. “Vehicle verified” means we checked the vehicle. They only show if they really are verified. If the driver added them, you also see their fleet, the languages they speak, and something short about them. You only see what you need to recognize them: never their last name, phone number, or email. Check the photo and the plate before you get in."
  },
  {
   "idioma": "en",
@@ -6381,7 +6381,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "en",
   "ruta": "drivers/drive-moto",
   "titulo": "Driving with Divoox Moto",
-  "resumen": "Get ride offers with your earnings upfront, pick up the rider with their code and end the ride in the app.",
+  "resumen": "Get ride offers with your earnings upfront, pick up the rider, start the ride and end the ride in the app.",
   "preguntas": [
    "How do I accept a motorcycle ride?",
    "What do I do if the rider doesn’t show up?",
@@ -6390,11 +6390,11 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "pasos": [
    "Go online and wait for an offer. Check the earnings and route, and tap “Accept”.",
    "Go to the pickup point and slide the bar “Slide when you arrive” when you’re there.",
-   "Enter the rider’s code if the app asks for it. A friendly tip: bring a helmet for your rider.",
+   "Slide “Rider on board · Slide to start.” A friendly tip: bring a helmet for your rider.",
    "Take them to their destination and tap “End”. For cash rides, collect the total the app shows.",
    "If the rider cancels late or doesn’t show up, the fee is yours."
   ],
-  "cuerpo": "Each offer shows you, before you accept, what you earn, where you pick up, where you’re going, how long it takes and how the rider pays. When you arrive, slide the bar “Slide when you arrive”. The rider has a few minutes of included wait time; if they don’t show up, you can close the ride as a no-show and you get the fee. To start, if the city uses it, enter the code the rider tells you. A tip: bring a helmet for your rider. When you reach the destination, tap “End”."
+  "cuerpo": "Each offer shows you, before you accept, what you earn, where you pick up, where you’re going, how long it takes and how the rider pays. When you arrive, slide the bar “Slide when you arrive”. The rider has a few minutes of included wait time; if they don’t show up, you can close the ride as a no-show and you get the fee. Once your rider is with you, slide “Rider on board · Slide to start”: the route to the destination shows. A tip: bring a helmet for your rider. When you reach the destination, tap “End”."
  },
  {
   "idioma": "en",
@@ -6473,20 +6473,20 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "en",
   "ruta": "drivers/drive-car",
   "titulo": "Receive and complete Divoox Car rides",
-  "resumen": "Accept the offer, pick up the rider, start with their code, and collect at the end based on the payment method.",
+  "resumen": "Accept the offer, pick up the rider, start the ride once they’re with you, and collect at the end based on the payment method.",
   "preguntas": [
    "How do I receive taxi rides on Divoox?",
-   "What is the rider’s code for?",
+   "Why don’t I see the map when I reach the pickup?",
    "How much do I collect when the rider pays cash?"
   ],
   "pasos": [
    "Go online on the Home screen.",
    "When an offer arrives, check the earnings and route, and tap “Accept ride.”",
    "Go to the pickup and slide the bar “Slide when you arrive.”",
-   "Ask the rider for their code, enter it, and slide the bar “Slide to start the ride.”",
+   "Once your rider is with you, slide “Rider on board · Slide to start”: the route to the destination shows.",
    "At the destination, slide “Slide to end the ride” and, if it’s cash, collect what the app tells you."
   ],
-  "cuerpo": "Once approved for Car and online, you receive ride offers with your earnings, the distance, the pickup, and the destination. When you reach the pickup, slide the bar “Slide when you arrive.” The notice “Ask your rider for their code” shows at the top with the box ready to type: the ride starts only with the four-digit code the rider gives you. If you get it wrong, the notice tells you how many attempts you have left. The rider’s messages show at the top of the ride, with a red number until you open the chat. During the ride the screen shows where you’re going and, if the rider pays cash, how much to collect. When the ride ends, the app shows the final amount. In countries with local payment methods, the app also asks you to confirm that the payment arrived. In countries with a commission balance, each ride’s commission comes out of your balance; with card payments, your share is added to your earnings."
+  "cuerpo": "Once approved for Car and online, you receive ride offers with your earnings, the distance, the pickup, and the destination. When you reach the pickup, slide the bar “Slide when you arrive.” The “Ride not started” screen opens with the wait time, who you’re picking up, and where. The map with the route to the destination shows when you slide “Rider on board · Slide to start”: do it as soon as your rider is with you. While you wait, the bar is black; once the ride has started, it turns green. If you drive off without starting, the app reminds you with sound and vibration. The rider’s messages show at the top of the ride, with a red number until you open the chat. During the ride the screen shows where you’re going and, if the rider pays cash, how much to collect. When the ride ends, the app shows the final amount. In countries with local payment methods, the app also asks you to confirm that the payment arrived. In countries with a commission balance, each ride’s commission comes out of your balance; with card payments, your share is added to your earnings."
  },
  {
   "idioma": "en",
@@ -6689,8 +6689,8 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  {
   "idioma": "en",
   "ruta": "drivers/drive-start-with-pin",
-  "titulo": "Start the ride with the rider’s PIN",
-  "resumen": "If you can’t get to the point on the map (a campus, a dorm or a gated community), wait at the entrance and ask the rider for their PIN. With the correct PIN you start from where you are.",
+  "titulo": "Start the ride at the entrance if you can’t get in",
+  "resumen": "If you can’t get to the point on the map (a campus, a dorm or a gated community), wait at the entrance. Once your rider is with you, you start from where you are, with no code.",
   "preguntas": [
    "What do I do if I can’t get onto campus to pick up my rider?",
    "Can I start the ride away from the pickup point?",
@@ -6698,11 +6698,11 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   ],
   "pasos": [
    "Wait at the entrance and message the rider in the chat if needed.",
-   "Tap “Already with your rider? Start with their PIN.”",
-   "Type the PIN the rider tells you.",
-   "Slide to start the ride."
+   "Slide “Slide when you arrive.”",
+   "Wait until your rider is with you.",
+   "Slide “Rider on board · Slide to start.”"
   ],
-  "cuerpo": "For example: you get a ride request from a classroom on a campus in Michigan and security won’t let you in. You don’t need to go inside. On the ride screen, before you arrive, tap “Already with your rider? Start with their PIN.” If GPS says you’re far but you’ve already arrived (the rider’s pin was set in the wrong spot), you can still use “Slide when you arrive.” The rider gets an alert with sound and you both see the wait countdown. If you mark “Arrived” far from the pickup point and the ride doesn’t start with the rider’s PIN, the wait or cancellation fee isn’t charged automatically: our team reviews it. With the correct PIN, the ride starts as usual. Type the 4-digit PIN the rider sees in their app. Then slide to start the ride. With the correct PIN the ride starts at any distance from the pickup point. With a wrong PIN it doesn’t start and the attempt counts: you have 5. If you start less than 1 km (about 0.6 mi) from the pickup point, the price doesn’t change. If you start farther away, the rider sees the price from where you are in their app and accepts it. When they do, you get an alert and slide again to start. When the rider taps “I’m outside” or “Heading to the entrance,” you get an alert and see it in the ride chat."
+  "cuerpo": "For example: you get a ride request from a classroom on a campus in Michigan and security won’t let you in. You don’t need to go inside. Message them in the chat that you’re at the entrance and slide “Slide when you arrive.” The “Ride not started” screen opens. If GPS says you’re far but you’ve already arrived (the rider’s pin was set in the wrong spot), you can still use “Slide when you arrive.” The rider gets an alert with sound and you both see the wait countdown. If you mark “Arrived” far from the pickup point and the ride doesn’t start, the wait or cancellation fee isn’t charged automatically: our team reviews it. Once your rider is with you, slide “Rider on board · Slide to start.” The map and the route to the destination show. The ride starts at any distance from the pickup point. More than 1 km (about 0.6 mi) away, the app first asks whether your rider is already with you, and that start is flagged for review. If you start less than 1 km (about 0.6 mi) from the pickup point, the price doesn’t change. If you start farther away, the rider sees the price from where you are in their app and accepts it. When they do, you get an alert and slide again to start. If you marked “Arrived” at the point and forgot to start, the agreed price doesn’t go down: the ride starts and your rider confirms in their app that they’re with you. If they don’t answer, a normal ride is charged as usual. If they say they weren’t in the vehicle, or there was almost no ride, our team reviews the payment. When the rider taps “I’m outside” or “Heading to the entrance,” you get an alert and see it i…"
  },
  {
   "idioma": "en",

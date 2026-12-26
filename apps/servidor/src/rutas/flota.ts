@@ -6,6 +6,7 @@ import { enviarCorreo } from '../correo';
 import { nuevoId, nuevoToken, sha256 } from '../cripto';
 import { entornoDe } from '../entorno';
 import type { Env } from '../env';
+import { idiomaPropioODeZona } from '../idiomaCiudad';
 import { notificar } from '../notificaciones';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
@@ -154,9 +155,9 @@ flota.post('/mi-restaurante/flota/invitaciones', async (c) => {
       429,
     );
   const r = await db
-    .prepare('SELECT nombre FROM restaurantes WHERE id = ?')
+    .prepare('SELECT nombre, zona_id FROM restaurantes WHERE id = ?')
     .bind(rid)
-    .first<{ nombre: string }>();
+    .first<{ nombre: string; zona_id: string | null }>();
   const token = nuevoToken();
   const id = nuevoId();
   const correo = d.correo ? correoCanonico(d.correo) : null;
@@ -179,17 +180,7 @@ flota.post('/mi-restaurante/flota/invitaciones', async (c) => {
   ]);
   const sitio = (c.env.SITIO_URL ?? 'https://divoox.com').replace(/\/$/, '');
   const enlace = `${sitio}/driver/fleet/${token}`;
-  const nombre = r?.nombre ?? 'Un restaurante';
   const avisos: Promise<unknown>[] = [];
-  if (d.correo)
-    avisos.push(
-      enviarCorreo(c.env, {
-        de: 'avisos',
-        para: d.correo,
-        asunto: `${nombre} te invitó a su equipo de reparto en Divoox Driver`,
-        texto: `${nombre} te invitó a repartir sus pedidos con Divoox Driver. Instala la app, entra con este correo y acepta la invitación: ${enlace}`,
-      }),
-    );
   // Si ya reparte con Divoox Driver, también le llega al celular.
   const ya = await db
     .prepare(
@@ -198,6 +189,25 @@ flota.post('/mi-restaurante/flota/invitaciones', async (c) => {
     )
     .bind(telefono, correo)
     .first<{ id: string; idioma: string }>();
+  // C-ZONA-IDIOMA: en su idioma si ya tiene cuenta; si no, en el de la ciudad del restaurante.
+  const idioma = await idiomaPropioODeZona(db, ya?.idioma, r?.zona_id);
+  const nombre = r?.nombre ?? (idioma === 'en' ? 'A restaurant' : 'Un restaurante');
+  if (d.correo)
+    avisos.push(
+      enviarCorreo(c.env, {
+        de: 'avisos',
+        para: d.correo,
+        idioma,
+        asunto:
+          idioma === 'en'
+            ? `${nombre} invited you to its delivery team on Divoox Driver`
+            : `${nombre} te invitó a su equipo de reparto en Divoox Driver`,
+        texto:
+          idioma === 'en'
+            ? `${nombre} invited you to deliver its orders with Divoox Driver. Install the app, sign in with this email and accept the invitation: ${enlace}`
+            : `${nombre} te invitó a repartir sus pedidos con Divoox Driver. Instala la app, entra con este correo y acepta la invitación: ${enlace}`,
+      }),
+    );
   if (ya)
     avisos.push(
       notificar(c.env, db, { id: ya.id, app: 'repartidor' }, (i) => ({

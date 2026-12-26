@@ -680,6 +680,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/regalos-divoox/conductores/:id/pago-movil': 'dinero.conciliar',
   // C-REGALO-VIAJE-REAL: aprobar o rechazar el regalo de un viaje que no se pudo comprobar.
   'POST /admin/regalos-divoox/revisiones/:id': 'dinero.conciliar',
+  // C-INICIO-IMPOSIBLE-DE-OLVIDAR: aprobar o rechazar el cobro de un viaje que quedó en revisión.
+  'POST /admin/regalos-divoox/cobros-viaje/:id': 'dinero.conciliar',
   'POST /admin/codigos-recarga/:id/anular': 'dinero.reembolsar',
   'GET /admin/fiscal/1099': 'dinero.ver',
   'GET /admin/libro/comisiones/:pais': 'dinero.ver',
@@ -1557,6 +1559,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/regalos-divoox/:codigo/usos': DINERO,
   'POST /admin/regalos-divoox/conductores/:id/pago-movil': DINERO,
   'POST /admin/regalos-divoox/revisiones/:id': DINERO,
+  'POST /admin/regalos-divoox/cobros-viaje/:id': DINERO,
   'PUT /admin/regalos-divoox/promo': DINERO,
   'GET /admin/regalos-divoox/promociones': DINERO,
   'PUT /admin/regalos-divoox/promociones/corte/:tipo': DINERO,

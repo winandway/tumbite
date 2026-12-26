@@ -135,7 +135,7 @@ export async function crearViajeDeCotizacion(db: D1Database, v: NuevoViaje): Pro
         v.paraOtro?.nombre ?? null,
         v.paraOtro?.telefono ?? null,
         // Misma escritura para las dos apps. Nunca hay un intervalo con el PIN equivocado.
-        v.tipo === 'viaje_pasajero' && (v.menor || v.paraOtro) ? 1 : 0,
+        v.tipo === 'viaje_pasajero' && v.menor ? 1 : 0,
       ),
     // C-VIAJE-PARADAS: las paradas de la cotización nacen con el viaje, en su orden.
     db

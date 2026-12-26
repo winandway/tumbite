@@ -240,7 +240,7 @@ export async function anularDeudaPasajero(
     .prepare(
       `SELECT d.id, d.cliente_id, d.operacion_id, d.motivo, d.monto, d.moneda, d.estado, d.cobrada_en,
               (SELECT z.pais FROM operaciones o JOIN zonas z ON z.id = o.zona_id WHERE o.id = d.operacion_id) AS pais,
-              (SELECT m.usuario_id FROM movimientos m WHERE m.referencia = 'deuda-viaje:' || d.id || ':cobrador') AS cobrador
+              ${SQL_COBRO_VIGENTE('d')} AS cobro
          FROM deudas_pasajero d WHERE d.id = ?`,
     )
     .bind(p.deudaId)
@@ -254,7 +254,7 @@ export async function anularDeudaPasajero(
       estado: string;
       cobrada_en: string | null;
       pais: string | null;
-      cobrador: string | null;
+      cobro: string | null;
     }>();
   if (!d) throw new ErrorDatos('No encontramos esa deuda.', undefined, 404);
   if (d.estado === 'perdonada')
@@ -267,7 +267,8 @@ export async function anularDeudaPasajero(
       'moneda',
       422,
     );
-  const ref = `deuda-viaje:${d.id}:cobrador`;
+  // El descuento que sigue en pie. Si un rechazo ya lo deshizo (C-INICIO-IMPOSIBLE-DE-OLVIDAR), no hay nada.
+  const ref = d.cobro ?? '';
   const pais = d.pais ?? 'VE';
   // La deuda se perdona PRIMERO: el saldo que se acredita después no la vuelve a pagar solo.
   const [perdonada, devolucion] = await db.batch([
@@ -324,7 +325,7 @@ export async function anularDeudaPasajero(
   ]);
   if (!perdonada?.meta.changes)
     return { deudaId: d.id, repetida: true, devueltoAlConductor: 0, devueltoAlPasajero: 0 };
-  const alConductor = cobradaEnViaje && d.cobrador && devolucion?.meta.changes ? d.monto : 0;
+  const alConductor = cobradaEnViaje && d.cobro && devolucion?.meta.changes ? d.monto : 0;
   let alPasajero = 0;
   if (devolverPasajero) {
     await cargarSaldoCliente(env, db, {
@@ -397,4 +398,84 @@ export async function anularCargosEnLote(
     }
   }
   return r;
+}
+
+/**
+ * Referencias del cobro de una deuda dentro de un viaje: el descuento al conductor que la cobró
+ * (`…:cobrador`) y su asiento de Divoox (`…:cobrador:recuperada`). Es una sola por deuda, `deuda-viaje:<deuda>:cobrador`,
+ * salvo que el equipo haya rechazado el cobro de aquel viaje: entonces la deuda se vuelve a cobrar en otro y
+ * esa segunda vez lleva el viaje, `deuda-viaje:<deuda>:<viaje>:cobrador`.
+ */
+const SQL_DESHECHA = (d: string) =>
+  `EXISTS (SELECT 1 FROM movimientos z WHERE z.referencia >= 'deuda-viaje:' || ${d}.id || ':'
+             AND z.referencia < 'deuda-viaje:' || ${d}.id || ';' AND substr(z.referencia, -10) = ':rechazada')`;
+
+/** El descuento de esa deuda que sigue en pie por el viaje en que figura cobrada; NULL si no hay. */
+const SQL_COBRO_VIGENTE = (d: string) =>
+  `(SELECT m.referencia FROM movimientos m
+     WHERE ${d}.estado = 'cobrada'
+       AND (m.referencia = 'deuda-viaje:' || ${d}.id || ':' || ${d}.cobrada_en || ':cobrador'
+            OR (m.referencia = 'deuda-viaje:' || ${d}.id || ':cobrador' AND NOT ${SQL_DESHECHA(d)}))
+     LIMIT 1)`;
+
+/** Con qué referencia se le descuenta esta deuda al conductor que la cobra en este viaje. */
+export async function refCobroDeuda(db: D1Database, deudaId: string, operacionId: string) {
+  const f = await db
+    .prepare(`SELECT ${SQL_DESHECHA('d')} AS deshecha FROM deudas_pasajero d WHERE d.id = ?`)
+    .bind(deudaId)
+    .first<{ deshecha: number }>();
+  return Number(f?.deshecha ?? 0) === 1
+    ? `deuda-viaje:${deudaId}:${operacionId}:cobrador`
+    : `deuda-viaje:${deudaId}:cobrador`;
+}
+
+/**
+ * C-INICIO-IMPOSIBLE-DE-OLVIDAR (26 dic 2026) — todos los países. El equipo rechazó el cobro de un viaje al
+ * que se le había sumado una cancelación anterior del pasajero. Rechazar es decir que ese pasajero no iba:
+ * no la pagó, ni con tarjeta (se devolvió entera) ni en mano. La deuda vuelve a quedar pendiente, el
+ * conductor recupera lo que se le descontó y Divoox deshace su asiento. Todo en un solo paso: repetirlo no
+ * encuentra nada que deshacer. Lo que se le pagó al conductor afectado por aquella cancelación no se toca.
+ */
+export async function devolverDeudasDelViaje(
+  db: D1Database,
+  p: { operacionId: string; conductorId: string; autorId: string },
+) {
+  const { results } = await db
+    .prepare(
+      `SELECT d.id, d.monto, ${SQL_COBRO_VIGENTE('d')} AS cobro FROM deudas_pasajero d
+        WHERE d.cobrada_en = ? AND d.estado = 'cobrada'`,
+    )
+    .bind(p.operacionId)
+    .all<{ id: string; monto: number; cobro: string | null }>();
+  for (const d of results) {
+    const ref = `deuda-viaje:${d.id}:${p.operacionId}:rechazada`;
+    await db.batch([
+      db
+        .prepare(
+          `INSERT INTO movimientos (id, usuario_id, monto, concepto, referencia)
+           SELECT ?1, m.usuario_id, -m.monto, 'ajuste', ?3 FROM movimientos m
+            WHERE m.referencia = ?2 AND NOT EXISTS (SELECT 1 FROM movimientos x WHERE x.referencia = ?3)`,
+        )
+        .bind(nuevoId(), d.cobro ?? '', ref),
+      escribirEnLibro(
+        db,
+        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
+           SELECT ?1, cuenta_id, bolsillo, pais, moneda, -monto, 'cancelacion_recuperada_anulada', ?3, ?4
+             FROM libro WHERE referencia = ?2`,
+      ).bind(crypto.randomUUID(), `${d.cobro ?? ''}:recuperada`, `${ref}:recuperada`, p.autorId),
+      db
+        .prepare(
+          `UPDATE viajes SET total_final_centavos = total_final_centavos - ?1
+            WHERE operacion_id = ?2 AND total_final_centavos >= ?1
+              AND EXISTS (SELECT 1 FROM deudas_pasajero WHERE id = ?3 AND cobrada_en = ?2)`,
+        )
+        .bind(d.monto, p.operacionId, d.id),
+      db
+        .prepare(
+          `UPDATE deudas_pasajero SET estado = 'pendiente', resuelta_en = NULL, cobrada_en = NULL
+            WHERE id = ? AND cobrada_en = ? AND estado = 'cobrada'`,
+        )
+        .bind(d.id, p.operacionId),
+    ]);
+  }
 }

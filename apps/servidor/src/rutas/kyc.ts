@@ -1339,24 +1339,26 @@ async function edadMinimaDe(db: D1Database, id: string): Promise<number> {
     .first<{ valor: string }>();
   const f = await datosEdad(db, id);
   if (apagada?.valor === '0' || !f) return 18;
-  return edadDelReparto(db, f);
+  return (await edadDelReparto(db, f)).minima;
 }
 
 /** C-EDAD-POR-PAIS: la edad para repartir (Comida) de su país, la del equipo o la de por defecto. */
 async function edadDelReparto(
   db: D1Database,
   f: { zona_id: string; vehiculo: string | null },
-): Promise<number> {
+): Promise<{ minima: number; region: string | null }> {
   const z = await db
-    .prepare('SELECT pais FROM zonas WHERE id = ?')
+    .prepare('SELECT pais, region FROM zonas WHERE id = ?')
     .bind(f.zona_id)
-    .first<{ pais: string }>();
-  return edadMinimaPais(await edadesConfiguradas(db), {
+    .first<{ pais: string; region: string | null }>();
+  const minima = edadMinimaPais(await edadesConfiguradas(db), {
     pais: (z?.pais ?? f.zona_id.slice(0, 2)).toUpperCase(),
     servicio: 'comida',
     zonaId: f.zona_id,
+    region: z?.region,
     vehiculo: f.vehiculo,
   });
+  return { minima, region: z?.region ?? null };
 }
 
 async function exigirEdadRepartidor(db: D1Database, id: string, leida: string | null = null) {
@@ -1368,10 +1370,10 @@ async function exigirEdadRepartidor(db: D1Database, id: string, leida: string | 
   // C-NACIMIENTO-DEL-DOCUMENTO: sin fecha escrita, vale la leída en su documento (la que se guardará).
   const edad = edadEnAnios(f?.fecha_nacimiento || leida);
   if (edad == null || !f) return;
-  const minima = await edadDelReparto(db, f);
+  const { minima, region } = await edadDelReparto(db, f);
   if (edad < minima)
     throw new ErrorDatos(
-      `Esta persona tiene ${edad} años; para repartir en ${estadoEeuuDeZona(f.zona_id) ?? f.zona_id}${
+      `Esta persona tiene ${edad} años; para repartir en ${estadoEeuuDeZona(f.zona_id, region) ?? f.zona_id}${
         f.vehiculo ? ` en ${f.vehiculo}` : ''
       } hacen falta ${minima}.`,
       undefined,

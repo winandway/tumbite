@@ -113,6 +113,29 @@ export const motorReal: MotorAlarma = {
 /** La única alarma de oferta de Driver. */
 export const alarmaOferta = crearAlarmaOferta(motorReal);
 
+/**
+ * C-INICIO-IMPOSIBLE-DE-OLVIDAR: el mismo tono, unos segundos, para «No has iniciado el viaje». Con una
+ * oferta sonando no se mete: ni la pisa ni la calla (hay un solo reproductor).
+ */
+const AVISO_CORTO_MS = 4_000;
+let finAvisoCorto: ReturnType<typeof setTimeout> | null = null;
+export function avisoCorto() {
+  if (alarmaOferta.sonando()) return;
+  if (finAvisoCorto) clearTimeout(finAvisoCorto);
+  motorReal.sonar();
+  Vibration.vibrate([0, 500, 250, 500, 250, 500]);
+  finAvisoCorto = setTimeout(callarAvisoCorto, AVISO_CORTO_MS);
+}
+export function callarAvisoCorto() {
+  if (!finAvisoCorto) return;
+  clearTimeout(finAvisoCorto);
+  finAvisoCorto = null;
+  // Si mientras tanto entró una oferta, el sonido ya es suyo.
+  if (alarmaOferta.sonando()) return;
+  motorReal.callar();
+  motorReal.dejarDeVibrar();
+}
+
 /** Para cerrar sesión o cualquier salida que no pase por la pantalla de la oferta. */
 export function pararAlarmaOferta(motivo: MotivoParada = 'sesion') {
   alarmaOferta.parar(motivo);

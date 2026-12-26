@@ -11,6 +11,7 @@ import {
   cargoARevision,
   llegadaLejosSinPin,
   ponerEnPunto,
+  confirmarViajeParaPasajero,
   recogidaRealParaPasajero,
 } from './pinMataMapa';
 import { codigoParaPasajero } from './pinConSalida';
@@ -89,6 +90,7 @@ import {
   referenciaConTasa,
   MONEDA_SALDO_DIVOOX,
   cuentaConSaldo,
+  idiomaDeFabrica,
 } from '@tumbite/compartido';
 import { avisoEmergenciaViaje } from '../avisos';
 import {
@@ -119,6 +121,7 @@ import {
   exigirComisionEnMoneda,
   horaDelEvento,
 } from '../finanzas/conductor';
+import { exigirCodigoDeNueva, zCodigoCiudad } from '../codigoCiudad';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import { metodosPagoDeZona } from '../metodosPagoZona';
 import { tasaDeOperacion, tasaParaFijar } from './tasasReferencia';
@@ -476,12 +479,7 @@ viajesPasajero.post('/admin/viajes/ciudades', async (c) => {
     z.object({
       servicio: z.enum(SERVICIOS_VIAJE),
       zona: z.object({
-        id: z
-          .string()
-          .trim()
-          .regex(/^[A-Z]{2}-[A-Z0-9]{2,3}-[A-Z0-9-]{2,30}$/, {
-            error: 'El código de la ciudad va como VE-CCS-CENTRO.',
-          }),
+        id: zCodigoCiudad,
         nombre: z.string().trim().min(2).max(60),
         lat: z.number().min(-90).max(90),
         lng: z.number().min(-180).max(180),
@@ -518,13 +516,14 @@ viajesPasajero.post('/admin/viajes/ciudades', async (c) => {
   // C-PANICO-ANTES-DE-ACTIVAR retirado (15 dic 2026, orden de Richard): abrir el servicio en una
   // ciudad sin responsable de pánico ya no se frena (C-SIN-AVISO-PANICO-SIN-RESPONSABLE).
   const existia = await db.prepare('SELECT 1 FROM zonas WHERE id = ?').bind(d.zona.id).first();
+  exigirCodigoDeNueva(d.zona.id, existia);
   // C-REABRIR-CIUDAD (7 dic 2026): primero se crea si no existe y DESPUÉS se actualiza aparte. Con un
   // «insertar o actualizar» en una sola orden, el «ignorar duplicados» del disparador zonas_catalogo_activa
   // queda anulado y reabrir una ciudad apagada reventaba (choque en servicios_zona).
   const escrita = await db.batch([
     db
       .prepare(
-        `INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+        `INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa, idioma) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
       )
       .bind(
         d.zona.id,
@@ -535,6 +534,8 @@ viajesPasajero.post('/admin/viajes/ciudades', async (c) => {
         d.zona.lat,
         d.zona.lng,
         d.zona.radioKm,
+        // C-ZONA-IDIOMA: nace en el idioma de su país; a una que ya existe no se le toca.
+        idiomaDeFabrica(pais),
       ),
     db
       .prepare(
@@ -2058,8 +2059,8 @@ function viajePublico(f: FilaViajeCliente) {
     precioZona: f.precio_zona != null,
     estado: f.estado,
     // El código solo lo ve el pasajero, y solo hasta que empieza el viaje. C-VIAJE-SIN-PIN (21 dic
-    // 2026): solo si el viaje lo lleva (el pasajero lo encendió en su perfil, o es para otra persona o
-    // de un menor). Sin código, no se muestra ninguno: el conductor empieza con su botón.
+    // 2026): solo si el viaje lo lleva (el de un menor; los demás nacen sin él desde el 26 dic). Sin
+    // código, no se muestra ninguno: el conductor empieza con su botón.
     pin:
       f.pin_requerido && ['buscando', 'asignado', 'conductor_llego'].includes(f.estado)
         ? f.pin_recogida
@@ -2410,11 +2411,12 @@ viajesPasajero.get('/viajes/actual', async (c) => {
         }),
         // C-PIN-MATA-MAPA: el precio desde el punto real, si espera su respuesta.
         recogidaReal: await recogidaRealParaPasajero(db, f.id),
+        confirmarViaje: await confirmarViajeParaPasajero(db, f.id),
         // C-PIN-CON-SALIDA: cuántas veces no coincidió el código y si ya confirmó «Ya estoy con mi
         // conductor» (la app ofrece ese botón cuando el código falla).
         ...(await codigoParaPasajero(db, f.id, f.estado)),
         // C-VIAJE-SIN-PIN: si ya avisó «No estoy en el vehículo» (la app deja de ofrecerlo).
-        noAbordo: f.estado === 'en_curso' ? await noAbordoDelViaje(db, f.id) : null,
+        noAbordo: await noAbordoDelViaje(db, f.id),
         // C-ESPERA-PUNTOS: los segundos buscando (del servidor) y los puntos de este viaje.
         esperaPuntos: await esperaPuntosDelViaje(db, u.id, f.id, f.estado),
       }
@@ -2464,10 +2466,11 @@ viajesPasajero.get('/viajes/:id', async (c) => {
     }),
     // C-PIN-MATA-MAPA: también aquí.
     recogidaReal: await recogidaRealParaPasajero(db, f.id),
+    confirmarViaje: await confirmarViajeParaPasajero(db, f.id),
     // C-PIN-CON-SALIDA: también aquí.
     ...(await codigoParaPasajero(db, f.id, f.estado)),
     // C-VIAJE-SIN-PIN: también aquí.
-    noAbordo: f.estado === 'en_curso' ? await noAbordoDelViaje(db, f.id) : null,
+    noAbordo: await noAbordoDelViaje(db, f.id),
     // C-ESPERA-PUNTOS: también aquí.
     esperaPuntos: await esperaPuntosDelViaje(db, u.id, f.id, f.estado),
   };
@@ -2964,7 +2967,7 @@ viajesPasajero.get('/publico/viaje/:codigo', async (c) => {
       `SELECT o.id, v.estado, v.origen_direccion, v.destino_direccion, v.destino_lat, v.destino_lng,
               v.origen_lat, v.origen_lng,
               o.servicio_id, u.nombre AS conductor, d.lat, d.lng, d.ubicacion_en, h.marca, h.modelo, h.color, h.placa,
-              s.motivo, v.pasajero_nombre, v.pin_recogida, v.metodo_pago, v.pago_movil_parte,
+              s.motivo, v.pasajero_nombre, v.pin_recogida, v.pin_requerido, v.metodo_pago, v.pago_movil_parte,
               (SELECT c2.nombre FROM usuarios c2 WHERE c2.id = o.cliente_id) AS quien_pide,
               (SELECT 1 FROM kyc ky WHERE ky.usuario_id = o.conductor_id AND ky.estado = 'aprobado'
                  AND ky.selfie_miniatura IS NOT NULL) AS conductor_foto
@@ -3019,7 +3022,11 @@ viajesPasajero.get('/publico/viaje/:codigo', async (c) => {
           ? {
               nombre: primerNombre(String(f.pasajero_nombre)),
               pidio: primerNombre(String(f.quien_pide ?? '')),
-              pin: ['asignado', 'conductor_llego'].includes(estado) ? String(f.pin_recogida) : null,
+              // Desde el 26 dic 2026 nace sin código: null, y la página no lo muestra.
+              pin:
+                Number(f.pin_requerido) === 1 && ['asignado', 'conductor_llego'].includes(estado)
+                  ? String(f.pin_recogida)
+                  : null,
               pagado: !llevaEfectivo(
                 String(f.metodo_pago),
                 f.pago_movil_parte == null ? null : Number(f.pago_movil_parte),

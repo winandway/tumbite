@@ -2658,6 +2658,23 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "conductor_id",
     "reportado_en"
   ],
+  "cobros_viaje_revision": [
+    "operacion_id",
+    "cliente_id",
+    "conductor_id",
+    "metodo_pago",
+    "monto",
+    "moneda",
+    "motivos",
+    "detalle",
+    "estado",
+    "decision",
+    "decidiendo_en",
+    "nota",
+    "resuelto_por",
+    "resuelto_en",
+    "creado_en"
+  ],
   "llegadas_viaje": [
     "operacion_id",
     "lat",

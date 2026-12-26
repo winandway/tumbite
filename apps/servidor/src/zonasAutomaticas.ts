@@ -1,5 +1,5 @@
 import { PAISES_PASAJEROS_POR_ESTADO } from './pasajerosPais';
-import { sinAcentos, zonaDeFabrica } from '@tumbite/compartido';
+import { idiomaDeFabrica, sinAcentos, zonaDeFabrica } from '@tumbite/compartido';
 import { nuevoId } from './cripto';
 import { cobertura } from './territorio';
 import { zonaRecibeConductores } from './zonaRecibeConductores';
@@ -204,7 +204,8 @@ export async function abrirZonasDeConductores(
         lng,
         RADIO_ZONA_AUTOMATICA_KM,
         String(g.estado ?? '').toUpperCase(),
-        'es',
+        // C-ZONA-IDIOMA: el de su país (antes español para todos, también en Estados Unidos).
+        idiomaDeFabrica(pais),
       )
       .run();
     const fuente = await zonaConPreciosCerca(config, pais, id, lat, lng);

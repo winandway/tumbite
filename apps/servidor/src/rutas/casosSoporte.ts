@@ -610,7 +610,12 @@ async function personaDeFlota(c: Ctx): Promise<PersonaSoporte> {
     .bind(u.id)
     .first<{ id: string; zona_id: string }>();
   const persona = socio
-    ? await asegurarPersona(db, { cargo: 'fleet_partner', refId: socio.id, zonaId: socio.zona_id })
+    ? await asegurarPersona(db, {
+        cargo: 'fleet_partner',
+        refId: socio.id,
+        zonaId: socio.zona_id,
+        idioma: u.idioma,
+      })
     : null;
   if (!persona) throw new ErrorDatos('Esta cuenta no tiene una flota.', undefined, 404);
   return persona;
