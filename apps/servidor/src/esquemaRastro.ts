@@ -301,6 +301,21 @@ BEGIN
       ORDER BY x.visto_en DESC LIMIT 1)
   );
 END`,
+  // C-CONEXION-INTENTOS (26 dic 2026): cada vez que un conductor LOGRA conectarse, una fila. Solo el
+  // paso de desconectado a conectado: un latido o un reintento no cambian `conectado` y no escriben.
+  `CREATE TRIGGER IF NOT EXISTS conexion_intentos_conectado
+AFTER UPDATE OF conectado ON repartidores
+WHEN OLD.conectado = 0 AND NEW.conectado = 1
+BEGIN
+  INSERT INTO conexion_intentos (conductor_id, zona_id, evento, motivo, origen, plataforma, version)
+  VALUES (
+    NEW.usuario_id, NEW.zona_id, 'conectado', 'ok', 'conductor',
+    (SELECT x.plataforma FROM dispositivos x WHERE x.usuario_id = NEW.usuario_id AND x.app = 'repartidor'
+      ORDER BY x.visto_en DESC LIMIT 1),
+    (SELECT x.version FROM dispositivos x WHERE x.usuario_id = NEW.usuario_id AND x.app = 'repartidor'
+      ORDER BY x.visto_en DESC LIMIT 1)
+  );
+END`,
 ];
 
 const NOMBRES = DISPARADORES_RASTRO.map((s) => /IF NOT EXISTS (\w+)/.exec(s)![1]!);

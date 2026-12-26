@@ -103,6 +103,7 @@ import {
   MINUTOS_CONECTADO_SIN_UBICACION,
 } from '../conectadosReales';
 import { desconexionAjena, etiquetarDesconexion } from '../historialConexion';
+import { anotarIntentoRechazado, conMotivo } from '../conexionIntentos';
 import { desconectarSinRespuesta } from '../ofertasSinRespuesta';
 import { revisarRecibosAvisos } from '../recibosAvisos';
 import { avisoInstaladorViejo } from '../instaladorViejo';
@@ -1912,7 +1913,10 @@ operacion.post('/repartidor/conectar', async (c) => {
   // Solo después de pasar todas las puertas: si una frena, no se escribe nada.
   // C-FOTO-CARA-A-LA-VISTA: un «no» al conectarse deja su hito (una vez por motivo y cuenta).
   const r = await conectarRepartidor(c, u, db, d).catch(async (e: unknown) => {
-    throw d.conectado ? await anotarRechazoConectar(db, u.id, e, origenDePeticion(c.req)) : e;
+    if (!d.conectado) throw e;
+    // C-CONEXION-INTENTOS: cada «no» queda con su motivo y su hora (el hito es solo la primera vez).
+    await anotarIntentoRechazado(db, u.id, e, origenDePeticion(c.req));
+    throw await anotarRechazoConectar(db, u.id, e, origenDePeticion(c.req));
   });
   // C-CONECTAR-TODO (Richard, 17 dic 2026): al conectarse, el conductor queda en TODOS los servicios
   // para los que está habilitado (lo que apagó a mano en la conexión anterior no cuenta). Es solo
@@ -2128,7 +2132,14 @@ export async function conectarRepartidor(
       seguroPoliza: p?.seguro_poliza,
       seguroVence: p?.seguro_vence,
     });
-    if (falta) throw new ErrorDatos(TEXTO_PAPEL.get(falta) ?? '', 'papeles', 409);
+    if (falta)
+      throw conMotivo(
+        new ErrorDatos(TEXTO_PAPEL.get(falta) ?? '', 'papeles', 409),
+        falta === 'licencia_vencida' || falta === 'seguro_vencido'
+          ? 'documento_vencido'
+          : 'documento_pendiente',
+        falta,
+      );
   }
   // C-DESPACHO-CATALOGO (NXT-6): en una zona con el despacho por catálogo encendido, se dice al
   // conectarse por qué no le llegarían pedidos de Comida (como DoorDash: sin activar, no se reparte).
