@@ -164,7 +164,9 @@ describe('V4.1 · A1: alta, login y operación en cada territorio; ninguna cuent
     const dfe = Reflect.get(env, CELDAS['VE-DFE']) as D1Database;
     const vacia = await dfe.prepare('SELECT count(*) AS n FROM usuarios').first<{ n: number }>();
     expect(vacia?.n).toBe(0);
-  }, 60_000);
+    // 26 dic 2026: en la nube tardó 63,9 s con el tope en 60 y tumbó el tren 35 sin que nada fallara
+    // (son veinticinco bases y un alta con clave por territorio). El tope es del reloj, no del resultado.
+  }, 180_000);
 });
 
 describe('V4.1 · A6: registro concurrente sin duplicados; tokens y cabeceras manipulados no cambian destino', () => {

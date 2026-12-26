@@ -275,7 +275,11 @@ export function BuscarDestino({
                   icono="location-outline"
                   titulo={partes.titulo}
                   detalle={partes.detalle}
-                  derecha={s.distanciaM != null ? textoDistanciaLugar(s.distanciaM, idioma) : ''}
+                  derecha={
+                    s.distanciaM != null
+                      ? textoDistanciaLugar(s.distanciaM, idioma, s.paisPersona)
+                      : ''
+                  }
                   alTocar={() => void tomarSugerencia(s.id)}
                   testID="resultado-mapa"
                 />

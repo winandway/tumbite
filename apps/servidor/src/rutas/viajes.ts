@@ -211,6 +211,7 @@ import {
   exigirConfirmacionDelPasajero,
 } from './pinConSalida';
 import { CODIGO_CONFIRMAR_LEJOS, CONFIRMAR_LEJOS, PRIMERO_LLEGUE } from './viajeSinPin';
+import { enUnidadDelPais } from '../viajeSinPinTextos';
 
 export const viajes = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -235,7 +236,8 @@ async function miOperacion(c: Ctx, id: string, conductorId: string) {
               (SELECT q.tarifa_json FROM cotizaciones_viaje q WHERE q.operacion_id = o.id) AS tarifa_json,
               v.pasajero_nombre, v.rutina_id, v.metodo_pago, v.pago_movil_parte,
               (SELECT pm.estado FROM viajes_pago_movil pm WHERE pm.operacion_id = o.id) AS pago_movil_estado,
-              (SELECT p.nombre FROM usuarios p WHERE p.id = o.cliente_id) AS cliente_nombre
+              (SELECT p.nombre FROM usuarios p WHERE p.id = o.cliente_id) AS cliente_nombre,
+              (SELECT z.pais FROM zonas z WHERE z.id = o.zona_id) AS pais
          FROM operaciones o
          JOIN viajes v ON v.operacion_id = o.id WHERE o.id = ? AND o.conductor_id = ?`,
     )
@@ -259,6 +261,7 @@ async function miOperacion(c: Ctx, id: string, conductorId: string) {
       metodo_pago: string;
       pago_movil_parte: number | null;
       pago_movil_estado: string | null;
+      pais: string | null;
       cliente_nombre: string | null;
     }>();
   // C-UN-VIAJE-UN-CONDUCTOR: «llegué», «inicié» o cualquier paso de quien ya no es el dueño se rechaza
@@ -1272,6 +1275,8 @@ export function decidirInicioViaje(
    * confirmación, el 409 se la pide. `null`: no es un viaje de pasajeros sin código.
    */
   conPasajero: boolean | null = null,
+  /** C-DISTANCIA-POR-PAIS: la distancia del mensaje, en la unidad del país del viaje. */
+  pais: string | null = null,
 ): InicioViaje {
   const distanciaM = yo ? metrosEntre(yo, origen) : null;
   if (yo && distanciaM != null && distanciaM <= radioConPrecision(RADIO_LLEGADA_M, yo.precision_m))
@@ -1282,7 +1287,12 @@ export function decidirInicioViaje(
   if (pinPosible) throw new ErrorDatos(PIN_PARA_INICIAR, 'pin', 409, CODIGO_PIN_PARA_INICIAR);
   if (conPasajero === true) return { distanciaM, fuera: 'sin_codigo' };
   if (conPasajero === false)
-    throw new ErrorDatos(CONFIRMAR_LEJOS, 'conPasajero', 409, CODIGO_CONFIRMAR_LEJOS);
+    throw new ErrorDatos(
+      enUnidadDelPais(CONFIRMAR_LEJOS, pais),
+      'conPasajero',
+      409,
+      CODIGO_CONFIRMAR_LEJOS,
+    );
   throw new ErrorDatos(LEJOS_PARA_INICIAR, undefined, 409);
 }
 
@@ -1530,6 +1540,7 @@ viajes.post(
           pinBueno,
           esPasajero && conCodigo,
           conPasajero,
+          op.pais,
         );
       lejosConfirmado =
         conPasajero === true &&

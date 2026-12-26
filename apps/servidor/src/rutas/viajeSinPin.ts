@@ -30,7 +30,7 @@ export type ModoCodigoViaje = (typeof MODOS_CODIGO_VIAJE)[number];
 export const CODIGO_CONFIRMAR_LEJOS = 'CONFIRMAR_LEJOS';
 export const CONFIRMAR_LEJOS = TEXTO_SIN_PIN.confirmarLejos;
 export const PRIMERO_LLEGUE = TEXTO_SIN_PIN.primeroLlegue;
-export { MINUTOS_NO_ABORDO_DESPUES, noAbordoDelViaje } from '../noAbordo';
+export { MINUTOS_NO_ABORDO_DESPUES } from '../noAbordo';
 
 viajeSinPin.get('/cuentas/codigo-viaje', async (c) => {
   exigir(c);

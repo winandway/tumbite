@@ -254,6 +254,56 @@ test.describe('C-CANDADO-VISUAL · Clientes', () => {
     await quieta(page);
     await expect(page).toHaveScreenshot('cliente-inicio.png', { mask: taparCliente(page) });
   });
+  // C-BANNERS (26 dic 2026): el título blanco de la oferta se montaba sobre una foto clara.
+  test('cliente-oferta-no-pisa-la-foto', async ({ page, request }) => {
+    const c = await cuenta(request, 'cliente');
+    await preparar(page, c);
+    const blanca =
+      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="white"/></svg>';
+    await page.route('**/datos/banners?*', (r) =>
+      r.request().url().includes('lugar=promociones')
+        ? r.fulfill({
+            json: {
+              lugar: 'promociones',
+              banners: [
+                {
+                  id: 'oferta-ejemplo',
+                  lugar: 'promociones',
+                  titulo: lugar(
+                    '3 dólares de regalo en tu pedido',
+                    'A 3 dollar gift on your next order',
+                  ),
+                  texto: '',
+                  imagen: blanca,
+                  destino: { tipo: 'servicio', valor: 'comida' },
+                  codigo: 'EJEMPLO19',
+                  peso: 1,
+                },
+              ],
+            },
+          })
+        : r.continue(),
+    );
+    await page.goto('/app');
+    const promos = page.getByTestId('inicio-promos');
+    await expect(promos).toBeVisible({ timeout: 45_000 });
+    await promos.scrollIntoViewIfNeeded();
+    await quieta(page);
+    const { texto, foto } = await promos.evaluate((el) => {
+      const hojas = [...el.querySelectorAll('div[dir]')];
+      const caja = (n: Element) => {
+        const g = document.createRange();
+        g.selectNodeContents(n);
+        return g.getBoundingClientRect().right;
+      };
+      return {
+        texto: Math.max(...hojas.map(caja)),
+        foto: el.querySelector('img')?.parentElement?.getBoundingClientRect().left ?? 0,
+      };
+    });
+    expect(texto).toBeGreaterThan(0);
+    expect(texto).toBeLessThanOrEqual(foto);
+  });
   // C-REGALO-TODAS (Richard, 1 dic 2026): la tarjeta regalo del cliente. La respuesta del servidor se
   // fija aquí (la regla nace apagada en la base de pruebas).
   test('cliente-tarjeta-regalo', async ({ page, request }) => {
@@ -1517,6 +1567,8 @@ test.describe('C-CANDADO-VISUAL · Mapa sin señal (C-MAPA-SIN-SENAL)', () => {
 function viajeEnLaEntrada(recogidaReal: object | null = null) {
   return {
     ...viajeEjemplo(),
+    // C-DISTANCIA-POR-PAIS: en inglés, Estados Unidos (millas); en español, kilómetros.
+    pais: lugar('VE', 'US'),
     servicio: 'moto',
     categoria: 'estandar',
     estado: 'asignado',
@@ -1592,6 +1644,7 @@ test.describe('C-CANDADO-VISUAL · El PIN mata el mapa (C-PIN-MATA-MAPA)', () =>
     await page.reload();
     const confirmar = page.getByTestId('viaje-confirmar-viaje');
     await expect(confirmar).toBeVisible({ timeout: 45_000 });
+    await expect(confirmar).toContainText(lugar('1,4 km', '0.9 mi'));
     await expect(page.getByTestId('viaje-no-abordo')).toHaveCount(0);
     // Fija arriba: a la vista sin deslizar, con sus dos botones.
     await expect(page.getByTestId('viaje-confirmar-viaje-no')).toBeInViewport({ ratio: 1 });
