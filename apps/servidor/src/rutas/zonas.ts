@@ -168,6 +168,8 @@ zonas.get('/admin/zonas', async (c) => {
       enEspera: Number(f.en_espera),
       // C-FOTO-PUERTA: si en esta zona la primera foto de la puerta es obligatoria para pedir.
       fotoPuertaObligatoria: Number(f.foto_puerta_obligatoria ?? 0) === 1,
+      // C-ZONA-IDIOMA: el idioma principal de la ciudad (en el que le hablamos a su gente).
+      idioma: f.idioma === 'en' ? 'en' : 'es',
       // C-PANICO-ZONA: solo el superadmin los ve; la lista pública de zonas no los lleva.
       responsableNombre: String(f.responsable_nombre ?? ''),
       responsableTelefono: String(f.responsable_telefono ?? ''),
@@ -329,6 +331,8 @@ zonas.patch('/admin/zonas/:id', async (c) => {
         municipioPcode: z.string().trim().toUpperCase().max(12).optional(),
         // C-ZONA-MUNICIPIO: el municipio elegido o escrito a mano («» = vuelve al oficial).
         municipio: z.string().trim().max(80).optional(),
+        // C-ZONA-IDIOMA: el idioma principal de la ciudad, sin tener que volver a escribirla entera.
+        idioma: z.enum(['en', 'es']).optional(),
       })
       .refine(
         (x) =>
@@ -337,7 +341,8 @@ zonas.patch('/admin/zonas/:id', async (c) => {
           x.responsableNombre !== undefined ||
           x.responsableTelefono !== undefined ||
           x.municipioPcode !== undefined ||
-          x.municipio !== undefined,
+          x.municipio !== undefined ||
+          x.idioma !== undefined,
         { error: 'No llegó ningún cambio.' },
       ),
   );
@@ -368,6 +373,7 @@ zonas.patch('/admin/zonas/:id', async (c) => {
       `UPDATE zonas SET activa = COALESCE(?, activa), foto_puerta_obligatoria = COALESCE(?, foto_puerta_obligatoria),
         responsable_nombre = COALESCE(?, responsable_nombre), responsable_telefono = COALESCE(?, responsable_telefono),
         municipio_pcode = COALESCE(?, municipio_pcode), municipio = COALESCE(?, municipio),
+        idioma = COALESCE(?, idioma),
         -- C-PANICO-ANTES-DE-ACTIVAR: el teléfono que pone el equipo deja de ser heredado.
         responsable_heredado_de = CASE WHEN ? IS NOT NULL THEN '' ELSE responsable_heredado_de END WHERE id = ?`,
     )
@@ -378,6 +384,7 @@ zonas.patch('/admin/zonas/:id', async (c) => {
       telefono,
       d.municipioPcode ?? elegido?.pcode ?? null,
       elegido ? elegido.nombre : null,
+      d.idioma ?? null,
       telefono,
       c.req.param('id'),
     )
