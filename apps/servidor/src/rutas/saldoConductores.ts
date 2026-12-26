@@ -13,6 +13,9 @@ import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { hacerOPedirAprobacion } from '../finanzas/controlDual';
 import {
+  cargarSaldoConductor,
+  fiadoMaximoDe,
+  idCargaConClave,
   cuentaDeConductor,
   topesSaldoDe,
   cargasDeConductor,
@@ -24,6 +27,8 @@ import {
   darRegaloConductorNuevo,
 } from '../saldoConductores';
 import { guardarRegaloComercio, leerRegalosComercio } from '../regaloComercio';
+import { deudaFiado } from '../saldoFiadoSql';
+import { CLASES_CARGA, etiquetaMotivoRecibo, formatearMonto } from '@tumbite/compartido';
 
 /**
  * C-SALDO-CONDUCTOR (17 nov 2026): la vista de conductores por ciudad del superadmin, la carga
@@ -71,23 +76,73 @@ saldoConductores.post('/admin/conductores-ciudad/:id/saldo', async (c) => {
   exigir(c, 'admin');
   const d = await leerCuerpo(
     c,
-    z.object({
-      // El tope depende de la moneda del conductor: se comprueba abajo, antes de pedir la firma.
-      monto: z.number().int().min(1),
-      motivo: z.string().trim().min(3).max(120),
-      comprobante: z.string().trim().max(80).default(''),
-    }),
+    z
+      .object({
+        // El tope depende de la moneda del conductor: se comprueba abajo, antes de pedir la firma.
+        monto: z.number().int().min(1),
+        // C-FIADO-RECIBO: el motivo de la lista fija. Sin él (pantallas anteriores) vale el texto.
+        clase: z.enum(CLASES_CARGA).optional(),
+        motivo: z.string().trim().max(120).default(''),
+        nota: z.string().trim().max(80).default(''),
+        comprobante: z.string().trim().max(80).default(''),
+        // La clave del pedido: el mismo toque dos veces es una sola carga.
+        clave: z.string().trim().min(8).max(80).optional(),
+      })
+      .refine((v) => v.clase !== undefined || v.motivo.length >= 3, {
+        message: 'Elige el motivo de la carga.',
+        path: ['motivo'],
+      }),
   );
   const conductorId = c.req.param('id');
-  const cuenta = await cuentaDeConductor(base(c), conductorId);
+  const db = base(c);
+  const cuenta = await cuentaDeConductor(db, conductorId);
   if (d.monto > topesSaldoDe(cuenta.moneda).cargaMaxima)
     throw new ErrorDatos('Esa carga pasa el máximo permitido de Divoox por carga.', 'monto', 400);
+  const motivo = d.clase ? etiquetaMotivoRecibo(d.clase, 'es') : d.motivo;
+  if (d.clave) {
+    // Si esa carga ya se hizo, se devuelve tal cual: no vuelve a pasar por el control del dinero.
+    const id = await idCargaConClave(conductorId, d.clave);
+    if (
+      await db.prepare('SELECT 1 AS si FROM cargas_saldo_conductor WHERE id = ?').bind(id).first()
+    )
+      return c.json(
+        await cargarSaldoConductor(db, {
+          conductorId,
+          monto: d.monto,
+          motivo,
+          comprobante: d.comprobante,
+          autorId: '',
+          clase: d.clase,
+          nota: d.nota,
+          clave: d.clave,
+        }),
+      );
+  }
+  if (d.clase === 'fiado') {
+    // Antes de pedir firmas: un fiado que pasaría el tope de deuda se rechaza diciendo cuánto debe.
+    const debe = await deudaFiado(db, conductorId, cuenta.moneda);
+    const tope = fiadoMaximoDe(cuenta.moneda);
+    if (debe + d.monto > tope)
+      throw new ErrorDatos(
+        `Esta persona ya debe ${formatearMonto(debe, cuenta.moneda, 'es')} de fiado. Con esta carga pasaría el máximo de ${formatearMonto(tope, cuenta.moneda, 'es')} que se le puede fiar.`,
+        'monto',
+        422,
+      );
+  }
   return hacerOPedirAprobacion(c, {
     tipo: 'saldo_conductor',
     objeto: conductorId,
     monto: d.monto,
-    motivo: d.motivo,
-    datos: { conductorId, monto: d.monto, motivo: d.motivo, comprobante: d.comprobante },
+    motivo,
+    datos: {
+      conductorId,
+      monto: d.monto,
+      motivo,
+      comprobante: d.comprobante,
+      clase: d.clase ?? '',
+      nota: d.nota,
+      clave: d.clave ?? '',
+    },
   });
 });
 

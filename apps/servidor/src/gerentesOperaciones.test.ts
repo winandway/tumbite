@@ -196,7 +196,8 @@ describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero',
     expect(yo.datos.agente.nombre).toBe('Carlos Ramírez');
     expect(yo.datos.agente.operaciones.gerente).toBe('José M.');
     expect(yo.datos.agente.operaciones.tuParte.monto).toBeGreaterThan(0);
-    expect((await m.como(op, 'GET', 'owed')).datos).toEqual({ deudores: [] });
+    // C-CREDITO-SOLO-GRAVES: tampoco ve a quién se le apagó el crédito (es parte de la deuda).
+    expect((await m.como(op, 'GET', 'owed')).datos).toEqual({ deudores: [], apagados: [] });
     expect((await m.como(op, 'GET', 'cities')).datos).toEqual({ ciudades: [] });
     const equipo = await revisar('GET', '/agent/team', 'team');
     expect(JSON.stringify(equipo.datos)).not.toContain('"dinero":');

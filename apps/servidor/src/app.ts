@@ -1,3 +1,4 @@
+import { RUTA_MARCO_MAPA } from '@tumbite/compartido/src/marcoMapa';
 import { vigenciaPortada } from './vigenciaPortada';
 import { bonoClientesPublico } from './promocionesPanel';
 import { CUENTA_EN_OTRA_BASE, MENSAJE_CUENTA_EN_OTRA_BASE } from './dineroDeLaCuenta';
@@ -178,6 +179,7 @@ import { cupones } from './rutas/cupones';
 import { regalosDivoox } from './rutas/regalosDivoox';
 import { cuponesComida } from './rutas/cuponesComida';
 import { saldoConductores } from './rutas/saldoConductores';
+import { saldoFiado } from './rutas/saldoFiado';
 import { regaloTodas } from './rutas/regaloTodas';
 import { cuposCampanaRutas } from './rutas/cuposCampana';
 import { robotIdentidadRutas } from './rutas/robotIdentidad';
@@ -197,6 +199,7 @@ import { saludRegalos } from './regalosDivoox';
 import { detalleSaldoClientes, saludSaldoClientes } from './saldoCliente';
 import { camila } from './rutas/camila';
 import { camilaFallos } from './rutas/camilaFallos';
+import { casosSoporte } from './rutas/casosSoporte';
 import { saludCamila } from './camila/salud';
 import { saludEsperaPuntos } from './esperaPuntos';
 import { oneRutas, usarRaizOne } from './one/rutas';
@@ -227,6 +230,7 @@ import { listaPrecios } from './listaPrecios';
 import { tabuladorSectores } from './tabuladorSectores';
 import { gerenteContacto } from './gerenteContacto';
 import { grupoZona } from './grupoZona';
+import { metodosPagoZona } from './metodosPagoZona';
 import { encuestasPrecios } from './encuestasPrecios';
 import { lugaresPropios } from './lugaresPropios';
 import { medicionesLugares } from './medicionesLugares';
@@ -252,6 +256,7 @@ import { saludComidaPaises } from './internacional/tarifas';
 import { saludComisionComercios } from './saludComisionComercios';
 import { saludPagoComida } from './internacional/pagoComida';
 import { pagoComidaRutas } from './rutas/pagoComida';
+import { reciboViaje } from './rutas/reciboViaje';
 import { viajesHistorial } from './rutas/viajesHistorial';
 import { seguridadViaje } from './rutas/seguridadViaje';
 import { ajustesViaje } from './rutas/ajustesViaje';
@@ -321,6 +326,7 @@ import { saludCobros } from './liquidaciones';
 import { saludAutorizaciones } from './autorizacionVencida';
 import { saludRutas } from './rutaPorCalles';
 import { saludLlegada } from './llegadaEstimada';
+import { saludTrazo } from './rutaMapaConductor';
 
 import { candadoVistaPrevia, esCargaDeVistaPrevia } from './vistaPrevia';
 import { geobloqueo, geobloqueoRutas } from './geobloqueo';
@@ -540,6 +546,7 @@ export const RUTAS_PRIVADAS = [
   // contrato (C-CONTRATO-FIRMA). La lista vive en seguridad.ts.
   ...RUTAS_CON_ENLACE_SECRETO,
   ...PAGINAS_CON_CODIGO_EN_LA_CONSULTA,
+  RUTA_MARCO_MAPA, // C-MAPA-EN-MARCO: el marco del mapa no es una página para buscadores
   '/panel',
   '/agent',
   '/manager',
@@ -1097,6 +1104,13 @@ app.get('/datos/salud', async (c) => {
     return { estado: 'error' as const, calculosHoy: 0, tope: 0 };
   });
   piezas.llegada = llegada.estado;
+  // C-TRAZO-AVISA: la línea por las calles del mapa del conductor. Rojo si hoy falló varias veces
+  // (su app está dibujando la recta de respaldo); «tope» si se acabaron las consultas del día. Solo lee.
+  const trazo = await saludTrazo(c.env, c.env.DB).catch((e: unknown) => {
+    console.error('salud: trazo', e);
+    return { estado: 'error' as const, consultasHoy: 0, fallosHoy: 0, tope: 0 };
+  });
+  piezas.trazo = trazo.estado;
   // C-MEDIDOR-BASES: lo que decidió el medidor en su última vuelta (rojo desde el 70 % de un tope;
   // avisa al equipo sin tumbar el sitio). Una sola lectura: aquí no se vuelve a medir.
   if (c.env.DB)
@@ -1156,6 +1170,7 @@ app.get('/datos/salud', async (c) => {
       informativo: { aprobadosEsperandoAlConductor },
       rutas: { consultasHoy: rutas.consultasHoy, tope: rutas.tope },
       llegada: { calculosHoy: llegada.calculosHoy, tope: llegada.tope },
+      trazo: { consultasHoy: trazo.consultasHoy, fallosHoy: trazo.fallosHoy, tope: trazo.tope },
       correo: correo
         ? {
             fallos24h: correo.fallos24h,
@@ -1565,6 +1580,8 @@ app.route('/datos/avisos-web', rutasAvisosWeb);
 app.route('/datos', gerente);
 app.route('/datos', camila);
 app.route('/datos', camilaFallos);
+// C-CASOS-SOPORTE: los casos de soporte de las gerencias (puerta de sesiones, superadmin y «Mis casos»).
+app.route('/datos', casosSoporte);
 app.route('/datos', catalogo);
 app.route('/datos', dinero);
 app.route('/datos', diagnostico);
@@ -1614,6 +1631,8 @@ app.route('/datos', oneRutas);
 usarRaizOne(app);
 // C-VIAJES-HISTORIAL: antes que viajesPasajero, para que /viajes/historial no caiga en /viajes/:id.
 app.route('/datos', viajesHistorial);
+// C-RECIBO-VIAJE: el recibo que se entrega al pasajero (correo, enlace con QR y PDF).
+app.route('/datos', reciboViaje);
 // C-VIAJE-PROGRAMADO: antes que viajesPasajero, para que /viajes/programados no caiga en /viajes/:id.
 app.route('/datos', viajesProgramados);
 app.route('/datos', viajesFijos);
@@ -1647,6 +1666,7 @@ app.route('/datos', listaPrecios);
 app.route('/datos', tabuladorSectores);
 app.route('/datos', gerenteContacto);
 app.route('/datos', grupoZona);
+app.route('/datos', metodosPagoZona);
 app.route('/datos', encuestasPrecios);
 // C-CANCELACION-JUSTA: el tablero de cancelaciones y sus reglas.
 app.route('/datos', cancelacionesAdmin);
@@ -1727,6 +1747,8 @@ app.route('/datos', cupones);
 app.route('/datos', regalosDivoox);
 app.route('/datos', cuponesComida);
 app.route('/datos', saldoConductores);
+// C-FIADO-RECIBO: el fiado del saldo de conductores y los recibos de cada carga.
+app.route('/datos', saldoFiado);
 app.route('/datos', regaloTodas);
 // C-CUPOS-REGALO-ZONA: los cupos de regalo de campaña por zona (superadmin).
 app.route('/datos', cuposCampanaRutas);

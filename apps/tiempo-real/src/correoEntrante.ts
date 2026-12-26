@@ -93,6 +93,7 @@ export type CuerpoParaCamila = {
   autenticado: boolean;
   cabeceras: Record<string, string>;
   adjuntos: { nombre?: string; tipo: string; base64: string }[];
+  adjuntosOmitidos?: number;
 };
 
 /** Lo que el servidor necesita del correo, y nada más. null = no hay a quién contestarle. */
@@ -124,6 +125,15 @@ export function armarCuerpo(
       tipo: a.mimeType.toLowerCase(),
       base64: a.content as string,
     }));
+  // C-CASOS-SOPORTE-CAPTURAS: lo que no se reenvía (un PDF, una tercera imagen, una muy pesada) se
+  // cuenta, para que el servidor le diga a la persona que ese archivo no quedó y lo vea el equipo. El
+  // logo de una firma (una imagen chica) no cuenta: nadie lo mandó como archivo.
+  const logos = (correo.attachments ?? []).filter(
+    (a) =>
+      /^image\//i.test(a.mimeType) &&
+      !(typeof a.content === 'string' && a.content.length >= MIN_IMAGEN_BASE64),
+  ).length;
+  const omitidos = Math.min(100, (correo.attachments ?? []).length - adjuntos.length - logos);
   return {
     de,
     nombre: (correo.from?.name ?? '').trim().slice(0, 80),
@@ -132,6 +142,7 @@ export function armarCuerpo(
     para: sobre.para.slice(0, 200),
     ...(correo.messageId ? { messageId: correo.messageId.slice(0, 500) } : {}),
     ...(correo.references ? { referencias: String(correo.references).slice(0, 6000) } : {}),
+    ...(omitidos > 0 ? { adjuntosOmitidos: omitidos } : {}),
     autenticado: estaAutenticado(sobre.cabeceras.get('authentication-results'), de, sobre.de),
     cabeceras,
     adjuntos,
@@ -218,7 +229,7 @@ export async function atender(
     console.error('correo de Camila: no se pudo desviar al equipo', veredicto.motivo, e);
     // Ni Camila ni el equipo lo recibieron por un fallo NUESTRO: el remitente recibe el rechazo y su
     // servidor lo sabe (mejor que un silencio). Lo automático no se rechaza: no merece respuesta.
-    if (/^(servidor|sin_secreto|ilegible|tope)/.test(veredicto.motivo))
+    if (/^(servidor|sin_secreto|ilegible|tope|caso_soporte)/.test(veredicto.motivo))
       mensaje.setReject('Temporary failure, please try again later.');
   }
   return veredicto;

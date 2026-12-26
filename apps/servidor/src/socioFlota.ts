@@ -213,6 +213,10 @@ export async function listarSocios(db: D1Database, sitio: string) {
   }));
 }
 
+/** C-FLOTA-DUENO-MANEJA: lo que lee el dueño que escribe su propio código en Driver. */
+export const MENSAJE_DUENO_CON_SU_CODIGO =
+  'No puedes entrar a tu propia flota con tu código. Escríbele al equipo de Divoox para que te agregue.';
+
 /**
  * Un conductor entra con el código de un socio: queda en su flota y, como siempre, con el Gerente de
  * Zona de su ciudad. La ciudad del socio es la suya mientras no tenga una ubicación real ni haya
@@ -226,12 +230,16 @@ export async function entrarAFlota(
   /** C-FLOTA-REGIMEN: por dónde entró (su código o el equipo desde el superadmin) y quién lo hizo. */
   alta: { via: ViaAlta; autorId: string | null } = { via: 'codigo', autorId: usuarioId },
 ) {
-  if (socio.usuarioId === usuarioId)
-    throw new ErrorDatos('No puedes usar tu propio código.', 'codigo', 409);
+  // C-FLOTA-DUENO-MANEJA (26 dic 2026, Richard por Gerencia) — todos los países: el dueño de la flota
+  // puede manejar dentro de ella, pero solo si lo agrega el equipo desde el superadmin (queda el autor
+  // y la auditoría). Con su propio código no: se daría a sí mismo el crédito de la flota.
   const ya = await db
     .prepare('SELECT socio_id FROM flota_socio WHERE usuario_id = ?')
     .bind(usuarioId)
     .first<{ socio_id: string }>();
+  // Si el equipo ya lo agregó, repetir su código no es un error: ya está dentro (y no cambia nada).
+  if (socio.usuarioId === usuarioId && alta.via !== 'admin' && ya?.socio_id !== socio.id)
+    throw new ErrorDatos(MENSAJE_DUENO_CON_SU_CODIGO, 'codigo', 409);
   if (ya && ya.socio_id !== socio.id)
     throw new ErrorDatos('Ya estás en la flota de otro socio.', 'codigo', 409);
   const [, , entro] = await db.batch([
@@ -548,11 +556,20 @@ export async function miFlota(db: D1Database, usuarioId: string, sitio: string) 
     conductores.map((c) => c.id),
     semana,
   );
-  const conCuenta = conductores.map((c) => ({ ...c, cuenta: cuentas.get(c.id) ?? null }));
+  // C-FLOTA-DUENO-MANEJA: `tu` marca al propio dueño cuando maneja en su flota.
+  const conCuenta = conductores.map((c) => ({
+    ...c,
+    tu: c.id === usuarioId,
+    cuenta: cuentas.get(c.id) ?? null,
+  }));
   const suma = (f: (x: NonNullable<(typeof conCuenta)[number]['cuenta']>) => number) =>
     conCuenta.reduce((s, c) => s + (c.cuenta ? f(c.cuenta) : 0), 0);
   const generado = suma((x) => x.generado);
-  const comision = suma((x) => x.comision);
+  // C-FLOTA-DUENO-MANEJA: su 3 % es por la flota que trae; lo que él mismo maneja no se lo paga.
+  const comision = conCuenta.reduce(
+    (t, c) => t + (c.cuenta && c.id !== usuarioId ? c.cuenta.comision : 0),
+    0,
+  );
   const encendido = await cobroSemanalEncendido(db);
   return {
     socio: {

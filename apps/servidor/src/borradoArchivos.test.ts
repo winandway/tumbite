@@ -38,14 +38,20 @@ const CARPETAS: Record<string, Clase> = {
   'fotos/': { borra: 'prefijo' },
   // C-BORRADO-RECARGAS: las capturas de las compras de saldo, por su constante.
   'recarga-pm/': { borra: 'prefijo', nombre: 'PREFIJO_CAPTURA_RECARGA}${u.id}/' },
+  // C-FIADO-RECIBO: las capturas de los pagos de fiado (la fila del pago se conserva, sin la foto).
+  'fiado-pago/': { borra: 'prefijo' },
   // Se borran por las filas de la persona (las claves salen de estas tablas).
   'casos/': { borra: 'filas', tablas: ['ticket_adjuntos'] },
   'chat/': { borra: 'filas', tablas: ['mensajes_pedido'] },
   'evidencias/': { borra: 'filas', tablas: ['evidencias', 'pagos_comida', 'recargas_pedido'] },
   'envios/': { borra: 'filas', tablas: ['envios_persona'] },
   'camila-adjuntos/': { borra: 'filas', tablas: ['camila_adjuntos'] },
+  // C-CASOS-SOPORTE-CAPTURAS: las capturas de los casos donde la cuenta fue la afectada.
+  'casos-soporte/': { borra: 'filas', tablas: ['casos_soporte_adjuntos'] },
   // Se conservan, con el motivo del borrado del esquema.
   'agente-fondo/': { conserva: 'agente' },
+  // C-CUPON-COMIDA-GERENTE: la captura del pago del Gerente al comercio, respaldo de la compra.
+  'cupon-combo/': { conserva: 'agente' },
   'promo-prueba/': { conserva: 'agente' },
   'operaciones-perfil/': { conserva: 'agente' },
   'flex/': { conserva: 'empresa' },

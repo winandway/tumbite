@@ -267,7 +267,64 @@ describe('C-BONO-CONDUCTOR-CANDADO: la ficha y la carga a mano nunca se contradi
 });
 
 describe('C-BONO-CONDUCTOR-CANARIO', () => {
-  it('avisa del conductor real aprobado y listo con el bono pendiente más de una hora, una vez al día', async () => {
+  it('C-REGALO-LO-ENTREGA-EL-ROBOT: al conductor aprobado y listo con el bono pendiente más de una hora se lo ENTREGA, una sola vez y sin alerta', async () => {
+    const s = await escenario();
+    const c = await s.comoCliente('Conductor Atascado');
+    const vid = await s.pasaAConductor(c);
+    await s.m.DB.batch([
+      s.m.DB.prepare(
+        "UPDATE vehiculo_documentos SET estado = 'aprobado', vence_en = '2030-01-01' WHERE vehiculo_id = ?",
+      ).bind(vid),
+      s.m.DB.prepare("UPDATE vehiculos SET estado = 'aprobado' WHERE id = ?").bind(vid),
+    ]);
+    const { activarVehiculoAprobadoSolo } = await import('./rutas/servicios');
+    expect((await activarVehiculoAprobadoSolo(s.m.DB, c.id, vid)).activo).toBe(true);
+    expect(await s.bonoDado(c.id)).toBe(0);
+    const esperado = await bonoBienvenidaDe(s.m.DB, c.id);
+    expect(esperado).toMatchObject({ estado: 'pendiente' });
+    // El robot se lo entrega por el camino normal: nadie queda atascado y no hay alerta.
+    expect(await canarioBonoPendiente(s.m.DB)).toEqual([]);
+    expect(await s.bonoDado(c.id)).toBe((esperado as { monto: number }).monto);
+    expect(await bonoBienvenidaDe(s.m.DB, c.id)).toMatchObject({
+      estado: 'entregado',
+      manual: false,
+    });
+    // Una vez en la vida: otra vuelta no le da nada más.
+    expect(await canarioBonoPendiente(s.m.DB)).toEqual([]);
+    expect(await s.bonoDado(c.id)).toBe((esperado as { monto: number }).monto);
+    const a = await s.m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM alertas_regalo WHERE tipo = 'bono_conductor_atascado' AND conductor_id = ?",
+    )
+      .bind(c.id)
+      .first<{ n: number }>();
+    expect(Number(a?.n)).toBe(0);
+  });
+
+  it('C-REGALO-LO-ENTREGA-EL-ROBOT: también a quien ya es apto y nunca encendió un servicio ni se conectó (caso de Valencia y Bejuma)', async () => {
+    const s = await escenario();
+    const c = await s.comoCliente('Conductor Que Nunca Entró');
+    const vid = await s.pasaAConductor(c);
+    await s.m.DB.batch([
+      s.m.DB.prepare(
+        "UPDATE vehiculo_documentos SET estado = 'aprobado', vence_en = '2030-01-01' WHERE vehiculo_id = ?",
+      ).bind(vid),
+      s.m.DB.prepare("UPDATE vehiculos SET estado = 'aprobado' WHERE id = ?").bind(vid),
+    ]);
+    const { activarVehiculoAprobadoSolo } = await import('./rutas/servicios');
+    expect((await activarVehiculoAprobadoSolo(s.m.DB, c.id, vid)).activo).toBe(true);
+    // Nunca encendió un servicio: ni «listo» ni «listo sin saldo».
+    await s.m.DB.prepare('DELETE FROM preferencias_servicio WHERE conductor_id = ?')
+      .bind(c.id)
+      .run();
+    const { listosParaTrabajar } = await import('./activacion');
+    expect((await listosParaTrabajar(s.m.DB, [c.id])).get(c.id)).toMatchObject({
+      listoSinSaldo: false,
+    });
+    expect(await canarioBonoPendiente(s.m.DB)).toEqual([]);
+    expect(await s.bonoDado(c.id)).toBeGreaterThan(0);
+  });
+
+  it('si el camino normal no puede pagarle (la entrega falla), avisa una vez al día y no inventa otra carga', async () => {
     const s = await escenario();
     const c = await s.comoCliente('Conductor Atascado');
     const vid = await s.pasaAConductor(c);
@@ -283,7 +340,13 @@ describe('C-BONO-CONDUCTOR-CANARIO', () => {
     expect((await activarVehiculoAprobadoSolo(s.m.DB, c.id, vid)).activo).toBe(true);
     expect(await s.bonoDado(c.id)).toBe(0);
     expect(await bonoBienvenidaDe(s.m.DB, c.id)).toMatchObject({ estado: 'pendiente' });
+    // La entrega falla (la tabla de cargas no acepta la fila): el robot no paga por otro lado.
+    await s.m.DB.prepare(
+      `CREATE TRIGGER sin_regalo_de_prueba BEFORE INSERT ON cargas_saldo_conductor
+       WHEN NEW.tipo = 'regalo_nuevo' BEGIN SELECT RAISE(ABORT, 'prueba: la entrega falla'); END`,
+    ).run();
     expect(await canarioBonoPendiente(s.m.DB)).toEqual([c.id]);
+    expect(await s.bonoDado(c.id)).toBe(0);
     // Una alerta por conductor y día: la vuelta siguiente no repite.
     expect(await canarioBonoPendiente(s.m.DB)).toEqual([]);
     const a = await s.m.DB.prepare(

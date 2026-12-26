@@ -72,6 +72,8 @@ const es = {
   menuAdmin: {
     inicio: 'Resumen',
     tickets: 'Tickets',
+    // C-CASOS-SOPORTE: lo que piden las gerencias.
+    cases: 'Casos',
     camila: 'Camila · Soporte',
     'signup-reminders': 'Recordatorios de registro',
     live: 'En vivo',
@@ -208,6 +210,7 @@ const en: T = {
   menuAdmin: {
     inicio: 'Overview',
     tickets: 'Tickets',
+    cases: 'Cases',
     camila: 'Camila · Support',
     'signup-reminders': 'Sign-up reminders',
     live: 'Live',

@@ -7,6 +7,8 @@ import {
   cuerpoLlegada,
   depurarLlegadas,
   reiniciarEstadoLlegada,
+  leerLlegada,
+  rutaParaPasajero,
 } from './llegadaEstimada';
 import { URL_RUTAS } from './rutaPorCalles';
 import { conductorDeMoto } from './pruebas/conductorMoto';
@@ -388,6 +390,60 @@ describe('C-HORA-LLEGADA · viajes: la recogida y después el destino', () => {
     const r = await m.llamar('GET', `/datos/admin/viajes/${id}/rastreo`, undefined, admin.token);
     expect(r.datos).toMatchObject({ vivo: true, fase: 'a_recogida', esEnvio: false });
     expect(r.datos.posicion).toMatchObject({ lat: 25.756 });
+
+    // C-MAPA-DEL-PASAJERO (26 dic 2026): el pasajero recibe la marca con su viaje y pide la línea por
+    // calles aparte. Es la que ya se guardó: mirar no llama a Google ni escribe.
+    const marca = a.datos.viaje.rutaMarca as number;
+    expect(typeof marca).toBe('number');
+    const escritas = async () =>
+      Number((await m.DB.prepare('SELECT total_changes() AS n').first<{ n: number }>())?.n ?? 0);
+    const antes = await escritas();
+    const linea = await m.llamar('GET', `/datos/viajes/${id}/ruta-mapa`, undefined, cliente.token);
+    expect(linea.estado).toBe(200);
+    expect(linea.datos).toMatchObject({ etapa: 'recogida', marca });
+    expect(String(linea.datos.puntos).length).toBeGreaterThan(3);
+    expect(llamadasGoogle).toHaveLength(1);
+    expect(await escritas()).toBe(antes);
+    // Otro cliente no la ve.
+    const otro = await m.cuenta('cliente', 'Pasajero Dos');
+    expect(
+      (await m.llamar('GET', `/datos/viajes/${id}/ruta-mapa`, undefined, otro.token)).estado,
+    ).toBe(404);
+    // C-MAPA-EN-EL-ENLACE: quien tiene el enlace compartido ve la misma línea, sin cuenta y sin que
+    // mirar llame a Google ni escriba. Un enlace inventado no ve nada.
+    const comp = await m.llamar('POST', `/datos/viajes/${id}/compartir`, {}, cliente.token);
+    const codigo = String(comp.datos.url).split('/ride/')[1] ?? '';
+    const antesEnlace = await escritas();
+    const publico = await m.llamar('GET', `/datos/publico/viaje/${codigo}`);
+    expect(publico.datos.viaje).toMatchObject({ rutaMarca: marca });
+    expect(publico.datos.viaje.destinoPunto).toMatchObject({ lat: expect.any(Number) });
+    const lineaEnlace = await m.llamar('GET', `/datos/publico/viaje/${codigo}/ruta-mapa`);
+    expect(lineaEnlace.datos).toMatchObject({
+      etapa: 'recogida',
+      marca,
+      puntos: linea.datos.puntos,
+    });
+    expect(llamadasGoogle).toHaveLength(1);
+    expect(await escritas()).toBe(antesEnlace);
+    expect((await m.llamar('GET', `/datos/publico/viaje/${'z'.repeat(43)}/ruta-mapa`)).estado).toBe(
+      404,
+    );
+    // Con el conductor ya en el punto, o en otro tramo que el de la fila, no hay línea que mostrar.
+    const fila = await leerLlegada(m.DB, `viaje:${id}`);
+    expect(rutaParaPasajero(fila, 'a_recogida')?.etapa).toBe('recogida');
+    expect(rutaParaPasajero(fila, 'esperando_pasajero')).toBeNull();
+    expect(rutaParaPasajero(fila, 'en_viaje')).toBeNull();
+    // Sin línea guardada (fórmula, tope o sin llave): ni marca ni puntos. Nunca una recta inventada.
+    await m.DB.prepare('UPDATE llegadas_estimadas SET ruta = NULL WHERE clave = ?')
+      .bind(`viaje:${id}`)
+      .run();
+    const sin = await m.llamar('GET', `/datos/viajes/${id}/ruta-mapa`, undefined, cliente.token);
+    expect(sin.datos).toMatchObject({ etapa: null, puntos: null, marca: null });
+    const sinEnlace = await m.llamar('GET', `/datos/publico/viaje/${codigo}/ruta-mapa`);
+    expect(sinEnlace.datos).toMatchObject({ etapa: null, puntos: null, marca: null });
+    const b = await m.llamar('GET', '/datos/viajes/actual', undefined, cliente.token);
+    expect(b.datos.viaje.rutaMarca).toBeNull();
+    expect(b.datos.viaje.llegadaEnVivo).toMatchObject({ fase: 'a_recogida' });
   });
 });
 

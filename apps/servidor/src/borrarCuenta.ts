@@ -5,6 +5,7 @@ import { PREFIJO_CAPTURA as PREFIJO_CAPTURA_RECARGA } from './recargasPagoMovil'
 import { borrarCarpeta } from './archivosPorBorrar';
 import { borrarPuertasDeUsuario } from './rutas/fotoPuerta';
 import { ErrorDatos } from './validar';
+import { PERSONAS_DE_CUENTA } from './casosSoporte/codigos';
 import { capturasDeCamila, sentenciasBorrarDeCamila } from './camila/memoria';
 import { liberarSaldoViaje, saldoLibroCliente, sentenciasCierreSaldo } from './saldoCliente';
 import { vencerLotes } from './saldoLotes';
@@ -222,6 +223,33 @@ export async function borrarCuenta(
   // Primero los archivos y después las filas: si el almacén falla, el borrado se corta aquí y las
   // claves siguen en la base para reintentar (nunca queda una captura sin fila que la apunte).
   if (env.BUCKET && capturasCamila.length) await env.BUCKET.delete(capturasCamila);
+  // C-CASOS-SOPORTE-CAPTURAS: una captura de un caso se borra cuando borra su cuenta la afectada
+  // (suelen ser sus comprobantes de pago) O la gerencia que pidió el caso y la mandó, lo que pase
+  // primero. Ninguna queda para siempre; el texto del caso se conserva sin la imagen. Primero los
+  // archivos, después las filas.
+  const CASOS_CON_SUS_CAPTURAS = `SELECT c.id FROM casos_soporte c
+    WHERE c.afectado_id = ?1 OR c.persona_id IN (${PERSONAS_DE_CUENTA})`;
+  // Por tandas, y de cada tanda se borran solo las filas cuyos archivos ya se borraron: con muchas
+  // capturas no queda un archivo sin fila que lo apunte.
+  for (let tanda = 0; tanda < 50; tanda++) {
+    const capturasCasos = (
+      await db
+        .prepare(
+          `SELECT a.id, a.clave FROM casos_soporte_adjuntos a
+            WHERE a.caso_id IN (${CASOS_CON_SUS_CAPTURAS}) LIMIT 500`,
+        )
+        .bind(u.id)
+        .all<{ id: string; clave: string }>()
+    ).results;
+    if (!capturasCasos.length) break;
+    // Sin almacén no se borran las filas: quedan apuntando a sus archivos para el próximo intento.
+    if (!env.BUCKET) break;
+    await env.BUCKET.delete(capturasCasos.map((f) => f.clave));
+    await db
+      .prepare('DELETE FROM casos_soporte_adjuntos WHERE id IN (SELECT value FROM json_each(?))')
+      .bind(JSON.stringify(capturasCasos.map((f) => f.id)))
+      .run();
+  }
   // C-SALDO-CLIENTE (I4): el saldo se cierra a cero con su movimiento propio y, si había prepago real,
   // queda un caso en la bandeja de dinero para devolverlo.
   // En el MISMO lote que el borrado (atómico): si el borrado falla, el saldo no queda en cero.
@@ -467,6 +495,19 @@ export async function borrarCuenta(
       .prepare('UPDATE pasos_sin_senal SET lat = NULL, lng = NULL WHERE conductor_id = ?')
       .bind(u.id),
     db.prepare('DELETE FROM viajes_compartidos WHERE creado_por = ?').bind(u.id),
+    // C-RECIBO-VIAJE: su elección del recibo, los enlaces públicos de los recibos de sus viajes y la
+    // marca de los que se le enviaron.
+    db.prepare('DELETE FROM recibos_preferencia WHERE usuario_id = ?').bind(u.id),
+    db
+      .prepare(
+        'DELETE FROM recibos_enlaces WHERE operacion_id IN (SELECT id FROM operaciones WHERE cliente_id = ?)',
+      )
+      .bind(u.id),
+    db
+      .prepare(
+        'DELETE FROM recibos_envios WHERE operacion_id IN (SELECT id FROM operaciones WHERE cliente_id = ?)',
+      )
+      .bind(u.id),
     db.prepare('DELETE FROM contactos_confianza WHERE cliente_id = ?').bind(u.id),
     // C-VIAJE-SIN-PIN: su preferencia del código de viaje.
     db.prepare('DELETE FROM codigo_viaje_cliente WHERE usuario_id = ?').bind(u.id),
@@ -603,6 +644,18 @@ export async function borrarCuenta(
         "UPDATE tickets SET nombre = 'Cuenta borrada', correo = ?1, telefono = '', datos_json = '{}' WHERE usuario_id = ?2 OR correo = ?3",
       )
       .bind(`borrada-${u.id}@tumbite.invalid`, u.id, u.correo),
+    // C-CASOS-SOPORTE: en los casos de soporte donde fue la cuenta afectada queda sin nombre (el caso
+    // es trabajo del equipo y se conserva), y si era de una gerencia se quita su correo para los casos.
+    db
+      .prepare("UPDATE casos_soporte SET afectado_nombre = 'Cuenta borrada' WHERE afectado_id = ?")
+      .bind(u.id),
+    db
+      .prepare(
+        `UPDATE soporte_personas SET correo = NULL
+          WHERE (cargo = 'gerente_zona' AND ref_id IN (SELECT id FROM gerentes_zona WHERE usuario_id = ?1))
+             OR (cargo = 'fleet_partner' AND ref_id IN (SELECT id FROM socios_flota WHERE usuario_id = ?1))`,
+      )
+      .bind(u.id),
     // C-BORRADO-SERVICIOS, tercera vuelta (17 nov 2026): apartamento, referencia y alergias de sus
     // pedidos; su nombre en los pedidos en grupo; las fotos de sus quejas; las invitaciones que lo
     // nombran; su posición en las rutas Flex (dónde escaneó cada paquete se guarda: los eventos del
@@ -837,6 +890,8 @@ export async function borrarCuenta(
       `verificacion/${u.id}/`,
       // C-BORRADO-RECARGAS: las capturas de sus compras de saldo, también las que nunca envió.
       `${PREFIJO_CAPTURA_RECARGA}${u.id}/`,
+      // C-FIADO-RECIBO: las capturas de sus pagos de fiado. La fila del pago se conserva (dinero).
+      `fiado-pago/${u.id}/`,
     ])
       // C-BORRADO-RECARGAS: página por página; lo que falle queda anotado y se reintenta, nunca en silencio.
       await borrarCarpeta(env.BUCKET, db, prefix);

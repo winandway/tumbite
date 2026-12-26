@@ -21,7 +21,7 @@ import {
 } from '@tumbite/compartido';
 import { nuevoId } from '../cripto';
 import { abrirZonasDeConductores } from '../zonasAutomaticas';
-import { cobertura, leerPoligono, recalcularAreasCiudad } from '../territorio';
+import { cobertura, coberturaParaCuenta, leerPoligono, recalcularAreasCiudad } from '../territorio';
 import { baseCentral, olvidarCatalogoZonas } from '../celdas';
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
@@ -79,6 +79,27 @@ export async function zonaPara(
   soloActivas = true,
 ): Promise<Zona | null> {
   const c = await cobertura(db, lat, lng);
+  if (!c.zona) return null;
+  if (soloActivas && c.estado !== 'dentro') return null;
+  return aZona(c.zona as unknown as Record<string, unknown>);
+}
+
+/**
+ * C-ZONA-REAL-Y-PRUEBAS (26 dic 2026, Richard por Gerencia, para abrir Novi de verdad sin romper las
+ * pruebas) — todos los países. La ciudad de un punto PARA UNA CUENTA: igual que `zonaPara`, salvo que
+ * una cuenta marcada como de prueba (`usuarios.es_prueba = 1`) cae en la zona interna de pruebas que
+ * cubre ese punto. Así una ciudad real y su zona de pruebas conviven en la misma área: el público va
+ * a la real; las cuentas de prueba siguen con sus conductores y comercios de prueba. Sin zona de
+ * pruebas en ese punto no hace ninguna lectura extra.
+ */
+export async function zonaParaCuenta(
+  db: D1Database,
+  usuarioId: string | null | undefined,
+  lat: number | null | undefined,
+  lng: number | null | undefined,
+  soloActivas = true,
+): Promise<Zona | null> {
+  const c = await coberturaParaCuenta(db, usuarioId, lat, lng);
   if (!c.zona) return null;
   if (soloActivas && c.estado !== 'dentro') return null;
   return aZona(c.zona as unknown as Record<string, unknown>);

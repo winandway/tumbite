@@ -7,6 +7,7 @@ import { MENSAJES_EN_SALDO_CLIENTE } from './mensajesEnSaldoCliente';
 import { MENSAJES_EN_AGENTES } from './mensajesEnAgentes';
 import { MENSAJES_EN_RETIROS_PAGO_MOVIL } from './mensajesEnRetirosPagoMovil';
 import { MENSAJES_EN_CREDITO } from './mensajesEnCredito';
+import { MENSAJES_EN_RECIBO } from './mensajesEnRecibo';
 import { MENSAJES_EN_VISITANTE } from './mensajesEnVisitante';
 import { MENSAJES_EN_BANNERS } from './mensajesEnBanners';
 import { MENSAJES_EN_PANICO } from './mensajesEnPanico';
@@ -24,6 +25,11 @@ import {
   MENSAJES_EN_VIAJE_DIRECTO,
 } from './mensajesEnViajeDirecto';
 import { MENSAJES_EN_VIAJE_SIN_PIN } from './mensajesEnViajeSinPin';
+import {
+  MENSAJES_EN_CUPON_GERENTE,
+  MENSAJES_EN_PATRONES_CUPON_GERENTE,
+} from './mensajesEnCuponGerente';
+import { MENSAJES_EN_CASOS_SOPORTE } from './mensajesEnCasosSoporte';
 import { TEXTOS_TIPO_COMERCIO_CERRADO } from '@tumbite/compartido';
 
 /**
@@ -68,6 +74,27 @@ export const MENSAJES_EN = new Map<string, string>([
   [
     'Tu versión de Divoox Driver ya no sirve para conectarse. Actualízala desde Google Play y vuelve a conectarte. Tu cuenta y tu saldo se quedan igual.',
     'Your version of Divoox Driver can no longer go online. Update it from Google Play and go online again. Your account and balance stay the same.',
+  ],
+  // C-ACTUALIZAR-COMO-LOS-GRANDES: guardar una mínima pide confirmar a cuántos conectados toca.
+  [
+    'Hay conductores conectados con una versión más vieja que esa mínima. Revisa cuántos son y confirma para guardarla.',
+    'Some online drivers are on a version older than that minimum. Check how many and confirm to save it.',
+  ],
+  [
+    'Una mínima crítica deja sin ofertas nuevas a los conductores conectados con una versión más vieja. Revisa cuántos son y confirma para guardarla.',
+    'A critical minimum stops new offers for online drivers on an older version. Check how many and confirm to save it.',
+  ],
+  [
+    'Hay una mínima crítica puesta y con este cambio se quita. Confirma para guardarlo.',
+    'A critical minimum is in effect and this change removes it. Confirm to save it.',
+  ],
+  [
+    'Ese conductor tiene que actualizar Divoox Driver antes de recibir una ruta nueva. Pídele que la actualice o elige a otro.',
+    'That driver has to update Divoox Driver before getting a new route. Ask them to update it or choose someone else.',
+  ],
+  [
+    'La marca «Crítica» es solo para Divoox Driver, y pide una versión mínima.',
+    'The “Critical” mark is only for Divoox Driver, and it needs a minimum version.',
   ],
   // C-VERSION-SOLA: una Divoox por debajo de la mínima no pide nada nuevo.
   [
@@ -657,6 +684,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ...MENSAJES_EN_AGENTES,
   ...MENSAJES_EN_RETIROS_PAGO_MOVIL,
   ...MENSAJES_EN_CREDITO,
+  ...MENSAJES_EN_RECIBO,
   ...MENSAJES_EN_BANNERS,
   ...MENSAJES_EN_PANICO,
   ...MENSAJES_EN_FLEX_COMPRADOR,
@@ -683,6 +711,8 @@ export const MENSAJES_EN = new Map<string, string>([
   ...MENSAJES_EN_PREGUNTA_CORTA,
   ...MENSAJES_EN_VIAJE_DIRECTO,
   ...MENSAJES_EN_VIAJE_SIN_PIN,
+  ...MENSAJES_EN_CUPON_GERENTE,
+  ...MENSAJES_EN_CASOS_SOPORTE,
   // C-CAMBIAR-DESTINO (2 dic 2026): cambiar el destino con el viaje en curso.
   [
     'Este viaje ya no admite cambiar el destino.',
@@ -907,6 +937,43 @@ export const MENSAJES_EN = new Map<string, string>([
     'This site doesn’t have the clock secret (RELOJ_SECRETO): the robot accounts can’t be set up without it.',
   ],
   ['No puedes usar tu propio código.', 'You can’t use your own code.'],
+  // C-FIADO-RECIBO (26 dic 2026)
+  ['Elige el motivo de la carga.', 'Choose the reason for the top-up.'],
+  [
+    'No encontramos la captura del pago. Vuelve a subirla.',
+    'We couldn’t find the payment screenshot. Upload it again.',
+  ],
+  ['Ese recibo no existe.', 'That receipt doesn’t exist.'],
+  ['No se pudo guardar la carga. Intenta de nuevo.', 'The top-up couldn’t be saved. Try again.'],
+  ['Sube la captura del pago.', 'Upload the payment screenshot.'],
+  ['Esta persona no debe nada de fiado.', 'This person doesn’t owe any credit.'],
+  [
+    'Esa referencia ya se usó en otro pago de fiado. Revísala; si es correcta, confirma y guarda.',
+    'That reference was already used on another credit payment. Check it; if it’s right, confirm and save.',
+  ],
+  ['Escribe por qué se anula.', 'Write why it’s being voided.'],
+  ['Ese fiado no existe.', 'That credit doesn’t exist.'],
+  ['Ese fiado ya estaba anulado.', 'That credit was already voided.'],
+  [
+    'Ese fiado ya está pagado en parte: lo que debe es menos que el fiado. Anula primero el pago que esté mal.',
+    'That credit is already partly paid: what’s owed is less than the credit. Void the wrong payment first.',
+  ],
+  ['Ese pago no existe.', 'That payment doesn’t exist.'],
+  ['Ese pago ya estaba anulado.', 'That payment was already voided.'],
+  ['Escribe por qué pasa a fiado.', 'Write why it’s being moved to credit.'],
+  [
+    'Un regalo no se puede pasar a fiado: solo una carga del equipo.',
+    'A gift can’t be moved to credit: only a top-up made by the team.',
+  ],
+  ['Esa carga ya es un fiado.', 'That top-up is already a credit.'],
+  [
+    'Esa captura ya se usó en otro pago. Sube la captura de este pago.',
+    'That screenshot was already used on another payment. Upload this payment’s screenshot.',
+  ],
+  [
+    'No puedes entrar a tu propia flota con tu código. Escríbele al equipo de Divoox para que te agregue.',
+    'You can’t join your own fleet with your code. Message the Divoox team and they’ll add you.',
+  ],
   ['El código es solo para tu primer pedido.', 'This code is only for your first order.'],
   ['Ya usaste un código de invitación.', 'You already used an invite code.'],
   ['No pudimos crear tu código. Intenta de nuevo.', 'We couldn’t create your code. Try again.'],
@@ -1846,6 +1913,26 @@ export const MENSAJES_EN = new Map<string, string>([
     'The automatic check didn’t approve that verification, or it was already corrected.',
   ],
   ['Esa zona no existe.', 'That zone doesn’t exist.'],
+  [
+    'La forma de pago de este viaje fijo ya no está disponible en tu ciudad. Elige otra.',
+    'This regular ride’s payment method is no longer available in your city. Choose another.',
+  ],
+  [
+    'Tu Saldo Divoox no alcanza para todo el viaje. Elige cómo pagas el resto.',
+    'Your Divoox Balance doesn’t cover the whole ride. Choose how you pay the rest.',
+  ],
+  [
+    'En tu ciudad no se puede dividir el pago. Paga todo por Pago Móvil.',
+    'Splitting the payment isn’t available in your city. Pay it all by Pago Móvil.',
+  ],
+  [
+    'Esa forma de pago no existe en el país de esta ciudad.',
+    'That payment method doesn’t exist in this city’s country.',
+  ],
+  [
+    'La ciudad tiene que quedar con al menos una forma de pago encendida.',
+    'The city has to keep at least one payment method turned on.',
+  ],
   // C-WHATSAPP-FALTA
   [
     'Esa es la zona de revisión de las tiendas: ahí no se manda nada.',
@@ -3704,6 +3791,27 @@ export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = 
   ],
   ...MENSAJES_EN_PATRONES_COPIA_BASE,
   ...MENSAJES_EN_PATRONES_VIAJE_DIRECTO,
+  ...MENSAJES_EN_PATRONES_CUPON_GERENTE,
+  // C-FIADO-RECIBO (26 dic 2026): los montos van como los escribe el servidor.
+  [
+    /^Esta persona ya debe (.+) de fiado\. Con esta carga pasaría el máximo de (.+) que se le puede fiar\.$/,
+    (m) =>
+      `This person already owes ${m[1]} in credit. With this top-up they would pass the ${m[2]} maximum that can be given on credit.`,
+  ],
+  [
+    /^Esta persona debe (.+)\. El pago no puede ser mayor que lo que debe\.$/,
+    (m) => `This person owes ${m[1]}. The payment can’t be more than what they owe.`,
+  ],
+  [
+    /^Esa carga ya se guardó: (.+) por «(.+)»\. Para hacer otra, cierra este formulario y ábrelo de nuevo\.$/,
+    (m) =>
+      `That top-up was already saved: ${m[1]} for “${m[2]}”. To make another one, close this form and open it again.`,
+  ],
+  [
+    /^Ese pago ya se guardó por (.+)\. Para anotar otro, cierra este formulario y ábrelo de nuevo\.$/,
+    (m) =>
+      `That payment was already saved for ${m[1]}. To record another one, close this form and open it again.`,
+  ],
   // C-CUPON-COMIDA (25 dic 2026)
   [/^Este cupón es para pedir en (.+)\.$/, (m) => `This coupon is for ordering from ${m[1]}.`],
   [

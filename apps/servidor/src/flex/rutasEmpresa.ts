@@ -1,3 +1,4 @@
+import { exigirConductorSinCritica } from '../appVieja';
 import { avisarConductor, despues } from './avisosFlex';
 import { confirmarRutaCalles } from './rutaCalles';
 import { evaluarCapacidadRuta } from './operaciones';
@@ -286,6 +287,7 @@ flexRutasEmpresa.post('/empresas/:id/rutas/:rutaId/asignar', async (c) => {
     if (actual.estado !== 'borrador')
       throw new ErrorDatos('Solo se asigna una ruta en borrador.', undefined, 409);
     await conductorDeEmpresa(db, actor.empresaId, d.conductorId, 'asignacion');
+    await exigirConductorSinCritica(db, c.env, d.conductorId);
     await comprobarVehiculo(db, d.vehiculoId, d.conductorId);
     await rutaLista(db, actual);
     // C-FLEX-BLOQUE-DURACION: con lo que llega y lo ya guardado, el bloque dura de 1 h 30 min a 5 h.
@@ -372,6 +374,7 @@ flexRutasEmpresa.post('/empresas/:id/rutas/:rutaId/ofrecer', async (c) => {
     if (actual.estado !== 'borrador')
       throw new ErrorDatos('Solo se ofrece una ruta en borrador.', undefined, 409);
     await conductorDeEmpresa(db, actor.empresaId, d.conductorId, 'oferta');
+    await exigirConductorSinCritica(db, c.env, d.conductorId);
     await comprobarVehiculo(db, d.vehiculoId, d.conductorId);
     await rutaLista(db, actual);
     // C-FLEX-BLOQUE-DURACION: con lo que llega y lo ya guardado, el bloque dura de 1 h 30 min a 5 h.

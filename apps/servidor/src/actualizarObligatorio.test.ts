@@ -3,7 +3,7 @@ import type { Env } from './env';
 import { mundo } from './pruebas/ayuda';
 import { conductorDeMoto } from './pruebas/conductorMoto';
 import { repartirOperaciones } from './operaciones';
-import { conductoresConAppVieja, trabajoEnCurso } from './appVieja';
+import { conductoresConAppVieja, situacionConductor } from './appVieja';
 
 /**
  * C-ACTUALIZAR-OBLIGATORIO (16 dic 2026, orden de Richard por Gerencia: «Amazon, Instacart,
@@ -46,11 +46,12 @@ async function escenario() {
     },
     admin.token,
   );
-  const minima = (v: string | null) =>
+  // C-ACTUALIZAR-COMO-LOS-GRANDES (26 dic 2026): del reparto solo saca la crítica; de la puerta, las dos.
+  const minima = (v: string | null, critica = false) =>
     m.llamar(
       'PUT',
       '/datos/admin/versiones-app',
-      { app: 'repartidor', ultima: v ? '0.1.115' : null, minima: v },
+      { app: 'repartidor', ultima: v ? '0.1.115' : null, minima: v, critica, confirmar: true },
       admin.token,
     );
   const telefono = (id: string, version: string) =>
@@ -86,6 +87,7 @@ describe('C-ACTUALIZAR-OBLIGATORIO · una Driver vieja no trabaja hasta actualiz
     const { m, minima } = await escenario();
     const c = await conductorDeMoto(m, ORIGEN, 'US-FL-MIAMI', 'carro');
     await m.llamar('POST', '/datos/repartidor/conectar', { conectado: false }, c.token);
+    await m.DB.prepare("UPDATE historial_conexion SET en = datetime('now', '-1 day')").run();
     expect((await minima('0.1.110')).estado).toBe(200);
     const vieja = await m.llamar(
       'POST',
@@ -135,7 +137,7 @@ describe('C-ACTUALIZAR-OBLIGATORIO · una Driver vieja no trabaja hasta actualiz
     expect(r.estado).toBe(200);
   });
 
-  it('el despacho no le ofrece un viaje nuevo a quien tiene la Driver vieja; va al que está al día', async () => {
+  it('con una mínima crítica, el despacho no le ofrece un viaje nuevo a la Driver vieja; va al que está al día', async () => {
     const { m, minima, telefono, pedirViaje, env } = await escenario();
     const viejo = await conductorDeMoto(m, ORIGEN, 'US-FL-MIAMI', 'carro');
     const alDia = await conductorDeMoto(
@@ -146,7 +148,7 @@ describe('C-ACTUALIZAR-OBLIGATORIO · una Driver vieja no trabaja hasta actualiz
     );
     await telefono(viejo.id, '0.1.103');
     await telefono(alDia.id, '0.1.115');
-    await minima('0.1.110');
+    await minima('0.1.110', true);
     expect([...(await conductoresConAppVieja(m.DB, env))]).toEqual([viejo.id]);
     const id = await pedirViaje();
     await m.DB.prepare('DELETE FROM ofertas_operacion WHERE operacion_id = ?').bind(id).run();
@@ -165,12 +167,12 @@ describe('C-ACTUALIZAR-OBLIGATORIO · una Driver vieja no trabaja hasta actualiz
     await telefono(c.id, '0.1.103');
     const id = await pedirViaje();
     expect(await c.paso(id, 'aceptar')).toBe(200);
-    expect(await trabajoEnCurso(m.DB, c.id)).toBe(true);
+    expect((await situacionConductor(m.DB, c.id)).trabajando).toBe(true);
     await minima('0.1.110');
     const r = await m.llamar('GET', '/datos/conductor/trabajo-en-curso', undefined, c.token, {
       'x-tumbite-app': VIEJA,
     });
-    expect(r.datos).toEqual({ enCurso: true });
+    expect(r.datos).toMatchObject({ enCurso: true, trabajando: true });
     // Con la versión vieja, los pasos del viaje en curso siguen funcionando.
     expect(await c.paso(id, 'llegue')).toBe(200);
   });

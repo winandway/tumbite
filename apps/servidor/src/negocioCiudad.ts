@@ -15,7 +15,9 @@ export async function ciudadDelNegocio(
   opciones: { lugar?: LugarCuenta | null; produccion?: boolean },
 ): Promise<{ zonaId: string | null; lugar: LugarCuenta | null }> {
   if (opciones.lugar) {
-    const z = await zonaDeLugar(db, opciones.lugar, Boolean(opciones.produccion));
+    const z = await zonaDeLugar(db, opciones.lugar, Boolean(opciones.produccion), {
+      usuarioId: personaId,
+    });
     return { zonaId: z?.id ?? null, lugar: opciones.lugar };
   }
   const f = await db

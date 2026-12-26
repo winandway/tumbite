@@ -151,3 +151,15 @@ Transiciones clave: positivo → crédito cuando la comisión supera el saldo y 
 ## Evidencia REA guardada fuera del repositorio
 
 La captura de REA de la página pública de Yango trae las claves públicas de esa página y el guardián de secretos la frena. Queda fuera del repositorio, en la carpeta privada de estudios (credito-conductor-2026-12-08). Huella SHA-256: cc58eb3404877be50f9dc1eb7cfb89469bab3ae06562b0d4870313270ba34e9b
+
+## Anexo del 26 dic 2026: qué apaga el crédito (C-CREDITO-SOLO-GRAVES) — todos los países
+
+Pregunta: ¿una incidencia de operación de un viaje le quita el crédito al conductor en los grandes?
+
+- [DOC] inDrive, cláusula 1.14 (citada arriba): puede bloquear la billetera o retirar fondos por violación de los términos. No nombra incidencias del viaje.
+- [DOC] DiDi, cláusula 5.9 (citada arriba): retiene y suspende en casos de fraude o «Acto Indebido». El tope de deuda en efectivo se rige solo por el monto adeudado.
+- [OBS] En las tres referencias el bloqueo del efectivo depende de la deuda frente al tope, no de cómo terminó un viaje (un pasajero que se baja antes, un punto de recogida impreciso o un tramo sin señal).
+- [NV] Qué señales internas usa cada uno para marcar fraude: no se publica.
+- [REA propio] Lectura de producción del 25 dic 2026 (solo lectura): 116 conductores con el crédito en cero por la regla «cualquier alerta en 30 días»; ninguno con una alerta de fraude. Detalle en el candado.
+
+Decisión (Richard, 26 dic 2026, por Gerencia: «Acepto»): como en el mercado, solo el fraude y el abuso apagan el crédito. Los avisos de operación se anotan para que el equipo los revise y no lo tocan.

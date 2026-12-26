@@ -108,6 +108,12 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // caso mirado lleva una casilla numérica, no la cuenta.
   camila_problemas: 'sin_persona',
   camila_problema_casos: 'sin_persona',
+  // C-CASOS-SOPORTE: los prefijos por ciudad no apuntan a nadie; las notas de los casos y lo
+  // aprendido al cerrarlos son trabajo del equipo (el caso y la persona se limpian en borrarCuenta).
+  soporte_ciudades: 'sin_persona',
+  casos_soporte_publico: 'equipo',
+  casos_soporte_interno: 'equipo',
+  casos_soporte_soluciones: 'equipo',
   camila_correo_dia: 'sin_persona',
   camila_fallos: 'sin_persona',
   camila_gasto: 'sin_persona',
@@ -187,6 +193,7 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   servicios_implementados: 'sin_persona',
   servicios_piloto: 'sin_persona',
   servicios_prueba: 'sin_persona',
+  metodos_pago_zona: 'sin_persona',
   servicios_zona: 'sin_persona',
   // C-CIUDAD-PILOTO: el modo piloto de una ciudad (quién lo encendió es trabajo del equipo).
   ciudades_piloto: 'equipo',
@@ -294,6 +301,10 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   aprobaciones_dinero: 'dinero',
   bonos_pedido: 'dinero',
   cargas_saldo_conductor: 'dinero',
+  // C-FIADO-RECIBO: lo fiado, lo pagado y sus recibos son contabilidad (por número interno).
+  fiados_conductor: 'dinero',
+  pagos_fiado: 'dinero',
+  recibos_saldo: 'dinero',
   casos_dinero: 'dinero',
   casos_dinero_historial: 'dinero',
   cobros: 'dinero',
@@ -419,6 +430,7 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   referidos_conductor: 'antifraude',
   regalos_en_revision: 'antifraude',
   cupones_comida: 'dinero',
+  lotes_cupon_comida: 'dinero',
   usos_cupon_divoox: 'antifraude',
   // Datos de un negocio (restaurante, empresa de Flex o franquicia) y de sus envíos
   clasif_grupos: 'empresa',

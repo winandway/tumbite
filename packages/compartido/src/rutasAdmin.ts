@@ -183,6 +183,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-AVISO-ACTUALIZAR: la última versión de cada app en la tienda y la mínima que sirve.
   'GET /admin/versiones-app': 'config.ver',
   'PUT /admin/versiones-app': 'config.editar',
+  // C-MINIMA-CON-AVISO: «Volver al automático» (le devuelve la versión mínima al reloj).
+  'POST /admin/versiones-app/automatico': 'config.editar',
+  // C-ACTUALIZAR-COMO-LOS-GRANDES: quitar la marca de «Crítica» sin cambiar ninguna versión.
+  'POST /admin/versiones-app/quitar-critica': 'config.editar',
   // C-ANUNCIOS-CON-TOPE: el interruptor de los anuncios internos (Configuración).
   'GET /admin/anuncios-internos': 'config.ver',
   'PUT /admin/anuncios-internos/:id': 'config.editar',
@@ -344,6 +348,19 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/camila/aprendizaje/:id/aprobar': 'tickets.plantillas',
   'POST /admin/camila/aprendizaje/:id/rechazar': 'tickets.plantillas',
   // C-CAMILA-PROBLEMAS: problemas repetidos y sus soluciones aprobadas.
+  // C-CASOS-SOPORTE: los casos de soporte de las gerencias.
+  'GET /admin/casos-soporte': 'tickets.ver',
+  'POST /admin/casos-soporte': 'tickets.responder',
+  'GET /admin/casos-soporte/personas': 'tickets.ver',
+  'PUT /admin/casos-soporte/personas/:codigo/correo': 'tickets.responder',
+  'GET /admin/casos-soporte/buscar': 'tickets.ver',
+  'GET /admin/casos-soporte/soluciones': 'tickets.ver',
+  'POST /admin/casos-soporte/soluciones/:id': 'tickets.plantillas',
+  'GET /admin/casos-soporte/de/:usuario': 'tickets.ver',
+  'GET /admin/casos-soporte/:ref': 'tickets.ver',
+  'GET /admin/casos-soporte/:ref/capturas/:adjunto': 'tickets.ver',
+  'POST /admin/casos-soporte/:ref/paso': 'tickets.responder',
+  'POST /admin/casos-soporte/:ref/cerrar': 'tickets.responder',
   'GET /admin/camila/problemas': 'tickets.ver',
   'POST /admin/camila/problemas/analizar': 'tickets.configurar',
   'PUT /admin/camila/problemas/interruptor': 'tickets.configurar',
@@ -446,6 +463,7 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-CUPON-DIVOOX: regalos que paga Divoox (presupuesto, reporte y pago al conductor).
   'GET /admin/regalos-divoox': 'dinero.ver',
   'GET /admin/cupones-comida': 'dinero.ver',
+  'GET /admin/cupones-comida/lotes/:lote/captura': 'dinero.ver',
   // C-SALDO-CONDUCTOR: conductores por ciudad, carga manual de saldo y regalo de arranque.
   // C-REFERIDOS-EQUIPOS: programas de referidos y equipos con su líder.
   'GET /admin/referidos-programas': 'dinero.ver',
@@ -518,6 +536,17 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/conductores-ciudad': 'dinero.ver',
   'GET /admin/conductores-ciudad/:id/cargas': 'dinero.ver',
   'POST /admin/conductores-ciudad/:id/saldo': 'dinero.reembolsar',
+  // C-FIADO-RECIBO: el fiado del saldo de conductores y los recibos. Ver pide «dinero.ver»; registrar
+  // un pago, anular o pasar a fiado pide el mismo permiso que cargar saldo.
+  'GET /admin/conductores-ciudad/fiados': 'dinero.ver',
+  'GET /admin/conductores-ciudad/:id/fiado': 'dinero.ver',
+  'GET /admin/conductores-ciudad/:id/fiado/captura/:archivo': 'dinero.ver',
+  'GET /admin/recibos-saldo/:id': 'dinero.ver',
+  'POST /admin/conductores-ciudad/:id/fiado/captura': 'dinero.reembolsar',
+  'POST /admin/conductores-ciudad/:id/fiado/pagos': 'dinero.reembolsar',
+  'POST /admin/conductores-ciudad/fiados/:id/anular': 'dinero.reembolsar',
+  'POST /admin/conductores-ciudad/pagos-fiado/:id/anular': 'dinero.reembolsar',
+  'POST /admin/conductores-ciudad/cargas/:id/pasar-a-fiado': 'dinero.reembolsar',
   // C-SALDO-CLIENTE: el Saldo Divoox de los clientes (buscar, ver, cargar, revisar y sus topes).
   'GET /admin/saldo-clientes': 'dinero.ver',
   'GET /admin/saldo-clientes/:id': 'dinero.ver',
@@ -769,6 +798,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-AVISOS-ZONA-LOCALES: lo que sube de las zonas al equipo central (resumido).
   'GET /admin/avisos-zona': 'config.ver',
   'PUT /admin/zonas/:id/grupo-whatsapp': 'config.editar',
+  // C-METODOS-PAGO-POR-ZONA: qué formas de pago ofrece un viaje en la ciudad.
+  'GET /admin/zonas/:id/metodos-pago': 'config.ver',
+  'PUT /admin/zonas/:id/metodos-pago': 'config.editar',
   // C-ESPERA-APERTURA y C-ESPERA-LUGAR-REAL (2 dic 2026): avisos de apertura (solo confirmados por el
   // equipo), pendientes para contactar y completar la ciudad real de la lista de espera.
   'GET /admin/aperturas': 'monitoreo.ver',
@@ -1064,6 +1096,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/viajes/ajustes': CONFIG,
   'GET /admin/versiones-app': CONFIG,
   'PUT /admin/versiones-app': CONFIG,
+  'POST /admin/versiones-app/automatico': CONFIG,
+  'POST /admin/versiones-app/quitar-critica': CONFIG,
   'GET /admin/anuncios-internos': CONFIG,
   'PUT /admin/anuncios-internos/:id': CONFIG,
   'GET /admin/estados-pausa': CONFIG,
@@ -1257,6 +1291,19 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/camila/ajustes': CONSULTA,
   'PUT /admin/camila/ajustes': CONSULTA,
   'PUT /admin/camila/aprendizaje/modo': CONSULTA,
+  // C-CASOS-SOPORTE
+  'GET /admin/casos-soporte': CONSULTA,
+  'POST /admin/casos-soporte': CONSULTA,
+  'GET /admin/casos-soporte/personas': CONSULTA,
+  'PUT /admin/casos-soporte/personas/:codigo/correo': CONSULTA,
+  'GET /admin/casos-soporte/buscar': CONSULTA,
+  'GET /admin/casos-soporte/soluciones': CONSULTA,
+  'POST /admin/casos-soporte/soluciones/:id': CONSULTA,
+  'GET /admin/casos-soporte/de/:usuario': CONSULTA,
+  'GET /admin/casos-soporte/:ref': CONSULTA,
+  'GET /admin/casos-soporte/:ref/capturas/:adjunto': CONSULTA,
+  'POST /admin/casos-soporte/:ref/paso': CONSULTA,
+  'POST /admin/casos-soporte/:ref/cerrar': CONSULTA,
   // C-CAMILA-PROBLEMAS
   'GET /admin/camila/problemas': CONSULTA,
   'POST /admin/camila/problemas/analizar': CONSULTA,
@@ -1339,6 +1386,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PATCH /admin/cupones/:codigo': DINERO,
   'GET /admin/regalos-divoox': DINERO,
   'GET /admin/cupones-comida': DINERO,
+  'GET /admin/cupones-comida/lotes/:lote/captura': DINERO,
   'GET /admin/referidos-programas': DINERO,
   'PUT /admin/referidos-programas/:tipo/:ambito': DINERO,
   'GET /admin/equipos': DINERO,
@@ -1398,6 +1446,16 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/conductores-ciudad': DINERO,
   'GET /admin/conductores-ciudad/:id/cargas': DINERO,
   'POST /admin/conductores-ciudad/:id/saldo': DINERO,
+  // C-FIADO-RECIBO: el fiado, sus pagos y el recibo son dinero, como la carga de la que salen.
+  'GET /admin/conductores-ciudad/fiados': DINERO,
+  'GET /admin/conductores-ciudad/:id/fiado': DINERO,
+  'GET /admin/conductores-ciudad/:id/fiado/captura/:archivo': DINERO,
+  'POST /admin/conductores-ciudad/:id/fiado/captura': DINERO,
+  'POST /admin/conductores-ciudad/:id/fiado/pagos': DINERO,
+  'POST /admin/conductores-ciudad/cargas/:id/pasar-a-fiado': DINERO,
+  'POST /admin/conductores-ciudad/fiados/:id/anular': DINERO,
+  'POST /admin/conductores-ciudad/pagos-fiado/:id/anular': DINERO,
+  'GET /admin/recibos-saldo/:id': DINERO,
   'GET /admin/saldo-clientes': DINERO,
   'GET /admin/saldo-clientes/:id': DINERO,
   'GET /admin/historial-dinero': DINERO,
@@ -1607,6 +1665,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/zonas/:id/grupo-whatsapp': CONFIG,
   'GET /admin/avisos-zona': CONFIG,
   'PUT /admin/zonas/:id/grupo-whatsapp': CONFIG,
+  'GET /admin/zonas/:id/metodos-pago': CONFIG,
+  'PUT /admin/zonas/:id/metodos-pago': CONFIG,
   'GET /admin/aperturas': CONFIG,
   'GET /admin/aperturas/:zona/contactos': CONFIG,
   'POST /admin/aperturas/:zona/avisar': CONFIG,

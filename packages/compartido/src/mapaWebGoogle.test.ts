@@ -11,6 +11,9 @@ import {
   rumboEntre,
   svgMarcaIsotipo,
   urlMarcaIsotipo,
+  firmaFija,
+  lineasFijas,
+  ponerLineasVivas,
 } from './mapaWebGoogle';
 import { ESTILO_MAPA_DIA, ESTILO_MAPA_NOCHE } from './estiloMapaDivoox';
 import { ISOTIPO_DIVOOX_SVG } from './isotipoDivoox.generado';
@@ -124,6 +127,61 @@ describe('C-MAPA-ISOTIPO: la marca del repartidor o conductor', () => {
     expect(svg).toContain('<circle cx="22" cy="22" r="20" fill="#FFFFFF"');
     expect(svgMarcaIsotipo(true)).toContain('opacity="0.55"');
     expect(decodeURIComponent(urlMarcaIsotipo())).toContain(svg);
+  });
+});
+
+describe('C-MAPA-DEL-PASAJERO: la línea viva no redibuja ni vuelve a encuadrar', () => {
+  const PUNTOS = [{ id: 'casa', lat: 42.49, lng: -83.46, color: '#F20D20' }];
+  const linea = (lat: number) => ({
+    id: 'ruta-real',
+    color: '#101010',
+    viva: true,
+    puntos: [
+      { lat, lng: -83.475 },
+      { lat: 42.49, lng: -83.46 },
+    ],
+  });
+
+  it('la firma que decide el redibujo es la misma aunque la línea viva cambie con cada GPS', () => {
+    const a = firmaFija(PUNTOS, [linea(42.48)], []);
+    const b = firmaFija(PUNTOS, [linea(42.485)], []);
+    expect(a).toBe(b);
+    expect(firmaFija(PUNTOS, [], [])).toBe(a);
+    // Una línea fija (las paradas de Flex) sí la cambia, como siempre.
+    const fija = { ...linea(42.48), viva: false };
+    expect(firmaFija(PUNTOS, [fija], [])).not.toBe(
+      firmaFija(PUNTOS, [{ ...linea(42.485), viva: false }], []),
+    );
+    expect(lineasFijas([linea(42.48), fija])).toEqual([fija]);
+  });
+
+  it('la línea viva se crea una vez, después solo cambia su camino, y se quita cuando ya no viene', () => {
+    const creadas: { camino: unknown; mapa: unknown }[] = [];
+    class Polyline {
+      camino: unknown;
+      mapa: unknown;
+      constructor(o: Record<string, unknown>) {
+        this.camino = o.path;
+        this.mapa = o.map;
+        creadas.push(this);
+      }
+      setMap(m: unknown) {
+        this.mapa = m;
+      }
+      setPath(p: unknown) {
+        this.camino = p;
+      }
+    }
+    const g = { Polyline } as never;
+    const m = {} as never;
+    const puestas = new Map();
+    ponerLineasVivas(g, m, [linea(42.48)], puestas);
+    ponerLineasVivas(g, m, [linea(42.485)], puestas);
+    expect(creadas).toHaveLength(1);
+    expect((creadas[0]?.camino as { lat: number }[])[0]?.lat).toBe(42.485);
+    ponerLineasVivas(g, m, [], puestas);
+    expect(creadas[0]?.mapa).toBeNull();
+    expect(puestas.size).toBe(0);
   });
 });
 

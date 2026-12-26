@@ -227,6 +227,13 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     // C-CONEXION-CON-PERMISOS (25 dic 2026): el estado del teléfono y los cortes de ubicación en Driver.
     expect(PRIVACIDAD.es.actualizado).toContain('26 de diciembre de 2026');
     expect(PRIVACIDAD.en.actualizado).toContain('December 26, 2026');
+    // C-RECIBO-VIAJE (25 dic 2026): el enlace secreto del recibo de viaje.
+    expect(texto(PRIVACIDAD.es)).toMatch(
+      /enlace secreto que cualquier persona.*sin cuenta durante 90 días.*nunca un correo ni un teléfono/,
+    );
+    expect(texto(PRIVACIDAD.en)).toMatch(
+      /secret link that anyone.*without an account for 90 days.*never an email or a phone number/,
+    );
     expect(texto(PRIVACIDAD.es)).toMatch(
       /Divoox Driver para Android guardamos además.*versión de Android.*«todo el tiempo».*ahorro de batería.*cuánto duró el corte.*No lo compartimos.*se borra al borrar tu cuenta/,
     );

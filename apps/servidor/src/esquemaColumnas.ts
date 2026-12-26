@@ -70,7 +70,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "actualizado_por",
     "actualizado_en",
     "pendiente",
-    "pendiente_desde"
+    "pendiente_desde",
+    "minima_critica"
   ],
   "anuncios_estado": [
     "id",
@@ -1047,6 +1048,13 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "activo_desde",
     "activo_hasta",
     "motivo",
+    "actualizado_en",
+    "actualizado_por"
+  ],
+  "metodos_pago_zona": [
+    "zona_id",
+    "metodo",
+    "activo",
     "actualizado_en",
     "actualizado_por"
   ],
@@ -3609,6 +3617,26 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creado_por",
     "creado_en"
   ],
+  "lotes_cupon_comida": [
+    "lote",
+    "restaurante_id",
+    "zona_id",
+    "combo",
+    "valor",
+    "moneda",
+    "cantidad",
+    "vence_en",
+    "origen",
+    "vence_dia",
+    "agente_id",
+    "captura",
+    "captura_huella",
+    "creado_por",
+    "creado_en",
+    "anulado_en",
+    "anulado_por",
+    "anulados"
+  ],
   "usos_cupon_divoox": [
     "id",
     "codigo",
@@ -3661,6 +3689,52 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "autor_id",
     "creado_en",
     "vence_en"
+  ],
+  "fiados_conductor": [
+    "id",
+    "conductor_id",
+    "zona_id",
+    "pais",
+    "moneda",
+    "monto",
+    "origen",
+    "nota",
+    "autor_id",
+    "creado_en",
+    "anulado_en",
+    "anulado_por",
+    "anulado_motivo"
+  ],
+  "pagos_fiado": [
+    "id",
+    "conductor_id",
+    "zona_id",
+    "pais",
+    "moneda",
+    "monto",
+    "captura",
+    "referencia",
+    "autor_id",
+    "creado_en",
+    "anulado_en",
+    "anulado_por",
+    "anulado_motivo"
+  ],
+  "recibos_saldo": [
+    "id",
+    "numero",
+    "llave",
+    "clase",
+    "referencia",
+    "conductor_id",
+    "zona_id",
+    "pais",
+    "moneda",
+    "monto",
+    "motivo",
+    "debe_despues",
+    "autor_id",
+    "creado_en"
   ],
   "credito_conductor_ciudad": [
     "zona_id",
@@ -5794,5 +5868,112 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "evidencia",
     "estado",
     "creado_en"
+  ],
+  "recibos_preferencia": [
+    "usuario_id",
+    "canal",
+    "actualizado_en"
+  ],
+  "recibos_enlaces": [
+    "operacion_id",
+    "codigo",
+    "creado_en"
+  ],
+  "recibos_envios": [
+    "operacion_id",
+    "canal",
+    "estado",
+    "creado_en"
+  ],
+  "soporte_ciudades": [
+    "zona_id",
+    "prefijo",
+    "n",
+    "creado_en"
+  ],
+  "soporte_personas": [
+    "id",
+    "cargo",
+    "ref_id",
+    "zona_id",
+    "codigo",
+    "correo",
+    "idioma",
+    "creado_en"
+  ],
+  "casos_soporte": [
+    "id",
+    "numero",
+    "persona_id",
+    "zona_id",
+    "pais",
+    "afectado_tipo",
+    "afectado_id",
+    "afectado_nombre",
+    "tipo",
+    "urgencia",
+    "lleva",
+    "estado",
+    "resumen",
+    "hilo",
+    "sigue_a",
+    "problema",
+    "causa",
+    "solucion",
+    "problema_id",
+    "creado_en",
+    "movido_en",
+    "cerrado_en",
+    "alarma_en"
+  ],
+  "casos_soporte_publico": [
+    "id",
+    "caso_id",
+    "autor",
+    "estado",
+    "entendimos",
+    "hicimos",
+    "falta",
+    "te_toca",
+    "texto",
+    "correo",
+    "message_id",
+    "desde_otra",
+    "creado_en"
+  ],
+  "casos_soporte_interno": [
+    "id",
+    "caso_id",
+    "quien",
+    "texto",
+    "creado_en"
+  ],
+  "casos_soporte_adjuntos": [
+    "id",
+    "caso_id",
+    "nota_id",
+    "clave",
+    "tipo",
+    "nombre",
+    "creado_en"
+  ],
+  "casos_soporte_soluciones": [
+    "id",
+    "tema",
+    "pais",
+    "tipo",
+    "frases",
+    "problema",
+    "causa",
+    "solucion",
+    "correo",
+    "veces",
+    "estado",
+    "usos",
+    "subio_en",
+    "arreglado_en",
+    "corregido_por",
+    "primera_vez",
+    "ultima_vez"
   ]
 };

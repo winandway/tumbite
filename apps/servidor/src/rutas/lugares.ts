@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
 import { partirDireccion, sinPlusCode } from '@tumbite/compartido';
-import { zonaPara } from './zonas';
+import { zonaPara, zonaParaCuenta } from './zonas';
 import { ErrorDatos } from '../validar';
 import {
   PREFIJO_LUGAR_PROPIO,
@@ -233,7 +233,7 @@ async function ciudadDeLaPersona(
   lng: number | undefined,
 ): Promise<CiudadPersona | null> {
   if (lat != null && lng != null) {
-    const z = await zonaPara(db, lat, lng);
+    const z = await zonaParaCuenta(db, usuarioId, lat, lng);
     if (z)
       return {
         id: z.id,
@@ -318,7 +318,7 @@ lugares.get('/lugares/recientes', async (c) => {
     })
     .safeParse(c.req.query());
   c.header('cache-control', 'private, no-store');
-  const zona = q.success ? await zonaPara(db, q.data.lat, q.data.lng) : null;
+  const zona = q.success ? await zonaParaCuenta(db, u.id, q.data.lat, q.data.lng) : null;
   if (q.success && !zona) return c.json({ destinos: [] });
   const { results } = await db
     .prepare(

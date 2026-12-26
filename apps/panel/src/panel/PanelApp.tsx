@@ -4,6 +4,8 @@ import { PuertaCorreoWeb } from './PuertaCorreoWeb';
 import { EnVivo } from './EnVivo';
 import { OperacionCiudad } from './OperacionCiudad';
 import { CuentasTrabadas } from './CuentasTrabadas';
+import { SuperCasos } from './Casos';
+import { useCasosPendientes } from './casosPendientes';
 import { RUTAS_RESUMEN, borrarGuardados, esPortadaPanel, fijarDueno, precargar } from './precarga';
 import { AvisosWebPanel, darDeBajaAlSalir } from './AvisosWebPanel';
 import { Flota } from './Flota';
@@ -164,6 +166,8 @@ export const PREFIJOS_FICHA = [
   'drivers',
   'restaurants',
   'tickets',
+  // C-CASOS-SOPORTE: el detalle de un caso (/cases/C-214).
+  'cases',
   'verifications',
   'flexfinance',
   // C-FLEX-ALTA-POR-EQUIPO: la ficha de una empresa de Divoox Flex para el equipo.
@@ -192,6 +196,8 @@ function fichaAdmin(sub: string, base: string, idioma: 'es' | 'en'): React.React
       return <SuperRestaurante base={base} id={id} idioma={idioma} />;
     case 'tickets':
       return <SuperTickets base={base} idioma={idioma} ticketId={id} />;
+    case 'cases':
+      return <SuperCasos base={base} idioma={idioma} id={id} />;
     case 'verifications':
       return <SuperKyc base={base} idioma={idioma} id={id} />;
     case 'flexfinance':
@@ -221,6 +227,8 @@ function Redirigir({ a }: { a: string }) {
 export function seccionAdmin(sub: string, base: string, usuario: Usuario, idioma: 'es' | 'en') {
   if (sub === '') return <SuperResumen base={base} idioma={idioma} />;
   if (sub === '/tickets') return <SuperTickets base={base} idioma={idioma} ticketId={null} />;
+  // C-CASOS-SOPORTE: los casos que piden las gerencias, con su número.
+  if (sub === '/cases') return <SuperCasos base={base} idioma={idioma} id={null} />;
   // C-AYUDA-INTERNA: la ayuda del equipo («?» de la cabecera), solo bajo la dirección secreta.
   if (sub === '/help' || sub.startsWith('/help/'))
     return <AyudaInterna base={base} sub={sub.slice('/help'.length)} idioma={idioma} />;
@@ -522,8 +530,12 @@ export function PanelApp({ ruta }: { ruta: string }) {
       window.removeEventListener(EVENTO_CAMBIO, alCambiar);
     };
   }, [usuario, esAdmin, esRestaurante, ruta]);
-  const gruposConAvisos =
-    esAdmin || esRestaurante ? conPendientes(grupos, pendientesMenu, filtrosPendientes) : grupos;
+  // C-CASOS-SOPORTE-ALARMA: el número de «Casos» y su rojo se cuentan aquí con la lista de abiertos.
+  const casosPendientes = useCasosPendientes(esAdmin && permisos.puedeVer('tickets.ver'));
+  const gruposConAvisos = conPendientes(
+    esAdmin || esRestaurante ? conPendientes(grupos, pendientesMenu, filtrosPendientes) : grupos,
+    casosPendientes,
+  );
   const campana: CampanaArmazon = {
     avisos: esAdmin
       ? avisosDelSuperadmin(campanaCruda, raizAdmin, idioma)

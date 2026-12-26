@@ -28,6 +28,12 @@ export type DatosPais = {
   direccion: readonly ParteDireccion[];
   /** Celular de ejemplo, imposible a propósito (sirve de pista en la casilla). */
   ejemploCelular: string;
+  /**
+   * C-RECIBO-SOLO-SI-LO-PIDE: el recibo del viaje sale por correo al terminar aunque el pasajero no
+   * lo haya pedido. Solo donde la ley exige un recibo electrónico (EE. UU.: Michigan, MCL 257.2135).
+   * En los demás países nada sale sin que el pasajero lo elija.
+   */
+  reciboPorCorreoSiempre?: boolean;
 };
 
 export type ParteDireccion =
@@ -97,6 +103,7 @@ export const PAISES: Readonly<Record<string, DatosPais>> = {
     idioma: 'en',
     direccion: ['calle', 'ciudad', 'estado', 'codigoPostal'],
     ejemploCelular: '(555) 010-0000',
+    reciboPorCorreoSiempre: true,
   },
   MX: {
     iso: 'MX',

@@ -25,7 +25,7 @@ import {
 } from '@tumbite/movil';
 import { MetaEventos } from '@tumbite/meta-eventos';
 import { ActualizarPlay } from '@tumbite/actualizar-play';
-import { trabajoEnCursoSegunSesion } from '@tumbite/compartido';
+import { situacionSegunSesion } from '@tumbite/compartido';
 import { DivulgacionFondo } from '../piezas/DivulgacionFondo';
 
 // C-ARRANQUE-CON-MARCA: la pantalla de carga (después del arranque del sistema) con el color y el
@@ -148,24 +148,36 @@ export default function Raiz() {
 }
 
 /**
- * C-ACTUALIZAR-OBLIGATORIO (16 dic 2026): con la versión por debajo de la mínima, la pantalla que no
- * se cierra espera a que termine el viaje, pedido o ruta en curso, y en Android «Actualizar» abre el
- * flujo inmediato de Google Play (si Play no lo ofrece, la ficha de la tienda).
+ * C-ACTUALIZAR-OBLIGATORIO (16 dic 2026): la pantalla que no se cierra espera a que termine el viaje,
+ * pedido o ruta en curso, y en Android «Actualizar» abre el flujo inmediato de Google Play (si Play no
+ * lo ofrece, la ficha de la tienda). C-ACTUALIZAR-COMO-LOS-GRANDES (26 dic 2026): tampoco sale a quien
+ * está conectado; él ve la tarjeta del Inicio (TarjetaActualizar), que nunca estorba.
  */
 function AvisoVersionDriver() {
   const { api, usuario, cargando } = useSesion();
   // C-VERSION-SOLA (22 dic 2026): mientras la sesión carga no se sabe si lleva un viaje; no bloquea
   // todavía (se vuelve a preguntar al cargar), igual que Divoox y Merchant.
-  const enCurso = useCallback(
+  const situacion = useCallback(
     () =>
-      trabajoEnCursoSegunSesion({ cargando, conUsuario: Boolean(usuario) }, () =>
-        api.trabajoEnCurso(),
-      ),
+      situacionSegunSesion({ cargando, conUsuario: Boolean(usuario) }, () => api.trabajoEnCurso()),
     [api, usuario, cargando],
   );
-  const actualizarDentro = useCallback(
-    async () => (ActualizarPlay ? ActualizarPlay.inmediato() : false),
-    [],
+  return (
+    <AvisoVersion
+      app="repartidor"
+      enCurso={situacion}
+      actualizarDentro={actualizarConPlay}
+      aMedias={quedoAMedias}
+      tarjetaAparte={Boolean(usuario)}
+    />
   );
-  return <AvisoVersion app="repartidor" enCurso={enCurso} actualizarDentro={actualizarDentro} />;
 }
+
+/** Si ya la bajó con la tarjeta, se instala de una; si no, la pantalla completa de Google Play. */
+async function actualizarConPlay(): Promise<boolean> {
+  if (!ActualizarPlay) return false;
+  const e = await ActualizarPlay.estado().catch(() => null);
+  if (e?.descarga === 'descargada') return ActualizarPlay.completar();
+  return ActualizarPlay.inmediato();
+}
+const quedoAMedias = async () => (ActualizarPlay ? (await ActualizarPlay.estado()).aMedias : false);

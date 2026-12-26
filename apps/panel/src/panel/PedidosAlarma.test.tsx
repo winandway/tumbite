@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import userEvent from '@testing-library/user-event';
 import { Pedidos } from './Pedidos';
 
@@ -65,5 +67,27 @@ describe('C-ALARMA-SIEMPRE', () => {
     play.mockImplementation(() => Promise.resolve());
     await userEvent.click(aviso);
     await waitFor(() => expect(screen.queryByTestId('alarma-bloqueada')).toBeNull());
+  });
+
+  // C-TOQUE-NO-SE-PIERDE (26 dic 2026): el aviso ocupa lugar. Si se quita al APOYAR el dedo, los
+  // pedidos suben antes de soltar y el toque cae en otro pedido.
+  it('C-TOQUE-NO-SE-PIERDE: apoyar el dedo no quita el aviso; se quita con el toque completo', async () => {
+    const play = preparar(true);
+    render(<Pedidos idioma="es" />);
+    await screen.findByTestId('alarma-bloqueada');
+    play.mockImplementation(() => Promise.resolve());
+    fireEvent.pointerDown(document.body);
+    await act(async () => {
+      await new Promise((ok) => setTimeout(ok, 30));
+    });
+    expect(screen.queryByTestId('alarma-bloqueada')).not.toBeNull();
+    fireEvent.click(document.body);
+    await waitFor(() => expect(screen.queryByTestId('alarma-bloqueada')).toBeNull());
+  });
+
+  it('C-TOQUE-NO-SE-PIERDE: el aviso del comercio escucha el toque completo (candado del código)', () => {
+    const fuente = readFileSync(join(__dirname, 'Pedidos.tsx'), 'utf8');
+    expect(fuente).toMatch(/addEventListener\('click', destrabar\)/);
+    expect(fuente).not.toMatch(/addEventListener\('(pointerdown|mousedown|touchstart)', destrabar/);
   });
 });

@@ -105,7 +105,10 @@ CREATE TABLE IF NOT EXISTS versiones_app (
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
   -- C-MINIMA-CON-AVISO (25 dic 2026): la versión a la que subirá la mínima y desde cuándo puede subir.
   pendiente TEXT,
-  pendiente_desde TEXT
+  pendiente_desde TEXT,
+  -- C-ACTUALIZAR-COMO-LOS-GRANDES (26 dic 2026): la versión por debajo de la que Driver no recibe nada
+  -- nuevo aunque esté conectado. Solo la pone el equipo a mano; el reloj nunca la toca. También en COLUMNAS.
+  minima_critica TEXT
 );
 
 -- C-ANUNCIOS-CON-TOPE (16 dic 2026, Richard): el estado de cada anuncio interno (el catálogo vive en
@@ -1551,6 +1554,17 @@ CREATE TABLE IF NOT EXISTS servicios_zona (
   CHECK (activo_hasta IS NULL OR activo_desde IS NULL OR activo_hasta > activo_desde)
 );
 CREATE INDEX IF NOT EXISTS servicios_zona_zona ON servicios_zona(zona_id, estado);
+
+-- C-METODOS-PAGO-POR-ZONA: una ciudad puede apagar una forma de pago de su país para los viajes (por
+-- ejemplo, la tarjeta). Solo se guardan los cambios; sin filas, la ciudad cobra como su país.
+CREATE TABLE IF NOT EXISTS metodos_pago_zona (
+  zona_id TEXT NOT NULL REFERENCES zonas(id),
+  metodo TEXT NOT NULL,
+  activo INTEGER NOT NULL DEFAULT 1,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_por TEXT REFERENCES usuarios(id),
+  PRIMARY KEY (zona_id, metodo)
+);
 
 CREATE TABLE IF NOT EXISTS requisitos_def (
   requisito TEXT PRIMARY KEY,
@@ -5620,6 +5634,36 @@ CREATE TABLE IF NOT EXISTS cupones_comida (
 );
 CREATE INDEX IF NOT EXISTS cupones_comida_pedido ON cupones_comida(pedido_id) WHERE pedido_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS cupones_comida_lote ON cupones_comida(lote);
+-- C-CUPON-COMIDA-GERENTE (26 dic 2026): cada lote que compra un Gerente de Zona (o el equipo) con su
+-- combo, lo que vale, cuántos y la captura del pago al comercio. El dinero no pasa por Divoox: el
+-- Gerente le paga al comercio y aquí queda anotado. Solo guarda; nunca mueve una caja.
+CREATE TABLE IF NOT EXISTS lotes_cupon_comida (
+  lote TEXT PRIMARY KEY,
+  restaurante_id TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  combo TEXT NOT NULL DEFAULT '',
+  valor INTEGER NOT NULL CHECK (valor > 0),
+  moneda TEXT NOT NULL,
+  cantidad INTEGER NOT NULL CHECK (cantidad > 0),
+  vence_en TEXT,
+  origen TEXT NOT NULL DEFAULT 'gerente' CHECK (origen IN ('gerente', 'equipo')),
+  -- El último día que sirve, en la fecha local de la ciudad del comercio (vence_en es ese fin de día
+  -- en UTC).
+  vence_dia TEXT,
+  agente_id TEXT,
+  captura TEXT,
+  -- sha-256 de la imagen: la misma captura no respalda dos compras aunque se suba dos veces.
+  captura_huella TEXT,
+  creado_por TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- Rastro de la anulación de los que no se usaron.
+  anulado_en TEXT,
+  anulado_por TEXT,
+  anulados INTEGER
+);
+CREATE INDEX IF NOT EXISTS lotes_cupon_comida_agente ON lotes_cupon_comida(agente_id, creado_en);
+CREATE INDEX IF NOT EXISTS lotes_cupon_comida_huella ON lotes_cupon_comida(captura_huella);
+CREATE INDEX IF NOT EXISTS lotes_cupon_comida_creado ON lotes_cupon_comida(creado_en, lote);
 -- Cada uso: apartado al pedir, cobrado al terminar (y acreditado al conductor) o liberado si no
 -- hubo viaje. telefono y aparato van en huella (sha-256), nunca en claro.
 CREATE TABLE IF NOT EXISTS usos_cupon_divoox (
@@ -5700,6 +5744,68 @@ CREATE UNIQUE INDEX IF NOT EXISTS cargas_saldo_regalo_nuevo ON cargas_saldo_cond
 -- C-RELOJ-LIVIANO (15 dic 2026): lo regalado en cada ciudad (total y últimas 24 h) se lee por aquí, sin
 -- recorrer todos los regalos por cada ciudad (el aviso del 80 % leía unas 100.000 filas por hora).
 CREATE INDEX IF NOT EXISTS cargas_saldo_regalo_zona ON cargas_saldo_conductor(zona_id, creado_en) WHERE tipo = 'regalo_nuevo';
+-- C-FIADO-RECIBO (26 dic 2026, Richard, caso C-6 de Gerencia) — todos los países. Tres tablas nuevas
+-- al lado de la carga manual; ninguna columna de las que existían cambia.
+-- `fiados_conductor`: el saldo que Divoox entregó a crédito. La fila de una carga «Fiado» nace en el
+-- mismo lote que la carga, con SU mismo id; `origen = 'paso'` es una carga manual vieja que el equipo
+-- pasó a fiado (una sola vez: la llave lo impide). Anular conserva la fila.
+CREATE TABLE IF NOT EXISTS fiados_conductor (
+  id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  zona_id TEXT,
+  pais TEXT NOT NULL,
+  moneda TEXT NOT NULL,
+  monto INTEGER NOT NULL CHECK (monto > 0),
+  origen TEXT NOT NULL CHECK (origen IN ('carga', 'paso')),
+  nota TEXT NOT NULL DEFAULT '',
+  autor_id TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  anulado_en TEXT,
+  anulado_por TEXT,
+  anulado_motivo TEXT
+);
+CREATE INDEX IF NOT EXISTS fiados_conductor_quien ON fiados_conductor(conductor_id, moneda);
+CREATE INDEX IF NOT EXISTS fiados_conductor_zona ON fiados_conductor(zona_id, creado_en);
+-- `pagos_fiado`: lo que la persona pagó de su fiado. No mueve saldo ni ganancias: solo baja la deuda.
+-- La captura del comprobante es obligatoria y privada (almacén de fotos, solo el equipo).
+CREATE TABLE IF NOT EXISTS pagos_fiado (
+  id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  zona_id TEXT,
+  pais TEXT NOT NULL,
+  moneda TEXT NOT NULL,
+  monto INTEGER NOT NULL CHECK (monto > 0),
+  captura TEXT NOT NULL CHECK (captura != ''),
+  referencia TEXT NOT NULL DEFAULT '',
+  autor_id TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  anulado_en TEXT,
+  anulado_por TEXT,
+  anulado_motivo TEXT
+);
+CREATE INDEX IF NOT EXISTS pagos_fiado_quien ON pagos_fiado(conductor_id, moneda);
+CREATE INDEX IF NOT EXISTS pagos_fiado_referencia ON pagos_fiado(referencia) WHERE referencia != '';
+-- `recibos_saldo`: un recibo por cada carga manual, paso a fiado, pago y anulación. `numero` es el
+-- consecutivo que ve la persona (R-000123); `llave` es la del enlace público (256 bits al azar) y se
+-- guarda para poder reabrir el MISMO enlace desde el historial. `motivo` es un código de lista fija.
+CREATE TABLE IF NOT EXISTS recibos_saldo (
+  id TEXT PRIMARY KEY,
+  numero INTEGER NOT NULL UNIQUE,
+  llave TEXT NOT NULL UNIQUE,
+  clase TEXT NOT NULL CHECK (clase IN ('carga', 'paso_a_fiado', 'pago_fiado', 'anulacion_fiado', 'anulacion_pago')),
+  referencia TEXT NOT NULL,
+  conductor_id TEXT NOT NULL,
+  zona_id TEXT,
+  pais TEXT NOT NULL,
+  moneda TEXT NOT NULL,
+  monto INTEGER NOT NULL CHECK (monto > 0),
+  motivo TEXT NOT NULL,
+  debe_despues INTEGER,
+  autor_id TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (clase, referencia)
+);
+CREATE INDEX IF NOT EXISTS recibos_saldo_quien ON recibos_saldo(conductor_id, creado_en);
 -- C-CREDITO-CONDUCTOR (8 dic 2026, Richard): hasta cuánto puede quedar en negativo el saldo prepago de
 -- un conductor de la ciudad para pagar la COMISIÓN de una carrera. Sin fila: el límite de fábrica
 -- (10 USD donde el saldo va en dólares; 0 en otra moneda). 0 apaga el crédito en la ciudad.
@@ -8982,3 +9088,161 @@ CREATE TABLE IF NOT EXISTS revision_gerencia (
   UNIQUE(pregunta_id)
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS revision_gerencia_estado ON revision_gerencia(estado,creado_en);
+-- C-RECIBO-VIAJE (rama fase-recibo-viaje-25dic, 25 dic 2026, pedido de los clientes) — todos los
+-- países. El «Recibo de viaje» que se entrega al pasajero (no es factura fiscal). Tres tablas nuevas:
+-- la preferencia del pasajero (por dónde lo quiere, o que no lo quiere), el enlace público del recibo
+-- de un viaje (un código largo y secreto por viaje: el QR del conductor y el botón del correo) y lo
+-- que ya se envió (un envío por viaje y canal: nunca dos correos del mismo recibo).
+-- El canal va sin CHECK: WhatsApp se suma después sin rehacer la tabla; lo valida el servidor.
+-- Sin claves foráneas (no suman lecturas al borrar una cuenta): se borran con la cuenta (borrarCuenta.ts).
+CREATE TABLE IF NOT EXISTS recibos_preferencia (
+  usuario_id TEXT PRIMARY KEY,
+  canal TEXT NOT NULL,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS recibos_enlaces (
+  operacion_id TEXT PRIMARY KEY,
+  codigo TEXT NOT NULL UNIQUE,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS recibos_envios (
+  operacion_id TEXT NOT NULL,
+  canal TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'enviado',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (operacion_id, canal)
+);
+
+-- C-CASOS-SOPORTE (25 dic 2026, Richard: «ya no aguanto más estar perdiendo el hilo de un tema») — todos
+-- los países. Casos de soporte que piden las gerencias (Gerente de Zona, Gerente de Operaciones y
+-- Fleet Partner). Diseño: docs/CASOS-DE-SOPORTE-GERENCIAS.md.
+-- El prefijo de tres letras de cada ciudad: único, y una vez dado no cambia.
+CREATE TABLE IF NOT EXISTS soporte_ciudades (
+  zona_id TEXT PRIMARY KEY,
+  prefijo TEXT NOT NULL UNIQUE CHECK (length(prefijo) = 3),
+  -- El último número dado en la ciudad. Solo sube: un código nunca se repite ni se reutiliza.
+  n INTEGER NOT NULL DEFAULT 0,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- El código de la persona que pide soporte («VAL-1»). `ref_id` es su cargo: gerentes_zona.id,
+-- gerentes_operaciones.id o socios_flota.id.
+CREATE TABLE IF NOT EXISTS soporte_personas (
+  id TEXT PRIMARY KEY,
+  cargo TEXT NOT NULL CHECK (cargo IN ('gerente_zona', 'gerente_operaciones', 'fleet_partner')),
+  ref_id TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  codigo TEXT NOT NULL UNIQUE,
+  -- El correo al que van sus casos (sin valor = el de su cuenta).
+  correo TEXT COLLATE NOCASE,
+  idioma TEXT NOT NULL DEFAULT 'es' CHECK (idioma IN ('es', 'en')),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (cargo, ref_id)
+);
+CREATE INDEX IF NOT EXISTS soporte_personas_zona ON soporte_personas(zona_id);
+CREATE INDEX IF NOT EXISTS soporte_personas_correo ON soporte_personas(correo);
+-- El caso. `numero` es el contador único de la empresa («C-214»).
+CREATE TABLE IF NOT EXISTS casos_soporte (
+  id TEXT PRIMARY KEY,
+  numero INTEGER NOT NULL UNIQUE,
+  persona_id TEXT NOT NULL REFERENCES soporte_personas(id),
+  zona_id TEXT NOT NULL,
+  pais TEXT NOT NULL,
+  afectado_tipo TEXT NOT NULL DEFAULT '' CHECK (afectado_tipo IN ('', 'conductor', 'cliente', 'comercio')),
+  afectado_id TEXT,
+  afectado_nombre TEXT NOT NULL DEFAULT '',
+  tipo TEXT NOT NULL DEFAULT 'otro' CHECK (tipo IN ('recarga', 'retiro', 'verificacion', 'acceso', 'viaje', 'otro')),
+  urgencia TEXT NOT NULL DEFAULT 'normal' CHECK (urgencia IN ('normal', 'alta')),
+  lleva TEXT NOT NULL DEFAULT '',
+  estado TEXT NOT NULL DEFAULT 'recibido' CHECK (estado IN ('recibido', 'en_proceso', 'esperando_gerente', 'resuelto')),
+  resumen TEXT NOT NULL,
+  -- La clave opaca de la dirección de respuesta («support+s…»): una respuesta cae en su caso.
+  hilo TEXT NOT NULL UNIQUE,
+  -- Si reabre uno cerrado hace más de siete días, el caso de origen.
+  sigue_a TEXT,
+  -- Lo aprendido al cerrar (sin datos de nadie): problema, causa y solución; y el grupo de
+  -- lo aprendido donde se cuenta.
+  problema TEXT NOT NULL DEFAULT '',
+  causa TEXT NOT NULL DEFAULT '',
+  solucion TEXT NOT NULL DEFAULT '',
+  problema_id TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  movido_en TEXT NOT NULL DEFAULT (datetime('now')),
+  cerrado_en TEXT,
+  -- La última vez que la alarma de 24 horas avisó de este caso.
+  alarma_en TEXT
+);
+CREATE INDEX IF NOT EXISTS casos_soporte_persona ON casos_soporte(persona_id, estado, movido_en);
+CREATE INDEX IF NOT EXISTS casos_soporte_abiertos ON casos_soporte(estado, movido_en);
+CREATE INDEX IF NOT EXISTS casos_soporte_zona ON casos_soporte(zona_id, estado, movido_en);
+CREATE INDEX IF NOT EXISTS casos_soporte_afectado ON casos_soporte(afectado_id);
+CREATE INDEX IF NOT EXISTS casos_soporte_tipo ON casos_soporte(tipo, estado);
+-- La capa PÚBLICA de la bitácora: lo que ve quien pidió el caso, en palabras sencillas.
+CREATE TABLE IF NOT EXISTS casos_soporte_publico (
+  id TEXT PRIMARY KEY,
+  caso_id TEXT NOT NULL REFERENCES casos_soporte(id),
+  -- 'equipo' (una nota nuestra), 'gerente' (lo que escribió quien pidió) o 'camila'.
+  autor TEXT NOT NULL CHECK (autor IN ('equipo', 'gerente', 'camila')),
+  estado TEXT NOT NULL DEFAULT '',
+  entendimos TEXT NOT NULL DEFAULT '',
+  hicimos TEXT NOT NULL DEFAULT '',
+  falta TEXT NOT NULL DEFAULT '',
+  te_toca TEXT NOT NULL DEFAULT '',
+  -- El texto libre de un mensaje (de quien pidió o de Camila).
+  texto TEXT NOT NULL DEFAULT '',
+  -- El correo de este paso: 'enviado', 'aplazado', 'fallido', 'sin_correo' o '' (no llevaba).
+  correo TEXT NOT NULL DEFAULT '',
+  message_id TEXT,
+  -- Si quien escribió NO es la persona del caso (otra dirección, o un correo sin autenticar): desde
+  -- dónde escribió. Vacío = la persona del caso. Va en su columna para que el texto no la pueda tapar.
+  desde_otra TEXT NOT NULL DEFAULT '',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS casos_soporte_publico_caso ON casos_soporte_publico(caso_id, creado_en);
+CREATE UNIQUE INDEX IF NOT EXISTS casos_soporte_publico_mensaje ON casos_soporte_publico(message_id) WHERE message_id IS NOT NULL;
+-- La capa INTERNA: la nota técnica del equipo. Nunca sale del equipo (C-CASOS-SOPORTE-DOS-CAPAS).
+CREATE TABLE IF NOT EXISTS casos_soporte_interno (
+  id TEXT PRIMARY KEY,
+  caso_id TEXT NOT NULL REFERENCES casos_soporte(id),
+  quien TEXT NOT NULL,
+  texto TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS casos_soporte_interno_caso ON casos_soporte_interno(caso_id, creado_en);
+-- Las capturas que manda la gerencia por correo dentro de su caso: se guardan con su nota y nunca son
+-- públicas (C-CASOS-SOPORTE-CAPTURAS).
+CREATE TABLE IF NOT EXISTS casos_soporte_adjuntos (
+  id TEXT PRIMARY KEY,
+  caso_id TEXT NOT NULL REFERENCES casos_soporte(id),
+  nota_id TEXT NOT NULL,
+  clave TEXT NOT NULL,
+  tipo TEXT NOT NULL,
+  nombre TEXT NOT NULL DEFAULT '',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS casos_soporte_adjuntos_caso ON casos_soporte_adjuntos(caso_id, creado_en);
+-- Lo aprendido de los casos cerrados: un grupo por problema y país. Sin datos de nadie. Usa el motor
+-- de C-CAMILA-PROBLEMAS (frases, puntaje y umbral de tres), en tabla propia porque es solo para
+-- gerencias y sí trata temas de dinero y de verificación.
+CREATE TABLE IF NOT EXISTS casos_soporte_soluciones (
+  id TEXT PRIMARY KEY,
+  tema TEXT NOT NULL,
+  pais TEXT NOT NULL,
+  tipo TEXT NOT NULL DEFAULT 'otro',
+  frases TEXT NOT NULL DEFAULT '',
+  problema TEXT NOT NULL,
+  causa TEXT NOT NULL,
+  solucion TEXT NOT NULL,
+  -- El último correo de cierre que funcionó (capa pública, ya sin datos de nadie).
+  correo TEXT NOT NULL DEFAULT '',
+  veces INTEGER NOT NULL DEFAULT 0,
+  estado TEXT NOT NULL DEFAULT 'aprobada' CHECK (estado IN ('aprobada', 'apagada')),
+  usos INTEGER NOT NULL DEFAULT 0,
+  -- Cuándo subió a la fila para arreglarlo de raíz (a la tercera vez) y cuándo se dio por arreglado.
+  subio_en TEXT,
+  arreglado_en TEXT,
+  corregido_por TEXT,
+  primera_vez TEXT NOT NULL DEFAULT (datetime('now')),
+  ultima_vez TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (tema, pais)
+);
+CREATE INDEX IF NOT EXISTS casos_soporte_soluciones_vivas ON casos_soporte_soluciones(estado, pais);

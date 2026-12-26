@@ -2,7 +2,7 @@ import { asignarCiudadElegida } from './ciudadConductor';
 import { zonaRealSql } from './cuentaPais';
 import type { Env } from './env';
 import { lugarDeFila, zonaSegunRol } from './lugarEspera';
-import { cobertura } from './territorio';
+import { coberturaParaCuenta } from './territorio';
 import { zonaRecibeConductores } from './zonaRecibeConductores';
 
 /**
@@ -77,7 +77,7 @@ async function zonaDelRestaurante(db: D1Database, id: string) {
     .first<{ zona_id: string; lat: number | null; lng: number | null }>();
   if (!r) return null;
   if (r.lat != null && r.lng != null) {
-    const c = await cobertura(db, Number(r.lat), Number(r.lng));
+    const c = await coberturaParaCuenta(db, id, Number(r.lat), Number(r.lng));
     if (c.estado === 'dentro' && c.zona) return c.zona.id;
   }
   return r.zona_id !== 'US-FL-MIAMI' ? zonaExiste(db, r.zona_id) : null;
@@ -100,7 +100,7 @@ async function zonaDeSusPuntos(db: D1Database, id: string) {
     .bind(id, id)
     .all<{ lat: number; lng: number }>();
   for (const p of results) {
-    const c = await cobertura(db, Number(p.lat), Number(p.lng));
+    const c = await coberturaParaCuenta(db, id, Number(p.lat), Number(p.lng));
     if (c.estado === 'dentro' && c.zona) return c.zona.id;
   }
   return null;
@@ -221,7 +221,7 @@ export async function repararCiudades(
     const lugar = lugarDeFila(f);
     // a) Dice dónde vive: su zona, con la misma regla del registro.
     if (lugar) {
-      const z = await zonaSegunRol(db, f.rol, lugar, o.produccion);
+      const z = await zonaSegunRol(db, f.rol, lugar, o.produccion, f.id);
       if (z) {
         await aplicar(env, db, f, z.id, null, 'su lugar');
         r.porLugar++;

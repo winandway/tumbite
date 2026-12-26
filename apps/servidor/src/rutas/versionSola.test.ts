@@ -329,6 +329,57 @@ describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
     expect(await leer(m, 'cliente')).toMatchObject({ minima: '0.1.100' });
   });
 
+  // C-MINIMA-CON-AVISO (26 dic 2026): Driver quedó con la mínima puesta a mano por debajo de la última
+  // y el reloj no anunciaba nada. «Volver al automático» le devuelve el mando: anuncia con plazo, y
+  // la mínima NO sube en ese momento.
+  it('«Volver al automático»: el reloj anuncia la última con plazo y no corta a nadie al instante', async () => {
+    const m = mundo();
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    await m.llamar(
+      'PUT',
+      '/datos/admin/versiones-app',
+      { app: 'repartidor', ultima: '0.1.197', minima: '0.1.188' },
+      admin.token,
+    );
+    const fila = () =>
+      m.DB.prepare(
+        "SELECT minima, pendiente, pendiente_desde > datetime('now', '+7 hours') AS con_plazo FROM versiones_app WHERE app = 'repartidor'",
+      ).first();
+    // A mano: pase lo que pase, el reloj no anuncia ni sube.
+    await subirVersionPorUso(m.DB, {} as never);
+    expect(await fila()).toMatchObject({ minima: '0.1.188', pendiente: null });
+    const ver = async () =>
+      (await m.llamar('GET', '/datos/admin/versiones-app', undefined, admin.token)).datos.apps.find(
+        (a: { app: string }) => a.app === 'repartidor',
+      );
+    expect(await ver()).toMatchObject({ aMano: true, pendiente: null });
+    // Solo el equipo.
+    const otro = await m.cuenta('cliente', 'Cliente Prueba');
+    expect(
+      (
+        await m.llamar(
+          'POST',
+          '/datos/admin/versiones-app/automatico',
+          { app: 'repartidor' },
+          otro.token,
+        )
+      ).estado,
+    ).toBe(403);
+    const r = await m.llamar(
+      'POST',
+      '/datos/admin/versiones-app/automatico',
+      { app: 'repartidor' },
+      admin.token,
+    );
+    expect(r.estado).toBe(200);
+    // El botón no cambia ninguna versión.
+    expect(await fila()).toMatchObject({ minima: '0.1.188', pendiente: null });
+    await subirVersionPorUso(m.DB, {} as never);
+    // Anunciada con sus ocho horas; la mínima sigue donde estaba.
+    expect(await fila()).toMatchObject({ minima: '0.1.188', pendiente: '0.1.197', con_plazo: 1 });
+    expect(await ver()).toMatchObject({ aMano: false, pendiente: '0.1.197' });
+  });
+
   // Gerencia, 22 dic 2026: con la app vieja abierta (solo pregunta la versión al abrirse o al volver,
   // y la ruta pública tiene cinco minutos de caché) alguien podía pedir justo después de la subida.
   it('una Divoox por debajo de la mínima no pide un viaje ni un pedido NUEVO', async () => {

@@ -42,7 +42,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-function conServidor() {
+function conServidor(anulaCero = false) {
   const llamadas: { metodo: string; url: string; cuerpo: unknown }[] = [];
   vi.stubGlobal(
     'fetch',
@@ -50,7 +50,11 @@ function conServidor() {
       const metodo = init?.method ?? 'GET';
       llamadas.push({ metodo, url, cuerpo: init?.body ? JSON.parse(String(init.body)) : null });
       const cuerpo =
-        metodo === 'POST' ? { restaurante: 'Comercio de ejemplo', codigos: ['CNUEVO234'] } : DATOS;
+        metodo === 'POST'
+          ? String(url).endsWith('/anular')
+            ? { anulados: anulaCero ? 0 : 1 }
+            : { restaurante: 'Comercio de ejemplo', codigos: ['CNUEVO234'] }
+          : DATOS;
       return new Response(JSON.stringify(cuerpo), {
         status: metodo === 'POST' ? 201 : 200,
         headers: { 'content-type': 'application/json' },
@@ -70,10 +74,38 @@ describe('C-CUPON-COMIDA en el panel', () => {
     const texto = decodeURIComponent(wa.getAttribute('href')!.split('text=')[1]!);
     expect(texto).toContain('Tu código: CABCD2345');
     expect(texto).toContain('Comercio de ejemplo');
-    expect(texto).toContain('Solo le pagas la carrera al conductor');
+    // C-CUPON-COMIDA-GERENTE: el mismo tique que saca el Gerente (comida gratis, carrera al conductor).
+    expect(texto).toContain('La comida es gratis');
+    expect(texto).toContain('le pagas al conductor la carrera y el servicio');
+    expect(texto).not.toMatch(/repartidor/i);
     expect(filas[0]!.querySelector('a[href^="mailto:"]')).not.toBeNull();
     expect(filas[1]!.querySelector('a')).toBeNull();
     expect(filas[1]!.textContent).toContain('Usado');
+  });
+
+  it('anular un cupón suelto pide confirmar antes de anular', async () => {
+    const llamadas = conServidor();
+    render(<CuponesComida idioma="es" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Anular' }));
+    expect(llamadas.some((l) => l.url.endsWith('/anular'))).toBe(false);
+    expect(screen.getByRole('alertdialog').textContent).toContain('No se puede deshacer');
+    fireEvent.click(screen.getByRole('button', { name: 'No' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Anular' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, anular' }));
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.url.endsWith('/anular'))?.cuerpo).toEqual({
+        codigo: 'CABCD2345',
+      }),
+    );
+  });
+
+  it('si el cupón ya no estaba libre, no dice «anulado»: avisa que no se anuló', async () => {
+    conServidor(true);
+    render(<CuponesComida idioma="es" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Anular' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, anular' }));
+    expect(await screen.findByText('Ese cupón ya no estaba libre: no se anuló.')).toBeTruthy();
   });
 
   it('crea el lote mandando el monto en centavos', async () => {

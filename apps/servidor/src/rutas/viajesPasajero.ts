@@ -21,7 +21,7 @@ import { exigirPuntoEnElPais } from '../destinoEnElPais';
 import { avisarPasoViaje } from '../avisosViaje';
 import { MOTIVO_CLIENTE_PIDIO_OTRO, senalDelConductor } from '../unViajeUnConductor';
 import { enIdiomaDePeticion, idiomaDeLaPeticion } from '../mensajesEn';
-import { leerLlegada, llegadaParaMostrar } from '../llegadaEstimada';
+import { leerLlegada, llegadaParaMostrar, rutaParaPasajero } from '../llegadaEstimada';
 import {
   SQL_CASOS_PANICO,
   cerrarPanico,
@@ -120,6 +120,7 @@ import {
   horaDelEvento,
 } from '../finanzas/conductor';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
+import { metodosPagoDeZona } from '../metodosPagoZona';
 import { tasaDeOperacion, tasaParaFijar } from './tasasReferencia';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { esquemaParaOtro, llevaEfectivo, primerNombre, revisarParaOtro } from '../viajeTercero';
@@ -130,7 +131,7 @@ import { revisarDesvio } from './seguridadViaje';
 import { enviarSms } from '../sms';
 import { encenderServicioEnZona, estadoServicioEnZona, exigirPuedeEncender } from './servicios';
 import { leerConfigPais, MONEDA_POR_PAIS, paisIncompleto } from '../internacional/paises';
-import { zonaPara } from './zonas';
+import { zonaParaCuenta } from './zonas';
 import { conPrecioNocheRuta, conPrecioZona, rutaPrecioPara } from '../precioZona';
 import { REUSO_RUTA_MINUTOS, REUSO_RUTA_RADIO_M, rutaParaCotizar } from '../rutaPorCalles';
 import { multiplicadorVigente } from '../viajesDinamica';
@@ -734,7 +735,8 @@ export async function cotizarParaCliente(
   /** C-CUPON-DIVOOX: la huella del aparato (sin ella no se calcula regalo: viajes fijos del reloj). */
   aparato: string | null = null,
 ) {
-  const zona = await zonaPara(db, d.origen.lat, d.origen.lng);
+  // C-ZONA-REAL-Y-PRUEBAS: una cuenta de prueba cotiza en la zona de pruebas que cubre el punto.
+  const zona = await zonaParaCuenta(db, clienteId, d.origen.lat, d.origen.lng);
   if (!zona) throw new ErrorDatos('Todavía no llegamos a esa dirección.', 'origen', 409);
   // C-VIAJE-EN-SU-ESTADO: el viaje vive en el estado donde empieza.
   await exigirOperacionEnSuEstado(env, zona.id);
@@ -1036,7 +1038,8 @@ export async function cotizarParaCliente(
     quienPaga,
     venceEn,
     dePrueba: fila.de_prueba === 1,
-    metodosPago: [...perfilPasajeros(zona.pais).metodosPago],
+    // C-METODOS-PAGO-POR-ZONA: las del país menos las que la ciudad tiene apagadas.
+    metodosPago: await metodosPagoDeZona(db, zona),
     // C-PRECIO-ZONA: el precio fijo de la zona (con el lugar de la ruta) y la ida y vuelta.
     precioZona: desglose.precioZona != null,
     ...(desglose.precioZona != null && rutaZona ? { lugarZona: rutaZona.hasta_nombre } : {}),
@@ -1129,7 +1132,7 @@ export async function cotizarParaCliente(
   // apagada y la app dice por qué (C-PAGO-CLARO), nunca una ventana de error.
   const disponibles = Object.fromEntries(
     await Promise.all(
-      perfil.metodosPago.map(async (m) => [
+      (await metodosPagoDeZona(db, zona)).map(async (m) => [
         m,
         m === 'pago_movil'
           ? await hayConductorQueRecibe(db, {
@@ -1368,7 +1371,9 @@ viajesPasajero.post('/viajes', async (c) => {
       'metodoPago',
       422,
     );
-  if (d.metodoPago !== 'saldo' && !perfilViaje.metodosPago.includes(d.metodoPago))
+  // C-METODOS-PAGO-POR-ZONA: tampoco se acepta una forma de pago que la ciudad tiene apagada.
+  const metodosAqui = await metodosPagoDeZona(db, { id: cot.zona_id, pais: paisViaje?.pais });
+  if (d.metodoPago !== 'saldo' && !metodosAqui.includes(d.metodoPago))
     throw new ErrorDatos('Ese método de pago no está disponible en tu ciudad.', 'metodoPago', 422);
   if (conSaldo && cot.moneda !== MONEDA_SALDO_DIVOOX)
     throw new ErrorDatos('El Saldo Divoox se usa en viajes en dólares.', 'metodoPago', 422);
@@ -1500,7 +1505,10 @@ viajesPasajero.post('/viajes', async (c) => {
     // M2: si el regalo ya cubre todo, no hay resto: «saldo» no es «no alcanza» (el regalo se queda).
     if (cuenta.resto > 0 && d.metodoPago === 'saldo')
       await falla(
-        'Tu Saldo Divoox no alcanza para todo el viaje. Elige cómo pagas el resto: Pago Móvil o Efectivo.',
+        // C-METODOS-PAGO-POR-ZONA: no se nombra una forma de pago que la ciudad tiene apagada.
+        metodosAqui.includes('pago_movil') && metodosAqui.includes('efectivo')
+          ? 'Tu Saldo Divoox no alcanza para todo el viaje. Elige cómo pagas el resto: Pago Móvil o Efectivo.'
+          : 'Tu Saldo Divoox no alcanza para todo el viaje. Elige cómo pagas el resto.',
       );
     if (cuenta.saldoUsado > 0) {
       const apartado = await apartarSaldoViaje(db, {
@@ -1531,13 +1539,16 @@ viajesPasajero.post('/viajes', async (c) => {
     const resto = pagaEnMano(Number(cot.total), regalo, saldoUsado);
     const rango = rangoParteDividida(resto);
     const mensaje =
-      d.metodoPago !== 'pago_movil'
-        ? 'Para dividir el pago, elige Pago Móvil y escribe cuánto mandas por Pago Móvil; el resto va en efectivo.'
-        : !rango
-          ? 'Lo que queda por pagar es muy poco para dividirlo. Elige Pago Móvil o Efectivo.'
-          : d.pagoMovilParte < rango.min || d.pagoMovilParte > rango.max
-            ? `Por Pago Móvil puedes mandar entre ${(rango.min / 100).toFixed(2)} y ${(rango.max / 100).toFixed(2)} ${cot.moneda}; el resto va en efectivo.`
-            : null;
+      // C-METODOS-PAGO-POR-ZONA: dividir deja una parte en efectivo; sin efectivo en la ciudad, no hay.
+      !metodosAqui.includes('efectivo')
+        ? 'En tu ciudad no se puede dividir el pago. Paga todo por Pago Móvil.'
+        : d.metodoPago !== 'pago_movil'
+          ? 'Para dividir el pago, elige Pago Móvil y escribe cuánto mandas por Pago Móvil; el resto va en efectivo.'
+          : !rango
+            ? 'Lo que queda por pagar es muy poco para dividirlo. Elige Pago Móvil o Efectivo.'
+            : d.pagoMovilParte < rango.min || d.pagoMovilParte > rango.max
+              ? `Por Pago Móvil puedes mandar entre ${(rango.min / 100).toFixed(2)} y ${(rango.max / 100).toFixed(2)} ${cot.moneda}; el resto va en efectivo.`
+              : null;
     if (mensaje) {
       await deshacerSaldo('pago_dividido_invalido');
       if (regalo) await liberarRegalo(db, op, 'pago_dividido_invalido');
@@ -1976,7 +1987,13 @@ function minutosEstimados(f: FilaViajeCliente, t: ReturnType<typeof tarifaDeCopi
  */
 async function llegadaDelViaje(db: D1Database, id: string, estado: string) {
   const fase = faseDeViaje(estado);
-  return fase ? llegadaParaMostrar(await leerLlegada(db, `viaje:${id}`), fase) : null;
+  if (!fase) return { llegadaEnVivo: null, rutaMarca: null };
+  const fila = await leerLlegada(db, `viaje:${id}`);
+  return {
+    llegadaEnVivo: llegadaParaMostrar(fila, fase),
+    // C-MAPA-DEL-PASAJERO: solo la marca; la línea se pide aparte cuando la marca cambia.
+    rutaMarca: rutaParaPasajero(fila, fase)?.marca ?? null,
+  };
 }
 
 /**
@@ -2222,7 +2239,7 @@ viajesPasajero.post('/viajes/avisame', async (c) => {
   const u = exigir(c, 'cliente');
   const d = await leerCuerpo(c, esquemaAvisame);
   const db = base(c);
-  const zona = await zonaPara(db, d.origen.lat, d.origen.lng);
+  const zona = await zonaParaCuenta(db, u.id, d.origen.lat, d.origen.lng);
   if (!zona) throw new ErrorDatos('Todavía no llegamos a esa dirección.', 'origen', 409);
   const { guardarAvisame } = await import('../sinConductoresCerca');
   const r = await guardarAvisame(db, {
@@ -2376,7 +2393,7 @@ viajesPasajero.get('/viajes/actual', async (c) => {
         paradas: await paradasDe(db, f.id),
         paradasMaximas: perfilPasajeros(f.pais).carro.paradasMaximas,
         ...(await enDosMonedas(db, f)),
-        llegadaEnVivo: await llegadaDelViaje(db, f.id, f.estado),
+        ...(await llegadaDelViaje(db, f.id, f.estado)),
         // C-CHAT-VIAJE-LLEGA: lo que el pasajero no ha visto del chat y el último mensaje.
         ...(await resumenChatViaje(db, f.id, u.id)),
         // C-SIN-CONDUCTORES-CERCA: a los 60 segundos sin que nadie reciba la oferta, se le dice.
@@ -2432,7 +2449,7 @@ viajesPasajero.get('/viajes/:id', async (c) => {
     paradas,
     paradasMaximas: perfilPasajeros(f.pais).carro.paradasMaximas,
     ...(await enDosMonedas(db, f)),
-    llegadaEnVivo: await llegadaDelViaje(db, f.id, f.estado),
+    ...(await llegadaDelViaje(db, f.id, f.estado)),
     // C-CHAT-VIAJE-LLEGA: también aquí (la pantalla del viaje abierta desde un aviso usa esta ficha).
     ...(await resumenChatViaje(db, f.id, u.id)),
     // C-SIN-CONDUCTORES-CERCA: también aquí.
@@ -2466,6 +2483,32 @@ viajesPasajero.get('/viajes/:id', async (c) => {
       conductor: viaje.conductor?.ubicacion ?? null,
     }),
   });
+});
+
+/**
+ * C-MAPA-DEL-PASAJERO (26 dic 2026, Richard tras su prueba en Novi; todos los países): la línea por
+ * las calles del tramo en marcha (el conductor viniendo a la recogida, o llevándote al destino), para
+ * el mapa del pasajero. Es la misma línea que el servidor ya guardó al calcular la llegada: una
+ * lectura por llave primaria, cero consultas a Google, cero escrituras. Solo el pasajero de ESE viaje
+ * y solo mientras está en marcha. Sin línea: `puntos: null` y la app no pinta ninguna recta.
+ */
+viajesPasajero.get('/viajes/:id/ruta-mapa', async (c) => {
+  const u = exigir(c, 'cliente');
+  const db = base(c);
+  const f = await db
+    .prepare(
+      `SELECT v.estado FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
+        WHERE o.id = ? AND o.cliente_id = ?`,
+    )
+    .bind(c.req.param('id'), u.id)
+    .first<{ estado: string }>();
+  if (!f) throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
+  const fase = faseDeViaje(f.estado);
+  const r = fase
+    ? rutaParaPasajero(await leerLlegada(db, `viaje:${c.req.param('id')}`), fase)
+    : null;
+  c.header('Cache-Control', 'private, no-store');
+  return c.json({ etapa: r?.etapa ?? null, puntos: r?.puntos ?? null, marca: r?.marca ?? null });
 });
 
 /**
@@ -2919,6 +2962,7 @@ viajesPasajero.get('/publico/viaje/:codigo', async (c) => {
   const f = await base(c)
     .prepare(
       `SELECT o.id, v.estado, v.origen_direccion, v.destino_direccion, v.destino_lat, v.destino_lng,
+              v.origen_lat, v.origen_lng,
               o.servicio_id, u.nombre AS conductor, d.lat, d.lng, d.ubicacion_en, h.marca, h.modelo, h.color, h.placa,
               s.motivo, v.pasajero_nombre, v.pin_recogida, v.metodo_pago, v.pago_movil_parte,
               (SELECT c2.nombre FROM usuarios c2 WHERE c2.id = o.cliente_id) AS quien_pide,
@@ -2957,6 +3001,17 @@ viajesPasajero.get('/publico/viaje/:codigo', async (c) => {
         : null,
       ubicacion: f.lat != null && f.lng != null ? { lat: Number(f.lat), lng: Number(f.lng) } : null,
       ubicacionEn: f.ubicacion_en ?? null,
+      // C-MAPA-EN-EL-ENLACE: lo que la página necesita para pintar el mapa. La línea por las calles se
+      // pide aparte, solo cuando esta marca cambia.
+      destinoPunto:
+        f.destino_lat != null && f.destino_lng != null
+          ? { lat: Number(f.destino_lat), lng: Number(f.destino_lng) }
+          : null,
+      origenPunto:
+        f.origen_lat != null && f.origen_lng != null
+          ? { lat: Number(f.origen_lat), lng: Number(f.origen_lng) }
+          : null,
+      rutaMarca: (await llegadaDelViaje(base(c), String(f.id), estado)).rutaMarca,
       // C-VIAJE-TERCERO: el enlace que le llegó a la persona dice que es para ella, quién lo pidió, su
       // código (hasta que sube), si ya está pagado, la foto del conductor y el botón de seguridad.
       paraTi:
@@ -2974,6 +3029,30 @@ viajesPasajero.get('/publico/viaje/:codigo', async (c) => {
           : null,
     },
   });
+});
+
+/**
+ * C-MAPA-EN-EL-ENLACE (26 dic 2026, Richard) — todos los países. La línea por las calles del tramo en
+ * marcha, para quien tiene el enlace. Es la misma que ya se guardó para la hora de llegada: no llama
+ * a Google ni escribe nada. Con el viaje terminado, o con un enlace que no existe, no entrega nada.
+ */
+viajesPasajero.get('/publico/viaje/:codigo/ruta-mapa', async (c) => {
+  const codigo = c.req.param('codigo');
+  if (!/^[A-Za-z0-9_-]{40,60}$/.test(codigo))
+    throw new ErrorDatos('Este enlace no existe.', undefined, 404);
+  const db = base(c);
+  const f = await db
+    .prepare(
+      `SELECT o.id, v.estado FROM viajes_compartidos s JOIN operaciones o ON o.id = s.operacion_id
+         JOIN viajes v ON v.operacion_id = o.id WHERE s.huella = ?`,
+    )
+    .bind(await sha256(codigo))
+    .first<{ id: string; estado: string }>();
+  if (!f) throw new ErrorDatos('Este enlace no existe.', undefined, 404);
+  const fase = faseDeViaje(f.estado);
+  const r = fase ? rutaParaPasajero(await leerLlegada(db, `viaje:${f.id}`), fase) : null;
+  c.header('Cache-Control', 'private, no-store');
+  return c.json({ etapa: r?.etapa ?? null, puntos: r?.puntos ?? null, marca: r?.marca ?? null });
 });
 
 /** C-VIAJE-TERCERO: el enlace de la persona (solo ese), si el viaje sigue en marcha. */

@@ -21,6 +21,8 @@ export const INDICE_MANUAL_GERENTE = [
   'business/zone-manager-forgot-pin',
   'business/zone-manager-several-zones',
   'business/zone-manager-sign-ups',
+  'business/zone-manager-businesses',
+  'business/zone-manager-food-coupons',
   'business/zone-manager-support-inbox',
   'business/zone-manager-settle-with-divoox',
   'business/zone-manager-sell-balance',
@@ -291,6 +293,108 @@ const es: Guia[] = [
       'Baja a «Últimos registros» para ver las cuentas más nuevas.',
     ],
     nota: 'Estos números son para tu trabajo en tu zona. No los compartas fuera de tu equipo.',
+  },
+  {
+    // C-COMERCIOS-DEL-GERENTE (25 dic 2026): los comercios de su ciudad y cuáles no han subido su carta.
+    id: 'zone-manager-businesses',
+    titulo: 'Comercios: ayuda a los de tu ciudad a subir su carta',
+    resumen:
+      'En la pestaña «Comercios» de tu panel ves los comercios registrados en tu ciudad y en qué va cada uno. Arriba salen los que ya fueron aprobados y todavía no cargaron ningún producto: esos son los que necesitan tu visita, porque sin productos los clientes no los ven.',
+    explicacion: [
+      'La pestaña «Comercios» aparece en tu panel cuando Divoox la habilita para tu cuenta. Si no la ves y la necesitas para tu trabajo, pídesela a la Gerencia de Divoox.',
+      'Arriba hay un aviso con cuántos comercios aprobados no tienen carta. Un comercio aprobado ya puede vender, pero si no cargó productos, los clientes no lo encuentran en la app.',
+      'Cada comercio lleva una etiqueta con su paso. «Aprobado, sin carta»: no cargó nada. «Le faltan productos»: ya cargó algo y con eso ya puede vender, pero todavía no llega a los tres productos que le pedimos para arrancar con buena carta. «En revisión»: Divoox todavía está revisando su cuenta. «Listo para vender»: ya tiene su carta. «En pausa»: está en pausa y por ahora no vende.',
+      'Debajo del nombre ves lo que importa en su paso. Si no tiene carta o le faltan productos: cuántos tiene, hace cuántos días fue aprobado y cuántos recordatorios le envió Divoox. Si está en revisión: el día en que se registró. Si está listo: si está abierto o cerrado en este momento. Mientras más días lleva sin carta, más arriba sale.',
+      'Con los botones de arriba de la lista ves un solo grupo: todos, los que no tienen carta, los que tienen pocos productos, los que están en revisión o los que ya están listos.',
+      'Cómo ayudas: visita el comercio y acompáñalo a subir sus primeros tres productos desde la app Divoox Merchant. Puede cargarlos uno por uno, con una foto de su carta o con una planilla.',
+      'Ves solo tu ciudad. Si diriges varias, ves los comercios de todas. El teléfono del comercio aparece solo si Divoox te habilitó ver los datos de contacto.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-comercios-pestana-es.webp',
+        alt: 'El panel del Gerente de Zona con sus pestañas; entre ellas, Comercios.',
+        pie: 'La pestaña «Comercios», arriba de tu panel. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-comercios-aviso-es.webp',
+        alt: 'La pestaña Comercios con el aviso de dos comercios aprobados que no tienen carta y los botones para ver cada grupo.',
+        pie: 'Arriba, los que necesitan tu visita. Debajo, los botones para ver cada grupo. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-comercios-lista-es.webp',
+        alt: 'La lista de comercios con la etiqueta de cada uno: aprobado sin carta, le faltan productos, en revisión y listo para vender.',
+        pie: 'Cada comercio con su paso, sus productos y los recordatorios que ya recibió. Nombres de ejemplo.',
+      },
+    ],
+    preguntas: [
+      '¿Cómo sé qué comercios de mi ciudad no han subido su carta?',
+      '¿Por qué un comercio aprobado no aparece en la app de los clientes?',
+      '¿Cuántos productos necesita un comercio para empezar a vender?',
+      '¿Por qué no me aparece la pestaña Comercios en mi panel?',
+    ],
+    pasos: [
+      'Abre tu panel de Gerente de Zona.',
+      'Toca la pestaña «Comercios».',
+      'Lee el aviso de arriba: te dice cuántos comercios aprobados no tienen carta.',
+      'Toca «Aprobado, sin carta» para ver solo esos.',
+      'Visita cada uno y ayúdalo a subir sus primeros tres productos desde Divoox Merchant.',
+      'Vuelve a la pestaña: cuando tenga su carta, pasa a «Listo para vender».',
+    ],
+    nota: 'Esta lista es para tu trabajo en tu zona. No la compartas fuera de tu equipo.',
+  },
+  {
+    // C-CUPON-COMIDA-GERENTE (26 dic 2026): los cupones de los combos que le compró a un comercio.
+    id: 'zone-manager-food-coupons',
+    titulo: 'Cupones de comida: regala los combos que le compraste a un comercio',
+    resumen:
+      'Cuando le compras combos a un comercio de tu ciudad para regalarlos, los anotas en tu panel y sacas un cupón por cada combo. Cada cupón es un tique con el combo, el comercio y su código, listo para WhatsApp o para imprimir. Quien lo usa no paga la comida, porque ya está pagada, y le paga al conductor la carrera y el servicio.',
+    explicacion: [
+      '«Cupones de comida» aparece debajo de la lista de comercios, en la pestaña «Comercios», cuando Divoox lo habilita para tu cuenta. Si no lo ves y lo necesitas para tu trabajo, pídeselo a la Gerencia de Divoox.',
+      'Primero llegas a un acuerdo con el comercio y le pagas tú los combos. Divoox no mueve dinero con estos cupones: solo deja anotado cuántos combos compraste, a qué precio y a quién.',
+      'Después llenas los datos: el comercio, qué combo lleva el cupón (escríbelo como lo va a leer la persona), el precio de cada combo, cuántos compraste y hasta qué día sirven.',
+      'La captura del pago al comercio es obligatoria. El comercio recibe un aviso con cuántos combos le compraste y cuánto fue, para que sepa que van a llegar esos pedidos.',
+      'Solo aparecen los comercios de tu ciudad que ya están aprobados, tienen productos en su carta y cargaron su cuenta para recibir pagos. Si a un comercio le falta la carta o esa cuenta, la pantalla te lo dice: ayúdalo primero a cargarla en Divoox Merchant y después cómprale los combos.',
+      'Al generar, sale un cupón por cada combo, cada uno con su código. El tique dice qué combo lleva, en qué comercio, que la comida ya está pagada y que quien lo usa le paga al conductor la carrera y el servicio cuando llega el pedido.',
+      'Cada cupón sirve una sola vez y solo en ese comercio, hasta el final del día que elegiste. Si la persona pide algo más caro que el combo, paga la diferencia. Al recibir el pedido le paga al conductor la carrera y el servicio que la app le muestra al pedir.',
+      'En «Tus cupones» ves cada compra con cuántos cupones quedan sin usar, cuántos ya se usaron y cuántos vencieron. Puedes imprimir los tiques o mandar uno por WhatsApp.',
+      'Si no vas a entregar los que quedan, puedes anularlos. La pantalla te pide confirmar, porque no se puede deshacer: la captura de ese pago no sirve para otra compra y el comercio recibe un aviso.',
+      'La captura es una por compra. La misma imagen no sirve para dos compras, aunque la subas otra vez.',
+      'Hay un máximo de cupones por vez y por día, y un precio máximo por combo. La pantalla te dice cuántos puedes generar hoy.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-cupones-formulario-es.webp',
+        alt: 'La sección Cupones de comida con el comercio elegido, el nombre del combo, el precio y la cantidad.',
+        pie: 'Anota el combo como lo va a leer la persona, su precio y cuántos compraste. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-cupones-lote-es.webp',
+        alt: 'El final del formulario con la captura del pago al comercio, el total y el botón Generar cupones; debajo, Tus cupones con la compra y cuántos quedan sin usar.',
+        pie: 'Sube la captura del pago y revisa el total antes de generar. Debajo queda cada compra con sus cupones. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-cupones-tique-es.webp',
+        alt: 'Los tiques de una compra: cada uno con el combo, el comercio, el código, el aviso de que la comida ya está pagada y lo que se le paga al conductor: la carrera y el servicio.',
+        pie: 'Cada cupón es un tique para imprimir o mandar por WhatsApp. Códigos de ejemplo.',
+      },
+    ],
+    preguntas: [
+      '¿Cómo regalo comida de un comercio de mi ciudad con un cupón?',
+      '¿Quién le paga al comercio los combos de los cupones?',
+      '¿Qué paga la persona que usa un cupón de comida?',
+      '¿Puedo anular los cupones que no entregué?',
+      '¿Por qué un comercio de mi ciudad no aparece para comprarle combos?',
+    ],
+    pasos: [
+      'Acuerda el combo y su precio con el comercio, y págale.',
+      'Abre tu panel, toca «Comercios» y baja a «Cupones de comida».',
+      'Elige el comercio y escribe qué combo lleva el cupón.',
+      'Escribe el precio de cada combo y cuántos compraste.',
+      'Elige hasta qué día sirven y sube la captura del pago al comercio.',
+      'Toca «Generar cupones».',
+      'En «Tus cupones», toca «Ver los tiques» para imprimirlos o mandarlos por WhatsApp.',
+    ],
+    nota: 'Entrega cada cupón a una persona distinta: cada código sirve una sola vez.',
   },
   {
     // C-SOPORTE-GERENTE (13 dic 2026): qué es automático y qué atiendes tú (soporte y verificación).
@@ -1087,6 +1191,108 @@ const en: Guia[] = [
       'Scroll to "Latest sign-ups" to see the newest accounts.',
     ],
     nota: 'These numbers are for your work in your zone. Do not share them outside your team.',
+  },
+  {
+    // C-COMERCIOS-DEL-GERENTE (25 dic 2026): the businesses in their city and which have no menu yet.
+    id: 'zone-manager-businesses',
+    titulo: 'Businesses: help the ones in your city add their menu',
+    resumen:
+      'In the “Businesses” tab of your panel you see the businesses that signed up in your city and where each one stands. At the top are the ones that were approved and have not added any items yet: those are the ones that need your visit, because without items customers cannot see them.',
+    explicacion: [
+      'The “Businesses” tab appears in your panel when Divoox enables it for your account. If you do not see it and you need it for your work, ask Divoox management.',
+      'At the top there is a notice with how many approved businesses have no menu. An approved business can already sell, but if it has not added items, customers cannot find it in the app.',
+      'Each business has a label with its step. “Approved, no menu”: it added nothing. “Needs more items”: it already added something and can sell with that, but it has not reached the three items we ask for to start with a good menu. “Under review”: Divoox is still reviewing its account. “Ready to sell”: it has its menu. “Paused”: it is paused and is not selling for now.',
+      'Under the name you see what matters for its step. With no menu or with few items: how many it has, how many days ago it was approved and how many reminders Divoox sent it. Under review: the day it signed up. Ready: whether it is open or closed right now. The longer it has gone without a menu, the higher it appears.',
+      'With the buttons above the list you see one group at a time: all, the ones with no menu, the ones with few items, the ones under review or the ones that are ready.',
+      'How you help: visit the business and help it add its first three items from the Divoox Merchant app. It can add them one by one, with a photo of its menu or with a spreadsheet.',
+      'You only see your city. If you run several, you see the businesses in all of them. The business phone number appears only if Divoox enabled contact details for you.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-comercios-pestana-en.webp',
+        alt: 'The Zone Manager panel with its tabs, including Businesses.',
+        pie: 'The “Businesses” tab, at the top of your panel. Sample data.',
+      },
+      {
+        src: '/docs/gerente-comercios-aviso-en.webp',
+        alt: 'The Businesses tab with the notice that two approved businesses have no menu and the buttons to see each group.',
+        pie: 'At the top, the ones that need your visit. Below, the buttons to see each group. Sample data.',
+      },
+      {
+        src: '/docs/gerente-comercios-lista-en.webp',
+        alt: 'The list of businesses with each one’s label: approved with no menu, needs more items, under review and ready to sell.',
+        pie: 'Each business with its step, its items and the reminders it already received. Sample names.',
+      },
+    ],
+    preguntas: [
+      'How do I know which businesses in my city have not added their menu?',
+      'Why does an approved business not show up in the customer app?',
+      'How many items does a business need to start selling?',
+      'Why do I not see the Businesses tab in my panel?',
+    ],
+    pasos: [
+      'Open your Zone Manager panel.',
+      'Tap the “Businesses” tab.',
+      'Read the notice at the top: it tells you how many approved businesses have no menu.',
+      'Tap “Approved, no menu” to see only those.',
+      'Visit each one and help it add its first three items from Divoox Merchant.',
+      'Come back to the tab: once it has its menu, it moves to “Ready to sell”.',
+    ],
+    nota: 'This list is for your work in your zone. Do not share it outside your team.',
+  },
+  {
+    // C-CUPON-COMIDA-GERENTE (26 dic 2026): los cupones de los combos que le compró a un comercio.
+    id: 'zone-manager-food-coupons',
+    titulo: 'Food coupons: give away the combos you bought from a business',
+    resumen:
+      'When you buy combos from a business in your city to give away, you record them in your panel and get one coupon per combo. Each coupon is a ticket with the combo, the business and its code, ready for WhatsApp or printing. Whoever uses it does not pay for the food, because it is already paid for, and pays the driver the delivery and the service.',
+    explicacion: [
+      '“Food coupons” appears below the list of businesses, in the “Businesses” tab, when Divoox enables it for your account. If you do not see it and you need it for your work, ask Divoox Management.',
+      'First you reach an agreement with the business and you pay it for the combos. Divoox moves no money with these coupons: it only records how many combos you bought, at what price and from whom.',
+      'Then you fill in the details: the business, which combo the coupon is for (write it as the person will read it), the price of each combo, how many you bought and until which day they are valid.',
+      'The proof of payment to the business is required. The business gets a notice with how many combos you bought and the total, so it knows those orders are coming.',
+      'Only businesses in your city that are approved, have items on their menu and have added their account to receive payments appear. If a business is missing its menu or that account, the screen tells you: help it add it in Divoox Merchant first and then buy the combos from it.',
+      'When you generate, you get one coupon per combo, each with its own code. The ticket says which combo it is for, at which business, that the food is already paid for and that whoever uses it pays the driver the delivery and the service when the order arrives.',
+      'Each coupon works once and only at that business, until the end of the day you chose. If the person orders something more expensive than the combo, they pay the difference. When the order arrives they pay the driver the delivery and the service the app shows when ordering.',
+      'Under “Your coupons” you see each purchase with how many coupons are unused, how many were used and how many expired. You can print the tickets or send one on WhatsApp.',
+      'If you will not hand out the remaining ones, you can void them. The screen asks you to confirm, because it cannot be undone: the proof of that payment cannot be used for another purchase and the business gets a notice.',
+      'One proof per purchase. The same image cannot back two purchases, even if you upload it again.',
+      'There is a maximum number of coupons at a time and per day, and a maximum price per combo. The screen tells you how many you can generate today.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-cupones-formulario-en.webp',
+        alt: 'The Food coupons section with the business chosen, the combo name, the price and the quantity.',
+        pie: 'Write the combo as the person will read it, its price and how many you bought. Sample data.',
+      },
+      {
+        src: '/docs/gerente-cupones-lote-en.webp',
+        alt: 'The end of the form with the proof of payment to the business, the total and the Generate coupons button; below, Your coupons with the purchase and how many are unused.',
+        pie: 'Upload the proof of payment and check the total before generating. Below, each purchase with its coupons. Sample data.',
+      },
+      {
+        src: '/docs/gerente-cupones-tique-en.webp',
+        alt: 'The tickets of a purchase: each with the combo, the business, the code, the note that the food is already paid for and what is paid to the driver: the delivery and the service.',
+        pie: 'Each coupon is a ticket to print or send on WhatsApp. Sample codes.',
+      },
+    ],
+    preguntas: [
+      'How do I give away food from a business in my city with a coupon?',
+      'Who pays the business for the combos on the coupons?',
+      'What does the person who uses a food coupon pay?',
+      'Can I void the coupons I did not hand out?',
+      'Why does a business in my city not appear so I can buy combos from it?',
+    ],
+    pasos: [
+      'Agree on the combo and its price with the business, and pay it.',
+      'Open your panel, tap “Businesses” and scroll down to “Food coupons”.',
+      'Choose the business and write which combo the coupon is for.',
+      'Write the price of each combo and how many you bought.',
+      'Choose until which day they are valid and upload the proof of payment to the business.',
+      'Tap “Generate coupons”.',
+      'Under “Your coupons”, tap “See the tickets” to print them or send them on WhatsApp.',
+    ],
+    nota: 'Give each coupon to a different person: each code works only once.',
   },
   {
     // C-SOPORTE-GERENTE (Dec 13, 2026): what is automatic and what you handle (support and verification).
