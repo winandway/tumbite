@@ -13,7 +13,7 @@ Todos los países, en español y en inglés. Un solo renglón de la política, e
 
 - Antes: «(en el chat propio de las apps, solo si diste tu permiso)».
 - Ahora: «(en el chat propio de la app para iPhone, solo si diste tu permiso)».
-- Fuera del módulo: seis renglones de las guías públicas que decían lo mismo, y su copia para Camila.
+- Fuera del módulo: ocho renglones de las guías públicas que decían lo mismo (seis de la captura y dos de lo que Camila recuerda por correo), y su copia para Camila.
 
 ## Por qué
 
@@ -30,4 +30,7 @@ Revertir los commits: vuelve el renglón anterior. No hay datos ni tablas que de
 
 ## Respuesta del dueño
 
-PENDIENTE_DUENO
+Contesta: revisor-calidad
+Qué gana: la política deja de decir que en todas las apps hace falta permiso para que se lea la captura, y coincide con Driver para Android, que ya no lo pide.
+Qué puede romper: en las versiones viejas de Driver para Android y en iPad, donde sí se pide el permiso, ese renglón dice que se lee más de lo que se lee.
+¿Puede esperar a la 1.0?: No. Tiene que estar en vivo antes de mandar a Google el Driver para Android sin permiso.
