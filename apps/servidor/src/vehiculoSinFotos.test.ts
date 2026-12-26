@@ -264,23 +264,57 @@ describe('C-VEHICULO-SIN-FOTOS: motivo propio en «Cuentas trabadas»', () => {
       new Map(
         ids.map((x) => [x, { servicios: pueden.has(x) ? ['carro'] : [] }]),
       )) as unknown as typeof veredictosTrabajo;
-    const hora = (h: number) => new Date(Date.UTC(2026, 11, 26, h));
     const entraron = new Set<string>();
-    for (let h = 0; h < 2; h++)
-      for (const c of await sinFotosQueNoPueden(m.DB, [...aptos, bloqueado], {
-        ahora: hora(h),
-        veredictos,
-      }))
+    for (let vuelta = 0; vuelta < 2; vuelta++)
+      for (const c of await sinFotosQueNoPueden(m.DB, [...aptos, bloqueado], { veredictos }))
         entraron.add(c.conductorId);
     // En dos vueltas le tocó su turno; los que pueden trabajar no entraron nunca.
     expect([...entraron]).toEqual(['bloqueado']);
-    // El lote rota: en dos horas seguidas pasan todos.
-    const vistos = new Set(
-      [0, 1].flatMap((h) =>
-        loteSinFotosNuevos([...aptos, bloqueado], hora(h)).map((c) => c.conductorId),
-      ),
+  });
+
+  it('el lote sigue donde quedó la vuelta anterior: con cualquier cantidad pasan todos, y sin sobrar nadie no guarda nada', () => {
+    const gente = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        conductorId: `c-${String(i).padStart(4, '0')}`,
+        desde: `2026-12-${String(1 + (i % 20)).padStart(2, '0')} 10:00:00`,
+      }));
+    for (const n of [31, 45, 60, 104, 250]) {
+      const vistos = new Set<string>();
+      let cursor = '';
+      const vueltas = Math.ceil(n / LOTE_SIN_FOTOS_NUEVOS);
+      for (let v = 0; v < vueltas; v++) {
+        const r = loteSinFotosNuevos(gente(n), cursor);
+        expect(r.lote).toHaveLength(LOTE_SIN_FOTOS_NUEVOS);
+        for (const c of r.lote) vistos.add(c.conductorId);
+        cursor = r.cursor ?? '';
+      }
+      expect(vistos.size, `con ${n}`).toBe(n);
+    }
+    expect(loteSinFotosNuevos(gente(LOTE_SIN_FOTOS_NUEVOS), '')).toMatchObject({ cursor: null });
+  });
+
+  it('el número del menú no cuenta a quien solo tiene el vehículo sin fotos; con otro motivo más, sí', async () => {
+    const m = mundo({}, { host: 'staging.tumbite.com' });
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    const c = await sinFotos(m, { horas: 72 });
+    const env = { DB: m.DB, ...m.extra } as unknown as Env;
+    await revisarCuentasTrabadas(env, m.DB);
+    await seguirTrabadas(env, m.DB);
+    const menu = async () =>
+      (
+        (await m.llamar('GET', '/datos/panel/avisos', undefined, admin.token)).datos.menu as {
+          clave: string;
+          cantidad: number;
+        }[]
+      ).find((x) => x.clave === 'stuck-accounts')?.cantidad ?? 0;
+    expect(await menu()).toBe(0);
+    await q(
+      m,
+      "INSERT INTO cuentas_trabadas (id, conductor_id, motivo, desde) VALUES (?, ?, 'sin_avisos', datetime('now'))",
+      id('ct'),
+      c.id,
     );
-    expect(vistos.size).toBe(LOTE_SIN_FOTOS_NUEVOS + 1);
+    expect(await menu()).toBe(1);
   });
 
   it('el mensaje dice «solo falta su foto» únicamente a quien ya tiene la identidad aprobada', () => {

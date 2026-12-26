@@ -96,15 +96,19 @@ describe('C-VEHICULO-SIN-FOTOS · cuándo se abre solo', () => {
 
 describe('C-VEHICULO-SIN-FOTOS · la línea de arriba', () => {
   it('con el género de cada vehículo, en español', () => {
-    expect(lineaFaltaFoto('moto', 'es')).toBe('Tu moto quedó guardada. Solo falta su foto.');
+    expect(lineaFaltaFoto('moto', 'es')).toBe('Tu moto quedó guardada. Falta su foto.');
     expect(lineaFaltaFoto('carro', 'es')).toMatch(/^Tu carro quedó guardado\./);
     expect(lineaFaltaFoto('scooter', 'es')).toMatch(/^Tu scooter quedó guardado\./);
     expect(lineaFaltaFoto('motocarga', 'es')).toMatch(/^Tu motocarga quedó guardada\./);
     expect(lineaFaltaFoto('motocarro', 'es')).toMatch(/^Tu motocarro quedó guardado\./);
     expect(lineaFaltaFoto('otro', 'es')).toMatch(/^Tu vehículo quedó guardado\./);
   });
+  it('no dice «solo»: Driver no sabe si además le falta otro paso', () => {
+    expect(lineaFaltaFoto('moto', 'es')).not.toMatch(/solo/i);
+    expect(lineaFaltaFoto('moto', 'en')).not.toMatch(/only/i);
+  });
   it('en inglés', () => {
-    expect(lineaFaltaFoto('carro', 'en')).toBe('Your car is saved. Only its photo is missing.');
+    expect(lineaFaltaFoto('carro', 'en')).toBe('Your car is saved. Its photo is still missing.');
   });
 });
 

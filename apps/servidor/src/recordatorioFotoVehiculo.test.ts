@@ -214,6 +214,40 @@ describe('C-VEHICULO-SIN-FOTOS: el recordatorio de la foto del vehículo, por ci
     expect(f.results.map((x) => x.usuario_id)).toEqual([marina.id]);
   });
 
+  it('lo que sale en una ciudad aparte no le quita cupo a una ciudad con todo encendido', async () => {
+    const s = await escenario();
+    const enviados = correos();
+    await s.conductor('Marina Ejemplo', true);
+    // La ciudad de Marina tiene todos los recordatorios encendidos, con un tope del día pequeño.
+    await guardarAjustesRezagados(s.m.DB, {
+      ...(await leerAjustesRezagados(s.m.DB)),
+      zonas: { [CCS.id]: 'encendido' },
+      topeDiario: 5,
+    });
+    // Otra ciudad va aparte y ya gastó su cupo entero hoy.
+    const APARTE = 'VE-BOL-EJEMPLO';
+    await s.m.DB.prepare(
+      "INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa) VALUES (?, 'Ciudad Ejemplo', 'VE', 'VES', 'America/Caracas', 8.3, -62.7, 20, 1)",
+    )
+      .bind(APARTE)
+      .run();
+    const otro = await s.m.cuenta('repartidor', 'Pablo Ejemplo');
+    await s.m.DB.prepare('UPDATE usuarios SET zona_id = ? WHERE id = ?')
+      .bind(APARTE, otro.id)
+      .run();
+    await guardarZonasFotoVehiculo(s.m.DB, [APARTE]);
+    for (let i = 0; i < TOPE_DIARIO_FOTO_VEHICULO; i++)
+      await s.m.DB.prepare(
+        `INSERT INTO rezagados_mensajes (id, usuario_id, paso, canal, origen, numero, estado, texto, creado_en)
+         VALUES (?, ?, 'foto_vehiculo', 'correo', 'auto', 1, 'enviado', 'x', datetime('now', '+3 hours'))`,
+      )
+        .bind(`rm-${i}`, otro.id)
+        .run();
+    await correrRezagados(s.env, s.m.DB, dentroDe(4));
+    // A Marina le llega igual: los sesenta de la otra ciudad no cuentan para el tope de la suya.
+    expect(enviados).toHaveLength(1);
+  });
+
   it('por WhatsApp también sale SOLO la foto del vehículo, y solo a quien le falta', async () => {
     const s = await escenario(META);
     correos();

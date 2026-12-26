@@ -170,6 +170,8 @@ const T = {
     foto_frente: 'foto del frente',
     foto_placa: 'foto de la placa',
     faltaFrente: 'Falta la foto del frente.',
+    fotosLeyendo: 'Estamos leyendo tus fotos.',
+    fotosSinLeer: 'No pudimos leer tus fotos. Revisa tu conexión y vuelve a entrar.',
     terminar: 'Terminar',
     guardar: 'Guardar',
     guardado: (v: string) => `Tu ${v} quedó guardada y está en revisión.`,
@@ -252,6 +254,8 @@ const T = {
     foto_frente: 'front photo',
     foto_placa: 'plate photo',
     faltaFrente: 'The front photo is missing.',
+    fotosLeyendo: 'We’re loading your photos.',
+    fotosSinLeer: 'We couldn’t load your photos. Check your connection and come back.',
     terminar: 'Finish',
     guardar: 'Save',
     guardado: (v: string) => `Your ${v} is saved and under review.`,
@@ -1222,8 +1226,10 @@ export function AgregarVehiculo({
   function pasoDeFotos() {
     const indice = pasos.findIndex((p) => p.clave === 'fotos');
     const actual = pasos.at(indice);
-    // Con «Terminar» deshabilitado siempre va su porqué, también si la lista no llegó a cargar.
-    const falta = sinFrente;
+    // Solo se dice que falta la foto cuando ya se leyeron sus fotos: antes de eso no se sabe, y decirlo
+    // a quien sí la subió sería falso. Mientras tanto «Terminar» lleva su otro porqué.
+    const falta = cargado && sinFrente;
+    const sinLeer = !cargado ? (error ? t.fotosSinLeer : t.fotosLeyendo) : '';
     const alTerminar = () => {
       if (alSiguiente('fotos')) void terminar();
     };
@@ -1275,6 +1281,14 @@ export function AgregarVehiculo({
             {t.faltaFrente}
           </Text>
         ) : null}
+        {sinLeer ? (
+          <Text
+            testID="agregar-vehiculo-fotos-sin-leer"
+            style={[LETRA.cuerpo, { color: COLOR.texto, marginBottom: 8 }]}
+          >
+            {sinLeer}
+          </Text>
+        ) : null}
         <BotonesDePasos
           idioma={idioma}
           porQue={porQue}
@@ -1289,7 +1303,7 @@ export function AgregarVehiculo({
                 disabled={sinFrente}
                 accessibilityRole="button"
                 accessibilityLabel={t.terminar}
-                accessibilityHint={falta ? t.faltaFrente : undefined}
+                accessibilityHint={falta ? t.faltaFrente : sinLeer || undefined}
                 accessibilityState={{ disabled: true }}
                 testID="agregar-vehiculo-terminar"
                 style={{

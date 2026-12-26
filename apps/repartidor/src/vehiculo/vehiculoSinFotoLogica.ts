@@ -60,6 +60,6 @@ export function pasoFotosSolas(p: {
 export function lineaFaltaFoto(tipo: string, idioma: Idioma): string {
   const { inicial, femenino } = nombreVehiculo(tipo, idioma);
   return idioma === 'en'
-    ? `${inicial} is saved. Only its photo is missing.`
-    : `${inicial} quedó guardad${femenino ? 'a' : 'o'}. Solo falta su foto.`;
+    ? `${inicial} is saved. Its photo is still missing.`
+    : `${inicial} quedó guardad${femenino ? 'a' : 'o'}. Falta su foto.`;
 }

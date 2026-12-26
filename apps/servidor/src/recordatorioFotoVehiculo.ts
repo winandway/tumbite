@@ -64,7 +64,11 @@ export async function gastoDelDiaPorCiudades(
   };
 }
 
-const esquema = z.object({ zonas: z.array(z.string().min(1).max(60)).max(500) });
+/** Cuántas ciudades pueden ir aparte: cada una es un valor de la consulta del cupo (la base admite 100). */
+export const MAXIMO_CIUDADES_FOTO_VEHICULO = 80;
+const esquema = z.object({
+  zonas: z.array(z.string().min(1).max(60)).max(MAXIMO_CIUDADES_FOTO_VEHICULO),
+});
 
 /** Las ciudades donde el recordatorio de la foto del vehículo está encendido aparte. */
 export async function leerZonasFotoVehiculo(db: D1Database): Promise<string[]> {

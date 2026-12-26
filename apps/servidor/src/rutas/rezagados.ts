@@ -23,6 +23,7 @@ import {
   smsDeRegistroEncendido,
 } from '../rezagados';
 import {
+  MAXIMO_CIUDADES_FOTO_VEHICULO,
   ciudadesFotoVehiculo,
   guardarZonasFotoVehiculo,
   leerZonasFotoVehiculo,
@@ -134,6 +135,12 @@ rezagadosRutas.put('/admin/recordatorio-foto-vehiculo', async (c) => {
   const despues = d.encender
     ? [...new Set([...antes, d.zonaId])]
     : antes.filter((x) => x !== d.zonaId);
+  if (despues.length > MAXIMO_CIUDADES_FOTO_VEHICULO)
+    throw new ErrorDatos(
+      'Ya hay muchas ciudades con este recordatorio aparte. Enciende «Recordatorios de registro» en algunas y vuelve a intentar.',
+      'zonaId',
+      409,
+    );
   await guardarZonasFotoVehiculo(db, despues);
   await db
     .prepare(
