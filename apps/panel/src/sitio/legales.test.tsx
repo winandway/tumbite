@@ -652,6 +652,21 @@ describe('C-FLEX-MODERACION · el chat del paquete en la política', () => {
 });
 
 /**
+ * C-CAMIONES-CLASIFICADOS (26 dic 2026): la política cuenta el chat de Camiones, entre quien publica una
+ * carga y el conductor que le contestó, y que también se puede reportar y bloquear.
+ */
+describe('C-CAMIONES-CLASIFICADOS · el chat de Camiones en la política', () => {
+  it('lo cuenta en los dos idiomas, con reportar y bloquear', () => {
+    const es = texto(PRIVACIDAD.es);
+    const en = texto(PRIVACIDAD.en);
+    expect(es).toMatch(/publicas una carga en Camiones.*antes de contratar/);
+    expect(es).toMatch(/en Camiones, tampoco verás su camión ni sus precios, ni él tus cargas/);
+    expect(en).toMatch(/post a load in Trucks.*before you book/);
+    expect(en).toMatch(/in Trucks, you also won’t see their truck or prices, nor they your loads/);
+  });
+});
+
+/**
  * C-FLEX-NUMERO-VERAZ (22 dic 2026): la lista «con quién compartimos» también dice que el conductor de
  * un paquete de Divoox Flex ve, mientras hace la ruta, el teléfono de quien recibe. Antes solo lo decía
  * la sección del chat. Comprobado en ROJO con la lista como estaba.

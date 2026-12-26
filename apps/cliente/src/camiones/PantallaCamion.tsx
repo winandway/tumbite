@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { type CamionPublico, ErrorApi } from '@tumbite/compartido';
-import { Boton, COLOR, LETRA, RADIO, Text, useSesion } from '@tumbite/movil';
+import { Boton, BotonReportar, COLOR, LETRA, RADIO, Text, useSesion } from '@tumbite/movil';
 import { EstadoDeCarga, PantallaDeCamiones } from './Armazon';
 import {
   EstadoConexion,
@@ -107,6 +107,7 @@ export function PantallaCamion() {
             extra={<Reputacion camion={camion} idioma={idioma} />}
           />
           {camion.nota ? <Text style={LETRA.cuerpo}>{camion.nota}</Text> : null}
+          {camion.nota || camion.foto ? <BotonReportar tipo="ficha_camion" id={camion.id} /> : null}
           <Text style={LETRA.secundario}>
             {camion.conectado ? t.siConectado : t.siDesconectado}
           </Text>

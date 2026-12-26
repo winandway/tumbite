@@ -101,6 +101,20 @@ export const SQL_CAPACIDAD_KG = `(CASE WHEN COALESCE(f.capacidad_kg, 0) > 0 THEN
   (c) => `WHEN '${c}' THEN ${capacidadKgDeCamion(c, 0)}`,
 ).join(' ')} ELSE 0 END END)`;
 
+/**
+ * Condición SQL: ninguno de los dos bloqueó al otro (C-MODERACION, `bloqueos_usuario`). `a` y `b` son
+ * columnas o parámetros numerados (`?1`), nunca un valor suelto.
+ */
+export const sqlSinBloqueo = (
+  a: string,
+  b: string,
+) => `NOT EXISTS (SELECT 1 FROM bloqueos_usuario bq
+   WHERE (bq.usuario_id = ${a} AND bq.bloqueado_id = ${b}) OR (bq.usuario_id = ${b} AND bq.bloqueado_id = ${a}))`;
+
+/** Condición SQL: el mensaje de `alias` (camiones_mensajes) no lo ocultó el equipo desde «Reportes». */
+export const sqlMensajeALaVista = (alias: string) =>
+  `NOT EXISTS (SELECT 1 FROM contenido_oculto oc WHERE oc.tipo = 'mensaje_camion' AND oc.ref = ${alias}.id)`;
+
 const LISTA_CARROCERIAS = CARROCERIAS_CAMION.map((c) => `'${c}'`).join(', ');
 
 /**
@@ -122,6 +136,7 @@ type FilaCamion = {
   capacidadKg: number | null;
   foto: string | null;
   nota: string | null;
+  oculta: number;
   conectado: number;
   estrellas: number | null;
   viajes: number;
@@ -134,6 +149,7 @@ const SQL_CAMION = (
   dias: string,
 ) => `SELECT v.id, u.id AS conductorId, v.carroceria, v.marca, v.modelo, u.nombre,
         f.capacidad_kg AS capacidadKg, f.foto, f.nota, f.actualizado_en AS actualizado,
+        EXISTS (SELECT 1 FROM contenido_oculto oc WHERE oc.tipo = 'ficha_camion' AND oc.ref = v.id) AS oculta,
         CASE WHEN ${SQL_CONECTADO_REAL} THEN 1 ELSE 0 END AS conectado,
         ${SQL_ESTRELLAS(dias)} AS estrellas,
         (SELECT COUNT(*) FROM camiones_acuerdos a WHERE a.conductor_id = u.id
@@ -158,9 +174,13 @@ function aPublico(r: FilaCamion, idioma: Idioma): CamionPublico {
     zonaId: r.zonaId,
     conectado: r.conectado === 1,
     // La dirección cambia cuando el conductor cambia la foto, así el celular no muestra la vieja.
-    foto: r.foto ? `/datos/camiones/${r.id}/foto?v=${encodeURIComponent(r.actualizado ?? '')}` : '',
+    // Si el equipo ocultó el aviso (lo reportaron), el camión sigue saliendo, sin su nota ni su foto.
+    foto:
+      r.foto && !r.oculta
+        ? `/datos/camiones/${r.id}/foto?v=${encodeURIComponent(r.actualizado ?? '')}`
+        : '',
     conductor: primerNombre(r.nombre),
-    nota: r.nota ?? '',
+    nota: r.oculta ? '' : (r.nota ?? ''),
     // Solo entran al directorio los aprobados: conductor (identidad), documentos y vehículo.
     verificado: true,
     estrellas: r.estrellas === null ? null : Math.round(Number(r.estrellas) * 10) / 10,
@@ -170,32 +190,38 @@ function aPublico(r: FilaCamion, idioma: Idioma): CamionPublico {
 
 const dias = (cfg: ConfigCamiones) => `'-${cfg.calificacionDiasCiega} days'`;
 
-/** Los camiones registrados de una ciudad: primero los conectados. Se ven siempre, conectados o no. */
+/**
+ * Los camiones registrados de una ciudad: primero los conectados. Se ven siempre, conectados o no; a
+ * `yo` no le salen los de un conductor con quien hay un bloqueo, en cualquier sentido.
+ */
 export async function camionesDeLaZona(
   db: D1Database,
   zonaId: string,
   cfg: ConfigCamiones,
   idioma: Idioma,
+  yo: string | null,
 ): Promise<CamionPublico[]> {
   const { results } = await db
     .prepare(
-      `${SQL_CAMION(dias(cfg))} AND d.zona_id = ? ORDER BY conectado DESC, v.creado_en LIMIT 120`,
+      `${SQL_CAMION(dias(cfg))} AND d.zona_id = ?1 AND ${sqlSinBloqueo('u.id', '?2')}
+        ORDER BY conectado DESC, v.creado_en LIMIT 120`,
     )
-    .bind(zonaId)
+    .bind(zonaId, yo ?? '')
     .all<FilaCamion>();
   return results.map((r) => aPublico(r, idioma));
 }
 
-/** Un camión del directorio, con el id de su conductor. */
+/** Un camión del directorio, con el id de su conductor. Con un bloqueo entre él y `yo`, no existe. */
 export async function camionPorId(
   db: D1Database,
   vehiculoId: string,
   cfg: ConfigCamiones,
   idioma: Idioma,
+  yo: string | null,
 ): Promise<{ camion: CamionPublico; conductorId: string } | null> {
   const r = await db
-    .prepare(`${SQL_CAMION(dias(cfg))} AND v.id = ? LIMIT 1`)
-    .bind(vehiculoId)
+    .prepare(`${SQL_CAMION(dias(cfg))} AND v.id = ?1 AND ${sqlSinBloqueo('u.id', '?2')} LIMIT 1`)
+    .bind(vehiculoId, yo ?? '')
     .first<FilaCamion>();
   return r ? { camion: aPublico(r, idioma), conductorId: r.conductorId } : null;
 }
@@ -278,6 +304,9 @@ export const SQL_ACUERDO = `SELECT a.*, cl.nombre AS cliente, co.nombre AS condu
    JOIN usuarios cl ON cl.id = a.cliente_id
    JOIN usuarios co ON co.id = a.conductor_id`;
 
+/** Condición SQL sobre `a`: una propuesta entre dos con un bloqueo no se ve; un flete contratado, sí. */
+export const SQL_ACUERDO_A_LA_VISTA = `(a.paso IS NOT NULL OR ${sqlSinBloqueo('a.cliente_id', 'a.conductor_id')})`;
+
 /** El acuerdo como lo ven los dos: nombres de pila, nunca un celular ni un apellido. */
 export function acuerdoPublico(a: FilaAcuerdo, idioma: Idioma): AcuerdoDeCamion {
   const pasos: Partial<Record<PasoCamion, string>> = {};
@@ -311,7 +340,10 @@ export async function acuerdoPorId(db: D1Database, id: string): Promise<FilaAcue
   return db.prepare(`${SQL_ACUERDO} WHERE a.id = ?`).bind(id).first<FilaAcuerdo>();
 }
 
-/** El acuerdo vivo (propuesto, con cambio pedido o aceptado) de un hilo: el más reciente. */
+/**
+ * El acuerdo vivo (propuesto, con cambio pedido o aceptado) de un hilo: el más reciente. Con un bloqueo
+ * entre los dos no se ve una propuesta; lo ya contratado sigue su curso.
+ */
 export async function acuerdoDelHilo(
   db: D1Database,
   cargaId: string,
@@ -321,6 +353,7 @@ export async function acuerdoDelHilo(
     .prepare(
       `${SQL_ACUERDO} WHERE a.carga_id = ? AND a.conductor_id = ?
          AND a.estado IN ('propuesto', 'cambio_pedido', 'aceptado', 'cancelado')
+         AND ${SQL_ACUERDO_A_LA_VISTA}
        ORDER BY a.creado_en DESC, a.rowid DESC LIMIT 1`,
     )
     .bind(cargaId, conductorId)

@@ -13,12 +13,14 @@ import {
 } from '@tumbite/compartido';
 import {
   Boton,
+  BotonReportar,
   COLOR,
   Campo,
   ESPACIO,
   Icono,
   LETRA,
   MARGEN,
+  MenuBloquear,
   RADIO,
   Text,
   alSalirTelefono,
@@ -31,7 +33,7 @@ import { Caja, EstadoDeCarga, volverDeCamiones } from './Armazon';
 import { ResumenAcuerdo } from './piezas';
 import { textosCamiones } from './textos';
 
-type Chat = { mensajes: MensajeDeCamion[]; acuerdo: AcuerdoDeCamion | null };
+type Chat = { mensajes: MensajeDeCamion[]; acuerdo: AcuerdoDeCamion | null; bloqueaste?: boolean };
 
 /**
  * C-CAMIONES-CLASIFICADOS (26 dic 2026, dictado por Richard) — Venezuela, visible desde cualquier país.
@@ -155,6 +157,15 @@ export function PantallaChat() {
           <Text style={[LETRA.pequeno, { flex: 1 }]} testID="camiones-respaldo">
             {idioma === 'en' ? LINEA_RESPALDO.en : LINEA_RESPALDO.es}
           </Text>
+          {chat ? (
+            <MenuBloquear
+              rutaBloqueo={ruta}
+              ayudaBloqueo="camiones"
+              nombre={nombre}
+              bloqueaste={chat.bloqueaste === true}
+              alBloquear={() => void cargar()}
+            />
+          ) : null}
         </View>
       </View>
       <ScrollView
@@ -218,6 +229,7 @@ export function PantallaChat() {
                         {m.texto}
                       </Text>
                     </View>
+                    {!mio ? <BotonReportar tipo="mensaje_camion" id={m.id} /> : null}
                     {m.avisoCelular ? (
                       <View
                         testID={`camiones-aviso-celular-${m.id}`}

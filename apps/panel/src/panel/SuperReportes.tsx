@@ -26,6 +26,8 @@ const T = {
       mensaje_pedido: 'Chat del pedido',
       mensaje_viaje: 'Chat del viaje',
       mensaje_flex: 'Chat del paquete (Flex)',
+      mensaje_camion: 'Chat de Camiones',
+      ficha_camion: 'Aviso de un camión',
       resena: 'Reseña',
       respuesta_resena: 'Respuesta del restaurante',
     } as Record<string, string>,
@@ -49,9 +51,13 @@ const T = {
     oculto: 'Oculto',
     visible: 'Visible',
     suspendida: 'Cuenta suspendida',
-    pedido: 'Pedido',
-    viaje: 'Viaje',
-    paquete: 'Paquete',
+    objetos: {
+      pedido: 'Pedido',
+      viaje: 'Viaje',
+      paquete: 'Paquete',
+      carga: 'Carga',
+      camion: 'Camión',
+    } as Record<string, string>,
     nota: 'Nota',
     ocultar: 'Ocultar',
     publicar: 'Volver a publicar',
@@ -82,6 +88,8 @@ const T = {
       mensaje_pedido: 'Order chat',
       mensaje_viaje: 'Ride chat',
       mensaje_flex: 'Package chat (Flex)',
+      mensaje_camion: 'Trucks chat',
+      ficha_camion: 'Truck listing',
       resena: 'Review',
       respuesta_resena: 'Restaurant reply',
     } as Record<string, string>,
@@ -105,9 +113,13 @@ const T = {
     oculto: 'Hidden',
     visible: 'Visible',
     suspendida: 'Account suspended',
-    pedido: 'Order',
-    viaje: 'Ride',
-    paquete: 'Package',
+    objetos: {
+      pedido: 'Order',
+      viaje: 'Ride',
+      paquete: 'Package',
+      carga: 'Load',
+      camion: 'Truck',
+    } as Record<string, string>,
     nota: 'Note',
     ocultar: 'Hide',
     publicar: 'Publish again',
@@ -223,8 +235,7 @@ export function SuperReportes({ idioma }: { idioma: Idioma }) {
               </span>
               <span className="insignia">{r.oculto ? t.oculto : t.visible}</span>
               <small>
-                {t.veces(r.veces)} · {r.creadoEn.slice(0, 16)} ·{' '}
-                {r.objeto === 'viaje' ? t.viaje : r.objeto === 'paquete' ? t.paquete : t.pedido} #
+                {t.veces(r.veces)} · {r.creadoEn.slice(0, 16)} · {t.objetos[r.objeto] ?? r.objeto} #
                 {r.objetoId.slice(0, 6).toUpperCase()}
               </small>
               {r.estado === 'abierto' && r.autor && r.autor.rol !== 'admin' ? (

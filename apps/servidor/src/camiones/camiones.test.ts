@@ -1716,3 +1716,245 @@ describe('C-CAMIONES-CLASIFICADOS (p): publicar avisa por Driver y por correo, n
     expect(await canal('aviso')).toContain(otro.id);
   });
 });
+
+/**
+ * C-CAMIONES-CLASIFICADOS · Moderación (26 dic 2026, lo devolvió el revisor de calidad; la receta es la
+ * de C-FLEX-MODERACION). Google y Apple piden, en todo chat entre dos personas, reportar y bloquear
+ * dentro de la app. Reportar un mensaje del otro va a la bandeja «Reportes»; bloquear es el mismo
+ * bloqueo de la cuenta y corta Camiones entre los dos.
+ */
+describe('reportar y bloquear en el chat de Camiones', () => {
+  /** Una carga con el precio de Ana y un mensaje de cada lado. */
+  async function conversacion() {
+    const s = await escena();
+    await s.encender();
+    const ana = await s.camionero('Ana Camionera');
+    const carga = await s.publicar();
+    const conductor = `/datos/conductor/camiones/cargas/${carga}`;
+    const cliente = `/datos/camiones/cargas/${carga}/chat/${ana.id}`;
+    expect((await ana.yo('PUT', `${conductor}/respuesta`, { precio: 4_000 })).estado).toBe(200);
+    const suyo = await ana.yo('POST', `${conductor}/chat`, { texto: 'Mensaje feo de prueba' });
+    expect(suyo.estado).toBe(201);
+    const mio = await s.yo('POST', cliente, { texto: 'Hola Ana' });
+    expect(mio.estado).toBe(201);
+    const avisos = async (id: string) =>
+      Number(
+        (
+          await s.m.DB.prepare('SELECT COUNT(*) AS n FROM avisos_enviados WHERE usuario_id = ?')
+            .bind(id)
+            .first<{ n: number }>()
+        )?.n,
+      );
+    const acuerdo = (precio = 4_000) =>
+      ana.yo('POST', `${conductor}/acuerdo`, {
+        queLleva: CARGA.queLleva,
+        recoger: CARGA.recoger,
+        entregar: CARGA.entregar,
+        dia: MANANA,
+        precio,
+      });
+    const deAna = suyo.datos.mensaje.id as string;
+    const deCliente = mio.datos.mensaje.id as string;
+    return { s, ana, carga, conductor, cliente, avisos, acuerdo, deAna, deCliente };
+  }
+  type Bandeja = { id: string; tipo: string; motivo: string; objeto: string; objetoId: string };
+
+  it('reportar un mensaje del otro entra a la bandeja; uno propio o de un hilo ajeno, no', async () => {
+    const { s, ana, carga, conductor, cliente, deAna, deCliente } = await conversacion();
+    const reportar = (quien: { yo: Escena['yo'] }, id: string, motivo = 'acoso') =>
+      quien.yo('POST', '/datos/reportes', { tipo: 'mensaje_camion', id, motivo });
+    expect((await reportar(ana, deAna)).estado).toBe(404);
+    const beto = await s.camionero('Beto Fletes');
+    expect((await reportar(beto, deAna)).estado).toBe(404);
+    expect((await reportar(s, 'no-existe')).estado).toBe(404);
+    const r = await reportar(s, deAna);
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    // El conductor también reporta lo que le escribió el cliente.
+    expect((await reportar(ana, deCliente, 'spam')).estado).toBe(201);
+
+    const bandeja = (await s.equipo('GET', '/datos/admin/reportes')).datos.reportes as Bandeja[];
+    const fila = bandeja.find((x) => x.motivo === 'acoso');
+    expect(fila).toMatchObject({
+      tipo: 'mensaje_camion',
+      objeto: 'carga',
+      objetoId: carga,
+      texto: 'Mensaje feo de prueba',
+    });
+    // Oculto por el equipo: deja de verse en el hilo y no cuenta como no leído; publicado, vuelve.
+    await ana.yo('POST', `${conductor}/chat`, { texto: 'Otro mensaje' });
+    const accion = (a: string) =>
+      s.equipo('POST', `/datos/admin/reportes/${fila?.id}/accion`, { accion: a });
+    expect((await accion('ocultar')).estado).toBe(200);
+    const mia = async () =>
+      (await s.yo('GET', '/datos/camiones/cargas/mias')).datos.cargas[0].sinLeer;
+    expect(await mia()).toBe(1);
+    const textos = async () =>
+      (await s.yo('GET', cliente)).datos.mensajes.map((x: { texto: string }) => x.texto);
+    expect(await textos()).toEqual(['Hola Ana', 'Otro mensaje']);
+    expect((await accion('publicar')).estado).toBe(200);
+    expect(await textos()).toEqual(['Mensaje feo de prueba', 'Hola Ana', 'Otro mensaje']);
+  });
+
+  it('lo que tapa el filtro de palabras queda en la bandeja', async () => {
+    const { s, ana, carga, conductor } = await conversacion();
+    const m = await ana.yo('POST', `${conductor}/chat`, { texto: 'Vaya mierda de carga' });
+    expect(m.datos.mensaje.texto).toBe('Vaya ••• de carga');
+    const bandeja = (await s.equipo('GET', '/datos/admin/reportes')).datos.reportes as Bandeja[];
+    expect(bandeja).toHaveLength(1);
+    expect(bandeja[0]).toMatchObject({
+      tipo: 'mensaje_camion',
+      motivo: 'filtro',
+      objeto: 'carga',
+      objetoId: carga,
+      texto: 'Vaya mierda de carga',
+    });
+  });
+
+  it('el cliente bloquea al conductor: ni mensajes, ni avisos, ni precios, ni acuerdos, ni su camión', async () => {
+    const { s, ana, carga, conductor, cliente, avisos, acuerdo } = await conversacion();
+    const propuesto = await acuerdo();
+    expect(propuesto.estado, JSON.stringify(propuesto.datos)).toBe(201);
+    const idAcuerdo = propuesto.datos.acuerdo.id as string;
+    expect((await s.yo('GET', cliente)).datos.bloqueaste).toBe(false);
+
+    const curioso = await s.m.cuenta('cliente', 'Curioso Bloquea');
+    expect((await s.m.llamar('POST', `${cliente}/bloquear`, {}, curioso.token)).estado).toBe(404);
+    expect((await s.yo('POST', `${cliente}/bloquear`, {})).estado).toBe(201);
+    // Un toque de más no hace nada raro.
+    expect((await s.yo('POST', `${cliente}/bloquear`, {})).estado).toBe(201);
+
+    const hilo = (await s.yo('GET', cliente)).datos;
+    expect(hilo.bloqueaste).toBe(true);
+    expect(hilo.mensajes.map((x: { texto: string }) => x.texto)).toEqual(['Hola Ana']);
+    expect(hilo.acuerdo).toBeNull();
+    // El conductor no se entera: su chat sigue igual y puede escribir, pero al cliente no le llega.
+    const deAna = (await ana.yo('GET', `${conductor}/chat`)).datos;
+    expect(deAna.bloqueaste).toBe(false);
+    expect(deAna.mensajes).toHaveLength(2);
+    const antes = await avisos(s.cliente.id);
+    expect((await ana.yo('POST', `${conductor}/chat`, { texto: 'Contéstame' })).estado).toBe(201);
+    const precio = await ana.yo('PUT', `${conductor}/respuesta`, { precio: 3_000 });
+    expect(precio.estado).toBe(409);
+    expect(precio.datos.error).toBe('We couldn’t send your reply to this load.');
+    const otro = await acuerdo(3_000);
+    expect(otro.estado).toBe(409);
+    expect(otro.datos.error).toBe('We couldn’t send your deal for this load.');
+    expect(await avisos(s.cliente.id)).toBe(antes);
+    // El acuerdo que ya había mandado tampoco se contrata.
+    expect((await s.yo('POST', `/datos/camiones/acuerdos/${idAcuerdo}/aceptar`)).estado).toBe(409);
+    expect(
+      (
+        await s.yo('POST', `/datos/camiones/acuerdos/${idAcuerdo}/pedir-cambio`, {
+          nota: 'Más barato',
+        })
+      ).estado,
+    ).toBe(409);
+
+    const detalle = (await s.yo('GET', `/datos/camiones/cargas/${carga}`)).datos;
+    expect(detalle).toMatchObject({ respuestas: [], acuerdo: null });
+    expect((await s.yo('GET', '/datos/camiones/cargas/mias')).datos.cargas[0]).toMatchObject({
+      respuestas: 0,
+      sinLeer: 0,
+    });
+    // Su camión no le sale al cliente; a los demás, sí.
+    const lista = `/datos/camiones?zona=${CCS.id}`;
+    expect((await s.yo('GET', lista)).datos.camiones).toEqual([]);
+    expect((await s.yo('GET', `/datos/camiones/${ana.camion}`)).estado).toBe(404);
+    expect(
+      (await s.yo('POST', '/datos/camiones/cargas', { ...CARGA, camionId: ana.camion })).estado,
+    ).toBe(404);
+    expect((await s.m.llamar('GET', lista, undefined, curioso.token)).datos.camiones).toHaveLength(
+      1,
+    );
+    // Al conductor no le salen las cargas del cliente ni le llegan las nuevas.
+    expect((await ana.yo('GET', '/datos/conductor/camiones/cargas')).datos.cargas).toEqual([]);
+    const suyos = await avisos(ana.id);
+    await s.publicar({ queLleva: 'Una nevera' });
+    expect(await avisos(ana.id)).toBe(suyos);
+
+    // Es el bloqueo de la cuenta: se deshace en «Personas bloqueadas» y todo vuelve.
+    const bloqueos = (await s.yo('GET', '/datos/bloqueos')).datos.bloqueos;
+    expect(bloqueos.map((x: { nombre: string }) => x.nombre)).toEqual(['Ana']);
+    expect((await s.yo('DELETE', `/datos/bloqueos/${bloqueos[0].id}`)).estado).toBe(200);
+    expect((await s.yo('GET', cliente)).datos.mensajes).toHaveLength(3);
+    expect((await s.yo('GET', lista)).datos.camiones).toHaveLength(1);
+    expect((await ana.yo('PUT', `${conductor}/respuesta`, { precio: 3_000 })).estado).toBe(200);
+  });
+
+  it('el conductor bloquea al cliente: lo mismo en el otro sentido', async () => {
+    const { s, ana, carga, conductor, cliente, avisos, acuerdo } = await conversacion();
+    const beto = await s.camionero('Beto Fletes');
+    // Sin hilo no hay a quién bloquear.
+    expect((await beto.yo('POST', `${conductor}/chat/bloquear`, {})).estado).toBe(403);
+    expect((await ana.yo('POST', `${conductor}/chat/bloquear`, {})).estado).toBe(201);
+    const hilo = (await ana.yo('GET', `${conductor}/chat`)).datos;
+    expect(hilo.bloqueaste).toBe(true);
+    expect(hilo.mensajes.map((x: { de: string }) => x.de)).toEqual(['conductor']);
+    // Ella no se entera de lo nuevo del cliente; él no sabe que lo bloquearon.
+    const antes = await avisos(ana.id);
+    expect((await s.yo('POST', cliente, { texto: '¿Sigues ahí?' })).estado).toBe(201);
+    expect(await avisos(ana.id)).toBe(antes);
+    const suyo = (await s.yo('GET', cliente)).datos;
+    expect(suyo.bloqueaste).toBe(false);
+    expect(suyo.mensajes).toHaveLength(3);
+    expect((await ana.yo('PUT', `${conductor}/respuesta`, { precio: 3_000 })).estado).toBe(409);
+    expect((await acuerdo()).estado).toBe(409);
+    expect((await ana.yo('GET', '/datos/conductor/camiones/cargas')).datos.cargas).toEqual([]);
+    expect((await s.yo('GET', `/datos/camiones/cargas/${carga}`)).datos.respuestas).toEqual([]);
+    const camiones = (await s.yo('GET', `/datos/camiones?zona=${CCS.id}`)).datos.camiones;
+    expect(camiones.map((x: { id: string }) => x.id)).toEqual([beto.camion]);
+  });
+
+  it('un flete ya contratado sigue su curso aunque uno bloquee al otro', async () => {
+    const s = await escena();
+    await s.encender();
+    const ana = await s.camionero('Ana Camionera');
+    const { carga, acuerdo } = await contratar(s, ana);
+    const cliente = `/datos/camiones/cargas/${carga}/chat/${ana.id}`;
+    expect((await s.yo('POST', `${cliente}/bloquear`, {})).estado).toBe(201);
+    for (const p of ['recogida', 'en-viaje', 'entregado'])
+      expect((await paso(ana, acuerdo, p)).estado, p).toBe(200);
+    expect((await s.yo('GET', cliente)).datos.acuerdo).toMatchObject({ paso: 'entregado' });
+    expect((await s.yo('GET', '/datos/camiones/contratos/vivo')).datos.contratos).toHaveLength(1);
+  });
+
+  it('la nota y la foto del aviso de un camión se reportan, y ocultas dejan de verse', async () => {
+    const s = await escena();
+    await s.encender();
+    const ana = await s.camionero('Ana Camionera');
+    const reportar = (quien: { yo: Escena['yo'] }) =>
+      quien.yo('POST', '/datos/reportes', {
+        tipo: 'ficha_camion',
+        id: ana.camion,
+        motivo: 'ofensivo',
+      });
+    // Sin nota ni foto no hay nada que reportar.
+    expect((await reportar(s)).estado).toBe(404);
+    await ana.yo('PUT', '/datos/conductor/camiones/ficha', {
+      vehiculoId: ana.camion,
+      nota: 'Nota fea de prueba',
+    });
+    await s.m.DB.prepare("UPDATE camiones_fichas SET foto = 'camiones/x' WHERE vehiculo_id = ?")
+      .bind(ana.camion)
+      .run();
+    expect((await reportar(ana)).estado).toBe(404);
+    expect((await reportar(s)).estado).toBe(201);
+    const [fila] = (await s.equipo('GET', '/datos/admin/reportes')).datos.reportes;
+    expect(fila).toMatchObject({
+      tipo: 'ficha_camion',
+      objeto: 'camion',
+      objetoId: ana.camion,
+      texto: 'Nota fea de prueba [foto]',
+    });
+    const ficha = async () =>
+      (await s.yo('GET', `/datos/camiones/${ana.camion}`)).datos.camion as {
+        nota: string;
+        foto: string;
+      };
+    expect((await ficha()).nota).toBe('Nota fea de prueba');
+    expect((await ficha()).foto).not.toBe('');
+    await s.equipo('POST', `/datos/admin/reportes/${fila.id}/accion`, { accion: 'ocultar' });
+    expect(await ficha()).toMatchObject({ nota: '', foto: '' });
+    expect((await s.yo('GET', `/datos/camiones/${ana.camion}/foto`)).estado).toBe(404);
+  });
+});

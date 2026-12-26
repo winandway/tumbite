@@ -16,6 +16,8 @@ import {
 import { nuevoId } from '../cripto';
 import type { Env } from '../env';
 import { MAX_FOTO_BYTES, tipoReal } from '../rutas/fotos';
+import { bloqueo, bloqueoEntre } from '../rutas/moderacion';
+import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { avisarA } from './avisos';
@@ -23,6 +25,7 @@ import { CuerpoCalificar, CuerpoMensaje, calificar, cancelarAcuerdo, leerMotivo 
 import {
   type FilaAcuerdo,
   SQL_ACUERDO,
+  SQL_ACUERDO_A_LA_VISTA,
   SQL_CAPACIDAD_KG,
   abiertoEn,
   acuerdoDelHilo,
@@ -33,11 +36,14 @@ import {
   idiomaDe,
   leerConfig,
   relojDe,
+  sqlMensajeALaVista,
+  sqlSinBloqueo,
   zonaDe,
 } from './comun';
 import {
   type FilaCarga,
   alcanzaParaComision,
+  bloquearEnHilo,
   cargaPorId,
   cobrarComision,
   comisionDe,
@@ -244,13 +250,14 @@ camionesConductor.get('/conductor/camiones/cargas', async (c) => {
       `SELECT g.*, z.nombre AS ciudad, z.zona_horaria AS zonaHoraria, z.pais, z.moneda, cl.nombre AS cliente,
               r.precio AS miPrecio, r.estado AS miEstado,
               (SELECT COUNT(*) FROM camiones_mensajes m WHERE m.carga_id = g.id AND m.conductor_id = ?1
-                  AND m.de = 'cliente' AND m.leido_en IS NULL) AS sinLeer
+                  AND m.de = 'cliente' AND m.leido_en IS NULL
+                  AND ${sqlMensajeALaVista('m')}) AS sinLeer
          FROM camiones_cargas g
          JOIN zonas z ON z.id = g.zona_id
          JOIN usuarios cl ON cl.id = g.cliente_id
          LEFT JOIN camiones_respuestas r ON r.carga_id = g.id AND r.conductor_id = ?1
         WHERE g.estado = 'abierta' AND g.cliente_id != ?1
-          AND g.zona_id = ?2
+          AND g.zona_id = ?2 AND ${sqlSinBloqueo('g.cliente_id', '?1')}
           AND (g.camion_id IS NULL OR g.camion_id IN (SELECT id FROM vehiculos WHERE conductor_id = ?1))
           AND COALESCE(r.estado, '') != 'no_interesa'
           -- Solo las que alguno de sus camiones puede llevar (la que ya contestó no se le esconde).
@@ -418,6 +425,9 @@ camionesConductor.put('/conductor/camiones/cargas/:id/respuesta', async (c) => {
   const db = base(c);
   const d = await leerCuerpo(c, z.object({ precio, vehiculoId }).strict());
   const { g, zona, camion } = await cargaParaContestar(db, c.req.param('id'), u.id, d.vehiculoId);
+  // Con un bloqueo entre los dos no llega; el mensaje no dice por qué (nadie sabe que lo bloquearon).
+  if (await bloqueoEntre(db, g.cliente_id, u.id))
+    throw new ErrorDatos('No pudimos enviar tu respuesta a esta carga.', undefined, 409);
   const antes = await db
     .prepare('SELECT estado FROM camiones_respuestas WHERE carga_id = ? AND conductor_id = ?')
     .bind(g.id, u.id)
@@ -507,9 +517,11 @@ camionesConductor.get('/conductor/camiones/cargas/:id/chat', async (c) => {
   const u = exigir(c, 'repartidor');
   const db = base(c);
   const g = await hiloDelConductor(db, c.req.param('id'), u.id);
-  const [mensajes, acuerdo, cliente] = await Promise.all([
-    leerHilo(db, g.id, u.id, 'conductor'),
+  const [mensajes, acuerdo, bloqueaste, cliente] = await Promise.all([
+    leerHilo(db, g, u.id, 'conductor'),
     acuerdoDelHilo(db, g.id, u.id),
+    // Quien bloqueó lo ve en su chat; el bloqueado nunca se entera.
+    bloqueo(db, u.id, g.cliente_id),
     db.prepare('SELECT nombre FROM usuarios WHERE id = ?').bind(g.cliente_id).first<{
       nombre: string;
     }>(),
@@ -525,6 +537,7 @@ camionesConductor.get('/conductor/camiones/cargas/:id/chat', async (c) => {
       estado: g.estado,
     },
     cliente: primerNombre(cliente?.nombre),
+    bloqueaste,
     mensajes,
     acuerdo: acuerdo ? paraConductor(acuerdo, idiomaDe(c)) : null,
   });
@@ -536,16 +549,31 @@ camionesConductor.post('/conductor/camiones/cargas/:id/chat', async (c) => {
   const { texto } = await leerCuerpo(c, CuerpoMensaje);
   const g = await hiloDelConductor(db, c.req.param('id'), u.id);
   const mensaje = await escribirEnHilo(db, await leerConfig(db), g, u.id, 'conductor', texto);
-  await avisarA(
-    c.env,
-    db,
-    { id: g.cliente_id, app: 'cliente' },
-    { titulo: `${primerNombre(u.nombre)} te escribió`, cuerpo: mensaje.texto },
-    { titulo: `${primerNombre(u.nombre)} sent you a message`, cuerpo: mensaje.texto },
-    { tipo: 'camiones_mensaje', cargaId: g.id, conductorId: u.id },
-  );
+  // Si el cliente lo bloqueó, no recibe el aviso (y quien escribe no se entera).
+  if (!(await bloqueo(db, g.cliente_id, u.id)))
+    await avisarA(
+      c.env,
+      db,
+      { id: g.cliente_id, app: 'cliente' },
+      { titulo: `${primerNombre(u.nombre)} te escribió`, cuerpo: mensaje.texto },
+      { titulo: `${primerNombre(u.nombre)} sent you a message`, cuerpo: mensaje.texto },
+      { tipo: 'camiones_mensaje', cargaId: g.id, conductorId: u.id },
+    );
   return c.json({ mensaje }, 201);
 });
+
+/** Bloquear al cliente de este hilo: el mismo bloqueo de la cuenta («Personas bloqueadas»). */
+camionesConductor.post(
+  '/conductor/camiones/cargas/:id/chat/bloquear',
+  limiteIntentos(30, 60_000),
+  async (c) => {
+    const u = exigir(c, 'repartidor');
+    const db = base(c);
+    const g = await hiloDelConductor(db, c.req.param('id'), u.id);
+    await bloquearEnHilo(db, u.id, g.cliente_id);
+    return c.json({ ok: true }, 201);
+  },
+);
 
 // ---------------------------------------------------------------- acuerdo
 
@@ -587,6 +615,8 @@ camionesConductor.post('/conductor/camiones/cargas/:id/acuerdo', async (c) => {
       undefined,
       403,
     );
+  if (await bloqueoEntre(db, g.cliente_id, u.id))
+    throw new ErrorDatos('No pudimos enviar tu acuerdo para esta carga.', undefined, 409);
   if (!esDia(d.dia) || d.dia < relojDe(zona.zonaHoraria).hoy)
     throw new ErrorDatos('Elige el día del viaje: hoy o más adelante.', 'dia', 422);
   exigirSinCelular({ queLleva: d.queLleva, recoger: d.recoger, entregar: d.entregar });
@@ -895,6 +925,7 @@ camionesConductor.get('/conductor/camiones/contratos', async (c) => {
   const { results } = await db
     .prepare(
       `${SQL_ACUERDO} WHERE a.conductor_id = ? AND a.estado IN ('propuesto', 'cambio_pedido', 'aceptado')
+         AND ${SQL_ACUERDO_A_LA_VISTA}
        ORDER BY (a.paso IS NULL OR a.paso != 'pagado') DESC, a.actualizado_en DESC LIMIT 30`,
     )
     .bind(u.id)

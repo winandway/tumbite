@@ -81,6 +81,8 @@ export type RespuestaChat = {
     estado: string;
   };
   cliente: string;
+  /** Bloqueó al cliente de este hilo: ya no puede mandarle un acuerdo. */
+  bloqueaste?: boolean;
   mensajes: MensajeDeCamion[];
   acuerdo: AcuerdoMio | null;
 };

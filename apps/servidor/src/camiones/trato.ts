@@ -13,8 +13,9 @@ import { cobrarComisionConductor, comisionConductor } from '../finanzas/conducto
 import { conComisionFlota } from '../flotaComision';
 import { sinCobroVigente } from '../fundador';
 import { saldoLibro } from '../internacional/libro';
+import { marcarPorFiltro } from '../rutas/moderacion';
 import { ErrorDatos } from '../validar';
-import type { FilaAcuerdo } from './comun';
+import { type FilaAcuerdo, sqlMensajeALaVista } from './comun';
 
 /**
  * C-CAMIONES-CLASIFICADOS — Venezuela. El hilo de un trato (una carga y un conductor): el chat con su
@@ -61,6 +62,14 @@ export async function hayHilo(db: D1Database, carga: FilaCarga, conductorId: str
   return Boolean(f?.contesto || f?.suyo || f?.acuerdo);
 }
 
+/** Bloquea a la otra persona del hilo. La app nunca manda su id: sale de la carga y del conductor. */
+export async function bloquearEnHilo(db: D1Database, yo: string, otro: string) {
+  await db
+    .prepare('INSERT OR IGNORE INTO bloqueos_usuario (usuario_id, bloqueado_id) VALUES (?, ?)')
+    .bind(yo, otro)
+    .run();
+}
+
 /** ¿Ya acordaron un precio? Desde ahí el aviso amarillo no sale más entre estos dos. */
 async function yaAcordaron(db: D1Database, cargaId: string, conductorId: string) {
   return Boolean(
@@ -84,20 +93,25 @@ type FilaMensaje = {
 
 /**
  * Los mensajes del hilo. Mirar no escribe, salvo la primera vez que hay algo sin leer del otro lado:
- * ahí se marcan leídos, una sola sentencia.
+ * ahí se marcan leídos, una sola sentencia. No salen los que ocultó el equipo ni, si quien mira
+ * bloqueó al otro, los del otro (que quedan sin leer: si lo desbloquea, los encuentra como nuevos).
  */
 export async function leerHilo(
   db: D1Database,
-  cargaId: string,
+  carga: FilaCarga,
   conductorId: string,
   quien: 'cliente' | 'conductor',
 ): Promise<MensajeDeCamion[]> {
+  const [yo, otro] =
+    quien === 'cliente' ? [carga.cliente_id, conductorId] : [conductorId, carga.cliente_id];
   const { results } = await db
     .prepare(
-      `SELECT id, de, texto, aviso_celular, creado_en, leido_en FROM camiones_mensajes
-        WHERE carga_id = ? AND conductor_id = ? ORDER BY creado_en, rowid LIMIT 300`,
+      `SELECT m.id, m.de, m.texto, m.aviso_celular, m.creado_en, m.leido_en FROM camiones_mensajes m
+        WHERE m.carga_id = ?1 AND m.conductor_id = ?2 AND ${sqlMensajeALaVista('m')}
+          AND (m.de = ?3 OR NOT EXISTS (SELECT 1 FROM bloqueos_usuario WHERE usuario_id = ?4 AND bloqueado_id = ?5))
+        ORDER BY m.creado_en, m.rowid LIMIT 300`,
     )
-    .bind(cargaId, conductorId)
+    .bind(carga.id, conductorId, quien, yo, otro)
     .all<FilaMensaje>();
   if (results.some((m) => m.de !== quien && !m.leido_en))
     await db
@@ -105,7 +119,7 @@ export async function leerHilo(
         `UPDATE camiones_mensajes SET leido_en = datetime('now')
           WHERE carga_id = ? AND conductor_id = ? AND de != ? AND leido_en IS NULL`,
       )
-      .bind(cargaId, conductorId, quien)
+      .bind(carga.id, conductorId, quien)
       .run();
   return results.map((m) => ({
     id: m.id,
@@ -162,7 +176,8 @@ export async function escribirEnHilo(
   const acordado = await yaAcordaron(db, carga.id, conductorId);
   const conCelular =
     !acordado && (traeCelular(limpio) || completaCelular(previos?.texto ?? '', limpio));
-  let texto = taparOfensivas(limpio).texto;
+  const { texto: sinOfensas, tapado } = taparOfensivas(limpio);
+  let texto = sinOfensas;
   if (conCelular && cfg.taparCelular) texto = taparCelulares(texto);
   const id = nuevoId();
   await db
@@ -172,6 +187,16 @@ export async function escribirEnHilo(
     )
     .bind(id, carga.id, conductorId, carga.cliente_id, quien, texto, conCelular ? 1 : 0)
     .run();
+  // Lo que tapó el filtro de palabras queda en la bandeja «Reportes», como en el viaje y en Flex.
+  if (tapado)
+    await marcarPorFiltro(db, {
+      tipo: 'mensaje_camion',
+      ref: id,
+      objeto: 'carga',
+      objetoId: carga.id,
+      autorId: quien === 'cliente' ? carga.cliente_id : conductorId,
+      texto: limpio,
+    });
   return { id, de: quien, texto, avisoCelular: conCelular, creadoEn: new Date().toISOString() };
 }
 

@@ -78,6 +78,8 @@ export const MENSAJES_EN_CAMIONES: [string, string][] = [
     'Ese paso todavía no toca. Sigue el orden del flete.',
     'That step isn’t next yet. Follow the order of the haul.',
   ],
+  ['No pudimos enviar tu respuesta a esta carga.', 'We couldn’t send your reply to this load.'],
+  ['No pudimos enviar tu acuerdo para esta carga.', 'We couldn’t send your deal for this load.'],
   ['Escribe tu precio.', 'Enter your price.'],
   ['Camiones todavía no se abre en ese país.', 'Trucks isn’t open in that country yet.'],
   [

@@ -5,7 +5,7 @@ import { nuevoId } from '../cripto';
 import type { Env } from '../env';
 import { notificar } from '../notificaciones';
 import { enviarSms } from '../sms';
-import { SQL_CAPACIDAD_KG, type Zona, relojDe } from './comun';
+import { SQL_CAPACIDAD_KG, type Zona, relojDe, sqlSinBloqueo } from './comun';
 
 /**
  * C-CAMIONES-CLASIFICADOS — Venezuela. A quién le llega una carga nueva (orden de Richard, 26 dic 2026:
@@ -17,6 +17,7 @@ import { SQL_CAPACIDAD_KG, type Zona, relojDe } from './comun';
  *   mensaje de texto, con sus frenos: el interruptor, las horas de silencio y los topes del día por
  *   cliente, por camión y por ciudad.
  *
+ * A un conductor con un bloqueo entre él y el cliente (en cualquier sentido) no le llega nada.
  * Cada aviso se anota ANTES de salir, así dos toques seguidos no mandan dos.
  */
 const TOPE_AVISOS_POR_CARGA = 120;
@@ -57,9 +58,10 @@ async function destinos(db: D1Database, zonaId: string, carga: CargaParaAvisar) 
         WHERE v.tipo = 'carro' AND v.estado = 'aprobado' AND v.carroceria IN (${LISTA})
           AND COALESCE(f.visible, 1) = 1 AND d.zona_id = ?1 AND (?2 = '' OR v.id = ?2)
           AND (?3 IS NULL OR ${SQL_CAPACIDAD_KG} >= ?3)
+          AND ${sqlSinBloqueo('u.id', '?4')}
         GROUP BY u.id ORDER BY conectado DESC, smsHoy LIMIT ${TOPE_AVISOS_POR_CARGA}`,
     )
-    .bind(zonaId, carga.camionId ?? '', carga.pesoKg)
+    .bind(zonaId, carga.camionId ?? '', carga.pesoKg, carga.clienteId)
     .all<Destino>();
   return results;
 }

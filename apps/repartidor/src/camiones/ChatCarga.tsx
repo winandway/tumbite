@@ -13,11 +13,13 @@ import {
   BotonDriver,
   CASILLA_EN_FILA,
   COLOR,
+  BotonReportar,
   COLOR_TEXTO_DE_FONDO,
   DK,
   FilaConBoton,
   Icono,
   LETRA,
+  MenuBloquear,
   Text,
   alSalirTelefono,
   almacenTelefono,
@@ -110,6 +112,7 @@ export function ChatCarga({
   const cliente = chat?.cliente ?? '';
   const puedeAcordar =
     chat !== null &&
+    !chat.bloqueaste &&
     monedaAcuerdo !== null &&
     a?.estado !== 'aceptado' &&
     chat.carga.estado === 'abierta';
@@ -147,6 +150,15 @@ export function ChatCarga({
             <Text style={[LETRA.pequeno, { flex: 1 }]} testID="camiones-respaldo">
               {idioma === 'en' ? LINEA_RESPALDO.en : LINEA_RESPALDO.es}
             </Text>
+            {chat ? (
+              <MenuBloquear
+                rutaBloqueo={ruta}
+                ayudaBloqueo="camiones"
+                nombre={cliente}
+                bloqueaste={chat.bloqueaste === true}
+                alBloquear={() => void cargar()}
+              />
+            ) : null}
           </View>
         </AnchoDriver>
       </View>
@@ -208,6 +220,7 @@ export function ChatCarga({
                       {m.texto}
                     </Text>
                   </View>
+                  {!mio ? <BotonReportar tipo="mensaje_camion" id={m.id} /> : null}
                   {m.avisoCelular ? (
                     <AvisoSuave titulo={aviso.titulo} testID={`camiones-aviso-celular-${m.id}`}>
                       {aviso.cuerpo}

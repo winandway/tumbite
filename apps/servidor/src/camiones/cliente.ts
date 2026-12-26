@@ -14,6 +14,8 @@ import {
 } from '@tumbite/compartido';
 import { nuevoId } from '../cripto';
 import type { Env } from '../env';
+import { bloqueo, bloqueoEntre } from '../rutas/moderacion';
+import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { avisarA, avisarCarga } from './avisos';
@@ -21,6 +23,7 @@ import {
   type FilaAcuerdo,
   type Idioma,
   SQL_ACUERDO,
+  SQL_ACUERDO_A_LA_VISTA,
   abiertoEn,
   acuerdoDelHilo,
   acuerdoPorId,
@@ -33,10 +36,13 @@ import {
   idiomaDe,
   leerConfig,
   relojDe,
+  sqlMensajeALaVista,
+  sqlSinBloqueo,
   zonaDe,
 } from './comun';
 import {
   type FilaCarga,
+  bloquearEnHilo,
   cargaPorId,
   escribirEnHilo,
   exigirSinCelular,
@@ -90,14 +96,17 @@ camionesCliente.get('/camiones', async (c) => {
   return c.json({
     zona: { id: zona.id, nombre: zona.nombre },
     abierto: true,
-    camiones: await camionesDeLaZona(db, zona.id, cfg, idiomaDe(c)),
+    camiones: await camionesDeLaZona(db, zona.id, cfg, idiomaDe(c), u?.id ?? null),
   });
 });
 
 /** La foto del aviso de un camión: pública, la publicó su conductor para que la vean. */
 camionesCliente.get('/camiones/:id/foto', async (c) => {
   const f = await base(c)
-    .prepare('SELECT foto FROM camiones_fichas WHERE vehiculo_id = ? AND visible = 1')
+    .prepare(
+      `SELECT foto FROM camiones_fichas f WHERE f.vehiculo_id = ? AND f.visible = 1
+          AND NOT EXISTS (SELECT 1 FROM contenido_oculto o WHERE o.tipo = 'ficha_camion' AND o.ref = f.vehiculo_id)`,
+    )
     .bind(c.req.param('id'))
     .first<{ foto: string }>();
   const archivo = f?.foto && c.env.BUCKET ? await c.env.BUCKET.get(f.foto) : null;
@@ -114,7 +123,7 @@ camionesCliente.get('/camiones/:id', async (c) => {
   const db = base(c);
   const u = c.get('usuario');
   const cfg = await leerConfig(db);
-  const r = await camionPorId(db, c.req.param('id'), cfg, idiomaDe(c));
+  const r = await camionPorId(db, c.req.param('id'), cfg, idiomaDe(c), u?.id ?? null);
   if (!r || !(await abiertoEn(db, r.camion.zonaId, u?.id ?? null)))
     throw new ErrorDatos('Ese camión ya no está disponible.', undefined, 404);
   sinCache(c);
@@ -196,7 +205,7 @@ camionesCliente.post('/camiones/cargas', async (c) => {
     );
   let camionId: string | null = null;
   if (d.camionId) {
-    const r = await camionPorId(db, d.camionId, cfg, idiomaDe(c));
+    const r = await camionPorId(db, d.camionId, cfg, idiomaDe(c), u.id);
     if (!r || r.camion.zonaId !== zona.id)
       throw new ErrorDatos('Ese camión ya no está disponible.', 'camionId', 404);
     if (r.conductorId === u.id)
@@ -260,8 +269,10 @@ camionesCliente.get('/camiones/cargas/mias', async (c) => {
   const { results } = await db
     .prepare(
       `SELECT g.*, z.nombre AS ciudad, z.zona_horaria AS zonaHoraria,
-              (SELECT COUNT(*) FROM camiones_respuestas r WHERE r.carga_id = g.id AND r.estado = 'enviada') AS respuestas,
-              (SELECT COUNT(*) FROM camiones_mensajes m WHERE m.carga_id = g.id AND m.de = 'conductor' AND m.leido_en IS NULL) AS sinLeer
+              (SELECT COUNT(*) FROM camiones_respuestas r WHERE r.carga_id = g.id AND r.estado = 'enviada'
+                  AND ${sqlSinBloqueo('g.cliente_id', 'r.conductor_id')}) AS respuestas,
+              (SELECT COUNT(*) FROM camiones_mensajes m WHERE m.carga_id = g.id AND m.de = 'conductor' AND m.leido_en IS NULL
+                  AND ${sqlMensajeALaVista('m')} AND ${sqlSinBloqueo('g.cliente_id', 'm.conductor_id')}) AS sinLeer
          FROM camiones_cargas g JOIN zonas z ON z.id = g.zona_id
         WHERE g.cliente_id = ? ORDER BY g.creado_en DESC, g.rowid DESC LIMIT 30`,
     )
@@ -296,11 +307,12 @@ camionesCliente.get('/camiones/cargas/:id', async (c) => {
     .prepare(
       `SELECT r.conductor_id AS conductorId, r.vehiculo_id AS vehiculoId, r.precio, r.moneda, r.actualizado_en AS enviadaEn,
               (SELECT COUNT(*) FROM camiones_mensajes m WHERE m.carga_id = r.carga_id AND m.conductor_id = r.conductor_id
-                  AND m.de = 'conductor' AND m.leido_en IS NULL) AS sinLeer
+                  AND m.de = 'conductor' AND m.leido_en IS NULL AND ${sqlMensajeALaVista('m')}) AS sinLeer
          FROM camiones_respuestas r
-        WHERE r.carga_id = ? AND r.estado = 'enviada' ORDER BY r.precio, r.actualizado_en LIMIT 60`,
+        WHERE r.carga_id = ?1 AND r.estado = 'enviada' AND ${sqlSinBloqueo('r.conductor_id', '?2')}
+        ORDER BY r.precio, r.actualizado_en LIMIT 60`,
     )
-    .bind(g.id)
+    .bind(g.id, u.id)
     .all<{
       conductorId: string;
       vehiculoId: string;
@@ -330,10 +342,11 @@ camionesCliente.get('/camiones/cargas/:id', async (c) => {
     });
   }
   // El camión al que le avisó (aunque todavía no conteste), para que pueda abrir el chat con él.
-  const avisado = g.camion_id ? await camionPorId(db, g.camion_id, cfg, idioma) : null;
+  const avisado = g.camion_id ? await camionPorId(db, g.camion_id, cfg, idioma, u.id) : null;
   const acuerdo = await db
     .prepare(
       `${SQL_ACUERDO} WHERE a.carga_id = ? AND a.estado IN ('propuesto', 'cambio_pedido', 'aceptado')
+         AND ${SQL_ACUERDO_A_LA_VISTA}
        ORDER BY (a.estado = 'aceptado') DESC, a.creado_en DESC LIMIT 1`,
     )
     .bind(g.id)
@@ -381,12 +394,18 @@ camionesCliente.get('/camiones/cargas/:id/chat/:conductor', async (c) => {
   const db = base(c);
   const conductorId = c.req.param('conductor');
   const g = await hiloDelCliente(db, c.req.param('id'), conductorId, u.id);
-  const [mensajes, acuerdo] = await Promise.all([
-    leerHilo(db, g.id, conductorId, 'cliente'),
+  const [mensajes, acuerdo, bloqueaste] = await Promise.all([
+    leerHilo(db, g, conductorId, 'cliente'),
     acuerdoDelHilo(db, g.id, conductorId),
+    // Quien bloqueó lo ve en su chat; el bloqueado nunca se entera.
+    bloqueo(db, u.id, conductorId),
   ]);
   sinCache(c);
-  return c.json({ mensajes, acuerdo: acuerdo ? acuerdoPublico(acuerdo, idiomaDe(c)) : null });
+  return c.json({
+    bloqueaste,
+    mensajes,
+    acuerdo: acuerdo ? acuerdoPublico(acuerdo, idiomaDe(c)) : null,
+  });
 });
 
 const CuerpoMensaje = z.object({ texto: z.string().max(LARGO_MENSAJE * 2) }).strict();
@@ -398,16 +417,32 @@ camionesCliente.post('/camiones/cargas/:id/chat/:conductor', async (c) => {
   const { texto } = await leerCuerpo(c, CuerpoMensaje);
   const g = await hiloDelCliente(db, c.req.param('id'), conductorId, u.id);
   const mensaje = await escribirEnHilo(db, await leerConfig(db), g, conductorId, 'cliente', texto);
-  await avisarA(
-    c.env,
-    db,
-    { id: conductorId, app: 'repartidor' },
-    { titulo: `${primerNombre(u.nombre)} te escribió`, cuerpo: mensaje.texto },
-    { titulo: `${primerNombre(u.nombre)} sent you a message`, cuerpo: mensaje.texto },
-    { tipo: 'camiones_mensaje', cargaId: g.id },
-  );
+  // Si el conductor lo bloqueó, no recibe el aviso (y quien escribe no se entera).
+  if (!(await bloqueo(db, conductorId, u.id)))
+    await avisarA(
+      c.env,
+      db,
+      { id: conductorId, app: 'repartidor' },
+      { titulo: `${primerNombre(u.nombre)} te escribió`, cuerpo: mensaje.texto },
+      { titulo: `${primerNombre(u.nombre)} sent you a message`, cuerpo: mensaje.texto },
+      { tipo: 'camiones_mensaje', cargaId: g.id },
+    );
   return c.json({ mensaje }, 201);
 });
+
+/** Bloquear al conductor de este hilo: el mismo bloqueo de la cuenta («Personas bloqueadas»). */
+camionesCliente.post(
+  '/camiones/cargas/:id/chat/:conductor/bloquear',
+  limiteIntentos(30, 60_000),
+  async (c) => {
+    const u = exigir(c);
+    const db = base(c);
+    const conductorId = c.req.param('conductor');
+    await hiloDelCliente(db, c.req.param('id'), conductorId, u.id);
+    await bloquearEnHilo(db, u.id, conductorId);
+    return c.json({ ok: true }, 201);
+  },
+);
 
 // ---------------------------------------------------------------- acuerdo
 
@@ -416,6 +451,16 @@ async function acuerdoDelCliente(db: D1Database, id: string, clienteId: string) 
   if (!a || a.cliente_id !== clienteId)
     throw new ErrorDatos('No encontramos ese acuerdo.', undefined, 404);
   return a;
+}
+
+/** Con un bloqueo entre los dos, una propuesta ya no se acepta ni se negocia. */
+async function exigirPropuestaSinBloqueo(db: D1Database, a: FilaAcuerdo) {
+  if (await bloqueoEntre(db, a.cliente_id, a.conductor_id))
+    throw new ErrorDatos(
+      'Ese acuerdo ya no está vigente. Pídele uno nuevo al conductor.',
+      undefined,
+      409,
+    );
 }
 
 /**
@@ -433,6 +478,7 @@ camionesCliente.post('/camiones/acuerdos/:id/aceptar', async (c) => {
       undefined,
       409,
     );
+  await exigirPropuestaSinBloqueo(db, a);
   // Con la ciudad apagada, la carga vencida o el día del acuerdo ya pasado no se contrata nada nuevo.
   await exigirAbierto(db, a.zona_id, u.id);
   const [g, zona, cfg] = await Promise.all([
@@ -518,6 +564,7 @@ camionesCliente.post('/camiones/acuerdos/:id/pedir-cambio', async (c) => {
   if (!d.precio && !d.nota)
     throw new ErrorDatos('Dile al conductor qué quieres cambiar.', 'nota', 422);
   exigirSinCelular({ nota: d.nota });
+  await exigirPropuestaSinBloqueo(db, a);
   const r = await db
     .prepare(
       `UPDATE camiones_acuerdos SET estado = 'cambio_pedido', cambio_precio = ?, cambio_nota = ?,
