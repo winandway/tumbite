@@ -46,10 +46,35 @@ async function conductores(
   return cuentas;
 }
 
+/**
+ * C-MINIMA-CON-AVISO (25 dic 2026): la mínima ya no sube en la misma pasada. Estas pruebas miran las
+ * reglas de C-VERSION-SOLA, así que dejan pasar el plazo de aviso y a la gente actualizar (los teléfonos
+ * atrasados dejan de contar como «usados en la última hora»). El plazo y la regla de la mitad tienen
+ * sus propias pruebas en minimaConAviso.test.ts.
+ */
+async function subirTrasElPlazo(
+  m: ReturnType<typeof mundo>,
+  env?: Parameters<typeof subirVersionPorUso>[1],
+) {
+  await subirVersionPorUso(m.DB, env);
+  await m.DB.batch([
+    m.DB.prepare(
+      "UPDATE versiones_app SET pendiente_desde = datetime('now', '-1 minute') WHERE pendiente IS NOT NULL",
+    ),
+    m.DB.prepare(
+      `UPDATE dispositivos SET visto_en = datetime('now', '-90 minutes')
+        WHERE EXISTS (SELECT 1 FROM versiones_app v WHERE v.app = dispositivos.app
+                        AND v.pendiente IS NOT NULL AND v.pendiente <> dispositivos.version)`,
+    ),
+  ]);
+  return subirVersionPorUso(m.DB, env);
+}
+
 const leer = async (m: ReturnType<typeof mundo>, app = 'repartidor') =>
   (await m.llamar('GET', `/datos/version-app/${app}?plataforma=android`)).datos as {
     ultima: string | null;
     minima: string | null;
+    pendiente?: { version: string; desde: string } | null;
   };
 
 describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
@@ -64,7 +89,7 @@ describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
     );
     await conductores(m, 30, '0.1.128');
     await conductores(m, USUARIOS_PARA_VERSION_EN_TIENDA, '0.1.155');
-    await subirVersionPorUso(m.DB);
+    await subirTrasElPlazo(m);
     expect(await leer(m)).toMatchObject({ ultima: '0.1.155', minima: '0.1.155' });
   });
 
@@ -72,7 +97,7 @@ describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
     const m = mundo();
     await conductores(m, USUARIOS_PARA_VERSION_EN_TIENDA - 1, '0.1.160');
     await conductores(m, 8, '0.1.151');
-    await subirVersionPorUso(m.DB);
+    await subirTrasElPlazo(m);
     expect(await leer(m)).toMatchObject({ ultima: '0.1.151', minima: '0.1.151' });
   });
 
@@ -86,7 +111,7 @@ describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
       admin.token,
     );
     await conductores(m, 9, '0.1.155');
-    expect(await subirVersionPorUso(m.DB)).toEqual([]);
+    expect(await subirTrasElPlazo(m)).toEqual([]);
     expect(await leer(m)).toMatchObject({ ultima: '0.1.160', minima: '0.1.150' });
   });
 
@@ -95,11 +120,11 @@ describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
     expect(USUARIOS_PARA_VERSION_EN_TIENDA).toBe(3);
     const dos = mundo();
     await conductores(dos, 2, '0.1.160');
-    await subirVersionPorUso(dos.DB);
+    await subirTrasElPlazo(dos);
     expect((await leer(dos))?.minima ?? null).not.toBe('0.1.160');
     const tres = mundo();
     await conductores(tres, 3, '0.1.160');
-    await subirVersionPorUso(tres.DB);
+    await subirTrasElPlazo(tres);
     expect(await leer(tres)).toMatchObject({ ultima: '0.1.160', minima: '0.1.160' });
   });
 
@@ -110,7 +135,7 @@ describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
     const m = mundo();
     await conductores(m, 8, '0.1.104', 'cliente');
     await conductores(m, 5, '0.1.106', 'cliente', { nuevas: true });
-    await subirVersionPorUso(m.DB);
+    await subirTrasElPlazo(m);
     expect(await leer(m, 'cliente')).toMatchObject({ ultima: '0.1.104', minima: '0.1.104' });
   });
 
@@ -121,7 +146,7 @@ describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
     await m.DB.prepare(
       "UPDATE dispositivos SET creado_en = datetime('now', '-3 days') WHERE version = '0.1.107'",
     ).run();
-    expect(await subirVersionPorUso(m.DB)).toEqual([]);
+    expect(await subirTrasElPlazo(m)).toEqual([]);
   });
 
   it('nuestras cuentas (la de revisión, soporte) no cuentan', async () => {
@@ -138,7 +163,7 @@ describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
       await m.DB.prepare('UPDATE usuarios SET correo = ? WHERE id = ?')
         .bind(i % 2 ? `revision${i}@windoce.com` : `soporte${i}@DIVOOX.com`, c.id)
         .run();
-    expect(await subirVersionPorUso(m.DB)).toEqual([]);
+    expect(await subirTrasElPlazo(m)).toEqual([]);
     expect(await leer(m)).toMatchObject({ ultima: '0.1.160', minima: '0.1.160' });
   });
 
@@ -148,7 +173,7 @@ describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
     const m = mundo();
     await conductores(m, 6, '0.1.106', 'cliente');
     await conductores(m, 3, '0.1.38', 'restaurante');
-    await subirVersionPorUso(m.DB);
+    await subirTrasElPlazo(m);
     expect(await leer(m, 'cliente')).toMatchObject({ ultima: '0.1.106', minima: '0.1.106' });
     expect(await leer(m, 'restaurante')).toMatchObject({ ultima: '0.1.38', minima: '0.1.38' });
   });
@@ -163,7 +188,7 @@ describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
     )
       .bind(op, pasajero!.id)
       .run();
-    await subirVersionPorUso(m.DB);
+    await subirTrasElPlazo(m);
     // La «última» sube (tarjeta y aviso), la mínima no: nadie queda cortado en pleno viaje.
     expect(await leer(m, 'cliente')).toMatchObject({ ultima: '0.1.106', minima: null });
     const r = await m.llamar('GET', '/datos/cliente/trabajo-en-curso', undefined, pasajero!.token);
@@ -171,7 +196,7 @@ describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
     await m.DB.prepare("UPDATE operaciones SET estado_general = 'terminada' WHERE id = ?")
       .bind(op)
       .run();
-    await subirVersionPorUso(m.DB);
+    await subirTrasElPlazo(m);
     expect(await leer(m, 'cliente')).toMatchObject({ ultima: '0.1.106', minima: '0.1.106' });
   });
 
@@ -183,7 +208,7 @@ describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
     )
       .bind(pasajero!.id)
       .run();
-    await subirVersionPorUso(m.DB);
+    await subirTrasElPlazo(m);
     expect(await leer(m, 'cliente')).toMatchObject({ minima: '0.1.106' });
   });
 
@@ -197,13 +222,13 @@ describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
     )
       .bind(pasajero.id)
       .run();
-    await subirVersionPorUso(m.DB);
+    await subirTrasElPlazo(m);
     expect(await leer(m, 'cliente')).toMatchObject({ ultima: '0.1.106', minima: null });
     // Pidió con la versión al día (se anota al pedir, aunque no tenga avisos): ya no frena.
     await m.llamar('POST', '/datos/viajes', {}, pasajero.token, {
       'x-tumbite-app': 'cliente/0.1.106 android',
     });
-    await subirVersionPorUso(m.DB);
+    await subirTrasElPlazo(m);
     expect(await leer(m, 'cliente')).toMatchObject({ minima: '0.1.106' });
   });
 
@@ -217,7 +242,7 @@ describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
       .bind(web.id)
       .run();
     await m.llamar('POST', '/datos/pedidos', {}, web.token);
-    await subirVersionPorUso(m.DB);
+    await subirTrasElPlazo(m);
     expect(await leer(m, 'cliente')).toMatchObject({ minima: '0.1.106' });
   });
 
@@ -236,7 +261,7 @@ describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
     )
       .bind(pasajero!.id)
       .run();
-    await subirVersionPorUso(m.DB);
+    await subirTrasElPlazo(m);
     expect(await leer(m, 'cliente')).toMatchObject({ minima: '0.1.106' });
   });
 
@@ -256,12 +281,12 @@ describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
     )
       .bind(cliente.id)
       .run();
-    await subirVersionPorUso(m.DB);
+    await subirTrasElPlazo(m);
     expect(await leer(m, 'restaurante')).toMatchObject({ ultima: '0.1.38', minima: null });
     const r = await m.llamar('GET', '/datos/comercio/trabajo-en-curso', undefined, dueno!.token);
     expect(r.datos).toEqual({ enCurso: true });
     await m.DB.prepare("UPDATE pedidos SET estado = 'cancelado' WHERE id = 'p-version'").run();
-    await subirVersionPorUso(m.DB);
+    await subirTrasElPlazo(m);
     expect(await leer(m, 'restaurante')).toMatchObject({ minima: '0.1.38' });
   });
 
@@ -276,7 +301,7 @@ describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
       )
         .bind(c.id)
         .run();
-    expect(await subirVersionPorUso(m.DB)).toEqual([]);
+    expect(await subirTrasElPlazo(m)).toEqual([]);
   });
 
   // Gerencia, 22 dic 2026: Divoox estaba en última 0.1.104 y mínima vacía. Sin versión nueva, la
@@ -286,7 +311,7 @@ describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
     await m.DB.prepare(
       "INSERT INTO versiones_app (app, ultima, minima, actualizado_por) VALUES ('cliente', '0.1.104', NULL, NULL), ('restaurante', '0.1.37', NULL, NULL)",
     ).run();
-    await subirVersionPorUso(m.DB);
+    await subirTrasElPlazo(m);
     expect(await leer(m, 'cliente')).toMatchObject({ ultima: '0.1.104', minima: '0.1.104' });
     expect(await leer(m, 'restaurante')).toMatchObject({ ultima: '0.1.37', minima: '0.1.37' });
   });
@@ -300,7 +325,7 @@ describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
       { app: 'cliente', ultima: '0.1.104', minima: '0.1.100' },
       admin.token,
     );
-    expect(await subirVersionPorUso(m.DB)).toEqual([]);
+    expect(await subirTrasElPlazo(m)).toEqual([]);
     expect(await leer(m, 'cliente')).toMatchObject({ minima: '0.1.100' });
   });
 
@@ -365,13 +390,20 @@ describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
           "SELECT estado FROM alertas_canario WHERE pieza = 'version_minima_cliente'",
         ).first<{ estado: string }>()
       )?.estado;
+    await subirTrasElPlazo(m, {} as never);
+    expect(await leer(m, 'cliente')).toMatchObject({ minima: null });
+    // Recién cumplido el plazo todavía no es alarma: lo es a las 24 horas sin un momento seguro.
+    expect(await estado()).not.toBe('error');
+    await m.DB.prepare(
+      "UPDATE versiones_app SET pendiente_desde = datetime('now', '-25 hours') WHERE app = 'cliente'",
+    ).run();
     await subirVersionPorUso(m.DB, {} as never);
     expect(await leer(m, 'cliente')).toMatchObject({ minima: null });
     expect(await estado()).toBe('error');
     await m.DB.prepare(
       "UPDATE operaciones SET estado_general = 'cancelada' WHERE id = 'op-trabada'",
     ).run();
-    await subirVersionPorUso(m.DB, {} as never);
+    await subirTrasElPlazo(m, {} as never);
     expect(await leer(m, 'cliente')).toMatchObject({ minima: '0.1.104' });
     expect(await estado()).toBe('ok');
   });
@@ -387,7 +419,12 @@ describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
       await conductores(m, 6, '0.1.155');
       await conductores(m, 2, '0.1.128');
       expect(await TAREA_AVISO_VERSION.correr({} as never, m.DB)).toBe(2);
-      expect(await leer(m)).toMatchObject({ ultima: '0.1.155', minima: '0.1.155' });
+      // C-MINIMA-CON-AVISO: la última al instante; la mínima queda pendiente con su plazo.
+      expect(await leer(m)).toMatchObject({
+        ultima: '0.1.155',
+        minima: null,
+        pendiente: { version: '0.1.155' },
+      });
     } finally {
       usarTransporteAvisos(null);
     }

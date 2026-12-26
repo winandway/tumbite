@@ -70,12 +70,21 @@ export async function versionesDe(
     return { ultima: null, minima: deIos ? deIos.join('.') : null, tienda };
   }
   const f = await db
-    .prepare('SELECT ultima, minima FROM versiones_app WHERE app = ?')
+    .prepare('SELECT ultima, minima, pendiente, pendiente_desde FROM versiones_app WHERE app = ?')
     .bind(app)
-    .first<{ ultima: string | null; minima: string | null }>();
+    .first<{
+      ultima: string | null;
+      minima: string | null;
+      pendiente: string | null;
+      pendiente_desde: string | null;
+    }>();
   const deVariable = minimoParaPlataforma(variable, app, plataforma);
   const minima = versionMayor(f?.minima ?? null, deVariable ? deVariable.join('.') : null);
-  return { ultima: f?.ultima ?? null, minima, tienda };
+  const pendiente =
+    f?.pendiente && f.pendiente_desde && versionMenor(minima ?? '0.0.0', f.pendiente)
+      ? { version: f.pendiente, desde: f.pendiente_desde }
+      : null;
+  return { ultima: f?.ultima ?? null, minima, pendiente, tienda };
 }
 
 const esApp = (x: string): x is AppConVersion =>
@@ -162,7 +171,8 @@ versionesApp.put('/admin/versiones-app', async (c) => {
     .prepare(
       `INSERT INTO versiones_app (app, ultima, minima, actualizado_por) VALUES (?, ?, ?, ?)
        ON CONFLICT(app) DO UPDATE SET ultima = excluded.ultima, minima = excluded.minima,
-         actualizado_por = excluded.actualizado_por, actualizado_en = datetime('now')`,
+         actualizado_por = excluded.actualizado_por, actualizado_en = datetime('now'),
+         pendiente = NULL, pendiente_desde = NULL`,
     )
     .bind(d.app, d.ultima, d.minima, admin.id)
     .run();
@@ -306,6 +316,45 @@ function puedeTenerAppVieja(versiones: string | null, version: string): boolean 
 /** C-VERSION-SOLA: si la mínima lleva más de esto sin poder subir, se avisa al equipo. */
 export const HORAS_ALERTA_MINIMA_TRABADA = 24;
 
+/**
+ * C-MINIMA-CON-AVISO (25 dic 2026, Richard por Gerencia). La noche del 25 de diciembre el reloj subió
+ * la mínima de Driver a 0.1.197 en cuanto nueve teléfonos la tenían: de 22 conductores conectados, 21
+ * quedaron fuera del reparto por «app_vieja» sin haber recibido ni el aviso, y un viaje se quedó sin
+ * oferta. Chocaba con la regla del 17 dic («avisar 6 a 8 horas antes de una actualización obligatoria»).
+ * Ahora la «última» sube al instante (tarjeta que se cierra y aviso al celular) y la «mínima» queda
+ * PENDIENTE: sube pasado este plazo, y solo si ya actualizó al menos esta parte de quienes usaron la
+ * app en Android en la última hora. Si no, espera a la pasada siguiente y el canario avisa al equipo.
+ * La mínima puesta a mano en Configuración sigue siendo la salida de emergencia.
+ */
+export const HORAS_AVISO_ANTES_DE_MINIMA = 8;
+export const PARTE_ACTUALIZADA_PARA_MINIMA = 0.5;
+
+/** De quienes abrieron la app en Android en la última hora, ¿cuántos ya tienen `version` o más? */
+export async function yaActualizaron(
+  db: D1Database,
+  app: AppConVersion,
+  version: string,
+): Promise<{ activos: number; alDia: number; basta: boolean }> {
+  const { results } = await db
+    .prepare(
+      `SELECT d.version, COUNT(DISTINCT d.usuario_id) AS personas FROM dispositivos d
+       WHERE d.app = ? AND d.plataforma = 'android' AND d.activo = 1 AND d.version IS NOT NULL
+         AND d.visto_en >= datetime('now', '-1 hour')
+       GROUP BY d.version`,
+    )
+    .bind(app)
+    .all<{ version: string; personas: number }>();
+  let activos = 0;
+  let alDia = 0;
+  for (const r of results) {
+    if (!partesVersion(r.version)) continue;
+    activos += Number(r.personas);
+    if (!versionMenor(r.version, version)) alDia += Number(r.personas);
+  }
+  // Sin nadie usándola no se corta a nadie: puede subir.
+  return { activos, alDia, basta: alDia >= activos * PARTE_ACTUALIZADA_PARA_MINIMA };
+}
+
 export async function subirVersionPorUso(db: D1Database, env?: Env) {
   const subidas: { app: AppConVersion; ultima: string; minima: string | null }[] = [];
   const alertas: Record<string, 'ok' | 'error'> = {};
@@ -327,8 +376,10 @@ export async function subirVersionPorUso(db: D1Database, env?: Env) {
         enTienda = versionMayor(enTienda, r.version);
     const f = await db
       .prepare(
-        `SELECT ultima, minima, actualizado_por AS aMano,
-           actualizado_en <= datetime('now', '-${HORAS_ALERTA_MINIMA_TRABADA} hours') AS vieja
+        `SELECT ultima, minima, actualizado_por AS aMano, pendiente,
+           pendiente_desde IS NOT NULL AND pendiente_desde <= datetime('now') AS cumplido,
+           pendiente_desde IS NOT NULL AND pendiente_desde <=
+             datetime('now', '-${HORAS_ALERTA_MINIMA_TRABADA} hours') AS vieja
          FROM versiones_app WHERE app = ?`,
       )
       .bind(app)
@@ -336,6 +387,8 @@ export async function subirVersionPorUso(db: D1Database, env?: Env) {
         ultima: string | null;
         minima: string | null;
         aMano: string | null;
+        pendiente: string | null;
+        cumplido: number;
         vieja: number;
       }>();
     // La «última» sube con la versión que ya está en la tienda; una puesta a mano más nueva manda.
@@ -348,36 +401,52 @@ export async function subirVersionPorUso(db: D1Database, env?: Env) {
     const aMano = ultima === f?.ultima && Boolean(f?.aMano);
     const minimaAntes = f?.minima ?? null;
     let minima = minimaAntes;
-    const pendiente =
+    const debeSubir =
       !aMano &&
       MINIMA_SIGUE_A_LA_ULTIMA.has(app) &&
       (!minimaAntes || versionMenor(minimaAntes, ultima));
-    if (
-      pendiente &&
-      (!MINIMA_EN_MOMENTO_SEGURO.has(app) ||
-        (await momentoSeguroParaMinima(db, app as 'cliente' | 'restaurante', ultima)))
-    )
-      minima = ultima;
-    if (MINIMA_EN_MOMENTO_SEGURO.has(app)) {
-      // C-VERSION-SOLA (22 dic 2026): nunca se fuerza el corte, pero si pasan 24 horas sin un momento
-      // seguro, el equipo se entera (una vez, por el canario; otro aviso cuando se resuelve).
-      const trabada =
-        pendiente && minima !== ultima && ultima === f?.ultima && Number(f?.vieja) === 1;
+    // C-MINIMA-CON-AVISO: primero se anuncia. El plazo corre desde que ESTA versión quedó pendiente;
+    // si llega otra más nueva antes, el plazo empieza de nuevo para ella.
+    const anunciar = debeSubir && f?.pendiente !== ultima;
+    const plazoCumplido = debeSubir && !anunciar && Number(f?.cumplido) === 1;
+    let frena: 'pocos' | 'ocupados' | null = null;
+    if (plazoCumplido) {
+      const uso = await yaActualizaron(db, app, ultima);
+      if (!uso.basta) frena = 'pocos';
+      else if (
+        MINIMA_EN_MOMENTO_SEGURO.has(app) &&
+        !(await momentoSeguroParaMinima(db, app as 'cliente' | 'restaurante', ultima))
+      )
+        frena = 'ocupados';
+      else minima = ultima;
+      // Nunca se fuerza el corte, pero el equipo se entera (una vez, por el canario; otro aviso al
+      // resolverse): enseguida si la gente no ha actualizado, y a las 24 horas si es por trabajo en curso.
+      const trabada = frena === 'pocos' || (frena === 'ocupados' && Number(f?.vieja) === 1);
       alertas[`version_minima_${app}`] = trabada ? 'error' : 'ok';
       if (trabada)
         detalles[`version_minima_${app}`] =
-          `La versión mínima de ${nombreApp(app)} lleva más de ${HORAS_ALERTA_MINIMA_TRABADA} horas sin poder subir a ${ultima}: ` +
-          'en cada pasada del reloj hay alguien con la app atrasada en un viaje o pedido en curso. No se fuerza el corte. ' +
-          'Si hace falta, se pone la mínima a mano en Configuración en un momento tranquilo.';
-    }
-    if (ultima === f?.ultima && minima === minimaAntes) continue;
+          frena === 'pocos'
+            ? `La versión mínima de ${nombreApp(app)} no subió a ${ultima}: pasaron las ${HORAS_AVISO_ANTES_DE_MINIMA} horas de aviso y solo ${uso.alDia} de ${uso.activos} personas que la usaron en la última hora ya actualizaron. ` +
+              'Espera a que sea al menos la mitad. Si hace falta, se pone la mínima a mano en Configuración.'
+            : `La versión mínima de ${nombreApp(app)} lleva más de ${HORAS_ALERTA_MINIMA_TRABADA} horas sin poder subir a ${ultima}: ` +
+              'en cada pasada del reloj hay alguien con la app atrasada en un viaje o pedido en curso. No se fuerza el corte. ' +
+              'Si hace falta, se pone la mínima a mano en Configuración en un momento tranquilo.';
+    } else if (MINIMA_SIGUE_A_LA_ULTIMA.has(app)) alertas[`version_minima_${app}`] = 'ok';
+    const subio = minima !== minimaAntes;
+    if (ultima === f?.ultima && !subio && !anunciar) continue;
+    // Lo pendiente se borra al subir; se anota (con su plazo) al anunciar; si no, queda como estaba.
     await db
       .prepare(
-        `INSERT INTO versiones_app (app, ultima, minima, actualizado_por) VALUES (?, ?, ?, NULL)
+        `INSERT INTO versiones_app (app, ultima, minima, actualizado_por, pendiente, pendiente_desde)
+         VALUES (?1, ?2, ?3, NULL, ?4, CASE WHEN ?4 IS NULL THEN NULL
+                   ELSE datetime('now', '+${HORAS_AVISO_ANTES_DE_MINIMA} hours') END)
          ON CONFLICT(app) DO UPDATE SET ultima = excluded.ultima, minima = excluded.minima,
-           actualizado_por = NULL, actualizado_en = datetime('now')`,
+           actualizado_por = NULL, actualizado_en = datetime('now'),
+           pendiente = CASE WHEN ?5 = 1 THEN excluded.pendiente ELSE versiones_app.pendiente END,
+           pendiente_desde = CASE WHEN ?5 = 1 THEN excluded.pendiente_desde
+                                  ELSE versiones_app.pendiente_desde END`,
       )
-      .bind(app, ultima, minima)
+      .bind(app, ultima, minima, anunciar ? ultima : null, anunciar || subio ? 1 : 0)
       .run();
     subidas.push({ app, ultima, minima });
   }
@@ -392,16 +461,23 @@ export async function subirVersionPorUso(db: D1Database, env?: Env) {
 export const LOTE_AVISO_VERSION = 100;
 
 /**
- * Un aviso por versión nueva, solo a los teléfonos con una versión más vieja. Cada teléfono
+ * Un aviso por versión nueva, solo a los teléfonos con una versión más vieja, empezando por los
+ * que se usaron hace menos (C-MINIMA-CON-AVISO: había más de 900 teléfonos y 100 por pasada sin orden;
+ * los que trabajaban esa noche podían esperar horas detrás de teléfonos sin uso). Cada teléfono
  * revisado queda marcado con la versión (aunque ya estuviera al día), así no se vuelve a leer.
  * Si Expo no contestó nada, no se marca y la vuelta siguiente lo intenta otra vez.
  */
 export async function avisarVersionNueva(env: Env, db: D1Database) {
   const { results: filas } = await db
-    .prepare('SELECT app, ultima FROM versiones_app WHERE ultima IS NOT NULL')
-    .all<{ app: AppConVersion; ultima: string }>();
+    .prepare(
+      `SELECT app, ultima,
+         CASE WHEN pendiente = ultima AND pendiente_desde > datetime('now')
+              THEN CAST(CEIL((julianday(pendiente_desde) - julianday('now')) * 24) AS INTEGER) END AS horas
+       FROM versiones_app WHERE ultima IS NOT NULL`,
+    )
+    .all<{ app: AppConVersion; ultima: string; horas: number | null }>();
   let enviados = 0;
-  for (const { app, ultima } of filas) {
+  for (const { app, ultima, horas } of filas) {
     if (!partesVersion(ultima)) continue;
     const { results: telefonos } = await db
       .prepare(
@@ -409,6 +485,7 @@ export async function avisarVersionNueva(env: Env, db: D1Database) {
          WHERE app = ? AND activo = 1 AND version IS NOT NULL
            AND plataforma <> 'ios' AND plataforma <> 'web'
            AND (aviso_version IS NULL OR aviso_version <> ?)
+         ORDER BY visto_en DESC
          LIMIT ${LOTE_AVISO_VERSION}`,
       )
       .bind(app, ultima)
@@ -426,7 +503,8 @@ export async function avisarVersionNueva(env: Env, db: D1Database) {
       return {
         to: t.token,
         title: tx.tituloNueva(nombreApp(app)),
-        body: tx.aviso(nombreApp(app)),
+        // C-MINIMA-CON-AVISO: mientras corre el plazo, el aviso dice en cuánto será obligatoria.
+        body: horas ? tx.avisoConPlazo(nombreApp(app), horas) : tx.aviso(nombreApp(app)),
         data: { tipo: 'actualizar', url: playDeApp(app) },
       };
     });
@@ -463,7 +541,7 @@ export const TAREA_AVISO_VERSION = {
   // Hasta un lote por app: marcar los 100 teléfonos revisados de cada una.
   // (más una por app cuando C-VERSION-SOLA sube su versión, y una por el aviso de mínima trabada).
   escriturasEsperadas:
-    (LOTE_AVISO_VERSION + 1) * APPS_CON_VERSION.length + MINIMA_EN_MOMENTO_SEGURO.size,
+    (LOTE_AVISO_VERSION + 1) * APPS_CON_VERSION.length + MINIMA_SIGUE_A_LA_ULTIMA.size,
   correr: async (env: Env, db: D1Database) => {
     await subirVersionPorUso(db, env);
     return avisarVersionNueva(env, db);

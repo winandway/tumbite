@@ -1,0 +1,200 @@
+import { describe, expect, it } from 'vitest';
+import { mundo } from '../pruebas/ayuda';
+import {
+  HORAS_AVISO_ANTES_DE_MINIMA,
+  PARTE_ACTUALIZADA_PARA_MINIMA,
+  avisarVersionNueva,
+  subirVersionPorUso,
+} from './versionesApp';
+import { usarTransporteAvisos } from '../notificaciones';
+
+/**
+ * C-MINIMA-CON-AVISO (25 dic 2026, Richard por Gerencia) — todos los países. La noche del 25 de
+ * diciembre el reloj subió la mínima de Driver a 0.1.197 con nueve teléfonos: 21 de 22 conductores
+ * conectados quedaron fuera del reparto sin haber recibido el aviso. Ahora la última sube al instante y
+ * la mínima espera ocho horas de aviso y a que la mitad de quienes usan la app ya haya actualizado.
+ */
+type Mundo = ReturnType<typeof mundo>;
+
+/** `cuantos` conductores que actualizaron desde la tienda a `version` (su teléfono tenía otra antes). */
+async function conductores(m: Mundo, cuantos: number, version: string, idioma = 'es') {
+  const tokens: string[] = [];
+  for (let i = 0; i < cuantos; i++) {
+    const c = await m.cuenta('repartidor');
+    const token = `ExponentPushToken[${version.replaceAll('.', 'x')}n${i}${c.id.slice(0, 6)}]`;
+    for (const v of ['0.1.1', version]) {
+      const r = await m.llamar(
+        'POST',
+        '/datos/cuentas/dispositivo',
+        { token, plataforma: 'android', idioma },
+        c.token,
+        { 'x-tumbite-app': `repartidor/${v} android` },
+      );
+      expect(r.estado).toBe(200);
+    }
+    tokens.push(token);
+  }
+  return tokens;
+}
+
+const leer = async (m: Mundo) =>
+  (await m.llamar('GET', '/datos/version-app/repartidor?plataforma=android')).datos as {
+    ultima: string | null;
+    minima: string | null;
+    pendiente: { version: string; desde: string } | null;
+  };
+
+const pasaElPlazo = (m: Mundo) =>
+  m.DB.prepare(
+    "UPDATE versiones_app SET pendiente_desde = datetime('now', '-1 minute') WHERE pendiente IS NOT NULL",
+  ).run();
+
+const alerta = async (m: Mundo) =>
+  (
+    await m.DB.prepare(
+      "SELECT estado FROM alertas_canario WHERE pieza = 'version_minima_repartidor'",
+    ).first<{ estado: string }>()
+  )?.estado;
+
+async function conMinimaVieja(m: Mundo) {
+  const admin = await m.cuenta('admin', 'Soporte Divoox');
+  await m.llamar(
+    'PUT',
+    '/datos/admin/versiones-app',
+    { app: 'repartidor', ultima: '0.1.188', minima: '0.1.188' },
+    admin.token,
+  );
+  return admin;
+}
+
+describe('C-MINIMA-CON-AVISO · la versión obligatoria sube con aviso', () => {
+  it('la última sube al instante; la mínima queda pendiente con ocho horas de plazo', async () => {
+    expect(HORAS_AVISO_ANTES_DE_MINIMA).toBe(8);
+    const m = mundo();
+    await conMinimaVieja(m);
+    // Casi todos ya actualizaron: lo único que frena la mínima aquí es el plazo.
+    await conductores(m, 3, '0.1.192');
+    await conductores(m, 9, '0.1.197');
+    await subirVersionPorUso(m.DB);
+    const v = await leer(m);
+    expect(v).toMatchObject({ ultima: '0.1.197', minima: '0.1.188' });
+    expect(v.pendiente?.version).toBe('0.1.197');
+    const horas = await m.DB.prepare(
+      "SELECT ROUND((julianday(pendiente_desde) - julianday('now')) * 24) AS h FROM versiones_app WHERE app = 'repartidor'",
+    ).first<{ h: number }>();
+    expect(horas?.h).toBe(8);
+    // Otra pasada dentro del plazo no la sube ni reinicia el plazo, y no escribe.
+    const antes = v.pendiente?.desde;
+    expect(await subirVersionPorUso(m.DB)).toEqual([]);
+    expect((await leer(m)).pendiente?.desde).toBe(antes);
+    expect((await leer(m)).minima).toBe('0.1.188');
+  });
+
+  it('cumplido el plazo, no sube si menos de la mitad de quienes la usan ya actualizó; el canario avisa', async () => {
+    expect(PARTE_ACTUALIZADA_PARA_MINIMA).toBe(0.5);
+    const m = mundo();
+    await conMinimaVieja(m);
+    await conductores(m, 21, '0.1.192');
+    await conductores(m, 9, '0.1.197');
+    await subirVersionPorUso(m.DB, {} as never);
+    await pasaElPlazo(m);
+    await subirVersionPorUso(m.DB, {} as never);
+    expect((await leer(m)).minima).toBe('0.1.188');
+    expect(await alerta(m)).toBe('error');
+    // Actualizan 12 más: 21 de 30 al día. Sube y la alarma se apaga.
+    await m.DB.prepare(
+      `UPDATE dispositivos SET version = '0.1.197' WHERE token IN (
+         SELECT token FROM dispositivos WHERE app = 'repartidor' AND version = '0.1.192' LIMIT 12)`,
+    ).run();
+    await subirVersionPorUso(m.DB, {} as never);
+    const v = await leer(m);
+    expect(v).toMatchObject({ ultima: '0.1.197', minima: '0.1.197', pendiente: null });
+    expect(await alerta(m)).toBe('ok');
+  });
+
+  it('justo la mitad basta, y quien no abrió la app en la última hora no cuenta', async () => {
+    const m = mundo();
+    await conMinimaVieja(m);
+    await conductores(m, 5, '0.1.192');
+    await conductores(m, 5, '0.1.197');
+    const dormidos = await conductores(m, 40, '0.1.174');
+    await m.DB.prepare(
+      `UPDATE dispositivos SET visto_en = datetime('now', '-3 hours') WHERE token IN (${dormidos.map(() => '?').join(',')})`,
+    )
+      .bind(...dormidos)
+      .run();
+    await subirVersionPorUso(m.DB);
+    await pasaElPlazo(m);
+    await subirVersionPorUso(m.DB);
+    expect((await leer(m)).minima).toBe('0.1.197');
+  });
+
+  it('si llega otra versión antes de cumplirse el plazo, el plazo empieza de nuevo para ella', async () => {
+    const m = mundo();
+    await conMinimaVieja(m);
+    await conductores(m, 4, '0.1.196');
+    await subirVersionPorUso(m.DB);
+    await m.DB.prepare(
+      "UPDATE versiones_app SET pendiente_desde = datetime('now', '+1 hour')",
+    ).run();
+    await conductores(m, 4, '0.1.197');
+    await subirVersionPorUso(m.DB);
+    const v = await leer(m);
+    expect(v).toMatchObject({ ultima: '0.1.197', minima: '0.1.188' });
+    expect(v.pendiente?.version).toBe('0.1.197');
+    const horas = await m.DB.prepare(
+      "SELECT ROUND((julianday(pendiente_desde) - julianday('now')) * 24) AS h FROM versiones_app",
+    ).first<{ h: number }>();
+    expect(horas?.h).toBe(8);
+  });
+
+  it('la salida de emergencia: la mínima puesta a mano se respeta y borra lo pendiente', async () => {
+    const m = mundo();
+    const admin = await conMinimaVieja(m);
+    await conductores(m, 9, '0.1.197');
+    await subirVersionPorUso(m.DB);
+    expect((await leer(m)).pendiente?.version).toBe('0.1.197');
+    const r = await m.llamar(
+      'PUT',
+      '/datos/admin/versiones-app',
+      { app: 'repartidor', ultima: '0.1.197', minima: '0.1.188' },
+      admin.token,
+    );
+    expect(r.estado).toBe(200);
+    expect(await leer(m)).toMatchObject({ ultima: '0.1.197', minima: '0.1.188', pendiente: null });
+    await pasaElPlazo(m);
+    expect(await subirVersionPorUso(m.DB)).toEqual([]);
+    expect((await leer(m)).minima).toBe('0.1.188');
+  });
+
+  it('el aviso al celular va primero a los teléfonos en uso y dice en cuánto será obligatoria', async () => {
+    const enviados: { to: string; body: string }[] = [];
+    usarTransporteAvisos(async (_u, init) => {
+      const lote = JSON.parse(String(init.body)) as { to: string; body: string }[];
+      enviados.push(...lote);
+      return Response.json({ data: lote.map(() => ({ status: 'ok' })) });
+    });
+    try {
+      const m = mundo();
+      await conMinimaVieja(m);
+      // 120 teléfonos sin uso desde hace un mes, registrados ANTES que los que trabajan hoy.
+      const dormidos = await conductores(m, 120, '0.1.128');
+      await m.DB.prepare(
+        "UPDATE dispositivos SET visto_en = datetime('now', '-30 days') WHERE version = '0.1.128'",
+      ).run();
+      const activos = await conductores(m, 21, '0.1.192', 'en');
+      await conductores(m, 9, '0.1.197');
+      await subirVersionPorUso(m.DB);
+      await avisarVersionNueva({} as never, m.DB);
+      const avisados = new Set(enviados.map((e) => e.to));
+      for (const t of activos) expect(avisados.has(t), t).toBe(true);
+      expect(dormidos.filter((t) => avisados.has(t)).length).toBeLessThan(dormidos.length);
+      const deActivo = enviados.find((e) => e.to === activos[0]);
+      expect(deActivo?.body).toContain('in about 8 hours it will be required');
+      const es = enviados.find((e) => dormidos.includes(e.to));
+      expect(es?.body).toContain('en unas 8 horas será necesaria');
+    } finally {
+      usarTransporteAvisos(null);
+    }
+  });
+});
