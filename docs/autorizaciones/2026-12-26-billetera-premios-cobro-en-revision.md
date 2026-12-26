@@ -5,6 +5,7 @@ Tipo: normal
 Autor: desarrollador (rama fase-revision-no-cuenta-26dic)
 Ordenó: Richard (26 dic 2026, 22:52 UTC, por escrito en la sesión de Gerencia)
 Cita: «autorizo romper el congelamiento de billetera para que un viaje con el cobro en revisión no cuente para premios y se devuelva la carrera invitada si se rechaza»
+Segunda cita: pregunta de Gerencia, con botón: «¿Autorizas que, al aprobar el equipo el cobro de un viaje en revisión, ese viaje cuente como real para los premios, incluidos los puntos del fundador, y que el regalo que espera con su cobro no dispare la alarma?». Respuesta de Richard: «Autorizo» (26 dic 2026, 22:55 UTC, en la sesión de Gerencia)
 Commit: 99b645b5a7ffd612138d3d465a4d70a0b0ae80c9, c894342455b01043f92d2801d42f4acde693774a, 7eddeaf0724e7fb5806c45b56137fbd24f7dc405, d79418b06f8d409f815b08785b4577c569fcc9f6, 9e0cc7bfd046656f530b8b0909a6834ca50e42b2, 1f3a59cd32ba29563374475ddb5ed8ceaa75b7ae
 
 ## Qué se cambia
