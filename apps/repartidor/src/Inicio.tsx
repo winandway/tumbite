@@ -91,6 +91,7 @@ import type { VehiculoDeFotos } from './vehiculo/vehiculoSinFotoLogica';
 import { PedidoDeNuevo } from './vehiculo/PedidoDeNuevo';
 import {
   type PedidoAbierto,
+  llevaTrabajo,
   pasoDelToque,
   pedidoAbierto,
   piezaDelToque,
@@ -1306,7 +1307,7 @@ export function Inicio() {
         setVista('inicio');
         void Promise.all([cargarFaltas(), api.trabajoEnCurso()])
           .then(([f, trabajo]) => {
-            if (!trabajo.enCurso && !trabajo.trabajando) setPedidoDelToque(pedidoAbierto(f, pieza));
+            if (!llevaTrabajo(trabajo)) setPedidoDelToque(pedidoAbierto(f, pieza));
           })
           .catch((e: unknown) => console.warn('aviso: no se pudo abrir lo pedido', e));
         return;
@@ -1727,11 +1728,10 @@ export function Inicio() {
   // ven ni se pueden conectar hasta terminar el bloque.
   const enBloque = Boolean(estado?.bloqueFlex);
 
-  // C-PEDIDO-SE-SUBE: el aviso tocado abre lo pedido solo si de verdad está libre. Otra pantalla, un
-  // enlace, un viaje, un pedido, una ruta o una oferta mandan.
+  // C-PEDIDO-SE-SUBE: el aviso tocado abre lo pedido solo si de verdad está libre. Otra pantalla
+  // (también la de un enlace), un viaje, un pedido, una ruta o una oferta mandan.
   const ocupadoParaPedido =
     vista !== 'inicio' ||
-    Boolean(enlaceEntrante) ||
     Boolean(viajeActivo || viajePerdido || estado?.activo) ||
     hayOfertaAVista ||
     enBloque ||

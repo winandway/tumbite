@@ -32,6 +32,13 @@ export function pedidoAbierto(
 }
 
 /**
+ * ¿Lleva un viaje, un pedido o una ruta, o le suena una oferta? Se mira solo `trabajando`: `enCurso`
+ * también es verdadero para quien está conectado y libre, y a ese sí se le abre lo pedido.
+ */
+export const llevaTrabajo = (t: { enCurso?: boolean; trabajando: boolean }): boolean =>
+  t.trabajando;
+
+/**
  * Qué hacer con un aviso ya tocado: `abrir` lo pedido, `esperar` a saber en qué está (app recién
  * abierta) o `descartar`. Con un viaje, un pedido, una ruta o una oferta no se abre: taparía el mapa.
  * Lo pedido sigue en la tarjeta del inicio para cuando termine.

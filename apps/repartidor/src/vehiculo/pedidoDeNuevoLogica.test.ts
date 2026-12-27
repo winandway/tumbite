@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { avisoDeFalta, primeraFalta } from '../piezas/queTeFaltaLogica';
 import { leFaltaDelRegistro } from '../piezas/ayudaRecargaLogica';
 import {
+  llevaTrabajo,
   nombreDeLoPedido,
   pasoDelToque,
   pedidoAbierto,
@@ -88,6 +89,11 @@ describe('C-PEDIDO-SE-SUBE en Driver', () => {
     ).toBe('Foto del cajón de carga');
   });
 
+  it('conectado y libre sí abre: el servidor dice «en curso» también a quien solo espera carreras', () => {
+    expect(llevaTrabajo({ enCurso: true, trabajando: false })).toBe(false);
+    expect(llevaTrabajo({ enCurso: true, trabajando: true })).toBe(true);
+  });
+
   it('un viaje, un pedido, una ruta o una oferta mandan: el aviso no los tapa', () => {
     expect(pasoDelToque({ interrumpido: true, cargado: true })).toBe('descartar');
     expect(pasoDelToque({ interrumpido: true, cargado: false })).toBe('descartar');
@@ -105,6 +111,7 @@ describe('C-PEDIDO-SE-SUBE en Driver', () => {
     // El toque solo lo deja apuntado, con el trabajo en curso ya preguntado: nunca abre por su cuenta.
     expect(toque).toMatch(/pedidoAbierto\(f, pieza\)/);
     expect(toque).toContain('api.trabajoEnCurso()');
+    expect(toque).toContain('!llevaTrabajo(trabajo)');
     expect(toque).not.toContain("setVista('pedidoDeNuevo')");
     expect(inicio).toMatch(/pasoDelToque\(\{[\s\S]{0,420}setVista\('pedidoDeNuevo'\)/);
     // En pausa, la barra de arriba también lleva a lo pedido, no al asistente de la cédula.
