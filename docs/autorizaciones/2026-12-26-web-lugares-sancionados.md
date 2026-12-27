@@ -5,7 +5,7 @@ Tipo: emergencia
 Autor: desarrollador (sesión fase-stripe-cuba-buscador-27dic)
 Ordenó: Richard
 Cita: «ya, pero volando» (Richard, por la sesión de control de Gerencia, 26 dic 2026, noche, al pasar el tercer correo de Stripe).
-Commit: 29ed9520658896d7e70cbfe2f56b573e75fd2200, db559603cd0d3a411132cac6060aecbf0b11329f, 64f09f7d814a7caa84c206626f5b9ea5777161cf
+Commit: 29ed9520658896d7e70cbfe2f56b573e75fd2200
 
 ## Qué se cambia
 
