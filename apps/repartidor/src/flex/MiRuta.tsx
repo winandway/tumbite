@@ -212,7 +212,8 @@ const PARADA_RESUELTA = ['entregada', 'fallida', 'omitida'];
 const nuevoId = () =>
   `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}-${Math.random().toString(36).slice(2, 10)}`;
 
-async function ubicacion(): Promise<{ lat: number; lng: number } | null> {
+/** `edadS`: segundos que tiene la lectura (la última conocida puede ser vieja; el servidor decide). */
+async function ubicacion(): Promise<{ lat: number; lng: number; edadS?: number } | null> {
   try {
     const permiso = await Location.requestForegroundPermissionsAsync();
     if (!permiso.granted) return null;
@@ -228,7 +229,13 @@ async function ubicacion(): Promise<{ lat: number; lng: number } | null> {
       tope,
     ]);
     const q = p ?? (await Location.getLastKnownPositionAsync());
-    return q ? { lat: q.coords.latitude, lng: q.coords.longitude } : null;
+    return q
+      ? {
+          lat: q.coords.latitude,
+          lng: q.coords.longitude,
+          edadS: Math.max(0, Math.round((Date.now() - q.timestamp) / 1000)),
+        }
+      : null;
   } catch {
     return null;
   }

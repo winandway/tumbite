@@ -201,7 +201,13 @@ export const remitente = (env: Env, para: string) =>
     : env.TWILIO_FROM!;
 
 /** Los SMS de pánico salen a cualquier país (zona y líneas); los demás SMS a Venezuela siguen apagados por costo. */
-const SMS_DE_PANICO: ReadonlySet<string> = new Set(['equipo_panico', 'equipo_panico_linea']);
+const SMS_DE_PANICO: ReadonlySet<string> = new Set([
+  'equipo_panico',
+  'equipo_panico_linea',
+  // C-AYUDA-DESPUES-DE-RESPONDER: «Necesito ayuda» confirmado. Tiene su cupo aparte: no gasta los 40 del
+  // día ni se queda sin salir porque se gastaron; lo limita la persona y el caso (`ayudaPorSmsPermitida`).
+  'equipo_panico_ayuda',
+]);
 /** C-LINEAS-TAXI: como mucho tantos SMS de emergencia de líneas en 24 horas (todos los conductores juntos). */
 export const TOPE_SMS_LINEAS_DIA = 60;
 

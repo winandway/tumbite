@@ -220,7 +220,11 @@ function PantallaMoto() {
           }}
         >
           {alerta ? (
-            <PreguntaTodoBien viajeId={viaje.id} alResponder={() => void cargar()} />
+            <PreguntaTodoBien
+              viajeId={viaje.id}
+              pais={viaje.pais}
+              alResponder={() => void cargar()}
+            />
           ) : null}
           <ViajeEnCurso
             viaje={viaje}

@@ -99,7 +99,7 @@ const es = {
     noListoOk: 'Avisamos al restaurante y quedó registrado: la espera no cuenta en tu contra.',
     ayuda: 'Ayuda con este pedido',
     emergencia: 'Emergencia',
-    emergenciaAyuda: 'Llama al 911. Divoox queda avisado.',
+    emergenciaAyuda: (n: string) => `Llama al ${n} y avisa a nuestro equipo.`,
     cobrar: 'Cobra al cliente',
     cobrarEfectivo: 'El cliente paga en efectivo. Sin la propina, debe darte:',
     cobrarTransfer:
@@ -356,7 +356,7 @@ const en: T = {
     noListoOk: 'We told the restaurant and it’s on record: the wait doesn’t count against you.',
     ayuda: 'Help with this order',
     emergencia: 'Emergency',
-    emergenciaAyuda: 'Calls 911. Divoox is notified.',
+    emergenciaAyuda: (n: string) => `Calls ${n} and alerts our team.`,
     cobrar: 'Collect from the customer',
     cobrarEfectivo: 'The customer pays in cash. Without the tip, they owe you:',
     cobrarTransfer:

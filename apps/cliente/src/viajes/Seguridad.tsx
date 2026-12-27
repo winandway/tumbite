@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
-import { ErrorApi, enIdioma, errorCasilla, useBorrador } from '@tumbite/compartido';
+import { Pressable, View } from 'react-native';
+import * as Location from 'expo-location';
+import {
+  ErrorApi,
+  TEXTOS_PREGUNTA_PANICO,
+  enIdioma,
+  errorCasilla,
+  numeroEmergencia,
+  useBorrador,
+} from '@tumbite/compartido';
 import {
   AvisoBorrador,
   Boton,
@@ -11,8 +19,12 @@ import {
   useSesion,
   Text,
 } from '@tumbite/movil';
+import {
+  abrirMarcador,
+  useAvisoEmergencia,
+  useLugarEmergencia,
+} from '@tumbite/movil/src/emergencia';
 import { Tarjeta } from '../comida/piezas';
-import { miUbicacion } from '../ubicacion';
 
 /**
  * C-VIAJE-SEGURIDAD-2 (30 oct 2026), como el kit de seguridad de Uber: contactos de confianza que
@@ -192,23 +204,43 @@ export function ContactosConfianza() {
 /** «¿Todo bien?» (RideCheck): «Estoy bien» lo cierra; «Necesito ayuda» llama y avisa al equipo. */
 export function PreguntaTodoBien({
   viajeId,
+  pais,
   alResponder,
 }: {
   viajeId: string;
+  /** El país del viaje: decide el número de emergencias. */
+  pais: string | null | undefined;
   alResponder: () => void;
 }) {
   const { api, idioma } = useSesion();
   const t = enIdioma(T, idioma);
-  async function responder(respuesta: 'bien' | 'ayuda') {
-    const p = respuesta === 'ayuda' ? await miUbicacion({ aMano: true }).catch(() => null) : null;
-    const r = await api
-      .pedir<{ numero?: string }>('POST', `/datos/viajes/${viajeId}/alerta`, {
-        respuesta,
-        ...(p ?? {}),
-      })
-      .catch(() => (respuesta === 'ayuda' ? { numero: '911' } : {}));
-    if (respuesta === 'ayuda') void Linking.openURL(`tel:${r.numero ?? '911'}`);
-    alResponder();
+  const lugarEmergencia = useLugarEmergencia(() => Location.getLastKnownPositionAsync());
+  const { sinAviso, avisar } = useAvisoEmergencia();
+  function estoyBien() {
+    void api
+      .pedir('POST', `/datos/viajes/${viajeId}/alerta`, { respuesta: 'bien' })
+      .catch((x: unknown) => console.warn('¿Todo bien?: no llegó la respuesta', x))
+      .then(alResponder);
+  }
+  /** C-EMERGENCIA-LLAMA-PRIMERO: el marcador en este mismo toque; el aviso sale a la vez. */
+  function pedirAyuda() {
+    abrirMarcador(numeroEmergencia(pais));
+    void avisar(async (extra) => {
+      const lugar = lugarEmergencia();
+      try {
+        await api.pedir(
+          'POST',
+          `/datos/viajes/${viajeId}/alerta`,
+          { respuesta: 'ayuda', ...lugar },
+          extra,
+        );
+      } catch (x) {
+        // El aviso «¿Todo bien?» ya no estaba abierto (se cerró, o el primer intento sí llegó y se
+        // perdió la respuesta): pide ayuda por el botón de emergencia, que junta los toques repetidos.
+        if (!(x instanceof ErrorApi) || x.estado !== 404) throw x;
+        await api.pedir('POST', `/datos/viajes/${viajeId}/emergencia`, lugar, extra);
+      }
+    }, alResponder);
   }
   return (
     <Tarjeta>
@@ -220,8 +252,17 @@ export function PreguntaTodoBien({
       </Text>
       <Text style={{ color: '#666B73', marginBottom: 8 }}>{t.preguntaAyuda}</Text>
       <View style={{ gap: 8 }}>
-        <Boton texto={t.bien} secundario alTocar={() => void responder('bien')} />
-        <Boton texto={t.ayudaBoton} alTocar={() => void responder('ayuda')} />
+        <Boton texto={t.bien} secundario alTocar={estoyBien} />
+        <Boton texto={t.ayudaBoton} alTocar={pedirAyuda} />
+        {sinAviso ? (
+          <Text
+            accessibilityRole="alert"
+            testID="emergencia-sin-aviso"
+            style={{ color: '#C20A1A', fontSize: 15 }}
+          >
+            {enIdioma(TEXTOS_PREGUNTA_PANICO, idioma).sinAviso}
+          </Text>
+        ) : null}
       </View>
     </Tarjeta>
   );
