@@ -12,6 +12,11 @@ import { limpiarDato } from './fallos';
  * Varios a la vez van en un solo correo.
  */
 export const LOTE_AVISO = 30;
+/**
+ * Avisos al momento en un día, como mucho. Pasado de ahí los nuevos esperan a la vuelta de la hora, que los junta
+ * en un correo: nadie reportando en cadena se gasta el cupo de correos de los usuarios, y ninguno se pierde.
+ */
+export const TOPE_AVISOS_AL_MOMENTO_DIA = 20;
 
 type Abierto = { id: string; codigo: string; titulo: string; reportes: number; dias: number };
 const CAMPOS = `id, codigo, titulo, reportes, CAST(julianday('now') - julianday(primera_vez) AS INTEGER) AS dias`;
@@ -50,7 +55,19 @@ async function alEquipo(env: Env, asunto: string, cuerpo: string[]) {
 }
 
 /** Lo que todavía no se le ha avisado al equipo. Se marca antes de enviar: dos vueltas no avisan dos veces. */
-export async function avisarFallosNuevos(env: Env, db: D1Database): Promise<number> {
+export async function avisarFallosNuevos(
+  env: Env,
+  db: D1Database,
+  { alMomento = false } = {},
+): Promise<number> {
+  if (alMomento) {
+    const hoy = await db
+      .prepare(
+        "SELECT COUNT(DISTINCT avisado_en) AS n FROM camila_fallos WHERE avisado_en >= date('now')",
+      )
+      .first<{ n: number }>();
+    if (Number(hoy?.n ?? 0) >= TOPE_AVISOS_AL_MOMENTO_DIA) return 0;
+  }
   const { results } = await db
     .prepare(
       `UPDATE camila_fallos SET avisado_en = datetime('now') WHERE id IN (
