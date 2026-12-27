@@ -14,7 +14,7 @@
 - [ ] [para: desarrollador] Un caso de Camila tiene que poder cerrarse solo aunque la persona no confirme (todos los países). Sin construir; decidir el plazo con lo que hacen los grandes.
 - [ ] [para: desarrollador] Si la persona vuelve a escribir que sigue igual después del cierre, el caso se reabre, también cuando lo cerró alguien del equipo; hoy solo se reabre lo que cerró el robot (todos los países).
 - [ ] [para: desarrollador] Camila no supo decir qué formas de pago tiene una ciudad aunque están en las tablas (Venezuela; revisar los demás países). Con prueba en rojo.
-- [ ] [para: Gerencia] Falta de conductores en San Félix el 26 dic 2026, de 13:47 a 14:16 UTC (Venezuela).
+- [ ] [para: Gerencia] Falta de conductores en una ciudad de Venezuela el 26 dic 2026 (el detalle lo tiene Gerencia).
 - [ ] [para: desarrollador] Una reacción (pulgar) o una respuesta automática de WhatsApp no abre espera: hoy deja la conversación «esperando» para siempre. Con prueba en rojo. ¿Le pasa a otro?
 - [ ] [para: desarrollador] Un audio no se oye y la persona queda sin respuesta: contestar pidiendo que lo escriba, y abrir caso si insiste. Con prueba en rojo. ¿Le pasa a otro?
 - [ ] [para: desarrollador] Cuando un conductor dice «no me suena», Camila mira su versión de Driver y le dice si está por debajo de la mínima, con los pasos. Con prueba en rojo. ¿Le pasa a otro?

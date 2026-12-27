@@ -46,7 +46,7 @@ export const soloMarcas = (t: string) => {
 export const traeFotoOPapel = (t: string) => lineas(t).some((x) => PAPEL_O_FOTO.has(x));
 
 const HABLA_DE_PAPELES =
-  /\b(cedula|licencia|papel|papeles|documentos?|identificacion|carnet|placa|seguro|poliza|registro|verificar|verificacion|id|license|documents?|paperwork|insurance|plate|verification)\b/;
+  /\b(?:cedula|licencia|papel|papeles|documentos?|identificacion|carnet|placa|poliza|license|documents?|paperwork)\b/;
 
 /** «No me aparece», «no puedo», «no suena»: contó algo que le va mal, no solo una pregunta. */
 const ALGO_VA_MAL =
@@ -56,16 +56,21 @@ const cuentaUnProblema = (t: string) =>
   esCasoDeDinero(t) ||
   estaMolesta(t) ||
   ALGO_VA_MAL.test(normalizar(t));
+/** «No me deja subir la licencia»: su problema ES el papel, y la foto que manda es ese papel. */
+const deSusPapeles = (t: string) => HABLA_DE_PAPELES.test(normalizar(t)) && !esCasoDeDinero(t);
+/** Lo que escribió junto con el archivo pide otra respuesta: una pregunta o un problema que no es de papeles. */
+export const pideOtraCosa = (t: string) =>
+  !deSusPapeles(t) && (/[¿?]/.test(t) || cuentaUnProblema(t));
 
 /**
  * De qué venía hablando por WhatsApp (dos horas), en sus palabras y sin saludos.
- * `problema`: contó algo que le va mal. `papeles`: lo último fue de un documento y no de un problema.
+ * `problema`: contó algo que le va mal. `papeles`: lo último que le va mal es mandar un documento.
  */
 export async function deQueVenia(db: D1Database, personaId: string) {
   const { results } = await db
     .prepare(
       `SELECT texto FROM camila_mensajes WHERE persona_id = ? AND canal = 'whatsapp' AND autor = 'persona'
-          AND creado_en >= datetime('now', '-2 hours') ORDER BY creado_en DESC, rowid DESC LIMIT 12`,
+          AND COALESCE(herramienta, '') <> 'sin_respuesta' AND creado_en >= datetime('now', '-2 hours') ORDER BY creado_en DESC, rowid DESC LIMIT 12`,
     )
     .bind(personaId)
     .all<{ texto: string }>();
@@ -74,11 +79,11 @@ export async function deQueVenia(db: D1Database, personaId: string) {
     .filter((x) => x && !cortesiaDe(x))
     .reverse();
   const conto = dichos.join('\n').slice(-1500);
-  const problema = dichos.some(cuentaUnProblema);
+  const problemas = dichos.filter(cuentaUnProblema);
   return {
     conto,
-    problema,
-    papeles: !problema && HABLA_DE_PAPELES.test(normalizar(dichos.at(-1) ?? '')),
+    problema: problemas.length > 0,
+    papeles: deSusPapeles(problemas.at(-1) ?? ''),
   };
 }
 
@@ -118,11 +123,16 @@ const FINGE = [
   new RegExp(
     `\\b(?:i )?(?:can see|see|saw|looked at|checked|reviewed) (?:in |from |on )?(?:your|the|that) ${ARCHIVO}\\b`,
   ),
+  new RegExp(`\\b(?:see|saw)\\b.{0,40}\\b(?:in|on|from) (?:your|the|that) ${ARCHIVO}\\b`),
+  /\b(?:ahi|aqui) veo\b.{0,30}\b(?:sale|aparece|dice)\b/,
   new RegExp(`\\b(?:your|the|that) ${ARCHIVO} (?:shows|says|confirms|indicates)\\b`),
   new RegExp(
     `\\b(?:in|from|on) (?:your|the|that) ${ARCHIVO}\\b.{0,30}\\b(?:i see|it says|shows)\\b`,
   ),
 ];
+/** Lo que consta en su cuenta sí lo puede leer: no habla del archivo que mandó. */
+const DE_SU_CUENTA =
+  /\b(?:en tu (?:cuenta|verificacion)|(?:in|on) your (?:account|verification))\b/;
 /** Lo que queda tras quitar una frase inventada tiene que decir algo por sí solo. */
 const MINIMO_UTIL = 40;
 /** Quita las frases que hablan como si hubiera visto el archivo; null si no queda nada útil. */
@@ -132,7 +142,7 @@ export function sinFingirQueVio(respuesta: string): string | null {
   const limpio = partes
     .filter((p) => {
       const n = normalizar(p);
-      if (NO_LA_VIO.test(n) || !FINGE.some((r) => r.test(n))) return true;
+      if (NO_LA_VIO.test(n) || DE_SU_CUENTA.test(n) || !FINGE.some((r) => r.test(n))) return true;
       quito = true;
       return false;
     })
@@ -151,9 +161,19 @@ export const preguntaPorArchivo = (texto: string, idioma: 'es' | 'en') => {
     ? 'Me llegó tu foto, pero desde aquí no la puedo abrir. ¿Qué dice la pantalla o en qué te ayudo?'
     : 'Me llegó tu archivo, pero desde aquí no lo puedo abrir. ¿Qué dice o en qué te ayudo?';
 };
-export const ARCHIVO_AL_CASO = {
+const ARCHIVO_AL_CASO = {
   es: 'Me llegó lo que mandaste y quedó junto a lo que me contaste. Desde aquí no lo puedo abrir, pero el equipo sí lo puede ver y te responde por aquí.',
   en: 'I got what you sent and it is now with what you told me. I can’t open it from here, but the team can see it and will reply right here.',
 };
+/** Una ubicación, un contacto, un sticker: el archivo no se guarda, así que no se dice que el equipo lo ve. */
+const SIN_ARCHIVO_AL_CASO = {
+  es: 'Lo que mandaste no se puede leer por aquí, pero lo que me contaste ya lo tiene el equipo y te responde por este chat.',
+  en: 'What you sent can’t be read here, but the team already has what you told me and will reply in this chat.',
+};
+const NO_SE_GUARDA = new Set(
+  [MEDIO.sticker, MEDIO.location, OTRO].flatMap((x) => Object.values(x!)),
+);
+export const alCaso = (texto: string) =>
+  lineas(texto).some((x) => NO_SE_GUARDA.has(x)) ? SIN_ARCHIVO_AL_CASO : ARCHIVO_AL_CASO;
 /** Así queda marcada la respuesta a un archivo: no cuenta como problema resuelto. */
 export const MARCA_ARCHIVO = 'archivo_sin_ver';

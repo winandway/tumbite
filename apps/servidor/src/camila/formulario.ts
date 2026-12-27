@@ -742,11 +742,11 @@ export async function turnoDeFormulario(entrada: Ctx, escrito: string): Promise<
         ),
       };
     }
-    // La foto (o el PDF) suelta es de un papel si le falta alguno y no venía hablando de otra cosa.
+    // La foto (o el PDF) suelta es de un papel si le falta alguno, salvo que venga contando otro problema.
     if (soloArchivo) {
       if (c.canal !== 'whatsapp' || !traeFotoOPapel(escrito)) return null;
       const venia = await deQueVenia(c.db, c.persona.id);
-      if (venia.conto && !venia.papeles) return null;
+      if (venia.problema && !venia.papeles) return null;
       const f = await leerFicha(c);
       return f ? empezarDocumentos(c, f, '') : null;
     }

@@ -5,7 +5,7 @@ import type { Env } from '../env';
 import { esCasoDeDinero } from './dinero';
 import { detectarFallo } from './fallos';
 import { cortesiaDe, estaMolesta, pideHumano } from './identidad';
-import { TODAS_LAS_MARCAS, sinMarcas } from './marcasArchivo';
+import { TODAS_LAS_MARCAS, sinFingirQueVio, sinMarcas } from './marcasArchivo';
 import { usarModeloCamila } from './modelo';
 import { esSensible } from './problemas';
 import { noPideNada } from './retomarCasos';
@@ -152,6 +152,79 @@ describe('C-CAMILA-FOTO-NO-ES-PAPEL', () => {
     await foto(e);
     expect(e.whatsapps.at(-1)).not.toMatch(PIDE_PAPEL);
     expect(e.whatsapps.at(-1)).not.toMatch(PAPELES);
+  });
+
+  it.each([
+    'sí, ya te la mando',
+    'aquí va',
+    'buenas, soy conductor nuevo',
+    'no me deja subir la licencia por la app',
+    '¿Cuánto se tarda la aprobación?',
+  ])(
+    'le falta la cédula, dijo «%s» y manda la foto: el camino de documentos sigue',
+    async (dicho) => {
+      const { e } = await conductor({ alDia: false });
+      await e.wa(dicho);
+      await foto(e);
+      expect(e.whatsapps.at(-1)).toMatch(PIDE_PAPEL);
+      expect(await casos(e)).toHaveLength(0);
+    },
+  );
+
+  it.each(['👍', 'Gracias por comunicarte con nosotros. En breve te atenderemos.'])(
+    'lo que se guarda sin contestar («%s») no cuenta como algo que contó',
+    async (dicho) => {
+      const { e, u } = await conductor({ alDia: false });
+      await e.wa(dicho);
+      const { deQueVenia } = await import('./marcasArchivo');
+      const suya = await e.m.DB.prepare('SELECT id FROM camila_personas WHERE usuario_id = ?')
+        .bind(u.id)
+        .first<string>('id');
+      expect((await deQueVenia(e.m.DB, suya!)).conto).toBe('');
+      await foto(e);
+      expect(e.whatsapps.at(-1)).toMatch(PIDE_PAPEL);
+    },
+  );
+
+  it.each(['ahí está', 'gracias'])(
+    'le falta la cédula, manda la foto y a los segundos escribe «%s»: no se pierde el camino de documentos',
+    async (dicho) => {
+      const { e } = await conductor({ alDia: false, extra: { CAMILA_RAFAGA_MS: '600' } });
+      const primera = foto(e);
+      await new Promise((r) => setTimeout(r, 200));
+      await Promise.all([primera, e.wa(dicho)]);
+      expect(e.whatsapps).toHaveLength(1);
+      expect(e.whatsapps[0]).toMatch(PIDE_PAPEL);
+      expect(e.llamadas).toHaveLength(0);
+    },
+  );
+
+  it('le falta la cédula y pregunta otra cosa junto con la foto: se contesta la pregunta', async () => {
+    const { e } = await conductor({ alDia: false, extra: { CAMILA_RAFAGA_MS: '600' } });
+    const primera = e.wa('¿Se puede llevar una mascota en el viaje?');
+    await new Promise((r) => setTimeout(r, 200));
+    await Promise.all([primera, foto(e)]);
+    expect(e.whatsapps).toHaveLength(1);
+    expect(e.whatsapps[0]).not.toMatch(PIDE_PAPEL);
+  });
+
+  it.each(['location', 'unsupported'])(
+    'contó un problema y manda algo que no se guarda (%s): abre el caso sin decir que el equipo lo puede ver',
+    async (tipo) => {
+      const { e } = await conductor();
+      await e.wa('La app no abre desde ayer');
+      await e.wa('', CELULAR, { type: tipo });
+      expect(await casos(e)).toHaveLength(1);
+      expect(e.whatsapps.at(-1)).toMatch(/el equipo/);
+      expect(e.whatsapps.at(-1)).not.toMatch(/lo puede ver|quedó junto/);
+    },
+  );
+
+  it('una respuesta verdadera sobre la cuenta sale; las que fingen, no', () => {
+    const cierta = 'Ya revisé tu documento en tu cuenta y está aprobado. Puedes conectarte.';
+    expect(sinFingirQueVio(cierta)).toBe(cierta);
+    expect(sinFingirQueVio('I see the error in your screenshot.')).toBeNull();
+    expect(sinFingirQueVio('Ahí veo que te sale el aviso.')).toBeNull();
   });
 
   it('está llenando sus datos: la nota de la foto nunca queda guardada como su ciudad', async () => {

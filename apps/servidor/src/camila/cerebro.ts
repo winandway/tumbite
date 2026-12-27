@@ -36,15 +36,17 @@ import {
   yaLoDije,
 } from './rafaga';
 import {
-  ARCHIVO_AL_CASO,
   MARCA_ARCHIVO,
   REGLA_DE_ARCHIVOS,
+  alCaso,
   deQueVenia,
   mandoArchivo,
+  pideOtraCosa,
   preguntaPorArchivo,
   sinFingirQueVio,
   sinMarcas,
   soloMarcas,
+  traeFotoOPapel,
 } from './marcasArchivo';
 import { turnoDatoSuelto } from './datoSuelto';
 import type { Env } from '../env';
@@ -1074,26 +1076,34 @@ export async function recibirMensaje(
     await esperarRafaga(env);
     if (await llegoOtro(db, persona.id, mensajeId, canal)) return callar('rafaga');
   }
-  if (!porCorreo && escrito && !retomar && !pideHumano(escrito)) {
-    const f = await turnoDeFormulario({ env, db, persona, idioma, sinCuenta, canal }, escrito);
-    if (f) {
-      const respuesta = await conCaso(formatoDeChat(f.respuesta));
-      if (!respuesta) return callar('repetido');
-      await sentenciaMensaje(db, {
-        personaId: persona.id,
-        canal,
-        autor: 'camila',
-        texto: respuesta,
-        herramienta: f.herramienta,
-      }).run();
-      const salida = enPantalla
-        ? null
-        : await enviarPorCanal(env, db, persona, canal, respuesta).catch((e: unknown): Salida => ({
-            enviado: false,
-            motivo: String(e),
-          }));
-      return { respuesta, modo: 'fija', pideCaptura: false, ...(salida ? { salida } : {}) };
-    }
+  const delFormulario = async (dicho: string): Promise<ResultadoCerebro | null> => {
+    const f = await turnoDeFormulario({ env, db, persona, idioma, sinCuenta, canal }, dicho);
+    if (!f) return null;
+    const respuesta = await conCaso(formatoDeChat(f.respuesta));
+    if (!respuesta) return callar('repetido');
+    await sentenciaMensaje(db, {
+      personaId: persona.id,
+      canal,
+      autor: 'camila',
+      texto: respuesta,
+      herramienta: f.herramienta,
+    }).run();
+    const salida = enPantalla
+      ? null
+      : await enviarPorCanal(env, db, persona, canal, respuesta).catch((e: unknown): Salida => ({
+          enviado: false,
+          motivo: String(e),
+        }));
+    return { respuesta, modo: 'fija', pideCaptura: false, ...(salida ? { salida } : {}) };
+  };
+  // Preguntó otra cosa y enseguida mandó la foto: se le contesta lo que preguntó, no se le pide un papel.
+  const juntoConOtraCosa =
+    soloArchivo &&
+    !retomar &&
+    pideOtraCosa(sinMarcas(await pendientesJuntos(db, persona.id, canal)));
+  if (!porCorreo && escrito && !retomar && !pideHumano(escrito) && !juntoConOtraCosa) {
+    const turno = await delFormulario(escrito);
+    if (turno) return turno;
   }
 
   // C-CAMILA-DATO-SUELTO (1 dic 2026): un número, un correo o un código suelto se entiende sin IA: Camila
@@ -1141,7 +1151,15 @@ export async function recibirMensaje(
     // C-CAMILA-FOTO-NO-ES-PAPEL: si además escribió, manda lo que escribió: las reglas leen solo sus palabras y
     // el caso (`texto`) guarda también la nota.
     soloArchivo = soloMarcas(escrito);
-    if (!soloArchivo) escrito = sinMarcas(escrito);
+    if (!soloArchivo) {
+      const nota = escrito.split('\n').find((x) => traeFotoOPapel(x));
+      escrito = sinMarcas(escrito);
+      // «Ahí está», segundos después de la foto: el mensaje no pide nada más, así que sigue siendo ese papel.
+      if (nota && !retomar && !pideHumano(escrito) && !pideOtraCosa(escrito)) {
+        const turno = await delFormulario(nota);
+        if (turno) return turno;
+      }
+    }
   }
   if (porWhatsapp && soloAudios(escrito)) {
     const respuesta = await conCaso(formatoDeChat(segun(PIDE_ESCRITO, idioma)));
@@ -1496,7 +1514,7 @@ export async function recibirMensaje(
     c.pregunta = venia.conto;
     await abrirCaso(c, venia.conto, 'ayuda');
     marca = 'traspaso';
-    return segun(ARCHIVO_AL_CASO, idioma);
+    return segun(alCaso(texto), idioma);
   };
   if (soloArchivo && !adjunto) {
     // Lo contesta el código, nunca el modelo: mientras la imagen no le llegue, no hay nada que comentar de ella.

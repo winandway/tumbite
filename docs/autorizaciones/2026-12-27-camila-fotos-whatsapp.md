@@ -21,6 +21,8 @@ A quien manda la captura de un fallo se le contesta «Ya tengo tus documentos» 
 
 Riesgo medio: toca el orden en que Camila decide su respuesta en WhatsApp. Abre un caso más por cada persona que cuenta un problema y manda una foto, así que el equipo verá más casos; nunca dos abiertos a la vez para la misma persona. La foto se abre en el superadmin por una ruta nueva de solo lectura, con el permiso que ya hace falta para leer la conversación.
 
+Si a la persona le falta un papel, la foto sigue abriendo el camino de documentos como hoy, salvo que venga contando otro problema o haya preguntado otra cosa junto con la foto. Una cédula mandada fuera del camino de documentos queda en la conversación y la puede abrir quien ya puede leer ese hilo; hoy no se anota quién la abrió.
+
 Límites conocidos: quien escribe «te mando la foto del error» sin que le falte un papel sigue recibiendo la respuesta de documentos. Camila no ve las imágenes.
 
 ## Cómo se vuelve atrás

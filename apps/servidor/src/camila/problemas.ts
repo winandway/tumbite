@@ -736,7 +736,8 @@ async function ticketsCerrados(db: D1Database, desde: Cursor, max: number): Prom
 const hablaDe = (u: Unidad) =>
   u.lineas
     .filter((l) => l.autor === 'persona')
-    .map((l) => l.texto)
+    .map((l) => sinMarcas(l.texto))
+    .filter(Boolean)
     .join(' \n ');
 
 /** Lo que sale al proveedor: sin nombres, contactos, placas, montos ni números. */
