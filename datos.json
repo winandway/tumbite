@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-27T07:01:54Z",
+  "actualizado": "2026-12-27T09:13:15Z",
   "version": "3e6bf90",
-  "ahora": "Camiones está en vivo y encendido en 40 ciudades de Venezuela. Se corrige lo que se vio al encenderlo: el orden de las ciudades y un texto que le dice «Precio acordado» al camionero antes de que el cliente acepte. También se compila la versión nueva de Divoox para Google Play.",
-  "proximo": "Los documentos pedidos de nuevo a conductores, la comisión de Carga, las direcciones del barrio Cuba de Pereira y las fotos de WhatsApp en soporte. Después, la versión nueva de Driver, con «Navegar» siempre a la vista en teléfonos pequeños.",
+  "ahora": "Camiones está en vivo y encendido en 40 ciudades de Venezuela, ya con las correcciones de esta madrugada: «Tu precio» hasta que haya acuerdo, las ciudades con camiones primero y el anuncio solo en su país. Se prepara el envío de la versión nueva de Divoox a Google Play.",
+  "proximo": "Los audios de WhatsApp en soporte, el espacio que deja el teclado de Driver en teléfonos pequeños y un aviso antes de llegar al tope del buscador de direcciones. Después, la versión nueva de Driver, con «Navegar» siempre a la vista.",
   "esperando": [
     {
       "id": "anuncio-driver-version-obligatoria",
@@ -745,6 +745,21 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-27",
+      "titulo": "En vivo: correcciones de Camiones y política de privacidad",
+      "texto": "Camiones: Venezuela. El camionero ve «Tu precio» hasta que el cliente acepta, las ciudades con camiones salen primero, las direcciones se buscan en la ciudad del flete y el anuncio sale solo en su país. La política de privacidad dice qué se guarda de una carga y quién la ve, en español e inglés. Falta: la prueba con un flete real y la versión nueva de las apps."
+    },
+    {
+      "fecha": "2026-12-27",
+      "titulo": "En vivo: documentos pedidos de nuevo y comisión de Carga",
+      "texto": "Todos los países. El conductor puede subir otra vez el documento que se le pidió, y la oferta y el cobro de Carga usan la misma comisión. El servidor también lee menos en cada vuelta. Falta: confirmarlo con los conductores que tienen un documento pedido."
+    },
+    {
+      "fecha": "2026-12-27",
+      "titulo": "En vivo: barrio Cuba de Pereira, fotos en soporte y botón de emergencia",
+      "texto": "Todos los países. Las direcciones del barrio Cuba, en Pereira, se pueden usar (comprobado en producción con 13 direcciones y 5 búsquedas). Soporte responde mejor a las fotos por WhatsApp. Si falla la conexión, un toque de emergencia se reintenta sin contarse dos veces. Falta: comprobar en producción las fotos y el reintento."
+    },
     {
       "fecha": "2026-12-27",
       "titulo": "En vivo: Camiones, encendido en toda Venezuela",
