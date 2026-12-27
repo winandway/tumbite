@@ -1,3 +1,4 @@
+2026-12-27 · sesión de trenes · tren Cuba (EMERGENCIA, Stripe): ningún lugar sancionado en los buscadores (b8629560b3e), sola; no sube sin el visto del revisor · en curso · fase-tren-27dic-cuba
 2026-12-27 · sesión de trenes · tren 911 en las apps: ayuda después de responder + la llamada se abre al instante (948b048ba0e); no sube sin el resultado del emulador · en curso · fase-tren-27dic-911-apps
 2026-12-26 · desarrollador · C-LUGARES-SANCIONADOS (todos los países, tercer correo de Stripe): una sola regla cierra buscar, elegir y guardar lugares sancionados en todas las rutas y pantallas [para: revisor-calidad] · a medias, falta el visto y el tren · fase-stripe-cuba-buscador-27dic
 2026-12-27 · sesión de trenes · tren ayuda después de responder: ubicación en emergencias + quien ya contestó puede volver a pedir ayuda, con tope por persona (e31f20f6a8d) · en curso · fase-tren-27dic-emergencia-ayuda-b
