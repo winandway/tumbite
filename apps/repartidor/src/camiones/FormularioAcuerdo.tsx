@@ -3,6 +3,7 @@ import { ScrollView } from 'react-native';
 import {
   LARGO_LUGAR,
   LARGO_QUE_LLEVA,
+  type MomentoPago,
   PAISES_CAMIONES,
   diasParaElViaje,
   esDia,
@@ -18,6 +19,7 @@ import {
   CampoDireccion,
   CampoFecha,
   LETRA,
+  Opciones,
   Text,
   alSalirTelefono,
   almacenTelefono,
@@ -63,7 +65,6 @@ export function FormularioAcuerdo({
   const [fallo, setFallo] = useState<Fallo | null>(null);
   const pais = PAISES_CAMIONES[0];
   const precio = montoEscrito(v.precio, moneda);
-  const adelanto = v.adelanto.trim() ? montoEscrito(v.adelanto, moneda) : 0;
   const reparto = useReparto(api, cargaId, precio);
   const errores = {
     queLleva: v.queLleva.trim().length < 3 ? t.faltaCarga : undefined,
@@ -71,8 +72,6 @@ export function FormularioAcuerdo({
     entregar: v.entregar.trim().length < 3 ? t.faltaLugar : undefined,
     dia: !esDia(v.dia) || diasParaElViaje(v.dia, hoyLocal()) < 0 ? t.faltaDia : undefined,
     precio: !precio ? t.precioMalo : undefined,
-    adelanto:
-      adelanto === null || (precio !== null && adelanto > precio) ? t.adelantoMalo : undefined,
   };
   // Sus fletes, para decirle si ya tiene uno ese día. Si no se pueden leer, el acuerdo sale igual.
   const [fletes, setFletes] = useState<AcuerdoMio[]>([]);
@@ -103,7 +102,7 @@ export function FormularioAcuerdo({
           entregar: v.entregar.trim(),
           dia: v.dia,
           precio,
-          adelanto,
+          cuandoPaga: v.cuandoPaga,
         },
       );
       await b.limpiar();
@@ -188,14 +187,19 @@ export function FormularioAcuerdo({
           error={ver(errores.precio)}
           testID="camiones-acuerdo-precio"
         />
-        <Campo
-          etiqueta={t.adelanto(moneda)}
-          tipo="monto"
-          value={v.adelanto}
-          onChangeText={(x) => b.cambiar('adelanto', x)}
-          error={ver(errores.adelanto)}
-          testID="camiones-acuerdo-adelanto"
+        <Opciones
+          pregunta={t.cuandoTePagan}
+          opciones={[
+            { valor: 'al_cargar', texto: t.alCargar },
+            { valor: 'mitad', texto: t.mitadYMitad },
+            { valor: 'al_entregar', texto: t.alEntregar },
+          ]}
+          valor={v.cuandoPaga}
+          // Tocar la elegida no la quita: siempre hay un momento.
+          cambiar={(x) => x && b.cambiar('cuandoPaga', x as MomentoPago)}
+          testID="camiones-cuando-paga"
         />
+        <Text style={LETRA.secundario}>{t.cuandoNota}</Text>
         {reparto ? (
           <TarjetaGanancia reparto={reparto} moneda={moneda} idioma={idioma} conNota />
         ) : null}

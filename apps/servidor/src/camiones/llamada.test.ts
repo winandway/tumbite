@@ -81,6 +81,23 @@ describe('C-CAMIONES-LLAMADA', () => {
     expect(b.datos.llamada.id).not.toBe(a.datos.llamada.id);
   });
 
+  it('una contestada que nadie cerró no traba las siguientes: a la hora se da por terminada', async () => {
+    const f = await conFlete();
+    const a = await f.s.yo('POST', f.ruta, {});
+    await f.ana.yo('POST', `${f.ruta}/${a.datos.llamada.id}/contestar`, {});
+    // Dentro de la hora se vuelve a entrar a la misma sala: quien perdió la señal regresa.
+    expect((await f.s.yo('POST', f.ruta, {})).datos.llamada.id).toBe(a.datos.llamada.id);
+    await f.s.m.DB.prepare(
+      "UPDATE camiones_llamadas SET creado_en = datetime('now', '-61 minutes')",
+    ).run();
+    const b = await f.s.yo('POST', f.ruta, {});
+    expect(b.datos.llamada).toMatchObject({ estado: 'llamando' });
+    expect(b.datos.llamada.id).not.toBe(a.datos.llamada.id);
+    expect((await f.ana.yo('GET', `${f.ruta}/${a.datos.llamada.id}`)).datos.estado).toBe(
+      'terminada',
+    );
+  });
+
   it('solo desde que se contrata hasta que queda pagado', async () => {
     const f = await conFlete();
     expect((await f.mia()).disponible).toBe(true);

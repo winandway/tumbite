@@ -119,7 +119,7 @@ describe('C-CAMIONES-CLASIFICADOS · Camiones en la app del cliente', () => {
     expect(p).toMatch(/PASOS_CAMION\.map\(\(p, i\) =>[\s\S]{0,400}i < actual \? COLOR\.exito/);
     const f = leer('TarjetaViva.tsx');
     expect(f).toMatch(/paso === 'entregado' \? \([\s\S]{0,200}testID="camiones-pago"/);
-    expect(f).toContain("hacer('pague', 'pague')");
+    expect(f).toContain("hacer('pague', 'pague', { parte: porPagar.parte })");
     expect(f).toMatch(/\(paso === 'entregado' \|\| paso === 'pagado'\) && !contrato\.calificado/);
     // Cancelar pregunta antes y solo existe mientras no se ha recogido la carga.
     expect(f).toMatch(/paso === 'contratado' \? \(\s+cancelando \?/);

@@ -360,7 +360,7 @@ describe('Bloque 1: personas sin salida y dinero', () => {
     const ana = await s.camionero('Ana Camionera');
     const { acuerdo } = await contratar(s, ana);
     for (const p of ['recogida', 'en-viaje', 'entregado']) await paso(ana, acuerdo, p);
-    const r = await s.yo('POST', `/datos/camiones/acuerdos/${acuerdo}/pague`);
+    const r = await s.yo('POST', `/datos/camiones/acuerdos/${acuerdo}/pague`, {});
     expect(r.estado).toBe(200);
     expect(r.datos.acuerdo).toMatchObject({ paso: 'entregado', clienteDicePagado: true });
     // Los dos califican aunque nadie haya confirmado el pago.
@@ -399,6 +399,7 @@ describe('Bloque 1: personas sin salida y dinero', () => {
       vencidas: 1,
       comisiones: 0,
       documentos: 0,
+      sinEntregar: 0,
     });
     expect(await pasadaCamiones(env, s.m.DB)).toBeNull();
     const atraso = await avisosDe(s, s.cliente.id, 'camiones_atraso');

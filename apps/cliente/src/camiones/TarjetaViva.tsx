@@ -8,6 +8,7 @@ import {
   type Idioma,
   LARGO_PROBLEMA,
   formatearMonto,
+  pagoQueToca,
   useBorrador,
 } from '@tumbite/compartido';
 import {
@@ -158,7 +159,21 @@ export function PantallaFlete({
       {error}
     </Text>
   ) : null;
-  const porPagar = paso === 'entregado' && !contrato.pagoAvisado;
+  // C-CAMIONES-CUANDO-PAGA: el pago que le toca ahora, al cargar o al entregar; nunca antes.
+  const porPagar = pagoQueToca(contrato, 'cliente');
+  const avisado =
+    contrato.pagoCarga.avisado ||
+    (paso === 'entregado' && Boolean(contrato.clienteDicePagado || contrato.pagoAvisado));
+
+  const pago =
+    porPagar || avisado ? (
+      <PagoDelFlete
+        contrato={contrato}
+        monto={porPagar?.monto ?? null}
+        avisado={avisado}
+        idioma={idioma}
+      />
+    ) : null;
 
   return (
     <PantallaDeCamiones
@@ -173,7 +188,7 @@ export function PantallaFlete({
             <Boton
               texto={t.yaPague}
               cargando={ocupado === 'pague'}
-              alTocar={() => void hacer('pague', 'pague')}
+              alTocar={() => void hacer('pague', 'pague', { parte: porPagar.parte })}
               testID="camiones-ya-pague"
             />
           </>
@@ -210,6 +225,8 @@ export function PantallaFlete({
           <FotoRecogida ruta={contrato.fotoRecogida} idioma={idioma} />
         ) : null}
 
+        {paso === 'recogida' || paso === 'en_viaje' ? pago : null}
+
         {paso === 'entregado' ? (
           <View testID="camiones-pago" style={{ gap: 12 }}>
             <AvisoVerde texto={t.entregadaEn(contrato.entregar)} />
@@ -221,34 +238,7 @@ export function PantallaFlete({
                 {formatearMonto(contrato.precio, contrato.moneda, idioma)}
               </Text>
             </View>
-            {contrato.pagoMovil ? (
-              <>
-                <Text style={LETRA.subtitulo} accessibilityRole="header">
-                  {t.pagaPor}
-                </Text>
-                <Renglones
-                  filas={[
-                    [t.banco, contrato.pagoMovil.banco],
-                    [t.titular, contrato.pagoMovil.titular],
-                    [t.pagoMovil, contrato.pagoMovil.identificador],
-                  ]}
-                />
-                <Text style={LETRA.secundario}>{t.pagaSub}</Text>
-              </>
-            ) : (
-              <Text style={LETRA.cuerpo}>{t.sinPagoMovil(contrato.conductor)}</Text>
-            )}
-            {contrato.desdeFuera ? (
-              <Text style={LETRA.secundario} testID="camiones-pago-desde-fuera">
-                {idioma === 'es' ? FRASE_PAGO_DESDE_FUERA.es : FRASE_PAGO_DESDE_FUERA.en}
-              </Text>
-            ) : null}
-            {contrato.clienteDicePagado || contrato.pagoAvisado ? (
-              <View testID="camiones-pago-avisado">
-                <Text style={LETRA.cuerpoFuerte}>{t.leAvisamosPago(contrato.conductor)}</Text>
-                <Text style={LETRA.secundario}>{t.esperandoConfirme(contrato.conductor)}</Text>
-              </View>
-            ) : null}
+            {pago}
           </View>
         ) : null}
 
@@ -368,6 +358,53 @@ export function PantallaFlete({
         />
       </View>
     </PantallaDeCamiones>
+  );
+}
+
+/** A quién y cuánto se paga ahora, o que ya se avisó. El pago es entre ellos: Divoox no lo recibe. */
+function PagoDelFlete({
+  contrato: c,
+  monto,
+  avisado,
+  idioma,
+}: {
+  contrato: ContratoVivo;
+  monto: number | null;
+  avisado: boolean;
+  idioma: Idioma;
+}) {
+  const t = textosCamiones(idioma);
+  return (
+    <View style={{ gap: 12 }} testID="camiones-datos-pago">
+      {monto === null ? null : c.pagoMovil ? (
+        <>
+          <Text style={LETRA.subtitulo} accessibilityRole="header">
+            {t.pagaPor(formatearMonto(monto, c.moneda, idioma))}
+          </Text>
+          <Renglones
+            filas={[
+              [t.banco, c.pagoMovil.banco],
+              [t.titular, c.pagoMovil.titular],
+              [t.pagoMovil, c.pagoMovil.identificador],
+            ]}
+          />
+          <Text style={LETRA.secundario}>{t.pagaSub}</Text>
+        </>
+      ) : (
+        <Text style={LETRA.cuerpo}>{t.sinPagoMovil(c.conductor)}</Text>
+      )}
+      {monto !== null && c.desdeFuera ? (
+        <Text style={LETRA.secundario} testID="camiones-pago-desde-fuera">
+          {idioma === 'es' ? FRASE_PAGO_DESDE_FUERA.es : FRASE_PAGO_DESDE_FUERA.en}
+        </Text>
+      ) : null}
+      {avisado && monto === null ? (
+        <View testID="camiones-pago-avisado">
+          <Text style={LETRA.cuerpoFuerte}>{t.leAvisamosPago(c.conductor)}</Text>
+          <Text style={LETRA.secundario}>{t.esperandoConfirme(c.conductor)}</Text>
+        </View>
+      ) : null}
+    </View>
   );
 }
 

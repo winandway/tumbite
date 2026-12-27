@@ -665,7 +665,7 @@ describe('C-CAMIONES-CLASIFICADOS (f): la franja de cinco pasos', () => {
     // Saltarse un paso no se puede.
     expect((await paso(ana, acuerdo, 'en-viaje')).estado).toBe(409);
     expect((await paso(ana, acuerdo, 'entregado')).estado).toBe(409);
-    expect((await s.yo('POST', `/datos/camiones/acuerdos/${acuerdo}/pague`)).estado).toBe(409);
+    expect((await s.yo('POST', `/datos/camiones/acuerdos/${acuerdo}/pague`, {})).estado).toBe(409);
 
     expect((await paso(ana, acuerdo, 'recogida')).datos.acuerdo.paso).toBe('recogida');
     // Tocar dos veces el mismo botón deja todo igual.
@@ -682,7 +682,7 @@ describe('C-CAMIONES-CLASIFICADOS (f): la franja de cinco pasos', () => {
       banco: 'Banco de pruebas',
       identificador: '0412-0000000 · V-00000000',
     });
-    expect((await s.yo('POST', `/datos/camiones/acuerdos/${acuerdo}/pague`)).estado).toBe(200);
+    expect((await s.yo('POST', `/datos/camiones/acuerdos/${acuerdo}/pague`, {})).estado).toBe(200);
     expect((await vivo()).pagoAvisado).toBe(true);
     const fin = await paso(ana, acuerdo, 'pago-recibido');
     expect(fin.datos.acuerdo).toMatchObject({ paso: 'pagado', pagoAvisado: false });
@@ -1353,7 +1353,7 @@ describe('C-CAMIONES-CLASIFICADOS (o): apagar la ciudad no deja colgado un flete
     for (const p of ['recogida', 'en-viaje', 'entregado'])
       expect((await paso(ana, acuerdo, p)).estado, p).toBe(200);
     expect(await filaDe(s, acuerdo)).toMatchObject({ comision_estado: 'cobrada' });
-    expect((await s.yo('POST', `/datos/camiones/acuerdos/${acuerdo}/pague`)).estado).toBe(200);
+    expect((await s.yo('POST', `/datos/camiones/acuerdos/${acuerdo}/pague`, {})).estado).toBe(200);
     // Entregado y sin pagar: todavía es un flete vivo.
     expect((await ficha()).fletesVivos).toBe(true);
     expect((await paso(ana, acuerdo, 'pago-recibido')).estado).toBe(200);

@@ -63,6 +63,8 @@ camionesEquipo.get('/admin/camiones', async (c) => {
         `SELECT a.id, a.estado, a.paso, a.precio, a.moneda, a.que_lleva AS queLleva, a.recoger, a.entregar, a.dia,
                 a.comision_prevista AS comisionPrevista, a.comision_cobrada AS comisionCobrada,
                 a.comision_cobrada, a.comision_anulada_en, ${SQL_APARTADA} AS comision_apartada, a.aceptado_en AS aceptadoEn, a.creado_en AS creadoEn,
+                a.cuando_paga AS cuandoPaga, a.pago_carga_avisado_en AS pagoCargaAvisadoEn, a.pago_carga_en AS pagoCargaEn,
+                a.pago_avisado_en AS pagoAvisadoEn, a.pagado_en AS pagadoEn,
                 a.en_disputa AS enDisputa, (a.comision_anulada_en IS NOT NULL) AS comisionAnulada,
                 (SELECT p.texto FROM camiones_problemas p WHERE p.acuerdo_id = a.id AND p.resuelto_en IS NULL
                   ORDER BY p.creado_en DESC, p.rowid DESC LIMIT 1) AS problema,
@@ -76,8 +78,10 @@ camionesEquipo.get('/admin/camiones', async (c) => {
            JOIN usuarios co ON co.id = a.conductor_id
           WHERE a.estado IN ('aceptado', 'cancelado')
           -- Primero lo que espera al equipo: con un problema sin resolver o en disputa.
+          -- Después, lo que el cliente ya pagó al cargar y no se ha entregado pasados tres días de su fecha.
           -- Después, lo recogido hace más de una semana sin marcar la entrega: su comisión sigue apartada.
           ORDER BY (a.en_disputa = 1 OR problema IS NOT NULL) DESC,
+                   (a.sin_entrega_avisado_en IS NOT NULL AND a.estado = 'aceptado' AND a.paso IN ('recogida', 'en_viaje')) DESC,
                    (a.estado = 'aceptado' AND a.paso IN ('recogida', 'en_viaje') AND a.dia < date('now', '-7 days')) DESC,
                    -- Y lo que se cerró solo en las últimas dos semanas: puede que el flete sí se hiciera.
                    (cerradoSolo = 1 AND a.cancelado_en > datetime('now', '-14 days')) DESC,
@@ -221,6 +225,12 @@ camionesEquipo.post('/admin/camiones/acuerdos/:id/cancelar', async (c) => {
       JSON.stringify({ estado: 'cancelado', motivo }),
     )
     .run();
+  // Lo que ya se pagó al cargar fue entre ellos: se dice de frente y no se promete una devolución.
+  const pago = a.pago_carga_en || a.pago_carga_avisado_en;
+  const directo = {
+    es: pago ? '. El pago al cargar fue directo entre ustedes: Divoox no lo recibió.' : '',
+    en: pago ? '. The pickup payment went directly between you: Divoox did not receive it.' : '',
+  };
   for (const destino of [
     { id: a.cliente_id, app: 'cliente' },
     { id: a.conductor_id, app: 'repartidor' },
@@ -231,11 +241,11 @@ camionesEquipo.post('/admin/camiones/acuerdos/:id/cancelar', async (c) => {
       destino,
       {
         titulo: 'El equipo de Divoox canceló el flete',
-        cuerpo: `${a.recoger} a ${a.entregar}, ${a.dia}. Motivo: ${motivo}`,
+        cuerpo: `${a.recoger} a ${a.entregar}, ${a.dia}. Motivo: ${motivo}${directo.es}`,
       },
       {
         titulo: 'The Divoox team canceled the haul',
-        cuerpo: `${a.recoger} to ${a.entregar}, ${a.dia}. Reason: ${motivo}`,
+        cuerpo: `${a.recoger} to ${a.entregar}, ${a.dia}. Reason: ${motivo}${directo.en}`,
       },
       { tipo: 'camiones_acuerdo', cargaId: a.carga_id, acuerdoId: a.id },
     );

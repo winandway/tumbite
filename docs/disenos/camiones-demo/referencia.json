@@ -196,6 +196,108 @@
       "texto": "Que lleves ayudantes · de planta baja al 2",
       "despuesDe": "Ayudantes y pisos",
       "motivo": "Añadido por orden de Richard del 26 dic 2026 (preguntas de mudanza). Está en la demostración ampliada del mismo día (novedad 3)."
+    },
+    {
+      "pantalla": "chat",
+      "texto": "Cuándo pagas",
+      "despuesDe": "$180.00",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026 («Sí, que lo diga»): cuándo se paga. Está en la demostración ampliada del mismo día (novedad 5)."
+    },
+    {
+      "pantalla": "chat",
+      "texto": "$180.00 al entregar",
+      "despuesDe": "Cuándo pagas",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026 («Sí, que lo diga»): cuándo se paga. Está en la demostración ampliada del mismo día (novedad 5)."
+    },
+    {
+      "pantalla": "chat_acordado",
+      "texto": "Cuándo pagas",
+      "despuesDe": "$180.00",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026 («Sí, que lo diga»): cuándo se paga. Está en la demostración ampliada del mismo día (novedad 5)."
+    },
+    {
+      "pantalla": "chat_acordado",
+      "texto": "$180.00 al entregar",
+      "despuesDe": "Cuándo pagas",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026 («Sí, que lo diga»): cuándo se paga. Está en la demostración ampliada del mismo día (novedad 5)."
+    },
+    {
+      "pantalla": "propuestaPago",
+      "texto": "Cuándo se te paga",
+      "despuesDe": "",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026 («Sí, que lo diga»): cuándo se paga. Está en la demostración ampliada del mismo día (novedad 5)."
+    },
+    {
+      "pantalla": "propuestaPago",
+      "texto": "Al cargar",
+      "despuesDe": "Cuándo se te paga",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026 («Sí, que lo diga»): cuándo se paga. Está en la demostración ampliada del mismo día (novedad 5)."
+    },
+    {
+      "pantalla": "propuestaPago",
+      "texto": "Mitad y mitad",
+      "despuesDe": "Al cargar",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026 («Sí, que lo diga»): cuándo se paga. Está en la demostración ampliada del mismo día (novedad 5)."
+    },
+    {
+      "pantalla": "propuestaPago",
+      "texto": "Al entregar",
+      "despuesDe": "Mitad y mitad",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026 («Sí, que lo diga»): cuándo se paga. Está en la demostración ampliada del mismo día (novedad 5)."
+    },
+    {
+      "pantalla": "propuestaPago",
+      "texto": "El cliente lo ve con el monto antes de aceptar. Tus datos de pago le salen en ese momento, no antes.",
+      "despuesDe": "Al entregar",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026 («Sí, que lo diga»): cuándo se paga. Está en la demostración ampliada del mismo día (novedad 5)."
+    },
+    {
+      "pantalla": "recogidaPago",
+      "texto": "Paga $90.00 por pago móvil a",
+      "despuesDe": "",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026 («Sí, que lo diga»): cuándo se paga. Está en la demostración ampliada del mismo día (novedad 5)."
+    },
+    {
+      "pantalla": "recogidaPago",
+      "texto": "Banco",
+      "despuesDe": "Paga $90.00 por pago móvil a",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026 («Sí, que lo diga»): cuándo se paga. Está en la demostración ampliada del mismo día (novedad 5)."
+    },
+    {
+      "pantalla": "recogidaPago",
+      "texto": "Banco de ejemplo",
+      "despuesDe": "Banco",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026 («Sí, que lo diga»): cuándo se paga. Está en la demostración ampliada del mismo día (novedad 5)."
+    },
+    {
+      "pantalla": "recogidaPago",
+      "texto": "Paga a estos datos el equivalente en bolívares a la tasa oficial del día. Tu conductor confirma que le llegó.",
+      "despuesDe": "Banco de ejemplo",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026 («Sí, que lo diga»): cuándo se paga. Está en la demostración ampliada del mismo día (novedad 5)."
+    },
+    {
+      "pantalla": "recogidaPago",
+      "texto": "Ya pagué",
+      "despuesDe": "Paga a estos datos el equivalente en bolívares a la tasa oficial del día. Tu conductor confirma que le llegó.",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026 («Sí, que lo diga»): cuándo se paga. Está en la demostración ampliada del mismo día (novedad 5)."
+    },
+    {
+      "pantalla": "conductorViaje",
+      "texto": "Cuándo se te paga",
+      "despuesDe": "−$27.00",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026 («Sí, que lo diga»): cuándo se paga. Está en la demostración ampliada del mismo día (novedad 5). El conductor lo tiene a la vista en su flete."
+    },
+    {
+      "pantalla": "conductorViaje",
+      "texto": "$180.00 al entregar",
+      "despuesDe": "Cuándo se te paga",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026 («Sí, que lo diga»): cuándo se paga. Está en la demostración ampliada del mismo día (novedad 5). El conductor lo tiene a la vista en su flete."
+    },
+    {
+      "pantalla": "pago",
+      "texto": "Paga $180.00 por pago móvil a",
+      "despuesDe": "$180.00",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026 («Sí, que lo diga»): cuándo se paga. Está en la demostración ampliada del mismo día (novedad 5)."
     }
   ],
   "pantallas": {
@@ -1363,6 +1465,10 @@
         {
           "texto": "0412-000-0000",
           "motivo": "El servidor da un solo dato, `identificador`: faltan `cedula` y `celular` por separado. Van «Titular» y «Pago móvil»."
+        },
+        {
+          "texto": "Paga por pago móvil a",
+          "motivo": "La demostración ampliada (novedad 5) lo dice con el monto: «Paga $180.00 por pago móvil a»."
         }
       ]
     },

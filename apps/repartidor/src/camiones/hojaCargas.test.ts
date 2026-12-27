@@ -71,6 +71,22 @@ vi.mock('@tumbite/movil', () => {
     BloqueDriver: caja,
     Text: texto,
     Icono: () => null,
+    Opciones: (p: P) =>
+      createElement(
+        'div',
+        { 'data-testid': p.testID },
+        (p.opciones as { valor: string; texto: string }[]).map((o) =>
+          createElement(
+            'button',
+            {
+              key: o.valor,
+              'aria-pressed': o.valor === p.valor,
+              onClick: () => (p.cambiar as (v: string) => void)(o.valor === p.valor ? '' : o.valor),
+            },
+            o.texto,
+          ),
+        ),
+      ),
     useAbrirDocumento: () => ({ abrir: abrirPapel, error: '', vista: null }),
     FilasDeDocumentos: (p: P) =>
       createElement(
@@ -454,7 +470,8 @@ describe('C-CAMIONES-CLASIFICADOS: el flete sin callejones', () => {
     entregar: 'Dos',
     dia: '2026-12-28',
     moneda: 'USD',
-    adelanto: 0,
+    cuandoPaga: 'al_entregar',
+    pagoCarga: { avisado: false, confirmado: false },
     cliente: 'Ana',
     comisionEstado: 'cobrada',
     cambio: null,
@@ -563,7 +580,7 @@ describe('C-CAMIONES-CLASIFICADOS: el flete sin callejones', () => {
             entregar: 'Dos B',
             dia,
             precio: '180',
-            adelanto: '',
+            cuandoPaga: 'al_entregar',
           } as never,
           cambio: null,
           alEnviar: vi.fn(),

@@ -37,6 +37,7 @@ export * from './PantallaPermisos';
 export * from './AvisosActivar';
 export * from './avisosPermisoLogica';
 export * from './OpcionesCuenta';
+export * from './OpcionesUnToque';
 export * from './TarjetaRegalo';
 export * from './TarjetaPrimeraCarrera';
 export * from './VerificarCorreo';

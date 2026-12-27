@@ -874,6 +874,33 @@ Escrita el 26 dic 2026, **antes** de construir (orden de Richard por Gerencia). 
 
 ---
 
+## F. Cuándo se paga el flete
+
+Lo decidió Richard el 26 de diciembre de 2026: «Sí, que lo diga». El pago sigue siendo entre ellos: Divoox no lo cobra, no lo guarda y no promete devolverlo. La comisión se aparta y se cobra igual que siempre.
+
+### 36. El conductor escoge y el cliente lo ve antes de contratar
+
+- **Qué pasa:** en el acuerdo hay tres botones: «Al cargar», «Mitad y mitad» y «Al entregar». Si no toca nada, queda al entregar.
+- **Qué ve el cliente:** «Cuándo pagas» con su monto, debajo del precio, antes de «Aceptar precio».
+- **Si lo quieren cambiar:** antes de contratar, «Pedir un cambio» y otro acuerdo. Con el flete contratado no se toca: se cancela sin costo y se hace otro, mientras no se haya recogido la carga.
+- **Servidor:** hecho. Con $40.01 y mitad y mitad, son $20.00 y $20.01: la suma es exacta.
+
+### 37. Paga al cargar
+
+- **Antes de recoger:** el cliente no ve ningún dato de pago. El acuerdo le dice cuándo le van a salir.
+- **El conductor marca que recogió:** al cliente le llega el monto y cómo pagar, y los datos salen en «Tu camión». Quien está fuera lee que puede hacerlo un familiar allá.
+- **El cliente toca «Ya pagué»:** al conductor le llega con el monto, y confirma con «Recibí $180.00 de Ana». Un doble toque no avisa dos veces.
+- **El conductor no confirma:** el flete sigue, puede salir y entregar. Queda dicho «el cliente dice que pagó». Si no se ponen de acuerdo, los dos tienen «Tengo un problema con este flete».
+- **Al entregar con todo confirmado:** el flete queda pagado solo, sin otro toque.
+
+### 38. Pagó al cargar y la carga no llega
+
+- **¿Puede cancelar el conductor y quedarse con la plata?** No. Con la carga recogida no cancela ninguno de los dos: solo el equipo.
+- **¿Se cierra solo a los siete días?** No. Ese cierre es solo para fletes que nadie recogió.
+- **¿Quién se entera?** El cliente puede contar un problema en cualquier momento. Si nadie dice nada, tres días después de la fecha se les pregunta a los dos y al equipo le llega un correo. En «Camiones por ciudad» ese flete sube arriba, con lo pagado y si el conductor lo confirmó.
+- **¿Divoox devuelve ese dinero?** No, porque nunca lo tuvo. Si el equipo cancela el flete, el aviso a los dos lo dice de frente. **Este es el límite real de pagar al cargar.**
+- **La comisión:** con un problema o una disputa abierta no se cobra. Si el equipo cancela, vuelve al conductor.
+
 ## Resumen de huecos por gravedad
 
 Es el de la primera lectura; el estado de hoy está en la línea «Servidor» de cada caso.

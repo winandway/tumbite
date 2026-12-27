@@ -10,6 +10,7 @@ import {
   diasParaElViaje,
   formatearMonto,
   numeroDePaso,
+  textoCuandoPaga,
 } from '@tumbite/compartido';
 import { BarraQueLate, COLOR, Icono, LETRA, RADIO, Text, useFotoPrivada } from '@tumbite/movil';
 import c350 from '../../assets/inicio-nuevo/carga-350.png';
@@ -76,67 +77,6 @@ export function FotoCamion({
         resizeMode={foto ? 'cover' : 'contain'}
         accessibilityIgnoresInvertColors
       />
-    </View>
-  );
-}
-
-/**
- * C-CAMIONES-MUDANZA: una pregunta opcional de un toque. Tocar otra vez la elegida la quita. Botones
- * redondeados de la demostración: el elegido va en negro.
- */
-export function Opciones({
-  pregunta,
-  opciones,
-  valor,
-  cambiar,
-  testID,
-}: {
-  pregunta: string;
-  opciones: readonly { valor: string; texto: string }[];
-  valor: string;
-  cambiar: (valor: string) => void;
-  testID: string;
-}) {
-  return (
-    <View testID={testID} accessibilityRole="radiogroup" accessibilityLabel={pregunta}>
-      <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '700', marginBottom: 6 }}>
-        {pregunta}
-      </Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-        {opciones.map((o) => {
-          const elegida = o.valor === valor;
-          return (
-            <Pressable
-              key={o.valor}
-              onPress={() => cambiar(elegida ? '' : o.valor)}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: elegida }}
-              hitSlop={4}
-              testID={`${testID}-${o.valor}`}
-              style={{
-                minHeight: 40,
-                justifyContent: 'center',
-                borderWidth: 1,
-                borderColor: elegida ? COLOR.texto : COLOR.borde,
-                backgroundColor: elegida ? COLOR.texto : COLOR.blanco,
-                borderRadius: 20,
-                paddingHorizontal: 14,
-              }}
-            >
-              <Text
-                style={{
-                  fontSize: 14,
-                  lineHeight: 20,
-                  fontWeight: '600',
-                  color: elegida ? COLOR.blanco : COLOR.texto,
-                }}
-              >
-                {o.texto}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
     </View>
   );
 }
@@ -430,7 +370,7 @@ export function ResumenAcuerdo({
 }: {
   acuerdo: Pick<
     AcuerdoDeCamion,
-    'queLleva' | 'recoger' | 'entregar' | 'dia' | 'precio' | 'moneda' | 'adelanto'
+    'queLleva' | 'recoger' | 'entregar' | 'dia' | 'precio' | 'moneda' | 'cuandoPaga'
   >;
   idioma: Idioma;
   suelto?: boolean;
@@ -444,9 +384,7 @@ export function ResumenAcuerdo({
         [t.ruta, t.deA(a.recoger, a.entregar)],
         [t.diaDelViaje, diaTitulo(a.dia, idioma)],
         [t.precio, formatearMonto(a.precio, a.moneda, idioma), 'camiones-acuerdo-precio'],
-        ...(a.adelanto > 0
-          ? [[t.adelanto, formatearMonto(a.adelanto, a.moneda, idioma)] as const]
-          : []),
+        [t.cuandoPagas, textoCuandoPaga(a, idioma), 'camiones-acuerdo-cuando'],
       ]}
     />
   );

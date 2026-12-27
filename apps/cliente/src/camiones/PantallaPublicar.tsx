@@ -17,6 +17,7 @@ import {
   CampoDireccion,
   CampoFecha,
   LETRA,
+  Opciones,
   Text,
   alSalirTelefono,
   almacenTelefono,
@@ -24,7 +25,6 @@ import {
 } from '@tumbite/movil';
 import { PantallaDeCamiones, volverDeCamiones } from './Armazon';
 import { type Punto, diaVale, lugaresAlGuardar } from './logica';
-import { Opciones } from './piezas';
 import { textosCamiones } from './textos';
 
 type Borrador = {

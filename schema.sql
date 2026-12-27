@@ -9404,7 +9404,13 @@ CREATE TABLE IF NOT EXISTS camiones_acuerdos (
   precio INTEGER NOT NULL CHECK (precio > 0),
   moneda TEXT NOT NULL,
   pais TEXT NOT NULL,
-  adelanto INTEGER NOT NULL DEFAULT 0 CHECK (adelanto >= 0),
+  -- C-CAMIONES-CUANDO-PAGA: cuándo le paga el cliente al conductor. Los montos salen del precio (`partesDePago`).
+  cuando_paga TEXT NOT NULL DEFAULT 'al_entregar' CHECK (cuando_paga IN ('al_cargar', 'mitad', 'al_entregar')),
+  -- El pago al cargar: el cliente dijo que pagó, y el conductor confirmó que lo recibió.
+  pago_carga_avisado_en TEXT,
+  pago_carga_en TEXT,
+  -- Pagado al cargar y sin entregar pasado su día: ya se le avisó al equipo y a los dos (una vez).
+  sin_entrega_avisado_en TEXT,
   estado TEXT NOT NULL DEFAULT 'propuesto' CHECK (estado IN
     ('propuesto', 'cambio_pedido', 'aceptado', 'cancelado', 'retirado')),
   -- Lo que pidió cambiar el cliente (su precio y una nota), si pidió un cambio.
@@ -9463,6 +9469,7 @@ CREATE TABLE IF NOT EXISTS camiones_llamadas (
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS camiones_llamadas_acuerdo ON camiones_llamadas(acuerdo_id, creado_en);
+CREATE INDEX IF NOT EXISTS camiones_acuerdos_sin_entregar ON camiones_acuerdos(dia) WHERE estado = 'aceptado' AND paso IN ('recogida', 'en_viaje') AND cuando_paga != 'al_entregar' AND sin_entrega_avisado_en IS NULL;
 CREATE INDEX IF NOT EXISTS camiones_acuerdos_sin_recoger ON camiones_acuerdos(dia) WHERE estado = 'aceptado' AND paso = 'contratado';
 CREATE INDEX IF NOT EXISTS camiones_acuerdos_cerrados_solos ON camiones_acuerdos(conductor_id) WHERE estado = 'cancelado' AND cancelado_por = 'equipo';
 CREATE INDEX IF NOT EXISTS camiones_acuerdos_por_cobrar ON camiones_acuerdos(entregado_en) WHERE estado = 'aceptado' AND comision_prevista > 0 AND comision_cobrada = 0 AND comision_anulada_en IS NULL;

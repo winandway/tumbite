@@ -4,13 +4,16 @@ import {
   type CargaPerdida,
   type Idioma,
   type MensajeDeCamion,
+  type MomentoPago,
   PASOS_CAMION,
   type PasoCamion,
   TEXTO_PASO_CAMION,
   capacidadKgDeCamion,
   diasParaElViaje,
   esDia,
+  formatearMonto,
   montoATexto,
+  pagoQueToca,
   pasoSiguienteDeCamion,
   type Mudanza,
 } from '@tumbite/compartido';
@@ -117,9 +120,40 @@ const en = (idioma: Idioma) => idioma === 'en';
 
 // ---------------------------------------------------------------- los pasos del flete
 
+type DatosDePago = Pick<
+  AcuerdoDeCamion,
+  'precio' | 'moneda' | 'cuandoPaga' | 'pagoCarga' | 'pagoAvisado'
+>;
+
+/** C-CAMIONES-CUANDO-PAGA: «Recibí los $90.00 de Ana», desde que recogió y hasta que lo confirma. */
+export function botonDelPagoAlCargar(
+  a: Pick<AcuerdoDeCamion, 'estado' | 'paso' | 'cliente'> & Partial<DatosDePago>,
+  idioma: Idioma,
+): { texto: string; ruta: string } | null {
+  const { precio, moneda, cuandoPaga, pagoCarga, pagoAvisado } = a;
+  if (precio === undefined || !moneda || !cuandoPaga || !pagoCarga) return null;
+  const toca = pagoQueToca(
+    {
+      estado: a.estado,
+      paso: a.paso,
+      precio,
+      cuandoPaga,
+      pagoCarga,
+      pagoAvisado: Boolean(pagoAvisado),
+    },
+    'conductor',
+  );
+  if (toca?.parte !== 'carga') return null;
+  const monto = formatearMonto(toca.monto, moneda, idioma);
+  return {
+    ruta: 'pago-carga-recibido',
+    texto: en(idioma) ? `I got ${a.cliente}’s ${monto}` : `Recibí ${monto} de ${a.cliente}`,
+  };
+}
+
 /** El botón del paso siguiente: a quién afecta y qué ruta llama. `null` si ya no queda ninguno. */
 export function botonDelPaso(
-  a: Pick<AcuerdoDeCamion, 'estado' | 'paso' | 'cliente'>,
+  a: Pick<AcuerdoDeCamion, 'estado' | 'paso' | 'cliente'> & Partial<DatosDePago>,
   idioma: Idioma,
 ): { texto: string; ruta: string; paso: PasoCamion } | null {
   if (a.estado !== 'aceptado' || !a.paso) return null;
@@ -144,12 +178,16 @@ export function botonDelPaso(
         ruta: 'entregado',
         texto: en(idioma) ? 'I delivered the load' : 'Entregué la carga',
       };
-    case 'pagado':
+    case 'pagado': {
+      // Con el pago al cargar sin confirmar, primero ese: son dos pagos y dos confirmaciones.
+      const carga = botonDelPagoAlCargar(a, idioma);
+      if (carga) return { ...carga, paso: sigue };
       return {
         paso: sigue,
         ruta: 'pago-recibido',
         texto: en(idioma) ? `I got ${x}’s payment` : `Recibí el pago de ${x}`,
       };
+    }
     default:
       return null;
   }
@@ -298,7 +336,7 @@ export type BorradorAcuerdo = {
   entregar: string;
   dia: string;
   precio: string;
-  adelanto: string;
+  cuandoPaga: MomentoPago;
 };
 
 /**
@@ -320,7 +358,7 @@ export function acuerdoInicial(
     entregar: a?.entregar ?? carga.entregar,
     dia: a?.dia ?? carga.dia,
     precio: precio ? montoATexto(precio, m) : '',
-    adelanto: a?.adelanto ? montoATexto(a.adelanto, m) : '',
+    cuandoPaga: a?.cuandoPaga ?? 'al_entregar',
   };
 }
 

@@ -27,7 +27,8 @@ const acuerdo = (x: Partial<AcuerdoDeCamion> = {}): AcuerdoDeCamion => ({
   dia: '2026-12-28',
   precio: 18_000,
   moneda: 'USD',
-  adelanto: 0,
+  cuandoPaga: 'al_entregar',
+  pagoCarga: { avisado: false, confirmado: false },
   paso: null,
   pasos: {},
   pagoAvisado: false,
@@ -212,13 +213,18 @@ describe('casos 15, 18, 19 y 22 · el flete tiene salida en todos sus pasos', ()
     expect(fletePagado(null)).toBeNull();
   });
   it('los datos del pago móvil solo en el paso de pagar; la frase del pago es la de la demo', () => {
-    const usos = [...f.matchAll(/contrato\.pagoMovil\./g)].map((m) => m.index);
-    const desde = f.indexOf('testID="camiones-pago"');
+    const usos = [...f.matchAll(/\bc\.pagoMovil\./g)].map((m) => m.index);
+    const desde = f.indexOf('function PagoDelFlete');
     const hasta = f.indexOf('testID="camiones-pago-avisado"');
     expect(usos.length).toBe(3);
     for (const i of usos) expect(i > desde && i < hasta).toBe(true);
+    expect(f).not.toContain('contrato.pagoMovil.');
+    // Ese bloque sale en dos sitios: con la carga recogida (si se paga al cargar) y al entregar.
+    expect(f.match(/<PagoDelFlete/g)).toHaveLength(1);
+    expect(f).toMatch(/porPagar \|\| avisado \? \(\s*<PagoDelFlete/);
+    expect(f).toMatch(/paso === 'recogida' \|\| paso === 'en_viaje' \? pago : null/);
     // La de quien está fuera de Venezuela es otra línea, y solo sale entonces.
-    expect(f).toMatch(/contrato\.desdeFuera \? \(\s*<Text[^>]*testID="camiones-pago-desde-fuera"/);
+    expect(f).toMatch(/c\.desdeFuera \? \(\s*<Text[^>]*testID="camiones-pago-desde-fuera"/);
     expect(f).toContain('t.pagaSub');
   });
 });

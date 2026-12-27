@@ -12,6 +12,7 @@ import {
   TOPE_VISTAS,
   acuerdoInicial,
   avisoDelProblema,
+  botonDelPagoAlCargar,
   botonDelPaso,
   camionesQuePueden,
   cargasQueSaltan,
@@ -131,16 +132,42 @@ describe('C-CAMIONES-CLASIFICADOS: saldo, acuerdo, avisos y entrada', () => {
     dia: '2026-12-28',
     estado: 'abierta',
   };
+  it('C-CAMIONES-CUANDO-PAGA: confirma el pago al cargar aparte, y antes que el de la entrega', () => {
+    const base = {
+      estado: 'aceptado',
+      cliente: 'Ana',
+      precio: 18_000,
+      moneda: 'USD',
+      cuandoPaga: 'mitad',
+      pagoCarga: { avisado: false, confirmado: false },
+      pagoAvisado: false,
+    } as const;
+    const extra = (paso: PasoCamion) => botonDelPagoAlCargar({ ...base, paso }, 'es');
+    expect(extra('contratado')).toBeNull();
+    expect(extra('recogida')).toEqual({
+      ruta: 'pago-carga-recibido',
+      texto: 'Recibí $90.00 de Ana',
+    });
+    expect(botonDelPaso({ ...base, paso: 'recogida' }, 'es')?.ruta).toBe('en-viaje');
+    expect(botonDelPaso({ ...base, paso: 'entregado' }, 'es')?.ruta).toBe('pago-carga-recibido');
+    const ya = { ...base, pagoCarga: { avisado: false, confirmado: true } };
+    expect(botonDelPaso({ ...ya, paso: 'entregado' }, 'es')?.ruta).toBe('pago-recibido');
+    expect(botonDelPagoAlCargar({ ...ya, paso: 'en_viaje' }, 'es')).toBeNull();
+  });
+
   it('la tarjeta sale llena con la carga y su precio, o con el que pidió el cliente', () => {
     expect(acuerdoInicial(carga, null, 18_000, 'USD')).toMatchObject({
       queLleva: 'Nevera',
       dia: '2026-12-28',
-      adelanto: '',
+      cuandoPaga: 'al_entregar',
     });
     const precioDe = (a: Partial<AcuerdoMio> | null) =>
       Number(acuerdoInicial(carga, a as AcuerdoMio | null, 18_000, 'USD').precio);
     expect(precioDe(null)).toBe(180);
-    const base = { ...carga, moneda: 'USD', precio: 17_000, adelanto: 5_000 };
+    const base = { ...carga, moneda: 'USD', precio: 17_000, cuandoPaga: 'mitad' as const };
+    expect(
+      acuerdoInicial(carga, { ...base, estado: 'propuesto' } as AcuerdoMio, 1, 'USD'),
+    ).toMatchObject({ cuandoPaga: 'mitad' });
     expect(precioDe({ ...base, estado: 'propuesto', cambio: null })).toBe(170);
     expect(
       precioDe({ ...base, estado: 'cambio_pedido', cambio: { precio: 15_000, nota: '' } }),

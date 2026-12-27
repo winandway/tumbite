@@ -1,6 +1,6 @@
 import { diaLegible, primerNombre, diasParaElViaje } from '@tumbite/compartido';
 import type { Env } from '../env';
-import { avisarA } from './avisos';
+import { avisarA, avisarPagadoSinEntregar } from './avisos';
 import { guardarError } from '../errores';
 import { ErrorDatos } from '../validar';
 import { cancelarAcuerdo, trasCancelar } from './cliente';
@@ -24,6 +24,8 @@ import { cuadrarReservas } from './trato';
  * - Un flete que nadie recogió siete días después de su día: se cierra solo, la comisión apartada vuelve
  *   al conductor y se les dice a los dos (C-CAMIONES-RESERVA-COMISION). El día antes se les avisa, y sin ese
  *   aviso no se cierra. Uno ya recogido no se cierra solo.
+ * - Un flete que el cliente ya pagó al cargar y que no se marcó entregado tres días después de su fecha: les
+ *   pregunta a los dos y le llega al equipo, con lo pagado a la vista (C-CAMIONES-CUANDO-PAGA). No se cierra solo.
  * - Los documentos de un flete se borran cuando pasa su plazo (C-CAMIONES-DOCUMENTOS).
  * - La comisión que quedó a medias (la base ocupada al cobrar o al devolver) se termina.
  *
@@ -33,6 +35,8 @@ import { cuadrarReservas } from './trato';
 const TOPE = 100;
 /** Días después del acordado en que un flete sin recoger se cierra solo. */
 export const DIAS_SIN_RECOGER = 7;
+/** Días después del acordado en que un flete pagado al cargar y sin entregar le llega al equipo. */
+export const DIAS_SIN_ENTREGAR = 3;
 /** Lo mínimo entre «Mañana se cierra tu flete» y el cierre. */
 const HORAS_DE_AVISO = 23;
 /** Ese aviso sale de día, en la hora de la ciudad de recogida: les pide marcar algo hoy. */
@@ -47,6 +51,7 @@ export async function pasadaCamiones(
   cerrados: number;
   porCerrar: number;
   vencidas: number;
+  sinEntregar: number;
   comisiones: number;
   documentos: number;
 } | null> {
@@ -67,6 +72,7 @@ export async function pasadaCamiones(
     porCerrar: await intentar('por-cerrar', () => avisarPorCerrar(env, db, ahora)),
     atrasados: await intentar('atrasados', () => avisarAtrasados(env, db)),
     vencidas: await intentar('vencidas', () => avisarVencidas(env, db)),
+    sinEntregar: await intentar('sin-entregar', () => avisarSinEntregar(env, db)),
     comisiones: await intentar('comisiones', () => cuadrarReservas(db)),
     documentos: await intentar('documentos', () => borrarDocumentosViejos(env, db, ahora)),
   };
@@ -279,6 +285,65 @@ async function avisarAtrasados(env: Env, db: D1Database) {
       },
       datos,
     );
+  }
+  return n;
+}
+
+/** Pagado al cargar y sin entregar: a los dos y al equipo, una sola vez. Nadie lo cancela ni lo cierra solo. */
+async function avisarSinEntregar(env: Env, db: D1Database) {
+  const { results } = await db
+    .prepare(
+      `SELECT a.id FROM camiones_acuerdos a
+        WHERE a.estado = 'aceptado' AND a.paso IN ('recogida', 'en_viaje') AND a.cuando_paga != 'al_entregar'
+          AND a.sin_entrega_avisado_en IS NULL AND a.dia < date('now', '-${DIAS_SIN_ENTREGAR} days')
+          AND (a.pago_carga_avisado_en IS NOT NULL OR a.pago_carga_en IS NOT NULL)
+          AND NOT ${SQL_FLETE_EN_REVISION}
+        ORDER BY a.dia LIMIT ${TOPE}`,
+    )
+    .all<{ id: string }>();
+  let n = 0;
+  for (const { id } of results) {
+    const a = await acuerdoPorId(db, id);
+    if (!a) continue;
+    const r = await db
+      .prepare(
+        `UPDATE camiones_acuerdos SET sin_entrega_avisado_en = datetime('now')
+          WHERE id = ? AND sin_entrega_avisado_en IS NULL AND estado = 'aceptado' AND paso IN ('recogida', 'en_viaje')`,
+      )
+      .bind(id)
+      .run();
+    if (Number(r.meta.changes) === 0) continue;
+    n++;
+    const datos = { tipo: 'camiones_atraso', cargaId: a.carga_id, acuerdoId: a.id };
+    await avisarA(
+      env,
+      db,
+      { id: a.cliente_id, app: 'cliente' },
+      {
+        titulo: '¿Ya llegó tu carga?',
+        cuerpo: `Tu flete con ${primerNombre(a.conductor ?? '')} era para el ${diaLegible(a.dia, 'es')} y no está marcado como entregado. Si no ha llegado, cuéntanos qué pasó desde tu flete.`,
+      },
+      {
+        titulo: 'Did your load arrive?',
+        cuerpo: `Your haul with ${primerNombre(a.conductor ?? '')} was for ${diaLegible(a.dia, 'en')} and isn’t marked as delivered. If it hasn’t arrived, tell us what happened from your haul.`,
+      },
+      datos,
+    );
+    await avisarA(
+      env,
+      db,
+      { id: a.conductor_id, app: 'repartidor' },
+      {
+        titulo: '¿Ya entregaste la carga?',
+        cuerpo: `El flete con ${primerNombre(a.cliente ?? '')} era para el ${diaLegible(a.dia, 'es')}. Si ya la entregaste, márcalo en tu flete.`,
+      },
+      {
+        titulo: 'Did you deliver the load?',
+        cuerpo: `The haul with ${primerNombre(a.cliente ?? '')} was for ${diaLegible(a.dia, 'en')}. If you delivered it, mark it in your haul.`,
+      },
+      datos,
+    );
+    await avisarPagadoSinEntregar(env, db, a);
   }
   return n;
 }

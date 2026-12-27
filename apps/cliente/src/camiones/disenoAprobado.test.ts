@@ -8,6 +8,7 @@ import {
   PASOS_CAMION,
   bannerDeCamiones,
   nombrePais,
+  textoCuandoPaga,
 } from '@tumbite/compartido';
 import { diaLargo, diaTitulo, nombreDePaso, textosCamiones } from './textos';
 
@@ -77,6 +78,10 @@ const CHAT = [
   AVISO_CELULAR.es.cuerpo,
 ];
 const ACUERDO = [t.queSeLleva, LLEVA, t.ruta, RUTA, t.diaDelViaje, TITULO_DIA, t.precio, '$180.00'];
+const CUANDO = [
+  t.cuandoPagas,
+  textoCuandoPaga({ cuandoPaga: 'al_entregar', precio: 18_000, moneda: 'USD' }, 'es'),
+];
 const camion = (nombre: string, kg: string, on: boolean) => [
   nombre,
   `${t.carga(`Hasta ${kg} kg`)} · ${DE}`,
@@ -246,11 +251,29 @@ const APP = new Map<string, string[]>([
   ],
   [
     'chat',
-    [...CHAT, t.acuerdoDe('Luis'), ...ACUERDO, t.aceptar, t.pedirCambio, t.escribe, t.enviar],
+    [
+      ...CHAT,
+      t.acuerdoDe('Luis'),
+      ...ACUERDO,
+      ...CUANDO,
+      t.aceptar,
+      t.pedirCambio,
+      t.escribe,
+      t.enviar,
+    ],
   ],
   [
     'chat_acordado',
-    [...CHAT, t.acordado, ...ACUERDO, t.acordadoSub, t.verFlete, t.escribe, t.enviar],
+    [
+      ...CHAT,
+      t.acordado,
+      ...ACUERDO,
+      ...CUANDO,
+      t.acordadoSub('al_entregar', true),
+      t.verFlete,
+      t.escribe,
+      t.enviar,
+    ],
   ],
   [
     'recogida',
@@ -272,7 +295,7 @@ const APP = new Map<string, string[]>([
       t.entregadaEn(A),
       t.precioCon('Luis'),
       '$180.00',
-      t.pagaPor,
+      t.pagaPor('$180.00'),
       t.banco,
       'Banco de ejemplo',
       t.pagaSub,
@@ -446,6 +469,7 @@ describe('C-CAMIONES-DISENO-APROBADO · las piezas de cada pantalla, en su orden
       '[t.ruta,',
       '[t.diaDelViaje,',
       '[t.precio,',
+      '[t.cuandoPagas,',
     ]);
   });
 
@@ -467,11 +491,10 @@ describe('C-CAMIONES-DISENO-APROBADO · las piezas de cada pantalla, en su orden
       't.vaEnCamino',
       't.saleDe(',
       '<FotoRecogida',
+      "paso === 'recogida' || paso === 'en_viaje' ? pago",
       't.entregadaEn(',
       't.precioCon(',
-      '{t.pagaPor}',
-      '<Renglones',
-      '{t.pagaSub}',
+      '{pago}',
       '<ReciboDelViaje',
       '<Calificar',
       't.tambienTeCalifico(',
@@ -479,6 +502,11 @@ describe('C-CAMIONES-DISENO-APROBADO · las piezas de cada pantalla, en su orden
       '<LlamadaPorApp',
       '<ProblemaDelFlete',
     ]);
+    // C-CAMIONES-CUANDO-PAGA: los datos, con el monto de ESE pago, igual al cargar que al entregar.
+    enOrden(trozo(f, 'function PagoDelFlete'), ['t.pagaPor(', '<Renglones', '{t.pagaSub}']);
+    expect([t.pagaPor('$90.00'), t.banco, 'Banco de ejemplo', t.pagaSub, t.yaPague]).toEqual(
+      REFERENCIA.anadidos.filter((x) => x.pantalla === 'recogidaPago').map((x) => x.texto),
+    );
     enOrden(trozo(f, 'export function ReciboDelViaje'), [
       't.confirmoPago(',
       '{t.recibo}',

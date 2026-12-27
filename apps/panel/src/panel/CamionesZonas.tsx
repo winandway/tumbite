@@ -6,6 +6,9 @@ import {
   almacenNavegador,
   enIdioma,
   formatearMonto,
+  type MomentoPago,
+  partesDePago,
+  textoCuandoPaga,
   useBorrador,
 } from '@tumbite/compartido';
 import { pedir } from './api';
@@ -83,6 +86,11 @@ const T = {
         veces > 1 ? ` A ${conductor} ya se le cerraron solos ${veces} fletes.` : ''
       }`,
     precio: 'Precio del flete',
+    cuandoPaga: 'Se paga',
+    pagoCarga: (monto: string, confirmado: boolean) =>
+      confirmado
+        ? `Ya pagó ${monto} al cargar, confirmado por el conductor. Fue directo entre ellos: Divoox no tiene ese dinero.`
+        : `El cliente dice que pagó ${monto} al cargar y el conductor no lo ha confirmado. Fue directo entre ellos: Divoox no tiene ese dinero.`,
     comision: 'Comisión de Divoox',
     comisionEstados: {
       cobrada: 'cobrada',
@@ -174,6 +182,11 @@ const T = {
         veces > 1 ? ` ${veces} of ${conductor}’s hauls have closed by themselves.` : ''
       }`,
     precio: 'Haul price',
+    cuandoPaga: 'Paid',
+    pagoCarga: (monto: string, confirmado: boolean) =>
+      confirmado
+        ? `${monto} was already paid at pickup, confirmed by the driver. It went directly between them: Divoox doesn’t have that money.`
+        : `The customer says they paid ${monto} at pickup and the driver hasn’t confirmed it. It went directly between them: Divoox doesn’t have that money.`,
     comision: 'Divoox commission',
     comisionEstados: {
       cobrada: 'charged',
@@ -225,6 +238,9 @@ type Acuerdo = {
   recoger: string;
   entregar: string;
   dia: string;
+  cuandoPaga: MomentoPago;
+  pagoCargaAvisadoEn: string | null;
+  pagoCargaEn: string | null;
   comisionPrevista: number;
   comisionCobrada: number;
   comisionEstado: string | null;
@@ -657,6 +673,17 @@ function TarjetaAcuerdo({
         {`${t.precio}: ${formatearMonto(a.precio, a.moneda, idioma)} · ${t.dia}: ${a.dia}`}
         {a.aceptadoEn ? ` · ${t.aceptado}: ${fechaSuper(a.aceptadoEn, idioma)}` : ''}
       </p>
+      <p>{`${t.cuandoPaga}: ${textoCuandoPaga(a, idioma)}`}</p>
+      {a.paso !== 'pagado' && (a.pagoCargaEn || a.pagoCargaAvisadoEn) ? (
+        <p data-testid={`camiones-pago-carga-${a.id}`}>
+          <strong>
+            {t.pagoCarga(
+              formatearMonto(partesDePago(a.cuandoPaga, a.precio).carga, a.moneda, idioma),
+              Boolean(a.pagoCargaEn),
+            )}
+          </strong>
+        </p>
+      ) : null}
       {error ? (
         <p role="alert" className="error">
           {error}

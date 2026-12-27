@@ -319,7 +319,7 @@ export function PantallaChat() {
                 <Text style={[LETRA.tarjeta, { color: COLOR.exito }]}>{t.acordado}</Text>
                 <ResumenAcuerdo acuerdo={a} idioma={idioma} suelto />
                 <Text style={[LETRA.secundario, { color: COLOR.texto }]}>
-                  {chat?.puedenLlamarse ? t.acordadoSub : t.acordadoSubSinLlamada}
+                  {t.acordadoSub(a.cuandoPaga, Boolean(chat?.puedenLlamarse))}
                 </Text>
                 <Boton
                   texto={t.verFlete}

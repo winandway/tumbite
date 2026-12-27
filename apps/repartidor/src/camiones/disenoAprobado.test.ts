@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { textoMudanza } from '@tumbite/compartido';
+import { textoCuandoPaga, textoMudanza } from '@tumbite/compartido';
 import {
   botonDelPaso,
   diaLargo,
@@ -90,6 +90,8 @@ const APP = new Map<string, string[]>([
       '$180.00',
       t.comision(15),
       '−$27.00',
+      t.cuandoTePagan,
+      textoCuandoPaga({ cuandoPaga: 'al_entregar', precio: 18_000, moneda: 'USD' }, 'es'),
       botonDelPaso(contratado, 'es')?.texto ?? '',
       t.escribirle('Ana'),
       t.problema,
@@ -183,12 +185,27 @@ describe('C-CAMIONES-DISENO-APROBADO · Camiones en Driver', () => {
       '<FranjaPasos',
       'testID="camiones-dias"',
       '<TarjetaGanancia',
+      't.cuandoTePagan',
       '<FilasDeDocumentos',
       'testID={`camiones-avanzar-${a.id}`}',
       't.escribirle(a.cliente)',
       'texto={t.problema}',
     ]);
     expect(tarjeta).toMatch(/<Boton\s+exito\s+texto=\{boton\.texto\}/);
+  });
+
+  it('el acuerdo: cuándo se le paga, con los tres momentos y la nota aprobada', () => {
+    expect([t.cuandoTePagan, t.alCargar, t.mitadYMitad, t.alEntregar, t.cuandoNota]).toEqual(
+      anadidosA('propuestaPago').map((a) => a.texto),
+    );
+    enOrden(leer('FormularioAcuerdo.tsx'), [
+      'pregunta={t.cuandoTePagan}',
+      't.alCargar',
+      't.mitadYMitad',
+      't.alEntregar',
+      '{t.cuandoNota}',
+      'testID="camiones-acuerdo-enviar"',
+    ]);
   });
 
   it('una sola tarjeta verde con lo que gana; la comisión, dentro y en rojo', () => {

@@ -4,6 +4,7 @@ import {
   type CamionPublico,
   type ConfigCamiones,
   type EstadoAcuerdo,
+  type MomentoPago,
   PAISES_CAMIONES,
   type PasoCamion,
   type ProblemaDeFlete,
@@ -307,7 +308,9 @@ export type FilaAcuerdo = {
   precio: number;
   moneda: string;
   pais: string;
-  adelanto: number;
+  cuando_paga: MomentoPago;
+  pago_carga_avisado_en: string | null;
+  pago_carga_en: string | null;
   estado: EstadoAcuerdo;
   cambio_precio: number | null;
   cambio_nota: string;
@@ -432,7 +435,11 @@ export function acuerdoPublico(
     zonaHoraria: a.zona_horaria ?? 'UTC',
     precio: a.precio,
     moneda: a.moneda,
-    adelanto: a.adelanto,
+    cuandoPaga: a.cuando_paga,
+    pagoCarga: {
+      avisado: Boolean(a.pago_carga_avisado_en) && !a.pago_carga_en,
+      confirmado: Boolean(a.pago_carga_en),
+    },
     paso: a.paso,
     pasos,
     pagoAvisado: Boolean(a.pago_avisado_en) && !a.pagado_en,

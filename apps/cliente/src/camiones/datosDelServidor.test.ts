@@ -45,6 +45,7 @@ vi.mock('@tumbite/movil', () => {
     RADIO: {},
     Text: (p: P) => createElement('span', { 'data-testid': p.testID }, p.children),
     Icono: () => null,
+    Opciones: () => null,
     BarraQueLate: () => null,
     Boton: (p: P) =>
       createElement('button', { 'data-testid': p.testID, onClick: p.alTocar }, p.texto as string),
@@ -101,7 +102,8 @@ const ACUERDO: AcuerdoDeCamion = {
   zonaHoraria: 'America/Caracas',
   precio: 18_000,
   moneda: 'USD',
-  adelanto: 0,
+  cuandoPaga: 'al_entregar',
+  pagoCarga: { avisado: false, confirmado: false },
   paso: null,
   pasos: {},
   pagoAvisado: false,

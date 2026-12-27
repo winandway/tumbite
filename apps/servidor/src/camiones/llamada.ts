@@ -33,16 +33,30 @@ const SIN_LLAMADA = {
   numerosVisibles: false,
 };
 
-type Fila = { id: string; acuerdo_id: string; de_usuario: string; estado: string; vencida: number };
+type Fila = {
+  id: string;
+  acuerdo_id: string;
+  de_usuario: string;
+  estado: string;
+  vencida: number;
+  vieja: number;
+};
+/** Una contestada que nadie cerró (las dos apps sin señal) se da por terminada: el flete dura días. */
+const MINUTOS_EN_CURSO = 60;
 type Llamable = Pick<
   FilaAcuerdo,
   'id' | 'cliente_id' | 'conductor_id' | 'estado' | 'paso' | 'pais'
 >;
 
 const SQL_FILA = `SELECT id, acuerdo_id, de_usuario, estado,
-    (creado_en <= datetime('now', '-${SEGUNDOS_TIMBRE} seconds')) AS vencida FROM camiones_llamadas`;
+    (creado_en <= datetime('now', '-${SEGUNDOS_TIMBRE} seconds')) AS vencida,
+    (creado_en <= datetime('now', '-${MINUTOS_EN_CURSO} minutes')) AS vieja FROM camiones_llamadas`;
 const visible = (f: Fila) =>
-  f.estado === llamando && Number(f.vencida) === 1 ? sinRespuesta : f.estado;
+  f.estado === llamando && Number(f.vencida) === 1
+    ? sinRespuesta
+    : f.estado === enCurso && Number(f.vieja) === 1
+      ? terminada
+      : f.estado;
 /** El estado como lo espera la pantalla de la llamada, sin el «app_». */
 const paraLaApp = (estado: string) => estado.slice('app_'.length);
 const seLlaman = (a: Llamable) => a.estado === 'aceptado' && a.paso !== null && a.paso !== 'pagado';
@@ -136,7 +150,7 @@ camionesLlamada.post(RUTA, limiteIntentos(20, 60_000), async (c) => {
     .first<Fila>();
   if (previa) {
     const estado = visible(previa);
-    if (estado === sinRespuesta && previa.estado !== estado) await cambiar(db, previa, estado);
+    if (previa.estado !== estado) await cambiar(db, previa, estado);
     // Si los dos tocan «Llamar» a la vez, el segundo contesta la del primero (una sola sala).
     if (estado === llamando && previa.de_usuario !== u.id) {
       await cambiar(db, previa, enCurso);

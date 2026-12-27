@@ -8,6 +8,8 @@ import {
   VOLUMEN_MAXIMO_M3,
   FRASE_PAGO,
   FRASE_PAGO_DESDE_FUERA,
+  MOMENTOS_PAGO,
+  partesDePago,
   LARGO_LUGAR,
   LARGO_QUE_LLEVA,
   type PasoCamion,
@@ -783,7 +785,7 @@ const CuerpoAcuerdo = z
     entregar: z.string().trim().min(3, 'Escribe dónde se entrega la carga.').max(LARGO_LUGAR),
     dia: z.string().trim().max(10),
     precio,
-    adelanto: z.number().int().min(0).max(100_000_000).default(0),
+    cuandoPaga: z.enum(MOMENTOS_PAGO).default('al_entregar'),
     vehiculoId,
   })
   .strict();
@@ -813,8 +815,6 @@ camionesConductor.post('/conductor/camiones/cargas/:id/acuerdo', async (c) => {
   if (!esDia(d.dia) || d.dia < relojDe(zona.zonaHoraria).hoy)
     throw new ErrorDatos('Elige el día del viaje: hoy o más adelante.', 'dia', 422);
   exigirSinCelular({ queLleva: d.queLleva, recoger: d.recoger, entregar: d.entregar });
-  if (d.adelanto > d.precio)
-    throw new ErrorDatos('El adelanto no puede ser mayor que el precio.', 'adelanto', 422);
   const quien = { conductorId: u.id, pais: zona.pais, moneda: zona.moneda };
   const comision = await exigirComision(c.env, db, { ...quien, zonaId: zona.id, precio: d.precio });
   // Solo se comprueba (nada se aparta todavía): lo de sus otros fletes ya salió de su saldo al firmarlos.
@@ -836,7 +836,7 @@ camionesConductor.post('/conductor/camiones/cargas/:id/acuerdo', async (c) => {
     db
       .prepare(
         `INSERT INTO camiones_acuerdos (id, carga_id, cliente_id, conductor_id, vehiculo_id, zona_id, zona_entrega_id,
-           carroceria, que_lleva, recoger, entregar, dia, precio, moneda, pais, adelanto, comision_prevista)
+           carroceria, que_lleva, recoger, entregar, dia, precio, moneda, pais, cuando_paga, comision_prevista)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
@@ -855,7 +855,7 @@ camionesConductor.post('/conductor/camiones/cargas/:id/acuerdo', async (c) => {
         d.precio,
         zona.moneda,
         zona.pais,
-        d.adelanto,
+        d.cuandoPaga,
         comision,
       ),
   ]);
@@ -913,6 +913,47 @@ const AVISO_DE_PASO: Record<
   },
 };
 
+/**
+ * Lo que se le dice al cliente cuando en ese paso le toca pagar: el monto de esa parte y cómo se paga. Quien
+ * aceptó desde fuera de Venezuela sabe que puede hacerlo un familiar. `null` = ese paso no habla de pagos.
+ */
+function avisoDePago(a: FilaAcuerdo, paso: PasoCamion): { es: string; en: string } | null {
+  const { carga, entrega } = partesDePago(a.cuando_paga, a.precio);
+  const frase = a.cliente_fuera === 1 ? FRASE_PAGO_DESDE_FUERA : FRASE_PAGO;
+  if (paso === 'recogida' && carga > 0)
+    return {
+      es: `Ya puedes pagarle ${formatearMonto(carga, a.moneda, 'es')} al conductor. ${frase.es}`,
+      en: `You can now pay the driver ${formatearMonto(carga, a.moneda, 'en')}. ${frase.en}`,
+    };
+  if (paso !== 'entregado') return null;
+  if (!entrega && a.pago_carga_en)
+    return {
+      es: 'La pagaste al cargar: no queda nada pendiente. Cuéntanos cómo te fue.',
+      en: 'You paid at pickup: nothing is pending. Tell us how it went.',
+    };
+  // Con dos pagos, el aviso dice cuánto falta; con uno solo, la frase de siempre.
+  return carga && entrega
+    ? {
+        es: `Faltan ${formatearMonto(entrega, a.moneda, 'es')} por pagar. ${frase.es}`,
+        en: `${formatearMonto(entrega, a.moneda, 'en')} left to pay. ${frase.en}`,
+      }
+    : { es: frase.es, en: frase.en };
+}
+
+/** Entregado y con todo lo suyo ya confirmado: el flete queda pagado, sin otro toque ni otro aviso. */
+async function cerrarSiYaEstaPagado(db: D1Database, a: FilaAcuerdo): Promise<FilaAcuerdo> {
+  if (a.paso !== 'entregado' || !a.pago_carga_en) return a;
+  if (partesDePago(a.cuando_paga, a.precio).entrega > 0) return a;
+  await db
+    .prepare(
+      `UPDATE camiones_acuerdos SET paso = 'pagado', pagado_en = datetime('now'), actualizado_en = datetime('now')
+        WHERE id = ? AND estado = 'aceptado' AND paso = 'entregado' AND pago_carga_en IS NOT NULL`,
+    )
+    .bind(a.id)
+    .run();
+  return (await acuerdoPorId(db, a.id)) ?? a;
+}
+
 /** Avanza la franja un paso, en orden. Tocar dos veces el mismo botón no hace nada raro. */
 async function avanzar(
   c: { env: Env },
@@ -937,14 +978,13 @@ async function avanzar(
   if (Number(r.meta.changes) > 0) {
     // eslint-disable-next-line security/detect-object-injection -- `a_` es uno de cuatro pasos fijos.
     const t = AVISO_DE_PASO[a_];
-    // Quien aceptó desde fuera de Venezuela sabe, al entregar, que puede pagar un familiar.
-    const fuera = a_ === 'entregado' && a.cliente_fuera === 1 ? FRASE_PAGO_DESDE_FUERA : null;
+    const paga = avisoDePago(a, a_);
     await avisarA(
       c.env,
       db,
       { id: a.cliente_id, app: 'cliente' },
-      { titulo: t.es[0], cuerpo: fuera?.es ?? t.es[1] },
-      { titulo: t.en[0], cuerpo: fuera?.en ?? t.en[1] },
+      { titulo: t.es[0], cuerpo: paga?.es ?? t.es[1] },
+      { titulo: t.en[0], cuerpo: paga?.en ?? t.en[1] },
       { tipo: 'camiones_paso', cargaId: a.carga_id, acuerdoId: a.id, paso: a_ },
     );
   }
@@ -1031,20 +1071,67 @@ camionesConductor.post('/conductor/camiones/acuerdos/:id/entregado', async (c) =
     'entregado',
   );
   await cobrarSinTumbar(db, a.id);
-  const nuevo = (await acuerdoPorId(db, a.id)) ?? a;
+  const nuevo = await cerrarSiYaEstaPagado(db, (await acuerdoPorId(db, a.id)) ?? a);
+  return c.json({ acuerdo: paraConductor(nuevo, idiomaDe(c), await leerConfig(db)) });
+});
+
+/**
+ * «Recibí el pago» que se hacía al cargar (todo o la mitad). Vale desde que recogió la carga, aunque el
+ * cliente no haya avisado, y no cambia el paso: solo si ya entregó y no falta nada, el flete queda pagado.
+ */
+camionesConductor.post('/conductor/camiones/acuerdos/:id/pago-carga-recibido', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const db = base(c);
+  const a = await acuerdoDelConductor(db, c.req.param('id'), u.id);
+  if (a.estado !== 'aceptado') throw new ErrorDatos('Ese flete ya no está activo.', undefined, 409);
+  const { carga, entrega } = partesDePago(a.cuando_paga, a.precio);
+  if (!carga || a.paso === 'contratado')
+    throw new ErrorDatos('Ese pago todavía no toca. Sigue el orden del flete.', undefined, 409);
+  const r = await db
+    .prepare(
+      `UPDATE camiones_acuerdos SET pago_carga_en = datetime('now'), actualizado_en = datetime('now')
+        WHERE id = ? AND estado = 'aceptado' AND paso IN ('recogida', 'en_viaje', 'entregado')
+          AND cuando_paga != 'al_entregar' AND pago_carga_en IS NULL`,
+    )
+    .bind(a.id)
+    .run();
+  if (Number(r.meta.changes) > 0) {
+    const monto = (idioma: 'es' | 'en') => formatearMonto(carga, a.moneda, idioma);
+    await avisarA(
+      c.env,
+      db,
+      { id: a.cliente_id, app: 'cliente' },
+      {
+        titulo: 'Pago confirmado',
+        cuerpo: entrega
+          ? `El conductor recibió tus ${monto('es')}. El resto se paga al entregar.`
+          : `El conductor recibió tus ${monto('es')}.`,
+      },
+      {
+        titulo: 'Payment confirmed',
+        cuerpo: entrega
+          ? `The driver got your ${monto('en')}. The rest is paid on delivery.`
+          : `The driver got your ${monto('en')}.`,
+      },
+      { tipo: 'camiones_acuerdo', cargaId: a.carga_id, acuerdoId: a.id },
+    );
+  }
+  const nuevo = await cerrarSiYaEstaPagado(db, (await acuerdoPorId(db, a.id)) ?? a);
   return c.json({ acuerdo: paraConductor(nuevo, idiomaDe(c), await leerConfig(db)) });
 });
 
 camionesConductor.post('/conductor/camiones/acuerdos/:id/pago-recibido', async (c) => {
   const u = exigir(c, 'repartidor');
   const db = base(c);
-  const a = await avanzar(
-    c,
-    db,
-    await acuerdoDelConductor(db, c.req.param('id'), u.id),
-    'entregado',
-    'pagado',
-  );
+  const antes = await acuerdoDelConductor(db, c.req.param('id'), u.id);
+  // Con dos pagos son dos confirmaciones: el flete no queda pagado con la de la carga sin marcar.
+  if (
+    antes.paso === 'entregado' &&
+    !antes.pago_carga_en &&
+    partesDePago(antes.cuando_paga, antes.precio).carga > 0
+  )
+    throw new ErrorDatos('Confirma primero el pago que te hacían al cargar.', undefined, 409);
+  const a = await avanzar(c, db, antes, 'entregado', 'pagado');
   return c.json({ acuerdo: paraConductor(a, idiomaDe(c), await leerConfig(db)) });
 });
 

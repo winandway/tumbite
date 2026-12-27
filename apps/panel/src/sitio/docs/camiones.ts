@@ -61,7 +61,7 @@ const ES: Par = {
       'Al aceptar, el camión queda contratado y aparece una tarjeta en tu inicio con los pasos del flete: contratado, carga recogida, en viaje, entregado y pagado.',
       'Si alguien te escribe algo ofensivo, repórtalo desde ese mensaje o bloquea a la persona desde los tres puntos del chat.',
       'Desde que contratas pueden llamarse por la app, sin que nadie vea el número del otro.',
-      'Con el camión contratado puedes adjuntar los documentos del viaje: hasta cinco, en PDF o foto. Son opcionales y solo los ve tu conductor contratado. Se borran solos 30 días después de la entrega, o 7 días después si el flete se cancela.',
+      'Con el camión contratado puedes adjuntar los documentos del viaje: hasta cinco, en PDF o foto. Son opcionales y solo los ve tu conductor contratado. Se borran solos 30 días después de la entrega, o 7 días después si el flete se cancela. Si hay un problema abierto con el flete, se guardan hasta resolverlo.',
       'El flete se lo pagas tú al conductor al recibir tu carga, por pago móvil o como lo hayan acordado. Divoox no cobra ese dinero ni te pide una tarjeta. Al final, los dos se califican.',
     ],
     capturas: [
@@ -225,7 +225,7 @@ const EN: Par = {
       'When you accept, the truck is hired and a card shows on your home screen with the steps of the haul: hired, load picked up, on the way, delivered and paid.',
       'If someone writes something offensive, report it from that message or block the person from the three dots in the chat.',
       'Once you book, you can call each other in the app, and nobody sees the other person’s number.',
-      'Once the truck is hired you can attach the trip documents: up to five, as PDFs or photos. They are optional and only your hired driver sees them. They are deleted on their own 30 days after delivery, or 7 days after a cancellation.',
+      'Once the truck is hired you can attach the trip documents: up to five, as PDFs or photos. They are optional and only your hired driver sees them. They are deleted on their own 30 days after delivery, or 7 days after a cancellation. If there is an open problem with the haul, they are kept until it is solved.',
       'The haul is paid by the person receiving the load directly to the driver, in the way you both agreed. Divoox does not collect that money or ask you for a card. At the end, you rate each other.',
     ],
     capturas: [

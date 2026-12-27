@@ -17,6 +17,8 @@ import {
   formatearMonto,
   nombreDeCamion,
   primerNombre,
+  pagoQueToca,
+  partesDePago,
 } from '@tumbite/compartido';
 import { nuevoId } from '../cripto';
 import type { Env } from '../env';
@@ -1354,30 +1356,54 @@ camionesCliente.post('/camiones/acuerdos/:id/cancelar', async (c) => {
   return c.json({ ok: true });
 });
 
-/** «Ya pagué»: se lo avisa al conductor, que es quien confirma que recibió el pago. */
+const CuerpoPague = z.object({ parte: z.enum(['carga', 'entrega']).default('entrega') }).strict();
+
+/**
+ * «Ya pagué»: se lo avisa al conductor, que es quien confirma que recibió el pago. Dice CUÁL de los pagos
+ * hizo: con mitad y mitad son dos, y un doble toque nunca da por hecho el segundo.
+ */
 camionesCliente.post('/camiones/acuerdos/:id/pague', async (c) => {
   const u = exigir(c);
   const db = base(c);
+  const { parte } = await leerCuerpo(c, CuerpoPague);
   const a = await acuerdoDelCliente(db, c.req.param('id'), u.id);
-  if (a.estado !== 'aceptado' || (a.paso !== 'entregado' && a.paso !== 'pagado'))
+  const partes = partesDePago(a.cuando_paga, a.precio);
+  if (parte === 'carga') {
+    if (a.estado !== 'aceptado' || a.paso === 'contratado' || !partes.carga)
+      throw new ErrorDatos(
+        'Podrás avisar ese pago cuando el conductor recoja tu carga.',
+        undefined,
+        409,
+      );
+  } else if (
+    a.estado !== 'aceptado' ||
+    !partes.entrega ||
+    (a.paso !== 'entregado' && a.paso !== 'pagado')
+  )
     throw new ErrorDatos('Podrás avisar tu pago cuando la carga esté entregada.', undefined, 409);
-  if (!a.pago_avisado_en && a.paso === 'entregado') {
-    await db
-      .prepare(
-        "UPDATE camiones_acuerdos SET pago_avisado_en = datetime('now'), actualizado_en = datetime('now') WHERE id = ?",
-      )
-      .bind(a.id)
-      .run();
+  const r = await db
+    .prepare(
+      parte === 'carga'
+        ? `UPDATE camiones_acuerdos SET pago_carga_avisado_en = datetime('now'), actualizado_en = datetime('now')
+            WHERE id = ? AND estado = 'aceptado' AND pago_carga_avisado_en IS NULL AND pago_carga_en IS NULL`
+        : `UPDATE camiones_acuerdos SET pago_avisado_en = datetime('now'), actualizado_en = datetime('now')
+            WHERE id = ? AND estado = 'aceptado' AND paso = 'entregado' AND pago_avisado_en IS NULL`,
+    )
+    .bind(a.id)
+    .run();
+  if (Number(r.meta.changes) > 0) {
+    // eslint-disable-next-line security/detect-object-injection -- `parte` es una de dos palabras fijas.
+    const monto = (idioma: 'es' | 'en') => formatearMonto(partes[parte], a.moneda, idioma);
     await avisarA(
       c.env,
       db,
       { id: a.conductor_id, app: 'repartidor' },
       {
-        titulo: `${primerNombre(u.nombre)} dice que ya te pagó`,
+        titulo: `${primerNombre(u.nombre)} dice que ya te pagó ${monto('es')}`,
         cuerpo: 'Revisa tu pago móvil y confirma que lo recibiste.',
       },
       {
-        titulo: `${primerNombre(u.nombre)} says they paid you`,
+        titulo: `${primerNombre(u.nombre)} says they paid you ${monto('en')}`,
         cuerpo: 'Check your account and confirm you received it.',
       },
       { tipo: 'camiones_acuerdo', cargaId: a.carga_id, acuerdoId: a.id },
@@ -1501,7 +1527,7 @@ camionesCliente.post('/camiones/acuerdos/:id/calificar', async (c) => {
   return c.json({ ok: true }, 201);
 });
 
-/** A dónde paga el cliente: el pago móvil activo del conductor. Solo con la carga entregada. */
+/** A dónde paga el cliente: el pago móvil activo del conductor. Solo cuando ya le toca pagar. */
 async function pagoMovilDe(db: D1Database, conductorId: string) {
   return db
     .prepare(
@@ -1533,12 +1559,14 @@ camionesCliente.get('/camiones/contratos/vivo', async (c) => {
   const contratos = [];
   const llamada = await llamadasDe(c.env, db, results, u.id);
   for (const a of results) {
-    const entregado = a.paso === 'entregado' || a.paso === 'pagado';
+    const publico = acuerdoPublico(a, idioma, 'cliente', cfg);
+    // Con el pago al cargar, desde que se recoge y hasta que el conductor lo confirma; si no, al entregar.
+    const toca = a.paso === 'pagado' || pagoQueToca(publico, 'conductor') !== null;
     contratos.push({
-      ...acuerdoPublico(a, idioma, 'cliente', cfg),
+      ...publico,
       conductorId: a.conductor_id,
-      // Los datos de pago aparecen al entregar; antes no hay nada que pagar por aquí.
-      pagoMovil: entregado ? await pagoMovilDe(db, a.conductor_id) : null,
+      // Los datos de pago aparecen en el momento que acordaron, nunca antes.
+      pagoMovil: toca ? await pagoMovilDe(db, a.conductor_id) : null,
       calificado: a.estrellas_cliente != null,
       desdeFuera: desdeFuera(c),
       llamada: llamada(a),

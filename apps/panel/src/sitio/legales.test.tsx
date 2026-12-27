@@ -666,6 +666,21 @@ describe('C-CAMIONES-CLASIFICADOS · el chat de Camiones en la política', () =>
     expect(en).toMatch(/in Trucks, you also won’t see their truck or prices, nor they your loads/);
   });
 
+  it('cuenta la llamada por la app entre los dos, su registro, LiveKit y el bloqueo', () => {
+    const es = texto(PRIVACIDAD.es);
+    const en = texto(PRIVACIDAD.en);
+    expect(es).toMatch(
+      /En Camiones, quien contrata un camión y su conductor pueden llamarse igual/,
+    );
+    expect(es).toMatch(/guardamos ese mismo registro con el flete; si uno bloquea al otro/);
+    expect(es).toMatch(/LiveKit \([^)]*quien contrata un camión y su conductor, sin grabarlo\)/);
+    expect(en).toMatch(
+      /In Trucks, the person who books a truck and its driver can call each other/,
+    );
+    expect(en).toMatch(/keep that same record with the haul; if one blocks the other/);
+    expect(en).toMatch(/LiveKit \([^)]*books a truck and its driver, without recording it\)/);
+  });
+
   it('cuenta las fotos del aviso y los documentos del viaje, con los plazos de verdad', () => {
     const { entregado, cancelado, maximo } = DIAS_DOCUMENTOS;
     const es = texto(PRIVACIDAD.es);

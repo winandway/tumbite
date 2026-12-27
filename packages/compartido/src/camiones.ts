@@ -16,6 +16,8 @@ import {
   textoVehiculoCarga,
 } from './carga';
 import { CARROCERIAS } from './carrocerias';
+import { formatearMonto } from './dinero';
+import type { Idioma } from './idiomas';
 
 export const SERVICIO_CAMIONES = 'camiones';
 
@@ -471,8 +473,10 @@ export interface AcuerdoDeCamion extends Mudanza {
   zonaHoraria?: string;
   precio: number;
   moneda: string;
-  /** Adelanto anotado entre ellos (Divoox no lo cobra ni lo guarda). */
-  adelanto: number;
+  /** C-CAMIONES-CUANDO-PAGA: lo escoge el conductor en el acuerdo. Divoox no cobra ni guarda ese dinero. */
+  cuandoPaga: MomentoPago;
+  /** El pago al cargar: `avisado` = el cliente dijo que pagó; `confirmado` = el conductor lo recibió. */
+  pagoCarga: { avisado: boolean; confirmado: boolean };
   paso: PasoCamion | null;
   /** La hora de cada paso ya cumplido. */
   pasos: Partial<Record<PasoCamion, string>>;
@@ -522,6 +526,55 @@ export const FRASE_PAGO_DESDE_FUERA = {
   es: `${FRASE_PAGO.es} Puede hacerlo un familiar allá.`,
   en: `${FRASE_PAGO.en} A relative there can make it.`,
 } as const;
+
+/** Cuándo se le paga al conductor (Richard, 26 dic 2026: «Sí, que lo diga»). */
+export const MOMENTOS_PAGO = ['al_cargar', 'mitad', 'al_entregar'] as const;
+export type MomentoPago = (typeof MOMENTOS_PAGO)[number];
+
+/** Lo que se paga en cada momento, en centavos enteros. Las dos partes suman siempre el precio exacto. */
+export function partesDePago(cuando: MomentoPago, precio: number) {
+  const carga = cuando === 'al_cargar' ? precio : cuando === 'mitad' ? Math.floor(precio / 2) : 0;
+  return { carga, entrega: precio - carga };
+}
+
+/** «$90.00 al cargar y $90.00 al entregar». */
+export function textoCuandoPaga(
+  a: { cuandoPaga: MomentoPago; precio: number; moneda: string },
+  idioma: Idioma,
+): string {
+  const { carga, entrega } = partesDePago(a.cuandoPaga, a.precio);
+  const en = idioma === 'en';
+  return [
+    carga ? `${formatearMonto(carga, a.moneda, idioma)} ${en ? 'at pickup' : 'al cargar'}` : '',
+    entrega
+      ? `${formatearMonto(entrega, a.moneda, idioma)} ${en ? 'on delivery' : 'al entregar'}`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(en ? ' and ' : ' y ');
+}
+
+/**
+ * El pago que toca ahora, o `null`. El de la carga nace cuando el conductor marca que la recogió, nunca al
+ * contratar; el de la entrega, con la carga entregada. Al cliente le sale el siguiente apenas avisa que hizo
+ * uno; al conductor, hasta que confirma que lo recibió.
+ */
+export function pagoQueToca(
+  a: Pick<
+    AcuerdoDeCamion,
+    'estado' | 'paso' | 'precio' | 'cuandoPaga' | 'pagoCarga' | 'pagoAvisado'
+  >,
+  quien: 'cliente' | 'conductor',
+): { parte: 'carga' | 'entrega'; monto: number } | null {
+  if (a.estado !== 'aceptado' || !a.paso || a.paso === 'contratado' || a.paso === 'pagado')
+    return null;
+  const { carga, entrega } = partesDePago(a.cuandoPaga, a.precio);
+  if (carga && !a.pagoCarga.confirmado && !(quien === 'cliente' && a.pagoCarga.avisado))
+    return { parte: 'carga', monto: carga };
+  if (a.paso === 'entregado' && entrega && !(quien === 'cliente' && a.pagoAvisado))
+    return { parte: 'entrega', monto: entrega };
+  return null;
+}
 
 /** El aviso amarillo, igual para los dos. Sin botón ni casilla: no bloquea. */
 export const AVISO_CELULAR = {

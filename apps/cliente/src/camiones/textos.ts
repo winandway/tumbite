@@ -1,4 +1,4 @@
-import type { Idioma, PasoCamion } from '@tumbite/compartido';
+import type { Idioma, MomentoPago, PasoCamion } from '@tumbite/compartido';
 
 /**
  * C-CAMIONES-CLASIFICADOS (26 dic 2026, dictado por Richard) — Venezuela, visible desde cualquier país.
@@ -166,7 +166,7 @@ const ES = {
   queSeLleva: 'Qué se lleva',
   diaDelViaje: 'Día del viaje',
   precio: 'Precio',
-  adelanto: 'Adelanto que acordaron',
+  cuandoPagas: 'Cuándo pagas',
   aceptar: 'Aceptar precio',
   pedirCambio: 'Pedir un cambio',
   queCambiar: '¿Qué quieres cambiar?',
@@ -174,8 +174,14 @@ const ES = {
   enviarCambio: (nombre: string) => `Enviar el cambio a ${nombre}`,
   cambioPedido: (nombre: string) => `Le pediste un cambio a ${nombre}. Te enviará otro acuerdo.`,
   acordado: 'Acuerdo aceptado',
-  acordadoSub: 'Desde ahora pueden llamarse por la app. Los datos para pagar aparecen al entregar.',
-  acordadoSubSinLlamada: 'Los datos para pagar aparecen al entregar.',
+  acordadoSub: (cuando: MomentoPago, seLlaman: boolean) =>
+    `${seLlaman ? 'Desde ahora pueden llamarse por la app. ' : ''}Los datos para pagar aparecen ${
+      cuando === 'al_cargar'
+        ? 'al cargar'
+        : cuando === 'mitad'
+          ? 'al cargar y al entregar'
+          : 'al entregar'
+    }.`,
   verFlete: 'Ver mi camión contratado',
   // Tarjeta viva y «Tu camión»
   contrataste: 'Contrataste un camión',
@@ -203,7 +209,7 @@ const ES = {
   vaEnCamino: 'Tu carga va en camino',
   entregadaEn: (entregar: string) => `Carga entregada en ${entregar}`,
   precioCon: (nombre: string) => `Precio acordado con ${nombre}`,
-  pagaPor: 'Paga por pago móvil a',
+  pagaPor: (monto: string) => `Paga ${monto} por pago móvil a`,
   banco: 'Banco',
   titular: 'Titular',
   pagoMovil: 'Pago móvil',
@@ -388,7 +394,7 @@ const EN: typeof ES = {
   queSeLleva: 'What’s being hauled',
   diaDelViaje: 'Day of the haul',
   precio: 'Price',
-  adelanto: 'Advance you agreed on',
+  cuandoPagas: 'When you pay',
   aceptar: 'Accept price',
   pedirCambio: 'Ask for a change',
   queCambiar: 'What would you like to change?',
@@ -396,9 +402,14 @@ const EN: typeof ES = {
   enviarCambio: (nombre: string) => `Send the change to ${nombre}`,
   cambioPedido: (nombre: string) => `You asked ${nombre} for a change. They’ll send a new deal.`,
   acordado: 'Deal accepted',
-  acordadoSub:
-    'From now on you can call each other in the app. The payment details show up on delivery.',
-  acordadoSubSinLlamada: 'The payment details show up on delivery.',
+  acordadoSub: (cuando: MomentoPago, seLlaman: boolean) =>
+    `${seLlaman ? 'From now on you can call each other in the app. ' : ''}The payment details show up ${
+      cuando === 'al_cargar'
+        ? 'at pickup'
+        : cuando === 'mitad'
+          ? 'at pickup and on delivery'
+          : 'on delivery'
+    }.`,
   verFlete: 'See my booked truck',
   contrataste: 'You booked a truck',
   lleva: (nombre: string, queLleva: string) => `${nombre} is hauling ${enMinuscula(queLleva)}`,
@@ -425,7 +436,7 @@ const EN: typeof ES = {
   vaEnCamino: 'Your load is on its way',
   entregadaEn: (entregar: string) => `Load delivered in ${entregar}`,
   precioCon: (nombre: string) => `Price agreed with ${nombre}`,
-  pagaPor: 'Pay by pago móvil (Venezuelan mobile payment) to',
+  pagaPor: (monto: string) => `Pay ${monto} by pago móvil (Venezuelan mobile payment) to`,
   banco: 'Bank',
   titular: 'Account holder',
   pagoMovil: 'Pago móvil',

@@ -44,6 +44,9 @@ const ACUERDOS = [
     recoger: 'Naguanagua',
     entregar: 'Guacara',
     dia: '2026-12-24',
+    cuandoPaga: 'al_entregar',
+    pagoCargaAvisadoEn: null,
+    pagoCargaEn: null,
     comisionPrevista: 750,
     comisionCobrada: 750,
     comisionEstado: 'cobrada',
@@ -64,6 +67,9 @@ const ACUERDOS = [
     recoger: 'Av. Bolívar',
     entregar: 'San Diego',
     dia: '2026-12-28',
+    cuandoPaga: 'al_entregar',
+    pagoCargaAvisadoEn: null,
+    pagoCargaEn: null,
     comisionPrevista: 1800,
     comisionCobrada: 0,
     comisionEstado: null,
@@ -84,6 +90,9 @@ const ACUERDOS = [
     recoger: 'Alta Vista',
     entregar: 'Unare',
     dia: '2026-12-20',
+    cuandoPaga: 'al_entregar',
+    pagoCargaAvisadoEn: null,
+    pagoCargaEn: null,
     comisionPrevista: 800,
     comisionCobrada: 800,
     comisionEstado: 'cobrada',
@@ -130,6 +139,23 @@ describe('C-CAMIONES-CLASIFICADOS · Camiones en Países y servicios', () => {
         cuerpo: { activo: true },
       }),
     );
+  });
+
+  it('C-CAMIONES-CUANDO-PAGA: el equipo ve cuándo se paga y lo que ya pagó al cargar', async () => {
+    const base = { ...ACUERDOS[1], cuandoPaga: 'mitad', precio: 12_001 };
+    montar([
+      { ...base, id: 'p1', pagoCargaAvisadoEn: '2026-12-28 10:00:00' },
+      { ...base, id: 'p2', pagoCargaEn: '2026-12-28 11:00:00' },
+      { ...base, id: 'p3' },
+    ]);
+    const sinConfirmar = await screen.findByTestId('camiones-pago-carga-p1');
+    expect(sinConfirmar.textContent).toContain('El cliente dice que pagó $60.00 al cargar');
+    expect(screen.getByTestId('camiones-pago-carga-p2').textContent).toContain(
+      'Ya pagó $60.00 al cargar, confirmado',
+    );
+    expect(sinConfirmar.textContent).toContain('Divoox no tiene ese dinero');
+    expect(screen.queryByTestId('camiones-pago-carga-p3')).toBeNull();
+    expect(screen.getAllByText('Se paga: $60.00 al cargar y $60.01 al entregar')).toHaveLength(3);
   });
 
   it('los interruptores nacen como en la fábrica y guardar manda solo lo que cambió', async () => {

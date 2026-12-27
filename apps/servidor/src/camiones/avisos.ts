@@ -1,4 +1,11 @@
-import { type ConfigCamiones, diaLegible, enSilencio } from '@tumbite/compartido';
+import {
+  type ConfigCamiones,
+  diaLegible,
+  enSilencio,
+  formatearMonto,
+  partesDePago,
+  primerNombre,
+} from '@tumbite/compartido';
 import { correosEquipo } from '../avisosEquipo';
 import { enviarCorreo } from '../correo';
 import { nuevoId } from '../cripto';
@@ -6,7 +13,7 @@ import type { Env } from '../env';
 import { notificar } from '../notificaciones';
 import { enviarSms } from '../sms';
 import { type Destino, type DondeVa, destinos } from './anillos';
-import { type Zona, relojDe, zonaDe } from './comun';
+import { type FilaAcuerdo, type Zona, relojDe, zonaDe } from './comun';
 
 /**
  * C-CAMIONES-CLASIFICADOS — Venezuela. A quién le llega una carga nueva (orden de Richard, 26 dic 2026:
@@ -307,6 +314,32 @@ export async function avisarSinComision(env: Env, db: D1Database, zonaId: string
       ].join('\n'),
       idioma: 'es',
       tipo: 'camiones: sin comisión',
+      prioridad: 'indispensable',
+    });
+    if (!salio.ok) console.error('camiones: correo al equipo', salio.motivo);
+  }
+}
+
+/**
+ * Al equipo: el cliente dice que pagó al cargar y el flete no se ha entregado (C-CAMIONES-CUANDO-PAGA). Va a
+ * quien atiende los pedidos, con lo pagado. Divoox no tiene ese dinero: fue directo entre ellos.
+ */
+export async function avisarPagadoSinEntregar(env: Env, db: D1Database, a: FilaAcuerdo) {
+  const zona = await zonaDe(db, a.zona_id);
+  const { carga } = partesDePago(a.cuando_paga, a.precio);
+  for (const para of await correosEquipo(env, 'pedidos')) {
+    const salio = await enviarCorreo(env, {
+      de: 'avisos',
+      para,
+      asunto: `Flete pagado y sin entregar en ${zona?.nombre ?? a.zona_id}`,
+      texto: [
+        `El flete de ${primerNombre(a.cliente)} con ${primerNombre(a.conductor)} era para el ${a.dia} y sigue sin marcarse como entregado.`,
+        `Pago al cargar: ${formatearMonto(carga, a.moneda, 'es')}, ${a.pago_carga_en ? 'confirmado por el conductor' : 'el cliente dice que lo hizo y el conductor no lo ha confirmado'}.`,
+        '',
+        'Ese dinero fue directo entre ellos: Divoox no lo tiene. Ninguno de los dos puede cancelar el flete. Ábrelo en Países y servicios, en Camiones.',
+      ].join('\n'),
+      idioma: 'es',
+      tipo: 'camiones: pagado sin entregar',
       prioridad: 'indispensable',
     });
     if (!salio.ok) console.error('camiones: correo al equipo', salio.motivo);

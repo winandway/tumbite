@@ -1,6 +1,12 @@
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { type Idioma, formatearMonto, useBorrador, textoMudanza } from '@tumbite/compartido';
+import {
+  type Idioma,
+  formatearMonto,
+  useBorrador,
+  textoCuandoPaga,
+  textoMudanza,
+} from '@tumbite/compartido';
 import {
   AnchoDriver,
   BloqueDriver,
@@ -28,6 +34,7 @@ import { HojaProblema } from './HojaProblema';
 import {
   type AcuerdoMio,
   avisoDelProblema,
+  botonDelPagoAlCargar,
   botonDelPaso,
   cargaConPeso,
   diaLargo,
@@ -164,6 +171,7 @@ function TarjetaFlete({
   const calificado = a.calificado || a.miCalificacion != null;
   const ruta = `/datos/conductor/camiones/acuerdos/${encodeURIComponent(a.id)}`;
   const boton = botonDelPaso(a, idioma);
+  const pagoAlCargar = botonDelPagoAlCargar(a, idioma);
   // La cuenta de días vale hasta que sale de viaje; después manda el paso.
   const dias =
     a.estado !== 'aceptado' || a.paso === 'contratado' || a.paso === 'recogida'
@@ -246,14 +254,12 @@ function TarjetaFlete({
         </>
       )}
       <TarjetaGanancia reparto={a} moneda={a.moneda} idioma={idioma} />
-      {a.adelanto > 0 ? (
-        <FilaMonto
-          etiqueta={t.adelantoFila}
-          monto={formatearMonto(a.adelanto, a.moneda, idioma)}
-          estiloEtiqueta={[LETRA.secundario, { color: COLOR.texto }]}
-          estiloMonto={[LETRA.secundario, { color: COLOR.texto }]}
-        />
-      ) : null}
+      <FilaMonto
+        etiqueta={t.cuandoTePagan}
+        monto={textoCuandoPaga(a, idioma)}
+        estiloEtiqueta={[LETRA.secundario, { color: COLOR.texto }]}
+        estiloMonto={[LETRA.secundario, { color: COLOR.texto, flexShrink: 1, textAlign: 'right' }]}
+      />
       {a.documentos?.length ? (
         <>
           <FilasDeDocumentos
@@ -281,7 +287,7 @@ function TarjetaFlete({
           />
         </View>
       ) : null}
-      {a.paso === 'entregado' && (a.clienteDicePagado || a.pagoAvisado) ? (
+      {a.pagoCarga.avisado || (a.paso === 'entregado' && (a.clienteDicePagado || a.pagoAvisado)) ? (
         <Text style={LETRA.cuerpoFuerte} testID="camiones-ya-pago">
           {t.yaPago(a.cliente)}
         </Text>
@@ -301,6 +307,14 @@ function TarjetaFlete({
           alTocar={() => void hacer(() => api.pedir('POST', `${ruta}/${boton.ruta}`))}
           cargando={ocupado}
           testID={`camiones-avanzar-${a.id}`}
+        />
+      ) : null}
+      {pagoAlCargar && boton?.ruta !== pagoAlCargar.ruta ? (
+        <BotonDriver
+          texto={pagoAlCargar.texto}
+          alTocar={() => void hacer(() => api.pedir('POST', `${ruta}/${pagoAlCargar.ruta}`))}
+          cargando={ocupado}
+          testID={`camiones-pago-carga-${a.id}`}
         />
       ) : null}
       <EnlaceSuave

@@ -94,12 +94,16 @@ export const TEXTOS_CAMIONES = {
     acuerdoTexto: (x: string) => `Revisa los datos. ${x} lo acepta y quedas contratado.`,
     queLleva: 'Qué lleva',
     precio: (moneda: string) => `Precio (${moneda})`,
-    adelanto: (moneda: string) => `Adelanto (${moneda}, opcional)`,
+    cuandoTePagan: 'Cuándo se te paga',
+    alCargar: 'Al cargar',
+    mitadYMitad: 'Mitad y mitad',
+    alEntregar: 'Al entregar',
+    cuandoNota:
+      'El cliente lo ve con el monto antes de aceptar. Tus datos de pago le salen en ese momento, no antes.',
     enviarAcuerdoA: (x: string) => `Enviar el acuerdo a ${x}`,
     faltaCarga: 'Escribe qué lleva.',
     faltaLugar: 'Escribe la dirección.',
     faltaDia: 'Elige el día del viaje.',
-    adelantoMalo: 'El adelanto va en números y no puede ser mayor que el precio.',
     mismoDia: 'Ya tienes un flete ese día',
     mismoDiaTexto: 'Revisa que te dé tiempo de hacer los dos.',
     // mis fletes
@@ -111,7 +115,6 @@ export const TEXTOS_CAMIONES = {
       `${x} · ${queLleva} · de ${recoger} a ${entregar}`,
     fleteFuera: 'Ese flete ya no está activo.',
     esperando: (x: string) => `Esperando que ${x} lo acepte`,
-    adelantoFila: 'Adelanto acordado',
     yaPago: (x: string) => `${x} dice que ya te pagó. Confírmalo cuando lo veas en tu cuenta.`,
     saldoCorto: (x: string) =>
       `${x} quiere aceptar tu acuerdo y te falta saldo para la comisión. Recarga y avísale por el chat.`,
@@ -266,12 +269,16 @@ export const TEXTOS_CAMIONES = {
     acuerdoTexto: (x: string) => `Check the details. Once ${x} accepts, you’re booked.`,
     queLleva: 'What’s being hauled',
     precio: (moneda: string) => `Price (${moneda})`,
-    adelanto: (moneda: string) => `Advance (${moneda}, optional)`,
+    cuandoTePagan: 'When you get paid',
+    alCargar: 'At pickup',
+    mitadYMitad: 'Half and half',
+    alEntregar: 'On delivery',
+    cuandoNota:
+      'The customer sees it with the amount before accepting. They get your payment details at that moment, not before.',
     enviarAcuerdoA: (x: string) => `Send the agreement to ${x}`,
     faltaCarga: 'Enter what’s being hauled.',
     faltaLugar: 'Enter the address.',
     faltaDia: 'Choose the day of the trip.',
-    adelantoMalo: 'Enter the advance in numbers. It can’t be more than the price.',
     mismoDia: 'You already have a haul that day',
     mismoDiaTexto: 'Make sure you have time for both.',
     sinFletes: 'Your hauls show up here',
@@ -282,7 +289,6 @@ export const TEXTOS_CAMIONES = {
       `${x} · ${queLleva} · from ${recoger} to ${entregar}`,
     fleteFuera: 'That haul is no longer active.',
     esperando: (x: string) => `Waiting for ${x} to accept`,
-    adelantoFila: 'Agreed advance',
     yaPago: (x: string) =>
       `${x} says you’ve been paid. Confirm it when you see it in your account.`,
     saldoCorto: (x: string) =>
