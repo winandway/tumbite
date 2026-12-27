@@ -1,3 +1,4 @@
+2026-12-26 · desarrollador · corrida corta 52053575462 de la punta unida de emergencias (todos los países): tipos, 639 pruebas y rojo de los 5 minutos en su sitio; seis referencias nuevas de `persona-tercero-enlace` · ok; falta que el revisor vea las seis y el verde completo del tren · commits de esta rama
 2026-12-26 · revisor · punta unida de emergencias con la web y las apps, leída sin correr pruebas · ok, visto bueno; falta verde en la nube · 56666842ab9
 2026-12-26 · desarrollador · «Tomar el caso» en ámbar sin nada en curso dice «El equipo ve que ya lo estás atendiendo…», no que calla una sirena que no suena (texto pedido por Gerencia, todos los países, panel) · roja y verde en local; falta la nube y que el revisor lo lea · commit de esta rama
 2026-12-26 · revisor · atender y cerrar, cambio del toque sin nada en curso, leído sin correr pruebas · ok, visto bueno; falta verde en la nube · 99bc9d6cf8d

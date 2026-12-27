@@ -21,6 +21,7 @@
   - Mientras a una base no le lleguen las columnas nuevas, las listas, la alarma y las repeticiones se leen sin ellas (emergenciaColumnas.ts).
   - Guía «Un pánico: qué hacer, paso a paso» de la ayuda interna y su «?» junto a «Emergencias abiertas».
 - **Cómo comprobar:** npx vitest run --project servidor apps/servidor/src/rutas/emergenciasConductor.test.ts apps/servidor/src/emergenciaSinFreno.test.ts apps/servidor/src/emergenciaSinCurso.test.ts y npx vitest run --project panel apps/panel/src/panel/EmergenciasConductores apps/panel/src/panel/CasoPanico apps/panel/src/panel/AlarmaPanico.
+- **Medido en la nube:** corrida 52053575462 (27 dic 2026, sobre 93c1894ecb3): tipos de servidor y panel; servidor 456 pruebas en 31 archivos, panel y web 165 en 11, apps 18 en 2, todas en verde. Rojo comprobado de C-TOQUE-SIN-CURSO-SUBE con el código de 7cc77bfd5c7: fallan 20 de 30, diez del pasajero y diez del conductor; las otras 10 son lo que ya se cumplía (tomado, cerrado, «sin querer», los de antes). La atención y el cierre, en rojo en la 52050290400: 49 de servidor y 18 de panel. Sin medir en producción.
 - **Qué NO tocar:**
   - Una emergencia nunca se pierde: si falla la unión de toques o la marca en_curso, igual se guarda y avisa.
   - Nunca se une un toque a un caso cerrado ni a uno de antes.
