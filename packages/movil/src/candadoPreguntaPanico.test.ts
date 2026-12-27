@@ -50,6 +50,12 @@ describe('C-PANICO-PREGUNTA: la pregunta «¿Estás bien?» en las apps', () => 
     expect(TEXTOS_PREGUNTA_PANICO.en.cuerpo).toBe(
       'Your alert was recorded. Tell us what happened.',
     );
+    expect(TEXTOS_PREGUNTA_PANICO.es.sinAviso).toBe(
+      'No pudimos avisar a nuestro equipo. Si estás en peligro, llama al número de emergencias.',
+    );
+    expect(TEXTOS_PREGUNTA_PANICO.en.sinAviso).toBe(
+      'We couldn’t alert our team. If you’re in danger, call your emergency number.',
+    );
     expect(TEXTOS_PREGUNTA_PANICO.es.enCamino).toBe(
       'Si estás en peligro, llama primero al número de emergencias. Avisamos a nuestro equipo para dar seguimiento.',
     );

@@ -171,6 +171,26 @@ export async function tomarCaso(
   if (!r.meta.changes) throw new ErrorDatos('Esa emergencia ya fue atendida.', undefined, 409);
 }
 
+/**
+ * «No contesta»: queda quién lo intentó y a qué hora. NO cierra el caso ni calla la sirena: nadie ha
+ * hablado con la persona.
+ */
+export async function anotarNoContesta(
+  db: D1Database,
+  tabla: TablaEmergencia,
+  id: string,
+  quienId: string,
+): Promise<void> {
+  const r = await db
+    .prepare(
+      `UPDATE ${tabla === 'emergencias_viaje' ? 'emergencias_viaje' : 'incidentes_repartidor'}
+          SET no_contesta_en = datetime('now'), no_contesta_por = ? WHERE id = ? AND atendida_en IS NULL`,
+    )
+    .bind(quienId, id)
+    .run();
+  if (!r.meta.changes) throw new ErrorDatos('Esa emergencia ya fue atendida.', undefined, 409);
+}
+
 /** La última señal de la persona: cuando tocó, cuando volvió a tocar o cuando pidió ayuda. */
 export const senalSql = (t: string, conRespuesta: boolean) =>
   `MAX(${t}.creado_en, COALESCE(${t}.ultimo_toque_en, '')${

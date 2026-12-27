@@ -1397,6 +1397,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "tomada_en",
     "tomada_por",
     "abrio_llamada",
+    "no_contesta_en",
+    "no_contesta_por",
     "ubicacion_en"
   ],
   "recorridos_compartidos": [
@@ -2775,6 +2777,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "tomada_en",
     "tomada_por",
     "abrio_llamada",
+    "no_contesta_en",
+    "no_contesta_por",
     "ubicacion_en"
   ],
   "panico_alertas_zona": [

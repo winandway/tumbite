@@ -88,7 +88,7 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: la pantalla del equipo', () => {
     );
   });
 
-  it('sin nada en curso: ámbar, lo dice con su hora, y «Fue sin querer» la cierra en un toque', async () => {
+  it('sin nada en curso: ámbar, lo dice con su hora, y «Hablamos: fue sin querer» la cierra en un toque', async () => {
     const llamadas = pintar([emergencia({ en_curso: 0, abrio_llamada: 1, pais: 'US' })]);
     const caja = await screen.findByTestId('caso-panico-inc-1');
     const tarjeta = within(caja);
@@ -97,9 +97,13 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: la pantalla del equipo', () => {
     expect(caja.textContent).toContain('sin viaje en curso, puede ser un toque sin querer');
     expect(caja.textContent).toContain('La app abrió la llamada al 911.');
     expect(caja.querySelector('time')?.getAttribute('datetime')).toBe('2026-12-26 18:00:00');
-    fireEvent.click(tarjeta.getByRole('button', { name: 'Fue sin querer' }));
+    // Nadie se lo preguntó en la app: no se ofrece como si lo hubiera contestado.
+    expect(tarjeta.queryByRole('button', { name: /lo contestó en la app/ })).toBeNull();
+    fireEvent.click(tarjeta.getByRole('button', { name: 'Hablamos: fue sin querer' }));
     await waitFor(() =>
-      expect(llamadas.find((l) => l.metodo === 'POST')?.cuerpo).toEqual({ cierre: 'sin_querer' }),
+      expect(llamadas.find((l) => l.metodo === 'POST')?.cuerpo).toEqual({
+        cierre: 'sin_querer_hablado',
+      }),
     );
   });
 

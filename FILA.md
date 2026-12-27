@@ -14,6 +14,7 @@
 ## La fila
 
 - [ ] [para: revisor-calidad] `fase-emergencia-atencion-26dic` (C-EMERGENCIA-CONDUCTOR-SE-ATIENDE, todos los países): emergencia de conductor atendida y cerrada. Mirar `sumarToqueConductor` (nunca perder un aviso ni unirlo a uno cerrado), `emergenciaEnCurso.ts` (qué suena), `emergenciaSinCurso.ts` (el SMS único), `panicosSinAtender` en `panicoZona.ts` y que las de antes no suenen.
+- [ ] [para: desarrollador] Apps Divoox y Driver (todos los países): si la petición de emergencia falla, mostrar `TEXTOS_PREGUNTA_PANICO.sinAviso` (ya está en `packages/compartido/src/panicoCaso.ts`) sin que la llamada espere. Hoy, si falla, no aparece nada. Depende de `fase-emergencia-atencion-26dic`.
 - [ ] Números de emergencia (todos los países): Chile y Paraguay están en el catálogo de países y NO en `NUMEROS_EMERGENCIA` (`packages/compartido/src/viajes.ts`). No se abren sin su número confirmado con fuente oficial.
 - [ ] [para: desarrollador] Capturas de la guía «Un pánico: qué hacer» con una emergencia de conductor y «Anteriores sin cerrar» (`scripts/docs/capturas-panico-caso.mjs`), en español y en inglés, y subirlas con `scripts/docs/subir-ayuda-interna.mjs` al entrar a main. Todos los países.
 - [ ] [para: gerencia] El número del menú y la campana del superadmin (`rutas/tableroPanel.ts`, `rutas/campana.ts`) cuentan solo las emergencias de pasajeros. Sumar las de conductores toca lo que alimenta al módulo congelado superadmin-armazon: decidir si se autoriza. La franja roja y la sirena sí las cuentan. Todos los países.

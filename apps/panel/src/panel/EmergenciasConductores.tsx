@@ -150,7 +150,7 @@ export function EmergenciasCerradas({ idioma }: { idioma: Idioma }) {
                 {e.zona ? ` · ${e.zona}` : ''} · {t.toco}{' '}
                 <Hora fecha={e.creado_en} idioma={idioma} /> · {t.atendio}{' '}
                 {e.atendida_por_nombre ?? '—'}, <Hora fecha={e.atendida_en} idioma={idioma} />
-                {cierre ? ` · ${enIdioma(cierre.nombreConductor ?? cierre.nombre, idioma)}` : ''}
+                {cierre ? ` · ${enIdioma(cierre.nombre, idioma)}` : ''}
                 {e.nota ? ` · ${t.nota}: ${e.nota}` : ''}
               </li>
             );

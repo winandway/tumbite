@@ -7,8 +7,9 @@
  * `en_curso` (`emergenciaEnCurso.ts`) se anota al crearla. Las de antes de este cambio lo tienen vacío: se
  * ven aparte con su fecha y se cierran a mano, pero no suenan, no avisan y no cuentan.
  */
-import { PANICO_DUPLICADO_MIN } from '@tumbite/compartido';
-import { chatDePersona, escribirAPersona, validarCierre } from './panicoCaso';
+import { NO_CONTESTA, PANICO_DUPLICADO_MIN } from '@tumbite/compartido';
+import { anotarNoContesta } from './emergenciaEnCurso';
+import { chatDePersona, escribirAPersona, exigirQueDijoBien, validarCierre } from './panicoCaso';
 import type { Env } from './env';
 import { zonaPara } from './rutas/zonas';
 import { ErrorDatos } from './validar';
@@ -64,6 +65,7 @@ export async function sumarToqueConductor(
 const SQL_CASOS_CONDUCTOR = `
   SELECT i.*, 'repartidor' AS rol, u.nombre, u.telefono, d.codigo, d.zona_id, z.nombre AS zona, z.pais,
          (SELECT q.nombre FROM usuarios q WHERE q.id = i.tomada_por) AS tomada_por_nombre,
+         (SELECT q.nombre FROM usuarios q WHERE q.id = i.no_contesta_por) AS no_contesta_por_nombre,
          u.nombre AS conductor_nombre, u.telefono AS conductor_telefono,
          d.lat AS conductor_lat, d.lng AS conductor_lng, d.ubicacion_en AS conductor_ubicacion_en,
          CASE WHEN (i.en_curso IS NULL AND i.creado_en < datetime('now', '-30 minutes'))
@@ -201,9 +203,12 @@ export async function cerrarCasoConductor(
   cierre: string,
   notaCruda: string | undefined,
 ) {
+  if (cierre === NO_CONTESTA)
+    return anotarNoContesta(db, 'incidentes_repartidor', caso.id, quienId);
   const { opcion, nota } = validarCierre(cierre, notaCruda);
-  // «Fue sin querer» también vale aquí: al conductor la app no le pregunta «¿Estás bien?», así que la
-  // confirmación es de quien cierra (a un pasajero se le exige haberlo contestado).
+  // En Driver nadie le pregunta «¿Estás bien?» por esta emergencia: nunca lo contestó en la app. Si lo
+  // dijo hablando, «Hablamos: fue sin querer».
+  if (opcion.soloSiDijoBien) exigirQueDijoBien(null);
   const r = await db
     .prepare(
       `UPDATE incidentes_repartidor SET atendida_en = datetime('now'), atendida_por = ?, cierre = ?, nota = ?

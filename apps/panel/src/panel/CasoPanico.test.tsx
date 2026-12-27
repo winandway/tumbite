@@ -61,21 +61,36 @@ describe('C-PANICO-PREGUNTA: la tarjeta del caso', () => {
     expect(pedir).toHaveBeenCalledWith('POST', '/chat', { texto: '¿Dónde estás ahora?' });
   });
 
-  it('«Fue sin querer» solo si la persona lo dijo; «Otro» no cierra sin nota', () => {
+  it('«Fue sin querer» dice de dónde salió; «No contesta» no cierra; «Otro» no cierra sin nota', () => {
     const { pedir } = montar(caso());
     expect(screen.getByRole('status').textContent).toBe('Esperando su respuesta');
-    const sinQuerer = screen.getByRole('button', {
-      name: 'Fue sin querer (confirmado por la persona)',
-    }) as HTMLButtonElement;
-    expect(sinQuerer.disabled).toBe(true);
-    expect(screen.getByText(/se abre solo si la persona lo contestó/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /lo contestó en la app/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Hablamos: fue sin querer' }));
+    expect(pedir).toHaveBeenCalledWith('POST', '/cerrar', {
+      cierre: 'sin_querer_hablado',
+      nota: undefined,
+    });
+    cleanup();
+    const otra = montar(caso());
+    fireEvent.click(screen.getByRole('button', { name: 'No contesta' }));
+    expect(otra.pedir).toHaveBeenCalledWith('POST', '/cerrar', { cierre: 'no_contesta' });
+    cleanup();
+    montar(
+      caso({
+        no_contesta_en: '2026-12-16 18:03:00',
+        no_contesta_por_nombre: 'Soporte Divoox',
+      }),
+    );
+    expect(screen.getByTestId('caso-panico-no-contesta').textContent).toContain('Soporte Divoox');
+    cleanup();
+    const { pedir: pedirOtro } = montar(caso());
     const otro = screen.getByRole('button', { name: /^Otro/ });
     fireEvent.click(otro);
     expect(screen.getByRole('alert').textContent).toContain('Escribe en la nota qué pasó');
-    expect(pedir).not.toHaveBeenCalledWith('POST', '/cerrar', expect.anything());
+    expect(pedirOtro).not.toHaveBeenCalledWith('POST', '/cerrar', expect.anything());
     fireEvent.change(screen.getByLabelText(/^Nota/), { target: { value: 'Se comunicó solo' } });
     fireEvent.click(otro);
-    expect(pedir).toHaveBeenCalledWith('POST', '/cerrar', {
+    expect(pedirOtro).toHaveBeenCalledWith('POST', '/cerrar', {
       cierre: 'otro',
       nota: 'Se comunicó solo',
     });
@@ -84,9 +99,7 @@ describe('C-PANICO-PREGUNTA: la tarjeta del caso', () => {
   it('verde cuando dijo que fue sin querer, y se cierra con un toque', () => {
     const { pedir } = montar(caso({ respuesta: 'bien' }));
     expect(screen.getByRole('status').textContent).toBe('Dijo que fue sin querer');
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Fue sin querer (confirmado por la persona)' }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Fue sin querer (lo contestó en la app)' }));
     expect(pedir).toHaveBeenCalledWith('POST', '/cerrar', {
       cierre: 'sin_querer',
       nota: undefined,

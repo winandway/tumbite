@@ -2356,6 +2356,9 @@ CREATE TABLE IF NOT EXISTS incidentes_repartidor (
   tomada_en TEXT,
   tomada_por TEXT,
   abrio_llamada INTEGER,
+  -- El último intento de hablar con la persona sin respuesta: quién y cuándo. No cierra el caso.
+  no_contesta_en TEXT,
+  no_contesta_por TEXT,
   -- C-EMERGENCIA-UBICACION-CON-HORA (26 dic 2026): de cuándo es lat/lng (vacío = hora desconocida).
   ubicacion_en TEXT
 );
@@ -4433,6 +4436,8 @@ CREATE TABLE IF NOT EXISTS emergencias_viaje (
   tomada_en TEXT,
   tomada_por TEXT,
   abrio_llamada INTEGER,
+  no_contesta_en TEXT,
+  no_contesta_por TEXT,
   -- C-EMERGENCIA-UBICACION-CON-HORA (26 dic 2026): de cuándo es lat/lng (vacío = hora desconocida).
   ubicacion_en TEXT
 );

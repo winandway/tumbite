@@ -3,6 +3,7 @@ import {
   almacenNavegador,
   useBorrador,
   CIERRES_PANICO,
+  NO_CONTESTA,
   ErrorApi,
   type Idioma,
   PREGUNTAS_PANICO,
@@ -85,7 +86,10 @@ const T = {
     cierre: 'Ciérralo con un toque: ¿qué pasó?',
     notaOpcional: 'Nota (opcional; en «Otro», escribe qué pasó)',
     notaFalta: 'Escribe en la nota qué pasó y vuelve a tocar «Otro».',
-    soloSiDijoBien: '«Fue sin querer» se abre solo si la persona lo contestó.',
+    noContesta: 'No contesta',
+    noContestaAyuda:
+      'Si nadie habló con la persona, no lo cierres: toca «No contesta». Queda tu intento y el caso sigue abierto.',
+    intento: (quien: string) => `No contestó · ${quien} ·`,
     verFicha: 'Ver el viaje',
     avisados: 'A quién se avisó',
     canales: { whatsapp: 'WhatsApp', sms: 'SMS', correo: 'Correo', panel: 'Su panel' } as Record<
@@ -154,7 +158,10 @@ const T = {
     cierre: 'Close it with one tap: what happened?',
     notaOpcional: 'Note (optional; for “Other”, write what happened)',
     notaFalta: 'Write what happened in the note and tap “Other” again.',
-    soloSiDijoBien: '“It was an accident” opens only if the person answered that.',
+    noContesta: 'No answer',
+    noContestaAyuda:
+      'If nobody talked to the person, don’t close it: tap “No answer”. Your attempt is saved and the case stays open.',
+    intento: (quien: string) => `Called, no answer · ${quien} ·`,
     verFicha: 'See the ride',
     avisados: 'Who was alerted',
     canales: { whatsapp: 'WhatsApp', sms: 'SMS', correo: 'Email', panel: 'Their panel' } as Record<
@@ -427,6 +434,12 @@ export function CasoPanico({
           <Hora fecha={tomada} idioma={idioma} />
         </p>
       ) : null}
+      {caso.no_contesta_en ? (
+        <p className="caso-panico-tomado" data-testid="caso-panico-no-contesta">
+          {t.intento(txt(caso.no_contesta_por_nombre) || t.alguien)}{' '}
+          <Hora fecha={txt(caso.no_contesta_en)} idioma={idioma} />
+        </p>
+      ) : null}
       {!anterior && !sigueTomada ? (
         <div className="caso-panico-tomar">
           <button
@@ -579,21 +592,29 @@ export function CasoPanico({
           <input value={nota} maxLength={500} onChange={(x) => setNota(x.target.value)} />
         </label>
         <div className="caso-panico-opciones">
-          {CIERRES_PANICO.map((c) => (
+          {CIERRES_PANICO.filter((c) => !c.soloSiDijoBien || respuesta === 'bien').map((c) => (
             <button
               key={c.clave}
               type="button"
               className="boton secundario"
-              disabled={ocupado || (!deConductor && c.soloSiDijoBien && respuesta !== 'bien')}
+              disabled={ocupado}
               onClick={() => void cerrar(c)}
             >
-              {enIdioma((deConductor && c.nombreConductor) || c.nombre, idioma)}
+              {enIdioma(c.nombre, idioma)}
             </button>
           ))}
         </div>
-        {!deConductor && respuesta !== 'bien' ? (
-          <p className="caso-panico-canal">{t.soloSiDijoBien}</p>
-        ) : null}
+        <div className="caso-panico-tomar">
+          <button
+            type="button"
+            className="boton secundario"
+            disabled={ocupado}
+            onClick={() => void mandar(rutaCerrar, { cierre: NO_CONTESTA })}
+          >
+            {t.noContesta}
+          </button>
+          <span className="caso-panico-canal">{t.noContestaAyuda}</span>
+        </div>
       </section>
       {falla ? (
         <p className="error-general" role="alert">

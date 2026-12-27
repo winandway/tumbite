@@ -376,15 +376,27 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: solo suena si hay algo en curso', (
     const [e] = await abiertas(m, admin.token);
     expect(e).toMatchObject({ en_curso: 0, anterior: 0 });
     expect(e!.creado_en).toBeTruthy();
-    // «Fue sin querer», en un toque y sin nota.
-    const r = await m.llamar(
-      'POST',
-      caso(c.id, e!.id, 'atender'),
-      { cierre: 'sin_querer' },
-      admin.token,
-    );
+    const cerrar = (cierre: string) =>
+      m.llamar('POST', caso(c.id, e!.id, 'atender'), { cierre }, admin.token);
+    // «No contesta» no cierra: queda quién lo intentó y cuándo.
+    expect((await cerrar('no_contesta')).estado).toBe(200);
+    const [sigue] = await abiertas(m, admin.token);
+    expect(sigue).toMatchObject({ id: e!.id, no_contesta_por_nombre: 'Soporte Divoox' });
+    expect(sigue!.no_contesta_en).toBeTruthy();
+    // Nunca lo contestó en la app: no puede constar así.
+    expect((await cerrar('sin_querer')).estado).toBe(409);
+    // «Hablamos: fue sin querer», en un toque y sin nota: queda quién y a qué hora.
+    const r = await cerrar('sin_querer_hablado');
     expect(r.estado, JSON.stringify(r.datos)).toBe(200);
     expect(await abiertas(m, admin.token)).toEqual([]);
+    const f = await m.DB.prepare(
+      'SELECT cierre, atendida_por, atendida_en FROM incidentes_repartidor WHERE id = ?',
+    )
+      .bind(e!.id)
+      .first<Record<string, string>>();
+    expect(f).toMatchObject({ cierre: 'sin_querer_hablado', atendida_por: admin.id });
+    expect(f?.atendida_en).toBeTruthy();
+    expect((await cerrar('no_contesta')).estado).toBe(409);
   });
 
   it('con algo en curso suena hasta 30 minutos; después la franja sigue', async () => {

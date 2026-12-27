@@ -137,10 +137,14 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['incidentes_repartidor', 'tomada_en', 'TEXT'],
   ['incidentes_repartidor', 'tomada_por', 'TEXT'],
   ['incidentes_repartidor', 'abrio_llamada', 'INTEGER'],
+  ['incidentes_repartidor', 'no_contesta_en', 'TEXT'],
+  ['incidentes_repartidor', 'no_contesta_por', 'TEXT'],
   ['emergencias_viaje', 'en_curso', 'INTEGER'],
   ['emergencias_viaje', 'tomada_en', 'TEXT'],
   ['emergencias_viaje', 'tomada_por', 'TEXT'],
   ['emergencias_viaje', 'abrio_llamada', 'INTEGER'],
+  ['emergencias_viaje', 'no_contesta_en', 'TEXT'],
+  ['emergencias_viaje', 'no_contesta_por', 'TEXT'],
   // C-EMERGENCIA-UBICACION-CON-HORA (26 dic 2026, todos los países): de cuándo es la ubicación guardada
   // (vacío = hora desconocida). Sin estas líneas la base que ya existe no las tiene.
   ['emergencias_viaje', 'ubicacion_en', 'TEXT'],

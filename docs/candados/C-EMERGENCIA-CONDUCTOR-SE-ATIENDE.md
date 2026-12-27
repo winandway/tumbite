@@ -22,4 +22,5 @@
   - El INSERT de una emergencia nunca lleva una columna nueva: lo nuevo va en un UPDATE aparte.
   - Ninguna ruta de emergencia rechaza por un cuerpo vacío o un dato malo.
   - No llenar en_curso en las filas viejas: haría sonar la alarma por algo que pasó hace semanas.
-  - A un pasajero, «Fue sin querer» solo se le cierra si él lo contestó; a un conductor nadie se lo pregunta, y lo confirma quien cierra.
+  - «Fue sin querer» vale para pasajero y conductor, con su origen: sin_querer solo si lo contestó en la app (409 si no); sin_querer_hablado, «Hablamos: fue sin querer», si lo dijo hablando.
+  - «No contesta» (no_contesta) NO cierra ni calla la sirena: anota quién lo intentó y a qué hora.

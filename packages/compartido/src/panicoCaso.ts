@@ -46,6 +46,8 @@ export const TEXTOS_PREGUNTA_PANICO = {
     llamar: 'Llamar a emergencias',
     cerrar: 'Cerrar',
     error: 'No pudimos enviar tu respuesta. Inténtalo otra vez.',
+    sinAviso:
+      'No pudimos avisar a nuestro equipo. Si estás en peligro, llama al número de emergencias.',
   },
   en: {
     titulo: 'We got your alert. Are you OK?',
@@ -58,6 +60,7 @@ export const TEXTOS_PREGUNTA_PANICO = {
     llamar: 'Call emergency services',
     cerrar: 'Close',
     error: 'We couldn’t send your answer. Please try again.',
+    sinAviso: 'We couldn’t alert our team. If you’re in danger, call your emergency number.',
   },
 } satisfies Record<Idioma, Record<string, string>>;
 
@@ -83,26 +86,34 @@ export const PREGUNTAS_PANICO: readonly Record<Idioma, string>[] = [
 ];
 
 /** Cómo se cierra un caso de pánico (en vez de la casilla vacía de antes). */
-export type CierrePanico = 'sin_querer' | 'hablado_bien' | 'problema' | 'policia' | 'otro';
+export type CierrePanico =
+  'sin_querer' | 'sin_querer_hablado' | 'hablado_bien' | 'problema' | 'policia' | 'otro';
+
+/**
+ * «No contesta»: se intentó hablar y no se pudo. NO es un cierre: queda quién y a qué hora lo intentó, y
+ * el caso sigue abierto (Gerencia, 26 dic 2026).
+ */
+export const NO_CONTESTA = 'no_contesta';
 
 export const CIERRES_PANICO: readonly {
   clave: CierrePanico;
   nombre: Record<Idioma, string>;
   /** «Otro» exige escribir qué pasó; las demás dejan la nota opcional. */
   notaObligatoria?: boolean;
-  /** Solo si la persona contestó «Fue sin querer» (a un conductor en Driver nadie se lo pregunta). */
+  /** Lo contestó ella misma en la app. Si lo dijo hablando, es «Hablamos: fue sin querer». */
   soloSiDijoBien?: boolean;
-  /** El nombre en la emergencia de un conductor: él no lo confirmó en la app. */
-  nombreConductor?: Record<Idioma, string>;
 }[] = [
   {
     clave: 'sin_querer',
     nombre: {
-      es: 'Fue sin querer (confirmado por la persona)',
-      en: 'It was an accident (confirmed by the person)',
+      es: 'Fue sin querer (lo contestó en la app)',
+      en: 'It was an accident (answered in the app)',
     },
-    nombreConductor: { es: 'Fue sin querer', en: 'It was an accident' },
     soloSiDijoBien: true,
+  },
+  {
+    clave: 'sin_querer_hablado',
+    nombre: { es: 'Hablamos: fue sin querer', en: 'We talked: it was an accident' },
   },
   {
     clave: 'hablado_bien',

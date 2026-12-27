@@ -11,6 +11,7 @@
  */
 import {
   MENSAJE_PANICO_SIN_RESPUESTA,
+  NO_CONTESTA,
   PANICO_DUPLICADO_MIN,
   type RespuestaPanico,
   cierrePanico,
@@ -19,7 +20,7 @@ import { smsEquipo } from './avisosEquipo';
 import { responderComoEquipo } from './camila/respuestaEquipo';
 import { personaDeUsuario } from './camila/memoria';
 import type { Env } from './env';
-import { EN_CURSO, anotarEnCurso, enCursoDe } from './emergenciaEnCurso';
+import { EN_CURSO, anotarEnCurso, anotarNoContesta, enCursoDe } from './emergenciaEnCurso';
 import { TIPO_SMS_PANICO, avisarOtroToque } from './panicoZona';
 import { ErrorDatos } from './validar';
 
@@ -188,6 +189,8 @@ export const SQL_CASOS_PANICO = `
          e.respuesta, e.respondida_en, e.toques, e.ultimo_toque_en, e.escalada_en,
          e.en_curso, e.abrio_llamada, e.tomada_en, z.pais,
          (SELECT q.nombre FROM usuarios q WHERE q.id = e.tomada_por) AS tomada_por_nombre,
+         e.no_contesta_en,
+         (SELECT q.nombre FROM usuarios q WHERE q.id = e.no_contesta_por) AS no_contesta_por_nombre,
          u.nombre, u.correo, u.telefono,
          o.zona_id, z.nombre AS zona, o.servicio_id,
          o.cliente_id, cli.nombre AS cliente_nombre, cli.telefono AS cliente_telefono,
@@ -289,19 +292,22 @@ export function validarCierre(cierre: string, notaCruda: string | undefined) {
   return { opcion: c, nota: nota.slice(0, 500) };
 }
 
-/** «Fue sin querer» solo si la persona lo dijo. Las dos emergencias responden lo mismo. */
+/**
+ * El origen queda anotado de verdad: «lo contestó en la app» solo si lo contestó. Si lo dijo hablando, se
+ * cierra con «Hablamos: fue sin querer», que vale para pasajeros y conductores.
+ */
 export function exigirQueDijoBien(respuesta: string | null) {
   if (respuesta !== 'bien')
     throw new ErrorDatos(
-      'La persona no respondió «Fue sin querer». Elige otra opción.',
+      'La persona no lo contestó en la app. Si te lo dijo hablando, elige «Hablamos: fue sin querer».',
       undefined,
       409,
     );
 }
 
 /**
- * Cierre con opciones (en vez de la casilla vacía). «Fue sin querer» solo si la persona lo dijo;
- * «Otro» exige la nota. Devuelve la fila para que la ruta avise lo que haga falta.
+ * Cierre con opciones (en vez de la casilla vacía). «Fue sin querer» dice de dónde salió: la app o
+ * hablando. «No contesta» no cierra: anota el intento. «Otro» exige la nota. Devuelve la fila para que la ruta avise lo que haga falta.
  */
 export async function cerrarPanico(
   db: D1Database,
@@ -310,9 +316,13 @@ export async function cerrarPanico(
   cierre: string,
   notaCruda: string | undefined,
 ) {
-  const { opcion: c, nota } = validarCierre(cierre, notaCruda);
   const f = await filaCaso(db, id);
   if (!f) throw new ErrorDatos('No encontramos esa alerta.', undefined, 404);
+  if (cierre === NO_CONTESTA) {
+    await anotarNoContesta(db, 'emergencias_viaje', id, quienId);
+    return f;
+  }
+  const { opcion: c, nota } = validarCierre(cierre, notaCruda);
   if (c.soloSiDijoBien) exigirQueDijoBien(f.respuesta);
   const r = await db
     .prepare(
