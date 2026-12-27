@@ -25,6 +25,7 @@ import { join } from 'node:path';
 import { URL_PRUEBAS, api, exigirSitioDePruebas, q, sql } from '../aceptacion/base-pruebas.mjs';
 import { SUPERADMIN, entrarSuperadmin } from '../aceptacion/panel-datos.mjs';
 import { demoCamiones } from './camionesDemo.mjs';
+import { saludDelGuion } from './saludGuion.mjs';
 
 const PASOS = ['revisar', 'montar', 'carga', 'publica', 'desmontar'];
 const paso = process.argv[2];
@@ -44,7 +45,7 @@ const demo = demoCamiones({
   ...{ pedir, sql, q, url: URL_PRUEBAS, decir: (t) => console.log(t) },
   equipo: (await entrarSuperadmin()).token,
   correoEquipo: SUPERADMIN.correo,
-  salud: async () => (await api('GET', '/datos/salud')).d,
+  salud: async () => saludDelGuion(await api('GET', '/datos/salud')),
   leer: () => (existsSync(ARCHIVO) ? JSON.parse(readFileSync(ARCHIVO, 'utf8')) : null),
   // Primero aparte y después de un golpe: un corte al escribir no deja el archivo a medias.
   guardar: (d) => {
