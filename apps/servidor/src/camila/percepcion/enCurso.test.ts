@@ -335,25 +335,31 @@ describe('C-CAMILA-AUDIO-SIN-ESPERA', () => {
     expect(s.meta.salidas).toHaveLength(1);
   });
 
-  it('YA TENÍA UN CASO: el audio se suma a ese, y Camila ya no lo cierra sola', async () => {
+  it('YA TENÍA CASOS: el audio se suma al más nuevo, sin tapar que es de Flex, y Camila ya no lo cierra sola', async () => {
     const s = await armar();
     motor(() => Promise.reject(new Error('el motor no contesta')));
     await s.entra([nota]);
-    await s.m.DB.prepare(
-      "INSERT INTO camila_casos (id, persona_id, resumen, motivo) SELECT 'c-viejo', id, 'Pregunta por su saldo', 'no_supo' FROM camila_personas WHERE usuario_id = ?",
-    )
-      .bind(s.rep.id)
-      .run();
+    for (const [id, resumen, hace] of [
+      ['c-viejo', 'Pregunta por su saldo', '-2 hours'],
+      ['c-nuevo', 'Flex · Pregunta por su paquete', '-1 hours'],
+    ])
+      await s.m.DB.prepare(
+        "INSERT INTO camila_casos (id, persona_id, resumen, motivo, creado_en) SELECT ?, id, ?, 'no_supo', datetime('now', ?) FROM camila_personas WHERE usuario_id = ?",
+      )
+        .bind(id, resumen, hace, s.rep.id)
+        .run();
     await s.entra([{ ...nota, id: 'wamid.voz2' }]);
-    const { results } = await s.m.DB.prepare('SELECT id, resumen, motivo FROM camila_casos').all<{
-      id: string;
-      resumen: string;
-      motivo: string;
-    }>();
-    expect(results).toHaveLength(1);
-    expect(results[0]).toMatchObject({ id: 'c-viejo', motivo: 'ayuda' });
-    expect(results[0]!.resumen).toContain('Audio sin contestar');
-    expect(results[0]!.resumen).toContain('Pregunta por su saldo');
+    const { results } = await s.m.DB.prepare(
+      'SELECT id, resumen, motivo FROM camila_casos ORDER BY creado_en',
+    ).all();
+    expect(results).toEqual([
+      { id: 'c-viejo', resumen: 'Pregunta por su saldo', motivo: 'no_supo' },
+      {
+        id: 'c-nuevo',
+        resumen: expect.stringMatching(/^Flex · Pregunta por su paquete · Audio sin contestar: /),
+        motivo: 'ayuda',
+      },
+    ]);
   });
 
   it.each([

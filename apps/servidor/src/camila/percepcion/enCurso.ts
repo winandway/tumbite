@@ -185,7 +185,8 @@ export async function atenderAudio(
 }
 
 /**
- * Lo ve el equipo: se suma al caso que la persona ya tenga abierto y, si no tiene, se abre uno. Al sumarse a uno
+ * Lo ve el equipo: se suma al caso que la persona ya tenga abierto (al final: el principio del resumen dice si es
+ * de Flex y de qué empresa) y, si no tiene, se abre uno. Al sumarse a uno
  * que Camila puede cerrar sola («no_supo», «sin_permiso_ia») le cambia el motivo: este audio lo mira una persona.
  */
 async function casoDelAudio(env: Env, db: D1Database, persona: Persona, f: Fila) {
@@ -199,9 +200,10 @@ async function casoDelAudio(env: Env, db: D1Database, persona: Persona, f: Fila)
   const sumado = await db
     .prepare(
       `UPDATE camila_casos SET
-          resumen = CASE WHEN instr(resumen, ?1) > 0 THEN resumen ELSE substr(?1 || ' · ' || resumen, 1, 600) END,
+          resumen = CASE WHEN instr(resumen, ?1) > 0 THEN resumen ELSE substr(resumen, 1, 597 - length(?1)) || ' · ' || ?1 END,
           motivo = CASE WHEN motivo IN ('sin_permiso_ia', 'no_supo') THEN 'ayuda' ELSE motivo END
-        WHERE persona_id = ?2 AND estado = 'abierto'`,
+        WHERE id = (SELECT id FROM camila_casos WHERE persona_id = ?2 AND estado = 'abierto'
+                     ORDER BY creado_en DESC LIMIT 1)`,
     )
     .bind(linea, persona.id)
     .run();
