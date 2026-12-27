@@ -1,4 +1,5 @@
 import { URL_SERVIDOR, leerTokenConEstado } from '@tumbite/movil';
+import { conCorte } from '@tumbite/compartido';
 
 /** Lo más que la tarea de fondo espera por esto (Android la corta a los quince segundos). */
 export const TOPE_AVISO_PUESTO_MS = 4_000;
@@ -9,13 +10,21 @@ export const TOPE_AVISO_PUESTO_MS = 4_000;
  * oferta sigue exactamente igual y solo se pierde la medida.
  */
 export async function contarAvisoPuesto(operacionId: string, codigo: string): Promise<void> {
-  const { token } = await leerTokenConEstado();
-  await fetch(
-    `${URL_SERVIDOR}/datos/conductor/ofertas/${encodeURIComponent(operacionId)}/aviso-puesto`,
-    {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-      body: JSON.stringify({ codigo }),
-    },
-  );
+  try {
+    await conCorte(async (signal) => {
+      const { token } = await leerTokenConEstado();
+      if (!token || signal?.aborted) return;
+      await fetch(
+        `${URL_SERVIDOR}/datos/conductor/ofertas/${encodeURIComponent(operacionId)}/aviso-puesto`,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+          body: JSON.stringify({ codigo }),
+          signal,
+        },
+      );
+    }, TOPE_AVISO_PUESTO_MS);
+  } catch (e) {
+    console.warn('oferta: no se pudo contar que el aviso se puso', e);
+  }
 }

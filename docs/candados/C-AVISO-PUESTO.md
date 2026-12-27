@@ -70,6 +70,8 @@ SELECT COALESCE(o.version, '?') AS version,
 - `apps/repartidor/src/avisoPuesto.test.ts` (orden, servidor caído, topes, avisos apagados),
   `apps/servidor/src/avisoPuesto.test.ts` (una escritura, oferta ajena, segunda vuelta, esta misma consulta) y
   el caso de `apps/servidor/src/rutas/despachoVisitante.test.ts` (la oferta en otra base).
+- Rojo visto en la nube (verify 52028306462) con la marca mal hecha a propósito: contada antes de sonar, sin
+  tope, en cualquier fila, sin limpiar la segunda vuelta y sin la base de visita.
 
 ## Qué NO tocar
 

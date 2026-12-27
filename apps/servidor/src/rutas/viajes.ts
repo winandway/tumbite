@@ -483,11 +483,10 @@ viajes.post('/conductor/ofertas/:id/aviso-puesto', async (c) => {
         visita && visita.casa === celdaQueAtiende(c.env)
           ? baseDeLaCelda(c.env, visita.lugar)
           : undefined;
-      if (alla && !u.id) await anotarAvisoPuesto(alla, marca);
+      if (alla) await anotarAvisoPuesto(alla, marca);
     }
   } catch (e) {
     console.error('ofertas: no se pudo anotar que el aviso se puso', e);
-    throw e;
   }
   return c.json({ ok: true });
 });

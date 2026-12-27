@@ -109,7 +109,7 @@ describe('C-AVISO-PUESTO: la marca en la oferta', () => {
     const e = await escenario();
     expect((await e.marcar('')).estado).toBe(401);
     expect((await e.marcar(e.cliente.token)).estado).toBe(403);
-    for (const codigo of ['nativo', 'otro:ok', '', 7, undefined, 'nativo:ok; mi correo'])
+    for (const codigo of ['nativo', 'otro:ok', '', 7, null, 'nativo:ok; mi correo'])
       expect((await e.marcar(e.a.token, codigo)).estado, String(codigo)).toBe(400);
     expect((await e.fila())?.puesta_en).toBeNull();
   });

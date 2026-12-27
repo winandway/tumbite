@@ -10,7 +10,7 @@ export async function anotarAvisoPuesto(
   const r = await db
     .prepare(
       `UPDATE ofertas_operacion SET puesta_en = datetime('now'), puesta_codigo = ?
-        WHERE operacion_id = ? AND ? IS NOT NULL`,
+        WHERE operacion_id = ? AND conductor_id = ? AND puesta_en IS NULL`,
     )
     .bind(p.codigo, p.operacionId, p.conductorId)
     .run();

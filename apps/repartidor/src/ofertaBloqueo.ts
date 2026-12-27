@@ -52,14 +52,13 @@ export async function ofertaDesdeFondo(data: unknown): Promise<boolean> {
   const o = leerOfertaPantalla(data);
   if (!o) return false;
   if (AppState.currentState === 'active') return true;
-  const camino: CaminoAvisoPuesto = 'nativo';
-  await contarAvisoPuesto(o.id, codigoAvisoPuesto(camino, comoSuena()));
   let puesto = false;
   try {
     puesto = OfertaBloqueo?.mostrar(o.id, o.titulo, o.cuerpo, o.segundos, CANAL_OFERTAS) ?? false;
   } catch (e) {
     console.warn('oferta sobre el bloqueo: no se pudo poner el aviso', e);
   }
+  let camino: CaminoAvisoPuesto = puesto ? 'nativo' : 'normal';
   if (!puesto)
     await Notifications.scheduleNotificationAsync({
       content: {
@@ -70,8 +69,12 @@ export async function ofertaDesdeFondo(data: unknown): Promise<boolean> {
       },
       trigger: { channelId: CANAL_OFERTAS },
     }).catch((e: unknown) => {
+      camino = 'no';
       console.warn('oferta sobre el bloqueo: tampoco salió el normal', e);
     });
+  // C-AVISO-PUESTO: solo cuando el aviso ya está puesto; nunca lanza y tiene su tope de tiempo.
+  if (o.datos.tipo === 'oferta_operacion')
+    await contarAvisoPuesto(o.id, codigoAvisoPuesto(camino, comoSuena()));
   return true;
 }
 
