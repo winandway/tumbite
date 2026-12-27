@@ -31,7 +31,7 @@ Revertir el cambio por el tren. No hay datos que deshacer.
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: quien manda una captura por WhatsApp ya no recibe «Ya tengo tus documentos» en lugar de ayuda. Si ya contó su problema, la foto se suma y se abre su caso; si no, Camila dice que no la puede abrir y pregunta qué dice la pantalla. Varias fotos seguidas reciben una respuesta, quien debe un papel sigue en documentos y el equipo puede abrir el archivo desde la conversación.
+Qué puede romper: Camila distingue por palabras. Puede pedir el papel a quien preguntaba otra cosa, o abrir un caso a quien sí estaba mandando el documento. Habrá más casos para el equipo. Quien puede leer el hilo puede abrir la foto, incluida una cédula mandada fuera del formulario, y no queda anotado quién la abrió.
+¿Puede esperar a la 1.0?: No. Hoy hay personas con un problema contado que reciben una respuesta que no tiene que ver y se quedan sin atender.

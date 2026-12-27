@@ -50,7 +50,7 @@ const HABLA_DE_PAPELES =
 
 /** «No me aparece», «no puedo», «no suena»: contó algo que le va mal, no solo una pregunta. */
 const ALGO_VA_MAL =
-  /\b(?:no (?:me|se|lo|la|le|les|nos|puedo|pude|podemos|he|han|hay|abre|carga|suena|sale|sirve|funciona|aparece|llega|encuentro|logro|veo|recibo)|sigue igual|se queda|se cierra|se traba|error|problema|falla|can ?t|cannot|couldn ?t|doesn ?t|didn ?t|not working|won ?t|problem)\b/;
+  /\b(?:no (?:me|se(?! (?:si|preocup\w+|apur\w+|molest\w+)\b)|lo|la|le|les|nos|puedo|pude|podemos|he|han|hay|abre|carga|suena|sale|sirve|funciona|aparece|llega|encuentro|logro|veo|recibo)|sigue igual|se queda|se cierra|se traba|error|problema|falla|can ?t|cannot|couldn ?t|doesn ?t|didn ?t|not working|won ?t|problem)\b/;
 const cuentaUnProblema = (t: string) =>
   Boolean(detectarFallo(t)) ||
   esCasoDeDinero(t) ||

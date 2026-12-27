@@ -158,6 +158,8 @@ describe('C-CAMILA-FOTO-NO-ES-PAPEL', () => {
     'sí, ya te la mando',
     'aquí va',
     'buenas, soy conductor nuevo',
+    'no sé si sirve',
+    'no se preocupe, ya la mando',
     'no me deja subir la licencia por la app',
     '¿Cuánto se tarda la aprobación?',
   ])(
