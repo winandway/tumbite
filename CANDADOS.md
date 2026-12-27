@@ -1045,6 +1045,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-OCHO-ICONOS-SIEMPRE](docs/candados/C-OCHO-ICONOS-SIEMPRE.md) · C-OCHO-ICONOS-SIEMPRE · El inicio del cliente pinta siempre los ocho servicios (Richard, 18 nov 2026) — todos los países
 - [C-OCUPADO-VISIBLE](docs/candados/C-OCUPADO-VISIBLE.md) · C-OCUPADO-VISIBLE (BRF-1, 2 nov 2026). Todos los países.
 - [C-OFERTA-30-SEGUNDOS](docs/candados/C-OFERTA-30-SEGUNDOS.md) · C-OFERTA-30-SEGUNDOS y C-NOVEDAD-RETIRADA · la oferta de Moto y Carro vuelve a 30 segundos y el borrador de los 15 segundos no sale (16 dic 2026, emergencia por orden de Richard vía Gerencia) — todos los países · servidor
+- [C-OFERTA-AVISO-NORMAL](docs/candados/C-OFERTA-AVISO-NORMAL.md) · C-OFERTA-AVISO-NORMAL · Vuelta atrás de emergencia: la oferta de Driver como aviso normal (27 dic 2026) — todos los países · solo servidor
 - [C-OFERTA-BOTON-FIJO](docs/candados/C-OFERTA-BOTON-FIJO.md) · C-OFERTA-BOTON-FIJO · «Aceptar viaje» siempre entero al pie de la oferta, también con letra y pantalla grandes (17 dic 2026, Richard por Gerencia) — todos los países · Driver (oferta de viajes, envíos y comida)
 - [C-OFERTA-COMIDA-DIRECCION-EN-SU-LUGAR](docs/candados/C-OFERTA-COMIDA-DIRECCION-EN-SU-LUGAR.md) · C-OFERTA-COMIDA-DIRECCION-EN-SU-LUGAR (16 dic 2026, auditor de tiendas)
 - [C-OFERTA-COMPLETA](docs/candados/C-OFERTA-COMPLETA.md) · C-OFERTA-COMPLETA · El conductor ve lo que gana antes de aceptar, y el viaje no espera al reloj (28 oct 2026)

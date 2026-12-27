@@ -1,5 +1,9 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+## 27 dic 2026 · C-OFERTA-AVISO-NORMAL (todos los países, solo servidor)
+
+- [ ] [para: Gerencia] `fase-oferta-aviso-normal-27dic`: vuelta atrás de la oferta muda, con interruptor que nace apagado. Falta: verificación completa en la nube, visto del revisor y medir en el Samsung que el aviso normal suena entero con Driver quitada de recientes. Se apaga cuando salga la Driver arreglada.
+
 ## 27 dic 2026 · C-PRUEBAS-SOLO-AUTORIZADOS (todos los países, solo el sitio de pruebas)
 
 - [ ] [para: desarrollador] Las referencias que alguien escribe en la casilla de dirección («portón negro, tocar el timbre») se pierden al elegir una sugerencia: el texto de Google reemplaza lo escrito, con cualquier largo, en la web y en las apps (`useSugerenciasDireccion.elegir`). Tienen que llegar SOLO al conductor asignado, en un campo aparte (viajes ya tiene `referencia`, tope 160), nunca pegadas a la dirección: saldrían en «Populares» y en la oferta antes de aceptar. Topes de 160 en Camiones y en la lista de espera. Llega a las apps con su próxima versión. Todos los países (C-DIRECCION-LARGA).

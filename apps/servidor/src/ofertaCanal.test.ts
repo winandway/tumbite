@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from './pruebas/ayuda';
 import { AVISOS, notificar, usarTransporteAvisos } from './notificaciones';
 import { avisoOfertaOperacion } from './operaciones';
@@ -157,5 +157,105 @@ describe('C-OFERTA-SOBRE-BLOQUEO · la oferta como aviso de datos al Driver que 
     mandados.length = 0;
     await notificar({} as never, m.DB, rep.id, { titulo: 'a', cuerpo: 'b' });
     expect(mandados.find((x) => x.to === pantalla)?.title).toBe('a');
+  });
+});
+
+describe('C-OFERTA-AVISO-NORMAL · la vuelta atrás: la oferta como aviso normal, con interruptor', () => {
+  afterEach(() => usarTransporteAvisos(null));
+
+  type Completo = Mensaje & { title?: string; ttl?: number };
+
+  async function conductor() {
+    const m = mundo();
+    const rep = await m.cuenta('repartidor');
+    const admin = await m.cuenta('admin');
+    await m.llamar(
+      'POST',
+      '/datos/cuentas/dispositivo',
+      {
+        token: 'ExponentPushToken[driver-pinta]',
+        plataforma: 'android',
+        capacidades: ['ofertas-bucle', 'oferta-pantalla-completa'],
+      },
+      rep.token,
+    );
+    const ofrecer = (db: D1Database = m.DB) =>
+      notificar({} as never, db, rep.id, (i) =>
+        avisoOfertaOperacion(i, 'carro', 1082, 'USD', 2.6, 'op-1', 35),
+      );
+    const poner = (encendido: unknown, token = admin.token) =>
+      m.llamar('PUT', '/datos/admin/oferta-aviso-normal', { encendido }, token);
+    return { m, rep, admin, ofrecer, poner };
+  }
+
+  it('nace como hoy; encendido va la normal entera; apagado vuelve la de datos, sin publicar', async () => {
+    const mandados = expoFalso() as Completo[];
+    const { m, admin, ofrecer, poner } = await conductor();
+    const ver = async () =>
+      (await m.llamar('GET', '/datos/admin/oferta-aviso-normal', undefined, admin.token)).datos;
+    expect(await ver()).toEqual({ encendido: false });
+    await ofrecer();
+    expect(mandados.at(-1)?.data.tipo).toBe('oferta_pantalla');
+    expect(mandados.at(-1)?.title).toBeUndefined();
+
+    expect((await poner(true)).estado).toBe(200);
+    expect(await ver()).toEqual({ encendido: true });
+    await ofrecer();
+    expect(mandados.at(-1)).toMatchObject({
+      channelId: 'ofertas',
+      sound: 'oferta_larga.wav',
+      ttl: 35,
+      data: { tipo: 'oferta_operacion', operacionId: 'op-1' },
+    });
+    expect(mandados.at(-1)?.title).toContain('$10.82');
+
+    await poner(false);
+    await ofrecer();
+    expect(mandados.at(-1)?.data.tipo).toBe('oferta_pantalla');
+    expect(mandados).toHaveLength(3);
+    const { results } = await m.DB.prepare(
+      "SELECT actor_id FROM auditoria_admin WHERE accion = 'oferta_aviso_normal.cambiar'",
+    ).all<{ actor_id: string }>();
+    expect(results).toEqual([{ actor_id: admin.id }, { actor_id: admin.id }]);
+  });
+
+  it('solo el equipo con permiso lo cambia, y solo con sí o no', async () => {
+    const { rep, poner } = await conductor();
+    expect((await poner(true, rep.token)).estado).toBe(403);
+    expect((await poner('si')).estado).toBe(400);
+  });
+
+  it('una lectura por minuto, ninguna en otros avisos, y si no se puede leer sigue como hoy', async () => {
+    const mandados = expoFalso() as Completo[];
+    const { m, rep, ofrecer } = await conductor();
+    let lecturas = 0;
+    let falla = false;
+    const espia = () =>
+      new Proxy(m.DB, {
+        get(t, k) {
+          if (k === 'prepare')
+            return (sql: string) => {
+              if (sql !== 'SELECT valor FROM config WHERE clave = ?') return t.prepare(sql);
+              lecturas += 1;
+              if (falla) throw new Error('base ocupada');
+              return t.prepare(sql);
+            };
+          const v = Reflect.get(t, k) as unknown;
+          return typeof v === 'function' ? (v as () => unknown).bind(t) : v;
+        },
+      });
+    const db = espia();
+    await notificar({} as never, db, rep.id, { titulo: 'a', cuerpo: 'b' });
+    expect(lecturas).toBe(0);
+    await ofrecer(db);
+    await ofrecer(db);
+    expect(lecturas).toBe(1);
+
+    falla = true;
+    const registro = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await ofrecer(espia());
+    expect(mandados.at(-1)?.data.tipo).toBe('oferta_pantalla');
+    expect(registro).toHaveBeenCalled();
+    registro.mockRestore();
   });
 });

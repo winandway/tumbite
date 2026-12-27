@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { z } from 'zod';
 import {
   SEGUNDOS_OFERTA_DE_FABRICA,
   SEGUNDOS_OFERTA_MAX,
@@ -8,6 +9,11 @@ import {
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
 import { leerCuerpo } from '../validar';
+import {
+  CLAVE_OFERTA_AVISO_NORMAL,
+  avisoNormalDeValor,
+  olvidarOfertaAvisoNormal,
+} from '../ofertaAvisoNormal';
 import { CLAVE_SEGUNDOS_OFERTA, ajustesDeValor, olvidarSegundosOferta } from '../tiempoOferta';
 
 /**
@@ -77,4 +83,45 @@ ofertaSegundosRutas.put('/admin/oferta-segundos', async (c) => {
   ]);
   olvidarSegundosOferta(db);
   return c.json(nuevo);
+});
+
+// C-OFERTA-AVISO-NORMAL: la vuelta atrás de emergencia (ver ofertaAvisoNormal.ts). Sin pantalla.
+const leerAvisoNormal = (db: D1Database) =>
+  db
+    .prepare('SELECT valor FROM config WHERE clave = ?')
+    .bind(CLAVE_OFERTA_AVISO_NORMAL)
+    .first<{ valor: string }>()
+    .then((f) => avisoNormalDeValor(f?.valor));
+
+ofertaSegundosRutas.get('/admin/oferta-aviso-normal', async (c) => {
+  exigir(c, 'admin');
+  return c.json({ encendido: await leerAvisoNormal(base(c)) });
+});
+
+ofertaSegundosRutas.put('/admin/oferta-aviso-normal', async (c) => {
+  const admin = exigir(c, 'admin');
+  const db = base(c);
+  const { encendido } = await leerCuerpo(c, z.object({ encendido: z.boolean() }));
+  const antes = await leerAvisoNormal(db);
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO config (clave, valor) VALUES (?, ?)
+         ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, actualizado_en = datetime('now')`,
+      )
+      .bind(CLAVE_OFERTA_AVISO_NORMAL, encendido ? 'si' : 'no'),
+    db
+      .prepare(
+        'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+      )
+      .bind(
+        admin.id,
+        'oferta_aviso_normal.cambiar',
+        `config:${CLAVE_OFERTA_AVISO_NORMAL}`,
+        JSON.stringify({ encendido: antes }),
+        JSON.stringify({ encendido }),
+      ),
+  ]);
+  olvidarOfertaAvisoNormal(db);
+  return c.json({ encendido });
 });

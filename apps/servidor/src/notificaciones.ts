@@ -1,4 +1,5 @@
 import type { AppDeCelular } from '@tumbite/compartido';
+import { ofertaVaPorAvisoNormal } from './ofertaAvisoNormal';
 import {
   CANAL_OFERTAS,
   CAPACIDAD_OFERTAS_BUCLE,
@@ -567,6 +568,14 @@ async function notificarExpo(
     telefonos: results.length,
   };
   if (!results.length) return nada;
+  // C-OFERTA-AVISO-NORMAL: el interruptor que devuelve la oferta al aviso normal. Solo se mira si algún
+  // teléfono la pinta él.
+  const pintaLaOferta = (d: { capacidades: string | null }) =>
+    (d.capacidades ?? '').split(',').includes(CAPACIDAD_OFERTA_PANTALLA_COMPLETA);
+  const avisoNormal =
+    enIdioma('es').oferta === true && results.some(pintaLaOferta)
+      ? await ofertaVaPorAvisoNormal(db)
+      : false;
   const mensajes = results.map((d) => {
     const aviso = enIdioma(idiomaAviso(d.idioma, d.idioma_cuenta));
     const capacidades = (d.capacidades ?? '').split(',');
@@ -574,7 +583,7 @@ async function notificarExpo(
     // C-OFERTA-SOBRE-BLOQUEO: al Driver que la sabe pintar encima del bloqueo, la oferta va como aviso
     // de DATOS (Android no lo muestra): la app pone su aviso de pantalla completa, con el mismo canal
     // de ofertas y el tono largo. Dura lo que la oferta (ttl) y lleva sus textos en el idioma del aparato.
-    if (aviso.oferta === true && capacidades.includes(CAPACIDAD_OFERTA_PANTALLA_COMPLETA))
+    if (aviso.oferta === true && !avisoNormal && pintaLaOferta(d))
       return {
         to: d.token,
         data: {
