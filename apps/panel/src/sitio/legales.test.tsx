@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { DIAS_DOCUMENTOS } from '@tumbite/compartido';
 import {
   BORRAR_CUENTA,
   PRIVACIDAD,
@@ -663,6 +664,22 @@ describe('C-CAMIONES-CLASIFICADOS · el chat de Camiones en la política', () =>
     expect(es).toMatch(/en Camiones, tampoco verás su camión ni sus precios, ni él tus cargas/);
     expect(en).toMatch(/post a load in Trucks.*before you book/);
     expect(en).toMatch(/in Trucks, you also won’t see their truck or prices, nor they your loads/);
+  });
+
+  it('cuenta las fotos del aviso y los documentos del viaje, con los plazos de verdad', () => {
+    const { entregado, cancelado, maximo } = DIAS_DOCUMENTOS;
+    const es = texto(PRIVACIDAD.es);
+    const en = texto(PRIVACIDAD.en);
+    expect(es).toContain('las puede ver cualquier persona que abra Camiones');
+    expect(es).toContain(
+      `${entregado} días después de la entrega, ${cancelado} días después de una`,
+    );
+    expect(es).toContain(`a los ${maximo} días de subirlos`);
+    expect(en).toContain('can be seen by anyone who opens Trucks');
+    expect(en).toContain(
+      `${entregado} days after delivery, ${cancelado} days after a cancellation`,
+    );
+    expect(en).toContain(`${maximo} days after you upload them`);
   });
 });
 

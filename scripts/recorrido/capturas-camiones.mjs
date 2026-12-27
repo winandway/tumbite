@@ -89,6 +89,31 @@ async function pedir(metodo, ruta, cuerpo, token, extra = {}) {
   if (!r.ok) throw new Error(`${metodo} ${ruta}: ${r.status} ${d.error ?? ''}`);
   return d;
 }
+/** Un archivo tal cual (una foto o un PDF), como lo manda el teléfono. */
+async function mandarArchivo(rutaArchivo, bytes, tipo, pase) {
+  const r = await fetch(`${URL}${rutaArchivo}`, {
+    method: 'POST',
+    headers: { 'content-type': tipo, authorization: `Bearer ${pase}`, 'x-idioma': idiomaActual },
+    body: bytes,
+  });
+  if (!r.ok) throw new Error(`POST ${rutaArchivo}: ${r.status} ${await r.text()}`);
+}
+/** Tres vistas de un camión de ejemplo, hechas con el dibujo propio de Divoox: nunca el de un conductor. */
+function fotosDeEjemplo() {
+  const dibujo = join(RAIZ, 'packages', 'movil', 'assets', 'anuncios', 'camion-mudanza.webp');
+  const vistas = ['scale=860:-1', 'scale=860:-1,hflip', 'crop=330:330:0:140,scale=700:-1'];
+  return vistas.map((vista, i) => {
+    const salida = join(DIR, `camion-ejemplo-${i + 1}.jpg`);
+    execFileSync('ffmpeg', [
+      ...['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0xE9ECEF:s=1000x750', '-i', dibujo],
+      ...['-filter_complex', `[1]${vista}[c];[0][c]overlay=(W-w)/2:(H-h)/2`],
+      ...['-frames:v', '1', salida],
+    ]);
+    return readFileSync(salida);
+  });
+}
+const PDF_DE_EJEMPLO =
+  '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n';
 const sql = (s) =>
   pedir('POST', '/datos/interno/diagnostico/sql', { sql: s }, undefined, {
     'x-reloj-secreto': DATOS.relojSecreto,
@@ -138,6 +163,7 @@ const T = {
     conCelular: 'Perfecto. Mi número es 0412 555 01 01 para cualquier cosa.',
     sigue: 'Listo, seguimos por aquí. Te envío el acuerdo.',
     comentario: 'Llegó a la hora y cuidó todo.',
+    papeles: ['Lista de la mudanza', 'Permiso del edificio'],
   },
   en: {
     lugar: NOVI,
@@ -158,6 +184,7 @@ const T = {
     conCelular: 'Great. My family there is at 0412 555 01 01 if you need anything.',
     sigue: 'Got it, let’s keep it here. I’m sending you the deal.',
     comentario: 'On time and careful with everything.',
+    papeles: ['Inventory list', 'Building move permit'],
   },
 };
 const CRUDO = /\b(camiones_\w+|vehiculoId|conductorId|en_viaje|undefined|null|NaN)\b/;
@@ -310,6 +337,7 @@ const PASOS = [
   'cliente-precios',
   'cliente-chat',
   'cliente-acuerdo',
+  'cliente-documentos',
   'cliente-tarjeta-viva',
   'cliente-pago',
   'cliente-calificar',
@@ -324,6 +352,7 @@ const tomadas = new Set();
 
 const limpiar = async () => {
   for (const tabla of [
+    'camiones_documentos',
     'camiones_calificaciones',
     'camiones_avisos',
     'camiones_mensajes',
@@ -417,14 +446,14 @@ async function pasada(idioma, { cliente, uno, dos }) {
   await sql(
     `UPDATE vehiculos SET color = '${idioma === 'en' ? 'White' : 'Blanco'}' WHERE id IN ('${uno.camion}', '${dos.camion}')`,
   );
-  for (const [c, kilos] of [
-    [uno, 3500],
-    [dos, 6000],
+  for (const [c, kilos, volumenM3] of [
+    [uno, 6000, 27],
+    [dos, 3500, 0],
   ])
     await pedir(
       'PUT',
       '/datos/conductor/camiones/ficha',
-      { vehiculoId: c.camion, capacidadKg: kilos, nota: L.nota, visible: true },
+      { vehiculoId: c.camion, capacidadKg: kilos, volumenM3, nota: L.nota, visible: true },
       c.token,
     );
   await conectar(uno, true);
@@ -503,6 +532,9 @@ async function pasada(idioma, { cliente, uno, dos }) {
   await c.goto(`/app/haul/new?zona=${CIUDAD.id}`);
   await app.ver(c.getByTestId('camiones-que-llevas'), 'nearest');
   await c.getByTestId('camiones-que-llevas').fill(L.carga);
+  await c.getByTestId('camiones-quien-carga-conductor').click();
+  await c.getByTestId('camiones-piso-recoger-0').click();
+  await c.getByTestId('camiones-piso-entregar-2').click();
   await c.getByTestId('camiones-recoger').fill(D.origen);
   await c.getByTestId('camiones-entregar').fill(D.destino);
   // La casilla del día se escribe con números, en el orden del país (día, mes, año en Venezuela).
@@ -518,6 +550,9 @@ async function pasada(idioma, { cliente, uno, dos }) {
     recoger: D.origen,
     entregar: D.destino,
     dia: DIA,
+    quienCarga: 'conductor',
+    pisoRecoger: 0,
+    pisoEntregar: 2,
   };
   const carga = (await yo('POST', '/datos/camiones/cargas', datosCarga)).id;
 
@@ -609,6 +644,22 @@ async function pasada(idioma, { cliente, uno, dos }) {
   if (vivo.pagoMovil) fallos.push(`${idioma}: los datos de pago salieron antes de entregar`);
   const paso = (nombre) =>
     conductor('POST', `/datos/conductor/camiones/acuerdos/${acuerdo}/${nombre}`, {});
+
+  // ───────── Cliente: los documentos del viaje, que solo ve el conductor contratado.
+  for (const [i, nombre] of L.papeles.entries())
+    await mandarArchivo(
+      `/datos/camiones/acuerdos/${acuerdo}/documentos?nombre=${encodeURIComponent(nombre)}&subida=ejemplo-papel-${i + 1}`,
+      `${PDF_DE_EJEMPLO}% ${nombre}\n`,
+      'application/pdf',
+      cliente.token,
+    );
+  const ajeno = await fetch(`${URL}/datos/camiones/acuerdos/${acuerdo}/documentos`, {
+    headers: { authorization: `Bearer ${dos.token}` },
+  });
+  if (ajeno.ok) fallos.push(`${idioma}: un conductor sin contratar ve los documentos`);
+  await c.goto(`/app/haul/documents?id=${acuerdo}`);
+  await app.ver(c.getByTestId('camiones-documentos-filas'), 'nearest');
+  await app.foto('cliente-documentos');
 
   // ───────── Driver: su aviso y su flete recién contratado.
   await entrar();
@@ -743,17 +794,25 @@ try {
   const uno = await camionero(
     0,
     'Ramón Ejemplo',
-    'camion_350',
-    { marca: 'Ford', modelo: 'F-350', placa: 'A000123B' },
+    'camion_mudanza',
+    { marca: 'Isuzu', modelo: 'NPR', placa: 'A000123B' },
     equipo.usuario.id,
   );
   const dos = await camionero(
     1,
     'Luis Ejemplo',
-    'camion_mudanza',
-    { marca: 'Isuzu', modelo: 'NPR', placa: 'A000456B' },
+    'camion_350',
+    { marca: 'Ford', modelo: 'F-350', placa: 'A000456B' },
     equipo.usuario.id,
   );
+  // El primero lleva tres fotos y el segundo ninguna: así se ve también el ícono de siempre.
+  for (const [i, foto] of fotosDeEjemplo().entries())
+    await mandarArchivo(
+      `/datos/conductor/camiones/ficha/fotos?vehiculo=${uno.camion}&subida=ejemplo-camion-${i + 1}`,
+      foto,
+      'image/jpeg',
+      uno.token,
+    );
   await admin('PUT', '/datos/admin/paises/VE', { recargasPuntoVentaActivas: true });
   const { punto } = await admin('POST', '/datos/admin/puntos-venta', {
     nombre: 'Punto de ejemplo',
