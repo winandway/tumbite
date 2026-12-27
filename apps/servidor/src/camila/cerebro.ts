@@ -1,3 +1,4 @@
+import { comprobarCiudades } from './ciudadComprobada';
 import { SIN_DATO_MODELO, dondeFunciona } from './dondeFunciona';
 import { aclarar, ubicar } from './aclarar';
 import {
@@ -733,8 +734,13 @@ async function conModelo(c: Contexto, tope: number): Promise<string | null> {
         casosDeLaPersona(c.db, c.persona.id, canales),
         c.persona.resumen ? escribioEnOtroCanal(c.db, c.persona.id, canales) : false,
       ]);
+  // C-CAMILA-CIUDAD-COMPROBADA: sus propias frases viejas no vuelven a entrar si hoy contradicen la base
+  // (repetía «en Valencia todavía no hay servicio» porque la leía en el hilo). Lo guardado no se toca.
+  const comprobada = (texto: string) =>
+    comprobarCiudades(c.db, c.env, texto, c.idioma, c.persona.zona_id ?? null);
+  const resumen = conOtroCanal ? '' : await comprobada(c.persona.resumen ?? '');
   const turnos: Turno[] = fichaDeLaPersona(
-    conOtroCanal ? { ...c.persona, resumen: '' } : c.persona,
+    { ...c.persona, resumen },
     casos,
     c.sinCuenta,
     papelDe(c),
@@ -742,7 +748,16 @@ async function conModelo(c: Contexto, tope: number): Promise<string | null> {
   for (const m of historial)
     turnos.push({
       role: m.autor === 'persona' ? 'user' : 'model',
-      parts: [{ text: m.autor === 'equipo' ? `[Equipo de soporte] ${m.texto}` : m.texto }],
+      parts: [
+        {
+          text:
+            m.autor === 'equipo'
+              ? `[Equipo de soporte] ${m.texto}`
+              : m.autor === 'camila'
+                ? await comprobada(m.texto)
+                : m.texto,
+        },
+      ],
     });
   if (!turnos.length || turnos[turnos.length - 1]?.role !== 'user')
     turnos.push({ role: 'user', parts: [{ text: c.pregunta }] });
@@ -1005,7 +1020,10 @@ export async function recibirMensaje(
   // C-CAMILA-REPORTA-CON-CASO (26 dic 2026): TODO lo que Camila contesta pasa por aquí antes de guardarse.
   // Si el texto promete reportar o pasar algo al equipo, sale con su caso abierto y su número; si el caso
   // no se pudo abrir, sale sin la promesa. Devuelve '' cuando no queda nada que decir (se calla).
-  const conCaso = async (r: string, de?: Contexto): Promise<string> => {
+  const conCaso = async (dicho: string, de?: Contexto): Promise<string> => {
+    // C-CAMILA-CIUDAD-COMPROBADA: lo que diga de una ciudad se compara con la base antes de salir.
+    const suZona = de?.persona.zona_id ?? persona.zona_id ?? null;
+    const r = await comprobarCiudades(db, env, dicho, idioma, suZona);
     const g = await reportarConCaso(
       de ?? ({ env, db, persona, idioma, ajustes, pregunta: escrito } as Contexto),
       r,
@@ -1279,6 +1297,9 @@ export async function recibirMensaje(
       (await escribioEnOtroCanal(db, persona.id, canales, r.id));
     const conIa = !ajeno && (await hayIa());
     const historial = await ultimosMensajes(db, persona.id, 11, canales);
+    for (const m of historial)
+      if (m.autor === 'camila')
+        m.texto = await comprobarCiudades(db, env, m.texto, idioma, persona.zona_id ?? null);
     return turnoDeReporte(
       db,
       persona,

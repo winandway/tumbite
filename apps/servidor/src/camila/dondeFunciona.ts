@@ -22,7 +22,13 @@ export type CiudadAbierta = {
 
 /** Diez minutos de memoria: la lectura pasa por cada servicio y ciudad (con su propia caché). */
 export const MEMORIA_CIUDADES_MS = 10 * 60_000;
-const memoria = new WeakMap<D1Database, { hasta: number; ciudades: CiudadAbierta[] }>();
+const memoria = new WeakMap<D1Database, { hasta: number; mapa: MapaDeCiudades }>();
+
+/** Lo abierto y, además, todas las ciudades que existen (C-CAMILA-CIUDAD-COMPROBADA). */
+export type MapaDeCiudades = {
+  abiertas: CiudadAbierta[];
+  zonas: { id: string; nombre: string; pais: string; region: string | null; activa: number }[];
+};
 
 /** El entorno del sitio (pruebas no exige la apertura de pasajeros por país), sin petición a mano. */
 function entornoDelSitio(env: Pick<Env, 'SITIO_URL'>): Entorno | null {
@@ -34,24 +40,35 @@ function entornoDelSitio(env: Pick<Env, 'SITIO_URL'>): Entorno | null {
   }
 }
 
-/** Las ciudades con algo abierto hoy, con su nombre público. Una lectura (y la de la pieza). */
+/** Las ciudades con algo abierto hoy, con su nombre público. */
 export async function ciudadesAbiertas(
   db: D1Database,
   env: Pick<Env, 'SITIO_URL'>,
   ahora = Date.now(),
 ): Promise<CiudadAbierta[]> {
+  return (await leerMapaDeCiudades(db, env, ahora)).abiertas;
+}
+
+/** Una lectura (y la de la pieza), con diez minutos de memoria. */
+export async function leerMapaDeCiudades(
+  db: D1Database,
+  env: Pick<Env, 'SITIO_URL'>,
+  ahora = Date.now(),
+): Promise<MapaDeCiudades> {
   const ya = memoria.get(db);
-  if (ya && ya.hasta > ahora) return ya.ciudades;
+  if (ya && ya.hasta > ahora) return ya.mapa;
   // Se carga al usarla: las rutas importan a Camila y Camila no puede importar las rutas al arrancar.
   const { abiertosParaLaWeb, claveCiudadPublica } = await import('../rutas/servicios');
   const [abiertos, { results: zonas }] = await Promise.all([
     abiertosParaLaWeb(db, entornoDelSitio(env)),
     db
-      .prepare('SELECT nombre, pais FROM zonas WHERE activa = 1 ORDER BY nombre')
-      .all<{ nombre: string; pais: string }>(),
+      .prepare('SELECT id, nombre, pais, region, activa FROM zonas ORDER BY nombre')
+      .all<MapaDeCiudades['zonas'][number]>(),
   ]);
   const nombreDe = new Map(
-    zonas.map((z) => [`${z.pais.toUpperCase()}|${claveCiudadPublica(z.nombre)}`, z.nombre]),
+    zonas
+      .filter((z) => Number(z.activa) === 1)
+      .map((z) => [`${z.pais.toUpperCase()}|${claveCiudadPublica(z.nombre)}`, z.nombre]),
   );
   const ciudades: CiudadAbierta[] = [];
   for (const [pais, cs] of Object.entries(abiertos.ciudades))
@@ -59,8 +76,9 @@ export async function ciudadesAbiertas(
       const nombre = nombreDe.get(`${pais.toUpperCase()}|${clave}`);
       if (nombre && servicios.length) ciudades.push({ pais, clave, nombre, servicios });
     }
-  memoria.set(db, { hasta: ahora + MEMORIA_CIUDADES_MS, ciudades });
-  return ciudades;
+  const mapa = { abiertas: ciudades, zonas };
+  memoria.set(db, { hasta: ahora + MEMORIA_CIUDADES_MS, mapa });
+  return mapa;
 }
 
 const nombrePais = (pais: string, idioma: IdiomaCamila) => {
@@ -94,6 +112,16 @@ async function ciudadDeLaZona(db: D1Database, zonaId: string | null, ciudades: C
       servicios: [],
     }
   );
+}
+
+/**
+ * C-CAMILA-CIUDAD-COMPROBADA: donde no hay Moto ni Carro se dice qué hay («Caracas (solo Camiones)»). Sin
+ * eso, una ciudad con un solo servicio se leía como una ciudad con viajes.
+ */
+export function nombreConLoQueHay(c: CiudadAbierta, idioma: IdiomaCamila): string {
+  if (c.servicios.some((s) => s.id === 'moto' || s.id === 'carro')) return c.nombre;
+  const hay = c.servicios.map((s) => (idioma === 'en' ? s.en : s.es)).join(', ');
+  return `${c.nombre} (${idioma === 'en' ? 'only' : 'solo'} ${hay})`;
 }
 
 export type DondeFunciona = {
@@ -136,12 +164,16 @@ export async function dondeFunciona(
           ? `We are opening city by city. ${avisame}`
           : `Abrimos ciudad por ciudad. ${avisame}`,
     };
-  const porPais = new Map<string, string[]>();
-  for (const c of ciudades) porPais.set(c.pais, [...(porPais.get(c.pais) ?? []), c.nombre]);
-  const listaModelo = [...porPais]
+  const porPaisEn = (i: IdiomaCamila) => {
+    const porPais = new Map<string, string[]>();
+    for (const c of ciudades)
+      porPais.set(c.pais, [...(porPais.get(c.pais) ?? []), nombreConLoQueHay(c, i)]);
+    return [...porPais];
+  };
+  const listaModelo = porPaisEn('es')
     .map(([p, ns]) => `${nombrePais(p, 'es')}: ${ns.join(', ')}`)
     .join('; ');
-  const listaPersona = [...porPais]
+  const listaPersona = porPaisEn(idioma)
     .map(([p, ns]) =>
       idioma === 'en'
         ? `in ${nombrePais(p, 'en')}: ${enLista(ns, 'en')}`

@@ -1,0 +1,280 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { conPermisoIaDelChat, mundo } from '../pruebas/ayuda';
+import { comprobarCiudades, comprobarConMapa, sinDato } from './ciudadComprobada';
+import { type MapaDeCiudades, dondeFunciona, nombreConLoQueHay } from './dondeFunciona';
+import { usarModeloCamila } from './modelo';
+
+/**
+ * C-CAMILA-CIUDAD-COMPROBADA (27 dic 2026) — todos los países. Con Valencia abierta desde el 7 dic, Camila
+ * siguió diciendo que allá no había servicio, también después de recibir la lista de la base: repetía su
+ * propia frase vieja del hilo. Las frases son las que envió, sin nombres ni datos de nadie.
+ */
+const S = {
+  moto: { id: 'moto', es: 'Moto', en: 'Moto' },
+  carro: { id: 'carro', es: 'Carro', en: 'Car' },
+  envios: { id: 'envios', es: 'Envíos', en: 'Deliveries' },
+  camiones: { id: 'camiones', es: 'Camiones', en: 'Trucks' },
+};
+const zona = (id: string, nombre: string, region: string | null = null, pais = 'VE') => ({
+  id,
+  nombre,
+  pais,
+  region,
+  activa: 1,
+});
+const abierta = (nombre: string, servicios: (typeof S)[keyof typeof S][], pais = 'VE') => ({
+  pais,
+  clave: nombre.toLowerCase(),
+  nombre,
+  servicios,
+});
+const MAPA: MapaDeCiudades = {
+  zonas: [
+    zona('VE-CAR-VALENCIA', 'Valencia', 'CAR'),
+    zona('VE-ARA-MARACAY', 'Maracay', 'ARA'),
+    zona('VE-MER-ELVIGIA', 'El Vigía', 'MER'),
+    zona('VE-MER-TUCANI', 'Tucaní', 'MER'),
+    zona('VE-MERIDA', 'Mérida', 'L'),
+    zona('VE-BOL-GUAYANA', 'Puerto Ordaz y San Félix (Ciudad Guayana)', ''),
+    zona('VE-CARACAS', 'Caracas', 'A'),
+    zona('VE-CORO', 'Coro', 'I'),
+    zona('US-MI', 'Miami', '', 'US'),
+  ],
+  abiertas: [
+    abierta('Valencia', [S.moto, S.carro]),
+    abierta('Maracay', [S.moto, S.carro]),
+    abierta('El Vigía', [S.moto, S.carro, S.envios]),
+    abierta('Tucaní', [S.moto, S.carro, S.envios]),
+    abierta('Mérida', [S.moto, S.carro, S.envios]),
+    abierta('Puerto Ordaz y San Félix (Ciudad Guayana)', [S.moto, S.carro]),
+    abierta('Caracas', [S.camiones]),
+  ],
+};
+const SITIO = { SITIO_URL: 'https://staging.tumbite.com' };
+const VAL = 'VE-CAR-VALENCIA';
+const dice = (t: string, zonaId: string | null = VAL, idioma: 'es' | 'en' = 'es') =>
+  comprobarConMapa(t, MAPA, idioma, zonaId).texto;
+const VERDAD = 'En Valencia ya funcionan Moto y Carro.';
+
+afterEach(() => {
+  usarModeloCamila(null);
+  vi.restoreAllMocks();
+});
+
+describe('C-CAMILA-CIUDAD-COMPROBADA: niega una ciudad abierta', () => {
+  it.each([
+    'En Valencia todavía no hay servicio, así que la app no te va a mostrar carreras por ahora.',
+    'Valencia todavía no tiene servicio de Divoox: la app está arrancando en El Vigía y Tucaní, y abre ciudad por ciudad.',
+    'Valencia todavía no está entre las ciudades con servicio: Divoox está arrancando en El Vigía y Tucaní.',
+    'Valencia todavía no está abierta, por eso aún no te llegan carreras.',
+    'Valencia todavía no es una ciudad con servicio activo, y por eso la app no te manda carreras.',
+    'Lo que pasa es que Divoox todavía no está operando en Valencia, Carabobo.',
+    'Claro, en Valencia todavía no hay carreras porque la ciudad aún no está abierta.',
+    'Con la moto ya puedes arrancar cuando el servicio abra en Valencia.',
+    'Cuando Divoox llegue a Valencia, tu cuenta queda lista para conectarte.',
+    'Así es, en Valencia toca esperar a que abramos la ciudad.',
+    'El servicio arranca el 18 en Valencia.',
+    'Entra a Divoox Driver, elige Valencia y toca «Avísame cuando llegue».',
+    '¿Quieres que te diga cómo avisarte cuando llegue a Valencia?',
+    'Divoox está arrancando en El Vigía y Tucaní (Mérida), y abre ciudad por ciudad.',
+    'Cuando Divoox abra en tu ciudad, las carreras te van a llegar.',
+  ])('«%s» no sale', (frase) => {
+    expect(dice(frase)).toBe(VERDAD);
+  });
+
+  it('cambia solo la frase falsa y quita lo que colgaba de ella', () => {
+    expect(
+      dice(
+        [
+          'Tu cuenta está activada para Moto, así que por papeles no hay nada pendiente.',
+          'Lo que falta es la ciudad: Divoox todavía no está operando en Valencia.',
+          'Hoy está arrancando en El Vigía y Tucaní, en Mérida, y abre ciudad por ciudad.',
+          'Por eso te puedes conectar, pero no te salen carreras.',
+          'En la app puedes activar «Avísame cuando llegue» para que te avisemos cuando abramos allá.',
+          'Tu saldo sigue ahí, no se pierde.',
+        ].join('\n'),
+      ),
+    ).toBe(
+      `Tu cuenta está activada para Moto, así que por papeles no hay nada pendiente.\n${VERDAD}\nTu saldo sigue ahí, no se pierde.`,
+    );
+    expect(dice('Todavía no, Ana.\nValencia aún no tiene servicio.')).toBe(VERDAD);
+  });
+
+  it('un estado con ciudades abiertas, una ciudad con varios nombres y el inglés', () => {
+    expect(dice('Carabobo todavía no está entre las ciudades con servicio activo.')).toBe(
+      'En Carabobo ya estamos en Valencia.',
+    );
+    expect(dice('En San Félix todavía no hay servicio.', null)).toBe(
+      'En Puerto Ordaz y San Félix (Ciudad Guayana) ya funcionan Moto y Carro.',
+    );
+    expect(dice('Divoox isn’t available in Valencia yet.', null, 'en')).toBe(
+      'In Valencia you can already use Moto and Car.',
+    );
+    expect(dice('Valencia 目前还没有开通服务。', null, 'en')).toMatch(/Valencia 目前可用的服务/);
+  });
+});
+
+describe('C-CAMILA-CIUDAD-COMPROBADA: el caso contrario', () => {
+  const NEUTRA = /La app te muestra lo que hay en tu dirección/;
+  it.each([
+    'En Coro ya hay servicio.',
+    'Coro ya tiene servicio, puedes pedir cuando quieras.',
+    'Ya estamos en Coro.',
+    'En Coro ya puedes pedir Moto.',
+    'En Coro ya puedes conectarte y recibir carreras.',
+  ])('ciudad cerrada: «%s» no sale', (frase) => {
+    expect(dice(frase, null)).toMatch(NEUTRA);
+  });
+
+  it('un servicio que ahí no está, y la ciudad que solo tiene Camiones', () => {
+    expect(dice('En Valencia ya puedes pedir Moto, Carro y Envíos.')).toBe(VERDAD);
+    expect(dice('En Caracas ya hay servicio.', null)).toBe(
+      'Por ahora, en Caracas funciona Camiones.',
+    );
+    expect(dice('En Caracas ya puedes recibir viajes en Moto.', null)).toBe(
+      'Por ahora, en Caracas funciona Camiones.',
+    );
+  });
+});
+
+describe('C-CAMILA-CIUDAD-COMPROBADA: lo correcto sale idéntico', () => {
+  it.each([
+    'En Valencia ya funcionan Moto y Carro.\n\n¿Te ayudo con algo más?',
+    'En Coro todavía no hay servicio.',
+    'En Valencia todavía no hay Envíos.',
+    'En Valencia no estás activado para Carro: falta tu licencia.',
+    'Tu cuenta no está activa en Valencia todavía.',
+    'Ahora mismo no hay pedidos cerca de ti en Valencia.',
+    'El Gerente de Zona de Valencia te contesta por WhatsApp.',
+    'Tu saldo ya te sirve para arrancar cuando llegues a Valencia.',
+    'En Coro ya puedes registrar tu moto y tu cuenta queda lista.',
+    'En Valencia la oficina abre a las 8:00 a. m. y el viaje al Centro cuesta $2.99.',
+    'En Tucaní y El Vigía ya funcionan Envíos.',
+    'Puedes crear tu cuenta desde cualquier lugar: si tu ciudad todavía no tiene servicio, la app te lo dice y te ofrece «Avísame cuando llegue».',
+    '¿Estás en Valencia o en Coro?',
+    '1. Abre Divoox Driver.\n2. Toca «Conectarme».\n\nMira https://divoox.com/es/city/valencia/prices',
+  ])('«%s»', (frase) => {
+    expect(comprobarConMapa(frase, MAPA, 'es', VAL)).toEqual({ texto: frase, cambio: false });
+  });
+
+  it('un texto enorme no la frena', () => {
+    const t0 = performance.now();
+    dice('en valencia todavia si ya no hay '.repeat(1500));
+    expect(performance.now() - t0).toBeLessThan(1500);
+  });
+});
+
+/** Valencia abierta con Moto en la base y una cuenta de conductor de allá. */
+async function escenario() {
+  const m = mundo(
+    { YAD_TOKEN: 'tok', DEEPSEEK_API_KEY: 'llave-de-prueba-de-modelo-1234' },
+    { host: 'staging.tumbite.com' },
+  );
+  await conPermisoIaDelChat(m.DB);
+  const admin = await m.cuenta('admin', 'Soporte Divoox');
+  await m.DB.prepare('INSERT INTO config (clave, valor) VALUES (?, ?)')
+    .bind(
+      'pasajeros_pais:VE',
+      JSON.stringify({
+        servicios: ['moto'],
+        solicitudMarca: '50218051',
+        abiertoPor: admin.id,
+        abiertoEn: '2026-11-16',
+        nota: '',
+      }),
+    )
+    .run();
+  const r = await m.llamar(
+    'POST',
+    '/datos/admin/viajes/ciudades',
+    {
+      servicio: 'moto',
+      zona: {
+        id: VAL,
+        nombre: 'Valencia',
+        lat: 10.1621,
+        lng: -68.0077,
+        radioKm: 15,
+        zonaHoraria: 'America/Caracas',
+      },
+      motivo: 'Abrir Moto en la ciudad',
+    },
+    admin.token,
+  );
+  expect(r.estado).toBe(201);
+  const persona = await m.cuenta('cliente', 'Persona de Prueba');
+  await m.DB.prepare('UPDATE usuarios SET zona_id = ? WHERE id = ?').bind(VAL, persona.id).run();
+  const decir = (texto: string) =>
+    m.llamar('POST', '/datos/camila/mensaje', { texto, canal: 'web' }, persona.token, {
+      'x-idioma': 'es',
+      'cf-ipcountry': 'VE',
+    });
+  return { m, persona, decir };
+}
+const FALSA = 'En Valencia todavía no hay servicio: Divoox está arrancando en El Vigía y Tucaní.';
+
+describe('C-CAMILA-CIUDAD-COMPROBADA: las dos barreras, por la puerta real', () => {
+  it('a la salida: lo que escribe el modelo se corrige antes de guardarse y enviarse', async () => {
+    const e = await escenario();
+    usarModeloCamila(async () => ({ partes: [{ text: FALSA }], entrada: 1, salida: 1 }));
+    const r = (await e.decir('necesito saber si trabajan por donde vivo')).datos
+      .respuesta as string;
+    expect(r).toMatch(/En Valencia ya funciona Moto/);
+    expect(r).not.toMatch(/no hay servicio|Tucaní/);
+    const guardado = await e.m.DB.prepare(
+      "SELECT texto FROM camila_mensajes WHERE autor = 'camila' ORDER BY rowid DESC LIMIT 1",
+    ).first<{ texto: string }>();
+    expect(guardado?.texto).toBe(r);
+  });
+
+  it('a la entrada: su frase vieja no vuelve al modelo, y en el hilo queda como estaba', async () => {
+    const e = await escenario();
+    const llamadas: { turnos: unknown }[] = [];
+    usarModeloCamila(async (_env, p) => {
+      llamadas.push(p);
+      return { partes: [{ text: 'Con gusto te ayudo.' }], entrada: 1, salida: 1 };
+    });
+    await e.decir('necesito saber si trabajan por donde vivo');
+    await e.m.DB.prepare("UPDATE camila_mensajes SET texto = ? WHERE autor = 'camila'")
+      .bind(FALSA)
+      .run();
+    await e.m.DB.prepare('UPDATE camila_personas SET resumen = ?').bind(FALSA).run();
+    llamadas.length = 0;
+    await e.decir('entonces qué hago para empezar con ustedes');
+    const recibido = JSON.stringify(llamadas[0]?.turnos);
+    expect(recibido).toMatch(/En Valencia ya funciona Moto/);
+    expect(recibido).not.toMatch(/todavía no hay servicio/);
+    const viejo = await e.m.DB.prepare(
+      "SELECT texto FROM camila_mensajes WHERE autor = 'camila' ORDER BY rowid LIMIT 1",
+    ).first<{ texto: string }>();
+    expect(viejo?.texto).toBe(FALSA);
+  });
+
+  it('donde solo hay Camiones, la lista lo dice y no se lee como ciudad con viajes', () => {
+    const de = (nombre: string) => MAPA.abiertas.find((c) => c.nombre === nombre)!;
+    expect(nombreConLoQueHay(de('Caracas'), 'es')).toBe('Caracas (solo Camiones)');
+    expect(nombreConLoQueHay(de('Caracas'), 'en')).toBe('Caracas (only Trucks)');
+    expect(nombreConLoQueHay(de('Valencia'), 'es')).toBe('Valencia');
+  });
+
+  it('lo que el propio código dice de las ciudades sale idéntico', async () => {
+    const e = await escenario();
+    const d = await dondeFunciona(e.m.DB, SITIO, VAL, 'es');
+    expect(d.paraLaPersona).toMatch(/En tu ciudad, Valencia, ya funcionan Moto/);
+    expect(await comprobarCiudades(e.m.DB, SITIO, d.paraLaPersona, 'es', VAL)).toBe(
+      d.paraLaPersona,
+    );
+  });
+
+  it('si la base no se puede leer, no niega ni afirma, y queda en el registro', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const falla = () => Promise.reject(new Error('base caída'));
+    const sentencia = { bind: () => sentencia, all: falla, first: falla, run: falla };
+    const rota = { prepare: () => sentencia, batch: falla } as unknown as D1Database;
+    const r = await comprobarCiudades(rota, {}, FALSA, 'es', null);
+    expect(r).toMatch(/La app te muestra lo que hay en tu dirección/);
+    expect(r).not.toMatch(/no hay servicio/);
+    expect(error).toHaveBeenCalled();
+    expect(sinDato('Hola, ¿en qué te ayudo?', 'es')).toBe('Hola, ¿en qué te ayudo?');
+  });
+});

@@ -1,3 +1,4 @@
+2026-12-27 · desarrollador · C-CAMILA-CIUDAD-COMPROBADA (todos los países): lo que Camila dice de una ciudad se compara con la base a la salida y en el historial; probado en rojo y en seco · a medias, falta el visto del revisor, la autorización de Richard y la nube
 2026-12-27 · sesión de trenes · tren «mismo toque» (68ce65bc70d), encima de Camiones · en curso · fase-tren-27dic-mismo-toque
 2026-12-27 · sesión de trenes · tren Camiones (9145c65f073), encima del chat y Cuba tres; nace apagado en todas las ciudades · en curso · fase-tren-27dic-camiones-b
 2026-12-27 · sesión de trenes · recorrido «servicios conectados»: olvidaba que la lista de servicios de la ciudad se recuerda un minuto; rojo en 52060455323 (tanda 5) al cambiar el orden de las pruebas; solo cambia la prueba · en curso · fase-tren-27dic-cuba-tres-c
