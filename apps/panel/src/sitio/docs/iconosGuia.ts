@@ -48,7 +48,7 @@ const REGLAS: [RegExp, LucideIcon][] = [
   [/^online-for-several-services/, PlugZap],
   [/^add-a-service/, ShieldCheck],
   // C-PLAZO-PAPELES y C-PERFIL-CONDUCTOR: el plazo con un reloj, los perfiles con una persona.
-  [/^document-deadline/, Clock],
+  [/^document-deadline|^requested-again/, Clock],
   [/^your-rider-profile|^meet-your-driver/, User],
   [/customers-presentation/, ShoppingBag],
   [/restaurants-presentation/, Store],

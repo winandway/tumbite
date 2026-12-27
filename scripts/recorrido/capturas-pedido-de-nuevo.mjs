@@ -1,0 +1,149 @@
+// Capturas REALES de «Necesitamos algo otra vez» (C-PEDIDO-SE-SUBE) en Divoox Driver — todos los
+// países. Usa la vista previa de la rama: crea una cuenta de conductor de prueba (correo .test) y solo
+// las respuestas de lo pedido son de EJEMPLO. No toca producción y no sube ninguna foto.
+//   pedido-de-nuevo-inicio-<es|en> → la tarjeta del inicio
+//   pedido-de-nuevo-foto-<es|en>   → la pantalla con lo pedido y «Tomar foto»
+//   → docs/capturas/pedido-de-nuevo/*.png y apps/panel/public/docs/*.webp
+// En español, una ciudad de habla hispana; en inglés, Novi, Michigan (C-CAPTURAS-POR-IDIOMA).
+// Uso: node scripts/recorrido/capturas-pedido-de-nuevo.mjs https://divoox-preview-<rama>.windoce1.workers.dev
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { chromium } from '@playwright/test';
+import sharp from 'sharp';
+
+const URL = (process.argv[2] ?? '').replace(/\/$/, '');
+if (
+  !/^https:\/\/divoox-preview-[a-z0-9-]+\.windoce1\.workers\.dev$|^http:\/\/localhost:\d+$/.test(
+    URL,
+  )
+)
+  throw new Error('Dame la dirección de la vista previa de la rama (nunca producción).');
+const RAIZ = join(import.meta.dirname, '..', '..');
+const SALIDA = join(RAIZ, 'docs', 'capturas', 'pedido-de-nuevo');
+const WEB = join(RAIZ, 'apps', 'panel', 'public', 'docs');
+mkdirSync(SALIDA, { recursive: true });
+
+const lugar = (en) =>
+  en ? { latitude: 42.4806, longitude: -83.4755 } : { latitude: 8.6219, longitude: -71.6531 };
+const ejemplo = (en) => {
+  const motivo = en ? 'the photo came out blurry' : 'la foto salió borrosa';
+  return {
+    faltas: [
+      {
+        clave: 'vehiculo_rechazado',
+        quien: 'conductor',
+        vehiculoId: 'ejemplo',
+        vehiculoTipo: 'carro',
+        noFrena: true,
+        motivo: en
+          ? `Send us again the license plate photo: ${motivo}.`
+          : `Mándanos otra vez la foto de la placa: ${motivo}.`,
+        pedido: { clave: 'foto_placa', claves: ['foto_placa'] },
+      },
+    ],
+    vehiculos: [
+      {
+        id: 'ejemplo',
+        tipo: 'carro',
+        carroceria: 'auto',
+        marca: en ? 'Sample' : 'Ejemplo',
+        modelo: 'Sedan',
+        anio: 2022,
+        color: en ? 'Gray' : 'Gris',
+        placa: 'ABC0000',
+        plazas: 4,
+        estado: 'aprobado',
+        motivo: '',
+        activo: true,
+        servicios: [],
+        documentos: [{ id: 'p', tipo: 'foto_placa', estado: 'rechazado', motivo, venceEn: null }],
+      },
+    ],
+  };
+};
+
+const navegador = await chromium.launch();
+try {
+  for (const idioma of ['es', 'en']) {
+    const en = idioma === 'en';
+    const r = await fetch(`${URL}/datos/cuentas/registro`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        nombre: en ? 'Sam Carter' : 'José Rojas',
+        correo: `pedido-${idioma}-${Date.now().toString(36)}@recorrido.test`,
+        clave: `Rec-${crypto.randomUUID()}`,
+        rol: 'repartidor',
+        idioma,
+      }),
+    });
+    const cuenta = await r.json();
+    if (!r.ok) throw new Error(`registro: ${r.status} ${JSON.stringify(cuenta)}`);
+    const datos = ejemplo(en);
+    const ctx = await navegador.newContext({
+      viewport: { width: 390, height: 780 },
+      deviceScaleFactor: 2,
+      isMobile: true,
+      hasTouch: true,
+      locale: en ? 'en-US' : 'es-US',
+      geolocation: lugar(en),
+      permissions: ['geolocation'],
+    });
+    await ctx.addInitScript(
+      ([pase, u, i]) => {
+        localStorage.setItem('tumbite.idioma', i);
+        localStorage.setItem('tumbite.sesion', pase);
+        localStorage.setItem(`divoox.permisos.${u}`, '1');
+        localStorage.setItem('divoox:anuncio-interno:flota-pesada-2027', '2999-12-31');
+      },
+      [cuenta.token, cuenta.usuario.id, idioma],
+    );
+    const p = await ctx.newPage();
+    const errores = [];
+    p.on('pageerror', (e) => errores.push(String(e)));
+    await p.route('**/datos/conductor/que-te-falta', (x) =>
+      x.fulfill({ json: { faltas: datos.faltas, enEspera: false } }),
+    );
+    await p.route('**/datos/conductor/vehiculos', (x) =>
+      x.request().method() === 'GET'
+        ? x.fulfill({ json: { vehiculos: datos.vehiculos } })
+        : x.continue(),
+    );
+    // La cuenta es nueva: sus papeles ya entregados, para que se vea solo lo pedido.
+    await p.route('**/datos/conductor/verificacion*', async (x) => {
+      const res = await x.fetch();
+      const j = await res.json().catch(() => ({}));
+      if (Array.isArray(j.papeles))
+        j.papeles = j.papeles.map((k) => ({ ...k, estado: 'aprobado', fotos: k.fotos ?? [] }));
+      await x.fulfill({ response: res, json: j });
+    });
+    const guardar = async (nombre) => {
+      const png = join(SALIDA, `${nombre}-${idioma}.png`);
+      await p.screenshot({ path: png });
+      await sharp(png)
+        .webp({ quality: 82 })
+        .toFile(join(WEB, `${nombre}-${idioma}.webp`));
+      console.log(`✓ ${nombre}-${idioma}`);
+    };
+    await p.goto(`${URL}/driver/`);
+    try {
+      const boton = p.getByTestId('falta-boton');
+      await boton.waitFor({ timeout: 45_000 });
+      await boton.scrollIntoViewIfNeeded();
+      await p.waitForTimeout(1500);
+      await guardar('pedido-de-nuevo-inicio');
+      await boton.click();
+      await p.getByTestId('pedido-foto_placa').waitFor({ timeout: 20_000 });
+      await p.getByText(en ? 'Take photo' : 'Tomar foto', { exact: true }).waitFor();
+      await p.waitForTimeout(800);
+      await guardar('pedido-de-nuevo-foto');
+    } catch (e) {
+      await p.screenshot({ path: join(SALIDA, `fallo-${idioma}.png`) });
+      throw e;
+    }
+    if (errores.length) throw new Error(errores.join('\n'));
+    await ctx.close();
+  }
+} finally {
+  await navegador.close();
+}

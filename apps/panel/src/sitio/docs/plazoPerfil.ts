@@ -78,6 +78,45 @@ export const GUIAS_PLAZO_PERFIL: Record<Idioma, PorSeccion> = {
         nota: 'Toma las fotos con buena luz, con el papel completo y sin reflejos: es lo que más acelera la revisión.',
       },
       {
+        id: 'requested-again',
+        titulo: 'Si te pedimos una foto o un papel otra vez',
+        resumen:
+          'Lo que te pedimos de nuevo aparece en el inicio de Divoox Driver, con el motivo y su botón para mandarlo.',
+        explicacion: [
+          'A veces necesitamos otra vez una foto de tu vehículo, tu seguro o tu registro: salió borrosa, quedó cortada o hace falta una más reciente. Te llega un aviso y, en el inicio de Divoox Driver, ves la tarjeta «Necesitamos algo otra vez» con lo que hace falta y por qué.',
+          'Toca el aviso o la tarjeta: se abre una pantalla con lo que te pedimos y nada más. Toca «Tomar foto» y listo. Si ya lo tienes guardado en tu teléfono, toca «Subir archivo».',
+          'Mientras corre el plazo que te dice el aviso, sigues trabajando como siempre. Si tu cuenta quedó en pausa por eso, vuelves a recibir viajes apenas lo mandas.',
+          'Lo que mandas lo revisa nuestro equipo. Lo que ya tenías aprobado sigue contando mientras tanto.',
+        ],
+        capturas: [
+          foto(
+            'pedido-de-nuevo-inicio',
+            'es',
+            'El inicio de Divoox Driver con la tarjeta «Necesitamos algo otra vez», que pide la foto de la placa porque salió borrosa, y el botón «Mandarlo ahora».',
+            'En el inicio ves qué te pedimos y por qué.',
+          ),
+          foto(
+            'pedido-de-nuevo-foto',
+            'es',
+            'La pantalla «Necesitamos esto otra vez» con la foto de la placa, su motivo y los botones «Tomar foto» y «Subir archivo».',
+            'Tomas la foto ahí mismo o la subes desde tu teléfono.',
+          ),
+        ],
+        preguntas: [
+          '¿Dónde subo lo que me pidieron otra vez?',
+          '¿Por qué me piden de nuevo una foto de mi vehículo?',
+          '¿Puedo seguir trabajando si me pidieron un papel otra vez?',
+          'Mi cuenta está en pausa por un documento, ¿qué hago?',
+        ],
+        pasos: [
+          'Abre Divoox Driver. En el inicio está la tarjeta «Necesitamos algo otra vez».',
+          'Toca «Mandarlo ahora».',
+          'Lee el motivo y toca «Tomar foto» o «Subir archivo».',
+          'Listo: nos llega sola y te avisamos.',
+        ],
+        nota: 'Si tu app todavía muestra «Hay que corregir tu carro», toca «Corregir»: ahí también se manda.',
+      },
+      {
         id: 'your-rider-profile',
         titulo: 'Tu perfil para los pasajeros',
         resumen:
@@ -224,6 +263,45 @@ export const GUIAS_PLAZO_PERFIL: Record<Idioma, PorSeccion> = {
           'Wait for our notice. If a photo needs to be redone, retake it and you’re done.',
         ],
         nota: 'Take your photos in good light, with the whole document in view and no glare: it’s what speeds up the review the most.',
+      },
+      {
+        id: 'requested-again',
+        titulo: 'If we ask for a photo or document again',
+        resumen:
+          'What we ask for again shows up on your Divoox Driver home screen, with the reason and a button to send it.',
+        explicacion: [
+          'Sometimes we need a photo of your vehicle, your insurance or your registration again: it came out blurry, it was cut off or we need a more recent one. You get a notification and, on your Divoox Driver home screen, you see the card “We need something again” with what we need and why.',
+          'Tap the notification or the card: a screen opens with what we asked for and nothing else. Tap “Take photo” and you’re done. If it’s already saved on your phone, tap “Upload file”.',
+          'While the deadline in the notification is running, you keep working as usual. If your account was paused because of it, you start getting trips again as soon as you send it.',
+          'Our team reviews what you send. What was already approved still counts in the meantime.',
+        ],
+        capturas: [
+          foto(
+            'pedido-de-nuevo-inicio',
+            'en',
+            'The Divoox Driver home screen with the card “We need something again”, asking for the license plate photo because it came out blurry, and the button “Send it now”.',
+            'Your home screen shows what we need and why.',
+          ),
+          foto(
+            'pedido-de-nuevo-foto',
+            'en',
+            'The screen “We need this again” with the license plate photo, its reason and the buttons “Take photo” and “Upload file”.',
+            'Take the photo right there or upload it from your phone.',
+          ),
+        ],
+        preguntas: [
+          'Where do I upload what I was asked for again?',
+          'Why am I being asked for a photo of my vehicle again?',
+          'Can I keep working if I was asked for a document again?',
+          'My account is paused because of a document, what do I do?',
+        ],
+        pasos: [
+          'Open Divoox Driver. The card “We need something again” is on your home screen.',
+          'Tap “Send it now”.',
+          'Read the reason and tap “Take photo” or “Upload file”.',
+          'Done: it reaches us on its own and we’ll let you know.',
+        ],
+        nota: 'If your app still shows “We need you to fix your car”, tap “Fix it”: you can send it there too.',
       },
       {
         id: 'your-rider-profile',

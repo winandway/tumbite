@@ -3125,6 +3125,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "drivers/requested-again",
+  "titulo": "Si te pedimos una foto o un papel otra vez",
+  "resumen": "Lo que te pedimos de nuevo aparece en el inicio de Divoox Driver, con el motivo y su botón para mandarlo.",
+  "preguntas": [
+   "¿Dónde subo lo que me pidieron otra vez?",
+   "¿Por qué me piden de nuevo una foto de mi vehículo?",
+   "¿Puedo seguir trabajando si me pidieron un papel otra vez?",
+   "Mi cuenta está en pausa por un documento, ¿qué hago?"
+  ],
+  "pasos": [
+   "Abre Divoox Driver. En el inicio está la tarjeta «Necesitamos algo otra vez».",
+   "Toca «Mandarlo ahora».",
+   "Lee el motivo y toca «Tomar foto» o «Subir archivo».",
+   "Listo: nos llega sola y te avisamos."
+  ],
+  "cuerpo": "A veces necesitamos otra vez una foto de tu vehículo, tu seguro o tu registro: salió borrosa, quedó cortada o hace falta una más reciente. Te llega un aviso y, en el inicio de Divoox Driver, ves la tarjeta «Necesitamos algo otra vez» con lo que hace falta y por qué. Toca el aviso o la tarjeta: se abre una pantalla con lo que te pedimos y nada más. Toca «Tomar foto» y listo. Si ya lo tienes guardado en tu teléfono, toca «Subir archivo». Mientras corre el plazo que te dice el aviso, sigues trabajando como siempre. Si tu cuenta quedó en pausa por eso, vuelves a recibir viajes apenas lo mandas. Lo que mandas lo revisa nuestro equipo. Lo que ya tenías aprobado sigue contando mientras tanto."
+ },
+ {
+  "idioma": "es",
   "ruta": "drivers/your-rider-profile",
   "titulo": "Tu perfil para los pasajeros",
   "resumen": "Ve cómo te ven los pasajeros en su viaje y complétalo con los idiomas que hablas y un dato tuyo.",
@@ -6970,6 +6989,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Wait for our notice. If a photo needs to be redone, retake it and you’re done."
   ],
   "cuerpo": "So you can start earning sooner, in many places you don’t need every document approved on day one. When your main documents are approved, you get the “You can start working!” notice and from then on you can go online. You submit the rest of your documents within a deadline, which is usually one month, and the notice tells you the exact date. What you need to start depends on where you drive, and the app tells you. In some places, new accounts also upload a photo of their ID before going online: with it we confirm it’s you. Uploading it is enough; the review follows its course while you work. If your account was already active, nothing changes for you and you upload it within your deadline. The front photo of your vehicle is not part of the deadline: it is the one your customer sees when you are on the way, so you take it before you start. It takes a moment, with the app’s camera. At the top of the Divoox Driver home screen you see the “Your documents” card: your photo, each document (your face, your ID, your license, and your insurance) with its status, how many photos are ready, and how many days you have left. Approved items turn green. You can also find it in your profile. You take the photos on the spot with the app’s camera, one at a time, with a frame that shows where to place the document. They are not uploaded from your files. If a photo isn’t the right one, such as a blurry one or the wrong document, the app tells you right away and you can retake it. As soon as you upload the photos for a document, we get them: you don’t need to tap anything else. Your identity r…"
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/requested-again",
+  "titulo": "If we ask for a photo or document again",
+  "resumen": "What we ask for again shows up on your Divoox Driver home screen, with the reason and a button to send it.",
+  "preguntas": [
+   "Where do I upload what I was asked for again?",
+   "Why am I being asked for a photo of my vehicle again?",
+   "Can I keep working if I was asked for a document again?",
+   "My account is paused because of a document, what do I do?"
+  ],
+  "pasos": [
+   "Open Divoox Driver. The card “We need something again” is on your home screen.",
+   "Tap “Send it now”.",
+   "Read the reason and tap “Take photo” or “Upload file”.",
+   "Done: it reaches us on its own and we’ll let you know."
+  ],
+  "cuerpo": "Sometimes we need a photo of your vehicle, your insurance or your registration again: it came out blurry, it was cut off or we need a more recent one. You get a notification and, on your Divoox Driver home screen, you see the card “We need something again” with what we need and why. Tap the notification or the card: a screen opens with what we asked for and nothing else. Tap “Take photo” and you’re done. If it’s already saved on your phone, tap “Upload file”. While the deadline in the notification is running, you keep working as usual. If your account was paused because of it, you start getting trips again as soon as you send it. Our team reviews what you send. What was already approved still counts in the meantime."
  },
  {
   "idioma": "en",
