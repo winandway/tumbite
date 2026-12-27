@@ -1,0 +1,247 @@
+import { HORA, aSql } from '../auditor/reglas';
+import { vueltaAuditor } from '../auditor/vuelta';
+import { asegurarEsquema } from '../esquema';
+import { mundo } from './ayuda';
+
+/** C-CAMILA-AUDITOR: una base con personas, mensajes y señales inventadas, para las pruebas del auditor. */
+export const AHORA = Date.parse('2027-02-10T12:00:00Z');
+
+export async function escenario(ahora = AHORA) {
+  const m = mundo();
+  await asegurarEsquema(m.DB);
+  let n = 0;
+  const hace = (horas: number) => aSql(ahora - horas * HORA);
+  const q = (sql: string, ...v: unknown[]) =>
+    m.DB.prepare(sql)
+      .bind(...v)
+      .run();
+  /** Una ficha del buzón; con `rol`, enlazada a una cuenta. */
+  async function persona(
+    o: { rol?: 'repartidor' | 'cliente'; prueba?: boolean; zona?: string } = {},
+  ) {
+    n += 1;
+    const id = `ficha-${n}`;
+    const cuenta = o.rol ? `cuenta-${n}` : null;
+    if (cuenta)
+      await q(
+        "INSERT INTO usuarios (id, correo, nombre, rol, clave_hash, es_prueba) VALUES (?, ?, ?, ?, '-', ?)",
+        cuenta,
+        `${cuenta}@ejemplo.com`,
+        `Persona ${n}`,
+        o.rol,
+        o.prueba ? 1 : 0,
+      );
+    await q(
+      'INSERT INTO camila_personas (id, usuario_id, nombre, zona_id) VALUES (?, ?, ?, ?)',
+      id,
+      cuenta,
+      `Persona ${n}`,
+      o.zona ?? null,
+    );
+    return { id, cuenta: cuenta ?? '' };
+  }
+  async function dice(
+    p: { id: string },
+    autor: 'persona' | 'camila' | 'equipo',
+    texto: string,
+    horas: number,
+    extra: { autorId?: string; marca?: string } = {},
+  ) {
+    n += 1;
+    const id = `mensaje-${n}`;
+    await q(
+      `INSERT INTO camila_mensajes (id, persona_id, canal, autor, autor_id, texto, herramienta, creado_en)
+       VALUES (?, ?, 'whatsapp', ?, ?, ?, ?, ?)`,
+      id,
+      p.id,
+      autor,
+      extra.autorId ?? null,
+      texto,
+      extra.marca ?? null,
+      hace(horas),
+    );
+    return id;
+  }
+  /** Pregunta hace `horas` y Camila le contesta una hora después. Devuelve el id del asunto. */
+  async function pregunta(p: { id: string }, texto: string, horas: number) {
+    const id = await dice(p, 'persona', texto, horas);
+    await dice(p, 'camila', 'Te explico cómo se hace.', horas - 1);
+    return id;
+  }
+  const conexion = (
+    cuenta: string,
+    horas: number,
+    evento: 'conectado' | 'rechazado' = 'conectado',
+  ) =>
+    q(
+      "INSERT INTO conexion_intentos (conductor_id, evento, motivo, origen, en) VALUES (?, ?, 'prueba', 'servidor', ?)",
+      cuenta,
+      evento,
+      hace(horas),
+    );
+  const recarga = (cuenta: string, creada: number, atendida: number, estado: string) =>
+    q(
+      `INSERT INTO recargas_pago_movil
+         (id, conductor_id, zona_id, agente_id, monto, pagado_en, referencia, banco_origen, captura, estado, atendida_en, creado_en)
+       VALUES (?1, ?2, 'ZZ-PRUEBA', 'agente-prueba', 500, 'USD', ?1, 'Banco', 'captura', ?3, ?4, ?5)`,
+      `recarga-${(n += 1)}`,
+      cuenta,
+      estado,
+      hace(atendida),
+      hace(creada),
+    );
+  const documento = (cuenta: string, estado: string, creado: number, revisado: number | null) =>
+    q(
+      `INSERT INTO conductor_documentos (id, conductor_id, tipo, clave, estado, creado_en, revisado_en)
+       VALUES (?, ?, 'licencia_moto', 'clave', ?, ?, ?)`,
+      `documento-${(n += 1)}`,
+      cuenta,
+      estado,
+      hace(creado),
+      revisado === null ? null : hace(revisado),
+    );
+  /** Una licencia aprobada, con lo que quedó anotado en la bitácora del equipo cada vez que se decidió. */
+  const aprobarLicencia = async (
+    cuenta: string,
+    creada: number,
+    decisiones: { horas: number; antes: string | null }[],
+  ) => {
+    const id = `documento-${(n += 1)}`;
+    await q(
+      `INSERT INTO conductor_documentos (id, conductor_id, tipo, clave, estado, creado_en, revisado_en)
+       VALUES (?, ?, 'licencia_moto', 'clave', 'aprobado', ?, ?)`,
+      id,
+      cuenta,
+      hace(creada),
+      hace(decisiones.at(-1)?.horas ?? creada),
+    );
+    for (const d of decisiones)
+      await q(
+        `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json, creado_en)
+         VALUES (?, 'conductor.documento', ?, ?, '{"estado":"aprobado"}', ?)`,
+        cuenta,
+        `conductor:${cuenta}:${id}`,
+        JSON.stringify(d.antes === null ? { id } : { id, estado: d.antes }),
+        hace(d.horas),
+      );
+  };
+  /** Un vehículo aprobado hace `horas`; `antes` es el estado que consta en su historial, si consta. */
+  const aprobarVehiculo = async (cuenta: string, horas: number, antes: string | null) => {
+    const id = `vehiculo-${(n += 1)}`;
+    await q(
+      `INSERT INTO vehiculos (id, conductor_id, tipo, estado, aprobado_en, creado_en)
+       VALUES (?, ?, 'bicicleta', 'aprobado', ?, ?)`,
+      id,
+      cuenta,
+      hace(horas),
+      hace(500),
+    );
+    if (antes)
+      await q(
+        `INSERT INTO vehiculo_revisiones (vehiculo_id, estado_anterior, estado_nuevo, creado_en)
+         VALUES (?, ?, 'aprobado', ?)`,
+        id,
+        antes,
+        hace(horas),
+      );
+    return id;
+  };
+  const bloqueo = (cuenta: string, desde: number, levantado: number | null, hasta?: number) =>
+    q(
+      `INSERT INTO conductor_bloqueos (id, conductor_id, motivo, desde, hasta, creado_por, levantado_en)
+       VALUES (?1, ?2, 'prueba', ?3, ?4, ?2, ?5)`,
+      `bloqueo-${(n += 1)}`,
+      cuenta,
+      hace(desde),
+      hasta === undefined ? null : hace(hasta),
+      levantado === null ? null : hace(levantado),
+    );
+  /** Una oferta de viaje creada hace `creada` horas. Sin `vista` ni respuesta suya, no la vio. */
+  const oferta = async (
+    cuenta: string,
+    creada: number,
+    o: { vista?: number; estado?: 'vencida' | 'aceptada' | 'rechazada'; respondida?: number } = {},
+  ) => {
+    const quien = await persona({ rol: 'cliente' });
+    const vehiculo = await aprobarVehiculo(cuenta, 500, null);
+    const id = `operacion-${(n += 1)}`;
+    await q(
+      `INSERT INTO operaciones (id, servicio_id, tipo_operacion, cliente_id, zona_id, estado_general)
+       VALUES (?, 'carro', 'viaje_pasajero', ?, 'US-FL-MIAMI', 'buscando')`,
+      id,
+      quien.cuenta,
+    );
+    await q(
+      `INSERT INTO ofertas_operacion
+         (operacion_id, conductor_id, vehiculo_id, estado, creada_en, expira_en, vista_en, respondida_en)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?5, ?6, ?7)`,
+      id,
+      cuenta,
+      vehiculo,
+      o.estado ?? 'vencida',
+      hace(creada),
+      o.vista === undefined ? null : hace(o.vista),
+      o.respondida === undefined ? null : hace(o.respondida),
+    );
+  };
+  const confirmarCorreo = (cuenta: string, horas: number) =>
+    q('UPDATE usuarios SET correo_confirmado_en = ? WHERE id = ?', hace(horas), cuenta);
+  const ticketPorCorreo = (correo: string, horas: number) =>
+    q(
+      `INSERT INTO tickets (id, codigo, tipo, estado, nombre, correo, asunto, creado_en)
+       VALUES (?1, ?1, 'soporte', 'abierto', 'Persona', ?2, 'Prueba', ?3)`,
+      `ticket-${(n += 1)}`,
+      correo,
+      hace(horas),
+    );
+  const caso = (p: { id: string }, horas: number, cerradoPor: string | null) =>
+    q(
+      `INSERT INTO camila_casos (id, persona_id, resumen, estado, creado_en, cerrado_en, cerrado_por)
+       VALUES (?, ?, 'Caso de prueba', ?, ?, ?, ?)`,
+      `caso-${(n += 1)}`,
+      p.id,
+      cerradoPor === null ? 'abierto' : 'cerrado',
+      hace(horas),
+      cerradoPor === null ? null : hace(horas - 30),
+      cerradoPor,
+    );
+  const vuelta = (o: { horas?: number; tope?: number } = {}) =>
+    vueltaAuditor(m.DB, {
+      ahora: ahora - (o.horas ?? 0) * HORA,
+      ...(o.tope === undefined ? {} : { tope: o.tope }),
+    });
+  const asunto = (id: string) =>
+    m.DB.prepare('SELECT * FROM auditor_asuntos WHERE id = ?')
+      .bind(id)
+      .first<{ estado: string; razon: string; evidencia: string; contesto: string }>();
+  const historial = async (id: string) =>
+    (
+      await m.DB.prepare(
+        'SELECT antes, estado, reglas FROM auditor_historial WHERE asunto_id = ? ORDER BY en',
+      )
+        .bind(id)
+        .all<{ antes: string; estado: string; reglas: number }>()
+    ).results;
+  return {
+    m,
+    DB: m.DB,
+    q,
+    hace,
+    persona,
+    dice,
+    pregunta,
+    conexion,
+    recarga,
+    documento,
+    aprobarLicencia,
+    aprobarVehiculo,
+    bloqueo,
+    oferta,
+    confirmarCorreo,
+    ticketPorCorreo,
+    caso,
+    vuelta,
+    asunto,
+    historial,
+  };
+}

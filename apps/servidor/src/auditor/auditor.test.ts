@@ -1,9 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { asegurarEsquema } from '../esquema';
 import { contarFilas } from '../presupuestoFilas';
-import { mundo } from '../pruebas/ayuda';
+import { AHORA, escenario } from '../pruebas/auditor';
 import { TAREAS_RELOJ } from '../rutas/operacion';
 import { armarAsuntos, type Mensaje } from './asuntos';
 import { CLAVE_INTERRUPTOR } from './avance';
@@ -17,148 +16,7 @@ import { PRESUPUESTO_AUDITOR, vueltaAuditor } from './vuelta';
  * (docs/CAMILA-AUDITOR.md), con su número, y las de armar asuntos, avanzar por partes y no gastar.
  * Todo es inventado: aquí no va ningún texto ni dato real de nadie.
  */
-const AHORA = Date.parse('2027-02-10T12:00:00Z');
 const NO_CONECTA = 'No me puedo conectar';
-
-async function escenario(ahora = AHORA) {
-  const m = mundo();
-  await asegurarEsquema(m.DB);
-  let n = 0;
-  const hace = (horas: number) => aSql(ahora - horas * HORA);
-  const q = (sql: string, ...v: unknown[]) =>
-    m.DB.prepare(sql)
-      .bind(...v)
-      .run();
-  /** Una ficha del buzón; con `rol`, enlazada a una cuenta. */
-  async function persona(
-    o: { rol?: 'repartidor' | 'cliente'; prueba?: boolean; zona?: string } = {},
-  ) {
-    n += 1;
-    const id = `ficha-${n}`;
-    const cuenta = o.rol ? `cuenta-${n}` : null;
-    if (cuenta)
-      await q(
-        "INSERT INTO usuarios (id, correo, nombre, rol, clave_hash, es_prueba) VALUES (?, ?, ?, ?, '-', ?)",
-        cuenta,
-        `${cuenta}@ejemplo.com`,
-        `Persona ${n}`,
-        o.rol,
-        o.prueba ? 1 : 0,
-      );
-    await q(
-      'INSERT INTO camila_personas (id, usuario_id, nombre, zona_id) VALUES (?, ?, ?, ?)',
-      id,
-      cuenta,
-      `Persona ${n}`,
-      o.zona ?? null,
-    );
-    return { id, cuenta: cuenta ?? '' };
-  }
-  async function dice(
-    p: { id: string },
-    autor: 'persona' | 'camila' | 'equipo',
-    texto: string,
-    horas: number,
-    extra: { autorId?: string; marca?: string } = {},
-  ) {
-    n += 1;
-    const id = `mensaje-${n}`;
-    await q(
-      `INSERT INTO camila_mensajes (id, persona_id, canal, autor, autor_id, texto, herramienta, creado_en)
-       VALUES (?, ?, 'whatsapp', ?, ?, ?, ?, ?)`,
-      id,
-      p.id,
-      autor,
-      extra.autorId ?? null,
-      texto,
-      extra.marca ?? null,
-      hace(horas),
-    );
-    return id;
-  }
-  /** Pregunta hace `horas` y Camila le contesta una hora después. Devuelve el id del asunto. */
-  async function pregunta(p: { id: string }, texto: string, horas: number) {
-    const id = await dice(p, 'persona', texto, horas);
-    await dice(p, 'camila', 'Te explico cómo se hace.', horas - 1);
-    return id;
-  }
-  const conexion = (
-    cuenta: string,
-    horas: number,
-    evento: 'conectado' | 'rechazado' = 'conectado',
-  ) =>
-    q(
-      "INSERT INTO conexion_intentos (conductor_id, evento, motivo, origen, en) VALUES (?, ?, 'prueba', 'servidor', ?)",
-      cuenta,
-      evento,
-      hace(horas),
-    );
-  const recarga = (cuenta: string, creada: number, atendida: number, estado: string) =>
-    q(
-      `INSERT INTO recargas_pago_movil
-         (id, conductor_id, zona_id, agente_id, monto, pagado_en, referencia, banco_origen, captura, estado, atendida_en, creado_en)
-       VALUES (?1, ?2, 'ZZ-PRUEBA', 'agente-prueba', 500, 'USD', ?1, 'Banco', 'captura', ?3, ?4, ?5)`,
-      `recarga-${(n += 1)}`,
-      cuenta,
-      estado,
-      hace(atendida),
-      hace(creada),
-    );
-  const documento = (cuenta: string, estado: string, creado: number, revisado: number | null) =>
-    q(
-      `INSERT INTO conductor_documentos (id, conductor_id, tipo, clave, estado, creado_en, revisado_en)
-       VALUES (?, ?, 'licencia_moto', 'clave', ?, ?, ?)`,
-      `documento-${(n += 1)}`,
-      cuenta,
-      estado,
-      hace(creado),
-      revisado === null ? null : hace(revisado),
-    );
-  const caso = (p: { id: string }, horas: number, cerradoPor: string | null) =>
-    q(
-      `INSERT INTO camila_casos (id, persona_id, resumen, estado, creado_en, cerrado_en, cerrado_por)
-       VALUES (?, ?, 'Caso de prueba', ?, ?, ?, ?)`,
-      `caso-${(n += 1)}`,
-      p.id,
-      cerradoPor === null ? 'abierto' : 'cerrado',
-      hace(horas),
-      cerradoPor === null ? null : hace(horas - 30),
-      cerradoPor,
-    );
-  const vuelta = (o: { horas?: number; tope?: number } = {}) =>
-    vueltaAuditor(m.DB, {
-      ahora: ahora - (o.horas ?? 0) * HORA,
-      ...(o.tope === undefined ? {} : { tope: o.tope }),
-    });
-  const asunto = (id: string) =>
-    m.DB.prepare('SELECT * FROM auditor_asuntos WHERE id = ?')
-      .bind(id)
-      .first<{ estado: string; razon: string; evidencia: string; contesto: string }>();
-  const historial = async (id: string) =>
-    (
-      await m.DB.prepare(
-        'SELECT antes, estado, reglas FROM auditor_historial WHERE asunto_id = ? ORDER BY en',
-      )
-        .bind(id)
-        .all<{ antes: string; estado: string; reglas: number }>()
-    ).results;
-  return {
-    m,
-    DB: m.DB,
-    q,
-    hace,
-    persona,
-    dice,
-    pregunta,
-    conexion,
-    recarga,
-    documento,
-    caso,
-    vuelta,
-    asunto,
-    historial,
-  };
-}
 
 describe('C-CAMILA-AUDITOR · cuándo un asunto está resuelto', () => {
   it('1 · el silencio nunca es «Resuelto y confirmado», tampoco si el caso lo cerró un robot', async () => {
