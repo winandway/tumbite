@@ -1,8 +1,5 @@
 import { type Locator, type Page, expect } from '@playwright/test';
 
-/** Los deslizadores que conectan leyendo la ubicación: el general y el de cada servicio. */
-const PIDE_UBICACION = /^(conectarme$|servicio-)/;
-
 /**
  * C-DESLIZAR-RECIBE-EL-TOQUE (26 dic 2026): el GPS simulado conserva la hora en que se fijó y Driver
  * no se conecta con una lectura de 60 s o más. Se vuelve a fijar el MISMO punto que el navegador ya
@@ -42,7 +39,6 @@ export async function deslizar(p: Page, testID: string, fraccion = 1) {
   // el inicio), ignora el gesto. La tarjeta ya dice «Conectado a 3» antes de que termine de cargar el
   // resto, y en las máquinas lentas de GitHub la prueba deslizaba en ese rato y no pasaba nada.
   await expect(riel).not.toHaveAttribute('aria-busy', 'true', { timeout: 30_000 });
-  if (PIDE_UBICACION.test(testID)) await refrescarUbicacion(p);
   await riel.scrollIntoViewIfNeeded();
   // C-DESLIZAR-RECIBE-EL-TOQUE (27 nov 2026): el pulgar tiene que ser el que de verdad recibe el
   // toque. Justo después de cerrar una oferta, en las máquinas lentas de GitHub algo lo tapaba unos
