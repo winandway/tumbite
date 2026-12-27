@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-27T09:26:22Z",
+  "actualizado": "2026-12-27T10:34:05Z",
   "version": "3e6bf90",
-  "ahora": "Camiones está en vivo y encendido en 40 ciudades de Venezuela, ya con las correcciones de esta madrugada: «Tu precio» hasta que haya acuerdo, las ciudades con camiones primero y el anuncio solo en su país. La versión nueva de Divoox, 0.1.115, ya está en Google Play esperando su revisión.",
-  "proximo": "Los audios de WhatsApp en soporte, el espacio que deja el teclado de Driver en teléfonos pequeños y un aviso antes de llegar al tope del buscador de direcciones. Después, la versión nueva de Driver, con «Navegar» siempre a la vista.",
+  "ahora": "Camiones está en vivo en 40 ciudades de Venezuela. Se arregla que el camionero con la versión actual de Driver pueda contestar una carga desde el aviso y la web: es lo próximo que sube. Se prepara el envío de la versión nueva de Divoox a Google Play.",
+  "proximo": "Los audios de WhatsApp en soporte, el espacio que deja el teclado de Driver en teléfonos pequeños y que el buscador de direcciones gaste menos búsquedas. Después, la versión nueva de Driver, con «Navegar» siempre a la vista.",
   "esperando": [
     {
       "id": "anuncio-driver-version-obligatoria",
@@ -745,6 +745,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-27",
+      "titulo": "En vivo: aviso del buscador de direcciones y auditor de soporte",
+      "texto": "Todos los países. El equipo recibe un correo cuando las búsquedas de direcciones llegan al 70 % del tope del día, y la salud se pone en rojo si el proveedor nos rechaza. El auditor revisa las conversaciones de soporte y mide si se resolvió lo que la persona pidió. Falta: ver el aviso y la primera vuelta del auditor con datos reales."
+    },
     {
       "fecha": "2026-12-27",
       "titulo": "Divoox 0.1.115, enviada a Google Play",
