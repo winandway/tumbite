@@ -4288,6 +4288,14 @@ export async function correrRelojUnaVez(
 }
 
 /**
+ * Las sesiones vencidas que se borran en una vuelta (C-RELOJ-CON-HOLGURA). El orden por rowid es el que ya
+ * salía al recorrer la tabla: con el índice se borran las mismas quinientas. El «+» es para que ordene lo
+ * encontrado; sin él, la base vuelve a recorrer la tabla entera en ese orden.
+ */
+export const SESIONES_VENCIDAS_SQL =
+  "DELETE FROM sesiones WHERE rowid IN (SELECT rowid FROM sesiones WHERE expira_en < datetime('now', ?) ORDER BY +rowid LIMIT 500)";
+
+/**
  * Las tareas del reloj, en orden. Las llaman el reloj de GitHub (/datos/reloj) y el externo de
  * Cloudflare (/datos/interno/reloj), siempre a través de correrRelojUnaVez. Cada una es repetible
  * y corre aunque la anterior falle (C-RELOJ-AISLADO). Crítica = toca pedidos o dinero.
@@ -5141,8 +5149,8 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   },
   // Sesiones vencidas: no sirven para entrar (se valida el vencimiento), pero se borran para que la
   // tabla no crezca sin fin.
-  // LECT-3: una vez por hora (recorre la tabla de sesiones: no tiene índice por vencimiento). Como
-  // mucho 500 filas borradas por vuelta.
+  // LECT-3: una vez por hora, y como mucho 500 filas borradas por vuelta. C-RELOJ-CON-HOLGURA: las
+  // encuentra por su índice de vencimiento.
   {
     nombre: 'sesiones_vencidas',
     critica: false,
@@ -5153,7 +5161,7 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
         .prepare(
           // C-SESION-SE-RENUEVA y C-SESION-SOBREVIVE-ACTUALIZACION: se guardan un día más de lo que
           // se rescatan (las vencidas hace menos de DIAS_RESCATE_SESION días todavía abren).
-          "DELETE FROM sesiones WHERE rowid IN (SELECT rowid FROM sesiones WHERE expira_en < datetime('now', ?) LIMIT 500)",
+          SESIONES_VENCIDAS_SQL,
         )
         .bind(`-${DIAS_RESCATE_SESION + 1} days`)
         .run();

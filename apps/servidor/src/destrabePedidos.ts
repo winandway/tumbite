@@ -299,14 +299,14 @@ export const ACCION_REPONER = 'kyc.pedido_repuesto';
  *
  * Cada parte se arma UNA vez (MATERIALIZED): la fecha en que se pidió se usa ocho veces más abajo y, sin
  * eso, la base la recalculaba cada vez, con todos los pedidos y la auditoría (117.050 filas con 112 fotos
- * por repetir; así, 15.096).
+ * por repetir; así, unas 5.000).
  * El JSON de la auditoría se lee solo en las filas de su acción: un texto vacío en otra tumbaría todo.
  */
-export const REPETIR_SIN_PEDIDO_SQL = (soloFotos = '') => `WITH f AS MATERIALIZED (
+export const REPETIR_SIN_PEDIDO_SQL = `WITH f AS MATERIALIZED (
          SELECT id, conductor_id, motivo, paso, creado_en,
                 CASE paso WHEN 'doc_frente' THEN 'cedula' WHEN 'licencia_frente' THEN 'licencia' ELSE paso END AS clave
            FROM verificacion_fotos
-          WHERE estado = 'repetir' AND paso IN ('doc_frente', 'cara', 'licencia_frente', 'seguro')${soloFotos}),
+          WHERE estado = 'repetir' AND paso IN ('doc_frente', 'cara', 'licencia_frente', 'seguro')),
        ult AS MATERIALIZED (
          SELECT conductor_id, clave, MAX(creado_en) AS en, MAX(resuelto_en IS NULL) AS abierto
            FROM pedidos_reemplazo WHERE conductor_id IN (SELECT conductor_id FROM f) GROUP BY conductor_id, clave),
@@ -338,18 +338,9 @@ export const REPETIR_SIN_PEDIDO_SQL = (soloFotos = '') => `WITH f AS MATERIALIZE
  * El reverso no cuenta (acompaña al frente), ni la licencia o el seguro de quien no tiene moto ni carro.
  */
 export async function reponerPedidos(db: D1Database): Promise<number> {
-  // Primero, qué fotos están por repetir: casi siempre pocas o ninguna. Lo demás se pregunta solo por ellas.
-  const fotos = await db
-    .prepare(
-      "SELECT id FROM verificacion_fotos WHERE estado = 'repetir' AND paso IN ('doc_frente', 'cara', 'licencia_frente', 'seguro')",
-    )
-    .all<{ id: string }>();
-  if (!fotos.results.length) return 0;
+  // C-RELOJ-CON-HOLGURA: entra por el índice de las fotos «por repetir», así que sin ninguna casi no lee.
   const { results } = await db
-    .prepare(
-      `${REPETIR_SIN_PEDIDO_SQL(' AND id IN (SELECT value FROM json_each(?1))')} LIMIT ${LOTE_REPONER}`,
-    )
-    .bind(JSON.stringify(fotos.results.map((f) => f.id)))
+    .prepare(`${REPETIR_SIN_PEDIDO_SQL} LIMIT ${LOTE_REPONER}`)
     .all<{ conductor_id: string; clave: string; motivo: string; foto: string }>();
   if (!results.length) return 0;
   await asegurarCuentaRobot(db);

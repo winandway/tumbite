@@ -373,19 +373,21 @@ export async function darRegaloComercioNuevo(
 }
 
 /**
+ * Los negocios aprobados a los que les falta su regalo. C-RELOJ-CON-HOLGURA: el CROSS JOIN empieza por las
+ * ciudades con regalo encendido y de ahí a sus negocios, por su índice; antes recorría todos los aprobados.
+ */
+export const REGALOS_ATRASADOS_SQL = `SELECT r.id FROM regalo_comercio_nuevo g CROSS JOIN restaurantes r ON r.zona_id = g.zona_id
+        WHERE g.activo = 1 AND r.estado = 'aprobado' AND r.creado_en >= COALESCE(g.encendido_en, g.actualizado_en)
+          AND NOT EXISTS (SELECT 1 FROM regalos_comercio_dados d WHERE d.restaurante_id = r.id)
+          AND NOT EXISTS (SELECT 1 FROM regalos_comercio_negados n WHERE n.restaurante_id = r.id)
+        ORDER BY r.creado_en, r.rowid LIMIT 25`;
+
+/**
  * La vuelta del reloj (cada hora): entrega lo atrasado a los negocios aprobados que no lo recibieron
  * (de a 25) y vence el regalo que pasó su fecha (lo que quede de él, sin tocar lo recargado).
  */
 export async function regalosComercioAtrasados(env: Env | undefined, db: D1Database) {
-  const { results } = await db
-    .prepare(
-      `SELECT r.id FROM restaurantes r JOIN regalo_comercio_nuevo g ON g.zona_id = r.zona_id AND g.activo = 1
-        WHERE r.estado = 'aprobado' AND r.creado_en >= COALESCE(g.encendido_en, g.actualizado_en)
-          AND NOT EXISTS (SELECT 1 FROM regalos_comercio_dados d WHERE d.restaurante_id = r.id)
-          AND NOT EXISTS (SELECT 1 FROM regalos_comercio_negados n WHERE n.restaurante_id = r.id)
-        ORDER BY r.creado_en LIMIT 25`,
-    )
-    .all<{ id: string }>();
+  const { results } = await db.prepare(REGALOS_ATRASADOS_SQL).all<{ id: string }>();
   let dados = 0;
   for (const f of results) if (await darRegaloComercioNuevo(env, db, f.id)) dados++;
   const sinFecha = await quitarVencimientoRegalosComercio(db);

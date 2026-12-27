@@ -396,7 +396,11 @@ describe('C-LECTURAS-CIUDAD · la pantalla en vivo de la ciudad de pruebas lee s
 /** Una hora con todas las tareas de horario de oficina activas (C-LECTURAS-RELOJ-FIJO). */
 const HORA_DE_OFICINA = '2026-12-15T15:30:00Z';
 const MINUTO_F2 = process.env.MINUTO_F2 ?? '56';
-const TOPE_F2 = 80_300 + 150 + 1_250 + 100 + 400;
+// C-RELOJ-CON-HOLGURA (27 dic 2026, Gerencia): de 82.200 a 76.450. Medido 76.209 en el minuto 56 (el peor de
+// los once que se volvieron a medir; 75.094 a las 12:30), más 241 de margen, el mismo de antes. Bajaron las
+// sesiones vencidas, los restaurantes en pausa y el regalo de comercios. El tope no se sube: si una rama
+// nueva suma, se baja otra consulta. De los 76.209, 12.644 son de la prueba F2 al borrar su propio pedido.
+const TOPE_F2 = 76_450;
 // +150 (21 dic 2026, C-COMERCIO-CONTACTOS): la vuelta REAL del reloj de F2 corre, de 13 a 20 UTC, el
 // recordatorio a los comercios que no confirmaron su celular o su correo. Lee por índice y, por cada
 // comercio sin confirmar, su fila, su baja y sus recordatorios: 82 filas con los comercios de este
