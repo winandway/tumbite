@@ -7,6 +7,7 @@ import {
 } from '@tumbite/compartido';
 import { Boton, Text } from '@tumbite/movil';
 import {
+  type ExtraToque,
   abrirMarcador,
   useAvisoEmergencia,
   useLugarEmergencia,
@@ -28,7 +29,9 @@ export function EmergenciaViaje({
   alCaso,
   alFallar,
 }: {
-  api: { pedir<T>(metodo: 'POST', ruta: string, cuerpo?: unknown): Promise<T> };
+  api: {
+    pedir<T>(metodo: 'POST', ruta: string, cuerpo?: unknown, extra?: ExtraToque): Promise<T>;
+  };
   idioma: Idioma;
   viajeId: string;
   /** El país de su zona, o el último guardado en el teléfono (sin señal). */
@@ -42,14 +45,17 @@ export function EmergenciaViaje({
   const leerLugar = useLugarEmergencia(() => Location.getLastKnownPositionAsync());
   const { sinAviso, avisar } = useAvisoEmergencia();
   const textoSinAviso = enIdioma(TEXTOS_PREGUNTA_PANICO, idioma).sinAviso;
+  const numero = numeroEmergencia(pais);
   function emergencia() {
+    abrirMarcador(numero);
     void avisar(
-      () => {
+      (extra) => {
         const lugar = leerLugar();
         return api.pedir<{ numero: string; panicoId?: string }>(
           'POST',
           `/datos/conductor/operaciones/${viajeId}/emergencia`,
           lugar.lat == null && yo ? { lat: yo.lat, lng: yo.lng } : lugar,
+          extra,
         );
       },
       (r) => {
@@ -62,7 +68,8 @@ export function EmergenciaViaje({
   }
   return (
     <>
-      <Boton testID="viaje-emergencia" texto={texto} alTocar={emergencia} />
+      {/* El número escrito: si el marcador no se abre, la persona igual lo ve. */}
+      <Boton testID="viaje-emergencia" texto={`${texto} · ${numero}`} alTocar={emergencia} />
       {sinAviso ? (
         <Text
           accessibilityRole="alert"

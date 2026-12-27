@@ -4,16 +4,19 @@
 - **Causa real:** el número y la llamada colgaban de la respuesta del servidor. Un servidor que no contesta nunca (colgado) es peor que uno caído: no hay error, solo espera.
 - **Qué se hizo:**
   - `packages/movil/src/emergencia.ts`: `abrirMarcador` va primero y sin espera; `useAvisoEmergencia` avisa al equipo a la vez, hasta tres intentos (10 segundos cada uno si nadie contesta, 2 de pausa si falla enseguida) sin cortar el anterior; `useLugarEmergencia` tiene la última posición conocida ya leída y la manda con su edad (`edadS`). No enciende el GPS ni pide permisos.
-  - Pantallas: `EmergenciaViaje` en las dos apps, «Seguridad» («Llamar al …» siempre y de primero) y la ayuda del pedido en Driver, «Necesito ayuda» de «¿Todo bien?» en Divoox.
-  - Número: `numeroEmergencia` con el país del viaje en Divoox y el de la zona en Driver, que se guarda en el teléfono (`usePaisEmergencia`); si nunca se supo, 911.
+  - Pantallas: `EmergenciaViaje` en las dos apps, «Seguridad» («Llamar al …» siempre y de primero) y la ayuda del pedido en Driver, «Necesito ayuda» de «¿Todo bien?» en Divoox. Y dentro de «¿Estás bien?» (`PreguntaPanico`), donde el revisor encontró la puerta que faltaba: «Llamar al …» está desde el primer momento, también si el servidor falla o contesta 503, y «Necesito ayuda» abre el marcador en el mismo toque.
+  - El número va escrito en el botón del viaje: si el marcador no se abre, la persona igual lo ve.
+  - Número: `numeroEmergencia` con el país del viaje en Divoox y el de la zona en Driver, que se guarda en el teléfono por cuenta (`usePaisEmergencia`): quien entra con otra no hereda el país; si nunca se supo, 911.
   - Si no se pudo avisar lo dice (`sinAviso` en `packages/compartido/src/panicoCaso.ts`). «Avisamos» sale solo con la respuesta del servidor.
   - «¿Todo bien?» con respuesta 404 (ese aviso ya estaba cerrado, o el primer intento llegó y se perdió la respuesta) pide la ayuda por el botón de emergencia del viaje.
 - **Límites, dichos de frente:**
   - Se abre el marcador con el número puesto; la persona toca «llamar». La app no llama sola.
   - Con la app detrás del marcador, Android puede dormir los relojes: el primer aviso sale con el toque, los reintentos pueden esperar a que vuelva.
   - «Seguridad» y la ayuda del pedido no juntan toques repetidos en el servidor: si el primer aviso llegó y se perdió la respuesta, el reintento deja dos. Se prefiere repetido a perdido. El viaje sí los junta.
+  - **Lo que falta en el servidor para juntarlos:** los intentos de un toque ya llevan la misma cabecera `idempotency-key` (el servidor de hoy la ignora en estas rutas, leído en el código). Hay que guardarla en `incidentes_repartidor` y en la queja, única por persona, y que un segundo envío con la misma clave devuelva el caso que ya existe en vez de crear otro ni repetir los avisos.
+  - La pausa del teléfono con la base ocupada (C-ESCUDO-BASE) frena solo las lecturas: el aviso es un envío y no la espera. Queda vigilado en `packages/compartido/src/emergenciaSinPausa.test.ts`.
   - La posición viaja sin tope de edad: hasta que el servidor lea `edadS` (C-EMERGENCIA-SIN-FRENO), una vieja se ve como si fuera de ahora. El servidor va primero.
-- **Cómo comprobar:** `packages/movil/src/emergencia.test.ts`, `packages/movil/src/paisEmergencia.test.ts`, `apps/repartidor/src/emergenciaLlamaPrimero.test.ts` y `apps/cliente/src/viajes/emergenciaLlamaPrimero.test.ts` pintan las pantallas con el servidor y el GPS colgados y miran el marcador justo después del toque. El rojo y el verde de la nube quedan por anotar aquí. En el emulador: `scripts/tiendas/medir-emergencia-emulador.sh` (nunca completa la llamada).
+- **Cómo comprobar:** `packages/movil/src/emergencia.test.ts`, `packages/movil/src/paisEmergencia.test.ts`, `packages/movil/src/preguntaPanicoLlama.test.ts`, `apps/repartidor/src/emergenciaLlamaPrimero.test.ts` y `apps/cliente/src/viajes/emergenciaLlamaPrimero.test.ts` pintan las pantallas con el servidor y el GPS colgados y miran el marcador justo después del toque. El rojo y el verde de la nube quedan por anotar aquí. En el emulador: `scripts/tiendas/medir-emergencia-emulador.sh` (nunca completa la llamada).
 - **Qué NO tocar:**
   - Nada delante de `abrirMarcador`: ni `await`, ni permisos, ni la ubicación, ni una pregunta.
   - No cortar un intento para lanzar otro.

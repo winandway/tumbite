@@ -8,6 +8,7 @@ import {
   TEXTOS_PREGUNTA_PANICO,
   enIdioma,
   numeroEmergencia,
+  textoLlamarAl,
 } from '@tumbite/compartido';
 import { Boton, C, Deslizador, e, Text } from '@tumbite/movil';
 import {
@@ -32,7 +33,6 @@ const T = {
     seguro: '¿Avisar una emergencia? Nuestro equipo recibe tu ubicación ahora mismo.',
     si: 'Sí, avisar',
     no: 'No',
-    llamar: (n: string) => `Llamar al ${n}`,
     avisado: 'Avisamos a nuestro equipo.',
     compartir: 'Compartir mi recorrido',
     compartirAyuda:
@@ -62,7 +62,6 @@ const T = {
     seguro: 'Report an emergency? Our team gets your location right now.',
     si: 'Yes, alert',
     no: 'No',
-    llamar: (n: string) => `Call ${n}`,
     avisado: 'We alerted our team.',
     compartir: 'Share my trip',
     compartirAyuda: 'Send a link to someone you trust so they can see where you are for 12 hours.',
@@ -144,7 +143,7 @@ export function Seguridad({
     setError('');
     setAviso('');
     await avisar(
-      () => api.pedir('POST', '/datos/repartidor/emergencia', lugarEmergencia()),
+      (extra) => api.pedir('POST', '/datos/repartidor/emergencia', lugarEmergencia(), extra),
       () => setAviso(t.avisado),
     );
   }
@@ -183,14 +182,12 @@ export function Seguridad({
   return (
     <View style={{ padding: 16, gap: 12 }} testID="seguridad">
       {/* C-EMERGENCIA-LLAMA-PRIMERO: siempre y de primero. No pide nada al servidor ni a la red. */}
-      {aviso ? (
-        <Boton
-          testID="seguridad-llamar"
-          icono="call-outline"
-          texto={t.llamar(numero)}
-          alTocar={() => abrirMarcador(numero)}
-        />
-      ) : null}
+      <Boton
+        testID="seguridad-llamar"
+        icono="call-outline"
+        texto={textoLlamarAl(numero, idioma)}
+        alTocar={() => abrirMarcador(numero)}
+      />
       {error ? <Text style={e.error}>{error}</Text> : null}
       {aviso ? <Text style={{ color: C.exito, fontWeight: '700' }}>{aviso}</Text> : null}
       <View style={[e.tarjeta, { gap: 8 }]}>

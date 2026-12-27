@@ -75,19 +75,26 @@ export function avisarConReintento<R>(
   };
 }
 
+/** Lo que acompaña a cada envío del MISMO toque: el servidor puede reconocer que es la misma emergencia. */
+export type ExtraToque = { cabeceras: { 'idempotency-key': string } };
+const claveDelToque = () =>
+  `e${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}${Math.random().toString(36).slice(2, 8)}`;
+
 /**
  * El aviso al equipo en una pantalla: `sinAviso` se enciende solo cuando de verdad no se pudo. La promesa
- * dice si llegó (`true`) o si se agotaron los intentos (`false`).
+ * dice si llegó (`true`) o si se agotaron los intentos (`false`). Los tres intentos de un toque llevan la
+ * misma clave; un toque nuevo, otra.
  */
 export function useAvisoEmergencia() {
   const [sinAviso, setSinAviso] = useState(false);
   const parar = useRef<(() => void) | null>(null);
   const avisar = useCallback(
-    <R>(enviar: () => Promise<R>, alLlegar: (r: R) => void): Promise<boolean> =>
+    <R>(enviar: (extra: ExtraToque) => Promise<R>, alLlegar: (r: R) => void): Promise<boolean> =>
       new Promise((fin) => {
         parar.current?.();
         setSinAviso(false);
-        parar.current = avisarConReintento(enviar, {
+        const extra: ExtraToque = { cabeceras: { 'idempotency-key': claveDelToque() } };
+        parar.current = avisarConReintento(() => enviar(extra), {
           llegar: (r) => {
             setSinAviso(false);
             alLlegar(r);

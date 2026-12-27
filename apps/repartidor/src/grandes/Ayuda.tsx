@@ -59,12 +59,17 @@ export function AyudaPedido({
   function emergencia() {
     abrirMarcador(numero);
     void avisar(
-      () =>
-        api.pedir('POST', '/datos/quejas', {
-          tipo: 'soporte',
-          pedidoId,
-          texto: `[EMERGENCIA] El conductor abrió la llamada al ${numero} desde la app.`,
-        }),
+      (extra) =>
+        api.pedir(
+          'POST',
+          '/datos/quejas',
+          {
+            tipo: 'soporte',
+            pedidoId,
+            texto: `[EMERGENCIA] El conductor abrió la llamada al ${numero} desde la app.`,
+          },
+          extra,
+        ),
       () => undefined,
     );
   }

@@ -39,8 +39,8 @@ describe('C-PANICO-PREGUNTA: la pregunta «¿Estás bien?» en las apps', () => 
     const s = leer('packages/movil/src/PreguntaPanico.tsx');
     expect(PANICO_ESCALA_MS).toBe(120_000);
     expect(s).toMatch(/setTimeout\([\s\S]*?'sin_respuesta'[\s\S]*?PANICO_ESCALA_MS\)/);
-    expect(s).toContain("contestar('bien')");
-    expect(s).toContain("contestar('ayuda')");
+    expect(s).toContain("await responder('bien')");
+    expect(s).toContain("responderActual.current('ayuda')");
     expect(TEXTOS_PREGUNTA_PANICO.es.titulo).toBe('Recibimos tu alerta. ¿Estás bien?');
     expect(TEXTOS_PREGUNTA_PANICO.es.bien).toBe('Fue sin querer, estoy bien');
     expect(TEXTOS_PREGUNTA_PANICO.es.ayuda).toBe('Necesito ayuda');

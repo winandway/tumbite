@@ -49,6 +49,9 @@ const { EmergenciaViaje } = await import('./EmergenciaViaje');
 const { PreguntaTodoBien } = await import('./Seguridad');
 
 const colgado = () => new Promise<never>(() => undefined);
+const CLAVE = {
+  cabeceras: { 'idempotency-key': expect.stringMatching(/^e[a-z0-9]{12,}$/) as string },
+};
 const SIN_AVISO = TEXTOS_PREGUNTA_PANICO.es.sinAviso;
 const pasar = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 const envios = (ruta: string) => h.pedir.mock.calls.filter((c) => c[1] === ruta);
@@ -87,7 +90,8 @@ describe('C-EMERGENCIA-LLAMA-PRIMERO · «Emergencia» en el viaje (Divoox)', ()
     montar(pais);
     fireEvent.click(screen.getByTestId('viaje-emergencia'));
     expect(h.abrir.mock.calls).toEqual([[url]]);
-    expect(envios(RUTA)).toEqual([['POST', RUTA, {}]]);
+    expect(envios(RUTA)).toEqual([['POST', RUTA, {}, CLAVE]]);
+    expect(screen.getByTestId('viaje-emergencia').textContent).toBe(`Emergencia · ${url.slice(4)}`);
     expect(h.abrir.mock.invocationCallOrder[0]).toBeLessThan(
       h.pedir.mock.invocationCallOrder[0] as number,
     );
@@ -124,7 +128,7 @@ describe('C-EMERGENCIA-LLAMA-PRIMERO · «Necesito ayuda» de «¿Todo bien?» (
     const alResponder = montar();
     fireEvent.click(screen.getByText('Necesito ayuda'));
     expect(h.abrir.mock.calls).toEqual([['tel:123']]);
-    expect(envios(ALERTA)).toEqual([['POST', ALERTA, { respuesta: 'ayuda' }]]);
+    expect(envios(ALERTA)).toEqual([['POST', ALERTA, { respuesta: 'ayuda' }, CLAVE]]);
     await pasar(30_000);
     expect(screen.getByTestId('emergencia-sin-aviso').textContent).toBe(SIN_AVISO);
     expect(alResponder).not.toHaveBeenCalled();

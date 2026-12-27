@@ -63,6 +63,10 @@ const { EmergenciaViaje } = await import('./viajes/EmergenciaViaje');
 
 const colgado = () => new Promise<never>(() => undefined);
 const pedir = vi.fn<(...a: unknown[]) => Promise<unknown>>(colgado);
+/** La misma clave en los tres intentos de un toque. */
+const CLAVE = {
+  cabeceras: { 'idempotency-key': expect.stringMatching(/^e[a-z0-9]{12,}$/) as string },
+};
 const SIN_AVISO = TEXTOS_PREGUNTA_PANICO.es.sinAviso;
 const pintar = (pieza: unknown, props: Record<string, unknown>) =>
   render(createElement(pieza as never, { api: { pedir }, idioma: 'es', ...props } as never));
@@ -101,7 +105,7 @@ describe('C-EMERGENCIA-LLAMA-PRIMERO · Seguridad (Driver)', () => {
       await vi.advanceTimersByTimeAsync(0);
     });
     expect(envios('/datos/repartidor/emergencia')).toHaveLength(1);
-    expect(envios('/datos/repartidor/emergencia')[0]?.[2]).toEqual({});
+    expect(envios('/datos/repartidor/emergencia')[0]?.slice(2)).toEqual([{}, CLAVE]);
     await pasar(30_000);
     expect(screen.getByTestId('emergencia-sin-aviso').textContent).toBe(SIN_AVISO);
     expect(screen.queryByText('Avisamos a nuestro equipo.')).toBeNull();
@@ -165,17 +169,25 @@ describe('C-EMERGENCIA-LLAMA-PRIMERO · en viaje (Driver)', () => {
     const { alCaso, alFallar } = montar();
     fireEvent.click(screen.getByTestId('viaje-emergencia'));
     expect(h.abrir.mock.calls).toEqual([['tel:123']]);
-    expect(envios(RUTA)).toEqual([['POST', RUTA, { lat: 4.6, lng: -74.1 }]]);
+    expect(envios(RUTA)).toEqual([['POST', RUTA, { lat: 4.6, lng: -74.1 }, CLAVE]]);
+    // El número está escrito: si el marcador no se abre, la persona igual lo ve.
+    expect(screen.getByTestId('viaje-emergencia').textContent).toBe('Emergencia · 123');
     // Primero el marcador, después el aviso.
     expect(h.abrir.mock.invocationCallOrder[0]).toBeLessThan(
       pedir.mock.invocationCallOrder[0] as number,
     );
     await pasar(30_000);
     expect(envios(RUTA)).toHaveLength(3);
+    // Los tres intentos son la misma emergencia; otro toque es otra.
+    const clave = (i: number) =>
+      (envios(RUTA)[i]?.[3] as typeof CLAVE).cabeceras['idempotency-key'];
+    expect(new Set([clave(0), clave(1), clave(2)]).size).toBe(1);
     expect(screen.getByTestId('emergencia-sin-aviso').textContent).toBe(SIN_AVISO);
     expect(alFallar).toHaveBeenCalledExactlyOnceWith(SIN_AVISO);
     expect(alCaso).not.toHaveBeenCalled();
     expect(h.abrir).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId('viaje-emergencia'));
+    expect(clave(3)).not.toBe(clave(0));
   });
 
   it('sin ninguna ubicación manda un cuerpo vacío, no la petición sin cuerpo', () => {
