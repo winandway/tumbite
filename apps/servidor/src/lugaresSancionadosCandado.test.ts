@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { app } from './app';
 import { mundo } from './pruebas/ayuda';
-import { esUbicacionEnVivo } from './validar';
+import { esEmergencia, esUbicacionEnVivo } from './validar';
 
 /**
  * C-LUGARES-SANCIONADOS (27 dic 2026, tercer correo de Stripe) — todos los países. «Ruta de lugares sin
@@ -175,6 +175,16 @@ describe('C-LUGARES-SANCIONADOS · candado de todas las rutas', () => {
       cli.token,
     );
     expect(r.estado).toBeLessThan(400);
+  });
+
+  it('ninguna ruta de emergencia pasa por la regla, se llame como se llame', () => {
+    const rutas = [
+      ...new Set(
+        app.routes.map((r) => r.path).filter((r) => /emergenc|p[aá]nic|incident|\/ayuda/i.test(r)),
+      ),
+    ].filter((r) => r !== '/datos/admin/videos-ayuda');
+    expect(rutas.length).toBeGreaterThan(10);
+    expect(rutas.filter((r) => !esEmergencia(r))).toEqual([]);
   });
 
   it('la ubicación en vivo nunca se traba; un lugar que alguien elige sí se mira', () => {
