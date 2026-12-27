@@ -37,24 +37,27 @@ const sqlAbiertoHoy = (s: string, sz: string) =>
             AND (${sz}.activo_hasta IS NULL OR ${sz}.activo_hasta > datetime('now'))`;
 
 /**
- * C-AVISO-SIN-SERVICIO: los servicios abiertos HOY en la ciudad `zona` para la cuenta `usuario` (dos
- * expresiones SQL), separados por coma. Es la misma regla con que se dibujan sus tarjetas
- * (`estadoSinTarifa`): servicio construido, encendido en general y en su ciudad, dentro de su horario, o
- * encendido solo para cuentas de prueba (el revisor de una tienda no lo es: `esCuentaPrueba`). La ciudad
- * tiene que ser la de sus tarjetas (`ZONA_CONDUCTOR_SQL`), nunca la de la ficha a secas.
+ * C-AVISO-SIN-SERVICIO: los servicios abiertos HOY en la ciudad `zona` (una expresión SQL), separados por
+ * coma. Es la misma regla con que se dibujan las tarjetas (`estadoSinTarifa`): servicio construido,
+ * encendido en general y en su ciudad, y dentro de su horario. La ciudad tiene que ser la de sus tarjetas
+ * (`ZONA_CONDUCTOR_SQL`), nunca la de la ficha a secas.
  */
-export const sqlServiciosAbiertosDe = (zona: string, usuario: string) =>
+export const sqlServiciosAbiertosDe = (zona: string) =>
   `(SELECT group_concat(s_ab.id) FROM servicios s_ab
       JOIN servicios_implementados si_ab ON si_ab.servicio_id = s_ab.id
-      LEFT JOIN servicios_zona sz_ab ON sz_ab.zona_id = ${zona} AND sz_ab.servicio_id = s_ab.id
-     WHERE (${sqlAbiertoHoy('s_ab', 'sz_ab')})
-        OR (s_ab.estado != 'suspendido' AND COALESCE(sz_ab.estado, '') != 'suspendido'
-            AND EXISTS (SELECT 1 FROM servicios_prueba sp_ab
-                         WHERE sp_ab.servicio_id = s_ab.id AND sp_ab.zona_id = ${zona})
-            AND EXISTS (SELECT 1 FROM usuarios u_ab
-                         WHERE u_ab.id = ${usuario} AND u_ab.es_prueba = 1
-                           AND NOT EXISTS (SELECT 1 FROM revisores rv_ab
-                                            WHERE lower(rv_ab.correo) = lower(u_ab.correo)))))`;
+      JOIN servicios_zona sz_ab ON sz_ab.zona_id = ${zona} AND sz_ab.servicio_id = s_ab.id
+     WHERE ${sqlAbiertoHoy('s_ab', 'sz_ab')})`;
+
+/**
+ * Los encendidos en `zona` SOLO para cuentas de prueba. Quién es cuenta de prueba no se decide aquí: lo
+ * dice `esCuentaPrueba`, la misma pieza de las tarjetas (C-REVISOR-SIN-TRATO-ESPECIAL).
+ */
+export const sqlServiciosSoloDePrueba = (zona: string) =>
+  `(SELECT group_concat(s_pr.id) FROM servicios_prueba sp_pr
+      JOIN servicios s_pr ON s_pr.id = sp_pr.servicio_id AND s_pr.estado != 'suspendido'
+      JOIN servicios_implementados si_pr ON si_pr.servicio_id = s_pr.id
+      LEFT JOIN servicios_zona sz_pr ON sz_pr.zona_id = sp_pr.zona_id AND sz_pr.servicio_id = s_pr.id
+     WHERE sp_pr.zona_id = ${zona} AND COALESCE(sz_pr.estado, '') != 'suspendido')`;
 
 /**
  * C-AVISO-SIN-SERVICIO: ¿ya funciona en esa ciudad OTRO servicio que la abre para los conductores? El
