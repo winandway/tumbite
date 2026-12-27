@@ -7,6 +7,12 @@
 # Al final enciende la vista previa por rama (variable VISTA_PREVIA_POR_RAMA=si).
 # Uso: bash scripts/vista-previa/cargar-llaves.sh
 set -euo pipefail
+
+# Regla de Gerencia (27 dic 2026): ningún guion que escriba llaves, secretos o variables corre sin leerlo
+# entero y sin su visto. Este ESCRIBE tres secretos y una variable en GitHub, aunque ya existan.
+echo "Esto reescribe en GitHub tres secretos de prueba y enciende VISTA_PREVIA_POR_RAMA."
+printf 'Escribe REESCRIBIR para seguir: '; IFS= read -r CONFIRMA || CONFIRMA=''
+[ "$CONFIRMA" = REESCRIBIR ] || { echo "PARADA: no se cambió nada."; exit 1; }
 CUENTA=4d9e131f2c18bc10ac4700d689d5556c
 DIR="$HOME/.config/tumbite"
 mkdir -p "$DIR" && chmod 700 "$DIR"

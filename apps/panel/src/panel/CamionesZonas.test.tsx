@@ -160,6 +160,38 @@ describe('C-CAMIONES-CLASIFICADOS · Camiones en Países y servicios', () => {
     expect(regla).toContain('text-transform: none');
   });
 
+  it('el dato que no coincide conserva su fondo en la comparación de documentos', () => {
+    const hoja = document.createElement('style');
+    // En los dos órdenes: la hoja que el navegador lea última no puede cambiar el resultado.
+    const [tablas, comparacion] = ['armazon/armazon.css', 'verificaciones.css'].map((f) =>
+      readFileSync(join(import.meta.dirname, f), 'utf8').replaceAll(
+        'var(--pd-pendiente-fondo, #fff3d4)',
+        '#fff3d4',
+      ),
+    );
+    document.head.append(hoja);
+    render(
+      <div className="pd">
+        <div className="pd-contenido">
+          <table className="tabla kyc-comparar">
+            <tbody>
+              <tr className="kyc-no-coincide">
+                <th scope="row">Placa</th>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>,
+    );
+    for (const css of [`${tablas}${comparacion}`, `${comparacion}${tablas}`]) {
+      hoja.textContent = css;
+      expect(getComputedStyle(screen.getByText('Placa')).backgroundColor).toBe(
+        'rgb(255, 243, 212)',
+      );
+    }
+    hoja.remove();
+  });
+
   it('C-CAMIONES-CUANDO-PAGA: el equipo ve cuándo se paga y lo que ya pagó al cargar', async () => {
     const base = { ...ACUERDOS[1], cuandoPaga: 'mitad', precio: 12_001 };
     montar([

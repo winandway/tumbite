@@ -17,7 +17,7 @@ En «Camiones por ciudad», con cuarenta ciudades, al bajar la lista la columna 
 
 ## Riesgo y consecuencias
 
-La regla vale para todas las tablas del panel que usan ese nombre de renglón: ambulancias, tabulador por sectores, gastos y verificaciones. En esas cambia la letra del nombre, de mayúscula pequeña gris a letra normal. No toca datos, permisos ni botones.
+La regla vale para todas las tablas del panel que usan ese nombre de renglón: ambulancias, tabulador por sectores, edades por país, ficha de Camila y comparación de documentos en Verificaciones. No toca gastos, que usa su propia tabla. En la comparación, el dato que no coincide conserva su fondo amarillo (`verificaciones.css`). En esas cambia la letra del nombre, de mayúscula pequeña gris a letra normal. No toca datos, permisos ni botones.
 
 ## Cómo se vuelve atrás
 
