@@ -127,6 +127,11 @@ describe('C-LUGARES-SANCIONADOS · candado de todas las rutas', () => {
     for (const [d, p] of [
       ['Calle 23, Vedado', HABANA],
       ['Calle 23, La Habana, Cuba', NOVI],
+      // Escritas a mano, sin punto, en cualquier alfabeto.
+      ['Calle 23, La Habana, Cuba, 10400', {}],
+      ['Αβάνα, Κούβα', {}],
+      ['말레콘 23, 아바나, 쿠바', {}],
+      ['La Habana, Cuba ❤️', {}],
     ] as const) {
       const r = await guardar(d, p);
       expect(r.estado, d).toBe(451);
