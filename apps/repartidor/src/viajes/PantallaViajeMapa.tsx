@@ -322,6 +322,7 @@ const PUNTOS_DE_DEDO = 24;
 
 export function HojaViaje({
   abierta,
+  altoMaximo,
   alAlternar,
   etiquetaAlternar,
   resumen,
@@ -330,6 +331,8 @@ export function HojaViaje({
   alMedir,
 }: {
   abierta: boolean;
+  /** C-ESCUDO-LIBRE: el tope de la hoja corta; lo que no cabe del resumen se desliza. */
+  altoMaximo?: number;
   alAlternar: () => void;
   etiquetaAlternar: string;
   resumen: ReactNode;
@@ -373,6 +376,7 @@ export function HojaViaje({
           width: '100%',
           maxWidth: ANCHO_MAXIMO_DRIVER,
           flex: abierta ? 1 : undefined,
+          maxHeight: abierta ? undefined : altoMaximo,
           backgroundColor: DK.blanco,
           borderTopLeftRadius: 22,
           borderTopRightRadius: 22,
@@ -401,7 +405,17 @@ export function HojaViaje({
             </Text>
           </Pressable>
         </View>
-        {resumen}
+        {/* Los 4 de margen y relleno se anulan: dejan sitio al globo rojo, que sobresale del botón. */}
+        <ScrollView
+          testID="viaje-resumen"
+          scrollEnabled={!abierta}
+          bounces={false}
+          style={{ flexGrow: 0, flexShrink: abierta ? 0 : 1, marginHorizontal: -4, marginTop: -4 }}
+          contentContainerStyle={{ paddingHorizontal: 4, paddingTop: 4 }}
+          keyboardShouldPersistTaps="handled"
+        >
+          {resumen}
+        </ScrollView>
         <ScrollView
           testID="viaje-detalles"
           style={abierta ? { flex: 1 } : { height: 0 }}

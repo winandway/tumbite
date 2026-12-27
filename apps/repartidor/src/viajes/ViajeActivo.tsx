@@ -1,5 +1,5 @@
 import { ZoomViaje, useZoomViaje } from './ZoomViaje';
-import { cabeElZoom } from './escudoLibre';
+import { cabeElZoom, topeDeLaHoja } from './escudoLibre';
 import { CuentaTarifa } from './CuentaTarifa';
 import { EmergenciaViaje } from './EmergenciaViaje';
 import { type TerceroOferta, textosTercero } from './tercero';
@@ -1508,6 +1508,7 @@ export function ViajeActivo({
         ) : null}
         <HojaViaje
           abierta={hojaAbierta}
+          altoMaximo={topeDeLaHoja(altoPantalla, sinIniciar ? 0 : HUECO_LOGO_MAPA)}
           alAlternar={() => setHojaAbierta((x) => !x)}
           etiquetaAlternar={
             !hojaAbierta ? tm.verDetalles : sinIniciar ? tm.ocultarDetalles : tm.verMapa

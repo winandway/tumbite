@@ -24,3 +24,20 @@ export function cabeElZoom(m: {
   const inicioDelEscudo = m.altoPantalla - m.altoHoja - ESCUDO_SUBE - m.huecoLogo - ESCUDO_LADO;
   return finDelZoom <= inicioDelEscudo;
 }
+
+/** Lo que baja el letrero del borde de arriba: el escudo nunca sube más que él. */
+const MARGEN_ARRIBA = 8;
+/** El asa y el botón de la acción caben siempre, aunque la ventana sea diminuta. */
+const HOJA_MINIMA = 160;
+
+/**
+ * Lo más que puede medir la hoja corta sin sacar el escudo de la pantalla. Con la letra al máximo y un
+ * mensaje nuevo crecía hasta arriba: pasado este tope, su contenido se desliza. Por debajo no cambia nada.
+ */
+export function topeDeLaHoja(altoPantalla: number | null, huecoLogo: number): number | undefined {
+  if (altoPantalla == null) return undefined;
+  return Math.max(
+    HOJA_MINIMA,
+    altoPantalla - MARGEN_ARRIBA - ESCUDO_LADO - huecoLogo - ESCUDO_SUBE,
+  );
+}

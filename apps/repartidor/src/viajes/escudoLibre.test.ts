@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ESCUDO_LADO, ESCUDO_SUBE, ZOOM_ALTO, ZOOM_BAJA, cabeElZoom } from './escudoLibre';
+import {
+  ESCUDO_LADO,
+  ESCUDO_SUBE,
+  ZOOM_ALTO,
+  ZOOM_BAJA,
+  cabeElZoom,
+  topeDeLaHoja,
+} from './escudoLibre';
 
 /**
  * C-ESCUDO-LIBRE (27 dic 2026) — todos los países · Driver. En 320 × 568 con la letra al máximo los − y +
@@ -48,6 +55,52 @@ describe('C-ESCUDO-LIBRE · el escudo del viaje, entero en cualquier pantalla y 
           const p = { alto, letrero, hoja };
           expect({ ...p, cabe: cabe(p) }).toEqual({ ...p, cabe: tapado(p) === 0 });
         }
+  });
+
+  /** Dónde empieza el escudo, contado desde el borde de arriba del mapa: negativo = fuera. */
+  const arribaDelEscudo = (alto: number, natural: number, hueco: number) =>
+    alto -
+    Math.min(natural, topeDeLaHoja(alto, hueco) ?? natural) -
+    ESCUDO_SUBE -
+    hueco -
+    ESCUDO_LADO;
+
+  it('320 × 568, letra al máximo y mensaje nuevo: la hoja (524, medida) ya no lo saca de la pantalla', () => {
+    const alto = 568 - 32;
+    expect(alto - 524 - ESCUDO_SUBE - HUECO_LOGO - ESCUDO_LADO).toBeLessThan(0);
+    expect(arribaDelEscudo(alto, 524, HUECO_LOGO)).toBe(8);
+    // Con la franja de «sin señal» además, igual.
+    expect(arribaDelEscudo(alto, 600, HUECO_LOGO)).toBe(8);
+  });
+
+  it.each([
+    ['320 × 568, letra al máximo, sin señal', 536, 332],
+    ['320 × 568, letra normal, mensaje nuevo', 536, 353],
+    ['320 × 568, letra 1.3, mensaje nuevo', 536, 424],
+    ['360 × 640, letra al máximo, mensaje nuevo', 603, 496],
+    ['360 × 800, letra al máximo, mensaje nuevo', 754, 496],
+  ])('%s (medida): la hoja queda igual', (_n, alto, hoja) => {
+    expect(topeDeLaHoja(alto, HUECO_LOGO)!).toBeGreaterThanOrEqual(hoja);
+  });
+
+  it('con cualquier alto y cualquier hoja, el escudo queda entero, también antes de «Iniciar»', () => {
+    for (const hueco of [0, HUECO_LOGO])
+      for (let alto = 400; alto <= 1000; alto += 8)
+        for (let natural = 120; natural <= 1200; natural += 40)
+          expect(arribaDelEscudo(alto, natural, hueco)).toBeGreaterThanOrEqual(8);
+    expect(topeDeLaHoja(null, HUECO_LOGO)).toBeUndefined();
+  });
+
+  it('la hoja corta respeta ese tope y lo que no cabe se desliza; el botón de abajo siempre queda', () => {
+    expect(viaje).toContain(
+      'altoMaximo={topeDeLaHoja(altoPantalla, sinIniciar ? 0 : HUECO_LOGO_MAPA)}',
+    );
+    const hoja = piezas.slice(piezas.indexOf('export function HojaViaje('));
+    expect(hoja).toContain('maxHeight: abierta ? undefined : altoMaximo,');
+    const resumen = hoja.slice(hoja.indexOf('testID="viaje-resumen"'), hoja.indexOf('{resumen}'));
+    expect(resumen).toContain('scrollEnabled={!abierta}');
+    expect(resumen).toContain('flexGrow: 0, flexShrink: abierta ? 0 : 1');
+    expect(hoja.indexOf('{accion}')).toBeGreaterThan(hoja.lastIndexOf('</ScrollView>'));
   });
 
   it('antes de medir la pantalla, como siempre', () => {
