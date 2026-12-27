@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-27T02:07:49Z",
+  "actualizado": "2026-12-27T02:24:51Z",
   "version": "3e6bf90",
-  "ahora": "Seguridad primero: el arreglo del botón de emergencia dentro del viaje ya está en vivo. En verificación: que el aviso lleve siempre la ubicación con su hora y diga de quién es. Escribiéndose: que quien ya contestó pueda volver a pedir ayuda, y que la llamada se abra al instante.",
-  "proximo": "Publicar esos arreglos del servidor uno detrás de otro. Después, la versión nueva de Driver y la de Divoox con la llamada inmediata, con el visto del auditor de tiendas. Luego, la pantalla del equipo para atender y cerrar cada emergencia.",
+  "ahora": "Terminar lo que está en marcha, sin agregar trabajo nuevo. En verificación: ubicación en las emergencias, volver a pedir ayuda, documentos pedidos de nuevo, el anuncio que tapaba el chat y los audios de Camila. Camiones está construido y pasa a la nube apenas lo apruebe el revisor.",
+  "proximo": "Primero salen las emergencias; después, Camiones en la web y lo demás apenas quede en verde. Luego, las versiones nuevas de las apps, con el visto del auditor de tiendas.",
   "esperando": [
     {
       "id": "anuncio-driver-version-obligatoria",
@@ -738,6 +738,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Tarifa de Carga pareja en ocho ciudades y tutorial de Camiones programado",
+      "texto": "Venezuela. En vivo: Maracay, Guayana, Caracas, Mariara, El Vigía, Ocumare del Tuy, San Carlos del Zulia y Umuquena cobran por kilómetro lo mismo que Valencia (1 dólar la pickup y 2 dólares el camión 350). El tutorial «Cómo contratar un camión» quedó programado en Facebook, Instagram, TikTok y YouTube para el domingo 27 a las 12 del mediodía de Venezuela. Camiones todavía no está en vivo."
+    },
     {
       "fecha": "2026-12-26",
       "titulo": "En vivo: el botón de emergencia dentro del viaje avisa al equipo",
