@@ -1,0 +1,11 @@
+## C-CAMIONES-DOS-LADOS · En Camiones, lo de prueba y lo real no se mezclan (27 dic 2026, orden de Gerencia) — Venezuela, visible desde cualquier país · servidor
+
+- **Qué faltaba:** solo los avisos separaban las zonas de prueba de las de verdad. Ahora cada cuenta ve, publica, recibe y contesta solo en su lado.
+- **La regla (`apps/servidor/src/camiones/lados.ts`):** el lado lo dice la ZONA de la cuenta, nunca quién es la persona. Es de prueba la cuenta cuya zona es «(pruebas)» o «(test)» **de un país de Camiones**. La zona de la ficha del conductor solo cuenta si la cuenta no tiene ninguna: esa la mueve el GPS al conectarse, y quien viaja no cambia de lado. Todo lo demás es real: sin cuenta, sin zona o en otro país. «Novi (pruebas)» está en Estados Unidos: quien está ahí contrata desde fuera y es real, sin ninguna excepción con su nombre.
+- **Las puertas:** `abiertoEn` (ciudades y cuántos camiones, directorio, aviso por id, publicar, repetir, cambiar la ciudad, aceptar, lista de cargas del conductor, contestar, enviar el acuerdo y a quién se avisa), `camionPorId`, el directorio y el número de camiones (un camión de prueba conectado dentro de una ciudad de verdad no sale), la foto por su enlace, la ganancia de una carga por id y `hayHilo` (el chat, para los dos). La llamada, los documentos y el seguimiento solo existen con un flete contratado, y ese ya nació dentro de un lado.
+- **De antes de cambiar de lado:** un precio deja de contarse y un acuerdo ya no se puede aceptar ni aparta comisión.
+- **Un flete ya contratado se termina siempre**, aunque una cuenta cambie de zona: su chat y sus pasos no se cortan.
+- **La foto de un camión de prueba** va con `private, no-store`: nunca queda en una caché de todos.
+- **El equipo ve los dos lados** en el panel: sus pantallas no pasan por esta regla.
+- **Cómo comprobar (visto en ROJO, cada pieza quitada una por una):** `apps/servidor/src/camiones/dosLados.test.ts`. En las pruebas, Caracas se llama «Caracas» para hacer de ciudad de verdad.
+- **Qué NO tocar:** no decidir el lado por `es_prueba`, por el correo ni por el nombre de la persona. No ponerle «(pruebas)» ni «(test)» al nombre de una ciudad de Venezuela que trabaja: escondería sus camiones a los clientes reales.

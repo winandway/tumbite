@@ -373,7 +373,14 @@ export function crearApi(op: OpcionesApi) {
             credentials: credenciales,
             signal: senal,
           } as Parameters<typeof fetch>[1]);
-          return { r, datos: (await r.json().catch(() => null)) as unknown };
+          const datos: unknown = await r.json().catch((e: unknown) => {
+            // C-LECTURA-CORTADA: una lectura buena que llega cortada no es una respuesta vacía; entregarla
+            // como `null` cerraba la pantalla que la usaba. Se repite y, si sigue igual, es «Sin conexión».
+            // Un envío no: el servidor ya lo hizo, y decir que falló invita a hacerlo dos veces.
+            if (metodo === 'GET' && r.ok && r.status !== 204) throw e;
+            return null;
+          });
+          return { r, datos };
         },
         ms,
         extra?.senal,

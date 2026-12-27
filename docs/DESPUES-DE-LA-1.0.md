@@ -64,7 +64,12 @@ de cada módulo puede sacar de aquí lo que resulte ser una emergencia.
         (`idempotency-key`). Módulo congelado: Gerencia no autorizó el papel; tres quejas repetidas molestan,
         pero no ponen a nadie en peligro. Está construido, sin medir, solo en local: rama
         `fase-emergencia-queja-un-toque-27dic`, commit 6b4c6166051. La emergencia del repartidor ya va aparte.
-22. [ ] 27 dic · `viajes` y `avisos` · Que el aviso «te está llamando» diga el servicio del viaje. Hoy, en un
+22. [ ] 27 dic · `verificaciones`, `zonas-precios`, `promociones` · Que una zona de ensayo de Venezuela no salga
+        en las listas de ciudades ni reciba sola los regalos de una ciudad de verdad. Pedido de Gerencia. Los
+        tres dueños contestaron que puede esperar. Hay un borrador con sus pruebas, solo en local: rama
+        `fase-zona-prueba-listas-limpia-27dic`, commit c3a9c59d740. Falta que el código de invitación tampoco
+        copie esa zona. Mientras tanto, esas zonas se cuidan a mano.
+23. [ ] 27 dic · `viajes` y `avisos` · Que el aviso «te está llamando» diga el servicio del viaje. Hoy, en un
         viaje de Carro, la app Divoox instalada abre el viaje correcto con la cabecera de Moto. Son tres toques
         en `apps/servidor/src/rutas/llamadaApp.ts` (`servicio_id` en la consulta, en el tipo y en `datos`).
         Lo pidió Gerencia; los dos dueños (jefe-operaciones y guardia-produccion) contestaron que puede esperar.
