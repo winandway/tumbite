@@ -542,7 +542,7 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se proc
     // Desde cuándo vale el pedido de limitar la IA: desde el mensaje si se reconoce; si no, cuando el equipo lo marca.
     expect(es).not.toContain('vale desde ese mismo mensaje');
     expect(es).toContain(
-      'vale desde ese mensaje cuando lo reconocemos en lo que escribiste; si llega en un audio o de otra forma que no reconocemos, vale desde que nuestro equipo lo revisa y lo marca.',
+      'vale desde ese mensaje cuando lo reconocemos en lo que escribiste; si lo dices en una nota de voz, vale desde que la pasamos a texto y lo reconocemos ahí, cuando ese audio ya se envió al proveedor que lo pasa a texto; si llega de otra forma que no reconocemos, vale desde que nuestro equipo lo revisa y lo marca.',
     );
     expect(es).not.toMatch(/deepseek|gemini|openai|claude|anthropic/i);
   });
@@ -583,7 +583,7 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se proc
     );
     expect(en).not.toContain('from that very message');
     expect(en).toContain(
-      'applies from that message when we recognize it in what you wrote; if it arrives in a voice message or another form we do not recognize, it applies once our team reviews it and marks it.',
+      'applies from that message when we recognize it in what you wrote; if you say it in a voice note, it applies once we turn it into text and recognize it there, when that audio has already been sent to the provider that turns it into text; if it arrives in another form we do not recognize, it applies once our team reviews it and marks it.',
     );
     expect(en).toContain('in the iPhone and iPad app, however, that chat follows the rule');
     expect(en).toContain('may also receive your account details (your name, your country and city');
@@ -1240,6 +1240,10 @@ describe('C-BORRADO-RECARGAS: la compra de saldo en la política y en borrar cue
     expect(en).toContain('We do not keep the audio file');
     // Y ya no dice lo contrario en otra frase.
     expect(es).not.toMatch(/los audios que mandes por WhatsApp no se envían/);
+    expect(es).not.toContain('un video, un audio o un documento');
+    expect(es).toContain('Las notas de voz y los audios los pasamos a texto');
+    expect(en).not.toContain('a video, an audio message, or a document');
+    expect(en).toContain('We turn voice notes and audio messages into text');
     expect(en).not.toMatch(/voice messages you send on WhatsApp are not sent/);
   });
 });

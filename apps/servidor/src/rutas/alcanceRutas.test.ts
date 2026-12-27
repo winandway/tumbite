@@ -326,7 +326,7 @@ const LISTAS_DE_NUMEROS = [
   'POST /admin/camila/problemas/:id/aprobar',
   'POST /admin/camila/problemas/:id/apagar',
   // C-CAMILA-ESCUCHA: los audios y lo que dijeron son de toda la empresa: alcance total por dentro
-  // (prueba propia en camila/percepcion/escucha.test.ts).
+  // (prueba propia al final de este archivo).
   'GET /admin/camila/percepcion',
   'GET /admin/camila/percepcion/audios',
   'POST /admin/camila/percepcion/audios/:id/correccion',
@@ -1038,5 +1038,29 @@ describe('C-PERMISOS-FINOS: mover a un conductor de ciudad', () => {
       gerente.token,
     );
     expect([403, 404]).toContain(lista.estado);
+  });
+});
+
+describe('C-CAMILA-ESCUCHA: los audios de soporte son de toda la empresa', () => {
+  it('quien tiene alcance limitado no ve los contadores ni lo que dijo nadie, ni corrige; el alcance total sí', async () => {
+    const m = mundo();
+    const total = await m.cuenta('admin', 'Soporte Total');
+    const moto = await empleado(m, total.token, ['total'], { alcance: { servicios: ['moto'] } });
+    const rutas = [
+      ['GET', '/datos/admin/camila/percepcion', undefined],
+      ['GET', '/datos/admin/camila/percepcion/audios', undefined],
+      [
+        'POST',
+        '/datos/admin/camila/percepcion/audios/no-existe/correccion',
+        { texto: 'No me cae la carrera.' },
+      ],
+    ] as const;
+    for (const [metodo, ruta, cuerpo] of rutas)
+      expect((await m.llamar(metodo, ruta, cuerpo, moto.token)).estado, ruta).toBe(403);
+    const conTotal = [];
+    for (const [metodo, ruta, cuerpo] of rutas)
+      conTotal.push((await m.llamar(metodo, ruta, cuerpo, total.token)).estado);
+    // El 404 dice que pasó el permiso: ese audio no existe.
+    expect(conTotal).toEqual([200, 200, 404]);
   });
 });
