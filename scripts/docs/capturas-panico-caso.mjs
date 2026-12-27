@@ -61,6 +61,58 @@ function datosDeEjemplo(en, conPermiso) {
     viaje(0, { escalada_en: hace(1), toques: 2 }),
     viaje(1, { respuesta: 'bien', respondida_en: hace(5) }),
     viaje(2, {}),
+    // Pidió ayuda y después tocó «sin querer», en un viaje pedido para otra persona.
+    viaje(3, {
+      nombre: n[0],
+      cliente_nombre: n[0],
+      cliente_telefono: '+1 305 555 0140',
+      viajero_nombre: n[2],
+      viajero_telefono: '+1 305 555 0144',
+      respuesta: 'ayuda',
+      respondida_en: hace(11),
+      bien_despues_en: hace(9),
+      en_curso: 1,
+      ubicacion_en: hace(12),
+      conductor_lat: 10.171,
+      conductor_lng: -67.992,
+      conductor_ubicacion_en: hace(1),
+    }),
+  ];
+  // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: la que está pasando, un toque sin nada en curso y una de antes.
+  const deConductor = (id, extra) => ({
+    id,
+    repartidor_id: `cond-${id}`,
+    rol: 'repartidor',
+    nombre: n[3],
+    codigo: 'DVX-0001',
+    conductor_nombre: n[3],
+    conductor_telefono: '+1 305 555 0150',
+    zona: ciudad,
+    pais: en ? 'US' : 'VE',
+    lat: 10.16,
+    lng: -68.0,
+    toques: 1,
+    anterior: 0,
+    plegada: 0,
+    en_curso: 1,
+    ...extra,
+  });
+  const conductores = [
+    deConductor('vivo', { creado_en: hace(4), ubicacion_en: hace(4), toques: 2 }),
+    deConductor('sin-curso', {
+      creado_en: hace(8),
+      ubicacion_en: hace(20),
+      en_curso: 0,
+      nombre: n[1],
+      conductor_nombre: n[1],
+    }),
+    deConductor('antes', {
+      creado_en: hace(60 * 24 * 30),
+      ubicacion_en: null,
+      anterior: 1,
+      plegada: 1,
+      en_curso: null,
+    }),
   ];
   const mensajes = [
     {
@@ -131,7 +183,7 @@ function datosDeEjemplo(en, conPermiso) {
     contactoPanico: { nombre: me.nombre, esMio: true },
     miNumeroFinal: '0142',
   };
-  return { me, team, tareas, casos, mensajes };
+  return { me, team, tareas, casos, conductores, mensajes };
 }
 
 const navegador = await chromium.launch();
@@ -272,8 +324,9 @@ async function capturas(idioma, ancho) {
       if (ruta === '/datos/agent/panic')
         return responder(r, {
           casos: d.casos.map((c, i) => (i === 0 ? { ...c, avisos: JSON.stringify(avisos) } : c)),
+          conductores: d.conductores,
         });
-      if (/^\/datos\/agent\/panic\/[^/]+\/chat$/.test(ruta)) {
+      if (/^\/datos\/agent\/panic\/(drivers\/)?[^/]+\/chat$/.test(ruta)) {
         if (r.request().method() === 'POST') return responder(r, { ok: true });
         return responder(r, { mensajes: d.mensajes });
       }
@@ -344,6 +397,32 @@ async function capturas(idioma, ancho) {
   await ambar.scrollIntoViewIfNeeded();
   await ambar.locator('.caso-panico-cierre').scrollIntoViewIfNeeded();
   await guardar(await ambar.screenshot(), 'cierre', idioma, ancho);
+  // 4) Viaje para otra persona: quién va y quién lo pidió; y la nota «Después tocó: fue sin querer».
+  const otra = p.getByTestId('caso-panico-panico-3');
+  const textoOtra = await otra.textContent();
+  for (const x of en
+    ? ['On the ride: Taylor Reed', 'Requested by: Alex Carter', 'Then pressed: it was an accident']
+    : ['Va en el viaje: María Torres', 'Lo pidió: Ana Pérez', 'Después tocó: fue sin querer'])
+    afirmar(textoOtra.includes(x), `${idioma}: la tarjeta dice «${x}»`);
+  await otra.scrollIntoViewIfNeeded();
+  await guardar(await otra.screenshot(), 'otra-persona', idioma, ancho);
+  // 5) Las emergencias de conductores: la que está pasando, la de sin viaje y las de antes, abiertas.
+  const deConductores = p.getByTestId('emergencias-conductores');
+  await deConductores.getByTestId('emergencias-anteriores').locator('summary').first().click();
+  afirmar(
+    !(await p.getByTestId('caso-panico-antes').textContent()).includes(
+      en ? 'CALL NOW' : 'LLAMAR YA',
+    ),
+    `${idioma}: una de antes no dice «Llamar ya»`,
+  );
+  await sinDesborde(p, 'emergencias de conductores');
+  await guardar(await deConductores.screenshot(), 'conductores', idioma, ancho);
+  await guardar(
+    await p.getByTestId('caso-panico-vivo').screenshot(),
+    'conductor-tarjeta',
+    idioma,
+    ancho,
+  );
   await ctx.close();
 }
 

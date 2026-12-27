@@ -52,7 +52,6 @@ import {
   registrarEmergencia,
 } from './viajesPasajero';
 import { leerEmergencia, ubicacionNuevaDePanico } from '../panicoUbicacionNueva';
-import { leerRespuestaPanico } from '../panicoRespuesta';
 import { ventanaEnCurso } from '../emergenciaEnCurso';
 import { aunqueSeCorte, enSegundoPlano, sinFrenar } from '../panicoSalida';
 import { emergenciaDeRepartidor } from './seguridadRepartidor';
