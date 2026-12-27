@@ -74,6 +74,8 @@ describe('C-CAMIONES-CLASIFICADOS · Camiones en la app del cliente', () => {
     expect(f).toContain('...(peso ? { pesoKg: kilos } : {})');
     // Quien ve libras escribe libras: el servidor recibe los kilos de esa unidad.
     expect(f).toContain('pesoEn: unidad');
+    // Cambiar solo el peso también es un cambio: sin esto se perdería sin avisar.
+    expect(f).toContain("(kilos !== kilosDe(Number(previa.valores.peso || 0), 'kg') ||");
     expect(f).toContain("kilosDe(Number(b.peso || 0), b.pesoEn ?? 'kg')");
     expect(textosCamiones('en').peso).toContain('(lb)');
     expect(textosCamiones('en').pesoMalo).toContain('pounds');

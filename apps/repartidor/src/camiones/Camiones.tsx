@@ -158,18 +158,25 @@ export function Camiones({
                     </Pressable>
                   )}
                 </View>
-                <Pressable
-                  onPress={() => {
-                    setCorreoOculto(true);
-                    void cerrarCorreo(uid);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={t.cerrar}
-                  testID="camiones-correo-cerrar"
-                  style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
-                >
-                  <Icono nombre="close" tamano={20} color={COLOR.textoSuave} />
-                </Pressable>
+                {confirmando ? null : (
+                  <Pressable
+                    onPress={() => {
+                      setCorreoOculto(true);
+                      void cerrarCorreo(uid);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={t.cerrar}
+                    testID="camiones-correo-cerrar"
+                    style={{
+                      width: 44,
+                      height: 44,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Icono nombre="close" tamano={20} color={COLOR.textoSuave} />
+                  </Pressable>
+                )}
               </View>
             ) : null}
           </AnchoDriver>

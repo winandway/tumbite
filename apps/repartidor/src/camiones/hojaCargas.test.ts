@@ -651,6 +651,8 @@ describe('C-CAMIONES-CLASIFICADOS: el correo sin confirmar', () => {
     expect(await screen.findByTestId('camiones-carga-c1')).toBeTruthy();
     fireEvent.click(screen.getByTestId('camiones-confirmar-correo'));
     expect(screen.getByTestId('aviso-correo')).toBeTruthy();
+    // La franja puede tardar o no salir sin internet: la X nunca queda sola.
+    expect(screen.queryByTestId('camiones-correo-cerrar')).toBeNull();
     cleanup();
     correoConfirmado = true;
     entrar();
