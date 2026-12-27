@@ -24,6 +24,8 @@ const CELULAR = 'ExponentPushToken[responsable-1]';
 const ORIGEN = { lat: 25.7617, lng: -80.1918, direccion: 'Calle 5, casa 12' };
 /** Peticiones de ayuda con SMS por caso y por persona. */
 const AYUDAS_CON_SMS = 3;
+/** Y por persona al día, con todos sus casos. */
+const AYUDAS_CON_SMS_DIA = 6;
 const DESTINO = { lat: 25.79, lng: -80.13, direccion: 'Clínica, entrada principal' };
 
 afterEach(() => vi.unstubAllGlobals());
@@ -431,6 +433,42 @@ describe('C-AYUDA-DESPUES-DE-RESPONDER · lo que devolvió la revisión', () => 
     await conductor.contestar('ayuda');
     expect(pidenAyuda(e)).toHaveLength(1);
   }, 60_000);
+
+  it('varios casos de una persona en horas distintas: seis rondas con SMS al día, y otra persona sí recibe el suyo', async () => {
+    const e = await conViaje();
+    const { caso } = await tocar(e, 'pasajero');
+    const { base, token } = e.puertas.pasajero;
+    const casosViejos = 5;
+    for (let i = 0; i < casosViejos; i++) {
+      const id = `caso-de-otra-hora-${i}`;
+      await e.q(
+        "INSERT INTO emergencias_viaje (id, operacion_id, actor_id, rol, creado_en) SELECT ?, operacion_id, actor_id, rol, datetime('now', '-3 days') FROM emergencias_viaje WHERE id = ?",
+        id,
+        caso,
+      );
+      for (const respuesta of ['ayuda', 'bien', 'ayuda'])
+        await api(e, token).pedir('POST', `${base}/${id}/respuesta`, { respuesta });
+      // Pasan dos horas: ni el límite del caso ni el de la hora la frenan.
+      await e.q(
+        "UPDATE flex_avisos SET creado_en = datetime(creado_en, '-2 hours') WHERE clave LIKE 'panico:%:ayuda:%'",
+      );
+    }
+    expect(pidenAyuda(e)).toHaveLength(AYUDAS_CON_SMS_DIA);
+    // El aviso al celular y el rojo, en todas.
+    expect(alCelular(e)).toHaveLength(2 * casosViejos);
+    expect((await alarma(e)).enRojo).toBe(casosViejos);
+    // Otra persona, ese mismo día.
+    const otra = await tocar(e, 'conductor');
+    await otra.contestar('ayuda');
+    expect(pidenAyuda(e)).toHaveLength(1);
+    // Y al día siguiente vuelve a tener los suyos.
+    await e.q(
+      "UPDATE flex_avisos SET creado_en = datetime(creado_en, '-1 day') WHERE clave LIKE 'panico:%:ayuda:%'",
+    );
+    const { contestar } = await tocar(e, 'pasajero');
+    await contestar('ayuda');
+    expect(pidenAyuda(e)).toHaveLength(1);
+  });
 
   it.each(PUERTAS)('%s: reabrir avisa por los mismos canales que un caso nuevo', async (puerta) => {
     const e = await conViaje();
