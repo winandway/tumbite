@@ -29,6 +29,8 @@ export const TEXTOS_PREGUNTA_PANICO = {
     llamar: 'Llamar a emergencias',
     cerrar: 'Cerrar',
     error: 'No pudimos enviar tu respuesta. Inténtalo otra vez.',
+    sinAviso:
+      'No pudimos avisar a nuestro equipo. Si estás en peligro, llama al número de emergencias.',
   },
   en: {
     titulo: 'We got your alert. Are you OK?',
@@ -40,6 +42,7 @@ export const TEXTOS_PREGUNTA_PANICO = {
     llamar: 'Call emergency services',
     cerrar: 'Close',
     error: 'We couldn’t send your answer. Please try again.',
+    sinAviso: 'We couldn’t alert our team. If you’re in danger, call your emergency number.',
   },
 } satisfies Record<Idioma, Record<string, string>>;
 

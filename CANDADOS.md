@@ -521,6 +521,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-ELOGIOS-MOTIVOS](docs/candados/C-ELOGIOS-MOTIVOS.md) · C-ELOGIOS-MOTIVOS (2 nov 2026, BRE-3) — todos los países
 - [C-EMBUDO-TIEMPOS](docs/candados/C-EMBUDO-TIEMPOS.md) · C-EMBUDO-TIEMPOS · Cuántos empiezan, terminan y cuánto tardan (30 nov 2026, roadmap 0.5) — todos los países · servidor y panel
 - [C-EMBUDO](docs/candados/C-EMBUDO.md) · C-EMBUDO (29 oct 2026) — todos los países
+- [C-EMERGENCIA-LLAMA-PRIMERO](docs/candados/C-EMERGENCIA-LLAMA-PRIMERO.md) · C-EMERGENCIA-LLAMA-PRIMERO — en una emergencia el marcador se abre en el mismo toque (27 dic 2026, encargo de Gerencia) — todos los países · Divoox y Driver
 - [C-EMPRESA-LEGAL](docs/candados/C-EMPRESA-LEGAL.md) · C-EMPRESA-LEGAL y C-PASE-WEB (31 oct 2026, LG1, pedido de Richard) — todos los países
 - [C-EN-VIVO-NO-SE-ESCONDE](docs/candados/C-EN-VIVO-NO-SE-ESCONDE.md) · C-EN-VIVO-NO-SE-ESCONDE · «En vivo» no desaparece cuando una lectura falla (15 dic 2026) — todos los países · panel del gerente
 - [C-EN-VIVO-ZONA](docs/candados/C-EN-VIVO-ZONA.md) · C-EN-VIVO-ZONA — el tablero en vivo por zona con semáforo (30 nov 2026, roadmap 0.5b-1, Richard vía Gerencia) — todos los países · panel
