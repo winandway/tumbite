@@ -37,6 +37,7 @@ import {
   ciudadDeEntrega,
   ciudadesCercanas,
   ciudadesComo,
+  destinos,
   estadoSiSeSabe,
   puntoDe,
 } from './anillos';
@@ -693,6 +694,22 @@ async function cargaAbierta(db: D1Database, id: string, clienteId: string, cfg: 
   return { g, zona };
 }
 
+/** Los datos de una carga ya guardada, como los manda la app. */
+const datosDe = (g: FilaCarga): DatosCarga => ({
+  zonaId: g.zona_id,
+  queLleva: g.que_lleva,
+  recoger: g.recoger,
+  entregar: g.entregar,
+  dia: g.dia,
+  recogerLat: g.recoger_lat ?? undefined,
+  recogerLng: g.recoger_lng ?? undefined,
+  entregarLat: g.entregar_lat ?? undefined,
+  entregarLng: g.entregar_lng ?? undefined,
+  zonaEntregaId: g.zona_entrega_id ?? undefined,
+  pesoKg: g.peso_kg ?? undefined,
+  ...mudanzaDe(g),
+});
+
 /** Publicar otra vez una carga vencida o cerrada: los mismos datos con un día nuevo. */
 camionesCliente.post('/camiones/cargas/:id/repetir', async (c) => {
   const u = exigir(c);
@@ -730,21 +747,7 @@ camionesCliente.post('/camiones/cargas/:id/repetir', async (c) => {
       c.env,
       db,
       u,
-      {
-        zonaId: g.zona_id,
-        queLleva: g.que_lleva,
-        recoger: g.recoger,
-        entregar: g.entregar,
-        dia,
-        recogerLat: g.recoger_lat ?? undefined,
-        recogerLng: g.recoger_lng ?? undefined,
-        entregarLat: g.entregar_lat ?? undefined,
-        entregarLng: g.entregar_lng ?? undefined,
-        zonaEntregaId: g.zona_entrega_id ?? undefined,
-        pesoKg: g.peso_kg ?? undefined,
-        ...mudanzaDe(g),
-        camionId: puede ? puede.id : undefined,
-      },
+      { ...datosDe(g), dia, camionId: puede ? puede.id : undefined },
       idioma,
       g.id,
     );
@@ -818,6 +821,27 @@ async function avisarCambiada(
   );
 }
 
+/**
+ * C-CAMIONES-SEGUIR-LA-CARGA: a cuántos camiones MÁS les llegaría si la abre a todos. Se cuenta con la
+ * misma lista del aviso y no le avisa a nadie.
+ */
+camionesCliente.get('/camiones/cargas/:id/otros', async (c) => {
+  const u = exigir(c);
+  const db = base(c);
+  const cfg = await leerConfig(db);
+  const { g, zona } = await cargaAbierta(db, c.req.param('id'), u.id, cfg);
+  const lista = await destinos(db, cfg, zona, { ...paraAvisar(g, u.nombre), camionId: null });
+  const { results } = await db
+    .prepare(
+      "SELECT conductor_id AS id FROM camiones_avisos WHERE carga_id = ? AND canal = 'aviso'",
+    )
+    .bind(g.id)
+    .all<{ id: string }>();
+  const yaSaben = new Set(results.map((r) => r.id));
+  sinCache(c);
+  return c.json({ otros: lista.filter((d) => !yaSaben.has(d.id)).length });
+});
+
 /** Abrir a todos la carga que iba para un solo camión: su conversación con él no se pierde. */
 camionesCliente.post('/camiones/cargas/:id/abrir', async (c) => {
   const u = exigir(c);
@@ -846,13 +870,15 @@ camionesCliente.post('/camiones/cargas/:id/abrir', async (c) => {
  * tarjetas de acuerdo que llevaban los datos viejos dejan de valer; y se avisa a los camiones a los que
  * ahora les sirve. Guardar sin cambiar nada no molesta a nadie.
  */
-camionesCliente.put('/camiones/cargas/:id', async (c) => {
-  const u = exigir(c);
-  const db = base(c);
-  const idioma = idiomaDe(c);
-  const d = await leerCuerpo(c, CuerpoCarga.omit({ camionId: true }));
-  const cfg = await leerConfig(db);
-  const { g } = await cargaAbierta(db, c.req.param('id'), u.id, cfg);
+async function cambiarCarga(
+  env: Env,
+  db: D1Database,
+  cfg: ConfigCamiones,
+  u: { id: string; nombre: string },
+  g: FilaCarga,
+  d: DatosCarga,
+  idioma: Idioma,
+) {
   const { zona, ciudadCorregida, va } = await revisarCarga(db, cfg, d, u.id);
   if (g.camion_id && d.pesoKg) {
     const suyo = await camionPorId(db, g.camion_id, cfg, idioma, u.id);
@@ -882,7 +908,7 @@ camionesCliente.put('/camiones/cargas/:id', async (c) => {
     [g.piso_entregar, d.pisoEntregar ?? null],
   ];
   if (antes.some(([a, b]) => a !== b)) {
-    const sector = await sectoresDe(c.env, db, zona, va, d);
+    const sector = await sectoresDe(env, db, zona, va, d);
     const [r] = await db.batch([
       db
         .prepare(
@@ -940,10 +966,10 @@ camionesCliente.put('/camiones/cargas/:id', async (c) => {
         .bind(g.id, zona.moneda),
     ]);
     if (Number(r?.meta.changes ?? 0) === 0) throw yaNoEstaAbierta(await cargaPorId(db, g.id));
-    await medirRuta(c.env, db, cfg, zona, g.id);
+    await medirRuta(env, db, cfg, zona, g.id);
     for (const conductorId of await queContestaron(db, g.id, u.id))
       await avisarA(
-        c.env,
+        env,
         db,
         { id: conductorId, app: 'repartidor' },
         {
@@ -963,11 +989,30 @@ camionesCliente.put('/camiones/cargas/:id', async (c) => {
       .prepare('UPDATE camiones_cargas SET tipo_carga = ?, guia = ? WHERE id = ?')
       .bind(d.tipoCarga ?? null, guiaDe(d), g.id)
       .run();
-  return c.json({
+  return {
     id: g.id,
     ciudadCorregida,
-    ...(await avisarCambiada(c.env, db, cfg, zona, g.id, u, idioma)),
-  });
+    ...(await avisarCambiada(env, db, cfg, zona, g.id, u, idioma)),
+  };
+}
+
+camionesCliente.put('/camiones/cargas/:id', async (c) => {
+  const u = exigir(c);
+  const db = base(c);
+  const d = await leerCuerpo(c, CuerpoCarga.omit({ camionId: true }));
+  const cfg = await leerConfig(db);
+  const { g } = await cargaAbierta(db, c.req.param('id'), u.id, cfg);
+  return c.json(await cambiarCarga(c.env, db, cfg, u, g, d, idiomaDe(c)));
+});
+
+/** C-CAMIONES-SEGUIR-LA-CARGA: solo el día, desde su fila. Lo demás queda como está. */
+camionesCliente.put('/camiones/cargas/:id/dia', async (c) => {
+  const u = exigir(c);
+  const db = base(c);
+  const { dia } = await leerCuerpo(c, z.object({ dia: z.string().trim().max(10) }).strict());
+  const cfg = await leerConfig(db);
+  const { g } = await cargaAbierta(db, c.req.param('id'), u.id, cfg);
+  return c.json(await cambiarCarga(c.env, db, cfg, u, g, { ...datosDe(g), dia }, idiomaDe(c)));
 });
 
 /** Los conductores con un precio puesto en esa carga (sin los de un bloqueo ni el que se indica). */

@@ -8,6 +8,7 @@ import {
   LARGO_LUGAR,
   LARGO_QUE_LLEVA,
   PISO_MAXIMO,
+  llaveBorrador,
   nombreDePiso,
   useBorrador,
   ESTADOS_GUIA,
@@ -33,7 +34,7 @@ import {
   almacenTelefono,
   useSesion,
 } from '@tumbite/movil';
-import { PantallaDeCamiones, volverDeCamiones } from './Armazon';
+import { EstadoDeCarga, PantallaDeCamiones, volverDeCamiones } from './Armazon';
 import { type Punto, diaVale, lugaresAlGuardar } from './logica';
 import { textosCamiones } from './textos';
 
@@ -79,6 +80,8 @@ type MiCarga = {
 };
 /** Lo que puede cargar el camión más grande que se registra (el mismo tope del servidor). */
 const PESO_MAXIMO_KG = 60_000;
+/** El borrador de una carga nueva. */
+const FORMULARIO = 'camiones-publicar-carga';
 
 /**
  * C-CAMIONES-CLASIFICADOS (26 dic 2026, dictado por Richard): el cliente publica su carga UNA vez (qué
@@ -91,6 +94,9 @@ const PESO_MAXIMO_KG = 60_000;
  *
  * «Cambiar mi carga» es esta misma pantalla con sus datos puestos (`cambiar`). Quien viene de una carga
  * a la que nadie contesta y escoge otro camión tampoco escribe todo otra vez (`carga`).
+ *
+ * C-CAMIONES-SEGUIR-LA-CARGA (27 dic 2026, dictado por Richard): si ya tiene una carga abierta, va a esa;
+ * si no, los datos de la última salen puestos. Lo que estaba a medio escribir manda sobre las dos cosas.
  */
 export function PantallaPublicar() {
   const { api, idioma, usuario } = useSesion();
@@ -101,6 +107,8 @@ export function PantallaPublicar() {
     cambiar?: string;
     /** Otra carga suya de la que se copian los datos. */
     carga?: string;
+    /** Es una carga aparte: los mismos datos, pero el día lo escoge. */
+    otroDia?: string;
   }>();
   const editando = params.cambiar ?? '';
   const deCarga = editando || params.carga || '';
@@ -114,9 +122,7 @@ export function PantallaPublicar() {
   // Pide desde fuera de Venezuela: sabe antes de publicar cómo se paga.
   const [desdeFuera, setDesdeFuera] = useState(false);
   const borrador = useBorrador<Borrador>({
-    formulario: deCarga
-      ? `camiones-${editando ? 'cambiar' : 'copiar'}-${deCarga}`
-      : 'camiones-publicar-carga',
+    formulario: deCarga ? `camiones-${editando ? 'cambiar' : 'copiar'}-${deCarga}` : FORMULARIO,
     cuenta: usuario?.id,
     inicial: VACIO,
     almacen: almacenTelefono,
@@ -133,6 +139,10 @@ export function PantallaPublicar() {
     zonaEntregaId: string | null;
   } | null>(null);
   const zona = previa?.carga.zonaId ?? params.zona ?? '';
+  // Sus cargas ya se miraron: hasta entonces no se enseña un formulario vacío que va a cambiar.
+  const [mirado, setMirado] = useState(Boolean(deCarga));
+  const [ultima, setUltima] = useState('');
+  const origen = deCarga || ultima;
   const nombreCiudad = ciudad?.nombre ?? previa?.carga.ciudad ?? '';
   // Cuántos camiones hay en la ciudad («Les llega a los 3 camiones de El Vigía»).
   const [cuantos, setCuantos] = useState(0);
@@ -163,8 +173,39 @@ export function PantallaPublicar() {
   // Si no se pudieron traer sus datos, tocar el botón los pide otra vez.
   const [intento, setIntento] = useState(0);
   const { cargarBase } = borrador;
+  const cuenta = usuario?.id;
+  const { zona: zonaPedida = '', camion = '', otroDia = '' } = params;
   useEffect(() => {
-    if (!deCarga) return;
+    if (deCarga) return;
+    let vivo = true;
+    void Promise.all([
+      api.pedir<{ cargas: CargaPublicada[] }>('GET', '/datos/camiones/cargas/mias'),
+      // Se lee aquí mismo: si hay algo a medio escribir se sabe antes de decidir, no después.
+      Promise.resolve(almacenTelefono.leer(llaveBorrador(FORMULARIO, cuenta))).catch(() => null),
+    ])
+      .then(([{ cargas }, aMedias]) => {
+        if (!vivo) return;
+        const abiertas = cargas.filter((c) => c.estado === 'abierta');
+        const suya = abiertas.find((c) => c.camionId === camion) ?? abiertas[0];
+        if (aMedias || !cargas[0]) return setMirado(true);
+        if (!suya) return setUltima(cargas[0].id);
+        router.replace({
+          pathname: '/haul/[id]',
+          params: {
+            id: suya.id,
+            abierta: '1',
+            ...(camion && camion !== suya.camionId ? { pedido: camion } : {}),
+          },
+        });
+      })
+      // Sin conexión el formulario sale igual, en blanco o con lo que estaba escribiendo.
+      .catch(() => vivo && setMirado(true));
+    return () => {
+      vivo = false;
+    };
+  }, [api, camion, cuenta, deCarga]);
+  useEffect(() => {
+    if (!origen) return;
     let vivo = true;
     void (async () => {
       try {
@@ -173,8 +214,10 @@ export function PantallaPublicar() {
           puntoRecoger,
           puntoEntregar,
           zonaEntregaId,
-        } = await api.pedir<MiCarga>('GET', `/datos/camiones/cargas/${deCarga}`);
+        } = await api.pedir<MiCarga>('GET', `/datos/camiones/cargas/${origen}`);
         if (!vivo) return;
+        // Escogió otra ciudad: la recogida de la carga anterior no es de ahí.
+        const otraCiudad = !deCarga && !camion && zonaPedida && zonaPedida !== g.zonaId;
         const valores: Borrador = {
           queLleva: g.queLleva,
           peso: g.pesoKg ? String(g.pesoKg) : '',
@@ -184,23 +227,32 @@ export function PantallaPublicar() {
           quienCarga: g.quienCarga ?? '',
           pisoRecoger: String(g.pisoRecoger ?? ''),
           pisoEntregar: String(g.pisoEntregar ?? ''),
-          recoger: g.recoger,
+          recoger: otraCiudad ? '' : g.recoger,
           entregar: g.entregar,
-          dia: g.dia,
-          puntoRecoger,
+          // Al publicar otra, un día que ya pasó no sirve: es lo único que le falta escoger.
+          dia: editando || (!otroDia && diaVale(g.dia, g.zonaHoraria)) ? g.dia : '',
+          puntoRecoger: otraCiudad ? null : puntoRecoger,
           puntoEntregar,
         };
         setError('');
-        setPrevia({ carga: g, valores, zonaEntregaId });
+        setPrevia({
+          carga: otraCiudad ? { ...g, zonaId: zonaPedida, ciudad: '', zonaHoraria: undefined } : g,
+          valores,
+          zonaEntregaId,
+        });
         cargarBase(valores);
       } catch (e) {
-        if (vivo) setError(e instanceof ErrorApi ? e.message : textosCamiones(idioma).sinRed);
+        // La última solo ahorra escribir: si no llega, el formulario sale igual y sin error.
+        if (vivo && deCarga)
+          setError(e instanceof ErrorApi ? e.message : textosCamiones(idioma).sinRed);
+      } finally {
+        if (vivo) setMirado(true);
       }
     })();
     return () => {
       vivo = false;
     };
-  }, [api, cargarBase, deCarga, idioma, intento]);
+  }, [api, camion, cargarBase, deCarga, editando, idioma, intento, origen, otroDia, zonaPedida]);
 
   // Un borrador guardado antes de que existiera esta casilla no la trae.
   const enIdioma = idioma === 'en' ? 'en' : 'es';
@@ -306,6 +358,16 @@ export function PantallaPublicar() {
     }
   }
 
+  if (!mirado)
+    return (
+      <PantallaDeCamiones
+        titulo={t.publicarTitulo}
+        idioma={idioma}
+        testID="pantalla-publicar-carga"
+      >
+        <EstadoDeCarga idioma={idioma} fallo={false} reintentar={() => undefined} />
+      </PantallaDeCamiones>
+    );
   return (
     <PantallaDeCamiones
       titulo={t.publicarTitulo}

@@ -144,6 +144,24 @@ const ES = {
   publicarOtraVez: 'Publicarla otra vez',
   diaNuevo: 'Nuevo día del viaje',
   abrirATodos: 'Abrirla a todos los camiones',
+  // La hoja antes de avisar a los demás (el aviso no se puede recoger)
+  aCuantosMas: (n: number, nombre: string, ciudad: string): string =>
+    n === 0
+      ? `Ahora no hay más camiones para esta carga. Si la abres, la verán los que entren en ${ciudad}.`
+      : `${n === 1 ? 'Le llega a 1 camión más' : `Les llega a ${n} camiones más`}${
+          nombre ? `, además de ${nombre}` : ''
+        }. ${n === 1 ? 'Te contesta' : 'Cada uno te contesta'} con su precio, y tú escoges.`,
+  avisarles: (n: number): string => (n === 0 ? 'Abrirla' : n === 1 ? 'Avisarle' : 'Avisarles'),
+  dejarlaSolo: (nombre: string): string =>
+    nombre ? `Dejarla solo con ${nombre}` : 'Dejarla como está',
+  // Ya tiene una carga abierta
+  yaAbierta: 'Ya tienes esta carga abierta. Aquí la sigues o la cambias.',
+  otraCarga: 'Publicar otra carga',
+  otroCamion: 'Pedir el otro camión con estos datos',
+  // El día, desde su fila
+  cambiarDia: 'Cambiar',
+  guardarDia: 'Guardar el día',
+  retiraAcuerdo: 'El acuerdo que te mandaron se retira y te envían otro con el día nuevo.',
   cerrada: 'Cerraste esta carga. Los camiones ya no la ven.',
   vencida: 'Esta carga ya venció. Publícala otra vez con un día nuevo.',
   contratada: 'Ya contrataste un camión para esta carga.',
@@ -395,6 +413,22 @@ const EN: typeof ES = {
   publicarOtraVez: 'Post it again',
   diaNuevo: 'New day of the haul',
   abrirATodos: 'Open it to every truck',
+  aCuantosMas: (n: number, nombre: string, ciudad: string): string =>
+    n === 0
+      ? `There are no more trucks for this load right now. If you open it, trucks that join in ${ciudad} will see it.`
+      : `It goes to ${n === 1 ? '1 more truck' : `${n} more trucks`}${
+          nombre ? `, besides ${nombre}` : ''
+        }. ${n === 1 ? 'They reply' : 'Each one replies'} with their price, and you choose.`,
+  avisarles: (n: number) => (n === 0 ? 'Open it' : 'Notify them'),
+  dejarlaSolo: (nombre: string): string =>
+    nombre ? `Keep it with ${nombre} only` : 'Leave it as it is',
+  yaAbierta: 'You already have this load open. Follow it or change it here.',
+  otraCarga: 'Post another load',
+  otroCamion: 'Request the other truck with these details',
+  cambiarDia: 'Change',
+  guardarDia: 'Save the day',
+  retiraAcuerdo:
+    'The agreement you received is withdrawn, and you’ll get a new one with the new day.',
   cerrada: 'You closed this load. Trucks no longer see it.',
   vencida: 'This load has expired. Post it again with a new day.',
   contratada: 'You already booked a truck for this load.',

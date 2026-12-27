@@ -469,6 +469,57 @@ describe('Bloque 1: personas sin salida y dinero', () => {
     expect((await s.yo('POST', `/datos/camiones/cargas/${carga}/abrir`)).datos.avisados).toBe(2);
   });
 
+  it('8 bis · antes de abrirla dice a cuántos más les llega, sin avisar a nadie', async () => {
+    const s = await escena();
+    await s.encender();
+    const ana = await s.camionero('Ana Camionera');
+    const beto = await s.camionero('Beto Fletes');
+    const caro = await s.camionero('Caro Fletes');
+    const carga = await s.publicar({ camionId: ana.camion });
+    const otros = async () => (await s.yo('GET', `/datos/camiones/cargas/${carga}/otros`)).datos;
+    expect(await otros()).toEqual({ otros: 2 });
+    for (const c of [beto, caro]) expect(await avisosDe(s, c.id, 'camiones_carga')).toEqual([]);
+    expect((await s.yo('GET', `/datos/camiones/cargas/${carga}`)).datos.carga.camionId).toBe(
+      ana.camion,
+    );
+    // Lo que dijo es lo que pasa.
+    const r = await s.yo('POST', `/datos/camiones/cargas/${carga}/abrir`);
+    expect(r.datos.avisados).toBe(1 + 2);
+    expect(await otros()).toEqual({ otros: 0 });
+    // De otra persona no se sabe nada.
+    expect((await ana.yo('GET', `/datos/camiones/cargas/${carga}/otros`)).estado).toBe(404);
+  });
+
+  it('8 ter · cambiar solo el día deja lo demás igual y le avisa a quien ya contestó', async () => {
+    const s = await escena();
+    await s.encender();
+    const ana = await s.camionero('Ana Camionera');
+    const carga = await s.publicar({ pesoKg: 900, recogerLat: 10.4861, recogerLng: -66.8752 });
+    await ana.yo('PUT', `${rutaCarga(carga)}/respuesta`, { precio: 9000 });
+    const fila = () =>
+      s.m.DB.prepare('SELECT * FROM camiones_cargas WHERE id = ?')
+        .bind(carga)
+        .first<Record<string, unknown>>();
+    const antes = await fila();
+    const dia = '2099-01-01';
+    const mala = await s.yo('PUT', `/datos/camiones/cargas/${carga}/dia`, { dia: '2020-01-01' });
+    expect(mala.estado).toBe(422);
+    expect(await fila()).toEqual(antes);
+    const cerca = new Date(Date.parse(MANANA) + 86_400_000).toISOString().slice(0, 10);
+    const r = await s.yo('PUT', `/datos/camiones/cargas/${carga}/dia`, { dia: cerca });
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(await fila()).toEqual({
+      ...antes,
+      dia: cerca,
+      actualizado_en: expect.any(String),
+    });
+    expect(await avisosDe(s, ana.id, 'camiones_cambio')).toHaveLength(1);
+    // Guardar el mismo día no molesta a nadie.
+    await s.yo('PUT', `/datos/camiones/cargas/${carga}/dia`, { dia: cerca });
+    expect(await avisosDe(s, ana.id, 'camiones_cambio')).toHaveLength(1);
+    expect((await ana.yo('PUT', `/datos/camiones/cargas/${carga}/dia`, { dia })).estado).toBe(404);
+  });
+
   it('9 · tope de cargas abiertas por cliente', async () => {
     const s = await escena();
     await s.encender();

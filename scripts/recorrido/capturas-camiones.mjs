@@ -632,6 +632,48 @@ async function pasada(idioma, { cliente, uno, dos }) {
   await app.ver(c.getByTestId('camiones-avisarle'), 'nearest');
   await app.foto('cliente-ficha');
 
+  // C-CAMIONES-SEGUIR-LA-CARGA: seis fotos para el visto de Gerencia, en .recorrido/ (no van a Docs).
+  const suya = (
+    await yo('POST', '/datos/camiones/cargas', {
+      zonaId: CIUDAD.id,
+      queLleva: L.carga,
+      recoger: D.origen,
+      entregar: D.destino,
+      dia: DIA,
+      camionId: uno.camion,
+    })
+  ).id;
+  const paraFirmar = async (nombre, testID, bloque) => {
+    await app.ver(c.getByTestId(testID), bloque);
+    await espera(700);
+    await c.screenshot({ path: join(DIR, `camiones-seguir-${nombre}-${idioma}.png`) });
+  };
+  const nadieMas = async (cuando) => {
+    const { carga: g } = await yo('GET', `/datos/camiones/cargas/${suya}`);
+    if (g.camionId !== uno.camion || g.avisados !== 1)
+      fallos.push(`${idioma}: ${cuando} avisó a otro camión`);
+  };
+  await c.goto(`/app/haul/${suya}`);
+  await paraFirmar('espera', 'camiones-cambiar-dia', 'nearest');
+  await c.getByTestId('camiones-cambiar-dia').click();
+  await paraFirmar('dia', 'camiones-dia-guardar', 'nearest');
+  await c.getByTestId('camiones-cambiar-dia').click();
+  await c.getByTestId('camiones-abrir-a-todos').click();
+  await paraFirmar('hoja', 'camiones-abrir-no', 'nearest');
+  await nadieMas('tocar «Abrirla a todos»');
+  await c.getByTestId('camiones-abrir-no').click();
+  await c.getByTestId('camiones-abrir-hoja').waitFor({ state: 'hidden', timeout: 10_000 });
+  await nadieMas('dejarla con uno solo');
+  await c.goto(`/app/truck/${dos.camion}`);
+  await c.getByTestId('camiones-avisarle').click();
+  await paraFirmar('ya-abierta', 'camiones-ya-abierta', 'nearest');
+  await paraFirmar('otro-camion', 'camiones-otra-carga', 'nearest');
+  await yo('POST', `/datos/camiones/cargas/${suya}/cerrar`, {});
+  await c.goto(`/app/haul/new?zona=${CIUDAD.id}`);
+  await paraFirmar('ultima', 'camiones-que-llevas', 'nearest');
+  if ((await c.getByTestId('camiones-que-llevas').inputValue()) !== L.carga)
+    fallos.push(`${idioma}: los datos de la última carga no salieron puestos`);
+
   await c.goto(`/app/haul/new?zona=${CIUDAD.id}`);
   await app.ver(c.getByTestId('camiones-que-llevas'), 'nearest');
   await c.getByTestId('camiones-que-llevas').fill(L.carga);
@@ -641,6 +683,8 @@ async function pasada(idioma, { cliente, uno, dos }) {
   await c.getByTestId('camiones-recoger').fill(D.origen);
   await c.getByTestId('camiones-entregar').fill(D.destino);
   // La casilla del día se escribe con números, en el orden del país (día, mes, año en Venezuela).
+  // Sale con el de la última carga: se borra antes.
+  await c.getByTestId('camiones-dia').fill('');
   await c
     .getByTestId('camiones-dia')
     .pressSequentially(DIA.slice(8, 10) + DIA.slice(5, 7) + DIA.slice(0, 4));

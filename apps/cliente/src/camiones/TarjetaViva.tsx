@@ -247,6 +247,7 @@ export function PantallaFlete({
         {paso === 'pagado' ? <ReciboDelViaje acuerdo={contrato} idioma={idioma} /> : null}
         {(paso === 'entregado' || paso === 'pagado') && !contrato.calificado ? (
           <Calificar
+            id={contrato.id}
             nombre={contrato.conductor}
             idioma={idioma}
             enviando={ocupado === 'calificar'}
@@ -467,19 +468,29 @@ const TARJETA_ESTRELLAS = {
 
 /** Cinco estrellas y un comentario opcional. Se califica una vez. */
 function Calificar({
+  id,
   nombre,
   idioma,
   enviando,
   enviar,
 }: {
+  id: string;
   nombre: string;
   idioma: Idioma;
   enviando: boolean;
   enviar: (estrellas: number, comentario: string) => void;
 }) {
   const t = textosCamiones(idioma);
-  const [estrellas, setEstrellas] = useState(0);
-  const [comentario, setComentario] = useState('');
+  const { usuario } = useSesion();
+  // C-CAMIONES-SEGUIR-LA-CARGA: las estrellas y el comentario vuelven si sale antes de enviarlos.
+  const b = useBorrador({
+    formulario: `camiones-calificar-${id}`,
+    cuenta: usuario?.id,
+    inicial: { estrellas: 0, comentario: '' },
+    almacen: almacenTelefono,
+    alSalir: alSalirTelefono,
+  });
+  const { estrellas, comentario } = b.valores;
   return (
     <View testID="camiones-calificar" style={TARJETA_ESTRELLAS}>
       <Text style={[LETRA.tarjeta, { textAlign: 'center' }]}>{t.califica(nombre)}</Text>
@@ -487,7 +498,7 @@ function Calificar({
         {[1, 2, 3, 4, 5].map((n) => (
           <Pressable
             key={n}
-            onPress={() => setEstrellas(n)}
+            onPress={() => b.cambiar('estrellas', n)}
             accessibilityRole="button"
             accessibilityLabel={t.estrellas(n)}
             accessibilityState={{ selected: estrellas >= n }}
@@ -507,7 +518,7 @@ function Calificar({
           <Campo
             etiqueta={t.comentario}
             value={comentario}
-            onChangeText={setComentario}
+            onChangeText={(x) => b.cambiar('comentario', x)}
             maxLength={300}
             testID="camiones-calificar-comentario"
           />

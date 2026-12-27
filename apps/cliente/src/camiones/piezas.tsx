@@ -339,7 +339,13 @@ export function Renglones({
   suelta,
   testID,
 }: {
-  filas: readonly (readonly [nombre: string, dato: string, testID?: string])[];
+  /** Con `toque`, la fila entera se toca y lleva su palabra subrayada («Cambiar»). */
+  filas: readonly (readonly [
+    nombre: string,
+    dato: string,
+    testID?: string,
+    toque?: { texto: string; alTocar: () => void; testID: string },
+  ])[];
   /** Dentro de otra tarjeta (la del acuerdo): sin borde propio. */
   suelta?: boolean;
   testID?: string;
@@ -358,35 +364,54 @@ export function Renglones({
             }
       }
     >
-      {filas.map(([nombre, dato, id], i) => (
-        <View
-          key={nombre}
-          style={[
-            // Con la letra grande, el dato que no cabe junto a su nombre baja entero a otro renglón.
-            LINEA,
-            { flexWrap: 'wrap', rowGap: 0 },
-            suelta ? { paddingVertical: 7 } : { paddingVertical: 11, paddingHorizontal: 14 },
-            i ? { borderTopWidth: 1, borderTopColor: COLOR.borde } : null,
-          ]}
-        >
-          <Text style={LETRA.secundario}>{nombre}</Text>
-          <Text
-            selectable
-            testID={id}
-            style={{
-              flex: 1,
-              minWidth: '35%',
-              fontSize: 14,
-              lineHeight: 20,
-              fontWeight: '700',
-              textAlign: 'right',
-              color: COLOR.texto,
-            }}
+      {filas.map(([nombre, dato, id, toque], i) => {
+        const estilo = [
+          // Con la letra grande, el dato que no cabe junto a su nombre baja entero a otro renglón.
+          LINEA,
+          { flexWrap: 'wrap', rowGap: 0 } as const,
+          suelta ? { paddingVertical: 7 } : { paddingVertical: 11, paddingHorizontal: 14 },
+          i ? { borderTopWidth: 1, borderTopColor: COLOR.borde } : null,
+        ];
+        const dentro = (
+          <>
+            <Text style={LETRA.secundario}>{nombre}</Text>
+            <Text
+              selectable={!toque}
+              testID={id}
+              style={{
+                flex: 1,
+                minWidth: '35%',
+                fontSize: 14,
+                lineHeight: 20,
+                fontWeight: '700',
+                textAlign: 'right',
+                color: COLOR.texto,
+              }}
+            >
+              {dato}
+            </Text>
+          </>
+        );
+        return toque ? (
+          <Pressable
+            key={nombre}
+            onPress={toque.alTocar}
+            accessibilityRole="button"
+            accessibilityLabel={`${nombre}: ${dato}. ${toque.texto}`}
+            testID={toque.testID}
+            style={[estilo, { minHeight: 44 }]}
           >
-            {dato}
-          </Text>
-        </View>
-      ))}
+            {dentro}
+            <Text style={[LETRA.secundario, { textDecorationLine: 'underline' }]}>
+              {toque.texto}
+            </Text>
+          </Pressable>
+        ) : (
+          <View key={nombre} style={estilo}>
+            {dentro}
+          </View>
+        );
+      })}
     </View>
   );
 }

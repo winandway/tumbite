@@ -27,6 +27,8 @@ import {
   useSesion,
   useSondeo,
 } from '@tumbite/movil';
+import { CambiarDia } from './CambiarDia';
+import { HojaAbrir } from './HojaAbrir';
 import { Caja, EstadoDeCarga, PantallaDeCamiones } from './Armazon';
 import { type ContratoVivo, PantallaFlete } from './TarjetaViva';
 import { useALaVista } from './useALaVista';
@@ -69,7 +71,18 @@ export function PantallaCarga() {
   const { api, idioma } = useSesion();
   const t = textosCamiones(idioma);
   // `corregida`: la ciudad donde quedó publicada, si la recogida caía en otra.
-  const { id, corregida } = useLocalSearchParams<{ id: string; corregida?: string }>();
+  // `abierta`: quiso publicar otra y ya tenía esta; `pedido` es el camión que había tocado.
+  const {
+    id,
+    corregida,
+    abierta: yaAbierta,
+    pedido,
+  } = useLocalSearchParams<{
+    id: string;
+    corregida?: string;
+    abierta?: string;
+    pedido?: string;
+  }>();
   const [d, setD] = useState<Detalle | null>(null);
   const [contrato, setContrato] = useState<ContratoVivo | null>(null);
   const [fallo, setFallo] = useState(false);
@@ -79,6 +92,9 @@ export function PantallaCarga() {
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
   const [diaNuevo, setDiaNuevo] = useState<string | null>(null);
+  // C-CAMIONES-SEGUIR-LA-CARGA: a cuántos camiones más les llega; con un número, la hoja está abierta.
+  const [otros, setOtros] = useState<number | null>(null);
+  const [cambiandoDia, setCambiandoDia] = useState(false);
 
   const cargar = useCallback(async () => {
     try {
@@ -128,6 +144,22 @@ export function PantallaCarga() {
 
   const elFallo = (e: unknown) => setError(e instanceof ErrorApi ? e.message : t.sinRed);
 
+  /** Primero dice a cuántos más les llega: un toque suelto no le avisa a nadie. */
+  async function contarOtros() {
+    if (ocupado) return;
+    setOcupado(true);
+    setError('');
+    try {
+      setOtros(
+        (await api.pedir<{ otros: number }>('GET', `/datos/camiones/cargas/${id}/otros`)).otros,
+      );
+    } catch (e) {
+      elFallo(e);
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   /** La carga iba para un solo camión: ahora les llega a todos. Lo hablado con él no se pierde. */
   async function abrirATodos() {
     if (ocupado) return;
@@ -139,6 +171,7 @@ export function PantallaCarga() {
     } catch (e) {
       elFallo(e);
     } finally {
+      setOtros(null);
       setOcupado(false);
     }
   }
@@ -183,6 +216,37 @@ export function PantallaCarga() {
   const seRepite = g?.estado === 'vencida' || g?.estado === 'cerrada';
   const diaPropuesto = diaNuevo ?? (g && diaVale(g.dia, g.zonaHoraria) ? g.dia : '');
   const cambiar = () => router.push({ pathname: '/haul/new', params: { cambiar: id } });
+  const paraOtroCamion = Boolean(pedido && pedido !== g?.camionId);
+  const otraCarga = () =>
+    router.push({
+      pathname: '/haul/new',
+      params: {
+        zona: g?.zonaId ?? '',
+        carga: id,
+        // La misma carga para otro camión conserva su día; una carga aparte pide el suyo.
+        ...(paraOtroCamion ? { camion: pedido } : { otroDia: '1' }),
+      },
+    });
+  // La fila del día se toca y se cambia ahí mismo; con la carga cerrada es solo un dato.
+  const tocarDia = abierta
+    ? {
+        texto: t.cambiarDia,
+        alTocar: () => setCambiandoDia((x) => !x),
+        testID: 'camiones-cambiar-dia',
+      }
+    : undefined;
+  const editorDia =
+    g && abierta && cambiandoDia ? (
+      <CambiarDia
+        carga={g}
+        idioma={idioma}
+        aviso={d?.acuerdo ? t.retiraAcuerdo : respuestas.length ? t.siCambias : undefined}
+        alGuardar={async () => {
+          await cargar();
+          setCambiandoDia(false);
+        }}
+      />
+    ) : null;
   const enLinea = Boolean(esperaAUno?.camion.conectado);
   const sinCamiones = Boolean(d?.sinCamiones);
   const cercanas = sinCamiones ? (d?.ciudadesCercanas ?? []) : [];
@@ -243,6 +307,11 @@ export function PantallaCarga() {
         </Caja>
       ) : (
         <>
+          {yaAbierta && abierta ? (
+            <Text style={LETRA.cuerpoFuerte} testID="camiones-ya-abierta">
+              {t.yaAbierta}
+            </Text>
+          ) : null}
           {espera ? (
             <Pressable
               onPress={() =>
@@ -398,36 +467,49 @@ export function PantallaCarga() {
                 </View>
               </Pressable>
               <Ruta recoger={g.recoger} entregar={g.entregar} idioma={idioma} />
+              <Renglones filas={[[t.diaCorto, diaTitulo(g.dia, idioma), undefined, tocarDia]]} />
+              {editorDia}
             </>
           ) : respuestas.length ? (
-            <View>
-              <Text style={LETRA.titulo} accessibilityRole="header">
-                {t.contestaron(respuestas.length)}
-              </Text>
-              <Text style={[LETRA.secundario, { marginTop: 4 }]}>
-                {`${t.deA(g.recoger, g.entregar)} · ${diaLargo(g.dia, idioma)}`}
-              </Text>
-            </View>
+            <>
+              <View>
+                <Text style={LETRA.titulo} accessibilityRole="header">
+                  {t.contestaron(respuestas.length)}
+                </Text>
+                <Text style={[LETRA.secundario, { marginTop: 4 }]}>
+                  {abierta
+                    ? t.deA(g.recoger, g.entregar)
+                    : `${t.deA(g.recoger, g.entregar)} · ${diaLargo(g.dia, idioma)}`}
+                </Text>
+              </View>
+              {abierta ? (
+                <Renglones filas={[[t.diaCorto, diaTitulo(g.dia, idioma), undefined, tocarDia]]} />
+              ) : null}
+              {editorDia}
+            </>
           ) : (
-            <Renglones
-              testID="camiones-carga-resumen"
-              filas={[
-                ...(g.tipoCarga
-                  ? [
-                      [
-                        t.tipoDeCarga,
-                        nombreDeTipoDeCarga(g.tipoCarga, idioma === 'en' ? 'en' : 'es'),
-                      ] as [string, string],
-                    ]
-                  : []),
-                [t.queLlevas, cargaConPeso(g, idioma)],
-                ...[textoMudanza(g, 'cliente', idioma)]
-                  .filter(Boolean)
-                  .map((x): [string, string] => [t.cargaYPisos, x]),
-                [t.ruta, t.deA(g.recoger, g.entregar)],
-                [t.diaCorto, diaTitulo(g.dia, idioma)],
-              ]}
-            />
+            <>
+              <Renglones
+                testID="camiones-carga-resumen"
+                filas={[
+                  ...(g.tipoCarga
+                    ? [
+                        [
+                          t.tipoDeCarga,
+                          nombreDeTipoDeCarga(g.tipoCarga, idioma === 'en' ? 'en' : 'es'),
+                        ] as [string, string],
+                      ]
+                    : []),
+                  [t.queLlevas, cargaConPeso(g, idioma)],
+                  ...[textoMudanza(g, 'cliente', idioma)]
+                    .filter(Boolean)
+                    .map((x): [string, string] => [t.cargaYPisos, x]),
+                  [t.ruta, t.deA(g.recoger, g.entregar)],
+                  [t.diaCorto, diaTitulo(g.dia, idioma), undefined, tocarDia],
+                ]}
+              />
+              {editorDia}
+            </>
           )}
           {/* C-CAMIONES-REFERENCIA: una guía para comparar los precios que le contesten. */}
           {d.referencia ? (
@@ -499,7 +581,7 @@ export function PantallaCarga() {
               secundario
               texto={t.abrirATodos}
               cargando={ocupado && !cerrando}
-              alTocar={() => void abrirATodos()}
+              alTocar={() => void contarOtros()}
               testID="camiones-abrir-a-todos"
             />
           ) : null}
@@ -559,6 +641,16 @@ export function PantallaCarga() {
                 </Pressable>
               ) : null}
               <Pressable
+                onPress={otraCarga}
+                accessibilityRole="button"
+                testID="camiones-otra-carga"
+                style={{ paddingVertical: 8, paddingHorizontal: 12 }}
+              >
+                <Text style={[LETRA.secundario, { textDecorationLine: 'underline' }]}>
+                  {paraOtroCamion ? t.otroCamion : t.otraCarga}
+                </Text>
+              </Pressable>
+              <Pressable
                 onPress={() => setCerrando(true)}
                 accessibilityRole="button"
                 testID="camiones-cerrar-carga"
@@ -570,6 +662,15 @@ export function PantallaCarga() {
               </Pressable>
             </View>
           )}
+          <HojaAbrir
+            otros={otros}
+            nombre={avisado?.camion.conductor ?? ''}
+            ciudad={g.ciudad}
+            idioma={idioma}
+            ocupado={ocupado}
+            alAvisar={() => void abrirATodos()}
+            alDejar={() => setOtros(null)}
+          />
         </>
       )}
     </PantallaDeCamiones>

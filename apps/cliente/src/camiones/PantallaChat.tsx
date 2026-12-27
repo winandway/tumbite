@@ -68,7 +68,6 @@ export function PantallaChat() {
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState('');
   const [pidiendo, setPidiendo] = useState(false);
-  const [nota, setNota] = useState('');
   const lista = useRef<ScrollView>(null);
   const cuantos = useRef(0);
   const b = useBorrador({
@@ -78,6 +77,16 @@ export function PantallaChat() {
     almacen: almacenTelefono,
     alSalir: alSalirTelefono,
   });
+
+  // C-CAMIONES-SEGUIR-LA-CARGA: el cambio que pide tampoco se pierde si sale de la pantalla.
+  const cambio = useBorrador({
+    formulario: `camiones-cambio-${carga}-${conductor}`,
+    cuenta: usuario?.id,
+    inicial: { nota: '' },
+    almacen: almacenTelefono,
+    alSalir: alSalirTelefono,
+  });
+  const { nota } = cambio.valores;
 
   const cargar = useCallback(async () => {
     try {
@@ -119,7 +128,7 @@ export function PantallaChat() {
     try {
       await api.pedir('POST', `/datos/camiones/acuerdos/${a.id}/${clave}`, cuerpo);
       setPidiendo(false);
-      setNota('');
+      await cambio.limpiar();
       if (clave === 'aceptar') router.dismissTo(`/haul/${carga}`);
       else await cargar();
     } catch (e) {
@@ -280,7 +289,7 @@ export function PantallaChat() {
                       etiqueta={t.queCambiar}
                       placeholder={t.queCambiarEjemplo}
                       value={nota}
-                      onChangeText={setNota}
+                      onChangeText={(x) => cambio.cambiar('nota', x)}
                       maxLength={200}
                       multiline
                       testID="camiones-cambio-nota"
