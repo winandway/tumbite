@@ -3431,6 +3431,10 @@ export const MENSAJES_EN = new Map<string, string>([
   ],
   // Divoox Moto · M1 (cotización de viajes).
   ['Esa emergencia ya fue atendida.', 'That emergency was already handled.'],
+  [
+    'La persona no lo contestó en la app. Si te lo dijo hablando, elige «Hablamos: fue sin querer».',
+    'The person didn’t answer that in the app. If they told you by phone, choose «We talked: it was an accident».',
+  ],
   ['Solo se califica un viaje terminado.', 'Only completed rides can be rated.'],
   [
     'Tu saldo prepago no alcanza para la comisión de este viaje. Recarga para aceptarlo.',

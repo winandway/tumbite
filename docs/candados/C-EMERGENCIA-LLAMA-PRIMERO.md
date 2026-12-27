@@ -10,6 +10,7 @@
   - Número: `numeroEmergencia` con el país del viaje en Divoox y el de la zona en Driver, que se guarda en el teléfono por cuenta (`usePaisEmergencia`): quien entra con otra no hereda el país; si nunca se supo, 911.
   - Si no se pudo avisar lo dice (`sinAviso` en `packages/compartido/src/panicoCaso.ts`). «Avisamos» sale solo con la respuesta del servidor.
   - «¿Todo bien?» con respuesta 404 (ese aviso ya estaba cerrado, o el primer intento llegó y se perdió la respuesta) pide la ayuda por el botón de emergencia del viaje.
+  - El texto bajo el botón en Divoox dice eso mismo (auditor de tiendas, firmado por Gerencia): abre el teléfono con el número, la persona toca llamar, y la ubicación va si está disponible. Las guías de Moto en Docs, también. Va entero: sin `numberOfLines` ni alto fijo, dentro de la pantalla que se desplaza.
 - **Límites, dichos de frente:**
   - Se abre el marcador con el número puesto; la persona toca «llamar». La app no llama sola.
   - Con la app detrás del marcador, Android puede dormir los relojes: el primer aviso sale con el toque, los reintentos pueden esperar a que vuelva.

@@ -22,6 +22,7 @@ const CUERPO_DIRECTO: Record<string, [veces: number, motivo: string]> = {
   'conexionIntentos.ts': [1, 'si se conectó'],
   'gerenteContacto.ts': [1, 'un sí o un no'],
   'medicionMeta.ts': [1, 'un evento de medición'],
+  'panicoRespuesta.ts': [1, 'emergencia: una respuesta'],
   'panicoUbicacionNueva.ts': [1, 'emergencia: nunca se rechaza'],
   'rutas/agentes.ts': [2, 'alta con zonaId y un arqueo'],
   'rutas/altaEquipo.ts': [1, 'alta con zonaId'],
@@ -45,7 +46,6 @@ const CUERPO_DIRECTO: Record<string, [veces: number, motivo: string]> = {
   'rutas/seguridadViaje.ts': [1, 'emergencia: una respuesta'],
   'rutas/socios.ts': [1, 'estado del socio'],
   'rutas/viajes.ts': [4, 'código y GPS del conductor en un paso'],
-  'rutas/viajesPasajero.ts': [1, 'emergencia: una respuesta'],
   'rutas/whatsappAviso.ts': [1, 'aviso firmado de WhatsApp'],
 };
 
@@ -126,6 +126,11 @@ describe('C-LUGARES-SANCIONADOS · candado de todas las rutas', () => {
     for (const [d, p] of [
       ['Calle 23, Vedado', HABANA],
       ['Calle 23, La Habana, Cuba', NOVI],
+      // Escritas a mano, sin punto, en cualquier alfabeto.
+      ['Calle 23, La Habana, Cuba, 10400', {}],
+      ['Αβάνα, Κούβα', {}],
+      ['말레콘 23, 아바나, 쿠바', {}],
+      ['La Habana, Cuba ❤️', {}],
     ] as const) {
       const r = await guardar(d, p);
       expect(r.estado, d).toBe(451);
@@ -184,7 +189,10 @@ describe('C-LUGARES-SANCIONADOS · candado de todas las rutas', () => {
           .map((r) => r.path)
           .filter((r) => /emergenc|p[aá]nic|incident|\/ayuda|\/alerta$/i.test(r)),
       ),
-    ].filter((r) => r !== '/datos/admin/videos-ayuda');
+    ].filter(
+      // Ajustes del equipo, no peticiones de ayuda: un video y un número de minutos.
+      (r) => !['/datos/admin/videos-ayuda', '/datos/admin/emergencia-en-curso'].includes(r),
+    );
     expect(rutas.length).toBeGreaterThan(10);
     expect(rutas.filter((r) => !esEmergencia(r))).toEqual([]);
   });

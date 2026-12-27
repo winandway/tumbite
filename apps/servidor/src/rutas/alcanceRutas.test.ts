@@ -157,6 +157,10 @@ async function ciudadA(m: Mundo, adminToken: string) {
          destino_lat, destino_lng, destino_direccion, dias, hora_ida)
        VALUES (?, ?, 'Zeta escuela', 'carro', ?, 25.78, -80.2, 'Origen Zeta', 25.79, -80.21, 'Destino Zeta', '1,2,3,4,5', '07:00')`,
     ).bind(rutina, cliente.id, zona),
+    // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: una emergencia abierta del conductor de la ciudad A.
+    m.DB.prepare(
+      "INSERT INTO incidentes_repartidor (id, repartidor_id, tipo, lat, lng) VALUES (?, ?, 'emergencia', 25.78, -80.2)",
+    ).bind(crypto.randomUUID(), rep.id),
     // C-CAMILA: una conversación de soporte del conductor de la ciudad A, con su caso.
     // (Su ficha nace al registrarse, con la bienvenida de Camila.)
     m.DB.prepare('UPDATE camila_personas SET zona_id = ?, mensajes = 1 WHERE usuario_id = ?').bind(
@@ -227,6 +231,8 @@ const LISTAS_CON_FILAS = [
   'GET /admin/pedidos',
   'GET /admin/cancelaciones',
   'GET /admin/viajes',
+  // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: las emergencias de conductores, por la ciudad del conductor.
+  'GET /admin/seguridad/emergencias',
   'GET /admin/viajes-fijos',
   'GET /admin/clientes',
   // C-CLIENTES-PANEL: los clientes nuevos (contadores y lista), con el alcance en la consulta.

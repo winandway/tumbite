@@ -83,16 +83,19 @@ export async function smsEquipo(
   tipoSms: string = `equipo_${tipo}`,
   /** La versión de un solo SMS (+58): sin ella, la compuerta borra lo que va detrás del enlace. */
   textoCorto?: string,
-): Promise<number> {
+  /** Cuántos salieron; null = no hay a quién (nadie del equipo con teléfono). */
+): Promise<number | null> {
   const central = baseCentral(env);
   if (!central) return 0;
   const correos = await correosEquipo(env, tipo);
-  if (!correos.length) return 0;
+  if (!correos.length) return null;
   const { results } = await central
     .prepare(SQL_TELEFONOS_EQUIPO)
     .bind(JSON.stringify(correos))
     .all<{ id: string; telefono: string }>()
-    .catch(() => ({ results: [] as { id: string; telefono: string }[] }));
+    .catch(() => ({ results: null }));
+  if (!results) return 0;
+  if (!results.length) return null;
   // C-EMERGENCIA-SIN-FRENO: cada uno por su cuenta; uno que falla o se cuelga no frena a los demás.
   const salieron = await Promise.all(
     results.map((f) =>

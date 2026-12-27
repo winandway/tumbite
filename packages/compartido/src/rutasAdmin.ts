@@ -163,10 +163,17 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/viajes/ajustes': 'viajes.configurar',
   'PUT /admin/viajes/dinamica/:servicio/:zona': 'viajes.configurar',
   'POST /admin/viajes/emergencias/:id/atender': 'viajes.emergencias',
+  'POST /admin/viajes/emergencias/:id/tomar': 'viajes.emergencias',
   // C-PANICO-PREGUNTA: el chat del caso de pánico. Leerlo es de quien ve los viajes («Solo lectura» no
   // cambia nada); escribirle a la persona por el canal oficial, de quien atiende las emergencias.
   'GET /admin/viajes/emergencias/:id/chat': 'viajes.ver',
   'POST /admin/viajes/emergencias/:id/chat': 'viajes.emergencias',
+  // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: la emergencia de un conductor, con los mismos permisos.
+  'GET /admin/seguridad/emergencias': 'viajes.ver',
+  'POST /admin/seguridad/conductores/:id/emergencias/:caso/atender': 'viajes.emergencias',
+  'POST /admin/seguridad/conductores/:id/emergencias/:caso/tomar': 'viajes.emergencias',
+  'GET /admin/seguridad/conductores/:id/emergencias/:caso/chat': 'viajes.ver',
+  'POST /admin/seguridad/conductores/:id/emergencias/:caso/chat': 'viajes.emergencias',
   // C-PANICO-PANEL: cuántos pánicos hay sin atender (el panel suena con la pestaña detrás).
   'GET /admin/panico/sin-atender': 'viajes.ver',
   'GET /admin/conductores/:id/pasajeros': 'repartidores.ver',
@@ -837,6 +844,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-OFERTA-SEGUNDOS-PANEL: los segundos para aceptar un viaje o envío.
   'GET /admin/oferta-segundos': 'config.ver',
   'PUT /admin/oferta-segundos': 'config.editar',
+  'GET /admin/emergencia-en-curso': 'config.ver',
+  'PUT /admin/emergencia-en-curso': 'config.editar',
   'GET /admin/oferta-radio': 'config.ver',
   'PUT /admin/oferta-radio': 'config.editar',
   // C-AMBULANCIA: el registro de solicitudes y el interruptor por zona.
@@ -1172,8 +1181,14 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/viajes/ajustes': CONFIG,
   'PUT /admin/viajes/dinamica/:servicio/:zona': CONFIG,
   'POST /admin/viajes/emergencias/:id/atender': ficha('emergencia'),
+  'POST /admin/viajes/emergencias/:id/tomar': ficha('emergencia'),
   'GET /admin/viajes/emergencias/:id/chat': ficha('emergencia'),
   'POST /admin/viajes/emergencias/:id/chat': ficha('emergencia'),
+  'GET /admin/seguridad/emergencias': CONSULTA,
+  'POST /admin/seguridad/conductores/:id/emergencias/:caso/atender': ficha('repartidor'),
+  'POST /admin/seguridad/conductores/:id/emergencias/:caso/tomar': ficha('repartidor'),
+  'GET /admin/seguridad/conductores/:id/emergencias/:caso/chat': ficha('repartidor'),
+  'POST /admin/seguridad/conductores/:id/emergencias/:caso/chat': ficha('repartidor'),
   'GET /admin/panico/sin-atender': sinCiudad(
     'propio',
     'La alarma de quien mira el panel: solo cuántos pánicos siguen sin atender y qué zonas no tienen responsable, sin datos de personas.',
@@ -1713,6 +1728,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/reparto-turnos': CONFIG,
   'GET /admin/oferta-segundos': CONFIG,
   'PUT /admin/oferta-segundos': CONFIG,
+  'GET /admin/emergencia-en-curso': CONFIG,
+  'PUT /admin/emergencia-en-curso': CONFIG,
   'GET /admin/oferta-radio': CONFIG,
   'PUT /admin/oferta-radio': CONFIG,
   'GET /admin/ambulancias': CONFIG,

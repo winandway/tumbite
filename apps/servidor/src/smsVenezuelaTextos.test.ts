@@ -8,7 +8,9 @@ import {
   cortoEmergenciaLinea,
   cortoEnvioDestinatario,
   cortoInvitarConductor,
+  cortoLlamarYa,
   cortoPanico,
+  cortoToqueSinCurso,
   cortoPaqueteEmpresa,
   cortoRegalo,
   cortoViajeCompartido,
@@ -163,9 +165,42 @@ describe('C-SMS-VENEZUELA-TEXTOS · las versiones cortas caben enteras con los d
       [mapa, '+584165550100', 'ubicacion nueva'],
     ],
     [
+      'pánico con la llamada ya abierta',
+      cortoPanico(
+        {
+          ...persona,
+          lat: -12.345678,
+          lng: -123.456789,
+          edadS: 59 * 60,
+          de: 'repartidor',
+          llamadaAbierta: '911',
+        },
+        'el repartidor',
+        'Zona Centro Norte de Ejemplo',
+      ),
+      ['abrio la llamada al 911', '+584165550100', 'repartidor hace 59min'],
+    ],
+    [
+      'un toque sin nada en curso',
+      cortoToqueSinCurso({ ...persona, rol: 'repartidor' }, 'Zona Centro Norte de Ejemplo'),
+      ['sin viaje en curso, puede ser un toque sin querer', '+584165550100', 'Llamalo.'],
+    ],
+    [
       'emergencia de línea',
       cortoEmergenciaLinea(persona, 'Línea Ejemplo del Sur Larguísima'),
       [mapa, '+584165550100', 'Llamalo ya.'],
+    ],
+    [
+      '«Llamar ya» con todo lo más largo',
+      cortoLlamarYa({
+        motivo: 'sin_respuesta',
+        rol: 'conductor',
+        nombre: 'Wwwwwwwwwwwwwwwwwwwwwwww',
+        telefono: '+123 456 789 012 345',
+        pidio: { nombre: 'Ññññññññññññññññññññ', telefono: '+123-456-789-012-345' },
+        zona: 'Zzzzzzzzzzzzzzzzzzzzzzzz',
+      }),
+      ['SIN RESPUESTA: conductor tel +123456789012345,', 'tel +123456789012345.', 'Llamar ya.'],
     ],
     [
       'pánico sin GPS ni teléfono',

@@ -26,7 +26,10 @@ for app in "${APPS[@]}"; do
   # El prebuild reescribe los comandos «ios»/«android» de package.json: se dejan como estaban.
   git checkout -- package.json
   echo "── $app: compilando el APK de Release"
-  (cd android && EXPO_PUBLIC_API_URL=https://staging.tumbite.com ./gradlew assembleRelease -q)
+  # C-PAQUETE-A-SU-SERVIDOR: memoria temporal propia, nunca la de otra compilación.
+  PROPIA="$(mktemp -d)"
+  (cd android && TMPDIR="$PROPIA" EXPO_PUBLIC_API_URL=https://staging.tumbite.com ./gradlew assembleRelease -q)
+  rm -rf "$PROPIA"
   APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
   cp "$APK" "$SALIDA/tumbite-$app.apk"
   "$ADB" install -r "$SALIDA/tumbite-$app.apk" >/dev/null
