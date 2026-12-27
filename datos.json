@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-27T03:08:04Z",
+  "actualizado": "2026-12-27T05:28:50Z",
   "version": "3e6bf90",
-  "ahora": "Terminar lo que está en marcha, sin agregar trabajo nuevo. La ubicación en las emergencias ya entró y sale enseguida. En verificación: volver a pedir ayuda y Camiones. Aprobados por el revisor, con pruebas por terminar: la pantalla para atender emergencias y el anuncio que tapaba el chat. Los audios de Camila esperan un arreglo antes de entrar.",
-  "proximo": "Primero salen las emergencias; después, Camiones en la web y lo demás apenas quede en verde. Luego, las versiones nuevas de las apps, con el visto del auditor de tiendas.",
+  "ahora": "Terminar lo que está en marcha, sin agregar trabajo nuevo. Las emergencias ya están en vivo en el servidor, el panel y la web. En verificación: Camiones. Midiéndose en el emulador: la versión nueva de Driver, con el chat de Ayuda y el botón de seguridad siempre a la vista. Los audios de Camila esperan un arreglo antes de entrar.",
+  "proximo": "Cuando entre Camiones, se compila la versión nueva de Divoox para Google Play, con la llamada a emergencias en un toque y el arreglo de la pantalla en blanco, y se envía con el visto del auditor de tiendas. Después, Driver.",
   "esperando": [
     {
       "id": "anuncio-driver-version-obligatoria",
@@ -559,6 +559,13 @@
       "titulo": "Decidir si los términos legales dicen que la deuda de una cancelación se suma solo en efectivo",
       "para": "Los términos dicen que una cancelación sin pagar «se suma a tu próximo viaje». Desde hoy solo se suma en un viaje en efectivo; con tarjeta, pago móvil o Saldo Divoox queda pendiente. La app y la guía pública ya lo dicen así. El texto legal no se tocó porque cambiarlo es decisión tuya.",
       "destraba": "Que los términos legales digan lo mismo que la app y la guía pública."
+    },
+    {
+      "id": "merchant-casillas-de-aceptar-en-el-registro",
+      "prioridad": "alta",
+      "numero": 83,
+      "titulo": "Decidir si el registro de Merchant deja de pedir la casilla de términos, la de mensajes y la pantalla «Revisa tus datos»",
+      "para": "Son tres pasos entre el dueño y su cuenta. Con el sí, el registro queda en un formulario y un botón."
     }
   ],
   "terceros": [
@@ -738,6 +745,16 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-27",
+      "titulo": "En vivo: emergencias con refuerzo de avisos, atender y cerrar en el panel, y llamada primero en la web",
+      "texto": "Todos los países. Si la persona tiene un viaje, pedido o ruta en curso, los avisos salen de inmediato. Si no lo tiene, el caso entra a la lista y se refuerza si nadie lo toma. El equipo puede tomar el caso, anotar qué pasó y cerrarlo. En el enlace del viaje compartido, el teléfono abre primero la llamada al número de emergencias del país y el aviso sale después. Comprobado: pruebas completas en verde, producción con la salud en verde y los textos nuevos servidos. Falta: todavía no ha pasado un caso real por esta versión, y las apps llevan su parte con la próxima versión de la tienda."
+    },
+    {
+      "fecha": "2026-12-27",
+      "titulo": "En vivo: Divoox Merchant sin ventana de permiso, con lista única para abrir y correos corregidos",
+      "texto": "Todos los países; la cuenta de cobro obligatoria, donde el cliente le paga directo al comercio. En Android y en la web, subir la foto de la carta ya no abre ninguna ventana de permiso. El comercio ve una sola lista «Para abrir te falta», con filas que llevan al paso que toca, y el botón de encender ya no dice que abrió si falta algo. Los correos llevan el botón correcto, el enlace una sola vez y el aviso de tienda sin señal nombra al negocio, con tope de uno por día. Comprobado en producción y en el emulador. Falta: la versión nueva en la tienda y terminar la prueba en un teléfono real."
+    },
     {
       "fecha": "2026-12-26",
       "titulo": "En vivo: avisos con el teléfono en frío y publicaciones más ordenadas",
@@ -2574,5 +2591,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 83
+  "siguienteProgreso": 84
 }
