@@ -685,7 +685,13 @@ kyc.get('/admin/kyc/marca', async (c) => {
     ultimaEnviada: ultima,
     eventos: {
       verificacion: ultima,
-      documento: mayor(fechaDe(v(vh)), fechaDe(v(pp)), fechaDe(v(dv))),
+      // C-PEDIDO-SE-SUBE: la foto pedida que llega con lo de antes aprobado también suena.
+      documento: mayor(
+        fechaDe(v(vh)),
+        fechaDe(v(pp)),
+        fechaDe(v(dv)),
+        ultimo && ultimo.que !== 'identidad' ? ultimo.en : null,
+      ),
       soporte: mayor(v(cs) as string | null, v(tk) as string | null),
       comercio: v(co) as string | null,
     },

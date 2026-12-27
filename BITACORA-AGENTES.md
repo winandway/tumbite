@@ -42,6 +42,7 @@
 2026-12-27 · desarrollador · `fase-emergencia-ubicacion-fresca-26dic`: main bce572bf40a unido; la prueba de la campana contaba también la bienvenida de Camila (corrida 52041433205), ahora cuenta solo el pánico y exige uno exacto; el código no avisaba dos veces · ok, corrida corta de emergencias antes de entregar
 2026-12-26 · desarrollador · el marcador de emergencias se abre en el mismo toque en Driver y Divoox, con el número del país y sin esperar al servidor ni al GPS (C-EMERGENCIA-LLAMA-PRIMERO, todos los países) [para: revisor-calidad] · a medias: sin correr en la nube, sin emulador y sin versión en las tiendas · fase-911-minimo-apps-27dic
 2026-12-26 · desarrollador · el anuncio de la portada ya no sale encima del chat de soporte de la web (C-ANUNCIO-NO-TAPA-CHAT, todos los países) · a medias: sin probar en la Mac; faltan la nube, el dueño y el revisor · fase-web-anuncio-chat-26dic
+2026-12-27 · desarrollador · C-PEDIDO-SE-SUBE (todos los países): la foto pedida que llega con lo de antes aprobado entra en la cola con sus botones, y la identidad rechazada se envía sola · a medias: con el visto del revisor (486140b3198) y la firma de Gerencia (111ec850a28); faltan la nube y el tren · fase-pedido-en-pausa-abre-27dic
 2026-12-27 · sesión de trenes · tren botón de emergencia: tren 44 + la petición sin cuerpo se acepta (b2276fb12aa), sola; no sube sin verify completo, visto del revisor y rojo visto · en curso · fase-tren-27dic-boton-emergencia
 2026-12-27 · sesión de trenes · la prueba de la lupa de Docs mide con la imagen asentada; causa: la nítida no existe en las vistas previas y su 404 llega tarde · por entrar en el próximo tren · fase-lupa-mide-quieta-27dic
 2026-12-27 · sesión de trenes · tren 44: tren 43 + pedido de nuevo se sube (b6aa649bbb0) + Camila en la web sin botón (123729a126f); no sube sin el verde propio de b6aa649bbb0 · en curso · fase-tren-27dic-cuarentaycuatro
@@ -661,3 +662,4 @@
   2026-12-26 · desarrollador · C-PEDIDO-SE-SUBE: cerrados los siete puntos del revisor y uno propio (vehículo vencido), cada uno con su prueba [para: tren] · ok
   2026-12-26 · revisor-calidad · C-ANUNCIO-NO-TAPA-CHAT (a5d8e4c1b32) APROBADO por lectura, falta la nube en rojo y en verde · a medias · a5d8e4c1b32
   2026-12-26 · revisor-calidad · C-ANUNCIO-NO-TAPA-CHAT, arreglo de la prueba (1eb06822edf) APROBADO; nube en verde y rojo visto; firmado por Gerencia · hecho · 1eb06822edf
+  2026-12-26 · revisor-calidad · revisé fase-pedido-en-pausa-abre-27dic (botón de lo pedido de cédula, cara y licencia) · ok, APROBADO · 1a5ed1b1d31

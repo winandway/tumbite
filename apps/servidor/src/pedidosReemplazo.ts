@@ -285,6 +285,20 @@ export async function cumplirPorAprobacion(
   return cumplirPedidos(db, conductorId, aprobado, por);
 }
 
+/** Queda escrito quién dio por buena la foto vigente de esos pasos. */
+export const anotarMirada = (
+  db: D1Database,
+  conductorId: string,
+  pasos: readonly string[],
+  por: string,
+) =>
+  db
+    .prepare(
+      `UPDATE verificacion_fotos SET decision = 'aprobado', decidido_por = ?, decidido_en = datetime('now')
+        WHERE conductor_id = ? AND estado = 'vigente' AND paso IN (${pasos.map(() => '?').join(',')})`,
+    )
+    .bind(por, conductorId, ...pasos);
+
 /**
  * C-PEDIDO-LO-RESUELVE-EL-EQUIPO: una PERSONA mira la foto que ya está y la da por buena. Cierra el
  * pedido abierto de esa clave y levanta su pausa. Devuelve si había pedido. Nunca para el robot.
@@ -304,7 +318,10 @@ export async function aprobarLoPedido(
     .first<{ id: string; bloqueo_id: string | null }>();
   if (!r) return false;
   await restaurarFotosPedidas(db, conductorId, [clave]);
+  const pasos = new Map(Object.entries(PASOS_DE_PEDIDO)).get(clave) ?? [];
   await db.batch([
+    // C-PEDIDO-SE-SUBE: una persona la miró; no vuelve a la cola como «llegó y nadie la vio».
+    ...(pasos.length ? [anotarMirada(db, conductorId, pasos, por)] : []),
     db
       .prepare(
         "UPDATE pedidos_reemplazo SET resuelto_en = datetime('now') WHERE id = ? AND resuelto_en IS NULL",

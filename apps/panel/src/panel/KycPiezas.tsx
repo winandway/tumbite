@@ -61,6 +61,8 @@ export const T_VERIFICACIONES = {
               : `hace ${Math.floor(min / (24 * 60))} días`,
     subidas: {
       identidad: 'su identidad',
+      cedula: 'su documento de identidad, que le pedimos de nuevo',
+      cara: 'la foto de su cara, que le pedimos de nuevo',
       vehiculo: 'su vehículo',
       licencia_moto: 'licencia de moto',
       licencia_conducir: 'licencia de conducir',
@@ -307,6 +309,8 @@ export const T_VERIFICACIONES = {
               : `${Math.floor(min / (24 * 60))} days ago`,
     subidas: {
       identidad: 'their ID',
+      cedula: 'the ID document we asked for again',
+      cara: 'the face photo we asked for again',
       vehiculo: 'their vehicle',
       licencia_moto: 'motorcycle license',
       licencia_conducir: 'driver’s license',
