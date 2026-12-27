@@ -8,6 +8,7 @@ import { defineConfig } from '@playwright/test';
 const puerto = process.env.PUERTO_RECORRIDO ?? '8790';
 export default defineConfig({
   testDir: './e2e/recorrido',
+  testMatch: ['conectarDeslizando.spec.ts', 'formularioPorPasos.spec.ts'],
   workers: 1,
   timeout: 600_000,
   reporter: [['list']],

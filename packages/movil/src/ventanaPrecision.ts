@@ -19,8 +19,6 @@ let preguntada = false;
  */
 export const EDAD_LECTURA_WEB_MS = 3_000;
 
-const enLaWeb = () => typeof document !== 'undefined';
-
 export function conVentanaPrecision<T extends object>(
   opciones: T,
   aMano = false,
@@ -30,7 +28,6 @@ export function conVentanaPrecision<T extends object>(
   return {
     ...opciones,
     mayShowUserSettingsDialog: puede,
-    ...(enLaWeb() ? { maximumAge: aMano ? 0 : EDAD_LECTURA_WEB_MS } : {}),
   };
 }
 
