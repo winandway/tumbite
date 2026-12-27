@@ -487,10 +487,9 @@ describe('C-CAMILA-AUDITOR · devuelto por segunda vez: las frases del revisor',
     await e.dice(agradece, 'persona', 'gracias', 94);
     await e.dice(agradece, 'camila', 'con gusto', 93);
     await e.vuelta();
-    // Y como a ese reclamo nadie le contestó, no se sabe.
     expect(await e.asunto(reclama.asunto)).toMatchObject({
-      estado: 'sin_evidencia',
-      razon: 'sin_respuesta',
+      estado: 'fallido',
+      razon: 'volvio_a_reclamar',
     });
     expect(await e.asunto(agradece.asunto)).toMatchObject({ estado: 'resuelto_confirmado' });
   });
@@ -502,7 +501,10 @@ describe('C-CAMILA-AUDITOR · devuelto por segunda vez: las frases del revisor',
     await e.dice(p, 'persona', NO_CONECTA, 90);
     await e.dice(p, 'camila', 'Te explico cómo se hace.', 89);
     await e.vuelta();
-    expect(await e.asunto(p.asunto)).toMatchObject({ estado: 'sin_evidencia', razon: 'sin_antes' });
+    expect(await e.asunto(p.asunto)).toMatchObject({
+      estado: 'fallido',
+      razon: 'volvio_a_reclamar',
+    });
   });
 
   it('si después de la señal dice algo que no se entiende, no se confirma', async () => {
@@ -513,7 +515,7 @@ describe('C-CAMILA-AUDITOR · devuelto por segunda vez: las frases del revisor',
     await e.vuelta();
     expect(await e.asunto(p.asunto)).toMatchObject({
       estado: 'sin_evidencia',
-      razon: 'sin_respuesta',
+      razon: 'escribio_despues',
     });
   });
 

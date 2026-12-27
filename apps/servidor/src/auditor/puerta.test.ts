@@ -114,6 +114,10 @@ describe('C-CAMILA-AUDITOR · los tres números', () => {
     expect(grupoDe('reabierto', 'volvio_mismo_tema')).toBe('no_resuelto');
     expect(grupoDe('pendiente', 'caso_abierto')).toBe('no_resuelto');
     expect(grupoDe('pendiente', 'ticket_abierto')).toBe('no_resuelto');
+    // La razón guardada trae pegado de quién depende.
+    expect(grupoDe('pendiente', 'caso_abierto:equipo')).toBe('no_resuelto');
+    expect(grupoDe('fallido', 'sigue_rechazado:persona')).toBe('no_resuelto');
+    expect(grupoDe('sin_evidencia', 'escribio_despues')).toBe('no_se_sabe');
     expect(grupoDe('pendiente', 'plazo_corre')).toBe('no_se_sabe');
     expect(grupoDe('parcial', 'dice_que_ya')).toBe('no_se_sabe');
     expect(grupoDe('sin_evidencia', 'sin_antes')).toBe('no_se_sabe');

@@ -28,7 +28,8 @@ const asunto = (id: string, nombre: string) => ({
   tema: 'conectarse',
   temas: ['conectarse'],
   estado: 'resuelto_confirmado',
-  razon: 'con_constancia',
+  razon: id === 'b' ? 'dice_que_sigue' : 'con_constancia',
+  depende: id === 'b' ? 'camila' : null,
   contesto: 'camila',
   inicio_en: id === 'a' ? '2027-02-08 12:00:00' : '2027-02-09 12:00:00',
   respuesta_en: '2027-02-08 13:00:00',
@@ -72,7 +73,7 @@ function servidor({ detenido = false, observacion = true } = {}) {
     if (ruta.endsWith('/camila/auditor'))
       return json({
         encendido,
-        reglas: 3,
+        reglas: 4,
         enObservacion: observacion,
         calculadoEn: '2027-02-10 12:00:00',
         totales: { asuntos: 16, comprobables: 7 },
@@ -81,15 +82,44 @@ function servidor({ detenido = false, observacion = true } = {}) {
           { clave: 'no_resuelto', cuantos: 2 },
           { clave: 'no_se_sabe', cuantos: 11 },
         ],
+        constancia: [
+          { clave: 'registro', cuantos: 1 },
+          { clave: 'palabras', cuantos: 1 },
+        ],
+        dependen: [
+          { clave: 'equipo', cuantos: 1 },
+          { clave: 'persona', cuantos: 0 },
+          { clave: 'camila', cuantos: 1 },
+          { clave: 'sin_saber', cuantos: 0 },
+        ],
+        porques: [
+          { clave: 'sin_fuente', cuantos: 6 },
+          { clave: 'sin_antes', cuantos: 4 },
+          { clave: 'plazo', cuantos: 1 },
+          { clave: 'sin_cuenta', cuantos: 0 },
+          { clave: 'otra', cuantos: 0 },
+        ],
         estados: Object.entries(NUMEROS).map(([clave, cuantos]) => ({ clave, cuantos })),
         faltan: detenido ? 1001 : 0,
         // Dos bases: la detenida es la del estado.
         bases: [
-          { leidoHasta: '2027-02-10 11:00:00', faltanDesde: null, detenido: false },
+          {
+            leidoHasta: '2027-02-10 11:00:00',
+            faltanDesde: null,
+            detenido: false,
+            historia: [
+              { tema: 'conectarse', desde: '2027-01-20 12:00:00' },
+              { tema: 'saldo_recarga', desde: null },
+            ],
+          },
           {
             leidoHasta: '2027-02-09 10:00:00',
             faltanDesde: detenido ? '2027-02-09 11:00:00' : null,
             detenido,
+            historia: [
+              { tema: 'conectarse', desde: '2027-01-05 12:00:00' },
+              { tema: 'saldo_recarga', desde: null },
+            ],
           },
         ],
       });
@@ -139,7 +169,7 @@ describe('C-CAMILA-AUDITOR: la pestaña «Auditor»', () => {
         .map((x) => x.textContent),
     ).toEqual([
       expect.stringMatching(/^3.*Resuelto con prueba/) as string,
-      expect.stringMatching(/^2.*No resuelto con prueba/) as string,
+      expect.stringMatching(/^2.*No resuelto/) as string,
       expect.stringMatching(/^11.*No se puede saber/) as string,
     ]);
     const seccion = screen.getByTestId('camila-auditor');
@@ -152,6 +182,38 @@ describe('C-CAMILA-AUDITOR: la pestaña «Auditor»', () => {
     ).toBeTruthy();
     // No hay botón que quite el aviso.
     expect(within(seccion).queryByRole('button', { name: /observación/ })).toBeNull();
+  });
+
+  it('dice cuántos de cuántos, y debajo de cada número de dónde sale y de quién depende', async () => {
+    servidor();
+    render(<SuperCamila idioma="es" />);
+    const seccion = await screen.findByTestId('camila-auditor');
+    expect(within(seccion).getByText('3 comprobados de 16; 11 sin forma de saberlo.')).toBeTruthy();
+    const [bien, mal, nose] = within(screen.getByTestId('camila-auditor-numeros')).getAllByRole(
+      'listitem',
+    );
+    expect(bien?.textContent).toMatch(/^3 de 16/);
+    // «Con prueba» solo se dice de lo que consta.
+    expect(mal?.textContent).not.toMatch(/con prueba/);
+    for (const x of [
+      'Constan en un registro: 1',
+      'Porque la persona lo dijo: 1',
+      'Depende del equipo: 1',
+      'Depende de la persona: 0',
+      'Depende de Camila: 1',
+      'No se sabe de quién depende: 0',
+    ])
+      expect(mal?.textContent).toContain(x);
+    for (const x of [
+      'El tema no deja registro: 6',
+      'No consta que antes estuviera mal: 4',
+      'El plazo corre, o se venció sin resultado: 1',
+    ])
+      expect(nose?.textContent).toContain(x);
+    // La fecha más vieja entre las bases, y lo que todavía no tiene historia.
+    expect(screen.getByTestId('camila-auditor-historia').textContent).toMatch(
+      /Conectarse: .*5.* · Saldo y recargas: todavía no hay/,
+    );
   });
 
   it('con la muestra ya revisada, el aviso no sale', async () => {
@@ -186,6 +248,8 @@ describe('C-CAMILA-AUDITOR: la pestaña «Auditor»', () => {
     await waitFor(() => expect(within(lista).getAllByRole('listitem')).toHaveLength(2));
     // Lo más nuevo arriba, aunque haya llegado en la segunda página.
     expect(within(lista).getAllByRole('listitem')[0]?.textContent).toContain('Persona Dos');
+    // Lo no resuelto dice de quién depende.
+    expect(within(lista).getAllByRole('listitem')[0]?.textContent).toContain('Depende de Camila.');
     expect(llamadas.some((l) => l.url.includes('sigue=celdas%7Eabc'))).toBe(true);
     expect(within(lista).queryByRole('button', { name: 'Ver más asuntos' })).toBeNull();
   });
@@ -220,6 +284,8 @@ describe('C-CAMILA-AUDITOR: la pestaña «Auditor»', () => {
     expect(within(seccion).getByText('Not enough evidence')).toBeTruthy();
     expect(within(seccion).getByText('Cannot be known')).toBeTruthy();
     expect(within(seccion).getByText(/under observation/)).toBeTruthy();
+    expect(within(seccion).getByText('3 verified out of 16; 11 with no way to know.')).toBeTruthy();
+    expect(within(seccion).getByText('Up to the team: 1')).toBeTruthy();
     expect(seccion.textContent).not.toMatch(/asunto|evidencia/);
   });
 });

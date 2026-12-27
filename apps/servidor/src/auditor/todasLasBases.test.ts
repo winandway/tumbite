@@ -17,6 +17,7 @@ type Datos = {
   totales: { asuntos: number };
   calculadoEn: string;
   numeros: { clave: string; cuantos: number }[];
+  dependen: { clave: string; cuantos: number }[];
   estados: { clave: string; cuantos: number }[];
   asuntos: Fila[];
   siguiente: string | null;
@@ -155,6 +156,13 @@ describe('C-CAMILA-AUDITOR · todas las bases', { timeout: 120_000 }, () => {
       ['con_prueba', 0],
       ['no_resuelto', 80],
       ['no_se_sabe', 0],
+    ]);
+    // Y lo que va debajo de cada uno.
+    expect(d.dependen.map((x) => [x.clave, x.cuantos])).toEqual([
+      ['equipo', 0],
+      ['persona', 0],
+      ['camila', 0],
+      ['sin_saber', 80],
     ]);
     expect(d.estados).toHaveLength(7);
     const vistos = await e.lista('fallido', d.calculadoEn);

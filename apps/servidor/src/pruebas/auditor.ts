@@ -121,16 +121,43 @@ export async function escenario(ahora = AHORA) {
       hace(horas),
       resuelto === null ? null : hace(resuelto),
     );
-  const documento = (cuenta: string, estado: string, creado: number, revisado: number | null) =>
-    q(
+  const documento = async (
+    cuenta: string,
+    estado: string,
+    creado: number,
+    revisado: number | null,
+    tipo = 'licencia_moto',
+  ) => {
+    const id = `documento-${(n += 1)}`;
+    await q(
       `INSERT INTO conductor_documentos (id, conductor_id, tipo, clave, estado, creado_en, revisado_en)
-       VALUES (?, ?, 'licencia_moto', 'clave', ?, ?, ?)`,
-      `documento-${(n += 1)}`,
+       VALUES (?, ?, ?, 'clave', ?, ?, ?)`,
+      id,
       cuenta,
+      tipo,
       estado,
       hace(creado),
       revisado === null ? null : hace(revisado),
     );
+    return id;
+  };
+  /** Un papel rechazado hace `horas`, anotado en la bitácora del equipo. */
+  const rechazarPapel = async (
+    cuenta: string,
+    creado: number,
+    horas: number,
+    tipo = 'licencia_moto',
+  ) => {
+    const id = await documento(cuenta, 'rechazado', creado, horas, tipo);
+    await q(
+      `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json, creado_en)
+       VALUES (?, 'conductor.documento', ?, '{"estado":"pendiente"}', '{"estado":"rechazado"}', ?)`,
+      cuenta,
+      `conductor:${cuenta}:${id}`,
+      hace(horas),
+    );
+    return id;
+  };
   /** Una licencia aprobada, con lo que quedó anotado en la bitácora del equipo cada vez que se decidió. */
   const aprobarLicencia = async (
     cuenta: string,
@@ -243,8 +270,9 @@ export async function escenario(ahora = AHORA) {
       ahora: ahora - (o.horas ?? 0) * HORA,
       ...(o.tope === undefined ? {} : { tope: o.tope }),
     });
-  const asunto = (id: string) =>
-    m.DB.prepare('SELECT * FROM auditor_asuntos WHERE id = ?').bind(id).first<{
+  /** El asunto guardado. En la columna `razon` viaja también de quién depende: aquí van aparte. */
+  const asunto = async (id: string) => {
+    const f = await m.DB.prepare('SELECT * FROM auditor_asuntos WHERE id = ?').bind(id).first<{
       estado: string;
       razon: string;
       evidencia: string;
@@ -252,6 +280,10 @@ export async function escenario(ahora = AHORA) {
       inicio_en: string;
       revisar_hasta: string | null;
     }>();
+    if (!f) return null;
+    const [razon = '', depende = ''] = f.razon.split(':');
+    return { ...f, razon, depende };
+  };
   const historial = async (id: string) =>
     (
       await m.DB.prepare(
@@ -273,6 +305,7 @@ export async function escenario(ahora = AHORA) {
     anularVenta,
     pedirDeNuevo,
     documento,
+    rechazarPapel,
     aprobarLicencia,
     aprobarVehiculo,
     bloqueo,

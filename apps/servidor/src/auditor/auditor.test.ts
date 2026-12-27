@@ -122,8 +122,8 @@ describe('C-CAMILA-AUDITOR · cuándo un asunto está resuelto', () => {
     await e.vuelta();
     expect(await e.asunto(a)).toMatchObject({ estado: 'reabierto', razon: 'volvio_mismo_tema' });
     expect(await e.historial(a)).toEqual([
-      { antes: '', estado: 'resuelto_confirmado', reglas: 3 },
-      { antes: 'resuelto_confirmado', estado: 'reabierto', reglas: 3 },
+      { antes: '', estado: 'resuelto_confirmado', reglas: 4 },
+      { antes: 'resuelto_confirmado', estado: 'reabierto', reglas: 4 },
     ]);
   });
 
@@ -162,7 +162,7 @@ describe('C-CAMILA-AUDITOR · cuándo un asunto está resuelto', () => {
     await e.recarga(aMedias.cuenta, 101, 90, 'aprobada');
     const espera = await e.persona({ rol: 'repartidor' });
     const d = await e.pregunta(espera, LICENCIA, 100);
-    await e.documento(espera.cuenta, 'pendiente', 90, null);
+    await e.documento(espera.cuenta, 'pendiente', 50, null);
     const conCaso = await e.persona({ rol: 'repartidor' });
     const f = await e.pregunta(conCaso, NO_CONECTA, 100);
     await e.caso(conCaso, 99, null);
@@ -339,7 +339,12 @@ describe('C-CAMILA-AUDITOR · lo que ve el equipo', () => {
       { clave: 'no_se_sabe', cuantos: 70 },
     ]);
     expect(numeros.reduce((t, x) => t + x.cuantos, 0)).toBe(r.datos.totales.asuntos);
-    expect(r.datos).toMatchObject({ reglas: 3, enObservacion: true });
+    expect(r.datos).toMatchObject({ reglas: 4, enObservacion: true });
+    // Y debajo de cada uno, de dónde sale: cada lista suma su número.
+    const suma = (xs: { cuantos: number }[]) => xs.reduce((t, x) => t + x.cuantos, 0);
+    expect([suma(r.datos.constancia), suma(r.datos.dependen), suma(r.datos.porques)]).toEqual([
+      11, 11, 70,
+    ]);
     expect(r.datos.estados.map((x: { clave: string }) => x.clave)).toEqual([...ESTADOS]);
     for (const { clave: estado, cuantos: n } of r.datos.estados as {
       clave: Estado;

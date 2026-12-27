@@ -79,13 +79,15 @@ describe('C-CAMILA-AUDITOR · en seco', () => {
          FROM auditor_asuntos WHERE persona_id <> ? ORDER BY id`,
     )
       .bind(e.prueba.id)
-      .all<Record<string, unknown>>();
+      .all<Record<string, unknown> & { razon: string }>();
     const enSeco = [...seco.asuntos]
       .sort((a, b) => (a.id < b.id ? -1 : 1))
       .map((a) => ({
         id: a.id,
         estado: a.estado,
-        razon: a.razon,
+        razon: [a.razon, (a as unknown as { depende: string | null }).depende]
+          .flatMap((x) => (x ? [x] : []))
+          .join(':'),
         temas: a.temas,
         evidencia: JSON.stringify(a.evidencia),
         contesto: a.contesto,
@@ -115,13 +117,26 @@ describe('C-CAMILA-AUDITOR · en seco', () => {
     expect(t.estados).toHaveLength(7);
     expect(t.porTema.reduce((n, x) => n + x.total, 0)).toBe(t.total);
     for (const x of t.porTema) expect(suma(x.numeros), x.tema).toBe(x.total);
+    // Debajo, de dónde sale cada uno: cada lista suma su número.
+    const d = t as unknown as Record<'constancia' | 'dependen' | 'porques', { cuantos: number }[]>;
+    expect([suma(d.constancia), suma(d.dependen), suma(d.porques)]).toEqual([
+      t.numeros[1]?.cuantos,
+      t.numeros[1]?.cuantos,
+      t.numeros[2]?.cuantos,
+    ]);
+    expect(t).toMatchObject({
+      constancia: [
+        { clave: 'registro', cuantos: 2 },
+        { clave: 'palabras', cuantos: 1 },
+      ],
+    });
     // Todos los que no confirmaron, y solo ellos.
     expect(suma(t.cayeron)).toBe(t.total - (t.numeros[0]?.cuantos ?? 0));
     // El único que cumplía las seis y no cuenta es el que volvió.
     expect(t.cayeron.at(-1)).toEqual({ condicion: null, cuantos: 1 });
   });
 
-  it('no sabe escribir, y un valor con comillas o con una palabra prohibida llega entero', async () => {
+  it('no sabe escribir, y un valor con una palabra prohibida no se manda: dice cuál consulta, sin el valor', async () => {
     const e = await escenario();
     const db = baseQueSoloLee(lectorDe(e.DB, []));
     for (const sql of [
@@ -132,16 +147,18 @@ describe('C-CAMILA-AUDITOR · en seco', () => {
     ])
       await expect(db.prepare(sql).all(), sql).rejects.toThrow('solo se puede leer');
     await expect(db.prepare('SELECT 1').run()).rejects.toThrow('solo se puede leer');
-    for (const valor of [
-      "d'accord",
-      "'; DELETE FROM config; --",
-      'update@ejemplo.com',
-      'Replace ¿?',
-      '',
-    ]) {
-      expect(literal(valor)).not.toMatch(PROHIBIDAS);
+    for (const valor of ["d'accord", "'; --", 'actualizado ¿?', ''])
       expect(await db.prepare('SELECT ?1 AS x').bind(valor).first<string>('x')).toBe(valor);
+    expect(literal("d'accord")).toBe("'d''accord'");
+    // Partirla en dos sería darle la vuelta al seguro del lector.
+    const vistas: string[] = [];
+    const avisada = baseQueSoloLee(lectorDe(e.DB, vistas));
+    for (const valor of ["'; DELETE FROM config; --", 'update@ejemplo.com', 'Replace ficticio']) {
+      const pedida = avisada.prepare('SELECT ?1 AS cual').bind(valor).all();
+      await expect(pedida, valor).rejects.toThrow('SELECT ?1 AS cual');
+      await expect(pedida, valor).rejects.not.toThrow(/config|ejemplo|ficticio/);
     }
+    expect(vistas).toEqual([]);
     expect(conValores("SELECT '?' AS a, ? AS b, ?1 AS c, ?2 AS d", [7, null])).toBe(
       "SELECT '?' AS a, 7 AS b, 7 AS c, NULL AS d",
     );
@@ -189,8 +206,25 @@ describe('C-CAMILA-AUDITOR · la muestra que se revisa a mano', () => {
     ])
       expect(tapado).not.toMatch(dato);
     expect(tapado).toContain('no me puedo conectar');
-    expect(tapar('zutana no puede entrar', ['Zútana Inventada'])).toBe('[nombre] no puede entrar');
+    expect(tapar('zutana no puede entrar', ['Zútana Inventada'])).toBe('[tapado] no puede entrar');
     expect(tapar(`${RECARGA}. ${LICENCIA}`)).toBe(`${RECARGA}. ${LICENCIA}`);
+  });
+
+  it('por defecto tapa: un nombre que nadie conoce, en mayúsculas, en minúsculas o al empezar', () => {
+    for (const [texto, queda] of [
+      ['Me atendio el chofer Jose Perez', 'Me atendio el chofer [tapado]'],
+      ['JOSE PEREZ me debe plata', '[tapado] me debe plata'],
+      ['Jose Perez no llego a buscarme', '[tapado] no llego a buscarme'],
+      ['jose perez', '[tapado]'],
+      ['José Pérez no llegó', '[tapado] no llegó'],
+      ['jose perez never came, please help', '[tapado] never came, please help'],
+      ['Me cobraron 25 y debían 1.250', 'Me cobraron 25 y [tapado] [número]'],
+      ['Son 12 34 5', 'Son [número]'],
+    ] as const)
+      expect(tapar(texto), texto).toBe(queda);
+    // Una palabra corriente que además es el apellido de alguna cuenta leída, también se tapa.
+    expect(tapar('No me cae la plata', ['Ficticia Plata'])).toBe('No me cae la [tapado]');
+    expect(tapar('PLATA', ['Ficticia Pláta'])).toBe('[tapado]');
   });
 });
 
@@ -215,7 +249,9 @@ describe(
       const lector = join(carpeta, 'lector.mjs');
       writeFileSync(
         lector,
-        `import { DatabaseSync } from 'node:sqlite';
+        `import { appendFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+appendFileSync(${JSON.stringify(join(carpeta, 'horas'))}, Date.now() + '\\n');
 const sql = process.argv.at(-1);
 if (!/^\\s*(SELECT|WITH|EXPLAIN)/i.test(sql) || ${String(PROHIBIDAS)}.test(sql)) process.exit(2);
 const db = new DatabaseSync(process.argv[2], { readOnly: true });
@@ -225,7 +261,7 @@ console.error('meta', '{}');
       );
       return { e, carpeta, leer: `${process.execPath} ${lector} ${base}` };
     }
-    const COMUN = ['--ahora', new Date(AHORA).toISOString()];
+    const COMUN = ['--ahora', new Date(AHORA).toISOString(), '--por-minuto', '60000'];
 
     it('en pantalla solo totales; el detalle y la muestra tapada, en el archivo de fuera', async () => {
       const { e, carpeta, leer } = await preparar();
@@ -239,6 +275,17 @@ console.error('meta', '{}');
         expect(r.stdout).toContain(`${clave} ${cuantos}`);
       expect(r.stdout).toContain('NO CUBRE');
       expect(r.stdout).toContain('VE-CAR');
+      // Cuántos de cuántos, nunca un porcentaje, y debajo de dónde sale cada número.
+      const de = (clave: string) =>
+        totalesEnSeco(seco).numeros.find((x) => x.clave === clave)?.cuantos ?? 0;
+      expect(r.stdout).toContain(
+        `${de('con_prueba')} comprobados de ${seco.asuntos.length}; ${de('no_resuelto')} no resueltos; ${de('no_se_sabe')} sin forma de saberlo`,
+      );
+      expect(r.stdout).toMatch(/dónde consta: registro 2 · palabras 1/);
+      expect(r.stdout).toMatch(/de quién depende: equipo \d+ · persona \d+ · camila \d+/);
+      expect(r.stdout).toMatch(/por qué: sin_fuente \d+ · sin_antes \d+ · plazo \d+/);
+      expect(r.stdout).toContain(`conectarse ${e.hace(301)}`);
+      expect(r.stdout).not.toContain('%');
       // Ni un identificador ni un texto en la pantalla.
       expect(r.stdout + r.stderr).not.toMatch(/mensaje-|ficha-|cuenta-\d|conectar\b|Ficticia/);
       const muestra = readFileSync(`${salida}.muestra.md`, 'utf8');
@@ -246,6 +293,42 @@ console.error('meta', '{}');
       expect(muestra).not.toMatch(/Ficticia|0400|mensaje-|ficha-|cuenta-\d/);
       for (const f of [salida, `${salida}.muestra.md`])
         expect(statSync(f).mode & 0o777).toBe(0o600);
+    });
+
+    it('--muestra por grupo saca esos y no completa con otros; un grupo que no existe se rechaza', async () => {
+      const { carpeta, leer } = await preparar();
+      const con = (muestra: string) =>
+        correr([
+          '--leer',
+          leer,
+          '--salida',
+          join(carpeta, 'd.json'),
+          '--muestra',
+          muestra,
+          ...COMUN,
+        ]);
+      const r = await con('no_resuelto=22,no_se_sabe=2');
+      expect(r.codigo, r.stderr).toBe(0);
+      const muestra = readFileSync(join(carpeta, 'd.json.muestra.md'), 'utf8');
+      expect(muestra.match(/^- Grupo: no_resuelto/gm)).toHaveLength(3);
+      expect(muestra.match(/^- Grupo: no_se_sabe/gm)).toHaveLength(2);
+      expect(muestra).not.toContain('Grupo: con_prueba');
+      for (const mala of ['otro=3', 'no_resuelto=x', 'no_resuelto=1,no_resuelto=2'])
+        expect((await con(mala)).codigo, mala).toBe(2);
+    });
+
+    it('las consultas van una detrás de otra y sin pasar del ritmo pedido', async () => {
+      const { carpeta, leer } = await preparar();
+      const r = await correr([
+        ...['--leer', leer, '--salida', join(carpeta, 'd.json')],
+        ...['--ahora', new Date(AHORA).toISOString(), '--por-minuto', '600'],
+      ]);
+      expect(r.codigo, r.stderr).toBe(0);
+      const horas = readFileSync(join(carpeta, 'horas'), 'utf8').trim().split('\n').map(Number);
+      expect(horas.length).toBeGreaterThan(5);
+      // Seiscientas por minuto es una cada 100 ms. Se deja margen a lo que tarda en arrancar cada una.
+      const duro = (horas.at(-1) ?? 0) - (horas[0] ?? 0);
+      expect(duro).toBeGreaterThan((horas.length - 1) * 100 - 500);
     });
 
     it('se niega si el detalle cae dentro del repositorio, también por un enlace, y no lee nada', async () => {

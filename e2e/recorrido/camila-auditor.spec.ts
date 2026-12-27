@@ -45,6 +45,7 @@ const TEXTOS = {
     equipo: 'Soporte Divoox',
     pestana: 'Auditor',
     razon: 'Consta en su cuenta: antes estaba mal y después quedó bien',
+    depende: 'Depende de Camila: 1',
     conversacion: 'Conversación',
   },
   en: {
@@ -52,6 +53,7 @@ const TEXTOS = {
     equipo: 'Divoox Support',
     pestana: 'Auditor',
     razon: 'It is on their account: it was wrong before and right afterwards',
+    depende: 'Up to Camila: 1',
     conversacion: 'Conversation',
   },
 } as const;
@@ -80,7 +82,7 @@ const ASUNTOS = [
   [
     'fallido',
     'conectarse',
-    'senal_contraria',
+    'senal_contraria:camila',
     'rechazo_conexion',
     'conexion_intentos',
     'contraria',
@@ -142,6 +144,7 @@ for (const idioma of ['es', 'en'] as const) {
       /^1/,
       /^2/,
     ]);
+    await expect(sp.getByTestId('camila-auditor-numeros')).toContainText(T.depende);
     await capturar(seccion, `camila-auditor-estados-${idioma}`);
     await confirmados.click();
     const lista = sp.getByTestId('camila-auditor-lista');
