@@ -514,6 +514,7 @@ describe('C-VIAJES-FIJOS', () => {
       '/datos/conductor/operaciones/ofertas',
       undefined,
       fiel.token,
+      { 'x-idioma': 'es' },
     );
     expect(ofrecida.datos.ofertas[0]).toMatchObject({ menor: 'nombre al aceptar' });
     expect(JSON.stringify(ofrecida.datos)).not.toContain('Sofía');

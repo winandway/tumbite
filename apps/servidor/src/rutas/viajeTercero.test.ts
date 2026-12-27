@@ -138,7 +138,7 @@ describe('C-VIAJE-TERCERO · pedir para otra persona', () => {
     // C-REFERENCIA-PRIVADA: la oferta avisa que es para otra persona y cómo se paga, sin nombres.
     const oferta = await e.oferta();
     expect(oferta?.paraOtro).toEqual({
-      nombre: 'nombre al aceptar',
+      nombre: expect.stringMatching(/^(nombre al aceptar|name after you accept)$/),
       pagado: false,
       cobrarEfectivo: true,
     });
@@ -496,7 +496,7 @@ describe('C-VIAJE-TERCERO · pago móvil en Venezuela', () => {
     const id = v.datos.viaje.id as string;
     const oferta = (await c.yo('GET', '/datos/conductor/operaciones/ofertas')).datos.ofertas[0];
     expect(oferta.paraOtro).toEqual({
-      nombre: 'nombre al aceptar',
+      nombre: expect.stringMatching(/^(nombre al aceptar|name after you accept)$/),
       pagado: true,
       cobrarEfectivo: false,
     });
