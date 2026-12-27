@@ -905,6 +905,14 @@ export async function recibirMensaje(
      */
     retomar?: { mensajeId: string };
     /**
+     * C-CAMILA-AUDIO-SIN-ESPERA: el id con que este mensaje entra al hilo y, si una vuelta cortada ya lo
+     * guardó, que no se guarde otra vez. Lo demás sigue como un mensaje nuevo.
+     */
+    mensajeId?: string;
+    yaGuardado?: boolean;
+    /** Se llama justo antes de cada respuesta; si lanza, no se guarda ni se manda nada más. */
+    antesDeContestar?: () => Promise<void>;
+    /**
      * C-CAMILA-ANDROID-SIN-PERMISO: la marca de la línea que la persona tenía a la vista al enviar ESTE
      * mensaje desde la app (`marcaLineaIa`). Se guarda con él. Sin ella rige el permiso de la app.
      */
@@ -941,7 +949,7 @@ export async function recibirMensaje(
   let escrito = textoCrudo.split(String.fromCharCode(0)).join('').trim().slice(0, 2000);
   let texto = escrito || (adjunto ? segun(MARCA_CAPTURA, idioma) : '');
   const retomar = opciones.retomar ?? null;
-  const mensajeId = retomar?.mensajeId ?? nuevoId();
+  const mensajeId = retomar?.mensajeId ?? opciones.mensajeId ?? nuevoId();
   // Un «no» guardado de antes frena hasta que envía algo con el aviso de arriba a la vista; desde ahí basta la
   // línea. El iPhone nunca trae la marca (`lineaDeLaApp`): ahí un «no» corta como siempre.
   const sinSi = Number(persona.permiso_app ?? -1) !== 1;
@@ -955,7 +963,7 @@ export async function recibirMensaje(
   // Ese mensaje (y lo que escriba mientras lo atienden personas) se guarda sin la marca de la línea: no cuenta
   // como «vio el aviso y siguió» ni sale después al proveedor, tampoco si el equipo le quita la marca.
   const guardaLinea = conLinea && !loPide && !soloPersonas(persona);
-  if (!retomar)
+  if (!retomar && !opciones.yaGuardado)
     await db.batch([
       sentenciaMensaje(db, {
         id: mensajeId,
@@ -1006,6 +1014,7 @@ export async function recibirMensaje(
   // Si el texto promete reportar o pasar algo al equipo, sale con su caso abierto y su número; si el caso
   // no se pudo abrir, sale sin la promesa. Devuelve '' cuando no queda nada que decir (se calla).
   const conCaso = async (r: string, de?: Contexto): Promise<string> => {
+    await opciones.antesDeContestar?.();
     const g = await reportarConCaso(
       de ?? ({ env, db, persona, idioma, ajustes, pregunta: escrito } as Contexto),
       r,

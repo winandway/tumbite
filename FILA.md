@@ -13,6 +13,7 @@
 
 ## La fila
 
+- [ ] [para: desarrollador] (27 dic 2026, todos los países) Seis mensajes de WhatsApp de los últimos siete días (cinco textos y un archivo) quedaron sin respuesta y se dieron por «repetidos» solo porque Camila había escrito en la hora anterior; es una suposición, no se comprobó uno por uno. Mirar si de verdad era el mismo texto. No es urgente (Gerencia).
 - [ ] [para: revisor-calidad] `fase-autodriver-colgado-26dic` (C-GUIONES-CIERRAN-COLGADOS, todos los países, solo guiones de pruebas): `scripts/staging/cerrarColgados.mjs`, los cinco guiones que lo usan y el paso «[carro-cortado]» de la vista previa. No toca producción ni módulos congelados.
 - [ ] [para: desarrollador] `ubicarEnElPaso` no hace nada en Carro, Moto en Venezuela y Perú: le pasan una llamada que ya lleva su propio prefijo, la ruta da 404 y el error se calla. Hoy pasan porque el servidor tolera terminar lejos. Arreglarlo cambia dónde queda el conductor entre viajes (la oferta corta puede no llegarle): va con su propia vista previa. Todos los países.
 - [ ] [para: desarrollador] Los guiones de capturas (`scripts/recorrido/capturas-*.mjs`) cierran el viaje colgado sin leer la respuesta: pasarlos a `cerrarColgados` cuando se toquen. No frenan ninguna rama.

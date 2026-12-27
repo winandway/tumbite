@@ -1,0 +1,256 @@
+import { describe, expect, it } from 'vitest';
+// Va primero: carga el servidor entero en el orden que evita el ciclo de sus rutas.
+import { ENCENDIDO, dijo, escenario, modelo, motor, simularMeta } from './pruebas/escenario';
+import { audioDePrueba } from './pruebas/audios';
+import { formatoDeChat } from '../formatoChat';
+import type { Transcripcion } from './transcriptor';
+import {
+  NO_LLEGUE_A_CONTESTAR,
+  SIGUE_MS,
+  TOMAS_MAX,
+  VUELTAS,
+  apuntarAudio,
+  atenderAudio,
+  retomarAudios,
+} from './enCurso';
+import type { Env } from '../../env';
+
+/**
+ * C-CAMILA-AUDIO-SIN-ESPERA (27 dic 2026) — todos los países. El aviso de una nota de voz se contesta
+ * enseguida; lo que se corta a la mitad se retoma, sin contestar dos veces ni pagar dos veces lo ya oído.
+ */
+const VOZ = { 'media-voz': { bytes: audioDePrueba('es-no-me-cae-la-carrera') } };
+const nota = {
+  id: 'wamid.voz',
+  type: 'audio',
+  audio: { id: 'media-voz', mime_type: 'audio/ogg; codecs=opus', voice: true },
+};
+const DICE = 'La aplicación se me queda en blanco cuando abro el mapa.';
+const RESPONDE = 'Lo reviso contigo.';
+
+async function armar(extra: Record<string, unknown> = {}) {
+  const s = await escenario({ ...ENCENDIDO, ...extra });
+  const meta = simularMeta(VOZ);
+  modelo(RESPONDE);
+  const env = { ...s.m.extra, DB: s.m.DB } as unknown as Env;
+  const estado = async () =>
+    (
+      await s.m.DB.prepare(
+        "SELECT estado FROM whatsapp_entrantes WHERE wamid = 'wamid.voz'",
+      ).first<{ estado: string }>()
+    )?.estado;
+  /** Pasan cuatro minutos: la reserva del trabajo cortado ya venció. */
+  const pasanMinutos = () =>
+    s.m.DB.prepare(
+      "UPDATE whatsapp_en_curso SET reservado_en = datetime('now', '-4 minutes'), creado_en = datetime('now', '-5 minutes')",
+    ).run();
+  const de = async (autor: string) => (await s.hilo()).filter((x) => x.autor === autor);
+  const apuntado = async (tomas: number) => {
+    const p = await s.m.DB.prepare('SELECT id FROM camila_personas WHERE usuario_id = ?')
+      .bind(s.rep.id)
+      .first<{ id: string }>();
+    await apuntarAudio(s.m.DB, {
+      wamid: 'wamid.voz',
+      personaId: p!.id,
+      mediaId: 'media-voz',
+      marca: '(mandó un audio)',
+    });
+    await s.m.DB.prepare('UPDATE whatsapp_en_curso SET tomas = ?').bind(tomas).run();
+    await pasanMinutos();
+  };
+  /** El trabajo sigue aparte, como en producción: aquí queda lo que falta por terminar. */
+  const aparte = () => {
+    const trabajos: Promise<unknown>[] = [];
+    s.m.usarContexto({
+      waitUntil: (t: Promise<unknown>) => void trabajos.push(t),
+      passThroughOnException: () => undefined,
+    } as unknown as ExecutionContext);
+    return trabajos;
+  };
+  return { ...s, meta, env, estado, pasanMinutos, de, apuntado, aparte };
+}
+/** Un motor que no contesta hasta que la prueba lo suelta; `llego` avisa que ya tiene el audio. */
+function motorLento() {
+  let soltar: (t: Transcripcion) => void = () => undefined;
+  let avisar: () => void = () => undefined;
+  const llego = new Promise<void>((r) => (avisar = r));
+  const pedidos = motor(
+    () =>
+      new Promise<Transcripcion>((r) => {
+        soltar = r;
+        avisar();
+      }),
+  );
+  return { pedidos, llego, soltar: (t: Transcripcion) => soltar(t) };
+}
+
+describe('C-CAMILA-AUDIO-SIN-ESPERA', () => {
+  it('EL AVISO NO ESPERA: se contesta 200 mientras el motor oye, y el mensaje no queda «ok» hasta terminar', async () => {
+    const s = await armar();
+    const trabajos = s.aparte();
+    const m = motorLento();
+    expect((await s.entra([nota])).status).toBe(200);
+    await m.llego;
+    expect(s.meta.salidas).toHaveLength(0);
+    expect(await s.estado()).toBe('en_curso');
+    m.soltar(dijo(DICE));
+    await Promise.all(trabajos);
+    expect(s.meta.salidas).toHaveLength(1);
+    expect(await s.estado()).toBe('ok');
+    expect(await s.contar('whatsapp_en_curso')).toBe(0);
+  });
+
+  it('REINTENTO A LA VEZ: llega otra vez mientras se atiende, y el reloj pasa; se paga y se contesta una sola', async () => {
+    const s = await armar();
+    const trabajos = s.aparte();
+    const m = motorLento();
+    await s.entra([nota]);
+    await m.llego;
+    expect((await s.entra([nota])).status).toBe(200);
+    expect(await retomarAudios(s.env, s.m.DB)).toBe(false);
+    m.soltar(dijo(DICE));
+    await Promise.all(trabajos);
+    expect(m.pedidos).toHaveLength(1);
+    expect(s.meta.salidas).toHaveLength(1);
+    expect(await s.de('persona')).toHaveLength(1);
+  });
+
+  it('CORTE A MITAD: el reloj lo retoma y contesta; el trabajo viejo perdió la reserva y no manda nada', async () => {
+    const s = await armar();
+    const trabajos = s.aparte();
+    const viejo = motorLento();
+    await s.entra([nota]);
+    await viejo.llego;
+    await s.pasanMinutos();
+    motor(() => dijo(DICE));
+    expect(await retomarAudios(s.env, s.m.DB)).toBe(true);
+    expect(s.meta.salidas).toHaveLength(1);
+    expect(await s.estado()).toBe('ok');
+    viejo.soltar(dijo(DICE));
+    await Promise.all(trabajos);
+    expect(s.meta.salidas).toHaveLength(1);
+    expect((await s.de('persona')).map((x) => x.texto)).toEqual([DICE]);
+  });
+
+  it('PIERDE LA RESERVA AL CONTESTAR: si otro lo tomó mientras pensaba, no guarda ni manda su respuesta', async () => {
+    const s = await armar();
+    motor(() => dijo(DICE));
+    // Otro lo toma justo cuando su mensaje entra al hilo.
+    await s.m.DB.prepare(
+      "CREATE TRIGGER otro AFTER INSERT ON camila_mensajes WHEN NEW.autor = 'persona' BEGIN UPDATE whatsapp_en_curso SET reserva = 'otro'; END",
+    ).run();
+    await s.entra([nota]);
+    expect(s.meta.salidas).toHaveLength(0);
+    expect(await s.de('camila')).toHaveLength(0);
+    expect(await s.contar('whatsapp_en_curso')).toBe(1);
+  });
+
+  it('FALLA TRAS TRANSCRIBIR: el reloj contesta con lo ya oído, sin pagar ni guardar otra vez', async () => {
+    const s = await armar();
+    const pedidos = motor(() => dijo(DICE));
+    await s.m.DB.prepare(
+      "CREATE TRIGGER corte BEFORE INSERT ON camila_mensajes WHEN NEW.autor = 'camila' BEGIN SELECT RAISE(ABORT, 'corte'); END",
+    ).run();
+    expect((await s.entra([nota])).status).toBe(200);
+    expect(s.meta.salidas).toHaveLength(0);
+    expect(await s.estado()).toBe('en_curso');
+    await s.m.DB.prepare('DROP TRIGGER corte').run();
+    expect(await retomarAudios(s.env, s.m.DB)).toBe(true);
+    expect(pedidos).toHaveLength(1);
+    expect((await s.de('persona')).map((x) => x.texto)).toEqual([DICE]);
+    expect(s.meta.salidas).toHaveLength(1);
+    expect(await s.estado()).toBe('ok');
+  });
+
+  it('TOPE DE INTENTOS: sin motor ni modelo, se le pide otra vez y queda UN caso para el equipo', async () => {
+    const s = await armar();
+    const pedidos = motor(() => dijo(DICE));
+    const leido = modelo(RESPONDE);
+    await s.apuntado(VUELTAS);
+    expect(await retomarAudios(s.env, s.m.DB)).toBe(true);
+    expect(pedidos).toHaveLength(0);
+    expect(leido).toHaveLength(0);
+    expect(s.meta.salidas).toEqual([formatoDeChat(NO_LLEGUE_A_CONTESTAR.es)]);
+    expect(await s.contar('camila_casos')).toBe(1);
+    expect(await s.contar('whatsapp_en_curso')).toBe(0);
+    expect(await retomarAudios(s.env, s.m.DB)).toBe(false);
+    expect(s.meta.salidas).toHaveLength(1);
+  });
+
+  it('NI LA FRASE FIJA: el que agotó sus tomas se quita y queda en los errores, nunca en silencio', async () => {
+    const s = await armar();
+    await s.apuntado(TOMAS_MAX);
+    await retomarAudios(s.env, s.m.DB);
+    expect(await s.contar('whatsapp_en_curso')).toBe(0);
+    const e = await s.m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM errores_servidor WHERE ruta = 'whatsapp/audio'",
+    ).first<{ n: number }>();
+    expect(e!.n).toBe(1);
+  });
+
+  it('RESPUESTA GUARDADA Y CORTE: no se sabe si salió; no se manda otra vez y el equipo lo ve en un caso', async () => {
+    const s = await armar();
+    motor(() => dijo(DICE));
+    await s.m.DB.prepare(
+      "CREATE TRIGGER corte BEFORE DELETE ON whatsapp_en_curso BEGIN SELECT RAISE(ABORT, 'corte'); END",
+    ).run();
+    await s.entra([nota]);
+    expect(s.meta.salidas).toHaveLength(1);
+    await s.m.DB.prepare('DROP TRIGGER corte').run();
+    expect(await retomarAudios(s.env, s.m.DB)).toBe(true);
+    expect(s.meta.salidas).toHaveLength(1);
+    expect(await s.contar('camila_casos')).toBe(1);
+    expect(await s.contar('whatsapp_en_curso')).toBe(0);
+  });
+
+  it('OÍR TARDÓ: guarda lo oído, suelta la reserva sin gastar una vuelta y contesta el reloj', async () => {
+    const s = await armar();
+    const pedidos = motor(() => dijo(DICE));
+    await s.apuntado(0);
+    const horas = [0, SIGUE_MS + 1];
+    expect(await atenderAudio(s.env, s.m.DB, 'wamid.voz', () => horas.shift() ?? 0)).toBe(true);
+    expect(s.meta.salidas).toHaveLength(0);
+    expect(
+      await s.m.DB.prepare('SELECT oido, texto, tomas, reserva FROM whatsapp_en_curso').first(),
+    ).toEqual({ oido: 1, texto: DICE, tomas: 0, reserva: null });
+    expect(await retomarAudios(s.env, s.m.DB)).toBe(true);
+    expect(pedidos).toHaveLength(1);
+    expect(s.meta.salidas).toHaveLength(1);
+  });
+
+  it('AUDIO Y TEXTO A LA VEZ: escribe mientras se oye su audio; nunca recibe la misma respuesta dos veces', async () => {
+    const s = await armar();
+    const trabajos = s.aparte();
+    const m = motorLento();
+    await s.entra([nota]);
+    await m.llego;
+    await s.entra([
+      { id: 'wamid.txt', type: 'text', text: { body: 'es un Samsung y pasa desde ayer' } },
+    ]);
+    expect(s.meta.salidas).toHaveLength(1);
+    m.soltar(dijo(DICE));
+    await Promise.all(trabajos);
+    expect(new Set(s.meta.salidas).size).toBe(s.meta.salidas.length);
+    expect((await s.de('persona')).map((x) => x.texto)).toContain(DICE);
+    expect(await s.contar('whatsapp_en_curso')).toBe(0);
+  });
+
+  it('EL RELOJ lo retoma por su ruta, y sin nada pendiente no escribe', async () => {
+    const s = await armar({ RELOJ_SECRETO: 'secreto-del-reloj-de-prueba' });
+    motor(() => dijo(DICE));
+    const cambios = async () =>
+      (await s.m.DB.prepare('SELECT total_changes() AS n').first<{ n: number }>())!.n;
+    const antes = await cambios();
+    expect(await retomarAudios(s.env, s.m.DB)).toBe(false);
+    expect(await cambios()).toBe(antes);
+    await s.apuntado(0);
+    const trabajos = s.aparte();
+    await s.m.crudo('/datos/reloj', {
+      method: 'POST',
+      headers: { 'x-reloj-secreto': 'secreto-del-reloj-de-prueba' },
+    });
+    await Promise.all(trabajos);
+    expect(s.meta.salidas).toHaveLength(1);
+    expect(await s.contar('whatsapp_en_curso')).toBe(0);
+  });
+});

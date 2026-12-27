@@ -11,7 +11,7 @@ import { turnoDeFoto } from './camila/formulario';
 import { formatoDeChat } from './camila/formatoChat';
 import { bajarMediaWhatsapp } from './whatsappMedia';
 import { recibirMensaje } from './camila/cerebro';
-import { escucharAudio } from './camila/percepcion/escucha';
+import { apuntarAudio, atenderAudio } from './camila/percepcion/enCurso';
 import { pideSinIa } from './camila/atencionPersonas';
 import { atenderPedidoSinIa, pedidoPasadoElTope } from './camila/pedidoSinIa';
 import { esRespuestaAutomatica, soloEmojis } from './camila/frecuentes';
@@ -152,12 +152,14 @@ export async function recibirWhatsappEntrantes(
   env: Env,
   db: D1Database,
   aviso: AvisoEntrante,
+  /** C-CAMILA-AUDIO-SIN-ESPERA: dónde sigue lo que tarda (una nota de voz) después de contestar el aviso. */
+  fondo?: (trabajo: Promise<unknown>) => void,
 ): Promise<ResultadoEntrante[]> {
   const r: ResultadoEntrante[] = [];
   for (const entrada of aviso.entry ?? [])
     for (const cambio of entrada.changes ?? []) {
       if (cambio.field && cambio.field !== 'messages') continue;
-      for (const m of cambio.value?.messages ?? []) r.push(await uno(env, db, m));
+      for (const m of cambio.value?.messages ?? []) r.push(await uno(env, db, m, fondo));
     }
   return r;
 }
@@ -196,6 +198,7 @@ export async function huellaNumero(secreto: string, para: string): Promise<strin
  * intentar (sumando el intento) hasta MAX_INTENTOS_ENTRANTE. Lo demás es un repetido.
  */
 async function marcar(db: D1Database, wamid: string, huella: string | null, tipo: string) {
+  if (tipo === 'audio') return marcarAudio(db, wamid, huella);
   const nueva = await db
     .prepare('INSERT OR IGNORE INTO whatsapp_entrantes (wamid, numero_hash, tipo) VALUES (?, ?, ?)')
     .bind(wamid, huella, tipo)
@@ -209,6 +212,29 @@ async function marcar(db: D1Database, wamid: string, huella: string | null, tipo
     .run();
   return Boolean(otra.meta.changes);
 }
+
+/**
+ * C-CAMILA-AUDIO-SIN-ESPERA: un audio nace «en_curso» y pasa a «ok» solo al terminar. El reintento de Meta de
+ * uno que se atiende no hace nada; el que se cortó antes de quedar apuntado (un minuto sin su fila) sí entra.
+ */
+async function marcarAudio(db: D1Database, wamid: string, huella: string | null) {
+  const r = await db
+    .prepare(
+      `INSERT INTO whatsapp_entrantes (wamid, numero_hash, tipo, estado) VALUES (?1, ?2, 'audio', 'en_curso')
+       ON CONFLICT(wamid) DO UPDATE SET estado = 'en_curso', intentos = intentos + 1
+        WHERE intentos < ${MAX_INTENTOS_ENTRANTE} AND (estado = 'fallido' OR (estado = 'en_curso'
+          AND creado_en <= datetime('now', '-1 minutes')
+          AND NOT EXISTS (SELECT 1 FROM whatsapp_en_curso c WHERE c.wamid = ?1)))`,
+    )
+    .bind(wamid, huella)
+    .run();
+  return Boolean(r.meta.changes);
+}
+/** El audio que no llegó a Camila (pasó el tope, o es la respuesta a un candidato) ya terminó. */
+const cerrarAudio = (db: D1Database, m: MensajeMeta, wamid: string) =>
+  m.type === 'audio'
+    ? db.prepare("UPDATE whatsapp_entrantes SET estado = 'ok' WHERE wamid = ?").bind(wamid).run()
+    : null;
 
 /** ¿Pasó el tope del día? Con huella, por número; sin huella, el general. Los intentos cuentan. */
 async function pasoElTope(db: D1Database, huella: string | null) {
@@ -227,7 +253,12 @@ async function pasoElTope(db: D1Database, huella: string | null) {
   return Number(f?.n ?? 0) > (huella ? ENTRANTES_POR_NUMERO_DIA : ENTRANTES_SIN_HUELLA_DIA);
 }
 
-async function uno(env: Env, db: D1Database, m: MensajeMeta): Promise<ResultadoEntrante> {
+async function uno(
+  env: Env,
+  db: D1Database,
+  m: MensajeMeta,
+  fondo?: (trabajo: Promise<unknown>) => void,
+): Promise<ResultadoEntrante> {
   const wamid = String(m.id ?? '').slice(0, 200);
   const para = telefonoE164(`+${String(m.from ?? '').replace(/\D/g, '')}`);
   if (!wamid || !para) return { wamid, resultado: 'invalido' };
@@ -242,6 +273,7 @@ async function uno(env: Env, db: D1Database, m: MensajeMeta): Promise<ResultadoE
     await pedidoPasadoElTope(env, db, textoDe(m, 'es'), () => personaDeTelefono(db, para)).catch(
       (e: unknown) => guardarError(db, 'WHATSAPP', 'whatsapp/tope', e),
     );
+    await cerrarAudio(db, m, wamid);
     return { wamid, resultado: 'tope' };
   }
   try {
@@ -369,6 +401,7 @@ async function uno(env: Env, db: D1Database, m: MensajeMeta): Promise<ResultadoE
     // Gerente de Zona, su respuesta va al hilo de esa ficha (y a la campana), no a Camila.
     if (await recibirWhatsappCandidato(db, para, texto, wamid)) {
       await atenderPedidoSinIa(env, db, { persona }, texto);
+      await cerrarAudio(db, m, wamid);
       return { wamid, resultado: 'candidato', persona: persona.id };
     }
     // C-CAMILA-DOCUMENTOS: la foto o el PDF que Camila le pidió (cédula, fotos del vehículo) entra a SU
@@ -459,8 +492,17 @@ async function uno(env: Env, db: D1Database, m: MensajeMeta): Promise<ResultadoE
         : undefined;
     // C-CAMILA-ESCUCHA: la nota de voz se baja y se transcribe; lo que dijo entra al hilo como su
     // mensaje (y se junta con sus otros textos). Si no se pudo, queda la marca y Camila le dice por qué.
-    const oido = tipo === 'audio' ? await escucharAudio(env, db, persona, idArchivo) : null;
-    await recibirMensaje(env, db, persona, 'whatsapp', oido?.texto ?? texto, {
+    // C-CAMILA-AUDIO-SIN-ESPERA: se apunta aquí y se atiende aparte; si se corta, el reloj lo retoma.
+    if (tipo === 'audio') {
+      await apuntarAudio(db, { wamid, personaId: persona.id, mediaId: idArchivo, marca: texto });
+      const trabajo = atenderAudio(env, db, wamid).catch((e: unknown) =>
+        guardarError(db, 'WHATSAPP', 'whatsapp/audio', e).catch(() => undefined),
+      );
+      if (fondo) fondo(trabajo);
+      else await trabajo;
+      return { wamid, resultado: 'atendido', persona: persona.id };
+    }
+    await recibirMensaje(env, db, persona, 'whatsapp', texto, {
       medioWa:
         tipo && idArchivo && /^[A-Za-z0-9_-]{1,80}$/.test(idArchivo)
           ? { tipo, id: idArchivo }

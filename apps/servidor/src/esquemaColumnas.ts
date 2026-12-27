@@ -4117,6 +4117,19 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "microdolares",
     "creado_en"
   ],
+  "whatsapp_en_curso": [
+    "wamid",
+    "persona_id",
+    "media_id",
+    "mensaje_id",
+    "marca",
+    "oido",
+    "texto",
+    "tomas",
+    "reserva",
+    "reservado_en",
+    "creado_en"
+  ],
   "camila_casos": [
     "id",
     "persona_id",

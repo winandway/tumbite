@@ -163,5 +163,9 @@ export async function escenario(
         microdolares: number;
       }>()
     ).results;
-  return { m, rep, entra, hilo, medios };
+  const contar = async (tabla: 'whatsapp_en_curso' | 'camila_casos') =>
+    Number(
+      (await m.DB.prepare(`SELECT COUNT(*) AS n FROM ${tabla}`).first<{ n: number }>())?.n ?? 0,
+    );
+  return { m, rep, entra, hilo, medios, contar };
 }

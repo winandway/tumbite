@@ -424,6 +424,9 @@ export async function unirConCorreo(db: D1Database, anonima: Persona, correoCrud
       .prepare('UPDATE camila_medios SET persona_id = ? WHERE persona_id = ?')
       .bind(destino.id, anonima.id),
     db
+      .prepare('UPDATE whatsapp_en_curso SET persona_id = ? WHERE persona_id = ?')
+      .bind(destino.id, anonima.id),
+    db
       .prepare('UPDATE camila_correos SET persona_id = ? WHERE persona_id = ?')
       .bind(destino.id, anonima.id),
     // C-CAMILA-IA-SIN-PREGUNTAR: su «no» de visitante va con ella: vale en el chat de las apps
@@ -763,6 +766,7 @@ export function sentenciasBorrarDeCamila(
     de('camila_adjuntos'),
     // C-CAMILA-ESCUCHA: lo que se transcribió o leyó de sus audios y archivos.
     de('camila_medios'),
+    de('whatsapp_en_curso'),
     // C-CAMILA-CORREO-HILO: las cabeceras de sus correos (con su dirección y sus asuntos).
     de('camila_correos'),
     de('camila_codigos'),

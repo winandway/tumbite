@@ -177,3 +177,10 @@ Límite conocido que queda abierto: si la transcripción tarda más que la esper
 los mensajes seguidos (ocho segundos), un texto mandado justo después del audio puede recibir su propia
 respuesta antes que el audio. Dos respuestas es mejor que cortar un audio largo; quitarlo del todo pide
 guardar el mensaje del audio antes de transcribirlo, que toca el corazón del hilo.
+
+## 9. El aviso no espera al audio (27 dic 2026)
+
+- [DOC] Cloudflare, límites y contexto de los Workers: mientras quien llama sigue conectado no hay límite de duración; si se desconecta, el trabajo se puede cancelar, y `waitUntil` da hasta 30 segundos después de responder o de la desconexión.
+- [OBS] Producción, solo lectura, siete días: de 579 respuestas de Camila dentro de diez minutos, 564 salieron en 30 segundos o menos, 13 entre 31 y 37, una en 47 y una en 551. El que avisa esperó 47 segundos al menos una vez.
+- [NV] Cuánto espera Meta antes de cortar, y cuánto tarda el motor de escucha con un audio real.
+- Decisión: dos pasos que caben en 30 segundos, reserva con vencimiento y el reloj como respaldo. Detalle en el candado C-CAMILA-AUDIO-SIN-ESPERA.

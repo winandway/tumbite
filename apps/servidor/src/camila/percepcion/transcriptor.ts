@@ -97,6 +97,12 @@ export type IdMotorEscucha = keyof typeof MOTORES_ESCUCHA;
 
 /** 50 centavos de dólar al día, como mucho, en escuchar audios. */
 export const TOPE_ESCUCHA_DIARIO_MICRO = 500_000;
+/**
+ * Cuánto se espera al motor. Es una SUPOSICIÓN: nadie ha medido cuánto tarda con un audio real, y uno de casi
+ * dos minutos podría no alcanzar. Se mide con la primera nota real antes de decir que funciona. Con lo de
+ * bajar el archivo no puede pasar de 30 s (C-CAMILA-AUDIO-SIN-ESPERA).
+ */
+export const TOPE_TRANSCRIBIR_MS = 15_000;
 /** Un audio de más de cinco minutos no se manda a transcribir. */
 export const MAX_AUDIO_MS = 5 * 60_000;
 /** Si el archivo no dice cuánto dura, se cobra como si durara esto por cada mega (voz a ~16 kbps). */
@@ -236,8 +242,7 @@ async function llamarMotor(
     headers: { authorization: `Bearer ${env[motor.llave] ?? ''}` },
     body: cuerpo,
     redirect: 'error',
-    // Nadie ha medido cuánto tarda el motor: mejor esperar que cortar un audio largo y cobrarlo dos veces.
-    signal: AbortSignal.timeout(25_000),
+    signal: AbortSignal.timeout(TOPE_TRANSCRIBIR_MS),
   });
   if (!res.ok) throw new Error(`el motor de escucha respondió ${res.status}`);
   const d = (await res.json()) as {

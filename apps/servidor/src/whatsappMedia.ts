@@ -15,6 +15,9 @@ export type MotivoSinMedia = 'sin_token' | 'no_disponible' | 'temporal' | 'grand
 export type MediaBajada =
   { ok: true; bytes: Uint8Array; mime: string } | { ok: false; motivo: MotivoSinMedia };
 
+/** C-CAMILA-AUDIO-SIN-ESPERA: lo que se espera al bajar una nota de voz (con transcribirla, 27 s como mucho). */
+const TOPE_DATOS_MS = 4_000;
+const TOPE_BAJAR_MS = 8_000;
 /**
  * Lo mismo que `bajarMediaWhatsapp`, pero dice POR QUÉ no se pudo: el archivo ya no está en Meta
  * (`no_disponible`), Meta está caído o lento (`temporal`), pesa más que el tope (`grande`) o la
@@ -36,7 +39,7 @@ export async function bajarMediaConMotivo(
     const info = await fetch(`${baseMeta(env)}/${version}/${mediaId}`, {
       redirect: 'error',
       headers: auth,
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(TOPE_DATOS_MS),
     });
     if (!info.ok) return no(temporal(info) ? 'temporal' : 'no_disponible');
     const d = (await info.json().catch(() => null)) as {
@@ -61,7 +64,7 @@ export async function bajarMediaConMotivo(
     const archivo = await fetch(destino, {
       redirect: 'error',
       headers: auth,
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(TOPE_BAJAR_MS),
     });
     if (!archivo.ok) return no(temporal(archivo) ? 'temporal' : 'no_disponible');
     if (!archivo.body) return no('no_disponible');
