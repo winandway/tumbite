@@ -12,6 +12,8 @@ obra nuestra y se puede volver a generar idéntico:
 - dinero.wav              (las tres)  recarga, cobro y saldo: dos destellos agudos y cortos.
 - panico.wav              (las tres)  pánico: sirena de dos tonos con golpes, 20 s, fuerte.
 - pedido_nuevo_largo.wav  (Restaurants) pedido nuevo con la app cerrada: timbre en ráfagas, 25 s.
+- llamada.wav             (Divoox y Driver) llamada que entra: timbre de teléfono, 27 s (iPhone).
+- llamada_larga.wav       (Divoox y Driver) el mismo timbre, 42 s, para el canal de Android.
 - panico_bucle.wav        (panel)     la misma sirena, dos golpes (2,8 s), para repetir en bucle en la
                                       web sin pesar (el panel no admite archivos de más de 400 KB).
 
@@ -109,10 +111,31 @@ def pedido_nuevo_largo():
     return s[: int(dur * tasa)], tasa
 
 
+def llamada(dur, tasa):
+    # Timbre de teléfono: dos toques de trino (mi y la que se alternan) y una pausa, cada 3 s. No se
+    # parece a la oferta (golpes sueltos) ni a la sirena del pánico.
+    s = []
+    fase = 0.0
+    for i in range(int(dur * tasa)):
+        t = i / tasa
+        ciclo = t % 3.0
+        toque = ciclo if ciclo < 0.8 else ciclo - 1.0
+        f = 880.0 if int(t * 24) % 2 == 0 else 659.3
+        fase += 2 * math.pi * f / tasa
+        v = math.sin(fase) + 0.35 * math.sin(2 * fase) + 0.15 * math.sin(3 * fase)
+        env = 0.0
+        if 0 <= toque < 0.8:
+            env = min(1.0, toque / 0.02, (0.8 - toque) / 0.06)
+        s.append(v * env)
+    return s, tasa
+
+
 SALIDAS = {
     'llego.wav': (llego, ['apps/cliente']),
     'dinero.wav': (dinero, ['apps/cliente', 'apps/repartidor', 'apps/restaurante']),
     'panico.wav': (panico, ['apps/cliente', 'apps/repartidor', 'apps/restaurante']),
+    'llamada.wav': (lambda: llamada(27.0, 22050), ['apps/cliente', 'apps/repartidor']),
+    'llamada_larga.wav': (lambda: llamada(42.0, 11025), ['apps/cliente', 'apps/repartidor']),
     'panico_bucle.wav': (lambda: panico(2.8), ['apps/panel/public']),
     'pedido_nuevo_largo.wav': (pedido_nuevo_largo, ['apps/restaurante']),
 }

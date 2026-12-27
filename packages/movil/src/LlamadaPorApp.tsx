@@ -20,6 +20,7 @@ import {
   type LlamadaAppDelViaje,
   type OpcionLlamada,
   FINES_CON_NUMERO,
+  esperaConNumero,
   enlaceWhatsApp,
   accionAlTocarLlamar,
   opcionesDeLlamada,
@@ -34,6 +35,7 @@ import {
   telefonoVisible,
   textosLlamada,
 } from './llamadaApp';
+import { sonarLlamada } from './timbreLlamada';
 
 /**
  * C-LLAMADA-WEB: lo último que se le pidió al servidor por cada viaje o flete. Mientras una llamada suena,
@@ -339,12 +341,21 @@ export function LlamadaPorApp({
     if (nueva) setFase(nueva);
   }
 
-  // Mientras suena, el celular vibra como una llamada.
-  const sonando = fase.tipo === 'entrante';
+  // Mientras suena, el celular vibra y timbra como una llamada (C-LLAMADA-SUENA). Contestar, rechazar, que
+  // el otro cuelgue, que venza o salir de la pantalla cambian la fase, y ahí mismo calla.
+  const sonando = fase.tipo === 'entrante' ? fase.id : null;
+  const textoTimbre = useRef({ titulo: '', cuerpo: '' });
+  useEffect(() => {
+    textoTimbre.current = { titulo, cuerpo: lineaDeEstado(fase, t, 0) };
+  });
   useEffect(() => {
     if (!sonando) return undefined;
     Vibration.vibrate([0, 900, 700], true);
-    return () => Vibration.cancel();
+    const callar = sonarLlamada(sonando, textoTimbre.current);
+    return () => {
+      Vibration.cancel();
+      callar();
+    };
   }, [sonando]);
 
   // Quien llama pregunta cada 2 s si le contestaron, rechazaron o se venció el timbre.
@@ -375,7 +386,10 @@ export function LlamadaPorApp({
     if (fase.tipo === 'fin') {
       // Con «Llamar a su número» a la vista, la pantalla espera más para que dé tiempo a tocarlo.
       const conNumero = Boolean(llamada?.telefonoOtro) && FINES_CON_NUMERO.has(fase.motivo);
-      const r = setTimeout(() => setFase({ tipo: 'nada' }), conNumero ? 10_000 : 3500);
+      const r = setTimeout(
+        () => setFase({ tipo: 'nada' }),
+        conNumero ? esperaConNumero(fase.motivo) : 3500,
+      );
       return () => clearTimeout(r);
     }
     return undefined;

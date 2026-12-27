@@ -62,12 +62,18 @@ export function enlaceWhatsApp(e164: string) {
   return `https://wa.me/${e164.replace(/\D/g, '')}`;
 }
 
-/** Tras una llamada por la app que no se pudo, se ofrece llamar al número (si se ve). */
+/**
+ * Tras una llamada por la app que no se pudo, se ofrece llamar al número (si se ve). C-LLAMADA-SUENA:
+ * también cuando quien llamaba colgó sin que le contestaran («colgada» solo es eso).
+ */
 export const FINES_CON_NUMERO: ReadonlySet<FinLlamada> = new Set<FinLlamada>([
   'rechazada',
   'sin_respuesta',
   'fallo',
+  'colgada',
 ]);
+/** Cuánto queda a la vista. Quien colgó a propósito no espera tanto para volver al viaje. */
+export const esperaConNumero = (motivo: FinLlamada) => (motivo === 'colgada' ? 6000 : 10_000);
 
 /** Lo que el servidor da para entrar a la sala de una llamada. */
 export type EntradaLlamada = {

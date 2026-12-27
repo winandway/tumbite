@@ -88,7 +88,9 @@
             "./assets/sonidos/oferta.wav",
             "./assets/sonidos/oferta_larga.wav",
             "./assets/sonidos/dinero.wav",
-            "./assets/sonidos/panico.wav"
+            "./assets/sonidos/panico.wav",
+            "./assets/sonidos/llamada.wav",
+            "./assets/sonidos/llamada_larga.wav"
           ]
         }
       ],
@@ -192,7 +194,9 @@
       "sonidoAvisos": "oferta.wav",
       "canalesAvisos": {
         "dinero": "dinero.wav",
-        "panico": "panico.wav"
+        "panico": "panico.wav",
+        "llamada": "llamada_larga.wav",
+        "llamada_perdida": "ninguno"
       },
       "sonidoOfertas": "oferta_larga.wav",
       "eas": {
