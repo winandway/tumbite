@@ -5,7 +5,7 @@ Tipo: normal
 Autor: desarrollador (rama fase-web-911-primero-27dic)
 Ordenó: Richard (27 dic 2026, 01:16 UTC, en su sesión de Gerencia)
 Cita: pregunta de Gerencia: «¿Autorizas romper el congelamiento de web: términos y viaje compartido, primero el 911?». Respuesta de Richard: «Autorizo». La comprobó Gerencia en esa sesión y se la pasó al autor; el autor no la vio por su cuenta.
-Commit: a2b19e8b68648ab3388ef9caebd2577f24a205e7, 17a53a36a3ed58d5c7ace7245f12e93e53c0f873, 81960d164c9401a7d29135beced0c99f6469b0f2
+Commit: a2b19e8b68648ab3388ef9caebd2577f24a205e7, 17a53a36a3ed58d5c7ace7245f12e93e53c0f873, 81960d164c9401a7d29135beced0c99f6469b0f2, 39620142cba4d2badde129c66d6bfa88b3d58494
 
 ## Qué se cambia
 
@@ -19,7 +19,7 @@ Todos los países, en español y en inglés. Nada más del módulo web.
 
 Decisiones de Gerencia (27 dic 2026): aprobó palabra por palabra el texto de los dos documentos legales; la fecha es la del día en que salga; y `VERSION_TERMINOS` no se sube, porque el párrafo informa y no agrega obligaciones, cobros ni datos.
 
-Falta la firma de Gerencia: la frase para cuando el aviso falla la escribimos nosotros, «No pudimos avisar a nuestro equipo.» / «We couldn’t alert our team.» (misma página). Antes decía «Avisamos al equipo» aunque el aviso no hubiera salido.
+Firmado por Gerencia, 27 dic 2026 (se lo pasó al autor la sesión coordinadora): el texto para cuando el aviso falla, «No pudimos avisar a nuestro equipo. Si estás en peligro, llama al número de emergencias.» / «We couldn’t alert our team. If you’re in danger, call your emergency number.» (misma página). Antes decía «Avisamos al equipo» aunque el aviso no hubiera salido.
 
 ## Por qué
 
