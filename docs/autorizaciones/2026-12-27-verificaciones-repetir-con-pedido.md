@@ -48,3 +48,5 @@ Qué gana: lo que se pide de nuevo se puede mandar y llega a la cola del equipo.
 Qué puede romper: a quien se le reponga el pedido le aparece la tarjeta y luego el recordatorio, sin pausa y sin quitar viajes. La vuelta del reloj queda a 5 filas de su tope en el peor caso medido; la próxima lectura que se sume lo pone en rojo.
 
 Queda pendiente: la verificación completa en la nube, la firma nueva de Gerencia y, tras publicar, comprobar en producción que se abrieron los doce pedidos.
+
+Firma de Gerencia (Control, 27 dic 2026), sobre `a9f84a261e5`: «FIRMO […] Las firmas en pausa de 1881ca81472 y 428f2913821 quedan reemplazadas por esta. […] acepto el timbre en 66 y la bandeja en 1.100. […] El del reloj no se sube.» Condiciones: detrás de Camiones y con la nube completa en verde; si al unir hay conflicto en el código o cambia una consulta, vuelve al revisor y a Gerencia.
