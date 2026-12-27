@@ -1,7 +1,7 @@
 {
-  "actualizado": "2026-12-27T10:34:05Z",
+  "actualizado": "2026-12-27T12:37:50Z",
   "version": "3e6bf90",
-  "ahora": "Camiones está en vivo en 40 ciudades de Venezuela. Se arregla que el camionero con la versión actual de Driver pueda contestar una carga desde el aviso y la web: es lo próximo que sube. La versión nueva de Divoox ya se envió a Google Play y espera su revisión.",
+  "ahora": "Camiones está en vivo en 40 ciudades de Venezuela. El camionero con la versión actual de Driver ya puede contestar una carga: el aviso le dice dónde y el correo le abre esa carga en la web. La versión nueva de Divoox ya se envió a Google Play y espera su revisión.",
   "proximo": "Los audios de WhatsApp en soporte, el espacio que deja el teclado de Driver en teléfonos pequeños y que el buscador de direcciones gaste menos búsquedas. Después, la versión nueva de Driver, con «Navegar» siempre a la vista.",
   "esperando": [
     {
@@ -745,6 +745,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-27",
+      "titulo": "En vivo: el camionero contesta una carga aunque su Driver no traiga Camiones",
+      "texto": "Venezuela. Los avisos, el mensaje de texto y la llamada le dicen dónde contestar, y el correo abre directo esa carga en la web, sin permisos ni descargas delante. Simulado de punta a punta en pruebas, 22 pasos. Falta: comprobarlo en producción con un camionero real."
+    },
     {
       "fecha": "2026-12-27",
       "titulo": "En vivo: aviso del buscador de direcciones y auditor de soporte",
