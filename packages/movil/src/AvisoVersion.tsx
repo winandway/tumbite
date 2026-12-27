@@ -17,6 +17,7 @@ import {
 } from '@tumbite/compartido';
 import { abrirOtraApp } from './abrirOtraApp';
 import { debeRelanzar } from './actualizarDentro';
+import { usePublicarBloqueo } from './bloqueoDeUso';
 import { alRevisarActualizacion, fijarVersiones, useCierreAbierto } from './versionesVistas';
 import { almacenTelefono } from './almacen';
 import { Icono, Text } from './diseno';
@@ -129,6 +130,8 @@ export function AvisoVersion({
   // El cobro o el resumen del trabajo que acaba de terminar, todavía en pantalla: nada encima.
   const cierreAbierto = useCierreAbierto();
   const modo = cierreAbierto ? 'al-terminar' : modoObligatorio(ocupado, critica);
+  // C-AVISO-ARRANQUE-FRIO: la página que pidió un aviso espera a que esta pantalla se quite.
+  usePublicarBloqueo('version', obligatorio && modo === 'bloquear');
   // En Android, al bloquear se abre UNA vez el flujo inmediato de Google Play. Al volver a la app, solo
   // si Play dice que quedó a medias y pasó un minuto (antes se relanzaba en cada vuelta, sin salida).
   const lanzadoEn = useRef<number | null>(null);
