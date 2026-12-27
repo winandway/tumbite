@@ -327,6 +327,11 @@ const LISTAS_DE_NUMEROS = [
   'GET /admin/camila/ajustes',
   'PUT /admin/camila/ajustes',
   'PUT /admin/camila/aprendizaje/modo',
+  // C-CAMILA-AUDITOR: el número y la lista llevan la ciudad de la persona en la propia consulta (prueba
+  // propia en auditor/auditor.test.ts); el interruptor exige alcance total por dentro.
+  'GET /admin/camila/auditor',
+  'GET /admin/camila/auditor/asuntos',
+  'PUT /admin/camila/auditor/interruptor',
   // C-CAMILA-PROBLEMAS: los problemas repetidos y sus soluciones son de toda la empresa.
   'GET /admin/camila/problemas',
   'POST /admin/camila/problemas/analizar',

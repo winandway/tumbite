@@ -58,6 +58,8 @@ export default tseslint.config(
       // Los robots de aceptación escriben su parte en registros/aceptacion/<fecha> y ~/Gerencia/partes,
       // y leen sus preguntas y recorridos del repositorio: rutas armadas desde la raíz, no del usuario.
       'scripts/aceptacion/*.mjs',
+      // C-CAMILA-AUDITOR: escribe el detalle en el archivo de fuera del repositorio que le dan por parámetro.
+      'scripts/camila/auditor-en-seco.mjs',
       // C-CANDADO-VISUAL-PRIVADO: cifra y descifra las referencias de e2e/visual (rutas desde la raíz).
       'scripts/candado-visual/*.mjs',
       // C-GANCHOS-CENTRALES y C-CANDADOS-UN-ARCHIVO: las herramientas DevEx leen y escriben dentro del
