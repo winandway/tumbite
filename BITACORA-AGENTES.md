@@ -770,3 +770,9 @@
   2026-12-26 · revisor de calidad · Camiones cuarta vuelta a961766ee21..f3b287931f1 (Venezuela): DEVUELTO; la ganancia del conductor en la referencia sale en gris; 609/609 y web firmada sobre a961766ee21 · falló · f3b287931f1
   2026-12-26 · revisor de calidad · Camiones quinta vuelta f3b287931f1..ab3b2c49132 (Venezuela): APROBADO a falta de la nube; ganancia en verde, tope alto y bloqueo con prueba vista en rojo, 392/392; guion de capturas leído, sin ejecutar · ok · ab3b2c49132
   2026-12-27 · desarrollador · C-CARGA-COMISION-UNA-REGLA (todos los países): Carga aparta y cobra la misma comisión que ofrece (la de Carro) y usan una sola regla el agente de avisos y la salud; cuatro pruebas, vistas en rojo [para: revisor-calidad, tesorero] · ok
+  2026-12-27 · revisor de calidad · Camiones d44f266b59c, avisos a la Driver que no los trae (Venezuela): DEVUELTO; se corrigió en 5a7f47509af y 66f2169d327
+  2026-12-27 · revisor de calidad · Camiones 66f2169d327, la misma rama (Venezuela): APROBADO, 83/83 en lo tocado; en vivo desde las 12:37 UTC dentro de 196f2165c7d
+  2026-12-27 · revisor de calidad · Camiones bd02698f0b1, guías y tabla del panel (todos los países; Camiones, Venezuela): APROBADO con leves, y respuesta del dueño de superadmin-armazon
+  2026-12-27 · revisor de calidad · Camiones d59477e199a, la cifra junto al botón (Venezuela): APROBADO el código
+  2026-12-27 · revisor de calidad · Camiones 6f4c975ec09, «Camiones por ciudad» se lee una sola vez (Venezuela): APROBADO el código, 397/397
+  2026-12-27 · revisor de calidad · Camiones d3b1c74b385, 42c6a87a5c0 y 285971c4bb6, letra al doble en teléfono pequeño (Venezuela, visible desde cualquier país): APROBADO, 210/210; leves raros
