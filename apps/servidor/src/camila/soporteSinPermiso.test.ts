@@ -63,7 +63,7 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: ningún permiso de IA frena el soporte f
     },
   );
 
-  it('en la web, «Prefiero que me atienda una persona» abre su caso y no guarda ningún «no»', async () => {
+  it('en la web, escribir «Quiero hablar con una persona» abre su caso y no guarda ningún «no»', async () => {
     const e = await escenario();
     const u = await e.cuenta('cliente', 'Marina Ejemplo');
     await e.chat(u.token, 'Quiero hablar con una persona', 'web');

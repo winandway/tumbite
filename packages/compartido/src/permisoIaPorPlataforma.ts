@@ -7,12 +7,12 @@ import type { Idioma } from './idiomas';
  * corre. Nada de condiciones sueltas por pantalla.
  *
  *  - Web (`web`, el chat de divoox.com en el navegador): SIN muro. Una línea discreta debajo de la
- *    casilla informa, con enlace a la política de privacidad y «Prefiero que me atienda una persona».
+ *    casilla informa, con enlace a la política de privacidad. Sin botón de pedir una persona: se escribe.
  *    Al enviar, el servidor guarda una vez cuándo y con qué versión del texto se informó. Es informar, no
  *    pedir: nadie da ni retira un permiso aquí (C-CAMILA-SOPORTE-SIN-PERMISO, 26 dic 2026).
  *  - Android (`android`, Divoox Driver; C-CAMILA-ANDROID-SIN-PERMISO, 26 dic 2026): igual que la web, la
- *    línea junto a «Enviar», sin el botón de pedir una persona. La marca viaja con CADA mensaje: el que llega sin ella (una app vieja, algo de
- *    antes) sigue la regla del permiso.
+ *    línea junto a «Enviar». La marca viaja con CADA mensaje: el que llega sin ella (una app vieja, algo de antes) sigue la
+ *    regla del permiso.
  *  - iPhone (`ios`): permiso EXPLÍCITO, exactamente como siempre (Apple 5.1.2(i)). Los papeles del
  *    conductor («Cómo revisamos tus documentos») NO pasan por aquí: siguen con su pantalla en todas.
  *
@@ -63,16 +63,11 @@ const LINEA_IA = {
     linea:
       'Al enviar, un proveedor externo procesa automáticamente tus mensajes, capturas y datos de tu cuenta, como nombre, ciudad y saldo, para responderte. Puede guardarlos fuera de tu país y usarlos para mejorar su servicio, según sus condiciones.',
     privacidad: 'Privacidad',
-    prefieroPersona: 'Prefiero que me atienda una persona',
-    /** Lo que manda ese botón (solo la web): un mensaje normal que abre su caso para el equipo. */
-    pidePersona: 'Quiero hablar con una persona',
   },
   en: {
     linea:
       'When you send, an outside provider automatically processes your messages, screenshots, and account details, like your name, city, and balance, to answer you. It may store them outside your country and use them to improve its service, under its own terms.',
     privacidad: 'Privacy',
-    prefieroPersona: 'I’d rather talk to a person',
-    pidePersona: 'I want to talk to a person',
   },
 } as const;
 export const textosLineaIa = (idioma: Idioma) => (idioma === 'en' ? LINEA_IA.en : LINEA_IA.es);

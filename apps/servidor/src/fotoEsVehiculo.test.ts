@@ -70,7 +70,14 @@ async function escenario(tipo: 'moto' | 'carro' = 'moto', conPermiso = true, sol
     const f = (await fichaKyc(m.DB, rep.id)) as FichaKyc;
     return f.documentos.find((d) => d.clave === clave);
   };
-  return { subir, fotos, tarjeta };
+  const pedir = (clave: string) =>
+    m.llamar(
+      'POST',
+      `/datos/admin/conductores/${rep.id}/kyc/pedido`,
+      { clave, motivo: 'No se ve bien' },
+      admin.token,
+    );
+  return { subir, fotos, tarjeta, pedir };
 }
 
 describe('C-FOTO-ES-VEHICULO: la foto del vehículo tiene que mostrar el vehículo', () => {
@@ -89,6 +96,15 @@ describe('C-FOTO-ES-VEHICULO: la foto del vehículo tiene que mostrar el vehícu
     const t = await s.tarjeta('foto_frente');
     expect(t?.ia).toMatchObject({ color: 'rojo', clase: 'veh_pantalla' });
     expect(ia.llamadas).toBe(3);
+  });
+
+  // C-PEDIDO-SE-SUBE (26 dic 2026): lo que el equipo pidió de nuevo entra siempre y lo mira el equipo.
+  it('la foto que se le pidió de nuevo entra a la primera, y lo que vio la máquina queda anotado', async () => {
+    const s = await escenario('moto');
+    modelo('pantalla');
+    expect((await s.pedir('foto_frente')).estado).toBe(200);
+    expect((await s.subir('foto_frente')).estado).toBe(201);
+    expect((await s.tarjeta('foto_frente'))?.ia).toMatchObject({ color: 'rojo' });
   });
 
   it('una moto de verdad, aunque vieja u oscura, entra al primer intento en verde', async () => {
