@@ -1,0 +1,7 @@
+## C-CAMIONES-WEB-Y-APP · contestar por la web no apaga los avisos del celular ni pierde lo hablado (27 dic 2026, Gerencia) — Venezuela · servidor y Docs
+
+- **Qué se rompió:** nada llegó a producción. La guía «Ofrecer tu camión» iba a salir mandando a tocar «Camiones» en una Driver que todavía no lo trae.
+- **Causa real:** la guía se escribió para la app nueva. Además, una cuenta de conductor funciona en un solo sitio (C-REPARTIDOR-UN-TELEFONO): entrar por divoox.com/cargas cierra la app, y nadie había medido qué pasaba con sus avisos.
+- **Qué se hizo:** la guía dice divoox.com/cargas en español y en inglés, y que entrar ahí cierra la app sin apagar los avisos. Medido con la cuenta entrando de verdad por la app y por la web: el celular sigue de alta (solo «Salir» lo da de baja), el mensaje y el acuerdo aceptado le llegan con la dirección de la web, y al volver conserva su precio y su acuerdo. Si no alcanza para la comisión, el acuerdo no sale, dice cuánto falta, y el chat y la carga siguen. Para la comisión cuentan el saldo, las ganancias en la app y el crédito de su ciudad, como en los viajes.
+- **Cómo comprobar (vista en ROJO):** `npx vitest run apps/servidor/src/camiones/webYApp.test.ts apps/panel/src/sitio/docs/camiones.test.ts`. Dando de baja los teléfonos en `cerrarSesionesDeConductor` fallan dos; con la guía anterior falla la de Docs.
+- **Qué NO tocar:** no dar de baja `dispositivos` al cerrar la sesión por entrar en otro sitio. El día que la Driver con Camiones esté en la tienda, se actualizan la guía y su prueba.

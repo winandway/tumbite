@@ -21,6 +21,12 @@ export async function empezarAudio() {
   await AudioSession.startAudioSession();
 }
 
+/** En el celular, el audio del otro lo saca solo el WebRTC nativo: aquí no hay nada que enganchar. */
+export function escucharAlOtro(sala: unknown): () => void {
+  void sala;
+  return () => undefined;
+}
+
 export async function terminarAudio() {
   await AudioSession.stopAudioSession();
 }

@@ -45,6 +45,54 @@ describe('cabeceras de seguridad', () => {
     expect(fuentes).not.toContain("'unsafe-eval'");
   });
 
+  // C-LLAMADA-WEB (27 dic 2026): el botón «Llamar» de la web de las apps fallaba siempre.
+  it('C-LLAMADA-WEB: la web del cliente y la de Driver dejan llamar; ninguna otra página abre el micrófono', async () => {
+    const mini = new Hono();
+    mini.use('*', cabecerasSeguridad);
+    mini.get('*', (c) => c.html('<p>hola</p>'));
+    const de = async (ruta: string) => {
+      const h = (await mini.request(ruta)).headers;
+      const csp = h.get('Content-Security-Policy') ?? '';
+      return {
+        permisos: h.get('Permissions-Policy') ?? '',
+        conexion: csp.split(';').find((x) => x.trim().startsWith('connect-src')) ?? '',
+        resto: csp.split(';').filter((x) => !x.trim().startsWith('connect-src')),
+      };
+    };
+    const portada = await de('/');
+    for (const ruta of [
+      '/app',
+      '/app/',
+      '/app/haul/x',
+      '/driver',
+      '/driver/cargas',
+      '/cargas',
+      '/carga/abc',
+    ]) {
+      const p = await de(ruta);
+      expect(p.permisos, ruta).toContain('microphone=(self)');
+      expect(p.permisos, ruta).toContain('camera=()');
+      expect(p.conexion, ruta).toContain(' https://*.livekit.cloud wss://*.livekit.cloud');
+      expect(p.resto, ruta).toEqual(portada.resto);
+    }
+    for (const ruta of [
+      '/',
+      '/es/',
+      '/docs',
+      '/panel',
+      '/restaurant/',
+      '/apps',
+      '/driver-app',
+      '/cargasx',
+      '/driver/join/ABC',
+      '/driver/lead/x',
+    ]) {
+      const p = await de(ruta);
+      expect(p.permisos, ruta).toContain('microphone=()');
+      expect(p.conexion, ruta).not.toContain('livekit');
+    }
+  });
+
   // C-DRIVER-POCOS-MEGAS (17 dic 2026): los datos viajan con cabeceras cortas; las páginas, completas.
   // C-ENLACE-SECRETO-NO-SALE (25 dic 2026): desde una página con código secreto no viaja referente.
   describe('C-ENLACE-SECRETO-NO-SALE · el código secreto no viaja como referente', () => {

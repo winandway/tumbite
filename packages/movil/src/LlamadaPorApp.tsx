@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Platform, Pressable, Vibration, View } from 'react-native';
 // El WebRTC nativo de LiveKit se pone al cargar el audio, antes de usar livekit-client.
-import { empezarAudio, hayAltavoz, terminarAudio, usarAltavoz } from './audioLlamada';
+import {
+  empezarAudio,
+  escucharAlOtro,
+  hayAltavoz,
+  terminarAudio,
+  usarAltavoz,
+} from './audioLlamada';
 import { Room, RoomEvent } from 'livekit-client';
 import { Icono, type NombreIcono, Text } from './diseno';
 import { Modal } from './Hoja';
@@ -24,6 +30,14 @@ import {
   telefonoVisible,
   textosLlamada,
 } from './llamadaApp';
+
+/**
+ * C-LLAMADA-WEB: lo último que se le pidió al servidor por cada viaje o flete. Mientras una llamada suena,
+ * el servidor devuelve esa misma a quien vuelve a llamar: la cancelada tiene que quedar cerrada antes de
+ * pedir otra, o al volver tarde cerraría la nueva. Vive fuera de la pantalla para aguantar que se vuelva a
+ * abrir.
+ */
+const enCamino = new Map<string, Promise<unknown>>();
 
 /**
  * C-LLAMADA-APP (16 dic 2026, sí de Richard por Gerencia): «Llamar por la app» en el viaje y la
@@ -81,6 +95,12 @@ export function LlamadaPorApp({
   const [altavoz, setAltavoz] = useState(false);
   const [ahora, setAhora] = useState(0);
   const sala = useRef<Room | null>(null);
+  // C-LLAMADA-WEB: cada llamada tiene su turno. Colgar o salir de la pantalla lo cambia, y la que venía
+  // en camino (esperando al servidor, la conexión o el permiso del micrófono) se corta sola al volver.
+  const turno = useRef(0);
+  const montada = useRef(true);
+  const conAudio = useRef(false);
+  const soltarVoz = useRef<(() => void) | null>(null);
   // La fase al día para lo que llega de la sala y del sondeo (fuera del dibujo).
   const faseRef = useRef(fase);
   useEffect(() => {
@@ -91,17 +111,27 @@ export function LlamadaPorApp({
   const titulo = nombreOtro ? `${quien} · ${nombreOtro}` : quien;
 
   const salirDeSala = useCallback(async () => {
+    turno.current += 1;
     const r = sala.current;
     sala.current = null;
+    soltarVoz.current?.();
+    soltarVoz.current = null;
     if (r) await r.disconnect().catch(() => undefined);
-    await terminarAudio().catch(() => undefined);
+    // Solo quien encendió el audio lo apaga: otra tarjeta de la lista puede estar en su llamada.
+    if (conAudio.current) {
+      conAudio.current = false;
+      await terminarAudio().catch(() => undefined);
+    }
     setSilencio(false);
     setAltavoz(false);
   }, [setSilencio, setAltavoz]);
 
   const terminar = useCallback(
     async (motivo: FinLlamada) => {
-      await salirDeSala();
+      const corte = salirDeSala();
+      const mio = turno.current;
+      await corte;
+      if (turno.current !== mio) return;
       setFase({ tipo: 'fin', motivo });
       alCambiar?.();
     },
@@ -110,24 +140,43 @@ export function LlamadaPorApp({
 
   /** Entra a la sala con el permiso del servidor y enciende el micrófono. */
   const entrar = useCallback(
-    async (e: EntradaLlamada) => {
+    async (e: EntradaLlamada, mio: number) => {
+      const sigue = () => turno.current === mio;
+      conAudio.current = true;
       await empezarAudio();
+      if (!sigue()) {
+        // Colgó mientras se encendía el audio: se apaga, salvo que ya haya otra llamada usándolo.
+        if (!conAudio.current) await terminarAudio().catch(() => undefined);
+        return;
+      }
       const r = new Room({ adaptiveStream: false, dynacast: false });
       sala.current = r;
+      soltarVoz.current = escucharAlOtro(r);
       r.on(RoomEvent.ParticipantConnected, () => {
         const f = faseRef.current;
-        if (f.tipo === 'saliente') setFase({ tipo: 'en_curso', id: e.id, desde: Date.now() });
+        if (sigue() && f.tipo === 'saliente')
+          setFase({ tipo: 'en_curso', id: e.id, desde: Date.now() });
       });
       // El otro colgó o se cortó: se cierra la llamada de este lado también.
       r.on(RoomEvent.ParticipantDisconnected, () => {
+        if (!sigue()) return;
         void api.pedir('POST', `${ruta}/${e.id}/terminar`, {}).catch(() => undefined);
         void terminar('terminada');
       });
       r.on(RoomEvent.Disconnected, () => {
         if (sala.current === r) void terminar('terminada');
       });
-      await r.connect(e.url, e.token);
-      await r.localParticipant.setMicrophoneEnabled(true);
+      try {
+        await r.connect(e.url, e.token);
+        if (sigue()) await r.localParticipant.setMicrophoneEnabled(true);
+      } finally {
+        // Colgó mientras conectaba o mientras el teléfono pedía permiso: nada queda abierto.
+        if (!sigue()) {
+          for (const p of r.localParticipant.trackPublications.values()) p.track?.stop();
+          await r.disconnect().catch(() => undefined);
+        }
+      }
+      if (!sigue()) return;
       // Si el otro ya estaba (contestó antes de que esta app terminara de entrar).
       if (r.remoteParticipants.size > 0 && faseRef.current.tipo === 'saliente')
         setFase({ tipo: 'en_curso', id: e.id, desde: Date.now() });
@@ -143,37 +192,70 @@ export function LlamadaPorApp({
     [api, ruta, terminar],
   );
 
+  /**
+   * Pide la llamada cuando la petición anterior de este viaje ya terminó. Si mientras tanto colgó o salió,
+   * la cierra en el servidor y devuelve null: la que vuelve tarde no toca la pantalla.
+   */
+  const pedirEnTurno = useCallback(
+    async (mio: number, camino: string) => {
+      const previa = enCamino.get(ruta);
+      const esta = (async () => {
+        await previa?.catch(() => undefined);
+        if (turno.current !== mio) return null;
+        const r = await api.pedir<{ llamada: EntradaLlamada }>('POST', camino, {});
+        if (turno.current === mio) return r.llamada;
+        await api.pedir('POST', `${ruta}/${r.llamada.id}/terminar`, {}).catch(() => undefined);
+        return null;
+      })();
+      enCamino.set(ruta, esta);
+      try {
+        const l = await esta;
+        return turno.current === mio ? l : null;
+      } finally {
+        if (enCamino.get(ruta) === esta) enCamino.delete(ruta);
+      }
+    },
+    [api, ruta],
+  );
+
   const llamar = useCallback(async () => {
+    if (!montada.current) return;
+    const mio = (turno.current += 1);
     setFase({ tipo: 'saliente', id: null });
     let id: string | null = null;
     try {
-      const r = await api.pedir<{ llamada: EntradaLlamada }>('POST', ruta, {});
-      id = r.llamada.id;
+      const l = await pedirEnTurno(mio, ruta);
+      if (!l) return;
+      id = l.id;
       setFase(
-        r.llamada.estado === 'en_curso'
+        l.estado === 'en_curso'
           ? { tipo: 'en_curso', id, desde: Date.now() }
           : { tipo: 'saliente', id },
       );
-      await entrar(r.llamada);
+      await entrar(l, mio);
     } catch (x) {
-      await fallo(id, x);
+      if (turno.current === mio) await fallo(id, x);
     }
-  }, [api, ruta, entrar, fallo]);
+  }, [pedirEnTurno, ruta, entrar, fallo]);
 
   const contestar = useCallback(async () => {
     if (fase.tipo !== 'entrante') return;
     const id = fase.id;
+    const mio = (turno.current += 1);
     setFase({ tipo: 'en_curso', id, desde: Date.now() });
     try {
-      const r = await api.pedir<{ llamada: EntradaLlamada }>('POST', `${ruta}/${id}/contestar`, {});
-      await entrar(r.llamada);
+      const l = await pedirEnTurno(mio, `${ruta}/${id}/contestar`);
+      if (l) await entrar(l, mio);
     } catch (x) {
-      await fallo(id, x);
+      if (turno.current === mio) await fallo(id, x);
     }
-  }, [api, ruta, fase, entrar, fallo]);
+  }, [pedirEnTurno, ruta, fase, entrar, fallo]);
 
   const colgar = useCallback(async () => {
     const f = faseRef.current;
+    // Primero se corta de este lado: el micrófono no espera a que conteste el servidor.
+    const corte = salirDeSala();
+    const mio = turno.current;
     const id =
       f.tipo === 'saliente' || f.tipo === 'entrante' || f.tipo === 'en_curso' ? f.id : null;
     let motivo: FinLlamada =
@@ -185,13 +267,16 @@ export function LlamadaPorApp({
       motivo = (r && finSegunServidor(r.estado)) ?? motivo;
     }
     // Quien rechaza no necesita leer «no puede contestar»: se cierra sin más.
+    await corte;
+    // Ya empezó otra cosa (volvió a llamar o salió): este final tardío no la toca.
+    if (turno.current !== mio) return;
     if (f.tipo === 'entrante') {
       setFase({ tipo: 'nada' });
       alCambiar?.();
       return;
     }
     await terminar(motivo);
-  }, [api, ruta, terminar, alCambiar]);
+  }, [api, ruta, terminar, alCambiar, salirDeSala]);
 
   // La llamada que suena: la trae el viaje (sondeo o aviso al celular). Se ajusta al dibujar, cuando
   // cambia la llamada que trae el viaje (sin efecto que encadene dibujos).
@@ -246,12 +331,13 @@ export function LlamadaPorApp({
   }, [fase, llamada?.telefonoOtro]);
 
   // Al salir de la pantalla del viaje, nunca queda una llamada abierta.
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    montada.current = true;
+    return () => {
+      montada.current = false;
       void salirDeSala();
-    },
-    [salirDeSala],
-  );
+    };
+  }, [salirDeSala]);
 
   const abierta = fase.tipo !== 'nada';
   const numero = llamada?.telefonoOtro ?? null;

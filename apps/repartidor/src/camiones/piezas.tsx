@@ -146,17 +146,20 @@ export function TarjetaGanancia({
 }
 
 /**
- * El precio escrito, en un renglón pegado encima de «Enviar mi precio» mientras el teclado está abierto. En
- * un teléfono pequeño (360 × 640) la casilla y la ganancia quedan arriba, fuera de la vista: sin esto
- * enviaría una cifra que no está viendo.
+ * El precio escrito y lo que gana, pegados encima de «Enviar mi precio» mientras el teclado está abierto. En
+ * un teléfono pequeño (360 × 640) la casilla y la tarjeta de la ganancia quedan arriba, fuera de la vista o
+ * debajo de la cabecera: sin esto enviaría una cifra que no está viendo, sin saber cuánto le queda.
  */
 export function PrecioALaVista({
   precio,
+  reparto,
   malo,
   moneda,
   idioma,
 }: {
   precio: number | null;
+  /** Lo que gana con ESE precio; sin él, o con la comisión por confirmar, no se anuncia ganancia. */
+  reparto: Reparto | null;
   /** Tocó enviar sin un precio que valga: el motivo de la casilla también queda arriba, fuera de la vista. */
   malo: boolean;
   moneda: string;
@@ -180,6 +183,15 @@ export function PrecioALaVista({
         estiloEtiqueta={LETRA.cuerpoFuerte}
         estiloMonto={LETRA.cuerpoFuerte}
       />
+      {reparto && !reparto.comisionPorConfirmar ? (
+        <FilaMonto
+          etiqueta={t.tuGanancia}
+          monto={formatearMonto(reparto.ganancia, moneda, idioma)}
+          estiloEtiqueta={[LETRA.cuerpoFuerte, { color: COLOR.exito }]}
+          estiloMonto={[LETRA.cuerpoFuerte, { color: COLOR.exito }]}
+          testID="camiones-ganancia-a-la-vista"
+        />
+      ) : null}
     </View>
   );
 }

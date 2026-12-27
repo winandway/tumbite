@@ -301,6 +301,7 @@ function TarjetaCarga({
               {escribiendo ? (
                 <PrecioALaVista
                   precio={respuesta.precio}
+                  reparto={reparto}
                   malo={malo}
                   moneda={c.moneda}
                   idioma={idioma}
