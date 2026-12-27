@@ -1,0 +1,19 @@
+name: prueba-corta
+on:
+  push:
+    branches: ['prueba-corta-*']
+jobs:
+  corta:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: con el arreglo (verde)
+        run: npx vitest run packages/compartido/src/puntoExacto.test.ts apps/servidor/src/rutas/nombreSinNumero.test.ts apps/servidor/src/rutas/diagnosticoMoto.test.ts apps/servidor/src/rutas/comidaVenezuelaCircuito.test.ts apps/servidor/src/rutas/operacion.test.ts apps/servidor/src/unViajeUnConductor.test.ts apps/servidor/src/flex/flexRutas.test.ts
+      - name: sin el arreglo (debe dar rojo)
+        run: |
+          git checkout a3b38ba006d -- apps/servidor/src/rutas/lugares.ts apps/servidor/src/rutas/viajes.ts apps/servidor/src/rutas/operacion.ts apps/servidor/src/unViajeUnConductor.ts apps/servidor/src/flex/rutasComun.ts
+          if npx vitest run packages/compartido/src/puntoExacto.test.ts apps/servidor/src/rutas/nombreSinNumero.test.ts apps/servidor/src/rutas/diagnosticoMoto.test.ts apps/servidor/src/rutas/comidaVenezuelaCircuito.test.ts apps/servidor/src/rutas/operacion.test.ts apps/servidor/src/unViajeUnConductor.test.ts apps/servidor/src/flex/flexRutas.test.ts; then echo "NO DIO ROJO"; exit 1; fi
