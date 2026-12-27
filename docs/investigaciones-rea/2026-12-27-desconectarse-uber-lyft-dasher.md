@@ -30,7 +30,7 @@ Encargo de Gerencia: que ningún conductor se desconecte sin querer. Todos los p
 
 1. Cada barra manda su propia orden (C-CADA-BARRA-SU-ORDEN).
 2. Desconectarse sigue a la vista y deslizando, sin ventana de confirmar: ninguna de las tres la documenta y sería una traba. Con lector de pantalla se sigue preguntando, porque ahí no hay gesto que hacer.
-3. La barra pasa a ser secundaria (blanca con borde) y, al desconectarse, un aviso corto lo dice (C-DESCONECTARSE-SECUNDARIO, en un cambio aparte que se puede quitar solo).
+3. **Propuesta, espera a Richard:** que la barra de desconectarse sea secundaria (blanca con borde) y que, al desconectarse, un aviso corto lo diga. Está en la rama local `fase-driver-desconectarse-aparte-27dic` y no va en esta versión de Driver.
 4. No se movió al menú, como Dasher: C-ESPERA-EN-MAPA la quiere en la hoja recogida. Si la medida no baja, es lo siguiente que se puede probar.
 
 ## Qué no se sabe
