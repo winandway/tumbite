@@ -15,11 +15,12 @@
  * - Nada sensible en el mensaje: nombre de pila, pasajero o conductor, la hora y el enlace al caso.
  */
 import { type Idioma, PANEL_GERENTE } from '@tumbite/compartido';
+import { OMITIDO_EN_PRUEBAS, puedeSalir, todosOmitidos } from './destinosDePruebas';
 import { enviarCorreo } from './correo';
 import { vivasConductorDeZona } from './emergenciaConductor';
 import type { Env } from './env';
 import { desdeSql, tipoDeSms } from './panicoZona';
-import { enviarSms } from './sms';
+import { enviarSms, telefonoE164 } from './sms';
 import { cortoAlertaZona } from './smsVenezuelaTextos';
 import { AVISO, envioAvisoEnMeta, plantillaAviso } from './whatsappPlantillasAvisos';
 
@@ -113,6 +114,8 @@ async function porWhatsapp(
   const wf = await import('./whatsappFalta');
   if (!wf.plantillaUsable(await wf.estadoDePlantilla(db, def)))
     return { estado: 'omitido', motivo: 'plantilla_no_aprobada' };
+  if (!(await puedeSalir(env, 'numero', d.telefono)))
+    return { estado: 'omitido', motivo: OMITIDO_EN_PRUEBAS };
   const version = /^v\d+\.\d+$/.test(env.META_WHATSAPP_VERSION ?? '')
     ? env.META_WHATSAPP_VERSION!
     : 'v25.0';
@@ -205,6 +208,8 @@ export async function avisarAlertasZona(
         console.error('pánico: SMS de la zona', String(e));
         return false;
       });
+      if (!ok && (await todosOmitidos(env, [telefonoE164(d.telefono)])))
+        return { d, canal: 'sms', estado: 'omitido', motivo: OMITIDO_EN_PRUEBAS };
       return { d, canal: 'sms', estado: ok ? 'enviado' : 'fallido' };
     };
     const porCorreo = async (): Promise<Anotacion> => {

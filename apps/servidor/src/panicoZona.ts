@@ -1,4 +1,5 @@
 import type { Env } from './env';
+import { todosOmitidos } from './destinosDePruebas';
 import { SQL_QUIEN_VA } from './panicoQuienVa';
 import { SQL_BIEN_DESPUES } from './panicoRespuesta';
 import { correosEquipo, smsEquipo } from './avisosEquipo';
@@ -390,16 +391,17 @@ export async function avisarResponsableZona(
         tipo,
         panicoCorto(p, d.zona ?? 'sin responsable'),
       );
-    return Number(
-      await enviarSms(env, db, {
-        usuarioId: p.usuarioId,
-        pedidoId: null,
-        tipo,
-        telefono: d.telefono,
-        texto: textoPanico(p, d.zona ?? ''),
-        textoCorto: panicoCorto(p, d.zona ?? ''),
-      }),
-    );
+    const salio = await enviarSms(env, db, {
+      usuarioId: p.usuarioId,
+      pedidoId: null,
+      tipo,
+      telefono: d.telefono,
+      texto: textoPanico(p, d.zona ?? ''),
+      textoCorto: panicoCorto(p, d.zona ?? ''),
+    });
+    // C-PRUEBAS-SOLO-AUTORIZADOS: en pruebas, a quien no puede recibir no se le vuelve a intentar.
+    if (!salio && (await todosOmitidos(env, [telefonoE164(d.telefono)]))) return null;
+    return Number(salio);
   };
   // C-BASE-POR-PAIS: el aviso al celular del equipo central sale de la central (allí están sus
   // aparatos); el del responsable de la zona, de la base de la zona.

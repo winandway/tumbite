@@ -1,4 +1,5 @@
 import { contarEnTodas } from './topesGlobales';
+import { esOmitido, exigirAutorizado } from './destinosDePruebas';
 import {
   VERSION_CONSENTIMIENTO_SMS,
   aE164,
@@ -107,6 +108,8 @@ export async function twilio(
   recurso: 'Messages' | 'Calls',
   datos: Record<string, string>,
 ) {
+  // C-PRUEBAS-SOLO-AUTORIZADOS: SMS, voz y WhatsApp de Twilio salen todos por aquí.
+  await exigirAutorizado(env, 'numero', datos.To ?? '');
   const cuerpo = new URLSearchParams(datos).toString();
   const c = credencialTwilio(env);
   const auth = btoa(`${c?.usuario ?? ''}:${c?.clave ?? ''}`);
@@ -258,6 +261,7 @@ export const labsmobileConfigurado = (env: Env) =>
 const LABSMOBILE_SMS: ProveedorSms = {
   nombre: 'labsmobile',
   enviar: async (env, para, texto) => {
+    await exigirAutorizado(env, 'numero', para);
     const res = await fetch(`${baseLabsmobile(env)}/json/send`, {
       method: 'POST',
       headers: {
@@ -311,6 +315,9 @@ export function proveedorSmsPara(env: Env, para: string): ProveedorSms {
 export const vaPorProveedorDelPais = (env: Env, para: string) =>
   proveedorSmsPara(env, para).nombre !== 'twilio' &&
   proveedorDelPais(env, paisDeE164(para)) !== null;
+
+/** C-PRUEBAS-SOLO-AUTORIZADOS: el tipo de un envío que no salió en el sitio de pruebas. */
+export const TIPO_OMITIDO = 'omitido:';
 
 /** Manda un SMS si Twilio está configurado y la persona tiene teléfono. Nunca frena la operación. */
 export async function enviarSms(
@@ -374,6 +381,7 @@ export async function enviarSms(
     : [proveedorSmsPara(env, para).nombre];
   // C-CODIGO-LLEGA: la causa real del último intento, para la fila del fallo (antes quedaba vacía).
   let causa = '';
+  let omitido = false;
   for (const camino of caminos) {
     try {
       let referencia: string;
@@ -395,7 +403,7 @@ export async function enviarSms(
         try {
           referencia = await enviarPorSmsMasivo(env, para, listo.texto, id);
         } catch (e) {
-          anotarErrorSmsMasivo(String(e));
+          if (!esOmitido(e)) anotarErrorSmsMasivo(String(e));
           throw e;
         }
       } else {
@@ -428,6 +436,12 @@ export async function enviarSms(
         .run();
       return true;
     } catch (e) {
+      // C-PRUEBAS-SOLO-AUTORIZADOS: no es un fallo del proveedor; ni respaldo ni error en la salud.
+      if (esOmitido(e)) {
+        omitido = true;
+        causa = e.message;
+        break;
+      }
       const fallo = String(e);
       causa = motivoSeguro(`${camino}: ${e instanceof Error ? e.message : fallo}`);
       if (camino !== PROVEEDOR_SMSMASIVO)
@@ -440,15 +454,16 @@ export async function enviarSms(
       'INSERT INTO sms_enviados (id, usuario_id, pedido_id, tipo, estado, proveedor, texto, prefijo_destino, entrega_error) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
     )
     // Un texto frenado por la compuerta no gastó nada: queda «bloqueado» y sin proveedor (no cuenta en el tope).
+    // Lo omitido en pruebas, igual, sin el prefijo del destino y con su propio tipo (los topes cuentan por tipo).
     .bind(
       id,
       a.usuarioId,
       a.pedidoId,
-      a.tipo,
-      bloqueado ? 'bloqueado' : 'error',
-      bloqueado ? null : (caminos[0] ?? null),
+      omitido ? `${TIPO_OMITIDO}${a.tipo}` : a.tipo,
+      omitido ? 'omitido' : bloqueado ? 'bloqueado' : 'error',
+      omitido || bloqueado ? null : (caminos[0] ?? null),
       textoSeguro(a.texto),
-      prefijoDestino(para),
+      omitido ? null : prefijoDestino(para),
       causa || null,
     )
     .run()
@@ -510,6 +525,8 @@ export async function llamarConNumeroOculto(
   quienLlama: string,
   aQuien: string,
 ): Promise<string> {
+  // C-PRUEBAS-SOLO-AUTORIZADOS: la segunda pierna la marca Twilio desde el puente, no `twilio()`.
+  await exigirAutorizado(env, 'numero', aQuien);
   const base = (env.SITIO_URL ?? '').replace(/\/$/, '');
   const pase = await paseDePuente(env, aQuien);
   return twilio(env, 'Calls', {
@@ -544,6 +561,7 @@ export async function llamarConVoz(
     });
     return true;
   } catch (e) {
+    if (esOmitido(e)) return false;
     ultimoErrorSms = { cuando: new Date().toISOString(), motivo: String(e) };
     console.error('llamada:', ultimoErrorSms.motivo);
     return false;

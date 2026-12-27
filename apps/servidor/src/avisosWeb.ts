@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { puedeSalir } from './destinosDePruebas';
 import { z } from 'zod';
 import type { Env } from './env';
 import { sha256 } from './cripto';
@@ -261,6 +262,8 @@ async function enviarUno(
   texto: Uint8Array,
   ttl = 3600,
 ): Promise<number> {
+  // C-PRUEBAS-SOLO-AUTORIZADOS: antes de llamar al servicio; no cuenta como rechazo ni borra nada.
+  if (!(await puedeSalir(env, 'web', s.endpoint))) return 0;
   try {
     const res = await transporte(s.endpoint, {
       method: 'POST',
