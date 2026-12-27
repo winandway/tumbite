@@ -32,6 +32,7 @@ import {
   anteriorDeLaPersona,
   esperarRafaga,
   llegoOtro,
+  MINUTOS_JUNTOS_RETOMADO,
   pendientesJuntos,
   yaLoDije,
 } from './rafaga';
@@ -906,7 +907,8 @@ export async function recibirMensaje(
     retomar?: { mensajeId: string };
     /**
      * C-CAMILA-AUDIO-SIN-ESPERA: el id con que este mensaje entra al hilo y, si una vuelta cortada ya lo
-     * guardó, que no se guarde otra vez. Lo demás sigue como un mensaje nuevo.
+     * guardó, que no se guarde otra vez. Entonces tampoco pasa por el formulario ni por el dato suelto: van
+     * antes de la ráfaga y la vuelta cortada ya pudo avanzarlos con este mismo mensaje.
      */
     mensajeId?: string;
     yaGuardado?: boolean;
@@ -1065,7 +1067,7 @@ export async function recibirMensaje(
   // C-CAMILA-FORMULARIO: el formulario por conversación («mi ficha», los documentos y la postulación a medias).
   // Sin IA: va antes del permiso de IA, y su respuesta sale con el mismo formato del chat.
   // «Quiero hablar con una persona» sale del formulario y de los documentos: sigue abajo y abre su caso.
-  if (!porCorreo && escrito && !retomar && !pideHumano(escrito)) {
+  if (!porCorreo && escrito && !retomar && !opciones.yaGuardado && !pideHumano(escrito)) {
     const f = await turnoDeFormulario({ env, db, persona, idioma, sinCuenta, canal }, escrito);
     if (f) {
       const respuesta = await conCaso(formatoDeChat(f.respuesta));
@@ -1091,7 +1093,13 @@ export async function recibirMensaje(
   // busca SU cuenta, le dice en qué va y le vuelve a mandar lo que falte. Antes del permiso de IA (no
   // sale nada al proveedor), en todos los canales; nunca la frase genérica.
   // Con un reporte de fallo a medias, un número es su respuesta (un código postal, un pedido): no se toca.
-  if (escrito && !adjunto && !retomar && !(await reporteEnCurso(db, persona.id))) {
+  if (
+    escrito &&
+    !adjunto &&
+    !retomar &&
+    !opciones.yaGuardado &&
+    !(await reporteEnCurso(db, persona.id))
+  ) {
     const d = await turnoDatoSuelto({ env, db, persona, idioma, sinCuenta }, escrito);
     if (d) {
       const respuesta = await conCaso(formatoDeChat(d.respuesta));
@@ -1125,7 +1133,13 @@ export async function recibirMensaje(
       persona = { ...persona, humano_hasta: SIN_FIN };
       return atenderSoloPersonas(false);
     }
-    escrito = (await pendientesJuntos(db, persona.id, canal)) || escrito;
+    escrito =
+      (await pendientesJuntos(
+        db,
+        persona.id,
+        canal,
+        opciones.yaGuardado ? MINUTOS_JUNTOS_RETOMADO : undefined,
+      )) || escrito;
     texto = escrito;
   }
   if (porWhatsapp && soloAudios(escrito)) {
@@ -1776,7 +1790,9 @@ export async function recibirMensaje(
   if (porWhatsapp) {
     if (await llegoOtro(db, persona.id, mensajeId, canal)) return callar('rafaga');
     // Empieza igual: a un visitante, la primera vez, ese texto le salió con el renglón de abajo.
-    if (await yaLoDije(db, persona.id, respuesta, 2, { empieza: !persona.usuario_id }))
+    // Un audio se puede contestar minutos después (C-CAMILA-AUDIO-SIN-ESPERA): su ventana es más larga.
+    const ventana = opciones.mensajeId ? 10 : 2;
+    if (await yaLoDije(db, persona.id, respuesta, ventana, { empieza: !persona.usuario_id }))
       return callar('repetido');
     if (!persona.usuario_id && !retomar && !cortesia && !chino) {
       const renglon = segun(CONFIRMA_TU_CELULAR, idioma);

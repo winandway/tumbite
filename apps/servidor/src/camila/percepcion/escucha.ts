@@ -399,7 +399,7 @@ export const REGLAS_DE_MEDIOS = `- Una nota de voz te llega ya escrita, como un 
 - «(mandó un audio)», «(mandó una foto)», «(mandó un video)» y «(mandó un documento)» significan que ese archivo NO lo pudiste abrir. Nunca contestes como si lo hubieras visto u oído ni describas lo que trae: di con sencillez que no lo pudiste abrir y pregunta solo lo que necesitas saber.
 - Una foto o captura de un comprobante de pago NUNCA confirma que el dinero llegó: no digas que el pago, la recarga o la transferencia quedó recibida por haber visto una imagen.`;
 
-/** La frase que corresponde al último audio de esta persona que no se entendió (de los últimos 10 minutos). */
+/** La frase que corresponde al último audio de esta persona que no se entendió (de la última media hora: al retomarlo ya pasaron minutos). */
 export async function respuestaAudioSinEntender(
   db: D1Database,
   personaId: string,
@@ -408,7 +408,7 @@ export async function respuestaAudioSinEntender(
   const f = await db
     .prepare(
       `SELECT estado FROM camila_medios
-        WHERE persona_id = ? AND tipo = 'audio' AND creado_en >= datetime('now', '-10 minutes')
+        WHERE persona_id = ? AND tipo = 'audio' AND creado_en >= datetime('now', '-30 minutes')
         ORDER BY creado_en DESC, rowid DESC LIMIT 1`,
     )
     .bind(personaId)

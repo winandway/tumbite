@@ -3,6 +3,7 @@ import { nuevoId } from '../../cripto';
 import { guardarError } from '../../errores';
 import { enviarPorCanal } from '../canales';
 import { recibirMensaje } from '../cerebro';
+import { reabrirSiVuelve } from '../cierreCasos';
 import { formatoDeChat } from '../formatoChat';
 import { type Contexto, abrirCaso } from '../herramientas';
 import { type Persona, humanoActivo, personaPorId, sentenciaMensaje } from '../memoria';
@@ -23,7 +24,7 @@ import { escucharAudio } from './escucha';
  */
 export const RESERVA_MIN = 3;
 export const VUELTAS = 2;
-/** Tomas en total, contando las de la frase fija. Después se quita y queda en los errores del servidor. */
+/** Tomas en total, contando las de la frase fija. En la siguiente se abre su caso y se quita. */
 export const TOMAS_MAX = 6;
 export const SIGUE_MS = 5_000;
 
@@ -77,7 +78,7 @@ export async function atenderAudio(
   const f = await db
     .prepare(
       `UPDATE whatsapp_en_curso SET reserva = ?1, reservado_en = datetime('now'), tomas = tomas + 1
-        WHERE wamid = ?2 AND tomas < ${TOMAS_MAX}
+        WHERE wamid = ?2
           AND (reserva IS NULL OR reservado_en <= datetime('now', '-${RESERVA_MIN} minutes'))
         RETURNING persona_id, media_id, mensaje_id, marca, oido, texto, tomas`,
     )
@@ -125,6 +126,19 @@ export async function atenderAudio(
       await casoDelAudio(env, db, persona, f);
       return await terminar();
     }
+    if (f.tomas > TOMAS_MAX) {
+      // Ni la frase fija se pudo terminar: lo ve el equipo en su caso, y nunca se queda dando vueltas.
+      await guardarError(
+        db,
+        'WHATSAPP',
+        'whatsapp/audio',
+        new Error(`un audio se quedó sin contestar tras ${TOMAS_MAX} tomas`),
+      );
+      await casoDelAudio(env, db, persona, f).catch((e: unknown) =>
+        guardarError(db, 'WHATSAPP', 'whatsapp/audio', e),
+      );
+      return await terminar();
+    }
     if (f.tomas > VUELTAS) {
       await pedirloOtraVez(env, db, persona, f, Boolean(guardado), sigueMio);
       return await terminar();
@@ -146,7 +160,7 @@ export async function atenderAudio(
       if (!r.meta.changes) return false;
       if (!sigue) return true;
     } else await sigueMio();
-    await recibirMensaje(env, db, persona, 'whatsapp', texto ?? f.marca, {
+    const r = await recibirMensaje(env, db, persona, 'whatsapp', texto ?? f.marca, {
       mensajeId: f.mensaje_id,
       yaGuardado: Boolean(guardado),
       antesDeContestar: sigueMio,
@@ -154,6 +168,9 @@ export async function atenderAudio(
       // Un número sin cuenta se atiende como visitante: sin herramientas ni datos de cuenta.
       sinCuenta: !persona.usuario_id,
     });
+    // La respuesta no salió, o no se entendió su audio y ya se le había dicho lo mismo: lo ve el equipo.
+    if (r.salida?.enviado === false || (r.silencio === 'repetido' && !texto))
+      await casoDelAudio(env, db, persona, { ...f, texto });
     return await terminar();
   } catch (e) {
     if (e instanceof ReservaPerdida) return false;
@@ -204,6 +221,13 @@ async function pedirloOtraVez(
               .bind(f.mensaje_id, medio.tipo, medio.id),
           ]
         : []),
+      // Lo mismo que hace `recibirMensaje` al entrar un mensaje: sin esto el equipo contestaría por otro canal.
+      reabrirSiVuelve(db, persona.id),
+      db
+        .prepare(
+          "UPDATE camila_personas SET mensajes = mensajes + 1, canal_ultimo = 'whatsapp', actualizado_en = datetime('now') WHERE id = ?",
+        )
+        .bind(persona.id),
     ]);
   await casoDelAudio(env, db, persona, f);
   // Lo está atendiendo una persona del equipo: Camila no se mete en su conversación, y su caso está abierto.
@@ -231,32 +255,32 @@ async function pedirloOtraVez(
     );
 }
 
+/** Cuántos retoma el reloj en una vuelta: varias notas seguidas de una persona se contestan juntas. */
+const POR_VUELTA = 3;
+
 /**
- * La pasada del reloj: retoma UN audio suelto o con la reserva vencida, el más viejo. Sin nada pendiente es
- * una lectura y ninguna escritura.
+ * La pasada del reloj: retoma los audios sueltos o con la reserva vencida, los más viejos primero. Sin nada
+ * pendiente es una lectura y ninguna escritura. Devuelve cuántos atendió.
  */
-export async function retomarAudios(env: Env, db: D1Database): Promise<boolean> {
-  const x = await db
+export async function retomarAudios(env: Env, db: D1Database): Promise<number> {
+  const { results } = await db
     .prepare(
-      `SELECT wamid, tomas FROM whatsapp_en_curso
+      `SELECT wamid FROM whatsapp_en_curso
         WHERE (reserva IS NULL AND (tomas > 0 OR oido = 1 OR creado_en <= datetime('now', '-1 minutes')))
            OR reservado_en <= datetime('now', '-${RESERVA_MIN} minutes')
-        ORDER BY creado_en LIMIT 1`,
+        ORDER BY creado_en LIMIT ${POR_VUELTA}`,
     )
-    .first<{ wamid: string; tomas: number }>();
-  if (!x) return false;
-  if (x.tomas < TOMAS_MAX) return atenderAudio(env, db, x.wamid);
-  await guardarError(
-    db,
-    'WHATSAPP',
-    'whatsapp/audio',
-    new Error(`un audio se quedó sin contestar tras ${TOMAS_MAX} tomas`),
+    .all<{ wamid: string }>();
+  const atendidos = await Promise.all(
+    results.map((x) =>
+      // Uno que falla no frena a los demás.
+      atenderAudio(env, db, x.wamid).catch(async (e: unknown) => {
+        await guardarError(db, 'WHATSAPP', 'whatsapp/audio', e).catch(() => undefined);
+        return false;
+      }),
+    ),
   );
-  await db.batch([
-    db.prepare("UPDATE whatsapp_entrantes SET estado = 'fallido' WHERE wamid = ?").bind(x.wamid),
-    db.prepare('DELETE FROM whatsapp_en_curso WHERE wamid = ?').bind(x.wamid),
-  ]);
-  return true;
+  return atendidos.filter(Boolean).length;
 }
 
 /**

@@ -40,6 +40,7 @@ En los últimos treinta días llegaron por WhatsApp 31 notas de voz de 25 person
 - Si el trabajo se corta mientras el motor transcribe, ese audio se puede pagar dos veces: no hay forma de saber si el motor lo cobró. Queda contado en el tope del día.
 - La espera al motor es de quince segundos, y es una suposición: nadie ha medido cuánto tarda. Un audio cercano a los dos minutos podría no alcanzar y entonces la persona recibe la frase de mandarlo otra vez. Se mide con la nota de Richard antes de decir que funciona.
 - Si el corte cae entre guardar la respuesta y mandarla, no se manda otra vez para no contestar dos veces; queda un caso para el equipo.
+- Si un audio se corta en medio de un reporte de fallo a medias, al retomarlo Camila puede adelantar una de sus preguntas.
 - El audio sale a un proveedor externo de inteligencia artificial. La política de privacidad lo dice en el mismo tren.
 - La transcripción usa la misma cuenta y la misma llave que el texto, pero es otro servicio de ese proveedor, con su propio precio por hora de audio; no es el modelo de texto.
 - Las pruebas usan un motor simulado. La batería completa pasó en la nube el 26 dic 2026 sobre 5a1bf67fd8f, antes de unir main; se repite sobre el commit final.
