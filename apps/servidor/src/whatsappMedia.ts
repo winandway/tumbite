@@ -9,6 +9,12 @@ import { baseMeta } from './whatsappFalta';
  */
 export const TOPE_MEDIA_BYTES = 5 * 1024 * 1024;
 const VERSION_META = 'v25.0';
+/**
+ * C-DESCARGA-SIN-REDIRECCION: no se sigue ninguna redirección, para que el token no salga de Meta. Tiene que ser
+ * `manual`: el motor de Cloudflare no acepta `error` y falla ANTES de salir, siempre. Con `manual`, un salto
+ * llega como respuesta 3xx, que no es `ok` y se trata como «no disponible».
+ */
+const SIN_SALTOS = 'manual' as const;
 
 /** Por qué no se pudo bajar un archivo (C-CAMILA-ESCUCHA: cada fallo se distingue). */
 export type MotivoSinMedia = 'sin_token' | 'no_disponible' | 'temporal' | 'grande' | 'origen';
@@ -37,7 +43,7 @@ export async function bajarMediaConMotivo(
   const temporal = (r: Response) => r.status === 408 || r.status === 429 || r.status >= 500;
   try {
     const info = await fetch(`${baseMeta(env)}/${version}/${mediaId}`, {
-      redirect: 'error',
+      redirect: SIN_SALTOS,
       headers: auth,
       signal: AbortSignal.timeout(TOPE_DATOS_MS),
     });
@@ -62,7 +68,7 @@ export async function bajarMediaConMotivo(
     const local = new URL(baseMeta(env)).hostname === destino.hostname;
     if (!deMeta && !local) return no('origen');
     const archivo = await fetch(destino, {
-      redirect: 'error',
+      redirect: SIN_SALTOS,
       headers: auth,
       signal: AbortSignal.timeout(TOPE_BAJAR_MS),
     });
@@ -107,7 +113,7 @@ export async function bajarMediaWhatsapp(
     : VERSION_META;
   const auth = { authorization: `Bearer ${env.META_WHATSAPP_TOKEN}` };
   const info = await fetch(`${baseMeta(env)}/${version}/${mediaId}`, {
-    redirect: 'error',
+    redirect: SIN_SALTOS,
     headers: auth,
     signal: AbortSignal.timeout(10_000),
   });
@@ -139,7 +145,7 @@ export async function bajarMediaWhatsapp(
   const local = new URL(baseMeta(env)).hostname === destino.hostname;
   if (!deMeta && !local) return null;
   const archivo = await fetch(destino, {
-    redirect: 'error',
+    redirect: SIN_SALTOS,
     headers: auth,
     signal: AbortSignal.timeout(20_000),
   });
