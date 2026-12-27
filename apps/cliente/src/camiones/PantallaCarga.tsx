@@ -29,6 +29,7 @@ import {
 } from '@tumbite/movil';
 import { Caja, EstadoDeCarga, PantallaDeCamiones } from './Armazon';
 import { type ContratoVivo, PantallaFlete } from './TarjetaViva';
+import { useALaVista } from './useALaVista';
 import { diaVale, fletePagado } from './logica';
 import {
   AvisoVerde,
@@ -95,7 +96,9 @@ export function PantallaCarga() {
       return false;
     }
   }, [api, id]);
-  useSondeo(cargar, 8_000, !noEsta);
+  // Se vuelve del chat a esta misma pantalla ya montada: se lee al llegar, no a los ocho segundos.
+  const aLaVista = useALaVista();
+  useSondeo(cargar, 8_000, aLaVista && !noEsta);
 
   const chat = (conductorId: string, camion: Pick<CamionPublico, 'conductor' | 'nombre'>) =>
     router.push({

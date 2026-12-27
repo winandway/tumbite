@@ -37,6 +37,7 @@ import {
   useTextos,
 } from './piezas';
 import { useContestar } from './useContestar';
+import { useBotonALaVista, useFinDelBoton } from './teclado';
 import type { HojaDeCargas } from './useHojaCargas';
 
 /**
@@ -137,14 +138,18 @@ export function CuerpoHojaCargas({
       });
   };
   const cargas = datos.cargas.filter((c) => !fuera.includes(c.id));
+  const { lista, corrio, midio, alMover } = useBotonALaVista();
   return (
     <ScrollView
+      ref={lista}
+      onLayout={midio}
       style={{ flexGrow: 0 }}
       automaticallyAdjustKeyboardInsets
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="interactive"
       scrollEventThrottle={100}
       onScroll={({ nativeEvent: n }) => {
+        corrio(n.contentOffset.y);
         if (n.contentOffset.y + n.layoutMeasurement.height >= n.contentSize.height - MARGEN_FINAL)
           verPerdidas();
       }}
@@ -166,6 +171,7 @@ export function CuerpoHojaCargas({
             alContestar={(r) => alContestar(c.id, r)}
             alDescartar={() => descartar(c.id)}
             alRecargar={alRecargar}
+            alMoverBoton={alMover}
           />
         ))}
         {datos.perdidas.length ? <Perdidas perdidas={datos.perdidas} idioma={idioma} /> : null}
@@ -190,6 +196,7 @@ function CargaDeLaHoja({
   alContestar,
   alDescartar,
   alRecargar,
+  alMoverBoton,
 }: {
   carga: CargaParaMi;
   camiones: readonly FichaDeCamion[];
@@ -197,8 +204,11 @@ function CargaDeLaHoja({
   alContestar: (r: Reparto) => void;
   alDescartar: () => void;
   alRecargar: () => void;
+  /** Su botón de enviar: la lista lo deja a la vista mientras escribe. */
+  alMoverBoton: ReturnType<typeof useBotonALaVista>['alMover'];
 }) {
   const t = useTextos(idioma);
+  const { boton, cambio, alEntrar, alSalir } = useFinDelBoton(alMoverBoton);
   const mudanza = textoMudanza(c, 'conductor', idioma);
   const r = useContestar(c, camiones, alContestar);
   const variosCamiones = camiones.filter((x) => x.estado === 'aprobado').length > 1;
@@ -207,6 +217,7 @@ function CargaDeLaHoja({
   return (
     <View
       testID={`camiones-hoja-carga-${c.id}`}
+      onLayout={cambio}
       style={{
         borderWidth: 1,
         borderColor: COLOR.texto,
@@ -239,7 +250,7 @@ function CargaDeLaHoja({
           <Text style={LETRA.cuerpoFuerte} testID="camiones-hoja-enviado">
             {t.precioEnviado(c.cliente)}
           </Text>
-          <TarjetaGanancia reparto={c.miRespuesta} moneda={c.moneda} idioma={idioma} />
+          <TarjetaGanancia reparto={c.miRespuesta} moneda={c.moneda} idioma={idioma} sinAcordar />
           <LineaVence carga={c} idioma={idioma} />
         </>
       ) : (
@@ -262,6 +273,8 @@ function CargaDeLaHoja({
             placeholder={formatearMonto(0, c.moneda, idioma)}
             value={r.b.valores.precio}
             onChangeText={r.escribir}
+            onFocus={alEntrar}
+            onBlur={alSalir}
             error={r.malo ? t.precioMalo : undefined}
             testID={`camiones-hoja-precio-${c.id}`}
           />
@@ -275,13 +288,15 @@ function CargaDeLaHoja({
             alRecargar={alRecargar}
             testID="camiones-hoja-fallo"
           />
-          <Boton
-            exito
-            texto={t.enviarPrecio}
-            alTocar={r.enviar}
-            cargando={r.ocupado}
-            testID={`camiones-hoja-enviar-${c.id}`}
-          />
+          <View ref={boton} onLayout={cambio} collapsable={false}>
+            <Boton
+              exito
+              texto={t.enviarPrecio}
+              alTocar={r.enviar}
+              cargando={r.ocupado}
+              testID={`camiones-hoja-enviar-${c.id}`}
+            />
+          </View>
           <BotonDriver
             variante="texto"
             texto={t.noInteresa}

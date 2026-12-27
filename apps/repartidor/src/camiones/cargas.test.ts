@@ -17,6 +17,8 @@ vi.mock('react-native', () => {
     ScrollView: caja,
     Pressable: (p: P) =>
       createElement('button', { 'data-testid': p.testID, onClick: p.onPress }, p.children),
+    Keyboard: { addListener: () => ({ remove: () => undefined }) },
+    Platform: { OS: 'android' },
   };
 });
 vi.mock('@tumbite/movil', () => {
@@ -194,6 +196,12 @@ describe('C-CAMIONES-CLASIFICADOS: cargas publicadas', () => {
     pantalla([c]);
     expect(screen.queryByTestId('camiones-precio-c1')).toBeNull();
     expect(screen.getByTestId('camiones-ganancia-monto').textContent).toContain('153');
+    // C-CAMIONES-LEVES-ANDROID: lo envió, pero el cliente todavía no lo aceptó.
+    expect(screen.getByTestId('camiones-precio-enviado').textContent).toBe(
+      'Le enviaste tu precio a Ana. Te avisamos cuando conteste.',
+    );
+    expect(document.body.textContent).toContain('Tu precio');
+    expect(document.body.textContent).not.toContain('Precio acordado');
     const escribir = screen.getByTestId('camiones-escribir-c1');
     expect(escribir.textContent).toBe('Escribirle a Ana');
     fireEvent.click(escribir);

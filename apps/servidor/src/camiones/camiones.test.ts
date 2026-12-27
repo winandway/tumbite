@@ -186,15 +186,15 @@ describe('C-CAMIONES-CLASIFICADOS (a): los camiones registrados de la ciudad se 
     }
     await s.encender();
     for (const q of ['', '?lat=42.4806&lng=-83.4755'])
-      expect(await catalogo(q)).toEqual({
+      expect(await catalogo(q)).toMatchObject({
         accion: 'abrir',
-        camiones: { banner: true, desdeFuera: false },
+        camiones: { desdeFuera: false },
       });
     // El equipo apaga el banner del carrusel sin compilar; el cuadro sigue.
     expect(
       (await s.equipo('PUT', '/datos/admin/camiones/config', { bannerInicio: false })).estado,
     ).toBe(200);
-    expect(await catalogo()).toEqual({
+    expect(await catalogo(`?lat=${CCS.lat}&lng=${CCS.lng}`)).toEqual({
       accion: 'abrir',
       camiones: { banner: false, desdeFuera: false },
     });
@@ -203,6 +203,72 @@ describe('C-CAMIONES-CLASIFICADOS (a): los camiones registrados de la ciudad se 
       (await s.equipo('PUT', `/datos/admin/camiones/zonas/${CCS.id}`, { activo: false })).estado,
     ).toBe(200);
     expect((await catalogo()).camiones).toBeUndefined();
+  });
+
+  it('si falla la lectura de Camiones, el inicio sale igual, sin Camiones', async () => {
+    const s = await escena();
+    await s.encender();
+    const real = s.m.DB.prepare.bind(s.m.DB);
+    const roto = vi.spyOn(s.m.DB, 'prepare').mockImplementation((sql: string) => {
+      if (sql.includes("WHERE clave = 'camiones') AS ajustes"))
+        return real('SELECT ?1, ?2, ?3 FROM no_existe');
+      return real(sql);
+    });
+    const aviso = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const r = await s.m.llamar('GET', '/datos/servicios');
+    roto.mockRestore();
+    expect(r.estado).toBe(200);
+    const ids = (r.datos.servicios as Array<{ id: string }>).map((x) => x.id);
+    expect(ids.length).toBeGreaterThan(0);
+    expect(ids).not.toContain('camiones');
+    expect(aviso).toHaveBeenCalledWith(expect.stringContaining('camiones:'), expect.any(String));
+    aviso.mockRestore();
+  });
+
+  it('C-CAMIONES-BANNER-EN-SU-PAIS: el banner sale solo en una zona de Venezuela; el cuadro, a todos', async () => {
+    const s = await escena();
+    await s.encender();
+    const VALENCIA = { lat: 10.162, lng: -68.0077 };
+    await s.m.DB.prepare(
+      `INSERT OR REPLACE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa)
+       VALUES ('ve-valencia-prueba', 'Valencia', 'VE', 'USD', 'America/Caracas', ?, ?, 30, 1),
+              ('pe-ica-prueba', 'Ica', 'PE', 'PEN', 'America/Lima', -14.0678, -75.7286, 30, 1),
+              ('us-novi-prueba', 'Novi', 'US', 'USD', 'America/Detroit', 42.4806, -83.4755, 30, 1)`,
+    )
+      .bind(VALENCIA.lat, VALENCIA.lng)
+      .run();
+    const inicio = async (q: string) => {
+      const r = await s.m.llamar('GET', `/datos/servicios${q}`);
+      const camion = (r.datos.servicios as Array<{ id: string; accion: string }>).find(
+        (x) => x.id === 'camiones',
+      );
+      return {
+        zona: r.datos.zona?.nombre ?? null,
+        cuadro: camion?.accion,
+        banner: r.datos.camiones?.banner,
+        cache: r.res.headers.get('cache-control'),
+      };
+    };
+    const en = (lat: number, lng: number) => `?lat=${lat}&lng=${lng}`;
+    const casos = [
+      [en(VALENCIA.lat, VALENCIA.lng), 'Valencia', true],
+      [en(42.4806, -83.4755), 'Novi', false],
+      [en(-14.0678, -75.7286), 'Ica', false],
+      [en(0, 0), null, false],
+    ] as const;
+    // Dos vueltas: lo guardado un minuto de una ciudad no se le cuela a otra.
+    for (let vuelta = 0; vuelta < 2; vuelta++)
+      for (const [q, zona, banner] of casos)
+        expect(await inicio(q)).toEqual({
+          zona,
+          cuadro: 'abrir',
+          banner,
+          // La guarda solo ese teléfono, por dirección con su punto: nunca una caché de todos.
+          cache: 'private, max-age=60',
+        });
+    expect(await inicio('')).toMatchObject({ cuadro: 'abrir', banner: false });
+    await s.equipo('PUT', '/datos/admin/camiones/config', { bannerInicio: false });
+    for (const [q] of casos) expect((await inicio(q)).banner).toBe(false);
   });
 
   it('Camiones solo se enciende en Venezuela', async () => {
