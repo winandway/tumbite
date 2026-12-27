@@ -11,11 +11,12 @@ export const hayAltavoz = false;
 
 export async function empezarAudio() {}
 
-let soltar: (() => void) | null = null;
-
-/** Se llama antes de conectar la sala: cada pista de voz que llega suena, y al colgar se suelta. */
-export function escucharAlOtro(sala: Room) {
-  soltar?.();
+/**
+ * Se llama antes de conectar la sala: cada pista de voz que llega suena. Devuelve cómo soltar lo de ESA
+ * sala: en una lista hay una llamada por flete, y la que se va no puede callar a la que está hablando.
+ */
+export function escucharAlOtro(sala: Room): () => void {
+  let suelta = false;
   const puestos = new Set<HTMLMediaElement>();
   const quitar = (pista: RemoteTrack) => {
     for (const e of pista.detach()) {
@@ -27,10 +28,10 @@ export function escucharAlOtro(sala: Room) {
   const alTocar = () => void sala.startAudio().catch(() => undefined);
   const alCambiar = () => {
     document.removeEventListener('click', alTocar, true);
-    if (!sala.canPlaybackAudio) document.addEventListener('click', alTocar, true);
+    if (!suelta && !sala.canPlaybackAudio) document.addEventListener('click', alTocar, true);
   };
   sala.on(RoomEvent.TrackSubscribed, (pista) => {
-    if (pista.kind !== 'audio') return;
+    if (suelta || pista.kind !== 'audio') return;
     const e = pista.attach();
     e.hidden = true;
     document.body.append(e);
@@ -38,7 +39,8 @@ export function escucharAlOtro(sala: Room) {
   });
   sala.on(RoomEvent.TrackUnsubscribed, quitar);
   sala.on(RoomEvent.AudioPlaybackStatusChanged, alCambiar);
-  soltar = () => {
+  return () => {
+    suelta = true;
     document.removeEventListener('click', alTocar, true);
     for (const e of puestos) {
       e.pause();
@@ -46,13 +48,10 @@ export function escucharAlOtro(sala: Room) {
       e.remove();
     }
     puestos.clear();
-    soltar = null;
   };
 }
 
-export async function terminarAudio() {
-  soltar?.();
-}
+export async function terminarAudio() {}
 
 export async function usarAltavoz(si: boolean) {
   void si;
