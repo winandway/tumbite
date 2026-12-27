@@ -43,3 +43,7 @@ Qué gana: la comisión de cada flete queda apartada al aceptar y se cobra una s
 Qué puede romper: el saldo disponible del conductor baja al aceptar; sus ganancias pueden pasar a saldo o usarse su crédito, y al cancelar vuelve al saldo, no a ganancias. Un flete recogido y sin entregar retiene la comisión hasta que el equipo decida. La pantalla de la semana de la flota muestra como deuda lo apartado de un flete sin entregar, aunque el corte no lo cobra. Un flete al que el equipo le quita la comisión no cuenta como venta en el historial, aunque se haya hecho. Los viajes no cambian.
 ¿Puede esperar a la 1.0?: sí, porque Camiones sigue apagado en producción y hoy no hay dinero en riesgo. Entra ahora porque Richard autorizó romper el congelamiento de billetera, y tiene que estar puesto antes de encender Camiones en cualquier ciudad.
 Decisión del tesorero: CUADRA (cuarta pasada, 26 dic, sobre 0e4facaaf77). Apruebo el cambio en la billetera dentro de la cita, para Venezuela y solo Camiones. No autoriza encender Camiones en producción: eso lo decide Richard.
+
+## Firma de Gerencia
+
+Firmado el 26 dic 2026 sobre 81e8a8c0cdf. Cubre la reserva de la comisión de Camiones. No autoriza encender Camiones en ninguna ciudad. Si al unir con la rama principal cambia algo de `finanzas/`, la firma se pide otra vez.
