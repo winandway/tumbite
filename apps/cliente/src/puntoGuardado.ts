@@ -1,3 +1,4 @@
+import { lugarBloqueado } from '@tumbite/compartido';
 import { almacenTelefono } from '@tumbite/movil';
 import type { Punto } from './ubicacion';
 
@@ -19,7 +20,8 @@ export async function guardarUbicacion(p: Punto): Promise<void> {
 export async function ubicacionGuardada(): Promise<Punto | null> {
   try {
     const v = JSON.parse((await almacenTelefono.leer(LLAVE_UBICACION)) ?? 'null') as Punto | null;
-    return v && Number.isFinite(v.lat) && Number.isFinite(v.lng) ? v : null;
+    // C-LUGARES-SANCIONADOS: lo que el teléfono guardó de antes tampoco se usa.
+    return v && Number.isFinite(v.lat) && Number.isFinite(v.lng) && !lugarBloqueado(v) ? v : null;
   } catch {
     return null;
   }
@@ -44,7 +46,11 @@ export async function direccionGuardada(): Promise<DireccionEntrega | null> {
     const v = JSON.parse(
       (await almacenTelefono.leer(LLAVE_DIRECCION)) ?? 'null',
     ) as DireccionEntrega | null;
-    return v && v.texto && Number.isFinite(v.punto?.lat) && Number.isFinite(v.punto?.lng)
+    return v &&
+      v.texto &&
+      Number.isFinite(v.punto?.lat) &&
+      Number.isFinite(v.punto?.lng) &&
+      !lugarBloqueado({ direccion: v.texto, ...v.punto })
       ? v
       : null;
   } catch {

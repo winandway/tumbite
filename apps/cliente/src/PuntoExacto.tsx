@@ -4,7 +4,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import MapView, { Circle, type Region } from 'react-native-maps';
 import {
   type PuntoConfirmado,
+  TEXTO_SIN_SERVICIO_EN_LUGAR,
   distanciaKm,
+  lugarBloqueado,
   type TipoPunto,
   limpiarDetalles,
   seMovio,
@@ -361,6 +363,9 @@ export function PuntoExacto({
             alTocar={() => {
               const p = centro ?? abre;
               if (!p) return setAviso(t.sinMapa);
+              // C-LUGARES-SANCIONADOS: tampoco moviendo el mapa.
+              if (lugarBloqueado({ direccion, ...p }))
+                return setAviso(TEXTO_SIN_SERVICIO_EN_LUGAR[idioma === 'en' ? 'en' : 'es']);
               if (limite && distanciaKm(limite.centro, p) * 1000 > limite.radioM)
                 return setAviso(limite.fuera);
               confirmar({
