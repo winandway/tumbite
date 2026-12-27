@@ -1749,7 +1749,12 @@ verificacionConductor.post('/admin/verificacion/:id/pedir-foto', async (c) => {
   // C-REPETIR-CON-PEDIDO: y su pedido abierto, a nombre del robot: así no pausa a nadie al vencer (como
   // siempre por aquí; quién lo pidió queda en la fila de arriba y en la auditoría). Si ya había uno abierto
   // manda ese: puede llevar una pausa del equipo.
-  if (clave && !(await pedidosAbiertos(db, id)).some((x) => x.clave === clave)) {
+  // El reverso solo no lleva pedido: el pedido es del papel entero y le pediría también el frente.
+  if (
+    clave &&
+    !d.paso.endsWith('_reverso') &&
+    !(await pedidosAbiertos(db, id)).some((x) => x.clave === clave)
+  ) {
     const { ROBOT_ID, asegurarCuentaRobot } = await import('../robotIdentidad');
     await asegurarCuentaRobot(db);
     await abrirPedido(db, {

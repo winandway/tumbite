@@ -161,13 +161,16 @@ describe('C-REPETIR-CON-PEDIDO', () => {
     const s = await escenario();
     await s.atascar();
     const antes = (await s.avisos()).length;
+    const suyas = async () =>
+      (await s.faltas()).filter((f) => f.quien === 'conductor').map((f) => f.clave);
+    const frenaban = await suyas();
     expect(await reponerPedidos(s.m.DB)).toBe(1);
     expect(await s.abiertos()).toBe(1);
     expect(await s.pausas()).toBe(0);
     expect((await s.avisos()).length).toBe(antes);
     expect((await s.tocar()).botones.map((d) => d.tipo)).toEqual(['seguro']);
-    // Su app no le dice «Todavía no puedes conectarte».
-    expect(await s.diceQueNoPuede()).toBe(false);
+    // Y su app no suma nada que lo frene: lo mismo que antes de abrirlo.
+    expect(await suyas()).toEqual(frenaban);
     expect(await reponerPedidos(s.m.DB)).toBe(0);
     // Su plazo cumplido no lo pausa, y a los dos días le llega el recordatorio de siempre.
     await s.q(
@@ -271,4 +274,34 @@ describe('C-REPETIR-CON-PEDIDO', () => {
         .first(),
     ).toEqual({ id: c.rep.id });
   });
+
+  it.each(['doc', 'licencia'])(
+    'el equipo pide solo el reverso (%s, Estados Unidos): se pide esa cara y el frente sigue vigente',
+    async (papel) => {
+      const s = await escenarioPedido('moto');
+      await s.q('DELETE FROM verificacion_fotos');
+      for (const cara of ['frente', 'reverso'])
+        await s.q(
+          "INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, pais, estado, creado_en) VALUES (?, ?, ?, ?, 'US', 'vigente', datetime('now', '-9 days'))",
+          `f-${cara}`,
+          s.cond.id,
+          `${papel}_${cara}`,
+          `k-${cara}`,
+        );
+      const r = await s.m.llamar(
+        'POST',
+        `/datos/admin/verificacion/${s.cond.id}/pedir-foto`,
+        { paso: `${papel}_reverso`, motivo: 'Reverso borroso' },
+        s.admin.token,
+      );
+      expect(r.estado).toBe(200);
+      const pasos = (await s.yo('/datos/conductor/verificacion')).datos.pasos as {
+        paso: string;
+        foto: { estado: string } | null;
+      }[];
+      const estado = (cara: string) =>
+        pasos.find((x) => x.paso === `${papel}_${cara}`)?.foto?.estado;
+      expect([estado('frente'), estado('reverso')]).toEqual(['vigente', 'repetir']);
+    },
+  );
 });

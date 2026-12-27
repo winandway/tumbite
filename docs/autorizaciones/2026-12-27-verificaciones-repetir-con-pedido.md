@@ -9,7 +9,7 @@ Commit: (los de la rama fase-foto-por-repetir-con-pedido-27dic que traen este pa
 
 ## Qué se cambia
 
-Todos los países, solo servidor. La subida de una foto cierra lo que ya estaba pedido, no lo que la revisión automática pida al mirarla. Lo pedido desde el expediente también deja su pedido abierto. El reloj le abre el pedido a quien ya estaba «por repetir» sin uno.
+Todos los países, solo servidor. La subida de una foto cierra lo que ya estaba pedido, no lo que la revisión automática pida al mirarla. Lo pedido desde el expediente también deja su pedido abierto, menos cuando se pide solo el reverso. El reloj le abre el pedido a quien ya estaba «por repetir» sin uno.
 
 ## Por qué
 
@@ -17,7 +17,7 @@ Doce personas tienen el seguro por repetir y nadie se los recuerda: el recordato
 
 ## Riesgo y consecuencias
 
-A esas personas les empieza a llegar el recordatorio de siempre, dos días después de publicar y cada tres días durante un mes. Todo va a nombre del robot: nadie queda en pausa, ni al vencer. No se aprueba ni se rechaza nada. El reloj abre hasta veinticinco pedidos por hora.
+A esas personas les empieza a llegar el recordatorio de siempre, dos días después de publicar y cada tres días durante un mes. Todo va a nombre del robot: nadie queda en pausa, ni al vencer. No se aprueba ni se rechaza nada. El reloj abre hasta veinticinco pedidos por hora, uno por foto. Tener el pedido abierto no quita viajes: el reparto no lo lee, y hay una prueba que recibe y acepta uno.
 
 ## Cómo se vuelve atrás
 
