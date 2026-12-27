@@ -1706,7 +1706,8 @@ export async function recibirMensaje(
     respuesta = respuestaFrecuente('identificacion', idioma);
   } else {
     const candidata =
-      !sinCuenta && !retomar && !turno && !molesta && previa?.herramienta !== 'no_supo'
+      // C-CAMILA-NADIE-SIN-RESPUESTA: haber dicho «no entendí» antes no la deja sin buscar en las guías.
+      !sinCuenta && !retomar && !turno && !molesta
         ? await resolver(db, consulta, idioma, rolAqui, persona.usuario_id ?? persona.id)
         : null;
     // C-CAMILA-CIUDAD-COMPROBADA: no se manda a conectarse a quien no tiene nada que conectar en su ciudad.
@@ -1721,13 +1722,7 @@ export async function recibirMensaje(
     // C-CAMILA-PROBLEMAS: sin guía que encaje, la solución que el equipo aprobó para ESE problema,
     // solo a personas de ese país y de ese tipo de usuario (y nunca dos veces seguidas la misma).
     const solucion =
-      !guia &&
-      !chino &&
-      !sinCuenta &&
-      !retomar &&
-      !turno &&
-      !molesta &&
-      previa?.herramienta !== 'no_supo'
+      !guia && !chino && !sinCuenta && !retomar && !turno && !molesta
         ? await solucionAprendida(db, consulta, idioma, {
             pais: persona.pais,
             // Una empresa de Flex lo es aunque hoy no escriba de Flex ni por su correo.

@@ -321,6 +321,8 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['camila_reportes_fallo', 'turnos', 'INTEGER NOT NULL DEFAULT 0'],
   ['camila_personas', 'contacto_correo', 'TEXT'],
   ['camila_personas', 'contacto_telefono', 'TEXT'],
+  // C-CAMILA-NADIE-SIN-RESPUESTA: por dónde salió cada respuesta del equipo.
+  ['camila_mensajes', 'salio_por', 'TEXT'],
   // C-PENDIENTE-ABANDONADO (13 nov 2026): huella de los datos con que se creó el pedido sin pagar.
   ['pedidos', 'huella_cuerpo', 'TEXT'],
   // C-FLOTA-PROPIA (10 nov 2026): el restaurante reparte con los suyos; respaldo con la red.
@@ -850,6 +852,8 @@ const INDICES = [
   'CREATE INDEX IF NOT EXISTS pedidos_zona_estado ON pedidos(zona_id, estado, creado_en)',
   // C-SOPORTE-RESUELTO-QUEDA: la última vez que se resolvió la conversación de cada persona.
   'CREATE INDEX IF NOT EXISTS camila_casos_persona_estado ON camila_casos(persona_id, estado, cerrado_en)',
+  // C-CAMILA-NADIE-SIN-RESPUESTA: las conversaciones que tomó el equipo, por la hora en que vence.
+  'CREATE INDEX IF NOT EXISTS camila_personas_humano ON camila_personas(humano_hasta) WHERE humano_hasta IS NOT NULL',
   // C-CAMILA-AUDITOR: los asuntos que cambiaron de estado en la semana.
   'CREATE INDEX IF NOT EXISTS auditor_asuntos_cambio ON auditor_asuntos(estado_en) WHERE estado_en IS NOT NULL',
   // C-CAMILA-PROBLEMAS: los casos y tickets cerrados se recorren en orden de cierre, por su índice.

@@ -89,7 +89,7 @@ Your plan to sign up your team:
 1. Share your link in your WhatsApp groups, or show your QR code (Divoox Driver, “My team”) so they scan it with their phone.
 2. Each person creates their account with their name, email, phone and a password. It takes two minutes.
 3. They install Divoox Driver and sign in with that same account.
-4. In the app they send their document, their photo and their motorcycle details. The team reviews it.
+4. In the app they send their document, their photo and their vehicle details. The team reviews it.
 5. When the team approves them, they get their starter gift (when your city has it) and they can go online.
 
 I will write to you every time someone on your team signs up and every time someone is approved, with how many you have.
@@ -106,7 +106,7 @@ Tu plan para registrar a tu equipo:
 1. Comparte tu enlace en tus grupos de WhatsApp, o muestra tu código QR (Divoox Driver, «Mi equipo») para que lo escaneen con el celular.
 2. Cada persona crea su cuenta con su nombre, correo, teléfono y una contraseña. Son dos minutos.
 3. Instala Divoox Driver y entra con esa misma cuenta.
-4. En la app manda su documento, su foto y los datos de su moto. El equipo lo revisa.
+4. En la app manda su documento, su foto y los datos de su vehículo. El equipo lo revisa.
 5. Cuando el equipo lo aprueba, recibe su regalo de arranque (si tu ciudad lo tiene) y ya puede conectarse.
 
 Te escribo cada vez que alguien de tu equipo se registre y cada vez que alguien quede aprobado, con cuántos llevas.

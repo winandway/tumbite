@@ -96,6 +96,16 @@ const T = {
       'Al responder tomas la conversación por 12 horas y Camila se calla. Sale por el último canal que usó la persona; si fue el correo, sale por correo en su mismo hilo, firmada con tu nombre.',
     enviar: 'Enviar respuesta',
     enviado: 'Respuesta enviada.',
+    // C-CAMILA-NADIE-SIN-RESPUESTA: por dónde salió de verdad cada respuesta del equipo.
+    salioPor: 'Salió por',
+    via: {
+      canal: 'su mismo canal',
+      plantilla: 'WhatsApp, como aviso de Divoox',
+      aviso: 'un aviso a su celular',
+      correo: 'correo electrónico',
+    } as Record<string, string>,
+    soloCorreo: 'No le llegó por WhatsApp ni al celular: solo la verá si abre su correo.',
+    noSalio: 'No salió por ningún lado. Solo la verá si vuelve a abrir el chat.',
     noEnviado:
       'Quedó en el hilo, pero no salió por el canal de la persona. La verá cuando vuelva a abrir el chat.',
     // C-WHATSAPP-ENTRANTE: la regla de Meta.
@@ -233,6 +243,16 @@ const T = {
       'Replying takes the conversation for 12 hours and Camila stays quiet. It goes out on the last channel the person used; if that was email, it goes out by email in their same thread, signed with your name.',
     enviar: 'Send reply',
     enviado: 'Reply sent.',
+    salioPor: 'Sent by',
+    via: {
+      canal: 'the same channel they used',
+      plantilla: 'WhatsApp, as a Divoox notice',
+      aviso: 'a notification on their phone',
+      correo: 'email',
+    } as Record<string, string>,
+    soloCorreo:
+      'It did not reach them by WhatsApp or on their phone: they will only see it if they open their email.',
+    noSalio: 'It was not delivered anywhere. They will only see it if they open the chat again.',
     noEnviado:
       'It’s in the thread, but it didn’t go out on the person’s channel. They’ll see it next time they open the chat.',
     fueraDeVentana:
@@ -379,9 +399,10 @@ type MensajeEquipo = {
   texto: string;
   creado_en: string;
   autor_nombre: string | null;
+  /** Solo en lo del equipo: por dónde salió («canal», «plantilla,correo», «no_salio»). */
+  salio_por?: string | null;
 };
 type HiloCompleto = {
-  esperandoDriver?: boolean;
   seguimiento?: {
     tickets: number;
     documentos: number;
@@ -460,6 +481,29 @@ function leerVista(): { vista: Vista; persona: string } {
   const v = q.get('view') as Vista | null;
   // «person» guarda la conversación abierta y, en «Fallos reportados», el fallo abierto.
   return { vista: v && VISTAS.includes(v) ? v : 'bandeja', persona: q.get('person') ?? '' };
+}
+
+/** C-CAMILA-NADIE-SIN-RESPUESTA: «Salió por WhatsApp.»; si fue solo por correo, lo advierte. */
+function fraseSalida(
+  t: {
+    salioPor: string;
+    via: Record<string, string>;
+    canal: Record<string, string>;
+    soloCorreo: string;
+    noSalio: string;
+  },
+  salioPor: string,
+  canal: string,
+  idioma: Idioma,
+): string {
+  if (salioPor === 'no_salio') return t.noSalio;
+  const vias = salioPor
+    .split(',')
+    .filter((v) => v in t.via)
+    .map((v) => (v === 'canal' && canal in t.canal ? palabra(t.canal, canal) : palabra(t.via, v)));
+  if (!vias.length) return '';
+  const lista = new Intl.ListFormat(idioma === 'en' ? 'en-US' : 'es').format(vias);
+  return `${t.salioPor} ${lista}.${salioPor === 'correo' ? ` ${t.soloCorreo}` : ''}`;
 }
 
 export function SuperCamila({ idioma }: { idioma: Idioma }) {
@@ -942,6 +986,11 @@ function HiloEquipo({ t, idioma, persona }: { t: Textos; idioma: Idioma; persona
               </small>
             </span>
             <span className="camila-texto">{m.texto}</span>
+            {m.autor === 'equipo' && m.salio_por ? (
+              <small className="camila-salio" data-testid="camila-salio">
+                {fraseSalida(t, m.salio_por, m.canal, idioma)}
+              </small>
+            ) : null}
             {m.medio ? (
               <ArchivoSoporte
                 mensaje={m}
@@ -957,54 +1006,46 @@ function HiloEquipo({ t, idioma, persona }: { t: Textos; idioma: Idioma; persona
         ))}
       </ol>
       <Mensajes error={error} ok={ok} />
-      {hilo.esperandoDriver ? (
-        <p role="status">
-          {idioma === 'en'
-            ? 'Waiting for the driver to reply to the alert.'
-            : 'Esperando que el conductor responda al aviso.'}
-        </p>
-      ) : (
-        <form
-          className="formulario"
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            const texto = b.valores.texto.trim();
-            if (!texto || enviando) return;
-            void accion(async () => {
-              const r = await pedir<{ enviado: boolean; motivo?: string | null }>(
-                'POST',
-                `/datos/admin/camila/hilos/${encodeURIComponent(p.id)}/responder`,
-                { texto },
-              );
-              await b.limpiar();
-              return r.enviado
-                ? t.enviado
-                : r.motivo === 'fuera_de_ventana'
-                  ? t.fueraDeVentana
-                  : t.noEnviado;
-            });
-          }}
-        >
-          <AvisoBorrador
-            visible={b.recuperado}
-            idioma={idioma}
-            empezar={() => void b.empezarDeNuevo()}
+      <form
+        className="formulario"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          const texto = b.valores.texto.trim();
+          if (!texto || enviando) return;
+          void accion(async () => {
+            const r = await pedir<{ enviado: boolean; por?: string[]; motivo?: string | null }>(
+              'POST',
+              `/datos/admin/camila/hilos/${encodeURIComponent(p.id)}/responder`,
+              { texto },
+            );
+            await b.limpiar();
+            return r.enviado
+              ? `${t.enviado} ${fraseSalida(t, r.por?.join(',') ?? '', p.canal_ultimo, idioma)}`.trim()
+              : r.motivo === 'fuera_de_ventana'
+                ? t.fueraDeVentana
+                : t.noEnviado;
+          });
+        }}
+      >
+        <AvisoBorrador
+          visible={b.recuperado}
+          idioma={idioma}
+          empezar={() => void b.empezarDeNuevo()}
+        />
+        <label className="campo">
+          {t.responder}
+          <textarea
+            rows={3}
+            value={b.valores.texto}
+            onChange={(e) => b.cambiar('texto', e.target.value)}
           />
-          <label className="campo">
-            {t.responder}
-            <textarea
-              rows={3}
-              value={b.valores.texto}
-              onChange={(e) => b.cambiar('texto', e.target.value)}
-            />
-          </label>
-          <p className="pista">{t.responderAyuda}</p>
-          <button type="submit" className="boton" disabled={enviando || !b.valores.texto.trim()}>
-            {t.enviar}
-          </button>
-        </form>
-      )}
+        </label>
+        <p className="pista">{t.responderAyuda}</p>
+        <button type="submit" className="boton" disabled={enviando || !b.valores.texto.trim()}>
+          {t.enviar}
+        </button>
+      </form>
       {hilo.casos.length ? (
         <div className="camila-casos">
           <h4>{t.casosDe}</h4>

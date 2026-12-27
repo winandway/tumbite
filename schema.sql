@@ -6335,7 +6335,9 @@ CREATE TABLE IF NOT EXISTS camila_mensajes (
   herramienta TEXT,
   -- C-CAMILA-REPORTAR: la persona reportó esta respuesta de Camila (contenido generado por IA).
   reportado_en TEXT,
-  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- C-CAMILA-NADIE-SIN-RESPUESTA: por dónde salió una respuesta del equipo («canal», «plantilla,correo»…).
+  salio_por TEXT
 );
 -- Solo referencias de soporte. Las verificaciones siguen su circuito privado.
 CREATE TABLE IF NOT EXISTS soporte_medios_wa (

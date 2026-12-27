@@ -32,6 +32,9 @@ export type Entrega = {
   plantilla?: string;
 };
 
+/** `camila_mensajes.salio_por` de una respuesta que no salió por ningún lado. */
+export const NO_SALIO = 'no_salio';
+
 /** Meta no acepta saltos de línea ni tabulaciones en una variable, ni más de 1024 caracteres. */
 export const textoParaPlantilla = (t: string) =>
   t
@@ -51,8 +54,28 @@ export async function responderComoEquipo(
   /** Quién del equipo contestó, para el hilo (p. ej. `gerencia:gerente:<id>` de C-SOPORTE-GERENTE). */
   extra: { herramienta?: string | null } = {},
 ): Promise<Entrega> {
-  if (p.usuario_id) texto = await conSeguimiento(db, texto, p.idioma === 'en');
   const mensajeId = nuevoId();
+  const r = await entregar(env, db, p, texto, autorId, extra, mensajeId);
+  // C-CAMILA-NADIE-SIN-RESPUESTA: por dónde salió queda junto al mensaje, para verlo en el hilo. Si esto
+  // falla, la respuesta ya salió: no se cuenta como fallida (alguien la mandaría dos veces).
+  await db
+    .prepare('UPDATE camila_mensajes SET salio_por = ? WHERE id = ?')
+    .bind(r.por.join(',') || NO_SALIO, mensajeId)
+    .run()
+    .catch((e: unknown) => console.error('respuesta del equipo: no se anotó por dónde salió', e));
+  return r;
+}
+
+async function entregar(
+  env: Env,
+  db: D1Database,
+  p: Persona,
+  texto: string,
+  autorId: string | null,
+  extra: { herramienta?: string | null },
+  mensajeId: string,
+): Promise<Entrega> {
+  if (p.usuario_id) texto = await conSeguimiento(db, texto, p.idioma === 'en');
   await db.batch([
     sentenciaMensaje(db, {
       id: mensajeId,

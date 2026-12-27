@@ -155,6 +155,20 @@ describe('C-CAMILA-CIUDAD-COMPROBADA: la barra de conectarse', () => {
     expect(await e.marca()).toBe('aprendida:' + GUIA_CONECTARSE);
   });
 
+  it('C-CAMILA-NADIE-SIN-RESPUESTA: aunque antes no haya entendido, busca en las guías', async () => {
+    const e = await escenario();
+    await e.conGuia();
+    await e.abrir('moto');
+    const persona = await personaDeUsuario(e.m.DB, e.cond.id);
+    await e.m.DB.prepare(
+      "INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, herramienta) VALUES ('no-1', ?, 'whatsapp', 'camila', 'No te entendí.', 'no_supo')",
+    )
+      .bind(persona.id)
+      .run();
+    expect(await e.porWhatsApp('No me sale para conectarme')).toMatch(/Desliza para conectarte/);
+    expect(await e.marca()).toBe('aprendida:' + GUIA_CONECTARSE);
+  });
+
   it('si lo escribe el modelo, se cambia ese renglón y lo demás sale igual', async () => {
     const e = await escenario();
     usarModeloCamila(async () => ({

@@ -5,6 +5,7 @@ import { revisarCamisaAprobadas } from '../fotoCamisa';
 import { conductoresConAppVieja, debeActualizarParaConectarse, mensajeAppVieja } from '../appVieja';
 import { plataformaDeCabeceraApp } from '../versionApp';
 import { PRESUPUESTO_RETOMA, retomarCasosDeCamila } from '../camila/retomarCasos';
+import { PRESUPUESTO_VENCIDAS, retomarTrasEquipo } from '../camila/retomarTrasEquipo';
 import { comisionDelComercio } from '../comisionComercio';
 import { repartirPorCiudadUnaVez } from '../ciudadDeSuGerente';
 import { avisarPagoMovilSinConfirmar } from '../viajeTercero';
@@ -4572,6 +4573,16 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     correr: async (env, db) => {
       await retomarCasosDeCamila(env, db);
       await despacharRevisiones(env, db);
+    },
+  },
+  // C-CAMILA-NADIE-SIN-RESPUESTA: al vencer las 12 horas del equipo, lo que quedó escrito se retoma.
+  {
+    nombre: 'camila_tras_equipo',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: PRESUPUESTO_VENCIDAS,
+    correr: async (env, db) => {
+      await retomarTrasEquipo(env, db);
     },
   },
   // C-BIENVENIDA-LLEGA: la bienvenida de Saldo Divoox pendiente de quien ya tiene ciudad (de a 25).
