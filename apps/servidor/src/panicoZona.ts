@@ -286,6 +286,8 @@ export const vueltaDeAyudaSql = `INSERT INTO flex_avisos (clave, usuario_id, tip
 
 /** Con SMS, como mucho tantas peticiones de ayuda de un caso al día y de una persona por hora. */
 export const AYUDAS_CON_SMS = 3;
+/** Y de una persona al día, con todos sus casos: el proveedor de Venezuela tiene un tope diario para todos. */
+export const AYUDAS_CON_SMS_DIA = 6;
 
 /**
  * C-AYUDA-DESPUES-DE-RESPONDER: la ayuda confirmada tiene su propio cupo de SMS (ni los 40 del día ni los
@@ -301,19 +303,22 @@ export async function ayudaPorSmsPermitida(
     .prepare(
       `SELECT (SELECT COUNT(*) FROM flex_avisos WHERE clave > 'panico:' || ?2 || ':ayuda:'
                   AND clave < 'panico:' || ?2 || ':ayuda;' AND creado_en >= datetime('now', '-1 day')) AS caso,
-              (SELECT COUNT(*) FROM emergencias_viaje e CROSS JOIN flex_avisos a
-                WHERE e.actor_id = ?1 AND a.clave > 'panico:' || e.id || ':ayuda:'
-                  AND a.clave < 'panico:' || e.id || ':ayuda;'
-                  AND a.creado_en >= datetime('now', '-1 hour')) AS persona`,
+              COUNT(*) AS dia, COALESCE(SUM(a.creado_en >= datetime('now', '-1 hour')), 0) AS hora
+         FROM emergencias_viaje e CROSS JOIN flex_avisos a
+        WHERE e.actor_id = ?1 AND a.clave > 'panico:' || e.id || ':ayuda:'
+          AND a.clave < 'panico:' || e.id || ':ayuda;' AND a.creado_en >= datetime('now', '-1 day')`,
     )
     .bind(usuarioId, casoId)
-    .first<{ caso: number; persona: number }>()
+    .first<{ caso: number; dia: number; hora: number }>()
     .catch((e: unknown) => {
       // Si no se puede contar, el SMS sale: ante la duda, que la ayuda llegue.
       console.error('pánico: no se pudo contar las peticiones de ayuda', String(e));
       return null;
     });
-  return Math.max(Number(f?.caso ?? 0), Number(f?.persona ?? 0)) <= AYUDAS_CON_SMS;
+  return (
+    Math.max(Number(f?.caso ?? 0), Number(f?.hora ?? 0)) <= AYUDAS_CON_SMS &&
+    Number(f?.dia ?? 0) <= AYUDAS_CON_SMS_DIA
+  );
 }
 
 /** Con qué tipo sale el SMS de este pánico, o nada si la persona pasó su límite. */
