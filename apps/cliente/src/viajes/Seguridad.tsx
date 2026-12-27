@@ -225,18 +225,20 @@ export function PreguntaTodoBien({
   /** C-EMERGENCIA-LLAMA-PRIMERO: el marcador en este mismo toque; el aviso sale a la vez. */
   function pedirAyuda() {
     abrirMarcador(numeroEmergencia(pais));
-    void avisar(async () => {
+    void avisar(async (extra) => {
       const lugar = lugarEmergencia();
       try {
-        await api.pedir('POST', `/datos/viajes/${viajeId}/alerta`, {
-          respuesta: 'ayuda',
-          ...lugar,
-        });
+        await api.pedir(
+          'POST',
+          `/datos/viajes/${viajeId}/alerta`,
+          { respuesta: 'ayuda', ...lugar },
+          extra,
+        );
       } catch (x) {
         // El aviso «¿Todo bien?» ya no estaba abierto (se cerró, o el primer intento sí llegó y se
         // perdió la respuesta): pide ayuda por el botón de emergencia, que junta los toques repetidos.
         if (!(x instanceof ErrorApi) || x.estado !== 404) throw x;
-        await api.pedir('POST', `/datos/viajes/${viajeId}/emergencia`, lugar);
+        await api.pedir('POST', `/datos/viajes/${viajeId}/emergencia`, lugar, extra);
       }
     }, alResponder);
   }

@@ -897,7 +897,7 @@ export function Inicio() {
   const t = enIdioma(T, idioma);
   const [estado, setEstado] = useState<Estado | null>(null);
   // C-EMERGENCIA-LLAMA-PRIMERO: el número de emergencias se sabe aunque la app se abra sin señal.
-  const paisEmergencia = usePaisEmergencia(paisDelCodigoZona(estado?.zonaId));
+  const paisEmergencia = usePaisEmergencia(usuario?.id, paisDelCodigoZona(estado?.zonaId));
   const [ofertas, setOfertas] = useState<Pedido[]>([]);
   // Divoox Moto (M4): la oferta de un viaje y el viaje en curso (otra operación, no un pedido).
   const [ofertasViaje, setOfertasViaje] = useState<OfertaViaje[]>([]);

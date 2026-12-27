@@ -128,6 +128,7 @@ describe('C-EMERGENCIA-LLAMA-PRIMERO: ninguna pantalla vuelve a esperar para mar
     'apps/cliente/src/viajes/EmergenciaViaje.tsx',
     'apps/cliente/src/viajes/Seguridad.tsx',
     'apps/cliente/src/viajes/ViajeEnCurso.tsx',
+    'packages/movil/src/PreguntaPanico.tsx',
   ])('%s: marca con abrirMarcador, sin número fijo ni `tel:` propio', (f) => {
     const s = leer(f);
     expect(s).not.toMatch(/`?tel:|'911'|al 911/);
@@ -139,7 +140,7 @@ describe('C-EMERGENCIA-LLAMA-PRIMERO: ninguna pantalla vuelve a esperar para mar
       /<EmergenciaViaje[\s\S]*?pais=\{paisLlamada\}[\s\S]*?alCaso=\{setPanico\}/,
     );
     const inicio = leer('apps/repartidor/src/Inicio.tsx');
-    expect(inicio).toContain('usePaisEmergencia(paisDelCodigoZona(estado?.zonaId))');
+    expect(inicio).toContain('usePaisEmergencia(usuario?.id, paisDelCodigoZona(estado?.zonaId))');
     expect(inicio.match(/=\{paisEmergencia\}/g)).toHaveLength(3);
   });
 });

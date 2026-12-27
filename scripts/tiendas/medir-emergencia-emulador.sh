@@ -9,9 +9,9 @@
 #   bash scripts/tiendas/medir-emergencia-emulador.sh revisar
 #   bash scripts/tiendas/medir-emergencia-emulador.sh medir <avion|colgado|vivo> "<texto del botón>" <número>
 #     Driver · Seguridad:      medir avion   "Llamar al 911" 911
-#     Driver · en viaje:       medir colgado "Emergencia" 911     (con el escudo abierto)
-#     Divoox · en viaje:       medir colgado "Emergencia" 911
-#     ¿El aviso sale antes de que Android duerma la app?  medir vivo "Emergencia" 911
+#     Driver · en viaje:       medir colgado "Emergencia · 911" 911     (con el escudo abierto)
+#     Divoox · en viaje:       medir colgado "Emergencia · 911" 911
+#     ¿El aviso sale antes de que Android duerma la app?  medir vivo "Emergencia · 911" 911
 #       Con la red normal se queda 60 s en el marcador SIN volver a la app. Si el caso aparece en el sitio
 #       de pruebas con la hora del toque (la imprime el guion), el aviso salió antes de dormirse.
 #   bash scripts/tiendas/medir-emergencia-emulador.sh restaurar

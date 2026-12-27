@@ -2,26 +2,30 @@ import { useEffect, useState } from 'react';
 import { almacenTelefono } from './almacen';
 
 /** El país guardado en el teléfono para saber a qué número de emergencias llamar sin internet. */
-export const LLAVE_PAIS_EMERGENCIA = 'divoox.emergencia.pais.v1';
+export const llavePaisEmergencia = (cuenta: string) => `divoox.emergencia.pais.v1.${cuenta}`;
 
 /**
  * C-EMERGENCIA-LLAMA-PRIMERO: el país de la zona de la cuenta, o el último que se supo. Se guarda cada
  * vez que el servidor lo dice; abrir la app sin señal lo recuerda. Si nunca se supo, null (y
- * `numeroEmergencia` da el 911).
+ * `numeroEmergencia` da el 911). Va por cuenta: quien entra con otra no hereda el país de la anterior.
  */
-export function usePaisEmergencia(pais: string | null): string | null {
-  const [guardado, setGuardado] = useState<string | null>(null);
+export function usePaisEmergencia(
+  cuenta: string | null | undefined,
+  pais: string | null,
+): string | null {
+  const [guardado, setGuardado] = useState<{ cuenta: string; pais: string | null } | null>(null);
   useEffect(() => {
+    if (!cuenta) return;
     if (pais) {
-      void Promise.resolve(almacenTelefono.guardar(LLAVE_PAIS_EMERGENCIA, pais)).catch(
+      void Promise.resolve(almacenTelefono.guardar(llavePaisEmergencia(cuenta), pais)).catch(
         (x: unknown) => console.warn('emergencia: no se guardó el país', x),
       );
       return;
     }
-    void Promise.resolve(almacenTelefono.leer(LLAVE_PAIS_EMERGENCIA)).then(
-      (v) => setGuardado(v ?? null),
+    void Promise.resolve(almacenTelefono.leer(llavePaisEmergencia(cuenta))).then(
+      (v) => setGuardado({ cuenta, pais: v ?? null }),
       (x: unknown) => console.warn('emergencia: no se leyó el país', x),
     );
-  }, [pais]);
-  return pais ?? guardado;
+  }, [cuenta, pais]);
+  return pais ?? (guardado && guardado.cuenta === cuenta ? guardado.pais : null);
 }
