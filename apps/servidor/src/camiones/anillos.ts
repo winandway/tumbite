@@ -34,6 +34,12 @@ export type DondeVa = {
   zonaEntregaId: string | null;
 };
 
+/** El estado de la ciudad, o vacío si su código no lo dice (VE-CARACAS): nunca «Sin estado». */
+export const estadoSiSeSabe = (z: Parameters<typeof estadoDeCiudad>[0], idioma: Idioma): string => {
+  const { clave, nombre } = estadoDeCiudad(z, idioma);
+  return clave.endsWith('-') ? '' : nombre;
+};
+
 export const puntoDe = (lat?: number | null, lng?: number | null): Punto | null =>
   lat == null || lng == null ? null : { lat, lng };
 
@@ -202,7 +208,7 @@ export async function ciudadesCercanas(
     salida.push({
       zonaId: z.id,
       nombre: z.nombre,
-      estado: estadoDeCiudad(z, idioma).nombre,
+      estado: estadoSiSeSabe(z, idioma),
       camiones: cuantos.get(z.id) ?? 0,
     });
   }

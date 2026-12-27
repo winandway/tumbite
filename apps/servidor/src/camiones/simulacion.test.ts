@@ -1031,6 +1031,17 @@ describe('Bloque 2: a quién le llega una carga', () => {
     expect((await contestar(deValencia, directo.datos.id)).estado).toBe(200);
   });
 
+  it('13 · una ciudad cuyo código no dice el estado (VE-CARACAS) nunca sale como «Sin estado»', async () => {
+    const s = await escena();
+    await s.encender();
+    await abrir(s, { ...CIUDADES.maturin, id: 'VE-SINESTADO', nombre: 'Caripito' } as never);
+    for (const idioma of ['es', 'en']) {
+      const r = await s.yo('GET', `/datos/camiones/ciudades?idioma=${idioma}`);
+      const suya = r.datos.ciudades.find((x: { id: string }) => x.id === 'VE-SINESTADO');
+      expect(suya).toMatchObject({ nombre: 'Caripito', estado: '' });
+    }
+  });
+
   it('13 · las ciudades llevan su estado y cuántos camiones tienen', async () => {
     const s = await escena();
     await s.encender();

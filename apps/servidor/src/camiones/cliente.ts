@@ -12,7 +12,6 @@ import {
   PISO_MAXIMO,
   type RespuestaDeCamion,
   cargaVigente,
-  estadoDeCiudad,
   formatearMonto,
   nombreDeCamion,
   precioDeReferencia,
@@ -38,6 +37,7 @@ import {
   ciudadDeEntrega,
   ciudadesCercanas,
   ciudadesComo,
+  estadoSiSeSabe,
   puntoDe,
 } from './anillos';
 import { avisarA, avisarCarga } from './avisos';
@@ -136,7 +136,7 @@ camionesCliente.get('/camiones/ciudades', async (c) => {
     desdeFuera: desdeFuera(c),
     ciudades: abiertas.map((zona) => ({
       ...zona,
-      estado: estadoDeCiudad(zona, idioma).nombre,
+      estado: estadoSiSeSabe(zona, idioma),
       camiones: cuantos.get(zona.id) ?? 0,
     })),
   });
