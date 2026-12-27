@@ -88,7 +88,7 @@ Vale en el mismo asunto y en uno nuevo, durante 14 días desde el hecho. Por def
 - Se atendió, pero después del plazo: Fallido, con la razón «se atendió tarde». Da lo mismo en la vuelta de cada hora que al medir semanas después: por eso lo que sigue esperando o rechazado no se deja de mirar, y lo que pasa después del plazo no cambia nada más.
 - El plazo se cuenta desde lo último que pasó: la respuesta, o el día en que se pidió o se subió.
 - Insistir no corre el plazo. Cada reclamo tiene el suyo, contado desde lo que se le contestó a él (o 24 horas, si nadie contestó), y se decide con lo que constaba y lo que ella había dicho hasta ese momento. Quien escribe cada veinte horas sale «Fallido» igual que quien escribió una vez. Si a tiempo dice que ya quedó, o que esa recarga no es suya, también cuenta; después del plazo, ya no. Repetir la queja tampoco adelanta el plazo de la primera (`reclamos` en `asuntos.ts`, `alVencer` en `medir.ts`).
-- Contar un problema por primera vez no es decir que sigue. «No me deja» o «todavía no» cuentan solo si ya había preguntado o se había quejado de lo mismo antes de esa respuesta; «no pude», si ya había contado algo; «sigue igual», siempre (`sigueDeVerdad` en `asuntos.ts`). Lo demás queda en «no se puede saber».
+- Contar un problema por primera vez no es decir que sigue. «No me deja» o «todavía no» cuentan solo si ya había preguntado o se había quejado de lo mismo antes de esa respuesta; «no pude», si ya había contado algo; «sigue igual», y cualquiera de ellas si le acaban de preguntar si se resolvió, siempre (`comoSigue` en `temas.ts`, `sigueDeVerdad` en `asuntos.ts`). Lo demás queda en «no se puede saber».
 - Un «Fallido» se dice una sola vez: cuando venció el plazo de un reclamo suyo, aunque siga escribiendo. Antes de eso es «Pendiente», porque todavía puede cambiar. Después solo podría pasar a «Reabierto»; un registro que cambie o que un día no se pueda leer no lo quita.
 - Tiene que ser el registro de SU reclamo: la única recarga que ya había pedido y no estaba aprobada al reclamar, o el papel que nombró. Si hay varios y no se sabe cuál es, no se puede saber.
 
@@ -221,7 +221,7 @@ En `apps/servidor/src/auditor/`:
 8. `conjunto.test.ts`: cientos de conversaciones al azar con semilla fija, con reaperturas, papeles vueltos a subir y rechazados con motivo, papeles de vehículo, tickets y casos. Medirlas nunca falla, siempre da uno de los siete estados, los tres números suman, da lo mismo medir cada hora que al final, y un «Fallido» guardado solo podría pasar a «Reabierto».
 9. `sexta.test.ts`: el papel que se vuelve a subir, el error de una persona, los «no» sueltos, el «ya lo cargué», las cortesías, los dos reclamos que se escapaban y cuál papel falta.
 10. `septima.test.ts`: quien insiste cada veinte horas, con y sin registro, lo que corrige a tiempo y «ayuda».
-11. `octava.test.ts`: la primera vez que cuenta un problema no es un «sigue igual».
+11. `octava.test.ts`: la primera vez que cuenta un problema no es un «sigue igual», y los cinco casos que decidió Gerencia.
 
 ## Lo que esta etapa no hace
 

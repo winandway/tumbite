@@ -397,16 +397,20 @@ export function comoSigue(
   const x = loQueAfirma(texto);
   if (alguno(x, SIGUE_IGUAL)) return 'lo_dice';
   if (preguntaron && !/[?¿]/.test(texto) && soloNiega(texto)) return 'lo_dice';
-  if (alguno(x, PROBO_Y_NO)) return 'probo';
-  return alguno(x, NO_ANDA) || (CONTINUA.test(x) && alguno(x, PROBLEMAS)) ? 'nombra' : null;
+  const probo = alguno(x, PROBO_Y_NO);
+  if (!probo && !alguno(x, NO_ANDA) && !(CONTINUA.test(x) && alguno(x, PROBLEMAS))) return null;
+  // Si le acaban de preguntar si se resolvió, contesta a eso: no lo cuenta por primera vez.
+  if (preguntaron && !/[?¿]/.test(texto)) return 'lo_dice';
+  return probo ? 'probo' : 'nombra';
 }
 
-/** Pregunta algo, con signo o sin él. «Tengo un problema» no pregunta: todavía no contó cuál. */
+/** Pregunta algo, con signo o sin él, o dice qué quiere hacer. Pedir ayuda no dice todavía con qué. */
+const PREGUNTA: readonly RegExp[] = [
+  /\b(como|donde|cuando|cuanto|por que|que (hago|necesito|debo|tengo que)|how|where|when|why)\b/,
+  /\b(quiero|quisiera|necesito|deseo|i (want|need) to)\b(?! (de )?(su |tu |una |alguna |mas )?(ayuda|hablar|que me (ayud|atiend)|persona|soporte|asistencia))/,
+];
 export const preguntaAlgo = (texto: string) =>
-  /[?¿]/.test(texto) ||
-  /\b(como|donde|cuando|cuanto|por que|que (hago|necesito|debo|tengo que)|how|where|when|why)\b/.test(
-    normal(texto),
-  );
+  /[?¿]/.test(texto) || alguno(normal(texto), PREGUNTA);
 
 /** Las preguntas de Camila o del equipo que preguntan si se resolvió, enteras. Lista cerrada. */
 const SI_SE_RESOLVIO: readonly RegExp[] = [

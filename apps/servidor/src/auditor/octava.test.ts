@@ -74,4 +74,86 @@ describe('C-CAMILA-AUDITOR · contarlo por primera vez no es «sigue igual»', (
   ])('%s: «Fallido»', async (_, turnos) => {
     expect(await charla(turnos)).toMatchObject({ estado: 'fallido', razon: 'dice_que_sigue' });
   });
+
+  it('si le acaban de preguntar si se resolvió, un «no» con el problema nombrado cuenta siempre', async () => {
+    const conDuda = (texto: string) =>
+      charla([
+        ['persona', 'Tengo un problema para conectarme'],
+        ['camila', 'Cierra la app y vuelve a abrirla. ¿Te funcionó?'],
+        ['persona', texto],
+      ]);
+    for (const texto of [
+      'No',
+      'No, no pude',
+      'No, no funciona',
+      'No, no me deja',
+      'Todavía no me puedo conectar',
+    ])
+      expect(await conDuda(texto), texto).toMatchObject({
+        estado: 'fallido',
+        razon: 'dice_que_sigue',
+      });
+    expect(await conDuda('¿Y si no me deja?')).toMatchObject({ estado: 'sin_evidencia' });
+  });
+
+  it('pedir que quiere hacer algo es como preguntarlo; pedir ayuda, no', async () => {
+    const luego = (antes: string) =>
+      charla([['persona', antes], EXPLICA, ['persona', 'No me deja']]);
+    for (const antes of ['Quiero conectarme', 'Necesito cambiar la foto'])
+      expect(await luego(antes), antes).toMatchObject({ estado: 'fallido' });
+    expect(await luego('Necesito ayuda')).toMatchObject({ estado: 'sin_evidencia' });
+  });
+});
+
+// Los cinco que Gerencia leyó y decidió en la primera muestra real (27 dic 2026), con otras palabras.
+describe('C-CAMILA-AUDITOR · los cinco que decidió Gerencia', () => {
+  it.each<[string, string, readonly Turno[]]>([
+    [
+      '4 · lo dice con esas palabras, aunque la queja anterior no se vea',
+      'fallido',
+      [
+        ['persona', '(mandó una foto)'],
+        ['camila', 'Ya tengo tus documentos.'],
+        ['persona', 'Buenos días, sigo con el mismo problema del mapa'],
+        ['camila', 'Eso ya lo tiene el equipo.'],
+        ['persona', 'Ok gracias'],
+      ],
+    ],
+    [
+      '5 · pregunta si la app ya está activa',
+      'sin_evidencia',
+      [
+        ['persona', 'Me falta mandar el título de la moto, ¿me ayudan?'],
+        ['camila', 'Está en «Mis datos y vehículo».'],
+        ['persona', 'Ya estoy activo pero la aplicación no está activa todavía, ¿o sí?'],
+      ],
+    ],
+    [
+      '9 · anuncia un problema y después lo cuenta',
+      'sin_evidencia',
+      [
+        ['persona', 'Hola'],
+        SALUDA,
+        ['persona', 'Soy conductor nuevo y tengo un problema'],
+        ['camila', '¿Qué te está pasando?'],
+        ['persona', 'Hice una carrera y ahora la aplicación no me deja trabajar'],
+      ],
+    ],
+    [
+      '10 · lo cuenta tras un saludo',
+      'sin_evidencia',
+      [['persona', 'Buenas'], SALUDA, ['persona', 'No me deja recargar sin código']],
+    ],
+    [
+      '11 · pregunta por una cosa y falla otra',
+      'sin_evidencia',
+      [
+        ['persona', 'Buenos días, ¿cómo hago para ser conductor?'],
+        EXPLICA,
+        ['persona', 'Ya la tengo pero no me deja ingresar'],
+      ],
+    ],
+  ])('%s: %s', async (_, estado, turnos) => {
+    expect(await charla(turnos)).toMatchObject({ estado });
+  });
 });
