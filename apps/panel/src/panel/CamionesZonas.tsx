@@ -77,6 +77,11 @@ const T = {
       pagado: 'Pagado',
     },
     cancelado: 'Cancelado',
+    cerradoSolo: 'Se cerró solo',
+    revisarCierre: (cliente: string, conductor: string, veces: number) =>
+      `Nadie marcó la recogida en siete días. Pregúntale a ${cliente} si ${conductor} hizo el flete.${
+        veces > 1 ? ` A ${conductor} ya se le cerraron solos ${veces} fletes.` : ''
+      }`,
     precio: 'Precio del flete',
     comision: 'Comisión de Divoox',
     comisionEstados: {
@@ -163,6 +168,11 @@ const T = {
       pagado: 'Paid',
     },
     cancelado: 'Canceled',
+    cerradoSolo: 'Closed by itself',
+    revisarCierre: (cliente: string, conductor: string, veces: number) =>
+      `No one marked the pickup in seven days. Ask ${cliente} whether ${conductor} did the haul.${
+        veces > 1 ? ` ${veces} of ${conductor}’s hauls have closed by themselves.` : ''
+      }`,
     precio: 'Haul price',
     comision: 'Divoox commission',
     comisionEstados: {
@@ -228,6 +238,9 @@ type Acuerdo = {
   enDisputa?: boolean;
   /** El equipo resolvió no cobrar la comisión. */
   comisionAnulada?: boolean;
+  /** Nadie marcó la recogida y se cerró solo; y cuántos lleva así ese conductor. */
+  cerradoSolo?: boolean;
+  cerradosSolos?: number;
 };
 type Accion = 'cancelar' | 'disputa' | 'resolver' | 'sinComision';
 type Totales = {
@@ -630,7 +643,13 @@ function TarjetaAcuerdo({
             : ((de(t.pasos, a.paso ?? 'contratado') as string | undefined) ?? t.pasos.contratado)}
         </Insignia>
         {a.enDisputa ? <Insignia tono="pendiente">{t.enDisputa}</Insignia> : null}
+        {a.cerradoSolo ? <Insignia tono="pendiente">{t.cerradoSolo}</Insignia> : null}
       </p>
+      {a.cerradoSolo ? (
+        <p data-testid={`camiones-cierre-${a.id}`}>
+          {t.revisarCierre(a.cliente, a.conductor, a.cerradosSolos ?? 1)}
+        </p>
+      ) : null}
       {a.problema ? <p>{`${t.problema}: ${a.problema}`}</p> : null}
       <p>{a.queLleva}</p>
       <p>{`${a.recoger} → ${a.entregar}`}</p>

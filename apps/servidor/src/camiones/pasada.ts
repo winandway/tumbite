@@ -4,7 +4,13 @@ import { avisarA } from './avisos';
 import { guardarError } from '../errores';
 import { ErrorDatos } from '../validar';
 import { cancelarAcuerdo, trasCancelar } from './cliente';
-import { SQL_FLETE_EN_REVISION, acuerdoPorId, leerConfig, relojDe } from './comun';
+import {
+  MOTIVO_CIERRE_SOLO,
+  SQL_FLETE_EN_REVISION,
+  acuerdoPorId,
+  leerConfig,
+  relojDe,
+} from './comun';
 import { cuadrarReservas } from './trato';
 
 /**
@@ -15,7 +21,8 @@ import { cuadrarReservas } from './trato';
  * - Una carga que venció sin contratar: al cliente, con el dato para publicarla otra vez.
  *
  * - Un flete que nadie recogió siete días después de su día: se cierra solo, la comisión apartada vuelve
- *   al conductor y se les dice a los dos (C-CAMIONES-RESERVA-COMISION). Uno ya recogido no se cierra solo.
+ *   al conductor y se les dice a los dos (C-CAMIONES-RESERVA-COMISION). El día antes se les avisa, y sin ese
+ *   aviso no se cierra. Uno ya recogido no se cierra solo.
  * - La comisión que quedó a medias (la base ocupada al cobrar o al devolver) se termina.
  *
  * Cada aviso sale UNA vez (la marca se aparta antes de enviar) y el día se cuenta en la hora de la
@@ -24,11 +31,19 @@ import { cuadrarReservas } from './trato';
 const TOPE = 100;
 /** Días después del acordado en que un flete sin recoger se cierra solo. */
 export const DIAS_SIN_RECOGER = 7;
+/** Lo mínimo entre «Mañana se cierra tu flete» y el cierre. */
+const HORAS_DE_AVISO = 23;
 
 export async function pasadaCamiones(
   env: Env,
   db: D1Database,
-): Promise<{ atrasados: number; cerrados: number; vencidas: number; comisiones: number } | null> {
+): Promise<{
+  atrasados: number;
+  cerrados: number;
+  porCerrar: number;
+  vencidas: number;
+  comisiones: number;
+} | null> {
   // Cada paso por su lado: si uno falla, los demás corren igual (sobre todo el del dinero) y el equipo lo ve.
   const intentar = async (paso: string, hacer: () => Promise<number>) => {
     try {
@@ -43,11 +58,78 @@ export async function pasadaCamiones(
   };
   const hecho = {
     cerrados: await intentar('cerrar', () => cerrarOlvidados(env, db)),
+    porCerrar: await intentar('por-cerrar', () => avisarPorCerrar(env, db)),
     atrasados: await intentar('atrasados', () => avisarAtrasados(env, db)),
     vencidas: await intentar('vencidas', () => avisarVencidas(env, db)),
     comisiones: await intentar('comisiones', () => cuadrarReservas(db)),
   };
   return Object.values(hecho).some((n) => n > 0) ? hecho : null;
+}
+
+/** El día antes de cerrarse solo: a los dos, una vez, para que marquen la recogida si el flete sí se hizo. */
+async function avisarPorCerrar(env: Env, db: D1Database) {
+  // Si el equipo lo está revisando, el aviso viejo ya no vale: al terminar se avisa de nuevo.
+  await db
+    .prepare(
+      `UPDATE camiones_acuerdos AS a SET cierre_avisado_en = NULL
+        WHERE a.estado = 'aceptado' AND a.paso = 'contratado' AND a.cierre_avisado_en IS NOT NULL
+          AND ${SQL_FLETE_EN_REVISION}`,
+    )
+    .run();
+  const { results } = await db
+    .prepare(
+      `SELECT a.id FROM camiones_acuerdos a
+        WHERE a.estado = 'aceptado' AND a.paso = 'contratado' AND a.cierre_avisado_en IS NULL
+          AND NOT ${SQL_FLETE_EN_REVISION} AND a.dia < date('now', '-${DIAS_SIN_RECOGER - 1} days')
+        ORDER BY a.dia LIMIT ${TOPE}`,
+    )
+    .all<{ id: string }>();
+  let n = 0;
+  for (const { id } of results) {
+    const a = await acuerdoPorId(db, id);
+    if (!a) continue;
+    const r = await db
+      .prepare(
+        `UPDATE camiones_acuerdos SET cierre_avisado_en = datetime('now')
+          WHERE id = ? AND cierre_avisado_en IS NULL AND estado = 'aceptado' AND paso = 'contratado'`,
+      )
+      .bind(id)
+      .run();
+    if (Number(r.meta.changes) === 0) continue;
+    n++;
+    const datos = { tipo: 'camiones_atraso', cargaId: a.carga_id, acuerdoId: a.id };
+    const conductor = primerNombre(a.conductor ?? '');
+    const cliente = primerNombre(a.cliente ?? '');
+    await avisarA(
+      env,
+      db,
+      { id: a.cliente_id, app: 'cliente' },
+      {
+        titulo: 'Mañana se cierra tu flete',
+        cuerpo: `Nadie marcó la recogida de tu flete con ${conductor}, que era para el ${diaLegible(a.dia, 'es')}. Si ya se llevó tu carga, pídele que la marque como recogida o cuéntanos qué pasó desde tu flete.`,
+      },
+      {
+        titulo: 'Your haul closes tomorrow',
+        cuerpo: `No one marked the pickup of your haul with ${conductor}, set for ${diaLegible(a.dia, 'en')}. If they already took your load, ask them to mark it as picked up or tell us what happened from your haul.`,
+      },
+      datos,
+    );
+    await avisarA(
+      env,
+      db,
+      { id: a.conductor_id, app: 'repartidor' },
+      {
+        titulo: 'Mañana se cierra tu flete',
+        cuerpo: `Nadie marcó la recogida del flete con ${cliente}, que era para el ${diaLegible(a.dia, 'es')}. Si ya tienes la carga, márcala como recogida hoy. Si el flete no se hizo, lo apartado vuelve a tu saldo.`,
+      },
+      {
+        titulo: 'Your haul closes tomorrow',
+        cuerpo: `No one marked the pickup of the haul with ${cliente}, set for ${diaLegible(a.dia, 'en')}. If you have the load, mark it as picked up today. If the haul didn’t happen, the amount held goes back to your balance.`,
+      },
+      datos,
+    );
+  }
+  return n;
 }
 
 async function cerrarOlvidados(env: Env, db: D1Database) {
@@ -56,6 +138,7 @@ async function cerrarOlvidados(env: Env, db: D1Database) {
       `SELECT a.id FROM camiones_acuerdos a
         WHERE a.estado = 'aceptado' AND a.paso = 'contratado' AND NOT ${SQL_FLETE_EN_REVISION}
           AND a.dia < date('now', '-${DIAS_SIN_RECOGER} days')
+          AND a.cierre_avisado_en <= datetime('now', '-${HORAS_DE_AVISO} hours')
         ORDER BY a.dia LIMIT ${TOPE}`,
     )
     .all<{ id: string }>();
@@ -64,8 +147,10 @@ async function cerrarOlvidados(env: Env, db: D1Database) {
     const a = await acuerdoPorId(db, id);
     if (!a) continue;
     try {
-      const motivo = 'Pasaron siete días del día acordado y nadie marcó la recogida.';
-      if (!(await cancelarAcuerdo(db, a, 'equipo', motivo, { soloSinRecoger: true }))) continue;
+      const cerro = await cancelarAcuerdo(db, a, 'equipo', MOTIVO_CIERRE_SOLO, {
+        soloSinRecoger: true,
+      });
+      if (!cerro) continue;
       await trasCancelar(env, db, a).catch((e: unknown) =>
         console.error('camiones: la carga del flete cerrado', id, String(e)),
       );

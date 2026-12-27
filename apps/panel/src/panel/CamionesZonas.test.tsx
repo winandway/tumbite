@@ -215,6 +215,19 @@ describe('C-CAMIONES-CLASIFICADOS · Camiones en Países y servicios', () => {
     expect(screen.getByTestId('filtro-ciudad')).toBeTruthy();
   });
 
+  it('un flete que se cerró solo lo dice, y cuántos lleva ese conductor', async () => {
+    const [uno, dos] = ACUERDOS;
+    montar([
+      { ...dos!, estado: 'cancelado', cerradoSolo: true, cerradosSolos: 3 },
+      { ...uno!, estado: 'cancelado', cerradoSolo: false, cerradosSolos: 0 },
+    ]);
+    const nota = await screen.findByTestId('camiones-cierre-a1');
+    expect(nota.textContent).toBe(
+      'Nadie marcó la recogida en siete días. Pregúntale a Mariana si José Pérez hizo el flete. A José Pérez ya se le cerraron solos 3 fletes.',
+    );
+    expect(screen.getAllByText('Se cerró solo')).toHaveLength(1);
+  });
+
   it('«No cobrar la comisión» sale solo si está sin cobrar y el flete se entregó o está en revisión', async () => {
     const [entregado, enViaje, pagado] = ACUERDOS;
     const llamadas = montar([

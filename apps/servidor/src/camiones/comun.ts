@@ -353,6 +353,9 @@ export const SQL_FLETE_VIVO = `(a.estado = 'aceptado' AND (a.paso != 'pagado' OR
 /** Condición SQL sobre `a`: nada automático lo toca (ni avisos de atraso, ni cierres). */
 export const SQL_FLETE_EN_REVISION = `(a.en_disputa = 1 OR ${SQL_PROBLEMA_ABIERTO})`;
 
+/** Lo que queda escrito en un flete que se cerró solo (nadie marcó la recogida): así lo reconoce el equipo. */
+export const MOTIVO_CIERRE_SOLO = 'Pasaron siete días del día acordado y nadie marcó la recogida.';
+
 /** Lo apartado de un flete (`a`) según el libro, por el índice de la referencia. */
 export const SQL_APARTADA = `(SELECT COALESCE(SUM(l.monto), 0) FROM libro l
           WHERE l.referencia >= 'reserva_camion:' || a.id || ':' AND l.referencia < 'reserva_camion:' || a.id || ';'

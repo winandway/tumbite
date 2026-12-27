@@ -42,7 +42,7 @@ teléfono**; «Medido» quiere decir visto en el emulador de Android 16. Nada es
 | 14   | En parte        | Precio en «Pedir un cambio» y aviso al cerrar la carga                                                                                 |
 | 15   | Construido      | Cancelaciones a la vista en la ficha                                                                                                   |
 | 16   | Construido      | Una carga a tres semanas vence a los siete días                                                                                        |
-| 17   | Construido      | Recordatorio del día anterior. Sin recoger a los siete días, se cierra solo y avisa a los dos                                          |
+| 17   | Construido      | Recordatorio del día anterior. Sin recoger a los siete días, avisa a los dos la víspera y se cierra solo; el equipo lo ve señalado     |
 | 18   | Construido      | Comprobante del cliente y recordatorio                                                                                                 |
 | 19   | En parte        | Resuelto el problema, la comisión se cobra en ese momento o vuelve. Camila no lee los fletes y no hay foto de entrega                  |
 | 20   | Abierto         | Las rendijas del detector que dice su tabla                                                                                            |
@@ -63,19 +63,20 @@ teléfono**; «Medido» quiere decir visto en el emulador de Android 16. Nada es
 
 ### La comisión, paso a paso (26 dic 2026, orden de Richard)
 
-Construido con pruebas (`srv/reserva.test.ts`, veintidós casos), **sin ver en un teléfono ni en producción.**
+Construido con pruebas (`srv/reserva.test.ts`, veinticinco casos, y `srv/dineroPuntaAPunta.test.ts`), **sin ver en un teléfono ni en producción.**
 
-| Qué pasa                                             | Qué le pasa a la comisión                                                 |
-| ---------------------------------------------------- | ------------------------------------------------------------------------- |
-| El conductor arma el acuerdo                         | Nada: solo se comprueba que le alcance                                    |
-| El cliente acepta                                    | Se aparta de su saldo, una vez aunque toque dos veces                     |
-| Dos clientes aceptan a la vez y el saldo cubre uno   | Se firma uno solo; al conductor se le dice cuánto le falta y que recargue |
-| Marca «Entregado»                                    | Se cobra la que se apartó                                                 |
-| Se cancela antes de recoger                          | Vuelve entera a su saldo                                                  |
-| Problema abierto o disputa                           | Sigue apartada; al resolver se cobra, o el equipo decide que no y vuelve  |
-| Nadie marca la recogida siete días después de su día | El flete se cierra solo, vuelve a su saldo y se avisa a los dos           |
-| La base falla a mitad de camino                      | La pasada del reloj lo termina pasados diez minutos                       |
-| Recogió y nunca marcó la entrega                     | Sigue apartada: el equipo lo ve arriba en su lista y decide               |
+| Qué pasa                                             | Qué le pasa a la comisión                                                                   |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| El conductor arma el acuerdo                         | Nada: solo se comprueba que le alcance                                                      |
+| El cliente acepta                                    | Se aparta de su saldo, una vez aunque toque dos veces                                       |
+| Dos clientes aceptan a la vez y el saldo cubre uno   | Se firma uno solo; al conductor se le dice cuánto le falta y que recargue                   |
+| Marca «Entregado»                                    | Se cobra la que se apartó                                                                   |
+| Se cancela antes de recoger                          | Vuelve entera a su saldo                                                                    |
+| Problema abierto o disputa                           | Sigue apartada; al resolver se cobra, o el equipo decide que no y vuelve                    |
+| Nadie marca la recogida siete días después de su día | Se avisa a los dos la víspera; se cierra solo, vuelve a su saldo y el equipo lo ve señalado |
+| Se cobró                                             | El Gerente de Zona recibe su parte y el conductor suma puntos, como en los viajes           |
+| La base falla a mitad de camino                      | La pasada del reloj lo termina pasados diez minutos                                         |
+| Recogió y nunca marcó la entrega                     | Sigue apartada: el equipo lo ve arriba en su lista y decide                                 |
 
 ### Cómo paga quien está fuera de Venezuela (cerrado, lo decidió Richard)
 

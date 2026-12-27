@@ -9425,12 +9425,15 @@ CREATE TABLE IF NOT EXISTS camiones_acuerdos (
   cancelado_en TEXT,
   -- «¿Llegó tu camión?»: pasó el día y nadie marcó la recogida. Un aviso, una sola vez.
   atraso_avisado_en TEXT,
+  -- «Mañana se cierra tu flete»: el aviso a los dos el día antes de que se cierre solo por no recogerse.
+  cierre_avisado_en TEXT,
   -- El equipo lo está revisando: ni el cliente ni el conductor lo cancelan, ni se da por cerrado.
   en_disputa INTEGER NOT NULL DEFAULT 0 CHECK (en_disputa IN (0, 1)),
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
-CREATE INDEX IF NOT EXISTS camiones_acuerdos_atrasados ON camiones_acuerdos(dia) WHERE estado = 'aceptado' AND paso = 'contratado' AND atraso_avisado_en IS NULL;
+CREATE INDEX IF NOT EXISTS camiones_acuerdos_sin_recoger ON camiones_acuerdos(dia) WHERE estado = 'aceptado' AND paso = 'contratado';
+CREATE INDEX IF NOT EXISTS camiones_acuerdos_cerrados_solos ON camiones_acuerdos(conductor_id) WHERE estado = 'cancelado' AND cancelado_por = 'equipo';
 CREATE INDEX IF NOT EXISTS camiones_acuerdos_por_cobrar ON camiones_acuerdos(entregado_en) WHERE estado = 'aceptado' AND comision_prevista > 0 AND comision_cobrada = 0 AND comision_anulada_en IS NULL;
 CREATE INDEX IF NOT EXISTS camiones_acuerdos_carga ON camiones_acuerdos(carga_id, estado);
 CREATE INDEX IF NOT EXISTS camiones_acuerdos_cliente ON camiones_acuerdos(cliente_id, estado);

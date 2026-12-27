@@ -6088,6 +6088,7 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "cancelado_motivo",
     "cancelado_en",
     "atraso_avisado_en",
+    "cierre_avisado_en",
     "en_disputa",
     "creado_en",
     "actualizado_en"

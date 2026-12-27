@@ -254,6 +254,11 @@ describe('C-CAMIONES-RESERVA-COMISION: nada queda apartado para siempre', () => 
     await pasada(s);
     expect((await fila(s, acuerdo))?.estado).toBe('aceptado');
     await equipo(s, acuerdo, 'disputa', { enDisputa: false, motivo: 'Listo' });
+    // Nunca se cierra sin avisar antes a los dos, aunque ya pasaran los siete días.
+    await pasada(s);
+    await pasada(s);
+    expect((await fila(s, acuerdo))?.estado).toBe('aceptado');
+    await sql(s, "UPDATE camiones_acuerdos SET cierre_avisado_en = datetime('now', '-23 hours')");
     await pasada(s);
     await pasada(s);
     expect((await fila(s, acuerdo))?.estado).toBe('cancelado');
@@ -266,6 +271,70 @@ describe('C-CAMIONES-RESERVA-COMISION: nada queda apartado para siempre', () => 
         .all();
       expect(results).toHaveLength(1);
     }
+  });
+
+  it('el día antes de cerrarse se les avisa a los dos, una sola vez, y recogerlo lo evita', async () => {
+    const { s, ana } = await conSaldo();
+    const { acuerdo } = await contratar(s, ana);
+    const avisos = async (id: string) =>
+      (
+        await s.m.DB.prepare(
+          "SELECT cuerpo_es FROM avisos_enviados WHERE usuario_id = ? AND titulo_es = 'Mañana se cierra tu flete'",
+        )
+          .bind(id)
+          .all<{ cuerpo_es: string }>()
+      ).results;
+    await sql(s, "UPDATE camiones_acuerdos SET dia = date('now', '-6 days')");
+    await pasada(s);
+    expect(await avisos(ana.id)).toHaveLength(0);
+    await sql(s, "UPDATE camiones_acuerdos SET dia = date('now', '-7 days')");
+    await pasada(s);
+    await pasada(s);
+    expect(await avisos(ana.id)).toHaveLength(1);
+    expect(await avisos(s.cliente.id)).toHaveLength(1);
+    expect((await avisos(ana.id))[0]?.cuerpo_es).toContain('márcala como recogida');
+    expect((await fila(s, acuerdo))?.estado).toBe('aceptado');
+    await paso(ana, acuerdo, 'recogida');
+    await sql(
+      s,
+      "UPDATE camiones_acuerdos SET dia = date('now', '-9 days'), cierre_avisado_en = datetime('now', '-2 days')",
+    );
+    await pasada(s);
+    expect(await fila(s, acuerdo)).toMatchObject({ estado: 'aceptado', paso: 'recogida' });
+  });
+
+  it('avisado y luego en disputa: al resolverla se avisa de nuevo antes de cerrar', async () => {
+    const { s, ana } = await conSaldo();
+    const { acuerdo } = await contratar(s, ana);
+    await sql(s, "UPDATE camiones_acuerdos SET dia = date('now', '-7 days')");
+    await pasada(s);
+    await equipo(s, acuerdo, 'disputa', { enDisputa: true, motivo: 'Lo está viendo el equipo' });
+    await sql(
+      s,
+      "UPDATE camiones_acuerdos SET dia = date('now', '-20 days'), cierre_avisado_en = datetime('now', '-12 days')",
+    );
+    await pasada(s);
+    await equipo(s, acuerdo, 'disputa', { enDisputa: false, motivo: 'Listo' });
+    await pasada(s);
+    expect((await fila(s, acuerdo))?.estado).toBe('aceptado');
+  });
+
+  it('el que se cerró solo queda señalado en la lista del equipo, con cuántos lleva ese conductor', async () => {
+    const { s, ana } = await conSaldo();
+    const { acuerdo } = await contratar(s, ana);
+    await sql(
+      s,
+      "UPDATE camiones_acuerdos SET dia = date('now', '-9 days'), cierre_avisado_en = datetime('now', '-1 day')",
+    );
+    await pasada(s);
+    // Uno que canceló una persona no se confunde con el que se cerró solo.
+    const otro = await contratar(s, ana);
+    await paso(ana, otro.acuerdo, 'cancelar');
+    const { datos } = await s.equipo('GET', '/datos/admin/camiones');
+    const lista = datos.acuerdos as { id: string; cerradoSolo: boolean; cerradosSolos: number }[];
+    // Sale antes que el cancelado después: espera que alguien pregunte si el flete se hizo.
+    expect(lista[0]).toMatchObject({ id: acuerdo, cerradoSolo: true, cerradosSolos: 1 });
+    expect(lista[1]).toMatchObject({ id: otro.acuerdo, cerradoSolo: false, cerradosSolos: 1 });
   });
 
   it('ya recogido y sin marcar la entrega: ni se cobra ni se libera solo', async () => {
@@ -370,7 +439,9 @@ describe('C-CAMIONES-RESERVA-COMISION: un flete no se confunde con un viaje', ()
     await s.comision(1500);
     const ana = await s.camionero('Ana Camionera', 5_000);
     const { acuerdo } = await contratar(s, ana);
-    await s.m.DB.prepare("UPDATE camiones_acuerdos SET dia = date('now', '-9 days') WHERE id = ?")
+    await s.m.DB.prepare(
+      "UPDATE camiones_acuerdos SET dia = date('now', '-9 days'), cierre_avisado_en = datetime('now', '-1 day') WHERE id = ?",
+    )
       .bind(acuerdo)
       .run();
     await s.m.DB.prepare(

@@ -18,7 +18,14 @@ import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { avisarA } from './avisos';
 import { cancelarAcuerdo, trasCancelar } from './cliente';
-import { CLAVE_CONFIG, SQL_APARTADA, acuerdoPorId, leerConfig, zonaDe } from './comun';
+import {
+  CLAVE_CONFIG,
+  MOTIVO_CIERRE_SOLO,
+  SQL_APARTADA,
+  acuerdoPorId,
+  leerConfig,
+  zonaDe,
+} from './comun';
 import { anularComision, cobrarSinTumbar, estadoDeComision } from './trato';
 
 /**
@@ -57,6 +64,9 @@ camionesEquipo.get('/admin/camiones', async (c) => {
                 a.en_disputa AS enDisputa, (a.comision_anulada_en IS NOT NULL) AS comisionAnulada,
                 (SELECT p.texto FROM camiones_problemas p WHERE p.acuerdo_id = a.id AND p.resuelto_en IS NULL
                   ORDER BY p.creado_en DESC, p.rowid DESC LIMIT 1) AS problema,
+                (a.estado = 'cancelado' AND a.cancelado_por = 'equipo' AND a.cancelado_motivo = ?1) AS cerradoSolo,
+                (SELECT COUNT(*) FROM camiones_acuerdos s WHERE s.conductor_id = a.conductor_id AND s.estado = 'cancelado'
+                    AND s.cancelado_por = 'equipo' AND s.cancelado_motivo = ?1) AS cerradosSolos,
                 z.nombre AS ciudad, z.id AS zonaId, cl.nombre AS cliente, co.nombre AS conductor
            FROM camiones_acuerdos a
            JOIN zonas z ON z.id = a.zona_id
@@ -67,12 +77,17 @@ camionesEquipo.get('/admin/camiones', async (c) => {
           -- Después, lo recogido hace más de una semana sin marcar la entrega: su comisión sigue apartada.
           ORDER BY (a.en_disputa = 1 OR problema IS NOT NULL) DESC,
                    (a.estado = 'aceptado' AND a.paso IN ('recogida', 'en_viaje') AND a.dia < date('now', '-7 days')) DESC,
+                   -- Y lo que se cerró solo en las últimas dos semanas: puede que el flete sí se hiciera.
+                   (cerradoSolo = 1 AND a.cancelado_en > datetime('now', '-14 days')) DESC,
                    a.actualizado_en DESC LIMIT 200`,
       )
+      .bind(MOTIVO_CIERRE_SOLO)
       .all<
-        Record<string, unknown> & { enDisputa: number; comisionAnulada: number } & Parameters<
-            typeof estadoDeComision
-          >[0]
+        Record<string, unknown> & {
+          enDisputa: number;
+          comisionAnulada: number;
+          cerradoSolo: number;
+        } & Parameters<typeof estadoDeComision>[0]
       >(),
     db
       .prepare(
@@ -99,6 +114,7 @@ camionesEquipo.get('/admin/camiones', async (c) => {
         }),
         enDisputa: a.enDisputa === 1,
         comisionAnulada: a.comisionAnulada === 1,
+        cerradoSolo: a.cerradoSolo === 1,
       }),
     ),
     totales,

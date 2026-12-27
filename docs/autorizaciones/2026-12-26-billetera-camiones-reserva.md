@@ -5,7 +5,7 @@ Tipo: normal
 Autor: desarrollador (rama fase-camiones-clasificados)
 Ordenó: Richard
 Cita: «autorizo romper el congelamiento de billetera para que Camiones aparte la comisión al aceptar el acuerdo, igual que los viajes» (26 dic 2026, 22:52 UTC)
-Commit: 0af334f1073, f64ca61fdc3
+Commit: 0af334f1073, f64ca61fdc3, fb953863c69
 
 ## Qué se cambia
 
@@ -22,7 +22,8 @@ La comisión solo se comprobaba. El conductor podía gastar ese saldo antes de e
 ## Riesgo y consecuencias
 
 - El saldo disponible del conductor baja al aceptar, no al entregar, como en los viajes.
-- Al cobrar se usa el mismo camino de los viajes: la comisión entra en la parte del Gerente de Zona y suma puntos al conductor.
+- Al cobrar se usa el mismo camino de los viajes: la comisión entra en la parte del Gerente de Zona y suma puntos al conductor. Lo decidió Richard con botón (26 dic 2026, entre 23:28 y 23:51 UTC). Pregunta: «En Camiones, cuando se cobra la comisión de un flete, ¿el Gerente de Zona recibe su parte y el conductor suma puntos, igual que en los viajes?». Respuesta: «Sí, igual». Medido en `apps/servidor/src/camiones/dineroPuntaAPunta.test.ts`, también con un conductor de flota (su 15 % entra en el corte de la semana).
+- En el rastro de la parte del Gerente y en el de los puntos, el flete queda atado a su renglón del libro (que lleva el acuerdo en la referencia); la columna de la operación queda vacía porque un flete no es una operación de viaje.
 - Un flete recogido y sin marcar la entrega deja la comisión apartada hasta que el equipo decida.
 - Si la base falla entre escribir el estado y mover el dinero, la pasada lo termina en unos diez minutos. Si el flete se entregó hace más de un día, el cobro se reintenta una vez al día; mientras tanto sigue apartado.
 - El historial de dinero (`historialDinero.ts`, fuera del alcance de esta cita) no muestra la comisión de los fletes. Tampoco la mostraba antes.

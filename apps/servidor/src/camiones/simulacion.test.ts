@@ -394,6 +394,7 @@ describe('Bloque 1: personas sin salida y dinero', () => {
     await sql(s, 'UPDATE camiones_cargas SET dia = ? WHERE id = ?', AYER, abierta);
     expect(await pasadaCamiones(env, s.m.DB)).toEqual({
       cerrados: 0,
+      porCerrar: 0,
       atrasados: 1,
       vencidas: 1,
       comisiones: 0,
@@ -1101,7 +1102,7 @@ describe('Bloque 3: el camionero que vuelve', () => {
     const vencida = await s.publicar();
     await sql(
       s,
-      "UPDATE camiones_cargas SET dia = date('now', '-1 day'), creado_en = datetime('now', '-2 days') WHERE id = ?",
+      "UPDATE camiones_cargas SET dia = date('now', '-2 days'), creado_en = datetime('now', '-3 days') WHERE id = ?",
       vencida,
     );
     const { carga: tomada } = await contratar(s, beto);
