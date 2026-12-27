@@ -2043,6 +2043,9 @@ for (const idioma of ['en', 'es'] as const) {
           `UPDATE pedidos SET aceptado_en = datetime('now','-9 minutes') WHERE id = '${directo.pedidoId}'`,
         );
         await rep.goto('/driver/');
+        // El GPS simulado lleva la hora en que se fijó, y Driver no conecta con una lectura de más de un
+        // minuto. Desde el paso 17 pueden pasar más: se emite una captura actual, como allí.
+        await repCtx.setGeolocation(MIAMI);
         await dejarConectado(rep, true);
         await expect(rep.getByRole('button', { name: L.aceptarOferta, exact: true })).toBeVisible({
           timeout: 30_000,

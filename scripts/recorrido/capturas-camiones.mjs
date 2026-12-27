@@ -429,6 +429,26 @@ const limpiar = async () => {
     await pedir('PUT', `/datos/admin/camiones/zonas/${z.id}`, { activo: false }, token);
 };
 
+/**
+ * La comisión de ejemplo no puede quedar rigiendo: en la vista previa las pruebas de Carro y de Carga usan
+ * esa misma ciudad y cobrarían otro porcentaje (pasó el 26 dic). Se cierra al empezar (por si una vuelta
+ * anterior se cortó) y al terminar, también si algo falla.
+ */
+const COMISION_DE_EJEMPLO = 'Comisión de Camiones de ejemplo';
+const cerrarComisionDeEjemplo = async () => {
+  if (!token) return;
+  const { results: vivas } = await sql(
+    `SELECT id FROM politicas_financieras WHERE activa = 1 AND vigente_hasta IS NULL AND nombre IN ('${COMISION_DE_EJEMPLO}', 'Comisión de prueba de Camiones')`,
+  );
+  for (const { id } of vivas)
+    await pedir(
+      'POST',
+      `/datos/admin/finanzas/politicas/${id}/cerrar`,
+      { motivo: 'Terminaron las capturas de Camiones' },
+      token,
+    );
+};
+
 async function registrar(nombre, correo, rol, telefono, lugar, [pais, estado, ciudad, lugarId]) {
   const r = await pedir('POST', '/datos/cuentas/registro', {
     nombre,
@@ -902,8 +922,9 @@ try {
   await sql(SQL_TASA_EJEMPLO);
 
   // La comisión de ejemplo de la ciudad, y el saldo y el pago móvil del conductor que hace los fletes.
+  await cerrarComisionDeEjemplo();
   await admin('POST', '/datos/admin/finanzas/politicas', {
-    nombre: 'Comisión de Camiones de ejemplo',
+    nombre: COMISION_DE_EJEMPLO,
     servicio: 'car',
     tipoCuenta: 'conductor',
     pais: 'VE',
@@ -998,6 +1019,9 @@ try {
   }
   await limpiar();
 } finally {
+  await cerrarComisionDeEjemplo().catch((e) =>
+    fallos.push(`la comisión de ejemplo quedó abierta: ${e.message}`),
+  );
   await navegador?.close();
   apagar();
 }
