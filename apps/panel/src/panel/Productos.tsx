@@ -15,7 +15,7 @@ import {
 import { Campo } from './CampoClave';
 import { pedir } from './api';
 import { SubirFoto } from './SubirFoto';
-import { FilaPermisoIaFoto, usePermisoIaFoto } from './PermisoIaFoto';
+import { LineaFotoIa } from './PermisoIaFoto';
 import { ExcelIlegible, xlsxACsv } from '../../../flex/src/pantallas/excel';
 
 /**
@@ -217,8 +217,6 @@ export function Productos({ idioma }: { idioma: Idioma }) {
   const [csv, setCsv] = useState('');
   const [previa, setPrevia] = useState<Previa | null>(null);
   const [aviso, setAviso] = useState('');
-  // C-PERMISO-IA-COMERCIO: la foto no va a la IA sin el «sí» del comercio.
-  const ia = usePermisoIaFoto(idioma);
   const [error, setError] = useState('');
   const b = useBorrador({
     formulario: 'tienda-producto-nuevo',
@@ -335,7 +333,6 @@ export function Productos({ idioma }: { idioma: Idioma }) {
   // C-CATALOGO-FOTO: la foto del producto rellena lo que esté vacío (la tienda revisa y guarda).
   const leerFoto = () =>
     hacer(async () => {
-      if (!(await ia.asegurar())) return setAviso(ia.aMano);
       const r = await pedir<{ productos: ProductoLeido[] }>(
         'POST',
         '/datos/mi-restaurante/productos/leer-foto',
@@ -356,7 +353,6 @@ export function Productos({ idioma }: { idioma: Idioma }) {
   const leerLista = (imagen: string) =>
     hacer(async () => {
       if (!imagen) return;
-      if (!(await ia.asegurar())) return setAviso(ia.aMano);
       const r = await pedir<{ productos: ProductoLeido[]; csv: string | null }>(
         'POST',
         '/datos/mi-restaurante/productos/leer-foto',
@@ -395,9 +391,6 @@ export function Productos({ idioma }: { idioma: Idioma }) {
     idioma === 'en' ? p.nombreEn || p.nombreEs : p.nombreEs || p.nombreEn;
   return (
     <section className="super" data-testid="productos-tienda">
-      {ia.aviso}
-      {/* C-PERMISO-IA-COMERCIO-QUITAR: quitar el permiso de leer fotos con IA. */}
-      <FilaPermisoIaFoto key={ia.version} idioma={idioma} />
       <h1>{t.titulo}</h1>
       <p className="pista">{t.ayuda}</p>
       {error ? (
@@ -461,6 +454,8 @@ export function Productos({ idioma }: { idioma: Idioma }) {
         </button>
       </div>
       <p className="pista">{t.fotoListaAyuda}</p>
+      {/* C-COMERCIO-FOTO-SIN-PERMISO: sin ventana de permiso; una línea informa. */}
+      <LineaFotoIa idioma={idioma} />
       <SubirFoto
         etiqueta={t.fotoLista}
         valor=""
@@ -586,6 +581,7 @@ export function Productos({ idioma }: { idioma: Idioma }) {
             {t.leerFoto}
           </button>
         ) : null}
+        {v.imagen ? <LineaFotoIa idioma={idioma} /> : null}
         <Campo
           etiqueta={t.nombre}
           valor={v.nombre}

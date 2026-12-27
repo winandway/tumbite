@@ -261,6 +261,24 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     expect(texto(PRIVACIDAD.en)).toMatch(
       /we ask for your permission: if you say no, the photo isn’t sent/,
     );
+    // C-COMERCIO-FOTO-SIN-PERMISO (26 dic 2026, Richard): ese permiso es solo del iPhone; en Android y en
+    // la web no se pide nada. El párrafo no nombra país ni promete «solo en ese momento».
+    expect(texto(PRIVACIDAD.es)).toMatch(
+      /En Android y en la web no te pedimos nada más: una línea junto al botón te lo recuerda\. En Divoox Merchant para iPhone, antes de mandar la primera foto te pedimos permiso/,
+    );
+    expect(texto(PRIVACIDAD.en)).toMatch(
+      /On Android and on the web we don’t ask you for anything else: a line next to the button reminds you\. In Divoox Merchant for iPhone, before the first photo is sent we ask for your permission/,
+    );
+    // La foto de la carta va por la misma puerta: tampoco promete «solo en ese momento» (el proveedor
+    // puede guardarla). Visto en ROJO con el párrafo viejo de «Fotos de la carta».
+    expect(texto(PRIVACIDAD.es)).not.toMatch(/solo en ese momento y solo para leer/);
+    expect(texto(PRIVACIDAD.en)).not.toMatch(/only at that moment and only to read/);
+    expect(texto(PRIVACIDAD.es)).toMatch(
+      /se analiza de la misma forma y con las mismas condiciones del proveedor/,
+    );
+    expect(texto(PRIVACIDAD.en)).toMatch(/analyzed the same way and under the same provider terms/);
+    expect(texto(PRIVACIDAD.es)).not.toMatch(/en el panel de comercios, en «Productos»/);
+    expect(texto(PRIVACIDAD.en)).not.toMatch(/in the business dashboard, under “Products”/);
     // C-PERMISO-IA-COMERCIO-QUITAR (22 dic 2026): dónde se quita el permiso.
     expect(texto(PRIVACIDAD.es)).toMatch(/lo quitas cuando quieras: en Divoox Merchant, en «Más»/);
     expect(texto(PRIVACIDAD.en)).toMatch(

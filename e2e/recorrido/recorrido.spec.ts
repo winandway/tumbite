@@ -387,10 +387,10 @@ for (const idioma of ['en', 'es'] as const) {
     await panel.getByRole('button', { name: L.guardar, exact: true }).click();
     await expect(panel.getByText(/Under review|En revisión/)).toBeVisible();
     await foto(panel, 'restaurante-ficha');
-    // La lista de activación: todavía faltan el horario y los platos (y lo recomendado).
+    // La lista de activación: todavía faltan el horario, los platos y la portada (y lo recomendado).
     const activacion = panel.getByLabel(L.activacion);
     await expect(activacion.locator('.activacion-ok')).toHaveCount(2);
-    await expect(activacion.locator('.activacion-falta')).toHaveCount(4);
+    await expect(activacion.locator('.activacion-falta')).toHaveCount(5);
     await activacion.scrollIntoViewIfNeeded();
     await foto(panel, 'restaurante-activacion');
 
@@ -2038,6 +2038,9 @@ for (const idioma of ['en', 'es'] as const) {
           `UPDATE pedidos SET aceptado_en = datetime('now','-9 minutes') WHERE id = '${directo.pedidoId}'`,
         );
         await rep.goto('/driver/');
+        // C-DESLIZAR-RECIBE-EL-TOQUE (26 dic 2026): Driver no usa una ubicación de 60 s o más y el GPS
+        // simulado conserva la hora en que se fijó. Con la base lejos de la máquina pasaban 73 s.
+        await repCtx.setGeolocation(MIAMI);
         await dejarConectado(rep, true);
         await expect(rep.getByRole('button', { name: L.aceptarOferta, exact: true })).toBeVisible({
           timeout: 30_000,
