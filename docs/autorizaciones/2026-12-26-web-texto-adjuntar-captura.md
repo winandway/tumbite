@@ -37,3 +37,7 @@ Contesta: revisor-calidad
 Qué gana: al adjuntar una captura en la web se ven solo el título, los botones y «Cancelar», como eligió Richard; lo legal queda en la política y el consejo de tapar claves, en la guía.
 Qué puede romper: alguien puede mandar una captura con una clave o una tarjeta a la vista porque la pantalla ya no lo avisa; la guía se queda sin las dos imágenes de ese paso hasta reponerlas con la web en vivo.
 ¿Puede esperar a la 1.0?: No. Richard eligió «Borrarlo todo».
+
+## Aprobación de Gerencia
+
+APROBADO el paquete de la web de Camila: chat sin botón de pedir persona, captura sin ningún texto, renglón de la política sobre el permiso en iPhone, sus guías, y el arreglo de "No usé mis datos". Commit 9245fdd7f1443b186f0b01cf963cde6cc6180176. Lo aprueba Gerencia (sesión de control) el 26 dic 2026, con base en: las dos frases de Richard para web y sus respuestas "Borrarlo todo" y "Autorizo"; lectura del cambio completo de código y de la política palabra por palabra; APROBADO del revisor de calidad; verify 52028082812 en verde, 24 de 24. El arreglo de la frase en pasado lo cubre Gerencia, no una frase nueva de Richard.
