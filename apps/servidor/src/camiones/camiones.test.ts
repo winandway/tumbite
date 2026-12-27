@@ -1536,10 +1536,18 @@ describe('C-CAMIONES-CLASIFICADOS (p): publicar avisa por Driver y por correo, n
     expect(es.subject).toBe(`Carga nueva en ${CCS.nombre}`);
     for (const dato of ['Cemento', CARGA.recoger, CARGA.entregar, diaLegible(MANANA, 'es')])
       expect(es.text).toContain(dato);
-    expect(es.text).toContain('Abre Divoox Driver y pon tu precio');
+    // Con una Driver que no trae Camiones (o no se sabe): dónde se contesta, y el enlace de ESA carga.
+    const [{ id: carga }] = (
+      await s.m.DB.prepare('SELECT id FROM camiones_cargas').all<{ id: string }>()
+    ).results as [{ id: string }];
+    expect(es.text).toContain('Entra con tu misma cuenta de Divoox Driver y pon tu precio');
+    for (const c of [es, correos.find((x) => x.to === correoEn)!]) {
+      expect(c.text).toContain(`https://divoox.com/carga/${carga}`);
+      expect(c.html).toContain(`href="https://divoox.com/carga/${carga}"`);
+    }
     const en = correos.find((c) => c.to === correoEn)!;
     expect(en.subject).toBe(`New load in ${CCS.nombre}`);
-    expect(en.text).toContain('Open Divoox Driver and send your price');
+    expect(en.text).toContain('Sign in with your Divoox Driver account and send your price');
     // Nada del cliente, ni un enlace o un correo que haya escrito él.
     for (const c of correos)
       expect(c.text + c.html).not.toMatch(/Contratante|Pérez|5550101|otra-pagina|paula@/);

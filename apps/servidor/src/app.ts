@@ -48,6 +48,7 @@ import {
 import {
   asociacionAndroid,
   asociacionApple,
+  cargaDeEnlace,
   esRutaRestringida,
   redireccionPanelGerente,
 } from '@tumbite/compartido';
@@ -563,6 +564,8 @@ export const RUTAS_PRIVADAS = [
   ...RUTAS_CON_ENLACE_SECRETO,
   ...PAGINAS_CON_CODIGO_EN_LA_CONSULTA,
   RUTA_MARCO_MAPA, // C-MAPA-EN-MARCO: el marco del mapa no es una página para buscadores
+  '/carga/', // C-CAMIONES-AVISO-DICE-DONDE: la carga (y la lista) del camionero, con su cuenta
+  '/cargas',
   '/panel',
   '/agent',
   '/manager',
@@ -1432,6 +1435,9 @@ export function raizDeApp(ruta: string): string {
   // invitan a su repartidor son páginas del sitio; si caían en la app Driver salía «página no existe».
   // C-INVITAR-LIDER-UN-PASO: también el enlace personal del líder de una línea (/driver/lead/…).
   if (/^\/driver\/(join|fleet|lead)\//.test(ruta)) return '/';
+  // C-CAMIONES-AVISO-DICE-DONDE: las cargas del camionero son la web de Driver en una dirección que la
+  // app instalada no reclama (una Driver sin Camiones se quedaría con /driver/…).
+  if (cargaDeEnlace(ruta)) return '/driver/';
   for (const base of ['/app', '/driver', '/restaurant'])
     if (ruta === base || ruta.startsWith(`${base}/`)) return `${base}/`;
   return '/';

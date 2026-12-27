@@ -15,6 +15,7 @@ import { notificar } from '../notificaciones';
 import { enviarSms } from '../sms';
 import { type Destino, type DondeVa, destinos } from './anillos';
 import { type FilaAcuerdo, type Zona, relojDe, zonaDe } from './comun';
+import { WEB_DE_CARGAS, conSitio, sinCamionesEnSuApp } from './dondeContestar';
 
 /**
  * C-CAMIONES-CLASIFICADOS — Venezuela. A quién le llega una carga nueva (orden de Richard, 26 dic 2026:
@@ -87,6 +88,7 @@ async function mensajeAlCamion(
   zona: Zona,
   carga: CargaParaAvisar,
   d: Destino,
+  sinApp: boolean,
 ): Promise<number> {
   if (!cfg.smsActivo || enSilencio(relojDe(zona.zonaHoraria).hora, cfg)) return 0;
   if (d.conectado === 1 || !d.telefono || d.smsHoy >= cfg.smsPorCamionDia) return 0;
@@ -99,7 +101,9 @@ async function mensajeAlCamion(
     pedidoId: null,
     tipo: 'camiones_carga',
     telefono: d.telefono,
-    texto: `Divoox: un cliente necesita tu camion en ${zona.nombre}. Abre Divoox Driver y ponle tu precio.`,
+    texto: `Divoox Driver: un cliente necesita tu camion en ${zona.nombre}. ${
+      sinApp ? `Entra a ${WEB_DE_CARGAS}` : 'Abre la app'
+    } y ponle tu precio.`,
   }).catch((e: unknown) => {
     console.error('camiones: mensaje de texto de carga', String(e));
     return false;
@@ -134,7 +138,10 @@ async function avisarPorCorreo(
   zona: Zona,
   carga: CargaParaAvisar,
   lista: Destino[],
+  sinApp: Set<string>,
 ) {
+  // C-CAMIONES-AVISO-DICE-DONDE: abre ESTA carga en la web, aunque Driver esté instalada y sea vieja.
+  const enlace = `${(env.SITIO_URL ?? 'https://divoox.com').replace(/\/$/, '')}/carga/${carga.id}`;
   const [queLleva, recoger, entregar] = [carga.queLleva, carga.recoger, carga.entregar].map(
     enUnaLinea,
   );
@@ -154,7 +161,10 @@ async function avisarPorCorreo(
           `To: ${entregar}`,
           `Day: ${diaLegible(carga.dia, 'en')}`,
           '',
-          'Open Divoox Driver and send your price.',
+          sinApp.has(d.id)
+            ? 'Sign in with your Divoox Driver account and send your price:'
+            : 'Open Divoox Driver and send your price, or do it here:',
+          enlace,
         ]
       : [
           `Hay una carga nueva en ${zona.nombre}.`,
@@ -165,7 +175,10 @@ async function avisarPorCorreo(
           `Se entrega en: ${entregar}`,
           `Día: ${diaLegible(carga.dia, 'es')}`,
           '',
-          'Abre Divoox Driver y pon tu precio.',
+          sinApp.has(d.id)
+            ? 'Entra con tu misma cuenta de Divoox Driver y pon tu precio:'
+            : 'Abre Divoox Driver y pon tu precio, o hazlo aquí:',
+          enlace,
         ];
     const r = await enviarCorreo(env, {
       de: 'avisos',
@@ -241,6 +254,10 @@ export async function avisarCarga(
         lista.map((d) => d.id),
       )
     : new Set<string>();
+  const sinApp = await sinCamionesEnSuApp(
+    db,
+    lista.map((d) => d.id),
+  );
   const nuevos: Destino[] = [];
   for (let i = 0; i < lista.length; i += 10)
     await Promise.all(
@@ -258,11 +275,15 @@ export async function avisarCarga(
             .bind(carga.id, d.id)
             .run();
         // C-AVISOS-SONIDO: el canal de más importancia, que suena UNA vez (nunca el bucle de ofertas).
-        await notificar(env, db, { id: d.id, app: 'repartidor' }, (idioma) => ({
-          ...textoDeCarga(idioma, zona, carga),
-          canal: 'pedido_nuevo',
-          datos: { tipo: 'camiones_carga', cargaId: carga.id },
-        })).catch((e: unknown) => console.error('camiones: aviso de carga', String(e)));
+        await notificar(env, db, { id: d.id, app: 'repartidor' }, (idioma) => {
+          const t = textoDeCarga(idioma, zona, carga);
+          return {
+            titulo: t.titulo,
+            cuerpo: sinApp.has(d.id) ? conSitio(t.cuerpo, 'camiones_carga', idioma) : t.cuerpo,
+            canal: 'pedido_nuevo',
+            datos: { tipo: 'camiones_carga', cargaId: carga.id },
+          };
+        }).catch((e: unknown) => console.error('camiones: aviso de carga', String(e)));
       }),
     );
   const avisadosFuera = nuevos.filter((d) => !d.deLaCiudad).length;
@@ -277,12 +298,14 @@ export async function avisarCarga(
   const directo = carga.camionId !== null;
   // Para todos: además, un correo a cada uno, después de responderle al cliente (sin esperar al correo).
   if (!directo) {
-    const correos = avisarPorCorreo(env, db, zona, carga, nuevos);
+    const correos = avisarPorCorreo(env, db, zona, carga, nuevos, sinApp);
     if (env.ESPERAR_DESPUES) env.ESPERAR_DESPUES(correos);
     else await correos;
   }
   const sms =
-    directo && nuevos[0] ? await mensajeAlCamion(env, db, cfg, zona, carga, nuevos[0]) : 0;
+    directo && nuevos[0]
+      ? await mensajeAlCamion(env, db, cfg, zona, carga, nuevos[0], sinApp.has(nuevos[0].id))
+      : 0;
   return { avisados: nuevos.length, avisadosFuera, sms };
 }
 
@@ -347,7 +370,10 @@ export async function avisarPagadoSinEntregar(env: Env, db: D1Database, a: FilaA
   }
 }
 
-/** Un aviso suelto a una persona (respuesta nueva, mensaje, acuerdo, paso). Nunca frena la acción. */
+/**
+ * Un aviso suelto a una persona (respuesta nueva, mensaje, acuerdo, paso). Nunca frena la acción. Al
+ * conductor cuya Driver no trae Camiones le dice dónde contestar (C-CAMIONES-AVISO-DICE-DONDE).
+ */
 export async function avisarA(
   env: Env,
   db: D1Database,
@@ -356,8 +382,10 @@ export async function avisarA(
   en: { titulo: string; cuerpo: string },
   datos: Record<string, string>,
 ) {
-  await notificar(env, db, destino, (idioma) => ({
-    ...(idioma === 'en' ? en : es),
-    datos,
-  })).catch((e: unknown) => console.error('camiones: aviso', String(e)));
+  const sinApp =
+    destino.app === 'repartidor' && (await sinCamionesEnSuApp(db, [destino.id])).has(destino.id);
+  await notificar(env, db, destino, (idioma) => {
+    const t = idioma === 'en' ? en : es;
+    return { ...t, cuerpo: sinApp ? conSitio(t.cuerpo, datos.tipo, idioma) : t.cuerpo, datos };
+  }).catch((e: unknown) => console.error('camiones: aviso', String(e)));
 }
