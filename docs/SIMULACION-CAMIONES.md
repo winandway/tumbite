@@ -61,6 +61,15 @@ teléfono**; «Medido» quiere decir visto en el emulador de Android 16. Nada es
 | Una carga que llega en medio de un viaje | Solo que no tapa el viaje. Que suene y se vea encima necesita el emulador                  |
 | El tramo del servidor a Expo             | No: la vista previa no tiene la llave de Expo, a propósito. Se comprueba con un envío real |
 
+### Límite de esta versión: el aviso de una carga puede llegar mudo
+
+En Android 16, si Driver ya tiene un aviso normal sin atender, el siguiente puede llegar sin sonido; a la
+carga le pasa. El aviso queda en la bandeja y la carga sale en «Mientras estabas desconectado». La oferta de
+viaje se salva porque va por datos, pero esa pieza (C-OFERTA-MUDA) no sirve para una carga: sonaría como un
+viaje, podría abrirse encima del bloqueo y borraría una oferta de viaje viva (respuesta de la sesión de
+Driver, 27 dic 2026 UTC). Para una Driver posterior haría falta un aviso propio de la carga en el canal
+«pedidos», con grupo propio y solo para las versiones que lo traigan; que eso suene no está probado.
+
 ### La comisión, paso a paso (26 dic 2026, orden de Richard)
 
 Construido con pruebas (`srv/reserva.test.ts`, veinticinco casos, y `srv/dineroPuntaAPunta.test.ts`), **sin ver en un teléfono ni en producción.**

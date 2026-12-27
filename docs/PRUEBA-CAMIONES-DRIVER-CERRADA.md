@@ -119,3 +119,6 @@ producción.
   Driver.
 - En iPhone no se prueba aquí: el simulador no recibe notificaciones reales y la App Store la lleva otra
   sesión. Queda como «no medido».
+
+> **Decidido (27 dic 2026 UTC):** el segundo aviso mudo de Android 16 queda como límite de esta versión. La
+> pieza por datos de la oferta de viaje no sirve para una carga. Detalle en `docs/SIMULACION-CAMIONES.md`.
