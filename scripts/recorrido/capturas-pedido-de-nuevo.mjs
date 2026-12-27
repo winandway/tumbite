@@ -5,7 +5,7 @@
 //   pedido-de-nuevo-foto-<es|en>   → la pantalla con lo pedido y «Tomar foto»
 //   → docs/capturas/pedido-de-nuevo/*.png y apps/panel/public/docs/*.webp
 // En español, una ciudad de habla hispana; en inglés, Novi, Michigan (C-CAPTURAS-POR-IDIOMA).
-// Uso: node scripts/recorrido/capturas-pedido-de-nuevo.mjs https://divoox-preview-<rama>.windoce1.workers.dev
+// Uso: node scripts/recorrido/capturas-pedido-de-nuevo.mjs https://divoox-preview-<rama sin «fase-»>.windoce1.workers.dev
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
@@ -25,13 +25,26 @@ mkdirSync(SALIDA, { recursive: true });
 
 const lugar = (en) =>
   en ? { latitude: 42.4806, longitude: -83.4755 } : { latitude: 8.6219, longitude: -71.6531 };
+const suLugar = (en) => ({
+  ...(en
+    ? { pais: 'US', estado: 'MI', municipio: 'Wayne', ciudad: 'Detroit', lugarId: 'gn:4990729' }
+    : {
+        pais: 'VE',
+        estado: 'L',
+        municipio: 'Alberto Adriani',
+        ciudad: 'El Vigía',
+        lugarId: 'gn:3830307',
+      }),
+  lat: en ? 42.3314 : 8.6219,
+  lng: en ? -83.0458 : -71.6531,
+});
 const ejemplo = (en) => {
   const motivo = en ? 'the photo came out blurry' : 'la foto salió borrosa';
   return {
     faltas: [
       {
         clave: 'vehiculo_rechazado',
-        quien: 'conductor',
+        quien: 'opcional',
         vehiculoId: 'ejemplo',
         vehiculoTipo: 'carro',
         noFrena: true,
@@ -79,6 +92,13 @@ try {
     });
     const cuenta = await r.json();
     if (!r.ok) throw new Error(`registro: ${r.status} ${JSON.stringify(cuenta)}`);
+    // Con su ciudad, para que Driver no pregunte «¿Dónde vives?» antes de todo.
+    const l = await fetch(`${URL}/datos/cuentas/lugar`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${cuenta.token}` },
+      body: JSON.stringify({ lugar: suLugar(en) }),
+    });
+    if (!l.ok) throw new Error(`lugar: ${l.status} ${await l.text()}`);
     const datos = ejemplo(en);
     const ctx = await navegador.newContext({
       viewport: { width: 390, height: 780 },
@@ -101,6 +121,8 @@ try {
     const p = await ctx.newPage();
     const errores = [];
     p.on('pageerror', (e) => errores.push(String(e)));
+    // Al abrir, Driver lee todo en una sola llamada: sin ella pide cada cosa, y aquí se contesta el ejemplo.
+    await p.route('**/datos/conductor/arranque*', (x) => x.fulfill({ status: 503, json: {} }));
     await p.route('**/datos/conductor/que-te-falta', (x) =>
       x.fulfill({ json: { faltas: datos.faltas, enEspera: false } }),
     );
@@ -115,7 +137,9 @@ try {
       const j = await res.json().catch(() => ({}));
       if (Array.isArray(j.papeles))
         j.papeles = j.papeles.map((k) => ({ ...k, estado: 'aprobado', fotos: k.fotos ?? [] }));
-      await x.fulfill({ response: res, json: j });
+      // Es alguien que ya trabaja: con su foto puesta y sin avisos de alta por contestar.
+      const perfil = { ...j.perfil, tieneCara: true };
+      await x.fulfill({ response: res, json: { ...j, perfil, avisoIaPendiente: false } });
     });
     const guardar = async (nombre) => {
       const png = join(SALIDA, `${nombre}-${idioma}.png`);
