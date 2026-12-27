@@ -139,6 +139,12 @@ import {
   diaDelTelefono,
   diaDelTelefonoDeServidor,
 } from '@tumbite/compartido';
+import { AvisoDeLlamada } from '@tumbite/movil/src/AvisoDeLlamada';
+import {
+  type ToqueLlamada,
+  llamadaDelToque,
+  sePuedeVolverALlamar,
+} from '@tumbite/movil/src/llamadaTocada';
 import { CabeceraBilletera, TarjetaFondos, Accion, Nota } from './billetera/Portada';
 import { BilleteraRepartidor, type DatosBilletera } from './Billetera';
 import { Turnos } from './grandes/Turnos';
@@ -1269,6 +1275,9 @@ export function Inicio() {
   const [rutaDelAviso, setRutaDelAviso] = useState<string | null>(null);
   // C-CHAT-VIAJE-LLEGA: tocar el aviso de un mensaje abre el viaje con el chat abierto.
   const [chatDelAviso, setChatDelAviso] = useState(0);
+  // C-LLAMADA-WEB: la llamada de un aviso tocado (si ya terminó, se dice) y «Volver a llamar».
+  const [llamadaTocada, setLlamadaTocada] = useState<ToqueLlamada | null>(null);
+  const [volverALlamar, setVolverALlamar] = useState(0);
   // C-AVISOS-GENERALES: tocar en el celular un aviso de Divoox abre «Avisos» con ese aviso abierto.
   const [avisoGeneralDelToque, setAvisoGeneralDelToque] = useState<string | null>(null);
   const alTocarAviso = useCallback(
@@ -1309,6 +1318,13 @@ export function Inicio() {
       if (d.tipo === 'aviso_general' && typeof d.avisoId === 'string') {
         setAvisoGeneralDelToque(d.avisoId);
         setVista('avisos');
+        return;
+      }
+      // C-LLAMADA-WEB: si sigue sonando, el viaje la hace sonar aquí; si terminó, `AvisoDeLlamada` lo dice.
+      const llamada = llamadaDelToque(d);
+      if (llamada) {
+        setVista('inicio');
+        setLlamadaTocada({ ...llamada, vez: Date.now() });
         return;
       }
       if (d.tipo === 'viaje' && d.mensaje === '1') {
@@ -3375,6 +3391,23 @@ export function Inicio() {
             </View>
           </View>
         </Modal>
+        {/* C-LLAMADA-WEB: «Esta llamada ya terminó», encima de cualquier pantalla. */}
+        <AvisoDeLlamada
+          toque={llamadaTocada}
+          idioma={idioma}
+          puedeLlamar={
+            viajeMostrado?.id === llamadaTocada?.viajeId &&
+            vista === 'inicio' &&
+            sePuedeVolverALlamar(
+              viajeMostrado
+                ? { estado: viajeMostrado.estado, llamada: viajeMostrado.llamada_app }
+                : null,
+            )
+          }
+          refrescar={() => cargar()}
+          alLlamar={() => setVolverALlamar((n) => n + 1)}
+          alCerrar={() => setLlamadaTocada(null)}
+        />
       </>
     );
     const estilo = [e.fondo, { backgroundColor: blanco ? '#FFFFFF' : '#F6F6F6' }];
@@ -4783,6 +4816,7 @@ export function Inicio() {
           pais={paisDelCodigoZona(estado?.zonaId)}
           paisLlamada={paisEmergencia}
           abrirChat={chatDelAviso}
+          volverALlamar={volverALlamar}
           api={{
             // C-ENVIOS: la foto del paquete al recogerlo.
             subirFoto: (foto, ruta) => api.subirFoto(foto, ruta),

@@ -324,6 +324,7 @@ export function ViajeActivo({
   yo = null,
   curso = null,
   abrirChat = 0,
+  volverALlamar = 0,
   sinSenal,
   avisos = null,
   alModoMapa,
@@ -351,6 +352,8 @@ export function ViajeActivo({
   curso?: { rumbo: number | null; velocidad: number | null } | null;
   /** C-CHAT-VIAJE-LLEGA: cada vez que se toca un aviso de mensaje cambia y el chat se abre. */
   abrirChat?: number;
+  /** C-LLAMADA-WEB: cada vez que sube, hace lo del botón «Llamar» (desde una llamada que ya terminó). */
+  volverALlamar?: number;
   /** C-SERVICIOS-CONECTADOS: «Estás llevando…» y lo que quedó en pausa; van en los detalles. */
   avisos?: ReactNode;
   /**
@@ -1833,7 +1836,7 @@ export function ViajeActivo({
           <LlamadaPorApp
             viajeId={viaje.id}
             llamada={viaje.llamada_app}
-            pedirLlamada={pedirLlamada}
+            pedirLlamada={pedirLlamada + volverALlamar}
             soy="conductor"
             // La llamada va a la cuenta del viaje: en un viaje para otra persona, a quien lo pidió.
             nombreOtro={
