@@ -40,8 +40,6 @@ const MOTIVOS: Record<Exclude<ResultadoEnlace, 'enviado'>, [409 | 422 | 429 | 50
     'A esa cuenta no se le manda (es interna o de prueba, pidió la baja o no es de cliente, conductor ni comercio).',
   ],
   repetido: [429, 'A esa cuenta ya se le mandó el enlace en las últimas 24 horas.'],
-  // C-PRUEBAS-SOLO-AUTORIZADOS: solo pasa en el sitio de pruebas (texto de siempre: el panel lo traduce).
-  omitido: [503, 'Meta no aceptó el mensaje. Inténtalo más tarde.'],
   fallido: [503, 'Meta no aceptó el mensaje. Inténtalo más tarde.'],
 };
 

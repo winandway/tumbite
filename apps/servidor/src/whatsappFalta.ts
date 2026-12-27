@@ -1,6 +1,5 @@
 /* eslint-disable security/detect-object-injection -- las claves son países (dos letras validadas con zod) y pasos de listas propias */
 import { momentoEn, versionMenor } from '@tumbite/compartido';
-import { esOmitido, exigirAutorizado } from './destinosDePruebas';
 import { z } from 'zod';
 import type { Env } from './env';
 import { nuevoId } from './cripto';
@@ -619,8 +618,7 @@ export async function historiales(
     const { results } = await db
       .prepare(
         // Un rechazo de Meta («fallido») también cuenta: un envío que siempre falla no se repite sin fin.
-        // Lo «omitido» (solo existe en el sitio de pruebas, C-PRUEBAS-SOLO-AUTORIZADOS), igual.
-        `SELECT usuario_id, paso, SUM(estado IN ('enviado', 'entregado', 'fallido', 'omitido')) AS salieron, MAX(creado_en) AS ultimo
+        `SELECT usuario_id, paso, SUM(estado IN ('enviado', 'entregado', 'fallido')) AS salieron, MAX(creado_en) AS ultimo
            FROM rezagados_mensajes WHERE canal = 'whatsapp' AND estado <> 'sin_destino'
             AND usuario_id IN (${lote.map(() => '?').join(',')})
           GROUP BY usuario_id, paso`,
@@ -906,7 +904,6 @@ async function mandarPorMeta(
   nombre: string,
   falta: string,
 ) {
-  await exigirAutorizado(env, 'numero', para);
   const version = /^v\d+\.\d+$/.test(env.META_WHATSAPP_VERSION ?? '')
     ? env.META_WHATSAPP_VERSION!
     : 'v25.0';
@@ -938,11 +935,7 @@ export function olvidarErrorWhatsappFalta() {
   ultimoErrorWhatsappFalta = null;
 }
 
-export type ResultadoEnvio = {
-  estado: 'enviado' | 'fallido' | 'omitido';
-  detalle: string;
-  id: string;
-};
+export type ResultadoEnvio = { estado: 'enviado' | 'fallido'; detalle: string; id: string };
 
 /**
  * Manda la evaluación ya aprobada (`puede`) y deja UNA fila en rezagados_mensajes, salga o no. Un
@@ -988,18 +981,13 @@ async function enviar(
     );
     ultimoErrorWhatsappFalta = null;
   } catch (e) {
-    if (esOmitido(e)) {
-      estado = 'omitido';
-      detalle = e.message;
-    } else {
-      estado = 'fallido';
-      detalle = `meta: ${String(e instanceof Error ? e.message : e)}`.slice(0, 200);
-      ultimoErrorWhatsappFalta = { cuando: new Date().toISOString(), motivo: detalle };
-      console.error('whatsapp falta: Meta no aceptó el mensaje', detalle);
-      await guardarError(db, 'WHATSAPP', 'whatsapp/te-falta', new Error(detalle)).catch(
-        (x: unknown) => console.error('whatsapp falta: no se pudo anotar el error', String(x)),
-      );
-    }
+    estado = 'fallido';
+    detalle = `meta: ${String(e instanceof Error ? e.message : e)}`.slice(0, 200);
+    ultimoErrorWhatsappFalta = { cuando: new Date().toISOString(), motivo: detalle };
+    console.error('whatsapp falta: Meta no aceptó el mensaje', detalle);
+    await guardarError(db, 'WHATSAPP', 'whatsapp/te-falta', new Error(detalle)).catch(
+      (x: unknown) => console.error('whatsapp falta: no se pudo anotar el error', String(x)),
+    );
   }
   const fila = db
     .prepare(
@@ -1465,22 +1453,17 @@ export async function avisarActivadoPorWhatsapp(
     const nombre = primerNombre(u.nombre);
     // C-ALTA-EQUIPO-PLANTILLA: las dos plantillas llevan nombre y servicios (nunca el celular).
     const que = serviciosEnPalabras(servicios, i);
-    let estado: 'enviado' | 'fallido' | 'omitido' = 'enviado';
+    let estado: 'enviado' | 'fallido' = 'enviado';
     let detalle = 'meta';
     let referencia: string | null = null;
     try {
       referencia = await mandarPorMeta(env, def, c.para, nombre, que);
     } catch (e) {
-      if (esOmitido(e)) {
-        estado = 'omitido';
-        detalle = e.message;
-      } else {
-        estado = 'fallido';
-        detalle = `meta: ${String(e instanceof Error ? e.message : e)}`.slice(0, 200);
-        await guardarError(db, 'WHATSAPP', 'whatsapp/activado', new Error(detalle)).catch(
-          (x: unknown) => console.error('whatsapp activado: no se pudo anotar el error', String(x)),
-        );
-      }
+      estado = 'fallido';
+      detalle = `meta: ${String(e instanceof Error ? e.message : e)}`.slice(0, 200);
+      await guardarError(db, 'WHATSAPP', 'whatsapp/activado', new Error(detalle)).catch(
+        (x: unknown) => console.error('whatsapp activado: no se pudo anotar el error', String(x)),
+      );
     }
     await db
       .prepare(

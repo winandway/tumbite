@@ -24,7 +24,6 @@ import { controlDual } from './finanzas/controlDual';
 import { flexRecargasLocalesAdmin } from './flex/recargasLocales';
 import { flexAltaAdmin } from './flex/altaEmpresa';
 import { saludBilleteras } from './finanzas/reloj';
-import { estadoFiltroPruebas } from './destinosDePruebas';
 import {
   blindarStripeEnPruebas,
   entornoDe,
@@ -741,8 +740,6 @@ app.get('/datos/salud', async (c) => {
   piezas.entorno = entorno.length ? 'error' : 'ok';
   if (c.env.DB) piezas.esquema = ultimoErrorEsquema || columnasFaltantes.length ? 'error' : 'ok';
 
-  // C-PRUEBAS-SOLO-AUTORIZADOS: null fuera del sitio de pruebas (sin leer nada).
-  const filtroPruebas = await estadoFiltroPruebas(c.env);
   const env = revisarEnv(c.env as unknown as Record<string, unknown>);
   piezas.variables = env.ok ? 'ok' : 'error';
   piezas.stripe = c.env.STRIPE_SECRET_KEY ? 'ok' : 'pendiente';
@@ -1258,9 +1255,6 @@ app.get('/datos/salud', async (c) => {
       ultimoRespaldo: copia?.dia ?? null,
       respaldoTerminado: copia?.terminada ?? null,
       celdas: celdas?.celdas ?? null,
-      // C-PRUEBAS-SOLO-AUTORIZADOS: solo el sitio de pruebas dice que filtra, cuántos destinos tiene y
-      // qué canales no filtra. En producción el campo no existe ni se lee nada.
-      ...(filtroPruebas ? { avisosPruebas: filtroPruebas } : {}),
       // C-SEMAFORO-DICE-LA-CAUSA (3 dic 2026): con una pieza en rojo, el POR QUÉ (nombres de columnas
       // del esquema público y conteos; nada de personas ni secretos). Antes el semáforo veía un 503 mudo.
       detalles: {

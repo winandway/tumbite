@@ -1,5 +1,4 @@
 import { contarEnTodas } from './topesGlobales';
-import { esOmitido, exigirAutorizado } from './destinosDePruebas';
 import { z } from 'zod';
 import type { Env } from './env';
 import { anotarEntregaAlertas } from './panicoAlertasZona';
@@ -135,7 +134,6 @@ export type Resultado =
   | 'sin_permiso'
   | 'repetido'
   | 'tope'
-  | 'omitido'
   | 'fallido';
 
 export type PedidoAviso = {
@@ -228,9 +226,7 @@ export async function avisarPorWhatsapp(
     const imagen = def.imagen && p.imagenClave ? `${raiz}/datos/publico/whatsapp/foto/${id}` : null;
     let wamid: string | null = null;
     let motivo = '';
-    let omitido = false;
     try {
-      await exigirAutorizado(env, 'numero', permiso.para);
       const version = /^v\d+\.\d+$/.test(env.META_WHATSAPP_VERSION ?? '')
         ? env.META_WHATSAPP_VERSION!
         : 'v25.0';
@@ -253,14 +249,12 @@ export async function avisarPorWhatsapp(
       wamid = j?.messages?.[0]?.id ?? null;
       if (!wamid) motivo = `${j?.error?.code ?? res.status} ${j?.error?.message ?? 'sin id'}`;
     } catch (e) {
-      omitido = esOmitido(e);
       motivo = String(e instanceof Error ? e.message : e);
     }
     await db
       .prepare('UPDATE rezagados_mensajes SET estado = ?, referencia = ?, detalle = ? WHERE id = ?')
       .bind(
-        // «sin_destino» queda fuera del tope del día (C-PRUEBAS-SOLO-AUTORIZADOS).
-        wamid ? 'enviado' : omitido ? 'sin_destino' : 'fallido',
+        wamid ? 'enviado' : 'fallido',
         wamid,
         JSON.stringify({
           ...(p.imagenClave ? { imagen: p.imagenClave } : {}),
@@ -269,7 +263,7 @@ export async function avisarPorWhatsapp(
         id,
       )
       .run();
-    return wamid ? 'enviado' : omitido ? 'omitido' : 'fallido';
+    return wamid ? 'enviado' : 'fallido';
   } catch (e) {
     console.error('avisos whatsapp: no salió', p.aviso, p.evento, String(e));
     return 'fallido';

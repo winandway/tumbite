@@ -1,5 +1,4 @@
 import { rutaPanelGerente } from '@tumbite/compartido';
-import { puedeSalir } from './destinosDePruebas';
 import type { Env } from './env';
 import { AVISO, envioAvisoEnMeta, plantillaAviso, textoAviso } from './whatsappPlantillasAvisos';
 
@@ -90,7 +89,6 @@ export async function bienvenidaAgente(
     const wf = await import('./whatsappFalta');
     if (!wf.plantillaUsable(await wf.estadoDePlantilla(db, def)))
       return { enviado: false, ...base };
-    if (!(await puedeSalir(env, 'numero', a.telefono))) return { enviado: false, ...base };
     const version = /^v\d+\.\d+$/.test(env.META_WHATSAPP_VERSION ?? '')
       ? env.META_WHATSAPP_VERSION!
       : 'v25.0';

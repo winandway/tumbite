@@ -1,8 +1,7 @@
 import type { Env } from './env';
-import { OMITIDO_EN_PRUEBAS, esOmitido, exigirAutorizado, puedeSalir } from './destinosDePruebas';
 import { nuevoId } from './cripto';
 import { TEXTO_CODIGO_WHATSAPP, prefijoDestino } from './comunicaciones';
-import { TIPO_OMITIDO, smsConfigurado, twilio } from './sms';
+import { smsConfigurado, twilio } from './sms';
 import { motivoSeguro } from './smsMasivo';
 
 /**
@@ -113,7 +112,6 @@ export function cuerpoMeta(env: Env, para: string, codigo: string, idioma: 'es' 
 }
 
 async function enviarPorMeta(env: Env, para: string, codigo: string, idioma: 'es' | 'en') {
-  await exigirAutorizado(env, 'numero', para);
   const version = /^v\d+\.\d+$/.test(env.META_WHATSAPP_VERSION ?? '')
     ? env.META_WHATSAPP_VERSION!
     : VERSION_META;
@@ -182,26 +180,20 @@ export async function enviarCodigoWhatsapp(
     return referencia;
   } catch (e) {
     const motivo = String(e);
-    // C-PRUEBAS-SOLO-AUTORIZADOS: omitido en pruebas no es un rechazo de Meta ni una avería.
-    const omitido = esOmitido(e);
-    if (!omitido) {
-      ultimoErrorWhatsapp = { cuando: new Date().toISOString(), motivo };
-      personasConEnvioRechazado.add(a.usuarioId);
-      console.error('whatsapp:', motivo);
-    }
+    ultimoErrorWhatsapp = { cuando: new Date().toISOString(), motivo };
+    personasConEnvioRechazado.add(a.usuarioId);
+    console.error('whatsapp:', motivo);
     await db
       .prepare(
-        'INSERT INTO sms_enviados (id, usuario_id, pedido_id, tipo, estado, proveedor, texto, prefijo_destino, entrega_error) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?)',
+        "INSERT INTO sms_enviados (id, usuario_id, pedido_id, tipo, estado, proveedor, texto, prefijo_destino, entrega_error) VALUES (?, ?, NULL, 'codigo_telefono', 'error', ?, ?, ?, ?)",
       )
       // C-CODIGO-LLEGA: la causa real queda en la fila (sin números ni llaves).
       .bind(
         id,
         a.usuarioId,
-        omitido ? `${TIPO_OMITIDO}codigo_telefono` : 'codigo_telefono',
-        omitido ? 'omitido' : 'error',
-        omitido ? null : nombre,
+        nombre,
         TEXTO_CODIGO_WHATSAPP,
-        omitido ? null : prefijoDestino(a.para),
+        prefijoDestino(a.para),
         motivoSeguro(e instanceof Error ? e.message : motivo),
       )
       .run()
@@ -480,7 +472,6 @@ export async function enviarTextoWhatsapp(
 ): Promise<{ ok: boolean; motivo?: string; referencia?: string }> {
   if (!whatsappConfigurado(env) || proveedorWhatsapp(env) !== 'meta')
     return { ok: false, motivo: 'sin_proveedor' };
-  if (!(await puedeSalir(env, 'numero', para))) return { ok: false, motivo: OMITIDO_EN_PRUEBAS };
   const version = /^v\d+\.\d+$/.test(env.META_WHATSAPP_VERSION ?? '')
     ? env.META_WHATSAPP_VERSION!
     : VERSION_META;
