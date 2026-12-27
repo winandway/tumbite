@@ -152,15 +152,19 @@ export async function estadoVerificacion(db: D1Database, conductorId: string) {
       .first<{ id: string; tipo: string; estado: string }>(),
     db
       .prepare(
-        'SELECT estado, motivo, enviado_en, consentimiento_en, selfie FROM kyc WHERE usuario_id = ?',
+        `SELECT estado, motivo, enviado_en, revisado_en, consentimiento_en, selfie, doc_frente, doc_reverso
+           FROM kyc WHERE usuario_id = ?`,
       )
       .bind(conductorId)
       .first<{
         estado: string;
         motivo: string;
         enviado_en: string | null;
+        revisado_en: string | null;
         consentimiento_en: string | null;
         selfie: string | null;
+        doc_frente: string | null;
+        doc_reverso: string | null;
       }>(),
     db
       .prepare(
@@ -235,6 +239,7 @@ export async function estadoVerificacion(db: D1Database, conductorId: string) {
     opcionales,
     fotos,
     papeles,
+    kyc: kycF,
     consentimiento: Boolean(kycF?.consentimiento_en),
     tieneCara: Boolean(fotos.get('cara')?.estado === 'vigente' || kycF?.selfie),
     listos: papeles.filter((p) => p.estado !== 'pendiente' && p.estado !== 'repetir').length,
@@ -906,7 +911,7 @@ const fechaValida = (s: unknown): string | null =>
     ? s
     : null;
 
-function venceLeido(f: FilaFoto | undefined): string | null {
+export function venceLeido(f: FilaFoto | undefined): string | null {
   if (!f?.ia_json) return null;
   try {
     return fechaValida((JSON.parse(f.ia_json) as { vence?: unknown }).vence);
@@ -1000,6 +1005,50 @@ function queSeEnvia(e: Estado) {
     licencia: porEnviar('licencia') ? e.fotos.get('licencia_frente') : undefined,
     seguro: porEnviar('seguro') && e.vehiculo ? e.fotos.get('seguro') : undefined,
   };
+}
+
+/** Los pedidos de la cédula y la cara que cuentan para una identidad rechazada (`k` es su verificación). */
+const PEDIDO_TRAS_RECHAZO = `p.clave IN ('cedula', 'cara') AND (p.resuelto_en IS NULL
+  OR p.creado_en >= COALESCE(k.revisado_en, '') OR p.resuelto_en >= COALESCE(k.revisado_en, ''))`;
+
+/**
+ * C-PEDIDO-SE-SUBE (27 dic 2026) — todos los países. Identidad rechazada a la que se le pidió SOLO la
+ * cédula o SOLO la cara: al llegar lo pedido va a revisión sola. Antes esperaba también una foto nueva de lo
+ * que nadie pidió, y se quedaba sin enviar hasta que la persona tocara un botón que no sabía que existía.
+ * Todo lo pedido tiene que haber llegado, y lo no pedido tiene que estar. Rechazada sin decir qué foto, no:
+ * ahí la mala puede ser la otra. El permiso ya lo dio al mandarla la primera vez.
+ */
+async function identidadPedidaCompleta(
+  db: D1Database,
+  conductorId: string,
+  e: Estado,
+): Promise<boolean> {
+  const k = e.kyc;
+  if (k?.estado !== 'rechazado') return false;
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT p.clave FROM kyc k JOIN pedidos_reemplazo p ON p.conductor_id = k.usuario_id
+        WHERE k.usuario_id = ? AND ${PEDIDO_TRAS_RECHAZO}`,
+    )
+    .bind(conductorId)
+    .all<{ clave: string }>();
+  const pedidos = new Set(results.map((x) => PAPEL_DE_PEDIDO.get(x.clave)));
+  if (!pedidos.size) return false;
+  const guardada = new Map([
+    ['doc_frente', k.doc_frente],
+    ['doc_reverso', k.doc_reverso],
+    ['cara', k.selfie],
+  ]);
+  return e.papeles
+    .filter((p) => p.papel === 'identidad' || p.papel === 'cara')
+    .every((p) =>
+      pedidos.has(p.papel)
+        ? p.estado === 'por_enviar'
+        : p.pasos.every((x) => {
+            const f = e.fotos.get(x);
+            return f ? f.estado === 'vigente' : Boolean(guardada.get(x));
+          }),
+    );
 }
 
 /** Las escrituras de enviar a revisión: las mismas para el botón y para el envío solo. */
@@ -1098,6 +1147,7 @@ export async function llegaSoloARevision(
 ): Promise<EnvioSolo> {
   const e = await estadoVerificacion(db, conductorId);
   const q = queSeEnvia(e);
+  if (!q.identidad) q.identidad = await identidadPedidaCompleta(db, conductorId, e);
   const sentencias = sentenciasDeEnvio(db, conductorId, e, q);
   const viejo =
     !q.identidad && op.kycViejo !== false ? await sentenciaKycViejo(db, conductorId) : null;
@@ -1235,6 +1285,74 @@ export async function enviarSoloTrasSubir(
       .correrRobotIdentidad(env, db, { soloId: u.id, sinSegunda: true })
       .catch((err: unknown) => console.error('verificación: revisión automática', err));
   return r;
+}
+
+export const CLAVE_PEDIDAS_EXPEDIENTE = 'verificacion:pedidas_expediente_anotadas';
+
+/**
+ * C-PEDIDO-SE-SUBE: lo que se pidió desde el expediente antes de este arreglo solo quedó en la auditoría.
+ * Una sola vez, se anota como pedido ya cerrado lo que tiene una foto posterior sin mirar, para que salga
+ * en la cola. No abre plazo ni pausa, no avisa a nadie y no toca ninguna foto.
+ */
+async function anotarPedidasDelExpediente(db: D1Database): Promise<void> {
+  const ya = await db
+    .prepare('SELECT 1 FROM config WHERE clave = ?')
+    .bind(CLAVE_PEDIDAS_EXPEDIENTE)
+    .first();
+  if (ya) return;
+  const paso = "json_extract(a.despues_json, '$.paso')";
+  await db.batch([
+    db.prepare(
+      `INSERT OR IGNORE INTO pedidos_reemplazo (id, conductor_id, clave, motivo, vence_en, creado_por, creado_en, resuelto_en)
+       SELECT 'exp-' || a.id, u.id,
+              CASE ${paso} WHEN 'cara' THEN 'cara' WHEN 'seguro' THEN 'seguro'
+                WHEN 'doc_frente' THEN 'cedula' WHEN 'doc_reverso' THEN 'cedula' ELSE 'licencia' END,
+              COALESCE(json_extract(a.despues_json, '$.motivo'), ''), a.creado_en, a.actor_id, a.creado_en, a.creado_en
+         FROM auditoria_admin a JOIN usuarios u ON u.id = substr(a.objeto, 11)
+        WHERE a.accion = 'verificacion.pedir_foto' AND a.objeto LIKE 'conductor:%'
+          AND ${paso} IN ('doc_frente', 'doc_reverso', 'cara', 'licencia_frente', 'licencia_reverso', 'seguro')
+          AND EXISTS (SELECT 1 FROM verificacion_fotos f WHERE f.conductor_id = u.id AND f.paso = ${paso}
+                AND f.estado = 'vigente' AND f.decision = '' AND f.creado_en >= a.creado_en)`,
+    ),
+    db
+      .prepare("INSERT OR IGNORE INTO config (clave, valor) VALUES (?, datetime('now'))")
+      .bind(CLAVE_PEDIDAS_EXPEDIENTE),
+  ]);
+}
+
+/** Cuántas recoge el reloj por vuelta, y lo que escribe cada una (envío, comparación, aviso y decisión). */
+export const LOTE_IDENTIDADES_PEDIDAS = 10;
+export const PRESUPUESTO_IDENTIDADES_PEDIDAS = LOTE_IDENTIDADES_PEDIDAS * 10;
+
+/**
+ * C-PEDIDO-SE-SUBE: las identidades rechazadas cuya foto pedida ya había llegado antes de este arreglo. Las
+ * manda el reloj con el mismo envío de siempre. Devuelve cuántas envió; sin ninguna, no escribe.
+ */
+export async function enviarIdentidadesPedidas(env: Env, db: D1Database): Promise<number> {
+  await anotarPedidasDelExpediente(db);
+  const { results } = await db
+    .prepare(
+      `SELECT u.id, u.nombre FROM kyc k JOIN usuarios u ON u.id = k.usuario_id
+        WHERE k.estado = 'rechazado' AND u.rol = 'repartidor' AND u.activo = 1
+          AND EXISTS (SELECT 1 FROM verificacion_fotos f WHERE f.conductor_id = k.usuario_id
+                       AND f.paso IN ('doc_frente', 'cara') AND f.estado = 'vigente'
+                       AND f.creado_en > COALESCE(k.enviado_en, ''))
+          AND NOT EXISTS (SELECT 1 FROM verificacion_fotos f WHERE f.conductor_id = k.usuario_id
+                       AND f.paso IN ('doc_frente', 'cara') AND f.estado = 'repetir')
+          AND EXISTS (SELECT 1 FROM pedidos_reemplazo p WHERE p.conductor_id = k.usuario_id AND ${PEDIDO_TRAS_RECHAZO})
+        ORDER BY k.revisado_en DESC LIMIT 100`,
+    )
+    .all<{ id: string; nombre: string }>();
+  let enviadas = 0;
+  for (const u of results) {
+    if (enviadas >= LOTE_IDENTIDADES_PEDIDAS) break;
+    try {
+      if ((await enviarSoloTrasSubir(env, db, u, { kycViejo: false })).identidad) enviadas += 1;
+    } catch (e) {
+      console.error('identidad pedida: no se pudo enviar', u.id, String(e));
+    }
+  }
+  return enviadas;
 }
 
 /**
@@ -1599,6 +1717,17 @@ verificacionConductor.post('/admin/verificacion/:id/pedir-foto', async (c) => {
     .bind(d.motivo, id, d.paso)
     .run();
   if (!r.meta.changes) throw new ErrorDatos('No encontramos esa foto.', 'foto', 404);
+  // C-PEDIDO-SE-SUBE: queda anotado que se pidió, ya cerrado (sin plazo ni pausa, como siempre por aquí):
+  // así, al llegar, la foto entra en la cola aunque lo de antes siga aprobado.
+  const clave = [...PAPEL_DE_PEDIDO].find(([, papel]) => papel === papelDePaso(d.paso))?.[0];
+  if (clave)
+    await db
+      .prepare(
+        `INSERT INTO pedidos_reemplazo (id, conductor_id, clave, motivo, vence_en, creado_por, resuelto_en)
+         VALUES (?, ?, ?, ?, datetime('now'), ?, datetime('now'))`,
+      )
+      .bind(nuevoId(), id, clave, d.motivo, admin.id)
+      .run();
   await db
     .prepare(
       'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',

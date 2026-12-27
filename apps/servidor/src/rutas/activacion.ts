@@ -9,9 +9,14 @@ import { z } from 'zod';
 import { accesoDe, alcanceObjetoSql } from '../accesoInterno';
 import { type ClaveDoc, fichaKyc, lucesDeVarios } from '../kycSimple';
 import { notificar } from '../notificaciones';
-import { llegaSoloARevision } from './verificacionConductor';
+import { estadoVerificacion, llegaSoloARevision, venceLeido } from './verificacionConductor';
+import { decidirPapelConductor } from './conductorPapeles';
+import { decidirDocumentoVehiculo } from './servicios';
+import { fotosPedidasDe } from '../fotosPedidas';
+import { nuevoId } from '../cripto';
 import {
   abrirPedido,
+  anotarMirada,
   diasReemplazo,
   PASOS_DE_PEDIDO,
   aprobarLoPedido,
@@ -282,6 +287,11 @@ activacion.post('/admin/conductores/:id/kyc/pedido/aprobar', async (c) => {
   const db = base(c);
   const id = c.req.param('id');
   await esConductor(db, id);
+  // C-PEDIDO-SE-SUBE: lo pedido ya llegó (el pedido se cerró al llegar) y se está mirando la foto nueva.
+  if (await aprobarFotoPedida(c.env, db, id, d.clave, admin.id)) {
+    await anotarPedido(db, admin.id, id, 'kyc.foto_pedida_aprobada', { clave: d.clave });
+    return c.json({ ok: true });
+  }
   const p = await exigirPedidoQuePuedeTocar(db, id, d.clave, admin.id);
   // Solo se da por bueno lo que seguía aprobado. Lo que está en revisión se aprueba con su botón de
   // siempre (eso cierra el pedido); lo rechazado espera la foto nueva, o se le quita la pausa.
@@ -341,6 +351,86 @@ activacion.post('/admin/conductores/:id/kyc/pedido/quitar-pausa', async (c) => {
   ).catch((e: unknown) => console.error('pedido sin pausa: aviso', String(e)));
   return c.json({ ok: true });
 });
+
+/**
+ * C-PEDIDO-SE-SUBE: una persona da por buena la foto pedida que ya llegó. La cédula y la cara solo quedan
+ * miradas (la identidad ya estaba aprobada). La licencia y el seguro nuevos pasan a ser el papel vigente en
+ * la misma tanda en que el viejo se reemplaza: en ningún momento se queda sin su papel aprobado. Después
+ * los decide la pieza de siempre (requisito con su vencimiento, auditoría y quién la miró). Devuelve si
+ * había una foto esperando.
+ */
+async function aprobarFotoPedida(
+  env: Env,
+  db: D1Database,
+  id: string,
+  clave: string,
+  por: string,
+): Promise<boolean> {
+  if (!(await fotosPedidasDe(db, id)).some((x) => x.clave === clave)) return false;
+  const pasos = new Map(Object.entries(PASOS_DE_PEDIDO)).get(clave) ?? [];
+  if (clave === 'licencia' || clave === 'seguro') {
+    const e = await estadoVerificacion(db, id);
+    const foto = e.fotos.get(clave === 'licencia' ? 'licencia_frente' : 'seguro');
+    const viejo =
+      clave === 'licencia'
+        ? await db
+            .prepare(
+              `SELECT id, tipo, vence_en, '' AS vehiculo FROM conductor_documentos WHERE conductor_id = ?
+                AND estado = 'aprobado' AND tipo IN ('licencia_moto', 'licencia_conducir')
+              ORDER BY (tipo = ?) DESC, creado_en DESC LIMIT 1`,
+            )
+            .bind(id, e.tipoLicencia)
+            .first<PapelViejo>()
+        : await db
+            .prepare(
+              `SELECT d.id, d.tipo, d.vence_en, v.id AS vehiculo FROM vehiculos v
+                 JOIN vehiculo_documentos d ON d.vehiculo_id = v.id
+                WHERE v.conductor_id = ? AND v.estado NOT IN ('retirado', 'suspendido')
+                  AND d.tipo = 'seguro' AND d.estado = 'aprobado'
+              ORDER BY (v.id = ?) DESC, d.creado_en DESC LIMIT 1`,
+            )
+            .bind(id, e.vehiculo?.id ?? '')
+            .first<PapelViejo>();
+    if (foto && viejo) {
+      const nuevo = nuevoId();
+      // Sin fecha leída en la nueva cuenta la de antes, si todavía no pasó.
+      const antes =
+        viejo.vence_en && viejo.vence_en > new Date().toISOString() ? viejo.vence_en : null;
+      const vence = venceLeido(foto) ?? antes;
+      if (clave === 'licencia') {
+        await db.batch([
+          db
+            .prepare("UPDATE conductor_documentos SET estado = 'reemplazado' WHERE id = ?")
+            .bind(viejo.id),
+          db
+            .prepare(
+              "INSERT INTO conductor_documentos (id, conductor_id, tipo, clave, vence_en, estado) VALUES (?, ?, ?, ?, ?, 'aprobado')",
+            )
+            .bind(nuevo, id, viejo.tipo, foto.clave, vence),
+        ]);
+        await decidirPapelConductor(env, db, por, nuevo, { estado: 'aprobado', motivo: '' });
+      } else {
+        await db.batch([
+          db
+            .prepare("UPDATE vehiculo_documentos SET estado = 'reemplazado' WHERE id = ?")
+            .bind(viejo.id),
+          db
+            .prepare(
+              "INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, vence_en, estado) VALUES (?, ?, 'seguro', ?, ?, 'aprobado')",
+            )
+            .bind(nuevo, viejo.vehiculo, foto.clave, vence),
+        ]);
+        await decidirDocumentoVehiculo(env, db, por, viejo.vehiculo, nuevo, {
+          estado: 'aprobado',
+          motivo: '',
+        });
+      }
+    }
+  }
+  await anotarMirada(db, id, pasos, por).run();
+  return true;
+}
+type PapelViejo = { id: string; tipo: string; vence_en: string | null; vehiculo: string };
 
 /**
  * El pedido tiene que estar abierto, y un Gerente (su cuenta de sistema, por el puente de su ciudad) no

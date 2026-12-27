@@ -116,6 +116,8 @@ export const documentosEsperando = async (db: D1Database) => resumir(await subid
 
 const NOMBRES: Record<string, { es: string; en: string }> = {
   identidad: { es: 'verificación', en: 'verification' },
+  cedula: { es: 'documento de identidad', en: 'ID document' },
+  cara: { es: 'foto de la cara', en: 'face photo' },
   vehiculo: { es: 'vehículo', en: 'vehicle' },
   licencia: { es: 'licencia', en: 'license' },
   seguro: { es: 'seguro', en: 'insurance' },

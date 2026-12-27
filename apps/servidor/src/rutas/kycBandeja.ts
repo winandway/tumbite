@@ -9,6 +9,7 @@ import {
 } from '@tumbite/compartido';
 import { politicaDesdeConfig } from '../plazoPapeles';
 import { zonaRealSql } from '../cuentaPais';
+import { CON_FOTO_PEDIDA, FOTOS_PEDIDAS_EN_COLA_SQL } from '../fotosPedidas';
 import { sqlPlano } from '../buscadorSql';
 import { sqlFiltroCuentas } from './cuentaPrueba';
 import type { GrupoFlota } from '@tumbite/compartido';
@@ -429,7 +430,7 @@ export const VEHICULO_POR_DECIDIR = (col: string) =>
 export const PAPEL_POR_DECIDIR = (col: string) =>
   `EXISTS (SELECT 1 FROM conductor_documentos cd WHERE cd.conductor_id = ${col} AND cd.estado = 'pendiente')`;
 export const POR_DECIDIR_SQL = (kyc = 'k') =>
-  `(${kyc}.estado = 'pendiente' OR ${VEHICULO_POR_DECIDIR(`${kyc}.usuario_id`)} OR ${PAPEL_POR_DECIDIR(`${kyc}.usuario_id`)})`;
+  `(${kyc}.estado = 'pendiente' OR ${VEHICULO_POR_DECIDIR(`${kyc}.usuario_id`)} OR ${PAPEL_POR_DECIDIR(`${kyc}.usuario_id`)} OR ${CON_FOTO_PEDIDA(`${kyc}.usuario_id`)})`;
 // La versión «para el equipo» de las tres piezas se declara más abajo (necesita los pedidos abiertos).
 /**
  * C-KYC-UN-SOLO-LUGAR: lo que se subió y espera revisión, con su fecha: la identidad enviada, el
@@ -479,7 +480,8 @@ const PEDIDO_DE_DOC_VEHICULO = (conductor: string, doc: string) =>
 /**
  * Todo lo subido y sin decidir, con su fecha y `eq`: 1 si lo decide el EQUIPO (un botón verde por tocar), 0
  * si ya se pidió de nuevo y le toca al conductor. UNA sola pasada: cada pieza va por su índice de estado y
- * lleva sus comprobaciones de pedido una vez.
+ * lleva sus comprobaciones de pedido una vez. La última es la foto pedida que ya llegó con lo de antes
+ * todavía aprobado (C-PEDIDO-SE-SUBE): no deja nada «pendiente», pero alguien tiene que mirarla.
  */
 export const SUBIDAS_CON_ESTADO_SQL = `SELECT usuario_id AS id, 'identidad' AS que, enviado_en AS en,
       NOT ${PEDIDO_DE_IDENTIDAD('kq.usuario_id')} AS eq FROM kyc kq WHERE estado = 'pendiente'
@@ -489,7 +491,8 @@ export const SUBIDAS_CON_ESTADO_SQL = `SELECT usuario_id AS id, 'identidad' AS q
       NOT ${PEDIDO_DE_PAPEL('cq.conductor_id', 'cq')} FROM conductor_documentos cq WHERE estado = 'pendiente'
     UNION ALL SELECT v.conductor_id, 'doc_vehiculo:' || d.tipo, d.creado_en,
       NOT ${PEDIDO_DE_DOC_VEHICULO('v.conductor_id', 'd')} FROM vehiculo_documentos d
-      JOIN vehiculos v ON v.id = d.vehiculo_id WHERE d.estado = 'pendiente' AND v.estado NOT IN ${VEHICULOS_SIN_COLA}`;
+      JOIN vehiculos v ON v.id = d.vehiculo_id WHERE d.estado = 'pendiente' AND v.estado NOT IN ${VEHICULOS_SIN_COLA}
+    UNION ALL ${FOTOS_PEDIDAS_EN_COLA_SQL}`;
 /** Lo que espera una decisión del EQUIPO, con su fecha (el aviso del timbre y el número del menú). */
 export const SUBIDAS_SQL = `SELECT id, que, en FROM (${SUBIDAS_CON_ESTADO_SQL}) WHERE eq = 1`;
 /**
@@ -709,7 +712,7 @@ const DESDE_SIN_ENVIAR = `FROM usuarios u LEFT JOIN kyc k ON k.usuario_id = u.id
   LEFT JOIN zonas z ON z.id = ${ZONA_BANDEJA_SQL}`;
 /** Sin fila de verificación, o devuelta a «sin enviar»; nunca una cuenta borrada por su dueño. */
 // C-KYC-UN-SOLO-LUGAR: quien ya subió algo por revisar está en «Por revisar», no aquí.
-const ES_SIN_ENVIAR = `(k.usuario_id IS NULL OR (k.estado = 'sin_enviar' AND NOT ${VEHICULO_POR_DECIDIR('k.usuario_id')} AND NOT ${PAPEL_POR_DECIDIR('k.usuario_id')})) AND NOT (u.activo = 0 AND u.nombre = 'Cuenta borrada')`;
+const ES_SIN_ENVIAR = `(k.usuario_id IS NULL OR (k.estado = 'sin_enviar' AND NOT ${VEHICULO_POR_DECIDIR('k.usuario_id')} AND NOT ${PAPEL_POR_DECIDIR('k.usuario_id')} AND NOT ${CON_FOTO_PEDIDA('k.usuario_id')})) AND NOT (u.activo = 0 AND u.nombre = 'Cuenta borrada')`;
 
 /**
  * Una página de «Sin enviar»: una consulta por rol (cada una baja por el índice `usuarios_rol_creado`

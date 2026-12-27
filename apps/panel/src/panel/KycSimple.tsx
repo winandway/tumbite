@@ -122,6 +122,8 @@ export type DocKyc = {
   accion: AccionDoc | null;
   /** C-PEDIDO-A-LA-VISTA: pedido de nuevo y todavía sin mandar; hasta cuándo y si ya lo frena. */
   pedido?: { venceEn: string; bloquea: boolean; aprobable?: boolean; porRevisar?: boolean };
+  /** C-PEDIDO-SE-SUBE: lo pedido ya llegó y falta mirarlo; lo de antes sigue aprobado (`estado`). */
+  llego?: { en: string; fotos: { url: string; paso?: string }[]; ia: DocKyc['ia'] };
   /** C-PLACA-CRUZADA: la placa leída en la foto de la placa o en el registro, ya cruzada. */
   placa?: {
     estado: 'igual' | 'dudosa' | 'distinta' | 'unica';
@@ -393,6 +395,9 @@ export const T_KYC = {
     quitarPausaEnviar: 'Quitar la pausa ahora',
     pausaQuitada: 'Listo: ya puede trabajar. El pedido sigue abierto.',
     pedidosArriba: 'Le pedimos de nuevo',
+    llego:
+      'Llegó la foto que le pedimos de nuevo. Lo que ya tenía aprobado sigue valiendo mientras la miras.',
+    llegoAprobada: 'Listo: la foto nueva quedó aprobada.',
     juntas: 'La cédula y la cara se aprueban juntas: son una sola verificación de identidad.',
     ia: 'Lo que vio la comprobación automática',
     comparoCara: 'Comparó la cara con el documento',
@@ -603,6 +608,9 @@ export const T_KYC = {
     quitarPausaEnviar: 'Lift the pause now',
     pausaQuitada: 'Done: they can work now. The request stays open.',
     pedidosArriba: 'Requested again',
+    llego:
+      'The photo we asked for again is here. What was already approved stays valid while you check it.',
+    llegoAprobada: 'Done: the new photo is approved.',
     juntas: 'The ID and the face are approved together: it is one identity check.',
     ia: 'What the automatic check saw',
     comparoCara: 'Compared the face with the ID',
@@ -908,6 +916,13 @@ const FOTOS_VEHICULO = new Set(['foto_frente', 'foto_placa', 'foto_interior', 'r
 /** Cuánto se queda resaltado el documento al que llevó el botón «Revisar». */
 export const RESALTE_DOC_MS = 6_000;
 
+/** La tarjeta de una foto pedida que ya llegó: la foto nueva, su lectura y sus dos botones. */
+const conLoQueLlego = (d: DocKyc, llego: NonNullable<DocKyc['llego']>): DocKyc => ({
+  ...d,
+  ...{ estado: 'revision', quien: 'equipo', frena: false, motivo: '' },
+  ...{ fotos: llego.fotos, ia: llego.ia, subido: { en: llego.en, anterior: null } },
+});
+
 /** El ancla de cada tarjeta: la licencia lleva su tipo (puede haber la de moto y la de carro). */
 export const anclaDoc = (d: {
   clave: string;
@@ -992,6 +1007,8 @@ export function FichaKycSimple({
   }, [alCambiar]);
 
   async function aprobar(d: DocKyc) {
+    // C-PEDIDO-SE-SUBE: la foto pedida que ya llegó se da por buena sin tocar lo aprobado.
+    if (d.llego) return resolverPedido(d, 'aprobar');
     if (!d.accion) return;
     if (d.accion.tipo === 'identidad' && !window.confirm(t.confirmarIdentidad)) return;
     setAviso('');
@@ -1038,7 +1055,7 @@ export function FichaKycSimple({
     try {
       // C-PEDIR-NO-QUITA-VERDE: lo ya aprobado no se rechaza (seguiría frenando el reparto); queda
       // aprobado y el pedido con su plazo dice qué mandar. Lo que estaba en revisión sí se marca.
-      if (d.estado !== 'aprobado') await rechazarFila(d, motivo);
+      if (d.estado !== 'aprobado' && !d.llego) await rechazarFila(d, motivo);
     } catch (x) {
       // Ya estaba decidido (409) o se guardó a medias: se vuelve a leer y el aviso sale igual.
       if (!(x instanceof ErrorApi && x.estado === 409)) {
@@ -1067,7 +1084,7 @@ export function FichaKycSimple({
       clave: d.clave,
       ...(motivo ? { motivo } : {}),
     });
-    setAviso(accion === 'aprobar' ? t.pedidaAprobada : t.pausaQuitada);
+    setAviso(accion !== 'aprobar' ? t.pausaQuitada : d.llego ? t.llegoAprobada : t.pedidaAprobada);
     cambio();
   }
 
@@ -1130,13 +1147,13 @@ export function FichaKycSimple({
       <ol className="kyc-docs">
         {f.documentos.map((d) => (
           <TarjetaDoc
-            key={`${d.clave}-${d.estado}-${d.accion ? JSON.stringify(d.accion) : ''}`}
-            d={d}
+            key={`${d.clave}-${d.estado}-${d.accion ? JSON.stringify(d.accion) : ''}-${d.llego?.en ?? ''}`}
+            d={d.llego ? conLoQueLlego(d, d.llego) : d}
             t={t}
             idioma={idioma}
             pais={f.pais ?? pais}
             venceEn={venceEn}
-            cara={d.clave === 'cara' ? (cara ?? null) : null}
+            cara={d.clave === 'cara' && !d.llego ? (cara ?? null) : null}
             aprobar={() => aprobar(d)}
             pedirDeNuevo={(m, b) => pedirDeNuevo(d, m, b)}
             resolverPedido={(a, m) => resolverPedido(d, a, m)}
@@ -1241,10 +1258,11 @@ function TarjetaDoc({
   // C-PEDIDO-LO-RESUELVE-EL-EQUIPO: lo pedido de nuevo que ya está esperando al equipo (una foto en
   // revisión) conserva su «Aprobar»: aprobarlo cierra el pedido y levanta la pausa.
   const puedeAprobar =
-    Boolean(d.accion) && (d.estado === 'revision' || Boolean(d.pedido?.porRevisar));
+    Boolean(d.llego) ||
+    (Boolean(d.accion) && (d.estado === 'revision' || Boolean(d.pedido?.porRevisar)));
   // La identidad ya aprobada no se reabre desde aquí (se suspende desde la ficha, con su motivo).
   const puedePedir =
-    Boolean(d.accion) &&
+    Boolean(d.accion ?? d.llego) &&
     (d.fotos.length > 0 || d.estado !== 'falta') &&
     !(d.accion?.tipo === 'identidad' && d.estado === 'aprobado');
   // C-PEDIDO-LO-RESUELVE-EL-EQUIPO: lo pedido de nuevo se puede dar por bueno con la foto que ya
@@ -1292,6 +1310,10 @@ function TarjetaDoc({
             ? t.pedidoPausa
             : t.pedidoPlazo(fechaSuper(d.pedido.venceEn, idioma, { estilo: 'fecha' }))}
         </p>
+      ) : d.llego ? (
+        <p className="suave" data-testid={`doc-llego-${d.clave}`}>
+          {t.llego}
+        </p>
       ) : d.estado !== 'aprobado' && !d.frena ? (
         <p className="suave">
           {venceEn ? t.enPlazo(fechaSuper(venceEn, idioma, { estilo: 'fecha' })) : t.noFrena}
@@ -1313,7 +1335,7 @@ function TarjetaDoc({
         </p>
       ) : null}
       {d.clave === 'cedula' || d.clave === 'cara' ? (
-        d.estado === 'revision' ? (
+        d.estado === 'revision' && !d.llego ? (
           <p className="suave">{t.juntas}</p>
         ) : null
       ) : null}
@@ -1385,7 +1407,8 @@ function TarjetaDoc({
         </div>
       ) : null}
       {/* C-SEGUNDA-MIRADA: la segunda comparación junto a la primera. La decisión sigue siendo del equipo. */}
-      {d.segunda && d.ia ? (
+      {/* C-PEDIDO-SE-SUBE: con la foto nueva no se enseña: se hizo con la anterior. */}
+      {d.segunda && d.ia && !d.llego ? (
         <p className="kyc-doc-ia" data-color={d.segunda.color} data-testid="kyc-segunda-mirada">
           <span className="suave">{t.primeraMirada}:</span>{' '}
           {conConfianza(palabra(t.caras, d.ia.clase ?? 'sin_ia'), d.ia.confianza)} ·{' '}
