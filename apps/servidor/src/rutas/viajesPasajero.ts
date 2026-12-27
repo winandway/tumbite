@@ -2859,7 +2859,7 @@ async function emergenciaDeViaje(
   const db = base(c);
   // C-MISMO-TOQUE: los intentos de UN toque traen la misma clave. Sin ella (las apps de antes), rara o si no
   // se pudo leer, cada envío es un toque, como siempre.
-  const clave = await sinFrenar('la clave del toque', () =>
+  const enviada = await sinFrenar('la clave del toque', () =>
     idDelToque(c, `${p.actorId}:${p.operacionId}`),
   );
   // C-EMERGENCIA-SIN-FRENO: ninguna de estas lecturas frena el caso. Sin zona, va al equipo; si no se
@@ -2887,12 +2887,17 @@ async function emergenciaDeViaje(
     // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: ¿el viaje (u otro suyo) está en curso o terminó hace poco? De eso
     // dependen la sirena, la franja roja y los SMS.
     enCursoViaje(db, p.operacionId),
-    clave ? sinFrenar('el mismo toque', () => casoDelToque(db, clave)) : null,
+    enviada ? sinFrenar('el mismo toque', () => casoDelToque(db, enviada)) : null,
   ]);
-  // Si buscarlo falló pero el caso reciente es el que abrió este toque, también es el mismo.
-  const mismo =
-    delToque ??
-    (clave && reciente?.id === clave ? { ...reciente, atendida_en: null, pide: false } : null);
+  // Una clave de hace rato no calla a nadie: es un toque nuevo, como los que llegan sin ella.
+  const clave = delToque?.vencido ? null : enviada;
+  // Si buscarlo falló pero el caso de los últimos 5 minutos es el que abrió este toque, también es el mismo.
+  // Con «Necesito ayuda» ese caso puede ser más viejo: ahí cuenta como otro toque.
+  const mismo = delToque
+    ? clave && delToque
+    : clave && reciente?.id === clave && !p.pideAyuda
+      ? { ...reciente, atendida_en: null, pide: false }
+      : null;
   const ya = mismo ?? reciente;
   // C-EMERGENCIA-UBICACION-CON-HORA: la de mejor hora, siempre con su antigüedad; si el pasajero no
   // mandó la suya, la del conductor del viaje, dicha como tal. Si buscarla falla, el aviso sale igual.
@@ -2998,27 +3003,39 @@ async function emergenciaDeViaje(
       );
     return respuesta;
   }
-  const panicoId = clave ?? nuevoId();
+  let panicoId = clave ?? nuevoId();
   // C-TOQUE-SIN-CURSO-SUBE: solo se calla el PRIMER toque sin nada en curso, y nunca «Necesito ayuda».
-  const calla =
+  let calla =
     !p.pideAyuda &&
     (await esPrimerToqueSinCurso(db, 'emergencias_viaje', p.actorId, panicoId, enCurso));
-  const guardado = await sinFrenar('NO SE GUARDÓ el caso del viaje; los avisos salen igual', () =>
-    db
-      .prepare(
-        'INSERT INTO emergencias_viaje (id, operacion_id, actor_id, rol, lat, lng) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING',
-      )
-      // La del conductor NUNCA se guarda como la del pasajero.
-      .bind(
-        panicoId,
-        p.operacionId,
-        p.actorId,
-        p.rol,
-        esSuya(lugar) ? lugar.lat : null,
-        esSuya(lugar) ? lugar.lng : null,
-      )
-      .run(),
-  );
+  const guardar = () =>
+    sinFrenar('NO SE GUARDÓ el caso del viaje; los avisos salen igual', () =>
+      db
+        .prepare(
+          'INSERT INTO emergencias_viaje (id, operacion_id, actor_id, rol, lat, lng) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING',
+        )
+        // La del conductor NUNCA se guarda como la del pasajero.
+        .bind(
+          panicoId,
+          p.operacionId,
+          p.actorId,
+          p.rol,
+          esSuya(lugar) ? lugar.lat : null,
+          esSuya(lugar) ? lugar.lng : null,
+        )
+        .run(),
+    );
+  let guardado = await guardar();
+  // Ya hay un caso con esa clave: o lo guardó otro intento mientras este miraba, o es de hace rato y no se
+  // pudo leer antes. Si no consta que es reciente, es un caso nuevo y avisa.
+  if (clave && guardado?.meta.changes === 0) {
+    const otra = await sinFrenar('el mismo toque', () => casoDelToque(db, clave));
+    if (!otra || otra.vencido) {
+      panicoId = nuevoId();
+      calla = false;
+      guardado = await guardar();
+    }
+  }
   if (guardado)
     await sinFrenar('lo que había en curso', () =>
       anotarEnCurso(db, 'emergencias_viaje', panicoId, enCurso, llamada),

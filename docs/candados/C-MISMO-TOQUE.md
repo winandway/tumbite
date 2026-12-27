@@ -5,7 +5,8 @@
   - Cubre las cuatro puertas: el pasajero, el conductor en su viaje, el enlace del viaje compartido y «Necesito ayuda» de «¿Todo bien?».
   - El reintento devuelve el mismo caso, no suma, no manda otra tanda y completa lo que no conste. Si el equipo ya cerró el caso, no lo abre ni crea otro.
   - Un toque nuevo lleva otra clave y cuenta como siempre.
+  - La clave vale 15 minutos desde ese toque (`MISMO_TOQUE_MIN` en `apps/servidor/src/panicoCaso.ts`). Si una app la repitiera más tarde, es un toque nuevo y avisa, también con el caso cerrado o con «Fue sin querer». Los reintentos salen en segundos; el margen es para un teléfono dormido detrás del marcador.
   - Sin clave (las apps de antes) o con una rara, todo igual que antes. Si buscar o marcar la clave falla o se cuelga, la emergencia entra, y ante la duda se cuenta y se avisa.
 - **Límite:** la página web del viaje compartido no manda la clave todavía (módulo congelado «web»): ahí cada envío sigue siendo un toque.
 - **Cómo comprobar:** `apps/servidor/src/mismoToque.test.ts`.
-- **Qué NO tocar:** no rechazar nunca una emergencia por su clave; no separar la suma del toque de su marca; no tratar como reintento un envío sin clave.
+- **Qué NO tocar:** no rechazar nunca una emergencia por su clave; no separar la suma del toque de su marca; no tratar como reintento un envío sin clave; no quitar el vencimiento de la clave.

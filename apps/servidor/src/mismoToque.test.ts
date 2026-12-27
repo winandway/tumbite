@@ -216,6 +216,7 @@ async function escena() {
     reloj: () => completarAvisosPanico({ ...env, DB: m.DB } as unknown as Env, m.DB),
   };
 }
+type Escena = Awaited<ReturnType<typeof escena>>;
 type Puerta = 'pasajero' | 'conductor' | 'enlace compartido';
 const PUERTAS: Puerta[] = ['pasajero', 'conductor', 'enlace compartido'];
 
@@ -313,6 +314,46 @@ describe.each(PUERTAS)('C-MISMO-TOQUE · %s', (puerta) => {
     const b = await e.tocar(puerta, clave);
     expect([a.toques, b.toques]).toEqual([1, 2]);
     expect(b.panicoId).toBe(a.panicoId);
+    expect(e.salio()).toEqual(TANDA);
+  });
+
+  describe.each([
+    ['abierto', async () => undefined],
+    ['cerrado por el equipo', async (e: Escena, id: string) => void (await e.cerrar(id))],
+    ['con «Fue sin querer»', (e: Escena, id: string) => e.contestar(puerta, id, 'bien')],
+  ] as const)('la misma clave más tarde, con el caso %s', (_n, dejar) => {
+    it.each(['el que abrió el caso', 'uno que se sumó'])(
+      '%s: a los 14 minutos es el mismo toque; a los 16 es otro y avisa',
+      async (cual) => {
+        const e = await escena();
+        const { panicoId } = await e.tocar(puerta, UNO);
+        const clave = cual === 'uno que se sumó' ? DOS : UNO;
+        if (clave === DOS) await e.tocar(puerta, DOS);
+        await dejar(e, panicoId);
+        e.salio();
+        await e.hace(14 * 60);
+        expect((await e.tocar(puerta, clave)).panicoId).toBe(panicoId);
+        expect(e.salio()).toEqual(NADA);
+        expect(await e.casos()).toHaveLength(1);
+        await e.hace(2 * 60);
+        const otro = await e.tocar(puerta, clave);
+        expect(otro.panicoId).not.toBe(panicoId);
+        expect(e.salio()).toEqual(TANDA);
+        expect((await e.casos()).filter((x) => x.atendida_en == null).at(-1)?.id).toBe(
+          otro.panicoId,
+        );
+      },
+    );
+  });
+
+  it('la misma clave a los 16 minutos avisa aunque buscar el toque falle', async () => {
+    const e = await escena();
+    const { panicoId } = await e.tocar(puerta, UNO);
+    await e.cerrar(panicoId);
+    e.salio();
+    await e.hace(16 * 60);
+    Object.assign(e.rota, { sql: 'panico_toque_ayuda', modo: 'falla' });
+    expect((await e.tocar(puerta, UNO)).panicoId).not.toBe(panicoId);
     expect(e.salio()).toEqual(TANDA);
   });
 

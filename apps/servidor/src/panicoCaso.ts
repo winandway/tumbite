@@ -70,6 +70,14 @@ type ToqueConClave = { clave: string; actorId: string; pide: boolean };
 const claveToque = (clave: string) => `panico_toque:${clave}`;
 
 /**
+ * Minutos en que la misma clave es el mismo toque. Los tres intentos de la app salen en segundos, pero un
+ * teléfono dormido detrás del marcador puede soltar el último bastante después: 15 lo cubren con holgura.
+ * Más allá, una clave repetida sería un toque nuevo mal marcado, y callarlo dejaría a alguien sin ayuda.
+ */
+const MISMO_TOQUE_MIN = 15;
+const DESDE_MISMO_TOQUE = `datetime('now', '-${MISMO_TOQUE_MIN} minutes')`;
+
+/**
  * Un toque más sobre el mismo caso: no se repiten SMS ni correos (Alfredo García, 15 dic). Con clave, la
  * suma y su marca van juntas: `false` = ese toque ya estaba sumado. Si la marca falla, se suma igual.
  */
@@ -85,7 +93,9 @@ export async function sumarToque(
       const marca = claveToque(toque.clave);
       const [r] = await db.batch([
         db
-          .prepare(`${sumar} AND NOT EXISTS (SELECT 1 FROM flex_avisos WHERE clave = ?)`)
+          .prepare(
+            `${sumar} AND NOT EXISTS (SELECT 1 FROM flex_avisos WHERE clave = ? AND creado_en >= ${DESDE_MISMO_TOQUE})`,
+          )
           .bind(id, marca),
         db
           .prepare(
@@ -103,12 +113,15 @@ export async function sumarToque(
 
 /**
  * C-MISMO-TOQUE: el caso de un toque que ya había llegado, abierto o cerrado, sea el que ese toque abrió o
- * uno al que se sumó. `pide`: ese toque fue pedir ayuda y después no dijo que estaba bien.
+ * uno al que se sumó. `vencido`: fue hace más de `MISMO_TOQUE_MIN`, así que este es otro toque.
+ * `pide`: ese toque fue pedir ayuda y después no dijo que estaba bien.
  */
 export async function casoDelToque(db: D1Database, clave: string) {
   const f = await db
     .prepare(
       `SELECT id, toques, respuesta, atendida_en, ${SQL_BIEN_DESPUES} AS bien_despues,
+              COALESCE((SELECT t.creado_en FROM flex_avisos t WHERE t.clave = ?2), creado_en)
+                < ${DESDE_MISMO_TOQUE} AS vencido,
               (SELECT t.tipo = 'panico_toque_ayuda'
                       AND NOT (emergencias_viaje.respuesta = 'bien'
                                AND COALESCE(emergencias_viaje.respondida_en, '') > t.creado_en)
@@ -128,8 +141,9 @@ export async function casoDelToque(db: D1Database, clave: string) {
       atendida_en: string | null;
       bien_despues: number;
       pide: number | null;
+      vencido: number;
     }>();
-  return f ? { ...f, pide: Number(f.pide) === 1 } : null;
+  return f ? { ...f, pide: Number(f.pide) === 1, vencido: Number(f.vencido) === 1 } : null;
 }
 
 type FilaCaso = {
