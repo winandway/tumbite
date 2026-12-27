@@ -2,6 +2,8 @@
 
 ## 27 dic 2026 · C-CARGA-COMISION-UNA-REGLA, lo que queda (todos los países)
 
+- [ ] [para: Driver, versión siguiente] Navegando, el aviso de la hoja (mensaje nuevo o sin señal) en una sola línea que se abre al tocarla: el mapa manda (Gerencia, 27 dic). Todos los países.
+- [ ] [para: Driver, versión siguiente] Con la letra al 200 % y un aviso, que el cobro y el reloj de espera no queden debajo del botón, y que «1 mensaje nuevo» no se parta a mitad de palabra (320 × 568 y 360 × 640). Todos los países.
 - [ ] [para: web, módulo congelado] Con la web en inglés, la franja de arriba dice en español «Ábrelo en la app · Abrir» (visto en staging el 27 dic). Todos los países.
 - [ ] [para: desarrollador] Con el visto del dueño del despacho: que `operaciones.ts` use `servicioFinancieroViaje` en vez de su propia tabla (hoy dicen lo mismo y una prueba lo cuida).
 - [ ] [para: desarrollador] `comisionTipicaMoto` (`rutas/viajesPasajero.ts`) calcula el aviso de saldo mínimo con la tarifa de Moto también para quien solo hace Carga. No cobra nada; quedaría corto si Moto y Carro tuvieran comisiones distintas.
