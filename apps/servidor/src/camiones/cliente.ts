@@ -67,6 +67,7 @@ import {
   sqlSinBloqueo,
   zonaDe,
 } from './comun';
+import { llamadasDe } from './llamada';
 import { clavesDe, servirFoto } from './fotos';
 import {
   type FilaCarga,
@@ -929,6 +930,10 @@ camionesCliente.get('/camiones/cargas/:id/chat/:conductor', async (c) => {
     bloqueaste,
     mensajes,
     acuerdo: acuerdo ? acuerdoPublico(acuerdo, idiomaDe(c), 'cliente', cfg) : null,
+    // «Desde ahora pueden llamarse por la app»: se dice solo si de verdad se puede.
+    puedenLlamarse: Boolean(
+      acuerdo && (await llamadasDe(c.env, db, [acuerdo], u.id))(acuerdo).disponible,
+    ),
   });
 });
 
@@ -1526,6 +1531,7 @@ camionesCliente.get('/camiones/contratos/vivo', async (c) => {
     .bind(u.id)
     .all<FilaAcuerdo>();
   const contratos = [];
+  const llamada = await llamadasDe(c.env, db, results, u.id);
   for (const a of results) {
     const entregado = a.paso === 'entregado' || a.paso === 'pagado';
     contratos.push({
@@ -1535,6 +1541,7 @@ camionesCliente.get('/camiones/contratos/vivo', async (c) => {
       pagoMovil: entregado ? await pagoMovilDe(db, a.conductor_id) : null,
       calificado: a.estrellas_cliente != null,
       desdeFuera: desdeFuera(c),
+      llamada: llamada(a),
     });
   }
   sinCache(c);

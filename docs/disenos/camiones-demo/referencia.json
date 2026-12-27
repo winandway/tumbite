@@ -1174,7 +1174,6 @@
         "boton rojo",
         "escribir"
       ],
-      "enSuLugar": ["Los datos para pagar aparecen al entregar."],
       "fuera": [
         {
           "texto": "Hola, Luis. Vi tu precio. ¿Te cabe todo en un solo viaje?",
@@ -1195,10 +1194,6 @@
         {
           "texto": "Foto",
           "motivo": "El chat de Camiones no recibe fotos: falta `foto` al mandar un mensaje."
-        },
-        {
-          "texto": "Desde ahora pueden llamarse por la app. Los datos para pagar aparecen al entregar.",
-          "motivo": "La llamada por la app no está abierta para Camiones. Sale solo la segunda frase."
         }
       ]
     },

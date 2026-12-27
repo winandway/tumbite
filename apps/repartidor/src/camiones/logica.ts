@@ -14,6 +14,7 @@ import {
   pasoSiguienteDeCamion,
   type Mudanza,
 } from '@tumbite/compartido';
+import type { LlamadaAppDelViaje } from '@tumbite/movil/src/llamadaApp';
 
 /**
  * C-CAMIONES-CLASIFICADOS (26 dic 2026) — Venezuela. Lo que Driver decide sin red ni pantalla: qué
@@ -89,6 +90,7 @@ export type AcuerdoMio = AcuerdoDeCamion &
     comisionEstado: 'sin_cobro' | 'apartada' | 'cobrada';
     cambio: { precio: number | null; nota: string } | null;
     calificado?: boolean;
+    llamada?: LlamadaAppDelViaje;
   };
 
 export type RespuestaChat = {

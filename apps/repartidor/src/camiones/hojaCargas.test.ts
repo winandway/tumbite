@@ -24,6 +24,9 @@ vi.mock('expo-notifications', () => ({
   },
 }));
 vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
+vi.mock('@tumbite/movil/src/LlamadaPorApp', () => ({
+  LlamadaPorApp: (p: P) => createElement('i', { 'data-testid': 'llamar', 'data-ruta': p.ruta }),
+}));
 vi.mock('./foto', () => ({ subirFotoDeCamion: vi.fn() }));
 vi.mock('./FotosDelAviso', () => ({ FotosDelAviso: () => null }));
 vi.mock('react-native', () => {
@@ -499,6 +502,17 @@ describe('C-CAMIONES-CLASIFICADOS: el flete sin callejones', () => {
     cleanup();
     await verFletes({ paso: 'contratado', documentos: [] });
     expect(screen.queryByTestId('papel-d1')).toBeNull();
+  });
+
+  it('lo puede llamar por la app desde que lo contratan, y no cuando el servidor dice que no', async () => {
+    const llamada = { disponible: true, entrante: null };
+    await verFletes({ paso: 'contratado', llamada });
+    expect(screen.getByTestId('llamar').getAttribute('data-ruta')).toBe(
+      '/datos/camiones/acuerdos/a1/llamada-app',
+    );
+    cleanup();
+    await verFletes({ paso: 'contratado', llamada: { ...llamada, disponible: false } });
+    expect(screen.queryByTestId('llamar')).toBeNull();
   });
 
   it('con su reporte abierto o en disputa lo dice, y ya no ofrece contarlo', async () => {

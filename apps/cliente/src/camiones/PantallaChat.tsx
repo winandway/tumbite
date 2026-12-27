@@ -33,7 +33,12 @@ import { Caja, EstadoDeCarga, volverDeCamiones } from './Armazon';
 import { ResumenAcuerdo } from './piezas';
 import { textosCamiones } from './textos';
 
-type Chat = { mensajes: MensajeDeCamion[]; acuerdo: AcuerdoDeCamion | null; bloqueaste?: boolean };
+type Chat = {
+  mensajes: MensajeDeCamion[];
+  acuerdo: AcuerdoDeCamion | null;
+  bloqueaste?: boolean;
+  puedenLlamarse?: boolean;
+};
 
 /**
  * C-CAMIONES-CLASIFICADOS (26 dic 2026, dictado por Richard) — Venezuela, visible desde cualquier país.
@@ -313,7 +318,9 @@ export function PantallaChat() {
               <Caja verde testID="camiones-acordado">
                 <Text style={[LETRA.tarjeta, { color: COLOR.exito }]}>{t.acordado}</Text>
                 <ResumenAcuerdo acuerdo={a} idioma={idioma} suelto />
-                <Text style={[LETRA.secundario, { color: COLOR.texto }]}>{t.acordadoSub}</Text>
+                <Text style={[LETRA.secundario, { color: COLOR.texto }]}>
+                  {chat?.puedenLlamarse ? t.acordadoSub : t.acordadoSubSinLlamada}
+                </Text>
                 <Boton
                   texto={t.verFlete}
                   alTocar={() => router.replace(`/haul/${carga}`)}

@@ -174,7 +174,8 @@ const ES = {
   enviarCambio: (nombre: string) => `Enviar el cambio a ${nombre}`,
   cambioPedido: (nombre: string) => `Le pediste un cambio a ${nombre}. Te enviará otro acuerdo.`,
   acordado: 'Acuerdo aceptado',
-  acordadoSub: 'Los datos para pagar aparecen al entregar.',
+  acordadoSub: 'Desde ahora pueden llamarse por la app. Los datos para pagar aparecen al entregar.',
+  acordadoSubSinLlamada: 'Los datos para pagar aparecen al entregar.',
   verFlete: 'Ver mi camión contratado',
   // Tarjeta viva y «Tu camión»
   contrataste: 'Contrataste un camión',
@@ -395,7 +396,9 @@ const EN: typeof ES = {
   enviarCambio: (nombre: string) => `Send the change to ${nombre}`,
   cambioPedido: (nombre: string) => `You asked ${nombre} for a change. They’ll send a new deal.`,
   acordado: 'Deal accepted',
-  acordadoSub: 'The payment details show up on delivery.',
+  acordadoSub:
+    'From now on you can call each other in the app. The payment details show up on delivery.',
+  acordadoSubSinLlamada: 'The payment details show up on delivery.',
   verFlete: 'See my booked truck',
   contrataste: 'You booked a truck',
   lleva: (nombre: string, queLleva: string) => `${nombre} is hauling ${enMinuscula(queLleva)}`,

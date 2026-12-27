@@ -61,6 +61,9 @@ vi.mock('@tumbite/movil', () => {
       }, [leer]),
   };
 });
+vi.mock('@tumbite/movil/src/LlamadaPorApp', () => ({
+  LlamadaPorApp: (p: P) => createElement('i', { 'data-testid': 'llamar', 'data-ruta': p.ruta }),
+}));
 vi.mock('./elegirDocumentos', () => ({ elegirDocumentos: vi.fn(), subirDocumento: vi.fn() }));
 vi.mock('../inicio/HojaAbajo', () => ({ HojaAbajo: () => null }));
 vi.mock('./Armazon', () => ({

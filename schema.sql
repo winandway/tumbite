@@ -9454,6 +9454,15 @@ CREATE TABLE IF NOT EXISTS camiones_documentos (
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (acuerdo_id, subida)
 );
+-- C-CAMIONES-LLAMADA: la llamada por la app entre el cliente y su conductor contratado. Sin números.
+CREATE TABLE IF NOT EXISTS camiones_llamadas (
+  id TEXT PRIMARY KEY,
+  acuerdo_id TEXT NOT NULL REFERENCES camiones_acuerdos(id),
+  de_usuario TEXT NOT NULL REFERENCES usuarios(id),
+  estado TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS camiones_llamadas_acuerdo ON camiones_llamadas(acuerdo_id, creado_en);
 CREATE INDEX IF NOT EXISTS camiones_acuerdos_sin_recoger ON camiones_acuerdos(dia) WHERE estado = 'aceptado' AND paso = 'contratado';
 CREATE INDEX IF NOT EXISTS camiones_acuerdos_cerrados_solos ON camiones_acuerdos(conductor_id) WHERE estado = 'cancelado' AND cancelado_por = 'equipo';
 CREATE INDEX IF NOT EXISTS camiones_acuerdos_por_cobrar ON camiones_acuerdos(entregado_en) WHERE estado = 'aceptado' AND comision_prevista > 0 AND comision_cobrada = 0 AND comision_anulada_en IS NULL;

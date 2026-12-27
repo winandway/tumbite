@@ -22,6 +22,7 @@ import {
   diaLargo,
   enMinuscula,
   pesoEscrito,
+  puntasDeRuta,
 } from './logica';
 import { FondoHoja } from './FondoHoja';
 import { marcarVistas } from './memoriaCargas';
@@ -213,7 +214,9 @@ function CargaDeLaHoja({
       }}
     >
       <View style={{ gap: 2 }}>
-        <Text style={LETRA.subtitulo}>{t.deUnaAOtra(c.ciudad, c.entregar)}</Text>
+        <Text style={LETRA.subtitulo}>
+          {t.deUnaAOtra(...puntasDeRuta({ ...c, ciudadRecoger: c.ciudadRecoger || c.ciudad }))}
+        </Text>
         <Text style={LETRA.secundario}>
           {[pesoEscrito(c.pesoKg, idioma), diaLargo(c.dia, idioma)].filter(Boolean).join(' · ')}
         </Text>

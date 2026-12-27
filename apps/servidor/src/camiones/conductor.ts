@@ -66,6 +66,7 @@ import {
   sqlSinBloqueo,
   zonaDe,
 } from './comun';
+import { llamadasDe } from './llamada';
 import {
   type FilaCarga,
   alcanzaParaComision,
@@ -1118,11 +1119,13 @@ camionesConductor.get('/conductor/camiones/contratos', async (c) => {
     .bind(u.id)
     .all<FilaAcuerdo>();
   const cfg = await leerConfig(db);
+  const llamada = await llamadasDe(c.env, db, results, u.id);
   sinCache(c);
   return c.json({
     contratos: results.map((a) => ({
       ...paraConductor(a, idioma, cfg),
       calificado: a.estrellas_conductor != null,
+      llamada: llamada(a),
     })),
   });
 });

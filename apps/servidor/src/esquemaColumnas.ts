@@ -6107,6 +6107,13 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "secreto",
     "creado_en"
   ],
+  "camiones_llamadas": [
+    "id",
+    "acuerdo_id",
+    "de_usuario",
+    "estado",
+    "creado_en"
+  ],
   "camiones_avisos": [
     "id",
     "carga_id",

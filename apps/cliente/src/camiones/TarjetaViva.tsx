@@ -23,6 +23,8 @@ import {
   useFotoPrivada,
   useSesion,
 } from '@tumbite/movil';
+import { LlamadaPorApp } from '@tumbite/movil/src/LlamadaPorApp';
+import type { LlamadaAppDelViaje } from '@tumbite/movil/src/llamadaApp';
 import { HojaAbajo } from '../inicio/HojaAbajo';
 import { PantallaDeCamiones } from './Armazon';
 import { EntradaDocumentos } from './PantallaDocumentos';
@@ -42,6 +44,7 @@ export type ContratoVivo = AcuerdoDeCamion & {
   calificado: boolean;
   /** Está pidiendo desde fuera de Venezuela: puede pagar un familiar allá. */
   desdeFuera?: boolean;
+  llamada?: LlamadaAppDelViaje;
 };
 
 /**
@@ -297,6 +300,17 @@ export function PantallaFlete({
             }
           />
         )}
+        {contrato.llamada?.disponible ? (
+          <LlamadaPorApp
+            viajeId={contrato.id}
+            ruta={`/datos/camiones/acuerdos/${contrato.id}/llamada-app`}
+            llamada={contrato.llamada}
+            soy="cliente"
+            nombreOtro={contrato.conductor}
+            idioma={idioma}
+            alCambiar={alCambiar}
+          />
+        ) : null}
 
         {(paso !== 'entregado' && paso !== 'pagado') || contrato.documentos?.length ? (
           <EntradaDocumentos

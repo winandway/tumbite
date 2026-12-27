@@ -21,7 +21,9 @@ export const CARGA = {
 export const CELULAR_CLIENTE = '+584125550101';
 export const CELULAR_CAMION = '+584245550102';
 
-export async function escena(opciones: { sms?: boolean; correo?: boolean } = {}) {
+export async function escena(
+  opciones: { sms?: boolean; correo?: boolean; llamadas?: boolean } = {},
+) {
   const m = mundo(
     opciones.sms
       ? {
@@ -33,7 +35,13 @@ export async function escena(opciones: { sms?: boolean; correo?: boolean } = {})
         }
       : opciones.correo
         ? { YAD_TOKEN: 'tok_prueba' }
-        : {},
+        : opciones.llamadas
+          ? {
+              LIVEKIT_URL: 'wss://ejemplo.livekit.cloud',
+              LIVEKIT_API_KEY: 'llave',
+              LIVEKIT_API_SECRET: 'x'.repeat(32),
+            }
+          : {},
     { host: 'staging.tumbite.com' },
   );
   const admin = await m.cuenta('admin', 'Soporte Divoox');

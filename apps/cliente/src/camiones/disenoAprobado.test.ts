@@ -248,7 +248,10 @@ const APP = new Map<string, string[]>([
     'chat',
     [...CHAT, t.acuerdoDe('Luis'), ...ACUERDO, t.aceptar, t.pedirCambio, t.escribe, t.enviar],
   ],
-  ['chat_acordado', [...CHAT, t.acordado, ...ACUERDO, t.verFlete, t.escribe, t.enviar]],
+  [
+    'chat_acordado',
+    [...CHAT, t.acordado, ...ACUERDO, t.acordadoSub, t.verFlete, t.escribe, t.enviar],
+  ],
   [
     'recogida',
     [
@@ -314,7 +317,6 @@ describe('C-CAMIONES-DISENO-APROBADO · los textos son los de la demostración',
 
   it('de las frases a medias sale la parte que ya es verdad', () => {
     expect(PANTALLAS.get('ciudades')?.enSuLugar).toEqual([t.enQueCiudadSub]);
-    expect(PANTALLAS.get('chat_acordado')?.enSuLugar).toEqual([t.acordadoSub]);
   });
 });
 
@@ -433,7 +435,7 @@ describe('C-CAMIONES-DISENO-APROBADO · las piezas de cada pantalla, en su orden
     enOrden(trozo(f, '<Caja verde testID="camiones-acordado"'), [
       '{t.acordado}',
       '<ResumenAcuerdo',
-      '{t.acordadoSub}',
+      't.acordadoSub',
       't.verFlete',
     ]);
     // «Enviar» va en verde y «Aceptar precio» en el rojo del botón principal.
@@ -474,6 +476,7 @@ describe('C-CAMIONES-DISENO-APROBADO · las piezas de cada pantalla, en su orden
       '<Calificar',
       't.tambienTeCalifico(',
       '<TarjetaConductor',
+      '<LlamadaPorApp',
       '<ProblemaDelFlete',
     ]);
     enOrden(trozo(f, 'export function ReciboDelViaje'), [

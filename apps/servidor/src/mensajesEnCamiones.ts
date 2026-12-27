@@ -16,6 +16,10 @@ export const MENSAJES_EN_CAMIONES: [string, string][] = [
   ['Ese camión todavía no te ha contestado.', 'That truck hasn’t replied to you yet.'],
   ['No encontramos ese acuerdo.', 'We couldn’t find that deal.'],
   [
+    'Esa llamada ya terminó. Puedes llamar tú desde el flete.',
+    'That call already ended. You can call from the haul.',
+  ],
+  [
     'Ese acuerdo ya no está vigente. Pídele uno nuevo al conductor.',
     'That deal is no longer valid. Ask the driver for a new one.',
   ],

@@ -22,6 +22,7 @@ import {
   FilasDeDocumentos,
   useAbrirDocumento,
 } from '@tumbite/movil';
+import { LlamadaPorApp } from '@tumbite/movil/src/LlamadaPorApp';
 import { subirFotoDeCamion } from './foto';
 import { HojaProblema } from './HojaProblema';
 import {
@@ -46,7 +47,8 @@ import {
   useTextos,
 } from './piezas';
 
-const CADA_MS = 30_000;
+/** La llamada suena 45 segundos: con esta pantalla abierta tiene que verse enseguida. */
+const CADA_MS = 10_000;
 
 /**
  * C-CAMIONES-CLASIFICADOS — Venezuela. Sus fletes: la franja de cinco pasos, lo que gana y UN botón
@@ -306,6 +308,18 @@ function TarjetaFlete({
         alTocar={() => alEscribir(false)}
         testID={`camiones-flete-escribir-${a.id}`}
       />
+      {a.llamada?.disponible ? (
+        <LlamadaPorApp
+          viajeId={a.id}
+          ruta={`/datos/camiones/acuerdos/${encodeURIComponent(a.id)}/llamada-app`}
+          llamada={a.llamada}
+          soy="conductor"
+          quienOtro={t.cliente}
+          nombreOtro={a.cliente}
+          idioma={idioma}
+          alCambiar={() => void recargar()}
+        />
+      ) : null}
       <LineaFallo fallo={fallo} idioma={idioma} alRecargar={alRecargar} />
       {problema === 'contar' || problema === 'del_cliente' ? (
         <>
