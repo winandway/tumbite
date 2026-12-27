@@ -2341,6 +2341,24 @@ CREATE TABLE IF NOT EXISTS incidentes_repartidor (
   lat REAL,
   lng REAL,
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- C-EMERGENCIA-CONDUCTOR-SE-ATIENDE (26 dic 2026): la emergencia del conductor es un caso, como la del
+  -- viaje: quién la atendió, cuándo, cómo cerró y cuántas veces tocó.
+  atendida_en TEXT,
+  atendida_por TEXT,
+  cierre TEXT,
+  nota TEXT NOT NULL DEFAULT '',
+  toques INTEGER NOT NULL DEFAULT 1,
+  ultimo_toque_en TEXT,
+  -- en_curso: 1 = tenía un viaje, pedido o ruta en curso al tocar; 0 = no; 2 = no se pudo saber (se trata
+  -- como en curso); vacío = de antes de este cambio (se ve y se cierra a mano, sin sirena ni avisos).
+  en_curso INTEGER,
+  -- Quién la tomó (calla la sirena para todos; no la cierra) y si la app abrió la llamada al 911.
+  tomada_en TEXT,
+  tomada_por TEXT,
+  abrio_llamada INTEGER,
+  -- El último intento de hablar con la persona sin respuesta: quién y cuándo. No cierra el caso.
+  no_contesta_en TEXT,
+  no_contesta_por TEXT,
   -- C-EMERGENCIA-UBICACION-CON-HORA (26 dic 2026): de cuándo es lat/lng (vacío = hora desconocida).
   ubicacion_en TEXT
 );
@@ -4413,6 +4431,13 @@ CREATE TABLE IF NOT EXISTS emergencias_viaje (
   ultimo_toque_en TEXT,
   escalada_en TEXT,
   cierre TEXT,
+  -- C-EMERGENCIA-CONDUCTOR-SE-ATIENDE (26 dic 2026): lo mismo que en incidentes_repartidor.
+  en_curso INTEGER,
+  tomada_en TEXT,
+  tomada_por TEXT,
+  abrio_llamada INTEGER,
+  no_contesta_en TEXT,
+  no_contesta_por TEXT,
   -- C-EMERGENCIA-UBICACION-CON-HORA (26 dic 2026): de cuándo es lat/lng (vacío = hora desconocida).
   ubicacion_en TEXT
 );

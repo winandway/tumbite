@@ -10,6 +10,7 @@ import { avisarPagoMovilSinConfirmar } from '../viajeTercero';
 import { SEGUNDOS_OFERTA_COMIDA } from '../ofertaNoDisponible';
 import { TAREA_SALDO_CLIENTES, TAREA_SALDO_LOTES } from '../saldoCliente';
 import { TAREA_AVISO_VERSION } from './versionesApp';
+import { completarAvisosPanico } from '../panicoAvisosCaso';
 import { insistirPanicos } from '../panicoZona';
 import { revisarSaldoBajo } from '../saldoBajo';
 import { avisarPasoComida } from '../avisosComida';
@@ -5014,8 +5015,15 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   {
     nombre: 'panico',
     critica: false,
-    escriturasEsperadas: 60,
-    correr: (env, db) => insistirPanicos(env, db),
+    escriturasEsperadas: 120,
+    correr: async (env, db) => {
+      // C-EMERGENCIA-SIN-FRENO: primero, los avisos que no constan de una emergencia reciente. Sin ninguna
+      // no escribe; si falla, la repetición sale igual.
+      await completarAvisosPanico(env, db).catch((e: unknown) =>
+        console.error('pánico: completar los avisos', e),
+      );
+      await insistirPanicos(env, db);
+    },
   },
   // C-COMIDA-PAGO-RESTAURANTE: los tiempos del pago directo al restaurante (sin conductor, pago
   // vencido, restaurante que no responde). Mirar no escribe; como mucho 50 pagos por vuelta.

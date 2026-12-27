@@ -1,7 +1,12 @@
 /* eslint-disable security/detect-object-injection -- los índices salen del mapa de encabezados conocido, no del usuario */
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { leerCsv, mapearEncabezados } from '@tumbite/compartido';
+import {
+  TEXTO_SIN_SERVICIO_EN_LUGAR,
+  leerCsv,
+  lugarBloqueado,
+  mapearEncabezados,
+} from '@tumbite/compartido';
 import { sha256 } from '../cripto';
 import type { Env } from '../env';
 import { type Variables, base } from '../sesion';
@@ -101,6 +106,8 @@ export function validarFila(
     const campo = p?.path[0] ? `${String(p.path[0])}: ` : '';
     return { datos: null, error: `${campo}${p?.message ?? 'Datos inválidos.'}` };
   }
+  // C-LUGARES-SANCIONADOS: la hoja viaja como texto; cada fila pasa por la misma regla.
+  if (lugarBloqueado(r.data)) return { datos: null, error: TEXTO_SIN_SERVICIO_EN_LUGAR.es };
   return { datos: r.data, error: null };
 }
 
@@ -386,10 +393,21 @@ flexImportacion.post('/empresas/:id/importaciones/:impId/confirmar', async (c) =
     .bind(id, FILAS_POR_LLAMADA)
     .all<{ numero: number; datos_json: string }>();
   let creadas = 0;
+  // C-LUGARES-SANCIONADOS: una hoja revisada antes del arreglo tampoco crea envíos en esos lugares.
+  const sinServicio = pendientes.results.filter((x) => lugarBloqueado(JSON.parse(x.datos_json)));
+  if (sinServicio.length)
+    await db.batch(
+      sinServicio.map((x) =>
+        db
+          .prepare('UPDATE importacion_filas SET error = ? WHERE importacion_id = ? AND numero = ?')
+          .bind(TEXTO_SIN_SERVICIO_EN_LUGAR.es, id, x.numero),
+      ),
+    );
+  const buenas = pendientes.results.filter((x) => !sinServicio.includes(x));
   const pais = await paisDeEmpresa(db, actor.empresaId);
   const creadosIds: string[] = [];
-  for (let i = 0; i < pendientes.results.length; i += FILAS_POR_LOTE) {
-    const trozo = pendientes.results.slice(i, i + FILAS_POR_LOTE);
+  for (let i = 0; i < buenas.length; i += FILAS_POR_LOTE) {
+    const trozo = buenas.slice(i, i + FILAS_POR_LOTE);
     const sentencias: D1PreparedStatement[] = [];
     for (const fila of trozo) {
       const entrada = esquemaEnvio.parse(JSON.parse(fila.datos_json));

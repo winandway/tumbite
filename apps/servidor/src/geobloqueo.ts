@@ -8,15 +8,16 @@ import {
   type LugarConexion,
   jurisdiccionBloqueada,
   lugarSimulado,
-  paisDeDireccionBloqueado,
-  puntoEnCuba,
+  TEXTO_SIN_SERVICIO_EN_LUGAR,
+  lugarBloqueado,
+  lugarBloqueadoEnDatos,
   textosRegionNoDisponible,
 } from '@tumbite/compartido';
 import type { Env } from './env';
 import { entornoDe } from './entorno';
 import { idiomaDeLaPeticion } from './mensajesEn';
 import type { Stripe } from './stripe';
-import { ErrorDatos } from './validar';
+import { errorLugarBloqueado, esEmergencia } from './validar';
 
 /**
  * C-GEOBLOQUEO-SANCIONES (16 dic 2026, Stripe por Gerencia) — todos los países.
@@ -213,8 +214,7 @@ geobloqueoRutas.get('/geobloqueo/simular', (c) => {
 });
 
 /** El aviso para una dirección (entrega, recogida, destino) en un lugar bloqueado. */
-export const DIRECCION_NO_PERMITIDA =
-  'Divoox no ofrece servicios ni acepta pagos con dirección en Cuba, Irán, Corea del Norte, Siria, Crimea, Donetsk ni Luhansk.';
+export const DIRECCION_NO_PERMITIDA = TEXTO_SIN_SERVICIO_EN_LUGAR.es;
 
 /**
  * C-GEOBLOQUEO-SANCIONES: una dirección escrita o un punto del mapa en un lugar bloqueado no se acepta
@@ -224,14 +224,22 @@ export function exigirDireccionPermitida(
   punto: { direccion?: string | null; lat?: unknown; lng?: unknown },
   campo = 'direccion',
 ): void {
-  if (paisDeDireccionBloqueado(punto.direccion) || puntoEnCuba(punto.lat, punto.lng))
-    throw new ErrorDatos(
-      DIRECCION_NO_PERMITIDA,
-      campo,
-      ESTADO_REGION_NO_DISPONIBLE,
-      'direccion_no_permitida',
-    );
+  if (lugarBloqueado(punto)) throw errorLugarBloqueado(campo);
 }
+
+/**
+ * C-LUGARES-SANCIONADOS: el mismo rechazo para lo que viaja en la consulta (`?lat=…&lng=…`,
+ * `?direccion=…`): catálogo, populares, zonas, cobertura y toda ruta que reciba un punto. El cuerpo lo
+ * mira `leerCuerpo` (validar.ts), que usan todas las rutas. El botón de emergencia nunca se rechaza.
+ */
+export const consultaSinLugarBloqueado: MiddlewareHandler<{ Bindings: Env }> = async (c, next) => {
+  if (!rutaAbiertaDesdeTodo(c.req.path) && !esEmergencia(c.req.path)) {
+    const q = Object.entries(c.req.query()).filter(([k]) => k !== 'pais' && k !== 'country');
+    const campo = lugarBloqueadoEnDatos(Object.fromEntries(q));
+    if (campo) throw errorLugarBloqueado(campo);
+  }
+  return next();
+};
 
 type MetodoPagoStripe = {
   card?: { country?: string | null } | null;

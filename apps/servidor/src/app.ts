@@ -107,6 +107,7 @@ import { turnos } from './rutas/turnos';
 import { grupos } from './rutas/grupos';
 import { pedidoCompartido } from './rutas/pedidoCompartido';
 import { seguridadRepartidor } from './rutas/seguridadRepartidor';
+import { emergenciasConductor } from './rutas/emergenciasConductor';
 import { apiPos } from './rutas/apiPos';
 import { gerente } from './rutas/gerente';
 import { tickets } from './rutas/tickets';
@@ -274,6 +275,7 @@ import { versionesApp } from './rutas/versionesApp';
 import { anunciosInternosRutas } from './rutas/anunciosInternos';
 import { pausaEstadosRutas } from './rutas/pausaEstados';
 import { ofertaSegundosRutas } from './rutas/ofertaSegundos';
+import { emergenciaEnCursoMinRutas } from './rutas/emergenciaEnCursoMin';
 import { ofertaRadioRutas } from './rutas/ofertaRadio';
 import { lugares } from './rutas/lugares';
 import { agua } from './rutas/agua';
@@ -339,7 +341,7 @@ import { saludLlegada } from './llegadaEstimada';
 import { saludTrazo } from './rutaMapaConductor';
 
 import { candadoVistaPrevia, esCargaDeVistaPrevia } from './vistaPrevia';
-import { geobloqueo, geobloqueoRutas } from './geobloqueo';
+import { consultaSinLugarBloqueado, geobloqueo, geobloqueoRutas } from './geobloqueo';
 
 export const app = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -380,6 +382,8 @@ app.use('*', cabecerasSeguridad);
 // Donetsk y Luhansk, Divoox no se usa ni se paga: la web responde «no disponible en tu región» y la API
 // 451. Va antes de todo lo demás (registro, entrar, pedidos, viajes, pagos). Ver geobloqueo.ts.
 app.use('*', geobloqueo);
+// C-LUGARES-SANCIONADOS (27 dic 2026): ningún punto ni dirección de esos lugares entra por la consulta.
+app.use('/datos/*', consultaSinLugarBloqueado);
 // C-AVISOS-WEB: el trabajo que no hace falta para responder (los avisos web) va con waitUntil.
 app.use('/datos/*', async (c, next) => {
   let ctx: { waitUntil: (p: Promise<unknown>) => void } | null;
@@ -1723,6 +1727,7 @@ app.route('/datos', anunciosInternosRutas);
 app.route('/datos', pausaEstadosRutas);
 // C-OFERTA-SEGUNDOS-PANEL: los segundos para aceptar un viaje o envío, en Configuración.
 app.route('/datos', ofertaSegundosRutas);
+app.route('/datos', emergenciaEnCursoMinRutas);
 app.route('/datos', ofertaRadioRutas);
 app.route('/datos', lugares);
 app.route('/datos', tiendas);
@@ -1776,6 +1781,8 @@ app.route('/datos', turnos);
 app.route('/datos', grupos);
 app.route('/datos', pedidoCompartido);
 app.route('/datos', seguridadRepartidor);
+// C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: ver, escribir y cerrar la emergencia de un conductor.
+app.route('/datos', emergenciasConductor);
 app.route('/datos', apiPos);
 app.route('/datos', tickets);
 app.route('/datos', erroresApp);

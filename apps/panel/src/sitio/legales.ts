@@ -132,14 +132,17 @@ const FECHA_BORRAR = {
 // un viaje (la distancia que el conductor ya recorrió) y que la deuda se suma al próximo viaje.
 // C-TERMINOS-PUNTOS-ESPERA (14 dic 2026, auditor de tiendas, política de Google Play de programas de
 // fidelidad): los términos del cliente traen las reglas oficiales de los puntos por esperar.
+// C-WEB-EMERGENCIA-PRIMERO (27 dic 2026, autorizado por Richard): en peligro, primero el número de
+// emergencias del país y después Divoox, que no es un servicio de emergencias (sección 13).
 const FECHA_TERMINOS = {
-  es: 'Actualizado: 14 de diciembre de 2026',
-  en: 'Last updated: December 14, 2026',
+  es: 'Actualizado: 27 de diciembre de 2026',
+  en: 'Last updated: December 27, 2026',
 };
 // C-LECTURA-SIN-CASILLA (12 dic 2026): los términos del conductor dicen la revisión automática.
+// C-WEB-EMERGENCIA-PRIMERO (27 dic 2026): lo mismo para conductores y repartidores (sección 6).
 const FECHA_REPARTIDORES = {
-  es: 'Actualizado: 12 de diciembre de 2026',
-  en: 'Last updated: December 12, 2026',
+  es: 'Actualizado: 27 de diciembre de 2026',
+  en: 'Last updated: December 27, 2026',
 };
 
 // ─────────────────────────────── Privacidad ───────────────────────────────
@@ -583,6 +586,13 @@ export const TERMINOS: Record<Idioma, DocumentoLegal> = {
           'Los puntos no vencen mientras tu cuenta esté activa. Si algún día les ponemos un plazo, te avisaremos antes por la app y por correo electrónico, y ese plazo no se aplicará a los puntos que ya tenías sin ese aviso. Si borras tu cuenta, los puntos que no usaste se pierden y no se cambian por dinero; para cumplir con la contabilidad guardamos un registro de esos movimientos sin tus datos personales.',
         ],
       },
+      {
+        id: 'emergencias',
+        titulo: '13. En una emergencia',
+        parrafos: [
+          'Si estás en peligro, llama primero al número de emergencias de tu país. Después, avísanos. Divoox no es un servicio de emergencias ni reemplaza a la policía, los bomberos o una ambulancia.',
+        ],
+      },
     ],
   },
   en: {
@@ -678,6 +688,13 @@ export const TERMINOS: Record<Idioma, DocumentoLegal> = {
           'Points only pay the “Divoox service fee” on your next rides for people, requested for now and charged in US dollars, up to the full amount of that line, and they’re applied automatically: at checkout you see how much your points pay and how much you pay. They never pay the ride fare: your driver always gets the full fare. Any points left over stay saved. If a ride that used points doesn’t happen (it’s canceled, no driver is found, or you don’t show up), the points go back to your account in full.',
           'Each point keeps the value it was earned with: if the promotion changes, your points keep their value. Points aren’t money: they can’t be exchanged for cash or moved to another account. Divoox may change the rule or turn off the promotion in a city; the change applies to waits that start afterward, never to a ride that was already looking for a driver, and points you’ve already earned can still be used even if the promotion is off.',
           'Points don’t expire while your account is active. If we ever set an expiration period, we’ll let you know in advance in the app and by email, and it won’t apply to points you already had without that notice. If you delete your account, any unused points are lost and aren’t exchanged for money; to meet our accounting obligations we keep a record of those transactions without your personal information.',
+        ],
+      },
+      {
+        id: 'emergencies',
+        titulo: '13. In an emergency',
+        parrafos: [
+          'If you’re in danger, call your country’s emergency number first. Then let us know. Divoox is not an emergency service and doesn’t replace the police, the fire department, or an ambulance.',
         ],
       },
     ],
@@ -862,6 +879,7 @@ export const TERMINOS_REPARTIDORES: Record<Idioma, DocumentoLegal> = {
         titulo: '6. Seguridad',
         parrafos: [
           'Tu seguridad va primero: nunca uses el celular mientras manejas, y si una entrega te parece peligrosa, no la hagas y avísanos. Eres responsable de los daños que causes por manejar de forma imprudente.',
+          'Si estás en peligro, llama primero al número de emergencias de tu país. Después, avísanos. Divoox no es un servicio de emergencias ni reemplaza a la policía, los bomberos o una ambulancia.',
         ],
       },
       {
@@ -917,6 +935,7 @@ export const TERMINOS_REPARTIDORES: Record<Idioma, DocumentoLegal> = {
         titulo: '6. Safety',
         parrafos: [
           'Your safety comes first: never use your phone while driving, and if a delivery feels unsafe, don’t do it and let us know. You’re responsible for damage you cause by driving recklessly.',
+          'If you’re in danger, call your country’s emergency number first. Then let us know. Divoox is not an emergency service and doesn’t replace the police, the fire department, or an ambulance.',
         ],
       },
       {

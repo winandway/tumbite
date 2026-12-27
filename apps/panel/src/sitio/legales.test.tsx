@@ -372,7 +372,7 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
     expect(es).toContain('Esta revisión automática forma parte de la verificación');
     expect(es).toContain('en cualquier dispositivo eliges «Prefiero que lo revise una persona»');
     expect(es).not.toContain('Sin ese permiso, tus fotos no se envían');
-    expect(TERMINOS_REPARTIDORES.es.actualizado).toContain('12 de diciembre de 2026');
+    expect(TERMINOS_REPARTIDORES.es.actualizado).toContain('27 de diciembre de 2026');
     expect(JSON.stringify(TERMINOS_REPARTIDORES.es)).toContain(
       'se revisan con sistemas automáticos y con proveedores de servicios que actúan por cuenta de Divoox',
     );
@@ -843,8 +843,8 @@ describe('C-CANCELAR-VIAJE: los términos del cliente dicen el cargo por cancela
     expect(en).toMatch(/stays as a debt in your name and is added to your next ride/);
   });
   it('la fecha de los términos es la del cambio', () => {
-    expect(TERMINOS.es.actualizado).toBe('Actualizado: 14 de diciembre de 2026');
-    expect(TERMINOS.en.actualizado).toBe('Last updated: December 14, 2026');
+    expect(TERMINOS.es.actualizado).toBe('Actualizado: 27 de diciembre de 2026');
+    expect(TERMINOS.en.actualizado).toBe('Last updated: December 27, 2026');
   });
 });
 
@@ -1029,8 +1029,8 @@ describe('C-TERMINOS-PUNTOS-ESPERA · reglas oficiales de los puntos por esperar
     expect(en).toContain('Points don’t expire while your account is active.');
     expect(es).toContain('Si borras tu cuenta, los puntos que no usaste se pierden');
     expect(en).toContain('If you delete your account, any unused points are lost');
-    expect(TERMINOS.es.actualizado).toBe('Actualizado: 14 de diciembre de 2026');
-    expect(TERMINOS.en.actualizado).toBe('Last updated: December 14, 2026');
+    expect(TERMINOS.es.actualizado).toBe('Actualizado: 27 de diciembre de 2026');
+    expect(TERMINOS.en.actualizado).toBe('Last updated: December 27, 2026');
   });
 
   it('la política de privacidad dice qué se guarda de los puntos', () => {
@@ -1286,4 +1286,37 @@ describe('C-BORRADO-RECARGAS: la compra de saldo en la política y en borrar cue
     expect(BORRAR_CUENTA.es.actualizado).toBe('Actualizado: 23 de diciembre de 2026');
     expect(BORRAR_CUENTA.en.actualizado).toBe('Last updated: December 23, 2026');
   });
+});
+
+/**
+ * C-WEB-EMERGENCIA-PRIMERO (27 dic 2026, Richard): en peligro, primero el número de emergencias del
+ * país; después, Divoox. Sin prometer tiempos ni ayuda.
+ */
+describe('C-WEB-EMERGENCIA-PRIMERO: los términos dicen primero emergencias', () => {
+  const parrafo = (d: { secciones: { parrafos: string[] }[] }, con: RegExp) =>
+    d.secciones.flatMap((s) => s.parrafos).filter((p) => con.test(p));
+  it.each([
+    ['clientes', TERMINOS],
+    ['conductores y repartidores', TERMINOS_REPARTIDORES],
+  ])(
+    '%s: el orden y que Divoox no es un servicio de emergencias, en los dos idiomas',
+    (_n, doc) => {
+      const es = parrafo(doc.es, /no es un servicio de emergencias/);
+      const en = parrafo(doc.en, /not an emergency service/);
+      expect(es).toHaveLength(1);
+      expect(en).toHaveLength(1);
+      expect(es[0]).toMatch(
+        /llama primero al número de emergencias de tu país.*[Dd]espués.*avísanos/s,
+      );
+      expect(es[0]).toMatch(/ni reemplaza a la policía, los bomberos o una ambulancia/);
+      expect(en[0]).toMatch(/call your country’s emergency number first.*[Tt]hen.*let us know/s);
+      expect(en[0]).toMatch(/doesn’t replace the police, the fire department, or an ambulance/);
+      for (const p of [...es, ...en])
+        expect(p).not.toMatch(
+          /minuto|minute|de inmediato|immediately|garantiza|guarantee|\b911\b/i,
+        );
+      expect(doc.es.actualizado).toBe('Actualizado: 27 de diciembre de 2026');
+      expect(doc.en.actualizado).toBe('Last updated: December 27, 2026');
+    },
+  );
 });

@@ -16,9 +16,11 @@
  */
 import { type Idioma, PANEL_GERENTE } from '@tumbite/compartido';
 import { enviarCorreo } from './correo';
+import { vivasConductorDeZona } from './emergenciaConductor';
 import type { Env } from './env';
 import { desdeSql, tipoDeSms } from './panicoZona';
 import { enviarSms } from './sms';
+import { cortoAlertaZona } from './smsVenezuelaTextos';
 import { AVISO, envioAvisoEnMeta, plantillaAviso } from './whatsappPlantillasAvisos';
 
 export type SujetoAlerta = { tipo: 'gerente' | 'operaciones'; id: string };
@@ -135,16 +137,17 @@ async function porWhatsapp(
 
 /**
  * Avisa a quienes atienden los pánicos de la ciudad del caso. Nunca lanza: si un canal falla, queda
- * anotado y los demás salen igual. Devuelve cuántas personas había para avisar.
+ * anotado y los demás salen igual. Devuelve cuántos avisos SALIERON (la campana de su panel no cuenta);
+ * null = nadie a quien avisar en esa ciudad, o todo apagado: nada que reintentar.
  */
 export async function avisarAlertasZona(
   env: Env,
   db: D1Database,
   p: PanicoParaAlerta,
-): Promise<number> {
-  if (!p.zonaId) return 0;
+): Promise<number | null> {
+  if (!p.zonaId) return null;
   const destinos = await destinosAlertaZona(db, p.zonaId);
-  if (!destinos.length) return 0;
+  if (!destinos.length) return null;
   const zona = await db
     .prepare('SELECT nombre, zona_horaria FROM zonas WHERE id = ?')
     .bind(p.zonaId)
@@ -196,7 +199,8 @@ export async function avisarAlertasZona(
         tipo: tipoSms,
         telefono: d.telefono,
         texto,
-        textoCorto: texto.slice(0, 155),
+        // Un solo SMS con el enlace entero (antes se cortaba a 155 y el enlace no abría).
+        textoCorto: cortoAlertaZona(i, { ciudad, nombre, rol, hora, enlace }),
       }).catch((e: unknown) => {
         console.error('pánico: SMS de la zona', String(e));
         return false;
@@ -231,7 +235,10 @@ export async function avisarAlertasZona(
     ];
   };
   const anotar = (await Promise.all(destinos.map(avisar))).flat();
-  if (!p.emergenciaId) return destinos.length;
+  const deVerdad = anotar.filter((a) => a.canal !== 'panel');
+  const salieron = deVerdad.filter((a) => a.estado === 'enviado').length;
+  const resultado = salieron || (deVerdad.some((a) => a.estado === 'fallido') ? 0 : null);
+  if (!p.emergenciaId) return resultado;
   // Una escritura por pánico (todas las filas juntas).
   await db
     .batch(
@@ -239,10 +246,16 @@ export async function avisarAlertasZona(
         db
           .prepare(
             `INSERT INTO panico_avisos (id, emergencia_id, sujeto_tipo, sujeto_id, nombre, canal, estado, motivo, referencia)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(id) DO UPDATE SET estado = excluded.estado, motivo = excluded.motivo,
+               referencia = excluded.referencia, creado_en = datetime('now')`,
           )
           .bind(
-            crypto.randomUUID(),
+            // Una fila por persona y canal: el reintento la pone al día, no agrega otra. «Pide ayuda» es
+            // otro aviso, con su fila.
+            [p.emergenciaId, ...(p.pideAyuda ? ['ayuda'] : []), a.d.tipo, a.d.id, a.canal].join(
+              ':',
+            ),
             p.emergenciaId,
             a.d.tipo,
             a.d.id,
@@ -255,7 +268,7 @@ export async function avisarAlertasZona(
       ),
     )
     .catch((e: unknown) => console.error('pánico: no quedaron anotados los avisos', String(e)));
-  return destinos.length;
+  return resultado;
 }
 
 /** El aviso de entrega de Meta sube el WhatsApp de la alerta (nunca hacia atrás). */
@@ -324,15 +337,27 @@ export async function equipoAlertasZona(db: D1Database, zonaId: string) {
 
 /** Pánicos abiertos de la ciudad (la campana de su panel). Una lectura por el índice de abiertas. */
 export async function contarPanicosZona(db: D1Database, zonaId: string) {
-  const f = await db
-    .prepare(
-      `SELECT COUNT(*) AS n,
+  const [f, conductores] = await Promise.all([
+    db
+      .prepare(
+        `SELECT COUNT(*) AS n,
               SUM(CASE WHEN e.respuesta = 'ayuda' OR (e.escalada_en IS NOT NULL AND COALESCE(e.respuesta, '') <> 'bien') THEN 1 ELSE 0 END) AS rojo,
               MAX(${desdeSql('e')}) AS ultimo
          FROM emergencias_viaje e JOIN operaciones o ON o.id = e.operacion_id
         WHERE e.atendida_en IS NULL AND ${desdeSql('e')} >= datetime('now', '-7 days') AND o.zona_id = ?`,
-    )
-    .bind(zonaId)
-    .first<{ n: number; rojo: number | null; ultimo: string | null }>();
-  return { abiertos: Number(f?.n ?? 0), enRojo: Number(f?.rojo ?? 0), ultimo: f?.ultimo ?? null };
+      )
+      .bind(zonaId)
+      .first<{ n: number; rojo: number | null; ultimo: string | null }>(),
+    // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: las de sus conductores que siguen vivas (nunca las de antes).
+    vivasConductorDeZona(db, zonaId),
+  ]);
+  const ultimos = [f?.ultimo, ...conductores.map((x) => x.creadoEn)]
+    .filter((x): x is string => Boolean(x))
+    .sort();
+  return {
+    abiertos: Number(f?.n ?? 0) + conductores.length,
+    // Un conductor con algo en curso es rojo desde el primer toque: a él nadie le pregunta antes.
+    enRojo: Number(f?.rojo ?? 0) + conductores.filter((x) => x.enCurso).length,
+    ultimo: ultimos.at(-1) ?? null,
+  };
 }
