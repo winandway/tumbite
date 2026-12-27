@@ -149,7 +149,8 @@ describe('C-PANICO-ZONA · el pánico avisa al responsable de la zona', () => {
     expect(alResponsable[0]!.texto).toContain(`Viaje ${id}`);
     expect(alResponsable[0]!.texto).toContain('query=25.76,-80.19');
     expect(alResponsable[1]!.texto).toContain('el conductor');
-    expect(alResponsable[1]!.texto).toContain('sin ubicación');
+    // Sin la suya, va la última que Divoox tiene de él, con su hora.
+    expect(alResponsable[1]!.texto).toContain('ubicación del conductor, hace');
   });
 
   it('fuera de +1 sale del número internacional si existe (el 866 solo llega a EE. UU. y Canadá)', async () => {

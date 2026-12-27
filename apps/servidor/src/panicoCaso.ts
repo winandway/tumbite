@@ -40,17 +40,12 @@ export async function panicoReciente(db: D1Database, operacionId: string, actorI
 }
 
 /** Un toque más sobre el mismo caso: no se repiten SMS ni correos (Alfredo García, 15 dic). */
-export async function sumarToque(
-  db: D1Database,
-  id: string,
-  lugar: { lat?: number; lng?: number },
-) {
+export async function sumarToque(db: D1Database, id: string) {
   await db
     .prepare(
-      `UPDATE emergencias_viaje SET toques = toques + 1, ultimo_toque_en = datetime('now'),
-              lat = COALESCE(?, lat), lng = COALESCE(?, lng) WHERE id = ?`,
+      "UPDATE emergencias_viaje SET toques = toques + 1, ultimo_toque_en = datetime('now') WHERE id = ?",
     )
-    .bind(lugar.lat ?? null, lugar.lng ?? null, id)
+    .bind(id)
     .run();
 }
 
@@ -176,7 +171,7 @@ export async function responderPanico(
 
 /** La consulta de los casos abiertos (superadmin con su alcance, o el Gerente con su ciudad). */
 export const SQL_CASOS_PANICO = `
-  SELECT e.id, e.operacion_id, e.rol, e.lat, e.lng, e.creado_en, e.actor_id,
+  SELECT e.id, e.operacion_id, e.rol, e.lat, e.lng, e.ubicacion_en, e.creado_en, e.actor_id,
          e.respuesta, e.respondida_en, e.toques, e.ultimo_toque_en, e.escalada_en,
          u.nombre, u.correo, u.telefono,
          o.zona_id, z.nombre AS zona, o.servicio_id,

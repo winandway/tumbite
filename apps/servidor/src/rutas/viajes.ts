@@ -52,7 +52,8 @@ import {
   leerParadas,
   registrarEmergencia,
 } from './viajesPasajero';
-import { leerEmergencia } from '../panicoUbicacionNueva';
+import { leerEmergencia, ubicacionNuevaDePanico } from '../panicoUbicacionNueva';
+import { elegirLugar } from '../ubicacionPanico';
 import { responderPanico } from '../panicoCaso';
 import {
   cobrarReservaViaje,
@@ -2313,7 +2314,27 @@ viajes.post('/conductor/operaciones/:id/emergencia', async (c) => {
   await miOperacion(c, id, u.id);
   const d = await leerEmergencia(c);
   return c.json(
-    await registrarEmergencia(c, { operacionId: id, actorId: u.id, rol: 'conductor', ...d }),
+    await registrarEmergencia(c, {
+      operacionId: id,
+      actorId: u.id,
+      rol: 'conductor',
+      ubicacion: d,
+    }),
+  );
+});
+
+/** C-EMERGENCIA-UBICACION-CON-HORA: la lectura fresca que llega después, para la MISMA alerta. */
+viajes.post('/conductor/operaciones/:id/emergencia/:panico/ubicacion', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const d = await leerEmergencia(c);
+  return c.json(
+    await ubicacionNuevaDePanico(c, {
+      tipo: 'viaje',
+      id: c.req.param('panico'),
+      actorId: u.id,
+      operacionId: c.req.param('id'),
+      lugar: elegirLugar(d, null, 'conductor'),
+    }),
   );
 });
 
