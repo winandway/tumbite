@@ -5,11 +5,11 @@ Tipo: normal
 Autor: desarrollador (rama fase-camiones-privacidad-27dic)
 Ordenó: Richard
 Cita: «autorizo romper el congelamiento de base, comun, app-divoox, app-driver, avisos, publicidad, registro, superadmin-armazon, superadmin-pantallas, web, docs y publicacion para construir Camiones, y ordeno cambiar el candado de los ocho íconos para que el cuarto cuadro sea Camiones y el de anuncios para permitir el banner «Contrata camiones» en el carrusel» — escrito por Richard en el chat de control de Gerencia el 26 de diciembre de 2026, a las 19:52 UTC. Gerencia confirmó el 27 de diciembre que cubre este párrafo, y solo lo de Camiones en la política.
-Commit: c3e6d42fb24
+Commit: c3e6d42fb24, 9cb7ddc3ade
 
 ## Qué se cambia
 
-`apps/panel/src/sitio/legales.ts` y su prueba. Un punto nuevo en la política de privacidad, en español e inglés: qué se guarda de una carga publicada, qué conductores la pueden ver antes de que el cliente contrate, qué datos no ven y qué se borra al borrar la cuenta. La fecha de la política pasa al 27 de diciembre. Ningún otro renglón cambia.
+`apps/panel/src/sitio/legales.ts` y su prueba. Un punto nuevo en la política de privacidad, en español e inglés: qué se guarda de una carga publicada, qué conductores la pueden ver antes de que el cliente contrate, si les llega por correo, qué datos no ven, qué se borra al borrar la cuenta y qué queda en los avisos ya recibidos. La fecha de la política pasa al 27 de diciembre. Ningún otro renglón cambia.
 
 ## Por qué
 
