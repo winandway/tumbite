@@ -57,6 +57,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['SuperCamila.tsx', 'camila-support-inbox'],
   // C-CAMILA-PROBLEMAS
   ['SuperCamilaProblemas.tsx', 'camila-repeated-problems'],
+  // C-CAMILA-AUDITOR
+  ['SuperCamilaAuditor.tsx', 'camila-auditor'],
   ['SuperRezagados.tsx', 'signup-reminders'],
   ['EnviarMensaje.tsx', 'signup-reminders'],
   ['CambiarCiudadConductor.tsx', 'change-driver-city'],

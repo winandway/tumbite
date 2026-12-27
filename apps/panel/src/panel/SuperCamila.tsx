@@ -15,6 +15,7 @@ import { Insignia } from './diseno/Insignia';
 import { FallosReportados, PreguntasDiagnostico } from './SuperCamilaFallos';
 import { BusquedasDocs } from './SuperDocsBusquedas';
 import { ProblemasRepetidos } from './SuperCamilaProblemas';
+import { AuditorCamila } from './SuperCamilaAuditor';
 import { pedir } from './api';
 import { palabra } from './diseno/palabras';
 
@@ -34,6 +35,7 @@ const T = {
       bandeja: 'Bandeja',
       conversacion: 'Conversación',
       problemas: 'Problemas repetidos',
+      auditor: 'Auditor',
       aprendizaje: 'Aprendizaje',
       fallos: 'Fallos reportados',
       preguntas: 'Preguntas de diagnóstico',
@@ -175,6 +177,7 @@ const T = {
       bandeja: 'Inbox',
       conversacion: 'Conversation',
       problemas: 'Repeated problems',
+      auditor: 'Auditor',
       aprendizaje: 'Learning',
       fallos: 'Reported issues',
       preguntas: 'Diagnostic questions',
@@ -308,6 +311,7 @@ type Vista =
   | 'bandeja'
   | 'conversacion'
   | 'problemas'
+  | 'auditor'
   | 'aprendizaje'
   | 'fallos'
   | 'preguntas'
@@ -317,6 +321,7 @@ const VISTAS: Vista[] = [
   'bandeja',
   'conversacion',
   'problemas',
+  'auditor',
   'aprendizaje',
   'fallos',
   'preguntas',
@@ -504,6 +509,10 @@ export function SuperCamila({ idioma }: { idioma: Idioma }) {
       ) : null}
       {/* C-CAMILA-PROBLEMAS: lo que se repite y la solución que el equipo aprobó. */}
       {vista === 'problemas' ? <ProblemasRepetidos idioma={idioma} /> : null}
+      {/* C-CAMILA-AUDITOR: si lo que se contestó sirvió, medido con registros que Camila no escribe. */}
+      {vista === 'auditor' ? (
+        <AuditorCamila idioma={idioma} abrir={(p) => ir('conversacion', p)} />
+      ) : null}
       {vista === 'aprendizaje' ? <Aprendizaje t={t} idioma={idioma} /> : null}
       {/* C-CAMILA-FALLOS: los fallos que reportaron los usuarios y las preguntas de diagnóstico. */}
       {vista === 'fallos' ? (
