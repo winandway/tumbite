@@ -1,10 +1,23 @@
-import { expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it } from 'vitest';
+import { usarTransporteAvisos } from '../notificaciones';
 import { mundo } from '../pruebas/ayuda';
 import { olvidarCatalogos } from '../rutas/servicios';
 // @ts-expect-error -- guion en JavaScript, sin tipos
 import { CIUDAD, demoCamiones } from '../../../../scripts/staging/camionesDemo.mjs';
 
 /** El guion que monta Camiones en el sitio de pruebas (Venezuela), contra el servidor de verdad en memoria. */
+/** Los avisos no salen a internet: se anota a qué aparato iban. */
+let sono: string[] = [];
+beforeEach(() => {
+  sono = [];
+  usarTransporteAvisos(async (_url: unknown, init?: { body?: unknown }) => {
+    const van = [JSON.parse(String(init?.body))].flat() as Array<{ to: string }>;
+    sono.push(...van.map((v) => v.to));
+    return Response.json({ data: van.map(() => ({ status: 'ok', id: 'x' })) });
+  });
+});
+afterEach(() => usarTransporteAvisos(null));
+
 const q = (v: unknown) => (v == null ? 'NULL' : `'${String(v).replace(/'/g, "''")}'`);
 async function sitio(extra: Record<string, unknown> = {}) {
   olvidarCatalogos();
@@ -24,7 +37,7 @@ async function sitio(extra: Record<string, unknown> = {}) {
       .first<{ correo: string }>()
   )?.correo;
   // Corta el guion en la llamada número `corte` que cambia algo (la llamada SÍ llegó al sitio).
-  const estado = { corte: Infinity, cambios: 0, sinFilas: false, listaCortada: false };
+  const estado = { corte: Infinity, cambios: 0, sinFilas: false };
   const contar = () => {
     if (++estado.cambios >= estado.corte) throw new Error('se cortó');
   };
@@ -39,9 +52,6 @@ async function sitio(extra: Record<string, unknown> = {}) {
       const lee = /^\s*SELECT/i.test(consulta);
       const { results } = await m.DB.prepare(consulta).all();
       if (!lee) contar();
-      // La base dice que hay uno más de los que enseña: la lista llegó cortada.
-      if (estado.listaCortada && /^SELECT COUNT/.test(consulta))
-        return [{ n: Number(results[0]?.n) + 1 }];
       return lee && estado.sinFilas ? [] : results;
     },
     ...{
@@ -81,6 +91,7 @@ it('monta, publica avisando solo al conductor de ejemplo y lo deja todo apagado 
   expect(antes).not.toBe('disponible');
   await s.demo.montar();
   expect([await s.general(), await s.aLaVista()]).toEqual(['disponible', 1]);
+  await s.telefono('xiaomi', s.correo('conductor'));
   expect(await s.demo.carga()).toBe(true);
   expect(await s.demo.desmontar()).toBe(true);
   expect([await s.general(), await s.aLaVista()]).toEqual([antes, 0]);
@@ -122,22 +133,6 @@ it('cortado en cualquier punto, se retira entero, y también se puede retomar si
   }
 }, 120_000);
 
-it('con WhatsApp encendido, o si la base no contesta la lista, no monta ni publica', async () => {
-  const w = await sitio({
-    ...{ WHATSAPP_ENCENDIDO: 'si', META_WHATSAPP_TOKEN: 'x', META_WHATSAPP_PHONE_ID: '1' },
-    WHATSAPP_PROVEEDOR: 'meta',
-  });
-  await expect(w.demo.montar()).rejects.toThrow('WhatsApp');
-  expect(await w.cuentas()).toBe(0);
-  const s = await sitio();
-  await s.demo.montar();
-  s.estado.sinFilas = true;
-  await expect(s.demo.carga()).rejects.toThrow('PARADA');
-  Object.assign(s.estado, { sinFilas: false, listaCortada: true });
-  await expect(s.demo.carga()).rejects.toThrow('PARADA');
-  expect(await s.uno('SELECT COUNT(*) AS n FROM camiones_cargas')).toBe(0);
-});
-
 /** Otro conductor con camión a la vista, de los que no son de nadie. */
 async function otroCamion(s: Awaited<ReturnType<typeof sitio>>) {
   const o = await s.m.cuenta('repartidor', 'Otro Conductor');
@@ -164,16 +159,45 @@ async function otroCamion(s: Awaited<ReturnType<typeof sitio>>) {
   return { ...o, poner };
 }
 
-it('otro conductor con los avisos del navegador puestos frena la carga', async () => {
+it('a otro conductor de la ciudad con su teléfono abierto no le llega nada', async () => {
   const s = await sitio();
   const o = await otroCamion(s);
-  await s.demo.montar();
-  await o.poner(
-    `INSERT INTO suscripciones_web (endpoint, usuario_id, app, p256dh, auth)
-     VALUES ('https://aviso.invalid/1', ?, 'repartidor', 'x', 'x')`,
-    o.id,
+  await s.telefono(
+    'otro',
+    (await s.uno(`SELECT correo AS n FROM usuarios WHERE id = ${q(o.id)}`)) as string,
   );
-  await expect(s.demo.carga()).rejects.toThrow('sonaría');
+  await s.demo.montar();
+  await s.telefono('xiaomi', s.correo('conductor'));
+  expect(await s.demo.carga()).toBe(true);
+  expect(await s.uno('SELECT COUNT(DISTINCT conductor_id) AS n FROM camiones_avisos')).toBe(1);
+  for (const t of [
+    'camiones_avisos WHERE conductor_id',
+    "avisos_enviados WHERE tipo LIKE 'camiones%' AND usuario_id",
+  ])
+    expect(await s.uno(`SELECT COUNT(*) AS n FROM ${t} = ${q(o.id)}`), t).toBe(0);
+  expect(await s.uno("SELECT COUNT(*) AS n FROM avisos_enviados WHERE tipo LIKE 'camiones%'")).toBe(
+    1,
+  );
+  expect(sono).toEqual(['xiaomi']);
+  // Si el servidor avisara a otra cuenta, el recuento de después lo dice y para.
+  await s.m.DB.prepare(
+    `CREATE TRIGGER colado AFTER INSERT ON camiones_avisos WHEN NEW.conductor_id != ${q(o.id)} BEGIN
+       INSERT INTO camiones_avisos (id, carga_id, cliente_id, conductor_id, zona_id, canal, conectado)
+       VALUES (NEW.id || 'x', NEW.carga_id, NEW.cliente_id, ${q(o.id)}, NEW.zona_id, NEW.canal, 0); END`,
+  ).run();
+  await expect(s.demo.carga()).rejects.toThrow('a otra cuenta');
+});
+
+it('sin el teléfono de la prueba, con dos, o si la base no contesta, no publica', async () => {
+  const s = await sitio();
+  await s.demo.montar();
+  await expect(s.demo.carga()).rejects.toThrow('0 aparatos');
+  await s.telefono('xiaomi', s.correo('conductor'));
+  s.estado.sinFilas = true;
+  await expect(s.demo.carga()).rejects.toThrow('PARADA');
+  s.estado.sinFilas = false;
+  await s.telefono('otro', s.correo('conductor'));
+  await expect(s.demo.carga()).rejects.toThrow('más de un teléfono');
   expect(await s.uno('SELECT COUNT(*) AS n FROM camiones_cargas')).toBe(0);
 });
 
@@ -203,5 +227,10 @@ it('un teléfono en la cuenta del equipo no deja montar; en el cliente, no deja 
   expect(await s.demo.carga()).toBe(true);
   await s.telefono('b', s.correo('cliente'));
   await expect(s.demo.carga()).rejects.toThrow('cliente');
+  await s.m.DB.prepare("DELETE FROM dispositivos WHERE token = 'b'").run();
+  await s.m.DB.prepare("UPDATE usuarios SET telefono = '+584120000000' WHERE correo = ?")
+    .bind(s.correo('cliente'))
+    .run();
+  await expect(s.demo.carga()).rejects.toThrow('celular');
   expect(await s.uno('SELECT COUNT(*) AS n FROM camiones_cargas')).toBe(1);
 });

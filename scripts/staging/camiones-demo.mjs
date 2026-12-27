@@ -2,15 +2,16 @@
 // Camiones (Venezuela) montado y desmontado en el SITIO DE PRUEBAS, para mirar Driver en un teléfono de
 // verdad (Gerencia, 27 dic 2026). Solo staging: la llave y la dirección salen de scripts/aceptacion, que
 // paran si no son las del sitio de pruebas. Entra con la cuenta demo del equipo, sin cambiarla.
-//   revisar     quién recibiría una carga, si SMS y WhatsApp están apagados y cómo está la ciudad. No
-//               cambia nada (solo abre la sesión del equipo)
+//   revisar     los teléfonos de las cuentas que usa, si los mensajes de texto están apagados y cómo está la
+//               ciudad. No cambia nada (solo abre la sesión del equipo)
 //   montar      un conductor con camión aprobado y un cliente (se reutilizan) y la ciudad encendida. Si se
 //               corta, se vuelve a correr y sigue donde iba
-//   carga       publica una carga; suena en el teléfono donde esté abierta la cuenta del conductor
+//   carga       publica una carga DIRIGIDA al camión de ejemplo: el servidor no se la avisa a ningún otro.
+//               Antes exige que el destinatario sea uno, con un solo aparato; después cuenta los avisos y
+//               se queja si salió alguno a otra cuenta
 //   desmontar   apaga la ciudad, devuelve el servicio general, cierra las cargas y esconde el camión. Al
 //               terminar Camiones queda SIEMPRE apagado en la ciudad
-// `montar` y `carga` se niegan si el aviso le podría llegar a alguien de verdad o si SMS o WhatsApp están
-// encendidos. No toca comisiones. `montar` y `desmontar` entran como el conductor: en el teléfono hay que
+// No toca comisiones. `montar` y `desmontar` entran como el conductor: en el teléfono hay que
 // entrar después de `montar`.
 // Las cuentas quedan en ~/.config/tumbite/camiones-staging.json, nunca en el repositorio ni en pantalla.
 // Uso: node scripts/staging/camiones-demo.mjs revisar|montar|carga|desmontar

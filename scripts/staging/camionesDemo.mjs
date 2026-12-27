@@ -1,7 +1,7 @@
 // Los pasos de Camiones en el sitio de pruebas (Venezuela), sin saber contra qué base corren: la orden
 // `camiones-demo.mjs` les da la del sitio de pruebas y la prueba, el servidor en memoria.
 import { randomBytes, randomInt } from 'node:crypto';
-import { motivosParaNoAvisar } from './camionesDemoReglas.mjs';
+import { motivosParaNoMontar, motivosParaNoPublicar } from './camionesDemoReglas.mjs';
 
 export const CIUDAD = { id: 'VE-MER-ELVIGIA', nombre: 'El Vigía', lat: 8.6219, lng: -71.6506 };
 
@@ -14,25 +14,22 @@ const DONDE_SUENA = `(SELECT COUNT(*) FROM dispositivos t WHERE t.usuario_id = u
  * equipo es la sesión del equipo y correoEquipo su cuenta; leer() y guardar(d) son el archivo privado; decir(texto) lo enseña.
  */
 export function demoCamiones({ pedir, sql, q, equipo, correoEquipo, leer, guardar, decir, url }) {
-  /** Falla si la base no contesta con la lista entera: sin respuesta no es «no hay nadie». */
-  async function filasDe(desde, columnas) {
-    const cuenta = await sql(`SELECT COUNT(*) AS n FROM (SELECT ${columnas} ${desde})`);
-    const filas = await sql(`SELECT ${columnas} ${desde}`);
-    if (!Number.isInteger(cuenta?.[0]?.n) || filas?.length !== cuenta[0].n)
-      throw new Error('PARADA: la base no contestó quién tiene camión');
-    return filas;
-  }
-  /** Los conductores del sitio con un camión que no sea el de ejemplo, en cualquier ciudad. */
-  const otrosCamiones = (mio) =>
-    filasDe(
-      `FROM vehiculos v JOIN usuarios u ON u.id = v.conductor_id AND u.activo = 1
+  /**
+   * A quién le llegaría la carga dirigida al camión `camion`: las mismas condiciones del servidor
+   * (`destinos` en camiones/anillos.ts), con los aparatos donde le suena a cada uno.
+   */
+  const destinatarios = (camion) =>
+    sql(
+      `SELECT u.id, ${DONDE_SUENA} AS telefonos,
+              (SELECT GROUP_CONCAT(COALESCE(t.fabricante, '') || ' ' || COALESCE(t.modelo, ''))
+                 FROM dispositivos t WHERE t.usuario_id = u.id AND t.activo = 1) AS aparatos
+         FROM vehiculos v JOIN usuarios u ON u.id = v.conductor_id AND u.activo = 1
          JOIN repartidores d ON d.usuario_id = u.id
          JOIN kyc k ON k.usuario_id = u.id AND k.estado = 'aprobado'
          LEFT JOIN camiones_fichas f ON f.vehiculo_id = v.id
-        WHERE v.tipo = 'carro' AND v.estado = 'aprobado' AND v.carroceria IS NOT NULL
-          AND COALESCE(f.visible, 1) = 1 AND u.id != ${q(mio ?? '')}
+        WHERE v.id = ${q(camion ?? '')} AND v.tipo = 'carro' AND v.estado = 'aprobado'
+          AND COALESCE(f.visible, 1) = 1
         GROUP BY u.id`,
-      `u.correo, u.telefono, ${DONDE_SUENA} AS telefonos`,
     );
   const general = async () =>
     (await pedir('GET', '/datos/admin/servicios', undefined, equipo)).servicios.find(
@@ -42,36 +39,34 @@ export function demoCamiones({ pedir, sql, q, equipo, correoEquipo, leer, guarda
     (await pedir('GET', '/datos/admin/camiones', undefined, equipo)).zonas;
   const ciudadAhora = async () => (await ciudades()).find((z) => z.id === CIUDAD.id);
 
+  /** Las cuentas que usa el guion, con sus teléfonos. No cambia nada. */
   async function revisar() {
     const { config } = await pedir('GET', '/datos/admin/camiones', undefined, equipo);
-    const { gasto } = await pedir('GET', '/datos/admin/telefono-codigo', undefined, equipo);
     const ciudad = await ciudadAhora();
-    const otros = await otrosCamiones(leer()?.conductor?.id);
     const d = leer();
-    // Las que usa el guion: la del equipo, con la que entra, y las dos de ejemplo. Al cliente le suena cada
-    // precio y cada mensaje, así que tampoco puede tener un teléfono; el conductor, solo el de la prueba.
     const suena = async (correo) =>
-      (await sql(`SELECT ${DONDE_SUENA} AS n FROM usuarios u WHERE u.correo = ${q(correo)}`))[0]?.n;
+      (
+        await sql(
+          `SELECT ${DONDE_SUENA} AS n, u.telefono FROM usuarios u WHERE u.correo = ${q(correo)}`,
+        )
+      )[0];
+    // Al cliente le suena cada precio y cada mensaje: ni teléfono, ni navegador, ni celular en su cuenta.
+    const cliente = d?.cliente?.id ? await suena(d.cliente.correo) : { n: 0, telefono: null };
     const propias = {
-      equipo: await suena(correoEquipo),
-      cliente: d?.cliente?.id ? await suena(d.cliente.correo) : 0,
-      conductor: d?.conductor?.id ? await suena(d.conductor.correo) : 0,
+      equipo: (await suena(correoEquipo))?.n,
+      cliente: cliente?.n,
+      celularCliente: cliente ? cliente.telefono : undefined,
+      conductor: d?.conductor?.id ? (await suena(d.conductor.correo))?.n : 0,
     };
-    const motivos = motivosParaNoAvisar({
-      propias,
-      smsActivo: config?.smsActivo,
-      whatsappActivo: gasto?.whatsappEncendido,
-      otros,
-    });
+    const motivos = motivosParaNoMontar({ smsActivo: config?.smsActivo, propias });
     decir(`${CIUDAD.nombre}: ${ciudad?.estado}; cargas abiertas: ${ciudad?.cargasAbiertas}`);
-    decir(`otros conductores con camión a la vista: ${otros.length}`);
     decir(
       `suenan: equipo ${propias.equipo}, cliente ${propias.cliente}, conductor ${propias.conductor}`,
     );
-    decir(motivos.length ? `NO se puede avisar: ${motivos.join('; ')}` : 'se puede avisar');
+    decir(motivos.length ? `NO se puede: ${motivos.join('; ')}` : 'se puede');
     return motivos;
   }
-  async function exigirSoloElMio() {
+  async function exigirSoloLasMias() {
     const motivos = await revisar();
     if (motivos.length) throw new Error(`PARADA: ${motivos.join('; ')}`);
   }
@@ -84,7 +79,7 @@ export function demoCamiones({ pedir, sql, q, equipo, correoEquipo, leer, guarda
     (await sql(`SELECT id FROM vehiculos WHERE conductor_id = ${q(id)}`))[0]?.id;
 
   /**
-   * Correo de un dominio que no existe y celular de una serie imposible (0400): no son de nadie. El correo
+   * Correo de un dominio que no existe; celular, solo el conductor y de una serie imposible (0400). El correo
    * y la clave se guardan ANTES de registrar: si algo se corta, se retoma y se puede retirar.
    */
   async function cuenta(d, papel, nombre, rol) {
@@ -109,9 +104,10 @@ export function demoCamiones({ pedir, sql, q, equipo, correoEquipo, leer, guarda
         })
       ).usuario.id;
     guardar(d);
+    const celular = rol === 'repartidor' ? `+58400${randomInt(1e6, 1e7)}` : null;
     await sql(
-      `UPDATE usuarios SET es_prueba = 1, telefono = ${q(`+58400${randomInt(1e6, 1e7)}`)},
-         telefono_verificado_en = datetime('now'), zona_id = ${q(CIUDAD.id)}, lugar_pais = 'VE',
+      `UPDATE usuarios SET es_prueba = 1, telefono = ${q(celular)},
+         telefono_verificado_en = ${celular ? "datetime('now')" : 'NULL'}, zona_id = ${q(CIUDAD.id)}, lugar_pais = 'VE',
          lugar_estado = 'Mérida', lugar_ciudad = ${q(CIUDAD.nombre)}, lugar_id = 've-mer-el-vigia',
          lugar_lat = ${CIUDAD.lat}, lugar_lng = ${CIUDAD.lng}, lugar_en = datetime('now')
        WHERE id = ${q(c.id)}`,
@@ -184,7 +180,7 @@ export function demoCamiones({ pedir, sql, q, equipo, correoEquipo, leer, guarda
     pedir('PUT', `/datos/admin/camiones/zonas/${CIUDAD.id}`, { activo }, equipo);
 
   async function montar() {
-    await exigirSoloElMio();
+    await exigirSoloLasMias();
     const d = leer() ?? { url, ciudad: CIUDAD };
     // Antes de tocar nada: encender la ciudad también enciende el servicio general, y hay que devolverlo.
     if (!d.montado) {
@@ -210,26 +206,36 @@ export function demoCamiones({ pedir, sql, q, equipo, correoEquipo, leer, guarda
   async function carga() {
     const d = leer();
     if (!d?.montado || !d.conductor?.listo || !d.cliente?.id) throw new Error('primero: montar');
-    await exigirSoloElMio();
+    await exigirSoloLasMias();
     const dia = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+    const token = await entrar(d.cliente);
+    // Lo último antes de publicar: el único destinatario es el conductor de ejemplo, con UN aparato.
+    const van = await destinatarios(d.conductor.camion);
+    const motivos = motivosParaNoPublicar(van, d.conductor.id);
+    if (motivos.length) throw new Error(`PARADA: ${motivos.join('; ')}`);
+    decir(`le llegará solo al conductor de ejemplo, en: ${van[0].aparatos ?? 'un navegador'}`);
     const r = await pedir(
       'POST',
       '/datos/camiones/cargas',
       {
         ...{ zonaId: CIUDAD.id, dia, quienCarga: 'conductor', pisoRecoger: 0, pisoEntregar: 2 },
+        // Dirigida a ESE camión: el servidor no se la avisa a ningún otro (Gerencia, 27 dic 2026).
+        camionId: d.conductor.camion,
         queLleva: 'Una nevera, un juego de sala y diez cajas',
         ...{ recoger: 'Avenida Principal, casa 10', entregar: 'Calle 2, edificio 5' },
       },
-      await entrar(d.cliente),
+      token,
     );
+    // Lo que de verdad salió: el registro de Camiones y la campana de cada cuenta.
     const avisos = await sql(
-      `SELECT canal, conductor_id AS id FROM camiones_avisos WHERE carga_id = ${q(r.id)}`,
+      `SELECT canal, conductor_id AS id FROM camiones_avisos WHERE carga_id = ${q(r.id)}
+       UNION ALL SELECT 'campana', usuario_id FROM avisos_enviados
+         WHERE instr(COALESCE(datos_json, ''), ${q(r.id)}) > 0`,
     );
     const ajenos = avisos.filter((a) => a.id !== d.conductor.id).length;
-    decir(
-      `carga ${r.id}; avisos: ${avisos.map((a) => a.canal).join(', ') || 'ninguno'}; ajenos: ${ajenos}`,
-    );
-    return Boolean(avisos.length) && !ajenos;
+    decir(`carga ${r.id}; avisos: ${avisos.map((a) => a.canal).join(', ') || 'ninguno'}`);
+    if (ajenos) throw new Error(`PARADA: ${ajenos} aviso(s) a otra cuenta. Avisa a Gerencia`);
+    return avisos.some((a) => a.canal === 'aviso');
   }
 
   /** Retira lo que haya, también lo que quedó a medias. Un paso que falla no frena a los demás. */
