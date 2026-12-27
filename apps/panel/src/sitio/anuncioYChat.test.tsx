@@ -142,7 +142,7 @@ describe('C-ANUNCIO-NO-TAPA-CHAT', () => {
       return Number(/z-index: (\d+);/.exec(bloque.slice(0, bloque.indexOf('}')))?.[1]);
     };
     const fondo = capa('portada.css', '.ld-anuncio-fondo');
-    expect(fondo).toBeGreaterThan(capa('../estilos.css', '.cabecera'));
+    expect(fondo).toBeGreaterThan(capa('corporativa.css', '.web-publica .cabecera'));
     expect(fondo).toBeLessThan(capa('../estilos.css', '.chat-soporte-burbuja'));
     expect(fondo).toBeLessThan(capa('../estilos.css', '.chat-soporte'));
   });
