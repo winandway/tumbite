@@ -102,6 +102,7 @@
   <url><loc>https://divoox.com/docs/ordering/cargo-and-moving</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/refrigerated-cargo</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/call-an-ambulance</loc><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/ordering/hire-a-truck</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/order-covered-trike</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/order-cargo-trike</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/ride-change-destination</loc><priority>0.7</priority></url>
@@ -236,6 +237,7 @@
   <url><loc>https://divoox.com/docs/drivers/drive-suv-van-truck</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-refrigerated-truck</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/list-your-ambulance</loc><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/drivers/offer-your-truck</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/driver-water-refill</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-covered-trike</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-cargo-trike</loc><priority>0.7</priority></url>
@@ -511,6 +513,7 @@
   <url><loc>https://divoox.com/es/docs/ordering/cargo-and-moving</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/refrigerated-cargo</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/call-an-ambulance</loc><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/ordering/hire-a-truck</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/order-covered-trike</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/order-cargo-trike</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/ride-change-destination</loc><priority>0.7</priority></url>
@@ -645,6 +648,7 @@
   <url><loc>https://divoox.com/es/docs/drivers/drive-suv-van-truck</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-refrigerated-truck</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/list-your-ambulance</loc><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/drivers/offer-your-truck</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/driver-water-refill</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-covered-trike</loc><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-cargo-trike</loc><priority>0.7</priority></url>
