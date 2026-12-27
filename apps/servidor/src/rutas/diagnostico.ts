@@ -2665,6 +2665,30 @@ diagnostico.post('/interno/diagnostico/moto/armar', async (c) => {
 });
 
 /**
+ * Lo que cuelga de un viaje, además de lo que «moto/limpiar» ya borra por su nombre. El 26 dic faltaban
+ * `sms_respaldo_viaje` y `equipo_cuentas`: la base se negaba y las cuentas temporales se quedaban. Una
+ * tabla nueva que apunte a `operaciones` va aquí (lo vigila guionRegaloLimpia.test.ts).
+ */
+export const CUELGAN_DEL_VIAJE = [
+  'paradas_viaje',
+  'cambios_viaje',
+  'llamadas_viaje',
+  'sms_respaldo_viaje',
+  'intentos_codigo_viaje',
+  'abordajes_confirmados',
+  'reportes_no_abordo',
+  'cobros_viaje_revision',
+  'pasos_sin_senal',
+  'viajes_pago_movil',
+  'viajes_efectivo',
+  'cobros_viaje',
+  'envios_persona',
+  'mensajes_viaje',
+  'alertas_viaje',
+  'ayuda_viajes',
+];
+
+/**
  * Las filas que apuntan a las cuentas o a los viajes temporales («tabla.columna: cuántas»). Solo lee, y
  * solo cuando la limpieza falló: el esquema crece y así se sabe qué tabla nueva le falta.
  */
@@ -2692,6 +2716,8 @@ diagnostico.post('/interno/diagnostico/moto/limpiar', async (c) => {
   const admin = `zz-mt-a-${s}`;
   const ops = `SELECT id FROM operaciones WHERE cliente_id = '${cliente}'`;
   const borrar = [
+    ...CUELGAN_DEL_VIAJE.map((t) => db.prepare(`DELETE FROM ${t} WHERE operacion_id IN (${ops})`)),
+    db.prepare('DELETE FROM equipo_cuentas WHERE usuario_id = ?').bind(admin),
     db.prepare(`DELETE FROM calificaciones_viaje WHERE operacion_id IN (${ops})`),
     db.prepare(`DELETE FROM viajes_compartidos WHERE operacion_id IN (${ops})`),
     db.prepare(`DELETE FROM emergencias_viaje WHERE operacion_id IN (${ops})`),

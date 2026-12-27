@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, expect, it, vi } from 'vitest';
 import { mundo } from './pruebas/ayuda';
+import { CUELGAN_DEL_VIAJE } from './rutas/diagnostico';
 
 /**
  * C-GUIONES-LIMPIEZA-DICE (27 dic 2026) — todos los países. Corre el guion del regalo de verdad contra
@@ -48,3 +50,21 @@ it('el guion del regalo termina y limpia todo lo suyo', async () => {
   expect(salida).toBeUndefined();
   expect(dicho.join('\n')).toContain('la limpieza no dejó nada temporal');
 }, 90_000);
+
+it('la limpieza borra toda tabla que cuelga de un viaje', async () => {
+  const m = mundo();
+  await m.llamar('GET', '/datos/salud');
+  const { results } = await m.DB.prepare(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND sql LIKE '%REFERENCES operaciones%'",
+  ).all<{ name: string }>();
+  const ruta = readFileSync(
+    fileURLToPath(new URL('./rutas/diagnostico.ts', import.meta.url).href),
+    'utf8',
+  );
+  const limpiar = ruta.slice(ruta.indexOf("'/interno/diagnostico/moto/limpiar'"));
+  const faltan = results
+    .map((t) => t.name)
+    .filter((t) => !CUELGAN_DEL_VIAJE.includes(t) && !limpiar.includes(`DELETE FROM ${t} WHERE`));
+  expect(results.length).toBeGreaterThan(20);
+  expect(faltan).toEqual([]);
+});
