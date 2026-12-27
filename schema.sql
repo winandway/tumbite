@@ -6344,6 +6344,47 @@ CREATE TABLE IF NOT EXISTS soporte_medios_wa (
   media_id TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS camila_mensajes_hilo ON camila_mensajes(persona_id, creado_en);
+-- C-CAMILA-ESCUCHA (26 dic 2026): cada audio (y después cada foto, video o documento) que Camila recibe
+-- deja UNA fila con lo que pasó: si llegó, si se bajó, si se transcribió y qué se entendió. El archivo no
+-- se guarda; `texto` es lo transcrito o leído (el mismo mensaje del hilo). De aquí cuenta el panel.
+CREATE TABLE IF NOT EXISTS camila_medios (
+  id TEXT PRIMARY KEY,
+  persona_id TEXT NOT NULL,
+  canal TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK(tipo IN ('audio','image','video','document')),
+  media_id TEXT,
+  estado TEXT NOT NULL,
+  detalle TEXT,
+  mime TEXT,
+  bytes INTEGER,
+  duracion_ms INTEGER,
+  idioma TEXT,
+  texto TEXT,
+  dudosos INTEGER NOT NULL DEFAULT 0,
+  motor TEXT,
+  microdolares INTEGER NOT NULL DEFAULT 0,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS camila_medios_dia ON camila_medios(creado_en);
+CREATE INDEX IF NOT EXISTS camila_medios_persona ON camila_medios(persona_id, creado_en);
+-- C-CAMILA-AUDIO-SIN-ESPERA (27 dic 2026): la nota de voz que se está atendiendo. Se apunta antes de
+-- contestarle al aviso y se borra al terminar; el reloj retoma la que quedó cortada. Sin nombre ni teléfono.
+CREATE TABLE IF NOT EXISTS whatsapp_en_curso (
+  wamid TEXT PRIMARY KEY,
+  persona_id TEXT NOT NULL,
+  media_id TEXT,
+  -- El id con que su mensaje entra al hilo: así otra vuelta sabe si ya entró.
+  mensaje_id TEXT NOT NULL,
+  marca TEXT NOT NULL,
+  -- 1 cuando ya se oyó; `texto` es lo oído (NULL si no se pudo).
+  oido INTEGER NOT NULL DEFAULT 0,
+  texto TEXT,
+  tomas INTEGER NOT NULL DEFAULT 0,
+  -- Quién lo atiende ahora y desde cuándo (vence sola).
+  reserva TEXT,
+  reservado_en TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS camila_casos (
   id TEXT PRIMARY KEY,
   persona_id TEXT NOT NULL,
@@ -7438,7 +7479,7 @@ CREATE TABLE IF NOT EXISTS whatsapp_entrantes (
   -- HMAC del número con WHATSAPP_HUELLA_SECRETO; NULL si el sitio no tiene ese secreto.
   numero_hash TEXT,
   tipo TEXT NOT NULL DEFAULT 'text',
-  -- «ok» o «fallido»; los intentos (también los fallidos) cuentan para el tope por número.
+  -- «ok», «fallido» o, solo un audio que se está atendiendo, «en_curso»; los intentos (también los fallidos) cuentan para el tope por número.
   estado TEXT NOT NULL DEFAULT 'ok',
   intentos INTEGER NOT NULL DEFAULT 1,
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
