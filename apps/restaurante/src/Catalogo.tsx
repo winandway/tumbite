@@ -55,7 +55,7 @@ import {
   tipoDeArchivo,
 } from './catalogoLogica';
 import { CargaRapida } from './CargaRapida';
-import { usePermisoIaFoto } from './permisoIaFoto';
+import { LineaFotoIa, usePermisoIaFoto } from './permisoIaFoto';
 
 /**
  * Catálogo de Divoox Merchant (C-MERCHANT-CATALOGO, 27 nov 2026). Todos los países.
@@ -972,12 +972,15 @@ function FormProducto({
       </View>
       {errores.imagen ? <Text style={e.error}>{errores.imagen}</Text> : null}
       {v.imagen.startsWith('/media/fotos/') ? (
-        <BotonGrande
-          texto={leyendo ? t.leyendoFoto : t.leerFoto}
-          tipo="borde"
-          alTocar={() => void leerFoto()}
-          desactivado={leyendo || subiendo}
-        />
+        <>
+          <BotonGrande
+            texto={leyendo ? t.leyendoFoto : t.leerFoto}
+            tipo="borde"
+            alTocar={() => void leerFoto()}
+            desactivado={leyendo || subiendo}
+          />
+          <LineaFotoIa />
+        </>
       ) : null}
       <Campo
         etiqueta={t.codigo}
@@ -1245,6 +1248,7 @@ function CargaMasiva({ cerrar, recargar }: { cerrar: () => void; recargar: () =>
         alTocar={() => void fotoDeLista()}
         desactivado={trabajando !== ''}
       />
+      <LineaFotoIa />
       {trabajando ? <Text style={{ color: '#666B73', marginTop: 10 }}>{trabajando}</Text> : null}
       {error ? <Text style={[e.error, { marginTop: 10 }]}>{error}</Text> : null}
       {aviso ? (

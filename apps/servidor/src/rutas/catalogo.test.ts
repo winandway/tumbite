@@ -198,6 +198,14 @@ describe('lista de activación del restaurante (C-ACTIVACION)', () => {
       'fotos',
       'cobro',
     ]);
+    // C-COMERCIO-LISTA-UNICA: la lista entera va en «puntos» (ya aprobado, la portada no frena).
+    expect(faltan({ items: mio.datos.restaurante.activacion.puntos })).toEqual([
+      'horario',
+      'platos',
+      'portada',
+      'cobro',
+      'fotos',
+    ]);
     const cerrado = await m.llamar(
       'PATCH',
       '/datos/mi-restaurante/abierto',

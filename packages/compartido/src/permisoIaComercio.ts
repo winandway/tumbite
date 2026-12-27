@@ -58,5 +58,46 @@ export const textosPermisoIaComercio = (idioma: Idioma) =>
 export const hayQuePedirPermisoIaComercio = (permisoIa: boolean | null | undefined) =>
   permisoIa !== true;
 
-/** El servidor responde 403 con este código cuando falta el «sí» (una pantalla vieja, otro equipo). */
+/**
+ * C-COMERCIO-FOTO-SIN-PERMISO (26 dic 2026, orden de Richard) — todos los países. «Queda totalmente
+ * prohibido hacerle firmar cosas a la gente… Eso solamente se hace si Google nos obliga». La ventana
+ * del permiso tuvo cero respuestas en producción: el comercio se quedaba ahí.
+ *
+ * La ÚNICA pieza que decide dónde se pide ese permiso: SOLO en el iPhone (Apple 5.1.2(i)). En Android
+ * y en la web no hay ventana, ni «sí», ni «no», ni fila para quitarlo: una línea junto al botón de la
+ * foto dice cómo se procesa, con el enlace a la política. El servidor decide con la misma función.
+ */
+export type PlataformaComercio = 'ios' | 'android' | 'web';
+
+/** Todo lo que no es iPhone ni Android cuenta como web (el panel de comercios no manda plataforma). */
+export const plataformaComercio = (os: string | null | undefined): PlataformaComercio =>
+  os === 'ios' ? 'ios' : os === 'android' ? 'android' : 'web';
+
+/** La plataforma de la cabecera `x-tumbite-app` («restaurante/0.1.48 ios»). Sin cabecera, web. */
+export const plataformaDeCabeceraApp = (cabecera: string | null | undefined): PlataformaComercio =>
+  plataformaComercio(/\s(ios|android|web)\s*$/.exec(cabecera ?? '')?.[1]);
+
+/** ¿Hace falta el «sí» guardado para leer la foto? Solo en el iPhone. */
+export const exigePermisoIaComercio = (p: PlataformaComercio) => p === 'ios';
+
+/**
+ * La línea de Android y de la web, junto al botón de la foto. Sin país, sin proveedor y sin prometer
+ * qué hará el proveedor (regla de Richard del 26 dic 2026). Informa; no pide nada.
+ */
+const LINEA_FOTO_COMERCIO = {
+  es: {
+    linea:
+      'Al leer la foto, un proveedor externo la procesa automáticamente; puede guardarla fuera de tu país y usarla para mejorar su servicio, según sus condiciones. No subas fotos con datos de personas.',
+    privacidad: 'Privacidad',
+  },
+  en: {
+    linea:
+      'When we read the photo, an outside provider processes it automatically; it may store it outside your country and use it to improve its service, under its terms. Don’t upload photos with personal information.',
+    privacidad: 'Privacy',
+  },
+} as const;
+export const textosLineaFotoComercio = (idioma: Idioma) =>
+  idioma === 'en' ? LINEA_FOTO_COMERCIO.en : LINEA_FOTO_COMERCIO.es;
+
+/** El servidor responde 403 con este código cuando falta el «sí» (solo al iPhone). */
 export const CODIGO_FALTA_PERMISO_IA = 'permiso_ia';
