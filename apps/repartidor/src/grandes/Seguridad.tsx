@@ -1,14 +1,26 @@
 import { useEffect, useState } from 'react';
-import { Alert, Linking, Platform, Pressable, Share, Switch, TextInput, View } from 'react-native';
+import { Alert, Platform, Pressable, Share, Switch, TextInput, View } from 'react-native';
 import * as Location from 'expo-location';
-import { type Api, ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import {
+  type Api,
+  ErrorApi,
+  type Idioma,
+  TEXTOS_PREGUNTA_PANICO,
+  enIdioma,
+  numeroEmergencia,
+} from '@tumbite/compartido';
 import { Boton, C, Deslizador, e, Text } from '@tumbite/movil';
+import {
+  abrirMarcador,
+  useAvisoEmergencia,
+  useLugarEmergencia,
+} from '@tumbite/movil/src/emergencia';
 import { cargarAccesibilidad, fijarAuditiva } from './accesibilidad';
 import { COLOR_TEXTO_DE_FONDO } from '@tumbite/movil';
 
 /**
  * C-SEGURIDAD-REPARTIDOR (29 oct 2026), como el centro de seguridad de Dasher y Uber Driver:
- * emergencia (avisa a nuestro equipo y marca al número de emergencias del país), compartir el
+ * llamar al número de emergencias del país, emergencia (avisa a nuestro equipo), compartir el
  * recorrido con un contacto y reportar un incidente.
  */
 const T = {
@@ -16,7 +28,7 @@ const T = {
     titulo: 'Seguridad',
     emergencia: 'Emergencia',
     deslizarEmergencia: 'Desliza para emergencias',
-    emergenciaAyuda: 'Avisa a nuestro equipo con tu ubicación y te deja llamar a emergencias.',
+    emergenciaAyuda: 'Avisa a nuestro equipo con tu ubicación.',
     seguro: '¿Avisar una emergencia? Nuestro equipo recibe tu ubicación ahora mismo.',
     si: 'Sí, avisar',
     no: 'No',
@@ -46,7 +58,7 @@ const T = {
     titulo: 'Safety',
     emergencia: 'Emergency',
     deslizarEmergencia: 'Slide for emergency help',
-    emergenciaAyuda: 'Alerts our team with your location and lets you call emergency services.',
+    emergenciaAyuda: 'Alerts our team with your location.',
     seguro: 'Report an emergency? Our team gets your location right now.',
     si: 'Yes, alert',
     no: 'No',
@@ -91,18 +103,20 @@ function confirmar(mensaje: string, si: string, no: string): Promise<boolean> {
   );
 }
 
-async function dondeEstoy() {
-  try {
-    const p = await Location.getLastKnownPositionAsync();
-    return p ? { lat: p.coords.latitude, lng: p.coords.longitude } : {};
-  } catch {
-    return {};
-  }
-}
-
-export function Seguridad({ api, idioma }: { api: Api; idioma: Idioma }) {
+export function Seguridad({
+  api,
+  idioma,
+  pais,
+}: {
+  api: Api;
+  idioma: Idioma;
+  /** El país de su zona, o el último guardado en el teléfono (sin señal). */
+  pais: string | null;
+}) {
   const t = enIdioma(T, idioma);
-  const [numero, setNumero] = useState<string | null>(null);
+  const numero = numeroEmergencia(pais);
+  const lugarEmergencia = useLugarEmergencia(() => Location.getLastKnownPositionAsync());
+  const { sinAviso, avisar } = useAvisoEmergencia();
   const [aviso, setAviso] = useState('');
   const [error, setError] = useState('');
   const [motivo, setMotivo] = useState('');
@@ -124,20 +138,15 @@ export function Seguridad({ api, idioma }: { api: Api; idioma: Idioma }) {
     }
   }
 
+  /** Desliza y confirma: avisa al equipo. Llamar no depende de esto (el botón de arriba). */
   async function emergencia() {
     if (!(await confirmar(t.seguro, t.si, t.no))) return;
     setError('');
-    try {
-      const r = await api.pedir<{ numero: string }>(
-        'POST',
-        '/datos/repartidor/emergencia',
-        await dondeEstoy(),
-      );
-      setNumero(r.numero);
-      setAviso(t.avisado);
-    } catch (x) {
-      falla(x);
-    }
+    setAviso('');
+    await avisar(
+      () => api.pedir('POST', '/datos/repartidor/emergencia', lugarEmergencia()),
+      () => setAviso(t.avisado),
+    );
   }
   async function compartir() {
     setError('');
@@ -161,7 +170,7 @@ export function Seguridad({ api, idioma }: { api: Api; idioma: Idioma }) {
       await api.pedir('POST', '/datos/repartidor/incidentes', {
         motivo,
         detalle,
-        ...(await dondeEstoy()),
+        ...lugarEmergencia(),
       });
       setMotivo('');
       setDetalle('');
@@ -173,6 +182,13 @@ export function Seguridad({ api, idioma }: { api: Api; idioma: Idioma }) {
 
   return (
     <View style={{ padding: 16, gap: 12 }} testID="seguridad">
+      {/* C-EMERGENCIA-LLAMA-PRIMERO: siempre y de primero. No pide nada al servidor ni a la red. */}
+      <Boton
+        testID="seguridad-llamar"
+        icono="call-outline"
+        texto={t.llamar(numero)}
+        alTocar={() => abrirMarcador(numero)}
+      />
       {error ? <Text style={e.error}>{error}</Text> : null}
       {aviso ? <Text style={{ color: C.exito, fontWeight: '700' }}>{aviso}</Text> : null}
       <View style={[e.tarjeta, { gap: 8 }]}>
@@ -187,8 +203,14 @@ export function Seguridad({ api, idioma }: { api: Api; idioma: Idioma }) {
           alConfirmar={() => emergencia()}
         />
         <Text style={{ color: '#666B73', fontSize: 13 }}>{t.emergenciaAyuda}</Text>
-        {numero ? (
-          <Boton texto={t.llamar(numero)} alTocar={() => void Linking.openURL(`tel:${numero}`)} />
+        {sinAviso ? (
+          <Text
+            accessibilityRole="alert"
+            testID="emergencia-sin-aviso"
+            style={{ color: '#C20A1A', fontSize: 15 }}
+          >
+            {enIdioma(TEXTOS_PREGUNTA_PANICO, idioma).sinAviso}
+          </Text>
         ) : null}
       </View>
       <View style={[e.tarjeta, { gap: 6 }]}>

@@ -21,7 +21,7 @@ const APPS = [
   {
     nombre: 'Driver (conductor)',
     archivo: 'apps/repartidor/src/viajes/ViajeActivo.tsx',
-    abre: 'if (r.panicoId) setPanico({ id: r.panicoId, numero: r.numero })',
+    abre: 'alCaso={setPanico}',
     ruta: '/datos/conductor/operaciones/${viaje.id}/emergencia/${panico.id}/respuesta',
   },
 ];

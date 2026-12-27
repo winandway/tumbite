@@ -1,26 +1,39 @@
 import { useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
-import { type Api, ErrorApi, type Idioma } from '@tumbite/compartido';
+import { Pressable, View } from 'react-native';
+import {
+  type Api,
+  ErrorApi,
+  type Idioma,
+  TEXTOS_PREGUNTA_PANICO,
+  enIdioma,
+  numeroEmergencia,
+} from '@tumbite/compartido';
 import { Boton, C, Campo, e, Text } from '@tumbite/movil';
+import { abrirMarcador, useAvisoEmergencia } from '@tumbite/movil/src/emergencia';
 import { textosGrandes } from './textos';
 
 /**
  * Ayuda dentro del pedido, como en Dasher y Uber: motivos predefinidos que abren un ticket con el
- * pedido, y el botón de emergencia (911) con registro para el equipo.
+ * pedido, y el botón de emergencia (el número del país) con registro para el equipo.
  */
 export function AyudaPedido({
   api,
   idioma,
   pedidoId,
+  pais,
   alCerrar,
 }: {
   api: Api;
   idioma: Idioma;
   pedidoId: string;
+  /** El país de su zona, o el último guardado en el teléfono (sin señal). */
+  pais: string | null;
   alCerrar: () => void;
 }) {
   const t = textosGrandes(idioma).ayuda;
   const tp = textosGrandes(idioma).pedido;
+  const numero = numeroEmergencia(pais);
+  const { sinAviso, avisar } = useAvisoEmergencia();
   const [motivo, setMotivo] = useState<string | null>(null);
   const [detalle, setDetalle] = useState('');
   const [mensaje, setMensaje] = useState('');
@@ -42,15 +55,18 @@ export function AyudaPedido({
       setEnviando(false);
     }
   }
-  async function emergencia() {
-    void api
-      .pedir('POST', '/datos/quejas', {
-        tipo: 'soporte',
-        pedidoId,
-        texto: '[EMERGENCIA] El conductor llamó al 911 desde la app.',
-      })
-      .catch(() => undefined);
-    await Linking.openURL('tel:911');
+  /** C-EMERGENCIA-LLAMA-PRIMERO: el marcador en este mismo toque; el aviso sale a la vez. */
+  function emergencia() {
+    abrirMarcador(numero);
+    void avisar(
+      () =>
+        api.pedir('POST', '/datos/quejas', {
+          tipo: 'soporte',
+          pedidoId,
+          texto: `[EMERGENCIA] El conductor abrió la llamada al ${numero} desde la app.`,
+        }),
+      () => undefined,
+    );
   }
   return (
     <View style={[e.tarjeta, { gap: 8 }]} testID="ayuda-pedido">
@@ -82,14 +98,26 @@ export function AyudaPedido({
       <Boton texto={t.enviar} alTocar={() => void enviar()} cargando={enviando} />
       <Boton texto={t.cancelar} alTocar={alCerrar} secundario />
       <Pressable
-        onPress={() => void emergencia()}
+        testID="ayuda-emergencia-llamar"
+        onPress={emergencia}
         accessibilityRole="button"
         accessibilityLabel={tp.emergencia}
         style={{ alignItems: 'center', paddingVertical: 8 }}
       >
-        <Text style={{ color: C.primario, fontWeight: '800' }}>{tp.emergencia} · 911</Text>
-        <Text style={{ color: '#6B7078', fontSize: 12 }}>{tp.emergenciaAyuda}</Text>
+        <Text
+          style={{ color: C.primario, fontWeight: '800' }}
+        >{`${tp.emergencia} · ${numero}`}</Text>
+        <Text style={{ color: '#6B7078', fontSize: 12 }}>{tp.emergenciaAyuda(numero)}</Text>
       </Pressable>
+      {sinAviso ? (
+        <Text
+          accessibilityRole="alert"
+          testID="emergencia-sin-aviso"
+          style={{ color: '#C20A1A', fontSize: 15 }}
+        >
+          {enIdioma(TEXTOS_PREGUNTA_PANICO, idioma).sinAviso}
+        </Text>
+      ) : null}
     </View>
   );
 }
