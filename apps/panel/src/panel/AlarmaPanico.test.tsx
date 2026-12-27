@@ -25,6 +25,19 @@ describe('C-PANICO-PANEL', () => {
     expect(debeSonar({ cantidad: 1, ultimo: 't1', enRojo: 1 }, 't1|1')).toBe(false);
   });
 
+  it('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: la sirena sigue a `suenan`; pasada su media hora, solo la franja', async () => {
+    expect(debeSonar({ cantidad: 1, ultimo: 't1', suenan: 0 }, null)).toBe(false);
+    expect(debeSonar({ cantidad: 1, ultimo: 't1', suenan: 1 }, null)).toBe(true);
+    vi.stubGlobal(
+      'fetch',
+      async () => new Response(JSON.stringify({ cantidad: 1, ultimo: 't1', suenan: 0 })),
+    );
+    render(<AlarmaPanico idioma="es" base="/equipo" />);
+    expect(await screen.findByTestId('alarma-panico')).toHaveTextContent('tómalo o ciérralo');
+    expect(screen.queryByRole('button', { name: 'Silenciar' })).toBeNull();
+    cleanup();
+  });
+
   it('atender uno no vuelve a encender la sirena, y el siguiente que suba a rojo sí suena', () => {
     // Dos en rojo, silenciados; alguien atiende uno.
     expect(debeSonar({ cantidad: 1, ultimo: 't1', enRojo: 1 }, 't2|2')).toBe(false);

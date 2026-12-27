@@ -9,6 +9,7 @@ import {
   colorCasoPanico,
   enIdioma,
   minutosDeUbicacion,
+  numeroEmergencia,
   ubicacionEsDeAhora,
 } from '@tumbite/compartido';
 import { Hora } from './horario';
@@ -27,7 +28,9 @@ import './casoPanico.css';
  * C-EMERGENCIA-CONDUCTOR-SE-ATIENDE (26 dic 2026): la misma tarjeta para la emergencia que un conductor toca
  * en Driver (`rol: 'repartidor'`). A él nadie le pregunta antes si está bien: nace en rojo. Una de
  * antes que nunca se cerró (`anterior`) se ve en ámbar y con su fecha; si es de hace más de un día
- * (`plegada`), en gris.
+ * (`plegada`), en gris. Sin nada en curso (`en_curso` 0), en ámbar y sin sirena. Lo primero es «Llamar» a
+ * quien tocó; se cierra con un toque; «Tomar el caso» calla la sirena para todos sin cerrarlo. La
+ * tarjeta nunca dice que Divoox manda ayuda.
  */
 export type CasoPanicoDatos = Record<string, unknown> & { id: unknown; operacion_id?: unknown };
 
@@ -47,6 +50,13 @@ const T = {
     recien: 'hace menos de un minuto',
     conductorUltima: 'Última ubicación del conductor',
     verde: 'Dijo que fue sin querer',
+    sinCurso: 'Por atender · sin viaje en curso, puede ser un toque sin querer',
+    noSeSupo: 'No pudimos saber si tenía un viaje en curso: lo tratamos como si lo tuviera.',
+    abrioLlamada: (n: string) => `La app abrió la llamada al ${n}.`,
+    tomar: 'Tomar el caso',
+    tomarAyuda: 'Calla la sirena para todo el equipo. El caso sigue abierto hasta que se cierre.',
+    tomado: (quien: string) => `Lo tiene ${quien} desde`,
+    alguien: 'el equipo',
     ambar: 'Esperando su respuesta',
     toques: (n: number) => `Tocó ${n} veces`,
     pasajero: 'Pasajero',
@@ -66,19 +76,16 @@ const T = {
     sinMensajes: 'Todavía no hay mensajes.',
     pregunta: 'Pregunta lista',
     elegir: 'Elige una pregunta…',
-    elegirCierre: 'Elige qué pasó…',
     escribir: 'O escribe tu mensaje',
     enviar: 'Enviar',
     canal:
       'Sale por el canal oficial de Divoox (la app, WhatsApp o SMS). La persona nunca ve tu número.',
     equipo: 'Equipo',
     persona: 'Persona',
-    cierre: 'Cómo se resolvió',
-    nota: 'Nota',
-    notaOpcional: 'Nota (opcional)',
-    notaFalta: 'Escribe qué pasó para cerrar como «Otro».',
-    cerrar: 'Cerrar el caso',
-    soloSiDijoBien: 'Solo si la persona tocó «Fue sin querer».',
+    cierre: 'Ciérralo con un toque: ¿qué pasó?',
+    notaOpcional: 'Nota (opcional; en «Otro», escribe qué pasó)',
+    notaFalta: 'Escribe en la nota qué pasó y vuelve a tocar «Otro».',
+    soloSiDijoBien: '«Fue sin querer» se abre solo si la persona lo contestó.',
     verFicha: 'Ver el viaje',
     avisados: 'A quién se avisó',
     canales: { whatsapp: 'WhatsApp', sms: 'SMS', correo: 'Correo', panel: 'Su panel' } as Record<
@@ -112,6 +119,13 @@ const T = {
     recien: 'less than a minute ago',
     conductorUltima: 'Driver’s last location',
     verde: 'Said it was an accident',
+    sinCurso: 'To review · no trip in progress, it may be an accidental tap',
+    noSeSupo: 'We could not tell if they had a trip in progress, so we treat it as if they did.',
+    abrioLlamada: (n: string) => `The app opened the call to ${n}.`,
+    tomar: 'Take the case',
+    tomarAyuda: 'Silences the siren for the whole team. The case stays open until it is closed.',
+    tomado: (quien: string) => `${quien} has had it since`,
+    alguien: 'The team',
     ambar: 'Waiting for their answer',
     toques: (n: number) => `Pressed ${n} times`,
     pasajero: 'Rider',
@@ -131,19 +145,16 @@ const T = {
     sinMensajes: 'No messages yet.',
     pregunta: 'Ready question',
     elegir: 'Pick a question…',
-    elegirCierre: 'Pick what happened…',
     escribir: 'Or write your message',
     enviar: 'Send',
     canal:
       'It goes through the official Divoox channel (the app, WhatsApp or SMS). They never see your number.',
     equipo: 'Team',
     persona: 'Person',
-    cierre: 'How it was resolved',
-    nota: 'Note',
-    notaOpcional: 'Note (optional)',
-    notaFalta: 'Write what happened to close it as “Other”.',
-    cerrar: 'Close the case',
-    soloSiDijoBien: 'Only if the person tapped “It was an accident”.',
+    cierre: 'Close it with one tap: what happened?',
+    notaOpcional: 'Note (optional; for “Other”, write what happened)',
+    notaFalta: 'Write what happened in the note and tap “Other” again.',
+    soloSiDijoBien: '“It was an accident” opens only if the person answered that.',
     verFicha: 'See the ride',
     avisados: 'Who was alerted',
     canales: { whatsapp: 'WhatsApp', sms: 'SMS', correo: 'Email', panel: 'Their panel' } as Record<
@@ -193,6 +204,7 @@ export function CasoPanico({
   pedir,
   rutaChat,
   rutaCerrar,
+  rutaTomar,
   enlaceViaje,
   alCerrar,
 }: {
@@ -203,6 +215,8 @@ export function CasoPanico({
   rutaChat: string;
   /** Dónde se cierra (superadmin: «atender»; Gerente: «close»). */
   rutaCerrar: string;
+  /** Dónde se toma (superadmin: «tomar»; Gerente: «take»). */
+  rutaTomar: string;
   /** Un enlace a la ficha del viaje (solo el superadmin la tiene). */
   enlaceViaje?: React.ReactNode;
   alCerrar: () => void;
@@ -213,12 +227,15 @@ export function CasoPanico({
   const deConductor = caso.rol === 'repartidor';
   const anterior = deConductor && Number(caso.anterior ?? 0) === 1;
   const plegada = deConductor && Number(caso.plegada ?? 0) === 1;
+  const enCurso = caso.en_curso == null ? null : Number(caso.en_curso);
   const color = anterior
     ? plegada
       ? 'neutro'
       : 'ambar'
     : deConductor
-      ? 'rojo'
+      ? enCurso === 0
+        ? 'ambar'
+        : 'rojo'
       : colorCasoPanico({
           respuesta,
           escalada_en: caso.escalada_en == null ? null : txt(caso.escalada_en),
@@ -236,7 +253,6 @@ export function CasoPanico({
   });
   const borrador = b.valores.texto;
   const setBorrador = (x: string) => b.cambiar('texto', x);
-  const [cierre, setCierre] = useState(respuesta === 'bien' ? 'sin_querer' : '');
   const [nota, setNota] = useState('');
   const [falla, setFalla] = useState('');
   const [ocupado, setOcupado] = useState(false);
@@ -285,19 +301,20 @@ export function CasoPanico({
     }
   }
 
-  const opcion = CIERRES_PANICO.find((c) => c.clave === cierre);
-  const faltaNota = Boolean(opcion?.notaObligatoria) && nota.trim().length < 3;
-
-  async function cerrar() {
-    if (!opcion) return;
-    if (faltaNota) {
+  async function cerrar(opcion: (typeof CIERRES_PANICO)[number]) {
+    if (opcion.notaObligatoria && nota.trim().length < 3) {
       setFalla(t.notaFalta);
       return;
     }
+    await mandar(rutaCerrar, { cierre: opcion.clave, nota: nota.trim() || undefined });
+  }
+
+  /** Tomar o cerrar: y la lista se vuelve a leer. */
+  async function mandar(ruta: string, cuerpo?: unknown) {
     setFalla('');
     setOcupado(true);
     try {
-      await pedir('POST', rutaCerrar, { cierre, nota: nota.trim() || undefined });
+      await pedir('POST', ruta, cuerpo);
       alCerrar();
     } catch (x) {
       setFalla(x instanceof ErrorApi ? x.message : String(x));
@@ -340,10 +357,19 @@ export function CasoPanico({
   if (dLat != null && dLng != null)
     puntos.push({ id: 'destino', lat: dLat, lng: dLng, color: '#666B73', etiqueta: t.destino });
 
+  // Primero, llamar a quien tocó el botón.
   const llamadas = [
     { quien: t.pasajero, nombre: txt(caso.cliente_nombre), tel: txt(caso.cliente_telefono) },
     { quien: t.conductor, nombre: txt(caso.conductor_nombre), tel: txt(caso.conductor_telefono) },
   ].filter((x) => x.nombre);
+  if (caso.rol !== 'pasajero') llamadas.reverse();
+
+  // Tomada vale hasta que la persona vuelve a dar señales (otro toque o «Necesito ayuda»).
+  const tomada = txt(caso.tomada_en);
+  const senal = [caso.creado_en, caso.ultimo_toque_en, respuesta === 'ayuda' && caso.respondida_en]
+    .map((x) => txt(x || ''))
+    .reduce((a, b2) => (b2 > a ? b2 : a), '');
+  const sigueTomada = Boolean(tomada) && tomada >= senal;
 
   const estado = anterior
     ? plegada
@@ -353,7 +379,9 @@ export function CasoPanico({
       ? `${t.rojo} · ${deConductor ? t.rojoBoton : respuesta === 'ayuda' ? t.rojoAyuda : t.rojoSinRespuesta}`
       : color === 'verde'
         ? t.verde
-        : t.ambar;
+        : enCurso === 0
+          ? t.sinCurso
+          : t.ambar;
 
   return (
     <article className={`caso-panico caso-panico-${color}`} data-testid={`caso-panico-${id}`}>
@@ -370,10 +398,48 @@ export function CasoPanico({
           {caso.zona ? ` · ${txt(caso.zona)}` : ''}
         </span>
       </header>
+      <div className="caso-panico-llamar">
+        {llamadas.map((x) =>
+          x.tel ? (
+            <a key={x.quien} className="boton" href={`tel:${x.tel.replace(/[^\d+]/g, '')}`}>
+              {t.llamar(x.quien)} · {x.nombre}
+            </a>
+          ) : (
+            <span key={x.quien} className="boton secundario" aria-disabled="true">
+              {t.llamar(x.quien)} · {x.nombre} ({t.sinTelefono})
+            </span>
+          ),
+        )}
+      </div>
+
       <p className="caso-panico-quien">
         <strong>{t.quien(txt(caso.rol))}</strong>: {txt(caso.nombre)}
         {enlaceViaje ? <> · {enlaceViaje}</> : null}
+        {Number(caso.abrio_llamada ?? 0) === 1 ? (
+          <> · {t.abrioLlamada(numeroEmergencia(txt(caso.pais)))}</>
+        ) : null}
+        {enCurso === 2 && !anterior ? <> · {t.noSeSupo}</> : null}
       </p>
+
+      {tomada ? (
+        <p className="caso-panico-tomado" data-testid="caso-panico-tomado">
+          {t.tomado(txt(caso.tomada_por_nombre) || t.alguien)}{' '}
+          <Hora fecha={tomada} idioma={idioma} />
+        </p>
+      ) : null}
+      {!anterior && !sigueTomada ? (
+        <div className="caso-panico-tomar">
+          <button
+            type="button"
+            className="boton secundario"
+            disabled={ocupado}
+            onClick={() => void mandar(rutaTomar)}
+          >
+            {t.tomar}
+          </button>
+          <span className="caso-panico-canal">{t.tomarAyuda}</span>
+        </div>
+      ) : null}
 
       {avisos.length ? (
         <details className="caso-panico-avisos" data-testid="caso-panico-avisos">
@@ -393,20 +459,6 @@ export function CasoPanico({
           </ul>
         </details>
       ) : null}
-
-      <div className="caso-panico-llamar">
-        {llamadas.map((x) =>
-          x.tel ? (
-            <a key={x.quien} className="boton" href={`tel:${x.tel.replace(/[^\d+]/g, '')}`}>
-              {t.llamar(x.quien)} · {x.nombre}
-            </a>
-          ) : (
-            <span key={x.quien} className="boton secundario" aria-disabled="true">
-              {t.llamar(x.quien)} · {x.nombre} ({t.sinTelefono})
-            </span>
-          ),
-        )}
-      </div>
 
       {puntos.length ? (
         <div className="caso-panico-mapa">
@@ -521,36 +573,27 @@ export function CasoPanico({
       </section>
 
       <section className="caso-panico-cierre">
+        <h4>{t.cierre}</h4>
         <label className="campo">
-          <span>{t.cierre}</span>
-          <select value={cierre} onChange={(x) => setCierre(x.target.value)}>
-            <option value="">{t.elegirCierre}</option>
-            {CIERRES_PANICO.filter((c) => !(deConductor && c.soloSiDijoBien)).map((c) => (
-              <option
-                key={c.clave}
-                value={c.clave}
-                disabled={Boolean(c.soloSiDijoBien) && respuesta !== 'bien'}
-                title={c.soloSiDijoBien && respuesta !== 'bien' ? t.soloSiDijoBien : undefined}
-              >
-                {enIdioma(c.nombre, idioma)}
-              </option>
-            ))}
-          </select>
+          <span>{t.notaOpcional}</span>
+          <input value={nota} maxLength={500} onChange={(x) => setNota(x.target.value)} />
         </label>
-        {opcion ? (
-          <label className="campo">
-            <span>{opcion.notaObligatoria ? t.nota : t.notaOpcional}</span>
-            <input value={nota} maxLength={500} onChange={(x) => setNota(x.target.value)} />
-          </label>
+        <div className="caso-panico-opciones">
+          {CIERRES_PANICO.map((c) => (
+            <button
+              key={c.clave}
+              type="button"
+              className="boton secundario"
+              disabled={ocupado || (!deConductor && c.soloSiDijoBien && respuesta !== 'bien')}
+              onClick={() => void cerrar(c)}
+            >
+              {enIdioma((deConductor && c.nombreConductor) || c.nombre, idioma)}
+            </button>
+          ))}
+        </div>
+        {!deConductor && respuesta !== 'bien' ? (
+          <p className="caso-panico-canal">{t.soloSiDijoBien}</p>
         ) : null}
-        <button
-          type="button"
-          className="boton"
-          disabled={!opcion || ocupado || faltaNota}
-          onClick={() => void cerrar()}
-        >
-          {t.cerrar}
-        </button>
       </section>
       {falla ? (
         <p className="error-general" role="alert">

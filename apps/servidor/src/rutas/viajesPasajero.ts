@@ -37,6 +37,8 @@ import {
   responderPanico,
   sumarToque,
 } from '../panicoCaso';
+import { EN_CURSO, anotarEnCurso, enCursoDe, enCursoViaje, tomarCaso } from '../emergenciaEnCurso';
+import { avisarToqueSinCurso } from '../emergenciaSinCurso';
 import { avisarAlertasZona } from '../panicoAlertasZona';
 import { Hono } from 'hono';
 import { resumenChatViaje } from './chatViaje';
@@ -2829,6 +2831,10 @@ export async function registrarEmergencia(
     actorId: string;
     rol: 'pasajero' | 'conductor';
     ubicacion: UbicacionEnviada;
+    /** C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: la app nueva ya abrió la llamada al número del país. */
+    llamadaAbierta?: boolean | null;
+    /** Llegó diciendo «Necesito ayuda»: suena y avisa aunque no haya nada en curso. */
+    pideAyuda?: boolean;
     /** C-VIAJE-TERCERO: quién tocó el botón si no es el dueño de la cuenta («Rosa, viaje para otra persona»). */
     quien?: string;
   },
@@ -2847,7 +2853,15 @@ export async function registrarEmergencia(
   const lugar = elegirLugar(p.ubicacion, await guardada, p.rol);
   // C-PANICO-PREGUNTA: dos toques de la misma persona en el mismo viaje en 5 minutos son UN caso («tocó 2 veces»): se suma
   // el toque y no se repiten los SMS ni los correos (el pánico de Alfredo García salió dos veces).
+  const numero = numeroEmergencia(f?.pais);
+  const llamada = p.llamadaAbierta === true;
+  // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: ¿el viaje (u otro suyo) está en curso o terminó hace poco? De eso
+  // dependen la sirena, la franja roja y los SMS.
+  const enCurso = await enCursoViaje(db, p.operacionId);
+  const calla = enCurso === EN_CURSO.no && !p.pideAyuda;
   const ya = await panicoReciente(db, p.operacionId, p.actorId);
+  const antes = ya ? await enCursoDe(db, 'emergencias_viaje', ya.id) : undefined;
+  const panicoId = ya?.id ?? nuevoId();
   if (ya) {
     await sumarToque(db, ya.id);
     await ubicacionNuevaDePanico(c, {
@@ -2858,31 +2872,37 @@ export async function registrarEmergencia(
       lugar,
       nombre: p.quien,
     }).catch((e: unknown) => console.error('emergencia: la ubicación del segundo toque', e));
-    return { numero: numeroEmergencia(f?.pais), panicoId: ya.id, toques: Number(ya.toques) + 1 };
+  } else {
+    await db
+      .prepare(
+        'INSERT INTO emergencias_viaje (id, operacion_id, actor_id, rol, lat, lng) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      // La del conductor NUNCA se guarda como la del pasajero.
+      .bind(
+        panicoId,
+        p.operacionId,
+        p.actorId,
+        p.rol,
+        lugar.deConductor ? null : lugar.lat,
+        lugar.deConductor ? null : lugar.lng,
+      )
+      .run();
+    if (!lugar.deConductor)
+      await anotarHora(db, 'emergencias_viaje', panicoId, horaDeLectura(lugar.edadS));
   }
-  const panicoId = nuevoId();
-  await db
-    .prepare(
-      'INSERT INTO emergencias_viaje (id, operacion_id, actor_id, rol, lat, lng) VALUES (?, ?, ?, ?, ?, ?)',
-    )
-    // La del conductor NUNCA se guarda como la del pasajero.
-    .bind(
-      panicoId,
-      p.operacionId,
-      p.actorId,
-      p.rol,
-      lugar.deConductor ? null : lugar.lat,
-      lugar.deConductor ? null : lugar.lng,
-    )
-    .run();
-  if (!lugar.deConductor)
-    await anotarHora(db, 'emergencias_viaje', panicoId, horaDeLectura(lugar.edadS));
-  await avisoEmergenciaViaje(c.env, {
-    operacionId: p.operacionId,
-    rol: p.rol,
-    nombre: p.quien ?? f?.nombre ?? '',
-    donde: [textoLugar(lugar), textoOtra(lugar)].filter(Boolean).join('\n'),
-  }).catch((e: unknown) => console.error('viajes: correo de emergencia', e));
+  await anotarEnCurso(db, 'emergencias_viaje', panicoId, enCurso, llamada);
+  // Pidió ayuda sin nada en curso: queda dicho en el caso, y con eso suena y sale en rojo.
+  if (p.pideAyuda && enCurso === EN_CURSO.no)
+    await db
+      .prepare(
+        "UPDATE emergencias_viaje SET respuesta = 'ayuda', respondida_en = datetime('now') WHERE id = ?",
+      )
+      .bind(panicoId)
+      .run()
+      .catch((e: unknown) => console.error('emergencia: «Necesito ayuda» en el caso', e));
+  const respuesta = { numero, panicoId, toques: ya ? Number(ya.toques) + 1 : 1 };
+  // Otro toque no repite los avisos, salvo que el primero haya sido sin nada en curso y este ya no.
+  if (ya && (calla || antes !== EN_CURSO.no)) return respuesta;
   const panico = {
     usuarioId: p.actorId,
     zonaId: f?.zona_id,
@@ -2892,8 +2912,28 @@ export async function registrarEmergencia(
     lugar,
     referencia: `Viaje ${p.operacionId}`,
     panicoId,
+    llamadaAbierta: llamada ? numero : null,
     smsEquipoHecho: true,
   };
+  if (calla) {
+    // Sin nada en curso: un SMS que lo dice (o ninguno, con la app nueva) y a la lista «por atender».
+    await avisarToqueSinCurso(c.env, db, panico, llamada).catch((e: unknown) =>
+      console.error('viajes: SMS de un toque sin nada en curso', e),
+    );
+    return respuesta;
+  }
+  await avisoEmergenciaViaje(c.env, {
+    operacionId: p.operacionId,
+    rol: p.rol,
+    nombre: p.quien ?? f?.nombre ?? '',
+    donde: [
+      textoLugar(lugar),
+      textoOtra(lugar),
+      llamada ? `La app abrió la llamada al ${numero}.` : '',
+    ]
+      .filter(Boolean)
+      .join('\n'),
+  }).catch((e: unknown) => console.error('viajes: correo de emergencia', e));
   // C-PANICO-CENTRAL (24 nov 2026): el pánico de un VIAJE también va por SMS al equipo (antes, solo
   // el del repartidor), como pánico: sale a cualquier país y cuenta en su tope diario. Sin montos.
   // C-PANICO-SMS-POR-PERSONA: quien toca el botón una y otra vez no gasta los SMS de todos.
@@ -2919,7 +2959,7 @@ export async function registrarEmergencia(
   } catch {
     await alertas;
   }
-  return { numero: numeroEmergencia(f?.pais), panicoId, toques: 1 };
+  return respuesta;
 }
 
 viajesPasajero.post('/viajes/:id/emergencia', async (c) => {
@@ -2934,6 +2974,7 @@ viajesPasajero.post('/viajes/:id/emergencia', async (c) => {
       actorId: u.id,
       rol: 'pasajero',
       ubicacion: d,
+      llamadaAbierta: d.llamadaAbierta,
     }),
   );
 });
@@ -2954,16 +2995,20 @@ viajesPasajero.post('/viajes/:id/emergencia/:panico/ubicacion', async (c) => {
 });
 
 /** C-PANICO-PREGUNTA: la respuesta a «¿Estás bien?» (o el reloj de 2 minutos sin respuesta). */
-export const cuerpoRespuestaPanico = z.object({
-  respuesta: z.enum(['bien', 'ayuda', 'sin_respuesta']),
-});
+const cuerpoRespuestaPanico = z.object({ respuesta: z.enum(['bien', 'ayuda', 'sin_respuesta']) });
+/** Nunca rechaza: lo que no se entiende cuenta como «sin respuesta», que sube el caso a rojo. */
+export async function leerRespuestaPanico(c: Pick<Ctx, 'req'>) {
+  const cuerpo: unknown = await c.req.json().catch(() => null);
+  const r = cuerpoRespuestaPanico.safeParse(cuerpo);
+  return r.success ? r.data : { respuesta: 'sin_respuesta' as const };
+}
 
 viajesPasajero.post('/viajes/:id/emergencia/:panico/respuesta', async (c) => {
   const u = exigir(c, 'cliente');
   const id = c.req.param('id');
   if (!(await viajeDelCliente(base(c), u.id, id)))
     throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
-  const d = await leerCuerpo(c, cuerpoRespuestaPanico);
+  const d = await leerRespuestaPanico(c);
   return c.json(await responderPanico(c.env, base(c), id, c.req.param('panico'), d.respuesta));
 });
 
@@ -2997,6 +3042,7 @@ viajesPasajero.get('/publico/viaje/:codigo', async (c) => {
       `SELECT o.id, v.estado, v.origen_direccion, v.destino_direccion, v.destino_lat, v.destino_lng,
               v.origen_lat, v.origen_lng,
               o.servicio_id, u.nombre AS conductor, d.lat, d.lng, d.ubicacion_en, h.marca, h.modelo, h.color, h.placa,
+              (SELECT z.pais FROM zonas z WHERE z.id = o.zona_id) AS pais,
               s.motivo, v.pasajero_nombre, v.pin_recogida, v.pin_requerido, v.metodo_pago, v.pago_movil_parte,
               (SELECT c2.nombre FROM usuarios c2 WHERE c2.id = o.cliente_id) AS quien_pide,
               (SELECT 1 FROM kyc ky WHERE ky.usuario_id = o.conductor_id AND ky.estado = 'aprobado'
@@ -3015,11 +3061,13 @@ viajesPasajero.get('/publico/viaje/:codigo', async (c) => {
   // C-ENVIO-TEXTOS: la página dice si es un viaje de Moto, de Carro o un paquete.
   const servicio = String(f.servicio_id ?? 'moto');
   if (['terminado', 'cancelado', 'sin_conductor', 'no_show'].includes(estado))
-    return c.json({ viaje: { estado, servicio, terminado: true } });
+    return c.json({ viaje: { estado, servicio, pais: f.pais ?? null, terminado: true } });
   return c.json({
     viaje: {
       estado,
       servicio,
+      // El número de emergencias que marca la página depende del país del viaje.
+      pais: f.pais ?? null,
       terminado: false,
       origen: sinCodigo(String(f.origen_direccion)),
       // C-VIAJE-PARADAS: quien acompaña el viaje ve por dónde para (solo la dirección y si ya se hizo).
@@ -3153,6 +3201,27 @@ viajesPasajero.post('/publico/viaje/:codigo/emergencia', async (c) => {
       quien: `${primerNombre(v.pasajero_nombre)} (viaje para otra persona)`,
       // Esta página pide la posición con `maximumAge` de un minuto: esa es su edad máxima.
       ubicacion: { ...d, edadS: d.edadS ?? 60 },
+      llamadaAbierta: d.llamadaAbierta,
+    }),
+  );
+});
+
+/**
+ * C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: la lectura fresca que llega después desde el enlace, para el MISMO
+ * caso (como `/viajes/:id/emergencia/:panico/ubicacion` de la app): no suma otro toque. Solo el caso de
+ * ese viaje, mientras siga abierto, y con el límite por minuto de toda la página.
+ */
+viajesPasajero.post('/publico/viaje/:codigo/emergencia/:panico/ubicacion', async (c) => {
+  const v = await enlaceDeTercero(c);
+  const d = await leerEmergencia(c);
+  return c.json(
+    await ubicacionNuevaDePanico(c, {
+      tipo: 'viaje',
+      id: c.req.param('panico'),
+      actorId: v.cliente_id,
+      operacionId: v.id,
+      lugar: elegirLugar({ ...d, edadS: d.edadS ?? 60 }, null, 'pasajero'),
+      nombre: `${primerNombre(v.pasajero_nombre)} (viaje para otra persona)`,
     }),
   );
 });
@@ -3160,7 +3229,7 @@ viajesPasajero.post('/publico/viaje/:codigo/emergencia', async (c) => {
 /** C-PANICO-PREGUNTA: la persona del enlace también contesta «¿Estás bien?». */
 viajesPasajero.post('/publico/viaje/:codigo/emergencia/:panico/respuesta', async (c) => {
   const v = await enlaceDeTercero(c);
-  const d = await leerCuerpo(c, cuerpoRespuestaPanico);
+  const d = await leerRespuestaPanico(c);
   return c.json(await responderPanico(c.env, base(c), v.id, c.req.param('panico'), d.respuesta));
 });
 
@@ -3379,6 +3448,13 @@ viajesPasajero.post('/admin/viajes/emergencias/:id/atender', async (c) => {
   const admin = exigir(c, 'admin');
   const d = await leerCuerpo(c, cuerpoCierrePanico);
   await cerrarPanico(base(c), c.req.param('id'), admin.id, d.cierre ?? 'otro', d.nota);
+  return c.json({ ok: true });
+});
+
+/** C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: «Tomar el caso» calla la sirena para todos; no lo cierra. */
+viajesPasajero.post('/admin/viajes/emergencias/:id/tomar', async (c) => {
+  const admin = exigir(c, 'admin');
+  await tomarCaso(base(c), 'emergencias_viaje', c.req.param('id'), admin.id);
   return c.json({ ok: true });
 });
 

@@ -1163,6 +1163,44 @@ describe('C-PANICO-PREGUNTA: el pánico como caso', () => {
     expect(await fila(e, panico)).toMatchObject({ cierre: 'sin_querer', nota: '' });
   });
 
+  it('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: viaje terminado hace rato no suena; «Necesito ayuda» lo hace sonar', async () => {
+    const { e, id, panico } = await conPanico();
+    const alarma = async () =>
+      (await e.m.llamar('GET', '/datos/admin/panico/sin-atender', undefined, e.admin.token)).datos;
+    expect(await alarma()).toMatchObject({ cantidad: 1, suenan: 1 });
+    // El caso del viaje en curso se toma: calla sin cerrarse.
+    const tomar = () =>
+      e.m.llamar('POST', `/datos/admin/viajes/emergencias/${panico}/tomar`, {}, e.admin.token);
+    expect((await tomar()).estado).toBe(200);
+    expect(await alarma()).toMatchObject({ cantidad: 0, suenan: 0 });
+    expect((await fila(e, panico))?.atendida_en).toBeNull();
+    await cerrar(e, panico, { cierre: 'hablado_bien' });
+    expect((await tomar()).estado).toBe(409);
+    // Ahora el viaje ya terminó hace una hora y lo vuelve a tocar.
+    await e.m.DB.prepare("UPDATE viajes SET estado = 'sin_conductor' WHERE operacion_id = ?")
+      .bind(id)
+      .run();
+    await e.m.DB.prepare(
+      "UPDATE viajes SET terminado_en = datetime('now', '-1 hour') WHERE operacion_id = ?",
+    )
+      .bind(id)
+      .run();
+    const r = await e.m.llamar('POST', `/datos/viajes/${id}/emergencia`, {}, e.cliente.token);
+    const nuevo = String(r.datos.panicoId);
+    expect(nuevo).not.toBe(panico);
+    expect(await alarma()).toMatchObject({ cantidad: 0, suenan: 0 });
+    // Ni sube sola a los 2 minutos.
+    await e.m.DB.prepare(
+      "UPDATE emergencias_viaje SET creado_en = datetime('now', '-3 minutes') WHERE id = ?",
+    )
+      .bind(nuevo)
+      .run();
+    expect(await alarma()).toMatchObject({ cantidad: 0, enRojo: 0 });
+    expect((await fila(e, nuevo))?.escalada_en).toBeNull();
+    expect((await contestar(e, id, nuevo, 'ayuda')).estado).toBe(200);
+    expect(await alarma()).toMatchObject({ cantidad: 1, suenan: 1, enRojo: 1 });
+  });
+
   it('«Necesito ayuda» sube a rojo una sola vez y no deja cerrar como «sin querer»', async () => {
     const { e, id, panico } = await conPanico();
     expect((await contestar(e, id, panico, 'ayuda')).estado).toBe(200);

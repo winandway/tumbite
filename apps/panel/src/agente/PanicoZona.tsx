@@ -17,12 +17,12 @@ export const TEXTOS_PANICO_ZONA = {
     pestana: 'Pánico',
     titulo: 'Pánicos de tu ciudad',
     ayuda:
-      'Aquí también ves la emergencia que un conductor de tu ciudad toca en Driver: esa nace en rojo. Cuando alguien toca el botón de pánico en un viaje de tu ciudad, Divoox le pregunta al instante si está bien. Aquí ves su respuesta: en verde si fue sin querer, en ámbar mientras contesta y en rojo si pidió ayuda o no contestó en 2 minutos. En rojo, llama ya.',
+      'Aquí también ves la emergencia que un conductor de tu ciudad toca en Driver: en rojo si tenía un viaje, pedido o ruta en curso; en ámbar si no. Cuando alguien toca el botón de pánico en un viaje de tu ciudad, Divoox le pregunta al instante si está bien. Aquí ves su respuesta: en verde si fue sin querer, en ámbar mientras contesta y en rojo si pidió ayuda o no contestó en 2 minutos. En rojo, llama ya.',
     pasos: [
       'Mira el color. Rojo: llama ya a la persona con el botón «Llamar».',
       'Si no contesta, escríbele por el chat. Elige una pregunta lista, por ejemplo «¿Dónde estás ahora?».',
       'Si hay peligro, avisa a la policía (911 o el número de tu país) y escribe «Ya avisamos a las autoridades».',
-      'Cuando termine, ciérralo eligiendo qué pasó. Solo «Otro» pide escribir.',
+      'Cuando termine, ciérralo tocando qué pasó. Solo «Otro» pide escribir.',
     ],
     vacio: 'No hay pánicos abiertos en tu ciudad.',
     error: 'No pudimos cargar los pánicos. Revisa tu internet y vuelve a intentarlo.',
@@ -32,12 +32,12 @@ export const TEXTOS_PANICO_ZONA = {
     pestana: 'Panic',
     titulo: 'Panic alerts in your city',
     ayuda:
-      'You also see here the emergency a driver in your city presses in Driver: it starts in red. When someone presses the panic button on a ride in your city, Divoox asks them right away if they’re OK. Here you see their answer: green if it was an accident, amber while they answer, and red if they asked for help or did not answer in 2 minutes. Red means call now.',
+      'You also see here the emergency a driver in your city presses in Driver: in red if they had a ride, order or route in progress; in amber if not. When someone presses the panic button on a ride in your city, Divoox asks them right away if they’re OK. Here you see their answer: green if it was an accident, amber while they answer, and red if they asked for help or did not answer in 2 minutes. Red means call now.',
     pasos: [
       'Look at the color. Red: call the person right away with the “Call” button.',
       'If they don’t pick up, message them in the chat. Pick a ready question, such as “Where are you right now?”.',
       'If there is danger, call the police (911 or your country’s number) and send “We already notified the authorities”.',
-      'When it’s over, close it by choosing what happened. Only “Other” asks you to write.',
+      'When it’s over, close it by tapping what happened. Only “Other” asks you to write.',
     ],
     vacio: 'There are no open panic alerts in your city.',
     error: 'We couldn’t load the panic alerts. Check your connection and try again.',
@@ -125,6 +125,7 @@ export function PanicoZona({
           pedir={pedir}
           rutaChat={`/datos/agent/panic/${String(c.id)}/chat`}
           rutaCerrar={`/datos/agent/panic/${String(c.id)}/close`}
+          rutaTomar={`/datos/agent/panic/${String(c.id)}/take`}
           alCerrar={cargar}
         />
       ))}
@@ -135,6 +136,7 @@ export function PanicoZona({
         rutas={(c) => ({
           chat: `/datos/agent/panic/drivers/${String(c.id)}/chat`,
           cerrar: `/datos/agent/panic/drivers/${String(c.id)}/close`,
+          tomar: `/datos/agent/panic/drivers/${String(c.id)}/take`,
         })}
         alCerrar={cargar}
       />

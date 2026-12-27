@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from '../pruebas/ayuda';
+import { ocupar } from '../pruebas/enCurso';
 
 // C-SEGURIDAD-REPARTIDOR: emergencia que avisa al equipo, incidente y recorrido compartido.
 describe('C-SEGURIDAD-REPARTIDOR', () => {
@@ -23,6 +24,7 @@ describe('C-SEGURIDAD-REPARTIDOR', () => {
     expect((await m.llamar('POST', '/datos/repartidor/emergencia', {}, cli.token)).estado).toBe(
       403,
     );
+    await ocupar(m, rep.id);
     const em = await m.llamar(
       'POST',
       '/datos/repartidor/emergencia',

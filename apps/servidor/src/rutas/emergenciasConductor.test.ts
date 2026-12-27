@@ -5,6 +5,7 @@ import { COLUMNAS } from '../esquema';
 import { insistirPanicos } from '../panicoZona';
 import { type Mundo, mundo as mundoGerente } from '../pruebas/agentesMundo';
 import { mundo } from '../pruebas/ayuda';
+import { desocupar, ocupar } from '../pruebas/enCurso';
 import { EL_VIGIA } from '../pruebas/comidaVe';
 
 /**
@@ -22,17 +23,20 @@ type M = ReturnType<typeof mundo>;
 afterEach(() => vi.unstubAllGlobals());
 
 /** Todo lo que sale hacia afuera (SMS, correo, celular), sin mandar nada de verdad. */
-function salidas() {
+function salidas(sms: string[] = []) {
   const urls: string[] = [];
-  vi.stubGlobal('fetch', async (url: string) => {
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     urls.push(String(url));
+    if (String(url).includes('api.twilio.com'))
+      sms.push(new URLSearchParams(String(init?.body)).get('Body') ?? '');
     return new Response('{}', { status: 200 });
   });
   return urls;
 }
 
 function abrir() {
-  const urls = salidas();
+  const sms: string[] = [];
+  const urls = salidas(sms);
   const m = mundo(
     {
       ADMIN_CORREOS: 'equipo@ejemplo.com',
@@ -43,9 +47,10 @@ function abrir() {
     },
     { host: 'staging.tumbite.com' },
   );
-  return { m, urls };
+  return { m, urls, sms };
 }
 
+/** Un conductor con un pedido en curso; `desocupar` lo deja libre. */
 async function conductor(m: M, zona = MIAMI, nombre = 'Conductor De Ejemplo') {
   const c = await m.cuenta('repartidor', nombre);
   await m.DB.prepare("UPDATE usuarios SET telefono = '+13135550100' WHERE id = ?").bind(c.id).run();
@@ -55,6 +60,7 @@ async function conductor(m: M, zona = MIAMI, nombre = 'Conductor De Ejemplo') {
   )
     .bind(c.id, zona)
     .run();
+  await ocupar(m, c.id);
   return c;
 }
 
@@ -95,9 +101,8 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: se atiende y se cierra', () => {
     expect((await m.llamar('GET', ALARMA, undefined, admin.token)).datos.cantidad).toBe(1);
     const cerrar = (cuerpo: unknown) =>
       m.llamar('POST', caso(c.id, e!.id, 'atender'), cuerpo, admin.token);
-    // Las mismas reglas del cierre del pasajero.
+    // «Otro» exige la nota.
     expect((await cerrar({ cierre: 'otro' })).estado).toBe(400);
-    expect((await cerrar({ cierre: 'sin_querer' })).estado).toBe(409);
     expect((await cerrar({ cierre: 'policia', nota: 'Llegó la patrulla' })).estado).toBe(200);
     expect((await cerrar({ cierre: 'hablado_bien' })).estado).toBe(409);
     const f = await m.DB.prepare(
@@ -149,7 +154,7 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: se atiende y se cierra', () => {
       ).toBe(404);
   });
 
-  it('cuando terminan las tres repeticiones, sigue en la lista y en la alarma, también si alguien abrió el aviso', async () => {
+  it('cuando terminan las tres repeticiones, sigue en la lista y en la franja roja, también si alguien abrió el aviso', async () => {
     const { m } = abrir();
     const admin = await m.cuenta('admin', 'Soporte Divoox');
     const c = await conductor(m);
@@ -162,7 +167,11 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: se atiende y se cierra', () => {
       200,
     );
     expect(await insistirPanicos({ DB: m.DB } as unknown as Env, m.DB)).toBe(0);
-    expect((await m.llamar('GET', ALARMA, undefined, admin.token)).datos.cantidad).toBe(1);
+    // Pasados 30 minutos la sirena para, pero la franja y la lista siguen: abrir el aviso no es atender.
+    expect((await m.llamar('GET', ALARMA, undefined, admin.token)).datos).toMatchObject({
+      cantidad: 1,
+      suenan: 0,
+    });
     expect(await abiertas(m, admin.token)).toHaveLength(1);
   });
 
@@ -216,7 +225,7 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: dos toques', () => {
       admin.token,
     );
     const c = await conductor(m);
-    await tocar(m, c.token);
+    await tocar(m, c.token, { ...LUGAR, edadS: 30 });
     const [primero] = await abiertas(m, admin.token);
     // Aunque alguien ya abrió el primer aviso: abrirlo no es atender.
     await m.llamar('POST', `/datos/panico/${primero!.id}/visto`, {}, admin.token);
@@ -229,7 +238,7 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: dos toques', () => {
     const alCelular = () => urls.filter((x) => x.includes('exp.host')).length;
     const antesCelular = alCelular();
     const otros = urls.length - antesCelular;
-    const otra = await tocar(m, c.token, { lat: 25.78, lng: -80.2 });
+    const otra = await tocar(m, c.token, { lat: 25.78, lng: -80.2, edadS: 1 });
     expect(otra.estado).toBe(201);
     expect(otra.datos.numero).toBe('911');
     expect(await cuantas(m)).toBe(1);
@@ -278,7 +287,7 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: dos toques', () => {
     const errores = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const c = await conductor(m);
     await m.DB.prepare('DROP INDEX IF EXISTS incidentes_emergencia_abierta').run();
-    await m.DB.prepare('ALTER TABLE incidentes_repartidor DROP COLUMN seguimiento').run();
+    await m.DB.prepare('ALTER TABLE incidentes_repartidor DROP COLUMN en_curso').run();
     const antes = urls.length;
     expect((await tocar(m, c.token)).estado).toBe(201);
     expect(await cuantas(m)).toBe(1);
@@ -320,15 +329,15 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: el día de la publicación', () => 
     const c = await conductor(m);
     // La tabla de antes: sin la marca. La emergencia ya está cuando llega la columna nueva.
     const definicion = COLUMNAS.find(
-      ([t, col]) => t === 'incidentes_repartidor' && col === 'seguimiento',
+      ([t, col]) => t === 'incidentes_repartidor' && col === 'en_curso',
     )?.[2];
     expect(definicion).toBeTruthy();
     await m.DB.prepare('DROP INDEX IF EXISTS incidentes_emergencia_abierta').run();
-    await m.DB.prepare('ALTER TABLE incidentes_repartidor DROP COLUMN seguimiento').run();
+    await m.DB.prepare('ALTER TABLE incidentes_repartidor DROP COLUMN en_curso').run();
     await vieja(m, c.id, 'de-hoy', '-3 hours');
     await vieja(m, c.id, 'de-octubre', '-57 days');
     await m.DB.prepare(
-      `ALTER TABLE incidentes_repartidor ADD COLUMN seguimiento ${String(definicion)}`,
+      `ALTER TABLE incidentes_repartidor ADD COLUMN en_curso ${String(definicion)}`,
     ).run();
     const antes = urls.length;
     expect(await insistirPanicos({ DB: m.DB } as unknown as Env, m.DB)).toBe(0);
@@ -345,6 +354,264 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: el día de la publicación', () => 
     // Una nueva, después de publicar, sí suena.
     await tocar(m, c.token);
     expect((await m.llamar('GET', ALARMA, undefined, admin.token)).datos.cantidad).toBe(1);
+  });
+});
+
+describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: solo suena si hay algo en curso', () => {
+  const alarma = async (m: M, token: string) =>
+    (await m.llamar('GET', ALARMA, undefined, token)).datos as Record<string, unknown>;
+  const enCurso = (m: M) =>
+    m.DB.prepare(
+      "SELECT en_curso FROM incidentes_repartidor WHERE tipo = 'emergencia' ORDER BY rowid DESC",
+    ).first<number | null>('en_curso');
+
+  it('sin nada en curso: ni sirena ni franja, y queda en la lista con su hora hasta cerrarla', async () => {
+    const { m } = abrir();
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    const c = await conductor(m);
+    await desocupar(m, c.id);
+    await tocar(m, c.token);
+    expect(await enCurso(m)).toBe(0);
+    expect(await alarma(m, admin.token)).toMatchObject({ cantidad: 0, suenan: 0, enRojo: 0 });
+    const [e] = await abiertas(m, admin.token);
+    expect(e).toMatchObject({ en_curso: 0, anterior: 0 });
+    expect(e!.creado_en).toBeTruthy();
+    // «Fue sin querer», en un toque y sin nota.
+    const r = await m.llamar(
+      'POST',
+      caso(c.id, e!.id, 'atender'),
+      { cierre: 'sin_querer' },
+      admin.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(await abiertas(m, admin.token)).toEqual([]);
+  });
+
+  it('con algo en curso suena hasta 30 minutos; después la franja sigue', async () => {
+    const { m } = abrir();
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    const c = await conductor(m);
+    await tocar(m, c.token);
+    expect(await alarma(m, admin.token)).toMatchObject({ cantidad: 1, suenan: 1 });
+    const atrasar = (min: number) =>
+      m.DB.prepare(
+        `UPDATE incidentes_repartidor SET creado_en = datetime('now', '-${min} minutes')`,
+      ).run();
+    await atrasar(29);
+    expect(await alarma(m, admin.token)).toMatchObject({ cantidad: 1, suenan: 1 });
+    await atrasar(31);
+    expect(await alarma(m, admin.token)).toMatchObject({ cantidad: 1, suenan: 0 });
+  });
+
+  it('terminado hace 30 minutos o menos cuenta como en curso, y los minutos se cambian en Configuración', async () => {
+    const { m } = abrir();
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    const c = await conductor(m);
+    await desocupar(m, c.id);
+    const cliente = await m.cuenta('cliente', 'Cliente De Ejemplo');
+    await m.DB.prepare(
+      `INSERT INTO operaciones (id, servicio_id, tipo_operacion, cliente_id, conductor_id, zona_id, estado_general)
+       VALUES ('op-terminada', 'moto', 'viaje_pasajero', ?, ?, ?, 'terminada')`,
+    )
+      .bind(cliente.id, c.id, MIAMI)
+      .run();
+    await m.DB.prepare(
+      "INSERT INTO vehiculos (id, conductor_id, tipo, placa) VALUES ('veh-ejemplo', ?, 'moto', 'ZZZ0000')",
+    )
+      .bind(c.id)
+      .run();
+    const termino = (min: number) =>
+      m.DB.batch([
+        m.DB.prepare('DELETE FROM asignaciones_operacion'),
+        m.DB.prepare(
+          `INSERT INTO asignaciones_operacion (operacion_id, conductor_id, vehiculo_id, clave, fin, resultado)
+           VALUES ('op-terminada', ?, 'veh-ejemplo', 'clave-ejemplo', datetime('now', '-${min} minutes'), 'completada')`,
+        ).bind(c.id),
+        m.DB.prepare(
+          "UPDATE incidentes_repartidor SET atendida_en = datetime('now') WHERE atendida_en IS NULL",
+        ),
+      ]);
+    await termino(29);
+    await tocar(m, c.token);
+    expect(await enCurso(m)).toBe(1);
+    await termino(31);
+    await tocar(m, c.token);
+    expect(await enCurso(m)).toBe(0);
+    const RUTA = '/datos/admin/emergencia-en-curso';
+    expect((await m.llamar('GET', RUTA, undefined, admin.token)).datos).toMatchObject({
+      minutos: 30,
+      deFabrica: 30,
+    });
+    expect((await m.llamar('PUT', RUTA, { minutos: 1 }, admin.token)).estado).toBe(400);
+    expect((await m.llamar('PUT', RUTA, { minutos: 45 }, c.token)).estado).toBe(403);
+    expect((await m.llamar('PUT', RUTA, { minutos: 45 }, admin.token)).estado).toBe(200);
+    expect(
+      await m.DB.prepare(
+        "SELECT antes_json || despues_json AS x FROM auditoria_admin WHERE accion = 'emergencia_en_curso.cambiar'",
+      ).first<string>('x'),
+    ).toBe('{"minutos":30}{"minutos":45}');
+    await termino(31);
+    await tocar(m, c.token);
+    expect(await enCurso(m)).toBe(1);
+  });
+
+  it('si no se pudo saber, se trata como en curso y queda dicho', async () => {
+    const { m, urls } = abrir();
+    const errores = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    const c = await conductor(m);
+    await desocupar(m, c.id);
+    // Un pedido que esta base no conoce.
+    await tocar(m, c.token, { ...LUGAR, pedidoId: 'P-desconocido' });
+    expect(await enCurso(m)).toBe(2);
+    expect(await alarma(m, admin.token)).toMatchObject({ cantidad: 1, suenan: 1 });
+    // La consulta falla.
+    await m.DB.prepare("UPDATE incidentes_repartidor SET atendida_en = datetime('now')").run();
+    await m.DB.prepare('ALTER TABLE rutas_flex RENAME TO rutas_flex_rota').run();
+    const antes = urls.length;
+    expect((await tocar(m, c.token)).estado).toBe(201);
+    expect(await enCurso(m)).toBe(2);
+    expect(urls.length).toBeGreaterThan(antes);
+    errores.mockRestore();
+  });
+
+  it('tomarla calla la sirena para todos sin cerrarla; otro toque la vuelve a encender', async () => {
+    const { m } = abrir();
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    const c = await conductor(m);
+    await tocar(m, c.token);
+    const [e] = await abiertas(m, admin.token);
+    expect((await m.llamar('POST', caso(c.id, e!.id, 'tomar'), {}, admin.token)).estado).toBe(200);
+    expect(await alarma(m, admin.token)).toMatchObject({ cantidad: 0, suenan: 0 });
+    const [sigue] = await abiertas(m, admin.token);
+    expect(sigue).toMatchObject({ id: e!.id, tomada_por_nombre: 'Soporte Divoox' });
+    expect(sigue!.atendida_en).toBeNull();
+    await m.DB.prepare(
+      "UPDATE incidentes_repartidor SET creado_en = datetime('now', '-9 seconds'), tomada_en = datetime('now', '-3 seconds')",
+    ).run();
+    await tocar(m, c.token);
+    expect(await cuantas(m)).toBe(1);
+    expect(await alarma(m, admin.token)).toMatchObject({ cantidad: 1, suenan: 1 });
+  });
+});
+
+describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: los SMS', () => {
+  it('app de hoy sin nada en curso: UN SMS que lo dice, sin correo, sin aviso y sin repeticiones', async () => {
+    const { m, sms, urls } = abrir();
+    await m.DB.prepare(
+      "UPDATE zonas SET responsable_nombre = 'Responsable', responsable_telefono = '+13135550111' WHERE id = ?",
+    )
+      .bind(MIAMI)
+      .run();
+    const c = await conductor(m);
+    await desocupar(m, c.id);
+    const antes = urls.length;
+    await tocar(m, c.token);
+    expect(sms).toHaveLength(1);
+    expect(sms[0]).toContain('sin viaje en curso, puede ser un toque sin querer');
+    expect(sms[0]!.indexOf('sin querer')).toBeLessThan(sms[0]!.indexOf('http'));
+    expect(urls.length - antes).toBe(1);
+    await tocar(m, c.token);
+    expect(sms).toHaveLength(1);
+    await m.DB.prepare(
+      "UPDATE incidentes_repartidor SET creado_en = datetime('now', '-3 minutes')",
+    ).run();
+    expect(await insistirPanicos({ DB: m.DB } as unknown as Env, m.DB)).toBe(0);
+    expect(sms).toHaveLength(1);
+  });
+
+  it('app nueva sin nada en curso: ningún SMS; solo la lista del panel', async () => {
+    const { m, sms, urls } = abrir();
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    const c = await conductor(m);
+    await desocupar(m, c.id);
+    const antes = urls.length;
+    await tocar(m, c.token, { ...LUGAR, llamadaAbierta: true });
+    expect(sms).toEqual([]);
+    expect(urls.length).toBe(antes);
+    expect((await abiertas(m, admin.token))[0]).toMatchObject({ abrio_llamada: 1, en_curso: 0 });
+  });
+
+  it('con algo en curso el SMS sale igual, con el campo o sin él; con él dice «abrió la llamada»', async () => {
+    const { m, sms } = abrir();
+    await m.DB.prepare(
+      "UPDATE zonas SET responsable_nombre = 'Responsable', responsable_telefono = '+13135550111' WHERE id = ?",
+    )
+      .bind(MIAMI)
+      .run();
+    const c = await conductor(m);
+    await tocar(m, c.token);
+    const sinCampo = sms.length;
+    expect(sinCampo).toBeGreaterThan(0);
+    expect(sms.join()).not.toMatch(/abri[oó] la llamada|sin viaje en curso/);
+    const otra = await conductor(m, MIAMI, 'Otra Persona');
+    await tocar(m, otra.token, { ...LUGAR, llamadaAbierta: true });
+    expect(sms).toHaveLength(sinCampo * 2);
+    const nuevos = sms.slice(sinCampo);
+    expect(nuevos.every((x) => x.includes('abrió la llamada al 911'))).toBe(true);
+    expect(nuevos.join()).not.toContain('llamó');
+    expect(nuevos.every((x) => x.indexOf('911') < x.indexOf('http'))).toBe(true);
+  });
+
+  it('tocó sin nada en curso y, al volver a tocar, ya tenía un pedido: el mismo caso sube y avisa completo', async () => {
+    const { m, sms } = abrir();
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    const c = await conductor(m);
+    await desocupar(m, c.id);
+    await tocar(m, c.token, { ...LUGAR, llamadaAbierta: true });
+    expect(sms).toEqual([]);
+    await ocupar(m, c.id);
+    await tocar(m, c.token, { ...LUGAR, llamadaAbierta: true });
+    expect(await cuantas(m)).toBe(1);
+    expect(sms.length).toBeGreaterThan(0);
+    expect((await m.llamar('GET', ALARMA, undefined, admin.token)).datos.suenan).toBe(1);
+  });
+});
+
+describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: nada frena ni desordena la emergencia', () => {
+  it('sin cuerpo o con datos malos, la emergencia igual queda y responde el número', async () => {
+    const { m } = abrir();
+    const c = await conductor(m);
+    for (const cuerpo of [
+      undefined,
+      { lat: 'x', lng: 999, edadS: -1, pedidoId: 7, llamadaAbierta: 'si' },
+    ]) {
+      const r = await m.llamar('POST', '/datos/repartidor/emergencia', cuerpo, c.token);
+      expect(r.estado).toBe(201);
+      expect(r.datos.numero).toBe('911');
+    }
+    expect(await cuantas(m)).toBe(1);
+  });
+
+  it('el segundo toque trae su ubicación CON su hora, nunca una sin la otra', async () => {
+    const { m } = abrir();
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    const c = await conductor(m);
+    await tocar(m, c.token, { ...LUGAR, edadS: 3600 });
+    const [antes] = await abiertas(m, admin.token);
+    await tocar(m, c.token, { lat: 25.78, lng: -80.2, edadS: 1 });
+    const [despues] = await abiertas(m, admin.token);
+    expect(despues).toMatchObject({ id: antes!.id, lat: 25.78, toques: 2 });
+    expect(String(despues!.ubicacion_en) > String(antes!.ubicacion_en)).toBe(true);
+  });
+
+  it('un caso cerrado ya no cambia de ubicación', async () => {
+    const { m } = abrir();
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    const c = await conductor(m);
+    const r = await tocar(m, c.token, { ...LUGAR, edadS: 3600 });
+    const id = String(r.datos.panicoId);
+    await m.llamar('POST', caso(c.id, id, 'atender'), { cierre: 'hablado_bien' }, admin.token);
+    const u = await m.llamar(
+      'POST',
+      `/datos/repartidor/emergencia/${id}/ubicacion`,
+      { lat: 25.79, lng: -80.21, edadS: 1 },
+      c.token,
+    );
+    expect(u.datos).toMatchObject({ actualizada: false });
+    expect(await m.DB.prepare('SELECT lat FROM incidentes_repartidor').first<number>('lat')).toBe(
+      LUGAR.lat,
+    );
   });
 });
 
@@ -383,14 +650,19 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: quién puede', () => {
     const lejos = await empleado(m, total.token, 'emergencias', [NOVI]);
     const mira = await empleado(m, total.token, 'monitor', [MIAMI]);
     const verifica = await empleado(m, total.token, 'verificador', [MIAMI]);
+    const tomar = (token: string | undefined) =>
+      m.llamar('POST', caso(c.id, e!.id, 'tomar'), {}, token);
     const cierre = (token: string | undefined) =>
       m.llamar('POST', caso(c.id, e!.id, 'atender'), { cierre: 'policia' }, token);
     // Otra ciudad: la lista no la trae y el caso no existe.
     expect(await abiertas(m, lejos)).toEqual([]);
     expect((await cierre(lejos)).estado).toBe(404);
+    expect((await tomar(lejos)).estado).toBe(404);
     expect((await m.llamar('GET', caso(c.id, e!.id, 'chat'), undefined, lejos)).estado).toBe(404);
     // Sin el permiso de atender: 403. Fuera del equipo: 403. Sin sesión: 401.
     expect((await cierre(mira)).estado).toBe(403);
+    expect((await tomar(mira)).estado).toBe(403);
+    expect((await tomar(undefined)).estado).toBe(401);
     expect((await cierre(verifica)).estado).toBe(403);
     expect((await m.llamar('GET', LISTA, undefined, verifica)).estado).toBe(403);
     expect((await cierre(c.token)).estado).toBe(403);
@@ -399,7 +671,9 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: quién puede', () => {
     // La de su ciudad: con el teléfono completo (tiene que llamar) y el punto.
     const [suya] = await abiertas(m, aqui);
     expect(suya).toMatchObject({ telefono: '+13135550100', lat: LUGAR.lat });
+    expect((await tomar(aqui)).estado).toBe(200);
     expect((await cierre(aqui)).estado).toBe(200);
+    expect((await tomar(aqui)).estado).toBe(409);
   });
 
   /** El Gerente de El Vigía y un conductor suyo y otro de Valencia, cada uno con su emergencia. */
@@ -415,6 +689,7 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: quién puede', () => {
     const ajeno = await m.conductor('Conductor Ajeno', 0, 'VE-CAR-VALENCIA');
     const ids: string[] = [];
     for (const c of [suyo, ajeno]) {
+      await ocupar(m, c.id);
       const r = await m.e.m.llamar(
         'POST',
         '/datos/repartidor/emergencia',
@@ -481,11 +756,24 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: quién puede', () => {
     expect((await m.como(a.cookie, 'GET', 'panic')).datos.conductores).toEqual([]);
   });
 
+  it('la toma y calla la sirena: solo la de su ciudad, y queda a su nombre', async () => {
+    const { m, a, suya, ajena, permiso } = await deGerente();
+    const tomar = (id: string) => m.como(a.cookie, 'POST', `panic/drivers/${id}/take`, {});
+    expect((await tomar(suya)).estado).toBe(403);
+    await permiso();
+    expect((await tomar(ajena)).estado).toBe(404);
+    expect((await tomar(suya)).estado).toBe(200);
+    const [c] = (await m.como(a.cookie, 'GET', 'panic')).datos.conductores;
+    expect(c).toMatchObject({ id: suya, atendida_en: null });
+    expect(c.tomada_en).toBeTruthy();
+    expect(c.tomada_por_nombre).toBeTruthy();
+  });
+
   it('las de antes no suben el número de su pestaña, pero están ahí para cerrarlas', async () => {
     const { m, a, suya, permiso } = await deGerente();
     await permiso();
     await m.DB.prepare(
-      "UPDATE incidentes_repartidor SET seguimiento = 0, creado_en = datetime('now', '-3 days')",
+      "UPDATE incidentes_repartidor SET en_curso = NULL, creado_en = datetime('now', '-3 days')",
     ).run();
     expect((await m.como(a.cookie, 'GET', 'panic/alerts')).datos.panicos.abiertos).toBe(0);
     const lista = await m.como(a.cookie, 'GET', 'panic');

@@ -15,7 +15,9 @@ import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { correosEquipo, smsEquipo } from '../avisosEquipo';
 import { escalarPendientes } from '../panicoCaso';
-import { abrirCasoConductor, sumarToqueConductor } from '../emergenciaConductor';
+import { sumarToqueConductor } from '../emergenciaConductor';
+import { EN_CURSO, anotarEnCurso, enCursoConductor } from '../emergenciaEnCurso';
+import { avisarToqueSinCurso } from '../emergenciaSinCurso';
 import { enviarCorreo } from '../correo';
 import { leerEmergencia, ubicacionNuevaDePanico } from '../panicoUbicacionNueva';
 import {
@@ -57,55 +59,81 @@ seguridadRepartidor.post('/repartidor/emergencia', async (c) => {
   const d = await leerEmergencia(c);
   const db = base(c);
   const r = await datosRepartidor(db, u.id);
-  // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: otro toque suyo en 5 minutos sobre un caso ABIERTO es el mismo caso
-  // (como el del pasajero): se suma, vuelve a avisar al celular y no repite el SMS. Cerrado, nace otro.
-  const ya = await sumarToqueConductor(db, u.id, d);
-  if (ya) {
+  const numero = numeroEmergencia(r?.pais);
+  const llamada = d.llamadaAbierta === true;
+  // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: ¿había un viaje, pedido o ruta en curso? Decide la sirena y los SMS.
+  const enCurso = await enCursoConductor(db, u.id, d.pedidoId);
+  // C-EMERGENCIA-UBICACION-CON-HORA: la de mejor hora entre la del teléfono y la que ya teníamos.
+  const lugar = elegirLugar(d, await ubicacionGuardada(db, u.id), 'repartidor');
+  // Otro toque suyo en 5 minutos sobre un caso ABIERTO es el mismo caso (como el del pasajero): se suma, se
+  // guarda la ubicación nueva con su hora y vuelve a avisar al celular, sin otro SMS. Cerrado, nace otro.
+  const ya = await sumarToqueConductor(db, u.id, d.pedidoId);
+  const panicoId = ya?.id ?? nuevoId();
+  if (ya)
+    await ubicacionNuevaDePanico(c, {
+      tipo: 'repartidor',
+      id: ya.id,
+      actorId: u.id,
+      lugar,
+    }).catch((e: unknown) => console.error('seguridad: la ubicación del segundo toque', e));
+  else {
+    await db
+      .prepare(
+        "INSERT INTO incidentes_repartidor (id, repartidor_id, tipo, pedido_id, lat, lng) VALUES (?, ?, 'emergencia', ?, ?, ?)",
+      )
+      .bind(panicoId, u.id, d.pedidoId ?? null, lugar.lat, lugar.lng)
+      .run();
+    await anotarHora(db, 'incidentes_repartidor', panicoId, horaDeLectura(lugar.edadS));
+  }
+  await anotarEnCurso(db, 'incidentes_repartidor', panicoId, enCurso, llamada);
+  const respuesta = { numero, panicoId, toques: ya?.toques ?? 1 };
+  if (ya && ya.enCurso !== EN_CURSO.no) {
     await avisarOtroToque(c.env, db, ya.id).catch((e: unknown) =>
       console.error('seguridad: aviso de otro toque', e),
     );
-    return c.json({ numero: numeroEmergencia(r?.pais), panicoId: ya.id, toques: ya.toques }, 201);
+    return c.json(respuesta, 201);
   }
-  const panicoId = nuevoId();
-  // C-EMERGENCIA-UBICACION-CON-HORA: la de mejor hora entre la del teléfono y la que ya teníamos.
-  const lugar = elegirLugar(d, await ubicacionGuardada(db, u.id), 'repartidor');
-  await db
-    .prepare(
-      "INSERT INTO incidentes_repartidor (id, repartidor_id, tipo, pedido_id, lat, lng) VALUES (?, ?, 'emergencia', ?, ?, ?)",
-    )
-    .bind(panicoId, u.id, d.pedidoId ?? null, lugar.lat, lugar.lng)
-    .run();
-  await abrirCasoConductor(db, panicoId);
-  await anotarHora(db, 'incidentes_repartidor', panicoId, horaDeLectura(lugar.edadS));
+  const panico = {
+    usuarioId: u.id,
+    zonaId: r?.zona_id,
+    rol: 'repartidor' as const,
+    nombre: r?.nombre ?? '',
+    telefono: r?.telefono,
+    lugar,
+    referencia: d.pedidoId ? `Pedido ${d.pedidoId}` : '',
+    panicoId,
+    llamadaAbierta: llamada ? numero : null,
+    // El SMS al equipo sale abajo: si la zona no tiene responsable, no se repite.
+    smsEquipoHecho: true,
+  };
+  if (enCurso === EN_CURSO.no) {
+    // Sin nada en curso: un SMS que lo dice (o ninguno, con la app nueva) y a la lista «por atender».
+    if (!ya)
+      await avisarToqueSinCurso(c.env, db, panico, llamada).catch((e: unknown) =>
+        console.error('seguridad: SMS de un toque sin nada en curso', e),
+      );
+    return c.json(respuesta, 201);
+  }
   const donde = [textoLugar(lugar), textoOtra(lugar)].filter(Boolean).join(' ');
   for (const para of await correosEquipo(c.env, 'sistema'))
     await enviarCorreo(c.env, {
       de: 'avisos',
       para,
       asunto: `EMERGENCIA de un repartidor: ${r?.nombre ?? ''} (${r?.codigo ?? ''})`,
-      texto: `El repartidor ${r?.nombre ?? ''} (${r?.codigo ?? ''}, teléfono ${r?.telefono ?? 'sin teléfono'}) tocó el botón de emergencia.\n\nDónde: ${donde}\nPedido: ${d.pedidoId ?? 'ninguno'}\n\nLlámalo ya.`,
+      texto: `El repartidor ${r?.nombre ?? ''} (${r?.codigo ?? ''}, teléfono ${r?.telefono ?? 'sin teléfono'}) tocó el botón de emergencia${llamada ? ` y abrió la llamada al ${numero}` : ''}.\n\nDónde: ${donde}\nPedido: ${d.pedidoId ?? 'ninguno'}\n\nLlámalo ya.`,
     }).catch((e: unknown) => console.error('seguridad: correo de emergencia', e));
   // C-PANICO-SMS-POR-PERSONA: quien toca el botón una y otra vez no gasta los SMS de todos.
   if (await smsDePanicoPermitido(db, u.id))
     await smsEquipo(
       c.env,
       'sistema',
-      `Divoox EMERGENCIA: ${r?.nombre ?? ''} (${r?.codigo ?? ''}, tel. ${r?.telefono ?? 'sin teléfono'}) tocó el botón de emergencia. ${donde}`,
+      `Divoox EMERGENCIA: ${r?.nombre ?? ''} (${r?.codigo ?? ''}, tel. ${r?.telefono ?? 'sin teléfono'}) tocó el botón de emergencia${llamada ? ` y abrió la llamada al ${numero}` : ''}. ${donde}`,
     ).catch((e: unknown) => console.error('seguridad: SMS de emergencia', e));
   // C-PANICO-ZONA: SMS (y aviso al celular) a la persona responsable de la zona del repartidor.
-  await avisarResponsableZona(c.env, db, {
-    usuarioId: u.id,
-    zonaId: r?.zona_id,
-    rol: 'repartidor',
-    nombre: r?.nombre ?? '',
-    telefono: r?.telefono,
-    lugar,
-    referencia: d.pedidoId ? `Pedido ${d.pedidoId}` : '',
-    panicoId,
-    // El SMS al equipo ya salió arriba: si la zona no tiene responsable, no se repite.
-    smsEquipoHecho: true,
-  }).catch((e: unknown) => console.error('seguridad: pánico al responsable de la zona', e));
-  return c.json({ numero: numeroEmergencia(r?.pais), panicoId, toques: 1 }, 201);
+  await avisarResponsableZona(c.env, db, panico).catch((e: unknown) =>
+    console.error('seguridad: pánico al responsable de la zona', e),
+  );
+  return c.json(respuesta, 201);
 });
 
 /** C-EMERGENCIA-UBICACION-CON-HORA: la lectura fresca que llega después, para la MISMA alerta. */

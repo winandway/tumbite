@@ -18,6 +18,7 @@ import {
   chatConductor,
   escribirConductor,
 } from '../emergenciaConductor';
+import { tomarCaso } from '../emergenciaEnCurso';
 import type { Env } from '../env';
 import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
@@ -62,6 +63,15 @@ emergenciasConductor.post(`${RUTA}/atender`, async (c) => {
   return c.json({ ok: true });
 });
 
+/** «Tomar el caso»: calla la sirena para todos y dice quién lo tiene; no lo cierra. */
+emergenciasConductor.post(`${RUTA}/tomar`, async (c) => {
+  const admin = exigir(c, 'admin');
+  const db = base(c);
+  const caso = await casoConductor(db, c.req.param('caso'), c.req.param('id'));
+  await tomarCaso(db, 'incidentes_repartidor', caso.id, admin.id);
+  return c.json({ ok: true });
+});
+
 emergenciasConductor.get(`${RUTA}/chat`, async (c) => {
   exigir(c, 'admin');
   const db = base(c);
@@ -96,6 +106,22 @@ emergenciasConductor.post(
     const d = await leerCuerpo(c, cuerpoMensajePanico);
     const firma = a.operador ? `gerencia:operaciones:${a.operador.id}` : `gerencia:gerente:${a.id}`;
     return c.json(await escribirConductor(c.env, db, caso, d.texto, null, firma));
+  },
+);
+
+emergenciasConductor.post(
+  '/agent/panic/drivers/:id/take',
+  limiteIntentos(30, 60_000),
+  async (c) => {
+    const { a, db } = await puertaPanicoGerente(c);
+    const caso = await casoConductorDeZona(db, c.req.param('id'), a.zona_id);
+    await tomarCaso(
+      db,
+      'incidentes_repartidor',
+      caso.id,
+      await asegurarCuentaSistemaGerente(db, a),
+    );
+    return c.json({ ok: true });
   },
 );
 

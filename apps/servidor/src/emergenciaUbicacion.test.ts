@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Env } from './env';
 import { mundo } from './pruebas/ayuda';
 import { conductorDeMoto } from './pruebas/conductorMoto';
+import { ocupar } from './pruebas/enCurso';
 
 /**
  * C-EMERGENCIA-UBICACION-CON-HORA (26 dic 2026) — todos los países. La ubicación de una emergencia
@@ -174,6 +175,7 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que llega con las apps instalada
   it('la app vieja del repartidor: si Divoox tiene una mejor y reciente, manda esa y no calla la otra', async () => {
     const { m, alResponsable, correos } = await escenario();
     const rep = await m.cuenta('repartidor', 'Rita Riesgo');
+    await ocupar(m, rep.id);
     await ubicar(m, rep.id, ORIGEN, '-2 minutes');
     const r = await m.llamar('POST', '/datos/repartidor/emergencia', LEJOS, rep.token);
     expect(r.estado).toBe(201);
@@ -193,6 +195,7 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que llega con las apps instalada
   it('desconectado hace horas: la del teléfono va sin hora y la vieja de Divoox se dice con la suya', async () => {
     const { m, alResponsable } = await escenario();
     const rep = await m.cuenta('repartidor', 'Rita Riesgo');
+    await ocupar(m, rep.id);
     await ubicar(m, rep.id, ORIGEN, '-3 hours');
     await m.llamar('POST', '/datos/repartidor/emergencia', LEJOS, rep.token);
     expect(alResponsable()[0]).toContain(
@@ -204,6 +207,7 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que llega con las apps instalada
   it('sin ninguna, lo dice; y un dato roto del teléfono no frena la emergencia', async () => {
     const { m, alResponsable } = await escenario();
     const rep = await m.cuenta('repartidor', 'Rita Riesgo');
+    await ocupar(m, rep.id);
     await m.DB.prepare(
       `INSERT INTO repartidores (usuario_id, zona_id) VALUES (?, '${ZONA}')
        ON CONFLICT(usuario_id) DO UPDATE SET lat = NULL, lng = NULL, ubicacion_en = NULL`,
@@ -257,6 +261,7 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · buscar la ubicación nunca frena el
     const estado: Rota = { modo: 'bien', veces: 0 };
     const { m, cliente, id, alResponsable } = await conViaje(ubicacionRota(estado));
     const rep = await m.cuenta('repartidor', 'Rita Riesgo');
+    await ocupar(m, rep.id);
     await ubicar(m, rep.id, ORIGEN, '-1 minutes');
     estado.modo = modo;
     const antes = Date.now();
@@ -298,6 +303,7 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que mandarán las apps nuevas', 
   it('lectura de hace 3 horas, dicha; la fresca entra en la MISMA alerta y avisa una sola vez', async () => {
     const { m, alResponsable } = await escenario();
     const rep = await m.cuenta('repartidor', 'Rita Riesgo');
+    await ocupar(m, rep.id);
     const r = await m.llamar(
       'POST',
       '/datos/repartidor/emergencia',

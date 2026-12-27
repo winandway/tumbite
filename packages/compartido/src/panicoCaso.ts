@@ -17,27 +17,44 @@ export const PANICO_ESCALA_MS = 2 * 60_000;
 /** Dos toques del mismo viaje dentro de este tiempo son UN caso («tocó 2 veces»). */
 export const PANICO_DUPLICADO_MIN = 5;
 
+/**
+ * C-EMERGENCIA-CONDUCTOR-SE-ATIENDE (26 dic 2026, Gerencia): una emergencia es «en curso» si quien tocó
+ * tenía un viaje, pedido o ruta activos, o terminados hace estos minutos o menos. DECISIÓN NUESTRA, SIN
+ * FUENTE: es lo de fábrica y se cambia en Configuración del superadmin.
+ */
+export const EMERGENCIA_EN_CURSO_MIN = 30;
+export const EMERGENCIA_EN_CURSO_MIN_RANGO = { min: 5, max: 240 } as const;
+/** La sirena del panel suena hasta 30 minutos desde el último toque (o desde «Necesito ayuda»). */
+export const SIRENA_PANICO_MIN = 30;
+
+/**
+ * Lo que la app nueva suma a la petición de emergencia: `true` = ya abrió el marcador con el número de
+ * emergencias del país. Sin el campo es la app de hoy. Quiere decir que ABRIÓ la llamada, no que llamó.
+ */
+export type LlamadaEmergencia = { llamadaAbierta?: boolean | null };
+
 /** La ventana que aparece en la app (y en la página del viaje compartido) al tocar pánico. */
 export const TEXTOS_PREGUNTA_PANICO = {
   es: {
     titulo: 'Recibimos tu alerta. ¿Estás bien?',
-    cuerpo: 'El equipo de Divoox ya la está viendo. Dinos qué pasó para ayudarte rápido.',
+    cuerpo: 'Tu aviso quedó registrado. Cuéntanos qué pasó.',
     bien: 'Fue sin querer, estoy bien',
     ayuda: 'Necesito ayuda',
     gracias: 'Gracias. Avisamos al equipo que estás bien.',
     enCamino:
-      'El equipo de Divoox te va a contactar ya. Si estás en peligro, llama al número de emergencias.',
+      'Si estás en peligro, llama primero al número de emergencias. Avisamos a nuestro equipo para dar seguimiento.',
     llamar: 'Llamar a emergencias',
     cerrar: 'Cerrar',
     error: 'No pudimos enviar tu respuesta. Inténtalo otra vez.',
   },
   en: {
     titulo: 'We got your alert. Are you OK?',
-    cuerpo: 'The Divoox team is already on it. Tell us what happened so we can help fast.',
+    cuerpo: 'Your alert was recorded. Tell us what happened.',
     bien: 'It was an accident, I’m OK',
     ayuda: 'I need help',
     gracias: 'Thanks. We let the team know you’re OK.',
-    enCamino: 'The Divoox team will contact you now. If you’re in danger, call emergency services.',
+    enCamino:
+      'If you’re in danger, call your emergency number first. We’ve alerted our team to follow up.',
     llamar: 'Call emergency services',
     cerrar: 'Close',
     error: 'We couldn’t send your answer. Please try again.',
@@ -73,8 +90,10 @@ export const CIERRES_PANICO: readonly {
   nombre: Record<Idioma, string>;
   /** «Otro» exige escribir qué pasó; las demás dejan la nota opcional. */
   notaObligatoria?: boolean;
-  /** Solo si la persona contestó «Fue sin querer». */
+  /** Solo si la persona contestó «Fue sin querer» (a un conductor en Driver nadie se lo pregunta). */
   soloSiDijoBien?: boolean;
+  /** El nombre en la emergencia de un conductor: él no lo confirmó en la app. */
+  nombreConductor?: Record<Idioma, string>;
 }[] = [
   {
     clave: 'sin_querer',
@@ -82,6 +101,7 @@ export const CIERRES_PANICO: readonly {
       es: 'Fue sin querer (confirmado por la persona)',
       en: 'It was an accident (confirmed by the person)',
     },
+    nombreConductor: { es: 'Fue sin querer', en: 'It was an accident' },
     soloSiDijoBien: true,
   },
   {

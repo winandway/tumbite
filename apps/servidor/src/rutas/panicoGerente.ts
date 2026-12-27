@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { PERMISO_PANICO_ZONA } from '@tumbite/compartido';
 import { smsEquipo } from '../avisosEquipo';
 import { asegurarCuentaSistemaGerente } from '../cuentaSistemaGerente';
+import { tomarCaso } from '../emergenciaEnCurso';
 import type { Env } from '../env';
 import { casosConductorDeZona } from '../emergenciaConductor';
 import { casoDeZona, casosDeZona, cerrarPanico, chatPanico, escribirPanico } from '../panicoCaso';
@@ -54,6 +55,14 @@ panicoGerente.post('/agent/panic/:id/chat', limiteIntentos(30, 60_000), async (c
   // Firma como el equipo de Divoox (la persona nunca ve el número ni el nombre del Gerente).
   const firma = a.operador ? `gerencia:operaciones:${a.operador.id}` : `gerencia:gerente:${a.id}`;
   return c.json(await escribirPanico(c.env, db, c.req.param('id'), d.texto, null, firma));
+});
+
+/** C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: «Tomar el caso» calla la sirena para todos; no lo cierra. */
+panicoGerente.post('/agent/panic/:id/take', limiteIntentos(30, 60_000), async (c) => {
+  const { a, db } = await puertaPanicoGerente(c);
+  const caso = await casoDeZona(db, c.req.param('id'), a.zona_id);
+  await tomarCaso(db, 'emergencias_viaje', caso.id, await asegurarCuentaSistemaGerente(db, a));
+  return c.json({ ok: true });
 });
 
 panicoGerente.post('/agent/panic/:id/close', limiteIntentos(30, 60_000), async (c) => {

@@ -189,16 +189,17 @@ export async function revisarDesvio(
   return a ? { id: a.id, tipo: 'desvio' } : null;
 }
 
+const cuerpoAlertaViaje = z
+  .object({ respuesta: z.enum(['bien', 'ayuda']).catch('ayuda'), ...camposUbicacion })
+  .catch({ respuesta: 'ayuda' });
+
 /** El pasajero responde el «¿Todo bien?»: si pide ayuda, es una emergencia (equipo y número del país). */
 seguridadViaje.post('/viajes/:id/alerta', async (c) => {
   const u = exigir(c, 'cliente');
   const id = c.req.param('id');
-  const { respuesta, ...ubicacion } = await leerCuerpo(
-    c,
-    z.object({
-      respuesta: z.enum(['bien', 'ayuda']),
-      ...camposUbicacion,
-    }),
+  // Nunca rechaza: un cuerpo vacío o que no se entiende cuenta como «necesito ayuda».
+  const { respuesta, ...ubicacion } = cuerpoAlertaViaje.parse(
+    (await c.req.json().catch(() => null)) ?? {},
   );
   const db = base(c);
   const r = await db
@@ -212,7 +213,13 @@ seguridadViaje.post('/viajes/:id/alerta', async (c) => {
   if (!r.meta.changes) throw new ErrorDatos('Ese aviso ya no está abierto.', undefined, 404);
   if (respuesta === 'ayuda')
     return c.json(
-      await registrarEmergencia(c, { operacionId: id, actorId: u.id, rol: 'pasajero', ubicacion }),
+      await registrarEmergencia(c, {
+        operacionId: id,
+        actorId: u.id,
+        rol: 'pasajero',
+        ubicacion,
+        pideAyuda: true,
+      }),
     );
   return c.json({ ok: true });
 });

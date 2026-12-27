@@ -3,6 +3,7 @@ import { mundo } from './pruebas/ayuda';
 import { conductorDeMoto as conductorDeEjemplo } from './pruebas/conductorMoto';
 import type { Env } from './env';
 import { enviarSms } from './sms';
+import { ocupar } from './pruebas/enCurso';
 
 /**
  * Un conductor de moto con correo de verdad: los correos @ejemplo.com de la ayuda de pruebas no cuentan
@@ -313,6 +314,7 @@ describe('C-PANICO-CENTRAL · el pánico de un viaje también va por SMS al equi
     const admin = await equipoConTelefono(m);
     await telefonoConCanales(m, admin.id, 'ExponentPushToken[equipo-central-1]');
     const rep = await m.cuenta('repartidor', 'Rita Riesgo');
+    await ocupar(m, rep.id);
     const r = await m.llamar(
       'POST',
       '/datos/repartidor/emergencia',
@@ -479,6 +481,7 @@ describe('C-PANICO-INSISTE · el pánico insiste hasta que alguien lo abre o lo 
     // C-SIN-AVISO-PANICO-SIN-RESPONSABLE: ya no se manda la lista de zonas sin responsable.
     expect(vacio.datos).not.toHaveProperty('zonasSinResponsable');
     const rep = await m.cuenta('repartidor', 'Rita Riesgo');
+    await ocupar(m, rep.id);
     await m.llamar('POST', '/datos/repartidor/emergencia', { lat: 25.77, lng: -80.19 }, rep.token);
     const uno = await m.llamar('GET', '/datos/admin/panico/sin-atender', undefined, admin.token);
     expect(uno.datos.cantidad).toBe(1);
@@ -569,6 +572,7 @@ describe('Revisión del 24 nov: el pánico sin fallos silenciosos, sin silenciad
       .run();
     await telefonoConCanales(m, responsable.id, 'ExponentPushToken[responsable-tope]');
     const rep = await m.cuenta('repartidor', 'Rita Riesgo');
+    await ocupar(m, rep.id);
     const { PANICO_SMS_POR_PERSONA_HORA } = await import('./panicoZona');
     for (let i = 0; i < PANICO_SMS_POR_PERSONA_HORA + 2; i++) {
       // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: los toques seguidos sobre un caso abierto ya son uno solo; el
@@ -590,6 +594,7 @@ describe('Revisión del 24 nov: el pánico sin fallos silenciosos, sin silenciad
     );
     // Otra persona sigue teniendo su SMS.
     const otra = await m.cuenta('repartidor', 'Otra Conductora');
+    await ocupar(m, otra.id);
     await m.llamar('POST', '/datos/repartidor/emergencia', { lat: 25.77, lng: -80.19 }, otra.token);
     expect(sms.filter((s) => s.para === '+584120000000')).toHaveLength(
       PANICO_SMS_POR_PERSONA_HORA + 1,

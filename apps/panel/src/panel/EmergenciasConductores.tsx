@@ -53,7 +53,7 @@ export function EmergenciasConductores({
   casos: CasoPanicoDatos[];
   idioma: Idioma;
   pedir: Pedir;
-  rutas: (c: CasoPanicoDatos) => { chat: string; cerrar: string };
+  rutas: (c: CasoPanicoDatos) => { chat: string; cerrar: string; tomar: string };
   enlace?: (c: CasoPanicoDatos) => React.ReactNode;
   alCerrar: () => void;
 }) {
@@ -74,6 +74,7 @@ export function EmergenciasConductores({
         pedir={pedir}
         rutaChat={r.chat}
         rutaCerrar={r.cerrar}
+        rutaTomar={r.tomar}
         enlaceViaje={enlace?.(c)}
         alCerrar={alCerrar}
       />
@@ -149,7 +150,7 @@ export function EmergenciasCerradas({ idioma }: { idioma: Idioma }) {
                 {e.zona ? ` · ${e.zona}` : ''} · {t.toco}{' '}
                 <Hora fecha={e.creado_en} idioma={idioma} /> · {t.atendio}{' '}
                 {e.atendida_por_nombre ?? '—'}, <Hora fecha={e.atendida_en} idioma={idioma} />
-                {cierre ? ` · ${enIdioma(cierre.nombre, idioma)}` : ''}
+                {cierre ? ` · ${enIdioma(cierre.nombreConductor ?? cierre.nombre, idioma)}` : ''}
                 {e.nota ? ` · ${t.nota}: ${e.nota}` : ''}
               </li>
             );

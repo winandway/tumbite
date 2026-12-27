@@ -317,11 +317,13 @@ export async function contarPanicosZona(db: D1Database, zonaId: string) {
     // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: las de sus conductores que siguen vivas (nunca las de antes).
     vivasConductorDeZona(db, zonaId),
   ]);
-  const ultimos = [f?.ultimo, ...conductores].filter((x): x is string => Boolean(x)).sort();
+  const ultimos = [f?.ultimo, ...conductores.map((x) => x.creadoEn)]
+    .filter((x): x is string => Boolean(x))
+    .sort();
   return {
     abiertos: Number(f?.n ?? 0) + conductores.length,
-    // Un conductor que pidió ayuda es rojo desde el primer toque: a él nadie le pregunta antes.
-    enRojo: Number(f?.rojo ?? 0) + conductores.length,
+    // Un conductor con algo en curso es rojo desde el primer toque: a él nadie le pregunta antes.
+    enRojo: Number(f?.rojo ?? 0) + conductores.filter((x) => x.enCurso).length,
     ultimo: ultimos.at(-1) ?? null,
   };
 }

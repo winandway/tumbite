@@ -544,6 +544,7 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
               pedir={api.pedir}
               rutaChat={`/datos/admin/viajes/emergencias/${String(e.id)}/chat`}
               rutaCerrar={`/datos/admin/viajes/emergencias/${String(e.id)}/atender`}
+              rutaTomar={`/datos/admin/viajes/emergencias/${String(e.id)}/tomar`}
               enlaceViaje={
                 <>
                   {/* C-CELULAR-VERIFICADO: el correo y el celular de quien tocó, con su marca. */}
@@ -581,7 +582,7 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
         pedir={api.pedir}
         rutas={(e) => {
           const ruta = `/datos/admin/seguridad/conductores/${String(e.repartidor_id)}/emergencias/${String(e.id)}`;
-          return { chat: `${ruta}/chat`, cerrar: `${ruta}/atender` };
+          return { chat: `${ruta}/chat`, cerrar: `${ruta}/atender`, tomar: `${ruta}/tomar` };
         }}
         enlace={(e) => (
           <Enlace a={`${base}/drivers/${String(e.repartidor_id)}`}>

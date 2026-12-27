@@ -329,7 +329,7 @@ async function capturas(idioma, ancho) {
     `${idioma}: el caso dice a quién se avisó`,
   );
   await guardar(await avisados.screenshot(), 'avisados', idioma, ancho);
-  // 2) El caso verde: dijo que fue sin querer, con ese cierre ya elegido.
+  // 2) El caso verde: dijo que fue sin querer; se cierra con un toque.
   const verde = p.getByTestId('caso-panico-panico-1');
   afirmar(
     (await verde.textContent()).includes(
@@ -342,7 +342,7 @@ async function capturas(idioma, ancho) {
   // 3) El cierre con opciones en el caso que espera respuesta.
   const ambar = p.getByTestId('caso-panico-panico-2');
   await ambar.scrollIntoViewIfNeeded();
-  await ambar.locator('select').last().selectOption('otro');
+  await ambar.locator('.caso-panico-cierre').scrollIntoViewIfNeeded();
   await guardar(await ambar.screenshot(), 'cierre', idioma, ancho);
   await ctx.close();
 }

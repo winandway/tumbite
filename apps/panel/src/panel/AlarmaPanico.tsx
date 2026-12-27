@@ -12,10 +12,17 @@ import './alarmaPanico.css';
  *   la pestaña parpadea y, si el navegador dio permiso, un aviso del sistema.
  * - «Silenciar» calla la sirena en ESTA computadora (todas sus pestañas, también al recargar o al ir a
  *   «Ver y atender») hasta que llegue un pánico NUEVO, alguien vuelva a tocar el botón o uno suba a
- *   rojo. Las demás computadoras siguen sonando. La franja sigue roja hasta que se
- *   atiende en «Viajes» (también la de un conductor: C-EMERGENCIA-CONDUCTOR-SE-ATIENDE).
+ *   rojo. Las demás computadoras siguen sonando. La franja sigue roja hasta que alguien toma o cierra
+ *   el caso en «Viajes» (también el de un conductor: C-EMERGENCIA-CONDUCTOR-SE-ATIENDE).
+ * - `suenan`: cuántos tienen la sirena encendida. El servidor solo cuenta los de algo en curso, o que
+ *   pidieron ayuda, y hasta 30 minutos. Sin nada en curso no hay ni franja ni sirena.
  */
-export type EstadoPanico = { cantidad: number; ultimo: string | null; enRojo?: number };
+export type EstadoPanico = {
+  cantidad: number;
+  ultimo: string | null;
+  enRojo?: number;
+  suenan?: number;
+};
 
 /**
  * Lo que «Silenciar» calla: el último pánico Y cuántos están en rojo. C-PANICO-PREGUNTA: si un caso
@@ -31,7 +38,7 @@ const partes = (clave: string) => {
 
 /** Suena si hay algo más nuevo, o más casos en rojo, que lo que ya se silenció. */
 export const debeSonar = (e: EstadoPanico | null, silenciado: string | null) => {
-  if (!e || e.cantidad <= 0 || !e.ultimo) return false;
+  if (!e || (e.suenan ?? e.cantidad) <= 0 || !e.ultimo) return false;
   if (!silenciado) return true;
   const s = partes(silenciado);
   return e.ultimo > s.ultimo || (e.enRojo ?? 0) > s.rojos;
@@ -78,6 +85,7 @@ const TEXTOS = {
     ver: 'Ver y atender',
     silenciar: 'Silenciar',
     silenciada: 'Sirena silenciada en esta computadora. El caso sigue abierto.',
+    yaNoSuena: 'La sirena suena 30 minutos. El caso sigue abierto: tómalo o ciérralo.',
     titulo: '‼ PÁNICO',
     aviso: 'Alguien tocó el botón de pánico en Divoox',
   },
@@ -91,6 +99,7 @@ const TEXTOS = {
     ver: 'View and respond',
     silenciar: 'Mute',
     silenciada: 'Siren muted on this computer. The case is still open.',
+    yaNoSuena: 'The siren rings for 30 minutes. The case is still open: take it or close it.',
     titulo: '‼ PANIC',
     aviso: 'Someone pressed the panic button on Divoox',
   },
@@ -111,7 +120,12 @@ export function AlarmaPanico({ idioma, base }: { idioma: 'es' | 'en'; base: stri
       void pedir<EstadoPanico>('GET', '/datos/admin/panico/sin-atender')
         .then((r) => {
           if (!vivo) return;
-          const e = { cantidad: r.cantidad, ultimo: r.ultimo, enRojo: r.enRojo ?? 0 };
+          const e = {
+            cantidad: r.cantidad,
+            ultimo: r.ultimo,
+            enRojo: r.enRojo ?? 0,
+            suenan: r.suenan ?? r.cantidad,
+          };
           setEstado(e);
           // Lo que otra pestaña de esta computadora ya silenció, también vale aquí.
           setSilenciado((antes) => {
@@ -194,7 +208,7 @@ export function AlarmaPanico({ idioma, base }: { idioma: 'es' | 'en'; base: stri
           {t.silenciar}
         </button>
       ) : (
-        <span>{t.silenciada}</span>
+        <span>{estado.suenan === 0 ? t.yaNoSuena : t.silenciada}</span>
       )}
     </div>
   );

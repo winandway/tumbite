@@ -36,6 +36,7 @@ function montar(c: CasoPanicoDatos) {
       pedir={pedir as never}
       rutaChat="/chat"
       rutaCerrar="/cerrar"
+      rutaTomar="/tomar"
       alCerrar={alCerrar}
     />,
   );
@@ -63,30 +64,66 @@ describe('C-PANICO-PREGUNTA: la tarjeta del caso', () => {
   it('«Fue sin querer» solo si la persona lo dijo; «Otro» no cierra sin nota', () => {
     const { pedir } = montar(caso());
     expect(screen.getByRole('status').textContent).toBe('Esperando su respuesta');
-    const sinQuerer = screen.getByRole('option', {
+    const sinQuerer = screen.getByRole('button', {
       name: 'Fue sin querer (confirmado por la persona)',
-    }) as HTMLOptionElement;
+    }) as HTMLButtonElement;
     expect(sinQuerer.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText('Cómo se resolvió'), { target: { value: 'otro' } });
-    const boton = screen.getByRole('button', { name: 'Cerrar el caso' }) as HTMLButtonElement;
-    expect(boton.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText('Nota'), { target: { value: 'Se comunicó solo' } });
-    expect(boton.disabled).toBe(false);
-    fireEvent.click(boton);
+    expect(screen.getByText(/se abre solo si la persona lo contestó/)).toBeTruthy();
+    const otro = screen.getByRole('button', { name: /^Otro/ });
+    fireEvent.click(otro);
+    expect(screen.getByRole('alert').textContent).toContain('Escribe en la nota qué pasó');
+    expect(pedir).not.toHaveBeenCalledWith('POST', '/cerrar', expect.anything());
+    fireEvent.change(screen.getByLabelText(/^Nota/), { target: { value: 'Se comunicó solo' } });
+    fireEvent.click(otro);
     expect(pedir).toHaveBeenCalledWith('POST', '/cerrar', {
       cierre: 'otro',
       nota: 'Se comunicó solo',
     });
   });
 
-  it('verde cuando dijo que fue sin querer, con ese cierre ya elegido', () => {
+  it('verde cuando dijo que fue sin querer, y se cierra con un toque', () => {
     const { pedir } = montar(caso({ respuesta: 'bien' }));
     expect(screen.getByRole('status').textContent).toBe('Dijo que fue sin querer');
-    fireEvent.click(screen.getByRole('button', { name: 'Cerrar el caso' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Fue sin querer (confirmado por la persona)' }),
+    );
     expect(pedir).toHaveBeenCalledWith('POST', '/cerrar', {
       cierre: 'sin_querer',
       nota: undefined,
     });
+  });
+
+  it('lo primero es llamar a quien tocó, y la tarjeta no promete que Divoox manda ayuda', () => {
+    montar(caso({ rol: 'conductor', conductor_telefono: '+1 555 0101' }));
+    const enlaces = [...document.querySelectorAll('a[href^="tel:"]')].map((a) => a.textContent);
+    expect(enlaces[0]).toContain('Llamar al conductor');
+    const primero = document.querySelector('.caso-panico-llamar');
+    const quien = document.querySelector('.caso-panico-quien');
+    expect(
+      (primero?.compareDocumentPosition(quien as Node) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/en camino|mandamos ayuda|enviamos ayuda/i);
+  });
+
+  it('«Tomar el caso» manda y la lista se vuelve a leer; tomado, dice quién; si vuelve a tocar, se puede tomar otra vez', async () => {
+    const { pedir, alCerrar } = montar(caso({ en_curso: 1 }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tomar el caso' }));
+    expect(pedir).toHaveBeenCalledWith('POST', '/tomar', undefined);
+    await vi.waitFor(() => expect(alCerrar).toHaveBeenCalled());
+    cleanup();
+    const tomado = { tomada_en: '2026-12-16 18:01:00', tomada_por_nombre: 'Soporte Divoox' };
+    montar(caso(tomado));
+    expect(screen.getByTestId('caso-panico-tomado').textContent).toContain('Soporte Divoox');
+    expect(screen.queryByRole('button', { name: 'Tomar el caso' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Se avisó a la policía' })).toBeTruthy();
+    cleanup();
+    montar(caso({ ...tomado, ultimo_toque_en: '2026-12-16 18:02:00' }));
+    expect(screen.getByRole('button', { name: 'Tomar el caso' })).toBeTruthy();
+  });
+
+  it('si no se pudo saber si había viaje, lo dice', () => {
+    montar(caso({ en_curso: 2 }));
+    expect(document.body.textContent).toContain('No pudimos saber si tenía un viaje en curso');
   });
 });
 

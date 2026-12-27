@@ -19,7 +19,8 @@ import { smsEquipo } from './avisosEquipo';
 import { responderComoEquipo } from './camila/respuestaEquipo';
 import { personaDeUsuario } from './camila/memoria';
 import type { Env } from './env';
-import { TIPO_SMS_PANICO } from './panicoZona';
+import { EN_CURSO, anotarEnCurso, enCursoDe } from './emergenciaEnCurso';
+import { TIPO_SMS_PANICO, avisarOtroToque } from './panicoZona';
 import { ErrorDatos } from './validar';
 
 /**
@@ -90,9 +91,11 @@ export async function escalarPanico(
     .prepare(
       `UPDATE emergencias_viaje SET escalada_en = datetime('now')
         WHERE id = ? AND escalada_en IS NULL AND atendida_en IS NULL
-          AND (respuesta IS NULL OR respuesta = 'ayuda')`,
+          AND (respuesta IS NULL OR respuesta = 'ayuda')
+          -- Sin nada en curso no sube sola: ni SMS ni repeticiones, salvo que pida ayuda.
+          AND (? = 'ayuda' OR COALESCE(en_curso, 1) <> 0)`,
     )
-    .bind(id)
+    .bind(id, motivo)
     .run();
   if (!r.meta.changes) return false;
   const f = await filaCaso(db, id);
@@ -129,7 +132,7 @@ export async function escalarPendientes(env: Env, db: D1Database): Promise<numbe
       `SELECT id FROM emergencias_viaje
         WHERE atendida_en IS NULL AND creado_en >= datetime('now', '-1 day')
           AND creado_en <= datetime('now', '-2 minutes')
-          AND respuesta IS NULL AND escalada_en IS NULL
+          AND respuesta IS NULL AND escalada_en IS NULL AND COALESCE(en_curso, 1) <> 0
         LIMIT 5`,
     )
     .all<{ id: string }>();
@@ -165,7 +168,17 @@ export async function responderPanico(
     )
     .bind(respuesta, id)
     .run();
-  if (respuesta === 'ayuda') await escalarPanico(env, db, id, 'ayuda');
+  if (respuesta === 'ayuda') {
+    const antes = await enCursoDe(db, 'emergencias_viaje', id);
+    // Un caso de antes de este cambio que pide ayuda AHORA tiene que sonar: no se sabe si había viaje.
+    if (antes == null) await anotarEnCurso(db, 'emergencias_viaje', id, EN_CURSO.noSeSupo, false);
+    const subio = await escalarPanico(env, db, id, 'ayuda');
+    // Tocó sin nada en curso: a su zona no le había llegado ningún aviso al celular.
+    if (subio && antes === EN_CURSO.no)
+      await avisarOtroToque(env, db, id, true).catch((e: unknown) =>
+        console.error('pánico: aviso de «Necesito ayuda»', e),
+      );
+  }
   return { ok: true };
 }
 
@@ -173,6 +186,8 @@ export async function responderPanico(
 export const SQL_CASOS_PANICO = `
   SELECT e.id, e.operacion_id, e.rol, e.lat, e.lng, e.ubicacion_en, e.creado_en, e.actor_id,
          e.respuesta, e.respondida_en, e.toques, e.ultimo_toque_en, e.escalada_en,
+         e.en_curso, e.abrio_llamada, e.tomada_en, z.pais,
+         (SELECT q.nombre FROM usuarios q WHERE q.id = e.tomada_por) AS tomada_por_nombre,
          u.nombre, u.correo, u.telefono,
          o.zona_id, z.nombre AS zona, o.servicio_id,
          o.cliente_id, cli.nombre AS cliente_nombre, cli.telefono AS cliente_telefono,

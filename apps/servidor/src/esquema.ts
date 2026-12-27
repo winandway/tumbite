@@ -126,14 +126,21 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['emergencias_viaje', 'escalada_en', 'TEXT'],
   ['emergencias_viaje', 'cierre', 'TEXT'],
   // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE (26 dic 2026): lo mismo para la emergencia del conductor. Las filas de
-  // antes quedan con seguimiento = 0 (se ven y se cierran a mano; no suenan ni avisan).
+  // antes quedan con en_curso vacío (se ven y se cierran a mano; no suenan ni avisan).
   ['incidentes_repartidor', 'atendida_en', 'TEXT'],
   ['incidentes_repartidor', 'atendida_por', 'TEXT'],
   ['incidentes_repartidor', 'cierre', 'TEXT'],
   ['incidentes_repartidor', 'nota', "TEXT NOT NULL DEFAULT ''"],
   ['incidentes_repartidor', 'toques', 'INTEGER NOT NULL DEFAULT 1'],
   ['incidentes_repartidor', 'ultimo_toque_en', 'TEXT'],
-  ['incidentes_repartidor', 'seguimiento', 'INTEGER NOT NULL DEFAULT 0'],
+  ['incidentes_repartidor', 'en_curso', 'INTEGER'],
+  ['incidentes_repartidor', 'tomada_en', 'TEXT'],
+  ['incidentes_repartidor', 'tomada_por', 'TEXT'],
+  ['incidentes_repartidor', 'abrio_llamada', 'INTEGER'],
+  ['emergencias_viaje', 'en_curso', 'INTEGER'],
+  ['emergencias_viaje', 'tomada_en', 'TEXT'],
+  ['emergencias_viaje', 'tomada_por', 'TEXT'],
+  ['emergencias_viaje', 'abrio_llamada', 'INTEGER'],
   // C-EMERGENCIA-UBICACION-CON-HORA (26 dic 2026, todos los países): de cuándo es la ubicación guardada
   // (vacío = hora desconocida). Sin estas líneas la base que ya existe no las tiene.
   ['emergencias_viaje', 'ubicacion_en', 'TEXT'],

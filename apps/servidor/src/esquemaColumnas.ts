@@ -1393,7 +1393,10 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "nota",
     "toques",
     "ultimo_toque_en",
-    "seguimiento",
+    "en_curso",
+    "tomada_en",
+    "tomada_por",
+    "abrio_llamada",
     "ubicacion_en"
   ],
   "recorridos_compartidos": [
@@ -2768,6 +2771,10 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "ultimo_toque_en",
     "escalada_en",
     "cierre",
+    "en_curso",
+    "tomada_en",
+    "tomada_por",
+    "abrio_llamada",
     "ubicacion_en"
   ],
   "panico_alertas_zona": [

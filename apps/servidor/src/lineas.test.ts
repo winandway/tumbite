@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from './pruebas/ayuda';
 import { TOPE_EMERGENCIAS_LINEA_DIA, textoEmergenciaLinea } from './lineas';
+import { ocupar } from './pruebas/enCurso';
 
 // C-MODELO-GERENTE-ZONA: el modelo de líneas con jefe está APAGADO para todos (modeloZona.test.ts lo
 // prueba). Estas pruebas encienden la bandera solo aquí para que el código guardado siga probado por si
@@ -502,6 +503,7 @@ describe('C-LINEAS-TAXI · la emergencia llega al líder y al segundo contacto',
       { aceptar: true },
       lider.token,
     );
+    await ocupar(e.m, c.id);
     return { ...e, lider, l, c };
   }
 
@@ -523,6 +525,7 @@ describe('C-LINEAS-TAXI · la emergencia llega al líder y al segundo contacto',
   it('el conductor sin línea no avisa a ninguna línea (le llega al equipo de su ciudad)', async () => {
     const { m, conductor, sms } = await escenario();
     const solo = await conductor('Sol Sola', '+13055550808');
+    await ocupar(m, solo.id);
     await m.llamar('POST', '/datos/repartidor/emergencia', { lat: 25.77, lng: -80.19 }, solo.token);
     expect(sms.filter((s) => s.texto.includes('tu línea'))).toHaveLength(0);
   });
