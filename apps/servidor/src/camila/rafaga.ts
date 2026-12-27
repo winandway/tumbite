@@ -1,4 +1,5 @@
 import type { Env } from '../env';
+import { TODAS_LAS_MARCAS } from './marcasArchivo';
 import type { Canal } from './memoria';
 
 /**
@@ -62,11 +63,12 @@ export async function anteriorDeLaPersona(db: D1Database, personaId: string) {
     .prepare(
       `SELECT texto FROM camila_mensajes
         WHERE persona_id = ?1 AND autor = 'persona' AND COALESCE(herramienta, '') <> ?2
+          AND texto NOT IN (SELECT value FROM json_each(?3))
           AND creado_en >= datetime('now', '-30 minutes')
           AND rowid < (SELECT MAX(rowid) FROM camila_mensajes WHERE persona_id = ?1 AND autor <> 'persona')
         ORDER BY creado_en DESC, rowid DESC LIMIT 1`,
     )
-    .bind(personaId, SIN_RESPUESTA)
+    .bind(personaId, SIN_RESPUESTA, JSON.stringify(TODAS_LAS_MARCAS))
     .first<{ texto: string }>();
   return r?.texto ?? null;
 }
