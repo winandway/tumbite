@@ -8,7 +8,7 @@ import {
   cortoEmergenciaLinea,
   cortoEnvioDestinatario,
   cortoInvitarConductor,
-  cortoPanico,
+  cortoPanico as cortoPanicoDeMain,
   cortoPaqueteEmpresa,
   cortoRegalo,
   cortoViajeCompartido,
@@ -17,6 +17,9 @@ import {
   textoParaSmsVenezuela,
 } from './smsVenezuelaTextos';
 import { nuevoToken } from './cripto';
+
+// Solo en la gemela roja: el servidor de main no conoce `edadS` ni `de`.
+const cortoPanico = cortoPanicoDeMain as (p: object, rol: string, zona: string) => string;
 
 /**
  * C-SMS-VENEZUELA-TEXTOS (22 nov 2026, Venezuela): lo que sale por el proveedor de Venezuela va sin
