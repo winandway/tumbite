@@ -23,6 +23,7 @@ import {
 } from '@tumbite/compartido';
 import { api, pedir } from '../panel/api';
 import { BotonCamara } from '../panel/camara';
+import { avisarChatAbierto } from './chatAbierto';
 import { Icono } from './Icono';
 import { SugerenciaCorreo } from '../panel/SugerenciaCorreo';
 
@@ -259,7 +260,10 @@ export function ChatSoporte({ idioma, conSesion }: { idioma: Idioma; conSesion?:
         <button
           type="button"
           className="chat-soporte-burbuja"
-          onClick={() => setAbierto(true)}
+          onClick={() => {
+            avisarChatAbierto();
+            setAbierto(true);
+          }}
           aria-haspopup="dialog"
           aria-label={t.burbuja}
           data-testid="chat-soporte-burbuja"

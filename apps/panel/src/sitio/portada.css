@@ -502,11 +502,12 @@ html.en-app-ios .descargas-iphone-pasos {
 }
 
 /* C-ANUNCIO-INTERNO (9 dic 2026): la ventana del anuncio interno de la portada. Colores de Divoox,
-   tarjeta con borde fino gris oscuro (sin franjas de color), se cierra con un toque. */
+   tarjeta con borde fino gris oscuro (sin franjas de color), se cierra con un toque.
+   C-ANUNCIO-NO-TAPA-CHAT: encima de la página, pero debajo de la burbuja (60) y del chat (70). */
 .ld-anuncio-fondo {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: 55;
   background: rgba(16, 16, 16, 0.55);
   display: flex;
   align-items: center;
