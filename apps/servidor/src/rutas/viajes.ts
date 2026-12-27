@@ -52,6 +52,7 @@ import {
   leerParadas,
   registrarEmergencia,
 } from './viajesPasajero';
+import { leerEmergencia } from '../panicoUbicacionNueva';
 import { responderPanico } from '../panicoCaso';
 import {
   cobrarReservaViaje,
@@ -2310,13 +2311,7 @@ viajes.post('/conductor/operaciones/:id/emergencia', async (c) => {
   const u = exigir(c, 'repartidor');
   const id = c.req.param('id');
   await miOperacion(c, id, u.id);
-  const d = await leerCuerpo(
-    c,
-    z.object({
-      lat: z.number().min(-90).max(90).optional(),
-      lng: z.number().min(-180).max(180).optional(),
-    }),
-  );
+  const d = await leerEmergencia(c);
   return c.json(
     await registrarEmergencia(c, { operacionId: id, actorId: u.id, rol: 'conductor', ...d }),
   );

@@ -15,6 +15,7 @@ import { ErrorDatos, leerCuerpo } from '../validar';
 import { correosEquipo, smsEquipo } from '../avisosEquipo';
 import { escalarPendientes } from '../panicoCaso';
 import { enviarCorreo } from '../correo';
+import { leerEmergencia } from '../panicoUbicacionNueva';
 
 /**
  * C-SEGURIDAD-REPARTIDOR (29 oct 2026), como el centro de seguridad de Dasher y Uber Driver:
@@ -47,7 +48,7 @@ async function datosRepartidor(db: D1Database, id: string) {
 
 seguridadRepartidor.post('/repartidor/emergencia', async (c) => {
   const u = exigir(c, 'repartidor');
-  const d = await leerCuerpo(c, z.object({ ...lugar, pedidoId: z.string().max(80).optional() }));
+  const d = await leerEmergencia(c);
   const db = base(c);
   const r = await datosRepartidor(db, u.id);
   const panicoId = nuevoId();
