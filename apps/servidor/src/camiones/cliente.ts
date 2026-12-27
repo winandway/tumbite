@@ -65,6 +65,7 @@ import {
   camionesPorIds,
   desdeFuera,
   exigirAbierto,
+  exigirRutaPermitida,
   idiomaDe,
   leerConfig,
   relojDe,
@@ -88,6 +89,7 @@ import {
   exigirComision,
   liberarSinTumbar,
   exigirSinCelular,
+  rutaDe,
   hayHilo,
   leerHilo,
   mudanzaDe,
@@ -244,6 +246,7 @@ type DatosCarga = z.infer<typeof CuerpoCarga>;
  * recogida: si cae en otra ciudad nuestra, la carga es de esa (y ahí se cuenta el día y la comisión).
  */
 async function revisarCarga(db: D1Database, cfg: ConfigCamiones, d: DatosCarga, yo: string) {
+  exigirRutaPermitida(d);
   const enviada = await zonaDe(db, d.zonaId);
   if (!enviada) throw new ErrorDatos('Elige la ciudad donde se recoge la carga.', 'zonaId', 422);
   const recogida = puntoDe(d.recogerLat, d.recogerLng);
@@ -787,6 +790,7 @@ camionesCliente.post('/camiones/cargas/:id/abrir', async (c) => {
   const db = base(c);
   const cfg = await leerConfig(db);
   const { g, zona } = await cargaAbierta(db, c.req.param('id'), u.id, cfg);
+  exigirRutaPermitida(rutaDe(g));
   await exigirAbierto(db, zona.id, u.id);
   const r = await db
     .prepare(
@@ -1137,6 +1141,9 @@ camionesCliente.post('/camiones/acuerdos/:id/aceptar', async (c) => {
       undefined,
       409,
     );
+  // Los lugares de la tarjeta (los pudo cambiar el conductor) y los puntos de la carga.
+  exigirRutaPermitida(a);
+  exigirRutaPermitida(rutaDe(g));
   await exigirQuePuedaTrabajar(db, a);
   const apartado = await apartarOAvisar(c.env, db, a);
   let aceptado = false;

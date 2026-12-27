@@ -4,6 +4,7 @@ import {
   enSilencio,
   formatearMonto,
   partesDePago,
+  pesoConUnidad,
   primerNombre,
 } from '@tumbite/compartido';
 import { correosEquipo } from '../avisosEquipo';
@@ -142,13 +143,13 @@ async function avisarPorCorreo(
     if (!d.correo || !d.correoConfirmado || !(await apartar(db, carga, d.id, zona.id, 'correo')))
       return;
     const en = d.idioma === 'en';
-    const kg = carga.pesoKg?.toLocaleString(en ? 'en-US' : 'es-VE', { useGrouping: true });
+    const peso = carga.pesoKg ? pesoConUnidad(carga.pesoKg, en ? 'en' : 'es') : '';
     const texto = en
       ? [
           `There is a new load in ${zona.nombre}.`,
           '',
           `What: ${queLleva}`,
-          ...(kg ? [`Weight: ${kg} kg`] : []),
+          ...(peso ? [`Weight: ${peso}`] : []),
           `From: ${recoger}`,
           `To: ${entregar}`,
           `Day: ${diaLegible(carga.dia, 'en')}`,
@@ -159,7 +160,7 @@ async function avisarPorCorreo(
           `Hay una carga nueva en ${zona.nombre}.`,
           '',
           `Qué lleva: ${queLleva}`,
-          ...(kg ? [`Peso: ${kg} kg`] : []),
+          ...(peso ? [`Peso: ${peso}`] : []),
           `Se recoge en: ${recoger}`,
           `Se entrega en: ${entregar}`,
           `Día: ${diaLegible(carga.dia, 'es')}`,

@@ -13,6 +13,9 @@ import {
   diasParaElViaje,
   enSilencio,
   esDia,
+  kilosDe,
+  pesoConUnidad,
+  pesoEnUnidad,
   nombreDeCamion,
   numeroDePaso,
   pasoSiguienteDeCamion,
@@ -287,5 +290,24 @@ describe('C-CAMIONES-CLASIFICADOS: hasta cuándo vale un precio', () => {
     expect(vale('2026-12-29T04:00:00.000Z', 'es')).toMatch(/28 .*11:59 p\. m\./);
     expect(vale('2026-12-29T04:00:00.000Z', 'en')).toMatch(/28.*11:59 PM/);
     expect(vale('2026-12-29T19:31:00.000Z', 'es')).toMatch(/29 .*3:30 p\. m\./);
+  });
+});
+
+describe('C-CAMIONES-CLASIFICADOS: el peso en la unidad de quien lo escribe', () => {
+  it('6,000 lb se guardan como 2.722 kg, y cada quien lee la misma carga en lo suyo', () => {
+    expect(kilosDe(6_000, 'lb')).toBe(2_722);
+    expect(kilosDe(6_000, 'kg')).toBe(6_000);
+    expect(pesoConUnidad(2_722, 'en')).toBe('6,000 lb');
+    expect(pesoConUnidad(2_722, 'es')).toBe('2.722 kg');
+    expect(pesoConUnidad(800, 'es')).toBe('800 kg');
+    expect(capacidadDeCamion('camion_350', 2_722, 'en')).toBe('Up to 6,000 lb');
+    expect(kilosDe(0, 'lb')).toBe(0);
+    expect(kilosDe(1, 'lb')).toBe(1);
+  });
+  it('leer y volver a guardar nunca cambia los kilos, hasta el tope', () => {
+    for (let kg = 1; kg <= 60_000; kg++)
+      if (kilosDe(pesoEnUnidad(kg, 'lb'), 'lb') !== kg) throw new Error(`se movió: ${kg}`);
+    expect(pesoEnUnidad(60_000, 'lb')).toBeLessThanOrEqual(132_277);
+    expect(kilosDe(132_277, 'lb')).toBe(60_000);
   });
 });

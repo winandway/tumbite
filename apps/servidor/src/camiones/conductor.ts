@@ -67,6 +67,7 @@ import {
   camionDelConductor,
   camionPropio,
   exigirAbierto,
+  exigirRutaPermitida,
   idiomaDe,
   leerConfig,
   relojDe,
@@ -88,6 +89,7 @@ import {
   exigirComision,
   escribirEnHilo,
   exigirSinCelular,
+  rutaDe,
   hayHilo,
   leerHilo,
   mudanzaDe,
@@ -586,6 +588,7 @@ async function cargaParaContestar(
   ]);
   if (!zona) throw new ErrorDatos('No encontramos esa carga.', undefined, 404);
   await exigirAbierto(db, zona.id, conductorId);
+  exigirRutaPermitida(rutaDe(g));
   if (!camion)
     throw new ErrorDatos(
       'Para contestar cargas necesitas un camión aprobado en tu cuenta.',
@@ -857,6 +860,7 @@ camionesConductor.post('/conductor/camiones/cargas/:id/acuerdo', async (c) => {
     throw new ErrorDatos('No pudimos enviar tu acuerdo para esta carga.', undefined, 409);
   exigirDiaDeFlete(d.dia, relojDe(zona.zonaHoraria).hoy);
   exigirSinCelular({ queLleva: d.queLleva, recoger: d.recoger, entregar: d.entregar });
+  exigirRutaPermitida(d);
   const quien = { conductorId: u.id, pais: zona.pais, moneda: zona.moneda };
   const comision = await exigirComision(c.env, db, { ...quien, zonaId: zona.id, precio: d.precio });
   // Solo se comprueba (nada se aparta todavía): lo de sus otros fletes ya salió de su saldo al firmarlos.

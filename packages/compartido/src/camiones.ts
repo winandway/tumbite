@@ -293,6 +293,42 @@ export function textoPrecioReferencia(
   return `${base}, que paga el cliente. El precio lo pones tú.`;
 }
 
+/** Quien usa la app en inglés lee y escribe libras; el servidor guarda siempre kilos enteros. */
+const LIBRAS_POR_KILO = 2.20462;
+export type UnidadDePeso = 'kg' | 'lb';
+export const unidadDePeso = (idioma: 'es' | 'en'): UnidadDePeso => (idioma === 'en' ? 'lb' : 'kg');
+
+/**
+ * Esos kilos en la unidad de quien mira. Un kilo entero son varias libras posibles: sale la más redonda,
+ * para que quien escribió 6,000 lb lea 6,000 y no 6,001; volver a guardarla da los mismos kilos.
+ */
+export function pesoEnUnidad(kg: number, unidad: UnidadDePeso): number {
+  const kilos = Math.round(kg);
+  if (unidad === 'kg') return kilos;
+  const libras = kilos * LIBRAS_POR_KILO;
+  for (const paso of [1000, 500, 100, 50, 10, 5]) {
+    const n = Math.round(libras / paso) * paso;
+    if (n > 0 && Math.round(n / LIBRAS_POR_KILO) === kilos) return n;
+  }
+  return Math.round(libras);
+}
+
+/** Lo que alguien escribió en su unidad, en kilos enteros. Cero si no escribió nada. */
+export function kilosDe(escrito: number, unidad: UnidadDePeso): number {
+  if (!(escrito > 0)) return 0;
+  return unidad === 'kg' ? Math.round(escrito) : Math.max(1, Math.round(escrito / LIBRAS_POR_KILO));
+}
+
+/** «5.000 kg» / «11,023 lb», con los miles separados igual en cualquier teléfono. */
+export function pesoConUnidad(kg: number, idioma: 'es' | 'en'): string {
+  const unidad = unidadDePeso(idioma);
+  const n = pesoEnUnidad(kg, unidad);
+  const miles = Math.floor(n / 1000);
+  const resto = String(n % 1000);
+  const separador = idioma === 'en' ? ',' : '.';
+  return `${miles ? `${miles}${separador}${resto.padStart(3, '0')}` : resto} ${unidad}`;
+}
+
 /**
  * La capacidad que se le muestra al cliente: los kilos que puso el conductor en su aviso; si no puso,
  * la de su tipo de vehículo (la misma que ya muestra Carga).
@@ -304,9 +340,7 @@ export function capacidadDeCamion(
 ): string {
   const kg = Math.round(Number(capacidadKg ?? 0));
   if (kg > 0) {
-    return idioma === 'en'
-      ? `Up to ${Math.round(kg * 2.2046).toLocaleString('en-US')} lb`
-      : `Hasta ${kg.toLocaleString('es-VE').replace(/,/g, '.')} kg`;
+    return `${idioma === 'en' ? 'Up to' : 'Hasta'} ${pesoConUnidad(kg, idioma)}`;
   }
   const v = vehiculoDeCarroceria(carroceria);
   return (v && textoVehiculoCarga(v, idioma)?.capacidad) || '';

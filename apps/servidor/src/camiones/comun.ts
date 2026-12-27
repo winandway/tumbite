@@ -22,10 +22,34 @@ import {
   primerNombre,
 } from '@tumbite/compartido';
 import { SQL_CONECTADO_REAL } from '../conectadosReales';
+import { exigirDireccionPermitida } from '../geobloqueo';
 import { idiomaDeLaPeticion } from '../mensajesEn';
 import { estadoServicioEnZona } from '../rutas/servicios';
 import { ErrorDatos } from '../validar';
 import { SQL_FOTOS_PUBLICAS, clavesDe, idDeFoto } from './fotos';
+
+/**
+ * C-GEOBLOQUEO-SANCIONES en Camiones: ni la recogida ni la entrega pueden quedar en un lugar sancionado,
+ * por lo escrito o por el punto. Se mira al publicar, cambiar, repetir y abrir la carga, al contestarla,
+ * al mandar el acuerdo y al aceptarlo.
+ */
+export function exigirRutaPermitida(r: {
+  recoger: string;
+  entregar: string;
+  recogerLat?: number | null;
+  recogerLng?: number | null;
+  entregarLat?: number | null;
+  entregarLng?: number | null;
+}): void {
+  exigirDireccionPermitida(
+    { direccion: r.recoger, lat: r.recogerLat ?? undefined, lng: r.recogerLng ?? undefined },
+    'recoger',
+  );
+  exigirDireccionPermitida(
+    { direccion: r.entregar, lat: r.entregarLat ?? undefined, lng: r.entregarLng ?? undefined },
+    'entregar',
+  );
+}
 
 /**
  * C-CAMIONES-CLASIFICADOS (26 dic 2026, orden de Richard por Gerencia) — Venezuela, visible desde

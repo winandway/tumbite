@@ -1,4 +1,4 @@
-import type { Idioma, MomentoPago, PasoCamion } from '@tumbite/compartido';
+import { type Idioma, type MomentoPago, type PasoCamion, pesoConUnidad } from '@tumbite/compartido';
 
 /**
  * C-CAMIONES-CLASIFICADOS (26 dic 2026, dictado por Richard) — Venezuela, visible desde cualquier país.
@@ -313,7 +313,7 @@ const EN: typeof ES = {
   queNecesitas: 'What do you need to haul?',
   queLlevas: 'What you’re hauling',
   queLlevasEjemplo: 'A living room set, a fridge and ten boxes',
-  peso: 'About how much it weighs (kg)',
+  peso: 'About how much it weighs (lb)',
   quienCarga: 'Who loads and unloads? (optional)',
   tipoCarga: 'What are you hauling? (optional)',
   tipoDeCarga: 'Type of load',
@@ -361,7 +361,7 @@ const EN: typeof ES = {
   faltaRecoger: 'Enter where the load is picked up.',
   faltaEntregar: 'Enter where the load is dropped off.',
   faltaDia: 'Choose the day of the haul: today or later.',
-  pesoMalo: 'Enter the weight in kilos, up to 60,000.',
+  pesoMalo: 'Enter the weight in pounds, up to 132,277.',
   publicarBoton: 'Post',
   cambiarCarga: 'Change my load',
   guardarCambios: 'Save changes',
@@ -536,15 +536,10 @@ export function diaTitulo(dia: string, idioma: Idioma): string {
   return d.charAt(0).toUpperCase() + d.slice(1);
 }
 
-/** Lo que pesa la carga, si el cliente lo dijo: «Unos 5.000 kg» / «About 5,000 kg». */
+/** Lo que pesa la carga, si el cliente lo dijo: «Unos 5.000 kg» / «About 11,023 lb». */
 export function textoPeso(kg: number | null | undefined, idioma: Idioma): string {
   if (!kg || kg <= 0) return '';
-  const kilos = Math.round(kg);
-  const miles = Math.floor(kilos / 1000);
-  const n = miles
-    ? `${miles}${idioma === 'en' ? ',' : '.'}${String(kilos % 1000).padStart(3, '0')}`
-    : String(kilos);
-  return idioma === 'en' ? `About ${n} kg` : `Unos ${n} kg`;
+  return `${idioma === 'en' ? 'About' : 'Unos'} ${pesoConUnidad(kg, idioma === 'en' ? 'en' : 'es')}`;
 }
 
 /** Lo que lleva, con su peso al lado si lo trae. */

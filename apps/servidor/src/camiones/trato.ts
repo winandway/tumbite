@@ -65,6 +65,16 @@ export type FilaCarga = {
   creado_en: string;
 };
 
+/** De dónde a dónde va esa carga guardada, para `exigirRutaPermitida`. */
+export const rutaDe = (g: FilaCarga) => ({
+  recoger: g.recoger,
+  recogerLat: g.recoger_lat,
+  recogerLng: g.recoger_lng,
+  entregar: g.entregar,
+  entregarLat: g.entregar_lat,
+  entregarLng: g.entregar_lng,
+});
+
 /** Las preguntas opcionales de la carga (C-CAMIONES-MUDANZA y C-CAMIONES-PERMISOS). */
 export const mudanzaDe = (
   g: Pick<FilaCarga, 'quien_carga' | 'piso_recoger' | 'piso_entregar' | 'tipo_carga' | 'guia'>,

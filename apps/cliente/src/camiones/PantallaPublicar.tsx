@@ -13,6 +13,10 @@ import {
   ESTADOS_GUIA,
   TIPOS_DE_CARGA,
   type TipoDeCarga,
+  type UnidadDePeso,
+  kilosDe,
+  pesoEnUnidad,
+  unidadDePeso,
   lineaDeGuia,
   nombreDeTipoDeCarga,
 } from '@tumbite/compartido';
@@ -35,7 +39,9 @@ import { textosCamiones } from './textos';
 
 type Borrador = {
   queLleva: string;
+  /** Como se escribió, en la unidad `pesoEn`: el borrador puede volver con la app en otro idioma. */
   peso: string;
+  pesoEn?: UnidadDePeso;
   tipoCarga: string;
   guia: string;
   quienCarga: string;
@@ -169,6 +175,7 @@ export function PantallaPublicar() {
         const valores: Borrador = {
           queLleva: g.queLleva,
           peso: g.pesoKg ? String(g.pesoKg) : '',
+          pesoEn: 'kg',
           tipoCarga: g.tipoCarga ?? '',
           guia: g.guia ?? '',
           quienCarga: g.quienCarga ?? '',
@@ -193,8 +200,11 @@ export function PantallaPublicar() {
   }, [api, cargarBase, deCarga, idioma, intento]);
 
   // Un borrador guardado antes de que existiera esta casilla no la trae.
-  const peso = b.peso ?? '';
   const enIdioma = idioma === 'en' ? 'en' : 'es';
+  const unidad = unidadDePeso(enIdioma);
+  const kilos = kilosDe(Number(b.peso || 0), b.pesoEn ?? 'kg');
+  const peso =
+    b.peso && (b.pesoEn ?? 'kg') !== unidad ? String(pesoEnUnidad(kilos, unidad)) : (b.peso ?? '');
   const linea = lineaDeGuia((b.tipoCarga || null) as TipoDeCarga | null, enIdioma);
   const pisos = Array.from({ length: PISO_MAXIMO + 1 }, (_, n) => ({
     valor: String(n),
@@ -215,7 +225,6 @@ export function PantallaPublicar() {
       return;
     }
     const faltan: typeof errores = {};
-    const kilos = Number(peso || '0');
     if (peso && !(kilos >= 1 && kilos <= PESO_MAXIMO_KG)) faltan.peso = t.pesoMalo;
     if (b.queLleva.trim().length < 3) faltan.queLleva = t.faltaQue;
     if (b.recoger.trim().length < 3) faltan.recoger = t.faltaRecoger;
@@ -226,23 +235,23 @@ export function PantallaPublicar() {
     if (Object.keys(faltan).length) return;
     const cambio =
       previa &&
-      (
-        [
-          'queLleva',
-          'peso',
-          'tipoCarga',
-          'guia',
-          'quienCarga',
-          'pisoRecoger',
-          'pisoEntregar',
-          'recoger',
-          'entregar',
-          'dia',
-        ] as const
-      ).some(
-        // eslint-disable-next-line security/detect-object-injection -- `k` es uno de diez campos fijos
-        (k) => String(b[k] ?? '').trim() !== previa.valores[k],
-      );
+      (kilos !== kilosDe(Number(previa.valores.peso || 0), 'kg') ||
+        (
+          [
+            'queLleva',
+            'tipoCarga',
+            'guia',
+            'quienCarga',
+            'pisoRecoger',
+            'pisoEntregar',
+            'recoger',
+            'entregar',
+            'dia',
+          ] as const
+        ).some(
+          // eslint-disable-next-line security/detect-object-injection -- `k` es uno de nueve campos fijos
+          (k) => String(b[k] ?? '').trim() !== previa.valores[k],
+        ));
     // Guardar sin cambiar nada no molesta a nadie ni retira un acuerdo que ya le mandaron.
     if (editando && !cambio) {
       await borrador.limpiar();
@@ -360,7 +369,7 @@ export function PantallaPublicar() {
       <Campo
         etiqueta={t.peso}
         value={peso}
-        onChangeText={(x) => cambiar({ peso: x.replace(/\D/g, '').slice(0, 6) })}
+        onChangeText={(x) => cambiar({ peso: x.replace(/\D/g, '').slice(0, 6), pesoEn: unidad })}
         keyboardType="number-pad"
         inputMode="numeric"
         error={errores.peso}

@@ -350,7 +350,7 @@ const EN: Par = {
       'If you have an approved truck in Divoox Driver, you see the loads customers post in your city, reply with your price and close the deal in the chat. Your truck is always listed, online or not.',
     explicacion: [
       '“Trucks” shows in Divoox Driver when you have an approved cargo truck and the service is open in your city. Today it is open in cities in Venezuela. You do not register the truck again.',
-      'Your truck appears on the customers’ list with its photo, its capacity and whether you are online. In “My listing” you enter how many kilos and cubic meters it carries, write a note and hide it when you do not want loads.',
+      'Your truck appears on the customers’ list with its photo, its capacity and whether you are online. In “My listing” you enter how many pounds and cubic meters it carries, write a note and hide it when you do not want loads.',
       'Your truck can have up to ten photos: the front, the side, the whole truck, the inside and loaded. You upload them all at once, put them in order and choose the cover, which is the one on the list. Make sure no plates or phone numbers show. We review each photo before customers see it; if one needs changing, we tell you which one and the rest stay up.',
       'When someone posts a load your truck can carry, we let you know in Divoox Driver and by email. In “Posted loads” you see what people need moved: what it is, from where to where, and on what day. For a move, you also see whether you need to bring helpers and which floor it is on. If you want the job, you reply with your price. You can change or withdraw it while there is no agreement.',
       'After you reply, the chat with the customer opens. Close your deal there: that is how you count on our support.',
@@ -388,7 +388,7 @@ const EN: Par = {
       foto(
         'driver-aviso',
         'en',
-        'The “My listing” screen in Divoox Driver with the truck’s photos, the cover marked, the kilos and the cubic meters.',
+        'The “My listing” screen in Divoox Driver with the truck’s photos, the cover marked, the pounds and the cubic meters.',
         'You upload your truck’s photos and choose the cover.',
       ),
       foto(

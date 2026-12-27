@@ -43,3 +43,18 @@ export async function marcarVistas(
     (e: unknown) => console.warn('camiones: no se pudo guardar qué cargas ya saltaron', e),
   );
 }
+
+/** Cerró la línea que le pide confirmar el correo: en este teléfono, a esa cuenta no le vuelve a salir. */
+const llaveCorreo = (uid: string) => `divoox.camiones.correo.cerrado.${uid}`;
+export const correoCerrado = async (uid: string): Promise<boolean> =>
+  Promise.resolve(almacenTelefono.leer(llaveCorreo(uid))).then(
+    (x) => x === '1',
+    (e: unknown) => {
+      console.warn('camiones: no se pudo leer si cerró el aviso del correo', e);
+      return false;
+    },
+  );
+export const cerrarCorreo = (uid: string): Promise<void> =>
+  Promise.resolve(almacenTelefono.guardar(llaveCorreo(uid), '1')).catch((e: unknown) =>
+    console.warn('camiones: no se pudo guardar que cerró el aviso del correo', e),
+  );

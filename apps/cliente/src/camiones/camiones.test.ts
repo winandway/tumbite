@@ -69,15 +69,21 @@ describe('C-CAMIONES-CLASIFICADOS · Camiones en la app del cliente', () => {
     expect(f).toMatch(/params\.camion \? \{ camionId: params\.camion \} : \{\}/);
   });
 
-  it('el peso es opcional: vacío no se manda, y donde sale se lee en kilos', () => {
+  it('el peso es opcional: vacío no se manda, y se escribe y se lee en la unidad de cada idioma', () => {
     const f = leer('PantallaPublicar.tsx');
     expect(f).toContain('...(peso ? { pesoKg: kilos } : {})');
+    // Quien ve libras escribe libras: el servidor recibe los kilos de esa unidad.
+    expect(f).toContain('pesoEn: unidad');
+    expect(f).toContain("kilosDe(Number(b.peso || 0), b.pesoEn ?? 'kg')");
+    expect(textosCamiones('en').peso).toContain('(lb)');
+    expect(textosCamiones('en').pesoMalo).toContain('pounds');
+    expect(textosCamiones('es').peso).toContain('(kg)');
     expect(f.indexOf('testID="camiones-que-llevas"')).toBeLessThan(
       f.indexOf('testID="camiones-peso"'),
     );
     expect(f.indexOf('testID="camiones-peso"')).toBeLessThan(f.indexOf('<CampoDireccion'));
     expect(textoPeso(5_000, 'es')).toBe('Unos 5.000 kg');
-    expect(textoPeso(12_050, 'en')).toBe('About 12,050 kg');
+    expect(textoPeso(12_050, 'en')).toBe('About 26,565 lb');
     expect(textoPeso(800, 'es')).toBe('Unos 800 kg');
     expect(textoPeso(null, 'es')).toBe('');
     expect(cargaConPeso({ queLleva: 'Cemento' }, 'es')).toBe('Cemento');

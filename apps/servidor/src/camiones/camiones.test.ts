@@ -1504,6 +1504,12 @@ describe('C-CAMIONES-CLASIFICADOS (p): publicar avisa por Driver y por correo, n
       vehiculoId: grande.camion,
       capacidadKg: 6_000,
     });
+    // Uno lee en español y el otro en inglés: cada uno en su unidad.
+    for (const [c, idioma] of [
+      [grande, 'es'],
+      [mudanza, 'en'],
+    ] as const)
+      await s.m.DB.prepare('UPDATE usuarios SET idioma = ? WHERE id = ?').bind(idioma, c.id).run();
     const carga = await s.publicar({ pesoKg: 5_000 });
     const pueden = [grande.id, mudanza.id].sort();
     expect(await canal('aviso')).toEqual(pueden);
@@ -1511,7 +1517,8 @@ describe('C-CAMIONES-CLASIFICADOS (p): publicar avisa por Driver y por correo, n
     // (Los demás correos del buzón son los de sus registros.)
     const deCarga = correos.filter((c) => /Carga nueva|New load/.test(c.subject));
     expect(deCarga).toHaveLength(2);
-    expect(deCarga[0]?.text).toMatch(/5[.,]000 kg/);
+    expect(deCarga.find((c) => /Carga nueva/.test(c.subject))?.text).toContain('Peso: 5.000 kg');
+    expect(deCarga.find((c) => /New load/.test(c.subject))?.text).toContain('Weight: 11,023 lb');
     const cargasDe = async (c: Camionero) =>
       (await c.yo('GET', '/datos/conductor/camiones/cargas')).datos.cargas;
     expect(await cargasDe(chica)).toEqual([]);

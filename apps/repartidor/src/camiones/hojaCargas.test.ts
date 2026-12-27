@@ -657,4 +657,18 @@ describe('C-CAMIONES-CLASIFICADOS: el correo sin confirmar', () => {
     await respirar();
     expect(screen.queryByTestId('camiones-correo')).toBeNull();
   });
+
+  it('cerrado una vez no vuelve, ni saliendo y entrando de nuevo', async () => {
+    correoConfirmado = false;
+    cargas = { ...cargas, camion: {} as never };
+    entrar();
+    fireEvent.click(await screen.findByTestId('camiones-correo-cerrar'));
+    expect(screen.queryByTestId('camiones-correo')).toBeNull();
+    cleanup();
+    entrar();
+    expect(await screen.findByTestId('camiones-carga-c1')).toBeTruthy();
+    await respirar();
+    expect(screen.queryByTestId('camiones-correo')).toBeNull();
+    correoConfirmado = true;
+  });
 });

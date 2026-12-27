@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PASOS_CAMION, type PasoCamion } from '@tumbite/compartido';
 import {
+  pesoEscrito,
   type AcuerdoMio,
   type CargaParaMi,
   type FichaDeCamion,
@@ -426,5 +427,18 @@ describe('un aviso de carga tocado en medio de un viaje', () => {
       'camiones_saldo',
     ])
       expect(esperaAlViaje(de(tipo)!)).toBe(false);
+  });
+});
+
+describe('C-CAMIONES-CLASIFICADOS: la capacidad en la unidad de quien la escribe', () => {
+  it('en inglés la casilla pide libras y al servidor le llegan kilos', () => {
+    const f = readFileSync(join(import.meta.dirname, 'MiAviso.tsx'), 'utf8');
+    expect(f).toMatch(/const kilos = kilosDe\([^;]+, unidad\);/);
+    expect(f).toContain('capacidad: escrita(c.capacidadKg)');
+    expect(TEXTOS_CAMIONES.en.capacidad).toContain('pounds');
+    expect(TEXTOS_CAMIONES.en.capacidadMala).toContain('pounds');
+    expect(TEXTOS_CAMIONES.es.capacidad).toContain('kilos');
+    expect(pesoEscrito(2_722, 'en')).toBe('About 6,000 lb');
+    expect(pesoEscrito(2_722, 'es')).toBe('Unos 2.722 kg');
   });
 });

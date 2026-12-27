@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import {
   AnchoDriver,
   AvisoCorreo,
+  COLOR,
   CabeceraDriverPantalla,
   DK,
+  Icono,
   LETRA,
   SegmentadoDriver,
   Text,
@@ -16,8 +18,8 @@ import { ChatCarga } from './ChatCarga';
 import { MiAviso } from './MiAviso';
 import { MisFletes } from './MisFletes';
 import type { DestinoCamiones, RespuestaCargas, RespuestaFicha, SeccionCamiones } from './logica';
-import { marcarVistas } from './memoriaCargas';
-import { EnlaceSuave, type Fallo, falloDe, useTextos } from './piezas';
+import { cerrarCorreo, correoCerrado, marcarVistas } from './memoriaCargas';
+import { type Fallo, falloDe, useTextos } from './piezas';
 
 const CADA_MS = 30_000;
 
@@ -66,6 +68,15 @@ export function Camiones({
   // Sus camiones (para elegir con cuál contesta) y si le falta confirmar el correo.
   const [ficha, setFicha] = useState<RespuestaFicha | null>(null);
   const [confirmando, setConfirmando] = useState(false);
+  // Hasta saber si ya lo cerró no sale: así no aparece y desaparece.
+  const [correoOculto, setCorreoOculto] = useState(true);
+  useEffect(() => {
+    let vivo = true;
+    void correoCerrado(uid).then((si) => vivo && setCorreoOculto(si));
+    return () => {
+      vivo = false;
+    };
+  }, [uid]);
   useEffect(() => {
     let vivo = true;
     api
@@ -121,19 +132,44 @@ export function Camiones({
               activa={seccion}
               alElegir={setSeccion}
             />
-            {confirmando ? (
-              // La misma franja con la que Driver ya confirma el correo: reenviar, cambiarlo y listo.
-              <View style={{ paddingTop: 12 }}>
-                <AvisoCorreo margenLateral={0} />
-              </View>
-            ) : ficha?.correoConfirmado === false ? (
-              <View testID="camiones-correo" style={{ paddingTop: 12 }}>
-                <Text style={[LETRA.secundario, { textAlign: 'center' }]}>{t.correoLinea}</Text>
-                <EnlaceSuave
-                  texto={t.correoEnlace}
-                  alTocar={() => setConfirmando(true)}
-                  testID="camiones-confirmar-correo"
-                />
+            {!correoOculto && (confirmando || ficha?.correoConfirmado === false) ? (
+              // Una línea que se toca o se cierra para siempre: nunca le quita la pantalla a las cargas.
+              <View
+                testID="camiones-correo"
+                style={{ flexDirection: 'row', alignItems: 'flex-start', paddingTop: 4 }}
+              >
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  {confirmando ? (
+                    // La misma franja con la que Driver ya confirma el correo: reenviar, cambiarlo y listo.
+                    <AvisoCorreo margenLateral={0} />
+                  ) : (
+                    <Pressable
+                      onPress={() => setConfirmando(true)}
+                      accessibilityRole="button"
+                      testID="camiones-confirmar-correo"
+                      style={{ minHeight: 44, justifyContent: 'center' }}
+                    >
+                      <Text style={LETRA.secundario}>
+                        <Text style={{ fontWeight: '600', textDecorationLine: 'underline' }}>
+                          {t.correoEnlace}
+                        </Text>
+                        {t.correoLinea}
+                      </Text>
+                    </Pressable>
+                  )}
+                </View>
+                <Pressable
+                  onPress={() => {
+                    setCorreoOculto(true);
+                    void cerrarCorreo(uid);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.cerrar}
+                  testID="camiones-correo-cerrar"
+                  style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Icono nombre="close" tamano={20} color={COLOR.textoSuave} />
+                </Pressable>
               </View>
             ) : null}
           </AnchoDriver>

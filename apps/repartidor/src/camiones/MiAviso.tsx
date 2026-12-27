@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, Switch, View } from 'react-native';
-import { type Idioma, VOLUMEN_MAXIMO_M3, useBorrador } from '@tumbite/compartido';
+import {
+  type Idioma,
+  VOLUMEN_MAXIMO_M3,
+  kilosDe,
+  pesoEnUnidad,
+  unidadDePeso,
+  useBorrador,
+} from '@tumbite/compartido';
 import {
   AnchoDriver,
   AvisoBorrador,
@@ -103,13 +110,16 @@ function FichaCamion({
 }) {
   const { api, usuario } = useSesion();
   const t = useTextos(idioma);
+  const unidad = unidadDePeso(idioma === 'en' ? 'en' : 'es');
+  const escrita = (kg: number) => (kg ? String(pesoEnUnidad(kg, unidad)) : '');
   const guardada = {
-    capacidad: c.capacidadKg ? String(c.capacidadKg) : '',
+    capacidad: escrita(c.capacidadKg),
     volumen: c.volumenM3 ? String(c.volumenM3) : '',
     nota: c.nota,
   };
   const b = useBorrador({
-    formulario: `camiones-aviso-${c.vehiculoId}`,
+    // Lo escrito en libras nunca vuelve en la casilla de los kilos.
+    formulario: `camiones-aviso-${c.vehiculoId}${unidad === 'lb' ? '-lb' : ''}`,
     cuenta: usuario?.id,
     inicial: guardada,
     almacen: almacenTelefono,
@@ -121,7 +131,7 @@ function FichaCamion({
   const [volumenMalo, setVolumenMalo] = useState(false);
   const [listo, setListo] = useState(false);
   const [fallo, setFallo] = useState<Fallo | null>(null);
-  const kilos = Number(b.valores.capacidad.replace(/\D/g, '') || 0);
+  const kilos = kilosDe(Number(b.valores.capacidad.replace(/\D/g, '') || 0), unidad);
   const metros = Number(b.valores.volumen || 0);
 
   async function hacer(que: 'guardar' | 'visible', orden: () => Promise<unknown>) {
@@ -156,7 +166,7 @@ function FichaCamion({
       await hacer('guardar', () => poner({ capacidadKg: kilos, volumenM3: metros, nota, visible }))
     ) {
       b.cargar({
-        capacidad: kilos ? String(kilos) : '',
+        capacidad: escrita(kilos),
         volumen: metros ? String(metros) : '',
         nota,
       });
@@ -210,7 +220,7 @@ function FichaCamion({
           b.cambiar('capacidad', x.replace(/\D/g, ''));
         }}
         keyboardType="number-pad"
-        maxLength={5}
+        maxLength={6}
         error={malo ? t.capacidadMala : undefined}
         testID={`camiones-capacidad-${c.vehiculoId}`}
       />

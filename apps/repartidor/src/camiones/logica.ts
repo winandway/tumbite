@@ -11,6 +11,7 @@ import {
   type PrecioReferencia,
   TEXTO_PASO_CAMION,
   capacidadKgDeCamion,
+  pesoConUnidad,
   diasParaElViaje,
   esDia,
   formatearMonto,
@@ -300,15 +301,10 @@ export function diaTitulo(dia: string, idioma: Idioma): string {
 export const enMinuscula = (x: string) =>
   /^\p{Lu}(?!\p{Lu})/u.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x;
 
-/** «Unos 5.000 kg»; vacío si el cliente no dijo el peso. */
+/** «Unos 5.000 kg» / «About 11,023 lb»; vacío si el cliente no dijo el peso. */
 export function pesoEscrito(pesoKg: number | null | undefined, idioma: Idioma): string {
   if (!pesoKg || pesoKg <= 0) return '';
-  const kilos = Math.round(pesoKg);
-  const miles = Math.floor(kilos / 1000);
-  const n = miles
-    ? `${miles}${en(idioma) ? ',' : '.'}${String(kilos % 1000).padStart(3, '0')}`
-    : String(kilos);
-  return en(idioma) ? `About ${n} kg` : `Unos ${n} kg`;
+  return `${en(idioma) ? 'About' : 'Unos'} ${pesoConUnidad(pesoKg, en(idioma) ? 'en' : 'es')}`;
 }
 
 /** Lo que lleva y, si el cliente lo dijo, cuánto pesa: «Una sala · Unos 5.000 kg». */
