@@ -42,8 +42,11 @@ export const VEHICULOS = {
 } as const;
 const documentoDe = (clave: string) => (clave === 'vehiculo' ? 'foto_frente' : clave);
 
-export async function escenarioPedido(como: keyof typeof VEHICULOS = 'camion') {
-  const m = mundo({}, { host: 'staging.tumbite.com' });
+export async function escenarioPedido(
+  como: keyof typeof VEHICULOS = 'camion',
+  extra: Record<string, unknown> = {},
+) {
+  const m = mundo(extra, { host: 'staging.tumbite.com' });
   const admin = await m.cuenta('admin', 'Soporte Divoox');
   const cond = await conductorDeMoto(m, { lat: 25.7617, lng: -80.1918 });
   const env = { DB: m.DB, ...m.extra } as unknown as Env;

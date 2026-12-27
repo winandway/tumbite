@@ -214,6 +214,31 @@ describe('C-CAMILA-BUZON: el buzón de Camila', () => {
     expect(llamadas.some((l) => l.url.endsWith('/casos/caso-1/cerrar'))).toBe(true);
   });
 
+  it('C-CAMILA-FOTO-NO-ES-PAPEL: el equipo abre desde el hilo la foto que la persona mandó por WhatsApp', async () => {
+    const con = {
+      ...HILO.mensajes[0]!,
+      id: 'm-foto',
+      canal: 'whatsapp',
+      texto: '(mandó una foto)',
+    };
+    HILO.mensajes.push({ ...con, medio: 'image' } as (typeof HILO.mensajes)[number]);
+    try {
+      const llamadas = servidor();
+      URL.createObjectURL = () => 'blob:foto';
+      render(<SuperCamila idioma="es" />);
+      await userEvent.click(await screen.findByText('Quiere saber por qué no le llegan carreras.'));
+      const hilo = await screen.findByTestId('camila-hilo');
+      // Solo ese mensaje trae archivo: los de texto no llevan botón.
+      expect(within(hilo).getAllByRole('button', { name: /^Abrir/ })).toHaveLength(1);
+      await userEvent.click(within(hilo).getByRole('button', { name: 'Abrir foto' }));
+      await waitFor(() =>
+        expect(llamadas.some((l) => l.url.endsWith('/hilos/per-1/media/m-foto'))).toBe(true),
+      );
+    } finally {
+      HILO.mensajes.pop();
+    }
+  });
+
   it('el aprendizaje no deja aprobar sin los cuatro textos y manda los cuatro al aprobar', async () => {
     const llamadas = servidor();
     window.history.replaceState(null, '', '/panel/control-x/camila?view=aprendizaje');

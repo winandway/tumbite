@@ -21,7 +21,7 @@ import {
 } from '../permisosGerente';
 import { leerRegistrosCiudad } from '../registrosCiudad';
 import { leerComerciosCiudad } from '../comerciosCiudad';
-import { bajarMediaWhatsapp } from '../whatsappMedia';
+import { abrirMedioSoporte } from '../soporteMedios';
 import {
   personaDeSusCiudades,
   bandejaGerente,
@@ -121,13 +121,6 @@ permisosGerenteRutas.get('/agent/support/:persona', limiteIntentos(120, 60_000),
   return c.json(await hiloGerente(db, a, c.req.param('persona')));
 });
 
-const formatosSoporte = new Map([
-  ['image', ['image/jpeg', 'image/png', 'image/webp']],
-  ['audio', ['audio/ogg', 'audio/mpeg', 'audio/mp4', 'audio/aac', 'audio/webm']],
-  ['video', ['video/mp4', 'video/webm', 'video/3gpp']],
-  ['document', ['application/pdf']],
-]);
-
 permisosGerenteRutas.get(
   '/agent/support/:persona/media/:mensaje',
   limiteIntentos(30, 60000),
@@ -136,33 +129,7 @@ permisosGerenteRutas.get(
     const db = base(c);
     await exigirPermisoGerente(db, a, PERMISO_SOPORTE);
     const p = await personaDeSusCiudades(db, a, c.req.param('persona'));
-    c.header('Cache-Control', 'private, no-store');
-    const f = await db
-      .prepare(
-        `SELECT w.media_id,w.tipo FROM soporte_medios_wa w JOIN camila_mensajes m ON m.id=w.mensaje_id
-    WHERE m.persona_id=? AND m.id=? AND m.autor='persona' AND m.canal='whatsapp'`,
-      )
-      .bind(p.id, c.req.param('mensaje'))
-      .first<{ media_id: string; tipo: string }>();
-    if (!f) return c.json({ error: 'Archivo no encontrado.' }, 404);
-    let archivo;
-    try {
-      archivo = await bajarMediaWhatsapp(c.env, f.media_id, 'soporte');
-    } catch {
-      console.error('soporte: descarga temporalmente interrumpida en WhatsApp');
-      return c.json({ error: 'Intenta de nuevo en unos minutos.' }, 503);
-    }
-    if (!archivo) return c.json({ error: 'Archivo no disponible.' }, 410);
-    const mime = archivo.mime.toLowerCase().split(';')[0]?.trim() ?? '';
-    if (!formatosSoporte.get(f.tipo)?.includes(mime))
-      return c.json({ error: 'Formato no compatible.' }, 415);
-    c.header('Content-Type', mime);
-    c.header('X-Content-Type-Options', 'nosniff');
-    c.header(
-      'Content-Disposition',
-      mime === 'application/pdf' ? 'attachment; filename="documento.pdf"' : 'inline',
-    );
-    return c.body(new Uint8Array(archivo.bytes));
+    return abrirMedioSoporte(c.env, db, p.id, c.req.param('mensaje'));
   },
 );
 

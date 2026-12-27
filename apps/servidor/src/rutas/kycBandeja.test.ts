@@ -676,6 +676,11 @@ describe('C-VERIFICACIONES-BANDEJA · mirar no escribe y lee poco (con el volume
     // búsquedas por índice sobre las personas con algo pendiente, nunca una tabla entera.
     // C-CAMIONES-ROTC (26 dic 2026): +20 (medido: 834 → 851). Una pata más: los permisos de camión por revisar,
     // por su índice de pendientes, que casi siempre está vacío.
-    expect(filas, detalle).toBeLessThan(870);
+    // C-PEDIDO-SE-SUBE (27 dic 2026): +250 (medido: 834 → 1049). La foto pedida que ya llegó es una pata más de
+    // la cola y una comprobación más por pestaña. Parte de los pedidos (cientos, no de las personas ni de
+    // las fotos) y busca cada foto por su índice; la lista se arma una vez por consulta.
+    // El medidor suma una fila por cada búsqueda aunque aquí no haya ningún pedido. Medido aparte: 20.000
+    // pedidos cerrados, 117 ms en la base local (peor caso, 10.000 fotos por mirar).
+    expect(filas, detalle).toBeLessThan(1100);
   });
 });

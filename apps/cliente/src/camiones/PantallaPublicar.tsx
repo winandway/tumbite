@@ -68,6 +68,7 @@ const VACIO: Borrador = {
   puntoEntregar: null,
 };
 /** Lo que devuelve el servidor al publicar o cambiar una carga (los demás datos los lee la carga). */
+type Ciudad = { id: string; nombre: string; pais: string; lat: number; lng: number };
 type Publicada = { id: string; ciudadCorregida: { zonaId: string; nombre: string } | null };
 /** La carga con los puntos y la ciudad de entrega que tiene el servidor (solo los recibe su dueño). */
 type MiCarga = {
@@ -107,7 +108,9 @@ export function PantallaPublicar() {
   const t = editando
     ? { ...textos, publicarTitulo: textos.cambiarCarga, publicarBoton: textos.guardarCambios }
     : textos;
-  const [ciudad, setCiudad] = useState<{ nombre: string; pais: string } | null>(null);
+  const [ciudad, setCiudad] = useState<Ciudad | null>(null);
+  // C-CAMIONES-CERCA-DE-LA-CIUDAD: quien contrata desde otro país busca en la ciudad del flete, no en la suya.
+  const centro = ciudad ? { lat: ciudad.lat, lng: ciudad.lng } : null;
   // Pide desde fuera de Venezuela: sabe antes de publicar cómo se paga.
   const [desdeFuera, setDesdeFuera] = useState(false);
   const borrador = useBorrador<Borrador>({
@@ -138,7 +141,7 @@ export function PantallaPublicar() {
     let vivo = true;
     void api
       .pedir<{
-        ciudades: { id: string; nombre: string; pais: string }[];
+        ciudades: Ciudad[];
         desdeFuera?: boolean;
       }>('GET', '/datos/camiones/ciudades')
       .then((r) => {
@@ -405,6 +408,7 @@ export function PantallaPublicar() {
         cambiar={(recoger) => cambiar({ recoger, puntoRecoger: null })}
         alElegir={(d) => cambiar({ recoger: d.direccion, puntoRecoger: d.punto })}
         pais={ciudad?.pais ?? 'VE'}
+        cerca={centro}
         maxLength={LARGO_LUGAR}
         error={errores.recoger}
         testID="camiones-recoger"
@@ -415,7 +419,7 @@ export function PantallaPublicar() {
         cambiar={(entregar) => cambiar({ entregar, puntoEntregar: null })}
         alElegir={(d) => cambiar({ entregar: d.direccion, puntoEntregar: d.punto })}
         pais={ciudad?.pais ?? 'VE'}
-        cerca={b.puntoRecoger}
+        cerca={b.puntoRecoger ?? centro}
         maxLength={LARGO_LUGAR}
         error={errores.entregar}
         testID="camiones-entregar"

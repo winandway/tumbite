@@ -65,6 +65,7 @@ import {
   horaDelEvento,
   reservaDeViaje,
   reservarComisionViaje,
+  servicioFinancieroViaje,
 } from '../finanzas/conductor';
 import {
   ESPERA_NO_SE_PRESENTO_S,
@@ -1035,7 +1036,8 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
   let comision: Parameters<typeof reservarComisionViaje>[1] | null = null;
   if (info?.total != null && info.moneda) {
     comision = {
-      servicio: info.servicio_id === 'carro' ? 'car' : 'ride',
+      // C-CARGA-COMISION-UNA-REGLA: la misma regla que la oferta (Carga cobra como Carro).
+      servicio: servicioFinancieroViaje(info.servicio_id),
       pais: info.pais,
       ciudad: info.zona_id,
       moneda: info.moneda,

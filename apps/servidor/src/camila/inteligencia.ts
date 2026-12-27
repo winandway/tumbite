@@ -4,6 +4,7 @@ import { conPermisoDeLaAppSql, enviadoConLineaSql } from './memoria';
 import { enlaceDeGuia, guiaPorRuta, respuestaDeGuia, buscarGuias } from './buscadorDocs';
 import { esCasoDeDinero } from './dinero';
 import { estaMolesta, pideHumano } from './identidad';
+import { sinMarcas, soloMarcas } from './marcasArchivo';
 
 // Las únicas respuestas automatizables proceden de Docs. Nunca se publica la prosa de un hilo.
 const inicio = 'drivers/get-started';
@@ -471,8 +472,10 @@ function contar(m: Motor, r: Fila) {
   else d.canales.push({ canal: r.canal, n: 1 });
   if (r.autor === 'persona') {
     if (r.marca === 'sin_respuesta') return;
+    // La nota de un archivo la escribe el sistema: no es una pregunta suya.
+    if (soloMarcas(r.texto)) return;
     d.preguntas++;
-    const tema = temaDe(r.texto);
+    const tema = temaDe(sinMarcas(r.texto));
     if (r.reciente && tema) {
       const i = d.incidentes.find((x) => x.tema === tema[0]);
       if (i) i.n++;

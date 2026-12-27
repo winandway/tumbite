@@ -31,6 +31,7 @@ import { recibirCorreo } from '../camila/correoEntrante';
 import { anotarErrorDeCorreo, hiloDeCorreo } from '../camila/correoHilo';
 import { modoMotor, tablero, expediente } from '../camila/inteligencia';
 import { armarListaSemanal, decidirPropuesta } from '../camila/aprendizaje';
+import { abrirMedioSoporte } from '../soporteMedios';
 import { responderComoEquipo } from '../camila/respuestaEquipo';
 import {
   type AjustesCamila,
@@ -690,6 +691,13 @@ camila.get('/admin/camila/hilos', async (c) => {
   });
 });
 
+/** C-CAMILA-FOTO-NO-ES-PAPEL: el equipo abre desde el hilo lo que la persona mandó por WhatsApp. */
+camila.get('/admin/camila/hilos/:persona/media/:mensaje', limiteIntentos(60, 60_000), async (c) => {
+  exigir(c, 'admin');
+  const p = await personaEnAlcance(c, c.req.param('persona'));
+  return abrirMedioSoporte(c.env, base(c), p.id, c.req.param('mensaje'));
+});
+
 async function esperandoDriver(db: D1Database, persona: string) {
   const ultimo = await db
     .prepare(
@@ -711,7 +719,8 @@ camila.get('/admin/camila/hilos/:persona', async (c) => {
            -- C-SOPORTE-GERENTE: si respondió un gerente de operaciones (sin cuenta), su nombre de la ficha.
            COALESCE(replace(u.nombre, 'Tumbite', 'Divoox'), (SELECT o.nombre FROM gerentes_operaciones o
              WHERE m.herramienta = 'gerencia:operaciones:' || o.id)) AS autor_nombre,
-           (SELECT a.id FROM camila_adjuntos a WHERE a.mensaje_id = m.id LIMIT 1) AS adjunto FROM camila_mensajes m
+           (SELECT a.id FROM camila_adjuntos a WHERE a.mensaje_id = m.id LIMIT 1) AS adjunto,
+           (SELECT tipo FROM soporte_medios_wa WHERE mensaje_id = m.id) AS medio FROM camila_mensajes m
            LEFT JOIN usuarios u ON u.id = m.autor_id WHERE m.persona_id = ? ORDER BY m.creado_en DESC, m.rowid DESC LIMIT 300`,
       )
       .bind(p.id)

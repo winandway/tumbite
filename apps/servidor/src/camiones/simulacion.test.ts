@@ -796,6 +796,8 @@ describe('Bloque 1: personas sin salida y dinero', () => {
     await cargarPagoMovilVe(ana);
     // Antes de publicar ya lo sabe.
     expect((await desde(s, pais, 'GET', '/datos/camiones/ciudades')).datos.desdeFuera).toBe(fuera);
+    // C-CAMIONES-DICE-VENEZUELA: el inicio también, para que el banner diga dónde están los camiones.
+    expect((await desde(s, pais, 'GET', '/datos/servicios')).datos.camiones.desdeFuera).toBe(fuera);
     const p = await proponer(s, ana);
     const acuerdo = p.datos.acuerdo.id as string;
     expect(
@@ -807,6 +809,15 @@ describe('Bloque 1: personas sin salida y dinero', () => {
     // Y al ir a pagar, según dónde esté en ese momento.
     const vivo = await desde(s, pais, 'GET', '/datos/camiones/contratos/vivo');
     expect(vivo.datos.contratos[0]).toMatchObject({ desdeFuera: fuera });
+  });
+
+  it('C-CAMIONES-DICE-VENEZUELA: con Camiones encendido, el inicio sin sesión no va a una caché de todos', async () => {
+    const s = await escena();
+    const cache = async () =>
+      (await s.m.llamar('GET', '/datos/servicios')).res.headers.get('cache-control');
+    expect(await cache()).toBe('public, max-age=60');
+    await s.encender();
+    expect(await cache()).toBe('private, max-age=60');
   });
 
   it('E · sin saber de dónde pide (sin país o red anónima) queda la frase de siempre', async () => {
@@ -1027,11 +1038,22 @@ describe('Bloque 2: a quién le llega una carga', () => {
     await camioneroEn(s, CIUDADES.maturin, 'Beto Maturín');
     await s.camionero('Nino Nuevo', 0, 'camion_cerrado', false);
     expect((await s.yo('GET', '/datos/camiones/ciudades')).datos.ciudades).toEqual([
-      { id: CCS.id, nombre: CCS.nombre, pais: 'VE', estado: 'Distrito Capital', camiones: 0 },
+      {
+        id: CCS.id,
+        nombre: CCS.nombre,
+        pais: 'VE',
+        // C-CAMIONES-CERCA-DE-LA-CIUDAD: con su centro, la app busca las direcciones de ESA ciudad.
+        lat: CCS.lat,
+        lng: CCS.lng,
+        estado: 'Distrito Capital',
+        camiones: 0,
+      },
       {
         id: CIUDADES.maturin.id,
         nombre: CIUDADES.maturin.nombre,
         pais: 'VE',
+        lat: CIUDADES.maturin.lat,
+        lng: CIUDADES.maturin.lng,
         estado: 'Monagas',
         camiones: 1,
       },
