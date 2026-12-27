@@ -58,6 +58,8 @@ export type Falta = {
   /** C-REGALO-ESPERA: en «sin_saldo», el regalo de arranque que le llega al quedar listo (centavos). */
   regalo?: number;
   moneda?: string;
+  /** C-PEDIDO-SE-SUBE: lo que se le pidió de nuevo (la app nueva abre directo esa foto). */
+  pedido?: { clave: string; claves: string[] };
   /** C-FOTO-VEHICULO-PARA-EMPEZAR: se le pide con aviso, pero no le impide trabajar (ya trabajaba). */
   noFrena?: boolean;
 };

@@ -712,3 +712,4 @@
   2026-12-26 · revisor de calidad · C-ZONA-IDIOMA y C-CARRO-EEUU: APROBADO (sin verify completo ni e2e) · ok · 8f207b3ff42
   2026-12-26 · desarrollador · C-CARRO-EEUU: nota del revisor cerrada, una ciudad automática de Estados Unidos no hereda pasajeros (prueba en rojo); tarifa propia y casilla bloqueada al traer la zona · ok
   2026-12-26 · desarrollador · C-VEHICULO-SIN-FOTOS (todos los países): lista «Vehículo sin fotos» en operaciones y en el panel del Gerente, motivo propio en Cuentas trabadas, Driver lleva directo a las fotos y recordatorio por ciudad con interruptor que nace apagado; pruebas vistas en rojo · ok
+  2026-12-26 · desarrollador · C-PEDIDO-SE-SUBE, parte de servidor (todos los países): lo pedido de nuevo se ve en el inicio y se sube en un toque con la app instalada; destrabe con auditoría y aviso único en el reloj; pruebas vistas en rojo; Driver va en su propia rama [para: revisor-calidad] · ok

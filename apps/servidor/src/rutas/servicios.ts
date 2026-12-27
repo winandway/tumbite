@@ -28,10 +28,12 @@ import { Hono } from 'hono';
 import { TIPOS_DOCUMENTO_VEHICULO } from '../esquemaVehiculoDocumentos';
 import {
   CUMPLE_PEDIDO,
+  esPiezaDeVehiculo,
   cumplirPedidos,
   cumplirPorAprobacion,
   pedidosAbiertos,
 } from '../pedidosReemplazo';
+import { documentoDelPedido, tiposQueCumplen, vehiculoDelPedido } from '../pedidoSeSube';
 import { esConductorOcupado } from '../operaciones';
 import { z } from 'zod';
 import type { Env } from '../env';
@@ -1051,6 +1053,8 @@ servicios.get('/conductor/vehiculos', async (c) => {
         anio: number | null;
         plazas: number | null;
         aceptaMenores: number;
+        carroceria: string | null;
+        estado: string;
       }>(),
     db
       .prepare(
@@ -1079,6 +1083,11 @@ servicios.get('/conductor/vehiculos', async (c) => {
       documentos: docsConPedidos(
         docs.filter((d) => d.vehiculoId === v.id),
         pedidos,
+        pedidos.filter(
+          (p) =>
+            esPiezaDeVehiculo(p.clave) &&
+            vehiculoDelPedido(p.clave, vehiculos, docs, rep?.id ?? null)?.id === v.id,
+        ),
       ),
     })),
   });
@@ -1089,16 +1098,31 @@ servicios.get('/conductor/vehiculos', async (c) => {
  * enviar») — todos los países. Un documento del vehículo con un pedido abierto le llega a su app como
  * «rechazado» con el motivo: la app ya publicada enseña «Hay que corregir» y sus botones de subir. Al
  * subir la foto nueva el pedido se cierra solo (`cumplirPedidos`).
+ *
+ * C-PEDIDO-SE-SUBE (26 dic 2026): también lo que estaba «en revisión» al pedirlo (así pide el robot, que
+ * no rechaza nada): decía «En revisión», sin ningún botón. Y lo que nunca llegó (`suyos`, los pedidos de
+ * ESTE vehículo) sale como una fila por corregir: sin fila no había dónde subirlo.
  */
 export function docsConPedidos<D extends { tipo: string; estado: string; motivo: string }>(
   docs: D[],
   pedidos: readonly { clave: string; motivo: string }[],
-): D[] {
+  suyos: readonly { clave: string; motivo: string }[] = [],
+): (D | { id: string; tipo: string; estado: string; motivo: string; venceEn: null })[] {
   if (!pedidos.length) return docs;
-  return docs.map((d) => {
-    const p = pedidos.find((x) => (CUMPLE_PEDIDO[x.clave] ?? []).includes(d.tipo));
-    return p && d.estado !== 'pendiente' ? { ...d, estado: 'rechazado', motivo: p.motivo } : d;
-  });
+  const sinFila = suyos.filter((p) => !docs.some((d) => tiposQueCumplen(p.clave).includes(d.tipo)));
+  return [
+    ...docs.map((d) => {
+      const p = pedidos.find((x) => tiposQueCumplen(x.clave).includes(d.tipo));
+      return p ? { ...d, estado: 'rechazado', motivo: p.motivo } : d;
+    }),
+    ...sinFila.map((p) => ({
+      id: `pedido-${p.clave}`,
+      tipo: documentoDelPedido(p.clave),
+      estado: 'rechazado',
+      motivo: p.motivo,
+      venceEn: null,
+    })),
+  ];
 }
 
 /**
@@ -1379,6 +1403,14 @@ async function mirarSiEsVehiculo(
     () => null,
   );
   if (!mirada || colorDeVehiculo(esperado, mirada) !== 'rojo') return mirada;
+  // C-PEDIDO-SE-SUBE: la foto que se le pidió de nuevo no la frena la lectura automática: entra, queda
+  // anotado lo que la máquina vio y la mira una persona del equipo.
+  if (
+    (await pedidosAbiertos(db, conductorId)).some((p) =>
+      (CUMPLE_PEDIDO[p.clave] ?? []).includes(tipoDoc),
+    )
+  )
+    return mirada;
   const f = await db
     .prepare(
       `INSERT INTO vehiculo_fotos_frenadas (vehiculo_id, tipo, veces, ultima_que) VALUES (?, ?, 1, ?)
@@ -1512,7 +1544,16 @@ export async function subirDocumentoVehiculo(
   // suba estando ya en revisión se suma a la misma revisión (el equipo ve todos sus papeles).
   await vehiculosSoloARevision(db, conductorId);
   // C-PEDIR-NO-QUITA-VERDE: la foto pedida de nuevo entra a la misma revisión y cierra su pedido.
-  await cumplirPedidos(db, conductorId, tipoDoc);
+  const cerrados = await cumplirPedidos(db, conductorId, tipoDoc);
+  // C-PEDIDO-SE-SUBE: el seguro que llegó por aquí reemplaza al que el asistente tenía «por repetir»;
+  // si no, la app se lo seguía pidiendo después de mandarlo.
+  if (cerrados && tipoDoc === 'seguro')
+    await db
+      .prepare(
+        "UPDATE verificacion_fotos SET estado = 'reemplazada' WHERE conductor_id = ? AND paso = 'seguro' AND estado = 'repetir'",
+      )
+      .bind(conductorId)
+      .run();
   return id;
 }
 
