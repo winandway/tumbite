@@ -234,6 +234,24 @@ describe('C-PAQUETE-A-SU-SERVIDOR: la subida hace el mismo control', () => {
     expect(r.status, r.stderr).toBe(4);
     expect(r.stderr).toContain('C-PAQUETE-A-SU-SERVIDOR');
   });
+  it.each([
+    ['com.windoce.tumbite'],
+    ['com.windoce.tumbite.driver'],
+    ['com.windoce.tumbite.restaurants'],
+  ])('C-SONIDOS-EN-EL-PAQUETE · %s: la subida para si falta un sonido', (id) => {
+    const t = mkdtempSync(join(tmpdir(), 'publicar-'));
+    const aab = paquete(t, 'a.aab', TIENDA, { sinSonido: 'dinero.wav' });
+    const r = spawnSync(
+      process.execPath,
+      [join(AQUI, 'publicar-google-play.mjs'), id, aab, 'prueba'],
+      // Sin adb: si la puerta faltara, el guion se cortaría más adelante con otro mensaje.
+      { cwd: t, encoding: 'utf8', env: { PATH: process.env.PATH, HOME: t, ADB: '/usr/bin/false' } },
+    );
+    expect(r.status, r.stderr).toBe(4);
+    expect(r.stderr).toContain('no lleva estos sonidos: dinero.wav');
+    // Se detuvo ahí: nada de lo que viene después llegó a correr.
+    expect(r.stderr.trim().split('\n')).toHaveLength(1);
+  });
   it('todo guion que compila aquí usa memoria temporal propia', () => {
     const compilan = readdirSync(AQUI).filter((a) => {
       const s =
