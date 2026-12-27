@@ -1,4 +1,5 @@
 2026-12-27 · revisor-calidad · C-QUIEN-ABRIO-ARCHIVO (4d91b0f45740) APROBADO como dueño de camila; la pieza aparte de accesoInterno no esquiva el candado; tickets y casos de soporte quedan sin anotar · ok · 4d91b0f45740
+2026-12-27 · revisor-calidad · C-CAMILA-AUDIO-CON-CASO (6e1f63988f46) APROBADO como dueño de camila; falta la nube y verlo en producción · ok · 6e1f63988f46
 2026-12-27 · desarrollador · C-CAMILA-AVISA-PROBLEMAS (todos los países): cada problema anotado avisa al momento, se recuerda a diario hasta cerrarlo y cuenta en el menú · a medias, falta revisor, firma de Gerencia y nube
 2026-12-27 · desarrollador · C-QUIEN-ABRIO-ARCHIVO (todos los países): queda anotado quién del equipo abrió un archivo de una conversación, cuándo y de qué mensaje, nunca el archivo; pruebas en rojo sin el arreglo · a medias, falta visto y nube, va detrás del audio con caso
 2026-12-27 · desarrollador · C-CAMILA-AUDIO-CON-CASO (todos los países): contó un problema y su nota de voz no se entendió, queda su caso desde el primer audio; dos pruebas en rojo sin el arreglo · a medias, falta visto y nube, va detrás de las alertas
@@ -841,3 +842,4 @@
 - 2026-12-27 · revisor de calidad · «Ganas» junto a «Enviar mi precio» e5d5c678448..889df572300 (Venezuela): APROBADO el código, 127/127; falta medir en emulador y la prueba de comisión por confirmar · ok · 889df572300
 - 2026-12-27 · desarrollador · C-CAMIONES-DOS-LADOS (Venezuela, visible desde cualquier país; solo servidor): lo de prueba y lo real no se cruzan en Camiones; cada pieza vista en rojo · ok
 - 2026-12-27 · desarrollador · C-CAMILA-NADIE-SIN-RESPUESTA (todos los países): firma de Gerencia sobre e2aa4188b35, unión con main y guion que prueba en la vista previa la columna, el índice y la tarea de cada hora; faltan nube y tren · en curso
+- 2026-12-27 · desarrollador · C-CAMILA-AVISA-PROBLEMAS (todos los países): firma de Gerencia sobre 70d297c8637 y guion que prueba en la vista previa las dos columnas y el correo caído; va detrás de las respuestas pendientes; faltan nube y tren · en curso
