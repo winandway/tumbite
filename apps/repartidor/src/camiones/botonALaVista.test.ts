@@ -10,13 +10,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  */
 type P = Record<string, unknown> & { children?: ReactNode; ref?: Ref<unknown> };
 type Nodo = HTMLElement & { p?: P };
-const { teclado, cerrado, pedir, bajar, enfocar, quitar, sistema } = vi.hoisted(() => ({
+const { teclado, cerrado, pedir, bajar, enfocar, quitar, escogida, sistema } = vi.hoisted(() => ({
   teclado: new Set<(e: unknown) => void>(),
   cerrado: new Set<() => void>(),
   pedir: vi.fn(),
   bajar: vi.fn(),
   enfocar: vi.fn(),
   quitar: vi.fn(),
+  escogida: { si: false },
   sistema: { OS: 'android' },
 }));
 vi.mock('react-native', () => {
@@ -63,7 +64,11 @@ vi.mock('react-native', () => {
     ScrollView: pieza(450),
     Pressable: pieza(),
     TextInput: (p: P) => {
-      useImperativeHandle(p.ref, () => ({ focus: enfocar, blur: quitar }));
+      useImperativeHandle(p.ref, () => ({
+        focus: enfocar,
+        blur: quitar,
+        isFocused: () => escogida.si,
+      }));
       return createElement('textarea', { 'data-testid': p.testID, readOnly: true });
     },
   };
@@ -86,7 +91,11 @@ vi.mock('@tumbite/movil', async () => {
     useSondeo: (f: () => unknown) => useEffect(() => void f(), [f]),
     mensajeError: (x: unknown) => String(x),
     Campo: (p: P) => {
-      useImperativeHandle(p.ref, () => ({ focus: enfocar, blur: quitar }));
+      useImperativeHandle(p.ref, () => ({
+        focus: enfocar,
+        blur: quitar,
+        isFocused: () => escogida.si,
+      }));
       return createElement('input', {
         'data-testid': p.testID,
         value: p.value,
@@ -147,6 +156,7 @@ beforeEach(() => {
   bajar.mockClear();
   enfocar.mockClear();
   quitar.mockClear();
+  escogida.si = false;
   sistema.OS = 'android';
   pedir
     .mockReset()
@@ -189,6 +199,20 @@ const PANTALLAS = [
   ],
 ] as const;
 
+const chat = () =>
+  createElement(ChatCarga, {
+    cargaId: 'c1',
+    moneda: 'USD',
+    miPrecio: null,
+    enAcuerdo: false,
+    alAcuerdo: nada,
+    alCambiar: nada,
+    alVerFlete: nada,
+    alRecargar: nada,
+  } as never);
+const medir = (id: string) =>
+  act(() => envolturas(id).forEach((p) => (p.onLayout as (() => void) | undefined)?.()));
+
 describe('C-CAMIONES-LEVES-ANDROID: el teclado no tapa lo que hay que tocar', () => {
   it.each(PANTALLAS)(
     '%s: al salir la ganancia baja hasta ver «Enviar mi precio»',
@@ -229,6 +253,7 @@ describe('C-CAMIONES-LEVES-ANDROID: el teclado no tapa lo que hay que tocar', ()
     [...(screen.getByTestId(id).closest('[data-caja]') as Element).children]
       .map((n) => (n as Nodo).p)
       .find((p) => p?.onPress && p.accessible === false);
+  const toca = (id: string) => act(() => (encima(id)?.onPress as () => void)());
   const encogido = (id: string) =>
     Math.max(
       ...envolturas(id).map((p) => (p.style as { paddingBottom?: number })?.paddingBottom ?? 0),
@@ -259,15 +284,65 @@ describe('C-CAMIONES-LEVES-ANDROID: el teclado no tapa lo que hay que tocar', ()
     expect(encima('camiones-precio-c1')).toBeDefined();
   });
 
-  it('si el teclado no sale, la pantalla vuelve a su sitio', async () => {
+  it('al cerrar el teclado la pantalla vuelve entera, y el próximo toque hace sitio otra vez', async () => {
     render(PANTALLAS[0][2]());
     await espera(20);
-    act(() =>
-      envolturas('camiones-cargas').forEach((p) => (p.onLayout as (() => void) | undefined)?.()),
-    );
-    act(() => (encima('camiones-precio-c1')?.onPress as () => void)());
-    await espera(1_100);
+    medir('camiones-cargas');
+    toca('camiones-precio-c1');
+    await espera(200);
+    abreTeclado();
+    act(() => cerrado.forEach((f) => f()));
     expect(encogido('camiones-cargas')).toBe(0);
+    toca('camiones-precio-c1');
+    expect(encogido('camiones-cargas')).toBe(826 - 372);
+  });
+
+  it('si el teclado no sale, la pantalla vuelve a su sitio y el próximo toque llega a la casilla misma', async () => {
+    render(PANTALLAS[0][2]());
+    await espera(20);
+    medir('camiones-cargas');
+    toca('camiones-precio-c1');
+    // Otro toque vuelve a contar: a los 1,6 segundos del primero la pantalla sigue haciendo sitio.
+    await espera(900);
+    toca('camiones-precio-c1');
+    await espera(700);
+    expect(encogido('camiones-cargas')).toBe(826 - 372);
+    await espera(900);
+    expect(encogido('camiones-cargas')).toBe(0);
+    expect(encima('camiones-precio-c1')).toBeUndefined();
+  });
+
+  it('una casilla que ya estaba escogida se suelta antes: si no, el teclado no vuelve a salir', async () => {
+    escogida.si = true;
+    render(PANTALLAS[0][2]());
+    await espera(20);
+    medir('camiones-cargas');
+    toca('camiones-precio-c1');
+    await espera(200);
+    expect(quitar).toHaveBeenCalledTimes(1);
+    expect(quitar.mock.invocationCallOrder[0]).toBeLessThan(
+      enfocar.mock.invocationCallOrder[0] ?? 0,
+    );
+  });
+
+  it('si todavía no se midió la pantalla, el toque solo abre el teclado', async () => {
+    render(PANTALLAS[0][2]());
+    await espera(20);
+    toca('camiones-precio-c1');
+    await espera(120);
+    expect(bajar).not.toHaveBeenCalled();
+    expect(enfocar).toHaveBeenCalledTimes(1);
+  });
+
+  it('el chat también hace sitio antes de abrir el teclado', async () => {
+    render(chat());
+    await espera(20);
+    medir('camiones-chat');
+    toca('camiones-chat-casilla');
+    expect(encogido('camiones-chat')).toBe(826 - 372);
+    expect(enfocar).not.toHaveBeenCalled();
+    await espera(200);
+    expect(enfocar).toHaveBeenCalledTimes(1);
   });
 
   it.each(['ios', 'web'])('en %s nada se pone encima de la casilla', async (so) => {
@@ -279,18 +354,7 @@ describe('C-CAMIONES-LEVES-ANDROID: el teclado no tapa lo que hay que tocar', ()
 
   it.each(['android', 'ios'])('en %s la casilla del chat sube con el teclado', async (so) => {
     sistema.OS = so;
-    render(
-      createElement(ChatCarga, {
-        cargaId: 'c1',
-        moneda: 'USD',
-        miPrecio: null,
-        enAcuerdo: false,
-        alAcuerdo: nada,
-        alCambiar: nada,
-        alVerFlete: nada,
-        alRecargar: nada,
-      } as never),
-    );
+    render(chat());
     await espera(20);
     act(() =>
       envolturas('camiones-chat').forEach((p) => (p.onLayout as (() => void) | undefined)?.()),

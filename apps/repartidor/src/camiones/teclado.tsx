@@ -69,10 +69,18 @@ export function useTeclado(): TecladoAbierto | null {
 const SITIO = 0.55;
 /** Lo que tarda la pantalla en quedar puesta, y lo que se espera a un teclado que no salió. */
 const PUESTA = 80;
-const NO_SALIO = 1_000;
+const NO_SALIO = 1_500;
 
-/** Hace sitio al teclado que va a salir y dice hasta dónde se verá; `null` si no hay nada que hacer. */
-const Sitio = createContext<{ abierto: boolean; hacer: () => number } | null>(null);
+/**
+ * `hacer` hace sitio al teclado que va a salir y dice hasta dónde se verá (`null`: todavía no se sabe).
+ * `directo`: el toque va a la casilla misma, porque el teclado está abierto o porque se pidió y no salió
+ * (un teclado de verdad, o el teléfono no lo mostró).
+ */
+const Sitio = createContext<{
+  abierto: boolean;
+  directo: boolean;
+  hacer: () => number | null;
+} | null>(null);
 
 /**
  * Lo de adentro se encoge con el teclado abierto, para que lo de abajo quede a la vista. En iPhone solo
@@ -95,18 +103,29 @@ export function EncimaDelTeclado({
   const [previo, setPrevio] = useState<number | null>(null);
   const seVeHasta = teclado?.arriba ?? previo;
   const cuenta = seVeHasta !== null && abajo && (enIphone || Platform.OS !== 'ios');
-  useEffect(() => {
-    if (previo === null) return;
-    const espera = setTimeout(() => setPrevio(null), NO_SALIO);
-    return () => clearTimeout(espera);
-  }, [previo]);
+  const [noSalio, setNoSalio] = useState(false);
+  const abierto = teclado !== null;
+  // Salió: desde aquí manda su sitio de verdad, y al cerrarlo la pantalla vuelve entera.
+  if (abierto && previo !== null) setPrevio(null);
+  if (abierto && noSalio) setNoSalio(false);
+  const espera = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(espera.current), [abierto]);
   const hacer = useCallback(() => {
+    if (!abajo) return null;
     const hasta = Math.round(abajo * (1 - SITIO));
     setPrevio(hasta);
+    // Cada toque vuelve a contar desde cero; si el teclado sale, el reloj se corta.
+    clearTimeout(espera.current);
+    espera.current = setTimeout(() => {
+      setPrevio(null);
+      setNoSalio(true);
+    }, NO_SALIO);
     return hasta;
   }, [abajo]);
-  const abierto = teclado !== null;
-  const sitio = useMemo(() => ({ abierto, hacer }), [abierto, hacer]);
+  const sitio = useMemo(
+    () => ({ abierto, directo: abierto || noSalio, hacer }),
+    [abierto, noSalio, hacer],
+  );
   return (
     <View
       ref={caja}
@@ -143,28 +162,45 @@ export function CasillaSobreTeclado({
   const espera = useRef<ReturnType<typeof setTimeout>>(undefined);
   const enAndroid = Platform.OS === 'android' && sitio !== null;
   const abierto = sitio?.abierto ?? false;
+  const vive = useRef(true);
   const estuvo = useRef(false);
   // «Atrás» cierra el teclado y deja la casilla escogida: así el próximo toque no lo abriría.
   useEffect(() => {
     if (enAndroid && estuvo.current && !abierto) casilla.current?.blur();
     estuvo.current = abierto;
   }, [enAndroid, abierto, casilla]);
-  useEffect(() => () => clearTimeout(espera.current), []);
+  useEffect(() => {
+    vive.current = true;
+    return () => {
+      vive.current = false;
+      clearTimeout(espera.current);
+    };
+  }, []);
   const abrir = () => {
     if (!sitio) return;
     const hasta = sitio.hacer();
     clearTimeout(espera.current);
     espera.current = setTimeout(async () => {
       const falta =
-        bajar && caja.current ? loQueFaltaBajar(await terminaEn(caja.current), hasta) : 0;
+        bajar && hasta !== null && caja.current
+          ? loQueFaltaBajar(await terminaEn(caja.current), hasta)
+          : 0;
+      if (!vive.current) return;
       if (falta > 0) bajar?.(falta);
-      espera.current = setTimeout(() => casilla.current?.focus(), falta > 0 ? PUESTA : 0);
+      espera.current = setTimeout(
+        () => {
+          // Una casilla ya escogida no vuelve a abrir el teclado con `focus`.
+          if (casilla.current?.isFocused()) casilla.current.blur();
+          casilla.current?.focus();
+        },
+        falta > 0 ? PUESTA : 0,
+      );
     }, PUESTA);
   };
   return (
     <View ref={caja} collapsable={false} style={estilo}>
       {children}
-      {enAndroid && !abierto ? (
+      {enAndroid && !sitio.directo ? (
         // Quien usa lector de pantalla toca la casilla misma, que sigue debajo con su nombre.
         <Pressable
           accessible={false}
