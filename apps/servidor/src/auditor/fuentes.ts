@@ -43,7 +43,6 @@ export const EN_CONTRA = [
 /** Quién es, qué se dijo y el interruptor. */
 export const DE_QUIEN = [
   'usuarios',
-  'repartidores',
   'vehiculos',
   'camila_personas',
   'camila_mensajes',

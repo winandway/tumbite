@@ -76,7 +76,11 @@ function respuestaDeFondo(suyo: readonly ConHora[]): number | null {
   return (corte < 0 ? respuestas : respuestas.slice(0, corte)).at(-1)?.t ?? null;
 }
 
-function cerrar(tramo: readonly ConHora[], avisoPrevio: boolean, limite: number): Asunto | null {
+function cerrar(
+  tramo: readonly ConHora[],
+  avisoPrevio: boolean,
+  { limite, primeros }: { limite: number; primeros: ReadonlySet<string> },
+): Asunto | null {
   const primero = tramo.find((m) => m.autor === 'persona');
   if (!primero) return null;
   // Lo que se le dijo antes de que escribiera no es una respuesta a este asunto.
@@ -93,7 +97,8 @@ function cerrar(tramo: readonly ConHora[], avisoPrevio: boolean, limite: number)
   const ultimo = deLaPersona.filter((m) => m.r <= limite).at(-1);
   const textos = deLaPersona.map((m) => m.texto);
   return {
-    id: primero.id,
+    // Si ya estaba guardado conserva su nombre, aunque ahora le haya llegado un mensaje más viejo.
+    id: suyo.find((m) => primeros.has(m.id))?.id ?? primero.id,
     personaId: primero.persona_id,
     canal: primero.canal,
     inicio: primero.t,
@@ -120,8 +125,7 @@ function cerrar(tramo: readonly ConHora[], avisoPrevio: boolean, limite: number)
 /**
  * Los asuntos de UNA persona. Lo anterior a `desde` solo sirve para saber si le había llegado un
  * aviso. `limite`: hasta qué lugar de la tabla leyó esta vuelta (lo de más adelante se cuenta en el
- * asunto, pero no se da por leído). `primeros`: los asuntos ya guardados; si dos mensajes son del mismo
- * segundo, el suyo sigue siendo el primero aunque una mudanza les haya cambiado el orden.
+ * asunto, pero no se da por leído). `primeros`: los asuntos ya guardados, que conservan su nombre.
  */
 export function armarAsuntos(
   mensajes: readonly Mensaje[],
@@ -144,7 +148,7 @@ export function armarAsuntos(
   let aviso: number | null = null;
   let avisoPrevio = false;
   const guardar = () => {
-    const a = cerrar(tramo, avisoPrevio, limite);
+    const a = cerrar(tramo, avisoPrevio, { limite, primeros });
     if (a) salida.push(a);
     tramo = [];
   };

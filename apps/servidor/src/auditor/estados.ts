@@ -2,6 +2,7 @@ import type { Asunto } from './asuntos';
 import type { Lectura } from './expediente';
 import { cayoEn, type Condicion, type Prueba, puedeConfirmar } from './puerta';
 import { aSql, DIA, DIAS_REABRE, type Estado, type Evidencia, type Razon } from './reglas';
+import { esTema } from './temas';
 
 export type Veredicto = {
   estado: Estado;
@@ -67,7 +68,8 @@ export function decidirEstado(d: {
   const volvio = hora(
     asunto.fondos
       .filter((f) => Number.isFinite(si) && f.en > si && f.reclamo)
-      .filter((f) => f.temas.some((t) => deAntes.has(t)))
+      // Si no se reconoce de qué se queja, puede ser de lo mismo.
+      .filter((f) => f.temas.some((t) => deAntes.has(t) || !esTema(t)))
       .map((f) => f.en),
   );
   const no = hora([asunto.diceNo, volvio, ...lecturas.map((l) => l.contraria)]);

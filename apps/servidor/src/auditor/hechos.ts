@@ -8,7 +8,6 @@ import { aSql, DIA, HORA, ms } from './reglas';
  */
 export type Cuenta = {
   id: string;
-  conductor: boolean;
   /** El correo de la cuenta: hay tickets que entran solo por él. */
   correo: string;
 };
@@ -21,30 +20,17 @@ export type Pedido = {
   hasta: number;
 };
 
-/** Las cuentas enlazadas con enlace firme (`camila_personas.usuario_id`). */
+/** Las cuentas enlazadas con enlace firme (`camila_personas.usuario_id`). Lo demás es todo de conductor. */
 export async function leerCuentas(
   db: D1Database,
   ids: readonly string[],
 ): Promise<Map<string, Cuenta>> {
   if (!ids.length) return new Map();
   const { results } = await db
-    .prepare(
-      `SELECT u.id, u.rol, u.correo,
-              EXISTS (SELECT 1 FROM repartidores r WHERE r.usuario_id = u.id) AS conduce
-         FROM usuarios u WHERE u.id IN (SELECT value FROM json_each(?1))`,
-    )
+    .prepare('SELECT id, correo FROM usuarios WHERE id IN (SELECT value FROM json_each(?1))')
     .bind(JSON.stringify(ids))
-    .all<{ id: string; rol: string; correo: string | null; conduce: number }>();
-  return new Map(
-    results.map((f) => [
-      f.id,
-      {
-        id: f.id,
-        conductor: f.rol === 'repartidor' || Number(f.conduce) === 1,
-        correo: f.correo ?? '',
-      },
-    ]),
-  );
+    .all<{ id: string; correo: string | null }>();
+  return new Map(results.map((f) => [f.id, { id: f.id, correo: f.correo ?? '' }]));
 }
 
 type Poner = (cuenta: string, tema: string, h: Omit<Hecho, 'tema'>) => void;

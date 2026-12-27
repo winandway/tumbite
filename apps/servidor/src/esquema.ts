@@ -787,6 +787,8 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['banners', 'app', "TEXT NOT NULL DEFAULT 'cliente' CHECK (app IN ('cliente', 'conductor'))"],
   // C-CAMILA-AUDITOR (26 dic 2026): cuándo pasó un asunto de un estado a otro.
   ['auditor_asuntos', 'estado_en', 'TEXT'],
+  // En qué lugar de la tabla estaba el último mensaje leído: si cambió, hay que releer.
+  ['auditor_avance', 'ultimo_r', 'INTEGER'],
 ];
 
 /**

@@ -9351,5 +9351,7 @@ CREATE TABLE IF NOT EXISTS auditor_avance (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   ultimo_id TEXT NOT NULL,
   ultimo_en TEXT NOT NULL,
+  -- En qué lugar de la tabla estaba. Si cambió, detrás pudo quedar algo sin leer (también en COLUMNAS).
+  ultimo_r INTEGER,
   en TEXT NOT NULL
 );

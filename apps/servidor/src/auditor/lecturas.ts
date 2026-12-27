@@ -1,15 +1,26 @@
 import { auditorEncendido, cursorDe, faltanDesde } from './avance';
+import { tresNumeros } from './numeros';
 import {
   aSql,
   DIA,
+  enObservacion,
   ESTADOS,
   type Estado,
   type Evidencia,
   HORA,
   ms,
+  MUESTRA_REVISADA,
   VERSION_REGLAS,
 } from './reglas';
-import { leerEvidencia } from './vuelta';
+
+const leerEvidencia = (texto: string): Evidencia[] => {
+  try {
+    const x = JSON.parse(texto) as unknown;
+    return Array.isArray(x) ? (x as Evidencia[]) : [];
+  } catch {
+    return [];
+  }
+};
 
 /** Lo que ve el equipo en la pestaña del auditor. Mirar no escribe. */
 export type Alcance = { sql: string; valores: unknown[] };
@@ -24,12 +35,13 @@ const tramo = (hasta: string) => {
  * viejo que se reabrió. Las cuentas de prueba quedan fuera; la que se fue a otro estado no (aquí queda
  * marcada como de prueba, pero lo que se midió aquí se midió).
  */
+export const SIN_PRUEBA = "(COALESCE(u.es_prueba, 0) = 0 OR u.clave_hash = '!reflejo')";
 const donde = (alcance: Alcance) =>
   `FROM auditor_asuntos a
      JOIN camila_personas p ON p.id = a.persona_id
      LEFT JOIN usuarios u ON u.id = p.usuario_id
     WHERE ((a.inicio_en >= ? AND a.inicio_en <= ?) OR (a.estado_en >= ? AND a.estado_en <= ?))
-      AND (COALESCE(u.es_prueba, 0) = 0 OR u.clave_hash = '!reflejo')${alcance.sql}`;
+      AND ${SIN_PRUEBA}${alcance.sql}`;
 
 /** Sin una vuelta que avance en estas horas, con mensajes por leer, está detenido. */
 const HORAS_DETENIDO = 3;
@@ -43,12 +55,11 @@ export async function resumenAuditor(db: D1Database, alcance: Alcance, ahora = D
   const hasta = aSql(ahora);
   const { results } = await db
     .prepare(
-      `SELECT a.estado, COUNT(*) AS n, SUM(a.comprobable) AS comprobables ${donde(alcance)}
-        GROUP BY a.estado`,
+      `SELECT a.estado, a.razon, COUNT(*) AS n, SUM(a.comprobable) AS comprobables ${donde(alcance)}
+        GROUP BY a.estado, a.razon`,
     )
     .bind(...tramo(hasta), ...alcance.valores)
-    .all<{ estado: string; n: number; comprobables: number }>();
-  const de = (e: Estado) => results.find((f) => f.estado === e);
+    .all<{ estado: Estado; razon: string; n: number; comprobables: number }>();
   const suma = (campo: 'n' | 'comprobables') =>
     results.reduce((t, f) => t + Number(campo === 'n' ? f.n : f.comprobables), 0);
   const cursor = await cursorDe(db, ahora);
@@ -65,7 +76,13 @@ export async function resumenAuditor(db: D1Database, alcance: Alcance, ahora = D
     reglas: VERSION_REGLAS,
     calculadoEn: hasta,
     totales: { asuntos: suma('n'), comprobables: suma('comprobables') },
-    estados: ESTADOS.map((clave) => ({ clave, cuantos: Number(de(clave)?.n ?? 0) })),
+    // Los tres van siempre juntos y suman el total; debajo, los siete.
+    numeros: tresNumeros(results),
+    enObservacion: enObservacion(MUESTRA_REVISADA),
+    estados: ESTADOS.map((clave) => ({
+      clave,
+      cuantos: results.filter((f) => f.estado === clave).reduce((t, f) => t + Number(f.n), 0),
+    })),
     faltan: faltan.faltan,
     bases: [
       {

@@ -47,7 +47,8 @@ const TEMAS: readonly (readonly [string, readonly RegExp[]])[] = [
     'carreras_viajes',
     [
       /carrera|viaje|servicio|pasajero|pedido|solicitud|cayendo|recoger|destino|tarifa|precio/,
-      /no me (cae|llega|sale)|cuanto (cuesta|sale|vale|cobr)/,
+      // «No me cae la recarga» y «no me llega el código» no hablan de carreras.
+      /no me (cae|llega|sale)(?!.{0,20}(recarg|saldo|pago|bono|codigo|correo|sms))|cuanto (cuesta|sale|vale|cobr)/,
     ],
   ],
   ['uniforme_material', [/uniforme|sudadera|camisa|bolso|casco|identifique|calcomania|sticker/]],
@@ -166,7 +167,6 @@ export function temasDe(
  * resuelto», porque lo dijo la persona y no consta en su cuenta.
  */
 const YA_QUEDO = new Set([
-  'ya funciona',
   'ya funciono',
   'ya me funciona',
   'ya me funciono',

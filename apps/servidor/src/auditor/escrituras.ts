@@ -81,19 +81,23 @@ export const quitarAsunto = (db: D1Database, id: string) =>
 export const quitarHistorial = (db: D1Database, id: string) =>
   db.prepare('DELETE FROM auditor_historial WHERE asunto_id = ?1').bind(id);
 
+/** Sus mensajes no están en esta base: se queda como estaba y se deja de mirar hasta que haya otro suyo. */
+export const dejarDeMirar = (db: D1Database, id: string) =>
+  db.prepare('UPDATE auditor_asuntos SET revisar_hasta = NULL WHERE id = ?1').bind(id);
+
 /**
  * Hasta qué mensaje leyó. Se escribe una sola vez, al final, cuando TODO el tramo leído quedó guardado:
  * si la vuelta se corta antes, la siguiente vuelve a leer el mismo tramo y no pierde a nadie.
  */
 export const guardarAvance = (
   db: D1Database,
-  ultimo: { id: string; creado_en: string },
+  ultimo: { id: string; r: number; creado_en: string },
   ahora: number,
 ) =>
   db
     .prepare(
-      `INSERT INTO auditor_avance (id, ultimo_id, ultimo_en, en) VALUES (1, ?1, ?2, ?3)
+      `INSERT INTO auditor_avance (id, ultimo_id, ultimo_en, ultimo_r, en) VALUES (1, ?1, ?2, ?3, ?4)
        ON CONFLICT(id) DO UPDATE SET ultimo_id = excluded.ultimo_id, ultimo_en = excluded.ultimo_en,
-         en = excluded.en`,
+         ultimo_r = excluded.ultimo_r, en = excluded.en`,
     )
-    .bind(ultimo.id, ultimo.creado_en, aSql(ahora));
+    .bind(ultimo.id, ultimo.creado_en, ultimo.r, aSql(ahora));
