@@ -253,24 +253,48 @@ const RECLAMO: readonly RegExp[] = [
 export const esReclamo = (texto: string) => alguno(normal(texto), RECLAMO);
 /**
  * El reclamo concreto que una fuente puede comprobar. No alcanza con hablar del tema: tiene que ser que no
- * puede conectarse, o una recarga (o un pago hecho para recargar) que no le llegó.
+ * puede conectarse, que no le llegó una recarga suya, o el papel que nombra.
  */
 const NO_CONECTA: readonly RegExp[] = [
   /\b(no|sin|nunca) (me |se |nos )?(puedo |puede |pude |podido |logro |logre |deja |dejo |dejan |permite |permitio |quiere |poder |he podido |ha dejado )?(volver a )?(conect|poner(me|se)? en linea|estar en linea|entrar en linea)/,
   /\b(can ?not|can['’]?t|could ?n['’]?t|could not|unable to|let me|lets me) (connect|go online|get online)\b/,
 ];
-const PAGO = /pago movil|transferi|deposit|\bpague\b|\bpaid\b/;
-const PARA_RECARGAR = /\bsaldo\b|billetera|\bwallet\b|\bbalance\b/;
-const RECARGA = /recarg|\brecharge|\btop.?up/;
+/**
+ * Lo único que vale como reclamo de saldo: dice que una recarga (o un pago hecho para recargar) no llegó, no
+ * aparece, no se la aprueban o sigue pendiente. Es una lista cerrada: lo que no está aquí no vale.
+ */
+const NO_LLEGO: readonly RegExp[] = [
+  /\b(no|nunca) (me |se )?(ha |han |he )?(cae|cayo|caido|llega|llego|llegado|aparece|aparecio|aparecido|refleja|reflejo|reflejado|acredita|acreditan|acredito|acreditaron|acreditado|aprueban|aprobaron|aprobado|veo|visto) (la |mi |el |una |esa |esta )?(recarga|pago movil|transferencia|deposito)\b/,
+  // «Hice la recarga y no me aparece». Si después nombra otra cosa, habla de esa otra cosa.
+  /\b(recarga|pago movil|transferencia|deposito)( que hice| de hoy| de ayer| para el saldo| para recargar)?( ayer| hoy)?,?( y| pero)?( aun| todavia)? no (me |se )?(la )?(ha |han )?(cae|cayo|llega|llego|llegado|aparece|aparecio|aparecido|refleja|reflejo|reflejado|acredita|acreditan|acreditaron|acreditado|aprueban|aprobaron|aprobado)\b(?! (el|la|los|las|un|una|mi|mis|tu|su) )/,
+  /\b(recarga|pago movil|transferencia|deposito)( que hice| de hoy| de ayer| para el saldo| para recargar)?( ayer| hoy)?,?( y| pero)?( aun| todavia)? (sigue|esta) (pendiente|en revision|en espera|sin aprobar)\b/,
+  /\b(recharge|top.?up)( i made)?,?( and| but)?( it)? (has|have|did|is|was)( not|n.?t) (yet )?(been )?(arrived?|appear|appeared|show|shown|showing|approved|credited|reflected)\b/,
+  /\b(can not|cannot|can.?t|do not|don.?t) see (my|the) (recharge|top.?up)\b/,
+  /\b(recharge|top.?up)( is)?( still)? (pending|in review|under review)\b/,
+];
+const PARA_RECARGAR = /recarg|\bsaldo\b|billetera|\brecharge|\btop.?up|\bwallet\b|\bbalance\b/;
 /** Una comisión, un descuento o un retiro son otro reclamo, aunque nombren la recarga. */
 const NO_ES_RECARGA = /comision|descont|descuent|cobr|retir|\bfee\b|charge[ds]? me/;
+/** Dice que no la hizo, que no la reconoce o que es de otra persona. */
+const NO_ES_SUYA: readonly RegExp[] = [
+  /\bno (es|era|fue) mi[ao]\b|\bno (la |lo )?reconozco\b|\bno fui yo\b|\botra persona\b/,
+  /\b(no|nunca|jamas) (la |lo |las |los )?(he )?(hice|hecho|pedi|pedido|solicite|solicitado|autorice|autorizado|realice|realizado)\b/,
+  /\b(recarga|pago movil|transferencia|deposito) (es )?(de|del) (mi |un |una |el |la |otro |otra )?(herman|espos|amig|companer|pasajer|client|conductor|mama|papa|hij|otr)/,
+  /(\bnever|\bnot|n.?t) (make|made|do|done|recharge|request|requested|order|ordered|authorize|authorized|recognize)\b/,
+  /\bnot mine\b|\bsomeone else|\bmy (brother|sister|friend|husband|wife)/,
+];
+export const niegaLaRecarga = (texto: string) => alguno(normal(texto), NO_ES_SUYA);
 export function reclamaDe(tema: string, texto: string): boolean {
   const x = normal(texto);
   if (tema === 'conectarse') return !/desconect|disconnect/.test(x) && alguno(x, NO_CONECTA);
-  if (!esReclamo(texto)) return false;
   if (tema === 'saldo_recarga')
-    return !NO_ES_RECARGA.test(x) && (RECARGA.test(x) || (PAGO.test(x) && PARA_RECARGAR.test(x)));
-  return temasDe([texto]).includes(tema);
+    return (
+      alguno(x, NO_LLEGO) &&
+      PARA_RECARGAR.test(x) &&
+      !NO_ES_RECARGA.test(x) &&
+      !niegaLaRecarga(texto)
+    );
+  return esReclamo(texto) && temasDe([texto]).includes(tema);
 }
 
 /** Niega algo, en cualquier parte del mensaje. */

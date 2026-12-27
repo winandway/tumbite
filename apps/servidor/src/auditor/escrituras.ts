@@ -87,7 +87,8 @@ export const dejarDeMirar = (db: D1Database, id: string) =>
 
 /**
  * Hasta qué mensaje leyó. Se escribe una sola vez, al final, cuando TODO el tramo leído quedó guardado:
- * si la vuelta se corta antes, la siguiente vuelve a leer el mismo tramo y no pierde a nadie.
+ * si la vuelta se corta antes, la siguiente vuelve a leer el mismo tramo y no pierde a nadie. `primera_en` es
+ * la hora de la primera vuelta en esta base, y no cambia.
  */
 export const guardarAvance = (
   db: D1Database,
@@ -96,8 +97,10 @@ export const guardarAvance = (
 ) =>
   db
     .prepare(
-      `INSERT INTO auditor_avance (id, ultimo_id, ultimo_en, ultimo_r, en) VALUES (1, ?1, ?2, ?3, ?4)
+      `INSERT INTO auditor_avance (id, ultimo_id, ultimo_en, ultimo_r, en, primera_en)
+       VALUES (1, ?1, ?2, ?3, ?4, ?4)
        ON CONFLICT(id) DO UPDATE SET ultimo_id = excluded.ultimo_id, ultimo_en = excluded.ultimo_en,
-         ultimo_r = excluded.ultimo_r, en = excluded.en`,
+         ultimo_r = excluded.ultimo_r, en = excluded.en,
+         primera_en = COALESCE(primera_en, excluded.primera_en)`,
     )
     .bind(ultimo.id, ultimo.creado_en, ultimo.r, aSql(ahora));

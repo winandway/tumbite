@@ -1,25 +1,24 @@
 import { armarAsuntos, type Asunto, type Mensaje, type Parte } from './asuntos';
-import { conQuien, dequienDepende, loQueEspera, type Quien } from './depende';
+import { conQuien } from './depende';
 import { COLUMNAS, type Fila } from './escrituras';
 import { cumpleSalvoLoEscrito, decidirEstado, loQueQuitaDespues } from './estados';
-import { type Hecho, leerTema, quienesEsperan } from './expediente';
+import { type Hecho, leerTema } from './expediente';
 import { FUENTES, HORAS_MAXIMAS } from './fuentes';
 import { leerCuentas, leerFrenadas, leerHechos, type Pedido } from './hechos';
 import { estaResuelto } from './numeros';
 import type { Condicion } from './puerta';
 import {
   aSql,
-  type Evidencia,
   esEstado,
   HORA,
   HORAS_AVISO,
   HORAS_ENTRE_ASUNTOS,
+  leerEvidencia,
   ms,
   type Razon,
   SIN_FECHA_FIN,
   VERSION_REGLAS,
 } from './reglas';
-import { esReclamo, loQueDice } from './temas';
 
 /**
  * C-CAMILA-AUDITOR: medir a unas personas. Aquí se lee y se decide, y no se escribe nada: la vuelta de
@@ -38,6 +37,8 @@ export type Medicion = {
   sueltos: readonly Fila[];
   /** Cuántos se miraron. */
   mirados: number;
+  /** Cuántos de esos no se pudieron medir por un error. */
+  errores: number;
 };
 
 export const POR_TANDA = 50;
@@ -204,42 +205,45 @@ export async function medir(
 
   const cuentaDe = (a: Asunto) => cuentas.get(ficha.get(a.personaId)?.usuario_id ?? '');
   const conFuente = (a: Asunto) => a.temas.filter((t) => FUENTES.has(t));
-  // Lo que espera a otros se mira en todas las fuentes, aunque la persona hable de otra cosa.
-  const reclama = (a: Asunto) =>
-    a.dichos.some((d) => esReclamo(d.texto) || loQueDice(d.texto, []) === 'contra');
   const pedidos = new Map<string, Pedido>();
   for (const a of mirados) {
     const cuenta = cuentaDe(a);
-    if (!cuenta || !(conFuente(a).length || reclama(a))) continue;
+    const temas = conFuente(a);
+    if (!cuenta || !temas.length) continue;
     const desde = a.inicio - HORAS_MAXIMAS * HORA;
     const hasta = (a.respuesta ?? a.fin) + HORAS_MAXIMAS * HORA;
     const p = pedidos.get(cuenta.id);
     if (p) {
       p.desde = Math.min(p.desde, desde);
       p.hasta = Math.max(p.hasta, hasta);
-    } else pedidos.set(cuenta.id, { cuenta, temas: new Set(FUENTES.keys()), desde, hasta });
+      p.temas = new Set([...p.temas, ...temas]);
+    } else pedidos.set(cuenta.id, { cuenta, temas: new Set(temas), desde, hasta });
   }
   const hechos = await leerHechos(db, [...pedidos.values()]);
 
-  const medidos = new Map<string, Medido>();
-  /** Qué espera a otros en cada asunto mirado. */
-  const esperas = new Map<string, Quien | null>();
-  for (const a of mirados) {
+  /** Lo que no depende de cómo salió. */
+  const comun = (a: Asunto) => ({
+    id: a.id,
+    persona_id: a.personaId,
+    canal: a.canal,
+    tema: a.temas[0] ?? 'sin_clasificar',
+    temas: a.temas.join(','),
+    contesto: contesto(a),
+    inicio_en: aSql(a.inicio),
+    fin_en: aSql(a.fin),
+    respuesta_en: a.respuesta === null ? null : aSql(a.respuesta),
+    ultimo_id: a.ultimo?.id ?? a.id,
+    ultimo_en: a.ultimo?.en ?? aSql(a.inicio),
+    reglas: VERSION_REGLAS,
+  });
+  const uno = (a: Asunto): Medido => {
     const suya = ficha.get(a.personaId);
     const cuenta = cuentaDe(a);
     const susCasos = casosDe.get(a.personaId) ?? [];
     const susTickets = llavesDe(suya).flatMap((llave) => ticketsDe.get(llave) ?? []);
-    const frenada = frenadas.has(cuenta?.id ?? '');
-    const enContra = susCasos.length > 0 || susTickets.length > 0 || frenada;
+    const enContra = susCasos.length > 0 || susTickets.length > 0 || frenadas.has(cuenta?.id ?? '');
     const suyos = hechos.get(cuenta?.id ?? '') ?? [];
     const { parte, lecturas } = lecturasDe(a, suyos, enContra, ahora);
-    const espera = loQueEspera({
-      conCuenta: Boolean(cuenta),
-      conElEquipo: susCasos.length > 0 || susTickets.length > 0,
-      frenada,
-      esperan: quienesEsperan(suyos, ahora),
-    });
-    esperas.set(a.id, espera);
     const esUltimo = armados.get(a.personaId)?.at(-1)?.id === a.id;
     const casoAbierto = susCasos.some((c) => {
       const t = ms(c.creado_en) ?? 0;
@@ -257,51 +261,56 @@ export async function medir(
       conCuenta: Boolean(cuenta),
       casoAbierto,
       ticketAbierto,
-      espera,
-      contestaron: a,
     });
     const horas = Math.max(0, ...conFuente(a).map((t) => FUENTES.get(t)?.horas ?? 0));
-    const vence = Math.max(
-      a.fin + margen,
-      a.respuesta === null ? 0 : a.respuesta + horas * HORA,
-      ...lecturas.map((l) => l.mirarHasta ?? 0),
-    );
+    const vence = Math.max(a.fin + margen, a.respuesta === null ? 0 : a.respuesta + horas * HORA);
+    const sinFin = casoAbierto || ticketAbierto || lecturas.some((l) => l.sigueVivo);
     const comprobables = lecturas.filter(
       (l) => l.prueba.reclamo === 'si' && l.prueba.antes === 'si',
     );
-    medidos.set(a.id, {
+    return {
       cayo: v.cayo,
       fila: {
-        id: a.id,
-        persona_id: a.personaId,
-        canal: a.canal,
-        tema: a.temas[0] ?? 'sin_clasificar',
-        temas: a.temas.join(','),
+        ...comun(a),
         estado: v.estado,
         razon: conQuien(v.razon, v.depende),
         evidencia: JSON.stringify(v.evidencia),
         // Solo si se puede comprobar entero: con un tema sin fuente nunca llegaría a confirmarse.
         comprobable: comprobables.length === parte.temas.length ? 1 : 0,
-        contesto: contesto(a),
-        inicio_en: aSql(a.inicio),
-        fin_en: aSql(a.fin),
-        respuesta_en: a.respuesta === null ? null : aSql(a.respuesta),
-        ultimo_id: a.ultimo?.id ?? a.id,
-        ultimo_en: a.ultimo?.en ?? aSql(a.inicio),
-        revisar_hasta:
-          casoAbierto || ticketAbierto ? SIN_FECHA_FIN : vence > ahora ? aSql(vence) : null,
-        reglas: VERSION_REGLAS,
+        revisar_hasta: sinFin ? SIN_FECHA_FIN : vence > ahora ? aSql(vence) : null,
       },
-    });
+    };
+  };
+  const medidos = new Map<string, Medido>();
+  let errores = 0;
+  for (const a of mirados) {
+    try {
+      medidos.set(a.id, uno(a));
+    } catch (e) {
+      // Uno que falla no tumba la vuelta, pero queda a la vista y se vuelve a mirar en la siguiente.
+      errores += 1;
+      console.error('auditor de Camila: un asunto no se pudo medir', e instanceof Error && e.name);
+      medidos.set(a.id, {
+        cayo: null,
+        fila: {
+          ...comun(a),
+          estado: 'sin_evidencia',
+          razon: 'no_se_pudo_medir' satisfies Razon,
+          evidencia: '[]',
+          comprobable: 0,
+          revisar_hasta: SIN_FECHA_FIN,
+        },
+      });
+    }
   }
-  reabrir(guardados, armados, medidos, esperas);
+  reabrir(guardados, armados, medidos);
 
   const sueltos = op.guardados.filter(
     (f) =>
       (ms(f.inicio_en) ?? 0) >= (anclas.get(f.persona_id) ?? 0) &&
       !(armados.get(f.persona_id) ?? []).some((a) => a.id === f.id),
   );
-  return { armados, medidos, sueltos, mirados: mirados.length };
+  return { armados, medidos, sueltos, mirados: mirados.length, errores };
 }
 
 /**
@@ -312,7 +321,6 @@ function reabrir(
   guardados: ReadonlyMap<string, Fila[]>,
   armados: ReadonlyMap<string, readonly Asunto[]>,
   medidos: Map<string, Medido>,
-  esperas: ReadonlyMap<string, Quien | null>,
 ) {
   for (const [p, siguientes] of armados) {
     const suyos = new Map((guardados.get(p) ?? []).map((f) => [f.id, f]));
@@ -324,26 +332,24 @@ function reabrir(
       if (!esEstado(f.estado)) continue;
       const yaDudoso = f.razon === ('escribio_despues' satisfies Razon);
       if (!estaResuelto(f.estado) && !yaDudoso) continue;
-      const buenas = (JSON.parse(f.evidencia) as Evidencia[]).filter((e) => e.uso === 'buena');
-      const temas = buenas.map((e) => e.tema);
-      const desde = Math.min(...buenas.map((e) => ms(e.en) ?? Infinity));
-      const quita = siguientes.map((a) => ({
-        a,
-        dice: a.id === f.id ? null : loQueQuitaDespues({ temas, desde }, a.dichos),
-      }));
-      const contra = quita.find((x) => x.dice === 'contra');
-      if (contra) {
-        const razon: Razon = 'volvio_mismo_tema';
-        const depende = dequienDepende(razon, {
-          // Si no se miró en esta vuelta, no se sabe qué espera.
-          espera: esperas.has(contra.a.id) ? (esperas.get(contra.a.id) ?? null) : 'sin_saber',
-          asunto: { camila: f.contesto === 'camila', equipo: f.contesto !== 'camila' },
-        });
+      const buenas = leerEvidencia(f.evidencia).filter((e) => e.uso === 'buena');
+      const horas = buenas.flatMap((e) => ms(e.en) ?? []);
+      // Sin la hora en que quedó bien no se sabe qué vino después.
+      if (!horas.length) continue;
+      const bien = { temas: buenas.map((e) => e.tema), desde: Math.min(...horas) };
+      const dicen = siguientes.map((a) =>
+        a.id === f.id ? null : loQueQuitaDespues(bien, a.dichos),
+      );
+      if (dicen.includes('contra'))
         medidos.set(f.id, {
-          fila: { ...f, estado: 'reabierto', razon: conQuien(razon, depende) },
+          fila: {
+            ...f,
+            estado: 'reabierto',
+            razon: conQuien('volvio_mismo_tema' satisfies Razon, 'sin_saber'),
+          },
           cayo: null,
         });
-      } else if (!yaDudoso && quita.some((x) => x.dice === 'no_se_reconoce'))
+      else if (!yaDudoso && dicen.includes('no_se_reconoce'))
         medidos.set(f.id, {
           fila: {
             ...f,

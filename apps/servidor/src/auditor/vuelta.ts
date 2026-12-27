@@ -33,6 +33,8 @@ export type ResultadoVuelta = {
   personas: number;
   asuntos: number;
   cambiados: number;
+  /** Asuntos que no se pudieron medir por un error: salen en la pantalla. */
+  errores: number;
   /** Quedaron mensajes por leer para la vuelta siguiente. */
   faltan: boolean;
   /** No había nada por leer, o todo lo leído quedó guardado y el avance subió. */
@@ -51,6 +53,7 @@ export async function vueltaAuditor(
     personas: 0,
     asuntos: 0,
     cambiados: 0,
+    errores: 0,
     faltan: false,
     avanzo: false,
   };
@@ -105,6 +108,7 @@ export async function vueltaAuditor(
       nuevos: primeros,
     });
     r.asuntos += m.mirados;
+    r.errores += m.errores;
     r.cambiados += await guardar(db, m, guardados, ahora);
     llego = llego || (ultimo !== null && estas.includes(ultimo.persona_id) && quedo(m, ultimo));
   }

@@ -39,7 +39,7 @@ const constanciaDe = (razon: string): (typeof CONSTANCIAS)[number] => {
   return dichas.includes(razon) ? 'palabras' : 'registro';
 };
 /** Lo que no se puede saber: por qué. */
-export const PORQUES = ['sin_fuente', 'sin_antes', 'plazo', 'sin_cuenta', 'otra'] as const;
+export const PORQUES = ['sin_fuente', 'sin_antes', 'plazo', 'sin_cuenta', 'error', 'otra'] as const;
 const PORQUE_DE = new Map<string, (typeof PORQUES)[number]>([
   ['tema_sin_senal', 'sin_fuente'],
   ['sin_antes', 'sin_antes'],
@@ -47,6 +47,7 @@ const PORQUE_DE = new Map<string, (typeof PORQUES)[number]>([
   ['falta_aprobacion', 'plazo'],
   ['sin_despues', 'plazo'],
   ['sin_cuenta', 'sin_cuenta'],
+  ['no_se_pudo_medir', 'error'],
 ] satisfies [Razon, (typeof PORQUES)[number]][]);
 
 /** Cada lista suma exactamente su número. */

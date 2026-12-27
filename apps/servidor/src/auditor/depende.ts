@@ -1,56 +1,34 @@
-import type { Asunto } from './asuntos';
-import type { Clase, Razon } from './reglas';
-
 /**
- * C-CAMILA-AUDITOR: de quién depende lo que no quedó resuelto. Una recarga sin atender es del equipo y un
- * papel rechazado es de la persona: no son una falla de Camila. A Camila solo se le anota cuando contestó
- * ella sola y consta que no hay nada esperando a otros. Si no consta, «sin saber».
+ * C-CAMILA-AUDITOR: de quién depende lo que no quedó resuelto. Del equipo o de la persona, solo si un registro
+ * de su reclamo lo dice (o un caso abierto). Si no consta, «sin saber»: nunca por descarte. Si fue una falla
+ * de Camila lo decide quien revisa la muestra a mano, no este código.
  */
-export const QUIENES = ['equipo', 'persona', 'camila', 'sin_saber'] as const;
+export const QUIENES = ['equipo', 'persona', 'sin_saber'] as const;
 export type Quien = (typeof QUIENES)[number];
 
-/** Qué hay esperando a otros en ese asunto. Nulo solo si se pudo mirar y no hay nada. */
-export function loQueEspera(d: {
-  conCuenta: boolean;
-  /** Un caso o un ticket abierto. */
-  conElEquipo: boolean;
-  /** Un bloqueo puesto o un papel pedido de nuevo. */
-  frenada: boolean;
-  /** A quién espera cada cosa suya que sigue mal. */
-  esperan: readonly Quien[];
-}): Quien | null {
-  if (d.conElEquipo) return 'equipo';
-  if (!d.conCuenta || d.frenada) return 'sin_saber';
-  const quienes = new Set(d.esperan);
-  if (quienes.size > 1) return 'sin_saber';
-  return [...quienes][0] ?? null;
+/** Lo único que se sabe, si todo lo que consta dice lo mismo. */
+export function elUnico(quienes: readonly Quien[]): Quien {
+  const saben = new Set(quienes.filter((q) => q !== 'sin_saber'));
+  return saben.size === 1 ? ([...saben][0] ?? 'sin_saber') : 'sin_saber';
 }
 
-const DE_PALABRAS: readonly Razon[] = ['dice_que_sigue', 'volvio_a_reclamar', 'volvio_mismo_tema'];
+/**
+ * Por qué la app no lo dejó conectarse (`conexion_intentos`, «motivo» o «motivo:detalle») y de quién depende.
+ * Lista cerrada. No está lo que puede ser de cualquiera de los dos, como un papel «por subir o por aprobar».
+ */
+const POR_MOTIVO = new Map<string, Quien>([
+  ['servicio_sin_aprobar:pendiente_aprobacion', 'equipo'],
+  ['version_vieja', 'persona'],
+  ['cara', 'persona'],
+  ['foto_vehiculo', 'persona'],
+  ['documento_pendiente:documento', 'persona'],
+  ['documento_pendiente:licencia', 'persona'],
+  ['documento_pendiente:seguro', 'persona'],
+]);
+export const quienPorMotivo = (motivo: string, detalle: string | null): Quien =>
+  POR_MOTIVO.get(motivo) ?? POR_MOTIVO.get(`${motivo}:${detalle ?? ''}`) ?? 'sin_saber';
 
-/** Solo para lo no resuelto. Lo demás no depende de nadie: nulo. */
-export function dequienDepende(
-  razon: Razon,
-  d: {
-    espera: Quien | null;
-    asunto: Pick<Asunto, 'camila' | 'equipo'>;
-    /** Qué fue lo contrario, si la razón es esa. */
-    contraria?: Clase | null;
-  },
-): Quien | null {
-  if (razon === 'caso_abierto' || razon === 'ticket_abierto' || razon === 'sigue_sin_atender')
-    return 'equipo';
-  if (razon === 'sigue_rechazado') return 'persona';
-  if (razon === 'senal_contraria' && d.contraria === 'documento_rechazado') return 'persona';
-  const pudoSerElla =
-    DE_PALABRAS.includes(razon) ||
-    (razon === 'senal_contraria' && d.contraria === 'rechazo_conexion');
-  if (pudoSerElla)
-    return d.espera ?? (d.asunto.camila && !d.asunto.equipo ? 'camila' : 'sin_saber');
-  return razon === 'senal_contraria' ? 'sin_saber' : null;
-}
-
-/** La razón y de quién depende viajan juntas en la columna `razon`: «dice_que_sigue:camila». */
+/** La razón y de quién depende viajan juntas en la columna `razon`: «sigue_sin_atender:equipo». */
 export const conQuien = (razon: string, quien: Quien | null) =>
   quien ? `${razon}:${quien}` : razon;
 export function partirRazon(guardada: string): { razon: string; depende: Quien | null } {

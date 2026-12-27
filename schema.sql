@@ -9357,5 +9357,7 @@ CREATE TABLE IF NOT EXISTS auditor_avance (
   ultimo_en TEXT NOT NULL,
   -- En qué lugar de la tabla estaba. Si cambió, detrás pudo quedar algo sin leer (también en COLUMNAS).
   ultimo_r INTEGER,
-  en TEXT NOT NULL
+  en TEXT NOT NULL,
+  -- La primera vuelta en esta base: desde ahí hay historia de los papeles del conductor (también en COLUMNAS).
+  primera_en TEXT
 );

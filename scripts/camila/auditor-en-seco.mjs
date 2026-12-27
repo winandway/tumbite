@@ -121,13 +121,11 @@ const esperarTurno = () => {
 const leer = async (sql) => {
   await esperarTurno();
   consultas += 1;
-  // El error del sistema repite la consulta entera, con sus identificadores: aquí se dice solo el motivo.
+  // Lo que escribe el lector al fallar puede repetir la consulta, con sus identificadores: no se enseña.
   const { stdout } = await ejecutar(programa, [...antes, sql], {
     maxBuffer: 256 * 1024 * 1024,
   }).catch((e) =>
-    fallar(
-      `no se pudo leer (consulta ${consultas}): ${String(e?.stderr || e?.code).slice(0, 300)}`,
-    ),
+    fallar(`no se pudo leer (consulta ${consultas}, código ${e?.code ?? 'desconocido'})`),
   );
   let filas;
   try {
@@ -164,6 +162,7 @@ const de = (clave) => t.numeros.find((n) => n.clave === clave)?.cuantos ?? 0;
 const lineas = [
   `Auditor en seco, reglas ${seco.reglas}, hasta ${seco.ahora} UTC. Nada se escribió en ninguna base.`,
   `Mensajes ${seco.mensajes} · personas ${seco.personas} · asuntos ${t.total} · consultas ${consultas}`,
+  `Personas aparte, no se pudo leer: ${seco.noLeidas} · asuntos con error al medir: ${t.porques.find((x) => x.clave === 'error')?.cuantos ?? 0}`,
   '',
   'LOS TRES NÚMEROS (suman el total)',
   `  ${tres(t.numeros)}`,
@@ -177,7 +176,7 @@ const lineas = [
   `  por qué: ${tres(t.porques)}`,
   '',
   'DESDE CUÁNDO HAY HISTORIA DE CADA FUENTE (UTC)',
-  ...seco.historia.map((h) => `  ${h.tema} ${h.desde ?? 'todavía no hay'}`),
+  ...seco.historia.map((h) => `  ${h.tema} ${h.desde ?? 'desde la primera vuelta del auditor'}`),
   '',
   'LOS SIETE ESTADOS',
   ...t.estados.map((e) => `  ${e.clave} ${e.cuantos}`),
@@ -186,7 +185,9 @@ const lineas = [
   ...t.porTema.map((x) => `  ${x.tema} ${x.total}: ${tres(x.numeros)}`),
   '',
   'NO CONFIRMADOS, POR LA PRIMERA CONDICIÓN QUE NO CUMPLIERON',
-  ...t.cayeron.map((c) => `  ${c.condicion ?? 'cumplía las seis y volvió'} ${c.cuantos}`),
+  ...t.cayeron.map(
+    (c) => `  ${c.condicion ?? 'cumplía las seis y volvió, o no se pudo medir'} ${c.cuantos}`,
+  ),
   '',
   `NO CUBRE: esto leyó una sola base, la del lector. Si es la central, faltan US y ${servidor.TERRITORIOS_VE.map((x) => x.celda).join(', ')}, las que ya estén encendidas.`,
   ...(muestra

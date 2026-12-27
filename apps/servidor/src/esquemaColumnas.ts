@@ -6045,6 +6045,7 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "ultimo_id",
     "ultimo_en",
     "ultimo_r",
-    "en"
+    "en",
+    "primera_en"
   ]
 };

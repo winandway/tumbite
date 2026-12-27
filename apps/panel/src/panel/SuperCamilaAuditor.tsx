@@ -54,7 +54,6 @@ const T = {
     dependen: {
       equipo: 'Depende del equipo',
       persona: 'Depende de la persona',
-      camila: 'Depende de Camila',
       sin_saber: 'No se sabe de quién depende',
     },
     porques: {
@@ -62,7 +61,16 @@ const T = {
       sin_antes: 'No consta que antes estuviera mal',
       plazo: 'El plazo corre, o se venció sin resultado',
       sin_cuenta: 'No sabemos cuál es su cuenta',
+      error: 'No se pudo medir por un error',
       otra: 'Otra razón',
+    },
+    errores: (n: number) =>
+      `${n === 1 ? '1 asunto no se pudo medir' : `${n} asuntos no se pudieron medir`} por un error. Avísale al equipo técnico.`,
+    fuentes: {
+      conectarse: 'Conectarse',
+      papeles_vehiculo: 'Papeles del vehículo',
+      papeles_conductor: 'Papeles del conductor',
+      saldo_recarga: 'Saldo y recargas',
     },
     historia: 'Hay registros para comprobar desde estas fechas. De antes no se puede saber.',
     sinHistoria: 'todavía no hay',
@@ -102,6 +110,7 @@ const T = {
       dice_que_sigue: 'La persona dijo que sigue igual',
       sigue_sin_atender: 'Lo pidió y no se atendió dentro del plazo',
       sigue_rechazado: 'Se lo rechazaron y no lo ha vuelto a subir',
+      se_atendio_tarde: 'Se atendió, pero después del plazo',
       escribio_despues: 'Quedó bien, pero después escribió algo que no se reconoce',
       sin_respuesta: 'Nadie le contestó',
       sin_cuenta: 'No sabemos cuál es su cuenta',
@@ -109,7 +118,8 @@ const T = {
       reclamo_no_claro: 'No se reconoce un reclamo concreto',
       sin_antes: 'No consta que antes estuviera mal',
       sin_despues: 'Estaba mal y no consta que se arreglara a tiempo',
-      otra_cosa: 'Se arregló otra cosa, o no consta cómo estaba esa',
+      otra_cosa: 'Se arregló otra cosa, o no se sabe cuál reclamaba',
+      no_se_pudo_medir: 'No se pudo medir por un error nuestro',
     },
     temas: {
       pasajero_viaje_en_curso: 'Viaje en curso',
@@ -213,7 +223,6 @@ const T = {
     dependen: {
       equipo: 'Up to the team',
       persona: 'Up to the person',
-      camila: 'Up to Camila',
       sin_saber: 'Not known who it is up to',
     },
     porques: {
@@ -221,7 +230,16 @@ const T = {
       sin_antes: 'No record that it was wrong before',
       plazo: 'Still in time, or time ran out with no result',
       sin_cuenta: 'We do not know which account is theirs',
+      error: 'Could not be measured because of an error',
       otra: 'Another reason',
+    },
+    errores: (n: number) =>
+      `${n === 1 ? '1 matter' : `${n} matters`} could not be measured because of an error. Tell the technical team.`,
+    fuentes: {
+      conectarse: 'Going online',
+      papeles_vehiculo: 'Vehicle documents',
+      papeles_conductor: 'Driver documents',
+      saldo_recarga: 'Balance and top-ups',
     },
     historia: 'There are records to check from these dates on. Before them it cannot be known.',
     sinHistoria: 'none yet',
@@ -262,6 +280,7 @@ const T = {
       dice_que_sigue: 'The person said it is still the same',
       sigue_sin_atender: 'They requested it and it was not handled in time',
       sigue_rechazado: 'It was rejected and they have not uploaded it again',
+      se_atendio_tarde: 'It was handled, but after the time limit',
       escribio_despues: 'It was fixed, but then they wrote something that was not recognized',
       sin_respuesta: 'Nobody answered',
       sin_cuenta: 'We do not know which account is theirs',
@@ -269,7 +288,8 @@ const T = {
       reclamo_no_claro: 'No specific complaint was recognized',
       sin_antes: 'There is no record that it was wrong before',
       sin_despues: 'It was wrong and there is no record that it was fixed in time',
-      otra_cosa: 'Something else was fixed, or there is no record of how this one was',
+      otra_cosa: 'Something else was fixed, or it is not known which one they meant',
+      no_se_pudo_medir: 'It could not be measured because of an error on our side',
     },
     temas: {
       pasajero_viaje_en_curso: 'Ride in progress',
@@ -450,8 +470,9 @@ export function AuditorCamila({
     const desde = primera(
       bases.flatMap((b) => b.historia.filter((h) => h.tema === tema).map((h) => h.desde)),
     );
-    return `${palabra(t.temas, tema)}: ${desde ? hora(desde, idioma) : t.sinHistoria}`;
+    return `${palabra(t.fuentes, tema)}: ${desde ? hora(desde, idioma) : t.sinHistoria}`;
   });
+  const errores = datos.porques.find((x) => x.clave === 'error')?.cuantos ?? 0;
   const cuantosFaltan = faltan > 1000 ? t.masDeMil : new Intl.NumberFormat(idioma).format(faltan);
 
   async function cambiar() {
@@ -548,6 +569,11 @@ export function AuditorCamila({
         {leidoHasta ? t.leido(hora(leidoHasta, idioma)) : t.sinLeer}
         {faltan ? ` ${t.faltan(cuantosFaltan, hora(faltanDesde, idioma))}` : ''}
       </p>
+      {errores ? (
+        <p className="error" role="alert">
+          {t.errores(errores)}
+        </p>
+      ) : null}
       {bases.some((b) => b.detenido) ? (
         <p className="error" role="alert">
           {t.detenido}

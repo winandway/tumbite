@@ -9,6 +9,9 @@ const EMPIEZA_LEYENDO = /^\s*(select|with|explain)\b/i;
 /** El lector rechaza estas palabras en cualquier parte: en la consulta no pueden estar. */
 const ESCRIBEN = /\b(insert|update|delete|drop|alter|create|replace|attach|pragma)\b/i;
 
+/** Un valor con una de esas palabras: esa consulta no se puede mandar. */
+export class ValorProhibido extends Error {}
+
 /** Un valor escrito como lo entiende la base. */
 export function literal(valor: unknown): string {
   if (valor === null || valor === undefined) return 'NULL';
@@ -28,7 +31,7 @@ export function conValores(sql: string, valores: readonly unknown[]): string {
   const enLinea = sql.replace(/\s+/g, ' ').trim();
   // Un valor con una de esas palabras no se disfraza: no se manda. Se dice cuál consulta, nunca el valor.
   if (valores.some((v) => typeof v === 'string' && ESCRIBEN.test(v.replaceAll('\0', ''))))
-    throw new Error(
+    throw new ValorProhibido(
       `en seco: un valor trae una palabra que el lector prohíbe. No se mandó esta consulta: ${enLinea}`,
     );
   return enLinea.replace(/'[^']*'|\?(\d*)/g, (hallado, numero: string | undefined) => {

@@ -6,7 +6,7 @@
  *
  * Si cambia una regla, sube VERSION_REGLAS: dos cifras de reglas distintas no se comparan.
  */
-export const VERSION_REGLAS = 4;
+export const VERSION_REGLAS = 5;
 
 /**
  * La muestra que el equipo revisó a mano. Mientras esté vacía, o si un solo «resuelto» estaba mal, la
@@ -65,6 +65,7 @@ export type Razon =
   | 'dice_que_sigue'
   | 'sigue_sin_atender'
   | 'sigue_rechazado'
+  | 'se_atendio_tarde'
   | 'escribio_despues'
   | 'sin_respuesta'
   | 'sin_cuenta'
@@ -72,7 +73,8 @@ export type Razon =
   | 'reclamo_no_claro'
   | 'sin_antes'
   | 'sin_despues'
-  | 'otra_cosa';
+  | 'otra_cosa'
+  | 'no_se_pudo_medir';
 
 /** Las clases de señal. Es lo único que se guarda de cada una, con su tabla y su hora. */
 export type Clase =
@@ -98,6 +100,16 @@ export type Evidencia = {
   tabla: string;
   en: string;
 };
+
+/** La evidencia guardada. Si no se puede leer, ninguna. */
+export function leerEvidencia(texto: string): Evidencia[] {
+  try {
+    const x = JSON.parse(texto) as unknown;
+    return Array.isArray(x) ? (x as Evidencia[]) : [];
+  } catch {
+    return [];
+  }
+}
 
 /** La hora de la base («AAAA-MM-DD HH:MM:SS», UTC, a veces en ISO o con milésimas), al segundo. */
 export function ms(hora: string | null | undefined): number | null {

@@ -1,3 +1,4 @@
+import { quienPorMotivo } from './depende';
 import type { Hecho } from './expediente';
 import { aSql, DIA, HORA, ms } from './reglas';
 
@@ -41,14 +42,21 @@ async function leerConexiones(db: D1Database, pedidos: readonly Pedido[], poner:
   const tramos = pedidos.map((p) => ({ c: p.cuenta.id, d: aSql(p.desde), h: aSql(p.hasta) }));
   const { results } = await db
     .prepare(
-      `SELECT x.conductor_id AS cuenta, x.evento, x.veces, x.en
+      `SELECT x.conductor_id AS cuenta, x.evento, x.motivo, x.detalle, x.veces, x.en
          FROM json_each(?1) j CROSS JOIN conexion_intentos x
            ON x.conductor_id = json_extract(j.value, '$.c')
           AND x.en >= json_extract(j.value, '$.d') AND x.en <= json_extract(j.value, '$.h')
         ORDER BY x.en, x.id`,
     )
     .bind(JSON.stringify(tramos))
-    .all<{ cuenta: string; evento: string; veces: number; en: string }>();
+    .all<{
+      cuenta: string;
+      evento: string;
+      motivo: string;
+      detalle: string | null;
+      veces: number;
+      en: string;
+    }>();
   for (const f of results) {
     const en = ms(f.en);
     if (en === null) continue;
@@ -60,7 +68,7 @@ async function leerConexiones(db: D1Database, pedidos: readonly Pedido[], poner:
       tabla: 'conexion_intentos',
       en,
       // Solo se anota al pasar de desconectado a conectado.
-      ...(bien ? { antesMal: true } : {}),
+      ...(bien ? { antesMal: true } : { quien: quienPorMotivo(f.motivo, f.detalle) }),
       // Los rechazos iguales de los diez minutos siguientes solo suman en su fila, sin su hora.
       ...(!bien && Number(f.veces) > 1 ? { dudaHasta: en + HORA / 6 } : {}),
     });
@@ -103,6 +111,7 @@ async function leerRecargas(db: D1Database, pedidos: readonly Pedido[], poner: P
       cosa: f.id,
       lado: 'mal',
       espera: true,
+      quien: 'equipo',
       clase: 'recarga_pedida',
       tabla,
       en: pedida,
@@ -168,7 +177,12 @@ async function leerDocumentos(db: D1Database, cuentas: readonly string[], poner:
     if (creado === null) continue;
     const cosa = { cosa: d.objeto, tipo: d.tipo };
     const subido = { ...cosa, lado: 'mal', clase: 'documento_subido', tabla: d.tabla } as const;
-    poner(d.cuenta, 'documentos_aprobacion', { ...subido, espera: true, en: creado });
+    poner(d.cuenta, 'documentos_aprobacion', {
+      ...subido,
+      espera: true,
+      quien: 'equipo',
+      en: creado,
+    });
     let ultimo = creado;
     let quedo = '';
     for (const a of results.filter((x) => x.objeto === d.objeto)) {
@@ -181,7 +195,9 @@ async function leerDocumentos(db: D1Database, cuentas: readonly string[], poner:
         clase: bien ? 'documento_aprobado' : 'documento_rechazado',
         tabla: 'auditoria_admin',
         en,
-        ...(bien ? { antesMal: a.antes ? a.antes !== 'aprobado' : null } : {}),
+        ...(bien
+          ? { antesMal: a.antes ? a.antes !== 'aprobado' : null }
+          : { quien: 'persona' as const }),
       });
       ultimo = en;
       quedo = a.despues;

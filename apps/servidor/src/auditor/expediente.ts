@@ -2,7 +2,7 @@ import type { Asunto, Parte } from './asuntos';
 import type { Quien } from './depende';
 import { FUENTES } from './fuentes';
 import type { Prueba } from './puerta';
-import { aSql, type Clase, type Evidencia, HORA } from './reglas';
+import { aSql, type Clase, type Evidencia, HORA, HORAS_ENTRE_ASUNTOS } from './reglas';
 import { loQueDice } from './temas';
 
 /** Una fila de una fuente de la lista: a esa hora, esa cosa quedó mal o quedó bien. */
@@ -24,8 +24,11 @@ export type Hecho = {
   dudaHasta?: number;
   /** Quedó mal sin que nadie lo anotara: sirve para no confirmar, nunca para acusar. */
   noConsta?: boolean;
+  /** Si quedó mal: a quién le toca, si la misma fila lo dice. */
+  quien?: Quien;
 };
 
+type SigueMal = 'sigue_sin_atender' | 'sigue_rechazado' | 'se_atendio_tarde';
 export type Lectura = {
   tema: string;
   /** Las cinco condiciones que se miran tema por tema. */
@@ -36,16 +39,18 @@ export type Lectura = {
   escrito: { dice: 'contra' | 'no_se_reconoce'; en: number } | null;
   /** Cumple las cinco condiciones del tema, sin mirar lo que escribió después. */
   salvoLoEscrito: boolean;
-  /** Lo contrario, si es lo último que se sabe de la cosa que reclamó. */
-  contraria: { en: number; clase: Clase } | null;
-  /** Lo que reclamó sigue mal, y ya pasó su plazo. */
-  sigueMal: 'sigue_sin_atender' | 'sigue_rechazado' | null;
-  /** Cuándo se cumple ese plazo, si todavía corre. */
-  mirarHasta: number | null;
+  /** Cuándo pasó lo contrario, si es lo último que se supo a tiempo de la cosa que reclamó. */
+  contraria: number | null;
+  /** Lo que reclamó sigue mal pasado su plazo, o se atendió después. */
+  sigueMal: SigueMal | null;
+  /** Lo que reclamó sigue esperando o rechazado: no se deja de mirar. */
+  sigueVivo: boolean;
   /** Lo que la persona ya hizo y espera aprobación. */
   paso: number | null;
-  /** Consta que estaba mal y su plazo todavía corre. */
-  espera: boolean;
+  /** Todavía no se puede decir: corre el plazo, o nadie le contestó y lo suyo espera al equipo. */
+  espera: 'plazo_corre' | 'falta_aprobacion' | null;
+  /** De quién depende, según el registro de lo que reclamó. */
+  quien: Quien;
   evidencia: Evidencia[];
 };
 
@@ -53,27 +58,27 @@ const cuantasSi = (l: { antes: string; despues: string; contrario: string }) =>
   [l.antes, l.despues, l.contrario].filter((x) => x === 'si').length;
 
 /** Lo último que consta de una cosa: ¿sigue mal, y por qué? */
-function queSigue(h: Hecho | undefined): Lectura['sigueMal'] {
+function queSigue(h: Hecho | undefined): Exclude<SigueMal, 'se_atendio_tarde'> | null {
   if (!h || h.lado === 'bien' || h.noConsta) return null;
   if (h.espera) return 'sigue_sin_atender';
   return h.clase === 'documento_rechazado' ? 'sigue_rechazado' : null;
 }
 
 /**
- * A quién espera cada recarga y cada papel de esa cuenta que hoy sigue mal, haya hablado de eso o no: pudo
- * ser lo que la frena. Una recarga rechazada, o lo que nadie anotó, no se sabe.
+ * Lo que reclamó, desde que se cumplió el plazo hasta hoy: cómo está, o cómo estaba cuando se atendió tarde.
+ * Cada paso tiene su propio plazo, desde que pasó o desde la respuesta. Sin respuesta no hay plazo.
  */
-export function quienesEsperan(hechos: readonly Hecho[], ahora: number): Quien[] {
-  const ultimos = new Map<string, Hecho>();
-  for (const h of hechos) {
-    const ya = ultimos.get(h.cosa);
-    if (h.en <= ahora && (!ya || h.en >= ya.en)) ultimos.set(h.cosa, h);
+function seguir(filas: readonly Hecho[], cierre: Hecho, respuesta: number | null, plazo: number) {
+  const vence = (h: Hecho) => (respuesta === null ? null : Math.max(respuesta, h.en) + plazo);
+  let actual = cierre;
+  for (const h of filas.slice(filas.indexOf(cierre) + 1)) {
+    if (!queSigue(actual)) break;
+    const hasta = vence(actual);
+    // Si la fila no dice cómo estaba antes, su hora pudo reescribirse: no prueba que fue tarde.
+    if (hasta !== null && h.en > hasta && h.antesMal !== null) return { actual, tarde: h, hasta };
+    actual = h;
   }
-  return [...ultimos.values()].flatMap((h): Quien[] => {
-    if (h.lado === 'bien' || h.tema === 'conectarse') return [];
-    const que = queSigue(h);
-    return [que === 'sigue_sin_atender' ? 'equipo' : que ? 'persona' : 'sin_saber'];
-  });
+  return { actual, tarde: undefined, hasta: queSigue(actual) ? vence(actual) : null };
 }
 
 /** Lo que dicen los registros sobre un tema del asunto. Lo que no consta queda en «no se sabe». */
@@ -87,58 +92,82 @@ export function leerTema(
   enContra: boolean,
   ahora: number,
 ): Lectura {
-  const respuesta = asunto.respuesta ?? Infinity;
+  const { respuesta } = asunto;
   const plazo = (FUENTES.get(tema)?.horas ?? 0) * HORA;
-  const limite = respuesta + plazo;
-  const reclamos = asunto.fondos.filter((f) => f.en <= respuesta && f.reclamaDe.includes(tema));
+  // Hasta dónde se mira: el plazo desde la respuesta. Sin respuesta, hasta que se cierra el asunto.
+  const limite =
+    respuesta === null
+      ? (dichos.at(-1)?.en ?? ahora) + HORAS_ENTRE_ASUNTOS * HORA
+      : respuesta + plazo;
+  const reclamos = asunto.fondos.filter(
+    (f) => (respuesta === null || f.en <= respuesta) && f.reclamaDe.includes(tema),
+  );
+  const reclamo = reclamos.at(-1);
   const nombrados = reclamos.flatMap((f) => f.documentos);
   const cosas = new Map<string, Hecho[]>();
   for (const h of hechos)
     if (h.tema === tema && h.en <= ahora) cosas.set(h.cosa, [...(cosas.get(h.cosa) ?? []), h]);
 
-  const lineas = [...cosas.values()].map((filas) => {
-    const enOrden = [...filas].sort((a, b) => a.en - b.en);
-    const previo = enOrden.filter((h) => h.en <= respuesta).at(-1);
-    const despues = enOrden.filter((h) => h.en > respuesta && h.en <= limite);
-    const bien = despues.find((h) => h.lado === 'bien');
-    const esaEsLaCosa = nombrados.every((tipo) => tipo.test(bien?.tipo ?? ''));
+  const lineas = [...cosas.values()].flatMap((sinOrden) => {
+    const filas = [...sinOrden].sort((a, b) => a.en - b.en);
+    const cierre = filas.filter((h) => h.en <= limite).at(-1);
+    // Empezó después del plazo: no es de este asunto.
+    if (!cierre) return [];
+    const ventana =
+      respuesta === null ? [] : filas.filter((h) => h.en > respuesta && h.en <= limite);
+    return [
+      {
+        filas,
+        cierre,
+        ventana,
+        previo: respuesta === null ? undefined : filas.filter((h) => h.en <= respuesta).at(-1),
+        alReclamar: reclamo && filas.filter((h) => h.en <= reclamo.en).at(-1),
+        bien: ventana.find((h) => h.lado === 'bien'),
+      },
+    ];
+  });
+  type Linea = (typeof lineas)[number];
+
+  // La cosa que reclamó: la cuenta, la única recarga que ya había pedido y no estaba aprobada, o el papel que
+  // nombró. Si no se sabe cuál de varias es, lo que le pase a una no dice nada de su reclamo.
+  const nombrada = ({ cierre }: Linea) => nombrados.every((tipo) => tipo.test(cierre.tipo ?? ''));
+  const candidatas = lineas.filter((l) => {
+    if (!reclamo) return false;
+    if (tema === 'conectarse') return true;
+    if (tema === 'saldo_recarga') return l.alReclamar?.lado === 'mal';
+    return nombrados.length > 0 && l.previo?.lado !== 'bien' && nombrada(l);
+  });
+  const suya = candidatas.length === 1 ? candidatas[0] : undefined;
+
+  const consta = (l: Linea) => {
+    // Una recarga pedida después del reclamo no es la que reclamaba.
+    const conocida = tema !== 'saldo_recarga' || l.alReclamar !== undefined;
+    const esaEs = tema === 'saldo_recarga' ? l === suya : nombrada(l);
     return {
-      previo,
-      bien,
-      final: enOrden.at(-1),
-      contraria: despues.filter((h) => h.lado === 'mal' && !h.espera).at(-1),
-      paso: despues.filter((h) => h.lado === 'mal' && h.espera).at(-1),
-      antes: !previo ? 'no_se_sabe' : previo.lado === 'mal' ? 'si' : 'no',
-      despues: bien ? 'si' : 'no',
+      linea: l,
+      antes: !l.previo || !conocida ? 'no_se_sabe' : l.previo.lado === 'mal' ? 'si' : 'no',
+      despues: l.bien ? 'si' : 'no',
       contrario:
-        !bien || typeof bien.antesMal !== 'boolean'
+        typeof l.bien?.antesMal !== 'boolean'
           ? 'no_se_sabe'
-          : bien.antesMal && esaEsLaCosa
+          : l.bien.antesMal && esaEs
             ? 'si'
             : 'no',
     } as const;
-  });
-  const mejor = [...lineas].sort((a, b) => cuantasSi(b) - cuantasSi(a))[0];
-  const arreglado = reclamos.length && mejor && cuantasSi(mejor) === 3 ? mejor.bien : undefined;
+  };
+  const mejor = lineas.map(consta).sort((a, b) => cuantasSi(b) - cuantasSi(a))[0];
+  const bien = mejor?.linea.bien;
+  const arreglado = reclamo && mejor && cuantasSi(mejor) === 3 ? bien : undefined;
 
-  // La cosa que reclamó: la cuenta, la única recarga que estaba mal o el papel que nombró. Si no se sabe
-  // cuál de varias es, lo que le pase a una no dice nada de su reclamo.
-  const candidatas = lineas.filter((l) => {
-    if (!reclamos.length) return false;
-    if (tema === 'conectarse') return true;
-    if (tema === 'saldo_recarga') return l.previo?.lado === 'mal';
-    return (
-      nombrados.length > 0 &&
-      l.previo?.lado !== 'bien' &&
-      nombrados.every((tipo) => tipo.test(l.final?.tipo ?? ''))
-    );
-  });
-  const suya = candidatas.length === 1 ? candidatas[0] : undefined;
-  const contraria = suya?.contraria && suya.final === suya.contraria ? suya.contraria : undefined;
-  const sigue = queSigue(suya?.final);
-  const vence = sigue ? Math.max(respuesta, suya?.final?.en ?? 0) + plazo : 0;
-  const sigueMal = ahora >= vence ? sigue : null;
-  const paso = lineas.flatMap((l) => (l.paso && l.final === l.paso ? [l.paso] : []))[0];
+  const hoy = suya && seguir(suya.filas, suya.cierre, respuesta, plazo);
+  const sigue = hoy && !hoy.tarde ? queSigue(hoy.actual) : null;
+  const vencido = hoy?.hasta != null && ahora > hoy.hasta;
+  const sigueMal = hoy?.tarde ? 'se_atendio_tarde' : vencido ? sigue : null;
+  const ultimo = suya?.ventana.at(-1);
+  const contraria = ultimo?.lado === 'mal' && !ultimo.espera ? ultimo : undefined;
+  const paso = lineas
+    .map((l) => (l === suya && hoy ? hoy.actual : l.cierre))
+    .find((h) => h.espera && respuesta !== null && h.en > respuesta);
 
   // Después del hecho, solo un acuse o un tema claramente distinto lo dejan en pie.
   const escritos = arreglado
@@ -153,27 +182,31 @@ export function leerTema(
 
   const enRegistros = (): Prueba['nadaEnContra'] => {
     // Cualquier otra cosa suya del mismo tema que siga mal también cuenta: pudo ser la que reclamaba.
-    if (enContra || lineas.some((l) => l.final?.lado === 'mal')) return 'no';
+    if (enContra || lineas.some((l) => l.cierre.lado === 'mal')) return 'no';
     const duda =
       arreglado &&
-      [...cosas.values()]
-        .flat()
-        .some((h) => h.en <= arreglado.en && (h.dudaHasta ?? 0) >= arreglado.en);
+      lineas.some((l) =>
+        l.filas.some((h) => h.en <= arreglado.en && (h.dudaHasta ?? 0) >= arreglado.en),
+      );
     return duda ? 'no_se_sabe' : 'si';
   };
   const nadaEnContra = (): Prueba['nadaEnContra'] => {
-    const consta = enRegistros();
-    if (consta === 'no' || escrito?.dice === 'contra') return 'no';
-    return escrito ? 'no_se_sabe' : consta;
+    const dicen = enRegistros();
+    if (dicen === 'no' || escrito?.dice === 'contra') return 'no';
+    return escrito ? 'no_se_sabe' : dicen;
+  };
+  const espera = (): Lectura['espera'] => {
+    if (respuesta === null) return sigue === 'sigue_sin_atender' ? 'falta_aprobacion' : null;
+    return reclamo && mejor?.antes === 'si' && !bien && ahora < limite ? 'plazo_corre' : null;
   };
   const anotar = (uso: Evidencia['uso'], h: Hecho | undefined): Evidencia[] =>
     h ? [{ tema, uso, clase: h.clase, tabla: h.tabla, en: aSql(h.en) }] : [];
-  const antes = mejor?.antes ?? 'no_se_sabe';
+  const rechazado = sigueMal === 'sigue_rechazado' ? hoy?.actual : undefined;
   return {
     tema,
     prueba: {
-      reclamo: reclamos.length ? 'si' : 'no',
-      antes: asunto.respuesta === null ? 'no_se_sabe' : antes,
+      reclamo: reclamo ? 'si' : 'no',
+      antes: mejor?.antes ?? 'no_se_sabe',
       despues: mejor?.despues ?? 'no',
       contrario: mejor?.contrario ?? 'no_se_sabe',
       nadaEnContra: nadaEnContra(),
@@ -181,19 +214,17 @@ export function leerTema(
     hecho: arreglado?.en ?? null,
     escrito,
     salvoLoEscrito: arreglado !== undefined && enRegistros() === 'si',
-    contraria: contraria ? { en: contraria.en, clase: contraria.clase } : null,
+    contraria: contraria?.en ?? null,
     sigueMal,
-    mirarHasta: ahora < vence ? vence : null,
+    sigueVivo: sigue !== null,
     paso: paso?.en ?? null,
-    espera: reclamos.length > 0 && antes === 'si' && !mejor?.bien && ahora < limite,
+    espera: espera(),
+    quien: (hoy?.actual.lado === 'mal' && hoy.actual.quien) || 'sin_saber',
     evidencia: [
-      ...anotar('antes', antes === 'si' ? mejor?.previo : undefined),
-      ...anotar(arreglado ? 'buena' : 'no_cuenta', mejor?.bien),
-      ...anotar(
-        'contraria',
-        contraria ?? (sigueMal === 'sigue_rechazado' ? suya?.final : undefined),
-      ),
-      ...anotar('paso', sigueMal === 'sigue_sin_atender' ? suya?.final : paso),
+      ...anotar('antes', mejor?.antes === 'si' ? mejor.linea.previo : undefined),
+      ...anotar(arreglado ? 'buena' : 'no_cuenta', bien ?? hoy?.tarde),
+      ...anotar('contraria', contraria ?? rechazado),
+      ...anotar('paso', sigue === 'sigue_sin_atender' ? hoy?.actual : paso),
     ],
   };
 }

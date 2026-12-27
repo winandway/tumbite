@@ -1,5 +1,6 @@
 import { auditorEncendido, cursorDe, faltanDesde } from './avance';
 import { partirRazon } from './depende';
+import { historiaDe } from './fuentes';
 import { desgloses, tresNumeros } from './numeros';
 import {
   aSql,
@@ -9,19 +10,11 @@ import {
   type Estado,
   type Evidencia,
   HORA,
+  leerEvidencia,
   ms,
   MUESTRA_REVISADA,
   VERSION_REGLAS,
 } from './reglas';
-
-const leerEvidencia = (texto: string): Evidencia[] => {
-  try {
-    const x = JSON.parse(texto) as unknown;
-    return Array.isArray(x) ? (x as Evidencia[]) : [];
-  } catch {
-    return [];
-  }
-};
 
 /** Lo que ve el equipo en la pestaña del auditor. Mirar no escribe. */
 export type Alcance = { sql: string; valores: unknown[] };
@@ -44,29 +37,6 @@ const donde = (alcance: Alcance) =>
     WHERE ((a.inicio_en >= ? AND a.inicio_en <= ?) OR (a.estado_en >= ? AND a.estado_en <= ?))
       AND ${SIN_PRUEBA}${alcance.sql}`;
 
-/**
- * Desde cuándo hay historia de cada fuente en esta base: antes de esa hora no hay con qué comprobar. Nula si
- * todavía no hay. De los papeles cuenta desde que la bitácora anota cómo estaban antes.
- */
-export async function historiaDe(
-  db: D1Database,
-): Promise<{ tema: string; desde: string | null }[]> {
-  const primera = async (tema: string, sql: string) => ({
-    tema,
-    desde: (await db.prepare(sql).first<{ en: string | null }>())?.en ?? null,
-  });
-  return Promise.all([
-    primera('conectarse', 'SELECT en FROM conexion_intentos ORDER BY en LIMIT 1'),
-    primera(
-      'documentos_aprobacion',
-      `SELECT creado_en AS en FROM auditoria_admin
-        WHERE accion IN ('conductor.documento', 'vehiculo.documento')
-          AND json_extract(antes_json, '$.estado') IS NOT NULL ORDER BY id LIMIT 1`,
-    ),
-    primera('saldo_recarga', 'SELECT MIN(creado_en) AS en FROM recargas_pago_movil'),
-  ]);
-}
-
 /** Sin una vuelta que avance en estas horas, con mensajes por leer, está detenido. */
 const HORAS_DETENIDO = 3;
 
@@ -87,13 +57,14 @@ export async function resumenAuditor(db: D1Database, alcance: Alcance, ahora = D
   const suma = (campo: 'n' | 'comprobables') =>
     results.reduce((t, f) => t + Number(campo === 'n' ? f.n : f.comprobables), 0);
   const cursor = await cursorDe(db, ahora);
-  const [encendido, faltan, ultima, historia] = await Promise.all([
+  const [encendido, faltan, ultima] = await Promise.all([
     auditorEncendido(db),
     faltanDesde(db, cursor, ahora),
     db
-      .prepare('SELECT en AS vuelta, ultimo_en AS leido FROM auditor_avance WHERE id = 1')
-      .first<{ vuelta: string; leido: string }>(),
-    historiaDe(db),
+      .prepare(
+        'SELECT en AS vuelta, ultimo_en AS leido, primera_en AS primera FROM auditor_avance WHERE id = 1',
+      )
+      .first<{ vuelta: string; leido: string; primera: string | null }>(),
   ]);
   const viejo = aSql(ahora - HORAS_DETENIDO * HORA);
   return {
@@ -115,7 +86,7 @@ export async function resumenAuditor(db: D1Database, alcance: Alcance, ahora = D
       {
         leidoHasta: ultima?.leido ?? null,
         faltanDesde: faltan.desde,
-        historia,
+        historia: historiaDe(ultima?.primera ?? null),
         detenido:
           encendido &&
           faltan.desde !== null &&

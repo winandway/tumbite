@@ -5,6 +5,7 @@ import {
   diceQueYa,
   documentosQueNombra,
   esReclamo,
+  niegaLaRecarga,
   reclamaDe,
   temasDe,
   tieneFondo,
@@ -88,6 +89,10 @@ function respuestaDeFondo(suyo: readonly ConHora[]): number | null {
 function parteDe(suyo: readonly ConHora[], avisoPrevio: boolean): Parte {
   const deLaPersona = suyo.filter((m) => m.autor === 'persona');
   const respuestas = suyo.filter((m) => m.autor !== 'persona');
+  // Si en algún mensaje dice que esa recarga no es suya, no la está reclamando.
+  const fuentes = [...FUENTES.keys()].filter(
+    (tema) => tema !== 'saldo_recarga' || !deLaPersona.some((m) => niegaLaRecarga(m.texto)),
+  );
   return {
     respuesta: respuestaDeFondo(suyo),
     camila: respuestas.some((m) => !esDelEquipo(m)),
@@ -103,7 +108,7 @@ function parteDe(suyo: readonly ConHora[], avisoPrevio: boolean): Parte {
         en: m.t,
         temas: temasDe([m.texto]),
         reclamo: esReclamo(m.texto),
-        reclamaDe: [...FUENTES.keys()].filter((tema) => reclamaDe(tema, m.texto)),
+        reclamaDe: fuentes.filter((tema) => reclamaDe(tema, m.texto)),
         documentos: documentosQueNombra(m.texto),
       })),
   };

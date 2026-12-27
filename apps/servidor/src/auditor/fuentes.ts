@@ -30,6 +30,18 @@ export const FUENTES: ReadonlyMap<string, Fuente> = new Map<string, Fuente>([
   // venta y la vuelven a aprobar: eso consta en las anuladas, y esa recarga ya no sirve de constancia.
   ['saldo_recarga', { horas: 24, tablas: ['recargas_pago_movil', 'ventas_saldo_agente_anuladas'] }],
 ]);
+/**
+ * Desde cuándo hay con qué comprobar (UTC): cuándo empezó a guardarse cada registro. Son fechas fijas. La de
+ * los papeles del conductor es la primera vuelta del auditor en cada base, que se publicó junto con ese
+ * registro. Nula si todavía no ha corrido.
+ */
+export const historiaDe = (primeraVuelta: string | null) => [
+  { tema: 'conectarse', desde: '2026-12-26 19:00:00' },
+  { tema: 'papeles_vehiculo', desde: '2026-10-15 17:00:00' },
+  { tema: 'papeles_conductor', desde: primeraVuelta },
+  { tema: 'saldo_recarga', desde: '2026-12-14 12:00:00' },
+];
+
 /** El plazo más largo: hasta aquí hay que leer después de la respuesta. */
 export const HORAS_MAXIMAS = Math.max(...[...FUENTES.values()].map((f) => f.horas));
 

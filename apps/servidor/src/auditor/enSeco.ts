@@ -1,8 +1,9 @@
 import { puntoDePartida } from './avance';
 import { conQuien, partirRazon, type Quien } from './depende';
 import type { Fila } from './escrituras';
-import { historiaDe, SIN_PRUEBA } from './lecturas';
-import { medir, POR_TANDA } from './medir';
+import { historiaDe } from './fuentes';
+import { SIN_PRUEBA } from './lecturas';
+import { medir, type Medido, POR_TANDA } from './medir';
 import { desgloses, type FilaContada, type Grupo, grupoDe, tresNumeros } from './numeros';
 import { CONDICIONES, type Condicion } from './puerta';
 import {
@@ -15,6 +16,7 @@ import {
   esEstado,
   VERSION_REGLAS,
 } from './reglas';
+import { ValorProhibido } from './soloLeer';
 
 /**
  * C-CAMILA-AUDITOR: medir en seco. Los asuntos de los últimos 30 días con las MISMAS funciones de la vuelta
@@ -50,11 +52,13 @@ export type Seco = {
   ahora: string;
   mensajes: number;
   personas: number;
+  /** Personas que no se pudieron leer: un dato suyo trae una palabra que el lector prohíbe. */
+  noLeidas: number;
   asuntos: AsuntoSeco[];
   /** Todas las fichas con mensajes leídos: de ahí salen los nombres que la muestra tapa. */
   leidas: string[];
   /** Desde cuándo hay historia de cada fuente. */
-  historia: { tema: string; desde: string | null }[];
+  historia: ReturnType<typeof historiaDe>;
 };
 
 export async function medirEnSeco(
@@ -85,6 +89,22 @@ export async function medirEnSeco(
   const todas = [...personas];
   const asuntos: AsuntoSeco[] = [];
   let cuantas = 0;
+  let noLeidas = 0;
+  /** Si el lector rechaza un valor, se parte en dos hasta dar con esa persona, y se sigue con las demás. */
+  const medirEstas = async (ids: readonly string[]): Promise<Medido[]> => {
+    try {
+      const m = await medir(db, ids, { ahora, limite, repaso, guardados: [] });
+      return [...m.medidos.values()];
+    } catch (e) {
+      if (!(e instanceof ValorProhibido)) throw e;
+      if (ids.length < 2) {
+        noLeidas += ids.length;
+        return [];
+      }
+      const mitad = Math.ceil(ids.length / 2);
+      return [...(await medirEstas(ids.slice(0, mitad))), ...(await medirEstas(ids.slice(mitad)))];
+    }
+  };
   for (let i = 0; i < todas.length; i += POR_TANDA) {
     // Las cuentas de prueba quedan fuera, con la misma condición de la pantalla.
     const { results } = await db
@@ -97,8 +117,7 @@ export async function medirEnSeco(
     cuantas += results.length;
     if (results.length) {
       const ids = results.map((x) => x.id);
-      const { medidos } = await medir(db, ids, { ahora, limite, repaso, guardados: [] });
-      for (const { fila, cayo } of medidos.values()) {
+      for (const { fila, cayo } of await medirEstas(ids)) {
         if (!esEstado(fila.estado)) continue;
         const { estado } = fila;
         asuntos.push({
@@ -118,9 +137,11 @@ export async function medirEnSeco(
     ahora: aSql(ahora),
     mensajes,
     personas: cuantas,
+    noLeidas,
     asuntos,
     leidas: todas,
-    historia: await historiaDe(db),
+    // En seco no hubo una primera vuelta.
+    historia: historiaDe(null),
   };
 }
 
@@ -145,7 +166,7 @@ export function totalesEnSeco({ asuntos }: Pick<Seco, 'asuntos'>) {
         return { tema, total: suyos.length, numeros: numeros(suyos) };
       })
       .sort((a, b) => b.total - a.total || (a.tema < b.tema ? -1 : 1)),
-    // Los que cumplían las seis y aun así no cuentan son los que volvieron (reabiertos).
+    // Sin condición: cumplían las seis y volvieron (reabiertos), o no se pudieron medir.
     cayeron: [...CONDICIONES, null].map((condicion) => ({
       condicion,
       cuantos: sinConfirmar.filter((a) => a.cayo === condicion).length,

@@ -793,6 +793,8 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['auditor_asuntos', 'estado_en', 'TEXT'],
   // En qué lugar de la tabla estaba el último mensaje leído: si cambió, hay que releer.
   ['auditor_avance', 'ultimo_r', 'INTEGER'],
+  // Cuándo fue la primera vuelta en esta base.
+  ['auditor_avance', 'primera_en', 'TEXT'],
 ];
 
 /**

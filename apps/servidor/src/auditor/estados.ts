@@ -1,6 +1,7 @@
 import type { Asunto, Parte } from './asuntos';
-import { dequienDepende, type Quien } from './depende';
+import { elUnico, type Quien } from './depende';
 import type { Lectura } from './expediente';
+import { grupoDe } from './numeros';
 import { cayoEn, type Condicion, type Prueba, puedeConfirmar } from './puerta';
 import { aSql, DIA, DIAS_REABRE, type Estado, type Evidencia, type Razon } from './reglas';
 import { esTema, loQueDice } from './temas';
@@ -63,10 +64,6 @@ export function decidirEstado(d: {
   conCuenta: boolean;
   casoAbierto: boolean;
   ticketAbierto: boolean;
-  /** Qué espera a otros, o nulo si consta que nada. */
-  espera: Quien | null;
-  /** Quiénes contestaron en el asunto entero. */
-  contestaron: Pick<Asunto, 'camila' | 'equipo'>;
 }): Veredicto {
   const { asunto, lecturas } = d;
   const prueba = pruebaDe(asunto.temas, lecturas);
@@ -84,10 +81,7 @@ export function decidirEstado(d: {
       .filter((f) => f.temas.some((t) => deAntes.has(t) || !esTema(t)))
       .map((f) => f.en),
   ]);
-  const contraria = lecturas
-    .flatMap((l) => (l.contraria ? [l.contraria] : []))
-    .sort((a, b) => b.en - a.en)[0];
-  const no = hora([asunto.diceNo, volvio, contraria?.en ?? null]);
+  const no = hora([asunto.diceNo, volvio, ...lecturas.map((l) => l.contraria)]);
   const bien = hora([asunto.diceSi, ...lecturas.map((l) => l.hecho)]);
   const palabras = (uso: Evidencia['uso'], en: number | null): Evidencia[] =>
     en === null
@@ -98,21 +92,22 @@ export function decidirEstado(d: {
     ...palabras('no_cuenta', asunto.diceSi),
     ...palabras('contraria', Number.isFinite(volvio) ? volvio : asunto.diceNo),
   ];
-  const queda = (estado: Estado, razon: Razon): Veredicto => ({
+  const queda = (estado: Estado, razon: Razon, de = lecturas): Veredicto => ({
     estado,
     razon,
     evidencia,
     cayo,
-    depende: dequienDepende(razon, {
-      espera: d.espera,
-      asunto: d.contestaron,
-      contraria: contraria?.clase ?? null,
-    }),
+    depende:
+      grupoDe(estado, razon) !== 'no_resuelto'
+        ? null
+        : d.casoAbierto || d.ticketAbierto
+          ? 'equipo'
+          : elUnico(de.map((l) => l.quien)),
   });
 
   // Lo que consta en un registro va antes que lo que ella dijo.
-  const sigueMal = lecturas.flatMap((l) => (l.sigueMal ? [l.sigueMal] : []))[0];
-  if (sigueMal) return queda('fallido', sigueMal);
+  const mala = lecturas.find((l) => l.sigueMal);
+  if (mala?.sigueMal) return queda('fallido', mala.sigueMal, [mala]);
   if (Number.isFinite(no) && no >= bien)
     return queda(
       'fallido',
@@ -129,7 +124,8 @@ export function decidirEstado(d: {
   if (cumpleSalvoLoEscrito(asunto.temas, lecturas))
     return queda('sin_evidencia', 'escribio_despues');
   if (asunto.diceSi !== null) return queda('parcial', 'dice_que_ya');
-  if (lecturas.some((l) => l.espera)) return queda('pendiente', 'plazo_corre');
+  const espera = lecturas.flatMap((l) => (l.espera ? [l.espera] : []))[0];
+  if (espera) return queda('pendiente', espera);
   if (lecturas.some((l) => l.salvoLoEscrito)) return queda('parcial', 'un_tema_de_varios');
   if (lecturas.some((l) => l.hecho !== null)) return queda('parcial', 'queda_algo');
   if (lecturas.some((l) => l.paso !== null)) return queda('parcial', 'falta_aprobacion');

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { accesoDe, filtroAlcance } from '../accesoInterno';
 import { CLAVE_INTERRUPTOR } from '../auditor/avance';
 import { asuntosDe, resumenAuditor } from '../auditor/lecturas';
-import { aSql, esEstado } from '../auditor/reglas';
+import { aSql, esEstado, ms } from '../auditor/reglas';
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
@@ -39,7 +39,7 @@ auditorRutas.get('/admin/camila/auditor/asuntos', async (c) => {
   const hasta = c.req.query('hasta') ?? '';
   return c.json(
     await asuntosDe(base(c), alcance(c), {
-      hasta: HORA_BASE.test(hasta) ? hasta : aSql(Date.now()),
+      hasta: HORA_BASE.test(hasta) && ms(hasta) !== null ? hasta : aSql(Date.now()),
       estado,
       sigue: c.req.query('sigue') ?? null,
     }),
