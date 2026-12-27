@@ -36,3 +36,15 @@ Qué puede romper: a esas personas les aparece la tarjeta y después el recordat
 Queda pendiente: la verificación completa en la nube y, tras publicar, comprobar en producción que se abrieron los doce pedidos.
 
 Firma de Gerencia (Control, 27 dic 2026), sobre `428f2913821`: «leí el cambio de servidor de 1881ca81472 a 428f2913821 y lo FIRMO […] Me convence que se abra una sola vez por foto, a nombre del robot, sin pausar a nadie, con lote de 25 y su costo de escrituras declarado.» Va en un tren posterior a Camiones.
+
+## Después de esa firma: unión con Camiones y lecturas del reloj
+
+El tren devolvió la rama porque la vuelta del reloj leía de más. Gerencia puso las dos firmas en pausa y pidió bajar lo que se lee, sin subir ese tope y con el mismo resultado. Rama: fase-documentos-pedidos-sobre-camiones-27dic.
+
+Contesta: revisor-calidad, dueño de «verificaciones» (27 dic 2026). APROBADO sobre `9bb5d8cd1c0`, después de devolver la consulta una vez. Cubre la entrega completa: documentos pedidos de nuevo, foto por repetir con su pedido, la unión con Camiones y las lecturas del reloj.
+
+Qué gana: lo que se pide de nuevo se puede mandar y llega a la cola del equipo. Quien tenía una foto por repetir sin pedido vuelve a tener su tarjeta y su recordatorio. Se conservan los permisos de camión, y reponer pedidos lee mucho menos con el mismo resultado.
+
+Qué puede romper: a quien se le reponga el pedido le aparece la tarjeta y luego el recordatorio, sin pausa y sin quitar viajes. La vuelta del reloj queda a 5 filas de su tope en el peor caso medido; la próxima lectura que se sume lo pone en rojo.
+
+Queda pendiente: la verificación completa en la nube, la firma nueva de Gerencia y, tras publicar, comprobar en producción que se abrieron los doce pedidos.

@@ -1,3 +1,5 @@
+2026-12-27 · revisor-calidad · entrega completa de documentos pedidos sobre Camiones: APROBADO; faltan la firma nueva, la nube y el tren · ok · 9bb5d8cd1c0
+2026-12-27 · revisor-calidad · consultas del reloj: DEVUELTO, un despues_json vacío tumbaba la de reponer pedidos · falló · 2d1b40cb052
 2026-12-27 · desarrollador · documentos pedidos (1881ca81472) y foto por repetir con su pedido (52c85056841), unidos sobre Camiones (ba2bc121d6c) y con las lecturas del reloj bajo su tope sin subirlo · rama fase-documentos-pedidos-sobre-camiones-27dic · a medias: faltan el revisor, la respuesta de Gerencia sobre la firma, la nube y el tren
 2026-12-27 · revisor-calidad · C-REPETIR-CON-PEDIDO, segunda vuelta: APROBADO; faltan la firma, la nube y el tren · ok · 75db5dae943
 2026-12-27 · revisor-calidad · C-REPETIR-CON-PEDIDO: DEVUELTO, pedir solo el reverso pedía las dos caras · falló · ee7f2a6bfea
