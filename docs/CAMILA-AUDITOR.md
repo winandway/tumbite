@@ -2,7 +2,7 @@
 
 Todos los países. Primera etapa del encargo de Richard del 26 dic 2026: señales de resultado, el asunto con sus siete estados y un auditor que solo lee. Camila no decide si su propio trabajo sirvió; lo decide el auditor con registros que Camila no escribe.
 
-Este documento es el de las reglas 4. Las primeras versiones confirmaban por defecto y después restaban excepciones: siempre faltaba una. Ahora es al revés. Nada se confirma si no cumple todo.
+Este documento es el de las reglas 5. Las primeras versiones confirmaban por defecto y después restaban excepciones: siempre faltaba una. Ahora es al revés. Nada se confirma si no cumple todo.
 
 ## Qué es un asunto
 
@@ -40,7 +40,7 @@ El plazo es fijo por tema, está escrito en `fuentes.ts` y se cuenta desde la re
 El reclamo tiene que ser el que esa fuente comprueba:
 
 - **conectarse**: dice que no puede conectarse. «Se me desconecta sola» es otra cosa.
-- **saldo**: nombra una recarga, o un pago hecho para recargar. Una comisión, un descuento o un cobro es otra cosa.
+- **saldo**: dice que una recarga suya, o un pago hecho para recargar, no llegó, no aparece, no se la aprueban o sigue pendiente. Es una lista cerrada en positivo (`NO_LLEGO` en `temas.ts`). No vale si en algún mensaje dice que no la hizo, que no la reconoce o que es de otra persona, ni si habla de una comisión, un descuento o un cobro.
 - **documentos**: si nombra un papel, el que se aprobó tiene que ser ese.
 
 Dudas que esas fuentes sí tienen, y que se resuelven sin confirmar:
@@ -79,34 +79,44 @@ Vale en el mismo asunto y en uno nuevo, durante 14 días desde el hecho. Por def
 
 - Una recarga pedida que nadie atendió, o un papel subido que nadie revisó: Fallido, con la razón «no se atendió dentro del plazo».
 - Un papel rechazado que la persona no volvió a subir: Fallido, con la razón «se lo rechazaron».
+- Se atendió, pero después del plazo: Fallido, con la razón «se atendió tarde». Da lo mismo en la vuelta de cada hora que al medir semanas después: por eso lo que sigue esperando o rechazado no se deja de mirar, y lo que pasa después del plazo no cambia nada más.
 - El plazo se cuenta desde lo último que pasó: la respuesta, o el día en que se pidió o se subió.
-- Tiene que ser el registro de SU reclamo: la única recarga que tenía mal al escribir, o el papel que nombró. Si hay varios y no se sabe cuál es, no se puede saber.
+- Tiene que ser el registro de SU reclamo: la única recarga que ya había pedido y no estaba aprobada al reclamar, o el papel que nombró. Si hay varios y no se sabe cuál es, no se puede saber.
+
+## Si nadie contestó
+
+Sin respuesta no hay plazo (`respuesta` es nula, nunca un número inventado). Si lo que reclama espera al equipo, «Pendiente». Si no, «Sin evidencia suficiente».
+
+## Si un asunto no se puede medir
+
+Un error en uno no detiene la vuelta. Queda en «Sin evidencia suficiente» con la razón «no se pudo medir», se cuenta aparte en la pantalla, en la vuelta y en el guion, y se vuelve a mirar cada hora. Si lo que falla es la base, la vuelta sí se detiene y el avance no sube.
 
 ## De quién depende
 
-Cada asunto no resuelto lo anota. Nunca se le carga a Camila por descarte.
+Cada asunto no resuelto lo anota, solo si un registro de su reclamo lo dice. Nunca por descarte. Si fue una falla de Camila lo decide quien revisa la muestra a mano, no el código.
 
-| De quién  | Cuándo                                                                                                                                                                |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Equipo    | Recarga o papel sin atender, o un caso o un ticket abierto                                                                                                            |
-| Persona   | Un papel rechazado que no volvió a subir                                                                                                                              |
-| Camila    | La app volvió a rechazar la conexión, o la persona dijo que sigue igual, contestó solo ella y consta que esa cuenta no tiene nada esperando al equipo ni a la persona |
-| Sin saber | Todo lo demás: sin cuenta enlazada, con un bloqueo o un papel pedido de nuevo, con una recarga rechazada, o si también contestó el equipo                             |
+| De quién  | Cuándo                                                                                                                                                      |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Equipo    | Recarga o papel sin atender o atendido tarde, un caso o un ticket abierto, o la app no lo dejó conectarse porque el servicio espera aprobación              |
+| Persona   | Un papel rechazado que no volvió a subir, o la app no lo dejó conectarse por una versión vieja o por una foto o un papel que no subió                       |
+| Sin saber | Todo lo demás, también un motivo de rechazo que no está en la lista (`depende.ts`) o que puede ser de cualquiera de los dos, como «por subir o por aprobar» |
+
+Los tres salen siempre juntos en la pantalla, en la ruta y en el guion.
 
 ## Los siete estados
 
 Se miran en este orden. Gana el primero que se cumpla. «Reabierto» se mira aparte, porque depende de lo que vino después.
 
-| Estado                   | Cuándo                                                                                               |
-| ------------------------ | ---------------------------------------------------------------------------------------------------- |
-| Fallido                  | Sigue mal pasado su plazo, consta lo contrario, dice que sigue igual o vuelve a reclamar de lo mismo |
-| Pendiente                | Hay un caso o un ticket abierto                                                                      |
-| Resuelto por una persona | Cumple las seis condiciones y contestó alguien del equipo                                            |
-| Resuelto y confirmado    | Cumple las seis condiciones y solo contestó Camila                                                   |
-| Parcialmente resuelto    | Lo dijo la persona, se arregló uno de varios temas, queda algo en contra o falta la aprobación       |
-| Pendiente                | Consta que estaba mal y su plazo todavía corre                                                       |
-| Sin evidencia suficiente | Todo lo demás. Aquí termina el silencio, siempre                                                     |
-| Reabierto                | Estaba resuelto y en 14 días vuelve con el mismo tema o dice que sigue. Se marca el primero          |
+| Estado                   | Cuándo                                                                                                                  |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Fallido                  | Sigue mal pasado su plazo o se atendió tarde, consta lo contrario, dice que sigue igual o vuelve a reclamar de lo mismo |
+| Pendiente                | Hay un caso o un ticket abierto                                                                                         |
+| Resuelto por una persona | Cumple las seis condiciones y contestó alguien del equipo                                                               |
+| Resuelto y confirmado    | Cumple las seis condiciones y solo contestó Camila                                                                      |
+| Parcialmente resuelto    | Lo dijo la persona, se arregló uno de varios temas, queda algo en contra o falta la aprobación                          |
+| Pendiente                | Consta que estaba mal y su plazo todavía corre, o nadie contestó y lo suyo espera al equipo                             |
+| Sin evidencia suficiente | Todo lo demás. Aquí termina el silencio, siempre                                                                        |
+| Reabierto                | Estaba resuelto y en 14 días vuelve con el mismo tema o dice que sigue. Se marca el primero                             |
 
 ## Los tres números
 
@@ -123,8 +133,8 @@ Lo que no se puede saber no cuenta a favor ni en contra. Se dice cuántos de cu�
 Debajo de cada número va de dónde sale, y cada lista suma su número:
 
 - **No resuelto:** cuántos constan en un registro y cuántos porque la persona lo dijo, y de quién dependen. «Con prueba» se dice solo de lo que consta.
-- **No se puede saber:** el tema no tiene fuente, no consta el antes, el plazo, o no hay cuenta enlazada.
-- **Desde qué fecha hay historia de cada fuente.** De antes de esa fecha no hay con qué comprobar.
+- **No se puede saber:** el tema no tiene fuente, no consta el antes, el plazo, no hay cuenta enlazada, o no se pudo medir por un error.
+- **Desde qué fecha hay historia de cada fuente.** De antes no hay con qué comprobar. Son fechas fijas, escritas en `fuentes.ts`. La de los papeles del conductor es la primera vuelta en esa base (`primera_en` en `auditor_avance`).
 
 ## En observación
 
@@ -134,7 +144,7 @@ La pantalla dice que las cifras están en observación hasta que el equipo revis
 
 `scripts/camila/auditor-en-seco.mjs` mide los últimos 30 días con las mismas funciones de la vuelta (`medir.ts`), sin guardar nada.
 
-- El comando que lee se le da con `--leer`. Recibe una consulta de texto, ya con los valores puestos. La base que usa el guion (`soloLeer.ts`) no sabe escribir. Si un valor trae una de las palabras que el lector prohíbe, no se manda ni se disfraza: el guion se detiene y dice cuál consulta era, sin el valor.
+- El comando que lee se le da con `--leer`. Recibe una consulta de texto, ya con los valores puestos. La base que usa el guion (`soloLeer.ts`) no sabe escribir. Si un valor trae una de las palabras que el lector prohíbe, no se manda ni se disfraza: esa persona se cuenta aparte, como «no se pudo leer», y se sigue con las demás. Si falla el lector, el guion se detiene y dice en cuál consulta y con qué código, sin repetirla.
 - Va una consulta detrás de otra, con un máximo por minuto: `--por-minuto`, cincuenta si no se dice.
 - En la pantalla salen solo totales: los tres números con sus desgloses, desde cuándo hay historia, los siete estados, por tema y en qué condición cayó cada uno que no confirmó. También dice qué bases no cubre: lee una sola.
 - El detalle, con identificadores, va al archivo de `--salida`. Si cae dentro de un repositorio, el guion se niega.
@@ -144,7 +154,7 @@ La pantalla dice que las cifras están en observación hasta que el equipo revis
 ## Dónde vive y qué puede tocar
 
 - Carpeta propia: `apps/servidor/src/auditor/`. No importa nada de fuera ni llama a ningún modelo.
-- Lee solo las tablas de la lista. Escribe en tres suyas, desde un único archivo: `auditor_asuntos` (el estado de hoy), `auditor_historial` (cada cambio, de solo agregar) y `auditor_avance` (hasta qué mensaje leyó y en qué lugar de la tabla estaba).
+- Lee solo las tablas de la lista. Escribe en tres suyas, desde un único archivo: `auditor_asuntos` (el estado de hoy), `auditor_historial` (cada cambio, de solo agregar) y `auditor_avance` (hasta qué mensaje leyó, en qué lugar de la tabla estaba y cuándo fue la primera vuelta).
 - **Camila no lo lee.** Nada de `camila/`, de sus rutas ni de lo que ellas importan puede nombrar la carpeta, las tablas ni las rutas del auditor. Lo cuida una prueba que recorre el código. La pantalla del equipo sí lo lee.
 - La evidencia se guarda como clase de señal, tabla y hora. Nunca el texto de la persona, su nombre ni su contacto.
 - Un asunto y su historial se borran con la cuenta, o si el asunto quedó dentro de otro de la misma persona. Que falten sus mensajes en esa base no lo borra: se queda como estaba.
@@ -165,8 +175,10 @@ La pantalla dice que las cifras están en observación hasta que el equipo revis
 - «No puedo conectarme» puede dar también el tema «Fallo de la app», que no tiene fuente: queda en «Parcialmente resuelto». Se prefiere perder confirmaciones.
 - La regla de lo que escribe después es estricta: «No, gracias» quita la confirmación por la negación, y un «Hola» suelto, porque no dice nada. Una frase nueva para dar las gracias no cuenta hasta que esté en la lista.
 - Con dos recargas esperando a la vez no se sabe cuál reclamó, y no se acusa a nadie.
-- Lo que se atiende después del plazo no cambia un «no resuelto» ya cerrado.
-- «Depende de Camila» dice que no hay nada esperando a otros en los registros que se leen. No prueba que ella contestó mal.
+- Un papel rechazado sale de los registros cuando la persona sube otro en su lugar. Si se mide después, ese asunto puede dar distinto.
+- Lo que hoy está en contra (un bloqueo, un caso) se mira tal como está al medir.
+- Una frase de saldo que no está en la lista no cuenta como reclamo, aunque lo sea.
+- Un teléfono escrito en palabras («cero cuatro…») no se tapa en la muestra. Por eso el archivo no se reparte.
 - Cuando un chat anónimo se une a la ficha de su correo, los asuntos ya cerrados del chat anónimo dejan de contarse hasta que se vuelvan a leer sus mensajes.
 - «Confirmado» quiere decir que el resultado ocurrió después de la respuesta. No prueba que Camila lo causó, y la pantalla lo dice.
 
@@ -184,6 +196,8 @@ En `apps/servidor/src/auditor/`:
 4. `todasLasBases.test.ts`: varias bases y la mudanza de un estado.
 5. `enSeco.test.ts`: en seco da lo mismo que la vuelta real, no escribe, se niega dentro del repositorio y tapa los datos.
 6. `despues.test.ts`: lo que escribe después de que algo quedó bien, el reclamo que toca a cada fuente, lo que sigue mal pasado su plazo y de quién depende.
+7. `cuarta.test.ts`: sin respuesta, un asunto que falla, el motivo del rechazo, el reclamo de saldo, lo atendido tarde y las fechas de historia.
+8. `conjunto.test.ts`: cientos de conversaciones al azar con semilla fija. Medirlas nunca falla, siempre da uno de los siete estados, los tres números suman, y da lo mismo medir cada hora que al final.
 
 ## Lo que esta etapa no hace
 
