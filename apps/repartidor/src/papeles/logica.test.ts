@@ -412,7 +412,7 @@ describe('C-CHAT-WEB-SIN-MURO: Driver conserva su pantalla de permiso en todas l
     expect(chat).toContain('const marca = guia.marca(MARCA_AVISO, MARCA_LINEA);');
     expect(chat).toContain('...(marca ? { avisoIa: marca } : {})');
     expect(chat).toContain('guia.mostrando({ conLinea, conAviso, ultimo })');
-    expect(chat).toContain('{conLinea ? <LineaIaApp idioma={idioma} /> : null}');
+    expect(chat).toMatch(/\{conLinea \? \(\s*<LineaIaApp\s+idioma=\{idioma\}/);
     expect(chat).toContain('{conAviso ? (');
     const { hayQueMostrarAvisoIa } = await import('./textosAvisoIa');
     expect(hayQueMostrarAvisoIa.length).toBe(1);

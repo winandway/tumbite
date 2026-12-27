@@ -52,7 +52,7 @@ describe('C-CAMILA-CHAT en Driver', () => {
       .slice(linea, chat.indexOf('testID="chat-soporte-casilla"'))
       .replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
     expect(hastaLaCasilla).toMatch(
-      /^<LineaIaApp idioma=\{idioma\} \/> : null\}\s*<\/View>\s*\) : null\}\s*<\/ScrollView>\s*\{CHAT_FIJO \? null : extras\}\s*<FilaConBoton[^>]*>\s*<TextInput/,
+      /^<LineaIaApp\s+idioma=\{idioma\}\s+alMedir=\{medirRenglones\('linea', enIdioma\(CORTE_LINEA, idioma\)\)\}\s*\/>\s*\) : null\}\s*<\/View>\s*\) : null\}\s*<\/ScrollView>\s*\{CHAT_FIJO \? null : extras\}\s*<FilaConBoton[^>]*>\s*<TextInput/,
     );
     // Entera: sin recortar, sin «Leer más» y sin quitarle la letra grande del teléfono.
     const pieza = chat.slice(
@@ -82,11 +82,9 @@ describe('C-CAMILA-CHAT en Driver', () => {
     const chat = leer('soporte', 'ChatSoporteApp.tsx');
     expect(chat).toContain('const conAviso = conLinea && hilo?.avisoDelNo === true;');
     expect(chat).toContain('avisoDelNo: r.avisoDelNo,');
-    const aviso = chat.slice(
-      chat.indexOf('{conAviso ? ('),
-      chat.indexOf('{conLinea ? <LineaIaApp'),
-    );
+    const aviso = chat.slice(chat.indexOf('{conAviso ? ('), chat.indexOf('<LineaIaApp'));
     expect(aviso.match(/<Text\b/g)).toHaveLength(1);
+    expect(aviso).toContain("onTextLayout={medirRenglones('aviso')}");
     expect(aviso).toContain('{enIdioma(AVISO_DEL_NO, idioma)}');
     expect(aviso).not.toMatch(/onPress|Boton|Pressable|numberOfLines|allowFontScaling/);
   });

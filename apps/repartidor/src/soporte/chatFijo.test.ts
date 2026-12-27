@@ -28,11 +28,11 @@ describe('el chat de Driver deja fijos la casilla y «Enviar»', () => {
     const caja = pantalla.slice(0, pantalla.indexOf('</FilaConBoton>'));
     // Fija, la línea crecía con la letra y sacaba «Enviar» de la pantalla (medido el 27 dic 2026).
     expect(caja.match(/<ScrollView/g)).toHaveLength(1);
-    expect(caja.indexOf('{conLinea ? <LineaIaApp')).toBeLessThan(caja.indexOf('</ScrollView>'));
+    expect(caja.indexOf('<LineaIaApp')).toBeLessThan(caja.indexOf('</ScrollView>'));
     const pie = caja.slice(caja.indexOf('</ScrollView>'));
     expect(pie).not.toContain('LineaIaApp');
     expect(pie).toContain('<FilaConBoton style={CHAT_FIJO ? { flexShrink: 0 } : undefined}>');
-    expect(pie).toContain('CHAT_FIJO ? topeDeLaCasilla(altoLibre) : 120');
+    expect(pie).toMatch(/CHAT_FIJO\s*\? topeDeLaCasilla\(\{[\s\S]*?\}\)\s*: 120/);
     // En cada mensaje, no solo el primero: al tocar la casilla y al escribir. Y con la captura ya lista.
     expect(pie).toContain('onFocus={CHAT_FIJO ? () => guia.vaAEnviar() : undefined}');
     expect(chat).toContain('if (!conExtra && adjunto?.id) guia.vaAEnviar();');
@@ -43,7 +43,7 @@ describe('el chat de Driver deja fijos la casilla y «Enviar»', () => {
     const teclado = leer('soporte', 'tecladoDelChat.ts');
     expect(teclado).toContain("if (Platform.OS !== 'android' || !ventanaQuieta(true)) return;");
     expect(teclado).toMatch(/cierra\.remove\(\);\s*ventanaQuieta\(false\);/);
-    expect(chat).toContain('tapa > 0 && { paddingTop: 8, paddingBottom: 8 + tapa }');
+    expect(chat).toContain('tapa > 0 && { paddingBottom: (justo ? 8 : 16) + tapa }');
     expect(leer('Inicio.tsx')).toContain('altoBarra={altoBarra}');
     const raiz = join(__dirname, '..', '..');
     const nativo = readFileSync(

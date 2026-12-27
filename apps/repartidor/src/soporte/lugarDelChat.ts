@@ -6,10 +6,10 @@
 /** Aire que queda arriba de lo que se lleva al comienzo. */
 const AIRE = 4;
 /**
- * Cuántos renglones del comienzo tienen que haber estado enteros a la vista para decir que el aviso o la línea se
- * vieron. Es lo único que hay que cambiar si el auditor pide más de uno.
+ * Hasta dónde tiene que haberse visto la línea para decir que se vio (criterio del auditor, 27 dic 2026): qué hace el
+ * proveedor y con qué. Del aviso, entero. Son palabras de `textosLineaIa`: si cambian allá, cambian aquí.
  */
-export const RENGLONES_PARA_VISTO = 1;
+export const CORTE_LINEA = { es: 'tus mensajes', en: 'your messages' } as const;
 /** Lo mínimo que se le guarda a la conversación antes de dejar crecer la casilla. */
 export const ALTO_MINIMO_LISTA = 56;
 
@@ -21,14 +21,19 @@ export function dondeParar(m: { vista: number; contenido: number; y: number }): 
   return Math.max(0, Math.min(m.contenido - m.vista, m.y - AIRE));
 }
 
-/** ¿Se ve entero el comienzo (`renglon` de alto) de algo que empieza en `y`? */
-export function seVeElComienzo(m: {
-  vista: number;
-  desde: number;
-  y: number | undefined;
-  renglon: number;
-}): boolean {
-  return m.y !== undefined && m.y >= m.desde - 1 && m.y + m.renglon <= m.desde + m.vista + 1;
+/** Un renglón de verdad, contado desde el principio de su texto. */
+export type Renglon = { y: number; alto: number; texto: string };
+
+/** Los renglones que hay que ver: hasta el que termina el corte; sin corte, o si no aparece, todos. */
+export function renglonesHasta(renglones: Renglon[], corte?: string): Renglon[] {
+  if (!corte) return renglones;
+  const junto = (t: string) => t.replace(/\s+/g, '');
+  const donde = junto(renglones.map((l) => l.texto).join('')).indexOf(junto(corte));
+  if (donde < 0) return renglones;
+  const fin = donde + junto(corte).length;
+  let van = 0;
+  const cuantos = renglones.findIndex((l) => (van += junto(l.texto).length) >= fin) + 1;
+  return renglones.slice(0, cuantos);
 }
 
 /**
@@ -55,9 +60,21 @@ export function loQueTapaElTeclado(teclado: number, debajo: number): number {
 }
 
 /** Hasta dónde crece la casilla: 120 como siempre, y menos si no dejaría sitio a la conversación. */
-export function topeDeLaCasilla(altoUtil: number): number {
-  if (altoUtil <= 0) return 120;
-  return Math.round(Math.max(64, Math.min(120, altoUtil - ALTO_MINIMO_LISTA)));
+export function topeDeLaCasilla(m: {
+  altoLibre: number;
+  justo: boolean;
+  vacia: boolean;
+  renglon: number;
+}): number {
+  if (m.altoLibre <= 0) return 120;
+  // Vacía y sin sitio: un renglón. El texto de ayuda en tres renglones se comía el de la línea.
+  if (m.justo && m.vacia) return m.renglon;
+  return Math.round(Math.max(m.renglon, Math.min(120, m.altoLibre - ALTO_MINIMO_LISTA)));
+}
+
+/** Falta sitio: pantalla baja o teclado abierto. Solo entonces se achican las orillas y la casilla vacía. */
+export function vaJusto(alto: number, tapa: number): boolean {
+  return alto > 0 && alto - tapa < 380;
 }
 
 /** Lo que la conversación lleva a la vista. `pie`: el aviso si está pendiente y, si no, la línea. */
@@ -65,6 +82,71 @@ export type Ancla = 'pie' | 'linea' | 'extras' | 'mensaje';
 
 /** Lo que mide un renglón del aviso y de la línea, sin la letra grande del teléfono. */
 export const RENGLON = { aviso: 20, linea: 17 } as const;
+
+/** Un texto que hay que ver, y lo que ya se vio de él. Se suma: no hace falta verlo todo a la vez. */
+class Lectura {
+  completa = false;
+  private y: number | undefined;
+  private alto = 0;
+  private renglones: Renglon[] = [];
+  private medidos = false;
+  private vistos = new Set<number>();
+
+  constructor(private readonly altoRenglon: number) {}
+
+  /** Dónde va y cuánto mide el bloque. Sin renglones medidos (la web no los da) se exige el bloque entero, por partes. */
+  lugar(y: number, alto: number) {
+    this.y = y;
+    if (this.medidos || alto === this.alto) return;
+    this.alto = alto;
+    const cuantos = alto > 0 ? Math.ceil(alto / this.altoRenglon) : 0;
+    this.cambiar(
+      Array.from({ length: cuantos }, (_, n) => ({
+        y: (n * alto) / cuantos,
+        alto: alto / cuantos,
+        texto: '',
+      })),
+    );
+  }
+  medir(renglones: Renglon[]) {
+    if (renglones.length === 0) return;
+    this.medidos = true;
+    this.cambiar(renglones);
+  }
+  quitar() {
+    this.y = undefined;
+  }
+  private cambiar(nuevos: Renglon[]) {
+    const iguales =
+      nuevos.length === this.renglones.length &&
+      nuevos.every((l, n) => l.texto === this.renglones.at(n)?.texto);
+    // Otros renglones (giró el teléfono, cambió la letra): lo contado a medias ya no corresponde.
+    if (!iguales) this.vistos.clear();
+    this.renglones = nuevos;
+  }
+
+  private aLaVista(l: Renglon, desde: number, vista: number) {
+    return (
+      this.y !== undefined &&
+      this.y + l.y >= desde - 1 &&
+      this.y + l.y + l.alto <= desde + vista + 1
+    );
+  }
+  mirar(desde: number, vista: number) {
+    if (this.y === undefined || this.renglones.length === 0) return;
+    this.renglones.forEach((l, n) => {
+      if (this.aLaVista(l, desde, vista)) this.vistos.add(n);
+    });
+    if (this.vistos.size === this.renglones.length) this.completa = true;
+  }
+  /** ¿Se ve ahora mismo todo lo que cuenta? */
+  seVeToda(desde: number, vista: number) {
+    return this.renglones.length > 0 && this.renglones.every((l) => this.aLaVista(l, desde, vista));
+  }
+  get empezada() {
+    return this.completa || this.vistos.size > 0;
+  }
+}
 
 /** Lleva la cuenta de qué se ve en la conversación y la coloca. No conoce la pantalla: se la mueven por `mover`. */
 export class GuiaDelChat {
@@ -75,14 +157,19 @@ export class GuiaDelChat {
   private ancla: Ancla = 'pie';
   // La persona deslizó con el dedo: no se le mueve la vista hasta que llegue algo o vuelva a escribir.
   private suelto = false;
-  private visto = { aviso: false, linea: false };
   private conocidos: Set<string> | null = null;
   private ahora = { conLinea: false, conAviso: false, ultimo: undefined as string | undefined };
 
   private mover: (y: number, animado: boolean) => void = () => undefined;
 
+  private readonly aviso: Lectura;
+  private readonly linea: Lectura;
+
   /** `letra`: cuánto la agranda el teléfono, con el tope de la app. */
-  constructor(private readonly letra: number) {}
+  constructor(letra: number) {
+    this.aviso = new Lectura(RENGLON.aviso * letra);
+    this.linea = new Lectura(RENGLON.linea * letra);
+  }
 
   conectar(mover: (y: number, animado: boolean) => void) {
     this.mover = mover;
@@ -91,7 +178,10 @@ export class GuiaDelChat {
   /** Lo que la pantalla está mostrando en este momento. */
   mostrando(m: { conLinea: boolean; conAviso: boolean; ultimo: string | undefined }) {
     this.ahora = m;
-    if (!m.conAviso) this.lugares.delete('aviso');
+    if (!m.conAviso) {
+      this.lugares.delete('aviso');
+      this.aviso.quitar();
+    }
   }
   midioVista(alto: number) {
     this.vista = alto;
@@ -101,9 +191,16 @@ export class GuiaDelChat {
     this.contenido = alto;
     this.acomodar();
   }
-  midioLugar(clave: string, y: number) {
+  midioLugar(clave: string, y: number, alto = 0) {
     this.lugares.set(clave, y);
+    if (clave === 'aviso') this.aviso.lugar(y, alto);
+    if (clave === 'linea') this.linea.lugar(y, alto);
     this.acomodar();
+  }
+  /** Los renglones reales, con la letra y el idioma del teléfono. */
+  midioRenglones(clave: 'aviso' | 'linea', renglones: Renglon[], corte?: string) {
+    (clave === 'aviso' ? this.aviso : this.linea).medir(renglonesHasta(renglones, corte));
+    this.mirar();
   }
   deslizo(desde: number) {
     this.desde = desde;
@@ -120,12 +217,12 @@ export class GuiaDelChat {
 
   /**
    * La persona va a enviar (tocó la casilla, escribe o ya tiene su captura): la línea tiene que estar a la vista,
-   * también si un mensaje que llegó la sacó. Si el aviso todavía no se vio, primero el aviso. Si ya se ve, no se
-   * mueve nada.
+   * también si un mensaje que llegó la sacó. Si del aviso no se ha visto nada, primero el aviso. Si ya se ve
+   * lo que cuenta, no se mueve nada.
    */
   vaAEnviar() {
-    if (this.ahora.conAviso && !this.visto.aviso) return this.ir('pie');
-    if (!this.seVe('linea', RENGLON.linea)) return this.ir('linea');
+    if (this.ahora.conAviso && !this.aviso.empezada) return this.ir('pie');
+    if (!this.linea.seVeToda(this.desde, this.vista)) return this.ir('linea');
     this.ancla = 'linea';
     this.suelto = false;
   }
@@ -146,8 +243,8 @@ export class GuiaDelChat {
     return marcaDeLoVisto({
       conLinea: this.ahora.conLinea,
       conAviso: this.ahora.conAviso,
-      avisoVisto: this.visto.aviso,
-      lineaVista: this.visto.linea,
+      avisoVisto: this.aviso.completa,
+      lineaVista: this.linea.completa,
       marcaAviso,
       marcaLinea,
     });
@@ -169,16 +266,8 @@ export class GuiaDelChat {
     if (y === undefined) return;
     this.mover(dondeParar({ vista: this.vista, contenido: this.contenido, y }), animado);
   }
-  private seVe(clave: 'aviso' | 'linea', renglon: number) {
-    return seVeElComienzo({
-      vista: this.vista,
-      desde: this.desde,
-      y: this.lugares.get(clave),
-      renglon: renglon * this.letra * RENGLONES_PARA_VISTO,
-    });
-  }
   private mirar() {
-    if (this.ahora.conAviso && this.seVe('aviso', RENGLON.aviso)) this.visto.aviso = true;
-    if (this.ahora.conLinea && this.seVe('linea', RENGLON.linea)) this.visto.linea = true;
+    if (this.ahora.conAviso) this.aviso.mirar(this.desde, this.vista);
+    if (this.ahora.conLinea) this.linea.mirar(this.desde, this.vista);
   }
 }

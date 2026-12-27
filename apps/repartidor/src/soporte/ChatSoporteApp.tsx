@@ -8,6 +8,7 @@ import {
   TextInput,
   View,
   type LayoutChangeEvent,
+  type TextLayoutEvent,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import {
@@ -51,7 +52,7 @@ import {
 } from '@tumbite/movil';
 import { COLOR_TEXTO_DE_FONDO } from '@tumbite/movil';
 import { CHAT_FIJO, OCUPA_LO_QUE_QUEDA } from './chatFijo';
-import { GuiaDelChat, RENGLON, topeDeLaCasilla } from './lugarDelChat';
+import { CORTE_LINEA, GuiaDelChat, RENGLON, topeDeLaCasilla, vaJusto } from './lugarDelChat';
 import { useTecladoDelChat } from './tecladoDelChat';
 
 /**
@@ -77,6 +78,9 @@ const MARCA_LINEA =
   PLATAFORMA !== 'ios' && modoPermisoIa(PLATAFORMA) === 'linea' ? marcaLineaIa(PLATAFORMA) : null;
 /** La de quien tenía además el aviso de arriba (`AVISO_DEL_NO`). */
 const MARCA_AVISO = PLATAFORMA !== 'ios' && MARCA_LINEA ? marcaConAviso(PLATAFORMA) : null;
+
+/** La casilla con un renglón: la letra de 16 (que ahí crece sin tope) y su aire. */
+const ALTO_UN_RENGLON = Math.max(48, Math.ceil(26 + 20 * PixelRatio.getFontScale()));
 
 const CAMARA = {
   pedirPermiso: () => ImagePicker.requestCameraPermissionsAsync(),
@@ -155,7 +159,8 @@ export function ChatSoporteApp({ debajo = 0 }: { debajo?: number }) {
   const tapa = useTecladoDelChat(debajo);
   // El alto del chat y lo que queda de él sin sus orillas, la separación ni el teclado.
   const [altoUtil, setAltoUtil] = useState(0);
-  const altoLibre = altoUtil > 0 ? altoUtil - (tapa > 0 ? 16 + tapa : 32) - 10 : 0;
+  const justo = CHAT_FIJO && vaJusto(altoUtil, tapa);
+  const altoLibre = altoUtil > 0 ? altoUtil - tapa - (justo ? 16 : 32) - 10 : 0;
   // Qué se ve de la conversación y a dónde va (fuera del iPhone).
   const [guia] = useState(() => new GuiaDelChat(Math.min(PixelRatio.getFontScale(), TOPE_LETRA)));
   const mensajes = [...(hilo?.mensajes ?? []), ...(pendiente ? [pendiente] : [])];
@@ -168,7 +173,17 @@ export function ChatSoporteApp({ debajo = 0 }: { debajo?: number }) {
   useLayoutEffect(() => guia.mostrando({ conLinea, conAviso, ultimo }));
   const medir = (clave: string) =>
     CHAT_FIJO
-      ? (ev: LayoutChangeEvent) => guia.midioLugar(clave, ev.nativeEvent.layout.y)
+      ? (ev: LayoutChangeEvent) =>
+          guia.midioLugar(clave, ev.nativeEvent.layout.y, ev.nativeEvent.layout.height)
+      : undefined;
+  const medirRenglones = (clave: 'aviso' | 'linea', corte?: string) =>
+    CHAT_FIJO
+      ? (ev: TextLayoutEvent) =>
+          guia.midioRenglones(
+            clave,
+            ev.nativeEvent.lines.map((l) => ({ y: l.y, alto: l.height, texto: l.text })),
+            corte,
+          )
       : undefined;
   // La captura que se elige o un error se ven al salir. Con la captura ya lista, lo que toca es enviar: la línea.
   const conExtra = Boolean(error) || adjuntar;
@@ -426,7 +441,8 @@ export function ChatSoporteApp({ debajo = 0 }: { debajo?: number }) {
       style={[
         { padding: 16, gap: 10 },
         CHAT_FIJO && OCUPA_LO_QUE_QUEDA,
-        tapa > 0 && { paddingTop: 8, paddingBottom: 8 + tapa },
+        justo && { paddingVertical: 8 },
+        tapa > 0 && { paddingBottom: (justo ? 8 : 16) + tapa },
       ]}
       onLayout={CHAT_FIJO ? (ev) => setAltoUtil(ev.nativeEvent.layout.height) : undefined}
       testID="chat-soporte-app"
@@ -486,6 +502,7 @@ export function ChatSoporteApp({ debajo = 0 }: { debajo?: number }) {
           <Text
             testID="chat-aviso-del-no"
             onLayout={medir('aviso')}
+            onTextLayout={medirRenglones('aviso')}
             style={{ color: C.secundario, fontSize: 14, lineHeight: RENGLON.aviso, marginTop: 10 }}
           >
             {enIdioma(AVISO_DEL_NO, idioma)}
@@ -494,7 +511,12 @@ export function ChatSoporteApp({ debajo = 0 }: { debajo?: number }) {
         {/* Lo último de la conversación, entera: nada va entre la línea y la casilla. */}
         {CHAT_FIJO ? (
           <View onLayout={medir('linea')} style={{ marginTop: 10 }}>
-            {conLinea ? <LineaIaApp idioma={idioma} /> : null}
+            {conLinea ? (
+              <LineaIaApp
+                idioma={idioma}
+                alMedir={medirRenglones('linea', enIdioma(CORTE_LINEA, idioma))}
+              />
+            ) : null}
           </View>
         ) : null}
       </ScrollView>
@@ -518,7 +540,17 @@ export function ChatSoporteApp({ debajo = 0 }: { debajo?: number }) {
           style={[
             e.input,
             CASILLA_EN_FILA,
-            { minHeight: 48, maxHeight: CHAT_FIJO ? topeDeLaCasilla(altoLibre) : 120 },
+            {
+              minHeight: 48,
+              maxHeight: CHAT_FIJO
+                ? topeDeLaCasilla({
+                    altoLibre,
+                    justo,
+                    vacia: !b.valores.texto,
+                    renglon: ALTO_UN_RENGLON,
+                  })
+                : 120,
+            },
           ]}
           testID="chat-soporte-casilla"
         />
@@ -538,12 +570,18 @@ export function ChatSoporteApp({ debajo = 0 }: { debajo?: number }) {
  * La línea del chat en Android, con el mismo texto de la web (`textosLineaIa`): entera siempre, sin recortar ni
  * «Leer más» y también con la letra grande del teléfono.
  */
-function LineaIaApp({ idioma }: { idioma: Idioma }) {
+function LineaIaApp({
+  idioma,
+  alMedir,
+}: {
+  idioma: Idioma;
+  alMedir?: (ev: TextLayoutEvent) => void;
+}) {
   const t = textosLineaIa(idioma);
   const letra = { fontSize: 12, lineHeight: RENGLON.linea, color: '#666B73' } as const;
   return (
     <View testID="chat-linea-ia">
-      <Text style={letra}>
+      <Text style={letra} onTextLayout={alMedir}>
         {t.linea}{' '}
         <Text
           accessibilityRole="link"

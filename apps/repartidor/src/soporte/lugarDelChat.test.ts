@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { GuiaDelChat, loQueTapaElTeclado, topeDeLaCasilla } from './lugarDelChat';
+import { AVISO_DEL_NO, textosLineaIa } from '@tumbite/compartido';
+import {
+  CORTE_LINEA,
+  GuiaDelChat,
+  loQueTapaElTeclado,
+  renglonesHasta,
+  topeDeLaCasilla,
+  vaJusto,
+} from './lugarDelChat';
 
 /**
  * C-CAMILA-ANDROID-SIN-PERMISO (27 dic 2026) — todos los países, Driver fuera del iPhone. Una pantalla de mentira que
@@ -40,7 +48,7 @@ function pantalla(letra = 1) {
       alto = nuevas.reduce((n, p) => n + p.alto, 0);
       const hay = (c: string) => nuevas.some((p) => p.clave === c);
       guia.mostrando({ conLinea: hay('linea'), conAviso: hay('aviso'), ultimo });
-      for (const p of nuevas) guia.midioLugar(p.clave, y(p.clave));
+      for (const p of nuevas) guia.midioLugar(p.clave, y(p.clave), p.alto);
       guia.midioContenido(alto);
     },
     arrastra(a: number) {
@@ -154,98 +162,153 @@ describe('dónde arranca la conversación', () => {
   });
 });
 
-describe('la marca dice la verdad', () => {
-  const marca = (p: ReturnType<typeof pantalla>) => p.guia.marca('AVISO', 'LINEA');
+/** Renglones de `alto` con ese texto, partidos a lo ancho como lo haría el teléfono. */
+function renglones(texto: string, letras: number, alto: number) {
+  const salida: string[] = [];
+  for (const palabra of texto.split(' ')) {
+    const ultimo = salida.at(-1);
+    if (ultimo !== undefined && `${ultimo}${palabra}`.length <= letras)
+      salida[salida.length - 1] = `${ultimo}${palabra} `;
+    else salida.push(`${palabra} `);
+  }
+  return salida.map((t, n) => ({ y: n * alto, alto, texto: t }));
+}
 
-  it('sin alto para la conversación no se vio nada: no va ninguna marca', () => {
-    const p = pantalla();
-    p.caja(0);
-    p.pinta([...HILO, { clave: 'aviso', alto: 100 }, linea(110)], 'b');
-    expect(marca(p)).toBeNull();
+describe('qué hay que haber visto: renglones reales, hasta el corte del auditor', () => {
+  it('el corte está en la línea de cada idioma y el aviso llega hasta la frase que corta', () => {
+    for (const i of ['es', 'en'] as const) expect(textosLineaIa(i).linea).toContain(CORTE_LINEA[i]);
+    expect(AVISO_DEL_NO.es).toContain('No usen mis datos');
+    expect(AVISO_DEL_NO.en).toContain('Don’t use my data');
   });
 
-  it('al abrir se ve el aviso; al tocar la casilla, la línea; y sale su marca aun en la pantalla más chica', () => {
-    // 86: lo que queda en 320 × 568 con la letra al máximo y el teclado abierto.
-    for (const alto of [86, 140, 400]) {
-      const p = pantalla(1.6);
-      p.caja(alto);
-      // Con una captura que quedó en el borrador.
-      p.pinta(
-        [
-          ...HILO.slice(0, 3),
-          { clave: 'extras', alto: 90 },
-          { clave: 'aviso', alto: 260 },
-          linea(330),
-        ],
-        'b',
-      );
-      p.guia.ir('pie');
-      p.guia.llegaron({ cargados: ['a', 'b'], pendiente: false });
-      expect(p.desde()).toBe(p.y('aviso') - 4);
-      // El aviso solo no dice qué recibe el proveedor: sin la línea no sale su marca.
-      if (!p.seVe('linea')) expect(marca(p)).toBeNull();
+  it('cuenta los renglones hasta «tus mensajes» o «your messages», también si la frase queda partida en dos', () => {
+    for (const i of ['es', 'en'] as const)
+      for (const letras of [14, 22, 26, 34, 60]) {
+        const l = renglones(textosLineaIa(i).linea, letras, 27);
+        const hasta = renglonesHasta(l, CORTE_LINEA[i]);
+        const texto = hasta.map((x) => x.texto).join('');
+        expect(texto).toContain(CORTE_LINEA[i]);
+        expect(
+          hasta
+            .slice(0, -1)
+            .map((x) => x.texto)
+            .join('')
+            .includes(CORTE_LINEA[i]),
+        ).toBe(false);
+      }
+  });
+
+  it('si el corte no aparece, se exige todo', () => {
+    const l = renglones('uno dos tres cuatro', 6, 20);
+    expect(renglonesHasta(l, 'otra cosa')).toHaveLength(l.length);
+    expect(renglonesHasta(l)).toHaveLength(l.length);
+  });
+});
+
+describe('la marca dice la verdad', () => {
+  const marca = (p: ReturnType<typeof pantalla>) => p.guia.marca('AVISO', 'LINEA');
+  type Medida = { idioma: 'es' | 'en'; letrasAviso: number; letrasLinea: number; escala: number };
+  /** Abre el chat con sus renglones reales. `aviso`: la persona tiene un «no» pendiente. */
+  function abre(vista: number, m: Medida, conAviso: boolean) {
+    const p = pantalla(m.escala);
+    const aviso = renglones(AVISO_DEL_NO[m.idioma], m.letrasAviso, 20 * m.escala);
+    const texto = renglones(textosLineaIa(m.idioma).linea, m.letrasLinea, 17 * m.escala);
+    p.caja(vista);
+    p.pinta(
+      [
+        ...HILO,
+        ...(conAviso ? [{ clave: 'aviso', alto: aviso.length * 20 * m.escala }] : []),
+        linea(texto.length * 17 * m.escala),
+      ],
+      'b',
+    );
+    if (conAviso) p.guia.midioRenglones('aviso', aviso);
+    p.guia.midioRenglones('linea', texto, CORTE_LINEA[m.idioma]);
+    p.guia.ir('pie');
+    p.guia.llegaron({ cargados: ['a', 'b'], pendiente: false });
+    return p;
+  }
+  // Letras por renglón con Montserrat, sacadas del ancho de la fuente.
+  const MAX_320 = { letrasAviso: 23, letrasLinea: 26, escala: 1.6 };
+  const MAX_360 = { letrasAviso: 26, letrasLinea: 30, escala: 1.6 };
+  const NORMAL_360 = { letrasAviso: 40, letrasLinea: 46, escala: 1 };
+
+  it('sin «no» pendiente sale sola en la pantalla más chica con la letra al máximo, y el teclado no la borra', () => {
+    for (const idioma of ['es', 'en'] as const) {
+      const p = abre(200, { idioma, ...MAX_320 }, false);
+      expect(marca(p)).toBe('LINEA');
       p.guia.vaAEnviar();
-      expect(p.seVe('linea')).toBe(true);
-      expect(marca(p)).toBe('AVISO');
+      p.caja(43);
+      expect(marca(p)).toBe('LINEA');
     }
   });
 
-  it('un renglón a medias no cuenta', () => {
-    const p = pantalla(1.6);
-    p.caja(20);
-    p.pinta([...HILO, { clave: 'aviso', alto: 100 }, linea(110)], 'b');
+  it('con «no» pendiente, abrir, tocar y escribir bastan en los tamaños acordados', () => {
+    for (const idioma of ['es', 'en'] as const)
+      for (const [vista, m] of [
+        [290, NORMAL_360],
+        [370, MAX_360],
+      ] as const) {
+        const p = abre(vista, { idioma, ...m }, true);
+        expect(p.seVe('aviso')).toBe(true);
+        p.guia.vaAEnviar();
+        p.caja(vista - 166);
+        p.guia.vaAEnviar();
+        expect(marca(p)).toBe('AVISO');
+      }
+  });
+
+  it('aviso a medias, aunque la línea se vea entera: sin «/aviso»; al deslizar lo que faltaba, se suma y va', () => {
+    const p = abre(200, { idioma: 'es', ...MAX_320 }, true);
+    p.guia.vaAEnviar();
+    expect(p.seVe('linea')).toBe(true);
+    expect(marca(p)).toBe('LINEA');
+    p.arrastra(p.y('linea') - 200);
+    expect(marca(p)).toBe('AVISO');
+  });
+
+  it('aviso entero y línea sin ver: no va; al tocar la casilla se ve la línea y va', () => {
+    const p = abre(265, { idioma: 'es', ...MAX_320 }, true);
+    expect(marca(p)).toBeNull();
+    p.guia.vaAEnviar();
+    expect(marca(p)).toBe('AVISO');
+  });
+
+  it('solo el primer renglón de la línea no cuenta; el corte visto en dos partes, sí', () => {
+    const p = abre(35, { idioma: 'es', ...MAX_320 }, false);
+    expect(marca(p)).toBeNull();
+    p.arrastra(p.y('linea') + 27);
+    expect(marca(p)).toBeNull();
+    p.arrastra(p.y('linea') + 54);
+    p.arrastra(p.y('linea') + 81);
+    expect(marca(p)).toBe('LINEA');
+  });
+
+  it('sin alto para la conversación no se vio nada: no va ninguna marca', () => {
+    const p = abre(0, { idioma: 'es', ...NORMAL_360 }, true);
+    p.guia.vaAEnviar();
     expect(marca(p)).toBeNull();
   });
 
-  it('la del aviso va cuando su comienzo y el de la línea estuvieron a la vista, y sigue valiendo si después desliza', () => {
+  it('sin renglones medidos (la web) se exige el bloque entero, sumando partes', () => {
     const p = pantalla();
-    p.caja(200);
-    p.pinta([...HILO, { clave: 'aviso', alto: 100 }, linea(110)], 'b');
+    p.caja(80);
+    p.pinta([...HILO, linea(119)], 'b');
+    expect(marca(p)).toBeNull();
+    p.arrastra(p.y('linea') + 39);
+    expect(marca(p)).toBe('LINEA');
+  });
+
+  it('si cambian los renglones, lo contado a medias empieza de nuevo', () => {
+    const p = abre(35, { idioma: 'es', ...MAX_320 }, false);
     p.arrastra(0);
-    expect(marca(p)).toBe('AVISO');
-  });
-
-  it('aviso más alto que la vista: visto el aviso y no la línea, no va; al tocar la casilla se ve la línea y va', () => {
-    const p = pantalla(1.6);
-    p.caja(120);
-    p.pinta([...HILO, { clave: 'aviso', alto: 300 }, linea(330)], 'b');
-    expect(p.seVe('aviso')).toBe(true);
+    p.guia.midioRenglones('linea', renglones(textosLineaIa('es').linea, 60, 27), CORTE_LINEA.es);
+    p.arrastra(p.y('linea') + 27);
     expect(marca(p)).toBeNull();
-    p.guia.vaAEnviar();
-    expect(p.desde()).toBe(p.y('linea') - 4);
-    expect(marca(p)).toBe('AVISO');
   });
 
-  it('si el aviso no se ha visto, al tocar la casilla va primero el aviso y al seguir escribiendo, la línea', () => {
-    const p = pantalla(1.6);
-    p.guia.soltar();
-    p.caja(120);
-    p.pinta([...HILO, { clave: 'aviso', alto: 300 }, linea(330)], 'b');
-    p.guia.vaAEnviar();
-    expect(p.desde()).toBe(p.y('aviso') - 4);
-    p.guia.vaAEnviar();
-    expect(marca(p)).toBe('AVISO');
-  });
-
-  it('si solo se vio la línea, quien tiene el aviso pendiente no manda la del aviso', () => {
-    const p = pantalla();
-    p.guia.ir('extras');
-    p.guia.soltar();
-    p.caja(120);
-    p.pinta([...HILO, { clave: 'aviso', alto: 200 }, linea(110)], 'b');
-    expect(marca(p)).toBeNull();
-    p.arrastra(p.y('linea') - 5);
-    expect(marca(p)).toBe('LINEA');
-  });
-
-  it('sin aviso, la de la línea va solo si se vio; y a quien atienden personas, ninguna', () => {
-    const p = pantalla();
-    p.guia.soltar();
-    p.caja(120);
-    p.pinta([...HILO, linea(110)], 'b');
-    expect(marca(p)).toBeNull();
-    p.guia.ir('pie');
-    expect(marca(p)).toBe('LINEA');
+  it('a quien atienden personas no le sale ninguna', () => {
+    const p = abre(300, { idioma: 'es', ...NORMAL_360 }, false);
     p.pinta(HILO, 'b');
     expect(marca(p)).toBeNull();
   });
@@ -258,10 +321,21 @@ describe('el teclado y la casilla', () => {
     expect(loQueTapaElTeclado(40, 60)).toBe(0);
   });
 
-  it('la casilla llega a 120 si hay sitio y nunca baja de un renglón con la letra al máximo', () => {
-    expect(topeDeLaCasilla(0)).toBe(120);
-    expect(topeDeLaCasilla(400)).toBe(120);
-    expect(topeDeLaCasilla(150)).toBe(94);
-    expect(topeDeLaCasilla(60)).toBe(64);
+  it('solo se achica cuando falta sitio: los tamaños normales no se mueven', () => {
+    expect(vaJusto(301, 0)).toBe(true); // 320 × 568 con la letra al máximo
+    expect(vaJusto(395, 0)).toBe(false); // 360 × 640 con letra normal
+    expect(vaJusto(620, 0)).toBe(false);
+    expect(vaJusto(395, 166)).toBe(true);
+    expect(vaJusto(0, 0)).toBe(false);
+  });
+
+  it('la casilla: un renglón si está vacía y falta sitio; escrita crece hasta 120 sin dejar la conversación en nada', () => {
+    const base = { altoLibre: 400, justo: false, vacia: true, renglon: 66 };
+    expect(topeDeLaCasilla(base)).toBe(120);
+    expect(topeDeLaCasilla({ ...base, justo: true })).toBe(66);
+    expect(topeDeLaCasilla({ ...base, justo: true, vacia: false })).toBe(120);
+    expect(topeDeLaCasilla({ ...base, altoLibre: 150, justo: true, vacia: false })).toBe(94);
+    expect(topeDeLaCasilla({ ...base, altoLibre: 60, justo: true, vacia: false })).toBe(66);
+    expect(topeDeLaCasilla({ ...base, altoLibre: 0 })).toBe(120);
   });
 });
