@@ -83,6 +83,7 @@ const T = {
     seguridad: 'Seguridad',
     seguridadAyuda: 'Llama al número de emergencias. Después avisamos a nuestro equipo.',
     seguridadListo: 'Avisamos al equipo de Divoox. Te estamos comunicando con emergencias.',
+    seguridadFallo: 'No pudimos avisar a nuestro equipo.',
   },
   en: {
     titulo: 'Live Moto ride',
@@ -134,6 +135,7 @@ const T = {
     seguridad: 'Safety',
     seguridadAyuda: 'Calls emergency services. Then we alert our team.',
     seguridadListo: 'We alerted the Divoox team. Connecting you with emergency services.',
+    seguridadFallo: 'We couldn’t alert our team.',
   },
 };
 
@@ -275,7 +277,8 @@ export function ViajeCompartido({ codigo, idioma }: { codigo: string; idioma: Id
   const t = enIdioma(T, idioma);
   const [viaje, setViaje] = useState<Compartido | null>(null);
   const [falla, setFalla] = useState('');
-  const [avisado, setAvisado] = useState(false);
+  // Lo que contestó el servidor al aviso de emergencia: true llegó, false no llegó, null sin respuesta.
+  const [avisado, setAvisado] = useState<boolean | null>(null);
   // C-PANICO-PREGUNTA: el caso abierto, para preguntar «¿Estás bien?» (y qué contestó).
   const [panico, setPanico] = useState<string | null>(null);
   const [contesto, setContesto] = useState<'bien' | 'ayuda' | null>(null);
@@ -327,7 +330,11 @@ export function ViajeCompartido({ codigo, idioma }: { codigo: string; idioma: Id
           if (d.panicoId) setPanico(d.panicoId);
           return d;
         })
-        .catch(anotar);
+        .catch((x: unknown) => {
+          // Un aviso que ya llegó no se desdice porque falle otro toque.
+          setAvisado((a) => a ?? false);
+          return anotar(x);
+        });
     const primero = avisar({});
     // La ubicación nunca frena nada: si llega, va a la misma alerta; si no llega, a los 10 segundos se
     // deja de esperar (el permiso sin contestar no vence solo).
@@ -470,8 +477,8 @@ export function ViajeCompartido({ codigo, idioma }: { codigo: string; idioma: Id
           <button type="button" className="boton boton-peligro" onClick={seguridad}>
             {t.seguridad}
           </button>
-          <p className="ticket-estado" role={avisado ? 'status' : undefined}>
-            {avisado ? t.seguridadListo : t.seguridadAyuda}
+          <p className="ticket-estado" role={avisado === null ? undefined : 'status'}>
+            {avisado === null ? t.seguridadAyuda : avisado ? t.seguridadListo : t.seguridadFallo}
           </p>
           {panico && !contesto ? (
             <div className="tarjeta-form" data-testid="compartido-pregunta-panico">

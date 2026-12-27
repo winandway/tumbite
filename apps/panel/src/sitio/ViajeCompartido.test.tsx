@@ -322,6 +322,34 @@ describe('C-WEB-EMERGENCIA-PRIMERO · primero la llamada, después el aviso', ()
     expect(screen.getByText(texto)).toBeTruthy();
   });
 
+  it.each([
+    ['es', 'Seguridad', 'No pudimos avisar a nuestro equipo.', /Avisamos al equipo/],
+    ['en', 'Safety', 'We couldn’t alert our team.', /We alerted/],
+  ] as const)(
+    '%s: si el servidor no confirma el aviso se dice que no pudimos, y la llamada ya salió',
+    async (idioma, boton, fallo, listo) => {
+      // Un error del servidor cuenta igual que no tener red.
+      preparar('VE', async () => new Response('{}', { status: 500 }));
+      render(<ViajeCompartido codigo={CODIGO} idioma={idioma} />);
+      fireEvent.click(await screen.findByRole('button', { name: boton }));
+      expect(pasos[0]).toBe('tel:911');
+      expect(await screen.findByText(fallo)).toBeTruthy();
+      expect(screen.getByTestId('compartido-seguridad').textContent).not.toMatch(listo);
+    },
+  );
+
+  it('si el servidor confirma, se dice que avisamos; mientras no contesta, ni una cosa ni la otra', async () => {
+    let contestar: (r: Response) => void = () => undefined;
+    preparar('VE', () => new Promise<Response>((ok) => (contestar = ok)));
+    await tocar();
+    const seccion = () => screen.getByTestId('compartido-seguridad').textContent;
+    await act(async () => undefined);
+    expect(seccion()).not.toMatch(/Avisamos al equipo|No pudimos avisar/);
+    await act(async () => contestar(await llego()));
+    await waitFor(() => expect(seccion()).toContain('Avisamos al equipo de Divoox'));
+    expect(seccion()).not.toContain('No pudimos avisar');
+  });
+
   it('sin red, la llamada se abre igual y no se dice que avisamos', async () => {
     preparar('CO', sinRed);
     await tocar();

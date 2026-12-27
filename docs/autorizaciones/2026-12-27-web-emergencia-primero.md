@@ -19,6 +19,8 @@ Todos los países, en español y en inglés. Nada más del módulo web.
 
 Decisiones de Gerencia (27 dic 2026): aprobó palabra por palabra el texto de los dos documentos legales; la fecha es la del día en que salga; y `VERSION_TERMINOS` no se sube, porque el párrafo informa y no agrega obligaciones, cobros ni datos.
 
+Falta la firma de Gerencia: la frase para cuando el aviso falla la escribimos nosotros, «No pudimos avisar a nuestro equipo.» / «We couldn’t alert our team.» (misma página). Antes decía «Avisamos al equipo» aunque el aviso no hubiera salido.
+
 ## Por qué
 
 En peligro, la persona esperaba hasta 4 segundos por la ubicación y luego al servidor antes de que se abriera la llamada; con el permiso de ubicación sin contestar no se abría nunca, y sin red marcaba 911 en Colombia y Perú, donde no es el número. Los términos no decían a quién llamar primero. No se midió cuántas personas lo vivieron.

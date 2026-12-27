@@ -6,7 +6,7 @@
   - `seguridad` en `apps/panel/src/sitio/ViajeCompartido.tsx` marca en el mismo toque con `numeroEmergencia` (compartido) y el país del viaje. Si el país no llegó, usa el de la zona horaria del teléfono contra `PAISES`; si no se conoce, 911. No usa el idioma del teléfono («es-CO» no dice dónde está la persona).
   - El aviso sale enseguida, sin ubicación, con `llamadaAbierta: true` y `keepalive`, para que sobreviva al paso a la llamada. Si falla, se manda otra vez a los 10 segundos como mucho.
   - La ubicación, si llega, va a la MISMA alerta por `POST …/emergencia/:panico/ubicacion` con su edad (`edadS`): no suma un toque ni abre otro caso.
-  - «Avisamos al equipo» solo se muestra si el servidor contestó que sí.
+  - «Avisamos al equipo» solo se muestra si el servidor contestó que sí. Si falla: «No pudimos avisar a nuestro equipo.» / «We couldn’t alert our team.» (si el reintento llega, cambia sola).
   - Debajo del botón: «Llama al número de emergencias. Después avisamos a nuestro equipo.» / «Calls emergency services. Then we alert our team.»
   - Guía pública «Pide un viaje para otra persona»: mandaba a tocar «Seguridad» si el conductor intentaba cobrar, y ese botón llama a emergencias. Ahora manda a soporte («Mi cuenta», «Ayuda», o divoox.com/support para quien no tiene la app).
   - `legales.ts`: sección 13 de los Términos de uso y sección 6 de los Términos para repartidores.
