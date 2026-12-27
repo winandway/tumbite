@@ -110,7 +110,7 @@ async function escenario({ correoConfirmado = true }: { correoConfirmado?: boole
         .all<{ paso: string; canal: string; numero: number; estado: string }>()
     ).results;
   const env = { DB: m.DB, ...m.extra, YAD_TOKEN: 'token-de-prueba' } as unknown as Env;
-  return { m, rep, equipo, ajustar, moto, aprobarMoto, filas, env };
+  return { m, admin, rep, equipo, ajustar, moto, aprobarMoto, filas, env };
 }
 
 describe('C-VIGILANTE-REGISTROS: qué dice la barra', () => {
@@ -176,6 +176,44 @@ describe('C-VIGILANTE-REGISTROS: la vuelta', () => {
     await s.moto();
     await correrRezagados(s.env, s.m.DB, dentroDe(80));
     expect(enviados).toHaveLength(1);
+  });
+
+  // C-AVISO-SIN-SERVICIO (27 dic 2026, lo encontró el revisor): donde no tiene nada que conectar, nunca
+  // se le escribe «ya está aprobada, solo falta que te conectes».
+  it('en una ciudad que todavía no abre: nunca «conéctate»; si falta habilitarlo, va al equipo', async () => {
+    const s = await escenario();
+    const enviados = correos();
+    await s.ajustar();
+    await s.aprobarMoto(await s.moto());
+    await s.m.DB.prepare(
+      "INSERT OR IGNORE INTO embudo_cuenta (usuario_id, paso) VALUES (?, 'aprobado')",
+    )
+      .bind(s.rep.id)
+      .run();
+    await s.m.DB.prepare("UPDATE servicios_zona SET estado = 'proximamente' WHERE zona_id = ?")
+      .bind(CCS.id)
+      .run();
+    // Aquí se prueba la ciudad, no los requisitos de su servicio.
+    await s.m.DB.prepare("DELETE FROM servicio_requisitos WHERE servicio_id = 'moto'").run();
+    const habilitar = async (estado: string) => {
+      await s.m.DB.prepare('DELETE FROM plazo_papeles WHERE conductor_id = ?').bind(s.rep.id).run();
+      await s.m.DB.prepare(
+        `INSERT INTO habilitaciones (conductor_id, servicio_id, estado, aprobado_por) VALUES (?, 'moto', ?, ?)
+         ON CONFLICT(conductor_id, servicio_id) DO UPDATE SET estado = excluded.estado`,
+      )
+        .bind(s.rep.id, estado, s.admin.id)
+        .run();
+    };
+    await habilitar('aprobada');
+    await correrRezagados(s.env, s.m.DB, dentroDe(80));
+    expect((await s.filas()).filter((x) => x.paso === 'servicio')).toEqual([]);
+    await habilitar('pendiente');
+    await correrRezagados(s.env, s.m.DB, dentroDe(81));
+    await correrRezagados(s.env, s.m.DB, dentroDe(82));
+    expect((await s.filas()).filter((x) => x.paso === 'servicio')).toEqual([
+      { paso: 'servicio', canal: 'equipo', numero: 1, estado: 'enviado' },
+    ]);
+    expect(enviados).toHaveLength(0);
   });
 
   it('como mucho uno cada 24 horas y tres por paso; después se detiene', async () => {

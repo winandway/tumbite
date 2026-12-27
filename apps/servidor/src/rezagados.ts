@@ -901,7 +901,10 @@ async function revisarCuentas(
     ) {
       barras++;
       barraLeida = true;
-      const l = lecturaDeBarra(await barraActivacion(db, f.id));
+      const barra = await barraActivacion(db, f.id);
+      const l = lecturaDeBarra(barra);
+      // C-AVISO-SIN-SERVICIO: su ciudad todavía no abre y no tiene nada que conectar: nunca «conéctate».
+      if (barra.enEspera && paso === 'servicio') paso = null;
       // C-PAPELES-POR-PAIS: los papeles que solo se piden no tapan «conéctate» ni «tu línea».
       if (l.paso === 'papeles') {
         if (paso === null || paso === 'correo') paso = 'papeles';

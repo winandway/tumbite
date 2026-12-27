@@ -411,11 +411,7 @@ export function luzDeBarra(b: Activacion, venceEn: string | null = null): FichaK
     recibiendo: b.recibiendo,
     servicios: b.servicios,
     ...(b.listo && b.noRecibe.length ? { noRecibe: b.noRecibe } : {}),
-    // C-AVISO-SIN-SERVICIO: la tarea del equipo no se pierde porque su ciudad aún no abra.
-    faltan:
-      b.porHabilitar && !b.listo
-        ? [...faltanDeBarra(b), { clave: 'servicio', quien: 'equipo' }]
-        : faltanDeBarra(b),
+    faltan: faltanDeBarra(b),
     enEspera: Boolean(b.enEspera),
     ...(enPlazo.length ? { plazo: { venceEn, faltan: enPlazo } } : {}),
     ...(b.gerente && !b.vehiculo && !b.listo ? { gerente: true } : {}),

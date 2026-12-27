@@ -93,8 +93,6 @@ export type Activacion = {
   vehiculo: { id: string; tipo: string; estado: string; activo?: boolean } | null;
   /** C-REGISTRO-TODO-EL-PAIS: su ciudad todavía no abre (no recibe viajes aunque lo termine todo). */
   enEspera?: boolean;
-  /** C-AVISO-SIN-SERVICIO: espera su ciudad y el equipo no lo ha habilitado (solo lo dice la luz). */
-  porHabilitar?: boolean;
   /**
    * C-REGALO-ARRANQUE-SIN-SALDO: el reparto lo tomaría si tuviera saldo (la vista sin el saldo). Es la
    * condición del regalo de arranque: exigir saldo para regalar saldo no se cumple nunca.
@@ -324,6 +322,17 @@ export async function barraActivacion(db: D1Database, id: string, env?: Env): Pr
       ...(f.regalo ? { regalo: true } : {}),
     });
   }
+  // C-AVISO-SIN-SERVICIO: espera su ciudad y además falta habilitarlo. Es del equipo y va en la barra,
+  // de donde leen la ficha, la lista, «Mi equipo» y el vigilante de registros: el día que su ciudad abra
+  // tiene que poder recibir viajes.
+  if (q.porHabilitar)
+    poner({
+      clave: 'servicio',
+      estado: 'pendiente',
+      quien: 'equipo',
+      opcional: false,
+      falta: 'sin_habilitacion',
+    });
   // La verificación de identidad: el documento lo sube él; aprobarla es del equipo.
   // C-CARA-PARA-TRABAJAR: dentro del plazo, y si su país no la pide para empezar, la identidad no es
   // lo que lo frena hoy (ni aunque le falte otra cosa): va como papel del plazo, nunca en «Le falta».
@@ -460,7 +469,6 @@ export async function barraActivacion(db: D1Database, id: string, env?: Env): Pr
     total: cuentan.length,
     vehiculo: q.vehiculo,
     enEspera: q.enEspera,
-    ...(q.porHabilitar ? { porHabilitar: true } : {}),
     // El regalo de arranque (regaloAlAprobar) mira lo mismo que antes de C-APTO-SIN-CONECTAR.
     listoSinSaldo,
     ...(q.gerente ? { gerente: true } : {}),
