@@ -1257,6 +1257,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-QUEJA-GUIADA](docs/candados/C-QUEJA-GUIADA.md) · C-QUEJA-GUIADA: comentario en la calificación y queja guiada con reembolso parcial (punto 16, 18 oct 2026)
 - [C-QUEJA-SIN-COBRO](docs/candados/C-QUEJA-SIN-COBRO.md) · C-QUEJA-SIN-COBRO · un pedido que nunca se cobró no propone reembolso (17 dic 2026, Gerencia por Richard) — todos los países · servidor
 - [C-QUEJAS](docs/candados/C-QUEJAS.md) · C-QUEJAS, «Mi cuenta», C-BILLETERA-REP, C-TABLERO-REST y burbuja de ayuda (12 oct 2026, noche)
+- [C-QUIEN-ABRIO-ARCHIVO](docs/candados/C-QUIEN-ABRIO-ARCHIVO.md) · C-QUIEN-ABRIO-ARCHIVO · Queda anotado quién abrió un archivo de una conversación (27 dic 2026, autorizado por Richard) — todos los países · servidor y panel
 - [C-QUIEN-LO-VE](docs/candados/C-QUIEN-LO-VE.md) · C-QUIEN-LO-VE: ningún texto dice «solo el equipo» de algo que también lee la asistente (21 nov 2026, décimo dictamen del auditor, bloqueo B1 de Driver 66) — todos los países
 - [C-QUIEN-PAGA-VIAJES](docs/candados/C-QUIEN-PAGA-VIAJES.md) · C-QUIEN-PAGA-VIAJES · Quién paga la comisión de Divoox en los viajes: conductor, cliente o mitad (23 nov 2026) — Venezuela en «cliente»; los demás países, como siempre
 - [C-RADIO-OFERTA-PRECIO](docs/candados/C-RADIO-OFERTA-PRECIO.md) · C-RADIO-OFERTA-PRECIO · un viaje corto y barato no se le ofrece a un conductor lejos: el radio depende del largo del viaje, del servicio y del país, y crece por minuto hasta su tope (17 dic 2026, Richard por Gerencia) — todos los países · servidor y panel

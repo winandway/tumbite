@@ -3,6 +3,7 @@ import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { alcanceEsTotal } from '@tumbite/compartido';
 import { accesoDe } from '../accesoInterno';
+import { anotarAperturaArchivo } from '../aperturaArchivo';
 import { MAX_ADJUNTO_BYTES, tipoAdjunto } from '../adjuntosTicket';
 import { enviarCorreo } from '../correo';
 import { nuevoId, sha256 } from '../cripto';
@@ -312,20 +313,26 @@ camilaFallos.get('/admin/camila/fallos/:id/conversacion/:reporte', async (c) => 
 
 /** Una imagen adjunta en el chat, para el equipo (la ficha del caso y el hilo). Nunca pública. */
 camilaFallos.get('/admin/camila/adjuntos/:id', async (c) => {
-  exigir(c, 'admin');
+  const yo = exigir(c, 'admin');
   exigirAlcanceTotal(c);
   const a = await base(c)
-    .prepare('SELECT clave, tipo FROM camila_adjuntos WHERE id = ?')
+    .prepare('SELECT clave, tipo, mensaje_id FROM camila_adjuntos WHERE id = ?')
     .bind(c.req.param('id'))
-    .first<{ clave: string; tipo: string }>();
+    .first<{ clave: string; tipo: string; mensaje_id: string | null }>();
   const archivo = a && c.env.BUCKET ? await c.env.BUCKET.get(a.clave) : null;
   if (!a || !archivo) throw new ErrorDatos('Esa imagen ya no está disponible.', undefined, 404);
+  // C-QUIEN-ABRIO-ARCHIVO: quién, cuándo y de qué mensaje; nunca la imagen.
+  await anotarAperturaArchivo(
+    base(c),
+    { id: yo.id, permiso: 'tickets.ver' },
+    a.mensaje_id ? `mensaje:${a.mensaje_id}` : `adjunto:${c.req.param('id')}`,
+  );
   return imagenPrivada(archivo.body, a.tipo);
 });
 
 /** La captura de un reporte: solo con la sesión del equipo, nunca pública ni en caché. */
 camilaFallos.get('/admin/camila/fallos/:id/captura/:reporte', async (c) => {
-  exigir(c, 'admin');
+  const yo = exigir(c, 'admin');
   exigirAlcanceTotal(c);
   const r = await base(c)
     .prepare(
@@ -335,6 +342,11 @@ camilaFallos.get('/admin/camila/fallos/:id/captura/:reporte', async (c) => {
     .first<{ captura_clave: string | null; captura_tipo: string | null }>();
   const archivo = r?.captura_clave && c.env.BUCKET ? await c.env.BUCKET.get(r.captura_clave) : null;
   if (!archivo) throw new ErrorDatos('Esa captura ya no está disponible.', undefined, 404);
+  await anotarAperturaArchivo(
+    base(c),
+    { id: yo.id, permiso: 'tickets.ver' },
+    `reporte:${c.req.param('reporte')}`,
+  );
   return new Response(archivo.body, {
     headers: {
       'content-type': r?.captura_tipo ?? 'image/jpeg',

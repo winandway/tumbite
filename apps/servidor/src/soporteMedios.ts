@@ -1,3 +1,4 @@
+import { anotarAperturaArchivo } from './aperturaArchivo';
 import type { Env } from './env';
 import { bajarMediaWhatsapp } from './whatsappMedia';
 
@@ -12,12 +13,16 @@ const FORMATOS = new Map([
  * La foto, el audio, el video o el PDF que una persona mandó por WhatsApp a soporte, bajado de Meta solo cuando
  * alguien del equipo lo abre. Lo usan el panel del Gerente y el superadmin; quien llama ya comprobó que esa
  * conversación es de su alcance.
+ * C-QUIEN-ABRIO-ARCHIVO: si el archivo se entrega, queda anotado quién lo abrió, cuándo y de qué mensaje es (nunca
+ * el archivo). Si no se puede anotar, no se entrega.
  */
 export async function abrirMedioSoporte(
   env: Env,
   db: D1Database,
   personaId: string,
   mensajeId: string,
+  /** La cuenta del equipo, o `gerente:<id>` / `operaciones:<id>`, y el permiso con que entró. */
+  quien: { id: string; permiso: string },
 ): Promise<Response> {
   const privado = { 'Cache-Control': 'private, no-store' };
   const error = (texto: string, status: number) =>
@@ -45,6 +50,7 @@ export async function abrirMedioSoporte(
   if (!archivo) return error('Archivo no disponible.', 410);
   const mime = archivo.mime.toLowerCase().split(';')[0]?.trim() ?? '';
   if (!FORMATOS.get(f.tipo)?.includes(mime)) return error('Formato no compatible.', 415);
+  await anotarAperturaArchivo(db, quien, `mensaje:${mensajeId}`);
   return new Response(new Uint8Array(archivo.bytes), {
     headers: {
       ...privado,

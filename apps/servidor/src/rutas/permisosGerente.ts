@@ -129,7 +129,10 @@ permisosGerenteRutas.get(
     const db = base(c);
     await exigirPermisoGerente(db, a, PERMISO_SOPORTE);
     const p = await personaDeSusCiudades(db, a, c.req.param('persona'));
-    return abrirMedioSoporte(c.env, db, p.id, c.req.param('mensaje'));
+    return abrirMedioSoporte(c.env, db, p.id, c.req.param('mensaje'), {
+      id: a.operador ? `operaciones:${a.operador.id}` : `gerente:${a.id}`,
+      permiso: PERMISO_SOPORTE,
+    });
   },
 );
 

@@ -330,6 +330,38 @@ describe('C-CAMILA-FOTO-NO-ES-PAPEL', () => {
       expect(abierta.headers.get('cache-control')).toContain('no-store');
       expect((await leer(`${hilo}/media/${m.id}`, u.token)).status).toBe(403);
       expect((await leer(`/datos/admin/camila/hilos/otra/media/${m.id}`)).status).toBe(404);
+      // C-QUIEN-ABRIO-ARCHIVO: quién, cuándo y qué mensaje. Los intentos negados no cuentan, abrirla otra
+      // vez enseguida no suma, y si Meta ya no la tiene no se anota como vista.
+      const vistos = async () =>
+        (
+          await e.m.DB.prepare(
+            'SELECT usuario_id, objeto, tipo, permiso FROM accesos_sensibles',
+          ).all()
+        ).results;
+      const una = {
+        usuario_id: jefe.id,
+        objeto: `mensaje:${m.id}`,
+        tipo: 'archivo_conversacion',
+        permiso: 'tickets.ver',
+      };
+      expect(await vistos()).toEqual([una]);
+      await leer(`${hilo}/media/${m.id}`);
+      expect(await vistos()).toEqual([una]);
+      const otroJefe = await e.m.cuenta('admin', 'Otra Persona');
+      bajar.mockResolvedValueOnce(null);
+      expect((await leer(`${hilo}/media/${m.id}`, otroJefe.token)).status).toBe(410);
+      expect(await vistos()).toEqual([una]);
+      // Pasada la media hora, abrirla otra vez es otra línea.
+      await e.m.DB.prepare(
+        "UPDATE accesos_sensibles SET creado_en = datetime('now', '-31 minutes')",
+      ).run();
+      await leer(`${hilo}/media/${m.id}`);
+      expect(await vistos()).toEqual([una, una]);
+      // Si no se puede anotar, no se entrega.
+      await e.m.DB.exec('ALTER TABLE accesos_sensibles RENAME TO accesos_apartados');
+      const callado = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      expect((await leer(`${hilo}/media/${m.id}`)).status).toBe(503);
+      callado.mockRestore();
     } finally {
       bajar.mockRestore();
     }

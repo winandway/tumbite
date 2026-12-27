@@ -157,6 +157,7 @@ export const TEXTOS_EQUIPO = {
       telefono: 'Teléfono completo',
       correo: 'Correo completo',
       chat_pedido: 'Chat del pedido',
+      archivo_conversacion: 'Archivo de una conversación',
     },
     objetos: {
       pedido: 'Pedido',
@@ -166,6 +167,9 @@ export const TEXTOS_EQUIPO = {
       restaurante: 'Comercio',
       ticket: 'Ticket',
       cuenta: 'Cuenta',
+      mensaje: 'Mensaje',
+      reporte: 'Reporte de fallo',
+      adjunto: 'Captura',
     },
     acciones: {
       'equipo.alta': 'Entró al equipo por invitación',
@@ -336,6 +340,7 @@ export const TEXTOS_EQUIPO = {
       telefono: 'Full phone',
       correo: 'Full email',
       chat_pedido: 'Order chat',
+      archivo_conversacion: 'File from a conversation',
     },
     objetos: {
       pedido: 'Order',
@@ -345,6 +350,9 @@ export const TEXTOS_EQUIPO = {
       restaurante: 'Store',
       ticket: 'Ticket',
       cuenta: 'Account',
+      mensaje: 'Message',
+      reporte: 'Problem report',
+      adjunto: 'Screenshot',
     },
     acciones: {
       'equipo.alta': 'Joined the team by invitation',

@@ -424,6 +424,10 @@ describe('C-CAMILA-FALLOS: la captura es privada y se borra', () => {
       (await e.m.crudo(ruta, { headers: { authorization: `Bearer ${a.token}` } })).status,
     ).toBe(403);
     const vista = await e.m.crudo(ruta, { headers: { authorization: `Bearer ${e.admin.token}` } });
+    // C-QUIEN-ABRIO-ARCHIVO: solo quien la abrió de verdad.
+    expect(
+      (await e.m.DB.prepare('SELECT usuario_id, objeto FROM accesos_sensibles').all()).results,
+    ).toEqual([{ usuario_id: e.admin.id, objeto: `reporte:${rep?.id}` }]);
     expect(vista.status).toBe(200);
     expect(vista.headers.get('cache-control')).toBe('private, no-store');
     // La miniatura del hilo: solo la persona que la mandó.
@@ -1033,6 +1037,9 @@ describe('C-CAMILA-REPORTE-CONVERSADO: el reporte es una conversación, no un gu
     expect(imagen.status).toBe(200);
     expect(imagen.headers.get('cache-control')).toBe('private, no-store');
     expect((await e.m.crudo(`/datos/admin/camila/adjuntos/${id}`, {})).status).toBe(401);
+    expect(
+      (await e.m.DB.prepare('SELECT usuario_id, objeto FROM accesos_sensibles').all()).results,
+    ).toEqual([{ usuario_id: e.admin.id, objeto: expect.stringMatching(/^mensaje:/) }]);
   });
 
   it('CON EL MODELO: lee la captura, anota lo que la persona dijo en un solo mensaje y pregunta solo su nombre; el cierre lo escribe el código', async () => {

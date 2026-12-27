@@ -693,9 +693,12 @@ camila.get('/admin/camila/hilos', async (c) => {
 
 /** C-CAMILA-FOTO-NO-ES-PAPEL: el equipo abre desde el hilo lo que la persona mandó por WhatsApp. */
 camila.get('/admin/camila/hilos/:persona/media/:mensaje', limiteIntentos(60, 60_000), async (c) => {
-  exigir(c, 'admin');
+  const yo = exigir(c, 'admin');
   const p = await personaEnAlcance(c, c.req.param('persona'));
-  return abrirMedioSoporte(c.env, base(c), p.id, c.req.param('mensaje'));
+  return abrirMedioSoporte(c.env, base(c), p.id, c.req.param('mensaje'), {
+    id: yo.id,
+    permiso: 'tickets.ver',
+  });
 });
 
 camila.get('/admin/camila/hilos/:persona', async (c) => {
