@@ -419,6 +419,9 @@ describe('C-CAMIONES-CLASIFICADOS: «Cargas para tu camión» salta sola', () =>
     expect(ganancia.getAttribute('data-verde')).toBe('true');
     fireEvent.click(screen.getByTestId('camiones-hoja-enviar-c1'));
     expect((await screen.findByTestId('camiones-hoja-enviado')).textContent).toContain('Ana');
+    // C-CAMIONES-LEVES-ANDROID: enviado no es acordado.
+    expect(screen.getByText('Tu precio')).toBeTruthy();
+    expect(screen.queryByText('Precio acordado')).toBeNull();
     expect(pedir).toHaveBeenCalledWith('PUT', '/datos/conductor/camiones/cargas/c1/respuesta', {
       precio: 18_000,
     });

@@ -1,0 +1,8 @@
+## C-CAMIONES-LEVES-ANDROID · lo que salió al recorrer Camiones en Android de verdad (27 dic 2026, prueba en emulador) — Venezuela, visible desde cualquier país · apps Divoox y Driver
+
+- **Qué se rompió:** (1) después de aceptar el acuerdo en el chat, «Volver» pedía un toque de más: la misma carga estaba dos veces en el historial. (2) Una carga recién cerrada podía seguir en «Tus cargas» hasta 30 segundos. (3) En Driver, un precio apenas enviado salía rotulado «Precio acordado».
+- **Causa real:** (1) el chat hacía `router.replace` hacia una carga que ya estaba debajo. (2) la lista solo se leía al montar y cada 30 segundos, no al volver a ella. (3) la tarjeta de ganancia solo distinguía «escribiendo» de «lo demás».
+- **Qué se hizo:** (1) `router.dismissTo`. (2) el sondeo de la lista corre mientras la pantalla está a la vista y lee al volver. (3) `sinAcordar` en `TarjetaGanancia`.
+- **Cómo comprobar (vista en ROJO antes del arreglo):** `apps/cliente/src/camiones/datosDelServidor.test.ts` (bloque C-CAMIONES-LEVES-ANDROID) y «manda su precio en centavos…» en `apps/repartidor/src/camiones/hojaCargas.test.ts`. El arreglo todavía no se ha visto en un teléfono.
+- **Queda abierto:** en la hoja de cargas, al aparecer la ganancia «Enviar mi precio» queda debajo del teclado (se llega deslizando). En el chat de Driver, si llegan mensajes con el teclado abierto, la casilla queda tapada hasta tocarla de nuevo. Los dos necesitan probarse en un teléfono antes de cambiarlos.
+- **Qué NO tocar:** no volver a `router.replace` en `PantallaChat.tsx` ni quitar `aLaVista` de `PantallaCamiones.tsx`.

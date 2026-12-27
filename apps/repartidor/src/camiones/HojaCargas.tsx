@@ -239,7 +239,7 @@ function CargaDeLaHoja({
           <Text style={LETRA.cuerpoFuerte} testID="camiones-hoja-enviado">
             {t.precioEnviado(c.cliente)}
           </Text>
-          <TarjetaGanancia reparto={c.miRespuesta} moneda={c.moneda} idioma={idioma} />
+          <TarjetaGanancia reparto={c.miRespuesta} moneda={c.moneda} idioma={idioma} sinAcordar />
           <LineaVence carga={c} idioma={idioma} />
         </>
       ) : (

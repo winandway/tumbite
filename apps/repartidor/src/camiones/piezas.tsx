@@ -78,12 +78,15 @@ export function TarjetaGanancia({
   moneda,
   idioma,
   conNota,
+  sinAcordar = conNota,
 }: {
   reparto: Reparto;
   moneda: string;
   idioma: Idioma;
   /** Mientras escribe su precio: todavía no está acordado. */
   conNota?: boolean;
+  /** Ya envió su precio y el cliente no lo ha aceptado: tampoco es un «Precio acordado». */
+  sinAcordar?: boolean;
 }) {
   const t = useTextos(idioma);
   const letra = { fontSize: 13.5, lineHeight: 19, color: COLOR.texto };
@@ -92,7 +95,7 @@ export function TarjetaGanancia({
     return (
       <View testID="camiones-ganancia-por-confirmar" style={{ gap: 4 }}>
         <FilaMonto
-          etiqueta={conNota ? t.tuPrecioFila : t.precioAcordado}
+          etiqueta={sinAcordar ? t.tuPrecioFila : t.precioAcordado}
           monto={formatearMonto(reparto.precio, moneda, idioma)}
           estiloEtiqueta={letra}
           estiloMonto={letra}
@@ -124,7 +127,7 @@ export function TarjetaGanancia({
           testID="camiones-ganancia-monto"
         />
         <FilaMonto
-          etiqueta={conNota ? t.tuPrecioFila : t.precioAcordado}
+          etiqueta={sinAcordar ? t.tuPrecioFila : t.precioAcordado}
           monto={formatearMonto(reparto.precio, moneda, idioma)}
           estiloEtiqueta={letra}
           estiloMonto={letra}
