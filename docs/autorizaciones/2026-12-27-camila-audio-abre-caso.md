@@ -5,7 +5,7 @@ Tipo: normal
 Autor: desarrollador (sesión de la arquitectura de Camila)
 Ordenó: Richard (27 dic 2026, hacia las 21:25 UTC; pasada por Gerencia)
 Cita: «Autorizo» a la pregunta: «¿Autorizas romper el congelamiento de camila para que, si alguien ya contó un problema y su nota de voz no se pudo entender, se abra su caso en vez de quedarse esperando?»
-Commit: PENDIENTE
+Commit: 6e1f63988f46d9c4217f014de658ced619a07b68
 
 ## Qué se cambia
 
