@@ -43,6 +43,10 @@
 2026-12-27 · sesión de trenes · tren Cuba dos: lo escrito a mano (64f09f7d814) + refuerzo de los avisos de emergencia (5fe4f7ed8dc); si uno falla, el otro entra solo · en curso · fase-tren-27dic-cuba-dos
 2026-12-27 · sesión de trenes · tren refuerzo de los avisos de emergencia (5fe4f7ed8dc), encima de Cuba · en curso · fase-tren-27dic-refuerzo-avisos
 2026-12-27 · sesión de trenes · tren Cuba dos SOLA (64f09f7d814 + papeles 0eb4c5faf6f): el refuerzo salió del tren porque el candado de rutas de Cuba pedía anotar un archivo suyo · en curso · fase-tren-27dic-cuba-dos-sola
+2026-12-27 · revisor de calidad · C-CARGA-COMISION-UNA-REGLA: APROBADO (6 pruebas, rojo comprobado en la tabla del despacho y en EXISTS; sin verificación completa) · ok · 753bbd0ce6b
+2026-12-27 · tesorero · C-CARGA-COMISION-UNA-REGLA: CUADRA (oferta, apartado, cobro, devolución y crédito de Carga con la comisión de Carro) · ok · b3b420fbe9f
+2026-12-27 · desarrollador · C-CARGA-COMISION-UNA-REGLA: cerrados los tres puntos del revisor; la tabla del despacho no se tocó y una prueba la compara con la regla [para: revisor-calidad] · ok
+2026-12-26 · revisor de calidad · C-CARGA-COMISION-UNA-REGLA: DEVUELTO (la oferta sigue con mapa propio en operaciones.ts y el candado dice que hay una sola regla) · falló · b3b420fbe9f
 2026-12-27 · sesión de trenes · tren Cuba (EMERGENCIA, Stripe): ningún lugar sancionado en los buscadores (b8629560b3e), sola; no sube sin el visto del revisor · en curso · fase-tren-27dic-cuba
 2026-12-26 · desarrollador · Divoox: la ayuda del botón de emergencia dice que abre el teléfono con el número y que la ubicación va si está disponible (auditor de tiendas, texto firmado por Gerencia), también en las guías de Moto; todos los países · a medias, falta nube y captura del emulador · fase-divoox-entrar-con-viaje-27dic
 2026-12-26 · revisor · control de la dirección del paquete corregido, pasado otra vez por 13 paquetes de iPhone reales, sin correr pruebas · ok, visto bueno; falta nube · dc48bc8cd60
@@ -727,3 +731,4 @@
   2026-12-26 · revisor-calidad · C-ANUNCIO-NO-TAPA-CHAT, arreglo de la prueba (1eb06822edf) APROBADO; nube en verde y rojo visto; firmado por Gerencia · hecho · 1eb06822edf
   2026-12-26 · revisor de calidad · Camiones cuarta vuelta a961766ee21..f3b287931f1 (Venezuela): DEVUELTO; la ganancia del conductor en la referencia sale en gris; 609/609 y web firmada sobre a961766ee21 · falló · f3b287931f1
   2026-12-26 · revisor de calidad · Camiones quinta vuelta f3b287931f1..ab3b2c49132 (Venezuela): APROBADO a falta de la nube; ganancia en verde, tope alto y bloqueo con prueba vista en rojo, 392/392; guion de capturas leído, sin ejecutar · ok · ab3b2c49132
+  2026-12-27 · desarrollador · C-CARGA-COMISION-UNA-REGLA (todos los países): Carga aparta y cobra la misma comisión que ofrece (la de Carro) y usan una sola regla el agente de avisos y la salud; cuatro pruebas, vistas en rojo [para: revisor-calidad, tesorero] · ok

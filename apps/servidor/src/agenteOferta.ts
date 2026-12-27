@@ -5,7 +5,7 @@ import { zonaRealSql } from './cuentaPais';
 import { nuevoId } from './cripto';
 import type { Env } from './env';
 import { SQL_PUNTOS_ESPERA_MONTO } from './esperaPuntos';
-import { comisionConductor } from './finanzas/conductor';
+import { comisionConductor, servicioFinancieroViaje } from './finanzas/conductor';
 import { SQL_TARIFA_SERVICIO } from './finanzas/quienPaga';
 import { horaDeCiudad } from './llamadoConectarse';
 import { notificar } from './notificaciones';
@@ -223,11 +223,6 @@ export function textoAvisoGerente(idioma: 'es' | 'en', servicio: string, zona: s
       };
 }
 
-const SERVICIO_FINANCIERO = new Map<string, 'ride' | 'car'>([
-  ['moto', 'ride'],
-  ['carro', 'car'],
-]);
-
 const sqlFecha = (d: Date) => d.toISOString().replace('T', ' ').slice(0, 19);
 const aFecha = (s: string) => new Date(`${s.replace(' ', 'T')}Z`);
 
@@ -421,7 +416,7 @@ export async function candidatosAgente(
   let sinSaldo = new Set<string>();
   if (v.total != null && v.moneda && v.pais) {
     const comision = await comisionConductor(db, {
-      servicio: SERVICIO_FINANCIERO.get(v.servicio_id) ?? 'ride',
+      servicio: servicioFinancieroViaje(v.servicio_id),
       pais: v.pais,
       ciudad: v.zona_id,
       moneda: v.moneda,
