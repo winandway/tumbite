@@ -1,5 +1,9 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+## 27 dic 2026 · C-AVISO-CON-GRUPO (todos los países, Divoox y Driver Android)
+
+- [ ] [para: desarrollador] `fase-avisos-con-grupo-apps-27dic`: correr la prueba (rojo y verde), compilar y medir en la primera edición de Android 16 con otro aviso en la bandeja: suena, sale una sola vez, abre lo mismo al tocarlo y «Llamada perdida» lo calla.
+
 ## 27 dic 2026 · Que ningún conductor se desconecte sin querer (todos los países, Driver siguiente)
 
 - [x] [para: revisor-calidad] (aprobado, 38c264d0010) C-CADA-BARRA-SU-ORDEN en la rama local `fase-driver-desconexion-clara-27dic`, sin empujar: cada barra manda su propia orden. Visto en pruebas; sin teléfono ni emulador.
