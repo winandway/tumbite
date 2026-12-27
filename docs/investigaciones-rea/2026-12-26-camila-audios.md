@@ -113,12 +113,12 @@ El texto entra al hilo COMO EL MENSAJE de la persona → la ráfaga lo une con s
 Camila contesta todo junto; pregunta solo por lo dudoso
 ```
 
-- Una pieza: `apps/servidor/src/camila/percepcion/` (formato, motor, recorrido, contadores).
+- Una pieza: `apps/servidor/src/camila/percepcion/` (formato, motor, recorrido).
 - El motor es intercambiable: lista cerrada `MOTORES_ESCUCHA`, elegido por ajuste del servidor. Sin
   ajuste la escucha está apagada; el motor elegido (sección 8) se enciende poniendo su nombre en el ajuste.
 - Cada audio deja una fila en `camila_medios` con su estado: `transcrito`, `entendido_mal`, `sin_voz`,
   `no_transcribio`, `apagado`, `tope`, `muy_largo`, `grande`, `formato`, `no_descargo`, `sin_archivo`,
-  `solo_personas`. De ahí salen los contadores del panel.
+  `solo_personas`. De ahí se mide.
 - El archivo de audio no se guarda. El equipo lo sigue abriendo desde el panel mientras Meta lo tenga.
 - Topes en código: 50 centavos al día, 5 minutos por audio, 12 audios por persona al día, 5 MB.
 

@@ -1079,8 +1079,6 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Esa imagen ya no está disponible.', 'That image is no longer available.'],
   ['Esa imagen ya se envió.', 'That image was already sent.'],
   ['No encontramos ese reporte.', 'We couldn’t find that report.'],
-  ['No encontramos ese audio.', 'We couldn’t find that voice message.'],
-  ['Escribe lo que dijo la persona.', 'Type what the person said.'],
   ['Ese tamaño de foto no existe.', 'That photo size doesn’t exist.'],
   [
     'Esa foto no es de tu negocio. Súbela otra vez.',

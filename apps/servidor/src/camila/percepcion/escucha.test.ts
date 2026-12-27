@@ -10,7 +10,7 @@ import {
   simularMeta,
 } from './pruebas/escenario';
 import { formatoDeChat } from '../formatoChat';
-import { ESTADOS_BAJADOS, REGLAS_DE_MEDIOS, RESPUESTA_AUDIO, entender } from './escucha';
+import { REGLAS_DE_MEDIOS, RESPUESTA_AUDIO, entender } from './escucha';
 import { audioDePrueba, conDuracion } from './pruebas/audios';
 import {
   GLOSARIO,
@@ -494,7 +494,7 @@ describe('C-CAMILA-ESCUCHA: cada fallo se distingue y se le dice a la persona', 
     });
   });
 
-  it('PANEL: recibidos, descargados, transcritos y errores por causa, con su evidencia y su corrección', async () => {
+  it('SE PUEDE MEDIR: cada audio deja una fila con su estado, su duración y su costo; el que no pasó por el motor cuesta cero', async () => {
     const s = await escenario(ENCENDIDO);
     simularMeta({ ...VOZ, 'media-caido': { estadoInfo: 503 } });
     let vuelta = 0;
@@ -509,59 +509,14 @@ describe('C-CAMILA-ESCUCHA: cada fallo se distingue y se le dice a la persona', 
     await s.entra([nota('wamid.3', 'media-caido')]);
     await s.entra([nota('wamid.4', null)]);
 
-    const admin = (await s.m.cuenta('admin')).token;
-    const cliente = (await s.m.cuenta('cliente')).token;
-    const r = await s.m.llamar('GET', '/datos/admin/camila/percepcion', undefined, admin);
-    expect(r.estado).toBe(200);
-    expect(r.datos).toMatchObject({
-      encendido: true,
-      motor: 'transcribe-principal',
-      audios: {
-        recibidos: 4,
-        descargados: 2,
-        transcritos: 1,
-        errores: { no_transcribio: 1, no_descargo: 1, sin_archivo: 1 },
-      },
-    });
-    expect(r.datos.audios.microdolares).toBeGreaterThan(0);
-    expect(r.datos.audios.segundos).toBeGreaterThanOrEqual(12);
-    expect(r.datos.porDia[0]).toMatchObject({ recibidos: 4, descargados: 2, transcritos: 1 });
-    // Solo el equipo.
-    expect(
-      (await s.m.llamar('GET', '/datos/admin/camila/percepcion', undefined, cliente)).estado,
-    ).toBe(403);
-
-    // La evidencia de cada número, sin nombre ni celular; y la corrección queda junto al original.
-    const lista = await s.m.llamar(
-      'GET',
-      '/datos/admin/camila/percepcion/audios?estado=transcrito',
-      undefined,
-      admin,
-    );
-    expect(lista.datos.audios).toHaveLength(1);
-    expect(JSON.stringify(lista.datos)).not.toMatch(/Marina|584121234567/);
-    const id = lista.datos.audios[0].id as string;
-    const corrige = await s.m.llamar(
-      'POST',
-      `/datos/admin/camila/percepcion/audios/${id}/correccion`,
-      { texto: 'La aplicación se me queda en blanco cuando abro el mapa de calor.' },
-      admin,
-    );
-    expect(corrige.estado).toBe(200);
-    const fila = await s.m.DB.prepare('SELECT texto, correccion FROM camila_medios WHERE id = ?')
-      .bind(id)
-      .first<{ texto: string; correccion: string }>();
-    expect(fila!.texto).toBe('La aplicación se me queda en blanco cuando abro el mapa.');
-    expect(fila!.correccion).toContain('mapa de calor');
-    expect(
-      (await s.m.llamar('GET', '/datos/admin/camila/percepcion', undefined, admin)).datos.audios
-        .corregidos,
-    ).toBe(1);
-  });
-
-  it('los estados que cuentan como «descargado» son los que pasaron por los bytes', () => {
-    expect(ESTADOS_BAJADOS).not.toContain('no_descargo');
-    expect(ESTADOS_BAJADOS).not.toContain('sin_archivo');
-    expect(ESTADOS_BAJADOS).toContain('apagado');
+    const filas = await s.medios();
+    expect(filas.map((f) => f.estado)).toEqual([
+      'transcrito',
+      'no_transcribio',
+      'no_descargo',
+      'sin_archivo',
+    ]);
+    expect(filas.map((f) => f.microdolares > 0)).toEqual([true, true, false, false]);
+    expect(filas[0]!.duracion_ms).toBeGreaterThan(1_000);
   });
 });

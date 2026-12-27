@@ -6331,10 +6331,6 @@ CREATE TABLE IF NOT EXISTS camila_medios (
   dudosos INTEGER NOT NULL DEFAULT 0,
   motor TEXT,
   microdolares INTEGER NOT NULL DEFAULT 0,
-  -- La transcripción corregida por una persona del equipo (para medir y aprender de los errores).
-  correccion TEXT,
-  corregido_por TEXT,
-  corregido_en TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS camila_medios_dia ON camila_medios(creado_en);

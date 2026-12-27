@@ -4115,9 +4115,6 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "dudosos",
     "motor",
     "microdolares",
-    "correccion",
-    "corregido_por",
-    "corregido_en",
     "creado_en"
   ],
   "camila_casos": [

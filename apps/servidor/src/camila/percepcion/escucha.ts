@@ -27,7 +27,7 @@ import {
  * mismo momento y Camila contesta todo junto. Lo que se oyó mal va entre «[¿ ?]» y Camila pregunta solo
  * por eso; nunca se le pide que escriba todo de nuevo si se entendió.
  *
- * Cada audio deja UNA fila en `camila_medios` (el panel cuenta de ahí: recibidos, bajados, transcritos,
+ * Cada audio deja UNA fila en `camila_medios` (de ahí se mide: recibidos, bajados, transcritos,
  * errores por causa). El archivo de audio NO se guarda: se baja, se transcribe y se suelta.
  */
 export type EstadoMedio =
@@ -55,18 +55,6 @@ export type EstadoMedio =
   | 'sin_archivo'
   /** La persona pidió que solo la atiendan personas: su audio no sale a ningún motor. */
   | 'solo_personas';
-
-/** Los estados en que el audio SÍ se bajó (para el contador «descargados»). */
-export const ESTADOS_BAJADOS: readonly EstadoMedio[] = [
-  'transcrito',
-  'entendido_mal',
-  'sin_voz',
-  'no_transcribio',
-  'apagado',
-  'tope',
-  'muy_largo',
-  'formato',
-];
 
 /** Como mucho estos audios por persona al día pasan al motor. */
 export const MAX_AUDIOS_PERSONA_DIA = 12;
