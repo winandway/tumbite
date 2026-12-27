@@ -23,7 +23,7 @@ Camila les dijo a conductores aprobados de una ciudad abierta que allá no habí
 
 ## Riesgo y consecuencias
 
-Riesgo medio. Toca toda respuesta de Camila antes de salir: si reconociera mal una frase correcta, la cambiaría por el dato de la ciudad. Se probó en seco, solo leyendo, sobre todas sus respuestas desde el 14 de diciembre, y se leyó cada cambio (esa prueba en seco es de la parte de las ciudades; la de la barra es posterior y no se midió así). Reconoce formas de decirlo, no intenciones: puede escaparse alguna manera de negar, y puede cambiar alguna frase correcta que no esté en las pruebas. La parte de la barra solo lee la base cuando el texto manda a conectarse; si no la puede leer, el texto sale como estaba. No toca tablas, dinero ni permisos, y no hace otra llamada al modelo.
+Riesgo medio. Toca toda respuesta de Camila antes de salir: si reconociera mal una frase correcta, la cambiaría por el dato de la ciudad. Se probó en seco, solo leyendo, sobre todas sus respuestas desde el 14 de diciembre, y se leyó cada cambio (la de la barra se pasó aparte, también solo leyendo, sobre las respuestas de esos días que hablan de conectarse: se leyeron una por una las formas distintas que cambiaría). Reconoce formas de decirlo, no intenciones: puede escaparse alguna manera de negar, y puede cambiar alguna frase correcta que no esté en las pruebas. La parte de la barra solo lee la base cuando el texto manda a conectarse; si no la puede leer, el texto sale como estaba. No toca tablas, dinero ni permisos, y no hace otra llamada al modelo.
 
 ## Cómo se vuelve atrás
 

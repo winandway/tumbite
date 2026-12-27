@@ -174,6 +174,73 @@ describe('C-CAMILA-CIUDAD-COMPROBADA: la barra de conectarse', () => {
     expect(await comprobarBarra(e.m.DB, e.cond.id, t, 'es')).toBe(t);
   });
 
+  it.each([
+    'Toca Documentos y sube tu cédula antes de conectarte.',
+    'Toca «Saldo» para recargar; sin saldo no te deja conectar.',
+    'Toca Cambiar mi ciudad y elige Valencia para conectarte allá.',
+    'Toca Vehículo para agregar tu carro y así poder conectarte en Valencia.',
+    'Toca la campana para ver por qué no te pudiste conectar.',
+    'Elige Valencia y desliza para conectarte allá.',
+    'Conéctate a internet y vuelve a abrir la app.',
+    'Conéctate con tu Gerente si tienes dudas.',
+    'Cuando tu ciudad abra, desliza para conectarte.',
+    'Desliza para completar la entrega.',
+    'La barra no desliza para conectarte: lo estamos mirando.',
+    'Toca «Conectar mi cuenta bancaria» y llena tus datos.',
+    '¿En qué pantalla te quedas: al tocar «Desliza para conectarte» o antes?',
+    'Si la barra «Desliza para conectarte» no aparece, mándame la captura.',
+    'Tap your profile to see why you could not go online.',
+  ])('no toca lo que no lo manda a la barra: «%s»', async (t) => {
+    const e = await escenario();
+    expect(await comprobarBarra(e.m.DB, e.cond.id, t, 'es')).toBe(t);
+  });
+
+  it.each([
+    'Desliza para ponerte en línea.',
+    'Conéctate y te llegan carreras.',
+    'Solo deslizas «Desliza para conectarte» hasta el final.',
+    'Dale a «Conectarme» y listo.',
+    'Conéctate y quédate disponible; los pedidos te llegan cuando haya clientes cerca.',
+    'Entra a Driver y conéctate.',
+    'Toca el botón de conectarte.',
+    'Ya puedes deslizar para conectarte en Mariara.',
+    'Swipe the bar to connect.',
+    'Press Go online.',
+    'Slide to go online.',
+  ])('cambia lo que lo manda a la barra: «%s»', async (t) => {
+    const e = await escenario();
+    const r = await comprobarBarra(e.m.DB, e.cond.id, t, 'es');
+    expect(r).toMatch(VERDAD);
+    expect(r).not.toContain(t);
+  });
+
+  it.each([
+    [
+      'Tu cédula está vencida: súbela en Documentos. Cuando la aprueben, desliza para conectarte. Recuerda recargar tu saldo.',
+      /^Tu cédula está vencida: súbela en Documentos\. Tu zona .* conectarte\. Recuerda recargar tu saldo\.$/,
+    ],
+    [
+      'Tap Documents to upload your ID, then go online.',
+      /^Tap Documents to upload your ID\. Tu zona .* conectarte\.$/,
+    ],
+    [
+      'Abre Divoox Driver, permite la ubicación y las notificaciones, y toca «Conectarse».',
+      /^Abre Divoox Driver, permite la ubicación y las notificaciones\. Tu zona .* conectarte\.$/,
+    ],
+    [
+      '2. Recarga tu saldo y desliza para conectarte.',
+      /^2\. Recarga tu saldo\. Tu zona .* conectarte\.$/,
+    ],
+  ])(
+    'conserva lo que sí tiene que hacer y no dice que no es de su cuenta: «%s»',
+    async (t, sale) => {
+      const e = await escenario();
+      const r = await comprobarBarra(e.m.DB, e.cond.id, t, 'es');
+      expect(r).toMatch(sale);
+      expect(r).not.toMatch(/no es una falla/);
+    },
+  );
+
   it('lo que dice de su zona pasa entero por la comprobación de ciudades, en los dos idiomas', async () => {
     const e = await escenario();
     for (const i of ['es', 'en'] as const) {
