@@ -626,6 +626,21 @@ describe('Flex · carga por escaneo (C-FLEX-ESCANEO)', () => {
     );
     expect(cancelada.datos.ruta.estado).toBe('cancelada');
     expect(JSON.stringify(cancelada.datos)).not.toMatch(/clave 1234|portón negro/);
+    // Terminada tampoco: ya no tiene que entrar a ninguna casa.
+    for (const estado of ['completada', 'con_incidencias']) {
+      await m.DB.prepare('UPDATE rutas_flex SET estado = ? WHERE id = ?')
+        .bind(estado, rutaId)
+        .run();
+      const cerrada = await llamar(
+        m,
+        'GET',
+        `${B}/conductor/rutas/${rutaId}`,
+        undefined,
+        cond.token,
+      );
+      expect(cerrada.datos.ruta.estado).toBe(estado);
+      expect(JSON.stringify(cerrada.datos)).not.toMatch(/clave 1234|portón negro/);
+    }
   });
 });
 

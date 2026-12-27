@@ -299,6 +299,18 @@ describe('C-CONDUCTOR-CONFIANZA', () => {
       deConfianza: true,
       clienteNombre: 'Marta',
     });
+    // C-REFERENCIA-PRIVADA: si el viaje es para otra persona, ningún nombre sale antes de aceptar.
+    await e.m.DB.prepare("UPDATE viajes SET pasajero_nombre = 'Rosa Pérez' WHERE operacion_id = ?")
+      .bind(id)
+      .run();
+    const paraRosa = await e.m.llamar(
+      'GET',
+      '/datos/conductor/operaciones/ofertas',
+      undefined,
+      fiel.token,
+    );
+    expect(paraRosa.datos.ofertas[0]).toMatchObject({ deConfianza: true, clienteNombre: null });
+    expect(JSON.stringify(paraRosa.datos)).not.toMatch(/Rosa|Marta/);
   });
 
   it('si no está conectado, un viaje para ya va directo a los demás (no se espera)', async () => {
