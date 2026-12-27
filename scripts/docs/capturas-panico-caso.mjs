@@ -1,6 +1,6 @@
 // C-PANICO-PREGUNTA (16 dic 2026): las capturas de la guía interna «Un pánico: qué hacer, paso a paso»
 // sobre las pantallas REALES del panel del Gerente (la misma tarjeta del superadmin), con datos
-// neutros fijos (C-DOCS-SIN-DATOS-REALES): «Ciudad de ejemplo» en español, «Sample City» en inglés,
+// neutros fijos (C-DOCS-SIN-DATOS-REALES): «Ciudad de ejemplo» en español, «Novi, Michigan» en inglés,
 // personas de ejemplo y celulares de la serie 555. Las respuestas del servidor se simulan en el
 // navegador: nada toca una base.
 //
@@ -35,7 +35,10 @@ const hace = (min) =>
   new Date(Date.now() - min * 60_000).toISOString().slice(0, 19).replace('T', ' ');
 
 function datosDeEjemplo(en, conPermiso) {
-  const ciudad = en ? 'Sample City' : 'Ciudad de ejemplo';
+  const ciudad = en ? 'Novi, Michigan' : 'Ciudad de ejemplo';
+  // C-CAPTURAS-POR-IDIOMA: en inglés el mapa y los celulares son de Novi, Michigan.
+  const [lat, lng] = en ? [42.4806, -83.4755] : [10.16, -68.0];
+  const cel = (fin) => `${en ? '+1 248 555' : '+1 305 555'} ${fin}`;
   const n = en
     ? ['Alex Carter', 'Jamie Brooks', 'Taylor Reed', 'Morgan Hayes']
     : ['Ana Pérez', 'Luis Gómez', 'María Torres', 'José Rivas'];
@@ -43,8 +46,8 @@ function datosDeEjemplo(en, conPermiso) {
     id: `panico-${i}`,
     operacion_id: `viaje-${i}`,
     rol: 'pasajero',
-    lat: 10.16,
-    lng: -68.0,
+    lat,
+    lng,
     creado_en: hace(3 + i * 4),
     zona: ciudad,
     toques: 1,
@@ -52,9 +55,9 @@ function datosDeEjemplo(en, conPermiso) {
     escalada_en: null,
     nombre: n.at(i),
     cliente_nombre: n.at(i),
-    cliente_telefono: `+1 305 555 01${40 + i}`,
+    cliente_telefono: cel(`01${40 + i}`),
     conductor_nombre: n[3],
-    conductor_telefono: '+1 305 555 0150',
+    conductor_telefono: cel('0150'),
     ...extra,
   });
   const casos = [
@@ -65,16 +68,16 @@ function datosDeEjemplo(en, conPermiso) {
     viaje(3, {
       nombre: n[0],
       cliente_nombre: n[0],
-      cliente_telefono: '+1 305 555 0140',
+      cliente_telefono: cel('0140'),
       viajero_nombre: n[2],
-      viajero_telefono: '+1 305 555 0144',
+      viajero_telefono: cel('0144'),
       respuesta: 'ayuda',
       respondida_en: hace(11),
       bien_despues_en: hace(9),
       en_curso: 1,
       ubicacion_en: hace(12),
-      conductor_lat: 10.171,
-      conductor_lng: -67.992,
+      conductor_lat: lat + 0.011,
+      conductor_lng: lng + 0.008,
       conductor_ubicacion_en: hace(1),
     }),
   ];
@@ -86,11 +89,11 @@ function datosDeEjemplo(en, conPermiso) {
     nombre: n[3],
     codigo: 'DVX-0001',
     conductor_nombre: n[3],
-    conductor_telefono: '+1 305 555 0150',
+    conductor_telefono: cel('0150'),
     zona: ciudad,
     pais: en ? 'US' : 'VE',
-    lat: 10.16,
-    lng: -68.0,
+    lat,
+    lng,
     toques: 1,
     anterior: 0,
     plegada: 0,
