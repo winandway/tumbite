@@ -208,7 +208,9 @@ export function faseAlCambiarEntrante(
 ): FaseLlamada | null {
   const id = ahora?.id ?? null;
   if (id === antes) return null;
-  if (id && (fase.tipo === 'nada' || fase.tipo === 'fin')) return { tipo: 'entrante', id };
+  // C-LLAMADA-WEB: si colgó y volvió a llamar mientras aún sonaba, se contesta la nueva, no la cerrada.
+  if (id && (fase.tipo === 'nada' || fase.tipo === 'fin' || fase.tipo === 'entrante'))
+    return { tipo: 'entrante', id };
   if (!id && fase.tipo === 'entrante') return { tipo: 'nada' };
   return null;
 }
