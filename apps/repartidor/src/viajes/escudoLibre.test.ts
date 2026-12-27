@@ -13,6 +13,7 @@ import {
   ZOOM_BAJA,
   cabeElZoom,
   chatEnFila,
+  hojaEnSuTope,
   topeDeLaHoja,
 } from './escudoLibre';
 
@@ -247,8 +248,9 @@ describe('C-ESCUDO-LIBRE · el escudo del viaje, entero en cualquier pantalla y 
   });
 
   it('la pantalla usa ese tope y esa fila', () => {
+    expect(viaje).toContain('altoMaximo={topeHoja}');
     expect(viaje).toMatch(
-      /altoMaximo=\{topeDeLaHoja\(\{\s*altoPantalla,\s*altoLetrero: sinIniciar \? null : altoLetrero,\s*conNavegar,\s*huecoLogo: HUECO_LOGO_MAPA,\s*\}\)\}/,
+      /const topeHoja = topeDeLaHoja\(\{\s*altoPantalla,\s*altoLetrero: sinIniciar \? null : altoLetrero,\s*conNavegar,\s*huecoLogo: HUECO_LOGO_MAPA,\s*\}\);/,
     );
     expect(viaje).toContain("const conNavegar = viaje.estado !== 'conductor_llego' && !enParada;");
     expect(viaje).toContain("flexDirection: botonesEnFila ? 'row' : 'column',");
@@ -279,6 +281,31 @@ describe('C-ESCUDO-LIBRE · el escudo del viaje, entero en cualquier pantalla y 
       'utf8',
     );
     expect(deslizador).toContain(`const ALTO_ACCION = ${DESLIZADOR};`);
+  });
+
+  it('«ya confirmó» va arriba del resumen solo cuando la hoja llegó a su tope', () => {
+    const tope = topeDeLaHoja({
+      altoPantalla: 536,
+      altoLetrero: 92,
+      conNavegar: true,
+      huecoLogo: HUECO_LOGO,
+    })!;
+    expect(hojaEnSuTope(tope, tope)).toBe(true);
+    // El botón más alto que el tope: también está recortado.
+    expect(hojaEnSuTope(tope + 30, tope)).toBe(true);
+    expect(hojaEnSuTope(tope - 1, tope)).toBe(false);
+    expect(hojaEnSuTope(250, undefined)).toBe(false);
+
+    const resumen = viaje.slice(viaje.indexOf('resumen={'), viaje.indexOf('viaje-pendiente'));
+    const arriba = resumen.indexOf('{avisoArriba ? avisoAbordaje : null}');
+    expect(arriba).toBeGreaterThan(0);
+    expect(arriba).toBeLessThan(resumen.indexOf('viaje-sin-senal'));
+    const final = viaje.indexOf('{avisoArriba ? null : avisoAbordaje}');
+    expect(final).toBeGreaterThan(viaje.indexOf('testID="viaje-pendiente"'));
+    expect(viaje).toContain('const avisoArriba = hojaEnSuTope(altoHoja, topeHoja);');
+    // Arriba o abajo suma lo mismo al alto: el aviso no salta de un lado a otro.
+    expect(viaje).toContain('marginTop: avisoArriba ? 0 : -8,');
+    expect(viaje).toContain('marginBottom: avisoArriba ? 0 : 8,');
   });
 
   it('con el botón más alto que el sitio libre (foto y código de un envío), se ve entero igual', () => {

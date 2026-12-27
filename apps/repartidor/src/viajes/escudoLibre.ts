@@ -83,3 +83,12 @@ export function chatEnFila(m: {
   const arriba = m.altoPantalla - m.altoHoja - ESCUDO_SUBE - columna;
   return arriba < finDeArriba(m.altoLetrero, m.conNavegar);
 }
+
+/**
+ * ¿La hoja corta ya llegó a su tope? Entonces el final del resumen queda escondido hasta deslizar: lo que
+ * el conductor tiene que entender ya (el pasajero confirmó, no hay código que pedir) pasa arriba. Mover ese
+ * aviso no cambia el alto del resumen, así que esto no va y viene.
+ */
+export function hojaEnSuTope(altoHoja: number, tope: number | undefined): boolean {
+  return tope != null && altoHoja >= Math.floor(tope);
+}

@@ -1,5 +1,5 @@
 import { ZoomViaje, useZoomViaje } from './ZoomViaje';
-import { cabeElZoom, chatEnFila, topeDeLaHoja } from './escudoLibre';
+import { cabeElZoom, chatEnFila, hojaEnSuTope, topeDeLaHoja } from './escudoLibre';
 import { CuentaTarifa } from './CuentaTarifa';
 import { EmergenciaViaje } from './EmergenciaViaje';
 import { type TerceroOferta, textosTercero } from './tercero';
@@ -1365,6 +1365,39 @@ export function ViajeActivo({
       conNavegar,
       botones: 1 + (conLlamada ? 1 : 0) + (siguiendo ? 0 : 1),
     });
+  const topeHoja = topeDeLaHoja({
+    altoPantalla,
+    altoLetrero: sinIniciar ? null : altoLetrero,
+    conNavegar,
+    huecoLogo: HUECO_LOGO_MAPA,
+  });
+  // C-PIN-CON-SALIDA: el pasajero confirmó desde su app; se empieza sin código. Va al final del resumen,
+  // pegado al botón; con la hoja en su tope ese final queda escondido, y entonces va arriba.
+  const avisoArriba = hojaEnSuTope(altoHoja, topeHoja);
+  const avisoAbordaje =
+    abordaje && (viaje.estado === 'conductor_llego' || viaje.estado === 'asignado') ? (
+      <View
+        testID="viaje-abordaje-confirmado"
+        accessibilityRole="summary"
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          borderWidth: 1.5,
+          borderColor: '#1E7F43',
+          borderRadius: 14,
+          padding: 14,
+          marginTop: avisoArriba ? 0 : -8,
+          marginBottom: avisoArriba ? 0 : 8,
+          backgroundColor: DK.blanco,
+        }}
+      >
+        <Icono nombre="checkmark-circle" tamano={26} color="#1E7F43" />
+        <Text style={{ flex: 1, color: '#1E7F43', fontWeight: '700', fontSize: 16 }}>
+          {t.abordajeConfirmado}
+        </Text>
+      </View>
+    ) : null;
   const accionDeLaHoja = <AccionFijaEnLinea registro={accionHoja} />;
 
   return (
@@ -1520,12 +1553,7 @@ export function ViajeActivo({
         ) : null}
         <HojaViaje
           abierta={hojaAbierta}
-          altoMaximo={topeDeLaHoja({
-            altoPantalla,
-            altoLetrero: sinIniciar ? null : altoLetrero,
-            conNavegar,
-            huecoLogo: HUECO_LOGO_MAPA,
-          })}
+          altoMaximo={topeHoja}
           alAlternar={() => setHojaAbierta((x) => !x)}
           etiquetaAlternar={
             !hojaAbierta ? tm.verDetalles : sinIniciar ? tm.ocultarDetalles : tm.verMapa
@@ -1562,6 +1590,7 @@ export function ViajeActivo({
           }
           resumen={
             <View style={{ gap: 8 }}>
+              {avisoArriba ? avisoAbordaje : null}
               {avisoGuardado || (sinSenal?.pendientes ?? 0) > 0 || sinRed ? (
                 <View
                   testID="viaje-sin-senal"
@@ -1677,31 +1706,7 @@ export function ViajeActivo({
                   <Text style={{ color: COLOR.aviso, fontWeight: '800' }}>{tm.verDetalles}</Text>
                 </Pressable>
               ) : null}
-              {/* C-PIN-CON-SALIDA: el pasajero confirmó desde su app; se empieza sin código. Es un
-                  aviso: va al final del resumen, pegado al botón, y con letra enorme se desliza. */}
-              {abordaje && (viaje.estado === 'conductor_llego' || viaje.estado === 'asignado') ? (
-                <View
-                  testID="viaje-abordaje-confirmado"
-                  accessibilityRole="summary"
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 10,
-                    borderWidth: 1.5,
-                    borderColor: '#1E7F43',
-                    borderRadius: 14,
-                    padding: 14,
-                    marginTop: -8,
-                    marginBottom: 8,
-                    backgroundColor: DK.blanco,
-                  }}
-                >
-                  <Icono nombre="checkmark-circle" tamano={26} color="#1E7F43" />
-                  <Text style={{ flex: 1, color: '#1E7F43', fontWeight: '700', fontSize: 16 }}>
-                    {t.abordajeConfirmado}
-                  </Text>
-                </View>
-              ) : null}
+              {avisoArriba ? null : avisoAbordaje}
             </View>
           }
         >
