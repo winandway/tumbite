@@ -13,6 +13,7 @@ import {
   CLAVE_OFERTA_AVISO_NORMAL,
   avisoNormalDeValor,
   olvidarOfertaAvisoNormal,
+  valorAvisoNormal,
 } from '../ofertaAvisoNormal';
 import { CLAVE_SEGUNDOS_OFERTA, ajustesDeValor, olvidarSegundosOferta } from '../tiempoOferta';
 
@@ -109,7 +110,7 @@ ofertaSegundosRutas.put('/admin/oferta-aviso-normal', async (c) => {
         `INSERT INTO config (clave, valor) VALUES (?, ?)
          ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, actualizado_en = datetime('now')`,
       )
-      .bind(CLAVE_OFERTA_AVISO_NORMAL, encendido ? 'si' : 'no'),
+      .bind(CLAVE_OFERTA_AVISO_NORMAL, valorAvisoNormal(encendido)),
     db
       .prepare(
         'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',

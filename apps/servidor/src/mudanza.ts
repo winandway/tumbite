@@ -239,6 +239,8 @@ export const CONFIG_GLOBAL: readonly RegExp[] = [
   /^verificar_celular_masivo$/,
   // C-CONFIG-LLEGA-AL-ESTADO: los usos diarios del modo destino que fija el equipo por país.
   /^modo_destino_usos:/,
+  // C-OFERTA-AVISO-NORMAL: la vuelta atrás de la oferta muda se enciende para todos los estados.
+  /^oferta_aviso_normal$/,
   /^oferta_radio$/,
   /^oferta_segundos$/,
   /^pago_pico$/,

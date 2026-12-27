@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { asegurarEsquema } from './esquema';
 import { copiarEsquemaDeLaCentral } from './esquemaCelda';
 import { NO_SE_MUDAN, TABLAS_GLOBALES, leerTablas } from './mudanza';
+import {
+  CLAVE_OFERTA_AVISO_NORMAL,
+  ofertaVaPorAvisoNormal,
+  olvidarOfertaAvisoNormal,
+  valorAvisoNormal,
+} from './ofertaAvisoNormal';
 import { crearBasePruebas } from './pruebas/d1';
 import { replicarGlobales } from './replicaGlobal';
 
@@ -70,5 +76,38 @@ describe('C-CONFIG-LLEGA-AL-ESTADO', { timeout: 120_000 }, () => {
       expect(TABLAS_GLOBALES.includes(t), t).toBe(true);
       expect(NO_SE_MUDAN.has(t), t).toBe(false);
     }
+  });
+
+  // C-OFERTA-AVISO-NORMAL: se guarda en la central y cada estado lee su base al mandar la oferta.
+  it('la vuelta atrás de la oferta muda se enciende y se apaga también en el estado', async () => {
+    const central = crearBasePruebas();
+    const celda = crearBasePruebas();
+    await asegurarEsquema(central, null, 'DB');
+    await copiarEsquemaDeLaCentral(central, celda, ['table']);
+    await asegurarEsquema(celda, null, 'VE-CAR');
+    const poner = (encendido: boolean) =>
+      central
+        .prepare('INSERT OR REPLACE INTO config (clave, valor) VALUES (?, ?)')
+        .bind(CLAVE_OFERTA_AVISO_NORMAL, valorAvisoNormal(encendido))
+        .run();
+    const enElEstado = () => {
+      olvidarOfertaAvisoNormal(celda);
+      return ofertaVaPorAvisoNormal(celda);
+    };
+    expect(await enElEstado()).toBe(false);
+    await poner(true);
+    await replicarGlobales(central, celda);
+    expect(await enElEstado()).toBe(true);
+
+    // Otro servidor la apagó y copió; este la vuelve a encender: no puede creer que «no cambió nada».
+    await celda
+      .prepare('UPDATE config SET valor = ? WHERE clave = ?')
+      .bind(valorAvisoNormal(false), CLAVE_OFERTA_AVISO_NORMAL)
+      .run();
+    expect(await enElEstado()).toBe(false);
+    await new Promise((listo) => setTimeout(listo, 5));
+    await poner(true);
+    await replicarGlobales(central, celda);
+    expect(await enElEstado()).toBe(true);
   });
 });

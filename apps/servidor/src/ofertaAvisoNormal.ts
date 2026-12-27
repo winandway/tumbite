@@ -13,7 +13,15 @@ const CACHE_MS = 60_000;
 
 const memoria = new WeakMap<D1Database, { hasta: number; encendido: boolean }>();
 
-export const avisoNormalDeValor = (valor: string | null | undefined) => valor === 'si';
+export const avisoNormalDeValor = (valor: string | null | undefined) =>
+  valor?.split('|')[0] === 'si';
+
+/**
+ * Lleva la hora del cambio: la réplica a los estados recuerda por servidor lo último que copió. Con un
+ * «sí» pelado, encender, apagar y volver a encender seguido podía parecerle «sin cambios».
+ */
+export const valorAvisoNormal = (encendido: boolean, ahora = new Date()) =>
+  `${encendido ? 'si' : 'no'}|${ahora.toISOString()}`;
 
 export async function ofertaVaPorAvisoNormal(db: D1Database, ahora = Date.now()) {
   const guardado = memoria.get(baseReal(db));
