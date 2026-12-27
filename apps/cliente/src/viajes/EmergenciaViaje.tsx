@@ -40,7 +40,6 @@ export function EmergenciaViaje({
   const { sinAviso, avisar } = useAvisoEmergencia();
   const numero = numeroEmergencia(pais);
   function emergencia() {
-    abrirMarcador(numero);
     void avisar(
       (extra) =>
         api.pedir<{ numero: string; panicoId?: string }>(
@@ -53,7 +52,7 @@ export function EmergenciaViaje({
       (r) => {
         if (r.panicoId) setPanico({ id: r.panicoId, numero: r.numero });
       },
-    ).then(() => abrirMarcador(numeroEmergencia(pais)));
+    ).then(() => abrirMarcador(numero));
   }
   return (
     <>

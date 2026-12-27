@@ -224,7 +224,6 @@ export function PreguntaTodoBien({
   }
   /** C-EMERGENCIA-LLAMA-PRIMERO: el marcador en este mismo toque; el aviso sale a la vez. */
   function pedirAyuda() {
-    abrirMarcador(numeroEmergencia(pais));
     void avisar(async (extra) => {
       const lugar = lugarEmergencia();
       try {

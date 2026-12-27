@@ -341,7 +341,11 @@ export function crearApi(op: OpcionesApi) {
       const pausa = pausaHasta - Date.now();
       if (pausa > 0 && !extra?.senal?.aborted)
         await new Promise((r) => setTimeout(r, pausa + Math.floor(Math.random() * 1000)));
-    } else precarga.olvidar();
+    } else {
+      precarga.olvidar();
+      const pausa = pausaHasta - Date.now();
+      if (pausa > 0) await new Promise((r) => setTimeout(r, pausa));
+    }
     const headers: Record<string, string> = { accept: 'application/json', ...extra?.cabeceras };
     if (cuerpo !== undefined) headers['content-type'] = 'application/json';
     // El servidor contesta los avisos y errores en este idioma (el inglés es el principal).

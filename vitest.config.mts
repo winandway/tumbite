@@ -16,7 +16,7 @@ export default defineConfig({
       {
         test: {
           name: 'compartido',
-          include: ['ninguna/*.test.ts'],
+          include: ['packages/compartido/src/emergenciaSinPausa.test.ts'],
           environment: 'node',
         },
       },
@@ -58,7 +58,9 @@ export default defineConfig({
         test: {
           // C-APPS-DISENO: tokens y candados de las apps del celular (sin React Native).
           name: 'movil',
-          include: ['packages/movil/src/{emergencia,paisEmergencia,candadoPreguntaPanico}.test.ts'],
+          include: [
+            'packages/movil/src/{emergencia,paisEmergencia,preguntaPanicoLlama,candadoPreguntaPanico}.test.ts',
+          ],
           environment: 'node',
         },
       },

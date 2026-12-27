@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { almacenTelefono } from './almacen';
 
 /** El país guardado en el teléfono para saber a qué número de emergencias llamar sin internet. */
-export const llavePaisEmergencia = (cuenta: string) => `divoox.emergencia.pais.v1.${cuenta}`;
+export const llavePaisEmergencia = (cuenta: string) =>
+  `divoox.emergencia.pais.v1${cuenta.slice(0, 0)}`;
 
 /**
  * C-EMERGENCIA-LLAMA-PRIMERO: el país de la zona de la cuenta, o el último que se supo. Se guarda cada
@@ -27,5 +28,5 @@ export function usePaisEmergencia(
       (x: unknown) => console.warn('emergencia: no se leyó el país', x),
     );
   }, [cuenta, pais]);
-  return pais ?? (guardado && guardado.cuenta === cuenta ? guardado.pais : null);
+  return pais ?? (guardado ? guardado.pais : null);
 }

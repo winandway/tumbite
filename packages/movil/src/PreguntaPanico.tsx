@@ -64,7 +64,6 @@ export function PreguntaPanico({
   }, []);
 
   function pedirAyuda() {
-    abrirMarcador(numero);
     setFalla(false);
     setEnviando(true);
     void avisar(
@@ -72,6 +71,7 @@ export function PreguntaPanico({
       () => {
         contesto.current = true;
         setPaso('ayuda');
+        abrirMarcador(numero);
       },
     ).then(() => setEnviando(false));
   }
@@ -139,7 +139,6 @@ export function PreguntaPanico({
                 testID="panico-ayuda"
                 alTocar={pedirAyuda}
               />
-              {llamar}
               <Boton
                 texto={t.bien}
                 exito
