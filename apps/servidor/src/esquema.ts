@@ -323,6 +323,9 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['camila_personas', 'contacto_telefono', 'TEXT'],
   // C-CAMILA-NADIE-SIN-RESPUESTA: por dónde salió cada respuesta del equipo.
   ['camila_mensajes', 'salio_por', 'TEXT'],
+  // C-CAMILA-AVISA-PROBLEMAS: el aviso al equipo y el cierre sin arreglo.
+  ['camila_fallos', 'avisado_en', 'TEXT'],
+  ['camila_fallos', 'cerrado_sin_arreglo', 'INTEGER NOT NULL DEFAULT 0'],
   // C-PENDIENTE-ABANDONADO (13 nov 2026): huella de los datos con que se creó el pedido sin pagar.
   ['pedidos', 'huella_cuerpo', 'TEXT'],
   // C-FLOTA-PROPIA (10 nov 2026): el restaurante reparte con los suyos; respaldo con la red.

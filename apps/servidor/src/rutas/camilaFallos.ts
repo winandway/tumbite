@@ -4,7 +4,6 @@ import { z } from 'zod';
 import { alcanceEsTotal } from '@tumbite/compartido';
 import { accesoDe } from '../accesoInterno';
 import { MAX_ADJUNTO_BYTES, tipoAdjunto } from '../adjuntosTicket';
-import { correosEquipo } from '../avisosEquipo';
 import { enviarCorreo } from '../correo';
 import { nuevoId, sha256 } from '../cripto';
 import { desdeLaApp } from '../desdeLaApp';
@@ -272,7 +271,7 @@ camilaFallos.get('/admin/camila/fallos', async (c) => {
   const estado = c.req.query('estado') === 'arreglado' ? 'arreglado' : 'nuevo';
   const { results } = await base(c)
     .prepare(
-      `SELECT id, codigo, tipo, titulo, estado, reportes, primera_vez, ultima_vez, arreglado_en, nota_arreglo
+      `SELECT id, codigo, tipo, titulo, estado, reportes, primera_vez, ultima_vez, arreglado_en, nota_arreglo, cerrado_sin_arreglo
          FROM camila_fallos WHERE estado = ? AND reportes > 0 ORDER BY reportes DESC, ultima_vez DESC LIMIT 200`,
     )
     .bind(estado)
@@ -346,6 +345,24 @@ camilaFallos.get('/admin/camila/fallos/:id/captura/:reporte', async (c) => {
 });
 
 /**
+ * C-CAMILA-AVISA-PROBLEMAS: cerrar uno que no era un fallo (o que ya se resolvió por otra vía). No le escribe
+ * a nadie ni dice que está arreglado. Si alguien lo vuelve a reportar, se abre y avisa otra vez.
+ */
+camilaFallos.post('/admin/camila/fallos/:id/cerrar', async (c) => {
+  const yo = exigir(c, 'admin');
+  exigirAlcanceTotal(c);
+  const d = await leerCuerpo(c, z.object({ motivo: z.string().trim().min(4).max(200) }));
+  const r = await base(c)
+    .prepare(
+      "UPDATE camila_fallos SET estado = 'arreglado', cerrado_sin_arreglo = 1, arreglado_en = datetime('now'), arreglado_por = ?, nota_arreglo = ? WHERE id = ? AND estado = 'nuevo'",
+    )
+    .bind(yo.id, d.motivo, c.req.param('id'))
+    .run();
+  if (!r.meta.changes) throw new ErrorDatos('Ese fallo ya estaba cerrado.', undefined, 409);
+  return c.json({ ok: true });
+});
+
+/**
  * CERRAR EL CÍRCULO: el equipo marca el fallo como arreglado y publicado, y Camila le escribe a cada
  * persona que lo reportó (una sola vez a cada una), por su chat y por correo.
  */
@@ -359,7 +376,7 @@ camilaFallos.post('/admin/camila/fallos/:id/arreglado', async (c) => {
   // hayan quedado pendientes.
   await db
     .prepare(
-      "UPDATE camila_fallos SET estado = 'arreglado', arreglado_en = datetime('now'), arreglado_por = ?, nota_arreglo = ? WHERE id = ? AND estado <> 'arreglado'",
+      "UPDATE camila_fallos SET estado = 'arreglado', arreglado_en = datetime('now'), arreglado_por = ?, nota_arreglo = ?, cerrado_sin_arreglo = 0 WHERE id = ? AND (estado <> 'arreglado' OR cerrado_sin_arreglo = 1)",
     )
     .bind(yo.id, d.nota, id)
     .run();
@@ -714,32 +731,3 @@ camilaFallos.get('/camila-fallos/reportes', limiteIntentosPersistente(30, 60_000
   }
   return c.json({ aviso: AVISO_DATOS, fallos });
 });
-
-/** El resumen diario por correo al equipo: los fallos con reportes en las últimas 24 horas. */
-export async function resumenDiarioDeFallos(env: Env, db: D1Database) {
-  const { results } = await db
-    .prepare(
-      `SELECT codigo, tipo, titulo, reportes FROM camila_fallos
-        WHERE estado = 'nuevo' AND reportes > 0 AND ultima_vez > datetime('now', '-1 day')
-        ORDER BY reportes DESC LIMIT 30`,
-    )
-    .all<{ codigo: string; tipo: string; titulo: string; reportes: number }>();
-  if (!results.length) return 0;
-  const sitio = (env.SITIO_URL ?? 'https://divoox.com').replace(/\/$/, '');
-  const texto = `Fallos que reportaron los usuarios en las últimas 24 horas (${results.length}):\n\n${results
-    .map((f) => `${f.codigo}: ${f.reportes} persona(s). ${limpiarDato(f.titulo, 110)}`)
-    .join('\n')}\n\nAbre «Fallos reportados»:\n${sitio}/panel/camila`;
-  const destinos = await correosEquipo(env, 'sistema');
-  await Promise.all(
-    destinos.map((para) =>
-      enviarCorreo(env, {
-        de: 'avisos',
-        para,
-        idioma: 'es',
-        asunto: `Camila: ${results.length} fallo(s) reportado(s) hoy`,
-        texto,
-      }).catch((e: unknown) => console.error('camila: resumen de fallos', e)),
-    ),
-  );
-  return results.length;
-}

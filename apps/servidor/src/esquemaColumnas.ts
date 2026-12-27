@@ -4268,7 +4268,9 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "entregados",
     "arreglado_en",
     "arreglado_por",
-    "nota_arreglo"
+    "nota_arreglo",
+    "avisado_en",
+    "cerrado_sin_arreglo"
   ],
   "camila_reportes_fallo": [
     "id",

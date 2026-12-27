@@ -4,7 +4,7 @@ import { normalizar } from './conocimiento';
 import type { Env } from '../env';
 import { depurarCapturas } from './fallos';
 import { contarDelDia } from './modelo';
-import { resumenDiarioDeFallos } from '../rutas/camilaFallos';
+import { LOTE_AVISO, avisarFallosNuevos, recordarFallosAbiertos } from './avisoFallos';
 
 /**
  * C-CAMILA-APRENDE (17 nov 2026) — todos los países. Camila aprende SOLO con aprobación.
@@ -179,17 +179,22 @@ export const TAREA_CAMILA_LIMPIEZA = {
     new Date().getUTCHours() === 7 ? limpiarCamila(db, new Date(), env) : 0,
 };
 
-/** C-CAMILA-FALLOS: el resumen diario de fallos por correo al equipo, a las 12:00 UTC. */
+/**
+ * C-CAMILA-AVISA-PROBLEMAS: cada hora, los problemas cuyo aviso no salió; y a las 12:00 UTC, el recordatorio
+ * de todos los que siguen sin cerrar.
+ */
 export const TAREA_CAMILA_RESUMEN_FALLOS = {
   nombre: 'camila_resumen_fallos',
   minuto: 32,
   critica: false,
   cada: 'hora' as const,
-  // Solo lee y manda un correo; se declara una por si el envío deja su marca.
-  escriturasEsperadas: 1,
-  correr: async (env: Env, db: D1Database) =>
+  // Marcar los que se avisan y, si el correo no sale, soltarlos.
+  escriturasEsperadas: LOTE_AVISO * 2 + 1,
+  correr: async (env: Env, db: D1Database) => {
+    const nuevos = await avisarFallosNuevos(env, db);
     // Una sola vez al día, aunque el reloj repita la vuelta de esa hora.
-    new Date().getUTCHours() === 12 && (await contarDelDia(db, 'resumen_fallos', 1))
-      ? resumenDiarioDeFallos(env, db)
-      : 0,
+    return new Date().getUTCHours() === 12 && (await contarDelDia(db, 'resumen_fallos', 1))
+      ? nuevos + (await recordarFallosAbiertos(env, db))
+      : nuevos;
+  },
 };

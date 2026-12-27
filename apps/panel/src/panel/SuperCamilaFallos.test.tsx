@@ -60,6 +60,7 @@ const reporte = (id: string, persona: string, avisado = false) => ({
 
 function servidor() {
   const llamadas: Llamada[] = [];
+  let cerrado = false;
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     const metodo = init?.method ?? 'GET';
     const ruta = String(url);
@@ -69,14 +70,25 @@ function servidor() {
         new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: 'image/png' }),
       );
     if (ruta.endsWith('/fallos/f1/arreglado')) return json({ ok: true, avisadas: 2 });
+    if (ruta.endsWith('/fallos/f1/cerrar')) {
+      cerrado = true;
+      return json({ ok: true });
+    }
     if (ruta.endsWith('/fallos/f1'))
       return json({
-        fallo: FALLO,
+        fallo: cerrado
+          ? {
+              ...FALLO,
+              estado: 'arreglado',
+              cerrado_sin_arreglo: 1,
+              nota_arreglo: 'No era un fallo',
+            }
+          : FALLO,
         reportes: [reporte('r1', 'per-1'), reporte('r2', 'per-2'), reporte('r3', 'per-2')],
       });
     if (ruta.includes('/camila/fallos?estado=arreglado')) return json({ fallos: [], tipos: TIPOS });
     if (ruta.includes('/camila/fallos?estado=nuevo'))
-      return json({ fallos: [FALLO], tipos: TIPOS });
+      return json({ fallos: cerrado ? [] : [FALLO], tipos: TIPOS });
     if (ruta.endsWith('/camila/preguntas') && metodo === 'POST') return json({ id: 'q2' }, 201);
     if (ruta.includes('/camila/preguntas/')) return json({ ok: true });
     if (ruta.endsWith('/camila/preguntas'))
@@ -135,7 +147,7 @@ describe('C-CAMILA-FALLOS: «Fallos reportados» y «Preguntas de diagnóstico»
     expect(lista).toHaveTextContent('3 reportes');
     expect(within(lista).getByLabelText('3 reportes')).toHaveTextContent('3');
     expect(lista).toHaveTextContent('Primera vez');
-    await userEvent.click(screen.getByRole('button', { name: 'Arreglados' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Arreglados y cerrados' }));
     expect(await screen.findByText('Todavía no hay fallos marcados como arreglados.')).toBeTruthy();
   });
 
@@ -183,6 +195,25 @@ describe('C-CAMILA-FALLOS: «Fallos reportados» y «Preguntas de diagnóstico»
     expect(llamadas.find((l) => l.url.endsWith('/arreglado'))?.cuerpo).toEqual({
       nota: 'Ya puedes recargar.',
     });
+  });
+
+  it('C-CAMILA-AVISA-PROBLEMAS: la pestaña cuenta los abiertos; cerrar sin arreglo pide el motivo y no dice «arreglado»', async () => {
+    const llamadas = servidor();
+    window.history.replaceState(null, '', '/panel/control-x/camila?view=fallos&person=f1');
+    render(<SuperCamila idioma="es" />);
+    expect(await screen.findByRole('tab', { name: 'Fallos reportados (1)' })).toBeTruthy();
+    await userEvent.click(await screen.findByRole('button', { name: 'Cerrar sin arreglo' }));
+    const cierre = screen.getByTestId('camila-confirmar-cierre');
+    const si = within(cierre).getByRole('button', { name: 'Sí, cerrar sin arreglo' });
+    expect(si).toBeDisabled();
+    await userEvent.type(within(cierre).getByRole('textbox'), 'No era un fallo');
+    await userEvent.click(si);
+    expect(await screen.findByText(/Por qué se cerró/)).toBeTruthy();
+    expect(screen.queryByText(/Nota del arreglo/)).toBeNull();
+    expect(llamadas.find((l) => l.url.endsWith('/cerrar'))?.cuerpo).toEqual({
+      motivo: 'No era un fallo',
+    });
+    expect(await screen.findByRole('tab', { name: 'Fallos reportados' })).toBeTruthy();
   });
 
   it('las preguntas: las cuatro de base, proponer una en los dos idiomas, aprobar y retirar', async () => {

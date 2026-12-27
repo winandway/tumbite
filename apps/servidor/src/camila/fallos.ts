@@ -1077,7 +1077,10 @@ async function completar(db: D1Database, r: Reporte, p: Persona, c: Campos, resu
   await db.batch([
     db
       .prepare(
+        // C-CAMILA-AVISA-PROBLEMAS: el que se reabre vuelve a avisar al equipo.
         `UPDATE camila_fallos SET ultima_vez = datetime('now'), estado = ?2,
+           avisado_en = CASE WHEN estado <> ?2 THEN NULL ELSE avisado_en END,
+           cerrado_sin_arreglo = CASE WHEN ?2 = 'nuevo' THEN 0 ELSE cerrado_sin_arreglo END,
            reportes = (SELECT COUNT(DISTINCT persona_id) FROM camila_reportes_fallo WHERE fallo_id = ?1 AND estado = 'completo')
          WHERE id = ?1`,
       )
@@ -1098,7 +1101,13 @@ async function completar(db: D1Database, r: Reporte, p: Persona, c: Campos, resu
 
 // ------------------------------------------------------------------ memoria de los casos
 
-export type CasoDeLaPersona = { codigo: string; resumen: string; arreglado: boolean };
+export type CasoDeLaPersona = {
+  codigo: string;
+  resumen: string;
+  arreglado: boolean;
+  /** El equipo lo cerró sin que hubiera un arreglo: nunca se le dice que ya está arreglado. */
+  cerrado?: boolean;
+};
 
 /**
  * Los últimos casos de la persona (para que Camila los recuerde cuando vuelva). Una lectura.
@@ -1116,7 +1125,7 @@ export async function casosDeLaPersona(
   const permitidos = '(SELECT value FROM json_each(?2))';
   const { results } = await db
     .prepare(
-      `SELECT f.codigo, f.estado, ${
+      `SELECT f.codigo, f.estado, f.cerrado_sin_arreglo, ${
         canales
           ? `CASE WHEN EXISTS (${suyos} AND m.creado_en >= datetime(r.creado_en, '-1 minutes') AND ${permitidoSql('m', permitidos)})
               AND NOT EXISTS (${suyos} AND NOT ${permitidoSql('m', permitidos)}) THEN r.resumen ELSE '' END AS resumen`
@@ -1125,11 +1134,12 @@ export async function casosDeLaPersona(
         WHERE r.persona_id = ?1 AND r.estado = 'completo' ORDER BY r.completo_en DESC LIMIT 3`,
     )
     .bind(personaId, ...(canales ? [JSON.stringify(canales)] : []))
-    .all<{ codigo: string; resumen: string; estado: string }>();
+    .all<{ codigo: string; resumen: string; estado: string; cerrado_sin_arreglo: number }>();
   return results.map<CasoDeLaPersona>((f) => ({
     codigo: f.codigo,
     resumen: f.resumen.slice(0, 200),
-    arreglado: f.estado === 'arreglado',
+    arreglado: f.estado === 'arreglado' && !f.cerrado_sin_arreglo,
+    cerrado: f.estado === 'arreglado' && Boolean(f.cerrado_sin_arreglo),
   }));
 }
 
@@ -1146,9 +1156,13 @@ export function textoDeCasos(casos: CasoDeLaPersona[], i: IdiomaCamila) {
         ? en
           ? `Case ${k.codigo}: the team already fixed it.`
           : `Caso ${k.codigo}: el equipo ya lo arregló.`
-        : en
-          ? `Case ${k.codigo}: the technical team is reviewing it. I will let you know as soon as it is fixed.`
-          : `Caso ${k.codigo}: el equipo técnico lo está revisando. Te aviso en cuanto esté resuelto.`,
+        : k.cerrado
+          ? en
+            ? `Case ${k.codigo}: the team reviewed it and closed it. If it still happens to you, tell me what you see.`
+            : `Caso ${k.codigo}: el equipo lo revisó y lo cerró. Si te sigue pasando, cuéntame qué ves.`
+          : en
+            ? `Case ${k.codigo}: the technical team is reviewing it. I will let you know as soon as it is fixed.`
+            : `Caso ${k.codigo}: el equipo técnico lo está revisando. Te aviso en cuanto esté resuelto.`,
     )
     .join('\n');
 }

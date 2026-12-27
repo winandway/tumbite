@@ -4,8 +4,11 @@ import { usarTransporteCorreo } from '../correo';
 import { guardarError } from '../errores';
 import { FOTO_PRUEBA, conPermisoIaDelChat, mundo } from '../pruebas/ayuda';
 import { limpiarCamila } from './aprendizaje';
+import { pendientesDelMenu } from '../rutas/tableroPanel';
 import {
   CAMPOS_VACIOS,
+  casosDeLaPersona,
+  textoDeCasos,
   loQueCuenta,
   depurarCapturas,
   respuestaQueVale,
@@ -14,7 +17,7 @@ import {
   limpiarDato,
 } from './fallos';
 import { type LlamadaModelo, usarModeloCamila } from './modelo';
-import { resumenDiarioDeFallos } from '../rutas/camilaFallos';
+import { avisarFallosNuevos, recordarFallosAbiertos } from './avisoFallos';
 
 /**
  * C-CAMILA-FALLOS (18 nov 2026, Richard) — todos los países. Camila como fuente para autorrepararnos:
@@ -277,14 +280,92 @@ describe('C-CAMILA-FALLOS: la bitácora', () => {
     expect((await sin.puerta()).status).toBe(401);
   });
 
-  it('el resumen diario llega por correo al equipo solo si hubo fallos', async () => {
+  it('C-CAMILA-AVISA-PROBLEMAS: el equipo se entera al momento, una vez por problema', async () => {
     const e = await escenario();
-    expect(await resumenDiarioDeFallos(e.m.extra as never, e.m.DB)).toBe(0);
+    const avisos = () => e.enviados.filter((x) => /^Camila anotó/.test(x.asunto));
     await e.reportar((await e.conductor('Ana Conductora')).token);
-    expect(await resumenDiarioDeFallos({ ...e.m.extra, DB: e.m.DB } as never, e.m.DB)).toBe(1);
-    const correo = e.enviados.find((x) => /fallo\(s\) reportado\(s\) hoy/.test(x.asunto));
-    expect(correo?.para).toBe('equipo@windoce.com');
-    expect(correo?.texto).toMatch(/F-[A-Z2-9]{5}: 1 persona/);
+    expect(avisos()).toHaveLength(1);
+    expect(avisos()[0]).toMatchObject({ para: 'equipo@windoce.com' });
+    expect(avisos()[0]!.texto).toMatch(/F-[A-Z2-9]{5}: 1 persona/);
+    expect(avisos()[0]!.texto).not.toContain('Ana');
+    // Otra persona con lo mismo y la vuelta de la hora no lo avisan otra vez.
+    await e.reportar((await e.conductor('Beto Dos')).token);
+    expect(await avisarFallosNuevos({ ...e.m.extra, DB: e.m.DB } as never, e.m.DB)).toBe(0);
+    expect(avisos()).toHaveLength(1);
+  });
+
+  it('C-CAMILA-AVISA-PROBLEMAS: si el correo no sale, lo intenta otra vez; y repite hasta que se cierre', async () => {
+    const e = await escenario();
+    const env = { ...e.m.extra, DB: e.m.DB } as never;
+    await e.reportar((await e.conductor('Ana Conductora')).token);
+    await e.m.DB.prepare(
+      "UPDATE camila_fallos SET avisado_en = NULL, primera_vez = datetime('now', '-9 days'), ultima_vez = datetime('now', '-9 days')",
+    ).run();
+    usarTransporteCorreo(async () => new Response('caído', { status: 503 }), {
+      omitirDePrueba: false,
+    });
+    expect(await avisarFallosNuevos(env, e.m.DB)).toBe(0);
+    const textos: string[] = [];
+    usarTransporteCorreo(
+      async (_u, init) => {
+        textos.push((JSON.parse(String(init.body)) as { text: string }).text);
+        return new Response(JSON.stringify({ success: true, message_id: 'm2' }));
+      },
+      { omitirDePrueba: false },
+    );
+    expect(await avisarFallosNuevos(env, e.m.DB)).toBe(1);
+    // Nueve días después sigue en el recordatorio, aunque nadie más lo haya reportado.
+    expect(await recordarFallosAbiertos(env, e.m.DB)).toBe(1);
+    expect(textos.at(-1)).toMatch(/hace 9 día\(s\)/);
+    const { id } = (await e.m.DB.prepare('SELECT id FROM camila_fallos').first<{ id: string }>())!;
+    const cerrar = (motivo: string) =>
+      e.m.llamar('POST', `/datos/admin/camila/fallos/${id}/cerrar`, { motivo }, e.admin.token);
+    const vacio = await cerrar('');
+    expect(vacio.estado).toBe(400);
+    expect((await cerrar('No era un fallo')).estado).toBe(200);
+    expect((await cerrar('No era un fallo')).estado).toBe(409);
+    expect(await recordarFallosAbiertos(env, e.m.DB)).toBe(0);
+  });
+
+  it('C-CAMILA-AVISA-PROBLEMAS: cerrar sin arreglo no le escribe a nadie ni dice «arreglado»; si se repite, se abre y avisa', async () => {
+    const e = await escenario();
+    const ana = await e.conductor('Ana Conductora');
+    await e.reportar(ana.token);
+    const fallo = (await e.m.DB.prepare('SELECT id FROM camila_fallos').first<{ id: string }>())!;
+    const antes = e.enviados.length;
+    await e.m.llamar(
+      'POST',
+      `/datos/admin/camila/fallos/${fallo.id}/cerrar`,
+      { motivo: 'No era un fallo' },
+      e.admin.token,
+    );
+    expect(e.enviados).toHaveLength(antes);
+    const suya = (await e.m.DB.prepare(
+      'SELECT persona_id FROM camila_reportes_fallo LIMIT 1',
+    ).first<{ persona_id: string }>())!;
+    const casos = await casosDeLaPersona(e.m.DB, suya.persona_id);
+    expect(casos).toMatchObject([{ arreglado: false, cerrado: true }]);
+    expect(textoDeCasos(casos, 'es')).toMatch(/lo revisó y lo cerró/);
+    await e.reportar((await e.conductor('Beto Dos')).token);
+    expect(
+      await e.m.DB.prepare('SELECT estado, cerrado_sin_arreglo FROM camila_fallos').first(),
+    ).toEqual({ estado: 'nuevo', cerrado_sin_arreglo: 0 });
+    expect(e.enviados.filter((x) => /^Camila anotó/.test(x.asunto))).toHaveLength(2);
+  });
+
+  it('C-CAMILA-AVISA-PROBLEMAS: el menú los cuenta, en rojo tras un día, solo a quien los puede abrir', async () => {
+    const e = await escenario();
+    const deCamila = async (acceso: Parameters<typeof pendientesDelMenu>[1]) =>
+      (await pendientesDelMenu(e.m.DB, acceso)).find((x) => x.clave === 'camila');
+    await e.reportar((await e.conductor('Ana Conductora')).token);
+    const con = Number((await deCamila(null))?.cantidad);
+    expect(await deCamila(null)).toMatchObject({ tono: 'trabajo' });
+    await e.m.DB.prepare("UPDATE camila_fallos SET primera_vez = datetime('now', '-2 days')").run();
+    expect(await deCamila(null)).toMatchObject({ cantidad: con, tono: 'urgente', urgentes: 1 });
+    const deUnaZona = { alcance: { paises: null, zonas: [ZONA], servicios: null } };
+    expect(await deCamila(deUnaZona as never)).toBeUndefined();
+    await e.m.DB.prepare("UPDATE camila_fallos SET estado = 'arreglado'").run();
+    expect(Number((await deCamila(null))?.cantidad ?? 0)).toBe(con - 1);
   });
 });
 

@@ -509,6 +509,14 @@ function fraseSalida(
 export function SuperCamila({ idioma }: { idioma: Idioma }) {
   const t = enIdioma(T, idioma);
   const [{ vista, persona }, setEstado] = useState(leerVista);
+  // C-CAMILA-AVISA-PROBLEMAS: cuántos problemas siguen sin cerrar, en su propia pestaña.
+  const [abiertos, setAbiertos] = useState(0);
+  const contar = useCallback(() => {
+    pedir<{ fallos?: unknown[] }>('GET', '/datos/admin/camila/fallos?estado=nuevo')
+      .then((r) => setAbiertos(r.fallos?.length ?? 0))
+      .catch((x: unknown) => console.warn('camila: problemas abiertos', x));
+  }, []);
+  useEffect(contar, [contar]);
   // La pestaña y la conversación abierta viven en la dirección: recargar o compartir el enlace
   // vuelve al mismo lugar.
   const ir = useCallback((v: Vista, p = '') => {
@@ -539,6 +547,7 @@ export function SuperCamila({ idioma }: { idioma: Idioma }) {
             onClick={() => ir(v, v === 'conversacion' ? persona : '')}
           >
             {new Map(Object.entries(t.pestanas)).get(v)}
+            {v === 'fallos' && abiertos ? ` (${abiertos})` : ''}
           </button>
         ))}
       </div>
@@ -562,7 +571,12 @@ export function SuperCamila({ idioma }: { idioma: Idioma }) {
       {vista === 'aprendizaje' ? <Aprendizaje t={t} idioma={idioma} /> : null}
       {/* C-CAMILA-FALLOS: los fallos que reportaron los usuarios y las preguntas de diagnóstico. */}
       {vista === 'fallos' ? (
-        <FallosReportados idioma={idioma} fallo={persona} elegir={(f) => ir('fallos', f)} />
+        <FallosReportados
+          idioma={idioma}
+          fallo={persona}
+          elegir={(f) => ir('fallos', f)}
+          alCambiar={contar}
+        />
       ) : null}
       {vista === 'preguntas' ? <PreguntasDiagnostico idioma={idioma} /> : null}
       {/* C-BUSCADOR-SIN-RESULTADO: lo que se buscó en Docs y no se encontró. */}

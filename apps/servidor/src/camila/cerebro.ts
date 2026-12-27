@@ -81,6 +81,7 @@ import {
   respuestaRegalo,
 } from './regaloCliente';
 import { correosEquipo } from '../avisosEquipo';
+import { avisarFallosNuevos } from './avisoFallos';
 import { enviarCorreo } from '../correo';
 import { type Salida, enviarPorCanal } from './canales';
 import {
@@ -517,7 +518,7 @@ function fichaDeLaPersona(
     casos_reportados: casos.map((k) => ({
       numero: k.codigo,
       ...(k.resumen ? { de_que_trata: k.resumen } : {}),
-      estado: k.arreglado ? 'arreglado' : 'en revisión',
+      estado: k.arreglado ? 'arreglado' : k.cerrado ? 'revisado y cerrado' : 'en revisión',
     })),
   };
   return [
@@ -1393,7 +1394,7 @@ export async function recibirMensaje(
     for (const m of historial)
       if (m.autor === 'camila')
         m.texto = await comprobarCiudades(db, env, m.texto, idioma, persona.zona_id ?? null);
-    return turnoDeReporte(
+    const vuelta = await turnoDeReporte(
       db,
       persona,
       adjunto && !r.captura_clave ? { ...r, captura_clave: adjunto.clave } : r,
@@ -1421,6 +1422,12 @@ export async function recibirMensaje(
           : null,
       },
     );
+    // C-CAMILA-AVISA-PROBLEMAS: el equipo se entera al momento. Si falla, lo intenta la vuelta de la hora.
+    if (vuelta.estado === 'cerrado')
+      await avisarFallosNuevos(env, db).catch((e: unknown) =>
+        console.error('camila: aviso del problema', String(e)),
+      );
+    return vuelta;
   };
 
   let respuesta: string;

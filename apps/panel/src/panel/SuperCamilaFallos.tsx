@@ -25,7 +25,7 @@ import { api, pedir } from './api';
 const T = {
   es: {
     nuevos: 'Nuevos',
-    arreglados: 'Arreglados',
+    arreglados: 'Arreglados y cerrados',
     ayudaFallos:
       'Cuando alguien le cuenta a Camila que algo falla, ella conversa con la persona, lee su captura y reúne qué pasó, dónde, su nombre y un contacto para avisarle. Los reportes parecidos se agrupan. Aquí ves cada fallo con cuántas personas lo reportaron.',
     sinFallos: 'No hay fallos nuevos reportados.',
@@ -93,6 +93,14 @@ const T = {
         ? 'Marcado como arreglado. Camila avisó a 1 persona.'
         : `Marcado como arreglado. Camila avisó a ${n} personas.`,
     notaArreglo: 'Nota del arreglo',
+    cerrar: 'Cerrar sin arreglo',
+    motivoCierre: 'Por qué se cierra (por ejemplo «no era un fallo» o «ya se resolvió hablando»)',
+    explicaCierre:
+      'No se le escribe a nadie ni se dice que está arreglado. Si alguien lo vuelve a reportar, se abre otra vez y te avisa.',
+    siCerrar: 'Sí, cerrar sin arreglo',
+    cerradoOk: 'Cerrado. Ya no sale en el menú ni en los recordatorios.',
+    cerradoEn: 'Cerrado sin arreglo',
+    motivo: 'Por qué se cerró',
     // Preguntas de diagnóstico
     ayudaPreguntas:
       'Camila conversa con la persona y reúne siempre los cuatro datos de abajo, preguntando solo lo que falte. Además puede hacer UNA pregunta propia de cada tipo de fallo, al final: cualquiera del equipo la propone y no se usa hasta que alguien la aprueba.',
@@ -122,7 +130,7 @@ const T = {
   },
   en: {
     nuevos: 'New',
-    arreglados: 'Fixed',
+    arreglados: 'Fixed and closed',
     ayudaFallos:
       'When someone tells Camila that something is broken, she talks with the person, reads their screenshot and gathers what happened, where, their name and a contact to notify them. Similar reports are grouped. Here you see each issue with how many people reported it.',
     sinFallos: 'No new issues reported.',
@@ -190,6 +198,14 @@ const T = {
         ? 'Marked as fixed. Camila notified 1 person.'
         : `Marked as fixed. Camila notified ${n} people.`,
     notaArreglo: 'Fix note',
+    cerrar: 'Close without a fix',
+    motivoCierre: 'Why it’s being closed (for example “it wasn’t an issue” or “solved by talking”)',
+    explicaCierre:
+      'No one is written to and no one is told it’s fixed. If someone reports it again, it reopens and you’re notified.',
+    siCerrar: 'Yes, close without a fix',
+    cerradoOk: 'Closed. It no longer shows in the menu or in the reminders.',
+    cerradoEn: 'Closed without a fix',
+    motivo: 'Why it was closed',
     ayudaPreguntas:
       'Camila talks with the person and always gathers the four items below, asking only for what is missing. She can also ask ONE question for each kind of issue, at the end: anyone on the team proposes it and it isn’t used until someone approves it.',
     base: 'What Camila always gathers',
@@ -231,6 +247,8 @@ type Fallo = {
   ultima_vez: string;
   arreglado_en: string | null;
   nota_arreglo: string | null;
+  /** Se cerró sin que hubiera un arreglo: nunca se muestra como «Arreglado». */
+  cerrado_sin_arreglo?: number;
 };
 type Reporte = {
   id: string;
@@ -322,10 +340,13 @@ export function FallosReportados({
   idioma,
   fallo,
   elegir,
+  alCambiar = () => undefined,
 }: {
   idioma: Idioma;
   fallo: string;
   elegir: (id: string) => void;
+  /** Se cerró uno: la pestaña vuelve a contar. */
+  alCambiar?: () => void;
 }) {
   const t = enIdioma(T, idioma);
   const [estado, setEstado] = useState<'nuevo' | 'arreglado'>('nuevo');
@@ -356,6 +377,7 @@ export function FallosReportados({
         t={t}
         idioma={idioma}
         tipos={datos?.tipos ?? {}}
+        alCambiar={alCambiar}
         volver={() => {
           elegir('');
           setVuelta((n) => n + 1);
@@ -409,7 +431,7 @@ export function FallosReportados({
                   {t.primeraVez}: {fecha(f.primera_vez, idioma)} · {t.ultimaVez}:{' '}
                   {fecha(f.ultima_vez, idioma)}
                   {f.estado === 'arreglado' && f.arreglado_en
-                    ? ` · ${t.arregladoEn}: ${fecha(f.arreglado_en, idioma)}`
+                    ? ` · ${f.cerrado_sin_arreglo ? t.cerradoEn : t.arregladoEn}: ${fecha(f.arreglado_en, idioma)}`
                     : ''}
                 </small>
               </button>
@@ -427,24 +449,27 @@ function FichaFallo({
   idioma,
   tipos,
   volver,
+  alCambiar,
 }: {
   id: string;
   t: Textos;
   idioma: Idioma;
   tipos: NombresTipo;
   volver: () => void;
+  alCambiar: () => void;
 }) {
   const [ficha, setFicha] = useState<{ fallo: Fallo; reportes: Reporte[] } | null>(null);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
   const [vuelta, setVuelta] = useState(0);
   const [confirmando, setConfirmando] = useState(false);
+  const [cerrando, setCerrando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   // La nota no se pierde si se cierra la ventana (regla de los formularios).
   const b = useBorrador({
     formulario: `camila-fallo-arreglado-${id}`,
     cuenta: 'superadmin',
-    inicial: { nota: '' },
+    inicial: { nota: '', motivo: '' },
     almacen: almacenNavegador,
   });
   useEffect(() => {
@@ -472,6 +497,25 @@ function FichaFallo({
       setConfirmando(false);
       setOk(t.marcado(r.avisadas));
       setVuelta((n) => n + 1);
+      alCambiar();
+    } catch (x) {
+      setError(mensajeDe(x));
+    } finally {
+      setEnviando(false);
+    }
+  }
+  async function cerrar() {
+    setError('');
+    setEnviando(true);
+    try {
+      await pedir('POST', `/datos/admin/camila/fallos/${encodeURIComponent(id)}/cerrar`, {
+        motivo: b.valores.motivo.trim(),
+      });
+      await b.limpiar();
+      setCerrando(false);
+      setOk(t.cerradoOk);
+      setVuelta((n) => n + 1);
+      alCambiar();
     } catch (x) {
       setError(mensajeDe(x));
     } finally {
@@ -515,12 +559,12 @@ function FichaFallo({
           {t.primeraVez}: {fecha(f.primera_vez, idioma)} · {t.ultimaVez}:{' '}
           {fecha(f.ultima_vez, idioma)}
           {f.estado === 'arreglado' && f.arreglado_en
-            ? ` · ${t.arregladoEn}: ${fecha(f.arreglado_en, idioma)}`
+            ? ` · ${f.cerrado_sin_arreglo ? t.cerradoEn : t.arregladoEn}: ${fecha(f.arreglado_en, idioma)}`
             : ''}
         </p>
         {f.nota_arreglo ? (
           <p>
-            <strong>{t.notaArreglo}:</strong> {f.nota_arreglo}
+            <strong>{f.cerrado_sin_arreglo ? t.motivo : t.notaArreglo}:</strong> {f.nota_arreglo}
           </p>
         ) : null}
         {ok ? (
@@ -570,10 +614,49 @@ function FichaFallo({
                 </button>
               </div>
             </div>
+          ) : cerrando ? (
+            <div className="camila-confirmar" data-testid="camila-confirmar-cierre">
+              <AvisoBorrador
+                visible={b.recuperado}
+                idioma={idioma}
+                empezar={() => void b.empezarDeNuevo()}
+              />
+              <label className="campo">
+                {t.motivoCierre}
+                <input
+                  maxLength={200}
+                  value={b.valores.motivo}
+                  onChange={(e) => b.cambiar('motivo', e.target.value)}
+                />
+              </label>
+              <p>{t.explicaCierre}</p>
+              <div className="fila-botones">
+                <button
+                  type="button"
+                  className="boton"
+                  disabled={enviando || b.valores.motivo.trim().length < 4}
+                  onClick={() => void cerrar()}
+                >
+                  {t.siCerrar}
+                </button>
+                <button
+                  type="button"
+                  className="boton secundario"
+                  onClick={() => setCerrando(false)}
+                >
+                  {t.cancelar}
+                </button>
+              </div>
+            </div>
           ) : (
-            <button type="button" className="boton exito" onClick={() => setConfirmando(true)}>
-              {t.marcar}
-            </button>
+            <div className="fila-botones">
+              <button type="button" className="boton exito" onClick={() => setConfirmando(true)}>
+                {t.marcar}
+              </button>
+              <button type="button" className="boton secundario" onClick={() => setCerrando(true)}>
+                {t.cerrar}
+              </button>
+            </div>
           )
         ) : null}
       </div>
