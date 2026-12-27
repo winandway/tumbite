@@ -1,0 +1,32 @@
+name: rojo-emergencia-ayuda-devuelto
+on:
+  push:
+    branches: [rojo-emergencia-ayuda-devuelto-27dic]
+permissions:
+  contents: read
+jobs:
+  # Las pruebas nuevas con el código devuelto (0f7e17ce738): tienen que fallar.
+  rojo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/dependencias
+      - run: |
+          cp apps/servidor/src/ayudaDespuesDeResponder.test.ts "$RUNNER_TEMP/prueba.ts"
+          git checkout 0f7e17ce738 -- apps/servidor/src
+          rm apps/servidor/src/panicoAvisosViaje.ts
+          cp "$RUNNER_TEMP/prueba.ts" apps/servidor/src/ayudaDespuesDeResponder.test.ts
+      - run: npx vitest run --project servidor apps/servidor/src/ayudaDespuesDeResponder.test.ts
+  # Las mismas, y las vecinas, con el código nuevo.
+  verde:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/dependencias
+      - run: npx vitest run --project servidor ayudaDespuesDeResponder emergencia panico seguridadViaje seguridadRepartidor viajesPasajero sms.test smsMasivo
+      - if: always()
+        run: npm run typecheck
