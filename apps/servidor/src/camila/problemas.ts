@@ -1,4 +1,5 @@
 import { nuevoId } from '../cripto';
+import { sinMarcas } from './marcasArchivo';
 import type { Env } from '../env';
 import { ErrorDatos } from '../validar';
 import { cuentaSoloPersonas, soloPersonas } from './atencionPersonas';
@@ -205,8 +206,9 @@ const MOTIVO_SENSIBLE = /dinero|panico|segur|regalo|pago|reembolso/;
 const MOTIVO_SIN_LECCION = /molest|queja/;
 /** Chino, japonés o coreano: el filtro de palabras no los lee, así que nunca se aprende de ahí. */
 const OTRA_ESCRITURA = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+// C-CAMILA-FOTO-NO-ES-PAPEL: «(mandó un documento)» es una nota del sistema, no habla de un documento.
 export const esSensible = (texto: string) =>
-  OTRA_ESCRITURA.test(texto) || tocaLoQueNoSeAprende(texto) || esCasoDeDinero(texto);
+  OTRA_ESCRITURA.test(texto) || tocaLoQueNoSeAprende(sinMarcas(texto)) || esCasoDeDinero(texto);
 
 /** Las palabras de un nombre que valen como señal (tres letras o más, sin las partículas). */
 const piezasDeNombre = (nombres: (string | null | undefined)[]) => [
