@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-26T23:32:33Z",
+  "actualizado": "2026-12-27T00:33:10Z",
   "version": "3e6bf90",
   "ahora": "Plan de Camila en seis etapas: el auditor, los asuntos y las señales están en obra; los audios están construidos y apagados. Trenes hasta el treinta y cuatro en vivo. Divoox 0.1.112 está en revisión de Google Play. El registro de intentos de conexión ya está en main. En obra: la carrera de prueba por conductor y el arreglo de cuentas trabadas.",
   "proximo": "Visto bueno del revisor al mapa del pasajero, entregarlo al tren y compilar Divoox para Android. Poner el mapa de Google en iPhone apenas esté la llave. Mapa en el enlace compartido del viaje y guía de Docs cuando salga el papel del módulo de la web. Leer los cortes de ubicación por marca de teléfono con la versión nueva.",
@@ -738,6 +738,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-26",
+      "titulo": "En vivo: el restaurante ve en una sola lista qué le falta para abrir",
+      "texto": "Producción sirve la versión nueva con la salud en verde. En el panel de comercios lo que falta va arriba y se toca para hacerlo (todos los países); en Venezuela un comercio ya no se abre sin su cuenta de cobro, para que el cliente siempre pueda pagarle. Leer la foto de un producto ya no pide permiso en la web, y los correos nombran el negocio y dicen Descargar Divoox Merchant. Falta: la versión nueva de Merchant para Android en la tienda, y el asistente que lleva a subir los tres primeros platos. En verificación: premios con el cobro en revisión."
+    },
     {
       "fecha": "2026-12-26",
       "titulo": "En vivo: Camila en Android sin pedir permiso (servidor y web) y cincuenta conductores vuelven a la fila de avisos",
