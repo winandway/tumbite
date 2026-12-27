@@ -15,7 +15,7 @@ import { CONCEPTO_COMISION_RECHAZADA } from './finanzas/conductor';
 
 export type FilaHistorial = {
   fecha: string;
-  tipo: 'viaje' | 'pedido' | 'recarga' | 'regalo' | 'ajuste';
+  tipo: 'viaje' | 'pedido' | 'flete' | 'recarga' | 'regalo' | 'ajuste';
   id: string;
   servicio: string | null;
   origen: string | null;
@@ -38,6 +38,11 @@ export type FilaHistorial = {
   comisionGerente: number | null;
   /** Lo que se llevó el conductor: el total menos la comisión de Divoox (pedidos: lo que guarda el pedido). */
   conductorRecibe: number | null;
+  /**
+   * Solo en un flete de Camiones: dónde está su comisión según el libro. Apartada al aceptar, cobrada al
+   * entregar o devuelta al saldo del conductor si no se hizo (C-CAMIONES-RESERVA-COMISION).
+   */
+  comisionFlete?: { estado: 'apartada' | 'cobrada' | 'devuelta'; monto: number } | null;
 };
 
 export const FALTAN_HISTORIAL = {
@@ -47,6 +52,20 @@ export const FALTAN_HISTORIAL = {
 
 const n = (x: unknown) => Number(x ?? 0);
 const s = (x: unknown) => (x == null ? null : String(x));
+
+/** Los renglones del libro de un flete (`a`), por el índice de la referencia. */
+const DEL_FLETE =
+  "lb.referencia >= 'reserva_camion:' || a.id || ':' AND lb.referencia < 'reserva_camion:' || a.id || ';'";
+const sumaFlete = (cuales: string) =>
+  `(SELECT COALESCE(SUM(lb.monto), 0) FROM libro lb WHERE ${DEL_FLETE} AND ${cuales})`;
+
+/** Dónde está la comisión de un flete, por lo que dice el libro. `null` = nunca se apartó nada. */
+function comisionDeFlete(r: Record<string, unknown>): FilaHistorial['comisionFlete'] {
+  if (n(r.cobrado) > 0) return { estado: 'cobrada', monto: n(r.cobrado) };
+  if (n(r.apartado) > 0) return { estado: 'apartada', monto: n(r.apartado) };
+  if (n(r.reservado) > 0) return { estado: 'devuelta', monto: n(r.reservado) };
+  return null;
+}
 
 export async function leerHistorial(
   db: D1Database,
@@ -58,10 +77,11 @@ export async function leerHistorial(
   const p = o.personaId;
   const deViaje = p ? ' AND (o.cliente_id = ?3 OR o.conductor_id = ?3)' : '';
   const dePedido = p ? ' AND (p.cliente_id = ?3 OR p.repartidor_id = ?3)' : '';
+  const deFlete = p ? ' AND (a.cliente_id = ?3 OR a.conductor_id = ?3)' : '';
   const deMov = p ? ' AND m.cliente_id = ?3' : '';
   const deCarga = p ? ' AND l.cuenta_id = ?3' : '';
   const v = p ? [desde, hasta, p] : [desde, hasta];
-  const [viajes, pedidos, movs, cargas] = await db.batch([
+  const [viajes, pedidos, movs, cargas, fletes] = await db.batch([
     db
       .prepare(
         `SELECT o.id, COALESCE(v.terminado_en, o.actualizado_en) AS fecha, o.servicio_id, v.categoria,
@@ -121,6 +141,26 @@ export async function leerHistorial(
             AND (l.concepto LIKE 'carga_%' OR l.concepto LIKE 'recarga_%')
             AND l.creado_en BETWEEN ?1 AND ?2${deCarga}
           ORDER BY l.creado_en DESC LIMIT ${lim + 1}`,
+      )
+      .bind(...v),
+    // C-CAMIONES-RESERVA-COMISION (Venezuela): los fletes de Camiones. El precio se paga entre ellos dos;
+    // lo que pasó con la comisión sale del libro, nunca de lo previsto.
+    db
+      .prepare(
+        `SELECT a.id, COALESCE(a.entregado_en, a.cancelado_en, a.aceptado_en) AS fecha, a.recoger, a.entregar,
+                a.cliente_id, uc.nombre AS cliente, a.conductor_id, ud.nombre AS conductor, a.moneda, a.precio,
+                (a.estado = 'aceptado' AND a.entregado_en IS NOT NULL) AS hecho,
+                ${sumaFlete("lb.bolsillo = 'reservado' AND lb.monto > 0")} AS reservado,
+                ${sumaFlete("lb.bolsillo = 'reservado'")} AS apartado,
+                ${sumaFlete("lb.bolsillo = 'comisiones'")} AS cobrado,
+                (SELECT SUM(gp.parte) FROM libro lb JOIN gerente_partes_viaje gp ON gp.libro_id = lb.id
+                  WHERE lb.bolsillo = 'comisiones' AND ${DEL_FLETE}) AS gerente
+           FROM camiones_acuerdos a
+           LEFT JOIN usuarios uc ON uc.id = a.cliente_id
+           LEFT JOIN usuarios ud ON ud.id = a.conductor_id
+          WHERE a.estado IN ('aceptado', 'cancelado') AND a.aceptado_en IS NOT NULL
+            AND COALESCE(a.entregado_en, a.cancelado_en, a.aceptado_en) BETWEEN ?1 AND ?2${deFlete}
+          ORDER BY fecha DESC LIMIT ${lim + 1}`,
       )
       .bind(...v),
   ]);
@@ -222,6 +262,35 @@ export async function leerHistorial(
       conductorRecibe: null,
     });
   }
+  for (const r of (fletes?.results ?? []) as Record<string, unknown>[]) {
+    const hecho = n(r.hecho) === 1;
+    const comisionFlete = comisionDeFlete(r);
+    // Sin entregar, el precio es un acuerdo y no una venta; y lo apartado todavía no es de Divoox.
+    const enCamino = !hecho || comisionFlete?.estado === 'apartada';
+    const cobrado = n(r.cobrado);
+    filas.push({
+      fecha: String(r.fecha),
+      tipo: 'flete',
+      id: String(r.id),
+      servicio: null,
+      origen: s(r.recoger),
+      destino: s(r.entregar),
+      clienteId: s(r.cliente_id),
+      cliente: s(r.cliente),
+      conductorId: s(r.conductor_id),
+      conductor: s(r.conductor),
+      moneda: String(r.moneda),
+      total: hecho ? n(r.precio) : 0,
+      metodo: 'entre_ellos',
+      saldoRegalo: 0,
+      saldoPrepago: 0,
+      pagoMovil: null,
+      comisionDivoox: enCamino ? null : cobrado,
+      comisionGerente: r.gerente == null ? null : n(r.gerente),
+      conductorRecibe: enCamino ? null : n(r.precio) - cobrado,
+      comisionFlete,
+    });
+  }
   filas.sort((a, z) => z.fecha.localeCompare(a.fecha));
   return { filas: filas.slice(0, lim), faltan: FALTAN_HISTORIAL, recortado: filas.length > lim };
 }
@@ -254,6 +323,8 @@ const COLUMNAS_CSV: [string, (f: FilaHistorial) => unknown, boolean][] = [
   ['comision_divoox', (f) => f.comisionDivoox, true],
   ['comision_gerente', (f) => f.comisionGerente, true],
   ['recibe_conductor', (f) => f.conductorRecibe, true],
+  ['comision_flete_estado', (f) => f.comisionFlete?.estado, false],
+  ['comision_flete_monto', (f) => f.comisionFlete?.monto, true],
 ];
 
 /** Montos en unidades (no centavos); vacío = la base no lo guarda. Escapa comillas y fórmulas. */

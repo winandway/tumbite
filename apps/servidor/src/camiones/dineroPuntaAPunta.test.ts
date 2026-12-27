@@ -83,6 +83,26 @@ describe('C-CAMIONES-RESERVA-COMISION: el dinero de punta a punta', () => {
     const { acuerdo } = await contratar(s, ana, 4_000);
     expect(await delFlete(s, acuerdo)).toEqual({ prepago: -600, reservado: 600 });
 
+    // El historial del equipo dice lo apartado, y el flete todavía no cuenta como hecho.
+    const historial = async () => {
+      const r = await s.equipo('GET', `/datos/admin/historial-dinero?persona=${ana.id}`);
+      expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+      return (r.datos.filas as { tipo: string }[]).filter((f) => f.tipo === 'flete');
+    };
+    const movido = () => s.m.DB.prepare('SELECT COUNT(*) AS n FROM libro').first<{ n: number }>();
+    const renglones = await movido();
+    expect(await historial()).toEqual([
+      expect.objectContaining({
+        id: acuerdo,
+        total: 0,
+        metodo: 'entre_ellos',
+        comisionDivoox: null,
+        comisionGerente: null,
+        conductorRecibe: null,
+        comisionFlete: { estado: 'apartada', monto: 600 },
+      }),
+    ]);
+
     // Apartada todavía no es de nadie: ni puntos ni parte del Gerente.
     await acreditarPuntos(s.m.DB, ana.id);
     const puntos = () =>
@@ -119,6 +139,25 @@ describe('C-CAMIONES-RESERVA-COMISION: el dinero de punta a punta', () => {
       gerente,
     );
     expect(parte).toEqual({ n: 1, comision: 600, parte: liq?.monto });
+    expect(await historial()).toEqual([
+      expect.objectContaining({
+        id: acuerdo,
+        total: 4_000,
+        comisionDivoox: 600,
+        comisionGerente: liq?.monto,
+        conductorRecibe: 3_400,
+        comisionFlete: { estado: 'cobrada', monto: 600 },
+      }),
+    ]);
+    // Mirar el historial no mueve nada: solo están los tres renglones del cobro.
+    const alFinal = await movido();
+    await historial();
+    expect(await movido()).toEqual(alFinal);
+    expect(Number(alFinal?.n)).toBe(Number(renglones?.n) + 2);
+    const csv = await s.m.crudo(`/datos/admin/historial-dinero?persona=${ana.id}&formato=csv`, {
+      headers: { authorization: `Bearer ${s.admin.token}` },
+    });
+    expect(await csv.text()).toMatch(/flete,.*,cobrada,6\.00/);
   });
 
   it('un flete cancelado no deja puntos ni parte para el Gerente', async () => {
@@ -130,6 +169,14 @@ describe('C-CAMIONES-RESERVA-COMISION: el dinero de punta a punta', () => {
     const { acuerdo } = await contratar(s, ana, 4_000);
     expect((await paso(ana, acuerdo, 'cancelar')).estado).toBe(200);
     expect(await delFlete(s, acuerdo)).toEqual({ prepago: 0, reservado: 0 });
+    const h = await s.equipo('GET', `/datos/admin/historial-dinero?persona=${ana.id}`);
+    expect(h.datos.filas.find((f: { id: string }) => f.id === acuerdo)).toMatchObject({
+      tipo: 'flete',
+      total: 0,
+      comisionDivoox: null,
+      conductorRecibe: null,
+      comisionFlete: { estado: 'devuelta', monto: 600 },
+    });
     await acreditarPuntos(s.m.DB, ana.id);
     await liquidarSemana(s.m.DB, lunes());
     expect(
@@ -172,11 +219,17 @@ describe('C-CAMIONES-RESERVA-COMISION: el dinero de punta a punta', () => {
 
     const { acuerdo } = await contratar(s, ana, 4_000);
     expect(await delFlete(s, acuerdo)).toEqual({ prepago: -600, reservado: 600 });
-    expect(await semana()).toMatchObject({ comision: 600, deuda: 600, estado: 'al_dia' });
+    expect(await semana()).toMatchObject({
+      comision: 600,
+      deuda: 600,
+      estado: 'al_dia',
+      viajes: 0,
+      fletes: 0,
+    });
     await entregar(ana, acuerdo);
     expect(await delFlete(s, acuerdo)).toEqual({ prepago: -600, reservado: 0, comisiones: 600 });
-    // Cobrar no la cuenta dos veces.
-    expect(await semana()).toMatchObject({ comision: 600, deuda: 600 });
+    // Cobrar no la cuenta dos veces, y el flete se cuenta aparte de los viajes.
+    expect(await semana()).toMatchObject({ comision: 600, deuda: 600, viajes: 0, fletes: 1 });
 
     // Uno que se cancela sale de la semana y de su deuda.
     const otro = await contratar(s, ana, 2_000);

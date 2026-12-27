@@ -293,6 +293,8 @@ export type CuentaSemana = {
   aFavor: number;
   tope: number;
   viajes: number;
+  /** Fletes de Camiones entregados en la semana: su precio se paga entre ellos y no entra en «generado». */
+  fletes: number;
   /** Lo que cobró por sus viajes terminados de la semana. */
   generado: number;
   /** Las comisiones de la semana. */
@@ -311,7 +313,7 @@ export async function cuentasDeSemana(
   const lista = JSON.stringify([...new Set(ids)]);
   // Lo de antes de la fecha de inicio es de gracia: no se cuenta ni se muestra como de la semana.
   const inicio = await cobroDesde(db);
-  const [dinero, viajes] = await Promise.all([
+  const [dinero, viajes, fletes] = await Promise.all([
     db
       .prepare(
         `SELECT j.value AS id, z.moneda,
@@ -337,8 +339,18 @@ export async function cuentasDeSemana(
       )
       .bind(lista, semana.desde, semana.hasta, inicio)
       .all<{ id: string; n: number; total: number }>(),
+    db
+      .prepare(
+        `SELECT a.conductor_id AS id, COUNT(*) AS n FROM camiones_acuerdos a
+          WHERE a.conductor_id IN (SELECT value FROM json_each(?1)) AND a.estado = 'aceptado'
+            AND a.entregado_en >= MAX(?2, ?4) AND a.entregado_en < ?3
+          GROUP BY a.conductor_id`,
+      )
+      .bind(lista, semana.desde, semana.hasta, inicio)
+      .all<{ id: string; n: number }>(),
   ]);
   const porViajes = new Map(viajes.results.map((v) => [v.id, v]));
+  const porFletes = new Map(fletes.results.map((v) => [v.id, Number(v.n)]));
   for (const f of dinero.results) {
     const saldo = Number(f.saldo);
     const tope = topeFlota(f.moneda);
@@ -359,6 +371,7 @@ export async function cuentasDeSemana(
       aFavor: Math.max(0, saldo),
       tope,
       viajes: Number(v?.n ?? 0),
+      fletes: porFletes.get(f.id) ?? 0,
       generado: Number(v?.total ?? 0),
       comision: Math.max(0, Number(f.comision)),
       estado,

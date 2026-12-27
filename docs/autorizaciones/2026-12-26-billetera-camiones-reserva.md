@@ -26,7 +26,9 @@ La comisión solo se comprobaba. El conductor podía gastar ese saldo antes de e
 - En el rastro de la parte del Gerente y en el de los puntos, el flete queda atado a su renglón del libro (que lleva el acuerdo en la referencia); la columna de la operación queda vacía porque un flete no es una operación de viaje.
 - Un flete recogido y sin marcar la entrega deja la comisión apartada hasta que el equipo decida.
 - Si la base falla entre escribir el estado y mover el dinero, la pasada lo termina en unos diez minutos. Si el flete se entregó hace más de un día, el cobro se reintenta una vez al día; mientras tanto sigue apartado.
-- El historial de dinero (`historialDinero.ts`, fuera del alcance de esta cita) no muestra la comisión de los fletes. Tampoco la mostraba antes.
+- El historial de dinero del equipo (`apps/servidor/src/historialDinero.ts`, solo lectura, fuera del módulo) muestra cada flete en su propia línea, con su comisión apartada, cobrada o devuelta según el libro. En Driver, la actividad del saldo ya lo decía.
+- En la semana de la flota, los fletes entregados se cuentan aparte de los viajes. La comisión entra al apartarse y el flete se cuenta al entregarse, así que entre una cosa y otra se ve la comisión y todavía no el flete. «Generado» es solo de viajes: el precio del flete se paga entre ellos.
+- Límite conocido: una persona con dos cuentas puede contratarse a sí misma y sumar puntos. Paga la comisión igual. El freno de los puntos compara cuentas, no personas, también en los viajes.
 - Al aceptar, las ganancias del conductor pueden pasar a su saldo o usarse su crédito, como en los viajes; al cancelar vuelve al saldo.
 - Camiones está apagado en producción: hoy no hay ningún flete real.
 
