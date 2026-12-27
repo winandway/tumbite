@@ -14,10 +14,11 @@ const celularDeNadie = (telefono) => {
 /**
  * Por qué NO se puede publicar una carga de ejemplo en el sitio de pruebas (vacío: se puede). El aviso solo
  * puede llegarle al conductor de ejemplo: ni a otra persona, ni a un teléfono donde alguien tenga abierta otra
- * cuenta de prueba, ni por SMS o WhatsApp. Lo que no se sabe cuenta como «no». Nunca dice correos ni
+ * cuenta de prueba, ni por SMS o WhatsApp. Las propias del guion también se miran: solo el conductor de ejemplo
+ * puede tener un teléfono, uno. Lo que no se sabe cuenta como «no». Nunca dice correos ni
  * celulares: solo cuántos.
  */
-export function motivosParaNoAvisar({ smsActivo, whatsappActivo, otros }) {
+export function motivosParaNoAvisar({ smsActivo, whatsappActivo, propias, otros }) {
   const correos = otros.filter((o) => !correoDeNadie(o.correo)).length;
   const celulares = otros.filter((o) => !celularDeNadie(o.telefono)).length;
   const abiertos = otros.filter((o) => Number(o.telefonos) !== 0).length;
@@ -28,5 +29,9 @@ export function motivosParaNoAvisar({ smsActivo, whatsappActivo, otros }) {
     celulares > 0 &&
       `${celulares} conductor(es) con un celular o WhatsApp que puede ser de alguien`,
     abiertos > 0 && `${abiertos} conductor(es) con un teléfono o un navegador que sonaría`,
+    propias?.equipo !== 0 && 'la cuenta del equipo tiene un teléfono o un navegador que sonaría',
+    propias?.cliente !== 0 && 'el cliente de ejemplo tiene un teléfono o un navegador que sonaría',
+    ![0, 1].includes(propias?.conductor) &&
+      'el conductor de ejemplo tiene más de un teléfono: solo puede estar el de la prueba',
   ].filter(Boolean);
 }

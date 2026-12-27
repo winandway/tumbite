@@ -19,7 +19,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { URL_PRUEBAS, api, exigirSitioDePruebas, q, sql } from '../aceptacion/base-pruebas.mjs';
-import { entrarSuperadmin } from '../aceptacion/panel-datos.mjs';
+import { SUPERADMIN, entrarSuperadmin } from '../aceptacion/panel-datos.mjs';
 import { demoCamiones } from './camionesDemo.mjs';
 
 const PASOS = ['revisar', 'montar', 'carga', 'desmontar'];
@@ -39,6 +39,7 @@ await exigirSitioDePruebas();
 const demo = demoCamiones({
   ...{ pedir, sql, q, url: URL_PRUEBAS, decir: (t) => console.log(t) },
   equipo: (await entrarSuperadmin()).token,
+  correoEquipo: SUPERADMIN.correo,
   leer: () => (existsSync(ARCHIVO) ? JSON.parse(readFileSync(ARCHIVO, 'utf8')) : null),
   // Primero aparte y después de un golpe: un corte al escribir no deja el archivo a medias.
   guardar: (d) => {

@@ -5,11 +5,15 @@ import { motivosParaNoAvisar } from './camionesDemoReglas.mjs';
 
 export const CIUDAD = { id: 'VE-MER-ELVIGIA', nombre: 'El Vigía', lat: 8.6219, lng: -71.6506 };
 
+/** Los teléfonos y navegadores donde le sonaría un aviso a `u`. */
+const DONDE_SUENA = `(SELECT COUNT(*) FROM dispositivos t WHERE t.usuario_id = u.id AND t.activo = 1)
+  + (SELECT COUNT(*) FROM suscripciones_web w WHERE w.usuario_id = u.id)`;
+
 /**
  * pedir(metodo, ruta, cuerpo, token) da la respuesta o falla; sql(consulta) da las filas; q escapa;
- * equipo es la sesión del equipo; leer() y guardar(d) son el archivo privado; decir(texto) lo enseña.
+ * equipo es la sesión del equipo y correoEquipo su cuenta; leer() y guardar(d) son el archivo privado; decir(texto) lo enseña.
  */
-export function demoCamiones({ pedir, sql, q, equipo, leer, guardar, decir, url }) {
+export function demoCamiones({ pedir, sql, q, equipo, correoEquipo, leer, guardar, decir, url }) {
   /** Falla si la base no contesta con la lista entera: sin respuesta no es «no hay nadie». */
   async function filasDe(desde, columnas) {
     const cuenta = await sql(`SELECT COUNT(*) AS n FROM (SELECT ${columnas} ${desde})`);
@@ -28,9 +32,7 @@ export function demoCamiones({ pedir, sql, q, equipo, leer, guardar, decir, url 
         WHERE v.tipo = 'carro' AND v.estado = 'aprobado' AND v.carroceria IS NOT NULL
           AND COALESCE(f.visible, 1) = 1 AND u.id != ${q(mio ?? '')}
         GROUP BY u.id`,
-      // Donde sonaría: su teléfono o su navegador, activo o no, en la app que sea.
-      `u.correo, u.telefono, (SELECT COUNT(*) FROM dispositivos t WHERE t.usuario_id = u.id)
-         + (SELECT COUNT(*) FROM suscripciones_web w WHERE w.usuario_id = u.id) AS telefonos`,
+      `u.correo, u.telefono, ${DONDE_SUENA} AS telefonos`,
     );
   const general = async () =>
     (await pedir('GET', '/datos/admin/servicios', undefined, equipo)).servicios.find(
@@ -45,13 +47,27 @@ export function demoCamiones({ pedir, sql, q, equipo, leer, guardar, decir, url 
     const { gasto } = await pedir('GET', '/datos/admin/telefono-codigo', undefined, equipo);
     const ciudad = await ciudadAhora();
     const otros = await otrosCamiones(leer()?.conductor?.id);
+    const d = leer();
+    // Las que usa el guion: la del equipo, con la que entra, y las dos de ejemplo. Al cliente le suena cada
+    // precio y cada mensaje, así que tampoco puede tener un teléfono; el conductor, solo el de la prueba.
+    const suena = async (correo) =>
+      (await sql(`SELECT ${DONDE_SUENA} AS n FROM usuarios u WHERE u.correo = ${q(correo)}`))[0]?.n;
+    const propias = {
+      equipo: await suena(correoEquipo),
+      cliente: d?.cliente?.id ? await suena(d.cliente.correo) : 0,
+      conductor: d?.conductor?.id ? await suena(d.conductor.correo) : 0,
+    };
     const motivos = motivosParaNoAvisar({
+      propias,
       smsActivo: config?.smsActivo,
       whatsappActivo: gasto?.whatsappEncendido,
       otros,
     });
     decir(`${CIUDAD.nombre}: ${ciudad?.estado}; cargas abiertas: ${ciudad?.cargasAbiertas}`);
     decir(`otros conductores con camión a la vista: ${otros.length}`);
+    decir(
+      `suenan: equipo ${propias.equipo}, cliente ${propias.cliente}, conductor ${propias.conductor}`,
+    );
     decir(motivos.length ? `NO se puede avisar: ${motivos.join('; ')}` : 'se puede avisar');
     return motivos;
   }

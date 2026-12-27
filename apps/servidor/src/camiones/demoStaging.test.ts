@@ -18,6 +18,11 @@ async function sitio(extra: Record<string, unknown> = {}) {
     .run();
   let archivo: string | null = null;
   const dicho: string[] = [];
+  const correoEquipo = (
+    await m.DB.prepare('SELECT correo FROM usuarios WHERE id = ?')
+      .bind(equipo.id)
+      .first<{ correo: string }>()
+  )?.correo;
   // Corta el guion en la llamada número `corte` que cambia algo (la llamada SÍ llegó al sitio).
   const estado = { corte: Infinity, cambios: 0, sinFilas: false, listaCortada: false };
   const contar = () => {
@@ -39,7 +44,13 @@ async function sitio(extra: Record<string, unknown> = {}) {
         return [{ n: Number(results[0]?.n) + 1 }];
       return lee && estado.sinFilas ? [] : results;
     },
-    ...{ q, equipo: equipo.token, url: 'staging', decir: (t: string) => dicho.push(t) },
+    ...{
+      q,
+      correoEquipo,
+      equipo: equipo.token,
+      url: 'staging',
+      decir: (t: string) => dicho.push(t),
+    },
     leer: () => (archivo ? JSON.parse(archivo) : null),
     guardar: (d: unknown) => (archivo = JSON.stringify(d)),
   });
@@ -52,6 +63,14 @@ async function sitio(extra: Record<string, unknown> = {}) {
              LEFT JOIN camiones_fichas f ON f.vehiculo_id = v.id
             WHERE v.estado = 'aprobado' AND k.estado = 'aprobado' AND COALESCE(f.visible, 1) = 1`),
     cuentas: () => uno("SELECT COUNT(*) AS n FROM usuarios WHERE correo LIKE '%@prueba.invalid'"),
+    correoEquipo,
+    correo: (papel: string) => JSON.parse(archivo ?? '{}')[papel]?.correo as string,
+    telefono: (token: string, correo?: string) =>
+      m.DB.prepare(
+        'INSERT INTO dispositivos (token, usuario_id) SELECT ?, id FROM usuarios WHERE correo = ?',
+      )
+        .bind(token, correo)
+        .run(),
     clave: () => JSON.parse(archivo ?? '{}').conductor?.clave as string,
   };
 }
@@ -171,4 +190,18 @@ it('si al encender se abriera otra ciudad, no monta', async () => {
   const antes = await s.general();
   await expect(s.demo.montar()).rejects.toThrow('ciudad(es) más');
   expect([await s.general(), await s.cuentas()]).toEqual([antes, 0]);
+});
+
+it('un teléfono en la cuenta del equipo no deja montar; en el cliente, no deja publicar', async () => {
+  const e = await sitio();
+  await e.telefono('a', e.correoEquipo);
+  await expect(e.demo.montar()).rejects.toThrow('equipo');
+  expect(await e.cuentas()).toBe(0);
+  const s = await sitio();
+  await s.demo.montar();
+  await s.telefono('xiaomi', s.correo('conductor'));
+  expect(await s.demo.carga()).toBe(true);
+  await s.telefono('b', s.correo('cliente'));
+  await expect(s.demo.carga()).rejects.toThrow('cliente');
+  expect(await s.uno('SELECT COUNT(*) AS n FROM camiones_cargas')).toBe(1);
 });
