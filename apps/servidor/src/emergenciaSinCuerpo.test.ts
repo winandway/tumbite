@@ -180,13 +180,29 @@ async function llegoAlEquipo(e: Escenario, puerta: Puerta) {
   return { fila: results[0]!, texto: alResponsable[0]!.texto };
 }
 
+/**
+ * C-EMERGENCIA-UBICACION-CON-HORA: sin una ubicación buena del teléfono va la última que Divoox tiene
+ * del conductor, dicha como suya y con su hora. A nombre del pasajero nunca se guarda.
+ */
+function deDivoox(puerta: Puerta, fila: { lat: number | null; lng: number | null }, texto: string) {
+  const suya = puerta.startsWith('conductor');
+  expect(fila).toMatchObject(
+    suya ? { lat: ORIGEN.lat, lng: ORIGEN.lng } : { lat: null, lng: null },
+  );
+  expect(texto).toContain(
+    puerta === 'conductor suelto'
+      ? 'ubicación del repartidor, hace'
+      : 'ubicación del conductor, hace',
+  );
+  expect(texto).toContain(`query=${ORIGEN.lat},${ORIGEN.lng}`);
+}
+
 describe('C-EMERGENCIA-SIN-CUERPO · la emergencia nunca se rechaza por lo que trae', () => {
   it.each(PUERTAS)('%s: sin cuerpo, como la manda Driver, se guarda y avisa', async (puerta) => {
     const e = await conViaje();
     expect((await comoLaApp(e, puerta)).numero).toBe('911');
     const { fila, texto } = await llegoAlEquipo(e, puerta);
-    expect(fila).toMatchObject({ lat: null, lng: null });
-    expect(texto).toMatch(/sin (GPS|ubicaci)/i);
+    deDivoox(puerta, fila, texto);
   });
 
   it.each(PUERTAS)('%s: con el cuerpo roto se guarda y avisa', async (puerta) => {
@@ -201,8 +217,7 @@ describe('C-EMERGENCIA-SIN-CUERPO · la emergencia nunca se rechaza por lo que t
       const e = await conViaje();
       await comoLaApp(e, puerta, { lat: 999, lng: -80.19 });
       const { fila, texto } = await llegoAlEquipo(e, puerta);
-      expect(fila).toMatchObject({ lat: null, lng: null });
-      expect(texto).not.toMatch(/maps/);
+      deDivoox(puerta, fila, texto);
     },
   );
 
@@ -210,8 +225,8 @@ describe('C-EMERGENCIA-SIN-CUERPO · la emergencia nunca se rechaza por lo que t
     const e = await conViaje();
     await comoLaApp(e, 'conductor suelto', { lat: '25.7', lng: -80.19, pedidoId: 'pedido-1' });
     expect((await llegoAlEquipo(e, 'conductor suelto')).fila).toMatchObject({
-      lat: null,
-      lng: null,
+      lat: ORIGEN.lat,
+      lng: ORIGEN.lng,
       pedido_id: 'pedido-1',
     });
   });

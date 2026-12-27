@@ -125,6 +125,10 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['emergencias_viaje', 'ultimo_toque_en', 'TEXT'],
   ['emergencias_viaje', 'escalada_en', 'TEXT'],
   ['emergencias_viaje', 'cierre', 'TEXT'],
+  // C-EMERGENCIA-UBICACION-CON-HORA (26 dic 2026, todos los países): de cuándo es la ubicación guardada
+  // (vacío = hora desconocida). Sin estas líneas la base que ya existe no las tiene.
+  ['emergencias_viaje', 'ubicacion_en', 'TEXT'],
+  ['incidentes_repartidor', 'ubicacion_en', 'TEXT'],
   // C-CONTACTO-DE-ATENCION (15 dic 2026): quién atiende a los conductores en lugar del Gerente de Zona. Sin valor =
   // lo atiende él mismo. Sin esta línea la columna nunca se agregaba a una base que ya existe.
   ['gerente_contacto', 'atiende_operador_id', 'TEXT'],

@@ -2373,6 +2373,10 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Un envío va solo de ida.', 'A delivery is one-way only.'],
   ['Ese número ya está en tus contactos.', 'That number is already in your contacts.'],
   ['Ese aviso ya no está abierto.', 'That alert is no longer open.'],
+  [
+    'No pudimos avisar al equipo. Toca otra vez «Necesito ayuda» o llama al número de emergencias.',
+    'We couldn’t alert the team. Tap “I need help” again or call the emergency number.',
+  ],
   ['Camioneta todavía no está disponible en tu ciudad.', 'SUV isn’t available in your city yet.'],
   [
     'Cuéntanos qué envías y quién lo recibe.',

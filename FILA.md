@@ -13,6 +13,8 @@
 
 ## La fila
 
+- [ ] [para: revisor-calidad] `fase-emergencia-ubicacion-fresca-26dic` (C-EMERGENCIA-UBICACION-CON-HORA, todos los países, solo servidor): mirar `elegirLugar` (la del conductor nunca pasa por la del pasajero), que un dato roto no frene la emergencia, que la ubicación nueva no cree otra alerta y el SMS de Venezuela en 160. Detrás viene `fase-emergencia-apps-26dic` con Driver y Divoox.
+- [ ] Hermanos de la emergencia (todos los países), encontrados el 26 dic: la página del viaje compartido (`ViajeCompartido.tsx`) espera hasta 4 segundos la ubicación antes de avisar y marca 911 en cualquier país; la del recorrido (`RecorridoCompartido.tsx`) no muestra la hora que el servidor ya manda (las dos en el módulo congelado «web»: piden papel); el botón 911 de la ayuda del pedido en Driver (`grandes/Ayuda.tsx`) solo abre un ticket; y las rutas de emergencia contestan después de mandar correos y SMS.
 - [ ] [para: revisor-calidad] Camiones en Divoox Driver (C-CAMIONES-CLASIFICADOS, Venezuela): la hoja que salta sola. Mirar `apps/repartidor/src/camiones/useHojaCargas.ts`, `HojaCargas.tsx`, `useContestar.ts`, `MisFletes.tsx` y las señales de `useHojaCargas` en `Inicio.tsx`. Falta verla en un teléfono, con Driver cerrada del todo incluida.
 - [ ] [para: desarrollador] `scripts/recorrido/capturas-camiones.mjs` tiene que cerrar la hoja nueva (`camiones-hoja-cerrar`) antes de tocar la entrada de Camiones en Driver.
 - [ ] [para: revisor-calidad] Servidor de Camiones por la simulación (C-CAMIONES-CLASIFICADOS, Venezuela, visible desde cualquier país): mirar `apps/servidor/src/camiones/` (`anillos.ts`, `problemas.ts`, `pasada.ts`, `trato.ts`), la tarea `camiones` del reloj, `borrarCuenta.ts` y `simulacion.test.ts`. Motivo: mueve la comisión y los avisos.

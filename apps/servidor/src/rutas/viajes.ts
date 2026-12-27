@@ -47,12 +47,14 @@ import { abrirIncidencia } from '../internacional/bandeja';
 import { type PasoPasajero, avisarPasoViaje } from '../avisosViaje';
 import {
   calificarViaje,
-  cuerpoRespuestaPanico,
+  leerRespuestaPanico,
   esquemaCalificacionViaje,
   leerParadas,
   registrarEmergencia,
 } from './viajesPasajero';
-import { leerEmergencia } from '../panicoUbicacionNueva';
+import { leerEmergencia, ubicacionNuevaDePanico } from '../panicoUbicacionNueva';
+import { aunqueSeCorte, enSegundoPlano } from '../panicoSalida';
+import { elegirLugar } from '../ubicacionPanico';
 import { responderPanico } from '../panicoCaso';
 import {
   cobrarReservaViaje,
@@ -2313,7 +2315,27 @@ viajes.post('/conductor/operaciones/:id/emergencia', async (c) => {
   await miOperacion(c, id, u.id);
   const d = await leerEmergencia(c);
   return c.json(
-    await registrarEmergencia(c, { operacionId: id, actorId: u.id, rol: 'conductor', ...d }),
+    await registrarEmergencia(c, {
+      operacionId: id,
+      actorId: u.id,
+      rol: 'conductor',
+      ubicacion: d,
+    }),
+  );
+});
+
+/** C-EMERGENCIA-UBICACION-CON-HORA: la lectura fresca que llega después, para la MISMA alerta. */
+viajes.post('/conductor/operaciones/:id/emergencia/:panico/ubicacion', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const d = await leerEmergencia(c);
+  return c.json(
+    await ubicacionNuevaDePanico(c, {
+      tipo: 'viaje',
+      id: c.req.param('panico'),
+      actorId: u.id,
+      operacionId: c.req.param('id'),
+      lugar: elegirLugar(d, null, 'conductor'),
+    }),
   );
 });
 
@@ -2322,8 +2344,15 @@ viajes.post('/conductor/operaciones/:id/emergencia/:panico/respuesta', async (c)
   const u = exigir(c, 'repartidor');
   const id = c.req.param('id');
   await miOperacion(c, id, u.id);
-  const d = await leerCuerpo(c, cuerpoRespuestaPanico);
-  return c.json(await responderPanico(c.env, base(c), id, c.req.param('panico'), d.respuesta));
+  const d = await leerRespuestaPanico(c);
+  return c.json(
+    await aunqueSeCorte(
+      c,
+      responderPanico(c.env, base(c), id, c.req.param('panico'), d.respuesta, (t) =>
+        enSegundoPlano(c, t),
+      ),
+    ),
+  );
 });
 
 /**
