@@ -66,7 +66,9 @@ async function proponer(s: Escena, c: Camionero, precio = 4_000) {
 const aceptar = (s: Escena, id: string) => s.yo('POST', `/datos/camiones/acuerdos/${id}/aceptar`);
 const equipo = (s: Escena, id: string, que: string, cuerpo: object) =>
   s.equipo('POST', `/datos/admin/camiones/acuerdos/${id}/${que}`, cuerpo);
-const pasada = (s: Escena) => pasadaCamiones({} as Env, s.m.DB);
+/** Al mediodía de Venezuela de hoy (la fecha de la base, en UTC), corra la prueba a la hora que corra. */
+const MEDIODIA = new Date(`${new Date().toISOString().slice(0, 10)}T16:00:00Z`);
+const pasada = (s: Escena, ahora = MEDIODIA) => pasadaCamiones({} as Env, s.m.DB, ahora);
 const envejecer = (s: Escena) =>
   sql(s, "UPDATE camiones_acuerdos SET actualizado_en = datetime('now', '-30 minutes')");
 
@@ -288,6 +290,11 @@ describe('C-CAMIONES-RESERVA-COMISION: nada queda apartado para siempre', () => 
     await pasada(s);
     expect(await avisos(ana.id)).toHaveLength(0);
     await sql(s, "UPDATE camiones_acuerdos SET dia = date('now', '-7 days')");
+    // De noche allá no: ni a las nueve de la noche de ayer (en UTC ya es hoy) ni a las cinco de la mañana.
+    const aLas = (horas: number) => new Date(MEDIODIA.getTime() + horas * 3_600_000);
+    await pasada(s, aLas(-15));
+    await pasada(s, aLas(-7));
+    expect(await avisos(ana.id)).toHaveLength(0);
     await pasada(s);
     await pasada(s);
     expect(await avisos(ana.id)).toHaveLength(1);
@@ -330,6 +337,11 @@ describe('C-CAMIONES-RESERVA-COMISION: nada queda apartado para siempre', () => 
     // Uno que canceló una persona no se confunde con el que se cerró solo.
     const otro = await contratar(s, ana);
     await paso(ana, otro.acuerdo, 'cancelar');
+    await sql(
+      s,
+      "UPDATE camiones_acuerdos SET actualizado_en = datetime('now', '-3 days'), creado_en = datetime('now', '-9 days') WHERE id = ?",
+      acuerdo,
+    );
     const { datos } = await s.equipo('GET', '/datos/admin/camiones');
     const lista = datos.acuerdos as { id: string; cerradoSolo: boolean; cerradosSolos: number }[];
     // Sale antes que el cancelado después: espera que alguien pregunte si el flete se hizo.
@@ -448,7 +460,7 @@ describe('C-CAMIONES-RESERVA-COMISION: un flete no se confunde con un viaje', ()
       "CREATE TRIGGER falla_cerrar BEFORE UPDATE OF estado ON camiones_acuerdos WHEN NEW.estado = 'cancelado' BEGIN SELECT RAISE(ABORT, 'base ocupada'); END",
     ).run();
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    await pasadaCamiones({} as Env, s.m.DB);
+    await pasada(s);
     const e = await s.m.DB.prepare(
       "SELECT COUNT(*) AS n FROM errores_servidor WHERE ruta = '/camiones · cerrar-sin-recoger'",
     ).first<{ n: number }>();

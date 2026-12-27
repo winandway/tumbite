@@ -803,6 +803,75 @@ Dato del dueño: hay 23 camiones aprobados en todo el país.
 
 ---
 
+## E. Fotos del camión, preguntas de mudanza y documentos
+
+Escrita el 26 dic 2026, **antes** de construir (orden de Richard por Gerencia). Venezuela. Cada caso dice cómo tiene que quedar; el estado se marca al medirlo.
+
+### 27. Camión sin ninguna foto
+
+1. Sale en la lista y en su ficha con el ícono de siempre. Se puede contratar igual.
+2. En Driver, su aviso le dice qué fotos ayudan: de frente, completo, por dentro y cargado. Son ideas, no pasos.
+3. Las fotos del registro (placa, papeles) nunca se usan para rellenar. Siguen privadas.
+
+### 28. Diez fotos con mala señal
+
+1. Elige varias de una vez. Cada una se achica en el teléfono y sube sola, una detrás de otra.
+2. Si una falla, las que ya subieron quedan. La que falló se queda a la vista con «Reintentar».
+3. Si la foto llegó pero la respuesta se perdió, reintentar no la duplica: cada foto lleva su propia marca.
+4. Si sale de la pantalla a mitad, quedan guardadas las que ya subieron.
+5. La número once no entra: se lo dice con el tope, y no se guarda nada suelto en el almacén.
+6. Dos fotos que llegan a la vez entran las dos: agregar es una sola orden en la base, sin leer antes.
+
+### 29. Ordenar, escoger la portada y borrar
+
+1. La primera es la portada: sale en la lista, en la ficha y en la tarjeta del flete.
+2. Si ordena desde un teléfono y a la vez entra otra foto, el orden viejo no borra la nueva: se le muestra la lista al día.
+3. Si borra la portada, la siguiente pasa a serlo. Si borra la última, vuelve el ícono.
+4. Con el aviso oculto, él sigue viendo y ordenando sus fotos. El público no.
+5. Quien ya tenía una foto la conserva como la primera.
+
+### 30. Una foto con un teléfono escrito
+
+1. No se bloquea ni se demora: la foto sale.
+2. Cualquiera puede reportar el aviso con el botón que ya existe. El equipo ve las fotos y borra la que sea, con registro de quién y por qué.
+3. Leerlas todas con inteligencia artificial tiene un costo por foto y **no se enciende** sin decisión de Richard.
+
+### 31. El equipo sube las fotos de un conductor
+
+1. Desde la ficha del vehículo en el panel, con el mismo tope y las mismas reglas de archivo.
+2. Queda anotado quién la subió, en qué camión y cuándo. El conductor la ve en su aviso y la puede borrar.
+3. Un Gerente solo llega a los vehículos de su zona, con el mismo alcance de las demás fotos del vehículo.
+
+### 32. Mudanza: quién carga y en qué piso
+
+1. Dos preguntas, un toque cada una, las dos opcionales. Sin responder, la carga se publica igual.
+2. «¿Quién carga y descarga?»: yo me encargo, o que el transportista lleve ayudantes.
+3. «¿En qué piso?», una para la recogida y otra para la entrega. La planta baja es una respuesta, no un vacío.
+4. El camionero lo ve antes de poner su precio. Si el cliente no contestó, no sale nada inventado.
+
+### 33. La carga ya publicada cambia de piso
+
+1. Vale como cualquier otro cambio de la carga: se avisa a quien ya puso precio, porque su precio pudo cambiar.
+2. Con el trato ya aceptado, la carga no se edita. Lo nuevo se habla en el chat y se pide un cambio del acuerdo.
+3. El acuerdo guarda lo que se contestó al aceptarlo.
+
+### 34. Los documentos del flete
+
+1. Hasta cinco, en PDF o foto, opcionales. Los sube el cliente al publicar o después.
+2. Los ven el cliente y el conductor **contratado**. Quien solo cotiza no los ve ni sabe que existen.
+3. El archivo se revisa por dentro: un archivo con nombre de PDF que no es PDF no entra. Tope de peso por archivo.
+4. Nunca pasan por una caché pública. La dirección no abre sin la sesión de uno de los dos.
+5. Si el flete se cancela, ese conductor deja de verlos en el momento. Si se contrata a otro, los ve el nuevo.
+6. Se borran solos 30 días después de terminar el flete, o 7 días después de cerrarse o vencer una carga sin contratar. Con una disputa o un problema abierto, se guardan hasta resolverlo.
+7. Si alguien borra su cuenta, sus documentos se borran con ella.
+
+### 35. El cliente contrata desde fuera de Venezuela
+
+1. Sube los documentos y ve las fotos igual, desde cualquier país.
+2. Si quien recibe la carga es otra persona, el conductor ya tiene los papeles en su app: nadie tiene que mandárselos por fuera.
+
+---
+
 ## Resumen de huecos por gravedad
 
 Es el de la primera lectura; el estado de hoy está en la línea «Servidor» de cada caso.

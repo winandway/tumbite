@@ -149,8 +149,12 @@ export async function leerHistorial(
       .prepare(
         `SELECT a.id, COALESCE(a.entregado_en, a.cancelado_en, a.aceptado_en) AS fecha, a.recoger, a.entregar,
                 a.cliente_id, uc.nombre AS cliente, a.conductor_id, ud.nombre AS conductor, a.moneda, a.precio,
-                (a.estado = 'aceptado' AND a.entregado_en IS NOT NULL) AS hecho,
-                ${sumaFlete("lb.bolsillo = 'reservado' AND lb.monto > 0")} AS reservado,
+                (a.estado = 'aceptado' AND a.entregado_en IS NOT NULL) AS entregado,
+                -- En revisión, con un problema abierto o sin comisión por decisión del equipo: no es una venta.
+                (a.en_disputa = 1 OR a.comision_anulada_en IS NOT NULL OR EXISTS (SELECT 1 FROM camiones_problemas p
+                  WHERE p.acuerdo_id = a.id AND p.resuelto_en IS NULL)) AS en_duda,
+                (SELECT lb.monto FROM libro lb WHERE ${DEL_FLETE} AND lb.bolsillo = 'reservado' AND lb.monto > 0
+                  ORDER BY lb.creado_en DESC, lb.rowid DESC LIMIT 1) AS reservado,
                 ${sumaFlete("lb.bolsillo = 'reservado'")} AS apartado,
                 ${sumaFlete("lb.bolsillo = 'comisiones'")} AS cobrado,
                 (SELECT SUM(gp.parte) FROM libro lb JOIN gerente_partes_viaje gp ON gp.libro_id = lb.id
@@ -263,7 +267,7 @@ export async function leerHistorial(
     });
   }
   for (const r of (fletes?.results ?? []) as Record<string, unknown>[]) {
-    const hecho = n(r.hecho) === 1;
+    const hecho = n(r.entregado) === 1 && (n(r.cobrado) > 0 || n(r.en_duda) === 0);
     const comisionFlete = comisionDeFlete(r);
     // Sin entregar, el precio es un acuerdo y no una venta; y lo apartado todavía no es de Divoox.
     const enCamino = !hecho || comisionFlete?.estado === 'apartada';

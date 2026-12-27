@@ -1,4 +1,4 @@
-# Web pública de Divoox · Las dos guías de Docs de Camiones (contratar un camión y ofrecer tu camión)
+# Web pública de Divoox · Camiones en la política de privacidad y sus dos guías de Docs
 
 Módulo: web
 Tipo: normal
@@ -9,7 +9,9 @@ Commit:
 
 ## Qué se cambia
 
-En el módulo: dos archivos nuevos, `apps/panel/src/sitio/docs/camiones.ts` (las dos guías, en español e inglés) y `apps/panel/src/sitio/docs/camiones.test.ts` (su prueba), y ocho líneas en `apps/panel/src/sitio/docs/guias.ts` que las suman a las secciones «Pedir» y «Repartidores». Las guías nacen SIN publicar (`CAMIONES_PUBLICADA = false`): no aparecen en Docs, ni en el buscador, ni en el mapa del sitio hasta que existan sus capturas reales. No cambia la portada, el pie, el menú ni ningún texto de las páginas que ya existen.
+En el módulo: `apps/panel/src/sitio/legales.ts` y su prueba. La política de privacidad nombra el chat de Camiones donde ya nombraba los demás chats (quién lo lee y que no muestra el número de nadie), y dice que el aviso de un camión se puede reportar y qué pasa al bloquear a alguien. En español e inglés. No cambia ningún otro punto de la política.
+
+En Docs, que está fuera del módulo: dos archivos nuevos, `apps/panel/src/sitio/docs/camiones.ts` (las dos guías, en español e inglés) y `apps/panel/src/sitio/docs/camiones.test.ts` (su prueba), y ocho líneas en `apps/panel/src/sitio/docs/guias.ts` que las suman a las secciones «Pedir» y «Repartidores». Las guías nacen SIN publicar (`CAMIONES_PUBLICADA = false`): no aparecen en Docs, ni en el buscador, ni en el mapa del sitio hasta que existan sus capturas reales. No cambia la portada, el pie, el menú ni ningún texto de las páginas que ya existen.
 
 ## Por qué
 
@@ -17,7 +19,9 @@ La regla del proyecto dice que toda función nueva visible para clientes y terce
 
 ## Riesgo y consecuencias
 
-Bajo mientras el interruptor esté apagado: el cambio suma dos entradas a una lista y no toca lo que ya se sirve. La prueba `camiones.test.ts` exige que las guías se publiquen solo cuando existen todas sus capturas en los dos idiomas, que la del cliente no hable de la comisión y que la versión en inglés sea la de una persona en Estados Unidos que contrata en Venezuela. Si saliera mal, el efecto sería una guía de más o de menos en Docs; no toca pedidos, cobros ni cuentas.
+La política queda más completa: nombra un chat que la app va a tener. Decirlo antes de encender Camiones no promete nada, porque Camiones solo sale en las ciudades encendidas. Lo que falta con esto a medias es que las tiendas piden que la política cubra cada chat de la app.
+
+De las guías, bajo mientras el interruptor esté apagado: el cambio suma dos entradas a una lista y no toca lo que ya se sirve. La prueba `camiones.test.ts` exige que las guías se publiquen solo cuando existen todas sus capturas en los dos idiomas, que la del cliente no hable de la comisión y que la versión en inglés sea la de una persona en Estados Unidos que contrata en Venezuela. Si saliera mal, el efecto sería una guía de más o de menos en Docs; no toca pedidos, cobros ni cuentas.
 
 ## Cómo se vuelve atrás
 

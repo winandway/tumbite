@@ -1,4 +1,4 @@
-import { diaLegible, primerNombre } from '@tumbite/compartido';
+import { diaLegible, primerNombre, diasParaElViaje } from '@tumbite/compartido';
 import type { Env } from '../env';
 import { avisarA } from './avisos';
 import { guardarError } from '../errores';
@@ -33,10 +33,13 @@ const TOPE = 100;
 export const DIAS_SIN_RECOGER = 7;
 /** Lo mínimo entre «Mañana se cierra tu flete» y el cierre. */
 const HORAS_DE_AVISO = 23;
+/** Ese aviso sale de día, en la hora de la ciudad de recogida: les pide marcar algo hoy. */
+const DE_DIA = { desde: 8, hasta: 20 };
 
 export async function pasadaCamiones(
   env: Env,
   db: D1Database,
+  ahora: Date = new Date(),
 ): Promise<{
   atrasados: number;
   cerrados: number;
@@ -57,8 +60,8 @@ export async function pasadaCamiones(
     }
   };
   const hecho = {
-    cerrados: await intentar('cerrar', () => cerrarOlvidados(env, db)),
-    porCerrar: await intentar('por-cerrar', () => avisarPorCerrar(env, db)),
+    cerrados: await intentar('cerrar', () => cerrarOlvidados(env, db, ahora)),
+    porCerrar: await intentar('por-cerrar', () => avisarPorCerrar(env, db, ahora)),
     atrasados: await intentar('atrasados', () => avisarAtrasados(env, db)),
     vencidas: await intentar('vencidas', () => avisarVencidas(env, db)),
     comisiones: await intentar('comisiones', () => cuadrarReservas(db)),
@@ -67,7 +70,7 @@ export async function pasadaCamiones(
 }
 
 /** El día antes de cerrarse solo: a los dos, una vez, para que marquen la recogida si el flete sí se hizo. */
-async function avisarPorCerrar(env: Env, db: D1Database) {
+async function avisarPorCerrar(env: Env, db: D1Database, ahora: Date) {
   // Si el equipo lo está revisando, el aviso viejo ya no vale: al terminar se avisa de nuevo.
   await db
     .prepare(
@@ -88,6 +91,10 @@ async function avisarPorCerrar(env: Env, db: D1Database) {
   for (const { id } of results) {
     const a = await acuerdoPorId(db, id);
     if (!a) continue;
+    // La consulta cuenta el día en UTC y trae de más: manda el de la ciudad.
+    const { hoy, hora } = relojDe(a.zona_horaria ?? 'America/Caracas', ahora);
+    if (-diasParaElViaje(a.dia, hoy) < DIAS_SIN_RECOGER) continue;
+    if (hora < DE_DIA.desde || hora >= DE_DIA.hasta) continue;
     const r = await db
       .prepare(
         `UPDATE camiones_acuerdos SET cierre_avisado_en = datetime('now')
@@ -132,7 +139,7 @@ async function avisarPorCerrar(env: Env, db: D1Database) {
   return n;
 }
 
-async function cerrarOlvidados(env: Env, db: D1Database) {
+async function cerrarOlvidados(env: Env, db: D1Database, ahora: Date) {
   const { results } = await db
     .prepare(
       `SELECT a.id FROM camiones_acuerdos a
@@ -145,7 +152,12 @@ async function cerrarOlvidados(env: Env, db: D1Database) {
   let n = 0;
   for (const { id } of results) {
     const a = await acuerdoPorId(db, id);
-    if (!a) continue;
+    if (
+      !a ||
+      -diasParaElViaje(a.dia, relojDe(a.zona_horaria ?? 'America/Caracas', ahora).hoy) <=
+        DIAS_SIN_RECOGER
+    )
+      continue;
     try {
       const cerro = await cancelarAcuerdo(db, a, 'equipo', MOTIVO_CIERRE_SOLO, {
         soloSinRecoger: true,
