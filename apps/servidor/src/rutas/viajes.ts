@@ -53,7 +53,7 @@ import {
   registrarEmergencia,
 } from './viajesPasajero';
 import { leerEmergencia, ubicacionNuevaDePanico } from '../panicoUbicacionNueva';
-import { aunqueSeCorte } from '../panicoSalida';
+import { aunqueSeCorte, enSegundoPlano } from '../panicoSalida';
 import { elegirLugar } from '../ubicacionPanico';
 import { responderPanico } from '../panicoCaso';
 import {
@@ -2346,7 +2346,12 @@ viajes.post('/conductor/operaciones/:id/emergencia/:panico/respuesta', async (c)
   await miOperacion(c, id, u.id);
   const d = await leerRespuestaPanico(c);
   return c.json(
-    await aunqueSeCorte(c, responderPanico(c.env, base(c), id, c.req.param('panico'), d.respuesta)),
+    await aunqueSeCorte(
+      c,
+      responderPanico(c.env, base(c), id, c.req.param('panico'), d.respuesta, (t) =>
+        enSegundoPlano(c, t),
+      ),
+    ),
   );
 });
 

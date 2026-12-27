@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { crearApi } from '@tumbite/compartido';
 import type { Env } from './env';
-import { insistirPanicos } from './panicoZona';
+import { PANICO_REPETIR_MIN, insistirPanicos } from './panicoZona';
 import { mundo } from './pruebas/ayuda';
+import { TOPE_PANICO_DIA } from './sms';
 import { conductorDeMoto } from './pruebas/conductorMoto';
 
 /**
@@ -14,12 +15,15 @@ const EXTRA = {
   TWILIO_ACCOUNT_SID: 'ACprueba0000000000000000000000000',
   TWILIO_AUTH_TOKEN: 'token-de-prueba-largo-123',
   TWILIO_FROM: '+13055550000',
-  ADMIN_CORREOS: 'dueno@ejemplo.com',
+  ADMIN_CORREOS: 'dueno@divoox.com',
+  YAD_TOKEN: 'token-de-prueba',
 };
 const ZONA = 'US-FL-MIAMI';
 const EQUIPO = '+13055550111';
 const CELULAR = 'ExponentPushToken[responsable-1]';
 const ORIGEN = { lat: 25.7617, lng: -80.1918, direccion: 'Calle 5, casa 12' };
+/** Peticiones de ayuda con SMS por caso y por persona. */
+const AYUDAS_CON_SMS = 3;
 const DESTINO = { lat: 25.79, lng: -80.13, direccion: 'Clínica, entrada principal' };
 
 afterEach(() => vi.unstubAllGlobals());
@@ -28,6 +32,7 @@ afterEach(() => vi.unstubAllGlobals());
 async function conViaje() {
   const sms: { para: string; texto: string }[] = [];
   const expo: { to: string; title: string }[] = [];
+  const correos: string[] = [];
   /** Nada sale: ni el SMS ni el aviso al celular. */
   const red = { caida: false };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -42,7 +47,8 @@ async function conViaje() {
       expo.push(...lote);
       return Response.json({ data: lote.map(() => ({ status: 'ok' })) });
     }
-    return new Response('{}', { status: 200 });
+    correos.push(String(init?.body ?? ''));
+    return Response.json({ success: true, message_id: `c${correos.length}` });
   });
   const m = mundo(EXTRA, { host: 'staging.tumbite.com' });
   const q = (sql: string, ...v: unknown[]) =>
@@ -51,7 +57,7 @@ async function conViaje() {
       .run();
   const admin = await m.cuenta('admin', 'Soporte Divoox');
   await q(
-    "UPDATE usuarios SET correo = 'dueno@ejemplo.com', telefono = ? WHERE id = ?",
+    "UPDATE usuarios SET correo = 'dueno@divoox.com', telefono = ? WHERE id = ?",
     EQUIPO,
     admin.id,
   );
@@ -117,7 +123,7 @@ async function conViaje() {
       token: undefined as string | undefined,
     },
   };
-  return { m, sms, expo, red, admin, cliente, cond, id, puertas, q };
+  return { m, sms, expo, correos, red, admin, cliente, cond, id, puertas, q };
 }
 type Escenario = Awaited<ReturnType<typeof conViaje>>;
 type Puerta = keyof Escenario['puertas'];
@@ -328,6 +334,172 @@ describe('C-AYUDA-DESPUES-DE-RESPONDER · la ventana «¿Estás bien?»', () => 
     await contestar('bien');
     await api(e, token).pedir('POST', ruta);
     expect((await casos(e))[0]).toMatchObject({ respuesta: 'bien' });
+  });
+});
+
+describe('C-AYUDA-DESPUES-DE-RESPONDER · lo que devolvió la revisión', () => {
+  const boton = (e: Escenario, puerta: Puerta) => {
+    const { base, token } = e.puertas[puerta];
+    return api(e, token).pedir<{ panicoId: string }>('POST', base, {});
+  };
+
+  /** SMS de pánico que ya salieron hoy por otras personas. */
+  const gastar = (e: Escenario, cuantos: number) =>
+    e.q(
+      "INSERT INTO sms_enviados (id, usuario_id, pedido_id, tipo, estado) SELECT 'x' || value, ?, NULL, 'equipo_panico', 'enviado' FROM json_each(?)",
+      e.admin.id,
+      JSON.stringify(Array.from({ length: cuantos }, (_, i) => i)),
+    );
+  const delCupoDeTodos = async (e: Escenario) =>
+    Number(
+      (
+        await e.m.DB.prepare(
+          "SELECT COUNT(*) AS n FROM sms_enviados WHERE tipo = 'equipo_panico'",
+        ).first<{ n: number }>()
+      )?.n,
+    );
+
+  it.each(PUERTAS)(
+    '%s: el botón otra vez después de «estoy bien» es pedir ayuda: rojo y aviso',
+    async (puerta) => {
+      const e = await conViaje();
+      const { caso, contestar } = await tocar(e, puerta);
+      await contestar('bien');
+      expect(await alarma(e)).toMatchObject({ enRojo: 0 });
+      expect((await boton(e, puerta)).panicoId).toBe(caso);
+      expect(await casos(e)).toHaveLength(1);
+      expect((await casos(e))[0]).toMatchObject({ respuesta: 'ayuda', toques: 2 });
+      expect(await alarma(e)).toMatchObject({ cantidad: 1, enRojo: 1 });
+      expect(pidenAyuda(e)).toHaveLength(1);
+      expect(alCelular(e)).toHaveLength(1);
+    },
+  );
+
+  it('dos toques seguidos sin haber contestado siguen siendo un caso sin más avisos', async () => {
+    const e = await conViaje();
+    await tocar(e, 'pasajero');
+    await boton(e, 'pasajero');
+    expect((await casos(e))[0]).toMatchObject({ respuesta: null, toques: 2 });
+    expect(e.sms).toEqual([]);
+    expect(e.expo).toEqual([]);
+  });
+
+  it.each(PUERTAS)(
+    '%s: alternar «bien» y «ayuda» no gasta los SMS de todos; el celular y el rojo salen siempre',
+    async (puerta) => {
+      const e = await conViaje();
+      const { contestar } = await tocar(e, puerta);
+      const veces = 8;
+      for (let i = 0; i < veces; i++) {
+        await contestar('bien');
+        await contestar('ayuda'); // nunca 503: si no sale el SMS, salió al celular
+        expect(await alarma(e)).toMatchObject({ cantidad: 1, enRojo: 1 });
+      }
+      expect(pidenAyuda(e)).toHaveLength(AYUDAS_CON_SMS);
+      // Equipo y responsable, hasta su límite; y ninguno salió del cupo del día de todos.
+      expect(e.sms).toHaveLength(2 * AYUDAS_CON_SMS);
+      expect(await delCupoDeTodos(e)).toBe(2);
+      expect(alCelular(e)).toHaveLength(veces);
+      expect(await casos(e)).toHaveLength(1);
+    },
+  );
+
+  it('quien alterna sin parar por el enlace sin cuenta no agota el cupo de otra persona', async () => {
+    const e = await conViaje();
+    const { contestar } = await tocar(e, 'enlace del viaje compartido');
+    const mitad = TOPE_PANICO_DIA / 2;
+    await gastar(e, mitad);
+    for (let i = 0; i < mitad + 2; i++) {
+      await contestar('bien');
+      await contestar('ayuda');
+    }
+    e.sms.length = 0;
+    // El conductor del mismo viaje: su toque sin confirmar y su ayuda confirmada salen por SMS.
+    await boton(e, 'conductor');
+    expect(e.sms.filter((s) => s.para === EQUIPO)).toHaveLength(1);
+    const conductor = await tocar(e, 'conductor');
+    await conductor.contestar('ayuda');
+    expect(pidenAyuda(e)).toHaveLength(1);
+  }, 60_000);
+
+  it.each(PUERTAS)('%s: reabrir avisa por los mismos canales que un caso nuevo', async (puerta) => {
+    const e = await conViaje();
+    // Quien atiende los pánicos de la ciudad, con su permiso y sus alertas aceptadas.
+    await e.q(
+      "INSERT INTO agentes (id, nombre, telefono, correo, zona_id, estado) VALUES ('ag-1', 'Gerente De Ejemplo', '+584120000009', 'gerente@ejemplo.com', ?, 'activo')",
+      ZONA,
+    );
+    await e.q(
+      "INSERT INTO permisos_gerente (sujeto_tipo, sujeto_id, permiso, activo, cambiado_por) VALUES ('gerente', 'ag-1', 'panico.zona', 1, 'prueba')",
+    );
+    await e.q(
+      "INSERT INTO panico_alertas_zona (sujeto_tipo, sujeto_id, activo) VALUES ('gerente', 'ag-1', 1)",
+    );
+    const { caso, contestar } = await tocar(e, puerta);
+    const canales = async () =>
+      (
+        await e.m.DB.prepare(
+          'SELECT canal, estado, COUNT(*) AS n FROM panico_avisos WHERE emergencia_id = ? GROUP BY canal, estado',
+        )
+          .bind(caso)
+          .all<{ canal: string; estado: string; n: number }>()
+      ).results.map((x) => `${x.canal} ${x.estado} ${x.n}`);
+    const nuevo = await canales();
+    expect(nuevo).toContain('sms enviado 1');
+    e.correos.length = 0;
+    await contestar('bien');
+    await cerrar(e, caso);
+    await contestar('ayuda');
+    expect(e.sms.map((s) => s.para).sort()).toEqual([
+      '+13055550111',
+      '+584120000000',
+      '+584120000009',
+    ]);
+    expect(alCelular(e)).toHaveLength(1);
+    expect(await canales()).toEqual(nuevo.map((x) => x.replace(/1$/, '2')));
+    expect(e.correos.filter((x) => x.includes('dueno@divoox.com'))).toHaveLength(1);
+  });
+
+  it.each(PUERTAS)(
+    '%s: con el cupo del día gastado en toques, la ayuda confirmada sale por SMS',
+    async (puerta) => {
+      const e = await conViaje();
+      await gastar(e, TOPE_PANICO_DIA);
+      e.sms.length = 0;
+      await boton(e, puerta);
+      expect(e.sms).toEqual([]); // sin confirmar: el tope del día sigue mandando
+      const { contestar } = await tocar(e, puerta);
+      await contestar('ayuda');
+      expect(pidenAyuda(e)).toHaveLength(1);
+      // Y la que se reabre, a todos.
+      await contestar('bien');
+      e.sms.length = 0;
+      await contestar('ayuda');
+      expect(e.sms).toHaveLength(2);
+      expect(await delCupoDeTodos(e)).toBe(TOPE_PANICO_DIA);
+    },
+  );
+
+  it('un caso de hace tres días que se reabre avisa al celular, suena en el panel y repite', async () => {
+    const e = await conViaje();
+    const { caso, contestar } = await tocar(e, 'pasajero');
+    await contestar('bien');
+    await cerrar(e, caso);
+    await e.q(
+      "UPDATE emergencias_viaje SET creado_en = datetime('now', '-3 days') WHERE id = ?",
+      caso,
+    );
+    await contestar('ayuda');
+    expect(alCelular(e)).toHaveLength(1);
+    expect(await alarma(e)).toMatchObject({ cantidad: 1, enRojo: 1 });
+    const env = { ...EXTRA, DB: e.m.DB } as unknown as Env;
+    for (const minutos of PANICO_REPETIR_MIN) {
+      await e.q(
+        `UPDATE flex_avisos SET creado_en = datetime('now', '-${minutos} minutes') WHERE clave = ?`,
+        `panico:${caso}:reabierta`,
+      );
+      expect(await insistirPanicos(env, e.m.DB)).toBe(1);
+    }
   });
 });
 

@@ -19,7 +19,16 @@ import { smsEquipo } from './avisosEquipo';
 import { responderComoEquipo } from './camila/respuestaEquipo';
 import { personaDeUsuario } from './camila/memoria';
 import type { Env } from './env';
-import { TIPO_SMS_PANICO, avisarReabierto } from './panicoZona';
+import { avisarEmergenciaViaje } from './panicoAvisosViaje';
+import { type Correr, correrSinMarca, sinFrenar } from './panicoSalida';
+import {
+  TIPO_SMS_PANICO,
+  ayudaPorSmsPermitida,
+  desdeSql,
+  reiniciarInsistencia,
+  vueltaDeAyudaSql,
+} from './panicoZona';
+import { edadDe, elegirLugar, ubicacionGuardada } from './ubicacionPanico';
 import { ErrorDatos } from './validar';
 
 /**
@@ -35,14 +44,14 @@ export async function panicoReciente(
 ) {
   return db
     .prepare(
-      `SELECT id, toques FROM emergencias_viaje
+      `SELECT id, toques, respuesta FROM emergencias_viaje
         WHERE atendida_en IS NULL AND creado_en >= datetime('now', '-1 day')
           AND operacion_id = ? AND actor_id = ?
           AND (? OR COALESCE(ultimo_toque_en, creado_en) >= datetime('now', '-${PANICO_DUPLICADO_MIN} minutes'))
         ORDER BY creado_en DESC LIMIT 1`,
     )
     .bind(operacionId, actorId, pideAyuda ? 1 : 0)
-    .first<{ id: string; toques: number }>();
+    .first<{ id: string; toques: number; respuesta: string | null }>();
 }
 
 /** Un toque más sobre el mismo caso: no se repiten SMS ni correos (Alfredo García, 15 dic). */
@@ -82,20 +91,14 @@ async function filaCaso(db: D1Database, id: string) {
     .first<FilaCaso>();
 }
 
-/** El SMS «Llamar ya» al equipo. Devuelve a cuántos les salió; nunca lanza. */
-async function smsLlamarYa(env: Env, f: FilaCaso, motivo: string): Promise<number> {
-  const quien = f.rol === 'conductor' ? 'conductor' : 'pasajero';
-  const texto = [
+/** El SMS «Llamar ya» al equipo. */
+const textoLlamarYa = (f: FilaCaso, motivo: string) =>
+  [
     `Divoox PÁNICO ${motivo}${f.zona ? ` en ${f.zona}` : ''}:`,
-    `${quien} ${f.nombre || 'sin nombre'}, tel. ${f.telefono || 'sin teléfono'}.`,
+    `${f.rol === 'conductor' ? 'conductor' : 'pasajero'} ${f.nombre || 'sin nombre'}, tel. ${f.telefono || 'sin teléfono'}.`,
     `Viaje ${f.operacion_id}.`,
     'Llamar ya.',
   ].join(' ');
-  return smsEquipo(env, 'sistema', texto, TIPO_SMS_PANICO).catch((e: unknown) => {
-    console.error('pánico: SMS «Llamar ya» al equipo', e);
-    return 0;
-  });
-}
 
 /**
  * Nadie contestó en 2 minutos: sube el caso a rojo UNA sola vez, con SMS al equipo «Llamar ya», y la
@@ -112,7 +115,9 @@ export async function escalarPanico(env: Env, db: D1Database, id: string): Promi
   if (!r.meta.changes) return false;
   const f = await filaCaso(db, id);
   if (!f) return true;
-  await smsLlamarYa(env, f, 'SIN RESPUESTA (2 min)');
+  await smsEquipo(env, 'sistema', textoLlamarYa(f, 'SIN RESPUESTA (2 min)'), TIPO_SMS_PANICO).catch(
+    (e: unknown) => console.error('pánico: SMS «Llamar ya» al equipo', e),
+  );
   try {
     const p = await personaDeUsuario(db, f.actor_id);
     const texto =
@@ -169,7 +174,7 @@ const anotarAyudaAvisada = (db: D1Database, id: string) =>
  * (`auditoria_admin`, objeto «emergencia:<id>») en la misma escritura que lo quita del caso. Si el
  * historial falla, se reabre igual y esos datos se quedan en el caso. Falso si ya estaba pidiendo ayuda.
  */
-async function subirPorAyuda(db: D1Database, id: string): Promise<boolean> {
+export async function subirPorAyuda(db: D1Database, id: string): Promise<boolean> {
   const abrir = (limpiar: string) =>
     db
       .prepare(
@@ -180,7 +185,8 @@ async function subirPorAyuda(db: D1Database, id: string): Promise<boolean> {
       )
       .bind(id);
   try {
-    const [, r] = await db.batch([
+    const [, , r] = await db.batch([
+      db.prepare(vueltaDeAyudaSql).bind(id),
       db
         .prepare(
           `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json)
@@ -201,12 +207,84 @@ async function subirPorAyuda(db: D1Database, id: string): Promise<boolean> {
 }
 
 /**
+ * Los avisos de «Necesito ayuda». Contesta apenas sale el primero de verdad (SMS, celular o correo) o
+ * cuando ninguno salió. Pasado el límite de SMS de la persona, el aviso al celular sale igual y los demás
+ * se callan; el correo al equipo queda de respaldo si el celular no le llegó a nadie.
+ */
+async function avisarAyuda(
+  env: Env,
+  db: D1Database,
+  id: string,
+  reabierto: boolean,
+  seguir: (trabajo: Promise<unknown>) => Promise<unknown>,
+): Promise<boolean> {
+  await sinFrenar('volver a insistir', () => reiniciarInsistencia(db, id));
+  const f = await filaCaso(db, id);
+  if (!f) return false;
+  const [punto, guardada, permitido] = await Promise.all([
+    sinFrenar('dónde fue', () =>
+      db
+        .prepare('SELECT lat, lng, ubicacion_en FROM emergencias_viaje WHERE id = ?')
+        .bind(id)
+        .first<{ lat: number | null; lng: number | null; ubicacion_en: string | null }>(),
+    ),
+    ubicacionGuardada(db, f.operacion_id, true),
+    sinFrenar('el límite de SMS', () => ayudaPorSmsPermitida(db, f.actor_id, id)),
+  ]);
+  const rol = f.rol === 'conductor' ? 'conductor' : 'pasajero';
+  let salieron = 0;
+  let avisarPrimero: () => void = () => undefined;
+  const primero = new Promise<void>((listo) => {
+    avisarPrimero = listo;
+  });
+  const correr: Correr = async (canal, enviar) => {
+    const completo = reabierto && permitido !== false;
+    if (canal === 'correo' && !completo && salieron > 0) return 0;
+    if (canal === 'alertas' && !completo) return 0;
+    if (canal === 'zona_sms' && !reabierto) return 0;
+    const n = await correrSinMarca(canal, enviar);
+    // «alertas» cuenta personas, no envíos: no prueba que algo haya salido.
+    if (n > 0 && canal !== 'alertas') {
+      salieron += n;
+      avisarPrimero();
+    }
+    return n;
+  };
+  const todo = avisarEmergenciaViaje(
+    env,
+    db,
+    {
+      usuarioId: f.actor_id,
+      zonaId: f.zona_id,
+      rol,
+      nombre: f.nombre,
+      telefono: f.telefono,
+      lugar: elegirLugar(
+        { lat: punto?.lat, lng: punto?.lng, edadS: edadDe(punto?.ubicacion_en ?? null) },
+        guardada,
+        rol,
+      ),
+      referencia: `Viaje ${f.operacion_id}`,
+      panicoId: id,
+      smsEquipoHecho: true,
+      pideAyuda: true,
+    },
+    f.operacion_id,
+    correr,
+    textoLlamarYa(f, 'PIDE AYUDA'),
+  );
+  await seguir(todo);
+  await Promise.race([primero, todo]);
+  return salieron > 0;
+}
+
+/**
  * La respuesta de la persona a «¿Estás bien?». «Fue sin querer» NO cierra el caso (lo deja en verde
  * para que el equipo lo cierre con un clic); «Necesito ayuda» lo sube a rojo al instante.
  * `sin_respuesta` es el reloj de 2 minutos de la app: sube el caso si nadie contestó.
  * C-AYUDA-DESPUES-DE-RESPONDER (27 dic 2026): «Necesito ayuda» después de «Fue sin querer», o con el
- * caso ya cerrado, lo reabre. «Necesito ayuda» SIEMPRE avisa (SMS al equipo y aviso al celular de quien
- * atiende la zona), con o sin viaje en curso; repetirla no manda otro si el primero ya salió.
+ * caso ya cerrado, lo reabre. «Necesito ayuda» SIEMPRE avisa, con o sin viaje en curso; repetirla no manda
+ * otro aviso si el primero ya salió. `seguir`: lo que falte por salir sigue sin hacer esperar la respuesta.
  */
 export async function responderPanico(
   env: Env,
@@ -214,11 +292,14 @@ export async function responderPanico(
   operacionId: string,
   id: string,
   respuesta: RespuestaPanico | 'sin_respuesta',
+  seguir: (trabajo: Promise<unknown>) => Promise<unknown> = (t) => t,
 ) {
   const f = await db
-    .prepare('SELECT id, respuesta FROM emergencias_viaje WHERE id = ? AND operacion_id = ?')
+    .prepare(
+      'SELECT id, respuesta, atendida_en FROM emergencias_viaje WHERE id = ? AND operacion_id = ?',
+    )
     .bind(id, operacionId)
-    .first<{ id: string; respuesta: string | null }>();
+    .first<{ id: string; respuesta: string | null; atendida_en: string | null }>();
   if (!f) throw new ErrorDatos('No encontramos esa alerta.', undefined, 404);
   if (respuesta === 'sin_respuesta') {
     if (!f.respuesta) await escalarPanico(env, db, id);
@@ -236,17 +317,18 @@ export async function responderPanico(
   const cambio = await subirPorAyuda(db, id);
   // Repetirla cuando el aviso ya salió no manda otro; si no había salido por ningún lado, se intenta otra vez.
   if (!cambio && (await ayudaAvisada(db, id))) return { ok: true, avisado: true };
-  const caso = await filaCaso(db, id);
-  const [sms, celular] = await Promise.all([
-    caso ? smsLlamarYa(env, caso, 'PIDE AYUDA') : 0,
-    avisarReabierto(env, db, id).catch((e: unknown) => {
-      console.error('pánico: aviso de «Necesito ayuda» al celular', e);
-      return 0;
-    }),
-  ]);
+  // Reabrir avisa como un caso nuevo. Confirmar uno que seguía abierto no repite los SMS ni los correos
+  // de su primer aviso: solo «PIDE AYUDA» al equipo y el aviso al celular.
+  const avisado = await avisarAyuda(
+    env,
+    db,
+    id,
+    f.respuesta === 'bien' || f.atendida_en != null,
+    seguir,
+  );
   // La app dice «te va a contactar ya» con cualquier respuesta buena: si nadie recibió el aviso, no se
   // le da. El caso queda abierto y en rojo en el panel, y al tocar otra vez se vuelve a intentar.
-  if (!sms && !celular)
+  if (!avisado)
     throw new ErrorDatos(
       'No pudimos avisar al equipo. Toca otra vez «Necesito ayuda» o llama al número de emergencias.',
       undefined,
@@ -283,7 +365,7 @@ export const SQL_CASOS_PANICO = `
 export async function casosDeZona(db: D1Database, zonaId: string) {
   const { results } = await db
     .prepare(
-      `${SQL_CASOS_PANICO} AND e.creado_en >= datetime('now', '-7 days') AND o.zona_id = ?
+      `${SQL_CASOS_PANICO} AND ${desdeSql('e')} >= datetime('now', '-7 days') AND o.zona_id = ?
        ORDER BY e.creado_en DESC LIMIT 30`,
     )
     .bind(zonaId)
