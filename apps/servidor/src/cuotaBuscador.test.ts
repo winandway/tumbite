@@ -10,7 +10,7 @@ import {
   diaDeCuota,
   topeSugerenciasDia,
 } from './cuotaBuscador';
-import type { Env } from './env';
+import { type Env, revisarEnv } from './env';
 import { mundo } from './pruebas/ayuda';
 
 /**
@@ -39,7 +39,10 @@ const error =
   () =>
     Response.json({ error: { code: estado, details } }, { status: estado });
 
-function escenario(extra: Record<string, unknown> = {}) {
+function escenario(
+  extra: Record<string, unknown> = {},
+  opciones: Parameters<typeof mundo>[1] = {},
+) {
   const google = { sugerencias: bien, punto: puntoBien, llamadas: 0 };
   const original = globalThis.fetch;
   vi.stubGlobal('fetch', async (url: RequestInfo | URL, init?: RequestInit) => {
@@ -48,21 +51,31 @@ function escenario(extra: Record<string, unknown> = {}) {
     google.llamadas++;
     return u.includes(':autocomplete') ? google.sugerencias() : google.punto();
   });
-  const correos: { asunto: string; texto: string }[] = [];
-  const correo = { falla: false };
+  const correos: { para: string; asunto: string; texto: string }[] = [];
+  /** `antes` corre en cada envío del aviso: puede demorarlo o hacerlo fallar (devuelve true). */
+  const correo: { falla: boolean; antes?: (para: string) => Promise<boolean> } = { falla: false };
   usarTransporteCorreo(async (_e, init) => {
-    const c = JSON.parse(String(init.body)) as { subject: string; text: string };
-    correos.push({ asunto: c.subject, texto: c.text });
-    return correo.falla
+    const c = JSON.parse(String(init.body)) as {
+      to: { address: string }[];
+      subject: string;
+      text: string;
+    };
+    const para = c.to[0]?.address ?? '';
+    correos.push({ para, asunto: c.subject, texto: c.text });
+    const falla = correo.falla || (await correo.antes?.(para));
+    return falla
       ? new Response('{"success":false}', { status: 500 })
       : new Response('{"success":true}', { status: 200 });
   });
-  const m = mundo({
-    GOOGLE_PLACES_KEY: LLAVE,
-    YAD_TOKEN: 'x'.repeat(40),
-    ADMIN_CORREOS: 'equipo@ejemplo.com',
-    ...extra,
-  });
+  const m = mundo(
+    {
+      GOOGLE_PLACES_KEY: LLAVE,
+      YAD_TOKEN: 'x'.repeat(40),
+      ADMIN_CORREOS: 'equipo@ejemplo.com',
+      ...extra,
+    },
+    opciones,
+  );
   const n = async (clave: string) =>
     (
       await m.DB.prepare('SELECT n FROM contadores WHERE clave = ?')
@@ -112,6 +125,106 @@ describe('C-BUSCADOR-CUOTA · el aviso cerca del tope', () => {
     expect(topeSugerenciasDia({} as Env)).toBe(8_000);
     expect(topeSugerenciasDia({ TOPE_SUGERENCIAS_DIA: '12000' } as Env)).toBe(12_000);
     expect(topeSugerenciasDia({ TOPE_SUGERENCIAS_DIA: 'mucho' } as Env)).toBe(8_000);
+  });
+
+  it('la variable vacía o con espacios usa 8.000 y no pone la salud en rojo; solo un 0 escrito lo apaga', () => {
+    for (const vacia of ['', '   ']) {
+      expect(topeSugerenciasDia({ TOPE_SUGERENCIAS_DIA: vacia } as Env)).toBe(8_000);
+      expect(revisarEnv({ TOPE_SUGERENCIAS_DIA: vacia })).toEqual(revisarEnv({}));
+    }
+    expect(topeSugerenciasDia({ TOPE_SUGERENCIAS_DIA: '0' } as Env)).toBe(0);
+  });
+
+  it('con el tope en 0 sigue contando, pero no avisa', async () => {
+    const e = escenario({ TOPE_SUGERENCIAS_DIA: '0' });
+    await e.ponerVan(9_000);
+    await e.m.llamar('GET', BUSCAR);
+    expect(await e.n(claveContadorSugerencias())).toBe(9_010);
+    expect(e.avisos()).toHaveLength(0);
+  });
+
+  it('la búsqueda responde sin esperar el conteo ni el correo: el trabajo va a ESPERAR_DESPUES', async () => {
+    const pendientes: Promise<unknown>[] = [];
+    let abrir = () => {};
+    const puerta = new Promise<void>((r) => {
+      abrir = r;
+    });
+    // Lo primero que se anota tras buscar se queda esperando: detrás van el conteo y el correo.
+    const lenta = (db: D1Database) =>
+      new Proxy(db, {
+        get(base, k) {
+          if (k === 'prepare')
+            return (sql: string) => {
+              const s = base.prepare(sql);
+              if (!sql.startsWith('UPDATE contadores SET n = 0')) return s;
+              return {
+                bind: (...v: unknown[]) => ({
+                  run: async () => {
+                    await puerta;
+                    return s.bind(...v).run();
+                  },
+                }),
+              };
+            };
+          const v: unknown = Reflect.get(base, k);
+          return typeof v === 'function' ? v.bind(base) : v;
+        },
+      });
+    const e = escenario(
+      {
+        TOPE_SUGERENCIAS_DIA: '1000',
+        ESPERAR_DESPUES: (p: Promise<unknown>) => pendientes.push(p),
+      },
+      { envolver: lenta },
+    );
+    await e.ponerVan(900);
+    pendientes.length = 0;
+    const r = await e.m.llamar('GET', BUSCAR);
+    expect(r.estado).toBe(200);
+    expect(r.datos.sugerencias).toHaveLength(1);
+    expect(await e.n(claveContadorSugerencias()), 'todavía no contó').toBe(900);
+    expect(e.avisos(), 'todavía no avisó').toHaveLength(0);
+    expect(pendientes).toHaveLength(1);
+    abrir();
+    await Promise.all(pendientes);
+    expect(await e.n(claveContadorSugerencias())).toBe(910);
+    expect(e.avisos()).toHaveLength(1);
+  });
+
+  it('un destinatario lento que falla no impide el aviso a los demás, ni lo repite', async () => {
+    const registro = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const e = escenario({
+      TOPE_SUGERENCIAS_DIA: '1000',
+      ADMIN_CORREOS: 'uno@ejemplo.com,dos@ejemplo.com',
+    });
+    await e.ponerVan(900);
+    let salioDos = () => {};
+    const dos = new Promise<void>((r) => {
+      salioDos = r;
+    });
+    // El primero no contesta hasta que salga el segundo, y entonces falla.
+    e.correo.antes = async (para) => {
+      if (para === 'dos@ejemplo.com') {
+        salioDos();
+        return false;
+      }
+      await dos;
+      return true;
+    };
+    await e.m.llamar('GET', BUSCAR);
+    expect(
+      e
+        .avisos()
+        .map((c) => c.para)
+        .sort(),
+    ).toEqual(['dos@ejemplo.com', 'uno@ejemplo.com']);
+    expect(
+      registro.mock.calls.filter((c) => c[0] === 'buscador: el aviso de la cuota no salió'),
+    ).toHaveLength(1);
+    // A uno le llegó: queda marcado y no se repite.
+    expect(await e.n(claveAvisoSugerencias())).toBe(1);
+    await e.m.llamar('GET', BUSCAR);
+    expect(e.avisos()).toHaveLength(2);
   });
 
   it('el día es el de la cuota: cambia a medianoche del Pacífico, no a medianoche UTC', () => {
@@ -190,7 +303,10 @@ describe('C-BUSCADOR-CUOTA · la salud lo muestra', () => {
     expect(roja.detalles.buscadorDirecciones).toEqual({ rechazos: { sugerencias: 429 } });
     const aviso = e.correos.filter((c) => c.asunto.includes('buscadorDirecciones'));
     expect(aviso).toHaveLength(1);
-    expect(aviso[0]?.texto).toContain('se agotó la cuota');
+    // Un 429 también puede ser el límite por minuto: el correo dice las dos, sin afirmar una.
+    expect(aviso[0]?.texto).toContain('fue una ráfaga');
+    expect(aviso[0]?.texto).toContain('si sigue, es el tope diario');
+    expect(aviso[0]?.texto).toContain('de 8000');
 
     // Google ya respondería, pero nadie ha buscado: sigue roja, y la salud no le pregunta a Google.
     e.google.sugerencias = bien;

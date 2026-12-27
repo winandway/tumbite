@@ -33,8 +33,11 @@ export const azarSugerencias: { siguiente: () => number } = { siguiente: () => M
 /** `sugerencias` es la lista mientras se escribe; `punto`, la dirección elegida (otra cuota). */
 export type ConsultaBuscador = 'sugerencias' | 'punto';
 
+/** Sin escribir (o vacía) vale el tope de fábrica: solo un 0 escrito apaga el aviso. */
 export function topeSugerenciasDia(env: Env): number {
-  const n = Number(env.TOPE_SUGERENCIAS_DIA ?? TOPE_SUGERENCIAS_DIA);
+  const escrito = env.TOPE_SUGERENCIAS_DIA?.trim();
+  if (!escrito) return TOPE_SUGERENCIAS_DIA;
+  const n = Number(escrito);
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : TOPE_SUGERENCIAS_DIA;
 }
 
@@ -121,14 +124,18 @@ Qué hacer: subir el tope diario de sugerencias en Google Cloud y poner el mismo
   try {
     const destinos = await correosEquipo(env, 'sistema');
     if (!destinos.length) console.error('buscador: nadie del equipo recibe el aviso de la cuota');
-    for (const para of destinos) {
-      const e = await enviarCorreo(env, {
-        de: 'avisos',
-        para,
-        asunto,
-        texto,
-        prioridad: 'indispensable',
-      });
+    // Todos a la vez: uno que se cuelga no retrasa a los demás. Basta con que a uno le llegue.
+    const envios = await Promise.allSettled(
+      destinos.map((para) =>
+        enviarCorreo(env, { de: 'avisos', para, asunto, texto, prioridad: 'indispensable' }),
+      ),
+    );
+    for (const envio of envios) {
+      if (envio.status === 'rejected') {
+        console.error('buscador: el aviso de la cuota falló', envio.reason);
+        continue;
+      }
+      const e = envio.value;
       if (e.ok || e.porCupo === 'aplazado') salio = true;
       else console.error('buscador: el aviso de la cuota no salió', e.motivo);
     }
@@ -198,12 +205,15 @@ export async function saludBuscador(env: Env): Promise<SaludBuscador> {
   };
 }
 
-/** Lo que dice el correo del canario cuando la pieza está en rojo. */
+/**
+ * Lo que dice el correo del canario cuando la pieza está en rojo. Un 429 puede ser el límite por minuto
+ * (una ráfaga) o el tope del día: Google contesta igual, así que se dicen las dos.
+ */
 export function detalleBuscador(s: SaludBuscador): string | undefined {
   if (s.estado !== 'error') return undefined;
   const codigos = Object.values(s.rechazos);
   if (!codigos.length) return undefined;
   return codigos.includes(429)
-    ? 'Google rechaza las búsquedas de direcciones porque se agotó la cuota (código 429). Sube el tope en Google Cloud; si no, vuelve a la medianoche del Pacífico.'
+    ? `Google frenó las búsquedas de direcciones por cantidad (código 429). Si se arregla sola en un minuto, fue una ráfaga; si sigue, es el tope diario: súbelo en Google Cloud o vuelve a la medianoche del Pacífico. Hoy van unas ${s.busquedasHoy} de ${s.tope} (aproximado y solo de este sitio; la cuota se comparte con pruebas).`
     : `Google rechaza las búsquedas de direcciones (código ${codigos.join(' y ')}). Revisa la llave y el servicio en Google Cloud.`;
 }
