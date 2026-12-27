@@ -124,6 +124,14 @@ for (const idioma of ['es', 'en'] as const)
         `UPDATE servicios_zona SET estado = 'disponible' WHERE servicio_id = '${s}' AND zona_id = '${ZONA}'`,
       );
     }
+    // C-PREGUNTA-CORTA: la lista de servicios de la ciudad vive un minuto en la memoria del servidor y el
+    // cambio hecho a mano en la base no la olvida (la prueba de antes pudo dejarla guardada en Miami).
+    // Envíos se enciende además por la ruta del equipo, que la olvida en el acto, como en el panel.
+    const encender = await request.put(`/datos/admin/servicios/envios/zonas/${ZONA}`, {
+      headers: { authorization: `Bearer ${admin.token}` },
+      data: { estado: 'disponible' },
+    });
+    expect(encender.ok(), await encender.text()).toBe(true);
     // C-RECORRIDO-NO-PISA: nadie más conectado en Miami recibe lo de esta prueba.
     sqlLocalTexto(
       `UPDATE repartidores SET conectado = 0 WHERE conectado = 1 AND zona_id = '${ZONA}'`,
