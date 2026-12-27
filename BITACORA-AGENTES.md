@@ -1,3 +1,4 @@
+2026-12-27 · sesión de trenes · tren Divoox para la tienda: pantalla en blanco (c2848b17ee0) + atender y cerrar con la web 911 (b6223bcc0c3) + papeles de Cuba (0eb4c5faf6f), encima de Cuba dos; a main no antes de las 05:00 UTC · en curso · fase-tren-27dic-divoox-tienda
 2026-12-27 · sesión de trenes · tren pantalla en blanco de Divoox (c761233f4af) + papeles del módulo web por Cuba (0eb4c5faf6f), encima de Cuba dos · en curso · fase-tren-27dic-pantalla-en-blanco
 2026-12-27 · sesión de trenes · tren Cuba dos: lo escrito a mano (64f09f7d814) + refuerzo de los avisos de emergencia (5fe4f7ed8dc); si uno falla, el otro entra solo · en curso · fase-tren-27dic-cuba-dos
 2026-12-27 · sesión de trenes · tren refuerzo de los avisos de emergencia (5fe4f7ed8dc), encima de Cuba · en curso · fase-tren-27dic-refuerzo-avisos
