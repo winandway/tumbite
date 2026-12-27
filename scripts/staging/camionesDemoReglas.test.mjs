@@ -65,6 +65,11 @@ describe('una carga de ejemplo en el sitio de pruebas no le suena a nadie más',
     ['otro autorizado', { camiones: [mio, { ...otro, autorizados: 1 }] }, 'le sonaría'],
     ['otro sin saber', { camiones: [mio, { ...otro, autorizados: undefined }] }, 'le sonaría'],
     ['correo real', { camiones: [mio, { ...otro, correo: 'x@gmail.com' }] }, 'correo'],
+    [
+      'correo de negocio',
+      { camiones: [mio, { ...otro, correo: 'x@negocio.divoox.invalid' }] },
+      'correo',
+    ],
     ['correo parecido', { camiones: [mio, { ...otro, correo: 'x@miejemplo.com' }] }, 'correo'],
   ])('para todos, con %s, no', (_que, cambio, dice) => {
     const m = motivosParaNoPublicarATodos({ ...bien, ...cambio });

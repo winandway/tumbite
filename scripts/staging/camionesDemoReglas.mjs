@@ -20,6 +20,8 @@ const TERMINACIONES = ['.test', '.invalid', '.example', '.localhost'];
 const DOMINIOS = ['example.com', 'example.net', 'example.org', 'ejemplo.com'];
 const correoImposible = (correo) => {
   const dominio = String(correo).trim().toLowerCase().split('@').pop();
+  // El de una cuenta de negocio parece imposible, pero el servidor se lo manda a su dueño real.
+  if (dominio === 'negocio.divoox.invalid') return false;
   return (
     TERMINACIONES.some((t) => dominio.endsWith(t)) ||
     DOMINIOS.some((d) => dominio === d || dominio.endsWith(`.${d}`))

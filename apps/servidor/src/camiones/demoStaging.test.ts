@@ -264,6 +264,17 @@ it('para todos: la reciben los dos camiones y solo suena el aparato autorizado d
   await lista('autorizar', 'otro');
   await expect(s.demo.publica()).rejects.toThrow('le sonaría');
   await lista('retirar', 'otro');
+  // También cuenta el navegador de otro, aunque su teléfono no esté autorizado.
+  const web = { tipo: 'web', destino: 'https://aviso.invalid/1' } as const;
+  await o.poner(
+    `INSERT INTO suscripciones_web (endpoint, usuario_id, app, p256dh, auth)
+     VALUES (?, ?, 'repartidor', 'x', 'x')`,
+    ...[web.destino, o.id],
+  );
+  const env = { DB: s.m.DB, SITIO_DE_PRUEBAS: 'si' };
+  await cambiarAutorizado(env, { accion: 'autorizar', ...web });
+  await expect(s.demo.publica()).rejects.toThrow('le sonaría');
+  await cambiarAutorizado(env, { accion: 'retirar', ...web });
   await correoOtro('alguien@gmail.com');
   await expect(s.demo.publica()).rejects.toThrow('un correo');
   await correoOtro('otro@prueba.invalid');
