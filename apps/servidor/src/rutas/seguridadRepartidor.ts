@@ -17,12 +17,13 @@ import { escalarPendientes } from '../panicoCaso';
 import { enviarCorreo } from '../correo';
 import { ubicacionNuevaDePanico } from '../panicoUbicacionNueva';
 import {
-  type UbicacionGuardada,
+  anotarHora,
   camposUbicacion,
   elegirLugar,
   horaDeLectura,
   textoLugar,
   textoOtra,
+  ubicacionGuardada,
 } from '../ubicacionPanico';
 
 /**
@@ -36,20 +37,17 @@ export const seguridadRepartidor = new Hono<{ Bindings: Env; Variables: Variable
 async function datosRepartidor(db: D1Database, id: string) {
   return db
     .prepare(
-      `SELECT u.nombre, u.telefono, d.codigo, d.zona_id, z.pais, d.lat, d.lng, d.ubicacion_en AS en
-         FROM usuarios u LEFT JOIN repartidores d ON d.usuario_id = u.id
+      `SELECT u.nombre, u.telefono, d.codigo, d.zona_id, z.pais FROM usuarios u LEFT JOIN repartidores d ON d.usuario_id = u.id
          LEFT JOIN zonas z ON z.id = d.zona_id WHERE u.id = ?`,
     )
     .bind(id)
-    .first<
-      {
-        nombre: string;
-        telefono: string | null;
-        codigo: string | null;
-        zona_id: string | null;
-        pais: string | null;
-      } & UbicacionGuardada
-    >();
+    .first<{
+      nombre: string;
+      telefono: string | null;
+      codigo: string | null;
+      zona_id: string | null;
+      pais: string | null;
+    }>();
 }
 
 seguridadRepartidor.post('/repartidor/emergencia', async (c) => {
@@ -62,13 +60,14 @@ seguridadRepartidor.post('/repartidor/emergencia', async (c) => {
   const r = await datosRepartidor(db, u.id);
   const panicoId = nuevoId();
   // C-EMERGENCIA-UBICACION-CON-HORA: la de mejor hora entre la del teléfono y la que ya teníamos.
-  const lugar = elegirLugar(d, r, 'repartidor');
+  const lugar = elegirLugar(d, await ubicacionGuardada(db, u.id), 'repartidor');
   await db
     .prepare(
-      "INSERT INTO incidentes_repartidor (id, repartidor_id, tipo, pedido_id, lat, lng, ubicacion_en) VALUES (?, ?, 'emergencia', ?, ?, ?, ?)",
+      "INSERT INTO incidentes_repartidor (id, repartidor_id, tipo, pedido_id, lat, lng) VALUES (?, ?, 'emergencia', ?, ?, ?)",
     )
-    .bind(panicoId, u.id, d.pedidoId ?? null, lugar.lat, lugar.lng, horaDeLectura(lugar.edadS))
+    .bind(panicoId, u.id, d.pedidoId ?? null, lugar.lat, lugar.lng)
     .run();
+  await anotarHora(db, 'incidentes_repartidor', panicoId, horaDeLectura(lugar.edadS));
   const donde = [textoLugar(lugar), textoOtra(lugar)].filter(Boolean).join(' ');
   for (const para of await correosEquipo(c.env, 'sistema'))
     await enviarCorreo(c.env, {
@@ -127,7 +126,7 @@ seguridadRepartidor.post('/repartidor/incidentes', async (c) => {
   );
   const db = base(c);
   const r = await datosRepartidor(db, u.id);
-  const lugar = elegirLugar(d, r, 'repartidor');
+  const lugar = elegirLugar(d, await ubicacionGuardada(db, u.id), 'repartidor');
   await db
     .prepare(
       "INSERT INTO incidentes_repartidor (id, repartidor_id, tipo, motivo, detalle, pedido_id, lat, lng, ubicacion_en) VALUES (?, ?, 'incidente', ?, ?, ?, ?, ?, ?)",

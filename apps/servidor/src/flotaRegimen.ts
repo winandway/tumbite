@@ -1,3 +1,4 @@
+import { SIN_COBRO_RETENIDO } from './cobroRetenido';
 import { escribirEnLibro } from './internacional/libro';
 import { formatearMonto } from '@tumbite/compartido';
 import { nuevoId } from './cripto';
@@ -443,6 +444,19 @@ type FilaCobro = {
   pagado: number;
 };
 
+/** El viaje de un asiento «reserva_viaje:<viaje>:<conductor>:…» (vacío si no es de un viaje). */
+const SQL_VIAJE_DE = (l: string) =>
+  `CASE WHEN ${l}.referencia LIKE 'reserva_viaje:%'
+        THEN substr(${l}.referencia, 15, instr(substr(${l}.referencia, 15), ':') - 1) ELSE '' END`;
+
+/**
+ * C-INICIO-IMPOSIBLE-DE-OLVIDAR: cuándo cuenta una comisión en el corte. La de un viaje cuyo cobro revisó
+ * el equipo, desde que lo aprobó (mientras espera no se cobra, y así tampoco se pierde).
+ */
+const SQL_COMISION_DESDE = (l: string) =>
+  `COALESCE((SELECT MAX(${l}.creado_en, cva.resuelto_en) FROM cobros_viaje_revision cva
+              WHERE cva.operacion_id = ${SQL_VIAJE_DE(l)} AND cva.estado = 'aprobado'), ${l}.creado_en)`;
+
 /**
  * Lo que cada conductor de flota debe de UNA semana (decisiones de Richard, 16 dic 2026):
  * - «comision»: lo trabajado en la semana, contado desde lo más tarde entre el viernes que la abre, la
@@ -461,7 +475,8 @@ async function cobrosDeSemana(db: D1Database, cierre: string, desde: string) {
                  AND l.creado_en < ?1) AS deuda,
               -(SELECT COALESCE(SUM(l.monto), 0) FROM libro l WHERE l.cuenta_id = f.usuario_id
                  AND l.bolsillo = 'prepago' AND l.pais = z.pais AND l.moneda = z.moneda
-                 AND l.creado_en >= MAX(?2, ?3, f.creado_en) AND l.creado_en < ?1
+                 AND ${SQL_COMISION_DESDE('l')} >= MAX(?2, ?3, f.creado_en) AND ${SQL_COMISION_DESDE('l')} < ?1
+                 AND ${SIN_COBRO_RETENIDO(SQL_VIAJE_DE('l'))}
                  AND ${SQL_ES_COMISION('l')}) AS comision,
               (SELECT COALESCE(SUM(l.monto), 0) FROM libro l WHERE l.cuenta_id = f.usuario_id
                  AND l.bolsillo = 'prepago' AND l.monto > 0 AND l.creado_en >= ?1

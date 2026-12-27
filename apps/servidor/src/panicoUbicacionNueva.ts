@@ -13,9 +13,9 @@ import { type Variables, base } from './sesion';
 import {
   type LugarPanico,
   RECIENTE_S,
-  SIN_LUGAR,
   edadDe,
   horaDeLectura,
+  sinLugar,
   textoLugar,
 } from './ubicacionPanico';
 import { ErrorDatos } from './validar';
@@ -129,7 +129,7 @@ async function avisarNueva(env: Env, db: D1Database, p: Panico): Promise<void> {
         de: 'avisos',
         para,
         asunto: `EMERGENCIA, ubicación nueva de la misma alerta: ${p.nombre}`,
-        texto: `Llegó una ubicación nueva de ${p.nombre} (teléfono ${p.telefono ?? 'sin teléfono'}).\n\nDónde: ${textoLugar(p.lugar ?? SIN_LUGAR)}\n${p.referencia}\n\nEs la misma alerta, no otra.`,
+        texto: `Llegó una ubicación nueva de ${p.nombre} (teléfono ${p.telefono ?? 'sin teléfono'}).\n\nDónde: ${textoLugar(p.lugar ?? sinLugar(p.rol))}\n${p.referencia}\n\nEs la misma alerta, no otra.`,
         // C-CORREO-CUPO: una emergencia nunca espera al cupo.
         prioridad: 'indispensable',
       }).catch((e: unknown) => console.error('pánico: correo de la ubicación nueva', e));

@@ -1,3 +1,4 @@
+import { SIN_COBRO_ESPERANDO_AL_EQUIPO, SIN_COBRO_RETENIDO } from './cobroRetenido';
 import { esCodigoDeGerente } from './ciudadDeSuGerente';
 import { nuevoId, sha256 } from './cripto';
 import type { Env } from './env';
@@ -939,14 +940,20 @@ export async function revisarReferidos(db: D1Database, soloInvitado?: string) {
       .prepare(
         `SELECT
            (SELECT COUNT(*) FROM operaciones o WHERE o.conductor_id = ?1 AND o.estado_general = 'terminada'
-              AND o.cliente_id <> ?2 AND o.actualizado_en <= datetime(?3, ?4)) AS carreras,
+              AND o.cliente_id <> ?2 AND o.actualizado_en <= datetime(?3, ?4)
+              AND ${SIN_COBRO_RETENIDO('o.id')}) AS carreras,
+           (SELECT COUNT(*) FROM operaciones o WHERE o.conductor_id = ?1 AND o.estado_general = 'terminada'
+              AND o.cliente_id <> ?2 AND o.actualizado_en <= datetime(?3, ?4)
+              AND NOT ${SIN_COBRO_ESPERANDO_AL_EQUIPO('o.id')}) AS esperan,
            (SELECT COUNT(*) FROM operaciones o WHERE o.conductor_id = ?1 AND o.estado_general = 'terminada' AND o.cliente_id = ?2) AS entre_ellos,
-           (SELECT MAX(n) FROM (SELECT COUNT(*) AS n FROM operaciones o WHERE o.conductor_id = ?1 AND o.estado_general = 'terminada' GROUP BY o.cliente_id)) AS mismo_pasajero,
+           (SELECT MAX(n) FROM (SELECT COUNT(*) AS n FROM operaciones o WHERE o.conductor_id = ?1 AND o.estado_general = 'terminada'
+              AND ${SIN_COBRO_RETENIDO('o.id')} GROUP BY o.cliente_id)) AS mismo_pasajero,
            datetime(?3, ?4) < datetime('now') AS vencido`,
       )
       .bind(r.invitado_id, r.invitador_id, r.creado_en, `+${reglas.dias} days`)
       .first<{
         carreras: number;
+        esperan: number;
         entre_ellos: number;
         mismo_pasajero: number | null;
         vencido: number;
@@ -1014,7 +1021,11 @@ export async function revisarReferidos(db: D1Database, soloInvitado?: string) {
       // El tope del mes no cierra nada: el referido sigue pendiente y cobra cuando el tope lo permita.
       else if (premio.motivo !== 'tope_mes')
         await cerrarConductor(r.invitado_id, 'rechazado', premio.motivo);
-    } else if (Number(f?.vencido ?? 0) === 1) {
+    } else if (
+      Number(f?.vencido ?? 0) === 1 &&
+      // Con los viajes que esperan al equipo podría llegar: se cierra cuando se decidan.
+      carreras + Number(f?.esperan ?? 0) < reglas.carreras
+    ) {
       await cerrarConductor(r.invitado_id, 'vencido', null);
     }
   }
@@ -1058,10 +1069,12 @@ export async function revisarReferidos(db: D1Database, soloInvitado?: string) {
     const f = await db
       .prepare(
         `SELECT
-           (SELECT COUNT(*) FROM operaciones o WHERE o.cliente_id = ?1 AND o.estado_general = 'terminada' AND COALESCE(o.conductor_id, '') <> ?2)
+           (SELECT COUNT(*) FROM operaciones o WHERE o.cliente_id = ?1 AND o.estado_general = 'terminada' AND COALESCE(o.conductor_id, '') <> ?2
+              AND ${SIN_COBRO_RETENIDO('o.id')})
          + (SELECT COUNT(*) FROM pedidos p WHERE p.cliente_id = ?1 AND p.estado = 'entregado' AND COALESCE(p.repartidor_id, '') <> ?2) AS operaciones,
            (SELECT COALESCE(SUM(v.total_final_centavos), 0) FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
-              WHERE o.cliente_id = ?1 AND o.estado_general = 'terminada' AND COALESCE(o.conductor_id, '') <> ?2)
+              WHERE o.cliente_id = ?1 AND o.estado_general = 'terminada' AND COALESCE(o.conductor_id, '') <> ?2
+                AND ${SIN_COBRO_RETENIDO('o.id')})
          + (SELECT COALESCE(SUM(p.total), 0) FROM pedidos p WHERE p.cliente_id = ?1 AND p.estado = 'entregado' AND COALESCE(p.repartidor_id, '') <> ?2) AS gasto`,
       )
       .bind(r.invitado_id, r.invitador_id)

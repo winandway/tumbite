@@ -1,3 +1,4 @@
+import { SIN_COBRO_RETENIDO } from './cobroRetenido';
 import { escribirEnLibro } from './internacional/libro';
 import { z } from 'zod';
 import { formatearMonto } from '@tumbite/compartido';
@@ -67,12 +68,16 @@ export const esquemaMeta = z
   });
 export type NuevaMeta = z.infer<typeof esquemaMeta>;
 
-/** Cuántos viajes o entregas TERMINADOS lleva cada conductor dentro de la meta (SQL reutilizable). */
+/**
+ * Cuántos viajes o entregas TERMINADOS lleva cada conductor dentro de la meta (SQL reutilizable). Un viaje
+ * con el cobro en revisión o rechazado no cuenta; aprobado, cuenta con la hora en que terminó.
+ */
 const SQL_AVANCE = `(
   SELECT COUNT(*) FROM operaciones o
    WHERE o.conductor_id = ?C AND o.zona_id = m.zona_id AND o.estado_general = 'terminada'
      AND o.actualizado_en >= m.inicio AND o.actualizado_en < m.fin
      AND EXISTS (SELECT 1 FROM json_each(m.servicios_json) s WHERE s.value = o.servicio_id)
+     AND ${SIN_COBRO_RETENIDO('o.id')}
 ) + (
   SELECT COUNT(*) FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id
    WHERE p.repartidor_id = ?C AND r.zona_id = m.zona_id AND p.estado = 'entregado'
@@ -184,19 +189,79 @@ export async function misMetas(db: D1Database, conductorId: string) {
  * pagó. Solo lee mientras nadie cumpla una meta nueva.
  */
 export async function pagarMetas(env: Env | undefined, db: D1Database, soloConductor?: string) {
-  const { results: metas } = await db
+  const { results } = await db
     .prepare(
       `SELECT id, nombre, zona_id, objetivo, bono, moneda FROM metas_bono
         WHERE activa = 1 AND inicio <= datetime('now') AND fin > datetime('now', '-1 hour') LIMIT 50`,
     )
-    .all<{
-      id: string;
-      nombre: string;
-      zona_id: string;
-      objetivo: number;
-      bono: number;
-      moneda: string;
-    }>();
+    .all<MetaPorPagar>();
+  return pagarEstasMetas(env, db, results, soloConductor);
+}
+
+type MetaPorPagar = {
+  id: string;
+  nombre: string;
+  zona_id: string;
+  objetivo: number;
+  bono: number;
+  moneda: string;
+};
+
+/**
+ * C-INICIO-IMPOSIBLE-DE-OLVIDAR (26 dic 2026) — el equipo aprobó tarde el cobro de un viaje: paga las
+ * metas donde cae ese viaje (por la fecha del viaje), aunque ya hayan cerrado. Mismo candado del dinero:
+ * activa, cumplida, con presupuesto y cupo, un bono por meta y conductor. Si cumplió y ya no hay
+ * presupuesto o cupo, queda UNA alerta para el equipo.
+ */
+export async function pagarMetasDelViaje(
+  env: Env | undefined,
+  db: D1Database,
+  operacionId: string,
+): Promise<number> {
+  const { results } = await db
+    .prepare(
+      `SELECT m.id, m.nombre, m.zona_id, m.objetivo, m.bono, m.moneda, m.fin, o.conductor_id
+         FROM operaciones o JOIN metas_bono m ON ${SQL_META_DEL_VIAJE}
+        WHERE o.id = ? AND ${SIN_COBRO_RETENIDO('o.id')} LIMIT 50`,
+    )
+    .bind(operacionId)
+    .all<MetaPorPagar & { fin: string; conductor_id: string }>();
+  let pagados = 0;
+  for (const m of results) {
+    pagados += await pagarEstasMetas(env, db, [m], m.conductor_id);
+    await db
+      .prepare(
+        `INSERT INTO alertas_regalo (id, tipo, operacion_id, conductor_id, detalle)
+         SELECT ?1, 'bono_meta_sin_presupuesto', ?2, ?3, ?4 FROM metas_bono m
+          WHERE m.id = ?5 AND ${avance('?3')} >= m.objetivo
+            AND NOT EXISTS (SELECT 1 FROM metas_bono_premios p WHERE p.meta_id = m.id AND p.conductor_id = ?3)
+            AND NOT EXISTS (SELECT 1 FROM alertas_regalo a WHERE a.conductor_id = ?3
+                              AND a.tipo = 'bono_meta_sin_presupuesto' AND a.detalle = ?4)`,
+      )
+      .bind(
+        nuevoId(),
+        operacionId,
+        m.conductor_id,
+        `Cumplió la meta «${m.nombre}» (cierre: ${m.fin} UTC) con un viaje cuyo cobro aprobó el equipo, y no se le pagó el bono de ${formatearMonto(m.bono, m.moneda, 'es')}: la meta no tiene presupuesto o cupo.`,
+        m.id,
+      )
+      .run();
+  }
+  return pagados;
+}
+
+/** Las metas `m` en las que cae el viaje `o` y que su conductor todavía no cobró. */
+export const SQL_META_DEL_VIAJE = `m.activa = 1 AND m.zona_id = o.zona_id AND o.estado_general = 'terminada'
+  AND o.actualizado_en >= m.inicio AND o.actualizado_en < m.fin
+  AND EXISTS (SELECT 1 FROM json_each(m.servicios_json) s WHERE s.value = o.servicio_id)
+  AND NOT EXISTS (SELECT 1 FROM metas_bono_premios mp WHERE mp.meta_id = m.id AND mp.conductor_id = o.conductor_id)`;
+
+async function pagarEstasMetas(
+  env: Env | undefined,
+  db: D1Database,
+  metas: MetaPorPagar[],
+  soloConductor?: string,
+) {
   let pagados = 0;
   for (const m of metas) {
     const { pais } = await paisDeZona(db, m.zona_id);

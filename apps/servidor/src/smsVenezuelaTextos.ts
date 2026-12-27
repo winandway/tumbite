@@ -152,10 +152,16 @@ const edadCorta = (s: number | null | undefined) => {
 
 /**
  * Pánico al responsable de la zona. C-EMERGENCIA-UBICACION-CON-HORA: la ubicación lleva su antigüedad y,
- * si es la del conductor del viaje, lo dice.
+ * dice de quién es.
  */
 export const cortoPanico = (
-  p: Emergencia & { edadS?: number | null; deConductor?: boolean; ubicacionNueva?: boolean },
+  p: Emergencia & {
+    edadS?: number | null;
+    /** De quién es la ubicación («pasajero», «conductor», «repartidor»): se dice siempre. */
+    de?: string;
+    deConductor?: boolean;
+    ubicacionNueva?: boolean;
+  },
   rol: string,
   zona: string,
 ) => {
@@ -163,9 +169,11 @@ export const cortoPanico = (
   const mapa = mapaCorto(p.lat, p.lng);
   if (p.lat == null || p.lng == null)
     return `${inicio} ${cupo(rol, 13)} ${quien(p)} pide ayuda. ${mapa} Llamalo ya.`;
-  const edad = edadCorta(p.edadS);
+  const edad = [p.deConductor ? 'conductor' : cupo(p.de, 10, ''), edadCorta(p.edadS)]
+    .filter(Boolean)
+    .join(' ');
   if (p.ubicacionNueva) return `${inicio} ubicacion nueva de ${quien(p)}. ${mapa} ${edad}.`;
-  return `${inicio} ${cupo(rol, 13)} ${quien(p)}. ${mapa} ${p.deConductor ? `conductor ${edad}. Llamalo.` : `${edad}. Llamalo ya.`}`;
+  return `${inicio} ${cupo(rol.replace(/^el /, ''), 10)} ${quien(p)}. ${mapa} ${edad}. Llamalo.`;
 };
 
 /** Emergencia al líder y al segundo contacto de la línea. */

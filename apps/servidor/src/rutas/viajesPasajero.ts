@@ -101,12 +101,13 @@ import {
 import { ubicacionNuevaDePanico } from '../panicoUbicacionNueva';
 import {
   type UbicacionEnviada,
-  type UbicacionGuardada,
+  anotarHora,
   camposUbicacion,
   elegirLugar,
   horaDeLectura,
   textoLugar,
   textoOtra,
+  ubicacionGuardada,
 } from '../ubicacionPanico';
 import { avisoEmergenciaViaje } from '../avisos';
 import {
@@ -2834,20 +2835,17 @@ export async function registrarEmergencia(
   },
 ) {
   const db = base(c);
+  const guardada = ubicacionGuardada(db, p.operacionId, true);
   const f = await db
     .prepare(
-      `SELECT z.pais, o.zona_id, u.nombre, u.telefono, d.lat, d.lng, d.ubicacion_en AS en
-         FROM operaciones o JOIN zonas z ON z.id = o.zona_id
-         JOIN usuarios u ON u.id = ? LEFT JOIN repartidores d ON d.usuario_id = o.conductor_id
-        WHERE o.id = ?`,
+      `SELECT z.pais, o.zona_id, u.nombre, u.telefono FROM operaciones o JOIN zonas z ON z.id = o.zona_id
+         JOIN usuarios u ON u.id = ? WHERE o.id = ?`,
     )
     .bind(p.actorId, p.operacionId)
-    .first<
-      { pais: string; zona_id: string; nombre: string; telefono: string | null } & UbicacionGuardada
-    >();
+    .first<{ pais: string; zona_id: string; nombre: string; telefono: string | null }>();
   // C-EMERGENCIA-UBICACION-CON-HORA: la de mejor hora, siempre con su antigüedad; si el pasajero no
-  // mandó la suya, la del conductor del viaje, dicha como tal.
-  const lugar = elegirLugar(p.ubicacion, f, p.rol);
+  // mandó la suya, la del conductor del viaje, dicha como tal. Si buscarla falla, el aviso sale igual.
+  const lugar = elegirLugar(p.ubicacion, await guardada, p.rol);
   // C-PANICO-PREGUNTA: dos toques de la misma persona en el mismo viaje en 5 minutos son UN caso («tocó 2 veces»): se suma
   // el toque y no se repiten los SMS ni los correos (el pánico de Alfredo García salió dos veces).
   const ya = await panicoReciente(db, p.operacionId, p.actorId);
@@ -2860,13 +2858,13 @@ export async function registrarEmergencia(
       operacionId: p.operacionId,
       lugar,
       nombre: p.quien,
-    });
+    }).catch((e: unknown) => console.error('emergencia: la ubicación del segundo toque', e));
     return { numero: numeroEmergencia(f?.pais), panicoId: ya.id, toques: Number(ya.toques) + 1 };
   }
   const panicoId = nuevoId();
   await db
     .prepare(
-      'INSERT INTO emergencias_viaje (id, operacion_id, actor_id, rol, lat, lng, ubicacion_en) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO emergencias_viaje (id, operacion_id, actor_id, rol, lat, lng) VALUES (?, ?, ?, ?, ?, ?)',
     )
     // La del conductor NUNCA se guarda como la del pasajero.
     .bind(
@@ -2876,9 +2874,10 @@ export async function registrarEmergencia(
       p.rol,
       lugar.deConductor ? null : lugar.lat,
       lugar.deConductor ? null : lugar.lng,
-      lugar.deConductor ? null : horaDeLectura(lugar.edadS),
     )
     .run();
+  if (!lugar.deConductor)
+    await anotarHora(db, 'emergencias_viaje', panicoId, horaDeLectura(lugar.edadS));
   await avisoEmergenciaViaje(c.env, {
     operacionId: p.operacionId,
     rol: p.rol,

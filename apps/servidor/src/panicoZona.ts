@@ -10,9 +10,9 @@ import { cortoPanico } from './smsVenezuelaTextos';
 import { correoNoDePruebaSql } from './correosDePrueba';
 import {
   type LugarPanico,
-  SIN_LUGAR,
   edadDe,
   elegirLugar,
+  sinLugar,
   textoLugar,
   textoOtra,
 } from './ubicacionPanico';
@@ -75,7 +75,7 @@ const ROL_EN: Record<Panico['rol'], string> = {
 export function avisoPanico(p: Panico, zona: string | null, i: Idioma) {
   const quien = p.nombre || (i === 'en' ? 'no name' : 'sin nombre');
   const tel = p.telefono || (i === 'en' ? 'no phone' : 'sin teléfono');
-  const lugar = p.lugar ?? SIN_LUGAR;
+  const lugar = p.lugar ?? sinLugar(p.rol);
   if (p.ubicacionNueva)
     return {
       titulo:
@@ -210,7 +210,7 @@ export async function saludPanicoDestino(_env: Env, db: D1Database): Promise<'ok
 }
 
 export function textoPanico(p: Panico, zona: string): string {
-  const lugar = p.lugar ?? SIN_LUGAR;
+  const lugar = p.lugar ?? sinLugar(p.rol);
   if (p.ubicacionNueva)
     return `Divoox PÁNICO en ${zona}, ubicación nueva de la misma alerta de ${ROL[p.rol]} ${p.nombre || 'sin nombre'} (tel. ${p.telefono || 'sin teléfono'}): ${textoLugar(lugar)}`;
   const base = [
@@ -298,7 +298,7 @@ export async function avisarResponsableZona(env: Env, db: D1Database, p: Panico)
         texto: textoPanico(p, d.zona ?? ''),
         textoCorto: cortoPanico(
           {
-            ...(p.lugar ?? SIN_LUGAR),
+            ...(p.lugar ?? sinLugar(p.rol)),
             nombre: p.nombre,
             telefono: p.telefono,
             ubicacionNueva: p.ubicacionNueva,

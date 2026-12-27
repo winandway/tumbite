@@ -22,7 +22,7 @@ const LEJOS = { lat: 25.9, lng: -80.3 };
 
 afterEach(() => vi.unstubAllGlobals());
 
-async function escenario() {
+async function escenario(envolver?: (db: D1Database) => D1Database) {
   const sms: { para: string; texto: string }[] = [];
   const correos: string[] = [];
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -34,7 +34,7 @@ async function escenario() {
     correos.push(String(init?.body ?? ''));
     return new Response('{}', { status: 200 });
   });
-  const m = mundo(TWILIO, { host: 'staging.tumbite.com' });
+  const m = mundo(TWILIO, { host: 'staging.tumbite.com', envolver });
   const admin = await m.cuenta('admin', 'Soporte Divoox');
   await m.llamar(
     'PATCH',
@@ -46,8 +46,8 @@ async function escenario() {
   return { m, admin, sms, correos, alResponsable };
 }
 
-async function conViaje() {
-  const e = await escenario();
+async function conViaje(envolver?: (db: D1Database) => D1Database) {
+  const e = await escenario(envolver);
   const { m, admin } = e;
   for (const ruta of ['/datos/admin/servicios/moto', `/datos/admin/servicios/moto/zonas/${ZONA}`])
     await m.llamar('PUT', ruta, { estado: 'disponible' }, admin.token);
@@ -89,6 +89,26 @@ const ubicar = (m: Mundo, id: string, p: { lat: number; lng: number }, hace: str
   )
     .bind(id, p.lat, p.lng, hace)
     .run();
+type Rota = { modo: 'bien' | 'falla' | 'cuelga'; veces: number };
+/** La base, pero la consulta de la ubicación guardada falla o no contesta nunca. */
+const ubicacionRota = (estado: Rota) => (db: D1Database) =>
+  new Proxy(db, {
+    get(t, k) {
+      const v = Reflect.get(t, k) as unknown;
+      if (k !== 'prepare')
+        return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(t) : v;
+      return (sql: string) => {
+        if (estado.modo === 'bien' || !sql.startsWith('SELECT lat, lng, ubicacion_en AS en'))
+          return t.prepare(sql);
+        estado.veces++;
+        const first = () =>
+          estado.modo === 'falla'
+            ? Promise.reject(new Error('D1_ERROR: prueba'))
+            : new Promise(() => undefined);
+        return { bind: () => ({ first }) };
+      };
+    },
+  });
 const viajes = (m: Mundo) =>
   m.DB.prepare('SELECT id, rol, lat, lng, ubicacion_en, toques FROM emergencias_viaje').all<{
     id: string;
@@ -111,7 +131,9 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que llega con las apps instalada
     expect(r.estado).toBe(200);
     expect(alResponsable()).toHaveLength(1);
     expect(alResponsable()[0]).toContain('query=25.7617,-80.1918');
-    expect(alResponsable()[0]).toContain('(ubicación del conductor, hace 1 min)');
+    expect(alResponsable()[0]).toContain(
+      '(ubicación del conductor, hace 1 min, la del pasajero no llegó)',
+    );
     expect(correos.some((c) => c.includes('ubicación del conductor, hace 1 min'))).toBe(true);
     const f = (await viajes(m)).results;
     expect(f).toHaveLength(1);
@@ -124,7 +146,7 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que llega con las apps instalada
     const { m, cond, id, alResponsable } = await conViaje();
     await ubicar(m, cond.id, ORIGEN, '-12 minutes');
     await m.llamar('POST', `/datos/conductor/operaciones/${id}/emergencia`, {}, cond.token);
-    expect(alResponsable()[0]).toContain('(hace 12 min)');
+    expect(alResponsable()[0]).toContain('(ubicación del conductor, hace 12 min, no es reciente)');
     expect((await viajes(m)).results[0]).toMatchObject({ rol: 'conductor', lat: ORIGEN.lat });
   });
 
@@ -132,7 +154,9 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que llega con las apps instalada
     const { m, cliente, cond, id, alResponsable } = await conViaje();
     await ubicar(m, cond.id, ORIGEN, '-3 minutes');
     await m.llamar('POST', `/datos/viajes/${id}/emergencia`, LEJOS, cliente.token);
-    expect(alResponsable()[0]).toContain('query=25.9,-80.3 (hora desconocida)');
+    expect(alResponsable()[0]).toContain(
+      'query=25.9,-80.3 (ubicación del pasajero, hora desconocida)',
+    );
     expect(alResponsable()[0]).toContain('Ubicación del conductor, hace 3 min: https://');
   });
 
@@ -142,7 +166,9 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que llega con las apps instalada
     await ubicar(m, rep.id, ORIGEN, '-2 minutes');
     const r = await m.llamar('POST', '/datos/repartidor/emergencia', LEJOS, rep.token);
     expect(r.estado).toBe(201);
-    expect(alResponsable()[0]).toContain('query=25.7617,-80.1918 (hace 2 min)');
+    expect(alResponsable()[0]).toContain(
+      'query=25.7617,-80.1918 (ubicación del repartidor, hace 2 min)',
+    );
     expect(alResponsable()[0]).toContain('La que mandó el teléfono, hora desconocida: https://');
     expect(correos.some((c) => c.includes('hace 2 min') && c.includes('hora desconocida'))).toBe(
       true,
@@ -158,7 +184,9 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que llega con las apps instalada
     const rep = await m.cuenta('repartidor', 'Rita Riesgo');
     await ubicar(m, rep.id, ORIGEN, '-3 hours');
     await m.llamar('POST', '/datos/repartidor/emergencia', LEJOS, rep.token);
-    expect(alResponsable()[0]).toContain('query=25.9,-80.3 (hora desconocida)');
+    expect(alResponsable()[0]).toContain(
+      'query=25.9,-80.3 (ubicación del repartidor, hora desconocida)',
+    );
     expect(alResponsable()[0]).toContain('La última que tenía Divoox, hace 3 h: https://');
   });
 
@@ -178,7 +206,7 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que llega con las apps instalada
       rep.token,
     );
     expect(r.estado).toBe(201);
-    expect(alResponsable()[0]).toContain('sin ubicación (no compartió el GPS)');
+    expect(alResponsable()[0]).toContain('sin ubicación: no llegó la del repartidor');
   });
 
   it('la repetición «sin atender» lleva la antigüedad de ese momento', async () => {
@@ -213,6 +241,48 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que llega con las apps instalada
   });
 });
 
+describe('C-EMERGENCIA-UBICACION-CON-HORA · buscar la ubicación nunca frena el aviso', () => {
+  it.each(['falla', 'cuelga'] as const)('la consulta %s: el aviso sale igual', async (modo) => {
+    const estado: Rota = { modo: 'bien', veces: 0 };
+    const { m, cliente, id, alResponsable } = await conViaje(ubicacionRota(estado));
+    const rep = await m.cuenta('repartidor', 'Rita Riesgo');
+    await ubicar(m, rep.id, ORIGEN, '-1 minutes');
+    estado.modo = modo;
+    const antes = Date.now();
+    const r = await m.llamar('POST', `/datos/viajes/${id}/emergencia`, {}, cliente.token);
+    expect(r.estado).toBe(200);
+    expect(r.datos.numero).toBe('911');
+    expect(alResponsable()).toHaveLength(1);
+    expect(alResponsable()[0]).toContain(
+      'sin ubicación: no llegó la del pasajero ni hay una del conductor',
+    );
+    const d = await m.llamar('POST', '/datos/repartidor/emergencia', LEJOS, rep.token);
+    expect(d.estado).toBe(201);
+    expect(alResponsable()).toHaveLength(2);
+    expect(alResponsable()[1]).toContain('(ubicación del repartidor, hora desconocida)');
+    expect(estado.veces).toBe(2);
+    expect(Date.now() - antes).toBeLessThan(6000);
+  });
+
+  it('«¿Todo bien?» → «ayuda» pasa por el mismo aviso, con la del conductor', async () => {
+    const { m, cliente, cond, id, alResponsable } = await conViaje();
+    await ubicar(m, cond.id, ORIGEN, '-65 seconds');
+    await m.DB.prepare(
+      "INSERT INTO alertas_viaje (id, operacion_id, tipo) VALUES ('alerta-1', ?, 'desvio')",
+    )
+      .bind(id)
+      .run();
+    const r = await m.llamar(
+      'POST',
+      `/datos/viajes/${id}/alerta`,
+      { respuesta: 'ayuda' },
+      cliente.token,
+    );
+    expect(r.estado).toBe(200);
+    expect(alResponsable()[0]).toContain('ubicación del conductor, hace 1 min');
+  });
+});
+
 describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que mandarán las apps nuevas', () => {
   it('lectura de hace 3 horas, dicha; la fresca entra en la MISMA alerta y avisa una sola vez', async () => {
     const { m, alResponsable } = await escenario();
@@ -223,7 +293,7 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que mandarán las apps nuevas', 
       { ...LEJOS, edadS: 3 * 3600 },
       rep.token,
     );
-    expect(alResponsable()[0]).toContain('(hace 3 h)');
+    expect(alResponsable()[0]).toContain('(ubicación del repartidor, hace 3 h, no es reciente)');
     const ruta = `/datos/repartidor/emergencia/${String(r.datos.panicoId)}/ubicacion`;
     const nueva = { lat: 25.771, lng: -80.191, edadS: 2 };
     const u = await m.llamar('POST', ruta, nueva, rep.token);
@@ -233,7 +303,9 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que mandarán las apps nuevas', 
     expect((await incidentes(m)).results[0]!.lat).toBe(25.771);
     expect(alResponsable()).toHaveLength(2);
     expect(alResponsable()[1]).toContain('ubicación nueva de la misma alerta');
-    expect(alResponsable()[1]).toContain('query=25.771,-80.191 (hace menos de 1 min)');
+    expect(alResponsable()[1]).toContain(
+      'query=25.771,-80.191 (ubicación del repartidor, hace menos de 1 min)',
+    );
     // Otra más: ni otro aviso, ni hacia atrás.
     await m.llamar('POST', ruta, { ...nueva, edadS: 0 }, rep.token);
     expect(

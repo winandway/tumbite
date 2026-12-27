@@ -3,7 +3,9 @@
 - **Qué se rompía:** el aviso de emergencia (SMS, correo y aviso al celular del equipo y del responsable) llevaba un punto en el mapa sin decir de cuándo era. Driver manda la última posición que recuerda el teléfono, de cualquier edad: podía ser de hace horas. El botón del viaje en Driver no manda ninguna, y de 5 emergencias de pasajeros medidas en producción por Gerencia, 4 llegaron sin ubicación, aunque Divoox tenía la del conductor de ese viaje.
 - **Causa real:** el servidor guardaba y repetía lo que llegaba, sin su hora, y nunca miraba `repartidores.lat/lng/ubicacion_en`.
 - **Qué se hizo:**
-  - `apps/servidor/src/ubicacionPanico.ts`: elige la ubicación de mejor hora y la escribe con su antigüedad («hace 12 min», «hora desconocida»). Pasajero sin ubicación: «ubicación del conductor, hace 1 min»; no se guarda como suya (`emergencias_viaje.lat` queda vacío). Si hay duda (la app vieja no manda la hora), el aviso trae las dos.
+  - `apps/servidor/src/ubicacionPanico.ts`: elige la ubicación de mejor hora y la escribe SIEMPRE de quién es y de cuándo («ubicación del conductor, hace 12 min, no es reciente», «hora desconocida»). Pasajero sin ubicación: «ubicación del conductor, hace 1 min, la del pasajero no llegó»; no se guarda como suya (`emergencias_viaje.lat` queda vacío). Si hay duda (la app vieja no manda la hora), el aviso trae las dos.
+  - Buscar la ubicación guardada va aparte, con tope de 800 ms: si falla o se cuelga, el aviso sale igual. La hora se anota después de guardar la alerta.
+  - «¿Todo bien?» → «ayuda» (`seguridadViaje.ts`) pasa por el mismo aviso.
   - Un dato mal formado del teléfono se ignora: nunca devuelve error a quien pide ayuda.
   - `apps/servidor/src/panicoUbicacionNueva.ts` y las rutas `POST …/emergencia/:panico/ubicacion` (viaje del pasajero, viaje del conductor y repartidor): la lectura fresca que llega después actualiza la MISMA alerta. Quien recibió el primer aviso con una vieja, sin hora o sin ninguna recibe una sola vez «ubicación nueva de la misma alerta».
   - Las repeticiones «sin atender» (`insistirPanicos`) vuelven a calcular la antigüedad en ese momento.
