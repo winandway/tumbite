@@ -18,7 +18,7 @@ Todos los países. Acompaña a `2026-12-26-web-audios.md`.
 - Topes en código: cincuenta centavos de dólar al día, doce audios por persona al día, dos minutos por audio con el motor de fábrica.
 - `whatsappEntrante.ts` y `whatsappMedia.ts`: el audio de soporte pasa por la escucha; la descarga dice por qué falló.
 - `camila/cerebro.ts`: a quien manda solo audios que no se pudieron entender se le dice la causa (no llegó, muy largo, no se oye la voz) en vez de la frase única de antes.
-- Arreglo de un fallo que le miente al usuario, en las reglas fijas del modelo (`REGLAS_DE_MEDIOS`): la marca de un audio, una foto, un video o un documento significa que ese archivo NO se pudo abrir, y Camila no contesta como si lo hubiera visto u oído; un comprobante en foto nunca confirma dinero. En producción había respuestas del tipo «gracias por la captura, lo que me muestras…» a fotos que nadie abrió.
+- En las reglas fijas del modelo (`REGLAS_DE_MEDIOS`): cómo leer una nota de voz ya escrita, y que un comprobante en foto nunca confirma dinero. No contestar como si hubiera visto u oído un archivo que no abrió vive en `REGLA_DE_ARCHIVOS`, del arreglo de las fotos (`2026-12-27-camila-fotos-whatsapp.md`).
 - Sin pantalla ni rutas nuevas del panel: las tres que había se sacaron de esta entrega por orden de Gerencia y quedan en otra rama. Se mide leyendo `camila_medios`.
 - Docs (`apps/panel/src/sitio/docs/guias.ts`, es y en): la guía de soporte de Driver ya no dice que por WhatsApp no escuchamos audios.
 - Ayuda interna del equipo (`ayudaInterna/guias.ts`, es y en): dos frases que decían que por WhatsApp no se escuchan audios. Lo señaló el dueño.
