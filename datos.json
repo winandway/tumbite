@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-27T12:37:50Z",
+  "actualizado": "2026-12-27T15:32:44Z",
   "version": "3e6bf90",
-  "ahora": "Camiones está en vivo en 40 ciudades de Venezuela. El camionero con la versión actual de Driver ya puede contestar una carga: el aviso le dice dónde y el correo le abre esa carga en la web. La versión nueva de Divoox ya se envió a Google Play y espera su revisión.",
-  "proximo": "Los audios de WhatsApp en soporte, el espacio que deja el teclado de Driver en teléfonos pequeños y que el buscador de direcciones gaste menos búsquedas. Después, la versión nueva de Driver, con «Navegar» siempre a la vista.",
+  "ahora": "Camiones está en vivo en 40 ciudades de Venezuela. El camionero contesta una carga por la web, con su guía paso a paso, y el botón «Llamar» de la web ya deja usar el micrófono. La versión nueva de Divoox se envió a Google Play y espera su revisión.",
+  "proximo": "La ganancia del camionero, en verde junto al botón de enviar su precio, y los audios de WhatsApp en soporte, que entran apagados. Después, la versión nueva de Driver para la tienda y que el buscador de direcciones gaste menos búsquedas.",
   "esperando": [
     {
       "id": "anuncio-driver-version-obligatoria",
@@ -745,6 +745,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-27",
+      "titulo": "En vivo: llamadas desde la web y las dos guías de Camiones",
+      "texto": "Llamadas: todos los países. El botón «Llamar» de la web del cliente y de la de Driver fallaba siempre: el sitio negaba el micrófono y no se oía al otro. Ahora conecta, se oye en los dos lados en pruebas y al colgar se suelta el micrófono. Guías «Contratar un camión» y «Ofrecer tu camión», en español e inglés, con capturas. Falta: una llamada real en producción. Lo de Driver en teléfonos pequeños llega con su próxima versión."
+    },
     {
       "fecha": "2026-12-27",
       "titulo": "En vivo: el camionero contesta una carga aunque su Driver no traiga Camiones",
