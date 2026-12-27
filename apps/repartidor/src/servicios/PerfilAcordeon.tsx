@@ -10,6 +10,7 @@ import {
   esMotocarro,
   etiquetaCarroceria,
   filaSeguro,
+  nombrePapelCarroceria,
   type Idioma,
 } from '@tumbite/compartido';
 import {
@@ -535,7 +536,12 @@ export function PerfilAcordeon({
       const seguro = filaSeguro(tipo, papeles?.ciudad?.pais, idioma === 'en', d?.estado);
       return {
         tipo,
-        nombre: seguro?.nombre ?? de(nombres, tipo) ?? tipo,
+        // C-PEDIDO-SE-SUBE: el equipo de frío y el permiso sanitario, con su nombre (salía la clave).
+        nombre:
+          seguro?.nombre ??
+          de(nombres, tipo) ??
+          nombrePapelCarroceria(tipo, idioma === 'en' ? 'en' : 'es') ??
+          tipo,
         estado: estadoPapel(d?.estado ?? 'falta'),
         motivo: d?.motivo ?? '',
         textoEstado: dice.pildora ?? undefined,

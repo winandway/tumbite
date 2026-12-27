@@ -50,6 +50,6 @@ describe('C-AVISO-DE-PAPELES-ABRE-PAPELES', () => {
     // Va antes de las demás reglas: un aviso de papeles no cae en otra pantalla.
     expect(toque.indexOf('esAvisoDePapeles(d)')).toBeLessThan(toque.indexOf("'aviso_general'"));
     // La función que relee los papeles viaja en las dependencias (si no, se usaría una vieja).
-    expect(toque).toMatch(/\[api, idioma, recargarPapeles\]/);
+    expect(toque).toMatch(/\[api, idioma, recargarPapeles, cargarFaltas\]/);
   });
 });

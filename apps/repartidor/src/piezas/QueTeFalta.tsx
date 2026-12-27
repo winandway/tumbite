@@ -46,7 +46,8 @@ export function QueTeFalta({
   // primero, con su botón. En espera, el resumen dice para qué son («Deja tu cuenta lista»).
   const total = despues + 1;
   const resumen = resumenPasos(total, idioma, enEspera);
-  const titulo = (
+  // C-PEDIDO-SE-SUBE: a quien ya trabaja no se le dice que le faltan pasos «para empezar».
+  const titulo = falta.pedido ? null : (
     <View style={{ gap: 4 }}>
       <Text
         testID="falta-resumen"

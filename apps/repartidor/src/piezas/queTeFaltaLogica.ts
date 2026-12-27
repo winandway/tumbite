@@ -15,6 +15,8 @@ export type FaltaServidor = {
   /** C-REGALO-ESPERA: en «sin_saldo», el regalo de arranque que le llega al quedar listo (centavos). */
   regalo?: number;
   moneda?: string;
+  /** C-PEDIDO-SE-SUBE: lo que el equipo le pidió otra vez de su vehículo. */
+  pedido?: { clave: string; claves: string[] };
   /** C-FOTO-VEHICULO-PARA-EMPEZAR: se le pide, pero no le impide trabajar. */
   noFrena?: boolean;
 };
@@ -26,6 +28,7 @@ export type AccionFalta =
   | 'telefono'
   | 'vehiculo_nuevo'
   | 'vehiculo'
+  | 'pedido'
   | 'activar_vehiculo'
   | 'encender'
   | 'recargar'
@@ -99,6 +102,14 @@ export function avisoDeFalta(
     boton: string | null,
     accion: AccionFalta | null,
   ): AvisoFalta => ({ clave: f.clave, titulo, detalle, boton, accion, nuestro: !accion });
+  // C-PEDIDO-SE-SUBE: abre directo lo que se le pidió, con su motivo y «Tomar foto».
+  if (f.pedido && f.vehiculoId)
+    return a(
+      en ? 'We need something again' : 'Necesitamos algo otra vez',
+      f.motivo ?? '',
+      en ? 'Send it now' : 'Mandarlo ahora',
+      'pedido',
+    );
   switch (f.clave) {
     case 'cara': {
       const c = textoCara(idioma, enEspera);

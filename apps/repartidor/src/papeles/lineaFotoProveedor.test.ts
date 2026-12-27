@@ -94,6 +94,8 @@ describe('C-LINEA-FOTO-PROVEEDOR: en todas las pantallas que envían esas fotos'
       'papeles/AsistentePapeles.tsx',
       'servicios/PerfilAcordeon.tsx',
       'vehiculo/AgregarVehiculo.tsx',
+      // C-PEDIDO-SE-SUBE: lo que el equipo pidió otra vez.
+      'vehiculo/PedidoDeNuevo.tsx',
       'viajes/AltaPasajeros.tsx',
     ]);
     for (const a of suben) {

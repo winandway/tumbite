@@ -88,6 +88,8 @@ import { AltaPasajeros } from './viajes/AltaPasajeros';
 import { AgregarVehiculo } from './vehiculo/AgregarVehiculo';
 import { useFotosSolas } from './vehiculo/useFotosSolas';
 import type { VehiculoDeFotos } from './vehiculo/vehiculoSinFotoLogica';
+import { PedidoDeNuevo } from './vehiculo/PedidoDeNuevo';
+import { type PedidoAbierto, pedidoAbierto, piezaDelToque } from './vehiculo/pedidoDeNuevoLogica';
 import { accionDeMotivo, avanceDeFotos, faltaCaraParaEmpezar } from './papeles/logica';
 import { AvisoIa } from './papeles/AvisoIa';
 import { hayQueMostrarAvisoIa } from './papeles/textosAvisoIa';
@@ -999,6 +1001,7 @@ export function Inicio() {
     | 'papeles'
     | 'vehiculo'
     | 'fotosVehiculo'
+    | 'pedidoDeNuevo'
     | 'agregarCarga'
     | 'cuenta'
   >('inicio');
@@ -1044,6 +1047,8 @@ export function Inicio() {
     setFotosDe(v);
     setVista('fotosVehiculo');
   };
+  // C-PEDIDO-SE-SUBE: lo que el equipo pidió otra vez (desde su aviso o desde la tarjeta del inicio).
+  const [pedidoDe, setPedidoDe] = useState<PedidoAbierto | null>(null);
   const [hojaDestino, setHojaDestino] = useState(false);
   const [oculto, ocultar] = useState(false);
   const [intentoFondos, releerFondos] = useState(0);
@@ -1173,11 +1178,24 @@ export function Inicio() {
       );
       setFaltas(r.faltas);
       setEnEspera(r.enEspera === true);
+      return r.faltas;
     } catch (x) {
       // Sin señal se queda lo último que se vio; la próxima vuelta al inicio lo vuelve a pedir.
       console.warn('que te falta', x);
+      return null;
     }
   }, [api]);
+  // C-PEDIDO-SE-SUBE: al volver a la app se relee (como mucho una vez por minuto), para que lo que el
+  // equipo pidió mientras tanto salga sin cambiar de pestaña.
+  const faltasLeidasEn = useRef(0);
+  useEffect(() => {
+    const alVolver = AppState.addEventListener('change', (e) => {
+      if (e !== 'active' || Date.now() - faltasLeidasEn.current < 60_000) return;
+      faltasLeidasEn.current = Date.now();
+      void cargarFaltas();
+    });
+    return () => alVolver.remove();
+  }, [cargarFaltas]);
   useEffect(() => {
     if (vista !== 'inicio' && vista !== 'datos' && vista !== 'cuenta') return;
     const primero = setTimeout(() => void cargarFaltas(), 0);
@@ -1273,6 +1291,19 @@ export function Inicio() {
         setVista('papeles');
         return;
       }
+      // C-PEDIDO-SE-SUBE: el aviso de algo de su vehículo (o del seguro) abre esa misma foto. Si ya la
+      // mandó o no hay señal, queda en el inicio.
+      const pieza = piezaDelToque(d);
+      if (pieza !== null) {
+        setVista('inicio');
+        void cargarFaltas().then((f) => {
+          const p = pedidoAbierto(f, pieza);
+          if (!p) return;
+          setPedidoDe(p);
+          setVista('pedidoDeNuevo');
+        });
+        return;
+      }
       // C-AYUDA-PARA-RECARGAR: «te quedaste sin saldo» abre el saldo, donde se recarga.
       if (esAvisoDeSaldo(d)) {
         verBilleteraRef.current(true);
@@ -1303,7 +1334,7 @@ export function Inicio() {
       if (d.tipo === 'gerente_completar_datos' && typeof d.ruta === 'string')
         void abrirPanel(api, URL_SERVIDOR, d.ruta, idioma).catch(() => {});
     },
-    [api, idioma, recargarPapeles],
+    [api, idioma, recargarPapeles, cargarFaltas],
   );
   useToqueAviso(alTocarAviso);
   // C-GERENTE-CONTACTO: «Tu Gerente de Zona» (o Soporte Divoox), para el inicio y «Mi equipo».
@@ -2355,6 +2386,12 @@ export function Inicio() {
         setSeccionPerfil('vehiculo');
         setPedirAgregar((n) => n + 1);
         return setVista('datos');
+      case 'pedido': {
+        const p = pedidoAbierto([f]);
+        if (!p) return;
+        setPedidoDe(p);
+        return setVista('pedidoDeNuevo');
+      }
       case 'vehiculo':
         // C-VEHICULO-SIN-FOTOS: «Tomar la foto» va a las fotos de ESE vehículo.
         if (f.clave === 'foto_vehiculo' && f.vehiculoId)
@@ -4309,6 +4346,23 @@ export function Inicio() {
         </Pressable>
         <AltaPasajeros servicio={tipoVehiculo} />
       </View>,
+    );
+  // C-PEDIDO-SE-SUBE: solo lo que se le pidió otra vez, con su motivo y su botón.
+  if (vista === 'pedidoDeNuevo' && pedidoDe)
+    return lienzo(
+      'perfil',
+      <View style={{ padding: 16 }} testID="driver-pedido-de-nuevo">
+        <PedidoDeNuevo
+          key={`${pedidoDe.vehiculoId}-${pedidoDe.claves.join()}`}
+          pedido={pedidoDe}
+          alSalir={() => {
+            setVista('inicio');
+            void cargar();
+          }}
+        />
+      </View>,
+      false,
+      true,
     );
   // C-VEHICULO-SIN-FOTOS: el paso de fotos del vehículo que ya está guardado.
   if (vista === 'fotosVehiculo' && fotosDe)
