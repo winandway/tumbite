@@ -877,6 +877,9 @@ const T = {
   },
 };
 
+/** En el aviso de abajo: se desconectó de todo, no de un servicio. */
+const TODO = 'todo';
+
 export function Inicio() {
   // C-UNIDAD-ELEGIDA: millas o kilómetros, lo que el repartidor eligió (vale para toda la app).
   const unidadDistancia = useUnidadDistancia();
@@ -2324,6 +2327,7 @@ export function Inicio() {
     setError('');
     setAviso('');
     setMotivoConexion(null);
+    setDesconectado(null);
     setCambiando(true);
     const conectando = orden === 'conectar';
     // C-FOTO-CARA-A-LA-VISTA: el motivo de no poder conectarse va pegado a la barra, a la vista.
@@ -2332,6 +2336,8 @@ export function Inicio() {
     try {
       if (!conectando) {
         await api.pedir('POST', '/datos/repartidor/conectar', { conectado: false });
+        // C-DESCONECTARSE-SECUNDARIO: se dice, para que quien no quería lo note y vuelva.
+        setDesconectado({ id: TODO, nombre: '', texto: '' });
         return await cargar();
       }
       if (!(await permisoUbicacion())) return motivo(t.sinUbicacion, 'ubicacion');
@@ -3323,8 +3329,18 @@ export function Inicio() {
             reconecta (para volver, se desliza la tarjeta). */}
           <AvisoDeshacer
             visible={Boolean(desconectado)}
-            titulo={desconectado ? ts.avisoTitulo(desconectado.nombre, desconectado.id) : ''}
-            texto={`${desconectado?.texto ?? ts.avisoTexto} ${ts.avisoVolver}`}
+            titulo={
+              desconectado?.id === TODO
+                ? ts.avisoTodoTitulo
+                : desconectado
+                  ? ts.avisoTitulo(desconectado.nombre, desconectado.id)
+                  : ''
+            }
+            texto={
+              desconectado?.id === TODO
+                ? ts.avisoTodoTexto
+                : `${desconectado?.texto ?? ts.avisoTexto} ${ts.avisoVolver}`
+            }
             alCerrar={() => setDesconectado(null)}
           />
           {/* C-AVISOS-PARA-TODOS: conectado sin avisos. Una hoja a la vez: la oferta va primero. */}
