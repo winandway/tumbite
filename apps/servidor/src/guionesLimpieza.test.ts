@@ -52,11 +52,11 @@ describe('C-GUIONES-LIMPIEZA-DICE', () => {
 
   it('quien avisa de una limpieza fallida sale en rojo y no dice «ok: true»', () => {
     const avisan = guiones.filter(({ t }) => t.includes('LA LIMPIEZA FALLÓ'));
-    expect(avisan.length).toBeGreaterThanOrEqual(9);
     for (const { f, t } of avisan) {
       expect(t, f).toContain('process.exitCode = 1');
       expect(t, f).not.toMatch(/\{ ok: true,/);
     }
+    expect(avisan.length).toBeGreaterThanOrEqual(9);
   });
 
   it('ningún guion intenta borrar el libro: es inmutable', () => {
