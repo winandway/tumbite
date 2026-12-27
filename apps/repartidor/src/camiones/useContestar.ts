@@ -69,6 +69,7 @@ export function useContestar(
   };
   return {
     b,
+    precio,
     reparto,
     ruta,
     malo,

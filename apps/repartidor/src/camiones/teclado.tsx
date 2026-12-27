@@ -238,10 +238,13 @@ export function useBotonALaVista(): {
   alMover: (boton: Caja | null) => void;
   /** Baja la lista lo que diga, sin animarla. */
   bajar: (cuanto: number) => void;
-  /** Con el teclado abierto sobra lo que ya leyó: así caben la casilla, la ganancia y el botón. */
-  escribiendo: boolean;
+  /** Con el teclado abierto, en la carga donde escribe sobra lo que ya leyó: así caben la ganancia y el botón. */
+  escribeEn: (carga: string) => boolean;
+  /** Al entrar a la casilla de esa carga. No se borra al salir: en el navegador, tocar el botón ya la suelta. */
+  empezar: (carga: string) => void;
 } {
   const teclado = useTeclado();
+  const [cual, empezar] = useState<string | null>(null);
   const espera = useRef<ReturnType<typeof setTimeout>>(undefined);
   const lista = useRef<ScrollView>(null);
   const m = useRef<{ corrido: number; boton: Caja | null; teclado: TecladoAbierto | null }>({
@@ -282,7 +285,8 @@ export function useBotonALaVista(): {
   const bajar = useCallback((cuanto: number) => {
     lista.current?.scrollTo({ y: m.current.corrido + cuanto, animated: false });
   }, []);
-  return { lista, corrio, midio: acomodar, alMover, bajar, escribiendo: teclado !== null };
+  const escribeEn = (carga: string) => teclado !== null && cual === carga;
+  return { lista, corrio, midio: acomodar, alMover, bajar, escribeEn, empezar };
 }
 
 /**
