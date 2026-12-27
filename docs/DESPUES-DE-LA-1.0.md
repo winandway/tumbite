@@ -64,3 +64,8 @@ de cada módulo puede sacar de aquí lo que resulte ser una emergencia.
         (`idempotency-key`). Módulo congelado: Gerencia no autorizó el papel; tres quejas repetidas molestan,
         pero no ponen a nadie en peligro. Está construido, sin medir, solo en local: rama
         `fase-emergencia-queja-un-toque-27dic`, commit 6b4c6166051. La emergencia del repartidor ya va aparte.
+22. [ ] 27 dic · `viajes` y `avisos` · Que el aviso «te está llamando» diga el servicio del viaje. Hoy, en un
+        viaje de Carro, la app Divoox instalada abre el viaje correcto con la cabecera de Moto. Son tres toques
+        en `apps/servidor/src/rutas/llamadaApp.ts` (`servicio_id` en la consulta, en el tipo y en `datos`).
+        Lo pidió Gerencia; los dos dueños (jefe-operaciones y guardia-produccion) contestaron que puede esperar.
+        Leído en el código, sin probar en un teléfono. Se reabre con un caso real de un pasajero afectado.
