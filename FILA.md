@@ -3,6 +3,7 @@
 ## 27 dic 2026 · Que ningún conductor se desconecte sin querer (todos los países, Driver siguiente)
 
 - [ ] [para: revisor-calidad] C-CADA-BARRA-SU-ORDEN en la rama local `fase-driver-desconexion-clara-27dic`, sin empujar: cada barra manda su propia orden. Visto en pruebas; sin teléfono ni emulador.
+- [!] [para: Gerencia] C-DESCONECTARSE-SECUNDARIO en la rama local `fase-driver-desconectarse-aparte-27dic`: barra de desconectarse con borde y aviso al hacerlo. Espera la decisión de Richard con las capturas. Si entra: capturas de Docs en los dos idiomas (`recorrido-driver-rediseno-conectado`, `recorrido-servicios-conectados`), referencias visuales, teléfono con letra grande y lector de pantalla.
 - [ ] [para: sesión de Driver] Con el panel de servicios atrasado, la hoja recogida puede decir «Desconectado» encima de «Desliza para desconectarte». Un fallo suelto de `usePanelServicios` no se reintenta hasta que haya algo nuevo o pasen cinco minutos.
 
 ## 27 dic 2026 · C-PRUEBAS-SOLO-AUTORIZADOS (todos los países, solo el sitio de pruebas)

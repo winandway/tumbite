@@ -236,9 +236,10 @@ export function PanelServiciosInicio({
             </Pressable>
           </View>
           {motivo}
+          {/* C-DESCONECTARSE-SECUNDARIO: a la vista y deslizando, pero no es lo principal de la pantalla. */}
           <Deslizador
             variante="accion"
-            tono="neutro"
+            tono="borde"
             texto={t.deslizarDesconectarme}
             ocupado={cambiando === 'todo'}
             accionLector={t.desconectarme}
@@ -363,7 +364,7 @@ export function PanelServiciosInicio({
               <View style={{ marginTop: 8 }}>
                 <Deslizador
                   variante="accion"
-                  tono="neutro"
+                  tono="borde"
                   texto={t.deslizarDesconectarme}
                   ocupado={cambiando === 'todo'}
                   accionLector={t.desconectarme}

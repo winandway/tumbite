@@ -15,6 +15,7 @@ import { letraQueCabe } from './letraQueCabe';
 import { faseDe, useReducirMovimiento, useRelojBucle } from './movimiento';
 import {
   MOVIMIENTO,
+  altoBarraBorde,
   altoTarjetaServicio,
   cruzaUmbral,
   debeConfirmar,
@@ -102,8 +103,11 @@ type PropsDeslizador = Comun &
     | {
         variante: 'accion';
         texto: string;
-        /** «exito» (verde): conectarse. «neutro» (negro): desconectarse. */
-        tono?: 'marca' | 'logistica' | 'exito' | 'neutro';
+        /**
+         * «exito» (verde): conectarse. «neutro» (negro): un paso que apaga. «borde» (blanca con borde):
+         * desconectarse, que está a la mano pero no es lo principal (C-DESCONECTARSE-SECUNDARIO).
+         */
+        tono?: 'marca' | 'logistica' | 'exito' | 'neutro' | 'borde';
         ocupado?: boolean;
         /** Con lector de pantalla, antes de hacerlo se pregunta (conectar y desconectar). */
         confirmar?: { pregunta: string; si: string; no: string };
@@ -345,7 +349,8 @@ function DeslizadorUno(props: PropsDeslizador) {
         : props.tono === 'neutro'
           ? COLOR.negro
           : COLOR.marca;
-  const colorTexto = !habilitado ? COLOR.textoSuave : COLOR.blanco;
+  const conBorde = habilitado && props.tono === 'borde';
+  const colorTexto = !habilitado ? COLOR.textoSuave : conBorde ? COLOR.texto : COLOR.blanco;
   const brilloX = faseDe(reloj, MOVIMIENTO.brillo, 0, -120, Math.max(1, ancho));
   return (
     <View
@@ -361,19 +366,25 @@ function DeslizadorUno(props: PropsDeslizador) {
         if (ev.nativeEvent.actionName !== 'activate' || !activo) return;
         const c = props.confirmar;
         if (!c) return void confirmar();
-        void confirmarConSistema(c.pregunta, c.si, c.no, props.tono === 'neutro').then((si) => {
+        void confirmarConSistema(
+          c.pregunta,
+          c.si,
+          c.no,
+          props.tono === 'neutro' || props.tono === 'borde',
+        ).then((si) => {
           if (si) void confirmar();
         });
       }}
       style={{
-        height: ALTO_ACCION,
+        height: conBorde ? altoBarraBorde(fontScale, ALTO_ACCION) : ALTO_ACCION,
         borderRadius: RADIO.m,
-        backgroundColor: fondo,
+        backgroundColor: conBorde ? COLOR.blanco : fondo,
+        ...(conBorde ? { borderWidth: 1.5, borderColor: COLOR.textoSuave } : {}),
         justifyContent: 'center',
         overflow: 'hidden',
       }}
     >
-      {habilitado && !reducir && !props.ocupado ? (
+      {habilitado && !conBorde && !reducir && !props.ocupado ? (
         <Animated.View
           pointerEvents="none"
           style={{
@@ -413,7 +424,7 @@ function DeslizadorUno(props: PropsDeslizador) {
           width: pulgar,
           height: pulgar,
           borderRadius: RADIO.m - 2,
-          backgroundColor: COLOR.blanco,
+          backgroundColor: conBorde ? COLOR.negro : COLOR.blanco,
           alignItems: 'center',
           justifyContent: 'center',
           transform: [{ translateX: x }],
@@ -423,7 +434,7 @@ function DeslizadorUno(props: PropsDeslizador) {
         <Icono
           nombre="chevron-forward"
           tamano={24}
-          color={!habilitado ? COLOR.iconoApagado : fondo}
+          color={!habilitado ? COLOR.iconoApagado : conBorde ? COLOR.blanco : fondo}
         />
       </Animated.View>
     </View>

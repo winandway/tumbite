@@ -32,7 +32,7 @@ export const GUIAS_SERVICIOS_CONECTADOS: Record<Idioma, PorSeccion> = {
           'Cuando aceptas una oferta, los demás servicios quedan en pausa: no te llega nada más hasta que entregues. Arriba lo dice siempre («Estás llevando una comida») y una franja gris te muestra qué está en pausa. Al terminar, todo vuelve solo, sin tocar nada.',
           'Los servicios que todavía no tienes salen con «Agregar este servicio», y los que están en revisión dicen cuánto falta. Nada de eso te llega como oferta hasta que esté aprobado.',
           'Un bloque de Divoox Flex es distinto: es exclusivo. Mientras lo haces, todo lo demás está desconectado y con candado hasta que termines el bloque.',
-          'Para dejar de trabajar, desliza «Desliza para desconectarte»: se apagan todos tus servicios a la vez.',
+          'Para dejar de trabajar, desliza «Desliza para desconectarte»: se apagan todos tus servicios a la vez y sale el aviso «Te desconectaste». Si fue sin querer, desliza «Desliza para conectarte» y vuelves a entrar a todo.',
         ],
         capturas: [
           foto(
@@ -161,7 +161,7 @@ export const GUIAS_SERVICIOS_CONECTADOS: Record<Idioma, PorSeccion> = {
           'When you accept an offer, your other services pause: nothing else comes in until you drop off. The top of the screen always says so (“You’re delivering a food order”), and a gray strip shows what’s paused. When you finish, everything comes back on by itself.',
           'Services you don’t have yet show “Add this service,” and the ones under review tell you what’s missing. None of them send you offers until they’re approved.',
           'A Divoox Flex block is different: it’s exclusive. While you’re on it, everything else is offline and locked until the block ends.',
-          'To stop working, slide “Slide to go offline”: all your services turn off at once.',
+          'To stop working, slide “Slide to go offline”: all your services turn off at once and you see “You went offline.” If you didn’t mean to, slide “Slide to go online” and you’re back on for everything.',
         ],
         capturas: [
           foto(

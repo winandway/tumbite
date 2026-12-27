@@ -458,6 +458,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-DEPLOY-DICE-SU-VERSION](docs/candados/C-DEPLOY-DICE-SU-VERSION.md) · C-DEPLOY-DICE-SU-VERSION y la columna de más de la lista de espera (3 dic 2026) — todos los países
 - [C-DESCARGAS-TRES-FORMAS](docs/candados/C-DESCARGAS-TRES-FORMAS.md) · C-DESCARGAS-TRES-FORMAS · la página de descargas muestra claro cómo tener Divoox en el iPhone (9 dic 2026, Richard) — todos los países · web
 - [C-DESCARGAS](docs/candados/C-DESCARGAS.md) · C-DESCARGAS (4 nov 2026, Richard). Todos los países.
+- [C-DESCONECTARSE-SECUNDARIO](docs/candados/C-DESCONECTARSE-SECUNDARIO.md) · C-DESCONECTARSE-SECUNDARIO · desconectarse va con borde, a la vista y deslizando, y al hacerlo se dice (27 dic 2026, encargo de Gerencia) — todos los países · app Driver (Android, iPhone y web) · ESPERA LA DECISIÓN DE RICHARD, no está en ninguna versión
 - [C-DESCUENTOS-RECALCULO](docs/candados/C-DESCUENTOS-RECALCULO.md) · C-DESCUENTOS-RECALCULO (2 nov 2026, BRE-5c) — EE. UU.
 - [C-DESFILE-FLOTA](docs/candados/C-DESFILE-FLOTA.md) · C-DESFILE-FLOTA y C-MENU-MOVIL (4 nov 2026, Richard: «está genial, envíalo a producción»). Todos los países.
 - [C-DESLIZAR-NO-OCUPADO](docs/candados/C-DESLIZAR-NO-OCUPADO.md) · C-DESLIZAR-NO-OCUPADO · un deslizador ocupado lo dice, y las pruebas esperan a que se libere (16 dic 2026, Gerencia por orden de Richard) — todos los países · Driver (app) y recorrido

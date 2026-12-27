@@ -89,6 +89,8 @@ describe('C-CADA-BARRA-SU-ORDEN: el panel dibuja una sola barra y cada una manda
       expect(d.barras.map((b) => b.testID)).toEqual([id]);
       d.barras[0]!.alConfirmar();
       expect(d.ordenes).toEqual([orden]);
+      // C-DESCONECTARSE-SECUNDARIO: solo conectarse va de color; desconectarse, con borde y a la vista.
+      expect(d.barras[0]!.tono).toBe(orden === 'conectar' ? 'exito' : 'borde');
       // Con lector de pantalla, la misma acción pregunta antes.
       expect(d.barras[0]!.confirmar?.pregunta).toBeTruthy();
     });

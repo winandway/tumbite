@@ -55,6 +55,7 @@ function telefono(o: { estadoDice: boolean; servidor: boolean; red?: () => Promi
   const pedidas: Peticion[] = [];
   const setError = vi.fn();
   const setMotivoConexion = vi.fn();
+  const setDesconectado = vi.fn();
   const nada = () => undefined;
   const entorno = {
     cambiando: false,
@@ -64,6 +65,8 @@ function telefono(o: { estadoDice: boolean; servidor: boolean; red?: () => Promi
     setAviso: nada,
     setError,
     setMotivoConexion,
+    setDesconectado,
+    TODO: 'todo',
     api: {
       pedir: async (_m: string, _ruta: string, cuerpo: Peticion) => {
         pedidas.push(cuerpo);
@@ -97,7 +100,7 @@ function telefono(o: { estadoDice: boolean; servidor: boolean; red?: () => Promi
     'conectar' | 'desconectar' | 'volver',
     () => unknown
   >;
-  return { barras, pedidas, servidor, setError, setMotivoConexion };
+  return { barras, pedidas, servidor, setError, setMotivoConexion, setDesconectado };
 }
 const asentar = () => new Promise((r) => setTimeout(r, 0));
 
@@ -139,6 +142,25 @@ describe('C-CADA-BARRA-SU-ORDEN: la barra hace lo que dice, crea lo que crea el 
     // Y al terminar queda libre para la orden siguiente.
     await e.barras.desconectar();
     expect(e.servidor.conectado).toBe(false);
+  });
+
+  // C-DESCONECTARSE-SECUNDARIO: quien se desconectó sin querer lo ve; si no se pudo, no se dice.
+  it('al desconectarse sale el aviso; al conectarse se quita; si la red falla, no se afirma', async () => {
+    const d = telefono({ estadoDice: true, servidor: true });
+    await d.barras.desconectar();
+    expect(d.setDesconectado).toHaveBeenLastCalledWith({ id: 'todo', nombre: '', texto: '' });
+    await d.barras.conectar();
+    expect(d.setDesconectado).toHaveBeenLastCalledWith(null);
+    const sinRed = telefono({
+      estadoDice: true,
+      servidor: true,
+      red: async () => {
+        throw new Error('sin red');
+      },
+    });
+    await sinRed.barras.desconectar();
+    expect(sinRed.setDesconectado).toHaveBeenLastCalledWith(null);
+    expect(sinRed.setError).toHaveBeenLastCalledWith('tarda');
   });
 
   it('si falla, el motivo va con la orden que se dio y la barra queda libre', async () => {
