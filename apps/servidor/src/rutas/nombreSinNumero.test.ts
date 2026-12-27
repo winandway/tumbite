@@ -12,6 +12,14 @@ describe('nombreSinNumero', () => {
     expect(nombreSinNumero('Calle 3, El Vigía').titulo).toBe('Calle 3');
   });
 
+  it('C-REFERENCIA-PRIVADA: nunca enseña la referencia que escribió una persona', () => {
+    expect(nombreSinNumero('Calle 3, El Vigía · Ref.: portón negro, casa azul')).toEqual({
+      titulo: 'Calle 3',
+      detalle: 'El Vigía',
+    });
+    expect(nombreSinNumero('Calle 3 · Ref.: portón negro').titulo).toBe('Calle 3');
+  });
+
   it('quita apartamento, unidad, oficina o piso con su número', () => {
     expect(nombreSinNumero('100 Main St Apt 4B, Novi').titulo).toBe('Main St');
     expect(nombreSinNumero('Ocean Dr Unit 12, Miami').titulo).toBe('Ocean Dr');

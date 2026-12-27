@@ -259,3 +259,12 @@ export function direccionConReferencia(direccion: string, referencia?: string | 
   if (!ref || base.toLowerCase().includes(`ref.: ${ref}`.toLowerCase())) return base;
   return `${base} · Ref.: ${ref}`;
 }
+
+/**
+ * C-REFERENCIA-PRIVADA: la dirección sin la referencia que escribió la persona («portón negro, código
+ * 1234»). La referencia es para quien ya aceptó: nunca sale en una oferta ni en «Populares».
+ */
+export function sinReferencia(direccion: string) {
+  const i = direccion.search(/ · ref\.: /i);
+  return i < 0 ? direccion : direccion.slice(0, i).trim();
+}

@@ -75,6 +75,7 @@ import {
   esquemaTarifaViaje,
   recargoNocheDe,
   sinPlusCode,
+  sinReferencia,
   METROS_LLEGUE_LEJOS,
 } from '@tumbite/compartido';
 import {
@@ -634,8 +635,9 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
         // C-OFERTA-SEGUNDOS-PANEL: lo que dura la oferta entera (Configuración), para la barra.
         segundosTotales: Math.max(0, Number(f.segundos_totales ?? 0)) || undefined,
         // C-SIN-PLUS-CODE: también lo guardado antes del arreglo.
-        origen: paraMostrar(f.origen_direccion),
-        destino: paraMostrar(f.destino_direccion),
+        // C-REFERENCIA-PRIVADA: la referencia de la persona se ve al aceptar, no en la oferta.
+        origen: sinReferencia(paraMostrar(f.origen_direccion)),
+        destino: sinReferencia(paraMostrar(f.destino_direccion)),
         origenPunto: origen,
         destinoPunto: { lat: Number(f.destino_lat), lng: Number(f.destino_lng) },
         // C-SECTOR-EN-OFERTA: «Recoger: San Félix · El Tubo» (campos nuevos; las apps viejas no los leen).

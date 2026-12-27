@@ -209,6 +209,7 @@ import {
   edadLecturaMs,
   partesConMonto,
   partesEnMano,
+  sinReferencia,
 } from '@tumbite/compartido';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
 import { asegurarCodigoRepartidor, papelesObligatorios } from './superadmin';
@@ -3290,6 +3291,11 @@ operacion.get('/repartidor/ofertas', async (c) => {
         const articulos = base.lineas.reduce((n, l) => n + Number(l.cantidad ?? 1), 0);
         return {
           ...base,
+          // C-REFERENCIA-PRIVADA: la referencia, las indicaciones y el teléfono de quien recibe un
+          // regalo son para quien acepta. Los demás solo ven a dónde va.
+          direccion: sinReferencia(base.direccion),
+          notas: '',
+          ...(base.para ? { para: { ...base.para, telefono: '' } } : {}),
           distanciaAlLocalKm: alLocal,
           distanciaTotalKm: total,
           minutosEstimados: total != null ? minutosDeViaje(total) + espera : null,

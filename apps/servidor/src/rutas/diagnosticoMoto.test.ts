@@ -61,8 +61,8 @@ describe('M10: viaje de Moto de punta a punta con la herramienta del sitio de pr
       '/datos/viajes/cotizar',
       {
         servicio: 'moto',
-        origen: { ...punto, direccion: 'Centro de Miami' },
-        destino: { lat: 25.79, lng: -80.13, direccion: 'Miami Beach' },
+        origen: { ...punto, direccion: 'Centro de Miami', referencia: 'portón negro' },
+        destino: { lat: 25.79, lng: -80.13, direccion: 'Miami Beach', referencia: 'clave 1234' },
       },
       tokens.cliente,
     );
@@ -80,7 +80,12 @@ describe('M10: viaje de Moto de punta a punta con la herramienta del sitio de pr
       undefined,
       tokens.conductor,
     );
-    expect(ofertas.datos.ofertas[0]).toMatchObject({ operacionId: id });
+    // C-REFERENCIA-PRIVADA: antes de aceptar no se ve la referencia; después, sí.
+    expect(ofertas.datos.ofertas[0]).toMatchObject({
+      operacionId: id,
+      origen: 'Centro de Miami',
+      destino: 'Miami Beach',
+    });
     let n = 0;
     const paso = async (nombre: string, cuerpo: unknown = {}) => {
       // C-VIAJE-DESTINO: como los guiones, el conductor queda en la recogida o en el destino con la
@@ -103,6 +108,13 @@ describe('M10: viaje de Moto de punta a punta con la herramienta del sitio de pr
       ).status;
     };
     expect(await paso('aceptar')).toBe(200);
+    expect(
+      (await m.llamar('GET', '/datos/conductor/operaciones/actual', undefined, tokens.conductor))
+        .datos.operacion,
+    ).toMatchObject({
+      origen_direccion: 'Centro de Miami · Ref.: portón negro',
+      destino_direccion: 'Miami Beach · Ref.: clave 1234',
+    });
     const compartido = await m.llamar('POST', `/datos/viajes/${id}/compartir`, {}, tokens.cliente);
     expect(compartido.estado).toBe(201);
     expect(await paso('llegue')).toBe(200);
