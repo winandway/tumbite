@@ -30,8 +30,8 @@ describe('búsqueda de direcciones (C-FLEX-UBICACION)', () => {
     const r = await m.llamar('GET', `/datos/lugares/sugerencias?q=${encodeURIComponent(larga)}`);
     expect(r.estado).toBe(200);
     expect(r.datos.sugerencias).toHaveLength(1);
-    expect(cuerpos[0]?.input.length).toBeLessThanOrEqual(120);
-    expect(larga.startsWith(cuerpos[0]?.input ?? 'x')).toBe(true);
+    expect(cuerpos).toHaveLength(1);
+    expect(cuerpos[0]?.input).toBe('Avenida Bolívar, Venezuela');
     expect(cuerpos[0]?.includedRegionCodes).toEqual(['ve']);
   });
 

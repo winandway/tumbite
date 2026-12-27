@@ -96,6 +96,111 @@ describe('C-CAMILA-NADIE-SIN-RESPUESTA · al pasar las 12 horas del equipo', () 
     expect(await e.pasada()).toEqual({ mirados: 0, contestados: 0, alEquipo: 0 });
   });
 
+  it.each(['aviso', 'aviso_trabada', 'registro:papeles', null])(
+    'un aviso que salió solo después de la pregunta no cuenta como respuesta (%s)',
+    async (marca) => {
+      const e = await escenario();
+      await e.dice('equipo', 'Ya revisamos tu cuenta.', 12.2);
+      await e.dice('persona', PREGUNTA, 11);
+      await e.dice('camila', 'Ana acaba de registrarse en tu equipo.', 5, marca);
+      expect(await e.pasada()).toEqual({ mirados: 1, contestados: 1, alEquipo: 0 });
+      expect((await e.ultimo())?.texto).toContain('Mis datos y vehículo');
+    },
+  );
+
+  it.each([
+    ['BAJA', 'baja_whatsapp', 'Listo, no te mandamos más avisos.'],
+    ['Quiero los avisos', 'acuse_driver', 'Recibimos tu solicitud de avisos.'],
+    ['(mandó una foto)', 'formulario', 'Recibí tu foto.'],
+  ])(
+    'lo que ya recibió su respuesta directa no se contesta otra vez (%s)',
+    async (dijo, marca, r) => {
+      const e = await escenario();
+      await e.dice('equipo', 'Ya revisamos tu cuenta.', 12.2);
+      await e.dice('persona', dijo, 11);
+      await e.dice('camila', r, 11, marca);
+      await e.dice('camila', 'Ana acaba de registrarse en tu equipo.', 5);
+      expect(await e.pasada()).toEqual({ mirados: 1, contestados: 0, alEquipo: 0 });
+      expect(e.consultas()).toBe(0);
+      expect(await e.casos()).toEqual([]);
+    },
+  );
+
+  it('una respuesta directa contesta SU mensaje, no la pregunta de antes', async () => {
+    const e = await escenario();
+    await e.dice('equipo', 'Ya revisamos tu cuenta.', 12.2);
+    await e.dice('persona', PREGUNTA, 11);
+    await e.dice('persona', '(mandó una foto)', 10);
+    await e.dice('persona', '(mandó una foto)', 10);
+    await e.dice('camila', 'Recibí tu foto.', 10, 'formulario');
+    expect(await e.pasada()).toEqual({ mirados: 1, contestados: 1, alEquipo: 0 });
+    expect((await e.ultimo())?.texto).toContain('Mis datos y vehículo');
+  });
+
+  it('preguntó y pidió la baja: Camila no le escribe; su pregunta queda con el equipo', async () => {
+    const e = await escenario();
+    await e.dice('equipo', 'Ya revisamos tu cuenta.', 12.2);
+    await e.dice('persona', PREGUNTA, 11);
+    await e.dice('persona', 'BAJA', 10);
+    await e.dice('camila', 'Listo, no te mandamos más avisos.', 10, 'baja_whatsapp');
+    expect(await e.pasada()).toEqual({ mirados: 1, contestados: 0, alEquipo: 1 });
+    expect(e.consultas()).toBe(0);
+    expect((await e.casos())[0]?.resumen).toContain(PREGUNTA);
+  });
+
+  it('vencidas las 12 horas ya le contestó en el chat: la vuelta de la hora no lo repite', async () => {
+    const e = await escenario();
+    await e.dice('equipo', 'Ya revisamos tu cuenta.', 12.2);
+    const r = await e.m.llamar(
+      'POST',
+      '/datos/camila/mensaje',
+      { texto: PREGUNTA, canal: 'app' },
+      e.rep.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect((await e.ultimo())?.texto).toContain('Mis datos y vehículo');
+    const antes = e.consultas();
+    expect(await e.pasada()).toEqual({ mirados: 1, contestados: 0, alEquipo: 0 });
+    expect(e.consultas()).toBe(antes);
+    expect(await e.casos()).toEqual([]);
+  });
+
+  it('un aviso que sale después de vencer tampoco tapa la pregunta', async () => {
+    const e = await escenario();
+    await e.dice('equipo', 'Ya revisamos tu cuenta.', 12.2);
+    await e.dice('persona', PREGUNTA, 11);
+    const { mensajeDeCamila } = await import('./cerebro');
+    const { personaPorId } = await import('./memoria');
+    await mensajeDeCamila(
+      { ...e.m.extra, DB: e.m.DB } as unknown as Env,
+      e.m.DB,
+      (await personaPorId(e.m.DB, 'p1'))!,
+      'Ana acaba de registrarse en tu equipo.',
+      ['app'],
+    );
+    expect(await e.pasada()).toEqual({ mirados: 1, contestados: 1, alEquipo: 0 });
+  });
+
+  it('lo que Camila ya había contestado antes de que el equipo la tomara no se contesta otra vez', async () => {
+    const e = await escenario();
+    await e.dice('persona', PREGUNTA, 14);
+    await e.dice('camila', RESPUESTA, 13.9);
+    expect(await e.pasada()).toEqual({ mirados: 1, contestados: 0, alEquipo: 0 });
+  });
+
+  it('si el equipo la toma mientras Camila piensa, ella no manda nada ni abre caso', async () => {
+    const e = await escenario();
+    await e.dice('equipo', 'Ya revisamos tu cuenta.', 12.2);
+    await e.dice('persona', PREGUNTA, 11);
+    usarModeloCamila(async () => {
+      await e.q("UPDATE camila_personas SET humano_hasta = datetime('now', '+12 hours')");
+      return { partes: [{ text: RESPUESTA }], entrada: 900, salida: 60 };
+    });
+    expect(await e.pasada()).toEqual({ mirados: 1, contestados: 0, alEquipo: 0 });
+    expect((await e.ultimo())?.autor).toBe('persona');
+    expect(await e.casos()).toEqual([]);
+  });
+
   it('a quien solo dio las gracias no se le escribe ni se le abre caso', async () => {
     const e = await escenario();
     await e.dice('equipo', 'Listo, ya quedó.', 12.2);

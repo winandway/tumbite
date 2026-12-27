@@ -5,7 +5,7 @@ Tipo: normal
 Autor: desarrollador (sesión de la arquitectura de Camila)
 Ordenó: Richard (27 dic 2026, hacia las 21:20 UTC; pasada por Gerencia)
 Cita: «Autorizo», con su toque, a la pregunta: «¿Autorizas romper el congelamiento de camila para que retome a quien quedó sin respuesta cuando pasan las 12 horas, busque en las guías aunque antes no haya entendido, diga por dónde salió cada respuesta del equipo, deje contestar aunque lo último fuera un aviso automático, y no hable de moto a quien tiene carro o camión?»
-Commit:
+Commit: e2aa4188b350509aee59c684b0b02f53e1fb8f78
 
 ## Qué se cambia
 
@@ -15,7 +15,7 @@ Commit:
 4. El equipo puede contestar aunque lo último del hilo sea un aviso automático.
 5. La bienvenida al conductor y la del líder dicen «vehículo» en vez de «moto».
 
-Archivos: `camila/retomarTrasEquipo.ts` (nuevo), `cerebro.ts`, `respuestaEquipo.ts`, `bienvenida.ts`, `lideres.ts`, `rutas/camila.ts`, `rutas/operacion.ts`, `mensajesEnCamila.ts`, `esquema.ts`, `schema.sql` y `apps/panel/src/panel/SuperCamila.tsx`.
+Archivos: `camila/retomarTrasEquipo.ts` (nuevo), `cerebro.ts`, `respuestaEquipo.ts`, `bienvenida.ts`, `cierreCasos.ts`, `rafaga.ts`, `lideres.ts`, `rutas/camila.ts`, `rutas/operacion.ts`, `mensajesEnCamila.ts`, `esquema.ts`, `schema.sql` y `apps/panel/src/panel/SuperCamila.tsx`.
 
 Tablas: una columna nueva que acepta vacío, `camila_mensajes.salio_por`, y un índice parcial, `camila_personas_humano`. Se agregan solos al arrancar.
 
@@ -33,7 +33,9 @@ Revertir este cambio por el tren. La columna y el índice pueden quedarse: el c�
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: quien escribe mientras el equipo tiene su conversación ya no se queda sin dueño: al vencer las 12 horas recibe respuesta o queda en un caso. El equipo puede contestar aunque lo último sea un aviso, y el hilo dice por dónde salió cada respuesta.
+Qué puede romper: Camila escribe horas después sin que se le pida en ese momento. Los avisos que ahora separa de las respuestas dependen de su marca: un aviso nuevo que se guarde sin marca después de vencer el plazo volvería a tapar la pregunta.
+¿Puede esperar a la 1.0?: No. Son personas que hoy se quedan sin respuesta.
+
+Nota del revisor (27 dic): aprobado en la cuarta vuelta, tras tres devoluciones. La cita cubre los cinco puntos. Quedan para después, sin bloquear: vencido el plazo, una respuesta de Camila da por atendido también lo anterior; un aviso sin marca guardado antes de publicar puede tapar una pregunta en las primeras horas; la tarea suelta la conversación antes de contestar, así que un fallo de la base a mitad la deja sin caso; son diez por hora con seis horas de margen; no reconoce «quiero que me atienda una persona» ni los agradecimientos largos; ubicación y contacto se contestan como texto; al unir dos fichas el plazo de la anónima no pasa a la de la cuenta. No visto en la nube ni en producción.

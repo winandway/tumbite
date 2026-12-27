@@ -459,6 +459,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-DELEGAR-GERENTE](docs/candados/C-DELEGAR-GERENTE.md) · C-DELEGAR-GERENTE · el Gerente de Zona da herramientas a su equipo (13 dic 2026, Richard por Gerencia) — todos los países · servidor y panel
 - [C-DEPENDENCIAS-GUARDADAS](docs/candados/C-DEPENDENCIAS-GUARDADAS.md) · C-DEPENDENCIAS-GUARDADAS · las dependencias se instalan una vez por archivo de candados (12 dic 2026) — todos los países · flujos de GitHub
 - [C-DEPLOY-DICE-SU-VERSION](docs/candados/C-DEPLOY-DICE-SU-VERSION.md) · C-DEPLOY-DICE-SU-VERSION y la columna de más de la lista de espera (3 dic 2026) — todos los países
+- [C-DESCARGA-SIN-REDIRECCION](docs/candados/C-DESCARGA-SIN-REDIRECCION.md) · C-DESCARGA-SIN-REDIRECCION · Lo que mandan por WhatsApp se puede bajar y abrir (27 dic 2026, Gerencia) — todos los países · servidor
 - [C-DESCARGAS-TRES-FORMAS](docs/candados/C-DESCARGAS-TRES-FORMAS.md) · C-DESCARGAS-TRES-FORMAS · la página de descargas muestra claro cómo tener Divoox en el iPhone (9 dic 2026, Richard) — todos los países · web
 - [C-DESCARGAS](docs/candados/C-DESCARGAS.md) · C-DESCARGAS (4 nov 2026, Richard). Todos los países.
 - [C-DESCUENTOS-RECALCULO](docs/candados/C-DESCUENTOS-RECALCULO.md) · C-DESCUENTOS-RECALCULO (2 nov 2026, BRE-5c) — EE. UU.
