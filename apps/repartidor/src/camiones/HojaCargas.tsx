@@ -301,7 +301,13 @@ function CargaDeLaHoja({
           />
           <View ref={boton} onLayout={cambio} collapsable={false}>
             {escribiendo ? (
-              <PrecioALaVista precio={r.precio} malo={r.malo} moneda={c.moneda} idioma={idioma} />
+              <PrecioALaVista
+                precio={r.precio}
+                reparto={r.reparto}
+                malo={r.malo}
+                moneda={c.moneda}
+                idioma={idioma}
+              />
             ) : null}
             <Boton
               exito
