@@ -118,14 +118,14 @@ camionesCliente.get('/camiones/ciudades', async (c) => {
   const marcas = PAISES_CAMIONES.map(() => '?').join(', ');
   const { results } = await db
     .prepare(
-      `SELECT z.id, z.nombre, z.pais FROM zonas z
+      `SELECT z.id, z.nombre, z.pais, z.lat, z.lng FROM zonas z
         WHERE z.activa = 1 AND z.pais IN (${marcas})
           AND (EXISTS (SELECT 1 FROM servicios_zona sz WHERE sz.zona_id = z.id AND sz.servicio_id = 'camiones' AND sz.estado = 'disponible')
             OR EXISTS (SELECT 1 FROM servicios_prueba sx WHERE sx.zona_id = z.id AND sx.servicio_id = 'camiones'))
         ORDER BY z.nombre LIMIT 60`,
     )
     .bind(...PAISES_CAMIONES)
-    .all<{ id: string; nombre: string; pais: string }>();
+    .all<{ id: string; nombre: string; pais: string; lat: number; lng: number }>();
   const abiertas: typeof results = [];
   for (const zona of results) if (await abiertoEn(db, zona.id, u?.id ?? null)) abiertas.push(zona);
   const cuantos = await camionesPorCiudad(db, u?.id ?? null);

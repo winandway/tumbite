@@ -24,6 +24,8 @@ const ES = {
   // Elegir la ciudad
   enQueCiudad: '¿En qué ciudad necesitas el camión?',
   enQueCiudadSub: 'Puedes contratar un camión en cualquier ciudad donde Divoox tenga camiones.',
+  /** Solo a quien está fuera de Venezuela (C-CAMIONES-DICE-VENEZUELA). */
+  enVenezuela: 'Los camiones están en Venezuela. Contrata el tuyo desde donde estés.',
   ciudadCon: (estado: string, n: number) =>
     [estado, n === 0 ? 'sin camiones por ahora' : n === 1 ? '1 camión' : `${n} camiones`]
       .filter(Boolean)
@@ -280,6 +282,7 @@ const EN: typeof ES = {
   sinRed: 'We couldn’t load this. Check your connection and try again.',
   enQueCiudad: 'Which city do you need the truck in?',
   enQueCiudadSub: 'You can hire a truck in any city where Divoox has trucks.',
+  enVenezuela: 'The trucks are in Venezuela. Hire yours from wherever you are.',
   ciudadCon: (estado: string, n: number) =>
     [estado, n === 0 ? 'no trucks for now' : n === 1 ? '1 truck' : `${n} trucks`]
       .filter(Boolean)

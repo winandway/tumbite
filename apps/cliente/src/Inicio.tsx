@@ -311,9 +311,11 @@ export function Inicio() {
   // C-CAMIONES-CLASIFICADOS: el banner propio «Contrata camiones» va primero en el carrusel, donde hay
   // Camiones y mientras el equipo no lo apague desde el servidor (sin compilar).
   const conBannerDeCamiones = Boolean(servicios?.camiones?.banner);
+  const camionesDesdeFuera = Boolean(servicios?.camiones?.desdeFuera);
   const promosDelInicio = useMemo(
-    () => (conBannerDeCamiones ? [bannerDeCamiones(idioma), ...promos] : promos),
-    [conBannerDeCamiones, promos, idioma],
+    () =>
+      conBannerDeCamiones ? [bannerDeCamiones(idioma, camionesDesdeFuera), ...promos] : promos,
+    [conBannerDeCamiones, camionesDesdeFuera, promos, idioma],
   );
 
   // Restaurantes cerca: abiertos y por cercanía.

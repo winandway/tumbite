@@ -24,12 +24,19 @@
 //   URL_API=http://localhost:8799 npm run build:repartidor-web
 // Contra la vista previa de la rama, sin compilar ni levantar nada (toma además las dos del rango en
 // .recorrido/): VISTA_PREVIA=camiones-clasificados node scripts/recorrido/capturas-camiones.mjs
+// Para el EMULADOR (27 dic 2026): con VISTA_PREVIA, EMULADOR=<paso> prepara cuentas y datos, sin capturas:
+//   preparar   conductor con camión, foto y saldo; cliente; las dos ciudades encendidas y una carga
+//   carga      publica otra carga, como si llegara ahora
+//   vencida    una carga que se le avisó desconectado y ya venció («Mientras estabas desconectado»)
+//   viaje      le pone un viaje en curso · fin-viaje lo termina
+//   limpiar    borra las cargas, apaga las ciudades y cierra la comisión de ejemplo (siempre al final)
+// Las cuentas quedan en ~/.config/tumbite/camiones-emulador.json, nunca en el repositorio.
 // Uso: PUERTO_CAMPANA=8799 node scripts/recorrido/capturas-camiones.mjs   (SOLO_IDIOMA=es|en: una pasada)
 /* eslint-disable security/detect-non-literal-fs-filename, security/detect-object-injection -- guion local: carpetas fijas del repositorio y de la carpeta privada; claves es/en propias */
 import { randomBytes } from 'node:crypto';
 import { homedir } from 'node:os';
 import { execFileSync, execSync, spawn } from 'node:child_process';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, devices } from '@playwright/test';
 import { CAPTURAS_PRIVADAS, ORIGINALES_PRIVADAS } from '../docs/ayudaPrivada.mjs';
@@ -44,9 +51,13 @@ const PUBLICAS = join(RAIZ, 'docs', 'capturas', 'camiones');
 // La vista previa de esta rama (VISTA_PREVIA=<rama>), con su base aparte: nada se compila aquí. Solo entra
 // a un sitio y a una base que se llamen divoox-preview-<rama>, nunca al compartido ni a producción.
 const RAMA = process.env.VISTA_PREVIA ?? '';
+const MODO = process.env.EMULADOR ?? '';
+const PASOS_EMULADOR = ['preparar', 'carga', 'vencida', 'viaje', 'fin-viaje', 'limpiar'];
 const VISTA = /^[a-z0-9-]+$/.test(RAMA) ? `divoox-preview-${RAMA}` : '';
 if (RAMA && !VISTA) throw new Error('VISTA_PREVIA es el nombre corto de la rama');
 const vuelta = VISTA ? Date.now().toString(36) : '';
+if (MODO && (!VISTA || !PASOS_EMULADOR.includes(MODO)))
+  throw new Error(`EMULADOR va con VISTA_PREVIA y es uno de: ${PASOS_EMULADOR.join(', ')}`);
 let DATOS;
 if (VISTA) {
   DATOS = {
@@ -882,6 +893,101 @@ async function pasada(idioma, { cliente, uno, dos }) {
     if (!tomadas.has(`${nombre}-${idioma}`)) fallos.push(`falta la captura ${nombre}-${idioma}`);
 }
 
+const CUENTAS_EMULADOR = join(homedir(), '.config', 'tumbite', 'camiones-emulador.json');
+const publicarParaEmulador = (cliente, queLleva) =>
+  pedir(
+    'POST',
+    '/datos/camiones/cargas',
+    {
+      zonaId: CIUDAD.id,
+      queLleva,
+      recoger: DIRECCION.es.origen,
+      entregar: DIRECCION.es.destino,
+      dia: DIA,
+      quienCarga: 'conductor',
+      pisoRecoger: 0,
+      pisoEntregar: 2,
+    },
+    cliente.token,
+  );
+/** Deja todo listo para mirar Camiones en un emulador; las capturas las toma quien lo maneja. */
+async function prepararEmulador(uno, dos) {
+  const L = T.es;
+  const cliente = await registrar(
+    L.cliente,
+    `cliente-emu${vuelta}@ejemplo.com`,
+    'cliente',
+    L.telCliente,
+    CIUDAD,
+    L.vive,
+  );
+  for (const c of [uno, dos])
+    await pedir(
+      'PUT',
+      '/datos/conductor/camiones/ficha',
+      { vehiculoId: c.camion, capacidadKg: 6000, volumenM3: 27, nota: L.nota, visible: true },
+      c.token,
+    );
+  for (const z of [CIUDAD, OTRA])
+    await pedir('PUT', `/datos/admin/camiones/zonas/${z.id}`, { activo: true }, token);
+  await conectar(uno, false);
+  await conectar(dos, false);
+  const { id } = await publicarParaEmulador(cliente, L.carga);
+  const cuentas = {
+    url: URL,
+    vista: VISTA,
+    clave: CLAVE,
+    correoCliente: `cliente-emu${vuelta}@ejemplo.com`,
+    correoConductor: `camion-0${vuelta}@ejemplo.com`,
+    ubicacion: { lat: CIUDAD.lat, lng: CIUDAD.lng },
+    equipo: token,
+    cliente,
+    conductor: uno,
+  };
+  writeFileSync(CUENTAS_EMULADOR, JSON.stringify(cuentas, null, 2), { mode: 0o600 });
+  console.log(`emulador listo contra ${URL}; carga ${id}; cuentas en ${CUENTAS_EMULADOR}`);
+}
+async function pasoEmulador() {
+  const e = JSON.parse(readFileSync(CUENTAS_EMULADOR, 'utf8'));
+  if (e.vista !== VISTA) throw new Error(`las cuentas son de ${e.vista}, no de ${VISTA}`);
+  token = e.equipo;
+  const uno = e.conductor;
+  if (MODO === 'carga') await publicarParaEmulador(e.cliente, T.es.carga2);
+  if (MODO === 'vencida') {
+    await conectar(uno, false);
+    const { id } = await publicarParaEmulador(e.cliente, T.es.carga2);
+    await sql(`UPDATE camiones_cargas SET dia = date('now', '-2 days') WHERE id = '${id}'`);
+  }
+  if (MODO === 'viaje') {
+    const id = `op-emu-${vuelta}`;
+    await sql(
+      `INSERT INTO operaciones (id, servicio_id, tipo_operacion, cliente_id, conductor_id, vehiculo_id, zona_id, estado_general, creado_en, actualizado_en)
+       VALUES ('${id}', 'carro', 'viaje_pasajero', '${e.cliente.id}', '${uno.id}', '${uno.camion}', '${CIUDAD.id}', 'en_curso', datetime('now', '-6 minutes'), datetime('now'))`,
+    );
+    await sql(
+      `INSERT INTO viajes (operacion_id, estado, ultimo_actor, ultima_clave, pin_recogida, origen_lat, origen_lng, origen_direccion, destino_lat, destino_lng, destino_direccion, pasajeros, metodo_pago, asignado_en, llego_en, iniciado_en)
+       VALUES ('${id}', 'en_curso', 'conductor', '${id}', '0000', ${CIUDAD.lat}, ${CIUDAD.lng}, 'Punto de recogida', ${CIUDAD.lat + 0.02}, ${CIUDAD.lng + 0.02}, 'Destino del viaje', 1, 'efectivo', datetime('now', '-5 minutes'), datetime('now', '-3 minutes'), datetime('now', '-2 minutes'))`,
+    );
+  }
+  if (MODO === 'fin-viaje' || MODO === 'limpiar') {
+    await sql(
+      `UPDATE viajes SET estado = 'terminado', ultima_clave = 'fin-' || operacion_id, terminado_en = datetime('now') WHERE estado = 'en_curso' AND operacion_id LIKE 'op-emu-%'`,
+    );
+    await sql(
+      `UPDATE operaciones SET estado_general = 'terminada', version = version + 1 WHERE estado_general = 'en_curso' AND id LIKE 'op-emu-%'`,
+    );
+  }
+  if (MODO === 'limpiar') {
+    await limpiar();
+    await cerrarComisionDeEjemplo();
+  }
+  console.log(`emulador: ${MODO} hecho`);
+}
+if (MODO && MODO !== 'preparar') {
+  await pasoEmulador();
+  process.exit(0);
+}
+
 try {
   for (let i = 0; ; i++) {
     const ok = await fetch(`${URL}/datos/salud`)
@@ -1000,6 +1106,12 @@ try {
     uno.token,
   );
   await admin('PATCH', `/datos/admin/cuentas-cobro/${cuenta.id}`, {});
+
+  if (MODO) {
+    await prepararEmulador(uno, dos);
+    // Sin pasar por el cierre: la comisión de ejemplo hace falta hasta EMULADOR=limpiar.
+    process.exit(0);
+  }
 
   navegador = mapaSinRotulos(
     await chromium.launch(process.env.CANAL ? { channel: process.env.CANAL } : {}),
