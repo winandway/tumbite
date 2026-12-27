@@ -110,6 +110,13 @@ describe('C-CAMILA-FOTO-NO-ES-PAPEL', () => {
     expect(e.whatsapps.at(-1)).toMatch(PIDE_PAPEL);
   });
 
+  it('le falta la cédula y manda cuatro fotos seguidas: se le pide una sola vez', async () => {
+    const { e } = await conductor({ alDia: false, extra: { CAMILA_RAFAGA_MS: '400' } });
+    await Promise.all([foto(e), foto(e), foto(e), foto(e)]);
+    expect(e.whatsapps).toHaveLength(1);
+    expect(e.whatsapps[0]).toMatch(PIDE_PAPEL);
+  });
+
   it('le falta la cédula y venía hablando de ella: también', async () => {
     const { e } = await conductor({ alDia: false });
     await e.wa('Perdí mi cédula, ¿sirve la licencia?');
