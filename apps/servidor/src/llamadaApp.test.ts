@@ -286,6 +286,56 @@ describe('C-LLAMADA-APP', () => {
     });
   });
 
+  it('C-LLAMADA-SUENA: contestada, rechazada o contestada en ese mismo instante, no hay «Llamada perdida»', async () => {
+    const avisos = simular() as (Push & { channelId: string })[];
+    const e = await escenario({ host: 'staging.tumbite.com' });
+    await e.m.DB.prepare(
+      "UPDATE dispositivos SET capacidades = 'canal-llamada,canal-llamada-perdida' WHERE usuario_id = ?",
+    )
+      .bind(e.cliente.id)
+      .run();
+    const llamar = async () => (await e.llamar(e.cond.token)).datos.llamada.id as string;
+    const perdidas = () => avisos.filter((a) => a.channelId === 'llamada_perdida').length;
+
+    const hablada = await llamar();
+    await e.contestar(hablada, e.cliente.token);
+    expect((await e.terminar(hablada, e.cond.token)).datos.estado).toBe('terminada');
+    expect(perdidas()).toBe(0);
+
+    const rechazada = await llamar();
+    expect((await e.terminar(rechazada, e.cliente.token)).datos.estado).toBe('rechazada');
+    expect(perdidas()).toBe(0);
+
+    // Le contestan entre que el servidor lee la llamada y la cierra: ese cierre ya no cambia nada.
+    const justo = await llamar();
+    const preparar = e.m.DB.prepare.bind(e.m.DB);
+    let contestada = false;
+    const espia = vi.spyOn(e.m.DB, 'prepare').mockImplementation((sql: string) => {
+      if (!contestada && /UPDATE llamadas_viaje/i.test(sql)) {
+        contestada = true;
+        const cerrar = preparar(sql);
+        const enlazar = cerrar.bind.bind(cerrar);
+        cerrar.bind = (...v: unknown[]) => {
+          const lista = enlazar(...v);
+          const correr = lista.run.bind(lista);
+          lista.run = (async () => {
+            await preparar("UPDATE llamadas_viaje SET estado = 'app_en_curso' WHERE id = ?")
+              .bind(justo)
+              .run();
+            return correr();
+          }) as typeof lista.run;
+          return lista;
+        };
+        return cerrar;
+      }
+      return preparar(sql);
+    });
+    await e.terminar(justo, e.cond.token);
+    espia.mockRestore();
+    expect(contestada).toBe(true);
+    expect(perdidas()).toBe(0);
+  });
+
   it('con el viaje terminado o cancelado no hay llamada nueva, pero se puede colgar', async () => {
     simular();
     const e = await escenario({ host: 'staging.tumbite.com' });
