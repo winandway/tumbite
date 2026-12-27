@@ -189,7 +189,11 @@ export async function revisarDesvio(
   return a ? { id: a.id, tipo: 'desvio' } : null;
 }
 
-/** El pasajero responde el «¿Todo bien?»: si pide ayuda, es una emergencia (equipo y número del país). */
+/**
+ * El pasajero responde el «¿Todo bien?»: si pide ayuda, es una emergencia (equipo y número del país).
+ * C-AYUDA-DESPUES-DE-RESPONDER: pedir ayuda vale aunque ya hubiera contestado (antes, un 404 que la app
+ * callaba), y un cuerpo vacío o que no se entiende cuenta como «Necesito ayuda».
+ */
 seguridadViaje.post('/viajes/:id/alerta', async (c) => {
   const u = exigir(c, 'cliente');
   const id = c.req.param('id');
@@ -201,10 +205,10 @@ seguridadViaje.post('/viajes/:id/alerta', async (c) => {
   const r = await db
     .prepare(
       `UPDATE alertas_viaje SET respuesta = ?, respondida_en = datetime('now')
-        WHERE operacion_id = ? AND respuesta = ''
+        WHERE operacion_id = ? AND (respuesta = '' OR ? = 'ayuda')
           AND operacion_id IN (SELECT id FROM operaciones WHERE cliente_id = ?)`,
     )
-    .bind(respuesta, id, u.id)
+    .bind(respuesta, id, respuesta, u.id)
     .run();
   if (!r.meta.changes) throw new ErrorDatos('Ese aviso ya no está abierto.', undefined, 404);
   if (respuesta === 'ayuda')
@@ -214,6 +218,7 @@ seguridadViaje.post('/viajes/:id/alerta', async (c) => {
         actorId: u.id,
         rol: 'pasajero',
         ubicacion: await leerEmergencia(c),
+        pideAyuda: true,
       }),
     );
   return c.json({ ok: true });

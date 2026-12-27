@@ -1,0 +1,27 @@
+## C-EMERGENCIA-LLAMA-PRIMERO — en una emergencia el marcador se abre en el mismo toque (27 dic 2026, encargo de Gerencia) — todos los países · Divoox y Driver
+
+- **Qué estaba mal (leído en el código de main 61d8d8f9d5b, sin medir en un teléfono):** la app esperaba al servidor para saber a qué número marcar. Driver en viaje, hasta 30 segundos; Divoox en viaje, hasta 38 (8 de GPS y 30 de servidor). En «Seguridad» de Driver el botón de llamar aparecía solo si el servidor contestaba: sin señal no había cómo llamar. Al fallar, todos marcaban 911 aunque el país usara otro número. Y si el aviso al equipo no salía, la app se callaba.
+- **Causa real:** el número y la llamada colgaban de la respuesta del servidor. Un servidor que no contesta nunca (colgado) es peor que uno caído: no hay error, solo espera.
+- **Qué se hizo:**
+  - `packages/movil/src/emergencia.ts`: `abrirMarcador` va primero y sin espera; `useAvisoEmergencia` avisa al equipo a la vez, hasta tres intentos (10 segundos cada uno si nadie contesta, 2 de pausa si falla enseguida) sin cortar el anterior; `useLugarEmergencia` tiene la última posición conocida ya leída y la manda con su edad (`edadS`). No enciende el GPS ni pide permisos.
+  - Pantallas: `EmergenciaViaje` en las dos apps, «Seguridad» («Llamar al …» siempre y de primero) y la ayuda del pedido en Driver, «Necesito ayuda» de «¿Todo bien?» en Divoox. Y dentro de «¿Estás bien?» (`PreguntaPanico`), donde el revisor encontró la puerta que faltaba: «Llamar al …» está desde el primer momento, también si el servidor falla o contesta 503, y «Necesito ayuda» abre el marcador en el mismo toque. Esos dos van fijos al pie y lo demás se desplaza por dentro (pantalla chica con letra grande). «Fue sin querer» tiene su propia espera, de 10 segundos como mucho: no queda ocupado por una ayuda colgada, y los avisos de ayuda se dejan de repetir solo cuando el servidor lo confirmó. «Llamar al …» también está en «Gracias», y si «Fue sin querer» queda bajo el pliegue se ve su nombre con una flecha.
+  - El servidor guarda la última respuesta que le LLEGA. Un «Fue sin querer» viejo, en camino con mala red, podía llegar después de «Necesito ayuda» y pintar el caso de verde. Ahora, cuando ese «bien» viejo termina (llegue o falle), la app vuelve a mandar «ayuda» hasta que el servidor la confirme, y mientras no lo confirme no dice que va en camino.
+  - El número va escrito en el botón del viaje: si el marcador no se abre, la persona igual lo ve.
+  - Número: `numeroEmergencia` con el país del viaje en Divoox y el de la zona en Driver, que se guarda en el teléfono por cuenta (`usePaisEmergencia`): quien entra con otra no hereda el país; si nunca se supo, 911.
+  - Si no se pudo avisar lo dice (`sinAviso` en `packages/compartido/src/panicoCaso.ts`). «Avisamos» sale solo con la respuesta del servidor.
+  - «¿Todo bien?» con respuesta 404 (ese aviso ya estaba cerrado, o el primer intento llegó y se perdió la respuesta) pide la ayuda por el botón de emergencia del viaje.
+- **Límites, dichos de frente:**
+  - Se abre el marcador con el número puesto; la persona toca «llamar». La app no llama sola.
+  - Con la app detrás del marcador, Android puede dormir los relojes: el primer aviso sale con el toque, los reintentos pueden esperar a que vuelva.
+  - «Seguridad» y la ayuda del pedido no juntan toques repetidos en el servidor: si el primer aviso llegó y se perdió la respuesta, el reintento deja dos. Se prefiere repetido a perdido. El viaje sí los junta.
+  - **Lo que falta en el servidor para juntarlos:** los intentos de un toque ya llevan la misma cabecera `idempotency-key` (el servidor de hoy la ignora en estas rutas, leído en el código). Hay que guardarla en `incidentes_repartidor` y en la queja, única por persona, y que un segundo envío con la misma clave devuelva el caso que ya existe en vez de crear otro ni repetir los avisos.
+  - La pausa del teléfono con la base ocupada (C-ESCUDO-BASE) frena solo las lecturas: el aviso es un envío y no la espera. Queda vigilado en `packages/compartido/src/emergenciaSinPausa.test.ts`.
+  - Si la app se cierra del todo, o el servidor guarda un «bien» viejo después de que el teléfono lo dio por perdido (30 segundos) y de que la ayuda ya se confirmó, la app no puede saberlo.
+  - Un aviso de ayuda que ya iba en camino no se corta. Si el servidor lo recibe después de «Fue sin querer», el caso queda en rojo aunque la app diga «Gracias»: se prefiere atender de más.
+  - La posición viaja sin tope de edad: hasta que el servidor lea `edadS` (C-EMERGENCIA-SIN-FRENO), una vieja se ve como si fuera de ahora. El servidor va primero.
+- **Cómo comprobar:** `packages/movil/src/emergencia.test.ts`, `packages/movil/src/paisEmergencia.test.ts`, `packages/movil/src/preguntaPanicoLlama.test.ts`, `apps/repartidor/src/emergenciaLlamaPrimero.test.ts` y `apps/cliente/src/viajes/emergenciaLlamaPrimero.test.ts` pintan las pantallas con el servidor y el GPS colgados y miran el marcador justo después del toque. El rojo y el verde de la nube quedan por anotar aquí. En el emulador: `scripts/tiendas/medir-emergencia-emulador.sh` (nunca completa la llamada).
+- **Qué NO tocar:**
+  - Nada delante de `abrirMarcador`: ni `await`, ni permisos, ni la ubicación, ni una pregunta.
+  - No cortar un intento para lanzar otro.
+  - No decir «avisamos» sin respuesta del servidor.
+  - El deslizar de «Seguridad» avisa al equipo; llamar no depende de él.

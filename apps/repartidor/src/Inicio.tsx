@@ -356,6 +356,7 @@ import {
   abrirOtraApp,
   almacenTelefono,
   conVentanaPrecision,
+  usePaisEmergencia,
 } from '@tumbite/movil';
 import {
   AnuncioInterno,
@@ -895,6 +896,8 @@ export function Inicio() {
   const motivoRef = useRef<View>(null);
   const t = enIdioma(T, idioma);
   const [estado, setEstado] = useState<Estado | null>(null);
+  // C-EMERGENCIA-LLAMA-PRIMERO: el número de emergencias se sabe aunque la app se abra sin señal.
+  const paisEmergencia = usePaisEmergencia(usuario?.id, paisDelCodigoZona(estado?.zonaId));
   const [ofertas, setOfertas] = useState<Pedido[]>([]);
   // Divoox Moto (M4): la oferta de un viaje y el viaje en curso (otra operación, no un pedido).
   const [ofertasViaje, setOfertasViaje] = useState<OfertaViaje[]>([]);
@@ -4190,7 +4193,8 @@ export function Inicio() {
   if (vista === 'clientesFijos')
     return lienzo('inicio', <ClientesFijos api={api} idioma={idioma} />);
   // C-SEGURIDAD-REPARTIDOR: emergencia, recorrido compartido e incidentes.
-  if (vista === 'seguridad') return lienzo('inicio', <Seguridad api={api} idioma={idioma} />);
+  if (vista === 'seguridad')
+    return lienzo('inicio', <Seguridad api={api} idioma={idioma} pais={paisEmergencia} />);
   if (vista === 'ayuda')
     return lienzo(
       'inicio',
@@ -4684,6 +4688,7 @@ export function Inicio() {
         <ViajeActivo
           key={viajeMostrado.id}
           pais={paisDelCodigoZona(estado?.zonaId)}
+          paisLlamada={paisEmergencia}
           abrirChat={chatDelAviso}
           api={{
             // C-ENVIOS: la foto del paquete al recogerlo.
@@ -5016,6 +5021,7 @@ export function Inicio() {
                   api={api}
                   idioma={idioma}
                   pedidoId={activo.id}
+                  pais={paisEmergencia}
                   alCerrar={() => setAyudaAbierta(false)}
                 />
               ) : (
