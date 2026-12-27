@@ -1,3 +1,4 @@
+2026-12-27 · revisor · diff a3b38ba006d..e193d128c27, leído sin correr nada en la Mac · DEVUELTO (Flex: ruta cancelada enseña instrucciones y referencias; corridas 52177569746 y 52177409575 canceladas, sin verde ni rojo) · e193d128c27
 2026-12-27 · sesión de trenes · C-REFERENCIA-PRIVADA ampliado por orden de Gerencia: Flex, viaje perdido, alergias y pruebas de aceptar, reabrir y soltar · espera corrida, revisor y firma · fase-referencia-privada-28dic
 2026-12-27 · sesión de trenes · tren de fotos de WhatsApp y direcciones largas, sin el timbre ni nada de Camiones por orden de Gerencia (hasta «flete cerrado»); revisor APROBADO 97132f07178 · a la nube · fase-tren-27dic-fotos-direcciones
 2026-12-27 · sesión de trenes · C-REFERENCIA-PRIVADA: la referencia, las indicaciones y el teléfono de quien recibe un regalo ya no van en la oferta antes de aceptar ni en «Populares» (todos los países) · a la nube, falta la firma del módulo de viajes · fase-referencia-privada-27dic

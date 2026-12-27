@@ -66,8 +66,15 @@ describe('C-VIAJES-HISTORIAL: Mis viajes y el recibo', () => {
   it('el pasajero y el conductor ven el viaje en su lista y su recibo con desglose, pago y vehículo', async () => {
     const e = await escenario();
     const v = await viajeTerminado(e);
+    await e.m.DB.prepare(
+      "UPDATE viajes SET origen_direccion = 'Calle 5 · Ref.: portón negro' WHERE operacion_id = ?",
+    )
+      .bind(v.id)
+      .run();
     const lista = await e.m.llamar('GET', '/datos/viajes/historial', undefined, e.cliente.token);
     expect(lista.estado).toBe(200);
+    // C-REFERENCIA-PRIVADA: el pasajero sigue viendo la suya; el conductor, ya no.
+    expect(lista.datos.viajes[0].origen).toBe('Calle 5 · Ref.: portón negro');
     expect(lista.datos.viajes[0]).toMatchObject({
       id: v.id,
       servicio: 'carro',
@@ -92,14 +99,14 @@ describe('C-VIAJES-HISTORIAL: Mis viajes y el recibo', () => {
       undefined,
       e.cond.token,
     );
-    expect(suya.datos.viajes[0].id).toBe(v.id);
+    expect(suya.datos.viajes[0]).toMatchObject({ id: v.id, origen: 'Calle 5' });
     const recC = await e.m.llamar(
       'GET',
       `/datos/conductor/viajes/${v.id}/recibo`,
       undefined,
       e.cond.token,
     );
-    expect(recC.datos.recibo.total).toBe(v.total);
+    expect(recC.datos.recibo).toMatchObject({ total: v.total, origen: 'Calle 5' });
     // Otro pasajero no ve ese recibo.
     const otro = await e.m.cuenta('cliente', 'Otro Pasajero');
     expect(
