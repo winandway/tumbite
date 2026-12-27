@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-27T16:12:52Z",
+  "actualizado": "2026-12-27T16:37:43Z",
   "version": "3e6bf90",
   "ahora": "Camiones está en vivo en 40 ciudades de Venezuela. El camionero contesta una carga por la web, con su guía paso a paso, y el botón «Llamar» de la web ya deja usar el micrófono. La versión nueva de Divoox se envió a Google Play y espera su revisión.",
-  "proximo": "Que en Camiones lo de prueba y lo real no se mezclen, y probar en un teléfono real si al camionero le llega el aviso de una carga. Después, la versión nueva de Driver para la tienda y que el buscador de direcciones gaste menos búsquedas.",
+  "proximo": "Probar en un teléfono real si al camionero le llega el aviso de una carga, y que «Contestar» atienda la llamada nueva cuando alguien cuelga y vuelve a llamar. Después, la versión nueva de Driver para la tienda y que el buscador de direcciones gaste menos búsquedas.",
   "esperando": [
     {
       "id": "anuncio-driver-version-obligatoria",
@@ -745,6 +745,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-27",
+      "titulo": "En vivo: en Camiones, lo de prueba y lo real ya no se mezclan",
+      "texto": "Venezuela. Una cuenta de ensayo ya no puede publicar una carga en una ciudad de verdad ni sonarle a camioneros reales, y los clientes nunca ven camiones de prueba. Comprobado en producción: siguen las 40 ciudades con sus camiones y ninguna de prueba. Falta: probar el aviso de una carga en un teléfono real."
+    },
     {
       "fecha": "2026-12-27",
       "titulo": "En vivo: la ganancia del camionero junto al botón, y los audios de soporte sin encender",
