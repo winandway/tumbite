@@ -67,3 +67,5 @@ Regla cambiada, por orden de Gerencia del 27 dic 2026: hasta ahora un audio que 
 Firma de Gerencia sobre 7417cc8f438, 27 dic 2026: leyó la diferencia del servidor y del esquema desde 347a9aaa831; las pruebas las leyó el revisor. Firma también que un caso que Camila cerraba sola pase a una persona cuando recibe un audio sin contestar. Vale mientras el código de camila no cambie.
 
 Antes de decir que funciona, con la primera nota de voz real se miden dos tiempos: cuánto tarda el motor frente a los 15 segundos, y cuánto espera la persona cuando la respuesta la da el reloj. Si pasa de dos minutos, se le dice a Gerencia con el número.
+
+Unión con main, 27 dic 2026: f2024a2184491f2036b0b68ab4d564b78bbd3e48 trae las fotos de WhatsApp (9f1ef96c073) y main hasta 2bcfd3227a3. Cambia el recorrido del audio en `cerebro.ts` respecto a lo firmado: el freno de lo ya guardado va también en el tramo nuevo de la foto con «ahí está», y la regla de archivos queda una sola. La firma sobre 7417cc8f438 no cubre esta unión: espera la firma nueva de Gerencia.
