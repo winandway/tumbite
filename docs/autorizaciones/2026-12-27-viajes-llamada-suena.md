@@ -3,9 +3,10 @@
 Módulo: viajes
 Tipo: normal
 Autor: desarrollador (rama fase-llamada-que-suena-27dic)
-Ordenó: Gerencia
-Cita: «si quien llama cuelga, el aviso del otro teléfono debe callarse… El servidor es de avisos y viajes, bajo la carta: separa ese cambio en su commit, lo más chico posible»
-Commit: el del servidor en la rama fase-llamada-que-suena-27dic (C-LLAMADA-SUENA)
+Ordenó:
+Cita: «»
+Commit: 40836020a870f470104ee774debd038aa680a95b y 9be359835f90adb9d19107e67d3286aec953a500
+Firma:
 
 ## Qué se cambia
 
@@ -17,7 +18,7 @@ Contado en producción por Gerencia: 79 de 158 llamadas por la app las colgó qu
 
 ## Riesgo y consecuencias
 
-Bajo. Colgar no espera el aviso en producción (va después de responder) y un fallo del aviso no frena el colgar. A los teléfonos con las apps de hoy no les cambia nada: no declaran el canal. No toca dinero ni tablas.
+ALTO, porque «viajes» es un módulo de riesgo alto: firma Gerencia o Richard. Colgar no espera el aviso en producción (va después de responder) y un fallo del aviso no frena el colgar. A los teléfonos con las apps de hoy no les cambia nada: no declaran el canal. Si el reemplazo no callara el sonido, un teléfono con la app nueva podría timbrar hasta 42 segundos por una llamada ya colgada: no está medido. No toca dinero ni tablas.
 
 ## Cómo se vuelve atrás
 
@@ -25,9 +26,26 @@ Revertir el commit del servidor (git revert) y publicar: tarda lo que una public
 
 ## Respuesta del dueño
 
-<!-- La escribe el dueño o el suplente del módulo, nunca el autor. -->
+<!-- Copiada literal de la respuesta del dueño por el autor, por encargo de la coordinación. -->
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+**Contesta:** jefe-operaciones, dueño de «viajes», 27 de diciembre de 2026.
+
+**¿Lo acepto?: Sí, con las condiciones de abajo.**
+
+**Qué gana:** en las apps nuevas, la llamada entraría por su propio canal, con un timbre largo y no con un tono de un segundo. Si quien llama cuelga antes de que le contesten, el otro teléfono recibe «Llamada perdida», callada, que reemplaza a la que suena. No está demostrado que el timbre corto sea la causa de las 79 llamadas colgadas sin respuesta, de 158. Tampoco sirve a quien no tiene ningún teléfono con avisos.
+
+**Qué puede romper:** a los teléfonos de hoy no les cambia nada. Lo comprobé leyendo el código: sin el canal declarado, la llamada sale como antes y la «perdida» no se manda. No cambian los estados de la llamada ni quién puede llamar, y no toca dinero ni tablas. El riesgo está en los teléfonos nuevos:
+
+- **Timbre que no se calla.** Sería peor que hoy: hasta 42 segundos sonando por una llamada muerta. Que el reemplazo corte el sonido no está medido en ningún teléfono. La etiqueta que reemplaza en pantalla es, según Expo, solo de Android; en iPhone depende de otro campo y es más incierto.
+- **Orden de llegada.** Si se cuelga muy rápido, la «perdida» podría llegar antes que el aviso que suena, y el teléfono sonaría después. Lo deduzco del código; no lo medí.
+- **Carro.** La «perdida» tampoco lleva el servicio. Al tocarla en un viaje de Carro, saldría la cabecera de Moto, igual que hoy con el aviso de llamada.
+
+**¿Puede esperar a la 1.0?: No.** La llamada ya está publicada y es la forma de encontrarse en un viaje. La mitad se cuelga sin respuesta y el aviso apenas suena. El cambio del servidor es chico y no toca a las apps instaladas. No es una emergencia: va por el camino normal.
+
+**Condiciones, antes de mandar la app a la tienda:**
+
+1. Medir en Android, con la app cerrada y la pantalla bloqueada, que suena y que se calla al colgar quien llama.
+2. Probar también el colgado inmediato, a uno o dos segundos.
+3. Si el timbre no se calla, no sale con el sonido largo.
+4. En iPhone, si no se puede medir, el informe dice «construido, sin medir».
+5. Después de publicar, volver a contar las colgadas sin respuesta. Si no bajan, la causa era otra.

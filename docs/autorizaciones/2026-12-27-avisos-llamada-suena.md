@@ -3,9 +3,10 @@
 Módulo: avisos
 Tipo: normal
 Autor: desarrollador (rama fase-llamada-que-suena-27dic)
-Ordenó: Gerencia
-Cita: «si quien llama cuelga, el aviso del otro teléfono debe callarse… El servidor es de avisos y viajes, bajo la carta: separa ese cambio en su commit, lo más chico posible»
-Commit: el del servidor en la rama fase-llamada-que-suena-27dic (C-LLAMADA-SUENA)
+Ordenó:
+Cita: «»
+Commit: 40836020a870f470104ee774debd038aa680a95b y 9be359835f90adb9d19107e67d3286aec953a500
+Firma:
 
 ## Qué se cambia
 
@@ -17,7 +18,7 @@ Contado en producción por Gerencia: 79 de 158 llamadas por la app las colgó qu
 
 ## Riesgo y consecuencias
 
-Bajo. Es un pedido más a Expo y una lectura de los teléfonos de esa persona, solo cuando cuelga quien llamaba sin respuesta. No escribe filas si sale bien; si Expo falla, suma en el conteo de fallos de siempre. Si llegara antes que el aviso de la llamada, el teléfono podría timbrar hasta 42 segundos de más con la app cerrada. No toca dinero, tablas ni permisos.
+Bajo. Es un pedido más a Expo y una lectura de los teléfonos de esa persona, solo cuando cuelga quien llamaba sin respuesta. No escribe filas si sale bien; si Expo falla, solo queda en el registro del servidor, sin sumar en los fallos ni tocar la salud. Un teléfono que ya no existe se apaga, como con cualquier aviso. En el sitio de pruebas solo sale a teléfonos autorizados. Si llegara antes que el aviso de la llamada, el teléfono podría timbrar hasta 42 segundos de más con la app cerrada. No toca dinero, tablas ni permisos.
 
 ## Cómo se vuelve atrás
 
@@ -25,9 +26,9 @@ Revertir el commit del servidor (git revert) y publicar: tarda lo que una public
 
 ## Respuesta del dueño
 
-<!-- La escribe el dueño o el suplente del módulo, nunca el autor. -->
+<!-- Copiada literal de la respuesta del dueño por el autor, por encargo de la coordinación. -->
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: guardia-produccion, dueño de avisos. Lo acepto con dos condiciones antes de entrar: (1) si la «Llamada perdida» falla, no suma en el conteo de fallos ni marca a la persona como sin aviso ni pone la salud en rojo; queda solo en el registro del servidor, con su prueba; (2) la rama trae main, que ya tiene el filtro de pruebas, y una prueba demuestra que en el sitio de pruebas la «Llamada perdida» a un teléfono no autorizado no sale y no escribe filas.
+Qué gana: A los teléfonos con la app nueva, la llamada les llega por un canal propio con un timbre largo en vez de un tono de cerca de un segundo, y si quien llama cuelga sin respuesta, un aviso callado reemplaza al que suena. Las apps ya publicadas reciben lo mismo que hoy.
+Qué puede romper: Si la «Llamada perdida» llega antes que el aviso de la llamada, el teléfono puede timbrar hasta 42 segundos por una llamada que ya se colgó. No está medido en un teléfono real que el reemplazo calle un tono que ya está sonando. Tal como está el commit, un fallo de Expo en la «Llamada perdida» cuenta a la persona como sin aviso y puede sumar al rojo de la salud.
+¿Puede esperar a la 1.0?: No. La llamada por la app ya está publicada y su aviso suena cerca de un segundo. No está probado que esa sea la causa de las 79 de 158 llamadas colgadas sin respuesta. El cambio del servidor no altera nada en los teléfonos que no declaran el canal nuevo.
