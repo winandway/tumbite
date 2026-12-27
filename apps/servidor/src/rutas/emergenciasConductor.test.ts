@@ -544,7 +544,7 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: solo suena si hay algo en curso', (
 });
 
 describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: los SMS', () => {
-  it('app de hoy sin nada en curso: UN SMS que lo dice, sin correo, sin aviso y sin repeticiones', async () => {
+  it('app de hoy sin nada en curso: UN SMS que lo dice; al volver a tocar, a todos una vez; sin repeticiones', async () => {
     const { m, sms, urls } = abrir();
     await equipo(m);
     await responsable(m);
@@ -557,13 +557,19 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: los SMS', () => {
     expect(sms[0]!.indexOf('sin querer')).toBeLessThan(sms[0]!.indexOf('http'));
     // Va al responsable de la zona; al equipo, ni SMS, ni celular, ni correo.
     expect(canales(urls, antes)).toEqual({ sms: 1, celular: 0, correo: 0 });
+    // C-TOQUE-SIN-CURSO-SUBE: antes el segundo toque se callaba; Gerencia pidió que avise a todos.
+    const segundo = urls.length;
     await tocar(m, c.token);
-    expect(sms).toHaveLength(1);
+    // Al equipo y al responsable (que aquí no tiene la app), y el correo del equipo.
+    expect(canales(urls, segundo)).toEqual({ sms: 2, celular: 0, correo: 1 });
+    expect(sms).toHaveLength(3);
+    await tocar(m, c.token);
+    expect(sms).toHaveLength(3);
     await m.DB.prepare(
       "UPDATE incidentes_repartidor SET creado_en = datetime('now', '-3 minutes')",
     ).run();
     expect(await insistirPanicos({ DB: m.DB } as unknown as Env, m.DB)).toBe(0);
-    expect(sms).toHaveLength(1);
+    expect(sms).toHaveLength(3);
   });
 
   it('app de hoy sin nada en curso y zona sin responsable: ese único SMS va al equipo, nunca cero', async () => {

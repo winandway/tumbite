@@ -140,11 +140,19 @@ export function avisarEmergenciaRepartidor(
 
 /** Minutos desde el botón en que el reloj mira si faltan avisos: cuatro intentos como mucho. */
 const COMPLETAR_MIN = [1, 2, 4, 8] as const;
+/**
+ * C-TOQUE-SIN-CURSO-SUBE (27 dic 2026, orden de Gerencia): lo mismo para un toque SIN nada en curso, que
+ * nació callado. A los 5 minutos sin que nadie lo atienda sale la tanda completa; las otras vueltas son
+ * solo para el canal que haya fallado.
+ */
+const SUBIR_MIN = [5, 6, 8, 12] as const;
+/** Si el reloj estuvo parado, todavía sale dentro de esta hora. */
+const SUBIR_HASTA_MIN = 60;
 const claveVuelta = (id: string, vuelta: number) => `panico:${id}:reloj:${vuelta}`;
 const claveDe = (columna: string) =>
   [
     ...CANALES_PANICO.map((k) => claveSalio('|', k)),
-    ...COMPLETAR_MIN.map((_, i) => claveVuelta('|', i + 1)),
+    ...[...COMPLETAR_MIN, ...SUBIR_MIN].map((_, i) => claveVuelta('|', i + 1)),
   ]
     .map((clave) => {
       const [antes, despues] = clave.split('|');
@@ -153,25 +161,46 @@ const claveDe = (columna: string) =>
     .join(', ');
 const salieronDe = (columna: string) =>
   `(SELECT json_group_array(f.clave) FROM flex_avisos f WHERE f.clave IN (${claveDe(columna)}))`;
-/** Sin cerrar, sin tomar y con algo en curso o pidiendo ayuda: a los demás no les falta ningún aviso. */
-const SQL_RECIENTES = `SELECT e.id, 'viaje' AS tipo, e.actor_id AS actor,
-         CAST((julianday('now') - julianday(e.creado_en)) * 1440 AS INTEGER) AS minutos, ${salieronDe('e.id')} AS claves
+const minutosDe = (e: string) =>
+  `CAST((julianday('now') - julianday(${e}.creado_en)) * 1440 AS INTEGER)`;
+/** Le falta algún canal: así los ya avisados no ocupan el lugar de uno pendiente. */
+const faltaAlgunoSql = (e: string, tabla: 'emergencias_viaje' | 'incidentes_repartidor') => {
+  const canales = canalesDe(tabla);
+  const claves = canales.map((k) => `'panico:' || ${e}.id || ':salio:${k}'`).join(', ');
+  return `(SELECT COUNT(*) FROM flex_avisos f WHERE f.clave IN (${claves})) < ${canales.length}`;
+};
+/**
+ * Sin cerrar y sin tomar. Con algo en curso o pidiendo ayuda, desde el primer minuto; sin nada en curso
+ * (`en_curso` = 0, que solo anota el código nuevo: los de antes lo tienen vacío y nunca entran por ahí),
+ * desde los 5 y si la persona no dijo que fue sin querer. «No contesta» no cuenta como atendido.
+ */
+const SQL_RECIENTES = `SELECT e.id, 'viaje' AS tipo, e.actor_id AS actor, ${minutosDe('e')} AS minutos, ${salieronDe('e.id')} AS claves,
+         COALESCE(e.en_curso, 1) = 0 AND COALESCE(e.respuesta, '') <> 'ayuda' AS callado
     FROM emergencias_viaje e
-   WHERE e.atendida_en IS NULL AND e.tomada_en IS NULL AND (COALESCE(e.en_curso, 1) <> 0 OR e.respuesta = 'ayuda')
-     AND e.creado_en BETWEEN datetime('now', '-10 minutes') AND datetime('now', '-1 minute')
+   WHERE e.atendida_en IS NULL AND e.tomada_en IS NULL
+     AND e.creado_en BETWEEN datetime('now', '-${SUBIR_HASTA_MIN} minutes') AND datetime('now', '-1 minute')
+     AND CASE WHEN COALESCE(e.en_curso, 1) <> 0 OR e.respuesta = 'ayuda'
+              THEN e.creado_en >= datetime('now', '-10 minutes')
+              ELSE COALESCE(e.respuesta, '') <> 'bien' AND e.creado_en <= datetime('now', '-${SUBIR_MIN[0]} minutes')
+                   AND ${faltaAlgunoSql('e', 'emergencias_viaje')} END
   UNION ALL
-  SELECT i.id, 'repartidor', i.repartidor_id,
-         CAST((julianday('now') - julianday(i.creado_en)) * 1440 AS INTEGER), ${salieronDe('i.id')}
+  SELECT i.id, 'repartidor', i.repartidor_id, ${minutosDe('i')}, ${salieronDe('i.id')},
+         COALESCE(i.en_curso, 1) = 0
     FROM incidentes_repartidor i
-   WHERE i.tipo = 'emergencia' AND i.atendida_en IS NULL AND i.tomada_en IS NULL AND COALESCE(i.en_curso, 1) <> 0
-     AND i.creado_en BETWEEN datetime('now', '-10 minutes') AND datetime('now', '-1 minute')
-   LIMIT 20`;
+   WHERE i.tipo = 'emergencia' AND i.atendida_en IS NULL AND i.tomada_en IS NULL
+     AND i.creado_en BETWEEN datetime('now', '-${SUBIR_HASTA_MIN} minutes') AND datetime('now', '-1 minute')
+     AND CASE WHEN COALESCE(i.en_curso, 1) <> 0 THEN i.creado_en >= datetime('now', '-10 minutes')
+              ELSE i.creado_en <= datetime('now', '-${SUBIR_MIN[0]} minutes')
+                   AND ${faltaAlgunoSql('i', 'incidentes_repartidor')} END
+   LIMIT 40`;
 type Reciente = {
   id: string;
   tipo: 'viaje' | 'repartidor';
   actor: string;
   minutos: number;
   claves: string;
+  /** 1 = tocó sin nada en curso: hasta aquí solo salió un SMS, o ninguno. */
+  callado: number;
 };
 type FilaCaso = {
   actor: string;
@@ -192,7 +221,8 @@ type FilaCaso = {
 /**
  * Una vuelta del reloj: los avisos que NO constan de una emergencia reciente (la petición murió después
  * de guardar, o un proveedor falló) salen solos, sin que nadie vuelva a tocar. Mirar no escribe: solo
- * escribe si falta alguno. Devuelve cuántos casos completó.
+ * escribe si falta alguno. Devuelve cuántos casos completó. Un toque sin nada en curso que nadie atendió
+ * en 5 minutos entra por el mismo camino: no le consta ningún canal, así que salen todos.
  */
 export async function completarAvisosPanico(env: Env, db: D1Database): Promise<number> {
   const { results } = await conRespaldo('los avisos por completar', SQL_RECIENTES, (sql) =>
@@ -204,7 +234,9 @@ export async function completarAvisosPanico(env: Env, db: D1Database): Promise<n
     const canales = canalesDe(r.tipo === 'viaje' ? 'emergencias_viaje' : 'incidentes_repartidor');
     const hechos = canalesHechos(r.id, claves);
     if (canales.every((k) => hechos.has(k))) continue;
-    const vuelta = COMPLETAR_MIN.filter((m) => r.minutos >= m).length;
+    const vuelta = Number(r.callado)
+      ? COMPLETAR_MIN.length + SUBIR_MIN.filter((m) => r.minutos >= m).length
+      : COMPLETAR_MIN.filter((m) => r.minutos >= m).length;
     if (claves.has(claveVuelta(r.id, vuelta))) continue;
     const anotada = await sinFrenar('la vuelta del reloj', () =>
       db

@@ -47,7 +47,7 @@ import {
   ventanaEnCurso,
 } from '../emergenciaEnCurso';
 import { conRespaldo } from '../emergenciaColumnas';
-import { avisarToqueSinCurso } from '../emergenciaSinCurso';
+import { avisarToqueSinCurso, esPrimerToqueSinCurso } from '../emergenciaSinCurso';
 import { leerRespuestaPanico } from '../panicoRespuesta';
 import { Hono } from 'hono';
 import { resumenChatViaje } from './chatViaje';
@@ -117,6 +117,7 @@ import {
   correrSinMarca,
   enSegundoPlano,
   sinFrenar,
+  turnoParaTodos,
 } from '../panicoSalida';
 import {
   type UbicacionEnviada,
@@ -2885,7 +2886,6 @@ async function emergenciaDeViaje(
   const lugar = elegirLugar(p.ubicacion, guardada, p.rol);
   const numero = numeroEmergencia(f?.pais);
   const llamada = p.llamadaAbierta === true;
-  const calla = enCurso === EN_CURSO.no && !p.pideAyuda;
   const panico = {
     usuarioId: p.actorId,
     zonaId: f?.zona_id,
@@ -2924,14 +2924,17 @@ async function emergenciaDeViaje(
       await enSegundoPlano(c, responderPanico(c.env, db, p.operacionId, ya.id, 'ayuda'));
     // C-EMERGENCIA-SIN-FRENO: si el primer toque murió antes de avisar, este completa lo que falta.
     const caso = { id: ya.id, actorId: p.actorId };
-    // El que nació sin nada en curso no había mandado ninguno: sigue callado, o ahora los manda todos.
+    // C-TOQUE-SIN-CURSO-SUBE: el que nació sin nada en curso no había mandado ninguno; ahora salen todos,
+    // una sola vez. Con «Necesito ayuda» y nada en curso ya los manda todos ella.
     const sinAvisos = antes === EN_CURSO.no && ya.respuesta !== 'ayuda';
     const salieron =
-      dijoBien || (sinAvisos && enCurso === EN_CURSO.no)
+      dijoBien || (p.pideAyuda && sinAvisos && enCurso === EN_CURSO.no)
         ? null
-        : sinAvisos
-          ? new Set<string>()
-          : await avisosQueSalieron(db, caso);
+        : !sinAvisos
+          ? await avisosQueSalieron(db, caso)
+          : p.pideAyuda
+            ? new Set<string>()
+            : await turnoParaTodos(db, caso, 'emergencias_viaje');
     if (salieron)
       await enSegundoPlano(
         c,
@@ -2951,6 +2954,10 @@ async function emergenciaDeViaje(
     return { numero, panicoId: ya.id, toques: Number(ya.toques) + 1 };
   }
   const panicoId = nuevoId();
+  // C-TOQUE-SIN-CURSO-SUBE: solo se calla el PRIMER toque sin nada en curso, y nunca «Necesito ayuda».
+  const calla =
+    !p.pideAyuda &&
+    (await esPrimerToqueSinCurso(db, 'emergencias_viaje', p.actorId, panicoId, enCurso));
   const guardado = await sinFrenar('NO SE GUARDÓ el caso del viaje; los avisos salen igual', () =>
     db
       .prepare(

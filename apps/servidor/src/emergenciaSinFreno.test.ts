@@ -829,7 +829,7 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE · unida con C-EMERGENCIA-SIN-FRENO'
   };
 
   it.each([
-    ['sin nada en curso', 'en_curso = 0'],
+    ['sin nada en curso de hace 2 minutos (espera a los 5)', 'en_curso = 0'],
     ['ya tomado', "en_curso = 1, tomada_en = datetime('now')"],
   ])('el reloj no completa los avisos de un caso %s', async (_n, como) => {
     const e = await escena();
@@ -869,6 +869,10 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE · unida con C-EMERGENCIA-SIN-FRENO'
     expect(contesta.estado, JSON.stringify(contesta.datos)).toBe(200);
     todos(e);
     expect(await panicosSinAtender(e.m.DB)).toMatchObject({ cantidad: 1, suenan: 1, enRojo: 1 });
+    // Han pasado 2 minutos: el caso también es más viejo que la petición de ayuda, como en la realidad.
+    await e.m.DB.prepare(
+      "UPDATE emergencias_viaje SET creado_en = datetime('now', '-3 minutes')",
+    ).run();
     await e.m.DB.prepare(
       "UPDATE flex_avisos SET creado_en = datetime('now', '-2 minutes') WHERE clave LIKE '%:reabierta'",
     ).run();
@@ -899,6 +903,9 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE · unida con C-EMERGENCIA-SIN-FRENO'
     nuevas.push('no_contesta_en', 'no_contesta_por');
     const delRepartidor = ['atendida_en', 'atendida_por', 'cierre', 'nota', 'toques'];
     delRepartidor.push('ultimo_toque_en');
+    // Una columna al final: algunas versiones de SQLite no saben quitar la última si lleva un comentario.
+    for (const t of ['emergencias_viaje', 'incidentes_repartidor'])
+      await e.m.DB.prepare(`ALTER TABLE ${t} ADD COLUMN de_prueba TEXT`).run();
     for (const col of nuevas)
       await e.m.DB.prepare(`ALTER TABLE emergencias_viaje DROP COLUMN ${col}`).run();
     for (const col of [...nuevas, ...delRepartidor])

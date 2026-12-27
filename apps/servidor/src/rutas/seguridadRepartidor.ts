@@ -17,7 +17,7 @@ import { escalarPendientes } from '../panicoCaso';
 import { conRespaldo } from '../emergenciaColumnas';
 import { sumarToqueConductor } from '../emergenciaConductor';
 import { EN_CURSO, anotarEnCurso, enCursoConductor } from '../emergenciaEnCurso';
-import { avisarToqueSinCurso } from '../emergenciaSinCurso';
+import { avisarToqueSinCurso, esPrimerToqueSinCurso } from '../emergenciaSinCurso';
 import { enviarCorreo } from '../correo';
 import { leerEmergencia, ubicacionNuevaDePanico } from '../panicoUbicacionNueva';
 import {
@@ -28,6 +28,7 @@ import {
   enSegundoPlano,
   idDelToque,
   sinFrenar,
+  turnoParaTodos,
 } from '../panicoSalida';
 import {
   anotarHora,
@@ -133,8 +134,9 @@ export async function emergenciaDeRepartidor(
     // El SMS al equipo sale abajo: si la zona no tiene responsable, no se repite.
     smsEquipoHecho: true,
   };
-  // Su caso ya estaba dicho como «en curso» (o es un toque nuevo): ese no se calla.
-  const callado = enCurso === EN_CURSO.no && (!ya || ya.enCurso === EN_CURSO.no);
+  // C-TOQUE-SIN-CURSO-SUBE: solo se calla el PRIMER toque sin nada en curso; el segundo avisa a todos.
+  const callado =
+    !ya && (await esPrimerToqueSinCurso(db, 'incidentes_repartidor', id, panicoId, enCurso));
   // Sin caso guardado no hay lista «por atender» donde verlo: esos avisos salen completos.
   if (callado && enBase) {
     // Sin nada en curso: un SMS que lo dice (o ninguno, con la app nueva) y a la lista «por atender».
@@ -145,11 +147,14 @@ export async function emergenciaDeRepartidor(
     return respuesta;
   }
   // Un reintento, u otro toque, solo completa los avisos que no constan; si están todos o siguen saliendo,
-  // nada. El caso que nació sin nada en curso no había mandado ninguno.
+  // nada. El caso que nació sin nada en curso no había mandado ninguno: salen todos, una sola vez.
+  const suyo = { id: panicoId, actorId: id };
   const salieron =
-    repetido || (ya && ya.enCurso !== EN_CURSO.no)
-      ? await avisosQueSalieron(db, { id: panicoId, actorId: id }, 'incidentes_repartidor')
-      : new Set<string>();
+    ya?.enCurso === EN_CURSO.no
+      ? await turnoParaTodos(db, suyo, 'incidentes_repartidor')
+      : ya || repetido
+        ? await avisosQueSalieron(db, suyo, 'incidentes_repartidor')
+        : new Set<string>();
   if (salieron)
     await enSegundoPlano(
       c,
@@ -158,11 +163,11 @@ export async function emergenciaDeRepartidor(
         db,
         panico,
         { codigo: r?.codigo, pedidoId: d.pedidoId },
-        enBase ? correrConMarca(db, { id: panicoId, actorId: id }, salieron) : correrSinMarca,
+        enBase ? correrConMarca(db, suyo, salieron) : correrSinMarca,
       ),
     );
   // Otro toque vuelve a avisar al celular, salvo que ese aviso acabe de salir arriba.
-  if (ya && ya.enCurso !== EN_CURSO.no && (!salieron || salieron.has('zona_celular')))
+  if (ya && (!salieron || salieron.has('zona_celular')))
     await enSegundoPlano(c, avisarOtroToque(c.env, db, ya.id));
   if (guardado && !repetido)
     await anotarHora(db, 'incidentes_repartidor', panicoId, horaDeLectura(lugar.edadS));
