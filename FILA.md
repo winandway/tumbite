@@ -37,6 +37,7 @@
 
 ## La fila
 
+- [ ] [para: desarrollador] (27 dic 2026, todos los países) Seis mensajes de WhatsApp de los últimos siete días (cinco textos y un archivo) quedaron sin respuesta y se dieron por «repetidos» solo porque Camila había escrito en la hora anterior; es una suposición, no se comprobó uno por uno. Mirar si de verdad era el mismo texto. No es urgente (Gerencia).
 - [ ] [para: desarrollador] (27 dic 2026) Anotar quién abre un archivo de una conversación de soporte (decisión de Gerencia, todos los países): solo la apertura de verdad, con quién, cuándo y qué mensaje, sin guardar la imagen. Toca el módulo congelado «camila»: NO se construye hasta tener la frase de Richard. Cambio aparte del de las fotos.
 - [ ] [para: desarrollador] (27 dic 2026) Una nota de voz que no se pudo pasar a texto, de quien ya contó un problema, se suma a ese asunto y abre su caso (decisión de Gerencia, todos los países). La autorización de los audios no lo nombra: NO se construye hasta tener la frase de Richard.
 - [ ] [para: arquitectura de Camila] (27 dic 2026) Cuando C-CAMILA-FOTO-NO-ES-PAPEL esté en vivo, medir con los primeros casos reales, solo lectura: fotos bien respondidas, papeles pedidos sin venir al caso y casos abiertos. El resultado va a Gerencia, no al repositorio.

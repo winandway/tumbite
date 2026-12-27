@@ -64,6 +64,8 @@ const NO_ABREN: Record<string, string> = {
   META_CAPI_TOKEN: 'con ella medimos anuncios',
   YAD_TOKEN: 'con ella mandamos correos',
   DEEPSEEK_API_KEY: 'el proveedor de Camila; lo que sale se prueba en atencionPersonas.test.ts',
+  CAMILA_ESCUCHA_LLAVE:
+    'con ella sale un audio a transcribir; el de quien pidió solo personas no sale (percepcion/escucha.test.ts)',
 };
 
 /** El buzón del equipo (`ADMIN_CORREOS` de `escenario`): lo leen personas. */

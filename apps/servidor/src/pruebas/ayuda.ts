@@ -143,7 +143,7 @@ export function mundo(
   /** Petición cruda (con cabeceras propias, p. ej. la firma de un aviso de Stripe). */
   const crudo = (ruta: string, init: RequestInit) => (
     olvidarVistasEquipo(DBapp),
-    pedir(`${origen}${ruta}`, init, { DB: DBapp, ...extra })
+    pedir(`${origen}${ruta}`, init, { DB: DBapp, ...extra }, contexto)
   );
   /** Sube una foto (bytes crudos) con la ubicación en la dirección, como lo hace la app. */
   async function foto(

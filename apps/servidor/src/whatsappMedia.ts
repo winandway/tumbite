@@ -10,6 +10,92 @@ import { baseMeta } from './whatsappFalta';
 export const TOPE_MEDIA_BYTES = 5 * 1024 * 1024;
 const VERSION_META = 'v25.0';
 
+/** Por qué no se pudo bajar un archivo (C-CAMILA-ESCUCHA: cada fallo se distingue). */
+export type MotivoSinMedia = 'sin_token' | 'no_disponible' | 'temporal' | 'grande' | 'origen';
+export type MediaBajada =
+  { ok: true; bytes: Uint8Array; mime: string } | { ok: false; motivo: MotivoSinMedia };
+
+/** C-CAMILA-AUDIO-SIN-ESPERA: lo que se espera al bajar una nota de voz (con transcribirla, 27 s como mucho). */
+const TOPE_DATOS_MS = 4_000;
+const TOPE_BAJAR_MS = 8_000;
+/**
+ * Lo mismo que `bajarMediaWhatsapp`, pero dice POR QUÉ no se pudo: el archivo ya no está en Meta
+ * (`no_disponible`), Meta está caído o lento (`temporal`), pesa más que el tope (`grande`) o la
+ * dirección no era de Meta (`origen`). Nunca lanza.
+ */
+export async function bajarMediaConMotivo(
+  env: Env,
+  mediaId: string,
+  tope = TOPE_MEDIA_BYTES,
+): Promise<MediaBajada> {
+  const no = (motivo: MotivoSinMedia): MediaBajada => ({ ok: false, motivo });
+  if (!env.META_WHATSAPP_TOKEN || !/^[A-Za-z0-9_-]{1,80}$/.test(mediaId)) return no('sin_token');
+  const version = /^v\d+\.\d+$/.test(env.META_WHATSAPP_VERSION ?? '')
+    ? env.META_WHATSAPP_VERSION!
+    : VERSION_META;
+  const auth = { authorization: `Bearer ${env.META_WHATSAPP_TOKEN}` };
+  const temporal = (r: Response) => r.status === 408 || r.status === 429 || r.status >= 500;
+  try {
+    const info = await fetch(`${baseMeta(env)}/${version}/${mediaId}`, {
+      redirect: 'error',
+      headers: auth,
+      signal: AbortSignal.timeout(TOPE_DATOS_MS),
+    });
+    if (!info.ok) return no(temporal(info) ? 'temporal' : 'no_disponible');
+    const d = (await info.json().catch(() => null)) as {
+      url?: string;
+      mime_type?: string;
+      file_size?: number;
+    } | null;
+    if (!d?.url) return no('no_disponible');
+    if (Number(d.file_size ?? 0) > tope) return no('grande');
+    // La dirección temporal es de Meta (lookaside.fbsbx.com); nunca se sigue otra.
+    let destino: URL;
+    try {
+      destino = new URL(d.url);
+    } catch {
+      return no('origen');
+    }
+    const deMeta =
+      destino.protocol === 'https:' &&
+      (/(^|\.)fbsbx\.com$/.test(destino.hostname) || /(^|\.)facebook\.com$/.test(destino.hostname));
+    const local = new URL(baseMeta(env)).hostname === destino.hostname;
+    if (!deMeta && !local) return no('origen');
+    const archivo = await fetch(destino, {
+      redirect: 'error',
+      headers: auth,
+      signal: AbortSignal.timeout(TOPE_BAJAR_MS),
+    });
+    if (!archivo.ok) return no(temporal(archivo) ? 'temporal' : 'no_disponible');
+    if (!archivo.body) return no('no_disponible');
+    if (Number(archivo.headers.get('content-length')) > tope) return no('grande');
+    const lector = archivo.body.getReader();
+    const partes: Uint8Array[] = [];
+    let total = 0;
+    for (;;) {
+      const r = await lector.read();
+      if (r.done) break;
+      total += r.value.byteLength;
+      if (total > tope) {
+        await lector.cancel();
+        return no('grande');
+      }
+      partes.push(r.value);
+    }
+    if (!total) return no('no_disponible');
+    const bytes = new Uint8Array(total);
+    let inicio = 0;
+    for (const parte of partes) {
+      bytes.set(parte, inicio);
+      inicio += parte.byteLength;
+    }
+    return { ok: true, bytes, mime: String(d.mime_type ?? '') };
+  } catch {
+    // Se cortó la conexión o venció la espera: es de las que se pueden reintentar.
+    return no('temporal');
+  }
+}
+
 export async function bajarMediaWhatsapp(
   env: Env,
   mediaId: string,

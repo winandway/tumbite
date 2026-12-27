@@ -4090,6 +4090,8 @@ operacion.post('/reloj', async (c) => {
   // C-ESTADO-MEDIDO: el reloj de producción (desde fuera) trae lo que vieron sus sondas de la web.
   const sondas = c.req.header('x-sondas');
   if (sondas) (await import('../estadoPublico')).recibirSondas(sondas);
+  // C-CAMILA-AUDIO-SIN-ESPERA: aparte de las tareas, sin demorarlas.
+  await (await import('../camila/percepcion/enCurso')).audiosConElReloj(c);
   // Comparte el candado por minuto con el reloj nuevo (/datos/interno/reloj): si los dos llegan
   // en el mismo minuto, las tareas corren una sola vez (C-RELOJ-UNA-VEZ).
   return c.json(
