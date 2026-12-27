@@ -2,6 +2,7 @@
 
 ## 27 dic 2026 · C-PRUEBAS-SOLO-AUTORIZADOS (todos los países, solo el sitio de pruebas)
 
+- [ ] [para: desarrollador] C-PRUEBAS-SOLO-AUTORIZADOS, lo que no frenó (revisor y dueño de avisos, 27 dic 2026), solo sitio de pruebas: 1) endurecer `destinosDePruebasSalidas.test.ts`: se esquiva con la dirección en una variable o armada por partes, y le basta una consulta anterior de la misma función; 2) `avisosWeb.ts` cuenta como enviado un aviso de navegador omitido; 3) la llamada con número oculto omitida queda como «error» y responde 503; 4) `candidatoMensajes.ts`, `comercioContactos.ts`, `comercioSinCarta.ts` y `trabadasAuto.ts` anotan «fallo» en vez de «omitido»; 5) comprobar que `flex/avisosFlex.ts` no reintenta una llamada omitida; 6) comprobar que el sitio de pruebas no responde por otro dominio que `entornoDeHost` no conozca.
 - [ ] [para: revisor-calidad] `fase-pruebas-solo-avisa-autorizados-27dic`: el sitio de pruebas y las vistas previas solo avisan a destinos autorizados. Faltan la respuesta del dueño de avisos, el visto del revisor y la nube.
 - [ ] [para: guardia-produccion] Al publicarse en el sitio de pruebas: autorizar los teléfonos y números de quienes prueban; hasta entonces no reciben avisos, códigos ni llamadas.
 - [!] [para: desarrollador] El correo del sitio de pruebas todavía no se filtra: `correo.ts` es dependencia del módulo congelado «camila» y espera la respuesta de su dueño.
