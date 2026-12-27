@@ -171,7 +171,7 @@ const ES: Par = {
       'Cuando se pongan de acuerdo, tú llenas la tarjeta de acuerdo con la carga, la ruta, el día, el precio y cuándo te pagan (al cargar, mitad y mitad o al entregar), y se la mandas. Cuando el cliente la acepta, el flete queda contratado y ya se pueden llamar por la app, sin mostrar números.',
       'En «Mis fletes» marcas cada paso: carga recogida, en viaje y entregado. El cliente los ve en su app. Si el cliente adjuntó los documentos del viaje, los abres desde ahí mismo. Si hay que cambiar la fecha, «Mover el día» se la propone al otro sin perder el acuerdo.',
       'En «Mi aviso» también puedes subir el ROTC y otros permisos de tu camión, en PDF o foto. Son opcionales: trabajas igual sin ellos. Solo los ve el equipo de Divoox. Cuando aprobamos tu ROTC, tu ficha dice «ROTC verificado» hasta el día en que vence, y te avisamos antes.',
-      'El cliente te paga el flete directo a ti, por pago móvil, cuando diga el acuerdo. La comisión de Divoox se aparta de tu saldo de Driver cuando el cliente acepta y se cobra una sola vez, al marcar «Entregado». Si el flete se cancela antes de recoger, vuelve a tu saldo. Antes de mandar la tarjeta ves cuánto es y cuánto te queda a ti.',
+      'El cliente te paga el flete directo a ti, por pago móvil, cuando diga el acuerdo. La comisión de Divoox se aparta de tu saldo de Driver cuando el cliente acepta y se cobra una sola vez, al tocar «Entregué la carga». Si el flete se cancela antes de recoger, vuelve a tu saldo. Antes de mandar la tarjeta ves cuánto es y cuánto te queda a ti.',
       'Al final, tú calificas al cliente y el cliente te califica a ti.',
     ],
     capturas: [
@@ -357,7 +357,7 @@ const EN: Par = {
       'Once you agree, you fill in the agreement card with the load, the route, the day, the price and when you get paid (at loading, half and half or on delivery), and send it. When the customer accepts it, the haul is hired and you can call each other in the app, with no numbers shown.',
       'In “My hauls” you mark each step: load picked up, on the way and delivered. The customer sees them in their app. If the customer attached the trip documents, you open them right there. If the date has to change, “Move the day” suggests a new one without losing the deal.',
       'In “My listing” you can also upload the ROTC, Venezuela’s registry of cargo transport operators, and other permits for your truck, as PDFs or photos. They are optional: you work the same without them. Only the Divoox team sees them. Once we approve your ROTC, your page says “ROTC verified” until the day it expires, and we let you know beforehand.',
-      'The customer pays the haul directly to you, when the agreement says so. The Divoox commission is held from your Driver balance when the customer accepts and charged once, when you mark “Delivered.” If the haul is canceled before pickup, it goes back to your balance. Before you send the card you see how much it is and how much you keep.',
+      'The customer pays the haul directly to you, when the agreement says so. The Divoox commission is held from your Driver balance when the customer accepts and charged once, when you tap “I delivered the load.” If the haul is canceled before pickup, it goes back to your balance. Before you send the card you see how much it is and how much you keep.',
       'At the end, you rate the customer and the customer rates you.',
     ],
     capturas: [

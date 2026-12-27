@@ -10,7 +10,9 @@ set -euo pipefail
 
 # Regla de Gerencia (27 dic 2026): ningún guion que escriba llaves, secretos o variables corre sin leerlo
 # entero y sin su visto. Este ESCRIBE tres secretos y una variable en GitHub, aunque ya existan.
-echo "Esto reescribe en GitHub tres secretos de prueba y enciende VISTA_PREVIA_POR_RAMA."
+echo "Esto reescribe tres secretos de prueba y enciende VISTA_PREVIA_POR_RAMA en este repositorio de GitHub:"
+gh repo view --json nameWithOwner -q .nameWithOwner
+echo "Y guarda las tres llaves en ~/.config/tumbite, encima de las que haya."
 printf 'Escribe REESCRIBIR para seguir: '; IFS= read -r CONFIRMA || CONFIRMA=''
 [ "$CONFIRMA" = REESCRIBIR ] || { echo "PARADA: no se cambió nada."; exit 1; }
 CUENTA=4d9e131f2c18bc10ac4700d689d5556c

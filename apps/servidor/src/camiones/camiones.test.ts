@@ -299,6 +299,25 @@ describe('C-CAMIONES-CLASIFICADOS (a): los camiones registrados de la ciudad se 
     expect(lista.datos.camiones).toHaveLength(1);
   });
 
+  it('la tabla por ciudad lee los camiones una sola vez, no otra vez por cada ciudad', async () => {
+    const s = await escena();
+    const prepara = vi.spyOn(s.m.DB, 'prepare');
+    await s.equipo('GET', '/datos/admin/camiones');
+    const consulta = prepara.mock.calls.map(([q]) => q).find((q) => q.includes('noSeVen')) ?? '';
+    prepara.mockRestore();
+    const { results } = await s.m.DB.prepare(`EXPLAIN QUERY PLAN ${consulta}`)
+      .bind('VE')
+      .all<{ id: number; parent: number; detail: string }>();
+    const camiones = results.filter((r) => /^(SCAN|SEARCH) v\b/.test(r.detail));
+    expect(camiones).toHaveLength(1);
+    // Ningún paso de arriba depende de la ciudad.
+    const arriba = (id: number): string[] => {
+      const r = results.find((x) => x.id === id);
+      return r ? [r.detail, ...arriba(r.parent)] : [];
+    };
+    expect(arriba(camiones[0]?.id ?? 0).join(' ')).not.toMatch(/CORRELATED/);
+  });
+
   it('Camiones solo se enciende en Venezuela', async () => {
     const s = await escena();
     const r = await s.equipo('PUT', '/datos/admin/camiones/zonas/US-FL-MIAMI', { activo: true });
