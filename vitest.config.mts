@@ -72,7 +72,11 @@ export default defineConfig({
         test: {
           name: 'panel',
           // C-DOMINIO-DIVISIONES: el panel de empresas de Divoox Flex (apps/flex) usa las mismas piezas.
-          include: ['apps/panel/src/**/*.test.{ts,tsx}', 'apps/flex/src/**/*.test.{ts,tsx}', 'apps/flex/sitio/**/*.test.ts'],
+          include: [
+            'apps/panel/src/**/*.test.{ts,tsx}',
+            'apps/flex/src/**/*.test.{ts,tsx}',
+            'apps/flex/sitio/**/*.test.ts',
+          ],
           environment: 'jsdom',
           setupFiles: ['./vitest.setup.ts'],
           // C-PRUEBAS-TIEMPO-NUBE (12 dic 2026): el mismo tope que el servidor. Las pantallas con muchas
@@ -98,6 +102,8 @@ export default defineConfig({
             'scripts/devex/**/*.test.mjs',
             // C-DOMINIO-DIVISIONES: el revisor del paquete del panel de empresas.
             'scripts/flex/**/*.test.mjs',
+            // Camiones en el sitio de pruebas: a quién NO se le puede avisar.
+            'scripts/staging/**/*.test.mjs',
           ],
           environment: 'node',
         },
