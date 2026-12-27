@@ -59,7 +59,7 @@ describe('ningún punto de conexión de Driver se toca: todos deslizan', () => {
       'packages/movil/src/TarjetaServicio.tsx',
     ];
     const conecta =
-      /(conectarServicio\(|alConectarServicio\(|alConectarTodo|alConectar\b|alternar\(\)|pausado: false|conectado: true)/g;
+      /(conectarServicio\(|alConectarServicio\(|alConectarTodo|alConectar\b|mandarConexion\('conectar'\)|pausado: false|conectado: true)/g;
     for (const f of archivos) {
       const s = leer(f);
       for (const m of s.matchAll(conecta)) {

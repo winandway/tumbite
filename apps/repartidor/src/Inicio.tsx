@@ -977,6 +977,8 @@ export function Inicio() {
   // C-MOTO-CIUDAD: la ciudad pide la selfie con casco antes de aceptar viajes en moto.
   const [pideCasco, setPideCasco] = useState(false);
   const [cambiando, setCambiando] = useState(false);
+  // C-CADA-BARRA-SU-ORDEN: una sola orden a la vez, también si llegan dos en el mismo instante.
+  const ordenEnCurso = useRef(false);
   const [rutaFlex, setRutaFlex] = useState<RutaFlexInicio | null>(null);
   // C-FLEX-PARADA-ACTUAL: el botón fijo «Parada actual» de «Mi ruta», fuera de lo que se desplaza.
   const [pieFlex, setPieFlex] = useState<ReactNode>(null);
@@ -2310,18 +2312,25 @@ export function Inicio() {
   }
   const textoDeFalta = (f: FaltaTelefono) => (f === 'bateria' ? t.sinBateria : t.sinUbicacionFondo);
 
-  async function alternar() {
-    if (cambiando) return;
+  /**
+   * C-CADA-BARRA-SU-ORDEN (27 dic 2026): cada barra manda SU orden, nunca «lo contrario de lo que haya».
+   * La barra que se dibuja sale del panel de servicios y `estado` es otra consulta: si una se queda
+   * atrás, «Desliza para conectarte» desconectaba. Repetir una orden ya cumplida no hace daño: el
+   * servidor deja lo mismo que había.
+   */
+  async function mandarConexion(orden: 'conectar' | 'desconectar') {
+    if (cambiando || ordenEnCurso.current) return;
+    ordenEnCurso.current = true;
     setError('');
     setAviso('');
     setMotivoConexion(null);
     setCambiando(true);
-    const conectando = !estado?.conectado;
+    const conectando = orden === 'conectar';
     // C-FOTO-CARA-A-LA-VISTA: el motivo de no poder conectarse va pegado a la barra, a la vista.
     const motivo = (texto: string, campo?: string, calma?: boolean) =>
       conectando ? setMotivoConexion({ texto, campo, calma }) : setError(texto);
     try {
-      if (estado?.conectado) {
+      if (!conectando) {
         await api.pedir('POST', '/datos/repartidor/conectar', { conectado: false });
         return await cargar();
       }
@@ -2350,6 +2359,7 @@ export function Inicio() {
       if (x instanceof ErrorApi) motivo(x.message, x.campo, esperaSuCiudad(x));
       else motivo(t.ubicacionTarda);
     } finally {
+      ordenEnCurso.current = false;
       setCambiando(false);
       void cargarFaltas();
       void recargarPapeles();
@@ -5867,7 +5877,7 @@ export function Inicio() {
           desconexion={desconexionVisible}
           idioma={idioma}
           cargando={cambiando}
-          alVolver={() => void alternar()}
+          alVolver={() => void mandarConexion('conectar')}
           alCerrar={() => setDesconexionDescartada(desconexionVisible.en)}
         />
       ) : null}
@@ -6143,8 +6153,8 @@ export function Inicio() {
       cambiando={cambiando ? 'todo' : cambiandoServicio}
       alConectarServicio={conectarServicio}
       alDesconectarServicio={desconectarServicio}
-      alConectarTodo={() => alternar()}
-      alDesconectarTodo={() => alternar()}
+      alConectarTodo={() => mandarConexion('conectar')}
+      alDesconectarTodo={() => mandarConexion('desconectar')}
       alVerServicio={(sv) => {
         setServicioAgregar(sv);
         setVista('agregar');

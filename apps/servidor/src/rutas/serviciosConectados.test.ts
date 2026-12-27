@@ -124,6 +124,35 @@ describe('C-SERVICIOS-CONECTADOS · varios a la vez, pausa al llevar uno', () =>
     expect(await estadoDe('comida')).toBe('conectado');
   });
 
+  // C-CADA-BARRA-SU-ORDEN (27 dic 2026): las dos lecturas de Driver SÍ se cruzan sin que falle la red.
+  it('apagó uno y el otro dejó de poder hacerlo: sigue «conectado» sin ningún servicio, y conectar enciende', async () => {
+    const { m, cond, panel, conexion, general, estadoDe } = await conComidaYEnvios();
+    expect((await conexion('comida', false)).estado).toBe(200);
+    await m.DB.prepare(
+      "UPDATE habilitaciones SET estado = 'suspendida' WHERE conductor_id = ? AND servicio_id = 'envios'",
+    )
+      .bind(cond.id)
+      .run();
+    const p = await panel();
+    // Driver dibuja «Desliza para conectarte» (ninguno conectado y uno por encender)…
+    expect(p.conectados).toBe(0);
+    expect(await estadoDe('comida')).toBe('desconectado');
+    // …y su estado dice «conectado»: conectar ahí tiene que encender, nunca apagar.
+    expect(await general()).toBe(1);
+    const conectar = () =>
+      m.llamar(
+        'POST',
+        '/datos/repartidor/conectar',
+        { conectado: true, lat: 25.7617, lng: -80.1918 },
+        cond.token,
+      );
+    for (let vez = 0; vez < 2; vez++) {
+      expect((await conectar()).estado).toBe(200);
+      expect(await general()).toBe(1);
+      expect(await estadoDe('comida')).toBe('conectado');
+    }
+  });
+
   it('una app vieja con el encendido general conecta todos los aprobados si ninguno quedó encendido', async () => {
     const { m, estadoDe, conexion, cond } = await conComidaYEnvios();
     await conexion('comida', false);
