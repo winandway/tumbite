@@ -1,3 +1,4 @@
+2026-12-27 · revisor-calidad · C-LUGARES-SANCIONADOS, tercera vuelta · APROBADO · 01327baab82
 2026-12-27 · desarrollador · C-LUGARES-SANCIONADOS, tercera vuelta (todos los países): los países sancionados en los demás idiomas y alfabetos [para: revisor-calidad] · a medias, espera el visto · fase-stripe-cuba-buscador-27dic
 2026-12-27 · revisor-calidad · C-LUGARES-SANCIONADOS, segunda vuelta · APROBADO, con menores · 64f09f7d814
 2026-12-27 · revisor-calidad · C-LUGARES-SANCIONADOS segunda vuelta · DEVUELTO: el mapa de Google no volvía del lugar bloqueado; arreglado con prueba en rojo · db559603cd0
