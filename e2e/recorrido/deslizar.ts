@@ -1,5 +1,34 @@
 import { type Locator, type Page, expect } from '@playwright/test';
 
+/** Los deslizadores que conectan leyendo la ubicación: el general y el de cada servicio. */
+const PIDE_UBICACION = /^(conectarme$|servicio-)/;
+
+/**
+ * C-DESLIZAR-RECIBE-EL-TOQUE (26 dic 2026): el GPS simulado conserva la hora en que se fijó y Driver
+ * no se conecta con una lectura de 60 s o más. Se vuelve a fijar el MISMO punto que el navegador ya
+ * tiene, con la hora de ahora, como hace un teléfono de verdad. Sin permiso o sin punto no toca nada:
+ * la app enseña su propio aviso.
+ */
+export async function refrescarUbicacion(p: Page) {
+  const punto = await p.evaluate(async () => {
+    const permiso = await navigator.permissions.query({ name: 'geolocation' });
+    if (permiso.state !== 'granted') return null;
+    return new Promise<{ latitude: number; longitude: number; accuracy: number } | null>((listo) =>
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) =>
+          listo({
+            latitude: coords.latitude,
+            longitude: coords.longitude,
+            accuracy: coords.accuracy,
+          }),
+        () => listo(null),
+        { maximumAge: Infinity, timeout: 5_000 },
+      ),
+    );
+  });
+  if (punto) await p.context().setGeolocation(punto);
+}
+
 /**
  * C-CONECTAR-DESLIZANDO (18 nov 2026): en Driver, conectarse, desconectarse y volver de la pausa se
  * deslizan (nunca se tocan). Arrastra el pulgar de la pieza `testID` hasta `fraccion` del recorrido
@@ -13,6 +42,7 @@ export async function deslizar(p: Page, testID: string, fraccion = 1) {
   // el inicio), ignora el gesto. La tarjeta ya dice «Conectado a 3» antes de que termine de cargar el
   // resto, y en las máquinas lentas de GitHub la prueba deslizaba en ese rato y no pasaba nada.
   await expect(riel).not.toHaveAttribute('aria-busy', 'true', { timeout: 30_000 });
+  if (PIDE_UBICACION.test(testID)) await refrescarUbicacion(p);
   await riel.scrollIntoViewIfNeeded();
   // C-DESLIZAR-RECIBE-EL-TOQUE (27 nov 2026): el pulgar tiene que ser el que de verdad recibe el
   // toque. Justo después de cerrar una oferta, en las máquinas lentas de GitHub algo lo tapaba unos

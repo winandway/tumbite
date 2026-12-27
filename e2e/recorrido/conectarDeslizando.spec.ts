@@ -179,17 +179,49 @@ for (const idioma of ['es', 'en'] as const)
     // sigue desconectado.
     const ERROR = idioma === 'en' ? 'Server down for a moment.' : 'El servidor no respondió.';
     let pedidos = 0;
+    let mandado: { lat?: number; lng?: number; edadMs?: number } = {};
     await p.route('**/datos/repartidor/conectar', async (r) => {
       if (r.request().method() !== 'POST') return r.continue();
       pedidos++;
+      mandado = r.request().postDataJSON() as typeof mandado;
       await r.fulfill({
         status: 503,
         contentType: 'application/json',
         body: JSON.stringify({ error: ERROR }),
       });
     });
+    // C-DESLIZAR-RECIBE-EL-TOQUE (26 dic 2026): con la lectura del GPS simulado ya vieja para Driver
+    // (60 s o más), el deslizador igual conecta, porque la pieza común la refresca sin mover el punto.
+    // Para no esperar un minuto, se adelanta el reloj de la página lo que falte para llegar a 62 s.
+    const edadDelGps = () =>
+      p.evaluate(
+        () =>
+          new Promise<number>((listo, falla) =>
+            navigator.geolocation.getCurrentPosition(
+              (x) => listo(Date.now() - x.timestamp),
+              falla,
+              { maximumAge: Infinity },
+            ),
+          ),
+      );
+    // Quince segundos reales de margen: refrescada, la lectura queda bien por debajo del minuto.
+    await expect.poll(edadDelGps, { timeout: 40_000 }).toBeGreaterThan(15_000);
+    await p.evaluate(
+      (falta) => {
+        const reloj = Date.now.bind(Date);
+        Object.assign(window, { relojDeVerdad: reloj });
+        Date.now = () => reloj() + falta;
+      },
+      62_000 - (await edadDelGps()),
+    );
+    expect(await edadDelGps(), 'la lectura ya es vieja para Driver').toBeGreaterThan(60_000);
     await deslizar(p, 'conectarme');
     await expect(p.getByText(ERROR)).toBeVisible({ timeout: 20_000 });
+    expect(mandado, 'es el mismo punto que puso la prueba').toMatchObject(MIAMI);
+    expect(mandado.edadMs, 'la lectura que viaja es reciente').toBeLessThan(60_000);
+    await p.evaluate(() => {
+      Date.now = (window as unknown as { relojDeVerdad: () => number }).relojDeVerdad;
+    });
     await expect
       .poll(async () => (await p.getByTestId('conectarme-pulgar').boundingBox())!.x)
       .toBeLessThan(pulgar.x + 4);
