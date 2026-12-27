@@ -1,7 +1,7 @@
 {
-  "actualizado": "2026-12-27T09:13:15Z",
+  "actualizado": "2026-12-27T09:26:22Z",
   "version": "3e6bf90",
-  "ahora": "Camiones está en vivo y encendido en 40 ciudades de Venezuela, ya con las correcciones de esta madrugada: «Tu precio» hasta que haya acuerdo, las ciudades con camiones primero y el anuncio solo en su país. Se prepara el envío de la versión nueva de Divoox a Google Play.",
+  "ahora": "Camiones está en vivo y encendido en 40 ciudades de Venezuela, ya con las correcciones de esta madrugada: «Tu precio» hasta que haya acuerdo, las ciudades con camiones primero y el anuncio solo en su país. La versión nueva de Divoox, 0.1.115, ya está en Google Play esperando su revisión.",
   "proximo": "Los audios de WhatsApp en soporte, el espacio que deja el teclado de Driver en teléfonos pequeños y un aviso antes de llegar al tope del buscador de direcciones. Después, la versión nueva de Driver, con «Navegar» siempre a la vista.",
   "esperando": [
     {
@@ -745,6 +745,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-27",
+      "titulo": "Divoox 0.1.115, enviada a Google Play",
+      "texto": "Todos los países; Camiones, solo Venezuela. El botón de emergencia marca el número del país al primer toque, se puede contratar un camión desde la app y se arregló la pantalla en blanco al entrar con un viaje en curso. Falta: que Google la apruebe y probarla en un teléfono real."
+    },
     {
       "fecha": "2026-12-27",
       "titulo": "En vivo: correcciones de Camiones y política de privacidad",
