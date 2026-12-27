@@ -13,6 +13,8 @@
 
 ## La fila
 
+- [ ] [para: revisor-calidad] (26 dic 2026) `fase-camila-auditor-26dic` (C-CAMILA-AUDITOR, todos los países): el auditor de Camila, etapa uno. Papel del módulo «camila» sin firmar. Falta la nube.
+- [ ] [para: desarrollador] (26 dic 2026) Capturas de la guía interna «camila-auditor» (`camila-auditor-estados` y `camila-auditor-asuntos`, en español y en inglés): `CAPTURAS=1` con `e2e/recorrido/camila-auditor.spec.ts` y luego `node scripts/docs/subir-ayuda-interna.mjs`. Sin ellas no se sube la ayuda.
 - [ ] [para: revisor-calidad] `fase-camila-android-sin-permiso-26dic` (C-CAMILA-ANDROID-SIN-PERMISO y C-IA-SIN-PAIS-NI-PROVEEDOR, todos los países): Driver para Android contesta con la línea en vez del permiso, política sin país ni proveedor, y un «no» guardado de antes que en Android deja de cortar desde que la persona envía con el aviso de arriba a la vista (`faltaElAvisoDelNo`). Mirar `conLinea` en `camila/cerebro.ts`, `permitidoSql` en `camila/memoria.ts`, `lineaDeLaApp` en `rutas/camila.ts` `guardarNoDelChat` en `rutas/verificacionConductor.ts` y `en_app` en `consultaRevision.ts`. Los módulos camila y web necesitan firma.
 - [ ] [para: tiendas-lanzamientos] (26 dic 2026) Driver para Android con la línea del chat: compilar y publicar, con capturas del chat vacío, con teclado, con captura lista y con letra grande, en español y en inglés. La novedad «ayuda-sin-permiso» se manda solo cuando esa versión esté en Google Play.
 - [ ] [para: desarrollador] (26 dic 2026) Dos capturas de Docs nuevas (`camila-permiso-web-*`) van sin su versión grande para la lupa, porque subirlas toca el almacén de producción: al publicar, `node scripts/docs/capturas-grandes.mjs` y `node scripts/docs/subir-capturas-grandes.mjs`.
