@@ -30,7 +30,7 @@ import {
 import { FormularioAcuerdo } from './FormularioAcuerdo';
 import { type RespuestaChat, acuerdoInicial, cargaConPeso, diaLargo } from './logica';
 import { AvisoSuave, type Fallo, LineaFallo, falloDe, useTextos } from './piezas';
-import { CasillaSobreTeclado, EncimaDelTeclado } from './teclado';
+import { CasillaSobreTeclado, EncimaDelTeclado, usePocoSitio } from './teclado';
 
 const CADA_MS = 5_000;
 
@@ -67,6 +67,7 @@ export function ChatCarga({
   const [enviando, setEnviando] = useState(false);
   const lista = useRef<ScrollView>(null);
   const casilla = useRef<TextInput>(null);
+  const pocoSitio = usePocoSitio();
   const cuantos = useRef(0);
   /** Está viendo el último mensaje: ahí se queda al abrir el teclado y al volver del acuerdo. */
   const alFinal = useRef(true);
@@ -142,31 +143,33 @@ export function ChatCarga({
   return (
     <EncimaDelTeclado enIphone>
       <View style={{ flex: 1 }} testID="camiones-chat">
-        <View
-          style={{
-            backgroundColor: COLOR.superficie,
-            borderBottomWidth: 1,
-            borderBottomColor: DK.borde,
-          }}
-        >
-          <AnchoDriver estilo={{ paddingHorizontal: 16, paddingVertical: 8 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Icono nombre="shield-checkmark-outline" tamano={16} color={COLOR.exito} />
-              <Text style={[LETRA.pequeno, { flex: 1 }]} testID="camiones-respaldo">
-                {idioma === 'en' ? LINEA_RESPALDO.en : LINEA_RESPALDO.es}
-              </Text>
-              {chat ? (
-                <MenuBloquear
-                  rutaBloqueo={ruta}
-                  ayudaBloqueo="camiones"
-                  nombre={cliente}
-                  bloqueaste={chat.bloqueaste === true}
-                  alBloquear={() => void cargar()}
-                />
-              ) : null}
-            </View>
-          </AnchoDriver>
-        </View>
+        {pocoSitio ? null : (
+          <View
+            style={{
+              backgroundColor: COLOR.superficie,
+              borderBottomWidth: 1,
+              borderBottomColor: DK.borde,
+            }}
+          >
+            <AnchoDriver estilo={{ paddingHorizontal: 16, paddingVertical: 8 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Icono nombre="shield-checkmark-outline" tamano={16} color={COLOR.exito} />
+                <Text style={[LETRA.pequeno, { flex: 1 }]} testID="camiones-respaldo">
+                  {idioma === 'en' ? LINEA_RESPALDO.en : LINEA_RESPALDO.es}
+                </Text>
+                {chat ? (
+                  <MenuBloquear
+                    rutaBloqueo={ruta}
+                    ayudaBloqueo="camiones"
+                    nombre={cliente}
+                    bloqueaste={chat.bloqueaste === true}
+                    alBloquear={() => void cargar()}
+                  />
+                ) : null}
+              </View>
+            </AnchoDriver>
+          </View>
+        )}
         <ScrollView
           ref={lista}
           style={{ flex: 1 }}

@@ -86,6 +86,16 @@ export function useRecogerArriba(): { recogido: boolean; alEscribirPrecio: () =>
   return { recogido: abierto && enPrecio && chico, alEscribirPrecio: () => setEnPrecio(true) };
 }
 
+/**
+ * Entre lo de arriba y el teclado no caben la línea del respaldo y la casilla: en 320 × 568 con la letra al
+ * doble, «Enviar» quedaba debajo del teclado. Mientras escribe, esa línea se recoge; al cerrarlo, vuelve.
+ */
+export function usePocoSitio(): boolean {
+  const teclado = useTeclado();
+  const { fontScale } = useWindowDimensions();
+  return teclado !== null && teclado.arriba < 160 * fontScale;
+}
+
 /** El teclado cabe de sobra en esta parte de abajo de la pantalla, mientras no se sabe su alto. */
 const SITIO = 0.55;
 /** Lo que tarda la pantalla en quedar puesta, y lo que se espera a un teclado que no salió. */

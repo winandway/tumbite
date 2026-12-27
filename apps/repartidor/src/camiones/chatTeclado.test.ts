@@ -12,15 +12,17 @@ type Desliza = { contentOffset: { y: number } } & Record<
   'layoutMeasurement' | 'contentSize',
   { height: number }
 >;
-const { teclado, alFinal, pedir, lista, caja } = vi.hoisted(() => ({
+const { teclado, alFinal, pedir, lista, caja, letra } = vi.hoisted(() => ({
   teclado: new Map<string, (e?: unknown) => void>(),
   alFinal: vi.fn(),
   pedir: vi.fn(),
   lista: { p: {} as Record<string, unknown> },
   caja: { p: {} as Record<string, unknown> },
+  letra: { fontScale: 1 },
 }));
 vi.mock('react-native', () => ({
   Platform: { OS: 'android' },
+  useWindowDimensions: () => letra,
   Keyboard: {
     addListener: (n: string, f: never) => {
       teclado.set(n, f);
@@ -138,6 +140,24 @@ describe('C-CAMIONES-LEVES-ANDROID: el chat con el teclado abierto', () => {
     const pie = screen.getByTestId('camiones-chat-pie');
     expect(pie.contains(casilla)).toBe(true);
     expect(pie.contains(screen.getByTestId('camiones-mensaje-m2'))).toBe(false);
+  });
+
+  it.each([
+    ['con letra normal en 320 × 568 cabe y se queda', 1, 285, true],
+    ['con la letra al doble en 320 × 568 se recoge', 2, 285, false],
+    ['con la letra al doble en 360 × 640 cabe y se queda', 2, 341, true],
+  ])('la línea del respaldo mientras escribe: %s', async (_n, fontScale, screenY, queda) => {
+    letra.fontScale = fontScale;
+    await abrir();
+    expect(screen.queryByTestId('camiones-respaldo')).not.toBeNull();
+    const casilla = screen.getByTestId('camiones-chat-casilla');
+    act(() => teclado.get('keyboardDidShow')?.({ endCoordinates: { height: 270, screenY } }));
+    expect(screen.queryByTestId('camiones-respaldo') !== null).toBe(queda);
+    // Es la misma casilla: si se montara otra vez, se cerraría el teclado.
+    expect(screen.getByTestId('camiones-chat-casilla')).toBe(casilla);
+    act(() => teclado.get('keyboardDidHide')?.());
+    expect(screen.queryByTestId('camiones-respaldo')).not.toBeNull();
+    letra.fontScale = 1;
   });
 
   it('al encogerse sigue en el último mensaje; si está leyendo lo de arriba, no lo mueve', async () => {
