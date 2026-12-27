@@ -103,6 +103,36 @@ async function sembrado(personas: number) {
         );
     }
   }
+  // Los casos torcidos: textos vacíos, nulos y repetidos, sobre las mismas personas.
+  for (let i = 0; i < personas; i++) {
+    const u = `u${i}`;
+    if (!d(4))
+      // Una fila de otra acción sin nada escrito: leer su JSON tumba la consulta entera.
+      todo.push(
+        q(
+          "INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json, creado_en) VALUES (?, 'otra.cosa', ?, '', ?, datetime('now', ?))",
+          ...[u, `conductor:${u}`, una(['', 'no es json', '{}', '{"paso":null}']), hace()],
+        ),
+      );
+    if (!d(4))
+      for (const cerrado of ["datetime('now')", 'NULL'])
+        todo.push(
+          q(
+            `INSERT INTO pedidos_reemplazo (id, conductor_id, clave, motivo, vence_en, creado_por, creado_en, resuelto_en)
+             VALUES (?, ?, 'cara', '', datetime('now'), ?, datetime('now', ?), ${cerrado}) ON CONFLICT DO NOTHING`,
+            ...[`x${i}${cerrado}`, u, u, hace()],
+          ),
+        );
+    if (!d(4))
+      for (const n of [1, 2])
+        todo.push(
+          q(
+            "INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json, creado_en) VALUES (?, 'verificacion.pedir_foto', ?, '{}', '{\"paso\":\"seguro\"}', datetime('now', ?))",
+            ...[u, `conductor:${u}`, `-${n * (1 + d(300))} hours`],
+          ),
+        );
+    if (!d(6)) todo.push(q("UPDATE verificacion_fotos SET motivo = '' WHERE conductor_id = ?", u));
+  }
   for (let i = 0; i < todo.length; i += 200) await m.DB.batch(todo.slice(i, i + 200));
   const filas = async (sql: string, ...x: unknown[]) =>
     (
@@ -127,6 +157,14 @@ describe('las consultas del reloj leen menos y contestan lo mismo', () => {
     );
     const porFoto = REPETIR_SIN_PEDIDO_SQL(' AND id IN (SELECT value FROM json_each(?1))');
     expect(await s.filas(porFoto, JSON.stringify(fotos))).toEqual(antes);
+    // Las mismas veinticinco primeras en cada vuelta, y en el mismo orden.
+    const enOrden = async (sql: string, ...x: unknown[]) =>
+      (
+        await s.m.DB.prepare(`${sql} LIMIT 25`)
+          .bind(...x)
+          .all()
+      ).results;
+    expect(await enOrden(porFoto, JSON.stringify(fotos))).toEqual(await enOrden(ANTES));
   });
 
   it('lo que espera al equipo: las mismas filas con el orden fijo que sin él', async () => {
