@@ -55,6 +55,10 @@ import { entornoDe } from '../entorno';
 import { loQuePinta } from '../loQuePinta';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import {
+  CONFIG_CAMIONES_FABRICA,
+  PAISES_CAMIONES,
+  SERVICIO_CAMIONES,
+  configCamiones,
   type Entorno,
   errorPlaca,
   faltaParaAprobarSinEnviar,
@@ -531,14 +535,53 @@ servicios.get('/servicios', async (c) => {
       accion,
     };
   });
+  // C-CAMIONES-CLASIFICADOS (26 dic 2026): un camión se contrata desde cualquier país, así que
+  // Camiones abre en el inicio de todos cuando está encendido en ALGUNA ciudad (o, para una cuenta de
+  // prueba, donde se encendió solo para pruebas). Apagado en todas: el inicio queda como siempre y
+  // Camiones ni siquiera viaja en la lista. Solo cuentan los países del servicio.
+  const camion = lista.find((s) => s.id === 'camiones');
+  let camiones: { banner: boolean } | undefined;
+  if (camion && camion.estado !== 'suspendido') {
+    const f = await db
+      .prepare(
+        `SELECT (s.estado = 'disponible' AND EXISTS (
+                   SELECT 1 FROM servicios_zona sz JOIN zonas z ON z.id = sz.zona_id
+                    WHERE sz.servicio_id = s.id AND sz.estado = 'disponible'
+                      AND z.pais IN (SELECT value FROM json_each(?2))
+                      AND (sz.activo_desde IS NULL OR sz.activo_desde <= ?1)
+                      AND (sz.activo_hasta IS NULL OR sz.activo_hasta > ?1))) AS publico,
+                EXISTS (SELECT 1 FROM servicios_prueba sx JOIN zonas z ON z.id = sx.zona_id
+                         WHERE sx.servicio_id = s.id AND z.pais IN (SELECT value FROM json_each(?2))) AS pruebas,
+                (SELECT valor FROM config WHERE clave = 'camiones') AS ajustes
+           FROM servicios s WHERE s.id = 'camiones'`,
+      )
+      .bind(ahora, JSON.stringify(PAISES_CAMIONES))
+      .first<{ publico: number; pruebas: number; ajustes: string | null }>();
+    if (f && (f.publico === 1 || (prueba && f.pruebas === 1))) {
+      camion.estado = 'disponible';
+      camion.accion =
+        version < versionNum(filas.find((s) => s.id === 'camiones')?.version_min_cliente ?? '')
+          ? 'actualizar_app'
+          : 'abrir';
+      let banner = CONFIG_CAMIONES_FABRICA.bannerInicio;
+      try {
+        banner = configCamiones(f.ajustes ? JSON.parse(f.ajustes) : null).bannerInicio;
+      } catch (e) {
+        console.error('camiones: configuración ilegible, se usa la de fábrica', String(e));
+      }
+      camiones = { banner };
+    }
+  }
   // Con sesión la lista es de esa persona (el piloto cambia lo que ve): nunca en la caché compartida.
   c.header('cache-control', u ? 'private, no-store' : 'public, max-age=60');
   // C-APP-DECLARA-LO-QUE-PINTA: la app que declara qué servicios pinta recibe solo esos. Igual para
   // todo el que declare lo mismo (la declaración va en la dirección: cada una tiene su caché).
   const pinta = loQuePinta(c.req.query('pinta'));
+  const visibles = camiones ? lista : lista.filter((s) => s.id !== SERVICIO_CAMIONES);
   return c.json({
     zona: zona ? { id: zona.id, nombre: zona.nombre } : null,
-    servicios: pinta ? lista.filter((s) => pinta.has(s.id)) : lista,
+    servicios: pinta ? visibles.filter((s) => pinta.has(s.id)) : visibles,
+    ...(camiones && (!pinta || pinta.has('camiones')) ? { camiones } : {}),
   });
 });
 
@@ -2060,6 +2103,13 @@ export async function cambiarServicioEnZona(
     .first<{ pais: string; moneda: string }>();
   if (!laZona) throw new ErrorDatos('Esa zona no existe.', undefined, 404);
   await bloquearPasajeros(c, id, s.transporta_personas, d.estado, laZona.pais);
+  // C-CAMIONES-CLASIFICADOS: Camiones solo se abre en sus países, se encienda por donde se encienda.
+  if (
+    id === SERVICIO_CAMIONES &&
+    d.estado === 'disponible' &&
+    !PAISES_CAMIONES.includes(laZona.pais)
+  )
+    throw new ErrorDatos('Camiones todavía no se abre en ese país.', undefined, 422);
   // C-COMISION-MONEDA: un viaje no se enciende en una ciudad cuya moneda la comisión no cubre.
   if (d.estado === 'disponible' && SERVICIOS_VIAJE_SET.has(id))
     await exigirComisionEnMoneda(db, id, laZona);
@@ -2071,7 +2121,7 @@ export async function cambiarServicioEnZona(
   const otrosAbiertos = Boolean(
     await db
       .prepare(
-        "SELECT 1 AS si FROM servicios_zona WHERE zona_id = ? AND estado = 'disponible' AND servicio_id NOT IN ('comida', 'ambulancia', ?) LIMIT 1",
+        "SELECT 1 AS si FROM servicios_zona WHERE zona_id = ? AND estado = 'disponible' AND servicio_id NOT IN ('comida', 'ambulancia', 'camiones', ?) LIMIT 1",
       )
       .bind(zona, id)
       .first(),

@@ -65,14 +65,98 @@ export async function panicoReciente(
     .first<{ id: string; toques: number; respuesta: string | null; bien_despues: number }>();
 }
 
-/** Un toque más sobre el mismo caso: no se repiten SMS ni correos (Alfredo García, 15 dic). */
-export async function sumarToque(db: D1Database, id: string) {
-  await db
+/** Un toque con clave (`idDelToque`) que se sumó a un caso ya abierto: así su reintento lo reconoce. */
+type ToqueConClave = { clave: string; actorId: string; pide: boolean };
+const claveToque = (clave: string) => `panico_toque:${clave}`;
+
+/**
+ * Minutos en que la misma clave es el mismo toque. Los tres intentos de la app salen en segundos, pero un
+ * teléfono dormido detrás del marcador puede soltar el último bastante después: 15 lo cubren con holgura.
+ * Más allá, una clave repetida sería un toque nuevo mal marcado, y callarlo dejaría a alguien sin ayuda.
+ */
+const MISMO_TOQUE_MIN = 15;
+const DESDE_MISMO_TOQUE = `datetime('now', '-${MISMO_TOQUE_MIN} minutes')`;
+
+/** El caso que ese toque abrió con su clave, del viaje o del conductor sin viaje, y si ya venció. */
+export async function toqueConClave(
+  db: D1Database,
+  tabla: 'emergencias_viaje' | 'incidentes_repartidor',
+  clave: string,
+): Promise<{ vencido: boolean } | null> {
+  const f = await db
+    .prepare(`SELECT creado_en < ${DESDE_MISMO_TOQUE} AS vencido FROM ${tabla} WHERE id = ?`)
+    .bind(clave)
+    .first<{ vencido: number }>();
+  return f ? { vencido: Number(f.vencido) === 1 } : null;
+}
+
+/**
+ * Un toque más sobre el mismo caso: no se repiten SMS ni correos (Alfredo García, 15 dic). Con clave, la
+ * suma y su marca van juntas: `false` = ese toque ya estaba sumado. Si la marca falla, se suma igual.
+ */
+export async function sumarToque(
+  db: D1Database,
+  id: string,
+  toque: ToqueConClave | null = null,
+): Promise<boolean> {
+  const sumar =
+    "UPDATE emergencias_viaje SET toques = toques + 1, ultimo_toque_en = datetime('now') WHERE id = ?";
+  if (toque)
+    try {
+      const marca = claveToque(toque.clave);
+      const [r] = await db.batch([
+        db
+          .prepare(
+            `${sumar} AND NOT EXISTS (SELECT 1 FROM flex_avisos WHERE clave = ? AND creado_en >= ${DESDE_MISMO_TOQUE})`,
+          )
+          .bind(id, marca),
+        db
+          .prepare(
+            'INSERT OR IGNORE INTO flex_avisos (clave, usuario_id, tipo, ruta_id) VALUES (?, ?, ?, ?)',
+          )
+          .bind(marca, toque.actorId, toque.pide ? 'panico_toque_ayuda' : 'panico_toque', id),
+      ]);
+      return Boolean(r?.meta.changes);
+    } catch (e) {
+      console.error('pánico: la clave del toque; se suma igual', e);
+    }
+  await db.prepare(sumar).bind(id).run();
+  return true;
+}
+
+/**
+ * C-MISMO-TOQUE: el caso de un toque que ya había llegado, abierto o cerrado, sea el que ese toque abrió o
+ * uno al que se sumó. `vencido`: fue hace más de `MISMO_TOQUE_MIN`, así que este es otro toque.
+ * `pide`: ese toque fue pedir ayuda y después no dijo que estaba bien.
+ */
+export async function casoDelToque(db: D1Database, clave: string) {
+  const f = await db
     .prepare(
-      "UPDATE emergencias_viaje SET toques = toques + 1, ultimo_toque_en = datetime('now') WHERE id = ?",
+      `SELECT id, toques, respuesta, atendida_en, ${SQL_BIEN_DESPUES} AS bien_despues,
+              COALESCE((SELECT t.creado_en FROM flex_avisos t WHERE t.clave = ?2), creado_en)
+                < ${DESDE_MISMO_TOQUE} AS vencido,
+              (SELECT t.tipo = 'panico_toque_ayuda'
+                      AND NOT (emergencias_viaje.respuesta = 'bien'
+                               AND COALESCE(emergencias_viaje.respondida_en, '') > t.creado_en)
+                      AND NOT EXISTS (SELECT 1 FROM flex_avisos b
+                                       WHERE b.clave = 'panico:' || emergencias_viaje.id || ':bien_despues'
+                                         AND b.creado_en > t.creado_en)
+                 FROM flex_avisos t WHERE t.clave = ?2) AS pide
+         FROM emergencias_viaje
+        WHERE id IN (?1, (SELECT ruta_id FROM flex_avisos WHERE clave = ?2))
+        LIMIT 1`,
     )
-    .bind(id)
-    .run();
+    .bind(clave, claveToque(clave))
+    .first<{
+      id: string;
+      toques: number;
+      respuesta: string | null;
+      atendida_en: string | null;
+      bien_despues: number;
+      pide: number | null;
+      vencido: number;
+    }>();
+  return f ? { ...f, pide: Number(f.pide) === 1, vencido: Number(f.vencido) === 1 } : null;
 }
 
 type FilaCaso = {

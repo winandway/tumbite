@@ -73,6 +73,7 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // interno y sin teléfonos ni audio.
   llamadas_viaje: 'historial',
   flex_llamadas: 'historial',
+  camiones_llamadas: 'historial',
   // C-PIN-CON-SALIDA: los códigos que no coincidieron y la confirmación del pasajero (sin datos de contacto).
   intentos_codigo_viaje: 'historial',
   abordajes_confirmados: 'historial',

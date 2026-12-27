@@ -53,6 +53,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['SuperMoto.tsx', 'open-peru-city'],
   // C-AMBULANCIA
   ['AmbulanciaZonas.tsx', 'ambulance-service'],
+  // C-CAMIONES-CLASIFICADOS
+  ['CamionesZonas.tsx', 'trucks-classifieds'],
   ['SuperReferidosEquipos.tsx', 'referrals-and-teams'],
   ['SuperGerentesZona.tsx', 'driver-lines'],
   ['SuperBanners.tsx', 'app-banners'],

@@ -389,10 +389,14 @@ describe('C-LECTURAS-CIUDAD · la pantalla en vivo de la ciudad de pruebas lee s
 // aprobados sin nada que vender: su fila por el índice del estado y la de su dueño. En este escenario
 // los 600 comercios aprobados están sin carta (el peor caso): 1.208 filas medidas en la nube. Fuera de
 // ese horario no lee nada, y por eso la primera medida, hecha de noche, daba menos.
+// +400 (26 dic 2026, C-CAMIONES-RESERVA-COMISION, Venezuela): la pasada de Camiones, una vez por hora, busca las
+// comisiones de fletes que quedaron apartadas de más. Va por el índice de la referencia, solo en el tramo
+// «reserva_camion:», que en esta base está VACÍO: el medidor no lo sabe y a un tramo cerrado le estima una
+// dieciseisava parte del libro (375 de 6.000). El resto son 2 o 3 filas por consulta. Medido: 394 de más.
 /** Una hora con todas las tareas de horario de oficina activas (C-LECTURAS-RELOJ-FIJO). */
 const HORA_DE_OFICINA = '2026-12-15T15:30:00Z';
 const MINUTO_F2 = process.env.MINUTO_F2 ?? '56';
-const TOPE_F2 = 80_300 + 150 + 1_250 + 100;
+const TOPE_F2 = 80_300 + 150 + 1_250 + 100 + 400;
 // +150 (21 dic 2026, C-COMERCIO-CONTACTOS): la vuelta REAL del reloj de F2 corre, de 13 a 20 UTC, el
 // recordatorio a los comercios que no confirmaron su celular o su correo. Lee por índice y, por cada
 // comercio sin confirmar, su fila, su baja y sus recordatorios: 82 filas con los comercios de este
@@ -567,10 +571,14 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // +7 (25 dic 2026, C-ENLACE-CORREO-LIGADO): el índice nuevo de los enlaces de confirmación por
       // cuenta (`confirmaciones_usuario`); el borrado de las siete cuentas lo consulta (una lectura por
       // cuenta). Sin él, el tope diario del reenvío recorrería toda la tabla en cada toque.
+      // +90 (26 dic 2026, C-CAMIONES-CLASIFICADOS): un servicio más (Camiones, 14, como Carga) y sus
+      // siete tablas nuevas, con once claves hacia usuarios (el borrado de las siete cuentas comprueba
+      // cada una, por su índice). Medido: 3.330.
+      // +10 (26 dic 2026, C-CAMIONES-ROTC): una tabla más con sus claves hacia usuarios y vehículos. Medido: 3.340.
       // +7 (27 dic 2026, C-EMERGENCIA-CONDUCTOR-SE-ATIENDE): el índice nuevo de las emergencias de
       // conductor sin cerrar (`incidentes_emergencia_abierta`); la clave de `incidentes_repartidor` hacia
-      // usuarios lo consulta al borrar las siete cuentas (una lectura por cuenta). Medido: 3247.
-      ['migraciones-prueba', 3_247],
+      // usuarios lo consulta al borrar las siete cuentas (una lectura por cuenta). Medido con Camiones: 3.347.
+      ['migraciones-prueba', 3_347],
       // +600 (9 dic 2026, C-AVISO-ANTES-DE-DESCONECTAR): la vuelta real del reloj da el aviso
       // «¿Sigues conectado?» a los conductores de volumen sin señal (cada uno mira si tiene trabajo y
       // anota su aviso con la versión de su app). En producción es una vez por conductor sin señal.

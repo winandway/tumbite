@@ -55,6 +55,7 @@ const T = {
     semana: 'Esta semana',
     debe: 'Debe',
     viajes: (n: number) => (n === 1 ? '1 viaje' : `${n} viajes`),
+    fletes: (n: number) => (n === 1 ? '1 flete' : `${n} fletes`),
     deTope: (d: string, t: string) => `${d} de ${t}`,
     cuentas: {
       al_dia: 'Al día',
@@ -113,6 +114,7 @@ const T = {
     semana: 'This week',
     debe: 'Owes',
     viajes: (n: number) => (n === 1 ? '1 trip' : `${n} trips`),
+    fletes: (n: number) => (n === 1 ? '1 haul' : `${n} hauls`),
     deTope: (d: string, t: string) => `${d} of ${t}`,
     cuentas: {
       al_dia: 'Up to date',
@@ -137,6 +139,8 @@ type Cuenta = {
   deuda: number;
   tope: number;
   viajes: number;
+  /** Fletes de Camiones de la semana; su precio no entra en lo generado. */
+  fletes?: number;
   generado: number;
   estado: 'al_dia' | 'cerca_del_tope' | 'tope' | 'pausado';
 };
@@ -386,7 +390,8 @@ export function MiFlotaSocio({ idioma }: { idioma: Idioma }) {
                     c.cuenta ? (
                       <>
                         <td>
-                          {t.viajes(c.cuenta.viajes)} ·{' '}
+                          {t.viajes(c.cuenta.viajes)}
+                          {c.cuenta.fletes ? ` · ${t.fletes(c.cuenta.fletes)}` : ''} ·{' '}
                           <span className="mi-flota-verde">
                             {formatearMonto(c.cuenta.generado, c.cuenta.moneda, i)}
                           </span>

@@ -15,8 +15,15 @@ import { Boton, C, Campo, e } from './ui';
  * Una sola pieza para las tres apps (Android, iPhone y web).
  */
 // C-FLEX-MODERACION (22 dic 2026): también el chat del paquete de Flex (comprador y su conductor).
+// C-CAMIONES-CLASIFICADOS (26 dic 2026): el chat de una carga y el aviso (nota y foto) de un camión.
 export type TipoReporte =
-  'mensaje_pedido' | 'mensaje_viaje' | 'mensaje_flex' | 'resena' | 'respuesta_resena';
+  | 'mensaje_pedido'
+  | 'mensaje_viaje'
+  | 'mensaje_flex'
+  | 'mensaje_camion'
+  | 'ficha_camion'
+  | 'resena'
+  | 'respuesta_resena';
 const MOTIVOS = ['ofensivo', 'acoso', 'spam', 'otro'] as const;
 
 /** Lee un texto de una lista por su clave (sin índices sueltos). */
@@ -29,6 +36,8 @@ const T = {
       mensaje_pedido: 'Reportar este mensaje',
       mensaje_viaje: 'Reportar este mensaje',
       mensaje_flex: 'Reportar este mensaje',
+      mensaje_camion: 'Reportar este mensaje',
+      ficha_camion: 'Reportar este aviso',
       resena: 'Reportar esta reseña',
       respuesta_resena: 'Reportar esta respuesta',
     } as Record<TipoReporte, string>,
@@ -53,6 +62,8 @@ const T = {
       'Dejarás de ver sus mensajes y de recibir sus avisos, y no volveremos a emparejarte con esta persona en pedidos ni viajes. No se le avisa. Puedes desbloquear cuando quieras en tu cuenta.',
     bloquearAyudaPaquete:
       'Dejarás de ver sus mensajes y de recibir sus avisos, y ninguno de los dos podrá llamar al otro por la app. No se le avisa. Puedes desbloquear cuando quieras en tu cuenta.',
+    bloquearAyudaCamiones:
+      'Dejarás de ver sus mensajes y de recibir sus avisos. En Camiones, ninguno de los dos verá los camiones ni las cargas del otro, ni recibirá sus precios. Un flete ya contratado sigue su curso. No se le avisa. Puedes desbloquear cuando quieras en tu cuenta.',
     bloquearSi: 'Bloquear',
     bloqueado: (n: string) => `Bloqueaste a ${n || 'esta persona'}. Ya no verás sus mensajes.`,
     listaTitulo: 'Personas bloqueadas',
@@ -66,6 +77,8 @@ const T = {
       mensaje_pedido: 'Report this message',
       mensaje_viaje: 'Report this message',
       mensaje_flex: 'Report this message',
+      mensaje_camion: 'Report this message',
+      ficha_camion: 'Report this listing',
       resena: 'Report this review',
       respuesta_resena: 'Report this reply',
     } as Record<TipoReporte, string>,
@@ -89,6 +102,8 @@ const T = {
       'You’ll stop seeing their messages and getting their notifications, and we won’t match you with this person again on orders or rides. They aren’t notified. You can unblock anytime from your account.',
     bloquearAyudaPaquete:
       'You’ll stop seeing their messages and getting their notifications, and neither of you can call the other through the app. They aren’t notified. You can unblock anytime from your account.',
+    bloquearAyudaCamiones:
+      'You’ll stop seeing their messages and getting their notifications. In Trucks, neither of you will see the other’s trucks or loads, or receive their prices. A haul that’s already booked continues. They aren’t notified. You can unblock anytime from your account.',
     bloquearSi: 'Block',
     bloqueado: (n: string) => `You blocked ${n || 'this person'}. You won’t see their messages.`,
     listaTitulo: 'Blocked people',
@@ -312,6 +327,7 @@ export function MenuBloquear({
   pedidoId,
   viajeId,
   rutaBloqueo,
+  ayudaBloqueo = 'paquete',
   nombre,
   bloqueaste,
   alBloquear,
@@ -323,6 +339,8 @@ export function MenuBloquear({
    * el servidor sabe quién es la otra persona sin que la app lo diga.
    */
   rutaBloqueo?: string;
+  /** Con `rutaBloqueo`: qué explica la confirmación. El chat de Camiones no tiene llamadas. */
+  ayudaBloqueo?: 'paquete' | 'camiones';
   nombre: string;
   bloqueaste: boolean;
   alBloquear: () => void;
@@ -388,7 +406,11 @@ export function MenuBloquear({
           {t.bloquearTitulo(nombre)}
         </Text>
         <Text style={{ color: C.gris, marginBottom: 16 }}>
-          {rutaBloqueo ? t.bloquearAyudaPaquete : t.bloquearAyuda}
+          {!rutaBloqueo
+            ? t.bloquearAyuda
+            : ayudaBloqueo === 'camiones'
+              ? t.bloquearAyudaCamiones
+              : t.bloquearAyudaPaquete}
         </Text>
         {error ? (
           <Text style={[e.error, { marginBottom: 8 }]} accessibilityRole="alert">

@@ -60,6 +60,8 @@ describe('las páginas legales se abren dentro de la app', () => {
       // C-RECIBO-VIAJE: «Descargar PDF» abre el PDF del recibo en el navegador del celular, que es
       // quien lo guarda o lo imprime (el visor de la app no descarga archivos).
       'apps/cliente/src/viajes/ReciboEntrega.tsx',
+      // C-CAMIONES-DOCUMENTOS: el PDF de un flete en Android (el visor de la app no muestra un PDF ahí).
+      'packages/movil/src/Documentos.tsx',
     ]);
     const malos = [
       'apps/cliente/src',

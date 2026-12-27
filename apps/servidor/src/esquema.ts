@@ -967,6 +967,9 @@ export const SERVICIOS_IMPLEMENTADOS = new Map<string, number>([
   // C-AMBULANCIA (17 dic 2026): directorio de ambulancias privadas (llamar al dueño). No despacha, no
   // cobra y no lleva pasajeros de Divoox: se puede abrir en producción desde Países y servicios.
   ['ambulancia', 1],
+  // C-CAMIONES-CLASIFICADOS (26 dic 2026): avisos clasificados de camiones. No despacha ni cobra al
+  // cliente; nace apagado en cada ciudad y se abre desde Países y servicios, solo en Venezuela.
+  ['camiones', 1],
 ]);
 
 /**

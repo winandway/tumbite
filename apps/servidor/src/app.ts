@@ -137,6 +137,7 @@ import { preguntaCortaRutas, responderPreguntaCorta } from './preguntaCorta';
 import { smsRespaldoRutas } from './smsRespaldoViaje';
 import { avisameServicio } from './rutas/avisameServicio';
 import { ambulancias } from './rutas/ambulancias';
+import { camiones } from './camiones/rutas';
 import { docsBusquedas } from './rutas/docsBusquedas';
 import { conductorPapeles } from './rutas/conductorPapeles';
 import { corregirNombreRutas } from './rutas/corregirNombre';
@@ -1632,6 +1633,8 @@ app.route('/datos', ciudadPruebas);
 fijarAppCiudad(app);
 app.route('/datos', servicios);
 app.route('/datos', ambulancias);
+// C-CAMIONES-CLASIFICADOS (26 dic 2026): camiones como avisos clasificados (Venezuela).
+app.route('/datos', camiones);
 // C-PREGUNTA-CORTA: el interruptor por app y por ciudad (Configuración).
 app.route('/datos', preguntaCortaRutas);
 // C-SMS-RESPALDO-VIAJE: el interruptor del SMS de respaldo del viaje (Configuración).

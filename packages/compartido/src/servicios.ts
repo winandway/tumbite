@@ -39,6 +39,11 @@ export type ServicioCatalogo = {
 export type RespuestaServicios = {
   zona: { id: string; nombre: string } | null;
   servicios: ServicioCatalogo[];
+  /**
+   * C-CAMIONES-CLASIFICADOS: viene solo cuando hay Camiones en alguna ciudad (se contrata desde
+   * cualquier país). `banner`: si sale «Contrata camiones» en el carrusel del inicio.
+   */
+  camiones?: { banner: boolean };
 };
 
 export function ordenarServicios<T extends { id: string; orden: number }>(lista: T[]): T[] {

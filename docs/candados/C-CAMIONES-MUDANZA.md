@@ -1,0 +1,6 @@
+## C-CAMIONES-MUDANZA · quién carga, en qué piso y los metros cúbicos: opcionales, y el camionero los ve antes de su precio (26 dic 2026, orden de Richard por Gerencia) — Venezuela, visible desde cualquier país · servidor, app del cliente y Driver
+
+- **Qué faltaba:** un camionero pone otro precio si tiene que buscar ayudantes o subir una nevera a un tercer piso. La carga no lo decía y se enteraba al llegar.
+- **Qué se hizo:** al publicar, dos preguntas de un toque: «¿Quién carga y descarga?» y en qué piso se recoge y se entrega (`quien_carga`, `piso_recoger` y `piso_entregar` en `camiones_cargas`). Salen en la carga, en la hoja que salta sola y en el flete contratado, con las palabras de cada uno (`textoMudanza`). En «Mi aviso», los metros cúbicos del camión, que ve el cliente en la ficha.
+- **Cómo comprobar (visto en ROJO):** `apps/servidor/src/camiones/mudanza.test.ts` (sin comparar el piso, falla el de «quien puso precio se entera») y `packages/compartido/src/camiones.test.ts`.
+- **Qué NO tocar:** (1) son opcionales: vacías, la carga se publica igual y no se muestra nada, nunca «no contestó»; (2) cambiar una respuesta es cambiar la carga: retira las tarjetas de acuerdo pendientes y avisa a quien ya puso precio; (3) tocar otra vez la opción elegida la quita.

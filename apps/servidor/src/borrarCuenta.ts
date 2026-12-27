@@ -4,6 +4,7 @@ import type { Env } from './env';
 import { PREFIJO_CAPTURA as PREFIJO_CAPTURA_RECARGA } from './recargasPagoMovil';
 import { borrarCarpeta } from './archivosPorBorrar';
 import { borrarPuertasDeUsuario } from './rutas/fotoPuerta';
+import { SQL_FLETE_VIVO } from './camiones/comun';
 import { ErrorDatos } from './validar';
 import { PERSONAS_DE_CUENTA } from './casosSoporte/codigos';
 import { capturasDeCamila, sentenciasBorrarDeCamila } from './camila/memoria';
@@ -92,6 +93,20 @@ export async function borrarCuenta(
   if (viajeActivo)
     throw new ErrorDatos(
       'Tienes un viaje o un envío en curso. Espera a que termine para borrar tu cuenta.',
+      undefined,
+      409,
+    );
+  // C-CAMIONES-CLASIFICADOS (26 dic 2026): tampoco con un flete de camión contratado sin terminar, como
+  // cliente o como conductor, ni con uno que el equipo está revisando: el otro se quedaría solo.
+  const fleteVivo = await db
+    .prepare(
+      `SELECT 1 FROM camiones_acuerdos a WHERE (a.cliente_id = ?1 OR a.conductor_id = ?1) AND ${SQL_FLETE_VIVO} LIMIT 1`,
+    )
+    .bind(u.id)
+    .first();
+  if (fleteVivo)
+    throw new ErrorDatos(
+      'Tienes un flete de camión en curso. Termínalo o cancélalo antes de borrar tu cuenta.',
       undefined,
       409,
     );
@@ -440,6 +455,46 @@ export async function borrarCuenta(
       .prepare('DELETE FROM ambulancia_solicitudes WHERE cliente_id = ?1 OR conductor_id = ?1')
       .bind(u.id),
     db.prepare('DELETE FROM ambulancias WHERE conductor_id = ?1').bind(u.id),
+    // C-CAMIONES-CLASIFICADOS (26 dic 2026): su aviso de camión, sus respuestas, sus chats, los avisos
+    // que disparó o recibió y las calificaciones que le pusieron se van con la cuenta. Las cargas y los
+    // acuerdos quedan sin texto (qué llevaba, de dónde a dónde, notas y foto): la fila se conserva por
+    // la comisión cobrada y por el precio de referencia de la ruta, que no nombra a nadie.
+    db.prepare('DELETE FROM camiones_fichas WHERE conductor_id = ?1').bind(u.id),
+    db.prepare('DELETE FROM camiones_permisos WHERE conductor_id = ?1').bind(u.id),
+    db.prepare('DELETE FROM camiones_respuestas WHERE conductor_id = ?1').bind(u.id),
+    db
+      .prepare('DELETE FROM camiones_mensajes WHERE cliente_id = ?1 OR conductor_id = ?1')
+      .bind(u.id),
+    db.prepare('DELETE FROM camiones_avisos WHERE cliente_id = ?1 OR conductor_id = ?1').bind(u.id),
+    db.prepare('DELETE FROM camiones_calificaciones WHERE para_id = ?1').bind(u.id),
+    db
+      .prepare(
+        `UPDATE camiones_problemas SET texto = '' WHERE id IN (SELECT p.id FROM camiones_acuerdos a
+           JOIN camiones_problemas p ON p.acuerdo_id = a.id
+          WHERE (a.cliente_id = ?1 AND p.de = 'cliente') OR (a.conductor_id = ?1 AND p.de = 'conductor'))`,
+      )
+      .bind(u.id),
+    db
+      .prepare(
+        'DELETE FROM camiones_documentos WHERE acuerdo_id IN (SELECT id FROM camiones_acuerdos WHERE cliente_id = ?1)',
+      )
+      .bind(u.id),
+    db.prepare("UPDATE camiones_calificaciones SET comentario = '' WHERE autor_id = ?1").bind(u.id),
+    db
+      .prepare(
+        `UPDATE camiones_cargas SET que_lleva = '', recoger = '', entregar = '', recoger_lat = NULL,
+         recoger_lng = NULL, entregar_lat = NULL, entregar_lng = NULL,
+         estado = CASE WHEN estado = 'abierta' THEN 'cerrada' ELSE estado END WHERE cliente_id = ?1`,
+      )
+      .bind(u.id),
+    db
+      .prepare(
+        `UPDATE camiones_acuerdos SET que_lleva = '', recoger = '', entregar = '', cambio_nota = '',
+         cancelado_motivo = '', foto_recogida = '',
+         estado = CASE WHEN estado IN ('propuesto', 'cambio_pedido') THEN 'retirado' ELSE estado END
+         WHERE cliente_id = ?1 OR conductor_id = ?1`,
+      )
+      .bind(u.id),
     db
       .prepare(
         `UPDATE rutinas_viaje SET estado = 'borrada', nombre = '', origen_direccion = '', destino_direccion = '',
@@ -920,6 +975,8 @@ export async function borrarCuenta(
       `${PREFIJO_CAPTURA_RECARGA}${u.id}/`,
       // C-FIADO-RECIBO: las capturas de sus pagos de fiado. La fila del pago se conserva (dinero).
       `fiado-pago/${u.id}/`,
+      // C-CAMIONES-CLASIFICADOS: las fotos de su aviso de camión, las de las cargas que recogió y los documentos de sus fletes.
+      `camiones/${u.id}/`,
     ])
       // C-BORRADO-RECARGAS: página por página; lo que falle queda anotado y se reintenta, nunca en silencio.
       await borrarCarpeta(env.BUCKET, db, prefix);

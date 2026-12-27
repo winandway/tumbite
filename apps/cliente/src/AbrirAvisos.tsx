@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { router } from 'expo-router';
 import { useAvisosPrimerPlano, useToqueAviso } from '@tumbite/movil';
+import { rutaDeAvisoDeCamiones } from './camiones/rutaDeAviso';
 import { rutaDelViaje } from './viajes/rutaDelViaje';
 
 /**
@@ -13,7 +14,10 @@ import { rutaDelViaje } from './viajes/rutaDelViaje';
 export function AbrirAvisos() {
   const alTocar = useCallback((datos: Record<string, unknown>) => {
     const viaje = typeof datos.viajeId === 'string' ? rutaDelViaje(datos) : null;
-    if (viaje) router.push(viaje);
+    // C-CAMIONES-CLASIFICADOS: un precio, un mensaje, un acuerdo o un paso del flete abren su carga.
+    const camiones = rutaDeAvisoDeCamiones(datos);
+    if (camiones) router.push(camiones);
+    else if (viaje) router.push(viaje);
     // C-FLEX-COMPRADOR: el aviso del paquete (etapa, mensaje o llamada) abre su ficha.
     else if (datos.tipo === 'flex_paquete')
       router.push(

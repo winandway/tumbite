@@ -54,6 +54,7 @@ const T = {
     semana: 'Esta semana',
     deuda: 'Deuda',
     viajes: (n: number) => (n === 1 ? '1 viaje' : `${n} viajes`),
+    fletes: (n: number) => (n === 1 ? '1 flete' : `${n} fletes`),
     acciones: 'Más acciones',
     quitar: 'Quitar de la flota',
     confirmarQuitar: (n: string) =>
@@ -104,6 +105,7 @@ const T = {
     semana: 'This week',
     deuda: 'Owed',
     viajes: (n: number) => (n === 1 ? '1 trip' : `${n} trips`),
+    fletes: (n: number) => (n === 1 ? '1 haul' : `${n} hauls`),
     acciones: 'More actions',
     quitar: 'Remove from the fleet',
     confirmarQuitar: (n: string) =>
@@ -139,6 +141,8 @@ type Cuenta = {
   deuda: number;
   tope: number;
   viajes: number;
+  /** Fletes de Camiones de la semana; su precio no entra en lo generado. */
+  fletes?: number;
   generado: number;
   estado: string;
 };
@@ -455,7 +459,8 @@ export function FlotaAgregar({
                   <td>
                     {m.cuenta ? (
                       <>
-                        {t.viajes(m.cuenta.viajes)} ·{' '}
+                        {t.viajes(m.cuenta.viajes)}
+                        {m.cuenta.fletes ? ` · ${t.fletes(m.cuenta.fletes)}` : ''} ·{' '}
                         <span className="mi-flota-verde">
                           {formatearMonto(m.cuenta.generado, m.cuenta.moneda, i)}
                         </span>
