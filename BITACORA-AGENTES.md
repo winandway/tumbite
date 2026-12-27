@@ -1,3 +1,4 @@
+2026-12-27 · sesión de trenes · tren documentos pedidos (1a03982db91) + Pereira (65a8444f88a) + fotos de Camila (9f1ef96c073) + direcciones de Camiones (ba8f0991964); la comisión de Carga (fffdc254edb) salió: el reloj leyó 82.211 con tope 82.200 en 52070745964 · en curso · fase-tren-27dic-documentos-camila
 2026-12-27 · sesión de trenes · tren «mismo toque» (68ce65bc70d), encima de Camiones · en curso · fase-tren-27dic-mismo-toque
 2026-12-27 · revisor-calidad · entrega completa de documentos pedidos sobre Camiones: APROBADO; faltan la firma nueva, la nube y el tren · ok · 9bb5d8cd1c0
 2026-12-27 · revisor-calidad · consultas del reloj: DEVUELTO, un despues_json vacío tumbaba la de reponer pedidos · falló · 2d1b40cb052
