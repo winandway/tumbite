@@ -587,7 +587,7 @@ describe('C-PRUEBAS-SOLO-AUTORIZADOS · lo omitido no deja rastro de fallo', () 
       .bind(US)
       .run();
     const correr = correrConMarca(e.m.DB, { id: 'caso-1', actorId: e.u.id });
-    const { env } = entorno(e, PRUEBAS, { AVISOS_EQUIPO: 'equipo@ejemplo.com' });
+    const { env } = entorno(e, PRUEBAS, { ADMIN_CORREOS: 'equipo@ejemplo.com' });
     const n = await correr('equipo_sms', () =>
       smsEquipo(env, 'sistema', 'Divoox EMERGENCIA de ejemplo', 'equipo_panico'),
     );
@@ -597,6 +597,12 @@ describe('C-PRUEBAS-SOLO-AUTORIZADOS · lo omitido no deja rastro de fallo', () 
       "SELECT COUNT(*) AS n FROM flex_avisos WHERE tipo = 'panico_salio'",
     ).first<{ n: number }>();
     expect(marca?.n).toBe(1);
+    // La misma persona del equipo sí lo recibe en producción, sin leer la lista.
+    const real = entorno(e, 'divoox.com', { ADMIN_CORREOS: 'equipo@ejemplo.com' });
+    expect(
+      await smsEquipo(real.env, 'sistema', 'Divoox EMERGENCIA de ejemplo', 'equipo_panico'),
+    ).toBe(1);
+    expect(real.lecturas()).toBe(0);
   });
 });
 
