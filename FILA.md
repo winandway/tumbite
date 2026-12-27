@@ -7,6 +7,12 @@
 - [ ] [para: tiendas] C-FICHA-ES-US-PROPIA: la ficha es-US de Divoox (cliente) lleva hoy las capturas de Latinoamérica (leído en Google Play el 26 dic). Tomar las suyas en español con datos de Estados Unidos (Novi, dólares, tarjeta) y dejar la carpeta «Español EE. UU.» en capturas-tiendas-con-titulo. Sube con la próxima versión.
 - [ ] [para: desarrollador] La ciudad sale de las tablas, nunca de memoria del modelo: Camila le dijo dos veces a un conductor de Valencia que Valencia no estaba abierta. Con prueba en rojo. ¿Le pasa a otro?
 - [ ] [para: desarrollador] Solo puede decir «ya tengo tus documentos» si el documento quedó guardado en la cuenta: hoy lo contesta a cualquier foto. Con prueba en rojo. ¿Le pasa a otro?
+- [ ] [para: revisor-calidad] `fase-camila-foto-no-es-documento-27dic` (C-CAMILA-FOTO-NO-ES-PAPEL, todos los países): cubre el punto de arriba para las fotos sin texto. Espera la autorización de Richard; no se une a main sin ella.
+- [ ] [para: desarrollador] Quien escribe «te mando la foto del error» sin que le falte un papel recibe la respuesta de documentos (todos los países). Con prueba en rojo.
+- [ ] [para: desarrollador] Un caso de Camila tiene que poder cerrarse solo aunque la persona no confirme (todos los países). Sin construir; decidir el plazo con lo que hacen los grandes.
+- [ ] [para: desarrollador] Si la persona vuelve a escribir que sigue igual después del cierre, el caso se reabre, también cuando lo cerró alguien del equipo; hoy solo se reabre lo que cerró el robot (todos los países).
+- [ ] [para: desarrollador] Camila no supo decir qué formas de pago tiene una ciudad aunque están en las tablas (Venezuela; revisar los demás países). Con prueba en rojo.
+- [ ] [para: Gerencia] Falta de conductores en San Félix el 26 dic 2026, de 13:47 a 14:16 UTC (Venezuela).
 - [ ] [para: desarrollador] Una reacción (pulgar) o una respuesta automática de WhatsApp no abre espera: hoy deja la conversación «esperando» para siempre. Con prueba en rojo. ¿Le pasa a otro?
 - [ ] [para: desarrollador] Un audio no se oye y la persona queda sin respuesta: contestar pidiendo que lo escriba, y abrir caso si insiste. Con prueba en rojo. ¿Le pasa a otro?
 - [ ] [para: desarrollador] Cuando un conductor dice «no me suena», Camila mira su versión de Driver y le dice si está por debajo de la mínima, con los pasos. Con prueba en rojo. ¿Le pasa a otro?
