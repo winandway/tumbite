@@ -29,7 +29,9 @@ Revertir este cambio por el tren. No deja datos que limpiar.
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: quien ya contó su problema y manda una nota de voz que no se entiende queda con su caso desde el primer audio, con lo que contó.
+Qué puede romper: puede abrirse un caso de más si el problema contado en las últimas dos horas ya estaba resuelto.
+¿Puede esperar a la 1.0?: No. Es gente con un problema de la que nadie del equipo se entera.
+
+Nota del revisor (27 dic): aprobado. La cita cubre el cambio. No duplica casos: si ya hay uno abierto, sigue ese. Sin problema contado, el primer audio no abre caso. Queda dicho que solo vale para WhatsApp y que la frase que recibe la persona no cambia. No visto en la nube ni en producción.
