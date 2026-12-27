@@ -5,7 +5,7 @@ Tipo: normal
 Autor: desarrollador (sesión de la arquitectura de Camila)
 Ordenó: Richard (27 dic 2026, hacia las 21:00 UTC; pasada por Gerencia)
 Cita: «Autorizo», con su toque, a la pregunta: «¿Autorizas romper el congelamiento de camila para que Camila compruebe en la base lo que dice de una ciudad y sus servicios antes de enviarlo, y que no repita sus respuestas viejas falsas?»
-Commit: ab500dce29fd5610aa8ef9718d98da72a34db89d
+Commit: 116aee061106f31c4822da7d097fba571cee275c
 
 ## Qué se cambia
 
