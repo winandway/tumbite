@@ -1,3 +1,4 @@
+2026-12-27 · sesión de trenes · tren Cuba dos: lo escrito a mano (64f09f7d814) + refuerzo de los avisos de emergencia (5fe4f7ed8dc); si uno falla, el otro entra solo · en curso · fase-tren-27dic-cuba-dos
 2026-12-27 · sesión de trenes · tren refuerzo de los avisos de emergencia (5fe4f7ed8dc), encima de Cuba · en curso · fase-tren-27dic-refuerzo-avisos
 2026-12-27 · sesión de trenes · tren Cuba (EMERGENCIA, Stripe): ningún lugar sancionado en los buscadores (b8629560b3e), sola; no sube sin el visto del revisor · en curso · fase-tren-27dic-cuba
 2026-12-27 · sesión de trenes · tren 911 en las apps: ayuda después de responder + la llamada se abre al instante (948b048ba0e); no sube sin el resultado del emulador · en curso · fase-tren-27dic-911-apps
