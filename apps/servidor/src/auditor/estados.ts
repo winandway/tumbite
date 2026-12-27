@@ -11,7 +11,7 @@ export type Veredicto = { estado: Estado; razon: Razon; evidencia: Evidencia[] }
  */
 export function decidirEstado(d: {
   asunto: Pick<Asunto, 'temas' | 'respuesta' | 'equipo' | 'diceSi' | 'diceNo'>;
-  /** Una por cada tema que se puede comprobar en su cuenta. */
+  /** Una por cada tema que se puede comprobar en su cuenta. Puede haber menos que temas. */
   lecturas: readonly Lectura[];
   conCuenta: boolean;
   casoAbierto: boolean;
@@ -42,7 +42,8 @@ export function decidirEstado(d: {
   const loDijo = asunto.diceSi !== null && asunto.diceSi > no;
   if (!loDijo && lecturas.some((l) => l.resultado === 'corre'))
     return queda('pendiente', 'plazo_corre');
-  if (loDijo || (buenas.length > 0 && buenas.length === lecturas.length))
+  // Cuentan TODOS los temas del asunto: del que no tiene señal no se sabe, así que no está confirmado.
+  if (loDijo || (buenas.length > 0 && buenas.length === asunto.temas.length))
     return queda(
       asunto.equipo ? 'resuelto_persona' : 'resuelto_confirmado',
       buenas.length ? 'senal_nueva' : 'dice_que_ya',

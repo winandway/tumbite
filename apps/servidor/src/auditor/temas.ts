@@ -161,12 +161,73 @@ export function temasDe(
   return ['sin_clasificar'];
 }
 
-const YA_QUEDO: readonly RegExp[] = [
-  /\bya (funciono|funciona|pude|puedo|me funciona|quedo|entre|me llego|me cayo)\b/,
-  /\bya (esta resuelto|se resolvio|me aparece|aparecio|lo logre)\b/,
-  /(^|\b(esta|quedo|fue|ya|todo) )(resuelto|solucionado)\b|si me funciono/,
-  /\b(it works now|it worked|works now|got it working|it is fixed|i can now)\b/,
-];
+/**
+ * Lo único que vale como «ya quedó»: el mensaje entero es una de estas frases. Una regla más amplia
+ * daba por resuelto un «dígame si ya quedó» o un «ya me llegó otro descuento». Es preferible perder
+ * confirmaciones: lo que no está aquí se queda sin saberse.
+ */
+const YA_QUEDO = new Set([
+  'ya funciona',
+  'ya funciono',
+  'ya me funciona',
+  'ya me funciono',
+  'ya pude',
+  'ya pude entrar',
+  'ya pude conectarme',
+  'ya me pude conectar',
+  'ya puedo entrar',
+  'ya puedo conectarme',
+  'ya me puedo conectar',
+  'ya me conecte',
+  'ya entre',
+  'ya logre entrar',
+  'ya logre conectarme',
+  'ya lo logre',
+  'ya lo resolvi',
+  'ya lo solucione',
+  'ya quedo',
+  'ya quedo resuelto',
+  'ya quedo solucionado',
+  'ya esta resuelto',
+  'ya esta solucionado',
+  'ya se resolvio',
+  'ya se soluciono',
+  'quedo resuelto',
+  'quedo solucionado',
+  'problema resuelto',
+  'problema solucionado',
+  'todo resuelto',
+  'it works now',
+  'it is working now',
+  'it worked',
+  'it is fixed',
+  'it is fixed now',
+  'it is solved',
+  'it is resolved',
+  'i got it working',
+  'i am in now',
+  'i can log in now',
+  'i can go online now',
+  'problem solved',
+]);
+/** Lo que puede acompañar a la frase sin cambiarla. Sin «no», sin «si» y sin nada que ponga condición. */
+const CORTESIA = new Set(
+  (
+    'hola buenas buenos dias tardes noches listo perfecto excelente gracias muchas mil muy amable ok ' +
+    'okay bien camila amigo amiga bendiciones hi hello great perfect thanks thank you so much'
+  ).split(' '),
+);
+const sinCortesia = (texto: string) => {
+  const palabras = normal(texto)
+    .replace(/\bit['’]?s\b/g, 'it is')
+    .replace(/\bi['’]?m\b/g, 'i am')
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+  const cortes = (p: string | undefined) => p !== undefined && CORTESIA.has(p);
+  while (cortes(palabras.at(0))) palabras.shift();
+  while (cortes(palabras.at(-1))) palabras.pop();
+  return palabras.join(' ');
+};
 const SIGUE_IGUAL: readonly RegExp[] = [
   /sigue (igual|sin|el mismo|pasando)|sigo (igual|sin|con el mismo)|todavia no|aun no/,
   /no (me )?funcion|nada que|no pude|no me deja|tampoco|lo mismo|no se (ha )?resol/,
@@ -175,6 +236,5 @@ const SIGUE_IGUAL: readonly RegExp[] = [
 ];
 /** «Sigue igual», «todavía no», «no pude». Gana si el mismo mensaje trae las dos cosas. */
 export const diceQueSigue = (texto: string) => alguno(normal(texto), SIGUE_IGUAL);
-/** «Ya pude», «ya funcionó». «Gracias» no lo es, y una pregunta («¿ya quedó?») tampoco. */
-export const diceQueYa = (texto: string) =>
-  !/[?¿]/.test(texto) && !diceQueSigue(texto) && alguno(normal(texto), YA_QUEDO);
+/** «Ya pude», «ya funcionó». «Gracias» no lo es, una pregunta tampoco y nada que diga algo más. */
+export const diceQueYa = (texto: string) => !/[?¿]/.test(texto) && YA_QUEDO.has(sinCortesia(texto));

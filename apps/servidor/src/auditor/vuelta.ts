@@ -314,7 +314,8 @@ async function tanda(
       estado: v.estado,
       razon: v.razon,
       evidencia: JSON.stringify(v.evidencia),
-      comprobable: lecturas.length ? 1 : 0,
+      // Solo si se puede comprobar entero: con un tema sin señal nunca llegaría a confirmarse.
+      comprobable: lecturas.length === a.temas.length ? 1 : 0,
       contesto: contesto(a),
       inicio_en: aSql(a.inicio),
       fin_en: aSql(a.fin),
