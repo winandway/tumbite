@@ -165,6 +165,31 @@ describe('C-CAMILA-NADIE-SIN-RESPUESTA · al pasar las 12 horas del equipo', () 
     expect(await e.casos()).toEqual([]);
   });
 
+  it('vencidas las 12 horas solo saludó: el saludo se contesta y la pregunta de antes sigue esperando', async () => {
+    const e = await escenario();
+    await e.dice('equipo', 'Ya revisamos tu cuenta.', 12.2);
+    await e.dice('persona', PREGUNTA, 11);
+    const chat = (texto: string) =>
+      e.m.llamar('POST', '/datos/camila/mensaje', { texto, canal: 'app' }, e.rep.token);
+    expect((await chat('Hola')).estado).toBe(200);
+    expect((await e.ultimo())?.texto).toContain('¿En qué te puedo ayudar?');
+    expect(await e.pasada()).toEqual({ mirados: 1, contestados: 1, alEquipo: 0 });
+    expect((await e.ultimo())?.texto).toContain('Mis datos y vehículo');
+    // Una sola vez: la vuelta siguiente ya no encuentra nada.
+    expect(await e.pasada()).toEqual({ mirados: 0, contestados: 0, alEquipo: 0 });
+  });
+
+  it('saludó y después repitió su pregunta: lo que Camila le contestó cubre todo', async () => {
+    const e = await escenario();
+    await e.dice('equipo', 'Ya revisamos tu cuenta.', 12.2);
+    await e.dice('persona', PREGUNTA, 11);
+    for (const texto of ['Hola', PREGUNTA])
+      await e.m.llamar('POST', '/datos/camila/mensaje', { texto, canal: 'app' }, e.rep.token);
+    const antes = e.consultas();
+    expect(await e.pasada()).toEqual({ mirados: 1, contestados: 0, alEquipo: 0 });
+    expect(e.consultas()).toBe(antes);
+  });
+
   it('un aviso que sale después de vencer tampoco tapa la pregunta', async () => {
     const e = await escenario();
     await e.dice('equipo', 'Ya revisamos tu cuenta.', 12.2);

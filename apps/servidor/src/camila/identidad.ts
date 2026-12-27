@@ -154,6 +154,9 @@ export const respuestaCortesia = (c: Cortesia, idioma: IdiomaCamila) => {
   const r = RESPUESTAS_CORTESIA.get(c) ?? { es: '', en: '' };
   return idioma === 'en' ? r.en : r.es;
 };
+/** ¿Esto que dijo Camila es solo la respuesta a un saludo, un «gracias», un «ok» o una despedida? */
+export const esRespuestaCortesia = (texto: string) =>
+  [...RESPUESTAS_CORTESIA.values()].some((r) => texto.includes(r.es) || texto.includes(r.en));
 
 /**
  * C-CAMILA-ADJUNTAR: pregunta cómo mandar una captura o una foto de lo que ve. La respuesta no es un
