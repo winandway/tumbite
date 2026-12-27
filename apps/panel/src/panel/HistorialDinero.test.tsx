@@ -67,6 +67,27 @@ describe('C-HISTORIAL-DINERO en el panel', () => {
     );
   });
 
+  it('un flete dice que lo pagan entre ellos y dónde está su comisión, y su total es el del acuerdo hecho', () => {
+    const flete = {
+      ...DATOS.filas[0]!,
+      tipo: 'flete' as const,
+      id: 'ac-1',
+      servicio: null,
+      metodo: 'entre_ellos',
+      saldoRegalo: 0,
+      total: 0,
+      comisionDivoox: null,
+      conductorRecibe: null,
+      comisionFlete: { estado: 'devuelta' as const, monto: 600 },
+    };
+    render(<HistorialDinero persona="u1" idioma="es" datosFijos={{ ...DATOS, filas: [flete] }} />);
+    const fila = within(screen.getByTestId('historial-fila'));
+    expect(fila.getByText('Flete de Camiones')).toBeTruthy();
+    expect(fila.getByText('Entre ellos, por pago móvil')).toBeTruthy();
+    expect(fila.getByText('Comisión devuelta al saldo del conductor')).toBeTruthy();
+    expect(fila.queryByText('al cerrar la semana')).toBeNull();
+  });
+
   it('cada viaje dice su pago, el regalo usado, la comisión, el Gerente sin guardar y lo del conductor', () => {
     render(<HistorialDinero persona="cli-1" idioma="es" datosFijos={DATOS} />);
     const [viaje, regalo] = screen.getAllByTestId('historial-fila') as [HTMLElement, HTMLElement];

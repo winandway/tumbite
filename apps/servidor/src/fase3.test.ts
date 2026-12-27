@@ -583,7 +583,12 @@ describe('Fase 3 · elegibilidad', () => {
       servicio_id: string;
     }>();
     // C-AMBULANCIA: el directorio de ambulancias es el único otro servicio que el código atiende.
-    expect(imp.results.map((r) => r.servicio_id).sort()).toEqual(['ambulancia', 'comida']);
+    // C-CAMIONES-CLASIFICADOS (26 dic 2026): y Camiones, que tampoco pasa por el despacho.
+    expect(imp.results.map((r) => r.servicio_id).sort()).toEqual([
+      'ambulancia',
+      'camiones',
+      'comida',
+    ]);
   });
 });
 

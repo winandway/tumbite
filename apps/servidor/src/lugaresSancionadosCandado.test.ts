@@ -19,6 +19,7 @@ const archivos = globSync('**/*.ts', { cwd: RAIZ }).filter(
 
 /** Leen el cuerpo sin `leerCuerpo`: ninguno recibe un lugar que alguien elige. Cuántas veces, y por qué. */
 const CUERPO_DIRECTO: Record<string, [veces: number, motivo: string]> = {
+  'camiones/cliente.ts': [1, 'el motivo, opcional, de una cancelación'],
   'conexionIntentos.ts': [1, 'si se conectó'],
   'gerenteContacto.ts': [1, 'un sí o un no'],
   'medicionMeta.ts': [1, 'un evento de medición'],

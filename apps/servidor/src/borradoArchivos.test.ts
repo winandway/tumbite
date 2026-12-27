@@ -40,6 +40,8 @@ const CARPETAS: Record<string, Clase> = {
   'recarga-pm/': { borra: 'prefijo', nombre: 'PREFIJO_CAPTURA_RECARGA}${u.id}/' },
   // C-FIADO-RECIBO: las capturas de los pagos de fiado (la fila del pago se conserva, sin la foto).
   'fiado-pago/': { borra: 'prefijo' },
+  // C-CAMIONES-CLASIFICADOS: la foto del aviso del camión y la de la carga recogida, del conductor.
+  'camiones/': { borra: 'prefijo' },
   // Se borran por las filas de la persona (las claves salen de estas tablas).
   'casos/': { borra: 'filas', tablas: ['ticket_adjuntos'] },
   'chat/': { borra: 'filas', tablas: ['mensajes_pedido'] },

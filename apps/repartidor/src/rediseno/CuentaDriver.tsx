@@ -130,6 +130,7 @@ export function CuentaDriver({
   puntosPorMedir = null,
   gerente = false,
   invitaClientes = false,
+  camiones = null,
   zonaYSoporte = null,
   timbre = null,
 }: {
@@ -151,6 +152,8 @@ export function CuentaDriver({
   gerente?: boolean;
   /** C-REFERIDOS-CLIENTES-CONDUCTOR: el programa está encendido en su ciudad. */
   invitaClientes?: boolean;
+  /** C-CAMIONES-CLASIFICADOS: la fila «Camiones»; `null` sin camión aprobado o con la ciudad cerrada. */
+  camiones?: ReactNode;
   /**
    * C-WHATSAPP-EN-CUENTA (16 dic 2026): el bloque «Tu zona y soporte» (`ZonaYSoporteDriver`), con el
    * grupo de su zona, quien lo atiende y los agentes cerca. Lo arma el inicio, que tiene la sesión.
@@ -251,6 +254,7 @@ export function CuentaDriver({
             alTocar={() => alIr('miRuta')}
             testID="cuenta-mi-ruta"
           />
+          {camiones}
           {puntosPorMedir != null ? (
             <FilaDriver
               icono="locate-outline"

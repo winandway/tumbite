@@ -18,6 +18,7 @@ import { MENSAJES_EN_PAPELES } from './mensajesEnPapeles';
 import { MENSAJES_EN_PAGO_COMIDA } from './mensajesEnPagoComida';
 import { MENSAJES_EN_CELULAR } from './mensajesEnCelular';
 import { MENSAJES_EN_AGUA } from './mensajesEnAgua';
+import { MENSAJES_EN_CAMIONES, MENSAJES_EN_PATRONES_CAMIONES } from './mensajesEnCamiones';
 import { MENSAJES_EN_COPIA_BASE, MENSAJES_EN_PATRONES_COPIA_BASE } from './mensajesEnCopiaBase';
 import { MENSAJES_EN_PREGUNTA_CORTA } from './mensajesEnPreguntaCorta';
 import {
@@ -707,6 +708,7 @@ export const MENSAJES_EN = new Map<string, string>([
     'That request was already decided or changed. Reload the page.',
   ],
   ...MENSAJES_EN_AGUA,
+  ...MENSAJES_EN_CAMIONES,
   ...MENSAJES_EN_COPIA_BASE,
   ...MENSAJES_EN_PREGUNTA_CORTA,
   ...MENSAJES_EN_VIAJE_DIRECTO,
@@ -3858,6 +3860,7 @@ export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = 
     (m) => `Your earnings changed. You can move up to ${m[1]}. Check the amount before confirming.`,
   ],
   ...MENSAJES_EN_PATRONES_COPIA_BASE,
+  ...MENSAJES_EN_PATRONES_CAMIONES,
   ...MENSAJES_EN_PATRONES_VIAJE_DIRECTO,
   ...MENSAJES_EN_PATRONES_CUPON_GERENTE,
   // C-FIADO-RECIBO (26 dic 2026): los montos van como los escribe el servidor.

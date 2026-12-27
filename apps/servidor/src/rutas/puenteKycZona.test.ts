@@ -76,6 +76,44 @@ describe('C-KYC-ZONA: verificaciones de la zona para los Gerentes', () => {
     expect(r.res.headers.get('cache-control')).toContain('no-store');
   });
 
+  it('un permiso o una foto de camión no le cae en la bandeja: solo lo decide el equipo de Divoox', async () => {
+    const { m, a, encender } = await escenario();
+    await encender();
+    const camionero = await m.conductor('Camionero De Ejemplo');
+    await m.DB.batch([
+      m.DB.prepare(
+        `INSERT INTO kyc (usuario_id, estado, doc_tipo, doc_frente, selfie, enviado_en, revisado_en)
+         VALUES (?, 'aprobado', 'identificacion', 'kyc/doc', 'kyc/cara', datetime('now', '-2 days'), datetime('now', '-1 day'))`,
+      ).bind(camionero.id),
+      m.DB.prepare(
+        "INSERT INTO vehiculos (id, conductor_id, tipo, placa, estado) VALUES ('camion-ejemplo', ?, 'carro', 'EJEMPLO1', 'aprobado')",
+      ).bind(camionero.id),
+      ...['rotc', 'foto'].map((tipo) =>
+        m.DB.prepare(
+          `INSERT INTO camiones_permisos (id, vehiculo_id, conductor_id, tipo, archivo, clave, creado_en)
+           VALUES (?1, 'camion-ejemplo', ?2, ?1, 'image/jpeg', ?1, datetime('now', '-1 hour'))`,
+        ).bind(tipo, camionero.id),
+      ),
+    ]);
+    const ver = async (como: 'gerente' | 'equipo', estado: string) => {
+      const ruta = `kyc?estado=${estado}&cuentas=todas`;
+      const r =
+        como === 'gerente'
+          ? await m.como(a.cookie, 'GET', `admin/${ruta}`)
+          : await m.admin('GET', ruta);
+      expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+      return r.datos as { solicitudes: Fila[]; totales?: Record<string, number> };
+    };
+    const esta = async (como: 'gerente' | 'equipo') => {
+      const listas = [];
+      for (const e of ['cuentas_nuevas', 'por_revisar'])
+        listas.push(...(await ver(como, e)).solicitudes);
+      return listas.some((f) => f.id === camionero.id);
+    };
+    expect(await esta('equipo')).toBe(true);
+    expect(await esta('gerente')).toBe(false);
+  });
+
   it('fuera de las rutas de verificación, el puente no abre nada', async () => {
     const { m, a, encender } = await escenario();
     await encender();
