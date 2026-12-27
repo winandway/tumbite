@@ -1261,3 +1261,4 @@ Detalle en `docs/investigaciones-rea/2026-12-24-ubicacion-que-no-se-pierde.md`, 
 - [x] [para: revisor-calidad] Web pública, todos los países. Dictamen previo en docs/autorizaciones/2026-12-24-web-portada.md. Richard autorizó la excepción de web.
 
 - [x] Camila Driver 04858e0cb1c. Corregido y comprobado en inteligencia.test.ts. Unificar negativas de inteligencia.ts líneas 259 y 540 y cerebro.ts línea 1425. Probar que dos avances y un «No me funciona» no activan una guía.
+- [ ] [para: desarrollador] Subir las 24 capturas nítidas de Docs que producción no sirve (27 dic, medido: 848 de 872 responden 200; faltan las de `gerente-comercios-*`, `gerente-cupones-*` y `gerente-casos-*`). Mientras tanto la lupa abre la liviana. `node scripts/docs/capturas-grandes.mjs` y `node scripts/docs/subir-capturas-grandes.mjs`.

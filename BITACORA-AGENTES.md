@@ -1,3 +1,4 @@
+2026-12-27 · sesión de trenes · la prueba de la lupa de Docs mide con la imagen asentada; causa: la nítida no existe en las vistas previas y su 404 llega tarde · por entrar en el próximo tren · fase-lupa-mide-quieta-27dic
 2026-12-27 · sesión de trenes · tren 44: tren 43 + pedido de nuevo se sube (b6aa649bbb0) + Camila en la web sin botón (123729a126f); no sube sin el verde propio de b6aa649bbb0 · en curso · fase-tren-27dic-cuarentaycuatro
 2026-12-27 · sesión de trenes · tren 43: premios con el cobro en revisión (c6c0c211035) y conductor automático colgado (b9a6c6f65fd); no sube sin ver pasar «Carro de punta a punta» en la vista previa del tren · en curso · fase-tren-27dic-cuarentaytres
 2026-12-26 · sesión de trenes · tren 42: Merchant sin permiso de fotos (4ed38747aeb), lista única de lo que falta (3b013a78d01) y correos (fe68d41c265); en legales.ts vale el párrafo del catálogo de Merchant, como acordaron G029 y G031 · ok · fase-tren-26dic-cuarentaydos
