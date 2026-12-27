@@ -94,7 +94,12 @@ export function ElegirPunto({
       // C-LUGARES-SANCIONADOS: tampoco arrastrando el mapa.
       if (lugarBloqueado(p)) {
         // El mapa vuelve al último punto bueno: el pin nunca muestra uno distinto del guardado.
-        setVista((v) => ({ centro: punto ?? v.centro, zoom: v.zoom }));
+        // Si ya estaba ahí, se corre un centímetro: con el mismo centro el mapa no se movería.
+        setVista((v) => {
+          const { lat, lng } = punto ?? v.centro;
+          const igual = v.centro.lat === lat && v.centro.lng === lng;
+          return { centro: { lat: igual ? lat + 1e-7 : lat, lng }, zoom: v.zoom };
+        });
         return setEstadoGps(sinServicio);
       }
       setEstadoGps('');

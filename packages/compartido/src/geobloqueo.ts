@@ -50,7 +50,7 @@ export type LugarConexion = {
   region?: string | null;
 };
 
-const sinTildes = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const sinTildes = (s: string) => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
 /**
  * ¿Ese lugar está bloqueado? Devuelve la jurisdicción («CU», «UA-43») o null si se puede usar Divoox.
@@ -93,8 +93,8 @@ export function lugarSimulado(valor: string | null | undefined): LugarConexion |
 
 /** Nombres de los países bloqueados como pueden aparecer escritos en una dirección. */
 const NOMBRES_PAISES: Record<string, string[]> = {
-  CU: ['cuba', 'republica de cuba', 'republic of cuba', 'isla de cuba', '古巴'],
-  IR: ['iran', 'islamic republic of iran', 'republica islamica de iran', '伊朗'],
+  CU: ['cuba', 'kuba', 'republica de cuba', 'republic of cuba', 'isla de cuba', '古巴', 'куба'],
+  IR: ['iran', 'islamic republic of iran', 'republica islamica de iran', '伊朗', 'иран'],
   KP: [
     'north korea',
     'corea del norte',
@@ -102,15 +102,17 @@ const NOMBRES_PAISES: Record<string, string[]> = {
     'dprk',
     'republica popular democratica de corea',
     '朝鲜',
+    'северная корея',
+    'кндр',
   ],
-  SY: ['syria', 'siria', 'syrian arab republic', 'republica arabe siria', '叙利亚'],
+  SY: ['syria', 'siria', 'syrian arab republic', 'republica arabe siria', '叙利亚', 'сирия'],
 };
 
 /** C-LUGARES-SANCIONADOS: las regiones ocupadas como las escriben Google y las personas. */
 const NOMBRES_REGIONES_ESCRITAS: [codigo: string, nombre: RegExp][] = [
-  ['UA-43', /\b(crimea|krym|sevastopol|simferopol)\b|克里米亚/],
-  ['UA-14', /\bdonetsk\b|顿涅茨克/],
-  ['UA-09', /\b(luhansk|lugansk)\b|卢甘斯克/],
+  ['UA-43', /\b(crimea|krym|sevastopol|simferopol)\b|克里米亚|крым|крим|севастополь|симферополь/],
+  ['UA-14', /\bdonetsk\b|顿涅茨克|донецк|донецьк/],
+  ['UA-09', /\b(luhansk|lugansk)\b|卢甘斯克|луганск|луганськ/],
 ];
 /** Con la región escrita, estas palabras no la convierten en otro lugar. */
 const RELLENO_REGION =
@@ -123,6 +125,7 @@ const RELLENO_REGION =
 const CIUDADES_A_SECAS = [
   ['CU', 'la habana', 'havana', 'habana', 'varadero', 'santiago de cuba', 'camaguey', 'holguin'],
   ['CU', 'guantanamo', 'guantanamo bay', 'pinar del rio', 'trinidad de cuba', 'trinidad cuba'],
+  ['CU', 'la habana vieja', 'habana vieja', 'old havana', 'centro habana', 'habana del este'],
   ['CU', 'bayamo', 'ciego de avila', 'sancti spiritus', 'guanabacoa', 'isla de la juventud'],
   ['CU', 'matanzas de cuba', 'matanzas cuba', 'cienfuegos cuba', 'santa clara cuba'],
   ['IR', 'tehran', 'teheran'],
@@ -131,7 +134,13 @@ const CIUDADES_A_SECAS = [
   ['UA-43', 'sevastopol', 'sebastopol', 'simferopol'],
 ] as const;
 /** Estas existen también en otros países (Damascus, Maryland): solo con su país escrito. */
-const CIUDADES_CON_PAIS = [['SY', 'damascus', 'damasco']] as const;
+const CIUDADES_CON_PAIS = [
+  ['CU', 'matanzas', 'cienfuegos', 'santa clara', 'villa clara', 'trinidad', 'santiago', 'granma'],
+  ['CU', 'artemisa', 'mayabeque', 'las tunas', 'manzanillo', 'baracoa', 'moa', 'vedado', 'miramar'],
+  ['IR', 'shiraz', 'mashhad', 'isfahan', 'tabriz', 'ahvaz', 'karaj', 'qom'],
+  ['KP', 'hamhung', 'chongjin', 'wonsan', 'nampo', 'kaesong'],
+  ['SY', 'damascus', 'damasco', 'homs', 'hama', 'latakia', 'idlib', 'tartus', 'raqqa'],
+] as const;
 
 /** Sin tildes, en minúsculas y sin signos: «República  de Cuba.» → «republica de cuba». */
 const llano = (s: string) =>
@@ -140,12 +149,29 @@ const llano = (s: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-/** Las partes de una dirección, sin las que son solo un código postal («…, Cuba, 10400»). */
-const partesDeDireccion = (texto: string): string[] => {
-  const partes = texto.split(/[,\n，]/).filter((x) => x.trim());
-  const conLetras = partes.filter((x) => !/^[\s\d-]+$/.test(x));
-  return conLetras.length ? conLetras : partes;
-};
+const sinApostrofo = (s: string) => llano(s.replace(/'/g, ''));
+
+/** El código postal, con o sin su etiqueta: «10400», «C.P. 10400», «ZIP 65453-0001». */
+const ETIQUETA_POSTAL = /\b(cp|c\. ?p\.|zip code|zip|codigo postal|postal code)(?= ?\d)/g;
+// Cuatro cifras son casi siempre el número de la casa («Cuba 1250»): cuentan de cinco en adelante.
+const CODIGO_POSTAL = /\b\d{5,6}\b/g;
+
+/**
+ * Las partes de una dirección, en llano y sin el código postal: da igual si van con comas, punto y coma,
+ * barras, guiones sueltos, paréntesis o en renglones, y si el código va delante, en medio o al final.
+ */
+const partesDeDireccion = (texto: string): string[] =>
+  sinTildes(texto)
+    .replace(/(\p{L})['’ʼ`´](?=\p{L})/gu, '$1')
+    .replace(/\bc\//g, 'calle ')
+    .split(/[,;|/()[\]·•_\r\n]|\s[-–—]\s/)
+    .map((x) => x.replace(/[^\p{L}\p{N}\s.'#-]/gu, ' '))
+    .map((x) => llano(x.replace(ETIQUETA_POSTAL, ' ').replace(CODIGO_POSTAL, ' ')))
+    .filter((x) => /\p{L}/u.test(x));
+
+const NOMBRES_EN_LLANO = new Map(
+  Object.entries(NOMBRES_PAISES).map(([codigo, nombres]) => [codigo, nombres.map(sinApostrofo)]),
+);
 
 /**
  * ¿El país de una dirección (de entrega o de facturación) está bloqueado? Acepta el código ISO
@@ -156,32 +182,36 @@ export function paisDeDireccionBloqueado(texto: string | null | undefined): stri
   const t = String(texto ?? '').trim();
   if (!t) return null;
   const partes = partesDeDireccion(t);
-  let ultimo = sinTildes(partes.at(-1) ?? '')
-    .replace(/\s+/g, ' ')
-    .replace(/[.]+$/, '');
-  // «La Habana, Cuba 10400»: el código postal no esconde el país.
-  if (partes.length > 1) ultimo = ultimo.replace(/\b\d{5}[\d-]*\b/g, '').trim();
+  const ultimo = partes.at(-1) ?? '';
   if (/^[a-z]{2}$/.test(ultimo) && PAISES_BLOQUEADOS.includes(ultimo.toUpperCase()))
     return ultimo.toUpperCase();
-  for (const [codigo, nombres] of Object.entries(NOMBRES_PAISES))
-    if (nombres.includes(ultimo)) return codigo;
-  const todo = llano(t);
-  // Sin comas: «Calle 23 Vedado La Habana Cuba».
+  for (const [codigo, nombres] of NOMBRES_EN_LLANO) if (nombres.includes(ultimo)) return codigo;
+  // El código de tres letras, solo detrás de otra parte («La Habana, CUB»): suelto es media palabra.
+  const deTres = /^(cu)b$|^(ir)n$|^pr(k)$|^(sy)r$/.exec(ultimo);
+  if (deTres && partes.length > 1)
+    return deTres[3] ? 'KP' : (deTres[1] ?? deTres[2] ?? deTres[4] ?? '').toUpperCase();
+  // Al revés, o con algo detrás del país: «Cuba, Havana, Vedado», «La Habana, Cuba, Caribbean».
+  for (const [codigo, ...ciudades] of CIUDADES_A_SECAS)
+    if (
+      NOMBRES_EN_LLANO.get(codigo)?.some((n) => partes.includes(n)) &&
+      ciudades.some((x) => partes.includes(x))
+    )
+      return codigo;
+  // Sin separadores: «Calle 23 Vedado La Habana 10400 Cuba».
   for (const [codigo, ...ciudades] of [...CIUDADES_A_SECAS, ...CIUDADES_CON_PAIS])
-    for (const nombre of new Map(Object.entries(NOMBRES_PAISES)).get(codigo) ?? [])
-      if (ciudades.some((x) => todo === `${x} ${nombre}` || todo.endsWith(` ${x} ${nombre}`)))
+    for (const nombre of [...(NOMBRES_EN_LLANO.get(codigo) ?? []), codigo.toLowerCase()])
+      if (ciudades.some((x) => ultimo === `${x} ${nombre}` || ultimo.endsWith(` ${x} ${nombre}`)))
         return codigo;
   // Las regiones ocupadas escritas en la dirección («Simferopol, Crimea»).
-  const sinPuntos = sinTildes(t);
+  const todo = partes.join(' ');
   for (const [codigo, nombre] of NOMBRES_REGIONES_ESCRITAS) {
-    if (!nombre.test(sinPuntos)) continue;
+    if (!nombre.test(todo)) continue;
     // Crimea, en cualquier parte del texto, como siempre. Donetsk y Luhansk también existen fuera
     // (una calle, la Donetsk de Rostov): cuentan si la dirección termina en ellas o en su país.
     if (codigo === 'UA-43') return codigo;
-    const fin = sinTildes(partes.at(-1) ?? '');
     if (
-      nombre.test(fin) ||
-      (/\b(ukraine|ucrania|russia|rusia)\b/.test(fin) && !/rostov/.test(todo))
+      nombre.test(ultimo) ||
+      (/\b(ukraine|ucrania|russia|rusia)\b/.test(ultimo) && !/rostov/.test(todo))
     )
       return codigo;
   }
@@ -201,7 +231,7 @@ export function busquedaBloqueada(texto: string | null | undefined): string | nu
   const region = q.replace(RELLENO_REGION, ' ').replace(/\s+/g, ' ').trim();
   for (const [codigo, nombre] of NOMBRES_REGIONES_ESCRITAS)
     if (region.replace(nombre, '').trim() === '' && nombre.test(region)) return codigo;
-  return String(texto ?? '').includes(',') ? paisDeDireccionBloqueado(texto) : null;
+  return /[,;|/(，；\r\n\d]/.test(String(texto ?? '')) ? paisDeDireccionBloqueado(texto) : null;
 }
 
 /**
@@ -209,9 +239,7 @@ export function busquedaBloqueada(texto: string | null | undefined): string | nu
  * Habana») o su última parte («Calle 23, La Habana»). «Calle La Habana, Valencia» y «Little Havana» no.
  */
 export function ciudadBloqueadaASecas(texto: string | null | undefined): string | null {
-  const q = llano(
-    (partesDeDireccion(String(texto ?? '')).at(-1) ?? '').replace(/\s\d{5}[\d-]*\s*$/, ''),
-  );
+  const q = partesDeDireccion(String(texto ?? '')).at(-1) ?? '';
   for (const [codigo, ...ciudades] of CIUDADES_A_SECAS)
     if ((ciudades as readonly string[]).includes(q)) return codigo;
   return null;
