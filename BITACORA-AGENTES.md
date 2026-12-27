@@ -1,3 +1,4 @@
+2026-12-27 · sesión de trenes · tren 45: avisos con el teléfono en frío (c4cadff0f1f) + la prueba de la lupa mide quieta (2049e1e16ac); la ubicación en emergencias salió por un rojo y va aparte · en curso · fase-tren-27dic-cuarentaycinco-b
 2026-12-27 · sesión de trenes · tren botón de emergencia: tren 44 + la petición sin cuerpo se acepta (b2276fb12aa), sola; no sube sin verify completo, visto del revisor y rojo visto · en curso · fase-tren-27dic-boton-emergencia
 2026-12-27 · sesión de trenes · la prueba de la lupa de Docs mide con la imagen asentada; causa: la nítida no existe en las vistas previas y su 404 llega tarde · por entrar en el próximo tren · fase-lupa-mide-quieta-27dic
 2026-12-27 · sesión de trenes · tren 44: tren 43 + pedido de nuevo se sube (b6aa649bbb0) + Camila en la web sin botón (123729a126f); no sube sin el verde propio de b6aa649bbb0 · en curso · fase-tren-27dic-cuarentaycuatro
