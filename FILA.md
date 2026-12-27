@@ -2,6 +2,7 @@
 
 ## 27 dic 2026 · C-CARGA-COMISION-UNA-REGLA, lo que queda (todos los países)
 
+- [ ] [para: Divoox, versión siguiente] Preparar la demostración de Camiones para la tienda (detalle en la carpeta privada del proyecto). Venezuela.
 - [ ] [para: Driver, versión siguiente] Navegando, el aviso de la hoja (mensaje nuevo o sin señal) en una sola línea que se abre al tocarla: el mapa manda (Gerencia, 27 dic). Todos los países.
 - [ ] [para: Driver, versión siguiente] Con la letra al 200 % y un aviso, que el cobro y el reloj de espera no queden debajo del botón, y que «1 mensaje nuevo» no se parta a mitad de palabra (320 × 568 y 360 × 640). Todos los países.
 - [ ] [para: web, módulo congelado] Con la web en inglés, la franja de arriba dice en español «Ábrelo en la app · Abrir» (visto en staging el 27 dic). Todos los países.
