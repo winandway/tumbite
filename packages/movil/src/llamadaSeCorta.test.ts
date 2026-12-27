@@ -150,6 +150,46 @@ describe('C-LLAMADA-WEB · colgar o salir corta la llamada en camino', () => {
     }
   });
 
+  it('con la red lenta, colgar y volver a llamar deja viva la segunda (también si salió y volvió)', async () => {
+    for (const como of ['colgar', 'salir']) {
+      // Como el servidor de verdad: mientras una suena, a quien vuelve a llamar le devuelve esa misma.
+      const vivasAlla = new Set<string>();
+      let creadas = 0;
+      const lentas: (() => void)[] = [];
+      h.pedir.mockImplementation(async (_m: string, ruta: string) => {
+        if (ruta === '/r/a') {
+          const id = [...vivasAlla][0] ?? `L${(creadas += 1)}`;
+          vivasAlla.add(id);
+          if (creadas === 1 && lentas.length === 0)
+            await new Promise<void>((ok) => lentas.push(ok));
+          return { llamada: { ...RESPUESTA.llamada, id } };
+        }
+        if (ruta.endsWith('/terminar')) {
+          vivasAlla.delete(ruta.split('/')[3]!);
+          return { estado: 'colgada' };
+        }
+        return { estado: vivasAlla.has(ruta.split('/')[3]!) ? 'llamando' : 'colgada' };
+      });
+      const v = render(tarjeta('a'));
+      await tocar('viaje-llamar-app');
+      if (como === 'salir') {
+        v.unmount();
+        render(tarjeta('a'));
+      } else await tocar('llamada-app-colgar');
+      await tocar('viaje-llamar-app');
+      lentas[0]!();
+      await pausa();
+      expect(vivas(), como).toBe(1);
+      expect(vivasAlla.size, como).toBe(1);
+      await tocar('llamada-app-colgar');
+      expect(vivas(), como).toBe(0);
+      expect(vivasAlla.size, como).toBe(0);
+      cleanup();
+      salas.length = 0;
+      h.pedir.mockReset();
+    }
+  });
+
   it('contestar y salir antes de que responda el servidor tampoco deja nada abierto', async () => {
     const lento = servidorLento();
     const v = render(tarjeta('a', { id: 'L1', de: 'cliente' }));
