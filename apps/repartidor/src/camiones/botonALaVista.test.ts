@@ -55,6 +55,7 @@ vi.mock('react-native', () => {
       );
     };
   return {
+    useWindowDimensions: () => ({ height: 914, fontScale: 1 }),
     Platform: sistema,
     Keyboard: {
       addListener: (n: string, f: never) => {
