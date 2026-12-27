@@ -135,12 +135,12 @@ async function mundoVe() {
       ).toBe(200);
     // C-REFERENCIA-PRIVADA: la oferta no trae la referencia ni las indicaciones; el pedido aceptado, sí.
     await e.m.DB.prepare(
-      "UPDATE pedidos SET direccion = 'Calle 5, El Vigía · Ref.: portón negro', notas = 'clave 1234' WHERE id = ?",
+      "UPDATE pedidos SET direccion = 'Calle 5, El Vigía · Ref.: portón negro', notas = 'clave 1234', para_nombre = 'Ana', para_telefono = '04140000000' WHERE id = ?",
     )
       .bind(id)
       .run();
     const oferta = (await ofertas(rep)).find((o) => o.id === id);
-    expect(oferta).toMatchObject({ direccion: 'Calle 5, El Vigía', notas: '' });
+    expect(oferta).toMatchObject({ direccion: 'Calle 5, El Vigía', notas: '', paraOtro: null });
     expect(
       (await e.m.llamar('POST', `/datos/repartidor/ofertas/${id}/aceptar`, {}, rep.token)).estado,
     ).toBe(200);
