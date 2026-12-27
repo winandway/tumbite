@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createElement, type ReactNode, useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -21,6 +23,7 @@ vi.mock('react-native', () => {
   return {
     View: caja,
     Image: () => null,
+    ScrollView: caja,
     Pressable: (p: P) =>
       createElement(
         'button',
@@ -52,7 +55,15 @@ vi.mock('@tumbite/movil', () => {
     Boton: (p: P) =>
       createElement('button', { 'data-testid': p.testID, onClick: p.alTocar }, p.texto as string),
     Campo: casilla('onChangeText'),
-    CampoDireccion: casilla('cambiar'),
+    CampoDireccion: (p: P) =>
+      createElement(
+        'div',
+        {
+          'data-testid': `${p.testID as string}-cerca`,
+          'data-cerca': JSON.stringify(p.cerca ?? null),
+        },
+        casilla('cambiar')(p),
+      ),
     CampoFecha: casilla('cambiar'),
     alSalirTelefono: () => () => undefined,
     almacenTelefono: { leer: async () => null, guardar: async () => {}, borrar: async () => {} },
@@ -68,6 +79,7 @@ vi.mock('@tumbite/movil/src/LlamadaPorApp', () => ({
   LlamadaPorApp: (p: P) => createElement('i', { 'data-testid': 'llamar', 'data-ruta': p.ruta }),
 }));
 vi.mock('./elegirDocumentos', () => ({ elegirDocumentos: vi.fn(), subirDocumento: vi.fn() }));
+vi.mock('../ubicacion', () => ({ miUbicacion: async () => null }));
 vi.mock('../inicio/HojaAbajo', () => ({ HojaAbajo: () => null }));
 vi.mock('./Armazon', () => ({
   PantallaDeCamiones: (p: P) => createElement('main', null, p.children, p.pie as ReactNode),
@@ -75,6 +87,7 @@ vi.mock('./Armazon', () => ({
   EstadoDeCarga: () => null,
   volverDeCamiones: vi.fn(),
 }));
+import { PantallaCamiones } from './PantallaCamiones';
 import { PantallaCarga } from './PantallaCarga';
 import { PantallaPublicar } from './PantallaPublicar';
 import { type ContratoVivo, PantallaFlete, TarjetaViva } from './TarjetaViva';
@@ -205,6 +218,65 @@ describe('al cambiar una carga, los puntos y la ciudad de entrega salen del serv
     expect(datos).toMatchObject({ entregar: 'Barquisimeto', recogerLat: 8.6 });
     expect(datos).not.toHaveProperty('entregarLat');
     expect(datos).not.toHaveProperty('zonaEntregaId');
+  });
+});
+
+describe('C-CAMIONES-CERCA-DE-LA-CIUDAD: las direcciones se buscan en la ciudad del flete', () => {
+  const cerca = (casilla: string) =>
+    JSON.parse(screen.getByTestId(`${casilla}-cerca`).getAttribute('data-cerca') ?? 'null');
+  const elVigia = { id: 'z1', nombre: 'El Vigía', pais: 'VE', lat: 8.6219, lng: -71.6506 };
+
+  it('sin punto de recogida, las dos casillas buscan cerca de la ciudad elegida', async () => {
+    params.valor = { zona: 'z1' };
+    servir(DETALLE);
+    const antes = pedir.getMockImplementation();
+    pedir.mockImplementation(async (metodo: string, ruta: string) =>
+      ruta === '/datos/camiones/ciudades' ? { ciudades: [elVigia] } : antes?.(metodo, ruta),
+    );
+    render(createElement(PantallaPublicar));
+    const centro = { lat: 8.6219, lng: -71.6506 };
+    await waitFor(() => expect(cerca('camiones-recoger')).toEqual(centro));
+    expect(cerca('camiones-entregar')).toEqual(centro);
+  });
+
+  it('con la recogida ya marcada, la entrega se busca cerca de ella', async () => {
+    params.valor = { cambiar: 'g1' };
+    servir(DETALLE);
+    render(createElement(PantallaPublicar));
+    await waitFor(() => expect(cerca('camiones-entregar')).toEqual({ lat: 8.6, lng: -71.6 }));
+  });
+});
+
+describe('C-CAMIONES-DICE-VENEZUELA: quien está fuera lo lee arriba', () => {
+  const una = { id: 'z1', nombre: 'El Vigía', pais: 'VE', lat: 8.6, lng: -71.6 };
+  const otra = { id: 'z2', nombre: 'Valencia', pais: 'VE', lat: 10.1, lng: -68 };
+  it.each([
+    ['fuera, directo a una ciudad', true, [una], 'camiones-publica'],
+    ['fuera, al elegir la ciudad', true, [una, otra], 'camiones-elegir-ciudad'],
+    ['en Venezuela, directo a su ciudad', false, [una], 'camiones-publica'],
+  ])('%s', async (_, desdeFuera, ciudades, pantalla) => {
+    params.valor = {};
+    pedir.mockImplementation(async (__: string, ruta: string) =>
+      ruta === '/datos/camiones/ciudades'
+        ? { desdeFuera, ciudades }
+        : { camiones: [], cargas: [], contratos: [], zona: null },
+    );
+    render(createElement(PantallaCamiones));
+    await screen.findByTestId(pantalla);
+    expect(screen.queryByTestId('camiones-en-venezuela')?.textContent ?? null).toBe(
+      desdeFuera ? 'Los camiones están en Venezuela. Contrata el tuyo desde donde estés.' : null,
+    );
+  });
+});
+
+describe('C-CAMIONES-DICE-VENEZUELA: el banner del inicio', () => {
+  it('recibe del servidor si la persona está fuera', () => {
+    const inicio = readFileSync(join(import.meta.dirname, '..', 'Inicio.tsx'), 'utf8');
+    expect(inicio).toMatch(
+      /const camionesDesdeFuera = Boolean\(servicios\?\.camiones\?\.desdeFuera\);/,
+    );
+    expect(inicio).toMatch(/bannerDeCamiones\(idioma, camionesDesdeFuera\)/);
+    expect(inicio).not.toMatch(/bannerDeCamiones\(idioma\)/);
   });
 });
 

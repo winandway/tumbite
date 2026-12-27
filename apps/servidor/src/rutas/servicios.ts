@@ -133,6 +133,7 @@ import { aprobarHabilitacionesSolas, habilitarConPapelesCompletos } from '../pla
 import { anotarDecisionHumana } from './verificacionConductor';
 import { CLAVE_REPARTO_TURNOS, modoDeReparto } from '../turnoReparto';
 import { textoParaLike } from '../limitesD1';
+import { desdeFuera } from '../camiones/desdeFuera';
 export const servicios = new Hono<{ Bindings: Env; Variables: Variables }>();
 type Db = D1Database;
 
@@ -540,7 +541,7 @@ servicios.get('/servicios', async (c) => {
   // prueba, donde se encendió solo para pruebas). Apagado en todas: el inicio queda como siempre y
   // Camiones ni siquiera viaja en la lista. Solo cuentan los países del servicio.
   const camion = lista.find((s) => s.id === 'camiones');
-  let camiones: { banner: boolean } | undefined;
+  let camiones: { banner: boolean; desdeFuera: boolean } | undefined;
   if (camion && camion.estado !== 'suspendido') {
     const f = await db
       .prepare(
@@ -569,11 +570,16 @@ servicios.get('/servicios', async (c) => {
       } catch (e) {
         console.error('camiones: configuración ilegible, se usa la de fábrica', String(e));
       }
-      camiones = { banner };
+      // C-CAMIONES-DICE-VENEZUELA: el banner le dice a quien está fuera dónde están los camiones.
+      camiones = { banner, desdeFuera: desdeFuera(c) };
     }
   }
   // Con sesión la lista es de esa persona (el piloto cambia lo que ve): nunca en la caché compartida.
-  c.header('cache-control', u ? 'private, no-store' : 'public, max-age=60');
+  // Con Camiones, la respuesta dice si pide desde fuera: solo la guarda ese teléfono, nunca una caché de todos.
+  c.header(
+    'cache-control',
+    u ? 'private, no-store' : camiones ? 'private, max-age=60' : 'public, max-age=60',
+  );
   // C-APP-DECLARA-LO-QUE-PINTA: la app que declara qué servicios pinta recibe solo esos. Igual para
   // todo el que declare lo mismo (la declaración va en la dirección: cada una tiene su caché).
   const pinta = loQuePinta(c.req.query('pinta'));
