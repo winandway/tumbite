@@ -43,6 +43,8 @@ emergenciasConductor.get('/admin/seguridad/emergencias', async (c) => {
           ...e,
           lat: null,
           lng: null,
+          // La hora de ese punto (C-EMERGENCIA-UBICACION-CON-HORA) se va con él.
+          ubicacion_en: null,
           conductor_lat: null,
           conductor_lng: null,
         })),
