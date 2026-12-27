@@ -118,3 +118,57 @@ it('con WhatsApp encendido, o si la base no contesta la lista, no monta ni publi
   await expect(s.demo.carga()).rejects.toThrow('PARADA');
   expect(await s.uno('SELECT COUNT(*) AS n FROM camiones_cargas')).toBe(0);
 });
+
+/** Otro conductor con camión a la vista, de los que no son de nadie. */
+async function otroCamion(s: Awaited<ReturnType<typeof sitio>>) {
+  const o = await s.m.cuenta('repartidor', 'Otro Conductor');
+  const poner = (sql: string, ...v: unknown[]) =>
+    s.m.DB.prepare(sql)
+      .bind(...v)
+      .run();
+  await poner(
+    'INSERT OR IGNORE INTO repartidores (usuario_id, zona_id) VALUES (?, ?)',
+    o.id,
+    CIUDAD.id,
+  );
+  await poner('UPDATE repartidores SET zona_id = ? WHERE usuario_id = ?', CIUDAD.id, o.id);
+  await poner(
+    `INSERT INTO vehiculos (id, conductor_id, tipo, carroceria, marca, modelo, anio, color, placa, plazas, estado)
+     VALUES ('otro', ?, 'carro', 'camion_mudanza', 'Ford', 'Cargo', 2015, 'Azul', 'ZZ00001', 2, 'aprobado')`,
+    o.id,
+  );
+  await poner(
+    `INSERT INTO kyc (usuario_id, estado, doc_tipo) VALUES (?, 'aprobado', 'identificacion')
+     ON CONFLICT(usuario_id) DO UPDATE SET estado = 'aprobado'`,
+    o.id,
+  );
+  return { ...o, poner };
+}
+
+it('otro conductor con los avisos del navegador puestos frena la carga', async () => {
+  const s = await sitio();
+  const o = await otroCamion(s);
+  await s.demo.montar();
+  await o.poner(
+    `INSERT INTO suscripciones_web (endpoint, usuario_id, app, p256dh, auth)
+     VALUES ('https://aviso.invalid/1', ?, 'repartidor', 'x', 'x')`,
+    o.id,
+  );
+  await expect(s.demo.carga()).rejects.toThrow('sonaría');
+  expect(await s.uno('SELECT COUNT(*) AS n FROM camiones_cargas')).toBe(0);
+});
+
+it('si al encender se abriera otra ciudad, no monta', async () => {
+  const s = await sitio();
+  await s.m.DB.prepare(
+    `INSERT INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa)
+     VALUES ('VE-OTRA', 'Otra', 'VE', 'USD', 'America/Caracas', 9, -70, 5, 1)`,
+  ).run();
+  await s.m.DB.prepare(
+    `INSERT INTO servicios_zona (servicio_id, zona_id, estado) VALUES ('camiones', 'VE-OTRA', 'disponible')
+     ON CONFLICT DO UPDATE SET estado = 'disponible'`,
+  ).run();
+  const antes = await s.general();
+  await expect(s.demo.montar()).rejects.toThrow('ciudad(es) más');
+  expect([await s.general(), await s.cuentas()]).toEqual([antes, 0]);
+});

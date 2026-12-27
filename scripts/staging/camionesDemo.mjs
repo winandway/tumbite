@@ -25,20 +25,20 @@ export function demoCamiones({ pedir, sql, q, equipo, leer, guardar, decir, url 
          JOIN repartidores d ON d.usuario_id = u.id
          JOIN kyc k ON k.usuario_id = u.id AND k.estado = 'aprobado'
          LEFT JOIN camiones_fichas f ON f.vehiculo_id = v.id
-         LEFT JOIN dispositivos t ON t.usuario_id = u.id AND t.activo = 1
         WHERE v.tipo = 'carro' AND v.estado = 'aprobado' AND v.carroceria IS NOT NULL
           AND COALESCE(f.visible, 1) = 1 AND u.id != ${q(mio ?? '')}
         GROUP BY u.id`,
-      'u.correo, u.telefono, COUNT(DISTINCT t.token) AS telefonos',
+      // Donde sonaría: su teléfono o su navegador, activo o no, en la app que sea.
+      `u.correo, u.telefono, (SELECT COUNT(*) FROM dispositivos t WHERE t.usuario_id = u.id)
+         + (SELECT COUNT(*) FROM suscripciones_web w WHERE w.usuario_id = u.id) AS telefonos`,
     );
   const general = async () =>
     (await pedir('GET', '/datos/admin/servicios', undefined, equipo)).servicios.find(
       (s) => s.id === 'camiones',
     )?.estado;
-  const ciudadAhora = async () =>
-    (await pedir('GET', '/datos/admin/camiones', undefined, equipo)).zonas.find(
-      (z) => z.id === CIUDAD.id,
-    );
+  const ciudades = async () =>
+    (await pedir('GET', '/datos/admin/camiones', undefined, equipo)).zonas;
+  const ciudadAhora = async () => (await ciudades()).find((z) => z.id === CIUDAD.id);
 
   async function revisar() {
     const { config } = await pedir('GET', '/datos/admin/camiones', undefined, equipo);
@@ -171,7 +171,16 @@ export function demoCamiones({ pedir, sql, q, equipo, leer, guardar, decir, url 
     await exigirSoloElMio();
     const d = leer() ?? { url, ciudad: CIUDAD };
     // Antes de tocar nada: encender la ciudad también enciende el servicio general, y hay que devolverlo.
-    if (!d.montado) Object.assign(d, { montado: true, general: await general() });
+    if (!d.montado) {
+      const antes = await general();
+      // Con el servicio general apagado, una ciudad marcada no se ve; al encenderlo, se abriría también.
+      const otras = (await ciudades()).filter(
+        (z) => z.id !== CIUDAD.id && z.estado === 'disponible',
+      ).length;
+      if (antes !== 'disponible' && otras)
+        throw new Error(`PARADA: también se abriría Camiones en ${otras} ciudad(es) más`);
+      Object.assign(d, { montado: true, general: antes });
+    }
     guardar(d);
     await conductor(d);
     await cuenta(d, 'cliente', 'Paula Cliente', 'cliente');
@@ -247,8 +256,12 @@ export function demoCamiones({ pedir, sql, q, equipo, leer, guardar, decir, url 
     });
     await intentar('comprobar', async () => {
       const ciudad = await ciudadAhora();
-      if (ciudad?.estado !== 'suspendido' || ciudad.cargasAbiertas !== 0)
-        throw new Error(`${ciudad?.estado}, ${ciudad?.cargasAbiertas} cargas abiertas`);
+      if (ciudad?.estado !== 'suspendido') throw new Error(`la ciudad quedó ${ciudad?.estado}`);
+      const id = d.cliente && (await idDe(d.cliente));
+      const [mias] = await sql(
+        `SELECT COUNT(*) AS n FROM camiones_cargas WHERE cliente_id = ${q(id ?? '')} AND estado = 'abierta'`,
+      );
+      if (mias?.n !== 0) throw new Error(`quedan ${mias?.n} cargas abiertas`);
       const ahora = await general();
       if (d.general && ahora !== d.general) throw new Error(`el servicio general quedó ${ahora}`);
     });

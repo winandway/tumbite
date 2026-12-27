@@ -27,6 +27,6 @@ export function motivosParaNoAvisar({ smsActivo, whatsappActivo, otros }) {
     correos > 0 && `${correos} conductor(es) con un correo que puede ser de alguien`,
     celulares > 0 &&
       `${celulares} conductor(es) con un celular o WhatsApp que puede ser de alguien`,
-    abiertos > 0 && `${abiertos} conductor(es) con un teléfono que sonaría`,
+    abiertos > 0 && `${abiertos} conductor(es) con un teléfono o un navegador que sonaría`,
   ].filter(Boolean);
 }

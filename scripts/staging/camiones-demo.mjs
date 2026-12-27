@@ -15,7 +15,7 @@
 // Las cuentas quedan en ~/.config/tumbite/camiones-staging.json, nunca en el repositorio ni en pantalla.
 // Uso: node scripts/staging/camiones-demo.mjs revisar|montar|carga|desmontar
 /* eslint-disable security/detect-non-literal-fs-filename -- archivo fijo de la carpeta privada */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { URL_PRUEBAS, api, exigirSitioDePruebas, q, sql } from '../aceptacion/base-pruebas.mjs';
@@ -40,6 +40,10 @@ const demo = demoCamiones({
   ...{ pedir, sql, q, url: URL_PRUEBAS, decir: (t) => console.log(t) },
   equipo: (await entrarSuperadmin()).token,
   leer: () => (existsSync(ARCHIVO) ? JSON.parse(readFileSync(ARCHIVO, 'utf8')) : null),
-  guardar: (d) => writeFileSync(ARCHIVO, JSON.stringify(d, null, 2), { mode: 0o600 }),
+  // Primero aparte y después de un golpe: un corte al escribir no deja el archivo a medias.
+  guardar: (d) => {
+    writeFileSync(`${ARCHIVO}.nuevo`, JSON.stringify(d, null, 2), { mode: 0o600 });
+    renameSync(`${ARCHIVO}.nuevo`, ARCHIVO);
+  },
 });
 if ((await new Map(Object.entries(demo)).get(paso)()) === false) process.exitCode = 1;
