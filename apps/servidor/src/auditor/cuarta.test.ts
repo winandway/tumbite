@@ -57,7 +57,13 @@ describe('C-CAMILA-AUDITOR · sin respuesta no hay plazo', () => {
     const conecta = await sinContestar(NO_CONECTA);
     await e.conexion(conecta.cuenta, 101, 'rechazado');
     expect(await e.vuelta()).toMatchObject({ avanzo: true });
-    for (const { asunto } of [recarga, licencia, insiste])
+    // Al primer reclamo sí le contestaron, y su plazo venció: volver a escribir no lo corre.
+    expect(await e.asunto(insiste.asunto)).toMatchObject({
+      estado: 'fallido',
+      razon: 'sigue_sin_atender',
+      depende: 'equipo',
+    });
+    for (const { asunto } of [recarga, licencia])
       expect(await e.asunto(asunto)).toMatchObject({
         estado: 'pendiente',
         razon: 'falta_aprobacion',

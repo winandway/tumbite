@@ -54,6 +54,14 @@ export type Parte = {
 /** Lo que escribió, y si lo último que le habían dicho fue preguntarle si se resolvió. */
 export type Dicho = { en: number; texto: string; preguntaron: boolean };
 
+/** El asunto como estaba cuando ella volvió a escribir: un reclamo con lo que se le había contestado. */
+export type Reclamo = {
+  parte: Parte;
+  fin: number;
+  dichos: readonly Dicho[];
+  diceNo: number | null;
+};
+
 export type Asunto = Parte & {
   /** El id del primer mensaje de la persona: repasar el mismo tramo no crea otro asunto. */
   id: string;
@@ -67,6 +75,10 @@ export type Asunto = Parte & {
   dichos: readonly Dicho[];
   /** El asunto como estaba antes de lo que ella escribió a esa hora o después. */
   hasta: (en: number) => Parte;
+  /** Cada reclamo tiene su propio plazo: lo que ella escriba después no se lo corre. Falta el último. */
+  reclamos: () => Reclamo[];
+  /** La última vez que dijo que ya quedó, hasta esa hora. */
+  diceSiHasta: (en: number) => number | null;
   diceSi: number | null;
   diceNo: number | null;
   /** Solo saludos, gracias o emojis: no hay nada que medir. */
@@ -161,6 +173,13 @@ function cerrar(
           .slice(primeraRespuesta)
           .filter((m) => m.autor === 'persona' && !m.texto.startsWith('('));
   const ultimo = deLaPersona.filter((m) => m.r <= limite).at(-1);
+  const noes = despues.filter((m) => diceQueSigue(m.texto, m.preguntaron)).map((m) => m.t);
+  const sies = despues.filter((m) => m.ya).map((m) => m.t);
+  const dichos = deLaPersona.map((m) => ({
+    en: m.t,
+    texto: m.texto,
+    preguntaron: m.preguntaron,
+  }));
   const entero = parteDe(suyo, avisoPrevio);
   const partes = new Map<number, Parte>();
   return {
@@ -172,7 +191,7 @@ function cerrar(
     fin: (suyo.at(-1) ?? primero).t,
     ultimo: ultimo ? { id: ultimo.id, en: ultimo.creado_en } : null,
     ...entero,
-    dichos: deLaPersona.map((m) => ({ en: m.t, texto: m.texto, preguntaron: m.preguntaron })),
+    dichos,
     soloCortesia: deLaPersona.every((m) => esCortesia(m.texto)),
     hasta: (en) => {
       const corte = suyo.findIndex((m) => m.autor === 'persona' && m.t >= en);
@@ -181,8 +200,26 @@ function cerrar(
       partes.set(corte, ya);
       return ya;
     },
-    diceSi: despues.filter((m) => m.ya).at(-1)?.t ?? null,
-    diceNo: despues.filter((m) => diceQueSigue(m.texto, m.preguntaron)).at(-1)?.t ?? null,
+    reclamos: () =>
+      suyo.flatMap((m, i) => {
+        // Un «gracias» o un «hola» no abre otro plazo.
+        if (m.autor !== 'persona' || !(deFondo(m) || noes.includes(m.t))) return [];
+        const largo = suyo.slice(i + 1).findIndex((x) => x.autor === 'persona');
+        if (largo < 0) return [];
+        const hastaAhi = suyo.slice(0, i + 1 + largo);
+        const cuantos = hastaAhi.filter((x) => x.autor === 'persona').length;
+        return [
+          {
+            parte: parteDe(hastaAhi, avisoPrevio),
+            fin: (hastaAhi.at(-1) ?? m).t,
+            dichos: dichos.slice(0, cuantos),
+            diceNo: noes.filter((t) => t <= m.t).at(-1) ?? null,
+          },
+        ];
+      }),
+    diceSiHasta: (en) => sies.filter((t) => t <= en).at(-1) ?? null,
+    diceSi: sies.at(-1) ?? null,
+    diceNo: noes.at(-1) ?? null,
   };
 }
 

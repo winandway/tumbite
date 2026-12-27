@@ -141,6 +141,8 @@ async function vida(
   e: Escenario,
   { pasa, elegir }: ReturnType<typeof azarDe>,
   alas: (horas: number, pasa: () => Promise<unknown>) => void,
+  /** Además, algunos vuelven a escribir cada veinte horas, con o sin respuesta. */
+  insisten: boolean,
 ) {
   const p = await e.persona({ rol: 'repartidor' });
   const vehiculoId = await e.vehiculo(p.cuenta);
@@ -181,6 +183,11 @@ async function vida(
   const luego = elegir([null, null, 'Sigue igual', 'Todavía no', 'Ok gracias', 'Ya pude']);
   if (luego) dice('persona', luego, horas - 2);
   if (luego === 'Sigue igual' && pasa(0.5)) dice('persona', 'Ya pude', horas - 9);
+  if (insisten && pasa(0.35))
+    for (let h = horas - 20; h > horas - 170; h -= 20) {
+      dice('persona', elegir(['Sigue igual', reclama, '¿Hola?', 'Ya pude', '¿Cuánto cobran?']), h);
+      if (pasa(0.6)) dice(contesta, '¿Te funcionó?', h - 1);
+    }
   // Vuelve otro día: con lo mismo, con una cortesía o con otra cosa.
   if (pasa(0.4)) {
     const vuelve = horas - elegir([100, 130]);
@@ -189,6 +196,26 @@ async function vida(
   }
   if (pasa(0.1)) alas(horas - 3, () => e.ticketPorCorreo(`${p.cuenta}@ejemplo.com`, horas - 3));
   if (pasa(0.1)) alas(horas - 3, () => e.caso(p, horas - 3, null));
+}
+
+/** La vida pasa entre vuelta y vuelta: lo guardado es lo mismo que sale en seco y un «Fallido» solo se reabre. */
+async function conLaVidaPasando(semilla: number, insisten = false) {
+  const e = await escenario();
+  const azar = azarDe(semilla);
+  const sucesos: { horas: number; pasa: () => Promise<unknown> }[] = [];
+  for (let i = 0; i < 160; i++)
+    await vida(e, azar, (horas, pasa) => sucesos.push({ horas, pasa }), insisten);
+  for (let horas = 0; horas <= 300; horas += azar.elegir([5, 7, 11, 23]))
+    sucesos.push({ horas, pasa: () => e.vuelta({ horas }) });
+  sucesos.sort((a, b) => b.horas - a.horas);
+  for (const { pasa } of sucesos) await pasa();
+  await e.vuelta();
+  const filas = await igualQueEnSeco(e);
+  const { results } = await e.DB.prepare(
+    "SELECT asunto_id, estado FROM auditor_historial WHERE antes = 'fallido' AND estado <> 'reabierto'",
+  ).all();
+  expect(results).toEqual([]);
+  return filas;
 }
 
 describe('C-CAMILA-AUDITOR · prueba de conjunto', { timeout: 120_000 }, () => {
@@ -237,21 +264,7 @@ describe('C-CAMILA-AUDITOR · prueba de conjunto', { timeout: 120_000 }, () => {
   });
 
   it('con la vida pasando entre vuelta y vuelta: mismo resultado, y un «Fallido» solo pasa a «Reabierto»', async () => {
-    const e = await escenario();
-    const azar = azarDe(6);
-    const sucesos: { horas: number; pasa: () => Promise<unknown> }[] = [];
-    for (let i = 0; i < 160; i++)
-      await vida(e, azar, (horas, pasa) => sucesos.push({ horas, pasa }));
-    for (let horas = 0; horas <= 300; horas += azar.elegir([5, 7, 11, 23]))
-      sucesos.push({ horas, pasa: () => e.vuelta({ horas }) });
-    sucesos.sort((a, b) => b.horas - a.horas);
-    for (const { pasa } of sucesos) await pasa();
-    await e.vuelta();
-    const filas = await igualQueEnSeco(e);
-    const { results } = await e.DB.prepare(
-      "SELECT asunto_id, estado FROM auditor_historial WHERE antes = 'fallido' AND estado <> 'reabierto'",
-    ).all();
-    expect(results).toEqual([]);
+    const filas = await conLaVidaPasando(6);
     // La mezcla llega a los siete estados y a cada razón de lo que sigue mal: si no, no probaría nada.
     expect(new Set(filas.map((f) => f.estado)).size).toBe(7);
     const razones = new Set(filas.map((f) => f.razon.split(':')[0]));
@@ -268,4 +281,12 @@ describe('C-CAMILA-AUDITOR · prueba de conjunto', { timeout: 120_000 }, () => {
     ])
       expect(razones, r).toContain(r);
   });
+
+  it.each([8, 10, 14])(
+    'y con gente que insiste cada veinte horas (semilla %i), también',
+    async (n) => {
+      const filas = await conLaVidaPasando(n, true);
+      expect(filas.filter((f) => f.estado === 'fallido').length).toBeGreaterThan(50);
+    },
+  );
 });

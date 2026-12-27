@@ -1,0 +1,115 @@
+import { describe, expect, it } from 'vitest';
+import { AHORA, escenario } from '../pruebas/auditor';
+import { medirEnSeco } from './enSeco';
+import { esCortesia } from './temas';
+
+/**
+ * C-CAMILA-AUDITOR (27 dic 2026) — todos los países. La séptima vuelta: el plazo de un reclamo no se corre
+ * porque la persona vuelva a escribir, y pedir ayuda no es una cortesía. Todo es inventado.
+ */
+type Escenario = Awaited<ReturnType<typeof escenario>>;
+const NO_CONECTA = 'No me puedo conectar';
+const LICENCIA = 'No me han aprobado la licencia';
+const enSeco = async (e: Escenario, id: string, horas = 0) =>
+  (await medirEnSeco(e.DB, { ahora: AHORA - horas * 3_600_000 })).asuntos.find((a) => a.id === id);
+
+/** Reclama hace 200 horas y vuelve a escribir cada veinte, con o sin respuesta, hasta `hasta`. */
+async function insiste(
+  e: Escenario,
+  texto: string,
+  { contestan = true, dice = 'Sigue igual', hasta = 60 } = {},
+) {
+  const p = await e.persona({ rol: 'repartidor' });
+  const asunto = await e.pregunta(p, texto, 200);
+  for (let h = 180; h >= hasta; h -= 20) {
+    await e.dice(p, 'persona', dice, h);
+    if (contestan) await e.dice(p, 'camila', 'Cierra la app y vuelve a abrirla.', h - 0.5);
+  }
+  return { ...p, asunto };
+}
+
+describe('C-CAMILA-AUDITOR · insistir no corre el plazo', () => {
+  it('con registro: la licencia sin revisar sale «Fallido», del equipo, aunque siga escribiendo', async () => {
+    const e = await escenario();
+    const igual = { estado: 'fallido', razon: 'sigue_sin_atender', depende: 'equipo' };
+    const suyos = [
+      await insiste(e, LICENCIA),
+      await insiste(e, LICENCIA, { contestan: false }),
+      // Volver a escribir sin quejarse tampoco le da más tiempo a nadie.
+      await insiste(e, LICENCIA, { dice: '¿Hola, alguien me lee?' }),
+    ];
+    for (const p of suyos) await e.subirPapel(p.cuenta, 250);
+    await e.vuelta({ horas: 135 });
+    for (const p of suyos) expect((await e.asunto(p.asunto))?.estado).toBe('pendiente');
+    // Su plazo son 72 horas desde la primera respuesta.
+    await e.vuelta({ horas: 120 });
+    for (const [i, p] of suyos.entries()) {
+      expect(await e.asunto(p.asunto), String(i)).toMatchObject(igual);
+      expect(await enSeco(e, p.asunto, 120), String(i)).toMatchObject(igual);
+      expect(await enSeco(e, p.asunto), String(i)).toMatchObject(igual);
+    }
+  });
+
+  it('sin registro: «sigue igual» cada veinte horas sale «Fallido» al vencer la primera queja', async () => {
+    const e = await escenario();
+    const igual = { estado: 'fallido', razon: 'dice_que_sigue', depende: 'sin_saber' };
+    const suyos = [
+      await insiste(e, 'La app no abre'),
+      await insiste(e, 'La app no abre', { contestan: false }),
+    ];
+    await e.vuelta({ horas: 158 });
+    for (const p of suyos)
+      expect(await e.asunto(p.asunto)).toMatchObject({ estado: 'pendiente', razon: 'plazo_corre' });
+    await e.vuelta({ horas: 150 });
+    for (const [i, p] of suyos.entries()) {
+      expect(await e.asunto(p.asunto), String(i)).toMatchObject(igual);
+      expect(await enSeco(e, p.asunto, 150), String(i)).toMatchObject(igual);
+      expect(await enSeco(e, p.asunto), String(i)).toMatchObject(igual);
+    }
+  });
+
+  it('atendido después del plazo no se confirma porque ella haya insistido', async () => {
+    const e = await escenario();
+    const p = await insiste(e, LICENCIA, { hasta: 120 });
+    await e.decidirPapel(await e.subirPapel(p.cuenta, 250), 100, 'aprobado');
+    await e.vuelta();
+    expect(await e.asunto(p.asunto)).toMatchObject({
+      estado: 'fallido',
+      razon: 'se_atendio_tarde',
+    });
+  });
+
+  it('lo que se arregló a tiempo sigue bien: con constancia, o porque ella lo dijo', async () => {
+    const e = await escenario();
+    const conPapel = await insiste(e, LICENCIA, { hasta: 160 });
+    await e.decidirPapel(await e.subirPapel(conPapel.cuenta, 250), 150, 'aprobado');
+    // La queja de las 180 vence a las 155 y pico: a las 170 dice que ya, y vuelve por otra cosa.
+    const loDijo = await e.persona({ rol: 'repartidor' });
+    const suyo = await e.pregunta(loDijo, NO_CONECTA, 200);
+    await e.dice(loDijo, 'persona', 'Sigue igual', 180);
+    await e.dice(loDijo, 'camila', '¿Te funcionó?', 179);
+    await e.dice(loDijo, 'persona', 'Ya funciona', 170);
+    for (const h of [150, 130, 110])
+      await e.dice(loDijo, 'persona', '¿Cuánto cobran de comisión?', h);
+    await e.vuelta();
+    expect(await e.asunto(conPapel.asunto)).toMatchObject({ estado: 'resuelto_confirmado' });
+    expect((await e.asunto(suyo))?.estado).not.toBe('fallido');
+  });
+});
+
+describe('C-CAMILA-AUDITOR · pedir ayuda no es una cortesía', () => {
+  it('«ayuda» solo lo es al dar las gracias', async () => {
+    for (const x of ['Ayuda', 'Camila ayuda', 'Hola, ayuda', 'Buenas noches ayuda'])
+      expect(esCortesia(x), x).toBe(false);
+    for (const x of ['Gracias por tu ayuda', 'Mil gracias por la ayuda', 'Hola, buenas', '👍'])
+      expect(esCortesia(x), x).toBe(true);
+    const e = await escenario();
+    const p = await e.persona({ rol: 'repartidor' });
+    const asunto = await e.dice(p, 'persona', 'Hola, ayuda', 100);
+    await e.vuelta();
+    expect(await e.asunto(asunto)).toMatchObject({
+      estado: 'sin_evidencia',
+      razon: 'sin_respuesta',
+    });
+  });
+});

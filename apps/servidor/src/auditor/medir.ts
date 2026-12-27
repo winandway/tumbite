@@ -1,8 +1,8 @@
 import { armarAsuntos, type Asunto, type Mensaje, type Parte } from './asuntos';
 import { conQuien } from './depende';
 import { COLUMNAS, type Fila } from './escrituras';
-import { cumpleSalvoLoEscrito, decidirEstado, loQueQuitaDespues } from './estados';
-import { type Hecho, leerTema } from './expediente';
+import { cumpleSalvoLoEscrito, decidirEstado, loQueQuitaDespues, type Veredicto } from './estados';
+import { type Hecho, type Lectura, leerTema } from './expediente';
 import { FUENTES, HORAS_MAXIMAS } from './fuentes';
 import { DIAS_RECARGA, leerCuentas, leerFrenadas, leerHechos, type Pedido } from './hechos';
 import { estaResuelto } from './numeros';
@@ -28,6 +28,7 @@ import { ValorProhibido } from './soloLeer';
  */
 type Persona = { id: string; usuario_id: string | null; correo: string | null };
 type Abierto = { de: string; creado_en: string };
+type Decidido = { v: Veredicto; parte: Parte; lecturas: Lectura[] };
 /** Cómo queda el asunto y, si no se confirmó, en cuál de las seis condiciones cayó. */
 export type Medido = { fila: Fila; cayo: Condicion | null };
 export type Medicion = {
@@ -74,6 +75,17 @@ function desdeCuando(suyos: readonly Fila[], nuevo: number | undefined, repaso: 
   return pegado ? inicio(pegado) : nuevo;
 }
 
+const leerTemas = (
+  parte: Parte,
+  dichos: Asunto['dichos'],
+  hechos: readonly Hecho[],
+  enContra: boolean,
+  ahora: number,
+): Lectura[] =>
+  parte.temas
+    .filter((t) => FUENTES.has(t))
+    .map((tema) => leerTema(tema, parte, dichos, hechos, enContra, ahora));
+
 /**
  * Con qué se decide: el asunto como estaba al quedar bien, si en algún momento quedó, o entero. Lo que la
  * persona escribió después no cambia lo que constaba: lo mira la condición «nada en contra».
@@ -83,11 +95,8 @@ function lecturasDe(
   hechos: readonly Hecho[],
   enContra: boolean,
   ahora: number,
-): { parte: Parte; lecturas: ReturnType<typeof leerTema>[] } {
-  const leer = (parte: Parte) =>
-    parte.temas
-      .filter((t) => FUENTES.has(t))
-      .map((tema) => leerTema(tema, parte, a.dichos, hechos, enContra, ahora));
+): { parte: Parte; lecturas: Lectura[] } {
+  const leer = (parte: Parte) => leerTemas(parte, a.dichos, hechos, enContra, ahora);
   const buenos = hechos
     .filter((h) => h.lado === 'bien' && h.en > a.inicio && h.en <= ahora)
     .map((h) => h.en)
@@ -289,7 +298,6 @@ export async function medir(
     const susTickets = llavesDe(suya).flatMap((llave) => ticketsDe.get(llave) ?? []);
     const enContra = susCasos.length > 0 || susTickets.length > 0 || frenadas.has(cuenta?.id ?? '');
     const suyos = enSuVentana(hechos.get(cuenta?.id ?? '') ?? [], a);
-    const { parte, lecturas } = lecturasDe(a, suyos, enContra, ahora);
     const esUltimo = armados.get(a.personaId)?.at(-1)?.id === a.id;
     const casoAbierto = susCasos.some((c) => {
       const t = ms(c.creado_en) ?? 0;
@@ -301,17 +309,49 @@ export async function medir(
       const t = ms(k.creado_en) ?? 0;
       return t >= a.inicio - margen && t <= a.fin + margen;
     });
-    const horas = Math.max(0, ...conFuente(a).map((t) => FUENTES.get(t)?.horas ?? 0));
-    const vence = Math.max(a.fin + margen, a.respuesta === null ? 0 : a.respuesta + horas * HORA);
-    const v = decidirEstado({
-      asunto: { ...parte, diceSi: a.diceSi, diceNo: a.diceNo },
-      lecturas,
-      conCuenta: Boolean(cuenta),
-      casoAbierto,
-      ticketAbierto,
-      cerrado: ahora >= vence,
+    const venceEl = (p: Parte, fin: number) => {
+      const horas = Math.max(0, ...p.temas.map((t) => FUENTES.get(t)?.horas ?? 0));
+      return Math.max(fin + margen, p.respuesta === null ? 0 : p.respuesta + horas * HORA);
+    };
+    const vence = venceEl(a, a.fin);
+    // Repetir la queja no adelanta el plazo de la primera.
+    let plazo = 0;
+    const reclamos = a.reclamos().map((r) => {
+      plazo = Math.max(plazo, venceEl(r.parte, r.fin));
+      return { ...r, vence: plazo };
     });
-    const sinFin = casoAbierto || ticketAbierto || lecturas.some((l) => l.sigueVivo);
+    // Se sigue mirando hasta que venza el último plazo, sea el del asunto o el de un reclamo suyo.
+    const ultimoPlazo = Math.max(vence, ...reclamos.map((r) => r.vence));
+    const comoEsta = { conCuenta: Boolean(cuenta), casoAbierto, ticketAbierto };
+    // Un reclamo vencido puede seguir vivo: el papel que volvió a subir tiene su propio plazo.
+    let vivo = false;
+    const alVencer = (): Decidido | null => {
+      for (const r of reclamos) {
+        if (ahora < r.vence) continue;
+        const suyas = leerTemas(r.parte, r.dichos, suyos, enContra, ahora);
+        const v = decidirEstado({
+          ...comoEsta,
+          // Lo que dijo después de su plazo ya no cuenta para este reclamo.
+          asunto: { ...r.parte, diceSi: a.diceSiHasta(r.vence), diceNo: r.diceNo },
+          lecturas: suyas,
+          cerrado: true,
+        });
+        if (v.estado === 'fallido') return { v, parte: r.parte, lecturas: suyas };
+        vivo ||= suyas.some((l) => l.sigueVivo);
+      }
+      return null;
+    };
+    const entero = lecturasDe(a, suyos, enContra, ahora);
+    const { v, parte, lecturas } = alVencer() ?? {
+      ...entero,
+      v: decidirEstado({
+        ...comoEsta,
+        asunto: { ...entero.parte, diceSi: a.diceSi, diceNo: a.diceNo },
+        lecturas: entero.lecturas,
+        cerrado: ahora >= vence,
+      }),
+    };
+    const sinFin = casoAbierto || ticketAbierto || vivo || lecturas.some((l) => l.sigueVivo);
     const comprobables = lecturas.filter(
       (l) => l.prueba.reclamo === 'si' && l.prueba.antes === 'si',
     );
@@ -324,7 +364,7 @@ export async function medir(
         evidencia: JSON.stringify(v.evidencia),
         // Solo si se puede comprobar entero: con un tema sin fuente nunca llegaría a confirmarse.
         comprobable: comprobables.length === parte.temas.length ? 1 : 0,
-        revisar_hasta: sinFin ? SIN_FECHA_FIN : vence > ahora ? aSql(vence) : null,
+        revisar_hasta: sinFin ? SIN_FECHA_FIN : ultimoPlazo > ahora ? aSql(ultimoPlazo) : null,
       },
     };
   };

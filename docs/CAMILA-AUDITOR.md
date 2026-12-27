@@ -2,7 +2,7 @@
 
 Todos los países. Primera etapa del encargo de Richard del 26 dic 2026: señales de resultado, el asunto con sus siete estados y un auditor que solo lee. Camila no decide si su propio trabajo sirvió; lo decide el auditor con registros que Camila no escribe.
 
-Este documento es el de las reglas 6. Las primeras versiones confirmaban por defecto y después restaban excepciones: siempre faltaba una. Ahora es al revés. Nada se confirma si no cumple todo.
+Este documento es el de las reglas 7. Las primeras versiones confirmaban por defecto y después restaban excepciones: siempre faltaba una. Ahora es al revés. Nada se confirma si no cumple todo.
 
 ## Qué es un asunto
 
@@ -10,7 +10,7 @@ Este documento es el de las reglas 6. Las primeras versiones confirmaban por def
 - Existe si la persona escribió al menos un mensaje. Los avisos que salen solos no abren ni alargan un asunto.
 - Su nombre es el primer mensaje de la persona y no cambia: repasar el mismo tramo no crea otro. Si llega un mensaje con fecha más vieja, se suma al asunto que le toca, también si ya estaba cerrado.
 - Solo se mide a quien tiene su ficha en esa base.
-- Si la persona solo escribió saludos, gracias o emojis, no es un asunto: no entra en ningún número ni en ninguna lista, y se cuenta aparte, a la vista («Sin asunto: N»). Es una lista cerrada de palabras (`esCortesia` en `temas.ts`). Un audio, un «no» o una pregunta sí son asuntos.
+- Si la persona solo escribió saludos, gracias o emojis, no es un asunto: no entra en ningún número ni en ninguna lista, y se cuenta aparte, a la vista («Sin asunto: N»). Es una lista cerrada de palabras (`esCortesia` en `temas.ts`). Un audio, un «no», una pregunta o «ayuda» sí son asuntos: «ayuda» solo es cortesía junto a un «gracias». Un «👎» o un «😡» solos, sin palabras, quedan aparte.
 - La respuesta que cuenta es la de fondo: la última que contesta al último mensaje con contenido. Contestar «con gusto» a un «gracias» no la corre.
 
 ## Una sola puerta
@@ -87,7 +87,8 @@ Vale en el mismo asunto y en uno nuevo, durante 14 días desde el hecho. Por def
 - Un papel rechazado que la persona no volvió a subir: Fallido, con la razón «se lo rechazaron».
 - Se atendió, pero después del plazo: Fallido, con la razón «se atendió tarde». Da lo mismo en la vuelta de cada hora que al medir semanas después: por eso lo que sigue esperando o rechazado no se deja de mirar, y lo que pasa después del plazo no cambia nada más.
 - El plazo se cuenta desde lo último que pasó: la respuesta, o el día en que se pidió o se subió.
-- Un «Fallido» se dice una sola vez: cuando el asunto ya no puede crecer (24 horas sin mensajes) y se cumplió su plazo. Antes de eso es «Pendiente», porque todavía puede cambiar. Después solo podría pasar a «Reabierto»; un registro que cambie o que un día no se pueda leer no lo quita.
+- Insistir no corre el plazo. Cada reclamo tiene el suyo, contado desde lo que se le contestó a él (o 24 horas, si nadie contestó), y se decide con lo que constaba y lo que ella había dicho hasta ese momento. Quien escribe cada veinte horas sale «Fallido» igual que quien escribió una vez. Repetir la queja tampoco adelanta el plazo de la primera (`reclamos` en `asuntos.ts`, `alVencer` en `medir.ts`).
+- Un «Fallido» se dice una sola vez: cuando venció el plazo de un reclamo suyo, aunque siga escribiendo. Antes de eso es «Pendiente», porque todavía puede cambiar. Después solo podría pasar a «Reabierto»; un registro que cambie o que un día no se pueda leer no lo quita.
 - Tiene que ser el registro de SU reclamo: la única recarga que ya había pedido y no estaba aprobada al reclamar, o el papel que nombró. Si hay varios y no se sabe cuál es, no se puede saber.
 
 ## Un papel que se vuelve a subir
@@ -218,6 +219,7 @@ En `apps/servidor/src/auditor/`:
 7. `cuarta.test.ts`: sin respuesta, un asunto que falla, el motivo del rechazo, el reclamo de saldo, lo atendido tarde y las fechas de historia.
 8. `conjunto.test.ts`: cientos de conversaciones al azar con semilla fija, con reaperturas, papeles vueltos a subir y rechazados con motivo, papeles de vehículo, tickets y casos. Medirlas nunca falla, siempre da uno de los siete estados, los tres números suman, da lo mismo medir cada hora que al final, y un «Fallido» guardado solo podría pasar a «Reabierto».
 9. `sexta.test.ts`: el papel que se vuelve a subir, el error de una persona, los «no» sueltos, el «ya lo cargué», las cortesías, los dos reclamos que se escapaban y cuál papel falta.
+10. `septima.test.ts`: quien insiste cada veinte horas, con y sin registro, y «ayuda».
 
 ## Lo que esta etapa no hace
 

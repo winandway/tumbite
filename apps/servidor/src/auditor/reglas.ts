@@ -6,7 +6,7 @@
  *
  * Si cambia una regla, sube VERSION_REGLAS: dos cifras de reglas distintas no se comparan.
  */
-export const VERSION_REGLAS = 6;
+export const VERSION_REGLAS = 7;
 
 /**
  * La muestra que el equipo revisó a mano. Mientras esté vacía, o si un solo «resuelto» estaba mal, la

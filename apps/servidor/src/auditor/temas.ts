@@ -136,6 +136,8 @@ export function esCortesia(texto: string): boolean {
   if (DE_REACCION.test(x)) return true;
   const palabras = x.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   if (!palabras.length) return /\p{Extended_Pictographic}/u.test(texto);
+  // «Ayuda» sola la pide; «gracias por tu ayuda» la agradece.
+  if (palabras.includes('ayuda') && !palabras.includes('gracias')) return false;
   return palabras.every((p) => DE_CORTESIA.has(p));
 }
 
