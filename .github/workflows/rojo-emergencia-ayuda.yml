@@ -1,0 +1,12 @@
+# Rama gemela: la prueba nueva contra el código de antes. Tiene que salir en ROJO. No va a main.
+name: rojo-emergencia-ayuda
+on:
+  push:
+    branches: [rojo-emergencia-ayuda-despues-27dic]
+jobs:
+  rojo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/dependencias
+      - run: npx vitest run --project servidor apps/servidor/src/ayudaDespuesDeResponder.test.ts
