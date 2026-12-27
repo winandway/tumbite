@@ -135,13 +135,14 @@ describe('C-VIAJE-TERCERO · pedir para otra persona', () => {
       pasajero_telefono: '+13055550123',
       pin_requerido: 0,
     });
-    // En efectivo, la oferta dice a quién cobrarle: a quien pidió (Carmen), nunca a Rosa.
-    expect((await e.oferta())?.paraOtro).toEqual({
-      nombre: 'Rosa',
+    // C-REFERENCIA-PRIVADA: la oferta avisa que es para otra persona y cómo se paga, sin nombres.
+    const oferta = await e.oferta();
+    expect(oferta?.paraOtro).toEqual({
+      nombre: 'nombre al aceptar',
       pagado: false,
       cobrarEfectivo: true,
-      pide: 'Carmen',
     });
+    expect(JSON.stringify(oferta)).not.toMatch(/Rosa|Carmen/);
     expect(await e.cond.paso(id, 'aceptar')).toBe(200);
     expect((await e.actual()).paraOtro).toEqual({
       nombre: 'Rosa',
@@ -494,7 +495,11 @@ describe('C-VIAJE-TERCERO · pago móvil en Venezuela', () => {
     expect(v.estado).toBe(201);
     const id = v.datos.viaje.id as string;
     const oferta = (await c.yo('GET', '/datos/conductor/operaciones/ofertas')).datos.ofertas[0];
-    expect(oferta.paraOtro).toEqual({ nombre: 'Rosa', pagado: true, cobrarEfectivo: false });
+    expect(oferta.paraOtro).toEqual({
+      nombre: 'nombre al aceptar',
+      pagado: true,
+      cobrarEfectivo: false,
+    });
     expect((await c.paso(id, 'aceptar')).estado).toBe(200);
     await c.paso(id, 'llegue');
     const sinPago = await c.paso(id, 'iniciar', {});
