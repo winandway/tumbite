@@ -25,7 +25,8 @@ Revertir el commit por el tren. No hay datos que deshacer.
 
 ## Respuesta del dueño
 
-Contesta: (pendiente)
-Qué gana: (pendiente)
-Qué puede romper: (pendiente)
-¿Puede esperar a la 1.0?: (pendiente)
+Contesta: revisor-calidad
+Qué gana: la política dice lo que la app ya hace con la ubicación en los viajes con Saldo Divoox.
+Qué puede romper: nada en el funcionamiento; es solo texto.
+¿Puede esperar a la 1.0?: no. Hoy la política calla un envío de ubicación que ya ocurre.
+Decisión del revisor de calidad: firmo de12b67c891.

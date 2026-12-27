@@ -25,7 +25,8 @@ Revertir el commit por el tren. No hay datos que deshacer.
 
 ## Respuesta del dueño
 
-Contesta: (pendiente)
-Qué gana: (pendiente)
-Qué puede romper: (pendiente)
-¿Puede esperar a la 1.0?: (pendiente)
+Contesta: revisor-calidad
+Qué gana: la persona sabe por qué no entró su código y no gasta sus intentos a ciegas.
+Qué puede romper: nada de dinero. Confirma, a quien ya tenga el código entero, que está anulado o es de otra moneda.
+¿Puede esperar a la 1.0?: sí, podría, porque nadie pierde dinero. Entra ahora porque Richard lo autorizó.
+Decisión del revisor de calidad: firmo 6dea7150fd0.
