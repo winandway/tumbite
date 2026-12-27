@@ -1,3 +1,4 @@
+2026-12-27 · revisor-calidad · C-CAMILA-NADIE-SIN-RESPUESTA cuarta vuelta (e2aa4188b350) APROBADO como dueño de camila; falta la firma de Gerencia, la nube y verlo en producción · ok · e2aa4188b350
 2026-12-27 · revisor-calidad · C-CAMILA-CIUDAD-COMPROBADA, tercera vuelta de la barra (todos los países) APROBADO; queda para después conservar la condición pegada a la barra («cuando pagues la comisión»); falta la nube y verlo en producción · ok · 116aee061106
 2026-12-27 · desarrollador · C-CAMILA-NADIE-SIN-RESPUESTA (todos los países): los avisos llevan su marca y lo contestado tras vencer las 12 horas no se repite; pruebas en rojo sin el arreglo · a medias, falta visto, firma y nube
 2026-12-27 · revisor-calidad · C-CAMILA-NADIE-SIN-RESPUESTA tercera vuelta (3ebd70d81067) DEVUELTO, un bloqueo: lo que Camila ya contestó tras vencer las 12 horas se contestaba otra vez · falló · 3ebd70d81067
