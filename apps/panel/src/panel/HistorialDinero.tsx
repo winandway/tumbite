@@ -17,7 +17,7 @@ import './historialDinero.css';
  */
 export type FilaHistorial = {
   fecha: string;
-  tipo: 'viaje' | 'pedido' | 'recarga' | 'regalo' | 'ajuste';
+  tipo: 'viaje' | 'pedido' | 'flete' | 'recarga' | 'regalo' | 'ajuste';
   id: string;
   servicio: string | null;
   origen: string | null;
@@ -33,6 +33,8 @@ export type FilaHistorial = {
   comisionDivoox: number | null;
   comisionGerente: number | null;
   conductorRecibe: number | null;
+  /** Solo en un flete de Camiones: dónde está su comisión. */
+  comisionFlete?: { estado: 'apartada' | 'cobrada' | 'devuelta'; monto: number } | null;
 };
 type Respuesta = {
   desde: string;
@@ -57,6 +59,7 @@ const T = {
     tipos: {
       viaje: 'Viaje',
       pedido: 'Pedido',
+      flete: 'Flete de Camiones',
       recarga: 'Recarga',
       regalo: 'Regalo',
       ajuste: 'Ajuste hecho por el equipo',
@@ -69,6 +72,10 @@ const T = {
     gerente: 'Gerente de Zona',
     conductor: 'Recibió el conductor',
     noGuardado: 'al cerrar la semana',
+    comisionFlete: {
+      apartada: 'Comisión apartada del saldo del conductor',
+      devuelta: 'Comisión devuelta al saldo del conductor',
+    },
     cliente: 'Cliente',
     quienConduce: 'Conductor',
   },
@@ -87,6 +94,7 @@ const T = {
     tipos: {
       viaje: 'Ride',
       pedido: 'Order',
+      flete: 'Truck haul',
       recarga: 'Top-up',
       regalo: 'Gift',
       ajuste: 'Adjustment made by the team',
@@ -99,6 +107,10 @@ const T = {
     gerente: 'Zone Manager',
     conductor: 'Driver received',
     noGuardado: 'when the week closes',
+    comisionFlete: {
+      apartada: 'Commission held from the driver’s balance',
+      devuelta: 'Commission returned to the driver’s balance',
+    },
     cliente: 'Customer',
     quienConduce: 'Driver',
   },
@@ -137,6 +149,7 @@ const METODOS: Record<string, { es: string; en: string }> = {
   tarjeta: { es: 'Tarjeta', en: 'Card' },
   saldo_divoox: { es: 'Saldo Divoox', en: 'Divoox balance' },
   saldo_conductor: { es: 'Saldo del conductor', en: 'Driver balance' },
+  entre_ellos: { es: 'Entre ellos, por pago móvil', en: 'Between them, by mobile payment' },
   transferencia_repartidor: { es: 'Transferencia', en: 'Transfer' },
 };
 
@@ -230,7 +243,7 @@ export function HistorialDinero({
                   <time>{f.fecha.slice(0, 16).replace('T', ' ')}</time>
                   {f.origen || f.destino ? ` · ${f.origen ?? '—'} → ${f.destino ?? '—'}` : ''}
                 </p>
-                {f.tipo === 'viaje' || f.tipo === 'pedido' ? (
+                {f.tipo === 'viaje' || f.tipo === 'pedido' || f.tipo === 'flete' ? (
                   <dl className="hd-numeros">
                     {persona ? null : (
                       <>
@@ -264,10 +277,22 @@ export function HistorialDinero({
                         <dd>{m(f.pagoMovil, f.moneda)}</dd>
                       </>
                     ) : null}
+                    {f.comisionFlete && f.comisionFlete.estado !== 'cobrada' ? (
+                      <>
+                        <dt>{t.comisionFlete[f.comisionFlete.estado]}</dt>
+                        <dd>{m(f.comisionFlete.monto, f.moneda)}</dd>
+                      </>
+                    ) : null}
                     <dt>{t.comision}</dt>
                     <dd>{m(f.comisionDivoox, f.moneda) ?? '—'}</dd>
                     <dt>{t.gerente}</dt>
-                    <dd className="hd-falta">{m(f.comisionGerente, f.moneda) ?? t.noGuardado}</dd>
+                    <dd className="hd-falta">
+                      {m(f.comisionGerente, f.moneda) ??
+                        // De un flete sin cobrar todavía no hay parte que esperar.
+                        (f.tipo === 'flete' && f.comisionFlete?.estado !== 'cobrada'
+                          ? '—'
+                          : t.noGuardado)}
+                    </dd>
                     <dt>{t.conductor}</dt>
                     <dd>{m(f.conductorRecibe, f.moneda) ?? '—'}</dd>
                   </dl>

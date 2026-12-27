@@ -57,6 +57,7 @@ import { repartoTurnosAyuda } from './repartoTurnos';
 import { ofertaSegundosAyuda } from './ofertaSegundos';
 import { ofertaRadioAyuda } from './ofertaRadio';
 import { ambulanciaAyuda } from './ambulancia';
+import { camionesAyuda } from './camiones';
 import { agenteOfertaAyuda } from './agenteOferta';
 import { pruebaTimbreAyuda } from './pruebaTimbre';
 import { carroEeuuAyuda } from './carroEeuu';
@@ -760,6 +761,7 @@ const en: Guia[] = [
       'Each card shows the reported text, who wrote it, who reported it (or whether the filter flagged it), the reason, the note and how many times it was reported.',
       'The actions: “Hide” (no longer shown; nothing is deleted), “Publish again,” “Warn the author” (they get a reminder of the guidelines, without saying who reported) and “Dismiss.” Suspending the account lives inside the three dots and asks for confirmation; only people allowed to suspend accounts see it.',
       'Each team member sees the reports for their city and services. Reports from the chat of a Flex package (between the person receiving it and their driver) say “Package chat (Flex)” and only people with nationwide access see them.',
+      'Reports from Trucks say “Trucks chat” (a message between the person who posted a load and a driver who replied) or “Truck listing” (the note and photo the driver posted). Only people with nationwide access see them too. Hiding a message removes it from that chat; hiding a listing keeps the truck visible without its note or photo, even if the driver changes them, until you click “Publish again.”',
     ],
     capturas: [
       fotoModeracion(
@@ -1187,6 +1189,7 @@ const es: Guia[] = [
       'Cada tarjeta muestra el texto reportado, quién lo escribió, quién lo reportó (o si lo marcó el filtro), el motivo, la nota y cuántas veces se reportó.',
       'Las acciones: «Ocultar» (deja de verse; no se borra), «Volver a publicar», «Avisar a quien lo escribió» (le llega un recordatorio de las normas, sin decir quién reportó) y «Descartar». Suspender la cuenta vive dentro de los tres puntos y pide confirmación; solo lo ve quien tiene el permiso de suspender cuentas.',
       'Cada persona del equipo ve los reportes de su ciudad y de sus servicios. Los del chat de un paquete de Flex (entre quien recibe el paquete y su conductor) dicen «Chat del paquete (Flex)» y los ve solo quien tiene el alcance de todo el país.',
+      'Los de Camiones dicen «Chat de Camiones» (un mensaje entre quien publicó una carga y un conductor que le contestó) o «Aviso de un camión» (la nota y la foto que publicó el conductor). También los ve solo quien tiene el alcance de todo el país. Al ocultar un mensaje, deja de verse en ese chat; al ocultar un aviso, el camión sigue saliendo, sin su nota ni su foto, aunque el conductor las cambie, hasta que toques «Volver a publicar».',
     ],
     capturas: [
       fotoModeracion(
@@ -4885,6 +4888,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(ofertaRadioAyuda),
         // C-AMBULANCIA: encender la zona, revisar los papeles y leer las solicitudes.
         de(ambulanciaAyuda),
+        // C-CAMIONES-CLASIFICADOS: encender Camiones por ciudad, sus interruptores y los acuerdos.
+        de(camionesAyuda),
         // C-PRUEBA-TIMBRE: probar que el timbre de las ofertas suena en una ciudad.
         de(pruebaTimbreAyuda),
         // C-AGENTE-OFERTA: avisar a los conductores desconectados cuando hay viajes sin conductor.

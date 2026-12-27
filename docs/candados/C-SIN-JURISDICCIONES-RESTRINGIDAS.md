@@ -5,3 +5,4 @@
 - **Lo que se queda a propósito:** la cocina «Comida cubana» / Cuban food (`/food/cuban`, un tipo de restaurante), los platos («Cubano») y el nombre «Cuba» en `paisesNombres.ts`, que solo sirve para mostrar nombres de países.
 - **Cómo comprobar:** `apps/panel/src/sitio/sinJurisdiccionesRestringidas.test.ts` (cobertura, ciudades y direcciones del mapa) y `apps/servidor/src/sinJurisdiccionesRestringidas.test.ts` (410 en cada variante). Vistas en ROJO reintroduciendo Cuba en `PAISES` y apagando el 410: fallan 3.
 - **Qué NO tocar:** no volver a agregar ninguno de esos países o ciudades a la cobertura, aunque sea como «pronto»; no quitar el 410; no abrir servicio, cobro ni registro en ellos. Antes de abrir un país nuevo se cruza con esta lista.
+- **26 dic 2026:** buscar, elegir y guardar un lugar de esas jurisdicciones se cerró aparte, con una sola regla para todas las rutas: C-LUGARES-SANCIONADOS.

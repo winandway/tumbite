@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Bike, Car, Check, X } from 'lucide-react';
-import { type BonoBienvenida, ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import {
+  MOTIVOS_FOTO_CAMION,
+  type BonoBienvenida,
+  ErrorApi,
+  type Idioma,
+  enIdioma,
+} from '@tumbite/compartido';
 import { pedir } from './api';
 import { BonoBienvenidaLinea } from './BonoBienvenida';
 import { type TimbreConductor, TimbreBienvenidaLinea } from './TimbreBienvenida';
@@ -85,6 +91,16 @@ export type AccionDoc =
   | { tipo: 'identidad'; paso: string }
   | { tipo: 'papel'; id: string }
   | { tipo: 'vehiculo_doc'; vehiculoId: string; docId: string }
+  /** C-CAMIONES-ROTC: un permiso opcional del camión; el ROTC pide hasta cuándo vale. */
+  | {
+      tipo: 'permiso_camion';
+      vehiculoId: string;
+      docId: string;
+      vence: string | null;
+      pideFecha: boolean;
+      /** Una foto de su aviso: se publica o se pide otra (C-CAMIONES-GALERIA). */
+      esFoto?: boolean;
+    }
   | { tipo: 'vehiculo'; vehiculoId: string }
   | { tipo: 'foto'; paso: string };
 
@@ -152,6 +168,8 @@ export type FichaKyc = {
   timbre?: TimbreConductor | null;
   plazo: { estado: string; venceEn: string | null };
   documentos: DocKyc[];
+  /** C-CAMIONES-ROTC: el ROTC y los otros permisos de su camión. No cambian la luz. */
+  permisosCamion?: DocKyc[];
   /** C-DOS-VEHICULOS: moto y carro, con el activo en verde y lo que le falta al otro. */
   vehiculos?: VehiculoFicha[];
 };
@@ -360,6 +378,10 @@ export const T_KYC = {
       papel_foto_equipo_frio: 'Foto del equipo de frío',
       papel_de_moto: 'moto',
       papel_de_carro: 'carro',
+      papel_de_camion: 'camión',
+      papel_rotc: 'ROTC',
+      papel_permiso_camion: 'Otro permiso',
+      papel_foto_aviso: 'Foto de su aviso en Camiones',
     } as Record<string, string>,
     estados: {
       aprobado: 'Aprobado',
@@ -454,6 +476,9 @@ export const T_KYC = {
     ampliar: (n: string) => `Ver en grande: ${n}`,
     aprobar: 'Aprobar',
     pedir: 'Pedir de nuevo',
+    publicarFoto: 'Publicar',
+    otraFoto: 'Pedir otra foto',
+    fotoPista: 'El cliente la ve cuando la publiques. Mira que no se vea la placa ni un teléfono.',
     motivo: 'Motivo (le llega al conductor)',
     motivos: [
       'La foto salió borrosa',
@@ -573,6 +598,10 @@ export const T_KYC = {
       papel_foto_equipo_frio: 'Cooling unit photo',
       papel_de_moto: 'motorcycle',
       papel_de_carro: 'car',
+      papel_de_camion: 'truck',
+      papel_rotc: 'ROTC',
+      papel_permiso_camion: 'Other permit',
+      papel_foto_aviso: 'Trucks listing photo',
     } as Record<string, string>,
     estados: {
       aprobado: 'Approved',
@@ -663,6 +692,9 @@ export const T_KYC = {
     ampliar: (n: string) => `View larger: ${n}`,
     aprobar: 'Approve',
     pedir: 'Ask again',
+    publicarFoto: 'Publish',
+    otraFoto: 'Ask for another photo',
+    fotoPista: 'Customers see it once you publish it. Check that no plate or phone number shows.',
     motivo: 'Reason (the driver gets it)',
     motivos: [
       'The photo is blurry',
@@ -893,6 +925,9 @@ async function aprobarIdentidad(id: string) {
   await aprobar(id);
 }
 
+const rutaPermiso = (a: { vehiculoId: string; docId: string }) =>
+  `/datos/admin/vehiculos/${a.vehiculoId}/permisos-camion/${a.docId}`;
+
 async function aprobarAccion(id: string, a: AccionDoc) {
   switch (a.tipo) {
     case 'identidad':
@@ -904,6 +939,8 @@ async function aprobarAccion(id: string, a: AccionDoc) {
         estado: 'aprobado',
         venceEn: null,
       });
+    case 'permiso_camion':
+      return pedir('PUT', rutaPermiso(a), { estado: 'aprobado', vence: a.vence });
     case 'vehiculo':
       return pedir('PUT', `/datos/admin/vehiculos/${a.vehiculoId}`, { estado: 'aprobado' });
     case 'foto':
@@ -962,6 +999,7 @@ export function FichaKycSimple({
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [vuelta, setVuelta] = useState(0);
+  const zona = useModoKycZona();
   const leer = useCallback(
     () =>
       pedir<FichaKyc>('GET', `/datos/admin/conductores/${id}/kyc`).then((r) => {
@@ -1015,6 +1053,13 @@ export function FichaKycSimple({
     const antes = f?.luz.puede ?? false;
     await aprobarAccion(id, d.accion);
     let ahora = await leer();
+    // Un permiso opcional del camión no cambia nada más de la ficha.
+    if (d.accion.tipo === 'permiso_camion') {
+      setF(ahora);
+      cambio();
+      setAviso(t.aprobado);
+      return;
+    }
     // La foto tomada que no había llegado a revisión: ya se envió; se aprueba con su fila nueva.
     if (d.accion.tipo === 'foto') {
       const nuevo = ahora.documentos.find((x) => x.clave === d.clave);
@@ -1052,6 +1097,12 @@ export function FichaKycSimple({
 
   async function pedirDeNuevo(d: DocKyc, motivo: string, bloquear = false) {
     setAviso('');
+    if (d.accion?.tipo === 'permiso_camion') {
+      await pedir('PUT', rutaPermiso(d.accion), { estado: 'rechazado', motivo });
+      setAviso(t.pedido);
+      cambio();
+      return;
+    }
     try {
       // C-PEDIR-NO-QUITA-VERDE: lo ya aprobado no se rechaza (seguiría frenando el reparto); queda
       // aprobado y el pedido con su plazo dice qué mandar. Lo que estaba en revisión sí se marca.
@@ -1117,6 +1168,10 @@ export function FichaKycSimple({
       </p>
     );
   if (!f) return <p role="status">{t.cargando}</p>;
+  // C-CAMIONES-ROTC: esos papeles los ve y los decide el equipo de Divoox. El Gerente solo ve cómo van.
+  const permisosALaVista = (f.permisosCamion ?? []).map((d) =>
+    zona ? { ...d, fotos: [], accion: null } : d,
+  );
   const venceEn = f.plazo.estado === 'en_plazo' ? f.plazo.venceEn : null;
   const tipoVehiculo = f.documentos.find((x) => x.clave === 'vehiculo')?.vehiculo?.tipo ?? null;
   const pedidos = f.documentos.filter((x) => x.estado === 'pedido');
@@ -1145,7 +1200,7 @@ export function FichaKycSimple({
       ) : null}
       <h2>{t.documentos}</h2>
       <ol className="kyc-docs">
-        {f.documentos.map((d) => (
+        {[...f.documentos, ...permisosALaVista].map((d) => (
           <TarjetaDoc
             key={`${d.clave}-${d.estado}-${d.accion ? JSON.stringify(d.accion) : ''}-${d.llego?.en ?? ''}`}
             d={d.llego ? conLoQueLlego(d, d.llego) : d}
@@ -1154,7 +1209,13 @@ export function FichaKycSimple({
             pais={f.pais ?? pais}
             venceEn={venceEn}
             cara={d.clave === 'cara' && !d.llego ? (cara ?? null) : null}
-            aprobar={() => aprobar(d)}
+            aprobar={(vence) =>
+              aprobar(
+                d.accion?.tipo === 'permiso_camion' && vence !== undefined
+                  ? { ...d, accion: { ...d.accion, vence: vence || null } }
+                  : d,
+              )
+            }
             pedirDeNuevo={(m, b) => pedirDeNuevo(d, m, b)}
             resolverPedido={(a, m) => resolverPedido(d, a, m)}
             tipoVehiculo={tipoVehiculo}
@@ -1198,10 +1259,9 @@ function tituloDoc(d: DocKyc, t: TKyc, pais?: string | null, tipoVehiculo?: stri
   // C-FICHA-VE-LO-QUE-LA-COLA: un papel suelto del vehículo dice cuál es y de qué vehículo.
   if (d.clave === 'papel_vehiculo' && d.papel) {
     const base = palabra(t.titulo, `papel_${d.papel.tipo}`);
-    const de =
-      d.papel.vehiculo === 'moto' || d.papel.vehiculo === 'carro'
-        ? palabra(t.titulo, `papel_de_${d.papel.vehiculo}`)
-        : '';
+    const de = ['moto', 'carro', 'camion'].includes(d.papel.vehiculo)
+      ? palabra(t.titulo, `papel_de_${d.papel.vehiculo}`)
+      : '';
     return [base, [de, d.papel.placa].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
   }
   // C-LICENCIA-CON-SU-NOMBRE: la de moto se llama así (la «licencia de conducir» es la del carro).
@@ -1230,7 +1290,7 @@ function TarjetaDoc({
   tipoVehiculo?: string | null;
   venceEn: string | null;
   cara?: ResumenCara;
-  aprobar: () => Promise<void>;
+  aprobar: (vence?: string) => Promise<void>;
   pedirDeNuevo: (motivo: string, bloquear: boolean) => Promise<void>;
   resolverPedido: (accion: 'aprobar' | 'quitar-pausa', motivo?: string) => Promise<void>;
 }) {
@@ -1270,6 +1330,12 @@ function TarjetaDoc({
   // Solo si lo de antes seguía aprobado (lo dice el servidor): lo rechazado no se da por bueno aquí.
   const puedeAprobarPedida = Boolean(d.pedido?.aprobable);
   const puedeQuitarPausa = Boolean(d.pedido?.bloquea);
+  // El `key` de la tarjeta lleva la acción: si la fecha guardada cambia, la casilla nace con la nueva.
+  const permiso = d.accion?.tipo === 'permiso_camion' ? d.accion : null;
+  const [vence, setVence] = useState(permiso?.vence ?? '');
+  const motivos = permiso?.esFoto
+    ? MOTIVOS_FOTO_CAMION.map((m) => (idioma === 'en' ? m.en : m.es))
+    : t.motivos;
   async function hacer(fn: () => Promise<void>) {
     setError('');
     setOcupado(true);
@@ -1316,7 +1382,11 @@ function TarjetaDoc({
         </p>
       ) : d.estado !== 'aprobado' && !d.frena ? (
         <p className="suave">
-          {venceEn ? t.enPlazo(fechaSuper(venceEn, idioma, { estilo: 'fecha' })) : t.noFrena}
+          {permiso?.esFoto
+            ? t.fotoPista
+            : venceEn
+              ? t.enPlazo(fechaSuper(venceEn, idioma, { estilo: 'fecha' }))
+              : t.noFrena}
         </p>
       ) : null}
       {d.quien === 'conductor' && d.estado === 'falta' ? (
@@ -1496,7 +1566,7 @@ function TarjetaDoc({
       {pidiendo ? (
         <div className="kyc-doc-pedir" role="group" aria-label={t.pedir}>
           <div className="kyc-motivos">
-            {t.motivos.map((m) => (
+            {motivos.map((m) => (
               <button
                 key={m}
                 type="button"
@@ -1517,17 +1587,20 @@ function TarjetaDoc({
               onChange={(e) => setMotivo(e.target.value)}
             />
           </label>
-          <label className="kyc-bloquear">
-            <input
-              type="checkbox"
-              checked={bloquear}
-              onChange={(e) => setBloquear(e.target.checked)}
-              data-testid={`pedir-bloquear-${d.clave}`}
-            />{' '}
-            <span>
-              <strong>{t.bloquearHasta}</strong> <span className="suave">{t.bloquearAyuda}</span>
-            </span>
-          </label>
+          {/* Un permiso opcional del camión nunca para su trabajo: no se ofrece «no trabajar hasta». */}
+          {permiso ? null : (
+            <label className="kyc-bloquear">
+              <input
+                type="checkbox"
+                checked={bloquear}
+                onChange={(e) => setBloquear(e.target.checked)}
+                data-testid={`pedir-bloquear-${d.clave}`}
+              />{' '}
+              <span>
+                <strong>{t.bloquearHasta}</strong> <span className="suave">{t.bloquearAyuda}</span>
+              </span>
+            </label>
+          )}
           <div className="fila-botones">
             <button
               type="button"
@@ -1632,15 +1705,30 @@ function TarjetaDoc({
               {t.quitarPausa}
             </button>
           ) : null}
+          {puedeAprobar && permiso?.pideFecha ? (
+            <label className="campo">
+              <span>
+                {idioma === 'es'
+                  ? 'Vence el (como dice el documento)'
+                  : 'Expires on (as the document says)'}
+              </span>
+              <input
+                type="date"
+                value={vence}
+                onChange={(e) => setVence(e.target.value)}
+                data-testid={`permiso-vence-${permiso.docId}`}
+              />
+            </label>
+          ) : null}
           {puedeAprobar ? (
             <button
               type="button"
               className="boton exito"
               disabled={ocupado}
-              onClick={() => void hacer(aprobar)}
+              onClick={() => void hacer(() => aprobar(permiso?.pideFecha ? vence : undefined))}
               data-testid={`aprobar-${d.clave}`}
             >
-              {t.aprobar}
+              {permiso?.esFoto ? t.publicarFoto : t.aprobar}
             </button>
           ) : null}
           {puedePedir ? (
@@ -1651,7 +1739,7 @@ function TarjetaDoc({
               onClick={() => setPidiendo(true)}
               data-testid={`pedir-${d.clave}`}
             >
-              {t.pedir}
+              {permiso?.esFoto ? t.otraFoto : t.pedir}
             </button>
           ) : null}
         </div>

@@ -57,7 +57,7 @@ type Subida = { id: string; que: string; en: string; nueva: number };
 /**
  * Lo que espera al equipo hace más de dos días, lo más viejo primero. Solo lee. El CROSS JOIN fija el
  * orden: primero lo que espera y después cada persona por su clave. Con un JOIN suelto la base empezaba
- * por todos los conductores y los recorría en cada vuelta del reloj (C-LECTURAS-RELOJ-FIJO).
+ * por todos los conductores y los recorría en cada vuelta del reloj (C-LECTURAS-RELOJ-FIJO, C-CAMIONES-ROTC).
  */
 async function subidasViejas(db: D1Database): Promise<Subida[]> {
   const { results } = await db

@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { zDireccion } from '@tumbite/compartido';
+import { lugarBloqueado, zDireccion } from '@tumbite/compartido';
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
@@ -42,7 +42,12 @@ direcciones.get('/mis-direcciones', async (c) => {
   const fotos = results.length
     ? await fotosPorDireccion(base(c), u.id)
     : new Map<string, number[]>();
-  return c.json({ direcciones: results.map((r) => aDireccion(r, fotos.get(String(r.id)) ?? [])) });
+  return c.json({
+    direcciones: results
+      .map((r) => aDireccion(r, fotos.get(String(r.id)) ?? []))
+      // C-LUGARES-SANCIONADOS: una guardada de antes no se muestra ni se puede elegir (no se borra).
+      .filter((d) => !lugarBloqueado(d)),
+  });
 });
 
 const esquemaDireccion = z.object({

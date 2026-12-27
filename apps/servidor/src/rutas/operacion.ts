@@ -10,6 +10,7 @@ import { avisarPagoMovilSinConfirmar } from '../viajeTercero';
 import { SEGUNDOS_OFERTA_COMIDA } from '../ofertaNoDisponible';
 import { TAREA_SALDO_CLIENTES, TAREA_SALDO_LOTES } from '../saldoCliente';
 import { TAREA_AVISO_VERSION } from './versionesApp';
+import { completarAvisosPanico } from '../panicoAvisosCaso';
 import { insistirPanicos } from '../panicoZona';
 import { revisarSaldoBajo } from '../saldoBajo';
 import { avisarPasoComida } from '../avisosComida';
@@ -4711,6 +4712,18 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       await canarioBonoPendiente(db, env);
     },
   },
+  // C-CAMIONES-CLASIFICADOS: «¿Llegó tu camión?» y la carga que venció sin contratar. Un aviso por caso,
+  // una sola vez. Sin nada que avisar, dos lecturas por índice y ninguna escritura.
+  {
+    nombre: 'camiones',
+    critica: false,
+    cada: 'hora',
+    minuto: 25, // C-RELOJ-ESCALONADO
+    escriturasEsperadas: 200,
+    correr: async (env, db) => {
+      await (await import('../camiones/pasada')).pasadaCamiones(env, db);
+    },
+  },
   // C-ROBOT-IDENTIDAD: el robot aprueba lo que está en verde (apagado: solo lee su interruptor).
   {
     nombre: 'robot_identidad',
@@ -5013,8 +5026,15 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   {
     nombre: 'panico',
     critica: false,
-    escriturasEsperadas: 60,
-    correr: (env, db) => insistirPanicos(env, db),
+    escriturasEsperadas: 120,
+    correr: async (env, db) => {
+      // C-EMERGENCIA-SIN-FRENO: primero, los avisos que no constan de una emergencia reciente. Sin ninguna
+      // no escribe; si falla, la repetición sale igual.
+      await completarAvisosPanico(env, db).catch((e: unknown) =>
+        console.error('pánico: completar los avisos', e),
+      );
+      await insistirPanicos(env, db);
+    },
   },
   // C-COMIDA-PAGO-RESTAURANTE: los tiempos del pago directo al restaurante (sin conductor, pago
   // vencido, restaurante que no responde). Mirar no escribe; como mucho 50 pagos por vuelta.

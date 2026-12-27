@@ -1,5 +1,6 @@
 import { ZoomViaje, useZoomViaje } from './ZoomViaje';
 import { CuentaTarifa } from './CuentaTarifa';
+import { EmergenciaViaje } from './EmergenciaViaje';
 import { type TerceroOferta, textosTercero } from './tercero';
 import { comoLlegar } from '../comoLlegar';
 import {
@@ -11,7 +12,7 @@ import {
 import { type CierreViaje, cierreConRespuesta, empezarCierre } from './cierreViaje';
 import { EntregarRecibo } from './EntregarRecibo';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Image, Linking, Platform, Pressable, View } from 'react-native';
+import { AppState, Image, Platform, Pressable, View } from 'react-native';
 import {
   ErrorApi,
   conCorte,
@@ -326,12 +327,15 @@ export function ViajeActivo({
   avisos = null,
   alModoMapa,
   pais = null,
+  paisLlamada = pais,
 }: {
   api: Api;
   idioma: Idioma;
   viaje: ViajeConductor;
   /** C-DISTANCIA-POR-PAIS: el país de la zona del conductor decide millas o kilómetros. */
   pais?: string | null;
+  /** El país guardado en el teléfono: el número de emergencias se sabe aunque no haya señal. */
+  paisLlamada?: string | null;
   alCambiar: () => void;
   /**
    * C-CIERRE-VIAJE-QUEDA: el cierre de este viaje («Viaje terminado» / «Envío entregado»). Vive en
@@ -2484,22 +2488,16 @@ export function ViajeActivo({
                   {tm.seguridad}
                 </Text>
                 <Text>{tm.seguridadTexto}</Text>
-                {/* M6: emergencia. Primero la llamada (aunque falle el aviso al equipo). */}
-                <Boton
+                {/* C-EMERGENCIA-LLAMA-PRIMERO: el marcador en este mismo toque; el aviso, a la vez. */}
+                <EmergenciaViaje
+                  api={api}
+                  idioma={idioma}
+                  viajeId={viaje.id}
+                  pais={paisLlamada}
+                  yo={yo}
                   texto={t.emergencia}
-                  alTocar={() =>
-                    void api
-                      .pedir<{ numero: string; panicoId?: string }>(
-                        'POST',
-                        `/datos/conductor/operaciones/${viaje.id}/emergencia`,
-                      )
-                      .catch((): { numero: string; panicoId?: string } => ({ numero: '911' }))
-                      .then((r) => {
-                        // La ventana queda lista ANTES de marcar: al volver de la llamada, ahí está.
-                        if (r.panicoId) setPanico({ id: r.panicoId, numero: r.numero });
-                        return Linking.openURL(`tel:${r.numero}`);
-                      })
-                  }
+                  alCaso={setPanico}
+                  alFallar={setError}
                 />
                 <Text style={{ color: '#6B7078', fontSize: 12 }}>{t.soporte}</Text>
                 <BotonDriver

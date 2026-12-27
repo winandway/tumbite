@@ -895,9 +895,9 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Antes de pedir, agrega tus contactos de confianza en la pantalla de Moto y elige cuándo compartir.",
    "Durante el viaje, toca «Compartir mi viaje» para mandar el enlace a quien quieras.",
    "Si la app te pregunta «¿Todo bien?», toca «Estoy bien» o «Necesito ayuda».",
-   "En cualquier momento, el botón «Emergencia» llama al número de emergencias de tu país y nos avisa."
+   "En cualquier momento, el botón «Emergencia» abre tu teléfono con el número de emergencias de tu país (toca llamar) y nos avisa."
   ],
-  "cuerpo": "Puedes compartir tu viaje con quien quieras: recibe un enlace para verlo en vivo, sin necesidad de tener cuenta. El enlace deja de funcionar cuando el viaje termina. Con los contactos de confianza (hasta cinco), ellos reciben el enlace por mensaje cuando empieza tu viaje: siempre, solo de noche o nunca, como elijas. Si el viaje se sale de la ruta esperada, la app te pregunta si todo está bien. Si necesitas ayuda, con un toque llamas a emergencias y avisamos a nuestro equipo con tu ubicación."
+  "cuerpo": "Puedes compartir tu viaje con quien quieras: recibe un enlace para verlo en vivo, sin necesidad de tener cuenta. El enlace deja de funcionar cuando el viaje termina. Con los contactos de confianza (hasta cinco), ellos reciben el enlace por mensaje cuando empieza tu viaje: siempre, solo de noche o nunca, como elijas. Si el viaje se sale de la ruta esperada, la app te pregunta si todo está bien. Si necesitas ayuda, un toque abre tu teléfono con el número de emergencias (toca llamar) y avisa a nuestro equipo, con tu ubicación si está disponible."
  },
  {
   "idioma": "es",
@@ -2596,7 +2596,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Si la app te dice que descanses, desconéctate: te dice en cuántas horas vuelves a recibir viajes.",
    "Ante cualquier problema en el viaje, toca «Emergencia»."
   ],
-  "cuerpo": "Por tu seguridad y la del pasajero, contamos el tiempo que pasas en viajes. Con 12 horas en un día, la app te pide descansar 6 horas seguidas antes de aceptar otro viaje. En cada viaje tienes el botón de emergencia: llama al número de emergencias del país y avisa a nuestro equipo con tu ubicación."
+  "cuerpo": "Por tu seguridad y la del pasajero, contamos el tiempo que pasas en viajes. Con 12 horas en un día, la app te pide descansar 6 horas seguidas antes de aceptar otro viaje. En cada viaje tienes el botón de emergencia: abre tu teléfono con el número de emergencias del país (toca llamar) y avisa a nuestro equipo, con tu ubicación si está disponible."
  },
  {
   "idioma": "es",
@@ -4761,9 +4761,9 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Before you request, add your trusted contacts on the Moto screen and choose when to share.",
    "During the ride, tap “Share my ride” to send the link to anyone.",
    "If the app asks “Everything OK?”, tap “I’m OK” or “I need help”.",
-   "At any time, the “Emergency” button calls your country’s emergency number and alerts us."
+   "At any time, the “Emergency” button opens your phone with your country’s emergency number (tap call) and alerts us."
   ],
-  "cuerpo": "You can share your ride with anyone: they get a link to follow it live, no account needed. The link stops working when the ride ends. With trusted contacts (up to five), they get the link by text when your ride starts: always, only at night or never, as you choose. If the ride goes off the expected route, the app asks whether everything is OK. If you need help, one tap calls emergency services and alerts our team with your location."
+  "cuerpo": "You can share your ride with anyone: they get a link to follow it live, no account needed. The link stops working when the ride ends. With trusted contacts (up to five), they get the link by text when your ride starts: always, only at night or never, as you choose. If the ride goes off the expected route, the app asks whether everything is OK. If you need help, one tap opens your phone with the emergency number (tap call) and alerts our team, with your location if available."
  },
  {
   "idioma": "en",
@@ -6448,7 +6448,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "If the app asks you to rest, go offline: it tells you in how many hours you’ll get rides again.",
    "If anything goes wrong during a ride, tap “Emergency”."
   ],
-  "cuerpo": "For your safety and the rider’s, we count the time you spend on rides. With 12 hours in a day, the app asks you to rest for 6 hours in a row before accepting another ride. Every ride has the emergency button: it calls the country’s emergency number and alerts our team with your location."
+  "cuerpo": "For your safety and the rider’s, we count the time you spend on rides. With 12 hours in a day, the app asks you to rest for 6 hours in a row before accepting another ride. Every ride has the emergency button: it opens your phone with the country’s emergency number (tap call) and alerts our team, with your location if available."
  },
  {
   "idioma": "en",

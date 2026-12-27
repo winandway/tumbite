@@ -29,7 +29,10 @@ for a in $APPS; do
     node --input-type=module -e "import('./scripts/tiendas/guardia-nube.mjs').then((g) => g.autorizarCompilacion({ donde: 'local', app: '$a', plataforma: 'android', perfil: 'production' }))"
     # C-VERSION-VISIBLE: la versión nativa 0.1.<compilación> (vacía si la consulta falla: queda app.json).
     NUMERO="$(node scripts/tiendas/numero-compilacion.mjs "$a" production)"
-    (cd "apps/$a" && DIVOOX_NUMERO_COMPILACION="$NUMERO" npx eas-cli build --local --platform android --profile production --non-interactive --output "$SALIDA/$a.aab")
+    # C-PAQUETE-A-SU-SERVIDOR: memoria temporal propia; publicar-google-play.mjs revisa la dirección.
+    PROPIA="$(mktemp -d)"
+    (cd "apps/$a" && TMPDIR="$PROPIA" DIVOOX_NUMERO_COMPILACION="$NUMERO" npx eas-cli build --local --platform android --profile production --non-interactive --output "$SALIDA/$a.aab")
+    rm -rf "$PROPIA"
     if unzip -p "$SALIDA/$a.aab" base/manifest/AndroidManifest.xml | grep -a -q "PON_AQUI_LA_LLAVE"; then echo "$a: salió SIN la llave del mapa; no se sube."; exit 1; fi
     # C-EAS-SIN-IGNORADOS: Divoox y Driver tienen que llevar el SDK de Meta adentro.
     if ! node --input-type=module -e "import('./scripts/tiendas/guardia-nube.mjs').then((g) => process.exit(g.archivoSinSdkMeta('$a', '$SALIDA/$a.aab') ? 1 : 0))"; then echo "$a: salió SIN el SDK de Meta; no se sube."; exit 1; fi

@@ -187,6 +187,17 @@ describe('«¿Todo bien?» si el viaje se sale de la ruta (C-VIAJE-SEGURIDAD-2)'
       (await v.m.llamar('POST', `/datos/viajes/${v.id}/alerta`, { respuesta: 'ayuda' }, otro.token))
         .estado,
     ).toBe(404);
+    // Ya contestó «bien» y ahora pide ayuda: es una emergencia, no un «ya no está abierto».
+    expect(
+      (
+        await v.m.llamar(
+          'POST',
+          `/datos/viajes/${v.id}/alerta`,
+          { respuesta: 'ayuda' },
+          v.cliente.token,
+        )
+      ).datos.numero,
+    ).toBe('911');
 
     const w = await conViaje();
     await enCurso(w);

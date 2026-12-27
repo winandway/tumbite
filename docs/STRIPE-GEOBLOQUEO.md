@@ -6,6 +6,7 @@ Candado: C-GEOBLOQUEO-SANCIONES (`docs/candados/C-GEOBLOQUEO-SANCIONES.md`). Tod
 
 1. **Conexión.** Desde Cuba, Irán, Corea del Norte, Siria, Crimea, Donetsk y Luhansk la web y la API responden 451. No se puede ver la web, registrarse, entrar, pedir, pedir un viaje, pagar, guardar tarjeta, conectar Stripe ni recargar saldo.
 2. **Dirección.** Una entrega, recogida, destino o parada en Cuba (por el texto o por el punto en el mapa) o en otro lugar bloqueado se rechaza.
+   Desde el 26 dic 2026 tampoco se puede buscar, elegir ni guardar un lugar de allá en ninguna pantalla ni ruta (candado C-LUGARES-SANCIONADOS).
 3. **Tarjeta y facturación.** Si Stripe dice que la tarjeta o la dirección de facturación son de un lugar bloqueado, la autorización se anula (o el cobro se devuelve) y no se acredita nada.
 4. **Pantalla.** Web y apps muestran «Divoox is not available in your region».
 

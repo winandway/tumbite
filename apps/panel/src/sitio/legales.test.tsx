@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { DIAS_DOCUMENTOS } from '@tumbite/compartido';
 import {
   BORRAR_CUENTA,
   PRIVACIDAD,
@@ -371,7 +372,7 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
     expect(es).toContain('Esta revisión automática forma parte de la verificación');
     expect(es).toContain('en cualquier dispositivo eliges «Prefiero que lo revise una persona»');
     expect(es).not.toContain('Sin ese permiso, tus fotos no se envían');
-    expect(TERMINOS_REPARTIDORES.es.actualizado).toContain('12 de diciembre de 2026');
+    expect(TERMINOS_REPARTIDORES.es.actualizado).toContain('27 de diciembre de 2026');
     expect(JSON.stringify(TERMINOS_REPARTIDORES.es)).toContain(
       'se revisan con sistemas automáticos y con proveedores de servicios que actúan por cuenta de Divoox',
     );
@@ -704,6 +705,61 @@ describe('C-FLEX-MODERACION · el chat del paquete en la política', () => {
 });
 
 /**
+ * C-CAMIONES-CLASIFICADOS (26 dic 2026): la política cuenta el chat de Camiones, entre quien publica una
+ * carga y el conductor que le contestó, y que también se puede reportar y bloquear.
+ */
+describe('C-CAMIONES-CLASIFICADOS · el chat de Camiones en la política', () => {
+  it('lo cuenta en los dos idiomas, con reportar y bloquear', () => {
+    const es = texto(PRIVACIDAD.es);
+    const en = texto(PRIVACIDAD.en);
+    expect(es).toMatch(/publicas una carga en Camiones.*antes de contratar/);
+    expect(es).toMatch(/en Camiones, tampoco verás su camión ni sus precios, ni él tus cargas/);
+    expect(en).toMatch(/post a load in Trucks.*before you book/);
+    expect(en).toMatch(/in Trucks, you also won’t see their truck or prices, nor they your loads/);
+  });
+
+  it('cuenta la llamada por la app entre los dos, su registro, LiveKit y el bloqueo', () => {
+    const es = texto(PRIVACIDAD.es);
+    const en = texto(PRIVACIDAD.en);
+    expect(es).toMatch(
+      /En Camiones, quien contrata un camión y su conductor pueden llamarse igual/,
+    );
+    expect(es).toMatch(/guardamos ese mismo registro con el flete; si uno bloquea al otro/);
+    expect(es).toMatch(/LiveKit \([^)]*quien contrata un camión y su conductor, sin grabarlo\)/);
+    expect(en).toMatch(
+      /In Trucks, the person who books a truck and its driver can call each other/,
+    );
+    expect(en).toMatch(/keep that same record with the haul; if one blocks the other/);
+    expect(en).toMatch(/LiveKit \([^)]*books a truck and its driver, without recording it\)/);
+  });
+
+  it('cuenta las fotos del aviso y los documentos del viaje, con los plazos de verdad', () => {
+    const { entregado, cancelado, maximo } = DIAS_DOCUMENTOS;
+    const es = texto(PRIVACIDAD.es);
+    const en = texto(PRIVACIDAD.en);
+    expect(es).toContain('las puede ver cualquier persona que abra Camiones');
+    expect(es).toContain(
+      `${entregado} días después de la entrega, ${cancelado} días después de una`,
+    );
+    expect(es).toContain(`a los ${maximo} días de subirlos`);
+    expect(en).toContain('can be seen by anyone who opens Trucks');
+    expect(en).toContain(
+      `${entregado} days after delivery, ${cancelado} days after a cancellation`,
+    );
+    expect(en).toContain(`${maximo} days after you upload them`);
+  });
+
+  it('cuenta quién ve los permisos del camión y lo que ve el cliente al contratar', () => {
+    const es = texto(PRIVACIDAD.es);
+    const en = texto(PRIVACIDAD.en);
+    expect(es).toContain('esos documentos solo los ve el equipo de Divoox');
+    expect(es).toContain('ve tu nombre y apellido, el modelo y la placa de tu camión');
+    expect(en).toContain('only the Divoox team, which reviews them, sees those documents');
+    expect(en).toContain('your first and last name and your truck’s model and plate');
+  });
+});
+
+/**
  * C-FLEX-NUMERO-VERAZ (22 dic 2026): la lista «con quién compartimos» también dice que el conductor de
  * un paquete de Divoox Flex ve, mientras hace la ruta, el teléfono de quien recibe. Antes solo lo decía
  * la sección del chat. Comprobado en ROJO con la lista como estaba.
@@ -787,8 +843,8 @@ describe('C-CANCELAR-VIAJE: los términos del cliente dicen el cargo por cancela
     expect(en).toMatch(/stays as a debt in your name and is added to your next ride/);
   });
   it('la fecha de los términos es la del cambio', () => {
-    expect(TERMINOS.es.actualizado).toBe('Actualizado: 14 de diciembre de 2026');
-    expect(TERMINOS.en.actualizado).toBe('Last updated: December 14, 2026');
+    expect(TERMINOS.es.actualizado).toBe('Actualizado: 27 de diciembre de 2026');
+    expect(TERMINOS.en.actualizado).toBe('Last updated: December 27, 2026');
   });
 });
 
@@ -973,8 +1029,8 @@ describe('C-TERMINOS-PUNTOS-ESPERA · reglas oficiales de los puntos por esperar
     expect(en).toContain('Points don’t expire while your account is active.');
     expect(es).toContain('Si borras tu cuenta, los puntos que no usaste se pierden');
     expect(en).toContain('If you delete your account, any unused points are lost');
-    expect(TERMINOS.es.actualizado).toBe('Actualizado: 14 de diciembre de 2026');
-    expect(TERMINOS.en.actualizado).toBe('Last updated: December 14, 2026');
+    expect(TERMINOS.es.actualizado).toBe('Actualizado: 27 de diciembre de 2026');
+    expect(TERMINOS.en.actualizado).toBe('Last updated: December 27, 2026');
   });
 
   it('la política de privacidad dice qué se guarda de los puntos', () => {
@@ -1230,4 +1286,37 @@ describe('C-BORRADO-RECARGAS: la compra de saldo en la política y en borrar cue
     expect(BORRAR_CUENTA.es.actualizado).toBe('Actualizado: 23 de diciembre de 2026');
     expect(BORRAR_CUENTA.en.actualizado).toBe('Last updated: December 23, 2026');
   });
+});
+
+/**
+ * C-WEB-EMERGENCIA-PRIMERO (27 dic 2026, Richard): en peligro, primero el número de emergencias del
+ * país; después, Divoox. Sin prometer tiempos ni ayuda.
+ */
+describe('C-WEB-EMERGENCIA-PRIMERO: los términos dicen primero emergencias', () => {
+  const parrafo = (d: { secciones: { parrafos: string[] }[] }, con: RegExp) =>
+    d.secciones.flatMap((s) => s.parrafos).filter((p) => con.test(p));
+  it.each([
+    ['clientes', TERMINOS],
+    ['conductores y repartidores', TERMINOS_REPARTIDORES],
+  ])(
+    '%s: el orden y que Divoox no es un servicio de emergencias, en los dos idiomas',
+    (_n, doc) => {
+      const es = parrafo(doc.es, /no es un servicio de emergencias/);
+      const en = parrafo(doc.en, /not an emergency service/);
+      expect(es).toHaveLength(1);
+      expect(en).toHaveLength(1);
+      expect(es[0]).toMatch(
+        /llama primero al número de emergencias de tu país.*[Dd]espués.*avísanos/s,
+      );
+      expect(es[0]).toMatch(/ni reemplaza a la policía, los bomberos o una ambulancia/);
+      expect(en[0]).toMatch(/call your country’s emergency number first.*[Tt]hen.*let us know/s);
+      expect(en[0]).toMatch(/doesn’t replace the police, the fire department, or an ambulance/);
+      for (const p of [...es, ...en])
+        expect(p).not.toMatch(
+          /minuto|minute|de inmediato|immediately|garantiza|guarantee|\b911\b/i,
+        );
+      expect(doc.es.actualizado).toBe('Actualizado: 27 de diciembre de 2026');
+      expect(doc.en.actualizado).toBe('Last updated: December 27, 2026');
+    },
+  );
 });

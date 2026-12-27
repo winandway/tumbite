@@ -125,6 +125,30 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['emergencias_viaje', 'ultimo_toque_en', 'TEXT'],
   ['emergencias_viaje', 'escalada_en', 'TEXT'],
   ['emergencias_viaje', 'cierre', 'TEXT'],
+  // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE (26 dic 2026): lo mismo para la emergencia del conductor. Las filas de
+  // antes quedan con en_curso vacío (se ven y se cierran a mano; no suenan ni avisan).
+  ['incidentes_repartidor', 'atendida_en', 'TEXT'],
+  ['incidentes_repartidor', 'atendida_por', 'TEXT'],
+  ['incidentes_repartidor', 'cierre', 'TEXT'],
+  ['incidentes_repartidor', 'nota', "TEXT NOT NULL DEFAULT ''"],
+  ['incidentes_repartidor', 'toques', 'INTEGER NOT NULL DEFAULT 1'],
+  ['incidentes_repartidor', 'ultimo_toque_en', 'TEXT'],
+  ['incidentes_repartidor', 'en_curso', 'INTEGER'],
+  ['incidentes_repartidor', 'tomada_en', 'TEXT'],
+  ['incidentes_repartidor', 'tomada_por', 'TEXT'],
+  ['incidentes_repartidor', 'abrio_llamada', 'INTEGER'],
+  ['incidentes_repartidor', 'no_contesta_en', 'TEXT'],
+  ['incidentes_repartidor', 'no_contesta_por', 'TEXT'],
+  ['emergencias_viaje', 'en_curso', 'INTEGER'],
+  ['emergencias_viaje', 'tomada_en', 'TEXT'],
+  ['emergencias_viaje', 'tomada_por', 'TEXT'],
+  ['emergencias_viaje', 'abrio_llamada', 'INTEGER'],
+  ['emergencias_viaje', 'no_contesta_en', 'TEXT'],
+  ['emergencias_viaje', 'no_contesta_por', 'TEXT'],
+  // C-EMERGENCIA-UBICACION-CON-HORA (26 dic 2026, todos los países): de cuándo es la ubicación guardada
+  // (vacío = hora desconocida). Sin estas líneas la base que ya existe no las tiene.
+  ['emergencias_viaje', 'ubicacion_en', 'TEXT'],
+  ['incidentes_repartidor', 'ubicacion_en', 'TEXT'],
   // C-CONTACTO-DE-ATENCION (15 dic 2026): quién atiende a los conductores en lugar del Gerente de Zona. Sin valor =
   // lo atiende él mismo. Sin esta línea la columna nunca se agregaba a una base que ya existe.
   ['gerente_contacto', 'atiende_operador_id', 'TEXT'],
@@ -796,6 +820,8 @@ export const TELEFONO_DIEZ =
 
 /** Índices compuestos: primero la zona (filtra casi todo), luego el estado, luego orden o celda. */
 const INDICES = [
+  // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: las emergencias de conductor sin cerrar (sobre columnas de COLUMNAS).
+  "CREATE INDEX IF NOT EXISTS incidentes_emergencia_abierta ON incidentes_repartidor(repartidor_id, creado_en) WHERE tipo = 'emergencia' AND atendida_en IS NULL",
   // C-CANCELACION-JUSTA: las cancelaciones de cada conductor (su lista y su tope del día).
   'CREATE INDEX IF NOT EXISTS deudas_pasajero_conductor ON deudas_pasajero(conductor_id, creado_en)',
   // C-AVISOS-WEB: sobre la columna sesion_id (llega con COLUMNAS). Una sesión cerrada, vencida o
@@ -933,6 +959,9 @@ export const SERVICIOS_IMPLEMENTADOS = new Map<string, number>([
   // C-AMBULANCIA (17 dic 2026): directorio de ambulancias privadas (llamar al dueño). No despacha, no
   // cobra y no lleva pasajeros de Divoox: se puede abrir en producción desde Países y servicios.
   ['ambulancia', 1],
+  // C-CAMIONES-CLASIFICADOS (26 dic 2026): avisos clasificados de camiones. No despacha ni cobra al
+  // cliente; nace apagado en cada ciudad y se abre desde Países y servicios, solo en Venezuela.
+  ['camiones', 1],
 ]);
 
 /**

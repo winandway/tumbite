@@ -17,6 +17,7 @@ import {
   servicioAbierto,
   textosAnuncio,
 } from '@tumbite/compartido';
+import { alAbrirChat, chatSeAbrio } from './chatAbierto';
 
 /** La foto de cada anuncio: la del restaurante es la captura real de Divoox Merchant, en su idioma. */
 const foto = (a: AnuncioInterno, idioma: Idioma) =>
@@ -56,6 +57,9 @@ function personaDeEsteNavegador(): string | null {
  * mucho, nunca dos días seguidos; cerrarlo o tocar el botón = no vuelve). El conteo va en ESTE
  * navegador; solo la primera vez se avisa al servidor, para contar el alcance. Si el navegador no
  * deja guardar el conteo, no sale: sin conteo no hay tope.
+ *
+ * C-ANUNCIO-NO-TAPA-CHAT (26 dic 2026): si el chat de soporte se abrió en esta carga, no sale ni cuenta;
+ * si se abre con el anuncio puesto, se quita sin darlo por cerrado (ya contó como visto).
  */
 export function AnuncioInternoWeb({ idioma, ahora }: { idioma: Idioma; ahora?: Date }) {
   const [anuncio, setAnuncio] = useState<AnuncioInterno | null>(null);
@@ -72,13 +76,15 @@ export function AnuncioInternoWeb({ idioma, ahora }: { idioma: Idioma; ahora?: D
   }, [anuncio]);
   useEffect(() => {
     let vivo = true;
+    const dejarDeOir = alAbrirChat(() => setAnuncio(null));
     // Después de pintar la portada (nunca al compilarla en el servidor: allá no hay navegador).
     const espera = setTimeout(() => {
       fetch('/datos/anuncios-internos')
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null)
         .then((d: unknown) => {
-          if (!vivo) return;
+          // El chat pudo abrirse mientras el servidor contestaba: se mira aquí, antes de contar.
+          if (!vivo || chatSeAbrio()) return;
           const hoy = diaDelAnuncio(ahora ?? new Date());
           const a = anuncioParaMostrar({
             superficie: 'web',
@@ -106,6 +112,7 @@ export function AnuncioInternoWeb({ idioma, ahora }: { idioma: Idioma; ahora?: D
     }, 0);
     return () => {
       vivo = false;
+      dejarDeOir();
       clearTimeout(espera);
     };
   }, [ahora]);

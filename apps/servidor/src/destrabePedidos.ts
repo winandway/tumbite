@@ -297,7 +297,9 @@ export const ACCION_REPONER = 'kyc.pedido_repuesto';
  * Las fotos «por repetir» sin pedido abierto y sin nada que haya llegado después de pedirlas. Una vez por
  * foto: si el pedido que abrió el reloj se cierra sin foto nueva, no lo vuelve a abrir cada hora.
  */
-export const REPETIR_SIN_PEDIDO_SQL = `SELECT p.conductor_id, p.clave, p.motivo, p.foto, p.creado_en AS pedido_en FROM (
+export const REPETIR_SIN_PEDIDO_SQL = (
+  soloFotos = '',
+) => `SELECT p.conductor_id, p.clave, p.motivo, p.foto, p.creado_en AS pedido_en FROM (
          SELECT f.id AS foto, f.conductor_id, f.motivo, f.clave_pedido AS clave,
                 COALESCE((SELECT MAX(q.creado_en) FROM pedidos_reemplazo q
                            WHERE q.conductor_id = f.conductor_id AND q.clave = f.clave_pedido),
@@ -309,7 +311,7 @@ export const REPETIR_SIN_PEDIDO_SQL = `SELECT p.conductor_id, p.clave, p.motivo,
                         CASE paso WHEN 'doc_frente' THEN 'cedula' WHEN 'licencia_frente' THEN 'licencia'
                           ELSE paso END AS clave_pedido
                    FROM verificacion_fotos
-                  WHERE estado = 'repetir' AND paso IN ('doc_frente', 'cara', 'licencia_frente', 'seguro')) f
+                  WHERE estado = 'repetir' AND paso IN ('doc_frente', 'cara', 'licencia_frente', 'seguro')${soloFotos}) f
           WHERE NOT EXISTS (SELECT 1 FROM pedidos_reemplazo o WHERE o.conductor_id = f.conductor_id
                              AND o.clave = f.clave_pedido AND o.resuelto_en IS NULL)
             AND NOT EXISTS (SELECT 1 FROM auditoria_admin a WHERE a.objeto = 'conductor:' || f.conductor_id
@@ -329,8 +331,18 @@ export const REPETIR_SIN_PEDIDO_SQL = `SELECT p.conductor_id, p.clave, p.motivo,
  * El reverso no cuenta (acompaña al frente), ni la licencia o el seguro de quien no tiene moto ni carro.
  */
 export async function reponerPedidos(db: D1Database): Promise<number> {
+  // Primero, qué fotos están por repetir: casi siempre pocas o ninguna. Lo demás se pregunta solo por ellas.
+  const fotos = await db
+    .prepare(
+      "SELECT id FROM verificacion_fotos WHERE estado = 'repetir' AND paso IN ('doc_frente', 'cara', 'licencia_frente', 'seguro')",
+    )
+    .all<{ id: string }>();
+  if (!fotos.results.length) return 0;
   const { results } = await db
-    .prepare(`${REPETIR_SIN_PEDIDO_SQL} LIMIT ${LOTE_REPONER}`)
+    .prepare(
+      `${REPETIR_SIN_PEDIDO_SQL(' AND id IN (SELECT value FROM json_each(?1))')} LIMIT ${LOTE_REPONER}`,
+    )
+    .bind(JSON.stringify(fotos.results.map((f) => f.id)))
     .all<{ conductor_id: string; clave: string; motivo: string; foto: string }>();
   if (!results.length) return 0;
   await asegurarCuentaRobot(db);

@@ -1,6 +1,7 @@
 import { capacidadesExtra } from './capacidadesExtra';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Platform } from 'react-native';
+import type { NotificationResponse } from 'expo-notifications';
 import {
   CANAL_AVISOS,
   CANAL_OFERTAS,
@@ -268,27 +269,50 @@ async function contarPermiso(api: Api, usuarioId: string, p: PermisoAvisos) {
   }
 }
 
+/** Los toques ya atendidos, por quien los atiende. Vive fuera de React: volver a montar no los repite. */
+const atendidos = new Set<string>();
+
 /**
  * Al tocar un aviso (con la app abierta, en segundo plano o cerrada): entrega sus datos para abrir
  * la pantalla que corresponde (por ejemplo, Flex abre «Mi ruta» en esa ruta). Fase 3 de Flex.
+ *
+ * C-AVISO-ARRANQUE-FRIO (26 dic 2026): el módulo guarda el último toque mientras viva el proceso, y dos
+ * piezas lo leen (`quien`: la pantalla y el pánico). Cada una lo atiende UNA vez, aunque se vuelva a
+ * montar, cambie de idioma o entre otra cuenta. No se borra del módulo a propósito: la que todavía no
+ * está lista (`listo` en false, sin sesión) lo encuentra guardado cuando le toca.
  */
-export function useToqueAviso(alTocar: (datos: Record<string, unknown>) => void) {
+export function useToqueAviso(
+  alTocar: (datos: Record<string, unknown>) => void,
+  { quien = 'pantalla', listo = true }: { quien?: string; listo?: boolean } = {},
+) {
+  const alDia = useRef(alTocar);
   useEffect(() => {
+    alDia.current = alTocar;
+  }, [alTocar]);
+  useEffect(() => {
+    if (!listo) return;
+    const entregar = (datos: Record<string, unknown>) => alDia.current(datos);
     // C-AVISOS-WEB: en la versión web, el toque llega del trabajador de avisos.
-    if (Platform.OS === 'web') return escucharToqueAvisoWeb(alTocar);
+    if (Platform.OS === 'web') return escucharToqueAvisoWeb(entregar, quien);
     let vivo = true;
     let quitar: (() => void) | null = null;
     (async () => {
       try {
         const Notifications = await import('expo-notifications');
-        // Si la app se abrió desde el aviso (estaba cerrada), ese toque se atiende una vez.
-        const ultimo = await Notifications.getLastNotificationResponseAsync();
-        if (vivo && ultimo) alTocar(ultimo.notification.request.content.data ?? {});
-        const sub = Notifications.addNotificationResponseReceivedListener((r) =>
-          alTocar(r.notification.request.content.data ?? {}),
-        );
-        if (!vivo) sub.remove();
-        else quitar = () => sub.remove();
+        if (!vivo) return;
+        const atender = (r: NotificationResponse) => {
+          const { date, request } = r.notification;
+          // Con la fecha: «viaje sin iniciar» repite siempre el mismo identificador.
+          const clave = `${quien}|${request.identifier}|${date}|${r.actionIdentifier}`;
+          if (atendidos.has(clave)) return;
+          atendidos.add(clave);
+          entregar(request.content.data ?? {});
+        };
+        // Primero se escucha y después se lee el que abrió la app: no queda un instante sin oír.
+        const sub = Notifications.addNotificationResponseReceivedListener(atender);
+        quitar = () => sub.remove();
+        const inicial = Notifications.getLastNotificationResponse();
+        if (inicial) atender(inicial);
       } catch (e) {
         console.warn('avisos: no se pudo escuchar el toque de los avisos', e);
       }
@@ -297,7 +321,7 @@ export function useToqueAviso(alTocar: (datos: Record<string, unknown>) => void)
       vivo = false;
       quitar?.();
     };
-  }, [alTocar]);
+  }, [quien, listo]);
 }
 
 /**
@@ -319,5 +343,6 @@ export function usePanicoVisto(api: Api, usuario: Usuario | null) {
     },
     [api, usuario],
   );
-  useToqueAviso(alTocar);
+  // Sin sesión todavía, el toque espera guardado.
+  useToqueAviso(alTocar, { quien: 'panico', listo: Boolean(usuario) });
 }

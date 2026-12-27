@@ -643,7 +643,9 @@ kyc.get('/admin/kyc/marca', async (c) => {
     // C-POR-REVISAR-UNA-COLA: cada documento del vehículo subido y sin revisar también suena y refresca
     // la lista (por su índice de estado y fecha: una fila).
     db.prepare(
-      "SELECT COUNT(*) || ':' || COALESCE(MAX(creado_en), '') AS v FROM vehiculo_documentos WHERE estado = 'pendiente'",
+      `SELECT SUM(n) || ':' || MAX(en) AS v FROM (
+         SELECT COUNT(*) AS n, COALESCE(MAX(creado_en), '') AS en FROM vehiculo_documentos WHERE estado = 'pendiente'
+         UNION ALL SELECT COUNT(*), COALESCE(MAX(creado_en), '') FROM camiones_permisos WHERE estado = 'pendiente')`,
     ),
   ]);
   const v = (r: D1Result<Record<string, unknown>> | undefined, k = 'v') =>
@@ -741,6 +743,7 @@ kyc.get('/admin/kyc', async (c) => {
     revision: leerRevision(c.req.query('revision')),
     // C-KYC-ZONA: la bandeja de la ciudad (el puente la pide siempre así).
     trasRobot: c.req.query('trasRobot') === '1',
+    sinCamiones: c.req.query('sinCamiones') === '1',
     // C-PERMISOS-FINOS: las verificaciones de las personas de su alcance (también los totales).
     alcance: alcanceObjetoSql(accesoDe(c), 'persona', 'k.usuario_id'),
     // C-CIUDADES-MUNICIPIOS: dónde vive (estado; ciudad y municipio del catálogo de ciudades).

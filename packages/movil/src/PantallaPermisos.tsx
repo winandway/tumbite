@@ -1,4 +1,5 @@
 import { Modal, margenAbajoEnHoja } from './Hoja';
+import { usePublicarBloqueo } from './bloqueoDeUso';
 import { Text } from './diseno';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -36,6 +37,7 @@ export function PantallaPermisos({
   alAceptar: () => void;
 }) {
   const t = enIdioma(T, idioma);
+  usePublicarBloqueo('permisos', visible);
   // Dentro de un Modal el SafeAreaView no recibe los márgenes: se ponen a mano (el título quedaba
   // debajo del reloj en el iPhone).
   const bordes = useSafeAreaInsets();

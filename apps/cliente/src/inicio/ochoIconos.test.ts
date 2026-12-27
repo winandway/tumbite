@@ -49,7 +49,7 @@ describe('C-OCHO-ICONOS-SIEMPRE · el inicio del cliente', () => {
 
   it('los ocho nombres en un renglón (el teléfono achica la letra; sin puntos suspensivos)', () => {
     const p = leer('inicio', 'PiezasInicio.tsx');
-    const i = p.indexOf('style={p.servNombre}');
+    const i = p.indexOf(' p.servNombre}');
     const nombre = p.slice(i - 260, i);
     expect(nombre).toContain("numberOfLines={Platform.OS === 'web' ? 2 : 1}");
     expect(nombre).toContain('adjustsFontSizeToFit');
@@ -133,5 +133,70 @@ describe('C-OCHO-ICONOS-SIEMPRE · el inicio del cliente', () => {
     // Tocar uno cerrado no cuenta como uso.
     const i = f.indexOf("accion.tipo === 'aun_no_hay'");
     expect(i).toBeLessThan(f.indexOf('setUsos(nuevos)'));
+  });
+
+  // C-CAMIONES-CLASIFICADOS (26 dic 2026, dictado por Richard sobre la demostración aprobada).
+  it('con Camiones abierto ocupa el cuarto puesto y Licores pasa a ser el primero de «Más servicios»', () => {
+    const catalogo = [
+      { id: 'camiones', estado: 'disponible', accion: 'abrir' },
+    ] as unknown as Parameters<typeof serviciosDelInicio>[0];
+    expect(serviciosDelInicio(catalogo).map((x) => x.id)).toEqual([
+      'comida',
+      'mercado',
+      'farmacia',
+      'camiones',
+      'carro',
+      'moto',
+      'envios',
+      'mas',
+    ]);
+    const f = leer('Inicio.tsx');
+    const i = f.indexOf('cuadrosDeMas(ti, {');
+    const cuadros = f.slice(i, f.indexOf('})', f.indexOf('empresas:', i)));
+    expect(cuadros).toMatch(
+      /conCamiones \? \{ licores: \(\) => abrirServicio\(\{ id: 'licores' \}\) \} : \{\}/,
+    );
+    // Licores va antes que los demás cuadros.
+    expect(cuadros.indexOf('licores:')).toBeLessThan(cuadros.indexOf('regalos:'));
+  });
+
+  it('«Más servicios» despliega sus cuadros debajo, en la misma pantalla, y otro toque los recoge', () => {
+    const f = leer('Inicio.tsx');
+    expect(f).toContain("if (accion.tipo === 'mas') return setMas((abierto) => !abierto);");
+    // Ya no hay una hoja aparte que tape la pantalla.
+    expect(f).not.toContain('HojaMasServicios');
+    const p = leer('inicio', 'PiezasInicio.tsx');
+    expect(p).not.toContain('export function HojaMasServicios');
+    const c = p.slice(
+      p.indexOf('export function CuadriculaServicios'),
+      p.indexOf('export function CarruselPromos'),
+    );
+    expect(c).toMatch(/mas\.abierto[\s\S]{0,400}testID="mas-servicios-filas"/);
+    expect(c).toContain('testID={`mas-${');
+    // Cada cuadro desplegado lleva su dibujo propio, igual que los ocho de arriba.
+    const r = leer('inicio', 'recursosNuevo.ts');
+    const dibujos = r.slice(r.indexOf('mas: {')).split(/[^a-z]+/);
+    for (const clave of ['licores', 'regalos', 'fijos', 'confianza', 'paquetes', 'empresas'])
+      expect(dibujos).toContain(clave);
+  });
+
+  it('la imagen del banner llena su caja: puesta sola se dibuja a su tamaño y se sale de la tarjeta', () => {
+    const f = leer('inicio', 'PiezasInicio.tsx');
+    expect(f).toMatch(
+      /<View style=\{b\.dibujo && !b\.imagen \? p\.promoDibujo : p\.promoFoto\}>\s*<Image/,
+    );
+    expect(f).toContain('style={p.promoImagen}');
+    expect(f).toContain("promoImagen: { width: '100%', height: '100%' }");
+  });
+
+  it('la tarjeta viva del flete va arriba de la cuadrícula y el banner de Camiones se apaga desde el servidor', () => {
+    const f = leer('Inicio.tsx');
+    expect(f.indexOf('<FletesVivos activo={conCamiones} />')).toBeGreaterThan(0);
+    expect(f.indexOf('<FletesVivos')).toBeLessThan(f.indexOf('<CuadriculaServicios'));
+    expect(f).toContain('Boolean(servicios?.camiones?.banner)');
+    // Sin sesión no pregunta; con Camiones apagado, solo si el teléfono recuerda un flete en curso.
+    const vivos = leer('camiones', 'FletesVivos.tsx');
+    expect(vivos).toContain('const preguntar = Boolean(usuario) && (activo || recordado);');
+    expect(vivos).toContain('useSondeo(leer, 60_000, preguntar);');
   });
 });

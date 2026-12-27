@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import { Animated, Easing, Image, Linking, Platform, Pressable, Share, View } from 'react-native';
+import { Animated, Easing, Image, Platform, Pressable, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ErrorApi,
@@ -43,14 +43,13 @@ import {
   MarcaDeAgua,
   PerfilConductor,
   AsiSeVeElLugar,
-  PreguntaPanico,
   confirmarConSistema,
 } from '@tumbite/movil';
 import { LlamadaPorApp } from '@tumbite/movil/src/LlamadaPorApp';
 import type { LlamadaAppDelViaje } from '@tumbite/movil/src/llamadaApp';
 import { MapaEntrega } from '../MapaEntrega';
 import { Tarjeta } from '../comida/piezas';
-import { miUbicacion } from '../ubicacion';
+import { EmergenciaViaje } from './EmergenciaViaje';
 import { TEXTOS_MOTO } from './textos';
 import { SenalDebilConductor } from './SenalDebilConductor';
 import { useLineaDelViaje } from './useLineaDelViaje';
@@ -732,22 +731,6 @@ export function ViajeEnCurso({
     }
   }
 
-  // C-PANICO-PREGUNTA: el caso abierto por el botón, para preguntarle «¿Estás bien?».
-  const [panico, setPanico] = useState<{ id: string; numero: string } | null>(null);
-  /** Emergencia: primero la llamada (aunque falle el aviso), después el aviso al equipo. */
-  async function emergencia() {
-    const p = await miUbicacion({ aMano: true }).catch(() => null);
-    const r = await api
-      .pedir<{ numero: string; panicoId?: string }>(
-        'POST',
-        `/datos/viajes/${viaje.id}/emergencia`,
-        p ?? {},
-      )
-      .catch((): { numero: string; panicoId?: string } => ({ numero: '911' }));
-    // La ventana queda lista ANTES de marcar: al volver de la llamada, ahí está la pregunta.
-    if (r.panicoId) setPanico({ id: r.panicoId, numero: r.numero });
-    void Linking.openURL(`tel:${r.numero}`);
-  }
   const conConductor = ['asignado', 'conductor_llego', 'en_curso'].includes(viaje.estado);
   const perfilConductor = usePerfilConductor(viaje.id, conConductor && Boolean(viaje.conductor));
   const tp = enIdioma(TEXTOS_PERFIL_CONDUCTOR, idioma);
@@ -1578,22 +1561,13 @@ export function ViajeEnCurso({
       {conConductor ? (
         <View style={{ gap: 8 }}>
           <Boton texto={t.compartir} alTocar={() => void compartir()} secundario />
-          <Boton texto={t.emergencia} alTocar={() => void emergencia()} />
-          <Text style={{ color: '#666B73', fontSize: 12, textAlign: 'center' }}>
-            {t.emergenciaAyuda}
-          </Text>
-          {panico ? (
-            <PreguntaPanico
-              idioma={idioma}
-              numero={panico.numero}
-              responder={(respuesta) =>
-                api.pedir('POST', `/datos/viajes/${viaje.id}/emergencia/${panico.id}/respuesta`, {
-                  respuesta,
-                })
-              }
-              alCerrar={() => setPanico(null)}
-            />
-          ) : null}
+          <EmergenciaViaje
+            api={api}
+            idioma={idioma}
+            viajeId={viaje.id}
+            pais={viaje.pais}
+            textos={t}
+          />
         </View>
       ) : null}
       {cargoCobrado ? (
