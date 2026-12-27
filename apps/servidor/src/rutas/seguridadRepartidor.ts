@@ -17,7 +17,7 @@ import { correosEquipo, smsEquipo } from '../avisosEquipo';
 import { escalarPendientes } from '../panicoCaso';
 import { abrirCasoConductor, sumarToqueConductor } from '../emergenciaConductor';
 import { enviarCorreo } from '../correo';
-import { ubicacionNuevaDePanico } from '../panicoUbicacionNueva';
+import { leerEmergencia, ubicacionNuevaDePanico } from '../panicoUbicacionNueva';
 import {
   anotarHora,
   camposUbicacion,
@@ -54,10 +54,7 @@ async function datosRepartidor(db: D1Database, id: string) {
 
 seguridadRepartidor.post('/repartidor/emergencia', async (c) => {
   const u = exigir(c, 'repartidor');
-  const d = await leerCuerpo(
-    c,
-    z.object({ ...camposUbicacion, pedidoId: z.string().max(80).optional() }),
-  );
+  const d = await leerEmergencia(c);
   const db = base(c);
   const r = await datosRepartidor(db, u.id);
   // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: otro toque suyo en 5 minutos sobre un caso ABIERTO es el mismo caso
@@ -114,7 +111,7 @@ seguridadRepartidor.post('/repartidor/emergencia', async (c) => {
 /** C-EMERGENCIA-UBICACION-CON-HORA: la lectura fresca que llega después, para la MISMA alerta. */
 seguridadRepartidor.post('/repartidor/emergencia/:panico/ubicacion', async (c) => {
   const u = exigir(c, 'repartidor');
-  const d = await leerCuerpo(c, z.object(camposUbicacion));
+  const d = await leerEmergencia(c);
   return c.json(
     await ubicacionNuevaDePanico(c, {
       tipo: 'repartidor',

@@ -6,7 +6,7 @@
   - `apps/servidor/src/ubicacionPanico.ts`: elige la ubicación de mejor hora y la escribe SIEMPRE de quién es y de cuándo («ubicación del conductor, hace 12 min, no es reciente», «hora desconocida»). Pasajero sin ubicación: «ubicación del conductor, hace 1 min, la del pasajero no llegó»; no se guarda como suya (`emergencias_viaje.lat` queda vacío). Si hay duda (la app vieja no manda la hora), el aviso trae las dos.
   - Buscar la ubicación guardada va aparte, con tope de 800 ms: si falla o se cuelga, el aviso sale igual. La hora se anota después de guardar la alerta.
   - «¿Todo bien?» → «ayuda» (`seguridadViaje.ts`) pasa por el mismo aviso.
-  - Un dato mal formado del teléfono se ignora: nunca devuelve error a quien pide ayuda.
+  - El botón del viaje de Driver manda la petición SIN cuerpo y el servidor la rechazaba con un 400 que la app callaba: marcaba el 911 y el equipo no se enteraba. Ahora `leerEmergencia` acepta un cuerpo vacío o ilegible, y un dato mal formado se ignora: nunca devuelve error a quien pide ayuda.
   - `apps/servidor/src/panicoUbicacionNueva.ts` y las rutas `POST …/emergencia/:panico/ubicacion` (viaje del pasajero, viaje del conductor y repartidor): la lectura fresca que llega después actualiza la MISMA alerta. Quien recibió el primer aviso con una vieja, sin hora o sin ninguna recibe una sola vez «ubicación nueva de la misma alerta».
   - Las repeticiones «sin atender» (`insistirPanicos`) vuelven a calcular la antigüedad en ese momento.
   - La app manda `edadS` (segundos que tiene la lectura, contados con el reloj del teléfono). Las de antes no lo mandan y siguen igual.

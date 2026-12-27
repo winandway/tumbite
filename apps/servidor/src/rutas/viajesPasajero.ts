@@ -98,11 +98,10 @@ import {
   MONEDA_SALDO_DIVOOX,
   cuentaConSaldo,
 } from '@tumbite/compartido';
-import { ubicacionNuevaDePanico } from '../panicoUbicacionNueva';
+import { leerEmergencia, ubicacionNuevaDePanico } from '../panicoUbicacionNueva';
 import {
   type UbicacionEnviada,
   anotarHora,
-  camposUbicacion,
   elegirLugar,
   horaDeLectura,
   textoLugar,
@@ -2923,14 +2922,12 @@ export async function registrarEmergencia(
   return { numero: numeroEmergencia(f?.pais), panicoId, toques: 1 };
 }
 
-export const cuerpoEmergencia = z.object(camposUbicacion);
-
 viajesPasajero.post('/viajes/:id/emergencia', async (c) => {
   const u = exigir(c, 'cliente');
   const id = c.req.param('id');
   if (!(await viajeDelCliente(base(c), u.id, id)))
     throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
-  const d = await leerCuerpo(c, cuerpoEmergencia);
+  const d = await leerEmergencia(c);
   return c.json(
     await registrarEmergencia(c, {
       operacionId: id,
@@ -2944,7 +2941,7 @@ viajesPasajero.post('/viajes/:id/emergencia', async (c) => {
 /** C-EMERGENCIA-UBICACION-CON-HORA: la lectura fresca que llega después, para la MISMA alerta. */
 viajesPasajero.post('/viajes/:id/emergencia/:panico/ubicacion', async (c) => {
   const u = exigir(c, 'cliente');
-  const d = await leerCuerpo(c, cuerpoEmergencia);
+  const d = await leerEmergencia(c);
   return c.json(
     await ubicacionNuevaDePanico(c, {
       tipo: 'viaje',
@@ -3147,7 +3144,7 @@ viajesPasajero.get('/publico/viaje/:codigo/foto', async (c) => {
  */
 viajesPasajero.post('/publico/viaje/:codigo/emergencia', async (c) => {
   const v = await enlaceDeTercero(c);
-  const d = await leerCuerpo(c, cuerpoEmergencia);
+  const d = await leerEmergencia(c);
   return c.json(
     await registrarEmergencia(c, {
       operacionId: v.id,

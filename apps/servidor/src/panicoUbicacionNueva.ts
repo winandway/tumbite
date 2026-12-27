@@ -1,4 +1,5 @@
 import type { Context } from 'hono';
+import { z } from 'zod';
 import { correosEquipo, smsEquipo } from './avisosEquipo';
 import { enviarCorreo } from './correo';
 import type { Env } from './env';
@@ -13,6 +14,7 @@ import { type Variables, base } from './sesion';
 import {
   type LugarPanico,
   RECIENTE_S,
+  camposUbicacion,
   edadDe,
   horaDeLectura,
   sinLugar,
@@ -54,6 +56,21 @@ const SQL = {
       'UPDATE incidentes_repartidor SET lat = ?1, lng = ?2, ubicacion_en = ?3 WHERE id = ?4 AND ubicacion_en IS ?5',
   },
 };
+
+/**
+ * Lo que manda la app al tocar el botón. NUNCA responde un error: el botón del viaje de Driver manda la
+ * petición SIN cuerpo, y el servidor la rechazaba con un 400 que la app callaba (marcaba el 911 y nadie
+ * del equipo se enteraba). Sin cuerpo, o con uno que no se lee, la emergencia sigue sin esos datos.
+ */
+export async function leerEmergencia(c: Context): Promise<z.infer<typeof cuerpoEmergencia>> {
+  const cuerpo: unknown = await c.req.json().catch(() => null);
+  const r = cuerpoEmergencia.safeParse(cuerpo ?? {});
+  return r.success ? r.data : {};
+}
+const cuerpoEmergencia = z.object({
+  ...camposUbicacion,
+  pedidoId: z.string().max(80).nullish().catch(null),
+});
 
 /** Una alerta de hace más de una hora ya no cambia de sitio sola. */
 const VENTANA_S = 3600;
