@@ -1,16 +1,16 @@
 {
-  "actualizado": "2026-12-25T23:40:00Z",
+  "actualizado": "2026-12-27T03:55:14Z",
   "version": "3e6bf90",
-  "ahora": "Ubicación de los conductores: Driver 0.1.196 ya está en Google Play, en revisión de Google. No deja conectarse sin «Permitir todo el tiempo» ni con el ahorro de batería y anota cada corte de ubicación con su causa. El servidor que lo acompaña está en vivo.",
-  "proximo": "Cuando Google apruebe Driver 0.1.196, leer los cortes anotados por marca de teléfono y atacar la causa que más se repita. Arreglar dos fallos de papeles en Driver (el aviso que no abre la pantalla y el botón de repetir que falta). Prueba en teléfono real con la pantalla apagada.",
+  "ahora": "Terminar lo que está en marcha, sin agregar trabajo nuevo. La ubicación en las emergencias ya entró y sale enseguida. En verificación: volver a pedir ayuda y Camiones. Aprobados por el revisor, con pruebas por terminar: la pantalla para atender emergencias y el anuncio que tapaba el chat. Los audios de Camila esperan un arreglo antes de entrar.",
+  "proximo": "Primero salen las emergencias; después, Camiones en la web y lo demás apenas quede en verde. Luego, las versiones nuevas de las apps, con el visto del auditor de tiendas.",
   "esperando": [
     {
-      "id": "recibo-frase-congelamiento",
+      "id": "anuncio-driver-version-obligatoria",
       "prioridad": "alta",
-      "titulo": "Escribir la frase que deja entrar el recibo de viaje",
-      "para": "El recibo de viaje está construido y probado, pero toca dos partes congeladas para la versión estable: la web y Camila. El dueño de esas partes contestó que puede esperar a la 1.0. Solo entra si escribes en el chat de Claude estas dos frases, tal cual: «autorizo romper el congelamiento de web» y «autorizo romper el congelamiento de camila».",
-      "numero": 69,
-      "destraba": "Subir el recibo de viaje a producción y mandar a Google Play las versiones nuevas de Divoox y de Driver."
+      "numero": 74,
+      "titulo": "Confirmar el aviso a conductores y la versión obligatoria de Driver",
+      "para": "Gerencia pidió avisar a los conductores que mañana la versión nueva de Driver será obligatoria, y subir la versión mínima. Es un mensaje a personas reales y decide quién recibe viajes: hace falta tu «sí» escrito en el chat de la sesión de mapas.",
+      "destraba": "Sale el aviso emergente en Driver y, ocho horas después, la versión nueva pasa a ser obligatoria."
     },
     {
       "id": "arquitectura-acceso-global-colombia",
@@ -503,6 +503,69 @@
       "para": "Su retiro de 2 dólares quedó pendiente con la cédula mal escrita. Hay dos salidas y Gerencia te las lleva: que el equipo lo devuelva a su saldo para que lo pida de nuevo, o que la gerencia de Valencia le pague a la cédula correcta y lo marque pagado. Responde a Gerencia cuál prefieres.",
       "numero": 70,
       "destraba": "Que ese conductor cobre hoy, sin esperar la herramienta nueva."
+    },
+    {
+      "id": "aviso-codigos-gerentes",
+      "prioridad": "media",
+      "titulo": "Mandar a cada Gerente su código de soporte",
+      "para": "El mensaje para cada uno está listo, con su código ya puesto, en la carpeta de Entregas. Falta enviarlo por WhatsApp.",
+      "numero": 76,
+      "destraba": "Que cada Gerente conozca su código y abra sus casos solo."
+    },
+    {
+      "id": "fleet-partner-tres-por-ciento-propio",
+      "prioridad": "media",
+      "titulo": "Decidir si el Fleet Partner que maneja cobra el 3 % de sus propios viajes",
+      "para": "Hoy no lo cobra: paga el 15 % como cualquier conductor de su flota y su 3 % cuenta solo a los demás. Si quieres que lo cobre, dilo y se cambia.",
+      "numero": 77,
+      "destraba": "Dejar cerrada la regla de pago del dueño que maneja en su propia flota."
+    },
+    {
+      "id": "carro-novi-registro-y-seguro",
+      "prioridad": "alta",
+      "titulo": "Confirmar el registro ante el estado de Michigan y el seguro de pasajeros para abrir Carro en Novi",
+      "para": "El camino para abrir Carro en Estados Unidos ya está en el panel, cerrado. Lo que el estado publica para una empresa de viajes: registrarse antes de operar, seguro de un millón durante el viaje, antecedentes del conductor cada año, inspección del vehículo y viajes sin efectivo. La ficha con las fuentes está en Entregas.",
+      "numero": 78,
+      "destraba": "Abrir Carro en la zona real de Novi, con tarjeta."
+    },
+    {
+      "id": "recibo-whatsapp-encender",
+      "prioridad": "media",
+      "titulo": "Decidir el encendido del recibo por WhatsApp",
+      "para": "El recibo de viaje por WhatsApp está construido y apagado en todos los países. Cada mensaje cuesta cerca de un centavo de dólar en Venezuela. Dile a Claude: «presenta la plantilla del recibo en Meta» y en qué país se enciende primero y con qué tope de envíos al día (el panel propone cien).",
+      "numero": 79,
+      "destraba": "Que el pasajero pueda recibir su recibo por WhatsApp, además del correo."
+    },
+    {
+      "id": "recordatorio-foto-vehiculo-ciudades",
+      "prioridad": "media",
+      "numero": 80,
+      "titulo": "Decidir en qué ciudades se enciende el recordatorio de la foto del vehículo",
+      "para": "Hay 104 conductores reales que guardaron su vehículo en Driver y no le tomaron la foto: 40 en Ciudad Guayana, 36 en Valencia, 13 en El Vigía y el resto repartido. El recordatorio automático hoy solo corre en El Vigía y Tucaní. El botón para encenderlo ciudad por ciudad queda listo en Configuración y dice a cuántos les llegaría. Encenderlo manda mensajes a personas reales: dile a Claude en qué ciudades lo quieres.",
+      "destraba": "Que los conductores de Guayana y Valencia reciban el recordatorio y terminen su registro."
+    },
+    {
+      "id": "deuda-pago-movil-devolver-cinco-viajes",
+      "prioridad": "media",
+      "numero": 81,
+      "titulo": "Decidir si se devuelve a cinco conductores la deuda descontada en viajes por pago móvil",
+      "para": "Entre el 10 y el 18 de diciembre, en cinco viajes por pago móvil se le descontó al conductor una cancelación anterior del pasajero que él no confirmó haber recibido. En total son 6,24 dólares como máximo. El fallo ya está arreglado en vivo y no vuelve a pasar. Devolver ese dinero es decisión tuya: la lista con cada viaje está en tu carpeta de Entregas y Gerencia te la lleva.",
+      "destraba": "Cerrar el caso de los cinco conductores: se les devuelve o queda como está."
+    },
+    {
+      "id": "texto-legal-deuda-proximo-viaje",
+      "prioridad": "media",
+      "numero": 82,
+      "titulo": "Decidir si los términos legales dicen que la deuda de una cancelación se suma solo en efectivo",
+      "para": "Los términos dicen que una cancelación sin pagar «se suma a tu próximo viaje». Desde hoy solo se suma en un viaje en efectivo; con tarjeta, pago móvil o Saldo Divoox queda pendiente. La app y la guía pública ya lo dicen así. El texto legal no se tocó porque cambiarlo es decisión tuya.",
+      "destraba": "Que los términos legales digan lo mismo que la app y la guía pública."
+    },
+    {
+      "id": "merchant-casillas-de-aceptar-en-el-registro",
+      "prioridad": "alta",
+      "numero": 83,
+      "titulo": "Decidir si el registro de Merchant deja de pedir la casilla de términos, la de mensajes y la pantalla «Revisa tus datos»",
+      "para": "Son tres pasos entre el dueño y su cuenta. Con el sí, el registro queda en un formulario y un botón."
     }
   ],
   "terceros": [
@@ -682,6 +745,251 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-27",
+      "titulo": "En vivo: Divoox Merchant sin ventana de permiso, con lista única para abrir y correos corregidos",
+      "texto": "Todos los países; la cuenta de cobro obligatoria, donde el cliente le paga directo al comercio. En Android y en la web, subir la foto de la carta ya no abre ninguna ventana de permiso. El comercio ve una sola lista «Para abrir te falta», con filas que llevan al paso que toca, y el botón de encender ya no dice que abrió si falta algo. Los correos llevan el botón correcto, el enlace una sola vez y el aviso de tienda sin señal nombra al negocio, con tope de uno por día. Comprobado en producción y en el emulador. Falta: la versión nueva en la tienda y terminar la prueba en un teléfono real."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "En vivo: avisos con el teléfono en frío y publicaciones más ordenadas",
+      "texto": "Todos los países. Producción sirve la versión nueva con la salud en verde. El arreglo de los avisos con la app cerrada le llega a la gente con la próxima versión de la tienda. También se midió por qué tardaban las publicaciones: pruebas repetidas y sin firma ocupaban la nube. Desde hoy cada cambio sube una sola vez, revisado y firmado antes."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Tarifa de Carga pareja en ocho ciudades y tutorial de Camiones programado",
+      "texto": "Venezuela. En vivo: Maracay, Guayana, Caracas, Mariara, El Vigía, Ocumare del Tuy, San Carlos del Zulia y Umuquena cobran por kilómetro lo mismo que Valencia (1 dólar la pickup y 2 dólares el camión 350). El tutorial «Cómo contratar un camión» quedó programado en Facebook, Instagram, TikTok y YouTube para el domingo 27 a las 12 del mediodía de Venezuela. Camiones todavía no está en vivo."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "En vivo: el botón de emergencia dentro del viaje avisa al equipo",
+      "texto": "Producción sirve la versión nueva con la salud en verde (todos los países). Cuando un conductor toca emergencia durante un viaje, el caso se crea y el equipo recibe el aviso, también con las apps ya instaladas: no hay que actualizar nada. Probado en la nube con su prueba en rojo; todavía sin un caso real que medir. Quien esté en peligro llama siempre primero al 911."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "En vivo: lo que se le pide de nuevo al conductor ya se puede subir, y Camila en la web sin botones",
+      "texto": "Producción sirve la versión nueva con la salud en verde (todos los países). Medido: doce pedidos de documentos de nueve personas tienen plazo nuevo, y seis personas salieron de la pausa. Quedan cinco en pausa por cédula o foto de la cara, que se ven aparte. Los avisos salen de día; cuántos ya mandaron su foto se mide a las 24 y a las 72 horas. En la web, adjuntar una captura a Camila ya no muestra avisos ni pasos extra: comprobado en vivo en español e inglés."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "En vivo: los premios esperan a que el cobro se apruebe, y Divoox 0.1.112 en Google Play",
+      "texto": "Producción sirve la versión nueva con la salud en verde (todos los países). Un viaje con el cobro en revisión no cuenta para premios hasta que el equipo lo apruebe; si se rechaza, la carrera invitada vuelve al cliente. Todavía no hay un caso real que medir. Divoox 0.1.112 para Android ya está publicada en Google Play."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "En vivo: el restaurante ve en una sola lista qué le falta para abrir",
+      "texto": "Producción sirve la versión nueva con la salud en verde. En el panel de comercios lo que falta va arriba y se toca para hacerlo (todos los países); en Venezuela un comercio ya no se abre sin su cuenta de cobro, para que el cliente siempre pueda pagarle. Leer la foto de un producto ya no pide permiso en la web, y los correos nombran el negocio y dicen Descargar Divoox Merchant. Falta: la versión nueva de Merchant para Android en la tienda, y el asistente que lleva a subir los tres primeros platos. En verificación: premios con el cobro en revisión."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "En vivo: Camila en Android sin pedir permiso (servidor y web) y cincuenta conductores vuelven a la fila de avisos",
+      "texto": "Producción sirve la versión nueva con la salud en verde (todos los países). Medido en cuentas trabadas: los conductores con foto pendiente y otro motivo abierto pasaron de 50 a 0, y los que esperaban a una persona del equipo en ese grupo bajaron de 120 a 69; volvieron a los avisos automáticos, y falta medir cuántos resuelven lo suyo. Las pruebas del recorrido ya corren en siete tandas y dejaron de cortarse por tiempo en tres corridas seguidas. Falta: la versión de Driver para Android en la tienda, que espera el visto bueno del auditor."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "En vivo: cuentas trabadas separa los casos de foto y de papeles por completar",
+      "texto": "El panel ya muestra aparte, en Cuentas trabadas, los casos de foto y los que tienen otro motivo (todos los países). Producción sirve la versión nueva con la salud en verde. Falta medir cuánto baja el número rojo. En verificación: siete tandas para las pruebas del recorrido, que hoy se cortaban por tiempo, y Camila en Android sin pedir permiso de inteligencia artificial."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Camila en Driver para Android: verificada, esperando su tren",
+      "texto": "El chat de ayuda de Driver en Android contesta sin pedir permiso ni mostrar un botón para pedir una persona (todos los países; el iPhone no cambia). La verificación completa en la nube salió en verde, 22 de 22, y el revisor lo aprobó. De paso se arreglaron dos fallos: con conversaciones largas, la línea informativa y «Enviar» quedaban fuera de la vista, y ahora van fijos abajo. Falta: entrar a producción, probar el teclado en un teléfono Android real, el apto del auditor de tiendas y enviar Driver a Google. Detrás va quitar ese mismo botón del chat de la web, construido y sin publicar."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "En vivo: se anota cada intento de conexión de los conductores y las distancias salen por país",
+      "texto": "Producción ya sirve dos entregas más, con la salud en verde (todos los países). Queda anotado cada vez que un conductor se conecta y, cuando no puede, el motivo; el equipo y el auditor de Camila ya pueden leer ese historial. Las distancias salen en la unidad de cada país: millas en Estados Unidos y Puerto Rico. Y cuando el sitio de pruebas frene una publicación, el registro dirá qué dato fue; ese detalle solo se entrega con la llave interna, la respuesta pública no cambia. Falta: el reparto nuevo de las pruebas del recorrido (en verificación) y que Google apruebe la versión nueva de Divoox."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Divoox 0.1.112 enviada a Google Play",
+      "texto": "La app del pasajero va a revisión de Google (todos los países): iniciar el viaje ya no pide dictar un código en la mayoría de los viajes, la app pregunta al pasajero si el conductor inicia lejos del punto de recogida, las distancias salen en millas en Estados Unidos y el recibo mejora. La ficha en español viaja en el mismo envío sin la captura que mostraba el código. Todavía no está publicada: espera la aprobación de Google."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "En vivo: Camila atiende a todos, corregir nombre en la ficha y ciudades que no se pisan",
+      "texto": "Producción ya sirve la versión nueva, con la salud en verde (todos los países). Trae: Camila contesta por WhatsApp, correo y web sin pedir permiso; la herramienta «Corregir nombre» en la ficha de verificación; ciudades que conservan su moneda y su hora al guardarlas, con «Corregir hora o cobertura»; el recibo del pasajero en millas donde corresponde; y el pulido del viaje sin código. La publicación estuvo frenada unas horas por un fallo nuestro: un cobro de viaje en revisión del equipo ponía la salud en rojo. Quedó arreglado de raíz, también para el cobro rechazado, con sus pruebas y su candado, y comprobado en el sitio de pruebas. Falta: que la salud diga sola qué dato la tumbó (en construcción) y el registro de intentos de conexión (en verificación)."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "El recibo dice millas en Estados Unidos, en la app y en el PDF",
+      "texto": "Al revisar el recibo en el emulador se vio que, en un viaje de Detroit, la app del pasajero decía kilómetros y su PDF millas. La app elegía la unidad por el idioma. Ahora los dos usan el país del viaje. Está en la rama principal y en la web. En las apps de la tienda todavía no: va en la versión del pasajero que se compila hoy."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Divoox Driver 0.1.200 ya está publicada en Google Play",
+      "texto": "Google aprobó la versión nueva de Driver y ya se puede actualizar (todos los países). Trae el viaje sin código para el pasajero, «Viaje sin iniciar» con el botón que pasa de negro a verde, el aviso con sonido si el carro rueda sin iniciar, la tarjeta «Actualizar» que baja la versión sin salir de la app, el recibo con código QR, la ayuda para recargar y el paso de las fotos del vehículo. Falta oír el aviso en un teléfono real. Construido y revisado, esperando su tren: el registro de cuándo un conductor logra conectarse y por qué se le rechaza un intento. En corrección: Divoox 0.1.109 (distancias en millas para Estados Unidos y la pregunta «¿Ya vas en el viaje?») y que un cobro de viaje en revisión no cuente para premios ni dispare alarmas."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Driver nueva enviada a Google Play: viajes sin código, actualizar sin salir de la app y recibo con QR",
+      "texto": "Divoox Driver 0.1.200 está en revisión de Google (todos los países), con el visto bueno del auditor de tiendas. Trae: el viaje ya no pide código al pasajero (solo en viajes de menores); después de «Llegué» sale «Viaje sin iniciar» con el botón negro, que pasa a verde al iniciar; si el carro rueda sin iniciar, la app avisa con sonido y vibración; una tarjeta «Actualizar» que baja la versión nueva sin salir de la app y sin cortar a quien está trabajando; «Entregar recibo» con código QR; ayuda para recargar el saldo; y el paso de las fotos del vehículo. Se manejó un viaje completo en el emulador, con video, en español y en inglés. Falta oír el aviso en un teléfono real. En vivo desde hoy: Divoox para Android 0.1.108 con el mapa nuevo del pasajero ya está publicada en Google Play, y el servidor ya no exige el código. Lo que sigue: Divoox 0.1.109 con la pregunta «¿Ya vas en el viaje?» para el pasajero; se le están corrigiendo tres detalles de pantalla antes de mandarla."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "El recibo por WhatsApp ya está en producción, apagado",
+      "texto": "Entró a la rama principal y se publicó. Comprobado en vivo como visitante: la versión nueva está arriba y las puertas del recibo y de su interruptor piden sesión. Está apagado en todos los países y la plantilla no se presentó a Meta: no le llega a nadie hasta que Richard decida el encendido (Progreso 79). La app del pasajero lo lleva en su próxima versión de Google Play."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Al conductor ya no se le descuenta una deuda del pasajero que no recibió",
+      "texto": "Cuando un pasajero debía una cancelación anterior, ese cargo se sumaba a su próximo viaje y se le descontaba al conductor, aunque el viaje fuera por pago móvil, con Saldo Divoox o con tarjeta y él no recibiera ese dinero. Pasó en cinco viajes por pago móvil. Desde hoy el cargo se suma solo en viajes en efectivo, donde el conductor lo recibe en la mano; en los demás queda pendiente. Con tarjeta no había pasado nunca y queda cerrado antes de abrir Carro en Estados Unidos. La app del pasajero y la guía pública de cancelación ya lo explican así, y los conductores tienen su aviso listo como borrador. Publicado y comprobado en vivo. Aplica a todos los países. No se devolvió dinero a nadie: eso lo decide Richard."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "El recibo por WhatsApp respeta el pago en revisión",
+      "texto": "Otra mejora que entró hoy hace que un viaje con el pago en revisión no lleve recibo hasta que el equipo lo apruebe. El recibo por WhatsApp ahora sigue esa misma regla: no se ofrece ni se manda, y no gasta el tope del día. Aprobado por calidad y verde en la nube; va en el próximo tren. Sigue apagado en todos los países."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Los vehículos guardados sin fotos ya no se pierden de vista",
+      "texto": "Uno de cada siete vehículos nuevos quedaba guardado en Driver sin ninguna foto, y el equipo no los veía juntos. Ahora hay una lista «Vehículo sin fotos» en operaciones y en el panel del Gerente de Zona, con el celular y un toque para escribirle; entran con su propio motivo a Cuentas trabadas; y Driver lleva al conductor directo a las fotos al abrir la app. El recordatorio por ciudad queda con su interruptor, apagado donde hoy no corre. El revisor de calidad lo devolvió tres veces y se corrigió todo; la verificación completa pasó. Publicado y comprobado en vivo en el panel; lo de Driver sale con su próxima versión en la tienda."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "El recibo por WhatsApp está construido y apagado",
+      "texto": "El pasajero podrá pedir su recibo de viaje por WhatsApp, con el PDF y sin publicidad, solo a su propio celular confirmado. Nace apagado en todos los países, con un tope diario por país que se pone desde Configuración. El revisor de calidad lo devolvió una vez por tres fallos del tope y los reintentos; se corrigieron y lo aprobó. Va en el próximo tren. No se enciende ni se presenta la plantilla a Meta hasta que Richard lo decida, porque es gasto."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Carro en Estados Unidos listo para abrir, cerrado hasta tu confirmación, y casilla de idioma por ciudad",
+      "texto": "En main y publicándose (Estados Unidos; la casilla de idioma, todos los países). Carro entra por la misma compuerta de país y nace cerrada. Tiene su tarifa estudiada con el área de Detroit: tres dólares de salida, ochenta y cuatro centavos por kilómetro y mínimo de nueve. Una ciudad que se abre sola allá no hereda Carro de la vecina. En Zonas, cada ciudad tiene su casilla de idioma. Driver: las filas de Cuenta ya no saltan bajo el dedo."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Cupón de comida del Gerente, en vivo y cerrado hasta encender el permiso",
+      "texto": "En vivo (todos los países). El Gerente de Zona anota la compra de un combo con su captura de pago y el panel le genera los cupones, cada uno con su código y su tique para WhatsApp. La persona pide con el código y solo paga la carrera y el servicio. Nace cerrado: se enciende por Gerente o por ciudad. Falta el pedido real de punta a punta en el sitio de pruebas antes de usarlo con gente. También en vivo: el manual de Comercios y Camila que reporta el caso."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Tren dieciséis en vivo: crédito, regalo, casos de soporte, Fleet Partner y mapas",
+      "texto": "En vivo (todos los países). Los avisos del crédito, el regalo que entrega el robot, los casos de soporte de las gerencias, el primer toque del panel, Fleet Partner en su flota, el mapa del enlace compartido con su arreglo de privacidad, la actualización de Driver que no corta a un conductor conectado y la ayuda de recarga."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Cada carga de saldo deja su recibo, con «Abono» y «Fiado», en vivo",
+      "texto": "En vivo (todos los países), en «Saldo de conductores» del panel de operaciones. Cada carga deja un recibo con número, que se manda por WhatsApp, se abre en PDF o se comparte con un enlace sin datos privados. Los motivos son una lista fija, con «Abono» (saldo que Divoox entrega, sin deuda) y «Fiado» (saldo a crédito). La deuda del fiado se ve en rojo y cada pago exige su captura. Comprobado en vivo por lectura; todavía no se ha hecho ninguna carga real con el sistema nuevo. La guía con capturas está en la ayuda interna."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "El primer toque en el panel ya responde, en vivo",
+      "texto": "En vivo (todos los países). Antes, al entrar al panel o mientras sonaba la alarma, había que tocar dos veces un botón para que respondiera. La causa: la franja de la alarma desaparecía al apoyar el dedo y movía la página. Ahora el primer toque llega al botón, en el panel de operaciones y en el del comercio."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "El dueño de una flota ya puede manejar dentro de su propia flota, en vivo",
+      "texto": "En vivo (todos los países). El equipo lo agrega desde el panel, sin tocar su saldo. Paga el 15 % como los demás, con corte los jueves, y en su lista sale marcado con «Tú». El primer Fleet Partner ya quedó dentro de su flota con su saldo intacto."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "El crédito de los conductores ya no se apaga por avisos normales de un viaje, en vivo",
+      "texto": "En vivo (todos los países). Antes, cualquier aviso normal de un viaje apagaba el crédito del conductor por treinta días. Ahora solo lo apagan las señales graves. Al publicar, ciento cinco conductores recuperaron su crédito solos, sin tocar ningún saldo. Once siguen sin crédito por otro motivo: cuatro tienen un retiro pendiente, dos tienen un cargo en revisión del diecinueve de diciembre, y cinco nunca tuvieron saldo o están en una ciudad que no presta. El panel de operaciones y el del Gerente muestran quién tiene el crédito apagado y por qué, con su guía en la ayuda interna. Además, el regalo de arranque de un conductor nuevo ya lo entrega el robot de cada hora por el camino normal: el conductor de Valencia que estaba trabado recibió su dólar hoy; el de Bejuma y el de Caracas lo reciben en las próximas vueltas del robot. Seis conductores quedan fuera de la regla del regalo y no se les cargó nada. La guía pública del saldo de Driver ya explica cómo recargar con el Gerente de la zona; la tarjeta dentro de la app llega con la próxima versión de Driver en la tienda. Comprobado en producción por lectura. No comprobado todavía: la guía de la ayuda interna vista dentro del panel con la sesión del equipo."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Casos de soporte para gerencias, en vivo: cada pedido de un Gerente tiene su número y su correo",
+      "texto": "En vivo (todos los países; arranca en Venezuela): cada Gerente de Zona, Gerente de Operaciones y Fleet Partner tiene su código por ciudad, y cada cosa que pide es un caso con número. El caso se abre desde su panel («Mis casos»), escribiendo a soporte desde el correo de su cuenta, o desde una sesión de trabajo con una orden. En cada avance le llega un correo que le dice su código arriba, lo que entendimos, lo que hicimos, lo que falta y lo que le toca; si responde ese mismo correo, la respuesta cae en su caso y Camila le contesta el estado real. Lo técnico va en una nota interna que nunca sale. Un caso resuelto se cierra solo a las 72 horas. El equipo los ve en la pantalla «Casos» del panel de operaciones, con alarma a las 24 horas sin movimiento. Comprobado: la prueba de punta a punta pasó en la nube (abrir desde el panel y por correo, respuesta, Camila, cierre a las 72 horas); en producción la puerta abre y los tres primeros casos reales quedaron cargados con su correo enviado. No comprobado todavía: la respuesta de un Gerente real por correo."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Una versión nueva de Driver ya no deja a nadie sin viajes, y Divoox con el mapa nuevo está en revisión de Google",
+      "texto": "En vivo (todos los países): cuando sale una versión nueva de Driver, el conductor que está conectado o en un viaje sigue recibiendo ofertas; actualizar se le pide solo al ir a conectarse. Lo del 25 de diciembre no se repite, también con las apps que ya están instaladas. En Configuración, «Versiones de las apps» muestra cuántos teléfonos hay en cada versión y cuántos conductores conectados quedarían afuera antes de guardar, con confirmación. También en vivo: el arreglo de privacidad del mapa de la web (comprobado en el sitio: el mapa pinta y el código secreto de la página no sale hacia Google) y el mapa en vivo del enlace compartido. En la tienda: Divoox para Android 0.1.108, con la ruta real del pasajero y el carro moviéndose, enviada a revisión de Google con el visto bueno del auditor. En camino: el inicio de viaje sin código (pantalla «Viaje sin iniciar», botón negro que pasa a verde, recordatorio si el carro rueda sin iniciar); el revisor encontró dos fallos y se están corrigiendo antes de publicarlo. Después sale una sola versión de Driver con todo."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Cupón de comida del Gerente: corregido tras la revisión, en segunda pasada",
+      "texto": "El Gerente de Zona anota los combos que le compró a un comercio de su ciudad y saca un cupón por combo, con su tique para WhatsApp o para imprimir. La primera revisión lo devolvió con fallos que tocaban dinero y ya están corregidos, cada uno con su prueba: no se compran combos a un comercio que todavía no puede recibir pagos, el cupón vence al final del día en la ciudad, un lote no queda a medias y la misma captura no respalda dos compras. Todavía no está publicado: falta el visto bueno de la segunda revisión y el tren."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Cada zona elige sus formas de pago, y la ciudad real ya no se confunde con la de pruebas",
+      "texto": "Publicado y comprobado en vivo. Desde la pantalla de Zonas del panel se decide qué formas de pago acepta cada zona, por ejemplo solo efectivo. Además, una cuenta real que esté en una ciudad donde también hay una zona de pruebas entra siempre a la zona real; las cuentas de prueba y la de revisión de las tiendas siguen en la suya. Con esto queda lista la base para abrir Novi con Carro y Comida. Falta crear la zona real de Novi en el panel, que lo hace Gerencia."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "El recibo de viaje ya está en vivo",
+      "texto": "Al terminar un viaje, el pasajero puede pedir su recibo por correo, descargarlo en PDF, compartirlo o imprimirlo, y el conductor puede mostrarle un código QR para que lo abra al momento. Publicado y comprobado en vivo en la web: la página del recibo, sus guías en español e inglés con capturas y el párrafo nuevo de la política de privacidad. En las apps de Android aparece con la próxima versión de Divoox y de Driver: las dos tienen hoy una versión en revisión de Google y no se sube nada encima para no cancelarla. Siguen el envío por WhatsApp y la impresora del conductor."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "El mapa del pasajero ya está en vivo y Divoox para Android se está compilando",
+      "texto": "El tren trece entró y está publicado: en un viaje de Moto o Carro el pasajero ve la ruta real por las calles, el carro moviéndose y el mapa a pantalla completa (todos los países). El iPhone ya puede llevar el mapa de Google; se compila solo en la Mac principal. Divoox para Android se compila ahora con ese cambio y el auditor de tiendas la revisa antes de subirla, sin cancelar la revisión que Google tenga abierta. Quedan en fila para el próximo tren tres ramas: el arreglo de privacidad del mapa de la web, el mapa en vivo del enlace compartido (Progreso 75 resuelto: Gerencia pasó tu frase de autorización y el dueño de la web firmó) y un botón nuevo en Configuración, «Volver al automático», para que la versión nueva de Driver se anuncie con ocho horas de plazo en vez de cortar de golpe. Las tres esperan su verificación en la nube."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "El recibo de viaje ya tiene tu autorización y va en el próximo tren",
+      "texto": "Escribiste las dos frases que dejan entrar el recibo de viaje a la web y a Camila (Progreso 69, resuelto). La rama quedó al día, con todas las pruebas en verde, la verificación de la nube aprobada y el visto bueno del revisor de calidad. Ya está en manos de la sesión que lleva los trenes. Todavía no está publicado: cuando entre se comprueba en vivo y se mandan Divoox y Driver a Google Play."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "El mapa de las páginas con enlace privado ya no le cuenta nada a Google",
+      "texto": "Al revisar el mapa nuevo del enlace compartido del viaje se comprobó en la red que el mapa de Google manda a Google la dirección completa de la página que lo carga. La página «confirma dónde recibes» de Divoox Flex se abre con un enlace privado y cargaba ese mapa. Se construyó un marco aparte, con dirección fija, donde vive el mapa; la página solo le dice qué pintar. Está en revisión del dueño de la web y en verificación en la nube, y entra a main por el tren. El mapa en vivo del enlace compartido del viaje quedó construido y probado, con el carro sobre la ruta real; espera la frase de Richard para entrar. Aplica a todos los países."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Código QR de un solo uso para pasar una cuenta de prueba a un teléfono",
+      "texto": "En la página de apps de prueba, cada cuenta tiene ahora el botón «Pasar a un teléfono». Aparece después de escribir la clave del equipo y muestra un código QR. El teléfono lo lee con la cámara, toca «Ver la cuenta» y ve el usuario y la contraseña. El código sirve una sola vez y vence en diez minutos; no lleva ninguna clave adentro. Ya está en vivo y comprobado. Aparte: el mapa del pasajero va en el tren doce, y el cambio de iPhone pasó su verificación y espera el tren siguiente. La llave de mapas de iPhone ya existe."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Mapa del pasajero aprobado por el revisor, y el iPhone listo para cuando llegue su llave",
+      "texto": "El revisor de calidad dio el visto bueno a la ruta real por las calles y al mapa a pantalla completa del pasajero, después de corregir que en la web el mapa se movía solo con cada ubicación. Además quedó escrito y apagado el cambio para que Divoox y Driver usen el mapa de Google en iPhone: el día que exista la llave solo hay que compilar. El revisor encontró ahí un fallo que habría dejado a Android sin mapa; se corrigió antes de entrar. Falta la verificación de la nube, el tren a producción y la versión de Android a la tienda."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "Mapa de Google para iPhone encendido y versión obligatoria bajada por una noche",
+      "texto": "Por la prueba de Carro en Novi se encontró que la versión obligatoria de Driver había subido sola y dejaba sin viajes a casi todos los conductores conectados. Se bajó desde Configuración y volvieron a recibir viajes. El viaje de prueba en Novi se completó de punta a punta, en efectivo. Además quedó encendido el mapa de Google para iPhone en la cuenta de Google, primer paso para que el iPhone muestre la ruta por las calles."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Aviso de ocho horas antes de exigir una versión, y botones para resolver un documento pedido",
+      "texto": "Ya está en producción: cuando sale una versión nueva de una app, deja de volverse obligatoria al instante. Queda ocho horas pendiente, avisa al celular primero a quienes la están usando y solo se exige si la mitad ya actualizó. También están en el panel los botones «Aprobar esta foto» y «Quitar la pausa» en un documento pedido de nuevo, para el equipo y para el Gerente de Zona. Las catorce pausas que había puesto el robot quedaron levantadas. Y la foto de recogida queda en el pedido entregado del cliente, junto a la de entrega; ese cambio llega con la próxima versión de la app."
+    },
+    {
+      "fecha": "2026-12-26",
+      "titulo": "El pasajero ve la ruta real y abre el mapa en grande",
+      "texto": "Por la prueba de Carro en Novi. La causa de la raya recta: al pasajero nunca se le mandaba la ruta por las calles, aunque el servidor ya la calculaba; y en iPhone el mapa es el de Apple, donde no se puede dibujar la ruta de Google. Quedó construido y en revisión: ruta real por las calles en la app del cliente (Android y web), carro encajado en la calle, mapa a pantalla completa con «Volver a centrar», y un aviso al equipo cuando el mapa del conductor se queda sin ruta. No gasta consultas nuevas de mapas. Todavía no está en las tiendas."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Pausas del robot levantadas y versión obligatoria con aviso",
+      "texto": "El reloj levantó solo las catorce pausas que el robot de revisión había puesto, entre ellas la de un camión de mudanzas de El Vigía que los clientes estaban pidiendo. Sus pedidos de papeles siguen abiertos, sin pausa. Quedaron listos para el próximo tren los botones «Aprobar esta foto» y «Quitar la pausa» en la ficha, para el equipo y para el Gerente de Zona. Además, tras la noche en que una versión nueva de Driver se volvió obligatoria sin aviso, se construyó la regla nueva: la versión nueva se anuncia al instante y pasa a ser obligatoria ocho horas después, cuando al menos la mitad de quienes usan la app ya la tiene. Está en revisión de calidad, todavía no en producción."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "El robot de revisión ya no pausa a los conductores",
+      "texto": "Había conductores pausados por pedidos de papeles que hizo el robot de revisión, no una persona. Quedó en producción el arreglo: el robot ya no pausa a nadie, y la pasada del reloj levanta sola, cada hora, las pausas que había puesto. Las pausas que pone una persona del equipo no cambian. Detrás entró otro tren con un arreglo de seguridad del enlace que confirma el correo y la guía interna del generador de cupones de comida, con sus capturas. El rótulo «Pagado por Divoox» de las apps del cliente y del restaurante sale con su próxima versión: las dos están hoy en revisión de Google y no se cancela una revisión en curso."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Driver: el aviso de papeles abre «Tus papeles» y lo pedido de nuevo tiene su botón",
+      "texto": "Google aprobó y publicó Driver 0.1.196. Enseguida subimos Driver 0.1.197, que está en revisión. Arregla dos fallos: tocar un aviso de papeles no abría nada, y cuando el equipo pedía de nuevo la cédula o la cara a un conductor ya aprobado, la app no mostraba el botón para tomar la foto. Ahora el aviso lleva a «Tus papeles», la app muestra lo pedido con su motivo y su botón, y la foto nueva llega a la ficha y cierra el pedido. La parte del servidor ya está en vivo. Aprobada por el auditor de tiendas."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Retiros: el Gerente ya puede corregir o devolver un retiro con los datos mal escritos",
+      "texto": "Segundo caso de la regla «lo que pide un Gerente se resuelve de raíz». Publicado y comprobado en vivo en el panel, para todas las gerencias de Venezuela: en «Retiros por pagar», el Gerente de Zona y su Gerente de Operaciones tienen «Corregir datos» y «Devolver al conductor», cada uno con PIN y con registro de quién lo hizo y qué decía antes. Un retiro no se puede marcar pagado si sus datos cambiaron desde que el Gerente los vio: el panel avisa y pide confirmarlo. El Gerente recibe un aviso cuando su Gerente de Operaciones corrige o devuelve. Las guías en español y en inglés llevan sus capturas nuevas. Pasó dos revisiones de calidad, la respuesta del tesorero y la firma de Gerencia. Falta: que el conductor pueda corregir su propio retiro desde la app llega con la próxima versión de Driver en la tienda; y todavía ninguna gerencia lo usó con un retiro real."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Tres trenes más en un día: privacidad, retiros y papeles de Driver",
+      "texto": "Entraron a producción la política de privacidad con lo que se guarda al cambiar el celular, un arreglo de seguridad al recuperar la cuenta, la herramienta para que el Gerente de Zona corrija o devuelva un retiro pendiente y los dos arreglos de papeles de Driver (el aviso abre «Tus papeles» y lo que el equipo pide de nuevo tiene su botón). Detrás va el arreglo que saca la ubicación y la dirección de la medición de anuncios. Los arreglos de Driver llegan a los teléfonos con su próxima versión en la tienda."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Cupón de comida: Divoox compra la comida y el cliente la pide con un código",
+      "texto": "Ya está en producción el cupón de comida para las pruebas con restaurantes. El equipo lo genera en el panel, dentro de Regalos Divoox: elige el restaurante, cuánto cubre y cuántos cupones. Cada cupón sirve una sola vez y trae su ticket para mandarlo por WhatsApp o por correo. El cliente lo escribe en la casilla de cupón que la app ya tiene. La comida la paga Divoox: al cliente no se le pide pago móvil y el restaurante no tiene que confirmar nada. El cliente solo le paga la carrera al conductor, y si pide de más paga la diferencia. Si el pedido se cancela, el cupón vuelve a servir. Falta: el rótulo «Pagado por Divoox» llega con la próxima versión de las apps, y falta elegir el restaurante y el tamaño de la primera prueba."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "La ubicación y la dirección que das en la portada ya no viajan en la medición de anuncios",
+      "texto": "El buscador de la portada abría la app con la ubicación de la persona y la dirección que escribió dentro de la dirección de la página, y esa página se mide. Ahora esos datos pasan por la sesión del navegador, que no sale de Divoox y se borra al cerrar la pestaña. Publicado y comprobado en vivo: al buscar desde la portada, la app abre sin ningún dato en su dirección, y un enlace viejo se limpia solo y no se mide. El dueño de la web lo revisó y lo firmó. Además, las páginas con código privado ya no cargan ninguna analítica de terceros: publicado y comprobado en vivo."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Los enlaces privados ya no viajan en la medición de anuncios",
+      "texto": "Al revisar el recibo de viaje, el revisor de calidad halló que varias páginas que se abren con un código privado cargaban la medición de anuncios: el pedido compartido en vivo, la ubicación del repartidor, cambiar la clave, confirmar el correo y las invitaciones personales. Quedó corregido de raíz y para todas: una sola lista en el servidor, y de ella sale que esas páginas no se midan, no se indexen y no dejen su dirección al tocar un enlace. Publicado y comprobado en vivo, página por página. Las páginas públicas se siguen midiendo igual. El recibo de viaje sigue construido y a la espera de la frase de Richard (Progreso 69)."
+    },
     {
       "fecha": "2026-12-25",
       "titulo": "Casos de soporte para las gerencias: construido y revisado, camino a producción",
@@ -2278,5 +2586,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 71
+  "siguienteProgreso": 84
 }
