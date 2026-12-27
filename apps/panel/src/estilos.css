@@ -7979,6 +7979,16 @@ a.enlace-boton:visited,
   gap: 8px;
   margin-bottom: 12px;
 }
+ul.camila-auditor-estados {
+  padding: 0;
+  list-style: none;
+}
+ul.camila-auditor-estados > li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
 .camila-auditor-numero {
   font-size: 24px;
   line-height: 1.2;

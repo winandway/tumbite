@@ -8,7 +8,7 @@ import { fechaSuper } from './horario';
 
 /**
  * C-CAMILA-AUDITOR (26 dic 2026) — todos los países. La pestaña «Auditor» del buzón de Camila: lo que midió el
- * auditor, que solo lee. Los siete estados de la semana, cada número abre sus asuntos, y cada asunto
+ * auditor, que solo lee. Arriba los tres números, siempre juntos; debajo los siete estados, cada uno abre sus asuntos, y cada asunto
  * abre su conversación. Arriba dice qué se puede comprobar hoy y qué no: el silencio no es un éxito.
  */
 const T = {
@@ -25,13 +25,25 @@ const T = {
     comprobable: (n: number, total: number) =>
       `De ${total} asuntos que empezaron o cambiaron de estado en los últimos 7 días, ${n} se pueden comprobar enteros con registros de la cuenta.`,
     queSi:
-      'Se puede comprobar: conectarse, recibir carreras, documentos, saldo y confirmar el correo de la cuenta.',
+      'Se puede comprobar, si consta que antes estaba mal: conectarse, la aprobación de un documento y una recarga pedida.',
     queNo:
-      'No se puede comprobar: precios, requisitos, ciudades, quejas de trato, entrar con un código o una contraseña, actualizar la app y todo lo que escribe alguien sin cuenta enlazada. Terminan en «Sin evidencia suficiente», salvo que la persona diga claramente que ya quedó. Si un asunto trae varios temas y uno no deja registro, no llega a «Resuelto y confirmado» por los registros.',
+      'No se puede comprobar: precios, requisitos, ciudades, quejas de trato, recibir carreras, entrar a la cuenta, confirmar el correo, actualizar la app y todo lo que escribe alguien sin cuenta enlazada. Si un asunto trae varios temas y uno no deja registro, no llega a «Resuelto y confirmado». Que la persona diga «ya pude» tampoco alcanza: queda en «Parcialmente resuelto».',
     palabras:
       'El tema y el «sigue igual» se reconocen por palabras. Su acierto todavía no se midió a mano.',
     causa:
       '«Confirmado» quiere decir que el resultado llegó después de la respuesta. No prueba que Camila lo causó.',
+    observacion:
+      'Estas cifras están en observación: el equipo todavía no revisó una muestra a mano. No se usan para decidir nada.',
+    numeros: {
+      con_prueba: 'Resuelto con prueba',
+      no_resuelto: 'No resuelto con prueba',
+      no_se_sabe: 'No se puede saber',
+    },
+    notas: {
+      con_prueba: 'Consta en su cuenta que estaba mal y quedó bien.',
+      no_resuelto: 'Falló, volvió con lo mismo o tiene un caso o un ticket abierto.',
+      no_se_sabe: 'No cuenta a favor ni en contra.',
+    },
     leido: (f: string) => `Revisado hasta el ${f}.`,
     sinLeer: 'Todavía no ha revisado ninguna conversación.',
     faltan: (n: string, f: string) => `Faltan ${n} mensajes por revisar, desde el ${f}.`,
@@ -54,22 +66,25 @@ const T = {
     abrir: 'Ver la conversación',
     sinNombre: 'Sin nombre',
     razones: {
-      senal_nueva: 'Pasó en su cuenta después de la respuesta',
-      dice_que_ya: 'La persona dijo que ya quedó',
+      con_constancia: 'Consta en su cuenta: antes estaba mal y después quedó bien',
+      dice_que_ya: 'La persona dijo que ya quedó, pero no consta en su cuenta',
       un_tema_de_varios: 'Se confirmó un tema; de los otros no hay señal',
+      queda_algo: 'Algo se arregló, pero todavía hay algo en contra o dudoso',
       falta_aprobacion: 'La persona ya hizo su parte y falta aprobarlo',
       caso_abierto: 'Tiene un caso abierto',
       ticket_abierto: 'Tiene un ticket abierto',
       plazo_corre: 'Todavía está a tiempo de verse el resultado',
       volvio_mismo_tema: 'Estaba resuelto y volvió con el mismo tema',
+      volvio_a_reclamar: 'Parecía resuelto y volvió a reclamar',
       senal_contraria: 'Después de la respuesta pasó lo contrario',
       dice_que_sigue: 'La persona dijo que sigue igual',
       sin_respuesta: 'Nadie le contestó',
       sin_cuenta: 'No sabemos cuál es su cuenta',
       tema_sin_senal: 'De este tema no hay registro que lo compruebe',
-      ya_estaba: 'Hubo una señal, pero ya venía de antes',
-      sin_historia: 'Hubo una señal, pero no hay registro de cómo estaba antes',
-      sin_senal: 'No llegó ninguna señal a tiempo',
+      reclamo_no_claro: 'No se reconoce un reclamo concreto',
+      sin_antes: 'No consta que antes estuviera mal',
+      sin_despues: 'Estaba mal y no consta que se arreglara a tiempo',
+      otra_cosa: 'Se arregló otra cosa, o no consta cómo estaba esa',
     },
     temas: {
       pasajero_viaje_en_curso: 'Viaje en curso',
@@ -115,26 +130,19 @@ const T = {
     clases: {
       conexion: 'Se conectó',
       rechazo_conexion: 'La app no permitió conectarse',
-      oferta: 'Recibió una oferta',
       documento_aprobado: 'Documento aprobado',
       documento_rechazado: 'Documento rechazado',
       documento_subido: 'Subió un documento',
-      documento_reemplazado: 'Documento reemplazado',
-      documento_sin_constancia: 'Documento aprobado, sin registro de cómo estaba',
-      vehiculo_aprobado: 'Vehículo aprobado',
-      bloqueo_levantado: 'Bloqueo levantado',
+      recarga_pedida: 'Pidió una recarga',
       recarga_aprobada: 'Recarga aprobada',
       recarga_rechazada: 'Recarga rechazada',
-      carga_equipo: 'El equipo le cargó saldo',
-      correo_confirmado: 'Confirmó su correo',
       palabras: 'Lo dijo con sus palabras',
     },
     usos: {
-      buena: 'confirma',
+      buena: 'lo arregló',
       contraria: 'en contra',
       paso: 'espera aprobación',
-      antes: 'antes de eso',
-      previa: 'ya venía de antes',
+      antes: 'así estaba antes',
       no_cuenta: 'no cuenta',
     },
   },
@@ -151,13 +159,25 @@ const T = {
     comprobable: (n: number, total: number) =>
       `Of ${total} matters that started or changed state in the last 7 days, ${n} can be fully checked against account records.`,
     queSi:
-      'Can be checked: going online, getting rides, documents, balance and confirming the account email.',
+      'Can be checked, if there is a record that it was wrong before: going online, the approval of a document and a requested top-up.',
     queNo:
-      'Cannot be checked: prices, requirements, cities, complaints about treatment, signing in with a code or password, updating the app, and anything from someone without a linked account. They end in “Not enough evidence” unless the person clearly says it is solved. If a matter has several topics and one leaves no record, records alone never bring it to “Solved and confirmed.”',
+      'Cannot be checked: prices, requirements, cities, complaints about treatment, getting rides, signing in, confirming the email, updating the app, and anything from someone without a linked account. If a matter has several topics and one leaves no record, it never reaches “Solved and confirmed.” The person saying “it works now” is not enough either: it stays in “Partly solved.”',
     palabras:
       'The topic and “still the same” are recognized by words. How often that is right has not been measured by hand yet.',
     causa:
       '“Confirmed” means the result came after the answer. It does not prove Camila caused it.',
+    observacion:
+      'These figures are under observation: the team has not reviewed a sample by hand yet. They are not used to decide anything.',
+    numeros: {
+      con_prueba: 'Solved, with proof',
+      no_resuelto: 'Not solved, with proof',
+      no_se_sabe: 'Cannot be known',
+    },
+    notas: {
+      con_prueba: 'Their account shows it was wrong and then right.',
+      no_resuelto: 'It failed, they came back with the same thing, or a case or ticket is open.',
+      no_se_sabe: 'It counts neither for nor against.',
+    },
     leido: (f: string) => `Reviewed up to ${f}.`,
     sinLeer: 'It has not reviewed any conversation yet.',
     faltan: (n: string, f: string) => `${n} messages left to review, since ${f}.`,
@@ -180,22 +200,25 @@ const T = {
     abrir: 'See the conversation',
     sinNombre: 'No name',
     razones: {
-      senal_nueva: 'It happened in their account after the answer',
-      dice_que_ya: 'The person said it is solved',
+      con_constancia: 'It is on their account: it was wrong before and right afterwards',
+      dice_que_ya: 'The person said it is solved, but their account does not show it',
       un_tema_de_varios: 'One topic was confirmed; there is no signal for the others',
+      queda_algo: 'Something was fixed, but something is still against it or in doubt',
       falta_aprobacion: 'The person did their part and it is waiting for approval',
       caso_abierto: 'They have an open case',
       ticket_abierto: 'They have an open ticket',
       plazo_corre: 'There is still time for the result to show',
       volvio_mismo_tema: 'It was solved and they came back with the same topic',
+      volvio_a_reclamar: 'It looked solved and they complained again',
       senal_contraria: 'The opposite happened after the answer',
       dice_que_sigue: 'The person said it is still the same',
       sin_respuesta: 'Nobody answered',
       sin_cuenta: 'We do not know which account is theirs',
       tema_sin_senal: 'There is no record that can check this topic',
-      ya_estaba: 'There was a signal, but it was already happening before',
-      sin_historia: 'There was a signal, but no record of how things were before',
-      sin_senal: 'No signal arrived in time',
+      reclamo_no_claro: 'No specific complaint was recognized',
+      sin_antes: 'There is no record that it was wrong before',
+      sin_despues: 'It was wrong and there is no record that it was fixed in time',
+      otra_cosa: 'Something else was fixed, or there is no record of how this one was',
     },
     temas: {
       pasajero_viaje_en_curso: 'Ride in progress',
@@ -241,26 +264,19 @@ const T = {
     clases: {
       conexion: 'Went online',
       rechazo_conexion: 'The app did not let them go online',
-      oferta: 'Got an offer',
       documento_aprobado: 'Document approved',
       documento_rechazado: 'Document rejected',
       documento_subido: 'Uploaded a document',
-      documento_reemplazado: 'Document replaced',
-      documento_sin_constancia: 'Document approved, no record of how it was before',
-      vehiculo_aprobado: 'Vehicle approved',
-      bloqueo_levantado: 'Block lifted',
+      recarga_pedida: 'Requested a top-up',
       recarga_aprobada: 'Top-up approved',
       recarga_rechazada: 'Top-up rejected',
-      carga_equipo: 'The team added balance',
-      correo_confirmado: 'Confirmed their email',
       palabras: 'Said it in their own words',
     },
     usos: {
-      buena: 'confirms',
+      buena: 'fixed it',
       contraria: 'against',
       paso: 'waiting for approval',
-      antes: 'before that',
-      previa: 'already there before',
+      antes: 'how it was before',
       no_cuenta: 'does not count',
     },
   },
@@ -282,6 +298,10 @@ type Resumen = {
   encendido: boolean;
   calculadoEn: string;
   totales: { asuntos: number; comprobables: number };
+  /** Los tres juntos, que suman el total. */
+  numeros: { clave: keyof Textos['numeros']; cuantos: number }[];
+  /** Hasta que se revise una muestra a mano. Se quita en el código, no aquí. */
+  enObservacion: boolean;
   estados: { clave: Estado; cuantos: number }[];
   faltan: number;
   /** Una fila por cada base: la central y la de cada estado. */
@@ -373,6 +393,16 @@ export function AuditorCamila({
         <AyudaAqui guia="camila-auditor" idioma={idioma} />
       </h3>
       <p className="pista">{t.ayuda}</p>
+      {datos.enObservacion ? <p className="pista">{t.observacion}</p> : null}
+      <ul className="camila-auditor-estados" data-testid="camila-auditor-numeros">
+        {datos.numeros.map((n) => (
+          <li key={n.clave} className="flex-tarjeta">
+            <strong className="camila-auditor-numero">{n.cuantos}</strong>
+            <span>{t.numeros[n.clave]}</span>
+            <small className="pista">{t.notas[n.clave]}</small>
+          </li>
+        ))}
+      </ul>
       <div className="flex-tarjeta" data-testid="camila-auditor-comprobable">
         <p>
           <strong>{t.comprobable(datos.totales.comprobables, datos.totales.asuntos)}</strong>
