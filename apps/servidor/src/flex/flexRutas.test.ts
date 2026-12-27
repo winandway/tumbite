@@ -161,7 +161,6 @@ const etiquetasDe = async (m: M, rutaId: string) =>
       .all<{ c: string }>()
   ).results.map((x) => x.c);
 
-/** Una ruta asignada, aceptada, cargada y en curso. */
 /** C-REFERENCIA-PRIVADA: con la ruta terminada, el conductor ya no ve cómo entrar a ninguna casa. */
 async function terminadaNoEnsenaComoEntrar(m: M, ruta: string, token: string, estado: string) {
   await m.DB.prepare(
@@ -172,6 +171,7 @@ async function terminadaNoEnsenaComoEntrar(m: M, ruta: string, token: string, es
   expect(JSON.stringify(r.datos)).not.toMatch(/clave 1234|portón negro/);
 }
 
+/** Una ruta asignada, aceptada, cargada y en curso. */
 async function rutaEnCurso(m: M, cuantos = 2, paquetes = 1) {
   const e = await empresa(m);
   const cond = await m.cuenta('repartidor', 'Conductor Uno');
