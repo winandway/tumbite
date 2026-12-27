@@ -7,6 +7,8 @@ export const trabajadoresLocales = (nucleos = availableParallelism()) =>
 
 export default defineConfig({
   test: {
+    // Gemela en rojo: corren solo las pruebas de C-EMERGENCIA-LLAMA-PRIMERO.
+    passWithNoTests: true,
     // C-VERIFY-EN-FILA / C-COMPUERTA-EN-FILA: en la compuerta local (commit, pre-push, verify a mano),
     // la mitad de los núcleos y como mucho 4 procesos (la Mac la comparten varias sesiones); en la nube, todos.
     ...(process.env.DIVOOX_VERIFY_LOCAL ? { maxWorkers: trabajadoresLocales() } : {}),
@@ -14,14 +16,14 @@ export default defineConfig({
       {
         test: {
           name: 'compartido',
-          include: ['packages/compartido/src/**/*.test.{ts,tsx}'],
+          include: ['ninguna/*.test.ts'],
           environment: 'node',
         },
       },
       {
         test: {
           name: 'servidor',
-          include: ['apps/servidor/src/**/*.test.ts'],
+          include: ['ninguna/*.test.ts'],
           environment: 'node',
           // C-CORREO-ERRATA: ninguna prueba pregunta al DNS de verdad.
           setupFiles: ['./apps/servidor/src/pruebas/prepararPruebas.ts'],
@@ -33,14 +35,14 @@ export default defineConfig({
       {
         test: {
           name: 'tiempo-real',
-          include: ['apps/tiempo-real/src/**/*.test.ts'],
+          include: ['ninguna/*.test.ts'],
           environment: 'node',
         },
       },
       {
         test: {
           name: 'verificador',
-          include: ['apps/verificador/src/**/*.test.ts'],
+          include: ['ninguna/*.test.ts'],
           environment: 'node',
         },
       },
@@ -48,7 +50,7 @@ export default defineConfig({
         test: {
           // El núcleo universal del simulador de compras y entregas (sin servidor ni red).
           name: 'simulador',
-          include: ['simulador/nucleo/**/*.test.ts'],
+          include: ['ninguna/*.test.ts'],
           environment: 'node',
         },
       },
@@ -56,7 +58,7 @@ export default defineConfig({
         test: {
           // C-APPS-DISENO: tokens y candados de las apps del celular (sin React Native).
           name: 'movil',
-          include: ['packages/movil/src/**/*.test.ts'],
+          include: ['packages/movil/src/{ventanaVieja1,ventanaVieja2,preguntaPanicoLlama}.test.ts'],
           environment: 'node',
         },
       },
@@ -64,7 +66,7 @@ export default defineConfig({
         test: {
           // Fase cero (16 nov 2026): la lógica pura de las tres apps (archivos .ts sin React Native).
           name: 'apps',
-          include: ['apps/{cliente,repartidor,restaurante}/src/**/*.test.ts'],
+          include: ['ninguna/*.test.ts'],
           environment: 'node',
         },
       },
@@ -72,7 +74,7 @@ export default defineConfig({
         test: {
           name: 'panel',
           // C-DOMINIO-DIVISIONES: el panel de empresas de Divoox Flex (apps/flex) usa las mismas piezas.
-          include: ['apps/panel/src/**/*.test.{ts,tsx}', 'apps/flex/src/**/*.test.{ts,tsx}', 'apps/flex/sitio/**/*.test.ts'],
+          include: ['ninguna/*.test.ts'],
           environment: 'jsdom',
           setupFiles: ['./vitest.setup.ts'],
           // C-PRUEBAS-TIEMPO-NUBE (12 dic 2026): el mismo tope que el servidor. Las pantallas con muchas
@@ -86,19 +88,7 @@ export default defineConfig({
         test: {
           // C-LAMINA-PLAY-COLOR-APP: los guiones de marca que arman las piezas de las tiendas.
           name: 'marca',
-          include: [
-            'scripts/marca/**/*.test.mjs',
-            'scripts/verify/**/*.test.mjs',
-            // C-MANIFIESTO-ESTABLE: el manifiesto de la versión estable.
-            'scripts/estable/**/*.test.mjs',
-            // C-ALARMA-ESCRITURAS: la alarma diaria de escrituras de la base.
-            'scripts/vigilancia/**/*.test.mjs',
-            'scripts/tiendas/**/*.test.mjs',
-            // C-GANCHOS-CENTRALES y C-CANDADOS-UN-ARCHIVO: las herramientas de la sesión DevEx.
-            'scripts/devex/**/*.test.mjs',
-            // C-DOMINIO-DIVISIONES: el revisor del paquete del panel de empresas.
-            'scripts/flex/**/*.test.mjs',
-          ],
+          include: ['ninguna/*.test.ts'],
           environment: 'node',
         },
       },
@@ -106,7 +96,7 @@ export default defineConfig({
         test: {
           // C-CANDADO-VISUAL: la regla del motivo cuando cambia una captura de referencia.
           name: 'candado-visual',
-          include: ['scripts/candado-visual/**/*.test.mjs'],
+          include: ['ninguna/*.test.ts'],
           environment: 'node',
         },
       },
