@@ -83,7 +83,8 @@ const T = {
     seguridad: 'Seguridad',
     seguridadAyuda: 'Llama al número de emergencias. Después avisamos a nuestro equipo.',
     seguridadListo: 'Avisamos al equipo de Divoox. Te estamos comunicando con emergencias.',
-    seguridadFallo: 'No pudimos avisar a nuestro equipo.',
+    seguridadFallo:
+      'No pudimos avisar a nuestro equipo. Si estás en peligro, llama al número de emergencias.',
   },
   en: {
     titulo: 'Live Moto ride',
@@ -135,7 +136,7 @@ const T = {
     seguridad: 'Safety',
     seguridadAyuda: 'Calls emergency services. Then we alert our team.',
     seguridadListo: 'We alerted the Divoox team. Connecting you with emergency services.',
-    seguridadFallo: 'We couldn’t alert our team.',
+    seguridadFallo: 'We couldn’t alert our team. If you’re in danger, call your emergency number.',
   },
 };
 

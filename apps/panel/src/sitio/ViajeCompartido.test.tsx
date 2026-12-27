@@ -323,8 +323,18 @@ describe('C-WEB-EMERGENCIA-PRIMERO · primero la llamada, después el aviso', ()
   });
 
   it.each([
-    ['es', 'Seguridad', 'No pudimos avisar a nuestro equipo.', /Avisamos al equipo/],
-    ['en', 'Safety', 'We couldn’t alert our team.', /We alerted/],
+    [
+      'es',
+      'Seguridad',
+      'No pudimos avisar a nuestro equipo. Si estás en peligro, llama al número de emergencias.',
+      /Avisamos al equipo/,
+    ],
+    [
+      'en',
+      'Safety',
+      'We couldn’t alert our team. If you’re in danger, call your emergency number.',
+      /We alerted/,
+    ],
   ] as const)(
     '%s: si el servidor no confirma el aviso se dice que no pudimos, y la llamada ya salió',
     async (idioma, boton, fallo, listo) => {
