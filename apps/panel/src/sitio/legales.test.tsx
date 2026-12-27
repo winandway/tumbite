@@ -226,8 +226,8 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     // C-CAMILA-DEEPSEEK (10 dic 2026): el proveedor del texto del chat puede guardarlo en China.
     // C-BORRADO-RECARGAS (23 dic 2026): la compra de saldo con su comprobante.
     // C-CONEXION-CON-PERMISOS (25 dic 2026): el estado del teléfono y los cortes de ubicación en Driver.
-    expect(PRIVACIDAD.es.actualizado).toContain('26 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toContain('December 26, 2026');
+    expect(PRIVACIDAD.es.actualizado).toContain('27 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toContain('December 27, 2026');
     // C-RECIBO-VIAJE (25 dic 2026): el enlace secreto del recibo de viaje.
     expect(texto(PRIVACIDAD.es)).toMatch(
       /enlace secreto que cualquier persona.*sin cuenta durante 90 días.*nunca un correo ni un teléfono/,
@@ -543,7 +543,7 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se proc
     // Desde cuándo vale el pedido de limitar la IA: desde el mensaje si se reconoce; si no, cuando el equipo lo marca.
     expect(es).not.toContain('vale desde ese mismo mensaje');
     expect(es).toContain(
-      'vale desde ese mensaje cuando lo reconocemos en lo que escribiste; si llega en un audio o de otra forma que no reconocemos, vale desde que nuestro equipo lo revisa y lo marca.',
+      'vale desde ese mensaje cuando lo reconocemos en lo que escribiste; si lo dices en una nota de voz, vale desde que la pasamos a texto y lo reconocemos ahí, cuando ese audio ya se envió al proveedor que lo pasa a texto; si llega de otra forma que no reconocemos, vale desde que nuestro equipo lo revisa y lo marca.',
     );
     expect(es).not.toMatch(/deepseek|gemini|openai|claude|anthropic/i);
   });
@@ -584,7 +584,7 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se proc
     );
     expect(en).not.toContain('from that very message');
     expect(en).toContain(
-      'applies from that message when we recognize it in what you wrote; if it arrives in a voice message or another form we do not recognize, it applies once our team reviews it and marks it.',
+      'applies from that message when we recognize it in what you wrote; if you say it in a voice note, it applies once we turn it into text and recognize it there, when that audio has already been sent to the provider that turns it into text; if it arrives in another form we do not recognize, it applies once our team reviews it and marks it.',
     );
     expect(en).toContain('in the iPhone and iPad app, however, that chat follows the rule');
     expect(en).toContain('may also receive your account details (your name, your country and city');
@@ -668,8 +668,8 @@ describe('C-PRIVACIDAD-REGRESO: ciudad base y regreso en la política', () => {
     expect(en).toMatch(/home city/);
     expect(en).toMatch(/“Heading home”/);
     expect(en).toMatch(/heading-home setting/);
-    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 26 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 26, 2026');
+    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 27 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 27, 2026');
   });
 });
 
@@ -731,6 +731,39 @@ describe('C-CAMIONES-CLASIFICADOS · el chat de Camiones en la política', () =>
     );
     expect(en).toMatch(/keep that same record with the haul; if one blocks the other/);
     expect(en).toMatch(/LiveKit \([^)]*books a truck and its driver, without recording it\)/);
+  });
+
+  it('cuenta qué se guarda de una carga publicada y quién la ve antes de contratar', () => {
+    const es = texto(PRIVACIDAD.es);
+    const en = texto(PRIVACIDAD.en);
+    expect(es).toMatch(/cuando publicas una carga, guardamos qué vas a llevar, los lugares de/);
+    expect(es).toMatch(
+      /el peso aproximado, el tipo de carga, quién la carga y descarga, los pisos/,
+    );
+    expect(es).toMatch(/Antes de que contrates, la pueden ver .* los conductores de camión de esa/);
+    expect(es).toContain('tal como los escribiste, no tu apellido, tu teléfono ni tu correo');
+    expect(es).toContain(
+      'A los conductores avisados que confirmaron su correo también les puede llegar por correo, sin tu nombre. En Divoox Driver ven esos datos con tu nombre de pila',
+    );
+    expect(es).toContain(
+      'borramos de tu carga lo que ibas a llevar y los lugares. El resto del registro',
+    );
+    expect(es).toContain(
+      '(las ciudades, el día, el peso y los demás datos de la carga y, si contrataste, el precio y la comisión) se conserva sin tu nombre. Los avisos',
+    );
+    expect(es).toMatch(/se borran a los 30 días, y los correos ya enviados quedan en su buzón/);
+    expect(en).toContain(
+      'Notified drivers who confirmed their email may also get it by email, without your name. In Divoox Driver they see those details with your first name',
+    );
+    expect(en).toContain('we delete from your load what you were moving and the places. The rest');
+    expect(en).toContain(
+      '(the cities, the day, the weight and other load details and, if you hired, the price and the commission) is kept without your name. Notif',
+    );
+    expect(en).toMatch(/are deleted after 30 days, and emails already sent stay in their inbox/);
+    expect(en).toMatch(/when you post a load, we store what you need to move, the pickup and/);
+    expect(en).toMatch(/the approximate weight, the type of load, who loads and unloads it, the/);
+    expect(en).toMatch(/Before you hire anyone, truck drivers in that city.* can see it/);
+    expect(en).toContain('as you typed them, not your last name, phone number, or email');
   });
 
   it('cuenta las fotos del aviso y los documentos del viaje, con los plazos de verdad', () => {
@@ -1285,6 +1318,22 @@ describe('C-BORRADO-RECARGAS: la compra de saldo en la política y en borrar cue
     );
     expect(BORRAR_CUENTA.es.actualizado).toBe('Actualizado: 23 de diciembre de 2026');
     expect(BORRAR_CUENTA.en.actualizado).toBe('Last updated: December 23, 2026');
+  });
+
+  it('C-CAMILA-ESCUCHA: la política dice que los audios se pasan a texto con un proveedor de IA, sin nombrarlo', () => {
+    const es = JSON.stringify(PRIVACIDAD.es);
+    const en = JSON.stringify(PRIVACIDAD.en);
+    expect(es).toContain('Notas de voz y audios por WhatsApp');
+    expect(es).toContain('No guardamos el archivo de audio');
+    expect(en).toContain('Voice notes and audio on WhatsApp');
+    expect(en).toContain('We do not keep the audio file');
+    // Y ya no dice lo contrario en otra frase.
+    expect(es).not.toMatch(/los audios que mandes por WhatsApp no se envían/);
+    expect(es).not.toContain('un video, un audio o un documento');
+    expect(es).toContain('Las notas de voz y los audios los pasamos a texto');
+    expect(en).not.toContain('a video, an audio message, or a document');
+    expect(en).toContain('We turn voice notes and audio messages into text');
+    expect(en).not.toMatch(/voice messages you send on WhatsApp are not sent/);
   });
 });
 

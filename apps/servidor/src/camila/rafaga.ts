@@ -9,6 +9,8 @@ import type { Canal } from './memoria';
 export const ESPERA_RAFAGA_MS = 8_000;
 const MAX_JUNTOS = 10;
 const MINUTOS_JUNTOS = 3;
+/** C-CAMILA-AUDIO-SIN-ESPERA: al retomar un audio cortado, lo que esperaba su respuesta ya es más viejo. */
+export const MINUTOS_JUNTOS_RETOMADO = 30;
 /** Lo que se guarda sin contestar (sticker, respuesta automática de un negocio). */
 export const SIN_RESPUESTA = 'sin_respuesta';
 
@@ -39,10 +41,15 @@ export async function llegoOtro(
  * Los mensajes de la persona que aún no tienen respuesta, juntos, del más viejo al más nuevo. Solo los
  * de ESE canal: lo escrito dentro de la app no se junta con WhatsApp (C-CAMILA-IA-SIN-PREGUNTAR).
  */
-export async function pendientesJuntos(db: D1Database, personaId: string, canal: Canal) {
+export async function pendientesJuntos(
+  db: D1Database,
+  personaId: string,
+  canal: Canal,
+  minutos = MINUTOS_JUNTOS,
+) {
   const { results } = await db
     .prepare(
-      `SELECT autor, texto, creado_en >= datetime('now', '-${MINUTOS_JUNTOS} minutes') AS reciente
+      `SELECT autor, texto, creado_en >= datetime('now', '-${minutos} minutes') AS reciente
          FROM camila_mensajes
         WHERE persona_id = ? AND canal = ? AND COALESCE(herramienta, '') <> ?
         ORDER BY creado_en DESC, rowid DESC LIMIT ${MAX_JUNTOS}`,

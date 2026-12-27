@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import {
   AnchoDriver,
@@ -17,9 +17,16 @@ import { CargasPublicadas } from './CargasPublicadas';
 import { ChatCarga } from './ChatCarga';
 import { MiAviso } from './MiAviso';
 import { MisFletes } from './MisFletes';
-import type { DestinoCamiones, RespuestaCargas, RespuestaFicha, SeccionCamiones } from './logica';
+import type {
+  AcuerdoMio,
+  DestinoCamiones,
+  RespuestaCargas,
+  RespuestaFicha,
+  SeccionCamiones,
+} from './logica';
 import { cerrarCorreo, correoCerrado, marcarVistas } from './memoriaCargas';
 import { type Fallo, falloDe, useTextos } from './piezas';
+import { useRecogerArriba } from './teclado';
 
 const CADA_MS = 30_000;
 
@@ -46,11 +53,25 @@ export function Camiones({
     destino?.chat && destino.cargaId ? { cargaId: destino.cargaId, acuerdo: false } : null,
   );
   const [flete, setFlete] = useState(destino?.acuerdoId);
+  // El correo de una carga que ya es su flete: ahí ya no está abierta, está en «Mis fletes». Una sola vez.
+  const buscar = useRef(destino?.seccion === 'cargas' ? destino.cargaId : undefined);
   const [cargas, setCargas] = useState<RespuestaCargas | null>(null);
   const [fallo, setFallo] = useState<Fallo | null>(null);
   const cargar = useCallback(async () => {
     try {
       const r = await api.pedir<RespuestaCargas>('GET', '/datos/conductor/camiones/cargas');
+      const buscada = buscar.current;
+      buscar.current = undefined;
+      if (buscada && !r.cargas.some((c) => c.id === buscada)) {
+        const suyo = await api
+          .pedir<{ contratos: AcuerdoMio[] }>('GET', '/datos/conductor/camiones/contratos')
+          .then((x) => x.contratos.find((a) => a.cargaId === buscada))
+          .catch((e: unknown) => console.warn('camiones: no se pudo buscar el flete', e));
+        if (suyo) {
+          setFlete(suyo.id);
+          setSeccion('fletes');
+        }
+      }
       setCargas(r);
       setFallo(null);
       // Ya las vio aquí: la hoja del inicio no le vuelve a saltar con ellas.
@@ -88,6 +109,8 @@ export function Camiones({
     };
   }, [api, seccion]);
 
+  const { recogido, alEscribirPrecio } = useRecogerArriba();
+
   const abierta = chat ? cargas?.cargas.find((c) => c.id === chat.cargaId) : undefined;
   const nombre = chat?.cliente ?? abierta?.cliente;
   const volver = () => {
@@ -122,64 +145,66 @@ export function Camiones({
         />
       ) : (
         <>
-          <AnchoDriver estilo={{ paddingHorizontal: 16, paddingTop: 12 }}>
-            <SegmentadoDriver
-              opciones={[
-                { clave: 'cargas', texto: t.cargas },
-                { clave: 'fletes', texto: t.fletes },
-                { clave: 'aviso', texto: t.aviso },
-              ]}
-              activa={seccion}
-              alElegir={setSeccion}
-            />
-            {!correoOculto && (confirmando || ficha?.correoConfirmado === false) ? (
-              // Una línea que se toca o se cierra para siempre: nunca le quita la pantalla a las cargas.
-              <View
-                testID="camiones-correo"
-                style={{ flexDirection: 'row', alignItems: 'flex-start', paddingTop: 4 }}
-              >
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  {confirmando ? (
-                    // La misma franja con la que Driver ya confirma el correo: reenviar, cambiarlo y listo.
-                    <AvisoCorreo margenLateral={0} />
-                  ) : (
-                    <Pressable
-                      onPress={() => setConfirmando(true)}
-                      accessibilityRole="button"
-                      testID="camiones-confirmar-correo"
-                      style={{ minHeight: 44, justifyContent: 'center' }}
-                    >
-                      <Text style={LETRA.secundario}>
-                        <Text style={{ fontWeight: '600', textDecorationLine: 'underline' }}>
-                          {t.correoEnlace}
+          {recogido ? null : (
+            <AnchoDriver estilo={{ paddingHorizontal: 16, paddingTop: 12 }}>
+              <SegmentadoDriver
+                opciones={[
+                  { clave: 'cargas', texto: t.cargas },
+                  { clave: 'fletes', texto: t.fletes },
+                  { clave: 'aviso', texto: t.aviso },
+                ]}
+                activa={seccion}
+                alElegir={setSeccion}
+              />
+              {!correoOculto && (confirmando || ficha?.correoConfirmado === false) ? (
+                // Una línea que se toca o se cierra para siempre: nunca le quita la pantalla a las cargas.
+                <View
+                  testID="camiones-correo"
+                  style={{ flexDirection: 'row', alignItems: 'flex-start', paddingTop: 4 }}
+                >
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    {confirmando ? (
+                      // La misma franja con la que Driver ya confirma el correo: reenviar, cambiarlo y listo.
+                      <AvisoCorreo margenLateral={0} />
+                    ) : (
+                      <Pressable
+                        onPress={() => setConfirmando(true)}
+                        accessibilityRole="button"
+                        testID="camiones-confirmar-correo"
+                        style={{ minHeight: 44, justifyContent: 'center' }}
+                      >
+                        <Text style={LETRA.secundario}>
+                          <Text style={{ fontWeight: '600', textDecorationLine: 'underline' }}>
+                            {t.correoEnlace}
+                          </Text>
+                          {t.correoLinea}
                         </Text>
-                        {t.correoLinea}
-                      </Text>
+                      </Pressable>
+                    )}
+                  </View>
+                  {confirmando ? null : (
+                    <Pressable
+                      onPress={() => {
+                        setCorreoOculto(true);
+                        void cerrarCorreo(uid);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={t.cerrar}
+                      testID="camiones-correo-cerrar"
+                      style={{
+                        width: 44,
+                        height: 44,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Icono nombre="close" tamano={20} color={COLOR.textoSuave} />
                     </Pressable>
                   )}
                 </View>
-                {confirmando ? null : (
-                  <Pressable
-                    onPress={() => {
-                      setCorreoOculto(true);
-                      void cerrarCorreo(uid);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={t.cerrar}
-                    testID="camiones-correo-cerrar"
-                    style={{
-                      width: 44,
-                      height: 44,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Icono nombre="close" tamano={20} color={COLOR.textoSuave} />
-                  </Pressable>
-                )}
-              </View>
-            ) : null}
-          </AnchoDriver>
+              ) : null}
+            </AnchoDriver>
+          )}
           <View style={{ flex: 1 }}>
             {seccion === 'cargas' ? (
               <CargasPublicadas
@@ -188,6 +213,7 @@ export function Camiones({
                 fallo={fallo}
                 primera={destino?.seccion === 'cargas' ? destino.cargaId : undefined}
                 recargar={cargar}
+                alEscribirPrecio={alEscribirPrecio}
                 alEscribir={(c) => setChat({ cargaId: c.id, cliente: c.cliente, acuerdo: false })}
                 alAviso={() => setSeccion('aviso')}
                 alRecargar={alRecargar}

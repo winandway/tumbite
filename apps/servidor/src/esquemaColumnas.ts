@@ -4119,6 +4119,37 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "tipo",
     "media_id"
   ],
+  "camila_medios": [
+    "id",
+    "persona_id",
+    "canal",
+    "tipo",
+    "media_id",
+    "estado",
+    "detalle",
+    "mime",
+    "bytes",
+    "duracion_ms",
+    "idioma",
+    "texto",
+    "dudosos",
+    "motor",
+    "microdolares",
+    "creado_en"
+  ],
+  "whatsapp_en_curso": [
+    "wamid",
+    "persona_id",
+    "media_id",
+    "mensaje_id",
+    "marca",
+    "oido",
+    "texto",
+    "tomas",
+    "reserva",
+    "reservado_en",
+    "creado_en"
+  ],
   "camila_casos": [
     "id",
     "persona_id",
@@ -6027,6 +6058,44 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "corregido_por",
     "primera_vez",
     "ultima_vez"
+  ],
+  "auditor_asuntos": [
+    "id",
+    "persona_id",
+    "canal",
+    "tema",
+    "temas",
+    "estado",
+    "razon",
+    "evidencia",
+    "comprobable",
+    "contesto",
+    "inicio_en",
+    "fin_en",
+    "respuesta_en",
+    "ultimo_id",
+    "ultimo_en",
+    "revisar_hasta",
+    "reglas",
+    "cambiado_en",
+    "estado_en"
+  ],
+  "auditor_historial": [
+    "asunto_id",
+    "en",
+    "antes",
+    "estado",
+    "razon",
+    "evidencia",
+    "reglas"
+  ],
+  "auditor_avance": [
+    "id",
+    "ultimo_id",
+    "ultimo_en",
+    "ultimo_r",
+    "en",
+    "primera_en"
   ],
   "camiones_fichas": [
     "vehiculo_id",

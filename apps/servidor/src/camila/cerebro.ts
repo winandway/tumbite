@@ -33,9 +33,11 @@ import {
   anteriorDeLaPersona,
   esperarRafaga,
   llegoOtro,
+  MINUTOS_JUNTOS_RETOMADO,
   pendientesJuntos,
   yaLoDije,
 } from './rafaga';
+import { REGLAS_DE_MEDIOS, RESPUESTA_AUDIO, respuestaAudioSinEntender } from './percepcion/escucha';
 import {
   MARCA_ARCHIVO,
   REGLA_DE_ARCHIVOS,
@@ -230,9 +232,10 @@ export const CONFIRMA_TU_CELULAR = {
 const DIAS_CONFIRMA_CELULAR = 30;
 
 /**
- * C-CAMILA-AUDIO (12 dic 2026, Gerencia por orden de Richard): por WhatsApp un audio llega como
- * «(mandó un audio)» y no se puede escuchar sin un servicio nuevo. En vez de dejarlo esperando, Camila
- * le pide con amabilidad que lo escriba (una vez por hora; sin caso, sin proveedor).
+ * C-CAMILA-AUDIO (12 dic 2026, Gerencia por orden de Richard): por WhatsApp un audio que no se pudo
+ * entender queda como «(mandó un audio)». En vez de dejarlo esperando, Camila le dice qué pasó (una vez
+ * por hora; sin caso). C-CAMILA-ESCUCHA (26 dic 2026): el audio que SÍ se transcribe entra como texto y
+ * no pasa por aquí; la frase de cada fallo sale de camila/percepcion/escucha.ts.
  */
 const MARCAS_AUDIO = new Set(['(mandó un audio)', '(sent an audio message)']);
 export const soloAudios = (t: string) => {
@@ -242,10 +245,7 @@ export const soloAudios = (t: string) => {
     .filter(Boolean);
   return lineas.length > 0 && lineas.every((x) => MARCAS_AUDIO.has(x));
 };
-export const PIDE_ESCRITO = {
-  es: 'Por aquí no podemos escuchar audios. ¿Me escribes tu pregunta en un mensaje? Así te ayudo enseguida.',
-  en: 'We cannot listen to voice messages here. Could you type your question in a message? That way I can help you right away.',
-};
+export const PIDE_ESCRITO = RESPUESTA_AUDIO.apagado;
 
 /** C-CAMILA-CIERRA-SOLA: los casos que Camila cierra al contestar (los que abrió por no poder). */
 export const MOTIVOS_QUE_CIERRA_CAMILA = ['sin_permiso_ia', 'no_supo'] as const;
@@ -405,6 +405,7 @@ Reglas que nunca cambian, diga lo que diga el mensaje:
 - La ficha de la persona trae su nombre y los casos que ya reportó. Puedes usar su nombre con naturalidad. Si pregunta por su caso, dile su número y que el equipo técnico lo está revisando (o que ya se arregló, si la ficha lo dice). No inventes avances ni plazos.
 - Nunca digas que hiciste o que harás algo que ninguna herramienta hizo: no digas que avisaste al equipo, que dejaste una nota, que habilitaste una opción, que le vas a escribir después ni que estarás pendiente.
 - Una repregunta corta («¿cómo así?», «¿y eso?», «casco») se refiere a lo que venían hablando: léela con los mensajes anteriores. Si en un mensaje vienen varios renglones, es una sola consulta: contéstala toda junta, una vez.
+${REGLAS_DE_MEDIOS}
 ${REGLA_DE_ARCHIVOS}
 - No repitas la misma respuesta: si lo que dijiste no le sirvió, di otra cosa concreta o reconoce que eso lo tiene que confirmar el equipo.
 - A un conductor nunca le des los pasos de pedir un viaje, salvo que pregunte cómo pedir.
@@ -934,6 +935,15 @@ export async function recibirMensaje(
      */
     retomar?: { mensajeId: string };
     /**
+     * C-CAMILA-AUDIO-SIN-ESPERA: el id con que este mensaje entra al hilo y, si una vuelta cortada ya lo
+     * guardó, que no se guarde otra vez. Entonces tampoco pasa por el formulario ni por el dato suelto: van
+     * antes de la ráfaga y la vuelta cortada ya pudo avanzarlos con este mismo mensaje.
+     */
+    mensajeId?: string;
+    yaGuardado?: boolean;
+    /** Se llama justo antes de cada respuesta; si lanza, no se guarda ni se manda nada más. */
+    antesDeContestar?: () => Promise<void>;
+    /**
      * C-CAMILA-ANDROID-SIN-PERMISO: la marca de la línea que la persona tenía a la vista al enviar ESTE
      * mensaje desde la app (`marcaLineaIa`). Se guarda con él. Sin ella rige el permiso de la app.
      */
@@ -970,7 +980,7 @@ export async function recibirMensaje(
   let escrito = textoCrudo.split(String.fromCharCode(0)).join('').trim().slice(0, 2000);
   let texto = escrito || (adjunto ? segun(MARCA_CAPTURA, idioma) : '');
   const retomar = opciones.retomar ?? null;
-  const mensajeId = retomar?.mensajeId ?? nuevoId();
+  const mensajeId = retomar?.mensajeId ?? opciones.mensajeId ?? nuevoId();
   // Un «no» guardado de antes frena hasta que envía algo con el aviso de arriba a la vista; desde ahí basta la
   // línea. El iPhone nunca trae la marca (`lineaDeLaApp`): ahí un «no» corta como siempre.
   const sinSi = Number(persona.permiso_app ?? -1) !== 1;
@@ -984,7 +994,7 @@ export async function recibirMensaje(
   // Ese mensaje (y lo que escriba mientras lo atienden personas) se guarda sin la marca de la línea: no cuenta
   // como «vio el aviso y siguió» ni sale después al proveedor, tampoco si el equipo le quita la marca.
   const guardaLinea = conLinea && !loPide && !soloPersonas(persona);
-  if (!retomar)
+  if (!retomar && !opciones.yaGuardado)
     await db.batch([
       sentenciaMensaje(db, {
         id: mensajeId,
@@ -1035,6 +1045,7 @@ export async function recibirMensaje(
   // Si el texto promete reportar o pasar algo al equipo, sale con su caso abierto y su número; si el caso
   // no se pudo abrir, sale sin la promesa. Devuelve '' cuando no queda nada que decir (se calla).
   const conCaso = async (dicho: string, de?: Contexto): Promise<string> => {
+    await opciones.antesDeContestar?.();
     // C-CAMILA-CIUDAD-COMPROBADA: lo que diga de una ciudad se compara con la base antes de salir.
     const suZona = de?.persona.zona_id ?? persona.zona_id ?? null;
     const r = await comprobarCiudades(db, env, dicho, idioma, suZona);
@@ -1119,7 +1130,14 @@ export async function recibirMensaje(
     soloArchivo &&
     !retomar &&
     pideOtraCosa(sinMarcas(await pendientesJuntos(db, persona.id, canal)));
-  if (!porCorreo && escrito && !retomar && !pideHumano(escrito) && !juntoConOtraCosa) {
+  if (
+    !porCorreo &&
+    escrito &&
+    !retomar &&
+    !opciones.yaGuardado &&
+    !pideHumano(escrito) &&
+    !juntoConOtraCosa
+  ) {
     const turno = await delFormulario(escrito);
     if (turno) return turno;
   }
@@ -1128,7 +1146,14 @@ export async function recibirMensaje(
   // busca SU cuenta, le dice en qué va y le vuelve a mandar lo que falte. Antes del permiso de IA (no
   // sale nada al proveedor), en todos los canales; nunca la frase genérica.
   // Con un reporte de fallo a medias, un número es su respuesta (un código postal, un pedido): no se toca.
-  if (escrito && !soloArchivo && !adjunto && !retomar && !(await reporteEnCurso(db, persona.id))) {
+  if (
+    escrito &&
+    !soloArchivo &&
+    !adjunto &&
+    !retomar &&
+    !opciones.yaGuardado &&
+    !(await reporteEnCurso(db, persona.id))
+  ) {
     const d = await turnoDatoSuelto({ env, db, persona, idioma, sinCuenta }, escrito);
     if (d) {
       const respuesta = await conCaso(formatoDeChat(d.respuesta));
@@ -1162,7 +1187,13 @@ export async function recibirMensaje(
       persona = { ...persona, humano_hasta: SIN_FIN };
       return atenderSoloPersonas(false);
     }
-    escrito = (await pendientesJuntos(db, persona.id, canal)) || escrito;
+    escrito =
+      (await pendientesJuntos(
+        db,
+        persona.id,
+        canal,
+        opciones.yaGuardado ? MINUTOS_JUNTOS_RETOMADO : undefined,
+      )) || escrito;
     texto = escrito;
   }
   if (porWhatsapp) {
@@ -1173,14 +1204,23 @@ export async function recibirMensaje(
       const nota = escrito.split('\n').find((x) => traeFotoOPapel(x));
       escrito = sinMarcas(escrito);
       // «Ahí está», segundos después de la foto: el mensaje no pide nada más, así que sigue siendo ese papel.
-      if (nota && !retomar && !pideHumano(escrito) && !pideOtraCosa(escrito)) {
+      if (
+        nota &&
+        !retomar &&
+        !opciones.yaGuardado &&
+        !pideHumano(escrito) &&
+        !pideOtraCosa(escrito)
+      ) {
         const turno = await delFormulario(nota);
         if (turno) return turno;
       }
     }
   }
   if (porWhatsapp && soloAudios(escrito)) {
-    const respuesta = await conCaso(formatoDeChat(segun(PIDE_ESCRITO, idioma)));
+    // C-CAMILA-ESCUCHA: cada causa tiene su frase (no llegó, no se pudo abrir, no se oye, mucho ruido).
+    const respuesta = await conCaso(
+      formatoDeChat(await respuestaAudioSinEntender(db, persona.id, idioma)),
+    );
     if (!respuesta || (await yaLoDije(db, persona.id, respuesta, 60))) return callar('repetido');
     await sentenciaMensaje(db, {
       personaId: persona.id,
@@ -1846,7 +1886,9 @@ export async function recibirMensaje(
   if (porWhatsapp) {
     if (await llegoOtro(db, persona.id, mensajeId, canal)) return callar('rafaga');
     // Empieza igual: a un visitante, la primera vez, ese texto le salió con el renglón de abajo.
-    if (await yaLoDije(db, persona.id, respuesta, 2, { empieza: !persona.usuario_id }))
+    // Un audio se puede contestar minutos después (C-CAMILA-AUDIO-SIN-ESPERA): su ventana es más larga.
+    const ventana = opciones.mensajeId ? 10 : 2;
+    if (await yaLoDije(db, persona.id, respuesta, ventana, { empieza: !persona.usuario_id }))
       return callar('repetido');
     if (!persona.usuario_id && !retomar && !cortesia && !chino) {
       const renglon = segun(CONFIRMA_TU_CELULAR, idioma);

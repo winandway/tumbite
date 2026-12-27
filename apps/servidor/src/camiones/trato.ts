@@ -27,6 +27,7 @@ import { conComisionFlota } from '../flotaComision';
 import { sinCobroVigente } from '../fundador';
 import { marcarPorFiltro } from '../rutas/moderacion';
 import { ErrorDatos } from '../validar';
+import { sqlMismoLado } from './lados';
 import { avisarSinComision } from './avisos';
 import { type FilaAcuerdo, SQL_FLETE_EN_REVISION, sqlMensajeALaVista } from './comun';
 
@@ -101,15 +102,21 @@ export async function hayHilo(db: D1Database, carga: FilaCarga, conductorId: str
       `SELECT (SELECT 1 FROM camiones_respuestas r WHERE r.carga_id = ?1 AND r.conductor_id = ?2 AND r.estado = 'enviada') AS contesto,
               (SELECT 1 FROM vehiculos v WHERE v.id = ?3 AND v.conductor_id = ?2) AS suyo,
               (SELECT 1 FROM camiones_mensajes m WHERE m.carga_id = ?1 AND m.conductor_id = ?2 AND m.de = 'cliente' LIMIT 1) AS escrito,
-              (SELECT 1 FROM camiones_acuerdos a WHERE a.carga_id = ?1 AND a.conductor_id = ?2 LIMIT 1) AS acuerdo`,
+              (SELECT 1 FROM camiones_acuerdos a WHERE a.carga_id = ?1 AND a.conductor_id = ?2 LIMIT 1) AS acuerdo,
+              (SELECT 1 FROM camiones_acuerdos a WHERE a.carga_id = ?1 AND a.conductor_id = ?2 AND a.estado = 'aceptado') AS contratado,
+              (${sqlMismoLado('?4', '?2')} AND ${sqlMismoLado('?4', '?5')}) AS suLado`,
     )
-    .bind(carga.id, conductorId, carga.camion_id ?? '')
+    .bind(carga.id, conductorId, carga.camion_id ?? '', carga.zona_id, carga.cliente_id)
     .first<{
       contesto: number | null;
       suyo: number | null;
       escrito: number | null;
       acuerdo: number | null;
+      contratado: number | null;
+      suLado: number;
     }>();
+  // C-CAMIONES-DOS-LADOS: entre lo de prueba y lo real no se escriben. Un flete ya contratado sí se termina.
+  if (!f?.contratado && f?.suLado !== 1) return false;
   return Boolean(f?.contesto || f?.suyo || f?.escrito || f?.acuerdo);
 }
 

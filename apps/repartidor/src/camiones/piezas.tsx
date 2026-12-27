@@ -78,12 +78,15 @@ export function TarjetaGanancia({
   moneda,
   idioma,
   conNota,
+  sinAcordar = conNota,
 }: {
   reparto: Reparto;
   moneda: string;
   idioma: Idioma;
   /** Mientras escribe su precio: todavía no está acordado. */
   conNota?: boolean;
+  /** Ya envió su precio y el cliente no lo ha aceptado: tampoco es un «Precio acordado». */
+  sinAcordar?: boolean;
 }) {
   const t = useTextos(idioma);
   const letra = { fontSize: 13.5, lineHeight: 19, color: COLOR.texto };
@@ -92,7 +95,7 @@ export function TarjetaGanancia({
     return (
       <View testID="camiones-ganancia-por-confirmar" style={{ gap: 4 }}>
         <FilaMonto
-          etiqueta={conNota ? t.tuPrecioFila : t.precioAcordado}
+          etiqueta={sinAcordar ? t.tuPrecioFila : t.precioAcordado}
           monto={formatearMonto(reparto.precio, moneda, idioma)}
           estiloEtiqueta={letra}
           estiloMonto={letra}
@@ -124,7 +127,7 @@ export function TarjetaGanancia({
           testID="camiones-ganancia-monto"
         />
         <FilaMonto
-          etiqueta={conNota ? t.tuPrecioFila : t.precioAcordado}
+          etiqueta={sinAcordar ? t.tuPrecioFila : t.precioAcordado}
           monto={formatearMonto(reparto.precio, moneda, idioma)}
           estiloEtiqueta={letra}
           estiloMonto={letra}
@@ -138,6 +141,57 @@ export function TarjetaGanancia({
         />
       </View>
       {conNota ? <Text style={LETRA.pequeno}>{t.comisionNota}</Text> : null}
+    </View>
+  );
+}
+
+/**
+ * El precio escrito y lo que gana, pegados encima de «Enviar mi precio» mientras el teclado está abierto. En
+ * un teléfono pequeño (360 × 640) la casilla y la tarjeta de la ganancia quedan arriba, fuera de la vista o
+ * debajo de la cabecera: sin esto enviaría una cifra que no está viendo, sin saber cuánto le queda.
+ */
+export function PrecioALaVista({
+  precio,
+  reparto,
+  malo,
+  moneda,
+  idioma,
+}: {
+  precio: number | null;
+  /** Lo que gana con ESE precio; sin él, o con la comisión por confirmar, no se anuncia ganancia. */
+  reparto: Reparto | null;
+  /** Tocó enviar sin un precio que valga: el motivo de la casilla también queda arriba, fuera de la vista. */
+  malo: boolean;
+  moneda: string;
+  idioma: Idioma;
+}) {
+  const t = useTextos(idioma);
+  if (!precio)
+    return malo ? (
+      <Text
+        testID="camiones-precio-malo-a-la-vista"
+        style={[LETRA.pequeno, { color: COLOR.error, paddingBottom: 6 }]}
+      >
+        {t.precioMalo}
+      </Text>
+    ) : null;
+  return (
+    <View accessible testID="camiones-precio-a-la-vista" style={{ paddingBottom: 6 }}>
+      <FilaMonto
+        etiqueta={t.tuPrecioFila}
+        monto={formatearMonto(precio, moneda, idioma)}
+        estiloEtiqueta={LETRA.cuerpoFuerte}
+        estiloMonto={LETRA.cuerpoFuerte}
+      />
+      {reparto && !reparto.comisionPorConfirmar ? (
+        <FilaMonto
+          etiqueta={t.tuGanancia}
+          monto={formatearMonto(reparto.ganancia, moneda, idioma)}
+          estiloEtiqueta={[LETRA.cuerpoFuerte, { color: COLOR.exito }]}
+          estiloMonto={[LETRA.cuerpoFuerte, { color: COLOR.exito }]}
+          testID="camiones-ganancia-a-la-vista"
+        />
+      ) : null}
     </View>
   );
 }
@@ -211,9 +265,11 @@ export function DatosDeCarga({
         <View
           key={nombre}
           style={{
+            // Con la letra grande, el dato que no cabe junto a su nombre baja entero a otro renglón.
             flexDirection: 'row',
+            flexWrap: 'wrap',
             justifyContent: 'space-between',
-            gap: 12,
+            columnGap: 12,
             paddingVertical: 11,
             paddingHorizontal: 14,
             borderTopWidth: i ? 1 : 0,
@@ -224,6 +280,7 @@ export function DatosDeCarga({
           <Text
             style={{
               flex: 1,
+              minWidth: '35%',
               fontSize: 14,
               lineHeight: 20,
               fontWeight: '700',

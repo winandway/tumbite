@@ -1098,6 +1098,31 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "ordering/hire-a-truck",
+  "titulo": "Contratar un camión",
+  "resumen": "Publicas tu carga una sola vez y los camiones de la ciudad te contestan con su precio. Escoges el que te convenga, cierras el trato en el chat de Divoox y sigues el flete paso a paso.",
+  "preguntas": [
+   "¿Cómo contrato un camión con Divoox?",
+   "¿Puedo contratar un camión en Venezuela estando en otro país?",
+   "¿Quién pone el precio del flete?",
+   "¿Cómo le pago al conductor?",
+   "¿Por qué no veo el número de teléfono del conductor?",
+   "¿Cómo sé que el camión es de confianza?",
+   "¿Quién ve los documentos que adjunto?"
+  ],
+  "pasos": [
+   "Abre la app Divoox y toca «Camiones».",
+   "Si estás fuera de Venezuela, escoge la ciudad donde está la carga.",
+   "Toca «Publicar mi carga» y escribe qué llevas, de dónde a dónde y qué día.",
+   "Espera los precios y abre el chat con el camión que te interese.",
+   "Acepta la tarjeta de acuerdo que te manda el conductor.",
+   "Sigue el flete en su tarjeta y págale al conductor cuando diga el acuerdo.",
+   "Califica al conductor."
+  ],
+  "cuerpo": "En el inicio de la app Divoox toca «Camiones». Ves los camiones de la ciudad con su foto, su capacidad y si están conectados ahora. Al abrir uno pasas todas sus fotos con el dedo, y con un toque las ves en grande. Cada uno lleva la marca «Perfil verificado por Divoox»: conductor, documentos y vehículo verificados. Puedes contratar un camión en Venezuela desde cualquier país. Si estás fuera, primero escoges la ciudad donde está la carga. Toca «Publicar mi carga». Escribes qué llevas, de dónde a dónde y qué día. Si sabes cuánto pesa, lo pones, y así solo se les avisa a los camiones que pueden con esa carga. Si es una mudanza, dices quién carga y descarga y en qué piso se recoge y se entrega: el conductor lo ve antes de ponerte su precio. También puedes decir qué tipo de carga es: algunas suelen pedir una guía o un permiso, y la app te orienta sobre dónde preguntar. Son preguntas opcionales. La publicas una sola vez y el aviso les llega a los camiones de esa ciudad. Los que quieran te contestan con su precio. Ves todas las respuestas juntas, con la foto del camión y la reputación del conductor, y abres el chat con el que te interese. También puedes abrir un camión de la lista. Si está conectado, tocas «Pedir este camión»; si está desconectado, «Avisarle que lo necesito», y el aviso le llega igual. Todo se conversa en el chat de Divoox. Cierra tu trato ahí: así cuentas con nuestro respaldo. Cuando se ponen de acuerdo, el conductor te manda una tarjeta con la carga, la ruta, el día, el precio y cuándo se paga: al cargar, mitad y mitad o al entregar. Tú la aceptas o le pides un…"
+ },
+ {
+  "idioma": "es",
   "ruta": "ordering/order-covered-trike",
   "titulo": "Pedir un Motocarro",
   "resumen": "El Motocarro es una moto de tres ruedas cerrada, con techo: viajas bajo techo y caben varios pasajeros, con sus bolsas o paquetes.",
@@ -2733,6 +2758,31 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "drivers/offer-your-truck",
+  "titulo": "Ofrecer tu camión",
+  "resumen": "Si tienes un camión aprobado en Divoox Driver, ves las cargas que publican los clientes de tu ciudad, contestas con tu precio y cierras el trato en el chat. Tu camión se ve siempre, estés conectado o no.",
+  "preguntas": [
+   "¿Cómo ofrezco mi camión en Divoox?",
+   "¿Tengo que estar conectado para que vean mi camión?",
+   "¿Cuánto cobra Divoox por un flete?",
+   "¿Cómo me paga el cliente?",
+   "¿Puedo cambiar mi precio después de contestar?",
+   "¿Cuántas fotos puedo poner de mi camión?",
+   "¿Necesito el ROTC para ofrecer mi camión?"
+  ],
+  "pasos": [
+   "Entra a divoox.com/cargas con tu cuenta de Divoox Driver.",
+   "Abre la pestaña «Cargas» y escoge una carga.",
+   "Contesta con tu precio.",
+   "Conversa con el cliente en el chat.",
+   "Llena la tarjeta de acuerdo y mándasela.",
+   "Cuando la acepte, marca cada paso en «Mis fletes».",
+   "Recibe tu pago y califica al cliente."
+  ],
+  "cuerpo": "Entra a divoox.com/cargas desde tu celular, con la misma cuenta de Divoox Driver. Es la página de Driver para tu camión: ahí ves las cargas cuando tienes un camión de carga aprobado y el servicio está abierto en tu ciudad. No hay que registrarlo de nuevo ni descargar nada. Tu cuenta funciona en un solo sitio a la vez. Al entrar por divoox.com/cargas se cierra en la app, y los avisos te siguen llegando al celular. Para volver a recibir viajes, entra otra vez en la app: tu precio, tu chat y tu acuerdo quedan guardados. Tu camión sale en la lista de los clientes con su foto, su capacidad y si estás conectado. En «Mi aviso» pones cuántos kilos y cuántos metros cúbicos lleva, escribes una nota y lo escondes cuando no quieras recibir cargas. Tu camión puede llevar hasta diez fotos: de frente, de lado, completo, por dentro y cargado. Las subes todas de una vez, las ordenas y escoges la portada, que es la que sale en la lista. Que no se vean placas ni números de teléfono. Revisamos cada foto antes de que la vea el cliente; si hay que cambiar alguna, te avisamos cuál y las demás siguen publicadas. Cuando alguien publica una carga que tu camión puede llevar, te avisamos en Divoox Driver y por correo. En la pestaña «Cargas» ves lo que la gente necesita mover: qué lleva, de dónde a dónde y qué día. Si es una mudanza, también si tienes que llevar ayudantes y en qué piso es. Si te interesa, contestas con tu precio. Lo puedes cambiar o retirar mientras no haya acuerdo. Después de contestar, se abre el chat con el cliente. Cierra tu trato ahí: así cuentas con nuestro respaldo. Cuando se p…"
+ },
+ {
+  "idioma": "es",
   "ruta": "drivers/driver-water-refill",
   "titulo": "Llevar una recarga de botellones",
   "resumen": "Una recarga es un solo viaje con tres paradas: recoges los vacíos en la casa del cliente, los dejas en la recargadora y entregas los llenos.",
@@ -3200,7 +3250,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "¿Camila puede cambiar mi correo o mi celular?"
   ],
   "pasos": [
-   "En Divoox Driver abre Cuenta → «Ayuda» → «Habla con soporte», o escríbele a Divoox por WhatsApp desde el celular de tu cuenta. Escribe tu pregunta en un mensaje: por WhatsApp no escuchamos audios.",
+   "En Divoox Driver abre Cuenta → «Ayuda» → «Habla con soporte», o escríbele a Divoox por WhatsApp desde el celular de tu cuenta. Puedes escribir tu pregunta o mandarla en una nota de voz corta, de menos de dos minutos.",
    "Escribe «quiero completar mis datos».",
    "Contesta cada pregunta. Camila te dice qué quedó guardado y qué te falta.",
    "Por WhatsApp, escribe «quiero mandar mis documentos» y manda cada foto cuando Camila te la pida."
@@ -4960,6 +5010,31 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
+  "ruta": "ordering/hire-a-truck",
+  "titulo": "Hire a truck",
+  "resumen": "You post your load once and the trucks in that city reply with their price. You pick the one that suits you, close the deal in the Divoox chat and follow the haul step by step.",
+  "preguntas": [
+   "How do I hire a truck with Divoox?",
+   "Can I hire a truck in Venezuela from the United States?",
+   "Who sets the price of the haul?",
+   "How is the driver paid?",
+   "Why can’t I see the driver’s phone number?",
+   "How do I know the truck can be trusted?",
+   "Who sees the documents I attach?"
+  ],
+  "pasos": [
+   "Open the Divoox app and tap “Trucks.”",
+   "Choose the city in Venezuela where the load is.",
+   "Tap “Post my load” and write what you are moving, from where to where, and on what day.",
+   "Wait for the prices and open the chat with the truck you like.",
+   "Accept the agreement card the driver sends you.",
+   "Follow the haul on its card; the driver is paid when the agreement says so.",
+   "Rate the driver."
+  ],
+  "cuerpo": "On the Divoox home screen, tap “Trucks.” You see the trucks in the city with their photo, their capacity and whether they are online now. Open one to swipe through all its photos, and tap a photo to see it full screen. Each one carries the “Profile verified by Divoox” mark: driver, documents and vehicle verified. Trucks are available in Venezuela, and you can hire one from any country. If you are in the United States and need to move something for your family there, you first choose the city in Venezuela where the load is. Tap “Post my load.” You write what you are moving, from where to where, and on what day. If you know about how much it weighs, add it, so only trucks that can carry it are notified. If you are moving a home, say who loads and unloads and which floor each place is on: the driver sees it before giving you a price. You can also say what type of load it is: some usually need a transport document or a permit, and the app points you to where to ask. These questions are optional. You post it once and the notice reaches the trucks in that city. The ones who want the job reply with their price. You see all the replies together, with the truck’s photo and the driver’s rating, and open the chat with the one you like. You can also open a truck from the list. If it is online, tap “Request this truck”; if it is offline, tap “Let them know I need it” and the driver still gets the notice. Everything is discussed in the Divoox chat. Close your deal there: that is how you count on our support. Once you agree, the driver sends you a card with the load, the route, the day,…"
+ },
+ {
+  "idioma": "en",
   "ruta": "ordering/order-covered-trike",
   "titulo": "Order a Covered trike",
   "resumen": "A Covered trike is an enclosed three-wheel motorcycle with a roof: you ride under cover, with room for several riders and their bags. It is offered in some countries.",
@@ -6585,6 +6660,31 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
+  "ruta": "drivers/offer-your-truck",
+  "titulo": "Offer your truck",
+  "resumen": "If you have an approved truck in Divoox Driver, you see the loads customers post in your city, reply with your price and close the deal in the chat. Your truck is always listed, online or not.",
+  "preguntas": [
+   "How do I offer my truck on Divoox?",
+   "Do I have to be online for my truck to be seen?",
+   "How much does Divoox charge for a haul?",
+   "How does the customer pay me?",
+   "Can I change my price after replying?",
+   "How many photos can I add of my truck?",
+   "Do I need the ROTC to offer my truck?"
+  ],
+  "pasos": [
+   "Go to divoox.com/cargas and sign in with your Divoox Driver account.",
+   "Open the “Loads” tab and pick a load.",
+   "Reply with your price.",
+   "Talk with the customer in the chat.",
+   "Fill in the agreement card and send it.",
+   "Once it is accepted, mark each step in “My hauls.”",
+   "Get paid and rate the customer."
+  ],
+  "cuerpo": "Go to divoox.com/cargas on your phone and sign in with your Divoox Driver account. It is the Driver page for your truck: you see the loads there when you have an approved cargo truck and the service is open in your city. You do not register the truck again or download anything. Your account works in one place at a time. Signing in at divoox.com/cargas signs you out of the app, and notices keep reaching your phone. To get rides again, sign back in on the app: your price, your chat and your agreement are saved. Your truck appears on the customers’ list with its photo, its capacity and whether you are online. In “My listing” you enter how many pounds and cubic meters it carries, write a note and hide it when you do not want loads. Your truck can have up to ten photos: the front, the side, the whole truck, the inside and loaded. You upload them all at once, put them in order and choose the cover, which is the one on the list. Make sure no plates or phone numbers show. We review each photo before customers see it; if one needs changing, we tell you which one and the rest stay up. When someone posts a load your truck can carry, we let you know in Divoox Driver and by email. In the “Loads” tab you see what people need moved: what it is, from where to where, and on what day. For a move, you also see whether you need to bring helpers and which floor it is on. If you want the job, you reply with your price. You can change or withdraw it while there is no agreement. After you reply, the chat with the customer opens. Close your deal there: that is how you count on our support. Once yo…"
+ },
+ {
+  "idioma": "en",
   "ruta": "drivers/driver-water-refill",
   "titulo": "Deliver water jugs",
   "resumen": "A water jug order is picked up at the store and delivered to the customer’s door, like any other delivery.",
@@ -7048,7 +7148,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Can Camila change my email or phone number?"
   ],
   "pasos": [
-   "In Divoox Driver, open Account → “Help” → “Talk to support,” or message Divoox on WhatsApp from your account’s phone. Type your question in a message: we do not listen to voice messages on WhatsApp.",
+   "In Divoox Driver, open Account → “Help” → “Talk to support,” or message Divoox on WhatsApp from your account’s phone. You can type your question or send it as a short voice message, under two minutes.",
    "Write “I want to complete my details.”",
    "Answer each question. Camila tells you what was saved and what you still need.",
    "On WhatsApp, write “I want to send my documents” and send each photo when Camila asks for it."

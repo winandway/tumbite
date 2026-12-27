@@ -91,6 +91,43 @@ describe('cliente del servidor', () => {
     expect(llamadas).toBe(1);
   });
 
+  // C-LECTURA-CORTADA (27 dic 2026): la app de clientes se cerró con «Cannot read property 'viajes' of
+  // null»: la respuesta llegó cortada y se entregaba como `null`, igual que una buena.
+  const cortada = () => new Response('{"viajes":[{"id":"v1"', { status: 200 });
+  it('una lectura que llega cortada se repite y entrega los datos', async () => {
+    let llamadas = 0;
+    const api = crearApi({
+      base: '',
+      fetch: async () =>
+        ++llamadas === 1
+          ? cortada()
+          : new Response(JSON.stringify({ viajes: [] }), { status: 200 }),
+    });
+    await expect(api.pedir('GET', '/datos/viajes/historial')).resolves.toEqual({ viajes: [] });
+    expect(llamadas).toBe(2);
+  });
+
+  it('si llega cortada las dos veces, es «Sin conexión» y nunca un vacío', async () => {
+    const api = crearApi({ base: '', idioma: () => 'es', fetch: async () => cortada() });
+    await expect(api.pedir('GET', '/datos/viajes/historial')).rejects.toMatchObject({
+      estado: 0,
+      message: expect.stringContaining('Sin conexión'),
+    });
+  });
+
+  it('un envío con la respuesta cortada no se repite ni se da por fallido', async () => {
+    let llamadas = 0;
+    const api = crearApi({
+      base: '',
+      fetch: async () => {
+        llamadas++;
+        return cortada();
+      },
+    });
+    await expect(api.pedir('POST', '/datos/accion', {})).resolves.toBeNull();
+    expect(llamadas).toBe(1);
+  });
+
   it('una lectura que responde con error no se repite', async () => {
     let llamadas = 0;
     const api = crearApi({

@@ -35,6 +35,13 @@ export const esquemaEnv = z.object({
     .string()
     .regex(/^\d{1,5}$/)
     .optional(),
+  /**
+   * C-CAMILA-ESCUCHA: qué motor pasa los audios a texto. Sin este ajuste la escucha está apagada:
+   * encenderla es el sí de Richard. `voz-del-texto` usa la llave del texto, sin cuenta nueva. Otro motor
+   * de la lista cerrada MOTORES_ESCUCHA necesita además su propia llave prepago.
+   */
+  CAMILA_ESCUCHA_MOTOR: z.string().max(40).optional(),
+  CAMILA_ESCUCHA_LLAVE: z.string().min(20).optional(),
   CAMILA_FALLOS_TOKEN: z.string().min(40).optional(),
   /** C-CASOS-SOPORTE: el token con el que las sesiones de trabajo abren, anotan y cierran casos de soporte. */
   CASOS_SOPORTE_TOKEN: z.string().min(40).optional(),
@@ -118,6 +125,12 @@ export const esquemaEnv = z.object({
   TOPE_LLEGADA_DIA: z
     .string()
     .regex(/^\d{1,6}$/)
+    .optional(),
+  /** C-BUSCADOR-CUOTA: tope diario de sugerencias puesto en Google Cloud (por defecto o vacía, 8000; 0 = sin aviso). */
+  TOPE_SUGERENCIAS_DIA: z
+    .string()
+    .trim()
+    .regex(/^\d{0,6}$/)
     .optional(),
   /** Secreto del reloj externo (GitHub Actions llama a /datos/reloj con él cada 5 min). */
   RELOJ_SECRETO: z.string().min(24).optional(),

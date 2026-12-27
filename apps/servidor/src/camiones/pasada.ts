@@ -220,6 +220,7 @@ async function cerrarOlvidados(env: Env, db: D1Database, ahora: Date) {
         cuerpo: `${rutaEn}, ${diaLegible(a.dia, 'en')}: no one marked the pickup. You were not charged a fee and the amount held is back in your balance.`,
       },
       datos,
+      { cerrado: true },
     );
   }
   return n;

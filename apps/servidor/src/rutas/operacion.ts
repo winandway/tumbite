@@ -1,4 +1,5 @@
 import { despacharRevisiones } from '../segundaRevision';
+import { puedeSalir } from '../destinosDePruebas';
 import { anotarVisita } from '../visitasConductor';
 import { revisarCamisaAprobadas } from '../fotoCamisa';
 import { conductoresConAppVieja, debeActualizarParaConectarse, mensajeAppVieja } from '../appVieja';
@@ -4090,6 +4091,8 @@ operacion.post('/reloj', async (c) => {
   // C-ESTADO-MEDIDO: el reloj de producción (desde fuera) trae lo que vieron sus sondas de la web.
   const sondas = c.req.header('x-sondas');
   if (sondas) (await import('../estadoPublico')).recibirSondas(sondas);
+  // C-CAMILA-AUDIO-SIN-ESPERA: aparte de las tareas, sin demorarlas.
+  await (await import('../camila/percepcion/enCurso')).audiosConElReloj(c);
   // Comparte el candado por minuto con el reloj nuevo (/datos/interno/reloj): si los dos llegan
   // en el mismo minuto, las tareas corren una sola vez (C-RELOJ-UNA-VEZ).
   return c.json(
@@ -5268,6 +5271,25 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       await pasadaDeCasos(env, db);
     },
   },
+  // C-CAMILA-AUDITOR: mira si lo que se le contestó a la gente sirvió. Lee los mensajes nuevos y los
+  // asuntos vivos, por tandas, y escribe solo lo que cambió (nada, si nada cambió).
+  {
+    nombre: 'auditor_camila',
+    critica: false,
+    cada: 'hora',
+    minuto: 36, // C-RELOJ-ESCALONADO
+    // Igual que PRESUPUESTO_AUDITOR de auditor/vuelta.ts (su prueba mide una vuelta llena).
+    escriturasEsperadas: 1500,
+    correr: async (_env, db) => {
+      const { vueltaAuditor } = await import('../auditor/vuelta');
+      const r = await vueltaAuditor(db);
+      // Corrió con mensajes por leer y no dio ninguno por leído: que se vea, nunca en silencio.
+      if (!r.apagado && !r.avanzo)
+        throw new Error('auditor de Camila: hay mensajes por leer y no avanza');
+      // Lo demás ya quedó guardado: solo falta que se vea en el estado de la tarea.
+      if (r.errores) throw new Error(`auditor de Camila: ${r.errores} sin medir por un error`);
+    },
+  },
   // C-CAMILA-PROBLEMAS: los problemas repetidos de los casos y tickets cerrados, por tandas.
   {
     nombre: 'camila_problemas',
@@ -5786,7 +5808,9 @@ operacion.post('/restaurante/pedidos/:id/entregado-local', async (c) => {
 // F9: la llamada pide GET, pero se acepta también POST (el método por defecto de Twilio).
 operacion.on(['GET', 'POST'], '/twilio/puente', async (c) => {
   const a = await abrirPase(c.env, c.req.query('t') ?? '');
-  if (!a || !c.env.TWILIO_FROM) throw new ErrorDatos('No encontrado.', undefined, 404);
+  // C-PRUEBAS-SOLO-AUTORIZADOS: en el sitio de pruebas el puente no marca a quien no está autorizado.
+  if (!a || !c.env.TWILIO_FROM || !(await puedeSalir(c.env, 'numero', a)))
+    throw new ErrorDatos('No encontrado.', undefined, 404);
   return c.body(twimlPuente(a, c.env.TWILIO_FROM), 200, { 'content-type': 'text/xml' });
 });
 

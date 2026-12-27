@@ -12,7 +12,6 @@ import {
   PISO_MAXIMO,
   type RespuestaDeCamion,
   cargaVigente,
-  estadoDeCiudad,
   formatearMonto,
   nombreDeCamion,
   precioDeReferencia,
@@ -38,6 +37,7 @@ import {
   ciudadDeEntrega,
   ciudadesCercanas,
   ciudadesComo,
+  estadoSiSeSabe,
   puntoDe,
 } from './anillos';
 import { avisarA, avisarCarga } from './avisos';
@@ -78,6 +78,7 @@ import {
   zonaDe,
   exigirDiaDeFlete,
 } from './comun';
+import { sqlCamionALaVista, sqlMismoLado } from './lados';
 import { llamadasDe } from './llamada';
 import { SQL_FOTOS_PUBLICAS, clavesDe, servirFoto } from './fotos';
 import {
@@ -134,11 +135,14 @@ camionesCliente.get('/camiones/ciudades', async (c) => {
   return c.json({
     // La pantalla de publicar lo usa para decir, antes de publicar, que puede pagar un familiar.
     desdeFuera: desdeFuera(c),
-    ciudades: abiertas.map((zona) => ({
-      ...zona,
-      estado: estadoDeCiudad(zona, idioma).nombre,
-      camiones: cuantos.get(zona.id) ?? 0,
-    })),
+    // Primero donde hay camiones, de más a menos; empatadas, por nombre (así vienen de la consulta).
+    ciudades: abiertas
+      .map((zona) => ({
+        ...zona,
+        estado: estadoSiSeSabe(zona, idioma),
+        camiones: cuantos.get(zona.id) ?? 0,
+      }))
+      .sort((a, b) => b.camiones - a.camiones),
   });
 });
 
@@ -162,12 +166,15 @@ camionesCliente.get('/camiones', async (c) => {
 camionesCliente.get('/camiones/:id/fotos/:foto', async (c) => {
   const f = await base(c)
     .prepare(
-      `SELECT ${SQL_FOTOS_PUBLICAS('f')} AS fotos FROM camiones_fichas f WHERE f.vehiculo_id = ? AND f.visible = 1
+      `SELECT ${SQL_FOTOS_PUBLICAS('f')} AS fotos, ${sqlMismoLado('d.zona_id', "''")} AS deTodos
+         FROM camiones_fichas f JOIN repartidores d ON d.usuario_id = f.conductor_id
+        WHERE f.vehiculo_id = ?1 AND f.visible = 1 AND ${sqlCamionALaVista('d.zona_id', 'f.conductor_id', '?2')}
           AND NOT EXISTS (SELECT 1 FROM contenido_oculto o WHERE o.tipo = 'ficha_camion' AND o.ref = f.vehiculo_id)`,
     )
-    .bind(c.req.param('id'))
-    .first<{ fotos: string }>();
-  return servirFoto(c.env, clavesDe(f?.fotos), c.req.param('foto'), true);
+    .bind(c.req.param('id'), c.get('usuario')?.id ?? '')
+    .first<{ fotos: string; deTodos: number }>();
+  // La de un camión de prueba nunca queda en una caché de todos.
+  return servirFoto(c.env, clavesDe(f?.fotos), c.req.param('foto'), f?.deTodos === 1);
 });
 
 camionesCliente.get('/camiones/:id', async (c) => {
@@ -437,6 +444,9 @@ camionesCliente.post('/camiones/cargas', async (c) => {
 
 const TOPE_MIAS = 30;
 
+/** C-CAMIONES-DOS-LADOS: con la carga abierta, solo cuentan los precios de su lado (`g` la carga, `r` el precio). */
+const SQL_PRECIO_DE_SU_LADO = `(g.estado != 'abierta' OR ${sqlMismoLado('g.zona_id', 'r.conductor_id')})`;
+
 /** Sus últimas cargas y, además, todas las que tienen un flete vivo, por viejas que sean. */
 camionesCliente.get('/camiones/cargas/mias', async (c) => {
   const u = exigir(c);
@@ -448,7 +458,7 @@ camionesCliente.get('/camiones/cargas/mias', async (c) => {
       `SELECT g.*, z.nombre AS ciudad, z.zona_horaria AS zonaHoraria,
               t.precio, t.moneda, t.carroceria, co.nombre AS conductor,
               (SELECT COUNT(*) FROM camiones_respuestas r WHERE r.carga_id = g.id AND r.estado = 'enviada'
-                  AND ${sqlSinBloqueo('g.cliente_id', 'r.conductor_id')}) AS respuestas,
+                  AND ${sqlSinBloqueo('g.cliente_id', 'r.conductor_id')} AND ${SQL_PRECIO_DE_SU_LADO}) AS respuestas,
               (SELECT COUNT(*) FROM camiones_mensajes m WHERE m.carga_id = g.id AND m.de = 'conductor' AND m.leido_en IS NULL
                   AND ${sqlMensajeALaVista('m')} AND ${sqlSinBloqueo('g.cliente_id', 'm.conductor_id')}) AS sinLeer
          FROM camiones_cargas g JOIN zonas z ON z.id = g.zona_id
@@ -533,8 +543,9 @@ camionesCliente.get('/camiones/cargas/:id', async (c) => {
       `SELECT r.conductor_id AS conductorId, r.vehiculo_id AS vehiculoId, r.precio, r.moneda, r.actualizado_en AS enviadaEn,
               (SELECT COUNT(*) FROM camiones_mensajes m WHERE m.carga_id = r.carga_id AND m.conductor_id = r.conductor_id
                   AND m.de = 'conductor' AND m.leido_en IS NULL AND ${sqlMensajeALaVista('m')}) AS sinLeer
-         FROM camiones_respuestas r
+         FROM camiones_respuestas r JOIN camiones_cargas g ON g.id = r.carga_id
         WHERE r.carga_id = ?1 AND r.estado = 'enviada' AND ${sqlSinBloqueo('r.conductor_id', '?2')}
+          AND ${SQL_PRECIO_DE_SU_LADO}
         ORDER BY r.precio, r.actualizado_en LIMIT 60`,
     )
     .bind(g.id, u.id)
@@ -1051,15 +1062,15 @@ async function exigirPropuestaSinBloqueo(db: D1Database, a: FilaAcuerdo) {
     );
 }
 
-/** Desde que propuso, al conductor o a su camión se le pudo caer la aprobación: así no se contrata. */
+/** Desde que propuso, a él o a su camión se le pudo caer la aprobación, o pudo cambiar de lado: así no se contrata. */
 async function exigirQuePuedaTrabajar(db: D1Database, a: FilaAcuerdo) {
   const f = await db
     .prepare(
       `SELECT 1 FROM vehiculos v JOIN usuarios u ON u.id = v.conductor_id AND u.activo = 1
          JOIN kyc k ON k.usuario_id = u.id AND k.estado = 'aprobado'
-        WHERE v.id = ? AND v.conductor_id = ? AND v.estado = 'aprobado'`,
+        WHERE v.id = ?1 AND v.conductor_id = ?2 AND v.estado = 'aprobado' AND ${sqlMismoLado('?3', '?2')}`,
     )
-    .bind(a.vehiculo_id, a.conductor_id)
+    .bind(a.vehiculo_id, a.conductor_id, a.zona_id)
     .first();
   if (!f)
     throw new ErrorDatos(
@@ -1413,6 +1424,7 @@ camionesCliente.post('/camiones/acuerdos/:id/cancelar', async (c) => {
       cuerpo: `${a.recoger} to ${a.entregar}, ${a.dia}. You were not charged anything.`,
     },
     { tipo: 'camiones_acuerdo', cargaId: a.carga_id, acuerdoId: a.id },
+    { cerrado: true },
   );
   return c.json({ ok: true });
 });

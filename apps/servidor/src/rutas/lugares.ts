@@ -13,6 +13,7 @@ import {
 } from '@tumbite/compartido';
 import { zonaPara, zonaParaCuenta } from './zonas';
 import { ErrorDatos, errorLugarBloqueado } from '../validar';
+import { trasBuscar } from '../cuotaBuscador';
 import {
   PREFIJO_LUGAR_PROPIO,
   PREFIJO_TABULADOR,
@@ -53,12 +54,14 @@ function llave(env: Env): string {
   return k;
 }
 
+const LETRAS_QUE_SE_BUSCAN = 120;
+
 /** Sugerencias mientras la persona escribe (cualquier persona con sesión, o el enlace del destinatario). */
 lugares.get('/lugares/sugerencias', async (c) => {
-  const q = z
+  const pedido = z
     .object({
       // C-DESTINO-RESULTADOS: «¿A dónde vas?» busca desde la segunda letra.
-      q: z.string().trim().min(2).max(120),
+      q: z.string().trim().min(2),
       pais: PAIS.optional(),
       sesion: z
         .string()
@@ -69,8 +72,19 @@ lugares.get('/lugares/sugerencias', async (c) => {
     })
     .parse(c.req.query());
   // C-LUGARES-SANCIONADOS (27 dic 2026, Stripe): «cuba» a secas, o un país bloqueado, no busca nada.
-  if (busquedaBloqueada(q.q) || (q.pais && PAISES_BLOQUEADOS.includes(q.pais)))
+  if (busquedaBloqueada(pedido.q) || (pedido.pais && PAISES_BLOQUEADOS.includes(pedido.pais)))
     return c.json({ sugerencias: [], sinServicio: true });
+  // C-DIRECCION-LARGA: una dirección pegada con todas sus referencias se busca por su comienzo; antes
+  // daba error y la persona se quedaba sin sugerencias. El bloqueo de arriba y el país escrito, que va
+  // al final, miran el texto entero.
+  // Un emoji ocupa dos lugares: si el corte lo parte, su mitad suelta se quita.
+  const q = {
+    ...pedido,
+    q: pedido.q
+      .slice(0, LETRAS_QUE_SE_BUSCAN)
+      .replace(/[\uD800-\uDBFF]$/, '')
+      .trim(),
+  };
   const db = base(c);
   // C-DESTINO-TABULADOR (26 nov 2026, robot P2: en El Vigía «KM 9» traía lugares de Colombia, República
   // Dominicana y Bolivia): la ciudad de la persona, por dónde está o, si la pantalla no lo manda, por
@@ -85,7 +99,7 @@ lugares.get('/lugares/sugerencias', async (c) => {
   // C-DIRECCION-OTRO-PAIS (1 dic 2026): si la persona escribe un país («…, Venezuela»), se busca en ese
   // país aunque esté en otro (desde Novi, «Avenida Bolívar, El Vigía, Venezuela» daba solo calles de
   // EE. UU.), y sin el sesgo de su ciudad.
-  const nombrado = q.pais ? null : paisEnElTexto(q.q);
+  const nombrado = q.pais ? null : paisEnElTexto(pedido.q);
   const deOtroPais = nombrado != null && nombrado !== (ciudad?.pais ?? null);
   const pais = q.pais ?? nombrado ?? ciudad?.pais ?? null;
   // C-DIRECCION-SUGERENCIAS: con país en la pantalla (Flex de una empresa), solo ese país. Sin
@@ -103,8 +117,8 @@ lugares.get('/lugares/sugerencias', async (c) => {
       : ciudad
         ? { lat: ciudad.lat, lng: ciudad.lng }
         : puntoDeLaConexion(c.req.raw);
-  const pedir = (restringir: boolean) =>
-    fetch('https://places.googleapis.com/v1/places:autocomplete', {
+  const pedir = async (restringir: boolean) => {
+    const resp = await fetch('https://places.googleapis.com/v1/places:autocomplete', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'X-Goog-Api-Key': k },
       body: JSON.stringify({
@@ -133,6 +147,10 @@ lugares.get('/lugares/sugerencias', async (c) => {
       console.error('lugares: Google no respondió', e);
       return null;
     });
+    // C-BUSCADOR-CUOTA: cuenta por muestra, avisa cerca del tope y anota si Google rechazó.
+    await trasBuscar(c.env, 'sugerencias', resp);
+    return resp;
+  };
   const r = await pedir(true);
   if (!r?.ok) {
     if (r) console.error('lugares: Google respondió', r.status);
@@ -224,6 +242,7 @@ lugares.get('/lugares/punto/:id', async (c) => {
     console.error('lugares: Google no respondió', e);
     return null;
   });
+  await trasBuscar(c.env, 'punto', r);
   if (!r?.ok)
     throw new ErrorDatos(
       'No pudimos buscar la dirección. Marca el punto en el mapa.',

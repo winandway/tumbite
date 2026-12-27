@@ -225,6 +225,11 @@ for (const P of PAISES) {
       const pais = await request.put(`/datos/admin/paises/${P.pais}`, {
         headers: hdr(admin),
         data: {
+          // La moneda se escribe aquí y no se hereda: otra prueba de la misma tanda (abrir El Vigía)
+          // deja Venezuela en dólares, el punto de venta nacería en dólares y el código no serviría en
+          // esta ciudad, que cobra en bolívares. Al final se devuelve la que estaba.
+          moneda: P.moneda,
+          decimales: P.decimales,
           tarifas: tarifasFicticias(k),
           topes: topesFicticios(k),
           efectivoActivo: true,

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createElement, type ReactNode, useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AcuerdoDeCamion, CargaPublicada } from '@tumbite/compartido';
@@ -12,12 +12,24 @@ import type { AcuerdoDeCamion, CargaPublicada } from '@tumbite/compartido';
  * mapa al cambiar una carga y los días contados en la hora de la ciudad de recogida.
  */
 type P = Record<string, unknown> & { children?: ReactNode };
-const { pedir, ir, params } = vi.hoisted(() => ({
+const { pedir, ir, params, foco } = vi.hoisted(() => ({
+  foco: { entrar: () => {}, salir: () => {} },
   pedir: vi.fn(),
   ir: { push: vi.fn(), replace: vi.fn(), dismissTo: vi.fn() },
   params: { valor: {} as Record<string, string> },
 }));
-vi.mock('expo-router', () => ({ router: ir, useLocalSearchParams: () => params.valor }));
+vi.mock('expo-router', () => ({
+  router: ir,
+  useLocalSearchParams: () => params.valor,
+  useFocusEffect: (alEntrar: () => () => void) =>
+    useEffect(() => {
+      foco.entrar = () => {
+        foco.salir = alEntrar();
+      };
+      foco.entrar();
+      return () => foco.salir();
+    }, [alEntrar]),
+}));
 vi.mock('react-native', () => {
   const caja = (p: P) => createElement('div', { 'data-testid': p.testID }, p.children);
   return {
@@ -69,10 +81,10 @@ vi.mock('@tumbite/movil', () => {
     almacenTelefono: { leer: async () => null, guardar: async () => {}, borrar: async () => {} },
     useFotoPrivada: () => null,
     useSesion: () => ({ api, idioma: 'es', usuario }),
-    useSondeo: (leer: () => unknown) =>
+    useSondeo: (leer: () => unknown, _cadaMs: number, activo = true) =>
       useEffect(() => {
-        void leer();
-      }, [leer]),
+        if (activo) void leer();
+      }, [leer, activo]),
   };
 });
 vi.mock('@tumbite/movil/src/LlamadaPorApp', () => ({
@@ -187,6 +199,41 @@ describe('el acuerdo que espera al cliente lo dice el servidor', () => {
   });
 });
 
+describe('C-CAMIONES-LEVES-ANDROID: al volver, la lista de cargas se lee ya', () => {
+  it('la que se acaba de cerrar no se queda en pantalla hasta la vuelta siguiente', async () => {
+    params.valor = {};
+    let cargas = [{ ...CARGA, respuestas: 0 }];
+    pedir.mockImplementation(async (_metodo: string, ruta: string) =>
+      ruta === '/datos/camiones/cargas/mias'
+        ? { cargas }
+        : { contratos: [], ciudades: [], camiones: [] },
+    );
+    render(createElement(PantallaCamiones));
+    await screen.findByTestId('camiones-carga-g1');
+    act(() => foco.salir());
+    cargas = [];
+    act(() => foco.entrar());
+    await waitFor(() => expect(screen.queryByTestId('camiones-carga-g1')).toBeNull());
+  });
+
+  it('al aceptar en el chat, la carga de debajo se lee al llegar y no pide aceptar otra vez', async () => {
+    params.valor = { id: 'g1' };
+    servir({ ...DETALLE, acuerdo: ACUERDO, acuerdoPorAceptar: { ...ACUERDO, conductorId: 'c1' } });
+    render(createElement(PantallaCarga));
+    await screen.findByTestId('camiones-acuerdo-espera');
+    act(() => foco.salir());
+    servir(DETALLE);
+    act(() => foco.entrar());
+    await waitFor(() => expect(screen.queryByTestId('camiones-acuerdo-espera')).toBeNull());
+  });
+
+  it('del chat se vuelve a la carga que ya estaba abierta, sin apilar otra igual', () => {
+    const chat = readFileSync(join(__dirname, 'PantallaChat.tsx'), 'utf8');
+    expect(chat).not.toContain('router.replace(');
+    expect(chat.split('router.dismissTo(`/haul/${carga}`)')).toHaveLength(3);
+  });
+});
+
 describe('al cambiar una carga, los puntos y la ciudad de entrega salen del servidor', () => {
   const guardar = async (cambios: Record<string, string>) => {
     params.valor = { cambiar: 'g1' };
@@ -266,6 +313,34 @@ describe('C-CAMIONES-DICE-VENEZUELA: quien está fuera lo lee arriba', () => {
     expect(screen.queryByTestId('camiones-en-venezuela')?.textContent ?? null).toBe(
       desdeFuera ? 'Los camiones están en Venezuela. Contrata el tuyo desde donde estés.' : null,
     );
+  });
+});
+
+describe('C-CAMIONES-LEVES-ANDROID: la hilera de ciudades empieza por la elegida', () => {
+  it('la elegida va de primera y no falta ninguna; al tocar otra, esa pasa adelante', async () => {
+    const ciudades = ['Acarigua', 'Caracas', 'Valencia'].map((nombre) => ({
+      id: `z-${nombre}`,
+      nombre,
+      pais: 'VE',
+      lat: 10,
+      lng: -68,
+    }));
+    params.valor = { zona: 'z-Valencia' };
+    pedir.mockImplementation(async (_: string, ruta: string) =>
+      ruta === '/datos/camiones/ciudades'
+        ? { desdeFuera: false, ciudades }
+        : { camiones: [], cargas: [], contratos: [], zona: null },
+    );
+    render(createElement(PantallaCamiones));
+    const hilera = () =>
+      [...screen.getByTestId('camiones-cambiar-ciudad').children].map((x) => x.textContent);
+    await screen.findByTestId('camiones-cambiar-ciudad');
+    expect(hilera()).toEqual(['Valencia', 'Acarigua', 'Caracas']);
+    const antes = screen.getByTestId('camiones-cambiar-ciudad');
+    fireEvent.click(screen.getByTestId('camiones-chip-z-Caracas'));
+    await waitFor(() => expect(hilera()).toEqual(['Caracas', 'Acarigua', 'Valencia']));
+    // La hilera es nueva: vuelve al principio, donde está la elegida.
+    expect(screen.getByTestId('camiones-cambiar-ciudad')).not.toBe(antes);
   });
 });
 

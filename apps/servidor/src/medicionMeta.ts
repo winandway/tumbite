@@ -37,6 +37,8 @@ const SIN_MEDICION = [
   '/panel',
   '/agent',
   '/agente',
+  '/carga', // C-CAMIONES-AVISO-DICE-DONDE: la carga del camionero, con su cuenta
+  '/cargas',
   ...RUTAS_CON_ENLACE_SECRETO.map((p) => p.slice(0, -1)),
   ...PAGINAS_CON_CODIGO_EN_LA_CONSULTA,
 ];

@@ -118,7 +118,7 @@ describe('C-CAMIONES-CLASIFICADOS · Camiones en la app del cliente', () => {
     expect(f).toMatch(/<Boton\s+texto=\{t\.aceptar\}/);
     // El precio que acepta está escrito en la misma tarjeta, justo encima del botón.
     expect(f.indexOf('<ResumenAcuerdo acuerdo={a}')).toBeLessThan(f.indexOf('texto={t.aceptar}'));
-    expect(f).toMatch(/clave === 'aceptar'\) router\.replace\(`\/haul\/\$\{carga\}`\)/);
+    expect(f).toMatch(/clave === 'aceptar'\) router\.dismissTo\(`\/haul\/\$\{carga\}`\)/);
     expect(textosCamiones('es').aceptar).toBe('Aceptar precio');
   });
 

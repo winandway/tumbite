@@ -30,6 +30,7 @@ import {
 import { FormularioAcuerdo } from './FormularioAcuerdo';
 import { type RespuestaChat, acuerdoInicial, cargaConPeso, diaLargo } from './logica';
 import { AvisoSuave, type Fallo, LineaFallo, falloDe, useTextos } from './piezas';
+import { CasillaSobreTeclado, EncimaDelTeclado, usePocoSitio } from './teclado';
 
 const CADA_MS = 5_000;
 
@@ -65,7 +66,11 @@ export function ChatCarga({
   const [falloEnvio, setFalloEnvio] = useState<Fallo | null>(null);
   const [enviando, setEnviando] = useState(false);
   const lista = useRef<ScrollView>(null);
+  const casilla = useRef<TextInput>(null);
+  const pocoSitio = usePocoSitio();
   const cuantos = useRef(0);
+  /** Está viendo el último mensaje: ahí se queda al abrir el teclado y al volver del acuerdo. */
+  const alFinal = useRef(true);
   const ruta = `/datos/conductor/camiones/cargas/${encodeURIComponent(cargaId)}/chat`;
   const b = useBorrador({
     formulario: `camiones-chat-${cargaId}`,
@@ -136,114 +141,141 @@ export function ChatCarga({
 
   const aviso = idioma === 'en' ? AVISO_CELULAR.en : AVISO_CELULAR.es;
   return (
-    <View style={{ flex: 1 }} testID="camiones-chat">
-      <View
-        style={{
-          backgroundColor: COLOR.superficie,
-          borderBottomWidth: 1,
-          borderBottomColor: DK.borde,
-        }}
-      >
-        <AnchoDriver estilo={{ paddingHorizontal: 16, paddingVertical: 8 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Icono nombre="shield-checkmark-outline" tamano={16} color={COLOR.exito} />
-            <Text style={[LETRA.pequeno, { flex: 1 }]} testID="camiones-respaldo">
-              {idioma === 'en' ? LINEA_RESPALDO.en : LINEA_RESPALDO.es}
-            </Text>
-            {chat ? (
-              <MenuBloquear
-                rutaBloqueo={ruta}
-                ayudaBloqueo="camiones"
-                nombre={cliente}
-                bloqueaste={chat.bloqueaste === true}
-                alBloquear={() => void cargar()}
-              />
-            ) : null}
+    <EncimaDelTeclado enIphone>
+      <View style={{ flex: 1 }} testID="camiones-chat">
+        {pocoSitio ? null : (
+          <View
+            style={{
+              backgroundColor: COLOR.superficie,
+              borderBottomWidth: 1,
+              borderBottomColor: DK.borde,
+            }}
+          >
+            <AnchoDriver estilo={{ paddingHorizontal: 16, paddingVertical: 8 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Icono nombre="shield-checkmark-outline" tamano={16} color={COLOR.exito} />
+                <Text style={[LETRA.pequeno, { flex: 1 }]} testID="camiones-respaldo">
+                  {idioma === 'en' ? LINEA_RESPALDO.en : LINEA_RESPALDO.es}
+                </Text>
+                {chat ? (
+                  <MenuBloquear
+                    rutaBloqueo={ruta}
+                    ayudaBloqueo="camiones"
+                    nombre={cliente}
+                    bloqueaste={chat.bloqueaste === true}
+                    alBloquear={() => void cargar()}
+                  />
+                ) : null}
+              </View>
+            </AnchoDriver>
           </View>
-        </AnchoDriver>
-      </View>
-      <ScrollView
-        ref={lista}
-        style={{ flex: 1 }}
-        automaticallyAdjustKeyboardInsets
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="interactive"
-        onContentSizeChange={() => {
-          // Baja solo cuando llega un mensaje: leer lo de arriba no se interrumpe.
-          const n = chat?.mensajes.length ?? 0;
-          if (n === cuantos.current) return;
-          cuantos.current = n;
-          lista.current?.scrollToEnd({ animated: true });
-        }}
-      >
-        <AnchoDriver estilo={{ padding: 16, gap: 10, paddingBottom: 24 }}>
-          <LineaFallo fallo={fallo} idioma={idioma} />
-          {chat ? (
-            <Text style={LETRA.secundario}>
-              {`${cargaConPeso(chat.carga, idioma)} · ${diaLargo(chat.carga.dia, idioma)}\n${t.deA(chat.carga.recoger, chat.carga.entregar)}`}
-            </Text>
-          ) : fallo ? null : (
-            <Text style={LETRA.secundario}>{t.cargando}</Text>
-          )}
-          {chat && !chat.mensajes.length ? (
-            <Text style={LETRA.secundario} testID="camiones-chat-vacio">
-              {t.chatVacio(cliente)}
-            </Text>
-          ) : null}
-          <View accessibilityLiveRegion="polite" style={{ gap: 8 }}>
-            {(chat?.mensajes ?? []).map((m) => {
-              const mio = m.de === 'conductor';
-              return (
-                <View key={m.id} style={{ gap: 8 }}>
-                  <View
-                    testID={`camiones-mensaje-${m.id}`}
-                    style={{
-                      alignSelf: mio ? 'flex-end' : 'flex-start',
-                      maxWidth: '80%',
-                      backgroundColor: mio ? DK.negro : DK.blanco,
-                      borderWidth: 1,
-                      borderColor: mio ? DK.negro : DK.borde,
-                      borderRadius: 16,
-                      borderBottomRightRadius: mio ? 6 : 16,
-                      borderBottomLeftRadius: mio ? 16 : 6,
-                      paddingHorizontal: 13,
-                      paddingVertical: 9,
-                    }}
-                  >
-                    <Text
+        )}
+        <ScrollView
+          ref={lista}
+          style={{ flex: 1 }}
+          // Aquí se encoge la pantalla entera (EncimaDelTeclado): correr también la lista dejaría un hueco.
+          automaticallyAdjustKeyboardInsets={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          onContentSizeChange={() => {
+            // Baja cuando llega un mensaje; si no llegó ninguno, leer lo de arriba no se interrumpe.
+            const n = chat?.mensajes.length ?? 0;
+            if (n === cuantos.current && !alFinal.current) return;
+            const nuevo = n !== cuantos.current;
+            cuantos.current = n;
+            lista.current?.scrollToEnd({ animated: nuevo });
+          }}
+          onLayout={() => {
+            if (alFinal.current) lista.current?.scrollToEnd({ animated: false });
+          }}
+          onScroll={({ nativeEvent: v }) => {
+            alFinal.current =
+              v.contentOffset.y + v.layoutMeasurement.height >= v.contentSize.height - 40;
+          }}
+          scrollEventThrottle={100}
+        >
+          <AnchoDriver estilo={{ padding: 16, gap: 10, paddingBottom: 24 }}>
+            <LineaFallo fallo={fallo} idioma={idioma} />
+            {chat ? (
+              <Text style={LETRA.secundario}>
+                {`${cargaConPeso(chat.carga, idioma)} · ${diaLargo(chat.carga.dia, idioma)}\n${t.deA(chat.carga.recoger, chat.carga.entregar)}`}
+              </Text>
+            ) : fallo ? null : (
+              <Text style={LETRA.secundario}>{t.cargando}</Text>
+            )}
+            {chat && !chat.mensajes.length ? (
+              <Text style={LETRA.secundario} testID="camiones-chat-vacio">
+                {t.chatVacio(cliente)}
+              </Text>
+            ) : null}
+            <View accessibilityLiveRegion="polite" style={{ gap: 8 }}>
+              {(chat?.mensajes ?? []).map((m) => {
+                const mio = m.de === 'conductor';
+                return (
+                  <View key={m.id} style={{ gap: 8 }}>
+                    <View
+                      testID={`camiones-mensaje-${m.id}`}
                       style={{
-                        fontSize: 14.5,
-                        lineHeight: 20,
-                        color: mio ? DK.blanco : DK.negro,
+                        alignSelf: mio ? 'flex-end' : 'flex-start',
+                        maxWidth: '80%',
+                        backgroundColor: mio ? DK.negro : DK.blanco,
+                        borderWidth: 1,
+                        borderColor: mio ? DK.negro : DK.borde,
+                        borderRadius: 16,
+                        borderBottomRightRadius: mio ? 6 : 16,
+                        borderBottomLeftRadius: mio ? 16 : 6,
+                        paddingHorizontal: 13,
+                        paddingVertical: 9,
                       }}
                     >
-                      {m.texto}
-                    </Text>
+                      <Text
+                        style={{
+                          fontSize: 14.5,
+                          lineHeight: 20,
+                          color: mio ? DK.blanco : DK.negro,
+                        }}
+                      >
+                        {m.texto}
+                      </Text>
+                    </View>
+                    {!mio ? <BotonReportar tipo="mensaje_camion" id={m.id} /> : null}
+                    {m.avisoCelular ? (
+                      <AvisoSuave titulo={aviso.titulo} testID={`camiones-aviso-celular-${m.id}`}>
+                        {aviso.cuerpo}
+                      </AvisoSuave>
+                    ) : null}
                   </View>
-                  {!mio ? <BotonReportar tipo="mensaje_camion" id={m.id} /> : null}
-                  {m.avisoCelular ? (
-                    <AvisoSuave titulo={aviso.titulo} testID={`camiones-aviso-celular-${m.id}`}>
-                      {aviso.cuerpo}
-                    </AvisoSuave>
-                  ) : null}
-                </View>
-              );
-            })}
-          </View>
-          {chat ? (
-            <>
+                );
+              })}
+            </View>
+            {a?.estado === 'cambio_pedido' && a.cambio ? (
+              <AvisoSuave titulo={t.cambioPedido(cliente)} testID="camiones-chat-cambio">
+                {a.cambio.nota}
+              </AvisoSuave>
+            ) : null}
+          </AnchoDriver>
+        </ScrollView>
+        {/* Fija debajo de los mensajes: los que llegan mientras escribe no la empujan ni la tapan. */}
+        {chat ? (
+          <View testID="camiones-chat-pie">
+            <AnchoDriver
+              estilo={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16, gap: 10 }}
+            >
               <FilaConBoton>
-                <TextInput
-                  value={b.valores.texto}
-                  onChangeText={(x) => b.cambiar('texto', x)}
-                  placeholder={t.escribe}
-                  placeholderTextColor={COLOR_TEXTO_DE_FONDO}
-                  accessibilityLabel={t.escribe}
-                  maxLength={LARGO_MENSAJE}
-                  multiline
-                  style={[e.input, CASILLA_EN_FILA]}
-                  testID="camiones-chat-casilla"
-                />
+                <CasillaSobreTeclado casilla={casilla} estilo={CASILLA_EN_FILA}>
+                  <TextInput
+                    ref={casilla}
+                    value={b.valores.texto}
+                    onChangeText={(x) => b.cambiar('texto', x)}
+                    placeholder={t.escribe}
+                    placeholderTextColor={COLOR_TEXTO_DE_FONDO}
+                    accessibilityLabel={t.escribe}
+                    maxLength={LARGO_MENSAJE}
+                    multiline
+                    style={e.input}
+                    testID="camiones-chat-casilla"
+                  />
+                </CasillaSobreTeclado>
                 <Boton
                   enFila
                   exito
@@ -254,40 +286,38 @@ export function ChatCarga({
                 />
               </FilaConBoton>
               <LineaFallo fallo={falloEnvio} idioma={idioma} testID="camiones-chat-error" />
-            </>
-          ) : null}
-          {a?.estado === 'propuesto' ? (
-            <Text
-              style={[LETRA.secundario, { color: COLOR.texto }]}
-              testID="camiones-acuerdo-enviado"
-            >
-              {t.acuerdoEnviado(cliente)}
-            </Text>
-          ) : null}
-          {a?.estado === 'cambio_pedido' && a.cambio ? (
-            <AvisoSuave titulo={t.cambioPedido(cliente)} testID="camiones-chat-cambio">
-              {a.cambio.nota}
-            </AvisoSuave>
-          ) : null}
-          {puedeAcordar ? (
-            <BotonDriver
-              variante={a?.estado === 'propuesto' ? 'borde' : 'rojo'}
-              icono="document-text-outline"
-              texto={a ? t.enviarOtro : t.enviarAcuerdo}
-              alTocar={() => alAcuerdo(true)}
-              testID="camiones-chat-acuerdo"
-            />
-          ) : null}
-          {a?.estado === 'aceptado' ? (
-            <BotonDriver
-              variante="negro"
-              texto={t.verFlete}
-              alTocar={() => alVerFlete(a.id)}
-              testID="camiones-chat-flete"
-            />
-          ) : null}
-        </AnchoDriver>
-      </ScrollView>
-    </View>
+              {a?.estado === 'propuesto' ? (
+                <Text
+                  style={[LETRA.secundario, { color: COLOR.texto }]}
+                  testID="camiones-acuerdo-enviado"
+                >
+                  {t.acuerdoEnviado(cliente)}
+                </Text>
+              ) : null}
+              {puedeAcordar ? (
+                <BotonDriver
+                  variante={a?.estado === 'propuesto' ? 'borde' : 'rojo'}
+                  icono="document-text-outline"
+                  texto={a ? t.enviarOtro : t.enviarAcuerdo}
+                  alTocar={() => {
+                    alFinal.current = true;
+                    alAcuerdo(true);
+                  }}
+                  testID="camiones-chat-acuerdo"
+                />
+              ) : null}
+              {a?.estado === 'aceptado' ? (
+                <BotonDriver
+                  variante="negro"
+                  texto={t.verFlete}
+                  alTocar={() => alVerFlete(a.id)}
+                  testID="camiones-chat-flete"
+                />
+              ) : null}
+            </AnchoDriver>
+          </View>
+        ) : null}
+      </View>
+    </EncimaDelTeclado>
   );
 }

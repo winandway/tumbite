@@ -30,7 +30,8 @@ describe('C-CASILLA-SE-LEE: el texto de fondo de cada casilla tiene color fijo',
     for (const f of CARPETAS.flatMap((c) => archivos(join(RAIZ, c)))) {
       const s = readFileSync(f, 'utf8');
       // Cada etiqueta de apertura <TextInput … /> o <TextInput …>.
-      for (const m of s.matchAll(/<TextInput\b([\s\S]*?)\n\s*\/?>/g)) {
+      // Pegado a una palabra (`useRef<TextInput>`) es un tipo, no una casilla.
+      for (const m of s.matchAll(/(?<!\w)<TextInput\b([\s\S]*?)\n\s*\/?>/g)) {
         const props = m[1] ?? '';
         if (!/placeholderTextColor=/.test(props) && !/\{\.\.\./.test(props))
           sinColor.push(`${f.slice(RAIZ.length + 1)}:${s.slice(0, m.index).split('\n').length}`);

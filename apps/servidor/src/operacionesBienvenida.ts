@@ -1,4 +1,5 @@
 import { rutaPanelGerente, telefonoCanonico } from '@tumbite/compartido';
+import { puedeSalir } from './destinosDePruebas';
 import type { Env } from './env';
 import { AVISO, envioAvisoEnMeta, plantillaAviso, textoAviso } from './whatsappPlantillasAvisos';
 
@@ -51,7 +52,7 @@ const valores = (nombre: string, gerente: string, ciudad: string) => [
 ];
 
 export type ResultadoBienvenida =
-  'enviado' | 'sin_meta' | 'apagado' | 'plantilla_no_aprobada' | 'fallido';
+  'enviado' | 'sin_meta' | 'apagado' | 'plantilla_no_aprobada' | 'omitido' | 'fallido';
 
 /**
  * Le manda la bienvenida y deja SU fila (con la entrega que diga Meta después). Si no sale (WhatsApp
@@ -84,6 +85,7 @@ export async function bienvenidaOperador(
       const wf = await import('./whatsappFalta');
       if (!wf.plantillaUsable(await wf.estadoDePlantilla(db, def)))
         resultado = 'plantilla_no_aprobada';
+      else if (!(await puedeSalir(env, 'numero', o.telefono))) resultado = 'omitido';
       else {
         const version = /^v\d+\.\d+$/.test(env.META_WHATSAPP_VERSION ?? '')
           ? env.META_WHATSAPP_VERSION!

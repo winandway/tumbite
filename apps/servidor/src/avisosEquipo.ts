@@ -1,5 +1,6 @@
 import type { Env } from './env';
-import { enviarSms } from './sms';
+import { todosOmitidos } from './destinosDePruebas';
+import { enviarSms, telefonoE164 } from './sms';
 import { baseCentral } from './celdas';
 
 /**
@@ -112,5 +113,15 @@ export async function smsEquipo(
       }),
     ),
   );
-  return salieron.filter(Boolean).length;
+  const n = salieron.filter(Boolean).length;
+  // C-PRUEBAS-SOLO-AUTORIZADOS: en pruebas, si ninguno puede recibir, no hay a quién (no se reintenta).
+  if (
+    !n &&
+    (await todosOmitidos(
+      env,
+      results.map((f) => telefonoE164(f.telefono)),
+    ))
+  )
+    return null;
+  return n;
 }
