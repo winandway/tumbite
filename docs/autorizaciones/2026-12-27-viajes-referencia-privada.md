@@ -5,7 +5,7 @@ Tipo: normal
 Autor: sesión de la fila de main (tren)
 Ordenó: Gerencia
 Cita: «Antes de aceptar, el conductor ve la dirección sin la referencia; al aceptar, completa. […] ALCANCE: también Comida.» (Gerencia, 27 dic 2026)
-Commit: 2f950138052
+Commit: 36bd206d184
 
 ## Qué se cambia
 
@@ -30,4 +30,4 @@ Qué gana: antes de aceptar ya no se ven la referencia (portón, código) ni el 
 Qué puede romper: (1) si la referencia era la única pista clara del lugar, el conductor decide solo con dirección, mapa, distancia y sector (rutas/viajes.ts:644-645). (2) Para devolver un objeto olvidado ya no ve la referencia en el historial (rutas/viajesHistorial.ts:263 y 346). (3) Solo se quita lo que va tras « · Ref.: » (packages/compartido/src/puntoExacto.ts:267); lo escrito dentro de la dirección se sigue viendo. (4) La oferta ya no dice quién paga en efectivo; las Driver instaladas muestran «Paga quien pidió».
 ¿Puede esperar a la 1.0?: No. Es privacidad de la casa y de menores, hoy, ante conductores que no han aceptado. No se contó cuántas ofertas llevan referencia.
 
-Nota del autor: el dueño leyó la punta e88f2e3d667. Después cambió esto en el producto, en 2f950138052: el conductor de confianza tampoco ve el nombre de quien pide si viaja un menor u otra persona.
+Nota del autor: el dueño leyó la punta e88f2e3d667. Después cambió esto en el producto, en 2f950138052: el conductor de confianza tampoco ve el nombre de quien pide si viaja un menor u otra persona. Y por una pregunta de Gerencia al revisar: el historial y el recibo del conductor sí traen la referencia mientras todavía lleva el viaje.
