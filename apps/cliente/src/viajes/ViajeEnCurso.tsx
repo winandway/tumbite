@@ -438,10 +438,13 @@ export function ViajeEnCurso({
   alCambiar,
   alTerminar,
   abrirChat = 0,
+  volverALlamar = 0,
 }: {
   /** C-CHAT-VIAJE-LLEGA: se abrió desde un aviso de mensaje: el chat empieza abierto. */
   /** Hora del último aviso de mensaje tocado (0 = ninguno): cada valor nuevo abre el chat. */
   abrirChat?: number;
+  /** C-LLAMADA-WEB: cada vez que sube, hace lo del botón «Llamar» (desde una llamada que ya terminó). */
+  volverALlamar?: number;
   viaje: ViajePasajero;
   paquete?: PaqueteCliente | null;
   alCambiar: () => void;
@@ -822,6 +825,7 @@ export function ViajeEnCurso({
           <LlamadaPorApp
             viajeId={viaje.id}
             llamada={viaje.llamadaApp}
+            pedirLlamada={volverALlamar}
             soy="cliente"
             nombreOtro={(viaje.conductor?.nombre ?? '').split(' ')[0] || null}
             idioma={idioma}

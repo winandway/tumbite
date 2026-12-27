@@ -13,6 +13,8 @@ import {
   crearPreguntaCorta,
 } from '@tumbite/compartido';
 import { TEXTOS_MOVIL, almacenTelefono, useSesion, useSondeo } from '@tumbite/movil';
+import { AvisoDeLlamada } from '@tumbite/movil/src/AvisoDeLlamada';
+import { sePuedeVolverALlamar } from '@tumbite/movil/src/llamadaTocada';
 import { rellenoDeEsteViaje } from '../viajes/mismaRuta';
 import { marcarRelleno } from '../viajes/relleno';
 import { ANCHO_MAX, Encabezado } from '../comida/piezas';
@@ -21,6 +23,12 @@ import { type PaqueteCliente, type ViajePasajero, ViajeEnCurso } from '../viajes
 import { PreguntaVasEnElViaje } from '../viajes/PreguntaVasEnElViaje';
 import { ContactosConfianza, PreguntaTodoBien } from '../viajes/Seguridad';
 import { MisViajes } from '../viajes/MisViajes';
+import {
+  type FalloDelViaje,
+  ViajeDelAviso,
+  falloAlLeer,
+  textosDelAviso,
+} from '../viajes/ViajeDelAviso';
 import { TEXTOS_MOTO } from '../viajes/textos';
 import { conCuenta } from '../ConCuenta';
 import { useUbicacionConRegalo } from '../viajes/useUbicacionConRegalo';
@@ -48,6 +56,9 @@ function PantallaMoto() {
     conductor?: string;
     chat?: string;
     vehiculo?: string;
+    /** C-LLAMADA-WEB: la llamada del aviso tocado y la hora del toque. */
+    llamada?: string;
+    toque?: string;
   }>();
   const pedido = params.servicio;
   const delAviso =
@@ -77,9 +88,30 @@ function PantallaMoto() {
   // `cargar` del render anterior, que todavía tenía el id viejo: volvía a traer el viaje cancelado y
   // la pantalla no cambiaba; hacía falta un segundo toque.
   const viajeIdRef = useRef<string | null>(delAviso);
+  const primeraVez = useRef(true);
   useEffect(() => {
     viajeIdRef.current = viajeId;
-  }, [viajeId]);
+    // El viaje de un aviso se lee entero ya, también si se tocó con esta pantalla abierta.
+    if (viajeId && viajeId === delAviso) primeraVez.current = true;
+  }, [viajeId, delAviso]);
+  // C-LLAMADA-WEB: quien viene de un aviso espera SU viaje, nunca el formulario de pedir. Solo lo suelta
+  // «Pedir otra vez». Otro aviso tocado con la pantalla abierta empieza de nuevo.
+  const [fallo, setFallo] = useState<FalloDelViaje | null>(null);
+  const [soltado, setSoltado] = useState(false);
+  const [toqueCerrado, setToqueCerrado] = useState('');
+  const [volverALlamar, setVolverALlamar] = useState(0);
+  const claveAviso = `${params.viaje ?? ''}·${params.toque ?? ''}`;
+  const [avisoVisto, setAvisoVisto] = useState(claveAviso);
+  if (claveAviso !== avisoVisto) {
+    setAvisoVisto(claveAviso);
+    setSoltado(false);
+    setFallo(null);
+    if (delAviso && delAviso !== viajeId) {
+      setViaje(null);
+      setViajeId(delAviso);
+    }
+  }
+  const esperaAviso = params.viaje !== undefined && !soltado;
   const [deuda, setDeuda] = useState<{ monto: number; moneda: string | null } | null>(null);
   // C-VIAJE-SEGURIDAD-2: el «¿Todo bien?» si el viaje se sale de la ruta.
   const [alerta, setAlerta] = useState<{ id: string } | null>(null);
@@ -117,6 +149,9 @@ function PantallaMoto() {
           alerta?: { id: string } | null;
           paquete?: PaqueteCliente | null;
         }>('GET', `/datos/viajes/${viajeId}`);
+        // Mientras contestaba se cambió de viaje: esta respuesta ya no es de esta pantalla.
+        if (viajeIdRef.current !== viajeId) return;
+        setFallo(null);
         setViaje(r.viaje);
         setPaquete(r.paquete ?? null);
         setAlerta(r.alerta ?? null);
@@ -143,6 +178,7 @@ function PantallaMoto() {
       preguntaCorta.cargado('todo');
     } catch (e) {
       console.warn('moto: no se pudo cargar el viaje', e);
+      if (viajeId && viajeIdRef.current === viajeId) setFallo(falloAlLeer(e));
       return false;
     }
   }, [api, servicio, preguntaCorta]);
@@ -152,11 +188,13 @@ function PantallaMoto() {
   // C-SESION-TERMINADA (18 nov 2026): antes el efecto dependía de `viaje`; cada respuesta creaba un
   // viaje nuevo, el efecto se rearmaba y volvía a preguntar AL INSTANTE: un bucle de peticiones sin
   // pausa mientras la pantalla estaba abierta.
-  const primeraVez = useRef(true);
   // Si terminó se lee en el momento (no en las dependencias): cambiar de estado no rearma el
   // sondeo ni pide una vez de más.
   const terminado = useRef(false);
-  const terminadoAhora = Boolean(viaje && FINALES.has(viaje.estado));
+  // Un viaje que no existe tampoco se sigue preguntando.
+  const terminadoAhora = viaje
+    ? FINALES.has(viaje.estado)
+    : esperaAviso && (fallo === 'no_existe' || !delAviso);
   useEffect(() => {
     terminado.current = terminadoAhora;
   }, [terminadoAhora]);
@@ -174,6 +212,9 @@ function PantallaMoto() {
   // C-REGALO-VIAJE-REAL: en un viaje con regalo en curso, la app manda dónde está el pasajero.
   useUbicacionConRegalo(api, viaje);
 
+  // La cabecera sale del viaje cargado: el aviso de una llamada no trae el servicio.
+  const servicioVisible = viaje?.servicio ?? (esperaAviso && !viaje ? null : servicio);
+
   return (
     <SafeAreaView
       style={{ flex: 1, backgroundColor: viaje ? '#F6F6F6' : '#FFFFFF' }}
@@ -181,19 +222,21 @@ function PantallaMoto() {
     >
       <Encabezado
         titulo={
-          servicio === 'carro'
-            ? t.tituloCarro
-            : servicio === 'envios'
-              ? t.tituloEnvios
-              : servicio === 'carga'
-                ? idioma === 'en'
-                  ? 'Cargo and moving'
-                  : 'Carga y mudanzas'
-                : servicio === 'motocarga'
-                  ? nombreMotocarga(idioma)
-                  : servicio === 'motocarro'
-                    ? nombreMotocarro(idioma)
-                    : t.titulo
+          servicioVisible === null
+            ? textosDelAviso(idioma).titulo
+            : servicioVisible === 'carro'
+              ? t.tituloCarro
+              : servicioVisible === 'envios'
+                ? t.tituloEnvios
+                : servicioVisible === 'carga'
+                  ? idioma === 'en'
+                    ? 'Cargo and moving'
+                    : 'Carga y mudanzas'
+                  : servicioVisible === 'motocarga'
+                    ? nombreMotocarga(idioma)
+                    : servicioVisible === 'motocarro'
+                      ? nombreMotocarro(idioma)
+                      : t.titulo
         }
         alVolver={() => (router.canGoBack() ? router.back() : router.replace('/'))}
         etiquetaVolver={tc.volver}
@@ -229,6 +272,7 @@ function PantallaMoto() {
           <ViajeEnCurso
             viaje={viaje}
             abrirChat={Number(params.chat) || 0}
+            volverALlamar={volverALlamar}
             paquete={paquete}
             alCambiar={() => void cargar()}
             alTerminar={async () => {
@@ -250,6 +294,13 @@ function PantallaMoto() {
                 marcarRelleno(viaje.servicio ?? servicio);
                 setVueltaPedir((n) => n + 1);
               }
+              // El aviso de la llamada no trae el servicio: se pide otra vez en el de ESTE viaje.
+              if (viaje.servicio && viaje.servicio !== servicio && esperaAviso)
+                return router.replace({
+                  pathname: '/ride',
+                  params: { servicio: viaje.servicio },
+                });
+              setSoltado(true);
               setViaje(null);
               setViajeId(null);
               viajeIdRef.current = null;
@@ -257,6 +308,16 @@ function PantallaMoto() {
             }}
           />
         </ScrollView>
+      ) : esperaAviso ? (
+        <ViajeDelAviso
+          fallo={delAviso ? fallo : 'no_existe'}
+          idioma={idioma}
+          alReintentar={() => {
+            setFallo(null);
+            void cargar();
+          }}
+          alMisViajes={() => router.replace('/rides')}
+        />
       ) : (
         // C-INICIO-NUEVO (borrador aprobado): el formulario tiene su propio scroll y el botón fijo
         // abajo. Viajes fijos y Conductores de confianza viven en «Más servicios» del inicio.
@@ -297,6 +358,25 @@ function PantallaMoto() {
           }
         />
       )}
+      {/* C-LLAMADA-WEB: la llamada del aviso ya terminó (si sigue sonando, contesta la de siempre). */}
+      {viaje && delAviso === viaje.id && params.llamada && ID_VIAJE.test(params.llamada) ? (
+        <AvisoDeLlamada
+          toque={
+            toqueCerrado === claveAviso
+              ? null
+              : {
+                  viajeId: viaje.id,
+                  llamadaId: params.llamada,
+                  vez: Number(params.toque) || 1,
+                }
+          }
+          idioma={idioma}
+          puedeLlamar={sePuedeVolverALlamar({ estado: viaje.estado, llamada: viaje.llamadaApp })}
+          refrescar={cargar}
+          alLlamar={() => setVolverALlamar((n) => n + 1)}
+          alCerrar={() => setToqueCerrado(claveAviso)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

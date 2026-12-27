@@ -17,6 +17,8 @@ export function AbrirAvisos() {
     // C-CAMIONES-CLASIFICADOS: un precio, un mensaje, un acuerdo o un paso del flete abren su carga.
     const camiones = rutaDeAvisoDeCamiones(datos);
     if (camiones) router.push(camiones);
+    // C-LLAMADA-WEB: con el viaje ya abierto no se apila otro igual: sonarían dos ventanas de llamada.
+    else if (viaje?.params.llamada) router.navigate(viaje);
     else if (viaje) router.push(viaje);
     // C-FLEX-COMPRADOR: el aviso del paquete (etapa, mensaje o llamada) abre su ficha.
     else if (datos.tipo === 'flex_paquete')
