@@ -1,3 +1,4 @@
+2026-12-27 · sesión de trenes · tren 45: ubicación en emergencias + avisos con el teléfono en frío (c4cadff0f1f) + la prueba de la lupa mide quieta (2049e1e16ac) · en curso · fase-tren-27dic-cuarentaycinco
 2026-12-27 · sesión de trenes · tren ubicación en emergencias: botón de emergencia + ubicación con hora y de quién es (5dfb8376f29), sola; no sube sin verify completo y rojo visto · en curso · fase-tren-27dic-emergencia-ubicacion
 2026-12-27 · sesión de trenes · tren botón de emergencia: tren 44 + la petición sin cuerpo se acepta (b2276fb12aa), sola; no sube sin verify completo, visto del revisor y rojo visto · en curso · fase-tren-27dic-boton-emergencia
 2026-12-27 · sesión de trenes · la prueba de la lupa de Docs mide con la imagen asentada; causa: la nítida no existe en las vistas previas y su 404 llega tarde · por entrar en el próximo tren · fase-lupa-mide-quieta-27dic
