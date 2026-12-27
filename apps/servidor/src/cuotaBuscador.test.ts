@@ -217,7 +217,7 @@ describe('C-BUSCADOR-CUOTA · la salud lo muestra', () => {
   it.each([
     ['sin permiso', error(403)],
     ['llave inválida (Google contesta 400)', error(400, [{ reason: 'API_KEY_INVALID' }])],
-    ['Google caído', error(503)],
+    ['sin autorización', error(401)],
   ])('otro rechazo también se ve: %s', async (_nombre, respuesta) => {
     const e = escenario();
     e.google.sugerencias = respuesta;
@@ -232,6 +232,32 @@ describe('C-BUSCADOR-CUOTA · la salud lo muestra', () => {
     await e.m.llamar('GET', BUSCAR);
     await e.m.llamar('GET', PUNTO);
     expect((await e.salud()).piezas.buscadorDirecciones).toBe('ok');
+  });
+
+  it.each([500, 503])(
+    'un %i suelto de Google no la pone en rojo: queda en el registro',
+    async (n) => {
+      const registro = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const e = escenario();
+      e.google.sugerencias = error(n);
+      e.google.punto = error(n);
+      await e.m.llamar('GET', BUSCAR);
+      await e.m.llamar('GET', PUNTO);
+      expect((await e.salud()).piezas.buscadorDirecciones).toBe('ok');
+      const anotados = registro.mock.calls.filter((c) => String(c[0]).startsWith('buscador:'));
+      expect(anotados.map((c) => c[1])).toEqual([n, n]);
+    },
+  );
+
+  it('un 5xx después de un 429 no quita el rojo', async () => {
+    const e = escenario();
+    e.google.sugerencias = error(429);
+    await e.m.llamar('GET', BUSCAR);
+    e.google.sugerencias = error(503);
+    await e.m.llamar('GET', BUSCAR);
+    const s = await e.salud();
+    expect(s.piezas.buscadorDirecciones).toBe('error');
+    expect(s.detalles.buscadorDirecciones).toEqual({ rechazos: { sugerencias: 429 } });
   });
 
   it('mientras sigue el rechazo no se escribe otra vez, y lo rechazado no cuenta para el tope', async () => {

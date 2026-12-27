@@ -9,8 +9,9 @@ import type { Env } from './env';
  *
  * 1. Aviso al equipo, una vez por día, al llegar al 70 % del tope. Sale de la búsqueda que lo cruza,
  *    nunca del reloj (C-RELOJ-CON-HOLGURA).
- * 2. La salud (`buscadorDirecciones`) se pone roja cuando Google rechaza, y vuelve a «ok» solo cuando
- *    una búsqueda de verdad vuelve a responder. Aquí nunca se le pregunta nada a Google.
+ * 2. La salud (`buscadorDirecciones`) se pone roja cuando Google rechaza por algo que el equipo puede
+ *    arreglar (cuota, llave o permiso), y vuelve a «ok» solo cuando una búsqueda de verdad vuelve a
+ *    responder. Aquí nunca se le pregunta nada a Google.
  *
  * Presupuesto de escrituras: buscar no escribía nada. Se cuenta POR MUESTRA: una de cada MUESTRA
  * búsquedas, al azar, suma MUESTRA. No se pierde nada al reiniciarse un servidor (no hay memoria) y con
@@ -54,12 +55,14 @@ export const claveAvisoSugerencias = (fecha = new Date()) => `buscador-aviso:${d
 export const claveRechazo = (consulta: ConsultaBuscador) => `buscador-rechazo:${consulta}`;
 
 /**
- * ¿Google rechazó la consulta por algo nuestro o suyo? Un 400 o un 404 suele ser lo que escribió la
+ * ¿Google rechazó la consulta por algo que el equipo puede arreglar (cuota, llave, permiso)? Un 5xx no:
+ * es como si no hubiera respondido, y uno suelto de madrugada dejaría la salud en rojo, con SMS, hasta
+ * que alguien volviera a buscar. No pone el rojo ni lo quita. Un 400 o un 404 suele ser lo que escribió la
  * persona (un país o un lugar que no existe): si contara, cualquiera pondría la salud en rojo. La
  * excepción es la llave vencida o inválida, que Google también contesta con 400.
  */
 async function esRechazo(r: Response): Promise<boolean> {
-  if ([401, 403, 429].includes(r.status) || r.status >= 500) return true;
+  if ([401, 403, 429].includes(r.status)) return true;
   if (r.status !== 400) return false;
   const d = (await r.json()) as { error?: { details?: { reason?: string }[] } };
   return Boolean(d.error?.details?.some((x) => x.reason === 'API_KEY_INVALID'));
@@ -143,7 +146,8 @@ async function anotar(env: Env, consulta: ConsultaBuscador, r: Response | null):
   if (r && rechazo)
     await marcarRechazo(db, consulta, r.status).catch(fallo('no se pudo anotar el rechazo'));
   else if (r?.ok) await quitarRechazo(db, consulta).catch(fallo('no se pudo anotar la vuelta'));
-  // Lo que Google rechaza no gasta cuota; lo que se quedó sin respuesta pudo gastarla.
+  else if (r && r.status >= 500) console.error(`buscador: Google falló (${consulta})`, r.status);
+  // Lo que Google rechaza no gasta cuota; lo que falló o se quedó sin respuesta pudo gastarla.
   if (consulta === 'sugerencias' && !rechazo)
     await contarSugerencia(env, db).catch(fallo('no se pudo contar o avisar'));
 }
