@@ -13,6 +13,10 @@ export const CIUDAD = { id: 'VE-MER-ELVIGIA', nombre: 'El Vigía', lat: 8.6219, 
 const DONDE_SUENA = `(SELECT COUNT(*) FROM dispositivos t WHERE t.usuario_id = u.id AND t.activo = 1)
   + (SELECT COUNT(*) FROM suscripciones_web w WHERE w.usuario_id = u.id)`;
 
+const LETRAS = 'abcdefghjkmnpqrstuvwxyz23456789';
+const claveCorta = () =>
+  Array.from({ length: 9 }, () => LETRAS.charAt(randomInt(LETRAS.length))).join('');
+
 /** La huella con que el servidor guarda un destino autorizado (`destinosDePruebas.ts`). */
 const huella = (tipo, destino) =>
   createHash('sha256').update(`${tipo}:${destino.trim()}`).digest('hex');
@@ -139,8 +143,9 @@ export function demoCamiones({
     let c = papel === 'conductor' ? d.conductor : d.cliente;
     if (!c) {
       c = {
-        correo: `camiones.${papel}.${Date.now().toString(36)}@prueba.invalid`,
-        clave: randomBytes(18).toString('base64url'),
+        correo: `camion.${papel}.${randomInt(1e4, 1e5)}@prueba.invalid`,
+        // La del conductor se escribe a mano en un teléfono: corta y sin letras que se confundan.
+        clave: papel === 'conductor' ? claveCorta() : randomBytes(18).toString('base64url'),
       };
       Object.assign(d, { [papel]: c });
       guardar(d);

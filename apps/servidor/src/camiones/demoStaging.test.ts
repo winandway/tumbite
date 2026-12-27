@@ -95,6 +95,11 @@ it('monta, publica avisando solo al conductor de ejemplo y lo deja todo apagado 
   expect(antes).not.toBe('disponible');
   await s.demo.montar();
   expect([await s.general(), await s.aLaVista()]).toEqual(['disponible', 1]);
+  // Se escribe a mano en el teléfono: corta, sin letras que se confundan, y la app en español.
+  expect(s.clave()).toMatch(/^[a-hjkmnp-z2-9]{9}$/);
+  expect(
+    await s.uno(`SELECT idioma AS n FROM usuarios WHERE correo = ${q(s.correo('conductor'))}`),
+  ).toBe('es');
   await s.telefono('xiaomi', s.correo('conductor'));
   expect(await s.demo.carga()).toBe(true);
   expect(await s.demo.desmontar()).toBe(true);
