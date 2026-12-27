@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Platform, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from './diseno';
 import {
   type EstadoToque,
@@ -40,6 +41,7 @@ function Aviso({
   alCerrar,
 }: Props & { toque: ToqueLlamada }) {
   const { api } = useSesion();
+  const { bottom } = useSafeAreaInsets();
   const t = textosLlamadaTocada(idioma);
   const [paso, setPaso] = useState<Exclude<EstadoToque, 'sigue'> | 'mirando'>('mirando');
   const [sinViaje, setSinViaje] = useState(false);
@@ -139,13 +141,15 @@ function Aviso({
       }}
     >
       <View
+        testID="llamada-tocada-panel"
         style={{
           backgroundColor: '#FFFFFF',
           borderTopLeftRadius: 20,
           borderTopRightRadius: 20,
           paddingHorizontal: 20,
           paddingTop: 24,
-          paddingBottom: 32,
+          // La barra de tres botones de Android no tapa «Entendido».
+          paddingBottom: 32 + bottom,
           gap: 12,
           width: '100%',
           maxWidth: 560,

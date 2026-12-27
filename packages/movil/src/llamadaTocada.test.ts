@@ -15,10 +15,18 @@ import { llamadaDelToque, sePuedeVolverALlamar, textosLlamadaTocada } from './ll
  * una llamada que ya terminó lo dice y deja algo que hacer. Las dos piezas son las reales.
  */
 type P = Record<string, unknown> & { children?: ReactNode };
-const h = vi.hoisted(() => ({ api: { pedir: vi.fn() } }));
+const h = vi.hoisted(() => ({ api: { pedir: vi.fn() }, abajo: 0 }));
 const pedir = h.api.pedir;
 vi.mock('react-native', () => ({
-  View: (p: P) => createElement('div', { 'data-testid': p.testID }, p.children),
+  View: (p: P) =>
+    createElement(
+      'div',
+      {
+        'data-testid': p.testID,
+        'data-abajo': (p.style as { paddingBottom?: number } | undefined)?.paddingBottom,
+      },
+      p.children,
+    ),
   Pressable: (p: P) =>
     createElement(
       'button',
@@ -30,6 +38,9 @@ vi.mock('react-native', () => ({
   Platform: { OS: 'web' },
   Linking: { openURL: vi.fn() },
   Vibration: { vibrate: vi.fn(), cancel: vi.fn() },
+}));
+vi.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: h.abajo, left: 0, right: 0 }),
 }));
 vi.mock('./diseno', () => ({
   Icono: () => null,
@@ -165,6 +176,7 @@ const salientes = () =>
 afterEach(() => {
   cleanup();
   pedir.mockReset();
+  h.abajo = 0;
 });
 
 describe('C-LLAMADA-WEB · tocar el aviso de una llamada', () => {
@@ -206,6 +218,13 @@ describe('C-LLAMADA-WEB · tocar el aviso de una llamada', () => {
       expect(titulo()).toBeNull();
     },
   );
+
+  it('con la barra de tres botones de Android (48), el botón queda por encima de ella', async () => {
+    h.abajo = 48;
+    servidor('terminada');
+    await abrir({ leer: async () => null });
+    expect(screen.getByTestId('llamada-tocada-panel').dataset.abajo).toBe('80');
+  });
 
   it('404 (el viaje ya no es suyo): la llamada terminó', async () => {
     servidor(new ErrorApi('Ese viaje no existe.', 404));
