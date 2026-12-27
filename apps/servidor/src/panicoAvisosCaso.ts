@@ -5,14 +5,18 @@ import { avisarAlertasZona } from './panicoAlertasZona';
 import {
   CANALES_PANICO,
   type Correr,
+  canalesDe,
+  canalesHechos,
   claveSalio,
   correrConMarca,
   sacarAvisos,
   sinFrenar,
+  tomarTurno,
 } from './panicoSalida';
 import { correoPanicoEquipo } from './panicoUbicacionNueva';
 import {
   type Panico,
+  SQL_QUIEN_VA,
   TIPO_SMS_PANICO,
   avisarResponsableZona,
   panicoCorto,
@@ -137,11 +141,17 @@ export const EMERGENCIA_EN_CURSO_MIN = 30;
 
 /** Minutos desde el botón en que el reloj mira si faltan avisos: cuatro intentos como mucho. */
 const COMPLETAR_MIN = [1, 2, 4, 8] as const;
+const claveVuelta = (id: string, vuelta: number) => `panico:${id}:reloj:${vuelta}`;
 const claveDe = (columna: string) =>
-  CANALES_PANICO.map((k) => {
-    const [antes, despues] = claveSalio('|', k).split('|');
-    return `'${antes}' || ${columna} || '${despues}'`;
-  }).join(', ');
+  [
+    ...CANALES_PANICO.map((k) => claveSalio('|', k)),
+    ...COMPLETAR_MIN.map((_, i) => claveVuelta('|', i + 1)),
+  ]
+    .map((clave) => {
+      const [antes, despues] = clave.split('|');
+      return `'${antes}' || ${columna} || '${despues}'`;
+    })
+    .join(', ');
 const salieronDe = (columna: string) =>
   `(SELECT json_group_array(f.clave) FROM flex_avisos f WHERE f.clave IN (${claveDe(columna)}))`;
 const SQL_RECIENTES = `SELECT e.id, 'viaje' AS tipo, e.actor_id AS actor,
@@ -170,6 +180,7 @@ type FilaCaso = {
   telefono: string | null;
   codigo: string | null;
   pedido_id: string | null;
+  referencia?: string;
   lat: number | null;
   lng: number | null;
   ubicacion_en?: string | null;
@@ -185,21 +196,23 @@ export async function completarAvisosPanico(env: Env, db: D1Database): Promise<n
   let casos = 0;
   for (const r of results) {
     const claves = new Set(JSON.parse(r.claves) as string[]);
-    // Las alertas de la ciudad son solo de los viajes.
-    const canales = CANALES_PANICO.filter((k) => r.tipo === 'viaje' || k !== 'alertas');
-    const salieron = new Set(canales.filter((k) => claves.has(claveSalio(r.id, k))));
-    if (salieron.size === canales.length) continue;
+    const canales = canalesDe(r.tipo === 'viaje' ? 'emergencias_viaje' : 'incidentes_repartidor');
+    const hechos = canalesHechos(r.id, claves);
+    if (canales.every((k) => hechos.has(k))) continue;
     const vuelta = COMPLETAR_MIN.filter((m) => r.minutos >= m).length;
-    const turno = await sinFrenar('el turno del reloj para completar', () =>
+    if (claves.has(claveVuelta(r.id, vuelta))) continue;
+    const anotada = await sinFrenar('la vuelta del reloj', () =>
       db
         .prepare(
           "INSERT OR IGNORE INTO flex_avisos (clave, usuario_id, tipo) VALUES (?, ?, 'panico_completa')",
         )
-        .bind(`panico:${r.id}:completa:reloj${vuelta}`, r.actor)
+        .bind(claveVuelta(r.id, vuelta), r.actor)
         .run(),
     );
-    // Sin turno anotado no se manda: el reloj repetiría cada minuto. El botón sí insiste siempre.
-    if (!turno?.meta.changes) continue;
+    // Sin anotar la vuelta o el turno no se manda: el reloj repetiría cada minuto. El botón sí insiste.
+    if (!anotada?.meta.changes) continue;
+    const salieron = await tomarTurno(db, { id: r.id, actorId: r.actor }, null);
+    if (!salieron || canales.every((k) => salieron.has(k))) continue;
     if (await completarCaso(env, db, r, salieron)) casos++;
   }
   return casos;
@@ -216,9 +229,10 @@ async function completarCaso(
     db
       .prepare(
         r.tipo === 'viaje'
-          ? `SELECT e.*, e.actor_id AS actor, e.operacion_id AS operacion, o.zona_id AS zona, u.nombre, u.telefono
+          ? `SELECT e.*, e.actor_id AS actor, e.operacion_id AS operacion, o.zona_id AS zona,
+                    ${SQL_QUIEN_VA}
                FROM emergencias_viaje e JOIN operaciones o ON o.id = e.operacion_id
-               JOIN usuarios u ON u.id = e.actor_id WHERE e.id = ?`
+               JOIN usuarios u ON u.id = e.actor_id LEFT JOIN viajes v ON v.operacion_id = o.id WHERE e.id = ?`
           : `SELECT i.*, i.repartidor_id AS actor, d.zona_id AS zona, d.codigo, u.nombre, u.telefono
                FROM incidentes_repartidor i JOIN usuarios u ON u.id = i.repartidor_id
                LEFT JOIN repartidores d ON d.usuario_id = i.repartidor_id WHERE i.id = ?`,
@@ -250,7 +264,7 @@ async function completarCaso(
         ...comun,
         rol: f.rol,
         lugar: elegirLugar(enviada, guardada, f.rol),
-        referencia: `Viaje ${f.operacion}`,
+        referencia: f.referencia ?? `Viaje ${f.operacion}`,
       },
       f.operacion,
       correr,

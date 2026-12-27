@@ -390,17 +390,28 @@ type Abierto = {
   minutos: number;
 };
 
+/**
+ * C-EMERGENCIA-SIN-FRENO: quién va en el viaje (alias `e`, `u`, `v`, `o`). En un viaje para OTRA persona
+ * quien puede estar en peligro es ella: su nombre y su teléfono (o ninguno), y quien lo pidió, aparte y dicho
+ * así. Sin el teléfono del dueño en el nombre, que también sale por WhatsApp.
+ */
+const PARA_OTRA = "e.rol = 'pasajero' AND v.pasajero_nombre IS NOT NULL";
+export const SQL_QUIEN_VA = `CASE WHEN ${PARA_OTRA}
+         THEN v.pasajero_nombre || ' (viaje para otra persona, pedido por ' || u.nombre || ')' ELSE u.nombre END AS nombre,
+       CASE WHEN ${PARA_OTRA} THEN v.pasajero_telefono ELSE u.telefono END AS telefono,
+       'Viaje ' || o.id || CASE WHEN ${PARA_OTRA}
+         THEN '. Lo pidió ' || u.nombre || ', tel. ' || COALESCE(u.telefono, 'sin teléfono') ELSE '' END AS referencia`;
+
 /** Con el viaje terminado, el conductor ya no va con el pasajero (igual que `ubicacionGuardada`). */
 const conductorOdestino = (conductor: string, destino: string) =>
   `CASE WHEN e.rol = 'pasajero' AND v.estado = 'terminado' AND v.terminado_en >= datetime('now', '-1 day') THEN ${destino}
         WHEN e.rol = 'pasajero' AND v.estado IN ('terminado', 'cancelado', 'no_show') THEN NULL ELSE ${conductor} END`;
 
-const SQL_ABIERTOS = `SELECT e.id, e.actor_id AS actor, e.rol, o.zona_id AS zona, u.nombre, u.telefono, e.lat, e.lng, e.ubicacion_en,
+const SQL_ABIERTOS = `SELECT e.id, e.actor_id AS actor, e.rol, o.zona_id AS zona, ${SQL_QUIEN_VA}, e.lat, e.lng, e.ubicacion_en,
               ${conductorOdestino('d.lat', 'v.destino_lat')} AS c_lat,
               ${conductorOdestino('d.lng', 'v.destino_lng')} AS c_lng,
               ${conductorOdestino('d.ubicacion_en', 'v.terminado_en')} AS c_en,
               ${conductorOdestino('0', '1')} AS c_destino,
-              'Viaje ' || e.operacion_id AS referencia,
               CAST((julianday('now') - julianday(e.creado_en)) * 1440 AS INTEGER) AS minutos
          FROM emergencias_viaje e JOIN operaciones o ON o.id = e.operacion_id
          JOIN usuarios u ON u.id = e.actor_id
@@ -409,9 +420,9 @@ const SQL_ABIERTOS = `SELECT e.id, e.actor_id AS actor, e.rol, o.zona_id AS zona
         WHERE e.atendida_en IS NULL AND e.creado_en >= datetime('now', ?)
           AND NOT EXISTS (SELECT 1 FROM flex_avisos f WHERE f.clave = 'panico:' || e.id || ':visto')
        UNION ALL
-       SELECT i.id, i.repartidor_id, 'repartidor', d.zona_id, u.nombre, u.telefono, i.lat, i.lng, i.ubicacion_en,
+       SELECT i.id, i.repartidor_id, 'repartidor', d.zona_id, u.nombre, u.telefono,
+              CASE WHEN i.pedido_id IS NULL THEN '' ELSE 'Pedido ' || i.pedido_id END, i.lat, i.lng, i.ubicacion_en,
               d.lat, d.lng, d.ubicacion_en, 0,
-              CASE WHEN i.pedido_id IS NULL THEN '' ELSE 'Pedido ' || i.pedido_id END,
               CAST((julianday('now') - julianday(i.creado_en)) * 1440 AS INTEGER)
          FROM incidentes_repartidor i JOIN usuarios u ON u.id = i.repartidor_id
          LEFT JOIN repartidores d ON d.usuario_id = i.repartidor_id

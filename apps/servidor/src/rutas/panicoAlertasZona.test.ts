@@ -171,6 +171,14 @@ describe('C-PANICO-ALERTAS-ZONA: las alertas de pánico a quien atiende la ciuda
     caido = false;
     expect(await avisar()).toBeGreaterThan(0);
     expect(salio).toHaveLength(1);
+    // El reintento puso al día las mismas filas: una por canal, no dos.
+    const filas = await m.DB.prepare(
+      'SELECT canal, estado FROM panico_avisos WHERE emergencia_id = ? ORDER BY canal',
+    )
+      .bind(id)
+      .all<{ canal: string; estado: string }>();
+    expect(filas.results.map((x) => x.canal)).toEqual(['correo', 'panel', 'sms', 'whatsapp']);
+    expect(filas.results.find((x) => x.canal === 'sms')?.estado).toBe('enviado');
     expect(salio[0]!.length).toBeLessThanOrEqual(160);
     expect(salio[0]!.endsWith(`?vista=panico&panico=${id}`)).toBe(true);
   });

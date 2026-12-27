@@ -114,6 +114,7 @@ import {
   esSuya,
   ubicacionGuardada,
 } from '../ubicacionPanico';
+import { SQL_QUIEN_VA } from '../panicoZona';
 import { EMERGENCIA_EN_CURSO_MIN, avisarEmergenciaViaje } from '../panicoAvisosCaso';
 import { exigirOperacionEnSuEstado } from '../celdas';
 import type { Env } from '../env';
@@ -2844,11 +2845,19 @@ async function emergenciaDeViaje(
     sinFrenar('la persona y la zona', () =>
       db
         .prepare(
-          `SELECT z.pais, o.zona_id, u.nombre, u.telefono FROM operaciones o JOIN zonas z ON z.id = o.zona_id
-             JOIN usuarios u ON u.id = ? WHERE o.id = ?`,
+          `SELECT z.pais, o.zona_id, ${SQL_QUIEN_VA}
+             FROM (SELECT ?1 AS actor_id, ?2 AS operacion_id, ?3 AS rol) e
+             JOIN operaciones o ON o.id = e.operacion_id JOIN zonas z ON z.id = o.zona_id
+             JOIN usuarios u ON u.id = e.actor_id LEFT JOIN viajes v ON v.operacion_id = o.id`,
         )
-        .bind(p.actorId, p.operacionId)
-        .first<{ pais: string; zona_id: string; nombre: string; telefono: string | null }>(),
+        .bind(p.actorId, p.operacionId, p.rol)
+        .first<{
+          pais: string;
+          zona_id: string;
+          nombre: string;
+          telefono: string | null;
+          referencia: string;
+        }>(),
     ),
     sinFrenar('el caso anterior', () => panicoReciente(db, p.operacionId, p.actorId)),
   ]);
@@ -2859,10 +2868,10 @@ async function emergenciaDeViaje(
     usuarioId: p.actorId,
     zonaId: f?.zona_id,
     rol: p.rol,
-    nombre: p.quien ?? f?.nombre ?? '',
+    nombre: f?.nombre ?? p.quien ?? '',
     telefono: f?.telefono,
     lugar,
-    referencia: `Viaje ${p.operacionId}`,
+    referencia: f?.referencia ?? `Viaje ${p.operacionId}`,
     smsEquipoHecho: true,
   };
   // C-PANICO-PREGUNTA: dos toques de la misma persona en el mismo viaje en 5 minutos son UN caso («tocó 2 veces»): se suma
@@ -2876,7 +2885,6 @@ async function emergenciaDeViaje(
         actorId: p.actorId,
         operacionId: p.operacionId,
         lugar,
-        nombre: p.quien,
       }),
     );
     // C-EMERGENCIA-SIN-FRENO: si el primer toque murió antes de avisar, este completa lo que falta.

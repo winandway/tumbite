@@ -240,10 +240,13 @@ export async function avisarAlertasZona(
         db
           .prepare(
             `INSERT INTO panico_avisos (id, emergencia_id, sujeto_tipo, sujeto_id, nombre, canal, estado, motivo, referencia)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(id) DO UPDATE SET estado = excluded.estado, motivo = excluded.motivo,
+               referencia = excluded.referencia, creado_en = datetime('now')`,
           )
           .bind(
-            crypto.randomUUID(),
+            // Una fila por persona y canal: el reintento la pone al día, no agrega otra.
+            [p.emergenciaId, a.d.tipo, a.d.id, a.canal].join(':'),
             p.emergenciaId,
             a.d.tipo,
             a.d.id,

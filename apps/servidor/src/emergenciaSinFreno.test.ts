@@ -163,8 +163,8 @@ const todos = (e: Escena) => {
 
 describe('C-EMERGENCIA-SIN-FRENO · ningún fallo deja a nadie sin avisar', () => {
   it.each([
-    ['la persona y la zona', 'SELECT z.pais, o.zona_id, u.nombre', 'falla'],
-    ['la persona y la zona', 'SELECT z.pais, o.zona_id, u.nombre', 'cuelga'],
+    ['la persona y la zona', 'SELECT z.pais, o.zona_id,', 'falla'],
+    ['la persona y la zona', 'SELECT z.pais, o.zona_id,', 'cuelga'],
     ['el caso anterior', 'SELECT id, toques FROM emergencias_viaje', 'falla'],
   ] as const)(
     'viaje: la lectura de %s falla (%s, %s): el caso se crea y avisa',
@@ -383,6 +383,171 @@ describe('C-EMERGENCIA-SIN-FRENO · el reloj completa los avisos que no constan'
     await envejecer(e, 1);
     await e.enViaje();
     todos(e);
+  });
+});
+
+describe('C-EMERGENCIA-SIN-FRENO · el reloj no escribe por mirar', () => {
+  const pasada = async (e: Escena) => {
+    const { completarAvisosPanico } = await import('./panicoAvisosCaso');
+    const { medidorDeLecturas } = await import('./pruebas/lecturas');
+    const medidor = medidorDeLecturas(e.m.DB);
+    const cambios = async () =>
+      Number((await e.m.DB.prepare('SELECT total_changes() AS n').first<{ n: number }>())?.n);
+    const antes = await cambios();
+    const { lecturas } = await medidor.medir(() =>
+      completarAvisosPanico({ ...e.m.extra, DB: medidor.db } as unknown as Env, medidor.db),
+    );
+    return {
+      escritas: (await cambios()) - antes,
+      leidas: lecturas.reduce((n, l) => n + l.filas, 0),
+      escaneos: lecturas.flatMap((l) => l.escaneos),
+    };
+  };
+  const caso = (e: Escena, minutos: number) =>
+    e.m.DB.prepare(
+      "INSERT INTO emergencias_viaje (id, operacion_id, actor_id, rol, creado_en) VALUES ('caso-1', ?, ?, 'pasajero', datetime('now', ?))",
+    )
+      .bind(e.id, e.cliente.id, `-${minutos} minutes`)
+      .run();
+  /** Emergencias viejas y atendidas: no deben costar nada. */
+  const historia = (e: Escena) =>
+    e.m.DB.batch([
+      e.m.DB.prepare(
+        `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 400)
+         INSERT INTO emergencias_viaje (id, operacion_id, actor_id, rol, creado_en, atendida_en)
+         SELECT 'vieja-' || i, ?, ?, 'pasajero', datetime('now', '-9 days'), datetime('now', '-9 days') FROM n`,
+      ).bind(e.id, e.cliente.id),
+      e.m.DB.prepare(
+        `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 400)
+         INSERT INTO incidentes_repartidor (id, repartidor_id, tipo, creado_en)
+         SELECT 'viejo-' || i, ?, 'emergencia', datetime('now', '-9 days') FROM n`,
+      ).bind(e.cond.id),
+    ]);
+
+  it('sin pendientes: cero filas escritas, y no recorre las emergencias viejas', async () => {
+    const e = await escena();
+    await historia(e);
+    const vacia = await pasada(e);
+    expect(vacia.escritas).toBe(0);
+    expect(vacia.escaneos).toEqual([]);
+    expect(vacia.leidas).toBeLessThan(400);
+  });
+
+  it('con un caso pendiente: escribe solo sus marcas, y la pasada siguiente vuelve a cero', async () => {
+    const e = await escena();
+    await historia(e);
+    await caso(e, 1);
+    const una = await pasada(e);
+    todos(e);
+    expect(una.escritas).toBeGreaterThan(0);
+    expect(una.escritas).toBeLessThanOrEqual(20);
+    expect((await pasada(e)).escritas).toBe(0);
+    todos(e);
+  });
+});
+
+describe('C-EMERGENCIA-SIN-FRENO · un solo turno para completar', () => {
+  it('el reloj y el segundo toque a la vez: cada aviso sale una vez', async () => {
+    const e = await escena();
+    await e.m.DB.prepare(
+      "INSERT INTO emergencias_viaje (id, operacion_id, actor_id, rol, creado_en) VALUES ('caso-1', ?, ?, 'pasajero', datetime('now', '-1 minutes'))",
+    )
+      .bind(e.id, e.cliente.id)
+      .run();
+    const { completarAvisosPanico } = await import('./panicoAvisosCaso');
+    await Promise.all([
+      completarAvisosPanico({ ...e.m.extra, DB: e.m.DB } as unknown as Env, e.m.DB),
+      // Sin ubicación nueva, para contar solo los avisos que faltaban.
+      e.m.llamar('POST', `/datos/viajes/${e.id}/emergencia`, {}, e.cliente.token),
+    ]);
+    expect(await e.casos()).toHaveLength(1);
+    todos(e);
+  });
+});
+
+describe('C-EMERGENCIA-SIN-FRENO · viaje para otra persona', () => {
+  it.each(['reloj', 'toque'] as const)(
+    '%s: nombra a quien va en el viaje y dice quién lo pidió; el dueño nunca es el que está en peligro',
+    async (por) => {
+      const e = await escena();
+      await e.m.DB.prepare(
+        "UPDATE viajes SET pasajero_nombre = 'Rosa', pasajero_telefono = '+13055550177' WHERE operacion_id = ?",
+      )
+        .bind(e.id)
+        .run();
+      await e.m.DB.prepare("UPDATE usuarios SET telefono = '+13055550188' WHERE id = ?")
+        .bind(e.cliente.id)
+        .run();
+      if (por === 'toque') await e.enViaje();
+      else {
+        await e.m.DB.prepare(
+          "INSERT INTO emergencias_viaje (id, operacion_id, actor_id, rol, creado_en) VALUES ('caso-1', ?, ?, 'pasajero', datetime('now', '-1 minutes'))",
+        )
+          .bind(e.id, e.cliente.id)
+          .run();
+        const { completarAvisosPanico } = await import('./panicoAvisosCaso');
+        await completarAvisosPanico({ ...e.m.extra, DB: e.m.DB } as unknown as Env, e.m.DB);
+      }
+      todos(e);
+      const campana = await e.m.DB.prepare(
+        "SELECT cuerpo_es FROM avisos_enviados WHERE tipo = 'panico'",
+      ).first<{ cuerpo_es: string }>();
+      const texto = campana?.cuerpo_es ?? '';
+      expect(texto).toContain('Rosa (viaje para otra persona, pedido por Pasajero Uno)');
+      expect(texto).toContain('tel. +13055550177 pidió ayuda');
+      expect(texto).toContain('Lo pidió Pasajero Uno, tel. +13055550188');
+      expect(texto).not.toMatch(/pasajero Pasajero Uno/);
+      expect(e.correos.join(' ')).toContain('Rosa');
+    },
+  );
+});
+
+describe('C-EMERGENCIA-SIN-FRENO · los intentos de un mismo toque son un caso', () => {
+  const CLAVE = { 'idempotency-key': 'toque-de-prueba-uno' };
+  const sueltas = async (e: Escena) =>
+    Number(
+      (
+        await e.m.DB.prepare('SELECT COUNT(*) AS n FROM incidentes_repartidor').first<{
+          n: number;
+        }>()
+      )?.n,
+    );
+  const tocar = (e: Escena, cabeceras: Record<string, string>) =>
+    e.m.llamar('POST', '/datos/repartidor/emergencia', ENVIADA, e.cond.token, cabeceras);
+
+  it('repartidor: tres intentos con la misma clave, un caso y un juego de avisos; otra clave, otro caso', async () => {
+    const e = await escena();
+    const r = [await tocar(e, CLAVE), await tocar(e, CLAVE), await tocar(e, CLAVE)];
+    expect(r.map((x) => x.estado)).toEqual([201, 201, 201]);
+    expect(new Set(r.map((x) => x.datos.panicoId)).size).toBe(1);
+    expect(await sueltas(e)).toBe(1);
+    todos(e);
+    await tocar(e, { 'idempotency-key': 'toque-de-prueba-dos' });
+    expect(await sueltas(e)).toBe(2);
+  });
+
+  it('repartidor: el primer intento guardó y murió: el reintento avisa sin crear otro', async () => {
+    const e = await escena();
+    await tocar(e, CLAVE);
+    e.limpiar();
+    await e.m.DB.prepare("DELETE FROM flex_avisos WHERE clave LIKE 'panico:%'").run();
+    await e.m.DB.prepare(
+      "UPDATE incidentes_repartidor SET creado_en = datetime('now', '-1 minutes')",
+    ).run();
+    await tocar(e, CLAVE);
+    expect(await sueltas(e)).toBe(1);
+    todos(e);
+  });
+
+  it('la clave es de cada persona, y las apps de antes, sin clave, siguen igual', async () => {
+    const e = await escena();
+    const otra = await e.m.cuenta('repartidor', 'Otra Persona');
+    await tocar(e, CLAVE);
+    await e.m.llamar('POST', '/datos/repartidor/emergencia', ENVIADA, otra.token, CLAVE);
+    expect(await sueltas(e)).toBe(2);
+    await tocar(e, {});
+    await tocar(e, {});
+    expect(await sueltas(e)).toBe(4);
   });
 });
 

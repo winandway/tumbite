@@ -19,7 +19,7 @@ import { smsEquipo } from './avisosEquipo';
 import { responderComoEquipo } from './camila/respuestaEquipo';
 import { personaDeUsuario } from './camila/memoria';
 import type { Env } from './env';
-import { TIPO_SMS_PANICO } from './panicoZona';
+import { SQL_QUIEN_VA, TIPO_SMS_PANICO } from './panicoZona';
 import { ErrorDatos } from './validar';
 
 /**
@@ -61,15 +61,17 @@ type FilaCaso = {
   telefono: string | null;
   zona_id: string | null;
   zona: string | null;
+  referencia: string;
 };
 
 async function filaCaso(db: D1Database, id: string) {
   return db
     .prepare(
       `SELECT e.id, e.operacion_id, e.actor_id, e.rol, e.respuesta, e.escalada_en, e.atendida_en,
-              u.nombre, u.telefono, o.zona_id, z.nombre AS zona
+              ${SQL_QUIEN_VA}, o.zona_id, z.nombre AS zona
          FROM emergencias_viaje e JOIN usuarios u ON u.id = e.actor_id
          JOIN operaciones o ON o.id = e.operacion_id LEFT JOIN zonas z ON z.id = o.zona_id
+         LEFT JOIN viajes v ON v.operacion_id = o.id
         WHERE e.id = ?`,
     )
     .bind(id)
@@ -101,7 +103,7 @@ export async function escalarPanico(
   const texto = [
     `Divoox PÁNICO ${motivo === 'ayuda' ? 'PIDE AYUDA' : 'SIN RESPUESTA (2 min)'}${f.zona ? ` en ${f.zona}` : ''}:`,
     `${quien} ${f.nombre || 'sin nombre'}, tel. ${f.telefono || 'sin teléfono'}.`,
-    `Viaje ${f.operacion_id}.`,
+    `${f.referencia}.`,
     'Llamar ya.',
   ].join(' ');
   await smsEquipo(env, 'sistema', texto, TIPO_SMS_PANICO).catch((e: unknown) =>

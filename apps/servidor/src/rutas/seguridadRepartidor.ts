@@ -13,9 +13,11 @@ import { enviarCorreo } from '../correo';
 import { leerEmergencia, ubicacionNuevaDePanico } from '../panicoUbicacionNueva';
 import {
   aunqueSeCorte,
+  avisosQueSalieron,
   correrConMarca,
   correrSinMarca,
   enSegundoPlano,
+  idDelToque,
   sinFrenar,
 } from '../panicoSalida';
 import {
@@ -66,18 +68,26 @@ export async function emergenciaDeRepartidor(
     sinFrenar('la ficha del repartidor', () => datosRepartidor(db, id)),
     ubicacionGuardada(db, id),
   ]);
-  const panicoId = nuevoId();
+  // Los intentos de UN mismo toque traen la misma clave: el segundo encuentra el caso del primero.
+  const panicoId = (await idDelToque(c, id)) ?? nuevoId();
   // C-EMERGENCIA-UBICACION-CON-HORA: la de mejor hora entre la del teléfono y la que ya teníamos.
   const lugar = elegirLugar(d, guardada, 'repartidor');
   const guardado = await sinFrenar('NO SE GUARDÓ la del repartidor; los avisos salen igual', () =>
     db
       .prepare(
-        "INSERT INTO incidentes_repartidor (id, repartidor_id, tipo, pedido_id, lat, lng) VALUES (?, ?, 'emergencia', ?, ?, ?)",
+        "INSERT INTO incidentes_repartidor (id, repartidor_id, tipo, pedido_id, lat, lng) VALUES (?, ?, 'emergencia', ?, ?, ?) ON CONFLICT(id) DO NOTHING",
       )
       .bind(panicoId, id, d.pedidoId ?? null, lugar.lat, lugar.lng)
       .run(),
   );
   const caso = guardado ? { panicoId } : {};
+  const numero = numeroEmergencia(r?.pais);
+  const repetido = guardado?.meta.changes === 0;
+  // Un reintento solo completa los avisos que no constan; si están todos o siguen saliendo, nada.
+  const salieron = repetido
+    ? await avisosQueSalieron(db, { id: panicoId, actorId: id }, 'incidentes_repartidor')
+    : new Set<string>();
+  if (!salieron) return { numero, ...caso };
   const panico = {
     usuarioId: id,
     zonaId: r?.zona_id,
@@ -97,11 +107,12 @@ export async function emergenciaDeRepartidor(
       db,
       panico,
       { codigo: r?.codigo, pedidoId: d.pedidoId },
-      guardado ? correrConMarca(db, { id: panicoId, actorId: id }) : correrSinMarca,
+      guardado ? correrConMarca(db, { id: panicoId, actorId: id }, salieron) : correrSinMarca,
     ),
   );
-  if (guardado) await anotarHora(db, 'incidentes_repartidor', panicoId, horaDeLectura(lugar.edadS));
-  return { numero: numeroEmergencia(r?.pais), ...caso };
+  if (guardado && !repetido)
+    await anotarHora(db, 'incidentes_repartidor', panicoId, horaDeLectura(lugar.edadS));
+  return { numero, ...caso };
 }
 
 /** C-EMERGENCIA-UBICACION-CON-HORA: la lectura fresca que llega después, para la MISMA alerta. */
@@ -132,13 +143,15 @@ seguridadRepartidor.post('/repartidor/incidentes', async (c) => {
   const db = base(c);
   const r = await datosRepartidor(db, u.id);
   const lugar = elegirLugar(d, await ubicacionGuardada(db, u.id), 'repartidor');
-  const id = nuevoId();
-  await db
+  const id = (await idDelToque(c, u.id)) ?? nuevoId();
+  const nuevo = await db
     .prepare(
-      "INSERT INTO incidentes_repartidor (id, repartidor_id, tipo, motivo, detalle, pedido_id, lat, lng) VALUES (?, ?, 'incidente', ?, ?, ?, ?, ?)",
+      "INSERT INTO incidentes_repartidor (id, repartidor_id, tipo, motivo, detalle, pedido_id, lat, lng) VALUES (?, ?, 'incidente', ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING",
     )
     .bind(id, u.id, d.motivo, d.detalle, d.pedidoId ?? null, lugar.lat, lugar.lng)
     .run();
+  // El mismo toque otra vez: ya está guardado y su correo ya salió.
+  if (!nuevo.meta.changes) return c.json({ ok: true }, 201);
   await anotarHora(db, 'incidentes_repartidor', id, horaDeLectura(lugar.edadS));
   for (const para of await correosEquipo(c.env, 'pedidos'))
     await enviarCorreo(c.env, {

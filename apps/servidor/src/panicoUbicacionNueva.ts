@@ -5,6 +5,7 @@ import { enviarCorreo } from './correo';
 import type { Env } from './env';
 import {
   type Panico,
+  SQL_QUIEN_VA,
   TIPO_SMS_PANICO,
   avisarResponsableZona,
   panicoCorto,
@@ -39,10 +40,10 @@ type Fila = {
 
 const SQL = {
   viaje: {
-    leer: `SELECT e.actor_id AS actor, e.rol, o.zona_id AS zona, u.nombre, u.telefono, e.lat, e.ubicacion_en,
-                  e.creado_en, e.atendida_en AS cerrada, 'Viaje ' || e.operacion_id AS referencia
+    leer: `SELECT e.actor_id AS actor, e.rol, o.zona_id AS zona, ${SQL_QUIEN_VA}, e.lat, e.ubicacion_en,
+                  e.creado_en, e.atendida_en AS cerrada
              FROM emergencias_viaje e JOIN operaciones o ON o.id = e.operacion_id
-             JOIN usuarios u ON u.id = e.actor_id
+             JOIN usuarios u ON u.id = e.actor_id LEFT JOIN viajes v ON v.operacion_id = o.id
             WHERE e.id = ?1 AND e.actor_id = ?2 AND e.operacion_id = ?3`,
     guardar:
       'UPDATE emergencias_viaje SET lat = ?1, lng = ?2, ubicacion_en = ?3 WHERE id = ?4 AND ubicacion_en IS ?5',
@@ -103,7 +104,6 @@ export async function ubicacionNuevaDePanico(
     actorId: string;
     operacionId?: string;
     lugar: LugarPanico;
-    nombre?: string;
   },
 ): Promise<{ ok: true; actualizada: boolean }> {
   const db = base(c);
@@ -136,7 +136,7 @@ export async function ubicacionNuevaDePanico(
       usuarioId: f.actor,
       zonaId: f.zona,
       rol: f.rol,
-      nombre: p.nombre ?? f.nombre,
+      nombre: f.nombre,
       telefono: f.telefono,
       lugar,
       referencia: f.referencia,
