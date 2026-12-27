@@ -588,8 +588,8 @@ describe('C-EMERGENCIA-SIN-FRENO · «sin querer» no apaga una ayuda', () => {
 
   it('con hora: el «bien» que se tocó antes y llega tarde se ignora', async () => {
     const { caso, cerrarSinQuerer } = await llegan(
-      { respuesta: 'ayuda', tocadoEn: 2_000 },
-      { respuesta: 'bien', tocadoEn: 1_000 },
+      { respuesta: 'ayuda', tocadoEn: Date.now() - 1_000 },
+      { respuesta: 'bien', tocadoEn: Date.now() - 20_000 },
     );
     expect(caso).toMatchObject({ respuesta: 'ayuda', bien_despues_en: null });
     expect(await cerrarSinQuerer()).toBe('no se puede');
@@ -597,12 +597,31 @@ describe('C-EMERGENCIA-SIN-FRENO · «sin querer» no apaga una ayuda', () => {
 
   it('con hora: un «sin querer» de verdad, después, se anota y no apaga el aviso', async () => {
     const { caso } = await llegan(
-      { respuesta: 'ayuda', tocadoEn: 1_000 },
-      { respuesta: 'bien', tocadoEn: 2_000 },
+      { respuesta: 'ayuda', tocadoEn: Date.now() - 20_000 },
+      { respuesta: 'bien', tocadoEn: Date.now() - 1_000 },
     );
     expect(caso?.respuesta).toBe('ayuda');
     expect(caso?.bien_despues_en).toBeTruthy();
   });
+
+  const DIA = 86_400_000;
+  it.each([
+    ['la ayuda viene del futuro', 400 * DIA, -1_000],
+    ['el «bien» viene del futuro', -1_000, 400 * DIA],
+    ['el «bien» viene de hace años', -1_000, -3_000 * DIA],
+    ['las dos vienen de hace años', -2_000 * DIA, -3_000 * DIA],
+  ])(
+    'reloj mal puesto (%s): esa hora no cuenta; gana la ayuda y el «bien» queda anotado',
+    async (_caso, ayuda, bien) => {
+      const { caso } = await llegan(
+        { respuesta: 'ayuda', tocadoEn: Date.now() + ayuda },
+        { respuesta: 'bien', tocadoEn: Date.now() + bien },
+      );
+      expect(caso?.respuesta).toBe('ayuda');
+      expect(caso?.escalada_en).toBeTruthy();
+      expect(caso?.bien_despues_en).toBeTruthy();
+    },
+  );
 
   it('vuelve a pedir ayuda: se olvida el «sin querer» de antes', async () => {
     const { caso } = await llegan(

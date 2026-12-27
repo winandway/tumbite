@@ -9,17 +9,26 @@ import { z } from 'zod';
 export const cuerpoRespuestaPanico = z.object({
   respuesta: z.enum(['bien', 'ayuda', 'sin_respuesta']),
   /**
-   * Cuándo tocó, con el reloj de SU teléfono (milisegundos). Solo se compara con otra respuesta del mismo
-   * caso, nunca con la hora del servidor. Las apps de antes no lo mandan; si viene mal, no se usa.
+   * Cuándo tocó, con el reloj de SU teléfono (milisegundos). Solo ordena las respuestas de un mismo caso.
+   * Las apps de antes no lo mandan; si viene mal o es absurda (`horaCreible`), no se usa.
    */
   tocadoEn: z.number().int().positive().optional().catch(undefined),
 });
+
+const DIA_MS = 86_400_000;
+const ADELANTO_MS = 5 * 60_000;
+/** Un teléfono con el reloj mal puesto (futuro, o más de un día atrás) no ordena nada: gana la ayuda. */
+export const horaCreible = (tocadoEn: number | undefined, ahora = Date.now()) =>
+  tocadoEn !== undefined && tocadoEn >= ahora - DIA_MS && tocadoEn <= ahora + ADELANTO_MS
+    ? tocadoEn
+    : undefined;
 
 const claveAyuda = (id: string) => `panico:${id}:tocado_ayuda`;
 export const claveBienDespues = (id: string) => `panico:${id}:bien_despues`;
 
 /** «Necesito ayuda»: guarda cuándo la tocó (la más reciente) y olvida un «sin querer» anterior. */
-export async function anotarAyudaTocada(db: D1Database, id: string, tocadoEn?: number) {
+export async function anotarAyudaTocada(db: D1Database, id: string, hora?: number) {
+  const tocadoEn = horaCreible(hora);
   await db
     .batch([
       db.prepare('DELETE FROM flex_avisos WHERE clave = ?').bind(claveBienDespues(id)),
@@ -44,7 +53,7 @@ export async function anotarAyudaTocada(db: D1Database, id: string, tocadoEn?: n
  * la misma escritura, así dos respuestas a la vez no se pisan) el caso no cambia: si se sabe que se tocó
  * antes que la ayuda, se ignora; si fue después o no se sabe, queda anotado.
  */
-export async function anotarBien(db: D1Database, id: string, tocadoEn?: number): Promise<void> {
+export async function anotarBien(db: D1Database, id: string, hora?: number): Promise<void> {
   const r = await db
     .prepare(
       `UPDATE emergencias_viaje SET respuesta = 'bien', respondida_en = datetime('now')
@@ -61,7 +70,7 @@ export async function anotarBien(db: D1Database, id: string, tocadoEn?: number):
           SELECT 1 FROM flex_avisos a WHERE a.clave = ?3 AND CAST(a.ruta_id AS INTEGER) > ?4)
        ON CONFLICT(clave) DO NOTHING`,
     )
-    .bind(claveBienDespues(id), id, claveAyuda(id), tocadoEn ?? Number.MAX_SAFE_INTEGER)
+    .bind(claveBienDespues(id), id, claveAyuda(id), horaCreible(hora) ?? Number.MAX_SAFE_INTEGER)
     .run()
     .catch((e: unknown) => console.error('pánico: anotar «sin querer» después de la ayuda', e));
 }
