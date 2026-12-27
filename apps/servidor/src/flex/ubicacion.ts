@@ -1,6 +1,11 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { ESTADOS_FINALES_PAQUETE, perfilFlex, telefonoInternacional } from '@tumbite/compartido';
+import {
+  ESTADOS_FINALES_PAQUETE,
+  lugarBloqueado,
+  perfilFlex,
+  telefonoInternacional,
+} from '@tumbite/compartido';
 import type { Env } from '../env';
 import { nuevoToken, sha256 } from '../cripto';
 import { type Variables, base, exigir } from '../sesion';
@@ -111,7 +116,8 @@ export async function vincularDestinatarios(db: D1Database, envioIds: string[], 
       )
       .bind(u.id)
       .all<{ direccion: string; lat: number; lng: number; instrucciones: string }>();
-    const unica = dirs.length === 1 ? dirs[0] : undefined;
+    // C-LUGARES-SANCIONADOS: una casa en un lugar bloqueado no pasa al envío.
+    const unica = dirs.length === 1 && !lugarBloqueado(dirs[0]!) ? dirs[0] : undefined;
     if (unica)
       await db
         .prepare(
@@ -401,7 +407,7 @@ flexUbicacion.get('/mis-paquetes', async (c) => {
     )
     .bind(u.id)
     .all<{ direccion: string; lat: number; lng: number; instrucciones: string }>();
-  const casa = casas.length === 1 ? casas[0] : undefined;
+  const casa = casas.length === 1 && !lugarBloqueado(casas[0]!) ? casas[0] : undefined;
   if (casa)
     await db
       .prepare(

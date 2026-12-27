@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { sinPlusCode } from './puntoExacto';
+import { lugarBloqueado } from './geobloqueo';
 
 /**
  * C-DIRECCION-SUGERENCIAS (regla de Richard, 28 oct 2026): TODA casilla de dirección sugiere
@@ -87,6 +88,8 @@ export function useSugerenciasDireccion(op: {
   const [sugerencias, setSugerencias] = useState<SugerenciaDireccion[]>([]);
   const [agotado, setAgotado] = useState(false);
   const [buscando, setBuscando] = useState(false);
+  // C-LUGARES-SANCIONADOS: lo escrito o lo elegido es un lugar donde Divoox no puede prestar servicio.
+  const [sinServicio, setSinServicio] = useState(false);
   const sesion = useRef(nuevaSesionLugares());
   const reloj = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ultima = useRef('');
@@ -104,6 +107,7 @@ export function useSugerenciasDireccion(op: {
   /** Llamar en cada tecla: espera un respiro y pide las sugerencias de lo último escrito. */
   const buscar = useCallback((texto: string) => {
     ultima.current = texto;
+    setSinServicio(false);
     if (reloj.current) clearTimeout(reloj.current);
     if (texto.trim().length < (opRef.current.minimo ?? MINIMO_SUGERENCIAS)) {
       setSugerencias([]);
@@ -121,13 +125,15 @@ export function useSugerenciasDireccion(op: {
       // Día nuevo (o casilla sin tope): se puede volver a buscar.
       setAgotado(false);
       const { pedir, pais, cerca } = opRef.current;
-      pedir<{ sugerencias: SugerenciaDireccion[] }>(
+      pedir<{ sugerencias: SugerenciaDireccion[]; sinServicio?: boolean }>(
         'GET',
         rutaSugerencias(texto, sesion.current, { pais, cerca }),
       )
         .then((r) => {
           // Solo si sigue siendo lo último escrito (una respuesta vieja no pisa la nueva).
-          if (ultima.current === texto) setSugerencias(r.sugerencias.map(limpiarSugerencia));
+          if (ultima.current !== texto) return;
+          setSugerencias(r.sugerencias.map(limpiarSugerencia));
+          setSinServicio(r.sinServicio === true);
         })
         .catch(() => setSugerencias([]))
         .finally(() => {
@@ -145,8 +151,15 @@ export function useSugerenciasDireccion(op: {
         `/datos/lugares/punto/${encodeURIComponent(id)}?sesion=${sesion.current}`,
       );
       // C-SIN-PLUS-CODE: el destino elegido nunca lleva plus code (aunque el servidor sea viejo).
-      return { ...r, direccion: sinPlusCode(r.direccion) || r.direccion };
-    } catch {
+      const d = { ...r, direccion: sinPlusCode(r.direccion) || r.direccion };
+      if (!lugarBloqueado({ direccion: d.direccion, ...d.punto })) return d;
+      setSinServicio(true);
+      return null;
+    } catch (e) {
+      if (
+        (e as { datos?: { codigo?: unknown } } | null)?.datos?.codigo === 'direccion_no_permitida'
+      )
+        setSinServicio(true);
       return null;
     } finally {
       sesion.current = nuevaSesionLugares();
@@ -154,7 +167,7 @@ export function useSugerenciasDireccion(op: {
   }, []);
 
   const cerrar = useCallback(() => setSugerencias([]), []);
-  return { sugerencias, buscar, elegir, cerrar, agotado, buscando };
+  return { sugerencias, buscar, elegir, cerrar, agotado, buscando, sinServicio };
 }
 
 // C-LUGARES-PROPIOS (27 nov 2026): cómo se compara un nombre de lugar, igual en el buscador de la

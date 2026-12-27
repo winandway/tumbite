@@ -33,6 +33,8 @@ import {
   errorCasilla,
   almacenDeSesion,
   tomarDireccionDeLlegada,
+  limpiarLlegada,
+  llegadaBloqueada,
 } from '@tumbite/compartido';
 import {
   Boton,
@@ -386,8 +388,13 @@ function PantallaCarrito() {
   const { cambiar: cambiarBorrador } = b;
   useEffect(() => {
     const dePortada = tomarDireccionDeLlegada(almacenDeSesion());
-    const escrita = direccionUrl ? String(direccionUrl) : dePortada;
-    if (escrita && !b.valores.direccion) cambiarBorrador('direccion', escrita);
+    // C-LUGARES-SANCIONADOS: ni el enlace ni lo que quedó escrito de antes ponen un lugar sin servicio.
+    const escrita = direccionUrl
+      ? (limpiarLlegada({ direccion: String(direccionUrl) })?.direccion ?? null)
+      : dePortada;
+    const puesta = llegadaBloqueada({ direccion: b.valores.direccion }) ? '' : b.valores.direccion;
+    if (escrita && !puesta) cambiarBorrador('direccion', escrita);
+    else if (puesta !== b.valores.direccion) cambiarBorrador('direccion', '');
     // Solo al abrir.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [direccionUrl]);

@@ -93,17 +93,51 @@ export function lugarSimulado(valor: string | null | undefined): LugarConexion |
 
 /** Nombres de los países bloqueados como pueden aparecer escritos en una dirección. */
 const NOMBRES_PAISES: Record<string, string[]> = {
-  CU: ['cuba', 'republica de cuba', 'republic of cuba'],
-  IR: ['iran', 'islamic republic of iran', 'republica islamica de iran'],
+  CU: ['cuba', 'republica de cuba', 'republic of cuba', 'isla de cuba', '古巴'],
+  IR: ['iran', 'islamic republic of iran', 'republica islamica de iran', '伊朗'],
   KP: [
     'north korea',
     'corea del norte',
     "democratic people's republic of korea",
     'dprk',
     'republica popular democratica de corea',
+    '朝鲜',
   ],
-  SY: ['syria', 'siria', 'syrian arab republic', 'republica arabe siria'],
+  SY: ['syria', 'siria', 'syrian arab republic', 'republica arabe siria', '叙利亚'],
 };
+
+/** C-LUGARES-SANCIONADOS: las regiones ocupadas como las escriben Google y las personas. */
+const NOMBRES_REGIONES_ESCRITAS: [codigo: string, nombre: RegExp][] = [
+  ['UA-43', /\b(crimea|krym|sevastopol|simferopol)\b|克里米亚/],
+  ['UA-14', /\bdonetsk\b|顿涅茨克/],
+  ['UA-09', /\b(luhansk|lugansk)\b|卢甘斯克/],
+];
+/** Con la región escrita, estas palabras no la convierten en otro lugar. */
+const RELLENO_REGION =
+  /\b(oblast|region|province|provincia|republic|republica|peoples?|people's|popular|autonomous|autonoma|of|de|del|la|the|ukraine|ucrania|russia|rusia)\b/g;
+
+/**
+ * C-LUGARES-SANCIONADOS: ciudades cuyo nombre a secas no deja duda. Solo se usan cuando la persona no dio
+ * nada más (`?direccion=la habana`, una dirección sin punto): «Varadero, Miami» sigue siendo de Miami.
+ */
+const CIUDADES_A_SECAS = [
+  ['CU', 'la habana', 'havana', 'habana', 'varadero', 'santiago de cuba', 'camaguey', 'holguin'],
+  ['CU', 'guantanamo', 'guantanamo bay', 'pinar del rio', 'trinidad de cuba', 'trinidad cuba'],
+  ['CU', 'matanzas de cuba', 'matanzas cuba', 'cienfuegos cuba', 'santa clara cuba'],
+  ['IR', 'tehran', 'teheran'],
+  ['KP', 'pyongyang', 'pionyang'],
+  ['SY', 'aleppo', 'alepo'],
+  ['UA-43', 'sevastopol', 'sebastopol', 'simferopol'],
+] as const;
+/** Estas existen también en otros países (Damascus, Maryland): solo con su país escrito. */
+const CIUDADES_CON_PAIS = [['SY', 'damascus', 'damasco']] as const;
+
+/** Sin tildes, en minúsculas y sin signos: «República  de Cuba.» → «republica de cuba». */
+const llano = (s: string) =>
+  sinTildes(s)
+    .replace(/[.,;:¡!¿?"()/\\-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 /**
  * ¿El país de una dirección (de entrega o de facturación) está bloqueado? Acepta el código ISO
@@ -113,16 +147,68 @@ const NOMBRES_PAISES: Record<string, string[]> = {
 export function paisDeDireccionBloqueado(texto: string | null | undefined): string | null {
   const t = String(texto ?? '').trim();
   if (!t) return null;
-  const ultimo = sinTildes(t.split(',').pop() ?? '')
+  const partes = t.split(/[,\n，]/).filter((x) => x.trim());
+  let ultimo = sinTildes(partes.at(-1) ?? '')
     .replace(/\s+/g, ' ')
     .replace(/[.]+$/, '');
+  // «La Habana, Cuba 10400»: el código postal no esconde el país.
+  if (partes.length > 1) ultimo = ultimo.replace(/\b\d{5}[\d-]*\b/g, '').trim();
   if (/^[a-z]{2}$/.test(ultimo) && PAISES_BLOQUEADOS.includes(ultimo.toUpperCase()))
     return ultimo.toUpperCase();
   for (const [codigo, nombres] of Object.entries(NOMBRES_PAISES))
     if (nombres.includes(ultimo)) return codigo;
+  const todo = llano(t);
+  // Sin comas: «Calle 23 Vedado La Habana Cuba».
+  for (const [codigo, ...ciudades] of [...CIUDADES_A_SECAS, ...CIUDADES_CON_PAIS])
+    for (const nombre of new Map(Object.entries(NOMBRES_PAISES)).get(codigo) ?? [])
+      if (ciudades.some((x) => todo === `${x} ${nombre}` || todo.endsWith(` ${x} ${nombre}`)))
+        return codigo;
   // Las regiones ocupadas escritas en la dirección («Simferopol, Crimea»).
-  const todo = sinTildes(t);
-  if (/\b(crimea|krym|sevastopol|simferopol)\b/.test(todo)) return 'UA-43';
+  const sinPuntos = sinTildes(t);
+  for (const [codigo, nombre] of NOMBRES_REGIONES_ESCRITAS) {
+    if (!nombre.test(sinPuntos)) continue;
+    // Crimea, en cualquier parte del texto, como siempre. Donetsk y Luhansk también existen fuera
+    // (una calle, la Donetsk de Rostov): cuentan si la dirección termina en ellas o en su país.
+    if (codigo === 'UA-43') return codigo;
+    const fin = sinTildes(partes.at(-1) ?? '');
+    if (
+      nombre.test(fin) ||
+      (/\b(ukraine|ucrania|russia|rusia)\b/.test(fin) && !/rostov/.test(todo))
+    )
+      return codigo;
+  }
+  return null;
+}
+
+/**
+ * C-LUGARES-SANCIONADOS: ¿lo escrito en un buscador es solo el nombre de un lugar bloqueado («cuba»,
+ * «República de Cuba», «Crimea»), o termina en su país («La Habana, Cuba»)? Entonces la lista sale vacía.
+ * Las dos primeras letras de otra cosa («ir», «cu») no cuentan.
+ */
+export function busquedaBloqueada(texto: string | null | undefined): string | null {
+  const q = llano(String(texto ?? ''));
+  if (q.length < 3 && /^[a-z0-9 ]*$/.test(q)) return null;
+  for (const [codigo, nombres] of Object.entries(NOMBRES_PAISES))
+    if (nombres.some((n) => llano(n) === q)) return codigo;
+  const region = q.replace(RELLENO_REGION, ' ').replace(/\s+/g, ' ').trim();
+  for (const [codigo, nombre] of NOMBRES_REGIONES_ESCRITAS)
+    if (region.replace(nombre, '').trim() === '' && nombre.test(region)) return codigo;
+  return String(texto ?? '').includes(',') ? paisDeDireccionBloqueado(texto) : null;
+}
+
+/**
+ * Una ciudad bloqueada escrita sin su país, cuando no hay punto que diga otra cosa: el texto entero («La
+ * Habana») o su última parte («Calle 23, La Habana»). «Calle La Habana, Valencia» y «Little Havana» no.
+ */
+export function ciudadBloqueadaASecas(texto: string | null | undefined): string | null {
+  const q = llano(
+    String(texto ?? '')
+      .split(/[,\n，]/)
+      .filter((x) => x.trim())
+      .at(-1) ?? '',
+  );
+  for (const [codigo, ...ciudades] of CIUDADES_A_SECAS)
+    if ((ciudades as readonly string[]).includes(q)) return codigo;
   return null;
 }
 
@@ -164,13 +250,245 @@ function dentro(lat: number, lng: number, contorno: readonly [number, number][])
   return adentro;
 }
 
+/**
+ * C-LUGARES-SANCIONADOS: los demás lugares bloqueados, por DENTRO de su frontera (nunca tocan una ciudad
+ * vecina: Basora, Erbil, Bakú, Paju, Dandong, Trípoli, Kilis, Irbid, Taganrog). Lo que quede pegado a la
+ * frontera lo decide el país que da Google o el texto.
+ */
+const CONTORNOS_BLOQUEADOS: readonly (readonly [string, readonly [number, number][]])[] = [
+  ['CU', CONTORNO_CUBA],
+  [
+    'IR',
+    [
+      [37.9, 45.0],
+      [38.7, 45.2],
+      [38.75, 46.5],
+      [39.2, 47.8],
+      [38.4, 48.4],
+      [37.5, 49.2],
+      [36.8, 51.0],
+      [36.9, 54.0],
+      [37.3, 55.5],
+      [37.9, 57.0],
+      [37.2, 58.5],
+      [36.5, 60.9],
+      [34.5, 60.6],
+      [33.0, 60.3],
+      [31.4, 61.4],
+      [29.5, 60.7],
+      [27.0, 62.6],
+      [25.4, 61.4],
+      [25.6, 59.0],
+      [25.8, 57.4],
+      [26.9, 56.7],
+      [26.7, 54.6],
+      [27.6, 52.6],
+      [28.9, 50.8],
+      [30.1, 49.6],
+      [30.4, 48.4],
+      [31.0, 48.0],
+      [32.3, 47.8],
+      [33.0, 46.6],
+      [33.8, 46.0],
+      [34.8, 46.0],
+      [35.3, 46.4],
+      [36.0, 46.4],
+      [36.8, 45.3],
+    ],
+  ],
+  [
+    'KP',
+    [
+      [39.9, 124.6],
+      [38.1, 124.9],
+      [37.95, 125.6],
+      [37.95, 126.5],
+      [38.35, 126.95],
+      [38.65, 128.1],
+      [39.2, 127.6],
+      [39.8, 127.6],
+      [40.0, 128.2],
+      [40.8, 129.7],
+      [41.8, 129.9],
+      [42.25, 130.4],
+      [42.2, 129.6],
+      [41.9, 129.0],
+      [41.3, 128.0],
+      [41.3, 127.0],
+      [40.8, 126.1],
+      [40.4, 125.1],
+    ],
+  ],
+  [
+    'SY',
+    [
+      [32.8, 36.15],
+      [33.45, 36.1],
+      [33.75, 36.4],
+      [34.2, 36.75],
+      [34.6, 36.55],
+      [34.72, 36.1],
+      [35.0, 35.9],
+      [35.5, 35.76],
+      [35.8, 35.95],
+      [35.85, 36.3],
+      [36.2, 36.8],
+      [36.55, 36.95],
+      [36.6, 38.0],
+      [36.6, 40.0],
+      [36.9, 41.2],
+      [36.6, 41.5],
+      [34.5, 40.8],
+      [33.4, 38.7],
+      [32.5, 37.1],
+      [32.6, 36.45],
+    ],
+  ],
+  [
+    'UA-43',
+    [
+      [46.0, 33.6],
+      [45.9, 34.5],
+      [45.4, 35.4],
+      [45.5, 36.5],
+      [45.0, 36.45],
+      [44.9, 35.2],
+      [44.3, 34.0],
+      [44.35, 33.3],
+      [45.3, 32.3],
+      [45.6, 32.5],
+    ],
+  ],
+  [
+    'UA-14',
+    [
+      [46.95, 37.2],
+      [47.1, 38.1],
+      [47.6, 38.25],
+      [47.95, 38.35],
+      [48.4, 38.4],
+      [48.95, 38.2],
+      [48.95, 37.6],
+      [48.6, 37.0],
+      [48.1, 36.85],
+      [47.6, 37.0],
+    ],
+  ],
+  [
+    'UA-09',
+    [
+      [48.0, 38.5],
+      [47.95, 39.5],
+      [48.2, 39.65],
+      [48.6, 39.65],
+      [49.1, 39.8],
+      [49.5, 39.4],
+      [49.7, 38.3],
+      [49.1, 38.1],
+      [48.95, 38.25],
+      [48.4, 38.45],
+    ],
+  ],
+];
+
 /** ¿Ese punto (entrega, recogida, destino) cae en Cuba? */
 export function puntoEnCuba(lat: unknown, lng: unknown): boolean {
-  const la = Number(lat);
-  const lo = Number(lng);
-  if (!Number.isFinite(la) || !Number.isFinite(lo)) return false;
-  return dentro(la, lo, CONTORNO_CUBA);
+  return puntoBloqueado(lat, lng) === 'CU';
 }
+
+const numero = (x: unknown) =>
+  typeof x === 'number' || (typeof x === 'string' && x.trim()) ? Number(x) : NaN;
+
+/** C-LUGARES-SANCIONADOS: el lugar bloqueado donde cae ese punto, o null. */
+export function puntoBloqueado(lat: unknown, lng: unknown): string | null {
+  const la = numero(lat);
+  const lo = numero(lng);
+  if (!Number.isFinite(la) || !Number.isFinite(lo)) return null;
+  return CONTORNOS_BLOQUEADOS.find(([, contorno]) => dentro(la, lo, contorno))?.[0] ?? null;
+}
+
+/**
+ * C-LUGARES-SANCIONADOS: la regla ÚNICA para un lugar (una sugerencia, una dirección guardada, un punto
+ * elegido). Mira el texto y el punto; con un punto fuera de los lugares bloqueados, el nombre de una
+ * ciudad a secas no basta.
+ */
+export function lugarBloqueado(l: {
+  direccion?: string | null;
+  lat?: unknown;
+  lng?: unknown;
+}): string | null {
+  const conPunto = Number.isFinite(numero(l.lat)) && Number.isFinite(numero(l.lng));
+  return (
+    puntoBloqueado(l.lat, l.lng) ??
+    paisDeDireccionBloqueado(l.direccion) ??
+    (conPunto ? null : ciudadBloqueadaASecas(l.direccion))
+  );
+}
+
+/** Pares de coordenadas de un objeto: `lat`/`lng`, `lugarLat`/`lugarLng`, `negocio_lat`/`negocio_lng`… */
+const LATITUD = /^(.*?)(lat|latitude|latitud)$/i;
+const TEXTO_DE_LUGAR = /direccion|address/i;
+const CIUDAD = /^(ciudad|city)$/i;
+const PAIS = /^(pais|country|lugar_?pais)$/i;
+const HONDO = 12;
+
+/**
+ * C-LUGARES-SANCIONADOS: recorre lo que mandó una pantalla (en cualquier nivel) y dice si trae un lugar
+ * bloqueado: la clave del dato, o null. Así vale para toda ruta, también las que todavía no existen.
+ * «Cuba» en la casilla de la ciudad, sola, es también un pueblo de Misuri: ahí decide el país o el punto.
+ */
+export function lugarBloqueadoEnDatos(datos: unknown, hondo = 0): string | null {
+  if (!datos || typeof datos !== 'object' || hondo > HONDO) return null;
+  if (Array.isArray(datos)) {
+    for (const x of datos) {
+      const r = lugarBloqueadoEnDatos(x, hondo + 1);
+      if (r) return r;
+    }
+    return null;
+  }
+  const entradas = Object.entries(datos as Record<string, unknown>);
+  const porClave = new Map(entradas);
+  // Con un punto al lado, decide el punto («La Habana» es también un pueblo de Venezuela).
+  const conPunto = entradas.some(([k, v]) => LATITUD.test(k) && Number.isFinite(numero(v)));
+  for (const [clave, valor] of entradas) {
+    // Las áreas dibujadas en el panel llegan como pares [lat, lng].
+    if (
+      clave === 'poligono' &&
+      Array.isArray(valor) &&
+      valor.some((p) => Array.isArray(p) && puntoBloqueado(p[0], p[1]))
+    )
+      return clave;
+    if (valor && typeof valor === 'object') {
+      const r = lugarBloqueadoEnDatos(valor, hondo + 1);
+      if (r) return `${clave}.${r}`;
+      continue;
+    }
+    const m = LATITUD.exec(clave);
+    if (m) {
+      const antes = m[1] ?? '';
+      const lng = ['lng', 'Lng', 'lon', 'Lon', 'longitude', 'Longitude', 'longitud', 'Longitud']
+        .map((x) => porClave.get(antes + x))
+        .find((x) => x != null);
+      if (puntoBloqueado(valor, lng)) return clave;
+    }
+    if (typeof valor !== 'string' || !valor.trim()) continue;
+    if (
+      TEXTO_DE_LUGAR.test(clave) &&
+      (paisDeDireccionBloqueado(valor) || (!conPunto && ciudadBloqueadaASecas(valor)))
+    )
+      return clave;
+    if (CIUDAD.test(clave) && valor.includes(',') && paisDeDireccionBloqueado(valor)) return clave;
+    if (PAIS.test(clave) && paisDeDireccionBloqueado(valor)) return clave;
+  }
+  return null;
+}
+
+/** Lo que ve la persona: corto, normal y sin nombrar el lugar (C-LUGARES-SANCIONADOS). */
+export const TEXTO_SIN_SERVICIO_EN_LUGAR = {
+  es: 'No hay servicio en ese lugar. Escribe otra dirección.',
+  en: 'There is no service at that location. Enter another address.',
+  zh: '该地点暂无服务，请输入其他地址。',
+} as const;
 
 /** El texto de la pantalla y del error «no disponible en tu región», en los dos idiomas. */
 export const TEXTOS_REGION_NO_DISPONIBLE = {

@@ -3,9 +3,16 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
-import { partirDireccion, sinPlusCode } from '@tumbite/compartido';
+import {
+  PAISES_BLOQUEADOS,
+  busquedaBloqueada,
+  jurisdiccionBloqueada,
+  lugarBloqueado,
+  partirDireccion,
+  sinPlusCode,
+} from '@tumbite/compartido';
 import { zonaPara, zonaParaCuenta } from './zonas';
-import { ErrorDatos } from '../validar';
+import { ErrorDatos, errorLugarBloqueado } from '../validar';
 import {
   PREFIJO_LUGAR_PROPIO,
   PREFIJO_TABULADOR,
@@ -61,6 +68,9 @@ lugares.get('/lugares/sugerencias', async (c) => {
       lng: z.coerce.number().min(-180).max(180).optional(),
     })
     .parse(c.req.query());
+  // C-LUGARES-SANCIONADOS (27 dic 2026, Stripe): «cuba» a secas, o un país bloqueado, no busca nada.
+  if (busquedaBloqueada(q.q) || (q.pais && PAISES_BLOQUEADOS.includes(q.pais)))
+    return c.json({ sugerencias: [], sinServicio: true });
   const db = base(c);
   // C-DESTINO-TABULADOR (26 nov 2026, robot P2: en El Vigía «KM 9» traía lugares de Colombia, República
   // Dominicana y Bolivia): la ciudad de la persona, por dónde está o, si la pantalla no lo manda, por
@@ -153,7 +163,14 @@ lugares.get('/lugares/sugerencias', async (c) => {
   }
   const deGoogle = crudas
     .map((x) => x.placePrediction)
-    .filter((x): x is Prediccion => Boolean(x?.placeId));
+    .filter((x): x is Prediccion => Boolean(x?.placeId))
+    // C-LUGARES-SANCIONADOS: Google no da el código del país aquí; decide el texto completo y, si viene
+    // partido, también el nombre con su zona («Cuba» a secas no trae zona).
+    .filter((x) => {
+      const p = x.structuredFormat;
+      const partido = [p?.mainText?.text, p?.secondaryText?.text].filter(Boolean).join(', ');
+      return ![x.text?.text, partido].some((t) => lugarBloqueado({ direccion: t }));
+    });
   return c.json({
     sugerencias: [
       ...delTabulador,
@@ -181,7 +198,11 @@ lugares.get('/lugares/punto/:id', async (c) => {
   // C-DESTINO-TABULADOR y C-LUGARES-PROPIOS: un lugar propio o un destino del tabulador trae su punto
   // de la base, sin llamar a Google.
   const propio = await puntoDeLugar(base(c), id);
-  if (propio) return c.json(propio);
+  if (propio) {
+    if (lugarBloqueado({ direccion: propio.direccion, ...propio.punto }))
+      throw errorLugarBloqueado();
+    return c.json(propio);
+  }
   if (!/^[A-Za-z0-9_-]{10,300}$/.test(id))
     throw new ErrorDatos('Esa dirección no existe.', undefined, 404);
   const sesion = c.req.query('sesion');
@@ -189,7 +210,11 @@ lugares.get('/lugares/punto/:id', async (c) => {
   const url = new URL(`https://places.googleapis.com/v1/places/${id}`);
   if (sesion && /^[A-Za-z0-9_-]{8,64}$/.test(sesion)) url.searchParams.set('sessionToken', sesion);
   const r = await fetch(url, {
-    headers: { 'X-Goog-Api-Key': k, 'X-Goog-FieldMask': 'location,formattedAddress' },
+    headers: {
+      'X-Goog-Api-Key': k,
+      // C-LUGARES-SANCIONADOS: con el país y la región de Google (mismo precio que la dirección).
+      'X-Goog-FieldMask': 'location,formattedAddress,addressComponents',
+    },
     signal: AbortSignal.timeout(TIEMPO_MS),
   }).catch((e: unknown) => {
     console.error('lugares: Google no respondió', e);
@@ -204,7 +229,18 @@ lugares.get('/lugares/punto/:id', async (c) => {
   const d = (await r.json()) as {
     location?: { latitude: number; longitude: number };
     formattedAddress?: string;
+    addressComponents?: ParteDireccion[];
   };
+  // C-LUGARES-SANCIONADOS: un id de antes o guardado en el teléfono tampoco entrega sus coordenadas.
+  if (
+    partesBloqueadas(d.addressComponents) ||
+    lugarBloqueado({
+      direccion: d.formattedAddress,
+      lat: d.location?.latitude,
+      lng: d.location?.longitude,
+    })
+  )
+    throw errorLugarBloqueado();
   if (!d.location) throw new ErrorDatos('Esa dirección no existe.', undefined, 404);
   return c.json({
     punto: { lat: d.location.latitude, lng: d.location.longitude },
@@ -212,6 +248,19 @@ lugares.get('/lugares/punto/:id', async (c) => {
     direccion: sinPlusCode(d.formattedAddress ?? '') || (d.formattedAddress ?? ''),
   });
 });
+
+type ParteDireccion = { shortText?: string; longText?: string; types?: string[] };
+/** ¿El país o la región que da Google están bloqueados? */
+function partesBloqueadas(partes: ParteDireccion[] | undefined): boolean {
+  const de = (tipo: string) => partes?.find((x) => x.types?.includes(tipo));
+  const region = de('administrative_area_level_1');
+  return Boolean(
+    jurisdiccionBloqueada({
+      pais: de('country')?.shortText,
+      region: region?.longText ?? region?.shortText,
+    }),
+  );
+}
 
 type CiudadPersona = {
   id: string;
@@ -333,13 +382,16 @@ lugares.get('/lugares/recientes', async (c) => {
     .bind(u.id, zona?.id ?? null)
     .all<{ direccion: string; lat: number; lng: number; en: string }>();
   return c.json({
-    destinos: results.map((x) => ({
-      // C-SIN-PLUS-CODE: también lo guardado antes del arreglo.
-      direccion: sinPlusCode(x.direccion) || x.direccion,
-      lat: Number(x.lat),
-      lng: Number(x.lng),
-      en: `${String(x.en).replace(' ', 'T')}Z`,
-    })),
+    destinos: results
+      // C-LUGARES-SANCIONADOS: lo guardado de antes tampoco se ofrece.
+      .filter((x) => !lugarBloqueado(x))
+      .map((x) => ({
+        // C-SIN-PLUS-CODE: también lo guardado antes del arreglo.
+        direccion: sinPlusCode(x.direccion) || x.direccion,
+        lat: Number(x.lat),
+        lng: Number(x.lng),
+        en: `${String(x.en).replace(' ', 'T')}Z`,
+      })),
   });
 });
 
@@ -407,6 +459,9 @@ export function nombreSinNumero(direccion: string): { titulo: string; detalle: s
   return { titulo: limpio || titulo, detalle: /\d/.test(detalle) ? '' : detalle };
 }
 type Popular = { titulo: string; detalle: string; lat: number; lng: number };
+/** C-LUGARES-SANCIONADOS: ni los populares calculados ni los guardados del día. */
+const sinBloqueados = (l: Popular[]) =>
+  l.filter((x) => !lugarBloqueado({ direccion: x.detalle, lat: x.lat, lng: x.lng }));
 
 /**
  * C-DESTINO-POPULARES: lo más pedido en la ciudad por varias personas distintas (5 o más en 90 días),
@@ -444,7 +499,10 @@ lugares.get('/lugares/populares', async (c) => {
     // C-SIN-PLUS-CODE: una lista guardada antes del arreglo también sale sin códigos de mapa.
     return c.json({
       ...g,
-      lugares: g.lugares.map((l) => ({ ...l, detalle: sinPlusCode(String(l.detalle ?? '')) })),
+      lugares: sinBloqueados(g.lugares).map((l) => ({
+        ...l,
+        detalle: sinPlusCode(String(l.detalle ?? '')),
+      })),
     });
   }
   const { results } = await db
@@ -472,6 +530,7 @@ lugares.get('/lugares/populares', async (c) => {
     );
     if (!lista.length) origen = 'ninguno';
   }
+  lista = sinBloqueados(lista);
   // «Ninguno» también se guarda, pero solo una hora (el día que se enciende el mapa, sale pronto).
   await db
     .prepare(
