@@ -610,7 +610,10 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
       ),
     ),
   );
-  const idiomaOferta = idiomaDeLaPeticion((n) => c.req.header(n));
+  // El idioma de la app; si no lo manda, el de su cuenta.
+  const idiomaOferta = c.req.header('x-idioma')
+    ? idiomaDeLaPeticion((n) => c.req.header(n))
+    : u.idioma;
   return c.json({
     ofertas: results.map((f, i) => {
       const origen = { lat: Number(f.origen_lat), lng: Number(f.origen_lng) };
