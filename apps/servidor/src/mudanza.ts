@@ -82,6 +82,8 @@ const REFERENCIAS_PROPIAS: Readonly<Record<string, ReadonlyArray<[string, string
     ['autor_id', 'usuarios'],
     ['reporta_id', 'usuarios'],
   ],
+  // C-CAMILA-AUDITOR: el historial sigue a su asunto, y el asunto a su persona.
+  auditor_historial: [['asunto_id', 'auditor_asuntos']],
 };
 
 /**

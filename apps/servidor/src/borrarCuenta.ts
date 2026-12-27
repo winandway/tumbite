@@ -11,6 +11,24 @@ import { liberarSaldoViaje, saldoLibroCliente, sentenciasCierreSaldo } from './s
 import { vencerLotes } from './saldoLotes';
 
 /**
+ * C-CAMILA-AUDITOR: los asuntos de esa persona y su historial. Va antes de borrar sus conversaciones,
+ * porque el asunto se reconoce también por el mensaje del que salió (dos fichas pudieron unirse).
+ */
+function sentenciasBorrarDelAuditor(
+  db: D1Database,
+  ...persona: [usuarioId: string, correo: string, canonico: string, telefono: string]
+) {
+  const suyos = `SELECT id FROM auditor_asuntos WHERE persona_id IN (SELECT id FROM camila_personas
+      WHERE usuario_id = ?1 OR correo = ?2 OR correo = ?3 OR telefono = ?4)
+    UNION SELECT id FROM camila_mensajes WHERE persona_id IN (SELECT id FROM camila_personas
+      WHERE usuario_id = ?1 OR correo = ?2 OR correo = ?3 OR telefono = ?4)`;
+  return [
+    db.prepare(`DELETE FROM auditor_historial WHERE asunto_id IN (${suyos})`).bind(...persona),
+    db.prepare(`DELETE FROM auditor_asuntos WHERE id IN (${suyos})`).bind(...persona),
+  ];
+}
+
+/**
  * C-BORRAR-DESDE-SUPERADMIN (4 nov 2026): el borrado de una cuenta, en UNA sola pieza. Lo usan la app
  * (DELETE /datos/cuentas/yo, la persona borra la suya) y el superadmin (soporte borra una cuenta
  * creada con un correo equivocado). Lo que prometen la política de privacidad y /delete-account:
@@ -277,6 +295,14 @@ export async function borrarCuenta(
       (SELECT id FROM camila_personas WHERE usuario_id=?1 OR correo=?2 OR correo=?3 OR telefono=?4))`,
       )
       .bind(u.id, u.correo, correoCanonico(u.correo), canon?.telefono_canonico ?? '-'),
+    // C-CAMILA-AUDITOR: sus asuntos y su historial, antes que los mensajes de los que salen.
+    ...sentenciasBorrarDelAuditor(
+      db,
+      u.id,
+      u.correo,
+      correoCanonico(u.correo),
+      canon?.telefono_canonico ?? '-',
+    ),
     ...sentenciasBorrarDeCamila(db, u.id, u.correo, canon?.telefono_canonico ?? null),
     db
       .prepare(

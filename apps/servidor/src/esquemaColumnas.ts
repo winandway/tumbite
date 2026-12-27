@@ -6007,5 +6007,34 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "corregido_por",
     "primera_vez",
     "ultima_vez"
+  ],
+  "auditor_asuntos": [
+    "id",
+    "persona_id",
+    "canal",
+    "tema",
+    "temas",
+    "estado",
+    "razon",
+    "evidencia",
+    "comprobable",
+    "contesto",
+    "inicio_en",
+    "fin_en",
+    "respuesta_en",
+    "ultimo_id",
+    "ultimo_en",
+    "revisar_hasta",
+    "reglas",
+    "cambiado_en"
+  ],
+  "auditor_historial": [
+    "asunto_id",
+    "en",
+    "antes",
+    "estado",
+    "razon",
+    "evidencia",
+    "reglas"
   ]
 };
