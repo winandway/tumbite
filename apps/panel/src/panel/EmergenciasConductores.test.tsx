@@ -91,7 +91,9 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: la pantalla del equipo', () => {
   });
 
   it('una de antes va aparte, con su fecha, sin rojo ni «LLAMAR YA»', async () => {
-    pintar([emergencia({ id: 'inc-vieja', creado_en: '2026-10-30 14:00:00', anterior: 1 })]);
+    pintar([
+      emergencia({ id: 'inc-vieja', creado_en: '2026-10-30 14:00:00', anterior: 1, plegada: 1 }),
+    ]);
     const aparte = within(await screen.findByTestId('emergencias-anteriores'));
     expect(aparte.getByText('Anteriores sin cerrar (1)')).toBeTruthy();
     const tarjeta = aparte.getByTestId('caso-panico-inc-vieja');
@@ -102,6 +104,23 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: la pantalla del equipo', () => {
     expect(within(tarjeta).queryByRole('alert')).toBeNull();
     // Ninguna está pasando ahora: la pantalla lo dice.
     expect(screen.getByText('No hay emergencias abiertas.')).toBeTruthy();
+  });
+
+  it('una de antes pero de hoy queda arriba, a la vista y en ámbar, debajo de la que está pasando', async () => {
+    pintar([
+      emergencia({ id: 'inc-hoy', anterior: 1, plegada: 0 }),
+      emergencia({ id: 'inc-viva' }),
+      emergencia({ id: 'inc-vieja', anterior: 1, plegada: 1 }),
+    ]);
+    const hoy = await screen.findByTestId('caso-panico-inc-hoy');
+    expect(hoy.className).toContain('caso-panico-ambar');
+    expect(hoy.textContent).toContain('Quedó sin cerrar: confirma cómo está');
+    expect(hoy.closest('details')).toBeNull();
+    const orden = screen
+      .getAllByTestId(/^caso-panico-inc-/)
+      .map((x) => x.getAttribute('data-testid'));
+    expect(orden).toEqual(['caso-panico-inc-viva', 'caso-panico-inc-hoy', 'caso-panico-inc-vieja']);
+    expect(screen.queryByText('No hay emergencias abiertas.')).toBeNull();
   });
 
   it('las cerradas dicen quién la atendió y cómo terminó; se leen solo al pedirlas', async () => {

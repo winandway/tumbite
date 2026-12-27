@@ -2,6 +2,7 @@ import { formatearMonto } from '@tumbite/compartido';
 import type { Env } from './env';
 import { ErrorDatos } from './validar';
 import { notificar } from './notificaciones';
+import { SIN_COBRO_RETENIDO } from './cobroRetenido';
 import { medirViajeReal } from './regalosDivoox';
 import { CUENTA_REAL_SQL } from './regaloTodas';
 import { CUENTA_TUMBITE, escribirEnLibro } from './internacional/libro';
@@ -514,11 +515,15 @@ async function vigilarViajesCortos(db: D1Database, conductorId: string) {
 
 export const CONCEPTO_CLIENTES_CONDUCTOR = 'premio_clientes_conductor';
 
-/** Lo acreditado y lo que espera, por moneda, en centavos. */
+/**
+ * Lo acreditado y lo que espera, por moneda, en centavos. Un viaje con el cobro en revisión o rechazado
+ * no suma: si ya se había acreditado, se compensa con lo siguiente que gane.
+ */
 async function cuentasDe(db: D1Database, conductorId: string) {
   const { results } = await db
     .prepare(
-      `SELECT g.pais, g.moneda, SUM(g.parte) / 100 AS ganado,
+      `SELECT g.pais, g.moneda,
+              SUM(CASE WHEN ${SIN_COBRO_RETENIDO('g.operacion_id')} THEN g.parte ELSE 0 END) / 100 AS ganado,
               (SELECT COALESCE(SUM(l.monto), 0) FROM libro l WHERE l.cuenta_id = ?1 AND l.bolsillo = 'prepago'
                  AND l.concepto = '${CONCEPTO_CLIENTES_CONDUCTOR}' AND l.moneda = g.moneda AND l.pais = g.pais) AS acreditado
          FROM ganancias_clientes_conductor g WHERE g.conductor_id = ?1 GROUP BY g.pais, g.moneda`,

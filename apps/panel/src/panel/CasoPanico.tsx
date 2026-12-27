@@ -26,7 +26,8 @@ import './casoPanico.css';
  *
  * C-EMERGENCIA-CONDUCTOR-SE-ATIENDE (26 dic 2026): la misma tarjeta para la emergencia que un conductor toca
  * en Driver (`rol: 'repartidor'`). A él nadie le pregunta antes si está bien: nace en rojo. Una de
- * antes que nunca se cerró (`anterior`) se ve sin rojo y con su fecha: no está pasando ahora.
+ * antes que nunca se cerró (`anterior`) se ve en ámbar y con su fecha; si es de hace más de un día
+ * (`plegada`), en gris.
  */
 export type CasoPanicoDatos = Record<string, unknown> & { id: unknown; operacion_id?: unknown };
 
@@ -41,6 +42,7 @@ const T = {
     rojoSinRespuesta: 'No contestó en 2 minutos',
     rojoBoton: 'Tocó el botón de emergencia',
     anterior: 'Quedó sin cerrar, no está pasando ahora',
+    anteriorReciente: 'Quedó sin cerrar: confirma cómo está',
     horaDesconocida: 'hora desconocida',
     recien: 'hace menos de un minuto',
     conductorUltima: 'Última ubicación del conductor',
@@ -105,6 +107,7 @@ const T = {
     rojoSinRespuesta: 'No answer in 2 minutes',
     rojoBoton: 'Pressed the emergency button',
     anterior: 'Left open, not happening now',
+    anteriorReciente: 'Left open: check that they are OK',
     horaDesconocida: 'time unknown',
     recien: 'less than a minute ago',
     conductorUltima: 'Driver’s last location',
@@ -209,8 +212,11 @@ export function CasoPanico({
   const respuesta = caso.respuesta == null ? null : txt(caso.respuesta);
   const deConductor = caso.rol === 'repartidor';
   const anterior = deConductor && Number(caso.anterior ?? 0) === 1;
+  const plegada = deConductor && Number(caso.plegada ?? 0) === 1;
   const color = anterior
-    ? 'neutro'
+    ? plegada
+      ? 'neutro'
+      : 'ambar'
     : deConductor
       ? 'rojo'
       : colorCasoPanico({
@@ -339,14 +345,15 @@ export function CasoPanico({
     { quien: t.conductor, nombre: txt(caso.conductor_nombre), tel: txt(caso.conductor_telefono) },
   ].filter((x) => x.nombre);
 
-  const estado =
-    color === 'neutro'
+  const estado = anterior
+    ? plegada
       ? t.anterior
-      : color === 'rojo'
-        ? `${t.rojo} · ${deConductor ? t.rojoBoton : respuesta === 'ayuda' ? t.rojoAyuda : t.rojoSinRespuesta}`
-        : color === 'verde'
-          ? t.verde
-          : t.ambar;
+      : t.anteriorReciente
+    : color === 'rojo'
+      ? `${t.rojo} · ${deConductor ? t.rojoBoton : respuesta === 'ayuda' ? t.rojoAyuda : t.rojoSinRespuesta}`
+      : color === 'verde'
+        ? t.verde
+        : t.ambar;
 
   return (
     <article className={`caso-panico caso-panico-${color}`} data-testid={`caso-panico-${id}`}>

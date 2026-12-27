@@ -326,8 +326,17 @@ type Abierto = {
   minutos: number;
 };
 
-/** Los pánicos de los últimos minutos sin atender ni abiertos por nadie. */
-async function panicosAbiertos(db: D1Database): Promise<Abierto[]> {
+/**
+ * Los pánicos de los últimos minutos sin atender ni abiertos por nadie. Con `solo`, ese y nada más, aunque
+ * alguien ya haya abierto el aviso (la persona volvió a tocar el botón: `avisarOtroToque`).
+ */
+async function panicosAbiertos(db: D1Database, solo?: string): Promise<Abierto[]> {
+  const cuales = (t: 'e' | 'i') =>
+    solo
+      ? `${t}.id = ?`
+      : `${t}.creado_en >= datetime('now', ?)
+          AND NOT EXISTS (SELECT 1 FROM flex_avisos f WHERE f.clave = 'panico:' || ${t}.id || ':visto')`;
+  const valor = solo ?? `-${VENTANA_MIN} minutes`;
   const { results } = await db
     .prepare(
       `SELECT e.id, e.actor_id AS actor, e.rol, o.zona_id AS zona, u.nombre, u.telefono, e.lat, e.lng,
@@ -335,21 +344,75 @@ async function panicosAbiertos(db: D1Database): Promise<Abierto[]> {
               CAST((julianday('now') - julianday(e.creado_en)) * 1440 AS INTEGER) AS minutos
          FROM emergencias_viaje e JOIN operaciones o ON o.id = e.operacion_id
          JOIN usuarios u ON u.id = e.actor_id
-        WHERE e.atendida_en IS NULL AND e.creado_en >= datetime('now', ?)
-          AND NOT EXISTS (SELECT 1 FROM flex_avisos f WHERE f.clave = 'panico:' || e.id || ':visto')
+        WHERE e.atendida_en IS NULL AND ${cuales('e')}
        UNION ALL
        SELECT i.id, i.repartidor_id, 'repartidor', d.zona_id, u.nombre, u.telefono, i.lat, i.lng,
               CASE WHEN i.pedido_id IS NULL THEN '' ELSE 'Pedido ' || i.pedido_id END,
               CAST((julianday('now') - julianday(i.creado_en)) * 1440 AS INTEGER)
          FROM incidentes_repartidor i JOIN usuarios u ON u.id = i.repartidor_id
          LEFT JOIN repartidores d ON d.usuario_id = i.repartidor_id
-        WHERE i.tipo = 'emergencia' AND i.atendida_en IS NULL AND i.creado_en >= datetime('now', ?)
-          AND NOT EXISTS (SELECT 1 FROM flex_avisos f WHERE f.clave = 'panico:' || i.id || ':visto')
+        WHERE i.tipo = 'emergencia' AND i.atendida_en IS NULL AND ${cuales('i')}
        LIMIT 20`,
     )
-    .bind(`-${VENTANA_MIN} minutes`, `-${VENTANA_MIN} minutes`)
+    .bind(valor, valor)
     .all<Abierto>();
   return results;
+}
+
+/** El mismo aviso al celular otra vez, a los mismos destinos (nunca otro SMS). Devuelve a cuántos. */
+async function avisarDeNuevo(
+  env: Env,
+  db: D1Database,
+  a: Abierto,
+  coletilla: { es: string; en: string },
+): Promise<number> {
+  let avisados = 0;
+  const p: Panico = {
+    usuarioId: a.actor,
+    zonaId: a.zona,
+    rol: a.rol,
+    nombre: a.nombre,
+    telefono: a.telefono,
+    lat: a.lat,
+    lng: a.lng,
+    referencia: a.referencia,
+    panicoId: a.id,
+  };
+  const d = await destinosPanico(
+    env,
+    db,
+    a.zona ??
+      (a.lat != null && a.lng != null
+        ? ((await zonaPara(db, a.lat, a.lng, false))?.id ?? null)
+        : null),
+  );
+  const dbAviso = d.central ? (baseCentral(env) ?? db) : db;
+  for (const u of d.usuarios) {
+    await notificar(env, dbAviso, u, (i) => {
+      const aviso = avisoPanico(p, d.zona, i);
+      return {
+        ...aviso,
+        titulo: `${aviso.titulo} · ${i === 'en' ? coletilla.en : coletilla.es}`,
+      };
+    }).catch((e: unknown) => console.error('pánico: aviso repetido', String(e)));
+    avisados++;
+  }
+  return avisados;
+}
+
+/**
+ * C-EMERGENCIA-CONDUCTOR-SE-ATIENDE (26 dic 2026): la persona volvió a tocar el botón y su caso sigue sin
+ * atender. Vuelve a avisar en ese momento al celular de los mismos destinos, aunque alguno ya haya
+ * abierto el primer aviso. Sin otro SMS ni otro correo.
+ */
+export async function avisarOtroToque(env: Env, db: D1Database, id: string): Promise<number> {
+  let avisados = 0;
+  for (const a of await panicosAbiertos(db, id))
+    avisados += await avisarDeNuevo(env, db, a, {
+      es: 'volvió a tocar el botón',
+      en: 'pressed the button again',
+    });
+  return avisados;
 }
 
 /** Una vuelta del reloj: repite lo que toca repetir. Devuelve cuántos avisos repitió. */
@@ -365,36 +428,7 @@ export async function insistirPanicos(env: Env, db: D1Database): Promise<number>
       .bind(`panico:${a.id}:${vuelta}`, a.actor)
       .run();
     if (!marca.meta.changes) continue;
-    const p: Panico = {
-      usuarioId: a.actor,
-      zonaId: a.zona,
-      rol: a.rol,
-      nombre: a.nombre,
-      telefono: a.telefono,
-      lat: a.lat,
-      lng: a.lng,
-      referencia: a.referencia,
-      panicoId: a.id,
-    };
-    const d = await destinosPanico(
-      env,
-      db,
-      a.zona ??
-        (a.lat != null && a.lng != null
-          ? ((await zonaPara(db, a.lat, a.lng, false))?.id ?? null)
-          : null),
-    );
-    const dbAviso = d.central ? (baseCentral(env) ?? db) : db;
-    for (const u of d.usuarios) {
-      await notificar(env, dbAviso, u, (i) => {
-        const aviso = avisoPanico(p, d.zona, i);
-        return {
-          ...aviso,
-          titulo: `${aviso.titulo} · ${i === 'en' ? 'still unanswered' : 'sin atender'}`,
-        };
-      }).catch((e: unknown) => console.error('pánico: repetición', String(e)));
-      repetidos++;
-    }
+    repetidos += await avisarDeNuevo(env, db, a, { es: 'sin atender', en: 'still unanswered' });
   }
   return repetidos;
 }
@@ -473,10 +507,11 @@ export async function panicosSinAtender(db: D1Database) {
             AND creado_en >= datetime('now', '-1 day')
             AND (respuesta = 'ayuda' OR (escalada_en IS NOT NULL AND COALESCE(respuesta, '') <> 'bien'))) AS en_rojo,
          (SELECT COUNT(*) FROM incidentes_repartidor i WHERE ${CONDUCTOR_SIN_ATENDER}) AS repartidores,
-         (SELECT MAX(creado_en) FROM (
-            SELECT creado_en FROM emergencias_viaje WHERE atendida_en IS NULL
-              AND creado_en >= datetime('now', '-1 day')
-            UNION ALL SELECT i.creado_en FROM incidentes_repartidor i WHERE ${CONDUCTOR_SIN_ATENDER})) AS ultimo`,
+         -- El último TOQUE: si alguien vuelve a tocar, lo que se había silenciado suena otra vez.
+         (SELECT MAX(en) FROM (
+            SELECT COALESCE(ultimo_toque_en, creado_en) AS en FROM emergencias_viaje
+             WHERE atendida_en IS NULL AND creado_en >= datetime('now', '-1 day')
+            UNION ALL SELECT COALESCE(i.ultimo_toque_en, i.creado_en) FROM incidentes_repartidor i WHERE ${CONDUCTOR_SIN_ATENDER})) AS ultimo`,
     )
     .first<{
       viajes: number;

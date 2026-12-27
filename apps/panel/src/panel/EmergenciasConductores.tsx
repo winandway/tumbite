@@ -6,9 +6,9 @@ import { Hora } from './horario';
 
 /**
  * C-EMERGENCIA-CONDUCTOR-SE-ATIENDE (26 dic 2026, orden de Gerencia) — todos los países. Las emergencias
- * que tocó un conductor en Driver, con la MISMA tarjeta que las de un viaje. Arriba, las que están
- * pasando; aparte y plegadas, las que quedaron sin cerrar de antes, cada una con su fecha: se cierran a
- * mano, sin rojo, para que nadie crea que ocurren ahora. Sin ninguna, no dibuja nada.
+ * que tocó un conductor en Driver, con la MISMA tarjeta que las de un viaje. Arriba y a la vista, las que
+ * están pasando (rojo) y las de hoy que quedaron sin cerrar de antes (ámbar). Aparte y plegadas, las de
+ * hace más de un día, cada una con su fecha: se cierran a mano, sin rojo. Sin ninguna, no dibuja nada.
  */
 const T = {
   es: {
@@ -37,6 +37,9 @@ const T = {
   },
 };
 
+/** De antes de publicar este cambio y de hace más de un día: va en «Anteriores sin cerrar». */
+export const estaPlegada = (c: CasoPanicoDatos) => Number(c.plegada ?? 0) === 1;
+
 type Pedir = React.ComponentProps<typeof CasoPanico>['pedir'];
 
 export function EmergenciasConductores({
@@ -56,9 +59,11 @@ export function EmergenciasConductores({
 }) {
   const t = enIdioma(T, idioma);
   if (!casos.length) return null;
-  const esAnterior = (c: CasoPanicoDatos) => Number(c.anterior ?? 0) === 1;
-  const ahora = casos.filter((c) => !esAnterior(c));
-  const anteriores = casos.filter(esAnterior);
+  const anteriores = casos.filter(estaPlegada);
+  // Primero las que están pasando; después las de hoy sin cerrar.
+  const alaVista = casos
+    .filter((c) => !estaPlegada(c))
+    .sort((a, b) => Number(a.anterior ?? 0) - Number(b.anterior ?? 0));
   const tarjeta = (c: CasoPanicoDatos) => {
     const r = rutas(c);
     return (
@@ -77,7 +82,7 @@ export function EmergenciasConductores({
   return (
     <section data-testid="emergencias-conductores">
       <h3>{t.titulo}</h3>
-      {ahora.length ? <div className="casos-panico">{ahora.map(tarjeta)}</div> : null}
+      {alaVista.length ? <div className="casos-panico">{alaVista.map(tarjeta)}</div> : null}
       {anteriores.length ? (
         <details className="emergencias-anteriores" data-testid="emergencias-anteriores">
           <summary>{t.anteriores(anteriores.length)}</summary>

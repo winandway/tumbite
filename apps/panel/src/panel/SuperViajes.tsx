@@ -19,7 +19,7 @@ import { DinamicaCiudad, vecesDe } from './DinamicaCiudad';
 import { Enlace } from '../Enlace';
 import { AyudaAqui } from './AyudaAqui';
 import { CasoPanico, type CasoPanicoDatos } from './CasoPanico';
-import { EmergenciasConductores, EmergenciasCerradas } from './EmergenciasConductores';
+import { EmergenciasConductores, EmergenciasCerradas, estaPlegada } from './EmergenciasConductores';
 import { MarcaVerificado } from './MarcaVerificado';
 import { PestanasViajes } from './SuperViajesFijos';
 import { PreciosZona } from './PreciosZona';
@@ -530,7 +530,7 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
         {t.emergencias} <AyudaAqui guia="panic-case-step-by-step" idioma={idioma} />
       </h2>
       {!datos?.emergencias.length ? (
-        deConductores.some((e) => Number(e.anterior ?? 0) !== 1) ? null : (
+        deConductores.some((e) => !estaPlegada(e)) ? null : (
           <p>{t.sinEmergencias}</p>
         )
       ) : (

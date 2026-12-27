@@ -67,7 +67,10 @@ export async function abrirCasoConductor(db: D1Database, id: string): Promise<vo
 /**
  * Los mismos campos que lee la tarjeta del caso de un viaje. `i.*` a propósito: la hora de la ubicación
  * (`ubicacion_en`) llega sola el día que la tabla la tenga, sin que esta consulta la nombre.
- * `anterior`: no está pasando ahora (es de antes de este cambio, o lleva más de un día sin cerrar).
+ * `anterior`: no se está siguiendo en vivo (nació antes de publicar este cambio, `seguimiento = 0`, o
+ * lleva más de un día sin cerrar): se ve sin rojo y con su fecha. Lo que decide es la PUBLICACIÓN, no la
+ * edad: solo el código nuevo pone `seguimiento = 1`.
+ * `plegada`: además es de hace más de un día. Una de antes pero de HOY queda a la vista.
  */
 const SQL_CASOS_CONDUCTOR = `
   SELECT i.*, 'repartidor' AS rol, u.nombre, u.telefono, d.codigo, d.zona_id, z.nombre AS zona,
@@ -75,7 +78,9 @@ const SQL_CASOS_CONDUCTOR = `
          d.lat AS conductor_lat, d.lng AS conductor_lng, d.ubicacion_en AS conductor_ubicacion_en,
          CASE WHEN (i.seguimiento = 0 AND i.creado_en < datetime('now', '-30 minutes'))
                 OR COALESCE(i.ultimo_toque_en, i.creado_en) < datetime('now', '-1 day')
-              THEN 1 ELSE 0 END AS anterior
+              THEN 1 ELSE 0 END AS anterior,
+         CASE WHEN i.seguimiento = 0 AND i.creado_en < datetime('now', '-1 day')
+              THEN 1 ELSE 0 END AS plegada
     FROM incidentes_repartidor i
     JOIN usuarios u ON u.id = i.repartidor_id
     LEFT JOIN repartidores d ON d.usuario_id = i.repartidor_id

@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { numeroEmergencia } from '@tumbite/compartido';
 import {
+  avisarOtroToque,
   avisarResponsableZona,
   smsDePanicoPermitido,
   marcarPanicoVisto,
@@ -52,10 +53,14 @@ seguridadRepartidor.post('/repartidor/emergencia', async (c) => {
   const db = base(c);
   const r = await datosRepartidor(db, u.id);
   // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: otro toque suyo en 5 minutos sobre un caso ABIERTO es el mismo caso
-  // (como el del pasajero): se suma y no repite avisos. Con el caso cerrado, nace otro y avisa de nuevo.
+  // (como el del pasajero): se suma, vuelve a avisar al celular y no repite el SMS. Cerrado, nace otro.
   const ya = await sumarToqueConductor(db, u.id, d);
-  if (ya)
+  if (ya) {
+    await avisarOtroToque(c.env, db, ya.id).catch((e: unknown) =>
+      console.error('seguridad: aviso de otro toque', e),
+    );
     return c.json({ numero: numeroEmergencia(r?.pais), panicoId: ya.id, toques: ya.toques }, 201);
+  }
   const panicoId = nuevoId();
   await db
     .prepare(

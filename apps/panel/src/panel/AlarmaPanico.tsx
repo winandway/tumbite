@@ -10,7 +10,9 @@ import './alarmaPanico.css';
  *   Una lectura chica; mirar no escribe nada.
  * - Con un pánico abierto: franja roja fija arriba, la sirena propia de pánico en bucle, el título de
  *   la pestaña parpadea y, si el navegador dio permiso, un aviso del sistema.
- * - «Silenciar» calla la sirena hasta que llegue un pánico NUEVO; la franja sigue roja hasta que se
+ * - «Silenciar» calla la sirena en ESTA computadora (todas sus pestañas, también al recargar o al ir a
+ *   «Ver y atender») hasta que llegue un pánico NUEVO, alguien vuelva a tocar el botón o uno suba a
+ *   rojo. Las demás computadoras siguen sonando. La franja sigue roja hasta que se
  *   atiende en «Viajes» (también la de un conductor: C-EMERGENCIA-CONDUCTOR-SE-ATIENDE).
  */
 export type EstadoPanico = { cantidad: number; ultimo: string | null; enRojo?: number };
@@ -22,9 +24,46 @@ export type EstadoPanico = { cantidad: number; ultimo: string | null; enRojo?: n
 export const claveSilencio = (e: EstadoPanico | null) =>
   !e?.ultimo ? null : e.enRojo ? `${e.ultimo}|${e.enRojo}` : e.ultimo;
 
-/** Suena si hay pánicos abiertos y lo que hay no es lo que ya se silenció. */
-export const debeSonar = (e: EstadoPanico | null, silenciado: string | null) =>
-  Boolean(e && e.cantidad > 0 && e.ultimo && claveSilencio(e) !== silenciado);
+const partes = (clave: string) => {
+  const [ultimo = '', rojos = '0'] = clave.split('|');
+  return { ultimo, rojos: Number(rojos) || 0 };
+};
+
+/** Suena si hay algo más nuevo, o más casos en rojo, que lo que ya se silenció. */
+export const debeSonar = (e: EstadoPanico | null, silenciado: string | null) => {
+  if (!e || e.cantidad <= 0 || !e.ultimo) return false;
+  if (!silenciado) return true;
+  const s = partes(silenciado);
+  return e.ultimo > s.ultimo || (e.enRojo ?? 0) > s.rojos;
+};
+
+/**
+ * Lo silenciado, puesto al día: si alguien atendió uno de los rojos, el siguiente que suba a rojo tiene
+ * que sonar (atender uno nunca vuelve a encender la sirena, pero tampoco deja un hueco callado).
+ */
+export const silencioAlDia = (e: EstadoPanico, silenciado: string | null) => {
+  if (!silenciado) return null;
+  const s = partes(silenciado);
+  const rojos = Math.min(s.rojos, e.enRojo ?? 0);
+  return rojos ? `${s.ultimo}|${rojos}` : s.ultimo;
+};
+
+const LLAVE_SILENCIO = 'divoox-panico-silenciado';
+/** Se guarda en el navegador; si no deja, el silencio dura lo que dure la pestaña. */
+const guardarSilencio = (clave: string | null) => {
+  try {
+    if (clave) window.localStorage.setItem(LLAVE_SILENCIO, clave);
+  } catch (e) {
+    console.warn('pánico del panel: no se pudo guardar el silencio', e);
+  }
+};
+const leerSilencio = () => {
+  try {
+    return window.localStorage.getItem(LLAVE_SILENCIO);
+  } catch {
+    return null;
+  }
+};
 
 const TEXTOS = {
   es: {
@@ -38,6 +77,7 @@ const TEXTOS = {
         : `LLAMAR YA: ${n} pánicos pidieron ayuda o no contestaron en 2 minutos`,
     ver: 'Ver y atender',
     silenciar: 'Silenciar',
+    silenciada: 'Sirena silenciada en esta computadora. El caso sigue abierto.',
     titulo: '‼ PÁNICO',
     aviso: 'Alguien tocó el botón de pánico en Divoox',
   },
@@ -50,6 +90,7 @@ const TEXTOS = {
         : `CALL NOW: ${n} panic alerts asked for help or did not answer in 2 minutes`,
     ver: 'View and respond',
     silenciar: 'Mute',
+    silenciada: 'Siren muted on this computer. The case is still open.',
     titulo: '‼ PANIC',
     aviso: 'Someone pressed the panic button on Divoox',
   },
@@ -60,7 +101,7 @@ const CADA_MS = 30_000;
 export function AlarmaPanico({ idioma, base }: { idioma: 'es' | 'en'; base: string }) {
   const t = idioma === 'en' ? TEXTOS.en : TEXTOS.es;
   const [estado, setEstado] = useState<EstadoPanico | null>(null);
-  const [silenciado, setSilenciado] = useState<string | null>(null);
+  const [silenciado, setSilenciado] = useState<string | null>(leerSilencio);
   const sirena = useRef<HTMLAudioElement | null>(null);
   const avisado = useRef<string | null>(null);
 
@@ -69,7 +110,15 @@ export function AlarmaPanico({ idioma, base }: { idioma: 'es' | 'en'; base: stri
     const leer = () =>
       void pedir<EstadoPanico>('GET', '/datos/admin/panico/sin-atender')
         .then((r) => {
-          if (vivo) setEstado({ cantidad: r.cantidad, ultimo: r.ultimo, enRojo: r.enRojo ?? 0 });
+          if (!vivo) return;
+          const e = { cantidad: r.cantidad, ultimo: r.ultimo, enRojo: r.enRojo ?? 0 };
+          setEstado(e);
+          // Lo que otra pestaña de esta computadora ya silenció, también vale aquí.
+          setSilenciado((antes) => {
+            const nuevo = silencioAlDia(e, leerSilencio() ?? antes);
+            guardarSilencio(nuevo);
+            return nuevo;
+          });
         })
         .catch((e: unknown) => console.warn('pánico del panel: no se pudo leer', e));
     leer();
@@ -136,11 +185,17 @@ export function AlarmaPanico({ idioma, base }: { idioma: 'es' | 'en'; base: stri
         <button
           type="button"
           className="boton secundario"
-          onClick={() => setSilenciado(claveSilencio(estado))}
+          onClick={() => {
+            const clave = claveSilencio(estado);
+            guardarSilencio(clave);
+            setSilenciado(clave);
+          }}
         >
           {t.silenciar}
         </button>
-      ) : null}
+      ) : (
+        <span>{t.silenciada}</span>
+      )}
     </div>
   );
 }

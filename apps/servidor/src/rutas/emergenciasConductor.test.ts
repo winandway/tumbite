@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PERMISO_PANICO_ZONA } from '@tumbite/compartido';
 import type { Env } from '../env';
+import { COLUMNAS } from '../esquema';
 import { insistirPanicos } from '../panicoZona';
 import { type Mundo, mundo as mundoGerente } from '../pruebas/agentesMundo';
 import { mundo } from '../pruebas/ayuda';
@@ -202,17 +203,40 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: se atiende y se cierra', () => {
 });
 
 describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: dos toques', () => {
-  it('dos toques seguidos son UN caso que dice cuántas veces, sin repetir los avisos', async () => {
+  it('dos toques seguidos son UN caso: vuelve a avisar al celular, sin otro SMS ni otro correo', async () => {
     const { m, urls } = abrir();
     const admin = await m.cuenta('admin', 'Soporte Divoox');
+    await m.DB.prepare("UPDATE usuarios SET correo = 'equipo@ejemplo.com' WHERE id = ?")
+      .bind(admin.id)
+      .run();
+    await m.llamar(
+      'POST',
+      '/datos/dispositivos',
+      { token: 'ExponentPushToken[equipo-ejemplo]', plataforma: 'android', app: 'repartidor' },
+      admin.token,
+    );
     const c = await conductor(m);
     await tocar(m, c.token);
-    const avisos = urls.length;
+    const [primero] = await abiertas(m, admin.token);
+    // Aunque alguien ya abrió el primer aviso: abrirlo no es atender.
+    await m.llamar('POST', `/datos/panico/${primero!.id}/visto`, {}, admin.token);
+    await m.DB.prepare(
+      "UPDATE incidentes_repartidor SET creado_en = datetime('now', '-9 seconds')",
+    ).run();
+    const ultimo = async () =>
+      (await m.llamar('GET', ALARMA, undefined, admin.token)).datos.ultimo as string;
+    const silenciado = await ultimo();
+    const alCelular = () => urls.filter((x) => x.includes('exp.host')).length;
+    const antesCelular = alCelular();
+    const otros = urls.length - antesCelular;
     const otra = await tocar(m, c.token, { lat: 25.78, lng: -80.2 });
     expect(otra.estado).toBe(201);
     expect(otra.datos.numero).toBe('911');
     expect(await cuantas(m)).toBe(1);
-    expect(urls.length).toBe(avisos);
+    expect(alCelular()).toBeGreaterThan(antesCelular);
+    expect(urls.length - alCelular()).toBe(otros);
+    // La sirena del panel vuelve a sonar aunque se hubiera silenciado: el último toque es más nuevo.
+    expect((await ultimo()) > silenciado).toBe(true);
     // Vale el último lugar desde donde pidió ayuda.
     expect((await abiertas(m, admin.token))[0]).toMatchObject({ toques: 2, lat: 25.78 });
   });
@@ -286,6 +310,41 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: las de antes', () => {
     );
     expect(r.estado, JSON.stringify(r.datos)).toBe(200);
     expect(await abiertas(m, admin.token)).toHaveLength(horas.length - 1);
+  });
+});
+
+describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: el día de la publicación', () => {
+  it('una de hace 3 horas, anterior a la publicación: no suena ni avisa, y queda a la vista para cerrarla', async () => {
+    const { m, urls } = abrir();
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    const c = await conductor(m);
+    // La tabla de antes: sin la marca. La emergencia ya está cuando llega la columna nueva.
+    const definicion = COLUMNAS.find(
+      ([t, col]) => t === 'incidentes_repartidor' && col === 'seguimiento',
+    )?.[2];
+    expect(definicion).toBeTruthy();
+    await m.DB.prepare('DROP INDEX IF EXISTS incidentes_emergencia_abierta').run();
+    await m.DB.prepare('ALTER TABLE incidentes_repartidor DROP COLUMN seguimiento').run();
+    await vieja(m, c.id, 'de-hoy', '-3 hours');
+    await vieja(m, c.id, 'de-octubre', '-57 days');
+    await m.DB.prepare(
+      `ALTER TABLE incidentes_repartidor ADD COLUMN seguimiento ${String(definicion)}`,
+    ).run();
+    const antes = urls.length;
+    expect(await insistirPanicos({ DB: m.DB } as unknown as Env, m.DB)).toBe(0);
+    expect((await m.llamar('GET', ALARMA, undefined, admin.token)).datos).toMatchObject({
+      cantidad: 0,
+      ultimo: null,
+    });
+    expect(urls.length).toBe(antes);
+    const lista = await abiertas(m, admin.token);
+    expect(lista.map((e) => [e.id, e.anterior, e.plegada])).toEqual([
+      ['de-hoy', 1, 0],
+      ['de-octubre', 1, 1],
+    ]);
+    // Una nueva, después de publicar, sí suena.
+    await tocar(m, c.token);
+    expect((await m.llamar('GET', ALARMA, undefined, admin.token)).datos.cantidad).toBe(1);
   });
 });
 
