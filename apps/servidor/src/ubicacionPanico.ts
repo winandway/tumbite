@@ -179,7 +179,10 @@ const enlace = (p: { lat: number; lng: number }) =>
 const duenoEn = (d: Dueno) =>
   d === 'pasajero' ? 'passenger' : d === 'conductor' ? 'driver' : 'courier';
 
-/** El enlace del mapa y, siempre, de quién es la ubicación, de cuándo, y si no es reciente. */
+/**
+ * De quién es la ubicación, de cuándo, si no es reciente y, al final, el enlace del mapa: los recortes
+ * de los SMS conservan lo que va antes del enlace.
+ */
 export function textoLugar(l: LugarPanico, i: Idioma = 'es'): string {
   const en = i === 'en';
   if (l.lat == null || l.lng == null) {
@@ -198,7 +201,7 @@ export function textoLugar(l: LugarPanico, i: Idioma = 'es'): string {
     ...(l.edadS != null && l.edadS > NO_RECIENTE_S ? [en ? 'not recent' : 'no es reciente'] : []),
     ...(l.deConductor ? [en ? 'the passenger’s did not arrive' : 'la del pasajero no llegó'] : []),
   ];
-  return `${enlace({ lat: l.lat, lng: l.lng })} (${partes.join(', ')})`;
+  return `${partes.join(', ')}: ${enlace({ lat: l.lat, lng: l.lng })}`;
 }
 
 const OTRA = {

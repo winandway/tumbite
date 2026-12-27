@@ -85,7 +85,7 @@ export function avisoPanico(p: Panico, zona: string | null, i: Idioma) {
       cuerpo:
         i === 'en'
           ? `Same alert from ${ROL_EN[p.rol]} ${quien} (phone ${tel}). Now: ${textoLugar(lugar, i)}`
-          : `La misma alerta de ${ROL[p.rol]} ${quien} (tel. ${tel}). Ahora: ${textoLugar(lugar, i)}`,
+          : `La misma alerta del ${p.rol} ${quien} (tel. ${tel}). Ahora: ${textoLugar(lugar, i)}`,
       canal: 'panico' as const,
       datos: { tipo: 'panico', ...(p.panicoId ? { panicoId: p.panicoId } : {}) },
     };
@@ -209,10 +209,23 @@ export async function saludPanicoDestino(_env: Env, db: D1Database): Promise<'ok
   return f ? 'ok' : 'error';
 }
 
+/** El mismo aviso en un solo SMS (+58), con de quién es la ubicación y de cuándo. */
+export const panicoCorto = (p: Panico, zona: string) =>
+  cortoPanico(
+    {
+      ...(p.lugar ?? sinLugar(p.rol)),
+      nombre: p.nombre,
+      telefono: p.telefono,
+      ubicacionNueva: p.ubicacionNueva,
+    },
+    ROL[p.rol],
+    zona,
+  );
+
 export function textoPanico(p: Panico, zona: string): string {
   const lugar = p.lugar ?? sinLugar(p.rol);
   if (p.ubicacionNueva)
-    return `Divoox PÁNICO en ${zona}, ubicación nueva de la misma alerta de ${ROL[p.rol]} ${p.nombre || 'sin nombre'} (tel. ${p.telefono || 'sin teléfono'}): ${textoLugar(lugar)}`;
+    return `Divoox PÁNICO en ${zona}, ubicación nueva de la misma alerta del ${p.rol} ${p.nombre || 'sin nombre'} (tel. ${p.telefono || 'sin teléfono'}): ${textoLugar(lugar)}`;
   const base = [
     `Divoox PÁNICO en ${zona}: ${ROL[p.rol]} ${p.nombre || 'sin nombre'}`,
     `tel. ${p.telefono || 'sin teléfono'} pidió ayuda.`,
@@ -296,16 +309,7 @@ export async function avisarResponsableZona(env: Env, db: D1Database, p: Panico)
         tipo: TIPO_SMS_PANICO,
         telefono: d.telefono,
         texto: textoPanico(p, d.zona ?? ''),
-        textoCorto: cortoPanico(
-          {
-            ...(p.lugar ?? sinLugar(p.rol)),
-            nombre: p.nombre,
-            telefono: p.telefono,
-            ubicacionNueva: p.ubicacionNueva,
-          },
-          ROL[p.rol],
-          d.zona ?? '',
-        ),
+        textoCorto: panicoCorto(p, d.zona ?? ''),
       }))
     )
       enviados++;
@@ -319,6 +323,7 @@ export async function avisarResponsableZona(env: Env, db: D1Database, p: Panico)
         'sistema',
         textoPanico(p, d.zona ?? 'una zona sin responsable'),
         TIPO_SMS_PANICO,
+        panicoCorto(p, d.zona ?? 'sin responsable'),
       ).catch((e: unknown) => {
         console.error('pánico: SMS al equipo central', String(e));
         return 0;
@@ -366,11 +371,7 @@ type Abierto = {
   minutos: number;
 };
 
-/** Los pánicos de los últimos minutos sin atender ni abiertos por nadie. */
-async function panicosAbiertos(db: D1Database): Promise<Abierto[]> {
-  const { results } = await db
-    .prepare(
-      `SELECT e.id, e.actor_id AS actor, e.rol, o.zona_id AS zona, u.nombre, u.telefono, e.lat, e.lng, e.ubicacion_en,
+const SQL_ABIERTOS = `SELECT e.id, e.actor_id AS actor, e.rol, o.zona_id AS zona, u.nombre, u.telefono, e.lat, e.lng, e.ubicacion_en,
               d.lat AS c_lat, d.lng AS c_lng, d.ubicacion_en AS c_en,
               'Viaje ' || e.operacion_id AS referencia,
               CAST((julianday('now') - julianday(e.creado_en)) * 1440 AS INTEGER) AS minutos
@@ -388,11 +389,24 @@ async function panicosAbiertos(db: D1Database): Promise<Abierto[]> {
          LEFT JOIN repartidores d ON d.usuario_id = i.repartidor_id
         WHERE i.tipo = 'emergencia' AND i.creado_en >= datetime('now', ?)
           AND NOT EXISTS (SELECT 1 FROM flex_avisos f WHERE f.clave = 'panico:' || i.id || ':visto')
-       LIMIT 20`,
-    )
-    .bind(`-${VENTANA_MIN} minutes`, `-${VENTANA_MIN} minutes`)
-    .all<Abierto>();
-  return results;
+       LIMIT 20`;
+
+/** Los pánicos de los últimos minutos sin atender ni abiertos por nadie. */
+async function panicosAbiertos(db: D1Database): Promise<Abierto[]> {
+  const leer = async (sql: string) =>
+    (
+      await db
+        .prepare(sql)
+        .bind(`-${VENTANA_MIN} minutes`, `-${VENTANA_MIN} minutes`)
+        .all<Abierto>()
+    ).results;
+  try {
+    return await leer(SQL_ABIERTOS);
+  } catch (e) {
+    // Una base que todavía no tiene la columna de la hora: se insiste igual, con «hora desconocida».
+    console.error('pánico: los abiertos, sin la hora de la ubicación', e);
+    return leer(SQL_ABIERTOS.replace(/\b[ei]\.ubicacion_en\b/g, 'NULL AS ubicacion_en'));
+  }
 }
 
 /** Una vuelta del reloj: repite lo que toca repetir. Devuelve cuántos avisos repitió. */

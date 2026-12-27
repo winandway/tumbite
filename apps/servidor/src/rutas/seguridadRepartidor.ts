@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { numeroEmergencia } from '@tumbite/compartido';
 import {
   avisarResponsableZona,
+  panicoCorto,
   smsDePanicoPermitido,
   marcarPanicoVisto,
   panicosSinAtender,
@@ -65,6 +66,18 @@ seguridadRepartidor.post('/repartidor/emergencia', async (c) => {
     .bind(panicoId, u.id, d.pedidoId ?? null, lugar.lat, lugar.lng)
     .run();
   await anotarHora(db, 'incidentes_repartidor', panicoId, horaDeLectura(lugar.edadS));
+  const panico = {
+    usuarioId: u.id,
+    zonaId: r?.zona_id,
+    rol: 'repartidor' as const,
+    nombre: r?.nombre ?? '',
+    telefono: r?.telefono,
+    lugar,
+    referencia: d.pedidoId ? `Pedido ${d.pedidoId}` : '',
+    panicoId,
+    // El SMS al equipo sale abajo: si la zona no tiene responsable, no se repite.
+    smsEquipoHecho: true,
+  };
   const donde = [textoLugar(lugar), textoOtra(lugar)].filter(Boolean).join(' ');
   for (const para of await correosEquipo(c.env, 'sistema'))
     await enviarCorreo(c.env, {
@@ -78,21 +91,14 @@ seguridadRepartidor.post('/repartidor/emergencia', async (c) => {
     await smsEquipo(
       c.env,
       'sistema',
-      `Divoox EMERGENCIA: ${r?.nombre ?? ''} (${r?.codigo ?? ''}, tel. ${r?.telefono ?? 'sin teléfono'}) tocó el botón de emergencia. ${donde}`,
+      `Divoox EMERGENCIA: ${r?.nombre ?? ''} (${r?.codigo ?? ''}, tel. ${r?.telefono ?? 'sin teléfono'}) tocó el botón de emergencia. ${textoLugar(lugar)}`,
+      undefined,
+      panicoCorto(panico, 'un reparto'),
     ).catch((e: unknown) => console.error('seguridad: SMS de emergencia', e));
   // C-PANICO-ZONA: SMS (y aviso al celular) a la persona responsable de la zona del repartidor.
-  await avisarResponsableZona(c.env, db, {
-    usuarioId: u.id,
-    zonaId: r?.zona_id,
-    rol: 'repartidor',
-    nombre: r?.nombre ?? '',
-    telefono: r?.telefono,
-    lugar,
-    referencia: d.pedidoId ? `Pedido ${d.pedidoId}` : '',
-    panicoId,
-    // El SMS al equipo ya salió arriba: si la zona no tiene responsable, no se repite.
-    smsEquipoHecho: true,
-  }).catch((e: unknown) => console.error('seguridad: pánico al responsable de la zona', e));
+  await avisarResponsableZona(c.env, db, panico).catch((e: unknown) =>
+    console.error('seguridad: pánico al responsable de la zona', e),
+  );
   return c.json({ numero: numeroEmergencia(r?.pais), panicoId }, 201);
 });
 
@@ -124,21 +130,14 @@ seguridadRepartidor.post('/repartidor/incidentes', async (c) => {
   const db = base(c);
   const r = await datosRepartidor(db, u.id);
   const lugar = elegirLugar(d, await ubicacionGuardada(db, u.id), 'repartidor');
+  const id = nuevoId();
   await db
     .prepare(
-      "INSERT INTO incidentes_repartidor (id, repartidor_id, tipo, motivo, detalle, pedido_id, lat, lng, ubicacion_en) VALUES (?, ?, 'incidente', ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO incidentes_repartidor (id, repartidor_id, tipo, motivo, detalle, pedido_id, lat, lng) VALUES (?, ?, 'incidente', ?, ?, ?, ?, ?)",
     )
-    .bind(
-      nuevoId(),
-      u.id,
-      d.motivo,
-      d.detalle,
-      d.pedidoId ?? null,
-      lugar.lat,
-      lugar.lng,
-      horaDeLectura(lugar.edadS),
-    )
+    .bind(id, u.id, d.motivo, d.detalle, d.pedidoId ?? null, lugar.lat, lugar.lng)
     .run();
+  await anotarHora(db, 'incidentes_repartidor', id, horaDeLectura(lugar.edadS));
   for (const para of await correosEquipo(c.env, 'pedidos'))
     await enviarCorreo(c.env, {
       de: 'avisos',

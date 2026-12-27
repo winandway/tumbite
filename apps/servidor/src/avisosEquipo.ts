@@ -81,6 +81,8 @@ export async function smsEquipo(
    * cualquier país y cuenta en su tope diario propio (C-PANICO-ZONA).
    */
   tipoSms: string = `equipo_${tipo}`,
+  /** La versión de un solo SMS (+58): sin ella, la compuerta borra lo que va detrás del enlace. */
+  textoCorto?: string,
 ): Promise<number> {
   const central = baseCentral(env);
   if (!central) return 0;
@@ -100,6 +102,7 @@ export async function smsEquipo(
         tipo: tipoSms,
         telefono: f.telefono,
         texto: texto.slice(0, tipoSms === `equipo_${tipo}` ? 300 : 480),
+        ...(textoCorto ? { textoCorto } : {}),
       })
     )
       enviados++;

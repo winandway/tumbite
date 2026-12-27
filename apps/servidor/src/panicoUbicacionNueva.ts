@@ -7,6 +7,7 @@ import {
   type Panico,
   TIPO_SMS_PANICO,
   avisarResponsableZona,
+  panicoCorto,
   smsDePanicoPermitido,
   textoPanico,
 } from './panicoZona';
@@ -156,6 +157,7 @@ async function avisarNueva(env: Env, db: D1Database, p: Panico): Promise<void> {
         'sistema',
         textoPanico(p, p.rol === 'repartidor' ? 'un reparto' : 'un viaje'),
         TIPO_SMS_PANICO,
+        panicoCorto(p, p.rol === 'repartidor' ? 'un reparto' : 'un viaje'),
       );
   } catch (e) {
     console.error('pánico: la ubicación nueva al equipo', e);

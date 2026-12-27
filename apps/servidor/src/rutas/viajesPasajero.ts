@@ -112,6 +112,7 @@ import { avisoEmergenciaViaje } from '../avisos';
 import {
   TIPO_SMS_PANICO,
   avisarResponsableZona,
+  panicoCorto,
   smsDePanicoPermitido,
   textoPanico,
 } from '../panicoZona';
@@ -2898,9 +2899,13 @@ export async function registrarEmergencia(
   // el del repartidor), como pánico: sale a cualquier país y cuenta en su tope diario. Sin montos.
   // C-PANICO-SMS-POR-PERSONA: quien toca el botón una y otra vez no gasta los SMS de todos.
   if (await smsDePanicoPermitido(db, p.actorId))
-    await smsEquipo(c.env, 'sistema', textoPanico(panico, 'un viaje'), TIPO_SMS_PANICO).catch(
-      (e: unknown) => console.error('viajes: SMS de pánico al equipo', e),
-    );
+    await smsEquipo(
+      c.env,
+      'sistema',
+      textoPanico(panico, 'un viaje'),
+      TIPO_SMS_PANICO,
+      panicoCorto(panico, 'un viaje'),
+    ).catch((e: unknown) => console.error('viajes: SMS de pánico al equipo', e));
   // C-PANICO-ZONA: SMS (y aviso al celular) a la persona responsable de la zona del viaje.
   await avisarResponsableZona(c.env, db, panico).catch((e: unknown) =>
     console.error('viajes: pánico al responsable de la zona', e),
