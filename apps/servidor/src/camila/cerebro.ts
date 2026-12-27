@@ -39,6 +39,7 @@ import {
   anteriorDeLaPersona,
   esperarRafaga,
   llegoOtro,
+  MARCA_AVISO,
   MINUTOS_JUNTOS_RETOMADO,
   pendientesJuntos,
   yaLoDije,
@@ -2002,6 +2003,7 @@ export async function mensajeDeCamila(
     canal: canales[0] ?? 'app',
     autor: 'camila',
     texto,
+    herramienta: MARCA_AVISO,
   }).run();
   for (const canal of canales)
     await enviarPorCanal(env, db, persona, canal, texto, { asunto, aviso: true }).catch(

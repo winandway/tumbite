@@ -4,7 +4,7 @@ import { enviarPorCanal } from './canales';
 import { esCasoDeDinero } from './dinero';
 import { estaMolesta } from './identidad';
 import { humanoActivo, personaPorId, sentenciaMensaje } from './memoria';
-import { SIN_RESPUESTA } from './rafaga';
+import { MARCA_AVISO, SIN_RESPUESTA } from './rafaga';
 
 /**
  * C-CAMILA-CIERRE-ROBOT (29 nov 2026, orden de Richard por Gerencia) — todos los países. Como en los
@@ -79,7 +79,13 @@ export async function cerrarCasosSinNoticias(
     if (!avisoVigente) {
       const texto = (en ? TEXTO_AVISO.en : TEXTO_AVISO.es)(p.nombre.split(' ')[0] ?? '');
       await db.batch([
-        sentenciaMensaje(db, { personaId: p.id, canal: p.canal_ultimo, autor: 'camila', texto }),
+        sentenciaMensaje(db, {
+          personaId: p.id,
+          canal: p.canal_ultimo,
+          autor: 'camila',
+          texto,
+          herramienta: MARCA_AVISO,
+        }),
         db
           .prepare(
             // CURRENT_TIMESTAMP (la misma hora que datetime('now')): el revisor de motivos de los
@@ -118,6 +124,7 @@ export async function cerrarCasosSinNoticias(
           canal: p.canal_ultimo,
           autor: 'camila',
           texto: textoCierre,
+          herramienta: MARCA_AVISO,
         }),
       ])
       .catch((e: unknown) => console.error('cierre de casos: el mensaje no se guardó', f.id, e));

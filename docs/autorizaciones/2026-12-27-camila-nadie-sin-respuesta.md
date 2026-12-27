@@ -15,7 +15,7 @@ Commit: 3ebd70d810671882aeb4b78b61438b5837c7581f
 4. El equipo puede contestar aunque lo último del hilo sea un aviso automático.
 5. La bienvenida al conductor y la del líder dicen «vehículo» en vez de «moto».
 
-Archivos: `camila/retomarTrasEquipo.ts` (nuevo), `cerebro.ts`, `respuestaEquipo.ts`, `bienvenida.ts`, `lideres.ts`, `rutas/camila.ts`, `rutas/operacion.ts`, `mensajesEnCamila.ts`, `esquema.ts`, `schema.sql` y `apps/panel/src/panel/SuperCamila.tsx`.
+Archivos: `camila/retomarTrasEquipo.ts` (nuevo), `cerebro.ts`, `respuestaEquipo.ts`, `bienvenida.ts`, `cierreCasos.ts`, `rafaga.ts`, `lideres.ts`, `rutas/camila.ts`, `rutas/operacion.ts`, `mensajesEnCamila.ts`, `esquema.ts`, `schema.sql` y `apps/panel/src/panel/SuperCamila.tsx`.
 
 Tablas: una columna nueva que acepta vacío, `camila_mensajes.salio_por`, y un índice parcial, `camila_personas_humano`. Se agregan solos al arrancar.
 

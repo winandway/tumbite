@@ -9,7 +9,7 @@ import {
   personaPorId,
   sigueSiendoSuCelular,
 } from './memoria';
-import { SIN_RESPUESTA } from './rafaga';
+import { MARCA_AVISO, SIN_RESPUESTA } from './rafaga';
 import { noPideNada } from './retomarCasos';
 
 /**
@@ -67,7 +67,16 @@ export async function retomarTrasEquipo(env: Env, db: D1Database): Promise<Resul
 
 /** Lo que Camila manda por su cuenta: no contesta nada de lo que la persona escribió. */
 const esAviso = (marca: string | null) =>
-  !marca || marca === 'aviso_trabada' || marca.startsWith('registro:');
+  marca === MARCA_AVISO || marca === 'aviso_trabada' || Boolean(marca?.startsWith('registro:'));
+/** Respuestas del código a UN mensaje; salen aunque el equipo tenga la conversación. */
+const DIRECTAS = new Set([
+  'baja_whatsapp',
+  'acuse_driver',
+  'verificar_whatsapp',
+  'enlaces_richard',
+]);
+/** Una foto o un documento de una ráfaga (un audio no: ese lo contesta otra cosa). */
+const FOTO_O_PAPEL = /^\((?:mandó|sent) (?:una foto|un documento|a photo|a document)\)$/;
 
 type Suyo = {
   id: string;
@@ -79,14 +88,15 @@ type Suyo = {
 
 /**
  * Lo que escribió y nadie contestó desde la última respuesta del equipo (o de Camila, antes de que el equipo la
- * tomara). Mientras el equipo la tiene, lo que sale de Camila es de dos clases: avisos («Ana se registró en tu
- * equipo»), que no contestan nada, y respuestas directas (la baja, el código, el papel que mandó), que contestan
- * ESE mensaje y no los de antes.
+ * tomara). Un aviso no contesta nada. Mientras el equipo la tiene, Camila solo da respuestas directas (la baja,
+ * el código, el papel que mandó), que contestan ESE mensaje y no los de antes. Vencidas las 12 horas ya contesta
+ * como siempre, aunque esta vuelta no haya pasado: eso cubre todo lo anterior.
  */
 async function sinContestar(db: D1Database, personaId: string, hasta: string) {
   const { results } = await db
     .prepare(
-      `SELECT id, autor, texto, canal, herramienta, creado_en > datetime('now', '-23 hours') AS reciente
+      `SELECT id, autor, texto, canal, herramienta, creado_en > datetime('now', '-23 hours') AS reciente,
+                creado_en > ?3 AS vencida
          FROM camila_mensajes
         WHERE persona_id = ?1 AND COALESCE(herramienta, '') <> ?2
           AND rowid > COALESCE((SELECT MAX(rowid) FROM camila_mensajes WHERE persona_id = ?1
@@ -94,7 +104,7 @@ async function sinContestar(db: D1Database, personaId: string, hasta: string) {
         ORDER BY rowid DESC LIMIT 40`,
     )
     .bind(personaId, SIN_RESPUESTA, hasta)
-    .all<Suyo & { autor: string }>();
+    .all<Suyo & { autor: string; vencida: number }>();
   const suyos: Suyo[] = [];
   let baja = false;
   for (const m of results.reverse()) {
@@ -102,11 +112,17 @@ async function sinContestar(db: D1Database, personaId: string, hasta: string) {
       suyos.push(m);
       continue;
     }
-    if (esAviso(m.herramienta)) continue;
+    const vencida = Number(m.vencida) === 1;
+    // Sin marca y con el equipo en la conversación no es una respuesta: es un aviso de antes de marcarlos.
+    if (esAviso(m.herramienta) || (!m.herramienta && !vencida)) continue;
+    if (vencida && !DIRECTAS.has(m.herramienta ?? '')) {
+      suyos.length = 0;
+      continue;
+    }
     if (m.herramienta === 'baja_whatsapp') baja = true;
     suyos.pop();
     // Varias fotos seguidas reciben una sola respuesta: las cubre todas.
-    while (SOLO_ARCHIVO.test(suyos.at(-1)?.texto.trim() ?? '')) suyos.pop();
+    while (FOTO_O_PAPEL.test(suyos.at(-1)?.texto.trim() ?? '')) suyos.pop();
   }
   return { suyos, baja };
 }

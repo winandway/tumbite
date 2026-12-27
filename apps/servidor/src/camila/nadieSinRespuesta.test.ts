@@ -96,7 +96,7 @@ describe('C-CAMILA-NADIE-SIN-RESPUESTA · al pasar las 12 horas del equipo', () 
     expect(await e.pasada()).toEqual({ mirados: 0, contestados: 0, alEquipo: 0 });
   });
 
-  it.each(['aviso_trabada', 'registro:papeles', null])(
+  it.each(['aviso', 'aviso_trabada', 'registro:papeles', null])(
     'un aviso que salió solo después de la pregunta no cuenta como respuesta (%s)',
     async (marca) => {
       const e = await escenario();
@@ -146,6 +146,39 @@ describe('C-CAMILA-NADIE-SIN-RESPUESTA · al pasar las 12 horas del equipo', () 
     expect(await e.pasada()).toEqual({ mirados: 1, contestados: 0, alEquipo: 1 });
     expect(e.consultas()).toBe(0);
     expect((await e.casos())[0]?.resumen).toContain(PREGUNTA);
+  });
+
+  it('vencidas las 12 horas ya le contestó en el chat: la vuelta de la hora no lo repite', async () => {
+    const e = await escenario();
+    await e.dice('equipo', 'Ya revisamos tu cuenta.', 12.2);
+    const r = await e.m.llamar(
+      'POST',
+      '/datos/camila/mensaje',
+      { texto: PREGUNTA, canal: 'app' },
+      e.rep.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect((await e.ultimo())?.texto).toContain('Mis datos y vehículo');
+    const antes = e.consultas();
+    expect(await e.pasada()).toEqual({ mirados: 1, contestados: 0, alEquipo: 0 });
+    expect(e.consultas()).toBe(antes);
+    expect(await e.casos()).toEqual([]);
+  });
+
+  it('un aviso que sale después de vencer tampoco tapa la pregunta', async () => {
+    const e = await escenario();
+    await e.dice('equipo', 'Ya revisamos tu cuenta.', 12.2);
+    await e.dice('persona', PREGUNTA, 11);
+    const { mensajeDeCamila } = await import('./cerebro');
+    const { personaPorId } = await import('./memoria');
+    await mensajeDeCamila(
+      { ...e.m.extra, DB: e.m.DB } as unknown as Env,
+      e.m.DB,
+      (await personaPorId(e.m.DB, 'p1'))!,
+      'Ana acaba de registrarse en tu equipo.',
+      ['app'],
+    );
+    expect(await e.pasada()).toEqual({ mirados: 1, contestados: 1, alEquipo: 0 });
   });
 
   it('lo que Camila ya había contestado antes de que el equipo la tomara no se contesta otra vez', async () => {
