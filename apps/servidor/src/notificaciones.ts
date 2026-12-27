@@ -1,5 +1,5 @@
 import type { AppDeCelular } from '@tumbite/compartido';
-import { ofertaVaPorAvisoNormal } from './ofertaAvisoNormal';
+import { ETIQUETA_OFERTA_NORMAL, ofertaVaPorAvisoNormal } from './ofertaAvisoNormal';
 import {
   CANAL_OFERTAS,
   CAPACIDAD_OFERTAS_BUCLE,
@@ -615,6 +615,10 @@ async function notificarExpo(
       channelId: via.channelId,
       ...(aviso.vigenciaSegundos != null
         ? { ttl: Math.max(0, Math.round(aviso.vigenciaSegundos)) }
+        : {}),
+      // C-OFERTA-AVISO-NORMAL: solo con el interruptor encendido y en la app que pintaba la oferta.
+      ...(aviso.oferta === true && avisoNormal && pintaLaOferta(d)
+        ? { tag: ETIQUETA_OFERTA_NORMAL }
         : {}),
       // C-PANICO-INSISTE: el pánico atraviesa el modo «concentración» del iPhone donde se permita.
       ...(aviso.canal === 'panico' ? { interruptionLevel: 'time-sensitive' } : {}),

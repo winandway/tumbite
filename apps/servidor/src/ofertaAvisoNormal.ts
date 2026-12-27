@@ -9,6 +9,11 @@ import { baseReal } from './agrupador';
  * minuto y servidor, y solo al mandar una oferta a un teléfono que la pinta él.
  */
 export const CLAVE_OFERTA_AVISO_NORMAL = 'oferta_aviso_normal';
+/**
+ * Todas llevan la misma etiqueta: en Android la nueva reemplaza a la vencida, que se queda en la bandeja.
+ * Con las dos puestas, la primera edición de Android 16 las agrupa y la segunda sale muda (medido).
+ */
+export const ETIQUETA_OFERTA_NORMAL = 'divoox-oferta-normal';
 const CACHE_MS = 60_000;
 
 const memoria = new WeakMap<D1Database, { hasta: number; encendido: boolean }>();

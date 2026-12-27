@@ -258,4 +258,43 @@ describe('C-OFERTA-AVISO-NORMAL · la vuelta atrás: la oferta como aviso normal
     expect(registro).toHaveBeenCalled();
     registro.mockRestore();
   });
+
+  it('encendido, todas llevan la misma etiqueta (la nueva reemplaza a la vencida); la app vieja, nada', async () => {
+    const mandados = expoFalso() as (Completo & { tag?: string })[];
+    const { m, rep, ofrecer, poner } = await conductor();
+    await m.llamar(
+      'POST',
+      '/datos/cuentas/dispositivo',
+      {
+        token: 'ExponentPushToken[driver-vieja]',
+        plataforma: 'android',
+        capacidades: ['ofertas-bucle'],
+      },
+      rep.token,
+    );
+    const de = (token: string) =>
+      mandados.filter((x) => (x as { to?: string }).to === `ExponentPushToken[${token}]`);
+    await ofrecer();
+    expect(mandados.some((x) => 'tag' in x)).toBe(false);
+    const viejaAntes = de('driver-vieja');
+    expect(viejaAntes).toHaveLength(1);
+
+    await poner(true);
+    mandados.length = 0;
+    await ofrecer();
+    await notificar({} as never, m.DB, rep.id, (i) =>
+      AVISOS.ofertaNueva(i, '$5.00', '1.2', 'pedido-2', 45),
+    );
+    const [viaje, comida] = de('driver-pinta');
+    expect(viaje?.tag).toBeTruthy();
+    expect(comida?.tag).toBe(viaje?.tag);
+    expect(de('driver-vieja')[0]).toEqual(viejaAntes[0]);
+    expect(de('driver-vieja').some((x) => 'tag' in x)).toBe(false);
+
+    // Otro aviso no la lleva: borraría la oferta de la bandeja.
+    mandados.length = 0;
+    await notificar({} as never, m.DB, rep.id, { titulo: 'a', cuerpo: 'b' });
+    expect(mandados.length).toBeGreaterThan(0);
+    expect(mandados.some((x) => 'tag' in x)).toBe(false);
+  });
 });
