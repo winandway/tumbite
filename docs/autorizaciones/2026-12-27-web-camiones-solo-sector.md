@@ -30,6 +30,7 @@ Revertir el commit por el tren, junto con el cambio del servidor.
 ## Respuesta del dueño
 
 Contesta: revisor-calidad
-Qué gana: (pendiente)
-Qué puede romper: (pendiente)
-¿Puede esperar a la 1.0?: (pendiente)
+Qué gana: la política dice lo que hace el sistema. Antes del acuerdo, sector y distancia; la dirección exacta, solo para el contratado; y el texto libre sí se lee.
+Qué puede romper: es solo texto. El riesgo es publicarlo sin el servidor, porque prometería algo que no pasa. Los avisos ya enviados conservan la dirección hasta que se borran a los 30 días, y la política lo dice.
+¿Puede esperar a la 1.0?: no. Acompaña un cambio que ordenó Richard y tiene que salir con él.
+Decisión del revisor de calidad: firmo 4eaf1b2b9e8 para la política, con la condición de que salga junto con 2dbe4755302 y con la palabra de Gerencia.
