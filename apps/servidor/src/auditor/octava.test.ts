@@ -105,6 +105,53 @@ describe('C-CAMILA-AUDITOR · contarlo por primera vez no es «sigue igual»', (
   });
 });
 
+describe('C-CAMILA-AUDITOR · ni anunciar un problema ni decir que sí funcionó es «sigue igual»', () => {
+  it.each([
+    'Quiero reportar un problema',
+    'Necesito poner una queja',
+    'Quiero comentarles algo',
+    'Necesito una respuesta',
+    'Quiero contactar a alguien',
+    'I want to report a problem',
+    '¿Me pueden ayudar?',
+    'Hola, ¿cómo están? Les escribo por la app',
+    'Tengo un problema cuando abro la app',
+    'Tengo un problema con la recarga, ¿me ayudan?',
+  ])('anuncia y después lo cuenta por primera vez: %s', async (antes) => {
+    expect(
+      await charla([
+        ['persona', antes],
+        ['camila', '¿Qué te pasa?'],
+        ['persona', 'La aplicación no me deja trabajar'],
+      ]),
+    ).toMatchObject({ estado: 'sin_evidencia' });
+  });
+
+  it.each([
+    'Sí funcionó, pero ahora no me deja cambiar la foto',
+    'Ya me funcionó, pero no me deja cambiar la foto',
+    'No, ya pude, pero no me deja cambiar la foto',
+    'Sí, ya funcionó, antes no me dejaba',
+    'Aún no he revisado, ahorita veo si me puedo conectar',
+  ])('le preguntan si le funcionó y contesta otra cosa: %s', async (texto) => {
+    const a = await charla([
+      ['persona', 'No me puedo conectar'],
+      ['camila', 'Cierra la app y vuelve a abrirla. ¿Te funcionó?'],
+      ['persona', texto],
+    ]);
+    expect(a?.razon).not.toBe('dice_que_sigue');
+  });
+
+  it.each(['Como recargo mi saldo', '¿Puedo subir la licencia aquí?', 'Quiero recargar'])(
+    'preguntar por algo de la app y volver con que no le deja sí cuenta: %s',
+    async (antes) => {
+      expect(await charla([['persona', antes], EXPLICA, ['persona', 'No me deja']])).toMatchObject({
+        estado: 'fallido',
+      });
+    },
+  );
+});
+
 // Los cinco que Gerencia leyó y decidió en la primera muestra real (27 dic 2026), con otras palabras.
 describe('C-CAMILA-AUDITOR · los cinco que decidió Gerencia', () => {
   it.each<[string, string, readonly Turno[]]>([

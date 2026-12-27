@@ -10,7 +10,8 @@ import {
   LOS_TEMAS,
   nombraAlgo,
   niegaLaRecarga,
-  preguntaAlgo,
+  diceQueSiFunciono,
+  preguntaPorLaApp,
   preguntaSiSeResolvio,
   reclamaDe,
   temasDe,
@@ -177,11 +178,14 @@ function sigueDeVerdad(m: Leido, suyo: readonly Leido[]): boolean {
   // «No me deja» a secas no dice de qué: puede ser de lo que venía hablando.
   const deQue = (temas: readonly string[]) => temas.filter((t) => esTema(t) && t !== 'fallo_app');
   const suyos = deQue(fondo.temas);
+  const yaFunciono = diceQueSiFunciono(m.texto);
   return antes.some((x) => {
     const { fondo: otro, sigue: ya } = leer(x);
-    if (!otro.reclamo && ya === null && !preguntaAlgo(x.texto)) return false;
+    if (!otro.reclamo && ya === null && !preguntaPorLaApp(x.texto)) return false;
     const temas = deQue(otro.temas);
-    return !suyos.length || !temas.length || temas.some((t) => suyos.includes(t));
+    if (temas.some((t) => suyos.includes(t))) return true;
+    // Si dice que eso ya funcionó, lo que nombra es otra cosa mientras no conste que es la misma.
+    return !yaFunciono && (!suyos.length || !temas.length);
   });
 }
 

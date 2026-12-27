@@ -315,7 +315,7 @@ const NO_LLEGO: readonly RegExp[] = [
   /\b(recharge|top.?up)( is)?( still)? (pending|in review|under review)\b/,
 ];
 const NO_APRUEBAN: readonly RegExp[] = [
-  /\b(no|nunca|sin) (me |se |nos )?(lo |la |los |las )?(han |ha |he |fue |esta |estan )?(sido |hayan )?(aprob|aprueb|verific|revis|acept|activ)/,
+  /\b(no|nunca|sin) (me |se |nos )?(lo |la |los |las )?(han |ha |he sido |fue |esta |estan )?(sido |hayan )?(aprob|aprueb|verific|revis|acept|activ)/,
   /\b(me |se |fue |esta |estan |lo |la |los |las )(han |ha |sido )?(rechaz|neg(aron|ado)\b|deneg)/,
   /\brechaz(aron|ado|ada|ados|adas)\b/,
   /\b(sigue|siguen|sigo|esta|estan|aparece|aparecen|sale|salen|continua)( todavia| aun)? (en revision|pendientes?|en espera|sin (aprobar|revisar|verificar)|por aprobar)\b/,
@@ -368,7 +368,7 @@ const PROBO_Y_NO: readonly RegExp[] = [
 ];
 /** Nombra el problema: puede ser la primera vez que lo cuenta. */
 const NO_ANDA: readonly RegExp[] = [
-  /\bno (me )?funcion|\bno me deja/,
+  /\bno (me )?funcion(?!aba)|\bno me deja(?!ba)/,
   /\bnada que (me )?(ca|lleg|aparec|funcion|aprueb|aprob|abr|carg|sirv|deja|entr|conect)/,
   /\bstill can( ?not|['’]?t)|\bnot working\b|doesn.?t work/,
 ];
@@ -389,6 +389,12 @@ const soloNiega = (texto: string) =>
 export const diceQueSigue = (texto: string, preguntaron = false): boolean =>
   comoSigue(texto, preguntaron) !== null;
 
+const EMPIEZA_NEGANDO = /^(no|nop|nope|aun|todavia|nada|tampoco|sigue|not|still)\b/;
+/** Afirma que eso funcionó, aunque después nombre otra cosa: «sí funcionó, pero ahora no me deja…». */
+const SI_FUNCIONO =
+  /\b(si|ya) (me |se |lo )?(funciono|sirvio|pude|logre|resolvio|soluciono|quedo (listo|resuelto|bien))\b|\bit (worked|works now)\b/;
+export const diceQueSiFunciono = (texto: string) => SI_FUNCIONO.test(normal(texto));
+
 /** Lo dice, probó y no pudo, o nombra el problema: con lo último no se sabe si ya lo había contado. */
 export function comoSigue(
   texto: string,
@@ -399,18 +405,26 @@ export function comoSigue(
   if (preguntaron && !/[?¿]/.test(texto) && soloNiega(texto)) return 'lo_dice';
   const probo = alguno(x, PROBO_Y_NO);
   if (!probo && !alguno(x, NO_ANDA) && !(CONTINUA.test(x) && alguno(x, PROBLEMAS))) return null;
-  // Si le acaban de preguntar si se resolvió, contesta a eso: no lo cuenta por primera vez.
-  if (preguntaron && !/[?¿]/.test(texto)) return 'lo_dice';
+  // Le acaban de preguntar si se resolvió y empieza por el «no»: contesta a eso, no lo cuenta por primera vez.
+  const contesta = preguntaron && !/[?¿]/.test(texto) && EMPIEZA_NEGANDO.test(sinCortesia(texto));
+  if (contesta && !diceQueSiFunciono(texto)) return 'lo_dice';
   return probo ? 'probo' : 'nombra';
 }
 
-/** Pregunta algo, con signo o sin él, o dice qué quiere hacer. Pedir ayuda no dice todavía con qué. */
-const PREGUNTA: readonly RegExp[] = [
-  /\b(como|donde|cuando|cuanto|por que|que (hago|necesito|debo|tengo que)|how|where|when|why)\b/,
-  /\b(quiero|quisiera|necesito|deseo|i (want|need) to)\b(?! (de )?(su |tu |una |alguna |mas )?(ayuda|hablar|que me (ayud|atiend)|persona|soporte|asistencia))/,
-];
-export const preguntaAlgo = (texto: string) =>
-  /[?¿]/.test(texto) || alguno(normal(texto), PREGUNTA);
+/**
+ * Pregunta cómo se hace algo de la app, o dice que quiere hacerlo. Lista en positivo: tiene que nombrar una
+ * acción de la app. «¿Me ayudan?», «quiero poner una queja» o «tengo un problema» no dicen todavía con qué.
+ */
+const ACCION =
+  /\b(conect(ar|o)|recarg(ar|o)|sub(ir|o)\b|carg(ar|o)\b|cambi(ar|o)|registr(ar|o)|inscribir|entr(ar|o)\b|ingres(ar|o)|retir(ar|o)|actualiz(ar|o)|instal(ar|o)|descarg(ar|o)|verific(ar|o)|activ(ar|o)\b|ser conductor|connect|go online|recharge|top.?up|upload|change|register|sign.?up|log.?in|updat|install|withdraw)/;
+const PREGUNTA =
+  /[?¿]|(^|[.,;!] ?|\b(hola|buenas|dias|tardes|noches|saber|dime|explicame|know) )(y )?(como|donde|cuando|cuanto|por que|que (hago|necesito|debo|tengo que)|how|where|when|what do i)\b|\b(quiero|quisiera|necesito|deseo|i (want|need) to)\b/;
+const ANUNCIA_PROBLEMA =
+  /\b(problemas?|quejas?|reclamos?|fallas?|inconvenientes?|reportar|reporte|problems?|issues?|complaints?|report)\b/;
+export const preguntaPorLaApp = (texto: string) => {
+  const x = normal(texto);
+  return PREGUNTA.test(x) && ACCION.test(x) && !ANUNCIA_PROBLEMA.test(x);
+};
 
 /** Las preguntas de Camila o del equipo que preguntan si se resolvió, enteras. Lista cerrada. */
 const SI_SE_RESOLVIO: readonly RegExp[] = [
