@@ -148,6 +148,9 @@ class Lectura {
   }
 }
 
+/** Cuánto tiene que quedarse quieta la conversación después de moverse sola para contar lo que se ve. */
+const QUIETA_MS = 120;
+
 /** Lleva la cuenta de qué se ve en la conversación y la coloca. No conoce la pantalla: se la mueven por `mover`. */
 export class GuiaDelChat {
   private vista = 0;
@@ -164,11 +167,20 @@ export class GuiaDelChat {
 
   private mover: (y: number, animado: boolean) => void = () => undefined;
 
+  // Las medidas llegan de a una: hasta que se queda quieta, unas son de antes y otras de ahora, y no se cuenta nada.
+  private quieta = false;
+  private vuelta = 0;
+
   private readonly aviso: Lectura;
   private readonly linea: Lectura;
 
   /** `letra`: cuánto la agranda el teléfono, con el tope de la app. */
-  constructor(letra: number) {
+  constructor(
+    letra: number,
+    private readonly luego: (hacer: () => void) => void = (hacer) => {
+      setTimeout(hacer, QUIETA_MS);
+    },
+  ) {
     this.aviso = new Lectura(RENGLON.aviso * letra);
     this.linea = new Lectura(RENGLON.linea * letra);
   }
@@ -202,20 +214,20 @@ export class GuiaDelChat {
   /** Los renglones reales, con la letra y el idioma del teléfono. */
   midioRenglones(clave: 'aviso' | 'linea', renglones: Renglon[], corte?: string) {
     (clave === 'aviso' ? this.aviso : this.linea).medir(renglonesHasta(renglones, corte));
-    this.mirar();
+    this.esperarQuieta();
   }
   deslizo(desde: number) {
     this.desde = desde;
-    this.mirar();
+    if (this.quieta) this.mirar();
   }
   soltar() {
     this.suelto = true;
     this.porVolver = false;
   }
-  ir(ancla: Ancla, animado = false) {
+  ir(ancla: Ancla) {
     this.ancla = ancla;
     this.suelto = false;
-    this.colocar(animado);
+    this.colocar();
   }
 
   /**
@@ -249,7 +261,7 @@ export class GuiaDelChat {
     this.conocidos ??= new Set();
     for (const id of m.cargados ?? []) this.conocidos.add(id);
     if (!nuevo) return;
-    this.ir('mensaje', true);
+    this.ir('mensaje');
     this.porVolver = true;
   }
 
@@ -266,10 +278,23 @@ export class GuiaDelChat {
   }
 
   private acomodar() {
+    this.esperarQuieta();
     this.colocar();
-    this.mirar();
   }
-  private colocar(animado = false) {
+  private esperarQuieta() {
+    this.quieta = false;
+    const vuelta = ++this.vuelta;
+    this.luego(() => {
+      if (vuelta !== this.vuelta) return;
+      this.quieta = true;
+      this.mirar();
+    });
+  }
+  /**
+   * Siempre de una vez, sin animación: con ella el teléfono avisa de cada posición por la que pasa y lo que solo
+   * cruzó la pantalla contaría como visto.
+   */
+  private colocar() {
     if (this.suelto || this.vista <= 0) return;
     const linea = this.lugares.get('linea') ?? this.contenido;
     const y =
@@ -279,7 +304,8 @@ export class GuiaDelChat {
           ? ((this.ahora.conAviso ? this.lugares.get('aviso') : undefined) ?? linea)
           : this.lugares.get(this.ancla === 'extras' ? 'extras' : `m:${this.ahora.ultimo}`);
     if (y === undefined) return;
-    this.mover(dondeParar({ vista: this.vista, contenido: this.contenido, y }), animado);
+    this.esperarQuieta();
+    this.mover(dondeParar({ vista: this.vista, contenido: this.contenido, y }), false);
   }
   private mirar() {
     if (this.ahora.conAviso) this.aviso.mirar(this.desde, this.vista);

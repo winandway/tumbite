@@ -19,9 +19,22 @@ function pantalla(letra = 1) {
   let vista = 0;
   let alto = 0;
   let piezas: Pieza[] = [];
-  const guia = new GuiaDelChat(letra);
-  guia.conectar((y) => {
-    desde = Math.max(0, Math.min(y, alto - vista));
+  let espera: (() => void) | undefined;
+  const guia = new GuiaDelChat(letra, (hacer) => {
+    espera = hacer;
+  });
+  /** Pasa el rato de quedarse quieta. */
+  const asienta = () => {
+    const hacer = espera;
+    espera = undefined;
+    hacer?.();
+  };
+  guia.conectar((y, animado) => {
+    const meta = Math.max(0, Math.min(y, alto - vista));
+    // Con animación el teléfono avisa de cada posición por la que pasa, como si se hubiera parado ahí.
+    if (animado)
+      for (let n = 1; n < 20; n++) guia.deslizo(Math.round(desde + ((meta - desde) * n) / 20));
+    desde = meta;
     guia.deslizo(desde);
   });
   const y = (clave: string) => {
@@ -34,6 +47,7 @@ function pantalla(letra = 1) {
   };
   return {
     guia,
+    asienta,
     y,
     desde: () => desde,
     alFinal: () => desde === Math.max(0, alto - vista),
@@ -52,6 +66,7 @@ function pantalla(letra = 1) {
       guia.midioContenido(alto);
     },
     arrastra(a: number) {
+      asienta();
       guia.soltar();
       desde = a;
       guia.deslizo(a);
@@ -243,7 +258,10 @@ describe('qué hay que haber visto: renglones reales, hasta el corte del auditor
 });
 
 describe('la marca dice la verdad', () => {
-  const marca = (p: ReturnType<typeof pantalla>) => p.guia.marca('AVISO', 'LINEA');
+  const marca = (p: ReturnType<typeof pantalla>) => {
+    p.asienta();
+    return p.guia.marca('AVISO', 'LINEA');
+  };
   type Medida = { idioma: 'es' | 'en'; letrasAviso: number; letrasLinea: number; escala: number };
   /** Abre el chat con sus renglones reales. `aviso`: la persona tiene un «no» pendiente. */
   function abre(vista: number, m: Medida, conAviso: boolean) {
@@ -263,6 +281,7 @@ describe('la marca dice la verdad', () => {
     p.guia.midioRenglones('linea', texto, CORTE_LINEA[m.idioma]);
     p.guia.ir('pie');
     p.guia.llegaron({ cargados: ['a', 'b'], pendiente: false });
+    p.asienta();
     return p;
   }
   // Letras por renglón con Montserrat, sacadas del ancho de la fuente.
@@ -302,6 +321,27 @@ describe('la marca dice la verdad', () => {
     expect(marca(p)).toBe('LINEA');
     p.arrastra(p.y('linea') - 200);
     expect(marca(p)).toBe('AVISO');
+  });
+
+  it('lo que pasa de largo al llegar un mensaje no cuenta como visto', () => {
+    const p = abre(200, { idioma: 'es', ...MAX_320 }, true);
+    p.guia.vaAEnviar();
+    p.asienta();
+    // Manda, y la conversación sube de la línea a su mensaje cruzando el aviso, que solo se vio a medias.
+    const aviso = p.y('linea') - p.y('aviso');
+    p.pinta(
+      [
+        ...HILO.slice(0, 3),
+        { clave: 'm:c', alto: 180 },
+        { clave: 'extras', alto: 30 },
+        { clave: 'aviso', alto: aviso },
+        linea(300),
+      ],
+      'c',
+    );
+    p.guia.llegaron({ cargados: ['a', 'b', 'c'], pendiente: false });
+    expect(p.seVe('m:c')).toBe(true);
+    expect(marca(p)).toBe('LINEA');
   });
 
   it('aviso entero y línea sin ver: no va; al tocar la casilla se ve la línea y va', () => {
