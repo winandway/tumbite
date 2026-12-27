@@ -1,3 +1,4 @@
+2026-12-27 · sesión de trenes · tren «mismo toque» (68ce65bc70d), encima de Camiones · en curso · fase-tren-27dic-mismo-toque
 2026-12-27 · sesión de trenes · tren Camiones (9145c65f073), encima del chat y Cuba tres; nace apagado en todas las ciudades · en curso · fase-tren-27dic-camiones-b
 2026-12-27 · sesión de trenes · recorrido «servicios conectados»: olvidaba que la lista de servicios de la ciudad se recuerda un minuto; rojo en 52060455323 (tanda 5) al cambiar el orden de las pruebas; solo cambia la prueba · en curso · fase-tren-27dic-cuba-tres-c
 2026-12-27 · sesión de trenes · tren anuncio del chat (7a39ac26aa9) + Cuba tres (01327baab82), encima del de la tienda (31d591b2809); los documentos pedidos (1881ca81472) salieron por su tope de lecturas · en curso · fase-tren-27dic-cuba-tres-b
