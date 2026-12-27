@@ -286,10 +286,9 @@ export async function detalleRuta(
     .all<Record<string, unknown>>();
   const verPersonales = !opciones.paraConductor || r.estado === 'en_curso';
   // C-REFERENCIA-PRIVADA: cómo entrar («portón negro», un código) es para quien ya aceptó la ruta.
-  // Lista cerrada: una ruta cancelada tampoco lo enseña.
+  // Lista cerrada: cancelada o ya terminada, tampoco lo enseña.
   const verIndicaciones =
-    !opciones.paraConductor ||
-    ['aceptada', 'en_carga', 'en_curso', 'completada', 'con_incidencias'].includes(r.estado);
+    !opciones.paraConductor || ['aceptada', 'en_carga', 'en_curso'].includes(r.estado);
   const porParada = new Map<string, Record<string, unknown>[]>();
   for (const p of paquetes.results) {
     const k = String(p.parada_id);

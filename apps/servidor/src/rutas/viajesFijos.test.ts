@@ -516,8 +516,11 @@ describe('C-VIAJES-FIJOS', () => {
       fiel.token,
       { 'x-idioma': 'es' },
     );
-    expect(ofrecida.datos.ofertas[0]).toMatchObject({ menor: 'nombre al aceptar' });
-    expect(JSON.stringify(ofrecida.datos)).not.toContain('Sofía');
+    expect(ofrecida.datos.ofertas[0]).toMatchObject({
+      menor: 'nombre al aceptar',
+      clienteNombre: null,
+    });
+    expect(JSON.stringify(ofrecida.datos)).not.toMatch(/Sofía|Marta/);
     // Si él no lo toma, NO va a una moto que no acepta menores.
     await fiel.paso(p!.id, 'rechazar');
     await e.m.DB.prepare(
