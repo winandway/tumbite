@@ -161,7 +161,13 @@ import {
 import { exigirSegundoFactor } from '../segundoFactor';
 import { Hono } from 'hono';
 import { LOTE_PAUSAS_ROBOT, LOTE_VENCIDOS, vencerPedidos } from '../pedidosReemplazo';
-import { PRESUPUESTO_DESTRABE, destrabarPedidos } from '../destrabePedidos';
+import {
+  PRESUPUESTO_DESTRABE,
+  PRESUPUESTO_REPONER,
+  destrabarPedidos,
+  reponerPedidos,
+} from '../destrabePedidos';
+import { PRESUPUESTO_IDENTIDADES_PEDIDAS, enviarIdentidadesPedidas } from './verificacionConductor';
 import { coberturaParaCuenta } from '../territorio';
 import { z } from 'zod';
 import { zNombreOpcional } from '@tumbite/compartido';
@@ -4485,10 +4491,15 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'destrabe_pedidos',
     critica: false,
     cada: 'hora',
-    escriturasEsperadas: PRESUPUESTO_DESTRABE,
+    escriturasEsperadas:
+      PRESUPUESTO_DESTRABE + PRESUPUESTO_IDENTIDADES_PEDIDAS + PRESUPUESTO_REPONER,
     correr: async (env, db) => {
       const r = await destrabarPedidos(env, db);
-      return r.pausas * 4 + r.plazos * 3 + r.avisos * 3;
+      // Y la identidad rechazada cuya foto pedida ya llegó va a revisión sola.
+      const enviadas = await enviarIdentidadesPedidas(env, db);
+      // C-REPETIR-CON-PEDIDO: la foto por repetir que se quedó sin pedido abierto.
+      const repuestos = await reponerPedidos(db);
+      return r.pausas * 4 + r.plazos * 3 + r.avisos * 3 + enviadas * 10 + repuestos * 2;
     },
   },
   {

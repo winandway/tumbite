@@ -9,7 +9,7 @@ import {
 } from './documentosEsperando';
 import { zonaRealSql } from './cuentaPais';
 import { notificar } from './notificaciones';
-import { APRUEBAN_SIN_MIRAR, datosDelPedido, diasReemplazo } from './pedidosReemplazo';
+import { APRUEBAN_SIN_MIRAR, abrirPedido, datosDelPedido, diasReemplazo } from './pedidosReemplazo';
 import { dondeSeVe } from './pedidoSeSube';
 import { ROBOT_ID, asegurarCuentaRobot } from './robotIdentidad';
 
@@ -286,4 +286,92 @@ export function textoVuelves(claves: readonly string[], enInicio: boolean, i: 'e
       enInicio ? 'y lo ves en el inicio, con su botón para mandarlo.' : 'y mándalo desde tu cuenta.'
     }`,
   };
+}
+
+/** Cuántos pedidos repone el reloj por vuelta (cada uno, el pedido y su auditoría). */
+export const LOTE_REPONER = 25;
+export const PRESUPUESTO_REPONER = LOTE_REPONER * 2;
+export const ACCION_REPONER = 'kyc.pedido_repuesto';
+
+/**
+ * Las fotos «por repetir» sin pedido abierto y sin nada que haya llegado después de pedirlas. Una vez por
+ * foto: si el pedido que abrió el reloj se cierra sin foto nueva, no lo vuelve a abrir cada hora.
+ *
+ * Cada parte se arma UNA vez (MATERIALIZED): la fecha en que se pidió se usa ocho veces más abajo y, sin
+ * eso, la base la recalculaba cada vez, con todos los pedidos y la auditoría (117.050 filas con 112 fotos
+ * por repetir; así, 15.096).
+ * El JSON de la auditoría se lee solo en las filas de su acción: un texto vacío en otra tumbaría todo.
+ */
+export const REPETIR_SIN_PEDIDO_SQL = (soloFotos = '') => `WITH f AS MATERIALIZED (
+         SELECT id, conductor_id, motivo, paso, creado_en,
+                CASE paso WHEN 'doc_frente' THEN 'cedula' WHEN 'licencia_frente' THEN 'licencia' ELSE paso END AS clave
+           FROM verificacion_fotos
+          WHERE estado = 'repetir' AND paso IN ('doc_frente', 'cara', 'licencia_frente', 'seguro')${soloFotos}),
+       ult AS MATERIALIZED (
+         SELECT conductor_id, clave, MAX(creado_en) AS en, MAX(resuelto_en IS NULL) AS abierto
+           FROM pedidos_reemplazo WHERE conductor_id IN (SELECT conductor_id FROM f) GROUP BY conductor_id, clave),
+       aud AS MATERIALIZED (
+         SELECT f.id AS foto,
+                MAX(CASE WHEN a.accion = 'verificacion.pedir_foto'
+                      THEN CASE WHEN json_extract(a.despues_json, '$.paso') = f.paso THEN a.creado_en END END) AS en,
+                MAX(CASE WHEN a.accion = '${ACCION_REPONER}'
+                      THEN json_extract(a.despues_json, '$.foto') = f.id ELSE 0 END) AS repuesto
+           FROM f CROSS JOIN auditoria_admin a ON a.objeto = 'conductor:' || f.conductor_id GROUP BY f.id),
+       p AS MATERIALIZED (
+         SELECT f.id AS foto, f.conductor_id, f.motivo, f.clave, COALESCE(ult.en, aud.en, f.creado_en) AS creado_en
+           FROM f LEFT JOIN ult ON ult.conductor_id = f.conductor_id AND ult.clave = f.clave
+           LEFT JOIN aud ON aud.foto = f.id
+          WHERE COALESCE(ult.abierto, 0) = 0 AND COALESCE(aud.repuesto, 0) = 0)
+       SELECT p.conductor_id, p.clave, p.motivo, p.foto, p.creado_en AS pedido_en
+         FROM p CROSS JOIN usuarios u ON u.id = p.conductor_id AND u.activo = 1
+        WHERE NOT ${LO_PEDIDO_YA_LLEGO}
+          AND (p.clave IN ('cedula', 'cara') OR EXISTS (SELECT 1 FROM vehiculos v
+                WHERE v.conductor_id = p.conductor_id AND v.tipo IN ('moto', 'carro')
+                  AND v.estado NOT IN ('retirado', 'suspendido')))
+        GROUP BY p.conductor_id, p.clave`;
+
+/**
+ * C-REPETIR-CON-PEDIDO (27 dic 2026, Gerencia) — todos los países. La foto que está «por repetir» sin un
+ * pedido abierto, y sin que haya llegado nada después de pedirla: se le abre su pedido. Sin él no hay
+ * tarjeta del vehículo ni recordatorio, y nadie se entera de que falta. Va a nombre del robot: no pausa a
+ * nadie, ni al vencer. No avisa en el momento; a los dos días sale el recordatorio de siempre.
+ * El reverso no cuenta (acompaña al frente), ni la licencia o el seguro de quien no tiene moto ni carro.
+ */
+export async function reponerPedidos(db: D1Database): Promise<number> {
+  // Primero, qué fotos están por repetir: casi siempre pocas o ninguna. Lo demás se pregunta solo por ellas.
+  const fotos = await db
+    .prepare(
+      "SELECT id FROM verificacion_fotos WHERE estado = 'repetir' AND paso IN ('doc_frente', 'cara', 'licencia_frente', 'seguro')",
+    )
+    .all<{ id: string }>();
+  if (!fotos.results.length) return 0;
+  const { results } = await db
+    .prepare(
+      `${REPETIR_SIN_PEDIDO_SQL(' AND id IN (SELECT value FROM json_each(?1))')} LIMIT ${LOTE_REPONER}`,
+    )
+    .bind(JSON.stringify(fotos.results.map((f) => f.id)))
+    .all<{ conductor_id: string; clave: string; motivo: string; foto: string }>();
+  if (!results.length) return 0;
+  await asegurarCuentaRobot(db);
+  for (const r of results) {
+    await abrirPedido(db, {
+      conductorId: r.conductor_id,
+      clave: r.clave,
+      motivo: r.motivo,
+      bloquear: false,
+      actorId: ROBOT_ID,
+    });
+    await db
+      .prepare(
+        "INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, '{}', ?)",
+      )
+      .bind(
+        ROBOT_ID,
+        ACCION_REPONER,
+        `conductor:${r.conductor_id}`,
+        JSON.stringify({ clave: r.clave, foto: r.foto }),
+      )
+      .run();
+  }
+  return results.length;
 }
