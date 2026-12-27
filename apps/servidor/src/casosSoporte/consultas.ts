@@ -411,6 +411,15 @@ async function saldo(db: D1Database, p: Afectado, i: Idioma): Promise<Hechos> {
       }>()
       .catch(() => ({ results: [] })),
   ]);
+  // C-AVISO-SIN-SERVICIO: lo que lo frena es su ciudad (y, si falta, habilitarlo): se dice primero.
+  const decir = (x: [string, string] | undefined) => (x ? d(x[0], x[1]) : '');
+  const motivos = [
+    falta.enEspera ? d('su ciudad todavía no abre', 'their city is not open yet') : '',
+    falta.porHabilitar ? decir(FALTA.sin_habilitacion) : '',
+    ...falta.faltas.map((f) => decir(FALTA[f.clave]) || f.clave),
+  ]
+    .filter(Boolean)
+    .join('; ');
   const lineas = [
     d(
       `Saldo para trabajar: ${monto(prepago, moneda)}.`,
@@ -419,8 +428,8 @@ async function saldo(db: D1Database, p: Afectado, i: Idioma): Promise<Hechos> {
     falta.recibeViajes
       ? d('Hoy sí puede recibir viajes.', 'Can receive trips right now.')
       : d(
-          `Hoy NO recibe viajes porque: ${falta.faltas.map((f) => FALTA[f.clave]?.[0] ?? f.clave).join('; ') || 'no se ve el motivo desde aquí'}.`,
-          `NOT receiving trips because: ${falta.faltas.map((f) => FALTA[f.clave]?.[1] ?? f.clave).join('; ') || 'the reason is not visible from here'}.`,
+          `Hoy NO recibe viajes porque: ${motivos || 'no se ve el motivo desde aquí'}.`,
+          `NOT receiving trips because: ${motivos || 'the reason is not visible from here'}.`,
         ),
     ...recargas.results.map((r) =>
       d(

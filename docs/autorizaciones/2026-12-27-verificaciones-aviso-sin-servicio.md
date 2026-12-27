@@ -27,6 +27,12 @@ Se revierte el commit y se publica. No hay tablas ni datos que deshacer: el avis
 
 ## Respuesta del dueño
 
+Contesta: revisor-calidad, dueño del módulo verificaciones (27 dic 2026), sobre el commit e989f19fbdd. Después de esta respuesta se arregló lo que dice de Camila y el Gerente.
+
+Qué gana: el equipo conserva en la ficha, la lista y la campana la tarea de habilitar a quien espera su ciudad, también con todo cerrado, y el vigilante de registros ya no le pide que se conecte. Qué puede romper: el equipo deja de recibir el aviso de ciudad cerrada por cada conductor habilitado, la respuesta de Camila a un Gerente sobre quien espera dice que no se ve el motivo, y pasado el tope de 40 por vuelta el vigilante sigue como antes. ¿Puede esperar a la 1.0?: no, porque hoy conductores ya aprobados ven una pantalla que les pide conectarse sin tener cómo, y los pendientes anotados sí pueden esperar.
+
+### Lo que contestó antes, sobre la primera versión
+
 Contesta: revisor-calidad, dueño del módulo verificaciones (27 dic 2026). Revisado el commit 3ac2ec3634f, con pruebas sueltas en la Mac y sin mirar producción. La verificación en la nube está pendiente.
 
 Qué gana: el conductor aprobado que no tiene nada que conectar en su ciudad deja de leer «Desliza» sin tener barra, y lee que su ciudad aún no abre. El aviso mira la misma ciudad que las tarjetas. Un comercio sin carta deja de contar como trabajo.

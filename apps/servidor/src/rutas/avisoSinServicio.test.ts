@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SERVICIOS_QUE_ABREN_LA_CIUDAD, otroServicioAbreLaCiudad } from '../ciudadSinAbrir';
+import { type Afectado, consultar } from '../casosSoporte/consultas';
 import { fichaKyc } from '../kycSimple';
 import { darCarta, mundo } from '../pruebas/ayuda';
 import { conductorDeMoto } from '../pruebas/conductorMoto';
@@ -166,6 +167,20 @@ describe('C-AVISO-SIN-SERVICIO', () => {
       expect(suyo.faltas).not.toContain('sin_habilitacion');
     },
   );
+
+  it('al Gerente que pregunta por él se le dice el motivo: su ciudad no abre y, si falta, habilitarlo', async () => {
+    const e = await escenario(NOVI);
+    await e.abrir(NOVI);
+    const p = { id: e.cond.id, rol: 'repartidor', zonaId: NOVI.id } as Afectado;
+    const dice = async (i: 'es' | 'en') => JSON.stringify(await consultar(e.m.DB, p, ['saldo'], i));
+    expect(await dice('es')).toContain('su ciudad todavía no abre');
+    expect(await dice('en')).toContain('their city is not open yet');
+    expect(await dice('es')).not.toContain('no está habilitado');
+    await e.q("UPDATE habilitaciones SET estado = 'pendiente' WHERE conductor_id = ?", e.cond.id);
+    expect(await dice('es')).toMatch(
+      /su ciudad todavía no abre; no está habilitado para el servicio/,
+    );
+  });
 
   it('camionero donde solo está abierto Camiones: NO sale el aviso (él sí tiene su servicio)', async () => {
     const e = await escenario(GUACARA, 'carro');
