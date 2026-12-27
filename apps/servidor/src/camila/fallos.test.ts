@@ -17,7 +17,11 @@ import {
   limpiarDato,
 } from './fallos';
 import { type LlamadaModelo, usarModeloCamila } from './modelo';
-import { avisarFallosNuevos, recordarFallosAbiertos } from './avisoFallos';
+import {
+  TOPE_AVISOS_AL_MOMENTO_DIA,
+  avisarFallosNuevos,
+  recordarFallosAbiertos,
+} from './avisoFallos';
 
 /**
  * C-CAMILA-FALLOS (18 nov 2026, Richard) — todos los países. Camila como fuente para autorrepararnos:
@@ -291,6 +295,24 @@ describe('C-CAMILA-FALLOS: la bitácora', () => {
     // Otra persona con lo mismo y la vuelta de la hora no lo avisan otra vez.
     await e.reportar((await e.conductor('Beto Dos')).token);
     expect(await avisarFallosNuevos({ ...e.m.extra, DB: e.m.DB } as never, e.m.DB)).toBe(0);
+    expect(avisos()).toHaveLength(1);
+  });
+
+  it('C-CAMILA-AVISA-PROBLEMAS: pasado el tope del día no sale un correo por reporte; la vuelta de la hora los junta', async () => {
+    const e = await escenario();
+    const env = { ...e.m.extra, DB: e.m.DB } as never;
+    const avisos = () => e.enviados.filter((x) => /^Camila anotó/.test(x.asunto));
+    await e.m.DB.batch(
+      Array.from({ length: TOPE_AVISOS_AL_MOMENTO_DIA }, (_, i) =>
+        e.m.DB.prepare(
+          `INSERT INTO camila_fallos (id, codigo, huella, tipo, titulo, reportes, avisado_en)
+           VALUES (?1, ?1, ?1, 'otro', 'Otro problema', 1, date('now') || ' 00:00:' || printf('%02d', ?2))`,
+        ).bind(`F-T${i}`, i),
+      ),
+    );
+    await e.reportar((await e.conductor('Ana Conductora')).token);
+    expect(avisos()).toHaveLength(0);
+    expect(await avisarFallosNuevos(env, e.m.DB)).toBe(1);
     expect(avisos()).toHaveLength(1);
   });
 

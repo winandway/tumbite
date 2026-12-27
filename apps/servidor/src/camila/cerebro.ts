@@ -1425,7 +1425,7 @@ export async function recibirMensaje(
     );
     // C-CAMILA-AVISA-PROBLEMAS: el equipo se entera al momento. Si falla, lo intenta la vuelta de la hora.
     if (vuelta.estado === 'cerrado')
-      await avisarFallosNuevos(env, db).catch((e: unknown) =>
+      await avisarFallosNuevos(env, db, { alMomento: true }).catch((e: unknown) =>
         console.error('camila: aviso del problema', String(e)),
       );
     return vuelta;
