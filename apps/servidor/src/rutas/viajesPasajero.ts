@@ -35,9 +35,10 @@ import {
   escribirPanico,
   panicoReciente,
   responderPanico,
+  subirPorAyuda,
   sumarToque,
 } from '../panicoCaso';
-import { avisarAlertasZona } from '../panicoAlertasZona';
+import { avisarEmergenciaViaje } from '../panicoAvisosViaje';
 import { Hono } from 'hono';
 import { resumenChatViaje } from './chatViaje';
 import { UMBRALES_VIAJE_REAL } from '../viajeReal';
@@ -100,35 +101,20 @@ import {
 } from '@tumbite/compartido';
 import { leerEmergencia, ubicacionNuevaDePanico } from '../panicoUbicacionNueva';
 import {
-  type Correr,
   aunqueSeCorte,
   avisosQueSalieron,
   correrConMarca,
   correrSinMarca,
   enSegundoPlano,
-  sacarAvisos,
   sinFrenar,
 } from '../panicoSalida';
 import {
-  type LugarPanico,
   type UbicacionEnviada,
   anotarHora,
   elegirLugar,
   horaDeLectura,
-  textoLugar,
-  textoOtra,
   ubicacionGuardada,
 } from '../ubicacionPanico';
-import { avisoEmergenciaViaje } from '../avisos';
-import {
-  type Panico,
-  TIPO_SMS_PANICO,
-  avisarResponsableZona,
-  panicoCorto,
-  smsDePanicoPermitido,
-  textoPanico,
-} from '../panicoZona';
-import { smsEquipo } from '../avisosEquipo';
 import { exigirOperacionEnSuEstado } from '../celdas';
 import type { Env } from '../env';
 import { nuevoId, nuevoToken, sha256 } from '../cripto';
@@ -2840,6 +2826,8 @@ type EmergenciaDeViaje = {
   actorId: string;
   rol: 'pasajero' | 'conductor';
   ubicacion: UbicacionEnviada;
+  /** «Necesito ayuda» en «¿Todo bien?»: si ya tiene un caso abierto, lo sube a rojo y avisa. */
+  pideAyuda?: boolean;
   /** C-VIAJE-TERCERO: quién tocó el botón si no es el dueño de la cuenta («Rosa, viaje para otra persona»). */
   quien?: string;
 };
@@ -2864,7 +2852,7 @@ async function emergenciaDeViaje(
         .bind(p.actorId, p.operacionId)
         .first<{ pais: string; zona_id: string; nombre: string; telefono: string | null }>(),
     ),
-    sinFrenar('el caso anterior', () => panicoReciente(db, p.operacionId, p.actorId)),
+    sinFrenar('el caso anterior', () => panicoReciente(db, p.operacionId, p.actorId, p.pideAyuda)),
   ]);
   // C-EMERGENCIA-UBICACION-CON-HORA: la de mejor hora, siempre con su antigüedad; si el pasajero no
   // mandó la suya, la del conductor del viaje, dicha como tal. Si buscarla falla, el aviso sale igual.
@@ -2878,6 +2866,7 @@ async function emergenciaDeViaje(
     lugar,
     referencia: `Viaje ${p.operacionId}`,
     smsEquipoHecho: true,
+    pideAyuda: p.pideAyuda,
   };
   // C-PANICO-PREGUNTA: dos toques de la misma persona en el mismo viaje en 5 minutos son UN caso («tocó 2 veces»): se suma
   // el toque y no se repiten los SMS ni los correos (el pánico de Alfredo García salió dos veces).
@@ -2893,9 +2882,14 @@ async function emergenciaDeViaje(
         nombre: p.quien,
       }),
     );
+    // C-AYUDA-DESPUES-DE-RESPONDER: había dicho que estaba bien y vuelve a tocar el botón: es pedir ayuda.
+    // Va aparte de las marcas de lo que ya salió, que no la callan, y avisa por todos los canales.
+    const dijoBien = ya.respuesta === 'bien';
+    if (p.pideAyuda || dijoBien)
+      await enSegundoPlano(c, responderPanico(c.env, db, p.operacionId, ya.id, 'ayuda'));
     // C-EMERGENCIA-SIN-FRENO: si el primer toque murió antes de avisar, este completa lo que falta.
     const caso = { id: ya.id, actorId: p.actorId };
-    const salieron = await avisosQueSalieron(db, caso);
+    const salieron = dijoBien ? null : await avisosQueSalieron(db, caso);
     if (salieron)
       await enSegundoPlano(
         c,
@@ -2926,6 +2920,9 @@ async function emergenciaDeViaje(
       )
       .run(),
   );
+  // Ya dijo que necesita ayuda: el caso nace en rojo, sin esperar los 2 minutos ni preguntarle otra vez.
+  if (guardado && p.pideAyuda)
+    await sinFrenar('«Necesito ayuda» en el caso', () => subirPorAyuda(db, panicoId));
   const caso = guardado ? { panicoId } : {};
   await enSegundoPlano(
     c,
@@ -2940,63 +2937,6 @@ async function emergenciaDeViaje(
   if (guardado && !lugar.deConductor)
     await anotarHora(db, 'emergencias_viaje', panicoId, horaDeLectura(lugar.edadS));
   return { numero: numeroEmergencia(f?.pais), ...caso, toques: 1 };
-}
-
-/** Todos los avisos de la emergencia de un viaje. Nunca lanza: cada canal lleva su respaldo. */
-function avisarEmergenciaViaje(
-  env: Env,
-  db: D1Database,
-  panico: Panico & { rol: 'pasajero' | 'conductor'; lugar: LugarPanico },
-  operacionId: string,
-  correr: Correr,
-): Promise<void> {
-  const { lugar } = panico;
-  return sacarAvisos(
-    [
-      // C-PANICO-CENTRAL (24 nov 2026): el pánico de un VIAJE también va por SMS al equipo (antes, solo
-      // el del repartidor), como pánico: sale a cualquier país y cuenta en su tope diario. Sin montos.
-      // C-PANICO-SMS-POR-PERSONA: quien toca el botón una y otra vez no gasta los SMS de todos.
-      correr('equipo_sms', async () =>
-        (await smsDePanicoPermitido(db, panico.usuarioId))
-          ? smsEquipo(
-              env,
-              'sistema',
-              textoPanico(panico, 'un viaje'),
-              TIPO_SMS_PANICO,
-              panicoCorto(panico, 'un viaje'),
-            )
-          : 0,
-      ),
-      // C-PANICO-ZONA: SMS (y aviso al celular) a la persona responsable de la zona del viaje.
-      avisarResponsableZona(env, db, panico, correr),
-      // C-PANICO-ALERTAS-ZONA: WhatsApp, SMS y correo a quien atiende los pánicos de la ciudad (permiso
-      // y consentimiento propio).
-      correr('alertas', () =>
-        avisarAlertasZona(env, db, {
-          emergenciaId: panico.panicoId ?? null,
-          zonaId: panico.zonaId ?? null,
-          actorId: panico.usuarioId,
-          nombre: panico.nombre,
-          rol: panico.rol,
-        }),
-      ),
-    ],
-    () =>
-      correr('correo', () =>
-        avisoEmergenciaViaje(env, {
-          operacionId,
-          rol: panico.rol,
-          nombre: panico.nombre,
-          donde: [
-            textoLugar(lugar),
-            textoOtra(lugar),
-            panico.panicoId ? '' : 'El caso no se pudo guardar: no aparece en el panel.',
-          ]
-            .filter(Boolean)
-            .join('\n'),
-        }),
-      ),
-  );
 }
 
 viajesPasajero.post('/viajes/:id/emergencia', async (c) => {
@@ -3031,17 +2971,28 @@ viajesPasajero.post('/viajes/:id/emergencia/:panico/ubicacion', async (c) => {
 });
 
 /** C-PANICO-PREGUNTA: la respuesta a «¿Estás bien?» (o el reloj de 2 minutos sin respuesta). */
-export const cuerpoRespuestaPanico = z.object({
-  respuesta: z.enum(['bien', 'ayuda', 'sin_respuesta']),
-});
+const cuerpoRespuestaPanico = z.object({ respuesta: z.enum(['bien', 'ayuda', 'sin_respuesta']) });
+/** Nunca rechaza: lo que no se entiende cuenta como «sin respuesta», que sube el caso a rojo. */
+export async function leerRespuestaPanico(c: Pick<Ctx, 'req'>) {
+  const cuerpo: unknown = await c.req.json().catch(() => null);
+  const r = cuerpoRespuestaPanico.safeParse(cuerpo);
+  return r.success ? r.data : { respuesta: 'sin_respuesta' as const };
+}
 
 viajesPasajero.post('/viajes/:id/emergencia/:panico/respuesta', async (c) => {
   const u = exigir(c, 'cliente');
   const id = c.req.param('id');
   if (!(await viajeDelCliente(base(c), u.id, id)))
     throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
-  const d = await leerCuerpo(c, cuerpoRespuestaPanico);
-  return c.json(await responderPanico(c.env, base(c), id, c.req.param('panico'), d.respuesta));
+  const d = await leerRespuestaPanico(c);
+  return c.json(
+    await aunqueSeCorte(
+      c,
+      responderPanico(c.env, base(c), id, c.req.param('panico'), d.respuesta, (t) =>
+        enSegundoPlano(c, t),
+      ),
+    ),
+  );
 });
 
 /**
@@ -3237,8 +3188,15 @@ viajesPasajero.post('/publico/viaje/:codigo/emergencia', async (c) => {
 /** C-PANICO-PREGUNTA: la persona del enlace también contesta «¿Estás bien?». */
 viajesPasajero.post('/publico/viaje/:codigo/emergencia/:panico/respuesta', async (c) => {
   const v = await enlaceDeTercero(c);
-  const d = await leerCuerpo(c, cuerpoRespuestaPanico);
-  return c.json(await responderPanico(c.env, base(c), v.id, c.req.param('panico'), d.respuesta));
+  const d = await leerRespuestaPanico(c);
+  return c.json(
+    await aunqueSeCorte(
+      c,
+      responderPanico(c.env, base(c), v.id, c.req.param('panico'), d.respuesta, (t) =>
+        enSegundoPlano(c, t),
+      ),
+    ),
+  );
 });
 
 /**

@@ -164,7 +164,7 @@ describe('C-EMERGENCIA-SIN-FRENO · ningún fallo deja a nadie sin avisar', () =
   it.each([
     ['la persona y la zona', 'SELECT z.pais, o.zona_id, u.nombre', 'falla'],
     ['la persona y la zona', 'SELECT z.pais, o.zona_id, u.nombre', 'cuelga'],
-    ['el caso anterior', 'SELECT id, toques FROM emergencias_viaje', 'falla'],
+    ['el caso anterior', 'SELECT id, toques, respuesta FROM emergencias_viaje', 'falla'],
   ] as const)(
     'viaje: la lectura de %s falla (%s, %s): el caso se crea y avisa',
     async (_n, sql, modo) => {
