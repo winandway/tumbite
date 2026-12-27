@@ -450,7 +450,7 @@ describe('C-CAMILA-HERRAMIENTAS: atadas a la persona, el dinero solo dentro de s
     const b = await e.conductor('Beto Conductor');
     const estado = await e.decir(a.token, '¿qué me falta para activar mi cuenta?');
     expect(estado.datos.respuesta).toMatch(
-      /activado|todavía no hay servicios|no lo has solicitado/,
+      /activado|todavía no hay (?:servicios|viajes ni pedidos)|no lo has solicitado/,
     );
     await e.aprobar(a.id);
     await e.aprobar(b.id);

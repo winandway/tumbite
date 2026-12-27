@@ -26,6 +26,7 @@
 - [ ] [para: Driver, versión siguiente] Con la letra al 200 % y un aviso, que el cobro y el reloj de espera no queden debajo del botón, y que «1 mensaje nuevo» no se parta a mitad de palabra (320 × 568 y 360 × 640). Todos los países.
 - [ ] [para: web, módulo congelado] Con la web en inglés, la franja de arriba dice en español «Ábrelo en la app · Abrir» (visto en staging el 27 dic). Todos los países.
 - [ ] [para: desarrollador] Con el visto del dueño del despacho: que `operaciones.ts` use `servicioFinancieroViaje` en vez de su propia tabla (hoy dicen lo mismo y una prueba lo cuida).
+- [ ] [para: desarrollador] Camila ciudad comprobada: en las frases arrastradas quitar solo la parte falsa y conservar el motivo (camila/ciudadComprobada.ts).
 - [ ] [para: desarrollador] `comisionTipicaMoto` (`rutas/viajesPasajero.ts`) calcula el aviso de saldo mínimo con la tarifa de Moto también para quien solo hace Carga. No cobra nada; quedaría corto si Moto y Carro tuvieran comisiones distintas.
 
 ## 26 dic 2026 · Camila: cinco fallos de raíz hallados por Gerencia al leer doce conversaciones sin respuesta (todos los países) — después de subir C-CAMILA-SOPORTE-SIN-PERMISO, junto con el aprendizaje

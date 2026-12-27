@@ -241,7 +241,8 @@ async function llamarMotor(
     method: 'POST',
     headers: { authorization: `Bearer ${env[motor.llave] ?? ''}` },
     body: cuerpo,
-    redirect: 'error',
+    // `manual`, nunca `error`: Cloudflare no lo acepta y lanza antes de salir. Un salto llega como 3xx y falla abajo.
+    redirect: 'manual',
     signal: AbortSignal.timeout(TOPE_TRANSCRIBIR_MS),
   });
   if (!res.ok) throw new Error(`el motor de escucha respondió ${res.status}`);
