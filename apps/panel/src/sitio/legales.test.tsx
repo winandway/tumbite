@@ -169,11 +169,14 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     const p = texto(PRIVACIDAD.es);
     expect(p).toMatch(/regalo de Divoox.*una vez por minuto.*evitar fraudes/);
     expect(p).toMatch(/No guardamos ese punto/);
+    // C-SALDO-CLIENTE: la app también la manda si el viaje se paga con Saldo Divoox (useUbicacionConRegalo).
+    expect(p).toMatch(/regalo de Divoox o lo pagas, todo o en parte, con Saldo Divoox, mientras/);
   });
   it('(en) rider location on a ride with a gift, without storing the point', () => {
     const p = texto(PRIVACIDAD.en);
-    expect(p).toMatch(/Divoox gift.*once a minute.*prevent gift fraud/);
+    expect(p).toMatch(/Divoox gift.*once a minute.*prevent fraud with gifts/);
     expect(p).toMatch(/We do not store that point/);
+    expect(p).toMatch(/gift or you pay for it, in full or in part, with Divoox Balance, while/);
   });
   it('C-MODELO-GERENTE-ZONA (es y en): sin líneas con jefe; la emergencia va al equipo y al responsable de la zona', () => {
     expect(texto(PRIVACIDAD.es)).not.toMatch(/Líneas de taxi y mototaxi/);
