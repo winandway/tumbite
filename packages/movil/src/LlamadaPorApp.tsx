@@ -32,6 +32,14 @@ import {
 } from './llamadaApp';
 
 /**
+ * C-LLAMADA-WEB: lo último que se le pidió al servidor por cada viaje o flete. Mientras una llamada suena,
+ * el servidor devuelve esa misma a quien vuelve a llamar: la cancelada tiene que quedar cerrada antes de
+ * pedir otra, o al volver tarde cerraría la nueva. Vive fuera de la pantalla para aguantar que se vuelva a
+ * abrir.
+ */
+const enCamino = new Map<string, Promise<unknown>>();
+
+/**
  * C-LLAMADA-APP (16 dic 2026, sí de Richard por Gerencia): «Llamar por la app» en el viaje y la
  * pantalla de llamada (saliente, entrante y en curso), como la «Llamada gratuita» de Uber [REA]:
  * suena en la app del otro, se habla por internet y nadie ve el número de nadie. El servidor da el
@@ -120,7 +128,10 @@ export function LlamadaPorApp({
 
   const terminar = useCallback(
     async (motivo: FinLlamada) => {
-      await salirDeSala();
+      const corte = salirDeSala();
+      const mio = turno.current;
+      await corte;
+      if (turno.current !== mio) return;
       setFase({ tipo: 'fin', motivo });
       alCambiar?.();
     },
@@ -181,9 +192,29 @@ export function LlamadaPorApp({
     [api, ruta, terminar],
   );
 
-  /** La que volvió tarde: se cierra en el servidor y no toca la pantalla. */
-  const cerrarTarde = useCallback(
-    (id: string) => void api.pedir('POST', `${ruta}/${id}/terminar`, {}).catch(() => undefined),
+  /**
+   * Pide la llamada cuando la petición anterior de este viaje ya terminó. Si mientras tanto colgó o salió,
+   * la cierra en el servidor y devuelve null: la que vuelve tarde no toca la pantalla.
+   */
+  const pedirEnTurno = useCallback(
+    async (mio: number, camino: string) => {
+      const previa = enCamino.get(ruta);
+      const esta = (async () => {
+        await previa?.catch(() => undefined);
+        if (turno.current !== mio) return null;
+        const r = await api.pedir<{ llamada: EntradaLlamada }>('POST', camino, {});
+        if (turno.current === mio) return r.llamada;
+        await api.pedir('POST', `${ruta}/${r.llamada.id}/terminar`, {}).catch(() => undefined);
+        return null;
+      })();
+      enCamino.set(ruta, esta);
+      try {
+        const l = await esta;
+        return turno.current === mio ? l : null;
+      } finally {
+        if (enCamino.get(ruta) === esta) enCamino.delete(ruta);
+      }
+    },
     [api, ruta],
   );
 
@@ -193,19 +224,19 @@ export function LlamadaPorApp({
     setFase({ tipo: 'saliente', id: null });
     let id: string | null = null;
     try {
-      const r = await api.pedir<{ llamada: EntradaLlamada }>('POST', ruta, {});
-      id = r.llamada.id;
-      if (turno.current !== mio) return cerrarTarde(id);
+      const l = await pedirEnTurno(mio, ruta);
+      if (!l) return;
+      id = l.id;
       setFase(
-        r.llamada.estado === 'en_curso'
+        l.estado === 'en_curso'
           ? { tipo: 'en_curso', id, desde: Date.now() }
           : { tipo: 'saliente', id },
       );
-      await entrar(r.llamada, mio);
+      await entrar(l, mio);
     } catch (x) {
       if (turno.current === mio) await fallo(id, x);
     }
-  }, [api, ruta, entrar, fallo, cerrarTarde]);
+  }, [pedirEnTurno, ruta, entrar, fallo]);
 
   const contestar = useCallback(async () => {
     if (fase.tipo !== 'entrante') return;
@@ -213,18 +244,18 @@ export function LlamadaPorApp({
     const mio = (turno.current += 1);
     setFase({ tipo: 'en_curso', id, desde: Date.now() });
     try {
-      const r = await api.pedir<{ llamada: EntradaLlamada }>('POST', `${ruta}/${id}/contestar`, {});
-      if (turno.current !== mio) return cerrarTarde(id);
-      await entrar(r.llamada, mio);
+      const l = await pedirEnTurno(mio, `${ruta}/${id}/contestar`);
+      if (l) await entrar(l, mio);
     } catch (x) {
       if (turno.current === mio) await fallo(id, x);
     }
-  }, [api, ruta, fase, entrar, fallo, cerrarTarde]);
+  }, [pedirEnTurno, ruta, fase, entrar, fallo]);
 
   const colgar = useCallback(async () => {
     const f = faseRef.current;
     // Primero se corta de este lado: el micrófono no espera a que conteste el servidor.
     const corte = salirDeSala();
+    const mio = turno.current;
     const id =
       f.tipo === 'saliente' || f.tipo === 'entrante' || f.tipo === 'en_curso' ? f.id : null;
     let motivo: FinLlamada =
@@ -237,6 +268,8 @@ export function LlamadaPorApp({
     }
     // Quien rechaza no necesita leer «no puede contestar»: se cierra sin más.
     await corte;
+    // Ya empezó otra cosa (volvió a llamar o salió): este final tardío no la toca.
+    if (turno.current !== mio) return;
     if (f.tipo === 'entrante') {
       setFase({ tipo: 'nada' });
       alCambiar?.();
