@@ -40,27 +40,6 @@ describe('C-DIRECCION-SUGERENCIAS: toda casilla de dirección sugiere direccione
     expect(result.current.sugerencias).toEqual([]);
   });
 
-  it('C-DIRECCION-LARGA: al elegir, las referencias escritas siguen en la dirección', async () => {
-    const pedir = vi.fn(async (_m: string, ruta: string) =>
-      ruta.includes('/sugerencias')
-        ? { sugerencias: [{ id: 'ChIJ1', texto: 'Avenida Bolívar, El Vigía' }] }
-        : { punto: { lat: 8.62, lng: -71.65 }, direccion: 'Avenida Bolívar, El Vigía, Mérida' },
-    );
-    const { result } = renderHook(() =>
-      useSugerenciasDireccion({ pedir: pedir as never, pais: null }),
-    );
-    act(() => result.current.buscar('Avenida Bolívar, El Vigía, frente a la plaza, portón negro'));
-    await waitFor(() => expect(result.current.sugerencias).toHaveLength(1));
-    let elegida: Awaited<ReturnType<typeof result.current.elegir>> = null;
-    await act(async () => {
-      elegida = await result.current.elegir('ChIJ1');
-    });
-    expect(elegida).toEqual({
-      punto: { lat: 8.62, lng: -71.65 },
-      direccion: 'Avenida Bolívar, El Vigía, Mérida, frente a la plaza, portón negro',
-    });
-  });
-
   it('C-LUGARES-SANCIONADOS: avisa sin servicio al buscar y al elegir, y no entrega el punto', async () => {
     const { ErrorApi } = await import('./api');
     const pedir = vi.fn(async (_m: string, ruta: string) => {

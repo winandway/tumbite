@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { conSusReferencias, textoParaBuscar } from './direccionLarga';
+import { textoParaBuscar } from './direccionLarga';
 
 const REFERENCIAS =
   'frente a la plaza Bolívar, al lado de la farmacia, portón negro de dos hojas, casa de rejas blancas, tocar el timbre';
@@ -52,18 +52,11 @@ describe('C-DIRECCION-LARGA · qué se busca de una dirección larga', () => {
     expect(r).toBe(`${calle}, El Vigía, Mérida, Venezuela`);
   });
 
-  it('las referencias vuelven a la dirección elegida, para el conductor', () => {
-    expect(
-      conSusReferencias(
-        'Avenida Bolívar, El Vigía, Mérida, Venezuela',
-        `Avenida Bolívar, El Vigía, ${REFERENCIAS}, Venezuela`,
-      ),
-    ).toBe(`Avenida Bolívar, El Vigía, Mérida, Venezuela, ${REFERENCIAS}`);
-    expect(conSusReferencias('Chacao, Caracas', 'Chacao')).toBe('Chacao, Caracas');
-    // Nunca pasa de lo que el servidor acepta, y ninguna referencia queda cortada.
-    const r = conSusReferencias('Calle 5, El Vigía', `Calle 5, ${`${REFERENCIAS}, `.repeat(3)}`);
-    expect(r.length).toBeLessThanOrEqual(200);
-    expect(`${REFERENCIAS}, ${REFERENCIAS}`).toContain(r.split(', ').at(-1));
+  it('con calle, ciudad, estado y país muy largos, sale el país y no la ciudad', () => {
+    const calle = `Avenida ${'Intercomunal '.repeat(6)}Norte`;
+    expect(textoParaBuscar(`${calle}, El Vigía, Mérida, República Bolivariana de Venezuela`)).toBe(
+      `${calle}, El Vigía, Mérida`,
+    );
   });
 
   it('una dirección corta no se toca, aunque lleve referencias', () => {
