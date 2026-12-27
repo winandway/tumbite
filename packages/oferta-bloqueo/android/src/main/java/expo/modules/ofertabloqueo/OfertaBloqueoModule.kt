@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -166,6 +167,28 @@ class OfertaBloqueoModule : Module() {
         nm.activeNotifications.filter { it.tag == EstadoBloqueo.TAG }.forEach { nm.cancel(it.tag, it.id) }
       }
       null
+    }
+
+    // C-OFERTA-CON-VOLUMEN-EN-CERO (27 dic 2026): la alarma propia sale por el volumen multimedia y el
+    // aviso por el de notificaciones. Los dos, de 0 a 1; solo se leen, nunca se suben.
+    Function("volumenes") {
+      val am = contexto?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        ?: return@Function null
+      fun parte(canal: Int): Double {
+        if (am.isStreamMute(canal)) return 0.0
+        return am.getStreamVolume(canal).toDouble() / am.getStreamMaxVolume(canal).coerceAtLeast(1)
+      }
+      mapOf(
+        "multimedia" to parte(AudioManager.STREAM_MUSIC),
+        "avisos" to parte(AudioManager.STREAM_NOTIFICATION),
+      )
+    }
+
+    // ¿El aviso de ESTA oferta sigue puesto?
+    Function("avisoPuesto") { id: String ->
+      val c = contexto ?: return@Function false
+      val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+      nm.activeNotifications.any { it.tag == EstadoBloqueo.TAG && it.id == id.hashCode() }
     }
 
     // ¿Driver está abierto ahora mismo encima del bloqueo por una oferta?

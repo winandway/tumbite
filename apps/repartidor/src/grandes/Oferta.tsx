@@ -85,7 +85,7 @@ export function Oferta({
   const total = oferta.segundos ?? 45;
   // C-OFERTA-SUENA-EN-BUCLE: tono en bucle y vibración repetida hasta responder o vencer.
   const [vence] = useState(() => (desde ?? Date.now()) + total * 1000);
-  const callar = useAlarmaOferta(oferta.id, vence);
+  const callar = useAlarmaOferta(oferta.id, vence, idioma);
   // C-BOTON-RESPONDE: el toque se ve en el mismo cuadro y no sale dos veces.
   const { enCurso, correr } = useRespuestaUnica<'aceptar' | 'rechazar'>();
   const aceptar = () => {

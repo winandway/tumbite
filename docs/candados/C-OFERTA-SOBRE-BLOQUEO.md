@@ -68,7 +68,25 @@
     podido leerlas no cuenta como «no hay».
   - Con la app detrás, el aviso se queda.
 - **Comida, envíos y cargas** usan el mismo camino (`Inicio.tsx`, `useAlarmaOferta`).
-- **Vista en ROJO** con siete fallos puestos de nuevo, uno por uno. **SIN MEDIR** en Android con este arreglo.
+- **La tapa (lo pidió el revisor):** mientras Driver está encima del bloqueo, con el teléfono bloqueado y
+  sin oferta a la vista, `TapaBloqueo.tsx` cubre toda la app con la marca y «Cargando la oferta…». No deja
+  pasar toques, y las ventanas que quieran abrirse esperan (`VentanasEnEspera` en `Hoja.tsx`). Si aceptó y
+  canceló su clave, dice «Desbloquea para seguir» y al tocarla la pide.
+- **Sin oferta, no se espera:** si el servidor contestó bien que no hay ninguna, vuelve el bloqueo ya. Una
+  lectura fallida, hecha con la app detrás o de antes de volver al frente no cuenta
+  (`cargaDiceQueOfertasHay`).
+- **Vista en ROJO** con cada fallo puesto de nuevo, uno por uno. **SIN MEDIR** en Android con este arreglo.
+
+## Con el volumen multimedia en cero (C-OFERTA-CON-VOLUMEN-EN-CERO, 27 dic 2026)
+
+- **Qué se rompió (medido en el emulador):** multimedia en cero y notificaciones en cinco: cero segundos de
+  sonido. Driver quitaba el aviso y su alarma sale por el volumen multimedia; silenciada, Android igual dice
+  que «suena».
+- **Qué se hizo:** por debajo del 20 % de multimedia (`VOLUMEN_MINIMO`) la alarma propia ni empieza y suena el
+  aviso, por el volumen de notificaciones. Si ya está puesto se deja; con la app a la vista no hay ninguno y
+  se pone. Se quita al aceptar, rechazar, vencer o perderla. Nunca suenan los dos.
+- **Límites:** el tono del aviso dura unos 29 segundos y la oferta 35. Con los dos volúmenes en cero solo
+  vibra. En iPhone no se puede leer ese volumen. El volumen del conductor nunca se sube.
 
 ## Cómo comprobar
 

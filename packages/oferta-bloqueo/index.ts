@@ -14,6 +14,10 @@ type OfertaBloqueoNativo = {
   mostrar(id: string, titulo: string, cuerpo: string, segundos: number, canal: string): boolean;
   /** Quita el aviso de una oferta, o de todas con null. */
   quitar(id: string | null): void;
+  /** Volumen multimedia y de notificaciones, de 0 a 1. Falta en las compilaciones anteriores. */
+  volumenes?(): { multimedia: number; avisos: number } | null;
+  /** ¿El aviso de esta oferta sigue puesto? Falta en las compilaciones anteriores. */
+  avisoPuesto?(id: string): boolean;
   /** ¿Driver está abierto ahora encima del bloqueo por una oferta? */
   sobreBloqueo(): boolean;
   /** ¿El teléfono está bloqueado? */

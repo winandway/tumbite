@@ -13,7 +13,15 @@ import { RecargaTarjeta } from './cobros/RecargaTarjeta';
 import { ubicacionParaConectar } from './ubicacionParaConectar';
 import { comoLlegar } from './comoLlegar';
 import { esperaSuCiudad } from './esperaSuCiudad';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -61,7 +69,8 @@ import {
   sobreBloqueo,
   soltarBloqueo,
 } from './ofertaBloqueo';
-import { crearGuardiaBloqueo } from './ofertaBloqueoLogica';
+import { cargaDiceQueOfertasHay, crearGuardiaBloqueo } from './ofertaBloqueoLogica';
+import { enPantalla } from './tapaBloqueoLogica';
 import {
   HojaTimbreBienvenida,
   TarjetaTimbreBienvenida,
@@ -1550,12 +1559,14 @@ export function Inicio() {
   );
   // C-OFERTA-SOBRE-BLOQUEO: cuántas cargas hechas con la app a la vista dijeron qué ofertas hay.
   const [ofertasSabidas, setOfertasSabidas] = useState(0);
+  const vecesAlFrente = useRef(0);
   // C-OFERTA-PRIMERO: ¿en la carga anterior estaba conectado y libre para un viaje?
   const libreAntes = useRef(false);
   const cargar = useCallback(
     async (alcance: AlcanceCarga = 'todo') => {
       const todo = alcance === 'todo';
       const aLaVista = AppState.currentState === 'active';
+      const vuelta = vecesAlFrente.current;
       // C-DRIVER-POCOS-MEGAS: en la vuelta de siempre, servicios y Flex van cada vuelta (el conductor
       // los ve cambiar: «llevando…», el bloque que se cierra); solo la billetera, lo más pesado, va
       // una vez por minuto.
@@ -1621,7 +1632,14 @@ export function Inicio() {
           const { estado: s, viaje: v } = r;
           indicarSinRed(false);
           libreAntes.current = r.libre;
-          if (aLaVista && r.ofertasLeidas) setOfertasSabidas((n) => n + 1);
+          if (
+            cargaDiceQueOfertasHay({
+              aLaVista,
+              mismaVuelta: vuelta === vecesAlFrente.current,
+              ofertasLeidas: r.ofertasLeidas,
+            })
+          )
+            setOfertasSabidas((n) => n + 1);
           // C-CIERRE-VIAJE-QUEDA: un viaje NUEVO en curso, o un pedido de comida aceptado, suelta el
           // cierre del anterior.
           setCierreViaje((c) => cierreVigente(c, v.operacion, Boolean(s.activo)));
@@ -1724,19 +1742,28 @@ export function Inicio() {
   const [guardiaBloqueo] = useState(() =>
     crearGuardiaBloqueo({ sobreBloqueo, soltar: soltarBloqueo, pedirDesbloqueo }),
   );
+  // La tapa (TapaBloqueo.tsx) cubre la app encima del bloqueo mientras no haya oferta a la vista.
+  useLayoutEffect(() => {
+    const tapaElViaje = Boolean(viajeMostrado) && !ofertasSobreCierre;
+    enPantalla.poner({ hayOferta: hayOfertaAVista && !tapaElViaje, conViaje: conViajeAhora });
+  }, [hayOfertaAVista, conViajeAhora, viajeMostrado, ofertasSobreCierre]);
+  useEffect(() => () => enPantalla.poner({ hayOferta: false, conViaje: false }), []);
   useEffect(() => {
     guardiaBloqueo.revisar({ hayOferta: hayOfertaAVista, conViaje: conViajeAhora });
   }, [guardiaBloqueo, hayOfertaAVista, conViajeAhora]);
   // El aviso de la oferta suena hasta que suena la alarma propia, o hasta que el servidor dice que ya no
   // hay ninguna (venció o la tomó otro).
   useEffect(() => {
-    if (ofertasSabidas && !hayOfertaAVista) callarAvisosDeOfertaVieja();
-  }, [ofertasSabidas, hayOfertaAVista]);
+    if (!ofertasSabidas || hayOfertaAVista) return;
+    callarAvisosDeOfertaVieja();
+    guardiaBloqueo.sinOferta();
+  }, [guardiaBloqueo, ofertasSabidas, hayOfertaAVista]);
   // Con la app a la vista, los avisos viejos de «ya no es tuya» se van de la bandeja.
   useEffect(() => {
     void limpiarAvisosAlAbrir();
     const sub = AppState.addEventListener('change', (e) => {
       if (e !== 'active') return;
+      vecesAlFrente.current += 1;
       void limpiarAvisosAlAbrir();
       guardiaBloqueo.alVolver();
     });

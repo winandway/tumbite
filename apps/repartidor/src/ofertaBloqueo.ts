@@ -80,6 +80,15 @@ export function sobreBloqueo(): boolean {
   }
 }
 
+/** ¿El teléfono sigue bloqueado? Si no se puede saber, se da por bloqueado (nada queda a la vista). */
+export function telefonoBloqueado(): boolean {
+  try {
+    return OfertaBloqueo?.bloqueado() ?? true;
+  } catch {
+    return true;
+  }
+}
+
 export function soltarBloqueo() {
   try {
     OfertaBloqueo?.soltar();

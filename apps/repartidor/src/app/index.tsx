@@ -13,6 +13,7 @@ import {
 } from '@tumbite/movil';
 import { rutasArranqueDriver, versionAvisoIa } from '@tumbite/compartido';
 import { Inicio } from '../Inicio';
+import { ConTapaBloqueo } from '../TapaBloqueo';
 import { plataformaAviso } from '../papeles/textosAvisoIa';
 import { IMG } from '../piezas/recursos';
 
@@ -64,18 +65,19 @@ export default function Entrada() {
   // C-TELEFONO-AL-REGISTRARSE: la cuenta nueva confirma su celular por SMS antes de entrar.
   return usuario ? (
     // C-BASE-CARGA: todo lo que Inicio pide al abrir llega en una sola petición, en lotes.
-    <PuertaTelefono
-      key={usuario.id}
-      precargar={() =>
-        api.precargar(
-          rutasArranqueDriver({ avisoIa: versionAvisoIa(plataformaAviso(Platform.OS)) }),
-        )
-      }
-    >
-      <Inicio />
-      {/* C-REGISTRO-TODO-EL-PAIS: la cuenta vieja sin ciudad la elige una vez, sin perder nada. */}
-      <PreguntaLugar rol="repartidor" />
-    </PuertaTelefono>
+    <ConTapaBloqueo key={usuario.id}>
+      <PuertaTelefono
+        precargar={() =>
+          api.precargar(
+            rutasArranqueDriver({ avisoIa: versionAvisoIa(plataformaAviso(Platform.OS)) }),
+          )
+        }
+      >
+        <Inicio />
+        {/* C-REGISTRO-TODO-EL-PAIS: la cuenta vieja sin ciudad la elige una vez, sin perder nada. */}
+        <PreguntaLugar rol="repartidor" />
+      </PuertaTelefono>
+    </ConTapaBloqueo>
   ) : (
     // C-ACCESO-CON-CABECERA (26 nov 2026, Richard): «Entrar» sigue en el azul petróleo del arranque.
     <Acceso rolRegistro="repartidor" portada={<Portada />} cabecera={COLOR_ARRANQUE_DRIVER} />

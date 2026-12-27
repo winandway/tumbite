@@ -10,6 +10,7 @@ import { comoMostrarEnPrimerPlano } from '@tumbite/movil/src/avisosPrimerPlanoRe
 import {
   TOPE_SIN_OFERTA_MS,
   avisoSobraConAppAbierta,
+  cargaDiceQueOfertasHay,
   crearGuardiaBloqueo,
   debePedirPantallaCompleta,
   pasoAlCerrarOferta,
@@ -89,9 +90,6 @@ describe('C-OFERTA-SOBRE-BLOQUEO', () => {
     expect(leer('Inicio.tsx')).toMatch(/crearGuardiaBloqueo\(/);
     // Al abrir no se quita el aviso que está sonando; solo si el servidor dijo que ya no hay ofertas.
     expect(leer('ofertaBloqueo.ts')).not.toMatch(/quitar\(/);
-    expect(leer('Inicio.tsx')).toMatch(
-      /if \(ofertasSabidas && !hayOfertaAVista\) callarAvisosDeOfertaVieja\(\);/,
-    );
     // Aceptar encima del bloqueo pide el PIN en el mismo toque (antes Driver se iba detrás del bloqueo).
     expect(leer('Inicio.tsx').match(/if \(sobreBloqueo\(\)\) pedirDesbloqueo\(\);/g)?.length).toBe(
       2,
@@ -185,6 +183,36 @@ describe('C-OFERTA-SOBRE-BLOQUEO: Driver arranca sin la oferta y la trae despué
     p.avanzar(1);
     expect(p.soltar).toHaveBeenCalledTimes(1);
     expect(p.pendientes()).toBe(0);
+  });
+
+  it('el servidor dijo bien que no hay ninguna: vuelve el bloqueo en ese momento, sin el tope', () => {
+    const p = encimaDelBloqueo();
+    p.guardia.revisar(NADA);
+    p.avanzar(1_000);
+    p.guardia.sinOferta();
+    expect(p.soltar).toHaveBeenCalledTimes(1);
+    expect(p.pendientes()).toBe(0);
+    // Con la oferta a la vista no hace nada.
+    p.abrirOtraVez();
+    p.guardia.revisar(OFERTA);
+    p.guardia.sinOferta();
+    expect(p.soltar).toHaveBeenCalledTimes(1);
+  });
+
+  it('una lectura fallida, con la app detrás o de antes de volver no cuenta como «no hay ofertas»', () => {
+    const bien = { aLaVista: true, mismaVuelta: true, ofertasLeidas: true };
+    expect(cargaDiceQueOfertasHay(bien)).toBe(true);
+    for (const falta of ['aLaVista', 'mismaVuelta', 'ofertasLeidas'])
+      expect(cargaDiceQueOfertasHay({ ...bien, [falta]: false }), falta).toBe(false);
+    // Inicio cuenta la carga solo por esa regla: con otra condición, el fallo de red callaría el aviso.
+    const inicio = leer('Inicio.tsx');
+    expect(inicio.match(/setOfertasSabidas\(/g)).toHaveLength(1);
+    expect(inicio).toMatch(
+      /if \(\s*cargaDiceQueOfertasHay\(\{\s*aLaVista,\s*mismaVuelta: vuelta === vecesAlFrente\.current,\s*ofertasLeidas: r\.ofertasLeidas,\s*\}\)\s*\)\s*setOfertasSabidas\(/,
+    );
+    expect(inicio).toMatch(
+      /if \(!ofertasSabidas \|\| hayOfertaAVista\) return;\s*callarAvisosDeOfertaVieja\(\);\s*guardiaBloqueo\.sinOferta\(\);/,
+    );
   });
 
   it('aceptó: pide desbloquear; y la oferta siguiente vuelve a esperar', () => {

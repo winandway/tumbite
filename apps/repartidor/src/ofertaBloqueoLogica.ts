@@ -45,6 +45,18 @@ export function pasoAlCerrarOferta(o: {
  */
 export const TOPE_SIN_OFERTA_MS = 20_000;
 
+/**
+ * ¿Esta carga dice de verdad qué ofertas hay AHORA? Solo si empezó con la app a la vista, si la app no se
+ * fue y volvió mientras tanto (sería la respuesta de antes) y si las ofertas se pudieron leer.
+ */
+export function cargaDiceQueOfertasHay(o: {
+  aLaVista: boolean;
+  mismaVuelta: boolean;
+  ofertasLeidas: boolean;
+}) {
+  return o.aLaVista && o.mismaVuelta && o.ofertasLeidas;
+}
+
 type RelojGuardia = {
   programar(fn: () => void, ms: number): unknown;
   cancelar(id: unknown): void;
@@ -85,6 +97,12 @@ export function crearGuardiaBloqueo(
   }
   return {
     revisar,
+    /** El servidor respondió bien que no hay ninguna: no se espera al tope. */
+    sinOferta() {
+      if (!tope) return;
+      vista = true;
+      revisar(ultimo);
+    },
     /** Volvió al frente: si lo abrió un aviso y no hay oferta, empieza a contar el tope. */
     alVolver() {
       if (!ultimo.hayOferta && !ultimo.conViaje) revisar(ultimo);

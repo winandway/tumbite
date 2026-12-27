@@ -170,7 +170,7 @@ export function OfertaViajeModal({
   // dio el servidor; el reloj del teléfono (a veces corrido) no la da por vencida antes de tiempo.
   const [vence] = useState(() => venceOferta(oferta, Date.now()));
   // C-OFERTA-SUENA-EN-BUCLE: tono en bucle y vibración repetida hasta responder o vencer.
-  const callar = useAlarmaOferta(oferta.operacionId, vence);
+  const callar = useAlarmaOferta(oferta.operacionId, vence, idioma);
   // C-BOTON-RESPONDE: el toque se ve en el mismo cuadro y no sale dos veces.
   const { enCurso, correr } = useRespuestaUnica<'aceptar' | 'rechazar'>();
   const aceptar = () => {
