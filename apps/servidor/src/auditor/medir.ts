@@ -1,4 +1,4 @@
-import { armarAsuntos, type Asunto, type Mensaje, type Parte } from './asuntos';
+import { armarAsuntos, type Asunto, type Mensaje, type Parte, sinRecarga } from './asuntos';
 import { conQuien } from './depende';
 import { COLUMNAS, type Fila } from './escrituras';
 import { cumpleSalvoLoEscrito, decidirEstado, loQueQuitaDespues, type Veredicto } from './estados';
@@ -328,15 +328,17 @@ export async function medir(
     const alVencer = (): Decidido | null => {
       for (const r of reclamos) {
         if (ahora < r.vence) continue;
-        const suyas = leerTemas(r.parte, r.dichos, suyos, enContra, ahora);
+        // Lo que corrigió a tiempo cuenta, aunque lo haya dicho después de este mensaje.
+        const suParte = a.niegaHasta(r.vence) ? sinRecarga(r.parte) : r.parte;
+        const suyas = leerTemas(suParte, r.dichos, suyos, enContra, ahora);
         const v = decidirEstado({
           ...comoEsta,
           // Lo que dijo después de su plazo ya no cuenta para este reclamo.
-          asunto: { ...r.parte, diceSi: a.diceSiHasta(r.vence), diceNo: r.diceNo },
+          asunto: { ...suParte, diceSi: a.diceSiHasta(r.vence), diceNo: r.diceNo },
           lecturas: suyas,
           cerrado: true,
         });
-        if (v.estado === 'fallido') return { v, parte: r.parte, lecturas: suyas };
+        if (v.estado === 'fallido') return { v, parte: suParte, lecturas: suyas };
         vivo ||= suyas.some((l) => l.sigueVivo);
       }
       return null;

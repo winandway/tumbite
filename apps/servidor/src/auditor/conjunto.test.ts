@@ -40,6 +40,7 @@ const TEXTOS = [
   '',
 ];
 const DESPUES = [
+  'perdón, esa recarga no la hice yo',
   null,
   null,
   null,

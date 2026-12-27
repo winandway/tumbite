@@ -207,6 +207,7 @@ export function temasDe(
  * resuelto», porque lo dijo la persona y no consta en su cuenta.
  */
 const YA_QUEDO = new Set([
+  'ya funciona',
   'ya funciono',
   'ya me funciona',
   'ya me funciono',

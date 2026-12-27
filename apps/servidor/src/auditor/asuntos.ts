@@ -77,6 +77,8 @@ export type Asunto = Parte & {
   hasta: (en: number) => Parte;
   /** Cada reclamo tiene su propio plazo: lo que ella escriba después no se lo corre. Falta el último. */
   reclamos: () => Reclamo[];
+  /** ¿Dijo, hasta esa hora, que esa recarga no es suya? Entonces no la está reclamando. */
+  niegaHasta: (en: number) => boolean;
   /** La última vez que dijo que ya quedó, hasta esa hora. */
   diceSiHasta: (en: number) => number | null;
   diceSi: number | null;
@@ -150,12 +152,19 @@ function leer(m: Leido): LoLeido {
   return nuevo;
 }
 
+/** La misma parte sin el reclamo de la recarga: dijo que no es suya. */
+export const sinRecarga = (parte: Parte): Parte => ({
+  ...parte,
+  fondos: parte.fondos.map((f) => ({
+    ...f,
+    reclamaDe: f.reclamaDe.filter((tema) => tema !== 'saldo_recarga'),
+  })),
+});
+
 function parteDe(suyo: readonly Leido[], avisoPrevio: boolean): Parte {
   const deLaPersona = suyo.filter((m) => m.autor === 'persona');
   const respuestas = suyo.filter((m) => m.autor !== 'persona');
-  // Si en algún mensaje dice que esa recarga no es suya, no la está reclamando.
-  const niega = deLaPersona.some((m) => leer(m).niega);
-  return {
+  const parte: Parte = {
     respuesta: respuestaDeFondo(suyo),
     camila: respuestas.some((m) => !esDelEquipo(m)),
     equipo: respuestas.some(esDelEquipo),
@@ -164,13 +173,9 @@ function parteDe(suyo: readonly Leido[], avisoPrevio: boolean): Parte {
       suyo.filter((m) => m.autor === 'camila').map(marcaDe),
       avisoPrevio,
     ),
-    fondos: deLaPersona.filter(deFondo).map((m) => {
-      const { fondo } = leer(m);
-      return niega
-        ? { ...fondo, reclamaDe: fondo.reclamaDe.filter((tema) => tema !== 'saldo_recarga') }
-        : fondo;
-    }),
+    fondos: deLaPersona.filter(deFondo).map((m) => leer(m).fondo),
   };
+  return deLaPersona.some((m) => leer(m).niega) ? sinRecarga(parte) : parte;
 }
 
 function cerrar(
@@ -235,6 +240,7 @@ function cerrar(
           },
         ];
       }),
+    niegaHasta: (en) => deLaPersona.some((m) => m.t <= en && leer(m).niega),
     diceSiHasta: (en) => sies.filter((t) => t <= en).at(-1) ?? null,
     diceSi: sies.at(-1) ?? null,
     diceNo: noes.at(-1) ?? null,

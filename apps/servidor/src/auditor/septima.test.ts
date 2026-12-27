@@ -99,6 +99,59 @@ describe('C-CAMILA-AUDITOR · insistir no corre el plazo', () => {
   });
 });
 
+describe('C-CAMILA-AUDITOR · corregirse a tiempo cuenta, como el «ya pude»', () => {
+  const RECARGA = 'No me aparece mi recarga';
+  const seCorrige = async (e: Escenario, dice: string, horas: number, luego?: string) => {
+    const p = await e.persona({ rol: 'repartidor' });
+    await e.recarga(p.cuenta, 101, null, 'pendiente');
+    const asunto = await e.pregunta(p, RECARGA, 100);
+    // Sigue escribiendo, para que la corrección tardía caiga en el mismo asunto.
+    if (horas < 80) await e.dice(p, 'persona', '¿Cuánto cobran de comisión?', 80);
+    await e.dice(p, 'persona', dice, horas);
+    if (luego) await e.dice(p, 'persona', luego, horas - 1);
+    return asunto;
+  };
+
+  it('si dice a tiempo que esa recarga no es suya, no es un «Fallido» del equipo', async () => {
+    const e = await escenario();
+    const suyos = [
+      await seCorrige(e, 'perdón, esa recarga no la hice yo', 98),
+      await seCorrige(e, 'perdón, esa recarga no la hice yo', 98, 'gracias'),
+      await seCorrige(e, 'era de otra persona, la recarga no es mía', 98),
+      await seCorrige(e, 'era de otra persona, la recarga no es mía', 98, '¿Cuánto cobran?'),
+    ];
+    await e.vuelta();
+    for (const [i, id] of suyos.entries()) {
+      expect(await e.asunto(id), String(i)).toMatchObject({ estado: 'sin_evidencia', depende: '' });
+      expect(await enSeco(e, id), String(i)).toMatchObject({ estado: 'sin_evidencia' });
+    }
+  });
+
+  it('si lo dice cuando su plazo ya venció, el «Fallido» se queda', async () => {
+    const e = await escenario();
+    // El plazo de la recarga son 24 horas desde la respuesta, a las 99: vence a las 75.
+    const id = await seCorrige(e, 'perdón, esa recarga no la hice yo', 70);
+    const igual = { estado: 'fallido', razon: 'sigue_sin_atender', depende: 'equipo' };
+    await e.vuelta({ horas: 72 });
+    expect(await e.asunto(id)).toMatchObject(igual);
+    await e.vuelta();
+    expect(await e.asunto(id)).toMatchObject(igual);
+    expect(await enSeco(e, id)).toMatchObject(igual);
+  });
+
+  it('«ya funciona» vale lo mismo que «ya pude»', async () => {
+    const e = await escenario();
+    for (const dice of ['Ya funciona', 'Ya pude']) {
+      const p = await e.persona({ rol: 'repartidor' });
+      const id = await e.pregunta(p, 'La app no abre', 100);
+      await e.dice(p, 'persona', 'Sigue igual', 98);
+      await e.dice(p, 'persona', dice, 90);
+      await e.vuelta();
+      expect(await e.asunto(id), dice).toMatchObject({ estado: 'parcial', razon: 'dice_que_ya' });
+    }
+  });
+});
+
 describe('C-CAMILA-AUDITOR · quien insiste mucho no traba la vuelta', () => {
   it('cada mensaje se lee una sola vez, aunque el asunto se mire reclamo por reclamo', () => {
     let lecturas = 0;
