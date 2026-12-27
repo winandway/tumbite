@@ -561,3 +561,7 @@
   2026-12-26 · revisor de calidad · C-ZONA-IDIOMA y C-CARRO-EEUU: APROBADO (sin verify completo ni e2e) · ok · 8f207b3ff42
   2026-12-26 · desarrollador · C-CARRO-EEUU: nota del revisor cerrada, una ciudad automática de Estados Unidos no hereda pasajeros (prueba en rojo); tarifa propia y casilla bloqueada al traer la zona · ok
   2026-12-26 · desarrollador · C-VEHICULO-SIN-FOTOS (todos los países): lista «Vehículo sin fotos» en operaciones y en el panel del Gerente, motivo propio en Cuentas trabadas, Driver lleva directo a las fotos y recordatorio por ciudad con interruptor que nace apagado; pruebas vistas en rojo · ok
+  2026-12-26 · tesorero · tercera pasada de Camiones (957cf45f7ad): corte de flota e historial · a medias: NO CUADRA · sin commit
+  2026-12-26 · revisor de calidad · Camiones 10c58cb3b06..957cf45f7ad (Venezuela): DEVUELTO; fallan los módulos congelados por dos papeles sin respuesta válida, el papel de billetera no coincide con el código y el orden de «Se cerró solo» no tiene prueba que falle · falló · 957cf45f7ad
+  2026-12-26 · tesorero · cuarta pasada de Camiones (0e4facaaf77): corte de flota e historial corregidos · ok: CUADRA · sin commit
+  2026-12-26 · revisor de calidad · Camiones 957cf45f7ad..0e4facaaf77 (Venezuela): DEVUELTO; código bien, fallan módulos congelados por el papel de web sin respuesta y el de billetera sin sí o no · falló · 0e4facaaf77
