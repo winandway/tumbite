@@ -1,3 +1,5 @@
+2026-12-27 · revisor de calidad · C-CARGA-COMISION-UNA-REGLA: APROBADO (6 pruebas, rojo comprobado en la tabla del despacho y en EXISTS; sin verificación completa) · ok · 753bbd0ce6b
+2026-12-27 · tesorero · C-CARGA-COMISION-UNA-REGLA: CUADRA (oferta, apartado, cobro, devolución y crédito de Carga con la comisión de Carro) · ok · b3b420fbe9f
 2026-12-27 · desarrollador · C-CARGA-COMISION-UNA-REGLA: cerrados los tres puntos del revisor; la tabla del despacho no se tocó y una prueba la compara con la regla [para: revisor-calidad] · ok
 2026-12-26 · revisor de calidad · C-CARGA-COMISION-UNA-REGLA: DEVUELTO (la oferta sigue con mapa propio en operaciones.ts y el candado dice que hay una sola regla) · falló · b3b420fbe9f
 2026-12-27 · sesión de trenes · tren Cuba (EMERGENCIA, Stripe): ningún lugar sancionado en los buscadores (b8629560b3e), sola; no sube sin el visto del revisor · en curso · fase-tren-27dic-cuba
