@@ -136,5 +136,9 @@ export async function restauranteVe(e: E) {
   );
   expect(plato.estado).toBe(201);
   await e.m.abrir(dueno.token);
+  // C-COMERCIO-LISTA-UNICA: con pago directo, un comercio sin cuenta de cobro ya no se abre solo.
+  // Este ayudante representa a uno que YA estaba abierto (las pruebas que lo usan cargan o no la
+  // cuenta después, para ver qué le pasa al pedido), así que lo deja abierto a mano.
+  await e.m.DB.prepare('UPDATE restaurantes SET abierto = 1 WHERE id = ?').bind(rid).run();
   return { dueno, rid, platoId: plato.datos.plato.id as string };
 }

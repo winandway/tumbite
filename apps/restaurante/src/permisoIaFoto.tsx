@@ -1,14 +1,43 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import {
   enlacePrivacidad,
+  exigePermisoIaComercio,
   hayQuePedirPermisoIaComercio,
+  plataformaComercio,
+  textosLineaFotoComercio,
   textosPermisoIaComercio,
 } from '@tumbite/compartido';
 import { C, Modal, Text, abrirPagina, useSesion } from '@tumbite/movil';
 import { BotonGrande, Tarjeta } from './piezas/ui';
 
 const RUTA = '/datos/mi-restaurante/permiso-ia';
+
+/**
+ * C-COMERCIO-FOTO-SIN-PERMISO (26 dic 2026, orden de Richard) — todos los países. La ventana del
+ * permiso existe SOLO en el iPhone (Apple 5.1.2(i)). En Android y en la web de Merchant no se le
+ * pregunta nada al comercio: lee la foto de una vez y una línea junto al botón dice cómo se procesa.
+ */
+const PIDE_PERMISO = exigePermisoIaComercio(plataformaComercio(Platform.OS));
+
+/** La línea que acompaña al botón de la foto en Android y en la web. En el iPhone no dibuja nada. */
+export function LineaFotoIa() {
+  const { idioma } = useSesion();
+  if (PIDE_PERMISO) return null;
+  const t = textosLineaFotoComercio(idioma);
+  return (
+    <Text testID="linea-foto-ia" style={{ color: '#666B73', fontSize: 12, lineHeight: 17 }}>
+      {t.linea}{' '}
+      <Text
+        accessibilityRole="link"
+        onPress={() => abrirPagina(enlacePrivacidad(idioma))}
+        style={{ color: C.primario, textDecorationLine: 'underline', fontSize: 12 }}
+      >
+        {t.privacidad}
+      </Text>
+    </Text>
+  );
+}
 
 /**
  * C-PERMISO-IA-COMERCIO (22 dic 2026, Apple 5.1.2(i)) — todos los países. Antes de mandar la foto de un
@@ -29,6 +58,8 @@ export function usePermisoIaFoto(): {
   const resolver = useRef<((ok: boolean) => void) | null>(null);
 
   async function asegurar(): Promise<boolean> {
+    // C-COMERCIO-FOTO-SIN-PERMISO: en Android y en la web no hay nada que preguntar.
+    if (!PIDE_PERMISO) return true;
     // C-PERMISO-IA-COMERCIO-QUITAR: se pregunta al servidor en CADA lectura; un «sí» quitado en Más no
     // puede seguir valiendo en una pantalla que ya estaba abierta.
     let permiso: boolean | null = null;
@@ -127,6 +158,8 @@ export function FilaPermisoIaFoto() {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    // C-COMERCIO-FOTO-SIN-PERMISO: sin permiso que dar, tampoco hay fila para quitarlo.
+    if (!PIDE_PERMISO) return;
     let vivo = true;
     api
       .pedir<{ permisoIa: boolean | null }>('GET', RUTA)
@@ -154,7 +187,7 @@ export function FilaPermisoIaFoto() {
     }
   }
 
-  if (permiso === undefined && !error) return null;
+  if (!PIDE_PERMISO || (permiso === undefined && !error)) return null;
   return (
     <Tarjeta style={{ marginBottom: 12, gap: 8 }}>
       <View testID="fila-permiso-ia">
