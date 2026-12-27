@@ -304,7 +304,10 @@ export async function retomarAudios(env: Env, db: D1Database): Promise<number> {
  * El reloj de producción corta su llamada a los 25 s: lo de los audios va aparte de sus tareas, con sus propios
  * 30 s, y nunca las demora. Sin contexto de ejecución (pruebas) se espera.
  */
-export async function audiosConElReloj(c: { env: Env; executionCtx: ExecutionContext }) {
+export async function audiosConElReloj(c: {
+  env: Env;
+  executionCtx: Pick<ExecutionContext, 'waitUntil'>;
+}) {
   const db = c.env.DB;
   if (!db) return;
   const trabajo = retomarAudios(c.env, db).catch((e: unknown) =>
