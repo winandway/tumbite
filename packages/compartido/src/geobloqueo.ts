@@ -486,20 +486,25 @@ export function puntoBloqueado(lat: unknown, lng: unknown): string | null {
   return CONTORNOS_BLOQUEADOS.find(([, contorno]) => dentro(la, lo, contorno))?.[0] ?? null;
 }
 
-/** Donde «Cuba» es también un barrio o un pueblo: Colombia (Pereira) y Estados Unidos (MO, NY, IL…). */
-const PAISES_CON_OTRA_CUBA = ['CO', 'US'];
-/** Sus cajas [sur, norte, oeste, este]. La de Estados Unidos empieza al norte de la isla. */
-const CAJAS_CON_OTRA_CUBA: readonly (readonly [number, number, number, number])[] = [
-  [-4.3, 12.6, -79.1, -66.8],
-  [24.4, 49.4, -125, -66.9],
+/** Los otros lugares que se llaman Cuba a secas: un barrio de Pereira y pueblos de Estados Unidos. */
+const OTRAS_CUBAS: readonly (readonly [lat: number, lng: number])[] = [
+  [4.793, -75.739], // Pereira, Colombia
+  [38.063, -91.404], // Misuri
+  [42.218, -78.275], // Nueva York
+  [40.496, -90.194], // Illinois
+  [36.022, -106.958], // Nuevo México
+  [32.433, -88.373], // Alabama
+  [39.803, -97.456], // Kansas
 ];
+const KM_OTRA_CUBA = 15;
 type Punto = { lat?: unknown; lng?: unknown };
 
 /**
  * «Mz 3 - Cuba» (Pereira) o «15 Water St, Cuba» (Nueva York): la dirección termina en «Cuba» a secas, no
- * nombra ninguna ciudad de la isla, y su punto (o, sin punto, su país) dice Colombia o Estados Unidos.
+ * nombra una ciudad conocida de la isla y su punto está al lado de uno de esos lugares. Un punto en Miami o
+ * el país solo NO bastan: con eso entraba «Cárdenas, Cuba».
  */
-function esOtraCuba(texto: string | null | undefined, puntos: Punto[], pais?: unknown): boolean {
+function esOtraCuba(texto: string | null | undefined, punto: Punto): boolean {
   const partes = partesDeDireccion(String(texto ?? ''));
   if (partes.length < 2 || partes.at(-1) !== 'cuba') return false;
   const todo = ` ${partes.join(' ')} `;
@@ -509,12 +514,12 @@ function esOtraCuba(texto: string | null | undefined, puntos: Punto[], pais?: un
     )
   )
     return false;
-  if (!puntos.length) return PAISES_CON_OTRA_CUBA.includes(String(pais ?? '').toUpperCase());
-  return puntos.every((p) => {
-    const lat = numero(p.lat);
-    const lng = numero(p.lng);
-    return CAJAS_CON_OTRA_CUBA.some(([s, n, o, e]) => lat >= s && lat <= n && lng >= o && lng <= e);
-  });
+  const lat = numero(punto.lat);
+  const lng = numero(punto.lng);
+  return OTRAS_CUBAS.some(
+    ([a, o]) =>
+      Math.hypot((lat - a) * 111, (lng - o) * 111 * Math.cos((a * Math.PI) / 180)) <= KM_OTRA_CUBA,
+  );
 }
 
 /**
@@ -530,7 +535,7 @@ export function lugarBloqueado(l: {
   const conPunto = Number.isFinite(numero(l.lat)) && Number.isFinite(numero(l.lng));
   return (
     puntoBloqueado(l.lat, l.lng) ??
-    (conPunto && esOtraCuba(l.direccion, [l]) ? null : paisDeDireccionBloqueado(l.direccion)) ??
+    (esOtraCuba(l.direccion, l) ? null : paisDeDireccionBloqueado(l.direccion)) ??
     (conPunto ? null : ciudadBloqueadaASecas(l.direccion))
   );
 }
@@ -567,7 +572,11 @@ export function lugarBloqueadoEnDatos(datos: unknown, hondo = 0): string | null 
     .filter(([k, v]) => LATITUD.test(k) && Number.isFinite(numero(v)))
     .map(([k, v]) => ({ lat: v, lng: lngDe(LATITUD.exec(k)?.[1] ?? '') }));
   const conPunto = puntos.length > 0;
-  const pais = entradas.find(([k]) => PAIS.test(k))?.[1];
+  // Un punto sirve para UNA dirección: con dos direcciones o dos puntos no hay excepción.
+  const direcciones = entradas.filter(
+    ([k, v]) => TEXTO_DE_LUGAR.test(k) && typeof v === 'string' && v.trim(),
+  );
+  const suPunto = puntos.length === 1 && direcciones.length === 1 ? puntos[0] : undefined;
   for (const [clave, valor] of entradas) {
     // Las áreas dibujadas en el panel llegan como pares [lat, lng].
     if (
@@ -588,7 +597,7 @@ export function lugarBloqueadoEnDatos(datos: unknown, hondo = 0): string | null 
     if (typeof valor !== 'string' || !valor.trim()) continue;
     if (
       TEXTO_DE_LUGAR.test(clave) &&
-      !esOtraCuba(valor, puntos, pais) &&
+      !(suPunto && esOtraCuba(valor, suPunto)) &&
       (paisDeDireccionBloqueado(valor) || (!conPunto && ciudadBloqueadaASecas(valor)))
     )
       return clave;

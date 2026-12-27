@@ -13,7 +13,7 @@
 
 ## La fila
 
-- [ ] [para: desarrollador] C-LUGARES-SANCIONADOS, barrio Cuba de Pereira: hecho en la rama `arreglo-barrio-cuba-pereira-27dic` (el punto o el país de Colombia o Estados Unidos mandan sobre el texto). Falta el visto, el tren y comprobarlo en vivo.
+- [ ] [para: desarrollador] C-LUGARES-SANCIONADOS, barrio Cuba de Pereira: hecho en la rama `arreglo-barrio-cuba-pereira-27dic` (pasa con su punto cerca de una Cuba conocida). Después, y solo anotado: mirar el país de la cuenta. Falta el visto, el tren y comprobarlo en vivo.
 - [ ] [para: revisor-calidad] `fase-emergencia-ubicacion-fresca-26dic` (C-EMERGENCIA-UBICACION-CON-HORA, todos los países, solo servidor): mirar `elegirLugar` (la del conductor nunca pasa por la del pasajero), que un dato roto no frene la emergencia, que la ubicación nueva no cree otra alerta y el SMS de Venezuela en 160. Detrás viene `fase-emergencia-apps-26dic` con Driver y Divoox.
 - [ ] Hermanos de la emergencia (todos los países), encontrados el 26 dic: la página del viaje compartido (`ViajeCompartido.tsx`) espera hasta 4 segundos la ubicación antes de avisar y marca 911 en cualquier país; la del recorrido (`RecorridoCompartido.tsx`) no muestra la hora que el servidor ya manda (las dos en el módulo congelado «web»: piden papel); el botón 911 de la ayuda del pedido en Driver (`grandes/Ayuda.tsx`) solo abre un ticket; y las rutas de emergencia contestan después de mandar correos y SMS.
 - [ ] [para: revisor-calidad] `fase-autodriver-colgado-26dic` (C-GUIONES-CIERRAN-COLGADOS, todos los países, solo guiones de pruebas): `scripts/staging/cerrarColgados.mjs`, los cinco guiones que lo usan y el paso «[carro-cortado]» de la vista previa. No toca producción ni módulos congelados.
