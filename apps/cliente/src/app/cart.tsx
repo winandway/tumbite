@@ -33,6 +33,9 @@ import {
   errorCasilla,
   almacenDeSesion,
   tomarDireccionDeLlegada,
+  limpiarLlegada,
+  llegadaBloqueada,
+  avisoSinServicio,
 } from '@tumbite/compartido';
 import {
   Boton,
@@ -384,10 +387,22 @@ function PantallaCarrito() {
   // (C-DATOS-FUERA-DE-LA-CONSULTA); un enlace viejo todavía la trae en la consulta.
   const { direccion: direccionUrl } = useLocalSearchParams<{ direccion?: string }>();
   const { cambiar: cambiarBorrador } = b;
+  const [sinServicio, setSinServicio] = useState(false);
   useEffect(() => {
     const dePortada = tomarDireccionDeLlegada(almacenDeSesion());
-    const escrita = direccionUrl ? String(direccionUrl) : dePortada;
-    if (escrita && !b.valores.direccion) cambiarBorrador('direccion', escrita);
+    // C-LUGARES-SANCIONADOS: ni el enlace ni lo que quedó escrito de antes ponen un lugar sin servicio.
+    const escrita = direccionUrl
+      ? (limpiarLlegada({ direccion: String(direccionUrl) })?.direccion ?? null)
+      : dePortada;
+    if (
+      llegadaBloqueada({ direccion: direccionUrl }) ||
+      llegadaBloqueada({ direccion: b.valores.direccion })
+    )
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- una vez, al abrir
+      setSinServicio(true);
+    const puesta = llegadaBloqueada({ direccion: b.valores.direccion }) ? '' : b.valores.direccion;
+    if (escrita && !puesta) cambiarBorrador('direccion', escrita);
+    else if (puesta !== b.valores.direccion) cambiarBorrador('direccion', '');
     // Solo al abrir.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [direccionUrl]);
@@ -1402,10 +1417,18 @@ function PantallaCarrito() {
           </Modal>
           {/* C-DIRECCION-SUGERENCIAS: direcciones reales mientras se escribe; al elegir, el pin va ahí.
               C-CARRITO-UNA-DIRECCION: la casilla no repite el título de la sección. */}
+          {sinServicio ? (
+            <Text testID="sin-servicio-carrito" style={{ color: '#666B73', marginBottom: 8 }}>
+              {avisoSinServicio(idioma)}
+            </Text>
+          ) : null}
           <CampoDireccion
             etiqueta={t.direccionCampo}
             valor={b.valores.direccion}
-            cambiar={(x) => b.cambiar('direccion', x)}
+            cambiar={(x) => {
+              setSinServicio(false);
+              b.cambiar('direccion', x);
+            }}
             alElegir={(d) => {
               setPunto(d.punto);
               void guardarUbicacion(d.punto);

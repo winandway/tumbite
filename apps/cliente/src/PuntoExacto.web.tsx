@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import {
   type PuntoConfirmado,
+  TEXTO_SIN_SERVICIO_EN_LUGAR,
   distanciaKm,
+  lugarBloqueado,
   type TipoPunto,
   limpiarDetalles,
   textosPuntoExacto,
@@ -138,6 +140,9 @@ export function PuntoExacto({
         testID="punto-exacto-confirmar"
         alTocar={() => {
           if (!punto) return setAviso(t.sinSenal);
+          // C-LUGARES-SANCIONADOS: tampoco tocando el mapa.
+          if (lugarBloqueado({ direccion, ...punto }))
+            return setAviso(TEXTO_SIN_SERVICIO_EN_LUGAR[idioma === 'en' ? 'en' : 'es']);
           // C-MOVER-RECOGIDA: fuera del círculo no se confirma.
           if (limite && distanciaKm(limite.centro, punto) * 1000 > limite.radioM)
             return setAviso(limite.fuera);

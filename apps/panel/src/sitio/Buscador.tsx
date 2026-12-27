@@ -8,6 +8,8 @@ import {
   almacenNavegador,
   enIdioma,
   guardarLlegadaPortada,
+  llegadaBloqueada,
+  TEXTO_SIN_SERVICIO_EN_LUGAR,
   useBorrador,
 } from '@tumbite/compartido';
 
@@ -18,6 +20,8 @@ import {
  * no mide esa carga y la app la limpia de la barra al llegar.
  */
 export function direccionDeLaApp(datos: LlegadaPortada): string {
+  // C-LUGARES-SANCIONADOS: un lugar sin servicio nunca viaja a la app, tampoco por la consulta.
+  if (llegadaBloqueada(datos)) return '/app/';
   if (guardarLlegadaPortada(almacenDeSesion(), datos)) return '/app/';
   const q = new URLSearchParams();
   if (datos.lat !== undefined && datos.lng !== undefined) {
@@ -77,6 +81,10 @@ export function Buscador({ idioma, modo }: { idioma: Idioma; modo?: number }) {
 
   /** Con un punto real (el GPS o una dirección sugerida): a la app si llegamos, o a anotarse. */
   async function irConPunto(lat: number, lng: number, direccion?: string) {
+    if (llegadaBloqueada({ lat, lng, direccion })) {
+      setBuscando(false);
+      return setMensaje(enIdioma(TEXTO_SIN_SERVICIO_EN_LUGAR, idioma));
+    }
     setBuscando(true);
     try {
       const r = await fetch(`/datos/restaurantes?lat=${lat}&lng=${lng}`);
@@ -113,6 +121,8 @@ export function Buscador({ idioma, modo }: { idioma: Idioma; modo?: number }) {
   function buscar(e: React.FormEvent) {
     e.preventDefault();
     if (!texto.trim()) return setMensaje(t.vacio);
+    if (llegadaBloqueada({ direccion: texto }))
+      return setMensaje(enIdioma(TEXTO_SIN_SERVICIO_EN_LUGAR, idioma));
     // La dirección escrita viaja a la app, que la deja puesta en el pedido.
     window.location.href = direccionDeLaApp({ direccion: texto.trim() });
   }

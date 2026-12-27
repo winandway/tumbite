@@ -503,11 +503,12 @@ const sqlAbiertos = (
         }
        LIMIT 20`;
 
-const panicosAbiertos = (db: D1Database, solo?: string): Promise<Abierto[]> =>
-  conRespaldo('los pánicos abiertos', sqlAbiertos(solo !== undefined), async (sql) => {
+function panicosAbiertos(db: D1Database, solo?: string): Promise<Abierto[]> {
+  return conRespaldo('los pánicos abiertos', sqlAbiertos(solo !== undefined), async (sql) => {
     const valor = solo ?? `-${VENTANA_MIN} minutes`;
     return (await db.prepare(sql).bind(valor, valor).all<Abierto>()).results;
   });
+}
 
 /**
  * C-AYUDA-DESPUES-DE-RESPONDER (27 dic 2026) — todos los países. La persona confirma que necesita ayuda:

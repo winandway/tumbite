@@ -40,6 +40,35 @@ describe('C-DIRECCION-SUGERENCIAS: toda casilla de dirección sugiere direccione
     expect(result.current.sugerencias).toEqual([]);
   });
 
+  it('C-LUGARES-SANCIONADOS: avisa sin servicio al buscar y al elegir, y no entrega el punto', async () => {
+    const { ErrorApi } = await import('./api');
+    const pedir = vi.fn(async (_m: string, ruta: string) => {
+      if (ruta.includes('q=cuba')) return { sugerencias: [], sinServicio: true };
+      if (ruta.includes('/sugerencias'))
+        return { sugerencias: [{ id: 'ChIJ9', texto: 'Calle 23' }] };
+      if (ruta.includes('ChIJ9'))
+        throw new ErrorApi('x', 451, undefined, { codigo: 'direccion_no_permitida' });
+      // Un servidor viejo que todavía entregue el punto: la pantalla tampoco lo usa.
+      return { punto: { lat: 23.11, lng: -82.37 }, direccion: 'Calle 23' };
+    });
+    const { result } = renderHook(() =>
+      useSugerenciasDireccion({ pedir: pedir as never, pais: null }),
+    );
+    act(() => result.current.buscar('cuba'));
+    await waitFor(() => expect(result.current.sinServicio).toBe(true));
+    act(() => result.current.buscar('calle 23'));
+    expect(result.current.sinServicio).toBe(false);
+    await waitFor(() => expect(result.current.sugerencias).toHaveLength(1));
+    for (const id of ['ChIJ9', 'ChIJviejo']) {
+      let d: unknown = 'x';
+      await act(async () => {
+        d = await result.current.elegir(id);
+      });
+      expect(d).toBeNull();
+      expect(result.current.sinServicio).toBe(true);
+    }
+  });
+
   it('C-SIN-PLUS-CODE: resultados y destino elegido sin plus codes (también con un servidor viejo)', async () => {
     const pedir = vi.fn(async (_m: string, ruta: string) =>
       ruta.includes('/sugerencias')

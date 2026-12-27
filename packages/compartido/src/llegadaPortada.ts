@@ -1,3 +1,5 @@
+import { ciudadBloqueadaASecas, lugarBloqueado, busquedaBloqueada } from './geobloqueo';
+
 /**
  * C-DATOS-FUERA-DE-LA-CONSULTA (25 dic 2026, todos los países): lo que la persona le dice al buscador
  * de la portada (dónde está y la dirección que escribió) pasa a la app web por el almacenamiento de
@@ -25,9 +27,24 @@ export interface AlmacenDeSesion {
 
 const DIRECCION_MAX = 200;
 
+/**
+ * C-LUGARES-SANCIONADOS (27 dic 2026): ¿lo que trae el enlace (`/app/?direccion=cuba`) es un lugar donde
+ * Divoox no puede prestar servicio? Se descarta entero y la app lo dice.
+ */
+export function llegadaBloqueada(x: unknown): boolean {
+  if (!x || typeof x !== 'object') return false;
+  const d = x as { lat?: unknown; lng?: unknown; direccion?: unknown };
+  const direccion = typeof d.direccion === 'string' ? d.direccion : '';
+  return Boolean(
+    lugarBloqueado({ direccion, lat: d.lat, lng: d.lng }) ??
+    busquedaBloqueada(direccion) ??
+    ciudadBloqueadaASecas(direccion),
+  );
+}
+
 /** Deja solo lo que sirve: un punto real del mapa y una dirección corta. Lo demás se descarta. */
 export function limpiarLlegada(x: unknown): LlegadaPortada | null {
-  if (!x || typeof x !== 'object') return null;
+  if (!x || typeof x !== 'object' || llegadaBloqueada(x)) return null;
   const d = x as Record<string, unknown>;
   const salida: LlegadaPortada = {};
   const lat = typeof d.lat === 'string' && d.lat.trim() ? Number(d.lat) : d.lat;

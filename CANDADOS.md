@@ -546,6 +546,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-ENTRADA-NUNCA-MUDA](docs/candados/C-ENTRADA-NUNCA-MUDA.md) · C-ENTRADA-NUNCA-MUDA · la entrada del gerente enseña el número escrito y qué revisar (15 dic 2026) — todos los países · panel
 - [C-ENTRADAS-CON-FOTO](docs/candados/C-ENTRADAS-CON-FOTO.md) · C-ENTRADAS-CON-FOTO: las tres entradas de la portada llevan foto real, sin íconos rojos (8 nov 2026, Richard) — todos los países
 - [C-ENTRAR-APP-EQUIVOCADA](docs/candados/C-ENTRAR-APP-EQUIVOCADA.md) · C-ENTRAR-APP-EQUIVOCADA · Una cuenta en la app que no es la suya no abre ni cierra sesiones (conductor real, 23 nov 2026) — todos los países
+- [C-ENTRAR-CON-VIAJE](docs/candados/C-ENTRAR-CON-VIAJE.md) · C-ENTRAR-CON-VIAJE: entrar con un viaje en curso lleva al viaje, no a una pantalla en blanco (27 dic 2026) — todos los países · app Divoox
 - [C-ENTREGA-CON-REPARTIDOR](docs/candados/C-ENTREGA-CON-REPARTIDOR.md) · C-ENTREGA-CON-REPARTIDOR · A domicilio solo con un repartidor disponible, en las zonas con operación comercial (30 nov 2026, tarea del experto en Apple; alcance decidido por Gerencia por orden de Richard) — Venezuela · servidor
 - [C-ENTREGA-PRACTICA](docs/candados/C-ENTREGA-PRACTICA.md) · C-ENTREGA-PRACTICA (3 nov 2026, ordenado por Gerencia para el video de Apple). Todos los países.
 - [C-ENTREGA-REAL](docs/candados/C-ENTREGA-REAL.md) · C-ENTREGA-REAL (29 oct 2026) — todos los países
@@ -916,6 +917,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-LUGAR-CLIENTE-CON-SERVICIO](docs/candados/C-LUGAR-CLIENTE-CON-SERVICIO.md) · C-LUGAR-CLIENTE-CON-SERVICIO — el aviso «en tu ciudad todavía no hay servicio» dice lo mismo que el inicio del cliente (27 nov 2026) — todos los países
 - [C-LUGARES-ALIAS](docs/candados/C-LUGARES-ALIAS.md) · C-LUGARES-ALIAS y C-LUGARES-COMPLETOS · «¿Dónde vives?» encuentra los barrios y sectores de las ciudades abiertas (27 y 28 nov 2026, emergencia de Bolívar, orden de Richard) — Venezuela · sale con el servidor; «O elige tu estado» completo necesita app nueva (clientes 0.1.69 y Driver 0.1.82)
 - [C-LUGARES-PROPIOS](docs/candados/C-LUGARES-PROPIOS.md) · C-LUGARES-PROPIOS — Lugares propios de cada ciudad y los 83 destinos de El Vigía con su punto real (27 nov 2026) — todas las ciudades, ejemplo El Vigía (Venezuela)
+- [C-LUGARES-SANCIONADOS](docs/candados/C-LUGARES-SANCIONADOS.md) · C-LUGARES-SANCIONADOS · en Divoox no se busca, elige ni guarda un lugar de una jurisdicción sancionada (26 dic 2026, tercer correo de Stripe, por orden de Richard) — todos los países · servidor, web y las tres apps
 - [C-LUPA-DOCUMENTOS](docs/candados/C-LUPA-DOCUMENTOS.md) · C-LUPA-DOCUMENTOS y C-CALIDAD-DOCUMENTOS · El documento se lee entero (1 dic 2026, Richard con una póliza de seguro que no se podía leer) — todos los países
 - [C-MAIN-SOLO-VERDE](docs/candados/C-MAIN-SOLO-VERDE.md) · C-MAIN-SOLO-VERDE · La protección de main, escrita y lista (12 dic 2026, plan CI/CD) — todos los países · GitHub
 - [C-MANAGER-1](docs/candados/C-MANAGER-1.md) · C-MANAGER-1: ningún pedido pagado se queda olvidado (12 oct 2026, noche)
@@ -1094,6 +1096,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PAPELES-SOLO-PASAJEROS](docs/candados/C-PAPELES-SOLO-PASAJEROS.md) · C-PAPELES-SOLO-PASAJEROS · El papel venezolano cumple solo lo de pasajeros (13 nov 2026) — Venezuela y todos los países
 - [C-PAPELES-TRAS-CIUDAD](docs/candados/C-PAPELES-TRAS-CIUDAD.md) · C-PAPELES-TRAS-CIUDAD: al fijarse la ciudad por la ubicación, Driver vuelve a leer los papeles (22 nov 2026, Gerencia) — Venezuela y todo país con asistente
 - [C-PAPELES-VEHICULO](docs/candados/C-PAPELES-VEHICULO.md) · C-PAPELES-VEHICULO (2 nov 2026, bloque G, punto G4b) — todos los países
+- [C-PAQUETE-A-SU-SERVIDOR](docs/candados/C-PAQUETE-A-SU-SERVIDOR.md) · C-PAQUETE-A-SU-SERVIDOR — ningún paquete sale hablándole al servidor de otro (26 dic 2026, Gerencia) — todos los países
 - [C-PAQUETE-DIETA](docs/candados/C-PAQUETE-DIETA.md) · C-PAQUETE-DIETA (21 nov 2026, orden de Gerencia) — todos los países
 - [C-PAQUETE-EN-VERIFY](docs/candados/C-PAQUETE-EN-VERIFY.md) · C-PAQUETE-EN-VERIFY · Un paquete que no se puede publicar sale en rojo en la rama, no después de main (12 dic 2026, plan CI/CD) — todos los países · GitHub Actions
 - [C-PAQUETE-ILUSTRACIONES-WEBP](docs/candados/C-PAQUETE-ILUSTRACIONES-WEBP.md) · C-PAQUETE-ILUSTRACIONES-WEBP · Las ilustraciones de las apps van en WebP (12 dic 2026) — todos los países · apps web y paquete
