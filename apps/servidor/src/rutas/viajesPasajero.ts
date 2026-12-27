@@ -2840,6 +2840,8 @@ type EmergenciaDeViaje = {
   actorId: string;
   rol: 'pasajero' | 'conductor';
   ubicacion: UbicacionEnviada;
+  /** «Necesito ayuda» en «¿Todo bien?»: si ya tiene un caso abierto, lo sube a rojo y avisa. */
+  pideAyuda?: boolean;
   /** C-VIAJE-TERCERO: quién tocó el botón si no es el dueño de la cuenta («Rosa, viaje para otra persona»). */
   quien?: string;
 };
@@ -2864,7 +2866,7 @@ async function emergenciaDeViaje(
         .bind(p.actorId, p.operacionId)
         .first<{ pais: string; zona_id: string; nombre: string; telefono: string | null }>(),
     ),
-    sinFrenar('el caso anterior', () => panicoReciente(db, p.operacionId, p.actorId)),
+    sinFrenar('el caso anterior', () => panicoReciente(db, p.operacionId, p.actorId, p.pideAyuda)),
   ]);
   // C-EMERGENCIA-UBICACION-CON-HORA: la de mejor hora, siempre con su antigüedad; si el pasajero no
   // mandó la suya, la del conductor del viaje, dicha como tal. Si buscarla falla, el aviso sale igual.
@@ -2893,6 +2895,9 @@ async function emergenciaDeViaje(
         nombre: p.quien,
       }),
     );
+    // C-AYUDA-DESPUES-DE-RESPONDER: aparte de las marcas de lo que ya salió, que no la callan.
+    if (p.pideAyuda)
+      await enSegundoPlano(c, responderPanico(c.env, db, p.operacionId, ya.id, 'ayuda'));
     // C-EMERGENCIA-SIN-FRENO: si el primer toque murió antes de avisar, este completa lo que falta.
     const caso = { id: ya.id, actorId: p.actorId };
     const salieron = await avisosQueSalieron(db, caso);
@@ -2926,6 +2931,16 @@ async function emergenciaDeViaje(
       )
       .run(),
   );
+  // Ya dijo que necesita ayuda: el caso nace en rojo, sin esperar los 2 minutos ni preguntarle otra vez.
+  if (guardado && p.pideAyuda)
+    await sinFrenar('«Necesito ayuda» en el caso', () =>
+      db
+        .prepare(
+          "UPDATE emergencias_viaje SET respuesta = 'ayuda', respondida_en = datetime('now'), escalada_en = datetime('now') WHERE id = ?",
+        )
+        .bind(panicoId)
+        .run(),
+    );
   const caso = guardado ? { panicoId } : {};
   await enSegundoPlano(
     c,
@@ -3031,17 +3046,23 @@ viajesPasajero.post('/viajes/:id/emergencia/:panico/ubicacion', async (c) => {
 });
 
 /** C-PANICO-PREGUNTA: la respuesta a «¿Estás bien?» (o el reloj de 2 minutos sin respuesta). */
-export const cuerpoRespuestaPanico = z.object({
-  respuesta: z.enum(['bien', 'ayuda', 'sin_respuesta']),
-});
+const cuerpoRespuestaPanico = z.object({ respuesta: z.enum(['bien', 'ayuda', 'sin_respuesta']) });
+/** Nunca rechaza: lo que no se entiende cuenta como «sin respuesta», que sube el caso a rojo. */
+export async function leerRespuestaPanico(c: Pick<Ctx, 'req'>) {
+  const cuerpo: unknown = await c.req.json().catch(() => null);
+  const r = cuerpoRespuestaPanico.safeParse(cuerpo);
+  return r.success ? r.data : { respuesta: 'sin_respuesta' as const };
+}
 
 viajesPasajero.post('/viajes/:id/emergencia/:panico/respuesta', async (c) => {
   const u = exigir(c, 'cliente');
   const id = c.req.param('id');
   if (!(await viajeDelCliente(base(c), u.id, id)))
     throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
-  const d = await leerCuerpo(c, cuerpoRespuestaPanico);
-  return c.json(await responderPanico(c.env, base(c), id, c.req.param('panico'), d.respuesta));
+  const d = await leerRespuestaPanico(c);
+  return c.json(
+    await aunqueSeCorte(c, responderPanico(c.env, base(c), id, c.req.param('panico'), d.respuesta)),
+  );
 });
 
 /**
@@ -3237,8 +3258,13 @@ viajesPasajero.post('/publico/viaje/:codigo/emergencia', async (c) => {
 /** C-PANICO-PREGUNTA: la persona del enlace también contesta «¿Estás bien?». */
 viajesPasajero.post('/publico/viaje/:codigo/emergencia/:panico/respuesta', async (c) => {
   const v = await enlaceDeTercero(c);
-  const d = await leerCuerpo(c, cuerpoRespuestaPanico);
-  return c.json(await responderPanico(c.env, base(c), v.id, c.req.param('panico'), d.respuesta));
+  const d = await leerRespuestaPanico(c);
+  return c.json(
+    await aunqueSeCorte(
+      c,
+      responderPanico(c.env, base(c), v.id, c.req.param('panico'), d.respuesta),
+    ),
+  );
 });
 
 /**
