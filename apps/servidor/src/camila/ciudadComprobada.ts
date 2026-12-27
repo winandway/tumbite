@@ -180,9 +180,17 @@ const CONDICION = /(?:^|[\s,;:(¿])(?:si|aunque|if|even if|although) /;
 /** Lo que es de la persona, o de otra cosa: no habla de si la ciudad funciona. */
 const DE_OTRA_COSA =
   /\b(?:cuentas?(?! con\b)|documentos?|papeles|licencia|rcv|poliza|seguro|solicitud|registro|perfil|vehiculos?|placa|fotos?|saldo|recargas?|pagos?|retiros?|promocion(?:es)?|cupon(?:es)?|regalos?|bonos?|plus|flex|delivery|restaurantes?|tiendas?|farmacias?|oficina|gerente|taxi|account|documents?|license|insurance|application|vehicle|balance|payments?|promotions?|coupons?)\b/;
-/** El motivo real por el que alguien no trabaja: nunca se quita, aunque venga con «por eso no te salen…». */
-const MOTIVO =
-  /\b(?:cedula|certificado|antecedentes|identidad|licencia|rcv|poliza|deudas?|debes (?!esperar)\w+|comision|vencid[oa]s?|bloquead[oa]|suspendid[oa]|te falta|expired|owe|blocked|suspended|missing)\b/;
+/**
+ * El motivo real por el que alguien no trabaja nunca se quita. Cuenta un PROBLEMA (vencida, te falta, debes,
+ * sube tu…), no nombrar un papel: «aunque tu cédula esté aprobada» no es un motivo.
+ */
+const PAPEL =
+  '(?:cedula|certificado|antecedentes|identidad|licencia|rcv|poliza|seguro|documentos?|papeles|foto|placa)';
+const PROBLEMA = new RegExp(
+  `\\b(?:vencid[oa]s?|vencio|rechazad[oa]s?|bloquead[oa]|suspendid[oa]|expired|rejected|blocked|suspended|missing|you owe|te faltan?(?! (?:que|la ciudad))|faltan? (?:tu|la|el|los|las|tus) ${PAPEL}|(?<!no )debes (?!esperar)|tienes (?:una )?deuda|sin ${PAPEL}|(?:sube|subir|manda|mandar|envia|enviar|renueva|renovar|actualiza|actualizar) (?:tu |la |el |los |las |tus |una? )?${PAPEL}|upload your|${PAPEL} (?:\\w+ )?no (?:esta|fue))\\b`,
+);
+const CONCEDE = /\b(?:aunque|even if|even though|although)\b[^,.;]*/g;
+const tieneMotivo = (m: string) => PROBLEMA.test(m.replace(CONCEDE, ' '));
 const DE_OTRA_COSA_ZH =
   /账户|帐户|賬戶|文件|证件|保险|保險|申请|申請|外卖|外賣|促销|优惠|车辆|余额/;
 
@@ -461,7 +469,7 @@ function mirar(frase: string, ix: Indice, suya: Lugar | null, previo: Lugar | nu
       lugar: falsa ?? lugares.find(conViajes) ?? lugares[0] ?? suya,
       malas,
     };
-  if (suelta || (!MOTIVO.test(t) && COLGABA.some((r) => r.test(t.trim()))))
+  if (suelta || (!tieneMotivo(t) && COLGABA.some((r) => r.test(t.trim()))))
     return { que: 'arrastre' };
 
   // 3. Afirma algo que la base no tiene en NINGUNO de los lugares que nombra.
@@ -510,8 +518,17 @@ const CONSECUENCIA = [
   /^\W*(?:(?:todavia|aun) no|no|asi es|correcto|exacto|cierto|por ahora|hoy|de momento|por el momento|not yet|that s right|for now|today)\W*$/,
 ];
 const ABRE_Y_NO_CIERRA = /^\W*(?:y |e |o |and )?(?:si|cuando|apenas|con|if|when)\s/;
+/** «No te van a llegar carreras»: con la ciudad abierta es falso, se hable de lo que se hable. */
+const SIN_CARRERAS_PARA_TI =
+  /\bno (?:te|les?) (?:llegan?|salen?|suenan?|caen?|aparecen?|van? a (?:sonar|llegar|salir|caer|mostrar))\b/;
+/** «Aunque tu cédula esté aprobada» se queda sin lo que seguía. */
+const AUNQUE_SUELTO =
+  /^\W*(?:y |pero )?aunque\b.*\b(?:este|esten|sea|sean|tengas|subas|debas|hayas?|quedes?)\b/;
 const sobra = (m: string) =>
-  !DE_OTRA_COSA.test(m) && !MOTIVO.test(m) && CONSECUENCIA.some((r) => r.test(m));
+  !tieneMotivo(m) &&
+  (SIN_CARRERAS_PARA_TI.test(m) ||
+    AUNQUE_SUELTO.test(m) ||
+    (!DE_OTRA_COSA.test(m) && CONSECUENCIA.some((r) => r.test(m))));
 
 /**
  * Quita SOLO las partes falsas (y lo que colgaba de ellas), pone ahí lo que dice la base y deja todo lo
@@ -540,7 +557,7 @@ function rearmar(partes: Parte[], malas: Set<number>, dice: string): string {
     // «…, si Valencia aún no aparece» o «cuando abras la app» se quedaron sin lo que seguía: no dicen nada.
     const suelta = (x: Parte) =>
       ABRE_Y_NO_CIERRA.test(x.m) &&
-      !MOTIVO.test(x.m) &&
+      !tieneMotivo(x.m) &&
       (/@|\bciudad\b/.test(x.m) || !DE_OTRA_COSA.test(x.m));
     while (!alFinal && hasta > i + 1 && suelta(partes[hasta - 1]!)) hasta -= 1;
     const sola = hasta === i + 1 ? partes[i]! : null;

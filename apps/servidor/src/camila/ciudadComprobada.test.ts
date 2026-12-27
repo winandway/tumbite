@@ -202,6 +202,27 @@ describe('C-CAMILA-CIUDAD-COMPROBADA: niega una ciudad abierta', () => {
       `${VERDAD} Además tu cédula está vencida, por eso no te salen carreras.`,
     ],
     [
+      'En Valencia todavía no hay servicio. Por eso no te salen carreras, aunque tu cédula esté aprobada.',
+      VERDAD,
+    ],
+    [
+      'En Valencia todavía no hay servicio. Por eso no te salen carreras, aunque no debas comisión.',
+      VERDAD,
+    ],
+    [
+      'En Valencia todavía no hay servicio, así que aunque subas la cédula no te van a llegar carreras.',
+      VERDAD,
+    ],
+    [
+      'En Valencia todavía no hay servicio, así que aunque tus papeles estén listos no te van a llegar carreras.',
+      VERDAD,
+    ],
+    ['Aunque tu cédula esté aprobada, en Valencia todavía no hay servicio.', VERDAD],
+    [
+      'En Valencia todavía no hay servicio, y te falta el certificado, por eso no te salen carreras.',
+      `${VERDAD} Te falta el certificado.`,
+    ],
+    [
       'En Valencia todavía no hay servicio, y debes 3 dólares de comisión.',
       `${VERDAD} Debes 3 dólares de comisión.`,
     ],
