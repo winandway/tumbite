@@ -78,23 +78,24 @@ export type NuevaMeta = z.infer<typeof esquemaMeta>;
 const registrado = (c: string) =>
   `(SELECT COALESCE(u.zona_id, r.zona_id) FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ${c})`;
 
-/** El viaje hecho en `zona` cuenta para la meta `m`: es su ciudad o la pareja de ella. */
-const cuentaPara = (m: string, zona: string) =>
-  `(${zona} = ${m}.zona_id OR ${sqlSonPareja(`${m}.zona_id`, zona)})`;
+/** El viaje de `c` en `zona` cuenta para la meta `m`: es de esa ciudad o, si `c` está registrado en la de la meta, de su pareja. */
+const cuentaPara = (m: string, zona: string, c: string) =>
+  `(${zona} = ${m}.zona_id OR (${sqlSonPareja(`${m}.zona_id`, zona)} AND ${registrado(c)} = ${m}.zona_id))`;
 
 /** La meta `m` le toca a `c`: no es la de una ciudad que comparte conductores con la suya. */
 const leToca = (m: string, c: string) => `NOT ${sqlSonPareja(`${m}.zona_id`, registrado(c))}`;
 
 /**
- * Ese viaje ya entró en un bono que cobró en la ciudad pareja de `m`: no se cobra dos veces. Empieza por
- * las parejas de su ciudad (CROSS JOIN fija el orden): sin ninguna, no lee ni una fila más que antes.
+ * Ese viaje ya pudo entrar en un bono que `c` cobró en OTRA ciudad (la del viaje o una pareja de ella): no
+ * se cobra dos veces, aunque después cambie de ciudad registrada; por eso no mira la de ahora. Empieza por
+ * las parejas de la ciudad del viaje (CROSS JOIN fija el orden): sin ninguna, no lee ni una fila más.
  */
 const yaCobrado = (m: string, c: string, zona: string, servicio: string, en: string) =>
-  `EXISTS (SELECT 1 FROM ${sqlSusParejas(`${m}.zona_id`)} pz CROSS JOIN metas_bono ym CROSS JOIN metas_bono_premios yp
-            WHERE ym.zona_id = pz.zona AND yp.meta_id = ym.id AND yp.conductor_id = ${c}
+  `EXISTS (SELECT 1 FROM ${sqlSusParejas(zona)} pz CROSS JOIN metas_bono ym CROSS JOIN metas_bono_premios yp
+            WHERE ym.zona_id IN (pz.zona, ${zona}) AND ym.zona_id <> ${m}.zona_id
+              AND yp.meta_id = ym.id AND yp.conductor_id = ${c}
               AND ${en} >= ym.inicio AND ${en} < ym.fin AND ${en} <= yp.creado_en
-              AND EXISTS (SELECT 1 FROM json_each(ym.servicios_json) ys WHERE ys.value = ${servicio})
-              AND ${cuentaPara('ym', zona)})`;
+              AND EXISTS (SELECT 1 FROM json_each(ym.servicios_json) ys WHERE ys.value = ${servicio}))`;
 
 /**
  * Cuántos viajes o entregas TERMINADOS lleva cada conductor dentro de la meta (SQL reutilizable). Un viaje
@@ -102,14 +103,14 @@ const yaCobrado = (m: string, c: string, zona: string, servicio: string, en: str
  */
 const SQL_AVANCE = `(
   SELECT COUNT(*) FROM operaciones o
-   WHERE o.conductor_id = ?C AND ${cuentaPara('m', 'o.zona_id')} AND o.estado_general = 'terminada'
+   WHERE o.conductor_id = ?C AND ${cuentaPara('m', 'o.zona_id', '?C')} AND o.estado_general = 'terminada'
      AND o.actualizado_en >= m.inicio AND o.actualizado_en < m.fin
      AND EXISTS (SELECT 1 FROM json_each(m.servicios_json) s WHERE s.value = o.servicio_id)
      AND ${SIN_COBRO_RETENIDO('o.id')}
      AND NOT ${yaCobrado('m', '?C', 'o.zona_id', 'o.servicio_id', 'o.actualizado_en')}
 ) + (
   SELECT COUNT(*) FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id
-   WHERE p.repartidor_id = ?C AND ${cuentaPara('m', 'r.zona_id')} AND p.estado = 'entregado'
+   WHERE p.repartidor_id = ?C AND ${cuentaPara('m', 'r.zona_id', '?C')} AND p.estado = 'entregado'
      AND p.entregado_en >= m.inicio AND p.entregado_en < m.fin
      AND EXISTS (SELECT 1 FROM json_each(m.servicios_json) s WHERE s.value = 'comida')
      AND NOT ${yaCobrado('m', '?C', 'r.zona_id', "'comida'", 'p.entregado_en')}
@@ -282,7 +283,7 @@ export async function pagarMetasDelViaje(
 }
 
 /** Las metas `m` en las que cae el viaje `o` y que su conductor todavía no cobró. */
-export const SQL_META_DEL_VIAJE = `m.activa = 1 AND ${cuentaPara('m', 'o.zona_id')} AND o.estado_general = 'terminada'
+export const SQL_META_DEL_VIAJE = `m.activa = 1 AND ${cuentaPara('m', 'o.zona_id', 'o.conductor_id')} AND o.estado_general = 'terminada'
   AND o.actualizado_en >= m.inicio AND o.actualizado_en < m.fin
   AND EXISTS (SELECT 1 FROM json_each(m.servicios_json) s WHERE s.value = o.servicio_id)
   AND NOT EXISTS (SELECT 1 FROM metas_bono_premios mp WHERE mp.meta_id = m.id AND mp.conductor_id = o.conductor_id)

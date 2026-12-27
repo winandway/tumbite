@@ -17,7 +17,9 @@ Con dos ciudades unidas, el vecino podía cobrar un bono que no veía en su app,
 
 ## Riesgo y consecuencias
 
-Mueve dinero: decide quién cobra un bono. Lo ya cobrado no se toca. Al guardar una pareja, quien iba a medias en una meta de la vecina deja de avanzar en ella: esos viajes pasan a contar en la de su ciudad, si hay una. La regla sigue valiendo aunque la pareja se apague, para que esos viajes no salten de una ciudad a la otra. Si alguien cambia de ciudad registrada con una meta cumplida y todavía sin pagar (el pago tarda como un minuto, o más si su cobro está en revisión), cobra la de su ciudad nueva. Las metas de la misma ciudad siguen como hoy: un viaje cuenta para todas las que le toquen.
+Mueve dinero: decide quién cobra un bono. Lo ya cobrado no se toca. Al guardar una pareja, quien iba a medias en una meta de la vecina deja de avanzar en ella: esos viajes pasan a contar en la de su ciudad, si hay una. La regla sigue valiendo aunque la pareja se apague, para que esos viajes no salten de una ciudad a la otra. Si alguien cambia de ciudad registrada con una meta cumplida y todavía sin pagar (el pago tarda como un minuto, o más si su cobro está en revisión), cobra la de su ciudad nueva. Las metas de la misma ciudad siguen como hoy: un viaje cuenta para todas las que le toquen. Quien está registrado en una tercera ciudad sigue como hoy: solo cobra por los viajes hechos en la ciudad de la meta.
+
+Corregido el 27 dic tras el primer NO del tesorero: los viajes de la pareja le contaban a cualquiera, también al registrado en otra ciudad, y con tres ciudades en cadena un viaje podía dar dos bonos.
 
 ## Cómo se vuelve atrás
 

@@ -38,6 +38,7 @@ async function escenario(o: { pareja?: boolean | null } = {}) {
     await q('UPDATE usuarios SET zona_id = ? WHERE id = ?', cuenta, cond.id);
     await q('UPDATE repartidores SET zona_id = ? WHERE usuario_id = ?', ubicacion, cond.id);
   };
+  await q('INSERT OR IGNORE INTO repartidores (usuario_id, zona_id) VALUES (?, ?)', cond.id, GUA);
   await registrar(GUA);
   const meta = (id: string, zona: string, objetivo = 2) =>
     q(
@@ -112,6 +113,12 @@ describe('C-CIUDADES-VECINAS: los bonos por meta, solo los de su ciudad', () => 
     await e.meta('de-valencia', VAL, 1);
     await e.meta('de-la-suya', GUA, 1);
     await e.registrar(GUA, VAL);
+    expect(
+      await e.db
+        .prepare('SELECT zona_id FROM repartidores WHERE usuario_id = ?')
+        .bind(e.cond.id)
+        .first<{ zona_id: string }>(),
+    ).toEqual({ zona_id: VAL });
     await e.viaje(VAL);
     expect(await e.ve()).toEqual([['de-la-suya', 1, false]]);
     await pagarMetas(undefined, e.db);
@@ -155,6 +162,38 @@ describe('C-CIUDADES-VECINAS: los bonos por meta, solo los de su ciudad', () => 
     await e.pareja(false);
     expect(await pagarMetas(undefined, e.db)).toBe(0);
     expect(await e.ve()).toEqual([['de-la-suya', 1, false]]);
+  });
+
+  // Los dos siguientes los encontró el tesorero al revisar (27 dic).
+  it('quien está registrado en otra ciudad no cobra la meta de una pareja por viajes hechos en la otra', async () => {
+    const e = await escenario();
+    await e.registrar(LEJOS);
+    await e.meta('de-valencia', VAL, 2);
+    await e.meta('de-guacara', GUA, 1);
+    const id = await e.viaje(VAL);
+    expect(await pagarMetas(undefined, e.db)).toBe(0);
+    expect(await pagarMetasDelViaje(undefined, e.db, id)).toBe(0);
+    // En la ciudad del viaje sigue como hoy: cuenta y cobra allí.
+    await e.viaje(VAL);
+    expect(await pagarMetas(undefined, e.db)).toBe(1);
+    expect(await e.premios()).toEqual(['de-valencia']);
+  });
+
+  it('con tres ciudades en cadena, un viaje se cobra una sola vez, aunque cambie de ciudad', async () => {
+    const e = await escenario();
+    await guardarPareja(e.db, { a: GUA, b: LEJOS, encendido: true });
+    await e.registrar(LEJOS);
+    await e.meta('de-valencia', VAL, 1);
+    await e.meta('de-guacara', GUA, 1);
+    await e.meta('de-lejos', LEJOS, 1);
+    await e.viaje(GUA);
+    expect(await pagarMetas(undefined, e.db)).toBe(1);
+    expect(await e.premios()).toEqual(['de-lejos']);
+    for (const otra of [GUA, VAL]) {
+      await e.registrar(otra);
+      expect(await pagarMetas(undefined, e.db), otra).toBe(0);
+    }
+    expect(await e.premios()).toEqual(['de-lejos']);
   });
 
   it('una ciudad que no es su pareja sigue como hoy', async () => {
