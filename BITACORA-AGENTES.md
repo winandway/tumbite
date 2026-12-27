@@ -1,3 +1,4 @@
+2026-12-27 · desarrollador · Driver, todos los países (C-CADA-BARRA-SU-ORDEN): conectarse y desconectarse mandan cada uno su orden; ficha de Uber, Lyft y Dasher [para: revisor-calidad] · ok en pruebas, vistas en rojo; sin teléfono · rama local `fase-driver-desconexion-clara-27dic`
 2026-12-27 · revisor de calidad · llamada que suena, corrección revisada: app y servidor APRUEBO; falta medir en teléfono · ok · a35a20259c0
 2026-12-27 · desarrollador · próxima Divoox armada, todos los países: llamada que suena más el aviso que abre su viaje, sin dos timbres a la vez; tipos de las dos apps en regla; notas de tienda en borrador [para: revisor-calidad] · ok en pruebas; sin medir en teléfonos · rama local `fase-divoox-proxima-27dic`
 2026-12-27 · desarrollador · llamada que suena, devolución del revisor, todos los países, Divoox y Driver: toda llamada en curso calla por su id aunque no haya timbrado aquí; abrir la app desde el aviso ya no suma otro timbre; prueba del servidor de que contestada no es perdida [para: revisor-calidad] · ok, vistas en rojo; sin medir en teléfonos · rama local `fase-llamada-que-suena-27dic`
@@ -828,3 +829,5 @@
 - 2026-12-27 · revisor de calidad · «Ganas» junto a «Enviar mi precio» e5d5c678448..889df572300 (Venezuela): APROBADO el código, 127/127; falta medir en emulador y la prueba de comisión por confirmar · ok · 889df572300
   2026-12-27 · revisor · aviso de llamada terminada en Driver · devuelto por el margen de abajo; arreglado con prueba en rojo, con su visto si es lo único que cambia · sobre ca9dd64c6be
 - 2026-12-27 · desarrollador · C-CAMIONES-DOS-LADOS (Venezuela, visible desde cualquier país; solo servidor): lo de prueba y lo real no se cruzan en Camiones; cada pieza vista en rojo · ok
+- 2026-12-27 · revisor de calidad · hueco del teclado 42939923774 y mezcla bad81082809, APRUEBO; la lista se vio deslizar en el emulador, falta «Fijar en el mapa» · ok · 42939923774
+- 2026-12-27 · revisor de calidad · cada barra manda su orden (Driver, todos los países), APRUEBO; sin emulador ni teléfono · ok · 38c264d0010
