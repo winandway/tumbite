@@ -9,6 +9,7 @@ import { type Ctx, type Variables, base, exigir } from '../sesion';
 import { enviarSms } from '../sms';
 import { cortoViajeCompartido } from '../smsVenezuelaTextos';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { camposUbicacion } from '../ubicacionPanico';
 import { registrarEmergencia } from './viajesPasajero';
 
 /**
@@ -192,12 +193,11 @@ export async function revisarDesvio(
 seguridadViaje.post('/viajes/:id/alerta', async (c) => {
   const u = exigir(c, 'cliente');
   const id = c.req.param('id');
-  const { respuesta, lat, lng } = await leerCuerpo(
+  const { respuesta, ...ubicacion } = await leerCuerpo(
     c,
     z.object({
       respuesta: z.enum(['bien', 'ayuda']),
-      lat: z.number().min(-90).max(90).optional(),
-      lng: z.number().min(-180).max(180).optional(),
+      ...camposUbicacion,
     }),
   );
   const db = base(c);
@@ -212,7 +212,7 @@ seguridadViaje.post('/viajes/:id/alerta', async (c) => {
   if (!r.meta.changes) throw new ErrorDatos('Ese aviso ya no está abierto.', undefined, 404);
   if (respuesta === 'ayuda')
     return c.json(
-      await registrarEmergencia(c, { operacionId: id, actorId: u.id, rol: 'pasajero', lat, lng }),
+      await registrarEmergencia(c, { operacionId: id, actorId: u.id, rol: 'pasajero', ubicacion }),
     );
   return c.json({ ok: true });
 });

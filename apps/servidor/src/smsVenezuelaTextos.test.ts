@@ -133,7 +133,34 @@ describe('C-SMS-VENEZUELA-TEXTOS · las versiones cortas caben enteras con los d
     [
       'pánico',
       cortoPanico(persona, 'el repartidor', 'Zona Centro Norte de Ejemplo'),
-      [mapa, '+584165550100', 'Llamalo ya.'],
+      [mapa, '+584165550100', 'sin hora', 'Llamalo.'],
+    ],
+    [
+      'pánico con ubicación vieja',
+      cortoPanico(
+        { ...persona, edadS: 59 * 60, de: 'repartidor' },
+        'el repartidor',
+        'Zona Centro Norte de Ejemplo',
+      ),
+      [mapa, '+584165550100', 'repartidor hace 59min', 'Llamalo.'],
+    ],
+    [
+      'pánico con la ubicación del conductor',
+      cortoPanico(
+        { ...persona, lat: -12.345678, lng: -123.456789, edadS: 59 * 60, deConductor: true },
+        'el pasajero',
+        'Zona Centro Norte de Ejemplo',
+      ),
+      ['+584165550100', 'conductor hace 59min', 'Llamalo.'],
+    ],
+    [
+      'ubicación nueva de la misma alerta',
+      cortoPanico(
+        { ...persona, edadS: 1, de: 'repartidor', ubicacionNueva: true },
+        'el repartidor',
+        'Zona Centro Norte de Ejemplo',
+      ),
+      [mapa, '+584165550100', 'ubicacion nueva'],
     ],
     [
       'emergencia de línea',
@@ -153,6 +180,70 @@ describe('C-SMS-VENEZUELA-TEXTOS · las versiones cortas caben enteras con los d
     expect(corto.length).toBeLessThanOrEqual(LARGO_UN_SMS);
     expect(corto).toMatch(BASICO);
     for (const pieza of debeLlevar) expect(corto).toContain(pieza);
+  });
+});
+
+describe('C-EMERGENCIA-UBICACION-CON-HORA · el SMS corto de pánico en el peor caso', () => {
+  const ENLACE = 'https://maps.google.com/?q=-12.34568,-123.45679';
+  const peor = {
+    nombre: 'Maximiliano Alejandro De Los Ángeles Rodríguez',
+    lat: -12.345678,
+    lng: -123.456789,
+  };
+  const ZONA = 'San Cristóbal, Táriba y Palmira del Estado Táchira';
+  const edades: [string, number | null, string][] = [
+    ['hora desconocida', null, 'sin hora'],
+    ['minutos', 59 * 60, 'hace 59min'],
+    ['horas', 47 * 3600, 'hace 47h'],
+    ['días', 364 * 86_400, 'hace 364d'],
+    ['más de mil días', 5000 * 86_400, 'hace 999d'],
+  ];
+  // El más largo que existe (15 cifras) y uno guardado con espacios y guiones.
+  const telefonos: [string, string][] = [
+    ['+123456789012345', '+123456789012345'],
+    ['+58 (416) 555-01 00', '+584165550100'],
+  ];
+  const casos = edades.flatMap(([n, edadS, dice]) =>
+    telefonos.flatMap(([guardado, sale]) => [
+      {
+        n,
+        dice: `repartidor ${dice}`,
+        sale,
+        texto: cortoPanico(
+          { ...peor, telefono: guardado, edadS, de: 'repartidor' },
+          'el repartidor',
+          ZONA,
+        ),
+      },
+      {
+        n: `${n}, la del conductor`,
+        dice: `conductor ${dice}`,
+        sale,
+        texto: cortoPanico(
+          { ...peor, telefono: guardado, edadS, de: 'pasajero', deConductor: true },
+          'el pasajero',
+          ZONA,
+        ),
+      },
+      {
+        n: `${n}, ubicación nueva`,
+        dice: `repartidor ${dice}`,
+        sale,
+        texto: cortoPanico(
+          { ...peor, telefono: guardado, edadS, de: 'repartidor', ubicacionNueva: true },
+          'el repartidor',
+          ZONA,
+        ),
+      },
+    ]),
+  );
+  it.each(casos)('$n · tel. $sale: enteros el enlace, el teléfono y la hora', (c) => {
+    expect(c.texto.length).toBeLessThanOrEqual(LARGO_UN_SMS);
+    // La compuerta que lo manda no lo toca.
+    expect(textoParaSmsVenezuela(c.texto)).toEqual({ texto: c.texto });
+    expect(c.texto.split(' ')).toContain(ENLACE);
+    expect(c.texto).toContain(` tel ${c.sale}. `);
+    expect(c.texto).toContain(`${ENLACE} ${c.dice}.`);
   });
 });
 

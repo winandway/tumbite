@@ -98,6 +98,17 @@ import {
   MONEDA_SALDO_DIVOOX,
   cuentaConSaldo,
 } from '@tumbite/compartido';
+import { ubicacionNuevaDePanico } from '../panicoUbicacionNueva';
+import {
+  type UbicacionEnviada,
+  anotarHora,
+  camposUbicacion,
+  elegirLugar,
+  horaDeLectura,
+  textoLugar,
+  textoOtra,
+  ubicacionGuardada,
+} from '../ubicacionPanico';
 import { avisoEmergenciaViaje } from '../avisos';
 import {
   TIPO_SMS_PANICO,
@@ -2818,13 +2829,13 @@ export async function registrarEmergencia(
     operacionId: string;
     actorId: string;
     rol: 'pasajero' | 'conductor';
-    lat?: number;
-    lng?: number;
+    ubicacion: UbicacionEnviada;
     /** C-VIAJE-TERCERO: quién tocó el botón si no es el dueño de la cuenta («Rosa, viaje para otra persona»). */
     quien?: string;
   },
 ) {
   const db = base(c);
+  const guardada = ubicacionGuardada(db, p.operacionId, true);
   const f = await db
     .prepare(
       `SELECT z.pais, o.zona_id, u.nombre, u.telefono FROM operaciones o JOIN zonas z ON z.id = o.zona_id
@@ -2832,11 +2843,22 @@ export async function registrarEmergencia(
     )
     .bind(p.actorId, p.operacionId)
     .first<{ pais: string; zona_id: string; nombre: string; telefono: string | null }>();
+  // C-EMERGENCIA-UBICACION-CON-HORA: la de mejor hora, siempre con su antigüedad; si el pasajero no
+  // mandó la suya, la del conductor del viaje, dicha como tal. Si buscarla falla, el aviso sale igual.
+  const lugar = elegirLugar(p.ubicacion, await guardada, p.rol);
   // C-PANICO-PREGUNTA: dos toques de la misma persona en el mismo viaje en 5 minutos son UN caso («tocó 2 veces»): se suma
   // el toque y no se repiten los SMS ni los correos (el pánico de Alfredo García salió dos veces).
   const ya = await panicoReciente(db, p.operacionId, p.actorId);
   if (ya) {
-    await sumarToque(db, ya.id, p);
+    await sumarToque(db, ya.id);
+    await ubicacionNuevaDePanico(c, {
+      tipo: 'viaje',
+      id: ya.id,
+      actorId: p.actorId,
+      operacionId: p.operacionId,
+      lugar,
+      nombre: p.quien,
+    }).catch((e: unknown) => console.error('emergencia: la ubicación del segundo toque', e));
     return { numero: numeroEmergencia(f?.pais), panicoId: ya.id, toques: Number(ya.toques) + 1 };
   }
   const panicoId = nuevoId();
@@ -2844,13 +2866,23 @@ export async function registrarEmergencia(
     .prepare(
       'INSERT INTO emergencias_viaje (id, operacion_id, actor_id, rol, lat, lng) VALUES (?, ?, ?, ?, ?, ?)',
     )
-    .bind(panicoId, p.operacionId, p.actorId, p.rol, p.lat ?? null, p.lng ?? null)
+    // La del conductor NUNCA se guarda como la del pasajero.
+    .bind(
+      panicoId,
+      p.operacionId,
+      p.actorId,
+      p.rol,
+      lugar.deConductor ? null : lugar.lat,
+      lugar.deConductor ? null : lugar.lng,
+    )
     .run();
+  if (!lugar.deConductor)
+    await anotarHora(db, 'emergencias_viaje', panicoId, horaDeLectura(lugar.edadS));
   await avisoEmergenciaViaje(c.env, {
     operacionId: p.operacionId,
     rol: p.rol,
     nombre: p.quien ?? f?.nombre ?? '',
-    donde: p.lat != null && p.lng != null ? `${p.lat},${p.lng}` : 'sin ubicación',
+    donde: [textoLugar(lugar), textoOtra(lugar)].filter(Boolean).join('\n'),
   }).catch((e: unknown) => console.error('viajes: correo de emergencia', e));
   const panico = {
     usuarioId: p.actorId,
@@ -2858,8 +2890,7 @@ export async function registrarEmergencia(
     rol: p.rol,
     nombre: p.quien ?? f?.nombre ?? '',
     telefono: f?.telefono,
-    lat: p.lat,
-    lng: p.lng,
+    lugar,
     referencia: `Viaje ${p.operacionId}`,
     panicoId,
     smsEquipoHecho: true,
@@ -2892,10 +2923,7 @@ export async function registrarEmergencia(
   return { numero: numeroEmergencia(f?.pais), panicoId, toques: 1 };
 }
 
-const cuerpoEmergencia = z.object({
-  lat: z.number().min(-90).max(90).optional(),
-  lng: z.number().min(-180).max(180).optional(),
-});
+export const cuerpoEmergencia = z.object(camposUbicacion);
 
 viajesPasajero.post('/viajes/:id/emergencia', async (c) => {
   const u = exigir(c, 'cliente');
@@ -2904,7 +2932,27 @@ viajesPasajero.post('/viajes/:id/emergencia', async (c) => {
     throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
   const d = await leerCuerpo(c, cuerpoEmergencia);
   return c.json(
-    await registrarEmergencia(c, { operacionId: id, actorId: u.id, rol: 'pasajero', ...d }),
+    await registrarEmergencia(c, {
+      operacionId: id,
+      actorId: u.id,
+      rol: 'pasajero',
+      ubicacion: d,
+    }),
+  );
+});
+
+/** C-EMERGENCIA-UBICACION-CON-HORA: la lectura fresca que llega después, para la MISMA alerta. */
+viajesPasajero.post('/viajes/:id/emergencia/:panico/ubicacion', async (c) => {
+  const u = exigir(c, 'cliente');
+  const d = await leerCuerpo(c, cuerpoEmergencia);
+  return c.json(
+    await ubicacionNuevaDePanico(c, {
+      tipo: 'viaje',
+      id: c.req.param('panico'),
+      actorId: u.id,
+      operacionId: c.req.param('id'),
+      lugar: elegirLugar(d, null, 'pasajero'),
+    }),
   );
 });
 
@@ -3106,7 +3154,8 @@ viajesPasajero.post('/publico/viaje/:codigo/emergencia', async (c) => {
       actorId: v.cliente_id,
       rol: 'pasajero',
       quien: `${primerNombre(v.pasajero_nombre)} (viaje para otra persona)`,
-      ...d,
+      // Esta página pide la posición con `maximumAge` de un minuto: esa es su edad máxima.
+      ubicacion: { ...d, edadS: d.edadS ?? 60 },
     }),
   );
 });
@@ -3311,6 +3360,7 @@ viajesPasajero.get('/admin/viajes', async (c) => {
           ...e,
           lat: null,
           lng: null,
+          ubicacion_en: null,
           conductor_lat: null,
           conductor_lng: null,
         })),
