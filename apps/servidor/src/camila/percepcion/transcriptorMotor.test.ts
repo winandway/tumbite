@@ -34,7 +34,7 @@ describe('C-CAMILA-ESCUCHA: la llamada al motor sale en Cloudflare', () => {
     const pedidos = redDeCloudflare(() => Response.json({ text: 'Hola Camila.' }));
     expect(await transcribir(env, MOTOR, PEDIDO)).toMatchObject({ texto: 'Hola Camila.' });
     expect(pedidos.map((p) => p.url)).toEqual([MOTOR.url]);
-    expect((pedidos[0].init.body as FormData).get('file')).toBeInstanceOf(Blob);
+    expect((pedidos[0]!.init.body as FormData).get('file')).toBeInstanceOf(Blob);
   });
 
   it('un salto a otro sitio no se sigue y cuenta como fallo: la llave no sale del proveedor', async () => {
@@ -44,6 +44,6 @@ describe('C-CAMILA-ESCUCHA: la llamada al motor sale en Cloudflare', () => {
     await expect(transcribir(env, MOTOR, PEDIDO)).rejects.toThrow('respondió 302');
     expect(pedidos).toHaveLength(1);
     // `follow` lo seguiría la red por dentro, sin que esta prueba lo viera: se exige `manual`.
-    expect(pedidos[0].init.redirect).toBe('manual');
+    expect(pedidos[0]!.init.redirect).toBe('manual');
   });
 });
