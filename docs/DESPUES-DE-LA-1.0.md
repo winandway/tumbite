@@ -60,3 +60,11 @@ de cada módulo puede sacar de aquí lo que resulte ser una emergencia.
         campana) y en el recibo que el equipo le manda. Sale de C-FIADO-RECIBO; pide versión de tienda.
 20. [ ] 26 dic · `panel-gerentes` · Que el Gerente de Zona vea, solo de su zona, quién debe fiado y cuánto (sin
         registrar pagos ni fiar). Hoy solo lo ve el equipo con permiso de dinero. Sale de C-FIADO-RECIBO.
+21. [ ] 26 dic · `avisos` (y `camila`, congelado, que depende de `correo.ts`: pide papel) · El total del día
+        del correo cae en el día equivocado: si un correo sale antes de las 00:00 UTC y la respuesta llega
+        después, `contarCorreo` anota el total del día acabado en la fila del día nuevo, que nunca baja.
+        Solo daña si el día cierra por encima del 80 % del cupo (8.000 de 10.000): lo normal se aplazaría
+        todo el día nuevo. Medido por Gerencia en producción el 26 dic: en 10 días el mayor total fue 767 y
+        hubo cero aplazados. Lo halló el desarrollador leyendo el código; Gerencia decidió que espera. Arreglo
+        y prueba hechos, sin correr en la nube, en la rama `fase-correo-medianoche-despues-1.0` (local, sin
+        subir a GitHub): `correo.ts` toma `diaUtc()` antes de enviar y se lo pasa a `contarCorreo`.
