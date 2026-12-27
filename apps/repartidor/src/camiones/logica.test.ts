@@ -37,6 +37,7 @@ import {
   seCancela,
   sumarVistas,
   textoDias,
+  detalleDeRuta,
 } from './logica';
 import { TEXTOS_CAMIONES } from './textos';
 
@@ -440,5 +441,24 @@ describe('C-CAMIONES-CLASIFICADOS: la capacidad en la unidad de quien la escribe
     expect(TEXTOS_CAMIONES.es.capacidad).toContain('kilos');
     expect(pesoEscrito(2_722, 'en')).toBe('About 6,000 lb');
     expect(pesoEscrito(2_722, 'es')).toBe('Unos 2.722 kg');
+  });
+});
+
+describe('C-CAMIONES-SOLO-SECTOR: lo que va debajo del título de la hoja', () => {
+  const t = {
+    deA: (a: string, b: string) => `${a} a ${b}`,
+    kilometros: (km: number) => `${km} km`,
+  };
+  const c = { recoger: 'La Blanca, El Vigía', entregar: 'Centro, Valencia' };
+  it('los sectores si el título solo dice las ciudades, y la distancia si se sabe', () => {
+    const lejos = { ...c, ciudadRecoger: 'El Vigía', ciudadEntregar: 'Valencia' };
+    expect(detalleDeRuta({ ...lejos, km: 312 }, t)).toBe(
+      'La Blanca, El Vigía a Centro, Valencia · 312 km',
+    );
+    expect(detalleDeRuta(lejos, t)).toBe('La Blanca, El Vigía a Centro, Valencia');
+    // En la misma ciudad el título ya los lleva.
+    const cerca = { ...c, ciudadRecoger: 'El Vigía', ciudadEntregar: 'El Vigía' };
+    expect(detalleDeRuta({ ...cerca, km: 4 }, t)).toBe('4 km');
+    expect(detalleDeRuta(cerca, t)).toBe('');
   });
 });

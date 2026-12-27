@@ -195,6 +195,8 @@ function guardar(png, nombre, carpeta = CAPTURAS_PRIVADAS, extra = []) {
 }
 
 const CIUDAD = { id: 'VE-MER-ELVIGIA', nombre: 'El Vigía', lat: 8.6219, lng: -71.6506 };
+/** Otro punto de la misma ciudad, a unos cinco kilómetros, para la carga de ejemplo. */
+const ENTREGA_EJEMPLO = { lat: 8.6549, lng: -71.6206 };
 // La segunda ciudad encendida hace que quien está fuera de las dos tenga que escoger.
 const OTRA = { id: 'VE-CAR-VALENCIA', nombre: 'Valencia', lat: 10.162, lng: -68.0077 };
 const NOVI = { id: 'US-MI-NOVI', nombre: 'Novi', lat: 42.4806, lng: -83.4755 };
@@ -654,7 +656,20 @@ async function pasada(idioma, { cliente, uno, dos }) {
     quienCarga: 'conductor',
     pisoRecoger: 0,
     pisoEntregar: 2,
+    // C-CAMIONES-SOLO-SECTOR: con sus puntos, el conductor ve el sector y la distancia.
+    recogerLat: CIUDAD.lat,
+    recogerLng: CIUDAD.lng,
+    entregarLat: ENTREGA_EJEMPLO.lat,
+    entregarLng: ENTREGA_EJEMPLO.lng,
   };
+  for (const [p, sector] of [
+    [CIUDAD, 'Centro'],
+    [ENTREGA_EJEMPLO, 'Los Pinos'],
+  ])
+    await sql(
+      `INSERT OR REPLACE INTO sectores_google (celda, zona_id, sector, localidad)
+       VALUES ('${p.lat.toFixed(3)},${p.lng.toFixed(3)}', '${CIUDAD.id}', '${sector}', '${CIUDAD.nombre}')`,
+    );
   const carga = (await yo('POST', '/datos/camiones/cargas', datosCarga)).id;
 
   // ───────── Driver: la entrada, las cargas de su ciudad y su precio.

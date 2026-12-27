@@ -741,7 +741,14 @@ describe('C-CAMIONES-CLASIFICADOS · el chat de Camiones en la política', () =>
       /el peso aproximado, el tipo de carga, quién la carga y descarga, los pisos/,
     );
     expect(es).toMatch(/Antes de que contrates, la pueden ver .* los conductores de camión de esa/);
-    expect(es).toContain('tal como los escribiste, no tu apellido, tu teléfono ni tu correo');
+    // C-CAMIONES-SOLO-SECTOR: la dirección, solo para el contratado.
+    expect(es).toContain(
+      'solo el sector o la ciudad, con la distancia entre los dos; no ven la dirección',
+    );
+    expect(es).toContain(
+      'La dirección exacta la ve solo el conductor que contratas, desde que aceptas',
+    );
+    expect(es).not.toContain('tal como los escribiste');
     expect(es).toContain(
       'A los conductores avisados que confirmaron su correo también les puede llegar por correo, sin tu nombre. En Divoox Driver ven esos datos con tu nombre de pila',
     );
@@ -763,7 +770,11 @@ describe('C-CAMIONES-CLASIFICADOS · el chat de Camiones en la política', () =>
     expect(en).toMatch(/when you post a load, we store what you need to move, the pickup and/);
     expect(en).toMatch(/the approximate weight, the type of load, who loads and unloads it, the/);
     expect(en).toMatch(/Before you hire anyone, truck drivers in that city.* can see it/);
-    expect(en).toContain('as you typed them, not your last name, phone number, or email');
+    expect(en).toContain('only the area or the city, with the distance between the two');
+    expect(en).toContain(
+      'Only the driver you hire sees the exact address, from the moment you accept',
+    );
+    expect(en).not.toContain('exactly as you typed them');
   });
 
   it('cuenta las fotos del aviso y los documentos del viaje, con los plazos de verdad', () => {

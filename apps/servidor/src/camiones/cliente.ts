@@ -96,6 +96,7 @@ import {
   leerHilo,
   mudanzaDe,
 } from './trato';
+import { acuerdoALaVista, kilometrosDe, lugaresALaVista, rutaALaVista } from './lugarALaVista';
 import { comisionDeReferencia, medirRuta } from './referencia';
 import { CuerpoProblema, contarProblema } from './problemas';
 
@@ -278,6 +279,23 @@ async function revisarCarga(db: D1Database, cfg: ConfigCamiones, d: DatosCarga, 
   };
 }
 
+/** C-CAMIONES-SOLO-SECTOR: lo que verá el conductor de esas dos direcciones. */
+const sectoresDe = async (
+  env: Env,
+  db: D1Database,
+  zona: Zona,
+  va: { recogida: { lat: number; lng: number } | null; zonaEntregaId: string | null },
+  d: { recoger: string; entregar: string; entregarLat?: number; entregarLng?: number },
+) =>
+  lugaresALaVista(env, db, {
+    zona,
+    zonaEntrega: va.zonaEntregaId ? await zonaDe(db, va.zonaEntregaId) : null,
+    recogida: va.recogida,
+    entrega: puntoDe(d.entregarLat, d.entregarLng),
+    recoger: d.recoger,
+    entregar: d.entregar,
+  });
+
 /** A cuántos camiones les llegó y, si a ninguno, las ciudades más cercanas que sí tienen. */
 async function alcanceDe(
   db: D1Database,
@@ -365,12 +383,13 @@ async function publicarCarga(
     camionId = r.camion.id;
   }
   const id = nuevoId();
+  const sector = await sectoresDe(env, db, zona, va, d);
   const puesta = await db
     .prepare(
       `INSERT INTO camiones_cargas (id, cliente_id, zona_id, que_lleva, recoger, recoger_lat, recoger_lng,
          entregar, entregar_lat, entregar_lng, zona_entrega_id, dia, camion_id, peso_kg, repetida_de,
-         quien_carga, piso_recoger, piso_entregar, tipo_carga, guia, ruta_m)
-       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20,
+         quien_carga, piso_recoger, piso_entregar, tipo_carga, guia, recoger_sector, entregar_sector, ruta_m)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22,
               -- Publicada otra vez es la misma ruta: no se vuelve a preguntar.
               (SELECT x.ruta_m FROM camiones_cargas x WHERE x.id = ?15)
         WHERE ?15 IS NULL OR NOT EXISTS (SELECT 1 FROM camiones_cargas x
@@ -397,18 +416,21 @@ async function publicarCarga(
       d.pisoEntregar ?? null,
       d.tipoCarga ?? null,
       guiaDe(d),
+      sector.recoger,
+      sector.entregar,
     )
     .run();
   if (Number(puesta.meta.changes) === 0) return null;
   await medirRuta(env, db, cfg, zona, id);
   // La carga ya quedó publicada: los avisos no la frenan (y si fallan, no se dice que no hay camiones).
+  const guardada = (await cargaPorId(db, id)) as FilaCarga;
   const salio = await avisarCarga(env, db, cfg, zona, {
     id,
     clienteId: u.id,
     cliente: primerNombre(u.nombre),
     queLleva: d.queLleva,
-    recoger: d.recoger,
-    entregar: d.entregar,
+    aLaVista: { es: rutaALaVista(guardada, 'es'), en: rutaALaVista(guardada, 'en') },
+    km: kilometrosDe(guardada),
     dia: d.dia,
     pesoKg: d.pesoKg ?? null,
     camionId,
@@ -755,8 +777,8 @@ const paraAvisar = (g: FilaCarga, cliente: string) => ({
   clienteId: g.cliente_id,
   cliente: primerNombre(cliente),
   queLleva: g.que_lleva,
-  recoger: g.recoger,
-  entregar: g.entregar,
+  aLaVista: { es: rutaALaVista(g, 'es'), en: rutaALaVista(g, 'en') },
+  km: kilometrosDe(g),
   dia: g.dia,
   pesoKg: g.peso_kg,
   camionId: g.camion_id,
@@ -860,12 +882,13 @@ camionesCliente.put('/camiones/cargas/:id', async (c) => {
     [g.piso_entregar, d.pisoEntregar ?? null],
   ];
   if (antes.some(([a, b]) => a !== b)) {
+    const sector = await sectoresDe(c.env, db, zona, va, d);
     const [r] = await db.batch([
       db
         .prepare(
           `UPDATE camiones_cargas SET zona_id = ?, que_lleva = ?, recoger = ?, recoger_lat = ?, recoger_lng = ?,
                   entregar = ?, entregar_lat = ?, entregar_lng = ?, zona_entrega_id = ?, dia = ?, peso_kg = ?,
-                  quien_carga = ?, piso_recoger = ?, piso_entregar = ?,
+                  quien_carga = ?, piso_recoger = ?, piso_entregar = ?, recoger_sector = ?, entregar_sector = ?,
                   -- Si cambió un lugar, la ruta es otra.
                   ruta_m = CASE WHEN recoger_lat IS ? AND recoger_lng IS ? AND entregar_lat IS ?
                                  AND entregar_lng IS ? THEN ruta_m END,
@@ -891,6 +914,8 @@ camionesCliente.put('/camiones/cargas/:id', async (c) => {
           d.quienCarga ?? null,
           d.pisoRecoger ?? null,
           d.pisoEntregar ?? null,
+          sector.recoger,
+          sector.entregar,
           va.recogida?.lat ?? null,
           va.recogida?.lng ?? null,
           d.entregarLat ?? null,
@@ -1225,6 +1250,8 @@ camionesCliente.post('/camiones/acuerdos/:id/aceptar', async (c) => {
     { tipo: 'camiones_acuerdo', cargaId: a.carga_id, acuerdoId: a.id },
   );
   // Quien ya había puesto su precio se entera; quien solo tenía el aviso lo ve en su lista de Driver.
+  // Sin la dirección: ese flete no es suyo (C-CAMIONES-SOLO-SECTOR).
+  const [es, en] = [rutaALaVista(g, 'es'), rutaALaVista(g, 'en')];
   for (const conductorId of await queContestaron(db, a.carga_id, u.id, a.conductor_id))
     await avisarA(
       c.env,
@@ -1232,11 +1259,11 @@ camionesCliente.post('/camiones/acuerdos/:id/aceptar', async (c) => {
       { id: conductorId, app: 'repartidor' },
       {
         titulo: 'El cliente ya escogió otro camión',
-        cuerpo: `${a.recoger} a ${a.entregar}. Gracias por mandar tu precio.`,
+        cuerpo: `${es.recoger} a ${es.entregar}. Gracias por mandar tu precio.`,
       },
       {
         titulo: 'The customer chose another truck',
-        cuerpo: `${a.recoger} to ${a.entregar}. Thanks for sending your price.`,
+        cuerpo: `${en.recoger} to ${en.entregar}. Thanks for sending your price.`,
       },
       { tipo: 'camiones_tomada', cargaId: a.carga_id },
     );
@@ -1411,17 +1438,19 @@ camionesCliente.post('/camiones/acuerdos/:id/cancelar', async (c) => {
   const a = await acuerdoDelCliente(db, c.req.param('id'), u.id);
   if (!(await cancelarAcuerdo(db, a, 'cliente', motivo))) return c.json({ ok: true });
   await trasCancelar(c.env, db, a);
+  // El flete ya no es suyo: el aviso se queda en su campana sin la dirección.
+  const [es, en] = [acuerdoALaVista(a, 'es'), acuerdoALaVista(a, 'en')];
   await avisarA(
     c.env,
     db,
     { id: a.conductor_id, app: 'repartidor' },
     {
       titulo: 'El cliente canceló el flete',
-      cuerpo: `${a.recoger} a ${a.entregar}, ${a.dia}. No se te cobró nada.`,
+      cuerpo: `${es.recoger} a ${es.entregar}, ${a.dia}. No se te cobró nada.`,
     },
     {
       titulo: 'The customer canceled the haul',
-      cuerpo: `${a.recoger} to ${a.entregar}, ${a.dia}. You were not charged anything.`,
+      cuerpo: `${en.recoger} to ${en.entregar}, ${a.dia}. You were not charged anything.`,
     },
     { tipo: 'camiones_acuerdo', cargaId: a.carga_id, acuerdoId: a.id },
     { cerrado: true },

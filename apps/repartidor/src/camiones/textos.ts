@@ -35,6 +35,8 @@ export const TEXTOS_CAMIONES = {
     entregar: 'Llevar a',
     ruta: 'Ruta',
     deA: (recoger: string, entregar: string) => `${recoger} a ${entregar}`,
+    distancia: 'Distancia',
+    kilometros: (km: number) => `Unos ${km} km en línea recta`,
     dia: 'Día',
     cliente: 'Cliente',
     tuPrecio: 'Tu precio por este viaje',
@@ -97,7 +99,8 @@ export const TEXTOS_CAMIONES = {
     cambioPrecio: 'Precio que pide',
     // tarjeta de acuerdo
     acuerdo: 'Tarjeta de acuerdo',
-    acuerdoTexto: (x: string) => `Revisa los datos. ${x} lo acepta y quedas contratado.`,
+    acuerdoTexto: (x: string) =>
+      `Revisa los datos. Cuando ${x} lo acepte, quedas contratado y ves la dirección exacta.`,
     queLleva: 'Qué lleva',
     tipoDeCarga: 'Tipo de carga',
     guia: 'Guía',
@@ -244,6 +247,8 @@ export const TEXTOS_CAMIONES = {
     entregar: 'Take it to',
     ruta: 'Route',
     deA: (recoger: string, entregar: string) => `${recoger} to ${entregar}`,
+    distancia: 'Distance',
+    kilometros: (km: number) => `About ${km} km in a straight line`,
     dia: 'Day',
     cliente: 'Customer',
     tuPrecio: 'Your price for this haul',
@@ -303,7 +308,8 @@ export const TEXTOS_CAMIONES = {
     cambioPedido: (x: string) => `${x} asked for a change`,
     cambioPrecio: 'Price requested',
     acuerdo: 'Agreement',
-    acuerdoTexto: (x: string) => `Check the details. Once ${x} accepts, you’re booked.`,
+    acuerdoTexto: (x: string) =>
+      `Check the details. Once ${x} accepts, you’re booked and you see the exact address.`,
     queLleva: 'What’s being hauled',
     tipoDeCarga: 'Type of load',
     guia: 'Permit',

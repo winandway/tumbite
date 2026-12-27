@@ -34,8 +34,10 @@ export type CargaParaAvisar = {
   id: string;
   clienteId: string;
   queLleva: string;
-  recoger: string;
-  entregar: string;
+  /** C-CAMIONES-SOLO-SECTOR: solo el sector o la ciudad de cada punta, nunca la dirección. */
+  aLaVista: Record<'es' | 'en', { recoger: string; entregar: string }>;
+  /** En línea recta entre los dos puntos reales; `null` = no se sabe. */
+  km: number | null;
   dia: string;
   pesoKg: number | null;
   /** Si el cliente le avisó a un solo camión. */
@@ -142,14 +144,13 @@ async function avisarPorCorreo(
 ) {
   // C-CAMIONES-AVISO-DICE-DONDE: abre ESTA carga en la web, aunque Driver esté instalada y sea vieja.
   const enlace = `${(env.SITIO_URL ?? 'https://divoox.com').replace(/\/$/, '')}/carga/${carga.id}`;
-  const [queLleva, recoger, entregar] = [carga.queLleva, carga.recoger, carga.entregar].map(
-    enUnaLinea,
-  );
+  const queLleva = enUnaLinea(carga.queLleva);
   const uno = async (d: Destino) => {
     // Orden de Gerencia (26 dic 2026): a un correo sin confirmar no se le escribe.
     if (!d.correo || !d.correoConfirmado || !(await apartar(db, carga, d.id, zona.id, 'correo')))
       return;
     const en = d.idioma === 'en';
+    const { recoger, entregar } = carga.aLaVista[en ? 'en' : 'es'];
     const peso = carga.pesoKg ? pesoConUnidad(carga.pesoKg, en ? 'en' : 'es') : '';
     const texto = en
       ? [
@@ -159,6 +160,7 @@ async function avisarPorCorreo(
           ...(peso ? [`Weight: ${peso}`] : []),
           `From: ${recoger}`,
           `To: ${entregar}`,
+          ...(carga.km ? [`Distance: about ${carga.km} km in a straight line`] : []),
           `Day: ${diaLegible(carga.dia, 'en')}`,
           '',
           sinApp.has(d.id)
@@ -173,6 +175,7 @@ async function avisarPorCorreo(
           ...(peso ? [`Peso: ${peso}`] : []),
           `Se recoge en: ${recoger}`,
           `Se entrega en: ${entregar}`,
+          ...(carga.km ? [`Distancia: unos ${carga.km} km en línea recta`] : []),
           `Día: ${diaLegible(carga.dia, 'es')}`,
           '',
           sinApp.has(d.id)
@@ -219,14 +222,15 @@ async function sinLeerLaCarga(db: D1Database, cargaId: string, ids: string[]) {
 function textoDeCarga(idioma: 'es' | 'en', zona: Zona, carga: CargaParaAvisar) {
   const dia = diaLegible(carga.dia, idioma);
   const directo = carga.camionId !== null;
+  const { recoger, entregar } = idioma === 'en' ? carga.aLaVista.en : carga.aLaVista.es;
   return idioma === 'en'
     ? {
         titulo: directo ? 'A customer needs your truck' : `New load in ${zona.nombre}`,
-        cuerpo: `${carga.cliente} needs ${directo ? 'your' : 'a'} truck: from ${carga.recoger} to ${carga.entregar}, ${dia}.`,
+        cuerpo: `${carga.cliente} needs ${directo ? 'your' : 'a'} truck: from ${recoger} to ${entregar}, ${dia}.`,
       }
     : {
         titulo: directo ? 'Un cliente necesita tu camión' : `Carga nueva en ${zona.nombre}`,
-        cuerpo: `${carga.cliente} necesita ${directo ? 'tu' : 'un'} camión: de ${carga.recoger} a ${carga.entregar}, ${dia}.`,
+        cuerpo: `${carga.cliente} necesita ${directo ? 'tu' : 'un'} camión: de ${recoger} a ${entregar}, ${dia}.`,
       };
 }
 

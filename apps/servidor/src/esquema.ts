@@ -787,6 +787,11 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // C-SECTOR-EN-OFERTA (16 dic 2026): la ciudad y el sector de cada punto del viaje, sacados del punto
   // exacto del mapa al nacer el viaje (sectorPunto.ts). La oferta y el viaje activo solo lo leen.
   ['viajes', 'sectores_json', 'TEXT'],
+  // C-CAMIONES-SOLO-SECTOR (27 dic 2026): lo que ve el conductor antes del acuerdo.
+  ['camiones_cargas', 'recoger_sector', 'TEXT'],
+  ['camiones_cargas', 'entregar_sector', 'TEXT'],
+  ['camiones_acuerdos', 'recoger_escrito', 'TEXT'],
+  ['camiones_acuerdos', 'entregar_escrito', 'TEXT'],
   // C-COMISION-10-13 (7 dic 2026): cuándo quedó aprobado el comercio. Desde ahí cuentan sus tres
   // meses al 10 %; después rige el 13 % (los 3 puntos de más van a publicidad).
   ['restaurantes', 'aprobado_en', 'TEXT'],

@@ -9482,6 +9482,9 @@ CREATE TABLE IF NOT EXISTS camiones_cargas (
   -- Ciudad de entrega cuando Divoox la conoce. Sin llave foránea: un flete puede ir a otro estado,
   -- y esa ciudad puede vivir en otra base.
   zona_entrega_id TEXT,
+  -- C-CAMIONES-SOLO-SECTOR: el sector y la ciudad de cada punta, lo que ve el conductor antes del acuerdo.
+  recoger_sector TEXT,
+  entregar_sector TEXT,
   dia TEXT NOT NULL,
   estado TEXT NOT NULL DEFAULT 'abierta' CHECK (estado IN ('abierta', 'contratada', 'cerrada')),
   camion_id TEXT REFERENCES vehiculos(id),
@@ -9562,6 +9565,9 @@ CREATE TABLE IF NOT EXISTS camiones_acuerdos (
   que_lleva TEXT NOT NULL,
   recoger TEXT NOT NULL,
   entregar TEXT NOT NULL,
+  -- Lo que dejó escrito el conductor en su tarjeta: es lo que él ve hasta que el cliente acepta.
+  recoger_escrito TEXT,
+  entregar_escrito TEXT,
   dia TEXT NOT NULL,
   precio INTEGER NOT NULL CHECK (precio > 0),
   moneda TEXT NOT NULL,

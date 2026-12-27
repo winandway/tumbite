@@ -27,6 +27,7 @@ import {
   leerConfig,
   zonaDe,
 } from './comun';
+import { acuerdoALaVista } from './lugarALaVista';
 import {
   agregarFoto,
   fotosDe,
@@ -261,22 +262,26 @@ camionesEquipo.post('/admin/camiones/acuerdos/:id/cancelar', async (c) => {
   for (const destino of [
     { id: a.cliente_id, app: 'cliente' },
     { id: a.conductor_id, app: 'repartidor' },
-  ] as const)
+  ] as const) {
+    // Al conductor, sin la dirección: el flete ya no es suyo (C-CAMIONES-SOLO-SECTOR).
+    const [es, en] =
+      destino.app === 'cliente' ? [a, a] : [acuerdoALaVista(a, 'es'), acuerdoALaVista(a, 'en')];
     await avisarA(
       c.env,
       db,
       destino,
       {
         titulo: 'El equipo de Divoox canceló el flete',
-        cuerpo: `${a.recoger} a ${a.entregar}, ${a.dia}. Motivo: ${motivo}${directo.es}`,
+        cuerpo: `${es.recoger} a ${es.entregar}, ${a.dia}. Motivo: ${motivo}${directo.es}`,
       },
       {
         titulo: 'The Divoox team canceled the haul',
-        cuerpo: `${a.recoger} to ${a.entregar}, ${a.dia}. Reason: ${motivo}${directo.en}`,
+        cuerpo: `${en.recoger} to ${en.entregar}, ${a.dia}. Reason: ${motivo}${directo.en}`,
       },
       { tipo: 'camiones_acuerdo', cargaId: a.carga_id, acuerdoId: a.id },
       { cerrado: true },
     );
+  }
   return c.json({ ok: true });
 });
 

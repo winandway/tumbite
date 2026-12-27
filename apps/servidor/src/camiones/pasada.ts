@@ -11,6 +11,7 @@ import {
   leerConfig,
   relojDe,
 } from './comun';
+import { acuerdoALaVista } from './lugarALaVista';
 import { borrarDocumentosViejos } from './documentos';
 import { avisarRotcPorVencer } from './papelesCamion';
 import { cuadrarReservas } from './trato';
@@ -193,6 +194,7 @@ async function cerrarOlvidados(env: Env, db: D1Database, ahora: Date) {
     const datos = { tipo: 'camiones_acuerdo', cargaId: a.carga_id, acuerdoId: a.id };
     const ruta = `${a.recoger} a ${a.entregar}`;
     const rutaEn = `${a.recoger} to ${a.entregar}`;
+    const [es, en] = [acuerdoALaVista(a, 'es'), acuerdoALaVista(a, 'en')];
     await avisarA(
       env,
       db,
@@ -213,11 +215,11 @@ async function cerrarOlvidados(env: Env, db: D1Database, ahora: Date) {
       { id: a.conductor_id, app: 'repartidor' },
       {
         titulo: 'Cerramos tu flete',
-        cuerpo: `${ruta}, ${diaLegible(a.dia, 'es')}: nadie marcó la recogida. No se te cobró comisión y lo apartado volvió a tu saldo.`,
+        cuerpo: `${es.recoger} a ${es.entregar}, ${diaLegible(a.dia, 'es')}: nadie marcó la recogida. No se te cobró comisión y lo apartado volvió a tu saldo.`,
       },
       {
         titulo: 'We closed your haul',
-        cuerpo: `${rutaEn}, ${diaLegible(a.dia, 'en')}: no one marked the pickup. You were not charged a fee and the amount held is back in your balance.`,
+        cuerpo: `${en.recoger} to ${en.entregar}, ${diaLegible(a.dia, 'en')}: no one marked the pickup. You were not charged a fee and the amount held is back in your balance.`,
       },
       datos,
       { cerrado: true },

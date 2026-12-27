@@ -48,6 +48,11 @@ export type FilaCarga = {
   entregar_lat: number | null;
   entregar_lng: number | null;
   zona_entrega_id: string | null;
+  /** C-CAMIONES-SOLO-SECTOR: lo que ve el conductor antes del acuerdo. */
+  recoger_sector: string | null;
+  entregar_sector: string | null;
+  ciudad_recoger?: string | null;
+  ciudad_entregar?: string | null;
   dia: string;
   estado: 'abierta' | 'contratada' | 'cerrada';
   camion_id: string | null;
@@ -88,7 +93,14 @@ export const mudanzaDe = (
 });
 
 export async function cargaPorId(db: D1Database, id: string): Promise<FilaCarga | null> {
-  return db.prepare('SELECT * FROM camiones_cargas WHERE id = ?').bind(id).first<FilaCarga>();
+  return db
+    .prepare(
+      `SELECT g.*, (SELECT z.nombre FROM zonas z WHERE z.id = g.zona_id) AS ciudad_recoger,
+              (SELECT z.nombre FROM zonas z WHERE z.id = g.zona_entrega_id) AS ciudad_entregar
+         FROM camiones_cargas g WHERE g.id = ?`,
+    )
+    .bind(id)
+    .first<FilaCarga>();
 }
 
 /**

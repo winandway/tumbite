@@ -28,6 +28,7 @@ import { estadoServicioEnZona } from '../rutas/servicios';
 import { ErrorDatos } from '../validar';
 import { sqlCamionALaVista, sqlMismoLado } from './lados';
 import { SQL_FOTOS_PUBLICAS, clavesDe, idDeFoto } from './fotos';
+import { acuerdoALaVista } from './lugarALaVista';
 
 /**
  * C-GEOBLOQUEO-SANCIONES en Camiones: ni la recogida ni la entrega pueden quedar en un lugar sancionado,
@@ -389,6 +390,9 @@ export type FilaAcuerdo = {
   que_lleva: string;
   recoger: string;
   entregar: string;
+  /** Lo que ve el conductor mientras no está aceptado (C-CAMIONES-SOLO-SECTOR). */
+  recoger_visto?: string | null;
+  entregar_visto?: string | null;
   dia: string;
   precio: number;
   moneda: string;
@@ -469,6 +473,13 @@ export const SQL_ACUERDO = `SELECT a.*, ${SQL_APARTADA} AS comision_apartada, cl
            FROM camiones_cargas g WHERE g.id = a.carga_id) AS mudanza,
         (SELECT json_group_array(json_object('id', d.id, 'nombre', d.nombre, 'tipo', d.tipo)) FROM
           (SELECT * FROM camiones_documentos WHERE acuerdo_id = a.id ORDER BY creado_en, rowid) d) AS documentos,
+        -- C-CAMIONES-SOLO-SECTOR: lo que él escribió; en los de antes, el sector o la ciudad de la carga.
+        COALESCE(NULLIF(a.recoger_escrito, ''),
+          (SELECT NULLIF(g.recoger_sector, '') FROM camiones_cargas g WHERE g.id = a.carga_id),
+          (SELECT z.nombre FROM zonas z WHERE z.id = a.zona_id)) AS recoger_visto,
+        COALESCE(NULLIF(a.entregar_escrito, ''),
+          (SELECT NULLIF(g.entregar_sector, '') FROM camiones_cargas g WHERE g.id = a.carga_id),
+          (SELECT z.nombre FROM zonas z WHERE z.id = a.zona_entrega_id)) AS entregar_visto,
         (SELECT z.zona_horaria FROM zonas z WHERE z.id = a.zona_id) AS zona_horaria,
         (SELECT json_extract(${SQL_FOTOS_PUBLICAS('f')}, '$[0]') FROM camiones_fichas f WHERE f.vehiculo_id = a.vehiculo_id AND f.visible = 1
             AND NOT EXISTS (SELECT 1 FROM contenido_oculto oc WHERE oc.tipo = 'ficha_camion' AND oc.ref = f.vehiculo_id)) AS foto_camion,
@@ -517,8 +528,10 @@ export function acuerdoPublico(
     cargaId: a.carga_id,
     estado: a.estado,
     queLleva: a.que_lleva,
-    recoger: a.recoger,
-    entregar: a.entregar,
+    // C-CAMIONES-SOLO-SECTOR: al conductor, la dirección solo con el flete contratado.
+    ...(quien === 'conductor' && a.estado !== 'aceptado'
+      ? acuerdoALaVista(a, idioma)
+      : { recoger: a.recoger, entregar: a.entregar }),
     dia: a.dia,
     zonaHoraria: a.zona_horaria ?? 'UTC',
     diaPropuesto:

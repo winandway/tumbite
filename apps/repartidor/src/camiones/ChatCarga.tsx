@@ -198,7 +198,7 @@ export function ChatCarga({
             <LineaFallo fallo={fallo} idioma={idioma} />
             {chat ? (
               <Text style={LETRA.secundario}>
-                {`${cargaConPeso(chat.carga, idioma)} · ${diaLargo(chat.carga.dia, idioma)}\n${t.deA(chat.carga.recoger, chat.carga.entregar)}`}
+                {`${cargaConPeso(chat.carga, idioma)} · ${diaLargo(chat.carga.dia, idioma)}\n${t.deA(chat.carga.recoger, chat.carga.entregar)}${chat.carga.km ? ` · ${t.kilometros(chat.carga.km)}` : ''}`}
               </Text>
             ) : fallo ? null : (
               <Text style={LETRA.secundario}>{t.cargando}</Text>

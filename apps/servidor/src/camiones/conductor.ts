@@ -96,6 +96,7 @@ import {
   leerHilo,
   mudanzaDe,
 } from './trato';
+import { kilometrosDe, lugaresDelAcuerdo, otraCiudad, rutaALaVista } from './lugarALaVista';
 import { CuerpoProblema, contarProblema } from './problemas';
 
 /**
@@ -332,10 +333,15 @@ const TOPE_PERDIDAS = 3;
  * otro). Se calcula al leer: mirar no escribe. No salen la de «no me interesa», la que le retiró el
  * precio ni la que contrató él.
  */
-async function cargasPerdidas(db: D1Database, conductorId: string, cfg: ConfigCamiones) {
+async function cargasPerdidas(
+  db: D1Database,
+  conductorId: string,
+  cfg: ConfigCamiones,
+  idioma: 'es' | 'en',
+) {
   const { results } = await db
     .prepare(
-      `SELECT g.id, z.nombre AS recoger, COALESCE(ze.nombre, g.entregar) AS entregar, g.estado, g.dia,
+      `SELECT g.id, z.nombre AS recoger, COALESCE(ze.nombre, g.entregar_sector, '') AS entregar, g.estado, g.dia,
               COALESCE(ze.nombre, '') AS ciudadEntregar, s.conectado,
               r.precio AS miPrecio, r.moneda,
               g.creado_en, g.actualizado_en, z.zona_horaria AS zonaHoraria,
@@ -384,7 +390,7 @@ async function cargasPerdidas(db: D1Database, conductorId: string, cfg: ConfigCa
     perdidas.push({
       id: g.id,
       recoger: g.recoger,
-      entregar: g.entregar,
+      entregar: g.entregar || otraCiudad(idioma),
       motivo: g.tomadaEn ? 'tomada' : 'vencida',
       cuando: new Date(ms).toISOString().slice(0, 19).replace('T', ' '),
       ciudadRecoger: g.recoger,
@@ -481,8 +487,11 @@ camionesConductor.get('/conductor/camiones/cargas', async (c) => {
     cargas.push({
       id: g.id,
       queLleva: g.que_lleva,
-      recoger: g.recoger,
-      entregar: g.entregar,
+      ...rutaALaVista(
+        { ...g, ciudad_recoger: g.ciudad, ciudad_entregar: g.ciudadEntregar },
+        idioma,
+      ),
+      km: kilometrosDe(g),
       dia: g.dia,
       zonaHoraria: g.zonaHoraria,
       pesoKg: g.peso_kg,
@@ -514,7 +523,7 @@ camionesConductor.get('/conductor/camiones/cargas', async (c) => {
     abierto: cargas.length > 0 || abiertas.get(zona.id) === true,
     camion,
     cargas,
-    perdidas: await cargasPerdidas(db, u.id, cfg),
+    perdidas: await cargasPerdidas(db, u.id, cfg, idioma),
   });
 });
 
@@ -766,8 +775,9 @@ camionesConductor.get('/conductor/camiones/cargas/:id/chat', async (c) => {
     carga: {
       id: g.id,
       queLleva: g.que_lleva,
-      recoger: g.recoger,
-      entregar: g.entregar,
+      ...(acuerdo?.estado === 'aceptado'
+        ? { recoger: g.recoger, entregar: g.entregar }
+        : { ...rutaALaVista(g, idiomaDe(c)), km: kilometrosDe(g) }),
       dia: g.dia,
       pesoKg: g.peso_kg,
       ...mudanzaDe(g),
@@ -862,7 +872,8 @@ camionesConductor.post('/conductor/camiones/cargas/:id/acuerdo', async (c) => {
     throw new ErrorDatos('No pudimos enviar tu acuerdo para esta carga.', undefined, 409);
   exigirDiaDeFlete(d.dia, relojDe(zona.zonaHoraria).hoy);
   exigirSinCelular({ queLleva: d.queLleva, recoger: d.recoger, entregar: d.entregar });
-  exigirRutaDelAcuerdo(d, rutaDe(g));
+  const lugares = lugaresDelAcuerdo(g, d);
+  exigirRutaDelAcuerdo(lugares, rutaDe(g));
   const quien = { conductorId: u.id, pais: zona.pais, moneda: zona.moneda };
   const comision = await exigirComision(c.env, db, { ...quien, zonaId: zona.id, precio: d.precio });
   // Solo se comprueba (nada se aparta todavía): lo de sus otros fletes ya salió de su saldo al firmarlos.
@@ -884,8 +895,9 @@ camionesConductor.post('/conductor/camiones/cargas/:id/acuerdo', async (c) => {
     db
       .prepare(
         `INSERT INTO camiones_acuerdos (id, carga_id, cliente_id, conductor_id, vehiculo_id, zona_id, zona_entrega_id,
-           carroceria, que_lleva, recoger, entregar, dia, precio, moneda, pais, cuando_paga, comision_prevista)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           carroceria, que_lleva, recoger, entregar, recoger_escrito, entregar_escrito, dia, precio, moneda, pais,
+           cuando_paga, comision_prevista)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         id,
@@ -897,6 +909,8 @@ camionesConductor.post('/conductor/camiones/cargas/:id/acuerdo', async (c) => {
         g.zona_entrega_id,
         camion.carroceria,
         d.queLleva,
+        lugares.recoger,
+        lugares.entregar,
         d.recoger,
         d.entregar,
         d.dia,

@@ -1603,8 +1603,10 @@ describe('C-CAMIONES-CLASIFICADOS (p): publicar avisa por Driver y por correo, n
     );
     const es = correos.find((c) => c.to === correoEs)!;
     expect(es.subject).toBe(`Carga nueva en ${CARACAS}`);
-    for (const dato of ['Cemento', CARGA.recoger, CARGA.entregar, diaLegible(MANANA, 'es')])
+    for (const dato of ['Cemento', `Se recoge en: ${CARACAS}`, diaLegible(MANANA, 'es')])
       expect(es.text).toContain(dato);
+    // La dirección le llega cuando los dos aceptan (C-CAMIONES-SOLO-SECTOR).
+    for (const dato of [CARGA.recoger, CARGA.entregar]) expect(es.text).not.toContain(dato);
     // Con una Driver que no trae Camiones (o no se sabe): dónde se contesta, y el enlace de ESA carga.
     const [{ id: carga }] = (
       await s.m.DB.prepare('SELECT id FROM camiones_cargas').all<{ id: string }>()

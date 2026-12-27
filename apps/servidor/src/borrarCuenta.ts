@@ -484,12 +484,14 @@ export async function borrarCuenta(
       .prepare(
         `UPDATE camiones_cargas SET que_lleva = '', recoger = '', entregar = '', recoger_lat = NULL,
          recoger_lng = NULL, entregar_lat = NULL, entregar_lng = NULL,
+         recoger_sector = NULL, entregar_sector = NULL,
          estado = CASE WHEN estado = 'abierta' THEN 'cerrada' ELSE estado END WHERE cliente_id = ?1`,
       )
       .bind(u.id),
     db
       .prepare(
-        `UPDATE camiones_acuerdos SET que_lleva = '', recoger = '', entregar = '', cambio_nota = '',
+        `UPDATE camiones_acuerdos SET que_lleva = '', recoger = '', entregar = '', recoger_escrito = '',
+         entregar_escrito = '', cambio_nota = '',
          cancelado_motivo = '', foto_recogida = '',
          estado = CASE WHEN estado IN ('propuesto', 'cambio_pedido') THEN 'retirado' ELSE estado END
          WHERE cliente_id = ?1 OR conductor_id = ?1`,

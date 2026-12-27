@@ -155,18 +155,16 @@ describe('C-CAMIONES-CLASIFICADOS: cargas publicadas', () => {
     expect(datos()).toMatch(/^Qué lleva/);
   });
 
-  it('la ruta dice las ciudades cuando se saben; la que falta, con el texto de siempre', () => {
+  it('C-CAMIONES-SOLO-SECTOR: la ruta dice el sector de cada punta, y debajo la distancia', () => {
     const datos = () => screen.getByTestId('camiones-datos-carga').textContent;
-    pantalla([{ ...CARGA, ciudadRecoger: 'El Vigía', ciudadEntregar: 'Valencia' }]);
-    expect(datos()).toContain('El Vigía a Valencia');
-    expect(datos()).not.toContain('Avenida');
+    const c = { ...CARGA, recoger: 'La Blanca, El Vigía', entregar: 'Centro, Valencia' };
+    pantalla([{ ...c, ciudadRecoger: 'El Vigía', ciudadEntregar: 'Valencia', km: 312 }]);
+    expect(datos()).toContain('La Blanca, El Vigía a Centro, Valencia');
+    expect(datos()).toContain('DistanciaUnos 312 km en línea recta');
     cleanup();
-    pantalla([{ ...CARGA, ciudadRecoger: 'El Vigía', ciudadEntregar: '' }]);
-    expect(datos()).toContain('El Vigía a Avenida Dos');
-    cleanup();
-    // Dentro de la misma ciudad, «Caracas a Caracas» no dice nada: van las direcciones.
-    pantalla([{ ...CARGA, ciudadRecoger: 'Caracas', ciudadEntregar: 'Caracas' }]);
-    expect(datos()).toContain('Avenida Uno a Avenida Dos');
+    // Sin los dos puntos no se inventa una distancia.
+    pantalla([{ ...c, km: null }]);
+    expect(datos()).not.toContain('Distancia');
   });
 
   it('sin precio no manda nada y lo dice en palabras', () => {

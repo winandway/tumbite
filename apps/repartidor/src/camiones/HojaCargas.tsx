@@ -22,6 +22,7 @@ import {
   diaLargo,
   enMinuscula,
   pesoEscrito,
+  detalleDeRuta,
   puntasDeRuta,
 } from './logica';
 import { FondoHoja } from './FondoHoja';
@@ -219,6 +220,8 @@ function CargaDeLaHoja({
   const { boton, cambio, alEntrar, alSalir } = useFinDelBoton(alMoverBoton);
   const mudanza = textoMudanza(c, 'conductor', idioma);
   const r = useContestar(c, camiones, alContestar);
+  const conCiudad = { ...c, ciudadRecoger: c.ciudadRecoger || c.ciudad };
+  const detalle = detalleDeRuta(conCiudad, t);
   const variosCamiones = camiones.filter((x) => x.estado === 'aprobado').length > 1;
   const camion =
     r.opciones.find((x) => x.vehiculoId === r.elegido)?.nombre ?? c.camion?.nombre ?? '';
@@ -235,9 +238,12 @@ function CargaDeLaHoja({
       }}
     >
       <View style={{ gap: 2 }}>
-        <Text style={LETRA.subtitulo}>
-          {t.deUnaAOtra(...puntasDeRuta({ ...c, ciudadRecoger: c.ciudadRecoger || c.ciudad }))}
-        </Text>
+        <Text style={LETRA.subtitulo}>{t.deUnaAOtra(...puntasDeRuta(conCiudad))}</Text>
+        {detalle ? (
+          <Text style={LETRA.secundario} testID="camiones-hoja-ruta">
+            {detalle}
+          </Text>
+        ) : null}
         <Text style={LETRA.secundario}>
           {[pesoEscrito(c.pesoKg, idioma), diaLargo(c.dia, idioma)].filter(Boolean).join(' · ')}
         </Text>

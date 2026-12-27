@@ -1178,7 +1178,8 @@ describe('Bloque 3: el camionero que vuelve', () => {
     );
     for (const p of d.perdidas) {
       expect(p.recoger).toBe(CARACAS);
-      expect(p.entregar).toBe(CARGA.entregar);
+      // Fuera de las ciudades nuestras y sin sector: nunca lo que escribió el cliente (C-CAMIONES-SOLO-SECTOR).
+      expect(p.entregar).toBe('Another city');
       expect(p.cuando).toMatch(/^\d{4}-\d{2}-\d{2}/);
       expect(p).toMatchObject({ ciudadRecoger: CARACAS, ciudadEntregar: '' });
       expect(Object.keys(p).sort()).toEqual([
@@ -1453,11 +1454,11 @@ describe('Bloque 4: lo que les falta a las pantallas', () => {
         .replace(/^(\p{L}+), (\d)/u, '$1 $2');
     expect(a?.titulo_es).toBe(`Carga nueva en ${CARACAS}`);
     expect(a?.cuerpo_es).toBe(
-      `Paula necesita un camión: de ${CARGA.recoger} a ${CARGA.entregar}, ${dia('es')}. Entra a divoox.com/cargas y pon tu precio.`,
+      `Paula necesita un camión: de ${CARACAS} a Otra ciudad, ${dia('es')}. Entra a divoox.com/cargas y pon tu precio.`,
     );
     expect(a?.titulo_en).toBe(`New load in ${CARACAS}`);
     expect(a?.cuerpo_en).toBe(
-      `Paula needs a truck: from ${CARGA.recoger} to ${CARGA.entregar}, ${dia('en-US')}. Go to divoox.com/cargas and send your price.`,
+      `Paula needs a truck: from ${CARACAS} to Another city, ${dia('en-US')}. Go to divoox.com/cargas and send your price.`,
     );
     expect(JSON.stringify(a)).not.toContain(CELULAR_CAMION);
   });
