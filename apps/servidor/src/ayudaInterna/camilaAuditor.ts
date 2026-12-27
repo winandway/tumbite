@@ -21,14 +21,16 @@ export const camilaAuditorAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
     resumen:
       'Cómo leer los siete estados de la semana, abrir los asuntos de cada uno y distinguir lo que está comprobado de lo que todavía no se puede saber.',
     explicacion: [
-      'Qué es: un auditor aparte de Camila. Una vez por hora mira las conversaciones y busca en la cuenta de la persona si pasó lo que necesitaba: se conectó, recibió una oferta, le aprobaron el documento, le entró la recarga. Solo lee. Camila no puede cambiar lo que dice aquí ni apagarlo.',
+      'Qué es: un auditor aparte de Camila. Una vez por hora mira las conversaciones y busca en la cuenta de la persona si lo que estaba mal quedó bien: no podía conectarse y se conectó, le aprobaron el documento, le entró la recarga que pidió. Solo lee. Camila no puede cambiar lo que dice aquí ni apagarlo.',
+      'Arriba van tres números, siempre juntos, y suman todos los asuntos. «Resuelto con prueba»: consta que estaba mal y quedó bien. «No resuelto con prueba»: falló, volvió con lo mismo o tiene un caso o un ticket abierto. «No se puede saber»: no cuenta a favor ni en contra. Mira los tres; uno solo engaña.',
+      'Las cifras dicen que están en observación mientras el equipo no revise una muestra a mano. No se usan para decidir nada. Ese aviso no se quita desde la pantalla.',
       'Qué es un asunto: los mensajes seguidos de una misma persona, de Camila y del equipo, con menos de 24 horas entre uno y otro. Si vuelve a escribir después de un día, es otro asunto. Los avisos que salen solos no cuentan.',
-      '«Resuelto y confirmado»: después de la respuesta, y a tiempo, pasó algo nuevo en su cuenta que lo comprueba, o la persona dijo claramente que ya quedó. Si el asunto trae varios temas, tienen que comprobarse todos. «Resuelto por una persona» es lo mismo, pero contestó alguien del equipo.',
-      '«Pendiente»: tiene un caso o un ticket abierto, o todavía está a tiempo de verse el resultado. «Parcialmente resuelto»: se confirmó uno de varios temas y de los otros no se sabe, o la persona ya subió lo que faltaba y espera aprobación.',
-      '«Fallido»: después de la respuesta pasó lo contrario (la app no le permitió conectarse, le rechazaron el documento o la recarga) o la persona dijo que sigue igual. «Reabierto»: estaba resuelto y volvió con el mismo tema en 14 días.',
+      '«Resuelto y confirmado»: consta en su cuenta que eso mismo estaba mal antes y que quedó bien después de la respuesta, a tiempo, y hoy no tiene nada en contra. Si el asunto trae varios temas, tienen que comprobarse todos. «Resuelto por una persona» es lo mismo, pero contestó alguien del equipo.',
+      '«Pendiente»: tiene un caso o un ticket abierto, o todavía está a tiempo de verse el resultado. «Parcialmente resuelto»: la persona dijo que ya quedó y no consta en su cuenta, se arregló uno de varios temas, todavía queda algo en contra, o ya subió lo que faltaba y espera aprobación.',
+      '«Fallido»: después de la respuesta pasó lo contrario (la app no le permitió conectarse, le rechazaron el documento o la recarga) o la persona dijo que sigue igual o volvió a reclamar de lo mismo. «Reabierto»: estaba resuelto y volvió con el mismo tema en 14 días.',
       '«Sin evidencia suficiente»: no se sabe. Aquí termina el silencio, siempre. Que alguien deje de escribir, diga «gracias» o que su caso se cierre solo no prueba que se resolvió. No es una falla ni un éxito.',
-      'Una señal cuenta solo si es nueva. Si el conductor ya se conectaba todos los días antes de escribir, que se conecte después no prueba nada, y la tarjeta lo dice: «ya venía de antes». Tampoco cuenta lo que pasó antes de la última respuesta, ni un documento o un vehículo que ya estaba aprobado, ni un bloqueo levantado si le queda otro puesto.',
-      'Lo que no puede saber: precios, requisitos, ciudades, quejas de trato, entrar con un código o una contraseña, actualizar la app y lo que escribe alguien sin cuenta enlazada no dejan un registro que lo compruebe. El tema y el «sigue igual» se reconocen por palabras y su acierto todavía no se midió a mano. Y «Confirmado» quiere decir que el resultado llegó después de la respuesta, no que Camila lo causó.',
+      'Tiene que constar el antes. Si el conductor se conectó después pero no hay un rechazo anotado de antes, no prueba nada, y la tarjeta lo dice: «No consta que antes estuviera mal». Tampoco cuenta que aprueben otro documento u otra recarga distinta de la que reclamó, ni lo que pasó antes de la respuesta.',
+      'Lo que no puede saber: precios, requisitos, ciudades, quejas de trato, recibir carreras, entrar a la cuenta, confirmar el correo, actualizar la app y lo que escribe alguien sin cuenta enlazada no dejan un registro que lo compruebe. El tema y el «sigue igual» se reconocen por palabras y su acierto todavía no se midió a mano. Y «Confirmado» quiere decir que el resultado llegó después de la respuesta, no que Camila lo causó.',
       'Cada número abre exactamente los asuntos que cuenta: los que empezaron o cambiaron de estado en los últimos 7 días, de todas las ciudades que te tocan. En cada uno ves el tema, quién contestó, la razón de su estado y la hora de cada señal. Tócalo y se abre su conversación. Las cuentas de prueba quedan fuera.',
       'Abajo dice hasta cuándo ha revisado y cuántos mensajes le faltan. La primera vez repasa los últimos 30 días por partes, así que los números suben durante esas primeras vueltas. Si sale el aviso de que está detenido, avísale al equipo técnico.',
     ],
@@ -36,7 +38,7 @@ export const camilaAuditorAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       cap(
         'camila-auditor-estados',
         'es',
-        'Pestaña «Auditor» con lo que se puede comprobar hoy, los siete estados de la semana con su número y hasta cuándo ha revisado.',
+        'Pestaña «Auditor» con los tres números, lo que se puede comprobar hoy, los siete estados de la semana con su número y hasta cuándo ha revisado.',
         'Los siete estados de la semana. Cada número abre sus asuntos.',
       ),
       cap(
@@ -54,7 +56,7 @@ export const camilaAuditorAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
     ],
     pasos: [
       'Abre «Camila · Soporte» en el menú de Operación y toca la pestaña «Auditor».',
-      'Lee primero cuántos asuntos se pueden comprobar: los demás no dicen si salió bien o mal.',
+      'Lee primero los tres números juntos: el de «No se puede saber» no dice si salió bien o mal.',
       'Toca «Fallido» y «Reabierto»: son personas a las que la respuesta no les sirvió.',
       'Toca un asunto para abrir su conversación y contéstale desde ahí.',
       'Para apagarlo, toca «Apagar el auditor» abajo. Lo ya medido se queda.',
@@ -66,14 +68,16 @@ export const camilaAuditorAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
     resumen:
       'How to read the seven states of the week, open the matters in each one and tell what is verified from what cannot be known yet.',
     explicacion: [
-      'What it is: an auditor separate from Camila. Once an hour it looks at the conversations and checks the person’s account for what they needed: they went online, got an offer, had the document approved, received the top-up. It only reads. Camila cannot change what it says here or turn it off.',
+      'What it is: an auditor separate from Camila. Once an hour it looks at the conversations and checks the person’s account to see whether what was wrong is now right: they could not go online and then did, the document was approved, the top-up they requested came in. It only reads. Camila cannot change what it says here or turn it off.',
+      'At the top there are three numbers, always together, and they add up to every matter. “Solved, with proof”: the account shows it was wrong and then right. “Not solved, with proof”: it failed, they came back with the same thing, or a case or ticket is open. “Cannot be known”: it counts neither for nor against. Look at all three; one alone is misleading.',
+      'The figures say they are under observation until the team reviews a sample by hand. They are not used to decide anything. That notice cannot be removed from the screen.',
       'What a matter is: the messages in a row from one person, Camila and the team, with less than 24 hours between them. If the person writes again a day later, that is another matter. Notices that go out on their own do not count.',
-      '“Solved and confirmed”: after the answer, and in time, something new happened in their account that proves it, or the person clearly said it is solved. If the matter has several topics, all of them must be verified. “Solved by a person” is the same, but someone on the team answered.',
-      '“Pending”: they have an open case or ticket, or there is still time for the result to show. “Partly solved”: one of several topics was confirmed and the others are not known, or the person already uploaded what was missing and is waiting for approval.',
-      '“Failed”: the opposite happened after the answer (the app did not let them go online, the document or the top-up was rejected) or the person said it is still the same. “Reopened”: it was solved and they came back with the same topic within 14 days.',
+      '“Solved and confirmed”: their account shows that this very thing was wrong before and right after the answer, in time, and today nothing stands against it. If the matter has several topics, all of them must be verified. “Solved by a person” is the same, but someone on the team answered.',
+      '“Pending”: they have an open case or ticket, or there is still time for the result to show. “Partly solved”: the person said it is solved but the account does not show it, one of several topics was fixed, something still stands against it, or they already uploaded what was missing and are waiting for approval.',
+      '“Failed”: the opposite happened after the answer (the app did not let them go online, the document or the top-up was rejected) or the person said it is still the same or complained about it again. “Reopened”: it was solved and they came back with the same topic within 14 days.',
       '“Not enough evidence”: it is not known. Silence always ends here. Someone who stops writing, says “thanks” or has a case that closes on its own does not prove it was solved. It is neither a failure nor a success.',
-      'A signal only counts if it is new. If the driver was already going online every day before writing, going online afterwards proves nothing, and the card says so: “already there before.” What happened before the last answer does not count either, nor a document or vehicle that was already approved, nor a lifted block if another one is still in place.',
-      'What it cannot know: prices, requirements, cities, complaints about treatment, signing in with a code or password, updating the app and anything from someone without a linked account leave no record to check. The topic and “still the same” are recognized by words, and how often that is right has not been measured by hand yet. And “Confirmed” means the result came after the answer, not that Camila caused it.',
+      'The “before” has to be on record. If the driver went online afterwards but there is no earlier refusal on record, it proves nothing, and the card says so: “There is no record that it was wrong before.” Approving a different document or a different top-up from the one they asked about does not count either, nor does anything that happened before the answer.',
+      'What it cannot know: prices, requirements, cities, complaints about treatment, getting rides, signing in, confirming the email, updating the app and anything from someone without a linked account leave no record to check. The topic and “still the same” are recognized by words, and how often that is right has not been measured by hand yet. And “Confirmed” means the result came after the answer, not that Camila caused it.',
       'Each number opens exactly the matters it counts: those that started or changed state in the last 7 days, from every city you cover. In each one you see the topic, who answered, the reason for its state and the time of every signal. Tap it to open the conversation. Test accounts are left out.',
       'Below, it says how far it has reviewed and how many messages are left. The first time it goes through the last 30 days in parts, so the numbers grow during those first runs. If the notice that it is stuck shows up, tell the technical team.',
     ],
@@ -81,7 +85,7 @@ export const camilaAuditorAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       cap(
         'camila-auditor-estados',
         'en',
-        'The “Auditor” tab with what can be checked today, the seven states of the week with their number and how far it has reviewed.',
+        'The “Auditor” tab with the three numbers, what can be checked today, the seven states of the week with their number and how far it has reviewed.',
         'The seven states of the week. Each number opens its matters.',
       ),
       cap(
@@ -99,7 +103,7 @@ export const camilaAuditorAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
     ],
     pasos: [
       'Open “Camila · Support” in the Operations menu and tap the “Auditor” tab.',
-      'Read first how many matters can be checked: the others do not say whether it went well or badly.',
+      'Read the three numbers together first: “Cannot be known” does not say whether it went well or badly.',
       'Tap “Failed” and “Reopened”: those are people the answer did not help.',
       'Tap a matter to open its conversation and answer from there.',
       'To turn it off, tap “Turn the auditor off” below. What was already measured stays.',
