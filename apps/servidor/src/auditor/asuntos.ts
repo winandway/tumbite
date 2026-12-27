@@ -1,4 +1,6 @@
-/** C-CAMILA-AUDITOR: lo mínimo para ver las pruebas de aceptación en rojo. El arreglo va en los commits siguientes. */
+import { HORA, HORAS_AVISO, HORAS_ENTRE_ASUNTOS, ms } from './reglas';
+import { diceQueSigue, diceQueYa, esSaludo, temasDe } from './temas';
+
 /** Un mensaje tal como está en `camila_mensajes` (`r` es su lugar en la tabla). */
 export type Mensaje = {
   r: number;
@@ -32,7 +34,83 @@ export type Asunto = {
   soloConfirma: boolean;
 };
 
-export const armarAsuntos: (
+type ConHora = Mensaje & { t: number };
+const marcaDe = (m: Mensaje) => (m.herramienta ?? '').split(':')[0] ?? '';
+/** Un aviso que salió solo: ni abre ni alarga un asunto. */
+const esAviso = (m: Mensaje) => marcaDe(m) === 'aviso_trabada';
+/** Con autor es una persona del equipo; sin él, la respuesta salió sola. */
+const esDelEquipo = (m: Mensaje) => m.autor === 'equipo' && Boolean(m.autor_id);
+
+function cerrar(tramo: readonly ConHora[], avisoPrevio: boolean, limite: number): Asunto | null {
+  const primero = tramo.find((m) => m.autor === 'persona');
+  if (!primero) return null;
+  // Lo que se le dijo antes de que escribiera no es una respuesta a este asunto.
+  const suyo = tramo.slice(tramo.indexOf(primero));
+  const deLaPersona = suyo.filter((m) => m.autor === 'persona');
+  const respuestas = suyo.filter((m) => m.autor !== 'persona');
+  const primeraRespuesta = suyo.findIndex((m) => m.autor !== 'persona');
+  const despues =
+    primeraRespuesta < 0
+      ? []
+      : suyo
+          .slice(primeraRespuesta)
+          .filter((m) => m.autor === 'persona' && !m.texto.startsWith('('));
+  const ultimo = deLaPersona
+    .filter((m) => m.r <= limite)
+    .reduce<ConHora | undefined>((a, b) => (!a || b.r > a.r ? b : a), undefined);
+  const textos = deLaPersona.map((m) => m.texto);
+  return {
+    id: primero.id,
+    personaId: primero.persona_id,
+    canal: primero.canal,
+    inicio: primero.t,
+    fin: (suyo.at(-1) ?? primero).t,
+    ultimo: ultimo ? { id: ultimo.id, en: ultimo.creado_en } : null,
+    respuesta: respuestas.at(-1)?.t ?? null,
+    camila: respuestas.some((m) => !esDelEquipo(m)),
+    equipo: respuestas.some(esDelEquipo),
+    temas: temasDe(textos, suyo.filter((m) => m.autor === 'camila').map(marcaDe), avisoPrevio),
+    diceSi: despues.filter((m) => diceQueYa(m.texto)).at(-1)?.t ?? null,
+    diceNo: despues.filter((m) => diceQueSigue(m.texto)).at(-1)?.t ?? null,
+    soloConfirma: textos.some(diceQueYa) && textos.every((x) => diceQueYa(x) || esSaludo(x)),
+  };
+}
+
+/**
+ * Los asuntos de UNA persona. Lo anterior a `desde` solo sirve para saber si le había llegado un
+ * aviso. `limite`: hasta qué lugar de la tabla leyó esta vuelta (lo de más adelante se cuenta en el
+ * asunto, pero no se da por leído).
+ */
+export function armarAsuntos(
   mensajes: readonly Mensaje[],
-  opciones?: { desde?: number; limite?: number },
-) => Asunto[] = () => [];
+  { desde = 0, limite = Number.MAX_SAFE_INTEGER }: { desde?: number; limite?: number } = {},
+): Asunto[] {
+  const enOrden = mensajes
+    .flatMap((m) => {
+      const t = ms(m.creado_en);
+      return t === null ? [] : [{ ...m, t }];
+    })
+    .sort((a, b) => a.t - b.t || a.r - b.r);
+  const salida: Asunto[] = [];
+  let tramo: ConHora[] = [];
+  let aviso: number | null = null;
+  let avisoPrevio = false;
+  const guardar = () => {
+    const a = cerrar(tramo, avisoPrevio, limite);
+    if (a) salida.push(a);
+    tramo = [];
+  };
+  for (const m of enOrden) {
+    if (esAviso(m)) {
+      aviso = m.t;
+      continue;
+    }
+    if (m.t < desde) continue;
+    const anterior = tramo.at(-1);
+    if (anterior && m.t - anterior.t >= HORAS_ENTRE_ASUNTOS * HORA) guardar();
+    if (!tramo.length) avisoPrevio = aviso !== null && m.t - aviso <= HORAS_AVISO * HORA;
+    tramo.push(m);
+  }
+  guardar();
+  return salida;
+}
