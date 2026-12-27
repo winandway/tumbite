@@ -35,6 +35,21 @@ describe('búsqueda de direcciones (C-FLEX-UBICACION)', () => {
     expect(cuerpos[0]?.includedRegionCodes).toEqual(['ve']);
   });
 
+  it('si el corte cae en medio de un emoji, a Google no le llega la mitad suelta', async () => {
+    const m = mundo({ GOOGLE_PLACES_KEY: 'llave-de-prueba-de-google-places-123' });
+    const buscado: string[] = [];
+    vi.stubGlobal('fetch', async (_u: RequestInfo | URL, init?: RequestInit) => {
+      buscado.push((JSON.parse(String(init?.body)) as { input: string }).input);
+      return Response.json({ suggestions: [] });
+    });
+    const comienzo = 'Chacao '.repeat(17); // 119 letras: el emoji ocupa la 120 y la 121.
+    await m.llamar(
+      'GET',
+      `/datos/lugares/sugerencias?q=${encodeURIComponent(`${comienzo}📍 frente a la plaza`)}`,
+    );
+    expect(buscado[0]).toBe(comienzo.trim());
+  });
+
   it('una dirección larga que termina en un país bloqueado no busca nada', async () => {
     const m = mundo({ GOOGLE_PLACES_KEY: 'llave-de-prueba-de-google-places-123' });
     const llamadas: string[] = [];
