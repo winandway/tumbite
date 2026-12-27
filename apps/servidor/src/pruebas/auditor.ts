@@ -346,17 +346,20 @@ export async function escenario(ahora = AHORA) {
       correo,
       hace(horas),
     );
-  const caso = (p: { id: string }, horas: number, cerradoPor: string | null) =>
-    q(
+  const caso = (p: { id: string }, horas: number, cerradoPor: string | null) => {
+    // Fuera de la consulta: el candado de los motivos lee las palabras sueltas de cada alta de un caso.
+    const estado = cerradoPor === null ? 'abierto' : 'cerrado';
+    return q(
       `INSERT INTO camila_casos (id, persona_id, resumen, estado, creado_en, cerrado_en, cerrado_por)
        VALUES (?, ?, 'Caso de prueba', ?, ?, ?, ?)`,
       `caso-${(n += 1)}`,
       p.id,
-      cerradoPor === null ? 'abierto' : 'cerrado',
+      estado,
       hace(horas),
       cerradoPor === null ? null : hace(horas - 30),
       cerradoPor,
     );
+  };
   const vuelta = (o: { horas?: number; tope?: number } = {}) =>
     vueltaAuditor(m.DB, {
       ahora: ahora - (o.horas ?? 0) * HORA,
