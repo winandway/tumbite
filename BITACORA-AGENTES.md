@@ -2,6 +2,7 @@
 2026-12-27 · sesión de trenes · tren pantalla en blanco de Divoox (c761233f4af) + papeles del módulo web por Cuba (0eb4c5faf6f), encima de Cuba dos · en curso · fase-tren-27dic-pantalla-en-blanco
 2026-12-27 · sesión de trenes · tren Cuba dos: lo escrito a mano (64f09f7d814) + refuerzo de los avisos de emergencia (5fe4f7ed8dc); si uno falla, el otro entra solo · en curso · fase-tren-27dic-cuba-dos
 2026-12-27 · sesión de trenes · tren refuerzo de los avisos de emergencia (5fe4f7ed8dc), encima de Cuba · en curso · fase-tren-27dic-refuerzo-avisos
+2026-12-27 · sesión de trenes · tren Cuba dos SOLA (64f09f7d814 + papeles 0eb4c5faf6f): el refuerzo salió del tren porque el candado de rutas de Cuba pedía anotar un archivo suyo · en curso · fase-tren-27dic-cuba-dos-sola
 2026-12-27 · sesión de trenes · tren Cuba (EMERGENCIA, Stripe): ningún lugar sancionado en los buscadores (b8629560b3e), sola; no sube sin el visto del revisor · en curso · fase-tren-27dic-cuba
 2026-12-26 · desarrollador · Divoox: la ayuda del botón de emergencia dice que abre el teléfono con el número y que la ubicación va si está disponible (auditor de tiendas, texto firmado por Gerencia), también en las guías de Moto; todos los países · a medias, falta nube y captura del emulador · fase-divoox-entrar-con-viaje-27dic
 2026-12-26 · revisor · control de la dirección del paquete corregido, pasado otra vez por 13 paquetes de iPhone reales, sin correr pruebas · ok, visto bueno; falta nube · dc48bc8cd60
