@@ -22,3 +22,10 @@ Solo cambia lo que ve la app; no escribe en la base, no aprueba nada y no levant
 ## Cómo se vuelve atrás
 
 Revertir el commit y publicar. No deja datos.
+
+## Respuesta del dueño
+
+Contesta: revisor-calidad, dueño de «verificaciones» (26 dic 2026). APROBADO sobre `1a5ed1b1d31`, después de devolver `9c7a6c9c109` por la licencia sin botón en países sin asistente.
+Qué gana: quien tiene pedida la cédula, la cara o la licencia ve un botón con la app que ya tiene, también en países sin asistente.
+Qué puede romper: poco. No escribe en la base ni aprueba nada. En esos países, quien tenga un pedido abierto verá la tarjeta y el asistente hasta mandar la foto.
+¿Puede esperar a la 1.0?: No. Hay gente que puede estar en pausa sin ningún botón.
