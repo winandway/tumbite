@@ -35,6 +35,18 @@ describe('C-LLAMADA-APP en las apps', () => {
     expect(faseAlCambiarEntrante(null, undefined, nada)).toBeNull();
   });
 
+  it('C-LLAMADA-WEB: si colgó y volvió a llamar mientras sonaba, la pantalla pasa a la llamada nueva', () => {
+    const nueva = { id: 'll2', de: 'cliente' as const };
+    expect(faseAlCambiarEntrante('ll1', nueva, { tipo: 'entrante', id: 'll1' })).toEqual({
+      tipo: 'entrante',
+      id: 'll2',
+    });
+    // Con una llamada abierta no se cambia: esa manda.
+    expect(faseAlCambiarEntrante('ll1', nueva, { tipo: 'saliente', id: 'll3' })).toBeNull();
+    const enCurso: FaseLlamada = { tipo: 'en_curso', id: 'll1', desde: 0 };
+    expect(faseAlCambiarEntrante('ll1', nueva, enCurso)).toBeNull();
+  });
+
   it('la línea de estado en los dos idiomas, con el tiempo de la llamada', () => {
     const es = textosLlamada('es');
     const en = textosLlamada('en');
