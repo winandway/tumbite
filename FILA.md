@@ -13,6 +13,7 @@
 
 ## La fila
 
+- [ ] [para: revisor-calidad] `fase-web-anuncio-chat-26dic` (C-ANUNCIO-NO-TAPA-CHAT, todos los países): el anuncio de la portada no sale encima del chat de soporte. Ver el rojo del commit de pruebas y el verde del arreglo en la nube (`anuncioYChat.test.tsx` y `anuncioYChat.spec.ts`). El módulo web necesita la respuesta del dueño y su firma.
 - [ ] [para: revisor-calidad] `fase-autodriver-colgado-26dic` (C-GUIONES-CIERRAN-COLGADOS, todos los países, solo guiones de pruebas): `scripts/staging/cerrarColgados.mjs`, los cinco guiones que lo usan y el paso «[carro-cortado]» de la vista previa. No toca producción ni módulos congelados.
 - [ ] [para: desarrollador] `ubicarEnElPaso` no hace nada en Carro, Moto en Venezuela y Perú: le pasan una llamada que ya lleva su propio prefijo, la ruta da 404 y el error se calla. Hoy pasan porque el servidor tolera terminar lejos. Arreglarlo cambia dónde queda el conductor entre viajes (la oferta corta puede no llegarle): va con su propia vista previa. Todos los países.
 - [ ] [para: desarrollador] Los guiones de capturas (`scripts/recorrido/capturas-*.mjs`) cierran el viaje colgado sin leer la respuesta: pasarlos a `cerrarColgados` cuando se toquen. No frenan ninguna rama.
