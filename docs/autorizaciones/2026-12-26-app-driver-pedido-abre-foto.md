@@ -29,3 +29,9 @@ Contesta: tiendas-lanzamientos, dueño de app-driver (26 dic 2026). APROBADO por
 Qué gana: lo que el equipo pide otra vez del vehículo o del seguro se manda en una sola pantalla, con su motivo y en cualquier vehículo, incluidos los de tres ruedas, el scooter y el segundo carro. A quien ya trabaja no se le dice que le faltan pasos para empezar.
 Qué puede romper: toca el inicio de Driver. El toque del aviso puede llevar al inicio desde otra pantalla sin trabajo en curso, y conectado y esperando la tarjeta queda dentro de la hoja plegada. No cambia conexión, ubicación, ofertas, mapa ni cobros. Sin el campo «pedido» del servidor, la pantalla no se abre. Falta probarlo en un teléfono.
 ¿Puede esperar a la 1.0?: No. Es el arreglo de un fallo real que Richard ordenó. La parte del servidor ya sirve con la app instalada; la de Driver sale en la próxima versión de la tienda, con el APTO del auditor de tiendas.
+
+## Firma de Gerencia
+
+APROBADO que el aviso y la tarjeta de lo pedido otra vez abran directo esa foto. Commit 34f42edbc3a5e4ac444c6d4f805deef603b373eb. Lo aprueba Gerencia (sesión de control) el 26 dic 2026, con base en: orden de Richard del 26 dic; lectura del cambio completo de la app; capturas revisadas; aprobación del dueño de Driver. En el servidor solo cambia la copia de la guía. Falta probarlo en un teléfono.
+
+Transcrita literal por la sesión del cambio, por encargo de Gerencia. Condiciones: verificación en verde sobre la punta que entre; antes de la tienda, ver en emulador o teléfono el aviso con la app cerrada y abierta, la foto hasta «Recibido», una oferta que entra encima de esta pantalla y el aviso tocado durante un viaje (no abre nada); y el APTO del auditor de tiendas en la compilación única de Driver.
