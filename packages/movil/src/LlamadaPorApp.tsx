@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Platform, Pressable, Vibration, View } from 'react-native';
 // El WebRTC nativo de LiveKit se pone al cargar el audio, antes de usar livekit-client.
-import { empezarAudio, hayAltavoz, terminarAudio, usarAltavoz } from './audioLlamada';
+import {
+  empezarAudio,
+  escucharAlOtro,
+  hayAltavoz,
+  terminarAudio,
+  usarAltavoz,
+} from './audioLlamada';
 import { Room, RoomEvent } from 'livekit-client';
 import { Icono, type NombreIcono, Text } from './diseno';
 import { Modal } from './Hoja';
@@ -114,6 +120,7 @@ export function LlamadaPorApp({
       await empezarAudio();
       const r = new Room({ adaptiveStream: false, dynacast: false });
       sala.current = r;
+      escucharAlOtro(r);
       r.on(RoomEvent.ParticipantConnected, () => {
         const f = faseRef.current;
         if (f.tipo === 'saliente') setFase({ tipo: 'en_curso', id: e.id, desde: Date.now() });
