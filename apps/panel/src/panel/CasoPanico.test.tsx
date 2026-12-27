@@ -172,6 +172,37 @@ describe('C-PANICO-PREGUNTA: la tarjeta del caso', () => {
     expect(screen.getByRole('button', { name: 'Tomar el caso' })).toBeTruthy();
   });
 
+  it('«Tomar el caso» solo habla de la sirena donde la hay: en ámbar sin nada en curso dice que el equipo lo ve', () => {
+    const LO_VE =
+      'El equipo ve que ya lo estás atendiendo. El caso sigue abierto hasta que se cierre.';
+    for (const c of [caso({ en_curso: 0 }), caso({ rol: 'repartidor', en_curso: 0 })]) {
+      montar(c);
+      expect(screen.getByText(LO_VE)).toBeTruthy();
+      expect(screen.queryByText(/Calla la sirena/)).toBeNull();
+      cleanup();
+    }
+    for (const c of [
+      caso({ en_curso: 1 }),
+      caso({ en_curso: 0, respuesta: 'ayuda' }),
+      caso({ rol: 'repartidor', en_curso: 1 }),
+      caso({ rol: 'repartidor', en_curso: 2 }),
+    ]) {
+      montar(c);
+      expect(screen.getByText(/^Calla la sirena para todo el equipo/)).toBeTruthy();
+      expect(screen.queryByText(LO_VE)).toBeNull();
+      cleanup();
+    }
+    // Y es verdad: tomado, la tarjeta de los demás dice quién lo tiene.
+    montar(
+      caso({
+        en_curso: 0,
+        tomada_en: '2026-12-16 18:01:00',
+        tomada_por_nombre: 'Soporte Divoox',
+      }),
+    );
+    expect(screen.getByTestId('caso-panico-tomado').textContent).toContain('Soporte Divoox');
+  });
+
   it('si no se pudo saber si había viaje, lo dice', () => {
     montar(caso({ en_curso: 2 }));
     expect(document.body.textContent).toContain('No pudimos saber si tenía un viaje en curso');

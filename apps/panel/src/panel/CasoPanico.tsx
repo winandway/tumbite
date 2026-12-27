@@ -56,6 +56,8 @@ const T = {
     abrioLlamada: (n: string) => `La app abrió la llamada al ${n}.`,
     tomar: 'Tomar el caso',
     tomarAyuda: 'Calla la sirena para todo el equipo. El caso sigue abierto hasta que se cierre.',
+    tomarSinSirena:
+      'El equipo ve que ya lo estás atendiendo. El caso sigue abierto hasta que se cierre.',
     tomado: (quien: string) => `Lo tiene ${quien} desde`,
     alguien: 'el equipo',
     ambar: 'Esperando su respuesta',
@@ -134,6 +136,7 @@ const T = {
     abrioLlamada: (n: string) => `The app opened the call to ${n}.`,
     tomar: 'Take the case',
     tomarAyuda: 'Silences the siren for the whole team. The case stays open until it is closed.',
+    tomarSinSirena: 'The team can see you’re on it. The case stays open until it’s closed.',
     tomado: (quien: string) => `${quien} has had it since`,
     alguien: 'The team',
     ambar: 'Waiting for their answer',
@@ -503,7 +506,9 @@ export function CasoPanico({
           >
             {t.tomar}
           </button>
-          <span className="caso-panico-canal">{t.tomarAyuda}</span>
+          <span className="caso-panico-canal">
+            {color === 'ambar' && enCurso === 0 ? t.tomarSinSirena : t.tomarAyuda}
+          </span>
         </div>
       ) : null}
 
