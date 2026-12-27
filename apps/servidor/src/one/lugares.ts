@@ -4,6 +4,7 @@ import {
   esAqui,
   esCasa,
   esTrabajo,
+  lugarBloqueado,
   lugarLlano,
   lugarParaBuscar,
 } from '@tumbite/compartido';
@@ -47,7 +48,8 @@ export async function lugaresGuardadosDe(db: D1Database, usuarioId: string): Pro
     )
     .bind(usuarioId)
     .all<Guardado>();
-  return results;
+  // C-LUGARES-SANCIONADOS: igual que en «Mis direcciones».
+  return results.filter((g) => !lugarBloqueado(g));
 }
 
 const conPunto = (g: Guardado) => g.lat != null && g.lng != null && Boolean(g.direccion.trim());

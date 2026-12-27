@@ -45,11 +45,26 @@ describe('C-PANICO-PREGUNTA: la pregunta «¿Estás bien?» en las apps', () => 
     expect(TEXTOS_PREGUNTA_PANICO.es.bien).toBe('Fue sin querer, estoy bien');
     expect(TEXTOS_PREGUNTA_PANICO.es.ayuda).toBe('Necesito ayuda');
     expect(TEXTOS_PREGUNTA_PANICO.en.titulo).toBe('We got your alert. Are you OK?');
+    // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE (Gerencia, 26 dic 2026): primero la llamada, y nada que no sepamos.
+    expect(TEXTOS_PREGUNTA_PANICO.es.cuerpo).toBe('Tu aviso quedó registrado. Cuéntanos qué pasó.');
+    expect(TEXTOS_PREGUNTA_PANICO.en.cuerpo).toBe(
+      'Your alert was recorded. Tell us what happened.',
+    );
     expect(TEXTOS_PREGUNTA_PANICO.es.sinAviso).toBe(
       'No pudimos avisar a nuestro equipo. Si estás en peligro, llama al número de emergencias.',
     );
     expect(TEXTOS_PREGUNTA_PANICO.en.sinAviso).toBe(
       'We couldn’t alert our team. If you’re in danger, call your emergency number.',
     );
+    expect(TEXTOS_PREGUNTA_PANICO.es.enCamino).toBe(
+      'Si estás en peligro, llama primero al número de emergencias. Avisamos a nuestro equipo para dar seguimiento.',
+    );
+    expect(TEXTOS_PREGUNTA_PANICO.en.enCamino).toBe(
+      'If you’re in danger, call your emergency number first. We’ve alerted our team to follow up.',
+    );
+    // «Avisamos» sale solo cuando el servidor contestó que sí; si falla, dice el error.
+    // Desde C-EMERGENCIA-LLAMA-PRIMERO eso pasa en lo que corre al confirmar (`preguntaPanicoLlama.test.ts`).
+    expect(s).toMatch(/contesto\.current = true;\s*setPaso\('ayuda'\);/);
+    expect(s.match(/setPaso\('ayuda'\)/g)).toHaveLength(1);
   });
 });

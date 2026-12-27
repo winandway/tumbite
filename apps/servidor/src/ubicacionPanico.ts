@@ -38,7 +38,13 @@ export type UbicacionEnviada = {
   edadS?: number | null;
 };
 /** La que Divoox ya tenía del conductor (`repartidores`), con su hora en la base. */
-export type UbicacionGuardada = { lat: number | null; lng: number | null; en: string | null };
+export type UbicacionGuardada = {
+  lat: number | null;
+  lng: number | null;
+  en: string | null;
+  /** 1 = el destino de un viaje ya terminado (`en` = cuándo terminó), no la posición de nadie. */
+  destino?: number;
+};
 
 type Punto = { lat: number; lng: number; edadS: number | null };
 export type Dueno = 'pasajero' | 'conductor' | 'repartidor';
@@ -51,31 +57,46 @@ export type LugarPanico = {
   de: Dueno;
   /** Es la del conductor del viaje, no la de quien pidió ayuda (que no la mandó). */
   deConductor?: boolean;
+  /** Es el destino de un viaje que ya terminó: el conductor ya no va con quien pidió ayuda. */
+  delDestino?: boolean;
   /** Una segunda, cuando la primera no es de este momento. */
   otra?: Punto & { origen: 'conductor' | 'servidor' | 'telefono' };
 };
 
 export const sinLugar = (de: Dueno): LugarPanico => ({ lat: null, lng: null, edadS: null, de });
 
+const SQL_DEL_PASAJERO = `SELECT lat, lng, ubicacion_en AS en, destino FROM (
+  SELECT r.lat, r.lng, r.ubicacion_en, 0 AS destino
+    FROM operaciones o JOIN repartidores r ON r.usuario_id = o.conductor_id
+    LEFT JOIN viajes v ON v.operacion_id = o.id
+   WHERE o.id = ?1 AND COALESCE(v.estado, '') NOT IN ('terminado', 'cancelado', 'no_show', 'sin_conductor')
+  UNION ALL
+  SELECT destino_lat, destino_lng, terminado_en, 1 FROM viajes
+   WHERE operacion_id = ?1 AND estado = 'terminado' AND terminado_en >= datetime('now', '-1 day')) LIMIT 1`;
+
+/** ¿Es la ubicación de quien pidió ayuda? Solo esa se guarda en su alerta. */
+export const esSuya = (l: LugarPanico) => !l.deConductor && !l.delDestino;
+
 /** Lo más que un aviso espera por la ubicación guardada: después sale sin ella. */
 const ESPERA_UBICACION_MS = 800;
 
 /**
  * La última posición que Divoox tiene de esa persona. NUNCA frena la emergencia: si la consulta falla o
- * se cuelga, el aviso sale igual, sin ella. `de` es la persona o, con `delViaje`, la operación (el
- * conductor de ese viaje).
+ * se cuelga, el aviso sale igual, sin ella. `de` es la persona o, con `pasajero`, la operación (el
+ * conductor de ese viaje). Al PASAJERO de un viaje terminado se le da el destino: el conductor ya no va con
+ * esa persona; si se canceló o terminó hace más de un día, nada.
  */
 export function ubicacionGuardada(
   db: D1Database,
   de: string,
-  delViaje = false,
+  rol: 'pasajero' | 'conductor' = 'conductor',
 ): Promise<UbicacionGuardada | null> {
   const leer = async () => {
     try {
       return await db
         .prepare(
-          delViaje
-            ? 'SELECT lat, lng, ubicacion_en AS en FROM repartidores WHERE usuario_id = (SELECT conductor_id FROM operaciones WHERE id = ?)'
+          rol === 'pasajero'
+            ? SQL_DEL_PASAJERO
             : 'SELECT lat, lng, ubicacion_en AS en FROM repartidores WHERE usuario_id = ?',
         )
         .bind(de)
@@ -146,9 +167,12 @@ function lugarDe(
   const e = punto(enviada.lat, enviada.lng, enviada.edadS ?? null);
   const g = guardada ? punto(guardada.lat, guardada.lng, edadDe(guardada.en, ahora)) : null;
   if (rol === 'pasajero') {
-    if (!e) return g ? { ...g, deConductor: true } : nada;
+    if (!e)
+      return g
+        ? { ...g, ...(guardada?.destino ? { delDestino: true } : { deConductor: true }) }
+        : nada;
     const reciente = e.edadS != null && e.edadS <= RECIENTE_S;
-    return g && !reciente ? { ...e, otra: { ...g, origen: 'conductor' } } : e;
+    return g && !reciente && !guardada?.destino ? { ...e, otra: { ...g, origen: 'conductor' } } : e;
   }
   if (!e || !g) return e ?? g ?? nada;
   // Las dos son de la misma persona.
@@ -193,6 +217,14 @@ export function textoLugar(l: LugarPanico, i: Idioma = 'es'): string {
     return en
       ? `no location: the ${duenoEn(l.de)}’s did not arrive`
       : `sin ubicación: no llegó la del ${l.de}`;
+  }
+  if (l.delDestino) {
+    const hace = l.edadS == null ? '' : ` ${textoEdad(l.edadS, i)}`;
+    return `${
+      en
+        ? `destination of the ride, which already ended${hace}, the passenger’s location did not arrive`
+        : `destino del viaje, que ya terminó${hace}, la ubicación del pasajero no llegó`
+    }: ${enlace({ lat: l.lat, lng: l.lng })}`;
   }
   const de = l.deConductor ? 'conductor' : l.de;
   const partes = [

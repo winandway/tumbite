@@ -18,6 +18,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { autorizarCompilacion, pidioNube } from './guardia-nube.mjs';
 import { entornoDeVariante } from './variante.mjs';
+import { conTemporalPropio, direccionDePerfil, exigirDireccion } from './direccionesDelPaquete.mjs';
 import { revisarIpaAntesDeEnviar } from './revisar-paquete-viajes.mjs';
 
 const APPS = ['cliente', 'repartidor', 'restaurante'];
@@ -96,24 +97,27 @@ for (const app of apps) {
       process.exit(1);
     }
   } else if (!soloEnviar)
-    execFileSync(
-      'npx',
-      [
-        'eas-cli',
-        'build',
-        '--platform',
-        'ios',
-        '--profile',
-        perfil,
-        '--non-interactive',
-        ...(local ? ['--local', '--output', archivo(app)] : ['--wait']),
-      ],
-      {
-        cwd: join(process.cwd(), 'apps', app),
-        // C-IPHONE-SOLO-VIAJES: el iPhone de la app de clientes va en la variante «viajes».
-        env: { ...env, ...entornoDeVariante(app, 'ios') },
-        stdio: 'inherit',
-      },
+    // C-PAQUETE-A-SU-SERVIDOR: cada compilación con su propia memoria temporal.
+    conTemporalPropio({ ...env, ...entornoDeVariante(app, 'ios') }, (envPropio) =>
+      execFileSync(
+        'npx',
+        [
+          'eas-cli',
+          'build',
+          '--platform',
+          'ios',
+          '--profile',
+          perfil,
+          '--non-interactive',
+          ...(local ? ['--local', '--output', archivo(app)] : ['--wait']),
+        ],
+        {
+          cwd: join(process.cwd(), 'apps', app),
+          // C-IPHONE-SOLO-VIAJES: el iPhone de la app de clientes va en la variante «viajes».
+          env: envPropio,
+          stdio: 'inherit',
+        },
+      ),
     );
   if (pruebas) {
     // El número de esta compilación queda anotado ANTES de enviarla: nunca irá a revisión.
@@ -152,6 +156,21 @@ for (const app of apps) {
     try {
       const numero = revisarIpaAntesDeEnviar(archivo(app));
       console.log(`cliente: paquete revisado (solo viajes), compilación ${numero}.`);
+    } catch (e) {
+      console.error(e instanceof Error ? e.message : String(e));
+      process.exit(1);
+    }
+  }
+  // C-PAQUETE-A-SU-SERVIDOR: el archivo de esta Mac se abre antes de enviarlo, también con --solo-enviar.
+  if (local) {
+    try {
+      const perfiles = JSON.parse(
+        readFileSync(join(process.cwd(), 'apps', app, 'eas.json'), 'utf8'),
+      ).build;
+      exigirDireccion(
+        archivo(app),
+        direccionDePerfil(perfil, new Map(Object.entries(perfiles)).get(perfil)),
+      );
     } catch (e) {
       console.error(e instanceof Error ? e.message : String(e));
       process.exit(1);

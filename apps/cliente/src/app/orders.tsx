@@ -9,6 +9,7 @@ import { fotoDeRelleno } from '../inicio/recursos';
 import { usePedirOtraVez } from '../pedirOtraVez';
 import { ANCHO_MAX, Encabezado, Tarjeta } from '../comida/piezas';
 import { BarraInferior, type Pestana } from '../inicio/BarraInferior';
+import { FletesEnPedidos } from '../camiones/FletesEnPedidos';
 import { conCuenta } from '../ConCuenta';
 import { TEXTOS_MIS_VIAJES } from '../viajes/textos';
 
@@ -90,6 +91,8 @@ function Pedidos() {
   const tv = enIdioma(TEXTOS_MIS_VIAJES, idioma);
   const { pedirOtraVez } = usePedirOtraVez(idioma);
   const [pedidos, setPedidos] = useState<Pedido[] | null>(null);
+  // C-CAMIONES-CLASIFICADOS: con un flete en la lista no se dice «Todavía no has pedido nada».
+  const [hayFletes, setHayFletes] = useState(false);
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [repitiendo, setRepitiendo] = useState<string | null>(null);
@@ -167,7 +170,10 @@ function Pedidos() {
             {aviso}
           </Text>
         ) : null}
-        {pedidos?.length === 0 ? <Text style={{ color: '#666B73' }}>{t.vacio}</Text> : null}
+        <FletesEnPedidos alSaber={setHayFletes} />
+        {pedidos?.length === 0 && !hayFletes ? (
+          <Text style={{ color: '#666B73' }}>{t.vacio}</Text>
+        ) : null}
         {pedidos?.map((p) => {
           // C-MIS-PEDIDOS-MINIATURA (1 nov 2026, pedido de Richard): como la lista de pedidos de los
           // grandes: miniatura del local, estado con color (verde = entregado) y botones compactos.

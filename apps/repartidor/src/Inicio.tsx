@@ -146,6 +146,12 @@ import { ResumenAnual } from './grandes/ResumenAnual';
 import { MiNivel } from './grandes/MiNivel';
 import { Seguridad } from './grandes/Seguridad';
 import { cargarAccesibilidad } from './grandes/accesibilidad';
+import { Camiones } from './camiones/Camiones';
+import { type DestinoCamiones, destinoDelAviso, esperaAlViaje } from './camiones/logica';
+import { FilaCamiones } from './camiones/FilaCamiones';
+import { useEntradaCamiones } from './camiones/useEntradaCamiones';
+import { HojaCargas } from './camiones/HojaCargas';
+import { useHojaCargas } from './camiones/useHojaCargas';
 import { CalificarCliente } from './grandes/CalificarCliente';
 import { MisViajesConductor } from './viajes/MisViajesConductor';
 import { ESPERA_FILAS_CUENTA_MS, filasDeCuenta } from './piezas/filasDeCuenta';
@@ -988,6 +994,7 @@ export function Inicio() {
     | 'avisos'
     | 'alta'
     | 'miRuta'
+    | 'camiones'
     | 'turnos'
     | 'seguridad'
     | 'agregar'
@@ -1024,6 +1031,17 @@ export function Inicio() {
       vivo = false;
     };
   }, [api, vista]);
+  // C-CAMIONES-CLASIFICADOS: la entrada solo sale con un camión aprobado y Camiones abierto en su
+  // ciudad. `vez` rehace la pantalla cuando un aviso nuevo lleva a otra carga u otro flete.
+  const entradaCamiones = useEntradaCamiones(api, vista);
+  const [destinoCamiones, setDestinoCamiones] = useState<{
+    vez: number;
+    destino: DestinoCamiones | null;
+  }>({ vez: 0, destino: null });
+  const abrirCamiones = () => {
+    setDestinoCamiones((d) => ({ vez: d.vez + 1, destino: null }));
+    setVista('camiones');
+  };
   // C-REDISENO-DRIVER: la pestaña de abajo desde la que se abrió una pantalla (a dónde vuelve «‹»).
   const [ultimaPestana, setUltimaPestana] = useState<Pestana>('inicio');
   // C-ENLACE-MI-EQUIPO: divoox.com/driver/equipo (WhatsApp al Gerente de Zona) abre «Mi equipo» de una
@@ -1295,6 +1313,15 @@ export function Inicio() {
       if (d.tipo === 'equipo_nuevo' || d.tipo === 'linea_solicitud') {
         setUltimaPestana('cuenta');
         setVista('miEquipo');
+        return;
+      }
+      // C-CAMIONES-CLASIFICADOS: una carga nueva, un mensaje o un flete abre Camiones en ese caso.
+      const camiones = destinoDelAviso(d);
+      if (camiones) {
+        // En medio de un viaje, una carga nueva espera: le salta en la hoja al terminar.
+        if (viajeActivoRef.current && esperaAlViaje(camiones)) return;
+        setDestinoCamiones((x) => ({ vez: x.vez + 1, destino: camiones }));
+        setVista('camiones');
         return;
       }
       if (d.tipo === 'flex' && typeof d.rutaId === 'string') {
@@ -1712,6 +1739,30 @@ export function Inicio() {
     cargado: estado !== null,
     faltas,
     abrir: abrirFotosDe,
+  });
+  // C-CAMIONES-CLASIFICADOS: «Cargas para tu camión» salta sola, nunca encima de un viaje, una oferta
+  // ni otra hoja; si algo la frena, espera.
+  const hojaCargas = useHojaCargas({
+    api,
+    vista,
+    conCamion: entradaCamiones !== null,
+    conectado: !!estado?.conectado,
+    ocupado:
+      estado === null ||
+      Boolean(viajeActivo || viajePerdido || estado?.activo) ||
+      hayOfertaAVista ||
+      enBloque ||
+      cierreAbierto,
+    otraHoja:
+      hojaSinAvisos.abierta ||
+      bateria.ver ||
+      pantallaCompleta.ver ||
+      timbre.fase !== 'cerrada' ||
+      hojaLugar !== 'cerrada' ||
+      hayQueMostrarAvisoIa(papeles.v) ||
+      ubicacionLider.preguntar ||
+      hojaDestino ||
+      escaneando,
   });
 
   // C-MAPA-DEMANDA: las zonas con más pedidos de la última hora, cada minuto (como el «Dash Now»).
@@ -3239,6 +3290,14 @@ export function Inicio() {
           />
           {/* C-AVISOS-PARA-TODOS: conectado sin avisos. Una hoja a la vez: la oferta va primero. */}
           <HojaAvisosApagados visible={hojaSinAvisos.abierta} alCerrar={hojaSinAvisos.cerrar} />
+          {/* C-CAMIONES-CLASIFICADOS: las cargas para su camión, cuando nada más ocupa la pantalla. */}
+          <HojaCargas
+            hoja={hojaCargas}
+            alRecargar={() => {
+              hojaCargas.cerrar();
+              verSaldoViajes();
+            }}
+          />
           {/* C-BIENVENIDA-GRUPO-ZONA: después del registro, una sola vez, el grupo de su zona.
             C-WHATSAPP-EN-CUENTA (16 dic 2026, Richard: «quiero quitar de la pantalla principal… eso se
             iba para cuenta»): sale al abrir Cuenta, nunca encima del inicio. Una hoja a la vez. */}
@@ -3409,6 +3468,7 @@ export function Inicio() {
       if (nombre === 'regalo_a_saldo') return en ? 'From earnings' : 'Desde mis ganancias';
       if (carga) return carga;
       if (tipo === 'comision_viaje') return en ? 'Ride fee' : 'Comisión de carrera';
+      if (tipo === 'comision_flete') return en ? 'Haul fee' : 'Comisión de flete';
       if (tipo === 'tarifa_servicio_viaje')
         return en ? 'Rider service fee' : 'Tarifa de servicio del pasajero';
       if (tipo.startsWith('reserva_')) return en ? 'Amount held' : 'Saldo apartado';
@@ -4187,6 +4247,18 @@ export function Inicio() {
   // C-PERFIL-CONDUCTOR: «Así te ven los pasajeros» y «Completar mi perfil».
   if (vista === 'asiTeVen')
     return lienzo('perfil', <AsiTeVen api={api} idioma={idioma} />, false, true);
+  // C-CAMIONES-CLASIFICADOS: trae su propia cabecera (vuelve un nivel) y su propio desplazamiento.
+  if (vista === 'camiones')
+    return lienzo(
+      'cuenta',
+      <Camiones
+        key={destinoCamiones.vez}
+        destino={destinoCamiones.destino}
+        alSalir={() => setVista(ultimaPestana === 'ganancias' ? 'billetera' : ultimaPestana)}
+        alRecargar={verSaldoViajes}
+      />,
+      true,
+    );
   // C-TURNOS-REPARTIDOR: reservar horas, como el «Schedule» de DoorDash.
   if (vista === 'turnos') return lienzo('inicio', <Turnos api={api} idioma={idioma} />);
   // C-CONDUCTOR-CONFIANZA y C-VIAJES-FIJOS: la agenda de sus clientes fijos y «No puedo».
@@ -4451,6 +4523,16 @@ export function Inicio() {
         puntosPorMedir={medicion.tareas > 0 ? medicion.faltan : null}
         gerente={Boolean(estado?.lideraEquipo)}
         invitaClientes={invitaClientesActivo}
+        camiones={
+          entradaCamiones ? (
+            <FilaCamiones
+              entrada={entradaCamiones}
+              idioma={idioma}
+              alAbrir={abrirCamiones}
+              testID="camiones-entrada-cuenta"
+            />
+          ) : null
+        }
         zonaYSoporte={
           <ZonaYSoporteDriver
             api={api}
@@ -5862,6 +5944,18 @@ export function Inicio() {
           alAbrir={() => abrirPapeles('inicio')}
           enEspera={enEspera}
         />
+      ) : null}
+      {/* C-CAMIONES-CLASIFICADOS: debajo del deslizador, sin mover el mapa ni lo de arriba. */}
+      {entradaCamiones && !estado?.activo ? (
+        <ListaDriver testID="inicio-camiones">
+          <FilaCamiones
+            primera
+            entrada={entradaCamiones}
+            idioma={idioma}
+            alAbrir={abrirCamiones}
+            testID="camiones-entrada-inicio"
+          />
+        </ListaDriver>
       ) : null}
       {/* C-MI-EQUIPO-A-LA-VISTA (2 dic 2026): el Gerente llega a su equipo desde el Inicio, de un toque. */}
       {estado?.lideraEquipo ? (

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FOTO_PRUEBA, RESTAURANTE_BASE, darCarta, mundo } from '../pruebas/ayuda';
+import { olvidarCatalogos } from './servicios';
 
 /**
  * Multiservicio, Fase 1: catálogo, vehículos, habilitaciones y preferencias. Candados
@@ -117,7 +118,26 @@ describe('catálogo de servicios (GET /datos/servicios)', () => {
       'mas',
     ])
       expect(por.get(id)?.accion).toBe('muy_pronto');
+    // C-CAMIONES-CLASIFICADOS (26 dic 2026): apagado en todas las ciudades, Camiones no viaja; la
+    // respuesta es la de siempre, con sus trece servicios.
     expect(r.datos.servicios).toHaveLength(13);
+  });
+
+  it('C-CAMIONES-CLASIFICADOS: con Camiones apagado en todas las ciudades, la respuesta es la de antes', async () => {
+    const { m, admin } = await escenario();
+    await conRestaurante(m);
+    const pedir = async (q = '') => (await m.llamar('GET', `/datos/servicios${q}`)).datos;
+    const deMiami = `?lat=${MIAMI.lat}&lng=${MIAMI.lng}`;
+    const consultas = ['', deMiami, '?lat=48.85&lng=2.35'];
+    const con = await Promise.all(consultas.map(pedir));
+    // La base como era antes de esta función: sin la fila de Camiones en el catálogo.
+    await m.DB.prepare("UPDATE servicios SET estado = 'oculto' WHERE id = 'camiones'").run();
+    olvidarCatalogos();
+    expect(con).toEqual(await Promise.all(consultas.map(pedir)));
+    // Tampoco con el servicio pausado en general.
+    await m.llamar('PUT', '/datos/admin/servicios/camiones', { estado: 'suspendido' }, admin.token);
+    olvidarCatalogos();
+    expect(await Promise.all(consultas.map(pedir))).toEqual(con);
   });
 
   it('fuera de una zona activa nada se abre', async () => {
@@ -192,7 +212,11 @@ describe('C-SERVICIOS-IMPLEMENTADOS: Moto y Carro no se pueden encender', () => 
     ).all<{
       servicio_id: string;
     }>();
-    expect(implementados.results.map((r) => r.servicio_id)).toEqual(['ambulancia', 'comida']);
+    expect(implementados.results.map((r) => r.servicio_id)).toEqual([
+      'ambulancia',
+      'camiones',
+      'comida',
+    ]);
   });
 
   it('el panel sí puede pausar y volver a abrir Comida, y queda en la auditoría', async () => {

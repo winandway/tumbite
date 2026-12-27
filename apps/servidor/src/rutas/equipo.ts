@@ -152,8 +152,12 @@ async function enmascararSiToca(c: Ctx, patron: string, acceso?: { dueno?: boole
     return;
   if (!(c.res.headers.get('content-type') ?? '').includes('application/json')) return;
   // Quien atiende emergencias de viaje necesita llamar: ve el contacto de quien pidió ayuda.
+  // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: lo mismo para la emergencia de un conductor.
   const conservar = new Set<string>(
-    patron === '/admin/viajes' && tienePermiso(c, 'viajes.emergencias') ? ['emergencias'] : [],
+    (patron === '/admin/viajes' || patron === '/admin/seguridad/emergencias') &&
+      tienePermiso(c, 'viajes.emergencias')
+      ? ['emergencias']
+      : [],
   );
   let cuerpo: unknown;
   try {

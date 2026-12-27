@@ -1,0 +1,55 @@
+/* C-CAMIONES-CLASIFICADOS: la tarjeta «Camiones por ciudad» de Países y servicios. */
+.camiones-totales {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0 0 8px;
+}
+.camiones-totales > div {
+  border: 1px solid var(--borde, #e6e7ea);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.camiones-totales dt {
+  font-size: 0.82rem;
+  color: var(--texto-suave, #666b73);
+}
+.camiones-totales dd {
+  margin: 2px 0 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+.camiones-ajustes {
+  display: grid;
+  gap: 10px;
+}
+.camiones-ajustes .casilla {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.camiones-ajustes .casilla input {
+  width: auto;
+  margin-top: 3px;
+}
+.camiones-topes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px 16px;
+}
+.camiones-topes label {
+  display: grid;
+  gap: 4px;
+}
+.camiones-ajustes > .boton {
+  justify-self: start;
+}
+.camiones-cancelar {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.camiones-cancelar label {
+  display: grid;
+  gap: 4px;
+}

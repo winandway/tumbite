@@ -108,6 +108,7 @@ describe('C-FLOTA-REGIMEN · Agregar conductores (superadmin)', () => {
               aFavor: 0,
               tope: 5000,
               viajes: 4,
+              fletes: 1,
               generado: 8000,
               comision: 1200,
               estado: 'al_dia',
@@ -133,6 +134,7 @@ describe('C-FLOTA-REGIMEN · Agregar conductores (superadmin)', () => {
     render(<FlotaAgregar idioma="es" socio={{ id: 's1', nombre: 'Socio Ejemplo' }} />);
     const tabla = await screen.findByTestId('flota-miembros');
     expect(tabla.textContent).toContain('Ana Pérez');
+    expect(tabla.textContent).toContain('4 viajes · 1 flete ·');
     expect(screen.getByTestId('flota-historial').textContent).toContain('Equipo Divoox');
     await userEvent.type(
       screen.getByLabelText('Buscar por nombre, celular, cédula o placa'),
@@ -265,6 +267,21 @@ describe('C-FLOTA-REGIMEN · el dinero de la semana en «Mi flota»', () => {
     );
     // Sin el cobro semanal encendido no se promete ningún 3 %.
     expect(screen.queryByText(/3 %/)).toBeNull();
+  });
+  it('los fletes de Camiones se cuentan aparte de los viajes, y sin fletes no se nombran', async () => {
+    const con = (fletes: number) => ({
+      ...VISTA,
+      conductores: VISTA.conductores.map((c) => ({ ...c, cuenta: { ...c.cuenta, fletes } })),
+    });
+    servidor({ 'GET /datos/socio-flota/mi-flota': () => con(2) });
+    const { unmount } = render(<MiFlotaSocio idioma="es" />);
+    expect((await screen.findByTestId('mi-flota-tabla')).textContent).toContain(
+      '12 viajes · 2 fletes ·',
+    );
+    unmount();
+    servidor({ 'GET /datos/socio-flota/mi-flota': () => con(0) });
+    render(<MiFlotaSocio idioma="es" />);
+    expect((await screen.findByTestId('mi-flota-tabla')).textContent).not.toContain('flete');
   });
   it('los pagos los confirma el Gerente de Zona: el socio solo mira, sin botón para confirmar', async () => {
     servidor({ 'GET /datos/socio-flota/mi-flota': () => VISTA });

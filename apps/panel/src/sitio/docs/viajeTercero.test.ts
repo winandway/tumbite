@@ -38,6 +38,15 @@ describe('C-VIAJE-TERCERO: la guía pública', () => {
     expect(JSON.stringify(en).toLowerCase()).not.toContain('pago móvil');
   });
 
+  it('C-WEB-EMERGENCIA-PRIMERO: un cobro indebido va a soporte; el botón es solo para emergencias', () => {
+    const { es, en } = GUIA_VIAJE_TERCERO;
+    expect(es.nota).toMatch(/intenta cobrarle, escríbele a soporte/);
+    expect(es.nota).toContain('El botón «Seguridad» es solo para emergencias.');
+    expect(en.nota).toMatch(/tries to charge them, contact support/);
+    expect(en.nota).toContain('The “Safety” button is only for emergencies.');
+    for (const g of [es, en]) expect(g.nota).toContain('divoox.com/support');
+  });
+
   it('se publica en Docs si y solo si sus capturas existen', () => {
     const existen = (['es', 'en'] as const).every((i) =>
       (GUIA_VIAJE_TERCERO[i].capturas ?? []).every((c) => capturaExiste(c.src)),

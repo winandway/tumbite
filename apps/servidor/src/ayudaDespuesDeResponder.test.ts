@@ -36,8 +36,9 @@ async function conViaje() {
   const expo: { to: string; title: string }[] = [];
   const correos: string[] = [];
   /** Nada sale: ni el SMS ni el aviso al celular. */
-  const red = { caida: false };
+  const red = { caida: false, demoraMs: 0 };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (red.demoraMs) await new Promise((listo) => setTimeout(listo, red.demoraMs));
     if (red.caida) return new Response('{}', { status: 500 });
     if (String(url).includes('api.twilio.com')) {
       const b = new URLSearchParams(String(init?.body));
@@ -548,6 +549,102 @@ describe('C-AYUDA-DESPUES-DE-RESPONDER · lo que devolvió la revisión', () => 
       );
       expect(await insistirPanicos(env, e.m.DB)).toBe(1);
     }
+  });
+});
+
+describe('C-AYUDA-DESPUES-DE-RESPONDER · muchas respuestas a la vez', () => {
+  const ALAVEZ = 8;
+
+  it.each(PUERTAS)('%s: un solo juego de avisos, y a todas se les dice que sí', async (puerta) => {
+    const e = await conViaje();
+    const { caso, contestar } = await tocar(e, puerta);
+    // El proveedor tarda, como en la calle: todas llegan antes de que salga el primer aviso.
+    e.red.demoraMs = 250;
+    const todas = () => Promise.all(Array.from({ length: ALAVEZ }, () => contestar('ayuda')));
+    expect(await todas()).toHaveLength(ALAVEZ);
+    expect(e.sms).toHaveLength(1);
+    expect(pidenAyuda(e)).toHaveLength(1);
+    expect(alCelular(e)).toHaveLength(1);
+    // Cerrado y otra vez todas juntas: se reabre una vez, al equipo y al responsable.
+    await contestar('bien');
+    await cerrar(e, caso);
+    e.sms.length = 0;
+    e.expo.length = 0;
+    await todas();
+    expect(e.sms.map((s) => s.para).sort()).toEqual([EQUIPO, '+584120000000']);
+    expect(alCelular(e)).toHaveLength(1);
+    expect(await alarma(e)).toMatchObject({ cantidad: 1, enRojo: 1 });
+  });
+
+  it('si la base no deja tomar el turno, se avisa igual', async () => {
+    const e = await conViaje();
+    const { contestar } = await tocar(e, 'pasajero');
+    await e.q(
+      "CREATE TRIGGER sin_turno BEFORE INSERT ON flex_avisos WHEN NEW.clave LIKE '%:turno_ayuda' BEGIN SELECT RAISE(ABORT, 'base ocupada'); END",
+    );
+    await contestar('ayuda');
+    expect(pidenAyuda(e)).toHaveLength(1);
+    expect(alCelular(e)).toHaveLength(1);
+  });
+
+  it('quien tenía el turno murió sin avisar: la siguiente avisa', async () => {
+    const e = await conViaje();
+    const { caso, contestar } = await tocar(e, 'pasajero');
+    await e.q(
+      "INSERT INTO flex_avisos (clave, usuario_id, tipo, ruta_id, creado_en) VALUES (?, ?, 'panico_turno', 'otra', datetime('now', '-11 seconds'))",
+      `panico:${caso}:turno_ayuda`,
+      e.cliente.id,
+    );
+    await contestar('ayuda');
+    expect(pidenAyuda(e)).toHaveLength(1);
+  });
+});
+
+describe('C-AYUDA-DESPUES-DE-RESPONDER · unida con C-EMERGENCIA-SIN-FRENO', () => {
+  it.each(PUERTAS)(
+    '%s: «ayuda», «sin querer» y otra vez «ayuda»: nunca deja de estar en rojo y el equipo se entera de nuevo',
+    async (puerta) => {
+      const e = await conViaje();
+      const { contestar } = await tocar(e, puerta);
+      await contestar('ayuda');
+      await contestar('bien');
+      expect(await alarma(e)).toMatchObject({ cantidad: 1, enRojo: 1 });
+      expect(pidenAyuda(e)).toHaveLength(1);
+      await contestar('ayuda');
+      expect(pidenAyuda(e)).toHaveLength(2);
+      expect(alCelular(e)).toHaveLength(2);
+      await contestar('ayuda');
+      expect(pidenAyuda(e)).toHaveLength(2);
+    },
+  );
+
+  it('el primer toque murió antes de avisar y pidió ayuda: el reloj completa lo que falta y no repite', async () => {
+    const e = await conViaje();
+    const { caso, contestar } = await tocar(e, 'pasajero');
+    await e.q("DELETE FROM flex_avisos WHERE tipo = 'panico_salio'");
+    await e.q("UPDATE emergencias_viaje SET creado_en = datetime('now', '-1 minutes')");
+    await contestar('ayuda');
+    const equipo = () => e.sms.filter((s) => s.para === EQUIPO);
+    expect(equipo()).toHaveLength(1);
+    const { completarAvisosPanico } = await import('./panicoAvisosCaso');
+    const env = { ...EXTRA, DB: e.m.DB } as unknown as Env;
+    // Mientras la ayuda está saliendo, el reloj no se mete.
+    await completarAvisosPanico(env, e.m.DB);
+    expect(e.sms).toHaveLength(1);
+    // En la vuelta siguiente manda solo lo que no consta, con el cupo de la ayuda confirmada.
+    await e.q(
+      "UPDATE flex_avisos SET creado_en = datetime('now', '-1 minutes') WHERE clave = ?",
+      `panico:${caso}:completa`,
+    );
+    await e.q("UPDATE emergencias_viaje SET creado_en = datetime('now', '-2 minutes')");
+    await completarAvisosPanico(env, e.m.DB);
+    expect(equipo()).toHaveLength(1);
+    expect(e.sms).toHaveLength(2);
+    expect(alCelular(e)).toHaveLength(1);
+    const { results } = await e.m.DB.prepare(
+      "SELECT tipo FROM sms_enviados WHERE tipo = 'equipo_panico_ayuda'",
+    ).all();
+    expect(results).toHaveLength(2);
   });
 });
 

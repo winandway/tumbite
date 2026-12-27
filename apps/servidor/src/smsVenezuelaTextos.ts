@@ -136,10 +136,10 @@ type Emergencia = {
   lat?: number | null;
   lng?: number | null;
 };
-const quien = (p: Emergencia) =>
+const quien = (p: Emergencia, largo = 15) =>
   // El teléfono, solo sus cifras: con espacios o guiones pasaba del cupo y salía cortado (16 = el más
   // largo del mundo con su «+»).
-  `${cupo(p.nombre, 15, 'sin nombre')} tel ${cupo(p.telefono?.replace(/[^\d+]/g, ''), 16, 'no dio')}`;
+  `${cupo(p.nombre, largo, 'sin nombre')} tel ${cupo(p.telefono?.replace(/[^\d+]/g, ''), 16, 'no dio')}`;
 
 /** La antigüedad de la ubicación en 10 caracteres como mucho. */
 const edadCorta = (s: number | null | undefined) => {
@@ -160,7 +160,10 @@ export const cortoPanico = (
     /** De quién es la ubicación («pasajero», «conductor», «repartidor»): se dice siempre. */
     de?: string;
     deConductor?: boolean;
+    delDestino?: boolean;
     ubicacionNueva?: boolean;
+    /** El número que la app ya abrió («911»): va ANTES del enlace, lo de después se pierde. */
+    llamadaAbierta?: string | null;
   },
   rol: string,
   zona: string,
@@ -168,13 +171,60 @@ export const cortoPanico = (
   const inicio = `Divoox PANICO ${cupo(zona, 16)}:`;
   const mapa = mapaCorto(p.lat, p.lng);
   if (p.lat == null || p.lng == null)
-    return `${inicio} ${cupo(rol, 13)} ${quien(p)} pide ayuda. ${mapa} Llamalo ya.`;
-  const edad = [p.deConductor ? 'conductor' : cupo(p.de, 10, ''), edadCorta(p.edadS)]
+    return `${inicio} ${cupo(rol, 13)} ${quien(p)} pide ayuda${p.llamadaAbierta ? ` y abrio la llamada al ${cupo(p.llamadaAbierta, 3)}` : ''}. ${mapa} Llamalo ya.`;
+  const edad = [
+    p.delDestino ? 'fin viaje' : p.deConductor ? 'conductor' : cupo(p.de, 10, ''),
+    edadCorta(p.edadS),
+  ]
     .filter(Boolean)
     .join(' ');
   if (p.ubicacionNueva) return `${inicio} ubicacion nueva de ${quien(p)}. ${mapa} ${edad}.`;
+  if (p.llamadaAbierta)
+    return `Divoox PANICO ${cupo(zona, 6)}: ${cupo(rol.replace(/^el /, ''), 10)} ${quien(p, 9)} abrio la llamada al ${cupo(p.llamadaAbierta, 3)}. ${mapa} ${edad}.`;
   return `${inicio} ${cupo(rol.replace(/^el /, ''), 10)} ${quien(p)}. ${mapa} ${edad}. Llamalo.`;
 };
+
+/**
+ * C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: tocó sin nada en curso. Un solo SMS, sin enlace: así la compuerta
+ * nunca le quita el «puede ser un toque sin querer».
+ */
+export const cortoToqueSinCurso = (p: Emergencia & { rol: string }, zona: string) =>
+  `Divoox${zona ? ` ${cupo(zona, 16)}` : ''}: ${cupo(p.rol, 10)} ${quien(p)} toco emergencia sin viaje en curso, puede ser un toque sin querer. Llamalo.`;
+
+/**
+ * «Llamar ya» al equipo: qué pasa y el teléfono de quien puede estar en peligro van primero; los nombres,
+ * recortados. En un viaje para otra persona, también quién lo pidió. Con los datos más largos, 158.
+ */
+export const cortoLlamarYa = (p: {
+  motivo: 'ayuda' | 'sin_respuesta';
+  rol: string;
+  nombre: string;
+  telefono: string | null | undefined;
+  /** Quien pidió el viaje para otra persona. */
+  pidio?: { nombre: string; telefono: string | null | undefined } | null;
+  zona?: string | null;
+}) => {
+  const tel = (t: string | null | undefined) => cupo(t?.replace(/[^\d+]/g, ''), 16, 'no dio');
+  return [
+    `Divoox PANICO ${p.motivo === 'ayuda' ? 'PIDE AYUDA' : 'SIN RESPUESTA'}: ${cupo(p.rol, 9)} tel ${tel(p.telefono)}, ${cupo(p.nombre, 20, 'sin nombre')}.`,
+    p.pidio
+      ? `Lo pidio ${cupo(p.pidio.nombre, 15, 'sin nombre')} tel ${tel(p.pidio.telefono)}.`
+      : '',
+    p.zona ? `${cupo(p.zona, 16)}.` : '',
+    'Llamar ya.',
+  ]
+    .filter(Boolean)
+    .join(' ');
+};
+
+/** Pánico a quien atiende los de la ciudad: el enlace a su caso va entero, al final. */
+export const cortoAlertaZona = (
+  i: Idioma,
+  p: { ciudad: string; nombre: string; rol: string; hora: string; enlace: string },
+) =>
+  i === 'en'
+    ? `Divoox PANIC ${cupo(p.ciudad, 14)}: ${cupo(p.nombre, 12)}, ${cupo(p.rol, 9)}, ${cupo(p.hora, 10)}. ${p.enlace}`
+    : `Divoox PANICO ${cupo(p.ciudad, 14)}: ${cupo(p.nombre, 12)}, ${cupo(p.rol, 9)}, ${cupo(p.hora, 10)}. ${p.enlace}`;
 
 /** Emergencia al líder y al segundo contacto de la línea. */
 export const cortoEmergenciaLinea = (p: Emergencia, linea: string) =>

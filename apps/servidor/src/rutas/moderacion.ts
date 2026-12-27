@@ -14,7 +14,7 @@ import { ErrorDatos, leerCuerpo } from '../validar';
 /**
  * C-MODERACION (16 nov 2026, todos los países). Regla 1.2 de Apple para apps con chat y contenido de
  * personas, como Uber, DoorDash y Rappi:
- * - «Reportar» en cada mensaje del chat (pedido, viaje y paquete de Flex), en cada reseña y en cada respuesta del
+ * - «Reportar» en cada mensaje del chat (pedido, viaje, paquete de Flex y Camiones), en cada reseña y en cada respuesta del
  *   restaurante, con motivo (ofensivo, acoso, spam, otro) y una nota opcional.
  * - «Bloquear» a la otra persona del pedido o del viaje: no se le vuelve a ofrecer su pedido ni su
  *   viaje, quien bloqueó deja de ver sus mensajes y de recibir los avisos de sus mensajes.
@@ -31,6 +31,10 @@ export const TIPOS_CONTENIDO = [
   'mensaje_viaje',
   // C-FLEX-MODERACION: el chat del paquete de Flex entre el comprador y su conductor.
   'mensaje_flex',
+  // C-CAMIONES-CLASIFICADOS: el chat de una carga entre quien la publicó y un conductor…
+  'mensaje_camion',
+  // …y la nota y la foto del aviso de un camión, que ve cualquiera.
+  'ficha_camion',
   'resena',
   'respuesta_resena',
 ] as const;
@@ -149,8 +153,11 @@ export function sqlMensajeVisible(
 
 // ───────────────────────────── Reportar ─────────────────────────────
 
-/** De qué es lo reportado: un pedido, un viaje o un paquete de Flex (`envios.id`). */
-export type ObjetoReporte = 'pedido' | 'viaje' | 'paquete';
+/**
+ * De qué es lo reportado: un pedido, un viaje, un paquete de Flex (`envios.id`), una carga de Camiones
+ * (`camiones_cargas.id`) o un camión (`vehiculos.id`).
+ */
+export type ObjetoReporte = 'pedido' | 'viaje' | 'paquete' | 'carga' | 'camion';
 
 /** ¿Alguno de los dos bloqueó al otro? (una lectura por la llave primaria, en los dos sentidos). */
 export async function bloqueoEntre(db: D1Database, a: string, b: string): Promise<boolean> {
@@ -175,6 +182,47 @@ type Contenido = {
 
 const NO_EXISTE = () => new ErrorDatos('Eso ya no está disponible.', undefined, 404);
 
+/**
+ * C-CAMIONES-CLASIFICADOS: un mensaje del chat de una carga (lo reporta solo el cliente o el conductor
+ * de ESE hilo) o la nota y la foto del aviso de un camión (lo ve cualquiera). Nunca lo propio.
+ */
+async function contenidoDeCamiones(
+  db: D1Database,
+  tipo: 'mensaje_camion' | 'ficha_camion',
+  ref: string,
+  u: { id: string },
+): Promise<Contenido> {
+  if (tipo === 'mensaje_camion') {
+    const m = await db
+      .prepare(
+        'SELECT carga_id, cliente_id, conductor_id, de, texto FROM camiones_mensajes WHERE id = ?',
+      )
+      .bind(ref)
+      .first<{
+        carga_id: string;
+        cliente_id: string;
+        conductor_id: string;
+        de: 'cliente' | 'conductor';
+        texto: string;
+      }>();
+    const autorId = m?.de === 'cliente' ? m.cliente_id : m?.conductor_id;
+    if (!m || !autorId || ![m.cliente_id, m.conductor_id].includes(u.id) || autorId === u.id)
+      throw NO_EXISTE();
+    return { ref, objeto: 'carga', objetoId: m.carga_id, autorId, texto: m.texto };
+  }
+  const f = await db
+    .prepare(
+      'SELECT conductor_id, nota, json_array_length(fotos) AS fotos FROM camiones_fichas WHERE vehiculo_id = ?',
+    )
+    .bind(ref)
+    .first<{ conductor_id: string; nota: string; fotos: number }>();
+  const texto = [f?.nota, f?.fotos ? (f.fotos === 1 ? '[foto]' : `[${f.fotos} fotos]`) : '']
+    .filter(Boolean)
+    .join(' ');
+  if (!f || !texto || f.conductor_id === u.id) throw NO_EXISTE();
+  return { ref, objeto: 'camion', objetoId: ref, autorId: f.conductor_id, texto };
+}
+
 /** Qué se reporta, comprobando que quien reporta puede verlo y que no es suyo. */
 async function contenidoReportable(
   db: D1Database,
@@ -182,6 +230,8 @@ async function contenidoReportable(
   ref: string,
   u: { id: string },
 ): Promise<Contenido> {
+  if (tipo === 'mensaje_camion' || tipo === 'ficha_camion')
+    return contenidoDeCamiones(db, tipo, ref, u);
   if (!/^\d{1,15}$/.test(ref)) throw NO_EXISTE();
   if (tipo === 'mensaje_pedido') {
     const m = await db
@@ -294,6 +344,15 @@ async function contenidoReportable(
   };
 }
 
+/** Cómo se nombra lo reportado en el correo del equipo (lo demás es «un mensaje del chat»). */
+const QUE_ES = new Map<TipoContenido, string>([
+  ['resena', 'una reseña'],
+  ['respuesta_resena', 'una respuesta de restaurante'],
+  ['mensaje_flex', 'un mensaje del chat de un paquete de Flex'],
+  ['mensaje_camion', 'un mensaje del chat de Camiones'],
+  ['ficha_camion', 'el aviso de un camión'],
+]);
+
 moderacion.post('/reportes', limiteIntentos(30, 60_000), async (c) => {
   const u = exigir(c);
   const d = await leerCuerpo(
@@ -349,7 +408,7 @@ moderacion.post('/reportes', limiteIntentos(30, 60_000), async (c) => {
         de: 'avisos',
         para,
         asunto: `Reporte nuevo: ${d.motivo} (${d.tipo})`,
-        texto: `Llegó un reporte (${d.motivo}) sobre ${d.tipo === 'resena' ? 'una reseña' : d.tipo === 'respuesta_resena' ? 'una respuesta de restaurante' : d.tipo === 'mensaje_flex' ? 'un mensaje del chat de un paquete de Flex' : 'un mensaje del chat'}. Revísalo en el superadmin → Reportes.`,
+        texto: `Llegó un reporte (${d.motivo}) sobre ${QUE_ES.get(d.tipo) ?? 'un mensaje del chat'}. Revísalo en el superadmin → Reportes.`,
         idioma: 'es',
       }),
     );
@@ -455,7 +514,7 @@ export const AVISO_NORMAS = (i: Idioma) =>
 /**
  * Lo de la ciudad y el servicio de quien mira (C-PERMISOS-FINOS), puesto en la consulta. Con el
  * alcance total no se filtra nada. Los paquetes de Flex no son de una ciudad ni de un servicio de la
- * zona: los ve solo quien tiene el alcance total (C-FLEX-MODERACION).
+ * zona: los ve solo quien tiene el alcance total (C-FLEX-MODERACION). Los de Camiones, igual.
  */
 function alcanceReportes(acceso: ReturnType<typeof accesoDe>) {
   const p = alcanceObjetoSql(acceso, 'pedido', 'r.objeto_id');
@@ -539,13 +598,14 @@ moderacion.post('/admin/reportes/:id/accion', async (c) => {
       autor_id: string | null;
     }>();
   // Fuera de su ciudad o servicio responde igual que si no existiera (C-PERMISOS-FINOS). Un paquete
-  // de Flex solo lo maneja quien tiene el alcance total (la bandeja tampoco se lo muestra a otros).
+  // de Flex y lo de Camiones solo lo maneja quien tiene el alcance total (la bandeja tampoco se lo
+  // muestra a otros).
   const acceso = accesoDe(c);
   const fuera = !r
     ? true
-    : r.objeto === 'paquete'
-      ? Boolean(alcanceObjetoSql(acceso, 'pedido', 'x').sql)
-      : await objetoFueraDeAlcance(db, acceso, r.objeto, r.objeto_id);
+    : r.objeto === 'pedido' || r.objeto === 'viaje'
+      ? await objetoFueraDeAlcance(db, acceso, r.objeto, r.objeto_id)
+      : Boolean(alcanceObjetoSql(acceso, 'pedido', 'x').sql);
   if (!r || fuera) throw new ErrorDatos('Ese reporte no existe.', undefined, 404);
   const ocultar = db
     .prepare('INSERT OR REPLACE INTO contenido_oculto (tipo, ref, motivo, por) VALUES (?, ?, ?, ?)')

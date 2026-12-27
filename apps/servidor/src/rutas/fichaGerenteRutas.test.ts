@@ -46,6 +46,12 @@ export const OCULTAS_AL_GERENTE: Oculta[] = [
     guardia: guardia('KycSimple.tsx', "d.accion?.tipo === 'vehiculo_doc' && !zona"),
   },
   {
+    ruta: '/admin/vehiculos/:x/permisos-camion/:x',
+    motivo:
+      'El ROTC y los otros permisos del camión los ve y los decide el equipo (C-CAMIONES-ROTC).',
+    guardia: guardia('KycSimple.tsx', 'zona ? { ...d, fotos: [], accion: null } : d'),
+  },
+  {
     ruta: '/admin/verificacion/:x/plazo',
     motivo: 'Dar plazo para los papeles: del superadmin.',
     guardia: guardia('SuperPapeles.tsx', "v.plazo.estado === 'sin_plazo' && !zona"),

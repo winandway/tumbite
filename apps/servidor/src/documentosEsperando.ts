@@ -54,12 +54,15 @@ const TANDA_PEDIDOS = 500;
 
 type Subida = { id: string; que: string; en: string; nueva: number };
 
-/** Lo que espera al equipo hace más de dos días, lo más viejo primero. Solo lee. */
+/**
+ * Lo que espera al equipo hace más de dos días, lo más viejo primero. Solo lee. CROSS JOIN: primero lo
+ * subido y después su dueño; sin él SQLite recorre a todos los conductores (C-CAMIONES-ROTC, 26 dic 2026).
+ */
 async function subidasViejas(db: D1Database): Promise<Subida[]> {
   const { results } = await db
     .prepare(
       `SELECT s.id, s.que, s.en, ${NUEVA_SQL('s.id')} AS nueva
-         FROM (${SUBIDAS_SQL}) s JOIN usuarios u ON u.id = s.id
+         FROM (${SUBIDAS_SQL}) s CROSS JOIN usuarios u ON u.id = s.id
         WHERE s.en <= datetime('now', '-${HORAS_DOCUMENTO_ESPERANDO} hours')
           AND u.rol = 'repartidor' AND u.es_prueba = 0 AND u.activo = 1
         ORDER BY s.en LIMIT ${TOPE_SUBIDAS}`,
