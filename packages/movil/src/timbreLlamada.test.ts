@@ -358,7 +358,7 @@ describe('C-LLAMADA-SUENA · quien llama y cuelga sin respuesta', () => {
   };
 
   it('le ofrece llamar a su número, y se va solo a los 6 segundos', async () => {
-    await llamarYColgar('+584121234567');
+    await llamarYColgar('+10000000000');
     expect(screen.queryByTestId('llamada-app-llamar-numero')).not.toBeNull();
     await pasa(5500);
     expect(screen.queryByTestId('llamada-app-llamar-numero')).not.toBeNull();
