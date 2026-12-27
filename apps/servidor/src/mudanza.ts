@@ -83,12 +83,9 @@ const REFERENCIAS_PROPIAS: Readonly<Record<string, ReadonlyArray<[string, string
     ['autor_id', 'usuarios'],
     ['reporta_id', 'usuarios'],
   ],
-  // C-CAMILA-AUDITOR: el historial sigue a su asunto; el asunto, a la ficha de su persona (abajo).
+  // C-CAMILA-AUDITOR: el historial sigue a su asunto; el asunto, a la ficha de su persona (en leerTablas).
   auditor_historial: [['asunto_id', 'auditor_asuntos']],
 };
-
-/** Tablas cuyo `persona_id` nombra una ficha del buzón de Camila (`camila_personas`). */
-const DE_LA_FICHA = /^(camila_[a-z_]+|auditor_asuntos)$/;
 
 /**
  * Tablas sin camino a un estado que se quedan A PROPÓSITO en la central, con su motivo. Una tabla
@@ -351,10 +348,9 @@ export async function leerTablas(db: D1Database): Promise<Map<string, Tabla>> {
         dueno: !COLUMNAS_DEL_EQUIPO.test(f.desde),
       });
     }
-    // C-CAMILA-AUDITOR (26 dic 2026): en el buzón de Camila, `persona_id` es la ficha de la persona, no una
-    // cuenta. Leído como cuenta, la ficha se mudaba al estado y su conversación, sus casos y sus asuntos
-    // se quedaban en la central sin nadie que los mostrara.
-    if (DE_LA_FICHA.test(nombre) && columnas.includes('persona_id')) {
+    // C-CAMILA-AUDITOR (26 dic 2026): en sus asuntos, `persona_id` es la ficha del buzón de Camila, no una
+    // cuenta. Leído como cuenta, la ficha se mudaba al estado y sus asuntos se quedaban en la central.
+    if (nombre === 'auditor_asuntos') {
       vistas.add('persona_id');
       referencias.push({
         columna: 'persona_id',
