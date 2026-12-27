@@ -34,3 +34,5 @@ Qué puede romper: a esas personas les aparece la tarjeta y después el recordat
 ¿Puede esperar a la 1.0?: no. Hay doce personas, medidas por Control, a las que nadie les está recordando lo que falta.
 
 Queda pendiente: la verificación completa en la nube y, tras publicar, comprobar en producción que se abrieron los doce pedidos.
+
+Firma de Gerencia (Control, 27 dic 2026), sobre `428f2913821`: «leí el cambio de servidor de 1881ca81472 a 428f2913821 y lo FIRMO […] Me convence que se abra una sola vez por foto, a nombre del robot, sin pausar a nadie, con lote de 25 y su costo de escrituras declarado.» Va en un tren posterior a Camiones.
