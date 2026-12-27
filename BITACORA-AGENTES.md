@@ -1,3 +1,4 @@
+2026-12-27 · revisor-calidad · tope del reloj en 78.500: DEVUELTO, la prueba no atrapaba que se quite el orden de las pausas · falló · 3a3201f47eb
 2026-12-27 · revisor-calidad · el reloj lee menos con el mismo resultado: APROBADO, falta la verificación en la nube · ok · ad2235462b9
 2026-12-27 · revisor-calidad · entrega completa de documentos pedidos sobre Camiones: APROBADO; faltan la firma nueva, la nube y el tren · ok · 9bb5d8cd1c0
 2026-12-27 · revisor-calidad · consultas del reloj: DEVUELTO, un despues_json vacío tumbaba la de reponer pedidos · falló · 2d1b40cb052

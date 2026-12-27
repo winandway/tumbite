@@ -294,7 +294,7 @@ describe('C-RELOJ-CON-HOLGURA · los índices nuevos no cambian ninguna respuest
           ...[
             una([...zonas, 'Z-5']),
             `2026-01-0${1 + d(6)} 00:00:00`,
-            d(3) ? null : '2026-01-05 00:00:00',
+            d(3) ? null : `2026-01-0${1 + d(6)} 10:00:00`,
           ],
         ),
       ),
