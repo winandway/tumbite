@@ -696,6 +696,7 @@ describe('C-CAMIONES-CLASIFICADOS: el flete sin callejones', () => {
     expect(document.body.textContent).toContain('Uno A');
     expect(document.body.textContent).toContain('Dos B');
     expect(screen.queryByDisplayValue('Uno A')).toBeNull();
+    expect(document.body.textContent).toContain('Si cambia el lugar, Luis lo corrige en su carga');
     expect(screen.queryByDisplayValue('Dos B')).toBeNull();
     f.unmount();
     formulario('2099-12-29');

@@ -194,6 +194,32 @@ describe('C-CAMIONES-SOLO-SECTOR: la dirección le llega al conductor cuando los
     expect(JSON.stringify(await avisosDe(s, ana.id))).toContain('El Recreo');
   });
 
+  it('si el cliente corrige la dirección justo mientras sale la tarjeta, va la nueva', async () => {
+    const { s, ana } = await preparar();
+    const carga = await s.publicar(PUNTOS);
+    await ana.yo('PUT', `${ruta(carga)}/respuesta`, { precio: 4_000 });
+    const db = s.m.DB as unknown as { batch: (x: unknown[]) => Promise<unknown> };
+    const batch = db.batch.bind(db);
+    let cambiada = 0;
+    db.batch = async (x) => {
+      if (!cambiada++)
+        await s.m.DB.prepare("UPDATE camiones_cargas SET entregar = 'Calle 9, casa nueva'").run();
+      return batch(x);
+    };
+    const p = await ana.yo('POST', `${ruta(carga)}/acuerdo`, {
+      queLleva: CARGA.queLleva,
+      recoger: `El Recreo, ${CARACAS}`,
+      entregar: 'Maiquetía, La Guaira',
+      dia: MANANA,
+      precio: 4_000,
+    });
+    db.batch = batch;
+    expect(p.estado, JSON.stringify(p.datos)).toBe(201);
+    expect(cambiada).toBeGreaterThan(0);
+    const f = await s.m.DB.prepare('SELECT entregar FROM camiones_acuerdos').first();
+    expect(f).toEqual({ entregar: 'Calle 9, casa nueva' });
+  });
+
   it('si lo cancela el equipo o se cierra solo, el aviso al conductor tampoco la lleva', async () => {
     const { s, ana } = await preparar();
     const firmar = async () => {

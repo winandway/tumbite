@@ -149,6 +149,7 @@ export function FormularioAcuerdo({
             { etiqueta: t.entregar, lugar: inicial.entregar },
           ]}
         />
+        <Text style={LETRA.secundario}>{t.rutaDelCliente(cliente)}</Text>
         <CampoFecha
           etiqueta={t.dia}
           valor={v.dia}

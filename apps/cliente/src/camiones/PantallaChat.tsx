@@ -285,6 +285,7 @@ export function PantallaChat() {
                       multiline
                       testID="camiones-cambio-nota"
                     />
+                    <Text style={LETRA.secundario}>{t.otraDireccion}</Text>
                     <Boton
                       texto={t.enviarCambio(a.conductor)}
                       cargando={ocupado === 'pedir-cambio'}

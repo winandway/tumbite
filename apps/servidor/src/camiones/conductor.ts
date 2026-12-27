@@ -906,7 +906,11 @@ camionesConductor.post('/conductor/camiones/cargas/:id/acuerdo', async (c) => {
         `INSERT INTO camiones_acuerdos (id, carga_id, cliente_id, conductor_id, vehiculo_id, zona_id, zona_entrega_id,
            carroceria, que_lleva, recoger, entregar, dia, precio, moneda, pais,
            cuando_paga, comision_prevista)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9,
+           -- La dirección se copia en este momento: si el cliente la cambió mientras tanto, va la nueva.
+           (SELECT recoger FROM camiones_cargas WHERE id = ?2),
+           (SELECT entregar FROM camiones_cargas WHERE id = ?2),
+           ?10, ?11, ?12, ?13, ?14, ?15)`,
       )
       .bind(
         id,
@@ -918,8 +922,6 @@ camionesConductor.post('/conductor/camiones/cargas/:id/acuerdo', async (c) => {
         g.zona_entrega_id,
         camion.carroceria,
         d.queLleva,
-        g.recoger,
-        g.entregar,
         d.dia,
         d.precio,
         zona.moneda,
