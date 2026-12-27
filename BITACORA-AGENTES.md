@@ -1,3 +1,4 @@
+2026-12-27 · revisor-calidad · C-LUGARES-SANCIONADOS, segunda vuelta · APROBADO, con menores · 64f09f7d814
 2026-12-27 · revisor-calidad · C-LUGARES-SANCIONADOS segunda vuelta · DEVUELTO: el mapa de Google no volvía del lugar bloqueado; arreglado con prueba en rojo · db559603cd0
 2026-12-27 · desarrollador · C-LUGARES-SANCIONADOS, segunda vuelta (todos los países): código postal al final, más ciudades a secas, alerta del viaje exenta, aviso en chino y en el carrito [para: revisor-calidad] · a medias, sube después del primer empuje · fase-stripe-cuba-buscador-27dic
 2026-12-26 · revisor-calidad · C-LUGARES-SANCIONADOS revisado · APROBADO, con menores · b8629560b3e
