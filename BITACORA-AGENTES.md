@@ -1,3 +1,4 @@
+2026-12-27 · desarrollador · Auditor de Camila (todos los países): la pantalla y la guía interna dicen siempre que «No resuelto» se queda corto y que no es una nota de Camila, en español e inglés; prueba primero en rojo · a medias, falta el revisor, la firma y la nube
 2026-12-27 · desarrollador · C-CAMILA-AUDITOR, reglas 8 (todos los países): «no, no funciona» tras «¿te funcionó?» cuenta siempre, y los cinco casos de Gerencia como pruebas; las dos nuevas primero en rojo · a medias, falta el revisor, la firma y la nube
 2026-12-27 · revisor-calidad · C-CAMILA-AUDITOR, novena lectura, reglas 8 (todos los países) DEVUELTO: «No, no funciona» tras «¿Te funcionó?» ya no cuenta como queja · falló · ace61fdd087
 2026-12-27 · desarrollador · C-CAMILA-AUDITOR, reglas 8 en `fase-camila-auditor-26dic` (todos los países): contar un problema por primera vez no es «sigue igual»; salió de leer la muestra real; prueba primero en rojo · a medias, falta el revisor, la firma y la nube

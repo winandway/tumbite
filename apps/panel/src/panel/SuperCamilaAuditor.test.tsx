@@ -243,6 +243,10 @@ describe('C-CAMILA-AUDITOR: la pestaña «Auditor»', () => {
     render(<SuperCamila idioma="es" />);
     const seccion = await screen.findByTestId('camila-auditor');
     expect(within(seccion).queryByText(/en observación/)).toBeNull();
+    // Los dos límites se quedan, con la muestra revisada o sin ella (Gerencia, 27 dic 2026).
+    const limites = screen.getByTestId('camila-auditor-limites').textContent;
+    expect(limites).toMatch(/no son una nota de Camila/);
+    expect(limites).toMatch(/«No resuelto» se queda corto/);
   });
 
   it('un estado abre sus asuntos de esa misma semana, con la señal en palabras, y trae los demás', async () => {
@@ -326,6 +330,9 @@ describe('C-CAMILA-AUDITOR: la pestaña «Auditor»', () => {
     expect(within(seccion).getByText('Not enough evidence')).toBeTruthy();
     expect(within(seccion).getByText('Cannot be known')).toBeTruthy();
     expect(within(seccion).getByText(/under observation/)).toBeTruthy();
+    expect(screen.getByTestId('camila-auditor-limites').textContent).toMatch(
+      /not a grade for Camila.*“Not solved” falls short/,
+    );
     expect(within(seccion).getByText('3 verified out of 16; 11 with no way to know.')).toBeTruthy();
     expect(within(seccion).getByText('Up to the team: 1')).toBeTruthy();
     expect(seccion.textContent).not.toMatch(/asunto|evidencia/);

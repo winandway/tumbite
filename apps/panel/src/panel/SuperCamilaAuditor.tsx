@@ -32,6 +32,8 @@ const T = {
       'El tema y el «sigue igual» se reconocen por palabras. Un «no» o un «todavía no» sueltos solo cuentan si le acababan de preguntar si se resolvió. Su acierto con estas reglas todavía no se midió a mano.',
     causa:
       '«Confirmado» quiere decir que el resultado llegó después de la respuesta. No prueba que Camila lo causó.',
+    limites:
+      'Estos números no son una nota de Camila. «No resuelto» se queda corto: quien cuenta un problema una sola vez y no vuelve a escribir casi siempre queda en «No se puede saber».',
     observacion:
       'Estas cifras están en observación: el equipo todavía no revisó una muestra a mano. No se usan para decidir nada.',
     numeros: {
@@ -219,6 +221,8 @@ const T = {
       'The topic and “still the same” are recognized by words. A “no” or a “not yet” on its own only counts if they had just been asked whether it was solved. How often these rules are right has not been measured by hand yet.',
     causa:
       '“Confirmed” means the result came after the answer. It does not prove Camila caused it.',
+    limites:
+      'These numbers are not a grade for Camila. “Not solved” falls short: someone who reports a problem only once and does not write again almost always stays in “Cannot be known.”',
     observacion:
       'These figures are under observation: the team has not reviewed a sample by hand yet. They are not used to decide anything.',
     numeros: {
@@ -556,6 +560,9 @@ export function AuditorCamila({
           </li>
         ))}
       </ul>
+      <p className="pista" data-testid="camila-auditor-limites">
+        {t.limites}
+      </p>
       <p className="pista" data-testid="camila-auditor-sin-asunto">
         {t.sinAsunto(datos.totales.sinAsunto)}
       </p>
