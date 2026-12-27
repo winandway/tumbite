@@ -1,3 +1,4 @@
+2026-12-27 · revisor · 87ae555302a y a0f7f892303, leídos sin pruebas · 87ae555302a DEVUELTO (perdía la ciudad y borraba «Diagonal»), corregido en 7e13ba7a0f4 y visto en rojo en la nube; a0f7f892303 APROBADO con menores, sin correr · 87ae555302a
 2026-12-27 · sesión de trenes · 81f962c5dd2 en vivo (staging 20:02:32 UTC, producción 20:07:45 UTC): la dirección larga ya no da error, pero una real con referencias dio 0 sugerencias; se quitan las referencias antes de buscar (C-DIRECCION-LARGA, todos los países) · a la nube · fase-tren-27dic-direccion-referencias
 2026-12-27 · sesión de trenes · entra el guion de Camiones 077b01577de (Venezuela, solo sitio de pruebas; revisor APROBADO según su autor), ya con saludDelGuion · fase-tren-27dic-simulador
 2026-12-27 · sesión de trenes · guion del simulador al día: la entrega se cierra deslizando y el viaje empieza sin código (todos los países) · sin correr todavía contra el sitio de pruebas · fase-tren-27dic-simulador

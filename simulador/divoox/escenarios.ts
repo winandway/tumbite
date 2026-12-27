@@ -474,7 +474,9 @@ export const ESCENARIOS: readonly Esc[] = [
           rep!.deslizarEntrega(pid, CASA),
         ]);
         await estadoEs(ctx, pid, 'entregado');
-        e.comprobar(x.ok && y.ok, 'ninguno de los dos toques responde error', [
+        // El segundo toque puede encontrar el pedido ya cerrado (409): lo que importa es una sola entrega.
+        const bien = [x, y].every((r) => r.ok || r.estado === 409) && (x.ok || y.ok);
+        e.comprobar(bien, 'un toque entrega y el otro no rompe nada', [
           `${x.estado} ${x.texto}`,
           `${y.estado} ${y.texto}`,
         ]);
