@@ -45,6 +45,13 @@ const AJENO_EN_INGLES = [
   'zelle',
 ];
 
+/**
+ * Camiones existe solo en Venezuela, y su caso en inglés es el de quien está en Estados Unidos y contrata
+ * un camión para su familia allá (dictado por Richard; decisión de Gerencia, 26 dic 2026). Estas dos guías
+ * nombran el país, y nada más de la lista.
+ */
+const CAMIONES_EN_VENEZUELA = new Set(['hire-a-truck', 'offer-your-truck']);
+
 const todas = (idioma: 'es' | 'en'): Guia[] => [
   ...GUIAS_CARRO[idioma].pasajero,
   ...GUIAS_CARRO[idioma].conductor,
@@ -165,10 +172,15 @@ describe('C-DOCS-SEMANA: guías nuevas publicadas con capturas reales', () => {
     expect(todasEn.length).toBeGreaterThan(100);
     for (const g of todasEn) {
       const texto = JSON.stringify({ ...g, id: '' }).toLowerCase();
-      for (const ajeno of [...AJENO_EN_INGLES, 'caracas', 'bcv', 'cédula', 'national id'])
+      for (const ajeno of [...AJENO_EN_INGLES, 'caracas', 'bcv', 'cédula', 'national id']) {
+        if (ajeno === 'venezuela' && CAMIONES_EN_VENEZUELA.has(g.id)) continue;
         expect(texto, `${g.id}: ${ajeno}`).not.toContain(ajeno);
+      }
       for (const c of g.capturas ?? []) expect(c.src, g.id).not.toMatch(/-ve-/);
     }
+    expect(JSON.stringify(todasEn.find((g) => g.id === 'hire-a-truck'))).toMatch(
+      /If you are in the United States/,
+    );
     expect(guion('capturas-flex.mjs')).toMatch(
       /idiomaPasada === 'en' \? NOMBRES\.en : NOMBRES\.es/,
     );
