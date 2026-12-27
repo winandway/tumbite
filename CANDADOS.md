@@ -1106,6 +1106,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PEDIDO-PROGRAMADO](docs/candados/C-PEDIDO-PROGRAMADO.md) · C-PEDIDO-PROGRAMADO (29 oct 2026) — todos los países
 - [C-PEDIDO-PRUEBA](docs/candados/C-PEDIDO-PRUEBA.md) · C-PEDIDO-PRUEBA (2 nov 2026, BRE-4) — todos los países
 - [C-PEDIDO-SE-CIERRA](docs/candados/C-PEDIDO-SE-CIERRA.md) · C-PEDIDO-SE-CIERRA.md
+- [C-PEDIDO-SE-SUBE](docs/candados/C-PEDIDO-SE-SUBE.md) · C-PEDIDO-SE-SUBE · lo que se le pide de nuevo a un conductor se sube en un toque desde el inicio, también con la app ya instalada, y quien quedó atrapado sale solo (26 dic 2026, Richard: «cuando a una persona se le pide un documento nuevamente, queda atascada y no puede subir el otro documento») — todos los países · servidor y Driver
 - [C-PEDIDOS-FAVORITOS](docs/candados/C-PEDIDOS-FAVORITOS.md) · C-PEDIDOS-FAVORITOS: pestaña Pedidos real, Favoritos reales y recibo (puntos 12 y 13, 18 oct 2026)
 - [C-PEDIR-NO-QUITA-VERDE](docs/candados/C-PEDIR-NO-QUITA-VERDE.md) · C-PEDIR-NO-QUITA-VERDE — pedir de nuevo UNA foto no rechaza el vehículo ni quita el verde (30 nov 2026, EMERGENCIA, caso Victor VE-TUC-000008) — todos los países
 - [C-PEDIR-OTRA-VEZ](docs/candados/C-PEDIR-OTRA-VEZ.md) · C-PEDIR-OTRA-VEZ (29 oct 2026) — todos los países

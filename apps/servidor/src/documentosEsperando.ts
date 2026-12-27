@@ -4,7 +4,7 @@ import { enviarCorreo } from './correo';
 import { zonaRealSql } from './cuentaPais';
 import type { Env } from './env';
 import { notificar } from './notificaciones';
-import { APRUEBAN_SIN_MIRAR } from './pedidosReemplazo';
+import { APRUEBAN_SIN_MIRAR, datosDelPedido } from './pedidosReemplazo';
 import { NUEVA_SQL, SUBIDAS_SQL } from './rutas/kycBandeja';
 
 /**
@@ -199,7 +199,7 @@ export const DIAS_ENTRE_RECORDATORIOS = 3;
 export const DIAS_RECORDAR_PEDIDO = 30;
 /** Solo de día, en la hora de la zona de cada conductor (la misma pieza de los recordatorios del registro). */
 export const HORAS_RECORDAR = { desde: 8, hasta: 21 } as const;
-const MARCA_RECORDATORIO = -3;
+export const MARCA_RECORDATORIO = -3;
 const sqlFecha = (d: Date) => d.toISOString().slice(0, 19).replace('T', ' ');
 /** La hora local del conductor, en minutos. Una zona mal escrita no tumba la vuelta: cae en Caracas. */
 const minutosLocales = (zona: string, ahora: Date) => {
@@ -208,6 +208,12 @@ const minutosLocales = (zona: string, ahora: Date) => {
   } catch {
     return momentoEn('America/Caracas', ahora).minutos;
   }
+};
+
+/** ¿Es una hora en que se le puede avisar, en la zona del conductor? */
+export const esDeDiaEn = (zona: string, ahora: Date): boolean => {
+  const local = minutosLocales(zona, ahora);
+  return local >= HORAS_RECORDAR.desde * 60 && local < HORAS_RECORDAR.hasta * 60;
 };
 
 /** Cómo se nombra cada pedido en el recordatorio (va en una lista, después de dos puntos). */
@@ -234,9 +240,12 @@ const lista = (partes: string[], i: 'es' | 'en') =>
     ? (partes[0] ?? '')
     : `${partes.slice(0, -1).join(', ')} ${i === 'en' ? 'and' : 'y'} ${partes.at(-1) ?? ''}`;
 
+export const nombresDeLoPedido = (claves: readonly string[], i: 'es' | 'en') =>
+  lista([...new Set([...claves].sort().map((c) => pedidoDe(c, i)))], i);
+
 /** El recordatorio: qué le falta y dónde se sube. `enPausa` = ya se cumplió el plazo. Puro. */
 export function textoLoPedido(claves: string[], enPausa: boolean, i: 'es' | 'en') {
-  const que = lista([...new Set([...claves].sort().map((c) => pedidoDe(c, i)))], i);
+  const que = nombresDeLoPedido(claves, i);
   if (i === 'en')
     return {
       titulo: 'You still need to send something',
@@ -259,7 +268,7 @@ export function textoLoPedido(claves: string[], enPausa: boolean, i: 'es' | 'en'
  * al subir (la licencia desde el perfil, la cédula por la ruta vieja), y el equipo puede aprobar lo que
  * había sin cerrarlo. A ese no se le insiste: ya cumplió, aunque el pedido siga abierto.
  */
-const YA_LLEGO = `(
+export const LO_PEDIDO_YA_LLEGO = `(
   EXISTS (SELECT 1 FROM verificacion_fotos f WHERE f.conductor_id = p.conductor_id
            AND f.estado = 'vigente' AND f.creado_en > p.creado_en
            AND ((p.clave = 'cedula' AND f.paso IN ('doc_frente', 'doc_reverso'))
@@ -315,7 +324,7 @@ export async function recordarLoPedido(
           AND p.creado_en <= datetime(?1, '-${HORAS_PEDIDO_SIN_SUBIR} hours')
           AND p.creado_en >= datetime(?1, '-${DIAS_RECORDAR_PEDIDO} days')
           AND u.rol = 'repartidor' AND u.es_prueba = 0 AND u.activo = 1
-          AND NOT ${YA_LLEGO}
+          AND NOT ${LO_PEDIDO_YA_LLEGO}
           AND NOT EXISTS (SELECT 1 FROM avisos_vencimiento a
                            WHERE a.dias = ${MARCA_RECORDATORIO}
                              AND a.documento_id >= 'pedido|' || p.conductor_id || '|' || ?2
@@ -328,8 +337,7 @@ export async function recordarLoPedido(
   // Un recordatorio por conductor, con todo lo que le falta; solo a quien le toca de día en su zona.
   const porConductor = new Map<string, { claves: string[]; pausa: boolean }>();
   for (const r of results) {
-    const local = minutosLocales(r.zona_horaria, ahora);
-    if (local < HORAS_RECORDAR.desde * 60 || local >= HORAS_RECORDAR.hasta * 60) continue;
+    if (!esDeDiaEn(r.zona_horaria, ahora)) continue;
     const c = porConductor.get(r.id) ?? { claves: [], pausa: false };
     c.claves.push(r.clave);
     c.pausa ||= Boolean(Number(r.pausa));
@@ -351,7 +359,7 @@ export async function recordarLoPedido(
     try {
       await avisar(env, db, { id, app: 'repartidor' }, (i) => ({
         ...textoLoPedido(claves, c.pausa, i === 'en' ? 'en' : 'es'),
-        datos: { tipo: 'papeles', documento: claves[0] ?? '' },
+        datos: datosDelPedido(claves[0] ?? ''),
       }));
       enviados += 1;
     } catch (e) {

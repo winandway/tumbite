@@ -259,7 +259,8 @@ export function papelesConPedidos<P extends { papel: PapelDelConductor; estado: 
   pedidos: readonly { clave: string; motivo: string }[],
 ): (P & { motivo: string })[] {
   return papeles.map((p) => {
-    if (p.estado !== 'aprobado') return p;
+    // C-PEDIDO-SE-SUBE: también lo que estaba «en revisión» al pedirlo (así pide el robot).
+    if (p.estado !== 'aprobado' && p.estado !== 'en_revision') return p;
     const pedido = pedidos.find((x) => PAPEL_DE_PEDIDO.get(x.clave) === p.papel);
     return pedido ? { ...p, estado: 'repetir', motivo: pedido.motivo } : p;
   });

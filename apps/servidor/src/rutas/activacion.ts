@@ -20,6 +20,7 @@ import {
   guardarDiasReemplazo,
   pideSinMirar,
   quitarPausaDelPedido,
+  datosDelPedido,
 } from '../pedidosReemplazo';
 import { enviarUno } from '../whatsappFalta';
 import { personaDe } from './whatsappFalta';
@@ -236,7 +237,7 @@ export async function pedirDeNuevo(
       : textos;
   await notificar(env, db, { id, app: 'repartidor' }, (i) => ({
     ...enIdioma(i === 'en' ? 'en' : 'es')[i === 'en' ? 'en' : 'es'],
-    datos: { tipo: 'papeles', documento: d.clave },
+    datos: datosDelPedido(d.clave),
   })).catch((err: unknown) => console.error('kyc: aviso de pedir de nuevo', String(err)));
   // Y por WhatsApp, con la plantilla «te falta» ya aprobada (consentimiento, topes y país: los de
   // siempre; si no se puede, queda el aviso de la app y no falla nada).
@@ -298,12 +299,12 @@ activacion.post('/admin/conductores/:id/kyc/pedido/aprobar', async (c) => {
       ? {
           titulo: 'All good with what we asked for',
           cuerpo: 'Our team reviewed it and you do not need to send it again.',
-          datos: { tipo: 'papeles', documento: d.clave },
+          datos: datosDelPedido(d.clave),
         }
       : {
           titulo: 'Ya está bien lo que te pedimos',
           cuerpo: 'El equipo lo revisó y no hace falta que lo mandes de nuevo.',
-          datos: { tipo: 'papeles', documento: d.clave },
+          datos: datosDelPedido(d.clave),
         },
   ).catch((e: unknown) => console.error('pedido aprobado: aviso', String(e)));
   return c.json({ ok: true });
@@ -330,12 +331,12 @@ activacion.post('/admin/conductores/:id/kyc/pedido/quitar-pausa', async (c) => {
       ? {
           titulo: 'You can work again',
           cuerpo: 'We lifted the pause. Please still send what we asked for when you can.',
-          datos: { tipo: 'papeles', documento: d.clave },
+          datos: datosDelPedido(d.clave),
         }
       : {
           titulo: 'Ya puedes volver a trabajar',
           cuerpo: 'Te quitamos la pausa. Igual manda lo que te pedimos cuando puedas.',
-          datos: { tipo: 'papeles', documento: d.clave },
+          datos: datosDelPedido(d.clave),
         },
   ).catch((e: unknown) => console.error('pedido sin pausa: aviso', String(e)));
   return c.json({ ok: true });
