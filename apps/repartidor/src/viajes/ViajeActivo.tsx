@@ -1,5 +1,5 @@
 import { ZoomViaje, useZoomViaje } from './ZoomViaje';
-import { cabeElZoom, topeDeLaHoja } from './escudoLibre';
+import { cabeElZoom, chatEnFila, topeDeLaHoja } from './escudoLibre';
 import { CuentaTarifa } from './CuentaTarifa';
 import { EmergenciaViaje } from './EmergenciaViaje';
 import { type TerceroOferta, textosTercero } from './tercero';
@@ -1353,6 +1353,18 @@ export function ViajeActivo({
     altoHoja,
     huecoLogo: HUECO_LOGO_MAPA,
   });
+  const conNavegar = viaje.estado !== 'conductor_llego' && !enParada;
+  const conLlamada = formasDeLlamar.length > 0 || Boolean(viaje.llamada_oculta);
+  // Sin mapa, siempre en fila; con mapa, solo si en columna taparían «Navegar».
+  const botonesEnFila =
+    sinIniciar ||
+    chatEnFila({
+      altoPantalla,
+      altoLetrero,
+      altoHoja,
+      conNavegar,
+      botones: 1 + (conLlamada ? 1 : 0) + (siguiendo ? 0 : 1),
+    });
   const accionDeLaHoja = <AccionFijaEnLinea registro={accionHoja} />;
 
   return (
@@ -1444,7 +1456,7 @@ export function ViajeActivo({
                 alignItems: 'flex-end',
                 gap: 10,
                 // Sin mapa, en fila: la pantalla de la espera se queda con el alto.
-                flexDirection: sinIniciar ? 'row' : 'column',
+                flexDirection: botonesEnFila ? 'row' : 'column',
               }}
             >
               {/* C-HOJA-MINIMA: el chat y la llamada flotan sobre el mapa, a la derecha (con la hoja
@@ -1459,7 +1471,7 @@ export function ViajeActivo({
                   setHojaAbierta(true);
                 }}
               />
-              {formasDeLlamar.length || viaje.llamada_oculta ? (
+              {conLlamada ? (
                 <BotonRedondoMapa
                   icono="call-outline"
                   etiqueta={tm.llamar}
@@ -1508,7 +1520,12 @@ export function ViajeActivo({
         ) : null}
         <HojaViaje
           abierta={hojaAbierta}
-          altoMaximo={topeDeLaHoja(altoPantalla, sinIniciar ? 0 : HUECO_LOGO_MAPA)}
+          altoMaximo={topeDeLaHoja({
+            altoPantalla,
+            altoLetrero: sinIniciar ? null : altoLetrero,
+            conNavegar,
+            huecoLogo: HUECO_LOGO_MAPA,
+          })}
           alAlternar={() => setHojaAbierta((x) => !x)}
           etiquetaAlternar={
             !hojaAbierta ? tm.verDetalles : sinIniciar ? tm.ocultarDetalles : tm.verMapa
@@ -1527,28 +1544,6 @@ export function ViajeActivo({
                     cargando={subiendoFoto}
                     secundario={Boolean(viaje.paquete_foto || fotoLocal)}
                   />
-                ) : null}
-                {/* C-PIN-CON-SALIDA: el pasajero confirmó desde su app; se empieza sin código. */}
-                {abordaje && (viaje.estado === 'conductor_llego' || viaje.estado === 'asignado') ? (
-                  <View
-                    testID="viaje-abordaje-confirmado"
-                    accessibilityRole="summary"
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 10,
-                      borderWidth: 1.5,
-                      borderColor: '#1E7F43',
-                      borderRadius: 14,
-                      padding: 14,
-                      backgroundColor: DK.blanco,
-                    }}
-                  >
-                    <Icono nombre="checkmark-circle" tamano={26} color="#1E7F43" />
-                    <Text style={{ flex: 1, color: '#1E7F43', fontWeight: '700', fontSize: 16 }}>
-                      {t.abordajeConfirmado}
-                    </Text>
-                  </View>
                 ) : null}
                 {accionDeLaHoja}
                 {pideCodigoRecogida || pideCodigoEntrega ? (
@@ -1681,6 +1676,31 @@ export function ViajeActivo({
                   </Text>
                   <Text style={{ color: COLOR.aviso, fontWeight: '800' }}>{tm.verDetalles}</Text>
                 </Pressable>
+              ) : null}
+              {/* C-PIN-CON-SALIDA: el pasajero confirmó desde su app; se empieza sin código. Es un
+                  aviso: va al final del resumen, pegado al botón, y con letra enorme se desliza. */}
+              {abordaje && (viaje.estado === 'conductor_llego' || viaje.estado === 'asignado') ? (
+                <View
+                  testID="viaje-abordaje-confirmado"
+                  accessibilityRole="summary"
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 10,
+                    borderWidth: 1.5,
+                    borderColor: '#1E7F43',
+                    borderRadius: 14,
+                    padding: 14,
+                    marginTop: -8,
+                    marginBottom: 8,
+                    backgroundColor: DK.blanco,
+                  }}
+                >
+                  <Icono nombre="checkmark-circle" tamano={26} color="#1E7F43" />
+                  <Text style={{ flex: 1, color: '#1E7F43', fontWeight: '700', fontSize: 16 }}>
+                    {t.abordajeConfirmado}
+                  </Text>
+                </View>
               ) : null}
             </View>
           }

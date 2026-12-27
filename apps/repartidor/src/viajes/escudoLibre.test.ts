@@ -2,11 +2,17 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  AIRE_NAVEGAR,
+  BOTON_AIRE,
+  BOTON_LADO,
   ESCUDO_LADO,
   ESCUDO_SUBE,
+  NAVEGAR_ALTO,
+  NAVEGAR_BAJA,
   ZOOM_ALTO,
   ZOOM_BAJA,
   cabeElZoom,
+  chatEnFila,
   topeDeLaHoja,
 } from './escudoLibre';
 
@@ -57,50 +63,229 @@ describe('C-ESCUDO-LIBRE · el escudo del viaje, entero en cualquier pantalla y 
         }
   });
 
-  /** Dónde empieza el escudo, contado desde el borde de arriba del mapa: negativo = fuera. */
-  const arribaDelEscudo = (alto: number, natural: number, hueco: number) =>
-    alto -
-    Math.min(natural, topeDeLaHoja(alto, hueco) ?? natural) -
-    ESCUDO_SUBE -
-    hueco -
-    ESCUDO_LADO;
+  type Caso = {
+    alto: number;
+    /** `null`: antes de «Iniciar» (viaje de pasajeros), sin letrero ni mapa. */
+    letrero: number | null;
+    natural: number;
+    conNavegar: boolean;
+    /** Lo que nunca se desliza: asa + botones de la acción + relleno de abajo. */
+    fijo: number;
+    botones?: number;
+  };
+  /** La pantalla ya pintada: dónde queda cada cosa, contado desde el borde de arriba del mapa. */
+  const pintar = (c: Caso) => {
+    const botones = c.botones ?? 2;
+    const tope = Math.max(
+      topeDeLaHoja({
+        altoPantalla: c.alto,
+        altoLetrero: c.letrero,
+        conNavegar: c.conNavegar,
+        huecoLogo: HUECO_LOGO,
+      })!,
+      c.fijo,
+    );
+    const hoja = Math.min(c.natural, tope);
+    const cima = c.alto - hoja;
+    const hueco = c.letrero == null ? 0 : HUECO_LOGO;
+    const fila =
+      c.letrero == null ||
+      chatEnFila({
+        altoPantalla: c.alto,
+        altoLetrero: c.letrero,
+        altoHoja: hoja,
+        conNavegar: c.conNavegar,
+        botones,
+      });
+    const altoBotones = fila ? BOTON_LADO : botones * BOTON_LADO + (botones - 1) * BOTON_AIRE;
+    return {
+      hoja,
+      cima,
+      fila,
+      escudo: cima - ESCUDO_SUBE - hueco - ESCUDO_LADO,
+      chat: cima - ESCUDO_SUBE - altoBotones,
+      finNavegar: c.conNavegar ? c.letrero! + NAVEGAR_BAJA + NAVEGAR_ALTO : (c.letrero ?? 0),
+    };
+  };
+  const enteros = (c: Caso) => {
+    const p = pintar(c);
+    // El botón de la acción cabe con su alto real, sin deslizar.
+    expect(p.hoja).toBeGreaterThanOrEqual(Math.min(c.fijo, c.natural));
+    // La hoja no toca «Navegar», y el chat y la llamada tampoco.
+    expect(p.cima).toBeGreaterThanOrEqual(p.finNavegar);
+    expect(p.chat).toBeGreaterThanOrEqual(p.finNavegar);
+    // El escudo, entero y bajo el letrero.
+    expect(p.escudo).toBeGreaterThanOrEqual(c.letrero ?? 8);
+    return p;
+  };
 
-  it('320 × 568, letra al máximo y mensaje nuevo: la hoja (524, medida) ya no lo saca de la pantalla', () => {
-    const alto = 568 - 32;
-    expect(alto - 524 - ESCUDO_SUBE - HUECO_LOGO - ESCUDO_LADO).toBeLessThan(0);
-    expect(arribaDelEscudo(alto, 524, HUECO_LOGO)).toBe(8);
-    // Con la franja de «sin señal» además, igual.
-    expect(arribaDelEscudo(alto, 600, HUECO_LOGO)).toBe(8);
+  /** Alto real de los botones con su letra: el deslizador es fijo; los otros crecen por renglón. */
+  const DESLIZADOR = 60;
+  const boton = (renglones: number, letra: number) =>
+    Math.max(52, Math.ceil(renglones * 16.5 * 1.5 * letra) + 2);
+  const RELLENO = 48;
+  const asa = (letra: number) => Math.ceil(18 + 12 * 1.5 * letra);
+  const ETAPAS = [
+    ['camino a la recogida', true, false, () => DESLIZADOR],
+    [
+      'camino, código escrito',
+      true,
+      false,
+      (l: number) => DESLIZADOR + 8 + boton(l > 1.3 ? 2 : 1, l),
+    ],
+    ['en el punto, sin código', false, true, () => DESLIZADOR],
+    ['en el punto, código por escribir', false, true, (l: number) => boton(l > 1.3 ? 2 : 1, l)],
+    [
+      'en el punto, código escrito',
+      false,
+      true,
+      (l: number) => DESLIZADOR + 8 + boton(l > 1.3 ? 2 : 1, l),
+    ],
+    ['en viaje', true, false, () => DESLIZADOR],
+    [
+      'en viaje, envío con código',
+      true,
+      false,
+      (l: number) => DESLIZADOR + 8 + boton(l > 1 ? 3 : 2, l),
+    ],
+    ['parada', false, false, () => DESLIZADOR],
+  ] as const;
+  const PANTALLAS = [
+    ['320 × 568', 536],
+    ['360 × 640', 603],
+    ['360 × 800', 754],
+    ['normal', 840],
+  ] as const;
+  const LETRAS = [
+    ['normal', 1, 74],
+    ['1,3', 1.3, 84],
+    ['máxima', 1.6, 92],
+  ] as const;
+  /** Lo que suma cada aviso al resumen (medido: mensaje 192 y «sin señal» 173 con la letra máxima). */
+  const AVISOS = [
+    ['sin aviso', 0],
+    ['mensaje nuevo', 192],
+    ['sin señal', 173],
+    ['las dos', 365],
+  ] as const;
+
+  for (const [etapa, conNavegar, sinIniciar, accion] of ETAPAS)
+    for (const [pantalla, alto] of PANTALLAS)
+      it(`${etapa} · ${pantalla}: escudo, «Navegar», chat y botón enteros con toda letra y aviso`, () => {
+        for (const [, letra, letrero] of LETRAS)
+          for (const [, aviso] of AVISOS)
+            for (const botones of [1, 2, 3]) {
+              const fijo = asa(letra) + accion(letra) + RELLENO;
+              enteros({
+                alto,
+                letrero: sinIniciar ? null : letrero,
+                natural: fijo + Math.ceil(110 * letra) + aviso,
+                conNavegar,
+                fijo,
+                botones,
+              });
+            }
+      });
+
+  it.each([
+    ['320 × 568, letra al máximo, sin aviso', 536, 92, 333],
+    ['320 × 568, letra al máximo, mensaje', 536, 92, 524],
+    ['320 × 568, letra al máximo, sin señal', 536, 92, 505],
+    ['320 × 568, letra normal, mensaje', 536, 74, 353],
+    ['320 × 568, letra normal, las dos', 536, 74, 437],
+    ['320 × 568, letra normal, sin señal', 536, 74, 324],
+    ['360 × 640, letra al máximo, mensaje', 603, 92, 496],
+    ['360 × 640, letra al máximo, sin señal', 603, 92, 478],
+    ['360 × 640, letra al máximo, las dos', 603, 92, 640],
+    ['360 × 800, letra al máximo, mensaje', 754, 92, 496],
+  ])('%s (medida, algo quedaba tapado): ahora todo entero', (_n, alto, letrero, natural) => {
+    const p = enteros({ alto, letrero, natural, conNavegar: true, fijo: 156 });
+    expect(p.fila).toBe(true);
+    // El resumen conserva un trozo a la vista, que se desliza.
+    expect(p.hoja - 156).toBeGreaterThanOrEqual(90);
   });
 
   it.each([
-    ['320 × 568, letra al máximo, sin señal', 536, 332],
-    ['320 × 568, letra normal, mensaje nuevo', 536, 353],
-    ['320 × 568, letra 1.3, mensaje nuevo', 536, 424],
-    ['360 × 640, letra al máximo, mensaje nuevo', 603, 496],
-    ['360 × 800, letra al máximo, mensaje nuevo', 754, 496],
-  ])('%s (medida): la hoja queda igual', (_n, alto, hoja) => {
-    expect(topeDeLaHoja(alto, HUECO_LOGO)!).toBeGreaterThanOrEqual(hoja);
+    ['320 × 568, letra normal, sin aviso', 536, 74, 240],
+    ['360 × 640, letra normal, sin aviso', 603, 74, 240],
+    ['360 × 640, letra normal, mensaje', 603, 74, 336],
+    ['360 × 640, letra al máximo, sin aviso', 603, 92, 333],
+    ['360 × 800, letra al máximo, sin aviso', 754, 92, 333],
+  ])('%s (medida, todo libre): nada cambia de sitio', (_n, alto, letrero, natural) => {
+    const p = enteros({ alto, letrero, natural, conNavegar: true, fijo: 156 });
+    expect(p).toMatchObject({ hoja: natural, fila: false });
   });
 
-  it('con cualquier alto y cualquier hoja, el escudo queda entero, también antes de «Iniciar»', () => {
-    for (const hueco of [0, HUECO_LOGO])
-      for (let alto = 400; alto <= 1000; alto += 8)
-        for (let natural = 120; natural <= 1200; natural += 40)
-          expect(arribaDelEscudo(alto, natural, hueco)).toBeGreaterThanOrEqual(8);
-    expect(topeDeLaHoja(null, HUECO_LOGO)).toBeUndefined();
+  it('en todas las medidas: donde ya estaba todo libre, ni la hoja ni los botones se mueven', () => {
+    for (let alto = 480; alto <= 1000; alto += 8)
+      for (const letrero of [74, 84, 92])
+        for (const conNavegar of [true, false])
+          for (const botones of [2, 3])
+            for (let natural = 160; natural < alto; natural += 5) {
+              const fin = conNavegar ? letrero + NAVEGAR_BAJA + NAVEGAR_ALTO : letrero;
+              const cima = alto - natural - ESCUDO_SUBE;
+              const columna = botones * BOTON_LADO + (botones - 1) * BOTON_AIRE;
+              const libre = cima - columna >= fin && cima - HUECO_LOGO - ESCUDO_LADO >= letrero;
+              if (!libre) continue;
+              const p = pintar({ alto, letrero, natural, conNavegar, fijo: 156, botones });
+              expect(p).toMatchObject({ hoja: natural, fila: false });
+            }
   });
 
-  it('la hoja corta respeta ese tope y lo que no cabe se desliza; el botón de abajo siempre queda', () => {
-    expect(viaje).toContain(
-      'altoMaximo={topeDeLaHoja(altoPantalla, sinIniciar ? 0 : HUECO_LOGO_MAPA)}',
+  it('antes de medir la pantalla, sin tope y en columna, como siempre', () => {
+    const m = { altoPantalla: null, altoLetrero: 116, conNavegar: true };
+    expect(topeDeLaHoja({ ...m, huecoLogo: HUECO_LOGO })).toBeUndefined();
+    expect(chatEnFila({ ...m, altoHoja: 250, botones: 2 })).toBe(false);
+  });
+
+  it('a lo ancho caben: el escudo y «Navegar», y el escudo con la fila de tres botones, en 320', () => {
+    const libre = 320 - 24;
+    // «Navegar» con la letra al máximo, medido en el emulador: 166.
+    expect(ESCUDO_LADO + 166).toBeLessThan(libre);
+    expect(ESCUDO_LADO + 3 * BOTON_LADO + 2 * BOTON_AIRE).toBeLessThan(libre);
+    expect(AIRE_NAVEGAR).toBeGreaterThan(0);
+  });
+
+  it('la pantalla usa ese tope y esa fila', () => {
+    expect(viaje).toMatch(
+      /altoMaximo=\{topeDeLaHoja\(\{\s*altoPantalla,\s*altoLetrero: sinIniciar \? null : altoLetrero,\s*conNavegar,\s*huecoLogo: HUECO_LOGO_MAPA,\s*\}\)\}/,
     );
+    expect(viaje).toContain("const conNavegar = viaje.estado !== 'conductor_llego' && !enParada;");
+    expect(viaje).toContain("flexDirection: botonesEnFila ? 'row' : 'column',");
+    expect(viaje).toContain('botones: 1 + (conLlamada ? 1 : 0) + (siguiendo ? 0 : 1),');
+    expect(viaje).toContain(`top: altoLetrero + ${NAVEGAR_BAJA} }`);
+    const navegar = piezas.slice(piezas.indexOf('export function BotonNavegarMapa'));
+    expect(navegar.slice(0, navegar.indexOf('<Text'))).toContain(`height: ${NAVEGAR_ALTO},`);
+  });
+
+  it('el botón de la acción nunca se desliza y su alto real manda sobre el tope', () => {
     const hoja = piezas.slice(piezas.indexOf('export function HojaViaje('));
-    expect(hoja).toContain('maxHeight: abierta ? undefined : altoMaximo,');
+    expect(hoja).toContain('maxHeight: abierta ? undefined : tope,');
+    expect(hoja).toContain('Math.max(altoMaximo, altoAsa + altoAccion + relleno)');
+    expect(hoja).toContain('setAltoAccion(Math.ceil(ev.nativeEvent.layout.height))');
+    expect(hoja).toContain('setAltoAsa(Math.ceil(ev.nativeEvent.layout.height))');
     const resumen = hoja.slice(hoja.indexOf('testID="viaje-resumen"'), hoja.indexOf('{resumen}'));
     expect(resumen).toContain('scrollEnabled={!abierta}');
     expect(resumen).toContain('flexGrow: 0, flexShrink: abierta ? 0 : 1');
     expect(hoja.indexOf('{accion}')).toBeGreaterThan(hoja.lastIndexOf('</ScrollView>'));
+    // «Llegué», «Iniciar», «Completar» y el código van en `accion`; ninguno en `resumen`.
+    const accion = viaje.slice(viaje.indexOf('          accion={'), viaje.indexOf('resumen={'));
+    expect(accion).toContain('{accionDeLaHoja}');
+    expect(accion).toContain("'viaje-escribir-codigo'");
+    // El aviso largo de «ya confirmó» no roba sitio al botón: va en el resumen.
+    expect(accion).not.toContain('viaje-abordaje-confirmado');
+    const deslizador = readFileSync(
+      join(__dirname, '../../../../packages/movil/src/Deslizador.tsx'),
+      'utf8',
+    );
+    expect(deslizador).toContain(`const ALTO_ACCION = ${DESLIZADOR};`);
+  });
+
+  it('con el botón más alto que el sitio libre (foto y código de un envío), se ve entero igual', () => {
+    const fijo = 48 + 48 + 60 + 8 + 122 + 8 + 82;
+    const p = pintar({ alto: 536, letrero: 92, natural: 600, conNavegar: false, fijo });
+    expect(p.hoja).toBe(fijo);
+    expect(p.escudo).toBeGreaterThanOrEqual(8);
   });
 
   it('antes de medir la pantalla, como siempre', () => {
