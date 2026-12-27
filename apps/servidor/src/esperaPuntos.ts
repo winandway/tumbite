@@ -5,6 +5,7 @@ import {
   type ReglaEsperaPuntos,
   puntosParaElServicio,
 } from '@tumbite/compartido';
+import { SIN_COBRO_RETENIDO } from './cobroRetenido';
 
 /**
  * C-ESPERA-PUNTOS (13 dic 2026, Richard; candados de Gerencia) — los viajes de personas en dólares con
@@ -87,6 +88,7 @@ export async function conciliarPuntosEspera(db: D1Database, clienteId: string): 
                            JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
                            LEFT JOIN espera_puntos_regla_viaje r ON r.operacion_id = o.id
                           WHERE o.cliente_id = ?1 AND v.estado = 'terminado' AND o.creado_en >= ?2
+                            AND ${SIN_COBRO_RETENIDO('o.id')}
                             AND ${SQL_VIAJE_CON_PUNTOS}
                             AND NOT EXISTS (SELECT 1 FROM espera_puntos x
                                              WHERE x.referencia = 'ganados:' || o.id)) e

@@ -20,6 +20,7 @@ import {
   siguienteNivel,
   unidadesQueCuentan,
 } from '@tumbite/compartido';
+import { SIN_COBRO_RETENIDO } from '../cobroRetenido';
 import type { Env } from '../env';
 
 /**
@@ -423,11 +424,11 @@ export async function itemsParaHito(db: D1Database, rid: string): Promise<ItemHi
       .all<{ cliente_id: string; tipo: string; pagado: number; reclamo: number }>(),
     db
       .prepare(
-        `SELECT o.cliente_id, COALESCE(v.distancia_m_real, 0) AS m FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
+        `SELECT o.cliente_id, COALESCE(v.distancia_m_real, 0) AS m, ${SIN_COBRO_RETENIDO('o.id')} AS pagado FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
           WHERE o.conductor_id = ? AND v.estado = 'terminado'`,
       )
       .bind(rid)
-      .all<{ cliente_id: string; m: number }>(),
+      .all<{ cliente_id: string; m: number; pagado: number }>(),
     db
       .prepare(
         `SELECT r.id, r.empresa_id, r.estado,
@@ -458,7 +459,7 @@ export async function itemsParaHito(db: D1Database, rid: string): Promise<ItemHi
     ...viajes.results.map((v): ItemHito => ({
       servicio: 'express',
       cliente: v.cliente_id,
-      pagado: true,
+      pagado: Boolean(v.pagado),
       distanciaKm: Number(v.m) / 1000,
       propio: v.cliente_id === rid,
     })),
