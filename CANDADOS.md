@@ -976,6 +976,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-MINIMA-CON-AVISO](docs/candados/C-MINIMA-CON-AVISO.md) · C-MINIMA-CON-AVISO · la versión obligatoria sube con ocho horas de aviso y cuando la mitad ya actualizó (25 dic 2026, Richard por Gerencia) — todos los países · servidor (reloj «aviso_version») · Driver, Divoox y Merchant en Android
 - [C-MIRAR-SIN-CUENTA](docs/candados/C-MIRAR-SIN-CUENTA.md) · C-MIRAR-SIN-CUENTA (4 nov 2026, Gerencia con el dictamen previo del auditor de tiendas, Apple 5.1.1 v). Todos los países.
 - [C-MIS-COMERCIOS](docs/candados/C-MIS-COMERCIOS.md) · C-MIS-COMERCIOS y C-VENTA-COMERCIO · «Mis comercios» del Gerente de Zona y su venta de saldo a comercios (1 dic 2026, Richard por Gerencia: «todo el que le recargue saldo, él lo tiene que ver, en qué estado está») — todos los países · servidor, panel, panel del agente y Driver
+- [C-MISMO-TOQUE](docs/candados/C-MISMO-TOQUE.md) · C-MISMO-TOQUE — los reintentos de una emergencia del viaje son un solo toque (27 dic 2026, orden de Gerencia) — todos los países · servidor
 - [C-MODELO-GERENTE-ZONA](docs/candados/C-MODELO-GERENTE-ZONA.md) · C-MODELO-GERENTE-ZONA — un solo Gerente de Zona; el modelo de líneas con jefe queda apagado (30 nov 2026, Richard vía Gerencia) — todos los países
 - [C-MODERACION](docs/candados/C-MODERACION.md) · C-MODERACION · Reportar, bloquear, filtro de palabras y bandeja del equipo (16 nov 2026, todos los países)
 - [C-MODO-DESTINO](docs/candados/C-MODO-DESTINO.md) · C-MODO-DESTINO (2 nov 2026, BRE-6) — todos los países

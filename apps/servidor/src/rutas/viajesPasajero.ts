@@ -33,6 +33,7 @@ import {
   cerrarPanico,
   chatPanico,
   escribirPanico,
+  casoDelToque,
   panicoReciente,
   responderPanico,
   subirPorAyuda,
@@ -113,6 +114,7 @@ import { leerEmergencia, ubicacionNuevaDePanico } from '../panicoUbicacionNueva'
 import {
   aunqueSeCorte,
   avisosQueSalieron,
+  idDelToque,
   correrConMarca,
   correrSinMarca,
   enSegundoPlano,
@@ -2855,9 +2857,14 @@ async function emergenciaDeViaje(
   p: EmergenciaDeViaje,
 ): Promise<{ numero: string; panicoId?: string; toques: number }> {
   const db = base(c);
+  // C-MISMO-TOQUE: los intentos de UN toque traen la misma clave. Sin ella (las apps de antes), rara o si no
+  // se pudo leer, cada envío es un toque, como siempre.
+  const clave = await sinFrenar('la clave del toque', () =>
+    idDelToque(c, `${p.actorId}:${p.operacionId}`),
+  );
   // C-EMERGENCIA-SIN-FRENO: ninguna de estas lecturas frena el caso. Sin zona, va al equipo; si no se
   // sabe si ya había uno, es un caso nuevo.
-  const [guardada, f, ya, enCurso] = await Promise.all([
+  const [guardada, f, reciente, enCurso, delToque] = await Promise.all([
     ubicacionGuardada(db, p.rol === 'conductor' ? p.actorId : p.operacionId, p.rol),
     sinFrenar('la persona y la zona', () =>
       db
@@ -2880,7 +2887,13 @@ async function emergenciaDeViaje(
     // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: ¿el viaje (u otro suyo) está en curso o terminó hace poco? De eso
     // dependen la sirena, la franja roja y los SMS.
     enCursoViaje(db, p.operacionId),
+    clave ? sinFrenar('el mismo toque', () => casoDelToque(db, clave)) : null,
   ]);
+  // Si buscarlo falló pero el caso reciente es el que abrió este toque, también es el mismo.
+  const mismo =
+    delToque ??
+    (clave && reciente?.id === clave ? { ...reciente, atendida_en: null, pide: false } : null);
+  const ya = mismo ?? reciente;
   // C-EMERGENCIA-UBICACION-CON-HORA: la de mejor hora, siempre con su antigüedad; si el pasajero no
   // mandó la suya, la del conductor del viaje, dicha como tal. Si buscarla falla, el aviso sale igual.
   const lugar = elegirLugar(p.ubicacion, guardada, p.rol);
@@ -2904,24 +2917,56 @@ async function emergenciaDeViaje(
     const antes = await sinFrenar('lo anotado del caso', () =>
       enCursoDe(db, 'emergencias_viaje', ya.id),
     );
-    await sinFrenar('el segundo toque', () => sumarToque(db, ya.id));
+    // C-AYUDA-DESPUES-DE-RESPONDER: había dicho que estaba bien y vuelve a tocar el botón: es pedir ayuda.
+    // Un reintento no es tocar otra vez: vale lo que fue ese toque.
+    const dijoBien = mismo
+      ? mismo.pide && !p.pideAyuda
+      : ya.respuesta === 'bien' || Number(ya.bien_despues) === 1;
+    const sumado = mismo
+      ? false
+      : ((await sinFrenar('el segundo toque', () =>
+          sumarToque(
+            db,
+            ya.id,
+            clave ? { clave, actorId: p.actorId, pide: Boolean(p.pideAyuda) || dijoBien } : null,
+          ),
+        )) ?? true);
+    const respuesta = { numero, panicoId: ya.id, toques: Number(ya.toques) + (sumado ? 1 : 0) };
+    // El equipo ya cerró ese caso: el reintento no lo abre ni avisa otra vez.
+    if (mismo?.atendida_en) return respuesta;
     await sinFrenar('lo que había en curso', () =>
       anotarEnCurso(db, 'emergencias_viaje', ya.id, enCurso, llamada),
     );
-    await sinFrenar('la ubicación del segundo toque', () =>
-      ubicacionNuevaDePanico(c, {
-        tipo: 'viaje',
-        id: ya.id,
-        actorId: p.actorId,
-        operacionId: p.operacionId,
-        lugar,
-      }),
-    );
-    // C-AYUDA-DESPUES-DE-RESPONDER: había dicho que estaba bien y vuelve a tocar el botón: es pedir ayuda.
-    // Va aparte de las marcas de lo que ya salió, que no la callan, y avisa por todos los canales.
-    const dijoBien = ya.respuesta === 'bien' || Number(ya.bien_despues) === 1;
-    if (p.pideAyuda || dijoBien)
-      await enSegundoPlano(c, responderPanico(c.env, db, p.operacionId, ya.id, 'ayuda'));
+    if (sumado)
+      await sinFrenar('la ubicación del segundo toque', () =>
+        ubicacionNuevaDePanico(c, {
+          tipo: 'viaje',
+          id: ya.id,
+          actorId: p.actorId,
+          operacionId: p.operacionId,
+          lugar,
+        }),
+      );
+    if (mismo && !mismo.pide && !p.pideAyuda) {
+      // Después de ese toque dijo «Fue sin querer»: el reintento que llega tarde no avisa.
+      if (mismo.respuesta === 'bien') return respuesta;
+      // Era su primer toque sin nada en curso: sigue callado y el reloj hace lo suyo. Si el primer intento
+      // murió antes de anotarlo, tampoco salió su SMS: sale ahora.
+      if (
+        mismo.id === clave &&
+        mismo.respuesta == null &&
+        (await esPrimerToqueSinCurso(db, 'emergencias_viaje', p.actorId, mismo.id, enCurso))
+      ) {
+        if (antes == null) await enSegundoPlano(c, avisarToqueSinCurso(c.env, db, panico, llamada));
+        return respuesta;
+      }
+    }
+    // «Necesito ayuda» va aparte de las marcas de lo que ya salió, que no la callan, y avisa por todos los
+    // canales. Repetida por un reintento, solo si la primera no llegó a pedirla.
+    const pide = mismo
+      ? mismo.pide || (p.pideAyuda === true && mismo.respuesta == null)
+      : p.pideAyuda || dijoBien;
+    if (pide) await enSegundoPlano(c, responderPanico(c.env, db, p.operacionId, ya.id, 'ayuda'));
     // C-EMERGENCIA-SIN-FRENO: si el primer toque murió antes de avisar, este completa lo que falta.
     const caso = { id: ya.id, actorId: p.actorId };
     // C-TOQUE-SIN-CURSO-SUBE: el que nació sin nada en curso no había mandado ninguno; ahora salen todos,
@@ -2947,13 +2992,13 @@ async function emergenciaDeViaje(
           correrConMarca(
             db,
             caso,
-            p.pideAyuda ? new Set([...salieron, 'equipo_sms', 'zona_celular']) : salieron,
+            p.pideAyuda && pide ? new Set([...salieron, 'equipo_sms', 'zona_celular']) : salieron,
           ),
         ),
       );
-    return { numero, panicoId: ya.id, toques: Number(ya.toques) + 1 };
+    return respuesta;
   }
-  const panicoId = nuevoId();
+  const panicoId = clave ?? nuevoId();
   // C-TOQUE-SIN-CURSO-SUBE: solo se calla el PRIMER toque sin nada en curso, y nunca «Necesito ayuda».
   const calla =
     !p.pideAyuda &&
@@ -2961,7 +3006,7 @@ async function emergenciaDeViaje(
   const guardado = await sinFrenar('NO SE GUARDÓ el caso del viaje; los avisos salen igual', () =>
     db
       .prepare(
-        'INSERT INTO emergencias_viaje (id, operacion_id, actor_id, rol, lat, lng) VALUES (?, ?, ?, ?, ?, ?)',
+        'INSERT INTO emergencias_viaje (id, operacion_id, actor_id, rol, lat, lng) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING',
       )
       // La del conductor NUNCA se guarda como la del pasajero.
       .bind(
@@ -2982,6 +3027,11 @@ async function emergenciaDeViaje(
   if (guardado && p.pideAyuda)
     await sinFrenar('«Necesito ayuda» en el caso', () => subirPorAyuda(db, panicoId));
   const caso = guardado ? { panicoId } : {};
+  // Otro intento del mismo toque lo guardó mientras este miraba: solo completa lo que no conste.
+  const repetido = guardado?.meta.changes === 0;
+  const suyo = { id: panicoId, actorId: p.actorId };
+  const salieron = repetido && !calla ? await avisosQueSalieron(db, suyo) : new Set<string>();
+  if (repetido && (calla || !salieron)) return { numero, ...caso, toques: 1 };
   await enSegundoPlano(
     c,
     // Sin nada en curso: un SMS que lo dice (o ninguno, con la app nueva) y a la lista «por atender». Sin
@@ -2993,10 +3043,10 @@ async function emergenciaDeViaje(
           db,
           { ...panico, ...caso },
           p.operacionId,
-          guardado ? correrConMarca(db, { id: panicoId, actorId: p.actorId }) : correrSinMarca,
+          guardado ? correrConMarca(db, suyo, salieron ?? undefined) : correrSinMarca,
         ),
   );
-  if (guardado && esSuya(lugar))
+  if (guardado && !repetido && esSuya(lugar))
     await anotarHora(db, 'emergencias_viaje', panicoId, horaDeLectura(lugar.edadS));
   return { numero, ...caso, toques: 1 };
 }
