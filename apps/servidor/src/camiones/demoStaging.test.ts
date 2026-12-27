@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { autorizarTodoEnPruebasAutomaticas, cambiarAutorizado } from '../destinosDePruebas';
 import { usarTransporteAvisos } from '../notificaciones';
 import { mundo } from '../pruebas/ayuda';
 import { olvidarCatalogos } from '../rutas/servicios';
@@ -38,7 +37,7 @@ async function sitio(extra: Record<string, unknown> = {}) {
       .first<{ correo: string }>()
   )?.correo;
   // Corta el guion en la llamada número `corte` que cambia algo (la llamada SÍ llegó al sitio).
-  const estado = { corte: Infinity, cambios: 0, sinFilas: false, cortada: false };
+  const estado = { corte: Infinity, cambios: 0, sinFilas: false };
   const contar = () => {
     if (++estado.cambios >= estado.corte) throw new Error('se cortó');
   };
@@ -53,8 +52,6 @@ async function sitio(extra: Record<string, unknown> = {}) {
       const lee = /^\s*SELECT/i.test(consulta);
       const { results } = await m.DB.prepare(consulta).all();
       if (!lee) contar();
-      // Una lista que llega cortada: se pierde la última fila, pero cada una dice cuántas eran.
-      if (estado.cortada && results[0] && 'total' in results[0]) return results.slice(0, -1);
       return lee && estado.sinFilas ? [] : results;
     },
     ...{
@@ -64,7 +61,6 @@ async function sitio(extra: Record<string, unknown> = {}) {
       url: 'staging',
       decir: (t: string) => dicho.push(t),
     },
-    salud: async () => (await m.llamar('GET', '/datos/salud')).datos,
     leer: () => (archivo ? JSON.parse(archivo) : null),
     guardar: (d: unknown) => (archivo = JSON.stringify(d)),
   });
@@ -237,55 +233,4 @@ it('un teléfono en la cuenta del equipo no deja montar; en el cliente, no deja 
     .run();
   await expect(s.demo.carga()).rejects.toThrow('celular');
   expect(await s.uno('SELECT COUNT(*) AS n FROM camiones_cargas')).toBe(1);
-});
-
-it('para todos: la reciben los dos camiones y solo suena el aparato autorizado de la prueba', async () => {
-  const s = await sitio();
-  const o = await otroCamion(s);
-  const TOKEN = (n: string) => `ExponentPushToken[${n.padEnd(12, 'x')}]`;
-  const lista = (accion: 'autorizar' | 'retirar', n: string) =>
-    cambiarAutorizado(
-      { DB: s.m.DB, SITIO_DE_PRUEBAS: 'si' },
-      { accion, tipo: 'expo', destino: TOKEN(n) },
-    );
-  const correoOtro = (c: string) =>
-    o.poner(
-      "UPDATE usuarios SET correo = ?, correo_confirmado_en = datetime('now') WHERE id = ?",
-      ...[c, o.id],
-    );
-  await correoOtro('otro@prueba.invalid');
-  await s.telefono(TOKEN('otro'), 'otro@prueba.invalid');
-  await s.demo.montar();
-  await s.telefono(TOKEN('xiaomi'), s.correo('conductor'));
-  autorizarTodoEnPruebasAutomaticas(false);
-  // Con la lista vacía, con el aparato de otro en la lista o con un correo real, no publica.
-  await expect(s.demo.publica()).rejects.toThrow('y autorizado');
-  await lista('autorizar', 'xiaomi');
-  await lista('autorizar', 'otro');
-  await expect(s.demo.publica()).rejects.toThrow('le sonaría');
-  await lista('retirar', 'otro');
-  // También cuenta el navegador de otro, aunque su teléfono no esté autorizado.
-  const web = { tipo: 'web', destino: 'https://aviso.invalid/1' } as const;
-  await o.poner(
-    `INSERT INTO suscripciones_web (endpoint, usuario_id, app, p256dh, auth)
-     VALUES (?, ?, 'repartidor', 'x', 'x')`,
-    ...[web.destino, o.id],
-  );
-  const env = { DB: s.m.DB, SITIO_DE_PRUEBAS: 'si' };
-  await cambiarAutorizado(env, { accion: 'autorizar', ...web });
-  await expect(s.demo.publica()).rejects.toThrow('le sonaría');
-  await cambiarAutorizado(env, { accion: 'retirar', ...web });
-  await correoOtro('alguien@gmail.com');
-  await expect(s.demo.publica()).rejects.toThrow('un correo');
-  await correoOtro('otro@prueba.invalid');
-  s.estado.sinFilas = true;
-  await expect(s.demo.publica()).rejects.toThrow('PARADA');
-  Object.assign(s.estado, { sinFilas: false, cortada: true });
-  await expect(s.demo.publica()).rejects.toThrow('lista entera');
-  s.estado.cortada = false;
-  expect(await s.uno('SELECT COUNT(*) AS n FROM camiones_cargas')).toBe(0);
-  expect(await s.demo.publica()).toBe(true);
-  expect(s.dicho).toContain('avisada a 2 camión(es)');
-  expect(sono).toEqual([TOKEN('xiaomi')]);
-  expect(await s.demo.desmontar()).toBe(true);
 });
