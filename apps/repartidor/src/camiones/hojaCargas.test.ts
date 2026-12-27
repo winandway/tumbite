@@ -28,6 +28,7 @@ vi.mock('@tumbite/movil/src/LlamadaPorApp', () => ({
   LlamadaPorApp: (p: P) => createElement('i', { 'data-testid': 'llamar', 'data-ruta': p.ruta }),
 }));
 vi.mock('./foto', () => ({ subirFotoDeCamion: vi.fn() }));
+vi.mock('./PermisosDelCamion', () => ({ PermisosDelCamion: () => null }));
 vi.mock('./FotosDelAviso', () => ({ FotosDelAviso: () => null }));
 vi.mock('react-native', () => {
   const caja = (p: P) =>

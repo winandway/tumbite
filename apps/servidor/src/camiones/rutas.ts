@@ -5,6 +5,7 @@ import { camionesCliente } from './cliente';
 import { camionesConductor } from './conductor';
 import { camionesEquipo } from './equipo';
 import { camionesLlamada } from './llamada';
+import { papelesCamion } from './papelesCamion';
 import { camionesPermisos } from './permisos';
 
 /**
@@ -13,6 +14,7 @@ import { camionesPermisos } from './permisos';
  */
 export const camiones = new Hono<{ Bindings: Env; Variables: Variables }>();
 // Primero las del conductor y las del equipo: sus direcciones son fijas y no chocan con `/camiones/:id`.
+camiones.route('/', papelesCamion);
 camiones.route('/', camionesConductor);
 camiones.route('/', camionesEquipo);
 camiones.route('/', camionesLlamada);

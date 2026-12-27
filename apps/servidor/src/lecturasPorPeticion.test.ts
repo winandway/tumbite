@@ -574,7 +574,8 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // +90 (26 dic 2026, C-CAMIONES-CLASIFICADOS): un servicio más (Camiones, 14, como Carga) y sus
       // siete tablas nuevas, con once claves hacia usuarios (el borrado de las siete cuentas comprueba
       // cada una, por su índice). Medido: 3.330.
-      ['migraciones-prueba', 3_330],
+      // +10 (26 dic 2026, C-CAMIONES-ROTC): una tabla más con sus claves hacia usuarios y vehículos. Medido: 3.340.
+      ['migraciones-prueba', 3_340],
       // +600 (9 dic 2026, C-AVISO-ANTES-DE-DESCONECTAR): la vuelta real del reloj da el aviso
       // «¿Sigues conectado?» a los conductores de volumen sin señal (cada uno mira si tiene trabajo y
       // anota su aviso con la versión de su app). En producción es una vez por conductor sin señal.

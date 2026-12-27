@@ -22,7 +22,7 @@ import { type FilaAcuerdo, SQL_FLETE_EN_REVISION } from './comun';
  * secreto de ese documento.
  */
 const MINUTOS_ENLACE = 5;
-const SUBIDA = /^[A-Za-z0-9-]{8,64}$/;
+export const MARCA_DE_SUBIDA = /^[A-Za-z0-9-]{8,64}$/;
 /** Mientras el flete no se haya entregado. */
 const SQL_ADMITE = `a.estado = 'aceptado' AND a.paso IN ('contratado', 'recogida', 'en_viaje')`;
 
@@ -60,15 +60,14 @@ export function nombreLimpio(nombre: string | undefined, pdf: boolean): string {
   return limpio || (pdf ? 'PDF' : 'Foto');
 }
 
+const PDF = 'application/pdf';
 const esPdf = (b: Uint8Array) => String.fromCharCode(...b.subarray(0, 5)) === '%PDF-';
 
-/** Guarda un documento. `nuevo: false` = ya estaba (la app lo mandó otra vez con la misma marca). */
-export async function agregarDocumento(
-  c: { env: Env; req: { arrayBuffer: () => Promise<ArrayBuffer> } },
-  db: D1Database,
-  a: FilaAcuerdo,
-  d: { nombre?: string; subida?: string },
-): Promise<boolean> {
+type ConArchivo = { env: Env; req: { arrayBuffer: () => Promise<ArrayBuffer> } };
+type Archivo = { bytes: Uint8Array; tipo: string; bucket: R2Bucket };
+
+/** El PDF o la foto que llegó, con su tipo sacado de los bytes. */
+export async function leerArchivo(c: ConArchivo): Promise<Archivo> {
   const bucket = c.env.BUCKET;
   if (!bucket)
     throw new ErrorDatos(
@@ -76,21 +75,37 @@ export async function agregarDocumento(
       undefined,
       503,
     );
-  if (d.subida && !SUBIDA.test(d.subida))
-    throw new ErrorDatos('No pudimos recibir ese documento. Vuelve a elegirlo.', 'documento', 400);
   const bytes = new Uint8Array(await c.req.arrayBuffer());
   if (!bytes.byteLength)
     throw new ErrorDatos('Ese archivo está vacío. Elige otro.', 'documento', 400);
   if (bytes.byteLength > MAX_DOCUMENTO_BYTES)
     throw new ErrorDatos('Ese archivo pesa demasiado. El máximo es 10 MB.', 'documento', 413);
-  const pdf = esPdf(bytes);
-  const tipo = pdf ? 'application/pdf' : tipoReal(bytes);
+  const tipo = esPdf(bytes) ? PDF : tipoReal(bytes);
   if (!tipo) throw new ErrorDatos('Sube un PDF o una foto.', 'documento', 415);
+  return { bytes, tipo, bucket };
+}
+
+/** Un PDF va tal cual; una foto, sin los datos de dónde se tomó. */
+export async function guardarArchivo(a: Archivo, clave: string) {
+  if (a.tipo === PDF) await a.bucket.put(clave, a.bytes, { httpMetadata: { contentType: a.tipo } });
+  else await guardarFoto(a.bucket, clave, a.bytes, a.tipo);
+}
+
+/** Guarda un documento. `nuevo: false` = ya estaba (la app lo mandó otra vez con la misma marca). */
+export async function agregarDocumento(
+  c: ConArchivo,
+  db: D1Database,
+  a: FilaAcuerdo,
+  d: { nombre?: string; subida?: string },
+): Promise<boolean> {
+  if (d.subida && !MARCA_DE_SUBIDA.test(d.subida))
+    throw new ErrorDatos('No pudimos recibir ese documento. Vuelve a elegirlo.', 'documento', 400);
+  const archivo = await leerArchivo(c);
+  const { tipo } = archivo;
   const id = nuevoId();
   const subida = d.subida ?? id;
   const clave = `camiones/${a.cliente_id}/documentos/${id}`;
-  if (pdf) await bucket.put(clave, bytes, { httpMetadata: { contentType: tipo } });
-  else await guardarFoto(bucket, clave, bytes, tipo);
+  await guardarArchivo(archivo, clave);
   // Una sola sentencia: ni el sexto entra si llegan juntos, ni uno para un flete que ya terminó.
   const r = await db
     .prepare(
@@ -99,10 +114,10 @@ export async function agregarDocumento(
         WHERE a.id = ?2 AND ${SQL_ADMITE}
           AND (SELECT COUNT(*) FROM camiones_documentos WHERE acuerdo_id = ?2) < ${DOCUMENTOS_POR_FLETE}`,
     )
-    .bind(id, a.id, subida, nombreLimpio(d.nombre, pdf), tipo, clave, nuevoToken())
+    .bind(id, a.id, subida, nombreLimpio(d.nombre, tipo === PDF), tipo, clave, nuevoToken())
     .run();
   if (Number(r.meta.changes) > 0) return true;
-  await bucket.delete(clave);
+  await archivo.bucket.delete(clave);
   const estaba = await db
     .prepare('SELECT 1 FROM camiones_documentos WHERE acuerdo_id = ? AND subida = ?')
     .bind(a.id, subida)
@@ -149,10 +164,14 @@ export async function quitarDocumento(env: Env, db: D1Database, id: string, clie
   await db.prepare('DELETE FROM camiones_documentos WHERE id = ?').bind(id).run();
 }
 
-async function servir(env: Env, d: Fila): Promise<Response> {
+/** Sirve el archivo solo a quien ya se comprobó que puede verlo: nunca queda en una caché. */
+export async function servirArchivo(
+  env: Env,
+  d: { clave: string; tipo: string; nombre: string },
+): Promise<Response> {
   const archivo = await env.BUCKET?.get(d.clave);
   if (!archivo) throw noEsta();
-  const nombre = `${d.nombre}.${d.tipo === 'application/pdf' ? 'pdf' : d.tipo.slice(6)}`;
+  const nombre = `${d.nombre}.${d.tipo === PDF ? 'pdf' : d.tipo.slice(6)}`;
   return new Response(archivo.body, {
     headers: {
       'content-type': d.tipo,
@@ -166,7 +185,7 @@ async function servir(env: Env, d: Fila): Promise<Response> {
 }
 
 export const verDocumento = async (env: Env, db: D1Database, id: string, usuarioId: string) =>
-  servir(env, await documentoDe(db, id, usuarioId));
+  servirArchivo(env, await documentoDe(db, id, usuarioId));
 
 const firma = (d: Fila, vence: string, para: string) =>
   sha256(`${d.secreto}.${d.id}.${vence}.${para}`);
@@ -194,7 +213,7 @@ export async function verConEnlace(
     q.f === (await firma(d, q.v ?? '', q.p));
   if (!vale)
     throw new ErrorDatos('Ese enlace ya venció. Ábrelo otra vez desde la app.', undefined, 404);
-  return servir(env, d);
+  return servirArchivo(env, d);
 }
 
 /**

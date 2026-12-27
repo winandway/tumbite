@@ -4,6 +4,7 @@ import {
   type AcuerdoDeCamion,
   type CamionPublico,
   type Idioma,
+  MARCA_ROTC,
   MARCA_VERIFICADO,
   PASOS_CAMION,
   type PasoCamion,
@@ -112,6 +113,31 @@ export function EstadoConexion({ conectado, idioma }: { conectado: boolean; idio
         ]}
       >
         {conectado ? t.conectado : t.desconectado}
+      </Text>
+    </View>
+  );
+}
+
+/** C-CAMIONES-ROTC: «ROTC verificado», solo cuando el servidor lo dice. Sin él no se pinta nada. */
+export function MarcaRotc({ idioma }: { idioma: Idioma }) {
+  return (
+    <View
+      testID="camiones-rotc"
+      style={{
+        flexDirection: 'row',
+        gap: 10,
+        alignItems: 'center',
+        backgroundColor: COLOR.exitoSuave,
+        borderWidth: 1,
+        borderColor: COLOR.exitoBorde,
+        borderRadius: RADIO.m,
+        paddingVertical: 10,
+        paddingHorizontal: 12,
+      }}
+    >
+      <Icono nombre="checkmark-circle-outline" tamano={20} color={COLOR.exito} />
+      <Text style={[LETRA.secundario, { fontWeight: '700', color: COLOR.exito, flex: 1 }]}>
+        {idioma === 'en' ? MARCA_ROTC.en : MARCA_ROTC.es}
       </Text>
     </View>
   );

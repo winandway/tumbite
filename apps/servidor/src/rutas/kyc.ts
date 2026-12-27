@@ -643,7 +643,9 @@ kyc.get('/admin/kyc/marca', async (c) => {
     // C-POR-REVISAR-UNA-COLA: cada documento del vehículo subido y sin revisar también suena y refresca
     // la lista (por su índice de estado y fecha: una fila).
     db.prepare(
-      "SELECT COUNT(*) || ':' || COALESCE(MAX(creado_en), '') AS v FROM vehiculo_documentos WHERE estado = 'pendiente'",
+      `SELECT SUM(n) || ':' || MAX(en) AS v FROM (
+         SELECT COUNT(*) AS n, COALESCE(MAX(creado_en), '') AS en FROM vehiculo_documentos WHERE estado = 'pendiente'
+         UNION ALL SELECT COUNT(*), COALESCE(MAX(creado_en), '') FROM camiones_permisos WHERE estado = 'pendiente')`,
     ),
   ]);
   const v = (r: D1Result<Record<string, unknown>> | undefined, k = 'v') =>
@@ -666,7 +668,7 @@ kyc.get('/admin/kyc/marca', async (c) => {
   // timbre y su botón «Revisar», que abre esa ficha en ese documento. Una fila, por los índices de estado.
   const ultimo = await db
     .prepare(
-      `SELECT s.id, s.que, s.en, u.nombre FROM (${SUBIDAS_SQL}) s JOIN usuarios u ON u.id = s.id
+      `SELECT s.id, s.que, s.en, u.nombre FROM (${SUBIDAS_SQL}) s CROSS JOIN usuarios u ON u.id = s.id
         ORDER BY s.en DESC LIMIT 1`,
     )
     .first<{ id: string; que: string; en: string; nombre: string }>();

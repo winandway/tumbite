@@ -338,6 +338,8 @@ const PASOS = [
   'cliente-chat',
   'cliente-acuerdo',
   'cliente-documentos',
+  'cliente-guia',
+  'cliente-mover-dia',
   'cliente-tarjeta-viva',
   'cliente-pago',
   'cliente-calificar',
@@ -347,12 +349,14 @@ const PASOS = [
   'driver-acuerdo',
   'driver-fletes',
   'driver-aviso',
+  'driver-permisos',
 ];
 const tomadas = new Set();
 
 const limpiar = async () => {
   for (const tabla of [
     'camiones_documentos',
+    'camiones_permisos',
     'camiones_calificaciones',
     'camiones_avisos',
     'camiones_mensajes',
@@ -660,6 +664,29 @@ async function pasada(idioma, { cliente, uno, dos }) {
   await c.goto(`/app/haul/documents?id=${acuerdo}`);
   await app.ver(c.getByTestId('camiones-documentos-filas'), 'nearest');
   await app.foto('cliente-documentos');
+  // C-CAMIONES-PERMISOS: los datos del camión para la guía, y proponer otro día.
+  await c.getByTestId('camiones-datos-guia-ver').click();
+  await app.ver(c.getByTestId('camiones-datos-guia'), 'nearest');
+  await app.foto('cliente-guia');
+  await c.goto(`/app/haul/${carga}`);
+  await c.getByTestId('camiones-dia-mover').first().click();
+  await app.ver(c.getByTestId('camiones-dia-elegir'), 'nearest');
+  await app.foto('cliente-mover-dia');
+
+  // C-CAMIONES-ROTC: el ROTC lo sube el conductor y lo aprueba el equipo, con la fecha del documento.
+  const VENCE = new Date(Date.now() + 300 * 86_400_000).toISOString().slice(0, 10);
+  await mandarArchivo(
+    `/datos/conductor/camiones/permisos?vehiculo=${uno.camion}&tipo=rotc&subida=ejemplo-rotc-${idioma}&vence=${VENCE}`,
+    PDF_DE_EJEMPLO,
+    'application/pdf',
+    uno.token,
+  );
+  await pedir(
+    'PUT',
+    `/datos/admin/vehiculos/${uno.camion}/permisos-camion/ejemplo-rotc-${idioma}`,
+    { estado: 'aprobado', vence: VENCE },
+    token,
+  );
 
   // ───────── Driver: su aviso y su flete recién contratado.
   await entrar();
@@ -667,6 +694,9 @@ async function pasada(idioma, { cliente, uno, dos }) {
   await d.getByTestId('segmento-aviso').click();
   await driver.ver(d.getByTestId(`camiones-ficha-${uno.camion}`), 'nearest');
   await driver.foto('driver-aviso');
+  await driver.ver(d.getByTestId(`camiones-permisos-${uno.camion}`), 'nearest');
+  await d.getByTestId('camiones-rotc-verificado').waitFor({ timeout: 30_000 });
+  await driver.foto('driver-permisos');
   await d.getByTestId('segmento-fletes').click();
   await driver.ver(d.getByTestId(`camiones-avanzar-${acuerdo}`), 'end');
   await driver.foto('driver-fletes');

@@ -9466,6 +9466,26 @@ CREATE TABLE IF NOT EXISTS camiones_documentos (
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (acuerdo_id, subida)
 );
+-- C-CAMIONES-ROTC: el ROTC y los otros permisos del camión, opcionales. No dan ni quitan permiso para trabajar.
+CREATE TABLE IF NOT EXISTS camiones_permisos (
+  id TEXT PRIMARY KEY,
+  vehiculo_id TEXT NOT NULL REFERENCES vehiculos(id),
+  conductor_id TEXT NOT NULL REFERENCES usuarios(id),
+  tipo TEXT NOT NULL CHECK (tipo IN ('rotc', 'otro')),
+  archivo TEXT NOT NULL CHECK (archivo IN ('application/pdf', 'image/jpeg', 'image/png', 'image/webp')),
+  clave TEXT NOT NULL,
+  -- Lo que dice el documento, escrito por el conductor o por el equipo. Nunca se calcula.
+  vence_en TEXT,
+  estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'aprobado', 'rechazado')),
+  motivo TEXT NOT NULL DEFAULT '',
+  revisado_por TEXT REFERENCES usuarios(id),
+  revisado_en TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS camiones_permisos_vehiculo ON camiones_permisos(vehiculo_id, tipo, estado);
+CREATE INDEX IF NOT EXISTS camiones_permisos_conductor ON camiones_permisos(conductor_id);
+CREATE INDEX IF NOT EXISTS camiones_permisos_revision ON camiones_permisos(creado_en) WHERE estado = 'pendiente';
+CREATE INDEX IF NOT EXISTS camiones_permisos_vence ON camiones_permisos(vence_en) WHERE tipo = 'rotc' AND estado = 'aprobado';
 -- C-CAMIONES-LLAMADA: la llamada por la app entre el cliente y su conductor contratado. Sin números.
 CREATE TABLE IF NOT EXISTS camiones_llamadas (
   id TEXT PRIMARY KEY,

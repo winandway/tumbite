@@ -29,11 +29,14 @@ export const CAPTURAS_CAMIONES = [
   'cliente-acuerdo',
   'cliente-tarjeta-viva',
   'cliente-documentos',
+  'cliente-guia',
+  'cliente-mover-dia',
   'driver-cargas',
   'driver-chat',
   'driver-acuerdo',
   'driver-fletes',
   'driver-aviso',
+  'driver-permisos',
 ] as const;
 
 const foto = (
@@ -54,15 +57,17 @@ const ES: Par = {
     explicacion: [
       'En el inicio de la app Divoox toca «Camiones». Ves los camiones de la ciudad con su foto, su capacidad y si están conectados ahora. Al abrir uno pasas todas sus fotos con el dedo, y con un toque las ves en grande. Cada uno lleva la marca «Perfil verificado por Divoox»: conductor, documentos y vehículo verificados.',
       'Puedes contratar un camión en Venezuela desde cualquier país. Si estás fuera, primero escoges la ciudad donde está la carga.',
-      'Toca «Publicar mi carga». Escribes qué llevas, de dónde a dónde y qué día. Si sabes cuánto pesa, lo pones, y así solo se les avisa a los camiones que pueden con esa carga. Si es una mudanza, dices quién carga y descarga y en qué piso se recoge y se entrega: el conductor lo ve antes de ponerte su precio. Son preguntas opcionales. La publicas una sola vez y el aviso les llega a los camiones de esa ciudad.',
+      'Toca «Publicar mi carga». Escribes qué llevas, de dónde a dónde y qué día. Si sabes cuánto pesa, lo pones, y así solo se les avisa a los camiones que pueden con esa carga. Si es una mudanza, dices quién carga y descarga y en qué piso se recoge y se entrega: el conductor lo ve antes de ponerte su precio. También puedes decir qué tipo de carga es: algunas suelen pedir una guía o un permiso, y la app te orienta sobre dónde preguntar. Son preguntas opcionales. La publicas una sola vez y el aviso les llega a los camiones de esa ciudad.',
       'Los que quieran te contestan con su precio. Ves todas las respuestas juntas, con la foto del camión y la reputación del conductor, y abres el chat con el que te interese.',
       'También puedes abrir un camión de la lista y tocar «Avisarle que lo necesito». Le llega un aviso aunque esté desconectado.',
-      'Todo se conversa en el chat de Divoox. Cierra tu trato ahí: así cuentas con nuestro respaldo. Cuando se ponen de acuerdo, el conductor te manda una tarjeta con la carga, la ruta, el día y el precio. Tú la aceptas o le pides un cambio.',
+      'Todo se conversa en el chat de Divoox. Cierra tu trato ahí: así cuentas con nuestro respaldo. Cuando se ponen de acuerdo, el conductor te manda una tarjeta con la carga, la ruta, el día, el precio y cuándo se paga: al cargar, mitad y mitad o al entregar. Tú la aceptas o le pides un cambio.',
       'Al aceptar, el camión queda contratado y aparece una tarjeta en tu inicio con los pasos del flete: contratado, carga recogida, en viaje, entregado y pagado.',
       'Si alguien te escribe algo ofensivo, repórtalo desde ese mensaje o bloquea a la persona desde los tres puntos del chat.',
       'Desde que contratas pueden llamarse por la app, sin que nadie vea el número del otro.',
       'Con el camión contratado puedes adjuntar los documentos del viaje: hasta cinco, en PDF o foto. Son opcionales y solo los ve tu conductor contratado. Se borran solos 30 días después de la entrega, o 7 días después si el flete se cancela. Si hay un problema abierto con el flete, se guardan hasta resolverlo.',
-      'El flete se lo pagas tú al conductor al recibir tu carga, por pago móvil o como lo hayan acordado. Divoox no cobra ese dinero ni te pide una tarjeta. Al final, los dos se califican.',
+      'Si la oficina de la guía te pide los datos del camión, los copias en «Datos para la guía»: el nombre del conductor, el modelo y la placa. Salen solo con el camión contratado.',
+      'Si hay que cambiar la fecha, cualquiera de los dos toca «Mover el día» y el otro acepta. El precio, los documentos y el chat quedan igual. Se puede hasta que se recoja la carga.',
+      'El flete se lo pagas tú al conductor, por pago móvil, cuando diga el acuerdo. Los datos para pagar te salen en ese momento. Si estás fuera, puede pagarlo un familiar allá. Divoox no cobra ese dinero ni te pide una tarjeta. Al final, los dos se califican.',
     ],
     capturas: [
       foto(
@@ -119,6 +124,18 @@ const ES: Par = {
         'La pantalla «Documentos del viaje» con dos archivos adjuntos y el botón para adjuntar un PDF o una foto.',
         'Adjuntas los documentos del viaje, si hacen falta.',
       ),
+      foto(
+        'cliente-guia',
+        'es',
+        '«Datos para la guía» con el nombre del conductor, el modelo y la placa del camión, y el botón para copiarlos.',
+        'Copias los datos del camión para la oficina de la guía.',
+      ),
+      foto(
+        'cliente-mover-dia',
+        'es',
+        'La casilla para escoger otro día del flete y el botón para proponérselo al conductor.',
+        'Propones otro día sin perder el acuerdo.',
+      ),
     ],
     preguntas: [
       '¿Cómo contrato un camión con Divoox?',
@@ -135,7 +152,7 @@ const ES: Par = {
       'Toca «Publicar mi carga» y escribe qué llevas, de dónde a dónde y qué día.',
       'Espera los precios y abre el chat con el camión que te interese.',
       'Acepta la tarjeta de acuerdo que te manda el conductor.',
-      'Sigue el flete en su tarjeta y págale al conductor al recibir tu carga.',
+      'Sigue el flete en su tarjeta y págale al conductor cuando diga el acuerdo.',
       'Califica al conductor.',
     ],
     nota: 'El precio lo acuerdan tú y el conductor. Cierra siempre tu trato en el chat de Divoox: lo que se acuerda ahí queda guardado y cuenta con nuestro respaldo.',
@@ -148,12 +165,13 @@ const ES: Par = {
     explicacion: [
       'En Divoox Driver aparece «Camiones» cuando tienes un camión de carga aprobado y el servicio está abierto en tu ciudad. No hay que registrarlo de nuevo.',
       'Tu camión sale en la lista de los clientes con su foto, su capacidad y si estás conectado. En «Mi aviso» pones cuántos kilos y cuántos metros cúbicos lleva, escribes una nota y lo escondes cuando no quieras recibir cargas.',
-      'Tu camión puede llevar hasta diez fotos: de frente, completo, por dentro y cargado. Las subes todas de una vez, las ordenas y escoges la portada, que es la que sale en la lista. Que no se vean placas ni números de teléfono.',
+      'Tu camión puede llevar hasta diez fotos: de frente, de lado, completo, por dentro y cargado. Las subes todas de una vez, las ordenas y escoges la portada, que es la que sale en la lista. Que no se vean placas ni números de teléfono.',
       'Cuando alguien publica una carga que tu camión puede llevar, te avisamos en Divoox Driver y por correo. En «Cargas publicadas» ves lo que la gente necesita mover: qué lleva, de dónde a dónde y qué día. Si es una mudanza, también si tienes que llevar ayudantes y en qué piso es. Si te interesa, contestas con tu precio. Lo puedes cambiar o retirar mientras no haya acuerdo.',
       'Después de contestar, se abre el chat con el cliente. Cierra tu trato ahí: así cuentas con nuestro respaldo.',
-      'Cuando se pongan de acuerdo, tú llenas la tarjeta de acuerdo con la carga, la ruta, el día y el precio, y se la mandas. Cuando el cliente la acepta, el flete queda contratado y ya se pueden llamar por la app, sin mostrar números.',
-      'En «Mis fletes» marcas cada paso: carga recogida, en viaje y entregado. El cliente los ve en su app. Si el cliente adjuntó los documentos del viaje, los abres desde ahí mismo.',
-      'El cliente te paga el flete directo a ti, por pago móvil o como lo hayan acordado. La comisión de Divoox se aparta de tu saldo de Driver cuando el cliente acepta y se cobra una sola vez, al marcar «Entregado». Si el flete se cancela antes de recoger, vuelve a tu saldo. Antes de mandar la tarjeta ves cuánto es y cuánto te queda a ti.',
+      'Cuando se pongan de acuerdo, tú llenas la tarjeta de acuerdo con la carga, la ruta, el día, el precio y cuándo te pagan (al cargar, mitad y mitad o al entregar), y se la mandas. Cuando el cliente la acepta, el flete queda contratado y ya se pueden llamar por la app, sin mostrar números.',
+      'En «Mis fletes» marcas cada paso: carga recogida, en viaje y entregado. El cliente los ve en su app. Si el cliente adjuntó los documentos del viaje, los abres desde ahí mismo. Si hay que cambiar la fecha, «Mover el día» se la propone al otro sin perder el acuerdo.',
+      'En «Mi aviso» también puedes subir el ROTC y otros permisos de tu camión, en PDF o foto. Son opcionales: trabajas igual sin ellos. Solo los ve el equipo de Divoox. Cuando aprobamos tu ROTC, tu ficha dice «ROTC verificado» hasta el día en que vence, y te avisamos antes.',
+      'El cliente te paga el flete directo a ti, por pago móvil, cuando diga el acuerdo. La comisión de Divoox se aparta de tu saldo de Driver cuando el cliente acepta y se cobra una sola vez, al marcar «Entregado». Si el flete se cancela antes de recoger, vuelve a tu saldo. Antes de mandar la tarjeta ves cuánto es y cuánto te queda a ti.',
       'Al final, tú calificas al cliente y el cliente te califica a ti.',
     ],
     capturas: [
@@ -187,6 +205,12 @@ const ES: Par = {
         'La pantalla «Mi aviso» de Divoox Driver con las fotos del camión, la portada marcada, los kilos y los metros cúbicos.',
         'Subes las fotos de tu camión y escoges la portada.',
       ),
+      foto(
+        'driver-permisos',
+        'es',
+        'La parte de permisos de «Mi aviso»: el ROTC verificado con su vencimiento y el botón para agregar otros permisos.',
+        'Subes el ROTC y otros permisos, si los tienes.',
+      ),
     ],
     preguntas: [
       '¿Cómo ofrezco mi camión en Divoox?',
@@ -195,6 +219,7 @@ const ES: Par = {
       '¿Cómo me paga el cliente?',
       '¿Puedo cambiar mi precio después de contestar?',
       '¿Cuántas fotos puedo poner de mi camión?',
+      '¿Necesito el ROTC para ofrecer mi camión?',
     ],
     pasos: [
       'En Divoox Driver, toca «Camiones».',
@@ -218,15 +243,17 @@ const EN: Par = {
     explicacion: [
       'On the Divoox home screen, tap “Trucks.” You see the trucks in the city with their photo, their capacity and whether they are online now. Open one to swipe through all its photos, and tap a photo to see it full screen. Each one carries the “Profile verified by Divoox” mark: driver, documents and vehicle verified.',
       'Trucks are available in Venezuela, and you can hire one from any country. If you are in the United States and need to move something for your family there, you first choose the city in Venezuela where the load is.',
-      'Tap “Post my load.” You write what you are moving, from where to where, and on what day. If you know about how much it weighs, add it, so only trucks that can carry it are notified. If you are moving a home, say who loads and unloads and which floor each place is on: the driver sees it before giving you a price. These questions are optional. You post it once and the notice reaches the trucks in that city.',
+      'Tap “Post my load.” You write what you are moving, from where to where, and on what day. If you know about how much it weighs, add it, so only trucks that can carry it are notified. If you are moving a home, say who loads and unloads and which floor each place is on: the driver sees it before giving you a price. You can also say what type of load it is: some usually need a transport document or a permit, and the app points you to where to ask. These questions are optional. You post it once and the notice reaches the trucks in that city.',
       'The ones who want the job reply with their price. You see all the replies together, with the truck’s photo and the driver’s rating, and open the chat with the one you like.',
       'You can also open a truck from the list and tap “Let them know I need a truck.” The driver gets a notice even when offline.',
-      'Everything is discussed in the Divoox chat. Close your deal there: that is how you count on our support. Once you agree, the driver sends you a card with the load, the route, the day and the price. You accept it or ask for a change.',
+      'Everything is discussed in the Divoox chat. Close your deal there: that is how you count on our support. Once you agree, the driver sends you a card with the load, the route, the day, the price and when it is paid: at loading, half and half or on delivery. You accept it or ask for a change.',
       'When you accept, the truck is hired and a card shows on your home screen with the steps of the haul: hired, load picked up, on the way, delivered and paid.',
       'If someone writes something offensive, report it from that message or block the person from the three dots in the chat.',
       'Once you book, you can call each other in the app, and nobody sees the other person’s number.',
       'Once the truck is hired you can attach the trip documents: up to five, as PDFs or photos. They are optional and only your hired driver sees them. They are deleted on their own 30 days after delivery, or 7 days after a cancellation. If there is an open problem with the haul, they are kept until it is solved.',
-      'The haul is paid by the person receiving the load directly to the driver, in the way you both agreed. Divoox does not collect that money or ask you for a card. At the end, you rate each other.',
+      'If the permit office asks for the truck’s details, copy them from “Details for the permit”: the driver’s name, the model and the plate. They only show once the truck is hired.',
+      'If the date has to change, either of you taps “Move the day” and the other one accepts. The price, the documents and the chat stay the same. You can do it until the load is picked up.',
+      'The haul is paid in Venezuela, directly to the driver, when the agreement says so. The payment details show at that moment. A family member there can make the payment. Divoox does not collect that money or ask you for a card. At the end, you rate each other.',
     ],
     capturas: [
       foto(
@@ -283,6 +310,18 @@ const EN: Par = {
         'The “Trip documents” screen with two files attached and the button to attach a PDF or a photo.',
         'You attach the trip documents, if they are needed.',
       ),
+      foto(
+        'cliente-guia',
+        'en',
+        '“Details for the permit” with the driver’s name, the truck’s model and plate, and the button to copy them.',
+        'You copy the truck’s details for the permit office.',
+      ),
+      foto(
+        'cliente-mover-dia',
+        'en',
+        'The field to pick another day for the haul and the button to suggest it to the driver.',
+        'You suggest another day without losing the deal.',
+      ),
     ],
     preguntas: [
       'How do I hire a truck with Divoox?',
@@ -299,7 +338,7 @@ const EN: Par = {
       'Tap “Post my load” and write what you are moving, from where to where, and on what day.',
       'Wait for the prices and open the chat with the truck you like.',
       'Accept the agreement card the driver sends you.',
-      'Follow the haul on its card; the driver is paid when the load is received.',
+      'Follow the haul on its card; the driver is paid when the agreement says so.',
       'Rate the driver.',
     ],
     nota: 'You and the driver agree on the price. Always close your deal in the Divoox chat: what is agreed there is kept on record and has our support.',
@@ -312,12 +351,13 @@ const EN: Par = {
     explicacion: [
       '“Trucks” shows in Divoox Driver when you have an approved cargo truck and the service is open in your city. Today it is open in cities in Venezuela. You do not register the truck again.',
       'Your truck appears on the customers’ list with its photo, its capacity and whether you are online. In “My listing” you enter how many kilos and cubic meters it carries, write a note and hide it when you do not want loads.',
-      'Your truck can have up to ten photos: the front, the whole truck, the inside and loaded. You upload them all at once, put them in order and choose the cover, which is the one on the list. Make sure no plates or phone numbers show.',
+      'Your truck can have up to ten photos: the front, the side, the whole truck, the inside and loaded. You upload them all at once, put them in order and choose the cover, which is the one on the list. Make sure no plates or phone numbers show.',
       'When someone posts a load your truck can carry, we let you know in Divoox Driver and by email. In “Posted loads” you see what people need moved: what it is, from where to where, and on what day. For a move, you also see whether you need to bring helpers and which floor it is on. If you want the job, you reply with your price. You can change or withdraw it while there is no agreement.',
       'After you reply, the chat with the customer opens. Close your deal there: that is how you count on our support.',
-      'Once you agree, you fill in the agreement card with the load, the route, the day and the price, and send it. When the customer accepts it, the haul is hired and you can call each other in the app, with no numbers shown.',
-      'In “My hauls” you mark each step: load picked up, on the way and delivered. The customer sees them in their app. If the customer attached the trip documents, you open them right there.',
-      'The customer pays the haul directly to you, in the way you both agreed. The Divoox commission is held from your Driver balance when the customer accepts and charged once, when you mark “Delivered.” If the haul is canceled before pickup, it goes back to your balance. Before you send the card you see how much it is and how much you keep.',
+      'Once you agree, you fill in the agreement card with the load, the route, the day, the price and when you get paid (at loading, half and half or on delivery), and send it. When the customer accepts it, the haul is hired and you can call each other in the app, with no numbers shown.',
+      'In “My hauls” you mark each step: load picked up, on the way and delivered. The customer sees them in their app. If the customer attached the trip documents, you open them right there. If the date has to change, “Move the day” suggests a new one without losing the deal.',
+      'In “My listing” you can also upload the ROTC, Venezuela’s registry of cargo transport operators, and other permits for your truck, as PDFs or photos. They are optional: you work the same without them. Only the Divoox team sees them. Once we approve your ROTC, your page says “ROTC verified” until the day it expires, and we let you know beforehand.',
+      'The customer pays the haul directly to you, when the agreement says so. The Divoox commission is held from your Driver balance when the customer accepts and charged once, when you mark “Delivered.” If the haul is canceled before pickup, it goes back to your balance. Before you send the card you see how much it is and how much you keep.',
       'At the end, you rate the customer and the customer rates you.',
     ],
     capturas: [
@@ -351,6 +391,12 @@ const EN: Par = {
         'The “My listing” screen in Divoox Driver with the truck’s photos, the cover marked, the kilos and the cubic meters.',
         'You upload your truck’s photos and choose the cover.',
       ),
+      foto(
+        'driver-permisos',
+        'en',
+        'The permits section of “My listing”: the verified ROTC with its expiration date and the button to add other permits.',
+        'You upload the ROTC and other permits, if you have them.',
+      ),
     ],
     preguntas: [
       'How do I offer my truck on Divoox?',
@@ -359,6 +405,7 @@ const EN: Par = {
       'How does the customer pay me?',
       'Can I change my price after replying?',
       'How many photos can I add of my truck?',
+      'Do I need the ROTC to offer my truck?',
     ],
     pasos: [
       'In Divoox Driver, tap “Trucks.”',

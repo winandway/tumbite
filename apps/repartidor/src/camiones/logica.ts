@@ -7,6 +7,7 @@ import {
   type MomentoPago,
   PASOS_CAMION,
   type PasoCamion,
+  type PermisoDeCamion,
   TEXTO_PASO_CAMION,
   capacidadKgDeCamion,
   diasParaElViaje,
@@ -76,6 +77,8 @@ export type FichaDeCamion = {
   visible: boolean;
   /** C-CAMIONES-GALERIA: hasta diez, en orden; la primera es la portada. */
   fotos: { id: string; url: string }[];
+  /** C-CAMIONES-ROTC: el ROTC y los otros permisos, opcionales. */
+  permisos?: PermisoDeCamion[];
 };
 export type RespuestaFicha = {
   zona: { id: string; nombre: string } | null;
@@ -84,6 +87,8 @@ export type RespuestaFicha = {
   fletesVivos?: boolean;
   /** El correo de una carga nueva solo sale a un correo confirmado. */
   correoConfirmado?: boolean;
+  /** El ROTC solo existe en Venezuela. */
+  conRotc?: boolean;
   camiones: FichaDeCamion[];
 };
 
@@ -380,7 +385,7 @@ export type DestinoCamiones = {
  * le salta sola en la hoja al terminar. Un mensaje, un acuerdo o un flete suyo sí se abre.
  */
 export function esperaAlViaje(d: DestinoCamiones): boolean {
-  return d.seccion === 'cargas' && !d.chat;
+  return d.seccion !== 'fletes' && !d.chat;
 }
 
 /** Qué abre un aviso de Camiones tocado en el celular; `null` si el aviso es de otra cosa. */
@@ -400,6 +405,8 @@ export function destinoDelAviso(d: Record<string, unknown>): DestinoCamiones | n
     case 'camiones_acuerdo':
     case 'camiones_atraso':
       return { seccion: 'fletes', cargaId, acuerdoId };
+    case 'camiones_aviso':
+      return { seccion: 'aviso' };
     case 'camiones_saldo':
       return { seccion: 'fletes', cargaId, acuerdoId, faltaSaldo: true };
     default:

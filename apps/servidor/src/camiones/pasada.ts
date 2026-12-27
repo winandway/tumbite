@@ -12,6 +12,7 @@ import {
   relojDe,
 } from './comun';
 import { borrarDocumentosViejos } from './documentos';
+import { avisarRotcPorVencer } from './papelesCamion';
 import { cuadrarReservas } from './trato';
 
 /**
@@ -27,6 +28,7 @@ import { cuadrarReservas } from './trato';
  * - Un flete que el cliente ya pagó al cargar y que no se marcó entregado tres días después de su fecha: les
  *   pregunta a los dos y le llega al equipo, con lo pagado a la vista (C-CAMIONES-CUANDO-PAGA). No se cierra solo.
  * - Los documentos de un flete se borran cuando pasa su plazo (C-CAMIONES-DOCUMENTOS).
+ * - El ROTC aprobado de un camión avisa 30 y 7 días antes de vencer (C-CAMIONES-ROTC).
  * - La comisión que quedó a medias (la base ocupada al cobrar o al devolver) se termina.
  *
  * Cada aviso sale UNA vez (la marca se aparta antes de enviar) y el día se cuenta en la hora de la
@@ -54,6 +56,7 @@ export async function pasadaCamiones(
   sinEntregar: number;
   comisiones: number;
   documentos: number;
+  rotc: number;
 } | null> {
   // Cada paso por su lado: si uno falla, los demás corren igual (sobre todo el del dinero) y el equipo lo ve.
   const intentar = async (paso: string, hacer: () => Promise<number>) => {
@@ -75,6 +78,7 @@ export async function pasadaCamiones(
     sinEntregar: await intentar('sin-entregar', () => avisarSinEntregar(env, db)),
     comisiones: await intentar('comisiones', () => cuadrarReservas(db)),
     documentos: await intentar('documentos', () => borrarDocumentosViejos(env, db, ahora)),
+    rotc: await intentar('rotc', () => avisarRotcPorVencer(env, db, ahora)),
   };
   return Object.values(hecho).some((n) => n > 0) ? hecho : null;
 }

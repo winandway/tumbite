@@ -149,6 +149,11 @@ const SQL_ESTRELLAS = (
      AND (q.creado_en < datetime('now', ${dias})
        OR EXISTS (SELECT 1 FROM camiones_calificaciones o WHERE o.acuerdo_id = q.acuerdo_id AND o.de = 'conductor')))`;
 
+/** Vigente hoy: el día cuenta hasta que termina en Venezuela. */
+export const SQL_ROTC_VIGENTE = (vehiculo: string) =>
+  `EXISTS (SELECT 1 FROM camiones_permisos pr WHERE pr.vehiculo_id = ${vehiculo} AND pr.tipo = 'rotc'
+     AND pr.estado = 'aprobado' AND pr.vence_en >= date('now', '-4 hours'))`;
+
 type FilaCamion = {
   id: string;
   conductorId: string;
@@ -161,6 +166,7 @@ type FilaCamion = {
   fotos: string | null;
   nota: string | null;
   oculta: number;
+  rotc: number;
   conectado: number;
   estrellas: number | null;
   calificaciones: number;
@@ -174,6 +180,7 @@ const SQL_CAMION = (
 ) => `SELECT v.id, u.id AS conductorId, v.carroceria, v.marca, v.modelo, u.nombre,
         f.capacidad_kg AS capacidadKg, f.volumen_m3 AS volumenM3, f.fotos, f.nota,
         EXISTS (SELECT 1 FROM contenido_oculto oc WHERE oc.tipo = 'ficha_camion' AND oc.ref = v.id) AS oculta,
+        ${SQL_ROTC_VIGENTE('v.id')} AS rotc,
         CASE WHEN ${SQL_CONECTADO_REAL} THEN 1 ELSE 0 END AS conectado,
         ${SQL_ESTRELLAS(dias, 'AVG(q.estrellas)')} AS estrellas,
         ${SQL_ESTRELLAS(dias, 'COUNT(*)')} AS calificaciones,
@@ -211,6 +218,7 @@ function aPublico(r: FilaCamion, idioma: Idioma): CamionPublico {
     nota: r.oculta ? '' : (r.nota ?? ''),
     // Solo entran al directorio los aprobados: conductor (identidad), documentos y vehículo.
     verificado: true,
+    rotc: r.rotc === 1,
     estrellas: r.estrellas === null ? null : Math.round(Number(r.estrellas) * 10) / 10,
     calificaciones: Number(r.calificaciones),
     viajes: Number(r.viajes),
@@ -505,3 +513,16 @@ export function desdeFuera(c: { req: { header: (n: string) => string | undefined
 /** El idioma en que pidió la app: el mismo criterio de todo el servidor (inglés si no dice español). */
 export const idiomaDe = (c: { req: { header: (n: string) => string | undefined } }): Idioma =>
   idiomaDeLaPeticion((n) => c.req.header(n));
+
+/** El camión, si es de ese conductor y sale en Camiones. */
+export async function camionPropio(db: D1Database, vehiculoId: string, conductorId: string) {
+  const v = await db
+    .prepare(
+      `SELECT id FROM vehiculos WHERE id = ? AND conductor_id = ? AND tipo = 'carro'
+          AND estado != 'retirado' AND carroceria IN (${LISTA_CARROCERIAS})`,
+    )
+    .bind(vehiculoId, conductorId)
+    .first<{ id: string }>();
+  if (!v) throw new ErrorDatos('No encontramos ese camión entre tus vehículos.', undefined, 404);
+  return v.id;
+}

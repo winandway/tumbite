@@ -294,6 +294,8 @@ export interface CamionPublico {
   nota: string;
   /** Conductor, documentos y vehículo aprobados por Divoox. */
   verificado: boolean;
+  /** ROTC aprobado por el equipo y sin vencer. Sin él no se dice nada. */
+  rotc?: boolean;
   estrellas: number | null;
   /** De cuántas calificaciones ya publicadas sale ese promedio. */
   calificaciones?: number;
@@ -698,6 +700,33 @@ export const MARCA_VERIFICADO = {
     corto: 'Verified by Divoox',
   },
 } as const;
+
+/** «15 de marzo de 2027», para un vencimiento («AAAA-MM-DD»). */
+export function fechaConAnio(dia: string, idioma: 'es' | 'en'): string {
+  return new Intl.DateTimeFormat(idioma === 'en' ? 'en-US' : 'es-VE', {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(`${dia}T12:00:00Z`));
+}
+
+/** C-CAMIONES-ROTC: solo con el ROTC aprobado y vigente. */
+export const MARCA_ROTC = { es: 'ROTC verificado', en: 'ROTC verified' } as const;
+
+export type TipoPermisoCamion = 'rotc' | 'otro';
+/** Un permiso opcional del camión, como lo ve su dueño. */
+export type PermisoDeCamion = {
+  id: string;
+  tipo: TipoPermisoCamion;
+  estado: 'pendiente' | 'aprobado' | 'rechazado';
+  motivo: string;
+  /** Hasta cuándo vale («AAAA-MM-DD»), si se sabe. */
+  vence: string | null;
+  vencido?: boolean;
+  pdf?: boolean;
+};
+export const OTROS_PERMISOS_POR_CAMION = 5;
 
 /** C-CAMIONES-GALERIA (Richard, 26 dic 2026): «hasta 10 fotos» por camión. */
 export const FOTOS_POR_CAMION = 10;

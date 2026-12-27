@@ -60,6 +60,7 @@ import {
   acuerdoPorId,
   acuerdoPublico,
   camionDelConductor,
+  camionPropio,
   exigirAbierto,
   idiomaDe,
   leerConfig,
@@ -69,6 +70,7 @@ import {
   zonaDe,
 } from './comun';
 import { llamadasDe } from './llamada';
+import { permisosDelConductor } from './papelesCamion';
 import {
   type FilaCarga,
   alcanzaParaComision,
@@ -147,6 +149,7 @@ camionesConductor.get('/conductor/camiones/ficha', async (c) => {
     .bind(u.id)
     .first<{ en: string | null }>();
   // Con su ciudad apagada, también entra si tiene una carga abierta de otra ciudad que le avisaron.
+  const permisos = await permisosDelConductor(db, u.id);
   const abierto =
     (zona ? await abiertoEn(db, zona.id, u.id) : false) || (await leAvisaronUna(db, u.id));
   sinCache(c);
@@ -157,7 +160,12 @@ camionesConductor.get('/conductor/camiones/ficha', async (c) => {
     correoConfirmado: Boolean(cuenta?.en),
     // Un flete contratado se termina aunque la ciudad se apague: con esto Driver no le esconde la entrada.
     fletesVivos: Boolean(vivo),
+    // El ROTC es un registro de Venezuela: en otro país no se ofrece.
+    conRotc: zona?.pais === 'VE',
     camiones: results.map((r) => ({
+      permisos: permisos.flatMap(({ vehiculoId, ...p }) =>
+        vehiculoId === r.vehiculoId ? [p] : [],
+      ),
       vehiculoId: r.vehiculoId,
       estado: r.estado,
       carroceria: r.carroceria,
@@ -189,18 +197,6 @@ async function leAvisaronUna(db: D1Database, conductorId: string) {
     .all<{ zonaId: string }>();
   for (const { zonaId } of results) if (await abiertoEn(db, zonaId, conductorId)) return true;
   return false;
-}
-
-async function camionPropio(db: D1Database, vehiculoId: string, conductorId: string) {
-  const v = await db
-    .prepare(
-      `SELECT id FROM vehiculos WHERE id = ? AND conductor_id = ? AND tipo = 'carro'
-          AND estado != 'retirado' AND carroceria IN (${LISTA})`,
-    )
-    .bind(vehiculoId, conductorId)
-    .first<{ id: string }>();
-  if (!v) throw new ErrorDatos('No encontramos ese camión entre tus vehículos.', undefined, 404);
-  return v.id;
 }
 
 const CuerpoFicha = z

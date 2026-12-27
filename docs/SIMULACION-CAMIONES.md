@@ -937,6 +937,36 @@ Lo decidió Richard el 26 de diciembre de 2026: «Sí, que lo diga». El pago si
 - **El familiar saca la guía** y le pasa la foto; el cliente la adjunta desde donde esté.
 - **Ida y vuelta:** son dos fletes, cada uno con sus papeles. Los de la ida no salen en la vuelta.
 
+## H. El ROTC y los otros permisos del camión
+
+### 44. Sube su ROTC
+
+- **Es opcional.** Sin él se registra, publica su aviso, contesta cargas y lo contratan igual. En ninguna pantalla se le dice que la ley lo obliga.
+- **Lo sube en PDF o foto** y escribe hasta cuándo vale. Si no pone la fecha, la escribe el equipo al aprobar: la app nunca la calcula.
+- **Mientras lo revisan:** él ve «En revisión» y su ficha pública no dice nada.
+- **Aprobado:** la ficha dice «ROTC verificado». El cliente no ve el documento, ni el número, ni la fecha.
+
+### 45. Se lo devuelven
+
+- **Ve el motivo** en «Mi aviso» y le llega un aviso. Trabaja igual mientras tanto: no hay pausa ni plazo.
+- **Sube otro:** reemplaza al devuelto.
+
+### 46. Se le vence
+
+- **A los 30 días y a los 7 días de vencer** le llega un aviso, uno por plazo, de día. A una pickup no se le recuerda.
+- **Renueva antes:** el aprobado sigue valiendo hasta que el equipo decide el nuevo.
+- **No renueva:** ese día la ficha deja de decir «ROTC verificado», sin aviso rojo ni explicación al cliente.
+
+### 47. El camión está a nombre de otra persona
+
+- **Ya estaba resuelto.** El título se lee; si el dueño no es el conductor, no se aprueba solo y la ficha del equipo dice «dueño distinto: puede ser un familiar, lo decides tú».
+
+### 48. Se le cae la señal al subir, o tiene cinco permisos
+
+- **Reintenta** con la misma marca: no se repite.
+- **Con cinco:** la app le pide quitar uno. El ROTC no cuenta entre esos cinco.
+- **Quita uno o borra su cuenta:** se borra también el archivo.
+
 ## Resumen de huecos por gravedad
 
 Es el de la primera lectura; el estado de hoy está en la línea «Servidor» de cada caso.

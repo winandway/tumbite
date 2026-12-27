@@ -1,3 +1,5 @@
+import { fechaConAnio } from '@tumbite/compartido';
+
 /**
  * C-CAMIONES-CLASIFICADOS — Venezuela. Los textos de Camiones en Driver, en los dos idiomas.
  * C-CAMIONES-DISENO-APROBADO: los que están en la demostración aprobada van palabra por palabra
@@ -164,7 +166,7 @@ export const TEXTOS_CAMIONES = {
     fotosAyuda: (max: number) =>
       `Toca una foto para verla, ponerla de portada, moverla o borrarla. Hasta ${max}.`,
     fotosQueAyudan:
-      'Ayudan mucho: de frente, completo, por dentro y cargado. Que no se vean la placa ni un teléfono.',
+      'Ayudan mucho: de frente, de lado, completo, por dentro y cargado. Que no se vean la placa ni un teléfono.',
     fotosLlenas: (max: number) => `Ya tienes ${max} fotos. Borra una para agregar otra.`,
     subiendoFotos: (n: number, total: number) =>
       total === 1 ? 'Subiendo la foto…' : `Subiendo la foto ${n} de ${total}…`,
@@ -188,6 +190,23 @@ export const TEXTOS_CAMIONES = {
     mostrarNo: 'Nadie lo ve y no te llegan cargas',
     guardar: 'Guardar mi aviso',
     guardado: 'Guardado',
+    rotc: 'ROTC (si lo tienes)',
+    rotcVence: 'ROTC: vence el',
+    rotcVencido: 'ROTC vencido',
+    otrosPermisos: 'Otros permisos del camión (si los tienes)',
+    agregarArchivo: 'Agregar PDF o foto',
+    cambiarArchivo: 'Subir otro',
+    fotoAdjunta: 'Foto adjunta',
+    pdfAdjunto: 'PDF adjunto',
+    elegirFoto: 'Elegir foto',
+    elegirPdf: 'Elegir PDF',
+    valeHasta: (dia: string) => `Vence el ${fechaConAnio(dia, 'es')}`,
+    porCorregir: (motivo: string) => `Súbelo otra vez: ${motivo}`,
+    permisoNumero: (n: number) => `Permiso ${n}`,
+    permisoVerificado: 'Verificado',
+    permisoBorrarPregunta: '¿Borrar este documento?',
+    permisosQuienVe:
+      'Son opcionales: trabajas igual sin ellos. Solo los ve el equipo de Divoox; el cliente nunca ve el documento.',
   },
   en: {
     titulo: 'Trucks',
@@ -344,7 +363,7 @@ export const TEXTOS_CAMIONES = {
     fotosAyuda: (max: number) =>
       `Tap a photo to view it, make it the cover, move it or delete it. Up to ${max}.`,
     fotosQueAyudan:
-      'These help a lot: front, full view, inside and loaded. Keep the plate and phone numbers out of view.',
+      'These help a lot: front, side, full view, inside and loaded. Keep the plate and phone numbers out of view.',
     fotosLlenas: (max: number) => `You already have ${max} photos. Delete one to add another.`,
     subiendoFotos: (n: number, total: number) =>
       total === 1 ? 'Uploading the photo…' : `Uploading photo ${n} of ${total}…`,
@@ -368,6 +387,23 @@ export const TEXTOS_CAMIONES = {
     mostrarNo: 'Nobody sees it and you get no loads',
     guardar: 'Save my listing',
     guardado: 'Saved',
+    rotc: 'ROTC (if you have it)',
+    rotcVence: 'ROTC: expires on',
+    rotcVencido: 'ROTC expired',
+    otrosPermisos: 'Other truck permits (if you have them)',
+    agregarArchivo: 'Add PDF or photo',
+    cambiarArchivo: 'Upload another',
+    fotoAdjunta: 'Photo attached',
+    pdfAdjunto: 'PDF attached',
+    elegirFoto: 'Choose photo',
+    elegirPdf: 'Choose PDF',
+    valeHasta: (dia: string) => `Expires on ${fechaConAnio(dia, 'en')}`,
+    porCorregir: (motivo: string) => `Upload it again: ${motivo}`,
+    permisoNumero: (n: number) => `Permit ${n}`,
+    permisoVerificado: 'Verified',
+    permisoBorrarPregunta: 'Delete this document?',
+    permisosQuienVe:
+      'They’re optional: you work the same without them. Only the Divoox team sees them; the customer never sees the document.',
   },
 };
 

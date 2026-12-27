@@ -399,6 +399,7 @@ describe('Bloque 1: personas sin salida y dinero', () => {
       vencidas: 1,
       comisiones: 0,
       documentos: 0,
+      rotc: 0,
       sinEntregar: 0,
     });
     expect(await pasadaCamiones(env, s.m.DB)).toBeNull();

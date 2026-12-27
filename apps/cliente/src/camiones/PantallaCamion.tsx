@@ -17,6 +17,7 @@ import { EstadoDeCarga, PantallaDeCamiones } from './Armazon';
 import {
   EstadoConexion,
   FotoCamion,
+  MarcaRotc,
   MarcaVerificado,
   Reputacion,
   TarjetaConductor,
@@ -135,6 +136,7 @@ export function PantallaCamion() {
             </View>
           )}
           {camion.verificado ? <MarcaVerificado idioma={idioma} entera /> : null}
+          {camion.rotc ? <MarcaRotc idioma={idioma} /> : null}
           <TarjetaConductor
             nombre={camion.conductor}
             detalle={t.conductorDe}

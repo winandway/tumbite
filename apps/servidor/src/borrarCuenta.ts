@@ -432,6 +432,7 @@ export async function borrarCuenta(
     // acuerdos quedan sin texto (qué llevaba, de dónde a dónde, notas y foto): la fila se conserva por
     // la comisión cobrada y por el precio de referencia de la ruta, que no nombra a nadie.
     db.prepare('DELETE FROM camiones_fichas WHERE conductor_id = ?1').bind(u.id),
+    db.prepare('DELETE FROM camiones_permisos WHERE conductor_id = ?1').bind(u.id),
     db.prepare('DELETE FROM camiones_respuestas WHERE conductor_id = ?1').bind(u.id),
     db
       .prepare('DELETE FROM camiones_mensajes WHERE cliente_id = ?1 OR conductor_id = ?1')

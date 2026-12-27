@@ -18,6 +18,7 @@ import {
 } from '@tumbite/movil';
 import { FotosDelAviso } from './FotosDelAviso';
 import { CAPACIDAD_MAXIMA_KG, type FichaDeCamion, LARGO_NOTA, type RespuestaFicha } from './logica';
+import { PermisosDelCamion } from './PermisosDelCamion';
 import { type Fallo, LineaFallo, falloDe, useTextos } from './piezas';
 
 /**
@@ -72,6 +73,7 @@ export function MiAviso({ alCambiar }: { alCambiar: () => void }) {
             <FichaCamion
               key={c.vehiculoId}
               c={c}
+              conRotc={ficha.conRotc === true}
               idioma={idioma}
               recargar={async () => {
                 await cargar();
@@ -87,10 +89,12 @@ export function MiAviso({ alCambiar }: { alCambiar: () => void }) {
 
 function FichaCamion({
   c,
+  conRotc,
   idioma,
   recargar,
 }: {
   c: FichaDeCamion;
+  conRotc: boolean;
   idioma: Idioma;
   recargar: () => Promise<void>;
 }) {
@@ -249,6 +253,7 @@ function FichaCamion({
           {t.guardado}
         </Text>
       ) : null}
+      <PermisosDelCamion c={c} conRotc={conRotc} idioma={idioma} recargar={recargar} />
     </BloqueDriver>
   );
 }

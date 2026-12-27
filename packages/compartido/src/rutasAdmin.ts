@@ -273,6 +273,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/vehiculos/:id/galeria': 'repartidores.editar',
   'GET /admin/vehiculos/:id/galeria/:foto': 'repartidores.ver',
   'DELETE /admin/vehiculos/:id/galeria/:foto': 'repartidores.editar',
+  // C-CAMIONES-ROTC: los mismos permisos que un papel del vehículo.
+  'GET /admin/vehiculos/:id/permisos-camion/:permiso/archivo': 'repartidores.documentos',
+  'PUT /admin/vehiculos/:id/permisos-camion/:permiso': 'repartidores.editar',
   // C-ASIGNAR-EQUIPO-FICHA: el equipo del conductor desde su ficha.
   'GET /admin/repartidores/:id/equipo': 'repartidores.ver',
   'POST /admin/repartidores/:id/equipo': 'repartidores.editar',
@@ -1250,6 +1253,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/vehiculos/:id/galeria': ficha('vehiculo'),
   'GET /admin/vehiculos/:id/galeria/:foto': ficha('vehiculo'),
   'DELETE /admin/vehiculos/:id/galeria/:foto': ficha('vehiculo'),
+  'GET /admin/vehiculos/:id/permisos-camion/:permiso/archivo': ficha('vehiculo'),
+  'PUT /admin/vehiculos/:id/permisos-camion/:permiso': ficha('vehiculo'),
   'GET /admin/repartidores/:id/equipo': ficha('repartidor'),
   'POST /admin/repartidores/:id/equipo': ficha('repartidor'),
   'DELETE /admin/repartidores/:id/equipo': ficha('repartidor'),

@@ -674,6 +674,8 @@ describe('C-VERIFICACIONES-BANDEJA · mirar no escribe y lee poco (con el volume
     // ahora su comprobación de «¿ya se pidió de nuevo?» (una búsqueda por su índice de pedidos o de fotos
     // pedidas, por persona) y la cola cuenta en la misma pasada a quien espera al conductor. Siguen siendo
     // búsquedas por índice sobre las personas con algo pendiente, nunca una tabla entera.
-    expect(filas, detalle).toBeLessThan(850);
+    // C-CAMIONES-ROTC (26 dic 2026): +20 (medido: 834 → 851). Una pata más: los permisos de camión por revisar,
+    // por su índice de pendientes, que casi siempre está vacío.
+    expect(filas, detalle).toBeLessThan(870);
   });
 });

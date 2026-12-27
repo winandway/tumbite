@@ -167,6 +167,28 @@ export const MENSAJES_EN_CAMIONES: [string, string][] = [
     'El equipo de Divoox está revisando este flete. El día no se mueve hasta que termine.',
     'The Divoox team is reviewing this haul. The day can’t be moved until they finish.',
   ],
+  ['Escribe la fecha completa.', 'Enter the full date.'],
+  [
+    'Podrás avisar ese pago cuando el conductor recoja tu carga.',
+    'You can report that payment once the driver picks up your load.',
+  ],
+  [
+    'Ese pago todavía no toca. Sigue el orden del flete.',
+    'That payment isn’t due yet. Follow the order of the haul.',
+  ],
+  [
+    'Confirma primero el pago que te hacían al cargar.',
+    'First confirm the payment that was due at loading.',
+  ],
+  ['Elige qué permiso estás subiendo.', 'Choose which permit you’re uploading.'],
+  [
+    'Ya subiste 5 permisos. Quita uno para agregar otro.',
+    'You already uploaded 5 permits. Remove one to add another.',
+  ],
+  [
+    'Escribe hasta cuándo vale, como dice el documento.',
+    'Enter the date it’s valid until, as the document says.',
+  ],
   ['Ese ya es el día del flete.', 'That’s already the haul’s day.'],
   ['Esa propuesta cambió. Mira el día nuevo.', 'That suggestion changed. Check the new day.'],
   ['Ese día ya pasó. Propón otro.', 'That day has passed. Suggest another one.'],

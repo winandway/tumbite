@@ -418,6 +418,7 @@ export function leerCursor(despues: string): { fecha: string; id: string } | nul
  * revisión O cualquier documento suyo subido y sin revisar (foto del frente, de la placa, registro,
  * seguro, inspección…), aunque el vehículo ya esté aprobado: subir una foto nueva o resubirla tras un
  * rechazo también espera a una persona. Un vehículo retirado o suspendido no cuenta (no acepta documentos).
+ * C-CAMIONES-ROTC (26 dic 2026): y los permisos opcionales de un camión, que viven en su propia tabla.
  * El «+» deja el plan por la persona (sus vehículos y los documentos de cada uno): sin él SQLite recorre
  * todos los documentos pendientes por cada persona.
  */
@@ -425,7 +426,9 @@ export const VEHICULOS_SIN_COLA = `('retirado', 'suspendido')`;
 export const VEHICULO_POR_DECIDIR = (col: string) =>
   `(EXISTS (SELECT 1 FROM vehiculos vr WHERE vr.conductor_id = ${col} AND vr.estado = 'en_revision')
     OR EXISTS (SELECT 1 FROM vehiculos vq JOIN vehiculo_documentos vd ON vd.vehiculo_id = vq.id
-        WHERE vq.conductor_id = ${col} AND vq.estado NOT IN ${VEHICULOS_SIN_COLA} AND +vd.estado = 'pendiente'))`;
+        WHERE vq.conductor_id = ${col} AND vq.estado NOT IN ${VEHICULOS_SIN_COLA} AND +vd.estado = 'pendiente')
+    OR EXISTS (SELECT 1 FROM camiones_permisos cp JOIN vehiculos vc ON vc.id = cp.vehiculo_id
+        WHERE cp.conductor_id = ${col} AND +cp.estado = 'pendiente' AND vc.estado NOT IN ${VEHICULOS_SIN_COLA}))`;
 export const PAPEL_POR_DECIDIR = (col: string) =>
   `EXISTS (SELECT 1 FROM conductor_documentos cd WHERE cd.conductor_id = ${col} AND cd.estado = 'pendiente')`;
 export const POR_DECIDIR_SQL = (kyc = 'k') =>
@@ -489,7 +492,10 @@ export const SUBIDAS_CON_ESTADO_SQL = `SELECT usuario_id AS id, 'identidad' AS q
       NOT ${PEDIDO_DE_PAPEL('cq.conductor_id', 'cq')} FROM conductor_documentos cq WHERE estado = 'pendiente'
     UNION ALL SELECT v.conductor_id, 'doc_vehiculo:' || d.tipo, d.creado_en,
       NOT ${PEDIDO_DE_DOC_VEHICULO('v.conductor_id', 'd')} FROM vehiculo_documentos d
-      JOIN vehiculos v ON v.id = d.vehiculo_id WHERE d.estado = 'pendiente' AND v.estado NOT IN ${VEHICULOS_SIN_COLA}`;
+      JOIN vehiculos v ON v.id = d.vehiculo_id WHERE d.estado = 'pendiente' AND v.estado NOT IN ${VEHICULOS_SIN_COLA}
+    UNION ALL SELECT v.conductor_id, CASE d.tipo WHEN 'rotc' THEN 'doc_vehiculo:rotc' ELSE 'doc_vehiculo:permiso_camion' END, d.creado_en, 1
+      FROM camiones_permisos d JOIN vehiculos v ON v.id = d.vehiculo_id
+      WHERE d.estado = 'pendiente' AND v.estado NOT IN ${VEHICULOS_SIN_COLA}`;
 /** Lo que espera una decisión del EQUIPO, con su fecha (el aviso del timbre y el número del menú). */
 export const SUBIDAS_SQL = `SELECT id, que, en FROM (${SUBIDAS_CON_ESTADO_SQL}) WHERE eq = 1`;
 /**

@@ -34,6 +34,12 @@ const REVISADOS: Record<string, { marca: string; porque: string; exacta?: boolea
   ],
   'rutas/agentes.ts': [{ marca: 'slice(-7)', porque: 'los últimos siete dígitos' }],
   'whatsapp.ts': [{ marca: 'ERROR_META_PAGO', porque: 'un código fijo de seis letras' }],
+  'camiones/documentos.ts': [
+    {
+      marca: 'content-disposition',
+      porque: 'el nombre del archivo en la cabecera, sin uso en SQL',
+    },
+  ],
   'rutas/diagnostico.ts': [
     { marca: '${s}', porque: 'el sufijo del diagnóstico, de 24 letras como mucho' },
   ],

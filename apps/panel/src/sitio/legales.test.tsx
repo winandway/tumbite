@@ -696,6 +696,15 @@ describe('C-CAMIONES-CLASIFICADOS · el chat de Camiones en la política', () =>
     );
     expect(en).toContain(`${maximo} days after you upload them`);
   });
+
+  it('cuenta quién ve los permisos del camión y lo que ve el cliente al contratar', () => {
+    const es = texto(PRIVACIDAD.es);
+    const en = texto(PRIVACIDAD.en);
+    expect(es).toContain('esos documentos solo los ve el equipo de Divoox');
+    expect(es).toContain('ve tu nombre y apellido, el modelo y la placa de tu camión');
+    expect(en).toContain('only the Divoox team, which reviews them, sees those documents');
+    expect(en).toContain('your first and last name and your truck’s model and plate');
+  });
 });
 
 /**

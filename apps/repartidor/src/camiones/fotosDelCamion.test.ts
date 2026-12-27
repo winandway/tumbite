@@ -64,7 +64,8 @@ describe('C-CAMIONES-GALERIA · las fotos de «Mi aviso»', () => {
       'Toca una foto para verla, ponerla de portada, moverla o borrarla. Hasta 10.',
       'Tomar foto',
       'Elegir fotos',
-      'Ayudan mucho: de frente, completo, por dentro y cargado',
+      // «de lado» lo pidió Gerencia por orden de Richard el 26 dic 2026 (C-CAMIONES-ROTC).
+      'Ayudan mucho: de frente, de lado, completo, por dentro y cargado',
     ]);
     const f = readFileSync(join(import.meta.dirname, 'FotosDelAviso.tsx'), 'utf8');
     const lugares = [

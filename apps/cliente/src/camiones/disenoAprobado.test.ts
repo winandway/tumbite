@@ -397,6 +397,7 @@ describe('C-CAMIONES-DISENO-APROBADO · las piezas de cada pantalla, en su orden
       '<EstadoConexion',
       'testID="camiones-aviso-desconectado"',
       '<MarcaVerificado idioma={idioma} entera',
+      '{camion.rotc ? <MarcaRotc',
       '<TarjetaConductor',
       't.siDesconectado',
     ]);
