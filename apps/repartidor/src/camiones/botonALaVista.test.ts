@@ -10,16 +10,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  */
 type P = Record<string, unknown> & { children?: ReactNode; ref?: Ref<unknown> };
 type Nodo = HTMLElement & { p?: P };
-const { teclado, cerrado, pedir, bajar, enfocar, quitar, escogida, sistema } = vi.hoisted(() => ({
-  teclado: new Set<(e: unknown) => void>(),
-  cerrado: new Set<() => void>(),
-  pedir: vi.fn(),
-  bajar: vi.fn(),
-  enfocar: vi.fn(),
-  quitar: vi.fn(),
-  escogida: { si: false },
-  sistema: { OS: 'android' },
-}));
+const { teclado, cerrado, pedir, bajar, enfocar, quitar, escogida, sistema, lengua } = vi.hoisted(
+  () => ({
+    teclado: new Set<(e: unknown) => void>(),
+    cerrado: new Set<() => void>(),
+    pedir: vi.fn(),
+    bajar: vi.fn(),
+    enfocar: vi.fn(),
+    quitar: vi.fn(),
+    escogida: { si: false },
+    sistema: { OS: 'android' },
+    lengua: { es: 'es' },
+  }),
+);
 vi.mock('react-native', () => {
   /** Dónde termina: el botón, más abajo cuando ya salió la ganancia; lo demás, sobre las pestañas. */
   const termina = (n: Nodo | null) =>
@@ -79,13 +82,20 @@ vi.mock('@tumbite/movil', async () => {
   const pieza = (p: P) =>
     createElement(
       'div',
-      { 'data-testid': p.testID, 'data-monto': p.monto as string },
+      {
+        'data-testid': p.testID,
+        'data-monto': p.monto as string,
+        'data-etiqueta': p.etiqueta as string,
+        ref: (n: Nodo | null) => {
+          if (n) n.p = p;
+        },
+      },
       (p.texto as string) ?? p.children,
     );
   const api = { pedir };
   const usuario = { id: 'u1' };
   const piezas: Record<string, unknown> = {
-    useSesion: () => ({ api, idioma: 'es', usuario }),
+    useSesion: () => ({ api, idioma: lengua.es, usuario }),
     almacenTelefono: {
       leer: () => Promise.resolve(null),
       guardar: () => Promise.resolve(),
@@ -162,6 +172,7 @@ beforeEach(() => {
   quitar.mockClear();
   escogida.si = false;
   sistema.OS = 'android';
+  lengua.es = 'es';
   pedir
     .mockReset()
     .mockImplementation(async (_m: string, ruta: string) =>
@@ -261,6 +272,62 @@ describe('C-CAMIONES-LEVES-ANDROID: el teclado no tapa lo que hay que tocar', ()
       expect(fila?.monto).toBe('$180.00');
       act(() => cerrado.forEach((f) => f()));
       expect(screen.queryByTestId('camiones-precio-a-la-vista')).toBeNull();
+    },
+  );
+
+  const DOS = {
+    ...datos,
+    cargas: ['c1', 'c2'].map((id) => ({
+      ...CARGA,
+      id,
+      venceEn: '2026-12-28T12:00:00Z',
+      zonaHoraria: 'America/Caracas',
+    })),
+  };
+  it.each([
+    [PANTALLAS[0][0], 'camiones-precio-', 'es', 'Tu precio'],
+    [PANTALLAS[1][0], 'camiones-hoja-precio-', 'es', 'Tu precio'],
+    [PANTALLAS[0][0], 'camiones-precio-', 'en', 'Your price'],
+    [PANTALLAS[1][0], 'camiones-hoja-precio-', 'en', 'Your price'],
+  ])(
+    '%s (%s, %s): solo cambia la carga donde escribe; las demás siguen diciendo hasta cuándo vale',
+    async (n, casilla, es, etiqueta) => {
+      lengua.es = es;
+      const pantalla = PANTALLAS.find((x) => x[0] === n)?.[2]() as ReturnType<typeof createElement>;
+      render(createElement(pantalla.type, { ...(pantalla.props as object), datos: DOS } as never));
+      await espera(20);
+      for (const c of ['c1', 'c2'])
+        fireEvent.change(screen.getByTestId(casilla + c), { target: { value: '180' } });
+      expect(screen.getAllByTestId('camiones-vale-hasta')).toHaveLength(2);
+      fireEvent.focus(screen.getByTestId(`${casilla}c2`));
+      abreTeclado();
+      const renglones = screen.getAllByTestId('camiones-precio-a-la-vista');
+      expect(renglones).toHaveLength(1);
+      expect(renglones[0]?.parentElement?.lastElementChild?.getAttribute('data-testid')).toMatch(
+        /-c2$/,
+      );
+      expect((renglones[0]?.firstElementChild as Nodo).dataset.etiqueta).toBe(etiqueta);
+      expect(screen.getAllByTestId('camiones-vale-hasta')).toHaveLength(1);
+      // En el navegador, tocar el botón suelta la casilla: el renglón no se va, o el botón se movería.
+      fireEvent.blur(screen.getByTestId(`${casilla}c2`));
+      expect(screen.getAllByTestId('camiones-precio-a-la-vista')).toHaveLength(1);
+      act(() => cerrado.forEach((f) => f()));
+      expect(screen.getAllByTestId('camiones-vale-hasta')).toHaveLength(2);
+    },
+  );
+
+  it.each(PANTALLAS)(
+    '%s: si toca enviar sin precio, el motivo sale junto al botón',
+    async (_n, id, pantalla) => {
+      render(pantalla());
+      await espera(20);
+      fireEvent.focus(screen.getByTestId(id));
+      abreTeclado();
+      const boton = document.querySelector('[data-testid*="enviar"]') as Nodo;
+      act(() => (boton.p?.alTocar as () => void)());
+      expect(screen.getByTestId('camiones-precio-malo-a-la-vista').parentElement).toBe(
+        boton.parentElement,
+      );
     },
   );
 

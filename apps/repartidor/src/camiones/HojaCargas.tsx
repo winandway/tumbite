@@ -139,7 +139,7 @@ export function CuerpoHojaCargas({
       });
   };
   const cargas = datos.cargas.filter((c) => !fuera.includes(c.id));
-  const { lista, corrio, midio, alMover, escribiendo } = useBotonALaVista();
+  const { lista, corrio, midio, alMover, escribeEn, empezar } = useBotonALaVista();
   return (
     <ScrollView
       ref={lista}
@@ -173,7 +173,8 @@ export function CuerpoHojaCargas({
             alDescartar={() => descartar(c.id)}
             alRecargar={alRecargar}
             alMoverBoton={alMover}
-            escribiendo={escribiendo}
+            escribiendo={escribeEn(c.id)}
+            alEmpezar={() => empezar(c.id)}
           />
         ))}
         {datos.perdidas.length ? <Perdidas perdidas={datos.perdidas} idioma={idioma} /> : null}
@@ -200,6 +201,7 @@ function CargaDeLaHoja({
   alRecargar,
   alMoverBoton,
   escribiendo,
+  alEmpezar,
 }: {
   carga: CargaParaMi;
   camiones: readonly FichaDeCamion[];
@@ -209,7 +211,9 @@ function CargaDeLaHoja({
   alRecargar: () => void;
   /** Su botón de enviar: la lista lo deja a la vista mientras escribe. */
   alMoverBoton: ReturnType<typeof useBotonALaVista>['alMover'];
+  /** Es en ESTA carga donde está escribiendo. */
   escribiendo: boolean;
+  alEmpezar: () => void;
 }) {
   const t = useTextos(idioma);
   const { boton, cambio, alEntrar, alSalir } = useFinDelBoton(alMoverBoton);
@@ -277,7 +281,10 @@ function CargaDeLaHoja({
             placeholder={formatearMonto(0, c.moneda, idioma)}
             value={r.b.valores.precio}
             onChangeText={r.escribir}
-            onFocus={alEntrar}
+            onFocus={() => {
+              alEmpezar();
+              alEntrar();
+            }}
             onBlur={alSalir}
             error={r.malo ? t.precioMalo : undefined}
             testID={`camiones-hoja-precio-${c.id}`}
@@ -294,7 +301,7 @@ function CargaDeLaHoja({
           />
           <View ref={boton} onLayout={cambio} collapsable={false}>
             {escribiendo ? (
-              <PrecioALaVista precio={r.precio} moneda={c.moneda} idioma={idioma} />
+              <PrecioALaVista precio={r.precio} malo={r.malo} moneda={c.moneda} idioma={idioma} />
             ) : null}
             <Boton
               exito

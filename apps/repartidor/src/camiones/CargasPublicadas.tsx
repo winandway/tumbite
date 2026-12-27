@@ -83,7 +83,7 @@ export function CargasPublicadas({
   const [falloDescarte, setFalloDescarte] = useState<Fallo | null>(null);
   const cargas = conPrimera(datos?.cargas ?? [], primera).filter((c) => !fuera.includes(c.id));
   const perdida = Boolean(primera && datos && !datos.cargas.some((c) => c.id === primera));
-  const { lista, corrio, midio, alMover, bajar, escribiendo } = useBotonALaVista();
+  const { lista, corrio, midio, alMover, bajar, escribeEn, empezar } = useBotonALaVista();
   return (
     <EncimaDelTeclado>
       <ScrollView
@@ -128,7 +128,8 @@ export function CargasPublicadas({
                 alEscribir={() => alEscribir(c)}
                 alMoverBoton={alMover}
                 bajar={bajar}
-                escribiendo={escribiendo}
+                escribiendo={escribeEn(c.id)}
+                alEmpezar={() => empezar(c.id)}
                 alDescartar={() => {
                   setFalloDescarte(null);
                   setFuera((x) => [...x, c.id]);
@@ -190,6 +191,7 @@ function TarjetaCarga({
   alMoverBoton,
   bajar,
   escribiendo,
+  alEmpezar,
 }: {
   carga: CargaParaMi;
   camiones: readonly FichaDeCamion[];
@@ -201,7 +203,9 @@ function TarjetaCarga({
   /** Su botón de enviar: la lista lo deja a la vista mientras escribe. */
   alMoverBoton: ReturnType<typeof useBotonALaVista>['alMover'];
   bajar: ReturnType<typeof useBotonALaVista>['bajar'];
+  /** Es en ESTA carga donde está escribiendo. */
   escribiendo: boolean;
+  alEmpezar: () => void;
 }) {
   const casilla = useRef<TextInput>(null);
   const { boton, cambio, alEntrar, alSalir } = useFinDelBoton(alMoverBoton);
@@ -265,7 +269,10 @@ function TarjetaCarga({
                 placeholder={formatearMonto(0, c.moneda, idioma)}
                 value={b.valores.precio}
                 onChangeText={respuesta.escribir}
-                onFocus={alEntrar}
+                onFocus={() => {
+                  alEmpezar();
+                  alEntrar();
+                }}
                 onBlur={alSalir}
                 error={malo ? t.precioMalo : undefined}
                 testID={`camiones-precio-${c.id}`}
@@ -286,7 +293,12 @@ function TarjetaCarga({
             {escribiendo ? null : <LineaVence carga={c} idioma={idioma} />}
             <View ref={boton} onLayout={cambio} collapsable={false}>
               {escribiendo ? (
-                <PrecioALaVista precio={respuesta.precio} moneda={c.moneda} idioma={idioma} />
+                <PrecioALaVista
+                  precio={respuesta.precio}
+                  malo={malo}
+                  moneda={c.moneda}
+                  idioma={idioma}
+                />
               ) : null}
               <Boton
                 exito

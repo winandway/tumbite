@@ -152,17 +152,28 @@ export function TarjetaGanancia({
  */
 export function PrecioALaVista({
   precio,
+  malo,
   moneda,
   idioma,
 }: {
   precio: number | null;
+  /** Tocó enviar sin un precio que valga: el motivo de la casilla también queda arriba, fuera de la vista. */
+  malo: boolean;
   moneda: string;
   idioma: Idioma;
 }) {
   const t = useTextos(idioma);
-  if (!precio) return null;
+  if (!precio)
+    return malo ? (
+      <Text
+        testID="camiones-precio-malo-a-la-vista"
+        style={[LETRA.pequeno, { color: COLOR.error, paddingBottom: 6 }]}
+      >
+        {t.precioMalo}
+      </Text>
+    ) : null;
   return (
-    <View testID="camiones-precio-a-la-vista" style={{ paddingBottom: 6 }}>
+    <View accessible testID="camiones-precio-a-la-vista" style={{ paddingBottom: 6 }}>
       <FilaMonto
         etiqueta={t.tuPrecioFila}
         monto={formatearMonto(precio, moneda, idioma)}
