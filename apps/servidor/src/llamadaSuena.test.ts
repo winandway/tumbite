@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Env } from './env';
-import { avisarLlamadaPerdida, notificar } from './notificaciones';
+import { autorizarTodoEnPruebasAutomaticas, cambiarAutorizado } from './destinosDePruebas';
+import {
+  avisarLlamadaPerdida,
+  notificar,
+  ultimoErrorAviso,
+  usarTransporteAvisos,
+} from './notificaciones';
 import { contratar, escena } from './pruebas/camiones';
 import { mundo } from './pruebas/ayuda';
 
@@ -19,18 +25,28 @@ type Push = {
   tag?: string;
   collapseId?: string;
 };
-function expo(falla = false) {
+type Falla = 'red' | 503 | 'boleto' | 'app borrada';
+function expo(falla: Falla | null = null) {
   const salen: Push[] = [];
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (!String(url).includes('exp.host')) return new Response('{}');
-    if (falla) throw new Error('sin red');
     const l = JSON.parse(String(init?.body)) as Push[];
+    if (falla === 'red') throw new Error('sin red');
+    if (falla === 503) return new Response('', { status: 503 });
     salen.push(...l);
+    if (falla) {
+      const error = falla === 'boleto' ? 'MessageTooBig' : 'DeviceNotRegistered';
+      const boleto = { status: 'error', message: error, details: { error } };
+      return new Response(JSON.stringify({ data: l.map(() => boleto) }));
+    }
     return new Response(JSON.stringify({ data: l.map(() => ({ status: 'ok', id: 't' })) }));
   });
   return salen;
 }
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  usarTransporteAvisos(null);
+});
 
 const NUEVA = 'canal-llamada,canal-llamada-perdida';
 async function telefono(
@@ -99,19 +115,72 @@ describe('C-LLAMADA-SUENA · el servidor', () => {
     expect(await enLaCampana(m)).toBe(0);
   });
 
-  it('si Expo no contesta, colgar no se cae', async () => {
-    expo(true);
+  /** Todo lo que se escribe en la base mientras corre `f`. */
+  const escrituras = async (m: ReturnType<typeof mundo>, f: () => Promise<unknown>) => {
+    const sql = vi.spyOn(m.DB, 'prepare');
+    await f();
+    const escribe = sql.mock.calls.map((c) => c[0]).filter((q) => !/^\s*SELECT/i.test(q));
+    sql.mockRestore();
+    return escribe;
+  };
+  const PERDIDA = { id: 'L1', quien: 'Ana', datos: { tipo: 'viaje', viajeId: 'v1' } };
+
+  it.each(['red', 503, 'boleto'] as const)(
+    'si Expo falla (%s): colgar no se cae y no cuenta como fallo ni cambia la salud',
+    async (falla) => {
+      const registro = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      expo(falla);
+      usarTransporteAvisos(
+        (e, i) => fetch(e, i),
+        async () => undefined,
+      );
+      const m = mundo();
+      const c = await m.cuenta('cliente');
+      await telefono(m, c.id, 'nueva', NUEVA);
+      const env = { DB: m.DB } as unknown as Env;
+      const destino = { id: c.id, app: 'cliente' as const };
+      expect(await escrituras(m, () => avisarLlamadaPerdida(env, m.DB, destino, PERDIDA))).toEqual(
+        [],
+      );
+      expect(ultimoErrorAviso).toBeNull();
+      expect(registro).toHaveBeenCalled();
+      // Un aviso de verdad que falla se sigue contando, como siempre.
+      const normal = () => notificar(env, m.DB, destino, () => ({ titulo: 'x', cuerpo: 'y' }));
+      expect((await escrituras(m, normal)).some((q) => q.includes('INTO config'))).toBe(true);
+      expect(ultimoErrorAviso).not.toBeNull();
+      registro.mockRestore();
+    },
+  );
+
+  it('un teléfono que ya no existe se apaga, como con cualquier aviso', async () => {
+    expo('app borrada');
     const m = mundo();
     const c = await m.cuenta('cliente');
     await telefono(m, c.id, 'nueva', NUEVA);
-    await expect(
-      avisarLlamadaPerdida(
-        { DB: m.DB } as unknown as Env,
-        m.DB,
-        { id: c.id, app: 'cliente' },
-        { id: 'L1', quien: 'Ana', datos: {} },
-      ),
-    ).resolves.toBeUndefined();
+    const env = { DB: m.DB } as unknown as Env;
+    await avisarLlamadaPerdida(env, m.DB, { id: c.id, app: 'cliente' }, PERDIDA);
+    const f = await m.DB.prepare('SELECT activo FROM dispositivos').first<{ activo: number }>();
+    expect(f?.activo).toBe(0);
+  });
+
+  it('sitio de pruebas: al teléfono no autorizado no sale nada y no escribe; al autorizado, sí', async () => {
+    autorizarTodoEnPruebasAutomaticas(false);
+    const salen = expo();
+    const m = mundo();
+    const c = await m.cuenta('cliente');
+    await telefono(m, c.id, 'nueva', NUEVA);
+    const env = { DB: m.DB, SITIO_DE_PRUEBAS: 'si' } as unknown as Env;
+    const manda = () => avisarLlamadaPerdida(env, m.DB, { id: c.id, app: 'cliente' }, PERDIDA);
+    // Lista vacía, y después con otro teléfono: ninguno es este.
+    expect(await escrituras(m, manda)).toEqual([]);
+    const autorizar = (destino: string) =>
+      cambiarAutorizado(env, { accion: 'autorizar', tipo: 'expo', destino });
+    await autorizar('ExponentPushToken[otro]');
+    expect(await escrituras(m, manda)).toEqual([]);
+    expect(salen).toHaveLength(0);
+    await autorizar('ExponentPushToken[nueva]');
+    expect(await escrituras(m, manda)).toEqual([]);
+    expect(salen.map((p) => p.to)).toEqual(['ExponentPushToken[nueva]']);
   });
 
   it('en un flete: cuelga quien llamaba y el teléfono del otro se calla; una sola vez', async () => {
