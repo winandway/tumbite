@@ -1,7 +1,7 @@
 {
-  "actualizado": "2026-12-27T02:24:51Z",
+  "actualizado": "2026-12-27T03:08:04Z",
   "version": "3e6bf90",
-  "ahora": "Terminar lo que está en marcha, sin agregar trabajo nuevo. En verificación: ubicación en las emergencias, volver a pedir ayuda, documentos pedidos de nuevo, el anuncio que tapaba el chat y los audios de Camila. Camiones está construido y pasa a la nube apenas lo apruebe el revisor.",
+  "ahora": "Terminar lo que está en marcha, sin agregar trabajo nuevo. La ubicación en las emergencias ya entró y sale enseguida. En verificación: volver a pedir ayuda y Camiones. Aprobados por el revisor, con pruebas por terminar: la pantalla para atender emergencias y el anuncio que tapaba el chat. Los audios de Camila esperan un arreglo antes de entrar.",
   "proximo": "Primero salen las emergencias; después, Camiones en la web y lo demás apenas quede en verde. Luego, las versiones nuevas de las apps, con el visto del auditor de tiendas.",
   "esperando": [
     {
@@ -738,6 +738,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-26",
+      "titulo": "En vivo: avisos con el teléfono en frío y publicaciones más ordenadas",
+      "texto": "Todos los países. Producción sirve la versión nueva con la salud en verde. El arreglo de los avisos con la app cerrada le llega a la gente con la próxima versión de la tienda. También se midió por qué tardaban las publicaciones: pruebas repetidas y sin firma ocupaban la nube. Desde hoy cada cambio sube una sola vez, revisado y firmado antes."
+    },
     {
       "fecha": "2026-12-26",
       "titulo": "Tarifa de Carga pareja en ocho ciudades y tutorial de Camiones programado",
