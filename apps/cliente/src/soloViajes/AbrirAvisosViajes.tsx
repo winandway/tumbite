@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { router } from 'expo-router';
 import { useAvisosPrimerPlano, useToqueAviso } from '@tumbite/movil';
+import { alTocarAvisoDeLlamada } from '@tumbite/movil/src/timbreLlamada';
 import { rutaDelViaje } from '../viajes/rutaDelViaje';
 
 /**
@@ -9,6 +10,8 @@ import { rutaDelViaje } from '../viajes/rutaDelViaje';
  */
 export function AbrirAvisosViajes() {
   const alTocar = useCallback((datos: Record<string, unknown>) => {
+    // C-LLAMADA-SUENA: el timbre de la app no se suma al del aviso (ver AbrirAvisos).
+    alTocarAvisoDeLlamada(datos);
     const viaje = typeof datos.viajeId === 'string' ? rutaDelViaje(datos) : null;
     if (viaje && (viaje.params.servicio === 'moto' || viaje.params.servicio === 'carro')) {
       // C-LLAMADA-WEB: con el viaje ya abierto no se apila otro igual (ver AbrirAvisos).

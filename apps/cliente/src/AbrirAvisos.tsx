@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { router } from 'expo-router';
 import { useAvisosPrimerPlano, useToqueAviso } from '@tumbite/movil';
+import { alTocarAvisoDeLlamada } from '@tumbite/movil/src/timbreLlamada';
 import { rutaDeAvisoDeCamiones } from './camiones/rutaDeAviso';
 import { rutaDelViaje } from './viajes/rutaDelViaje';
 
@@ -13,6 +14,8 @@ import { rutaDelViaje } from './viajes/rutaDelViaje';
  */
 export function AbrirAvisos() {
   const alTocar = useCallback((datos: Record<string, unknown>) => {
+    // C-LLAMADA-SUENA: primero esto, antes de abrir el viaje: el timbre de la app no se suma al del aviso.
+    alTocarAvisoDeLlamada(datos);
     const viaje = typeof datos.viajeId === 'string' ? rutaDelViaje(datos) : null;
     // C-CAMIONES-CLASIFICADOS: un precio, un mensaje, un acuerdo o un paso del flete abren su carga.
     const camiones = rutaDeAvisoDeCamiones(datos);

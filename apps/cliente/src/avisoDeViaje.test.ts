@@ -8,6 +8,7 @@ import ViajeSoloViajes from './app-viajes/ride';
 import { AbrirAvisos } from './AbrirAvisos';
 import { AbrirAvisosViajes } from './soloViajes/AbrirAvisosViajes';
 import { rutaDelViaje } from './viajes/rutaDelViaje';
+import { comoMostrarEnPrimerPlano } from '../../../packages/movil/src/avisosPrimerPlanoRegla';
 
 /**
  * C-LLAMADA-WEB (27 dic 2026, visto por Richard en su iPhone) — todos los países. Tocar el aviso de una
@@ -273,6 +274,21 @@ describe('C-LLAMADA-WEB · otros casos', () => {
     await abrir(delAviso());
     expect(document.querySelector('h2')?.textContent).toBe('We couldn’t find that ride');
     expect(cabecera()).toBe('Your ride');
+  });
+
+  // C-LLAMADA-SUENA: el aviso tocado ya sonó; el timbre de la app no se suma, en las dos variantes.
+  it.each([
+    ['Divoox', AbrirAvisos],
+    ['iPhone, solo viajes', AbrirAvisosViajes],
+  ])('tocar el aviso calla esa llamada, y solo esa (%s)', (nombre, pieza) => {
+    const datos = { ...AVISO, llamadaApp: `llamada-${nombre.length}-0002` };
+    const suena = (llamadaApp: string) =>
+      comoMostrarEnPrimerPlano({ ...datos, llamadaApp }).comportamiento.shouldPlaySound;
+    render(createElement(pieza));
+    expect(suena(datos.llamadaApp)).toBe(true);
+    h.tocar(datos);
+    expect(suena(datos.llamadaApp)).toBe(false);
+    expect(suena('otra-llamada-0003')).toBe(true);
   });
 
   it('el aviso de la llamada no apila otro viaje igual; los demás avisos, como siempre', () => {
