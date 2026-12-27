@@ -11,7 +11,7 @@ Alcance: solo la respuesta de Camila a las fotos y los archivos de WhatsApp. No 
 
 ## Qué se cambia
 
-Las reglas de Camila dejan de leer como palabras de la persona la nota que el servidor guarda en lugar de un archivo («(mandó una foto)»). Con solo un archivo, Camila sigue con el problema que la persona contaba; si no puede ver la imagen lo dice y pregunta en una línea qué dice la pantalla; si ya lo contó, abre el caso sin volver a preguntar. Varias fotos seguidas reciben una respuesta. El superadmin puede abrir la foto desde la conversación. Archivos: `camila/marcasArchivo.ts` (nuevo), `camila/cerebro.ts`, `camila/formulario.ts`, `camila/rafaga.ts`, `camila/problemas.ts`, `soporteMedios.ts` (nuevo), `whatsappEntrante.ts`, `rutas/camila.ts`, `rutas/permisosGerente.ts`, `SuperCamila.tsx`, `ArchivoSoporte.tsx` (nuevo), `agente/Soporte.tsx`, `rutasAdmin.ts`. Todos los países. Sin tablas ni columnas nuevas.
+Las reglas de Camila dejan de leer como palabras de la persona la nota que el servidor guarda en lugar de un archivo («(mandó una foto)»). A un archivo sin texto lo contesta el código, nunca el modelo: Camila no comenta una imagen que no le llega. Si la persona ya contó un problema, la foto se suma a él y se abre su caso sin volver a preguntar; si no, dice que no la puede abrir y pregunta en una línea qué dice la pantalla. Varias fotos seguidas reciben una respuesta. El superadmin puede abrir la foto desde la conversación. Archivos: `camila/marcasArchivo.ts` (nuevo), `camila/cerebro.ts`, `camila/formulario.ts`, `camila/rafaga.ts`, `camila/problemas.ts`, `soporteMedios.ts` (nuevo), `whatsappEntrante.ts`, `rutas/camila.ts`, `rutas/permisosGerente.ts`, `SuperCamila.tsx`, `ArchivoSoporte.tsx` (nuevo), `agente/Soporte.tsx`, `rutasAdmin.ts`. Todos los países. Sin tablas ni columnas nuevas.
 
 ## Por qué
 
@@ -19,7 +19,7 @@ A quien manda la captura de un fallo se le contesta «Ya tengo tus documentos» 
 
 ## Riesgo y consecuencias
 
-Riesgo medio: toca el orden en que Camila decide su respuesta en WhatsApp. Con solo un archivo se consulta al modelo si la persona venía contando algo, lo que suma una consulta en esos casos, dentro del tope diario que ya existe. La foto se abre en el superadmin por una ruta nueva de solo lectura, con el permiso que ya hace falta para leer la conversación.
+Riesgo medio: toca el orden en que Camila decide su respuesta en WhatsApp. Abre un caso más por cada persona que cuenta un problema y manda una foto, así que el equipo verá más casos; nunca dos abiertos a la vez para la misma persona. La foto se abre en el superadmin por una ruta nueva de solo lectura, con el permiso que ya hace falta para leer la conversación.
 
 Límites conocidos: quien escribe «te mando la foto del error» sin que le falte un papel sigue recibiendo la respuesta de documentos. Camila no ve las imágenes.
 

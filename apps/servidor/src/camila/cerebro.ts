@@ -1491,31 +1491,16 @@ export async function recibirMensaje(
   const deUnArchivo = async (venia: Awaited<ReturnType<typeof deQueVenia>>) => {
     modo = 'fija';
     marca = MARCA_ARCHIVO;
-    // Ya contó lo que le falla: no se le vuelve a preguntar; el equipo lo sigue con la foto en ese hilo.
-    if (!venia.fallo) return preguntaPorArchivo(texto, idioma);
+    // Ya contó su problema: no se le vuelve a preguntar; el equipo lo sigue con la foto en ese hilo.
+    if (!venia.problema) return preguntaPorArchivo(texto, idioma);
     c.pregunta = venia.conto;
     await abrirCaso(c, venia.conto, 'ayuda');
     marca = 'traspaso';
     return segun(ARCHIVO_AL_CASO, idioma);
   };
   if (soloArchivo && !adjunto) {
-    const venia = await deQueVenia(db, persona.id);
-    let suya: string | null = null;
-    if (venia.conto && (await hayIa())) {
-      // Sigue con SU problema: las guías y las herramientas se buscan con lo que contó, no con la nota.
-      c.pregunta = venia.conto;
-      const t = await conModelo(c, topeDeEstaPersona).catch(async (e: unknown) => {
-        console.error('camila: el modelo falló tras un archivo, sigue sin IA', e);
-        await anotarErrorModelo(db, e).catch(() => undefined);
-        return null;
-      });
-      suya = t && !c.noSupo && !c.pideDato ? await pulirModelo(t) : null;
-    }
-    if (suya) {
-      modo = 'ia';
-      marca = MARCA_ARCHIVO;
-      respuesta = suya;
-    } else respuesta = await deUnArchivo(venia);
+    // Lo contesta el código, nunca el modelo: mientras la imagen no le llegue, no hay nada que comentar de ella.
+    respuesta = await deUnArchivo(await deQueVenia(db, persona.id));
   } else if (contactoCambiado) respuesta = contactoCambiado;
   else if (cortesia) {
     // Si venía de un «no entendí», esa marca se conserva: saludar en medio no borra el intento

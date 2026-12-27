@@ -1,6 +1,7 @@
 import { normalizar } from './conocimiento';
+import { esCasoDeDinero } from './dinero';
 import { detectarFallo } from './fallos';
-import { cortesiaDe } from './identidad';
+import { cortesiaDe, estaMolesta } from './identidad';
 
 /**
  * C-CAMILA-FOTO-NO-ES-PAPEL (27 dic 2026) — todos los países. Lo que alguien manda por WhatsApp y no es texto
@@ -47,9 +48,18 @@ export const traeFotoOPapel = (t: string) => lineas(t).some((x) => PAPEL_O_FOTO.
 const HABLA_DE_PAPELES =
   /\b(cedula|licencia|papel|papeles|documentos?|identificacion|carnet|placa|seguro|poliza|registro|verificar|verificacion|id|license|documents?|paperwork|insurance|plate|verification)\b/;
 
+/** «No me aparece», «no puedo», «no suena»: contó algo que le va mal, no solo una pregunta. */
+const ALGO_VA_MAL =
+  /\b(?:no (?:me|se|lo|la|le|les|nos|puedo|pude|podemos|he|han|hay|abre|carga|suena|sale|sirve|funciona|aparece|llega|encuentro|logro|veo|recibo)|sigue igual|se queda|se cierra|se traba|error|problema|falla|can ?t|cannot|couldn ?t|doesn ?t|didn ?t|not working|won ?t|problem)\b/;
+const cuentaUnProblema = (t: string) =>
+  Boolean(detectarFallo(t)) ||
+  esCasoDeDinero(t) ||
+  estaMolesta(t) ||
+  ALGO_VA_MAL.test(normalizar(t));
+
 /**
  * De qué venía hablando por WhatsApp (dos horas), en sus palabras y sin saludos.
- * `papeles`: lo último que contó fue de un documento y no de algo que le falla.
+ * `problema`: contó algo que le va mal. `papeles`: lo último fue de un documento y no de un problema.
  */
 export async function deQueVenia(db: D1Database, personaId: string) {
   const { results } = await db
@@ -64,11 +74,11 @@ export async function deQueVenia(db: D1Database, personaId: string) {
     .filter((x) => x && !cortesiaDe(x))
     .reverse();
   const conto = dichos.join('\n').slice(-1500);
-  const fallo = Boolean(detectarFallo(conto));
+  const problema = dichos.some(cuentaUnProblema);
   return {
     conto,
-    fallo,
-    papeles: !fallo && HABLA_DE_PAPELES.test(normalizar(dichos.at(-1) ?? '')),
+    problema,
+    papeles: !problema && HABLA_DE_PAPELES.test(normalizar(dichos.at(-1) ?? '')),
   };
 }
 
@@ -132,7 +142,7 @@ export function sinFingirQueVio(respuesta: string): string | null {
   return queda.length >= MINIMO_UTIL ? queda : null;
 }
 
-/** La línea que escribe el código cuando no hay de qué hablar o el modelo no contestó. */
+/** Lo que contesta el código a un archivo cuando la persona no venía contando un problema. */
 export const preguntaPorArchivo = (texto: string, idioma: 'es' | 'en') => {
   const foto = lineas(texto).every((x) => FOTOS.has(x));
   if (idioma === 'en')

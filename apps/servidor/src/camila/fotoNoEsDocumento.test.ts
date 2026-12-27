@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { usarTransporteCorreo } from '../correo';
-import { CELULAR, DEL_MODELO, enviado, escenario } from '../pruebas/soporteCamila';
+import { CELULAR, escenario } from '../pruebas/soporteCamila';
 import type { Env } from '../env';
 import { esCasoDeDinero } from './dinero';
 import { detectarFallo } from './fallos';
@@ -44,7 +44,6 @@ async function conductor(o: { alDia?: boolean; extra?: Record<string, string> } 
       .run();
   return { e, u };
 }
-const sinModelo = () => usarModeloCamila(async () => Promise.reject(new Error('sin proveedor')));
 const contesta = (texto: string) =>
   usarModeloCamila(async () => ({ partes: [{ text: texto }], entrada: 9, salida: 9 }));
 const casos = async (e: E) =>
@@ -57,17 +56,38 @@ const casos = async (e: E) =>
   ).results;
 
 describe('C-CAMILA-FOTO-NO-ES-PAPEL', () => {
-  it('viene contando un problema: la foto se suma a ese problema y Camila sigue con él', async () => {
+  it.each([
+    'No me han pagado tres viajes de ayer y no los veo en la app',
+    'Estos viajes no me aparecen en la aplicación',
+    'Hice la recarga y no se refleja',
+    'My ride money doesn’t show up',
+  ])(
+    'ya contó «%s»: la foto se suma, no se lo vuelve a preguntar y no comenta la imagen',
+    async (dicho) => {
+      const { e } = await conductor();
+      await e.wa(dicho);
+      const antes = e.llamadas.length;
+      await foto(e);
+      const r = e.whatsapps.at(-1)!;
+      expect(r).not.toMatch(PAPELES);
+      expect(r).toMatch(/quedó junto a lo que me contaste|now with what you told me/);
+      expect(r).not.toContain('?');
+      expect(e.llamadas).toHaveLength(antes);
+      const [caso, ...mas] = await casos(e);
+      expect(mas).toHaveLength(0);
+      expect(caso?.estado).toBe('abierto');
+      expect(caso?.resumen).toContain(dicho.slice(0, 20));
+    },
+  );
+
+  it('venía haciendo una pregunta, no contando un problema: pregunta en una línea y no abre caso', async () => {
     const { e } = await conductor();
-    await e.wa('No me han pagado tres viajes de ayer y no los veo en la app');
+    await e.wa('¿Cómo cambio mi dirección?');
     const antes = e.llamadas.length;
     await foto(e);
-    expect(e.whatsapps.at(-1)).not.toMatch(PAPELES);
-    expect(e.llamadas.length).toBeGreaterThan(antes);
-    const pedido = enviado([e.llamadas.at(-1)]);
-    expect(pedido).toContain('No me han pagado tres viajes');
-    expect(pedido).toMatch(/NO lo pudiste abrir/);
-    expect(e.whatsapps.at(-1)).toContain(DEL_MODELO);
+    expect(e.whatsapps.at(-1)!.match(/\?/g)).toHaveLength(1);
+    expect(e.llamadas).toHaveLength(antes);
+    expect(await casos(e)).toHaveLength(0);
   });
 
   it.each(['image', 'video', 'document'] as const)(
@@ -167,15 +187,15 @@ describe('C-CAMILA-FOTO-NO-ES-PAPEL', () => {
   it('decir la verdad («no puedo ver la imagen») sí sale', async () => {
     const { e } = await conductor();
     await e.wa('El mapa no me aparece');
-    contesta('No puedo ver la imagen que mandaste. ¿Tienes encendida la ubicación?');
     await foto(e);
+    contesta('No puedo ver la imagen que mandaste. ¿Tienes encendida la ubicación?');
+    await e.wa('Así me aparece');
     expect(e.whatsapps.at(-1)).toContain('No puedo ver la imagen que mandaste');
   });
 
-  it('ya contó el problema y no hay modelo: no se lo vuelve a preguntar y abre el caso con la foto', async () => {
+  it('el equipo abre la foto desde el caso, con permiso y sin exponer el enlace de Meta', async () => {
     const { e, u } = await conductor();
     await e.wa('La app no abre desde ayer');
-    sinModelo();
     await foto(e);
     const r = e.whatsapps.at(-1)!;
     expect(r).not.toMatch(PAPELES);
