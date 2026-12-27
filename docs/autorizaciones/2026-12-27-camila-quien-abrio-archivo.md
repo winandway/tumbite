@@ -34,7 +34,9 @@ Revertir este cambio por el tren. Las líneas ya anotadas se borran solas a los 
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: queda registrado quién del equipo abrió un archivo de una conversación de Camila, cuándo y de qué mensaje, sin guardar el archivo ni datos de la persona.
+Qué puede romper: si la base no deja escribir, el archivo no abre hasta que se pueda anotar. Las capturas que el panel carga solas cuentan como vistas.
+¿Puede esperar a la 1.0?: No. Hoy no hay forma de saber quién vio el papel o la foto de una persona.
+
+Nota del revisor (27 dic): aprobado. La anotación va en una pieza aparte y no en accesoInterno.ts, del que depende billetera. Lo considero correcto: billetera no cambia en nada, solo se escribe en el mismo registro, y queda declarado en este papel y en el candado. El costo es que la regla de anotar queda repetida en dos sitios; conviene juntarla cuando haya permiso para billetera. Fuera de este cambio quedan las capturas de tickets y de casos de soporte, que siguen sin anotarse. No visto en la nube ni en producción.

@@ -1,3 +1,4 @@
+2026-12-27 · revisor-calidad · C-QUIEN-ABRIO-ARCHIVO (4d91b0f45740) APROBADO como dueño de camila; la pieza aparte de accesoInterno no esquiva el candado; tickets y casos de soporte quedan sin anotar · ok · 4d91b0f45740
 2026-12-27 · desarrollador · C-CAMILA-AVISA-PROBLEMAS (todos los países): cada problema anotado avisa al momento, se recuerda a diario hasta cerrarlo y cuenta en el menú · a medias, falta revisor, firma de Gerencia y nube
 2026-12-27 · desarrollador · C-QUIEN-ABRIO-ARCHIVO (todos los países): queda anotado quién del equipo abrió un archivo de una conversación, cuándo y de qué mensaje, nunca el archivo; pruebas en rojo sin el arreglo · a medias, falta visto y nube, va detrás del audio con caso
 2026-12-27 · desarrollador · C-CAMILA-AUDIO-CON-CASO (todos los países): contó un problema y su nota de voz no se entendió, queda su caso desde el primer audio; dos pruebas en rojo sin el arreglo · a medias, falta visto y nube, va detrás de las alertas
