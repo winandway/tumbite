@@ -26,3 +26,10 @@ Riesgo medio. Puede salirle a la persona el saludo y, dentro de la hora, la resp
 Revertir este cambio por el tren.
 
 ## Respuesta del dueño
+
+Contesta: revisor-calidad
+Qué gana: quien preguntó con el equipo en la conversación y vuelve solo a saludar ya no pierde su pregunta: recibe el saludo y después la respuesta o su caso.
+Qué puede romper: puede llegar una respuesta dentro de la hora a algo que la persona ya daba por cerrado. Si en una ráfaga de WhatsApp la respuesta del modelo trae entera la frase fija de cortesía, la vuelta de la hora podría contestar otra vez.
+¿Puede esperar a la 1.0?: No. Es la pregunta que hoy queda sin respuesta.
+
+Nota del revisor (27 dic): aprobado. La cita cubre este cambio: es parte de retomar a quien quedó sin respuesta. Una precisión sobre «solo saluda»: vale también para «gracias», «ok» y la despedida. Quedan para después, sin bloquear: reconocer el texto fijo solo cuando es toda la respuesta, y el saludo o el agradecimiento en chino, que todavía sueltan la pregunta como antes. No visto en la nube ni en producción.
