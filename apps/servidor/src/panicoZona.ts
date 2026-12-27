@@ -395,7 +395,7 @@ type Abierto = {
  * quien puede estar en peligro es ella: su nombre y su teléfono (o ninguno), y quien lo pidió, aparte y dicho
  * así. Sin el teléfono del dueño en el nombre, que también sale por WhatsApp.
  */
-const PARA_OTRA = "e.rol = 'pasajero' AND v.pasajero_nombre IS NOT NULL";
+export const PARA_OTRA = "e.rol = 'pasajero' AND v.pasajero_nombre IS NOT NULL";
 export const SQL_QUIEN_VA = `CASE WHEN ${PARA_OTRA}
          THEN v.pasajero_nombre || ' (viaje para otra persona, pedido por ' || u.nombre || ')' ELSE u.nombre END AS nombre,
        CASE WHEN ${PARA_OTRA} THEN v.pasajero_telefono ELSE u.telefono END AS telefono,

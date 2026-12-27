@@ -180,6 +180,32 @@ export const cortoPanico = (
   return `${inicio} ${cupo(rol.replace(/^el /, ''), 10)} ${quien(p)}. ${mapa} ${edad}. Llamalo.`;
 };
 
+/**
+ * «Llamar ya» al equipo: qué pasa y el teléfono de quien puede estar en peligro van primero; los nombres,
+ * recortados. En un viaje para otra persona, también quién lo pidió. Con los datos más largos, 158.
+ */
+export const cortoLlamarYa = (p: {
+  motivo: 'ayuda' | 'sin_respuesta';
+  rol: string;
+  nombre: string;
+  telefono: string | null | undefined;
+  /** Quien pidió el viaje para otra persona. */
+  pidio?: { nombre: string; telefono: string | null | undefined } | null;
+  zona?: string | null;
+}) => {
+  const tel = (t: string | null | undefined) => cupo(t?.replace(/[^\d+]/g, ''), 16, 'no dio');
+  return [
+    `Divoox PANICO ${p.motivo === 'ayuda' ? 'PIDE AYUDA' : 'SIN RESPUESTA'}: ${cupo(p.rol, 9)} tel ${tel(p.telefono)}, ${cupo(p.nombre, 20, 'sin nombre')}.`,
+    p.pidio
+      ? `Lo pidio ${cupo(p.pidio.nombre, 15, 'sin nombre')} tel ${tel(p.pidio.telefono)}.`
+      : '',
+    p.zona ? `${cupo(p.zona, 16)}.` : '',
+    'Llamar ya.',
+  ]
+    .filter(Boolean)
+    .join(' ');
+};
+
 /** Pánico a quien atiende los de la ciudad: el enlace a su caso va entero, al final. */
 export const cortoAlertaZona = (
   i: Idioma,

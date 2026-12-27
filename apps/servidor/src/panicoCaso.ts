@@ -20,7 +20,8 @@ import { responderComoEquipo } from './camila/respuestaEquipo';
 import { personaDeUsuario } from './camila/memoria';
 import type { Env } from './env';
 import { anotarAyudaTocada, anotarBien, dijoBienDespues } from './panicoRespuesta';
-import { SQL_QUIEN_VA, TIPO_SMS_PANICO } from './panicoZona';
+import { PARA_OTRA, SQL_QUIEN_VA, TIPO_SMS_PANICO } from './panicoZona';
+import { cortoLlamarYa } from './smsVenezuelaTextos';
 import { ErrorDatos } from './validar';
 
 /**
@@ -63,13 +64,18 @@ type FilaCaso = {
   zona_id: string | null;
   zona: string | null;
   referencia: string;
+  /** Solo en un viaje para otra persona: ella, y quien lo pidió. */
+  para_otra: string | null;
+  dueno: string;
+  dueno_telefono: string | null;
 };
 
 async function filaCaso(db: D1Database, id: string) {
   return db
     .prepare(
       `SELECT e.id, e.operacion_id, e.actor_id, e.rol, e.respuesta, e.escalada_en, e.atendida_en,
-              ${SQL_QUIEN_VA}, o.zona_id, z.nombre AS zona
+              ${SQL_QUIEN_VA}, CASE WHEN ${PARA_OTRA} THEN v.pasajero_nombre END AS para_otra,
+              u.nombre AS dueno, u.telefono AS dueno_telefono, o.zona_id, z.nombre AS zona
          FROM emergencias_viaje e JOIN usuarios u ON u.id = e.actor_id
          JOIN operaciones o ON o.id = e.operacion_id LEFT JOIN zonas z ON z.id = o.zona_id
          LEFT JOIN viajes v ON v.operacion_id = o.id
@@ -107,7 +113,16 @@ export async function escalarPanico(
     `${f.referencia}.`,
     'Llamar ya.',
   ].join(' ');
-  await smsEquipo(env, 'sistema', texto, TIPO_SMS_PANICO).catch((e: unknown) =>
+  // A +58 cabe un solo SMS: sin su versión corta se cortaba antes del teléfono.
+  const corto = cortoLlamarYa({
+    motivo,
+    rol: quien,
+    nombre: f.para_otra ?? f.nombre,
+    telefono: f.telefono,
+    pidio: f.para_otra ? { nombre: f.dueno, telefono: f.dueno_telefono } : null,
+    zona: f.zona,
+  });
+  await smsEquipo(env, 'sistema', texto, TIPO_SMS_PANICO, corto).catch((e: unknown) =>
     console.error('pánico: SMS «Llamar ya» al equipo', e),
   );
   if (motivo === 'sin_respuesta') {
