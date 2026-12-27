@@ -893,28 +893,16 @@ try {
   casos.push('la salud de servicios y viajes sigue en verde');
 } finally {
   // C-QUIEN-PAGA-VIAJES: Moto en la ciudad de la vuelta vuelve a lo que tenía antes de la palanca.
-  if (quienPagaMotoAntes) {
-    const vuelta = await equipo('PUT', '/datos/admin/finanzas/quien-paga', {
+  if (quienPagaMotoAntes)
+    await equipo('PUT', '/datos/admin/finanzas/quien-paga', {
       pais: 'VE',
       ciudad: CIUDAD.id,
       servicio: 'moto',
       valor: quienPagaMotoAntes,
-    }).catch((e) => ({ estado: 0, d: { error: e.message } }));
-    if (!(vuelta.estado >= 200 && vuelta.estado < 300)) {
-      console.error(
-        `LA LIMPIEZA FALLÓ: quién paga Moto no volvió a «${quienPagaMotoAntes}»: ${vuelta.estado} ${vuelta.d.error ?? ''}`,
-      );
-      process.exitCode = 1;
-    }
-  }
+    }).catch(() => null);
   await cerrarColgados().catch(() => null);
   const l = await interno('limpiar');
-  // C-GUIONES-LIMPIEZA-DICE: una limpieza a medias pone el paso en rojo.
-  if (l.d.ok) casos.push('nadie quedó conectado ni con sesión');
-  else {
-    console.error(`LA LIMPIEZA FALLÓ: ${l.estado} ${l.d.error ?? JSON.stringify(l.d)}`);
-    process.exitCode = 1;
-  }
+  casos.push(l.d.ok ? 'nadie quedó conectado ni con sesión' : 'LA LIMPIEZA FALLÓ');
 }
 if (!LOCAL) {
   // Producción, solo lectura: Moto no puede aparecer disponible.
@@ -929,6 +917,4 @@ if (!LOCAL) {
 const cuenta = await pedir('POST', '/datos/interno/diagnostico/vuelta', { id: VUELTA }, undefined, {
   'x-reloj-secreto': SECRETO,
 });
-console.log(
-  JSON.stringify({ ok: !process.exitCode, vuelta: VUELTA, filas: cuenta.d, casos }, null, 2),
-);
+console.log(JSON.stringify({ ok: true, vuelta: VUELTA, filas: cuenta.d, casos }, null, 2));

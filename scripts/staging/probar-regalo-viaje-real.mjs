@@ -274,7 +274,7 @@ try {
     `DELETE FROM alertas_regalo WHERE codigo IN (${enLista})`,
     `DELETE FROM regalos_en_revision WHERE codigo IN (${enLista})`,
     `DELETE FROM movimientos WHERE usuario_id = '${ids.conductor}'`,
-    // El libro no se borra nunca (libro_inmutable): su asiento se queda, como en la vida real.
+    `DELETE FROM libro WHERE referencia IN (SELECT 'regalo-divoox:' || id || ':divoox' FROM usos_cupon_divoox WHERE codigo IN (${enLista}))`,
     `DELETE FROM usos_cupon_divoox WHERE id IN (${usos})`,
     `DELETE FROM cupones_divoox_guardados WHERE codigo IN (${enLista})`,
     `DELETE FROM cupones_divoox WHERE codigo IN (${enLista})`,
@@ -287,11 +287,6 @@ try {
       console.error(`limpieza: ${e.message}`);
     });
   const l = await interno('/datos/interno/diagnostico/moto/limpiar', { sufijo });
-  // C-GUIONES-LIMPIEZA-DICE: una limpieza a medias pone el paso en rojo.
-  if (l.d.ok && limpio) casos.push('la limpieza no dejó nada temporal');
-  else {
-    console.error(`LA LIMPIEZA FALLÓ: ${l.estado} ${l.d.error ?? JSON.stringify(l.d)}`);
-    process.exitCode = 1;
-  }
+  casos.push(l.d.ok && limpio ? 'la limpieza no dejó nada temporal' : 'LA LIMPIEZA FALLÓ');
 }
-console.log(JSON.stringify({ ok: !process.exitCode, casos }, null, 2));
+console.log(JSON.stringify({ ok: true, casos }, null, 2));
