@@ -1,3 +1,5 @@
+2026-12-27 · revisor-calidad · recorrido del cobro en mano: fija la moneda de su país (Venezuela y Colombia, solo pruebas) APROBADO por lectura; falta la nube · ok · fac68ba80f0
+2026-12-27 · desarrollador · recorrido internacional (solo pruebas; Venezuela y Colombia): la prueba escribe la moneda del país en vez de heredar la que dejó otra prueba de su tanda; causa del 409 al canjear el código, reproducida en el servidor · a medias, falta la nube
 2026-12-27 · Gerencia · C-CAMILA-AUDITOR, arreglo de la nube y unión con main (todos los países): firma sobre d061127cbaf; el fallo de la recarga en bolívares se investiga hasta saber su causa · ok
 2026-12-27 · revisor-calidad · C-CAMILA-AUDITOR, arreglo de la nube y unión con main (todos los países) APROBADO; falta la firma nueva y la nube · ok · d061127cbaf
 2026-12-27 · desarrollador · Auditor de Camila (todos los países): la nube dio tres fallos propios y quedan arreglados (los estados se salían del celular, una palabra del vocabulario y dos etiquetas del seguro); unido con origin/main · a medias, falta que el revisor mire el arreglo y la unión, y la firma
