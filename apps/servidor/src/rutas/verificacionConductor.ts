@@ -848,6 +848,20 @@ async function subirFotoDePaso(c: Ctx, u: UsuarioSesion) {
   // C-FOTO-CON-CAMISA: la cara leída queda anotada (la vuelta de las aprobadas no la vuelve a leer).
   if (paso === 'cara' && ia.lectura)
     await anotarCamisa(db, u.id, clave, ia.sinCamisa ?? 'no', ia.lectura.confianzaTorso);
+  // C-PEDIDO-SE-SUBE: la licencia o el seguro que ya esperaban al equipo y se pidieron de nuevo: lo que se
+  // revisa es la foto nueva, no el archivo que se mandó repetir (la cédula y la cara ya lo hacían, arriba).
+  if (papel?.estado === 'repetir' && (papel.papel === 'licencia' || papel.papel === 'seguro')) {
+    const ahora = await estadoVerificacion(db, u.id);
+    if (ahora.papeles.find((p) => p.papel === papel.papel)?.estado === 'en_revision') {
+      const foto = ahora.fotos.get(papel.papel === 'licencia' ? 'licencia_frente' : 'seguro');
+      const cambio = sentenciasDeEnvio(db, u.id, ahora, {
+        identidad: false,
+        licencia: papel.papel === 'licencia' ? foto : undefined,
+        seguro: papel.papel === 'seguro' ? foto : undefined,
+      });
+      if (cambio.length) await db.batch(cambio);
+    }
+  }
   // C-LLEGA-SOLO-A-REVISION: con esta foto, ¿algún papel quedó completo? Entonces va a revisión solo.
   await enviarSoloTrasSubir(c.env, db, u);
   // C-PEDIR-NO-QUITA-VERDE: lo que se le había pedido de nuevo queda cumplido (y su pausa levantada).

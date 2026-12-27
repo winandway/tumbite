@@ -860,7 +860,10 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
       ia: pasos[0] ? iaDe(pasos[0]) : null,
     };
     const d = docs.find((y) => y.clave === x.clave && !y.opcional);
-    if (d) d.llego = llego;
+    // Con algo suyo por revisar, su tarjeta ya trae los botones de siempre.
+    if (d) {
+      if (d.estado !== 'revision') d.llego = llego;
+    }
     // Lo que la cola cuenta siempre tiene su tarjeta (C-FICHA-VE-LO-QUE-LA-COLA).
     else
       docs.push({

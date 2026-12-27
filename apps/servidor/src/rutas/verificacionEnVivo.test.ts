@@ -276,6 +276,8 @@ describe('C-VERIFICACIONES-EN-VIVO · lo que lee el panel abierto', () => {
     // C-ESPERANDO-AL-CONDUCTOR (18 dic 2026): +20 (medido: 40 → 57). La franja «Nuevo: …» del timbre solo
     // nombra lo que decide el equipo: cada subida lleva su comprobación de «¿ya se pidió de nuevo?» (una
     // búsqueda por índice por pieza). Son pocas filas pendientes; no es un recorrido de tabla entera.
-    expect(marca.total).toBeLessThanOrEqual(60);
+    // C-PEDIDO-SE-SUBE (27 dic 2026): +5 (medido: 57 → 63). La franja también nombra la foto pedida que ya
+    // llegó con lo de antes aprobado: una pata más, que parte de los pedidos cerrados.
+    expect(marca.total).toBeLessThanOrEqual(65);
   });
 });

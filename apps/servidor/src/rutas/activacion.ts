@@ -366,9 +366,11 @@ async function aprobarFotoPedida(
   clave: string,
   por: string,
 ): Promise<boolean> {
-  if (!(await fotosPedidasDe(db, id)).some((x) => x.clave === clave)) return false;
+  const llego = (await fotosPedidasDe(db, id)).find((x) => x.clave === clave);
+  if (!llego) return false;
   const pasos = new Map(Object.entries(PASOS_DE_PEDIDO)).get(clave) ?? [];
-  if (clave === 'licencia' || clave === 'seguro') {
+  // Solo con el frente NUEVO cambia el papel; si llegó solo el reverso, queda mirado y nada más.
+  if (llego.archivo && (clave === 'licencia' || clave === 'seguro')) {
     const e = await estadoVerificacion(db, id);
     const foto = e.fotos.get(clave === 'licencia' ? 'licencia_frente' : 'seguro');
     const viejo =
@@ -376,8 +378,7 @@ async function aprobarFotoPedida(
         ? await db
             .prepare(
               `SELECT id, tipo, vence_en, '' AS vehiculo FROM conductor_documentos WHERE conductor_id = ?
-                AND estado = 'aprobado' AND tipo IN ('licencia_moto', 'licencia_conducir')
-              ORDER BY (tipo = ?) DESC, creado_en DESC LIMIT 1`,
+                AND estado = 'aprobado' AND tipo = ? ORDER BY creado_en DESC LIMIT 1`,
             )
             .bind(id, e.tipoLicencia)
             .first<PapelViejo>()
@@ -385,46 +386,45 @@ async function aprobarFotoPedida(
             .prepare(
               `SELECT d.id, d.tipo, d.vence_en, v.id AS vehiculo FROM vehiculos v
                  JOIN vehiculo_documentos d ON d.vehiculo_id = v.id
-                WHERE v.conductor_id = ? AND v.estado NOT IN ('retirado', 'suspendido')
-                  AND d.tipo = 'seguro' AND d.estado = 'aprobado'
-              ORDER BY (v.id = ?) DESC, d.creado_en DESC LIMIT 1`,
+                WHERE v.conductor_id = ? AND v.id = ? AND d.tipo = 'seguro' AND d.estado = 'aprobado'
+              ORDER BY d.creado_en DESC LIMIT 1`,
             )
             .bind(id, e.vehiculo?.id ?? '')
             .first<PapelViejo>();
-    if (foto && viejo) {
-      const nuevo = nuevoId();
-      // Sin fecha leída en la nueva cuenta la de antes, si todavía no pasó.
-      const antes =
-        viejo.vence_en && viejo.vence_en > new Date().toISOString() ? viejo.vence_en : null;
-      const vence = venceLeido(foto) ?? antes;
-      if (clave === 'licencia') {
-        await db.batch([
-          db
-            .prepare("UPDATE conductor_documentos SET estado = 'reemplazado' WHERE id = ?")
-            .bind(viejo.id),
-          db
-            .prepare(
-              "INSERT INTO conductor_documentos (id, conductor_id, tipo, clave, vence_en, estado) VALUES (?, ?, ?, ?, ?, 'aprobado')",
-            )
-            .bind(nuevo, id, viejo.tipo, foto.clave, vence),
-        ]);
-        await decidirPapelConductor(env, db, por, nuevo, { estado: 'aprobado', motivo: '' });
-      } else {
-        await db.batch([
-          db
-            .prepare("UPDATE vehiculo_documentos SET estado = 'reemplazado' WHERE id = ?")
-            .bind(viejo.id),
-          db
-            .prepare(
-              "INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, vence_en, estado) VALUES (?, ?, 'seguro', ?, ?, 'aprobado')",
-            )
-            .bind(nuevo, viejo.vehiculo, foto.clave, vence),
-        ]);
-        await decidirDocumentoVehiculo(env, db, por, viejo.vehiculo, nuevo, {
-          estado: 'aprobado',
-          motivo: '',
-        });
-      }
+    // Lo que cambió entre mirar y aprobar (otra foto, otro vehículo): no se toca nada y se vuelve a mirar.
+    if (foto?.clave !== llego.archivo || !viejo) return false;
+    const nuevo = nuevoId();
+    // Sin fecha leída en la nueva cuenta la de antes, si todavía no pasó.
+    const antes =
+      viejo.vence_en && viejo.vence_en > new Date().toISOString() ? viejo.vence_en : null;
+    const vence = venceLeido(foto) ?? antes;
+    if (clave === 'licencia') {
+      await db.batch([
+        db
+          .prepare("UPDATE conductor_documentos SET estado = 'reemplazado' WHERE id = ?")
+          .bind(viejo.id),
+        db
+          .prepare(
+            "INSERT INTO conductor_documentos (id, conductor_id, tipo, clave, vence_en, estado) VALUES (?, ?, ?, ?, ?, 'aprobado')",
+          )
+          .bind(nuevo, id, viejo.tipo, foto.clave, vence),
+      ]);
+      await decidirPapelConductor(env, db, por, nuevo, { estado: 'aprobado', motivo: '' });
+    } else {
+      await db.batch([
+        db
+          .prepare("UPDATE vehiculo_documentos SET estado = 'reemplazado' WHERE id = ?")
+          .bind(viejo.id),
+        db
+          .prepare(
+            "INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, vence_en, estado) VALUES (?, ?, 'seguro', ?, ?, 'aprobado')",
+          )
+          .bind(nuevo, viejo.vehiculo, foto.clave, vence),
+      ]);
+      await decidirDocumentoVehiculo(env, db, por, viejo.vehiculo, nuevo, {
+        estado: 'aprobado',
+        motivo: '',
+      });
     }
   }
   await anotarMirada(db, id, pasos, por).run();

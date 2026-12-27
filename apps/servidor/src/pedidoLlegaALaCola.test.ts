@@ -289,6 +289,116 @@ describe('C-PEDIDO-SE-SUBE: la foto pedida llega a la cola del equipo', () => {
     expect(await s.valor('SELECT COUNT(*) FROM pedidos_reemplazo WHERE conductor_id = ?')).toBe(1);
   });
 
+  /** Una sola foto de un paso, sin el resto. */
+  const una = async (s: Awaited<ReturnType<typeof escenario>>, paso: string) =>
+    expect(
+      (
+        await subirA(
+          { m: s.m } as never,
+          `/datos/conductor/verificacion/foto/${paso}?origen=camara`,
+          s.cond.token,
+        )
+      ).estado,
+    ).toBe(201);
+  /** Todo lo que pasó hasta ahora fue hace `dias`. */
+  const envejecer = async (s: Awaited<ReturnType<typeof escenario>>, dias: number) => {
+    for (const [tabla, campos] of [
+      ['pedidos_reemplazo', ['creado_en', 'vence_en', 'resuelto_en']],
+      ['verificacion_fotos', ['creado_en', 'decidido_en']],
+      ['conductor_documentos', ['creado_en', 'revisado_en']],
+      ['vehiculo_documentos', ['creado_en', 'revisado_en']],
+    ] as const)
+      await s.q(
+        `UPDATE ${tabla} SET ${campos.map((x) => `${x} = datetime(${x}, '-${dias} days')`).join(', ')}`,
+      );
+  };
+
+  it('licencia con reverso: si solo llegó el reverso le toca al conductor, y aprobar no cambia el papel', async () => {
+    const s = await escenario('aprobado', 'US');
+    await s.pedir('licencia');
+    await una(s, 'licencia_reverso');
+    expect(await s.donde()).not.toContain('por_revisar');
+    await s.aprobar('licencia');
+    expect(
+      await s.valor(
+        "SELECT clave FROM conductor_documentos WHERE conductor_id = ? AND estado = 'aprobado'",
+      ),
+    ).toBe('doc-lic');
+    await una(s, 'licencia_frente');
+    expect(await s.donde()).toEqual(['por_revisar']);
+  });
+
+  it('licencia de moto aprobada y ahora usa carro: la foto del carro no queda como licencia de moto', async () => {
+    const s = await escenario('aprobado', 'VE');
+    await s.q("UPDATE vehiculos SET tipo = 'carro' WHERE id = ?", s.cond.vehiculo);
+    await s.pedir('licencia');
+    await una(s, 'licencia_frente');
+    expect(await s.donde()).toEqual(['por_revisar']);
+    expect((await s.ficha('licencia'))?.llego).toBeUndefined();
+    expect((await s.ficha('licencia'))?.estado).toBe('revision');
+    expect((await s.aprobar('licencia')).estado).toBe(409);
+    expect(
+      await s.valor(
+        "SELECT clave FROM conductor_documentos WHERE conductor_id = ? AND tipo = 'licencia_moto' AND estado = 'aprobado'",
+      ),
+    ).toBe('doc-lic');
+  });
+
+  it('seguro con dos vehículos: el aprobado del otro no responde por el que usa hoy', async () => {
+    const s = await escenario('aprobado', 'VE');
+    await s.q(
+      `INSERT INTO vehiculos (id, conductor_id, tipo, placa, estado, creado_en) VALUES ('segundo', ?, 'carro', 'ZZ999ZZ', 'aprobado', datetime('now', '-1 days'))`,
+      s.id,
+    );
+    await s.q("UPDATE repartidores SET vehiculo_activo_id = 'segundo' WHERE usuario_id = ?", s.id);
+    await s.pedir('seguro');
+    await una(s, 'seguro');
+    expect((await s.aprobar('seguro')).estado).toBe(409);
+    expect(
+      await s.valor(
+        "SELECT COUNT(*) FROM vehiculo_documentos d JOIN vehiculos v ON v.id = d.vehiculo_id WHERE v.conductor_id = ? AND v.id != 'segundo' AND d.tipo = 'seguro' AND d.estado = 'aprobado'",
+      ),
+    ).toBe(1);
+  });
+
+  for (const clave of CLAVES)
+    it(`${clave}: ya atendida, otra foto que manda después por su cuenta no entra`, async () => {
+      for (const como of ['llegó y se aprobó', 'se dio por buena la de antes'] as const) {
+        const s = await escenario('aprobado', 'VE');
+        await s.pedir(clave);
+        if (como === 'llegó y se aprobó') await s.subir(clave);
+        await envejecer(s, 1);
+        expect((await s.aprobar(clave)).estado).toBe(200);
+        await envejecer(s, 39);
+        await s.subir(clave);
+        expect(await s.donde(), como).not.toContain('por_revisar');
+      }
+    });
+
+  for (const clave of ['licencia', 'seguro'] as const)
+    it(`${clave} en revisión y pedida otra vez: lo que se aprueba es la foto nueva`, async () => {
+      const s = await escenario('aprobado', 'VE');
+      const tabla = clave === 'licencia' ? 'conductor_documentos' : 'vehiculo_documentos';
+      await s.q(`UPDATE ${tabla} SET estado = 'pendiente', revisado_en = NULL`);
+      await s.pedir(clave);
+      await s.subir(clave);
+      const nueva = await s.valor(
+        `SELECT clave FROM verificacion_fotos WHERE conductor_id = ? AND paso = '${PASO[clave]}' AND estado = 'vigente'`,
+      );
+      const { results } = await s.m.DB.prepare(
+        `SELECT clave FROM ${tabla} WHERE estado = 'pendiente'${clave === 'seguro' ? " AND tipo = 'seguro'" : ''}`,
+      ).all<{ clave: string }>();
+      expect(results).toEqual([{ clave: nueva }]);
+    });
+
+  it('quien todavía no se ha activado sale en «Cuentas nuevas»', async () => {
+    const s = await escenario('aprobado', 'VE');
+    await s.q('UPDATE repartidores SET activacion_avisada_en = NULL WHERE usuario_id = ?', s.id);
+    await s.pedir('cedula');
+    await s.subir('cedula');
+    expect(await s.donde()).toEqual(['cuentas_nuevas']);
+  });
+
   it('la foto vieja releída por el sistema no cuenta como llegada', async () => {
     const s = await escenario('aprobado', 'VE');
     await s.pedir('cedula');
