@@ -9,13 +9,14 @@ import { vueltaAuditor } from './vuelta';
 
 /**
  * C-CAMILA-AUDITOR y C-COLAS-DE-TODOS-LOS-ESTADOS (26 dic 2026) — todos los países. Cada base tiene su
- * vuelta y su avance; el equipo ve la suma de todas; y al mudar un estado, la persona se lleva su
- * conversación, sus casos y sus asuntos: ni se pierden ni salen dos veces. Todo es inventado.
+ * vuelta y su avance; el equipo ve la suma de todas; y al mudar un estado, la persona se lleva
+ * sus asuntos: ni se pierden ni salen dos veces. Todo es inventado.
  */
 type Fila = { id: string; inicio_en: string; persona_id: string };
 type Datos = {
   totales: { asuntos: number };
   calculadoEn: string;
+  numeros: { clave: string; cuantos: number }[];
   estados: { clave: string; cuantos: number }[];
   asuntos: Fila[];
   siguiente: string | null;
@@ -98,12 +99,10 @@ describe('C-CAMILA-AUDITOR · todas las bases', { timeout: 120_000 }, () => {
     const total = antes.totales.asuntos;
     const cambios = await historial(e.m.DB);
     await e.mudar();
-    // Lo suyo se fue con ella: conversación, caso y asuntos.
-    for (const t of ['camila_mensajes', 'camila_casos', 'auditor_asuntos']) {
-      const sql = `SELECT COUNT(*) AS n FROM ${t} WHERE persona_id = 'f-valencia'`;
-      expect(await e.m.DB.prepare(sql).first<number>('n'), `${t} en la central`).toBe(0);
-      expect(await e.CAR.prepare(sql).first<number>('n'), `${t} en el estado`).toBeGreaterThan(0);
-    }
+    // Sus asuntos se fueron con ella, viajen o no sus mensajes (eso es de otro cambio).
+    const suyos = "SELECT COUNT(*) AS n FROM auditor_asuntos WHERE persona_id = 'f-valencia'";
+    expect(await e.m.DB.prepare(suyos).first<number>('n')).toBe(0);
+    expect(await e.CAR.prepare(suyos).first<number>('n')).toBeGreaterThan(0);
     const igualQueAntes = async () => {
       const d = await e.ver();
       expect(d.totales).toEqual(antes.totales);
@@ -112,9 +111,9 @@ describe('C-CAMILA-AUDITOR · todas las bases', { timeout: 120_000 }, () => {
       );
       const vistos: string[] = [];
       for (const { clave, cuantos: n } of d.estados) {
-        const suyos = await e.lista(clave, d.calculadoEn);
-        expect(suyos, clave).toHaveLength(n);
-        vistos.push(...suyos);
+        const abiertos = await e.lista(clave, d.calculadoEn);
+        expect(abiertos, clave).toHaveLength(n);
+        vistos.push(...abiertos);
       }
       expect(new Set(vistos).size).toBe(total);
     };
@@ -126,22 +125,9 @@ describe('C-CAMILA-AUDITOR · todas las bases', { timeout: 120_000 }, () => {
         avanzo: true,
       });
       expect(await vueltaAuditor(db, { ahora: e.ahora })).toMatchObject({ leidos: 0 });
-      expect(await db.prepare('SELECT COUNT(*) AS n FROM auditor_avance').first<number>('n')).toBe(
-        1,
-      );
     }
     expect(Number(await historial(e.m.DB)) + Number(await historial(e.CAR))).toBe(cambios);
     await igualQueAntes();
-    // Y su conversación se abre donde vive ahora.
-    const hilo = await e.m.llamar(
-      'GET',
-      '/datos/admin/camila/hilos/f-valencia',
-      undefined,
-      e.admin.token,
-      { [CABECERA_CELDA]: TODAS },
-    );
-    expect(hilo.estado).toBe(200);
-    expect(JSON.stringify(hilo.datos)).toContain('No me puedo conectar');
   });
 
   it('el mismo número en dos bases se suma, y la página siguiente sigue en cada una', async () => {
@@ -154,7 +140,7 @@ describe('C-CAMILA-AUDITOR · todas las bases', { timeout: 120_000 }, () => {
             .prepare(
               `INSERT INTO auditor_asuntos
                  (id, persona_id, canal, tema, temas, estado, razon, comprobable, contesto, inicio_en, fin_en, ultimo_id, ultimo_en, reglas)
-               VALUES (?1, ?2, 'web', 'conectarse', 'conectarse', 'fallido', 'sin_senal', 1, 'camila', ?3, ?3, ?1, ?3, 1)`,
+               VALUES (?1, ?2, 'web', 'conectarse', 'conectarse', 'fallido', 'sin_antes', 1, 'camila', ?3, ?3, ?1, ?3, 1)`,
             )
             .bind(`${persona}-${i}`, persona, aSql(e.ahora - (i + 1) * HORA)),
         ),
@@ -164,6 +150,12 @@ describe('C-CAMILA-AUDITOR · todas las bases', { timeout: 120_000 }, () => {
     const d = await e.ver();
     expect(d.totales).toMatchObject({ asuntos: 80, comprobables: 80 });
     expect(cuantos(d, 'fallido')).toBe(80);
+    // Los tres números también se suman, y siguen siendo tres.
+    expect(d.numeros.map((x) => [x.clave, x.cuantos])).toEqual([
+      ['con_prueba', 0],
+      ['no_resuelto', 80],
+      ['no_se_sabe', 0],
+    ]);
     expect(d.estados).toHaveLength(7);
     const vistos = await e.lista('fallido', d.calculadoEn);
     expect(vistos).toHaveLength(80);

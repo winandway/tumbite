@@ -44,25 +44,25 @@ const TEXTOS = {
     pais: 'VE',
     equipo: 'Soporte Divoox',
     pestana: 'Auditor',
-    razon: 'Pasó en su cuenta después de la respuesta',
+    razon: 'Consta en su cuenta: antes estaba mal y después quedó bien',
     conversacion: 'Conversación',
   },
   en: {
     pais: 'US',
     equipo: 'Divoox Support',
     pestana: 'Auditor',
-    razon: 'It happened in their account after the answer',
+    razon: 'It is on their account: it was wrong before and right afterwards',
     conversacion: 'Conversation',
   },
 } as const;
 
 /** Estado, tema, razón y la señal que lo decide (clase, tabla y uso). */
 const ASUNTOS = [
-  ['resuelto_confirmado', 'conectarse', 'senal_nueva', 'conexion', 'conexion_intentos', 'buena'],
+  ['resuelto_confirmado', 'conectarse', 'con_constancia', 'conexion', 'conexion_intentos', 'buena'],
   [
     'resuelto_confirmado',
     'saldo_recarga',
-    'senal_nueva',
+    'con_constancia',
     'recarga_aprobada',
     'recargas_pago_movil',
     'buena',
@@ -70,9 +70,9 @@ const ASUNTOS = [
   [
     'resuelto_persona',
     'documentos_aprobacion',
-    'senal_nueva',
+    'con_constancia',
     'documento_aprobado',
-    'conductor_documentos',
+    'auditoria_admin',
     'buena',
   ],
   ['pendiente', 'conectarse', 'plazo_corre', '', '', ''],
@@ -136,6 +136,12 @@ for (const idioma of ['es', 'en'] as const) {
     await expect(sp.getByRole('tab', { name: T.pestana })).toHaveAttribute('aria-selected', 'true');
     const confirmados = sp.getByTestId('camila-auditor-resuelto_confirmado');
     await expect(confirmados).toContainText('2');
+    // Los tres números, juntos: tres con prueba, uno no resuelto y dos que no se pueden saber.
+    await expect(sp.getByTestId('camila-auditor-numeros').getByRole('listitem')).toHaveText([
+      /^3/,
+      /^1/,
+      /^2/,
+    ]);
     await capturar(seccion, `camila-auditor-estados-${idioma}`);
     await confirmados.click();
     const lista = sp.getByTestId('camila-auditor-lista');

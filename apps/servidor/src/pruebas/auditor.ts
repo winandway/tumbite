@@ -72,23 +72,54 @@ export async function escenario(ahora = AHORA) {
     cuenta: string,
     horas: number,
     evento: 'conectado' | 'rechazado' = 'conectado',
+    veces = 1,
   ) =>
     q(
-      "INSERT INTO conexion_intentos (conductor_id, evento, motivo, origen, en) VALUES (?, ?, 'prueba', 'servidor', ?)",
+      "INSERT INTO conexion_intentos (conductor_id, evento, motivo, origen, veces, en) VALUES (?, ?, 'prueba', 'servidor', ?, ?)",
       cuenta,
       evento,
+      veces,
       hace(horas),
     );
-  const recarga = (cuenta: string, creada: number, atendida: number, estado: string) =>
-    q(
+  /** Una recarga pedida hace `creada` horas; sin `atendida`, sigue esperando. */
+  const recarga = async (
+    cuenta: string,
+    creada: number,
+    atendida: number | null,
+    estado: string,
+  ) => {
+    const id = `recarga-${(n += 1)}`;
+    await q(
       `INSERT INTO recargas_pago_movil
          (id, conductor_id, zona_id, agente_id, monto, pagado_en, referencia, banco_origen, captura, estado, atendida_en, creado_en)
        VALUES (?1, ?2, 'ZZ-PRUEBA', 'agente-prueba', 500, 'USD', ?1, 'Banco', 'captura', ?3, ?4, ?5)`,
-      `recarga-${(n += 1)}`,
+      id,
       cuenta,
       estado,
-      hace(atendida),
+      atendida === null ? null : hace(atendida),
       hace(creada),
+    );
+    return id;
+  };
+  /** Le anularon la venta de esa recarga: su hora de atención se reescribe al aprobarla otra vez. */
+  const anularVenta = (cuenta: string, recargaId: string, horas: number) =>
+    q(
+      `INSERT INTO ventas_saldo_agente_anuladas (venta_id, agente_id, conductor_id, pais, moneda, monto, creado_en)
+       VALUES (?, 'agente-prueba', ?, 'US', 'USD', 500, ?)`,
+      `va-${'agente-prueba'.slice(0, 8)}-${recargaId}`,
+      cuenta,
+      hace(horas),
+    );
+  /** El equipo le pidió un papel de nuevo hace `horas`; `resuelto`, cuándo lo entregó. */
+  const pedirDeNuevo = (cuenta: string, horas: number, resuelto: number | null) =>
+    q(
+      `INSERT INTO pedidos_reemplazo (id, conductor_id, clave, vence_en, creado_en, resuelto_en)
+       VALUES (?, ?, 'licencia', ?, ?, ?)`,
+      `pedido-${(n += 1)}`,
+      cuenta,
+      hace(horas - 240),
+      hace(horas),
+      resuelto === null ? null : hace(resuelto),
     );
   const documento = (cuenta: string, estado: string, creado: number, revisado: number | null) =>
     q(
@@ -105,13 +136,15 @@ export async function escenario(ahora = AHORA) {
     cuenta: string,
     creada: number,
     decisiones: { horas: number; antes: string | null }[],
+    tipo = 'licencia_moto',
   ) => {
     const id = `documento-${(n += 1)}`;
     await q(
       `INSERT INTO conductor_documentos (id, conductor_id, tipo, clave, estado, creado_en, revisado_en)
-       VALUES (?, ?, 'licencia_moto', 'clave', 'aprobado', ?, ?)`,
+       VALUES (?, ?, ?, 'clave', 'aprobado', ?, ?)`,
       id,
       cuenta,
+      tipo,
       hace(creada),
       hace(decisiones.at(-1)?.horas ?? creada),
     );
@@ -211,9 +244,14 @@ export async function escenario(ahora = AHORA) {
       ...(o.tope === undefined ? {} : { tope: o.tope }),
     });
   const asunto = (id: string) =>
-    m.DB.prepare('SELECT * FROM auditor_asuntos WHERE id = ?')
-      .bind(id)
-      .first<{ estado: string; razon: string; evidencia: string; contesto: string }>();
+    m.DB.prepare('SELECT * FROM auditor_asuntos WHERE id = ?').bind(id).first<{
+      estado: string;
+      razon: string;
+      evidencia: string;
+      contesto: string;
+      inicio_en: string;
+      revisar_hasta: string | null;
+    }>();
   const historial = async (id: string) =>
     (
       await m.DB.prepare(
@@ -232,6 +270,8 @@ export async function escenario(ahora = AHORA) {
     pregunta,
     conexion,
     recarga,
+    anularVenta,
+    pedirDeNuevo,
     documento,
     aprobarLicencia,
     aprobarVehiculo,

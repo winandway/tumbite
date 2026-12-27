@@ -17,6 +17,8 @@ import { PRESUPUESTO_AUDITOR, vueltaAuditor } from './vuelta';
  * Todo es inventado: aquí no va ningún texto ni dato real de nadie.
  */
 const NO_CONECTA = 'No me puedo conectar';
+const RECARGA = 'No me cae la recarga';
+const LICENCIA = 'No me han aprobado la licencia';
 
 describe('C-CAMILA-AUDITOR · cuándo un asunto está resuelto', () => {
   it('1 · el silencio nunca es «Resuelto y confirmado», tampoco si el caso lo cerró un robot', async () => {
@@ -31,29 +33,38 @@ describe('C-CAMILA-AUDITOR · cuándo un asunto está resuelto', () => {
     const sinSenal = await e.persona({ rol: 'cliente' });
     const d = await e.pregunta(sinSenal, '¿Están en mi ciudad?', 100);
     await e.vuelta();
-    expect(await e.asunto(a)).toMatchObject({ estado: 'sin_evidencia', razon: 'sin_senal' });
-    expect(await e.asunto(b)).toMatchObject({ estado: 'sin_evidencia', razon: 'sin_senal' });
+    expect(await e.asunto(a)).toMatchObject({ estado: 'sin_evidencia', razon: 'sin_antes' });
+    expect(await e.asunto(b)).toMatchObject({ estado: 'sin_evidencia', razon: 'sin_antes' });
     expect(await e.asunto(c)).toMatchObject({ estado: 'sin_evidencia', razon: 'sin_cuenta' });
     expect(await e.asunto(d)).toMatchObject({ estado: 'sin_evidencia', razon: 'tema_sin_senal' });
   });
 
-  it('2 · una señal dentro del plazo confirma; la misma fuera del plazo, no', async () => {
+  it('2 · rechazado antes y conectado después, dentro del plazo, confirma; fuera del plazo, no', async () => {
     const e = await escenario();
     const aTiempo = await e.persona({ rol: 'repartidor' });
+    await e.conexion(aTiempo.cuenta, 101, 'rechazado');
     const a = await e.pregunta(aTiempo, NO_CONECTA, 100);
     await e.conexion(aTiempo.cuenta, 99 - 47);
     const tarde = await e.persona({ rol: 'repartidor' });
+    await e.conexion(tarde.cuenta, 101, 'rechazado');
     const b = await e.pregunta(tarde, NO_CONECTA, 100);
     await e.conexion(tarde.cuenta, 99 - 49);
     await e.vuelta();
     const bien = await e.asunto(a);
     expect(bien).toMatchObject({
       estado: 'resuelto_confirmado',
-      razon: 'senal_nueva',
+      razon: 'con_constancia',
       contesto: 'camila',
     });
     // La evidencia es clase, tabla y hora: nada de lo que escribió la persona.
     expect(JSON.parse(bien?.evidencia ?? '[]')).toEqual([
+      {
+        tema: 'conectarse',
+        uso: 'antes',
+        clase: 'rechazo_conexion',
+        tabla: 'conexion_intentos',
+        en: e.hace(101),
+      },
       {
         tema: 'conectarse',
         uso: 'buena',
@@ -62,7 +73,7 @@ describe('C-CAMILA-AUDITOR · cuándo un asunto está resuelto', () => {
         en: e.hace(52),
       },
     ]);
-    expect(await e.asunto(b)).toMatchObject({ estado: 'sin_evidencia', razon: 'sin_senal' });
+    expect(await e.asunto(b)).toMatchObject({ estado: 'sin_evidencia', razon: 'sin_despues' });
   });
 
   it('3 · una señal que ya venía de antes no confirma', async () => {
@@ -72,27 +83,22 @@ describe('C-CAMILA-AUDITOR · cuándo un asunto está resuelto', () => {
     const a = await e.pregunta(p, NO_CONECTA, 100);
     await e.conexion(p.cuenta, 90);
     await e.vuelta();
-    expect(await e.asunto(a)).toMatchObject({ estado: 'sin_evidencia', razon: 'ya_estaba' });
+    expect(await e.asunto(a)).toMatchObject({ estado: 'sin_evidencia', razon: 'sin_antes' });
   });
 
-  it('4 · sin historia de conexiones de ese tramo no se confirma; si lo venían rechazando, sí', async () => {
-    // El registro de conexiones empieza el 26 dic 2026 a las 20:48.
-    const e = await escenario(Date.parse('2026-12-31T12:00:00Z'));
+  it('4 · sin un rechazo anotado antes, conectarse después no confirma', async () => {
+    const e = await escenario();
     const p = await e.persona({ rol: 'repartidor' });
-    const a = await e.pregunta(p, NO_CONECTA, 96);
+    const a = await e.pregunta(p, NO_CONECTA, 100);
     await e.conexion(p.cuenta, 90);
-    const conRechazo = await e.persona({ rol: 'repartidor' });
-    await e.conexion(conRechazo.cuenta, 97, 'rechazado');
-    const b = await e.pregunta(conRechazo, NO_CONECTA, 96);
-    await e.conexion(conRechazo.cuenta, 90);
     await e.vuelta();
-    expect(await e.asunto(a)).toMatchObject({ estado: 'sin_evidencia', razon: 'sin_historia' });
-    expect(await e.asunto(b)).toMatchObject({ estado: 'resuelto_confirmado' });
+    expect(await e.asunto(a)).toMatchObject({ estado: 'sin_evidencia', razon: 'sin_antes' });
   });
 
   it('5 · si contestó una persona del equipo queda «Resuelto por una persona»', async () => {
     const e = await escenario();
     const p = await e.persona({ rol: 'repartidor' });
+    await e.conexion(p.cuenta, 101, 'rechazado');
     const a = await e.pregunta(p, NO_CONECTA, 100);
     await e.dice(p, 'equipo', 'Ya lo revisé.', 98, { autorId: 'equipo-1' });
     await e.conexion(p.cuenta, 90);
@@ -103,6 +109,7 @@ describe('C-CAMILA-AUDITOR · cuándo un asunto está resuelto', () => {
   it('6 · un segundo reclamo con el mismo tema pasa el primero a «Reabierto»', async () => {
     const e = await escenario();
     const p = await e.persona({ rol: 'repartidor' });
+    await e.conexion(p.cuenta, 221, 'rechazado');
     const a = await e.pregunta(p, NO_CONECTA, 220);
     await e.conexion(p.cuenta, 215);
     await e.vuelta({ horas: 150 });
@@ -115,12 +122,12 @@ describe('C-CAMILA-AUDITOR · cuándo un asunto está resuelto', () => {
     await e.vuelta();
     expect(await e.asunto(a)).toMatchObject({ estado: 'reabierto', razon: 'volvio_mismo_tema' });
     expect(await e.historial(a)).toEqual([
-      { antes: '', estado: 'resuelto_confirmado', reglas: 2 },
-      { antes: 'resuelto_confirmado', estado: 'reabierto', reglas: 2 },
+      { antes: '', estado: 'resuelto_confirmado', reglas: 3 },
+      { antes: 'resuelto_confirmado', estado: 'reabierto', reglas: 3 },
     ]);
   });
 
-  it('7 · «Gracias» no resuelve; «ya pude» sí; y «sigue igual» lo deja en «Fallido»', async () => {
+  it('7 · «Gracias» no resuelve; «ya pude» solo no confirma; y «sigue igual» lo deja en «Fallido»', async () => {
     const e = await escenario();
     const con = async (texto: string) => {
       const p = await e.persona({ rol: 'repartidor' });
@@ -136,7 +143,7 @@ describe('C-CAMILA-AUDITOR · cuándo un asunto está resuelto', () => {
     expect(await e.asunto(gracias)).toMatchObject({ estado: 'sin_evidencia' });
     expect(await e.asunto(duda)).toMatchObject({ estado: 'sin_evidencia' });
     expect(await e.asunto(yaPude)).toMatchObject({
-      estado: 'resuelto_confirmado',
+      estado: 'parcial',
       razon: 'dice_que_ya',
     });
     expect(await e.asunto(igual)).toMatchObject({ estado: 'fallido', razon: 'dice_que_sigue' });
@@ -145,21 +152,22 @@ describe('C-CAMILA-AUDITOR · cuándo un asunto está resuelto', () => {
   it('los demás estados: fallido por lo contrario, parcial y pendiente', async () => {
     const e = await escenario();
     const rechazado = await e.persona({ rol: 'repartidor' });
-    const a = await e.pregunta(rechazado, 'Hice una recarga', 100);
+    const a = await e.pregunta(rechazado, RECARGA, 100);
     await e.recarga(rechazado.cuenta, 101, 90, 'rechazada');
     const aprobado = await e.persona({ rol: 'repartidor' });
-    const b = await e.pregunta(aprobado, 'Hice una recarga', 100);
+    const b = await e.pregunta(aprobado, RECARGA, 100);
     await e.recarga(aprobado.cuenta, 101, 90, 'aprobada');
     const aMedias = await e.persona({ rol: 'repartidor' });
-    const c = await e.pregunta(aMedias, `Hice una recarga y ${NO_CONECTA}`, 100);
+    const c = await e.pregunta(aMedias, `${RECARGA} y ${NO_CONECTA}`, 100);
     await e.recarga(aMedias.cuenta, 101, 90, 'aprobada');
     const espera = await e.persona({ rol: 'repartidor' });
-    const d = await e.pregunta(espera, 'Es por mi licencia', 100);
+    const d = await e.pregunta(espera, LICENCIA, 100);
     await e.documento(espera.cuenta, 'pendiente', 90, null);
     const conCaso = await e.persona({ rol: 'repartidor' });
     const f = await e.pregunta(conCaso, NO_CONECTA, 100);
     await e.caso(conCaso, 99, null);
     const reciente = await e.persona({ rol: 'repartidor' });
+    await e.conexion(reciente.cuenta, 11, 'rechazado');
     const g = await e.pregunta(reciente, NO_CONECTA, 10);
     await e.vuelta();
     expect(await e.asunto(a)).toMatchObject({ estado: 'fallido', razon: 'senal_contraria' });
@@ -299,7 +307,7 @@ describe('C-CAMILA-AUDITOR · lo que ve el equipo', () => {
     return e.q(
       `INSERT INTO auditor_asuntos
          (id, persona_id, canal, tema, temas, estado, razon, comprobable, contesto, inicio_en, fin_en, ultimo_id, ultimo_en, reglas)
-       VALUES (?1, ?2, 'web', 'conectarse', 'conectarse', ?3, 'sin_senal', 1, 'camila', ?4, ?4, ?1, ?4, 1)`,
+       VALUES (?1, ?2, 'web', 'conectarse', 'conectarse', ?3, 'sin_antes', 1, 'camila', ?4, ?4, ?1, ?4, 1)`,
       id,
       persona,
       estado,
@@ -323,6 +331,15 @@ describe('C-CAMILA-AUDITOR · lo que ve el equipo', () => {
       e.m.llamar('GET', `/datos/admin/camila/auditor${ruta}`, undefined, admin.token);
     const r = await ver();
     expect(r.estado).toBe(200);
+    // Los tres números, siempre juntos, suman el total de asuntos.
+    const numeros = r.datos.numeros as { clave: string; cuantos: number }[];
+    expect(numeros).toEqual([
+      { clave: 'con_prueba', cuantos: 1 },
+      { clave: 'no_resuelto', cuantos: 11 },
+      { clave: 'no_se_sabe', cuantos: 70 },
+    ]);
+    expect(numeros.reduce((t, x) => t + x.cuantos, 0)).toBe(r.datos.totales.asuntos);
+    expect(r.datos).toMatchObject({ reglas: 3, enObservacion: true });
     expect(r.datos.estados.map((x: { clave: string }) => x.clave)).toEqual([...ESTADOS]);
     for (const { clave: estado, cuantos: n } of r.datos.estados as {
       clave: Estado;
@@ -483,13 +500,14 @@ describe('C-CAMILA-AUDITOR · armar un asunto y reconocer el tema', () => {
     expect(temasDe(['No me llega ninguna carrera'])[0]).toBe('carreras_viajes');
     expect(temasDe(['Me rechazaron la cédula'])[0]).toBe('documentos_aprobacion');
     expect(temasDe(['No veo mi recarga'])[0]).toBe('saldo_recarga');
+    expect(temasDe([RECARGA])).toEqual(['saldo_recarga']);
     expect(temasDe(['No me llega el código'])[0]).toBe('acceso_codigo');
     expect(temasDe(['¿De dónde la descargo?'])[0]).toBe('actualizar_instalar');
     expect(temasDe(['Hola', 'Buenas tardes'])).toEqual(['saludo']);
     expect(temasDe([])).toEqual(['audio_o_foto']);
   });
 
-  it('«ya funcionó» confirma; «gracias», una pregunta o «todavía no» no', () => {
+  it('«ya funcionó» se reconoce; «gracias», una pregunta o «todavía no» no', () => {
     for (const x of ['Ya funcionó', 'Listo, ya pude entrar', 'Quedó resuelto', 'It works now'])
       expect(diceQueYa(x), x).toBe(true);
     for (const x of [
@@ -498,6 +516,8 @@ describe('C-CAMILA-AUDITOR · armar un asunto y reconocer el tema', () => {
       '¿Ya quedó?',
       'Todavía no está resuelto',
       'No se ha resuelto',
+      // Sin signo puede ser una pregunta.
+      'Ya funciona',
     ])
       expect(diceQueYa(x), x).toBe(false);
     for (const x of ['Sigue igual', 'Todavía no', 'No pude', 'Still not working'])

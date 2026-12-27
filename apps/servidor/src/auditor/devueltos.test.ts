@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Env } from '../env';
@@ -11,13 +11,13 @@ import { diceQueYa } from './temas';
 import { vueltaAuditor } from './vuelta';
 
 /**
- * C-CAMILA-AUDITOR (26 dic 2026) — todos los países. Los nueve bloqueos y los menores con los que el
- * revisor devolvió la etapa uno. Equivocarse a favor de Camila es el fallo grave: si no se puede saber,
+ * C-CAMILA-AUDITOR (26 dic 2026) — todos los países. Lo que el revisor devolvió de la etapa uno, dos
+ * veces: los nueve bloqueos, los menores y las frases de la segunda. Equivocarse a favor de Camila es el fallo grave: si no se puede saber,
  * «Sin evidencia suficiente». Todo es inventado.
  */
 const NO_CONECTA = 'No me puedo conectar';
-const RECARGA = 'Hice una recarga';
-const LICENCIA = 'Es por mi licencia';
+const RECARGA = 'No me cae la recarga';
+const LICENCIA = 'No me han aprobado la licencia';
 const CLAVE = 'Perdí mi contraseña';
 const CARRERAS = 'No me llega ninguna carrera';
 type Escenario = Awaited<ReturnType<typeof escenario>>;
@@ -39,6 +39,12 @@ const conAviso = (db: D1Database, alPreparar: (sql: string) => void): D1Database
 /** Un conductor que pregunta hace 100 horas, Camila le contesta hace 99, y lo que pase después. */
 const conductor = async (e: Escenario, texto: string) => {
   const p = await e.persona({ rol: 'repartidor' });
+  return { ...p, asunto: await e.pregunta(p, texto, 100) };
+};
+/** El mismo, con un rechazo anotado una hora antes de escribir: lo que hace falta para confirmar. */
+const rechazado = async (e: Escenario, texto = NO_CONECTA) => {
+  const p = await e.persona({ rol: 'repartidor' });
+  await e.conexion(p.cuenta, 101, 'rechazado');
   return { ...p, asunto: await e.pregunta(p, texto, 100) };
 };
 
@@ -65,8 +71,8 @@ describe('C-CAMILA-AUDITOR · devuelto por el revisor: los nueve bloqueos', () =
 
   it('B2 · cuentan todos los temas: confirmado uno y sin saber del otro, «Parcialmente resuelto»', async () => {
     const e = await escenario();
-    const p = await conductor(e, 'No me pagan el bono, les mandé mi clave');
-    await e.confirmarCorreo(p.cuenta, 90);
+    const p = await rechazado(e, 'No me puedo conectar y no me pagan el bono');
+    await e.conexion(p.cuenta, 90);
     await e.vuelta();
     expect(await e.asunto(p.asunto)).toMatchObject({
       estado: 'parcial',
@@ -90,9 +96,11 @@ describe('C-CAMILA-AUDITOR · devuelto por el revisor: los nueve bloqueos', () =
       'I can now see another charge',
       'It works now but it shows an error',
       'Is it fixed now?',
+      'Ya funciona',
+      '¡Listo, ya funciona!',
     ];
     for (const x of dudosas) expect(diceQueYa(x), x).toBe(false);
-    for (const x of ['Ya pude entrar, gracias', 'Ya quedó resuelto', '¡Listo, ya funciona!'])
+    for (const x of ['Ya pude entrar, gracias', 'Ya quedó resuelto', '¡Listo, ya me funciona!'])
       expect(diceQueYa(x), x).toBe(true);
     for (const x of ['It works now', 'It is fixed, thank you']) expect(diceQueYa(x), x).toBe(true);
     const e = await escenario();
@@ -102,7 +110,7 @@ describe('C-CAMILA-AUDITOR · devuelto por el revisor: los nueve bloqueos', () =
     expect(await e.asunto(p.asunto)).toMatchObject({ estado: 'sin_evidencia' });
   });
 
-  it('B4 · entrar a la cuenta no confirma nada; confirmar el correo por primera vez, sí', async () => {
+  it('B4 · entrar a la cuenta o confirmar el correo no confirma nada: de eso no queda constancia', async () => {
     const e = await escenario();
     const entro = await conductor(e, CLAVE);
     await e.q(
@@ -112,20 +120,12 @@ describe('C-CAMILA-AUDITOR · devuelto por el revisor: los nueve bloqueos', () =
     );
     const confirmo = await conductor(e, CLAVE);
     await e.confirmarCorreo(confirmo.cuenta, 90);
-    // Este ya lo había confirmado y tocó otro enlace: la hora de la cuenta se reescribe.
-    const otraVez = await conductor(e, CLAVE);
-    await e.confirmarCorreo(otraVez.cuenta, 90);
-    await e.q(
-      `INSERT INTO confirmaciones (id, usuario_id, creada_en, expira_en, usada_en)
-       VALUES ('enlace-1', ?, ?, '2030-01-01 00:00:00', ?)`,
-      otraVez.cuenta,
-      e.hace(300),
-      e.hace(290),
-    );
     await e.vuelta();
-    expect(await e.asunto(entro.asunto)).toMatchObject({ estado: 'sin_evidencia' });
-    expect(await e.asunto(confirmo.asunto)).toMatchObject({ estado: 'resuelto_confirmado' });
-    expect(await e.asunto(otraVez.asunto)).toMatchObject({ estado: 'sin_evidencia' });
+    for (const { asunto } of [entro, confirmo])
+      expect(await e.asunto(asunto)).toMatchObject({
+        estado: 'sin_evidencia',
+        razon: 'tema_sin_senal',
+      });
   });
 
   it('B5 · actualizar la app se queda sin señal', async () => {
@@ -148,40 +148,37 @@ describe('C-CAMILA-AUDITOR · devuelto por el revisor: los nueve bloqueos', () =
     });
   });
 
-  it('B6 · un bloqueo levantado no confirma si queda otro puesto', async () => {
+  it('B6 · que levanten un bloqueo o aprueben un vehículo no dice que se arregló lo que reclamó', async () => {
     const e = await escenario();
-    const sigue = await conductor(e, LICENCIA);
-    await e.bloqueo(sigue.cuenta, 200, 90);
-    await e.bloqueo(sigue.cuenta, 90, null);
     const libre = await conductor(e, LICENCIA);
     await e.bloqueo(libre.cuenta, 200, 90);
-    // Este ya se venció solo: no lo tiene frenado.
-    await e.bloqueo(libre.cuenta, 200, null, 150);
+    const vehiculo = await conductor(e, LICENCIA);
+    await e.aprobarVehiculo(vehiculo.cuenta, 90, 'en_revision');
     await e.vuelta();
-    expect(await e.asunto(sigue.asunto)).toMatchObject({ estado: 'sin_evidencia' });
-    expect(await e.asunto(libre.asunto)).toMatchObject({ estado: 'resuelto_confirmado' });
+    for (const { asunto } of [libre, vehiculo])
+      expect(await e.asunto(asunto)).toMatchObject({ estado: 'sin_evidencia' });
   });
 
-  it('B6 · tampoco si le pusieron otro después de haberlo dado por resuelto', async () => {
+  it('B6 · con un bloqueo puesto o un papel pedido de nuevo no se confirma, aunque ya lo estuviera', async () => {
     const e = await escenario();
-    const p = await conductor(e, LICENCIA);
-    await e.bloqueo(p.cuenta, 200, 95);
+    const bloqueado = await rechazado(e);
+    const pedido = await rechazado(e);
+    const vencido = await rechazado(e);
+    const entregado = await rechazado(e);
+    for (const { cuenta } of [bloqueado, pedido, vencido, entregado]) await e.conexion(cuenta, 95);
     await e.vuelta({ horas: 94 });
-    expect(await e.asunto(p.asunto)).toMatchObject({ estado: 'resuelto_confirmado' });
-    await e.bloqueo(p.cuenta, 93, null);
+    for (const { asunto } of [bloqueado, pedido, vencido, entregado])
+      expect(await e.asunto(asunto)).toMatchObject({ estado: 'resuelto_confirmado' });
+    await e.bloqueo(bloqueado.cuenta, 93, null);
+    await e.pedirDeNuevo(pedido.cuenta, 93, null);
+    // Este bloqueo ya se venció solo y este pedido ya se entregó: no frenan a nadie.
+    await e.bloqueo(vencido.cuenta, 200, null, 150);
+    await e.pedirDeNuevo(entregado.cuenta, 93, 90);
     await e.vuelta({ horas: 80 });
-    expect(await e.asunto(p.asunto)).toMatchObject({ estado: 'pendiente', razon: 'plazo_corre' });
-  });
-
-  it('B7 · un vehículo cuenta solo si consta que antes no estaba aprobado', async () => {
-    const e = await escenario();
-    const aprobado = await conductor(e, LICENCIA);
-    await e.aprobarVehiculo(aprobado.cuenta, 90, 'en_revision');
-    const sinConstancia = await conductor(e, LICENCIA);
-    await e.aprobarVehiculo(sinConstancia.cuenta, 90, null);
-    await e.vuelta();
-    expect(await e.asunto(aprobado.asunto)).toMatchObject({ estado: 'resuelto_confirmado' });
-    expect(await e.asunto(sinConstancia.asunto)).toMatchObject({ estado: 'sin_evidencia' });
+    for (const { asunto } of [bloqueado, pedido])
+      expect(await e.asunto(asunto)).toMatchObject({ estado: 'parcial', razon: 'queda_algo' });
+    for (const { asunto } of [vencido, entregado])
+      expect(await e.asunto(asunto)).toMatchObject({ estado: 'resuelto_confirmado' });
   });
 
   it('B7 · un documento aprobado otra vez tampoco cuenta, ni el que no dice cómo estaba', async () => {
@@ -198,7 +195,33 @@ describe('C-CAMILA-AUDITOR · devuelto por el revisor: los nueve bloqueos', () =
     await e.vuelta();
     expect(await e.asunto(primera.asunto)).toMatchObject({ estado: 'resuelto_confirmado' });
     expect(await e.asunto(otraVez.asunto)).toMatchObject({ estado: 'sin_evidencia' });
-    expect(await e.asunto(noConsta.asunto)).toMatchObject({ estado: 'sin_evidencia' });
+    expect(await e.asunto(noConsta.asunto)).toMatchObject({
+      estado: 'sin_evidencia',
+      razon: 'otra_cosa',
+    });
+  });
+
+  it('B7 · tiene que ser el mismo papel que reclamó, y que no le quede otro sin aprobar', async () => {
+    const e = await escenario();
+    const otro = await conductor(e, LICENCIA);
+    await e.aprobarLicencia(
+      otro.cuenta,
+      200,
+      [{ horas: 90, antes: 'pendiente' }],
+      'antecedentes_penales',
+    );
+    const quedaUno = await conductor(e, 'No me han aprobado los documentos');
+    await e.aprobarLicencia(quedaUno.cuenta, 200, [{ horas: 90, antes: 'pendiente' }]);
+    await e.documento(quedaUno.cuenta, 'pendiente', 200, null);
+    await e.vuelta();
+    expect(await e.asunto(otro.asunto)).toMatchObject({
+      estado: 'sin_evidencia',
+      razon: 'otra_cosa',
+    });
+    expect(await e.asunto(quedaUno.asunto)).toMatchObject({
+      estado: 'parcial',
+      razon: 'queda_algo',
+    });
   });
 
   it('B7 · al decidir un papel queda anotado cómo estaba antes', async () => {
@@ -221,24 +244,15 @@ describe('C-CAMILA-AUDITOR · devuelto por el revisor: los nueve bloqueos', () =
     expect(JSON.parse(f?.antes_json ?? '{}')).toMatchObject({ estado: 'pendiente' });
   });
 
-  it('B8 · una oferta cuenta si la vio o la contestó, y a esa hora', async () => {
+  it('B8 · una oferta, vista o aceptada, no confirma: que antes no le llegaran no consta', async () => {
     const e = await escenario();
-    const noLaVio = await conductor(e, CARRERAS);
-    // La que vence sola también guarda una hora de respuesta: no es suya.
-    await e.oferta(noLaVio.cuenta, 90, { estado: 'vencida', respondida: 90 });
     const laVio = await conductor(e, CARRERAS);
-    await e.oferta(laVio.cuenta, 90, { vista: 89.5 });
-    const contesto = await conductor(e, CARRERAS);
-    await e.oferta(contesto.cuenta, 90, { estado: 'aceptada', respondida: 89 });
+    await e.oferta(laVio.cuenta, 90, { estado: 'aceptada', vista: 89.5, respondida: 89 });
     await e.vuelta();
-    expect(await e.asunto(noLaVio.asunto)).toMatchObject({ estado: 'sin_evidencia' });
-    const horaDe = async (id: string) => {
-      const f = await e.asunto(id);
-      expect(f, id).toMatchObject({ estado: 'resuelto_confirmado' });
-      return (JSON.parse(f?.evidencia ?? '[]') as { en: string }[]).map((x) => x.en);
-    };
-    expect(await horaDe(laVio.asunto)).toEqual([e.hace(89.5)]);
-    expect(await horaDe(contesto.asunto)).toEqual([e.hace(89)]);
+    expect(await e.asunto(laVio.asunto)).toMatchObject({
+      estado: 'sin_evidencia',
+      razon: 'tema_sin_senal',
+    });
   });
 
   it('B9 · si ya pasó entre el primer mensaje y la respuesta, no confirma', async () => {
@@ -250,19 +264,19 @@ describe('C-CAMILA-AUDITOR · devuelto por el revisor: los nueve bloqueos', () =
       return { ...p, asunto };
     };
     const conecta = await con(NO_CONECTA);
+    await e.conexion(conecta.cuenta, 101, 'rechazado');
     await e.conexion(conecta.cuenta, 95);
     await e.conexion(conecta.cuenta, 85);
     const recarga = await con(RECARGA);
     await e.recarga(recarga.cuenta, 101, 95, 'aprobada');
-    await e.recarga(recarga.cuenta, 101, 85, 'aprobada');
     await e.vuelta();
     expect(await e.asunto(conecta.asunto)).toMatchObject({
       estado: 'sin_evidencia',
-      razon: 'ya_estaba',
+      razon: 'sin_antes',
     });
     expect(await e.asunto(recarga.asunto)).toMatchObject({
       estado: 'sin_evidencia',
-      razon: 'ya_estaba',
+      razon: 'sin_antes',
     });
   });
 });
@@ -292,6 +306,7 @@ describe('C-CAMILA-AUDITOR · devuelto por el revisor: los menores', () => {
   it('M3 · un asunto viejo que se reabrió esta semana sale en el número y en la lista', async () => {
     const e = await escenario();
     const p = await e.persona({ rol: 'repartidor' });
+    await e.conexion(p.cuenta, 24 * 12 + 1, 'rechazado');
     const viejo = await e.pregunta(p, NO_CONECTA, 24 * 12);
     await e.conexion(p.cuenta, 24 * 12 - 5);
     await e.vuelta({ horas: 24 * 9 });
@@ -351,7 +366,8 @@ describe('C-CAMILA-AUDITOR · devuelto por el revisor: los menores', () => {
   });
 
   it('M4 · el auditor escribe desde un solo archivo, con sus tablas escritas enteras', () => {
-    const suyos = codigo(import.meta.dirname, () => true);
+    // `soloLeer.ts` nombra esos verbos para prohibirlos; su prueba comprueba que no deja pasar ninguno.
+    const suyos = codigo(import.meta.dirname, (n) => n !== 'soloLeer.ts');
     const conEscrituras = suyos.filter(([, t]) => escrituras(t).length);
     expect(conEscrituras.map(([f]) => f)).toEqual(['escrituras.ts']);
     const tocadas = conEscrituras.flatMap(([, t]) => escrituras(t)).filter(Boolean);
@@ -373,34 +389,222 @@ describe('C-CAMILA-AUDITOR · devuelto por el revisor: los menores', () => {
       for (const t of escrituras(sql).filter(Boolean)) expect(TABLAS, sql).toContain(t);
   });
 
-  it('M4 · en Camila no aparece el auditor de ninguna forma, ni un import que no se pueda leer', () => {
-    const deCamila = [
-      ...codigo(join(import.meta.dirname, '..', 'camila'), () => true),
-      ...codigo(join(import.meta.dirname, '..', 'rutas'), (n) => n.startsWith('camila')),
-    ];
-    expect(deCamila.length).toBeGreaterThan(12);
+  it('M4 · Camila no puede leer al auditor: ni ella, ni sus rutas, ni nada de lo que usa', () => {
+    const src = join(import.meta.dirname, '..');
+    /** Los archivos de aquí que importa ese, con la ruta entera. */
+    const importa = (ruta: string) =>
+      [...readFileSync(ruta, 'utf8').matchAll(/(?:from|import\()\s*'(\.{1,2}\/[^']+)'/g)].flatMap(
+        (x) => {
+          const base = join(ruta, '..', x[1] ?? '');
+          return [`${base}.ts`, join(base, 'index.ts')].filter((r) => existsSync(r));
+        },
+      );
+    const rutas = readdirSync(src, { recursive: true, encoding: 'utf8' })
+      .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
+      .filter((f) => /^camila\/|^rutas\/camila[^/]*$/.test(f))
+      .map((f) => join(src, f));
+    expect(rutas.length).toBeGreaterThan(12);
     // «Auditoría» y «auditar» son otra cosa, y el auditor de tiendas es una persona.
     const limpio = (t: string) =>
       t.toLowerCase().replace(/auditor de tiendas|auditor[ií]a\w*|auditar\w*|auditiv\w*/g, '');
-    expect(deCamila.filter(([, t]) => /audit/.test(limpio(t))).map(([f]) => f)).toEqual([]);
+    const leido = (ruta: string) => readFileSync(ruta, 'utf8');
+    expect(rutas.filter((f) => /audit/.test(limpio(leido(f))))).toEqual([]);
     // Un nombre armado por partes solo podría entrar por aquí.
-    const raros = deCamila.filter(([, t]) =>
-      [...t.matchAll(/\bimport\(\s*([^)]*)\)/g)].some((x) => !/^'[^']+'$/.test(x[1]?.trim() ?? '')),
+    const raros = rutas.filter((f) =>
+      [...leido(f).matchAll(/\bimport\(\s*([^)]*)\)/g)].some(
+        (x) => !/^'[^']+'$/.test(x[1]?.trim() ?? ''),
+      ),
     );
-    expect(raros.map(([f]) => f)).toEqual([]);
+    expect(raros).toEqual([]);
+    // Lo que usa directamente tampoco lee sus tablas ni pide sus rutas.
+    const usadas = new Set(rutas.flatMap(importa));
+    expect(usadas.size).toBeGreaterThan(20);
+    const leen = [...usadas].filter(
+      (f) =>
+        /\/auditor\//.test(f) ||
+        /\b(?:from|join)\s+auditor_|camila\/auditor|'\.[./\w]*\/auditor['/]/i.test(leido(f)),
+    );
+    expect(leen).toEqual([]);
   });
 
-  it('M5 · sus ofertas se piden acotadas por fecha', async () => {
+  it('las tres rutas del auditor son del equipo: ninguna puerta con llave ni herramienta las sirve', () => {
+    const src = join(import.meta.dirname, '..');
+    const quien = readdirSync(src, { recursive: true, encoding: 'utf8' })
+      .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
+      .filter((f) => !f.startsWith('auditor/') && !f.startsWith('pruebas/'))
+      .filter((f) =>
+        /\b(?:from|join)\s+auditor_|\/auditor\/(?!\w*\.test)/i.test(
+          readFileSync(join(src, f), 'utf8'),
+        ),
+      )
+      .sort();
+    // La ruta de la pantalla, la tarea del reloj y el borrado de la cuenta.
+    expect(quien).toEqual(['borrarCuenta.ts', 'rutas/auditor.ts', 'rutas/operacion.ts']);
+  });
+
+  it('M5 · las conexiones se piden acotadas por fecha, y las ofertas no se leen', async () => {
     const e = await escenario();
-    await conductor(e, CARRERAS);
+    await conductor(e, `${NO_CONECTA}. ${CARRERAS}`);
     const vistas: string[] = [];
     await vueltaAuditor(
       conAviso(e.DB, (sql) => vistas.push(sql)),
       { ahora: AHORA },
     );
-    const ofertas = vistas.filter((sql) => sql.includes('ofertas_operacion'));
-    expect(ofertas).toHaveLength(1);
-    expect(ofertas[0]).toMatch(/creada_en >= .*creada_en <= /s);
-    expect(ofertas[0]).toContain('vista_en');
+    const conexiones = vistas.filter((sql) => sql.includes('conexion_intentos'));
+    expect(conexiones).toHaveLength(1);
+    expect(conexiones[0]).toMatch(/x\.en >= .*x\.en <= /s);
+    expect(vistas.filter((sql) => sql.includes('ofertas_operacion'))).toEqual([]);
+  });
+});
+
+describe('C-CAMILA-AUDITOR · devuelto por segunda vez: las frases del revisor', () => {
+  it('«ya pude» no tapa lo que quedó sin resolver', async () => {
+    const e = await escenario();
+    const dos = await conductor(e, 'No puedo entrar y no me han pagado el bono');
+    await e.dice(dos, 'persona', 'ya pude entrar', 98);
+    const pero = await conductor(e, NO_CONECTA);
+    await e.dice(pero, 'persona', 'ya pude entrar', 98);
+    await e.dice(pero, 'persona', 'pero ahora no me cae la recarga', 97);
+    const cayo = await conductor(e, NO_CONECTA);
+    await e.dice(cayo, 'persona', 'ya pude', 98);
+    await e.dice(cayo, 'persona', 'otra vez se cayó y no conecta', 97);
+    await e.vuelta();
+    expect(await e.asunto(dos.asunto)).toMatchObject({ estado: 'parcial', razon: 'dice_que_ya' });
+    expect(await e.asunto(pero.asunto)).toMatchObject({ estado: 'parcial', razon: 'dice_que_ya' });
+    expect(await e.asunto(cayo.asunto)).toMatchObject({
+      estado: 'fallido',
+      razon: 'volvio_a_reclamar',
+    });
+  });
+
+  it('un reclamo posterior anula la señal; «gracias», un saludo y «con gusto» no la tocan', async () => {
+    const e = await escenario();
+    const reclama = await rechazado(e);
+    await e.conexion(reclama.cuenta, 95);
+    await e.dice(reclama, 'persona', 'otra vez se cayó y no conecta', 94);
+    const agradece = await rechazado(e);
+    await e.conexion(agradece.cuenta, 95);
+    await e.dice(agradece, 'persona', 'gracias', 94);
+    await e.dice(agradece, 'camila', 'con gusto', 93);
+    await e.vuelta();
+    // Y como a ese reclamo nadie le contestó, no se sabe.
+    expect(await e.asunto(reclama.asunto)).toMatchObject({
+      estado: 'sin_evidencia',
+      razon: 'sin_respuesta',
+    });
+    expect(await e.asunto(agradece.asunto)).toMatchObject({ estado: 'resuelto_confirmado' });
+  });
+
+  it('una conexión anterior a la respuesta de verdad no confirma, aunque antes hubiera otra respuesta', async () => {
+    const e = await escenario();
+    const p = await rechazado(e);
+    await e.conexion(p.cuenta, 95);
+    await e.dice(p, 'persona', NO_CONECTA, 90);
+    await e.dice(p, 'camila', 'Te explico cómo se hace.', 89);
+    await e.vuelta();
+    expect(await e.asunto(p.asunto)).toMatchObject({ estado: 'sin_evidencia', razon: 'sin_antes' });
+  });
+
+  it('si después de la señal dice algo que no se entiende, no se confirma', async () => {
+    const e = await escenario();
+    const p = await rechazado(e);
+    await e.conexion(p.cuenta, 95);
+    await e.dice(p, 'persona', '(audio)', 94);
+    await e.vuelta();
+    expect(await e.asunto(p.asunto)).toMatchObject({
+      estado: 'sin_evidencia',
+      razon: 'sin_respuesta',
+    });
+  });
+
+  it('rechazos agrupados en diez minutos y una venta anulada: esa hora no sirve de constancia', async () => {
+    const e = await escenario();
+    const agrupado = await conductor(e, NO_CONECTA);
+    await e.conexion(agrupado.cuenta, 99.05, 'rechazado', 3);
+    await e.conexion(agrupado.cuenta, 98.95);
+    const anulada = await conductor(e, RECARGA);
+    const id = await e.recarga(anulada.cuenta, 101, 90, 'aprobada');
+    await e.anularVenta(anulada.cuenta, id, 95);
+    await e.vuelta();
+    expect(await e.asunto(agrupado.asunto)).toMatchObject({
+      estado: 'parcial',
+      razon: 'queda_algo',
+    });
+    expect(await e.asunto(anulada.asunto)).toMatchObject({
+      estado: 'sin_evidencia',
+      razon: 'otra_cosa',
+    });
+  });
+
+  it('una recarga que sigue esperando no se confirma con la aprobación de otra', async () => {
+    const e = await escenario();
+    const p = await conductor(e, RECARGA);
+    await e.recarga(p.cuenta, 102, null, 'pendiente');
+    await e.recarga(p.cuenta, 101, 90, 'aprobada');
+    await e.vuelta();
+    expect(await e.asunto(p.asunto)).toMatchObject({ estado: 'parcial', razon: 'queda_algo' });
+  });
+});
+
+describe('C-CAMILA-AUDITOR · lo que llega de otra ficha o de otra base', () => {
+  it('un mensaje con fecha más vieja se suma a su asunto, también si ya estaba cerrado', async () => {
+    const e = await escenario();
+    const p = await rechazado(e);
+    await e.conexion(p.cuenta, 95);
+    await e.vuelta();
+    expect(await e.asunto(p.asunto)).toMatchObject({ estado: 'resuelto_confirmado' });
+    // Al unir dos fichas aparece lo que había escrito por otro canal: un reclamo de antes de aquel.
+    await e.dice(p, 'persona', 'No me han pagado el bono', 105);
+    await e.vuelta();
+    expect(await e.asunto(p.asunto)).toMatchObject({
+      estado: 'parcial',
+      razon: 'un_tema_de_varios',
+      inicio_en: e.hace(105),
+    });
+    // Sigue siendo el mismo asunto: no hay otro.
+    const n = await e.DB.prepare('SELECT COUNT(*) AS n FROM auditor_asuntos').first<number>('n');
+    expect(n).toBe(1);
+    expect(await e.vuelta()).toMatchObject({ leidos: 0, cambiados: 0 });
+  });
+
+  it('y el que llega con fecha de otra semana abre su propio asunto', async () => {
+    const e = await escenario();
+    const p = await conductor(e, NO_CONECTA);
+    await e.vuelta();
+    const viejo = await e.dice(p, 'persona', RECARGA, 400);
+    await e.vuelta();
+    expect(await e.asunto(viejo)).not.toBeNull();
+    expect(await e.asunto(p.asunto)).not.toBeNull();
+  });
+
+  it('si el último mensaje leído cambió de lugar en la tabla, vuelve a leer y no se salta a nadie', async () => {
+    const e = await escenario();
+    const primera = await e.pregunta(await e.persona(), NO_CONECTA, 100);
+    await e.vuelta();
+    const saltado = await e.pregunta(await e.persona(), NO_CONECTA, 90);
+    // Una mudanza reescribe el último leído y queda detrás de uno que nadie leyó.
+    await e.q(
+      'UPDATE camila_mensajes SET rowid = (SELECT MAX(rowid) + 1 FROM camila_mensajes) WHERE id = ?',
+      primera,
+    );
+    await e.vuelta();
+    expect(await e.asunto(saltado)).not.toBeNull();
+    expect(await e.vuelta()).toMatchObject({ leidos: 0, cambiados: 0 });
+  });
+
+  it('si los mensajes no están en esta base, el asunto y su historial se quedan como estaban', async () => {
+    const e = await escenario();
+    const cerrado = await conductor(e, NO_CONECTA);
+    const vivo = await e.persona({ rol: 'repartidor' });
+    await e.conexion(vivo.cuenta, 11, 'rechazado');
+    const id = await e.pregunta(vivo, NO_CONECTA, 10);
+    await e.vuelta();
+    const antes = [await e.asunto(cerrado.asunto), await e.asunto(id)];
+    await e.q('DELETE FROM camila_mensajes');
+    for (let i = 0; i < 3; i++) await e.vuelta();
+    expect(await e.asunto(cerrado.asunto)).toEqual(antes[0]);
+    expect(await e.asunto(id)).toEqual({ ...antes[1], revisar_hasta: null });
+    expect(await e.historial(cerrado.asunto)).toHaveLength(1);
+    expect(await e.historial(id)).toHaveLength(1);
   });
 });

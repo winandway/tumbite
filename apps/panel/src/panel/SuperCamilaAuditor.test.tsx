@@ -28,11 +28,18 @@ const asunto = (id: string, nombre: string) => ({
   tema: 'conectarse',
   temas: ['conectarse'],
   estado: 'resuelto_confirmado',
-  razon: 'senal_nueva',
+  razon: 'con_constancia',
   contesto: 'camila',
   inicio_en: id === 'a' ? '2027-02-08 12:00:00' : '2027-02-09 12:00:00',
   respuesta_en: '2027-02-08 13:00:00',
   evidencia: [
+    {
+      tema: 'conectarse',
+      uso: 'antes',
+      clase: 'rechazo_conexion',
+      tabla: 'conexion_intentos',
+      en: '2027-02-08 11:00:00',
+    },
     {
       tema: 'conectarse',
       uso: 'buena',
@@ -43,7 +50,7 @@ const asunto = (id: string, nombre: string) => ({
   ],
 });
 
-function servidor({ detenido = false } = {}) {
+function servidor({ detenido = false, observacion = true } = {}) {
   const llamadas: { metodo: string; url: string; cuerpo: unknown }[] = [];
   let encendido = true;
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -65,9 +72,15 @@ function servidor({ detenido = false } = {}) {
     if (ruta.endsWith('/camila/auditor'))
       return json({
         encendido,
-        reglas: 2,
+        reglas: 3,
+        enObservacion: observacion,
         calculadoEn: '2027-02-10 12:00:00',
         totales: { asuntos: 16, comprobables: 7 },
+        numeros: [
+          { clave: 'con_prueba', cuantos: 3 },
+          { clave: 'no_resuelto', cuantos: 2 },
+          { clave: 'no_se_sabe', cuantos: 11 },
+        ],
         estados: Object.entries(NUMEROS).map(([clave, cuantos]) => ({ clave, cuantos })),
         faltan: detenido ? 1001 : 0,
         // Dos bases: la detenida es la del estado.
@@ -104,7 +117,7 @@ describe('C-CAMILA-AUDITOR: la pestaña «Auditor»', () => {
     const seccion = await screen.findByTestId('camila-auditor');
     expect(within(seccion).getByText(/De 16 asuntos.*7 se pueden comprobar enteros/)).toBeTruthy();
     expect(within(seccion).getByText(/No se puede comprobar: precios/)).toBeTruthy();
-    expect(within(seccion).getByText(/actualizar la app y todo lo que/)).toBeTruthy();
+    expect(within(seccion).getByText(/recibir carreras.*actualizar la app/)).toBeTruthy();
     expect(seccion.textContent).toMatch(/Revisado hasta el .*9/);
     expect(within(seccion).getByText(/todavía no se midió a mano/)).toBeTruthy();
     expect(within(seccion).getByText(/No prueba que Camila lo causó/)).toBeTruthy();
@@ -116,6 +129,38 @@ describe('C-CAMILA-AUDITOR: la pestaña «Auditor»', () => {
     expect(within(seccion).getByText('Sin evidencia suficiente')).toBeTruthy();
   });
 
+  it('arriba, los tres números juntos: suman el total, sin porcentajes, y dicen que están en observación', async () => {
+    servidor();
+    render(<SuperCamila idioma="es" />);
+    const tres = await screen.findByTestId('camila-auditor-numeros');
+    expect(
+      within(tres)
+        .getAllByRole('listitem')
+        .map((x) => x.textContent),
+    ).toEqual([
+      expect.stringMatching(/^3.*Resuelto con prueba/) as string,
+      expect.stringMatching(/^2.*No resuelto con prueba/) as string,
+      expect.stringMatching(/^11.*No se puede saber/) as string,
+    ]);
+    const seccion = screen.getByTestId('camila-auditor');
+    expect(seccion.textContent).not.toContain('%');
+    expect(within(seccion).getByText(/en observación/)).toBeTruthy();
+    // Van antes que los siete estados.
+    expect(
+      tres.compareDocumentPosition(screen.getByTestId('camila-auditor-parcial')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // No hay botón que quite el aviso.
+    expect(within(seccion).queryByRole('button', { name: /observación/ })).toBeNull();
+  });
+
+  it('con la muestra ya revisada, el aviso no sale', async () => {
+    servidor({ observacion: false });
+    render(<SuperCamila idioma="es" />);
+    const seccion = await screen.findByTestId('camila-auditor');
+    expect(within(seccion).queryByText(/en observación/)).toBeNull();
+  });
+
   it('un estado abre sus asuntos de esa misma semana, con la señal en palabras, y trae los demás', async () => {
     const llamadas = servidor();
     render(<SuperCamila idioma="es" />);
@@ -124,9 +169,13 @@ describe('C-CAMILA-AUDITOR: la pestaña «Auditor»', () => {
     const primero = await within(lista).findByRole('listitem');
     expect(primero.textContent).toContain('Persona Uno');
     expect(primero.textContent).toContain('Conectarse');
-    expect(primero.textContent).toContain('Pasó en su cuenta después de la respuesta');
-    expect(primero.textContent).toMatch(/Se conectó.*confirma/);
-    expect(primero.textContent).not.toMatch(/senal_nueva|conexion_intentos/);
+    expect(primero.textContent).toContain(
+      'Consta en su cuenta: antes estaba mal y después quedó bien',
+    );
+    expect(primero.textContent).toMatch(
+      /La app no permitió conectarse.*así estaba antes.*Se conectó.*lo arregló/,
+    );
+    expect(primero.textContent).not.toMatch(/con_constancia|conexion_intentos/);
     const pedida = llamadas.find((l) => l.url.includes('/auditor/asuntos'))?.url ?? '';
     const d = new URL(pedida, 'http://localhost').searchParams;
     expect([d.get('estado'), d.get('hasta')]).toEqual([
@@ -169,6 +218,8 @@ describe('C-CAMILA-AUDITOR: la pestaña «Auditor»', () => {
     const seccion = await screen.findByTestId('camila-auditor');
     expect(within(seccion).getByText(/Of 16 matters.*7 can be fully checked/)).toBeTruthy();
     expect(within(seccion).getByText('Not enough evidence')).toBeTruthy();
+    expect(within(seccion).getByText('Cannot be known')).toBeTruthy();
+    expect(within(seccion).getByText(/under observation/)).toBeTruthy();
     expect(seccion.textContent).not.toMatch(/asunto|evidencia/);
   });
 });
