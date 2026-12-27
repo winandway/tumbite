@@ -272,6 +272,89 @@ describe('C-LUGARES-SANCIONADOS · la regla única', () => {
     expect(busquedaBloqueada('cuba 65453 missouri')).toBeNull();
   });
 
+  it('en cualquier idioma y alfabeto: ni se busca ni se acepta en la respuesta de Google', () => {
+    const malas = [
+      ...[
+        'Куба',
+        'Κούβα',
+        'كوبا',
+        'キューバ',
+        '쿠바',
+        '古巴',
+        'קובה',
+        'क्यूबा',
+        'คิวบา',
+        'Küba',
+        'Kuuba',
+      ],
+      ...['ایران', 'إيران', 'イラン', '이란', 'Ιράν', 'İran', 'Иран', 'איראן', 'ईरान'],
+      ...[
+        '北朝鮮',
+        '북한',
+        'كوريا الشمالية',
+        'Nordkorea',
+        'Corée du Nord',
+        'Coreia do Norte',
+        '朝鲜',
+      ],
+      ...['سوريا', 'シリア', '시리아', 'Συρία', 'Suriye', 'Syrie', 'Syrien', 'Сирия', '敘利亞'],
+      ...['Крым', 'クリミア', '크림반도', 'القرم', 'Κριμαία', 'Kırım', '克里米亞', 'Севастополь'],
+      ...['Донецк', 'ドネツク', 'دونيتسك', '도네츠크', 'Donezk', '頓涅茨克'],
+      ...['Луганск', 'ルハンシク', 'لوهانسك', '루한스크', 'Luhansk', '盧甘斯克'],
+    ];
+    expect(malas.filter((x) => !busquedaBloqueada(x))).toEqual([]);
+    expect(malas.filter((x) => !lugarBloqueado({ direccion: x }))).toEqual([]);
+    const conCiudad = [
+      'Αβάνα، Κούβα',
+      'ハバナ、キューバ',
+      'هافانا، كوبا',
+      '아바나, 쿠바',
+      'La Havane, Cuba',
+    ];
+    expect(conCiudad.filter((x) => !lugarBloqueado({ direccion: x }))).toEqual([]);
+    const ciudades = [
+      'Гавана',
+      'Αβάνα',
+      'هافانا',
+      'ハバナ',
+      '아바나',
+      '哈瓦那',
+      'Havanna',
+      'طهران',
+      '평양',
+    ];
+    expect(ciudades.filter((x) => !lugarBloqueado({ direccion: x }))).toEqual([]);
+    const buenas = [
+      ...['Ira', 'Siri', 'Kubo', 'Sirio', 'Calle Sirio, Valencia', 'Kube Ave, Detroit, MI', 'Eron'],
+      ...[
+        '대한민국',
+        '서울, 대한민국',
+        '한국',
+        '크림',
+        'South Korea',
+        'Südkorea',
+        '韓国',
+        'Київ, Україна',
+      ],
+      ...[
+        'De Krim, Netherlands',
+        'Al Qurm, Muscat, Oman',
+        'القرم، مسقط، عمان',
+        'السعودية',
+        'العراق',
+      ],
+      ...[
+        'क्यूबेक',
+        'Москва, Россия',
+        '東京都, 日本',
+        '加拉加斯, 委内瑞拉',
+        'カラカス、ベネズエラ',
+      ],
+    ];
+    expect(buenas.filter((x) => busquedaBloqueada(x))).toEqual([]);
+    expect(buenas.filter((x) => lugarBloqueado({ direccion: x }))).toEqual([]);
+  });
+
   it('lo que manda una pantalla: en cualquier nivel, con cualquier nombre de punto', () => {
     const habana = { lat: 23.11, lng: -82.37 };
     for (const [que, datos] of Object.entries({

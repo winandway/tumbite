@@ -83,7 +83,14 @@ describe('C-LUGARES-SANCIONADOS · las sugerencias', () => {
   });
 
   it('«Cuba» a secas, sin texto secundario, no sale aunque se escriba a medias («cub»)', async () => {
-    const { m } = conGoogle([['ChIJ_cuba_0000001', 'Cuba', 'Cuba']]);
+    // 27 dic 2026: en vivo Google también lo dio en el alfabeto de quien escribe («Куба»).
+    const { m } = conGoogle(
+      ['Cuba', 'Куба', 'Κούβα', 'كوبا', 'キューバ', '쿠바'].map((t, i) => [
+        `ChIJ_cuba_000000${i}`,
+        t,
+        t,
+      ]),
+    );
     const r = await buscar(m, 'cub');
     expect(r.estado).toBe(200);
     expect(textos(r)).toEqual([]);
@@ -107,6 +114,7 @@ describe('C-LUGARES-SANCIONADOS · las sugerencias', () => {
       'Donetsk',
       'Luhansk',
       'La Habana, Cuba',
+      ...['Куба', 'Κούβα', 'كوبا', 'キューバ', '쿠바', '古巴'],
     ]) {
       const r = await buscar(m, q);
       expect(r.estado, q).toBe(200);
