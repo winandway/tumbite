@@ -2,7 +2,7 @@
 
 Todos los países. Primera etapa del encargo de Richard del 26 dic 2026: señales de resultado, el asunto con sus siete estados y un auditor que solo lee. Camila no decide si su propio trabajo sirvió; lo decide el auditor con registros que Camila no escribe.
 
-Este documento es el de las reglas 5. Las primeras versiones confirmaban por defecto y después restaban excepciones: siempre faltaba una. Ahora es al revés. Nada se confirma si no cumple todo.
+Este documento es el de las reglas 6. Las primeras versiones confirmaban por defecto y después restaban excepciones: siempre faltaba una. Ahora es al revés. Nada se confirma si no cumple todo.
 
 ## Qué es un asunto
 
@@ -10,6 +10,7 @@ Este documento es el de las reglas 5. Las primeras versiones confirmaban por def
 - Existe si la persona escribió al menos un mensaje. Los avisos que salen solos no abren ni alargan un asunto.
 - Su nombre es el primer mensaje de la persona y no cambia: repasar el mismo tramo no crea otro. Si llega un mensaje con fecha más vieja, se suma al asunto que le toca, también si ya estaba cerrado.
 - Solo se mide a quien tiene su ficha en esa base.
+- Si la persona solo escribió saludos, gracias o emojis, no es un asunto: no entra en ningún número ni en ninguna lista, y se cuenta aparte, a la vista («Sin asunto: N»). Es una lista cerrada de palabras (`esCortesia` en `temas.ts`). Un audio, un «no» o una pregunta sí son asuntos.
 - La respuesta que cuenta es la de fondo: la última que contesta al último mensaje con contenido. Contestar «con gusto» a un «gracias» no la corre.
 
 ## Una sola puerta
@@ -41,7 +42,9 @@ El reclamo tiene que ser el que esa fuente comprueba:
 
 - **conectarse**: dice que no puede conectarse. «Se me desconecta sola» es otra cosa.
 - **saldo**: dice que una recarga suya, o un pago hecho para recargar, no llegó, no aparece, no se la aprueban o sigue pendiente. Es una lista cerrada en positivo (`NO_LLEGO` en `temas.ts`). No vale si en algún mensaje dice que no la hizo, que no la reconoce o que es de otra persona, ni si habla de una comisión, un descuento o un cobro.
-- **documentos**: si nombra un papel, el que se aprobó tiene que ser ese.
+- **documentos**: dice que no se lo aprueban, que se lo rechazaron o que sigue en revisión. Si nombra un papel, el que se aprobó tiene que ser ese, y tiene que constar que estaba mal desde antes de que reclamara.
+
+Los demás temas no tienen fuente, pero el reclamo se reconoce igual: un dinero prometido que no llegó, o un mapa que no carga y carreras que no entran. Quedan en «no se puede saber» porque el tema no deja registro, no porque no se reconozca que reclama.
 
 Dudas que esas fuentes sí tienen, y que se resuelven sin confirmar:
 
@@ -62,6 +65,9 @@ Dudas que esas fuentes sí tienen, y que se resuelven sin confirmar:
 
 - «Ya pude» sin constancia queda en «Parcialmente resuelto», con la razón «la persona dijo que ya quedó». Vale solo si el mensaje entero es una frase clara de una lista corta.
 - «Sigue igual» sí puede dar «Fallido». También volver a reclamar de lo mismo después de decir que ya quedó.
+- Un «no», un «aún» o un «todavía» sueltos no son queja. Cuentan solo si la frase nombra el problema, o si lo último que le dijo Camila o el equipo fue preguntarle si se resolvió («¿Te funcionó?»). Las dos cosas son listas cerradas en `temas.ts`: los problemas que una frase puede nombrar (`PROBLEMAS`) y las preguntas (`SI_SE_RESOLVIO`).
+- Una pregunta, una suposición («si no me aprueban…») o una deducción («entonces mi vehículo aún no…») no son queja. La evidencia es la línea donde de verdad se queja.
+- Al revés vale lo mismo: si después de su última queja dice que ya pudo, y eso nombra lo mismo («no me deja cargar el pago», «ya lo cargué») o contesta a si se resolvió, deja de ser «No resuelto» y queda en «Parcialmente resuelto». Si vuelve a quejarse de lo mismo, otra vez «No resuelto».
 - «Gracias» y el silencio no dicen nada.
 
 ## Lo que escribe después de que algo quedó bien
@@ -72,8 +78,8 @@ Vale en el mismo asunto y en uno nuevo, durante 14 días desde el hecho. Por def
 | ---------------------------------------------------------------------------------------------------------- | ------------------------ | ------------------------ |
 | Un acuse: el mensaje entero está en la lista corta `ACUSES`                                                | Se conserva              | Se conserva              |
 | Un tema claramente distinto, sin negación, sin «sigue», «otra vez» ni «todavía», y sin nombrar el de antes | Se conserva              | Se conserva              |
-| Una negación, «sigue», «otra vez», o el tema de antes en cualquier lugar del mensaje                       | Fallido                  | Reabierto                |
-| Cualquier otra cosa: un audio, un saludo, una frase que no se reconoce                                     | Sin evidencia suficiente | Sin evidencia suficiente |
+| «Sigue igual», o el problema de antes nombrado otra vez como queja                                         | Fallido                  | Reabierto                |
+| Cualquier otra cosa: un «no» suelto, una pregunta de lo mismo, un audio, una frase que no se reconoce      | Sin evidencia suficiente | Sin evidencia suficiente |
 
 ## Lo que sigue mal, pasado su plazo
 
@@ -81,7 +87,18 @@ Vale en el mismo asunto y en uno nuevo, durante 14 días desde el hecho. Por def
 - Un papel rechazado que la persona no volvió a subir: Fallido, con la razón «se lo rechazaron».
 - Se atendió, pero después del plazo: Fallido, con la razón «se atendió tarde». Da lo mismo en la vuelta de cada hora que al medir semanas después: por eso lo que sigue esperando o rechazado no se deja de mirar, y lo que pasa después del plazo no cambia nada más.
 - El plazo se cuenta desde lo último que pasó: la respuesta, o el día en que se pidió o se subió.
+- Un «Fallido» se dice una sola vez: cuando el asunto ya no puede crecer (24 horas sin mensajes) y se cumplió su plazo. Antes de eso es «Pendiente», porque todavía puede cambiar. Después solo podría pasar a «Reabierto»; un registro que cambie o que un día no se pueda leer no lo quita.
 - Tiene que ser el registro de SU reclamo: la única recarga que ya había pedido y no estaba aprobada al reclamar, o el papel que nombró. Si hay varios y no se sabe cuál es, no se puede saber.
+
+## Un papel que se vuelve a subir
+
+Volver a subir un papel no borra lo que pasó con el anterior: es un hecho más de la misma historia. Los papeles del mismo tipo y del mismo dueño (el conductor, o cada vehículo) se leen uno detrás del otro.
+
+- El que se reemplazó cuenta con el estado que tuvo hasta que se subió el siguiente. Ese estado sale de la bitácora del equipo o, si no hay ninguna decisión anotada, de su fecha de revisión y su motivo.
+- Rechazado, vuelto a subir y aprobado dentro del plazo cumple el antes y el después, y puede confirmar si cumple las otras cuatro condiciones.
+- Si el plazo ya se había vencido, volver a subirlo no cambia nada: sigue «Fallido» y de quien dependía.
+- Lo que no consta no se deduce. Un papel reemplazado sin motivo ni decisión, o sin otro detrás, es «sin saber»: ni confirma ni acusa.
+- La evidencia dice qué papel es (su tipo) y muestra también los otros que siguen mal, para que se vea cuál falta.
 
 ## Si nadie contestó
 
@@ -89,7 +106,7 @@ Sin respuesta no hay plazo (`respuesta` es nula, nunca un número inventado). Si
 
 ## Si un asunto no se puede medir
 
-Un error en uno no detiene la vuelta. Queda en «Sin evidencia suficiente» con la razón «no se pudo medir», se cuenta aparte en la pantalla, en la vuelta y en el guion, y se vuelve a mirar cada hora. Si lo que falla es la base, la vuelta sí se detiene y el avance no sube.
+Un error en uno no detiene la vuelta, tampoco si es al armar los asuntos de una persona o al leer los registros de su cuenta. Queda en «Sin evidencia suficiente» con la razón «no se pudo medir», se cuenta aparte en la pantalla, en la vuelta y en el guion, y se vuelve a mirar cada hora. Cuántos fueron llega también al estado de la tarea de cada hora, que queda con error después de guardar lo demás. Si ya tenía un asunto guardado, se queda como estaba. Si lo que falla es la base, la vuelta sí se detiene y el avance no sube.
 
 ## De quién depende
 
@@ -156,7 +173,7 @@ La pantalla dice que las cifras están en observación hasta que el equipo revis
 - Carpeta propia: `apps/servidor/src/auditor/`. No importa nada de fuera ni llama a ningún modelo.
 - Lee solo las tablas de la lista. Escribe en tres suyas, desde un único archivo: `auditor_asuntos` (el estado de hoy), `auditor_historial` (cada cambio, de solo agregar) y `auditor_avance` (hasta qué mensaje leyó, en qué lugar de la tabla estaba y cuándo fue la primera vuelta).
 - **Camila no lo lee.** Nada de `camila/`, de sus rutas ni de lo que ellas importan puede nombrar la carpeta, las tablas ni las rutas del auditor. Lo cuida una prueba que recorre el código. La pantalla del equipo sí lo lee.
-- La evidencia se guarda como clase de señal, tabla y hora. Nunca el texto de la persona, su nombre ni su contacto.
+- La evidencia se guarda como clase de señal, tabla y hora, y el tipo de papel si es uno. Nunca el texto de la persona, su nombre ni su contacto.
 - Un asunto y su historial se borran con la cuenta, o si el asunto quedó dentro de otro de la misma persona. Que falten sus mensajes en esa base no lo borra: se queda como estaba.
 - Si cambia una regla, sube `VERSION_REGLAS` y queda en cada fila: dos cifras de reglas distintas no se comparan.
 
@@ -171,11 +188,13 @@ La pantalla dice que las cifras están en observación hasta que el equipo revis
 
 ## Límites conocidos
 
-- El tema, el reclamo y el «sigue igual» se reconocen por palabras. Su acierto no se midió a mano todavía.
+- El tema, el reclamo y el «sigue igual» se reconocen por palabras. El acierto de estas reglas no se midió a mano todavía.
 - «No puedo conectarme» puede dar también el tema «Fallo de la app», que no tiene fuente: queda en «Parcialmente resuelto». Se prefiere perder confirmaciones.
-- La regla de lo que escribe después es estricta: «No, gracias» quita la confirmación por la negación, y un «Hola» suelto, porque no dice nada. Una frase nueva para dar las gracias no cuenta hasta que esté en la lista.
+- La regla de lo que escribe después es estricta: «No, gracias» quita la confirmación por la negación, y un «Hola» suelto, porque no dice nada: los dos quedan en «Sin evidencia suficiente», sin acusar a nadie. Una frase nueva para dar las gracias no cuenta hasta que esté en la lista.
 - Con dos recargas esperando a la vez no se sabe cuál reclamó, y no se acusa a nadie.
-- Un papel rechazado sale de los registros cuando la persona sube otro en su lugar. Si se mide después, ese asunto puede dar distinto.
+- «¿Por qué no me aprueban la licencia?» vale como reclamo para buscar el registro, pero no como queja: sin registro no da «Fallido».
+- Repetir el problema sin «sigue», «aún» ni «otra vez» no cuenta como «dice que sigue igual».
+- Un papel que alguien reemplazó sin que se subiera otro no dice cuándo: no se sabe.
 - Lo que hoy está en contra (un bloqueo, un caso) se mira tal como está al medir.
 - Una frase de saldo que no está en la lista no cuenta como reclamo, aunque lo sea.
 - Un teléfono escrito en palabras («cero cuatro…») no se tapa en la muestra. Por eso el archivo no se reparte.
@@ -197,7 +216,8 @@ En `apps/servidor/src/auditor/`:
 5. `enSeco.test.ts`: en seco da lo mismo que la vuelta real, no escribe, se niega dentro del repositorio y tapa los datos.
 6. `despues.test.ts`: lo que escribe después de que algo quedó bien, el reclamo que toca a cada fuente, lo que sigue mal pasado su plazo y de quién depende.
 7. `cuarta.test.ts`: sin respuesta, un asunto que falla, el motivo del rechazo, el reclamo de saldo, lo atendido tarde y las fechas de historia.
-8. `conjunto.test.ts`: cientos de conversaciones al azar con semilla fija. Medirlas nunca falla, siempre da uno de los siete estados, los tres números suman, y da lo mismo medir cada hora que al final.
+8. `conjunto.test.ts`: cientos de conversaciones al azar con semilla fija, con reaperturas, papeles vueltos a subir y rechazados con motivo, papeles de vehículo, tickets y casos. Medirlas nunca falla, siempre da uno de los siete estados, los tres números suman, da lo mismo medir cada hora que al final, y un «Fallido» guardado solo podría pasar a «Reabierto».
+9. `sexta.test.ts`: el papel que se vuelve a subir, el error de una persona, los «no» sueltos, el «ya lo cargué», las cortesías, los dos reclamos que se escapaban y cuál papel falta.
 
 ## Lo que esta etapa no hace
 

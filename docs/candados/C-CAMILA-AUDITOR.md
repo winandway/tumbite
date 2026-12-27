@@ -10,7 +10,7 @@
   5. «En observación» se quita solo con un cambio de código que llene `MUESTRA_REVISADA`. No hay botón. Con un solo «resuelto» mal, se queda.
   6. Camila no lee al auditor: nada de `camila/`, de sus rutas ni de lo que importan nombra su carpeta, sus tablas ni sus rutas. El auditor escribe solo en sus tres tablas, desde un único archivo (`escrituras.ts`), y no importa nada de fuera de su carpeta. No llama a ningún modelo.
   7. `auditor_historial` solo crece: el disparador `auditor_historial_solo_agregar` impide cambiar una fila. Se borra con la cuenta, o si su asunto quedó dentro de otro de la misma persona. Que falten los mensajes en esa base no borra nada.
-  8. La evidencia es clase de señal, tabla y hora. Nunca el texto de la persona, su nombre ni su contacto.
+  8. La evidencia es clase de señal, tabla y hora, y el tipo de papel. Nunca el texto de la persona, su nombre ni su contacto.
   9. Sin cambios, cero escrituras. Una vuelta llena cabe en `PRESUPUESTO_AUDITOR`, que es lo que la tarea declara al reloj.
   10. El número y su lista salen de la misma condición (`donde` en `lecturas.ts`), con la ciudad de quien mira y sin las cuentas de prueba.
   11. El avance (`auditor_avance`) sube solo cuando la vuelta terminó entera, y guarda también en qué lugar de la tabla estaba el último leído (`ultimo_r`): si cambió, se releen 30 días. Cada base tiene el suyo y no se muda.
@@ -23,8 +23,12 @@
   18. Si cambia una regla, sube `VERSION_REGLAS`: dos cifras de reglas distintas no se comparan.
   19. Sin respuesta no hay plazo: `respuesta` es nula y ninguna fecha se arma sin comprobarlo.
   20. Un asunto que falla no tumba la vuelta, pero nunca en silencio: razón «no se pudo medir», contado en la pantalla, la vuelta y el guion.
-  21. Medir cada hora y medir después dan lo mismo: lo que pasa pasado el plazo no cambia nada, salvo «se atendió tarde».
+  21. Medir cada hora y medir después dan lo mismo: lo que pasa pasado el plazo no cambia nada, salvo «se atendió tarde». Un «Fallido» se dice cuando el asunto cerró y venció su plazo, y desde ahí solo podría pasar a «Reabierto».
   22. Las fechas de historia son fijas (`historiaDe` en `fuentes.ts`): abrir la pestaña no lee la bitácora del equipo.
+  23. Un papel reemplazado NO se quita de los registros (`historias` en `hechos.ts`): sigue la historia del que lo reemplazó, con lo que conste. Volver a filtrar `reemplazado` borra «Fallidos» ya dados.
+  24. «No», «aún» y «todavía» sueltos no son queja: hace falta el problema nombrado o la pregunta de si se resolvió justo antes. No se arregla agregando excepciones; se agrega a la lista en positivo.
+  25. Un tramo de solo cortesías no es un asunto: va aparte, a la vista («Sin asunto: N»).
+  26. El error de una persona se cuenta, no tumba la vuelta y llega al estado de la tarea `auditor_camila`.
 - **Lo que no puede saber:** los temas sin fuente (carreras, entrar a la cuenta, actualizar la app, precios, requisitos, ciudades, trato) y quien escribe sin cuenta enlazada. El tema y el «sigue igual» se reconocen por palabras y su acierto no se midió a mano. «Confirmado» no prueba que Camila lo causó. La pantalla dice las tres cosas.
-- **Cómo comprobar:** en `apps/servidor/src/auditor/`: `puerta.test.ts` (todas las combinaciones y los barridos), `auditor.test.ts` (las doce del diseño), `devueltos.test.ts` y `despues.test.ts` (lo que devolvió el revisor y lo que pidió Gerencia), `cuarta.test.ts`, `conjunto.test.ts` (cientos de conversaciones al azar, con semilla fija), `todasLasBases.test.ts` y `enSeco.test.ts`. Además `rutas/colasDeTodosLosEstados.test.ts`, `apps/panel/src/panel/SuperCamilaAuditor.test.tsx` y el recorrido `e2e/recorrido/camila-auditor.spec.ts`. Con datos de verdad: `scripts/camila/auditor-en-seco.mjs`.
+- **Cómo comprobar:** en `apps/servidor/src/auditor/`: `puerta.test.ts` (todas las combinaciones y los barridos), `auditor.test.ts` (las doce del diseño), `devueltos.test.ts` y `despues.test.ts` (lo que devolvió el revisor y lo que pidió Gerencia), `cuarta.test.ts`, `sexta.test.ts`, `conjunto.test.ts` (cientos de conversaciones al azar, con semilla fija), `todasLasBases.test.ts` y `enSeco.test.ts`. Además `rutas/colasDeTodosLosEstados.test.ts`, `apps/panel/src/panel/SuperCamilaAuditor.test.tsx` y el recorrido `e2e/recorrido/camila-auditor.spec.ts`. Con datos de verdad: `scripts/camila/auditor-en-seco.mjs`.
 - **Cómo se apaga:** «Apagar el auditor» en la pestaña. Lo ya medido se queda y Camila sigue igual.
