@@ -303,7 +303,8 @@ export const TEXTOS_MOTO = {
     compartir: 'Compartir mi viaje',
     compartirMensaje: 'Sigue mi viaje en Divoox en vivo:',
     emergencia: 'Emergencia',
-    emergenciaAyuda: 'Llama a emergencias y avisa a nuestro equipo con tu ubicación.',
+    emergenciaAyuda:
+      'Abre tu teléfono con el número de emergencias (toca llamar) y avisa a nuestro equipo, con tu ubicación si está disponible.',
     calificar: '¿Cómo estuvo tu viaje?',
     comentario: 'Cuéntanos algo (opcional)',
     enviarCalificacion: 'Enviar calificación',
@@ -612,7 +613,8 @@ export const TEXTOS_MOTO = {
     compartir: 'Share my ride',
     compartirMensaje: 'Follow my Divoox ride live:',
     emergencia: 'Emergency',
-    emergenciaAyuda: 'Call emergency services and alert our team with your location.',
+    emergenciaAyuda:
+      'Opens your phone with the emergency number (tap call) and alerts our team, with your location if available.',
     calificar: 'How was your ride?',
     comentario: 'Tell us something (optional)',
     enviarCalificacion: 'Submit rating',
