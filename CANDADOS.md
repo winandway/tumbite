@@ -492,6 +492,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-DIRECCION-OTRO-PAIS](docs/candados/C-DIRECCION-OTRO-PAIS.md) · C-DIRECCION-OTRO-PAIS · una dirección de otro país se encuentra escribiendo el país (1 dic 2026, revisión de Apple 5.6) — todos los países · servidor
 - [C-DIRECCION-REAUTORIZA](docs/candados/C-DIRECCION-REAUTORIZA.md) · C-DIRECCION-REAUTORIZA y C-PROPINA-DESPUES-CONCILIADA (LAN-2, 3 nov 2026). EE. UU. (todo pago con tarjeta).
 - [C-DIRECCION-SIN-RELOJ-SUELTO](docs/candados/C-DIRECCION-SIN-RELOJ-SUELTO.md) · C-DIRECCION-SIN-RELOJ-SUELTO · la casilla de dirección no deja un reloj vivo al cerrar la pantalla (8 dic 2026) — todos los países · panel y web
+- [C-DIRECCION-SOBRE-EL-TECLADO](docs/candados/C-DIRECCION-SOBRE-EL-TECLADO.md) · C-DIRECCION-SOBRE-EL-TECLADO · Se puede deslizar hasta la última dirección sugerida (27 dic 2026) — todos los países · Android · Divoox, Driver y Merchant
 - [C-DIRECCION-SUGERENCIAS](docs/candados/C-DIRECCION-SUGERENCIAS.md) · C-DIRECCION-SUGERENCIAS · Toda casilla de dirección sugiere direcciones reales (28 oct 2026)
 - [C-DISPONIBLE-MUNDO](docs/candados/C-DISPONIBLE-MUNDO.md) · C-DISPONIBLE-MUNDO: la app dice dónde funciona Divoox y nadie queda fuera del registro (10 nov 2026, pedido de Richard, punto B2) — todos los países
 - [C-DISPUTAS-PRUEBAS](docs/candados/C-DISPUTAS-PRUEBAS.md) · C-DISPUTAS-PRUEBAS (29 oct 2026) — todos los países

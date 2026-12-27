@@ -1,12 +1,29 @@
+import { useEffect, useState } from 'react';
 import { Icono, Text } from './diseno';
-import { Pressable, View, type TextInputProps } from 'react-native';
+import { Keyboard, Platform, Pressable, View, type TextInputProps } from 'react-native';
 import {
   type DireccionElegida,
   avisoSinServicio,
   useSugerenciasDireccion,
 } from '@tumbite/compartido';
+import { huecoDelTeclado } from './huecoDelTeclado';
 import { useSesion } from './sesion';
 import { C, Campo } from './ui';
+
+/** Lo que mide el teclado abierto, solo en Android (en iPhone lo resuelve el sistema). */
+function useAltoTeclado(): number {
+  const [alto, setAlto] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const abre = Keyboard.addListener('keyboardDidShow', (ev) => setAlto(ev.endCoordinates.height));
+    const cierra = Keyboard.addListener('keyboardDidHide', () => setAlto(0));
+    return () => {
+      abre.remove();
+      cierra.remove();
+    };
+  }, []);
+  return alto;
+}
 
 /**
  * C-DIRECCION-SUGERENCIAS en las apps: la casilla de dirección de TODAS las pantallas (comida, Moto
@@ -47,6 +64,13 @@ export function CampoDireccion({
 }) {
   const { api, idioma } = useSesion();
   const s = useSugerenciasDireccion({ pedir: api.pedir.bind(api) as never, pais, cerca });
+
+  const altoTeclado = useAltoTeclado();
+  const hueco = huecoDelTeclado({
+    sistema: Platform.OS,
+    altoTeclado,
+    sugerencias: s.sugerencias.length,
+  });
 
   async function elegir(id: string, texto: string) {
     cambiar(texto);
@@ -102,6 +126,8 @@ export function CampoDireccion({
           ))}
         </View>
       ) : null}
+      {/* C-DIRECCION-SOBRE-EL-TECLADO: sin este hueco, en Android no se podía deslizar hasta la última dirección. */}
+      {hueco ? <View testID="hueco-del-teclado" style={{ height: hueco }} /> : null}
       {/* C-LUGARES-SANCIONADOS: se dice que no hay servicio ahí, sin nombrar el lugar. */}
       {s.sinServicio ? (
         <Text testID="sin-servicio-lugar" style={{ color: '#666B73', marginBottom: 8 }}>
