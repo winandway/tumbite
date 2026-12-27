@@ -1,22 +1,42 @@
 import { describe, expect, it } from 'vitest';
 import { textoParaBuscar } from './direccionLarga';
 
+const REFERENCIAS =
+  'frente a la plaza Bolívar, al lado de la farmacia, portón negro de dos hojas, casa de rejas blancas, tocar el timbre';
+
 describe('C-DIRECCION-LARGA · qué se busca de una dirección larga', () => {
-  it('una dirección con muchas referencias se busca por su calle y su ciudad', () => {
-    // La que se midió en producción el 27 dic: con las referencias, cero sugerencias.
-    expect(
-      textoParaBuscar(
-        'Avenida Bolívar, El Vigía, Mérida, frente a la plaza Bolívar, al lado de la farmacia, portón negro de dos hojas, casa de rejas blancas, tocar el timbre, Venezuela',
-      ),
-    ).toBe('Avenida Bolívar, El Vigía, Mérida');
+  it.each([
+    // La que se midió en producción el 27 dic: con las referencias, cero sugerencias; sin ellas, una.
+    ['Avenida Bolívar, El Vigía, Mérida', 'Venezuela'],
+    ['Urbanización Los Samanes, Calle 4, Casa 12, Sector La Blanca, El Vigía', 'Mérida'],
+    ['Carrera 7 # 12-30, Apto 501, Torre 2, Chicó', 'Bogotá'],
+    // «Diagonal» es una calle en Colombia, y «Portón de…» puede ser un conjunto.
+    ['Conjunto Los Pinos, Diagonal 45 # 16-20', 'Bogotá'],
+    ['Torre 3, Portón de Baruta', 'Caracas'],
+  ])('«%s … %s» queda entera, sin sus referencias', (comienzo, final) => {
+    expect(textoParaBuscar(`${comienzo}, ${REFERENCIAS}, ${final}`)).toBe(`${comienzo}, ${final}`);
   });
 
-  it('las referencias que van antes de la ciudad se saltan, también en inglés', () => {
+  it('en inglés se quitan las referencias y quedan el estado y el código postal', () => {
     expect(
       textoParaBuscar(
-        '45175 Ten Mile Road, across from the big public library, next to the blue water tower, Novi, MI 48375, leave it with the front desk',
+        'Apt 4B, 45175 Ring Road, across from the big public library, next to the blue water tower, Novi, MI 48375, leave it with the front desk',
       ),
-    ).toBe('45175 Ten Mile Road, Novi, MI 48375');
+    ).toBe('Apt 4B, 45175 Ring Road, Novi, MI 48375');
+    expect(
+      textoParaBuscar(
+        'Unit 4, Nearwood Drive, Ring Road, behind the elementary school, near the old fire station, ring the bell twice please, Novi, MI',
+      ),
+    ).toBe('Unit 4, Nearwood Drive, Ring Road, Novi, MI');
+  });
+
+  it('si aún no cabe, se quita del medio: quedan la calle y la ciudad', () => {
+    const r = textoParaBuscar(
+      `Calle 4, ${'Urbanización Los Samanes del Norte, '.repeat(5)}El Vigía, Mérida`,
+    );
+    expect(r.length).toBeLessThanOrEqual(120);
+    expect(r).toMatch(/^Calle 4, /);
+    expect(r).toMatch(/El Vigía, Mérida$/);
   });
 
   it('una dirección corta no se toca, aunque lleve referencias', () => {
@@ -24,15 +44,10 @@ describe('C-DIRECCION-LARGA · qué se busca de una dirección larga', () => {
     expect(textoParaBuscar(corta)).toBe(corta);
   });
 
-  it('una calle que se llama parecido a una referencia se queda', () => {
-    const larga = `Nearwood Drive 12, Novi, MI, ${'behind the school, '.repeat(6)}`;
-    expect(larga.length).toBeGreaterThan(120);
-    expect(textoParaBuscar(larga)).toBe('Nearwood Drive 12, Novi, MI');
-  });
-
   it('un lugar que empieza la dirección se queda aunque suene a referencia', () => {
-    const larga = `Casa de la Cultura, El Vigía, ${'casa de rejas blancas, '.repeat(6)}`;
-    expect(textoParaBuscar(larga)).toBe('Casa de la Cultura, El Vigía');
+    expect(textoParaBuscar(`Casa de la Cultura, El Vigía, ${REFERENCIAS}`)).toBe(
+      'Casa de la Cultura, El Vigía',
+    );
   });
 
   it('sin comas, o con puras referencias, se busca el comienzo y nunca queda vacío', () => {
