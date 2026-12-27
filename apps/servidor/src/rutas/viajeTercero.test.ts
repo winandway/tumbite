@@ -381,6 +381,41 @@ describe('C-VIAJE-TERCERO · el enlace de la persona, sin app', () => {
     expect(tarde.estado).toBe(404);
   });
 
+  it('la página sabe el país, manda la ubicación nueva al MISMO caso y nada la rechaza', async () => {
+    const e = await escenario();
+    const id = (await e.pedir(EN_EFECTIVO)).datos.viaje.id as string;
+    expect(await e.cond.paso(id, 'aceptar')).toBe(200);
+    const codigo = /\/ride\/([A-Za-z0-9_-]+)/.exec(e.sms[0]?.texto ?? '')?.[1] ?? '';
+    const RUTA = `/datos/publico/viaje/${codigo}`;
+    expect((await e.m.llamar('GET', RUTA)).datos.viaje.pais).toBe('US');
+    // Sin cuerpo: la emergencia queda igual.
+    const p = await e.m.llamar('POST', `${RUTA}/emergencia`, { llamadaAbierta: true });
+    expect(p.estado).toBe(200);
+    const caso = String(p.datos.panicoId);
+    const ubicar = (codigoRuta: string, panico: string, cuerpo?: unknown) =>
+      e.m.llamar(
+        'POST',
+        `/datos/publico/viaje/${codigoRuta}/emergencia/${panico}/ubicacion`,
+        cuerpo,
+      );
+    const u = await ubicar(codigo, caso, { lat: 25.7618, lng: -80.1918, edadS: 2 });
+    expect(u.datos).toMatchObject({ ok: true, actualizada: true });
+    const f = await e.m.DB.prepare(
+      'SELECT id, toques, lat, abrio_llamada, en_curso FROM emergencias_viaje',
+    ).all();
+    expect(f.results).toEqual([
+      { id: caso, toques: 1, lat: 25.7618, abrio_llamada: 1, en_curso: 1 },
+    ]);
+    // Vacía o rota: ni error ni otro caso.
+    expect((await ubicar(codigo, caso)).datos).toMatchObject({ actualizada: false });
+    expect((await ubicar(codigo, caso, { lat: 'x' })).estado).toBe(200);
+    // Solo ese caso y ese viaje.
+    expect((await ubicar(codigo, 'otro-caso', { lat: 1, lng: 1 })).estado).toBe(404);
+    expect((await ubicar('A'.repeat(43), caso, { lat: 1, lng: 1 })).estado).toBe(404);
+    // Una respuesta que no se entiende cuenta como «sin respuesta»: sube a rojo, no se rechaza.
+    expect((await e.m.llamar('POST', `${RUTA}/emergencia/${caso}/respuesta`, {})).estado).toBe(200);
+  });
+
   it('un enlace de «Compartir viaje» no sirve para el botón de seguridad de la persona', async () => {
     const e = await escenario();
     const id = (await e.pedir(EN_EFECTIVO)).datos.viaje.id as string;

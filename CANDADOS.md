@@ -523,6 +523,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-ELOGIOS-MOTIVOS](docs/candados/C-ELOGIOS-MOTIVOS.md) · C-ELOGIOS-MOTIVOS (2 nov 2026, BRE-3) — todos los países
 - [C-EMBUDO-TIEMPOS](docs/candados/C-EMBUDO-TIEMPOS.md) · C-EMBUDO-TIEMPOS · Cuántos empiezan, terminan y cuánto tardan (30 nov 2026, roadmap 0.5) — todos los países · servidor y panel
 - [C-EMBUDO](docs/candados/C-EMBUDO.md) · C-EMBUDO (29 oct 2026) — todos los países
+- [C-EMERGENCIA-CONDUCTOR-SE-ATIENDE](docs/candados/C-EMERGENCIA-CONDUCTOR-SE-ATIENDE.md) · C-EMERGENCIA-CONDUCTOR-SE-ATIENDE · la emergencia de un conductor se atiende y se cierra (26 dic 2026, orden de Gerencia) — todos los países · servidor, panel y Gerente de Zona
 - [C-EMERGENCIA-LLAMA-PRIMERO](docs/candados/C-EMERGENCIA-LLAMA-PRIMERO.md) · C-EMERGENCIA-LLAMA-PRIMERO — en una emergencia el marcador se abre en el mismo toque (27 dic 2026, encargo de Gerencia) — todos los países · Divoox y Driver
 - [C-EMERGENCIA-SIN-CUERPO](docs/candados/C-EMERGENCIA-SIN-CUERPO.md) · C-EMERGENCIA-SIN-CUERPO — el botón de emergencia nunca se rechaza por lo que trae la petición (27 dic 2026, hallado en producción) — todos los países · servidor
 - [C-EMERGENCIA-SIN-FRENO](docs/candados/C-EMERGENCIA-SIN-FRENO.md) · C-EMERGENCIA-SIN-FRENO — ningún fallo deja una emergencia sin avisar (27 dic 2026, hallado en la revisión) — todos los países · servidor
@@ -1655,6 +1656,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-VUELTA-VERIFICA](docs/candados/C-VUELTA-VERIFICA.md) · C-VUELTA-VERIFICA (31 oct 2026) — todos los países
 - [C-WALLET-SALDO](docs/candados/C-WALLET-SALDO.md) · C-WALLET-SALDO · El cliente ve sus 5 $ de bienvenida en Wallet (30 nov 2026, prueba real de los 5 $ por la app) — todos los países · app del cliente
 - [C-WEB-1](docs/candados/C-WEB-1.md) · C-WEB-1 · Las páginas internas no redirigen a la portada
+- [C-WEB-EMERGENCIA-PRIMERO](docs/candados/C-WEB-EMERGENCIA-PRIMERO.md) · C-WEB-EMERGENCIA-PRIMERO — en peligro, primero el número de emergencias del país; el aviso a Divoox va después (27 dic 2026, autorizado por Richard) — todos los países · web
 - [C-WEB-HONESTA](docs/candados/C-WEB-HONESTA.md) · C-WEB-HONESTA: la web solo promete lo que existe (punto 33 y F17, 18 oct 2026)
 - [C-WEB-HTML-INICIAL](docs/candados/C-WEB-HTML-INICIAL.md) · C-WEB-HTML-INICIAL · Portada, Flex, inversión y estado en HTML en ambos idiomas
 - [C-WEB-SIN-LISTA-DE-CIUDADES](docs/candados/C-WEB-SIN-LISTA-DE-CIUDADES.md) · C-WEB-SIN-LISTA-DE-CIUDADES · La web pública no lista ciudades ni países y nunca dice «muy pronto» (30 nov 2026, orden de Richard por Gerencia) — todos los países · web

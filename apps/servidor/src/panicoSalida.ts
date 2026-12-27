@@ -133,6 +133,20 @@ export async function tomarTurno(
   return f ? canalesHechos(caso.id, new Set(JSON.parse(f.claves) as string[])) : sinTurno;
 }
 
+/**
+ * C-TOQUE-SIN-CURSO-SUBE: otro toque sobre un caso que nació sin nada en curso, cuyos avisos completos no
+ * habían salido. Toma el turno y devuelve lo que ya consta; `null` = ya salieron todos o los está mandando
+ * otro (el reloj completa lo que falte). Si no se pudo anotar el turno, salen: mejor dos que ninguno.
+ */
+export async function turnoParaTodos(
+  db: D1Database,
+  caso: { id: string; actorId: string },
+  tabla: 'emergencias_viaje' | 'incidentes_repartidor',
+): Promise<ReadonlySet<string> | null> {
+  const salieron = await tomarTurno(db, caso, new Set());
+  return salieron && canalesDe(tabla).every((k) => salieron.has(k)) ? null : salieron;
+}
+
 /** Un turno de «Necesito ayuda» vence solo si quien lo tenía murió; los demás esperan un poco más que eso. */
 const TURNO_AYUDA_S = 10;
 const ESPERA_TURNO_MS = 12_500;

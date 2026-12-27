@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from './pruebas/ayuda';
+import { ocupar } from './pruebas/enCurso';
 
 /**
  * C-SMS-EQUIPO (1 nov 2026): lo urgente (botón de emergencia de un repartidor y el canario en rojo)
@@ -33,6 +34,7 @@ describe('C-SMS-EQUIPO · lo urgente también por SMS', () => {
       .bind(dueno.id)
       .run();
     const rep = await m.cuenta('repartidor', 'Rita Riesgo');
+    await ocupar(m, rep.id);
     const r = await m.llamar(
       'POST',
       '/datos/repartidor/emergencia',

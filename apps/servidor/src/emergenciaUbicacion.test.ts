@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Env } from './env';
 import { mundo } from './pruebas/ayuda';
 import { conductorDeMoto } from './pruebas/conductorMoto';
+import { ocupar } from './pruebas/enCurso';
 
 /**
  * C-EMERGENCIA-UBICACION-CON-HORA (26 dic 2026) — todos los países. La ubicación de una emergencia
@@ -242,6 +243,7 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que llega con las apps instalada
   it('la app vieja del repartidor: si Divoox tiene una mejor y reciente, manda esa y no calla la otra', async () => {
     const { m, alResponsable, correos } = await escenario();
     const rep = await m.cuenta('repartidor', 'Rita Riesgo');
+    await ocupar(m, rep.id);
     await ubicar(m, rep.id, ORIGEN, '-2 minutes');
     const r = await m.llamar('POST', '/datos/repartidor/emergencia', LEJOS, rep.token);
     expect(r.estado).toBe(201);
@@ -261,6 +263,7 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que llega con las apps instalada
   it('desconectado hace horas: la del teléfono va sin hora y la vieja de Divoox se dice con la suya', async () => {
     const { m, alResponsable } = await escenario();
     const rep = await m.cuenta('repartidor', 'Rita Riesgo');
+    await ocupar(m, rep.id);
     await ubicar(m, rep.id, ORIGEN, '-3 hours');
     await m.llamar('POST', '/datos/repartidor/emergencia', LEJOS, rep.token);
     expect(alResponsable()[0]).toContain(
@@ -272,6 +275,7 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que llega con las apps instalada
   it('sin ninguna, lo dice; y un dato roto del teléfono no frena la emergencia', async () => {
     const { m, alResponsable } = await escenario();
     const rep = await m.cuenta('repartidor', 'Rita Riesgo');
+    await ocupar(m, rep.id);
     await m.DB.prepare(
       `INSERT INTO repartidores (usuario_id, zona_id) VALUES (?, '${ZONA}')
        ON CONFLICT(usuario_id) DO UPDATE SET lat = NULL, lng = NULL, ubicacion_en = NULL`,
@@ -419,6 +423,9 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · el SMS que sale a +58 dice de quié
   it('el repartidor: a los dos «repartidor» y su hora; la ubicación nueva también', async () => {
     const { m, leer } = await conVenezuela();
     const rep = await m.cuenta('repartidor', 'Rita Riesgo');
+    // Por qué cambió (27 dic 2026, C-EMERGENCIA-CONDUCTOR-SE-ATIENDE): no tenía nada en curso, y sin nada
+    // en curso sale un solo SMS, al responsable (la prueba siguiente). En curso, los dos de siempre.
+    await ocupar(m, rep.id);
     await ubicar(m, rep.id, ORIGEN, '-3 hours');
     const r = await m.llamar('POST', '/datos/repartidor/emergencia', {}, rep.token);
     for (const t of Object.values(leer())) revisar(t, '25.76170,-80.19180', 'repartidor hace 3h');
@@ -430,6 +437,29 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · el SMS que sale a +58 dice de quié
     );
     for (const t of Object.values(leer()))
       revisar(t.slice(1), '25.90000,-80.30000', 'repartidor hace 1min');
+  });
+
+  it('el repartidor SIN nada en curso: un solo SMS, al responsable, y lo dice; la ubicación nueva no manda otro', async () => {
+    const { m, leer } = await conVenezuela();
+    const rep = await m.cuenta('repartidor', 'Rita Riesgo');
+    await ubicar(m, rep.id, ORIGEN, '-3 hours');
+    const r = await m.llamar('POST', '/datos/repartidor/emergencia', {}, rep.token);
+    const unSolo = () => {
+      const { equipo, responsable } = leer();
+      expect(equipo).toEqual([]);
+      expect(responsable).toHaveLength(1);
+      expect(responsable[0]!.length).toBeLessThanOrEqual(160);
+      expect(responsable[0]).toContain('sin viaje en curso, puede ser un toque sin querer');
+    };
+    unSolo();
+    const nueva = await m.llamar(
+      'POST',
+      `/datos/repartidor/emergencia/${String(r.datos.panicoId)}/ubicacion`,
+      { ...LEJOS, edadS: 1 },
+      rep.token,
+    );
+    expect(nueva.datos).toMatchObject({ actualizada: true });
+    unSolo();
   });
 });
 
@@ -539,6 +569,7 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · buscar la ubicación nunca frena el
     const estado: Rota = { modo: 'bien', veces: 0 };
     const { m, cliente, id, alResponsable } = await conViaje(ubicacionRota(estado));
     const rep = await m.cuenta('repartidor', 'Rita Riesgo');
+    await ocupar(m, rep.id);
     await ubicar(m, rep.id, ORIGEN, '-1 minutes');
     estado.modo = modo;
     const antes = Date.now();
@@ -599,6 +630,7 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que mandarán las apps nuevas', 
   it('lectura de hace 3 horas, dicha; la fresca entra en la MISMA alerta y avisa una sola vez', async () => {
     const { m, alResponsable } = await escenario();
     const rep = await m.cuenta('repartidor', 'Rita Riesgo');
+    await ocupar(m, rep.id);
     const r = await m.llamar(
       'POST',
       '/datos/repartidor/emergencia',

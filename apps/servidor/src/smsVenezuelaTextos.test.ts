@@ -10,6 +10,7 @@ import {
   cortoInvitarConductor,
   cortoLlamarYa,
   cortoPanico,
+  cortoToqueSinCurso,
   cortoPaqueteEmpresa,
   cortoRegalo,
   cortoViajeCompartido,
@@ -162,6 +163,27 @@ describe('C-SMS-VENEZUELA-TEXTOS · las versiones cortas caben enteras con los d
         'Zona Centro Norte de Ejemplo',
       ),
       [mapa, '+584165550100', 'ubicacion nueva'],
+    ],
+    [
+      'pánico con la llamada ya abierta',
+      cortoPanico(
+        {
+          ...persona,
+          lat: -12.345678,
+          lng: -123.456789,
+          edadS: 59 * 60,
+          de: 'repartidor',
+          llamadaAbierta: '911',
+        },
+        'el repartidor',
+        'Zona Centro Norte de Ejemplo',
+      ),
+      ['abrio la llamada al 911', '+584165550100', 'repartidor hace 59min'],
+    ],
+    [
+      'un toque sin nada en curso',
+      cortoToqueSinCurso({ ...persona, rol: 'repartidor' }, 'Zona Centro Norte de Ejemplo'),
+      ['sin viaje en curso, puede ser un toque sin querer', '+584165550100', 'Llamalo.'],
     ],
     [
       'emergencia de línea',

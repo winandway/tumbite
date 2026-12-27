@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { correosEquipo, smsEquipo } from './avisosEquipo';
 import { enviarCorreo } from './correo';
 import type { Env } from './env';
+import { conRespaldo } from './emergenciaColumnas';
 import {
   type Panico,
   TIPO_SMS_PANICO,
@@ -35,13 +36,16 @@ type Fila = {
   ubicacion_en: string | null;
   creado_en: string;
   cerrada: string | null;
+  /** Sin nada en curso y sin pedir ayuda: la ubicación se guarda, pero no sale otro aviso. */
+  callada: number;
   referencia: string;
 };
 
 const SQL = {
   viaje: {
-    leer: `SELECT e.actor_id AS actor, e.rol, o.zona_id AS zona, ${SQL_QUIEN_VA}, e.lat, e.ubicacion_en,
-                  e.creado_en, e.atendida_en AS cerrada
+    leer: `SELECT e.actor_id AS actor, e.rol, o.zona_id AS zona, ${SQL_QUIEN_VA}, e.lat, e.ubicacion_en AS ubicacion_en,
+                  e.creado_en, e.atendida_en AS cerrada,
+                  COALESCE(e.en_curso, 1) = 0 AND COALESCE(e.respuesta, '') <> 'ayuda' AS callada
              FROM emergencias_viaje e JOIN operaciones o ON o.id = e.operacion_id
              JOIN usuarios u ON u.id = e.actor_id LEFT JOIN viajes v ON v.operacion_id = o.id
             WHERE e.id = ?1 AND e.actor_id = ?2 AND e.operacion_id = ?3`,
@@ -50,7 +54,7 @@ const SQL = {
   },
   repartidor: {
     leer: `SELECT i.repartidor_id AS actor, 'repartidor' AS rol, d.zona_id AS zona, u.nombre, u.telefono, i.lat,
-                  i.ubicacion_en, i.creado_en, NULL AS cerrada,
+                  i.ubicacion_en AS ubicacion_en, i.creado_en, i.atendida_en AS cerrada, COALESCE(i.en_curso, 1) = 0 AS callada,
                   CASE WHEN i.pedido_id IS NULL THEN '' ELSE 'Pedido ' || i.pedido_id END AS referencia
              FROM incidentes_repartidor i JOIN usuarios u ON u.id = i.repartidor_id
              LEFT JOIN repartidores d ON d.usuario_id = i.repartidor_id
@@ -71,6 +75,8 @@ const casillas = z.object({
     .optional()
     .catch(undefined),
   pedidoId: z.string().max(80).optional().catch(undefined),
+  /** La app nueva ya abrió la llamada al número del país (la abrió, no que llamó). */
+  llamadaAbierta: z.boolean().optional().catch(undefined),
 });
 
 /**
@@ -83,8 +89,8 @@ export async function leerEmergencia(c: Context): Promise<z.infer<typeof casilla
   const cuerpo: unknown = await c.req.json().catch(() => null);
   const r = casillas.safeParse(cuerpo);
   if (!r.success) return {};
-  const { lat, lng, edadS, pedidoId } = r.data;
-  return lat === undefined || lng === undefined ? { pedidoId } : { lat, lng, edadS, pedidoId };
+  const { lat, lng, edadS, ...resto } = r.data;
+  return lat === undefined || lng === undefined ? resto : { lat, lng, edadS, ...resto };
 }
 
 /** Una alerta de hace más de una hora ya no cambia de sitio sola. */
@@ -108,10 +114,12 @@ export async function ubicacionNuevaDePanico(
 ): Promise<{ ok: true; actualizada: boolean }> {
   const db = base(c);
   const sql = p.tipo === 'viaje' ? SQL.viaje : SQL.repartidor;
-  const f = await db
-    .prepare(sql.leer)
-    .bind(p.id, p.actorId, p.operacionId ?? null)
-    .first<Fila>();
+  const f = await conRespaldo('la alerta de la ubicación nueva', sql.leer, (leer) =>
+    db
+      .prepare(leer)
+      .bind(p.id, p.actorId, p.operacionId ?? null)
+      .first<Fila>(),
+  );
   if (!f) throw new ErrorDatos('No encontramos esa alerta.', undefined, 404);
   const { lugar } = p;
   const nada = { ok: true as const, actualizada: false };
@@ -131,7 +139,7 @@ export async function ubicacionNuevaDePanico(
   const edadAntes = edadDe(f.ubicacion_en);
   const primeroBien = habia && edadAntes != null && edadAntes - desdeElBoton <= RECIENTE_S;
   const mejora = !habia || (!primeroBien && lugar.edadS != null && lugar.edadS <= RECIENTE_S);
-  if (mejora) {
+  if (mejora && !Number(f.callada)) {
     const avisos = avisarNueva(c.env, db, {
       usuarioId: f.actor,
       zonaId: f.zona,

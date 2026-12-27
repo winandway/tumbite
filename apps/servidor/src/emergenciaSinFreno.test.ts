@@ -515,15 +515,19 @@ describe('C-EMERGENCIA-SIN-FRENO · los intentos de un mismo toque son un caso',
   const tocar = (e: Escena, cabeceras: Record<string, string>) =>
     e.m.llamar('POST', '/datos/repartidor/emergencia', ENVIADA, e.cond.token, cabeceras);
 
-  it('repartidor: tres intentos con la misma clave, un caso y un juego de avisos; otra clave, otro caso', async () => {
+  it('repartidor: tres intentos con la misma clave, un caso y un juego de avisos; otro toque se suma al mismo caso', async () => {
     const e = await escena();
     const r = [await tocar(e, CLAVE), await tocar(e, CLAVE), await tocar(e, CLAVE)];
     expect(r.map((x) => x.estado)).toEqual([201, 201, 201]);
     expect(new Set(r.map((x) => x.datos.panicoId)).size).toBe(1);
     expect(await sueltas(e)).toBe(1);
     todos(e);
-    await tocar(e, { 'idempotency-key': 'toque-de-prueba-dos' });
-    expect(await sueltas(e)).toBe(2);
+    // Los reintentos no cuentan como toques; otra clave es otro toque (C-EMERGENCIA-CONDUCTOR-SE-ATIENDE).
+    expect(r.map((x) => x.datos.toques)).toEqual([1, 1, 1]);
+    const otro = await tocar(e, { 'idempotency-key': 'toque-de-prueba-dos' });
+    expect(otro.datos).toMatchObject({ panicoId: r[0]!.datos.panicoId, toques: 2 });
+    expect(await sueltas(e)).toBe(1);
+    expect(e.sms).toHaveLength(2);
   });
 
   it('repartidor: el primer intento guardó y murió: el reintento avisa sin crear otro', async () => {
@@ -539,15 +543,15 @@ describe('C-EMERGENCIA-SIN-FRENO · los intentos de un mismo toque son un caso',
     todos(e);
   });
 
-  it('la clave es de cada persona, y las apps de antes, sin clave, siguen igual', async () => {
+  it('la clave es de cada persona, y las apps de antes, sin clave, suman al caso abierto', async () => {
     const e = await escena();
     const otra = await e.m.cuenta('repartidor', 'Otra Persona');
     await tocar(e, CLAVE);
     await e.m.llamar('POST', '/datos/repartidor/emergencia', ENVIADA, otra.token, CLAVE);
     expect(await sueltas(e)).toBe(2);
     await tocar(e, {});
-    await tocar(e, {});
-    expect(await sueltas(e)).toBe(4);
+    expect((await tocar(e, {})).datos.toques).toBe(3);
+    expect(await sueltas(e)).toBe(2);
   });
 });
 
@@ -584,6 +588,25 @@ describe('C-EMERGENCIA-SIN-FRENO · «sin querer» no apaga una ayuda', () => {
     expect(caso?.bien_despues_en).toBeTruthy();
     // Lo cierra una persona del equipo, con ese motivo.
     expect(await cerrarSinQuerer()).toBe('cerrado');
+  });
+
+  it('y también con «Hablamos: fue sin querer», aunque la respuesta siga siendo «ayuda»', async () => {
+    const e = await escena();
+    const panico = String((await e.enViaje()).datos.panicoId);
+    const { responderPanico, cerrarPanico } = await import('./panicoCaso');
+    await responderPanico(
+      { ...e.m.extra, DB: e.m.DB } as unknown as Env,
+      e.m.DB,
+      e.id,
+      panico,
+      'ayuda',
+    );
+    await cerrarPanico(e.m.DB, panico, e.cliente.id, 'sin_querer_hablado', undefined);
+    expect(
+      await e.m.DB.prepare('SELECT respuesta, cierre FROM emergencias_viaje WHERE id = ?')
+        .bind(panico)
+        .first(),
+    ).toEqual({ respuesta: 'ayuda', cierre: 'sin_querer_hablado' });
   });
 
   it('con hora: el «bien» que se tocó antes y llega tarde se ignora', async () => {
@@ -699,8 +722,11 @@ describe('C-EMERGENCIA-SIN-FRENO · el viaje ya no es suyo o ya no está activo'
     expect(r.estado).toBe(200);
     expect(await enElViaje(e)).toHaveLength(si ? 1 : 0);
     expect(await sueltas(e)).toEqual(si ? [] : [{ repartidor_id: e.cond.id, pedido_id: null }]);
-    todos(e);
-    if (!si) {
+    if (si) todos(e);
+    else {
+      // Ya no tenía nada en curso: un solo SMS que lo dice (C-EMERGENCIA-CONDUCTOR-SE-ATIENDE).
+      expect(e.sms).toEqual([RESPONSABLE]);
+      expect([...e.celulares, ...e.correos]).toEqual([]);
       expect(r.datos).toEqual({ numero: '911' });
       expect(e.correos.join(' ')).not.toContain(e.id);
     }
@@ -770,5 +796,134 @@ describe('C-EMERGENCIA-SIN-FRENO · un aviso que lanza queda en el registro', ()
     expect(correo).toBe(true);
     expect(registro.mock.calls.flat().map(String).join(' ')).toContain('sin destinos');
     registro.mockRestore();
+  });
+});
+
+describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE · unida con C-EMERGENCIA-SIN-FRENO', () => {
+  const reloj = async (e: Escena) => {
+    const { completarAvisosPanico } = await import('./panicoAvisosCaso');
+    return completarAvisosPanico({ ...e.m.extra, DB: e.m.DB } as unknown as Env, e.m.DB);
+  };
+  const lista = async (e: Escena) => {
+    const admin = await e.m.cuenta('admin', 'Soporte Divoox');
+    const r = await e.m.llamar('GET', '/datos/admin/viajes?lista=0', undefined, admin.token);
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    return r.datos.emergencias as Record<string, unknown>[];
+  };
+  /** El viaje se cerró hace horas: ya no hay nada en curso. */
+  const sinCurso = async (e: Escena) => {
+    expect(await e.cond.paso(e.id, 'liberar', { motivo: 'Prueba' })).toBe(200);
+    const r = await e.m.llamar('POST', `/datos/viajes/${e.id}/cancelar`, {}, e.cliente.token, {
+      'idempotency-key': 'cancelar-de-prueba',
+    });
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    await e.m.DB.batch([
+      e.m.DB.prepare(
+        "UPDATE viajes SET terminado_en = datetime('now', '-3 hours') WHERE operacion_id = ?",
+      ).bind(e.id),
+      e.m.DB.prepare(
+        "UPDATE operaciones SET actualizado_en = datetime('now', '-3 hours') WHERE id = ?",
+      ).bind(e.id),
+    ]);
+    e.limpiar();
+  };
+
+  it.each([
+    ['sin nada en curso de hace 2 minutos (espera a los 5)', 'en_curso = 0'],
+    ['ya tomado', "en_curso = 1, tomada_en = datetime('now')"],
+  ])('el reloj no completa los avisos de un caso %s', async (_n, como) => {
+    const e = await escena();
+    await e.m.DB.prepare(
+      "INSERT INTO emergencias_viaje (id, operacion_id, actor_id, rol, creado_en) VALUES ('caso-1', ?, ?, 'pasajero', datetime('now', '-2 minutes'))",
+    )
+      .bind(e.id, e.cliente.id)
+      .run();
+    await e.m.DB.prepare(`UPDATE emergencias_viaje SET ${como}`).run();
+    expect(await reloj(e)).toBe(0);
+    expect([...e.sms, ...e.celulares, ...e.correos]).toEqual([]);
+    // El mismo caso, con algo en curso y sin tomar, sí.
+    await e.m.DB.prepare('UPDATE emergencias_viaje SET en_curso = 1, tomada_en = NULL').run();
+    expect(await reloj(e)).toBe(1);
+    todos(e);
+  });
+
+  it('tocó sin nada en curso y contestó «Necesito ayuda»: ahora sí avisa a todos, suena y repite', async () => {
+    const e = await escena();
+    await sinCurso(e);
+    const r = await e.m.llamar(
+      'POST',
+      `/datos/viajes/${e.id}/emergencia`,
+      { ...ENVIADA, llamadaAbierta: true },
+      e.cliente.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect([...e.sms, ...e.celulares, ...e.correos]).toEqual([]);
+    const { panicosSinAtender, insistirPanicos } = await import('./panicoZona');
+    expect(await panicosSinAtender(e.m.DB)).toMatchObject({ cantidad: 0, suenan: 0 });
+    const contesta = await e.m.llamar(
+      'POST',
+      `/datos/viajes/${e.id}/emergencia/${r.datos.panicoId}/respuesta`,
+      { respuesta: 'ayuda' },
+      e.cliente.token,
+    );
+    expect(contesta.estado, JSON.stringify(contesta.datos)).toBe(200);
+    todos(e);
+    expect(await panicosSinAtender(e.m.DB)).toMatchObject({ cantidad: 1, suenan: 1, enRojo: 1 });
+    // Han pasado 2 minutos: el caso también es más viejo que la petición de ayuda, como en la realidad.
+    await e.m.DB.prepare(
+      "UPDATE emergencias_viaje SET creado_en = datetime('now', '-3 minutes')",
+    ).run();
+    await e.m.DB.prepare(
+      "UPDATE flex_avisos SET creado_en = datetime('now', '-2 minutes') WHERE clave LIKE '%:reabierta'",
+    ).run();
+    expect(await insistirPanicos({ ...e.m.extra, DB: e.m.DB } as unknown as Env, e.m.DB)).toBe(1);
+  });
+
+  it('la lista dice quién va en el viaje y, aparte, quién lo pidió', async () => {
+    const e = await escena();
+    await e.m.DB.prepare(
+      "UPDATE viajes SET pasajero_nombre = 'Rosa', pasajero_telefono = '+13055550177' WHERE operacion_id = ?",
+    )
+      .bind(e.id)
+      .run();
+    await e.enViaje();
+    expect((await lista(e))[0]).toMatchObject({
+      viajero_nombre: 'Rosa',
+      viajero_telefono: '+13055550177',
+      cliente_nombre: 'Pasajero Uno',
+    });
+  });
+
+  it('una base sin las columnas nuevas: las listas, la alarma, el reloj y las repeticiones siguen', async () => {
+    const e = await escena();
+    await e.enViaje();
+    await e.suelto();
+    await e.m.DB.prepare('DROP INDEX IF EXISTS incidentes_emergencia_abierta').run();
+    const nuevas = ['ubicacion_en', 'en_curso', 'abrio_llamada', 'tomada_en', 'tomada_por'];
+    nuevas.push('no_contesta_en', 'no_contesta_por');
+    const delRepartidor = ['atendida_en', 'atendida_por', 'cierre', 'nota', 'toques'];
+    delRepartidor.push('ultimo_toque_en');
+    // Una columna al final: algunas versiones de SQLite no saben quitar la última si lleva un comentario.
+    for (const t of ['emergencias_viaje', 'incidentes_repartidor'])
+      await e.m.DB.prepare(`ALTER TABLE ${t} ADD COLUMN de_prueba TEXT`).run();
+    for (const col of nuevas)
+      await e.m.DB.prepare(`ALTER TABLE emergencias_viaje DROP COLUMN ${col}`).run();
+    for (const col of [...nuevas, ...delRepartidor])
+      await e.m.DB.prepare(`ALTER TABLE incidentes_repartidor DROP COLUMN ${col}`).run();
+    expect(await lista(e)).toHaveLength(1);
+    const admin = await e.m.cuenta('admin', 'Soporte Divoox');
+    const leer = (ruta: string) => e.m.llamar('GET', ruta, undefined, admin.token);
+    expect((await leer('/datos/admin/seguridad')).datos.incidentes).toHaveLength(1);
+    expect((await leer('/datos/admin/seguridad/emergencias')).datos.emergencias).toHaveLength(1);
+    expect((await leer('/datos/admin/panico/sin-atender')).datos).toMatchObject({ suenan: 2 });
+    expect(await reloj(e)).toBe(0);
+    for (const t of ['emergencias_viaje', 'incidentes_repartidor'])
+      await e.m.DB.prepare(`UPDATE ${t} SET creado_en = datetime('now', '-2 minutes')`).run();
+    const { insistirPanicos } = await import('./panicoZona');
+    expect(await insistirPanicos({ ...e.m.extra, DB: e.m.DB } as unknown as Env, e.m.DB)).toBe(2);
+    // Y tocar el botón otra vez sigue entrando y avisando.
+    e.limpiar();
+    expect((await e.suelto()).estado).toBe(201);
+    todos(e);
   });
 });

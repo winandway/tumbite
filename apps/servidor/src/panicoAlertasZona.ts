@@ -16,6 +16,7 @@
  */
 import { type Idioma, PANEL_GERENTE } from '@tumbite/compartido';
 import { enviarCorreo } from './correo';
+import { vivasConductorDeZona } from './emergenciaConductor';
 import type { Env } from './env';
 import { desdeSql, tipoDeSms } from './panicoZona';
 import { enviarSms } from './sms';
@@ -336,15 +337,27 @@ export async function equipoAlertasZona(db: D1Database, zonaId: string) {
 
 /** Pánicos abiertos de la ciudad (la campana de su panel). Una lectura por el índice de abiertas. */
 export async function contarPanicosZona(db: D1Database, zonaId: string) {
-  const f = await db
-    .prepare(
-      `SELECT COUNT(*) AS n,
+  const [f, conductores] = await Promise.all([
+    db
+      .prepare(
+        `SELECT COUNT(*) AS n,
               SUM(CASE WHEN e.respuesta = 'ayuda' OR (e.escalada_en IS NOT NULL AND COALESCE(e.respuesta, '') <> 'bien') THEN 1 ELSE 0 END) AS rojo,
               MAX(${desdeSql('e')}) AS ultimo
          FROM emergencias_viaje e JOIN operaciones o ON o.id = e.operacion_id
         WHERE e.atendida_en IS NULL AND ${desdeSql('e')} >= datetime('now', '-7 days') AND o.zona_id = ?`,
-    )
-    .bind(zonaId)
-    .first<{ n: number; rojo: number | null; ultimo: string | null }>();
-  return { abiertos: Number(f?.n ?? 0), enRojo: Number(f?.rojo ?? 0), ultimo: f?.ultimo ?? null };
+      )
+      .bind(zonaId)
+      .first<{ n: number; rojo: number | null; ultimo: string | null }>(),
+    // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: las de sus conductores que siguen vivas (nunca las de antes).
+    vivasConductorDeZona(db, zonaId),
+  ]);
+  const ultimos = [f?.ultimo, ...conductores.map((x) => x.creadoEn)]
+    .filter((x): x is string => Boolean(x))
+    .sort();
+  return {
+    abiertos: Number(f?.n ?? 0) + conductores.length,
+    // Un conductor con algo en curso es rojo desde el primer toque: a él nadie le pregunta antes.
+    enRojo: Number(f?.rojo ?? 0) + conductores.filter((x) => x.enCurso).length,
+    ultimo: ultimos.at(-1) ?? null,
+  };
 }

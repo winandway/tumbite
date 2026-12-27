@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LINEAS_CON_JEFE_ACTIVAS, MENSAJE_EQUIPO_DE_ZONA } from '@tumbite/compartido';
 import { mundo } from './pruebas/ayuda';
+import { ocupar } from './pruebas/enCurso';
 
 /**
  * C-MODELO-GERENTE-ZONA (30 nov 2026, Richard) — todos los países. En cada zona manda UN Gerente de Zona
@@ -152,6 +153,7 @@ describe('C-MODELO-GERENTE-ZONA · el modelo de líneas con jefe está apagado',
       { aceptar: true },
       gerente.token,
     );
+    await ocupar(m, c.id);
     const r = await m.llamar(
       'POST',
       '/datos/repartidor/emergencia',

@@ -12,6 +12,7 @@
 import { PARA_OTRA, SQL_QUIEN_VA } from './panicoQuienVa';
 import {
   MENSAJE_PANICO_SIN_RESPUESTA,
+  NO_CONTESTA,
   PANICO_DUPLICADO_MIN,
   type RespuestaPanico,
   cierrePanico,
@@ -20,6 +21,8 @@ import { smsEquipo } from './avisosEquipo';
 import { responderComoEquipo } from './camila/respuestaEquipo';
 import { personaDeUsuario } from './camila/memoria';
 import type { Env } from './env';
+import { EN_CURSO, anotarEnCurso, anotarNoContesta, enCursoDe } from './emergenciaEnCurso';
+import { conRespaldo } from './emergenciaColumnas';
 import { avisarEmergenciaViaje } from './panicoAvisosCaso';
 import {
   SQL_BIEN_DESPUES,
@@ -132,13 +135,14 @@ function llamarYa(f: FilaCaso, motivo: 'ayuda' | 'sin_respuesta') {
  * pregunta le llega a la persona por su canal oficial (WhatsApp, aviso al celular o correo).
  */
 export async function escalarPanico(env: Env, db: D1Database, id: string): Promise<boolean> {
-  const r = await db
-    .prepare(
-      `UPDATE emergencias_viaje SET escalada_en = datetime('now')
-        WHERE id = ? AND escalada_en IS NULL AND atendida_en IS NULL AND respuesta IS NULL`,
-    )
-    .bind(id)
-    .run();
+  // Sin nada en curso no sube sola: ni SMS ni repeticiones, salvo que pida ayuda.
+  const r = await conRespaldo(
+    'subir el caso sin respuesta',
+    `UPDATE emergencias_viaje AS e SET escalada_en = datetime('now')
+      WHERE e.id = ? AND e.escalada_en IS NULL AND e.atendida_en IS NULL AND e.respuesta IS NULL
+        AND COALESCE(e.en_curso, 1) <> 0`,
+    (sql) => db.prepare(sql).bind(id).run(),
+  );
   if (!r.meta.changes) return false;
   const f = await filaCaso(db, id);
   if (!f) return true;
@@ -161,15 +165,15 @@ export async function escalarPanico(env: Env, db: D1Database, id: string): Promi
 
 /** Los que llevan 2 minutos sin respuesta y todavía no subieron (cuando la lectura del panel los ve). */
 export async function escalarPendientes(env: Env, db: D1Database): Promise<number> {
-  const { results } = await db
-    .prepare(
-      `SELECT id FROM emergencias_viaje
-        WHERE atendida_en IS NULL AND creado_en >= datetime('now', '-1 day')
-          AND creado_en <= datetime('now', '-2 minutes')
-          AND respuesta IS NULL AND escalada_en IS NULL
-        LIMIT 5`,
-    )
-    .all<{ id: string }>();
+  const { results } = await conRespaldo(
+    'los que llevan 2 minutos sin respuesta',
+    `SELECT e.id FROM emergencias_viaje e
+      WHERE e.atendida_en IS NULL AND e.creado_en >= datetime('now', '-1 day')
+        AND e.creado_en <= datetime('now', '-2 minutes')
+        AND e.respuesta IS NULL AND e.escalada_en IS NULL AND COALESCE(e.en_curso, 1) <> 0
+      LIMIT 5`,
+    (sql) => db.prepare(sql).all<{ id: string }>(),
+  );
   let n = 0;
   for (const f of results) if (await escalarPanico(env, db, f.id)) n++;
   return n;
@@ -358,15 +362,24 @@ export async function responderPanico(
   const avisado = await conTurnoDeAyuda(db, { id, actorId: f.actor_id }, async () => {
     // Cómo estaba el caso justo antes de esta respuesta, no antes de esperar el turno.
     const antes = (await sinFrenar('el caso al tomar el turno', leer)) ?? f;
+    const enCurso = await sinFrenar('lo anotado del caso', () =>
+      enCursoDe(db, 'emergencias_viaje', id),
+    );
     const cambio = await subirPorAyuda(db, id);
     await seguir(anotarAyudaTocada(db, id, tocadoEn));
     // Si dijo «sin querer» después de pedirla y la pide otra vez, es pedirla de nuevo, no repetirla.
     // Repetirla cuando el aviso ya salió no manda otro; si no había salido por ningún lado, se intenta otra vez.
     if (!cambio && (await ayudaAvisada(db, id))) return true;
-    // Reabrir avisa como un caso nuevo. Confirmar uno que seguía abierto no repite los SMS ni los correos
+    // Un caso de antes de anotar `en_curso` que pide ayuda AHORA tiene que sonar: no se sabe si había viaje.
+    if (enCurso === null)
+      await seguir(anotarEnCurso(db, 'emergencias_viaje', id, EN_CURSO.noSeSupo, false));
+    // Reabrir avisa como un caso nuevo, y también el que tocó sin nada en curso: sus avisos no habían salido. Confirmar uno que seguía abierto no repite los SMS ni los correos
     // de su primer aviso: solo «PIDE AYUDA» al equipo y el aviso al celular.
     const reabierto =
-      antes.respuesta === 'bien' || antes.atendida_en != null || Number(antes.bien_despues) === 1;
+      antes.respuesta === 'bien' ||
+      antes.atendida_en != null ||
+      Number(antes.bien_despues) === 1 ||
+      enCurso === EN_CURSO.no;
     const salio = await avisarAyuda(env, db, id, reabierto, seguir);
     if (salio) await anotarAyudaAvisada(db, id);
     return salio;
@@ -384,12 +397,18 @@ export async function responderPanico(
 
 /** La consulta de los casos abiertos (superadmin con su alcance, o el Gerente con su ciudad). */
 export const SQL_CASOS_PANICO = `
-  SELECT e.id, e.operacion_id, e.rol, e.lat, e.lng, e.ubicacion_en, e.creado_en, e.actor_id,
+  SELECT e.id, e.operacion_id, e.rol, e.lat, e.lng, e.ubicacion_en AS ubicacion_en, e.creado_en, e.actor_id,
          e.respuesta, e.respondida_en, e.toques, e.ultimo_toque_en, e.escalada_en,
+         e.en_curso AS en_curso, e.abrio_llamada AS abrio_llamada, e.tomada_en AS tomada_en, z.pais,
+         (SELECT q.nombre FROM usuarios q WHERE q.id = e.tomada_por) AS tomada_por_nombre,
+         e.no_contesta_en AS no_contesta_en,
+         (SELECT q.nombre FROM usuarios q WHERE q.id = e.no_contesta_por) AS no_contesta_por_nombre,
          u.nombre, u.correo, u.telefono,
          o.zona_id, z.nombre AS zona, o.servicio_id,
          o.cliente_id, cli.nombre AS cliente_nombre, cli.telefono AS cliente_telefono,
          o.conductor_id, con.nombre AS conductor_nombre, con.telefono AS conductor_telefono,
+         -- Un viaje para otra persona: quien va en él (el pasajero de arriba es quien lo pidió).
+         v.pasajero_nombre AS viajero_nombre, v.pasajero_telefono AS viajero_telefono,
          d.lat AS conductor_lat, d.lng AS conductor_lng, d.ubicacion_en AS conductor_ubicacion_en,
          v.origen_lat, v.origen_lng, v.origen_direccion, v.destino_lat, v.destino_lng, v.destino_direccion,
          -- Pidió ayuda y después dijo «Fue sin querer»: el caso sigue abierto y esto lo cuenta.
@@ -409,13 +428,12 @@ export const SQL_CASOS_PANICO = `
 
 /** Los casos abiertos de UNA ciudad (el Gerente con `panico.zona`). */
 export async function casosDeZona(db: D1Database, zonaId: string) {
-  const { results } = await db
-    .prepare(
-      `${SQL_CASOS_PANICO} AND ${desdeSql('e')} >= datetime('now', '-7 days') AND o.zona_id = ?
+  const { results } = await conRespaldo(
+    'los casos de la ciudad',
+    `${SQL_CASOS_PANICO} AND ${desdeSql('e')} >= datetime('now', '-7 days') AND o.zona_id = ?
        ORDER BY e.creado_en DESC LIMIT 30`,
-    )
-    .bind(zonaId)
-    .all<Record<string, unknown>>();
+    (sql) => db.prepare(sql).bind(zonaId).all<Record<string, unknown>>(),
+  );
   return results;
 }
 
@@ -431,9 +449,14 @@ export async function casoDeZona(db: D1Database, id: string, zonaId: string) {
 export async function chatPanico(db: D1Database, id: string) {
   const f = await filaCaso(db, id);
   if (!f) throw new ErrorDatos('No encontramos esa alerta.', undefined, 404);
+  return chatDePersona(db, f.actor_id);
+}
+
+/** La conversación oficial de una persona (el caso de un viaje y la emergencia de un conductor). */
+export async function chatDePersona(db: D1Database, usuarioId: string) {
   const p = await db
     .prepare('SELECT id FROM camila_personas WHERE usuario_id = ?')
-    .bind(f.actor_id)
+    .bind(usuarioId)
     .first<{ id: string }>();
   if (!p) return { mensajes: [] };
   const { results } = await db
@@ -457,14 +480,49 @@ export async function escribirPanico(
 ) {
   const f = await filaCaso(db, id);
   if (!f) throw new ErrorDatos('No encontramos esa alerta.', undefined, 404);
-  const p = await personaDeUsuario(db, f.actor_id);
+  return escribirAPersona(env, db, f.actor_id, texto, autorId, herramienta);
+}
+
+/** Escribirle a una persona por el canal oficial (la misma pieza para las dos emergencias). */
+export async function escribirAPersona(
+  env: Env,
+  db: D1Database,
+  usuarioId: string,
+  texto: string,
+  autorId: string | null,
+  herramienta: string,
+) {
+  const p = await personaDeUsuario(db, usuarioId);
   const r = await responderComoEquipo(env, db, p, texto, autorId, { herramienta });
   return { ok: true, enviado: r.enviado, por: r.por };
 }
 
+/** Comprueba la opción y la nota del cierre. Una sola regla para el viaje y para el conductor. */
+export function validarCierre(cierre: string, notaCruda: string | undefined) {
+  const c = cierrePanico(cierre);
+  if (!c) throw new ErrorDatos('Elige cómo se cerró la alerta.', undefined, 400);
+  const nota = (notaCruda ?? '').trim();
+  if (c.notaObligatoria && nota.length < 3)
+    throw new ErrorDatos('Escribe qué pasó para cerrar con «Otro».', undefined, 400);
+  return { opcion: c, nota: nota.slice(0, 500) };
+}
+
 /**
- * Cierre con opciones (en vez de la casilla vacía). «Fue sin querer» solo si la persona lo dijo;
- * «Otro» exige la nota. Devuelve la fila para que la ruta avise lo que haga falta.
+ * El origen queda anotado de verdad: «lo contestó en la app» solo si lo contestó. Si lo dijo hablando, se
+ * cierra con «Hablamos: fue sin querer», que vale para pasajeros y conductores.
+ */
+export function exigirQueDijoBien(respuesta: string | null) {
+  if (respuesta !== 'bien')
+    throw new ErrorDatos(
+      'La persona no lo contestó en la app. Si te lo dijo hablando, elige «Hablamos: fue sin querer».',
+      undefined,
+      409,
+    );
+}
+
+/**
+ * Cierre con opciones (en vez de la casilla vacía). «Fue sin querer» dice de dónde salió: la app o
+ * hablando. «No contesta» no cierra: anota el intento. «Otro» exige la nota. Devuelve la fila para que la ruta avise lo que haga falta.
  */
 export async function cerrarPanico(
   db: D1Database,
@@ -473,25 +531,20 @@ export async function cerrarPanico(
   cierre: string,
   notaCruda: string | undefined,
 ) {
-  const c = cierrePanico(cierre);
-  if (!c) throw new ErrorDatos('Elige cómo se cerró la alerta.', undefined, 400);
-  const nota = (notaCruda ?? '').trim();
-  if (c.notaObligatoria && nota.length < 3)
-    throw new ErrorDatos('Escribe qué pasó para cerrar con «Otro».', undefined, 400);
   const f = await filaCaso(db, id);
   if (!f) throw new ErrorDatos('No encontramos esa alerta.', undefined, 404);
-  if (c.soloSiDijoBien && f.respuesta !== 'bien' && !(await dijoBienDespues(db, id)))
-    throw new ErrorDatos(
-      'La persona no respondió «Fue sin querer». Elige otra opción.',
-      undefined,
-      409,
-    );
+  if (cierre === NO_CONTESTA) {
+    await anotarNoContesta(db, 'emergencias_viaje', id, quienId);
+    return f;
+  }
+  const { opcion: c, nota } = validarCierre(cierre, notaCruda);
+  if (c.soloSiDijoBien && !(await dijoBienDespues(db, id))) exigirQueDijoBien(f.respuesta);
   const r = await db
     .prepare(
       `UPDATE emergencias_viaje SET atendida_en = datetime('now'), atendida_por = ?, cierre = ?, nota = ?
         WHERE id = ? AND atendida_en IS NULL`,
     )
-    .bind(quienId, c.clave, nota.slice(0, 500), id)
+    .bind(quienId, c.clave, nota, id)
     .run();
   if (!r.meta.changes) throw new ErrorDatos('Esa emergencia ya fue atendida.', undefined, 409);
   return f;

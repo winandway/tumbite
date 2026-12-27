@@ -210,17 +210,31 @@ seguridadViaje.post('/viajes/:id/alerta', async (c) => {
     )
     .bind(respuesta, id, respuesta, u.id)
     .run();
-  if (!r.meta.changes) throw new ErrorDatos('Ese aviso ya no está abierto.', undefined, 404);
-  if (respuesta === 'ayuda')
+  // «Necesito ayuda» en un viaje suyo es una emergencia aunque el aviso ya no estuviera abierto.
+  if (
+    !r.meta.changes &&
+    !(
+      respuesta === 'ayuda' &&
+      (await db
+        .prepare('SELECT 1 FROM operaciones WHERE id = ? AND cliente_id = ?')
+        .bind(id, u.id)
+        .first())
+    )
+  )
+    throw new ErrorDatos('Ese aviso ya no está abierto.', undefined, 404);
+  if (respuesta === 'ayuda') {
+    const d = await leerEmergencia(c);
     return c.json(
       await registrarEmergencia(c, {
         operacionId: id,
         actorId: u.id,
         rol: 'pasajero',
-        ubicacion: await leerEmergencia(c),
+        ubicacion: d,
+        llamadaAbierta: d.llamadaAbierta,
         pideAyuda: true,
       }),
     );
+  }
   return c.json({ ok: true });
 });
 

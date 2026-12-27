@@ -52,7 +52,7 @@ import {
   registrarEmergencia,
 } from './viajesPasajero';
 import { leerEmergencia, ubicacionNuevaDePanico } from '../panicoUbicacionNueva';
-import { EMERGENCIA_EN_CURSO_MIN } from '../panicoAvisosCaso';
+import { ventanaEnCurso } from '../emergenciaEnCurso';
 import { aunqueSeCorte, enSegundoPlano, sinFrenar } from '../panicoSalida';
 import { emergenciaDeRepartidor } from './seguridadRepartidor';
 import { elegirLugar } from '../ubicacionPanico';
@@ -2316,13 +2316,13 @@ viajes.post('/conductor/operaciones/:id/emergencia', async (c) => {
   const id = c.req.param('id');
   // C-EMERGENCIA-SIN-FRENO: quien lleva el viaje, o lo llevó hasta hace media hora, abre el caso en él. Los
   // demás (o si no se pudo comprobar) entran como emergencia suelta, sin ligarla al viaje. Nunca un 409.
-  const loLleva = await sinFrenar('quién lleva el viaje', () =>
+  const loLleva = await sinFrenar('quién lleva el viaje', async () =>
     base(c)
       .prepare(
         `SELECT 1 AS si FROM asignaciones_operacion
           WHERE operacion_id = ? AND conductor_id = ? AND (fin IS NULL OR fin >= datetime('now', ?)) LIMIT 1`,
       )
-      .bind(id, u.id, `-${EMERGENCIA_EN_CURSO_MIN} minutes`)
+      .bind(id, u.id, await ventanaEnCurso(base(c)))
       .first<{ si: number }>(),
   );
   if (!loLleva) {
@@ -2337,6 +2337,7 @@ viajes.post('/conductor/operaciones/:id/emergencia', async (c) => {
       actorId: u.id,
       rol: 'conductor',
       ubicacion: d,
+      llamadaAbierta: d.llamadaAbierta,
     }),
   );
 });
