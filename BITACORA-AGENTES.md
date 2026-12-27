@@ -626,3 +626,5 @@
   2026-12-26 · desarrollador · C-PEDIDO-SE-SUBE, parte de servidor (todos los países): lo pedido de nuevo se ve en el inicio y se sube en un toque con la app instalada; destrabe con auditoría y aviso único en el reloj; pruebas vistas en rojo; Driver va en su propia rama [para: revisor-calidad] · ok
   2026-12-26 · revisor de calidad · C-PEDIDO-SE-SUBE: DEVUELTO (texto «no puedes conectarte» a quien sí puede; aviso del destrabe falso para gerente o sin vehículo) · falló · 8039417adb4
   2026-12-26 · desarrollador · C-PEDIDO-SE-SUBE: cerrados los siete puntos del revisor y uno propio (vehículo vencido), cada uno con su prueba [para: tren] · ok
+  2026-12-26 · revisor de calidad · Camiones cuarta vuelta a961766ee21..f3b287931f1 (Venezuela): DEVUELTO; la ganancia del conductor en la referencia sale en gris; 609/609 y web firmada sobre a961766ee21 · falló · f3b287931f1
+  2026-12-26 · revisor de calidad · Camiones quinta vuelta f3b287931f1..ab3b2c49132 (Venezuela): APROBADO a falta de la nube; ganancia en verde, tope alto y bloqueo con prueba vista en rojo, 392/392; guion de capturas leído, sin ejecutar · ok · ab3b2c49132
