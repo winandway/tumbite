@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-27T05:28:50Z",
+  "actualizado": "2026-12-27T06:07:16Z",
   "version": "3e6bf90",
-  "ahora": "Terminar lo que está en marcha, sin agregar trabajo nuevo. Las emergencias ya están en vivo en el servidor, el panel y la web. En verificación: Camiones. Midiéndose en el emulador: la versión nueva de Driver, con el chat de Ayuda y el botón de seguridad siempre a la vista. Los audios de Camila esperan un arreglo antes de entrar.",
-  "proximo": "Cuando entre Camiones, se compila la versión nueva de Divoox para Google Play, con la llamada a emergencias en un toque y el arreglo de la pantalla en blanco, y se envía con el visto del auditor de tiendas. Después, Driver.",
+  "ahora": "Camiones: su verificación completa pasó en verde y se está repitiendo la vista previa, porque un corte de red dejó pruebas sin correr. También se verifica el reintento de emergencias, para que un toque de ayuda no se pierda ni se repita cuando falla la conexión.",
+  "proximo": "Subir Camiones, que llega apagado. Detrás van los documentos pedidos de nuevo a conductores, la comisión de Carga y las direcciones del barrio Cuba de Pereira. La versión nueva de Divoox para Google Play ya se puede compilar y se envía con el visto del auditor de tiendas.",
   "esperando": [
     {
       "id": "anuncio-driver-version-obligatoria",
@@ -745,6 +745,21 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-27",
+      "titulo": "En vivo: el buscador de direcciones ya no ofrece lugares donde Divoox no puede operar",
+      "texto": "Todos los países. Los países y regiones con restricciones legales dejaron de salir en el buscador, también escritos en otros idiomas y alfabetos. Comprobado en producción: buscar Cuba en español, en ruso y en árabe no devuelve nada, y el pueblo de Cuba en Nueva York sigue saliendo. Falta: las direcciones del barrio Cuba de Pereira, en Colombia, llegan en un tren siguiente."
+    },
+    {
+      "fecha": "2026-12-27",
+      "titulo": "En vivo: el anuncio de la web ya no tapa el chat de soporte",
+      "texto": "Todos los países. Con el chat abierto, el anuncio no se pone encima. Sus pruebas pasaron en la nube; falta mirarlo en producción en un teléfono real."
+    },
+    {
+      "fecha": "2026-12-27",
+      "titulo": "Resuelto: el buscador de direcciones estuvo caído unos siete minutos",
+      "texto": "Todos los países. Se agotó el tope diario de búsquedas del proveedor de mapas. El tope se subió de 2.000 a 8.000 al día y el buscador volvió. Falta: que el equipo reciba el aviso antes de llegar al tope y que la pantalla de salud lo muestre."
+    },
     {
       "fecha": "2026-12-27",
       "titulo": "En vivo: emergencias con refuerzo de avisos, atender y cerrar en el panel, y llamada primero en la web",
@@ -2425,6 +2440,12 @@
     }
   ],
   "incidencias": [
+    {
+      "fecha": "2026-12-27",
+      "titulo": "El buscador de direcciones estuvo caído unos siete minutos",
+      "estado": "resuelto",
+      "texto": "Se agotó el tope diario de búsquedas del proveedor de mapas. Se subió de 2.000 a 8.000 al día. Queda en la fila un aviso antes de llegar al tope."
+    },
     {
       "fecha": "2026-12-23",
       "titulo": "La lectura automática del comprobante de pago móvil falla en Driver",
