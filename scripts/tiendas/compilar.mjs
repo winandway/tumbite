@@ -14,6 +14,11 @@ import {
   faltasDelPaquete,
   pidioNube,
 } from './guardia-nube.mjs';
+import {
+  conTemporalPropio,
+  direccionDePerfil,
+  exigirDireccionOApartar,
+} from './direccionesDelPaquete.mjs';
 import { entornoNumeroCompilacion } from './numero-compilacion.mjs';
 import { entornoDeVariante } from './variante.mjs';
 
@@ -30,6 +35,14 @@ const config = JSON.parse(readFileSync(join(raiz, 'apps', app, 'eas.json'), 'utf
 const datos = new Map(Object.entries(config.build)).get(perfil);
 if (!datos) {
   console.error(`El perfil «${perfil}» no existe en apps/${app}/eas.json.`);
+  process.exit(2);
+}
+// C-PAQUETE-A-SU-SERVIDOR: a qué servidor tiene que hablarle; un perfil cruzado ni se compila.
+let servidor;
+try {
+  servidor = direccionDePerfil(perfil, datos);
+} catch (e) {
+  console.error(e.message);
   process.exit(2);
 }
 const extension =
@@ -62,19 +75,22 @@ const env = {
     env: base,
   }),
 };
-execFileSync(
-  'npx',
-  [
-    'eas-cli',
-    'build',
-    '--platform',
-    plataforma,
-    '--profile',
-    perfil,
-    '--non-interactive',
-    ...(nube ? ['--wait'] : ['--local', '--output', salida]),
-  ],
-  { cwd: join(raiz, 'apps', app), env, stdio: 'inherit' },
+// C-PAQUETE-A-SU-SERVIDOR: cada compilación con su propia memoria temporal, nunca la de otra.
+conTemporalPropio(env, (envPropio) =>
+  execFileSync(
+    'npx',
+    [
+      'eas-cli',
+      'build',
+      '--platform',
+      plataforma,
+      '--profile',
+      perfil,
+      '--non-interactive',
+      ...(nube ? ['--wait'] : ['--local', '--output', salida]),
+    ],
+    { cwd: join(raiz, 'apps', app), env: envPropio, stdio: 'inherit' },
+  ),
 );
 // Comprobación del archivo de Android: si salió con el relleno en vez de la llave del mapa, no sirve.
 if (!nube && plataforma === 'android') {
@@ -112,5 +128,16 @@ if (!nube && plataforma === 'android') {
     process.exit(1);
   }
   if (app !== 'restaurante') console.log('Comprobado: el archivo lleva el SDK de Meta.');
+}
+// C-PAQUETE-A-SU-SERVIDOR: la tienda nunca hacia pruebas, pruebas nunca hacia producción. Las que
+// llevan el cliente de desarrollo no traen el código adentro: no hay nada que mirar.
+if (!nube && !datos.developmentClient) {
+  try {
+    exigirDireccionOApartar(salida, servidor);
+  } catch (e) {
+    console.error(`\n${e.message}`);
+    process.exit(1);
+  }
+  console.log(`Comprobado: el archivo le habla a ${servidor}.`);
 }
 console.log(nube ? '\nListo en la nube de Expo.' : `\nListo: ${salida}`);
