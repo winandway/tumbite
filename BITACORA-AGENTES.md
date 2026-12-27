@@ -1,3 +1,4 @@
+2026-12-27 · sesión de trenes · tren ayuda después de responder: ubicación en emergencias + quien ya contestó y pide ayuda no recibe 404 (0f7e17ce738); no sube sin verify completo y visto del revisor · en curso · fase-tren-27dic-emergencia-ayuda
 2026-12-27 · sesión de trenes · tren ubicación en emergencias: botón de emergencia + ubicación con hora y de quién es (5dfb8376f29), sola; no sube sin verify completo y rojo visto · en curso · fase-tren-27dic-emergencia-ubicacion
 2026-12-27 · sesión de trenes · tren botón de emergencia: tren 44 + la petición sin cuerpo se acepta (b2276fb12aa), sola; no sube sin verify completo, visto del revisor y rojo visto · en curso · fase-tren-27dic-boton-emergencia
 2026-12-27 · sesión de trenes · tren 44: tren 43 + pedido de nuevo se sube (b6aa649bbb0) + Camila en la web sin botón (123729a126f); no sube sin el verde propio de b6aa649bbb0 · en curso · fase-tren-27dic-cuarentaycuatro
