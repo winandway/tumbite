@@ -110,8 +110,10 @@ export async function llevar(ctx: Ctx, rep: Repartidor, destino = CASA) {
 }
 
 export async function entregarConFoto(ctx: Ctx, rep: Repartidor, pid: string, destino = CASA) {
-  await ctx.e.paso(`${rep.actor.nombre}: entrega en la puerta con la foto`, async () => {
-    esperarOk(ctx, await rep.entregarConFoto(pid, destino), 'la entrega con foto');
+  await ctx.e.paso(`${rep.actor.nombre}: foto en la puerta y desliza para entregar`, async () => {
+    esperarOk(ctx, await rep.fotoEntrega(pid, destino), 'la foto de la entrega');
+    await estadoEs(ctx, pid, 'en_camino', 'la foto sola no cierre la entrega');
+    esperarOk(ctx, await rep.deslizarEntrega(pid, destino), 'deslizar para entregar');
     await estadoEs(ctx, pid, 'entregado');
   });
 }
@@ -165,8 +167,10 @@ export const ESCENARIOS: readonly Esc[] = [
       await tomarYRecoger(ctx, rep!, p.pedidoId);
       await llevar(ctx, rep!);
       await e.paso('con PIN, la foto NO entrega el pedido', async () => {
-        const f = await rep!.entregarConFoto(p.pedidoId, CASA);
-        e.comprobar(f.estado === 409, 'la entrega con foto se niega (409)', f.texto);
+        const f = await rep!.fotoEntrega(p.pedidoId, CASA);
+        e.comprobar(f.estado === 409, 'la foto se niega (409)', f.texto);
+        const s = await rep!.deslizarEntrega(p.pedidoId, CASA);
+        e.comprobar(s.estado === 409, 'deslizar sin el PIN se niega (409)', s.texto);
         e.comprobar((await ctx.estado(p.pedidoId)) === 'en_camino', 'el pedido sigue en camino');
       });
       await e.paso('el repartidor entrega con el PIN del cliente', async () => {
@@ -463,10 +467,11 @@ export const ESCENARIOS: readonly Esc[] = [
         await estadoEs(ctx, pid, 'en_camino');
       });
       await llevar(ctx, rep!);
-      await e.paso('doble toque en «Entregado» (con foto)', async () => {
+      await e.paso('toma la foto y desliza dos veces a la vez', async () => {
+        esperarOk(ctx, await rep!.fotoEntrega(pid, CASA), 'la foto de la entrega');
         const [x, y] = await Promise.all([
-          rep!.entregarConFoto(pid, CASA),
-          rep!.entregarConFoto(pid, CASA),
+          rep!.deslizarEntrega(pid, CASA),
+          rep!.deslizarEntrega(pid, CASA),
         ]);
         await estadoEs(ctx, pid, 'entregado');
         e.comprobar(x.ok && y.ok, 'ninguno de los dos toques responde error', [
@@ -475,7 +480,7 @@ export const ESCENARIOS: readonly Esc[] = [
         ]);
       });
       await e.paso('la respuesta se perdió y la app reintenta «Entregado»', async () => {
-        const otra = await rep!.entregarConFoto(pid, CASA);
+        const otra = await rep!.deslizarEntrega(pid, CASA);
         e.comprobar(otra.ok, 'el reintento responde bien (ya entregado)', otra.texto);
       });
       await comprobarDinero(ctx, pid, 'entregado');

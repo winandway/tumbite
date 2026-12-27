@@ -232,7 +232,12 @@ async function efectivo(ctx: Ctx) {
       );
       for (const donde of [CASA, CASA])
         ok(ctx, await rep.post('/datos/repartidor/ubicacion', { ...donde, precision: 8 }), 'GPS');
-      ok(ctx, await enviarFoto(`/datos/repartidor/pedidos/${id}/entregado`, CASA), 'entrega');
+      ok(ctx, await enviarFoto(`/datos/repartidor/pedidos/${id}/foto-entrega`, CASA), 'foto');
+      ok(
+        ctx,
+        await rep.post(`/datos/repartidor/pedidos/${id}/entregado`, { ...CASA, modo: 'puerta' }),
+        'desliza para entregar',
+      );
       const v = ok(ctx, await cliente.get(`/datos/pedidos/${id}`), 'pedido').pedido;
       ok(
         ctx,

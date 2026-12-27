@@ -302,7 +302,10 @@ export type Repartidor = Cuenta & {
   ir(destino: Punto): Promise<number>;
   /** Hasta que el servidor confirme «llegó a la puerta» (dos lecturas precisas). */
   esperarLlegada(destino: Punto): Promise<void>;
-  entregarConFoto(pid: string, donde: Punto): Promise<Respuesta>;
+  /** La foto de la puerta sola: queda guardada y NO cierra la entrega. */
+  fotoEntrega(pid: string, donde: Punto): Promise<Respuesta>;
+  /** «Desliza para completar la entrega», con la foto ya subida (C-DESLIZAR-SIEMPRE). */
+  deslizarEntrega(pid: string, donde: Punto): Promise<Respuesta>;
   entregarEnMano(pid: string, donde: Punto, pin?: string): Promise<Respuesta>;
   estadoActual(): Promise<{ activo?: { id?: string; llegoCliente?: boolean } | null }>;
 };
@@ -406,12 +409,14 @@ export function vistaRepartidor(ctx: Ctx, d: DatosRepartidor): Repartidor {
         { topeMs: 60_000, cadaMs: 2_000 },
       );
     },
-    entregarConFoto: (pid, donde) =>
+    fotoEntrega: (pid, donde) =>
       c.actor.pedir(
         'POST',
-        `/datos/repartidor/pedidos/${pid}/entregado?lat=${donde.lat}&lng=${donde.lng}`,
+        `/datos/repartidor/pedidos/${pid}/foto-entrega?lat=${donde.lat}&lng=${donde.lng}`,
         { bytes: new Uint8Array(FOTO_BOLSA), tipo: 'image/jpeg' },
       ),
+    deslizarEntrega: (pid, donde) =>
+      c.actor.post(`/datos/repartidor/pedidos/${pid}/entregado`, { ...donde, modo: 'puerta' }),
     entregarEnMano: (pid, donde, pin) =>
       c.actor.post(`/datos/repartidor/pedidos/${pid}/entregado`, {
         ...donde,

@@ -343,7 +343,7 @@ async function pedir(ctx: Ctx, m: Moto, metodoPago: 'efectivo' | 'pago_movil') {
   );
 }
 
-/** Oferta, aceptar, llegué, código e iniciar; devuelve el saldo de antes y la comisión. */
+/** Oferta, aceptar, llegué e iniciar sin código (C-VIAJE-SIN-PIN); devuelve el saldo de antes y la comisión. */
 async function hastaABordo(ctx: Ctx, m: Moto, v: { id: string; total: number }) {
   const antes = await saldoDe(ctx, m.conductor);
   await ctx.e.esperar(
@@ -360,18 +360,23 @@ async function hastaABordo(ctx: Ctx, m: Moto, v: { id: string; total: number }) 
     const s = await saldoDe(ctx, m.conductor);
     ctx.e.comprobar(s.reservado === comision, 'se apartó el 10 % del viaje', s);
   });
-  const vista = await ctx.e.paso('llega, el pasajero le dice el código y arrancan', async () => {
+  const vista = await ctx.e.paso('llega y arrancan sin código', async () => {
     exigirOk(
       ctx,
       await m.conductor.post('/datos/repartidor/ubicacion', { lat: ORIGEN.lat, lng: ORIGEN.lng }),
       'ubicación',
     );
+    const antesDeLlegar = await paso(m, v.id, 'iniciar', {});
+    ctx.e.comprobar(
+      antesDeLlegar.estado === 409,
+      'sin tocar «Llegué» no se puede iniciar',
+      antesDeLlegar.estado,
+    );
     exigirOk(ctx, await paso(m, v.id, 'llegue'), 'llegué');
     const vi = exigirOk(ctx, await m.pasajero.get(`/datos/viajes/${v.id}`), 'el viaje')
       .viaje as Datos;
-    const malo = await paso(m, v.id, 'iniciar', { pin: vi.pin === '0000' ? '1111' : '0000' });
-    ctx.e.comprobar(malo.estado === 409, 'un código equivocado no arranca el viaje', malo.estado);
-    exigirOk(ctx, await paso(m, v.id, 'iniciar', { pin: vi.pin }), 'iniciar');
+    ctx.e.comprobar(vi.pinRequerido === false, 'el viaje nace sin código', vi.pinRequerido);
+    exigirOk(ctx, await paso(m, v.id, 'iniciar', {}), 'iniciar');
     return vi;
   });
   return { antes, comision, vista };
@@ -405,7 +410,7 @@ export const ESCENARIOS_MOTO: readonly Esc[] = [
   {
     nombre: 'Moto Venezuela en efectivo',
     descripcion:
-      'En El Vigía: el conductor se registra y el equipo lo aprueba, recarga 3 dólares, el pasajero pide en efectivo, el conductor acepta, llega, arranca con el código y termina. La comisión del 10 % sale de su saldo.',
+      'En El Vigía: el conductor se registra y el equipo lo aprueba, recarga 3 dólares, el pasajero pide en efectivo, el conductor acepta, llega, arranca sin código y termina. La comisión del 10 % sale de su saldo.',
     etiquetas: ['moto', 'diario'],
     vigila: ['C-MOTO-VENEZUELA', 'C-PAPELES-CONDUCTOR', 'C-SALDO-CARRERAS', 'C-RECARGAS-PREPAGO'],
     async correr(_e, ctx) {
