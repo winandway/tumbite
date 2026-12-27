@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { app } from './app';
 import { mundo } from './pruebas/ayuda';
+import { esUbicacionEnVivo } from './validar';
 
 /**
  * C-LUGARES-SANCIONADOS (27 dic 2026, tercer correo de Stripe) — todos los países. «Ruta de lugares sin
@@ -161,6 +162,47 @@ describe('C-LUGARES-SANCIONADOS · candado de todas las rutas', () => {
       451,
     );
     const r = await m.llamar('POST', '/datos/viajes/x/emergencia', HABANA);
+    expect(r.estado).not.toBe(451);
+  });
+
+  it('bloqueamos lugares, no personas: un chat que nombra La Habana pasa', async () => {
+    const m = mundo();
+    const cli = await m.cuenta('cliente');
+    const r = await m.llamar(
+      'POST',
+      '/datos/camila/mensaje',
+      { texto: 'soy de La Habana, Cuba' },
+      cli.token,
+    );
+    expect(r.estado).toBeLessThan(400);
+  });
+
+  it('la ubicación en vivo nunca se traba; un lugar que alguien elige sí se mira', () => {
+    for (const r of [
+      '/datos/repartidor/ubicacion',
+      '/datos/repartidor/ubicaciones',
+      '/datos/v1/flex/conductor/rutas/r1/ubicacion',
+      '/datos/viajes/v1/mi-ubicacion',
+    ])
+      expect(esUbicacionEnVivo(r), r).toBe(true);
+    for (const r of [
+      '/datos/mis-direcciones',
+      '/datos/v1/flex/mis-paquetes/e1/ubicacion',
+      '/datos/viajes/cotizar',
+      '/datos/viajes/v1/recogida',
+    ])
+      expect(esUbicacionEnVivo(r), r).toBe(false);
+  });
+
+  it('una lectura mala del GPS no rechaza el lote del conductor', async () => {
+    const m = mundo();
+    const con = await m.cuenta('repartidor');
+    const r = await m.llamar(
+      'POST',
+      '/datos/repartidor/ubicaciones',
+      { puntos: [HABANA, { lat: 10.16, lng: -68 }] },
+      con.token,
+    );
     expect(r.estado).not.toBe(451);
   });
 });

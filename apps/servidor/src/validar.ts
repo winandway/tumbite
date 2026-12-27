@@ -46,6 +46,14 @@ export const errorLugarBloqueado = (campo?: string) =>
   );
 /** El botón de emergencia nunca responde un error por el lugar (C-EMERGENCIA-SIN-CUERPO). */
 export const esEmergencia = (ruta: string) => /\/(emergencia|panico)(\/|$)/.test(ruta);
+/**
+ * El punto que el teléfono manda solo cada pocos segundos: dice dónde está la persona, no es un lugar que
+ * alguien elija. No pasa por la regla: una lectura mala del GPS no puede trabar un viaje ni un lote.
+ */
+export const esUbicacionEnVivo = (ruta: string) =>
+  /\/(repartidor\/ubicacion(es)?|conductor\/rutas\/[^/]+\/ubicacion|viajes\/[^/]+\/mi-ubicacion)$/.test(
+    ruta,
+  );
 
 /** Lee el cuerpo JSON y lo valida. Si algo falla, responde con el primer error en palabras claras. */
 export async function leerCuerpo<T extends z.ZodType>(c: Context, esquema: T): Promise<z.infer<T>> {
@@ -63,7 +71,7 @@ export async function leerCuerpo<T extends z.ZodType>(c: Context, esquema: T): P
     throw new ErrorDatos(avisoParaPersonas(primero?.message, idioma), primero?.path.join('.'));
   }
   // C-LUGARES-SANCIONADOS: ninguna ruta recibe ni guarda un lugar bloqueado, tampoco una nueva.
-  if (!esEmergencia(c.req.path)) {
+  if (!esEmergencia(c.req.path) && !esUbicacionEnVivo(c.req.path)) {
     const campo = lugarBloqueadoEnDatos(r.data);
     if (campo) throw errorLugarBloqueado(campo);
   }

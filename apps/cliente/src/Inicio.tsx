@@ -536,7 +536,7 @@ export function Inicio() {
                   <Text
                     accessibilityRole="alert"
                     testID="sin-servicio-lugar"
-                    style={{ color: '#666B73', marginTop: 8 }}
+                    style={{ color: '#666B73', marginTop: 8, marginHorizontal: 16 }}
                   >
                     {TEXTO_SIN_SERVICIO_EN_LUGAR[idioma === 'en' ? 'en' : 'es']}
                   </Text>

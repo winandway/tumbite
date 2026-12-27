@@ -122,11 +122,15 @@ const RELLENO_REGION =
  */
 const CIUDADES_A_SECAS = [
   ['CU', 'la habana', 'havana', 'habana', 'varadero', 'santiago de cuba', 'camaguey', 'holguin'],
-  ['CU', 'guantanamo', 'guantanamo bay', 'cienfuegos cuba', 'pinar del rio', 'matanzas cuba'],
+  ['CU', 'guantanamo', 'guantanamo bay', 'pinar del rio', 'trinidad de cuba', 'trinidad cuba'],
+  ['CU', 'matanzas de cuba', 'matanzas cuba', 'cienfuegos cuba', 'santa clara cuba'],
   ['IR', 'tehran', 'teheran'],
   ['KP', 'pyongyang', 'pionyang'],
-  ['SY', 'damascus', 'damasco', 'aleppo', 'alepo'],
+  ['SY', 'aleppo', 'alepo'],
+  ['UA-43', 'sevastopol', 'sebastopol', 'simferopol'],
 ] as const;
+/** Estas existen también en otros países (Damascus, Maryland): solo con su país escrito. */
+const CIUDADES_CON_PAIS = [['SY', 'damascus', 'damasco']] as const;
 
 /** Sin tildes, en minúsculas y sin signos: «República  de Cuba.» → «republica de cuba». */
 const llano = (s: string) =>
@@ -155,7 +159,7 @@ export function paisDeDireccionBloqueado(texto: string | null | undefined): stri
     if (nombres.includes(ultimo)) return codigo;
   const todo = llano(t);
   // Sin comas: «Calle 23 Vedado La Habana Cuba».
-  for (const [codigo, ...ciudades] of CIUDADES_A_SECAS)
+  for (const [codigo, ...ciudades] of [...CIUDADES_A_SECAS, ...CIUDADES_CON_PAIS])
     for (const nombre of new Map(Object.entries(NOMBRES_PAISES)).get(codigo) ?? [])
       if (ciudades.some((x) => todo === `${x} ${nombre}` || todo.endsWith(` ${x} ${nombre}`)))
         return codigo;
@@ -192,9 +196,17 @@ export function busquedaBloqueada(texto: string | null | undefined): string | nu
   return String(texto ?? '').includes(',') ? paisDeDireccionBloqueado(texto) : null;
 }
 
-/** Una ciudad bloqueada escrita a secas («La Habana»), cuando no hay punto que diga otra cosa. */
+/**
+ * Una ciudad bloqueada escrita sin su país, cuando no hay punto que diga otra cosa: el texto entero («La
+ * Habana») o su última parte («Calle 23, La Habana»). «Calle La Habana, Valencia» y «Little Havana» no.
+ */
 export function ciudadBloqueadaASecas(texto: string | null | undefined): string | null {
-  const q = llano(String(texto ?? ''));
+  const q = llano(
+    String(texto ?? '')
+      .split(/[,\n，]/)
+      .filter((x) => x.trim())
+      .at(-1) ?? '',
+  );
   for (const [codigo, ...ciudades] of CIUDADES_A_SECAS)
     if ((ciudades as readonly string[]).includes(q)) return codigo;
   return null;
@@ -436,6 +448,8 @@ export function lugarBloqueadoEnDatos(datos: unknown, hondo = 0): string | null 
   }
   const entradas = Object.entries(datos as Record<string, unknown>);
   const porClave = new Map(entradas);
+  // Con un punto al lado, decide el punto («La Habana» es también un pueblo de Venezuela).
+  const conPunto = entradas.some(([k, v]) => LATITUD.test(k) && Number.isFinite(numero(v)));
   for (const [clave, valor] of entradas) {
     // Las áreas dibujadas en el panel llegan como pares [lat, lng].
     if (
@@ -458,7 +472,11 @@ export function lugarBloqueadoEnDatos(datos: unknown, hondo = 0): string | null 
       if (puntoBloqueado(valor, lng)) return clave;
     }
     if (typeof valor !== 'string' || !valor.trim()) continue;
-    if (TEXTO_DE_LUGAR.test(clave) && paisDeDireccionBloqueado(valor)) return clave;
+    if (
+      TEXTO_DE_LUGAR.test(clave) &&
+      (paisDeDireccionBloqueado(valor) || (!conPunto && ciudadBloqueadaASecas(valor)))
+    )
+      return clave;
     if (CIUDAD.test(clave) && valor.includes(',') && paisDeDireccionBloqueado(valor)) return clave;
     if (PAIS.test(clave) && paisDeDireccionBloqueado(valor)) return clave;
   }

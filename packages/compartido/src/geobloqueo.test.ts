@@ -90,7 +90,13 @@ describe('C-LUGARES-SANCIONADOS · la regla única', () => {
       ['Luhansk', 'UA-09', 48.57, 39.31],
     ];
     const fuera: [string, number, number][] = [
+      ['Miami', 25.76, -80.19],
       ['Cayo Hueso', 24.55, -81.78],
+      ['Cancún', 21.16, -86.85],
+      ['Kingston', 17.97, -76.79],
+      ['Puerto Príncipe', 18.54, -72.34],
+      ['Cabo Haitiano', 19.76, -72.2],
+      ['Môle-Saint-Nicolas', 19.8, -73.38],
       ['Nasáu', 25.05, -77.35],
       ['Novi', 42.48, -83.47],
       ['Cuba, Misuri', 38.06, -91.4],
@@ -125,6 +131,15 @@ describe('C-LUGARES-SANCIONADOS · la regla única', () => {
       'Calle 23, La Habana, Cuba 10400',
       'Vedado La Habana Cuba',
       'La Habana',
+      'HAVANA',
+      'Calle 23, La Habana',
+      'Varadero',
+      'Holguín',
+      'Camagüey',
+      'Guantánamo',
+      'Matanzas de Cuba',
+      'Trinidad de Cuba',
+      'Santiago de Cuba',
     ])
       expect(lugarBloqueado({ direccion: x }), x).toBe('CU');
     for (const x of [
@@ -134,6 +149,14 @@ describe('C-LUGARES-SANCIONADOS · la regla única', () => {
       "Vicente's Cuban Cuisine, Detroit, MI",
       'Calle Cuba, Caracas, Venezuela',
       'Varadero, Miami, FL',
+      'Little Havana',
+      'Calle La Habana, Valencia',
+      'Matanzas',
+      'Trinidad',
+      'Santiago',
+      'Santa Clara',
+      'Damasco',
+      '100 Main St, Damascus, MD',
     ])
       expect(lugarBloqueado({ direccion: x }), x).toBeNull();
     // «La Habana» también es un pueblo de Venezuela: con su punto, decide el punto.
@@ -153,6 +176,7 @@ describe('C-LUGARES-SANCIONADOS · la regla única', () => {
       prefijo: { negocio_lat: 23.11, negocio_lng: -82.37 },
       camello: { destinoLat: 23.11, destinoLng: -82.37 },
       texto: { direccionEntrega: 'Calle 23, La Habana, Cuba' },
+      ciudadSola: { direccion: 'La Habana' },
       pais: { pais: 'CU' },
       ciudad: { ciudad: 'La Habana, Cuba' },
       area: { poligono: [[23.11, -82.37]] },
@@ -161,12 +185,37 @@ describe('C-LUGARES-SANCIONADOS · la regla única', () => {
     for (const datos of [
       { ciudad: 'Cuba', pais: 'US', lat: 38.06, lng: -91.4 },
       { nota: 'quiero un sándwich de Cuba' },
+      { direccion: 'La Habana', lat: 10.16, lng: -68 },
+      { texto: 'soy de La Habana, Cuba' },
+      // Bloqueamos lugares, no personas: quien nació allá y vive en Miami pasa.
+      {
+        nombre: 'Yoel Pérez',
+        nacionalidad: 'CU',
+        lugarNacimiento: 'La Habana, Cuba',
+        paisDocumento: 'CU',
+        direccion: '100 SW 8th St, Miami, FL',
+      },
       { nombre: 'Cuba' },
       { poligono: [[10.1, -68]] },
       null,
       'Cuba',
     ])
       expect(lugarBloqueadoEnDatos(datos)).toBeNull();
+  });
+
+  it('no pesa: un lote de 300 puntos se mira en pocos milisegundos', () => {
+    const lote = {
+      puntos: Array.from({ length: 300 }, (_, i) => ({
+        lat: 10.1 + i / 1e4,
+        lng: -68,
+        precision: 5,
+      })),
+    };
+    lugarBloqueadoEnDatos(lote);
+    const antes = performance.now();
+    for (let i = 0; i < 20; i++) expect(lugarBloqueadoEnDatos(lote)).toBeNull();
+    const ms = (performance.now() - antes) / 20;
+    expect(ms).toBeLessThan(50);
   });
 
   it('el aviso no nombra ningún país', () => {
