@@ -1,3 +1,4 @@
+2026-12-27 · sesión de trenes · entra el guion de Camiones 077b01577de (Venezuela, solo sitio de pruebas; revisor APROBADO según su autor), ya con saludDelGuion · fase-tren-27dic-simulador
 2026-12-27 · sesión de trenes · guion del simulador al día: la entrega se cierra deslizando y el viaje empieza sin código (todos los países) · sin correr todavía contra el sitio de pruebas · fase-tren-27dic-simulador
 2026-12-27 · revisor · dirección larga (C-DIRECCION-LARGA), leído sin pruebas · ok, APROBADO con menores; los menores (emoji partido y recorte de Divoox One) se cierran en el commit siguiente · 14926d77b23
 2026-12-27 · sesión de trenes · tren: una dirección de más de 120 letras ya se busca por su comienzo (C-DIRECCION-LARGA, todos los países) · el primer tren dio rojo en C-GUIONES-SALUD-PROPIA por el guion de Camiones (da025972508: lee la salud sin saludDelGuion); ese guion salió y vuelve a su sesión · fase-tren-27dic-direccion-larga-2
