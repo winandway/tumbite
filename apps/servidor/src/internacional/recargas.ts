@@ -171,6 +171,27 @@ async function recargasDeLaSemana(db: D1Database, usuarioId: string) {
 }
 
 /**
+ * C-MOTIVO-CODIGO-RECARGA (27 dic 2026, Richard por Gerencia) — todos los países. Por qué no entró un
+ * código, en palabras. Solo se mira después de contar el intento fallido, así que el tope por hora es el
+ * mismo. Nunca dice cuál es la otra moneda, el monto, el punto de venta ni quién lo tiene; y si el código
+ * no existe, no dice si es de otra cosa (una invitación, un equipo, una promoción).
+ */
+async function motivoDeNoCanje(db: D1Database, hash: string, moneda: string) {
+  const c = await db
+    .prepare('SELECT estado, moneda FROM codigos_recarga WHERE codigo_hash = ?')
+    .bind(hash)
+    .first<{ estado: string; moneda: string }>();
+  if (!c)
+    return 'No encontramos ese código de recarga. Revísalo: esta casilla es solo para los códigos de un punto de venta.';
+  if (c.estado === 'anulado')
+    return 'Ese código de recarga fue anulado. Pide otro en el punto de venta donde lo compraste.';
+  if (c.estado === 'emitido' && c.moneda !== moneda)
+    return 'Ese código de recarga es de otra moneda y no sirve para tu saldo. Pide uno en la moneda de tu cuenta.';
+  // Ya usado, de otro país con la misma moneda o de un punto desactivado.
+  return 'Ese código no sirve o ya se usó.';
+}
+
+/**
  * El repartidor canjea un código: atómico (solo el primero que lo marca canjeado se lo lleva), con
  * tope de intentos fallidos por hora y límite de recargas por semana del país.
  */
@@ -221,7 +242,7 @@ export async function canjearCodigo(
       )
       .bind(p.repartidorId)
       .run();
-    throw new ErrorDatos('Ese código no sirve o ya se usó.', 'codigo', 409);
+    throw new ErrorDatos(await motivoDeNoCanje(db, hash, p.moneda), 'codigo', 409);
   }
   const c = (await db
     .prepare('SELECT id, monto FROM codigos_recarga WHERE codigo_hash = ?')

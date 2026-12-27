@@ -1634,6 +1634,19 @@ export const MENSAJES_EN = new Map<string, string>([
   ],
   ['Llegaste al máximo de recargas de esta semana.', 'You reached this week’s top-up limit.'],
   ['Ese código no sirve o ya se usó.', 'That code isn’t valid or was already used.'],
+  // C-MOTIVO-CODIGO-RECARGA
+  [
+    'No encontramos ese código de recarga. Revísalo: esta casilla es solo para los códigos de un punto de venta.',
+    'We couldn’t find that top-up code. Check it: this box is only for codes from a point of sale.',
+  ],
+  [
+    'Ese código de recarga fue anulado. Pide otro en el punto de venta donde lo compraste.',
+    'That top-up code was canceled. Ask for another one at the point of sale where you bought it.',
+  ],
+  [
+    'Ese código de recarga es de otra moneda y no sirve para tu saldo. Pide uno en la moneda de tu cuenta.',
+    'That top-up code is in another currency and doesn’t work for your balance. Ask for one in your account’s currency.',
+  ],
   [
     'Las recargas con tarjeta no están activas en este país.',
     'Card top-ups aren’t active in this country.',
