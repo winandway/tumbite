@@ -1,8 +1,12 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { conVentanaPrecision, olvidarVentanaPrecision } from './ventanaPrecision';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  EDAD_LECTURA_WEB_MS,
+  conVentanaPrecision,
+  olvidarVentanaPrecision,
+} from './ventanaPrecision';
 
 /**
  * C-VENTANA-PRECISION-UNA-VEZ (23 dic 2026) — todos los países, Android. Con la «precisión de
@@ -31,7 +35,14 @@ describe('C-VENTANA-PRECISION-UNA-VEZ', () => {
     const raiz = join(import.meta.dirname, '..', '..', '..');
     const archivos = execFileSync(
       'git',
-      ['ls-files', '--', 'apps/cliente/src', 'apps/repartidor/src', 'apps/restaurante/src'],
+      [
+        'ls-files',
+        '--',
+        'apps/cliente/src',
+        'apps/repartidor/src',
+        'apps/restaurante/src',
+        'packages/movil/src',
+      ],
       { cwd: raiz, encoding: 'utf8' },
     )
       .split('\n')
@@ -40,7 +51,7 @@ describe('C-VENTANA-PRECISION-UNA-VEZ', () => {
     let vistas = 0;
     for (const f of archivos) {
       const texto = readFileSync(join(raiz, f), 'utf8');
-      for (const m of texto.matchAll(/\.(?:getCurrentPositionAsync|watchPositionAsync)\(\s*/g)) {
+      for (const m of texto.matchAll(/\b(?:getCurrentPositionAsync|watchPositionAsync)\(\s*/g)) {
         vistas++;
         const sigue = texto.slice(m.index + m[0].length);
         if (!sigue.startsWith('conVentanaPrecision('))
@@ -49,5 +60,44 @@ describe('C-VENTANA-PRECISION-UNA-VEZ', () => {
     }
     expect(vistas).toBeGreaterThan(8);
     expect(sueltas).toEqual([]);
+  });
+});
+
+/**
+ * C-FLEX-UBICACION-FRESCA (26 dic 2026) — todos los países, la web de Driver y del cliente. El navegador
+ * repetía la primera lectura de la página porque expo-location le acepta una de cualquier edad.
+ */
+describe('C-FLEX-UBICACION-FRESCA · la edad de la lectura en la web', () => {
+  beforeEach(olvidarVentanaPrecision);
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('web: lo que pide la persona se mide de nuevo; lo automático, de 3 s como mucho', () => {
+    vi.stubGlobal('document', {});
+    expect(conVentanaPrecision({ accuracy: 4 }, true).maximumAge).toBe(0);
+    expect(conVentanaPrecision({ accuracy: 4 }).maximumAge).toBe(EDAD_LECTURA_WEB_MS);
+    // Menos que la relectura de Puntos por medir: si no, quieto en el punto repetiría la anterior.
+    expect(EDAD_LECTURA_WEB_MS).toBeLessThan(5_000);
+  });
+
+  it('Android y iPhone: las opciones son exactamente las de siempre, sin edad', () => {
+    vi.stubGlobal('document', undefined);
+    expect(conVentanaPrecision({ accuracy: 4 }, true)).toStrictEqual({
+      accuracy: 4,
+      mayShowUserSettingsDialog: true,
+    });
+    expect(conVentanaPrecision({ accuracy: 4 })).toStrictEqual({
+      accuracy: 4,
+      mayShowUserSettingsDialog: false,
+    });
+  });
+
+  it('expo-location en la web sigue dejando que nuestras opciones manden sobre las suyas', () => {
+    const raiz = join(import.meta.dirname, '..', '..', '..');
+    const web = readFileSync(
+      join(raiz, 'node_modules/expo-location/build/ExpoLocation.web.js'),
+      'utf8',
+    );
+    const lectura = web.slice(web.indexOf('async getCurrentPositionAsync(options)'));
+    expect(lectura).toMatch(/maximumAge: Infinity,[\s\S]{0,200}\.\.\.options,\s*\}\);/);
   });
 });

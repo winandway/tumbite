@@ -63,6 +63,39 @@ const ORIGEN = { lat: 25.7617, lng: -80.1918 };
 const DESTINO = { lat: 25.79, lng: -80.13 };
 
 // ─────────────────────────────── Crear la cuenta ───────────────────────────────
+/**
+ * C-FLEX-UBICACION-FRESCA (26 dic 2026): en la web, quien se movió y vuelve a tocar «Usar mi ubicación»
+ * sale con el sitio de AHORA, no con el primero que guardó el navegador. Es la misma lectura
+ * (`miUbicacion`) del punto de recogida; aquí se ve sin cuenta ni pedido.
+ */
+for (const idioma of ['es', 'en'] as const)
+  test(`«Usar mi ubicación» mide de nuevo sin recargar la página (${idioma})`, async ({
+    browser,
+  }) => {
+    const L = TEXTOS[idioma];
+    const ctx = await celular360(browser, idioma);
+    const p = await ctx.newPage();
+    await p.goto('/app/');
+    await p.getByText(L.appCrear).click();
+    await p.getByLabel(L.nombreCompleto).fill(idioma === 'en' ? 'Jordan Lee' : 'Ana López');
+    await p.getByTestId('pasos-siguiente').click();
+    const casilla = p.getByTestId('registro-lugar');
+    const usarMiUbicacion = async () => {
+      await casilla.click();
+      const boton = p.getByTestId('selector-lugar-ubicacion');
+      await expect(p.getByTestId('panel-selector-lugar')).toBeVisible();
+      for (let i = 0; i < 3 && !(await boton.isVisible()); i++)
+        await p.getByTestId('selector-lugar-volver').click();
+      await boton.click();
+    };
+    await usarMiUbicacion();
+    await expect(casilla).toContainText('Miami', { timeout: 20_000 });
+    await ctx.setGeolocation({ latitude: 28.5383, longitude: -81.3792 });
+    await usarMiUbicacion();
+    await expect(casilla).toContainText('Orlando', { timeout: 20_000 });
+    await ctx.close();
+  });
+
 for (const idioma of ['es', 'en'] as const)
   for (const app of [
     { ruta: '/app/', nombre: 'cliente' },
