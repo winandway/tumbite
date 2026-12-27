@@ -1,3 +1,4 @@
+2026-12-27 · sesión de trenes · tren Cuba dos SOLA (64f09f7d814 + papeles 0eb4c5faf6f): el refuerzo salió del tren porque el candado de rutas de Cuba pedía anotar un archivo suyo · en curso · fase-tren-27dic-cuba-dos-sola
 2026-12-27 · sesión de trenes · tren Cuba (EMERGENCIA, Stripe): ningún lugar sancionado en los buscadores (b8629560b3e), sola; no sube sin el visto del revisor · en curso · fase-tren-27dic-cuba
 2026-12-27 · sesión de trenes · tren 911 en las apps: ayuda después de responder + la llamada se abre al instante (948b048ba0e); no sube sin el resultado del emulador · en curso · fase-tren-27dic-911-apps
 2026-12-27 · revisor-calidad · C-LUGARES-SANCIONADOS, segunda vuelta · APROBADO, con menores · 64f09f7d814
