@@ -149,6 +149,7 @@ lugares.get('/lugares/sugerencias', async (c) => {
     text?: { text: string };
     structuredFormat?: { mainText?: { text: string }; secondaryText?: { text: string } };
     distanceMeters?: number;
+    types?: string[];
   };
   const leer = async (resp: Response) =>
     ((await resp.json()) as { suggestions?: { placePrediction?: Prediccion }[] }).suggestions ?? [];
@@ -164,6 +165,9 @@ lugares.get('/lugares/sugerencias', async (c) => {
   const deGoogle = crudas
     .map((x) => x.placePrediction)
     .filter((x): x is Prediccion => Boolean(x?.placeId))
+    // Un país entero nunca es una dirección: fuera en el idioma o alfabeto que venga («Куба»). Google
+    // manda el tipo en esta misma respuesta y cobra por solicitud, no por dato.
+    .filter((x) => !x.types?.includes('country'))
     // C-LUGARES-SANCIONADOS: Google no da el código del país aquí; decide el texto completo y, si viene
     // partido, también el nombre con su zona («Cuba» a secas no trae zona).
     .filter((x) => {
