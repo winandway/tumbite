@@ -311,6 +311,33 @@ describe('C-CAMIONES-CLASIFICADOS: «Cargas para tu camión» salta sola', () =>
     expect(veces('GET', '/camiones/cargas')).toBe(2);
   });
 
+  it('su precio que ya venció lo dice con el monto, y no le pide que conteste ni que se conecte', async () => {
+    const mia = { ...PERDIDA, miPrecio: 18_000, moneda: 'USD', estabaConectado: null };
+    cargas = {
+      abierto: true,
+      cargas: [],
+      perdidas: [mia, { ...mia, id: 'p2', motivo: 'vencida' }],
+    };
+    abrir();
+    const texto = (await screen.findByTestId('camiones-hoja-perdidas')).textContent;
+    expect(texto).toMatch(
+      /Tu precio de .*180.* por la carga de Valencia a Valera ya venció: la tomó otro camión\./,
+    );
+    expect(texto).toMatch(/Tu precio de .*180.* por la carga de Valencia a Valera ya venció\./);
+    expect(texto).not.toMatch(/desconectado|Contesta apenas|no estabas conectado/);
+  });
+
+  it('dice hasta cuándo vale el precio que va a mandar, en la hora de la ciudad', async () => {
+    cargas = {
+      abierto: true,
+      cargas: [{ ...CARGA, venceEn: '2026-12-29T04:00:00.000Z', zonaHoraria: 'America/Caracas' }],
+      perdidas: [],
+    };
+    abrir();
+    const linea = await screen.findByTestId('camiones-vale-hasta');
+    expect(linea.textContent).toMatch(/^Tu precio vale hasta el 28 .*11:59 p\. m\.\.?$/);
+  });
+
   it('lo que se perdió: gris, sin botones, con ánimo, y una sola vez', async () => {
     cargas = {
       abierto: true,

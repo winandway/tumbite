@@ -101,6 +101,14 @@ export function finDelDia(dia: string, zonaHoraria: string): number {
   return utc - (Date.parse(`${l.hoy}T${String(l.hora).padStart(2, '0')}:00:00Z`) - utc);
 }
 
+/** Cuándo vence una carga, y con ella los precios que le contestaron: al pasar su día o a los siete días. */
+export const venceCarga = (
+  g: { dia: string; creado_en: string },
+  zonaHoraria: string,
+  cfg: Pick<ConfigCamiones, 'diasAbierta'>,
+): number =>
+  Math.min(finDelDia(g.dia, zonaHoraria), aMs(g.creado_en) + cfg.diasAbierta * 86_400_000);
+
 /** El día de un flete: de hoy a tres meses. Vale al publicar, al republicar, en el acuerdo y al moverlo. */
 export function exigirDiaDeFlete(dia: string, hoy: string): void {
   if (!esDia(dia) || dia < hoy)

@@ -170,7 +170,7 @@ describe('C-CAMIONES-CLASIFICADOS · Camiones en Países y servicios', () => {
     // Solo los interruptores que hacen algo: nada de compartir el celular.
     const ajustes = within(screen.getByTestId('camiones-ajustes'));
     expect(ajustes.getAllByRole('checkbox')).toHaveLength(5);
-    expect(ajustes.getAllByRole('spinbutton')).toHaveLength(16);
+    expect(ajustes.getAllByRole('spinbutton')).toHaveLength(13);
     expect((screen.getByTestId('camiones-bannerInicio') as HTMLInputElement).checked).toBe(true);
     const guardar = screen.getByRole('button', { name: 'Guardar los cambios de Camiones' });
     expect((guardar as HTMLButtonElement).disabled).toBe(true);

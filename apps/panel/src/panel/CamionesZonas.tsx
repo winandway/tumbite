@@ -70,13 +70,8 @@ const T = {
       silencioDesde: 'Sin mensajes de texto desde las (hora)',
       silencioHasta: 'Sin mensajes de texto hasta las (hora)',
       calificacionDiasCiega: 'Días para publicar una calificación sin la del otro',
-      refVan: 'Referencia: centavos de dólar por kilómetro, van (sin la comisión)',
-      ref350: 'Referencia: centavos de dólar por kilómetro, camión 350 (sin la comisión)',
-      refCerrado: 'Referencia: centavos de dólar por kilómetro, camión cava (sin la comisión)',
-      refRefrigerado:
-        'Referencia: centavos de dólar por kilómetro, camión refrigerado (sin la comisión)',
-      refMudanza:
-        'Referencia: centavos de dólar por kilómetro, camión de mudanza (sin la comisión)',
+      refDesde: 'Referencia: desde cuántos centavos de dólar por kilómetro recibe el conductor',
+      refHasta: 'Referencia: hasta cuántos centavos de dólar por kilómetro recibe el conductor',
     },
     acuerdos: 'Acuerdos',
     sinAcuerdos: 'Todavía no hay acuerdos.',
@@ -175,11 +170,8 @@ const T = {
       silencioDesde: 'No text messages from (hour)',
       silencioHasta: 'No text messages until (hour)',
       calificacionDiasCiega: 'Days to publish a rating without the other one',
-      refVan: 'Reference: US cents per kilometer, van (before commission)',
-      ref350: 'Reference: US cents per kilometer, stake truck (before commission)',
-      refCerrado: 'Reference: US cents per kilometer, box truck (before commission)',
-      refRefrigerado: 'Reference: US cents per kilometer, refrigerated truck (before commission)',
-      refMudanza: 'Reference: US cents per kilometer, moving truck (before commission)',
+      refDesde: 'Reference: lowest US cents per kilometer the driver receives',
+      refHasta: 'Reference: highest US cents per kilometer the driver receives',
     },
     acuerdos: 'Deals',
     sinAcuerdos: 'There are no deals yet.',
@@ -308,11 +300,8 @@ const TOPES = [
   'silencioDesde',
   'silencioHasta',
   'calificacionDiasCiega',
-  'refVan',
-  'ref350',
-  'refCerrado',
-  'refRefrigerado',
-  'refMudanza',
+  'refDesde',
+  'refHasta',
 ] as const;
 const TOTALES = ['cargas7', 'respuestas7', 'acuerdos7', 'avisosCelular7', 'smsHoy'] as const;
 

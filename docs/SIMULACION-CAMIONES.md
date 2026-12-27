@@ -976,21 +976,28 @@ Lo decidió Richard el 26 de diciembre de 2026: «Sí, que lo diga». El pago si
 ### 49. Publica su carga y ve entre cuánto y cuánto suele costar
 
 - **Nace apagado.** Sin encenderlo no se ve nada ni se consulta ninguna ruta.
-- **Encendido:** al publicar, en la pantalla de su carga lee una línea: «Precio de referencia para 100 km: entre … y …. El precio final lo acuerdan ustedes». Sigue ahí cuando le llegan los precios, para comparar.
-- **El conductor ve el mismo rango** donde pone su precio, con la comisión incluida, y debajo lo que de verdad le queda. Puede pedir más o menos: nada lo frena.
-- **La comisión va encima** (2 dólares por kilómetro son 2,30 con el 15 % y 2,20 con el 10 %), pero se cobra sobre el precio acordado: de 2,30 le quedan 1,955, no 2. Su tarjeta de ganancia lo dice.
+- **Encendido:** al publicar, en la pantalla de su carga lee una línea: «Precio de referencia en camión para 100 km: entre … y … en total. El precio final lo acuerdan ustedes». Sigue ahí cuando le llegan los precios, para comparar.
+- **El conductor ve el mismo total** donde pone su precio, y al lado lo que le queda a él. Puede pedir más o menos: nada lo frena.
+- **El rango es lo que recibe el conductor:** de 2 a 3 dólares por kilómetro. Con el 15 % de comisión, el cliente ve de 2,35 a 3,53; con el 10 %, de 2,22 a 3,33. En 100 km al 15 %, el cliente lee entre 235 y 353, y a él le quedan entre 200 y 300.
 
 ### 50. No se puede medir la ruta
 
 - **Sin los dos puntos en el mapa, sin camino por carretera, con el cupo del día gastado o con el mapa caído:** la carga se publica igual y no se dice nada. Nunca se muestra un número estimado en línea recta.
 - **Cambia la recogida o la entrega:** la ruta vieja se borra y se mide otra vez. Si la nueva no se puede medir, la línea desaparece.
 - **La publica otra vez con otro día:** usa la misma ruta, sin otra consulta.
-- **La ciudad no tiene comisión puesta:** no sale el rango; no se inventa un cero.
+- **La ciudad no tiene comisión puesta:** no sale el rango; no se inventa un cero. Tampoco si la comisión tiene un mínimo, un tope o es un monto fijo.
 
-### 51. Pickups
+### 51. Pickups y vans
 
-- **Carga para una pickup, o un conductor que solo tiene pickup:** no ve ningún rango. No tenemos dato.
-- **Carga liviana para todos:** el cliente ve el rango desde la van. Una pickup puede contestar más barato, y es normal.
+- **Carga para una pickup o una van, o un conductor que solo tiene una de ellas:** no ve ningún rango. No tenemos dato.
+- **Carga liviana para todos:** la línea dice «en camión». Una pickup o una van puede contestar más barato, y es normal.
+
+### 52. Hasta cuándo vale un precio
+
+- **Vale lo que vale la carga:** hasta que pase su día o hasta los siete días, lo que llegue primero. Los dos leen la misma fecha y hora, en la hora de la ciudad de recogida.
+- **La carga vence, el cliente la cierra o la toma otro:** al conectarse, el conductor lee «Tu precio de … por la carga de … a … ya venció». Sale una sola vez en ese teléfono, junto con lo que se perdió, tres como mucho.
+- **Retiró su precio, o la contrató él:** no se le dice nada.
+- **El cliente abre una carga vencida:** sus precios siguen a la vista con «Estos precios ya vencieron», y puede publicarla otra vez.
 
 ## Resumen de huecos por gravedad
 

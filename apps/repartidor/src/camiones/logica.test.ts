@@ -293,6 +293,10 @@ describe('C-CAMIONES-CLASIFICADOS: la hoja «Cargas para tu camión»', () => {
     expect(ids(perdidasNuevas(l, sumarVistas(SIN_VISTAS, [], ['a', 'b'])))).toEqual(['c', 'd']);
     // Le saltó y no contestó: no es cierto que «no estaba conectado».
     expect(ids(perdidasNuevas(l, sumarVistas(SIN_VISTAS, ['a'], [])))).toEqual(['b', 'c', 'd']);
+    // El precio que mandó y ya venció sí se le dice, aunque haya visto la carga; y una sola vez.
+    const mia = { ...perdida('m'), miPrecio: 18_000, moneda: 'USD' };
+    expect(ids(perdidasNuevas([mia], sumarVistas(SIN_VISTAS, ['m'], [])))).toEqual(['m']);
+    expect(perdidasNuevas([mia], sumarVistas(SIN_VISTAS, ['m'], ['m']))).toEqual([]);
     expect(perdidasNuevas(undefined, SIN_VISTAS)).toEqual([]);
   });
   it('lo recuerda el teléfono: se lee de vuelta, no crece sin fin y aguanta un dato roto', () => {

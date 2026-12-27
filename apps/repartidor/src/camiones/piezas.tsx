@@ -8,6 +8,7 @@ import {
   formatearMonto,
   type PrecioReferencia,
   textoPrecioReferencia,
+  textoValeHasta,
 } from '@tumbite/compartido';
 import {
   BarraQueLate,
@@ -153,6 +154,25 @@ export function LineaReferencia({
       {textoPrecioReferencia(referencia, 'conductor', idioma === 'en' ? 'en' : 'es')}
     </Text>
   ) : null;
+}
+
+/** Hasta cuándo vale el precio que manda (o que ya mandó). */
+export function LineaVence({
+  carga,
+  idioma,
+}: {
+  carga: { venceEn?: string; zonaHoraria?: string };
+  idioma: Idioma;
+}) {
+  const t = useTextos(idioma);
+  if (!carga.venceEn || !carga.zonaHoraria) return null;
+  return (
+    <Text style={LETRA.secundario} testID="camiones-vale-hasta">
+      {t.precioHasta(
+        textoValeHasta(carga.venceEn, carga.zonaHoraria, idioma === 'en' ? 'en' : 'es'),
+      )}
+    </Text>
+  );
 }
 
 /** Los datos de la carga, un renglón por dato, en la tarjeta de borde negro. */

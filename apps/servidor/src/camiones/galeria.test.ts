@@ -287,6 +287,19 @@ describe('C-CAMIONES-GALERIA', () => {
     expect((await ver(s, f!.url, ana.rep.token)).status).toBe(200);
   });
 
+  it('la foto que espera no lo frena: contesta con su precio igual', async () => {
+    const { s, ana } = await conCamion();
+    await suya(s, ana, 1);
+    const carga = await s.publicar();
+    expect(
+      (
+        await ana.yo('PUT', `/datos/conductor/camiones/cargas/${carga}/respuesta`, {
+          precio: 4_000,
+        })
+      ).estado,
+    ).toBe(200);
+  });
+
   it('cae en la bandeja del equipo y sale al publicarla', async () => {
     const { s, ana } = await conCamion();
     await s.m.DB.prepare('UPDATE usuarios SET es_prueba = 0 WHERE id = ?').bind(ana.rep.id).run();

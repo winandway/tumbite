@@ -9,6 +9,7 @@
  * Plano: docs/PLANO-CAMIONES-CLASIFICADOS.md. Ficha: docs/investigaciones-rea/2026-12-26-camiones-clasificados.md.
  * Sin React ni red: lo leen el servidor, el panel, la app del cliente y Driver.
  */
+import { formatearFechaHora } from './formatoHora';
 import {
   RANGO_CARGA,
   type VehiculoCarga,
@@ -84,15 +85,12 @@ export interface ConfigCamiones {
   /** Interruptor: el rango de precio de referencia por la ruta (C-CAMIONES-REFERENCIA). Nace apagado. */
   precioReferencia: boolean;
   /**
-   * Centavos de dólar por kilómetro de cada tipo de camión, SIN la comisión de Divoox (se suma al
-   * mostrar). De 2 a 3 dólares lo dijo Richard; el reparto entre tipos es una propuesta, no un dato
-   * medido. La pickup no está: no hay dato.
+   * De cuánto a cuánto RECIBE el conductor por kilómetro, en centavos de dólar, sin la comisión de
+   * Divoox. De 2 a 3 dólares lo dijo Richard; es un solo rango para 350, cava, refrigerado y mudanza,
+   * porque no hay dato para repartirlo. De la pickup y la van no hay dato: no llevan rango.
    */
-  refVan: number;
-  ref350: number;
-  refCerrado: number;
-  refRefrigerado: number;
-  refMudanza: number;
+  refDesde: number;
+  refHasta: number;
 }
 
 export const CONFIG_CAMIONES_FABRICA: ConfigCamiones = {
@@ -112,11 +110,8 @@ export const CONFIG_CAMIONES_FABRICA: ConfigCamiones = {
   calificacionDiasCiega: 14,
   bannerInicio: true,
   precioReferencia: false,
-  refVan: 200,
-  ref350: 225,
-  refCerrado: 250,
-  refRefrigerado: 275,
-  refMudanza: 300,
+  refDesde: 200,
+  refHasta: 300,
 };
 
 const ENTEROS: ReadonlyArray<[keyof ConfigCamiones, number, number]> = [
@@ -131,11 +126,8 @@ const ENTEROS: ReadonlyArray<[keyof ConfigCamiones, number, number]> = [
   ['cambiosDePrecio', 0, 20],
   ['radioCercaKm', 0, 500],
   ['calificacionDiasCiega', 1, 60],
-  ['refVan', 1, 2000],
-  ['ref350', 1, 2000],
-  ['refCerrado', 1, 2000],
-  ['refRefrigerado', 1, 2000],
-  ['refMudanza', 1, 2000],
+  ['refDesde', 1, 2000],
+  ['refHasta', 1, 2000],
 ];
 const INTERRUPTORES: ReadonlyArray<keyof ConfigCamiones> = [
   'smsActivo',
@@ -207,18 +199,32 @@ export function capacidadKgDeCamion(
   return v ? CAPACIDAD_KG[v] : 0;
 }
 
-/** El precio de referencia de una ruta, en centavos y con la comisión adentro. Es una guía, no un tope. */
+/** El precio de referencia de una ruta, en centavos: es lo que paga el cliente. Es una guía, no un tope. */
 export interface PrecioReferencia {
   km: number;
   desde: number;
   hasta: number;
   moneda: string;
+  /** Solo para el conductor: lo que recibe él de cada punta, ya sin la comisión. */
+  recibes?: { desde: number; hasta: number };
 }
 
+/** Los camiones con dato: de la pickup y la van no se dice nada. */
+const CON_REFERENCIA: readonly VehiculoCarga[] = [
+  'camion_350',
+  'camion_cerrado',
+  'camion_refrigerado',
+  'camion_mudanza',
+];
+export const camionConReferencia = (carroceria: string | null | undefined): boolean => {
+  const v = vehiculoDeCarroceria(carroceria);
+  return v !== null && CON_REFERENCIA.includes(v);
+};
+
 /**
- * C-CAMIONES-REFERENCIA — Venezuela. Del camión más barato al más caro de los que pueden con ese peso
- * (o solo el suyo, si la carga es para uno). `null` = no se dice nada: no hay ruta, o es una pickup,
- * de la que no tenemos dato.
+ * C-CAMIONES-REFERENCIA — Venezuela. Un solo rango por kilómetro para los camiones. Los montos son lo que
+ * recibe el conductor; aquí sale lo que paga el cliente, con la comisión adentro: 200 que recibe él, con
+ * el 15 %, son 235 (y no 230, porque la comisión se cobra sobre el precio completo). `null` = no se dice nada.
  */
 export function precioDeReferencia(
   a: {
@@ -232,53 +238,52 @@ export function precioDeReferencia(
   },
   cfg: ConfigCamiones,
 ): PrecioReferencia | null {
-  if (!a.metros || a.metros < 1_000) return null;
-  const tipos: [VehiculoCarga, number][] = [
-    ['van', cfg.refVan],
-    ['camion_350', cfg.ref350],
-    ['camion_cerrado', cfg.refCerrado],
-    ['camion_refrigerado', cfg.refRefrigerado],
-    ['camion_mudanza', cfg.refMudanza],
-  ];
-  const suyo = a.carroceria ? vehiculoDeCarroceria(a.carroceria) : null;
-  const montos = tipos
-    .filter(([tipo]) =>
-      a.carroceria ? tipo === suyo : capacidadKgDeCamion(tipo, null) >= (a.pesoKg ?? 0),
-    )
-    .map(([, monto]) => monto);
-  if (!montos.length) return null;
+  if (!a.metros || a.metros < 1_000 || a.comisionPb < 0 || a.comisionPb >= 10_000) return null;
+  const alguno = a.carroceria
+    ? camionConReferencia(a.carroceria)
+    : CON_REFERENCIA.some((tipo) => capacidadKgDeCamion(tipo, null) >= (a.pesoKg ?? 0));
+  if (!alguno) return null;
   const km = Math.round(a.metros / 1000);
   // En dólares enteros: los centavos dirían una precisión que no tiene.
-  const precio = (porKm: number) =>
-    Math.round((km * porKm * (10_000 + a.comisionPb)) / 1_000_000) * 100;
+  const paga = (porKm: number) => Math.round((km * porKm * 100) / (10_000 - a.comisionPb)) * 100;
   return {
     km,
-    desde: precio(Math.min(...montos)),
-    hasta: precio(Math.max(...montos)),
+    desde: paga(Math.min(cfg.refDesde, cfg.refHasta)),
+    hasta: paga(Math.max(cfg.refDesde, cfg.refHasta)),
     moneda: a.moneda,
   };
 }
 
-/** Esa guía en una línea. Al cliente no se le habla de comisión; al conductor se le dice que ya va adentro. */
+/** El mismo rango para el conductor, con lo que le queda a él según SU comisión. */
+export const referenciaDelConductor = (
+  r: PrecioReferencia,
+  comisionPb: number,
+): PrecioReferencia => {
+  const queda = (m: number) => Math.round((m * (10_000 - comisionPb)) / 1_000_000) * 100;
+  return { ...r, recibes: { desde: queda(r.desde), hasta: queda(r.hasta) } };
+};
+
+/** Esa guía en palabras. Al cliente no se le habla de comisión; al conductor se le dice cuánto le queda. */
 export function textoPrecioReferencia(
   r: PrecioReferencia,
   quienMira: 'cliente' | 'conductor',
   idioma: 'es' | 'en',
 ): string {
-  const [desde, hasta] = [r.desde, r.hasta].map((m) => formatearMonto(m, r.moneda, idioma));
-  const uno = r.desde === r.hasta;
+  const entre = (x: { desde: number; hasta: number }) => {
+    const [desde, hasta] = [x.desde, x.hasta].map((m) => formatearMonto(m, r.moneda, idioma));
+    if (x.desde === x.hasta) return idioma === 'en' ? `around ${desde}` : `cerca de ${desde}`;
+    return idioma === 'en' ? `between ${desde} and ${hasta}` : `entre ${desde} y ${hasta}`;
+  };
   if (idioma === 'en') {
-    const rango = uno ? `around ${desde}` : `between ${desde} and ${hasta}`;
-    const base = `Reference price for ${Math.round(r.km * 0.621371)} mi: ${rango}`;
-    return quienMira === 'cliente'
-      ? `${base}. You two agree on the final price.`
-      : `${base}, commission included. You set your own price.`;
+    const base = `Reference price by truck for ${Math.round(r.km * 0.621371)} mi: ${entre(r)}`;
+    if (quienMira === 'cliente') return `${base} in total. You two agree on the final price.`;
+    const tuyo = r.recibes ? ` You keep ${entre(r.recibes)}.` : '';
+    return `${base}, paid by the customer.${tuyo} You set your own price.`;
   }
-  const rango = uno ? `cerca de ${desde}` : `entre ${desde} y ${hasta}`;
-  const base = `Precio de referencia para ${r.km} km: ${rango}`;
-  return quienMira === 'cliente'
-    ? `${base}. El precio final lo acuerdan ustedes.`
-    : `${base}, con la comisión incluida. El precio lo pones tú.`;
+  const base = `Precio de referencia en camión para ${r.km} km: ${entre(r)}`;
+  if (quienMira === 'cliente') return `${base} en total. El precio final lo acuerdan ustedes.`;
+  const tuyo = r.recibes ? ` Te quedan ${entre(r.recibes)}.` : '';
+  return `${base}, que paga el cliente.${tuyo} El precio lo pones tú.`;
 }
 
 /**
@@ -423,7 +428,15 @@ export interface CargaPerdida {
   ciudadEntregar?: string;
   /** Si estaba conectado cuando le llegó el aviso; `null` = no se anotó, no se afirma nada. */
   estabaConectado?: boolean | null;
+  /** Lo que él había pedido, si contestó con su precio: ese precio ya venció. */
+  miPrecio?: number | null;
+  moneda?: string;
 }
+
+/** Hasta cuándo vale un precio: el momento en que vence su carga, en la hora de su ciudad. */
+export const textoValeHasta = (venceEn: string, zonaHoraria: string, idioma: 'es' | 'en'): string =>
+  // Un minuto antes: la que vence a las doce de la noche dice las 11:59 de ese día.
+  formatearFechaHora(Date.parse(venceEn) - 60_000, { idioma, formato: '12', zona: zonaHoraria });
 
 /**
  * C-CAMIONES-PERMISOS (26 dic 2026, orden de Richard por Gerencia) — Venezuela. Qué tipo de carga es, de un
@@ -604,6 +617,8 @@ export interface CargaPublicada extends Mudanza {
   avisados: number;
   /** De esos, cuántos NO son de la ciudad de recogida (cercanos o del destino). */
   avisadosFuera?: number;
+  /** Cuándo vence, y con ella los precios que le contestaron. */
+  venceEn?: string;
   /** Peso aproximado en kilos (null = el cliente no lo dijo). */
   pesoKg?: number | null;
   creadaEn: string;

@@ -1,3 +1,4 @@
+import { CIUDAD_PRUEBAS_VENEZUELA as CCS } from '@tumbite/compartido';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CARGA, MANANA, escena } from '../pruebas/camiones';
 import { URL_RUTAS, claveContadorRutas } from '../rutaPorCalles';
@@ -47,8 +48,9 @@ async function conRuta(
     )?.n ?? 0;
   return { s, google, ver, leToca, contador, consultas: () => consultas };
 }
-// 100 km: de 2 a 3 dólares por kilómetro, más el 15 %.
-const RANGO = { km: 100, desde: 23_000, hasta: 34_500, moneda: 'USD' };
+// 100 km: el conductor recibe de 2 a 3 dólares por kilómetro; con el 15 %, el cliente paga 235 a 353.
+const RANGO = { km: 100, desde: 23_500, hasta: 35_300, moneda: 'USD' };
+const PARA_EL = { ...RANGO, recibes: { desde: 20_000, hasta: 30_000 } };
 
 describe('C-CAMIONES-REFERENCIA', () => {
   it('apagado de fábrica: ni se dice nada ni se le pregunta a Google', async () => {
@@ -57,23 +59,46 @@ describe('C-CAMIONES-REFERENCIA', () => {
     expect(x.consultas()).toBe(0);
   });
 
-  it('encendido, el cliente y el conductor ven el mismo rango, con la comisión encima', async () => {
+  it('encendido, los dos ven lo que paga el cliente, y solo el conductor lo que le queda', async () => {
     const x = await conRuta();
     const ana = await x.s.camionero('Ana Camionera');
     const carga = await x.s.publicar(PUNTOS);
     expect((await x.ver(carga)).referencia).toEqual(RANGO);
-    expect((await x.leToca(ana)).referencia).toEqual(RANGO);
+    expect((await x.leToca(ana)).referencia).toEqual(PARA_EL);
     // Mirar no vuelve a preguntar.
     expect(x.consultas()).toBe(1);
   });
 
-  it('usa la comisión de la ciudad: con el 10 %, 2 dólares son 2,20', async () => {
+  it('usa la comisión de la ciudad: con el 10 %, para que reciba 200 se pagan 222', async () => {
     const x = await conRuta({ comision: 1000 });
-    expect((await x.ver(await x.s.publicar(PUNTOS))).referencia).toMatchObject({ desde: 22_000 });
+    expect((await x.ver(await x.s.publicar(PUNTOS))).referencia).toMatchObject({
+      desde: 22_200,
+      hasta: 33_300,
+    });
   });
 
   it('sin comisión puesta no se inventa un cero: no sale el rango', async () => {
     const x = await conRuta({ comision: null });
+    expect((await x.ver(await x.s.publicar(PUNTOS))).referencia).toBeNull();
+  });
+
+  it('si la comisión no es un porcentaje parejo (con tope), no sale el rango', async () => {
+    const x = await conRuta({ comision: null });
+    const r = await x.s.equipo('POST', '/datos/admin/finanzas/politicas', {
+      nombre: 'Comisión con tope de prueba',
+      servicio: 'car',
+      tipoCuenta: 'conductor',
+      pais: 'VE',
+      ciudad: CCS.id,
+      modalidad: 'prepago',
+      moneda: 'USD',
+      regla: { tipo: 'porcentaje', pb: 1500, maximo: 2_000 },
+      prioridad: 60,
+      motivo: 'Orden de prueba',
+      revisionLegalAprobada: true,
+      revisionLegalNota: 'Revisión legal de prueba',
+    });
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
     expect((await x.ver(await x.s.publicar(PUNTOS))).referencia).toBeNull();
   });
 
@@ -97,19 +122,26 @@ describe('C-CAMIONES-REFERENCIA', () => {
     expect((await x.ver(await x.s.publicar(PUNTOS))).referencia).toBeNull();
   });
 
-  it('para un solo camión, el monto de su tipo; con una pickup no se dice nada a ninguno', async () => {
+  it('para un solo camión, el mismo rango; con una pickup o una van no se dice nada a ninguno', async () => {
     const x = await conRuta();
     const ana = await x.s.camionero('Ana Camionera', 2_000, 'camion_mudanza');
     const beto = await x.s.camionero('Beto Pickup', 2_000, 'pickup');
     const paraAna = await x.s.publicar({ ...PUNTOS, camionId: ana.camion });
-    expect((await x.ver(paraAna)).referencia).toMatchObject({ desde: 34_500, hasta: 34_500 });
-    expect((await x.leToca(ana)).referencia).toMatchObject({ desde: 34_500, hasta: 34_500 });
-    const paraBeto = await x.s.publicar({ ...PUNTOS, camionId: beto.camion });
-    expect((await x.ver(paraBeto)).referencia).toBeNull();
-    // Y en una carga para todos, el de la pickup tampoco lo ve.
+    expect((await x.ver(paraAna)).referencia).toEqual(RANGO);
+    expect((await x.leToca(ana)).referencia).toEqual(PARA_EL);
+    const cora = await x.s.camionero('Cora Van', 2_000, 'van');
+    for (const c of [beto, cora]) {
+      const suya = await x.s.publicar({ ...PUNTOS, camionId: c.camion });
+      expect((await x.ver(suya)).referencia).toBeNull();
+      await x.s.yo('POST', `/datos/camiones/cargas/${suya}/cerrar`, {});
+    }
+    // Y en una carga para todos, ellos tampoco lo ven.
     await x.s.publicar(PUNTOS);
-    for (const g of (await beto.yo('GET', '/datos/conductor/camiones/cargas')).datos.cargas)
-      expect(g.referencia).toBeNull();
+    for (const c of [beto, cora]) {
+      const { cargas } = (await c.yo('GET', '/datos/conductor/camiones/cargas')).datos;
+      expect(cargas.length).toBeGreaterThan(0);
+      for (const g of cargas) expect(g.referencia).toBeNull();
+    }
   });
 
   it('cambiar un lugar mide otra vez; cambiar lo que lleva, no; publicarla otra vez, tampoco', async () => {

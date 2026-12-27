@@ -13,6 +13,7 @@ import {
   LARGO_LUGAR,
   LARGO_QUE_LLEVA,
   type PasoCamion,
+  camionConReferencia,
   capacidadDeCamion,
   cargaVigente,
   motivoDeFoto,
@@ -20,8 +21,8 @@ import {
   nombreDeCamion,
   precioDeReferencia,
   primerNombre,
+  referenciaDelConductor,
   repartoDeAcuerdo,
-  vehiculoDeCarroceria,
 } from '@tumbite/compartido';
 import type { Env } from '../env';
 import { nuevoId } from '../cripto';
@@ -31,7 +32,7 @@ import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { avisarA } from './avisos';
-import { comisionDeReferencia } from './referencia';
+import { comisionDeReferencia, comisionSuya } from './referencia';
 import {
   agregarFoto,
   clavesDe,
@@ -58,8 +59,8 @@ import {
   SQL_CAPACIDAD_KG,
   SQL_FLETE_VIVO,
   aMs,
+  venceCarga,
   abiertoEn,
-  finDelDia,
   acuerdoDelHilo,
   acuerdoPorId,
   acuerdoPublico,
@@ -322,25 +323,29 @@ const DIAS_PERDIDAS = 7;
 const TOPE_PERDIDAS = 3;
 
 /**
- * Lo que se perdió: cargas que se le avisaron, no contestó y ya no están abiertas, de los últimos siete
- * días y tres como mucho. Se calcula al leer: mirar no escribe. La que contestó (con precio o con «no me
- * interesa») no se la perdió, ni la que contrató él.
+ * Lo que ya no está, de los últimos siete días y tres como mucho: cargas que se le avisaron y no
+ * contestó, y los precios que mandó y nadie tomó, que ya vencieron (la carga venció, se cerró o la tomó
+ * otro). Se calcula al leer: mirar no escribe. No salen la de «no me interesa», la que le retiró el
+ * precio ni la que contrató él.
  */
 async function cargasPerdidas(db: D1Database, conductorId: string, cfg: ConfigCamiones) {
   const { results } = await db
     .prepare(
       `SELECT g.id, z.nombre AS recoger, COALESCE(ze.nombre, g.entregar) AS entregar, g.estado, g.dia,
               COALESCE(ze.nombre, '') AS ciudadEntregar, s.conectado,
+              r.precio AS miPrecio, r.moneda,
               g.creado_en, g.actualizado_en, z.zona_horaria AS zonaHoraria,
               (SELECT a.aceptado_en FROM camiones_acuerdos a WHERE a.carga_id = g.id AND a.estado = 'aceptado') AS tomadaEn
-         FROM camiones_avisos s
-         JOIN camiones_cargas g ON g.id = s.carga_id
+         FROM camiones_cargas g
          JOIN zonas z ON z.id = g.zona_id
          LEFT JOIN zonas ze ON ze.id = g.zona_entrega_id
-        WHERE s.conductor_id = ?1 AND s.canal = 'aviso'
+         LEFT JOIN camiones_avisos s ON s.carga_id = g.id AND s.conductor_id = ?1 AND s.canal = 'aviso'
+         LEFT JOIN camiones_respuestas r ON r.carga_id = g.id AND r.conductor_id = ?1
+        WHERE g.id IN (SELECT carga_id FROM camiones_avisos WHERE conductor_id = ?1 AND canal = 'aviso'
+                       UNION SELECT carga_id FROM camiones_respuestas WHERE conductor_id = ?1 AND estado = 'enviada')
           AND g.creado_en > datetime('now', ?2) AND g.que_lleva != ''
           AND ${sqlSinBloqueo('g.cliente_id', '?1')}
-          AND NOT EXISTS (SELECT 1 FROM camiones_respuestas r WHERE r.carga_id = g.id AND r.conductor_id = ?1)
+          AND COALESCE(r.estado, 'enviada') = 'enviada'
           AND NOT EXISTS (SELECT 1 FROM camiones_acuerdos a WHERE a.carga_id = g.id AND a.conductor_id = ?1 AND a.paso IS NOT NULL)
         ORDER BY g.creado_en DESC LIMIT 60`,
     )
@@ -352,6 +357,8 @@ async function cargasPerdidas(db: D1Database, conductorId: string, cfg: ConfigCa
       entregar: string;
       ciudadEntregar: string;
       conectado: number | null;
+      miPrecio: number | null;
+      moneda: string | null;
       estado: string;
       dia: string;
       creado_en: string;
@@ -362,10 +369,7 @@ async function cargasPerdidas(db: D1Database, conductorId: string, cfg: ConfigCa
   const ahora = Date.now();
   const perdidas: CargaPerdida[] = [];
   for (const g of results) {
-    const vence = Math.min(
-      finDelDia(g.dia, g.zonaHoraria),
-      aMs(g.creado_en) + cfg.diasAbierta * 86_400_000,
-    );
+    const vence = venceCarga(g, g.zonaHoraria, cfg);
     if (g.estado === 'abierta' && vence > ahora) continue;
     const ms = g.tomadaEn
       ? aMs(g.tomadaEn)
@@ -381,7 +385,9 @@ async function cargasPerdidas(db: D1Database, conductorId: string, cfg: ConfigCa
       cuando: new Date(ms).toISOString().slice(0, 19).replace('T', ' '),
       ciudadRecoger: g.recoger,
       ciudadEntregar: g.ciudadEntregar,
-      estabaConectado: g.conectado === null ? null : g.conectado === 1,
+      // Contestó: estuvo ahí. No se le dice que la perdió por estar desconectado.
+      estabaConectado: g.miPrecio !== null || g.conectado === null ? null : g.conectado === 1,
+      ...(g.miPrecio !== null ? { miPrecio: g.miPrecio, moneda: g.moneda ?? '' } : {}),
     });
   }
   return perdidas.sort((a, b) => (a.cuando < b.cuando ? 1 : -1)).slice(0, TOPE_PERDIDAS);
@@ -434,7 +440,7 @@ camionesConductor.get('/conductor/camiones/cargas', async (c) => {
     if (!abiertas.has(g.zona_id)) abiertas.set(g.zona_id, await abiertoEn(db, g.zona_id, u.id));
   const ahora = Date.now();
   const cargas = [];
-  const comisiones = new Map<string, number | null>();
+  const comisiones = new Map<string, { ciudad: number | null; suya: number | null }>();
   for (const g of results) {
     if (!abiertas.get(g.zona_id)) continue;
     const { hoy } = relojDe(g.zonaHoraria);
@@ -446,15 +452,17 @@ camionesConductor.get('/conductor/camiones/cargas', async (c) => {
       camiones.find((v) => v.id === g.camion_id) ||
       camiones.find((v) => v.kg >= (g.peso_kg ?? 0)) ||
       camiones[0];
-    // C-CAMIONES-REFERENCIA: el mismo rango que ve el cliente. Al de la pickup no: no tenemos dato.
-    if (g.ruta_m && !comisiones.has(g.zona_id))
-      comisiones.set(
-        g.zona_id,
-        await comisionDeReferencia(db, cfg, { id: g.zona_id, pais: g.pais, moneda: g.moneda }),
-      );
-    const comisionPb = comisiones.get(g.zona_id) ?? null;
-    const referencia =
-      comisionPb === null || vehiculoDeCarroceria(suyo?.carroceria) === 'pickup'
+    // C-CAMIONES-REFERENCIA: el mismo rango que ve el cliente, y lo que le queda a él. Al de la pickup
+    // o la van no: no tenemos dato.
+    if (g.ruta_m && !comisiones.has(g.zona_id)) {
+      const deLaCarga = { id: g.zona_id, pais: g.pais, moneda: g.moneda };
+      const ciudad = await comisionDeReferencia(db, cfg, deLaCarga);
+      const suya = ciudad === null ? null : await comisionSuya(db, u.id, deLaCarga);
+      comisiones.set(g.zona_id, { ciudad, suya });
+    }
+    const { ciudad: comisionPb = null, suya = null } = comisiones.get(g.zona_id) ?? {};
+    const rango =
+      comisionPb === null || !camionConReferencia(suyo?.carroceria)
         ? null
         : precioDeReferencia(
             {
@@ -482,8 +490,9 @@ camionesConductor.get('/conductor/camiones/cargas', async (c) => {
       paraMi: g.camion_id !== null,
       camion: suyo ? { id: suyo.id, nombre: nombreDeCamion(suyo.carroceria, idioma) } : null,
       moneda: g.moneda,
-      referencia,
+      referencia: rango && suya !== null ? referenciaDelConductor(rango, suya) : rango,
       creadaEn: g.creado_en,
+      venceEn: new Date(venceCarga(g, g.zonaHoraria, cfg)).toISOString(),
       sinLeer: Number(g.sinLeer),
       // Lo que ya contestó, con su ganancia y la comisión de Divoox aparte.
       miRespuesta: enviado

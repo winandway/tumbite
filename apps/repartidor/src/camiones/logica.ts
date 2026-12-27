@@ -54,6 +54,9 @@ export type CargaParaMi = Mudanza & {
   /** C-CAMIONES-REFERENCIA: una guía por la ruta; vacío = no se dice nada. */
   referencia?: PrecioReferencia | null;
   creadaEn: string;
+  /** Hasta cuándo vale su precio, y en qué hora se cuenta. */
+  venceEn?: string;
+  zonaHoraria?: string;
   sinLeer: number;
   /** Para cuál de sus camiones es. */
   camion?: { id: string; nombre: string } | null;
@@ -496,13 +499,16 @@ export function sumarVistas(
 export const cargasQueSaltan = (cargas: readonly CargaParaMi[], v: CargasVistas): CargaParaMi[] =>
   cargas.filter((c) => !c.miRespuesta && !v.cargas.includes(c.id));
 
-/** Lo que se perdió, una sola vez. Si la carga ya le había salido abierta, no se perdió por estar fuera. */
+/**
+ * Lo que ya no está, una sola vez. Si la carga ya le había salido abierta no se la perdió; el precio que
+ * él mandó y ya venció sí se le dice, aunque la haya visto.
+ */
 export const perdidasNuevas = (
   perdidas: readonly CargaPerdida[] | undefined,
   v: CargasVistas,
 ): CargaPerdida[] =>
   (perdidas ?? [])
-    .filter((p) => !v.perdidas.includes(p.id) && !v.cargas.includes(p.id))
+    .filter((p) => !v.perdidas.includes(p.id) && (p.miPrecio != null || !v.cargas.includes(p.id)))
     .slice(0, TOPE_PERDIDAS);
 
 export type DatosHojaCargas = { cargas: CargaParaMi[]; perdidas: CargaPerdida[] };

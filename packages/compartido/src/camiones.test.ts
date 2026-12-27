@@ -21,6 +21,8 @@ import {
   textoMudanza,
   volumenDeCamion,
   precioDeReferencia,
+  referenciaDelConductor,
+  textoValeHasta,
   textoPrecioReferencia,
 } from './camiones';
 
@@ -103,11 +105,8 @@ describe('C-CAMIONES-CLASIFICADOS: la pieza compartida', () => {
         'smsPorClienteDia',
         'taparCelular',
         'precioReferencia',
-        'refVan',
-        'ref350',
-        'refCerrado',
-        'refRefrigerado',
-        'refMudanza',
+        'refDesde',
+        'refHasta',
       ].sort(),
     );
   });
@@ -228,33 +227,60 @@ describe('C-CAMIONES-REFERENCIA', () => {
   const cfg = CONFIG_CAMIONES_FABRICA;
   const a = { metros: 120_400, comisionPb: 1500, moneda: 'USD' };
 
-  it('nace apagado y la pickup no tiene monto', () => {
-    expect(cfg.precioReferencia).toBe(false);
-    expect(precioDeReferencia({ ...a, carroceria: 'pickup' }, cfg)).toBeNull();
-    expect(precioDeReferencia({ ...a, carroceria: 'pickup_doble' }, cfg)).toBeNull();
+  it('nace apagado, con un solo rango de 2 a 3 dólares, y la pickup y la van no tienen', () => {
+    expect(cfg).toMatchObject({ precioReferencia: false, refDesde: 200, refHasta: 300 });
+    for (const carroceria of ['pickup', 'pickup_doble', 'van', 'sedan'])
+      expect(precioDeReferencia({ ...a, carroceria }, cfg), carroceria).toBeNull();
+    const uno = precioDeReferencia(a, cfg);
+    for (const carroceria of [
+      'camion_350',
+      'camion_cerrado',
+      'camion_refrigerado',
+      'camion_mudanza',
+    ])
+      expect(precioDeReferencia({ ...a, carroceria }, cfg), carroceria).toEqual(uno);
   });
 
-  it('solo cuentan los camiones que pueden con el peso', () => {
-    expect(precioDeReferencia(a, cfg)).toEqual({
-      km: 120,
-      desde: 27_600,
-      hasta: 41_400,
-      moneda: 'USD',
-    });
-    expect(precioDeReferencia({ ...a, pesoKg: 2_000 }, cfg)?.desde).toBe(31_100);
+  it('el cliente ve lo que paga y al conductor le quedan de 2 a 3 dólares por kilómetro', () => {
+    const r = precioDeReferencia(a, cfg);
+    if (!r) throw new Error('falta el rango');
+    // 120 km: él recibe 240 a 360; con el 15 % de comisión, el cliente paga 282 a 424.
+    expect(r).toEqual({ km: 120, desde: 28_200, hasta: 42_400, moneda: 'USD' });
+    expect(referenciaDelConductor(r, 1500).recibes).toEqual({ desde: 24_000, hasta: 36_000 });
+    // Su comisión puede ser otra: el cliente paga lo mismo y a él le queda otra cosa.
+    expect(referenciaDelConductor(r, 0).recibes).toEqual({ desde: 28_200, hasta: 42_400 });
+  });
+
+  it('sin ruta, sin camión que pueda con el peso o con una comisión imposible, nada', () => {
     expect(precioDeReferencia({ ...a, pesoKg: 50_000 }, cfg)).toBeNull();
     expect(precioDeReferencia({ ...a, metros: null }, cfg)).toBeNull();
+    expect(precioDeReferencia({ ...a, comisionPb: 10_000 }, cfg)).toBeNull();
   });
 
   it('dice que es una guía, y al cliente no le habla de comisión', () => {
     const r = precioDeReferencia(a, cfg);
     if (!r) throw new Error('falta el rango');
+    const suyo = referenciaDelConductor(r, 1500);
     const cliente = textoPrecioReferencia(r, 'cliente', 'es');
-    expect(cliente).toContain('Precio de referencia para 120 km: entre ');
-    expect(cliente).toContain('El precio final lo acuerdan ustedes.');
-    expect(textoPrecioReferencia(r, 'conductor', 'es')).toContain('El precio lo pones tú.');
-    expect(textoPrecioReferencia(r, 'conductor', 'en')).toContain('for 75 mi');
+    expect(cliente).toContain('Precio de referencia en camión para 120 km: entre ');
+    expect(cliente).toContain('en total. El precio final lo acuerdan ustedes.');
+    expect(textoPrecioReferencia(suyo, 'conductor', 'es')).toMatch(
+      /que paga el cliente\. Te quedan entre .*240.* y .*360.*El precio lo pones tú\.$/,
+    );
+    expect(textoPrecioReferencia(suyo, 'conductor', 'en')).toMatch(/for 75 mi.*You keep between/);
     for (const idioma of ['es', 'en'] as const)
-      expect(textoPrecioReferencia(r, 'cliente', idioma)).not.toMatch(/comisi|commission/i);
+      expect(textoPrecioReferencia(suyo, 'cliente', idioma)).not.toMatch(
+        /comisi|commission|quedan|keep/i,
+      );
+  });
+});
+
+describe('C-CAMIONES-CLASIFICADOS: hasta cuándo vale un precio', () => {
+  it('lo dice con la hora de la ciudad; el que vence a medianoche, a las 11:59 de ese día', () => {
+    const vale = (iso: string, idioma: 'es' | 'en') =>
+      textoValeHasta(iso, 'America/Caracas', idioma);
+    expect(vale('2026-12-29T04:00:00.000Z', 'es')).toMatch(/28 .*11:59 p\. m\./);
+    expect(vale('2026-12-29T04:00:00.000Z', 'en')).toMatch(/28.*11:59 PM/);
+    expect(vale('2026-12-29T19:31:00.000Z', 'es')).toMatch(/29 .*3:30 p\. m\./);
   });
 });

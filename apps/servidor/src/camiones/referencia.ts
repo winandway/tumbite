@@ -10,7 +10,7 @@ import {
 } from '../rutaPorCalles';
 import { puntoDe } from './anillos';
 import type { Zona } from './comun';
-import { type FilaCarga, SERVICIO_FINANCIERO } from './trato';
+import { type FilaCarga, SERVICIO_FINANCIERO, comisionDe } from './trato';
 
 /**
  * C-CAMIONES-REFERENCIA (26 dic 2026, orden de Richard por Gerencia) — Venezuela. Los kilómetros por
@@ -87,24 +87,55 @@ export async function medirRuta(
   }
 }
 
-const MUESTRA = 10_000;
+/** Se prueba con cien y con mil dólares. */
+const MUESTRAS = [10_000, 100_000] as const;
 
 /**
- * La comisión de la ciudad, en centésimas de punto, para sumarla al rango. `null` = no hay rango: está
- * apagado, no aplica ahí, o la ciudad no tiene comisión (sin ella no se inventa un cero).
+ * La comisión en centésimas de punto. `null` = no hay rango: está apagado, no aplica ahí, no hay
+ * comisión puesta (sin ella no se inventa un cero) o no es un porcentaje parejo (con mínimo, tope o
+ * monto fijo, un porcentaje mentiría).
  */
+async function enPorcentaje(comision: (valor: number) => Promise<number | null>) {
+  const pb: number[] = [];
+  for (const valor of MUESTRAS) {
+    const monto = await comision(valor);
+    if (monto === null) return null;
+    pb.push(Math.round((Math.max(0, monto) * 10_000) / valor));
+  }
+  return pb[0] === pb[1] ? (pb[0] ?? null) : null;
+}
+
+/** La de la ciudad: con ella se saca lo que paga el cliente. */
 export async function comisionDeReferencia(
   db: D1Database,
   cfg: ConfigCamiones,
   zona: Pick<Zona, 'id' | 'pais' | 'moneda'>,
 ): Promise<number | null> {
-  if (!aplica(zona as Zona, cfg)) return null;
-  const c = await comisionConductor(db, {
-    servicio: SERVICIO_FINANCIERO,
-    pais: zona.pais,
-    ciudad: zona.id,
-    moneda: zona.moneda,
-    valor: MUESTRA,
+  if (!aplica(zona, cfg)) return null;
+  return enPorcentaje(async (valor) => {
+    const c = await comisionConductor(db, {
+      servicio: SERVICIO_FINANCIERO,
+      pais: zona.pais,
+      ciudad: zona.id,
+      moneda: zona.moneda,
+      valor,
+    });
+    return c ? c.monto : null;
   });
-  return c ? Math.max(0, c.monto) : null;
 }
+
+/** La de ese conductor, que puede ser otra (una flota): con ella se le dice cuánto le queda. */
+export const comisionSuya = (
+  db: D1Database,
+  conductorId: string,
+  zona: Pick<Zona, 'id' | 'pais' | 'moneda'>,
+): Promise<number | null> =>
+  enPorcentaje((precio) =>
+    comisionDe(db, {
+      conductorId,
+      pais: zona.pais,
+      zonaId: zona.id,
+      moneda: zona.moneda,
+      precio,
+    }),
+  );

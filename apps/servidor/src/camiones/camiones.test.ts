@@ -251,8 +251,8 @@ describe('C-CAMIONES-CLASIFICADOS (b): el cliente publica su carga una vez y le 
       ['Beto', 4_500],
       ['Ana', 4_800],
     ]);
-    // El rango de precios de referencia no está construido: no se promete en la respuesta.
-    expect(detalle.datos.referencia).toBeUndefined();
+    // C-CAMIONES-REFERENCIA nace apagado: no se dice nada.
+    expect(detalle.datos.referencia).toBeNull();
     const mias = await s.yo('GET', '/datos/camiones/cargas/mias');
     expect(mias.datos.cargas[0]).toMatchObject({ id: carga, respuestas: 2, estado: 'abierta' });
 

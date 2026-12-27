@@ -63,6 +63,9 @@ export const TEXTOS_CAMIONES = {
       `Te llegó esta carga de ${recoger} a ${entregar}, pero ya la tomó otro camión.`,
     perdidaVencida: (recoger: string, entregar: string) =>
       `Te llegó esta carga de ${recoger} a ${entregar}, pero ya venció.`,
+    precioVencido: (precio: string, recoger: string, entregar: string, tomada: boolean) =>
+      `Tu precio de ${precio} por la carga de ${recoger} a ${entregar} ya venció${tomada ? ': la tomó otro camión' : ''}.`,
+    precioHasta: (cuando: string) => `Tu precio vale hasta el ${cuando}.`,
     animo:
       'Qué pena, no estabas conectado. Mantén Driver conectado: no te gasta nada y no pierdes la próxima.',
     animoRapido: 'Contesta apenas te llegue la próxima: así no la pierdes.',
@@ -267,6 +270,9 @@ export const TEXTOS_CAMIONES = {
       `You got this load from ${recoger} to ${entregar}, but another truck already took it.`,
     perdidaVencida: (recoger: string, entregar: string) =>
       `You got this load from ${recoger} to ${entregar}, but it already expired.`,
+    precioVencido: (precio: string, recoger: string, entregar: string, tomada: boolean) =>
+      `Your ${precio} price for the load from ${recoger} to ${entregar} has expired${tomada ? ': another truck took it' : ''}.`,
+    precioHasta: (cuando: string) => `Your price is good until ${cuando}.`,
     animo:
       'Too bad, you weren’t online. Keep Driver online: it costs you nothing and you won’t miss the next one.',
     animoRapido: 'Reply as soon as the next one arrives so you don’t miss it.',

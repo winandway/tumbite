@@ -31,6 +31,7 @@ import {
   type Fallo,
   LineaFallo,
   LineaReferencia,
+  LineaVence,
   TarjetaGanancia,
   falloDe,
   useTextos,
@@ -239,6 +240,7 @@ function CargaDeLaHoja({
             {t.precioEnviado(c.cliente)}
           </Text>
           <TarjetaGanancia reparto={c.miRespuesta} moneda={c.moneda} idioma={idioma} />
+          <LineaVence carga={c} idioma={idioma} />
         </>
       ) : (
         <>
@@ -266,6 +268,7 @@ function CargaDeLaHoja({
           {r.reparto ? (
             <TarjetaGanancia reparto={r.reparto} moneda={c.moneda} idioma={idioma} conNota />
           ) : null}
+          <LineaVence carga={c} idioma={idioma} />
           <LineaFallo
             fallo={r.fallo}
             idioma={idioma}
@@ -301,10 +304,20 @@ function Perdidas({ perdidas, idioma }: { perdidas: readonly CargaPerdida[]; idi
       <Text style={LETRA.cuerpoFuerte}>{desconectado ? t.mientras : t.yaNoEstan}</Text>
       {perdidas.map((p) => (
         <Text key={p.id} style={LETRA.secundario}>
-          {(p.motivo === 'tomada' ? t.perdidaTomada : t.perdidaVencida)(p.recoger, p.entregar)}
+          {p.miPrecio != null
+            ? t.precioVencido(
+                formatearMonto(p.miPrecio, p.moneda ?? '', idioma),
+                p.recoger,
+                p.entregar,
+                p.motivo === 'tomada',
+              )
+            : (p.motivo === 'tomada' ? t.perdidaTomada : t.perdidaVencida)(p.recoger, p.entregar)}
         </Text>
       ))}
-      <Text style={LETRA.secundario}>{desconectado ? t.animo : t.animoRapido}</Text>
+      {/* Al que sí contestó todas no se le pide que conteste. */}
+      {perdidas.some((p) => p.miPrecio == null) ? (
+        <Text style={LETRA.secundario}>{desconectado ? t.animo : t.animoRapido}</Text>
+      ) : null}
     </View>
   );
 }

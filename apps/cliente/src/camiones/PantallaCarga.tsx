@@ -14,6 +14,7 @@ import {
   nombreDeTipoDeCarga,
   textoMudanza,
   textoPrecioReferencia,
+  textoValeHasta,
 } from '@tumbite/compartido';
 import {
   Boton,
@@ -429,6 +430,18 @@ export function PantallaCarga() {
           {d.referencia ? (
             <Text style={LETRA.secundario} testID="camiones-referencia">
               {textoPrecioReferencia(d.referencia, 'cliente', idioma === 'en' ? 'en' : 'es')}
+            </Text>
+          ) : null}
+
+          {abierta && g.venceEn && g.zonaHoraria ? (
+            <Text style={LETRA.secundario} testID="camiones-vale-hasta">
+              {(respuestas.length ? t.preciosHasta : t.publicadaHasta)(
+                textoValeHasta(g.venceEn, g.zonaHoraria, idioma === 'en' ? 'en' : 'es'),
+              )}
+            </Text>
+          ) : respuestas.length ? (
+            <Text style={LETRA.secundario} testID="camiones-precios-vencidos">
+              {t.preciosVencidos}
             </Text>
           ) : null}
 

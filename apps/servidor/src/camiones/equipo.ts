@@ -179,11 +179,8 @@ const CuerpoConfig = z
     calificacionDiasCiega: z.number().int(),
     bannerInicio: z.boolean(),
     precioReferencia: z.boolean(),
-    refVan: z.number().int(),
-    ref350: z.number().int(),
-    refCerrado: z.number().int(),
-    refRefrigerado: z.number().int(),
-    refMudanza: z.number().int(),
+    refDesde: z.number().int(),
+    refHasta: z.number().int(),
   })
   .partial()
   .strict();

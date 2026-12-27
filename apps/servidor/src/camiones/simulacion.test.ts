@@ -515,8 +515,11 @@ describe('Bloque 1: personas sin salida y dinero', () => {
     expect(d.cargas).toEqual([]);
     expect(d.perdidas).toHaveLength(1);
     expect(d.perdidas[0]).toMatchObject({ id: carga, motivo: 'tomada', recoger: CCS.nombre });
-    // Beto contestó: no se la perdió, y ya se enteró por su notificación.
-    expect(await cargasDe(beto)).toMatchObject({ cargas: [], perdidas: [] });
+    // Beto contestó: además de su notificación, al conectarse ve que su precio ya venció.
+    expect(await cargasDe(beto)).toMatchObject({
+      cargas: [],
+      perdidas: [{ id: carga, motivo: 'tomada', miPrecio: 4_500, estabaConectado: null }],
+    });
     // Quien puso su precio se entera; quien solo tenía el aviso no recibe otra notificación.
     expect((await avisosDe(s, beto.id, 'camiones_tomada')).map((a) => a.titulo_es)).toEqual([
       'El cliente ya escogió otro camión',
@@ -1145,6 +1148,56 @@ describe('Bloque 3: el camionero que vuelve', () => {
     const cuarta = await s.publicar();
     await s.yo('POST', `/datos/camiones/cargas/${cuarta}/cerrar`);
     expect((await cargasDe(ana)).perdidas).toHaveLength(3);
+  });
+
+  it('17 · el precio que mandó y nadie tomó pasa a «ya venció» si la carga vence, se cierra o la toma otro', async () => {
+    const s = await escena();
+    await s.encender();
+    const ana = await s.camionero('Ana Camionera');
+    const beto = await s.camionero('Beto Camionero');
+    const cerrada = await s.publicar();
+    await contestar(ana, cerrada, 18_000);
+    // Mientras vale, los dos ven hasta cuándo, y es el mismo momento.
+    const mia = (await cargasDe(ana)).cargas[0];
+    const suya = (await s.yo('GET', `/datos/camiones/cargas/${cerrada}`)).datos.carga;
+    expect(mia.venceEn).toBe(suya.venceEn);
+    expect(Date.parse(mia.venceEn)).toBeGreaterThan(Date.now());
+    expect((await cargasDe(ana)).perdidas).toEqual([]);
+    await s.yo('POST', `/datos/camiones/cargas/${cerrada}/cerrar`);
+    // Contestó una que vio en la lista, sin que le llegara el aviso: también se le dice.
+    await sql(s, 'DELETE FROM camiones_avisos WHERE carga_id = ?', cerrada);
+    // Lo que retiró no es un precio vencido.
+    const retirada = await s.publicar();
+    await contestar(ana, retirada, 5_000);
+    await ana.yo('DELETE', `${rutaCarga(retirada)}/respuesta`);
+    await s.yo('POST', `/datos/camiones/cargas/${retirada}/cerrar`);
+    const vencida = await s.publicar();
+    await contestar(ana, vencida, 21_000);
+    await sql(
+      s,
+      "UPDATE camiones_cargas SET creado_en = datetime('now', '-7 days', '-1 minute') WHERE id = ?",
+      vencida,
+    );
+    const tomada = await s.publicar();
+    await contestar(ana, tomada, 25_000);
+    await contestar(beto, tomada, 20_000);
+    const p = await beto.yo('POST', `${rutaCarga(tomada)}/acuerdo`, tarjeta(20_000));
+    expect((await aceptar(s, p.datos.acuerdo.id)).estado).toBe(200);
+    const { perdidas } = await cargasDe(ana);
+    expect(new Map(perdidas.map((p: { id: string }) => [p.id, p]))).toEqual(
+      new Map(
+        [
+          [cerrada, 'vencida', 18_000],
+          [vencida, 'vencida', 21_000],
+          [tomada, 'tomada', 25_000],
+        ].map(([id, motivo, miPrecio]) => [
+          id,
+          expect.objectContaining({ motivo, miPrecio, moneda: 'USD', estabaConectado: null }),
+        ]),
+      ),
+    );
+    // Quien se la llevó no la ve como vencida.
+    expect((await cargasDe(beto)).perdidas.map((p: { id: string }) => p.id)).not.toContain(tomada);
   });
 
   it('17 · lo perdido dice si estaba conectado cuando le llegó el aviso, y si no se sabe no lo afirma', async () => {

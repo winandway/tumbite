@@ -58,6 +58,7 @@ import {
   acuerdoDelHilo,
   acuerdoPorId,
   acuerdoPublico,
+  venceCarga,
   camionDelConductor,
   camionPorId,
   camionesDeLaZona,
@@ -230,6 +231,7 @@ function cargaPublica(f: FilaCarga & { ciudad: string; zonaHoraria: string }, cf
     pesoKg: f.peso_kg,
     ...mudanzaDe(f),
     creadaEn: f.creado_en,
+    venceEn: new Date(venceCarga(f, f.zonaHoraria, cfg)).toISOString(),
     zonaHoraria: f.zonaHoraria,
   };
   return carga;

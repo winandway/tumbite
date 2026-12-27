@@ -1,3 +1,5 @@
+2026-12-26 · tesorero · tercera mirada de dinero de Camiones tras unir con main (Venezuela), a961766ee21 · ok (cuadra, cuatro menores sin efecto en dinero) · sin commit
+2026-12-26 · revisor de calidad · Camiones bloque 2, tercera vuelta a961766ee21 (Venezuela): DEVUELTO; camiones.test.ts:255 en rojo (611/612); Gerente corregido, unión sin pérdidas y cambios de web aprobados · falló · a961766ee21
 2026-12-26 · tesorero · C-CAMIONES-RESERVA-COMISION (Venezuela), dos pasadas: la primera NO CUADRA, tres fallos corregidos; la segunda CUADRA · ok · 10c58cb3b06
 2026-12-26 · revisor de calidad · Camiones 9cf7d8476fe..10c58cb3b06 (Venezuela), dos pasadas: devuelto por textos con la regla vieja, corregidos; APROBADO a falta de la nube · ok · 10c58cb3b06
 2026-12-26 · desarrollador · C-CAMIONES-RESERVA-COMISION (Venezuela): la comisión se aparta al aceptar, se cobra al entregar y vuelve si el flete no se hace; frase de pago para quien pide desde fuera · ok, sin medir en producción · f64ca61fdc3
