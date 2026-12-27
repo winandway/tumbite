@@ -135,8 +135,45 @@ describe('dónde arranca la conversación', () => {
     );
     p.guia.llegaron({ cargados: ['a', 'b', 'c'], pendiente: false });
     expect(p.seVe('linea')).toBe(false);
+    p.guia.escribe(false);
+    expect(p.seVe('linea')).toBe(true);
+    // Solo esa tecla: si después sube a releer, las siguientes no la mueven.
+    p.arrastra(40);
+    p.guia.escribe(false);
+    expect(p.desde()).toBe(40);
+  });
+
+  it('cada tecla no devuelve la vista: quien sube a releer mientras escribe se queda ahí', () => {
+    const p = pantalla(1.6);
+    p.caja(150);
+    p.pinta([...HILO, linea(330)], 'b');
+    p.guia.llegaron({ cargados: ['a', 'b'], pendiente: false });
+    p.arrastra(0);
+    // La primera letra de un mensaje vacío sí la trae.
+    p.guia.escribe(true);
+    expect(p.seVe('linea')).toBe(true);
+    p.arrastra(60);
+    p.guia.escribe(false);
+    p.guia.escribe(false);
+    expect(p.desde()).toBe(60);
+    // Y al tocar la casilla, también.
     p.guia.vaAEnviar();
     expect(p.seVe('linea')).toBe(true);
+  });
+
+  it('si llegó algo pero la persona ya deslizó a leerlo, la tecla no la mueve', () => {
+    const p = pantalla(1.6);
+    p.caja(150);
+    p.pinta([...HILO, linea(330)], 'b');
+    p.guia.llegaron({ cargados: ['a', 'b'], pendiente: false });
+    p.pinta(
+      [...HILO.slice(0, 3), { clave: 'm:c', alto: 400 }, { clave: 'extras', alto: 30 }, linea(330)],
+      'c',
+    );
+    p.guia.llegaron({ cargados: ['a', 'b', 'c'], pendiente: false });
+    p.arrastra(p.y('m:c') + 100);
+    p.guia.escribe(false);
+    expect(p.desde()).toBe(p.y('m:c') + 100);
   });
 
   it('si ya se ve todo, tocar la casilla y escribir no mueven nada', () => {

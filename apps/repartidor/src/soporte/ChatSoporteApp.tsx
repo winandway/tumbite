@@ -528,8 +528,8 @@ export function ChatSoporteApp({ debajo = 0 }: { debajo?: number }) {
           placeholderTextColor={COLOR_TEXTO_DE_FONDO}
           value={b.valores.texto}
           onChangeText={(x) => {
-            // En cada mensaje, y también si algo que llegó la sacó a mitad de escribir: la línea a la vista.
-            if (CHAT_FIJO && x) guia.vaAEnviar();
+            // La línea a la vista al empezar cada mensaje, o si algo que llegó la sacó. No con cada tecla.
+            if (CHAT_FIJO && x) guia.escribe(!b.valores.texto);
             b.cambiar('texto', x);
           }}
           onFocus={CHAT_FIJO ? () => guia.vaAEnviar() : undefined}

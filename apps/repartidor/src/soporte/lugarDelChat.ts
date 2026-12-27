@@ -157,6 +157,8 @@ export class GuiaDelChat {
   private ancla: Ancla = 'pie';
   // La persona deslizó con el dedo: no se le mueve la vista hasta que llegue algo o vuelva a escribir.
   private suelto = false;
+  // Algo que llegó pudo sacar la línea: la próxima tecla la trae, una sola vez.
+  private porVolver = false;
   private conocidos: Set<string> | null = null;
   private ahora = { conLinea: false, conAviso: false, ultimo: undefined as string | undefined };
 
@@ -208,6 +210,7 @@ export class GuiaDelChat {
   }
   soltar() {
     this.suelto = true;
+    this.porVolver = false;
   }
   ir(ancla: Ancla, animado = false) {
     this.ancla = ancla;
@@ -221,10 +224,20 @@ export class GuiaDelChat {
    * lo que cuenta, no se mueve nada.
    */
   vaAEnviar() {
-    if (this.ahora.conAviso && !this.aviso.empezada) return this.ir('pie');
+    // Del aviso todavía no se vio nada: primero él, y la línea con la tecla siguiente.
+    this.porVolver = this.ahora.conAviso && !this.aviso.empezada;
+    if (this.porVolver) return this.ir('pie');
     if (!this.linea.seVeToda(this.desde, this.vista)) return this.ir('linea');
     this.ancla = 'linea';
     this.suelto = false;
+  }
+
+  /**
+   * Una tecla. La vista vuelve a la línea con la primera letra de un mensaje vacío, o con la primera después de que un
+   * mensaje nuevo la sacara; con las demás no se mueve: quien relee arriba mientras escribe se queda ahí.
+   */
+  escribe(estabaVacia: boolean) {
+    if (estabaVacia || this.porVolver) this.vaAEnviar();
   }
 
   /** Un mensaje nuevo se ve al llegar. Los que ya estaban al abrir no son nuevos: ahí manda la línea. */
@@ -235,7 +248,9 @@ export class GuiaDelChat {
     const nuevo = !alAbrir && ultimo !== undefined && !this.conocidos?.has(ultimo);
     this.conocidos ??= new Set();
     for (const id of m.cargados ?? []) this.conocidos.add(id);
-    if (nuevo) this.ir('mensaje', true);
+    if (!nuevo) return;
+    this.ir('mensaje', true);
+    this.porVolver = true;
   }
 
   /** La marca del próximo envío, según lo que se vio desde que abrió el chat. */
