@@ -1,31 +1,21 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { numeroEmergencia } from '@tumbite/compartido';
-import {
-  avisarResponsableZona,
-  panicoCorto,
-  smsDePanicoPermitido,
-  marcarPanicoVisto,
-  panicosSinAtender,
-  zonasConResponsableHeredado,
-} from '../panicoZona';
+import { marcarPanicoVisto, panicosSinAtender, zonasConResponsableHeredado } from '../panicoZona';
 import type { Env } from '../env';
 import { nuevoId, nuevoToken, sha256 } from '../cripto';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
-import { correosEquipo, smsEquipo } from '../avisosEquipo';
+import { correosEquipo } from '../avisosEquipo';
+import { avisarEmergenciaRepartidor } from '../panicoAvisosCaso';
 import { escalarPendientes } from '../panicoCaso';
 import { enviarCorreo } from '../correo';
-import {
-  correoPanicoEquipo,
-  leerEmergencia,
-  ubicacionNuevaDePanico,
-} from '../panicoUbicacionNueva';
+import { leerEmergencia, ubicacionNuevaDePanico } from '../panicoUbicacionNueva';
 import {
   aunqueSeCorte,
+  correrConMarca,
   correrSinMarca,
   enSegundoPlano,
-  sacarAvisos,
   sinFrenar,
 } from '../panicoSalida';
 import {
@@ -33,8 +23,6 @@ import {
   camposUbicacion,
   elegirLugar,
   horaDeLectura,
-  textoLugar,
-  textoOtra,
   ubicacionGuardada,
 } from '../ubicacionPanico';
 
@@ -67,7 +55,7 @@ seguridadRepartidor.post('/repartidor/emergencia', async (c) => {
   return c.json(await aunqueSeCorte(c, emergenciaDeRepartidor(c, u.id)), 201);
 });
 
-async function emergenciaDeRepartidor(
+export async function emergenciaDeRepartidor(
   c: Ctx,
   id: string,
 ): Promise<{ numero: string; panicoId?: string }> {
@@ -102,34 +90,16 @@ async function emergenciaDeRepartidor(
     // El SMS al equipo sale abajo: si la zona no tiene responsable, no se repite.
     smsEquipoHecho: true,
   };
-  const quien = `${r?.nombre || 'sin nombre'} (${r?.codigo || 'sin código'}`;
-  const donde = [textoLugar(lugar), textoOtra(lugar)].filter(Boolean).join(' ');
-  const avisos = sacarAvisos(
-    [
-      // C-PANICO-SMS-POR-PERSONA: quien toca el botón una y otra vez no gasta los SMS de todos.
-      correrSinMarca('equipo_sms', async () =>
-        (await smsDePanicoPermitido(db, id))
-          ? smsEquipo(
-              c.env,
-              'sistema',
-              `Divoox EMERGENCIA: ${quien}, tel. ${r?.telefono ?? 'sin teléfono'}) tocó el botón de emergencia. ${textoLugar(lugar)}`,
-              undefined,
-              panicoCorto(panico, 'un reparto'),
-            )
-          : 0,
-      ),
-      // C-PANICO-ZONA: SMS (y aviso al celular) a la persona responsable de la zona del repartidor.
-      avisarResponsableZona(c.env, db, panico),
-    ],
-    () =>
-      correrSinMarca('correo', () =>
-        correoPanicoEquipo(c.env, {
-          asunto: `EMERGENCIA de un repartidor: ${quien})`,
-          texto: `El repartidor ${quien}, teléfono ${r?.telefono ?? 'sin teléfono'}) tocó el botón de emergencia.\n\nDónde: ${donde}\nPedido: ${d.pedidoId ?? 'ninguno'}${guardado ? '' : '\nEl caso no se pudo guardar.'}\n\nLlámalo ya.`,
-        }),
-      ),
+  await enSegundoPlano(
+    c,
+    avisarEmergenciaRepartidor(
+      c.env,
+      db,
+      panico,
+      { codigo: r?.codigo, pedidoId: d.pedidoId },
+      guardado ? correrConMarca(db, { id: panicoId, actorId: id }) : correrSinMarca,
+    ),
   );
-  await enSegundoPlano(c, avisos);
   if (guardado) await anotarHora(db, 'incidentes_repartidor', panicoId, horaDeLectura(lugar.edadS));
   return { numero: numeroEmergencia(r?.pais), ...caso };
 }

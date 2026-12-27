@@ -22,8 +22,14 @@ export const CANALES_PANICO = [
   'correo',
 ] as const;
 export type CanalPanico = (typeof CANALES_PANICO)[number];
-/** Manda por un canal; nunca lanza. Devuelve a cuántos les salió. */
-export type Correr = (canal: CanalPanico, enviar: () => Promise<number>) => Promise<number>;
+/**
+ * Manda por un canal; nunca lanza. Devuelve a cuántos les salió: 0 = falló (se vuelve a intentar);
+ * null = no había a quién o un tope no lo deja (nada que reintentar).
+ */
+export type Correr = (
+  canal: CanalPanico,
+  enviar: () => Promise<number | null>,
+) => Promise<number | null>;
 
 /** Una consulta de la emergencia: si falla o se cuelga, queda anotado y todo sigue sin ella. */
 export function sinFrenar<T>(que: string, consulta: () => Promise<T>): Promise<T | null> {
@@ -47,9 +53,9 @@ export const correrSinMarca: Correr = async (canal, enviar) => {
   }
 };
 
-const claveSalio = (id: string, canal: CanalPanico) => `panico:${id}:salio:${canal}`;
+export const claveSalio = (id: string, canal: CanalPanico) => `panico:${id}:salio:${canal}`;
 
-/** Como `correrSinMarca`, pero anota lo que salió y se salta lo que ya consta. */
+/** Como `correrSinMarca`, pero anota lo resuelto y se salta lo que ya consta. */
 export const correrConMarca =
   (
     db: D1Database,
@@ -59,7 +65,7 @@ export const correrConMarca =
   async (canal, enviar) => {
     if (yaSalieron.has(canal)) return 0;
     const n = await correrSinMarca(canal, enviar);
-    if (n > 0)
+    if (n !== 0)
       await sinFrenar(`la marca de ${canal}`, () =>
         db
           .prepare(
@@ -111,9 +117,11 @@ export async function sacarAvisos(
   urgentes: Promise<unknown>[],
   correos: () => Promise<unknown>,
 ): Promise<void> {
-  const primero = Promise.allSettled(urgentes);
+  const seguro = (t: Promise<unknown>) =>
+    t.catch((e: unknown) => console.error('emergencia: un aviso lanzó y no salió', e));
+  const primero = Promise.all(urgentes.map(seguro));
   await conLimite(primero, VENTAJA_MS, []);
-  await Promise.allSettled([primero, correos()]);
+  await Promise.all([primero, seguro(correos())]);
 }
 
 /** Sigue aunque la app corte la conexión y no hace esperar la respuesta. Sin contexto, se espera. */

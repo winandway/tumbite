@@ -6,5 +6,11 @@
   - Todo sale en paralelo (`sacarAvisos`): primero SMS y aviso al celular; los correos arrancan detrás, a lo más un segundo y medio después. Cada destinatario lleva su propio respaldo.
   - Con `waitUntil`: la respuesta no espera los envíos, y si la app corta la conexión no se pierde ninguno.
   - Viajes: cada canal que salió deja su marca en `flex_avisos` (`panico:<caso>:salio:<canal>`). Otro toque completa solo los que no constan, desde los veinte segundos (antes se da por hecho que siguen saliendo).
+  - El reloj de cada minuto (`completarAvisosPanico`) completa solo los avisos que no constan de una emergencia reciente, de viaje o de repartidor suelto: a los 1, 2, 4 y 8 minutos, y nunca más. Con todo en regla no escribe nada. Si la marca no se pudo guardar, el aviso se repite: mejor dos que ninguno.
+  - Las alertas de la ciudad cuentan como salidas solo si salió algo de verdad, y su SMS a Venezuela lleva el enlace del caso entero (antes se cortaba a 155 letras).
+  - Viaje terminado y pasajero sin ubicación: va el destino del viaje, dicho como tal, nunca la posición del conductor, que ya no está con esa persona. Si se canceló, «sin ubicación».
+  - Quien lleva el viaje, o lo llevó hasta hace media hora (`EMERGENCIA_EN_CURSO_MIN`), abre el caso en él aunque ya no sea suyo. Fuera de eso, la emergencia del conductor se guarda y avisa como suelta, sin ligarla al viaje ni nombrarlo: nunca un 409.
+  - El enlace de la persona sirve para pedir ayuda hasta media hora después de cerrarse el viaje; después, o si nunca existió, 404. Nadie ajeno abre un caso en un viaje.
+- **Límite:** si el aviso lo completa el reloj y quien pidió ayuda era la persona de un viaje pedido para otra, sale el nombre del dueño de la cuenta (el suyo no se guarda en el caso).
 - **Cómo comprobar:** `apps/servidor/src/emergenciaSinFreno.test.ts`, en la nube.
-- **Qué NO tocar:** no poner una lectura, un guardado ni un envío delante de los avisos sin tope y sin respaldo; no volver a mandarlos en fila. Los topes de SMS no cambian. La sesión, el dueño del viaje y el enlace vencido sí siguen frenando.
+- **Qué NO tocar:** no poner una lectura, un guardado ni un envío delante de los avisos sin tope y sin respaldo; no volver a mandarlos en fila. Los topes de SMS no cambian. La falta de sesión y el enlace inexistente o vencido sí siguen frenando.

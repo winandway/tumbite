@@ -1,0 +1,272 @@
+import { avisoEmergenciaViaje } from './avisos';
+import { smsEquipo } from './avisosEquipo';
+import type { Env } from './env';
+import { avisarAlertasZona } from './panicoAlertasZona';
+import {
+  CANALES_PANICO,
+  type Correr,
+  claveSalio,
+  correrConMarca,
+  sacarAvisos,
+  sinFrenar,
+} from './panicoSalida';
+import { correoPanicoEquipo } from './panicoUbicacionNueva';
+import {
+  type Panico,
+  TIPO_SMS_PANICO,
+  avisarResponsableZona,
+  panicoCorto,
+  smsDePanicoPermitido,
+  textoPanico,
+} from './panicoZona';
+import {
+  type LugarPanico,
+  edadDe,
+  elegirLugar,
+  textoLugar,
+  textoOtra,
+  ubicacionGuardada,
+} from './ubicacionPanico';
+
+/**
+ * C-EMERGENCIA-SIN-FRENO (27 dic 2026) — todos los países. Los avisos de una emergencia (de un viaje o de
+ * un repartidor), en un solo sitio: los usan la ruta del botón y el reloj, que completa los que no constan.
+ */
+
+/** Todos los avisos de la emergencia de un viaje. Nunca lanza: cada canal lleva su respaldo. */
+export function avisarEmergenciaViaje(
+  env: Env,
+  db: D1Database,
+  panico: Panico & { rol: 'pasajero' | 'conductor'; lugar: LugarPanico },
+  operacionId: string,
+  correr: Correr,
+): Promise<void> {
+  const { lugar } = panico;
+  return sacarAvisos(
+    [
+      // C-PANICO-CENTRAL (24 nov 2026): el pánico de un VIAJE también va por SMS al equipo (antes, solo
+      // el del repartidor), como pánico: sale a cualquier país y cuenta en su tope diario. Sin montos.
+      // C-PANICO-SMS-POR-PERSONA: quien toca el botón una y otra vez no gasta los SMS de todos.
+      correr('equipo_sms', async () =>
+        (await smsDePanicoPermitido(db, panico.usuarioId))
+          ? smsEquipo(
+              env,
+              'sistema',
+              textoPanico(panico, 'un viaje'),
+              TIPO_SMS_PANICO,
+              panicoCorto(panico, 'un viaje'),
+            )
+          : null,
+      ),
+      // C-PANICO-ZONA: SMS (y aviso al celular) a la persona responsable de la zona del viaje.
+      avisarResponsableZona(env, db, panico, correr),
+      // C-PANICO-ALERTAS-ZONA: WhatsApp, SMS y correo a quien atiende los pánicos de la ciudad (permiso
+      // y consentimiento propio).
+      correr('alertas', () =>
+        avisarAlertasZona(env, db, {
+          emergenciaId: panico.panicoId ?? null,
+          zonaId: panico.zonaId ?? null,
+          actorId: panico.usuarioId,
+          nombre: panico.nombre,
+          rol: panico.rol,
+        }),
+      ),
+    ],
+    () =>
+      correr('correo', () =>
+        avisoEmergenciaViaje(env, {
+          operacionId,
+          rol: panico.rol,
+          nombre: panico.nombre,
+          donde: [
+            textoLugar(lugar),
+            textoOtra(lugar),
+            panico.panicoId ? '' : 'El caso no se pudo guardar: no aparece en el panel.',
+          ]
+            .filter(Boolean)
+            .join('\n'),
+        }),
+      ),
+  );
+}
+
+/** Todos los avisos de la emergencia de un repartidor. Nunca lanza: cada canal lleva su respaldo. */
+export function avisarEmergenciaRepartidor(
+  env: Env,
+  db: D1Database,
+  panico: Panico & { rol: 'repartidor'; lugar: LugarPanico },
+  p: { codigo?: string | null; pedidoId?: string | null },
+  correr: Correr,
+): Promise<void> {
+  const { lugar } = panico;
+  const quien = `${panico.nombre || 'sin nombre'} (${p.codigo || 'sin código'}`;
+  const telefono = panico.telefono ?? 'sin teléfono';
+  const donde = [textoLugar(lugar), textoOtra(lugar)].filter(Boolean).join(' ');
+  return sacarAvisos(
+    [
+      // C-PANICO-SMS-POR-PERSONA: quien toca el botón una y otra vez no gasta los SMS de todos.
+      correr('equipo_sms', async () =>
+        (await smsDePanicoPermitido(db, panico.usuarioId))
+          ? smsEquipo(
+              env,
+              'sistema',
+              `Divoox EMERGENCIA: ${quien}, tel. ${telefono}) tocó el botón de emergencia. ${textoLugar(lugar)}`,
+              undefined,
+              panicoCorto(panico, 'un reparto'),
+            )
+          : null,
+      ),
+      // C-PANICO-ZONA: SMS (y aviso al celular) a la persona responsable de la zona del repartidor.
+      avisarResponsableZona(env, db, panico, correr),
+    ],
+    () =>
+      correr('correo', () =>
+        correoPanicoEquipo(env, {
+          asunto: `EMERGENCIA de un repartidor: ${quien})`,
+          texto: `El repartidor ${quien}, teléfono ${telefono}) tocó el botón de emergencia.\n\nDónde: ${donde}\nPedido: ${p.pedidoId ?? 'ninguno'}${panico.panicoId ? '' : '\nEl caso no se pudo guardar.'}\n\nLlámalo ya.`,
+        }),
+      ),
+  );
+}
+
+/**
+ * «En curso»: el viaje sigue activo o terminó hace tan poco. Mismo nombre y valor que la constante que
+ * llega con C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: al unirse, se usa la de Configuración y esta se quita.
+ */
+export const EMERGENCIA_EN_CURSO_MIN = 30;
+
+/** Minutos desde el botón en que el reloj mira si faltan avisos: cuatro intentos como mucho. */
+const COMPLETAR_MIN = [1, 2, 4, 8] as const;
+const claveDe = (columna: string) =>
+  CANALES_PANICO.map((k) => {
+    const [antes, despues] = claveSalio('|', k).split('|');
+    return `'${antes}' || ${columna} || '${despues}'`;
+  }).join(', ');
+const salieronDe = (columna: string) =>
+  `(SELECT json_group_array(f.clave) FROM flex_avisos f WHERE f.clave IN (${claveDe(columna)}))`;
+const SQL_RECIENTES = `SELECT e.id, 'viaje' AS tipo, e.actor_id AS actor,
+         CAST((julianday('now') - julianday(e.creado_en)) * 1440 AS INTEGER) AS minutos, ${salieronDe('e.id')} AS claves
+    FROM emergencias_viaje e
+   WHERE e.atendida_en IS NULL AND e.creado_en BETWEEN datetime('now', '-10 minutes') AND datetime('now', '-1 minute')
+  UNION ALL
+  SELECT i.id, 'repartidor', i.repartidor_id,
+         CAST((julianday('now') - julianday(i.creado_en)) * 1440 AS INTEGER), ${salieronDe('i.id')}
+    FROM incidentes_repartidor i
+   WHERE i.tipo = 'emergencia' AND i.creado_en BETWEEN datetime('now', '-10 minutes') AND datetime('now', '-1 minute')
+   LIMIT 20`;
+type Reciente = {
+  id: string;
+  tipo: 'viaje' | 'repartidor';
+  actor: string;
+  minutos: number;
+  claves: string;
+};
+type FilaCaso = {
+  actor: string;
+  rol: 'pasajero' | 'conductor';
+  operacion: string;
+  zona: string | null;
+  nombre: string;
+  telefono: string | null;
+  codigo: string | null;
+  pedido_id: string | null;
+  lat: number | null;
+  lng: number | null;
+  ubicacion_en?: string | null;
+};
+
+/**
+ * Una vuelta del reloj: los avisos que NO constan de una emergencia reciente (la petición murió después
+ * de guardar, o un proveedor falló) salen solos, sin que nadie vuelva a tocar. Mirar no escribe: solo
+ * escribe si falta alguno. Devuelve cuántos casos completó.
+ */
+export async function completarAvisosPanico(env: Env, db: D1Database): Promise<number> {
+  const { results } = await db.prepare(SQL_RECIENTES).all<Reciente>();
+  let casos = 0;
+  for (const r of results) {
+    const claves = new Set(JSON.parse(r.claves) as string[]);
+    // Las alertas de la ciudad son solo de los viajes.
+    const canales = CANALES_PANICO.filter((k) => r.tipo === 'viaje' || k !== 'alertas');
+    const salieron = new Set(canales.filter((k) => claves.has(claveSalio(r.id, k))));
+    if (salieron.size === canales.length) continue;
+    const vuelta = COMPLETAR_MIN.filter((m) => r.minutos >= m).length;
+    const turno = await sinFrenar('el turno del reloj para completar', () =>
+      db
+        .prepare(
+          "INSERT OR IGNORE INTO flex_avisos (clave, usuario_id, tipo) VALUES (?, ?, 'panico_completa')",
+        )
+        .bind(`panico:${r.id}:completa:reloj${vuelta}`, r.actor)
+        .run(),
+    );
+    // Sin turno anotado no se manda: el reloj repetiría cada minuto. El botón sí insiste siempre.
+    if (!turno?.meta.changes) continue;
+    if (await completarCaso(env, db, r, salieron)) casos++;
+  }
+  return casos;
+}
+
+async function completarCaso(
+  env: Env,
+  db: D1Database,
+  r: Reciente,
+  salieron: ReadonlySet<string>,
+): Promise<boolean> {
+  // `e.*`: la hora de la ubicación viene si la columna ya existe; si no, «hora desconocida».
+  const f = await sinFrenar('el caso por completar', () =>
+    db
+      .prepare(
+        r.tipo === 'viaje'
+          ? `SELECT e.*, e.actor_id AS actor, e.operacion_id AS operacion, o.zona_id AS zona, u.nombre, u.telefono
+               FROM emergencias_viaje e JOIN operaciones o ON o.id = e.operacion_id
+               JOIN usuarios u ON u.id = e.actor_id WHERE e.id = ?`
+          : `SELECT i.*, i.repartidor_id AS actor, d.zona_id AS zona, d.codigo, u.nombre, u.telefono
+               FROM incidentes_repartidor i JOIN usuarios u ON u.id = i.repartidor_id
+               LEFT JOIN repartidores d ON d.usuario_id = i.repartidor_id WHERE i.id = ?`,
+      )
+      .bind(r.id)
+      .first<FilaCaso>(),
+  );
+  if (!f) return false;
+  const correr = correrConMarca(db, { id: r.id, actorId: r.actor }, salieron);
+  const enviada = { lat: f.lat, lng: f.lng, edadS: edadDe(f.ubicacion_en) };
+  const comun = {
+    usuarioId: r.actor,
+    zonaId: f.zona,
+    nombre: f.nombre,
+    telefono: f.telefono,
+    panicoId: r.id,
+    smsEquipoHecho: true,
+  };
+  if (r.tipo === 'viaje') {
+    const guardada = await ubicacionGuardada(
+      db,
+      f.rol === 'conductor' ? r.actor : f.operacion,
+      f.rol,
+    );
+    await avisarEmergenciaViaje(
+      env,
+      db,
+      {
+        ...comun,
+        rol: f.rol,
+        lugar: elegirLugar(enviada, guardada, f.rol),
+        referencia: `Viaje ${f.operacion}`,
+      },
+      f.operacion,
+      correr,
+    );
+  } else
+    await avisarEmergenciaRepartidor(
+      env,
+      db,
+      {
+        ...comun,
+        rol: 'repartidor',
+        lugar: elegirLugar(enviada, await ubicacionGuardada(db, r.actor), 'repartidor'),
+        referencia: f.pedido_id ? `Pedido ${f.pedido_id}` : '',
+      },
+      { codigo: f.codigo, pedidoId: f.pedido_id },
+      correr,
+    );
+  return true;
+}

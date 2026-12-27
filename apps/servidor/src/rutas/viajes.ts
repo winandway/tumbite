@@ -53,6 +53,9 @@ import {
   registrarEmergencia,
 } from './viajesPasajero';
 import { leerEmergencia, ubicacionNuevaDePanico } from '../panicoUbicacionNueva';
+import { EMERGENCIA_EN_CURSO_MIN } from '../panicoAvisosCaso';
+import { aunqueSeCorte, sinFrenar } from '../panicoSalida';
+import { emergenciaDeRepartidor } from './seguridadRepartidor';
 import { elegirLugar } from '../ubicacionPanico';
 import { responderPanico } from '../panicoCaso';
 import {
@@ -2311,7 +2314,22 @@ viajes.post('/conductor/operaciones/:id/efectivo', async (c) => {
 viajes.post('/conductor/operaciones/:id/emergencia', async (c) => {
   const u = exigir(c, 'repartidor');
   const id = c.req.param('id');
-  await miOperacion(c, id, u.id);
+  // C-EMERGENCIA-SIN-FRENO: quien lleva el viaje, o lo llevó hasta hace media hora, abre el caso en él. Los
+  // demás (o si no se pudo comprobar) entran como emergencia suelta, sin ligarla al viaje. Nunca un 409.
+  const loLleva = await sinFrenar('quién lleva el viaje', () =>
+    base(c)
+      .prepare(
+        `SELECT 1 AS si FROM asignaciones_operacion
+          WHERE operacion_id = ? AND conductor_id = ? AND (fin IS NULL OR fin >= datetime('now', ?)) LIMIT 1`,
+      )
+      .bind(id, u.id, `-${EMERGENCIA_EN_CURSO_MIN} minutes`)
+      .first<{ si: number }>(),
+  );
+  if (!loLleva) {
+    // Sin número de caso: las rutas de «¿Estás bien?» van con el viaje, y este caso no es de él.
+    const { numero } = await aunqueSeCorte(c, emergenciaDeRepartidor(c, u.id));
+    return c.json({ numero });
+  }
   const d = await leerEmergencia(c);
   return c.json(
     await registrarEmergencia(c, {
@@ -2342,7 +2360,14 @@ viajes.post('/conductor/operaciones/:id/emergencia/:panico/ubicacion', async (c)
 viajes.post('/conductor/operaciones/:id/emergencia/:panico/respuesta', async (c) => {
   const u = exigir(c, 'repartidor');
   const id = c.req.param('id');
-  await miOperacion(c, id, u.id);
+  // Quien abrió el caso lo contesta aunque el viaje ya no sea suyo; los demás, como siempre.
+  const suCaso = await base(c)
+    .prepare(
+      'SELECT 1 AS si FROM emergencias_viaje WHERE id = ? AND operacion_id = ? AND actor_id = ?',
+    )
+    .bind(c.req.param('panico'), id, u.id)
+    .first();
+  if (!suCaso) await miOperacion(c, id, u.id);
   const d = await leerCuerpo(c, cuerpoRespuestaPanico);
   return c.json(await responderPanico(c.env, base(c), id, c.req.param('panico'), d.respuesta));
 });

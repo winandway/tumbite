@@ -17,6 +17,7 @@ import {
   type LugarPanico,
   RECIENTE_S,
   edadDe,
+  esSuya,
   horaDeLectura,
   sinLugar,
   textoLugar,
@@ -115,7 +116,7 @@ export async function ubicacionNuevaDePanico(
   const { lugar } = p;
   const nada = { ok: true as const, actualizada: false };
   const desdeElBoton = edadDe(f.creado_en) ?? 0;
-  if (lugar.lat == null || lugar.lng == null || lugar.deConductor) return nada;
+  if (lugar.lat == null || lugar.lng == null || !esSuya(lugar)) return nada;
   if (f.cerrada || desdeElBoton > VENTANA_S) return nada;
   const habia = f.lat != null;
   const en = horaDeLectura(lugar.edadS);
@@ -155,7 +156,7 @@ async function avisarNueva(env: Env, db: D1Database, p: Panico): Promise<void> {
       correrSinMarca('equipo_sms', async () =>
         (await smsDePanicoPermitido(db, p.usuarioId))
           ? smsEquipo(env, 'sistema', textoPanico(p, donde), TIPO_SMS_PANICO, panicoCorto(p, donde))
-          : 0,
+          : null,
       ),
       avisarResponsableZona(env, db, p),
     ],
@@ -173,9 +174,11 @@ async function avisarNueva(env: Env, db: D1Database, p: Panico): Promise<void> {
 export async function correoPanicoEquipo(
   env: Env,
   c: { asunto: string; texto: string },
-): Promise<number> {
+): Promise<number | null> {
+  const destinos = await correosEquipo(env, 'sistema');
+  if (!destinos.length) return null;
   const salieron = await Promise.all(
-    (await correosEquipo(env, 'sistema')).map((para) =>
+    destinos.map((para) =>
       // C-CORREO-CUPO: una emergencia nunca espera al cupo.
       enviarCorreo(env, { de: 'avisos', para, ...c, prioridad: 'indispensable' }).then(
         (r) => r.ok,

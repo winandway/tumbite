@@ -314,9 +314,9 @@ export async function avisarResponsableZona(
       // C-PANICO-CENTRAL: sin responsable con teléfono, el pánico NO se queda sin nadie: va al equipo
       // central (SMS si el que llama no lo mandó ya, y aviso al celular abajo). El canario lo marca.
       console.error(`pánico: la zona ${zonaId ?? 'desconocida'} no tiene responsable con teléfono`);
-      if (p.smsEquipoHecho) return 0;
+      if (p.smsEquipoHecho) return null;
     }
-    if (!(await smsDePanicoPermitido(db, p.usuarioId))) return 0;
+    if (!(await smsDePanicoPermitido(db, p.usuarioId))) return null;
     if (!d.telefono)
       return smsEquipo(
         env,
@@ -344,17 +344,18 @@ export async function avisarResponsableZona(
       d.usuarios.map((u) =>
         notificar(env, dbAviso, u, (i) => avisoPanico(p, d.zona, i)).catch((e: unknown) => {
           console.error('pánico: aviso al celular', String(e));
-          return { enviados: 0 };
+          return { enviados: 0, telefonos: 1 };
         }),
       ),
     );
-    return salieron.reduce((n, r) => n + r.enviados, 0);
+    const enviados = salieron.reduce((n, r) => n + r.enviados, 0);
+    return enviados || (salieron.some((r) => r.telefonos) ? 0 : null);
   };
   const [porSms, porCelular] = await Promise.all([
     correr('zona_sms', sms),
     correr('zona_celular', celular),
   ]);
-  return porSms + porCelular + deLinea;
+  return (porSms ?? 0) + (porCelular ?? 0) + deLinea;
 }
 
 /**
@@ -383,22 +384,33 @@ type Abierto = {
   c_lat: number | null;
   c_lng: number | null;
   c_en: string | null;
+  /** 1 = no es del conductor: es el destino del viaje, que ya terminó. */
+  c_destino: number;
   referencia: string;
   minutos: number;
 };
 
+/** Con el viaje terminado, el conductor ya no va con el pasajero (igual que `ubicacionGuardada`). */
+const conductorOdestino = (conductor: string, destino: string) =>
+  `CASE WHEN e.rol = 'pasajero' AND v.estado = 'terminado' AND v.terminado_en >= datetime('now', '-1 day') THEN ${destino}
+        WHEN e.rol = 'pasajero' AND v.estado IN ('terminado', 'cancelado', 'no_show') THEN NULL ELSE ${conductor} END`;
+
 const SQL_ABIERTOS = `SELECT e.id, e.actor_id AS actor, e.rol, o.zona_id AS zona, u.nombre, u.telefono, e.lat, e.lng, e.ubicacion_en,
-              d.lat AS c_lat, d.lng AS c_lng, d.ubicacion_en AS c_en,
+              ${conductorOdestino('d.lat', 'v.destino_lat')} AS c_lat,
+              ${conductorOdestino('d.lng', 'v.destino_lng')} AS c_lng,
+              ${conductorOdestino('d.ubicacion_en', 'v.terminado_en')} AS c_en,
+              ${conductorOdestino('0', '1')} AS c_destino,
               'Viaje ' || e.operacion_id AS referencia,
               CAST((julianday('now') - julianday(e.creado_en)) * 1440 AS INTEGER) AS minutos
          FROM emergencias_viaje e JOIN operaciones o ON o.id = e.operacion_id
          JOIN usuarios u ON u.id = e.actor_id
-         LEFT JOIN repartidores d ON d.usuario_id = o.conductor_id
+         LEFT JOIN repartidores d ON d.usuario_id = CASE WHEN e.rol = 'conductor' THEN e.actor_id ELSE o.conductor_id END
+         LEFT JOIN viajes v ON v.operacion_id = o.id
         WHERE e.atendida_en IS NULL AND e.creado_en >= datetime('now', ?)
           AND NOT EXISTS (SELECT 1 FROM flex_avisos f WHERE f.clave = 'panico:' || e.id || ':visto')
        UNION ALL
        SELECT i.id, i.repartidor_id, 'repartidor', d.zona_id, u.nombre, u.telefono, i.lat, i.lng, i.ubicacion_en,
-              d.lat, d.lng, d.ubicacion_en,
+              d.lat, d.lng, d.ubicacion_en, 0,
               CASE WHEN i.pedido_id IS NULL THEN '' ELSE 'Pedido ' || i.pedido_id END,
               CAST((julianday('now') - julianday(i.creado_en)) * 1440 AS INTEGER)
          FROM incidentes_repartidor i JOIN usuarios u ON u.id = i.repartidor_id
@@ -446,7 +458,7 @@ export async function insistirPanicos(env: Env, db: D1Database): Promise<number>
       telefono: a.telefono,
       lugar: elegirLugar(
         { lat: a.lat, lng: a.lng, edadS: edadDe(a.ubicacion_en) },
-        { lat: a.c_lat, lng: a.c_lng, en: a.c_en },
+        { lat: a.c_lat, lng: a.c_lng, en: a.c_en, destino: a.c_destino },
         a.rol,
       ),
       referencia: a.referencia,

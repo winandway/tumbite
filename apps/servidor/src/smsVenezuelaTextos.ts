@@ -160,6 +160,7 @@ export const cortoPanico = (
     /** De quién es la ubicación («pasajero», «conductor», «repartidor»): se dice siempre. */
     de?: string;
     deConductor?: boolean;
+    delDestino?: boolean;
     ubicacionNueva?: boolean;
   },
   rol: string,
@@ -169,12 +170,24 @@ export const cortoPanico = (
   const mapa = mapaCorto(p.lat, p.lng);
   if (p.lat == null || p.lng == null)
     return `${inicio} ${cupo(rol, 13)} ${quien(p)} pide ayuda. ${mapa} Llamalo ya.`;
-  const edad = [p.deConductor ? 'conductor' : cupo(p.de, 10, ''), edadCorta(p.edadS)]
+  const edad = [
+    p.delDestino ? 'fin viaje' : p.deConductor ? 'conductor' : cupo(p.de, 10, ''),
+    edadCorta(p.edadS),
+  ]
     .filter(Boolean)
     .join(' ');
   if (p.ubicacionNueva) return `${inicio} ubicacion nueva de ${quien(p)}. ${mapa} ${edad}.`;
   return `${inicio} ${cupo(rol.replace(/^el /, ''), 10)} ${quien(p)}. ${mapa} ${edad}. Llamalo.`;
 };
+
+/** Pánico a quien atiende los de la ciudad: el enlace a su caso va entero, al final. */
+export const cortoAlertaZona = (
+  i: Idioma,
+  p: { ciudad: string; nombre: string; rol: string; hora: string; enlace: string },
+) =>
+  i === 'en'
+    ? `Divoox PANIC ${cupo(p.ciudad, 14)}: ${cupo(p.nombre, 12)}, ${cupo(p.rol, 9)}, ${cupo(p.hora, 10)}. ${p.enlace}`
+    : `Divoox PANICO ${cupo(p.ciudad, 14)}: ${cupo(p.nombre, 12)}, ${cupo(p.rol, 9)}, ${cupo(p.hora, 10)}. ${p.enlace}`;
 
 /** Emergencia al líder y al segundo contacto de la línea. */
 export const cortoEmergenciaLinea = (p: Emergencia, linea: string) =>
