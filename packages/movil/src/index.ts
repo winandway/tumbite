@@ -90,4 +90,5 @@ export * from './GrupoZona';
 export * from './PantallaTutorial';
 export * from './PantallaGuia';
 export * from './PreguntaPanico';
+export * from './paisEmergencia';
 export * from './ventanaPrecision';

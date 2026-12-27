@@ -524,6 +524,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-EMBUDO-TIEMPOS](docs/candados/C-EMBUDO-TIEMPOS.md) · C-EMBUDO-TIEMPOS · Cuántos empiezan, terminan y cuánto tardan (30 nov 2026, roadmap 0.5) — todos los países · servidor y panel
 - [C-EMBUDO](docs/candados/C-EMBUDO.md) · C-EMBUDO (29 oct 2026) — todos los países
 - [C-EMERGENCIA-CONDUCTOR-SE-ATIENDE](docs/candados/C-EMERGENCIA-CONDUCTOR-SE-ATIENDE.md) · C-EMERGENCIA-CONDUCTOR-SE-ATIENDE · la emergencia de un conductor se atiende y se cierra (26 dic 2026, orden de Gerencia) — todos los países · servidor, panel y Gerente de Zona
+- [C-EMERGENCIA-LLAMA-PRIMERO](docs/candados/C-EMERGENCIA-LLAMA-PRIMERO.md) · C-EMERGENCIA-LLAMA-PRIMERO — en una emergencia el marcador se abre en el mismo toque (27 dic 2026, encargo de Gerencia) — todos los países · Divoox y Driver
 - [C-EMERGENCIA-SIN-CUERPO](docs/candados/C-EMERGENCIA-SIN-CUERPO.md) · C-EMERGENCIA-SIN-CUERPO — el botón de emergencia nunca se rechaza por lo que trae la petición (27 dic 2026, hallado en producción) — todos los países · servidor
 - [C-EMERGENCIA-SIN-FRENO](docs/candados/C-EMERGENCIA-SIN-FRENO.md) · C-EMERGENCIA-SIN-FRENO — ningún fallo deja una emergencia sin avisar (27 dic 2026, hallado en la revisión) — todos los países · servidor
 - [C-EMERGENCIA-UBICACION-CON-HORA](docs/candados/C-EMERGENCIA-UBICACION-CON-HORA.md) · C-EMERGENCIA-UBICACION-CON-HORA — la ubicación de una emergencia siempre dice de cuándo es, y si falta la del pasajero va la del conductor dicha como tal (26 dic 2026, Gerencia) — todos los países · servidor
