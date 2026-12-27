@@ -1,6 +1,6 @@
 import { type Context, Hono } from 'hono';
 import { z } from 'zod';
-import { type DatosParaLaGuia, diaLegible, esDia, primerNombre } from '@tumbite/compartido';
+import { type DatosParaLaGuia, diaLegible, primerNombre } from '@tumbite/compartido';
 import type { Env } from '../env';
 import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
@@ -10,6 +10,7 @@ import {
   type FilaAcuerdo,
   acuerdoPorId,
   acuerdoPublico,
+  exigirDiaDeFlete,
   idiomaDe,
   leerConfig,
   relojDe,
@@ -97,8 +98,7 @@ camionesPermisos.post('/camiones/acuerdos/:id/dia', limiteIntentos(10, 60_000), 
   const { u, db, a, soy } = await fleteDe(c);
   const { dia } = await leerCuerpo(c, CuerpoDia);
   exigirMovible(a);
-  if (!esDia(dia) || dia < hoyDe(a))
-    throw new ErrorDatos('Elige el día del viaje: hoy o más adelante.', 'dia', 422);
+  exigirDiaDeFlete(dia, hoyDe(a));
   if (dia === a.dia) throw new ErrorDatos('Ese ya es el día del flete.', 'dia', 422);
   if (a.dia_propuesto === dia && a.dia_propuesto_por === soy) return responder(c, db, a, soy);
   const r = await db

@@ -2,6 +2,8 @@ import {
   type AcuerdoDeCamion,
   CARROCERIAS_CAMION,
   type CamionPublico,
+  DIAS_MAX_FLETE,
+  esDia,
   type ConfigCamiones,
   type EstadoAcuerdo,
   type MomentoPago,
@@ -23,7 +25,7 @@ import { SQL_CONECTADO_REAL } from '../conectadosReales';
 import { idiomaDeLaPeticion } from '../mensajesEn';
 import { estadoServicioEnZona } from '../rutas/servicios';
 import { ErrorDatos } from '../validar';
-import { clavesDe, idDeFoto } from './fotos';
+import { SQL_FOTOS_PUBLICAS, clavesDe, idDeFoto } from './fotos';
 
 /**
  * C-CAMIONES-CLASIFICADOS (26 dic 2026, orden de Richard por Gerencia) — Venezuela, visible desde
@@ -97,6 +99,14 @@ export function finDelDia(dia: string, zonaHoraria: string): number {
   const l = relojDe(zonaHoraria, new Date(utc));
   // Lo que marca el reloj de la ciudad en ese instante dice cuánto se le resta o se le suma.
   return utc - (Date.parse(`${l.hoy}T${String(l.hora).padStart(2, '0')}:00:00Z`) - utc);
+}
+
+/** El día de un flete: de hoy a tres meses. Vale al publicar, al republicar, en el acuerdo y al moverlo. */
+export function exigirDiaDeFlete(dia: string, hoy: string): void {
+  if (!esDia(dia) || dia < hoy)
+    throw new ErrorDatos('Elige el día del viaje: hoy o más adelante.', 'dia', 422);
+  if (Date.parse(`${dia}T00:00:00Z`) - Date.parse(`${hoy}T00:00:00Z`) > DIAS_MAX_FLETE * 86_400_000)
+    throw new ErrorDatos('Elige un día de los próximos tres meses.', 'dia', 422);
 }
 
 /** El día de hoy (AAAA-MM-DD) y la hora (0 a 23) en la ciudad. */
@@ -178,7 +188,7 @@ type FilaCamion = {
 const SQL_CAMION = (
   dias: string,
 ) => `SELECT v.id, u.id AS conductorId, v.carroceria, v.marca, v.modelo, u.nombre,
-        f.capacidad_kg AS capacidadKg, f.volumen_m3 AS volumenM3, f.fotos, f.nota,
+        f.capacidad_kg AS capacidadKg, f.volumen_m3 AS volumenM3, ${SQL_FOTOS_PUBLICAS('f')} AS fotos, f.nota,
         EXISTS (SELECT 1 FROM contenido_oculto oc WHERE oc.tipo = 'ficha_camion' AND oc.ref = v.id) AS oculta,
         ${SQL_ROTC_VIGENTE('v.id')} AS rotc,
         CASE WHEN ${SQL_CONECTADO_REAL} THEN 1 ELSE 0 END AS conectado,
@@ -393,7 +403,7 @@ export const SQL_ACUERDO = `SELECT a.*, ${SQL_APARTADA} AS comision_apartada, cl
         (SELECT json_group_array(json_object('id', d.id, 'nombre', d.nombre, 'tipo', d.tipo)) FROM
           (SELECT * FROM camiones_documentos WHERE acuerdo_id = a.id ORDER BY creado_en, rowid) d) AS documentos,
         (SELECT z.zona_horaria FROM zonas z WHERE z.id = a.zona_id) AS zona_horaria,
-        (SELECT json_extract(f.fotos, '$[0]') FROM camiones_fichas f WHERE f.vehiculo_id = a.vehiculo_id AND f.visible = 1
+        (SELECT json_extract(${SQL_FOTOS_PUBLICAS('f')}, '$[0]') FROM camiones_fichas f WHERE f.vehiculo_id = a.vehiculo_id AND f.visible = 1
             AND NOT EXISTS (SELECT 1 FROM contenido_oculto oc WHERE oc.tipo = 'ficha_camion' AND oc.ref = f.vehiculo_id)) AS foto_camion,
         (SELECT json_object('texto', p.texto, 'de', p.de, 'creadoEn', p.creado_en) FROM camiones_problemas p
           WHERE p.acuerdo_id = a.id AND p.resuelto_en IS NULL ORDER BY p.creado_en DESC, p.rowid DESC LIMIT 1) AS problema,

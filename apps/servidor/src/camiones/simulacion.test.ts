@@ -1276,6 +1276,15 @@ describe('Bloque 4: lo que les falta a las pantallas', () => {
       ana.camion,
       ana.id,
     );
+    // Sin aprobar no sale; aprobada por el equipo, sí (C-CAMIONES-GALERIA).
+    expect((await suyo()).fotoCamion).toBe('');
+    await sql(
+      s,
+      `INSERT INTO camiones_permisos (id, vehiculo_id, conductor_id, tipo, archivo, clave, estado)
+       VALUES ('aviso-1', ?, ?, 'foto', 'image/jpeg', 'camiones/x/aviso-1', 'aprobado')`,
+      ana.camion,
+      ana.id,
+    );
     expect((await suyo()).fotoCamion).toContain(`/datos/camiones/${ana.camion}/fotos/aviso-1`);
     for (const x of ['recogida', 'en-viaje', 'entregado']) await paso(ana, acuerdo, x);
     await s.yo('POST', `/datos/camiones/acuerdos/${acuerdo}/calificar`, { estrellas: 3 });

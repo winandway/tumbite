@@ -172,6 +172,10 @@ export const TEXTOS_CAMIONES = {
       total === 1 ? 'Subiendo la foto…' : `Subiendo la foto ${n} de ${total}…`,
     subirLasQueFaltan: (n: number) =>
       n === 1 ? 'Subir la foto que falta' : `Subir las ${n} fotos que faltan`,
+    fotoEnRevision: 'En revisión',
+    fotoCambiala: 'Cámbiala',
+    fotoSaleAlRevisar: 'El cliente la ve cuando la revisemos.',
+    fotoPedida: (motivo: string) => `${motivo} Cámbiala por otra; las demás siguen igual.`,
     fotoVer: 'Ver',
     fotoDePortada: 'Poner de portada',
     fotoAntes: 'Mover antes',
@@ -369,6 +373,11 @@ export const TEXTOS_CAMIONES = {
       total === 1 ? 'Uploading the photo…' : `Uploading photo ${n} of ${total}…`,
     subirLasQueFaltan: (n: number) =>
       n === 1 ? 'Upload the missing photo' : `Upload the ${n} missing photos`,
+    fotoEnRevision: 'Under review',
+    fotoCambiala: 'Change it',
+    fotoSaleAlRevisar: 'Customers see it once we review it.',
+    fotoPedida: (motivo: string) =>
+      `${motivo} Change it for another one; the rest stay as they are.`,
     fotoVer: 'View',
     fotoDePortada: 'Make it the cover',
     fotoAntes: 'Move earlier',

@@ -206,6 +206,8 @@ puenteKycZona.all('/agent/admin/*', async (c) => {
     url.searchParams.set('tipo', 'conductores');
     url.searchParams.set('zona', a.zona_id);
     url.searchParams.set('trasRobot', '1');
+    // Los permisos y las fotos de un camión los decide el equipo de Divoox (C-CAMIONES-ROTC).
+    url.searchParams.set('sinCamiones', '1');
   }
   const cabeceras = new Headers(c.req.raw.headers);
   const cuerpo = metodo === 'GET' || metodo === 'HEAD' ? undefined : await c.req.raw.arrayBuffer();

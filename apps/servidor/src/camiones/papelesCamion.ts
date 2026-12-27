@@ -7,10 +7,12 @@ import {
   type TipoPermisoCamion,
   esDia,
   fechaConAnio,
+  motivoDeFoto,
 } from '@tumbite/compartido';
 import { nuevoId } from '../cripto';
 import type { Env } from '../env';
 import { DIAS_AVISO_VENCE } from '../kycAvisos';
+import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { avisarA } from './avisos';
@@ -24,7 +26,8 @@ import { MARCA_DE_SUBIDA, guardarArchivo, leerArchivo, servirArchivo } from './d
  *
  * Viven en su propia tabla (`camiones_permisos`) y no en `vehiculo_documentos`: aquella tiene una lista
  * cerrada de tipos (cambiarla obliga a rehacer la tabla en producción) y sus reglas deciden quién trabaja.
- * Entran a la misma cola «Documentos por revisar» (C-POR-REVISAR-UNA-COLA).
+ * Entran a la misma cola «Documentos por revisar» (C-POR-REVISAR-UNA-COLA), y con ellos las fotos de su
+ * aviso (tipo «foto», C-CAMIONES-GALERIA): se suben y se borran en `fotos.ts`, y se deciden aquí.
  */
 export const papelesCamion = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -32,7 +35,7 @@ type Fila = {
   id: string;
   vehiculo_id: string;
   conductor_id: string;
-  tipo: TipoPermisoCamion;
+  tipo: TipoPermisoCamion | 'foto';
   archivo: string;
   clave: string;
   vence_en: string | null;
@@ -54,7 +57,7 @@ export async function permisosDelConductor(db: D1Database, conductorId: string) 
   const { results } = await db
     .prepare(
       `SELECT id, vehiculo_id AS vehiculoId, tipo, estado, motivo, vence_en AS vence, archivo
-         FROM camiones_permisos WHERE conductor_id = ? ORDER BY creado_en DESC, rowid DESC LIMIT 100`,
+         FROM camiones_permisos WHERE conductor_id = ? AND tipo != 'foto' ORDER BY creado_en DESC, rowid DESC LIMIT 100`,
     )
     .bind(conductorId)
     .all<PermisoDeCamion & { vehiculoId: string; archivo: string }>();
@@ -66,7 +69,7 @@ export async function permisosDelConductor(db: D1Database, conductorId: string) 
   }));
 }
 
-papelesCamion.post('/conductor/camiones/permisos', async (c) => {
+papelesCamion.post('/conductor/camiones/permisos', limiteIntentos(30, 60_000), async (c) => {
   const u = exigir(c, 'repartidor');
   const db = base(c);
   const vehiculoId = await camionPropio(db, String(c.req.query('vehiculo') ?? ''), u.id);
@@ -139,7 +142,9 @@ papelesCamion.delete('/conductor/camiones/permisos/:id', async (c) => {
   const u = exigir(c, 'repartidor');
   const db = base(c);
   const p = await db
-    .prepare('SELECT clave FROM camiones_permisos WHERE id = ? AND conductor_id = ?')
+    .prepare(
+      "SELECT clave FROM camiones_permisos WHERE id = ? AND conductor_id = ? AND tipo != 'foto'",
+    )
     .bind(c.req.param('id'), u.id)
     .first<{ clave: string }>();
   if (p) {
@@ -185,7 +190,7 @@ papelesCamion.put('/admin/vehiculos/:id/permisos-camion/:permiso', async (c) => 
   const aprueba = d.estado === 'aprobado';
   if (!aprueba && d.motivo.length < 3)
     throw new ErrorDatos('Escribe el motivo para que la persona sepa qué corregir.', 'motivo', 422);
-  const vence = d.vence ?? p.vence_en;
+  const vence = p.tipo === 'foto' ? null : (d.vence ?? p.vence_en);
   if (aprueba && p.tipo === 'rotc' && (!vence || vence < hoyVe()))
     throw new ErrorDatos('Escribe hasta cuándo vale, como dice el documento.', 'vence', 422);
   const r = await db.batch([
@@ -209,9 +214,34 @@ papelesCamion.put('/admin/vehiculos/:id/permisos-camion/:permiso', async (c) => 
   ]);
   if (aprueba && p.tipo === 'rotc')
     await quitarRotc(c.env, db, p.vehiculo_id, p.id, `'pendiente', 'rechazado', 'aprobado'`);
-  if (Number(r[0]?.meta.changes) > 0 && p.estado !== d.estado) await decirle(c.env, db, p, d);
+  if (Number(r[0]?.meta.changes) > 0 && p.estado !== d.estado) await avisarle(c.env, db, p, d);
   return c.json({ ok: true, estado: d.estado });
 });
+
+/** Una foto aprobada no avisa: ya sale en su aviso. La que hay que cambiar sí, y el aviso abre esa foto. */
+const avisarle = (
+  env: Env,
+  db: D1Database,
+  p: Fila,
+  d: { estado: 'aprobado' | 'rechazado'; motivo: string },
+) => {
+  if (p.tipo !== 'foto') return decirle(env, db, p, d);
+  if (d.estado === 'aprobado') return;
+  return avisarA(
+    env,
+    db,
+    { id: p.conductor_id, app: 'repartidor' },
+    {
+      titulo: 'Cambia una foto de tu camión',
+      cuerpo: `${motivoDeFoto(d.motivo, 'es')} Cámbiala en «Mi aviso». Tus demás fotos siguen igual.`,
+    },
+    {
+      titulo: 'Change one of your truck photos',
+      cuerpo: `${motivoDeFoto(d.motivo, 'en')} Change it in “My listing”. Your other photos stay as they are.`,
+    },
+    { tipo: 'camiones_aviso', foto: p.id },
+  );
+};
 
 const decirle = (
   env: Env,

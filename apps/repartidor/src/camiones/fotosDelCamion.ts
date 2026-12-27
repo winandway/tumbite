@@ -14,7 +14,10 @@ import { CAMARA, deArchivos } from '../viajes/AltaPasajeros';
  * C-CAMIONES-GALERIA — Venezuela. Las fotos que faltan por subir. Cada una lleva su marca desde que se
  * elige: si la señal se cae a mitad, se reintenta con la misma y el servidor no la repite.
  */
-export type FotoPorSubir = PorSubir;
+export type FotoPorSubir = PorSubir & {
+  /** La foto que cambia: la nueva queda en su mismo lugar. */
+  reemplaza?: string;
+};
 export const subirFotos = subirEnFila;
 
 const galeria = selectorDeCapturas(
@@ -46,7 +49,7 @@ export const subirFotoDelAviso =
     );
     await api.subirFoto(
       await (await fetch(uri)).blob(),
-      `/datos/conductor/camiones/ficha/fotos?vehiculo=${encodeURIComponent(vehiculoId)}&subida=${f.subida}`,
+      `/datos/conductor/camiones/ficha/fotos?vehiculo=${encodeURIComponent(vehiculoId)}&subida=${f.subida}${f.reemplaza ? `&reemplaza=${encodeURIComponent(f.reemplaza)}` : ''}`,
     );
   };
 

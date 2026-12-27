@@ -20,7 +20,8 @@ import type { VehiculoFicha } from './FichaVehiculoEquipo';
 const T = {
   es: {
     titulo: 'Fotos de su aviso en Camiones',
-    pista: `Las ve el cliente. Hasta ${FOTOS_POR_CAMION}; la primera es la portada. Revisa que no se vea la placa, un teléfono ni la cara de nadie.`,
+    pista: `El cliente ve las publicadas; las que subes tú salen enseguida. Hasta ${FOTOS_POR_CAMION}; la primera es la portada. Revisa que no se vea la placa, un teléfono ni la cara de nadie.`,
+    estado: { aprobado: 'Publicada', pendiente: 'Por revisar', rechazado: 'Le pedimos otra' },
     vacia: 'Todavía no tiene fotos: el cliente ve el dibujo de su tipo de camión.',
     subir: 'Subir fotos',
     subiendo: (n: number, total: number) => `Subiendo la foto ${n} de ${total}…`,
@@ -34,7 +35,8 @@ const T = {
   },
   en: {
     titulo: 'Photos on its Trucks listing',
-    pista: `Customers see them. Up to ${FOTOS_POR_CAMION}; the first one is the cover. Check that no plate, phone number, or face shows.`,
+    pista: `Customers see the published ones; the ones you upload go live right away. Up to ${FOTOS_POR_CAMION}; the first one is the cover. Check that no plate, phone number, or face shows.`,
+    estado: { aprobado: 'Published', pendiente: 'To review', rechazado: 'Asked for another' },
     vacia: 'No photos yet: customers see the drawing for its truck type.',
     subir: 'Upload photos',
     subiendo: (n: number, total: number) => `Uploading photo ${n} of ${total}…`,
@@ -48,7 +50,9 @@ const T = {
   },
 };
 
-type Fotos = { fotos: { id: string; url: string }[] };
+type Fotos = {
+  fotos: { id: string; url: string; estado?: 'pendiente' | 'aprobado' | 'rechazado' }[];
+};
 
 export function GaleriaCamionEquipo({ v, idioma }: { v: VehiculoFicha; idioma: Idioma }) {
   const esCamion =
@@ -129,6 +133,7 @@ function Galeria({ id, idioma }: { id: string; idioma: Idioma }) {
                   style={{ objectFit: 'cover', borderRadius: 8, display: 'block' }}
                 />
               </a>
+              {f.estado ? <span className="suave">{t.estado[f.estado]}</span> : null}
               {puede ? (
                 <div className="fila-botones">
                   {borrar === f.id ? (

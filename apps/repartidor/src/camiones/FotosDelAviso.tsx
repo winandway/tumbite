@@ -30,10 +30,13 @@ import { type Fallo, LineaFallo, falloDe, useTextos } from './piezas';
  */
 export function FotosDelAviso({
   c,
+  pedida,
   idioma,
   recargar,
 }: {
   c: FichaDeCamion;
+  /** Entró por el aviso «Cambia una foto»: se abre esa misma. */
+  pedida?: string;
   idioma: Idioma;
   recargar: () => Promise<void>;
 }) {
@@ -41,7 +44,9 @@ export function FotosDelAviso({
   const t = useTextos(idioma);
   const [subiendo, setSubiendo] = useState<{ n: number; total: number } | null>(null);
   const [faltan, setFaltan] = useState<FotoPorSubir[]>([]);
-  const [tocada, setTocada] = useState<string | null>(null);
+  const [tocada, setTocada] = useState<string | null>(
+    () => c.fotos.find((f) => f.id === pedida && f.estado === 'rechazado')?.id ?? null,
+  );
   const [borrar, setBorrar] = useState(false);
   const [grande, setGrande] = useState<number | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -49,6 +54,7 @@ export function FotosDelAviso({
   const ids = c.fotos.map((f) => f.id);
   const caben = FOTOS_POR_CAMION - ids.length;
   const n = tocada ? ids.indexOf(tocada) : -1;
+  const abierta = c.fotos.find((f) => f.id === tocada);
   const ruta = `/datos/conductor/camiones/ficha/fotos`;
 
   async function mandar(fotos: FotoPorSubir[]) {
@@ -78,6 +84,13 @@ export function FotosDelAviso({
   }
   const agregar = (origen: 'camara' | 'archivos') =>
     void hacer(async () => mandar(await escogerFotos(idioma, origen, caben)));
+  const cambiarFoto = (origen: 'camara' | 'archivos') => {
+    const reemplaza = tocada ?? undefined;
+    cerrarMenu();
+    void hacer(async () =>
+      mandar((await escogerFotos(idioma, origen, 1)).map((f) => ({ ...f, reemplaza }))),
+    );
+  };
   const cerrarMenu = () => {
     setTocada(null);
     setBorrar(false);
@@ -105,6 +118,14 @@ export function FotosDelAviso({
                 url={f.url}
                 etiqueta={t.fotoNumero(i + 1, ids.length)}
                 portada={i === 0 ? t.portada : ''}
+                estado={
+                  f.estado === 'rechazado'
+                    ? t.fotoCambiala
+                    : f.estado === 'pendiente'
+                      ? t.fotoEnRevision
+                      : ''
+                }
+                cambiar={f.estado === 'rechazado'}
                 alTocar={() => setTocada(f.id)}
                 testID={`camiones-foto-${i + 1}`}
               />
@@ -201,6 +222,29 @@ export function FotosDelAviso({
                 </>
               ) : (
                 <>
+                  {abierta?.estado === 'rechazado' ? (
+                    <>
+                      <Text style={LETRA.cuerpoFuerte} testID="camiones-foto-motivo">
+                        {t.fotoPedida(abierta.motivo ?? '')}
+                      </Text>
+                      <BotonDriver
+                        variante="rojo"
+                        icono="camera-outline"
+                        texto={t.tomarFoto}
+                        alTocar={() => cambiarFoto('camara')}
+                        testID="camiones-foto-cambiar-camara"
+                      />
+                      <BotonDriver
+                        variante="borde"
+                        icono="images-outline"
+                        texto={t.elegirFoto}
+                        alTocar={() => cambiarFoto('archivos')}
+                        testID="camiones-foto-cambiar-archivos"
+                      />
+                    </>
+                  ) : abierta?.estado === 'pendiente' ? (
+                    <Text style={LETRA.secundario}>{t.fotoSaleAlRevisar}</Text>
+                  ) : null}
                   <BotonDriver
                     variante="borde"
                     texto={t.fotoVer}
@@ -266,12 +310,17 @@ function Casilla({
   url,
   etiqueta,
   portada,
+  estado,
+  cambiar,
   alTocar,
   testID,
 }: {
   url: string;
   etiqueta: string;
   portada: string;
+  /** «En revisión» o «Cámbiala»; vacío si ya la ve el cliente. */
+  estado: string;
+  cambiar: boolean;
   alTocar: () => void;
   testID: string;
 }) {
@@ -280,7 +329,7 @@ function Casilla({
     <Pressable
       onPress={alTocar}
       accessibilityRole="button"
-      accessibilityLabel={portada ? `${etiqueta}. ${portada}` : etiqueta}
+      accessibilityLabel={[etiqueta, portada, estado].filter(Boolean).join('. ')}
       testID={testID}
       style={{ width: '33.33%', padding: 4 }}
     >
@@ -300,24 +349,40 @@ function Casilla({
             accessibilityIgnoresInvertColors
           />
         ) : null}
-        {portada ? (
-          <View
-            style={{
-              position: 'absolute',
-              left: 6,
-              top: 6,
-              backgroundColor: COLOR.texto,
-              borderRadius: 8,
-              paddingHorizontal: 7,
-              paddingVertical: 1,
-            }}
-          >
-            <Text style={{ color: COLOR.blanco, fontSize: 11, lineHeight: 16, fontWeight: '700' }}>
-              {portada}
-            </Text>
-          </View>
+        {portada ? <Marca texto={portada} fondo={COLOR.texto} lugar={{ top: 6 }} /> : null}
+        {estado ? (
+          <Marca texto={estado} fondo={cambiar ? COLOR.marca : COLOR.texto} lugar={{ bottom: 6 }} />
         ) : null}
       </View>
     </Pressable>
+  );
+}
+
+/** El letrero pequeño encima de una foto. */
+function Marca({
+  texto,
+  fondo,
+  lugar,
+}: {
+  texto: string;
+  fondo: string;
+  lugar: { top: number } | { bottom: number };
+}) {
+  return (
+    <View
+      style={{
+        position: 'absolute',
+        left: 6,
+        ...lugar,
+        backgroundColor: fondo,
+        borderRadius: 8,
+        paddingHorizontal: 7,
+        paddingVertical: 1,
+      }}
+    >
+      <Text style={{ color: COLOR.blanco, fontSize: 11, lineHeight: 16, fontWeight: '700' }}>
+        {texto}
+      </Text>
+    </View>
   );
 }

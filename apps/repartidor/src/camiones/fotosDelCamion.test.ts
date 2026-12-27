@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { ErrorApi } from '@tumbite/compartido';
+import { destinoDelAviso } from './logica';
 import { TEXTOS_CAMIONES } from './textos';
 
 vi.mock('expo-image-manipulator', () => ({ SaveFormat: {}, manipulateAsync: vi.fn() }));
@@ -49,6 +50,22 @@ describe('C-CAMIONES-GALERIA · las fotos de «Mi aviso»', () => {
     const llena = vi.fn().mockRejectedValue(new ErrorApi('llena', 409));
     expect((await subirFotos(TRES, llena)).faltan).toEqual([]);
     expect(llena).toHaveBeenCalledTimes(1);
+  });
+
+  it('el aviso «Cambia una foto» abre esa misma foto, y la nueva va en su lugar', () => {
+    expect(destinoDelAviso({ tipo: 'camiones_aviso', foto: 'foto-2' })).toEqual({
+      seccion: 'aviso',
+      foto: 'foto-2',
+    });
+    const f = readFileSync(join(import.meta.dirname, 'FotosDelAviso.tsx'), 'utf8');
+    expect(f).toContain("f.id === pedida && f.estado === 'rechazado'");
+    expect(f).toContain('.map((f) => ({ ...f, reemplaza }))');
+    expect(readFileSync(join(import.meta.dirname, 'fotosDelCamion.ts'), 'utf8')).toContain(
+      '&reemplaza=${encodeURIComponent(f.reemplaza)}',
+    );
+    expect(TEXTOS_CAMIONES.es.fotoPedida('Se ve la placa.')).toBe(
+      'Se ve la placa. Cámbiala por otra; las demás siguen igual.',
+    );
   });
 
   it('las palabras y el orden de la demostración (pantalla conductorFotos)', () => {

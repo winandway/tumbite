@@ -160,7 +160,7 @@ export function Camiones({
                 alRecargar={alRecargar}
               />
             ) : (
-              <MiAviso alCambiar={() => void cargar()} />
+              <MiAviso foto={destino?.foto} alCambiar={() => void cargar()} />
             )}
           </View>
         </>

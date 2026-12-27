@@ -9471,7 +9471,8 @@ CREATE TABLE IF NOT EXISTS camiones_permisos (
   id TEXT PRIMARY KEY,
   vehiculo_id TEXT NOT NULL REFERENCES vehiculos(id),
   conductor_id TEXT NOT NULL REFERENCES usuarios(id),
-  tipo TEXT NOT NULL CHECK (tipo IN ('rotc', 'otro')),
+  -- 'foto': una foto de su aviso (C-CAMIONES-GALERIA). El público solo la ve aprobada.
+  tipo TEXT NOT NULL CHECK (tipo IN ('rotc', 'otro', 'foto')),
   archivo TEXT NOT NULL CHECK (archivo IN ('application/pdf', 'image/jpeg', 'image/png', 'image/webp')),
   clave TEXT NOT NULL,
   -- Lo que dice el documento, escrito por el conductor o por el equipo. Nunca se calcula.

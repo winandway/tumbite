@@ -12,7 +12,6 @@ import {
   PISO_MAXIMO,
   type RespuestaDeCamion,
   cargaVigente,
-  esDia,
   estadoDeCiudad,
   formatearMonto,
   nombreDeCamion,
@@ -73,9 +72,10 @@ import {
   sqlMensajeALaVista,
   sqlSinBloqueo,
   zonaDe,
+  exigirDiaDeFlete,
 } from './comun';
 import { llamadasDe } from './llamada';
-import { clavesDe, servirFoto } from './fotos';
+import { SQL_FOTOS_PUBLICAS, clavesDe, servirFoto } from './fotos';
 import {
   type FilaCarga,
   bloquearEnHilo,
@@ -152,11 +152,11 @@ camionesCliente.get('/camiones', async (c) => {
   });
 });
 
-/** Una foto del aviso de un camión: pública, la puso su conductor para que la vean. */
+/** Una foto del aviso de un camión: pública desde que el equipo la aprueba. */
 camionesCliente.get('/camiones/:id/fotos/:foto', async (c) => {
   const f = await base(c)
     .prepare(
-      `SELECT fotos FROM camiones_fichas f WHERE f.vehiculo_id = ? AND f.visible = 1
+      `SELECT ${SQL_FOTOS_PUBLICAS('f')} AS fotos FROM camiones_fichas f WHERE f.vehiculo_id = ? AND f.visible = 1
           AND NOT EXISTS (SELECT 1 FROM contenido_oculto o WHERE o.tipo = 'ficha_camion' AND o.ref = f.vehiculo_id)`,
     )
     .bind(c.req.param('id'))
@@ -248,8 +248,7 @@ async function revisarCarga(db: D1Database, cfg: ConfigCamiones, d: DatosCarga, 
   const otra = ciudadCorrecta(ciudades, enviada, recogida);
   const zona = (otra && (await zonaDe(db, otra.id))) || enviada;
   await exigirAbierto(db, zona.id, yo);
-  if (!esDia(d.dia) || d.dia < relojDe(zona.zonaHoraria).hoy)
-    throw new ErrorDatos('Elige el día del viaje: hoy o más adelante.', 'dia', 422);
+  exigirDiaDeFlete(d.dia, relojDe(zona.zonaHoraria).hoy);
   exigirSinCelular({ queLleva: d.queLleva, recoger: d.recoger, entregar: d.entregar });
   return {
     zona,
@@ -1289,9 +1288,10 @@ export async function cancelarAcuerdo(
       .prepare(
         `UPDATE camiones_acuerdos SET estado = 'cancelado', cancelado_por = ?, cancelado_motivo = ?,
                 cancelado_en = datetime('now'), actualizado_en = datetime('now')
-          WHERE id = ? AND ${sePuede}`,
+          WHERE id = ? AND ${sePuede}${o.soloSinRecoger ? ' AND dia = ?' : ''}`,
       )
-      .bind(quien, motivo, a.id),
+      // El cierre solo cuenta los días desde el que leyó: si lo movieron, ya no toca.
+      .bind(quien, motivo, a.id, ...(o.soloSinRecoger ? [a.dia] : [])),
     // La carga sigue a su acuerdo cancelado, y solo si no hay otro camión contratado en ella.
     db
       .prepare(

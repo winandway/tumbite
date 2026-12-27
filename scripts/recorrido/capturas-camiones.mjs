@@ -843,6 +843,12 @@ try {
       'image/jpeg',
       uno.token,
     );
+  // El equipo las publica: hasta entonces el cliente no las ve (C-CAMIONES-GALERIA).
+  const galeria = await admin('GET', `/datos/admin/vehiculos/${uno.camion}/galeria`);
+  for (const f of galeria.fotos)
+    await admin('PUT', `/datos/admin/vehiculos/${uno.camion}/permisos-camion/${f.id}`, {
+      estado: 'aprobado',
+    });
   await admin('PUT', '/datos/admin/paises/VE', { recargasPuntoVentaActivas: true });
   const { punto } = await admin('POST', '/datos/admin/puntos-venta', {
     nombre: 'Punto de ejemplo',

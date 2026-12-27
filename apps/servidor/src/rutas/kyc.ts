@@ -736,6 +736,7 @@ kyc.get('/admin/kyc', async (c) => {
     revision: leerRevision(c.req.query('revision')),
     // C-KYC-ZONA: la bandeja de la ciudad (el puente la pide siempre así).
     trasRobot: c.req.query('trasRobot') === '1',
+    sinCamiones: c.req.query('sinCamiones') === '1',
     // C-PERMISOS-FINOS: las verificaciones de las personas de su alcance (también los totales).
     alcance: alcanceObjetoSql(accesoDe(c), 'persona', 'k.usuario_id'),
     // C-CIUDADES-MUNICIPIOS: dónde vive (estado; ciudad y municipio del catálogo de ciudades).

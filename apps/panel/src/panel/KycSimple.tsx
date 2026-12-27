@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Bike, Car, Check, X } from 'lucide-react';
-import { type BonoBienvenida, ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import {
+  MOTIVOS_FOTO_CAMION,
+  type BonoBienvenida,
+  ErrorApi,
+  type Idioma,
+  enIdioma,
+} from '@tumbite/compartido';
 import { pedir } from './api';
 import { BonoBienvenidaLinea } from './BonoBienvenida';
 import { type TimbreConductor, TimbreBienvenidaLinea } from './TimbreBienvenida';
@@ -92,6 +98,8 @@ export type AccionDoc =
       docId: string;
       vence: string | null;
       pideFecha: boolean;
+      /** Una foto de su aviso: se publica o se pide otra (C-CAMIONES-GALERIA). */
+      esFoto?: boolean;
     }
   | { tipo: 'vehiculo'; vehiculoId: string }
   | { tipo: 'foto'; paso: string };
@@ -371,6 +379,7 @@ export const T_KYC = {
       papel_de_camion: 'camión',
       papel_rotc: 'ROTC',
       papel_permiso_camion: 'Otro permiso',
+      papel_foto_aviso: 'Foto de su aviso en Camiones',
     } as Record<string, string>,
     estados: {
       aprobado: 'Aprobado',
@@ -462,6 +471,9 @@ export const T_KYC = {
     ampliar: (n: string) => `Ver en grande: ${n}`,
     aprobar: 'Aprobar',
     pedir: 'Pedir de nuevo',
+    publicarFoto: 'Publicar',
+    otraFoto: 'Pedir otra foto',
+    fotoPista: 'El cliente la ve cuando la publiques. Mira que no se vea la placa ni un teléfono.',
     motivo: 'Motivo (le llega al conductor)',
     motivos: [
       'La foto salió borrosa',
@@ -584,6 +596,7 @@ export const T_KYC = {
       papel_de_camion: 'truck',
       papel_rotc: 'ROTC',
       papel_permiso_camion: 'Other permit',
+      papel_foto_aviso: 'Trucks listing photo',
     } as Record<string, string>,
     estados: {
       aprobado: 'Approved',
@@ -671,6 +684,9 @@ export const T_KYC = {
     ampliar: (n: string) => `View larger: ${n}`,
     aprobar: 'Approve',
     pedir: 'Ask again',
+    publicarFoto: 'Publish',
+    otraFoto: 'Ask for another photo',
+    fotoPista: 'Customers see it once you publish it. Check that no plate or phone number shows.',
     motivo: 'Reason (the driver gets it)',
     motivos: [
       'The photo is blurry',
@@ -1299,6 +1315,9 @@ function TarjetaDoc({
   // El `key` de la tarjeta lleva la acción: si la fecha guardada cambia, la casilla nace con la nueva.
   const permiso = d.accion?.tipo === 'permiso_camion' ? d.accion : null;
   const [vence, setVence] = useState(permiso?.vence ?? '');
+  const motivos = permiso?.esFoto
+    ? MOTIVOS_FOTO_CAMION.map((m) => (idioma === 'en' ? m.en : m.es))
+    : t.motivos;
   async function hacer(fn: () => Promise<void>) {
     setError('');
     setOcupado(true);
@@ -1341,7 +1360,11 @@ function TarjetaDoc({
         </p>
       ) : d.estado !== 'aprobado' && !d.frena ? (
         <p className="suave">
-          {venceEn ? t.enPlazo(fechaSuper(venceEn, idioma, { estilo: 'fecha' })) : t.noFrena}
+          {permiso?.esFoto
+            ? t.fotoPista
+            : venceEn
+              ? t.enPlazo(fechaSuper(venceEn, idioma, { estilo: 'fecha' }))
+              : t.noFrena}
         </p>
       ) : null}
       {d.quien === 'conductor' && d.estado === 'falta' ? (
@@ -1520,7 +1543,7 @@ function TarjetaDoc({
       {pidiendo ? (
         <div className="kyc-doc-pedir" role="group" aria-label={t.pedir}>
           <div className="kyc-motivos">
-            {t.motivos.map((m) => (
+            {motivos.map((m) => (
               <button
                 key={m}
                 type="button"
@@ -1682,7 +1705,7 @@ function TarjetaDoc({
               onClick={() => void hacer(() => aprobar(permiso?.pideFecha ? vence : undefined))}
               data-testid={`aprobar-${d.clave}`}
             >
-              {t.aprobar}
+              {permiso?.esFoto ? t.publicarFoto : t.aprobar}
             </button>
           ) : null}
           {puedePedir ? (
@@ -1693,7 +1716,7 @@ function TarjetaDoc({
               onClick={() => setPidiendo(true)}
               data-testid={`pedir-${d.clave}`}
             >
-              {t.pedir}
+              {permiso?.esFoto ? t.otraFoto : t.pedir}
             </button>
           ) : null}
         </div>

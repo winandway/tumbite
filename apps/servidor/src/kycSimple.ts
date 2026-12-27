@@ -88,6 +88,8 @@ export type AccionDoc =
       docId: string;
       vence: string | null;
       pideFecha: boolean;
+      /** Una foto de su aviso: se publica o se pide otra (C-CAMIONES-GALERIA). */
+      esFoto?: boolean;
     }
   | { tipo: 'vehiculo'; vehiculoId: string }
   /** La foto ya está tomada y todavía no llegó a revisión: el equipo la envía y la aprueba. */
@@ -877,15 +879,16 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
 
 /**
  * C-CAMIONES-ROTC (26 dic 2026) — Venezuela. El ROTC y los otros permisos de sus camiones, cada uno con su
- * tarjeta: los que esperan (la cola los cuenta) y los aprobados. Son opcionales y no cambian la luz.
+ * tarjeta: los que esperan (la cola los cuenta) y los aprobados. Son opcionales y no cambian la luz. Las
+ * fotos de su aviso, solo mientras esperan: las aprobadas se ven en la galería de la ficha del vehículo.
  */
 async function permisosDeCamion(db: D1Database, id: string): Promise<DocKyc[]> {
   const { results } = await db
     .prepare(
       `SELECT p.id, p.vehiculo_id AS vehiculoId, p.tipo, p.estado, p.vence_en AS vence, p.creado_en AS en, v.placa
          FROM camiones_permisos p JOIN vehiculos v ON v.id = p.vehiculo_id
-        WHERE p.conductor_id = ? AND p.estado != 'rechazado' AND v.estado NOT IN ('retirado', 'suspendido')
-        ORDER BY p.creado_en, p.rowid LIMIT 60`,
+        WHERE p.conductor_id = ? AND p.estado != 'rechazado' AND NOT (p.tipo = 'foto' AND p.estado = 'aprobado') AND v.estado NOT IN ('retirado', 'suspendido')
+        ORDER BY p.creado_en, p.rowid LIMIT 120`,
     )
     .bind(id)
     .all<{
@@ -900,7 +903,7 @@ async function permisosDeCamion(db: D1Database, id: string): Promise<DocKyc[]> {
   return results.map((p) => ({
     clave: 'papel_vehiculo' as const,
     papel: {
-      tipo: p.tipo === 'rotc' ? 'rotc' : 'permiso_camion',
+      tipo: p.tipo === 'rotc' ? 'rotc' : p.tipo === 'foto' ? 'foto_aviso' : 'permiso_camion',
       vehiculo: 'camion',
       placa: p.placa,
     },
@@ -922,6 +925,7 @@ async function permisosDeCamion(db: D1Database, id: string): Promise<DocKyc[]> {
       docId: p.id,
       vence: p.vence,
       pideFecha: p.tipo === 'rotc',
+      ...(p.tipo === 'foto' ? { esFoto: true } : {}),
     },
   }));
 }

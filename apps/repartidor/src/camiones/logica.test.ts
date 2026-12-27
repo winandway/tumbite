@@ -151,7 +151,11 @@ describe('C-CAMIONES-CLASIFICADOS: saldo, acuerdo, avisos y entrada', () => {
     expect(botonDelPaso({ ...base, paso: 'recogida' }, 'es')?.ruta).toBe('en-viaje');
     expect(botonDelPaso({ ...base, paso: 'entregado' }, 'es')?.ruta).toBe('pago-carga-recibido');
     const ya = { ...base, pagoCarga: { avisado: false, confirmado: true } };
-    expect(botonDelPaso({ ...ya, paso: 'entregado' }, 'es')?.ruta).toBe('pago-recibido');
+    // La otra mitad también dice su monto: un segundo toque no la confirma sin verlo.
+    expect(botonDelPaso({ ...ya, paso: 'entregado' }, 'es')).toMatchObject({
+      ruta: 'pago-recibido',
+      texto: 'Recibí $90.00 de Ana',
+    });
     expect(botonDelPagoAlCargar({ ...ya, paso: 'en_viaje' }, 'es')).toBeNull();
   });
 

@@ -112,9 +112,9 @@ async function avisarPorCerrar(env: Env, db: D1Database, ahora: Date) {
     const r = await db
       .prepare(
         `UPDATE camiones_acuerdos SET cierre_avisado_en = datetime('now')
-          WHERE id = ? AND cierre_avisado_en IS NULL AND estado = 'aceptado' AND paso = 'contratado'`,
+          WHERE id = ? AND cierre_avisado_en IS NULL AND estado = 'aceptado' AND paso = 'contratado' AND dia = ?`,
       )
-      .bind(id)
+      .bind(id, a.dia)
       .run();
     if (Number(r.meta.changes) === 0) continue;
     n++;

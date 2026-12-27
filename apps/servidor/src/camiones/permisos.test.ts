@@ -8,6 +8,8 @@ import {
 } from '@tumbite/compartido';
 import { CARGA, MANANA, escena, paso } from '../pruebas/camiones';
 import type { Env } from '../env';
+import { cancelarAcuerdo } from './cliente';
+import { acuerdoPorId } from './comun';
 import { pasadaCamiones } from './pasada';
 
 /**
@@ -205,6 +207,31 @@ describe('C-CAMIONES-PERMISOS · mover el día sin perder el acuerdo', () => {
     expect((await f.vivo()).diaPropuesto).toBeNull();
     const ajena = await f.s.camionero('Beto Ajeno');
     expect((await ajena.yo('POST', `${f.ruta}/dia`, { dia: PASADO })).estado).toBe(404);
+  });
+
+  it('ningún flete se pone a más de tres meses: la comisión quedaría apartada todo ese tiempo', async () => {
+    const f = await contratado();
+    await f.aceptar();
+    const r = await mover(f, enDias(120));
+    expect(r.estado).toBe(422);
+    expect(r.datos.error).toBe('Choose a day within the next three months.');
+    expect((await f.vivo()).diaPropuesto).toBeNull();
+    expect((await mover(f, enDias(80))).estado).toBe(200);
+    const lejos = await f.s.yo('POST', '/datos/camiones/cargas', { ...CARGA, dia: enDias(120) });
+    expect(lejos.estado).toBe(422);
+  });
+
+  it('si mueven el día mientras el cierre solo lo estaba mirando, no se cierra', async () => {
+    const f = await contratado();
+    await f.aceptar();
+    const { DB } = f.s.m;
+    await DB.prepare('UPDATE camiones_acuerdos SET dia = ?').bind(enDias(-9)).run();
+    const leido = (await acuerdoPorId(DB, f.id))!;
+    await DB.prepare('UPDATE camiones_acuerdos SET dia = ?').bind(PASADO).run();
+    await expect(
+      cancelarAcuerdo(DB, leido, 'equipo', 'x', { soloSinRecoger: true }),
+    ).rejects.toThrow();
+    expect((await f.vivo()).paso).toBe('contratado');
   });
 
   it('con el día movido, «¿llegó tu camión?» y el cierre se cuentan desde el nuevo', async () => {

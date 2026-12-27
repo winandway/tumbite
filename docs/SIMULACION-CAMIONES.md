@@ -633,14 +633,14 @@ Dato del dueño: hay 23 camiones aprobados en todo el país.
 | «cuatrocientos catorce»                    | No                                         |
 | Número de Estados Unidos o fijo            | No (decisión anotada para otros contactos) |
 | Enlace corto, usuario de Instagram, correo | No (sin aviso por ahora, plano, sección 3) |
-| Número pintado en la foto del aviso        | No, nadie la mira                          |
+| Número pintado en la foto del aviso        | Sí: el equipo la mira antes de publicarla  |
 | Foto en el chat                            | No se puede mandar                         |
 
 - El pago móvil que ve el cliente al entregar lleva el celular del conductor (`srv/cliente.ts` `pagoMovilDe`). El candado dice «tampoco después del acuerdo».
 
 **Veredicto: Hueco.** El aviso informa y no frena: resuelto como se pidió. Las rendijas de arriba quedan.
 
-**Arreglo propuesto:** detectar enlaces de mensajería y usuarios de redes en las casillas previas y con aviso en el chat. Revisar la foto del aviso con el lector que ya revisa papeles. Escribir en el candado la excepción del pago móvil tras la entrega.
+**Arreglo propuesto:** detectar enlaces de mensajería y usuarios de redes en las casillas previas y con aviso en el chat. Escribir en el candado la excepción del pago móvil tras la entrega.
 
 ### 21. Se bloquean o se reportan (en construcción)
 
@@ -834,9 +834,13 @@ Escrita el 26 dic 2026, **antes** de construir (orden de Richard por Gerencia). 
 
 ### 30. Una foto con un teléfono escrito
 
-1. No se bloquea ni se demora: la foto sale.
-2. Cualquiera puede reportar el aviso con el botón que ya existe. El equipo ve las fotos y borra la que sea, con registro de quién y por qué.
-3. Leerlas todas con inteligencia artificial tiene un costo por foto y **no se enciende** sin decisión de Richard.
+1. La foto se guarda al momento y él la ve «En revisión». Su aviso sale igual, con las que ya están aprobadas o con el dibujo de su camión.
+2. El equipo la ve en su bandeja. Toca «Publicar» y sale, o «Pedir otra foto» con el motivo ya escrito: «Se ve la placa» o «Se ve un teléfono».
+3. Si le piden otra, el aviso le abre esa misma foto. La nueva queda en el mismo lugar y vuelve a revisión. Las demás siguen publicadas.
+4. Si cambia la foto dos veces por mala señal, queda una sola. Si ya la había borrado, se le dice y no se agrega nada.
+5. La foto de un camión no le cae al Gerente de la zona: la decide el equipo de Divoox.
+6. Cualquiera puede reportar el aviso con el botón que ya existe.
+7. Leerlas con inteligencia artificial en la nube quedó descartado por Gerencia.
 
 ### 31. El equipo sube las fotos de un conductor
 

@@ -15,6 +15,7 @@ import {
   formatearMonto,
   montoATexto,
   pagoQueToca,
+  partesDePago,
   pasoSiguienteDeCamion,
   type Mudanza,
 } from '@tumbite/compartido';
@@ -76,7 +77,7 @@ export type FichaDeCamion = {
   nota: string;
   visible: boolean;
   /** C-CAMIONES-GALERIA: hasta diez, en orden; la primera es la portada. */
-  fotos: { id: string; url: string }[];
+  fotos: { id: string; url: string; estado?: PermisoDeCamion['estado']; motivo?: string }[];
   /** C-CAMIONES-ROTC: el ROTC y los otros permisos, opcionales. */
   permisos?: PermisoDeCamion[];
 };
@@ -187,6 +188,15 @@ export function botonDelPaso(
       // Con el pago al cargar sin confirmar, primero ese: son dos pagos y dos confirmaciones.
       const carga = botonDelPagoAlCargar(a, idioma);
       if (carga) return { ...carga, paso: sigue };
+      // Pagó la mitad al cargar: aquí va la otra mitad, con su monto, para no confirmarla sin querer.
+      if (a.cuandoPaga === 'mitad' && a.precio !== undefined && a.moneda) {
+        const monto = formatearMonto(partesDePago('mitad', a.precio).entrega, a.moneda, idioma);
+        return {
+          paso: sigue,
+          ruta: 'pago-recibido',
+          texto: en(idioma) ? `I got ${x}’s ${monto}` : `Recibí ${monto} de ${x}`,
+        };
+      }
       return {
         paso: sigue,
         ruta: 'pago-recibido',
@@ -376,6 +386,8 @@ export type DestinoCamiones = {
   acuerdoId?: string;
   /** Abre directo la conversación de esa carga. */
   chat?: boolean;
+  /** La foto de su aviso que el equipo pidió cambiar. */
+  foto?: string;
   /** El cliente quiso aceptar y no le alcanza el saldo: su flete sale con «Recargar saldo». */
   faltaSaldo?: boolean;
 };
@@ -406,7 +418,7 @@ export function destinoDelAviso(d: Record<string, unknown>): DestinoCamiones | n
     case 'camiones_atraso':
       return { seccion: 'fletes', cargaId, acuerdoId };
     case 'camiones_aviso':
-      return { seccion: 'aviso' };
+      return { seccion: 'aviso', foto: id(d.foto) };
     case 'camiones_saldo':
       return { seccion: 'fletes', cargaId, acuerdoId, faltaSaldo: true };
     default:

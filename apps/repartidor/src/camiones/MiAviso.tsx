@@ -25,7 +25,7 @@ import { type Fallo, LineaFallo, falloDe, useTextos } from './piezas';
  * C-CAMIONES-CLASIFICADOS — Venezuela. Su aviso en el directorio: las fotos, los kilos, una nota corta y
  * el interruptor que lo muestra o lo oculta (se guarda al tocarlo).
  */
-export function MiAviso({ alCambiar }: { alCambiar: () => void }) {
+export function MiAviso({ foto, alCambiar }: { foto?: string; alCambiar: () => void }) {
   const { api, idioma } = useSesion();
   const t = useTextos(idioma);
   const [ficha, setFicha] = useState<RespuestaFicha | null>(null);
@@ -74,6 +74,7 @@ export function MiAviso({ alCambiar }: { alCambiar: () => void }) {
               key={c.vehiculoId}
               c={c}
               conRotc={ficha.conRotc === true}
+              foto={foto}
               idioma={idioma}
               recargar={async () => {
                 await cargar();
@@ -90,11 +91,13 @@ export function MiAviso({ alCambiar }: { alCambiar: () => void }) {
 function FichaCamion({
   c,
   conRotc,
+  foto,
   idioma,
   recargar,
 }: {
   c: FichaDeCamion;
   conRotc: boolean;
+  foto?: string;
   idioma: Idioma;
   recargar: () => Promise<void>;
 }) {
@@ -183,7 +186,7 @@ function FichaCamion({
         {c.estado === 'aprobado' ? null : <EstadoPapelDriver texto={t.enRevision} tono="ambar" />}
       </View>
       {c.estado === 'aprobado' ? null : <Text style={LETRA.secundario}>{t.enRevisionTexto}</Text>}
-      <FotosDelAviso c={c} idioma={idioma} recargar={recargar} />
+      <FotosDelAviso c={c} pedida={foto} idioma={idioma} recargar={recargar} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={LETRA.cuerpoFuerte}>{t.mostrar}</Text>

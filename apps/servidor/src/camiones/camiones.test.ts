@@ -1816,6 +1816,12 @@ describe('reportar y bloquear en el chat de Camiones', () => {
     )
       .bind(ana.camion)
       .run();
+    await s.m.DB.prepare(
+      `INSERT INTO camiones_permisos (id, vehiculo_id, conductor_id, tipo, archivo, clave, estado)
+       VALUES ('aviso-1', ?, ?, 'foto', 'image/jpeg', 'camiones/x/aviso-1', 'aprobado')`,
+    )
+      .bind(ana.camion, ana.id)
+      .run();
     expect((await reportar(ana)).estado).toBe(404);
     expect((await reportar(s)).estado).toBe(201);
     const [fila] = (await s.equipo('GET', '/datos/admin/reportes')).datos.reportes;

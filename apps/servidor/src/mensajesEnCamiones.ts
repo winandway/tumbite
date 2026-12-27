@@ -6,6 +6,8 @@ export const MENSAJES_EN_CAMIONES: [string, string][] = [
   ['Ese camión ya no está disponible.', 'That truck is no longer available.'],
   ['Elige la ciudad donde se recoge la carga.', 'Choose the city where the load is picked up.'],
   ['Elige el día del viaje: hoy o más adelante.', 'Choose the day of the haul: today or later.'],
+  ['Elige un día de los próximos tres meses.', 'Choose a day within the next three months.'],
+  ['Tus fotos cambiaron. Míralas de nuevo.', 'Your photos changed. Take another look.'],
   [
     'Ya publicaste varias cargas hoy. Revisa las respuestas que te llegaron.',
     'You already posted several loads today. Check the replies you received.',

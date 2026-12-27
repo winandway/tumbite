@@ -27,7 +27,15 @@ import {
   leerConfig,
   zonaDe,
 } from './comun';
-import { agregarFoto, fotosDe, idDeFoto, leerImagen, quitarFoto, servirFoto } from './fotos';
+import {
+  agregarFoto,
+  fotosDe,
+  idDeFoto,
+  leerImagen,
+  quitarFoto,
+  revisionDeFotos,
+  servirFoto,
+} from './fotos';
 import { anularComision, cobrarSinTumbar, estadoDeComision } from './trato';
 
 /**
@@ -388,11 +396,13 @@ camionesEquipo.get('/admin/vehiculos/:id/galeria', async (c) => {
   const db = base(c);
   const v = await camionDelEquipo(db, c.req.param('id'));
   c.header('cache-control', 'private, no-store');
+  const revision = await revisionDeFotos(db, v.conductorId);
   return c.json({
     maximo: FOTOS_POR_CAMION,
     fotos: (await fotosDe(db, v.id)).map((k) => ({
       id: idDeFoto(k),
       url: `/datos/admin/vehiculos/${encodeURIComponent(v.id)}/galeria/${idDeFoto(k)}`,
+      estado: revision.get(k)?.estado ?? 'pendiente',
     })),
   });
 });
@@ -404,7 +414,12 @@ camionesEquipo.post('/admin/vehiculos/:id/galeria', async (c) => {
   const v = await camionDelEquipo(db, c.req.param('id'));
   const r = await agregarFoto(
     db,
-    { vehiculoId: v.id, conductorId: v.conductorId, subida: c.req.query('subida') },
+    {
+      vehiculoId: v.id,
+      conductorId: v.conductorId,
+      subida: c.req.query('subida'),
+      aprueba: admin.id,
+    },
     await leerImagen(c),
   );
   if (r.nueva) await auditarFoto(db, admin.id, 'camiones.foto_agregada', v.id, r.id);

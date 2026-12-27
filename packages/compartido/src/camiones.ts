@@ -219,6 +219,9 @@ export function primerNombre(nombre: string | null | undefined): string {
 
 const DIA_MS = 86_400_000;
 
+/** Hasta cuántos días adelante se pone un flete: la comisión queda apartada todo ese tiempo. */
+export const DIAS_MAX_FLETE = 90;
+
 /** `AAAA-MM-DD` válido. */
 export function esDia(texto: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(texto)) return false;
@@ -727,6 +730,19 @@ export type PermisoDeCamion = {
   pdf?: boolean;
 };
 export const OTROS_PERMISOS_POR_CAMION = 5;
+
+/**
+ * C-CAMIONES-GALERIA (Gerencia, 26 dic 2026): por qué el equipo pide otra foto del aviso, ya escrito. Se
+ * guarda en español y cada quien lo lee en su idioma.
+ */
+export const MOTIVOS_FOTO_CAMION = [
+  { es: 'Se ve la placa.', en: 'The license plate is visible.' },
+  { es: 'Se ve un teléfono.', en: 'A phone number is visible.' },
+] as const;
+export const motivoDeFoto = (motivo: string, idioma: 'es' | 'en'): string => {
+  const m = MOTIVOS_FOTO_CAMION.find((x) => x.es === motivo || x.en === motivo);
+  return m ? (idioma === 'en' ? m.en : m.es) : motivo;
+};
 
 /** C-CAMIONES-GALERIA (Richard, 26 dic 2026): «hasta 10 fotos» por camión. */
 export const FOTOS_POR_CAMION = 10;

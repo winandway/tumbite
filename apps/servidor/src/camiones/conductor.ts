@@ -15,7 +15,7 @@ import {
   type PasoCamion,
   capacidadDeCamion,
   cargaVigente,
-  esDia,
+  motivoDeFoto,
   formatearMonto,
   nombreDeCamion,
   primerNombre,
@@ -38,6 +38,7 @@ import {
   ordenarFotos,
   quitarFoto,
   servirFoto,
+  revisionDeFotos,
 } from './fotos';
 import {
   CuerpoCalificar,
@@ -68,6 +69,7 @@ import {
   sqlMensajeALaVista,
   sqlSinBloqueo,
   zonaDe,
+  exigirDiaDeFlete,
 } from './comun';
 import { llamadasDe } from './llamada';
 import { permisosDelConductor } from './papelesCamion';
@@ -150,6 +152,7 @@ camionesConductor.get('/conductor/camiones/ficha', async (c) => {
     .first<{ en: string | null }>();
   // Con su ciudad apagada, también entra si tiene una carga abierta de otra ciudad que le avisaron.
   const permisos = await permisosDelConductor(db, u.id);
+  const revision = await revisionDeFotos(db, u.id);
   const abierto =
     (zona ? await abiertoEn(db, zona.id, u.id) : false) || (await leAvisaronUna(db, u.id));
   sinCache(c);
@@ -180,6 +183,8 @@ camionesConductor.get('/conductor/camiones/ficha', async (c) => {
       fotos: clavesDe(r.fotos).map((k) => ({
         id: idDeFoto(k),
         url: `/datos/conductor/camiones/ficha/fotos/${idDeFoto(k)}?vehiculo=${encodeURIComponent(r.vehiculoId)}`,
+        estado: revision.get(k)?.estado ?? 'pendiente',
+        motivo: motivoDeFoto(revision.get(k)?.motivo ?? '', idioma),
       })),
     })),
   });
@@ -227,14 +232,22 @@ camionesConductor.put('/conductor/camiones/ficha', async (c) => {
   return c.json({ ok: true });
 });
 
-/** Una foto más para su aviso. La app manda cada una por su lado y con su marca (`subida`). */
-camionesConductor.post('/conductor/camiones/ficha/fotos', async (c) => {
+/**
+ * Una foto más para su aviso. La app manda cada una por su lado y con su marca (`subida`). Con `reemplaza`
+ * cambia esa foto, en su mismo lugar.
+ */
+camionesConductor.post('/conductor/camiones/ficha/fotos', limiteIntentos(60, 60_000), async (c) => {
   const u = exigir(c, 'repartidor');
   const db = base(c);
   const vehiculoId = await camionPropio(db, String(c.req.query('vehiculo') ?? ''), u.id);
   const r = await agregarFoto(
     db,
-    { vehiculoId, conductorId: u.id, subida: c.req.query('subida') },
+    {
+      vehiculoId,
+      conductorId: u.id,
+      subida: c.req.query('subida'),
+      reemplaza: c.req.query('reemplaza'),
+    },
     await leerImagen(c),
   );
   return c.json({ ok: true, id: r.id }, r.nueva ? 201 : 200);
@@ -808,8 +821,7 @@ camionesConductor.post('/conductor/camiones/cargas/:id/acuerdo', async (c) => {
     );
   if (await bloqueoEntre(db, g.cliente_id, u.id))
     throw new ErrorDatos('No pudimos enviar tu acuerdo para esta carga.', undefined, 409);
-  if (!esDia(d.dia) || d.dia < relojDe(zona.zonaHoraria).hoy)
-    throw new ErrorDatos('Elige el día del viaje: hoy o más adelante.', 'dia', 422);
+  exigirDiaDeFlete(d.dia, relojDe(zona.zonaHoraria).hoy);
   exigirSinCelular({ queLleva: d.queLleva, recoger: d.recoger, entregar: d.entregar });
   const quien = { conductorId: u.id, pais: zona.pais, moneda: zona.moneda };
   const comision = await exigirComision(c.env, db, { ...quien, zonaId: zona.id, precio: d.precio });
