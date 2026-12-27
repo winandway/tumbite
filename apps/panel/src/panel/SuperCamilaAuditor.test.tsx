@@ -30,7 +30,7 @@ const asunto = (id: string, nombre: string) => ({
   estado: 'resuelto_confirmado',
   razon: 'senal_nueva',
   contesto: 'camila',
-  inicio_en: '2027-02-08 12:00:00',
+  inicio_en: id === 'a' ? '2027-02-08 12:00:00' : '2027-02-09 12:00:00',
   respuesta_en: '2027-02-08 13:00:00',
   evidencia: [
     {
@@ -56,27 +56,29 @@ function servidor({ detenido = false } = {}) {
       return json({ ok: true });
     }
     if (ruta.includes('/auditor/asuntos'))
-      return ruta.includes('antes=')
+      return ruta.includes('sigue=')
         ? json({ asuntos: [asunto('b', 'Persona Dos')], siguiente: null })
         : json({
             asuntos: [asunto('a', 'Persona Uno')],
-            siguiente: { inicio: '2027-02-08 12:00:00', id: 'a' },
+            siguiente: 'celdas~abc',
           });
     if (ruta.endsWith('/camila/auditor'))
       return json({
         encendido,
-        reglas: 1,
-        desde: '2027-02-03 12:00:00',
-        hasta: '2027-02-10 12:00:00',
-        total: 16,
-        comprobables: 7,
-        estados: Object.entries(NUMEROS).map(([estado, cuantos]) => ({ estado, cuantos })),
-        marcha: {
-          leidoHasta: '2027-02-10 11:00:00',
-          faltan: detenido ? 1001 : 0,
-          faltanDesde: detenido ? '2027-02-09 11:00:00' : null,
-          detenido,
-        },
+        reglas: 2,
+        calculadoEn: '2027-02-10 12:00:00',
+        totales: { asuntos: 16, comprobables: 7 },
+        estados: Object.entries(NUMEROS).map(([clave, cuantos]) => ({ clave, cuantos })),
+        faltan: detenido ? 1001 : 0,
+        // Dos bases: la detenida es la del estado.
+        bases: [
+          { leidoHasta: '2027-02-10 11:00:00', faltanDesde: null, detenido: false },
+          {
+            leidoHasta: '2027-02-09 10:00:00',
+            faltanDesde: detenido ? '2027-02-09 11:00:00' : null,
+            detenido,
+          },
+        ],
       });
     if (ruta.endsWith('/camila/hilos')) return json({ hilos: [] });
     // La conversación queda cargando: aquí solo importa que se abrió la suya.
@@ -100,8 +102,10 @@ describe('C-CAMILA-AUDITOR: la pestaña «Auditor»', () => {
     servidor();
     render(<SuperCamila idioma="es" />);
     const seccion = await screen.findByTestId('camila-auditor');
-    expect(within(seccion).getByText(/De 16 asuntos.*7 se pueden comprobar/)).toBeTruthy();
+    expect(within(seccion).getByText(/De 16 asuntos.*7 se pueden comprobar enteros/)).toBeTruthy();
     expect(within(seccion).getByText(/No se puede comprobar: precios/)).toBeTruthy();
+    expect(within(seccion).getByText(/actualizar la app y todo lo que/)).toBeTruthy();
+    expect(seccion.textContent).toMatch(/Revisado hasta el .*9/);
     expect(within(seccion).getByText(/todavía no se midió a mano/)).toBeTruthy();
     expect(within(seccion).getByText(/No prueba que Camila lo causó/)).toBeTruthy();
     for (const [estado, n] of Object.entries(NUMEROS))
@@ -125,13 +129,15 @@ describe('C-CAMILA-AUDITOR: la pestaña «Auditor»', () => {
     expect(primero.textContent).not.toMatch(/senal_nueva|conexion_intentos/);
     const pedida = llamadas.find((l) => l.url.includes('/auditor/asuntos'))?.url ?? '';
     const d = new URL(pedida, 'http://localhost').searchParams;
-    expect([d.get('estado'), d.get('desde'), d.get('hasta')]).toEqual([
+    expect([d.get('estado'), d.get('hasta')]).toEqual([
       'resuelto_confirmado',
-      '2027-02-03 12:00:00',
       '2027-02-10 12:00:00',
     ]);
     await userEvent.click(within(lista).getByRole('button', { name: 'Ver más asuntos' }));
     await waitFor(() => expect(within(lista).getAllByRole('listitem')).toHaveLength(2));
+    // Lo más nuevo arriba, aunque haya llegado en la segunda página.
+    expect(within(lista).getAllByRole('listitem')[0]?.textContent).toContain('Persona Dos');
+    expect(llamadas.some((l) => l.url.includes('sigue=celdas%7Eabc'))).toBe(true);
     expect(within(lista).queryByRole('button', { name: 'Ver más asuntos' })).toBeNull();
   });
 
@@ -161,7 +167,7 @@ describe('C-CAMILA-AUDITOR: la pestaña «Auditor»', () => {
     servidor();
     render(<SuperCamila idioma="en" />);
     const seccion = await screen.findByTestId('camila-auditor');
-    expect(within(seccion).getByText(/Of 16 matters.*7 can be checked/)).toBeTruthy();
+    expect(within(seccion).getByText(/Of 16 matters.*7 can be fully checked/)).toBeTruthy();
     expect(within(seccion).getByText('Not enough evidence')).toBeTruthy();
     expect(seccion.textContent).not.toMatch(/asunto|evidencia/);
   });

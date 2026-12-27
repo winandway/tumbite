@@ -3,8 +3,8 @@ import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { accesoDe, filtroAlcance } from '../accesoInterno';
 import { CLAVE_INTERRUPTOR } from '../auditor/avance';
-import { asuntosDe, resumenAuditor, semanaHasta } from '../auditor/lecturas';
-import { esEstado } from '../auditor/reglas';
+import { asuntosDe, resumenAuditor } from '../auditor/lecturas';
+import { aSql, esEstado } from '../auditor/reglas';
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
@@ -12,7 +12,8 @@ import { ErrorDatos, leerCuerpo } from '../validar';
 /**
  * C-CAMILA-AUDITOR (26 dic 2026) — todos los países. La pestaña «Auditor» de «Camila · Soporte»: lo
  * que midió el auditor y su interruptor. Mirar no escribe. Quien trabaja una ciudad ve solo los
- * asuntos de personas de su ciudad, en el número y en la lista.
+ * asuntos de personas de su ciudad, en el número y en la lista. Con varias bases, la entrada le pregunta a
+ * cada una y junta: los números se suman y la lista se une.
  */
 type Ctx = Context<{ Bindings: Env; Variables: Variables }>;
 export const auditorRutas = new Hono<{ Bindings: Env; Variables: Variables }>();
@@ -34,24 +35,18 @@ auditorRutas.get('/admin/camila/auditor/asuntos', async (c) => {
   exigir(c, 'admin');
   const estado = c.req.query('estado') ?? '';
   if (!esEstado(estado)) throw new ErrorDatos('Ese estado no existe.', 'estado');
-  // El tramo es el mismo del número que se tocó: por eso viaja en la dirección.
-  const hora = (nombre: string) => {
-    const x = c.req.query(nombre) ?? '';
-    return HORA_BASE.test(x) ? x : null;
-  };
-  const semana = semanaHasta(Date.now());
-  const inicio = hora('antes');
-  const id = c.req.query('id') ?? '';
+  // La semana es la misma del número que se tocó: por eso su hora viaja en la dirección.
+  const hasta = c.req.query('hasta') ?? '';
   return c.json(
     await asuntosDe(base(c), alcance(c), {
-      desde: hora('desde') ?? semana.desde,
-      hasta: hora('hasta') ?? semana.hasta,
+      hasta: HORA_BASE.test(hasta) ? hasta : aSql(Date.now()),
       estado,
-      antes: inicio && id ? { inicio, id } : null,
+      sigue: c.req.query('sigue') ?? null,
     }),
   );
 });
 
+/** Se guarda en la central y la réplica lo lleva a cada estado (CONFIG_GLOBAL). */
 auditorRutas.put('/admin/camila/auditor/interruptor', async (c) => {
   exigir(c, 'admin');
   const a = accesoDe(c);

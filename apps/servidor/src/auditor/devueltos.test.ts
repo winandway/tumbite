@@ -5,7 +5,8 @@ import type { Env } from '../env';
 import { AHORA, escenario } from '../pruebas/auditor';
 import { conductorDeMoto } from '../pruebas/conductorMoto';
 import { decidirPapelConductor } from '../rutas/conductorPapeles';
-import { asuntosDe, resumenAuditor, semanaHasta } from './lecturas';
+import { asuntosDe, resumenAuditor } from './lecturas';
+import { aSql } from './reglas';
 import { diceQueYa } from './temas';
 import { vueltaAuditor } from './vuelta';
 
@@ -297,13 +298,13 @@ describe('C-CAMILA-AUDITOR · devuelto por el revisor: los menores', () => {
     expect(await e.asunto(viejo)).toMatchObject({ estado: 'resuelto_confirmado' });
     const todos = { sql: '', valores: [] };
     const reabiertos = async () =>
-      (await resumenAuditor(e.DB, todos, AHORA)).estados.find((x) => x.estado === 'reabierto')
+      (await resumenAuditor(e.DB, todos, AHORA)).estados.find((x) => x.clave === 'reabierto')
         ?.cuantos;
     expect(await reabiertos()).toBe(0);
     await e.pregunta(p, NO_CONECTA, 10);
     await e.vuelta();
     expect(await reabiertos()).toBe(1);
-    const l = await asuntosDe(e.DB, todos, { ...semanaHasta(AHORA), estado: 'reabierto' });
+    const l = await asuntosDe(e.DB, todos, { hasta: aSql(AHORA), estado: 'reabierto' });
     expect(l.asuntos.map((a) => a.id)).toEqual([viejo]);
   });
 
@@ -311,7 +312,9 @@ describe('C-CAMILA-AUDITOR · devuelto por el revisor: los menores', () => {
     const e = await escenario();
     await e.pregunta(await e.persona(), NO_CONECTA, 24 * 12);
     await e.vuelta();
-    expect(await resumenAuditor(e.DB, { sql: '', valores: [] }, AHORA)).toMatchObject({ total: 0 });
+    expect(await resumenAuditor(e.DB, { sql: '', valores: [] }, AHORA)).toMatchObject({
+      totales: { asuntos: 0 },
+    });
   });
 
   const TABLAS = ['auditor_asuntos', 'auditor_historial', 'auditor_avance'];

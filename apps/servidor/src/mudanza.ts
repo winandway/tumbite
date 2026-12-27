@@ -83,9 +83,12 @@ const REFERENCIAS_PROPIAS: Readonly<Record<string, ReadonlyArray<[string, string
     ['autor_id', 'usuarios'],
     ['reporta_id', 'usuarios'],
   ],
-  // C-CAMILA-AUDITOR: el historial sigue a su asunto, y el asunto a su persona.
+  // C-CAMILA-AUDITOR: el historial sigue a su asunto; el asunto, a la ficha de su persona (abajo).
   auditor_historial: [['asunto_id', 'auditor_asuntos']],
 };
+
+/** Tablas cuyo `persona_id` nombra una ficha del buzón de Camila (`camila_personas`). */
+const DE_LA_FICHA = /^(camila_[a-z_]+|auditor_asuntos)$/;
 
 /**
  * Tablas sin camino a un estado que se quedan A PROPÓSITO en la central, con su motivo. Una tabla
@@ -225,6 +228,8 @@ export const CONFIG_GLOBAL: readonly RegExp[] = [
   // el radio de la oferta, el agente de oferta, las llamadas por la app, los topes del piloto, el pago
   // pico…) vale igual en Carabobo que en la central: antes cada estado se quedaba con lo de fábrica.
   /^agente_oferta$/,
+  // C-CAMILA-AUDITOR: apagarlo en el panel lo apaga en todos los estados.
+  /^auditor_camila$/,
   /^anuncios$/,
   /^dinero$/,
   /^edad_minima_por_pais$/,
@@ -344,6 +349,18 @@ export async function leerTablas(db: D1Database): Promise<Map<string, Tabla>> {
         tabla: f.tabla,
         columnaDestino: f.hacia ?? 'id',
         dueno: !COLUMNAS_DEL_EQUIPO.test(f.desde),
+      });
+    }
+    // C-CAMILA-AUDITOR (26 dic 2026): en el buzón de Camila, `persona_id` es la ficha de la persona, no una
+    // cuenta. Leído como cuenta, la ficha se mudaba al estado y su conversación, sus casos y sus asuntos
+    // se quedaban en la central sin nadie que los mostrara.
+    if (DE_LA_FICHA.test(nombre) && columnas.includes('persona_id')) {
+      vistas.add('persona_id');
+      referencias.push({
+        columna: 'persona_id',
+        tabla: 'camila_personas',
+        columnaDestino: 'id',
+        dueno: true,
       });
     }
     for (const c of columnas) {

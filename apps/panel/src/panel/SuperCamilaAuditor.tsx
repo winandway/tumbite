@@ -23,11 +23,11 @@ const T = {
     apagar: 'Apagar el auditor',
     encender: 'Encender el auditor',
     comprobable: (n: number, total: number) =>
-      `De ${total} asuntos de los últimos 7 días, ${n} se pueden comprobar con registros de la cuenta.`,
+      `De ${total} asuntos que empezaron o cambiaron de estado en los últimos 7 días, ${n} se pueden comprobar enteros con registros de la cuenta.`,
     queSi:
-      'Se puede comprobar: conectarse, recibir carreras, documentos, saldo, acceso a la cuenta y actualizar la app.',
+      'Se puede comprobar: conectarse, recibir carreras, documentos, saldo y confirmar el correo de la cuenta.',
     queNo:
-      'No se puede comprobar: precios, requisitos, ciudades, quejas de trato y todo lo que escribe alguien sin cuenta enlazada. Terminan en «Sin evidencia suficiente», salvo que la persona diga que ya quedó.',
+      'No se puede comprobar: precios, requisitos, ciudades, quejas de trato, entrar con un código o una contraseña, actualizar la app y todo lo que escribe alguien sin cuenta enlazada. Terminan en «Sin evidencia suficiente», salvo que la persona diga claramente que ya quedó. Si un asunto trae varios temas y uno no deja registro, no llega a «Resuelto y confirmado» por los registros.',
     palabras:
       'El tema y el «sigue igual» se reconocen por palabras. Su acierto todavía no se midió a mano.',
     causa:
@@ -49,7 +49,7 @@ const T = {
     },
     ver: (e: string, n: number) => `${e}: ver ${n === 1 ? '1 asunto' : `${n} asuntos`}`,
     lista: (e: string, n: number) => `${e} (${n})`,
-    vacio: 'No hay asuntos en este estado en los últimos 7 días.',
+    vacio: 'Ningún asunto empezó ni pasó a este estado en los últimos 7 días.',
     mas: 'Ver más asuntos',
     abrir: 'Ver la conversación',
     sinNombre: 'Sin nombre',
@@ -120,15 +120,13 @@ const T = {
       documento_rechazado: 'Documento rechazado',
       documento_subido: 'Subió un documento',
       documento_reemplazado: 'Documento reemplazado',
+      documento_sin_constancia: 'Documento aprobado, sin registro de cómo estaba',
       vehiculo_aprobado: 'Vehículo aprobado',
       bloqueo_levantado: 'Bloqueo levantado',
       recarga_aprobada: 'Recarga aprobada',
       recarga_rechazada: 'Recarga rechazada',
       carga_equipo: 'El equipo le cargó saldo',
-      sesion: 'Entró a su cuenta',
       correo_confirmado: 'Confirmó su correo',
-      equipo_al_dia: 'Celular con la app al día',
-      equipo_viejo: 'Celular con una versión vieja',
       palabras: 'Lo dijo con sus palabras',
     },
     usos: {
@@ -151,11 +149,11 @@ const T = {
     apagar: 'Turn the auditor off',
     encender: 'Turn the auditor on',
     comprobable: (n: number, total: number) =>
-      `Of ${total} matters in the last 7 days, ${n} can be checked against account records.`,
+      `Of ${total} matters that started or changed state in the last 7 days, ${n} can be fully checked against account records.`,
     queSi:
-      'Can be checked: going online, getting rides, documents, balance, account access and updating the app.',
+      'Can be checked: going online, getting rides, documents, balance and confirming the account email.',
     queNo:
-      'Cannot be checked: prices, requirements, cities, complaints about treatment, and anything from someone without a linked account. They end in “Not enough evidence” unless the person says it is solved.',
+      'Cannot be checked: prices, requirements, cities, complaints about treatment, signing in with a code or password, updating the app, and anything from someone without a linked account. They end in “Not enough evidence” unless the person clearly says it is solved. If a matter has several topics and one leaves no record, records alone never bring it to “Solved and confirmed.”',
     palabras:
       'The topic and “still the same” are recognized by words. How often that is right has not been measured by hand yet.',
     causa:
@@ -177,7 +175,7 @@ const T = {
     },
     ver: (e: string, n: number) => `${e}: see ${n === 1 ? '1 matter' : `${n} matters`}`,
     lista: (e: string, n: number) => `${e} (${n})`,
-    vacio: 'No matters in this state in the last 7 days.',
+    vacio: 'No matter started or moved to this state in the last 7 days.',
     mas: 'See more matters',
     abrir: 'See the conversation',
     sinNombre: 'No name',
@@ -248,15 +246,13 @@ const T = {
       documento_rechazado: 'Document rejected',
       documento_subido: 'Uploaded a document',
       documento_reemplazado: 'Document replaced',
+      documento_sin_constancia: 'Document approved, no record of how it was before',
       vehiculo_aprobado: 'Vehicle approved',
       bloqueo_levantado: 'Block lifted',
       recarga_aprobada: 'Top-up approved',
       recarga_rechazada: 'Top-up rejected',
       carga_equipo: 'The team added balance',
-      sesion: 'Signed in',
       correo_confirmado: 'Confirmed their email',
-      equipo_al_dia: 'Phone with an up-to-date app',
-      equipo_viejo: 'Phone with an old version',
       palabras: 'Said it in their own words',
     },
     usos: {
@@ -284,17 +280,12 @@ const TONO = {
 
 type Resumen = {
   encendido: boolean;
-  desde: string;
-  hasta: string;
-  total: number;
-  comprobables: number;
-  estados: { estado: Estado; cuantos: number }[];
-  marcha: {
-    leidoHasta: string | null;
-    faltan: number;
-    faltanDesde: string | null;
-    detenido: boolean;
-  };
+  calculadoEn: string;
+  totales: { asuntos: number; comprobables: number };
+  estados: { clave: Estado; cuantos: number }[];
+  faltan: number;
+  /** Una fila por cada base: la central y la de cada estado. */
+  bases: { leidoHasta: string | null; faltanDesde: string | null; detenido: boolean }[];
 };
 type Asunto = {
   id: string;
@@ -308,9 +299,17 @@ type Asunto = {
   inicio_en: string;
   evidencia: { tema: string; uso: string; clase: string; en: string }[];
 };
-type Pagina = { asuntos: Asunto[]; siguiente: { inicio: string; id: string } | null };
+type Pagina = { asuntos: Asunto[]; siguiente: string | null };
 
 const mensajeDe = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+/** Lo más atrasado de todas las bases: «revisado hasta» vale solo si todas llegaron hasta ahí. */
+const primera = (horas: (string | null)[]) =>
+  horas.flatMap((x) => (x ? [x] : [])).sort((a, b) => (a < b ? -1 : 1))[0] ?? null;
+/** Lo más nuevo arriba y cada asunto una vez, aunque las páginas vengan de varias bases. */
+const enOrden = (asuntos: Asunto[]) =>
+  [...new Map(asuntos.map((a) => [a.id, a])).values()].sort((a, b) =>
+    `${a.inicio_en} ${a.id}` < `${b.inicio_en} ${b.id}` ? 1 : -1,
+  );
 /** La hora de la base («2026-12-26 20:48:00», UTC) dicha para una persona. */
 const hora = (en: string | null, idioma: Idioma) =>
   fechaSuper(en ? `${en.slice(0, 19).replace(' ', 'T')}Z` : null, idioma);
@@ -347,9 +346,10 @@ export function AuditorCamila({
     ) : (
       <p className="pista">{t.cargando}</p>
     );
-  const m = datos.marcha;
-  const cuantosFaltan =
-    m.faltan > 1000 ? t.masDeMil : new Intl.NumberFormat(idioma).format(m.faltan);
+  const { faltan, bases } = datos;
+  const leidoHasta = primera(bases.map((b) => b.leidoHasta));
+  const faltanDesde = primera(bases.map((b) => b.faltanDesde));
+  const cuantosFaltan = faltan > 1000 ? t.masDeMil : new Intl.NumberFormat(idioma).format(faltan);
 
   async function cambiar() {
     setError('');
@@ -375,7 +375,7 @@ export function AuditorCamila({
       <p className="pista">{t.ayuda}</p>
       <div className="flex-tarjeta" data-testid="camila-auditor-comprobable">
         <p>
-          <strong>{t.comprobable(datos.comprobables, datos.total)}</strong>
+          <strong>{t.comprobable(datos.totales.comprobables, datos.totales.asuntos)}</strong>
         </p>
         <p className="pista">{t.queSi}</p>
         <p className="pista">{t.queNo}</p>
@@ -385,27 +385,27 @@ export function AuditorCamila({
       <div className="camila-auditor-estados">
         {datos.estados.map((e) => (
           <button
-            key={e.estado}
+            key={e.clave}
             type="button"
-            className={estado === e.estado ? 'camila-fila activa' : 'camila-fila'}
-            aria-pressed={estado === e.estado}
-            aria-label={t.ver(t.estados[e.estado], e.cuantos)}
-            data-testid={`camila-auditor-${e.estado}`}
-            onClick={() => setEstado(estado === e.estado ? null : e.estado)}
+            className={estado === e.clave ? 'camila-fila activa' : 'camila-fila'}
+            aria-pressed={estado === e.clave}
+            aria-label={t.ver(t.estados[e.clave], e.cuantos)}
+            data-testid={`camila-auditor-${e.clave}`}
+            onClick={() => setEstado(estado === e.clave ? null : e.clave)}
           >
             <strong className="camila-auditor-numero">{e.cuantos}</strong>
-            <Insignia tono={TONO[e.estado]}>{t.estados[e.estado]}</Insignia>
+            <Insignia tono={TONO[e.clave]}>{t.estados[e.clave]}</Insignia>
           </button>
         ))}
       </div>
       {estado ? (
         <Asuntos
-          key={`${estado}-${datos.hasta}`}
+          key={`${estado}-${datos.calculadoEn}`}
           t={t}
           idioma={idioma}
           estado={estado}
-          cuantos={datos.estados.find((e) => e.estado === estado)?.cuantos ?? 0}
-          semana={datos}
+          cuantos={datos.estados.find((e) => e.clave === estado)?.cuantos ?? 0}
+          hasta={datos.calculadoEn}
           abrir={abrir}
         />
       ) : null}
@@ -416,10 +416,10 @@ export function AuditorCamila({
       </p>
       <p className="pista">
         {datos.encendido ? '' : `${t.loUltimo} `}
-        {m.leidoHasta ? t.leido(hora(m.leidoHasta, idioma)) : t.sinLeer}
-        {m.faltan ? ` ${t.faltan(cuantosFaltan, hora(m.faltanDesde, idioma))}` : ''}
+        {leidoHasta ? t.leido(hora(leidoHasta, idioma)) : t.sinLeer}
+        {faltan ? ` ${t.faltan(cuantosFaltan, hora(faltanDesde, idioma))}` : ''}
       </p>
-      {m.detenido ? (
+      {bases.some((b) => b.detenido) ? (
         <p className="error" role="alert">
           {t.detenido}
         </p>
@@ -448,37 +448,34 @@ function Asuntos({
   idioma,
   estado,
   cuantos,
-  semana,
+  hasta,
   abrir,
 }: {
   t: Textos;
   idioma: Idioma;
   estado: Estado;
   cuantos: number;
-  semana: { desde: string; hasta: string };
+  /** La hora del número que se tocó: la lista mira esa misma semana. */
+  hasta: string;
   abrir: (persona: string) => void;
 }) {
   const [lista, setLista] = useState<Asunto[] | null>(null);
   const [sigue, setSigue] = useState<Pagina['siguiente']>(null);
   const [error, setError] = useState('');
-  const { desde, hasta } = semana;
   const pedirPagina = useCallback(
-    (antes: Pagina['siguiente']) => {
-      const q = new URLSearchParams({ estado, desde, hasta });
-      if (antes) {
-        q.set('antes', antes.inicio);
-        q.set('id', antes.id);
-      }
+    (desdeAqui: string | null) => {
+      const q = new URLSearchParams({ estado, hasta });
+      if (desdeAqui) q.set('sigue', desdeAqui);
       return pedir<Pagina>('GET', `/datos/admin/camila/auditor/asuntos?${q.toString()}`);
     },
-    [estado, desde, hasta],
+    [estado, hasta],
   );
   useEffect(() => {
     let vivo = true;
     pedirPagina(null)
       .then((p) => {
         if (!vivo) return;
-        setLista(p.asuntos);
+        setLista(enOrden(p.asuntos));
         setSigue(p.siguiente);
       })
       .catch((x: unknown) => vivo && setError(mensajeDe(x)));
@@ -491,7 +488,7 @@ function Asuntos({
     setError('');
     try {
       const p = await pedirPagina(sigue);
-      setLista((l) => [...(l ?? []), ...p.asuntos]);
+      setLista((l) => enOrden([...(l ?? []), ...p.asuntos]));
       setSigue(p.siguiente);
     } catch (x) {
       setError(mensajeDe(x));

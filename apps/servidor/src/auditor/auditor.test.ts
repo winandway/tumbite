@@ -6,7 +6,7 @@ import { AHORA, escenario } from '../pruebas/auditor';
 import { TAREAS_RELOJ } from '../rutas/operacion';
 import { armarAsuntos, type Mensaje } from './asuntos';
 import { CLAVE_INTERRUPTOR } from './avance';
-import { asuntosDe, resumenAuditor, semanaHasta } from './lecturas';
+import { asuntosDe, resumenAuditor } from './lecturas';
 import { aSql, ESTADOS, type Estado, HORA } from './reglas';
 import { diceQueSigue, diceQueYa, temasDe } from './temas';
 import { PRESUPUESTO_AUDITOR, vueltaAuditor } from './vuelta';
@@ -323,21 +323,23 @@ describe('C-CAMILA-AUDITOR · lo que ve el equipo', () => {
       e.m.llamar('GET', `/datos/admin/camila/auditor${ruta}`, undefined, admin.token);
     const r = await ver();
     expect(r.estado).toBe(200);
-    expect(r.datos.estados.map((x: { estado: string }) => x.estado)).toEqual([...ESTADOS]);
-    for (const { estado, cuantos: n } of r.datos.estados as { estado: Estado; cuantos: number }[]) {
+    expect(r.datos.estados.map((x: { clave: string }) => x.clave)).toEqual([...ESTADOS]);
+    for (const { clave: estado, cuantos: n } of r.datos.estados as {
+      clave: Estado;
+      cuantos: number;
+    }[]) {
       expect(n, estado).toBe(cuantos.get(estado));
       const vistos = new Set<string>();
-      let sigue: { inicio: string; id: string } | null = null;
+      let sigue: string | null = null;
       do {
-        const d = new URLSearchParams({ estado, desde: r.datos.desde, hasta: r.datos.hasta });
-        const antes: { inicio: string; id: string } | null = sigue;
-        if (antes) {
-          d.set('antes', antes.inicio);
-          d.set('id', antes.id);
-        }
-        const pagina = await ver(`/asuntos?${d.toString()}`);
+        const d = new URLSearchParams({ estado, hasta: r.datos.calculadoEn });
+        if (sigue) d.set('sigue', sigue);
+        const pagina: {
+          estado: number;
+          datos: { asuntos: { id: string }[]; siguiente: string | null };
+        } = await ver(`/asuntos?${d.toString()}`);
         expect(pagina.estado).toBe(200);
-        for (const a of pagina.datos.asuntos as { id: string }[]) vistos.add(a.id);
+        for (const a of pagina.datos.asuntos) vistos.add(a.id);
         sigue = pagina.datos.siguiente;
       } while (sigue);
       expect(vistos.size, estado).toBe(n);
@@ -357,8 +359,8 @@ describe('C-CAMILA-AUDITOR · lo que ve el equipo', () => {
     await poner(e, alla.id, 'alla', 'fallido', AHORA, 2);
     const alcance = { sql: ' AND p.zona_id IN (?)', valores: ['ZZ-AQUI'] };
     const r = await resumenAuditor(e.DB, alcance, AHORA);
-    expect(r).toMatchObject({ total: 1, comprobables: 1 });
-    const l = await asuntosDe(e.DB, alcance, { ...semanaHasta(AHORA), estado: 'fallido' });
+    expect(r).toMatchObject({ totales: { asuntos: 1, comprobables: 1 } });
+    const l = await asuntosDe(e.DB, alcance, { hasta: aSql(AHORA), estado: 'fallido' });
     expect(l.asuntos.map((a) => a.id)).toEqual(['aqui']);
   });
 
@@ -379,11 +381,15 @@ describe('C-CAMILA-AUDITOR · lo que ve el equipo', () => {
   it('si hay mensajes por leer y no avanza, lo dice', async () => {
     const e = await escenario();
     await e.pregunta(await e.persona(), NO_CONECTA, 10);
-    const { marcha } = await resumenAuditor(e.DB, { sql: '', valores: [] }, AHORA);
-    expect(marcha).toMatchObject({ faltan: 1, faltanDesde: e.hace(10), detenido: true });
+    expect(await resumenAuditor(e.DB, { sql: '', valores: [] }, AHORA)).toMatchObject({
+      faltan: 1,
+      bases: [{ faltanDesde: e.hace(10), detenido: true }],
+    });
     await e.vuelta();
-    const despues = await resumenAuditor(e.DB, { sql: '', valores: [] }, AHORA);
-    expect(despues.marcha).toMatchObject({ faltan: 0, detenido: false, leidoHasta: e.hace(10) });
+    expect(await resumenAuditor(e.DB, { sql: '', valores: [] }, AHORA)).toMatchObject({
+      faltan: 0,
+      bases: [{ detenido: false, leidoHasta: e.hace(10) }],
+    });
   });
 
   it('12 · borrar la cuenta borra sus asuntos y su historial, y no los de otra persona', async () => {

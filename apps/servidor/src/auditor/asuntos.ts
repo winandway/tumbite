@@ -55,9 +55,7 @@ function cerrar(tramo: readonly ConHora[], avisoPrevio: boolean, limite: number)
       : suyo
           .slice(primeraRespuesta)
           .filter((m) => m.autor === 'persona' && !m.texto.startsWith('('));
-  const ultimo = deLaPersona
-    .filter((m) => m.r <= limite)
-    .reduce<ConHora | undefined>((a, b) => (!a || b.r > a.r ? b : a), undefined);
+  const ultimo = deLaPersona.filter((m) => m.r <= limite).at(-1);
   const textos = deLaPersona.map((m) => m.texto);
   return {
     id: primero.id,
@@ -79,18 +77,25 @@ function cerrar(tramo: readonly ConHora[], avisoPrevio: boolean, limite: number)
 /**
  * Los asuntos de UNA persona. Lo anterior a `desde` solo sirve para saber si le había llegado un
  * aviso. `limite`: hasta qué lugar de la tabla leyó esta vuelta (lo de más adelante se cuenta en el
- * asunto, pero no se da por leído).
+ * asunto, pero no se da por leído). `primeros`: los asuntos ya guardados; si dos mensajes son del mismo
+ * segundo, el suyo sigue siendo el primero aunque una mudanza les haya cambiado el orden.
  */
 export function armarAsuntos(
   mensajes: readonly Mensaje[],
-  { desde = 0, limite = Number.MAX_SAFE_INTEGER }: { desde?: number; limite?: number } = {},
+  {
+    desde = 0,
+    limite = Number.MAX_SAFE_INTEGER,
+    primeros = new Set(),
+  }: { desde?: number; limite?: number; primeros?: ReadonlySet<string> } = {},
 ): Asunto[] {
   const enOrden = mensajes
     .flatMap((m) => {
       const t = ms(m.creado_en);
       return t === null ? [] : [{ ...m, t }];
     })
-    .sort((a, b) => a.t - b.t || a.r - b.r);
+    .sort(
+      (a, b) => a.t - b.t || Number(primeros.has(b.id)) - Number(primeros.has(a.id)) || a.r - b.r,
+    );
   const salida: Asunto[] = [];
   let tramo: ConHora[] = [];
   let aviso: number | null = null;

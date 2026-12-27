@@ -1,36 +1,30 @@
 import { aSql, DIA, DIAS_REPASO } from './reglas';
 
 /**
- * Hasta dónde leyó el auditor: su propio avance, que sube solo cuando una vuelta terminó entera
- * (`guardarAvance`). Guarda el id del mensaje y no su número de fila, porque una copia o una mudanza
- * cambia el número. Si ese mensaje se borró, sigue desde su hora: releer no crea ni cambia nada.
+ * Hasta dónde leyó el auditor en ESTA base: su propio avance, que sube solo cuando una vuelta terminó
+ * entera (`guardarAvance`). Guarda el id del mensaje y no su número de fila, porque una mudanza cambia el
+ * número. La primera vez, o si ese mensaje ya no está (se borró, o su persona se mudó de estado), vuelve a
+ * los últimos 30 días: releer no crea ni cambia nada, y así no se pierde lo que llegó de otra base.
  */
 export async function cursorDe(db: D1Database, ahora: number): Promise<number> {
-  const f = await db
+  const leido = await db
     .prepare(
-      `SELECT a.ultimo_en, m.rowid AS r FROM auditor_avance a
-         LEFT JOIN camila_mensajes m ON m.id = a.ultimo_id WHERE a.id = 1`,
+      `SELECT m.rowid AS r FROM auditor_avance a JOIN camila_mensajes m ON m.id = a.ultimo_id
+        WHERE a.id = 1`,
     )
-    .first<{ ultimo_en: string; r: number | null }>();
-  if (f?.r) return Number(f.r);
-  // La primera vez, donde empiezan los últimos 30 días. Se busca a saltos (unas veinte lecturas de una
-  // fila, sin recorrer la tabla).
-  const desde = f?.ultimo_en ?? aSql(ahora - DIAS_REPASO * DIA);
+    .first<{ r: number }>();
+  if (leido) return Number(leido.r);
+  // Se detiene en el primero que sirve. No supone que la tabla esté en orden de fecha: lo que llega con
+  // una mudanza queda al final con su fecha de antes.
+  const primero = await db
+    .prepare('SELECT rowid AS r FROM camila_mensajes WHERE creado_en >= ?1 ORDER BY rowid LIMIT 1')
+    .bind(aSql(ahora - DIAS_REPASO * DIA))
+    .first<{ r: number }>();
+  if (primero) return Number(primero.r) - 1;
   const tope = await db
     .prepare('SELECT MAX(rowid) AS r FROM camila_mensajes')
     .first<{ r: number | null }>();
-  let antes = 0;
-  let despues = Number(tope?.r ?? 0) + 1;
-  while (despues - antes > 1) {
-    const medio = Math.floor((antes + despues) / 2);
-    const m = await db
-      .prepare('SELECT creado_en FROM camila_mensajes WHERE rowid >= ?1 ORDER BY rowid LIMIT 1')
-      .bind(medio)
-      .first<{ creado_en: string }>();
-    if (m && m.creado_en < desde) antes = medio;
-    else despues = medio;
-  }
-  return antes;
+  return Number(tope?.r ?? 0);
 }
 
 /** Más de estos no se cuentan: la pantalla dice «más de mil». */

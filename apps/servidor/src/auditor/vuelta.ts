@@ -97,7 +97,7 @@ export async function vueltaAuditor(
   const personas = new Set<string>();
   const dias = new Set<string>();
   let limite = cursor;
-  let ultimo: { id: string; creado_en: string } | null = null;
+  let ultimo: Leido | null = null;
   for (const m of nuevos) {
     const dia = `${m.persona_id} ${m.creado_en.slice(0, 10)}`;
     if (
@@ -120,7 +120,12 @@ export async function vueltaAuditor(
   const lista = [...personas];
   r.personas = lista.length;
   for (let i = 0; i < lista.length; i += POR_TANDA) {
-    const t = await tanda(db, lista.slice(i, i + POR_TANDA), { ahora, limite, desdeRepaso });
+    const t = await tanda(db, lista.slice(i, i + POR_TANDA), {
+      ahora,
+      limite,
+      desdeRepaso,
+      ultimo,
+    });
     r.asuntos += t.asuntos;
     r.cambiados += t.cambiados;
     llego = llego || t.llego;
@@ -159,12 +164,13 @@ async function vivosQueTocan(db: D1Database, ahora: number): Promise<string[]> {
 
 type Persona = { id: string; usuario_id: string | null; correo: string | null };
 type Abierto = { de: string; creado_en: string };
+type Leido = { id: string; persona_id: string; creado_en: string };
 
 /** Una tanda de personas: lee todo lo suyo de un golpe, decide y guarda lo que cambió. */
 async function tanda(
   db: D1Database,
   personas: readonly string[],
-  op: { ahora: number; limite: number; desdeRepaso: number },
+  op: { ahora: number; limite: number; desdeRepaso: number; ultimo: Leido | null },
 ): Promise<{ asuntos: number; cambiados: number; llego: boolean }> {
   const { ahora, limite } = op;
   const lista = JSON.stringify(personas);
@@ -232,11 +238,20 @@ async function tanda(
   // Qué asuntos se miran: los nuevos, los vivos y los que cambiaron. Uno cerrado no se recalcula.
   type Mirado = { a: Asunto; g: Fila | undefined; cuenta: Cuenta | undefined };
   const mensajesDe = agrupar(msjs.results, (m) => m.persona_id);
+  const lugar = new Map(msjs.results.map((m) => [m.id, m.r]));
   const armados = new Map(
-    personas.map((p) => [
-      p,
-      armarAsuntos(mensajesDe.get(p) ?? [], { desde: anclas.get(p) ?? 0, limite }),
-    ]),
+    personas.map((p) => {
+      const suyos = guardados.get(p) ?? [];
+      return [
+        p,
+        armarAsuntos(mensajesDe.get(p) ?? [], {
+          desde: anclas.get(p) ?? 0,
+          // Al releer, lo que ya se había leído sigue leído.
+          limite: Math.max(limite, ...suyos.map((f) => lugar.get(f.ultimo_id) ?? 0)),
+          primeros: new Set(suyos.map((f) => f.id)),
+        }),
+      ];
+    }),
   );
   const mirados: Mirado[] = [];
   for (const [p, asuntos] of armados) {
@@ -353,13 +368,18 @@ async function tanda(
   escribir.push(...(await acomodarSueltos(db, sueltos)));
   if (escribir.length) await db.batch(escribir);
 
-  const ultimoLeido = msjs.results.find((m) => m.r === limite)?.id;
+  // El último mensaje leído quedó dentro de un asunto, o es de antes del último que ya se midió.
+  const { ultimo } = op;
+  const t = ultimo ? ms(ultimo.creado_en) : null;
+  const deQuien = ultimo?.persona_id ?? '';
   return {
     asuntos: mirados.length,
     cambiados,
     llego:
-      ultimoLeido !== undefined &&
-      [...armados.values()].some((as) => as.some((a) => a.ultimo?.id === ultimoLeido)),
+      t !== null &&
+      personas.includes(deQuien) &&
+      (t < (anclas.get(deQuien) ?? 0) ||
+        (armados.get(deQuien) ?? []).some((a) => a.inicio <= t && t <= a.fin)),
   };
 }
 
