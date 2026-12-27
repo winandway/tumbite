@@ -664,9 +664,10 @@ kyc.get('/admin/kyc/marca', async (c) => {
       .at(-1) ?? null;
   // C-KYC-UN-SOLO-LUGAR: quién fue y qué subió (lo último por revisar), para la franja «Nuevo: …» del
   // timbre y su botón «Revisar», que abre esa ficha en ese documento. Una fila, por los índices de estado.
+  // CROSS JOIN: primero lo que espera; nunca empezando por todos los usuarios (C-LECTURAS-RELOJ-FIJO).
   const ultimo = await db
     .prepare(
-      `SELECT s.id, s.que, s.en, u.nombre FROM (${SUBIDAS_SQL}) s JOIN usuarios u ON u.id = s.id
+      `SELECT s.id, s.que, s.en, u.nombre FROM (${SUBIDAS_SQL}) s CROSS JOIN usuarios u ON u.id = s.id
         ORDER BY s.en DESC LIMIT 1`,
     )
     .first<{ id: string; que: string; en: string; nombre: string }>();
