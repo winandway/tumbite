@@ -3,11 +3,11 @@
 Módulo: camila
 Tipo: normal
 Autor: sesión de arquitectura de Camila (rama fase-camila-foto-no-es-documento-27dic)
-Ordenó:
-Cita:
+Ordenó: Richard
+Cita: «Autorizo» — Richard tocó ese botón el 27 de diciembre de 2026 a las 04:12 UTC (26 de diciembre, 23:12 en Michigan), en el chat de control de Gerencia, que lo pasó a esta sesión. La pregunta completa decía: «¿Autorizas romper el congelamiento de camila para arreglar su respuesta a las fotos de WhatsApp?».
 Commit:
 
-> SIN AUTORIZACIÓN TODAVÍA. Gerencia le pide la palabra a Richard. Hasta que esté su frase aquí, con el visto del revisor, esta rama no se une a main.
+Alcance: solo la respuesta de Camila a las fotos y los archivos de WhatsApp. No cubre el cierre solo de los casos, ni su reapertura, ni nada más.
 
 ## Qué se cambia
 
