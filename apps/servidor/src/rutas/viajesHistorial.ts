@@ -1,4 +1,4 @@
-import { type Referencia, sinPlusCode, tasaGuardada } from '@tumbite/compartido';
+import { type Referencia, sinPlusCode, sinReferencia, tasaGuardada } from '@tumbite/compartido';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../env';
@@ -109,6 +109,13 @@ export function enManoLocalDe(f: {
   const t = tasaGuardada(f.pais, f.refTasa, f.refFecha);
   return t && f.refMonto != null ? { ...t, monto: Number(f.refMonto) } : null;
 }
+
+/** C-REFERENCIA-PRIVADA: ya no lleva ese viaje, así que no ve cómo entrar a la casa. */
+const sinSuReferencia = <F extends { origen: string; destino: string }>(f: F): F => ({
+  ...f,
+  origen: sinReferencia(String(f.origen ?? '')),
+  destino: sinReferencia(String(f.destino ?? '')),
+});
 
 const sinCodigo = (x: string) => sinPlusCode(String(x ?? '')) || String(x ?? '');
 
@@ -253,7 +260,7 @@ viajesHistorial.get('/conductor/viajes/historial', async (c) => {
       .bind(u.id)
       .all<{ viajeId: string; detalle: string; creadoEn: string }>(),
   ]);
-  return c.json({ ...pagina(results), objetosOlvidados: perdidos });
+  return c.json({ ...pagina(results.map(sinSuReferencia)), objetosOlvidados: perdidos });
 });
 
 type FilaRecibo = FilaRegaloPasajero & {
@@ -305,7 +312,7 @@ export async function filaRecibo(
   quien: 'cliente' | 'conductor' | 'enlace',
   uid = '',
 ) {
-  return db
+  const f = await db
     .prepare(
       `SELECT o.id, o.servicio_id AS servicio, v.categoria, v.estado, v.metodo_pago, v.origen_direccion AS origen,
               v.destino_direccion AS destino, o.creado_en, v.iniciado_en, v.terminado_en,
@@ -335,6 +342,8 @@ export async function filaRecibo(
     )
     .bind(id, uid)
     .first<FilaRecibo>();
+  // C-REFERENCIA-PRIVADA: el recibo del conductor y el del enlace no llevan la referencia.
+  return f && quien !== 'cliente' ? sinSuReferencia(f) : f;
 }
 
 function desgloseDe(json: string | null): Record<string, number> {

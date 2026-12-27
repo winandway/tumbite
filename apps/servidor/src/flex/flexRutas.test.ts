@@ -605,6 +605,27 @@ describe('Flex · carga por escaneo (C-FLEX-ESCANEO)', () => {
       (await llamar(m, 'POST', `${B}/conductor/rutas/${rutaId}/aceptar`, {}, cond.token)).datos.ruta
         .paradas[0],
     ).toMatchObject({ instrucciones: 'clave 1234', referencias: 'portón negro' });
+    // La empresa la cancela: el conductor deja de verlo.
+    expect(
+      (
+        await llamar(
+          m,
+          'POST',
+          `${B}/empresas/${e.id}/rutas/${rutaId}/cancelar`,
+          { motivo: 'prueba' },
+          e.dueno.token,
+        )
+      ).estado,
+    ).toBe(200);
+    const cancelada = await llamar(
+      m,
+      'GET',
+      `${B}/conductor/rutas/${rutaId}`,
+      undefined,
+      cond.token,
+    );
+    expect(cancelada.datos.ruta.estado).toBe('cancelada');
+    expect(JSON.stringify(cancelada.datos)).not.toMatch(/clave 1234|portón negro/);
   });
 });
 
