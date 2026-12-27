@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { enviarCorreo, enviarCorreosAplazados, usarTransporteCorreo } from './correo';
 import { cuentasCorreoDia, diaUtc, FILA_PROVEEDOR, tipoDeCorreo } from './correoCupo';
 import type { Env } from './env';
@@ -50,6 +50,18 @@ function entorno() {
   const env = { ...m.extra, DB: m.DB, YAD_TOKEN: TOKEN } as unknown as Env;
   return { m, env };
 }
+/**
+ * El cupo va por día UTC: con el reloj andando, una prueba que cruza la medianoche escribe en un día y
+ * lee en otro (pasó el 26 dic 2026, corrida 52026199099). El reloj queda quieto en la hora de verdad:
+ * una fecha escrita a mano sería otra bomba de tiempo, porque las cuentas viejas se borran solas.
+ */
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(Date.now());
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 const correo = (asunto: string, extra: Record<string, unknown> = {}) => ({
   de: 'avisos' as const,
   para: 'persona@ejemplo.com',

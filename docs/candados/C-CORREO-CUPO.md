@@ -17,6 +17,7 @@
   - Sin la marca indispensable de la confirmación, falla 1.
   - En producción: `/datos/salud` → `correo.hoy`; y en el panel, `GET /datos/admin/correo/cuentas`.
 - **Arreglo del 12 dic:** al juntar esta rama con la de Camila, el reloj de Camila mandaba su «Nueva respuesta» sin la marca de indispensable, y se contaba como «nueva respuesta». Con el día sobre el 80 %, la respuesta habría esperado a mañana. Ahora va marcada. La prueba «toda respuesta a un ticket sale como indispensable» revisa cada envío con «Nueva respuesta» de todo el servidor; se comprobó en rojo quitando la marca.
+- **Prueba con el reloj quieto (26 dic):** la corrida 52026199099 salió roja porque la prueba de la salud empezó a las 23:59:59 UTC y terminó a las 00:00:01: contó el correo en un día y leyó el siguiente. `correoCupo.test.ts` corre ahora con el reloj quieto en la hora de verdad.
 - **Qué NO tocar:**
   - No marcar como indispensable un correo informativo: eso vuelve a dejar sin cupo a la confirmación.
   - Un correo nuevo que la persona necesita para entrar o proteger su cuenta lleva `prioridad: 'indispensable'` con su `tipo`, y se agrega a la lista de la prueba.
