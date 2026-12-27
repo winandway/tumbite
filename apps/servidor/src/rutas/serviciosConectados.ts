@@ -23,6 +23,7 @@ import {
 import { anotarRechazoConectar, origenDePeticion } from '../rastro';
 import { anotarIntentoRechazado, conMotivo, rechazoDeServicio } from '../conexionIntentos';
 import { queTeFalta } from '../queTeFalta';
+import { conLoPedido } from '../pedidoSeSube';
 import { agrupador } from '../agrupador';
 import { MS_MEMORIA_CONDUCTOR, claveDeConductor, recordar } from '../memoriaCorta';
 import { MENSAJE_SIN_RESTAURANTES, hayRestaurantesDelConductor } from '../servicioSinOferta';
@@ -178,10 +179,11 @@ serviciosConectados.get('/conductor/que-te-falta', async (c) => {
   const u = exigir(c, 'repartidor');
   const db = base(c);
   c.header('cache-control', 'private, no-store');
-  const r = await queTeFalta(db, u.id, c.env);
+  let r = await queTeFalta(db, u.id, c.env);
   if (r.faltas.some((f) => f.clave === 'sin_saldo') && (await regaloAlAprobar(c.env, db, u.id)) > 0)
-    return c.json(await queTeFalta(db, u.id, c.env));
-  return c.json(r);
+    r = await queTeFalta(db, u.id, c.env);
+  // C-PEDIDO-SE-SUBE: y lo que se le pidió de nuevo, con el botón que lleva a subirlo.
+  return c.json(await conLoPedido(db, u.id, r, idiomaIngles(c)));
 });
 
 serviciosConectados.get('/conductor/panel-servicios', async (c) => {

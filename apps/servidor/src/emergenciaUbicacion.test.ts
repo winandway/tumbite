@@ -177,9 +177,10 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que llega con las apps instalada
     expect(alResponsable()[0]).toContain(
       'ubicación del conductor, hace 12 min, no es reciente: https://',
     );
-    // El aviso al celular del responsable (queda guardado en su campana).
+    // El aviso al celular del responsable (queda guardado en su campana): UNO por toque. La otra fila que
+    // tiene es la bienvenida de Camila, por crear aquí su cuenta de repartidor.
     const campana = await m.DB.prepare(
-      'SELECT titulo_es, cuerpo_es FROM avisos_enviados WHERE usuario_id = ?',
+      "SELECT titulo_es, cuerpo_es FROM avisos_enviados WHERE usuario_id = ? AND tipo = 'panico'",
     )
       .bind(responsable.id)
       .all<{ titulo_es: string; cuerpo_es: string }>();
