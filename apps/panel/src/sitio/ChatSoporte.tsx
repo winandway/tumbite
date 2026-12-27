@@ -172,13 +172,11 @@ export function ChatSoporte({ idioma, conSesion }: { idioma: Idioma; conSesion?:
   }, [cuantos, abierto, enviando]);
 
   /**
-   * Manda lo escrito y la captura del borrador, juntos. Con `directo` (el botón «Prefiero que me atienda una
-   * persona») manda solo ese texto y desde ahí le contesta el equipo, no Camila; lo que la persona estaba
-   * escribiendo se queda en su casilla.
+   * Manda lo escrito y la captura del borrador, juntos.
    */
-  async function enviar(directo?: string) {
-    const texto = directo ?? b.valores.texto.trim();
-    const conAdjunto = directo ? null : adjunto;
+  async function enviar() {
+    const texto = b.valores.texto.trim();
+    const conAdjunto = adjunto;
     if ((!texto && !conAdjunto) || enviando) return;
     setError('');
     setEnviando(true);
@@ -200,18 +198,15 @@ export function ChatSoporte({ idioma, conSesion }: { idioma: Idioma; conSesion?:
           ...(conAdjunto ? { adjunto: conAdjunto.id } : {}),
           // C-CHAT-WEB-SIN-MURO: la marca de la línea que la persona tiene a la vista.
           avisoIa: marcaLineaIa('web'),
-          ...(directo ? { soloPersonas: true } : {}),
         },
         { cabeceras },
       );
       guardarConverso();
       // El mensaje ya llegó: la casilla y la captura se vacían AHORA, antes de la espera. Lo que la
       // persona escriba mientras Camila «escribe» es su siguiente mensaje y no se borra.
-      if (!directo) {
-        await b.limpiar();
-        if (conAdjunto) quitadas.current.add(conAdjunto.id);
-        setAdjunto(null);
-      }
+      await b.limpiar();
+      if (conAdjunto) quitadas.current.add(conAdjunto.id);
+      setAdjunto(null);
       setRespondiendo(true);
       // C-CAMILA-TONO: «Camila está escribiendo…» de 2 a 4 segundos según el largo de la respuesta.
       await esperar(r.respuesta);
@@ -465,15 +460,8 @@ export function ChatSoporte({ idioma, conSesion }: { idioma: Idioma; conSesion?:
                 {respondiendo ? t.unMomento : enviando ? t.enviando : t.enviar}
               </button>
             </form>
-            {/* A quien pidió que lo atiendan personas no se le dice lo del proveedor: ya no le llega nada. */}
-            {hilo?.soloPersonas ? null : (
-              <LineaIa
-                idioma={idioma}
-                ocupado={enviando}
-                conPersona={Boolean(hilo?.equipoAtendiendo)}
-                alPedirPersona={(texto) => void enviar(texto)}
-              />
-            )}
+            {/* A quien pidió que no se usen sus datos con IA no se le dice lo del proveedor: nada suyo le llega. */}
+            {hilo?.soloPersonas ? null : <LineaIa idioma={idioma} />}
           </>
           {hilo?.verificada || conCuenta ? (
             unido ? (
@@ -699,7 +687,6 @@ function BloqueCaptura({
   return (
     <div className="chat-soporte-captura" data-testid="chat-captura">
       <strong>{t.capturaTitulo}</strong>
-      <p className="chat-soporte-captura-aviso">{t.capturaAviso}</p>
       <div className="chat-soporte-captura-botones">
         <button
           type="button"
@@ -752,7 +739,6 @@ function BloqueCaptura({
       >
         {t.cancelarCaptura}
       </button>
-      <small className="pista">{t.capturaPrivada}</small>
     </div>
   );
 }
@@ -760,20 +746,9 @@ function BloqueCaptura({
 /**
  * C-CHAT-WEB-SIN-MURO (23 nov 2026): la línea discreta debajo de la casilla (web, sin muro). Dice cómo
  * se procesa el mensaje y enlaza la política: informa, no pide permiso.
- * C-CAMILA-SOPORTE-SIN-PERMISO (26 dic 2026): «Prefiero que me atienda una persona» lo pide como cualquier
- * mensaje, y Camila abre su caso para el equipo. No guarda ningún «no».
+ * Sin botón de pedir una persona: quien la quiere lo escribe y se abre su caso, como cualquier mensaje.
  */
-function LineaIa({
-  idioma,
-  ocupado,
-  conPersona,
-  alPedirPersona,
-}: {
-  idioma: Idioma;
-  ocupado: boolean;
-  conPersona: boolean;
-  alPedirPersona: (texto: string) => void;
-}) {
+function LineaIa({ idioma }: { idioma: Idioma }) {
   const t = textosLineaIa(idioma);
   return (
     <p className="chat-soporte-linea-ia" data-testid="chat-linea-ia">
@@ -781,20 +756,6 @@ function LineaIa({
       <a href={enlacePrivacidad(idioma)} target="_blank" rel="noopener noreferrer">
         {t.privacidad}
       </a>
-      {conPersona ? null : (
-        <>
-          {' · '}
-          <button
-            type="button"
-            className="enlace"
-            disabled={ocupado}
-            onClick={() => alPedirPersona(t.pidePersona)}
-            data-testid="chat-linea-ia-persona"
-          >
-            {t.prefieroPersona}
-          </button>
-        </>
-      )}
     </p>
   );
 }

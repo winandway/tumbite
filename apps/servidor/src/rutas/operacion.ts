@@ -161,6 +161,7 @@ import {
 import { exigirSegundoFactor } from '../segundoFactor';
 import { Hono } from 'hono';
 import { LOTE_PAUSAS_ROBOT, LOTE_VENCIDOS, vencerPedidos } from '../pedidosReemplazo';
+import { PRESUPUESTO_DESTRABE, destrabarPedidos } from '../destrabePedidos';
 import { coberturaParaCuenta } from '../territorio';
 import { z } from 'zod';
 import { zNombreOpcional } from '@tumbite/compartido';
@@ -4477,6 +4478,18 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     cada: 'media_hora',
     escriturasEsperadas: LOTE_RESERVAS_COLGADAS * 4,
     correr: (_env, db) => repararReservasColgadas(db),
+  },
+  // C-PEDIDO-SE-SUBE: una sola vez por pedido, a quien se le pidió algo antes de que su app le enseñara
+  // dónde subirlo se le quita la pausa, se le da el plazo completo y se le avisa. Va antes de vencer.
+  {
+    nombre: 'destrabe_pedidos',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: PRESUPUESTO_DESTRABE,
+    correr: async (env, db) => {
+      const r = await destrabarPedidos(env, db);
+      return r.pausas * 4 + r.plazos * 3 + r.avisos * 3;
+    },
   },
   {
     nombre: 'pedidos_reemplazo_vencidos',

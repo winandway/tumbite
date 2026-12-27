@@ -53,11 +53,11 @@ import {
 } from './viajesPasajero';
 import { leerEmergencia, ubicacionNuevaDePanico } from '../panicoUbicacionNueva';
 import { EMERGENCIA_EN_CURSO_MIN } from '../panicoAvisosCaso';
-import { aunqueSeCorte, sinFrenar } from '../panicoSalida';
+import { aunqueSeCorte, enSegundoPlano, sinFrenar } from '../panicoSalida';
 import { emergenciaDeRepartidor } from './seguridadRepartidor';
 import { elegirLugar } from '../ubicacionPanico';
 import { responderPanico } from '../panicoCaso';
-import { cuerpoRespuestaPanico } from '../panicoRespuesta';
+import { leerRespuestaPanico } from '../panicoRespuesta';
 import {
   cobrarReservaViaje,
   devolverReservaViaje,
@@ -2368,9 +2368,20 @@ viajes.post('/conductor/operaciones/:id/emergencia/:panico/respuesta', async (c)
     .bind(c.req.param('panico'), id, u.id)
     .first();
   if (!suCaso) await miOperacion(c, id, u.id);
-  const d = await leerCuerpo(c, cuerpoRespuestaPanico);
+  const d = await leerRespuestaPanico(c);
   return c.json(
-    await responderPanico(c.env, base(c), id, c.req.param('panico'), d.respuesta, d.tocadoEn),
+    await aunqueSeCorte(
+      c,
+      responderPanico(
+        c.env,
+        base(c),
+        id,
+        c.req.param('panico'),
+        d.respuesta,
+        (t) => enSegundoPlano(c, t),
+        d.tocadoEn,
+      ),
+    ),
   );
 });
 

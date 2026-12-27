@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Ctx } from './sesion';
 
 /**
  * C-EMERGENCIA-SIN-FRENO (27 dic 2026) — todos los países. «Fue sin querer» nunca apaga un «Necesito
@@ -6,7 +7,7 @@ import { z } from 'zod';
  * abierto y en rojo, y lo que dijo la persona queda anotado para que el equipo decida.
  */
 
-export const cuerpoRespuestaPanico = z.object({
+const esquema = z.object({
   respuesta: z.enum(['bien', 'ayuda', 'sin_respuesta']),
   /**
    * Cuándo tocó, con el reloj de SU teléfono (milisegundos). Solo ordena las respuestas de un mismo caso.
@@ -23,8 +24,18 @@ export const horaCreible = (tocadoEn: number | undefined, ahora = Date.now()) =>
     ? tocadoEn
     : undefined;
 
+/** Nunca rechaza: lo que no se entiende cuenta como «sin respuesta», que sube el caso a rojo. */
+export async function leerRespuestaPanico(c: Pick<Ctx, 'req'>): Promise<z.infer<typeof esquema>> {
+  const cuerpo: unknown = await c.req.json().catch(() => null);
+  const r = esquema.safeParse(cuerpo);
+  return r.success ? r.data : { respuesta: 'sin_respuesta' };
+}
+
 const claveAyuda = (id: string) => `panico:${id}:tocado_ayuda`;
 export const claveBienDespues = (id: string) => `panico:${id}:bien_despues`;
+
+/** El caso (tabla `emergencias_viaje`, sin alias) ya pidió ayuda y después dijo «Fue sin querer». */
+export const SQL_BIEN_DESPUES = `EXISTS (SELECT 1 FROM flex_avisos b WHERE b.clave = 'panico:' || emergencias_viaje.id || ':bien_despues')`;
 
 /** «Necesito ayuda»: guarda cuándo la tocó (la más reciente) y olvida un «sin querer» anterior. */
 export async function anotarAyudaTocada(db: D1Database, id: string, hora?: number) {

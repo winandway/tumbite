@@ -17,7 +17,7 @@
 import { type Idioma, PANEL_GERENTE } from '@tumbite/compartido';
 import { enviarCorreo } from './correo';
 import type { Env } from './env';
-import { TIPO_SMS_PANICO, smsDePanicoPermitido } from './panicoZona';
+import { desdeSql, tipoDeSms } from './panicoZona';
 import { enviarSms } from './sms';
 import { cortoAlertaZona } from './smsVenezuelaTextos';
 import { AVISO, envioAvisoEnMeta, plantillaAviso } from './whatsappPlantillasAvisos';
@@ -80,6 +80,7 @@ export type PanicoParaAlerta = {
   actorId: string;
   nombre: string;
   rol: 'pasajero' | 'conductor';
+  pideAyuda?: boolean;
 };
 
 type Anotacion = {
@@ -156,7 +157,11 @@ export async function avisarAlertasZona(
     });
   const ciudad = zona?.nombre ?? p.zonaId;
   const ahora = new Date();
-  const conSms = await smsDePanicoPermitido(db, p.actorId);
+  const tipoSms = await tipoDeSms(db, {
+    usuarioId: p.actorId,
+    panicoId: p.emergenciaId,
+    pideAyuda: p.pideAyuda,
+  });
   const sitio = (env.SITIO_URL ?? 'https://divoox.com').replace(/\/$/, '');
   // C-EMERGENCIA-SIN-FRENO: cada persona y cada canal por su cuenta; ninguno espera a otro.
   const avisar = async (d: Destino): Promise<Anotacion[]> => {
@@ -186,11 +191,11 @@ export async function avisarAlertasZona(
         : `Divoox PÁNICO en ${ciudad}: ${nombre} (${rol}) tocó el botón de pánico a las ${hora}. Abre el caso: ${enlace}`;
     const sms = async (): Promise<Anotacion> => {
       if (!d.telefono) return { d, canal: 'sms', estado: 'omitido', motivo: 'sin_celular' };
-      if (!conSms) return { d, canal: 'sms', estado: 'omitido', motivo: 'tope_persona' };
+      if (!tipoSms) return { d, canal: 'sms', estado: 'omitido', motivo: 'tope_persona' };
       const ok = await enviarSms(env, db, {
         usuarioId: p.actorId,
         pedidoId: null,
-        tipo: TIPO_SMS_PANICO,
+        tipo: tipoSms,
         telefono: d.telefono,
         texto,
         // Un solo SMS con el enlace entero (antes se cortaba a 155 y el enlace no abría).
@@ -245,8 +250,11 @@ export async function avisarAlertasZona(
                referencia = excluded.referencia, creado_en = datetime('now')`,
           )
           .bind(
-            // Una fila por persona y canal: el reintento la pone al día, no agrega otra.
-            [p.emergenciaId, a.d.tipo, a.d.id, a.canal].join(':'),
+            // Una fila por persona y canal: el reintento la pone al día, no agrega otra. «Pide ayuda» es
+            // otro aviso, con su fila.
+            [p.emergenciaId, ...(p.pideAyuda ? ['ayuda'] : []), a.d.tipo, a.d.id, a.canal].join(
+              ':',
+            ),
             p.emergenciaId,
             a.d.tipo,
             a.d.id,
@@ -332,9 +340,9 @@ export async function contarPanicosZona(db: D1Database, zonaId: string) {
     .prepare(
       `SELECT COUNT(*) AS n,
               SUM(CASE WHEN e.respuesta = 'ayuda' OR (e.escalada_en IS NOT NULL AND COALESCE(e.respuesta, '') <> 'bien') THEN 1 ELSE 0 END) AS rojo,
-              MAX(e.creado_en) AS ultimo
+              MAX(${desdeSql('e')}) AS ultimo
          FROM emergencias_viaje e JOIN operaciones o ON o.id = e.operacion_id
-        WHERE e.atendida_en IS NULL AND e.creado_en >= datetime('now', '-7 days') AND o.zona_id = ?`,
+        WHERE e.atendida_en IS NULL AND ${desdeSql('e')} >= datetime('now', '-7 days') AND o.zona_id = ?`,
     )
     .bind(zonaId)
     .first<{ n: number; rojo: number | null; ultimo: string | null }>();

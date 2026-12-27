@@ -369,7 +369,15 @@ describe('C-VIAJE-TERCERO · el enlace de la persona, sin app', () => {
     expect((await ver()).datos.viaje.paraTi.pin).toBeNull();
     await e.cond.paso(id, 'terminar');
     expect((await ver()).datos.viaje.terminado).toBe(true);
-    const tarde = await e.m.llamar('POST', `/datos/publico/viaje/${codigo}/emergencia`, {});
+    // C-EMERGENCIA-SIN-FRENO: hasta media hora después todavía puede pedir ayuda; luego, ya no.
+    const pedir = () => e.m.llamar('POST', `/datos/publico/viaje/${codigo}/emergencia`, {});
+    expect((await pedir()).estado).toBe(200);
+    await e.m.DB.prepare(
+      "UPDATE viajes SET terminado_en = datetime('now', '-31 minutes') WHERE operacion_id = ?",
+    )
+      .bind(id)
+      .run();
+    const tarde = await pedir();
     expect(tarde.estado).toBe(404);
   });
 

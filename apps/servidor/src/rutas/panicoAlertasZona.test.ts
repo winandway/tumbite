@@ -140,7 +140,15 @@ describe('C-PANICO-ALERTAS-ZONA: las alertas de pánico a quien atiende la ciuda
       activo: true,
     });
     await m.como(a.cookie, 'PUT', 'panic/alerts', { activo: true, confirmo: true });
-    await m.DB.prepare("UPDATE agentes SET telefono = '+584165550100' WHERE id = ?")
+    // Un correo de prueba (.test) se da por enviado sin salir: aquí tiene que fallar de verdad.
+    await m.DB.prepare(
+      "UPDATE agentes SET telefono = '+584165550100', correo = 'gerente@divoox.com' WHERE id = ?",
+    )
+      .bind(a.id)
+      .run();
+    await m.DB.prepare(
+      "UPDATE panico_alertas_zona SET correo = 'gerente@divoox.com' WHERE sujeto_id = ?",
+    )
       .bind(a.id)
       .run();
     const salio: string[] = [];

@@ -1,3 +1,4 @@
+import { SQL_QUIEN_VA } from './panicoQuienVa';
 import { avisoEmergenciaViaje } from './avisos';
 import { smsEquipo } from './avisosEquipo';
 import type { Env } from './env';
@@ -16,12 +17,11 @@ import {
 import { correoPanicoEquipo } from './panicoUbicacionNueva';
 import {
   type Panico,
-  SQL_QUIEN_VA,
-  TIPO_SMS_PANICO,
   avisarResponsableZona,
   panicoCorto,
   smsDePanicoPermitido,
   textoPanico,
+  tipoDeSms,
 } from './panicoZona';
 import {
   type LugarPanico,
@@ -44,6 +44,8 @@ export function avisarEmergenciaViaje(
   panico: Panico & { rol: 'pasajero' | 'conductor'; lugar: LugarPanico },
   operacionId: string,
   correr: Correr,
+  /** El SMS al equipo cuando no es el de siempre («PIDE AYUDA»), con su versión corta. */
+  alEquipo?: { texto: string; corto: string },
 ): Promise<void> {
   const { lugar } = panico;
   return sacarAvisos(
@@ -51,17 +53,15 @@ export function avisarEmergenciaViaje(
       // C-PANICO-CENTRAL (24 nov 2026): el pánico de un VIAJE también va por SMS al equipo (antes, solo
       // el del repartidor), como pánico: sale a cualquier país y cuenta en su tope diario. Sin montos.
       // C-PANICO-SMS-POR-PERSONA: quien toca el botón una y otra vez no gasta los SMS de todos.
-      correr('equipo_sms', async () =>
-        (await smsDePanicoPermitido(db, panico.usuarioId))
-          ? smsEquipo(
-              env,
-              'sistema',
-              textoPanico(panico, 'un viaje'),
-              TIPO_SMS_PANICO,
-              panicoCorto(panico, 'un viaje'),
-            )
-          : null,
-      ),
+      correr('equipo_sms', async () => {
+        const tipo = await tipoDeSms(db, panico);
+        if (!tipo) return null;
+        const { texto, corto } = alEquipo ?? {
+          texto: textoPanico(panico, 'un viaje'),
+          corto: panicoCorto(panico, 'un viaje'),
+        };
+        return smsEquipo(env, 'sistema', texto, tipo, corto);
+      }),
       // C-PANICO-ZONA: SMS (y aviso al celular) a la persona responsable de la zona del viaje.
       avisarResponsableZona(env, db, panico, correr),
       // C-PANICO-ALERTAS-ZONA: WhatsApp, SMS y correo a quien atiende los pánicos de la ciudad (permiso
@@ -73,6 +73,7 @@ export function avisarEmergenciaViaje(
           actorId: panico.usuarioId,
           nombre: panico.nombre,
           rol: panico.rol,
+          pideAyuda: panico.pideAyuda,
         }),
       ),
     ],
@@ -81,6 +82,7 @@ export function avisarEmergenciaViaje(
         avisoEmergenciaViaje(env, {
           operacionId,
           rol: panico.rol,
+          pideAyuda: panico.pideAyuda,
           nombre: panico.nombre,
           donde: [
             textoLugar(lugar),
@@ -181,6 +183,7 @@ type FilaCaso = {
   codigo: string | null;
   pedido_id: string | null;
   referencia?: string;
+  respuesta?: string | null;
   lat: number | null;
   lng: number | null;
   ubicacion_en?: string | null;
@@ -265,6 +268,7 @@ async function completarCaso(
         rol: f.rol,
         lugar: elegirLugar(enviada, guardada, f.rol),
         referencia: f.referencia ?? `Viaje ${f.operacion}`,
+        pideAyuda: f.respuesta === 'ayuda',
       },
       f.operacion,
       correr,

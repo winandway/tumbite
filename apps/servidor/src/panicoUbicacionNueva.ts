@@ -1,3 +1,4 @@
+import { SQL_QUIEN_VA } from './panicoQuienVa';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { correosEquipo, smsEquipo } from './avisosEquipo';
@@ -5,7 +6,6 @@ import { enviarCorreo } from './correo';
 import type { Env } from './env';
 import {
   type Panico,
-  SQL_QUIEN_VA,
   TIPO_SMS_PANICO,
   avisarResponsableZona,
   panicoCorto,

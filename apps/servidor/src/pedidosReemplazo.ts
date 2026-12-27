@@ -44,6 +44,24 @@ export const CUMPLE_PEDIDO: Readonly<Record<string, readonly string[]>> = {
 };
 
 /**
+ * C-PEDIDO-SE-SUBE: lo que se sube desde la pantalla del vehículo. El seguro también: ahí se puede tomar
+ * la foto o subir el archivo (la póliza suele ser un PDF o una imagen que mandó la aseguradora), y el
+ * asistente de la cédula solo acepta la cámara y lo deja de último.
+ */
+const NO_ES_DE_VEHICULO: readonly string[] = ['cedula', 'cara', 'licencia'];
+export const esPiezaDeVehiculo = (clave: string): boolean =>
+  Object.hasOwn(CUMPLE_PEDIDO, clave) && !NO_ES_DE_VEHICULO.includes(clave);
+/**
+ * A dónde lleva tocar el aviso de lo pedido. `papeles` abre el asistente de la cédula, la cara y la
+ * licencia; lo del vehículo lleva otro tipo: la app ya instalada se queda en el inicio, donde lo primero
+ * es la tarjeta con su botón, y la nueva abre directo esa foto.
+ */
+export const datosDelPedido = (clave: string) => ({
+  tipo: esPiezaDeVehiculo(clave) ? 'papeles_vehiculo' : 'papeles',
+  documento: clave,
+});
+
+/**
  * C-PEDIDO-SE-CIERRA: quién NO cierra un pedido al aprobar. El robot de verificación y el motor
  * automático de identidad aprueban lo que ya había; lo que el equipo pidió de nuevo solo lo cierra
  * el conductor al subirlo o una PERSONA del equipo al aprobarlo.
@@ -482,12 +500,17 @@ export async function vencerPedidos(env: Env, db: D1Database): Promise<number> {
   // C-PEDIDO-SE-CIERRA: primero se cierra lo ya cumplido; a ese no se le pausa por plazo vencido.
   const cerradas = await cerrarPedidosCumplidos(db);
   // C-ROBOT-NO-PAUSA: y se levanta toda pausa que venga de un pedido del robot.
+  // C-PEDIDO-SE-SUBE (abajo, en la consulta): sin un vehículo que acepte documentos no hay dónde subirlo:
+  // el plazo no lo pausa.
   const levantadas = await levantarPausasDelRobot(db);
   const { results } = await db
     .prepare(
       `SELECT id, conductor_id, clave, creado_por FROM pedidos_reemplazo
         WHERE resuelto_en IS NULL AND bloqueo_id IS NULL AND vence_en <= datetime('now')
           AND COALESCE(creado_por, '') NOT IN (${SIN_MIRAR_SQL})
+          AND (clave IN ('cedula', 'cara', 'licencia') OR EXISTS (SELECT 1 FROM vehiculos v
+               WHERE v.conductor_id = pedidos_reemplazo.conductor_id
+                 AND v.estado NOT IN ('retirado', 'suspendido')))
         ORDER BY vence_en LIMIT ${LOTE_VENCIDOS}`,
     )
     .all<{ id: string; conductor_id: string; clave: string; creado_por: string | null }>();
@@ -512,13 +535,13 @@ export async function vencerPedidos(env: Env, db: D1Database): Promise<number> {
             titulo: 'You are paused until you send it',
             cuerpo:
               'The time to send what we asked for again is over. Send it in Divoox Driver and you can work again right away.',
-            datos: { tipo: 'papeles', documento: r.clave },
+            datos: datosDelPedido(r.clave),
           }
         : {
             titulo: 'Quedaste en pausa hasta que lo mandes',
             cuerpo:
               'Se cumplió el plazo para mandar lo que te pedimos de nuevo. Envíalo en Divoox Driver y vuelves a trabajar al momento.',
-            datos: { tipo: 'papeles', documento: r.clave },
+            datos: datosDelPedido(r.clave),
           },
     ).catch((e: unknown) => console.error('pedido de reemplazo vencido: aviso', String(e)));
   }
