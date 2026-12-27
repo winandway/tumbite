@@ -1,3 +1,4 @@
+2026-12-26 · revisor · punta unida de emergencias con la web y las apps, leída sin correr pruebas · ok, visto bueno; falta verde en la nube · 56666842ab9
 2026-12-26 · desarrollador · «Tomar el caso» en ámbar sin nada en curso dice «El equipo ve que ya lo estás atendiendo…», no que calla una sirena que no suena (texto pedido por Gerencia, todos los países, panel) · roja y verde en local; falta la nube y que el revisor lo lea · commit de esta rama
 2026-12-26 · revisor · atender y cerrar, cambio del toque sin nada en curso, leído sin correr pruebas · ok, visto bueno; falta verde en la nube · 99bc9d6cf8d
 2026-12-26 · desarrollador · anotada la firma de Gerencia, recibida por el coordinador, para la atención de emergencias (todos los países) · ok: firmado; faltan sus condiciones (revisor sobre la punta final, corrida completa verde, sin cambios de comportamiento después) · cubre 99bc9d6cf8d
