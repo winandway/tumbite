@@ -307,8 +307,18 @@ describe('C-AYUDA-DESPUES-DE-RESPONDER · la ventana «¿Estás bien?»', () => 
     const e = await conViaje();
     const { contestar } = await tocar(e, 'pasajero');
     await contestar('bien');
-    await e.q("UPDATE viajes SET estado = 'terminado' WHERE operacion_id = ?", e.id);
-    await e.q("UPDATE operaciones SET estado_general = 'terminada' WHERE id = ?", e.id);
+    const fin = await e.m.crudo(`/datos/viajes/${e.id}/cancelar`, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${e.cliente.token}`,
+        'content-type': 'application/json',
+        'idempotency-key': 'cancelar-ayuda-cliente',
+      },
+      body: '{}',
+    });
+    expect(fin.status).toBe(200);
+    e.sms.length = 0;
+    e.expo.length = 0;
     await contestar('ayuda');
     expect(pidenAyuda(e)).toHaveLength(1);
     expect(alCelular(e)).toHaveLength(1);
@@ -576,8 +586,8 @@ describe('C-AYUDA-DESPUES-DE-RESPONDER · «¿Todo bien?» cuando el viaje se de
     const boton = await tocar(e, 'pasajero');
     const marcas = async () =>
       (
-        await e.m.DB.prepare('SELECT clave FROM flex_avisos WHERE clave LIKE ?')
-          .bind(`panico:${boton.caso}:salio:%`)
+        await e.m.DB.prepare('SELECT clave FROM flex_avisos WHERE instr(clave, ?) = 1')
+          .bind(`panico:${boton.caso}:salio:`)
           .all<{ clave: string }>()
       ).results.map((x) => x.clave.split(':').pop());
     // El primer toque dejó anotado que su SMS y su aviso al celular ya salieron.
