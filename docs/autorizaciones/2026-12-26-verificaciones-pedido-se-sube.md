@@ -33,3 +33,11 @@ Qué puede romper: el inicio de todo conductor con un pedido abierto. En Driver 
 ## Qué se corrigió después de esa respuesta (lo escribe el autor, no el dueño)
 
 La revisión devolvió el commit `8039417adb4`. Los puntos 1 y 2, que frenaban, y del 3 al 7 se corrigieron en el commit siguiente de esta rama, cada uno con su prueba.
+
+## Firma de Gerencia
+
+Aprobado-por: Gerencia
+Cambio: 91b174f4dad
+Fecha: 26 dic 2026
+
+Control leyó el cambio completo del servidor y midió en producción a quiénes alcanza el destrabe: ocho pedidos de seis personas, todas con vehículo e identidad aprobados, y ninguno marcado «bloquear hasta que lo mande». No se aprueba ningún documento ni se toca la cédula, la cara o la licencia. Vale con la nube completa en verde sobre la punta que suba. Lo que cambie el código después de ese commit vuelve a pedir firma.
