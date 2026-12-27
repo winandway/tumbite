@@ -75,6 +75,7 @@ import {
   esquemaTarifaViaje,
   recargoNocheDe,
   sinPlusCode,
+  sinReferencia,
   METROS_LLEGUE_LEJOS,
 } from '@tumbite/compartido';
 import {
@@ -187,6 +188,7 @@ import { CODIGO_VIAJE_NO_ES_TUYO, viajePerdido, viajeReofrecido } from '../unVia
 import {
   avisarPasajeroTercero,
   llevaEfectivo,
+  nombreAlAceptar,
   terceroOferta,
   terceroParaConductor,
   textoPagoMovilNoLlego,
@@ -490,9 +492,6 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
               CASE WHEN v.conductor_preferido_id = f.conductor_id
                    THEN (SELECT c.nombre FROM usuarios c WHERE c.id = o.cliente_id) END AS cliente_nombre,
               EXISTS (SELECT 1 FROM viajes_directos vd WHERE vd.operacion_id = o.id AND vd.conductor_id = f.conductor_id) AS directo,
-              -- C-VIAJE-TERCERO: en efectivo, a quién se le cobra (quien pidió, estará en el punto).
-              CASE WHEN v.pasajero_nombre IS NOT NULL
-                   THEN (SELECT c.nombre FROM usuarios c WHERE c.id = o.cliente_id) END AS pide_nombre,
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio,
               (SELECT z.pais FROM zonas z WHERE z.id = o.zona_id) AS pais,
               (SELECT rg.monto FROM usos_cupon_divoox rg WHERE rg.operacion_id = o.id AND rg.estado <> 'liberado') AS regalo_monto,
@@ -608,6 +607,10 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
       ),
     ),
   );
+  // El idioma de la app; si no lo manda, el de su cuenta.
+  const idiomaOferta = c.req.header('x-idioma')
+    ? idiomaDeLaPeticion((n) => c.req.header(n))
+    : u.idioma;
   return c.json({
     ofertas: results.map((f, i) => {
       const origen = { lat: Number(f.origen_lat), lng: Number(f.origen_lng) };
@@ -634,8 +637,9 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
         // C-OFERTA-SEGUNDOS-PANEL: lo que dura la oferta entera (Configuración), para la barra.
         segundosTotales: Math.max(0, Number(f.segundos_totales ?? 0)) || undefined,
         // C-SIN-PLUS-CODE: también lo guardado antes del arreglo.
-        origen: paraMostrar(f.origen_direccion),
-        destino: paraMostrar(f.destino_direccion),
+        // C-REFERENCIA-PRIVADA: la referencia de la persona se ve al aceptar, no en la oferta.
+        origen: sinReferencia(paraMostrar(f.origen_direccion)),
+        destino: sinReferencia(paraMostrar(f.destino_direccion)),
         origenPunto: origen,
         destinoPunto: { lat: Number(f.destino_lat), lng: Number(f.destino_lng) },
         // C-SECTOR-EN-OFERTA: «Recoger: San Félix · El Tubo» (campos nuevos; las apps viejas no los leen).
@@ -703,20 +707,24 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
         // confianza (solo para él, por un minuto), si es un viaje fijo y si lleva a un menor.
         deConfianza: f.conductor_preferido_id === u.id,
         // C-CLIENTE-FIJO-ROTULO: solo en la exclusiva, el primer nombre de su cliente fijo.
+        // C-REFERENCIA-PRIVADA: si viaja un menor u otra persona, ese nombre también espera.
         clienteNombre:
-          f.conductor_preferido_id === u.id ? primerNombre(str(f.cliente_nombre)) || null : null,
+          f.conductor_preferido_id === u.id && f.menor_nombre == null && f.pasajero_nombre == null
+            ? primerNombre(str(f.cliente_nombre)) || null
+            : null,
         // C-VIAJE-DIRECTO: el pasajero que tiene al lado lo pidió con su código (rótulo propio).
         directo: f.directo === 1,
         viajeFijo: f.rutina_id != null,
-        menor: f.menor_nombre == null ? null : String(f.menor_nombre),
-        // C-VIAJE-TERCERO: «Pasajero: Rosa (viaje para otra persona) · Pagado / Cobrar en efectivo».
+        // C-REFERENCIA-PRIVADA: avisa que viaja un menor, sin su nombre hasta aceptar.
+        menor: f.menor_nombre == null ? null : nombreAlAceptar(idiomaOferta),
+        // C-VIAJE-TERCERO: «viaje para otra persona · Pagado / Cobrar en efectivo», sin nombres.
         paraOtro: terceroOferta(
           terceroParaConductor({
             pasajero_nombre: str(f.pasajero_nombre),
             metodo_pago: String(f.metodo_pago ?? 'efectivo'),
             pago_movil_parte: f.pago_movil_parte == null ? null : Number(f.pago_movil_parte),
           }),
-          str(f.pide_nombre),
+          idiomaOferta,
         ),
       };
     }),

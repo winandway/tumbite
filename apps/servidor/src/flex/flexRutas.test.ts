@@ -161,6 +161,16 @@ const etiquetasDe = async (m: M, rutaId: string) =>
       .all<{ c: string }>()
   ).results.map((x) => x.c);
 
+/** C-REFERENCIA-PRIVADA: con la ruta terminada, el conductor ya no ve cómo entrar a ninguna casa. */
+async function terminadaNoEnsenaComoEntrar(m: M, ruta: string, token: string, estado: string) {
+  await m.DB.prepare(
+    "UPDATE envios SET instrucciones = 'clave 1234', referencias = 'portón negro'",
+  ).run();
+  const r = await llamar(m, 'GET', ruta, undefined, token);
+  expect(r.datos.ruta.estado).toBe(estado);
+  expect(JSON.stringify(r.datos)).not.toMatch(/clave 1234|portón negro/);
+}
+
 /** Una ruta asignada, aceptada, cargada y en curso. */
 async function rutaEnCurso(m: M, cuantos = 2, paquetes = 1) {
   const e = await empresa(m);
@@ -565,6 +575,10 @@ describe('Flex · carga por escaneo (C-FLEX-ESCANEO)', () => {
       { conductorId: cond.id },
       e.dueno.token,
     );
+    // C-REFERENCIA-PRIVADA: cómo entrar se ve al aceptar la ruta, no antes.
+    await m.DB.prepare(
+      "UPDATE envios SET instrucciones = 'clave 1234', referencias = 'portón negro'",
+    ).run();
     const det = await llamar(m, 'GET', `${B}/conductor/rutas/${rutaId}`, undefined, cond.token);
     expect(det.datos.ruta.paradas[0].destinatarioNombre).toBeNull();
     expect(det.datos.ruta.paradas[0].destinatarioTelefono).toBeNull();
@@ -596,6 +610,32 @@ describe('Flex · carga por escaneo (C-FLEX-ESCANEO)', () => {
     // Un cliente cualquiera tampoco.
     const cli = await m.cuenta('cliente');
     expect((await llamar(m, 'GET', `${B}/conductor/rutas`, undefined, cli.token)).estado).toBe(403);
+    expect(det.datos.ruta.paradas[0]).toMatchObject({ instrucciones: null, referencias: '' });
+    expect(
+      (await llamar(m, 'POST', `${B}/conductor/rutas/${rutaId}/aceptar`, {}, cond.token)).datos.ruta
+        .paradas[0],
+    ).toMatchObject({ instrucciones: 'clave 1234', referencias: 'portón negro' });
+    // La empresa la cancela: el conductor deja de verlo.
+    expect(
+      (
+        await llamar(
+          m,
+          'POST',
+          `${B}/empresas/${e.id}/rutas/${rutaId}/cancelar`,
+          { motivo: 'prueba' },
+          e.dueno.token,
+        )
+      ).estado,
+    ).toBe(200);
+    const cancelada = await llamar(
+      m,
+      'GET',
+      `${B}/conductor/rutas/${rutaId}`,
+      undefined,
+      cond.token,
+    );
+    expect(cancelada.datos.ruta.estado).toBe('cancelada');
+    expect(JSON.stringify(cancelada.datos)).not.toMatch(/clave 1234|portón negro/);
   });
 });
 
@@ -910,6 +950,7 @@ describe('Flex · incidencias, devoluciones y cierre (C-FLEX-DEVOLUCIONES)', () 
     // Cerrar otra vez: misma respuesta, nada se repite.
     const otra = await llamar(m, 'POST', `${C}/cerrar`, {}, cond.token);
     expect(otra.datos.estado).toBe('con_incidencias');
+    await terminadaNoEnsenaComoEntrar(m, C, cond.token, 'con_incidencias');
     // Recepción en el centro por una persona (una clave de API no puede).
     const clave = await llamar(
       m,
@@ -1119,6 +1160,7 @@ describe('Flex · ruta de 40 paquetes de punta a punta', () => {
     }
     const cierre = await llamar(m, 'POST', `${C}/cerrar`, {}, cond.token);
     expect(cierre.datos.estado).toBe('completada');
+    await terminadaNoEnsenaComoEntrar(m, C, cond.token, 'completada');
     expect(cierre.datos.resumen).toMatchObject({
       total: 40,
       entregados: 40,

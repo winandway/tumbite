@@ -5,6 +5,7 @@ import {
   limpiarDetalles,
   lineaReferencia,
   seMovio,
+  sinReferencia,
   textosPuntoExacto,
 } from './puntoExacto';
 
@@ -67,6 +68,21 @@ describe('C-PUNTO-EXACTO', () => {
       'Casa 12 · Frente a la panadería',
     );
     expect(lineaReferencia({ referencia: '', apto: null })).toBe('');
+  });
+
+  it('C-REFERENCIA-PRIVADA: quita solo la referencia; una dirección sin ella sale igual, entera', () => {
+    expect(sinReferencia('Calle 5, El Vigía · Casa 12 · Ref.: portón negro, clave 1234')).toBe(
+      'Calle 5, El Vigía · Casa 12',
+    );
+    for (const d of [
+      '',
+      'Calle 5, El Vigía, Mérida, Venezuela',
+      'Calle 5 · Casa 12',
+      'Av. Refinería, sector Ref. Norte, Puerto Ordaz',
+      'Conjunto El Ref: torre 2 · Piso 3',
+      '43381 Grand River Ave, Novi, MI 48375, USA',
+    ])
+      expect(sinReferencia(d)).toBe(d);
   });
 
   it('los textos están en los dos idiomas y el botón no dice «ubicación»', () => {
