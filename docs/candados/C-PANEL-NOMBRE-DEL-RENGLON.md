@@ -1,0 +1,7 @@
+## C-PANEL-NOMBRE-DEL-RENGLON · en las tablas del panel, el nombre de cada renglón se queda en su renglón (27 dic 2026, Gerencia) — todos los países · panel
+
+- **Qué se rompió:** en «Camiones por ciudad», al bajar la lista, la columna con el nombre de la ciudad se veía vacía. Lo mismo podía pasar en cualquier tabla larga del panel que use `<th scope="row">` (ambulancias, tabulador, gastos).
+- **Causa real:** `armazon.css` fija arriba TODOS los `th` para que la cabecera no se vaya. El nombre del renglón también es un `th`: al bajar se quedaba pegado arriba, uno encima de otro.
+- **Qué se hizo:** `tbody th` vuelve a su sitio (`position: static`) y a la letra normal. Además, «Camiones por ciudad» dice cuántos camiones aprobados no ve el cliente y por qué (cuenta apagada, identidad sin aprobar o aviso escondido): Maracay contaba uno en el panel y cero en la app.
+- **Cómo comprobar (vista en ROJO antes del arreglo):** `apps/panel/src/panel/CamionesZonas.test.tsx` («el nombre de la ciudad se lee» y «dice cuántos camiones aprobados no ve el cliente») y `apps/servidor/src/camiones/camiones.test.ts` («el panel dice cuántos camiones aprobados no ve el cliente»). Medido en Chromium con diecisiete renglones, bajando la lista: antes, el nombre quedaba hasta 163 puntos lejos de su renglón; ahora, cero.
+- **Qué NO tocar:** no fijar `th` sin `thead` en las tablas del panel, y que los motivos sigan siendo las mismas condiciones de `SQL_CAMION`.

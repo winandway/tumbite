@@ -59,13 +59,27 @@ camionesEquipo.get('/admin/camiones', async (c) => {
                 (SELECT COUNT(*) FROM vehiculos v JOIN repartidores d ON d.usuario_id = v.conductor_id
                   WHERE d.zona_id = z.id AND v.tipo = 'carro' AND v.estado = 'aprobado'
                     AND v.carroceria IN (${LISTA})) AS camiones,
+                -- De esos, los que el cliente NO ve y por qué, cada uno en un solo motivo (SQL_CAMION los deja fuera).
+                (SELECT json_object(
+                          'cuenta', COALESCE(SUM(x.motivo = 'cuenta'), 0),
+                          'identidad', COALESCE(SUM(x.motivo = 'identidad'), 0),
+                          'escondido', COALESCE(SUM(x.motivo = 'escondido'), 0))
+                   FROM (SELECT CASE WHEN u.activo != 1 THEN 'cuenta'
+                                     WHEN COALESCE(k.estado, '') != 'aprobado' THEN 'identidad'
+                                     WHEN COALESCE(f.visible, 1) != 1 THEN 'escondido' END AS motivo
+                           FROM vehiculos v JOIN repartidores d ON d.usuario_id = v.conductor_id
+                           JOIN usuarios u ON u.id = v.conductor_id
+                           LEFT JOIN kyc k ON k.usuario_id = u.id
+                           LEFT JOIN camiones_fichas f ON f.vehiculo_id = v.id
+                          WHERE d.zona_id = z.id AND v.tipo = 'carro' AND v.estado = 'aprobado'
+                            AND v.carroceria IN (${LISTA})) x) AS noSeVen,
                 (SELECT COUNT(*) FROM camiones_cargas g WHERE g.zona_id = z.id AND g.estado = 'abierta') AS cargasAbiertas
            FROM zonas z
            LEFT JOIN servicios_zona sz ON sz.zona_id = z.id AND sz.servicio_id = 'camiones'
           WHERE z.activa = 1 AND z.pais IN (${marcas}) ORDER BY z.nombre LIMIT 300`,
       )
       .bind(...PAISES_CAMIONES)
-      .all(),
+      .all<Record<string, unknown> & { noSeVen: string }>(),
     db
       .prepare(
         `SELECT a.id, a.estado, a.paso, a.precio, a.moneda, a.que_lleva AS queLleva, a.recoger, a.entregar, a.dia,
@@ -116,7 +130,7 @@ camionesEquipo.get('/admin/camiones', async (c) => {
   return c.json({
     config,
     fabrica: CONFIG_CAMIONES_FABRICA,
-    zonas,
+    zonas: zonas.map((z) => ({ ...z, noSeVen: JSON.parse(z.noSeVen) as Record<string, number> })),
     acuerdos: acuerdos.map(
       ({ comision_apartada, comision_cobrada, comision_anulada_en, ...a }) => ({
         ...a,

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -22,6 +24,7 @@ const ZONAS = [
     pais: 'VE',
     estado: 'proximamente',
     camiones: 4,
+    noSeVen: { cuenta: 0, identidad: 1, escondido: 2 },
     cargasAbiertas: 0,
   },
   {
@@ -139,6 +142,22 @@ describe('C-CAMIONES-CLASIFICADOS · Camiones en Países y servicios', () => {
         cuerpo: { activo: true },
       }),
     );
+  });
+
+  it('dice cuántos camiones aprobados no ve el cliente y por qué; si los ve todos, no dice nada', async () => {
+    montar();
+    const fila = await screen.findByTestId('camiones-zona-z-val');
+    expect(within(fila).getByText('1 no se ve: falta aprobar la identidad')).toBeTruthy();
+    expect(within(fila).getByText('2 no se ven: el conductor escondió su aviso')).toBeTruthy();
+    expect(within(fila).queryByText(/cuenta apagada/)).toBeNull();
+    expect(screen.getByTestId('camiones-zona-z-gua').textContent).not.toMatch(/no se ve/);
+  });
+
+  it('el nombre de la ciudad se lee: el encabezado de un renglón no se fija arriba con la cabecera', () => {
+    const css = readFileSync(join(import.meta.dirname, 'armazon', 'armazon.css'), 'utf8');
+    const regla = /\.pd-contenido table\.tabla tbody th,[^{]*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(regla).toContain('position: static');
+    expect(regla).toContain('text-transform: none');
   });
 
   it('C-CAMIONES-CUANDO-PAGA: el equipo ve cuándo se paga y lo que ya pagó al cargar', async () => {

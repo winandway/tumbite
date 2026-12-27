@@ -33,6 +33,12 @@ const T = {
     ciudad: 'Ciudad',
     estado: 'Estado',
     camiones: 'Camiones aprobados',
+    noSeVen: {
+      cuenta: (n: number) => `${n} no se ${n === 1 ? 've' : 'ven'}: cuenta apagada`,
+      identidad: (n: number) => `${n} no se ${n === 1 ? 've' : 'ven'}: falta aprobar la identidad`,
+      escondido: (n: number) =>
+        `${n} no se ${n === 1 ? 've' : 'ven'}: el conductor escondió su aviso`,
+    },
     abiertas: 'Cargas abiertas',
     encender: (c: string) => `Encender en ${c}`,
     apagar: (c: string) => `Apagar en ${c}`,
@@ -133,6 +139,11 @@ const T = {
     ciudad: 'City',
     estado: 'Status',
     camiones: 'Approved trucks',
+    noSeVen: {
+      cuenta: (n: number) => `${n} not shown: account turned off`,
+      identidad: (n: number) => `${n} not shown: identity not approved yet`,
+      escondido: (n: number) => `${n} not shown: the driver hid the listing`,
+    },
     abiertas: 'Open loads',
     encender: (c: string) => `Turn on in ${c}`,
     apagar: (c: string) => `Turn off in ${c}`,
@@ -228,12 +239,16 @@ const T = {
 };
 
 type Textos = (typeof T)['es'];
+type MotivoNoSeVe = 'cuenta' | 'identidad' | 'escondido';
+const MOTIVOS_NO_SE_VE: readonly MotivoNoSeVe[] = ['cuenta', 'identidad', 'escondido'];
 type ZonaFila = {
   id: string;
   nombre: string;
   pais: string;
   estado: string;
   camiones: number;
+  /** De los aprobados, cuántos no ve el cliente y por qué. */
+  noSeVen?: Partial<Record<MotivoNoSeVe, number>>;
   cargasAbiertas: number;
 };
 type Acuerdo = {
@@ -421,7 +436,17 @@ export function CamionesZonas({ idioma }: { idioma: Idioma }) {
                             : t.apagada}
                       </Insignia>
                     </td>
-                    <td>{z.camiones}</td>
+                    <td>
+                      {z.camiones}
+                      {MOTIVOS_NO_SE_VE.map((m) => {
+                        const n = de(z.noSeVen ?? {}, m) ?? 0;
+                        return n > 0 ? (
+                          <p key={m} className="pista">
+                            {de(t.noSeVen, m)?.(n)}
+                          </p>
+                        ) : null;
+                      })}
+                    </td>
                     <td>{z.cargasAbiertas}</td>
                     <td>
                       <button type="button" onClick={() => void cambiarZona(z)}>

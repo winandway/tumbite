@@ -271,6 +271,34 @@ describe('C-CAMIONES-CLASIFICADOS (a): los camiones registrados de la ciudad se 
     for (const [q] of casos) expect((await inicio(q)).banner).toBe(false);
   });
 
+  it('el panel dice cuántos camiones aprobados no ve el cliente y por qué; los demás cuadran con su lista', async () => {
+    const s = await escena();
+    await s.encender();
+    await s.camionero('Ana Camionera');
+    const [beto, caro, dani] = [
+      await s.camionero('Beto Fletes'),
+      await s.camionero('Caro Carga'),
+      await s.camionero('Dani Rutas'),
+    ];
+    const poner = (sql: string, id: string) => s.m.DB.prepare(sql).bind(id).run();
+    await poner("UPDATE kyc SET estado = 'pendiente' WHERE usuario_id = ?", beto.id);
+    await poner('UPDATE usuarios SET activo = 0 WHERE id = ?', caro.id);
+    await poner(
+      `INSERT INTO camiones_fichas (vehiculo_id, conductor_id, visible)
+       SELECT id, conductor_id, 0 FROM vehiculos WHERE conductor_id = ?
+       ON CONFLICT DO UPDATE SET visible = 0`,
+      dani.id,
+    );
+    const { zonas } = (await s.equipo('GET', '/datos/admin/camiones')).datos;
+    const suya = zonas.find((z: { id: string }) => z.id === CCS.id);
+    expect(suya).toMatchObject({
+      camiones: 4,
+      noSeVen: { cuenta: 1, identidad: 1, escondido: 1 },
+    });
+    const lista = await s.yo('GET', `/datos/camiones?zona=${CCS.id}`);
+    expect(lista.datos.camiones).toHaveLength(1);
+  });
+
   it('Camiones solo se enciende en Venezuela', async () => {
     const s = await escena();
     const r = await s.equipo('PUT', '/datos/admin/camiones/zonas/US-FL-MIAMI', { activo: true });
