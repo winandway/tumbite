@@ -258,6 +258,9 @@ CREATE TABLE IF NOT EXISTS sesiones (
   actua_como TEXT
 );
 CREATE INDEX IF NOT EXISTS sesiones_usuario ON sesiones(usuario_id);
+-- C-RELOJ-CON-HOLGURA (27 dic 2026): cada hora se borran las sesiones vencidas; sin este índice leía la
+-- tabla entera para encontrarlas. Cuesta una fila más al abrir una sesión y al renovarla (una vez al día).
+CREATE INDEX IF NOT EXISTS sesiones_vencen ON sesiones(expira_en);
 -- C-SESION-OTRO-TELEFONO (16 dic 2026): por qué se cerró una sesión que la persona no cerró (hoy, el
 -- conductor que entró en otro teléfono). Solo la huella de la sesión y el motivo, sin la persona; se
 -- guarda 30 días para que el teléfono viejo diga por qué quedó fuera y para medir cuántos pasa.
@@ -7307,6 +7310,9 @@ CREATE TABLE IF NOT EXISTS verificacion_fotos (
 CREATE INDEX IF NOT EXISTS verificacion_fotos_conductor ON verificacion_fotos(conductor_id, paso, estado);
 -- C-SIN-LECTURA-CON-MOTIVO: el canario cuenta las fotos del último día sin recorrer la tabla entera.
 CREATE INDEX IF NOT EXISTS verificacion_fotos_creado ON verificacion_fotos(creado_en);
+-- C-RELOJ-CON-HOLGURA (27 dic 2026): solo las fotos «por repetir» (pocas). El reloj las busca cada hora y
+-- sin él recorría todas. Una fila al pedir la foto de nuevo y otra al reemplazarla; las demás no escriben.
+CREATE INDEX IF NOT EXISTS verificacion_fotos_por_repetir ON verificacion_fotos(conductor_id, paso) WHERE estado = 'repetir';
 -- C-FECHA-GUARDADA (25 nov 2026): lo que la comprobación automática leyó del documento de la persona,
 -- guardado en su cuenta al momento de leerlo (propuesta) y confirmado al aprobar la identidad. Una fila
 -- por persona; la fecha de nacimiento con confianza en verde pasa a usuarios.fecha_nacimiento.

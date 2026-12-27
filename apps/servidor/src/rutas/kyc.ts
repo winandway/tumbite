@@ -668,7 +668,7 @@ kyc.get('/admin/kyc/marca', async (c) => {
   // timbre y su botón «Revisar», que abre esa ficha en ese documento. Una fila, por los índices de estado.
   const ultimo = await db
     .prepare(
-      `SELECT s.id, s.que, s.en, u.nombre FROM (${SUBIDAS_SQL}) s CROSS JOIN usuarios u ON u.id = s.id
+      `SELECT s.id, s.que, s.en, u.nombre FROM (${SUBIDAS_SQL}) s JOIN usuarios u ON u.id = s.id
         ORDER BY s.en DESC LIMIT 1`,
     )
     .first<{ id: string; que: string; en: string; nombre: string }>();
@@ -687,7 +687,13 @@ kyc.get('/admin/kyc/marca', async (c) => {
     ultimaEnviada: ultima,
     eventos: {
       verificacion: ultima,
-      documento: mayor(fechaDe(v(vh)), fechaDe(v(pp)), fechaDe(v(dv))),
+      // C-PEDIDO-SE-SUBE: la foto pedida que llega con lo de antes aprobado también suena.
+      documento: mayor(
+        fechaDe(v(vh)),
+        fechaDe(v(pp)),
+        fechaDe(v(dv)),
+        ultimo && ultimo.que !== 'identidad' ? ultimo.en : null,
+      ),
       soporte: mayor(v(cs) as string | null, v(tk) as string | null),
       comercio: v(co) as string | null,
     },

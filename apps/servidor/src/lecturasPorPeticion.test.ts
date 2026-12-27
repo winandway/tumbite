@@ -383,7 +383,7 @@ describe('C-LECTURAS-CIUDAD · la pantalla en vivo de la ciudad de pruebas lee s
  */
 // C-LECTURAS-RELOJ-FIJO (25 dic 2026): F2 se mide en el minuto 56, el más pesado de los sesenta (medidos
 // uno por uno: 74.901 en los livianos, 80.5xx en la mayoría y 81.559 del 56 al 59). Con la hora y el
-// minuto fijos la medida es 81.559 en cada corrida; el tope deja 241 de margen para lo que se sume.
+// minuto fijos la medida se repite en cada corrida (81.559 ese día; la de hoy, junto al tope).
 // Para volver a medir los sesenta: MINUTO_F2=<n> MEDIR_LECTURAS=1 con esta prueba.
 // +1.250 (25 dic 2026, C-COMERCIO-SIN-CARTA): de 13 a 20 UTC la vuelta del reloj busca los comercios
 // aprobados sin nada que vender: su fila por el índice del estado y la de su dueño. En este escenario
@@ -396,7 +396,11 @@ describe('C-LECTURAS-CIUDAD · la pantalla en vivo de la ciudad de pruebas lee s
 /** Una hora con todas las tareas de horario de oficina activas (C-LECTURAS-RELOJ-FIJO). */
 const HORA_DE_OFICINA = '2026-12-15T15:30:00Z';
 const MINUTO_F2 = process.env.MINUTO_F2 ?? '56';
-const TOPE_F2 = 80_300 + 150 + 1_250 + 100 + 400;
+// C-RELOJ-CON-HOLGURA (27 dic 2026, Gerencia): de 82.200 a 78.500. MEDIDO ese día: 76.209 en el minuto 56,
+// el peor de los que se volvieron a medir (75.094 a las 12:30). Quedan 2.291 filas libres para lo que viene en
+// la fila. Cuando se ahorre más, se vuelve a medir y el tope BAJA otra vez; nunca sube. De los 76.209, 12.644
+// son de la prueba F2 al borrar su propio pedido.
+const TOPE_F2 = 78_500;
 // +150 (21 dic 2026, C-COMERCIO-CONTACTOS): la vuelta REAL del reloj de F2 corre, de 13 a 20 UTC, el
 // recordatorio a los comercios que no confirmaron su celular o su correo. Lee por índice y, por cada
 // comercio sin confirmar, su fila, su baja y sus recordatorios: 82 filas con los comercios de este

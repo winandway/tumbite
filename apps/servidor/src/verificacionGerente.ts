@@ -1,6 +1,6 @@
 import type { Env } from './env';
 import type { Agente } from './agentes';
-import { cumplirPedidos, pedidosAbiertos } from './pedidosReemplazo';
+import { pedidosAbiertos } from './pedidosReemplazo';
 import { subirPiezaKyc } from './rutas/kyc';
 import { registrarVehiculoDeConductor, subirDocumentoVehiculo } from './rutas/servicios';
 import { ErrorDatos } from './validar';
@@ -232,8 +232,8 @@ export async function completarVerificacion(
   const subidas: string[] = [];
   for (const campo of kycFotos) {
     await subirPiezaKyc(env, db, conductor, A_KYC.get(campo)!, fotos.get(campo)!);
-    // La foto pedida de nuevo cierra su pedido (C-PEDIR-NO-QUITA-VERDE), con el nombre del paso.
-    await cumplirPedidos(db, c.id, campo);
+    // La foto pedida de nuevo ya cerró su pedido adentro (C-PEDIR-NO-QUITA-VERDE), antes de que la mire la
+    // revisión automática. Cerrarlo otra vez aquí borraba el que ella acabara de abrir (C-REPETIR-CON-PEDIDO).
     subidas.push(campo);
   }
   for (const campo of vehFotos) {

@@ -1,5 +1,15 @@
 2026-12-27 · sesión de trenes · tren Pereira (65a8444f88a) + fotos de Camila (9f1ef96c073) + direcciones de Camiones (ba8f0991964); los documentos pedidos salieron hasta entrar con su ahorro del reloj; Carga NO era la causa: sin ella salió la misma cifra, 82.211 (52072174583) · en curso · fase-tren-27dic-camila-pereira
 2026-12-27 · sesión de trenes · tren «mismo toque» (68ce65bc70d), encima de Camiones · en curso · fase-tren-27dic-mismo-toque
+2026-12-27 · revisor-calidad · entrega completa del reloj con tope en 78.500: APROBADO; faltan la nube, la firma y el tren · ok · f514634c299
+2026-12-27 · revisor-calidad · tope del reloj en 78.500: DEVUELTO, la prueba no atrapaba que se quite el orden de las pausas · falló · 3a3201f47eb
+2026-12-27 · revisor-calidad · el reloj lee menos con el mismo resultado: APROBADO, falta la verificación en la nube · ok · ad2235462b9
+2026-12-27 · revisor-calidad · entrega completa de documentos pedidos sobre Camiones: APROBADO; faltan la firma nueva, la nube y el tren · ok · 9bb5d8cd1c0
+2026-12-27 · revisor-calidad · consultas del reloj: DEVUELTO, un despues_json vacío tumbaba la de reponer pedidos · falló · 2d1b40cb052
+2026-12-27 · desarrollador · documentos pedidos (1881ca81472) y foto por repetir con su pedido (52c85056841), unidos sobre Camiones (ba2bc121d6c) y con las lecturas del reloj bajo su tope sin subirlo · rama fase-documentos-pedidos-sobre-camiones-27dic · a medias: faltan el revisor, la respuesta de Gerencia sobre la firma, la nube y el tren
+2026-12-27 · revisor-calidad · C-REPETIR-CON-PEDIDO, segunda vuelta: APROBADO; faltan la firma, la nube y el tren · ok · 75db5dae943
+2026-12-27 · revisor-calidad · C-REPETIR-CON-PEDIDO: DEVUELTO, pedir solo el reverso pedía las dos caras · falló · ee7f2a6bfea
+2026-12-27 · desarrollador · una foto por repetir siempre tiene su pedido abierto (C-REPETIR-CON-PEDIDO, todos los países) · rama fase-foto-por-repetir-con-pedido-27dic, encima de la firmada · a medias: faltan el revisor, la firma, la nube y el tren
+2026-12-27 · desarrollador · C-PEDIDO-SE-SUBE (todos los países): la foto pedida que llega con lo de antes aprobado entra en la cola con sus botones, y la identidad rechazada se envía sola · a medias: con el visto del revisor (486140b3198) y la firma de Gerencia (111ec850a28); faltan la nube y el tren · fase-pedido-en-pausa-abre-27dic
 2026-12-27 · sesión de trenes · tren Camiones (9145c65f073), encima del chat y Cuba tres; nace apagado en todas las ciudades · en curso · fase-tren-27dic-camiones-b
 2026-12-27 · sesión de trenes · recorrido «servicios conectados»: olvidaba que la lista de servicios de la ciudad se recuerda un minuto; rojo en 52060455323 (tanda 5) al cambiar el orden de las pruebas; solo cambia la prueba · en curso · fase-tren-27dic-cuba-tres-c
 2026-12-27 · sesión de trenes · tren anuncio del chat (7a39ac26aa9) + Cuba tres (01327baab82), encima del de la tienda (31d591b2809); los documentos pedidos (1881ca81472) salieron por su tope de lecturas · en curso · fase-tren-27dic-cuba-tres-b
@@ -712,6 +722,7 @@
   2026-12-26 · desarrollador · C-PEDIDO-SE-SUBE, parte de servidor (todos los países): lo pedido de nuevo se ve en el inicio y se sube en un toque con la app instalada; destrabe con auditoría y aviso único en el reloj; pruebas vistas en rojo; Driver va en su propia rama [para: revisor-calidad] · ok
   2026-12-26 · revisor de calidad · C-PEDIDO-SE-SUBE: DEVUELTO (texto «no puedes conectarte» a quien sí puede; aviso del destrabe falso para gerente o sin vehículo) · falló · 8039417adb4
   2026-12-26 · desarrollador · C-PEDIDO-SE-SUBE: cerrados los siete puntos del revisor y uno propio (vehículo vencido), cada uno con su prueba [para: tren] · ok
+  2026-12-26 · revisor-calidad · revisé fase-pedido-en-pausa-abre-27dic (botón de lo pedido de cédula, cara y licencia) · ok, APROBADO · 1a5ed1b1d31
   2026-12-26 · revisor-calidad · C-ANUNCIO-NO-TAPA-CHAT (a5d8e4c1b32) APROBADO por lectura, falta la nube en rojo y en verde · a medias · a5d8e4c1b32
   2026-12-26 · revisor-calidad · C-ANUNCIO-NO-TAPA-CHAT, arreglo de la prueba (1eb06822edf) APROBADO; nube en verde y rojo visto; firmado por Gerencia · hecho · 1eb06822edf
   2026-12-26 · revisor de calidad · Camiones cuarta vuelta a961766ee21..f3b287931f1 (Venezuela): DEVUELTO; la ganancia del conductor en la referencia sale en gris; 609/609 y web firmada sobre a961766ee21 · falló · f3b287931f1
