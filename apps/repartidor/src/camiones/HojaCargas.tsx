@@ -32,6 +32,7 @@ import {
   LineaFallo,
   LineaReferencia,
   LineaVence,
+  PrecioALaVista,
   TarjetaGanancia,
   falloDe,
   useTextos,
@@ -138,7 +139,7 @@ export function CuerpoHojaCargas({
       });
   };
   const cargas = datos.cargas.filter((c) => !fuera.includes(c.id));
-  const { lista, corrio, midio, alMover } = useBotonALaVista();
+  const { lista, corrio, midio, alMover, escribiendo } = useBotonALaVista();
   return (
     <ScrollView
       ref={lista}
@@ -172,6 +173,7 @@ export function CuerpoHojaCargas({
             alDescartar={() => descartar(c.id)}
             alRecargar={alRecargar}
             alMoverBoton={alMover}
+            escribiendo={escribiendo}
           />
         ))}
         {datos.perdidas.length ? <Perdidas perdidas={datos.perdidas} idioma={idioma} /> : null}
@@ -197,6 +199,7 @@ function CargaDeLaHoja({
   alDescartar,
   alRecargar,
   alMoverBoton,
+  escribiendo,
 }: {
   carga: CargaParaMi;
   camiones: readonly FichaDeCamion[];
@@ -206,6 +209,7 @@ function CargaDeLaHoja({
   alRecargar: () => void;
   /** Su botón de enviar: la lista lo deja a la vista mientras escribe. */
   alMoverBoton: ReturnType<typeof useBotonALaVista>['alMover'];
+  escribiendo: boolean;
 }) {
   const t = useTextos(idioma);
   const { boton, cambio, alEntrar, alSalir } = useFinDelBoton(alMoverBoton);
@@ -281,7 +285,7 @@ function CargaDeLaHoja({
           {r.reparto ? (
             <TarjetaGanancia reparto={r.reparto} moneda={c.moneda} idioma={idioma} conNota />
           ) : null}
-          <LineaVence carga={c} idioma={idioma} />
+          {escribiendo ? null : <LineaVence carga={c} idioma={idioma} />}
           <LineaFallo
             fallo={r.fallo}
             idioma={idioma}
@@ -289,6 +293,9 @@ function CargaDeLaHoja({
             testID="camiones-hoja-fallo"
           />
           <View ref={boton} onLayout={cambio} collapsable={false}>
+            {escribiendo ? (
+              <PrecioALaVista precio={r.precio} moneda={c.moneda} idioma={idioma} />
+            ) : null}
             <Boton
               exito
               texto={t.enviarPrecio}

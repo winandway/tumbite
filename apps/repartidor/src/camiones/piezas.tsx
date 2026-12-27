@@ -145,6 +145,34 @@ export function TarjetaGanancia({
   );
 }
 
+/**
+ * El precio escrito, en un renglón pegado encima de «Enviar mi precio» mientras el teclado está abierto. En
+ * un teléfono pequeño (360 × 640) la casilla y la ganancia quedan arriba, fuera de la vista: sin esto
+ * enviaría una cifra que no está viendo.
+ */
+export function PrecioALaVista({
+  precio,
+  moneda,
+  idioma,
+}: {
+  precio: number | null;
+  moneda: string;
+  idioma: Idioma;
+}) {
+  const t = useTextos(idioma);
+  if (!precio) return null;
+  return (
+    <View testID="camiones-precio-a-la-vista" style={{ paddingBottom: 6 }}>
+      <FilaMonto
+        etiqueta={t.tuPrecioFila}
+        monto={formatearMonto(precio, moneda, idioma)}
+        estiloEtiqueta={LETRA.cuerpoFuerte}
+        estiloMonto={LETRA.cuerpoFuerte}
+      />
+    </View>
+  );
+}
+
 /** C-CAMIONES-REFERENCIA: entre cuánto y cuánto suele costar esa ruta. Una guía: el precio lo pone él. */
 export function LineaReferencia({
   referencia,

@@ -23,7 +23,7 @@ const { teclado, cerrado, pedir, bajar, enfocar, quitar, escogida, sistema } = v
 vi.mock('react-native', () => {
   /** Dónde termina: el botón, más abajo cuando ya salió la ganancia; lo demás, sobre las pestañas. */
   const termina = (n: Nodo | null) =>
-    n?.firstElementChild?.getAttribute('data-testid')?.includes('enviar')
+    n?.lastElementChild?.getAttribute('data-testid')?.includes('enviar')
       ? document.querySelector('[data-testid="camiones-ganancia-monto"]')
         ? 590
         : 380
@@ -77,7 +77,11 @@ vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ b
 vi.mock('@tumbite/movil', async () => {
   const { useEffect } = await import('react');
   const pieza = (p: P) =>
-    createElement('div', { 'data-testid': p.testID }, (p.texto as string) ?? p.children);
+    createElement(
+      'div',
+      { 'data-testid': p.testID, 'data-monto': p.monto as string },
+      (p.texto as string) ?? p.children,
+    );
   const api = { pedir };
   const usuario = { id: 'u1' };
   const piezas: Record<string, unknown> = {
@@ -238,6 +242,28 @@ describe('C-CAMIONES-LEVES-ANDROID: el teclado no tapa lo que hay que tocar', ()
     },
   );
 
+  it.each(PANTALLAS)(
+    '%s: con el teclado abierto, el precio escrito va pegado encima de «Enviar mi precio»',
+    async (_n, id, pantalla) => {
+      render(pantalla());
+      await espera(20);
+      const casilla = screen.getByTestId(id);
+      fireEvent.focus(casilla);
+      fireEvent.change(casilla, { target: { value: '180' } });
+      expect(screen.queryByTestId('camiones-precio-a-la-vista')).toBeNull();
+      abreTeclado();
+      const renglon = screen.getByTestId('camiones-precio-a-la-vista');
+      // En la misma caja que el botón: la que la lista deja a la vista entera.
+      expect(renglon.parentElement?.lastElementChild?.getAttribute('data-testid')).toMatch(
+        /enviar/,
+      );
+      const fila = (renglon.firstElementChild as Nodo | null)?.dataset;
+      expect(fila?.monto).toBe('$180.00');
+      act(() => cerrado.forEach((f) => f()));
+      expect(screen.queryByTestId('camiones-precio-a-la-vista')).toBeNull();
+    },
+  );
+
   it('la lista de cargas se encoge con el teclado', async () => {
     render(PANTALLAS[0][2]());
     await espera(20);
@@ -310,6 +336,20 @@ describe('C-CAMIONES-LEVES-ANDROID: el teclado no tapa lo que hay que tocar', ()
     await espera(900);
     expect(encogido('camiones-cargas')).toBe(0);
     expect(encima('camiones-precio-c1')).toBeUndefined();
+  });
+
+  it('con el teclado abierto más de segundo y medio, al cerrarlo el próximo toque vuelve a hacer sitio', async () => {
+    render(PANTALLAS[0][2]());
+    await espera(20);
+    medir('camiones-cargas');
+    toca('camiones-precio-c1');
+    await espera(200);
+    abreTeclado();
+    await espera(1_700);
+    act(() => cerrado.forEach((f) => f()));
+    expect(encima('camiones-precio-c1')).toBeDefined();
+    toca('camiones-precio-c1');
+    expect(encogido('camiones-cargas')).toBe(826 - 372);
   });
 
   it('una casilla que ya estaba escogida se suelta antes: si no, el teclado no vuelve a salir', async () => {

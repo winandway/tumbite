@@ -40,6 +40,7 @@ import {
   LineaFallo,
   LineaReferencia,
   LineaVence,
+  PrecioALaVista,
   TarjetaGanancia,
   falloDe,
   useTextos,
@@ -282,8 +283,11 @@ function TarjetaCarga({
             {escribiendo ? null : (
               <Text style={LETRA.secundario}>{c.paraMi ? t.porElChat : t.veTuPrecio}</Text>
             )}
-            <LineaVence carga={c} idioma={idioma} />
+            {escribiendo ? null : <LineaVence carga={c} idioma={idioma} />}
             <View ref={boton} onLayout={cambio} collapsable={false}>
+              {escribiendo ? (
+                <PrecioALaVista precio={respuesta.precio} moneda={c.moneda} idioma={idioma} />
+              ) : null}
               <Boton
                 exito
                 texto={t.enviarPrecio}
