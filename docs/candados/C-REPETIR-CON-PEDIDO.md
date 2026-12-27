@@ -5,7 +5,7 @@
 - **Qué se hizo:**
   - `subirFotoDePaso` lee los pedidos abiertos ANTES de la revisión automática (`pedidosPorCumplir`) y cierra solo esos. En la subida que hace el Gerente se quitó el segundo cierre, que hacía lo mismo.
   - Lo pedido desde el expediente abre su pedido a nombre del robot, para que no pause a nadie (C-ROBOT-NO-PAUSA). Si ya había uno abierto manda ese: puede llevar una pausa del equipo.
-  - El reloj (`reponerPedidos`, dentro de `destrabe_pedidos`, cada hora) abre el pedido de toda foto «por repetir» que no lo tenga y a la que no le llegó nada después. Así salen las doce, sin escribir a mano en la base. No pausa, no avisa en el momento y deja auditoría (`kyc.pedido_repuesto`). A los dos días empieza el recordatorio de siempre, cada tres días durante un mes.
+  - El reloj (`reponerPedidos`, dentro de `destrabe_pedidos`, cada hora) abre el pedido de toda foto «por repetir» que no lo tenga y a la que no le llegó nada después. Así salen las doce, sin escribir a mano en la base. Una sola vez por foto: si ese pedido se cierra sin foto nueva, no lo vuelve a abrir. No pausa, no quita viajes (el reparto no lee los pedidos), no avisa en el momento y deja auditoría (`kyc.pedido_repuesto`, con la foto). A los dos días empieza el recordatorio de siempre, cada tres días durante un mes.
 - **Cómo comprobar:** `apps/servidor/src/fotoPorRepetirConPedido.test.ts`.
 - **Límites:** pasado el mes de recordatorios nadie del equipo recibe un aviso; esa persona sigue en «Esperando al conductor». El reverso pedido solo no se repone. La consulta recorre la tabla de fotos una vez por hora.
 - **Qué NO tocar:** no volver a cerrar pedidos después de la revisión automática sin la lista de los que ya estaban; no reponer a nombre de una persona (pausaría al vencer).

@@ -1,6 +1,15 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { darPermisoIa } from './pruebas/ayuda';
-import { subirA } from './pruebas/motoVe';
+import {
+  ORIGEN_CCS,
+  abrirCaracas,
+  conductorListoVe,
+  escenarioVe,
+  pedirMotoVe,
+  subirA,
+} from './pruebas/motoVe';
+import { veredictoTrabajo } from './puedeTrabajar';
+import type { Env } from './env';
 import { escenarioPedido } from './pruebas/pedidoSeSube';
 import { LOTE_REPONER, reponerPedidos } from './destrabePedidos';
 import { recordarLoPedido } from './documentosEsperando';
@@ -96,7 +105,18 @@ async function escenario() {
       { paso, motivo: 'Sale muy oscura' },
       s.admin.token,
     );
-  return { ...s, id, lector, subir, foto, atascar, estadoFoto, expediente };
+  /** A quién le sale hoy el recordatorio de «todavía falta» (de día en su ciudad). */
+  const recordados = async () => {
+    const a: string[] = [];
+    await recordarLoPedido(s.env, s.m.DB, {
+      ahora: new Date(`${new Date().toISOString().slice(0, 10)}T16:00:00Z`),
+      notificar: (async (_e: unknown, _d: unknown, x: { id: string }) => {
+        a.push(x.id);
+      }) as never,
+    });
+    return a;
+  };
+  return { ...s, id, recordados, lector, subir, foto, atascar, estadoFoto, expediente };
 }
 
 describe('C-REPETIR-CON-PEDIDO', () => {
@@ -146,6 +166,8 @@ describe('C-REPETIR-CON-PEDIDO', () => {
     expect(await s.pausas()).toBe(0);
     expect((await s.avisos()).length).toBe(antes);
     expect((await s.tocar()).botones.map((d) => d.tipo)).toEqual(['seguro']);
+    // Su app no le dice «Todavía no puedes conectarte».
+    expect(await s.diceQueNoPuede()).toBe(false);
     expect(await reponerPedidos(s.m.DB)).toBe(0);
     // Su plazo cumplido no lo pausa, y a los dos días le llega el recordatorio de siempre.
     await s.q(
@@ -153,15 +175,7 @@ describe('C-REPETIR-CON-PEDIDO', () => {
     );
     await vencerPedidos(s.env, s.m.DB);
     expect(await s.pausas()).toBe(0);
-    const mediodia = new Date(`${new Date().toISOString().slice(0, 10)}T16:00:00Z`);
-    const recordados: string[] = [];
-    await recordarLoPedido(s.env, s.m.DB, {
-      ahora: mediodia,
-      notificar: (async (_e: unknown, _d: unknown, x: { id: string }) => {
-        recordados.push(x.id);
-      }) as never,
-    });
-    expect(recordados).toEqual([s.id]);
+    expect(await s.recordados()).toEqual([s.id]);
   });
 
   it('no abre pedido por lo que ya llegó después, ni por el seguro de quien no tiene moto ni carro', async () => {
@@ -176,5 +190,85 @@ describe('C-REPETIR-CON-PEDIDO', () => {
     await s.q("UPDATE vehiculos SET estado = 'retirado'");
     expect(await reponerPedidos(s.m.DB)).toBe(0);
     expect(LOTE_REPONER).toBeLessThanOrEqual(25);
+  });
+
+  it('el reloj abre el pedido UNA vez por foto, aunque ese pedido se cierre sin que llegue otra', async () => {
+    const s = await escenario();
+    await s.atascar();
+    expect(await reponerPedidos(s.m.DB)).toBe(1);
+    await s.q("UPDATE pedidos_reemplazo SET resuelto_en = datetime('now')");
+    for (let vuelta = 0; vuelta < 3; vuelta++) expect(await reponerPedidos(s.m.DB)).toBe(0);
+    expect(await s.abiertos()).toBe(0);
+  });
+
+  it.each(['asistente', 'pantalla del vehículo'])(
+    'quien ya la subió por el %s no recibe ningún recordatorio, ni se le abre otro pedido',
+    async (puerta) => {
+      const s = await escenario();
+      s.lector(true);
+      await s.atascar();
+      expect(await reponerPedidos(s.m.DB)).toBe(1);
+      const haceTresDias = () =>
+        s.q("UPDATE pedidos_reemplazo SET creado_en = datetime('now', '-3 days')");
+      await haceTresDias();
+      if (puerta === 'asistente') await s.subir();
+      else
+        expect(
+          (
+            await subirA(
+              { m: s.m } as never,
+              `/datos/conductor/vehiculos/${s.cond.vehiculo}/documentos?tipo=seguro`,
+              s.cond.token,
+            )
+          ).estado,
+        ).toBe(201);
+      expect(await s.abiertos()).toBe(0);
+      expect(await s.recordados()).toEqual([]);
+      expect(await reponerPedidos(s.m.DB)).toBe(0);
+      // Ni aunque el pedido siguiera abierto por error: lo que llegó manda.
+      await s.q('UPDATE pedidos_reemplazo SET resuelto_en = NULL');
+      expect(await s.recordados()).toEqual([]);
+    },
+  );
+
+  it('con el pedido repuesto le siguen llegando los viajes: se conecta, recibe la oferta y la acepta', async () => {
+    const e = await escenarioVe();
+    expect((await abrirCaracas(e)).estado).toBeLessThan(300);
+    const c = await conductorListoVe(e, 2000);
+    const db = e.m.DB;
+    await db
+      .prepare(
+        "INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, pais, estado, motivo, creado_en) VALUES ('f-seg', ?, 'seguro', 'k', 'VE', 'repetir', 'No es tu póliza', datetime('now', '-9 days'))",
+      )
+      .bind(c.rep.id)
+      .run();
+    // Ese papel aprobado antes no cuenta como «llegó después de pedirlo».
+    await db
+      .prepare(
+        "UPDATE vehiculo_documentos SET creado_en = datetime('now', '-20 days'), revisado_en = datetime('now', '-20 days')",
+      )
+      .run();
+    const antes = await veredictoTrabajo(db, c.rep.id);
+    expect(antes.servicios).toContain('moto');
+    expect(await reponerPedidos(db)).toBe(1);
+    await db.prepare("UPDATE pedidos_reemplazo SET vence_en = datetime('now', '-1 hours')").run();
+    await vencerPedidos({ DB: db, ...e.m.extra } as unknown as Env, db);
+    expect(await veredictoTrabajo(db, c.rep.id)).toEqual(antes);
+    for (const conectado of [false, true])
+      expect(
+        (await c.yo('POST', '/datos/repartidor/conectar', { conectado, ...ORIGEN_CCS })).estado,
+      ).toBe(200);
+    await pedirMotoVe(e, 'efectivo');
+    const oferta = await db
+      .prepare('SELECT operacion_id AS op, conductor_id AS id FROM ofertas_operacion')
+      .first<{ op: string; id: string }>();
+    expect(oferta?.id).toBe(c.rep.id);
+    expect((await c.paso(String(oferta?.op), 'aceptar')).estado).toBe(200);
+    expect(
+      await db
+        .prepare('SELECT conductor_id AS id FROM operaciones WHERE id = ?')
+        .bind(oferta?.op)
+        .first(),
+    ).toEqual({ id: c.rep.id });
   });
 });
