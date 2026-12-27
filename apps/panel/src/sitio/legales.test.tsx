@@ -392,6 +392,12 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
     expect(es).toContain('la lee la asistente virtual para entender el problema');
     expect(en).toContain('and any screenshot you attach');
     expect(en).toContain('the virtual assistant reads it to understand the problem');
+    // C-CAMILA-ANDROID-SIN-PERMISO (Richard, 26 dic 2026): el permiso de la captura es solo de la app
+    // para iPhone; en Driver para Android y en la web no se pide.
+    expect(es).toContain('(en el chat propio de la app para iPhone, solo si diste tu permiso)');
+    expect(en).toContain('(in the iPhone app’s own chat, only if you gave your permission)');
+    expect(es).not.toContain('en el chat propio de las apps, solo si diste tu permiso');
+    expect(en).not.toContain('in the apps’ own chat, only if you gave your permission');
     // C-PERMISO-IA-CHAT (Apple 5.1.2(i)): el chat pide permiso explícito antes del primer mensaje;
     // sin permiso nada va a la IA, y se puede retirar.
     // C-CHAT-WEB-SIN-MURO (23 nov 2026): la web informa con una línea; las apps piden permiso.
@@ -409,11 +415,8 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
       'ese «no» sigue valiendo en iPhone y iPad y en las versiones de Android sin la línea; en Divoox Driver para Android, lo que envías con la línea a la vista se procesa como explicamos aquí, y lo que escribiste antes sin ella no se envía a ese servicio',
     );
     expect(es).toContain('es solo para revisar las fotos de tus documentos');
-    // El botón de pedir una persona existe solo en el chat de la web.
-    expect(es).toContain(
-      'Si tocas «Prefiero que me atienda una persona» en el chat de la web, abrimos ese caso igual que si lo escribieras',
-    );
-    expect(es.match(/Prefiero que me atienda una persona/g)).toHaveLength(1);
+    // Ningún chat tiene ya un botón de pedir una persona: la política no lo nombra.
+    expect(es).not.toMatch(/Prefiero que me atienda una persona/);
     expect(es).toContain('nada de lo que escribas en ese chat se envía a ese servicio');
     expect(es).toContain(
       'En iPhone y iPad puedes dar o retirar el permiso de la app cuando quieras',
@@ -440,10 +443,10 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
     expect(es.match(/queda marcada para que solo te respondan personas/g)).toHaveLength(2);
     expect(en.match(/is marked so only people answer you/g)).toHaveLength(2);
     expect(es).toContain(
-      'Ni en ese chat ni en el de Divoox Driver para Android hay una casilla o una pantalla de permiso que aceptar antes de escribir',
+      'Ni en el chat de la web ni en el de Divoox Driver para Android hay una casilla o una pantalla de permiso que aceptar antes de escribir',
     );
     expect(en).toContain(
-      'Neither that chat nor the one in Divoox Driver for Android has a checkbox or permission screen to accept before you write',
+      'Neither the website chat nor the one in Divoox Driver for Android has a checkbox or permission screen to accept before you write',
     );
     // El análisis de fondo también se dice.
     expect(es).toContain('revisamos conversaciones de ayuda ya terminadas');
@@ -464,10 +467,7 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
       'that “no” still applies on iPhone and iPad and in Android versions without the line; in Divoox Driver for Android, what you send with the line in view is processed as explained here, and what you wrote before without it is not sent to that service',
     );
     expect(en).toContain('is only for reviewing the photos of your documents');
-    expect(en).toContain(
-      'If you tap “I’d rather talk to a person” in the website chat, we open that case just as if you had written it',
-    );
-    expect(en.match(/I’d rather talk to a person/g)).toHaveLength(1);
+    expect(en).not.toMatch(/I’d rather talk to a person/);
     expect(en).toContain('nothing you write in that chat is sent to that service');
     expect(en).toContain(
       'On iPhone and iPad you can give or withdraw the app permission at any time',

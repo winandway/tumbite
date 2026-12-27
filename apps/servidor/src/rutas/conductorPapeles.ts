@@ -29,6 +29,7 @@ import { ErrorDatos, leerCuerpo } from '../validar';
 import { heredarResponsablesPanico } from '../panicoZona';
 import { MAX_DOC_BYTES, estadoDelConductor } from './servicios';
 import { paisDelConductor } from '../paisConductor';
+import { filasDeLoPedido, nombresDeFila } from '../pedidoSeSube';
 import { anotarDecisionHumana } from './verificacionConductor';
 import { codigoCiudad } from './superadmin';
 import { porCobrarRegalos } from '../regalosDivoox';
@@ -115,6 +116,11 @@ conductorPapeles.get('/conductor/papeles', async (c) => {
         papelesPais: encendida.lista.papeles,
       }
     : null;
+  // C-PEDIDO-SE-SUBE: lo que se le pidió de nuevo de su vehículo siempre tiene su fila donde subirlo,
+  // aunque la lista de su país no lo nombre (el cajón de un camión, el equipo de frío…).
+  const pedidas = await filasDeLoPedido(db, u.id);
+  const base0 = { documentosVehiculo: DOCUMENTOS_VEHICULO_PASAJEROS, ...(deLista ?? {}) };
+  const conPedidas = pedidas.length ? conFilasPedidas(base0, pedidas) : base0;
   return c.json({
     ciudad: lugar.enEspera
       ? { id: '', nombre: lugar.lugarEscrito ?? donde.nombre, pais: donde.pais }
@@ -145,12 +151,44 @@ conductorPapeles.get('/conductor/papeles', async (c) => {
       documentos: perfil.documentosConductor,
       // C-CARRO-PAPELES-PAIS: lo que pide su país para cada servicio de pasajeros.
       documentosPorServicio: { moto: perfil.documentosConductor, carro: perfil.documentosCarro },
-      documentosVehiculo: DOCUMENTOS_VEHICULO_PASAJEROS,
-      ...(deLista ?? {}),
+      ...conPedidas,
     },
     documentos: docs,
   });
 });
+
+type ListaVehiculo = {
+  documentosVehiculo: { moto: readonly string[]; carro: readonly string[] };
+  nombres?: Record<'moto' | 'carro', Record<string, { es: string; en: string }>>;
+};
+/** Suma las filas pedidas a la lista de su familia, con su nombre si la app no lo trae. */
+function conFilasPedidas<L extends ListaVehiculo>(
+  l: L,
+  pedidas: Awaited<ReturnType<typeof filasDeLoPedido>>,
+): L {
+  const de = (familia: 'moto' | 'carro', ya: readonly string[]) => {
+    const suyas = pedidas.filter(
+      (p) => (p.vehiculo.tipo === 'carro' ? 'carro' : 'moto') === familia && !ya.includes(p.tipo),
+    );
+    return {
+      tipos: [...new Set([...ya, ...suyas.map((p) => p.tipo)])],
+      nombres: Object.assign(
+        {},
+        ...suyas.map((p) => nombresDeFila([p.tipo], p.vehiculo)),
+      ) as Record<string, { es: string; en: string }>,
+    };
+  };
+  const moto = de('moto', l.documentosVehiculo.moto);
+  const carro = de('carro', l.documentosVehiculo.carro);
+  return {
+    ...l,
+    documentosVehiculo: { moto: moto.tipos, carro: carro.tipos },
+    nombres: {
+      moto: { ...l.nombres?.moto, ...moto.nombres },
+      carro: { ...l.nombres?.carro, ...carro.nombres },
+    },
+  };
+}
 
 /**
  * C-CIUDAD-CONDUCTOR (13 nov 2026, como Uber y DoorDash: la ciudad se elige al registrarse y

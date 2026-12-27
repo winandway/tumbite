@@ -100,15 +100,13 @@ describe('C-CAMILA-REPORTE-CONVERSADO: la captura queda en el borrador del chat 
     usarEsperaDeEscritura(null);
   });
 
-  it('«Adjuntar captura» muestra los dos botones y el aviso; ya no existe «No tengo captura»', async () => {
+  it('«Adjuntar captura» muestra los dos botones, sin avisos; ya no existe «No tengo captura»', async () => {
     servidor();
     await abrir();
     const bloque = await elegir();
     expect(within(bloque).getByRole('button', { name: 'Subir desde archivos' })).toBeTruthy();
     expect(within(bloque).getByRole('button', { name: 'Tomar foto' })).toBeTruthy();
-    expect(bloque).toHaveTextContent(
-      'Antes de adjuntarla, tapa cualquier contraseña o número de tarjeta.',
-    );
+    expect(bloque).not.toHaveTextContent('tapa cualquier contraseña');
     expect(within(bloque).queryByRole('button', { name: 'No tengo captura' })).toBeNull();
     await userEvent.click(within(bloque).getByRole('button', { name: 'Cancelar' }));
     expect(screen.queryByTestId('chat-captura')).toBeNull();
@@ -230,7 +228,7 @@ describe('C-CAMILA-REPORTE-CONVERSADO: la captura queda en el borrador del chat 
     servidor();
     await abrir('en');
     const bloque = await elegir();
-    expect(bloque).toHaveTextContent('Before attaching it, cover any password or card number.');
+    expect(bloque).not.toHaveTextContent('cover any password');
     await userEvent.upload(within(bloque).getByLabelText('Upload from files'), imagen());
     expect(await screen.findByTestId('chat-captura-lista')).toHaveTextContent(
       'Screenshot ready. It’s sent with your message.',

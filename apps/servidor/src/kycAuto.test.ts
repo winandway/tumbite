@@ -524,6 +524,19 @@ describe('C-KYC-AUTO: con el servidor entero', () => {
     expect((await e.kyc(a.id))?.estado).toBe('pendiente');
   });
 
+  it('C-PEDIDO-SE-SUBE: lo que mandó porque se lo pidió el equipo no se lo vuelve a pedir el robot', async () => {
+    const e = await escenario();
+    const a = await e.conductor('Conductor Que Contestó', {
+      frente: { color: 'rojo', legible: false },
+    });
+    await e.m.DB.prepare(
+      "INSERT INTO pedidos_reemplazo (id, conductor_id, clave, motivo, vence_en, resuelto_en) VALUES ('p-1', ?, 'cedula', 'Borrosa', datetime('now', '+5 days'), datetime('now'))",
+    )
+      .bind(a.id)
+      .run();
+    expect((await e.config()).datos).toMatchObject({ aprobadas: 0, pedidas: 0 });
+  });
+
   it('con «pedir fotos» apagado no le pide nada y lo deja al equipo', async () => {
     const e = await escenario();
     const a = await e.conductor('Conductor Borroso', {
