@@ -5,7 +5,7 @@ Tipo: normal
 Autor: desarrollador (rama fase-web-911-primero-27dic)
 Ordenó: Richard (27 dic 2026, 01:16 UTC, en su sesión de Gerencia)
 Cita: pregunta de Gerencia: «¿Autorizas romper el congelamiento de web: términos y viaje compartido, primero el 911?». Respuesta de Richard: «Autorizo». La comprobó Gerencia en esa sesión y se la pasó al autor; el autor no la vio por su cuenta.
-Commit: a2b19e8b68648ab3388ef9caebd2577f24a205e7, 17a53a36a3ed58d5c7ace7245f12e93e53c0f873
+Commit: a2b19e8b68648ab3388ef9caebd2577f24a205e7, 17a53a36a3ed58d5c7ace7245f12e93e53c0f873, 81960d164c9401a7d29135beced0c99f6469b0f2
 
 ## Qué se cambia
 
