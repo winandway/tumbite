@@ -2664,6 +2664,26 @@ diagnostico.post('/interno/diagnostico/moto/armar', async (c) => {
   return c.json({ sufijo: s, ids, tokens, punto });
 });
 
+/**
+ * Las filas que apuntan a las cuentas o a los viajes temporales («tabla.columna: cuántas»). Solo lee, y
+ * solo cuando la limpieza falló: el esquema crece y así se sabe qué tabla nueva le falta.
+ */
+async function filasQueFrenan(db: D1Database, cuentas: string, ops: string): Promise<string[]> {
+  const { results } = await db
+    .prepare("SELECT name, sql FROM sqlite_master WHERE type = 'table' AND sql LIKE '%REFERENCES%'")
+    .all<{ name: string; sql: string }>();
+  const quedan: string[] = [];
+  for (const t of results)
+    for (const m of t.sql.matchAll(/(\w+)[^,\n]*REFERENCES (usuarios|operaciones)\b/g)) {
+      const de = m[2] === 'usuarios' ? cuentas : ops;
+      const n = await db
+        .prepare(`SELECT COUNT(*) AS n FROM "${t.name}" WHERE "${m[1]}" IN (${de})`)
+        .first<number>('n');
+      if (n) quedan.push(`${t.name}.${m[1]}: ${n}`);
+    }
+  return quedan;
+}
+
 diagnostico.post('/interno/diagnostico/moto/limpiar', async (c) => {
   const db = base(c);
   const { sufijo: s } = await leerCuerpo(c, z.object({ sufijo: z.string().regex(SUFIJO_MOTO) }));
@@ -2671,7 +2691,7 @@ diagnostico.post('/interno/diagnostico/moto/limpiar', async (c) => {
   const conductor = `zz-mt-k-${s}`;
   const admin = `zz-mt-a-${s}`;
   const ops = `SELECT id FROM operaciones WHERE cliente_id = '${cliente}'`;
-  await db.batch([
+  const borrar = [
     db.prepare(`DELETE FROM calificaciones_viaje WHERE operacion_id IN (${ops})`),
     db.prepare(`DELETE FROM viajes_compartidos WHERE operacion_id IN (${ops})`),
     db.prepare(`DELETE FROM emergencias_viaje WHERE operacion_id IN (${ops})`),
@@ -2702,7 +2722,15 @@ diagnostico.post('/interno/diagnostico/moto/limpiar', async (c) => {
       .prepare('DELETE FROM sesiones WHERE usuario_id IN (?, ?, ?)')
       .bind(cliente, conductor, admin),
     db.prepare('DELETE FROM usuarios WHERE id IN (?, ?, ?)').bind(cliente, conductor, admin),
-  ]);
+  ];
+  try {
+    await db.batch(borrar);
+  } catch (e) {
+    // C-GUIONES-LIMPIEZA-DICE: la limpieza dice qué tabla la frena, no un 500 mudo.
+    const quedan = await filasQueFrenan(db, `'${cliente}', '${conductor}', '${admin}'`, ops);
+    console.error('moto/limpiar', String(e), quedan.join(', '));
+    return c.json({ ok: false, fallo: String(e), quedan }, 500);
+  }
   const resto = await db
     .prepare(
       'SELECT (SELECT COUNT(*) FROM usuarios WHERE id LIKE ?1) + (SELECT COUNT(*) FROM operaciones WHERE cliente_id LIKE ?1) AS n',
