@@ -264,14 +264,27 @@ export function papelesConPedidos<P extends { papel: PapelDelConductor; estado: 
   pedidos: readonly { clave: string; motivo: string }[],
 ): (P & { motivo: string })[] {
   return papeles.map((p) => {
-    // C-PEDIDO-SE-SUBE: también lo que estaba «en revisión» al pedirlo (así pide el robot) y lo que
-    // parecía listo para enviar con la foto de antes.
-    if (p.estado !== 'aprobado' && p.estado !== 'en_revision' && p.estado !== 'por_enviar')
-      return p;
+    // C-PEDIDO-SE-SUBE: esté como esté el papel (también en revisión, por enviar o sin haber llegado
+    // nunca), con el pedido abierto se dice «repetir» y el motivo de ese pedido.
     const pedido = pedidos.find((x) => PAPEL_DE_PEDIDO.get(x.clave) === p.papel);
-    return pedido ? { ...p, estado: 'repetir', motivo: pedido.motivo } : p;
+    return pedido ? { ...p, estado: 'repetir', motivo: pedido.motivo || p.motivo } : p;
   });
 }
+
+/**
+ * C-PEDIDO-SE-SUBE (27 dic 2026) — todos los países. Donde el país no usa el asistente (Estados Unidos),
+ * Driver no saca la tarjeta «Hay que repetir una foto»: sin ella, a quien se le pedía la licencia (o la
+ * cédula y la cara sin pausa) no le salía ningún botón. Mientras algo suyo esté pedido, se le enciende;
+ * al llegar la foto, el país vuelve a lo suyo. Lo del vehículo y el seguro tienen su propia tarjeta.
+ */
+const pideDelAsistente = (
+  pedidos: readonly { clave: string }[],
+  papeles: readonly { papel: PapelDelConductor }[],
+): boolean =>
+  pedidos.some((x) => {
+    const papel = PAPEL_DE_PEDIDO.get(x.clave);
+    return papel !== undefined && papel !== 'seguro' && papeles.some((p) => p.papel === papel);
+  });
 
 /**
  * C-PEDIDO-SE-SUBE (27 dic 2026) — todos los países. La foto que ve la app en cada paso. Al subir la
@@ -573,7 +586,7 @@ verificacionConductor.get('/conductor/verificacion', async (c) => {
     await anotarHito(db, u.id, 'cara_pedida', '', origenDePeticion(c.req));
   return c.json({
     pais: g.pais,
-    asistente: g.politica.asistente,
+    asistente: g.politica.asistente || pideDelAsistente(pedidos, papeles),
     plazo: {
       estado: g.estado,
       venceEn: g.venceEn,

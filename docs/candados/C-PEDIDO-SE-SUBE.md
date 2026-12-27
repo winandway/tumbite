@@ -20,8 +20,10 @@
 - **27 dic 2026, la misma traba por otra puerta (todos los países, solo servidor):** Control pidió demostrar que quien sigue en pausa por la cédula o la cara llega a la foto con la app publicada. No siempre llegaba. Repitiendo lo que decide Driver 0.1.197 y 0.1.200, 20 de 48 combinaciones quedaban sin salida:
   1. El sistema relee la foto vieja y le crea una fila «vigente» con el pedido todavía abierto. El papel decía «repetir», pero la foto, «lista»: Driver abría en «Tus papeles ya están en revisión», sin botón.
   2. La cara marcada «repetir» en una cuenta sin el permiso guardado: Driver solo muestra «Acepto y sigo» cuando no hay ninguna foto, así que salía «Tomar foto» y el servidor rechazaba la subida cada vez.
-  - **Arreglo:** `fotoDelPaso` (`rutas/verificacionConductor.ts`): con el pedido abierto, la foto que hay es la de antes y se dice «repetir»; la cara sin permiso va sin foto y la app lo pide. `papelesConPedidos` cubre también lo que estaba «por enviar». Solo cambia lo que ve la app.
-  - **Prueba (en ROJO antes):** `apps/servidor/src/pedidoEnPausaSeSube.test.ts`: cédula, cara y licencia, con la identidad en cada estado, con y sin foto, con y sin permiso; abre en la foto pedida, la sube y la pausa se levanta.
+  3. (Lo vio la revisión de calidad.) Donde el país no usa el asistente, como Estados Unidos, Driver no saca «Hay que repetir una foto»: la licencia pedida no tenía ningún botón, ni en pausa; la cédula y la cara tampoco sin pausa, ni las del Gerente de Zona.
+  - **Arreglo** (`rutas/verificacionConductor.ts`): `fotoDelPaso`: con el pedido abierto, la foto que hay es la de antes y se dice «repetir»; la cara sin permiso va sin foto y la app lo pide. `papelesConPedidos`: el papel pedido dice «repetir» y su motivo, esté como esté. `pideDelAsistente`: mientras haya algo pedido de la cédula, la cara o la licencia, la respuesta lleva `asistente: true` y la app publicada saca su tarjeta con el motivo; al llegar la foto vuelve a lo del país. Solo cambia lo que ve la app.
+  - **Prueba (en ROJO antes):** `apps/servidor/src/pedidoEnPausaSeSube.test.ts`: cédula, cara y licencia, con la identidad en cada estado, con y sin foto, con y sin permiso, en Estados Unidos; exige la tarjeta, abre en la foto pedida, la sube y la pausa se levanta.
+  - **Límite:** si se pide la licencia a quien hoy trabaja con un vehículo que no la lleva (bicicleta, scooter), el asistente no tiene ese paso y no hay dónde subirla; el equipo puede quitarle la pausa.
 - **Límites que se dicen de frente:** con la app instalada, si Driver ya estaba abierto en el inicio cuando llega el pedido, la tarjeta sale al cambiar de pestaña o al volver a abrirla. En un vehículo de tres ruedas, un scooter o el segundo carro, «Corregir» abre «Mi vehículo», un toque más. Arriba de la tarjeta dice «Te falta 1 paso para empezar» también a quien ya trabaja. La versión nueva de Driver quita los tres.
 - **Qué NO tocar:**
   - No meter lo pedido dentro de `queTeFalta`: la leen el panel, la luz, el robot y los regalos, y un pedido abierto no le quita nada a quien puede trabajar (C-PEDIR-NO-QUITA-VERDE).
@@ -30,3 +32,4 @@
   - No cambiar las claves de la tarjeta sin mirar qué hace la app publicada con ellas: una clave desconocida no se pinta.
   - No borrar la fecha del destrabe en `config`: volvería a dar plazo a todos los pedidos abiertos.
   - No contestarle a la app «vigente» en una foto con pedido abierto: abre sin botón.
+  - No quitar `asistente: true` con algo pedido: en los países sin asistente la app se queda sin la tarjeta.

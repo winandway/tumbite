@@ -11,6 +11,8 @@ import { vencerPedidos } from './pedidosReemplazo';
  */
 type Foto = { estado: string; motivo: string } | null;
 type Vista = {
+  asistente: boolean;
+  plazo: { estado: string };
   consentimiento: boolean;
   puedeEnviar: boolean;
   pasos: { paso: string; papel: string; opcional: boolean; foto: Foto }[];
@@ -27,9 +29,15 @@ const ORDEN = [
 const PIEZAS = [
   { clave: 'cedula', paso: 'doc_frente', falta: 'identidad', columna: 'doc_frente' },
   { clave: 'cara', paso: 'cara', falta: 'cara', columna: 'selfie' },
-  // La licencia no lleva tarjeta en «qué te falta»: la suya es «Hay que repetir una foto».
+  // La licencia no lleva tarjeta en «qué te falta»: la suya es «Hay que repetir una foto» (`tarjeta`).
   { clave: 'licencia', paso: 'licencia_frente', falta: null, columna: 'licencia' },
 ] as const;
+
+/** `tarjetaPapeles` de la app publicada: ¿sale «Hay que repetir una foto», con «Repetirla» y su motivo? */
+const tarjeta = (v: Vista) =>
+  v.asistente && v.plazo.estado !== 'vencido'
+    ? (v.papeles.find((p) => p.estado === 'repetir')?.motivo ?? null)
+    : null;
 
 /** Lo que enseña el asistente publicado al abrirse: el paso donde se para y su botón principal. */
 function alAbrir(v: Vista) {
@@ -89,6 +97,11 @@ describe('C-PEDIDO-SE-SUBE: en pausa por la cédula o la cara, con la app public
         for (const permiso of [true, false])
           it(`${x.clave}, identidad ${kyc}, foto ${foto}, ${permiso ? 'con' : 'sin'} permiso`, async () => {
             const s = await enPausa(x, { kyc, foto, permiso });
+            // Con foto o ya decidida, la tarjeta de siempre; si nunca la mandó, la de «qué te falta».
+            const t = tarjeta(await s.ver());
+            if (foto !== 'ninguna' || kyc === 'aprobado' || kyc === 'pendiente')
+              if (x.falta || foto !== 'ninguna') expect(t).toBe('La foto salió borrosa');
+            expect(t !== null || x.falta !== null, 'hay una tarjeta que tocar').toBe(true);
             if (x.falta)
               expect((await s.faltas())[0], 'la primera tarjeta tiene botón').toMatchObject({
                 clave: x.falta,
@@ -118,4 +131,30 @@ describe('C-PEDIDO-SE-SUBE: en pausa por la cédula o la cara, con la app public
             expect(await s.pausas(), 'vuelve a trabajar').toBe(0);
             expect(alAbrir(await s.ver()).paso, 'no se la pide otra vez').not.toBe(x.paso);
           });
+
+  it('sin pausa también sale la tarjeta, y al llegar la foto el país vuelve a lo suyo', async () => {
+    for (const x of PIEZAS) {
+      const s = await escenarioPedido('moto');
+      const ver = async () =>
+        (await s.yo('/datos/conductor/verificacion?opcionales=1')).datos as unknown as Vista;
+      await s.q(
+        "INSERT INTO kyc (usuario_id, estado, consentimiento_en) VALUES (?, 'aprobado', datetime('now')) ON CONFLICT(usuario_id) DO UPDATE SET estado = 'aprobado', consentimiento_en = excluded.consentimiento_en",
+        s.cond.id,
+      );
+      expect((await ver()).asistente, 'Estados Unidos no usa el asistente').toBe(false);
+      // Lo del vehículo tiene su propia tarjeta: no enciende la de los papeles.
+      await s.pedir('foto_placa');
+      expect((await ver()).asistente).toBe(false);
+      await s.pedir(x.clave);
+      expect(tarjeta(await ver()), x.clave).toBe('La foto salió borrosa');
+      expect(await s.pausas()).toBe(0);
+      const r = await subirA(
+        { m: s.m } as never,
+        `/datos/conductor/verificacion/foto/${x.paso}?origen=camara`,
+        s.cond.token,
+      );
+      expect(r.estado).toBe(201);
+      expect((await ver()).asistente).toBe(false);
+    }
+  });
 });
