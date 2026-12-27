@@ -139,6 +139,13 @@ import {
   diaDelTelefono,
   diaDelTelefonoDeServidor,
 } from '@tumbite/compartido';
+import { AvisoDeLlamada } from '@tumbite/movil/src/AvisoDeLlamada';
+import {
+  type ToqueLlamada,
+  llamadaDelToque,
+  sePuedeVolverALlamar,
+} from '@tumbite/movil/src/llamadaTocada';
+import { alTocarAvisoDeLlamada } from '@tumbite/movil/src/timbreLlamada';
 import { CabeceraBilletera, TarjetaFondos, Accion, Nota } from './billetera/Portada';
 import { BilleteraRepartidor, type DatosBilletera } from './Billetera';
 import { Turnos } from './grandes/Turnos';
@@ -1269,12 +1276,17 @@ export function Inicio() {
   const [rutaDelAviso, setRutaDelAviso] = useState<string | null>(null);
   // C-CHAT-VIAJE-LLEGA: tocar el aviso de un mensaje abre el viaje con el chat abierto.
   const [chatDelAviso, setChatDelAviso] = useState(0);
+  // C-LLAMADA-WEB: la llamada de un aviso tocado (si ya terminó, se dice) y «Volver a llamar».
+  const [llamadaTocada, setLlamadaTocada] = useState<ToqueLlamada | null>(null);
+  const [volverALlamar, setVolverALlamar] = useState(0);
   // C-AVISOS-GENERALES: tocar en el celular un aviso de Divoox abre «Avisos» con ese aviso abierto.
   const [avisoGeneralDelToque, setAvisoGeneralDelToque] = useState<string | null>(null);
   const alTocarAviso = useCallback(
     (d: Record<string, unknown>) => {
       // C-VEHICULO-SIN-FOTOS: vino por un aviso; en esta apertura no se le abren las fotos solas.
       fotosSolasVistas.current = true;
+      // C-LLAMADA-SUENA: el timbre de la app no se suma al del aviso que tocó.
+      alTocarAvisoDeLlamada(d);
       // C-OFERTA-NO-DISPONIBLE (8 dic 2026, Guayana): la oferta tocada que ya no se puede aceptar dice
       // «Este viaje ya no está disponible» y por qué, en vez de abrir una pantalla vacía. Si sigue,
       // la hoja de la oferta ya la muestra (el sondeo la trae).
@@ -1309,6 +1321,13 @@ export function Inicio() {
       if (d.tipo === 'aviso_general' && typeof d.avisoId === 'string') {
         setAvisoGeneralDelToque(d.avisoId);
         setVista('avisos');
+        return;
+      }
+      // C-LLAMADA-WEB: si sigue sonando, el viaje la hace sonar aquí; si terminó, `AvisoDeLlamada` lo dice.
+      const llamada = llamadaDelToque(d);
+      if (llamada) {
+        setVista('inicio');
+        setLlamadaTocada({ ...llamada, vez: Date.now() });
         return;
       }
       if (d.tipo === 'viaje' && d.mensaje === '1') {
@@ -3375,6 +3394,23 @@ export function Inicio() {
             </View>
           </View>
         </Modal>
+        {/* C-LLAMADA-WEB: «Esta llamada ya terminó», encima de cualquier pantalla. */}
+        <AvisoDeLlamada
+          toque={llamadaTocada}
+          idioma={idioma}
+          puedeLlamar={
+            viajeMostrado?.id === llamadaTocada?.viajeId &&
+            vista === 'inicio' &&
+            sePuedeVolverALlamar(
+              viajeMostrado
+                ? { estado: viajeMostrado.estado, llamada: viajeMostrado.llamada_app }
+                : null,
+            )
+          }
+          refrescar={() => cargar()}
+          alLlamar={() => setVolverALlamar((n) => n + 1)}
+          alCerrar={() => setLlamadaTocada(null)}
+        />
       </>
     );
     const estilo = [e.fondo, { backgroundColor: blanco ? '#FFFFFF' : '#F6F6F6' }];
@@ -4282,13 +4318,14 @@ export function Inicio() {
       'inicio',
       <AyudaDriver
         enChat={ayudaEnChat}
+        altoBarra={altoBarra}
         alChat={setAyudaEnChat}
         alCasos={() => {
           setSeccionPerfil('soporte');
           setVista('datos');
         }}
       />,
-      // El chat no desliza la pantalla: la línea y «Enviar» quedan fijos abajo y deslizan los mensajes.
+      // El chat no desliza la pantalla: la casilla y «Enviar» quedan fijos abajo y desliza la conversación.
       ayudaEnChat && CHAT_FIJO,
     );
   // Divoox Flex: las rutas de paquetes de las empresas (una ruta = un solo trabajo activo).
@@ -4782,6 +4819,7 @@ export function Inicio() {
           pais={paisDelCodigoZona(estado?.zonaId)}
           paisLlamada={paisEmergencia}
           abrirChat={chatDelAviso}
+          volverALlamar={volverALlamar}
           api={{
             // C-ENVIOS: la foto del paquete al recogerlo.
             subirFoto: (foto, ruta) => api.subirFoto(foto, ruta),

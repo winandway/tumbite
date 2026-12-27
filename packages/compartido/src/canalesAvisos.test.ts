@@ -5,6 +5,8 @@ import {
   canalParaAparato,
   capacidadesDeCanales,
   canalesExtra,
+  etiquetaLlamada,
+  SEGUNDOS_SONIDO_LLAMADA,
 } from './avisosCanal';
 
 /**
@@ -54,15 +56,22 @@ describe('C-CANALES-AVISOS · qué canal y qué sonido le toca a cada teléfono'
 });
 
 describe('C-CANALES-AVISOS · los canales de cada app', () => {
-  it('clientes: llegó tu conductor, dinero y pánico', () => {
+  it('clientes: llegó tu conductor, dinero, pánico y llamadas', () => {
     expect(canalesExtra(app('cliente'), IMP).map((c) => c.id)).toEqual([
       'panico',
       'dinero',
       'llego',
+      'llamada',
+      'llamada_perdida',
     ]);
   });
-  it('Driver: pánico y dinero', () => {
-    expect(canalesExtra(app('repartidor'), IMP).map((c) => c.id)).toEqual(['panico', 'dinero']);
+  it('Driver: pánico, dinero y llamadas', () => {
+    expect(canalesExtra(app('repartidor'), IMP).map((c) => c.id)).toEqual([
+      'panico',
+      'dinero',
+      'llamada',
+      'llamada_perdida',
+    ]);
   });
   it('Restaurants: pedido nuevo (largo), pánico, dinero y lo común aparte, con importancia normal', () => {
     const c = canalesExtra(app('restaurante'), IMP);
@@ -78,5 +87,48 @@ describe('C-CANALES-AVISOS · los canales de cada app', () => {
     });
     expect(capacidadesDeCanales(app('cliente'), 'ios', IMP).capacidades).toContain('canal-llego');
     expect(capacidadesDeCanales(app('cliente'), 'ios', IMP).crear).toEqual([]);
+  });
+});
+
+describe('C-LLAMADA-SUENA · el canal de las llamadas', () => {
+  const segundos = (nombre: string, archivo: string) => {
+    const b = readFileSync(
+      new URL(`../../../apps/${nombre}/assets/sonidos/${archivo}`, import.meta.url),
+    );
+    return (b.length - 44) / b.readUInt32LE(28);
+  };
+
+  it('Divoox y Driver: timbre propio casi todo lo que espera quien llama, sin saltarse el silencio', () => {
+    for (const nombre of ['cliente', 'repartidor']) {
+      const canales = canalesExtra(app(nombre), IMP);
+      const c = canales.find((x) => x.id === 'llamada')!;
+      expect(c).toMatchObject({ sound: 'llamada_larga.wav', importance: 5, enableVibrate: true });
+      expect(c.bypassDnd).toBeUndefined();
+      expect(segundos(nombre, c.sound!)).toBeCloseTo(SEGUNDOS_SONIDO_LLAMADA, 1);
+      // Vibra lo mismo que suena.
+      expect(c.vibrationPattern!.reduce((a, b) => a + b) / 1000).toBeCloseTo(41.6, 1);
+      // iPhone: el sonido va en el aviso, y con 30 s o más pondría el tono normal.
+      expect(canalParaAparato({ canal: 'llamada' }, ['canal-llamada'])).toEqual({
+        channelId: 'llamada',
+        sound: 'llamada.wav',
+      });
+      expect(segundos(nombre, 'llamada.wav')).toBeLessThan(30);
+      expect(segundos(nombre, 'llamada.wav')).toBeGreaterThan(25);
+      // El que la reemplaza va callado y sin saltar arriba.
+      const p = canales.find((x) => x.id === 'llamada_perdida')!;
+      expect(p).toMatchObject({ sound: null, importance: 3 });
+      expect(p.enableVibrate).toBeUndefined();
+    }
+  });
+
+  it('la app vieja recibe la llamada como siempre; Merchant no trae el canal', () => {
+    expect(canalParaAparato({ canal: 'llamada' }, ['canal-panico'])).toEqual({
+      channelId: 'pedidos',
+      sound: 'default',
+    });
+    expect(canalesExtra(app('restaurante'), IMP).some((c) => c.id.startsWith('llamada'))).toBe(
+      false,
+    );
+    expect(etiquetaLlamada('L1')).toBe('llamada-L1');
   });
 });

@@ -69,3 +69,18 @@ de cada módulo puede sacar de aquí lo que resulte ser una emergencia.
         tres dueños contestaron que puede esperar. Hay un borrador con sus pruebas, solo en local: rama
         `fase-zona-prueba-listas-limpia-27dic`, commit c3a9c59d740. Falta que el código de invitación tampoco
         copie esa zona. Mientras tanto, esas zonas se cuidan a mano.
+23. [ ] 27 dic · `viajes` y `avisos` · Que el aviso «te está llamando» diga el servicio del viaje. Hoy, en un
+        viaje de Carro, la app Divoox instalada abre el viaje correcto con la cabecera de Moto. Son tres toques
+        en `apps/servidor/src/rutas/llamadaApp.ts` (`servicio_id` en la consulta, en el tipo y en `datos`).
+        Lo pidió Gerencia; los dos dueños (jefe-operaciones y guardia-produccion) contestaron que puede esperar.
+        Leído en el código, sin probar en un teléfono. Se reabre con un caso real de un pasajero afectado.
+24. [ ] 27 dic · `viajes` · Que «Contestar» sobre una llamada ya colgada entre a la nueva, si la hizo la misma
+        cuenta y sigue sonando. Hoy el servidor responde 409; con la red muy lenta la app se rinde antes de
+        que llegue la nueva (0 de 2; con red normal, 3 de 3). El dueño (jefe-operaciones) dijo «No, por ahora»
+        y Gerencia lo aceptó. Conteo en producción desde el 18 dic: nadie volvió a llamar tras colgar antes
+        de 15 segundos. Se reabre con casos reales.
+        Borrador probado y SIN empujar: servidor en `fase-llamada-contesta-la-nueva-27dic` (93f4ec6fb0f) y app
+        en `fase-llamada-app-cuelga-la-nueva-27dic` (9d0f496dcad). Van juntos: sin la parte de la app, si falla
+        el audio la llamada nueva queda «en curso» y quien llama espera sin fin. Antes de subirlo: saltar solo
+        si la tocada quedó «colgada» (el borrador solo excluye la rechazada). Flex y Camiones tienen su propia
+        ruta con el mismo 409.

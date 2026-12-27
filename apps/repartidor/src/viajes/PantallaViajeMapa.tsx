@@ -1,5 +1,5 @@
 import { useColoresViaje } from './coloresViaje';
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { PanResponder, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -322,6 +322,7 @@ const PUNTOS_DE_DEDO = 24;
 
 export function HojaViaje({
   abierta,
+  altoMaximo,
   alAlternar,
   etiquetaAlternar,
   resumen,
@@ -330,6 +331,8 @@ export function HojaViaje({
   alMedir,
 }: {
   abierta: boolean;
+  /** C-ESCUDO-LIBRE: el tope de la hoja corta; lo que no cabe del resumen se desliza. */
+  altoMaximo?: number;
   alAlternar: () => void;
   etiquetaAlternar: string;
   resumen: ReactNode;
@@ -338,6 +341,12 @@ export function HojaViaje({
   alMedir: (alto: number) => void;
 }) {
   const abajo = useSafeAreaInsets().bottom;
+  const relleno = Math.max(abajo, 12);
+  // C-ESCUDO-LIBRE: el asa y el botón de la acción, con su alto real, caben siempre enteros.
+  const [altoAsa, setAltoAsa] = useState(0);
+  const [altoAccion, setAltoAccion] = useState(0);
+  const tope =
+    altoMaximo == null ? undefined : Math.max(altoMaximo, altoAsa + altoAccion + relleno);
   // C-HOJA-SE-DESLIZA (21 dic 2026, Richard: «eso se puede ocultar con el dedo deslizándolo hacia
   // abajo o subiéndolo»): el asa también se arrastra; hacia arriba abre los detalles, hacia abajo
   // vuelve al mapa. El toque sigue funcionando.
@@ -373,11 +382,12 @@ export function HojaViaje({
           width: '100%',
           maxWidth: ANCHO_MAXIMO_DRIVER,
           flex: abierta ? 1 : undefined,
+          maxHeight: abierta ? undefined : tope,
           backgroundColor: DK.blanco,
           borderTopLeftRadius: 22,
           borderTopRightRadius: 22,
           paddingHorizontal: 16,
-          paddingBottom: Math.max(abajo, 12),
+          paddingBottom: relleno,
           shadowColor: '#000',
           shadowOpacity: 0.16,
           shadowRadius: 20,
@@ -385,7 +395,10 @@ export function HojaViaje({
           elevation: 14,
         }}
       >
-        <View {...arrastre.panHandlers}>
+        <View
+          {...arrastre.panHandlers}
+          onLayout={(ev) => setAltoAsa(Math.ceil(ev.nativeEvent.layout.height))}
+        >
           <Pressable
             onPress={alAlternar}
             accessibilityRole="button"
@@ -401,7 +414,18 @@ export function HojaViaje({
             </Text>
           </Pressable>
         </View>
-        {resumen}
+        {/* Los 4 de margen y relleno se anulan: dejan sitio al globo rojo, que sobresale del botón. */}
+        <ScrollView
+          testID="viaje-resumen"
+          scrollEnabled={!abierta}
+          bounces={false}
+          style={{ flexGrow: 0, flexShrink: abierta ? 0 : 1, marginHorizontal: -4, marginTop: -4 }}
+          contentContainerStyle={{ paddingHorizontal: 4, paddingTop: 4 }}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+        >
+          {resumen}
+        </ScrollView>
         <ScrollView
           testID="viaje-detalles"
           style={abierta ? { flex: 1 } : { height: 0 }}
@@ -413,7 +437,14 @@ export function HojaViaje({
         >
           {children}
         </ScrollView>
-        {accion}
+        {/* Fuera de lo que se desliza: siempre a la vista. */}
+        <View
+          testID="viaje-accion"
+          style={{ flexShrink: 0 }}
+          onLayout={(ev) => setAltoAccion(Math.ceil(ev.nativeEvent.layout.height))}
+        >
+          {accion}
+        </View>
       </View>
     </View>
   );

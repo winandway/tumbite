@@ -1,5 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  Image,
+  PixelRatio,
+  Platform,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+  type LayoutChangeEvent,
+  type TextLayoutEvent,
+} from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import {
   AVISO_DEL_NO,
@@ -32,6 +42,7 @@ import {
   CASILLA_EN_FILA,
   FilaConBoton,
   Text,
+  TOPE_LETRA,
   alSalirTelefono,
   almacenTelefono,
   e,
@@ -40,7 +51,9 @@ import {
   useSondeo,
 } from '@tumbite/movil';
 import { COLOR_TEXTO_DE_FONDO } from '@tumbite/movil';
-import { CHAT_FIJO, ENCOGE, OCUPA_LO_QUE_QUEDA } from './chatFijo';
+import { CHAT_FIJO, OCUPA_LO_QUE_QUEDA } from './chatFijo';
+import { CORTE_LINEA, GuiaDelChat, RENGLON, topeDeLaCasilla, vaJusto } from './lugarDelChat';
+import { useTecladoDelChat } from './tecladoDelChat';
 
 /**
  * C-CAMILA-CHAT en Divoox Driver (17 nov 2026) — todos los países. «Habla con soporte», dentro de
@@ -57,14 +70,17 @@ const ESPERA_RECARGA_MS = 8_000;
 
 /**
  * C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026) — todos los países: en Android el chat no pide permiso; una línea
- * junto a la casilla dice qué pasa al enviar y su marca viaja con cada mensaje. En el iPhone no hay línea ni
- * marca (`null`): ahí manda el permiso explícito, como siempre.
+ * junto a la casilla dice qué pasa al enviar y su marca viaja con cada mensaje si de verdad se vio. En el iPhone no
+ * hay línea ni marca (`null`): ahí manda el permiso explícito, como siempre.
  */
 const PLATAFORMA = plataformaIa(Platform.OS);
 const MARCA_LINEA =
   PLATAFORMA !== 'ios' && modoPermisoIa(PLATAFORMA) === 'linea' ? marcaLineaIa(PLATAFORMA) : null;
 /** La de quien tenía además el aviso de arriba (`AVISO_DEL_NO`). */
 const MARCA_AVISO = PLATAFORMA !== 'ios' && MARCA_LINEA ? marcaConAviso(PLATAFORMA) : null;
+
+/** La casilla con un renglón: la letra de 16 (que ahí crece sin tope) y su aire. */
+const ALTO_UN_RENGLON = Math.max(48, Math.ceil(26 + 20 * PixelRatio.getFontScale()));
 
 const CAMARA = {
   pedirPermiso: () => ImagePicker.requestCameraPermissionsAsync(),
@@ -81,7 +97,7 @@ const deArchivos = async () => {
   return r.canceled ? null : (r.assets[0] ?? null);
 };
 
-export function ChatSoporteApp() {
+export function ChatSoporteApp({ debajo = 0 }: { debajo?: number }) {
   const { api, idioma, usuario } = useSesion();
   const t = enIdioma(TEXTOS_CHAT_SOPORTE, idioma);
   const [hilo, setHilo] = useState<HiloCamila | null>(null);
@@ -140,6 +156,50 @@ export function ChatSoporteApp() {
   // Solo a quien el servidor dice que había dicho «no», y hasta su primer envío.
   const conAviso = conLinea && hilo?.avisoDelNo === true;
 
+  const tapa = useTecladoDelChat(debajo);
+  // El alto del chat y lo que queda de él sin sus orillas, la separación ni el teclado.
+  const [altoUtil, setAltoUtil] = useState(0);
+  const justo = CHAT_FIJO && vaJusto(altoUtil, tapa);
+  const altoLibre = altoUtil > 0 ? altoUtil - tapa - (justo ? 16 : 32) - 10 : 0;
+  // Qué se ve de la conversación y a dónde va (fuera del iPhone).
+  const [guia] = useState(() => new GuiaDelChat(Math.min(PixelRatio.getFontScale(), TOPE_LETRA)));
+  const mensajes = [...(hilo?.mensajes ?? []), ...(pendiente ? [pendiente] : [])];
+  const ultimo = mensajes.at(-1)?.id;
+  // Antes de que lleguen las medidas de lo que se acaba de pintar.
+  useLayoutEffect(
+    () => guia.conectar((y, animated) => lista.current?.scrollTo({ y, animated })),
+    [guia],
+  );
+  useLayoutEffect(() => guia.mostrando({ conLinea, conAviso, ultimo }));
+  const medir = (clave: string) =>
+    CHAT_FIJO
+      ? (ev: LayoutChangeEvent) =>
+          guia.midioLugar(clave, ev.nativeEvent.layout.y, ev.nativeEvent.layout.height)
+      : undefined;
+  const medirRenglones = (clave: 'aviso' | 'linea', corte?: string) =>
+    CHAT_FIJO
+      ? (ev: TextLayoutEvent) =>
+          guia.midioRenglones(
+            clave,
+            ev.nativeEvent.lines.map((l) => ({ y: l.y, alto: l.height, texto: l.text })),
+            corte,
+          )
+      : undefined;
+  // La captura que se elige o un error se ven al salir. Con la captura ya lista, lo que toca es enviar: la línea.
+  const conExtra = Boolean(error) || adjuntar;
+  useEffect(() => {
+    if (!CHAT_FIJO) return;
+    if (!conExtra && adjunto?.id) guia.vaAEnviar();
+    else guia.ir(conExtra ? 'extras' : 'pie');
+  }, [guia, conExtra, error, adjunto?.id, conAviso]);
+  useEffect(() => {
+    if (CHAT_FIJO)
+      guia.llegaron({
+        cargados: hilo?.mensajes.map((m) => m.id) ?? null,
+        pendiente: pendiente !== null,
+      });
+  }, [guia, hilo, pendiente]);
+
   /** Manda lo escrito y la captura del borrador, juntos. */
   async function enviar() {
     const texto = b.valores.texto.trim();
@@ -154,14 +214,15 @@ export function ChatSoporteApp() {
       creado_en: new Date().toISOString(),
       adjunto: conAdjunto?.id ?? null,
     });
+    const marca = guia.marca(MARCA_AVISO, MARCA_LINEA);
     const esperar = cronometroDeEscritura();
     try {
       const r = await api.pedir<RespuestaCamila>('POST', '/datos/camila/mensaje', {
         texto,
         canal: 'app',
         ...(conAdjunto ? { adjunto: conAdjunto.id } : {}),
-        // La marca solo va si la persona tenía la línea a la vista.
-        ...(conLinea ? { avisoIa: conAviso ? MARCA_AVISO : MARCA_LINEA } : {}),
+        // La marca dice solo lo que estuvo a la vista desde que abrió el chat. Nunca frena el envío.
+        ...(marca ? { avisoIa: marca } : {}),
       });
       // El mensaje ya llegó: la casilla y la captura se vacían AHORA, antes de la espera. Lo que la
       // persona escriba mientras Camila «escribe» es su siguiente mensaje y no se borra.
@@ -200,7 +261,6 @@ export function ChatSoporteApp() {
     await api.pedir('DELETE', `/datos/camila/adjunto/${a.id}`).catch(() => undefined);
   }
 
-  const mensajes = [...(hilo?.mensajes ?? []), ...(pendiente ? [pendiente] : [])];
   /** C-CAMILA-REPORTAR: reportar una respuesta de Camila sin salir de la app. */
   async function reportar(id: string) {
     try {
@@ -221,6 +281,7 @@ export function ChatSoporteApp() {
       <View
         key={m.id}
         testID={`chat-mensaje-${m.autor}`}
+        onLayout={medir(`m:${m.id}`)}
         style={{
           alignSelf: mio ? 'flex-end' : 'flex-start',
           backgroundColor: mio ? C.secundario : '#FFFFFF',
@@ -291,7 +352,7 @@ export function ChatSoporteApp() {
       </View>
     );
   };
-  // Lo que va entre los mensajes y la línea: la captura y los avisos.
+  // Lo que va entre los mensajes y la línea: la captura, el error y el borrador.
   const extras = (
     <>
       {adjuntar ? (
@@ -363,57 +424,54 @@ export function ChatSoporteApp() {
     </>
   );
   const cabeza = (
-    <>
-      <View style={e.tarjeta}>
-        <Text
-          accessibilityRole="header"
-          style={{ fontWeight: '800', fontSize: 18, color: C.secundario }}
-        >
-          {t.titulo}
-        </Text>
-        <Text style={{ color: '#666B73', fontSize: 13 }}>{t.camila}</Text>
-      </View>
-      {conAviso ? (
-        <Text
-          testID="chat-aviso-del-no"
-          style={{ color: C.secundario, fontSize: 14, lineHeight: 20 }}
-        >
-          {enIdioma(AVISO_DEL_NO, idioma)}
-        </Text>
-      ) : null}
-    </>
+    <View style={e.tarjeta}>
+      <Text
+        accessibilityRole="header"
+        style={{ fontWeight: '800', fontSize: 18, color: C.secundario }}
+      >
+        {t.titulo}
+      </Text>
+      <Text style={{ color: '#666B73', fontSize: 13 }}>{t.camila}</Text>
+    </View>
   );
+  // C-CAMILA-ANDROID-SIN-PERMISO (27 dic 2026): fuera del iPhone todo desliza junto y solo la casilla y «Enviar»
+  // quedan fijos. Con la letra grande, la línea fija los sacaba de la pantalla y el aviso quedaba sin alto.
   return (
     <View
-      style={[{ padding: 16, gap: 10 }, CHAT_FIJO && OCUPA_LO_QUE_QUEDA]}
+      style={[
+        { padding: 16, gap: 10 },
+        CHAT_FIJO && OCUPA_LO_QUE_QUEDA,
+        justo && { paddingVertical: 8 },
+        tapa > 0 && { paddingBottom: (justo ? 8 : 16) + tapa },
+      ]}
+      onLayout={CHAT_FIJO ? (ev) => setAltoUtil(ev.nativeEvent.layout.height) : undefined}
       testID="chat-soporte-app"
     >
-      {CHAT_FIJO ? (
-        <ScrollView
-          automaticallyAdjustKeyboardInsets
-          style={ENCOGE}
-          contentContainerStyle={{ gap: 10 }}
-        >
-          {cabeza}
-        </ScrollView>
-      ) : (
-        cabeza
-      )}
+      {CHAT_FIJO ? null : cabeza}
       <ScrollView
         automaticallyAdjustKeyboardInsets
         ref={lista}
         style={{
           backgroundColor: '#F6F6F6',
           borderRadius: 14,
-          ...(CHAT_FIJO ? { ...OCUPA_LO_QUE_QUEDA, minHeight: 56 } : { maxHeight: 460 }),
+          ...(CHAT_FIJO ? OCUPA_LO_QUE_QUEDA : { maxHeight: 460 }),
         }}
-        // Al achicarse la caja (un aviso, una captura) lo último sigue a la vista.
-        onLayout={CHAT_FIJO ? () => lista.current?.scrollToEnd({ animated: false }) : undefined}
-        contentContainerStyle={{ padding: 10 }}
-        onContentSizeChange={() => lista.current?.scrollToEnd({ animated: true })}
+        contentContainerStyle={CHAT_FIJO ? { padding: 10, flexGrow: 1 } : { padding: 10 }}
+        // Al achicarse la caja (el teclado, una captura) lo que importa sigue a la vista.
+        onLayout={CHAT_FIJO ? (ev) => guia.midioVista(ev.nativeEvent.layout.height) : undefined}
+        onContentSizeChange={(_ancho, alto) => {
+          if (!CHAT_FIJO) return lista.current?.scrollToEnd({ animated: true });
+          guia.midioContenido(alto);
+        }}
+        onScroll={CHAT_FIJO ? (ev) => guia.deslizo(ev.nativeEvent.contentOffset.y) : undefined}
+        // 16 y no más: con un freno mayor Android se salta avisos y la marca no sabría dónde quedó la vista.
+        scrollEventThrottle={CHAT_FIJO ? 16 : undefined}
+        onScrollBeginDrag={CHAT_FIJO ? () => guia.soltar() : undefined}
+        keyboardShouldPersistTaps={CHAT_FIJO ? 'handled' : undefined}
         accessibilityLiveRegion="polite"
         nestedScrollEnabled
       >
+        {CHAT_FIJO ? <View style={{ marginBottom: 10 }}>{cabeza}</View> : null}
         {/* Un solo saludo, corto, y solo si la conversación está vacía. */}
         {/* Sin señal también saluda: el aviso de «sin conexión» va abajo, no en vez del saludo. */}
         {(hilo !== null || error) && mensajes.length === 0
@@ -433,33 +491,67 @@ export function ChatSoporteApp() {
         {hilo === null && !error ? (
           <Text style={{ color: '#666B73', marginTop: 4 }}>{t.cargando}</Text>
         ) : null}
+        {/* Con pocos mensajes, `auto` baja lo que sigue hasta quedar pegado a la casilla. */}
+        {CHAT_FIJO ? (
+          <View onLayout={medir('extras')} style={{ marginTop: 'auto', paddingTop: 6, gap: 10 }}>
+            {extras}
+          </View>
+        ) : null}
+        {/* Justo encima de la línea y sin nada que tocar, hasta el primer envío. */}
+        {conAviso ? (
+          <Text
+            testID="chat-aviso-del-no"
+            onLayout={medir('aviso')}
+            onTextLayout={medirRenglones('aviso')}
+            style={{ color: C.secundario, fontSize: 14, lineHeight: RENGLON.aviso, marginTop: 10 }}
+          >
+            {enIdioma(AVISO_DEL_NO, idioma)}
+          </Text>
+        ) : null}
+        {/* Lo último de la conversación, entera: nada va entre la línea y la casilla. */}
+        {CHAT_FIJO ? (
+          <View onLayout={medir('linea')} style={{ marginTop: 10 }}>
+            {conLinea ? (
+              <LineaIaApp
+                idioma={idioma}
+                alMedir={medirRenglones('linea', enIdioma(CORTE_LINEA, idioma))}
+              />
+            ) : null}
+          </View>
+        ) : null}
       </ScrollView>
       {/* C-AVISO-IA-UNICO: en el iPhone, el conductor da (o no) su permiso de IA una sola vez, en el aviso
           del registro; el chat no le hace otra pregunta. Sin permiso, le responde una persona. */}
-      {CHAT_FIJO ? (
-        <ScrollView
-          automaticallyAdjustKeyboardInsets
-          style={ENCOGE}
-          contentContainerStyle={{ gap: 10 }}
-          keyboardShouldPersistTaps="handled"
-        >
-          {extras}
-        </ScrollView>
-      ) : (
-        extras
-      )}
-      {/* Encima de la casilla: con el teclado abierto o una captura lista sigue a la vista. */}
-      {conLinea ? <LineaIaApp idioma={idioma} /> : null}
-      <FilaConBoton>
+      {CHAT_FIJO ? null : extras}
+      <FilaConBoton style={CHAT_FIJO ? { flexShrink: 0 } : undefined}>
         <TextInput
           placeholderTextColor={COLOR_TEXTO_DE_FONDO}
           value={b.valores.texto}
-          onChangeText={(x) => b.cambiar('texto', x)}
+          onChangeText={(x) => {
+            // La línea a la vista al empezar cada mensaje, o si algo que llegó la sacó. No con cada tecla.
+            if (CHAT_FIJO && x) guia.escribe(!b.valores.texto);
+            b.cambiar('texto', x);
+          }}
+          onFocus={CHAT_FIJO ? () => guia.vaAEnviar() : undefined}
           placeholder={adjunto ? t.escribeConCaptura : t.escribe}
           accessibilityLabel={t.escribe}
           multiline
           maxLength={2000}
-          style={[e.input, CASILLA_EN_FILA, { minHeight: 48, maxHeight: 120 }]}
+          style={[
+            e.input,
+            CASILLA_EN_FILA,
+            {
+              minHeight: 48,
+              maxHeight: CHAT_FIJO
+                ? topeDeLaCasilla({
+                    altoLibre,
+                    justo,
+                    vacia: !b.valores.texto,
+                    renglon: ALTO_UN_RENGLON,
+                  })
+                : 120,
+            },
+          ]}
           testID="chat-soporte-casilla"
         />
         <Boton
@@ -478,12 +570,18 @@ export function ChatSoporteApp() {
  * La línea del chat en Android, con el mismo texto de la web (`textosLineaIa`): entera siempre, sin recortar ni
  * «Leer más» y también con la letra grande del teléfono.
  */
-function LineaIaApp({ idioma }: { idioma: Idioma }) {
+function LineaIaApp({
+  idioma,
+  alMedir,
+}: {
+  idioma: Idioma;
+  alMedir?: (ev: TextLayoutEvent) => void;
+}) {
   const t = textosLineaIa(idioma);
-  const letra = { fontSize: 12, lineHeight: 17, color: '#666B73' } as const;
+  const letra = { fontSize: 12, lineHeight: RENGLON.linea, color: '#666B73' } as const;
   return (
     <View testID="chat-linea-ia">
-      <Text style={letra}>
+      <Text style={letra} onTextLayout={alMedir}>
         {t.linea}{' '}
         <Text
           accessibilityRole="link"

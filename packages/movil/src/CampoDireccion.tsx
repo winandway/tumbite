@@ -1,12 +1,33 @@
+import { useEffect, useState } from 'react';
 import { Icono, Text } from './diseno';
-import { Pressable, View, type TextInputProps } from 'react-native';
+import { Keyboard, Platform, Pressable, View, type TextInputProps } from 'react-native';
 import {
   type DireccionElegida,
   avisoSinServicio,
   useSugerenciasDireccion,
 } from '@tumbite/compartido';
+import { huecoDelTeclado, seguirTeclado } from './huecoDelTeclado';
 import { useSesion } from './sesion';
 import { C, Campo } from './ui';
+
+/** Lo que mide el teclado abierto, solo en Android (en iPhone lo resuelve el sistema). */
+function useAltoTeclado(): number {
+  const [alto, setAlto] = useState(0);
+  useEffect(
+    () =>
+      seguirTeclado(
+        Platform.OS,
+        {
+          alAbrir: (f) =>
+            Keyboard.addListener('keyboardDidShow', (e) => f(e.endCoordinates.height)),
+          alCerrar: (f) => Keyboard.addListener('keyboardDidHide', f),
+        },
+        setAlto,
+      ),
+    [],
+  );
+  return alto;
+}
 
 /**
  * C-DIRECCION-SUGERENCIAS en las apps: la casilla de dirección de TODAS las pantallas (comida, Moto
@@ -47,6 +68,13 @@ export function CampoDireccion({
 }) {
   const { api, idioma } = useSesion();
   const s = useSugerenciasDireccion({ pedir: api.pedir.bind(api) as never, pais, cerca });
+
+  const altoTeclado = useAltoTeclado();
+  const hueco = huecoDelTeclado({
+    sistema: Platform.OS,
+    altoTeclado,
+    sugerencias: s.sugerencias.length,
+  });
 
   async function elegir(id: string, texto: string) {
     cambiar(texto);
@@ -150,6 +178,9 @@ export function CampoDireccion({
           )}
         </Pressable>
       ) : null}
+      {/* C-DIRECCION-SOBRE-EL-TECLADO: sin este hueco, en Android no se podía deslizar hasta la última dirección.
+          Va al final de la pieza: «Fijar en el mapa» sigue pegado a la lista. */}
+      {hueco ? <View testID="hueco-del-teclado" style={{ height: hueco }} /> : null}
     </View>
   );
 }
