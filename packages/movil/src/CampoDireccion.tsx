@@ -6,22 +6,26 @@ import {
   avisoSinServicio,
   useSugerenciasDireccion,
 } from '@tumbite/compartido';
-import { huecoDelTeclado } from './huecoDelTeclado';
+import { huecoDelTeclado, seguirTeclado } from './huecoDelTeclado';
 import { useSesion } from './sesion';
 import { C, Campo } from './ui';
 
 /** Lo que mide el teclado abierto, solo en Android (en iPhone lo resuelve el sistema). */
 function useAltoTeclado(): number {
   const [alto, setAlto] = useState(0);
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    const abre = Keyboard.addListener('keyboardDidShow', (ev) => setAlto(ev.endCoordinates.height));
-    const cierra = Keyboard.addListener('keyboardDidHide', () => setAlto(0));
-    return () => {
-      abre.remove();
-      cierra.remove();
-    };
-  }, []);
+  useEffect(
+    () =>
+      seguirTeclado(
+        Platform.OS,
+        {
+          alAbrir: (f) =>
+            Keyboard.addListener('keyboardDidShow', (e) => f(e.endCoordinates.height)),
+          alCerrar: (f) => Keyboard.addListener('keyboardDidHide', f),
+        },
+        setAlto,
+      ),
+    [],
+  );
   return alto;
 }
 
@@ -126,8 +130,6 @@ export function CampoDireccion({
           ))}
         </View>
       ) : null}
-      {/* C-DIRECCION-SOBRE-EL-TECLADO: sin este hueco, en Android no se podía deslizar hasta la última dirección. */}
-      {hueco ? <View testID="hueco-del-teclado" style={{ height: hueco }} /> : null}
       {/* C-LUGARES-SANCIONADOS: se dice que no hay servicio ahí, sin nombrar el lugar. */}
       {s.sinServicio ? (
         <Text testID="sin-servicio-lugar" style={{ color: '#666B73', marginBottom: 8 }}>
@@ -176,6 +178,9 @@ export function CampoDireccion({
           )}
         </Pressable>
       ) : null}
+      {/* C-DIRECCION-SOBRE-EL-TECLADO: sin este hueco, en Android no se podía deslizar hasta la última dirección.
+          Va al final de la pieza: «Fijar en el mapa» sigue pegado a la lista. */}
+      {hueco ? <View testID="hueco-del-teclado" style={{ height: hueco }} /> : null}
     </View>
   );
 }

@@ -14,3 +14,23 @@ export function huecoDelTeclado(d: {
   if (d.sistema !== 'android' || d.altoTeclado <= 0 || d.sugerencias <= 0) return 0;
   return Math.ceil(d.altoTeclado) + BARRA_DE_ABAJO;
 }
+
+type Suscripcion = { remove: () => void };
+
+/** Anota el alto del teclado al abrirse y lo vuelve a cero al cerrarse. Devuelve cómo dejar de escuchar. */
+export function seguirTeclado(
+  sistema: string,
+  teclado: {
+    alAbrir: (f: (alto: number) => void) => Suscripcion;
+    alCerrar: (f: () => void) => Suscripcion;
+  },
+  poner: (alto: number) => void,
+): (() => void) | undefined {
+  if (sistema !== 'android') return undefined;
+  const abre = teclado.alAbrir(poner);
+  const cierra = teclado.alCerrar(() => poner(0));
+  return () => {
+    abre.remove();
+    cierra.remove();
+  };
+}
