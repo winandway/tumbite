@@ -17,7 +17,7 @@ Decenas de conductores aprobados, casi todos de Venezuela, están en una ciudad 
 
 ## Riesgo y consecuencias
 
-El aviso «ya abrimos en tu ciudad» que manda Camila sale con esos seis servicios. Antes salía con cualquiera que no fuera Comida, Ambulancia ni Camiones: abrir Mercado o Agua ya no avisa a los conductores, porque no les da nada que conectar. Al abrir un servicio, otro que esté apagado en general o fuera de su horario ya no cuenta como abierto: antes, en ese caso, no se avisaba a nadie. No cambia precios, zonas ni direcciones, y no abre ningún servicio.
+El aviso «ya abrimos en tu ciudad» que manda Camila sale con esos seis servicios. Antes salía con cualquiera que no fuera Comida, Ambulancia ni Camiones: abrir Mercado o Agua ya no avisa a los conductores, porque no les da nada que conectar. Al abrir un servicio, otro que esté apagado en general o fuera de su horario ya no cuenta como abierto: antes, en ese caso, no se avisaba a nadie. A cambio, el «ya abrimos» puede repetirse si se abre un segundo servicio mientras el primero está programado, vencido o apagado en general. No cambia precios, zonas ni direcciones, y no abre ningún servicio.
 
 ## Cómo se vuelve atrás
 
@@ -35,4 +35,6 @@ Qué puede romper: avisarSiAbreLaCiudad deja de avisar al abrir mercado, farmaci
 
 ## Después de la respuesta
 
-El riesgo que el dueño dejó anotado (aviso y tarjetas mirando ciudades distintas) quedó arreglado en el commit siguiente de esta rama, con su prueba en los dos sentidos.
+El riesgo que el dueño dejó anotado (aviso y tarjetas mirando ciudades distintas) quedó arreglado en el commit siguiente de esta rama, con su prueba en los dos sentidos. En ese mismo commit entraron otras dos cosas de este módulo: `otroServicioAbreLaCiudad` no cuenta como abierto lo apagado en general ni lo que está fuera de horario, y el revisor de una tienda no cuenta como cuenta de prueba. Consecuencia que vio el revisor: con dos servicios programados a futuro, o apagados en general, el «ya abrimos» puede llegar una vez por cada uno.
+
+Contesta de nuevo: investigador, dueño del módulo zonas-precios, sobre 3ac2ec3634f: mantengo que no puede esperar; el aviso y las tarjetas ya miran la misma ciudad. Anoto un riesgo nuevo, que no frena el cambio: el «ya abrimos» puede repetirse al abrir un segundo servicio si el primero está programado a futuro, vencido o apagado en general.

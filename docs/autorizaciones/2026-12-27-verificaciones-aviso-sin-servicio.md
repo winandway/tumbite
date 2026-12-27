@@ -25,7 +25,10 @@ Se revierte el commit y se publica. No hay tablas ni datos que deshacer: el avis
 
 ## Respuesta del dueño
 
-Contesta: (pendiente)
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad, dueño del módulo verificaciones (27 dic 2026). Revisado el commit 3ac2ec3634f, con pruebas sueltas en la Mac y sin mirar producción. La verificación en la nube está pendiente.
+
+Qué gana: el conductor aprobado que no tiene nada que conectar en su ciudad deja de leer «Desliza» sin tener barra, y lee que su ciudad aún no abre. El aviso mira la misma ciudad que las tarjetas. Un comercio sin carta deja de contar como trabajo.
+
+Qué puede romper: justo al abrir o cerrar un servicio, el aviso y la barra pueden coincidir, o faltar los dos, hasta minuto y medio. A quien pasa a espera se le quitan las faltas de saldo, pago móvil y conexión, y la barra de activación los da por hechos. El Gerente de Zona deja de ver en «le falta» a quien espera con papeles pendientes. Con servicios programados o apagados en general, el aviso de apertura puede llegar más de una vez. Una moto en una ciudad donde solo hay Carro sigue sin barra y sin aviso. No aprueba, no rechaza y no reparte.
+
+¿Puede esperar a la 1.0?: No. Hoy es una pantalla que engaña a conductores ya aprobados; el cambio es solo de servidor y se revierte con los dos commits, sin tocar datos. Sí esperan los textos de Driver, la moto en ciudad de solo Carro y los avisos de apertura que faltan. No se abre ningún servicio desde aquí. Riesgo alto del módulo: después firma Gerencia o Richard en un cambio aparte.

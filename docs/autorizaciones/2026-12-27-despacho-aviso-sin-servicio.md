@@ -36,3 +36,5 @@ Qué puede romper: no toca a quién le llega una oferta, ni el orden, ni el radi
 ## Después de la respuesta
 
 `rutas/servicios.ts` pregunta ahora por «otro abierto» con `otroServicioAbreLaCiudad` (`ciudadSinAbrir.ts`), que descarta lo apagado en general o fuera de horario. No cambia nada más de este módulo.
+
+Contesta de nuevo: investigador, suplente del módulo despacho, sobre 3ac2ec3634f: mantengo que no puede esperar; rutas/servicios.ts solo cambia cómo se pregunta por «otro abierto» y no toca ofertas, orden ni radio. Lo que puede salir mal es un «ya abrimos» repetido, por la regla que anoté en zonas-precios.
