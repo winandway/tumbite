@@ -444,7 +444,7 @@ describe('Android coloca antes de acomodar lo que se pintó', () => {
       medidas,
       desde: () => desde,
       ordenes: () => ordenes,
-      acomoda: () => (acomodado = alto),
+      acomoda: (hasta = alto) => (acomodado = hasta),
       dedo(y: number) {
         guia.soltar();
         desde = y;
@@ -490,6 +490,20 @@ describe('Android coloca antes de acomodar lo que se pintó', () => {
     p.dedo(120);
     p.pasa(5);
     expect(p.desde()).toBe(120);
+  });
+
+  it('si al tocar la casilla la línea ya se ve entera, se olvida lo que faltaba y no se mueve', () => {
+    const p = android();
+    for (const medir of p.medidas) medir();
+    // Quedó seis puntos antes de su sitio, con la línea entera a la vista.
+    p.acomoda(850);
+    p.pasa(1);
+    expect(p.desde()).toBe(650);
+    p.guia.vaAEnviar();
+    p.acomoda();
+    p.pasa(5);
+    expect(p.desde()).toBe(650);
+    expect(p.marca()).toBe('LINEA');
   });
 
   it('si nunca puede llegar, deja de intentarlo; la medida siguiente lo vuelve a poner', () => {

@@ -250,6 +250,8 @@ export class GuiaDelChat {
     if (!this.linea.seVeToda(this.desde, this.vista)) return this.ir('linea');
     this.ancla = 'linea';
     this.suelto = false;
+    // Ya se ve: lo que faltara por colocar no la mueve.
+    this.destino = null;
   }
 
   /**
