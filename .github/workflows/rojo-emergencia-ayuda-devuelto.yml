@@ -20,6 +20,11 @@ jobs:
           rm apps/servidor/src/panicoAvisosViaje.ts
           cp "$RUNNER_TEMP/prueba.ts" apps/servidor/src/ayudaDespuesDeResponder.test.ts
       - run: npx vitest run --project servidor apps/servidor/src/ayudaDespuesDeResponder.test.ts
+      # ¿La campana con dos avisos ya pasaba con el código de antes? Se imprimen sus títulos.
+      - if: always()
+        run: |
+          sed -i "s/    expect(campana.results).toHaveLength(1);/    console.log('CAMPANA', JSON.stringify(campana.results.map((x) => x.titulo_es)));\n&/" apps/servidor/src/emergenciaUbicacion.test.ts
+          for i in 1 2 3; do npx vitest run --project servidor emergenciaUbicacion -t 'SIN cuerpo' || true; done
   # Las mismas, y las vecinas, con el código nuevo.
   verde:
     runs-on: ubuntu-latest
@@ -28,5 +33,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/dependencias
       - run: npx vitest run --project servidor ayudaDespuesDeResponder emergencia panico seguridadViaje seguridadRepartidor viajesPasajero sms.test smsMasivo
+      # ¿La campana con dos avisos ya pasaba con el código de antes? Se imprimen sus títulos.
+      - if: always()
+        run: |
+          sed -i "s/    expect(campana.results).toHaveLength(1);/    console.log('CAMPANA', JSON.stringify(campana.results.map((x) => x.titulo_es)));\n&/" apps/servidor/src/emergenciaUbicacion.test.ts
+          for i in 1 2 3; do npx vitest run --project servidor emergenciaUbicacion -t 'SIN cuerpo' || true; done
       - if: always()
         run: npm run typecheck
