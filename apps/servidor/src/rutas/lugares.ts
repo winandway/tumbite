@@ -1,4 +1,3 @@
-import { textoParaBuscar } from '../direccionLarga';
 import { baseDeEspeciales, ordenEspecial, especialDeServicio } from '../tarifasEspeciales';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -11,6 +10,7 @@ import {
   lugarBloqueado,
   partirDireccion,
   sinPlusCode,
+  textoParaBuscar,
 } from '@tumbite/compartido';
 import { zonaPara, zonaParaCuenta } from './zonas';
 import { ErrorDatos, errorLugarBloqueado } from '../validar';

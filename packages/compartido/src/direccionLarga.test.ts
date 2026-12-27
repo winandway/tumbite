@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { textoParaBuscar } from './direccionLarga';
+import { conSusReferencias, textoParaBuscar } from './direccionLarga';
 
 const REFERENCIAS =
   'frente a la plaza Bolívar, al lado de la farmacia, portón negro de dos hojas, casa de rejas blancas, tocar el timbre';
@@ -13,6 +13,11 @@ describe('C-DIRECCION-LARGA · qué se busca de una dirección larga', () => {
     // «Diagonal» es una calle en Colombia, y «Portón de…» puede ser un conjunto.
     ['Conjunto Los Pinos, Diagonal 45 # 16-20', 'Bogotá'],
     ['Torre 3, Portón de Baruta', 'Caracas'],
+    // Lugares cuyo nombre lleva una de esas palabras (pedido de Gerencia, 27 dic).
+    ['Calle 3, Plaza Bolívar', 'El Vigía'],
+    ['Calle 8, Sector Frente Norte', 'Maracay'],
+    ['Local 2, Frente Norte', 'Maracay'],
+    ['Villa 9, Casa de Campo', 'La Romana'],
   ])('«%s … %s» queda entera, sin sus referencias', (comienzo, final) => {
     expect(textoParaBuscar(`${comienzo}, ${REFERENCIAS}, ${final}`)).toBe(`${comienzo}, ${final}`);
   });
@@ -37,6 +42,28 @@ describe('C-DIRECCION-LARGA · qué se busca de una dirección larga', () => {
     expect(r.length).toBeLessThanOrEqual(120);
     expect(r).toMatch(/^Calle 4, /);
     expect(r).toMatch(/El Vigía, Mérida$/);
+  });
+
+  it('si la ciudad va antes del país, tampoco se pierde', () => {
+    const calle = 'Avenida Intercomunal Don Pepe Rojas con calle Los Próceres';
+    const r = textoParaBuscar(
+      `${calle}, Urbanización Los Samanes del Norte, Conjunto Residencial, El Vigía, Mérida, Venezuela`,
+    );
+    expect(r).toBe(`${calle}, El Vigía, Mérida, Venezuela`);
+  });
+
+  it('las referencias vuelven a la dirección elegida, para el conductor', () => {
+    expect(
+      conSusReferencias(
+        'Avenida Bolívar, El Vigía, Mérida, Venezuela',
+        `Avenida Bolívar, El Vigía, ${REFERENCIAS}, Venezuela`,
+      ),
+    ).toBe(`Avenida Bolívar, El Vigía, Mérida, Venezuela, ${REFERENCIAS}`);
+    expect(conSusReferencias('Chacao, Caracas', 'Chacao')).toBe('Chacao, Caracas');
+    // Nunca pasa de lo que el servidor acepta, y ninguna referencia queda cortada.
+    const r = conSusReferencias('Calle 5, El Vigía', `Calle 5, ${`${REFERENCIAS}, `.repeat(3)}`);
+    expect(r.length).toBeLessThanOrEqual(200);
+    expect(`${REFERENCIAS}, ${REFERENCIAS}`).toContain(r.split(', ').at(-1));
   });
 
   it('una dirección corta no se toca, aunque lleve referencias', () => {

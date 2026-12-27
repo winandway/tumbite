@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { sinPlusCode } from './puntoExacto';
 import { lugarBloqueado } from './geobloqueo';
+import { conSusReferencias } from './direccionLarga';
 
 /**
  * C-DIRECCION-SUGERENCIAS (regla de Richard, 28 oct 2026): TODA casilla de dirección sugiere
@@ -152,7 +153,9 @@ export function useSugerenciasDireccion(op: {
       );
       // C-SIN-PLUS-CODE: el destino elegido nunca lleva plus code (aunque el servidor sea viejo).
       const d = { ...r, direccion: sinPlusCode(r.direccion) || r.direccion };
-      if (!lugarBloqueado({ direccion: d.direccion, ...d.punto })) return d;
+      // C-DIRECCION-LARGA: «portón negro» no se pierde al elegir; le sirve al conductor.
+      if (!lugarBloqueado({ direccion: d.direccion, ...d.punto }))
+        return { ...d, direccion: conSusReferencias(d.direccion, ultima.current) };
       setSinServicio(true);
       return null;
     } catch (e) {
