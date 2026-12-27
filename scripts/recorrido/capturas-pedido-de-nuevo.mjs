@@ -3,7 +3,8 @@
 // las respuestas de lo pedido son de EJEMPLO. No toca producción y no sube ninguna foto.
 //   pedido-de-nuevo-inicio-<es|en> → la tarjeta del inicio
 //   pedido-de-nuevo-foto-<es|en>   → la pantalla con lo pedido y «Tomar foto»
-//   → docs/capturas/pedido-de-nuevo/*.png y apps/panel/public/docs/*.webp
+//   pedido-de-nuevo-listo-<es|en>  → «Recibido», con la subida contestada aquí (nada llega al servidor)
+//   → docs/capturas/pedido-de-nuevo/*.png y apps/panel/public/docs/recorrido-*.webp
 // En español, una ciudad de habla hispana; en inglés, Novi, Michigan (C-CAPTURAS-POR-IDIOMA).
 // Uso: node scripts/recorrido/capturas-pedido-de-nuevo.mjs https://divoox-preview-<rama sin «fase-»>.windoce1.workers.dev
 import { mkdirSync } from 'node:fs';
@@ -131,6 +132,14 @@ try {
         ? x.fulfill({ json: { vehiculos: datos.vehiculos } })
         : x.continue(),
     );
+    await p.route('**/datos/conductor/vehiculos/ejemplo/documentos*', (x) => {
+      datos.vehiculos[0].documentos[0] = {
+        ...datos.vehiculos[0].documentos[0],
+        estado: 'en_revision',
+        motivo: '',
+      };
+      return x.fulfill({ json: { ok: true } });
+    });
     // La cuenta es nueva: sus papeles ya entregados, para que se vea solo lo pedido.
     await p.route('**/datos/conductor/verificacion*', async (x) => {
       const res = await x.fetch();
@@ -146,7 +155,7 @@ try {
       await p.screenshot({ path: png });
       await sharp(png)
         .webp({ quality: 82 })
-        .toFile(join(WEB, `${nombre}-${idioma}.webp`));
+        .toFile(join(WEB, `recorrido-${nombre}-${idioma}.webp`));
       console.log(`✓ ${nombre}-${idioma}`);
     };
     await p.goto(`${URL}/driver/`);
@@ -161,6 +170,24 @@ try {
       await p.getByText(en ? 'Take photo' : 'Tomar foto', { exact: true }).waitFor();
       await p.waitForTimeout(800);
       await guardar('pedido-de-nuevo-foto');
+      const elegir = p.waitForEvent('filechooser');
+      await p.getByText(en ? 'Upload file' : 'Subir archivo', { exact: true }).click();
+      const imagen = sharp({
+        create: { width: 900, height: 600, channels: 3, background: '#999' },
+      });
+      await (
+        await elegir
+      ).setFiles({
+        name: 'placa.jpg',
+        mimeType: 'image/jpeg',
+        buffer: await imagen.jpeg().toBuffer(),
+      });
+      await p
+        .getByText(en ? 'Received' : 'Recibido', { exact: true })
+        .first()
+        .waitFor();
+      await p.waitForTimeout(800);
+      await guardar('pedido-de-nuevo-listo');
     } catch (e) {
       await p.screenshot({ path: join(SALIDA, `fallo-${idioma}.png`) });
       throw e;

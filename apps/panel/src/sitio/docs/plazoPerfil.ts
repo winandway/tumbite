@@ -101,6 +101,12 @@ export const GUIAS_PLAZO_PERFIL: Record<Idioma, PorSeccion> = {
             'La pantalla «Necesitamos esto otra vez» con la foto de la placa, su motivo y los botones «Tomar foto» y «Subir archivo».',
             'Tomas la foto ahí mismo o la subes desde tu teléfono.',
           ),
+          foto(
+            'pedido-de-nuevo-listo',
+            'es',
+            'La pantalla «Recibido» después de mandar la foto de la placa, que queda en revisión, y el botón «Volver al inicio».',
+            'Ya la tenemos: nuestro equipo la revisa.',
+          ),
         ],
         preguntas: [
           '¿Dónde subo lo que me pidieron otra vez?',
@@ -287,6 +293,12 @@ export const GUIAS_PLAZO_PERFIL: Record<Idioma, PorSeccion> = {
             'en',
             'The screen “We need this again” with the license plate photo, its reason and the buttons “Take photo” and “Upload file”.',
             'Take the photo right there or upload it from your phone.',
+          ),
+          foto(
+            'pedido-de-nuevo-listo',
+            'en',
+            'The “Received” screen after sending the license plate photo, now under review, and the button “Back to home”.',
+            'We have it: our team will review it.',
           ),
         ],
         preguntas: [
