@@ -105,6 +105,7 @@ vi.mock('@tumbite/movil', async () => {
     alSalirTelefono: () => () => undefined,
     useSondeo: (f: () => unknown) => useEffect(() => void f(), [f]),
     mensajeError: (x: unknown) => String(x),
+    COLOR: { exito: 'VERDE' },
     Campo: (p: P) => {
       useImperativeHandle(p.ref, () => ({
         focus: enfocar,
@@ -273,6 +274,38 @@ describe('C-CAMIONES-LEVES-ANDROID: el teclado no tapa lo que hay que tocar', ()
       expect(fila?.monto).toBe('$180.00');
       act(() => cerrado.forEach((f) => f()));
       expect(screen.queryByTestId('camiones-precio-a-la-vista')).toBeNull();
+    },
+  );
+
+  it.each(
+    PANTALLAS.flatMap(([n, id, p]) => [
+      [n, 'es', 'Ganas', id, p] as const,
+      [n, 'en', 'You earn', id, p] as const,
+    ]),
+  )(
+    '%s (%s): lo que gana va en verde junto al botón, y nunca el de un precio anterior',
+    async (_n, es, etiqueta, id, pantalla) => {
+      lengua.es = es;
+      render(pantalla());
+      await espera(20);
+      const casilla = screen.getByTestId(id);
+      fireEvent.focus(casilla);
+      abreTeclado();
+      fireEvent.change(casilla, { target: { value: '180' } });
+      const gana = (await screen.findByTestId(
+        'camiones-ganancia-a-la-vista',
+        {},
+        { timeout: 3_000 },
+      )) as Nodo;
+      // En la caja del botón, que la lista siempre deja entera a la vista: ninguna cabecera la tapa.
+      expect(
+        gana.parentElement?.parentElement?.lastElementChild?.getAttribute('data-testid'),
+      ).toMatch(/enviar/);
+      expect(gana.dataset.etiqueta).toBe(etiqueta);
+      expect(gana.dataset.monto).toBe('$153.00');
+      expect(JSON.stringify(gana.p?.estiloMonto)).toContain('VERDE');
+      fireEvent.change(casilla, { target: { value: '1800' } });
+      expect(screen.queryByTestId('camiones-ganancia-a-la-vista')).toBeNull();
     },
   );
 
