@@ -59,12 +59,20 @@ export function camionesEnInicio(catalogo: ServicioCatalogo[] | null): boolean {
   return (catalogo ?? []).some((s) => s.id === 'camiones' && s.accion === 'abrir');
 }
 
-/** El banner propio «Contrata camiones» del carrusel: lleva a Camiones, igual que el cuadro. */
-export function bannerDeCamiones(idioma: Idioma): BannerInicio {
+/**
+ * El banner propio «Contrata camiones» del carrusel: lleva a Camiones, igual que el cuadro. En Venezuela
+ * dice el texto aprobado; a quien está fuera le dice dónde están los camiones (C-CAMIONES-DICE-VENEZUELA).
+ */
+export function bannerDeCamiones(idioma: Idioma, desdeFuera = false): BannerInicio {
   return {
     id: 'divoox-camiones',
     titulo: idioma === 'en' ? 'Hire a truck' : 'Contrata camiones',
-    texto: idioma === 'en' ? 'Hauling and moving in Venezuela' : 'Fletes y mudanzas en tu ciudad',
+    texto:
+      idioma === 'en'
+        ? 'Hauling and moving in Venezuela'
+        : desdeFuera
+          ? 'Fletes y mudanzas en Venezuela'
+          : 'Fletes y mudanzas en tu ciudad',
     imagen: '',
     dibujo: 'camiones',
     destino: { tipo: 'servicio', valor: 'camiones' },
