@@ -782,3 +782,4 @@
 - 2026-12-27 · revisor de calidad · voz de la llamada en la web y candados de casilla 9f23b6b54e8..e3e367a3054: DEVUELTO, micrófono vivo al colgar o salir mientras conecta, y otra tarjeta apaga la voz · falló · e3e367a3054
 - 2026-12-27 · revisor de calidad · colgar y salir en la llamada e3e367a3054..ad5e5921f11: DEVUELTO, con red lenta la segunda llamada se cuelga sola · falló · ad5e5921f11
 - 2026-12-27 · revisor de calidad · llamada en la web, guía y colgar en Camiones 285971c4bb6..e5d5c678448 (todos los países): APROBADO el código, 462/462; faltan nube y llamada real en producción · ok · e5d5c678448
+- 2026-12-27 · revisor de calidad · «Ganas» junto a «Enviar mi precio» e5d5c678448..889df572300 (Venezuela): APROBADO el código, 127/127; falta medir en emulador y la prueba de comisión por confirmar · ok · 889df572300
