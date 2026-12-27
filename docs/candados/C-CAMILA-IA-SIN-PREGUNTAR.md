@@ -30,3 +30,4 @@
   - No mandar al modelo el texto de un fallo reportado sin comprobar su canal.
   - Camila sigue sin anunciarse como IA y dice la verdad si se lo preguntan (C-CAMILA-SIN-AVISO).
 - **Límite conocido:** si la persona dio su permiso en la app, Camila le contestó por WhatsApp o correo usando algo de ese chat y después lo retira, esa respuesta ya escrita por Camila en WhatsApp o correo sigue en el historial de ese canal.
+- **Cambio del 26 dic 2026 (orden de Richard vía Gerencia, C-CAMILA-ANDROID-SIN-PERMISO):** «en las apps, solo con permiso» queda para el iPhone y las versiones de Android sin la línea.

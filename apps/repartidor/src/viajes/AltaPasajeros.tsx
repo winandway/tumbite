@@ -912,6 +912,7 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros | 'mot
               <FilaPapel
                 key={tipo}
                 testID={`papel-${tipo}`}
+                foto={{ tipo, vehiculo }}
                 nombre={nombreDoc(tipo)}
                 estado={estadoPapel(d?.estado ?? 'sin_subir')}
                 textoEstado={dice.pildora ?? undefined}
@@ -964,6 +965,7 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros | 'mot
               <FilaPapel
                 key={tipo}
                 testID={`papel-${tipo}`}
+                foto={{ tipo }}
                 nombre={nombreDoc(tipo)}
                 estado={estadoPapel(d?.estado ?? 'sin_subir')}
                 motivo={d?.motivo}

@@ -262,6 +262,24 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     expect(texto(PRIVACIDAD.en)).toMatch(
       /we ask for your permission: if you say no, the photo isn’t sent/,
     );
+    // C-COMERCIO-FOTO-SIN-PERMISO (26 dic 2026, Richard): ese permiso es solo del iPhone; en Android y en
+    // la web no se pide nada. El párrafo no nombra país ni promete «solo en ese momento».
+    expect(texto(PRIVACIDAD.es)).toMatch(
+      /En Android y en la web no te pedimos nada más: una línea junto al botón te lo recuerda\. En Divoox Merchant para iPhone, antes de mandar la primera foto te pedimos permiso/,
+    );
+    expect(texto(PRIVACIDAD.en)).toMatch(
+      /On Android and on the web we don’t ask you for anything else: a line next to the button reminds you\. In Divoox Merchant for iPhone, before the first photo is sent we ask for your permission/,
+    );
+    // La foto de la carta va por la misma puerta: tampoco promete «solo en ese momento» (el proveedor
+    // puede guardarla). Visto en ROJO con el párrafo viejo de «Fotos de la carta».
+    expect(texto(PRIVACIDAD.es)).not.toMatch(/solo en ese momento y solo para leer/);
+    expect(texto(PRIVACIDAD.en)).not.toMatch(/only at that moment and only to read/);
+    expect(texto(PRIVACIDAD.es)).toMatch(
+      /se analiza de la misma forma y con las mismas condiciones del proveedor/,
+    );
+    expect(texto(PRIVACIDAD.en)).toMatch(/analyzed the same way and under the same provider terms/);
+    expect(texto(PRIVACIDAD.es)).not.toMatch(/en el panel de comercios, en «Productos»/);
+    expect(texto(PRIVACIDAD.en)).not.toMatch(/in the business dashboard, under “Products”/);
     // C-PERMISO-IA-COMERCIO-QUITAR (22 dic 2026): dónde se quita el permiso.
     expect(texto(PRIVACIDAD.es)).toMatch(/lo quitas cuando quieras: en Divoox Merchant, en «Más»/);
     expect(texto(PRIVACIDAD.en)).toMatch(
@@ -282,15 +300,13 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     expect(JSON.stringify(PRIVACIDAD)).not.toMatch(
       /ese permiso es necesario|permission is required to sign up/,
     );
-    expect(JSON.stringify(PRIVACIDAD.es)).toContain('incluida China');
-    expect(JSON.stringify(PRIVACIDAD.en)).toContain('including in China');
   });
-  it('C-CAMILA-IA-SIN-PREGUNTAR: lo que puede quedar en China nombra también los datos de la cuenta, sin condición (C-CAMILA-SOPORTE-SIN-PERMISO)', () => {
+  it('C-CAMILA-IA-SIN-PREGUNTAR: lo que puede quedar en otros países nombra también los datos de la cuenta, sin condición (C-CAMILA-SOPORTE-SIN-PERMISO)', () => {
     expect(texto(PRIVACIDAD.es)).toContain(
-      'puede tratar y guardar en China lo que recibe (mensajes, capturas, fotos de verificación y de catálogo y los datos de tu cuenta que explica la sección 2)',
+      'puede tratar y guardar en países distintos del tuyo, con leyes de protección de datos diferentes, lo que recibe (mensajes, capturas, fotos de verificación y de catálogo y los datos de tu cuenta que explica la sección 2)',
     );
     expect(texto(PRIVACIDAD.en)).toContain(
-      'may process and store in China what it receives (messages, screenshots, verification and catalog photos and the account details explained in section 2)',
+      'may process and store in countries other than yours, with different data protection laws, what it receives (messages, screenshots, verification and catalog photos and the account details explained in section 2)',
     );
   });
   it('C-CUENTA-UNICA: la política explica una cuenta con varios papeles, tratados por separado', () => {
@@ -377,19 +393,38 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
     expect(es).toContain('la lee la asistente virtual para entender el problema');
     expect(en).toContain('and any screenshot you attach');
     expect(en).toContain('the virtual assistant reads it to understand the problem');
+    // C-CAMILA-ANDROID-SIN-PERMISO (Richard, 26 dic 2026): el permiso de la captura es solo de la app
+    // para iPhone; en Driver para Android y en la web no se pide.
+    expect(es).toContain('(en el chat propio de la app para iPhone, solo si diste tu permiso)');
+    expect(en).toContain('(in the iPhone app’s own chat, only if you gave your permission)');
+    expect(es).not.toContain('en el chat propio de las apps, solo si diste tu permiso');
+    expect(en).not.toContain('in the apps’ own chat, only if you gave your permission');
     // C-PERMISO-IA-CHAT (Apple 5.1.2(i)): el chat pide permiso explícito antes del primer mensaje;
     // sin permiso nada va a la IA, y se puede retirar.
     // C-CHAT-WEB-SIN-MURO (23 nov 2026): la web informa con una línea; las apps piden permiso.
     expect(es).toContain(
-      'En el chat de nuestra web, una línea debajo de la casilla te lo dice antes de enviar',
+      'En el chat de nuestra web y en el de Divoox Driver para Android, una línea junto a la casilla te avisa antes de enviar que un proveedor externo procesa lo que envías, y esta política explica que lo hace con inteligencia artificial',
     );
-    expect(es).toContain('En el chat propio de las apps te pedimos tu permiso explícito antes');
-    expect(es).toContain('Prefiero que me atienda una persona');
+    expect(es).toContain(
+      'En iPhone y iPad, en el chat de las apps te pedimos tu permiso explícito antes',
+    );
+    // C-CAMILA-ANDROID-SIN-PERMISO: Android con la línea, el «no» de antes y el permiso de las fotos.
+    expect(es).toContain(
+      'Las versiones de Divoox Driver para Android que no muestran la línea siguen esa misma regla',
+    );
+    expect(es).toContain(
+      'ese «no» sigue valiendo en iPhone y iPad y en las versiones de Android sin la línea; en Divoox Driver para Android, lo que envías con la línea a la vista se procesa como explicamos aquí, y lo que escribiste antes sin ella no se envía a ese servicio',
+    );
+    expect(es).toContain('es solo para revisar las fotos de tus documentos');
+    // Ningún chat tiene ya un botón de pedir una persona: la política no lo nombra.
+    expect(es).not.toMatch(/Prefiero que me atienda una persona/);
     expect(es).toContain('nada de lo que escribas en ese chat se envía a ese servicio');
-    expect(es).toContain('Puedes dar o retirar el permiso de la app cuando quieras');
+    expect(es).toContain(
+      'En iPhone y iPad puedes dar o retirar el permiso de la app cuando quieras',
+    );
     // C-CAMILA-SOPORTE-SIN-PERMISO (26 dic 2026): por WhatsApp, por correo y en la web, sin permiso y con la cuenta.
     expect(es).toContain(
-      'Por WhatsApp, por correo y en el chat de nuestra web eso se hace para poder atenderte, sin pedirte un permiso aparte; en el chat propio de las apps, solo si diste tu permiso ahí',
+      'Por WhatsApp, por correo y en el chat de nuestra web eso se hace para poder atenderte, sin pedirte un permiso aparte; también en el chat de Divoox Driver para Android, con una línea que te lo dice antes de enviar. En iPhone y iPad, el chat de las apps lo hace solo si diste tu permiso ahí',
     );
     expect(es).toContain('solo si nos escribes desde el celular que confirmaste en ella');
     expect(es).toContain(
@@ -399,17 +434,21 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
       'when you are signed in or after you confirm your email in the chat with the code we send you',
     );
     expect(es).toContain(
-      'El proveedor que procesa esos mensajes, capturas y datos de tu cuenta puede',
+      'Usamos proveedores externos de inteligencia artificial que procesan estos datos automáticamente por cuenta de Divoox. Pueden operar y guardar datos en países distintos del tuyo, con leyes de protección de datos diferentes, y podemos cambiar de proveedor. El proveedor que procesa esos mensajes, capturas y datos de tu cuenta puede usarlos para mejorar su servicio, según sus condiciones, y revisamos esas condiciones antes de encender un proveedor.',
     );
     expect(en).toContain(
-      'The provider that processes those messages, screenshots, and account details may',
+      'We use outside artificial intelligence providers that process this data automatically on behalf of Divoox. They may operate and store data in countries other than yours, with different data protection laws, and we may change providers. The provider that processes those messages, screenshots, and account details may use them to improve its service, under its own terms, and we review those terms before turning on a provider.',
     );
     // Quien pide que no se usen sus datos con IA: lo escribe, tiene su caso y lo atienden personas. Sin casilla.
     // En la sección 2 y donde se explica cómo retirar un consentimiento.
     expect(es.match(/queda marcada para que solo te respondan personas/g)).toHaveLength(2);
     expect(en.match(/is marked so only people answer you/g)).toHaveLength(2);
-    expect(es).toContain('No te lo preguntamos ni te lo ofrecemos con una casilla');
-    expect(en).toContain('We do not ask you about this or offer it as a checkbox');
+    expect(es).toContain(
+      'Ni en el chat de la web ni en el de Divoox Driver para Android hay una casilla o una pantalla de permiso que aceptar antes de escribir',
+    );
+    expect(en).toContain(
+      'Neither the website chat nor the one in Divoox Driver for Android has a checkbox or permission screen to accept before you write',
+    );
     // El análisis de fondo también se dice.
     expect(es).toContain('revisamos conversaciones de ayuda ya terminadas');
     expect(en).toContain('we review help conversations that have already ended');
@@ -417,14 +456,25 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
       /solo lo que escribes en ese momento|solo el mensaje que escribes en ese momento|solo si diste tu permiso en la app o si/,
     );
     expect(en).toContain(
-      'In the chat on our website, a line below the chat box tells you this before you send',
+      'In the chat on our website and in Divoox Driver for Android, a line next to the chat box tells you before you send that an outside provider processes what you send, and this policy explains that it does so with artificial intelligence',
     );
-    expect(en).toContain('In the apps’ own chat, we ask for your explicit permission first');
-    expect(en).toContain('I’d rather talk to a person');
-    expect(en).toContain('nothing you write in that chat is sent to that service');
-    expect(en).toContain('You can give or withdraw the app permission at any time');
     expect(en).toContain(
-      'On WhatsApp, by email, and in the chat on our website, this is done so we can help you, without asking you for a separate permission; in the apps’ own chat, only if you gave your permission there',
+      'On iPhone and iPad, in the apps’ chat we ask for your explicit permission first',
+    );
+    expect(en).toContain(
+      'Versions of Divoox Driver for Android that do not show the line follow that same rule',
+    );
+    expect(en).toContain(
+      'that “no” still applies on iPhone and iPad and in Android versions without the line; in Divoox Driver for Android, what you send with the line in view is processed as explained here, and what you wrote before without it is not sent to that service',
+    );
+    expect(en).toContain('is only for reviewing the photos of your documents');
+    expect(en).not.toMatch(/I’d rather talk to a person/);
+    expect(en).toContain('nothing you write in that chat is sent to that service');
+    expect(en).toContain(
+      'On iPhone and iPad you can give or withdraw the app permission at any time',
+    );
+    expect(en).toContain(
+      'On WhatsApp, by email, and in the chat on our website, this is done so we can help you, without asking you for a separate permission; the same goes for the chat in Divoox Driver for Android, with a line that tells you before you send. On iPhone and iPad, the apps’ chat does this only if you gave your permission there',
     );
     expect(en).toContain('only if you write from the phone you confirmed on it');
     expect(en).not.toMatch(
@@ -452,18 +502,16 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se proc
     expect(es).toContain('por el chat de nuestra web, por WhatsApp o por correo');
     expect(es).toContain('un servicio de inteligencia artificial de un proveedor externo');
     expect(es).toContain('Por WhatsApp y por correo no hay esa línea ni una pregunta');
-    expect(es).toContain(
-      'aceptar en la web no cuenta como permiso para el chat propio de las apps',
-    );
+    expect(es).toContain('ni aceptar en la web ni la línea de Android cuentan como permiso ahí');
     expect(es).toContain('tampoco cuando después nos escribes por otro medio');
     expect(es).toContain('Los casos que abres en las apps con un formulario, fuera del chat');
     expect(es).toContain('puedes escribir «quiero hablar con una persona»');
     // C-CAMILA-SOPORTE-SIN-PERMISO: lo que se elige en la app vale en las apps; en lo demás no hay permiso.
     expect(es).toContain(
-      'Lo que elijas en la app vale para la ayuda dentro de las apps: por WhatsApp, por correo y en el chat de la web, los mensajes de ayuda se procesan con ese servicio para responderte, también si en la app dijiste que no',
+      'Lo que elijas en la app sobre la ayuda vale dentro de las apps en iPhone y iPad y en las versiones de Android sin la línea: por WhatsApp, por correo y en el chat de la web, los mensajes de ayuda se procesan con ese servicio para responderte, también si en la app dijiste que no',
     );
     expect(es).toContain('sin pedirte un permiso aparte, también si dijiste que no en una app');
-    expect(es).toContain('sin permiso para ese servicio, solo el número y el estado');
+    expect(es).toContain('no podemos enviar a ese servicio, solo el número y el estado');
     // Con qué se reconoce a la persona, y lo que contesta nuestro sistema sin enviarlo.
     expect(es).toContain(
       'por correo, desde tu correo confirmado; y en la web, con tu sesión abierta',
@@ -472,7 +520,9 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se proc
     expect(es.match(/el estado de tu cuenta y (lo que|de tu vehículo)/g)).toHaveLength(2);
     expect(es.match(/tu regalo de arranque/g)?.length).toBeGreaterThanOrEqual(2);
     expect(es).not.toMatch(/tampoco se envía lo que nos escribas|si dijiste que no con tu cuenta/i);
-    expect(es).toContain('del chat de la web, de WhatsApp y del correo');
+    expect(es).toContain(
+      'del chat de la web, de WhatsApp, del correo y de Divoox Driver para Android',
+    );
     expect(es).not.toContain('solo si diste tu permiso en el chat, ayuda a preparar');
     // La sección de WhatsApp dice lo mismo que la 2, y nombra las fotos que sí se guardan y se revisan.
     expect(es).not.toMatch(/solo si diste ese permiso|no lo descargamos/);
@@ -488,7 +538,7 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se proc
     expect(es).toContain('nuestra asistente virtual puede seguir contestando lo que escribas');
     // La segunda revisión la hace otro proveedor: se dice, sin su marca.
     expect(es).toContain(
-      'Otro proveedor de inteligencia artificial que actúa por cuenta de Divoox revisa conversaciones de ayuda que esperan respuesta, puede consultar los datos de tu cuenta necesarios y ayuda a preparar la respuesta; de lo escrito dentro de las apps, solo lo que tenga tu permiso.',
+      'Otro proveedor de inteligencia artificial que actúa por cuenta de Divoox revisa conversaciones de ayuda que esperan respuesta, puede consultar los datos de tu cuenta necesarios y ayuda a preparar la respuesta; de lo escrito dentro de las apps, solo lo que tenga tu permiso o lo que enviaste con esa línea a la vista.',
     );
     // Desde cuándo vale el pedido de limitar la IA: desde el mensaje si se reconoce; si no, cuando el equipo lo marca.
     expect(es).not.toContain('vale desde ese mismo mensaje');
@@ -502,25 +552,27 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se proc
     expect(en).toContain('in the chat on our website, on WhatsApp, or by email');
     expect(en).toContain('On WhatsApp and by email there is no such line and no question');
     expect(en).toContain(
-      'agreeing on the website does not count as permission for the apps’ own chat',
+      'neither agreeing on the website nor the Android line counts as permission there',
     );
     expect(en).toContain('not even when you later write to us another way');
     expect(en).toContain('The cases you open in the apps with a form, outside the chat');
     expect(en).toContain('you can write “I want to talk to a person”');
     expect(en).toContain(
-      'What you choose in the app applies to the help inside the apps: on WhatsApp, by email, and in the website chat, help messages are processed with that service to answer you, even if you said no in the app',
+      'What you choose in the app about help applies inside the apps on iPhone and iPad and in Android versions without the line: on WhatsApp, by email, and in the website chat, help messages are processed with that service to answer you, even if you said no in the app',
     );
     expect(en).toContain(
       'without asking you for a separate permission, even if you said no in an app',
     );
-    expect(en).toContain('without permission for that service, only the number and the status');
+    expect(en).toContain('we cannot send to that service, only the number and the status');
     expect(en).toContain(
       'by email, from your confirmed email; and on the website, when you are signed in',
     );
     expect(en).toContain('are answered by our own system, and we do not send them to that service');
     expect(en.match(/your starter gift/g)?.length).toBeGreaterThanOrEqual(2);
     expect(en).not.toMatch(/is not sent either|if you said no with your account/i);
-    expect(en).toContain('in the website chat, on WhatsApp, and by email');
+    expect(en).toContain(
+      'in the website chat, on WhatsApp, by email, and in Divoox Driver for Android',
+    );
     expect(en).not.toContain('only if you gave your permission in the chat, it helps prepare');
     expect(en).not.toMatch(/only if you gave that permission|we do not download it/);
     expect(en).toContain('to answer you, without asking you for a separate permission');
@@ -528,7 +580,7 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se proc
     expect(en).toContain('we keep them with your account’s documents');
     expect(en).toContain('the chat on that page is the website chat');
     expect(en).toContain(
-      'Another artificial intelligence provider acting on behalf of Divoox reviews help conversations that are waiting for a reply, may check the account details needed, and helps prepare the reply; of what is written inside the apps, only what has your permission.',
+      'Another artificial intelligence provider acting on behalf of Divoox reviews help conversations that are waiting for a reply, may check the account details needed, and helps prepare the reply; of what is written inside the apps, only what has your permission or what you sent with that line in view.',
     );
     expect(en).not.toContain('from that very message');
     expect(en).toContain(

@@ -51,7 +51,8 @@ for i in $(seq 1 $INTENTOS); do
       echo "Salud del sitio de pruebas (piezas que no están bien):"
       # C-SEMAFORO-DICE-LA-CAUSA (3 dic 2026): además de la pieza, el POR QUÉ que da la salud
       # (qué columna falta, cuántas revisiones olvidadas…). Antes fue un 503 mudo durante horas.
-      curl -s -m 30 "$URL/datos/salud?v=$RANDOM" | node -e '
+      # C-SALUD-CAUSA-CON-SECRETO (26 dic 2026): la causa interna solo se dice con el secreto del reloj.
+      curl -s -m 30 ${RELOJ_SECRETO:+-H "x-reloj-secreto: $RELOJ_SECRETO"} "$URL/datos/salud?v=$RANDOM" | node -e '
         let t = ""; process.stdin.on("data", (d) => (t += d)).on("end", () => {
           try {
             const s = JSON.parse(t);

@@ -387,10 +387,10 @@ for (const idioma of ['en', 'es'] as const) {
     await panel.getByRole('button', { name: L.guardar, exact: true }).click();
     await expect(panel.getByText(/Under review|En revisión/)).toBeVisible();
     await foto(panel, 'restaurante-ficha');
-    // La lista de activación: todavía faltan el horario y los platos (y lo recomendado).
+    // La lista de activación: todavía faltan el horario, los platos y la portada (y lo recomendado).
     const activacion = panel.getByLabel(L.activacion);
     await expect(activacion.locator('.activacion-ok')).toHaveCount(2);
-    await expect(activacion.locator('.activacion-falta')).toHaveCount(4);
+    await expect(activacion.locator('.activacion-falta')).toHaveCount(5);
     await activacion.scrollIntoViewIfNeeded();
     await foto(panel, 'restaurante-activacion');
 

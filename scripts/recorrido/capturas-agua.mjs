@@ -142,7 +142,6 @@ async function recargadora({ pais, nombre, telefono: tel, donde, direccion, modo
     dueno.token,
   );
   await pedir('PUT', '/datos/mi-restaurante/agua', { modo, tamanos: precios }, dueno.token);
-  await pedir('PATCH', '/datos/mi-restaurante/abierto', { abierto: true }, dueno.token);
   // En Venezuela el cliente le paga la recarga directo al comercio: su pago móvil va registrado.
   if (pais === 've')
     await pedir(
@@ -157,6 +156,8 @@ async function recargadora({ pais, nombre, telefono: tel, donde, direccion, modo
       },
       dueno.token,
     );
+  // C-COMERCIO-LISTA-UNICA: se abre DESPUÉS de cargar la cuenta (sin ella el local no enciende).
+  await pedir('PATCH', '/datos/mi-restaurante/abierto', { abierto: true }, dueno.token);
   return { dueno, rest };
 }
 

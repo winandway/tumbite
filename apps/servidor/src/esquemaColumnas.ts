@@ -5608,6 +5608,19 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "version",
     "en"
   ],
+  "conexion_intentos": [
+    "id",
+    "conductor_id",
+    "zona_id",
+    "evento",
+    "motivo",
+    "detalle",
+    "veces",
+    "origen",
+    "plataforma",
+    "version",
+    "en"
+  ],
   "fundador_zonas": [
     "zona_id",
     "activa",

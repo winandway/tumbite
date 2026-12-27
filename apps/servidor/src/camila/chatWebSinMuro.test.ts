@@ -112,7 +112,8 @@ describe('C-CHAT-WEB-SIN-MURO: iPhone, Android y las apps publicadas no cambian'
     expect((await e.fila())?.permiso_ia).toBeNull();
   });
 
-  it('una marca de Android, de iPhone o inventada no vale: las apps piden el permiso explícito', async () => {
+  // C-CAMILA-ANDROID-SIN-PERMISO: la de Android vale solo si la cabecera dice Android (`androidSinPermiso.test.ts`).
+  it('una marca de iPhone, inventada o de una app que no dice qué es no vale: rige el permiso explícito', async () => {
     const llamadas = modelo();
     const e = await escenario();
     await e.decir(
@@ -126,7 +127,7 @@ describe('C-CHAT-WEB-SIN-MURO: iPhone, Android y las apps publicadas no cambian'
     expect((await e.fila())?.permiso_ia).toBeNull();
   });
 
-  it('candado de código: la marca solo se acepta para la web, y el corte sigue antes del modelo', () => {
+  it('candado de código: la marca que se guarda en la persona es solo la de la web, y el corte sigue antes del modelo', () => {
     const cerebro = readFileSync(join(__dirname, 'cerebro.ts'), 'utf8');
     expect(cerebro).toMatch(/canal === 'app' && Number\(persona\.permiso_app \?\? -1\) !== 1/);
     const ruta = readFileSync(join(__dirname, '..', 'rutas', 'camila.ts'), 'utf8');

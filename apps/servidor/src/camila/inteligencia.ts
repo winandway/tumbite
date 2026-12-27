@@ -1,6 +1,6 @@
 import { soloPersonasSql } from './atencionPersonas';
 import { normalizar } from './conocimiento';
-import { conPermisoDeLaAppSql } from './memoria';
+import { conPermisoDeLaAppSql, enviadoConLineaSql } from './memoria';
 import { enlaceDeGuia, guiaPorRuta, respuestaDeGuia, buscarGuias } from './buscadorDocs';
 import { esCasoDeDinero } from './dinero';
 import { estaMolesta, pideHumano } from './identidad';
@@ -426,7 +426,7 @@ const queEntra = (ticket: boolean) =>
     ? `NOT EXISTS (SELECT 1 FROM camila_personas cp WHERE cp.usuario_id=p.usuario_id AND ${soloPersonasSql('cp')})
  AND (NOT (json_valid(p.datos_json) AND json_extract(p.datos_json,'$.desde') IS 'app')
  OR EXISTS (SELECT 1 FROM camila_personas cp WHERE cp.usuario_id=p.usuario_id AND ${conPermisoDeLaAppSql('cp')}))`
-    : `NOT (${soloPersonasSql('p')}) AND (m.canal<>'app' OR ${conPermisoDeLaAppSql('p')})`;
+    : `NOT (${soloPersonasSql('p')}) AND (m.canal<>'app' OR ${conPermisoDeLaAppSql('p')} OR ${enviadoConLineaSql('m')})`;
 function consulta(ticket: boolean, modo: 'analisis' | 'indice' | 'detalle' = 'analisis') {
   const tabla = ticket ? 'ticket_mensajes' : 'camila_mensajes';
   const llave = ticket ? 'ticket_id' : 'persona_id';

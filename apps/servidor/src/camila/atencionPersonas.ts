@@ -185,6 +185,41 @@ const PREGUNTA_SOBRE =
 /** Un trozo tras una coma que sigue la idea del anterior: «no usen mis datos, ni mis fotos, con IA». */
 const SIGUE = /^(ni|o|con|en|para|a|por|nor|or|with|in|into|to|for|by|and|y)\b/;
 
+/**
+ * C-CAMILA-ANDROID-SIN-PERMISO: las frases que propone `AVISO_DEL_NO` y las que dicen lo mismo valen sin nombrar la
+ * IA, con cualquier cosa delante. Detrás, solo el final de la oración: «no usen mis datos viejos» habla de otra
+ * cosa. Ante la duda se respeta el pedido.
+ */
+const FRASE_DEL_AVISO =
+  /(?:^| )no (?:quiero que )?(?:me )?(?:usen|use|uses|utilicen|utilice|utilices)(?: mas)? mis datos(?: mas)?(?: \||$)/;
+const FRASE_DEL_AVISO_EN =
+  /(?:^| )(?:(?:dont|don t|do not|never) use|(?:dont|don t|do not) want (?:you|them) to use|stop using) my data(?: \||$)/;
+/** Lo que la persona cuenta de sí misma no es un pedido: “I don’t use my data, I use wifi”. */
+const HABLA_DE_SI =
+  /(?:^| )(?:(?:i|we|they) (?:dont|don t|do not|never) use|(?:i|we|they|how to|want to) stop using) my data(?= |$)/g;
+/** Cortesía y énfasis: no cambian lo que pide. */
+const RELLENO =
+  / (?:por ?favor|porfa|please|muchas gracias|gracias|thanks|thank you|para nada|nunca mas|nunca|jamas|any ?more|at all|ever)(?= |$)/g;
+/**
+ * Minúsculas, sin acentos ni apóstrofos; cada signo o salto de línea queda como « | »: ahí acaba la oración. Sin el
+ * relleno, para que lo que quede tras la frase sea su complemento.
+ */
+const conCortes = (texto: string) =>
+  texto
+    .normalize('NFC')
+    .toLowerCase()
+    // «No usé mis datos» cuenta algo que pasó: se aparta antes de quitar los acentos, que lo igualan a «no use».
+    // «No usés» sí es un pedido: solo se aparta la palabra que acaba en «é».
+    .replace(/(us|utilic)é(?![a-z])/g, '$1aba')
+    .replace(/['’‘`´ʼ]/g, '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\S\r\n]+/g, ' ')
+    .replace(/[^a-z0-9 ]+/g, ' | ')
+    .replace(/ +/g, ' ')
+    .trim()
+    .replace(RELLENO, '');
+
 /** Las ideas de un mensaje: por frase y, dentro de ella, por coma, para no juntar lo que no va junto. */
 function ideas(texto: string) {
   const salida: string[] = [];
@@ -206,6 +241,9 @@ function ideas(texto: string) {
  * persona» o «no quiero que me conteste un robot» no lo son: eso pide una persona, no que se deje de usar la IA.
  */
 export function pideSinIa(texto: string): boolean {
+  const dicho = conCortes(texto);
+  if (FRASE_DEL_AVISO.test(dicho) || FRASE_DEL_AVISO_EN.test(dicho.replace(HABLA_DE_SI, '')))
+    return true;
   const dichas = ideas(texto);
   return dichas.some((entera, i) => {
     if (PREGUNTA_SOBRE.test(entera)) return false;

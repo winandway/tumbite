@@ -374,6 +374,12 @@ describe('C-PEDIDO-LO-RESUELVE-EL-EQUIPO: el Gerente, por el puente de su ciudad
       motivo: 'La foto salió borrosa',
     });
     expect(p.estado, JSON.stringify(p.datos)).toBe(200);
+    // C-PEDIDO-SE-SUBE: sin un vehículo donde subirlo, el plazo no pausa a nadie.
+    await g.m.DB.prepare(
+      "INSERT INTO vehiculos (id, conductor_id, tipo, placa, estado) VALUES ('v-suyo', ?, 'moto', 'EJ000', 'registrado')",
+    )
+      .bind(g.suyo.id)
+      .run();
     await g.m.DB.prepare(
       "UPDATE pedidos_reemplazo SET vence_en = datetime('now', '-1 hour') WHERE conductor_id = ?",
     )

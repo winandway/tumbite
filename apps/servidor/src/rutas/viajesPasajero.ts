@@ -1,4 +1,8 @@
-import { SIN_COBRO_ESPERANDO_AL_EQUIPO, SIN_COBRO_RECHAZADO } from '../cobroRetenido';
+import {
+  SQL_DEUDAS_SIN_FECHA,
+  SQL_TARIFAS_SIN_COMISION,
+  SQL_VIAJES_COLGADOS,
+} from '../saludViajesSql';
 import { exigirDireccionPermitida } from '../geobloqueo';
 import {
   LIMITES_REGLA_ESPERA,
@@ -94,6 +98,7 @@ import {
   MONEDA_SALDO_DIVOOX,
   cuentaConSaldo,
 } from '@tumbite/compartido';
+import { leerEmergencia } from '../panicoUbicacionNueva';
 import { avisoEmergenciaViaje } from '../avisos';
 import {
   TIPO_SMS_PANICO,
@@ -131,7 +136,7 @@ import { tasaDeOperacion, tasaParaFijar } from './tasasReferencia';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { esquemaParaOtro, llevaEfectivo, primerNombre, revisarParaOtro } from '../viajeTercero';
 import { abrirCobroViaje, propinaViaje, soltarCobroViaje } from '../viajesCobro';
-import { noAbordoDelViaje } from './viajeSinPin';
+import { noAbordoParaMostrar } from '../noAbordo';
 import { ESTADOS_ACTIVOS, crearViajeDeCotizacion, pinNuevo, programarViaje } from '../viajeCrear';
 import { revisarDesvio } from './seguridadViaje';
 import { enviarSms } from '../sms';
@@ -2026,6 +2031,8 @@ function viajePublico(f: FilaViajeCliente) {
     : null;
   return {
     id: f.id,
+    // C-DISTANCIA-POR-PAIS: decide millas o kilómetros en la app.
+    pais: f.pais,
     servicio: f.servicio_id,
     categoria: f.categoria ?? 'estandar',
     // C-CARGA: cuántos ayudantes van (solo en Carga).
@@ -2395,7 +2402,7 @@ viajesPasajero.get('/viajes/actual', async (c) => {
         // conductor» (la app ofrece ese botón cuando el código falla).
         ...(await codigoParaPasajero(db, f.id, f.estado)),
         // C-VIAJE-SIN-PIN: si ya avisó «No estoy en el vehículo» (la app deja de ofrecerlo).
-        noAbordo: await noAbordoDelViaje(db, f.id),
+        noAbordo: await noAbordoParaMostrar(db, f.id),
         // C-ESPERA-PUNTOS: los segundos buscando (del servidor) y los puntos de este viaje.
         esperaPuntos: await esperaPuntosDelViaje(db, u.id, f.id, f.estado),
       }
@@ -2449,7 +2456,7 @@ viajesPasajero.get('/viajes/:id', async (c) => {
     // C-PIN-CON-SALIDA: también aquí.
     ...(await codigoParaPasajero(db, f.id, f.estado)),
     // C-VIAJE-SIN-PIN: también aquí.
-    noAbordo: await noAbordoDelViaje(db, f.id),
+    noAbordo: await noAbordoParaMostrar(db, f.id),
     // C-ESPERA-PUNTOS: también aquí.
     esperaPuntos: await esperaPuntosDelViaje(db, u.id, f.id, f.estado),
   };
@@ -2886,17 +2893,12 @@ export async function registrarEmergencia(
   return { numero: numeroEmergencia(f?.pais), panicoId, toques: 1 };
 }
 
-const cuerpoEmergencia = z.object({
-  lat: z.number().min(-90).max(90).optional(),
-  lng: z.number().min(-180).max(180).optional(),
-});
-
 viajesPasajero.post('/viajes/:id/emergencia', async (c) => {
   const u = exigir(c, 'cliente');
   const id = c.req.param('id');
   if (!(await viajeDelCliente(base(c), u.id, id)))
     throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
-  const d = await leerCuerpo(c, cuerpoEmergencia);
+  const d = await leerEmergencia(c);
   return c.json(
     await registrarEmergencia(c, { operacionId: id, actorId: u.id, rol: 'pasajero', ...d }),
   );
@@ -3093,7 +3095,7 @@ viajesPasajero.get('/publico/viaje/:codigo/foto', async (c) => {
  */
 viajesPasajero.post('/publico/viaje/:codigo/emergencia', async (c) => {
   const v = await enlaceDeTercero(c);
-  const d = await leerCuerpo(c, cuerpoEmergencia);
+  const d = await leerEmergencia(c);
   return c.json(
     await registrarEmergencia(c, {
       operacionId: v.id,
@@ -3122,43 +3124,9 @@ viajesPasajero.post('/publico/viaje/:codigo/emergencia/:panico/respuesta', async
 export async function saludViajes(db: D1Database): Promise<'ok' | 'error'> {
   const f = await db
     .prepare(
-      `SELECT
-         -- Una sola pasada por las reservas de viajes (sin cruzar todo el libro con todas las
-         -- operaciones): el id del viaje sale de la referencia «reserva_viaje:<viaje>:<conductor>:…».
-         (SELECT COUNT(*) FROM (
-            SELECT r.op, r.cuenta_id FROM (
-              SELECT substr(l.referencia, 15, instr(substr(l.referencia, 15), ':') - 1) AS op,
-                     l.cuenta_id, l.monto, substr(l.referencia, -18) = ':cobrada:reservado' AS cobrada
-                FROM libro l
-               -- C-LECTURAS-SALUD: rango sobre la referencia (va por el índice único que ya
-               -- existe); el LIKE recorría el libro entero en cada llamada al canario.
-               WHERE l.referencia >= 'reserva_viaje:' AND l.referencia < 'reserva_viaje;'
-                 AND l.bolsillo = 'reservado') r
-            JOIN operaciones o ON o.id = r.op
-           WHERE o.estado_general IN ('terminada', 'cancelada', 'sin_conductor')
-             AND o.actualizado_en < datetime('now', '-10 minutes')
-             -- C-SALUD-VIAJES-EN-REVISION: el cobro que espera al equipo tiene lo apartado a propósito.
-             AND ${SIN_COBRO_ESPERANDO_AL_EQUIPO('o.id')}
-           GROUP BY r.op, r.cuenta_id
-          HAVING SUM(r.monto) != 0
-              OR (MAX(r.cobrada) = 0 AND o.estado_general = 'terminada' AND o.conductor_id = r.cuenta_id
-                  AND o.actualizado_en >= datetime('now', '-1 day')
-                  -- Rechazado por el equipo: la comisión volvió al conductor porque así se decidió.
-                  AND ${SIN_COBRO_RECHAZADO('r.op')}
-                  AND EXISTS (SELECT 1 FROM viajes v
-                               WHERE v.operacion_id = r.op AND v.estado = 'terminado')))) AS colgadas,
-         (SELECT COUNT(*) FROM deudas_pasajero WHERE estado = 'cobrada' AND cobrada_en IS NULL) AS huerfanas,
-         -- C-COMISION-MONEDA: una tarifa activa en una moneda que la comisión del país no cubre.
-         (SELECT COUNT(*) FROM tarifas_viaje t JOIN zonas z ON z.id = t.zona_id
-           WHERE t.activa = 1 AND EXISTS (SELECT 1 FROM politicas_financieras p
-                   WHERE p.servicio = CASE t.servicio_id WHEN 'carro' THEN 'car' ELSE 'ride' END
-                     AND p.tipo_cuenta = 'conductor' AND p.modalidad = 'prepago' AND p.activa = 1
-                     AND p.revision_legal_aprobada = 1 AND p.pais IN (z.pais, '*'))
-             AND NOT EXISTS (SELECT 1 FROM politicas_financieras p
-                   WHERE p.servicio = CASE t.servicio_id WHEN 'carro' THEN 'car' ELSE 'ride' END
-                     AND p.tipo_cuenta = 'conductor' AND p.modalidad = 'prepago' AND p.activa = 1
-                     AND p.revision_legal_aprobada = 1 AND p.pais IN (z.pais, '*')
-                     AND upper(p.moneda) = upper(t.moneda))) AS sin_comision`,
+      `SELECT (SELECT COUNT(*) FROM (${SQL_VIAJES_COLGADOS})) AS colgadas,
+              (SELECT COUNT(*) FROM (${SQL_DEUDAS_SIN_FECHA})) AS huerfanas,
+              (SELECT COUNT(*) FROM (${SQL_TARIFAS_SIN_COMISION})) AS sin_comision`,
     )
     .first<{ colgadas: number; huerfanas: number; sin_comision: number }>();
   return Number(f?.colgadas) === 0 && Number(f?.huerfanas) === 0 && Number(f?.sin_comision) === 0

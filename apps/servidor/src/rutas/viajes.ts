@@ -4,8 +4,6 @@ import { baseDeLaCelda, celdaQueAtiende, visitaDe } from '../visitasConductor';
 import { etapaDelViaje, rutaParaElMapa } from '../rutaMapaConductor';
 import { limiteIntentos } from '../seguridad';
 import { TEXTO_LIMITE_CREDITO, pagarDeudaAlGanar } from '../creditoConductor';
-import { contarViajePromo } from '../promoCarreras';
-import { contarViajeClienteConductor } from '../clientesConductor';
 import {
   SEGUNDOS_OFERTA_COMIDA,
   type EstadoOferta,
@@ -54,6 +52,7 @@ import {
   leerParadas,
   registrarEmergencia,
 } from './viajesPasajero';
+import { leerEmergencia } from '../panicoUbicacionNueva';
 import { responderPanico } from '../panicoCaso';
 import {
   cobrarReservaViaje,
@@ -111,7 +110,7 @@ import {
 
 /** Un texto de la base o null (columnas que pueden venir vacías). */
 const str = (x: unknown): string | null => (x == null ? null : String(x));
-import { revisarReferidos } from '../programaReferidos';
+import { contarViajeParaPremios } from '../viajeParaPremios';
 import {
   cerrarSaldoDeViaje,
   liberarSaldoViaje,
@@ -119,7 +118,6 @@ import {
   soltarSaldoConductor,
   tomarSaldoConductor,
 } from '../saldoCliente';
-import { contarViajeFidelidad } from '../saldoRegalos';
 import { aparatoDe } from './regalosDivoox';
 import {
   SQL_CUBRE_FUNDADOR,
@@ -211,6 +209,7 @@ import {
   exigirConfirmacionDelPasajero,
 } from './pinConSalida';
 import { CODIGO_CONFIRMAR_LEJOS, CONFIRMAR_LEJOS, PRIMERO_LLEGUE } from './viajeSinPin';
+import { enUnidadDelPais } from '../viajeSinPinTextos';
 
 export const viajes = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -235,7 +234,8 @@ async function miOperacion(c: Ctx, id: string, conductorId: string) {
               (SELECT q.tarifa_json FROM cotizaciones_viaje q WHERE q.operacion_id = o.id) AS tarifa_json,
               v.pasajero_nombre, v.rutina_id, v.metodo_pago, v.pago_movil_parte,
               (SELECT pm.estado FROM viajes_pago_movil pm WHERE pm.operacion_id = o.id) AS pago_movil_estado,
-              (SELECT p.nombre FROM usuarios p WHERE p.id = o.cliente_id) AS cliente_nombre
+              (SELECT p.nombre FROM usuarios p WHERE p.id = o.cliente_id) AS cliente_nombre,
+              (SELECT z.pais FROM zonas z WHERE z.id = o.zona_id) AS pais
          FROM operaciones o
          JOIN viajes v ON v.operacion_id = o.id WHERE o.id = ? AND o.conductor_id = ?`,
     )
@@ -259,6 +259,7 @@ async function miOperacion(c: Ctx, id: string, conductorId: string) {
       metodo_pago: string;
       pago_movil_parte: number | null;
       pago_movil_estado: string | null;
+      pais: string | null;
       cliente_nombre: string | null;
     }>();
   // C-UN-VIAJE-UN-CONDUCTOR: «llegué», «inicié» o cualquier paso de quien ya no es el dueño se rechaza
@@ -1272,6 +1273,8 @@ export function decidirInicioViaje(
    * confirmación, el 409 se la pide. `null`: no es un viaje de pasajeros sin código.
    */
   conPasajero: boolean | null = null,
+  /** C-DISTANCIA-POR-PAIS: la distancia del mensaje, en la unidad del país del viaje. */
+  pais: string | null = null,
 ): InicioViaje {
   const distanciaM = yo ? metrosEntre(yo, origen) : null;
   if (yo && distanciaM != null && distanciaM <= radioConPrecision(RADIO_LLEGADA_M, yo.precision_m))
@@ -1282,7 +1285,12 @@ export function decidirInicioViaje(
   if (pinPosible) throw new ErrorDatos(PIN_PARA_INICIAR, 'pin', 409, CODIGO_PIN_PARA_INICIAR);
   if (conPasajero === true) return { distanciaM, fuera: 'sin_codigo' };
   if (conPasajero === false)
-    throw new ErrorDatos(CONFIRMAR_LEJOS, 'conPasajero', 409, CODIGO_CONFIRMAR_LEJOS);
+    throw new ErrorDatos(
+      enUnidadDelPais(CONFIRMAR_LEJOS, pais),
+      'conPasajero',
+      409,
+      CODIGO_CONFIRMAR_LEJOS,
+    );
   throw new ErrorDatos(LEJOS_PARA_INICIAR, undefined, 409);
 }
 
@@ -1530,6 +1538,7 @@ viajes.post(
           pinBueno,
           esPasajero && conCodigo,
           conPasajero,
+          op.pais,
         );
       lejosConfirmado =
         conPasajero === true &&
@@ -1867,24 +1876,9 @@ viajes.post(
                     'We couldn’t confirm the route of this trip. Our team is reviewing it and will let you know; there’s nothing you need to do.',
                 },
         ).catch((e: unknown) => console.error('viajes: aviso del regalo en revisión', e));
-      // C-REFERIDOS-EQUIPOS: si el conductor o el pasajero son invitados, se revisa su premio (nunca frena).
-      const cliente = await db
-        .prepare('SELECT cliente_id FROM operaciones WHERE id = ?')
-        .bind(id)
-        .first<{ cliente_id: string }>();
-      for (const quien of [u.id, cliente?.cliente_id])
-        if (quien)
-          await revisarReferidos(db, quien).catch((e: unknown) =>
-            console.error('viajes: premio de referidos', e),
-          );
-      // C-SALDO-FIDELIDAD: el viaje real cuenta para el regalo por viajes de su ciudad (si está
-      // encendido; nace apagado). Nunca frena el cierre.
-      await contarViajeFidelidad(c.env, db, { operacionId: id, conductorId: u.id });
-      // C-PROMO-CARRERAS: la carrera pagada cuenta para el premio (si la promo corre). Nunca frena.
-      await contarViajePromo(c.env, db, { operacionId: id, conductorId: u.id });
-      // C-REFERIDOS-CLIENTES-CONDUCTOR: si el pasajero es cliente de un conductor, ese conductor gana su
-      // parte de la comisión de este viaje (si el programa está encendido). Nunca frena el cierre.
-      await contarViajeClienteConductor(c.env, db, id);
+      // Referidos, regalo por viajes, promo de carreras y quien trajo al cliente. Con el cobro en revisión
+      // no cuenta nada: se cuenta al aprobarlo. Nunca frena el cierre.
+      await contarViajeParaPremios(c.env, db, { operacionId: id, conductorId: u.id });
       // C-BS-REFERENCIA y C-BS-EN-MANO: en la pantalla de cobro, lo cobrado en mano en bolívares con
       // la tasa del viaje (si no se fijó al cotizar, se fija ahora); queda guardado con él. Con
       // tarjeta no hay nada en mano: ni bolívares ni monto guardado.
@@ -2317,13 +2311,7 @@ viajes.post('/conductor/operaciones/:id/emergencia', async (c) => {
   const u = exigir(c, 'repartidor');
   const id = c.req.param('id');
   await miOperacion(c, id, u.id);
-  const d = await leerCuerpo(
-    c,
-    z.object({
-      lat: z.number().min(-90).max(90).optional(),
-      lng: z.number().min(-180).max(180).optional(),
-    }),
-  );
+  const d = await leerEmergencia(c);
   return c.json(
     await registrarEmergencia(c, { operacionId: id, actorId: u.id, rol: 'conductor', ...d }),
   );

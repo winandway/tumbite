@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { type Api, ErrorApi, type Idioma, VERSION_AVISO_IA } from '@tumbite/compartido';
+import { type Api, ErrorApi, type Idioma, versionAvisoIa } from '@tumbite/compartido';
 import { Boton, COLOR, FUENTE, Icono, Text } from '@tumbite/movil';
 import { ContenidoDetalleAvisoIa } from './DetalleAvisoIa';
 import { IconoDocumentoFeliz } from './IconoDocumentoFeliz';
@@ -33,7 +33,7 @@ export function AvisoIa({
   /** Solo para las pruebas: la plataforma real sale de `Platform.OS`. */
   plataforma?: 'ios' | 'android' | 'web';
 }) {
-  const t = textosAvisoIa(idioma);
+  const t = textosAvisoIa(idioma, plataforma);
   const [marcada, setMarcada] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [detalle, setDetalle] = useState(false);
@@ -63,7 +63,7 @@ export function AvisoIa({
         acepto,
         plataforma,
         desde,
-        aviso: VERSION_AVISO_IA,
+        aviso: versionAvisoIa(plataforma),
       });
       await alListo(acepto);
     } catch (x) {
@@ -78,6 +78,7 @@ export function AvisoIa({
     return (
       <ContenidoDetalleAvisoIa
         idioma={idioma}
+        plataforma={plataforma}
         alCerrar={() => setDetalle(false)}
         alAceptar={() => {
           setLeido(true);

@@ -3,10 +3,12 @@
 // (`node scripts/devex/novedades.mjs nueva novedad-AAAA-MM-DD-algo`). Las reglas del texto están en
 // apps/servidor/src/novedades/tipo.ts (C-AVISOS-GENERALES, C-NOVEDADES-UN-ARCHIVO).
 import type { NovedadConductores } from './novedades/tipo';
+import novedad_2026_12_26_pedido_de_nuevo from './novedades/novedad-2026-12-26-pedido-de-nuevo';
 import novedad_2026_12_26_foto_del_vehiculo from './novedades/novedad-2026-12-26-foto-del-vehiculo';
 import novedad_2026_12_26_deuda_pago_movil from './novedades/novedad-2026-12-26-deuda-pago-movil';
 import novedad_2026_12_26_credito_avisos from './novedades/novedad-2026-12-26-credito-avisos';
 import novedad_2026_12_26_camiones from './novedades/novedad-2026-12-26-camiones';
+import novedad_2026_12_26_ayuda_sin_permiso from './novedades/novedad-2026-12-26-ayuda-sin-permiso';
 import novedad_2026_12_26_ayuda_para_recargar from './novedades/novedad-2026-12-26-ayuda-para-recargar';
 import novedad_2026_12_23_senal_y_camara from './novedades/novedad-2026-12-23-senal-y-camara';
 import novedad_2026_12_23_driver_sin_senal from './novedades/novedad-2026-12-23-driver-sin-senal';
@@ -54,10 +56,12 @@ export type { NovedadConductores } from './novedades/tipo';
 
 // prettier-ignore
 export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
+  novedad_2026_12_26_pedido_de_nuevo,
   novedad_2026_12_26_foto_del_vehiculo,
   novedad_2026_12_26_deuda_pago_movil,
   novedad_2026_12_26_credito_avisos,
   novedad_2026_12_26_camiones,
+  novedad_2026_12_26_ayuda_sin_permiso,
   novedad_2026_12_26_ayuda_para_recargar,
   novedad_2026_12_23_senal_y_camara,
   novedad_2026_12_23_driver_sin_senal,

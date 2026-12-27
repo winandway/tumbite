@@ -289,6 +289,58 @@ describe('C-CAMIONES-RESERVA-COMISION: el dinero de punta a punta', () => {
     expect(await cortes()).toEqual([{ monto: 600, comision: 600 }]);
   });
 
+  it('una semana con viajes y un flete: cuenta el viaje, el flete entregado y nada retenido', async () => {
+    const { s, ana } = await enFlota();
+    await sql(
+      s,
+      "INSERT INTO config (clave, valor) VALUES (?, '1') ON CONFLICT(clave) DO UPDATE SET valor = '1'",
+      CLAVE_COBRO_SEMANAL,
+    );
+    await sql(s, 'PRAGMA foreign_keys = OFF');
+    const viaje = (id: string, comision: number) =>
+      sql(
+        s,
+        `INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+         VALUES (?1, ?2, 'prepago', 'VE', 'USD', ?3, 'reserva_viaje:car', 'reserva_viaje:' || ?1 || ':' || ?2 || ':prepago')`,
+        id,
+        ana.id,
+        -comision,
+      );
+    await viaje('viaje-normal', 100);
+    // C-INICIO-IMPOSIBLE-DE-OLVIDAR: este viaje espera al equipo, así que todavía no se cobra.
+    await viaje('viaje-en-revision', 200);
+    await sql(
+      s,
+      `INSERT INTO cobros_viaje_revision (operacion_id, cliente_id, conductor_id, metodo_pago, monto, moneda)
+       VALUES ('viaje-en-revision', ?, ?, 'efectivo', 1000, 'USD')`,
+      s.cliente.id,
+      ana.id,
+    );
+    const hecho = await contratar(s, ana, 4_000);
+    await entregar(ana, hecho.acuerdo);
+    await contratar(s, ana, 2_000);
+    const enDias = (n: number) => new Date(Date.now() + n * 86_400_000);
+    const cortes = async () =>
+      (
+        await s.m.DB.prepare(
+          "SELECT monto, comision FROM flota_cortes WHERE tipo = 'corte' ORDER BY semana",
+        ).all()
+      ).results;
+    await relojFlota(null, s.m.DB, enDias(7));
+    expect(await cortes()).toEqual([{ monto: 700, comision: 700 }]);
+    // El equipo lo aprueba a la semana siguiente: entra en esa, una vez, y el flete no se repite.
+    await sql(
+      s,
+      "UPDATE cobros_viaje_revision SET estado = 'aprobado', resuelto_en = ?",
+      enDias(7).toISOString().slice(0, 19).replace('T', ' '),
+    );
+    await relojFlota(null, s.m.DB, enDias(14));
+    expect(await cortes()).toEqual([
+      { monto: 700, comision: 700 },
+      { monto: 200, comision: 200 },
+    ]);
+  });
+
   it('su dinero a favor paga el flete entregado aunque tenga otro apartado', async () => {
     const { s, ana } = await enFlota(600);
     await sql(

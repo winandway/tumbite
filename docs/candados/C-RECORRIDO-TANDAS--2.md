@@ -1,5 +1,6 @@
 ## C-RECORRIDO-TANDAS — el recorrido completo corre en tres tandas en paralelo y avisa al 70 % de su tiempo (16 nov 2026, Gerencia) — todos los países
 
+- **26 dic 2026: lo vigente está en `C-RECORRIDO-TANDAS.md`** (tandas repartidas solas por la medición de la nube). Lo de abajo es historia.
 - **21 nov 2026: cuatro tandas.** La tanda 3 («todo lo demás») ya tardaba 19 min 39 s en una corrida verde y se cortó a los 20 minutos tres veces seguidas, frenando toda publicación. «Todo lo demás» se reparte ahora entre la 3 y la 4, alternando los archivos en orden alfabético (`scripts/recorrido/tandas.mjs`; una prueba nueva entra sola en una de las dos), y la corrida tiene `tanda: [1, 2, 3, 4]`. No se subió ningún límite. Candado: `apps/servidor/src/recorridoTandas.test.ts` (cuatro tandas, todas las pruebas una sola vez, la 3 y la 4 parejas).
 
 - **Qué se rompió:** el paso «Recorrido completo de un pedido» de la verificación del principal se pasó de su límite de 20 minutos tres veces seguidas (corridas 43977684230, 43998038483 y 44005126278), y producción no avanzaba. No fallaba ninguna prueba.

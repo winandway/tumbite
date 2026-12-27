@@ -194,13 +194,15 @@ test('el panel del superadmin se ve bien a 375 px en cada pantalla', async ({
        VALUES ('rest-celular-ok-${id}', '${duenoOk.usuario.id}', 'Pizza House ${id}', '100 Biscayne Blvd, Miami, FL 33132', 25.77, -80.19, 'inicial', 'aprobado', 1, 'US-FL-MIAMI')`);
   // Ciudades en varios estados de dos países: así País queda en «Todos» y Estado trae una lista
   // (el caso que vio Richard: Bolívar, Florida, Mérida, Michigan…).
-  for (const [zid, nombre, pais, tz] of [
-    ['VE-BOL-CIUDADBOLIVAR', 'Ciudad Bolívar', 'VE', 'America/Caracas'],
-    ['VE-MER-ELVIGIA', 'El Vigía', 'VE', 'America/Caracas'],
-    ['US-MI-NOVI', 'Novi', 'US', 'America/Detroit'],
+  // C-RECORRIDO-TANDAS: en su sitio de verdad. La base es de toda la tanda: con un punto falso, la prueba
+  // que después pedía un viaje en Novi recibía «Todavía no llegamos a esa dirección».
+  for (const [zid, nombre, pais, tz, lat, lng] of [
+    ['VE-BOL-CIUDADBOLIVAR', 'Ciudad Bolívar', 'VE', 'America/Caracas', 8.1292, -63.5409],
+    ['VE-MER-ELVIGIA', 'El Vigía', 'VE', 'America/Caracas', 8.6219, -71.6506],
+    ['US-MI-NOVI', 'Novi', 'US', 'America/Detroit', 42.4806, -83.4755],
   ])
     sql(`INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa)
-         VALUES ('${zid}', '${nombre}', '${pais}', 'USD', '${tz}', 10, -70, 15, 1)`);
+         VALUES ('${zid}', '${nombre}', '${pais}', 'USD', '${tz}', ${lat}, ${lng}, 15, 1)`);
   const fallasEstado: string[] = [];
   for (const ancho of [375, 700]) {
     const c = await browser.newContext({

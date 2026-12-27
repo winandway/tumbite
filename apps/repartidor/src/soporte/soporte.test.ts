@@ -40,6 +40,52 @@ describe('C-CAMILA-CHAT en Driver', () => {
     expect(chat).toMatch(/<Boton[\s\S]*?enFila\s*\/>/);
   });
 
+  /** C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026): las condiciones de la línea, leídas del código. */
+  it('en Android la línea va entera junto a la casilla, con su enlace y sin botón de pedir una persona, y solo si algo suyo va al proveedor', () => {
+    const chat = leer('soporte', 'ChatSoporteApp.tsx');
+    // Encima de la casilla y después de la captura y los avisos: con teclado o captura lista sigue a la vista.
+    const linea = chat.indexOf('<LineaIaApp');
+    expect(linea).toBeGreaterThan(chat.indexOf('testID="chat-captura-lista"'));
+    expect(linea).toBeLessThan(chat.indexOf('testID="chat-soporte-casilla"'));
+    // Nada entre la línea y la fila de «Enviar».
+    expect(chat.slice(linea, chat.indexOf('testID="chat-soporte-casilla"'))).toMatch(
+      /^<LineaIaApp idioma=\{idioma\} \/> : null\}\s*<FilaConBoton>\s*<TextInput/,
+    );
+    // Entera: sin recortar, sin «Leer más» y sin quitarle la letra grande del teléfono.
+    const pieza = chat.slice(
+      chat.indexOf('function LineaIaApp('),
+      chat.indexOf('type FotoElegida'),
+    );
+    expect(pieza).toContain('{t.linea}');
+    expect(pieza).not.toMatch(
+      /numberOfLines|ellipsizeMode|allowFontScaling|maxFontSizeMultiplier|eerMas/,
+    );
+    expect(pieza).toContain('abrirPagina(enlacePrivacidad(idioma))');
+    // Un «no» de antes ya no esconde la línea; de quien pidió que no usen sus datos con IA no sale nada.
+    expect(chat).toContain('MARCA_LINEA !== null && !hilo?.soloPersonas');
+    expect(chat).toContain(
+      '...(conLinea ? { avisoIa: conAviso ? MARCA_AVISO : MARCA_LINEA } : {})',
+    );
+    // Al adjuntar una captura: en el iPhone el texto del permiso; en Android, el que dice lo de la línea, y a
+    // quien pidió que no se usen sus datos con IA, el que no nombra al proveedor.
+    expect(chat).toMatch(
+      /MARCA_LINEA === null\s*\? t\.capturaPrivada\s*: conLinea\s*\? t\.capturaPrivadaLinea\s*: t\.capturaPrivadaEquipo/,
+    );
+    expect(chat).toContain('conLinea={conLinea}');
+    // Sin botón de pedir una persona (orden de Richard, 26 dic 2026): se pide escribiéndolo.
+    expect(pieza).not.toMatch(/Pressable|Boton/);
+    expect(chat).not.toMatch(/chat-linea-ia-persona|prefieroPersona|pidePersona|directo/);
+  });
+
+  it('el aviso de arriba sale solo a quien el servidor dice, fuera del iPhone, y no tiene nada que tocar', () => {
+    const chat = leer('soporte', 'ChatSoporteApp.tsx');
+    expect(chat).toContain('const conAviso = conLinea && hilo?.avisoDelNo === true;');
+    expect(chat).toContain('avisoDelNo: r.avisoDelNo,');
+    const aviso = chat.slice(chat.indexOf('{conAviso ? ('), chat.indexOf('<ScrollView\n'));
+    expect(aviso).toContain('{enIdioma(AVISO_DEL_NO, idioma)}');
+    expect(aviso).not.toMatch(/onPress|Boton|Pressable|numberOfLines|allowFontScaling/);
+  });
+
   it('la casilla se vacía antes de la espera de «escribiendo»: lo que se escribe mientras tanto no se borra', () => {
     const chat = leer('soporte', 'ChatSoporteApp.tsx');
     expect(chat.indexOf('await b.limpiar();')).toBeGreaterThan(-1);

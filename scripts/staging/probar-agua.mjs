@@ -141,7 +141,6 @@ ok(
   }),
   'configurar la recarga',
 );
-ok(await resto('PATCH', '/datos/mi-restaurante/abierto', { abierto: true }), 'abrir');
 if (!ok(await resto('GET', '/datos/restaurante/cuenta-cobro'), 'cuenta').cuenta)
   ok(
     await resto('POST', '/datos/restaurante/cuenta-cobro', {
@@ -153,6 +152,8 @@ if (!ok(await resto('GET', '/datos/restaurante/cuenta-cobro'), 'cuenta').cuenta)
     }),
     'pago móvil de la recargadora',
   );
+// C-COMERCIO-LISTA-UNICA: se abre DESPUÉS de cargar la cuenta (sin ella el local no enciende).
+ok(await resto('PATCH', '/datos/mi-restaurante/abierto', { abierto: true }), 'abrir');
 casos.push('la recargadora de El Vigía quedó aprobada, en modo recarga y abierta');
 
 // El repartidor (sin saldo) es el que hace la recarga; el otro se desconecta.

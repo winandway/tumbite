@@ -46,6 +46,26 @@ describe('revisión del inicio nuevo', () => {
     expect(f).toMatch(/if \(!terminado\) yaRevisado = false/);
   });
 
+  // 26 dic 2026, visto en el emulador en español: «regalo en» (blanco) se montaba sobre la foto blanca.
+  it('la oferta del día: el texto y el código terminan antes de donde empieza la foto', () => {
+    const f = leer('inicio', 'PiezasInicio.tsx');
+    const estilo = (n: string) => {
+      const desde = f.indexOf(`\n  ${n}: {`);
+      expect(desde, n).toBeGreaterThan(0);
+      return f.slice(desde, f.indexOf('}', desde));
+    };
+    const pct = (s: string, c: string) => parseInt(s.split(`${c}: '`)[1] ?? '', 10);
+    const relleno = Number(/paddingHorizontal: (\d+)/.exec(estilo('promo'))?.[1]);
+    for (const ancho of [288, 328, 380, 608]) {
+      const foto = (ancho * pct(estilo('promoFoto'), 'left')) / 100;
+      for (const n of ['promoEtiqueta', 'promoTitulo', 'promoCodigo'])
+        expect(
+          relleno + ((ancho - 2 * relleno) * pct(estilo(n), 'maxWidth')) / 100,
+          `${n} a ${ancho}`,
+        ).toBeLessThan(foto);
+    }
+  });
+
   // C-PORTADA-FUNDIDA (18 nov 2026): la imagen del banner no es un cuadro pegado a la derecha: ocupa
   // la mitad derecha a sangre, de arriba abajo, y se desvanece hacia la izquierda en el degradado.
   it('la imagen de la portada va a sangre en la mitad derecha y se funde con el degradado', () => {

@@ -149,6 +149,17 @@ jobs:
           RELOJ_SECRETO: ${{ steps.vp.outputs.reloj }}
           VUELTA_PRUEBAS: rama-peru-${{ github.run_id }}-${{ github.run_attempt }}
         run: node scripts/staging/probar-moto-peru.mjs
+      # C-GUIONES-CIERRAN-COLGADOS (26 dic 2026): si el último commit de la rama lleva «[carro-cortado]», una
+      # vuelta de Carro muere a propósito detenida en una parada (como cuando un empuje nuevo cancela la
+      # corrida) y el paso siguiente tiene que levantarse solo. Sin la marca no corre: cero minutos.
+      - name: Carro cortado a mitad de un viaje (solo si el commit lo pide)
+        if: ${{ !cancelled() && steps.vp.outputs.stripe == 'si' && contains(github.event.head_commit.message, '[carro-cortado]') }}
+        env:
+          URL_PRUEBAS: ${{ steps.vp.outputs.url }}
+          RELOJ_SECRETO: ${{ steps.vp.outputs.reloj }}
+          VUELTA_PRUEBAS: rama-corte-${{ github.run_id }}-${{ github.run_attempt }}
+          CORTAR_EN: parada
+        run: node scripts/staging/probar-carro.mjs
       - name: Carro de punta a punta (El Vigía, reserva, Detroit con tarjeta de prueba y propina)
         if: ${{ !cancelled() && steps.vp.outputs.stripe == 'si' }}
         env:

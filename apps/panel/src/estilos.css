@@ -6453,15 +6453,10 @@ a.enlace-boton:visited,
   line-height: 1.35;
   color: #666b73;
 }
-.chat-soporte-linea-ia a,
-.chat-soporte-linea-ia .enlace {
+.chat-soporte-linea-ia a {
   color: #666b73;
   font-size: inherit;
   text-decoration: underline;
-  padding: 0;
-  background: none;
-  border: 0;
-  cursor: pointer;
 }
 .chat-soporte-casilla {
   display: flex;
@@ -6527,12 +6522,6 @@ a.enlace-boton:visited,
   padding: 10px 16px;
   border-top: 1px solid #e3e6eb;
   background: #fff;
-}
-.chat-soporte-captura-aviso {
-  margin: 0;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #101010;
 }
 .chat-soporte-captura-botones {
   display: flex;
@@ -11136,6 +11125,9 @@ a.enlace-boton:visited,
 }
 .historial-desconexion.fuera .historial-desconexion-que > strong {
   color: #c20a1a;
+}
+.historial-desconexion.dentro .historial-desconexion-que > strong {
+  color: #0d7a3a;
 }
 @media (max-width: 640px) {
   .historial-desconexion {

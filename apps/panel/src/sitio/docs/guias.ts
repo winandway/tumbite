@@ -2246,7 +2246,7 @@ const es: SeccionDocs[] = [
         ],
         pasos: [
           'Deja la app o el panel de Divoox abiertos mientras tu tienda está abierta.',
-          'Si recibes el aviso «Tu tienda no está recibiendo pedidos», revisa la conexión y abre la app o el panel.',
+          'Si recibes el aviso de que tu negocio no está recibiendo pedidos, revisa la conexión y abre la app o el panel.',
           'En cuanto lo abres, tu tienda vuelve sola y te llega el aviso «Ya recibes pedidos otra vez».',
         ],
       },
@@ -2313,11 +2313,13 @@ const es: SeccionDocs[] = [
         id: 'activation-checklist',
         titulo: 'Lista para abrir: qué necesitas antes de recibir pedidos',
         resumen:
-          'Antes de encender «Recibiendo pedidos», tu restaurante necesita teléfono, dirección con pin, horario y al menos un plato con precio. La lista te dice qué falta.',
+          'Antes de encender «Recibiendo pedidos», tu restaurante necesita teléfono, dirección con pin, horario, al menos un plato con precio y su foto de portada. La lista te dice qué falta.',
         explicacion: [
           'En «Mi restaurante» ves la lista «Lista para abrir». Cada punto aparece con una marca verde cuando está cumplido.',
-          'Lo obligatorio: el teléfono del restaurante (para que el repartidor o nuestro equipo te ubiquen), la dirección con el pin en el mapa (para que el repartidor llegue), el horario cargado (al menos un turno) y al menos un plato disponible con precio. Sin eso, el botón de abrir no enciende y te dice por qué.',
-          'Lo recomendado: al menos 5 platos con foto (los restaurantes con fotos venden mucho más) y la cuenta de cobro conectada y activada para retirar tu dinero (el punto se marca listo cuando Stripe confirma tu cuenta; mientras tanto, tus ventas se acumulan en tu billetera).',
+          'Lo obligatorio: el teléfono del restaurante (para que el repartidor o nuestro equipo te ubiquen), la dirección con el pin en el mapa (para que el repartidor llegue), el horario cargado (al menos un turno), al menos un plato disponible con precio y la foto de portada de tu negocio (la pedimos para aprobarlo). Sin eso, el botón de abrir no enciende y te dice por qué.',
+          'Donde el cliente te paga directo a ti, también es obligatoria la cuenta donde recibes tu dinero: sin ella el cliente no podría pagarte, así que el negocio no se enciende hasta que la cargues.',
+          'En Divoox Merchant, lo que te falta sale arriba del inicio. Toca cada punto y te lleva directo a completarlo.',
+          'Lo recomendado: al menos 5 platos con foto (los restaurantes con fotos venden mucho más). Donde el pago pasa por la app, la cuenta de cobro para retirar tu dinero también es recomendada: mientras la conectas, tus ventas se acumulan en tu billetera.',
           'Cuando todo lo obligatorio está listo, la lista dice «Todo listo para abrir» y puedes recibir pedidos.',
         ],
         capturas: [
@@ -2333,7 +2335,7 @@ const es: SeccionDocs[] = [
         ],
         pasos: [
           'Entra a «Mi restaurante» y mira la lista «Lista para abrir».',
-          'Completa lo que falte: teléfono, dirección con pin, horario y un plato con precio.',
+          'Completa lo que falte: teléfono, dirección con pin, horario, un plato con precio, la foto de portada y, donde el cliente te paga directo, tu cuenta para recibir el dinero.',
           'Toca «Abrir y recibir pedidos».',
         ],
       },
@@ -2690,7 +2692,7 @@ const es: SeccionDocs[] = [
           'Cargar cientos de productos a mano lleva días. Con «Leer la foto» le tomas una foto al empaque o a la etiqueta y Divoox rellena el nombre, la marca, la categoría, el tamaño y el precio. Solo llena lo que está vacío: lo que ya escribiste no se toca.',
           'Si tienes una lista de precios, un cartel o una factura, usa «Foto de una lista de precios»: leemos cada producto con su precio y te mostramos la misma vista previa de la planilla, con cuántos productos se crean y si alguna fila tiene un error. Nada se guarda hasta que tú lo confirmas.',
           'Sirve en el panel de la computadora y en la app Divoox Merchant del celular. Si tu lista está en otra moneda, el precio se pasa con la tasa del día.',
-          'La primera vez te pedimos permiso: para leer la foto la mandamos a un proveedor de inteligencia artificial. Si dices que no, la foto no se manda y escribes los datos a mano. Si dijiste que no, cambias de opinión tocando otra vez el botón de la foto. Si diste tu permiso, lo quitas cuando quieras con «Quitar mi permiso»: en la app, en «Más»; en el panel, en «Productos».',
+          'No tienes que aceptar nada para leer la foto: tocas el botón y listo. Junto al botón, una línea te recuerda que un proveedor externo la procesa. Solo en el iPhone la app te pregunta la primera vez, porque su tienda lo exige: si dices que no, escribes los datos a mano, y si dijiste que sí lo quitas cuando quieras en «Más».',
         ],
         capturas: [
           {
@@ -4840,7 +4842,7 @@ const es: SeccionDocs[] = [
           'Escríbenos por el chat de divoox.com, por el chat de Divoox Driver o por correo. Es la misma conversación por cualquier camino, te responde Camila Campos, del equipo de soporte, y una persona del equipo cuando lo pidas.',
         explicacion: [
           'Camila Campos, del equipo de soporte de Divoox, te ayuda a registrarte, a mandar tus papeles, a entender tu saldo y la comisión, a recibir tu regalo de arranque cuando te toca y a revisar qué le falta a tu cuenta para activarse.',
-          'En el chat de la web escribes de una vez. Debajo de la casilla, una línea te dice cómo procesamos tus mensajes y tiene el enlace a la privacidad y «Prefiero que me atienda una persona»: si lo tocas, Camila le pasa tu conversación al equipo y te responde una persona, aquí mismo. En Divoox Driver vale el permiso que diste en la pantalla «Verificamos tus documentos en segundos»; lo cambias cuando quieras en Perfil.',
+          'En el chat de la web escribes de una vez. Junto a la casilla, una línea te dice qué pasa con tus mensajes al enviarlos y tiene el enlace a la privacidad. En Divoox Driver para Android también escribes de una vez: la línea va encima de la casilla, con su enlace a la privacidad. En iPhone vale el permiso que diste en la pantalla «Verificamos tus documentos en segundos»; lo cambias cuando quieras en Perfil.',
           'Si le preguntas si es una persona, siempre te dice la verdad. Y si prefieres hablar con alguien del equipo, escribe «hablar con una persona»: abre un caso y una persona del equipo te responde en la misma conversación.',
           'Es una sola conversación por persona. Si empiezas por correo y sigues por el chat de la app, Camila ya sabe lo que hablaron. En la web, sin entrar a tu cuenta, puedes unir el chat con tu correo con un código de seis números.',
           'Para mirar tu cuenta, Camila necesita saber que es la tuya: entra al chat desde Divoox Driver o desde divoox.com con tu cuenta, o escríbele desde el correo confirmado de tu cuenta. Por WhatsApp hace falta tu celular confirmado: en la app, en «Confirma tu celular», toca «Verificar por WhatsApp». En divoox.com sin entrar, confirma tu correo en el chat con el código que te enviamos. Nunca te pide tu contraseña.',
@@ -4851,7 +4853,7 @@ const es: SeccionDocs[] = [
           'Para reportarlo, Camila reúne cuatro cosas: qué pasó, en qué parte te pasó, tu nombre y un correo o teléfono para avisarte. Si le das varias en un mismo mensaje, las anota todas y no te las vuelve a preguntar. Si entraste con tu cuenta, tu nombre y tu contacto ya los tiene. Si prefieres no dar tu nombre o un contacto, díselo: el reporte se hace igual.',
           'Al terminar, Camila te dice lo que entendió, te da tu número de caso (empieza por F-) y te dice cómo te va a avisar. Cuando el equipo lo arregle, el aviso te llega a ese contacto y queda escrito en tu chat.',
           'Camila te recuerda: si vuelves desde el mismo aparato o con tu cuenta, no te pide otra vez tu nombre ni tu contacto, y si le preguntas «¿cómo va mi caso?» te dice en qué va.',
-          'Las capturas que mandas por el chat son privadas: las ven el equipo de Divoox y nuestra asistente, para entender el problema. En el chat de la app, nuestra asistente las lee solo si diste tu permiso. Se borran solas a los 90 días y también al borrar tu cuenta.',
+          'Las capturas que mandas por el chat son privadas: las ven el equipo de Divoox y nuestra asistente, para entender el problema. En el chat de la app para iPhone, nuestra asistente las lee solo si diste tu permiso. Se borran solas a los 90 días y también al borrar tu cuenta.',
         ],
         capturas: [
           {
@@ -4870,24 +4872,9 @@ const es: SeccionDocs[] = [
             pie: 'En Divoox Driver, abre el menú y toca «Ayuda».',
           },
           {
-            src: '/docs/camila-permiso-web-es.webp',
-            alt: 'El chat de soporte de la web listo para escribir, con la línea de privacidad y «Prefiero que me atienda una persona» debajo de la casilla.',
-            pie: 'En la web escribes de una vez; la línea de debajo explica cómo procesamos tus mensajes.',
-          },
-          {
-            src: '/docs/camila-permiso-driver-es.webp',
-            alt: 'El chat «Habla con soporte» de Divoox Driver con el mismo aviso de permiso y sus dos botones.',
-            pie: 'En Divoox Driver el aviso es el mismo. Puedes cambiar tu respuesta después en Cuenta → «Mis datos y vehículo».',
-          },
-          {
             src: '/docs/camila-driver-chat-es.webp',
             alt: 'Chat «Habla con soporte» en Divoox Driver con una pregunta sobre el saldo y la respuesta de Camila Campos, del equipo de soporte.',
             pie: 'Escribe tu pregunta y Camila te responde en la misma pantalla.',
-          },
-          {
-            src: '/docs/camila-web-adjuntar-es.webp',
-            alt: 'El chat de soporte de la web con «Adjunta tu captura de pantalla»: los botones «Subir desde archivos» y «Tomar foto», y el aviso de tapar contraseñas y tarjetas.',
-            pie: 'Toca «Adjuntar captura» y elige la imagen o toma la foto.',
           },
           {
             src: '/docs/camila-web-adjuntada-es.webp',
@@ -4936,7 +4923,7 @@ const es: SeccionDocs[] = [
         explicacion: [
           'El correo funciona igual que el chat. Si respondes a un correo de Camila Campos, del equipo de soporte, tu mensaje entra a tu conversación y la respuesta te llega por correo, en el mismo hilo, con el mismo asunto.',
           'Por correo la respuesta es más completa que en el chat: te explica qué pasa, te da todos los pasos numerados y, cuando hay una guía de Docs para tu pregunta, te deja el botón «Ver la guía con capturas».',
-          'Es una sola conversación por persona. Lo que escribiste por correo aparece en tu chat de la app y de la web, y lo que hablaste en el chat Camila lo recuerda cuando le escribes por correo si diste tu permiso en la app. Si no lo diste, por correo recuerda lo que escribiste por WhatsApp y por correo, y lo del chat lo ve el equipo.',
+          'Es una sola conversación por persona. Lo que escribiste por correo aparece en tu chat de la app y de la web, y lo que hablaste en el chat Camila lo recuerda cuando le escribes por correo. En la app para iPhone, solo si diste tu permiso ahí: si no lo diste, lo de ese chat lo ve el equipo.',
           'Si prefieres que te atienda una persona del equipo, escríbelo en el correo («quiero hablar con una persona»). Su respuesta te llega también por correo, en el mismo hilo, firmada con su nombre.',
           'Puedes adjuntar una imagen, por ejemplo la captura de un error. Camila la lee igual que en el chat y, si es un fallo de la app, lo reporta al equipo técnico con tu número de caso.',
           'Para cuidar tu cuenta, Camila solo revisa los datos de una cuenta cuando el correo llega desde la dirección confirmada de esa cuenta. Si escribes desde otra dirección, te ayuda con todo lo demás, pero no mira ni cuenta nada de la cuenta. Nunca te pide tu contraseña por correo.',
@@ -7057,7 +7044,7 @@ const es: SeccionDocs[] = [
         resumen:
           'En «Mis casos de ayuda» puedes adjuntar hasta tres capturas de pantalla por mensaje, para que el equipo vea exactamente lo que ves tú.',
         explicacion: [
-          'Una captura vale más que muchas palabras: muestra el error, el pedido o la pantalla tal como la ves. Divoox la guarda en privado: la ve el equipo de soporte, con un enlace que vence, y también la lee nuestra asistente. En el chat de la app, nuestra asistente la lee solo si diste tu permiso.',
+          'Una captura vale más que muchas palabras: muestra el error, el pedido o la pantalla tal como la ves. Divoox la guarda en privado: la ve el equipo de soporte, con un enlace que vence, y también la lee nuestra asistente. En el chat de la app para iPhone, nuestra asistente la lee solo si diste tu permiso.',
           'Primero toma la captura en tu celular: en iPhone, botón lateral y subir volumen a la vez; en Android, encendido y bajar volumen a la vez. Queda en tu galería.',
           'Abre tu caso en «Mis casos de ayuda» (clientes: en tu cuenta; repartidores: en Soporte; restaurantes: en Configuración) y toca «Adjuntar captura». Elige hasta tres imágenes de tu galería.',
           'Antes de enviar ves la miniatura de cada una; si te equivocaste, toca «Quitar». Puedes escribir un mensaje o mandar solo las capturas.',
@@ -7086,7 +7073,7 @@ const es: SeccionDocs[] = [
           'Toca «Adjuntar captura» y elige hasta tres imágenes.',
           'Revisa las miniaturas y toca «Enviar».',
         ],
-        nota: 'Las capturas que mandas por el chat no se publican: las ven el equipo de soporte de Divoox y nuestra asistente. En el chat de la app, nuestra asistente las ve solo si diste tu permiso.',
+        nota: 'Las capturas que mandas por el chat no se publican: las ven el equipo de soporte de Divoox y nuestra asistente. En el chat de la app para iPhone, nuestra asistente las ve solo si diste tu permiso.',
       },
       {
         id: 'support',
@@ -9312,7 +9299,7 @@ const en: SeccionDocs[] = [
         ],
         pasos: [
           'Keep the Divoox app or panel open while your store is open.',
-          'If you get the “Your store isn’t receiving orders” notification, check your connection and open the app or panel.',
+          'If you get the notification that your business isn’t receiving orders, check your connection and open the app or panel.',
           'As soon as you open it, your store comes back on its own and you get the “You’re receiving orders again” notification.',
         ],
       },
@@ -9379,11 +9366,13 @@ const en: SeccionDocs[] = [
         id: 'activation-checklist',
         titulo: 'Ready to open: what you need before taking orders',
         resumen:
-          'Before turning on “Taking orders,” your restaurant needs a phone number, an address with a pin, hours, and at least one dish with a price. The checklist tells you what’s missing.',
+          'Before turning on “Taking orders,” your restaurant needs a phone number, an address with a pin, hours, at least one dish with a price, and its cover photo. The checklist tells you what’s missing.',
         explicacion: [
           'In “My restaurant” you’ll see the “Ready to open” checklist. Each item gets a green check when it’s done.',
-          'Required: the restaurant’s phone number (so the driver or our team can reach you), the address with the pin on the map (so the driver can get there), hours set (at least one shift), and at least one available dish with a price. Without those, the open button doesn’t turn on and tells you why.',
-          'Recommended: at least 5 dishes with a photo (restaurants with photos sell much more) and the payout account connected and activated to withdraw your money (the item is checked once Stripe confirms your account; in the meantime, your sales accumulate in your wallet).',
+          'Required: the restaurant’s phone number (so the driver or our team can reach you), the address with the pin on the map (so the driver can get there), hours set (at least one shift), at least one available dish with a price, and your business cover photo (we ask for it to approve you). Without those, the open button doesn’t turn on and tells you why.',
+          'Where customers pay you directly, the account where you get paid is also required: without it customers couldn’t pay you, so the business doesn’t turn on until you add it.',
+          'In Divoox Merchant, what’s missing shows at the top of the home screen. Tap each item and it takes you straight to it.',
+          'Recommended: at least 5 dishes with a photo (restaurants with photos sell much more). Where payment goes through the app, the payout account to withdraw your money is also recommended: while you connect it, your sales accumulate in your wallet.',
           'Once everything required is done, the checklist says “Everything is ready to open” and you can take orders.',
         ],
         capturas: [
@@ -9396,7 +9385,7 @@ const en: SeccionDocs[] = [
         preguntas: ['Why can’t I open my restaurant?', 'What do I need to start taking orders?'],
         pasos: [
           'Go to “My restaurant” and look at the “Ready to open” checklist.',
-          'Complete what’s missing: phone, address with pin, hours, and a dish with a price.',
+          'Complete what’s missing: phone, address with pin, hours, a dish with a price, the cover photo and, where customers pay you directly, your account to get paid.',
           'Tap “Open and take orders.”',
         ],
       },
@@ -9757,7 +9746,7 @@ const en: SeccionDocs[] = [
           'Typing in hundreds of products takes days. With “Read the photo” you snap the package or label and Divoox fills in the name, brand, category, size and price. It only fills what’s empty: anything you already typed stays as is.',
           'If you have a price list, a sign or an invoice, use “Photo of a price list”: we read each product with its price and show you the same spreadsheet preview, with how many products will be created and whether any row has an error. Nothing is saved until you confirm.',
           'It works in the dashboard on your computer and in the Divoox Merchant app on your phone.',
-          'The first time, we ask for your permission: to read the photo we send it to an artificial intelligence provider. If you say no, the photo isn’t sent and you type the details yourself. If you said no, you change your mind by tapping the photo button again. If you gave your permission, you remove it anytime with “Remove my permission”: in the app, under “More”; in the dashboard, under “Products”.',
+          'You don’t have to accept anything to read the photo: tap the button and that’s it. Next to the button, a line reminds you that an outside provider processes it. Only on iPhone does the app ask the first time, because its store requires it: if you say no, you type the details yourself, and if you said yes you can remove it anytime under “More”.',
         ],
         capturas: [
           {
@@ -11873,7 +11862,7 @@ const en: SeccionDocs[] = [
           'Write to us through the chat on divoox.com, the chat in Divoox Driver or by email. It is the same conversation on every channel, Camila Campos from the support team replies, and a person on the team does whenever you ask.',
         explicacion: [
           'Camila Campos, from the Divoox support team, helps you sign up, send your documents, understand your balance and the commission, get your starter gift when it applies, and check what your account still needs to be activated.',
-          'In the chat on the website you write right away. Below the box, a line tells you how we process your messages, with the privacy link and “I’d rather talk to a person”: if you tap it, Camila passes your conversation to the team and a person replies, right here. In Divoox Driver, the permission you gave on the “We verify your documents in seconds” screen applies; change it anytime under Profile.',
+          'In the chat on the website you write right away. Next to the box, a line tells you what happens to your messages when you send them, with the privacy link. In Divoox Driver for Android you also write right away: the line sits above the box, with its privacy link. On iPhone, the permission you gave on the “We verify your documents in seconds” screen applies; change it anytime under Profile.',
           'If you ask whether she is a person, she always tells you the truth. And if you would rather talk to someone on the team, write “talk to a person”: she opens a case and a person on the team replies in the same conversation.',
           'There is one conversation per person. If you start by email and continue in the app chat, Camila already knows what you talked about. On the web, without signing in, you can link the chat to your email with a six-digit code.',
           'To look at your account, Camila needs to know it is yours: open the chat from Divoox Driver or divoox.com with your account, or write from your account’s confirmed email. On WhatsApp, your phone must be confirmed: in the app, under “Confirm your cell phone,” tap “Verify with WhatsApp.” On divoox.com without signing in, confirm your email in the chat with the code we send you. She never asks for your password.',
@@ -11884,7 +11873,7 @@ const en: SeccionDocs[] = [
           'To report it, Camila gathers four things: what happened, where it happened, your name, and an email or phone number to notify you. If you give her several in one message, she notes them all and does not ask again. If you signed in with your account, she already has your name and your contact. If you would rather not give your name or a contact, tell her: the report is filed anyway.',
           'When she is done, Camila tells you what she understood, gives you your case number (it starts with F-) and tells you how she will notify you. When the team fixes it, the notice goes to that contact and stays written in your chat.',
           'Camila remembers you: if you come back from the same device or with your account, she does not ask for your name or contact again, and if you ask “how is my case going?” she tells you where it stands.',
-          'The screenshots you send in the chat are private: the Divoox team and our assistant see them, to understand the problem. In the app chat, our assistant reads them only if you gave your permission. They’re deleted automatically after 90 days and when you delete your account.',
+          'The screenshots you send in the chat are private: the Divoox team and our assistant see them, to understand the problem. In the iPhone app chat, our assistant reads them only if you gave your permission. They’re deleted automatically after 90 days and when you delete your account.',
         ],
         capturas: [
           {
@@ -11903,24 +11892,9 @@ const en: SeccionDocs[] = [
             pie: 'In Divoox Driver, open the menu and tap “Help.”',
           },
           {
-            src: '/docs/camila-permiso-web-en.webp',
-            alt: 'The web support chat ready to write, with the privacy line and “I’d rather talk to a person” below the box.',
-            pie: 'On the website you write right away; the line below explains how we process your messages.',
-          },
-          {
-            src: '/docs/camila-permiso-driver-en.webp',
-            alt: 'The “Talk to support” chat in Divoox Driver with the same permission notice and its two buttons.',
-            pie: 'In Divoox Driver the notice is the same. You can change your answer later under Account → “My details and vehicle.”',
-          },
-          {
             src: '/docs/camila-driver-chat-en.webp',
             alt: 'The “Talk to support” chat in Divoox Driver with a question about the balance and the answer from Camila Campos of the Support Team.',
             pie: 'Write your question and Camila answers on the same screen.',
-          },
-          {
-            src: '/docs/camila-web-adjuntar-en.webp',
-            alt: 'The support chat on the website showing “Attach your screenshot”: the “Upload from files” and “Take photo” buttons, and the notice to cover passwords and cards.',
-            pie: 'Tap “Attach screenshot” and choose the image or take the photo.',
           },
           {
             src: '/docs/camila-web-adjuntada-en.webp',
@@ -11969,7 +11943,7 @@ const en: SeccionDocs[] = [
         explicacion: [
           'Email works just like the chat. If you reply to an email from Camila Campos, from the support team, your message lands in your conversation and the answer comes back by email, in the same thread, with the same subject.',
           'By email the answer is more complete than in the chat: it explains what is happening, gives you every numbered step and, when there is a Docs guide for your question, includes the “See the guide with screenshots” button.',
-          'It is one conversation per person. What you wrote by email shows up in your chat in the app and on the web, and Camila remembers what you discussed in the chat when you write by email if you gave your permission in the app. If you didn’t, by email she remembers what you wrote on WhatsApp and by email, and the team sees what was in the chat.',
+          'It is one conversation per person. What you wrote by email shows up in your chat in the app and on the web, and Camila remembers what you discussed in the chat when you write by email. In the iPhone app, only if you gave your permission there: if you didn’t, the team sees what was in that chat.',
           'If you would rather be helped by a person on the team, say so in the email (“I want to talk to a person”). Their reply also reaches you by email, in the same thread, signed with their name.',
           'You can attach an image, for example a screenshot of an error. Camila reads it just as in the chat and, if it is an app issue, reports it to the technical team with your case number.',
           'To protect your account, Camila only looks at an account’s data when the email comes from that account’s confirmed address. If you write from another address, she helps with everything else, but does not look at or share anything about the account. She never asks for your password by email.',
@@ -14080,7 +14054,7 @@ const en: SeccionDocs[] = [
         resumen:
           'In “My help cases” you can attach up to three screenshots per message, so our team sees exactly what you see.',
         explicacion: [
-          'A screenshot is worth many words: it shows the error, the order or the screen just as you see it. Divoox keeps it private: the support team sees it, through a link that expires, and our assistant reads it too. In the app chat, our assistant reads it only if you gave your permission.',
+          'A screenshot is worth many words: it shows the error, the order or the screen just as you see it. Divoox keeps it private: the support team sees it, through a link that expires, and our assistant reads it too. In the iPhone app chat, our assistant reads it only if you gave your permission.',
           'First take the screenshot on your phone: on iPhone, press the side button and volume up together; on Android, power and volume down together. It goes to your gallery.',
           'Open your case in “My help cases” (customers: in your account; drivers: in Support; restaurants: in Settings) and tap “Attach screenshot.” Pick up to three images from your gallery.',
           'Before sending you see a thumbnail of each one; if you picked the wrong one, tap “Remove.” You can write a message or send just the screenshots.',
@@ -14109,7 +14083,7 @@ const en: SeccionDocs[] = [
           'Tap “Attach screenshot” and pick up to three images.',
           'Check the thumbnails and tap “Send.”',
         ],
-        nota: 'The screenshots you send in the chat are never published: the Divoox support team and our assistant see them. In the app chat, our assistant sees them only if you gave your permission.',
+        nota: 'The screenshots you send in the chat are never published: the Divoox support team and our assistant see them. In the iPhone app chat, our assistant sees them only if you gave your permission.',
       },
       {
         id: 'support',

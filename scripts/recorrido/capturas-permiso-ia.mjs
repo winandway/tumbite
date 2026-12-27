@@ -5,6 +5,9 @@
 //   chat-web-celular     el chat de la web a ancho de celular, listo para escribir, con la línea
 //   chat-web-computadora el mismo chat a ancho de computadora
 //   chat-web-enviado     el primer mensaje enviado de una vez (sin contestar ningún aviso)
+//   chat-driver-vacio, chat-driver-bajo (la pantalla que deja el teclado) y chat-driver-captura
+//                        Divoox Driver abierto en el navegador, con la misma línea que lleva en Android
+//                        (C-CAMILA-ANDROID-SIN-PERMISO). No reemplazan a las del teléfono real.
 //   → docs/capturas/permiso-ia/<nombre>-<es|en>.png
 // Uso: node scripts/recorrido/capturas-permiso-ia.mjs
 import { spawn } from 'node:child_process';
@@ -15,6 +18,10 @@ import { chromium } from '@playwright/test';
 const RAIZ = join(import.meta.dirname, '..', '..');
 const DATOS = JSON.parse(readFileSync(join(RAIZ, '.recorrido', 'datos.json'), 'utf8'));
 const URL = DATOS.url;
+// La versión del aviso de las fotos que enseña Driver hoy, leída de su archivo.
+const AVISO_FOTOS = /VERSION_AVISO_IA_FOTOS = '([^']+)'/.exec(
+  readFileSync(join(RAIZ, 'packages', 'compartido', 'src', 'avisoIaVersion.ts'), 'utf8'),
+)[1];
 const SALIDA = join(RAIZ, 'docs', 'capturas', 'permiso-ia');
 mkdirSync(SALIDA, { recursive: true });
 const servidor = spawn(
@@ -137,6 +144,63 @@ try {
       }
       await ctxW.close();
     }
+
+    // ───────── Divoox Driver: Cuenta → Ayuda → «Habla con soporte»
+    const registro = await fetch(`${URL}/datos/cuentas/registro`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        nombre: en ? 'Michael Carter' : 'José Rangel',
+        correo: `linea.${Date.now().toString(36)}@recorrido.test`,
+        clave: DATOS.clave,
+        rol: 'repartidor',
+        idioma,
+      }),
+    });
+    if (!registro.ok) throw new Error(`registro: ${registro.status}`);
+    const cuenta = await registro.json();
+    await fetch(`${URL}/datos/conductor/aviso-ia`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${cuenta.token}` },
+      body: JSON.stringify({ acepto: true, plataforma: 'web', aviso: AVISO_FOTOS }),
+    });
+    const ctxD = await contexto({ token: cuenta.token, id: cuenta.usuario.id }, 412);
+    const d = await ctxD.newPage();
+    await d.goto('/driver');
+    await d
+      .getByTestId('pestana-cuenta')
+      .filter({ visible: true })
+      .first()
+      .click({ timeout: 60_000 });
+    await d
+      .getByText(en ? 'Help' : 'Ayuda', { exact: true })
+      .first()
+      .click();
+    await d.getByTestId('ayuda-hablar').click();
+    const linea = d.getByTestId('chat-linea-ia');
+    await linea.waitFor({ timeout: 30_000 });
+    const conBoton = async (nombre) => {
+      await d.getByTestId('chat-soporte-enviar').scrollIntoViewIfNeeded();
+      await espera(500);
+      const caja = await linea.boundingBox();
+      const alto = d.viewportSize().height;
+      if (!caja || caja.y < 0 || caja.y + caja.height > alto)
+        throw new Error(`${nombre}: la línea no se ve entera junto a «Enviar»`);
+      await captura(d, nombre);
+    };
+    await conBoton('chat-driver-vacio');
+    await d.setViewportSize({ width: 412, height: 480 });
+    await d
+      .getByTestId('chat-soporte-casilla')
+      .fill(en ? 'I can’t go online' : 'No puedo conectarme');
+    await conBoton('chat-driver-bajo');
+    await d.getByTestId('chat-adjuntar').click();
+    const elegir = d.waitForEvent('filechooser');
+    await d.getByTestId('captura-archivos').click();
+    await (await elegir).setFiles(join(SALIDA, `chat-web-celular-${idioma}.png`));
+    await d.getByTestId('chat-captura-lista').waitFor({ timeout: 30_000 });
+    await conBoton('chat-driver-captura');
+    await ctxD.close();
   }
 } finally {
   await navegador?.close();

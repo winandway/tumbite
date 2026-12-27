@@ -28,6 +28,10 @@ export type HiloCamila = {
   equipoAtendiendo: boolean;
   /** C-PERMISO-IA-CHAT: null = todavía no contestó; true = dio su permiso; false = dijo que no. */
   permisoIa?: boolean | null;
+  /** C-CAMILA-SOPORTE-SIN-PERMISO: pidió con sus palabras que no se usen sus datos con IA: Camila no le contesta y nada va al proveedor. */
+  soloPersonas?: boolean;
+  /** C-CAMILA-ANDROID-SIN-PERMISO: había dicho «no» en la app y todavía no envió nada con el aviso a la vista. */
+  avisoDelNo?: boolean;
   mensajes: MensajeCamila[];
 };
 export type RespuestaCamila = HiloCamila & { respuesta: string | null };
@@ -142,8 +146,15 @@ const CHAT_ES = {
   capturaTitulo: 'Adjunta tu captura de pantalla',
   capturaAviso: 'Antes de adjuntarla, tapa cualquier contraseña o número de tarjeta.',
   // C-QUIEN-LO-VE (décimo dictamen del auditor): con el permiso de IA dado, también la lee la asistente.
+  // Solo donde se pide ese permiso (Driver para iPhone).
   capturaPrivada:
     'Solo la ve el equipo de Divoox y, si diste tu permiso de IA, también nuestra asistente. Se borra a los 90 días.',
+  // C-CAMILA-ANDROID-SIN-PERMISO: Driver para Android, donde no hay permiso; dice lo mismo que la línea.
+  // La web no pinta ninguno de los tres: lo dice la política.
+  capturaPrivadaLinea:
+    'La ve el equipo de Divoox y la procesa un proveedor externo para responderte. En Divoox se borra a los 90 días.',
+  // La misma, para quien pidió que no se usen sus datos con IA: nada suyo va al proveedor.
+  capturaPrivadaEquipo: 'La ve el equipo de Divoox. En Divoox se borra a los 90 días.',
   subirArchivos: 'Subir desde archivos',
   tomarFoto: 'Tomar foto',
   adjuntar: 'Adjuntar captura',
@@ -194,6 +205,9 @@ const CHAT_EN: typeof CHAT_ES = {
   capturaAviso: 'Before attaching it, cover any password or card number.',
   capturaPrivada:
     'Only the Divoox team sees it and, if you gave your AI permission, our assistant too. It’s deleted after 90 days.',
+  capturaPrivadaLinea:
+    'The Divoox team sees it, and an outside provider processes it to answer you. Divoox deletes it after 90 days.',
+  capturaPrivadaEquipo: 'The Divoox team sees it. Divoox deletes it after 90 days.',
   subirArchivos: 'Upload from files',
   tomarFoto: 'Take photo',
   adjuntar: 'Attach screenshot',

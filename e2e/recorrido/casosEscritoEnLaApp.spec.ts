@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { APIRequestContext, Browser, Page } from '@playwright/test';
-import { desbordes } from './desbordes';
+import { sinDesbordes } from './desbordes';
 import { expect, test } from './fixtures';
 import { rutaSuperadmin } from './rutaSuperadmin';
 import { sqlLocal as sql } from './sqlLocal';
@@ -69,10 +69,20 @@ const CASOS = {
 } as const;
 type Idioma = keyof typeof CASOS;
 
-// Las ciudades de ejemplo quedan apagadas: las pruebas que siguen en la misma tanda no las ven abiertas.
+// Lo que crea esta prueba no queda para las que siguen en la misma tanda: ni sus ciudades, ni sus Gerentes, ni
+// sus casos en el filtro, ni su gente del equipo.
 test.afterAll(() => {
-  const ids = Object.values(CASOS).map((c) => `'${c.zona.id}'`);
-  sql(`UPDATE zonas SET activa = 0 WHERE id IN (${ids.join(', ')})`);
+  const ids = Object.values(CASOS)
+    .map((c) => `'${c.zona.id}'`)
+    .join(', ');
+  sql(`UPDATE gerentes_zona SET fin_en = datetime('now'), motivo_fin = 'recorrido'
+        WHERE zona_id IN (${ids}) AND fin_en IS NULL`);
+  sql(`INSERT OR IGNORE INTO casos_soporte_interno (id, caso_id, quien, texto)
+       SELECT 'app-mano-' || id, id, 'recorrido', 'De otra corrida' FROM casos_soporte`);
+  sql(`UPDATE zonas SET activa = 0 WHERE id IN (${ids})`);
+  sql(
+    "UPDATE usuarios SET rol = 'cliente' WHERE rol = 'admin' AND correo LIKE 'casos.%@recorrido.test'",
+  );
 });
 
 /** La ciudad de ejemplo, alguien del equipo y el Gerente de esa ciudad, sin casos de otra corrida. */
@@ -180,8 +190,10 @@ for (const idioma of ['es', 'en'] as const) {
           void d.accept();
         });
         const aviso = (texto: string) => p.getByRole('status').filter({ hasText: texto });
-        const cabe = async (donde: string) =>
-          expect(await desbordes(p, '.casos-panel'), `${donde}, ${ancho} px`).toEqual([]);
+        // Espera a las letras de la app antes de medir.
+        const cabe = (donde: string, raiz = '.casos-panel') =>
+          sinDesbordes(p, `${donde}, ${ancho} px`, raiz);
+        const LISTA = '[data-testid="casos"]';
         /** «Casos» con el filtro de los de «Mis casos» sin marca, ya leído del servidor. */
         const filtrar = async () => {
           await p.goto(casos);
@@ -193,6 +205,7 @@ for (const idioma of ['es', 'en'] as const) {
 
         await filtrar();
         await expect(p.getByTestId(`caso-${caso}`)).toBeVisible();
+        await cabe('el filtro', LISTA);
         await foto(p, '1-filtro');
 
         await p.getByRole('button', { name: C.ver }).click();
@@ -214,6 +227,7 @@ for (const idioma of ['es', 'en'] as const) {
         await filtrar();
         await expect(p.getByText(C.vacio)).toBeVisible();
         await expect(p.getByTestId(`caso-${caso}`)).toHaveCount(0);
+        await cabe('el filtro vacío', LISTA);
         await foto(p, '4-filtro-vacio');
 
         await p.goto(`${casos}/${caso}`);

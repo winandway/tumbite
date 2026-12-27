@@ -238,6 +238,7 @@ import {
 import { Avisos } from './grandes/Avisos';
 import { AyudaPedido } from './grandes/Ayuda';
 import { AyudaDriver } from './soporte/AyudaDriver';
+import { CHAT_FIJO } from './soporte/chatFijo';
 import { textosSoporte } from './soporte/textos';
 import { PagoEnLocal } from './grandes/PagoEnLocal';
 import { PanelRecarga, type RecargaActiva } from './grandes/PanelRecarga';
@@ -4266,13 +4267,15 @@ export function Inicio() {
     return lienzo(
       'inicio',
       <AyudaDriver
-        key={ayudaEnChat ? 'chat' : 'menu'}
-        inicial={ayudaEnChat ? 'chat' : 'menu'}
+        enChat={ayudaEnChat}
+        alChat={setAyudaEnChat}
         alCasos={() => {
           setSeccionPerfil('soporte');
           setVista('datos');
         }}
       />,
+      // El chat no desliza la pantalla: la línea y «Enviar» quedan fijos abajo y deslizan los mensajes.
+      ayudaEnChat && CHAT_FIJO,
     );
   // Divoox Flex: las rutas de paquetes de las empresas (una ruta = un solo trabajo activo).
   // C-FLEX-PANTALLA-COMPLETA (como Amazon Flex): dentro de la ruta no va la cabecera con el logo; la
@@ -4333,7 +4336,10 @@ export function Inicio() {
             void cargarFaltas();
             setVista(vueltaPapeles);
           }}
-          alAyuda={() => setVista('ayuda')}
+          alAyuda={() => {
+            setAyudaEnChat(false);
+            setVista('ayuda');
+          }}
           alSubida={papeles.fotoSubida}
           alConsentir={() => papeles.marcar({ consentimiento: true })}
         />
@@ -4734,7 +4740,7 @@ export function Inicio() {
         <AjusteNavegacion />
         {/* C-VOZ-BIENVENIDA: la voz que saluda y despide al pasajero (encendida de fábrica). */}
         <AjusteVoz />
-        {/* C-AVISO-IA-UNICO: dar o retirar el permiso de IA (fotos y chat de ayuda). */}
+        {/* C-AVISO-IA-UNICO: dar o retirar el permiso de IA (las fotos; en iPhone, también el chat de ayuda). */}
         <AjusteIaChat />
         {/* C-MODERACION: a quién bloqueó y «Desbloquear». */}
         <PersonasBloqueadas />

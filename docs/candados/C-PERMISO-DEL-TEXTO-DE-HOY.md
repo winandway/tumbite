@@ -5,3 +5,4 @@
 - **Cómo comprobar.** `npx vitest run apps/servidor/src/camila/permisoIaChat.test.ts apps/servidor/src/camila/chatWebSinMuro.test.ts`.
 - **Qué NO tocar.** No cambiar el texto de un permiso sin subir su versión.
 - **Tiendas (11 dic, dictamen del auditor).** Google: Merchant declara las fotos como compartidas; Driver quedó declarado de más y se desmarca en el siguiente envío. Apple: la ficha no cambia. Driver de iPhone no pasa de TestFlight interno hasta que Richard apague «Improve the model for everyone» en DeepSeek.
+- **Cambio del 26 dic 2026 (orden de Richard vía Gerencia, C-CAMILA-ANDROID-SIN-PERMISO):** hay una versión propia para el aviso de Android (`VERSION_AVISO_IA_FOTOS`), que no cuenta como respuesta sobre el chat.
