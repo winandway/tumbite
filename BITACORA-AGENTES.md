@@ -595,3 +595,4 @@
   2026-12-26 · revisor de calidad · C-PEDIDO-SE-SUBE: DEVUELTO (texto «no puedes conectarte» a quien sí puede; aviso del destrabe falso para gerente o sin vehículo) · falló · 8039417adb4
   2026-12-26 · desarrollador · C-PEDIDO-SE-SUBE: cerrados los siete puntos del revisor y uno propio (vehículo vencido), cada uno con su prueba [para: tren] · ok
   2026-12-26 · revisor de calidad · C-PEDIDO-SE-SUBE: APROBADO (sin verify completo ni prueba en teléfono) · ok · 91b174f4dad
+  2026-12-26 · tiendas-lanzamientos · C-PEDIDO-SE-SUBE en Driver: APROBADO por lectura tras dos devoluciones (sin prueba en teléfono) · ok · a82929f3c17
