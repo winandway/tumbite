@@ -19,23 +19,29 @@ import { smsEquipo } from './avisosEquipo';
 import { responderComoEquipo } from './camila/respuestaEquipo';
 import { personaDeUsuario } from './camila/memoria';
 import type { Env } from './env';
-import { TIPO_SMS_PANICO } from './panicoZona';
+import { TIPO_SMS_PANICO, avisarReabierto } from './panicoZona';
 import { ErrorDatos } from './validar';
 
 /**
  * El pánico abierto de la MISMA persona en el mismo viaje en los últimos 5 minutos (va por el índice
  * de abiertas). Si el pasajero y el conductor tocan cada uno, son dos personas: dos casos.
+ * `pideAyuda` («Necesito ayuda» en «¿Todo bien?»): vale el que siga abierto, sin los 5 minutos.
  */
-export async function panicoReciente(db: D1Database, operacionId: string, actorId: string) {
+export async function panicoReciente(
+  db: D1Database,
+  operacionId: string,
+  actorId: string,
+  pideAyuda = false,
+) {
   return db
     .prepare(
       `SELECT id, toques FROM emergencias_viaje
         WHERE atendida_en IS NULL AND creado_en >= datetime('now', '-1 day')
           AND operacion_id = ? AND actor_id = ?
-          AND COALESCE(ultimo_toque_en, creado_en) >= datetime('now', '-${PANICO_DUPLICADO_MIN} minutes')
+          AND (? OR COALESCE(ultimo_toque_en, creado_en) >= datetime('now', '-${PANICO_DUPLICADO_MIN} minutes'))
         ORDER BY creado_en DESC LIMIT 1`,
     )
-    .bind(operacionId, actorId)
+    .bind(operacionId, actorId, pideAyuda ? 1 : 0)
     .first<{ id: string; toques: number }>();
 }
 
@@ -147,6 +153,8 @@ export async function escalarPendientes(env: Env, db: D1Database): Promise<numbe
  * La respuesta de la persona a «¿Estás bien?». «Fue sin querer» NO cierra el caso (lo deja en verde
  * para que el equipo lo cierre con un clic); «Necesito ayuda» lo sube a rojo al instante.
  * `sin_respuesta` es el reloj de 2 minutos de la app: sube el caso si nadie contestó.
+ * C-AYUDA-DESPUES-DE-RESPONDER (27 dic 2026): «Necesito ayuda» después de «Fue sin querer», o con el
+ * caso ya cerrado, lo reabre y avisa otra vez. Repetirla sobre un caso que ya la pidió no hace nada.
  */
 export async function responderPanico(
   env: Env,
@@ -156,21 +164,42 @@ export async function responderPanico(
   respuesta: RespuestaPanico | 'sin_respuesta',
 ) {
   const f = await db
-    .prepare('SELECT id, respuesta FROM emergencias_viaje WHERE id = ? AND operacion_id = ?')
+    .prepare(
+      'SELECT id, respuesta, atendida_en FROM emergencias_viaje WHERE id = ? AND operacion_id = ?',
+    )
     .bind(id, operacionId)
-    .first<{ id: string; respuesta: string | null }>();
+    .first<{ id: string; respuesta: string | null; atendida_en: string | null }>();
   if (!f) throw new ErrorDatos('No encontramos esa alerta.', undefined, 404);
   if (respuesta === 'sin_respuesta') {
     if (!f.respuesta) await escalarPanico(env, db, id, 'sin_respuesta');
     return { ok: true };
   }
-  await db
+  if (respuesta === 'bien') {
+    await db
+      .prepare(
+        "UPDATE emergencias_viaje SET respuesta = 'bien', respondida_en = datetime('now') WHERE id = ?",
+      )
+      .bind(id)
+      .run();
+    return { ok: true };
+  }
+  // `escalada_en` se vacía solo al reabrir: así «Llamar ya» vuelve a salir. Quién lo había cerrado y cómo
+  // queda escrito hasta que alguien lo cierre otra vez.
+  const r = await db
     .prepare(
-      "UPDATE emergencias_viaje SET respuesta = ?, respondida_en = datetime('now') WHERE id = ?",
+      `UPDATE emergencias_viaje
+          SET escalada_en = CASE WHEN atendida_en IS NOT NULL OR respuesta = 'bien' THEN NULL ELSE escalada_en END,
+              atendida_en = NULL, respuesta = 'ayuda', respondida_en = datetime('now')
+        WHERE id = ? AND (respuesta IS NOT 'ayuda' OR atendida_en IS NOT NULL)`,
     )
-    .bind(respuesta, id)
+    .bind(id)
     .run();
-  if (respuesta === 'ayuda') await escalarPanico(env, db, id, 'ayuda');
+  if (!r.meta.changes) return { ok: true };
+  await escalarPanico(env, db, id, 'ayuda');
+  if (f.atendida_en || f.respuesta === 'bien')
+    await avisarReabierto(env, db, id).catch((e: unknown) =>
+      console.error('pánico: aviso del caso reabierto', e),
+    );
   return { ok: true };
 }
 

@@ -2821,6 +2821,8 @@ export async function registrarEmergencia(
     rol: 'pasajero' | 'conductor';
     lat?: number;
     lng?: number;
+    /** «Necesito ayuda» en «¿Todo bien?»: si ya tiene un caso abierto, lo sube a rojo y avisa. */
+    pideAyuda?: boolean;
     /** C-VIAJE-TERCERO: quién tocó el botón si no es el dueño de la cuenta («Rosa, viaje para otra persona»). */
     quien?: string;
   },
@@ -2835,9 +2837,10 @@ export async function registrarEmergencia(
     .first<{ pais: string; zona_id: string; nombre: string; telefono: string | null }>();
   // C-PANICO-PREGUNTA: dos toques de la misma persona en el mismo viaje en 5 minutos son UN caso («tocó 2 veces»): se suma
   // el toque y no se repiten los SMS ni los correos (el pánico de Alfredo García salió dos veces).
-  const ya = await panicoReciente(db, p.operacionId, p.actorId);
+  const ya = await panicoReciente(db, p.operacionId, p.actorId, p.pideAyuda);
   if (ya) {
     await sumarToque(db, ya.id, p);
+    if (p.pideAyuda) await responderPanico(c.env, db, p.operacionId, ya.id, 'ayuda');
     return { numero: numeroEmergencia(f?.pais), panicoId: ya.id, toques: Number(ya.toques) + 1 };
   }
   const panicoId = nuevoId();
@@ -2905,16 +2908,20 @@ viajesPasajero.post('/viajes/:id/emergencia', async (c) => {
 });
 
 /** C-PANICO-PREGUNTA: la respuesta a «¿Estás bien?» (o el reloj de 2 minutos sin respuesta). */
-export const cuerpoRespuestaPanico = z.object({
-  respuesta: z.enum(['bien', 'ayuda', 'sin_respuesta']),
-});
+const cuerpoRespuestaPanico = z.object({ respuesta: z.enum(['bien', 'ayuda', 'sin_respuesta']) });
+/** Nunca rechaza: lo que no se entiende cuenta como «sin respuesta», que sube el caso a rojo. */
+export async function leerRespuestaPanico(c: Pick<Ctx, 'req'>) {
+  const cuerpo: unknown = await c.req.json().catch(() => null);
+  const r = cuerpoRespuestaPanico.safeParse(cuerpo);
+  return r.success ? r.data : { respuesta: 'sin_respuesta' as const };
+}
 
 viajesPasajero.post('/viajes/:id/emergencia/:panico/respuesta', async (c) => {
   const u = exigir(c, 'cliente');
   const id = c.req.param('id');
   if (!(await viajeDelCliente(base(c), u.id, id)))
     throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
-  const d = await leerCuerpo(c, cuerpoRespuestaPanico);
+  const d = await leerRespuestaPanico(c);
   return c.json(await responderPanico(c.env, base(c), id, c.req.param('panico'), d.respuesta));
 });
 
@@ -3110,7 +3117,7 @@ viajesPasajero.post('/publico/viaje/:codigo/emergencia', async (c) => {
 /** C-PANICO-PREGUNTA: la persona del enlace también contesta «¿Estás bien?». */
 viajesPasajero.post('/publico/viaje/:codigo/emergencia/:panico/respuesta', async (c) => {
   const v = await enlaceDeTercero(c);
-  const d = await leerCuerpo(c, cuerpoRespuestaPanico);
+  const d = await leerRespuestaPanico(c);
   return c.json(await responderPanico(c.env, base(c), v.id, c.req.param('panico'), d.respuesta));
 });
 

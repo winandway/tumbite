@@ -326,16 +326,21 @@ type Abierto = {
   minutos: number;
 };
 
-/** Los pánicos de los últimos minutos sin atender ni abiertos por nadie. */
+/** Cuándo se reabrió un caso (C-AYUDA-DESPUES-DE-RESPONDER); vacío si nunca. */
+const REABIERTO = (e: string) =>
+  `(SELECT r.creado_en FROM flex_avisos r WHERE r.clave = 'panico:' || ${e}.id || ':reabierta')`;
+
+/** Los pánicos de los últimos minutos (desde que se reabrieron, si es el caso) sin atender ni abiertos. */
 async function panicosAbiertos(db: D1Database): Promise<Abierto[]> {
   const { results } = await db
     .prepare(
       `SELECT e.id, e.actor_id AS actor, e.rol, o.zona_id AS zona, u.nombre, u.telefono, e.lat, e.lng,
               'Viaje ' || e.operacion_id AS referencia,
-              CAST((julianday('now') - julianday(e.creado_en)) * 1440 AS INTEGER) AS minutos
+              CAST((julianday('now') - julianday(COALESCE(${REABIERTO('e')}, e.creado_en))) * 1440 AS INTEGER) AS minutos
          FROM emergencias_viaje e JOIN operaciones o ON o.id = e.operacion_id
          JOIN usuarios u ON u.id = e.actor_id
-        WHERE e.atendida_en IS NULL AND e.creado_en >= datetime('now', ?)
+        WHERE e.atendida_en IS NULL AND e.creado_en >= datetime('now', '-1 day')
+          AND COALESCE(${REABIERTO('e')}, e.creado_en) >= datetime('now', ?)
           AND NOT EXISTS (SELECT 1 FROM flex_avisos f WHERE f.clave = 'panico:' || e.id || ':visto')
        UNION ALL
        SELECT i.id, i.repartidor_id, 'repartidor', d.zona_id, u.nombre, u.telefono, i.lat, i.lng,
@@ -352,19 +357,50 @@ async function panicosAbiertos(db: D1Database): Promise<Abierto[]> {
   return results;
 }
 
-/** Una vuelta del reloj: repite lo que toca repetir. Devuelve cuántos avisos repitió. */
-export async function insistirPanicos(env: Env, db: D1Database): Promise<number> {
+/**
+ * C-AYUDA-DESPUES-DE-RESPONDER (27 dic 2026) — todos los países. La persona dijo que estaba bien (o el
+ * equipo ya había cerrado el caso) y ahora pide ayuda: el aviso sale al celular en ese momento y la
+ * insistencia empieza de nuevo (2, 4 y 6 minutos), aunque alguien hubiera abierto el primero.
+ */
+export async function avisarReabierto(env: Env, db: D1Database, id: string): Promise<number> {
+  await db.batch([
+    db
+      .prepare('DELETE FROM flex_avisos WHERE clave IN (?, ?, ?, ?)')
+      .bind(clavePanicoVisto(id), ...PANICO_REPETIR_MIN.map((_, i) => `panico:${id}:${i + 1}`)),
+    db
+      .prepare(
+        `INSERT OR REPLACE INTO flex_avisos (clave, usuario_id, tipo)
+         SELECT 'panico:' || id || ':reabierta', actor_id, 'panico_reabierto' FROM emergencias_viaje WHERE id = ?`,
+      )
+      .bind(id),
+  ]);
+  return insistirPanicos(env, db, id);
+}
+
+/**
+ * Una vuelta del reloj: repite lo que toca repetir. Devuelve cuántos avisos repitió. Con `reabierto`, avisa
+ * ya mismo de ese caso y de ningún otro.
+ */
+export async function insistirPanicos(
+  env: Env,
+  db: D1Database,
+  reabierto?: string,
+): Promise<number> {
   let repetidos = 0;
   for (const a of await panicosAbiertos(db)) {
-    const vuelta = PANICO_REPETIR_MIN.filter((m) => a.minutos >= m).length;
-    if (!vuelta) continue;
-    const marca = await db
-      .prepare(
-        "INSERT OR IGNORE INTO flex_avisos (clave, usuario_id, tipo) VALUES (?, ?, 'panico_repetido')",
-      )
-      .bind(`panico:${a.id}:${vuelta}`, a.actor)
-      .run();
-    if (!marca.meta.changes) continue;
+    if (reabierto) {
+      if (a.id !== reabierto) continue;
+    } else {
+      const vuelta = PANICO_REPETIR_MIN.filter((m) => a.minutos >= m).length;
+      if (!vuelta) continue;
+      const marca = await db
+        .prepare(
+          "INSERT OR IGNORE INTO flex_avisos (clave, usuario_id, tipo) VALUES (?, ?, 'panico_repetido')",
+        )
+        .bind(`panico:${a.id}:${vuelta}`, a.actor)
+        .run();
+      if (!marca.meta.changes) continue;
+    }
     const p: Panico = {
       usuarioId: a.actor,
       zonaId: a.zona,
@@ -390,7 +426,15 @@ export async function insistirPanicos(env: Env, db: D1Database): Promise<number>
         const aviso = avisoPanico(p, d.zona, i);
         return {
           ...aviso,
-          titulo: `${aviso.titulo} · ${i === 'en' ? 'still unanswered' : 'sin atender'}`,
+          titulo: `${aviso.titulo} · ${
+            reabierto
+              ? i === 'en'
+                ? 'asks for help'
+                : 'pide ayuda'
+              : i === 'en'
+                ? 'still unanswered'
+                : 'sin atender'
+          }`,
         };
       }).catch((e: unknown) => console.error('pánico: repetición', String(e)));
       repetidos++;
@@ -466,8 +510,10 @@ export async function panicosSinAtender(db: D1Database) {
             AND i.creado_en >= datetime('now', '-30 minutes')
             AND NOT EXISTS (SELECT 1 FROM flex_avisos f WHERE f.clave = 'panico:' || i.id || ':visto')) AS repartidores,
          (SELECT MAX(creado_en) FROM (
-            SELECT creado_en FROM emergencias_viaje WHERE atendida_en IS NULL
-              AND creado_en >= datetime('now', '-1 day')
+            -- Uno reabierto cuenta como nuevo: vuelve a sonar aunque se hubiera silenciado.
+            SELECT MAX(e.creado_en, COALESCE(${REABIERTO('e')}, '')) AS creado_en
+              FROM emergencias_viaje e WHERE e.atendida_en IS NULL
+              AND e.creado_en >= datetime('now', '-1 day')
             UNION ALL SELECT i.creado_en FROM incidentes_repartidor i WHERE i.tipo = 'emergencia'
               AND i.creado_en >= datetime('now', '-30 minutes')
               AND NOT EXISTS (SELECT 1 FROM flex_avisos f WHERE f.clave = 'panico:' || i.id || ':visto'))) AS ultimo`,
