@@ -1386,7 +1386,14 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "pedido_id",
     "lat",
     "lng",
-    "creado_en"
+    "creado_en",
+    "atendida_en",
+    "atendida_por",
+    "cierre",
+    "nota",
+    "toques",
+    "ultimo_toque_en",
+    "seguimiento"
   ],
   "recorridos_compartidos": [
     "huella",

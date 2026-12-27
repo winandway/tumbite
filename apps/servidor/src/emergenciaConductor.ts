@@ -1,0 +1,215 @@
+/**
+ * C-EMERGENCIA-CONDUCTOR-SE-ATIENDE (26 dic 2026, orden de Gerencia) — todos los países. La emergencia
+ * que toca un CONDUCTOR en Driver (`incidentes_repartidor`, tipo «emergencia») es un caso, igual que la
+ * de un viaje (`panicoCaso.ts`): queda quién la atendió, cuándo y cómo cerró, y sigue a la vista hasta
+ * que alguien la cierra. Las piezas son las mismas: la ventana de 5 minutos, los cierres, el chat.
+ *
+ * `seguimiento = 1`: nació ya como caso. Las de antes de este cambio quedan en 0: se ven aparte con su
+ * fecha y se cierran a mano, pero no suenan, no avisan y no cuentan.
+ */
+import { PANICO_DUPLICADO_MIN } from '@tumbite/compartido';
+import { chatDePersona, escribirAPersona, exigirQueDijoBien, validarCierre } from './panicoCaso';
+import type { Env } from './env';
+import { zonaPara } from './rutas/zonas';
+import { ErrorDatos } from './validar';
+
+/** Lo que devuelve `alcanceObjetoSql`: el alcance de ciudad de quien mira, para sumar a la consulta. */
+type Condicion = { sql: string; valores: unknown[] };
+type Lugar = { lat?: number; lng?: number; pedidoId?: string };
+
+/**
+ * Otro toque de la MISMA persona sobre su caso abierto, dentro de 5 minutos: se suma al caso y no nace
+ * otro. Nunca se une a uno cerrado ni a uno de antes. Si algo falla devuelve null: ante la duda nace un
+ * caso nuevo con todos sus avisos (nunca se pierde una emergencia por esta comprobación).
+ */
+export async function sumarToqueConductor(
+  db: D1Database,
+  conductorId: string,
+  d: Lugar,
+): Promise<{ id: string; toques: number } | null> {
+  try {
+    const f = await db
+      .prepare(
+        `UPDATE incidentes_repartidor
+            SET toques = toques + 1, ultimo_toque_en = datetime('now'),
+                lat = COALESCE(?2, lat), lng = COALESCE(?3, lng), pedido_id = COALESCE(?4, pedido_id)
+          WHERE id = (SELECT id FROM incidentes_repartidor
+                       WHERE tipo = 'emergencia' AND atendida_en IS NULL AND seguimiento = 1
+                         AND repartidor_id = ?1 AND creado_en >= datetime('now', '-1 day')
+                         AND COALESCE(ultimo_toque_en, creado_en) >= datetime('now', '-${PANICO_DUPLICADO_MIN} minutes')
+                       ORDER BY creado_en DESC LIMIT 1)
+            AND atendida_en IS NULL
+          RETURNING id, toques`,
+      )
+      .bind(conductorId, d.lat ?? null, d.lng ?? null, d.pedidoId ?? null)
+      .first<{ id: string; toques: number }>();
+    return f ? { id: f.id, toques: Number(f.toques) } : null;
+  } catch (e) {
+    console.error(
+      'emergencia de conductor: no se pudo buscar su caso abierto; nace otro',
+      String(e),
+    );
+    return null;
+  }
+}
+
+/** La emergencia recién guardada pasa a ser un caso. Si falla, la emergencia ya quedó y sigue avisando. */
+export async function abrirCasoConductor(db: D1Database, id: string): Promise<void> {
+  await db
+    .prepare('UPDATE incidentes_repartidor SET seguimiento = 1 WHERE id = ?')
+    .bind(id)
+    .run()
+    .catch((e: unknown) =>
+      console.error('emergencia de conductor: sin seguimiento', id, String(e)),
+    );
+}
+
+/**
+ * Los mismos campos que lee la tarjeta del caso de un viaje. `i.*` a propósito: la hora de la ubicación
+ * (`ubicacion_en`) llega sola el día que la tabla la tenga, sin que esta consulta la nombre.
+ * `anterior`: no está pasando ahora (es de antes de este cambio, o lleva más de un día sin cerrar).
+ */
+const SQL_CASOS_CONDUCTOR = `
+  SELECT i.*, 'repartidor' AS rol, u.nombre, u.telefono, d.codigo, d.zona_id, z.nombre AS zona,
+         u.nombre AS conductor_nombre, u.telefono AS conductor_telefono,
+         d.lat AS conductor_lat, d.lng AS conductor_lng, d.ubicacion_en AS conductor_ubicacion_en,
+         CASE WHEN (i.seguimiento = 0 AND i.creado_en < datetime('now', '-30 minutes'))
+                OR COALESCE(i.ultimo_toque_en, i.creado_en) < datetime('now', '-1 day')
+              THEN 1 ELSE 0 END AS anterior
+    FROM incidentes_repartidor i
+    JOIN usuarios u ON u.id = i.repartidor_id
+    LEFT JOIN repartidores d ON d.usuario_id = i.repartidor_id
+    LEFT JOIN zonas z ON z.id = d.zona_id
+   WHERE i.tipo = 'emergencia' AND i.atendida_en IS NULL`;
+
+/** Todas las que siguen sin cerrar, con el alcance de quien mira. Mirar no escribe. */
+export async function casosConductorAbiertos(db: D1Database, alcance: Condicion) {
+  const { results } = await db
+    .prepare(`${SQL_CASOS_CONDUCTOR}${alcance.sql} ORDER BY i.creado_en DESC LIMIT 100`)
+    .bind(...alcance.valores)
+    .all<Record<string, unknown>>();
+  return results;
+}
+
+/** Las últimas cerradas: quién la atendió, cuándo y cómo terminó. Sin teléfonos ni ubicación. */
+export async function casosConductorCerrados(db: D1Database, alcance: Condicion) {
+  const { results } = await db
+    .prepare(
+      `SELECT i.id, i.creado_en, i.toques, i.atendida_en, i.cierre, i.nota, u.nombre, d.codigo,
+              z.nombre AS zona, q.nombre AS atendida_por_nombre
+         FROM incidentes_repartidor i JOIN usuarios u ON u.id = i.repartidor_id
+         LEFT JOIN repartidores d ON d.usuario_id = i.repartidor_id
+         LEFT JOIN zonas z ON z.id = d.zona_id
+         LEFT JOIN usuarios q ON q.id = i.atendida_por
+        WHERE i.tipo = 'emergencia' AND i.atendida_en IS NOT NULL${alcance.sql}
+        ORDER BY i.atendida_en DESC LIMIT 30`,
+    )
+    .bind(...alcance.valores)
+    .all<Record<string, unknown>>();
+  return results;
+}
+
+type ConLugar = { zona_id: string | null; lat: number | null; lng: number | null };
+
+/** La ciudad de una emergencia: la del conductor o, si su ficha no la tiene, la del lugar donde tocó. */
+async function esDeZona(db: D1Database, f: ConLugar, zonaId: string) {
+  if (f.zona_id) return f.zona_id === zonaId;
+  if (f.lat == null || f.lng == null) return false;
+  return (await zonaPara(db, f.lat, f.lng, false))?.id === zonaId;
+}
+
+/** Las abiertas de UNA ciudad (la pestaña «Pánico» del Gerente). */
+export async function casosConductorDeZona(db: D1Database, zonaId: string) {
+  const { results } = await db
+    .prepare(
+      `${SQL_CASOS_CONDUCTOR} AND (d.zona_id = ? OR d.zona_id IS NULL) ORDER BY i.creado_en DESC LIMIT 100`,
+    )
+    .bind(zonaId)
+    .all<Record<string, unknown> & ConLugar>();
+  const suyas = await Promise.all(results.map((f) => esDeZona(db, f, zonaId)));
+  return results.filter((_, i) => suyas.at(i));
+}
+
+/** Las horas de las que siguen vivas en una ciudad (el número de la pestaña). Nunca las de antes. */
+export async function vivasConductorDeZona(db: D1Database, zonaId: string): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT i.creado_en, i.lat, i.lng, d.zona_id FROM incidentes_repartidor i
+         LEFT JOIN repartidores d ON d.usuario_id = i.repartidor_id
+        WHERE i.tipo = 'emergencia' AND i.atendida_en IS NULL AND i.seguimiento = 1
+          AND i.creado_en >= datetime('now', '-7 days') AND (d.zona_id = ? OR d.zona_id IS NULL)
+        LIMIT 100`,
+    )
+    .bind(zonaId)
+    .all<ConLugar & { creado_en: string }>();
+  const suyas = await Promise.all(results.map((f) => esDeZona(db, f, zonaId)));
+  return results.filter((_, i) => suyas.at(i)).map((f) => f.creado_en);
+}
+
+type Caso = ConLugar & {
+  id: string;
+  repartidor_id: string;
+  nombre: string;
+  codigo: string | null;
+  zona: string | null;
+};
+
+/** El caso de ese conductor (el equipo). Con otro conductor en la ruta, no existe. */
+export async function casoConductor(db: D1Database, id: string, conductorId?: string) {
+  const f = await db
+    .prepare(
+      `SELECT i.id, i.repartidor_id, i.lat, i.lng, d.zona_id, d.codigo, u.nombre, z.nombre AS zona
+         FROM incidentes_repartidor i JOIN usuarios u ON u.id = i.repartidor_id
+         LEFT JOIN repartidores d ON d.usuario_id = i.repartidor_id
+         LEFT JOIN zonas z ON z.id = d.zona_id
+        WHERE i.id = ? AND i.tipo = 'emergencia'`,
+    )
+    .bind(id)
+    .first<Caso>();
+  if (!f || (conductorId !== undefined && f.repartidor_id !== conductorId))
+    throw new ErrorDatos('No encontramos esa alerta.', undefined, 404);
+  return f;
+}
+
+/** El caso, solo si es de esa ciudad (la puerta del Gerente). */
+export async function casoConductorDeZona(db: D1Database, id: string, zonaId: string) {
+  const f = await casoConductor(db, id).catch((e: unknown) => {
+    if (e instanceof ErrorDatos) return null;
+    throw e;
+  });
+  if (!f || !(await esDeZona(db, f, zonaId)))
+    throw new ErrorDatos('No encontramos esa alerta en tu ciudad.', undefined, 404);
+  return f;
+}
+
+export const chatConductor = (db: D1Database, caso: Caso) => chatDePersona(db, caso.repartidor_id);
+
+export const escribirConductor = (
+  env: Env,
+  db: D1Database,
+  caso: Caso,
+  texto: string,
+  autorId: string | null,
+  firma: string,
+) => escribirAPersona(env, db, caso.repartidor_id, texto, autorId, firma);
+
+/** Lo cierra UNA persona, una vez, con las mismas opciones y la misma nota que el pánico de un viaje. */
+export async function cerrarCasoConductor(
+  db: D1Database,
+  caso: Caso,
+  quienId: string,
+  cierre: string,
+  notaCruda: string | undefined,
+) {
+  const { opcion, nota } = validarCierre(cierre, notaCruda);
+  // Al conductor nadie le pregunta «¿Estás bien?»: no hay respuesta que confirme «sin querer».
+  if (opcion.soloSiDijoBien) exigirQueDijoBien(null);
+  const r = await db
+    .prepare(
+      `UPDATE incidentes_repartidor SET atendida_en = datetime('now'), atendida_por = ?, cierre = ?, nota = ?
+        WHERE id = ? AND tipo = 'emergencia' AND atendida_en IS NULL`,
+    )
+    .bind(quienId, opcion.clave, nota, caso.id)
+    .run();
+  if (!r.meta.changes) throw new ErrorDatos('Esa emergencia ya fue atendida.', undefined, 409);
+}

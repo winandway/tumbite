@@ -8,8 +8,11 @@ import {
   PREGUNTAS_PANICO,
   colorCasoPanico,
   enIdioma,
+  minutosDeUbicacion,
+  ubicacionEsDeAhora,
 } from '@tumbite/compartido';
 import { Hora } from './horario';
+import { haceTanto } from './LuzSemaforo';
 import { MapaFicha, type PuntoFicha } from './FichaPiezas';
 import './casoPanico.css';
 
@@ -20,8 +23,12 @@ import './casoPanico.css';
  * (ámbar esperando, verde «fue sin querer», rojo «necesita ayuda» o sin respuesta en 2 minutos),
  * cuántas veces tocó, el mapa con el punto del pánico, el conductor y el recorrido, los botones de
  * llamar, el chat por el canal oficial de Divoox con las preguntas listas, y el cierre con opciones.
+ *
+ * C-EMERGENCIA-CONDUCTOR-SE-ATIENDE (26 dic 2026): la misma tarjeta para la emergencia que un conductor toca
+ * en Driver (`rol: 'repartidor'`). A él nadie le pregunta antes si está bien: nace en rojo. Una de
+ * antes que nunca se cerró (`anterior`) se ve sin rojo y con su fecha: no está pasando ahora.
  */
-export type CasoPanicoDatos = Record<string, unknown> & { id: unknown; operacion_id: unknown };
+export type CasoPanicoDatos = Record<string, unknown> & { id: unknown; operacion_id?: unknown };
 
 type Pedir = <R>(metodo: 'GET' | 'POST', ruta: string, cuerpo?: unknown) => Promise<R>;
 
@@ -32,6 +39,11 @@ const T = {
     rojo: 'LLAMAR YA',
     rojoAyuda: 'Pidió ayuda',
     rojoSinRespuesta: 'No contestó en 2 minutos',
+    rojoBoton: 'Tocó el botón de emergencia',
+    anterior: 'Quedó sin cerrar, no está pasando ahora',
+    horaDesconocida: 'hora desconocida',
+    recien: 'hace menos de un minuto',
+    conductorUltima: 'Última ubicación del conductor',
     verde: 'Dijo que fue sin querer',
     ambar: 'Esperando su respuesta',
     toques: (n: number) => `Tocó ${n} veces`,
@@ -91,6 +103,11 @@ const T = {
     rojo: 'CALL NOW',
     rojoAyuda: 'Asked for help',
     rojoSinRespuesta: 'No answer in 2 minutes',
+    rojoBoton: 'Pressed the emergency button',
+    anterior: 'Left open, not happening now',
+    horaDesconocida: 'time unknown',
+    recien: 'less than a minute ago',
+    conductorUltima: 'Driver’s last location',
     verde: 'Said it was an accident',
     ambar: 'Waiting for their answer',
     toques: (n: number) => `Pressed ${n} times`,
@@ -190,10 +207,16 @@ export function CasoPanico({
   const t = enIdioma(T, idioma);
   const id = txt(caso.id);
   const respuesta = caso.respuesta == null ? null : txt(caso.respuesta);
-  const color = colorCasoPanico({
-    respuesta,
-    escalada_en: caso.escalada_en == null ? null : txt(caso.escalada_en),
-  });
+  const deConductor = caso.rol === 'repartidor';
+  const anterior = deConductor && Number(caso.anterior ?? 0) === 1;
+  const color = anterior
+    ? 'neutro'
+    : deConductor
+      ? 'rojo'
+      : colorCasoPanico({
+          respuesta,
+          escalada_en: caso.escalada_en == null ? null : txt(caso.escalada_en),
+        });
   const toques = Number(caso.toques ?? 1);
   const avisos = avisosDelCaso(caso.avisos);
   const [chatAbierto, setChatAbierto] = useState(color === 'rojo');
@@ -277,23 +300,31 @@ export function CasoPanico({
     }
   }
 
+  // La hora de cada ubicación, a la vista. Sin el dato se dice «hora desconocida», nunca «ahora».
+  const ubicaciones: { etiqueta: string; minutos: number | null }[] = [];
   // El mapa: el punto del pánico, el conductor en vivo y la recogida y el destino del viaje.
   const puntos: (PuntoFicha & { isotipo?: boolean })[] = [];
   const lat = num(caso.lat);
   const lng = num(caso.lng);
-  if (lat != null && lng != null)
+  if (lat != null && lng != null) {
     puntos.push({ id: 'panico', lat, lng, color: '#F20D20', etiqueta: t.puntoPanico });
+    ubicaciones.push({ etiqueta: t.puntoPanico, minutos: minutosDeUbicacion(caso.ubicacion_en) });
+  }
   const cLat = num(caso.conductor_lat);
   const cLng = num(caso.conductor_lng);
-  if (cLat != null && cLng != null)
+  if (cLat != null && cLng != null) {
+    const minutos = minutosDeUbicacion(caso.conductor_ubicacion_en);
+    const etiqueta = ubicacionEsDeAhora(minutos) ? t.conductorAhora : t.conductorUltima;
     puntos.push({
       id: 'conductor',
       lat: cLat,
       lng: cLng,
       color: '#101010',
-      etiqueta: t.conductorAhora,
+      etiqueta,
       isotipo: true,
     });
+    ubicaciones.push({ etiqueta, minutos });
+  }
   const oLat = num(caso.origen_lat);
   const oLng = num(caso.origen_lng);
   if (oLat != null && oLng != null)
@@ -309,17 +340,19 @@ export function CasoPanico({
   ].filter((x) => x.nombre);
 
   const estado =
-    color === 'rojo'
-      ? `${t.rojo} · ${respuesta === 'ayuda' ? t.rojoAyuda : t.rojoSinRespuesta}`
-      : color === 'verde'
-        ? t.verde
-        : t.ambar;
+    color === 'neutro'
+      ? t.anterior
+      : color === 'rojo'
+        ? `${t.rojo} · ${deConductor ? t.rojoBoton : respuesta === 'ayuda' ? t.rojoAyuda : t.rojoSinRespuesta}`
+        : color === 'verde'
+          ? t.verde
+          : t.ambar;
 
   return (
     <article className={`caso-panico caso-panico-${color}`} data-testid={`caso-panico-${id}`}>
       <header className="caso-panico-cabeza">
         <span
-          className={`insignia ${color === 'rojo' ? 'insignia-rechazado' : color === 'verde' ? 'insignia-aprobado' : 'insignia-pendiente'}`}
+          className={`insignia ${color === 'rojo' ? 'insignia-rechazado' : color === 'verde' ? 'insignia-aprobado' : color === 'neutro' ? '' : 'insignia-pendiente'}`}
           role={color === 'rojo' ? 'alert' : 'status'}
         >
           {estado}
@@ -392,6 +425,23 @@ export function CasoPanico({
         </div>
       ) : null}
 
+      {ubicaciones.length ? (
+        <ul className="caso-panico-ubicaciones" data-testid="caso-panico-ubicaciones">
+          {ubicaciones.map((u) => (
+            <li key={u.etiqueta}>
+              {u.etiqueta}:{' '}
+              <strong>
+                {u.minutos == null
+                  ? t.horaDesconocida
+                  : u.minutos < 1
+                    ? t.recien
+                    : haceTanto(u.minutos, idioma)}
+              </strong>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
       <section className="caso-panico-chat">
         <button
           type="button"
@@ -429,11 +479,14 @@ export function CasoPanico({
                 }}
               >
                 <option value="">{t.elegir}</option>
-                {PREGUNTAS_PANICO.map((p, i) => (
-                  <option key={p.es} value={i}>
-                    {enIdioma(p, idioma)}
-                  </option>
-                ))}
+                {PREGUNTAS_PANICO.map((p, i) =>
+                  // Al propio conductor no se le pregunta si el conductor sigue con él.
+                  deConductor && p.es === '¿El conductor sigue contigo?' ? null : (
+                    <option key={p.es} value={i}>
+                      {enIdioma(p, idioma)}
+                    </option>
+                  ),
+                )}
               </select>
             </label>
             <form
@@ -465,7 +518,7 @@ export function CasoPanico({
           <span>{t.cierre}</span>
           <select value={cierre} onChange={(x) => setCierre(x.target.value)}>
             <option value="">{t.elegirCierre}</option>
-            {CIERRES_PANICO.map((c) => (
+            {CIERRES_PANICO.filter((c) => !(deConductor && c.soloSiDijoBien)).map((c) => (
               <option
                 key={c.clave}
                 value={c.clave}

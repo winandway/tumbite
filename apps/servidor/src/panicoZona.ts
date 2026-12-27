@@ -343,7 +343,7 @@ async function panicosAbiertos(db: D1Database): Promise<Abierto[]> {
               CAST((julianday('now') - julianday(i.creado_en)) * 1440 AS INTEGER)
          FROM incidentes_repartidor i JOIN usuarios u ON u.id = i.repartidor_id
          LEFT JOIN repartidores d ON d.usuario_id = i.repartidor_id
-        WHERE i.tipo = 'emergencia' AND i.creado_en >= datetime('now', ?)
+        WHERE i.tipo = 'emergencia' AND i.atendida_en IS NULL AND i.creado_en >= datetime('now', ?)
           AND NOT EXISTS (SELECT 1 FROM flex_avisos f WHERE f.clave = 'panico:' || i.id || ':visto')
        LIMIT 20`,
     )
@@ -445,6 +445,16 @@ export async function marcarPanicoVisto(
 }
 
 /**
+ * C-EMERGENCIA-CONDUCTOR-SE-ATIENDE (26 dic 2026) — todos los países. La emergencia de un conductor suena
+ * hasta que se ATIENDE, como la del viaje (antes se callaba sola a los 30 minutos o al abrir el aviso).
+ * Las de antes de este cambio (`seguimiento = 0`) conservan la regla vieja: nunca vuelven a sonar.
+ */
+const CONDUCTOR_SIN_ATENDER = `i.tipo = 'emergencia' AND i.atendida_en IS NULL
+            AND i.creado_en >= datetime('now', '-1 day')
+            AND (i.seguimiento = 1 OR (i.creado_en >= datetime('now', '-30 minutes')
+                 AND NOT EXISTS (SELECT 1 FROM flex_avisos f WHERE f.clave = 'panico:' || i.id || ':visto')))`;
+
+/**
  * C-PANICO-PANEL: lo que el panel del equipo necesita para sonar y ponerse en rojo aunque la pestaña
  * esté detrás. Una lectura chica por los índices de siempre; mirar no escribe nada.
  */
@@ -462,15 +472,11 @@ export async function panicosSinAtender(db: D1Database) {
          (SELECT COUNT(*) FROM emergencias_viaje WHERE atendida_en IS NULL
             AND creado_en >= datetime('now', '-1 day')
             AND (respuesta = 'ayuda' OR (escalada_en IS NOT NULL AND COALESCE(respuesta, '') <> 'bien'))) AS en_rojo,
-         (SELECT COUNT(*) FROM incidentes_repartidor i WHERE i.tipo = 'emergencia'
-            AND i.creado_en >= datetime('now', '-30 minutes')
-            AND NOT EXISTS (SELECT 1 FROM flex_avisos f WHERE f.clave = 'panico:' || i.id || ':visto')) AS repartidores,
+         (SELECT COUNT(*) FROM incidentes_repartidor i WHERE ${CONDUCTOR_SIN_ATENDER}) AS repartidores,
          (SELECT MAX(creado_en) FROM (
             SELECT creado_en FROM emergencias_viaje WHERE atendida_en IS NULL
               AND creado_en >= datetime('now', '-1 day')
-            UNION ALL SELECT i.creado_en FROM incidentes_repartidor i WHERE i.tipo = 'emergencia'
-              AND i.creado_en >= datetime('now', '-30 minutes')
-              AND NOT EXISTS (SELECT 1 FROM flex_avisos f WHERE f.clave = 'panico:' || i.id || ':visto'))) AS ultimo`,
+            UNION ALL SELECT i.creado_en FROM incidentes_repartidor i WHERE ${CONDUCTOR_SIN_ATENDER})) AS ultimo`,
     )
     .first<{
       viajes: number;

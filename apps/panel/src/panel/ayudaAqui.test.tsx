@@ -17,6 +17,8 @@ const MAPA: [archivo: string, guia: string][] = [
   // C-ALTA-EQUIPO: «Registrar conductor» (prueba piloto).
   ['RegistrarConductor.tsx', 'register-driver-team'],
   ['SuperPedido.tsx', 'monitor-live-orders-rides'],
+  // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: junto a «Emergencias abiertas».
+  ['SuperViajes.tsx', 'panic-case-step-by-step'],
   ['SuperPedido.tsx', 'traffic-light-stuck'],
   ['FichaPiezas.tsx', 'read-order-ride-file'],
   ['RastreoVivo.tsx', 'read-order-ride-file'],

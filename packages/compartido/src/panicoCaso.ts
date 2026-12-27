@@ -7,6 +7,7 @@
  * Ficha: docs/investigaciones-rea/2026-12-16-panico-pregunta-automatica.md
  */
 import type { Idioma } from './idiomas';
+import { fechaBase } from './semaforo';
 
 /** Lo que la persona puede contestar a «¿Estás bien?». */
 export type RespuestaPanico = 'bien' | 'ayuda';
@@ -122,3 +123,20 @@ export function colorCasoPanico(c: {
   if (c.respuesta === 'bien') return 'verde';
   return 'ambar';
 }
+
+/**
+ * C-EMERGENCIA-CONDUCTOR-SE-ATIENDE (26 dic 2026): pasado este tiempo una posición ya no es «ahora»
+ * (los mismos 3 minutos con que el servidor deja de creer en la ubicación de un conductor).
+ */
+export const UBICACION_PANICO_VIEJA_MIN = 3;
+
+/** Minutos que tiene una ubicación; null si no se sabe su hora (nunca se inventa «ahora»). */
+export function minutosDeUbicacion(en: unknown, ahora = Date.now()): number | null {
+  if (typeof en !== 'string' || !en) return null;
+  const ms = fechaBase(en);
+  return Number.isNaN(ms) ? null : Math.max(0, Math.floor((ahora - ms) / 60_000));
+}
+
+/** ¿Esa posición se puede llamar «ahora»? Con la hora desconocida, no. */
+export const ubicacionEsDeAhora = (minutos: number | null) =>
+  minutos != null && minutos < UBICACION_PANICO_VIEJA_MIN;

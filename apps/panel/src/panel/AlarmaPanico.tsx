@@ -11,7 +11,7 @@ import './alarmaPanico.css';
  * - Con un pánico abierto: franja roja fija arriba, la sirena propia de pánico en bucle, el título de
  *   la pestaña parpadea y, si el navegador dio permiso, un aviso del sistema.
  * - «Silenciar» calla la sirena hasta que llegue un pánico NUEVO; la franja sigue roja hasta que se
- *   atiende en «Viajes» (o se abre el aviso en la app, en el del repartidor).
+ *   atiende en «Viajes» (también la de un conductor: C-EMERGENCIA-CONDUCTOR-SE-ATIENDE).
  */
 export type EstadoPanico = { cantidad: number; ultimo: string | null; enRojo?: number };
 

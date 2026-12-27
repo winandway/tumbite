@@ -89,3 +89,40 @@ describe('C-PANICO-PREGUNTA: la tarjeta del caso', () => {
     });
   });
 });
+
+describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: de cuándo es cada ubicación', () => {
+  const hace = (min: number) =>
+    new Date(Date.now() - min * 60_000 - 5_000).toISOString().slice(0, 19).replace('T', ' ');
+  const punto = { lat: 8.6, lng: -71.6 };
+  const ubicaciones = () => screen.getByTestId('caso-panico-ubicaciones').textContent;
+
+  it('dice hace cuánto es el punto del botón, y «hora desconocida» si el dato no viene', () => {
+    montar(caso({ ...punto, ubicacion_en: hace(12) }));
+    expect(ubicaciones()).toContain('Donde tocó el botón: hace 12 minutos');
+    cleanup();
+    montar(caso(punto));
+    expect(ubicaciones()).toContain('Donde tocó el botón: hora desconocida');
+    cleanup();
+    montar(caso({ ...punto, ubicacion_en: 'no es una fecha' }));
+    expect(ubicaciones()).toContain('hora desconocida');
+  });
+
+  it('«El conductor ahora» solo con la posición fresca; vieja o sin hora, es la última ubicación', () => {
+    const cond = { conductor_lat: 8.6, conductor_lng: -71.6 };
+    montar(caso({ ...cond, conductor_ubicacion_en: hace(1) }));
+    expect(ubicaciones()).toContain('El conductor ahora: hace 1 minuto');
+    cleanup();
+    montar(caso({ ...cond, conductor_ubicacion_en: hace(12) }));
+    expect(document.body.textContent).not.toContain('El conductor ahora');
+    expect(ubicaciones()).toContain('Última ubicación del conductor: hace 12 minutos');
+    cleanup();
+    montar(caso(cond));
+    expect(document.body.textContent).not.toContain('El conductor ahora');
+    expect(ubicaciones()).toContain('Última ubicación del conductor: hora desconocida');
+  });
+
+  it('sin ninguna ubicación no inventa nada', () => {
+    montar(caso());
+    expect(screen.queryByTestId('caso-panico-ubicaciones')).toBeNull();
+  });
+});

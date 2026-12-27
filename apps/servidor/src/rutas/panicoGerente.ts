@@ -10,6 +10,7 @@ import { PERMISO_PANICO_ZONA } from '@tumbite/compartido';
 import { smsEquipo } from '../avisosEquipo';
 import { asegurarCuentaSistemaGerente } from '../cuentaSistemaGerente';
 import type { Env } from '../env';
+import { casosConductorDeZona } from '../emergenciaConductor';
 import { casoDeZona, casosDeZona, cerrarPanico, chatPanico, escribirPanico } from '../panicoCaso';
 import { alertaDe, contarPanicosZona, equipoAlertasZona, ponerAlerta } from '../panicoAlertasZona';
 import { exigirPermisoGerente, tienePermisoGerente } from '../permisosGerente';
@@ -21,7 +22,8 @@ import { cuerpoCierrePanico, cuerpoMensajePanico } from './viajesPasajero';
 
 export const panicoGerente = new Hono<{ Bindings: Env; Variables: Variables }>();
 
-async function puerta(c: Parameters<typeof exigirAgente>[0]) {
+/** La puerta de la pestaña «Pánico» (también la usa la emergencia de un conductor). */
+export async function puertaPanicoGerente(c: Parameters<typeof exigirAgente>[0]) {
   const a = await exigirAgente(c);
   const db = base(c);
   await exigirPermisoGerente(db, a, PERMISO_PANICO_ZONA);
@@ -30,18 +32,23 @@ async function puerta(c: Parameters<typeof exigirAgente>[0]) {
 
 /** Los pánicos abiertos de su ciudad (una lectura al abrir la pestaña; no sondea la base). */
 panicoGerente.get('/agent/panic', async (c) => {
-  const { a, db } = await puerta(c);
-  return c.json({ casos: await casosDeZona(db, a.zona_id) });
+  const { a, db } = await puertaPanicoGerente(c);
+  // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: las de los conductores de su ciudad, en la misma pestaña.
+  const [casos, conductores] = await Promise.all([
+    casosDeZona(db, a.zona_id),
+    casosConductorDeZona(db, a.zona_id),
+  ]);
+  return c.json({ casos, conductores });
 });
 
 panicoGerente.get('/agent/panic/:id/chat', async (c) => {
-  const { a, db } = await puerta(c);
+  const { a, db } = await puertaPanicoGerente(c);
   await casoDeZona(db, c.req.param('id'), a.zona_id);
   return c.json(await chatPanico(db, c.req.param('id')));
 });
 
 panicoGerente.post('/agent/panic/:id/chat', limiteIntentos(30, 60_000), async (c) => {
-  const { a, db } = await puerta(c);
+  const { a, db } = await puertaPanicoGerente(c);
   await casoDeZona(db, c.req.param('id'), a.zona_id);
   const d = await leerCuerpo(c, cuerpoMensajePanico);
   // Firma como el equipo de Divoox (la persona nunca ve el número ni el nombre del Gerente).
@@ -50,7 +57,7 @@ panicoGerente.post('/agent/panic/:id/chat', limiteIntentos(30, 60_000), async (c
 });
 
 panicoGerente.post('/agent/panic/:id/close', limiteIntentos(30, 60_000), async (c) => {
-  const { a, db } = await puerta(c);
+  const { a, db } = await puertaPanicoGerente(c);
   const caso = await casoDeZona(db, c.req.param('id'), a.zona_id);
   const d = await leerCuerpo(c, cuerpoCierrePanico);
   // Cada cierre queda a su nombre: su cuenta de sistema (la misma de las verificaciones).

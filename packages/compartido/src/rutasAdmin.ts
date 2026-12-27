@@ -167,6 +167,11 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // cambia nada); escribirle a la persona por el canal oficial, de quien atiende las emergencias.
   'GET /admin/viajes/emergencias/:id/chat': 'viajes.ver',
   'POST /admin/viajes/emergencias/:id/chat': 'viajes.emergencias',
+  // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: la emergencia de un conductor, con los mismos permisos.
+  'GET /admin/seguridad/emergencias': 'viajes.ver',
+  'POST /admin/seguridad/conductores/:id/emergencias/:caso/atender': 'viajes.emergencias',
+  'GET /admin/seguridad/conductores/:id/emergencias/:caso/chat': 'viajes.ver',
+  'POST /admin/seguridad/conductores/:id/emergencias/:caso/chat': 'viajes.emergencias',
   // C-PANICO-PANEL: cuántos pánicos hay sin atender (el panel suena con la pestaña detrás).
   'GET /admin/panico/sin-atender': 'viajes.ver',
   'GET /admin/conductores/:id/pasajeros': 'repartidores.ver',
@@ -1170,6 +1175,10 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/viajes/emergencias/:id/atender': ficha('emergencia'),
   'GET /admin/viajes/emergencias/:id/chat': ficha('emergencia'),
   'POST /admin/viajes/emergencias/:id/chat': ficha('emergencia'),
+  'GET /admin/seguridad/emergencias': CONSULTA,
+  'POST /admin/seguridad/conductores/:id/emergencias/:caso/atender': ficha('repartidor'),
+  'GET /admin/seguridad/conductores/:id/emergencias/:caso/chat': ficha('repartidor'),
+  'POST /admin/seguridad/conductores/:id/emergencias/:caso/chat': ficha('repartidor'),
   'GET /admin/panico/sin-atender': sinCiudad(
     'propio',
     'La alarma de quien mira el panel: solo cuántos pánicos siguen sin atender y qué zonas no tienen responsable, sin datos de personas.',

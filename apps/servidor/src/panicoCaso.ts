@@ -221,9 +221,14 @@ export async function casoDeZona(db: D1Database, id: string, zonaId: string) {
 export async function chatPanico(db: D1Database, id: string) {
   const f = await filaCaso(db, id);
   if (!f) throw new ErrorDatos('No encontramos esa alerta.', undefined, 404);
+  return chatDePersona(db, f.actor_id);
+}
+
+/** La conversación oficial de una persona (el caso de un viaje y la emergencia de un conductor). */
+export async function chatDePersona(db: D1Database, usuarioId: string) {
   const p = await db
     .prepare('SELECT id FROM camila_personas WHERE usuario_id = ?')
-    .bind(f.actor_id)
+    .bind(usuarioId)
     .first<{ id: string }>();
   if (!p) return { mensajes: [] };
   const { results } = await db
@@ -247,9 +252,41 @@ export async function escribirPanico(
 ) {
   const f = await filaCaso(db, id);
   if (!f) throw new ErrorDatos('No encontramos esa alerta.', undefined, 404);
-  const p = await personaDeUsuario(db, f.actor_id);
+  return escribirAPersona(env, db, f.actor_id, texto, autorId, herramienta);
+}
+
+/** Escribirle a una persona por el canal oficial (la misma pieza para las dos emergencias). */
+export async function escribirAPersona(
+  env: Env,
+  db: D1Database,
+  usuarioId: string,
+  texto: string,
+  autorId: string | null,
+  herramienta: string,
+) {
+  const p = await personaDeUsuario(db, usuarioId);
   const r = await responderComoEquipo(env, db, p, texto, autorId, { herramienta });
   return { ok: true, enviado: r.enviado, por: r.por };
+}
+
+/** Comprueba la opción y la nota del cierre. Una sola regla para el viaje y para el conductor. */
+export function validarCierre(cierre: string, notaCruda: string | undefined) {
+  const c = cierrePanico(cierre);
+  if (!c) throw new ErrorDatos('Elige cómo se cerró la alerta.', undefined, 400);
+  const nota = (notaCruda ?? '').trim();
+  if (c.notaObligatoria && nota.length < 3)
+    throw new ErrorDatos('Escribe qué pasó para cerrar con «Otro».', undefined, 400);
+  return { opcion: c, nota: nota.slice(0, 500) };
+}
+
+/** «Fue sin querer» solo si la persona lo dijo. Las dos emergencias responden lo mismo. */
+export function exigirQueDijoBien(respuesta: string | null) {
+  if (respuesta !== 'bien')
+    throw new ErrorDatos(
+      'La persona no respondió «Fue sin querer». Elige otra opción.',
+      undefined,
+      409,
+    );
 }
 
 /**
@@ -263,25 +300,16 @@ export async function cerrarPanico(
   cierre: string,
   notaCruda: string | undefined,
 ) {
-  const c = cierrePanico(cierre);
-  if (!c) throw new ErrorDatos('Elige cómo se cerró la alerta.', undefined, 400);
-  const nota = (notaCruda ?? '').trim();
-  if (c.notaObligatoria && nota.length < 3)
-    throw new ErrorDatos('Escribe qué pasó para cerrar con «Otro».', undefined, 400);
+  const { opcion: c, nota } = validarCierre(cierre, notaCruda);
   const f = await filaCaso(db, id);
   if (!f) throw new ErrorDatos('No encontramos esa alerta.', undefined, 404);
-  if (c.soloSiDijoBien && f.respuesta !== 'bien')
-    throw new ErrorDatos(
-      'La persona no respondió «Fue sin querer». Elige otra opción.',
-      undefined,
-      409,
-    );
+  if (c.soloSiDijoBien) exigirQueDijoBien(f.respuesta);
   const r = await db
     .prepare(
       `UPDATE emergencias_viaje SET atendida_en = datetime('now'), atendida_por = ?, cierre = ?, nota = ?
         WHERE id = ? AND atendida_en IS NULL`,
     )
-    .bind(quienId, c.clave, nota.slice(0, 500), id)
+    .bind(quienId, c.clave, nota, id)
     .run();
   if (!r.meta.changes) throw new ErrorDatos('Esa emergencia ya fue atendida.', undefined, 409);
   return f;

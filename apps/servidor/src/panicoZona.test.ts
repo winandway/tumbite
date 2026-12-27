@@ -570,13 +570,19 @@ describe('Revisión del 24 nov: el pánico sin fallos silenciosos, sin silenciad
     await telefonoConCanales(m, responsable.id, 'ExponentPushToken[responsable-tope]');
     const rep = await m.cuenta('repartidor', 'Rita Riesgo');
     const { PANICO_SMS_POR_PERSONA_HORA } = await import('./panicoZona');
-    for (let i = 0; i < PANICO_SMS_POR_PERSONA_HORA + 2; i++)
+    for (let i = 0; i < PANICO_SMS_POR_PERSONA_HORA + 2; i++) {
+      // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: los toques seguidos sobre un caso abierto ya son uno solo; el
+      // tope por persona se mira con casos distintos (cada uno, seis minutos después del anterior).
+      await m.DB.prepare(
+        "UPDATE incidentes_repartidor SET creado_en = datetime(creado_en, '-6 minutes')",
+      ).run();
       await m.llamar(
         'POST',
         '/datos/repartidor/emergencia',
         { lat: 25.77, lng: -80.19 },
         rep.token,
       );
+    }
     expect(sms.filter((s) => s.para === '+584120000000')).toHaveLength(PANICO_SMS_POR_PERSONA_HORA);
     expect(sms.filter((s) => s.para === '+13055550111')).toHaveLength(PANICO_SMS_POR_PERSONA_HORA);
     expect(expo.filter((x) => x.to === 'ExponentPushToken[responsable-tope]')).toHaveLength(

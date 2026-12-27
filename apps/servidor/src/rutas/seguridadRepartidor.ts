@@ -14,6 +14,7 @@ import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { correosEquipo, smsEquipo } from '../avisosEquipo';
 import { escalarPendientes } from '../panicoCaso';
+import { abrirCasoConductor, sumarToqueConductor } from '../emergenciaConductor';
 import { enviarCorreo } from '../correo';
 
 /**
@@ -50,6 +51,11 @@ seguridadRepartidor.post('/repartidor/emergencia', async (c) => {
   const d = await leerCuerpo(c, z.object({ ...lugar, pedidoId: z.string().max(80).optional() }));
   const db = base(c);
   const r = await datosRepartidor(db, u.id);
+  // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: otro toque suyo en 5 minutos sobre un caso ABIERTO es el mismo caso
+  // (como el del pasajero): se suma y no repite avisos. Con el caso cerrado, nace otro y avisa de nuevo.
+  const ya = await sumarToqueConductor(db, u.id, d);
+  if (ya)
+    return c.json({ numero: numeroEmergencia(r?.pais), panicoId: ya.id, toques: ya.toques }, 201);
   const panicoId = nuevoId();
   await db
     .prepare(
@@ -57,6 +63,7 @@ seguridadRepartidor.post('/repartidor/emergencia', async (c) => {
     )
     .bind(panicoId, u.id, d.pedidoId ?? null, d.lat ?? null, d.lng ?? null)
     .run();
+  await abrirCasoConductor(db, panicoId);
   const donde =
     d.lat != null && d.lng != null
       ? `https://www.google.com/maps/search/?api=1&query=${d.lat},${d.lng}`
@@ -89,7 +96,7 @@ seguridadRepartidor.post('/repartidor/emergencia', async (c) => {
     // El SMS al equipo ya salió arriba: si la zona no tiene responsable, no se repite.
     smsEquipoHecho: true,
   }).catch((e: unknown) => console.error('seguridad: pánico al responsable de la zona', e));
-  return c.json({ numero: numeroEmergencia(r?.pais) }, 201);
+  return c.json({ numero: numeroEmergencia(r?.pais), panicoId, toques: 1 }, 201);
 });
 
 seguridadRepartidor.post('/repartidor/incidentes', async (c) => {

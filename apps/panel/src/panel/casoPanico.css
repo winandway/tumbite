@@ -39,6 +39,19 @@
   flex-direction: column;
   gap: 6px;
 }
+/* C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: de cuándo es cada ubicación, y las de antes sin cerrar. */
+.caso-panico-ubicaciones {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  color: #666b73;
+  font-size: 0.9rem;
+}
+.emergencias-anteriores > summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin: 0 0 8px;
+}
 .caso-panico-chat h4 {
   margin: 10px 0 6px;
   font-size: 0.95rem;

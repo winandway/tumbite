@@ -107,6 +107,7 @@ import { turnos } from './rutas/turnos';
 import { grupos } from './rutas/grupos';
 import { pedidoCompartido } from './rutas/pedidoCompartido';
 import { seguridadRepartidor } from './rutas/seguridadRepartidor';
+import { emergenciasConductor } from './rutas/emergenciasConductor';
 import { apiPos } from './rutas/apiPos';
 import { gerente } from './rutas/gerente';
 import { tickets } from './rutas/tickets';
@@ -1773,6 +1774,8 @@ app.route('/datos', turnos);
 app.route('/datos', grupos);
 app.route('/datos', pedidoCompartido);
 app.route('/datos', seguridadRepartidor);
+// C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: ver, escribir y cerrar la emergencia de un conductor.
+app.route('/datos', emergenciasConductor);
 app.route('/datos', apiPos);
 app.route('/datos', tickets);
 app.route('/datos', erroresApp);

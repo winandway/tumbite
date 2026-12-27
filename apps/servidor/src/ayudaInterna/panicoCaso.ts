@@ -29,6 +29,10 @@ export const panicoCasoAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       'El chat sale por el canal oficial de Divoox: la persona nunca ve tu número personal.',
       'Las alertas al equipo de la ciudad: a cada persona con «Atender los pánicos de su ciudad» que encendió ella misma «Recibir alertas de pánico de mi zona» en su panel le llega cada pánico nuevo por WhatsApp, SMS y correo, con el nombre, si es pasajero o conductor, la hora y el enlace al caso. Nadie las recibe sin activarlas él mismo. Mientras nadie de la ciudad las tenga activas, el Gerente de Zona lo ve al entrar a su panel. El equipo central de Divoox las recibe siempre.',
       'En cada caso, «A quién se avisó» dice a quién le llegó la alerta, por qué canal y si salió, le llegó o la leyó.',
+      'Las emergencias de conductores: cuando un conductor o repartidor toca «emergencia» en Driver, aunque no tenga un viaje, sale debajo, en «Emergencias de conductores», con la misma tarjeta. Nace en rojo «LLAMAR YA», porque a él la app no le pregunta antes si está bien. Se llama, se le escribe y se cierra igual. La atiende quien ya atiende las de los pasajeros: el equipo y, si es de su ciudad, el Gerente de Zona.',
+      'El aviso al celular se repite tres veces (a los 2, 4 y 6 minutos) y ahí para. El caso NO se pierde: sigue en la pantalla hasta que alguien lo cierra, y la alarma del panel suena durante el primer día.',
+      '«Anteriores sin cerrar»: emergencias de conductores que nadie cerró. No están pasando ahora; mira su fecha, habla con el conductor si hace falta y ciérralas a mano. No suenan ni avisan a nadie. En «Ver las emergencias de conductores ya cerradas» queda quién cerró cada una, cuándo y qué pasó.',
+      'La hora de cada ubicación: debajo del mapa dice de hace cuánto es cada punto. «El conductor ahora» sale solo si la posición tiene menos de 3 minutos; si es más vieja dice «Última ubicación del conductor», y si no se sabe la hora, «hora desconocida». No mandes ayuda a un punto viejo sin preguntar dónde está.',
     ],
     capturas: [
       cap(
@@ -64,6 +68,9 @@ export const panicoCasoAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       '¿Por qué dice «Tocó 2 veces»?',
       '¿Cómo le doy al Gerente de Zona los pánicos de su ciudad?',
       '¿Quién recibe las alertas de pánico de la ciudad?',
+      '¿Cómo atiendo la emergencia de un conductor?',
+      '¿Qué son las emergencias «Anteriores sin cerrar»?',
+      '¿Qué quiere decir «hora desconocida» en la ubicación?',
     ],
     pasos: [
       'Mira el color. Rojo: toca «Llamar al pasajero» o «Llamar al conductor» ya.',
@@ -88,6 +95,10 @@ export const panicoCasoAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       'The chat goes through the official Divoox channel: the person never sees your personal number.',
       'Alerts to the city team: every person with “Handle panic alerts in their city” who turned on “Get panic alerts for my area” in their own panel gets every new panic alert by WhatsApp, text message and email, with the name, whether they are the rider or the driver, the time and the link to the case. Nobody gets them without turning them on themselves. While nobody in the city has them on, the Zone Manager sees it when they open their panel. The central Divoox team always gets them.',
       'On each case, “Who was alerted” shows who got the alert, through which channel and whether it was sent, delivered or read.',
+      'Driver emergencies: when a driver or courier presses “emergency” in Driver, even without a ride, it shows below, under “Driver emergencies”, on the same card. It starts in red “CALL NOW”, because the app does not ask them first if they are OK. You call, message and close it the same way. Whoever already handles rider alerts handles these: the team and, if it is in their city, the Zone Manager.',
+      'The phone alert repeats three times (at 2, 4 and 6 minutes) and then stops. The case is NOT lost: it stays on the screen until someone closes it, and the dashboard alarm rings during the first day.',
+      '“Earlier ones left open”: driver emergencies nobody closed. They are not happening now; check the date, talk to the driver if needed and close them by hand. They do not ring or alert anyone. Under “See closed driver emergencies” you can see who closed each one, when and what happened.',
+      'The time of each location: below the map you see how old each point is. “The driver now” only shows when the position is less than 3 minutes old; if it is older it says “Driver’s last location”, and if the time is not known, “time unknown”. Don’t send help to an old point without asking where they are.',
     ],
     capturas: [
       cap(
@@ -123,6 +134,9 @@ export const panicoCasoAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       'Why does it say “Pressed 2 times”?',
       'How do I give a Zone Manager the panic alerts of their city?',
       'Who gets the panic alerts of the city?',
+      'How do I handle a driver’s emergency?',
+      'What are the “Earlier ones left open”?',
+      'What does “time unknown” mean on a location?',
     ],
     pasos: [
       'Look at the color. Red: tap “Call the rider” or “Call the driver” right away.',

@@ -2340,7 +2340,17 @@ CREATE TABLE IF NOT EXISTS incidentes_repartidor (
   pedido_id TEXT,
   lat REAL,
   lng REAL,
-  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- C-EMERGENCIA-CONDUCTOR-SE-ATIENDE (26 dic 2026): la emergencia del conductor es un caso, como la del
+  -- viaje: quién la atendió, cuándo, cómo cerró y cuántas veces tocó. seguimiento = 1 si nació ya como
+  -- caso; las de antes quedan en 0: se ven y se cierran a mano, sin sirena ni avisos.
+  atendida_en TEXT,
+  atendida_por TEXT,
+  cierre TEXT,
+  nota TEXT NOT NULL DEFAULT '',
+  toques INTEGER NOT NULL DEFAULT 1,
+  ultimo_toque_en TEXT,
+  seguimiento INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS incidentes_repartidor_fecha ON incidentes_repartidor(creado_en);
 CREATE TABLE IF NOT EXISTS recorridos_compartidos (

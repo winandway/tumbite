@@ -17,7 +17,9 @@ import { InterruptoresViaje } from './InterruptoresViaje';
 import { RegresoAjustes } from './RegresoAjustes';
 import { DinamicaCiudad, vecesDe } from './DinamicaCiudad';
 import { Enlace } from '../Enlace';
+import { AyudaAqui } from './AyudaAqui';
 import { CasoPanico, type CasoPanicoDatos } from './CasoPanico';
+import { EmergenciasConductores, EmergenciasCerradas } from './EmergenciasConductores';
 import { MarcaVerificado } from './MarcaVerificado';
 import { PestanasViajes } from './SuperViajesFijos';
 import { PreciosZona } from './PreciosZona';
@@ -44,6 +46,7 @@ const T = {
       'Aquí llegan las emergencias de los viajes de Moto, Carro, Envíos y Carga, y se ven las tarifas de cada ciudad.',
     emergencias: 'Emergencias abiertas',
     sinEmergencias: 'No hay emergencias abiertas.',
+    verConductor: 'Ver al conductor',
     viajes: 'Viajes',
     // C-MONITOREO-SERVICIOS (15 nov 2026): los viajes se vigilan en «Pedidos en curso».
     enMonitoreo:
@@ -130,6 +133,7 @@ const T = {
       'Emergencies from Moto, Car, Delivery and Cargo jobs arrive here, along with the fares for each city.',
     emergencias: 'Open emergencies',
     sinEmergencias: 'No open emergencies.',
+    verConductor: 'See the driver',
     viajes: 'Rides',
     // C-MONITOREO-SERVICIOS (Nov 15, 2026): rides are monitored in “Live orders”.
     enMonitoreo:
@@ -325,6 +329,8 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
   // C-PANICO-ANTES-DE-ACTIVAR: zonas cuyo responsable se copió de otra ciudad (por confirmar).
   const [heredadas, setHeredadas] = useState<{ id: string; nombre: string; de: string }[]>([]);
   const tp = enIdioma(T_PANICO, idioma);
+  // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: las que tocó un conductor en Driver y siguen sin cerrar.
+  const [deConductores, setDeConductores] = useState<CasoPanicoDatos[]>([]);
   const [falla, setFalla] = useState('');
   const [aviso, setAviso] = useState('');
   const b = useBorrador({
@@ -372,6 +378,10 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
     api
       .pedir<Datos>('GET', '/datos/admin/viajes?lista=0')
       .then(setDatos)
+      .catch((x: unknown) => setFalla(x instanceof ErrorApi ? x.message : String(x)));
+    api
+      .pedir<{ emergencias?: CasoPanicoDatos[] }>('GET', '/datos/admin/seguridad/emergencias')
+      .then((r) => setDeConductores(r.emergencias ?? []))
       .catch((x: unknown) => setFalla(x instanceof ErrorApi ? x.message : String(x)));
     api
       .pedir<{
@@ -516,9 +526,13 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
         </div>
       ) : null}
 
-      <h2>{t.emergencias}</h2>
+      <h2>
+        {t.emergencias} <AyudaAqui guia="panic-case-step-by-step" idioma={idioma} />
+      </h2>
       {!datos?.emergencias.length ? (
-        <p>{t.sinEmergencias}</p>
+        deConductores.some((e) => Number(e.anterior ?? 0) !== 1) ? null : (
+          <p>{t.sinEmergencias}</p>
+        )
       ) : (
         <div className="casos-panico">
           {datos.emergencias.map((e) => (
@@ -561,6 +575,22 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
           ))}
         </div>
       )}
+      <EmergenciasConductores
+        casos={deConductores}
+        idioma={idioma}
+        pedir={api.pedir}
+        rutas={(e) => {
+          const ruta = `/datos/admin/seguridad/conductores/${String(e.repartidor_id)}/emergencias/${String(e.id)}`;
+          return { chat: `${ruta}/chat`, cerrar: `${ruta}/atender` };
+        }}
+        enlace={(e) => (
+          <Enlace a={`${base}/drivers/${String(e.repartidor_id)}`}>
+            {String(e.codigo ?? '') || t.verConductor}
+          </Enlace>
+        )}
+        alCerrar={cargar}
+      />
+      <EmergenciasCerradas idioma={idioma} />
 
       <h2>{t.viajes}</h2>
       <section className="tarjeta-form">
