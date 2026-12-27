@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-27T18:09:59Z",
+  "actualizado": "2026-12-27T20:30:06Z",
   "version": "3e6bf90",
   "ahora": "Camiones está en vivo en 40 ciudades de Venezuela. El camionero contesta una carga por la web, con su guía paso a paso, y el botón «Llamar» de la web ya deja usar el micrófono. La versión nueva de Divoox se envió a Google Play y espera su revisión.",
   "proximo": "Que el sitio de prueba solo avise a teléfonos autorizados, y que «Contestar» atienda siempre la llamada nueva. Después, probar el aviso de una carga en un teléfono real, la versión nueva de Driver para la tienda y que el buscador de direcciones gaste menos búsquedas.",
@@ -745,6 +745,16 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-27",
+      "titulo": "Direcciones muy largas: el error ya no sale; faltan las sugerencias",
+      "texto": "Todos los países. Una dirección de más de 120 letras hacía fallar el buscador. Desde las 3:07 p. m. de Michigan ya no da error. Falta lo principal: con muchas referencias dentro («frente a la plaza», «portón negro») todavía no salen sugerencias. El segundo arreglo se está probando y no está publicado."
+    },
+    {
+      "fecha": "2026-12-27",
+      "titulo": "En vivo: las pruebas del equipo ya no avisan a teléfonos sin autorizar",
+      "texto": "Todos los países. El sitio de pruebas solo manda avisos, SMS, WhatsApp y llamadas a teléfonos autorizados. Los correos siguen sin ese filtro. En producción no cambia nada: en la primera hora no se detuvo ningún aviso real."
+    },
     {
       "fecha": "2026-12-27",
       "titulo": "En vivo en la web: con mala señal, la pantalla ya no se cae por una respuesta cortada",
