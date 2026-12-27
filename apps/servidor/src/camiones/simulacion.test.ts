@@ -3,6 +3,7 @@ import { CIUDAD_PRUEBAS_VENEZUELA as CCS } from '@tumbite/compartido';
 import { usarTransporteCorreo } from '../correo';
 import type { Env } from '../env';
 import {
+  CARACAS,
   AYER,
   CARGA,
   CELULAR_CAMION,
@@ -514,7 +515,7 @@ describe('Bloque 1: personas sin salida y dinero', () => {
     const d = await cargasDe(caro);
     expect(d.cargas).toEqual([]);
     expect(d.perdidas).toHaveLength(1);
-    expect(d.perdidas[0]).toMatchObject({ id: carga, motivo: 'tomada', recoger: CCS.nombre });
+    expect(d.perdidas[0]).toMatchObject({ id: carga, motivo: 'tomada', recoger: CARACAS });
     // Beto contestó: además de su notificación, al conectarse ve que su precio ya venció.
     expect(await cargasDe(beto)).toMatchObject({
       cargas: [],
@@ -831,10 +832,10 @@ describe('Bloque 1: personas sin salida y dinero', () => {
 
 /** Otras ciudades de pruebas de Venezuela, con Camiones encendido, y camiones puestos en cada una. */
 const CIUDADES = {
-  maturin: { id: 'VE-MON-MATURIN', nombre: 'Maturín (pruebas)', lat: 9.7457, lng: -63.1832 },
+  maturin: { id: 'VE-MON-MATURIN', nombre: 'Maturín', lat: 9.7457, lng: -63.1832 },
   // A unos 65 km de Caracas en línea recta.
-  cercana: { id: 'VE-ARA-VICTORIA', nombre: 'La Victoria (pruebas)', lat: 10.2283, lng: -67.3336 },
-  valencia: { id: 'VE-CAR-VALENCIA-P', nombre: 'Valencia (pruebas)', lat: 10.162, lng: -68.0077 },
+  cercana: { id: 'VE-ARA-VICTORIA', nombre: 'La Victoria', lat: 10.2283, lng: -67.3336 },
+  valencia: { id: 'VE-CAR-VALENCIA-P', nombre: 'Valencia', lat: 10.162, lng: -68.0077 },
 } as const;
 type Ciudad = (typeof CIUDADES)[keyof typeof CIUDADES];
 
@@ -1042,7 +1043,7 @@ describe('Bloque 2: a quién le llega una carga', () => {
     expect(ciudades.map((x: { nombre: string }) => x.nombre)).toEqual([
       CIUDADES.maturin.nombre,
       'Acarigua',
-      CCS.nombre,
+      CARACAS,
       'Zaraza',
     ]);
   });
@@ -1076,7 +1077,7 @@ describe('Bloque 2: a quién le llega una carga', () => {
       },
       {
         id: CCS.id,
-        nombre: CCS.nombre,
+        nombre: CARACAS,
         pais: 'VE',
         // C-CAMIONES-CERCA-DE-LA-CIUDAD: con su centro, la app busca las direcciones de ESA ciudad.
         lat: CCS.lat,
@@ -1176,10 +1177,10 @@ describe('Bloque 3: el camionero que vuelve', () => {
       ].sort(),
     );
     for (const p of d.perdidas) {
-      expect(p.recoger).toBe(CCS.nombre);
+      expect(p.recoger).toBe(CARACAS);
       expect(p.entregar).toBe(CARGA.entregar);
       expect(p.cuando).toMatch(/^\d{4}-\d{2}-\d{2}/);
-      expect(p).toMatchObject({ ciudadRecoger: CCS.nombre, ciudadEntregar: '' });
+      expect(p).toMatchObject({ ciudadRecoger: CARACAS, ciudadEntregar: '' });
       expect(Object.keys(p).sort()).toEqual([
         'ciudadEntregar',
         'ciudadRecoger',
@@ -1283,7 +1284,7 @@ describe('Bloque 3: el camionero que vuelve', () => {
     const ana = await s.camionero('Ana Camionera');
     const punto = { entregarLat: CIUDADES.cercana.lat, entregarLng: CIUDADES.cercana.lng };
     const carga = await s.publicar({ ...punto, pesoKg: 750 });
-    const deAqui = { ciudadRecoger: CCS.nombre, ciudadEntregar: CIUDADES.cercana.nombre };
+    const deAqui = { ciudadRecoger: CARACAS, ciudadEntregar: CIUDADES.cercana.nombre };
     expect((await cargasDe(ana)).cargas[0]).toMatchObject({ id: carga, ...deAqui });
     await contestar(ana, carga);
     expect((await ana.yo('GET', `${rutaCarga(carga)}/chat`)).datos.carga.pesoKg).toBe(750);
@@ -1294,19 +1295,19 @@ describe('Bloque 3: el camionero que vuelve', () => {
       entregarLng: CCS.lng,
       zonaEntregaId: CIUDADES.cercana.id,
     });
-    expect((await cargasDe(ana)).cargas[0].ciudadEntregar).toBe(CCS.nombre);
+    expect((await cargasDe(ana)).cargas[0].ciudadEntregar).toBe(CARACAS);
     const sinPunto = await s.publicar();
     expect((await cargasDe(ana)).cargas[0]).toMatchObject({
       id: sinPunto,
-      ciudadRecoger: CCS.nombre,
+      ciudadRecoger: CARACAS,
       ciudadEntregar: '',
     });
     await sql(s, 'DELETE FROM camiones_respuestas WHERE carga_id = ?', carga);
     await s.yo('POST', `/datos/camiones/cargas/${carga}/cerrar`);
     expect((await cargasDe(ana)).perdidas[0]).toMatchObject({
       id: carga,
-      ciudadRecoger: CCS.nombre,
-      ciudadEntregar: CCS.nombre,
+      ciudadRecoger: CARACAS,
+      ciudadEntregar: CARACAS,
     });
   });
 
@@ -1450,11 +1451,11 @@ describe('Bloque 4: lo que les falta a las pantallas', () => {
           timeZone: 'UTC',
         })
         .replace(/^(\p{L}+), (\d)/u, '$1 $2');
-    expect(a?.titulo_es).toBe(`Carga nueva en ${CCS.nombre}`);
+    expect(a?.titulo_es).toBe(`Carga nueva en ${CARACAS}`);
     expect(a?.cuerpo_es).toBe(
       `Paula necesita un camión: de ${CARGA.recoger} a ${CARGA.entregar}, ${dia('es')}. Entra a divoox.com/cargas y pon tu precio.`,
     );
-    expect(a?.titulo_en).toBe(`New load in ${CCS.nombre}`);
+    expect(a?.titulo_en).toBe(`New load in ${CARACAS}`);
     expect(a?.cuerpo_en).toBe(
       `Paula needs a truck: from ${CARGA.recoger} to ${CARGA.entregar}, ${dia('en-US')}. Go to divoox.com/cargas and send your price.`,
     );

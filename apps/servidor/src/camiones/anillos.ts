@@ -8,6 +8,7 @@ import {
 } from '@tumbite/compartido';
 import { SQL_CONECTADO_REAL } from '../conectadosReales';
 import { esZonaDePrueba } from '../territorio';
+import { sqlCamionALaVista, sqlMismoLado } from './lados';
 import { type Idioma, SQL_CAPACIDAD_KG, type Zona, abiertoEn, sqlSinBloqueo } from './comun';
 
 /**
@@ -125,7 +126,7 @@ export async function destinos(
           AND COALESCE(f.visible, 1) = 1 AND u.id != ?4
           AND d.zona_id IN (SELECT value FROM json_each(?5))
           AND (?3 IS NULL OR ${SQL_CAPACIDAD_KG} >= ?3)
-          AND ${sqlSinBloqueo('u.id', '?4')}
+          AND ${sqlSinBloqueo('u.id', '?4')} AND ${sqlMismoLado('?1', 'u.id')}
           AND NOT EXISTS (SELECT 1 FROM camiones_respuestas n WHERE n.carga_id = ?8
                             AND n.conductor_id = u.id AND n.estado = 'no_interesa')
           AND CASE WHEN ?2 != '' THEN v.id = ?2 ELSE (d.zona_id = ?1 OR d.zona_id = ?7
@@ -174,6 +175,7 @@ export async function camionesPorCiudad(
          LEFT JOIN camiones_fichas f ON f.vehiculo_id = v.id
         WHERE v.tipo = 'carro' AND v.estado = 'aprobado' AND v.carroceria IN (${LISTA})
           AND COALESCE(f.visible, 1) = 1 AND ${sqlSinBloqueo('u.id', '?1')}
+          AND ${sqlCamionALaVista('d.zona_id', 'u.id', '?1')}
           AND (?2 IS NULL OR ${SQL_CAPACIDAD_KG} >= ?2)
         GROUP BY d.zona_id`,
     )
