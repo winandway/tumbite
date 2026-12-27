@@ -1,3 +1,4 @@
+2026-12-27 · revisor-calidad · C-CAMILA-CIUDAD-COMPROBADA, problema y no papel (todos los países) APROBADO; queda para después partir las frases arrastradas · ok · 8257234c964
 2026-12-27 · desarrollador · C-CAMILA-CIUDAD-COMPROBADA (todos los países): el motivo se protege solo cuando hay un problema, no por nombrar un papel; visto en rojo · a medias, falta el visto del revisor y la frase de Richard
 2026-12-27 · revisor-calidad · C-CAMILA-CIUDAD-COMPROBADA, motivo y chino (todos los países) DEVUELTO: deja «por eso no te salen carreras» cuando solo nombra la cédula o la comisión · falló · 902a3402ec9
 2026-12-27 · desarrollador · C-CAMILA-CIUDAD-COMPROBADA (todos los países): el motivo real nunca se quita y en chino solo cambia la parte falsa, visto en rojo · a medias, falta la frase de Richard
