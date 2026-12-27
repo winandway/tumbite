@@ -7,6 +7,7 @@ import {
   decodificarRuta,
   enIdioma,
   estiloWebMarcaAgua,
+  numeroEmergencia,
 } from '@tumbite/compartido';
 import { elegirMapaWeb } from '@tumbite/compartido/src/mapaWebGoogle';
 import { MapaEnMarco } from './MapaEnMarco';
@@ -139,6 +140,8 @@ const T = {
 
 type Compartido = {
   estado: string;
+  /** C-WEB-EMERGENCIA-PRIMERO: el país del viaje, para marcar su número de emergencias sin esperar. */
+  pais?: string | null;
   servicio?: string;
   terminado: boolean;
   origen?: string;
@@ -296,31 +299,52 @@ export function ViajeCompartido({ codigo, idioma }: { codigo: string; idioma: Id
     return () => clearTimeout(reloj);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- el reloj nace una vez por caso
   }, [panico, contesto]);
-  // C-VIAJE-TERCERO: el pánico del enlace llega al equipo como el de la app; después, la llamada.
+  // C-VIAJE-TERCERO y C-WEB-EMERGENCIA-PRIMERO (27 dic 2026): PRIMERO la llamada, en el mismo toque y sin
+  // esperar red ni ubicación; el pánico llega al equipo después, en segundo plano, como el de la app.
   const seguridad = () => {
-    const ubicar = () =>
-      new Promise<{ lat: number; lng: number } | null>((ok) => {
-        if (!navigator.geolocation) return ok(null);
-        navigator.geolocation.getCurrentPosition(
-          (p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude }),
-          () => ok(null),
-          { timeout: 4_000, maximumAge: 60_000 },
-        );
+    window.location.href = `tel:${numeroEmergencia(viaje?.pais)}`;
+    const tocado = Date.now();
+    // `keepalive`: la petición sigue viva aunque el teléfono pase a la pantalla de la llamada.
+    const avisar = async (lugar: { lat?: number; lng?: number; edadS?: number }) => {
+      const r = await fetch(`/datos/publico/viaje/${codigo}/emergencia`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-idioma': idioma },
+        body: JSON.stringify(lugar),
+        keepalive: true,
       });
-    void ubicar()
-      .then((u) =>
-        api.pedir<{ numero?: string; panicoId?: string }>(
-          'POST',
-          `/datos/publico/viaje/${codigo}/emergencia`,
-          u ? { lat: u.lat, lng: u.lng } : {},
-        ),
-      )
-      .catch((): { numero?: string; panicoId?: string } => ({ numero: '911' }))
-      .then((r) => {
-        setAvisado(true);
-        if (r.panicoId) setPanico(r.panicoId);
-        window.location.href = `tel:${r.numero ?? '911'}`;
-      });
+      if (!r.ok) throw new Error(`el aviso de emergencia respondió ${r.status}`);
+      const d = (await r.json()) as { panicoId?: string };
+      setAvisado(true);
+      if (d.panicoId) setPanico(d.panicoId);
+    };
+    const anotar = (x: unknown) => console.warn('emergencia: el aviso al equipo no salió', x);
+    const primero = avisar({}).then(
+      () => true,
+      (x: unknown) => {
+        anotar(x);
+        return false;
+      },
+    );
+    // La ubicación nunca frena nada: si llega, va al mismo caso; si no llega, a los 10 segundos se
+    // deja de esperar (el permiso sin contestar no vence solo).
+    const ubicacion = new Promise<{ lat: number; lng: number; edadS: number } | null>((ok) => {
+      setTimeout(() => ok(null), 10_000);
+      navigator.geolocation?.getCurrentPosition(
+        (p) =>
+          ok({
+            lat: p.coords.latitude,
+            lng: p.coords.longitude,
+            edadS: Math.max(0, Math.round((Date.now() - p.timestamp) / 1000)),
+          }),
+        () => ok(null),
+        { timeout: 10_000, maximumAge: 0 },
+      );
+    });
+    void Promise.all([primero, ubicacion]).then(([llego, lugar]) => {
+      // El servidor junta los toques de 5 minutos en un solo caso: más tarde abriría otro.
+      const mismoCaso = Date.now() - tocado < 4 * 60_000;
+      if (!llego || (lugar && mismoCaso)) return avisar(lugar ?? {}).catch(anotar);
+    });
   };
 
   useEffect(() => {

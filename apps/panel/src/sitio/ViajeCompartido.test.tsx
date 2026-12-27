@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ViajeCompartido } from './ViajeCompartido';
 
 // C-MAPA-EN-EL-ENLACE: el marco del mapa no se carga en la prueba; se mira qué se le manda pintar.
@@ -192,5 +192,166 @@ describe('C-MAPA-EN-EL-ENLACE · el mapa en vivo del enlace compartido', () => {
     render(<ViajeCompartido codigo={CODIGO} idioma="en" />);
     expect(await screen.findByText('See the driver’s location on the map')).toBeTruthy();
     expect(screen.queryByTestId('compartido-mapa')).toBeNull();
+  });
+});
+
+/**
+ * C-WEB-EMERGENCIA-PRIMERO (27 dic 2026, Richard): «Seguridad» llama PRIMERO, al instante y sin esperar
+ * ni la red ni la ubicación; el aviso al equipo sale después, en segundo plano.
+ */
+describe('C-WEB-EMERGENCIA-PRIMERO · primero la llamada, después el aviso', () => {
+  const ubicacionDeVerdad = window.location;
+  const RUTA = `/datos/publico/viaje/${CODIGO}/emergencia`;
+  type Aviso = { opciones: RequestInit; cuerpo: Record<string, unknown> };
+  let pasos: string[] = [];
+  let avisos: Aviso[] = [];
+
+  /** Anota en orden la llamada (`tel:`) y cada aviso. */
+  function preparar(
+    pais: string | undefined,
+    aviso: () => Promise<Response>,
+    ubicar?: (ok: PositionCallback, falla: PositionErrorCallback) => void,
+  ) {
+    pasos = [];
+    avisos = [];
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: {
+        origin: 'http://localhost',
+        pathname: '/ride/x',
+        get href() {
+          return 'http://localhost/ride/x';
+        },
+        set href(a: string) {
+          pasos.push(a);
+        },
+      },
+    });
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: ubicar ? { getCurrentPosition: vi.fn(ubicar) } : undefined,
+    });
+    vi.stubGlobal('fetch', async (url: string, opciones: RequestInit = {}) => {
+      if (String(url).endsWith(RUTA)) {
+        pasos.push('aviso');
+        avisos.push({ opciones, cuerpo: JSON.parse(String(opciones.body ?? '{}')) });
+        return aviso();
+      }
+      return new Response(
+        JSON.stringify({
+          viaje: {
+            ...BASE,
+            pais,
+            paraTi: { nombre: 'Rosa', pidio: 'Carmen', pin: null, pagado: true },
+          },
+        }),
+        { status: 200 },
+      );
+    });
+  }
+  const llego = async () =>
+    new Response(JSON.stringify({ numero: '911', panicoId: 'p1', toques: 1 }), { status: 200 });
+  const sinRed = () => Promise.reject(new TypeError('Failed to fetch'));
+  const nunca = () => new Promise<Response>(() => undefined);
+  async function tocar() {
+    const vista = render(<ViajeCompartido codigo={CODIGO} idioma="es" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Seguridad' }));
+    return vista;
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(navigator, 'geolocation');
+    Object.defineProperty(window, 'location', { configurable: true, value: ubicacionDeVerdad });
+  });
+
+  it.each([
+    ['CO', '123'],
+    ['PE', '105'],
+    ['VE', '911'],
+    ['US', '911'],
+  ])('%s: marca el %s en el mismo toque, antes que el aviso', async (pais, numero) => {
+    preparar(pais, nunca);
+    await tocar();
+    // Sin ninguna espera entre el toque y esta línea: el servidor todavía no contestó nada.
+    expect(pasos).toEqual([`tel:${numero}`, 'aviso']);
+  });
+
+  it('sin red, la llamada se abre igual y no se dice que avisamos', async () => {
+    preparar('CO', sinRed);
+    await tocar();
+    expect(pasos[0]).toBe('tel:123');
+    await act(async () => undefined);
+    expect(screen.getByTestId('compartido-seguridad').textContent).not.toContain('Avisamos al');
+    expect(screen.queryByTestId('compartido-pregunta-panico')).toBeNull();
+  });
+
+  it('con el GPS colgado, la llamada y el aviso salen igual, sin esperarlo', async () => {
+    preparar('PE', llego, () => undefined);
+    await tocar();
+    expect(pasos).toEqual(['tel:105', 'aviso']);
+    expect(avisos[0]?.cuerpo).toEqual({});
+    expect(await screen.findByTestId('compartido-pregunta-panico')).toBeTruthy();
+  });
+
+  it('el aviso sobrevive a que el teléfono pase a la llamada (keepalive)', async () => {
+    preparar('VE', llego);
+    await tocar();
+    expect(avisos[0]?.opciones).toMatchObject({ method: 'POST', keepalive: true });
+  });
+
+  it('la ubicación que llega después va al mismo caso, con su edad; nunca abre otra llamada', async () => {
+    let entregar: PositionCallback = () => undefined;
+    preparar('VE', llego, (ok) => {
+      entregar = ok;
+    });
+    await tocar();
+    await screen.findByTestId('compartido-pregunta-panico');
+    await act(async () =>
+      entregar({
+        coords: { latitude: 8.6, longitude: -71.6 },
+        timestamp: Date.now() - 7_000,
+      } as GeolocationPosition),
+    );
+    await waitFor(() => expect(avisos).toHaveLength(2));
+    expect(avisos[1]?.cuerpo).toMatchObject({ lat: 8.6, lng: -71.6, edadS: 7 });
+    expect(pasos.filter((x) => x.startsWith('tel:'))).toEqual(['tel:911']);
+  });
+
+  it('si el primer aviso no llegó, se manda otra vez aunque el GPS siga colgado', async () => {
+    let veces = 0;
+    preparar(
+      'VE',
+      () => (++veces === 1 ? sinRed() : llego()),
+      () => undefined,
+    );
+    const vista = render(<ViajeCompartido codigo={CODIGO} idioma="es" />);
+    const boton = await screen.findByRole('button', { name: 'Seguridad' });
+    vi.useFakeTimers();
+    fireEvent.click(boton);
+    await act(async () => vi.advanceTimersByTimeAsync(11_000));
+    expect(avisos).toHaveLength(2);
+    expect(screen.getByTestId('compartido-seguridad').textContent).toContain('Avisamos al equipo');
+    vista.unmount();
+  });
+
+  it('pasados unos minutos, una ubicación tardía no abre un caso nuevo', async () => {
+    let entregar: PositionCallback = () => undefined;
+    preparar('VE', llego, (ok) => {
+      entregar = ok;
+    });
+    await tocar();
+    await screen.findByTestId('compartido-pregunta-panico');
+    const despues = Date.now() + 6 * 60_000;
+    vi.spyOn(Date, 'now').mockReturnValue(despues);
+    await act(async () =>
+      entregar({
+        coords: { latitude: 1, longitude: 1 },
+        timestamp: despues,
+      } as GeolocationPosition),
+    );
+    vi.mocked(Date.now).mockRestore();
+    expect(avisos).toHaveLength(1);
   });
 });
