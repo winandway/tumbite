@@ -185,7 +185,7 @@ describe('C-CAMIONES-DOCUMENTOS', () => {
     await f.subir('Inventario');
     await f.subir('Permiso');
     const r = await f.s.m.DB.prepare(
-      "SELECT COUNT(*) AS n FROM avisos_enviados WHERE usuario_id = ? AND titulo_es LIKE '%papeles del flete%'",
+      "SELECT COUNT(*) AS n FROM avisos_enviados WHERE usuario_id = ? AND titulo_es LIKE '%permisos y guías del viaje%'",
     )
       .bind(f.ana.id)
       .first<{ n: number }>();

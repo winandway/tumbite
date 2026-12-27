@@ -9338,6 +9338,9 @@ CREATE TABLE IF NOT EXISTS camiones_cargas (
   quien_carga TEXT CHECK (quien_carga IN ('cliente', 'conductor')),
   piso_recoger INTEGER CHECK (piso_recoger BETWEEN 0 AND 4),
   piso_entregar INTEGER CHECK (piso_entregar BETWEEN 0 AND 4),
+  -- C-CAMIONES-PERMISOS: qué tipo de carga es y cómo va con su guía. Opcionales; no frenan nada.
+  tipo_carga TEXT CHECK (tipo_carga IN ('mudanza', 'mercancia', 'plantas', 'animales', 'alimentos', 'otra')),
+  guia TEXT CHECK (guia IN ('tengo', 'sacando', 'no_se')),
   -- Cuándo se le avisó al cliente que venció sin contratar, y cuándo se volvió a avisar a los camiones
   -- porque se canceló el flete: cada una, una sola vez.
   vencida_avisada_en TEXT,
@@ -9407,6 +9410,9 @@ CREATE TABLE IF NOT EXISTS camiones_acuerdos (
   -- C-CAMIONES-CUANDO-PAGA: cuándo le paga el cliente al conductor. Los montos salen del precio (`partesDePago`).
   cuando_paga TEXT NOT NULL DEFAULT 'al_entregar' CHECK (cuando_paga IN ('al_cargar', 'mitad', 'al_entregar')),
   -- El pago al cargar: el cliente dijo que pagó, y el conductor confirmó que lo recibió.
+  -- C-CAMIONES-PERMISOS: otro día propuesto con el flete ya contratado; vale cuando el otro lo acepta.
+  dia_propuesto TEXT,
+  dia_propuesto_por TEXT CHECK (dia_propuesto_por IN ('cliente', 'conductor')),
   pago_carga_avisado_en TEXT,
   pago_carga_en TEXT,
   -- Pagado al cargar y sin entregar pasado su día: ya se le avisó al equipo y a los dos (una vez).

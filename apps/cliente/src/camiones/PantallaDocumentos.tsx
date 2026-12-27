@@ -1,10 +1,15 @@
 import { useCallback, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams } from 'expo-router';
 import {
   DOCUMENTOS_POR_FLETE,
+  type DatosParaLaGuia,
   type DocumentoDeFlete,
   ErrorApi,
+  type Idioma,
+  type TipoDeCarga,
+  lineaDeGuia,
   subirEnFila,
 } from '@tumbite/compartido';
 import {
@@ -27,6 +32,7 @@ import {
   elegirDocumentos,
   subirDocumento,
 } from './elegirDocumentos';
+import { Renglones } from './piezas';
 import { textosCamiones } from './textos';
 
 /** El iPhone no abre un selector ni otra ventana mientras la hoja se está cerrando. */
@@ -34,7 +40,7 @@ const trasLaHoja = (hacer: () => void) =>
   Platform.OS === 'ios' ? void setTimeout(hacer, 500) : hacer();
 
 /**
- * C-CAMIONES-DOCUMENTOS (26 dic 2026, orden de Richard por Gerencia) — Venezuela. «Documentos del viaje»:
+ * C-CAMIONES-DOCUMENTOS (26 dic 2026, orden de Richard por Gerencia) — Venezuela. «Permisos y guías del viaje»:
  * después de contratar, hasta cinco papeles en PDF o foto, opcionales. Cada uno se guarda al subirlo; al
  * tocarlo se abre o se quita. Pantalla `documentos` de la demostración.
  */
@@ -44,6 +50,8 @@ export function PantallaDocumentos() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const ruta = `/datos/camiones/acuerdos/${encodeURIComponent(id)}/documentos`;
   const [documentos, setDocumentos] = useState<DocumentoDeFlete[] | null>(null);
+  const [tipoCarga, setTipoCarga] = useState<TipoDeCarga | null>(null);
+  const [hayDatos, setHayDatos] = useState(false);
   const [fallo, setFallo] = useState(false);
   const [error, setError] = useState('');
   const [subiendo, setSubiendo] = useState('');
@@ -54,7 +62,14 @@ export function PantallaDocumentos() {
 
   const cargar = useCallback(async () => {
     try {
-      setDocumentos((await api.pedir<{ documentos: DocumentoDeFlete[] }>('GET', ruta)).documentos);
+      const r = await api.pedir<{
+        documentos: DocumentoDeFlete[];
+        tipoCarga?: TipoDeCarga | null;
+        datosParaLaGuia?: boolean;
+      }>('GET', ruta);
+      setDocumentos(r.documentos);
+      setTipoCarga(r.tipoCarga ?? null);
+      setHayDatos(r.datosParaLaGuia === true);
       setFallo(false);
     } catch {
       setFallo(true);
@@ -63,6 +78,7 @@ export function PantallaDocumentos() {
   }, [api, ruta]);
   useSondeo(cargar, 30_000, !subiendo);
 
+  const linea = lineaDeGuia(tipoCarga, idioma === 'en' ? 'en' : 'es');
   const hay = documentos?.length ?? 0;
   const caben = DOCUMENTOS_POR_FLETE - hay;
 
@@ -116,7 +132,13 @@ export function PantallaDocumentos() {
       <Text style={LETRA.titulo} accessibilityRole="header">
         {t.documentosTitulo}
       </Text>
+      {linea ? (
+        <Text style={LETRA.secundario} testID="camiones-linea-guia">
+          {linea}
+        </Text>
+      ) : null}
       <Text style={LETRA.secundario}>{t.documentosSub}</Text>
+      {hayDatos ? <DatosDeLaGuia acuerdoId={id} idioma={idioma} /> : null}
       {!documentos ? (
         <EstadoDeCarga idioma={idioma} fallo={fallo} reintentar={() => void cargar()} />
       ) : (
@@ -190,6 +212,75 @@ export function PantallaDocumentos() {
       </HojaAbajo>
       {vista}
     </PantallaDeCamiones>
+  );
+}
+
+/** «Datos para la guía»: quién lleva la carga y en qué camión, para copiarlos. La cédula no va aquí. */
+function DatosDeLaGuia({ acuerdoId, idioma }: { acuerdoId: string; idioma: Idioma }) {
+  const { api } = useSesion();
+  const t = textosCamiones(idioma);
+  const [datos, setDatos] = useState<DatosParaLaGuia | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [dice, setDice] = useState('');
+  const ver = async () => {
+    if (ocupado) return;
+    setOcupado(true);
+    setDice('');
+    try {
+      setDatos(
+        await api.pedir<DatosParaLaGuia>(
+          'GET',
+          `/datos/camiones/acuerdos/${encodeURIComponent(acuerdoId)}/datos-guia`,
+        ),
+      );
+    } catch (e) {
+      setDice(e instanceof ErrorApi ? e.message : t.sinRed);
+    } finally {
+      setOcupado(false);
+    }
+  };
+  const filas: [string, string][] = datos
+    ? [
+        [t.conductor, datos.conductor],
+        [t.modelo, datos.modelo],
+        [t.placa, datos.placa],
+      ]
+    : [];
+  const copiar = () =>
+    void Clipboard.setStringAsync(filas.map(([k, v]) => `${k}: ${v}`).join('\n'))
+      .then((ok) => setDice(ok ? t.datosCopiados : t.noSeCopio))
+      .catch(() => setDice(t.noSeCopio));
+  return (
+    <View style={{ gap: 8 }}>
+      {datos ? (
+        <>
+          <Renglones filas={filas} testID="camiones-datos-guia" />
+          <Pressable
+            onPress={copiar}
+            accessibilityRole="button"
+            testID="camiones-datos-guia-copiar"
+            style={{ alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center' }}
+          >
+            <Text style={[LETRA.secundario, { fontWeight: '700', color: COLOR.marca }]}>
+              {t.copiarDatos}
+            </Text>
+          </Pressable>
+        </>
+      ) : (
+        <Boton
+          secundario
+          texto={t.datosGuia}
+          cargando={ocupado}
+          alTocar={() => void ver()}
+          testID="camiones-datos-guia-ver"
+        />
+      )}
+      {dice ? (
+        <Text style={LETRA.secundario} accessibilityLiveRegion="polite">
+          {dice}
+        </Text>
+      ) : null}
+    </View>
   );
 }
 

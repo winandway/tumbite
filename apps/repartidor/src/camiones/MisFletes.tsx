@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import {
   type Idioma,
+  estadoDeLaGuia,
   formatearMonto,
   useBorrador,
   textoCuandoPaga,
@@ -18,6 +19,7 @@ import {
   FilaMonto,
   Icono,
   LETRA,
+  MoverElDia,
   RutaDriver,
   Text,
   alSalirTelefono,
@@ -39,6 +41,7 @@ import {
   cargaConPeso,
   diaLargo,
   enMinuscula,
+  fleteElMismoDia,
   hoyEnCiudad,
   seCancela,
   textoDias,
@@ -131,6 +134,7 @@ export function MisFletes({
             <TarjetaFlete
               key={a.id}
               a={a}
+              fletes={lista}
               idioma={idioma}
               recargar={cargar}
               sinSaldo={a.id === faltaSaldo}
@@ -146,6 +150,7 @@ export function MisFletes({
 
 function TarjetaFlete({
   a,
+  fletes,
   idioma,
   recargar,
   sinSaldo,
@@ -153,6 +158,7 @@ function TarjetaFlete({
   alRecargar,
 }: {
   a: AcuerdoMio;
+  fletes: readonly AcuerdoMio[];
   idioma: Idioma;
   sinSaldo: boolean;
   recargar: () => Promise<unknown>;
@@ -163,6 +169,7 @@ function TarjetaFlete({
   const t = useTextos(idioma);
   const mudanza = textoMudanza(a, 'conductor', idioma);
   const papeles = useAbrirDocumento(idioma);
+  const guia = estadoDeLaGuia(a);
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState<Fallo | null>(null);
   const [opciones, setOpciones] = useState(false);
@@ -260,6 +267,24 @@ function TarjetaFlete({
         estiloEtiqueta={[LETRA.secundario, { color: COLOR.texto }]}
         estiloMonto={[LETRA.secundario, { color: COLOR.texto, flexShrink: 1, textAlign: 'right' }]}
       />
+      {guia === 'adjunta' ? (
+        <View
+          testID="camiones-guia-adjunta"
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+            backgroundColor: COLOR.exitoSuave,
+            borderRadius: 12,
+            padding: 12,
+          }}
+        >
+          <Icono nombre="checkmark" tamano={22} color={COLOR.exito} />
+          <Text style={[LETRA.cuerpoFuerte, { flex: 1, color: COLOR.exito }]}>{t.guiaAdjunta}</Text>
+        </View>
+      ) : guia ? (
+        <AvisoSuave titulo={t.faltaGuia} testID="camiones-guia-falta" />
+      ) : null}
       {a.documentos?.length ? (
         <>
           <FilasDeDocumentos
@@ -317,6 +342,17 @@ function TarjetaFlete({
           testID={`camiones-pago-carga-${a.id}`}
         />
       ) : null}
+      <MoverElDia
+        acuerdo={a}
+        soy="conductor"
+        idioma={idioma}
+        alCambiar={recargar}
+        nota={(dia) =>
+          fleteElMismoDia(fletes, dia, a.cargaId) ? (
+            <AvisoSuave titulo={t.mismoDia}>{t.mismoDiaTexto}</AvisoSuave>
+          ) : null
+        }
+      />
       <EnlaceSuave
         texto={t.escribirle(a.cliente)}
         alTocar={() => alEscribir(false)}

@@ -5,6 +5,7 @@ import { camionesCliente } from './cliente';
 import { camionesConductor } from './conductor';
 import { camionesEquipo } from './equipo';
 import { camionesLlamada } from './llamada';
+import { camionesPermisos } from './permisos';
 
 /**
  * C-CAMIONES-CLASIFICADOS (26 dic 2026) — Venezuela, visible desde cualquier país. Todas las rutas de
@@ -15,4 +16,5 @@ export const camiones = new Hono<{ Bindings: Env; Variables: Variables }>();
 camiones.route('/', camionesConductor);
 camiones.route('/', camionesEquipo);
 camiones.route('/', camionesLlamada);
+camiones.route('/', camionesPermisos);
 camiones.route('/', camionesCliente);

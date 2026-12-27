@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { type Idioma, formatearMonto, montoATexto, textoMudanza } from '@tumbite/compartido';
+import {
+  type Idioma,
+  formatearMonto,
+  montoATexto,
+  nombreDeTipoDeCarga,
+  textoGuia,
+  textoMudanza,
+} from '@tumbite/compartido';
 import {
   AnchoDriver,
   AvisoBorrador,
@@ -130,6 +137,34 @@ export function CargasPublicadas({
   );
 }
 
+/**
+ * C-CAMIONES-PERMISOS: qué tipo de carga es y cómo va su guía, antes de poner el precio. Una mudanza va en
+ * un solo renglón, como en la demostración.
+ */
+function filasDeLaCarga(
+  c: CargaParaMi,
+  idioma: Idioma,
+  t: ReturnType<typeof useTextos>,
+): (readonly [string, string])[] {
+  const en = idioma === 'en' ? 'en' : 'es';
+  const guia = textoGuia(c, en);
+  const que = cargaConPeso(c, idioma);
+  if (c.tipoCarga === 'mudanza')
+    return [
+      [
+        t.mudanza,
+        guia ? `${que} · ${t.permiso(guia.charAt(0).toLowerCase() + guia.slice(1))}` : que,
+      ],
+    ];
+  return [
+    ...(c.tipoCarga && c.tipoCarga !== 'otra'
+      ? [[t.tipoDeCarga, nombreDeTipoDeCarga(c.tipoCarga, en)] as const]
+      : []),
+    ...(guia ? [[t.guia, guia] as const] : []),
+    [t.queLleva, que],
+  ];
+}
+
 function TarjetaCarga({
   carga: c,
   camiones,
@@ -176,7 +211,7 @@ function TarjetaCarga({
       ) : null}
       <DatosDeCarga
         filas={[
-          [t.queLleva, cargaConPeso(c, idioma)],
+          ...filasDeLaCarga(c, idioma, t),
           ...(mudanza ? [[t.ayudantesYPisos, mudanza] as const] : []),
           ...(c.paraMi ? [] : [[t.ruta, t.deA(...puntasDeRuta(c))] as const]),
           [t.dia, diaTitulo(c.dia, idioma)],

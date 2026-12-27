@@ -165,7 +165,7 @@ describe('C-CAMIONES-DISENO-APROBADO · Camiones en Driver', () => {
       't.paraMiTexto(c.cliente)',
       '<RutaDriver',
       '<DatosDeCarga',
-      '[t.queLleva,',
+      'filasDeLaCarga(',
       '[t.ayudantesYPisos,',
       '[t.ruta,',
       '[t.dia,',

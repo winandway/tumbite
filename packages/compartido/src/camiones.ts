@@ -323,11 +323,99 @@ export interface CargaPerdida {
 }
 
 /**
+ * C-CAMIONES-PERMISOS (26 dic 2026, orden de Richard por Gerencia) — Venezuela. Qué tipo de carga es, de un
+ * toque y opcional, con una línea neutra que orienta. Divoox no dice a quién obliga la ley: la fuente y lo
+ * que no se pudo confirmar están en `docs/investigaciones-rea/2026-12-26-papeles-mudanza-venezuela.md`.
+ */
+export const TIPOS_DE_CARGA = [
+  'mudanza',
+  'mercancia',
+  'plantas',
+  'animales',
+  'alimentos',
+  'otra',
+] as const;
+export type TipoDeCarga = (typeof TIPOS_DE_CARGA)[number];
+export const ESTADOS_GUIA = ['tengo', 'sacando', 'no_se'] as const;
+export type EstadoGuia = (typeof ESTADOS_GUIA)[number];
+export interface PermisosDeCarga {
+  tipoCarga?: TipoDeCarga | null;
+  guia?: EstadoGuia | null;
+}
+/** Lo que pide la oficina para dar una guía. La cédula no va: se la da el conductor si quiere. */
+export interface DatosParaLaGuia {
+  conductor: string;
+  modelo: string;
+  placa: string;
+}
+
+const INSAI = [
+  'Suele hacer falta una guía del INSAI. Pregunta en su oficina más cercana a donde sale la carga, antes de escoger el día',
+  'An INSAI permit is usually needed. Ask at the office closest to the pickup before choosing the day',
+] as const;
+/** Nombre y línea de cada tipo: [nombre es, nombre en, línea es, línea en]. */
+const TIPO: Record<TipoDeCarga, readonly [string, string, string, string]> = {
+  mudanza: [
+    'Mudanza del hogar',
+    'Home move',
+    'Tu alcaldía puede pedirte un permiso de mudanza',
+    'Your city hall may ask for a moving permit',
+  ],
+  mercancia: [
+    'Mercancía',
+    'Merchandise',
+    'Lleva la factura o la guía de despacho',
+    'Bring the invoice or the dispatch note',
+  ],
+  plantas: ['Plantas, frutas o verduras', 'Plants, fruit or vegetables', ...INSAI],
+  animales: ['Animales', 'Animals', ...INSAI],
+  alimentos: [
+    'Alimentos para vender',
+    'Food for sale',
+    'Pregunta por la guía de movilización de SUNAGRO',
+    'Ask about the SUNAGRO transport permit',
+  ],
+  otra: ['Otra cosa', 'Something else', '', ''],
+};
+const deTipo = (tipo: TipoDeCarga | null | undefined, cual: 0 | 2, idioma: 'es' | 'en') =>
+  // eslint-disable-next-line security/detect-object-injection -- `tipo` es una de seis palabras fijas.
+  tipo ? TIPO[tipo][(cual + (idioma === 'en' ? 1 : 0)) as 0 | 1 | 2 | 3] : '';
+export const nombreDeTipoDeCarga = (tipo: TipoDeCarga | null | undefined, idioma: 'es' | 'en') =>
+  deTipo(tipo, 0, idioma);
+/** La orientación de ese tipo de carga; vacía si no hay nada que decir. */
+export const lineaDeGuia = (tipo: TipoDeCarga | null | undefined, idioma: 'es' | 'en') =>
+  deTipo(tipo, 2, idioma);
+
+/** Cómo va la guía, dicho al conductor antes de poner su precio. Vacío si el cliente no contestó. */
+export function textoGuia(c: PermisosDeCarga, idioma: 'es' | 'en'): string {
+  if (!c.guia || !lineaDeGuia(c.tipoCarga, idioma)) return '';
+  const en = idioma === 'en';
+  // El de mudanza es «el permiso»; los demás, «la guía».
+  const lo = c.tipoCarga === 'mudanza' ? 'lo' : 'la';
+  if (c.guia === 'tengo') return en ? 'They have it' : `Ya ${lo} tiene`;
+  if (c.guia === 'sacando')
+    return en ? 'They’re getting it' : `${lo === 'lo' ? 'Lo' : 'La'} está sacando`;
+  return en ? 'They don’t know' : 'No sabe';
+}
+
+/**
+ * Con el flete contratado: si el cliente ya adjuntó algo o si todavía falta. `null` si a esa carga no le
+ * hace falta nada o ya se entregó. Es un aviso: no frena ningún paso.
+ */
+export function estadoDeLaGuia(
+  a: PermisosDeCarga & { paso?: PasoCamion | null; documentos?: readonly unknown[] },
+): 'adjunta' | 'falta' | null {
+  if (a.paso !== 'contratado' && a.paso !== 'recogida' && a.paso !== 'en_viaje') return null;
+  if (a.documentos?.length) return 'adjunta';
+  return lineaDeGuia(a.tipoCarga, 'es') ? 'falta' : null;
+}
+
+/**
  * C-CAMIONES-MUDANZA (26 dic 2026, orden de Richard por Gerencia) — Venezuela. Dos preguntas opcionales
  * de un toque: quién carga y descarga, y en qué piso. `null` = el cliente no contestó.
  */
 export type QuienCarga = 'cliente' | 'conductor';
-export interface Mudanza {
+export interface Mudanza extends PermisosDeCarga {
   quienCarga?: QuienCarga | null;
   /** 0 = planta baja; 4 = cuatro o más. */
   pisoRecoger?: number | null;
@@ -477,6 +565,8 @@ export interface AcuerdoDeCamion extends Mudanza {
   cuandoPaga: MomentoPago;
   /** El pago al cargar: `avisado` = el cliente dijo que pagó; `confirmado` = el conductor lo recibió. */
   pagoCarga: { avisado: boolean; confirmado: boolean };
+  /** Otro día propuesto con el flete contratado, hasta que el otro conteste (C-CAMIONES-PERMISOS). */
+  diaPropuesto?: { dia: string; por: 'cliente' | 'conductor' } | null;
   paso: PasoCamion | null;
   /** La hora de cada paso ya cumplido. */
   pasos: Partial<Record<PasoCamion, string>>;

@@ -8,22 +8,27 @@ import { COLOR } from './tokens';
  */
 export function Opciones({
   pregunta,
+  etiqueta,
   opciones,
   valor,
   cambiar,
   testID,
 }: {
-  pregunta: string;
+  /** La pregunta escrita encima. Sin ella, la `etiqueta` es solo para el lector de pantalla. */
+  pregunta?: string;
+  etiqueta?: string;
   opciones: readonly { valor: string; texto: string }[];
   valor: string;
   cambiar: (valor: string) => void;
   testID: string;
 }) {
   return (
-    <View testID={testID} accessibilityRole="radiogroup" accessibilityLabel={pregunta}>
-      <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '700', marginBottom: 6 }}>
-        {pregunta}
-      </Text>
+    <View testID={testID} accessibilityRole="radiogroup" accessibilityLabel={pregunta ?? etiqueta}>
+      {pregunta ? (
+        <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '700', marginBottom: 6 }}>
+          {pregunta}
+        </Text>
+      ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {opciones.map((o) => {
           const elegida = o.valor === valor;

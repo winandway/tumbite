@@ -901,6 +901,42 @@ Lo decidió Richard el 26 de diciembre de 2026: «Sí, que lo diga». El pago si
 - **¿Divoox devuelve ese dinero?** No, porque nunca lo tuvo. Si el equipo cancela el flete, el aviso a los dos lo dice de frente. **Este es el límite real de pagar al cargar.**
 - **La comisión:** con un problema o una disputa abierta no se cobra. Si el equipo cancela, vuelve al conductor.
 
+## G. Permisos y guías del viaje
+
+### 39. Escoge el tipo de carga al publicar
+
+- **Es opcional.** Sin tocar nada, la carga sale igual y nadie ve un renglón vacío.
+- **Escoge «Plantas, frutas o verduras»:** lee que suele hacer falta una guía del INSAI y que pregunte antes de escoger el día. Marca cómo va. «Otra cosa» no dice nada.
+- **El camionero:** lo ve antes de poner su precio. Si le preocupa, pregunta por el chat o no contesta la carga.
+- **Cambia de «La estoy sacando» a «Ya la tengo»:** el acuerdo que ya le mandaron sigue valiendo y nadie recibe un aviso de más.
+
+### 40. Mudanza con matas en el mismo camión
+
+- **Dos papeles:** el de mudanza y la guía de las matas. Escoge «Mudanza del hogar» y en lo que lleva escribe las matas.
+- **Adjunta los dos:** caben hasta cinco archivos.
+- **Límite:** la app dice «Guía adjunta» con el primero. No sabe si falta el otro, porque no lee los archivos. El camionero los puede abrir antes de salir.
+
+### 41. Saca la guía después de contratar
+
+- **La oficina pide los datos del camión:** toca «Datos para la guía» y copia nombre, modelo y placa. Antes de contratar no existen. La cédula no va: si se la piden, se la da el conductor.
+- **La adjunta:** al camionero le llega un aviso y ve «Guía adjunta».
+- **Llega el día y no hay guía:** el camionero ve «Falta la guía». Puede salir igual o escribirle: lo deciden ellos.
+
+### 42. La guía no sale a tiempo
+
+- **Cualquiera de los dos toca «Mover el día»** y propone otro. El flete sigue para el de antes hasta que el otro acepte.
+- **Acepta:** cambia el día y nada más. No se cancela, no se paga otra comisión y no se pierden los papeles.
+- **No puede:** sigue el de antes. Pueden proponer otro o cancelar sin costo, mientras no se haya recogido.
+- **Los dos proponen a la vez:** vale la última, y quien contesta una vieja lee que cambió.
+- **Ese día el camionero ya tiene otro flete:** se lo dice antes de aceptar, sin impedírselo.
+- **Ya había pasado el día:** se puede mover igual, y el cierre a los siete días cuenta desde el nuevo.
+
+### 43. El cliente está fuera y tramita un familiar
+
+- **Los datos se copian** y se mandan al familiar por donde hablen.
+- **El familiar saca la guía** y le pasa la foto; el cliente la adjunta desde donde esté.
+- **Ida y vuelta:** son dos fletes, cada uno con sus papeles. Los de la ida no salen en la vuelta.
+
 ## Resumen de huecos por gravedad
 
 Es el de la primera lectura; el estado de hoy está en la línea «Servidor» de cada caso.

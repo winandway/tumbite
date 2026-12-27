@@ -71,6 +71,7 @@ vi.mock('@tumbite/movil', () => {
     BloqueDriver: caja,
     Text: texto,
     Icono: () => null,
+    MoverElDia: () => null,
     Opciones: (p: P) =>
       createElement(
         'div',
@@ -519,6 +520,19 @@ describe('C-CAMIONES-CLASIFICADOS: el flete sin callejones', () => {
     cleanup();
     await verFletes({ paso: 'contratado', documentos: [] });
     expect(screen.queryByTestId('papel-d1')).toBeNull();
+  });
+
+  it('C-CAMIONES-PERMISOS: «Falta la guía» o «Guía adjunta», y sigue pudiendo recoger', async () => {
+    const papel = { id: 'd1', nombre: 'Guía', tipo: 'application/pdf' };
+    await verFletes({ paso: 'contratado', tipoCarga: 'plantas', documentos: [] });
+    expect(screen.getByTestId('camiones-guia-falta').textContent).toContain('Falta la guía');
+    expect(screen.getByTestId('camiones-avanzar-a1')).toBeTruthy();
+    cleanup();
+    await verFletes({ paso: 'contratado', tipoCarga: 'plantas', documentos: [papel] });
+    expect(screen.getByTestId('camiones-guia-adjunta').textContent).toContain('Guía adjunta');
+    cleanup();
+    await verFletes({ paso: 'contratado', documentos: [] });
+    expect(screen.queryByTestId('camiones-guia-falta')).toBeNull();
   });
 
   it('lo puede llamar por la app desde que lo contratan, y no cuando el servidor dice que no', async () => {

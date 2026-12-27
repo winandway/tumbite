@@ -140,6 +140,19 @@ describe('C-CAMIONES-CLASIFICADOS: cargas publicadas', () => {
     expect(datos()).toContain('Nevera y cocina · Unos 5.000 kg');
   });
 
+  it('C-CAMIONES-PERMISOS: el tipo de carga y cómo va su guía, antes de poner el precio', () => {
+    const datos = () => screen.getByTestId('camiones-datos-carga').textContent;
+    pantalla([{ ...CARGA, tipoCarga: 'plantas', guia: 'sacando' }]);
+    expect(datos()).toMatch(/^Tipo de cargaPlantas, frutas o verdurasGuíaLa está sacandoQué lleva/);
+    expect(screen.getByTestId('camiones-enviar-precio-c1')).toBeTruthy();
+    cleanup();
+    pantalla([{ ...CARGA, tipoCarga: 'mudanza', guia: 'no_se', pesoKg: 800 }]);
+    expect(datos()).toMatch(/^MudanzaNevera y cocina · Unos 800 kg · permiso: no sabe/);
+    cleanup();
+    pantalla([{ ...CARGA, tipoCarga: 'otra' }]);
+    expect(datos()).toMatch(/^Qué lleva/);
+  });
+
   it('la ruta dice las ciudades cuando se saben; la que falta, con el texto de siempre', () => {
     const datos = () => screen.getByTestId('camiones-datos-carga').textContent;
     pantalla([{ ...CARGA, ciudadRecoger: 'El Vigía', ciudadEntregar: 'Valencia' }]);

@@ -9,6 +9,9 @@ import {
   bannerDeCamiones,
   nombrePais,
   textoCuandoPaga,
+  TIPOS_DE_CARGA,
+  lineaDeGuia,
+  nombreDeTipoDeCarga,
 } from '@tumbite/compartido';
 import { diaLargo, diaTitulo, nombreDePaso, textosCamiones } from './textos';
 
@@ -141,6 +144,10 @@ const APP = new Map<string, string[]>([
     [
       t.publicarTitulo,
       t.queNecesitas,
+      t.tipoCarga,
+      ...TIPOS_DE_CARGA.map((x) => nombreDeTipoDeCarga(x, 'es')),
+      lineaDeGuia('mudanza', 'es'),
+      ...Object.values(t.guias),
       t.queLlevas,
       LLEVA,
       t.peso,
@@ -157,7 +164,18 @@ const APP = new Map<string, string[]>([
       t.publicarBoton,
     ],
   ],
-  ['documentos', [t.tuCamion, t.documentosTitulo, t.documentosSub, t.adjuntar(2), t.listo]],
+  [
+    'documentos',
+    [
+      t.tuCamion,
+      t.documentosTitulo,
+      lineaDeGuia('mudanza', 'es'),
+      t.documentosSub,
+      t.datosGuia,
+      t.adjuntar(2),
+      t.listo,
+    ],
+  ],
   [
     'publicada',
     [
@@ -407,7 +425,9 @@ describe('C-CAMIONES-DISENO-APROBADO · las piezas de cada pantalla, en su orden
     const f = leer('PantallaDocumentos.tsx');
     expect(f).toContain('texto={t.listo}');
     enOrden(trozo(f, '{t.documentosTitulo}'), [
+      '{linea}',
       '{t.documentosSub}',
+      '<DatosDeLaGuia',
       '<FilasDeDocumentos',
       'secundario',
       'texto={t.adjuntar(hay)}',

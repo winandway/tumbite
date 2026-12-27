@@ -159,6 +159,17 @@ export const MENSAJES_EN_CAMIONES: [string, string][] = [
     'Tienes un flete de camión en curso. Termínalo o cancélalo antes de borrar tu cuenta.',
     'You have a truck haul in progress. Finish it or cancel it before deleting your account.',
   ],
+  [
+    'El día se mueve solo antes de que el conductor recoja la carga.',
+    'The day can only be moved before the driver picks up the load.',
+  ],
+  [
+    'El equipo de Divoox está revisando este flete. El día no se mueve hasta que termine.',
+    'The Divoox team is reviewing this haul. The day can’t be moved until they finish.',
+  ],
+  ['Ese ya es el día del flete.', 'That’s already the haul’s day.'],
+  ['Esa propuesta cambió. Mira el día nuevo.', 'That suggestion changed. Check the new day.'],
+  ['Ese día ya pasó. Propón otro.', 'That day has passed. Suggest another one.'],
   ['Camiones todavía no se abre en ese país.', 'Trucks isn’t open in that country yet.'],
   [
     'Vas muy rápido. Espera un momento y sigue escribiendo.',

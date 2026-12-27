@@ -19,6 +19,11 @@ import {
   primerNombre,
   pagoQueToca,
   partesDePago,
+  ESTADOS_GUIA,
+  type EstadoGuia,
+  TIPOS_DE_CARGA,
+  type TipoDeCarga,
+  lineaDeGuia,
 } from '@tumbite/compartido';
 import { nuevoId } from '../cripto';
 import type { Env } from '../env';
@@ -191,10 +196,17 @@ const CuerpoCarga = z
     quienCarga: z.enum(['cliente', 'conductor']).nullish(),
     pisoRecoger: z.number().int().min(0).max(PISO_MAXIMO).nullish(),
     pisoEntregar: z.number().int().min(0).max(PISO_MAXIMO).nullish(),
+    /** C-CAMIONES-PERMISOS: de un toque, y tampoco obliga a nada. */
+    tipoCarga: z.enum(TIPOS_DE_CARGA).nullish(),
+    guia: z.enum(ESTADOS_GUIA).nullish(),
     /** Solo cuando el cliente abrió un camión y tocó «Avisarle que lo necesito». */
     camionId: z.string().trim().max(64).optional(),
   })
   .strict();
+
+/** Solo se guarda cómo va la guía si a ese tipo de carga le puede hacer falta una. */
+const guiaDe = (d: { tipoCarga?: TipoDeCarga | null; guia?: EstadoGuia | null }) =>
+  lineaDeGuia(d.tipoCarga, 'es') ? (d.guia ?? null) : null;
 
 const sigueVigente = (f: FilaCarga, cfg: ConfigCamiones, hoy: string) =>
   cargaVigente({ dia: f.dia, creadaMs: aMs(f.creado_en) }, Date.now(), hoy, cfg);
@@ -343,8 +355,8 @@ async function publicarCarga(
     .prepare(
       `INSERT INTO camiones_cargas (id, cliente_id, zona_id, que_lleva, recoger, recoger_lat, recoger_lng,
          entregar, entregar_lat, entregar_lng, zona_entrega_id, dia, camion_id, peso_kg, repetida_de,
-         quien_carga, piso_recoger, piso_entregar)
-       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18
+         quien_carga, piso_recoger, piso_entregar, tipo_carga, guia)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20
         WHERE ?15 IS NULL OR NOT EXISTS (SELECT 1 FROM camiones_cargas x
                 WHERE x.repetida_de = ?15 AND x.dia = ?12 AND x.estado = 'abierta')`,
     )
@@ -367,6 +379,8 @@ async function publicarCarga(
       d.quienCarga ?? null,
       d.pisoRecoger ?? null,
       d.pisoEntregar ?? null,
+      d.tipoCarga ?? null,
+      guiaDe(d),
     )
     .run();
   if (Number(puesta.meta.changes) === 0) return null;
@@ -870,6 +884,12 @@ camionesCliente.put('/camiones/cargas/:id', async (c) => {
         { tipo: 'camiones_cambio', cargaId: g.id },
       );
   }
+  // Decir cómo va la guía no cambia el viaje: no retira ningún acuerdo ni molesta a nadie.
+  if (g.tipo_carga !== (d.tipoCarga ?? null) || g.guia !== guiaDe(d))
+    await db
+      .prepare('UPDATE camiones_cargas SET tipo_carga = ?, guia = ? WHERE id = ?')
+      .bind(d.tipoCarga ?? null, guiaDe(d), g.id)
+      .run();
   return c.json({
     id: g.id,
     ciudadCorregida,
@@ -1436,7 +1456,13 @@ camionesCliente.get('/camiones/acuerdos/:id/documentos', async (c) => {
   const db = base(c);
   const a = await acuerdoDelCliente(db, c.req.param('id'), exigir(c).id);
   sinCache(c);
-  return c.json({ conductor: primerNombre(a.conductor), documentos: await documentosDe(db, a.id) });
+  const { tipoCarga } = JSON.parse(a.mudanza ?? '{}') as { tipoCarga?: TipoDeCarga | null };
+  return c.json({
+    conductor: primerNombre(a.conductor),
+    documentos: await documentosDe(db, a.id),
+    tipoCarga: tipoCarga ?? null,
+    datosParaLaGuia: a.estado === 'aceptado' && a.paso !== 'entregado' && a.paso !== 'pagado',
+  });
 });
 
 camionesCliente.post('/camiones/acuerdos/:id/documentos', limiteIntentos(30, 60_000), async (c) => {
@@ -1455,11 +1481,11 @@ camionesCliente.post('/camiones/acuerdos/:id/documentos', limiteIntentos(30, 60_
       db,
       { id: a.conductor_id, app: 'repartidor' },
       {
-        titulo: `${primerNombre(u.nombre)} te dejó los papeles del flete`,
+        titulo: `${primerNombre(u.nombre)} adjuntó los permisos y guías del viaje`,
         cuerpo: 'Ábrelos en Camiones, dentro de tu flete contratado.',
       },
       {
-        titulo: `${primerNombre(u.nombre)} left you the haul paperwork`,
+        titulo: `${primerNombre(u.nombre)} attached the haul permits and waybills`,
         cuerpo: 'Open it in Trucks, inside your hired haul.',
       },
       { tipo: 'camiones_acuerdo', acuerdoId: a.id, cargaId: a.carga_id },

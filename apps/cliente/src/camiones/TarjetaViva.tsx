@@ -17,6 +17,7 @@ import {
   Campo,
   Icono,
   LETRA,
+  MoverElDia,
   RADIO,
   Text,
   alSalirTelefono,
@@ -216,6 +217,7 @@ export function PantallaFlete({
           </Text>
         ) : null}
         {paso === 'contratado' ? <ResumenAcuerdo acuerdo={contrato} idioma={idioma} /> : null}
+        <MoverElDia acuerdo={contrato} soy="cliente" idioma={idioma} alCambiar={alCambiar} />
         {paso === 'recogida' ? (
           <Text style={LETRA.secundario}>
             {t.saleDe(cargaConPeso(contrato, idioma), contrato.recoger, contrato.entregar)}

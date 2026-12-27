@@ -309,6 +309,8 @@ export type FilaAcuerdo = {
   moneda: string;
   pais: string;
   cuando_paga: MomentoPago;
+  dia_propuesto: string | null;
+  dia_propuesto_por: 'cliente' | 'conductor' | null;
   pago_carga_avisado_en: string | null;
   pago_carga_en: string | null;
   estado: EstadoAcuerdo;
@@ -377,7 +379,8 @@ export const SQL_APARTADA = `(SELECT COALESCE(SUM(l.monto), 0) FROM libro l
 
 export const SQL_ACUERDO = `SELECT a.*, ${SQL_APARTADA} AS comision_apartada, cl.nombre AS cliente, co.nombre AS conductor,
         (SELECT g.peso_kg FROM camiones_cargas g WHERE g.id = a.carga_id) AS peso_kg,
-        (SELECT json_object('quienCarga', g.quien_carga, 'pisoRecoger', g.piso_recoger, 'pisoEntregar', g.piso_entregar)
+        (SELECT json_object('quienCarga', g.quien_carga, 'pisoRecoger', g.piso_recoger, 'pisoEntregar', g.piso_entregar,
+                            'tipoCarga', g.tipo_carga, 'guia', g.guia)
            FROM camiones_cargas g WHERE g.id = a.carga_id) AS mudanza,
         (SELECT json_group_array(json_object('id', d.id, 'nombre', d.nombre, 'tipo', d.tipo)) FROM
           (SELECT * FROM camiones_documentos WHERE acuerdo_id = a.id ORDER BY creado_en, rowid) d) AS documentos,
@@ -433,6 +436,10 @@ export function acuerdoPublico(
     entregar: a.entregar,
     dia: a.dia,
     zonaHoraria: a.zona_horaria ?? 'UTC',
+    diaPropuesto:
+      a.paso === 'contratado' && a.dia_propuesto && a.dia_propuesto_por
+        ? { dia: a.dia_propuesto, por: a.dia_propuesto_por }
+        : null,
     precio: a.precio,
     moneda: a.moneda,
     cuandoPaga: a.cuando_paga,

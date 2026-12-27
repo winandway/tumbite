@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   type CargaPublicada,
@@ -9,6 +10,11 @@ import {
   PISO_MAXIMO,
   nombreDePiso,
   useBorrador,
+  ESTADOS_GUIA,
+  TIPOS_DE_CARGA,
+  type TipoDeCarga,
+  lineaDeGuia,
+  nombreDeTipoDeCarga,
 } from '@tumbite/compartido';
 import {
   Boton,
@@ -30,6 +36,8 @@ import { textosCamiones } from './textos';
 type Borrador = {
   queLleva: string;
   peso: string;
+  tipoCarga: string;
+  guia: string;
   quienCarga: string;
   pisoRecoger: string;
   pisoEntregar: string;
@@ -42,6 +50,8 @@ type Borrador = {
 const VACIO: Borrador = {
   queLleva: '',
   peso: '',
+  tipoCarga: '',
+  guia: '',
   quienCarga: '',
   pisoRecoger: '',
   pisoEntregar: '',
@@ -159,6 +169,8 @@ export function PantallaPublicar() {
         const valores: Borrador = {
           queLleva: g.queLleva,
           peso: g.pesoKg ? String(g.pesoKg) : '',
+          tipoCarga: g.tipoCarga ?? '',
+          guia: g.guia ?? '',
           quienCarga: g.quienCarga ?? '',
           pisoRecoger: String(g.pisoRecoger ?? ''),
           pisoEntregar: String(g.pisoEntregar ?? ''),
@@ -182,6 +194,8 @@ export function PantallaPublicar() {
 
   // Un borrador guardado antes de que existiera esta casilla no la trae.
   const peso = b.peso ?? '';
+  const enIdioma = idioma === 'en' ? 'en' : 'es';
+  const linea = lineaDeGuia((b.tipoCarga || null) as TipoDeCarga | null, enIdioma);
   const pisos = Array.from({ length: PISO_MAXIMO + 1 }, (_, n) => ({
     valor: String(n),
     texto: nombreDePiso(n, idioma === 'en' ? 'en' : 'es'),
@@ -216,6 +230,8 @@ export function PantallaPublicar() {
         [
           'queLleva',
           'peso',
+          'tipoCarga',
+          'guia',
           'quienCarga',
           'pisoRecoger',
           'pisoEntregar',
@@ -224,7 +240,7 @@ export function PantallaPublicar() {
           'dia',
         ] as const
       ).some(
-        // eslint-disable-next-line security/detect-object-injection -- `k` es uno de ocho campos fijos
+        // eslint-disable-next-line security/detect-object-injection -- `k` es uno de diez campos fijos
         (k) => String(b[k] ?? '').trim() !== previa.valores[k],
       );
     // Guardar sin cambiar nada no molesta a nadie ni retira un acuerdo que ya le mandaron.
@@ -244,6 +260,8 @@ export function PantallaPublicar() {
         zonaId: zona,
         queLleva: b.queLleva.trim(),
         ...(peso ? { pesoKg: kilos } : {}),
+        ...(b.tipoCarga ? { tipoCarga: b.tipoCarga } : {}),
+        ...(b.guia ? { guia: b.guia } : {}),
         ...(b.quienCarga ? { quienCarga: b.quienCarga } : {}),
         ...(b.pisoRecoger ? { pisoRecoger: Number(b.pisoRecoger) } : {}),
         ...(b.pisoEntregar ? { pisoEntregar: Number(b.pisoEntregar) } : {}),
@@ -300,6 +318,35 @@ export function PantallaPublicar() {
       <Text style={LETRA.titulo} accessibilityRole="header">
         {t.queNecesitas}
       </Text>
+      {/* C-CAMIONES-PERMISOS: de un toque y opcional; la línea orienta, no obliga a nada. */}
+      <Opciones
+        pregunta={t.tipoCarga}
+        opciones={TIPOS_DE_CARGA.map((valor) => ({
+          valor,
+          texto: nombreDeTipoDeCarga(valor, enIdioma),
+        }))}
+        valor={b.tipoCarga ?? ''}
+        cambiar={(tipoCarga) => cambiar({ tipoCarga, guia: '' })}
+        testID="camiones-tipo-carga"
+      />
+      {linea ? (
+        <View style={{ gap: 8 }}>
+          <Text style={LETRA.secundario} testID="camiones-linea-guia">
+            {linea}
+          </Text>
+          <Opciones
+            etiqueta={t.comoVaLaGuia}
+            opciones={ESTADOS_GUIA.map((valor) => ({
+              valor,
+              // eslint-disable-next-line security/detect-object-injection -- `valor` es una de tres palabras fijas
+              texto: t.guias[valor],
+            }))}
+            valor={b.guia ?? ''}
+            cambiar={(guia) => cambiar({ guia })}
+            testID="camiones-guia"
+          />
+        </View>
+      ) : null}
       <Campo
         etiqueta={t.queLlevas}
         placeholder={t.queLlevasEjemplo}

@@ -10,6 +10,7 @@ import {
   ErrorApi,
   type RespuestaDeCamion,
   formatearMonto,
+  nombreDeTipoDeCarga,
   textoMudanza,
 } from '@tumbite/compartido';
 import {
@@ -403,6 +404,14 @@ export function PantallaCarga() {
             <Renglones
               testID="camiones-carga-resumen"
               filas={[
+                ...(g.tipoCarga
+                  ? [
+                      [
+                        t.tipoDeCarga,
+                        nombreDeTipoDeCarga(g.tipoCarga, idioma === 'en' ? 'en' : 'es'),
+                      ] as [string, string],
+                    ]
+                  : []),
                 [t.queLlevas, cargaConPeso(g, idioma)],
                 ...[textoMudanza(g, 'cliente', idioma)]
                   .filter(Boolean)

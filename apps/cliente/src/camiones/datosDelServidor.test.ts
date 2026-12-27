@@ -29,6 +29,7 @@ vi.mock('react-native', () => {
       ),
   };
 });
+vi.mock('expo-clipboard', () => ({ setStringAsync: () => Promise.resolve(true) }));
 vi.mock('@tumbite/movil', () => {
   const api = { pedir };
   const usuario = { id: 'u1' };
@@ -46,6 +47,7 @@ vi.mock('@tumbite/movil', () => {
     Text: (p: P) => createElement('span', { 'data-testid': p.testID }, p.children),
     Icono: () => null,
     Opciones: () => null,
+    MoverElDia: () => null,
     BarraQueLate: () => null,
     Boton: (p: P) =>
       createElement('button', { 'data-testid': p.testID, onClick: p.alTocar }, p.texto as string),

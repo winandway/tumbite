@@ -298,6 +298,90 @@
       "texto": "Paga $180.00 por pago móvil a",
       "despuesDe": "$180.00",
       "motivo": "Añadido por orden de Richard del 26 dic 2026 («Sí, que lo diga»): cuándo se paga. Está en la demostración ampliada del mismo día (novedad 5)."
+    },
+    {
+      "pantalla": "publicar",
+      "texto": "¿Qué vas a llevar? (opcional)",
+      "despuesDe": "¿Qué necesitas llevar?",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: permisos y guías del viaje. Está en la demostración ampliada del mismo día (novedad 6)."
+    },
+    {
+      "pantalla": "publicar",
+      "texto": "Mudanza del hogar",
+      "despuesDe": "¿Qué vas a llevar? (opcional)",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: permisos y guías del viaje. Está en la demostración ampliada del mismo día (novedad 6)."
+    },
+    {
+      "pantalla": "publicar",
+      "texto": "Mercancía",
+      "despuesDe": "Mudanza del hogar",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: permisos y guías del viaje. Está en la demostración ampliada del mismo día (novedad 6)."
+    },
+    {
+      "pantalla": "publicar",
+      "texto": "Plantas, frutas o verduras",
+      "despuesDe": "Mercancía",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: permisos y guías del viaje. Está en la demostración ampliada del mismo día (novedad 6)."
+    },
+    {
+      "pantalla": "publicar",
+      "texto": "Animales",
+      "despuesDe": "Plantas, frutas o verduras",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: permisos y guías del viaje. Está en la demostración ampliada del mismo día (novedad 6)."
+    },
+    {
+      "pantalla": "publicar",
+      "texto": "Alimentos para vender",
+      "despuesDe": "Animales",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: permisos y guías del viaje. Está en la demostración ampliada del mismo día (novedad 6)."
+    },
+    {
+      "pantalla": "publicar",
+      "texto": "Otra cosa",
+      "despuesDe": "Alimentos para vender",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: permisos y guías del viaje. Está en la demostración ampliada del mismo día (novedad 6)."
+    },
+    {
+      "pantalla": "publicar",
+      "texto": "Tu alcaldía puede pedirte un permiso de mudanza",
+      "despuesDe": "Otra cosa",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: permisos y guías del viaje. Está en la demostración ampliada del mismo día (novedad 6)."
+    },
+    {
+      "pantalla": "publicar",
+      "texto": "Ya la tengo",
+      "despuesDe": "Tu alcaldía puede pedirte un permiso de mudanza",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: permisos y guías del viaje. Está en la demostración ampliada del mismo día (novedad 6)."
+    },
+    {
+      "pantalla": "publicar",
+      "texto": "La estoy sacando",
+      "despuesDe": "Ya la tengo",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: permisos y guías del viaje. Está en la demostración ampliada del mismo día (novedad 6)."
+    },
+    {
+      "pantalla": "publicar",
+      "texto": "No sé",
+      "despuesDe": "La estoy sacando",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: permisos y guías del viaje. Está en la demostración ampliada del mismo día (novedad 6)."
+    },
+    {
+      "pantalla": "documentos",
+      "texto": "Permisos y guías del viaje",
+      "despuesDe": "Tu camión",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: permisos y guías del viaje. Está en la demostración ampliada del mismo día (novedad 6)."
+    },
+    {
+      "pantalla": "documentos",
+      "texto": "Tu alcaldía puede pedirte un permiso de mudanza",
+      "despuesDe": "Permisos y guías del viaje",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: permisos y guías del viaje. Está en la demostración ampliada del mismo día (novedad 6)."
+    },
+    {
+      "pantalla": "documentos",
+      "texto": "Datos para la guía",
+      "despuesDe": "Son opcionales. Solo los ve tu conductor contratado.",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: permisos y guías del viaje. Está en la demostración ampliada del mismo día (novedad 6)."
     }
   ],
   "pantallas": {
@@ -1602,7 +1686,12 @@
         "Listo"
       ],
       "piezas": ["titular", "texto gris", "tarjeta", "linea", "boton borde", "boton rojo"],
-      "fuera": []
+      "fuera": [
+        {
+          "texto": "Documentos del viaje",
+          "motivo": "Orden de Richard del 26 dic 2026: ahora se llaman «Permisos y guías del viaje»."
+        }
+      ]
     }
   }
 }
