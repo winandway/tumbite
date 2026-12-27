@@ -742,6 +742,12 @@ describe('C-CAMIONES-CLASIFICADOS · el chat de Camiones en la política', () =>
     );
     expect(es).toMatch(/Antes de que contrates, la pueden ver .* los conductores de camión de esa/);
     expect(es).toContain('tal como los escribiste, no tu apellido, tu teléfono ni tu correo');
+    expect(es).toContain('también les puede llegar por correo, sin tu nombre');
+    expect(es).toContain('borramos de tu carga lo que ibas a llevar y los lugares. Los avisos');
+    expect(es).toMatch(/se borran a los 30 días, y los correos ya enviados quedan en su buzón/);
+    expect(en).toContain('may also get it by email, without your name');
+    expect(en).toContain('we delete from your load what you were moving and the places. Notif');
+    expect(en).toMatch(/are deleted after 30 days, and emails already sent stay in their inbox/);
     expect(en).toMatch(/when you post a load, we store what you need to move, the pickup and/);
     expect(en).toMatch(/the approximate weight, the type of load, who loads and unloads it, the/);
     expect(en).toMatch(/Before you hire anyone, truck drivers in that city.* can see it/);
