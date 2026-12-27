@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AHORA, escenario } from '../pruebas/auditor';
+import { armarAsuntos } from './asuntos';
 import { medirEnSeco } from './enSeco';
+import { aSql } from './reglas';
 import { esCortesia } from './temas';
 
 /**
@@ -94,6 +96,39 @@ describe('C-CAMILA-AUDITOR · insistir no corre el plazo', () => {
     await e.vuelta();
     expect(await e.asunto(conPapel.asunto)).toMatchObject({ estado: 'resuelto_confirmado' });
     expect((await e.asunto(suyo))?.estado).not.toBe('fallido');
+  });
+});
+
+describe('C-CAMILA-AUDITOR · quien insiste mucho no traba la vuelta', () => {
+  it('cada mensaje se lee una sola vez, aunque el asunto se mire reclamo por reclamo', () => {
+    let lecturas = 0;
+    const mensajes = Array.from({ length: 200 }, (_, i) => ({
+      r: i,
+      id: `m-${i}`,
+      persona_id: 'p',
+      canal: 'whatsapp',
+      autor: i % 2 ? ('camila' as const) : ('persona' as const),
+      autor_id: null,
+      texto: i % 2 ? 'Cierra la app y vuelve a abrirla.' : `${NO_CONECTA} ${i}`,
+      herramienta: null,
+      creado_en: aSql(AHORA + i * 600_000),
+    }));
+    const [asunto] = armarAsuntos(mensajes);
+    const original = String.prototype.normalize;
+    const espia = vi.spyOn(String.prototype, 'normalize').mockImplementation(function (
+      this: string,
+      forma?: string,
+    ) {
+      lecturas += 1;
+      return original.call(this, forma);
+    });
+    try {
+      expect(asunto?.reclamos()).toHaveLength(99);
+    } finally {
+      espia.mockRestore();
+    }
+    // Solo se junta el texto para sacar los temas: leyendo todo de nuevo son más de un millón.
+    expect(lecturas).toBeLessThan(20_000);
   });
 });
 

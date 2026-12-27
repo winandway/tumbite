@@ -88,7 +88,7 @@ export type Asunto = Parte & {
 type ConHora = Mensaje & { t: number };
 /** `ya`: dice que ya quedó. Como un «gracias», no espera respuesta. */
 type Leido = ConHora & { preguntaron: boolean; ya: boolean };
-const deFondo = (m: Leido) => !m.ya && tieneFondo(m.texto);
+const deFondo = (m: Leido) => leer(m).cuenta;
 
 /** Cada mensaje con lo que lo rodea: qué le acababan de preguntar y cuál era su última queja. */
 function conContexto(suyo: readonly ConHora[]): Leido[] {
@@ -129,13 +129,32 @@ function respuestaDeFondo(suyo: readonly Leido[]): number | null {
   return (corte < 0 ? respuestas : respuestas.slice(0, corte)).at(-1)?.t ?? null;
 }
 
+type LoLeido = { cuenta: boolean; niega: boolean; fondo: Parte['fondos'][number] };
+/** Cada mensaje se lee una sola vez: un asunto se mira entero y también reclamo por reclamo. */
+const leidos = new WeakMap<Leido, LoLeido>();
+function leer(m: Leido): LoLeido {
+  const antes = leidos.get(m);
+  if (antes) return antes;
+  const nuevo = {
+    cuenta: !m.ya && tieneFondo(m.texto),
+    niega: niegaLaRecarga(m.texto),
+    fondo: {
+      en: m.t,
+      temas: temasDe([m.texto]),
+      reclamo: esReclamo(m.texto),
+      reclamaDe: LOS_TEMAS.filter((tema) => reclamaDe(tema, m.texto)),
+      documentos: documentosQueNombra(m.texto),
+    },
+  };
+  leidos.set(m, nuevo);
+  return nuevo;
+}
+
 function parteDe(suyo: readonly Leido[], avisoPrevio: boolean): Parte {
   const deLaPersona = suyo.filter((m) => m.autor === 'persona');
   const respuestas = suyo.filter((m) => m.autor !== 'persona');
   // Si en algún mensaje dice que esa recarga no es suya, no la está reclamando.
-  const posibles = LOS_TEMAS.filter(
-    (tema) => tema !== 'saldo_recarga' || !deLaPersona.some((m) => niegaLaRecarga(m.texto)),
-  );
+  const niega = deLaPersona.some((m) => leer(m).niega);
   return {
     respuesta: respuestaDeFondo(suyo),
     camila: respuestas.some((m) => !esDelEquipo(m)),
@@ -145,13 +164,12 @@ function parteDe(suyo: readonly Leido[], avisoPrevio: boolean): Parte {
       suyo.filter((m) => m.autor === 'camila').map(marcaDe),
       avisoPrevio,
     ),
-    fondos: deLaPersona.filter(deFondo).map((m) => ({
-      en: m.t,
-      temas: temasDe([m.texto]),
-      reclamo: esReclamo(m.texto),
-      reclamaDe: posibles.filter((tema) => reclamaDe(tema, m.texto)),
-      documentos: documentosQueNombra(m.texto),
-    })),
+    fondos: deLaPersona.filter(deFondo).map((m) => {
+      const { fondo } = leer(m);
+      return niega
+        ? { ...fondo, reclamaDe: fondo.reclamaDe.filter((tema) => tema !== 'saldo_recarga') }
+        : fondo;
+    }),
   };
 }
 
