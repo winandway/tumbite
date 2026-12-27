@@ -5,8 +5,6 @@ import { baseDeLaCelda, celdaQueAtiende, visitaDe } from '../visitasConductor';
 import { etapaDelViaje, rutaParaElMapa } from '../rutaMapaConductor';
 import { limiteIntentos } from '../seguridad';
 import { TEXTO_LIMITE_CREDITO, pagarDeudaAlGanar } from '../creditoConductor';
-import { contarViajePromo } from '../promoCarreras';
-import { contarViajeClienteConductor } from '../clientesConductor';
 import {
   SEGUNDOS_OFERTA_COMIDA,
   type EstadoOferta,
@@ -113,7 +111,7 @@ import {
 
 /** Un texto de la base o null (columnas que pueden venir vacías). */
 const str = (x: unknown): string | null => (x == null ? null : String(x));
-import { revisarReferidos } from '../programaReferidos';
+import { contarViajeParaPremios } from '../viajeParaPremios';
 import {
   cerrarSaldoDeViaje,
   liberarSaldoViaje,
@@ -121,7 +119,6 @@ import {
   soltarSaldoConductor,
   tomarSaldoConductor,
 } from '../saldoCliente';
-import { contarViajeFidelidad } from '../saldoRegalos';
 import { aparatoDe } from './regalosDivoox';
 import {
   SQL_CUBRE_FUNDADOR,
@@ -1907,24 +1904,9 @@ viajes.post(
                     'We couldn’t confirm the route of this trip. Our team is reviewing it and will let you know; there’s nothing you need to do.',
                 },
         ).catch((e: unknown) => console.error('viajes: aviso del regalo en revisión', e));
-      // C-REFERIDOS-EQUIPOS: si el conductor o el pasajero son invitados, se revisa su premio (nunca frena).
-      const cliente = await db
-        .prepare('SELECT cliente_id FROM operaciones WHERE id = ?')
-        .bind(id)
-        .first<{ cliente_id: string }>();
-      for (const quien of [u.id, cliente?.cliente_id])
-        if (quien)
-          await revisarReferidos(db, quien).catch((e: unknown) =>
-            console.error('viajes: premio de referidos', e),
-          );
-      // C-SALDO-FIDELIDAD: el viaje real cuenta para el regalo por viajes de su ciudad (si está
-      // encendido; nace apagado). Nunca frena el cierre.
-      await contarViajeFidelidad(c.env, db, { operacionId: id, conductorId: u.id });
-      // C-PROMO-CARRERAS: la carrera pagada cuenta para el premio (si la promo corre). Nunca frena.
-      await contarViajePromo(c.env, db, { operacionId: id, conductorId: u.id });
-      // C-REFERIDOS-CLIENTES-CONDUCTOR: si el pasajero es cliente de un conductor, ese conductor gana su
-      // parte de la comisión de este viaje (si el programa está encendido). Nunca frena el cierre.
-      await contarViajeClienteConductor(c.env, db, id);
+      // Referidos, regalo por viajes, promo de carreras y quien trajo al cliente. Con el cobro en revisión
+      // no cuenta nada: se cuenta al aprobarlo. Nunca frena el cierre.
+      await contarViajeParaPremios(c.env, db, { operacionId: id, conductorId: u.id });
       // C-BS-REFERENCIA y C-BS-EN-MANO: en la pantalla de cobro, lo cobrado en mano en bolívares con
       // la tasa del viaje (si no se fijó al cotizar, se fija ahora); queda guardado con él. Con
       // tarjeta no hay nada en mano: ni bolívares ni monto guardado.

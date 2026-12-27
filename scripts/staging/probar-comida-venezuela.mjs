@@ -25,6 +25,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pedirConReintento } from './pedirConReintento.mjs';
+import { cerrarAlFinal, cerrarPedidosColgados } from './cerrarColgados.mjs';
 import { saludDelGuion } from './saludGuion.mjs';
 
 const URL_PRUEBAS = (process.env.URL_PRUEBAS ?? '').replace(/\/$/, '');
@@ -116,15 +117,8 @@ const pobre = (m, r, c) => pedir(m, r, c, tokens.sinSaldo);
 const saldo = async (quien = yo) =>
   ok(await quien('GET', '/datos/repartidor/saldo-prepago'), 'saldo');
 
-/** Lo que haya quedado abierto de una vuelta anterior se cierra por la API (nunca a mano). */
-async function cerrarColgados() {
-  const { d } = await cliente('GET', '/datos/mis-pedidos');
-  const mios = (d.pedidos ?? []).filter((p) => !['entregado', 'cancelado'].includes(p.estado));
-  for (const p of mios)
-    await equipo('POST', `/datos/admin/pedidos/${p.id}/cancelar`, {
-      motivo: 'Cierre de una vuelta de pruebas anterior',
-    });
-}
+/** C-GUIONES-CIERRAN-COLGADOS: lo que dejó abierto una vuelta cortada se cierra por la API. */
+const cerrarLoAbierto = () => cerrarPedidosColgados({ cliente, equipo });
 
 /** Para dejar la comisión del restaurante otra vez en 0 % al terminar, pase lo que pase. */
 let palancaTocada = false;
@@ -136,7 +130,7 @@ const comisionRestaurante = (comisionPb, revisionLegalNota) =>
   });
 
 try {
-  await cerrarColgados().catch(() => null);
+  await cerrarLoAbierto();
   // 1. El equipo abre Comida en El Vigía (paso del panel; repetirlo no duplica nada).
   const abierta = ok(
     await equipo('POST', '/datos/admin/comida/ciudades', {
@@ -225,7 +219,6 @@ try {
     }),
     'horario',
   );
-  ok(await resto('PATCH', '/datos/mi-restaurante/abierto', { abierto: true }), 'abrir el local');
   // C-COMIDA-PAGO-RESTAURANTE: el restaurante tiene su cuenta de pago móvil (sin ella no recibe pedidos).
   const cobroRest = ok(
     await resto('GET', '/datos/restaurante/cuenta-cobro'),
@@ -242,6 +235,8 @@ try {
       }),
       'cuenta de cobro del restaurante',
     );
+  // C-COMERCIO-LISTA-UNICA: se abre DESPUÉS de cargar la cuenta (sin ella el local no enciende).
+  ok(await resto('PATCH', '/datos/mi-restaurante/abierto', { abierto: true }), 'abrir el local');
   casos.push('el restaurante de El Vigía quedó aprobado, con su menú y abierto');
 
   // C-ENTREGA-CON-REPARTIDOR (30 nov 2026): con nadie en línea en la zona, a domicilio no se crea el
@@ -649,7 +644,7 @@ try {
   );
   casos.push('la salud de comida por país y del pago de la comida sigue en verde');
 } finally {
-  await cerrarColgados().catch(() => null);
+  await cerrarAlFinal(cerrarLoAbierto);
   if (palancaTocada) {
     const r0 = await comisionRestaurante(0).catch(() => null);
     casos.push(

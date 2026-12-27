@@ -229,6 +229,11 @@ export const SENALES_CONDUCTOR: Readonly<Record<string, SenalConductor>> = {
     es: 'Clientes propios sin presupuesto',
     en: 'Own customers with no budget',
   },
+  bono_meta_sin_presupuesto: {
+    clase: 'aviso',
+    es: 'Bono por meta cumplida, sin presupuesto o cupo',
+    en: 'Goal bonus reached, with no budget or spots left',
+  },
 };
 
 /** Los tipos que apagan el crédito. Sale de la lista: nunca se escribe a mano en otra parte. */

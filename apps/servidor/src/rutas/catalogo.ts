@@ -20,6 +20,8 @@ import {
   distanciaKm,
   abiertoPorHorario,
   listaActivacion,
+  pendientesActivacion,
+  textoActivacion,
   esquemaGrupos,
   esquemaHorarios,
   type Turno,
@@ -58,6 +60,9 @@ import { minutosPausa } from '../pausa';
 import { restauranteDe } from './restauranteMas';
 import { enTrozos } from '../trozos';
 import { topesDeZona } from '../internacional/tarifas';
+import { cuentaRestauranteVigente, usaPagoRestaurante } from '../internacional/pagoComida';
+import { paisDeZona } from '../internacional/paises';
+import { idiomaDeLaPeticion } from '../mensajesEn';
 import { propinasDePais, tarifasDeZona } from '../internacional/tarifas';
 import { tasaVigente } from './tasasReferencia';
 import { leerConfigDinero } from './dinero';
@@ -664,6 +669,15 @@ async function activacionDe(db: D1Database, f: FilaRest) {
     )
     .bind(String(f.id), String(f.dueno_id))
     .first<{ turnos: number; vendibles: number; con_foto: number; cobro: number }>();
+  // C-COMERCIO-LISTA-UNICA: donde el cliente le paga directo al comercio, la cuenta que vale es la
+  // suya de ese país y sin ella no se abre (el pedido se rechaza en `exigirCuentaRestaurante`).
+  // Se lee el país con `paisDeZona`, que nunca rechaza: `tarifasDeZona` da 409 en un país sin tarifas
+  // y tumbaría el alta de ese comercio.
+  const { pais } = await paisDeZona(db, String(f.zona_id ?? ZONA_INICIAL));
+  const cobroExigido = await usaPagoRestaurante(db, pais);
+  const cobroConectado = cobroExigido
+    ? (await cuentaRestauranteVigente(db, String(f.id), pais)) != null
+    : Number(n?.cobro ?? 0) > 0;
   return listaActivacion({
     telefono: String(f.telefono ?? ''),
     lat: f.lat == null ? null : Number(f.lat),
@@ -671,7 +685,10 @@ async function activacionDe(db: D1Database, f: FilaRest) {
     turnos: Number(n?.turnos ?? 0),
     platosVendibles: Number(n?.vendibles ?? 0),
     platosConFoto: Number(n?.con_foto ?? 0),
-    cobroConectado: Number(n?.cobro ?? 0) > 0,
+    cobroConectado,
+    portada: String(f.imagen ?? '').trim().length > 0,
+    portadaExigida: String(f.estado) !== 'aprobado',
+    cobroExigido,
   });
 }
 
@@ -1002,11 +1019,25 @@ catalogo.post('/mi-restaurante/encender', async (c) => {
     )
     .bind(rid)
     .first<{ resultado: string; faltan_json: string | null; dudas_json: string | null }>();
-  // Lo que pide el revisor y lo que pide la lista de activación, en una sola lista y sin repetir.
+  const delRevisor = JSON.parse(String(rev?.faltan_json ?? '[]')) as string[];
+  const sinHacer = pendientesActivacion(activacion).map((i) => i.clave);
+  // C-COMERCIO-LISTA-UNICA: lo que frena, una sola vez. La portada y el punto del mapa salen con la
+  // clave del revisor. De un comercio ya aprobado no se arrastra la fila vieja del revisor, que no
+  // se actualiza después de aprobar.
+  const pendientes = [
+    ...new Set([
+      ...(f.estado === 'aprobado' ? [] : delRevisor),
+      ...sinHacer.map((k) => (k === 'portada' ? 'foto' : k === 'direccion' ? 'punto' : k)),
+    ]),
+  ];
+  // `faltan` es lo que leen las apps Merchant ya instaladas: las claves de siempre. No conocen
+  // «cobro», así que les va la frase entera en su idioma (la muestran tal cual).
+  const idioma = idiomaDeLaPeticion((n) => c.req.header(n));
   const faltan = [
     ...new Set([
-      ...(JSON.parse(String(rev?.faltan_json ?? '[]')) as string[]),
-      ...activacion.items.filter((i) => i.obligatorio && !i.listo).map((i) => i.clave),
+      ...delRevisor,
+      ...sinHacer.filter((k) => k !== 'portada' && k !== 'cobro'),
+      ...(sinHacer.includes('cobro') ? [textoActivacion('cobro', idioma)] : []),
     ]),
   ];
   const enRevision =
@@ -1014,7 +1045,7 @@ catalogo.post('/mi-restaurante/encender', async (c) => {
   const encendido = f.estado === 'aprobado' && activacion.lista;
   if (encendido)
     await db.prepare('UPDATE restaurantes SET abierto = 1 WHERE id = ?').bind(rid).run();
-  return c.json({ encendido, estado: f.estado, enRevision, faltan, activacion });
+  return c.json({ encendido, estado: f.estado, enRevision, faltan, pendientes, activacion });
 });
 
 catalogo.patch('/mi-restaurante/abierto', async (c) => {
