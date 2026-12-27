@@ -415,7 +415,6 @@ const tomadas = new Set();
 const limpiar = async () => {
   for (const tabla of [
     'camiones_documentos',
-    'camiones_permisos',
     'camiones_calificaciones',
     'camiones_avisos',
     'camiones_mensajes',
@@ -424,6 +423,8 @@ const limpiar = async () => {
     'camiones_cargas',
   ])
     await sql(`DELETE FROM ${tabla}`);
+  // Los papeles, no las fotos: la revisión de cada foto vive en la misma tabla y sin ella no se publican.
+  await sql("DELETE FROM camiones_permisos WHERE tipo != 'foto'");
   for (const z of [CIUDAD, OTRA])
     await pedir('PUT', `/datos/admin/camiones/zonas/${z.id}`, { activo: false }, token);
 };
@@ -639,7 +640,12 @@ async function pasada(idioma, { cliente, uno, dos }) {
     await driver.cerrarAvisos();
     // La hoja «Cargas para tu camión» salta sola al abrir: se cierra para seguir por la entrada.
     const cerrarHoja = d.getByTestId('camiones-hoja-cerrar');
-    if (await cerrarHoja.count()) await cerrarHoja.click();
+    // Por internet puede tardar unos segundos más que en local.
+    if (VISTA) await cerrarHoja.waitFor({ timeout: 8_000 }).catch(() => null);
+    if (await cerrarHoja.count()) {
+      await cerrarHoja.click();
+      await cerrarHoja.waitFor({ state: 'hidden', timeout: 10_000 });
+    }
   };
   await entrar();
   await driver.ver(d.getByTestId('camiones-entrada-inicio'));
@@ -910,6 +916,13 @@ try {
     revisionLegalAprobada: true,
     revisionLegalNota: 'Servidor local de capturas',
   });
+  // Los camiones de otras pruebas de esa base se esconden de Camiones (solo de aquí: su cuenta sigue igual).
+  if (VISTA)
+    await sql(
+      `INSERT INTO camiones_fichas (vehiculo_id, conductor_id, visible)
+         SELECT id, conductor_id, 0 FROM vehiculos WHERE carroceria NOT IN ('auto', 'camioneta')
+       ON CONFLICT(vehiculo_id) DO UPDATE SET visible = 0`,
+    );
   const uno = await camionero(
     0,
     'Ramón Ejemplo',

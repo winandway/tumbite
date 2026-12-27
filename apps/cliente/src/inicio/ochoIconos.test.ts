@@ -49,7 +49,7 @@ describe('C-OCHO-ICONOS-SIEMPRE · el inicio del cliente', () => {
 
   it('los ocho nombres en un renglón (el teléfono achica la letra; sin puntos suspensivos)', () => {
     const p = leer('inicio', 'PiezasInicio.tsx');
-    const i = p.indexOf('style={p.servNombre}');
+    const i = p.indexOf(' p.servNombre}');
     const nombre = p.slice(i - 260, i);
     expect(nombre).toContain("numberOfLines={Platform.OS === 'web' ? 2 : 1}");
     expect(nombre).toContain('adjustsFontSizeToFit');
@@ -178,6 +178,15 @@ describe('C-OCHO-ICONOS-SIEMPRE · el inicio del cliente', () => {
     const dibujos = r.slice(r.indexOf('mas: {')).split(/[^a-z]+/);
     for (const clave of ['licores', 'regalos', 'fijos', 'confianza', 'paquetes', 'empresas'])
       expect(dibujos).toContain(clave);
+  });
+
+  it('la imagen del banner llena su caja: puesta sola se dibuja a su tamaño y se sale de la tarjeta', () => {
+    const f = leer('inicio', 'PiezasInicio.tsx');
+    expect(f).toMatch(
+      /<View style=\{b\.dibujo && !b\.imagen \? p\.promoDibujo : p\.promoFoto\}>\s*<Image/,
+    );
+    expect(f).toContain('style={p.promoImagen}');
+    expect(f).toContain("promoImagen: { width: '100%', height: '100%' }");
   });
 
   it('la tarjeta viva del flete va arriba de la cuadrícula y el banner de Camiones se apaga desde el servidor', () => {

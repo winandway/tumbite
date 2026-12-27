@@ -81,10 +81,7 @@ describe('revisión del inicio nuevo', () => {
   // para que quepa; la web, que no sabe achicarla, deja un segundo renglón antes que cortar.
   it('el nombre del servicio no se corta: sin puntos suspensivos ni alto fijo', () => {
     const f = leer('inicio', 'PiezasInicio.tsx');
-    const mosaico = f.slice(
-      f.indexOf('style={p.servNombre}') - 260,
-      f.indexOf('style={p.servNombre}'),
-    );
+    const mosaico = f.slice(f.indexOf(' p.servNombre}') - 260, f.indexOf(' p.servNombre}'));
     expect(mosaico).not.toMatch(/numberOfLines=\{1\}/);
     expect(mosaico).toMatch(/adjustsFontSizeToFit/);
     expect(mosaico).toMatch(/Platform\.OS === 'web' \? 2 : 1/);

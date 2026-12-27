@@ -335,7 +335,7 @@ describe('C-CAMIONES-CLASIFICADOS: «Cargas para tu camión» salta sola', () =>
     };
     abrir();
     const linea = await screen.findByTestId('camiones-vale-hasta');
-    expect(linea.textContent).toMatch(/^Tu precio vale hasta el 28 .*11:59 p\. m\.\.?$/);
+    expect(linea.textContent).toMatch(/^Tu precio vale hasta el 28 .*11:59 p\. m\.$/);
   });
 
   it('lo que se perdió: gris, sin botones, con ánimo, y una sola vez', async () => {

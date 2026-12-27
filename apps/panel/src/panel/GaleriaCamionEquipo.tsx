@@ -6,6 +6,7 @@ import {
   type Idioma,
   enIdioma,
 } from '@tumbite/compartido';
+import { BotonCamara } from './camara';
 import { reducirFoto } from './SubirFoto';
 import { api, pedir } from './api';
 import { usePermisos } from './permisosPanel';
@@ -179,6 +180,12 @@ function Galeria({ id, idioma }: { id: string; idioma: Idioma }) {
           >
             {subiendo ? t.subiendo(subiendo.n, subiendo.total) : t.subir}
           </button>
+          <BotonCamara
+            idioma={idioma}
+            alTomar={(archivo) => void subir([archivo])}
+            alFallar={setError}
+            deshabilitado={subiendo !== null}
+          />
           <input
             ref={entrada}
             type="file"

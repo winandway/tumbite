@@ -200,7 +200,8 @@ export function FotosEnGrande({
   return (
     <Modal
       visible={abierta !== null && fotos.length > 0}
-      animationType="fade"
+      animationType="slide"
+      presentationStyle="pageSheet"
       onRequestClose={alCerrar}
       colorBarra="#000000"
       testID="fotos-en-grande"

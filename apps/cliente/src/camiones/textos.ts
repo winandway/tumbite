@@ -150,8 +150,9 @@ const ES = {
   siCerrar: 'Sí, cerrar',
   no: 'No',
   // Los precios que contestaron
-  publicadaHasta: (cuando: string) => `Tu carga queda publicada hasta el ${cuando}.`,
-  preciosHasta: (cuando: string) => `Estos precios valen hasta el ${cuando}.`,
+  // Sin punto final: la hora ya termina en «p. m.».
+  publicadaHasta: (cuando: string) => `Tu carga queda publicada hasta el ${cuando}`,
+  preciosHasta: (cuando: string) => `Estos precios valen hasta el ${cuando}`,
   preciosVencidos: 'Estos precios ya vencieron.',
   contestaron: (n: number) => (n === 1 ? '1 camión te contestó' : `${n} camiones te contestaron`),
   acuerdoEspera: (nombre: string) => `${nombre} te mandó el acuerdo`,
@@ -464,7 +465,7 @@ const EN: typeof ES = {
   saleDe: (queLleva: string, recoger: string, entregar: string) =>
     `${queLleva}. Leaving ${recoger} for ${entregar}.`,
   vaEnCamino: 'Your load is on its way',
-  entregadaEn: (entregar: string) => `Load delivered in ${entregar}`,
+  entregadaEn: (entregar: string) => `Load delivered to ${entregar}`,
   precioCon: (nombre: string) => `Price agreed with ${nombre}`,
   pagaPor: (monto: string) => `Pay ${monto} by pago móvil (Venezuelan mobile payment) to`,
   banco: 'Bank',

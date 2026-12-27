@@ -65,7 +65,8 @@ export const TEXTOS_CAMIONES = {
       `Te llegó esta carga de ${recoger} a ${entregar}, pero ya venció.`,
     precioVencido: (precio: string, recoger: string, entregar: string, tomada: boolean) =>
       `Tu precio de ${precio} por la carga de ${recoger} a ${entregar} ya venció${tomada ? ': la tomó otro camión' : ''}.`,
-    precioHasta: (cuando: string) => `Tu precio vale hasta el ${cuando}.`,
+    // Sin punto final: la hora ya termina en «p. m.».
+    precioHasta: (cuando: string) => `Tu precio vale hasta el ${cuando}`,
     animo:
       'Qué pena, no estabas conectado. Mantén Driver conectado: no te gasta nada y no pierdes la próxima.',
     animoRapido: 'Contesta apenas te llegue la próxima: así no la pierdes.',

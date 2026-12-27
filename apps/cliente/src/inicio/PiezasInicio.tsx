@@ -202,6 +202,8 @@ function Cuadro({
   abierto?: boolean;
   children: ReactNode;
 }) {
+  // La web no achica la letra sola: con una palabra larga («Conductores») la partía por la mitad.
+  const palabraLarga = Platform.OS === 'web' && nombre.split(' ').some((x) => x.length > 10);
   return (
     <Pressable
       onPress={alTocar}
@@ -221,7 +223,7 @@ function Cuadro({
         adjustsFontSizeToFit
         minimumFontScale={0.7}
         maxFontSizeMultiplier={1.15}
-        style={p.servNombre}
+        style={palabraLarga ? p.servNombreLargo : p.servNombre}
       >
         {nombre}
       </Text>
@@ -231,7 +233,7 @@ function Cuadro({
           adjustsFontSizeToFit
           minimumFontScale={0.7}
           maxFontSizeMultiplier={1.15}
-          style={p.servSub}
+          style={palabraLarga ? p.servSubLargo : p.servSub}
         >
           {sub}
         </Text>
@@ -381,18 +383,21 @@ export function CarruselPromos({
             accessibilityLabel={[b.texto, b.titulo, b.codigo].filter(Boolean).join('. ')}
             style={[p.promo, { width: ancho }]}
           >
-            <Image
-              source={
-                b.imagen
-                  ? { uri: b.imagen }
-                  : b.dibujo
-                    ? IMG_NUEVO.dibujosDeBanner[b.dibujo]
-                    : IMG_NUEVO.ofertaSinFoto
-              }
-              style={b.dibujo && !b.imagen ? p.promoDibujo : p.promoFoto}
-              resizeMode={b.dibujo && !b.imagen ? 'contain' : 'cover'}
-              accessibilityIgnoresInvertColors
-            />
+            {/* La caja manda: una imagen de la app trae su propio tamaño y, puesta sola, se sale de la tarjeta. */}
+            <View style={b.dibujo && !b.imagen ? p.promoDibujo : p.promoFoto}>
+              <Image
+                source={
+                  b.imagen
+                    ? { uri: b.imagen }
+                    : b.dibujo
+                      ? IMG_NUEVO.dibujosDeBanner[b.dibujo]
+                      : IMG_NUEVO.ofertaSinFoto
+                }
+                style={p.promoImagen}
+                resizeMode={b.dibujo && !b.imagen ? 'contain' : 'cover'}
+                accessibilityIgnoresInvertColors
+              />
+            </View>
             {/* C-BANNER-SIN-CORTES: título y texto completos; la tarjeta crece si hace falta. */}
             <Text style={p.promoEtiqueta} maxFontSizeMultiplier={1.2}>
               {b.texto || t.ofertaDelDia}
@@ -661,6 +666,19 @@ const p = StyleSheet.create({
     color: COLOR.textoSuave,
     textAlign: 'center',
   },
+  servNombreLargo: {
+    fontSize: 10.2,
+    lineHeight: 14,
+    fontWeight: '700',
+    color: C.secundario,
+    textAlign: 'center',
+  },
+  servSubLargo: {
+    fontSize: 9,
+    fontWeight: '600',
+    color: COLOR.textoSuave,
+    textAlign: 'center',
+  },
   mas: { width: 36, height: 36, flexDirection: 'row', flexWrap: 'wrap', gap: 3, marginBottom: 2 },
   masCuadro: { width: 16.5, height: 16.5, borderRadius: 5 },
   promo: {
@@ -677,6 +695,7 @@ const p = StyleSheet.create({
   promoFoto: { position: 'absolute', left: '58%', right: 0, top: 0, bottom: 0 },
   // C-CAMIONES-CLASIFICADOS: un dibujo recortado (el camión) va entero, a la derecha, sin taparse.
   promoDibujo: { position: 'absolute', left: '58%', right: 8, top: 10, bottom: 10 },
+  promoImagen: { width: '100%', height: '100%' },
   promoEtiqueta: { color: '#FFFFFF', fontWeight: '700', fontSize: 13, maxWidth: '55%' },
   promoTitulo: {
     color: '#FFFFFF',

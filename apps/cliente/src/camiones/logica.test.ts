@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { AcuerdoDeCamion } from '@tumbite/compartido';
+import { type AcuerdoDeCamion, textoValeHasta } from '@tumbite/compartido';
 import {
   diaVale,
   fletePagado,
@@ -247,6 +247,15 @@ describe('los avisos nuevos abren su carga', () => {
 });
 
 describe('«Ayuda» y Pedidos', () => {
+  it('hasta cuándo vale se lee con un solo punto: la hora en español ya termina en «p. m.»', () => {
+    const vence = '2026-12-30T04:00:00.000Z';
+    for (const idioma of ['es', 'en'] as const) {
+      const cuando = textoValeHasta(vence, 'America/Caracas', idioma);
+      const t = textosCamiones(idioma);
+      for (const frase of [t.publicadaHasta(cuando), t.preciosHasta(cuando)])
+        expect(frase).toMatch(/11:59 (p\. m\.|PM\.)$/);
+    }
+  });
   it('«Ayuda» lleva a la ayuda de la cuenta, donde están los casos con Soporte', () => {
     expect(leer('Armazon.tsx')).toContain("router.push('/account')");
     expect(leer('TarjetaViva.tsx')).toMatch(/<PantallaDeCamiones\s[\s\S]{0,120}\sayuda\s/);
