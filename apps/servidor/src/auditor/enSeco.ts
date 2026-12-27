@@ -1,8 +1,9 @@
 import { puntoDePartida } from './avance';
+import { conQuien, partirRazon, type Quien } from './depende';
 import type { Fila } from './escrituras';
-import { SIN_PRUEBA } from './lecturas';
+import { historiaDe, SIN_PRUEBA } from './lecturas';
 import { medir, POR_TANDA } from './medir';
-import { type Grupo, grupoDe, tresNumeros } from './numeros';
+import { desgloses, type FilaContada, type Grupo, grupoDe, tresNumeros } from './numeros';
 import { CONDICIONES, type Condicion } from './puerta';
 import {
   aSql,
@@ -38,6 +39,8 @@ export type AsuntoSeco = Pick<
 > & {
   estado: Estado;
   grupo: Grupo;
+  /** De quién depende, si no quedó resuelto. */
+  depende: Quien | null;
   /** La primera de las seis condiciones que no se cumplió. */
   cayo: Condicion | null;
   evidencia: Evidencia[];
@@ -48,6 +51,10 @@ export type Seco = {
   mensajes: number;
   personas: number;
   asuntos: AsuntoSeco[];
+  /** Todas las fichas con mensajes leídos: de ahí salen los nombres que la muestra tapa. */
+  leidas: string[];
+  /** Desde cuándo hay historia de cada fuente. */
+  historia: { tema: string; desde: string | null }[];
 };
 
 export async function medirEnSeco(
@@ -96,6 +103,7 @@ export async function medirEnSeco(
         const { estado } = fila;
         asuntos.push({
           ...fila,
+          ...partirRazon(fila.razon),
           estado,
           grupo: grupoDe(estado, fila.razon),
           cayo,
@@ -105,18 +113,28 @@ export async function medirEnSeco(
     }
     alAvanzar?.(Math.min(i + POR_TANDA, todas.length), todas.length);
   }
-  return { reglas: VERSION_REGLAS, ahora: aSql(ahora), mensajes, personas: cuantas, asuntos };
+  return {
+    reglas: VERSION_REGLAS,
+    ahora: aSql(ahora),
+    mensajes,
+    personas: cuantas,
+    asuntos,
+    leidas: todas,
+    historia: await historiaDe(db),
+  };
 }
 
 /** Solo totales, sin un solo identificador: lo que se enseña en la pantalla de quien lo corre. */
 export function totalesEnSeco({ asuntos }: Pick<Seco, 'asuntos'>) {
-  const numeros = (de: readonly AsuntoSeco[]) =>
-    tresNumeros(de.map(({ estado, razon }) => ({ estado, razon, n: 1 })));
+  const filas = (de: readonly AsuntoSeco[]): FilaContada[] =>
+    de.map(({ estado, razon, depende }) => ({ estado, razon: conQuien(razon, depende), n: 1 }));
+  const numeros = (de: readonly AsuntoSeco[]) => tresNumeros(filas(de));
   const temas = [...new Set(asuntos.map((a) => a.tema))];
   const sinConfirmar = asuntos.filter((a) => a.grupo !== 'con_prueba');
   return {
     total: asuntos.length,
     numeros: numeros(asuntos),
+    ...desgloses(filas(asuntos)),
     estados: ESTADOS.map((clave) => ({
       clave,
       cuantos: asuntos.filter((a) => a.estado === clave).length,

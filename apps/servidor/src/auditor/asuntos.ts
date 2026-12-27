@@ -1,10 +1,11 @@
 import { HORA, HORAS_AVISO, HORAS_ENTRE_ASUNTOS, ms } from './reglas';
+import { FUENTES } from './fuentes';
 import {
   diceQueSigue,
   diceQueYa,
   documentosQueNombra,
   esReclamo,
-  esSaludo,
+  reclamaDe,
   temasDe,
   tieneFondo,
 } from './temas';
@@ -27,19 +28,14 @@ export type Fondo = {
   en: number;
   temas: readonly string[];
   reclamo: boolean;
+  /** De qué temas con fuente trae el reclamo concreto que esa fuente puede comprobar. */
+  reclamaDe: readonly string[];
   /** Qué documentos nombra (cada uno, la prueba que tiene que cumplir el suyo). */
   documentos: readonly RegExp[];
 };
 
-export type Asunto = {
-  /** El id del primer mensaje de la persona: repasar el mismo tramo no crea otro asunto. */
-  id: string;
-  personaId: string;
-  canal: string;
-  inicio: number;
-  fin: number;
-  /** El último mensaje de la persona ya leído por la vuelta (nulo si todos son de más adelante). */
-  ultimo: { id: string; en: string } | null;
+/** Lo que hace falta para decidir: del asunto entero, o solo hasta una hora. */
+export type Parte = {
   /**
    * La respuesta de fondo: la última que contesta al último mensaje con algo de fondo. La que solo
    * contesta un «gracias» no la corre. Nula si ese mensaje se quedó sin respuesta.
@@ -49,10 +45,23 @@ export type Asunto = {
   equipo: boolean;
   temas: string[];
   fondos: Fondo[];
+};
+
+export type Asunto = Parte & {
+  /** El id del primer mensaje de la persona: repasar el mismo tramo no crea otro asunto. */
+  id: string;
+  personaId: string;
+  canal: string;
+  inicio: number;
+  fin: number;
+  /** El último mensaje de la persona ya leído por la vuelta (nulo si todos son de más adelante). */
+  ultimo: { id: string; en: string } | null;
+  /** Todo lo que escribió la persona, para mirar qué dijo después de que algo quedó bien. */
+  dichos: readonly { en: number; texto: string }[];
+  /** El asunto como estaba antes de lo que ella escribió a esa hora o después. */
+  hasta: (en: number) => Parte;
   diceSi: number | null;
   diceNo: number | null;
-  /** Solo volvió a decir que ya quedó: eso no reabre nada. */
-  soloConfirma: boolean;
 };
 
 type ConHora = Mensaje & { t: number };
@@ -76,6 +85,30 @@ function respuestaDeFondo(suyo: readonly ConHora[]): number | null {
   return (corte < 0 ? respuestas : respuestas.slice(0, corte)).at(-1)?.t ?? null;
 }
 
+function parteDe(suyo: readonly ConHora[], avisoPrevio: boolean): Parte {
+  const deLaPersona = suyo.filter((m) => m.autor === 'persona');
+  const respuestas = suyo.filter((m) => m.autor !== 'persona');
+  return {
+    respuesta: respuestaDeFondo(suyo),
+    camila: respuestas.some((m) => !esDelEquipo(m)),
+    equipo: respuestas.some(esDelEquipo),
+    temas: temasDe(
+      deLaPersona.map((m) => m.texto),
+      suyo.filter((m) => m.autor === 'camila').map(marcaDe),
+      avisoPrevio,
+    ),
+    fondos: deLaPersona
+      .filter((m) => tieneFondo(m.texto))
+      .map((m) => ({
+        en: m.t,
+        temas: temasDe([m.texto]),
+        reclamo: esReclamo(m.texto),
+        reclamaDe: [...FUENTES.keys()].filter((tema) => reclamaDe(tema, m.texto)),
+        documentos: documentosQueNombra(m.texto),
+      })),
+  };
+}
+
 function cerrar(
   tramo: readonly ConHora[],
   avisoPrevio: boolean,
@@ -86,7 +119,6 @@ function cerrar(
   // Lo que se le dijo antes de que escribiera no es una respuesta a este asunto.
   const suyo = tramo.slice(tramo.indexOf(primero));
   const deLaPersona = suyo.filter((m) => m.autor === 'persona');
-  const respuestas = suyo.filter((m) => m.autor !== 'persona');
   const primeraRespuesta = suyo.findIndex((m) => m.autor !== 'persona');
   const despues =
     primeraRespuesta < 0
@@ -95,7 +127,8 @@ function cerrar(
           .slice(primeraRespuesta)
           .filter((m) => m.autor === 'persona' && !m.texto.startsWith('('));
   const ultimo = deLaPersona.filter((m) => m.r <= limite).at(-1);
-  const textos = deLaPersona.map((m) => m.texto);
+  const entero = parteDe(suyo, avisoPrevio);
+  const partes = new Map<number, Parte>();
   return {
     // Si ya estaba guardado conserva su nombre, aunque ahora le haya llegado un mensaje más viejo.
     id: suyo.find((m) => primeros.has(m.id))?.id ?? primero.id,
@@ -104,21 +137,17 @@ function cerrar(
     inicio: primero.t,
     fin: (suyo.at(-1) ?? primero).t,
     ultimo: ultimo ? { id: ultimo.id, en: ultimo.creado_en } : null,
-    respuesta: respuestaDeFondo(suyo),
-    camila: respuestas.some((m) => !esDelEquipo(m)),
-    equipo: respuestas.some(esDelEquipo),
-    temas: temasDe(textos, suyo.filter((m) => m.autor === 'camila').map(marcaDe), avisoPrevio),
-    fondos: deLaPersona
-      .filter((m) => tieneFondo(m.texto))
-      .map((m) => ({
-        en: m.t,
-        temas: temasDe([m.texto]),
-        reclamo: esReclamo(m.texto),
-        documentos: documentosQueNombra(m.texto),
-      })),
+    ...entero,
+    dichos: deLaPersona.map((m) => ({ en: m.t, texto: m.texto })),
+    hasta: (en) => {
+      const corte = suyo.findIndex((m) => m.autor === 'persona' && m.t >= en);
+      if (corte < 0) return entero;
+      const ya = partes.get(corte) ?? parteDe(suyo.slice(0, corte), avisoPrevio);
+      partes.set(corte, ya);
+      return ya;
+    },
     diceSi: despues.filter((m) => diceQueYa(m.texto)).at(-1)?.t ?? null,
     diceNo: despues.filter((m) => diceQueSigue(m.texto)).at(-1)?.t ?? null,
-    soloConfirma: textos.some(diceQueYa) && textos.every((x) => diceQueYa(x) || esSaludo(x)),
   };
 }
 

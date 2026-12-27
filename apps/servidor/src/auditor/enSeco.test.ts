@@ -85,9 +85,7 @@ describe('C-CAMILA-AUDITOR · en seco', () => {
       .map((a) => ({
         id: a.id,
         estado: a.estado,
-        razon: [a.razon, (a as unknown as { depende: string | null }).depende]
-          .flatMap((x) => (x ? [x] : []))
-          .join(':'),
+        razon: [a.razon, a.depende].flatMap((x) => (x ? [x] : [])).join(':'),
         temas: a.temas,
         evidencia: JSON.stringify(a.evidencia),
         contesto: a.contesto,
@@ -118,8 +116,7 @@ describe('C-CAMILA-AUDITOR · en seco', () => {
     expect(t.porTema.reduce((n, x) => n + x.total, 0)).toBe(t.total);
     for (const x of t.porTema) expect(suma(x.numeros), x.tema).toBe(x.total);
     // Debajo, de dónde sale cada uno: cada lista suma su número.
-    const d = t as unknown as Record<'constancia' | 'dependen' | 'porques', { cuantos: number }[]>;
-    expect([suma(d.constancia), suma(d.dependen), suma(d.porques)]).toEqual([
+    expect([suma(t.constancia), suma(t.dependen), suma(t.porques)]).toEqual([
       t.numeros[1]?.cuantos,
       t.numeros[1]?.cuantos,
       t.numeros[2]?.cuantos,

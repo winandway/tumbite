@@ -19,6 +19,7 @@ const TEMAS: readonly (readonly [string, readonly RegExp[]])[] = [
     [
       /recarg|saldo|pago movil|pague|deposit|transferi|billetera|comision|me descont/,
       /cobr(o|a|aron|e)\b|reembols/,
+      /\brecharge|\btop.?up/,
     ],
   ],
   [
@@ -38,17 +39,21 @@ const TEMAS: readonly (readonly [string, readonly RegExp[]])[] = [
     'documentos_aprobacion',
     [
       /document|licencia|cedula|certificado|antecedente|\brif\b|carnet|aprob|verific|rechaz/,
-      /foto|placa|seguro|en revision/,
+      /foto|placa|seguro|en revision|\blicen[sc]e\b/,
       /activ(ar|en|acion) (mi )?(cuenta|perfil)/,
     ],
   ],
-  ['conectarse', [/conect|en linea|\bgps\b|ubicacion|permiso/]],
+  [
+    'conectarse',
+    [/conect|en linea|\bgps\b|ubicacion|permiso/, /\bconnect|\b(go|get|going) online\b/],
+  ],
   [
     'carreras_viajes',
     [
       /carrera|viaje|servicio|pasajero|pedido|solicitud|cayendo|recoger|destino|tarifa|precio/,
       // «No me cae la recarga» y «no me llega el código» no hablan de carreras.
       /no me (cae|llega|sale)(?!.{0,20}(recarg|saldo|pago|bono|codigo|correo|sms))|cuanto (cuesta|sale|vale|cobr)/,
+      /\b(ride|trip|fare)s?\b/,
     ],
   ],
   ['uniforme_material', [/uniforme|sudadera|camisa|bolso|casco|identifique|calcomania|sticker/]],
@@ -123,7 +128,7 @@ export const normal = (s: string) =>
 
 const alguno = (x: string, patrones: readonly RegExp[]) => patrones.some((p) => p.test(x));
 const esRuido = (x: string) => alguno(x, RUIDO);
-export const esSaludo = (texto: string) =>
+const esSaludo = (texto: string) =>
   normal(texto)
     .split(/[^a-z0-9]+/)
     .filter(Boolean)
@@ -246,16 +251,125 @@ const RECLAMO: readonly RegExp[] = [
   /\b(can|won|don|doesn|didn|isn|hasn|haven|couldn)['’]?t\b/,
 ];
 export const esReclamo = (texto: string) => alguno(normal(texto), RECLAMO);
-/** Un «no» solo contesta que sigue mal; «no, gracias» no. */
-const SOLO_NO = /^(no+|nop|nope)\W*$/;
+/**
+ * El reclamo concreto que una fuente puede comprobar. No alcanza con hablar del tema: tiene que ser que no
+ * puede conectarse, o una recarga (o un pago hecho para recargar) que no le llegó.
+ */
+const NO_CONECTA: readonly RegExp[] = [
+  /\b(no|sin|nunca) (me |se |nos )?(puedo |puede |pude |podido |logro |logre |deja |dejo |dejan |permite |permitio |quiere |poder |he podido |ha dejado )?(volver a )?(conect|poner(me|se)? en linea|estar en linea|entrar en linea)/,
+  /\b(can ?not|can['’]?t|could ?n['’]?t|could not|unable to|let me|lets me) (connect|go online|get online)\b/,
+];
+const PAGO = /pago movil|transferi|deposit|\bpague\b|\bpaid\b/;
+const PARA_RECARGAR = /\bsaldo\b|billetera|\bwallet\b|\bbalance\b/;
+const RECARGA = /recarg|\brecharge|\btop.?up/;
+/** Una comisión, un descuento o un retiro son otro reclamo, aunque nombren la recarga. */
+const NO_ES_RECARGA = /comision|descont|descuent|cobr|retir|\bfee\b|charge[ds]? me/;
+export function reclamaDe(tema: string, texto: string): boolean {
+  const x = normal(texto);
+  if (tema === 'conectarse') return !/desconect|disconnect/.test(x) && alguno(x, NO_CONECTA);
+  if (!esReclamo(texto)) return false;
+  if (tema === 'saldo_recarga')
+    return !NO_ES_RECARGA.test(x) && (RECARGA.test(x) || (PAGO.test(x) && PARA_RECARGAR.test(x)));
+  return temasDe([texto]).includes(tema);
+}
+
+/** Niega algo, en cualquier parte del mensaje. */
+const NIEGA: readonly RegExp[] = [
+  /\b(no+|nop|nope|nunca|jamas|tampoco|nada|ni|sin|not|never|cannot|nothing|none|without)\b/,
+  /n['’]t\b|\b(cant|wont|dont|doesnt|didnt|isnt|couldnt)\b/,
+];
+/** Dice que sigue o que volvió a pasar. */
+const OTRA_VEZ =
+  /\b(sigue|siguen|sigo|seguimos|igual|todavia|aun|otra vez|de nuevo|nuevamente|again|still|yet|same)\b/;
 
 /**
  * ¿Trae algo de fondo? «Gracias», un saludo, una reacción y «ya quedó» no. Todo lo demás sí, también un
- * audio: no se sabe qué dice, y lo que no se sabe no puede confirmar.
+ * audio (no se sabe qué dice) y un «no», un «ya no» o un «esto no». «No, gracias» no.
  */
 export const tieneFondo = (texto: string) =>
-  SOLO_NO.test(normal(texto)) ||
-  (!esSaludo(texto) && !/^reaccion(o|\b)/.test(normal(texto)) && !diceQueYa(texto));
+  esSaludo(texto)
+    ? alguno(normal(texto), NIEGA) && !/gracias|thank/.test(normal(texto))
+    : !/^reaccion(o|\b)/.test(normal(texto)) && !diceQueYa(texto);
+
+/**
+ * Lo único que deja en pie una confirmación: el mensaje ENTERO es uno de estos. Es una lista cerrada; lo
+ * que no está aquí no es un acuse, aunque lo parezca.
+ */
+const ACUSES = new Set([
+  'gracias',
+  'muchas gracias',
+  'mil gracias',
+  'ok',
+  'okay',
+  'ok gracias',
+  'okay gracias',
+  'listo',
+  'listo gracias',
+  'perfecto',
+  'perfecto gracias',
+  'excelente',
+  'excelente gracias',
+  'entendido',
+  'entendido gracias',
+  'dale gracias',
+  'ya pude',
+  'ya pude gracias',
+  'gracias ya pude',
+  'listo ya pude',
+  'listo ya pude gracias',
+  'ya pude conectarme',
+  'ya pude conectarme gracias',
+  'ya me conecte',
+  'ya me conecte gracias',
+  'ya quedo',
+  'ya quedo gracias',
+  'gracias ya quedo',
+  'listo ya quedo',
+  'ya funciono',
+  'ya funciono gracias',
+  'thanks',
+  'thank you',
+  'thank you so much',
+  'ok thanks',
+  'ok thank you',
+  'okay thanks',
+  'great thanks',
+  'perfect thanks',
+  'got it',
+  'got it thanks',
+  'it works now',
+  'it works now thanks',
+  'it works now thank you',
+]);
+export const esAcuse = (texto: string) =>
+  !/[?¿]/.test(texto) &&
+  ACUSES.has(
+    normal(texto)
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter(Boolean)
+      .join(' '),
+  );
+
+/** Temas que no dicen de qué se trata: pueden ser lo mismo de antes. */
+const VAGOS = new Set(['fallo_app', 'como_funciona_info', 'pide_persona']);
+
+/**
+ * Lo que dice un mensaje escrito DESPUÉS de que algo quedó bien. `deAntes`: los temas que quedaron bien.
+ * Por defecto no se reconoce, y lo que no se reconoce quita la confirmación.
+ */
+export function loQueDice(
+  texto: string,
+  deAntes: readonly string[],
+): 'acuse' | 'contra' | 'otro_tema' | 'no_se_reconoce' {
+  if (esAcuse(texto)) return 'acuse';
+  if (texto.startsWith('(')) return 'no_se_reconoce';
+  const x = normal(texto);
+  const temas = temasDe([texto]).filter(esTema);
+  if (alguno(x, NIEGA) || OTRA_VEZ.test(x) || diceQueSigue(texto)) return 'contra';
+  if (temas.some((t) => deAntes.includes(t))) return 'contra';
+  const claro = !temas.includes('fallo_app') && temas.some((t) => !VAGOS.has(t));
+  return claro ? 'otro_tema' : 'no_se_reconoce';
+}
 
 /** Los documentos que nombra, con el nombre que les da la base. Uno que no está en su cuenta, no vale. */
 const DOCUMENTOS: readonly (readonly [RegExp, RegExp])[] = [

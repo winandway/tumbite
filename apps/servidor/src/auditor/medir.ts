@@ -1,23 +1,25 @@
-import { armarAsuntos, type Asunto, type Mensaje } from './asuntos';
+import { armarAsuntos, type Asunto, type Mensaje, type Parte } from './asuntos';
+import { conQuien, dequienDepende, loQueEspera, type Quien } from './depende';
 import { COLUMNAS, type Fila } from './escrituras';
-import { decidirEstado, seReabre } from './estados';
-import { leerTema } from './expediente';
+import { cumpleSalvoLoEscrito, decidirEstado, loQueQuitaDespues } from './estados';
+import { type Hecho, leerTema, quienesEsperan } from './expediente';
 import { FUENTES, HORAS_MAXIMAS } from './fuentes';
 import { leerCuentas, leerFrenadas, leerHechos, type Pedido } from './hechos';
 import { estaResuelto } from './numeros';
 import type { Condicion } from './puerta';
 import {
   aSql,
-  type Estado,
+  type Evidencia,
   esEstado,
   HORA,
   HORAS_AVISO,
   HORAS_ENTRE_ASUNTOS,
   ms,
+  type Razon,
   SIN_FECHA_FIN,
   VERSION_REGLAS,
 } from './reglas';
-import { esTema } from './temas';
+import { esReclamo, loQueDice } from './temas';
 
 /**
  * C-CAMILA-AUDITOR: medir a unas personas. Aquí se lee y se decide, y no se escribe nada: la vuelta de
@@ -67,6 +69,35 @@ function desdeCuando(suyos: readonly Fila[], nuevo: number | undefined, repaso: 
     (f) => inicio(f) <= nuevo && nuevo - (ms(f.fin_en) ?? inicio(f)) < HORAS_ENTRE_ASUNTOS * HORA,
   );
   return pegado ? inicio(pegado) : nuevo;
+}
+
+/**
+ * Con qué se decide: el asunto como estaba al quedar bien, si en algún momento quedó, o entero. Lo que la
+ * persona escribió después no cambia lo que constaba: lo mira la condición «nada en contra».
+ */
+function lecturasDe(
+  a: Asunto,
+  hechos: readonly Hecho[],
+  enContra: boolean,
+  ahora: number,
+): { parte: Parte; lecturas: ReturnType<typeof leerTema>[] } {
+  const leer = (parte: Parte) =>
+    parte.temas
+      .filter((t) => FUENTES.has(t))
+      .map((tema) => leerTema(tema, parte, a.dichos, hechos, enContra, ahora));
+  const buenos = hechos
+    .filter((h) => h.lado === 'bien' && h.en > a.inicio && h.en <= ahora)
+    .map((h) => h.en)
+    .sort((x, y) => y - x);
+  let mirada: Parte | null = null;
+  for (const en of buenos) {
+    const parte = a.hasta(en);
+    if (parte === mirada) continue;
+    mirada = parte;
+    const lecturas = leer(parte);
+    if (cumpleSalvoLoEscrito(parte.temas, lecturas)) return { parte, lecturas };
+  }
+  return { parte: a, lecturas: leer(a) };
 }
 
 const contesto = (a: Asunto) =>
@@ -173,32 +204,42 @@ export async function medir(
 
   const cuentaDe = (a: Asunto) => cuentas.get(ficha.get(a.personaId)?.usuario_id ?? '');
   const conFuente = (a: Asunto) => a.temas.filter((t) => FUENTES.has(t));
-  const pedidos = new Map<string, Pedido & { temas: Set<string> }>();
+  // Lo que espera a otros se mira en todas las fuentes, aunque la persona hable de otra cosa.
+  const reclama = (a: Asunto) =>
+    a.dichos.some((d) => esReclamo(d.texto) || loQueDice(d.texto, []) === 'contra');
+  const pedidos = new Map<string, Pedido>();
   for (const a of mirados) {
     const cuenta = cuentaDe(a);
-    const temas = conFuente(a);
-    if (!cuenta || !temas.length) continue;
+    if (!cuenta || !(conFuente(a).length || reclama(a))) continue;
     const desde = a.inicio - HORAS_MAXIMAS * HORA;
     const hasta = (a.respuesta ?? a.fin) + HORAS_MAXIMAS * HORA;
     const p = pedidos.get(cuenta.id);
     if (p) {
-      for (const t of temas) p.temas.add(t);
       p.desde = Math.min(p.desde, desde);
       p.hasta = Math.max(p.hasta, hasta);
-    } else pedidos.set(cuenta.id, { cuenta, temas: new Set(temas), desde, hasta });
+    } else pedidos.set(cuenta.id, { cuenta, temas: new Set(FUENTES.keys()), desde, hasta });
   }
   const hechos = await leerHechos(db, [...pedidos.values()]);
 
   const medidos = new Map<string, Medido>();
+  /** Qué espera a otros en cada asunto mirado. */
+  const esperas = new Map<string, Quien | null>();
   for (const a of mirados) {
     const suya = ficha.get(a.personaId);
     const cuenta = cuentaDe(a);
     const susCasos = casosDe.get(a.personaId) ?? [];
     const susTickets = llavesDe(suya).flatMap((llave) => ticketsDe.get(llave) ?? []);
-    const enContra = susCasos.length > 0 || susTickets.length > 0 || frenadas.has(cuenta?.id ?? '');
-    const lecturas = conFuente(a).map((tema) =>
-      leerTema(tema, a, hechos.get(cuenta?.id ?? '') ?? [], enContra, ahora),
-    );
+    const frenada = frenadas.has(cuenta?.id ?? '');
+    const enContra = susCasos.length > 0 || susTickets.length > 0 || frenada;
+    const suyos = hechos.get(cuenta?.id ?? '') ?? [];
+    const { parte, lecturas } = lecturasDe(a, suyos, enContra, ahora);
+    const espera = loQueEspera({
+      conCuenta: Boolean(cuenta),
+      conElEquipo: susCasos.length > 0 || susTickets.length > 0,
+      frenada,
+      esperan: quienesEsperan(suyos, ahora),
+    });
+    esperas.set(a.id, espera);
     const esUltimo = armados.get(a.personaId)?.at(-1)?.id === a.id;
     const casoAbierto = susCasos.some((c) => {
       const t = ms(c.creado_en) ?? 0;
@@ -211,14 +252,20 @@ export async function medir(
       return t >= a.inicio - margen && t <= a.fin + margen;
     });
     const v = decidirEstado({
-      asunto: a,
+      asunto: { ...parte, diceSi: a.diceSi, diceNo: a.diceNo },
       lecturas,
       conCuenta: Boolean(cuenta),
       casoAbierto,
       ticketAbierto,
+      espera,
+      contestaron: a,
     });
     const horas = Math.max(0, ...conFuente(a).map((t) => FUENTES.get(t)?.horas ?? 0));
-    const vence = Math.max(a.fin + margen, a.respuesta === null ? 0 : a.respuesta + horas * HORA);
+    const vence = Math.max(
+      a.fin + margen,
+      a.respuesta === null ? 0 : a.respuesta + horas * HORA,
+      ...lecturas.map((l) => l.mirarHasta ?? 0),
+    );
     const comprobables = lecturas.filter(
       (l) => l.prueba.reclamo === 'si' && l.prueba.antes === 'si',
     );
@@ -231,10 +278,10 @@ export async function medir(
         tema: a.temas[0] ?? 'sin_clasificar',
         temas: a.temas.join(','),
         estado: v.estado,
-        razon: v.razon,
+        razon: conQuien(v.razon, v.depende),
         evidencia: JSON.stringify(v.evidencia),
         // Solo si se puede comprobar entero: con un tema sin fuente nunca llegaría a confirmarse.
-        comprobable: comprobables.length === a.temas.length ? 1 : 0,
+        comprobable: comprobables.length === parte.temas.length ? 1 : 0,
         contesto: contesto(a),
         inicio_en: aSql(a.inicio),
         fin_en: aSql(a.fin),
@@ -247,7 +294,7 @@ export async function medir(
       },
     });
   }
-  reabrir(guardados, armados, medidos);
+  reabrir(guardados, armados, medidos, esperas);
 
   const sueltos = op.guardados.filter(
     (f) =>
@@ -257,11 +304,15 @@ export async function medir(
   return { armados, medidos, sueltos, mirados: mirados.length };
 }
 
-/** El asunto que estaba resuelto y volvió con el mismo tema pasa a «Reabierto». */
+/**
+ * Lo que escribió en otro asunto, dentro de los 14 días, también puede quitar una confirmación: si dice que
+ * sigue o nombra lo mismo, «Reabierto»; si no se reconoce, «Sin evidencia suficiente».
+ */
 function reabrir(
   guardados: ReadonlyMap<string, Fila[]>,
   armados: ReadonlyMap<string, readonly Asunto[]>,
   medidos: Map<string, Medido>,
+  esperas: ReadonlyMap<string, Quien | null>,
 ) {
   for (const [p, siguientes] of armados) {
     const suyos = new Map((guardados.get(p) ?? []).map((f) => [f.id, f]));
@@ -270,15 +321,37 @@ function reabrir(
       if (m) suyos.set(a.id, m.fila);
     }
     for (const f of suyos.values()) {
-      const fin = ms(f.fin_en);
-      if (fin === null || !esTema(f.tema)) continue;
-      if (!esEstado(f.estado) || !estaResuelto(f.estado)) continue;
-      const vuelve = siguientes.some((a) =>
-        seReabre({ tema: f.tema, fin }, { ...a, tema: a.temas[0] ?? '' }),
-      );
-      if (!vuelve) continue;
-      const estado: Estado = 'reabierto';
-      medidos.set(f.id, { fila: { ...f, estado, razon: 'volvio_mismo_tema' }, cayo: null });
+      if (!esEstado(f.estado)) continue;
+      const yaDudoso = f.razon === ('escribio_despues' satisfies Razon);
+      if (!estaResuelto(f.estado) && !yaDudoso) continue;
+      const buenas = (JSON.parse(f.evidencia) as Evidencia[]).filter((e) => e.uso === 'buena');
+      const temas = buenas.map((e) => e.tema);
+      const desde = Math.min(...buenas.map((e) => ms(e.en) ?? Infinity));
+      const quita = siguientes.map((a) => ({
+        a,
+        dice: a.id === f.id ? null : loQueQuitaDespues({ temas, desde }, a.dichos),
+      }));
+      const contra = quita.find((x) => x.dice === 'contra');
+      if (contra) {
+        const razon: Razon = 'volvio_mismo_tema';
+        const depende = dequienDepende(razon, {
+          // Si no se miró en esta vuelta, no se sabe qué espera.
+          espera: esperas.has(contra.a.id) ? (esperas.get(contra.a.id) ?? null) : 'sin_saber',
+          asunto: { camila: f.contesto === 'camila', equipo: f.contesto !== 'camila' },
+        });
+        medidos.set(f.id, {
+          fila: { ...f, estado: 'reabierto', razon: conQuien(razon, depende) },
+          cayo: null,
+        });
+      } else if (!yaDudoso && quita.some((x) => x.dice === 'no_se_reconoce'))
+        medidos.set(f.id, {
+          fila: {
+            ...f,
+            estado: 'sin_evidencia',
+            razon: 'escribio_despues' satisfies Razon,
+          },
+          cayo: 'nadaEnContra',
+        });
     }
   }
 }

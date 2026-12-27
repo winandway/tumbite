@@ -6,7 +6,7 @@
  *
  * Si cambia una regla, sube VERSION_REGLAS: dos cifras de reglas distintas no se comparan.
  */
-export const VERSION_REGLAS = 3;
+export const VERSION_REGLAS = 4;
 
 /**
  * La muestra que el equipo revisó a mano. Mientras esté vacía, o si un solo «resuelto» estaba mal, la
@@ -28,7 +28,7 @@ export const DIA = 24 * HORA;
 
 /** Dos mensajes con esta distancia o más son de asuntos distintos. */
 export const HORAS_ENTRE_ASUNTOS = 24;
-/** Volver con el mismo tema dentro de estos días reabre el asunto. */
+/** Lo que la persona escriba dentro de estos días todavía puede quitar la confirmación. */
 export const DIAS_REABRE = 14;
 /** La primera vez repasa estos días, por partes. */
 export const DIAS_REPASO = 30;
@@ -63,6 +63,9 @@ export type Razon =
   | 'volvio_a_reclamar'
   | 'senal_contraria'
   | 'dice_que_sigue'
+  | 'sigue_sin_atender'
+  | 'sigue_rechazado'
+  | 'escribio_despues'
   | 'sin_respuesta'
   | 'sin_cuenta'
   | 'tema_sin_senal'

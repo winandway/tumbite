@@ -188,7 +188,12 @@ async function leerDocumentos(db: D1Database, cuentas: readonly string[], poner:
     }
     // Hoy no está aprobado y la bitácora decía que sí: algo lo cambió sin anotarlo. No está bien.
     if (quedo === 'aprobado' && d.estado !== 'aprobado')
-      poner(d.cuenta, 'documentos_aprobacion', { ...subido, espera: true, en: ultimo });
+      poner(d.cuenta, 'documentos_aprobacion', {
+        ...subido,
+        espera: true,
+        en: ultimo,
+        noConsta: true,
+      });
   }
 }
 
