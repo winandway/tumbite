@@ -57,6 +57,7 @@ import { preguntaCortaAyuda } from './preguntaCorta';
 import { repartoTurnosAyuda } from './repartoTurnos';
 import { ofertaSegundosAyuda } from './ofertaSegundos';
 import { ofertaRadioAyuda } from './ofertaRadio';
+import { ciudadesVecinasAyuda } from './ciudadesVecinas';
 import { ambulanciaAyuda } from './ambulancia';
 import { camionesAyuda } from './camiones';
 import { agenteOfertaAyuda } from './agenteOferta';
@@ -4889,6 +4890,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(ofertaSegundosAyuda),
         // C-RADIO-OFERTA-PRECIO: hasta qué distancia de la recogida se ofrece un viaje.
         de(ofertaRadioAyuda),
+        // C-CIUDADES-VECINAS: qué parejas de ciudades comparten conductores de Moto y Carro.
+        de(ciudadesVecinasAyuda),
         // C-AMBULANCIA: encender la zona, revisar los papeles y leer las solicitudes.
         de(ambulanciaAyuda),
         // C-CAMIONES-CLASIFICADOS: encender Camiones por ciudad, sus interruptores y los acuerdos.

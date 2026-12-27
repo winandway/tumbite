@@ -2429,6 +2429,12 @@ export const MENSAJES_EN = new Map<string, string>([
     'Before accepting rides, take a selfie with your helmet on.',
   ],
   ['Esa ciudad no existe.', 'That city doesn’t exist.'],
+  // C-CIUDADES-VECINAS
+  [
+    'Las dos ciudades tienen que ser del mismo país.',
+    'Both cities have to be in the same country.',
+  ],
+  ['Elige dos ciudades distintas.', 'Choose two different cities.'],
   ['Esa página ya no existe.', 'That page no longer exists.'],
   // C-TARIFAS-PUBLICAS: la página de precios de una ciudad sin precios publicados.
   ['Sin precios publicados en esa ciudad.', 'No prices posted for that city.'],
