@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { type IdiomaFlex, enIdiomaFlex, idiomaBase, textosPuntoExacto } from '@tumbite/compartido';
+import {
+  type IdiomaFlex,
+  TEXTO_SIN_SERVICIO_EN_LUGAR,
+  enIdiomaFlex,
+  idiomaBase,
+  lugarBloqueado,
+  textosPuntoExacto,
+} from '@tumbite/compartido';
 import { api } from '../panel/api';
 import { PinFijoWeb, elegirMapaWeb } from '@tumbite/compartido/src/mapaWebGoogle';
 import { MapaEnMarco } from './MapaEnMarco';
@@ -70,16 +77,21 @@ export function ElegirPunto({
   const mapa = useRef<import('leaflet').Map | null>(null);
   // ¿El mapa ya está puesto sobre un punto? Lo que marca la persona cuenta como sí.
   const yaCentrado = useRef(punto != null);
+  const [estadoGps, setEstadoGps] = useState('');
+  const sinServicio = enIdiomaFlex(TEXTO_SIN_SERVICIO_EN_LUGAR, idioma);
   const alCambiar = useRef((p: Punto) => {
     yaCentrado.current = true;
     cambiar(fino(p));
   });
   useEffect(() => {
     alCambiar.current = (p: Punto) => {
+      // C-LUGARES-SANCIONADOS: tampoco arrastrando el mapa.
+      if (lugarBloqueado(p)) return setEstadoGps(sinServicio);
+      setEstadoGps('');
       yaCentrado.current = true;
       cambiar(fino(p));
     };
-  }, [cambiar]);
+  }, [cambiar, sinServicio]);
   // Hacia dónde mueve el mapa la pantalla (al abrir, «Estoy aquí» o una sugerencia). Lo que la
   // persona arrastra NO lo cambia: así el mapa nunca salta de vuelta.
   const [vista, setVista] = useState<{ centro: Punto; zoom: number }>(() => ({
@@ -93,7 +105,6 @@ export function ElegirPunto({
     const r = setTimeout(() => setVista({ centro: punto, zoom: 17 }), 0);
     return () => clearTimeout(r);
   }, [punto]);
-  const [estadoGps, setEstadoGps] = useState('');
   const [busqueda, setBusqueda] = useState<boolean | null>(null);
   const [q, setQ] = useState('');
   const [sugerencias, setSugerencias] = useState<{ id: string; texto: string }[]>([]);
@@ -158,6 +169,7 @@ export function ElegirPunto({
   }, [vista]);
 
   function irA(p: Punto) {
+    if (lugarBloqueado(p)) return setEstadoGps(sinServicio);
     setVista({ centro: p, zoom: 17 });
     alCambiar.current(p);
   }
@@ -179,11 +191,15 @@ export function ElegirPunto({
     setQ(texto);
     if (texto.trim().length < 3) return setSugerencias([]);
     try {
-      const r = await api.pedir<{ sugerencias: { id: string; texto: string }[] }>(
+      const r = await api.pedir<{
+        sugerencias: { id: string; texto: string }[];
+        sinServicio?: boolean;
+      }>(
         'GET',
         `/datos/lugares/sugerencias?q=${encodeURIComponent(texto)}&pais=${pais}&sesion=${sesion}`,
       );
       setSugerencias(r.sugerencias);
+      setEstadoGps(r.sinServicio ? sinServicio : '');
     } catch {
       setSugerencias([]);
     }
@@ -198,8 +214,9 @@ export function ElegirPunto({
       );
       irA(r.punto);
       alDireccion?.(r.direccion);
-    } catch {
-      setEstadoGps(t.sinResultados);
+    } catch (e) {
+      const codigo = (e as { datos?: { codigo?: unknown } } | null)?.datos?.codigo;
+      setEstadoGps(codigo === 'direccion_no_permitida' ? sinServicio : t.sinResultados);
     }
   }
 

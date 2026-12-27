@@ -5,6 +5,7 @@ import {
   type DestinoReciente,
   type FilaLugar,
   type LugarGuardado,
+  TEXTO_SIN_SERVICIO_EN_LUGAR,
   type ViajeHecho,
   lugaresQueCoinciden,
   ordenarRecientes,
@@ -285,7 +286,12 @@ export function BuscarDestino({
                 />
               );
             })}
-            {!coinciden.length && !resultados.length && !sug.buscando ? (
+            {/* C-LUGARES-SANCIONADOS: se dice que no hay servicio ahí, sin nombrar el lugar. */}
+            {sug.sinServicio ? (
+              <Text style={{ color: COLOR.textoSuave, marginTop: 10 }} testID="sin-servicio-lugar">
+                {TEXTO_SIN_SERVICIO_EN_LUGAR[idioma === 'en' ? 'en' : 'es']}
+              </Text>
+            ) : !coinciden.length && !resultados.length && !sug.buscando ? (
               <Text style={{ color: COLOR.textoSuave, marginTop: 10 }} testID="sin-resultados">
                 {sug.agotado ? t.agotado : t.sinResultados}
               </Text>

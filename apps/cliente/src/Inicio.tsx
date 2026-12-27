@@ -14,6 +14,8 @@ import {
   bannersDelInicio,
   guardarLlegadaPortada,
   limpiarLlegada,
+  llegadaBloqueada,
+  TEXTO_SIN_SERVICIO_EN_LUGAR,
   sinDatosDeLlegada,
   tomarPuntoDeLlegada,
   fotosDeCuadritos,
@@ -151,9 +153,15 @@ export function Inicio() {
     () => limpiarLlegada({ lat: params.lat, lng: params.lng, direccion: params.direccion }),
     [params.lat, params.lng, params.direccion],
   );
+  // C-LUGARES-SANCIONADOS: el enlace trae un lugar donde no se puede prestar servicio: no se usa, no
+  // se guarda, se quita de la barra y se dice en una línea, sin nombrarlo.
+  const sinServicio = useMemo(
+    () => llegadaBloqueada({ lat: params.lat, lng: params.lng, direccion: params.direccion }),
+    [params.lat, params.lng, params.direccion],
+  );
   useEffect(() => {
-    if (!vieja) return;
-    if (vieja.direccion) guardarLlegadaPortada(almacenDeSesion(), { direccion: vieja.direccion });
+    if (!vieja && !sinServicio) return;
+    if (vieja?.direccion) guardarLlegadaPortada(almacenDeSesion(), { direccion: vieja.direccion });
     // La barra se limpia sin avisarle al enrutador: `vieja` se queda con lo que trajo el enlace.
     if (typeof window !== 'undefined' && window.history?.replaceState && window.location)
       window.history.replaceState(
@@ -161,7 +169,7 @@ export function Inicio() {
         '',
         sinDatosDeLlegada(window.location.href),
       );
-  }, [vieja]);
+  }, [vieja, sinServicio]);
   const deUrl = useMemo(
     () =>
       vieja?.lat !== undefined && vieja.lng !== undefined
@@ -524,6 +532,15 @@ export function Inicio() {
                   direccion={direccion}
                   alTocar={() => setCambiandoDireccion(true)}
                 />
+                {sinServicio ? (
+                  <Text
+                    accessibilityRole="alert"
+                    testID="sin-servicio-lugar"
+                    style={{ color: '#666B73', marginTop: 8 }}
+                  >
+                    {TEXTO_SIN_SERVICIO_EN_LUGAR[idioma === 'en' ? 'en' : 'es']}
+                  </Text>
+                ) : null}
                 {/* C-REGISTRO-TODO-EL-PAIS: si en su ciudad todavía no hay servicio, se dice una vez. */}
                 <AvisoLugarCuenta rol="cliente" estilo={{ marginTop: 12 }} />
                 {/* C-AVISOS-PARA-TODOS: sin avisos no se entera de su pedido ni de su viaje. */}

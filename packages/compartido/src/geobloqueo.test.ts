@@ -3,10 +3,15 @@ import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { crearApi } from './api';
 import {
+  TEXTO_SIN_SERVICIO_EN_LUGAR,
+  busquedaBloqueada,
   escucharRegionNoDisponible,
   jurisdiccionBloqueada,
+  lugarBloqueado,
+  lugarBloqueadoEnDatos,
   lugarSimulado,
   olvidarRegionNoDisponible,
+  puntoBloqueado,
   regionNoDisponible,
 } from './geobloqueo';
 
@@ -59,5 +64,113 @@ describe('C-GEOBLOQUEO-SANCIONES · compartido', () => {
     }
     const web = readFileSync(resolve(__dirname, '../../../apps/panel/src/App.tsx'), 'utf8');
     expect(web).toContain('escucharRegionNoDisponible');
+  });
+});
+
+/** C-LUGARES-SANCIONADOS (27 dic 2026, tercer correo de Stripe): la regla única para un lugar. */
+describe('C-LUGARES-SANCIONADOS · la regla única', () => {
+  it('el punto: dentro de cada lugar bloqueado sí; las ciudades vecinas no', () => {
+    const dentro: [string, string, number, number][] = [
+      ['La Habana', 'CU', 23.11, -82.37],
+      ['Varadero', 'CU', 23.15, -81.25],
+      ['Santiago de Cuba', 'CU', 20.02, -75.82],
+      ['Guantánamo', 'CU', 20.14, -75.21],
+      ['Teherán', 'IR', 35.69, 51.39],
+      ['Shiraz', 'IR', 29.59, 52.58],
+      ['Mashhad', 'IR', 36.3, 59.6],
+      ['Tabriz', 'IR', 38.08, 46.29],
+      ['Ahvaz', 'IR', 31.32, 48.67],
+      ['Pionyang', 'KP', 39.03, 125.75],
+      ['Damasco', 'SY', 33.51, 36.29],
+      ['Alepo', 'SY', 36.2, 37.16],
+      ['Simferópol', 'UA-43', 44.95, 34.1],
+      ['Sebastopol', 'UA-43', 44.6, 33.53],
+      ['Donetsk', 'UA-14', 48.0, 37.8],
+      ['Mariúpol', 'UA-14', 47.1, 37.55],
+      ['Luhansk', 'UA-09', 48.57, 39.31],
+    ];
+    const fuera: [string, number, number][] = [
+      ['Cayo Hueso', 24.55, -81.78],
+      ['Nasáu', 25.05, -77.35],
+      ['Novi', 42.48, -83.47],
+      ['Cuba, Misuri', 38.06, -91.4],
+      ['Valencia', 10.16, -68.0],
+      ['Basora', 30.51, 47.78],
+      ['Erbil', 36.19, 44.01],
+      ['Bakú', 40.41, 49.87],
+      ['Herat', 34.35, 62.2],
+      ['Dubái', 25.2, 55.27],
+      ['Seúl', 37.57, 126.98],
+      ['Paju', 37.76, 126.78],
+      ['Dandong', 40.13, 124.39],
+      ['Beirut', 33.89, 35.5],
+      ['Trípoli', 34.44, 35.84],
+      ['Irbid', 32.55, 35.85],
+      ['Kilis', 36.72, 37.12],
+      ['Antioquía', 36.2, 36.16],
+      ['Taganrog', 47.22, 38.92],
+      ['Kiev', 50.45, 30.52],
+      ['Járkov', 49.99, 36.23],
+    ];
+    for (const [nombre, codigo, lat, lng] of dentro)
+      expect(puntoBloqueado(lat, lng), nombre).toBe(codigo);
+    for (const [nombre, lat, lng] of fuera) expect(puntoBloqueado(lat, lng), nombre).toBeNull();
+    expect(puntoBloqueado('23.11', '-82.37')).toBe('CU');
+    expect(puntoBloqueado(null, undefined)).toBeNull();
+  });
+
+  it('el texto: lo bloqueado no pasa y lo que se llama parecido sí', () => {
+    for (const x of [
+      'Cuba',
+      'Calle 23, La Habana, Cuba 10400',
+      'Vedado La Habana Cuba',
+      'La Habana',
+    ])
+      expect(lugarBloqueado({ direccion: x }), x).toBe('CU');
+    for (const x of [
+      'Cuba, MO, USA',
+      'Cuba, Missouri',
+      'Little Havana, Miami, FL',
+      "Vicente's Cuban Cuisine, Detroit, MI",
+      'Calle Cuba, Caracas, Venezuela',
+      'Varadero, Miami, FL',
+    ])
+      expect(lugarBloqueado({ direccion: x }), x).toBeNull();
+    // «La Habana» también es un pueblo de Venezuela: con su punto, decide el punto.
+    expect(lugarBloqueado({ direccion: 'La Habana', lat: 10.16, lng: -68 })).toBeNull();
+    for (const x of ['cu', 'ir', 'cub', 'comida cubana', 'Cuba, Missouri'])
+      expect(busquedaBloqueada(x), x).toBeNull();
+    for (const x of ['古巴', 'República de Cuba', 'Crimea', 'Donetsk oblast'])
+      expect(busquedaBloqueada(x), x).toBeTruthy();
+  });
+
+  it('lo que manda una pantalla: en cualquier nivel, con cualquier nombre de punto', () => {
+    const habana = { lat: 23.11, lng: -82.37 };
+    for (const [que, datos] of Object.entries({
+      suelto: habana,
+      anidado: { destino: { punto: habana } },
+      lista: { paradas: [{ lat: 25.7, lng: -80.2 }, habana] },
+      prefijo: { negocio_lat: 23.11, negocio_lng: -82.37 },
+      camello: { destinoLat: 23.11, destinoLng: -82.37 },
+      texto: { direccionEntrega: 'Calle 23, La Habana, Cuba' },
+      pais: { pais: 'CU' },
+      ciudad: { ciudad: 'La Habana, Cuba' },
+      area: { poligono: [[23.11, -82.37]] },
+    }))
+      expect(lugarBloqueadoEnDatos(datos), que).toBeTruthy();
+    for (const datos of [
+      { ciudad: 'Cuba', pais: 'US', lat: 38.06, lng: -91.4 },
+      { nota: 'quiero un sándwich de Cuba' },
+      { nombre: 'Cuba' },
+      { poligono: [[10.1, -68]] },
+      null,
+      'Cuba',
+    ])
+      expect(lugarBloqueadoEnDatos(datos)).toBeNull();
+  });
+
+  it('el aviso no nombra ningún país', () => {
+    for (const t of Object.values(TEXTO_SIN_SERVICIO_EN_LUGAR))
+      expect(t).not.toMatch(/cuba|ir[aá]n|corea|korea|siria|syria|crimea|古巴/i);
   });
 });

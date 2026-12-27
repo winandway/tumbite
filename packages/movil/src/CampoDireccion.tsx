@@ -1,6 +1,10 @@
 import { Icono, Text } from './diseno';
 import { Pressable, View, type TextInputProps } from 'react-native';
-import { type DireccionElegida, useSugerenciasDireccion } from '@tumbite/compartido';
+import {
+  type DireccionElegida,
+  TEXTO_SIN_SERVICIO_EN_LUGAR,
+  useSugerenciasDireccion,
+} from '@tumbite/compartido';
 import { useSesion } from './sesion';
 import { C, Campo } from './ui';
 
@@ -41,7 +45,7 @@ export function CampoDireccion({
     testID?: string;
   };
 }) {
-  const { api } = useSesion();
+  const { api, idioma } = useSesion();
   const s = useSugerenciasDireccion({ pedir: api.pedir.bind(api) as never, pais, cerca });
 
   async function elegir(id: string, texto: string) {
@@ -97,6 +101,12 @@ export function CampoDireccion({
             </Pressable>
           ))}
         </View>
+      ) : null}
+      {/* C-LUGARES-SANCIONADOS: se dice que no hay servicio ahí, sin nombrar el lugar. */}
+      {s.sinServicio ? (
+        <Text testID="sin-servicio-lugar" style={{ color: '#666B73', marginBottom: 8 }}>
+          {idioma === 'en' ? TEXTO_SIN_SERVICIO_EN_LUGAR.en : TEXTO_SIN_SERVICIO_EN_LUGAR.es}
+        </Text>
       ) : null}
       {enMapa ? (
         <Pressable

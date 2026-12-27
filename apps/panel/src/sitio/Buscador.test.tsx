@@ -64,3 +64,21 @@ it('si el navegador no deja guardar, la persona llega igual a la app con sus dat
     guardar.mockRestore();
   }
 });
+
+// C-LUGARES-SANCIONADOS (27 dic 2026, Stripe): un lugar sin servicio no pasa a la app; se dice sin nombrarlo.
+it('un lugar sin servicio no viaja a la app y se avisa', () => {
+  sessionStorage.clear();
+  localStorage.clear();
+  expect(direccionDeLaApp({ direccion: 'cuba' })).toBe('/app/');
+  expect(direccionDeLaApp({ lat: 23.11, lng: -82.37 })).toBe('/app/');
+  expect(sessionStorage.getItem(LLAVE_LLEGADA_PORTADA)).toBeNull();
+  const { container } = render(<Buscador idioma="en" />);
+  fireEvent.change(container.querySelector('input') as HTMLInputElement, {
+    target: { value: 'Havana, Cuba' },
+  });
+  fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+  expect(container.querySelector('.ld-mensaje')?.textContent).toBe(
+    'There is no service at that location. Enter another address.',
+  );
+  localStorage.clear();
+});

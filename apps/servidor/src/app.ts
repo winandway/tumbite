@@ -338,7 +338,7 @@ import { saludLlegada } from './llegadaEstimada';
 import { saludTrazo } from './rutaMapaConductor';
 
 import { candadoVistaPrevia, esCargaDeVistaPrevia } from './vistaPrevia';
-import { geobloqueo, geobloqueoRutas } from './geobloqueo';
+import { consultaSinLugarBloqueado, geobloqueo, geobloqueoRutas } from './geobloqueo';
 
 export const app = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -379,6 +379,8 @@ app.use('*', cabecerasSeguridad);
 // Donetsk y Luhansk, Divoox no se usa ni se paga: la web responde «no disponible en tu región» y la API
 // 451. Va antes de todo lo demás (registro, entrar, pedidos, viajes, pagos). Ver geobloqueo.ts.
 app.use('*', geobloqueo);
+// C-LUGARES-SANCIONADOS (27 dic 2026): ningún punto ni dirección de esos lugares entra por la consulta.
+app.use('/datos/*', consultaSinLugarBloqueado);
 // C-AVISOS-WEB: el trabajo que no hace falta para responder (los avisos web) va con waitUntil.
 app.use('/datos/*', async (c, next) => {
   let ctx: { waitUntil: (p: Promise<unknown>) => void } | null;
