@@ -133,6 +133,48 @@ export async function tomarTurno(
   return f ? canalesHechos(caso.id, new Set(JSON.parse(f.claves) as string[])) : sinTurno;
 }
 
+/** Un turno de «Necesito ayuda» vence solo si quien lo tenía murió; los demás esperan un poco más que eso. */
+const TURNO_AYUDA_S = 10;
+const ESPERA_TURNO_MS = 12_500;
+const OTRA_VEZ_MS = 300;
+
+/**
+ * Las respuestas «Necesito ayuda» que llegan a la vez al MISMO caso pasan de una en una: la primera avisa y
+ * las demás, al entrar, ven que ya salió. Si la base no deja tomar el turno, se avisa igual. `null` = otra
+ * lo tuvo todo el rato.
+ */
+export async function conTurnoDeAyuda<T>(
+  db: D1Database,
+  caso: { id: string; actorId: string },
+  avisar: () => Promise<T>,
+): Promise<T | null> {
+  const clave = `panico:${caso.id}:turno_ayuda`;
+  const mio = crypto.randomUUID();
+  const hasta = Date.now() + ESPERA_TURNO_MS;
+  for (;;) {
+    const turno = await sinFrenar('el turno de «Necesito ayuda»', () =>
+      db
+        .prepare(
+          `INSERT INTO flex_avisos (clave, usuario_id, tipo, ruta_id) VALUES (?, ?, 'panico_turno', ?)
+           ON CONFLICT(clave) DO UPDATE SET creado_en = datetime('now'), ruta_id = excluded.ruta_id
+            WHERE creado_en <= datetime('now', '-${TURNO_AYUDA_S} seconds')`,
+        )
+        .bind(clave, caso.actorId, mio)
+        .run(),
+    );
+    if (!turno || turno.meta.changes) break;
+    if (Date.now() >= hasta) return null;
+    await new Promise((listo) => setTimeout(listo, OTRA_VEZ_MS));
+  }
+  try {
+    return await avisar();
+  } finally {
+    await sinFrenar('soltar el turno de «Necesito ayuda»', () =>
+      db.prepare('DELETE FROM flex_avisos WHERE clave = ? AND ruta_id = ?').bind(clave, mio).run(),
+    );
+  }
+}
+
 /**
  * Otro toque del mismo caso: los canales que ya constan, para completar solo los que faltan (la petición
  * del primero pudo morir después de guardar). `null` = no hay nada que hacer: siguen saliendo, están

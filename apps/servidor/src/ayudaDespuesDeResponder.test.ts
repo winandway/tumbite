@@ -551,6 +551,52 @@ describe('C-AYUDA-DESPUES-DE-RESPONDER · lo que devolvió la revisión', () => 
   });
 });
 
+describe('C-AYUDA-DESPUES-DE-RESPONDER · muchas respuestas a la vez', () => {
+  const ALAVEZ = 8;
+
+  it.each(PUERTAS)('%s: un solo juego de avisos, y a todas se les dice que sí', async (puerta) => {
+    const e = await conViaje();
+    const { caso, contestar } = await tocar(e, puerta);
+    const todas = () => Promise.all(Array.from({ length: ALAVEZ }, () => contestar('ayuda')));
+    expect(await todas()).toHaveLength(ALAVEZ);
+    expect(e.sms).toHaveLength(1);
+    expect(pidenAyuda(e)).toHaveLength(1);
+    expect(alCelular(e)).toHaveLength(1);
+    // Cerrado y otra vez todas juntas: se reabre una vez, al equipo y al responsable.
+    await contestar('bien');
+    await cerrar(e, caso);
+    e.sms.length = 0;
+    e.expo.length = 0;
+    await todas();
+    expect(e.sms.map((s) => s.para).sort()).toEqual([EQUIPO, '+584120000000']);
+    expect(alCelular(e)).toHaveLength(1);
+    expect(await alarma(e)).toMatchObject({ cantidad: 1, enRojo: 1 });
+  });
+
+  it('si la base no deja tomar el turno, se avisa igual', async () => {
+    const e = await conViaje();
+    const { contestar } = await tocar(e, 'pasajero');
+    await e.q(
+      "CREATE TRIGGER sin_turno BEFORE INSERT ON flex_avisos WHEN NEW.clave LIKE '%:turno_ayuda' BEGIN SELECT RAISE(ABORT, 'base ocupada'); END",
+    );
+    await contestar('ayuda');
+    expect(pidenAyuda(e)).toHaveLength(1);
+    expect(alCelular(e)).toHaveLength(1);
+  });
+
+  it('quien tenía el turno murió sin avisar: la siguiente avisa', async () => {
+    const e = await conViaje();
+    const { caso, contestar } = await tocar(e, 'pasajero');
+    await e.q(
+      "INSERT INTO flex_avisos (clave, usuario_id, tipo, ruta_id, creado_en) VALUES (?, ?, 'panico_turno', 'otra', datetime('now', '-11 seconds'))",
+      `panico:${caso}:turno_ayuda`,
+      e.cliente.id,
+    );
+    await contestar('ayuda');
+    expect(pidenAyuda(e)).toHaveLength(1);
+  });
+});
+
 describe('C-AYUDA-DESPUES-DE-RESPONDER · unida con C-EMERGENCIA-SIN-FRENO', () => {
   it.each(PUERTAS)(
     '%s: «ayuda», «sin querer» y otra vez «ayuda»: nunca deja de estar en rojo y el equipo se entera de nuevo',

@@ -27,7 +27,7 @@ import {
   anotarBien,
   dijoBienDespues,
 } from './panicoRespuesta';
-import { type Correr, correrConMarca, sinFrenar } from './panicoSalida';
+import { type Correr, conTurnoDeAyuda, correrConMarca, sinFrenar } from './panicoSalida';
 import {
   TIPO_SMS_PANICO,
   ayudaPorSmsPermitida,
@@ -330,18 +330,21 @@ export async function responderPanico(
   seguir: (trabajo: Promise<unknown>) => Promise<unknown> = (t) => t,
   tocadoEn?: number,
 ) {
-  const f = await db
-    .prepare(
-      `SELECT id, respuesta, atendida_en, ${SQL_BIEN_DESPUES} AS bien_despues
-         FROM emergencias_viaje WHERE id = ? AND operacion_id = ?`,
-    )
-    .bind(id, operacionId)
-    .first<{
-      id: string;
-      respuesta: string | null;
-      atendida_en: string | null;
-      bien_despues: number;
-    }>();
+  const leer = () =>
+    db
+      .prepare(
+        `SELECT id, actor_id, respuesta, atendida_en, ${SQL_BIEN_DESPUES} AS bien_despues
+           FROM emergencias_viaje WHERE id = ? AND operacion_id = ?`,
+      )
+      .bind(id, operacionId)
+      .first<{
+        id: string;
+        actor_id: string;
+        respuesta: string | null;
+        atendida_en: string | null;
+        bien_despues: number;
+      }>();
+  const f = await leer();
   if (!f) throw new ErrorDatos('No encontramos esa alerta.', undefined, 404);
   if (respuesta === 'sin_respuesta') {
     if (!f.respuesta) await escalarPanico(env, db, id);
@@ -351,20 +354,23 @@ export async function responderPanico(
     await anotarBien(db, id, tocadoEn);
     return { ok: true };
   }
-  const cambio = await subirPorAyuda(db, id);
-  await seguir(anotarAyudaTocada(db, id, tocadoEn));
-  // Si dijo «sin querer» después de pedirla y la pide otra vez, es pedirla de nuevo, no repetirla.
-  // Repetirla cuando el aviso ya salió no manda otro; si no había salido por ningún lado, se intenta otra vez.
-  if (!cambio && (await ayudaAvisada(db, id))) return { ok: true, avisado: true };
-  // Reabrir avisa como un caso nuevo. Confirmar uno que seguía abierto no repite los SMS ni los correos
-  // de su primer aviso: solo «PIDE AYUDA» al equipo y el aviso al celular.
-  const avisado = await avisarAyuda(
-    env,
-    db,
-    id,
-    f.respuesta === 'bien' || f.atendida_en != null || Number(f.bien_despues) === 1,
-    seguir,
-  );
+  // De una en una por caso: muchas a la vez no mandan cada una sus SMS antes de anotarse la primera.
+  const avisado = await conTurnoDeAyuda(db, { id, actorId: f.actor_id }, async () => {
+    // Cómo estaba el caso justo antes de esta respuesta, no antes de esperar el turno.
+    const antes = (await sinFrenar('el caso al tomar el turno', leer)) ?? f;
+    const cambio = await subirPorAyuda(db, id);
+    await seguir(anotarAyudaTocada(db, id, tocadoEn));
+    // Si dijo «sin querer» después de pedirla y la pide otra vez, es pedirla de nuevo, no repetirla.
+    // Repetirla cuando el aviso ya salió no manda otro; si no había salido por ningún lado, se intenta otra vez.
+    if (!cambio && (await ayudaAvisada(db, id))) return true;
+    // Reabrir avisa como un caso nuevo. Confirmar uno que seguía abierto no repite los SMS ni los correos
+    // de su primer aviso: solo «PIDE AYUDA» al equipo y el aviso al celular.
+    const reabierto =
+      antes.respuesta === 'bien' || antes.atendida_en != null || Number(antes.bien_despues) === 1;
+    const salio = await avisarAyuda(env, db, id, reabierto, seguir);
+    if (salio) await anotarAyudaAvisada(db, id);
+    return salio;
+  });
   // La app dice «te va a contactar ya» con cualquier respuesta buena: si nadie recibió el aviso, no se
   // le da. El caso queda abierto y en rojo en el panel, y al tocar otra vez se vuelve a intentar.
   if (!avisado)
@@ -373,7 +379,6 @@ export async function responderPanico(
       undefined,
       503,
     );
-  await anotarAyudaAvisada(db, id);
   return { ok: true, avisado: true };
 }
 
