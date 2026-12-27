@@ -9,7 +9,7 @@ import {
 } from './documentosEsperando';
 import { zonaRealSql } from './cuentaPais';
 import { notificar } from './notificaciones';
-import { APRUEBAN_SIN_MIRAR, datosDelPedido, diasReemplazo } from './pedidosReemplazo';
+import { APRUEBAN_SIN_MIRAR, abrirPedido, datosDelPedido, diasReemplazo } from './pedidosReemplazo';
 import { dondeSeVe } from './pedidoSeSube';
 import { ROBOT_ID, asegurarCuentaRobot } from './robotIdentidad';
 
@@ -286,4 +286,68 @@ export function textoVuelves(claves: readonly string[], enInicio: boolean, i: 'e
       enInicio ? 'y lo ves en el inicio, con su botón para mandarlo.' : 'y mándalo desde tu cuenta.'
     }`,
   };
+}
+
+/** Cuántos pedidos repone el reloj por vuelta (cada uno, el pedido y su auditoría). */
+export const LOTE_REPONER = 25;
+export const PRESUPUESTO_REPONER = LOTE_REPONER * 2;
+export const ACCION_REPONER = 'kyc.pedido_repuesto';
+
+/** Las fotos «por repetir» sin pedido abierto y sin nada que haya llegado después de pedirlas. */
+export const REPETIR_SIN_PEDIDO_SQL = `SELECT p.conductor_id, p.clave, p.motivo, p.creado_en AS pedido_en FROM (
+         SELECT f.conductor_id, f.motivo, f.clave_pedido AS clave,
+                COALESCE((SELECT MAX(q.creado_en) FROM pedidos_reemplazo q
+                           WHERE q.conductor_id = f.conductor_id AND q.clave = f.clave_pedido),
+                         (SELECT MAX(a.creado_en) FROM auditoria_admin a
+                           WHERE a.objeto = 'conductor:' || f.conductor_id AND a.accion = 'verificacion.pedir_foto'
+                             AND json_extract(a.despues_json, '$.paso') = f.paso),
+                         f.creado_en) AS creado_en
+           FROM (SELECT conductor_id, motivo, paso, creado_en,
+                        CASE paso WHEN 'doc_frente' THEN 'cedula' WHEN 'licencia_frente' THEN 'licencia'
+                          ELSE paso END AS clave_pedido
+                   FROM verificacion_fotos
+                  WHERE estado = 'repetir' AND paso IN ('doc_frente', 'cara', 'licencia_frente', 'seguro')) f
+          WHERE NOT EXISTS (SELECT 1 FROM pedidos_reemplazo o WHERE o.conductor_id = f.conductor_id
+                             AND o.clave = f.clave_pedido AND o.resuelto_en IS NULL)) p
+         JOIN usuarios u ON u.id = p.conductor_id AND u.activo = 1
+        WHERE NOT ${LO_PEDIDO_YA_LLEGO}
+          AND (p.clave IN ('cedula', 'cara') OR EXISTS (SELECT 1 FROM vehiculos v
+                WHERE v.conductor_id = p.conductor_id AND v.tipo IN ('moto', 'carro')
+                  AND v.estado NOT IN ('retirado', 'suspendido')))
+        GROUP BY p.conductor_id, p.clave`;
+
+/**
+ * C-REPETIR-CON-PEDIDO (27 dic 2026, Gerencia) — todos los países. La foto que está «por repetir» sin un
+ * pedido abierto, y sin que haya llegado nada después de pedirla: se le abre su pedido. Sin él no hay
+ * tarjeta del vehículo ni recordatorio, y nadie se entera de que falta. Va a nombre del robot: no pausa a
+ * nadie, ni al vencer. No avisa en el momento; a los dos días sale el recordatorio de siempre.
+ * El reverso no cuenta (acompaña al frente), ni la licencia o el seguro de quien no tiene moto ni carro.
+ */
+export async function reponerPedidos(db: D1Database): Promise<number> {
+  const { results } = await db
+    .prepare(`${REPETIR_SIN_PEDIDO_SQL} LIMIT ${LOTE_REPONER}`)
+    .all<{ conductor_id: string; clave: string; motivo: string }>();
+  if (!results.length) return 0;
+  await asegurarCuentaRobot(db);
+  for (const r of results) {
+    await abrirPedido(db, {
+      conductorId: r.conductor_id,
+      clave: r.clave,
+      motivo: r.motivo,
+      bloquear: false,
+      actorId: ROBOT_ID,
+    });
+    await db
+      .prepare(
+        "INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, '{}', ?)",
+      )
+      .bind(
+        ROBOT_ID,
+        ACCION_REPONER,
+        `conductor:${r.conductor_id}`,
+        JSON.stringify({ clave: r.clave }),
+      )
+      .run();
+  }
+  return results.length;
 }

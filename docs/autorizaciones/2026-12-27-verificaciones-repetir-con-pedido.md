@@ -1,0 +1,28 @@
+# Autorización para tocar Verificaciones: una foto por repetir siempre tiene su pedido abierto (C-REPETIR-CON-PEDIDO)
+
+Módulo: verificaciones
+Tipo: normal
+Autor: desarrollador (sesión fase-pedido-de-nuevo-se-sube-26dic)
+Ordenó: Richard
+Cita: «cuando a una persona se le pide un documento nuevamente, queda atascada y no puede subir el otro documento… vamos a desatascarlos a todas las personas que tengan ese problema» (26 dic 2026, según lo pasó Control de Gerencia a esta sesión; Control pidió esta parte el 27 dic)
+Commit: (los de la rama fase-foto-por-repetir-con-pedido-27dic que traen este papel)
+
+## Qué se cambia
+
+Todos los países, solo servidor. La subida de una foto cierra lo que ya estaba pedido, no lo que la revisión automática pida al mirarla. Lo pedido desde el expediente también deja su pedido abierto. El reloj le abre el pedido a quien ya estaba «por repetir» sin uno.
+
+## Por qué
+
+Doce personas tienen el seguro por repetir y nadie se los recuerda: el recordatorio y la tarjeta salen del pedido abierto, y la misma subida lo cerraba.
+
+## Riesgo y consecuencias
+
+A esas personas les empieza a llegar el recordatorio de siempre, dos días después de publicar y cada tres días durante un mes. Todo va a nombre del robot: nadie queda en pausa, ni al vencer. No se aprueba ni se rechaza nada. El reloj abre hasta veinticinco pedidos por hora.
+
+## Cómo se vuelve atrás
+
+Se revierte el commit. Los pedidos ya abiertos se cierran solos al llegar la foto o cuando el equipo la da por buena, y no pausan a nadie.
+
+## Respuesta del dueño
+
+(pendiente)

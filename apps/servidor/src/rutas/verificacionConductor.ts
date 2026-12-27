@@ -61,8 +61,10 @@ import { habilitarConPapelesCompletos } from '../plazoPapelesHabilita';
 import { esServicioAlMomento, estadoDelConductor, vehiculosSoloARevision } from './servicios';
 import {
   PASOS_DE_PEDIDO,
+  abrirPedido,
   cumplirPedidos,
   pedidosAbiertos,
+  pedidosPorCumplir,
   pedidosQueCumple,
 } from '../pedidosReemplazo';
 
@@ -862,10 +864,12 @@ async function subirFotoDePaso(c: Ctx, u: UsuarioSesion) {
       if (cambio.length) await db.batch(cambio);
     }
   }
+  // C-REPETIR-CON-PEDIDO: esta foto cierra lo que YA estaba pedido, no lo que se pida al mirarla.
+  const atendidos = await pedidosPorCumplir(db, u.id, paso);
   // C-LLEGA-SOLO-A-REVISION: con esta foto, ¿algún papel quedó completo? Entonces va a revisión solo.
   await enviarSoloTrasSubir(c.env, db, u);
   // C-PEDIR-NO-QUITA-VERDE: lo que se le había pedido de nuevo queda cumplido (y su pausa levantada).
-  await cumplirPedidos(db, u.id, paso);
+  await cumplirPedidos(db, u.id, paso, undefined, atendidos);
   // C-FOTO-CON-CAMISA: sin camisa no se acepta; Driver muestra solo «Repetir».
   return c.json(
     { id, paso, ia: { color: ia.color, aviso: ia.aviso, repetir: ia.sinCamisa === 'si' } },
@@ -1742,6 +1746,20 @@ verificacionConductor.post('/admin/verificacion/:id/pedir-foto', async (c) => {
       )
       .bind(nuevoId(), id, clave, d.motivo, admin.id)
       .run();
+  // C-REPETIR-CON-PEDIDO: y su pedido abierto, a nombre del robot: así no pausa a nadie al vencer (como
+  // siempre por aquí; quién lo pidió queda en la fila de arriba y en la auditoría). Si ya había uno abierto
+  // manda ese: puede llevar una pausa del equipo.
+  if (clave && !(await pedidosAbiertos(db, id)).some((x) => x.clave === clave)) {
+    const { ROBOT_ID, asegurarCuentaRobot } = await import('../robotIdentidad');
+    await asegurarCuentaRobot(db);
+    await abrirPedido(db, {
+      conductorId: id,
+      clave,
+      motivo: d.motivo,
+      bloquear: false,
+      actorId: ROBOT_ID,
+    });
+  }
   await db
     .prepare(
       'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',

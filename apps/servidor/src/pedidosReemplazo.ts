@@ -204,19 +204,22 @@ export async function cumplirPedidos(
   conductorId: string,
   subido: string,
   por?: string,
+  /** C-REPETIR-CON-PEDIDO: solo estos pedidos (los que ya estaban abiertos cuando llegó la foto). */
+  solo?: readonly string[],
 ): Promise<number> {
   const claves = pedidosQueCumple(subido);
-  if (!claves.length) return 0;
+  if (!claves.length || solo?.length === 0) return 0;
   const marcas = claves.map(() => '?').join(',');
   // La aprobación de un Gerente no cierra el pedido con pausa inmediata que puso el equipo de Divoox.
   const reservado = esCuentaDeGerencia(por) ? `AND NOT ${RESERVADO_AL_EQUIPO_SQL}` : '';
-  const { results } = await db
+  const abiertos = await db
     .prepare(
       `SELECT id, bloqueo_id, clave FROM pedidos_reemplazo
         WHERE conductor_id = ? AND resuelto_en IS NULL AND clave IN (${marcas}) ${reservado}`,
     )
     .bind(conductorId, ...claves)
     .all<{ id: string; bloqueo_id: string | null; clave: string }>();
+  const results = abiertos.results.filter((r) => !solo || solo.includes(r.id));
   if (!results.length) return 0;
   // Si lo cerró una aprobación, la foto del asistente marcada «repetir» vuelve a valer.
   if (por)
@@ -227,6 +230,28 @@ export async function cumplirPedidos(
     );
   await db.batch(results.flatMap((r) => cierre(db, r)));
   return results.length;
+}
+
+/**
+ * C-REPETIR-CON-PEDIDO (27 dic 2026) — todos los países. Los pedidos abiertos que cumple lo que acaba de
+ * llegar. Se leen ANTES de que la revisión automática mire la foto: si ella la pide otra vez, ese pedido
+ * nuevo no lo cierra la misma subida que lo causó.
+ */
+export async function pedidosPorCumplir(
+  db: D1Database,
+  conductorId: string,
+  subido: string,
+): Promise<string[]> {
+  const claves = pedidosQueCumple(subido);
+  if (!claves.length) return [];
+  const { results } = await db
+    .prepare(
+      `SELECT id FROM pedidos_reemplazo
+        WHERE conductor_id = ? AND resuelto_en IS NULL AND clave IN (${claves.map(() => '?').join(',')})`,
+    )
+    .bind(conductorId, ...claves)
+    .all<{ id: string }>();
+  return results.map((r) => r.id);
 }
 
 /** Los pasos del asistente que se marcan «repetir» al pedir de nuevo cada documento. */

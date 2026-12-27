@@ -255,7 +255,7 @@ describe('C-PEDIDO-SE-SUBE: la foto pedida llega a la cola del equipo', () => {
     expect(await enviarIdentidadesPedidas(s.env, s.m.DB)).toBe(0);
   });
 
-  it('pedida desde el expediente (una sola foto, sin plazo ni pausa): también llega a la cola', async () => {
+  it('pedida desde el expediente (una sola foto, sin pausa): también llega a la cola', async () => {
     const s = await escenario('aprobado', 'VE');
     const r = await s.m.llamar(
       'POST',
@@ -264,9 +264,11 @@ describe('C-PEDIDO-SE-SUBE: la foto pedida llega a la cola del equipo', () => {
       s.admin.token,
     );
     expect(r.estado).toBe(200);
-    expect(await s.abiertos()).toBe(0);
+    // C-REPETIR-CON-PEDIDO: con su pedido abierto (que no pausa), y se cierra al llegar la foto.
+    expect(await s.abiertos()).toBe(1);
     expect(await s.pausas()).toBe(0);
     await s.subir('cara');
+    expect(await s.abiertos()).toBe(0);
     expect(await s.donde()).toEqual(['por_revisar']);
   });
 
