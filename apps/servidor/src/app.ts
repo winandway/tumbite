@@ -1263,7 +1263,7 @@ app.get('/datos/salud', async (c) => {
               },
             }
           : {}),
-        // C-BUSCADOR-CUOTA: el código del rechazo (429 = cuota agotada).
+        // C-BUSCADOR-CUOTA: el código del rechazo (429 = ráfaga o tope diario).
         ...(buscador.estado === 'error'
           ? { buscadorDirecciones: { rechazos: buscador.rechazos } }
           : {}),
