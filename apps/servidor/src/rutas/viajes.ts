@@ -188,6 +188,7 @@ import { CODIGO_VIAJE_NO_ES_TUYO, viajePerdido, viajeReofrecido } from '../unVia
 import {
   avisarPasajeroTercero,
   llevaEfectivo,
+  nombreAlAceptar,
   terceroOferta,
   terceroParaConductor,
   textoPagoMovilNoLlego,
@@ -609,6 +610,7 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
       ),
     ),
   );
+  const idiomaOferta = idiomaDeLaPeticion((n) => c.req.header(n));
   return c.json({
     ofertas: results.map((f, i) => {
       const origen = { lat: Number(f.origen_lat), lng: Number(f.origen_lng) };
@@ -710,15 +712,16 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
         // C-VIAJE-DIRECTO: el pasajero que tiene al lado lo pidió con su código (rótulo propio).
         directo: f.directo === 1,
         viajeFijo: f.rutina_id != null,
-        menor: f.menor_nombre == null ? null : String(f.menor_nombre),
-        // C-VIAJE-TERCERO: «Pasajero: Rosa (viaje para otra persona) · Pagado / Cobrar en efectivo».
+        // C-REFERENCIA-PRIVADA: avisa que viaja un menor, sin su nombre hasta aceptar.
+        menor: f.menor_nombre == null ? null : nombreAlAceptar(idiomaOferta),
+        // C-VIAJE-TERCERO: «viaje para otra persona · Pagado / Cobrar en efectivo», sin nombres.
         paraOtro: terceroOferta(
           terceroParaConductor({
             pasajero_nombre: str(f.pasajero_nombre),
             metodo_pago: String(f.metodo_pago ?? 'efectivo'),
             pago_movil_parte: f.pago_movil_parte == null ? null : Number(f.pago_movil_parte),
           }),
-          str(f.pide_nombre),
+          idiomaOferta,
         ),
       };
     }),

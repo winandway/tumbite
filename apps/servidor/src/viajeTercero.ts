@@ -124,15 +124,15 @@ export function terceroParaConductor(f: {
 }
 
 /**
- * En la oferta en efectivo, el conductor sabe a quién cobrarle: el nombre de pila de quien pidió
- * (que estará en el punto). Pagado, no hace falta y no se manda.
+ * C-REFERENCIA-PRIVADA: antes de aceptar no sale el nombre de quien viaja. Va este texto y no un vacío,
+ * porque las Driver ya instaladas esconden el aviso del menor si el nombre no llega.
  */
-export function terceroOferta(
-  t: ReturnType<typeof terceroParaConductor>,
-  clienteNombre: string | null,
-) {
-  if (!t) return null;
-  return t.cobrarEfectivo ? { ...t, pide: primerNombre(clienteNombre ?? '') || null } : t;
+export const nombreAlAceptar = (idioma: string) =>
+  idioma === 'en' ? 'name after you accept' : 'nombre al aceptar';
+
+/** La oferta avisa que es para otra persona y si se cobra en efectivo, sin decir ningún nombre. */
+export function terceroOferta(t: ReturnType<typeof terceroParaConductor>, idioma: string) {
+  return t && { ...t, nombre: nombreAlAceptar(idioma) };
 }
 
 /** El mensaje completo a la persona (Twilio y WhatsApp). Sin montos. */
