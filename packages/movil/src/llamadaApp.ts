@@ -4,6 +4,8 @@
  * Como la «Llamada gratuita» de Uber [REA]: suena en la app del otro, nadie ve números.
  */
 
+import { ErrorApi } from '@tumbite/compartido';
+
 /** Lo que el viaje trae del servidor: si hay llamada por la app y la que está sonando. */
 export type LlamadaAppDelViaje = {
   disponible: boolean;
@@ -84,7 +86,8 @@ export type FaseLlamada =
   | { tipo: 'nada' }
   | { tipo: 'saliente'; id: string | null }
   | { tipo: 'entrante'; id: string }
-  | { tipo: 'en_curso'; id: string; desde: number }
+  /** `desde` en null: ya contestó, pero la llamada todavía no conecta. */
+  | { tipo: 'en_curso'; id: string; desde: number | null }
   | { tipo: 'fin'; motivo: FinLlamada };
 
 /** Lo que suena una llamada sin contestar (igual que el servidor). */
@@ -96,6 +99,7 @@ const TEXTOS = {
     llamando: 'Llamando…',
     teLlama: 'Te está llamando por la app',
     enLlamada: 'En llamada',
+    conectando: 'Conectando…',
     contestar: 'Contestar',
     rechazar: 'Rechazar',
     colgar: 'Colgar',
@@ -134,6 +138,7 @@ const TEXTOS = {
     llamando: 'Calling…',
     teLlama: 'Is calling you in the app',
     enLlamada: 'On call',
+    conectando: 'Connecting…',
     contestar: 'Answer',
     rechazar: 'Decline',
     colgar: 'Hang up',
@@ -188,7 +193,9 @@ export function lineaDeEstado(f: FaseLlamada, t: TextosLlamada, ahora: number) {
     case 'entrante':
       return t.teLlama;
     case 'en_curso':
-      return `${t.enLlamada} · ${duracionLlamada(f.desde, ahora)}`;
+      return f.desde === null
+        ? t.conectando
+        : `${t.enLlamada} · ${duracionLlamada(f.desde, ahora)}`;
     case 'fin':
       return t.fin[f.motivo];
     default:
@@ -213,6 +220,60 @@ export function faseAlCambiarEntrante(
     return { tipo: 'entrante', id };
   if (!id && fase.tipo === 'entrante') return { tipo: 'nada' };
   return null;
+}
+
+type Entrante = NonNullable<LlamadaAppDelViaje['entrante']>;
+
+/** El servidor dice que la llamada que se quiso contestar ya se cerró. */
+export const esLlamadaCerrada = (e: unknown) => e instanceof ErrorApi && e.estado === 409;
+
+/**
+ * El rastro en el registro del teléfono (medido el 27 dic desde el emulador). Solo los seis primeros
+ * caracteres de la llamada: ni nombres, ni teléfonos, ni permisos, ni direcciones.
+ */
+export const rastroLlamada = (id: string, que: string) =>
+  console.warn(`llamada: ${id.slice(0, 6)} ${que}`);
+
+/** Lo que se espera a que llegue la llamada nueva, y cada cuánto se vuelve a leer el viaje. */
+export const ESPERA_OTRA_LLAMADA_MS = 8_000;
+const REFRESCO_ESPERA_MS = 2_000;
+const PASO_ESPERA_MS = 100;
+
+/**
+ * C-LLAMADA-WEB: tocó «Contestar» y esa llamada ya estaba cerrada: el otro colgó y volvió a llamar antes
+ * de que la nueva llegara al teléfono. Se refresca y se espera un momento a la nueva. Devuelve la que se
+ * contesta sola, solo si es de la MISMA persona; null si no llegó, si es de otra o si colgó o salió
+ * (`sigue`). Aquí no se enciende nada: el micrófono espera a que la nueva esté contestada.
+ */
+export async function esperarOtraLlamada(p: {
+  fallida: Entrante;
+  /** La que trae ahora el mismo viaje. */
+  entrante: () => Entrante | null;
+  sigue: () => boolean;
+  refrescar: () => void;
+}): Promise<string | null> {
+  for (let pasado = 0; pasado <= ESPERA_OTRA_LLAMADA_MS; pasado += PASO_ESPERA_MS) {
+    if (!p.sigue()) return null;
+    const e = p.entrante();
+    if (e && e.id !== p.fallida.id) return e.de === p.fallida.de ? e.id : null;
+    if (pasado % REFRESCO_ESPERA_MS === 0 && pasado < ESPERA_OTRA_LLAMADA_MS) p.refrescar();
+    await new Promise((ok) => setTimeout(ok, PASO_ESPERA_MS));
+  }
+  return null;
+}
+
+/**
+ * Una llamada que no se pudo hacer o contestar: si hay otra sonando que no se ha atendido, suena esa; si
+ * no, el final de siempre.
+ */
+export function faseTrasFallar(
+  motivo: FinLlamada,
+  entrante: Entrante | null | undefined,
+  atendidas: ReadonlySet<string>,
+): FaseLlamada {
+  return entrante && !atendidas.has(entrante.id)
+    ? { tipo: 'entrante', id: entrante.id }
+    : { tipo: 'fin', motivo };
 }
 
 /** El estado del servidor que da por terminada la llamada de quien llama (o null si sigue). */
