@@ -15,6 +15,15 @@ import { ErrorDatos, leerCuerpo } from '../validar';
 import { correosEquipo, smsEquipo } from '../avisosEquipo';
 import { escalarPendientes } from '../panicoCaso';
 import { enviarCorreo } from '../correo';
+import { ubicacionNuevaDePanico } from '../panicoUbicacionNueva';
+import {
+  type UbicacionGuardada,
+  camposUbicacion,
+  elegirLugar,
+  horaDeLectura,
+  textoLugar,
+  textoOtra,
+} from '../ubicacionPanico';
 
 /**
  * C-SEGURIDAD-REPARTIDOR (29 oct 2026), como el centro de seguridad de Dasher y Uber Driver:
@@ -24,43 +33,43 @@ import { enviarCorreo } from '../correo';
  */
 export const seguridadRepartidor = new Hono<{ Bindings: Env; Variables: Variables }>();
 
-const lugar = {
-  lat: z.number().min(-90).max(90).optional(),
-  lng: z.number().min(-180).max(180).optional(),
-};
-
 async function datosRepartidor(db: D1Database, id: string) {
   return db
     .prepare(
-      `SELECT u.nombre, u.telefono, d.codigo, d.zona_id, z.pais FROM usuarios u LEFT JOIN repartidores d ON d.usuario_id = u.id
+      `SELECT u.nombre, u.telefono, d.codigo, d.zona_id, z.pais, d.lat, d.lng, d.ubicacion_en AS en
+         FROM usuarios u LEFT JOIN repartidores d ON d.usuario_id = u.id
          LEFT JOIN zonas z ON z.id = d.zona_id WHERE u.id = ?`,
     )
     .bind(id)
-    .first<{
-      nombre: string;
-      telefono: string | null;
-      codigo: string | null;
-      zona_id: string | null;
-      pais: string | null;
-    }>();
+    .first<
+      {
+        nombre: string;
+        telefono: string | null;
+        codigo: string | null;
+        zona_id: string | null;
+        pais: string | null;
+      } & UbicacionGuardada
+    >();
 }
 
 seguridadRepartidor.post('/repartidor/emergencia', async (c) => {
   const u = exigir(c, 'repartidor');
-  const d = await leerCuerpo(c, z.object({ ...lugar, pedidoId: z.string().max(80).optional() }));
+  const d = await leerCuerpo(
+    c,
+    z.object({ ...camposUbicacion, pedidoId: z.string().max(80).optional() }),
+  );
   const db = base(c);
   const r = await datosRepartidor(db, u.id);
   const panicoId = nuevoId();
+  // C-EMERGENCIA-UBICACION-CON-HORA: la de mejor hora entre la del teléfono y la que ya teníamos.
+  const lugar = elegirLugar(d, r, 'repartidor');
   await db
     .prepare(
-      "INSERT INTO incidentes_repartidor (id, repartidor_id, tipo, pedido_id, lat, lng) VALUES (?, ?, 'emergencia', ?, ?, ?)",
+      "INSERT INTO incidentes_repartidor (id, repartidor_id, tipo, pedido_id, lat, lng, ubicacion_en) VALUES (?, ?, 'emergencia', ?, ?, ?, ?)",
     )
-    .bind(panicoId, u.id, d.pedidoId ?? null, d.lat ?? null, d.lng ?? null)
+    .bind(panicoId, u.id, d.pedidoId ?? null, lugar.lat, lugar.lng, horaDeLectura(lugar.edadS))
     .run();
-  const donde =
-    d.lat != null && d.lng != null
-      ? `https://www.google.com/maps/search/?api=1&query=${d.lat},${d.lng}`
-      : 'sin ubicación';
+  const donde = [textoLugar(lugar), textoOtra(lugar)].filter(Boolean).join(' ');
   for (const para of await correosEquipo(c.env, 'sistema'))
     await enviarCorreo(c.env, {
       de: 'avisos',
@@ -82,14 +91,27 @@ seguridadRepartidor.post('/repartidor/emergencia', async (c) => {
     rol: 'repartidor',
     nombre: r?.nombre ?? '',
     telefono: r?.telefono,
-    lat: d.lat,
-    lng: d.lng,
+    lugar,
     referencia: d.pedidoId ? `Pedido ${d.pedidoId}` : '',
     panicoId,
     // El SMS al equipo ya salió arriba: si la zona no tiene responsable, no se repite.
     smsEquipoHecho: true,
   }).catch((e: unknown) => console.error('seguridad: pánico al responsable de la zona', e));
-  return c.json({ numero: numeroEmergencia(r?.pais) }, 201);
+  return c.json({ numero: numeroEmergencia(r?.pais), panicoId }, 201);
+});
+
+/** C-EMERGENCIA-UBICACION-CON-HORA: la lectura fresca que llega después, para la MISMA alerta. */
+seguridadRepartidor.post('/repartidor/emergencia/:panico/ubicacion', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const d = await leerCuerpo(c, z.object(camposUbicacion));
+  return c.json(
+    await ubicacionNuevaDePanico(c, {
+      tipo: 'repartidor',
+      id: c.req.param('panico'),
+      actorId: u.id,
+      lugar: elegirLugar(d, null, 'repartidor'),
+    }),
+  );
 });
 
 seguridadRepartidor.post('/repartidor/incidentes', async (c) => {
@@ -97,7 +119,7 @@ seguridadRepartidor.post('/repartidor/incidentes', async (c) => {
   const d = await leerCuerpo(
     c,
     z.object({
-      ...lugar,
+      ...camposUbicacion,
       motivo: z.enum(['accidente', 'acoso', 'robo', 'animal', 'otro']),
       detalle: z.string().trim().min(3, { error: 'Cuéntanos qué pasó.' }).max(1000),
       pedidoId: z.string().max(80).optional(),
@@ -105,11 +127,21 @@ seguridadRepartidor.post('/repartidor/incidentes', async (c) => {
   );
   const db = base(c);
   const r = await datosRepartidor(db, u.id);
+  const lugar = elegirLugar(d, r, 'repartidor');
   await db
     .prepare(
-      "INSERT INTO incidentes_repartidor (id, repartidor_id, tipo, motivo, detalle, pedido_id, lat, lng) VALUES (?, ?, 'incidente', ?, ?, ?, ?, ?)",
+      "INSERT INTO incidentes_repartidor (id, repartidor_id, tipo, motivo, detalle, pedido_id, lat, lng, ubicacion_en) VALUES (?, ?, 'incidente', ?, ?, ?, ?, ?, ?)",
     )
-    .bind(nuevoId(), u.id, d.motivo, d.detalle, d.pedidoId ?? null, d.lat ?? null, d.lng ?? null)
+    .bind(
+      nuevoId(),
+      u.id,
+      d.motivo,
+      d.detalle,
+      d.pedidoId ?? null,
+      lugar.lat,
+      lugar.lng,
+      horaDeLectura(lugar.edadS),
+    )
     .run();
   for (const para of await correosEquipo(c.env, 'pedidos'))
     await enviarCorreo(c.env, {
@@ -164,7 +196,8 @@ seguridadRepartidor.get('/admin/seguridad', async (c) => {
   exigir(c, 'admin');
   const { results } = await base(c)
     .prepare(
-      `SELECT i.id, i.tipo, i.motivo, i.detalle, i.pedido_id AS pedidoId, i.lat, i.lng, i.creado_en AS fecha,
+      `SELECT i.id, i.tipo, i.motivo, i.detalle, i.pedido_id AS pedidoId, i.lat, i.lng, i.ubicacion_en AS ubicacionEn,
+              i.creado_en AS fecha,
               u.nombre, d.codigo FROM incidentes_repartidor i JOIN usuarios u ON u.id = i.repartidor_id
          LEFT JOIN repartidores d ON d.usuario_id = i.repartidor_id ORDER BY i.creado_en DESC LIMIT 200`,
     )

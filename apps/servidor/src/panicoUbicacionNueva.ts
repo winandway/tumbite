@@ -1,0 +1,149 @@
+import type { Context } from 'hono';
+import { correosEquipo, smsEquipo } from './avisosEquipo';
+import { enviarCorreo } from './correo';
+import type { Env } from './env';
+import {
+  type Panico,
+  TIPO_SMS_PANICO,
+  avisarResponsableZona,
+  smsDePanicoPermitido,
+  textoPanico,
+} from './panicoZona';
+import { type Variables, base } from './sesion';
+import {
+  type LugarPanico,
+  RECIENTE_S,
+  SIN_LUGAR,
+  edadDe,
+  horaDeLectura,
+  textoLugar,
+} from './ubicacionPanico';
+import { ErrorDatos } from './validar';
+
+type Fila = {
+  actor: string;
+  rol: Panico['rol'];
+  zona: string | null;
+  nombre: string;
+  telefono: string | null;
+  lat: number | null;
+  ubicacion_en: string | null;
+  creado_en: string;
+  cerrada: string | null;
+  referencia: string;
+};
+
+const SQL = {
+  viaje: {
+    leer: `SELECT e.actor_id AS actor, e.rol, o.zona_id AS zona, u.nombre, u.telefono, e.lat, e.ubicacion_en,
+                  e.creado_en, e.atendida_en AS cerrada, 'Viaje ' || e.operacion_id AS referencia
+             FROM emergencias_viaje e JOIN operaciones o ON o.id = e.operacion_id
+             JOIN usuarios u ON u.id = e.actor_id
+            WHERE e.id = ?1 AND e.actor_id = ?2 AND e.operacion_id = ?3`,
+    guardar:
+      'UPDATE emergencias_viaje SET lat = ?1, lng = ?2, ubicacion_en = ?3 WHERE id = ?4 AND ubicacion_en IS ?5',
+  },
+  repartidor: {
+    leer: `SELECT i.repartidor_id AS actor, 'repartidor' AS rol, d.zona_id AS zona, u.nombre, u.telefono, i.lat,
+                  i.ubicacion_en, i.creado_en, NULL AS cerrada,
+                  CASE WHEN i.pedido_id IS NULL THEN '' ELSE 'Pedido ' || i.pedido_id END AS referencia
+             FROM incidentes_repartidor i JOIN usuarios u ON u.id = i.repartidor_id
+             LEFT JOIN repartidores d ON d.usuario_id = i.repartidor_id
+            WHERE i.id = ?1 AND i.repartidor_id = ?2 AND i.tipo = 'emergencia' AND ?3 IS NULL`,
+    guardar:
+      'UPDATE incidentes_repartidor SET lat = ?1, lng = ?2, ubicacion_en = ?3 WHERE id = ?4 AND ubicacion_en IS ?5',
+  },
+};
+
+/** Una alerta de hace más de una hora ya no cambia de sitio sola. */
+const VENTANA_S = 3600;
+
+/**
+ * C-EMERGENCIA-UBICACION-CON-HORA (26 dic 2026) — todos los países. La ubicación fresca que llega
+ * después del botón se guarda en la MISMA alerta: nunca crea otra. Quien recibió el primer aviso con
+ * una ubicación vieja, sin hora o sin ninguna, recibe UNA vez la nueva por los mismos canales; si el
+ * primero ya iba con una de ese momento, solo se guarda.
+ */
+export async function ubicacionNuevaDePanico(
+  c: Context<{ Bindings: Env; Variables: Variables }>,
+  p: {
+    tipo: 'viaje' | 'repartidor';
+    id: string;
+    actorId: string;
+    operacionId?: string;
+    lugar: LugarPanico;
+    nombre?: string;
+  },
+): Promise<{ ok: true; actualizada: boolean }> {
+  const db = base(c);
+  const sql = p.tipo === 'viaje' ? SQL.viaje : SQL.repartidor;
+  const f = await db
+    .prepare(sql.leer)
+    .bind(p.id, p.actorId, p.operacionId ?? null)
+    .first<Fila>();
+  if (!f) throw new ErrorDatos('No encontramos esa alerta.', undefined, 404);
+  const { lugar } = p;
+  const nada = { ok: true as const, actualizada: false };
+  const desdeElBoton = edadDe(f.creado_en) ?? 0;
+  if (lugar.lat == null || lugar.lng == null || lugar.deConductor) return nada;
+  if (f.cerrada || desdeElBoton > VENTANA_S) return nada;
+  const habia = f.lat != null;
+  const en = horaDeLectura(lugar.edadS);
+  // Nunca hacia atrás: una sin hora no pisa a una con hora, ni una más vieja a una más nueva.
+  if (habia && f.ubicacion_en && (!en || en <= f.ubicacion_en)) return nada;
+  const r = await db
+    .prepare(sql.guardar)
+    .bind(lugar.lat, lugar.lng, en, p.id, f.ubicacion_en)
+    .run();
+  if (!r.meta.changes) return nada;
+  // ¿La que salió en el primer aviso era de ese momento?
+  const edadAntes = edadDe(f.ubicacion_en);
+  const primeroBien = habia && edadAntes != null && edadAntes - desdeElBoton <= RECIENTE_S;
+  const mejora = !habia || (!primeroBien && lugar.edadS != null && lugar.edadS <= RECIENTE_S);
+  if (mejora) {
+    const avisos = avisarNueva(c.env, db, {
+      usuarioId: f.actor,
+      zonaId: f.zona,
+      rol: f.rol,
+      nombre: p.nombre ?? f.nombre,
+      telefono: f.telefono,
+      lugar,
+      referencia: f.referencia,
+      panicoId: p.id,
+      smsEquipoHecho: true,
+      ubicacionNueva: true,
+    });
+    try {
+      c.executionCtx.waitUntil(avisos);
+    } catch {
+      await avisos;
+    }
+  }
+  return { ok: true, actualizada: true };
+}
+
+async function avisarNueva(env: Env, db: D1Database, p: Panico): Promise<void> {
+  try {
+    for (const para of await correosEquipo(env, 'sistema'))
+      await enviarCorreo(env, {
+        de: 'avisos',
+        para,
+        asunto: `EMERGENCIA, ubicación nueva de la misma alerta: ${p.nombre}`,
+        texto: `Llegó una ubicación nueva de ${p.nombre} (teléfono ${p.telefono ?? 'sin teléfono'}).\n\nDónde: ${textoLugar(p.lugar ?? SIN_LUGAR)}\n${p.referencia}\n\nEs la misma alerta, no otra.`,
+        // C-CORREO-CUPO: una emergencia nunca espera al cupo.
+        prioridad: 'indispensable',
+      }).catch((e: unknown) => console.error('pánico: correo de la ubicación nueva', e));
+    if (await smsDePanicoPermitido(db, p.usuarioId))
+      await smsEquipo(
+        env,
+        'sistema',
+        textoPanico(p, p.rol === 'repartidor' ? 'un reparto' : 'un viaje'),
+        TIPO_SMS_PANICO,
+      );
+  } catch (e) {
+    console.error('pánico: la ubicación nueva al equipo', e);
+  }
+  await avisarResponsableZona(env, db, p).catch((e: unknown) =>
+    console.error('pánico: la ubicación nueva al responsable de la zona', e),
+  );
+}

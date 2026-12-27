@@ -137,11 +137,36 @@ type Emergencia = {
   lng?: number | null;
 };
 const quien = (p: Emergencia) =>
-  `${cupo(p.nombre, 15, 'sin nombre')} tel ${cupo(p.telefono, 14, 'no dio')}`;
+  // El teléfono, solo sus cifras: con espacios o guiones pasaba del cupo y salía cortado (16 = el más
+  // largo del mundo con su «+»).
+  `${cupo(p.nombre, 15, 'sin nombre')} tel ${cupo(p.telefono?.replace(/[^\d+]/g, ''), 16, 'no dio')}`;
 
-/** Pánico al responsable de la zona. */
-export const cortoPanico = (p: Emergencia, rol: string, zona: string) =>
-  `Divoox PANICO ${cupo(zona, 18)}: ${cupo(rol, 13)} ${quien(p)} pide ayuda. ${mapaCorto(p.lat, p.lng)} Llamalo ya.`;
+/** La antigüedad de la ubicación en 10 caracteres como mucho. */
+const edadCorta = (s: number | null | undefined) => {
+  if (s == null) return 'sin hora';
+  const min = Math.max(1, Math.floor(s / 60));
+  if (min < 60) return `hace ${min}min`;
+  const h = Math.floor(min / 60);
+  return h < 48 ? `hace ${h}h` : `hace ${Math.min(999, Math.floor(h / 24))}d`;
+};
+
+/**
+ * Pánico al responsable de la zona. C-EMERGENCIA-UBICACION-CON-HORA: la ubicación lleva su antigüedad y,
+ * si es la del conductor del viaje, lo dice.
+ */
+export const cortoPanico = (
+  p: Emergencia & { edadS?: number | null; deConductor?: boolean; ubicacionNueva?: boolean },
+  rol: string,
+  zona: string,
+) => {
+  const inicio = `Divoox PANICO ${cupo(zona, 16)}:`;
+  const mapa = mapaCorto(p.lat, p.lng);
+  if (p.lat == null || p.lng == null)
+    return `${inicio} ${cupo(rol, 13)} ${quien(p)} pide ayuda. ${mapa} Llamalo ya.`;
+  const edad = edadCorta(p.edadS);
+  if (p.ubicacionNueva) return `${inicio} ubicacion nueva de ${quien(p)}. ${mapa} ${edad}.`;
+  return `${inicio} ${cupo(rol, 13)} ${quien(p)}. ${mapa} ${p.deConductor ? `conductor ${edad}. Llamalo.` : `${edad}. Llamalo ya.`}`;
+};
 
 /** Emergencia al líder y al segundo contacto de la línea. */
 export const cortoEmergenciaLinea = (p: Emergencia, linea: string) =>
