@@ -1,3 +1,4 @@
+2026-12-27 · Gerencia · C-CAMILA-AUDITOR, reglas 8 (todos los países): firma sobre 2ec8af48e33; antes de main, el revisor mira la unión, nube completa, capturas y medida de la tarea del minuto 36 · a medias · 2ec8af48e33
 2026-12-27 · revisor-calidad · C-CAMILA-AUDITOR, undécima lectura, reglas 8 (todos los países) APROBADO; quedan «Fallidos» falsos en mensajes compuestos, ya de antes, y falta la firma de Gerencia · ok · 2ec8af48e33
 2026-12-27 · desarrollador · C-CAMILA-AUDITOR, reglas 8 (todos los países): anunciar un problema y «sí funcionó, pero…» no son «sigue igual»; listas en positivo; doce frases primero en rojo · a medias, falta el revisor, la firma y la nube
 2026-12-27 · revisor-calidad · C-CAMILA-AUDITOR, décima lectura, reglas 8 (todos los países) DEVUELTO: anunciar un problema y contestar «sí funcionó, pero…» salen «Fallido» · falló · ea2379e3fb2
