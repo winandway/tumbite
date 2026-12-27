@@ -507,7 +507,7 @@ html.en-app-ios .descargas-iphone-pasos {
 .ld-anuncio-fondo {
   position: fixed;
   inset: 0;
-  z-index: 55;
+  z-index: 1000;
   background: rgba(16, 16, 16, 0.55);
   display: flex;
   align-items: center;

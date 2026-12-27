@@ -1,0 +1,16 @@
+# TEMPORAL, solo en esta rama gemela: enseña en rojo la prueba de las capas de C-ANUNCIO-NO-TAPA-CHAT con
+# el estilo de antes (1000). Un solo archivo. Nunca va a main.
+name: rojo-anuncio-chat
+on:
+  push:
+    branches: ['prueba-rojo-anuncio-chat-27dic']
+permissions:
+  contents: read
+jobs:
+  rojo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/dependencias
+      - run: npx vitest run --project panel apps/panel/src/sitio/anuncioYChat.test.tsx --reporter=default
