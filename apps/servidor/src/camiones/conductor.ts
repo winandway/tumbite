@@ -96,7 +96,7 @@ import {
   leerHilo,
   mudanzaDe,
 } from './trato';
-import { kilometrosDe, lugaresDelAcuerdo, otraCiudad, rutaALaVista } from './lugarALaVista';
+import { kilometrosDe, otraCiudad, rutaALaVista } from './lugarALaVista';
 import { CuerpoProblema, contarProblema } from './problemas';
 
 /**
@@ -872,8 +872,17 @@ camionesConductor.post('/conductor/camiones/cargas/:id/acuerdo', async (c) => {
     throw new ErrorDatos('No pudimos enviar tu acuerdo para esta carga.', undefined, 409);
   exigirDiaDeFlete(d.dia, relojDe(zona.zonaHoraria).hoy);
   exigirSinCelular({ queLleva: d.queLleva, recoger: d.recoger, entregar: d.entregar });
-  const lugares = lugaresDelAcuerdo(g, d);
-  exigirRutaDelAcuerdo(lugares, rutaDe(g));
+  // C-CAMIONES-SOLO-SECTOR: el conductor no conoce la dirección, así que en el acuerdo va la del cliente.
+  // Lo que mande su app se revisa igual, pero no se guarda; si es lo que le mostramos, vale la carga.
+  exigirRutaPermitida(rutaDe(g));
+  const vistas = [rutaALaVista(g, 'es'), rutaALaVista(g, 'en')];
+  exigirRutaDelAcuerdo(
+    {
+      recoger: vistas.some((v) => v.recoger === d.recoger) ? g.recoger : d.recoger,
+      entregar: vistas.some((v) => v.entregar === d.entregar) ? g.entregar : d.entregar,
+    },
+    rutaDe(g),
+  );
   const quien = { conductorId: u.id, pais: zona.pais, moneda: zona.moneda };
   const comision = await exigirComision(c.env, db, { ...quien, zonaId: zona.id, precio: d.precio });
   // Solo se comprueba (nada se aparta todavía): lo de sus otros fletes ya salió de su saldo al firmarlos.
@@ -895,9 +904,9 @@ camionesConductor.post('/conductor/camiones/cargas/:id/acuerdo', async (c) => {
     db
       .prepare(
         `INSERT INTO camiones_acuerdos (id, carga_id, cliente_id, conductor_id, vehiculo_id, zona_id, zona_entrega_id,
-           carroceria, que_lleva, recoger, entregar, recoger_escrito, entregar_escrito, dia, precio, moneda, pais,
+           carroceria, que_lleva, recoger, entregar, dia, precio, moneda, pais,
            cuando_paga, comision_prevista)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         id,
@@ -909,10 +918,8 @@ camionesConductor.post('/conductor/camiones/cargas/:id/acuerdo', async (c) => {
         g.zona_entrega_id,
         camion.carroceria,
         d.queLleva,
-        lugares.recoger,
-        lugares.entregar,
-        d.recoger,
-        d.entregar,
+        g.recoger,
+        g.entregar,
         d.dia,
         d.precio,
         zona.moneda,

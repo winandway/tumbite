@@ -9565,9 +9565,6 @@ CREATE TABLE IF NOT EXISTS camiones_acuerdos (
   que_lleva TEXT NOT NULL,
   recoger TEXT NOT NULL,
   entregar TEXT NOT NULL,
-  -- Lo que dejó escrito el conductor en su tarjeta: es lo que él ve hasta que el cliente acepta.
-  recoger_escrito TEXT,
-  entregar_escrito TEXT,
   dia TEXT NOT NULL,
   precio INTEGER NOT NULL CHECK (precio > 0),
   moneda TEXT NOT NULL,

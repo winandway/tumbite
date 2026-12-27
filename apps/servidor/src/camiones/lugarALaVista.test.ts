@@ -178,16 +178,16 @@ describe('C-CAMIONES-SOLO-SECTOR: la dirección le llega al conductor cuando los
     const p = await ana.yo('POST', `${ruta(carga)}/acuerdo`, {
       queLleva: CARGA.queLleva,
       recoger: `El Recreo, ${CARACAS}`,
-      entregar: 'Lo que escribió Ana',
+      entregar: 'El Recreo, por la casa verde',
       dia: MANANA,
       precio: 4_000,
     });
     const id = p.datos.acuerdo.id as string;
     expect((await s.yo('POST', `/datos/camiones/acuerdos/${id}/aceptar`)).estado).toBe(200);
-    // Lo que cambió el conductor a mano es lo que firmaron.
+    // Retocó la casilla en una Driver de hoy: el contratado recibe igual la dirección del cliente.
     expect(
       (await ana.yo('GET', '/datos/conductor/camiones/contratos')).datos.contratos[0],
-    ).toMatchObject({ recoger: RECOGER, entregar: 'Lo que escribió Ana' });
+    ).toMatchObject({ recoger: RECOGER, entregar: ENTREGAR });
     await s.m.DB.prepare('DELETE FROM avisos_enviados').run();
     expect((await s.yo('POST', `/datos/camiones/acuerdos/${id}/cancelar`, {})).estado).toBe(200);
     for (const c of [ana, beto]) sinSecretos(await todoLoQueVe(s, c, carga), 'tras cancelar');
@@ -254,6 +254,21 @@ describe('C-CAMIONES-SOLO-SECTOR: la dirección le llega al conductor cuando los
     ).run();
     expect((await vista()).recoger).toBe(CARACAS);
     sinSecretos(await vista(), 'una carga de antes');
+
+    // Un borrador guardado con el sector viejo no se queda como dirección.
+    await ana.yo('PUT', `${ruta(carga)}/respuesta`, { precio: 4_000 });
+    const p = await ana.yo('POST', `${ruta(carga)}/acuerdo`, {
+      queLleva: CARGA.queLleva,
+      recoger: `El Recreo, ${CARACAS}`,
+      entregar: 'Maiquetía, La Guaira',
+      dia: MANANA,
+      precio: 4_000,
+    });
+    const id = p.datos.acuerdo.id as string;
+    expect((await s.yo('POST', `/datos/camiones/acuerdos/${id}/aceptar`)).estado).toBe(200);
+    expect(
+      (await ana.yo('GET', '/datos/conductor/camiones/contratos')).datos.contratos[0],
+    ).toMatchObject({ recoger: RECOGER, entregar: ENTREGAR });
   });
 
   it('con el flete de siempre (sin puntos), el contratado ve la dirección entera', async () => {

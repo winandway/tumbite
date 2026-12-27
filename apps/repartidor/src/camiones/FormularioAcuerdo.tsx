@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ScrollView } from 'react-native';
 import {
-  LARGO_LUGAR,
   LARGO_QUE_LLEVA,
   type MomentoPago,
   PAISES_CAMIONES,
@@ -16,10 +15,10 @@ import {
   AvisoBorrador,
   BotonDriver,
   Campo,
-  CampoDireccion,
   CampoFecha,
   LETRA,
   Opciones,
+  RutaDriver,
   Text,
   alSalirTelefono,
   almacenTelefono,
@@ -68,8 +67,6 @@ export function FormularioAcuerdo({
   const reparto = useReparto(api, cargaId, precio);
   const errores = {
     queLleva: v.queLleva.trim().length < 3 ? t.faltaCarga : undefined,
-    recoger: v.recoger.trim().length < 3 ? t.faltaLugar : undefined,
-    entregar: v.entregar.trim().length < 3 ? t.faltaLugar : undefined,
     dia: !esDia(v.dia) || diasParaElViaje(v.dia, hoyLocal()) < 0 ? t.faltaDia : undefined,
     precio: !precio ? t.precioMalo : undefined,
   };
@@ -98,8 +95,8 @@ export function FormularioAcuerdo({
         `/datos/conductor/camiones/cargas/${encodeURIComponent(cargaId)}/acuerdo`,
         {
           queLleva: v.queLleva.trim(),
-          recoger: v.recoger.trim(),
-          entregar: v.entregar.trim(),
+          recoger: inicial.recoger,
+          entregar: inicial.entregar,
           dia: v.dia,
           precio,
           cuandoPaga: v.cuandoPaga,
@@ -145,25 +142,12 @@ export function FormularioAcuerdo({
           error={ver(errores.queLleva)}
           testID="camiones-acuerdo-carga"
         />
-        <CampoDireccion
-          etiqueta={t.recoger}
-          valor={v.recoger}
-          cambiar={(x) => b.cambiar('recoger', x)}
-          alElegir={(d) => b.cambiar('recoger', d.direccion.slice(0, LARGO_LUGAR))}
-          pais={pais}
-          maxLength={LARGO_LUGAR}
-          error={ver(errores.recoger)}
-          testID="camiones-acuerdo-recoger"
-        />
-        <CampoDireccion
-          etiqueta={t.entregar}
-          valor={v.entregar}
-          cambiar={(x) => b.cambiar('entregar', x)}
-          alElegir={(d) => b.cambiar('entregar', d.direccion.slice(0, LARGO_LUGAR))}
-          pais={pais}
-          maxLength={LARGO_LUGAR}
-          error={ver(errores.entregar)}
-          testID="camiones-acuerdo-entregar"
+        {/* C-CAMIONES-SOLO-SECTOR: la dirección la pone el cliente; aquí solo se ve de qué sector a cuál. */}
+        <RutaDriver
+          puntos={[
+            { etiqueta: t.recoger, lugar: inicial.recoger },
+            { etiqueta: t.entregar, lugar: inicial.entregar },
+          ]}
         />
         <CampoFecha
           etiqueta={t.dia}

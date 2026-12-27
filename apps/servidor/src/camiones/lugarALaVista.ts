@@ -137,20 +137,6 @@ export const acuerdoALaVista = (
   entregar: a.entregar_visto || otraCiudad(idioma),
 });
 
-/**
- * Lo que se guarda en el acuerdo: si el conductor dejó el lugar como lo veía, va la dirección del cliente;
- * si lo cambió, lo que él escribió.
- */
-export function lugaresDelAcuerdo(g: FilaCarga, d: { recoger: string; entregar: string }) {
-  const [es, en] = [rutaALaVista(g, 'es'), rutaALaVista(g, 'en')];
-  const real = (escrito: string, vistos: string[], suya: string) =>
-    vistos.includes(escrito) ? suya : escrito;
-  return {
-    recoger: real(d.recoger, [es.recoger, en.recoger], g.recoger),
-    entregar: real(d.entregar, [es.entregar, en.entregar], g.entregar),
-  };
-}
-
 /** Kilómetros en línea recta entre los dos puntos reales, redondeados (1 como poco). `null` = falta un punto. */
 export function kilometrosDe(
   g: Pick<FilaCarga, 'recoger_lat' | 'recoger_lng' | 'entregar_lat' | 'entregar_lng'>,

@@ -113,7 +113,8 @@ vi.mock('@tumbite/movil', () => {
         ),
       ),
     AvisoBorrador: () => null,
-    RutaDriver: () => null,
+    RutaDriver: (p: P) =>
+      createElement('div', null, (p.puntos as { lugar: string }[]).map((x) => x.lugar).join(' · ')),
     CifraDriver: (p: P) =>
       createElement('b', { 'data-testid': p.testID, 'data-verde': p.verde }, p.texto as string),
     FilaMonto: (p: P) =>
@@ -691,6 +692,11 @@ describe('C-CAMIONES-CLASIFICADOS: el flete sin callejones', () => {
     fletes = [{ ...FLETE, paso: 'contratado', dia: '2099-12-28' } as AcuerdoMio];
     const f = formulario('2099-12-28');
     expect(await screen.findByText('Ya tienes un flete ese día')).toBeTruthy();
+    // C-CAMIONES-SOLO-SECTOR: ve de qué sector a cuál, y no lo puede escribir: la dirección es del cliente.
+    expect(document.body.textContent).toContain('Uno A');
+    expect(document.body.textContent).toContain('Dos B');
+    expect(screen.queryByDisplayValue('Uno A')).toBeNull();
+    expect(screen.queryByDisplayValue('Dos B')).toBeNull();
     f.unmount();
     formulario('2099-12-29');
     await respirar();

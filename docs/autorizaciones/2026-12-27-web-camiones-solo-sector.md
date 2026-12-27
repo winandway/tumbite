@@ -19,6 +19,10 @@ El servidor deja de mandar la dirección antes del acuerdo (C-CAMIONES-SOLO-SECT
 
 Es solo texto. Tiene que salir en la misma publicación que el servidor: si saliera antes, prometería algo que todavía no pasa.
 
+Límite aceptado por Gerencia (27 dic 2026): si el cliente escribe su dirección en «qué llevas» o en el chat, el conductor la lee antes del acuerdo. Ese texto libre no se tapa, y la política lo dice.
+
+Cuándo sale: después del visto del revisor y de staging, y solo con la palabra de Gerencia para el tren, cuando el primer flete real esté pagado y cerrado.
+
 ## Cómo se vuelve atrás
 
 Revertir el commit por el tren, junto con el cambio del servidor.

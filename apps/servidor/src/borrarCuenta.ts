@@ -490,8 +490,7 @@ export async function borrarCuenta(
       .bind(u.id),
     db
       .prepare(
-        `UPDATE camiones_acuerdos SET que_lleva = '', recoger = '', entregar = '', recoger_escrito = '',
-         entregar_escrito = '', cambio_nota = '',
+        `UPDATE camiones_acuerdos SET que_lleva = '', recoger = '', entregar = '', cambio_nota = '',
          cancelado_motivo = '', foto_recogida = '',
          estado = CASE WHEN estado IN ('propuesto', 'cambio_pedido') THEN 'retirado' ELSE estado END
          WHERE cliente_id = ?1 OR conductor_id = ?1`,

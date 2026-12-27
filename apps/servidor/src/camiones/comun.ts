@@ -473,12 +473,10 @@ export const SQL_ACUERDO = `SELECT a.*, ${SQL_APARTADA} AS comision_apartada, cl
            FROM camiones_cargas g WHERE g.id = a.carga_id) AS mudanza,
         (SELECT json_group_array(json_object('id', d.id, 'nombre', d.nombre, 'tipo', d.tipo)) FROM
           (SELECT * FROM camiones_documentos WHERE acuerdo_id = a.id ORDER BY creado_en, rowid) d) AS documentos,
-        -- C-CAMIONES-SOLO-SECTOR: lo que él escribió; en los de antes, el sector o la ciudad de la carga.
-        COALESCE(NULLIF(a.recoger_escrito, ''),
-          (SELECT NULLIF(g.recoger_sector, '') FROM camiones_cargas g WHERE g.id = a.carga_id),
+        -- C-CAMIONES-SOLO-SECTOR: el sector de la carga; en las de antes, la ciudad.
+        COALESCE((SELECT NULLIF(g.recoger_sector, '') FROM camiones_cargas g WHERE g.id = a.carga_id),
           (SELECT z.nombre FROM zonas z WHERE z.id = a.zona_id)) AS recoger_visto,
-        COALESCE(NULLIF(a.entregar_escrito, ''),
-          (SELECT NULLIF(g.entregar_sector, '') FROM camiones_cargas g WHERE g.id = a.carga_id),
+        COALESCE((SELECT NULLIF(g.entregar_sector, '') FROM camiones_cargas g WHERE g.id = a.carga_id),
           (SELECT z.nombre FROM zonas z WHERE z.id = a.zona_entrega_id)) AS entregar_visto,
         (SELECT z.zona_horaria FROM zonas z WHERE z.id = a.zona_id) AS zona_horaria,
         (SELECT json_extract(${SQL_FOTOS_PUBLICAS('f')}, '$[0]') FROM camiones_fichas f WHERE f.vehiculo_id = a.vehiculo_id AND f.visible = 1

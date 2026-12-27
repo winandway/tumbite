@@ -6174,8 +6174,6 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "que_lleva",
     "recoger",
     "entregar",
-    "recoger_escrito",
-    "entregar_escrito",
     "dia",
     "precio",
     "moneda",
