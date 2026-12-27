@@ -1,0 +1,15 @@
+# TEMPORAL, solo en esta rama gemela: las pruebas de la emergencia con el arreglo. Nunca va a main.
+name: verde-emergencia
+on:
+  push:
+    branches: ['prueba-verde-emergencia-26dic']
+permissions:
+  contents: read
+jobs:
+  verde:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/dependencias
+      - run: npx vitest run --project servidor emergenciaUbicacion smsVenezuela panico smsEquipo seguridadRepartidor seguridadViaje viajesPasajero viajeTercero lineas modeloZona alcanceRutas esquema borradoEsquema mensajes --reporter=default
