@@ -17,7 +17,7 @@ Con lo de antes aprobado, la foto llegaba y nadie se enteraba. Con la identidad 
 
 ## Riesgo y consecuencias
 
-La bandeja puede crecer el primer día con fotos que ya habían llegado. Nadie pierde una aprobación. El reloj envía a revisión hasta diez identidades por hora. No abre plazos ni pausas. Al aprobar una licencia o un seguro nuevos, el papel viejo queda «reemplazado».
+La bandeja puede crecer el primer día con fotos que ya habían llegado. Nadie pierde una aprobación. El reloj envía a revisión hasta diez identidades por hora. No abre plazos ni pausas. Al aprobar una licencia o un seguro nuevos, el papel viejo queda «reemplazado»; con más de un vehículo o licencia donde podría ir la foto, queda revisada y el papel de antes sigue con su vencimiento.
 
 ## Cómo se vuelve atrás
 
@@ -25,4 +25,14 @@ Revertir el commit y publicar. Quedan los pedidos ya cerrados que anotó el relo
 
 ## Respuesta del dueño
 
-(pendiente)
+Contesta: revisor-calidad, dueño de «verificaciones» (27 dic 2026). APROBADO sobre `486140b3198` y el ajuste de textos que va encima, después de devolverlo tres veces.
+
+Qué gana: la foto pedida que llega con lo de antes aprobado entra en la cola con sus botones, y la identidad rechazada se envía sola cuando llega todo lo pedido.
+
+Qué puede romper: la cola puede crecer el primer día con fotos que ya habían llegado. Con más de un vehículo o licencia donde podría ir la foto, «Aprobar» la deja revisada sin reemplazar el papel, que sigue con su vencimiento. Queda un caso muy estrecho, deducido del código: si se cambia el tipo de un vehículo sin aprobar entre mandar la foto y revisarla, podría reemplazarse la licencia equivocada.
+
+¿Puede esperar a la 1.0?: No. Hay gente esperando que miren lo que mandó.
+
+Topes de lecturas: aceptados, bandeja de 850 a 1100 y timbre de 60 a 65.
+
+Queda pendiente: acotar el recorrido de pedidos_reemplazo, sin medir en producción.

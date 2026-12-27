@@ -397,7 +397,7 @@ export const T_KYC = {
     pedidosArriba: 'Le pedimos de nuevo',
     llego:
       'Llegó la foto que le pedimos de nuevo. Lo que ya tenía aprobado sigue valiendo mientras la miras.',
-    llegoAprobada: 'Listo: la foto nueva quedó aprobada.',
+    llegoAprobada: 'Listo: la foto nueva quedó revisada.',
     juntas: 'La cédula y la cara se aprueban juntas: son una sola verificación de identidad.',
     ia: 'Lo que vio la comprobación automática',
     comparoCara: 'Comparó la cara con el documento',
@@ -610,7 +610,7 @@ export const T_KYC = {
     pedidosArriba: 'Requested again',
     llego:
       'The photo we asked for again is here. What was already approved stays valid while you check it.',
-    llegoAprobada: 'Done: the new photo is approved.',
+    llegoAprobada: 'Done: the new photo has been reviewed.',
     juntas: 'The ID and the face are approved together: it is one identity check.',
     ia: 'What the automatic check saw',
     comparoCara: 'Compared the face with the ID',
