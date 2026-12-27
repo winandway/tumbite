@@ -486,6 +486,37 @@ export function puntoBloqueado(lat: unknown, lng: unknown): string | null {
   return CONTORNOS_BLOQUEADOS.find(([, contorno]) => dentro(la, lo, contorno))?.[0] ?? null;
 }
 
+/** Donde «Cuba» es también un barrio o un pueblo: Colombia (Pereira) y Estados Unidos (MO, NY, IL…). */
+const PAISES_CON_OTRA_CUBA = ['CO', 'US'];
+/** Sus cajas [sur, norte, oeste, este]. La de Estados Unidos empieza al norte de la isla. */
+const CAJAS_CON_OTRA_CUBA: readonly (readonly [number, number, number, number])[] = [
+  [-4.3, 12.6, -79.1, -66.8],
+  [24.4, 49.4, -125, -66.9],
+];
+type Punto = { lat?: unknown; lng?: unknown };
+
+/**
+ * «Mz 3 - Cuba» (Pereira) o «15 Water St, Cuba» (Nueva York): la dirección termina en «Cuba» a secas, no
+ * nombra ninguna ciudad de la isla, y su punto (o, sin punto, su país) dice Colombia o Estados Unidos.
+ */
+function esOtraCuba(texto: string | null | undefined, puntos: Punto[], pais?: unknown): boolean {
+  const partes = partesDeDireccion(String(texto ?? ''));
+  if (partes.length < 2 || partes.at(-1) !== 'cuba') return false;
+  const todo = ` ${partes.join(' ')} `;
+  if (
+    [...CIUDADES_A_SECAS, ...CIUDADES_CON_PAIS].some(
+      ([codigo, ...ciudades]) => codigo === 'CU' && ciudades.some((x) => todo.includes(` ${x} `)),
+    )
+  )
+    return false;
+  if (!puntos.length) return PAISES_CON_OTRA_CUBA.includes(String(pais ?? '').toUpperCase());
+  return puntos.every((p) => {
+    const lat = numero(p.lat);
+    const lng = numero(p.lng);
+    return CAJAS_CON_OTRA_CUBA.some(([s, n, o, e]) => lat >= s && lat <= n && lng >= o && lng <= e);
+  });
+}
+
 /**
  * C-LUGARES-SANCIONADOS: la regla ÚNICA para un lugar (una sugerencia, una dirección guardada, un punto
  * elegido). Mira el texto y el punto; con un punto fuera de los lugares bloqueados, el nombre de una
@@ -499,7 +530,7 @@ export function lugarBloqueado(l: {
   const conPunto = Number.isFinite(numero(l.lat)) && Number.isFinite(numero(l.lng));
   return (
     puntoBloqueado(l.lat, l.lng) ??
-    paisDeDireccionBloqueado(l.direccion) ??
+    (conPunto && esOtraCuba(l.direccion, [l]) ? null : paisDeDireccionBloqueado(l.direccion)) ??
     (conPunto ? null : ciudadBloqueadaASecas(l.direccion))
   );
 }
@@ -528,7 +559,15 @@ export function lugarBloqueadoEnDatos(datos: unknown, hondo = 0): string | null 
   const entradas = Object.entries(datos as Record<string, unknown>);
   const porClave = new Map(entradas);
   // Con un punto al lado, decide el punto («La Habana» es también un pueblo de Venezuela).
-  const conPunto = entradas.some(([k, v]) => LATITUD.test(k) && Number.isFinite(numero(v)));
+  const lngDe = (antes: string) =>
+    ['lng', 'Lng', 'lon', 'Lon', 'longitude', 'Longitude', 'longitud', 'Longitud']
+      .map((x) => porClave.get(antes + x))
+      .find((x) => x != null);
+  const puntos = entradas
+    .filter(([k, v]) => LATITUD.test(k) && Number.isFinite(numero(v)))
+    .map(([k, v]) => ({ lat: v, lng: lngDe(LATITUD.exec(k)?.[1] ?? '') }));
+  const conPunto = puntos.length > 0;
+  const pais = entradas.find(([k]) => PAIS.test(k))?.[1];
   for (const [clave, valor] of entradas) {
     // Las áreas dibujadas en el panel llegan como pares [lat, lng].
     if (
@@ -544,15 +583,12 @@ export function lugarBloqueadoEnDatos(datos: unknown, hondo = 0): string | null 
     }
     const m = LATITUD.exec(clave);
     if (m) {
-      const antes = m[1] ?? '';
-      const lng = ['lng', 'Lng', 'lon', 'Lon', 'longitude', 'Longitude', 'longitud', 'Longitud']
-        .map((x) => porClave.get(antes + x))
-        .find((x) => x != null);
-      if (puntoBloqueado(valor, lng)) return clave;
+      if (puntoBloqueado(valor, lngDe(m[1] ?? ''))) return clave;
     }
     if (typeof valor !== 'string' || !valor.trim()) continue;
     if (
       TEXTO_DE_LUGAR.test(clave) &&
+      !esOtraCuba(valor, puntos, pais) &&
       (paisDeDireccionBloqueado(valor) || (!conPunto && ciudadBloqueadaASecas(valor)))
     )
       return clave;
