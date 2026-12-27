@@ -57,6 +57,18 @@ describe('C-CAMIONES-CLASIFICADOS: las guías públicas', () => {
     expect(en).toContain('close your deal');
   });
 
+  it('C-CAMIONES-WEB-Y-APP: al camionero se le dice por dónde entra hoy, no un botón que su app no trae', () => {
+    for (const idioma of ['es', 'en'] as const) {
+      const g = GUIAS_CAMIONES[idioma].conductor;
+      expect(g.pasos[0]).toContain('divoox.com/cargas');
+      expect(g.explicacion[0]).toContain('divoox.com/cargas');
+      expect(JSON.stringify(g)).not.toMatch(/toca «Camiones»|tap “Trucks/);
+    }
+    // Y que entrar por la web cierra la app sin apagar los avisos.
+    expect(GUIAS_CAMIONES.es.conductor.explicacion[1]).toMatch(/se cierra en la app.*avisos/);
+    expect(GUIAS_CAMIONES.en.conductor.explicacion[1]).toMatch(/signs you out of the app.*notices/);
+  });
+
   it('en inglés es una persona en Estados Unidos que contrata en Venezuela, sin ciudades ni pagos de allá', () => {
     const en = JSON.stringify(GUIAS_CAMIONES.en);
     expect(en).toContain('United States');
