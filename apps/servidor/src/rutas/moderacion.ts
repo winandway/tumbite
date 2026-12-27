@@ -211,10 +211,14 @@ async function contenidoDeCamiones(
     return { ref, objeto: 'carga', objetoId: m.carga_id, autorId, texto: m.texto };
   }
   const f = await db
-    .prepare('SELECT conductor_id, nota, foto FROM camiones_fichas WHERE vehiculo_id = ?')
+    .prepare(
+      'SELECT conductor_id, nota, json_array_length(fotos) AS fotos FROM camiones_fichas WHERE vehiculo_id = ?',
+    )
     .bind(ref)
-    .first<{ conductor_id: string; nota: string; foto: string }>();
-  const texto = [f?.nota, f?.foto ? '[foto]' : ''].filter(Boolean).join(' ');
+    .first<{ conductor_id: string; nota: string; fotos: number }>();
+  const texto = [f?.nota, f?.fotos ? (f.fotos === 1 ? '[foto]' : `[${f.fotos} fotos]`) : '']
+    .filter(Boolean)
+    .join(' ');
   if (!f || !texto || f.conductor_id === u.id) throw NO_EXISTE();
   return { ref, objeto: 'camion', objetoId: ref, autorId: f.conductor_id, texto };
 }

@@ -1269,11 +1269,11 @@ describe('Bloque 4: lo que les falta a las pantallas', () => {
     });
     await sql(
       s,
-      "INSERT INTO camiones_fichas (vehiculo_id, conductor_id, foto) VALUES (?, ?, 'camiones/x/aviso-1')",
+      `INSERT INTO camiones_fichas (vehiculo_id, conductor_id, fotos) VALUES (?, ?, json_array('camiones/x/aviso-1'))`,
       ana.camion,
       ana.id,
     );
-    expect((await suyo()).fotoCamion).toContain(`/datos/camiones/${ana.camion}/foto`);
+    expect((await suyo()).fotoCamion).toContain(`/datos/camiones/${ana.camion}/fotos/aviso-1`);
     for (const x of ['recogida', 'en-viaje', 'entregado']) await paso(ana, acuerdo, x);
     await s.yo('POST', `/datos/camiones/acuerdos/${acuerdo}/calificar`, { estrellas: 3 });
     // A ciegas: ella sabe que no ha calificado, pero no lo que le pusieron.

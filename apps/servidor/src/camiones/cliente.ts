@@ -58,6 +58,7 @@ import {
   sqlSinBloqueo,
   zonaDe,
 } from './comun';
+import { clavesDe, servirFoto } from './fotos';
 import {
   type FilaCarga,
   bloquearEnHilo,
@@ -133,23 +134,16 @@ camionesCliente.get('/camiones', async (c) => {
   });
 });
 
-/** La foto del aviso de un camión: pública, la publicó su conductor para que la vean. */
-camionesCliente.get('/camiones/:id/foto', async (c) => {
+/** Una foto del aviso de un camión: pública, la puso su conductor para que la vean. */
+camionesCliente.get('/camiones/:id/fotos/:foto', async (c) => {
   const f = await base(c)
     .prepare(
-      `SELECT foto FROM camiones_fichas f WHERE f.vehiculo_id = ? AND f.visible = 1
+      `SELECT fotos FROM camiones_fichas f WHERE f.vehiculo_id = ? AND f.visible = 1
           AND NOT EXISTS (SELECT 1 FROM contenido_oculto o WHERE o.tipo = 'ficha_camion' AND o.ref = f.vehiculo_id)`,
     )
     .bind(c.req.param('id'))
-    .first<{ foto: string }>();
-  const archivo = f?.foto && c.env.BUCKET ? await c.env.BUCKET.get(f.foto) : null;
-  if (!archivo) throw new ErrorDatos('Esa foto ya no está disponible.', undefined, 404);
-  return new Response(archivo.body, {
-    headers: {
-      'content-type': archivo.httpMetadata?.contentType ?? 'image/jpeg',
-      'cache-control': 'public, max-age=86400',
-    },
-  });
+    .first<{ fotos: string }>();
+  return servirFoto(c.env, clavesDe(f?.fotos), c.req.param('foto'), true);
 });
 
 camionesCliente.get('/camiones/:id', async (c) => {

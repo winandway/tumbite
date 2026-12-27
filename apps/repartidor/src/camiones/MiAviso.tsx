@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Image, ScrollView, Switch, View } from 'react-native';
+import { ScrollView, Switch, View } from 'react-native';
 import { type Idioma, useBorrador } from '@tumbite/compartido';
 import {
   AnchoDriver,
@@ -14,15 +14,14 @@ import {
   Text,
   alSalirTelefono,
   almacenTelefono,
-  useFotoPrivada,
   useSesion,
 } from '@tumbite/movil';
-import { subirFotoDeCamion } from './foto';
+import { FotosDelAviso } from './FotosDelAviso';
 import { CAPACIDAD_MAXIMA_KG, type FichaDeCamion, LARGO_NOTA, type RespuestaFicha } from './logica';
 import { type Fallo, LineaFallo, falloDe, useTextos } from './piezas';
 
 /**
- * C-CAMIONES-CLASIFICADOS — Venezuela. Su aviso en el directorio: la foto, los kilos, una nota corta y
+ * C-CAMIONES-CLASIFICADOS — Venezuela. Su aviso en el directorio: las fotos, los kilos, una nota corta y
  * el interruptor que lo muestra o lo oculta (se guarda al tocarlo).
  */
 export function MiAviso({ alCambiar }: { alCambiar: () => void }) {
@@ -106,14 +105,13 @@ function FichaCamion({
     alSalir: alSalirTelefono,
   });
   const [visible, setVisible] = useState(c.visible);
-  const [ocupado, setOcupado] = useState<'' | 'foto' | 'guardar' | 'visible'>('');
+  const [ocupado, setOcupado] = useState<'' | 'guardar' | 'visible'>('');
   const [malo, setMalo] = useState(false);
   const [listo, setListo] = useState(false);
   const [fallo, setFallo] = useState<Fallo | null>(null);
-  const foto = useFotoPrivada(c.foto || null);
   const kilos = Number(b.valores.capacidad.replace(/\D/g, '') || 0);
 
-  async function hacer(que: 'foto' | 'guardar' | 'visible', orden: () => Promise<unknown>) {
+  async function hacer(que: 'guardar' | 'visible', orden: () => Promise<unknown>) {
     if (ocupado) return false;
     setOcupado(que);
     setFallo(null);
@@ -153,16 +151,6 @@ function FichaCamion({
     )
       setVisible(!v);
   };
-  const ponerFoto = (origen: 'camara' | 'archivos') =>
-    void hacer('foto', () =>
-      subirFotoDeCamion(
-        api,
-        idioma,
-        origen,
-        `/datos/conductor/camiones/ficha/foto?vehiculo=${encodeURIComponent(c.vehiculoId)}`,
-      ),
-    );
-
   return (
     <BloqueDriver testID={`camiones-ficha-${c.vehiculoId}`} estilo={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
@@ -175,34 +163,7 @@ function FichaCamion({
         {c.estado === 'aprobado' ? null : <EstadoPapelDriver texto={t.enRevision} tono="ambar" />}
       </View>
       {c.estado === 'aprobado' ? null : <Text style={LETRA.secundario}>{t.enRevisionTexto}</Text>}
-      {typeof foto === 'string' ? (
-        <Image
-          source={{ uri: foto }}
-          accessibilityLabel={c.nombre}
-          resizeMode="cover"
-          style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 12 }}
-          testID="camiones-foto"
-        />
-      ) : (
-        <Text style={LETRA.secundario} testID="camiones-sin-foto">
-          {!c.foto ? t.sinFoto : foto === null ? t.cargando : visible ? t.fotoMal : t.mostrarNo}
-        </Text>
-      )}
-      <BotonDriver
-        variante="negro"
-        icono="camera-outline"
-        texto={ocupado === 'foto' ? t.subiendo : t.tomarFoto}
-        cargando={ocupado === 'foto'}
-        alTocar={() => ponerFoto('camara')}
-        testID={`camiones-tomar-foto-${c.vehiculoId}`}
-      />
-      <BotonDriver
-        variante="borde"
-        icono="images-outline"
-        texto={t.elegirFoto}
-        alTocar={() => ponerFoto('archivos')}
-        testID={`camiones-elegir-foto-${c.vehiculoId}`}
-      />
+      <FotosDelAviso c={c} idioma={idioma} recargar={recargar} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={LETRA.cuerpoFuerte}>{t.mostrar}</Text>

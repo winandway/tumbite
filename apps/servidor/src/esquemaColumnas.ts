@@ -5999,7 +5999,7 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "vehiculo_id",
     "conductor_id",
     "capacidad_kg",
-    "foto",
+    "fotos",
     "nota",
     "visible",
     "creado_en",

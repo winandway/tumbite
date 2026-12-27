@@ -340,6 +340,8 @@ describe('C-CAMIONES-DISENO-APROBADO · las piezas de cada pantalla, en su orden
 
   it('la ficha del camión', () => {
     const f = leer('PantallaCamion.tsx');
+    // C-CAMIONES-GALERIA: con fotos se deslizan y se abren en grande; sin fotos, el dibujo de siempre.
+    enOrden(f, ['camion.fotos?.length ?', '<TiraDeFotos', 'alTocar={setGrande}', '<FotoCamion']);
     enOrden(trozo(f, '<FotoCamion'), [
       '{camion.nombre}',
       't.carga(',

@@ -9298,8 +9298,8 @@ CREATE TABLE IF NOT EXISTS camiones_fichas (
   vehiculo_id TEXT PRIMARY KEY REFERENCES vehiculos(id),
   conductor_id TEXT NOT NULL REFERENCES usuarios(id),
   capacidad_kg INTEGER NOT NULL DEFAULT 0 CHECK (capacidad_kg BETWEEN 0 AND 60000),
-  -- Clave del archivo de la foto del aviso ('' = el dibujo de su tipo).
-  foto TEXT NOT NULL DEFAULT '',
+  -- C-CAMIONES-GALERIA: las claves de sus fotos, en orden, en JSON (hasta diez). La primera es la portada.
+  fotos TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(fotos)),
   nota TEXT NOT NULL DEFAULT '',
   visible INTEGER NOT NULL DEFAULT 1 CHECK (visible IN (0, 1)),
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),

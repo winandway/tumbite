@@ -4,6 +4,7 @@ export { formateadorGuardado } from './fechasRapidas';
 export * from './almacen';
 export * from './sesion';
 export * from './fotoPrivada';
+export * from './Galeria';
 export * from './PantallaCarga';
 export * from './useSondeo';
 export * from './ui';

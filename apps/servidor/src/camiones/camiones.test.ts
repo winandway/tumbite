@@ -78,6 +78,7 @@ describe('C-CAMIONES-CLASIFICADOS (a): los camiones registrados de la ciudad se 
       verificado: true,
       carroceria: 'camion_350',
       foto: '',
+      fotos: [],
       estrellas: null,
       viajes: 0,
     });
@@ -1810,7 +1811,9 @@ describe('reportar y bloquear en el chat de Camiones', () => {
       vehiculoId: ana.camion,
       nota: 'Nota fea de prueba',
     });
-    await s.m.DB.prepare("UPDATE camiones_fichas SET foto = 'camiones/x' WHERE vehiculo_id = ?")
+    await s.m.DB.prepare(
+      'UPDATE camiones_fichas SET fotos = \'["camiones/x/aviso-1"]\' WHERE vehiculo_id = ?',
+    )
       .bind(ana.camion)
       .run();
     expect((await reportar(ana)).estado).toBe(404);
@@ -1831,6 +1834,6 @@ describe('reportar y bloquear en el chat de Camiones', () => {
     expect((await ficha()).foto).not.toBe('');
     await s.equipo('POST', `/datos/admin/reportes/${fila.id}/accion`, { accion: 'ocultar' });
     expect(await ficha()).toMatchObject({ nota: '', foto: '' });
-    expect((await s.yo('GET', `/datos/camiones/${ana.camion}/foto`)).estado).toBe(404);
+    expect((await s.yo('GET', `/datos/camiones/${ana.camion}/fotos/aviso-1`)).estado).toBe(404);
   });
 });

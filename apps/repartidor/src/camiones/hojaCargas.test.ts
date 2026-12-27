@@ -24,6 +24,7 @@ vi.mock('expo-notifications', () => ({
 }));
 vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
 vi.mock('./foto', () => ({ subirFotoDeCamion: vi.fn() }));
+vi.mock('./FotosDelAviso', () => ({ FotosDelAviso: () => null }));
 vi.mock('react-native', () => {
   const caja = (p: P) =>
     createElement(

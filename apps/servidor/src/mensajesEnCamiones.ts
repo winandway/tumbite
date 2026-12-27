@@ -44,6 +44,19 @@ export const MENSAJES_EN_CAMIONES: [string, string][] = [
   ],
   ['Esa carga ya no está abierta.', 'That load is no longer open.'],
   [
+    'No pudimos recibir esa foto. Vuelve a elegirla.',
+    'We couldn’t receive that photo. Choose it again.',
+  ],
+  [
+    'Tu camión ya tiene 10 fotos. Borra una para agregar otra.',
+    'Your truck already has 10 photos. Delete one to add another.',
+  ],
+  [
+    'Tus fotos cambiaron. Míralas de nuevo y ordénalas.',
+    'Your photos changed. Take another look and reorder them.',
+  ],
+  ['Ese vehículo no sale en Camiones.', 'That vehicle doesn’t show in Trucks.'],
+  [
     'Contesta la carga con tu precio y podrás escribirle al cliente.',
     'Reply to the load with your price and you’ll be able to message the customer.',
   ],

@@ -68,7 +68,8 @@ export type FichaDeCamion = {
   capacidad: string;
   nota: string;
   visible: boolean;
-  foto: string;
+  /** C-CAMIONES-GALERIA: hasta diez, en orden; la primera es la portada. */
+  fotos: { id: string; url: string }[];
 };
 export type RespuestaFicha = {
   zona: { id: string; nombre: string } | null;

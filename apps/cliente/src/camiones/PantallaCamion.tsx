@@ -2,7 +2,17 @@ import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { type CamionPublico, ErrorApi } from '@tumbite/compartido';
-import { Boton, BotonReportar, COLOR, LETRA, RADIO, Text, useSesion } from '@tumbite/movil';
+import {
+  Boton,
+  BotonReportar,
+  COLOR,
+  FotosEnGrande,
+  LETRA,
+  RADIO,
+  Text,
+  TiraDeFotos,
+  useSesion,
+} from '@tumbite/movil';
 import { EstadoDeCarga, PantallaDeCamiones } from './Armazon';
 import {
   EstadoConexion,
@@ -27,6 +37,7 @@ export function PantallaCamion() {
   const [camion, setCamion] = useState<CamionPublico | null>(null);
   const [error, setError] = useState('');
   const [fallo, setFallo] = useState(false);
+  const [grande, setGrande] = useState<number | null>(null);
 
   const cargar = useCallback(
     () =>
@@ -76,9 +87,27 @@ export function PantallaCamion() {
         <EstadoDeCarga idioma={idioma} fallo={fallo} reintentar={() => void cargar()} />
       ) : (
         <>
-          <FotoCamion
-            camion={camion}
-            estilo={{ width: '100%', height: camion.conectado ? 180 : 150 }}
+          {camion.fotos?.length ? (
+            <View style={{ borderRadius: RADIO.m, overflow: 'hidden' }}>
+              <TiraDeFotos
+                fotos={camion.fotos}
+                alto={200}
+                idioma={idioma}
+                alTocar={setGrande}
+                testID="camiones-galeria"
+              />
+            </View>
+          ) : (
+            <FotoCamion
+              camion={camion}
+              estilo={{ width: '100%', height: camion.conectado ? 180 : 150 }}
+            />
+          )}
+          <FotosEnGrande
+            fotos={camion.fotos ?? []}
+            abierta={grande}
+            idioma={idioma}
+            alCerrar={() => setGrande(null)}
           />
           <Text style={LETRA.titulo} accessibilityRole="header">
             {camion.nombre}

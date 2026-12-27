@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   CARROCERIAS_CAMION,
   CONFIG_CAMIONES_FABRICA,
+  FOTOS_POR_CAMION,
   PAISES_CAMIONES,
   SERVICIO_CAMIONES,
   configCamiones,
@@ -26,6 +27,7 @@ import {
   leerConfig,
   zonaDe,
 } from './comun';
+import { agregarFoto, fotosDe, idDeFoto, leerImagen, quitarFoto, servirFoto } from './fotos';
 import { anularComision, cobrarSinTumbar, estadoDeComision } from './trato';
 
 /**
@@ -339,5 +341,79 @@ camionesEquipo.post('/admin/camiones/acuerdos/:id/sin-comision', async (c) => {
   const a = await acuerdoPorId(db, c.req.param('id'));
   if (!a) throw new ErrorDatos('No encontramos ese acuerdo.', undefined, 404);
   await anularComision(db, a, admin.id, motivo);
+  return c.json({ ok: true });
+});
+
+// ---------------------------------------------------------------- las fotos del aviso de un camión
+
+/** El camión, si es de los que salen en Camiones. El alcance por zona lo pone la ruta (rutasAdmin). */
+async function camionDelEquipo(db: D1Database, vehiculoId: string) {
+  const v = await db
+    .prepare(
+      `SELECT id, conductor_id AS conductorId FROM vehiculos
+        WHERE id = ? AND tipo = 'carro' AND estado != 'retirado' AND carroceria IN (${LISTA})`,
+    )
+    .bind(vehiculoId)
+    .first<{ id: string; conductorId: string }>();
+  if (!v) throw new ErrorDatos('Ese vehículo no sale en Camiones.', undefined, 404);
+  return v;
+}
+
+const auditarFoto = (
+  db: D1Database,
+  actor: string,
+  accion: string,
+  vehiculo: string,
+  foto: string,
+) =>
+  db
+    .prepare(
+      `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, 'null', ?)`,
+    )
+    .bind(actor, accion, `vehiculo:${vehiculo}`, JSON.stringify({ foto }))
+    .run();
+
+camionesEquipo.get('/admin/vehiculos/:id/galeria', async (c) => {
+  exigir(c, 'admin');
+  const db = base(c);
+  const v = await camionDelEquipo(db, c.req.param('id'));
+  c.header('cache-control', 'private, no-store');
+  return c.json({
+    maximo: FOTOS_POR_CAMION,
+    fotos: (await fotosDe(db, v.id)).map((k) => ({
+      id: idDeFoto(k),
+      url: `/datos/admin/vehiculos/${encodeURIComponent(v.id)}/galeria/${idDeFoto(k)}`,
+    })),
+  });
+});
+
+/** El equipo sube una foto en nombre del conductor. Queda quién, en qué camión y cuándo. */
+camionesEquipo.post('/admin/vehiculos/:id/galeria', async (c) => {
+  const admin = exigir(c, 'admin');
+  const db = base(c);
+  const v = await camionDelEquipo(db, c.req.param('id'));
+  const r = await agregarFoto(
+    db,
+    { vehiculoId: v.id, conductorId: v.conductorId, subida: c.req.query('subida') },
+    await leerImagen(c),
+  );
+  if (r.nueva) await auditarFoto(db, admin.id, 'camiones.foto_agregada', v.id, r.id);
+  return c.json({ ok: true, id: r.id }, r.nueva ? 201 : 200);
+});
+
+camionesEquipo.get('/admin/vehiculos/:id/galeria/:foto', async (c) => {
+  exigir(c, 'admin');
+  const db = base(c);
+  const v = await camionDelEquipo(db, c.req.param('id'));
+  return servirFoto(c.env, await fotosDe(db, v.id), c.req.param('foto'), false);
+});
+
+camionesEquipo.delete('/admin/vehiculos/:id/galeria/:foto', async (c) => {
+  const admin = exigir(c, 'admin');
+  const db = base(c);
+  const v = await camionDelEquipo(db, c.req.param('id'));
+  const foto = c.req.param('foto');
+  if (await quitarFoto(c.env, db, v.id, foto))
+    await auditarFoto(db, admin.id, 'camiones.foto_quitada', v.id, foto);
   return c.json({ ok: true });
 });

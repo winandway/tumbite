@@ -19,6 +19,7 @@ import { SQL_CONECTADO_REAL } from '../conectadosReales';
 import { idiomaDeLaPeticion } from '../mensajesEn';
 import { estadoServicioEnZona } from '../rutas/servicios';
 import { ErrorDatos } from '../validar';
+import { clavesDe, idDeFoto } from './fotos';
 
 /**
  * C-CAMIONES-CLASIFICADOS (26 dic 2026, orden de Richard por Gerencia) — Venezuela, visible desde
@@ -152,7 +153,7 @@ type FilaCamion = {
   modelo: string;
   nombre: string;
   capacidadKg: number | null;
-  foto: string | null;
+  fotos: string | null;
   nota: string | null;
   oculta: number;
   conectado: number;
@@ -161,13 +162,12 @@ type FilaCamion = {
   viajes: number;
   ciudad: string;
   zonaId: string;
-  actualizado: string | null;
 };
 
 const SQL_CAMION = (
   dias: string,
 ) => `SELECT v.id, u.id AS conductorId, v.carroceria, v.marca, v.modelo, u.nombre,
-        f.capacidad_kg AS capacidadKg, f.foto, f.nota, f.actualizado_en AS actualizado,
+        f.capacidad_kg AS capacidadKg, f.fotos, f.nota,
         EXISTS (SELECT 1 FROM contenido_oculto oc WHERE oc.tipo = 'ficha_camion' AND oc.ref = v.id) AS oculta,
         CASE WHEN ${SQL_CONECTADO_REAL} THEN 1 ELSE 0 END AS conectado,
         ${SQL_ESTRELLAS(dias, 'AVG(q.estrellas)')} AS estrellas,
@@ -184,7 +184,13 @@ const SQL_CAMION = (
   WHERE v.tipo = 'carro' AND v.estado = 'aprobado' AND v.carroceria IN (${LISTA_CARROCERIAS})
     AND COALESCE(f.visible, 1) = 1`;
 
+/** La dirección pública de una foto: su nombre no se repite, así que la caché nunca muestra una vieja. */
+const rutaDeFoto = (vehiculoId: string, clave: string) =>
+  `/datos/camiones/${vehiculoId}/fotos/${idDeFoto(clave)}`;
+
 function aPublico(r: FilaCamion, idioma: Idioma): CamionPublico {
+  // Si el equipo ocultó el aviso (lo reportaron), el camión sigue saliendo, sin su nota ni sus fotos.
+  const fotos = r.oculta ? [] : clavesDe(r.fotos).map((k) => rutaDeFoto(r.id, k));
   return {
     id: r.id,
     nombre: nombreDeCamion(r.carroceria, idioma),
@@ -193,12 +199,8 @@ function aPublico(r: FilaCamion, idioma: Idioma): CamionPublico {
     ciudad: r.ciudad,
     zonaId: r.zonaId,
     conectado: r.conectado === 1,
-    // La dirección cambia cuando el conductor cambia la foto, así el celular no muestra la vieja.
-    // Si el equipo ocultó el aviso (lo reportaron), el camión sigue saliendo, sin su nota ni su foto.
-    foto:
-      r.foto && !r.oculta
-        ? `/datos/camiones/${r.id}/foto?v=${encodeURIComponent(r.actualizado ?? '')}`
-        : '',
+    foto: fotos[0] ?? '',
+    fotos,
     conductor: primerNombre(r.nombre),
     nota: r.oculta ? '' : (r.nota ?? ''),
     // Solo entran al directorio los aprobados: conductor (identidad), documentos y vehículo.
@@ -327,7 +329,7 @@ export type FilaAcuerdo = {
   conductor?: string;
   peso_kg?: number | null;
   zona_horaria?: string;
-  /** Cuándo cambió la ficha del camión, si tiene una foto que se puede mostrar. */
+  /** La clave de la portada del camión, si tiene una foto que se puede mostrar. */
   foto_camion?: string | null;
   /** El problema abierto más reciente, en JSON. */
   problema?: string | null;
@@ -364,7 +366,7 @@ export const SQL_APARTADA = `(SELECT COALESCE(SUM(l.monto), 0) FROM libro l
 export const SQL_ACUERDO = `SELECT a.*, ${SQL_APARTADA} AS comision_apartada, cl.nombre AS cliente, co.nombre AS conductor,
         (SELECT g.peso_kg FROM camiones_cargas g WHERE g.id = a.carga_id) AS peso_kg,
         (SELECT z.zona_horaria FROM zonas z WHERE z.id = a.zona_id) AS zona_horaria,
-        (SELECT f.actualizado_en FROM camiones_fichas f WHERE f.vehiculo_id = a.vehiculo_id AND f.visible = 1 AND f.foto != ''
+        (SELECT json_extract(f.fotos, '$[0]') FROM camiones_fichas f WHERE f.vehiculo_id = a.vehiculo_id AND f.visible = 1
             AND NOT EXISTS (SELECT 1 FROM contenido_oculto oc WHERE oc.tipo = 'ficha_camion' AND oc.ref = f.vehiculo_id)) AS foto_camion,
         (SELECT json_object('texto', p.texto, 'de', p.de, 'creadoEn', p.creado_en) FROM camiones_problemas p
           WHERE p.acuerdo_id = a.id AND p.resuelto_en IS NULL ORDER BY p.creado_en DESC, p.rowid DESC LIMIT 1) AS problema,
@@ -426,9 +428,7 @@ export function acuerdoPublico(
     conductor: primerNombre(a.conductor),
     cliente: primerNombre(a.cliente),
     camion: nombreDeCamion(a.carroceria, idioma),
-    fotoCamion: a.foto_camion
-      ? `/datos/camiones/${a.vehiculo_id}/foto?v=${encodeURIComponent(a.foto_camion)}`
-      : '',
+    fotoCamion: a.foto_camion ? rutaDeFoto(a.vehiculo_id, a.foto_camion) : '',
     pesoKg: a.peso_kg ?? null,
     miCalificacion: mia ?? null,
     calificacionRecibida: seVe ? recibida : null,

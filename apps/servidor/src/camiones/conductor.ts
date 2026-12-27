@@ -4,6 +4,7 @@ import {
   CARROCERIAS_CAMION,
   type CargaPerdida,
   type ConfigCamiones,
+  FOTOS_POR_CAMION,
   FRASE_PAGO,
   FRASE_PAGO_DESDE_FUERA,
   LARGO_LUGAR,
@@ -17,14 +18,24 @@ import {
   primerNombre,
   repartoDeAcuerdo,
 } from '@tumbite/compartido';
-import { nuevoId } from '../cripto';
 import type { Env } from '../env';
-import { MAX_FOTO_BYTES, tipoReal } from '../rutas/fotos';
+import { nuevoId } from '../cripto';
+import { guardarFoto } from '../fotoLimpia';
 import { bloqueo, bloqueoEntre } from '../rutas/moderacion';
 import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { avisarA } from './avisos';
+import {
+  agregarFoto,
+  clavesDe,
+  fotosDe,
+  idDeFoto,
+  leerImagen,
+  ordenarFotos,
+  quitarFoto,
+  servirFoto,
+} from './fotos';
 import {
   CuerpoCalificar,
   CuerpoMensaje,
@@ -101,7 +112,7 @@ camionesConductor.get('/conductor/camiones/ficha', async (c) => {
     .prepare(
       `SELECT v.id AS vehiculoId, v.estado, v.carroceria, v.marca, v.modelo, v.placa,
               COALESCE(f.capacidad_kg, 0) AS capacidadKg, COALESCE(f.nota, '') AS nota,
-              COALESCE(f.visible, 1) AS visible, COALESCE(f.foto, '') AS foto, f.actualizado_en AS actualizado
+              COALESCE(f.visible, 1) AS visible, f.fotos
          FROM vehiculos v LEFT JOIN camiones_fichas f ON f.vehiculo_id = v.id
         WHERE v.conductor_id = ? AND v.tipo = 'carro' AND v.estado != 'retirado' AND v.carroceria IN (${LISTA})
         ORDER BY v.creado_en LIMIT 10`,
@@ -117,8 +128,7 @@ camionesConductor.get('/conductor/camiones/ficha', async (c) => {
       capacidadKg: number;
       nota: string;
       visible: number;
-      foto: string;
-      actualizado: string | null;
+      fotos: string | null;
     }>();
   const vivo = await db
     .prepare(
@@ -152,9 +162,10 @@ camionesConductor.get('/conductor/camiones/ficha', async (c) => {
       capacidad: capacidadDeCamion(r.carroceria, r.capacidadKg, idioma),
       nota: r.nota,
       visible: r.visible === 1,
-      foto: r.foto
-        ? `/datos/camiones/${r.vehiculoId}/foto?v=${encodeURIComponent(r.actualizado ?? '')}`
-        : '',
+      fotos: clavesDe(r.fotos).map((k) => ({
+        id: idDeFoto(k),
+        url: `/datos/conductor/camiones/ficha/fotos/${idDeFoto(k)}?vehiculo=${encodeURIComponent(r.vehiculoId)}`,
+      })),
     })),
   });
 });
@@ -212,48 +223,49 @@ camionesConductor.put('/conductor/camiones/ficha', async (c) => {
   return c.json({ ok: true });
 });
 
-async function leerImagen(c: { env: Env; req: { arrayBuffer: () => Promise<ArrayBuffer> } }) {
-  if (!c.env.BUCKET)
-    throw new ErrorDatos(
-      'El almacén de fotos no está disponible en este momento. Intenta más tarde.',
-      undefined,
-      503,
-    );
-  const bytes = new Uint8Array(await c.req.arrayBuffer());
-  if (bytes.byteLength === 0)
-    throw new ErrorDatos('Falta la foto. Tómala y vuelve a intentar.', 'foto', 400);
-  if (bytes.byteLength > MAX_FOTO_BYTES)
-    throw new ErrorDatos('La foto pesa demasiado. El máximo es 3 MB.', 'foto', 413);
-  const tipo = tipoReal(bytes);
-  if (!tipo) throw new ErrorDatos('Sube una foto en JPG, PNG o WebP.', 'foto', 415);
-  return { bytes, tipo, bucket: c.env.BUCKET };
-}
+/** Una foto más para su aviso. La app manda cada una por su lado y con su marca (`subida`). */
+camionesConductor.post('/conductor/camiones/ficha/fotos', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const db = base(c);
+  const vehiculoId = await camionPropio(db, String(c.req.query('vehiculo') ?? ''), u.id);
+  const r = await agregarFoto(
+    db,
+    { vehiculoId, conductorId: u.id, subida: c.req.query('subida') },
+    await leerImagen(c),
+  );
+  return c.json({ ok: true, id: r.id }, r.nueva ? 201 : 200);
+});
 
-/** La foto del aviso: la que el conductor quiere mostrar de su camión (la del registro no se publica). */
-camionesConductor.post('/conductor/camiones/ficha/foto', async (c) => {
+camionesConductor.put('/conductor/camiones/ficha/fotos', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const db = base(c);
+  const d = await leerCuerpo(
+    c,
+    z
+      .object({
+        vehiculoId: z.string().trim().min(1).max(64),
+        orden: z.array(z.string().max(160)).max(FOTOS_POR_CAMION),
+      })
+      .strict(),
+  );
+  await ordenarFotos(db, await camionPropio(db, d.vehiculoId, u.id), d.orden);
+  return c.json({ ok: true });
+});
+
+camionesConductor.delete('/conductor/camiones/ficha/fotos/:foto', async (c) => {
   const u = exigir(c, 'repartidor');
   const db = base(c);
   const id = await camionPropio(db, String(c.req.query('vehiculo') ?? ''), u.id);
-  const foto = await leerImagen(c);
-  const clave = `camiones/${u.id}/aviso-${nuevoId()}`;
-  await foto.bucket.put(clave, foto.bytes, { httpMetadata: { contentType: foto.tipo } });
-  const anterior = await db
-    .prepare('SELECT foto FROM camiones_fichas WHERE vehiculo_id = ?')
-    .bind(id)
-    .first<{ foto: string }>();
-  await db
-    .prepare(
-      `INSERT INTO camiones_fichas (vehiculo_id, conductor_id, foto) VALUES (?, ?, ?)
-       ON CONFLICT(vehiculo_id) DO UPDATE SET foto = excluded.foto, actualizado_en = datetime('now')`,
-    )
-    .bind(id, u.id, clave)
-    .run();
-  // La foto anterior no se deja suelta en el almacén.
-  if (anterior?.foto && anterior.foto !== clave)
-    await foto.bucket
-      .delete(anterior.foto)
-      .catch((e: unknown) => console.error('camiones: borrar la foto anterior', String(e)));
-  return c.json({ ok: true }, 201);
+  await quitarFoto(c.env, db, id, c.req.param('foto'));
+  return c.json({ ok: true });
+});
+
+/** Su propia foto, también con el aviso oculto: así la puede ordenar y borrar. */
+camionesConductor.get('/conductor/camiones/ficha/fotos/:foto', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const db = base(c);
+  const id = await camionPropio(db, String(c.req.query('vehiculo') ?? ''), u.id);
+  return servirFoto(c.env, await fotosDe(db, id), c.req.param('foto'), false);
 });
 
 // ---------------------------------------------------------------- las cargas de su ciudad
@@ -956,7 +968,7 @@ camionesConductor.post('/conductor/camiones/acuerdos/:id/foto-recogida', async (
   if (a.estado !== 'aceptado') throw new ErrorDatos('Ese flete ya no está activo.', undefined, 409);
   const foto = await leerImagen(c);
   const clave = `camiones/${u.id}/recogida-${a.id}`;
-  await foto.bucket.put(clave, foto.bytes, { httpMetadata: { contentType: foto.tipo } });
+  await guardarFoto(foto.bucket, clave, foto.bytes, foto.tipo);
   await db
     .prepare(
       "UPDATE camiones_acuerdos SET foto_recogida = ?, actualizado_en = datetime('now') WHERE id = ?",

@@ -282,8 +282,10 @@ export interface CamionPublico {
   ciudad: string;
   zonaId: string;
   conectado: boolean;
-  /** Dirección de la foto del aviso; vacío = se pinta el dibujo de su tipo. */
+  /** Dirección de la portada (la primera de `fotos`); vacío = se pinta el dibujo de su tipo. */
   foto: string;
+  /** Todas las fotos de su aviso, en orden. */
+  fotos?: string[];
   conductor: string;
   nota: string;
   /** Conductor, documentos y vehículo aprobados por Divoox. */
@@ -465,6 +467,8 @@ export const MARCA_VERIFICADO = {
   },
 } as const;
 
+/** C-CAMIONES-GALERIA (Richard, 26 dic 2026): «hasta 10 fotos» por camión. */
+export const FOTOS_POR_CAMION = 10;
 export const LARGO_QUE_LLEVA = 200;
 export const LARGO_LUGAR = 160;
 export const LARGO_MENSAJE = 300;
