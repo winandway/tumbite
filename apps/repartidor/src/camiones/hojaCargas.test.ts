@@ -1,5 +1,13 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { type ReactNode, createElement, useEffect, useRef } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -157,7 +165,7 @@ vi.mock('@tumbite/movil', () => {
 });
 import { Camiones } from './Camiones';
 import { FormularioAcuerdo } from './FormularioAcuerdo';
-import { huecoDelTeclado } from './FondoHoja';
+import { huecoDelTeclado, loQueFaltaBajar, useBotonALaVista } from './teclado';
 import { HojaCargas } from './HojaCargas';
 import { MisFletes } from './MisFletes';
 import type { AcuerdoMio, CargaParaMi, FichaDeCamion, RespuestaCargas } from './logica';
@@ -403,6 +411,32 @@ describe('C-CAMIONES-CLASIFICADOS: «Cargas para tu camión» salta sola', () =>
     expect(fondo.style.paddingBottom).toBe('0px');
   });
 
+  it('al salir la ganancia, la lista baja lo justo para que se vea el botón; sin teclado no se mueve', async () => {
+    const espera = () => act(() => new Promise((r) => setTimeout(r, 120)));
+    expect(loQueFaltaBajar(500, 0, 600)).toBe(0);
+    expect(loQueFaltaBajar(700, 0, 600)).toBe(112);
+    expect(loQueFaltaBajar(700, 112, 600)).toBe(0);
+    const { result } = renderHook(() => useBotonALaVista());
+    const scrollTo = vi.fn();
+    result.current.lista.current = { scrollTo } as never;
+    act(() => result.current.midio(400));
+    act(() => result.current.alMover(380));
+    act(() => teclado.get('keyboardDidShow')?.({ endCoordinates: { height: 300 } }));
+    expect(result.current.escribiendo).toBe(true);
+    await espera();
+    expect(scrollTo).not.toHaveBeenCalled();
+    // Aparece la tarjeta verde y empuja el botón debajo de lo que se ve: baja una vez, con lo último.
+    act(() => result.current.alMover(900));
+    act(() => result.current.alMover(600));
+    await espera();
+    expect(scrollTo.mock.calls).toEqual([[{ y: 212, animated: true }]]);
+    act(() => teclado.get('keyboardDidHide')?.({ endCoordinates: { height: 0 } }));
+    scrollTo.mockClear();
+    act(() => result.current.alMover(900));
+    await espera();
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
   it('si el teléfono ya encogió la ventana, solo se suma lo que falta', () => {
     expect(huecoDelTeclado(300, 800, 800)).toBe(300);
     expect(huecoDelTeclado(300, 800, 500)).toBe(0);
@@ -419,7 +453,10 @@ describe('C-CAMIONES-CLASIFICADOS: «Cargas para tu camión» salta sola', () =>
     expect(ganancia.getAttribute('data-verde')).toBe('true');
     fireEvent.click(screen.getByTestId('camiones-hoja-enviar-c1'));
     expect((await screen.findByTestId('camiones-hoja-enviado')).textContent).toContain('Ana');
-    // C-CAMIONES-LEVES-ANDROID: enviado no es acordado.
+    // C-CAMIONES-LEVES-ANDROID: enviado no es acordado, y se le dice que falta la respuesta.
+    expect(screen.getByTestId('camiones-hoja-enviado').textContent).toContain(
+      'Te avisamos cuando conteste',
+    );
     expect(screen.getByText('Tu precio')).toBeTruthy();
     expect(screen.queryByText('Precio acordado')).toBeNull();
     expect(pedir).toHaveBeenCalledWith('PUT', '/datos/conductor/camiones/cargas/c1/respuesta', {
@@ -542,6 +579,19 @@ describe('C-CAMIONES-CLASIFICADOS: el flete sin callejones', () => {
     );
     await waitFor(() => expect(screen.queryByTestId('camiones-hoja-problema')).toBeNull());
   });
+
+  it.each(['propuesto', 'cambio_pedido'] as const)(
+    'C-CAMIONES-LEVES-ANDROID: con el acuerdo %s todavía no dice «Precio acordado»',
+    async (estado) => {
+      const cambio = { nota: 'Otro día', precio: null };
+      await verFletes({ estado, paso: null, cambio } as unknown as Partial<AcuerdoMio>);
+      expect(screen.getByText('Tu precio')).toBeTruthy();
+      expect(screen.queryByText('Precio acordado')).toBeNull();
+      cleanup();
+      await verFletes({ paso: 'contratado' });
+      expect(screen.getByText('Precio acordado')).toBeTruthy();
+    },
+  );
 
   it('abre los papeles que le dejó el cliente; sin papeles no sale nada', async () => {
     const papel = { id: 'd1', nombre: 'Inventario', tipo: 'application/pdf' };

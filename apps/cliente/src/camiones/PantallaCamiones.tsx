@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { type CamionPublico, type CargaPublicada, nombrePais } from '@tumbite/compartido';
 import {
   Boton,
@@ -18,6 +18,7 @@ import { Caja, EstadoDeCarga, PantallaDeCamiones, volverDeCamiones } from './Arm
 import { type ContratoVivo, TarjetaViva } from './TarjetaViva';
 import { EstadoConexion, FotoCamion } from './piezas';
 import { tusCargas } from './logica';
+import { useALaVista } from './useALaVista';
 import { cargaConPeso, diaLargo, textosCamiones } from './textos';
 
 type Ciudad = { id: string; nombre: string; pais: string; estado?: string; camiones?: number };
@@ -97,13 +98,7 @@ export function PantallaCamiones() {
     setContratos(vivos.contratos);
   }, [api]);
   // Al volver de una carga (cerrada, cambiada o contratada) la lista se lee ya, sin esperar el sondeo.
-  const [aLaVista, setALaVista] = useState(false);
-  useFocusEffect(
-    useCallback(() => {
-      setALaVista(true);
-      return () => setALaVista(false);
-    }, []),
-  );
+  const aLaVista = useALaVista();
   useSondeo(cargarMias, 30_000, aLaVista && Boolean(usuario));
 
   const cargar = useCallback(async () => {

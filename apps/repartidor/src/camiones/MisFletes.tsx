@@ -260,7 +260,12 @@ function TarjetaFlete({
           />
         </>
       )}
-      <TarjetaGanancia reparto={a} moneda={a.moneda} idioma={idioma} />
+      <TarjetaGanancia
+        reparto={a}
+        moneda={a.moneda}
+        idioma={idioma}
+        sinAcordar={a.estado !== 'aceptado'}
+      />
       <FilaMonto
         etiqueta={t.cuandoTePagan}
         monto={textoCuandoPaga(a, idioma)}

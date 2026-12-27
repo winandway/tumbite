@@ -216,6 +216,17 @@ describe('C-CAMIONES-LEVES-ANDROID: al volver, la lista de cargas se lee ya', ()
     await waitFor(() => expect(screen.queryByTestId('camiones-carga-g1')).toBeNull());
   });
 
+  it('al aceptar en el chat, la carga de debajo se lee al llegar y no pide aceptar otra vez', async () => {
+    params.valor = { id: 'g1' };
+    servir({ ...DETALLE, acuerdo: ACUERDO, acuerdoPorAceptar: { ...ACUERDO, conductorId: 'c1' } });
+    render(createElement(PantallaCarga));
+    await screen.findByTestId('camiones-acuerdo-espera');
+    act(() => foco.salir());
+    servir(DETALLE);
+    act(() => foco.entrar());
+    await waitFor(() => expect(screen.queryByTestId('camiones-acuerdo-espera')).toBeNull());
+  });
+
   it('del chat se vuelve a la carga que ya estaba abierta, sin apilar otra igual', () => {
     const chat = readFileSync(join(__dirname, 'PantallaChat.tsx'), 'utf8');
     expect(chat).not.toContain('router.replace(');

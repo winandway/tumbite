@@ -553,11 +553,12 @@ servicios.get('/servicios', async (c) => {
                       AND (sz.activo_hasta IS NULL OR sz.activo_hasta > ?1))) AS publico,
                 EXISTS (SELECT 1 FROM servicios_prueba sx JOIN zonas z ON z.id = sx.zona_id
                          WHERE sx.servicio_id = s.id AND z.pais IN (SELECT value FROM json_each(?2))) AS pruebas,
-                (SELECT valor FROM config WHERE clave = 'camiones') AS ajustes
+                (SELECT valor FROM config WHERE clave = 'camiones') AS ajustes,
+                (SELECT pais FROM zonas WHERE id = ?3) AS pais
            FROM servicios s WHERE s.id = 'camiones'`,
       )
-      .bind(ahora, JSON.stringify(PAISES_CAMIONES))
-      .first<{ publico: number; pruebas: number; ajustes: string | null }>();
+      .bind(ahora, JSON.stringify(PAISES_CAMIONES), zona?.id ?? null)
+      .first<{ publico: number; pruebas: number; ajustes: string | null; pais: string | null }>();
     if (f && (f.publico === 1 || (prueba && f.pruebas === 1))) {
       camion.estado = 'disponible';
       camion.accion =
@@ -570,6 +571,9 @@ servicios.get('/servicios', async (c) => {
       } catch (e) {
         console.error('camiones: configuración ilegible, se usa la de fábrica', String(e));
       }
+      // C-CAMIONES-BANNER-EN-SU-PAIS: el cuadro lo ve todo el mundo; el banner, solo quien está en una
+      // zona de un país de Camiones. Sin zona, sin banner.
+      banner &&= PAISES_CAMIONES.includes(f.pais ?? '');
       // C-CAMIONES-DICE-VENEZUELA: el banner le dice a quien está fuera dónde están los camiones.
       camiones = { banner, desdeFuera: desdeFuera(c) };
     }
