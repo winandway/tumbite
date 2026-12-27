@@ -2,7 +2,7 @@
  * C-CAMILA-AUDITOR (26 dic 2026) — todos los países. Las reglas del auditor de Camila, etapa uno.
  * El diseño entero está en docs/CAMILA-AUDITOR.md. Camila no decide si su propio trabajo sirvió: lo
  * decide este módulo con registros que Camila no escribe. Solo lee las tablas de los demás y escribe
- * en las dos suyas, `auditor_asuntos` y `auditor_historial`.
+ * en las tres suyas, `auditor_asuntos`, `auditor_historial` y `auditor_avance`, desde escrituras.ts.
  *
  * Si cambia una regla, sube VERSION_REGLAS: dos cifras de reglas distintas no se comparan.
  */

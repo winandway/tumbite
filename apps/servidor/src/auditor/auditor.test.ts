@@ -195,7 +195,11 @@ describe('C-CAMILA-AUDITOR · es independiente y no gasta', () => {
       // «DO UPDATE SET» es del mismo INSERT.
       .filter((x) => x !== 'SET');
     expect(escribe.length).toBeGreaterThan(0);
-    expect(escribe.filter((t) => t !== 'auditor_asuntos' && t !== 'auditor_historial')).toEqual([]);
+    expect(
+      escribe.filter(
+        (t) => !['auditor_asuntos', 'auditor_historial', 'auditor_avance'].includes(t ?? ''),
+      ),
+    ).toEqual([]);
     // Ni usa piezas de Camila (o de otro módulo) para decidir.
     expect(delAuditor.filter(([, t]) => /from '\.\.\//.test(t)).map(([f]) => f)).toEqual([]);
   });

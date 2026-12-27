@@ -182,6 +182,7 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   suspensiones_negocio: 'equipo',
   regalos_config: 'sin_persona',
   reloj_tareas: 'sin_persona',
+  auditor_avance: 'sin_persona',
   requisitos_def: 'sin_persona',
   respuestas_guardadas: 'sin_persona',
   rewards_presupuesto: 'sin_persona',

@@ -1,22 +1,21 @@
 import { aSql, DIA, DIAS_REPASO } from './reglas';
 
 /**
- * Hasta dónde leyó el auditor. Sale de sus propios asuntos: el lugar de hoy del último mensaje de
- * persona que dio por leído. No se guarda el número de fila: una copia o una mudanza lo cambia, el id
- * del mensaje no.
+ * Hasta dónde leyó el auditor: su propio avance, que sube solo cuando una vuelta terminó entera
+ * (`guardarAvance`). Guarda el id del mensaje y no su número de fila, porque una copia o una mudanza
+ * cambia el número. Si ese mensaje se borró, sigue desde su hora: releer no crea ni cambia nada.
  */
 export async function cursorDe(db: D1Database, ahora: number): Promise<number> {
   const f = await db
     .prepare(
-      `SELECT MAX(m.rowid) AS r
-         FROM (SELECT ultimo_id FROM auditor_asuntos ORDER BY ultimo_en DESC LIMIT 20) a
-         JOIN camila_mensajes m ON m.id = a.ultimo_id`,
+      `SELECT a.ultimo_en, m.rowid AS r FROM auditor_avance a
+         LEFT JOIN camila_mensajes m ON m.id = a.ultimo_id WHERE a.id = 1`,
     )
-    .first<{ r: number | null }>();
+    .first<{ ultimo_en: string; r: number | null }>();
   if (f?.r) return Number(f.r);
-  // La primera vez: el lugar donde empiezan los últimos 30 días, a saltos (unas veinte lecturas de una
+  // La primera vez, donde empiezan los últimos 30 días. Se busca a saltos (unas veinte lecturas de una
   // fila, sin recorrer la tabla).
-  const desde = aSql(ahora - DIAS_REPASO * DIA);
+  const desde = f?.ultimo_en ?? aSql(ahora - DIAS_REPASO * DIA);
   const tope = await db
     .prepare('SELECT MAX(rowid) AS r FROM camila_mensajes')
     .first<{ r: number | null }>();

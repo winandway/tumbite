@@ -1,5 +1,16 @@
 import { armarAsuntos, type Asunto, type Mensaje } from './asuntos';
 import { auditorEncendido, cursorDe } from './avance';
+import {
+  anotarCambio,
+  COLUMNAS,
+  type Fila,
+  guardarAsunto,
+  guardarAvance,
+  iguales,
+  pasarAFicha,
+  quitarAsunto,
+  quitarHistorial,
+} from './escrituras';
 import { decidirEstado, seReabre } from './estados';
 import { type Cuenta, leerCuentas, leerHechos, type Pedido } from './hechos';
 import {
@@ -43,53 +54,9 @@ export type ResultadoVuelta = {
   cambiados: number;
   /** Quedaron mensajes por leer para la vuelta siguiente. */
   faltan: boolean;
-  /** Había mensajes por leer y alguno quedó dado por leído. */
+  /** No había nada por leer, o todo lo leído quedó guardado y el avance subió. */
   avanzo: boolean;
 };
-
-type Fila = {
-  id: string;
-  persona_id: string;
-  canal: string;
-  tema: string;
-  temas: string;
-  estado: string;
-  razon: string;
-  evidencia: string;
-  comprobable: number;
-  contesto: string;
-  inicio_en: string;
-  fin_en: string;
-  respuesta_en: string | null;
-  ultimo_id: string;
-  ultimo_en: string;
-  revisar_hasta: string | null;
-  reglas: number;
-};
-const COLUMNAS = [
-  'id',
-  'persona_id',
-  'canal',
-  'tema',
-  'temas',
-  'estado',
-  'razon',
-  'evidencia',
-  'comprobable',
-  'contesto',
-  'inicio_en',
-  'fin_en',
-  'respuesta_en',
-  'ultimo_id',
-  'ultimo_en',
-  'revisar_hasta',
-  'reglas',
-] as const satisfies readonly (keyof Fila)[];
-const valoresDe = (f: Fila) => {
-  const todos = new Map<string, unknown>(Object.entries(f));
-  return COLUMNAS.map((c) => todos.get(c) ?? null);
-};
-const iguales = (a: Fila, b: Fila) => JSON.stringify(valoresDe(a)) === JSON.stringify(valoresDe(b));
 
 export function leerEvidencia(texto: string): Evidencia[] {
   try {
@@ -122,16 +89,17 @@ export async function vueltaAuditor(
   const desdeRepaso = ahora - DIAS_REPASO * DIA;
   const { results: nuevos } = await db
     .prepare(
-      `SELECT rowid AS r, persona_id, substr(creado_en, 1, 10) AS dia FROM camila_mensajes
+      `SELECT rowid AS r, id, persona_id, creado_en FROM camila_mensajes
         WHERE rowid > ?1 AND autor = 'persona' AND creado_en >= ?2 ORDER BY rowid LIMIT ?3`,
     )
     .bind(cursor, aSql(desdeRepaso), TOPE_MENSAJES)
-    .all<{ r: number; persona_id: string; dia: string }>();
+    .all<{ r: number; id: string; persona_id: string; creado_en: string }>();
   const personas = new Set<string>();
   const dias = new Set<string>();
   let limite = cursor;
+  let ultimo: { id: string; creado_en: string } | null = null;
   for (const m of nuevos) {
-    const dia = `${m.persona_id} ${m.dia}`;
+    const dia = `${m.persona_id} ${m.creado_en.slice(0, 10)}`;
     if (
       (!personas.has(m.persona_id) && personas.size >= tope) ||
       (!dias.has(dia) && dias.size >= TOPE_ASUNTOS)
@@ -142,10 +110,11 @@ export async function vueltaAuditor(
     personas.add(m.persona_id);
     dias.add(dia);
     limite = Number(m.r);
+    ultimo = m;
     r.leidos += 1;
   }
   r.faltan = r.faltan || nuevos.length === TOPE_MENSAJES;
-  r.avanzo = r.leidos === 0;
+  let llego = false;
 
   for (const p of await vivosQueTocan(db, ahora)) personas.add(p);
   const lista = [...personas];
@@ -154,8 +123,11 @@ export async function vueltaAuditor(
     const t = await tanda(db, lista.slice(i, i + POR_TANDA), { ahora, limite, desdeRepaso });
     r.asuntos += t.asuntos;
     r.cambiados += t.cambiados;
-    r.avanzo = r.avanzo || t.llego;
+    llego = llego || t.llego;
   }
+  // Solo ahora, con todas las tandas guardadas, sube el avance (sin mensajes nuevos no se escribe).
+  if (ultimo && llego) await guardarAvance(db, ultimo, ahora).run();
+  r.avanzo = !ultimo || llego;
   return r;
 }
 
@@ -379,7 +351,8 @@ async function tanda(
     asuntos: mirados.length,
     cambiados,
     llego:
-      ultimoLeido !== undefined && [...finales.values()].some((f) => f.ultimo_id === ultimoLeido),
+      ultimoLeido !== undefined &&
+      [...armados.values()].some((as) => as.some((a) => a.ultimo?.id === ultimoLeido)),
   };
 }
 
@@ -436,27 +409,6 @@ function reabrir(
   }
 }
 
-function guardarAsunto(db: D1Database, f: Fila, ahora: number) {
-  const cambia = COLUMNAS.filter((c) => c !== 'id').map((c) => `${c} = excluded.${c}`);
-  return db
-    .prepare(
-      `INSERT INTO auditor_asuntos (${COLUMNAS.join(', ')}, cambiado_en)
-       VALUES (${COLUMNAS.map(() => '?').join(', ')}, ?)
-       ON CONFLICT(id) DO UPDATE SET ${cambia.join(', ')}, cambiado_en = excluded.cambiado_en`,
-    )
-    .bind(...valoresDe(f), aSql(ahora));
-}
-
-/** El historial solo crece: cada cambio de estado, con su razón, su evidencia y sus reglas. */
-function anotarCambio(db: D1Database, f: Fila, antes: string, ahora: number) {
-  return db
-    .prepare(
-      `INSERT INTO auditor_historial (asunto_id, en, antes, estado, razon, evidencia, reglas)
-       VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
-    )
-    .bind(f.id, aSql(ahora), antes, f.estado, f.razon, f.evidencia, f.reglas);
-}
-
 /**
  * Asuntos vivos que ya no salen al rearmar. Si el mensaje pasó a otra ficha (se unieron dos), el asunto
  * se va con él y la vuelta siguiente lo mira ahí; si sigue en la misma, quedó dentro de otro asunto; si
@@ -477,12 +429,8 @@ async function acomodarSueltos(
   const hoy = new Map(results.map((x) => [x.id, x.persona_id]));
   return sueltos.flatMap((f) => {
     const persona = hoy.get(f.id);
-    if (persona && persona !== f.persona_id)
-      return [
-        db.prepare('UPDATE auditor_asuntos SET persona_id = ?2 WHERE id = ?1').bind(f.id, persona),
-      ];
-    const quitar = db.prepare('DELETE FROM auditor_asuntos WHERE id = ?1').bind(f.id);
-    if (persona) return [quitar];
-    return [db.prepare('DELETE FROM auditor_historial WHERE asunto_id = ?1').bind(f.id), quitar];
+    if (persona && persona !== f.persona_id) return [pasarAFicha(db, f.id, persona)];
+    if (persona) return [quitarAsunto(db, f.id)];
+    return [quitarHistorial(db, f.id), quitarAsunto(db, f.id)];
   });
 }

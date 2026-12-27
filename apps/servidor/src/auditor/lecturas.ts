@@ -12,13 +12,16 @@ export const semanaHasta = (ahora: number): Semana => ({
 
 /**
  * De dónde salen el número y su lista: una sola pieza, para que cada número sea igual a las filas que
- * abre. Las cuentas de prueba quedan fuera.
+ * abre. Entra en la semana el asunto que empezó en ella o que cambió de estado en ella: así se ve el
+ * viejo que se reabrió. Las cuentas de prueba quedan fuera.
  */
+const tramo = (s: Semana) => [s.desde, s.hasta, s.desde, s.hasta];
 const donde = (alcance: Alcance) =>
   `FROM auditor_asuntos a
      JOIN camila_personas p ON p.id = a.persona_id
      LEFT JOIN usuarios u ON u.id = p.usuario_id
-    WHERE a.inicio_en >= ? AND a.inicio_en <= ? AND COALESCE(u.es_prueba, 0) = 0${alcance.sql}`;
+    WHERE ((a.inicio_en >= ? AND a.inicio_en <= ?) OR (a.estado_en >= ? AND a.estado_en <= ?))
+      AND COALESCE(u.es_prueba, 0) = 0${alcance.sql}`;
 
 /** Sin una vuelta que avance en estas horas, con mensajes por leer, está detenido. */
 const HORAS_DETENIDO = 3;
@@ -30,7 +33,7 @@ export async function resumenAuditor(db: D1Database, alcance: Alcance, ahora = D
       `SELECT a.estado, COUNT(*) AS n, SUM(a.comprobable) AS comprobables ${donde(alcance)}
         GROUP BY a.estado`,
     )
-    .bind(semana.desde, semana.hasta, ...alcance.valores)
+    .bind(...tramo(semana), ...alcance.valores)
     .all<{ estado: string; n: number; comprobables: number }>();
   const de = (e: Estado) => results.find((f) => f.estado === e);
   const suma = (campo: 'n' | 'comprobables') =>
@@ -40,11 +43,8 @@ export async function resumenAuditor(db: D1Database, alcance: Alcance, ahora = D
     auditorEncendido(db),
     faltanDesde(db, cursor, ahora),
     db
-      .prepare(
-        `SELECT MAX(cambiado_en) AS vuelta, MAX(ultimo_en) AS leido
-           FROM (SELECT cambiado_en, ultimo_en FROM auditor_asuntos ORDER BY ultimo_en DESC LIMIT 20)`,
-      )
-      .first<{ vuelta: string | null; leido: string | null }>(),
+      .prepare('SELECT en AS vuelta, ultimo_en AS leido FROM auditor_avance WHERE id = 1')
+      .first<{ vuelta: string; leido: string }>(),
   ]);
   const viejo = aSql(ahora - HORAS_DETENIDO * HORA);
   return {
@@ -97,8 +97,7 @@ export async function asuntosDe(
         ORDER BY a.inicio_en DESC, a.id DESC LIMIT ${ASUNTOS_POR_PAGINA + 1}`,
     )
     .bind(
-      d.desde,
-      d.hasta,
+      ...tramo(d),
       ...alcance.valores,
       d.estado,
       ...(d.antes ? [d.antes.inicio, d.antes.id] : []),

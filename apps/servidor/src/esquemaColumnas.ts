@@ -6026,7 +6026,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "ultimo_en",
     "revisar_hasta",
     "reglas",
-    "cambiado_en"
+    "cambiado_en",
+    "estado_en"
   ],
   "auditor_historial": [
     "asunto_id",
@@ -6036,5 +6037,11 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "razon",
     "evidencia",
     "reglas"
+  ],
+  "auditor_avance": [
+    "id",
+    "ultimo_id",
+    "ultimo_en",
+    "en"
   ]
 };

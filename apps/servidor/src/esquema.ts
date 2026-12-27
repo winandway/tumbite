@@ -785,6 +785,8 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // C-TUTORIALES-VIDEO (13 dic 2026): la app de cada banner. Después, rehacerBanners amplía el CHECK
   // de destinos (video, pantalla, guía) sin perder filas.
   ['banners', 'app', "TEXT NOT NULL DEFAULT 'cliente' CHECK (app IN ('cliente', 'conductor'))"],
+  // C-CAMILA-AUDITOR (26 dic 2026): cuándo pasó un asunto de un estado a otro.
+  ['auditor_asuntos', 'estado_en', 'TEXT'],
 ];
 
 /**
@@ -815,6 +817,8 @@ const INDICES = [
   'CREATE INDEX IF NOT EXISTS pedidos_zona_estado ON pedidos(zona_id, estado, creado_en)',
   // C-SOPORTE-RESUELTO-QUEDA: la última vez que se resolvió la conversación de cada persona.
   'CREATE INDEX IF NOT EXISTS camila_casos_persona_estado ON camila_casos(persona_id, estado, cerrado_en)',
+  // C-CAMILA-AUDITOR: los asuntos que cambiaron de estado en la semana.
+  'CREATE INDEX IF NOT EXISTS auditor_asuntos_cambio ON auditor_asuntos(estado_en) WHERE estado_en IS NOT NULL',
   // C-CAMILA-PROBLEMAS: los casos y tickets cerrados se recorren en orden de cierre, por su índice.
   'CREATE INDEX IF NOT EXISTS camila_casos_cerrados ON camila_casos(estado, cerrado_en, id)',
   'CREATE INDEX IF NOT EXISTS tickets_usuario_creado ON tickets(usuario_id, creado_en) WHERE usuario_id IS NOT NULL',

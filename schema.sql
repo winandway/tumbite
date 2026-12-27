@@ -9320,17 +9320,18 @@ CREATE TABLE IF NOT EXISTS auditor_asuntos (
   inicio_en TEXT NOT NULL,
   fin_en TEXT NOT NULL,
   respuesta_en TEXT,
-  -- Hasta qué mensaje de la persona se leyó: de aquí sale por dónde sigue la vuelta siguiente.
+  -- Hasta qué mensaje de la persona se leyó en este asunto.
   ultimo_id TEXT NOT NULL,
   ultimo_en TEXT NOT NULL,
   -- Hasta cuándo se sigue mirando. Vacío = cerrado: ya no se recalcula.
   revisar_hasta TEXT,
   reglas INTEGER NOT NULL,
-  cambiado_en TEXT NOT NULL DEFAULT (datetime('now'))
+  cambiado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- Cuándo pasó de un estado a otro. Vacía = sigue en el primero (también en COLUMNAS, con su índice).
+  estado_en TEXT
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS auditor_asuntos_persona ON auditor_asuntos(persona_id, inicio_en);
 CREATE INDEX IF NOT EXISTS auditor_asuntos_inicio ON auditor_asuntos(inicio_en, estado);
-CREATE INDEX IF NOT EXISTS auditor_asuntos_ultimo ON auditor_asuntos(ultimo_en);
 CREATE INDEX IF NOT EXISTS auditor_asuntos_vivos ON auditor_asuntos(revisar_hasta) WHERE revisar_hasta IS NOT NULL;
 -- Cada cambio de estado, de solo agregar: el disparador `auditor_historial_solo_agregar`
 -- (esquemaRastro.ts) impide cambiar una fila. Solo se borran con la cuenta.
@@ -9344,3 +9345,11 @@ CREATE TABLE IF NOT EXISTS auditor_historial (
   reglas INTEGER NOT NULL,
   PRIMARY KEY (asunto_id, en, estado)
 ) WITHOUT ROWID;
+-- Hasta qué mensaje leyó el auditor (una sola fila). Sube solo cuando una vuelta terminó entera: si se
+-- corta a la mitad, la siguiente vuelve a leer el mismo tramo.
+CREATE TABLE IF NOT EXISTS auditor_avance (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  ultimo_id TEXT NOT NULL,
+  ultimo_en TEXT NOT NULL,
+  en TEXT NOT NULL
+);

@@ -42,6 +42,7 @@ export const NO_SE_MUDAN: ReadonlySet<string> = new Set([
   'intentos_acceso',
   'intentos_limite',
   'reloj_tareas',
+  'auditor_avance', // Hasta qué mensaje leyó el auditor en cada base.
   'tareas_programadas',
   'peticiones_internas',
   'alertas_canario',
