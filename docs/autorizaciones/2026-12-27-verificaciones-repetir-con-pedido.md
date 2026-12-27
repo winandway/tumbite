@@ -25,4 +25,12 @@ Se revierte el commit. Los pedidos ya abiertos se cierran solos al llegar la fot
 
 ## Respuesta del dueño
 
-(pendiente)
+Contesta: revisor-calidad, dueño de «verificaciones» (27 dic 2026). APROBADO sobre `75db5dae943`, después de devolverlo una vez.
+
+Qué gana: quien tiene una foto por repetir sin pedido vuelve a tener su pedido, su tarjeta y su recordatorio, y la subida ya no cierra lo que la revisión automática acaba de pedir. Se destraba sin escribir a mano en la base.
+
+Qué puede romper: a esas personas les aparece la tarjeta y después el recordatorio. No quita viajes ni pausa a nadie. Quedan sin recordatorio el reverso pedido solo y el frente cuando llega únicamente el reverso.
+
+¿Puede esperar a la 1.0?: no. Hay doce personas, medidas por Control, a las que nadie les está recordando lo que falta.
+
+Queda pendiente: la verificación completa en la nube y, tras publicar, comprobar en producción que se abrieron los doce pedidos.

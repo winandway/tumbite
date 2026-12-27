@@ -1,3 +1,5 @@
+2026-12-27 · revisor-calidad · C-REPETIR-CON-PEDIDO, segunda vuelta: APROBADO; faltan la firma, la nube y el tren · ok · 75db5dae943
+2026-12-27 · revisor-calidad · C-REPETIR-CON-PEDIDO: DEVUELTO, pedir solo el reverso pedía las dos caras · falló · ee7f2a6bfea
 2026-12-27 · desarrollador · una foto por repetir siempre tiene su pedido abierto (C-REPETIR-CON-PEDIDO, todos los países) · rama fase-foto-por-repetir-con-pedido-27dic, encima de la firmada · a medias: faltan el revisor, la firma, la nube y el tren
 2026-12-27 · desarrollador · C-PEDIDO-SE-SUBE (todos los países): la foto pedida que llega con lo de antes aprobado entra en la cola con sus botones, y la identidad rechazada se envía sola · a medias: con el visto del revisor (486140b3198) y la firma de Gerencia (111ec850a28); faltan la nube y el tren · fase-pedido-en-pausa-abre-27dic
 2026-12-27 · sesión de trenes · tren botón de emergencia: tren 44 + la petición sin cuerpo se acepta (b2276fb12aa), sola; no sube sin verify completo, visto del revisor y rojo visto · en curso · fase-tren-27dic-boton-emergencia
