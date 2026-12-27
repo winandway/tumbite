@@ -32,7 +32,7 @@ export function AyudaPedido({
 }) {
   const t = textosGrandes(idioma).ayuda;
   const tp = textosGrandes(idioma).pedido;
-  const numero = numeroEmergencia(pais);
+  const numero = numeroEmergencia(pais ? null : pais);
   const { sinAviso, avisar } = useAvisoEmergencia();
   const [motivo, setMotivo] = useState<string | null>(null);
   const [detalle, setDetalle] = useState('');

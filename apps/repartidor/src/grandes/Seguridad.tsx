@@ -183,12 +183,14 @@ export function Seguridad({
   return (
     <View style={{ padding: 16, gap: 12 }} testID="seguridad">
       {/* C-EMERGENCIA-LLAMA-PRIMERO: siempre y de primero. No pide nada al servidor ni a la red. */}
-      <Boton
-        testID="seguridad-llamar"
-        icono="call-outline"
-        texto={t.llamar(numero)}
-        alTocar={() => abrirMarcador(numero)}
-      />
+      {aviso ? (
+        <Boton
+          testID="seguridad-llamar"
+          icono="call-outline"
+          texto={t.llamar(numero)}
+          alTocar={() => abrirMarcador(numero)}
+        />
+      ) : null}
       {error ? <Text style={e.error}>{error}</Text> : null}
       {aviso ? <Text style={{ color: C.exito, fontWeight: '700' }}>{aviso}</Text> : null}
       <View style={[e.tarjeta, { gap: 8 }]}>

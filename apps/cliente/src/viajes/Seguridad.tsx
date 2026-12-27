@@ -224,7 +224,6 @@ export function PreguntaTodoBien({
   }
   /** C-EMERGENCIA-LLAMA-PRIMERO: el marcador en este mismo toque; el aviso sale a la vez. */
   function pedirAyuda() {
-    abrirMarcador(numeroEmergencia(pais));
     void avisar(async () => {
       const lugar = lugarEmergencia();
       try {
@@ -238,7 +237,7 @@ export function PreguntaTodoBien({
         if (!(x instanceof ErrorApi) || x.estado !== 404) throw x;
         await api.pedir('POST', `/datos/viajes/${viajeId}/emergencia`, lugar);
       }
-    }, alResponder);
+    }, alResponder).then(() => abrirMarcador(numeroEmergencia(pais)));
   }
   return (
     <Tarjeta>

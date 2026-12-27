@@ -14,7 +14,7 @@ import { Linking } from 'react-native';
 export const TOPE_AVISO_MS = 10_000;
 /** Cuando un intento falla enseguida (sin señal), lo que se espera para el siguiente. */
 export const PAUSA_AVISO_MS = 2_000;
-export const INTENTOS_AVISO = 3;
+export const INTENTOS_AVISO = 1;
 
 /**
  * Abre el marcador del teléfono con el número. Va SIEMPRE antes que cualquier otra cosa y sin `await`:
@@ -50,7 +50,6 @@ export function avisarConReintento<R>(
   };
   const lanzar = () => {
     const este = ++lanzados;
-    reloj = setTimeout(seguir, TOPE_AVISO_MS);
     // Sale en este mismo instante: al abrirse el marcador la app pasa atrás y sus relojes se duermen.
     enviar().then(
       (r) => {
@@ -119,9 +118,7 @@ export function conEdad(p: LecturaTelefono, ahora = Date.now()): LugarEmergencia
   return {
     lat: p.coords.latitude,
     lng: p.coords.longitude,
-    ...(Number.isFinite(p.timestamp)
-      ? { edadS: Math.max(0, Math.round((ahora - p.timestamp) / 1000)) }
-      : {}),
+    ...(Number.isFinite(p.timestamp) ? { hora: ahora } : {}),
   };
 }
 

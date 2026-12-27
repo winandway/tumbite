@@ -43,7 +43,6 @@ export function EmergenciaViaje({
   const { sinAviso, avisar } = useAvisoEmergencia();
   const textoSinAviso = enIdioma(TEXTOS_PREGUNTA_PANICO, idioma).sinAviso;
   function emergencia() {
-    abrirMarcador(numeroEmergencia(pais));
     void avisar(
       () => {
         const lugar = leerLugar();
@@ -58,6 +57,7 @@ export function EmergenciaViaje({
       },
     ).then((llego) => {
       if (!llego) alFallar(textoSinAviso);
+      abrirMarcador(numeroEmergencia(pais));
     });
   }
   return (

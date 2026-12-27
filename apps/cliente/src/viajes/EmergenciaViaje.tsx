@@ -36,7 +36,6 @@ export function EmergenciaViaje({
   const lugar = useLugarEmergencia(() => Location.getLastKnownPositionAsync());
   const { sinAviso, avisar } = useAvisoEmergencia();
   function emergencia() {
-    abrirMarcador(numeroEmergencia(pais));
     void avisar(
       () =>
         api.pedir<{ numero: string; panicoId?: string }>(
@@ -48,7 +47,7 @@ export function EmergenciaViaje({
       (r) => {
         if (r.panicoId) setPanico({ id: r.panicoId, numero: r.numero });
       },
-    );
+    ).then(() => abrirMarcador(numeroEmergencia(pais)));
   }
   return (
     <>
