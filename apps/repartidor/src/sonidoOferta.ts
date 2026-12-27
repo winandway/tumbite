@@ -17,6 +17,7 @@ type Reproductor = {
   play(): void;
   pause(): void;
   seekTo(s: number): Promise<void>;
+  addListener(e: 'playbackStatusUpdate', fn: (s: { playing: boolean }) => void): unknown;
 };
 let reproductor: Reproductor | null = null;
 let preparando: Promise<Reproductor | null> | null = null;
@@ -33,6 +34,11 @@ function prepararNativo(): Promise<Reproductor | null> {
       const p = audio.createAudioPlayer(tonoBucle) as unknown as Reproductor;
       p.loop = true;
       p.volume = 1;
+      // El aviso del sistema se calla solo cuando este tono ya suena de verdad: nunca hay un hueco sin
+      // sonido, y si este no llega a sonar, queda el aviso (27 dic 2026, la oferta salía muda).
+      p.addListener('playbackStatusUpdate', (s) => {
+        if (s.playing) avisoYaSobra();
+      });
       reproductor = p;
       return p;
     } catch (e) {
@@ -60,6 +66,15 @@ function sonarWeb() {
   } catch {
     /* sin audio en este navegador: queda la oferta en pantalla y la vibración */
   }
+}
+
+/** La alarma propia ya suena con la app a la vista: el aviso del sistema sobra, una vez por oferta. */
+let avisoQuitadoDe: string | null = null;
+function avisoYaSobra() {
+  const id = alarmaOferta.sonando();
+  if (!id || id === avisoQuitadoDe || AppState.currentState !== 'active') return;
+  avisoQuitadoDe = id;
+  motorReal.quitarAviso?.(id);
 }
 
 async function quitarAvisosDeOferta() {
@@ -93,6 +108,7 @@ export const motorReal: MotorAlarma = {
   },
   callar() {
     quiereSonar = false;
+    avisoQuitadoDe = null;
     audioWeb?.pause();
     reproductor?.pause();
   },
@@ -134,6 +150,12 @@ export function callarAvisoCorto() {
   if (alarmaOferta.sonando()) return;
   motorReal.callar();
   motorReal.dejarDeVibrar();
+}
+
+/** Con la app a la vista y el servidor diciendo que no hay ninguna oferta: su aviso ya no debe sonar. */
+export function callarAvisosDeOfertaVieja() {
+  if (AppState.currentState !== 'active' || alarmaOferta.sonando()) return;
+  motorReal.quitarAviso?.('');
 }
 
 /** Para cerrar sesión o cualquier salida que no pase por la pantalla de la oferta. */

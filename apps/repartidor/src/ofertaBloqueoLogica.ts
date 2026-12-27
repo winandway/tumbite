@@ -24,25 +24,88 @@ export function debePedirPantallaCompleta(o: {
 
 /**
  * Al cerrarse la oferta con Driver encima del bloqueo: si quedó con un viaje (aceptó), se pide
- * desbloquear para seguir; si no (rechazó, venció, la tomó otro), vuelve el bloqueo.
+ * desbloquear para seguir; si no (rechazó, venció, la tomó otro), vuelve el bloqueo. Si la oferta que lo
+ * abrió todavía no se vio, se espera: Driver arranca sin ella y la trae unos segundos después.
  */
 export function pasoAlCerrarOferta(o: {
   sobreBloqueo: boolean;
   hayOferta: boolean;
   conViaje: boolean;
-}): 'nada' | 'desbloquear' | 'soltar' {
+  /** ¿Ya salió en pantalla la oferta que lo abrió? */
+  vista: boolean;
+}): 'nada' | 'desbloquear' | 'soltar' | 'esperar' {
   if (!o.sobreBloqueo || o.hayOferta) return 'nada';
-  return o.conViaje ? 'desbloquear' : 'soltar';
+  if (o.conViaje) return 'desbloquear';
+  return o.vista ? 'soltar' : 'esperar';
 }
 
 /**
- * Avisos que sobran con la app a la vista: la oferta (la hoja ya la muestra) y los del viaje
- * («Esta carrera ya no es tuya, no vayas»): la pantalla del viaje ya dice lo que pasa. Se quedaba
- * pegado en la pantalla bloqueada (visto el 21 dic 2026 en Novi).
+ * Lo más que Driver se queda encima del bloqueo sin que cargue la oferta que lo abrió. En el emulador
+ * tardó unos 3 s; con la red lenta de Venezuela, varias veces más. Menos que lo que dura la oferta (35 s).
+ */
+export const TOPE_SIN_OFERTA_MS = 20_000;
+
+type RelojGuardia = {
+  programar(fn: () => void, ms: number): unknown;
+  cancelar(id: unknown): void;
+};
+
+/** Lleva la cuenta de si la oferta ya se vio y suelta el bloqueo a su hora (27 dic 2026). */
+export function crearGuardiaBloqueo(
+  m: { sobreBloqueo(): boolean; soltar(): void; pedirDesbloqueo(): void },
+  reloj: RelojGuardia = {
+    programar: (fn, ms) => setTimeout(fn, ms),
+    cancelar: (id) => clearTimeout(id as ReturnType<typeof setTimeout>),
+  },
+) {
+  let vista = false;
+  let tope: { id: unknown } | null = null;
+  let ultimo = { hayOferta: false, conViaje: false };
+  const sinTope = () => {
+    if (tope) reloj.cancelar(tope.id);
+    tope = null;
+  };
+  function revisar(o: { hayOferta: boolean; conViaje: boolean }) {
+    ultimo = o;
+    const paso = pasoAlCerrarOferta({ ...o, sobreBloqueo: m.sobreBloqueo(), vista });
+    if (paso === 'esperar') {
+      tope ??= {
+        id: reloj.programar(() => {
+          tope = null;
+          vista = true;
+          revisar(ultimo);
+        }, TOPE_SIN_OFERTA_MS),
+      };
+      return;
+    }
+    sinTope();
+    vista = o.hayOferta;
+    if (paso === 'desbloquear') m.pedirDesbloqueo();
+    else if (paso === 'soltar') m.soltar();
+  }
+  return {
+    revisar,
+    /** Volvió al frente: si lo abrió un aviso y no hay oferta, empieza a contar el tope. */
+    alVolver() {
+      if (!ultimo.hayOferta && !ultimo.conViaje) revisar(ultimo);
+    },
+    /** Se va la pantalla: nunca deja a Driver encima del bloqueo esperando. */
+    fin() {
+      if (!tope) return;
+      sinTope();
+      m.soltar();
+    },
+  };
+}
+
+/**
+ * Avisos que sobran con la app a la vista: los del viaje («Esta carrera ya no es tuya, no vayas»): la
+ * pantalla del viaje ya dice lo que pasa. Se quedaba pegado en la pantalla bloqueada (visto el 21 dic
+ * 2026 en Novi). El de una oferta NO se quita aquí: sigue sonando hasta que suena la alarma propia o el
+ * servidor dice que ya no hay ninguna (27 dic 2026, la oferta salía muda).
  */
 export function avisoSobraConAppAbierta(datos: Record<string, unknown> | null | undefined) {
-  const tipo = datos?.tipo;
-  return typeof tipo === 'string' && (tipo.startsWith('oferta') || tipo === 'viaje');
+  return datos?.tipo === 'viaje';
 }
 
 export const TEXTOS_PANTALLA_COMPLETA = {

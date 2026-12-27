@@ -36,6 +36,7 @@ describe('C-OFERTA-PRIMERO · la oferta de viaje llega en una sola ida y vuelta'
     const x = escenario({ libreAntes: true });
     const r = await x.carga;
     expect(r.libre).toBe(true);
+    expect(r.ofertasLeidas).toBe(true);
     const primera = x.vistas.find((v) => v.ofertas.length);
     expect(primera, JSON.stringify(x.vistas)).toBeDefined();
     // Una sola ida y vuelta (con margen), no las cuatro de antes (1,6 s).
@@ -64,5 +65,20 @@ describe('C-OFERTA-PRIMERO · la oferta de viaje llega en una sola ida y vuelta'
     await x.carga;
     expect(x.pedidas.at(-1)).toBe('ofertas');
     expect(x.vistas.at(-1)?.ofertas).toEqual(['viaje-1']);
+  });
+
+  it('si las ofertas no se pudieron leer, lo dice: no es lo mismo que «no hay»', async () => {
+    const r = await cargaViva({
+      libreAntes: true,
+      estado: () => Promise.resolve({ conectado: true, activo: null }),
+      comida: () => Promise.resolve([]),
+      viaje: () => Promise.resolve({ operacion: null }),
+      ofertasViaje: () => Promise.reject(new Error('sin red')),
+      alEstado: () => undefined,
+      alComida: () => undefined,
+      alViaje: () => undefined,
+      alOfertasViaje: () => undefined,
+    });
+    expect(r.ofertasLeidas).toBe(false);
   });
 });

@@ -61,7 +61,7 @@ import {
   sobreBloqueo,
   soltarBloqueo,
 } from './ofertaBloqueo';
-import { pasoAlCerrarOferta } from './ofertaBloqueoLogica';
+import { crearGuardiaBloqueo } from './ofertaBloqueoLogica';
 import {
   HojaTimbreBienvenida,
   TarjetaTimbreBienvenida,
@@ -285,7 +285,7 @@ import {
   ofertaParaMostrar,
 } from './viajes/ofertaTiempo';
 import { MS_REPREGUNTAR_TRAS_ACEPTAR, cargaViva } from './cargaViva';
-import { pararAlarmaOferta } from './sonidoOferta';
+import { callarAvisosDeOfertaVieja, pararAlarmaOferta } from './sonidoOferta';
 import { type SaldoEnRevision, textoSaldoEnRevision } from './billetera/saldoEnRevision';
 import {
   type RespuestaCierre,
@@ -1548,11 +1548,14 @@ export function Inicio() {
       comoAntesTodoCadaMs: 60_000,
     }),
   );
+  // C-OFERTA-SOBRE-BLOQUEO: cuántas cargas hechas con la app a la vista dijeron qué ofertas hay.
+  const [ofertasSabidas, setOfertasSabidas] = useState(0);
   // C-OFERTA-PRIMERO: ¿en la carga anterior estaba conectado y libre para un viaje?
   const libreAntes = useRef(false);
   const cargar = useCallback(
     async (alcance: AlcanceCarga = 'todo') => {
       const todo = alcance === 'todo';
+      const aLaVista = AppState.currentState === 'active';
       // C-DRIVER-POCOS-MEGAS: en la vuelta de siempre, servicios y Flex van cada vuelta (el conductor
       // los ve cambiar: «llevando…», el bloque que se cierra); solo la billetera, lo más pesado, va
       // una vez por minuto.
@@ -1618,6 +1621,7 @@ export function Inicio() {
           const { estado: s, viaje: v } = r;
           indicarSinRed(false);
           libreAntes.current = r.libre;
+          if (aLaVista && r.ofertasLeidas) setOfertasSabidas((n) => n + 1);
           // C-CIERRE-VIAJE-QUEDA: un viaje NUEVO en curso, o un pedido de comida aceptado, suelta el
           // cierre del anterior.
           setCierreViaje((c) => cierreVigente(c, v.operacion, Boolean(s.activo)));
@@ -1713,26 +1717,34 @@ export function Inicio() {
   // C-OFERTA-VENCIDA-SE-CIERRA en comida: la clave lleva la hora de la oferta (la reoferta sí sale).
   const ofertaComida = ofertaComidaParaMostrar(ofertas, vencidasAqui);
   // C-OFERTA-SOBRE-BLOQUEO: Driver abierto encima del bloqueo por una oferta. Al cerrarse la oferta,
-  // si aceptó se pide desbloquear para seguir con el viaje; si no, vuelve el bloqueo.
+  // si aceptó se pide desbloquear para seguir con el viaje; si no, vuelve el bloqueo. Al arrancar todavía
+  // no hay oferta: se espera a que cargue (antes se soltaba ahí mismo y la oferta salía muda).
   const hayOfertaAVista = Boolean(ofertaViaje || ofertaComida);
   const conViajeAhora = Boolean(viajeActivo);
+  const [guardiaBloqueo] = useState(() =>
+    crearGuardiaBloqueo({ sobreBloqueo, soltar: soltarBloqueo, pedirDesbloqueo }),
+  );
   useEffect(() => {
-    const paso = pasoAlCerrarOferta({
-      sobreBloqueo: sobreBloqueo(),
-      hayOferta: hayOfertaAVista,
-      conViaje: conViajeAhora,
-    });
-    if (paso === 'desbloquear') pedirDesbloqueo();
-    else if (paso === 'soltar') soltarBloqueo();
-  }, [hayOfertaAVista, conViajeAhora]);
-  // Con la app a la vista, los avisos viejos de oferta y de «ya no es tuya» se van de la bandeja.
+    guardiaBloqueo.revisar({ hayOferta: hayOfertaAVista, conViaje: conViajeAhora });
+  }, [guardiaBloqueo, hayOfertaAVista, conViajeAhora]);
+  // El aviso de la oferta suena hasta que suena la alarma propia, o hasta que el servidor dice que ya no
+  // hay ninguna (venció o la tomó otro).
+  useEffect(() => {
+    if (ofertasSabidas && !hayOfertaAVista) callarAvisosDeOfertaVieja();
+  }, [ofertasSabidas, hayOfertaAVista]);
+  // Con la app a la vista, los avisos viejos de «ya no es tuya» se van de la bandeja.
   useEffect(() => {
     void limpiarAvisosAlAbrir();
     const sub = AppState.addEventListener('change', (e) => {
-      if (e === 'active') void limpiarAvisosAlAbrir();
+      if (e !== 'active') return;
+      void limpiarAvisosAlAbrir();
+      guardiaBloqueo.alVolver();
     });
-    return () => sub.remove();
-  }, []);
+    return () => {
+      sub.remove();
+      guardiaBloqueo.fin();
+    };
+  }, [guardiaBloqueo]);
   const pantallaCompleta = usePedirPantallaCompleta(!!estado?.conectado);
   // C-AVISOS-PARA-TODOS: conectado sin avisos, la hoja que lo dice (con descanso; la oferta va primero).
   const hojaSinAvisos = useHojaSinAvisos(Boolean(ofertaViaje || ofertaComida));

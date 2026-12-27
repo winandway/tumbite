@@ -33,7 +33,8 @@
   normal por el canal de ofertas.
 - Hoja «Ve las ofertas con el celular bloqueado» (Android 14+, sin permiso). «Ahora no» la calla
   siete días. Nunca insiste.
-- Al abrir la app se quitan de la bandeja los avisos de oferta y los de viaje («ya no es tuya»).
+- Al abrir la app se quitan de la bandeja los avisos de viaje («ya no es tuya»); los de oferta, ver
+  «La oferta salía muda», abajo.
 - Mapa:
   - `hayQueRecalcularRumbo` recalcula también al llegar la línea.
   - La cámara se repite a los 700 ms y a los 1800 ms de tener el mapa.
@@ -52,6 +53,23 @@
 - **El viaje recién aceptado:** si la primera lectura no lo trae, la app vuelve a preguntar a los
   1,5, 3,5 y 7 segundos. Antes, en el emulador, tardó casi un minuto en abrir la pantalla del viaje.
 
+## La oferta salía muda al arrancar Driver encima del bloqueo (27 dic 2026)
+
+- **Qué se rompió:** Driver quitada de recientes y celular bloqueado: ni se veía ni sonaba, tres de tres
+  en el emulador.
+- **Causa (medida):** Driver arranca sin la oferta y la trae unos 3 segundos después. En ese hueco
+  «no hay oferta» se tomaba por «se cerró» y volvía el bloqueo, y la limpieza de la bandeja quitaba el
+  aviso que estaba sonando. Con la app detrás, la alarma propia ya no empieza.
+- **Qué se hizo:**
+  - `crearGuardiaBloqueo` no suelta el bloqueo hasta que la oferta se vio. Si no carga en 20 segundos,
+    lo suelta.
+  - El aviso del sistema se quita solo cuando la alarma propia ya suena (`playing` de verdad) con la app a
+    la vista, al aceptar, rechazar o vencer, o cuando el servidor dice que ya no hay ofertas. No haber
+    podido leerlas no cuenta como «no hay».
+  - Con la app detrás, el aviso se queda.
+- **Comida, envíos y cargas** usan el mismo camino (`Inicio.tsx`, `useAlarmaOferta`).
+- **Vista en ROJO** con siete fallos puestos de nuevo, uno por uno. **SIN MEDIR** en Android con este arreglo.
+
 ## Cómo comprobar
 
 - `apps/repartidor/src/ofertaBloqueo.test.ts`, `apps/repartidor/src/viajes/mapaCuadraAlAceptar.test.ts`
@@ -63,6 +81,7 @@
 
 ## Qué NO tocar
 
+- No quitar el aviso de la oferta al abrir la app ni soltar el bloqueo porque «todavía no hay oferta».
 - Nada de `SYSTEM_ALERT_WINDOW` (C-SIN-VENTANA-ENCIMA): la prueba lo revisa en el módulo.
 - Driver no queda siempre sobre el bloqueo: solo con la oferta.
 - La declaración de Play Console del permiso `USE_FULL_SCREEN_INTENT` se contesta con la verdad:

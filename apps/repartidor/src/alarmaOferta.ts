@@ -68,11 +68,14 @@ export function crearAlarmaOferta(motor: MotorAlarma, reloj: Reloj = relojReal) 
     } catch (e) {
       console.warn('alarma de oferta: no se pudo dejar de vibrar', e);
     }
-    try {
-      motor.quitarAviso?.(ofertaId);
-    } catch (e) {
-      console.warn('alarma de oferta: no se pudo quitar el aviso', e);
-    }
+    // Al fondo, el aviso del sistema se queda: es lo único que puede sonar. Si llega otra oferta, sus
+    // avisos se van cuando la alarma nueva suena de verdad.
+    if (motivo !== 'fondo' && motivo !== 'otra')
+      try {
+        motor.quitarAviso?.(ofertaId);
+      } catch (e) {
+        console.warn('alarma de oferta: no se pudo quitar el aviso', e);
+      }
     return true;
   }
 

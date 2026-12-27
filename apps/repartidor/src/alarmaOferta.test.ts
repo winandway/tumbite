@@ -58,7 +58,7 @@ function preparar() {
 }
 
 describe('alarma de la oferta (C-OFERTA-SUENA-EN-BUCLE)', () => {
-  for (const motivo of ['aceptada', 'rechazada', 'retirada', 'salio', 'sesion', 'fondo'] as const)
+  for (const motivo of ['aceptada', 'rechazada', 'retirada', 'salio', 'sesion'] as const)
     it(`se calla y deja de vibrar: ${motivo}`, () => {
       const p = preparar();
       p.alarma.empezar('of-1', p.ahora() + 30_000);
@@ -70,6 +70,15 @@ describe('alarma de la oferta (C-OFERTA-SUENA-EN-BUCLE)', () => {
       expect(p.alarma.sonando()).toBeNull();
       expect(p.pendientes()).toBe(0);
     });
+
+  // 27 dic 2026 (la oferta salía muda): con la app detrás solo puede sonar el aviso del sistema.
+  it('al irse al fondo se calla la alarma propia, pero el aviso del sistema se queda', () => {
+    const p = preparar();
+    p.alarma.empezar('of-1', p.ahora() + 30_000);
+    expect(p.alarma.parar('fondo')).toBe(true);
+    expect(p.estado()).toEqual({ suena: false, vibra: false });
+    expect(p.motor.quitarAviso).not.toHaveBeenCalled();
+  });
 
   it('se calla sola cuando la oferta vence, aunque nadie la pare', () => {
     const p = preparar();
