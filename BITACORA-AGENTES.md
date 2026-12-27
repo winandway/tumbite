@@ -1,3 +1,4 @@
+2026-12-27 · revisor-calidad · C-CAMILA-AVISA-PROBLEMAS (d5261e80227c) APROBADO como dueño de camila; quedan para después un tope diario de correos y la ayuda «?»; falta la firma de Gerencia, la nube y verlo en producción · ok · d5261e80227c
 2026-12-27 · desarrollador · C-CAMILA-AVISA-PROBLEMAS (todos los países): cada problema anotado avisa al momento, se recuerda a diario hasta cerrarlo y cuenta en el menú · a medias, falta revisor, firma de Gerencia y nube
 2026-12-27 · revisor-calidad · C-CAMILA-NADIE-SIN-RESPUESTA cuarta vuelta (e2aa4188b350) APROBADO como dueño de camila; falta la firma de Gerencia, la nube y verlo en producción · ok · e2aa4188b350
 2026-12-27 · revisor-calidad · C-CAMILA-CIUDAD-COMPROBADA, tercera vuelta de la barra (todos los países) APROBADO; queda para después conservar la condición pegada a la barra («cuando pagues la comisión»); falta la nube y verlo en producción · ok · 116aee061106

@@ -34,7 +34,9 @@ Revertir este cambio por el tren. Las columnas pueden quedarse: el código anter
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: cada problema que Camila anota le llega al equipo en el momento, se repite cada día hasta que alguien lo cierre y se ve en el número del menú. Lo que no era un fallo se cierra sin decirle a nadie que está arreglado.
+Qué puede romper: con el correo lento, quien termina un reporte espera la respuesta unos segundos más. Cada reporte distinto manda un correo indispensable sin tope por día, del mismo cupo que los correos de los usuarios.
+¿Puede esperar a la 1.0?: No. Hoy hay problemas anotados que nadie vuelve a ver.
+
+Nota del revisor (27 dic): aprobado. La cita cubre los cuatro puntos. Una precisión sobre «sin datos personales»: el título quita correos, enlaces y números largos, pero deja pasar nombres y direcciones escritas con palabras; va solo a quien recibe los avisos de «sistema», y el resumen de antes ya lo mandaba igual. Quedan para después, sin bloquear: un tope diario a esos correos, mandar el aviso sin hacer esperar la respuesta, y explicar «Cerrar sin arreglo» en la ayuda interna «?». No visto en la nube, en producción ni contra una base real.
