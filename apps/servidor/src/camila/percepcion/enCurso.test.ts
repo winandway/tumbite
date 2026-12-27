@@ -109,8 +109,18 @@ describe('C-CAMILA-AUDIO-SIN-ESPERA', () => {
     const m = motorLento();
     await s.entra([nota]);
     await m.llego;
+    const intentos = async () =>
+      (
+        await s.m.DB.prepare('SELECT intentos FROM whatsapp_entrantes').first<{
+          intentos: number;
+        }>()
+      )?.intentos;
+    const antes = await intentos();
     expect((await s.entra([nota])).status).toBe(200);
+    // Tres frenos, cada uno por su cuenta: el aviso no vuelve a entrar, el reloj no lo ve y la reserva no se toma.
+    expect(await intentos()).toBe(antes);
     expect(await retomarAudios(s.env, s.m.DB)).toBe(0);
+    expect(await atenderAudio(s.env, s.m.DB, 'wamid.voz')).toBe(false);
     m.soltar(dijo(DICE));
     await Promise.all(trabajos);
     expect(m.pedidos).toHaveLength(1);
