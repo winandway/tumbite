@@ -2435,6 +2435,10 @@ export const MENSAJES_EN = new Map<string, string>([
     'Both cities have to be in the same country.',
   ],
   ['Elige dos ciudades distintas.', 'Choose two different cities.'],
+  [
+    'Una ciudad de pruebas solo se une con otra de pruebas.',
+    'A test city can only be paired with another test city.',
+  ],
   ['Esa página ya no existe.', 'That page no longer exists.'],
   // C-TARIFAS-PUBLICAS: la página de precios de una ciudad sin precios publicados.
   ['Sin precios publicados en esa ciudad.', 'No prices posted for that city.'],

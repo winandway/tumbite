@@ -17,7 +17,7 @@ Richard, por Control (27 dic): «una persona de Valencia va a poder trabajar en 
 
 ## Riesgo y consecuencias
 
-El precio, la comisión y el pago del viaje no se tocan: salen de la ciudad del viaje. La tarifa dinámica sigue contando solo a los conductores de su ciudad. Si la pregunta previa dejara de ser una condición necesaria, habría viajes sin mover (C-DESPACHO-LIVIANO): las dos usan la misma pieza.
+No se toca cómo se calculan el precio, la comisión ni el pago: salen de la ciudad del viaje. Encendida, además, mueve dinero sin cambiar sus cálculos: el vecino puede ganar la meta con bono de la ciudad del viaje (que no ve en su app), los días sin cobro del Conductor Fundador van con él, y la parte del Gerente sale del equipo del conductor. No se enciende ninguna pareja hasta que Richard decida las metas y los días sin cobro. La tarifa dinámica sigue contando solo a los conductores de su ciudad. Si la pregunta previa dejara de ser una condición necesaria, habría viajes sin mover (C-DESPACHO-LIVIANO): las dos usan la misma pieza.
 
 ## Cómo se vuelve atrás
 
@@ -25,7 +25,18 @@ Se apaga el interruptor de la pareja y vale en la siguiente vuelta, sin publicar
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
+Contesta: jefe-operaciones, dueño del módulo viajes (27 dic 2026). Leí el papel, los cambios en las preguntas del conductor libre, en el viaje directo y en el conductor de confianza, y la parte de metas, fundador y equipos que toca dinero. No corrí pruebas ni probé un viaje de punta a punta. No miré producción.
+
+Qué gana: el pasajero puede conseguir un conductor de la ciudad vecina que esté al lado. El conductor de confianza y el viaje directo con código también lo encuentran. Con el radio de hoy serán pocos casos.
+
 Qué puede romper:
-¿Puede esperar a la 1.0?:
+
+- **Apagado:** las preguntas con las que el conductor libre mueve un viaje en espera cambian de forma. Si fallan, hay viajes que se quedan sin mover.
+- **Metas con bono:** un viaje hecho en la ciudad vecina no cuenta para la meta de la ciudad del conductor. Sí cuenta para la meta de la vecina, que puede pagarle de su presupuesto un bono que él no veía.
+- **Comisión:** se cobra la de la ciudad del viaje. Si es distinta de la suya, el conductor gana distinto sin haberse movido de ciudad.
+- **Gerentes:** la parte sale por el equipo del conductor. El Gerente de la ciudad donde se hizo el viaje no la recibe si ese conductor no es de su equipo.
+- **Carreras invitadas:** no le llegan al conductor de la vecina. Eso no cambia.
+
+¿Puede esperar a la 1.0?: Sí. Además, antes de encender cualquier pareja hay que decidir qué pasa con las metas con bono y con la comisión entre ciudades. Es dinero.
+
+Nota del autor (después de esta respuesta): el dueño leyó 000cc031090. Luego se corrigió que, al cerrar el servicio en la ciudad del viaje, el vecino deje de recibirlo, y que una ciudad de pruebas no se una con una real. Los papeles y la ayuda ahora dicen lo del dinero.

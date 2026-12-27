@@ -25,7 +25,10 @@ Se apaga el interruptor de la pareja y vale en la siguiente vuelta, sin publicar
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad, dueño de «comun», 27 dic 2026.
+
+Qué gana: el equipo con permiso de Configuración puede ver y cambiar las parejas de ciudades que comparten conductores de Moto y Carro. Son dos rutas nuevas con los permisos que ya existen (`config.ver` y `config.editar`) y alcance de configuración.
+
+Qué puede romper: estas líneas no cambian ningún permiso existente. Lo que puede salir mal es lo que abren: quien tenga `config.editar` puede encender una pareja, y eso mueve dinero entre ciudades (el porcentaje del Gerente y los bonos por meta). Si fallan las líneas, la ruta queda cerrada al equipo y el reparto sigue como hoy.
+
+¿Puede esperar a la 1.0?: No. Es un pedido de Richard transmitido por Control el 27 dic y entra apagado de fábrica. Condición: no se enciende ninguna pareja hasta que Richard decida sobre el Gerente, los bonos por meta y los días sin cobro.

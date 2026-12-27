@@ -127,6 +127,9 @@ async function escenario(
   };
 }
 
+const disponibilidadEn = (e: Awaited<ReturnType<typeof escenario>>, zonaId: string) =>
+  hayConductorCerca(e.m.DB, { ...alNorte(1), servicioId: 'moto', zonaId });
+
 describe('C-CIUDADES-VECINAS: el reparto compartido entre dos ciudades', () => {
   it('apagada (de fábrica), el conductor de la vecina no recibe el viaje aunque esté al lado', async () => {
     const e = await escenario();
@@ -222,6 +225,31 @@ describe('C-CIUDADES-VECINAS: el reparto compartido entre dos ciudades', () => {
     const v = await e.pedir();
     await e.repartir();
     expect(await e.ofertas(v.id)).toEqual([]);
+  });
+
+  it('si se cierra el servicio en la ciudad del viaje, el vecino no recibe el viaje ya pedido', async () => {
+    const e = await escenario();
+    await e.pareja(true);
+    // Se pide con la ciudad abierta y sin nadie cerca; se cierra, y entonces se conecta el vecino.
+    const v = await e.pedir();
+    await e.abrir(MIAMI, 'suspendido');
+    const c = await e.conductor(1, VECINA);
+    await e.repartir();
+    await e.m.llamar('GET', '/datos/conductor/operaciones/ofertas', undefined, c.token);
+    expect(await e.ofertas(v.id)).toEqual([]);
+    expect(await disponibilidadEn(e, MIAMI)).toBe(false);
+  });
+
+  it('si la cierran con la oferta en pantalla del vecino, ya no la puede tomar', async () => {
+    const e = await escenario();
+    await e.pareja(true);
+    const c = await e.conductor(1, VECINA);
+    const v = await e.pedir();
+    await e.repartir();
+    expect(await e.ofertas(v.id)).toEqual([c.id]);
+    await e.abrir(MIAMI, 'suspendido');
+    expect(await c.paso(v.id, 'aceptar')).not.toBe(200);
+    expect((await e.viaje(v.id))?.conductor_id).toBeNull();
   });
 
   it('solo une a las dos de la pareja: una tercera ciudad no entra', async () => {
@@ -428,6 +456,20 @@ describe('C-CIUDADES-VECINAS: el interruptor', () => {
       "SELECT COUNT(*) AS n FROM auditoria_admin WHERE accion = 'ciudades_vecinas.cambiar'",
     ).first<{ n: number }>();
     expect(n?.n).toBe(1);
+  });
+
+  it('una ciudad de pruebas nunca se une con una real', async () => {
+    const e = await escenario();
+    const nombrar = (id: string, nombre: string) =>
+      e.m.DB.prepare('UPDATE zonas SET nombre = ? WHERE id = ?').bind(nombre, id).run();
+    await nombrar(VECINA, 'Vecina (pruebas)');
+    expect((await e.pareja(true)).estado).toBe(422);
+    expect(await leerParejas(e.m.DB)).toEqual([]);
+    await nombrar(MIAMI, 'Miami (pruebas)');
+    expect((await e.pareja(true)).estado).toBe(200);
+    // Apagar siempre se puede, aunque después le cambien el nombre a una.
+    await nombrar(MIAMI, 'Miami');
+    expect((await e.pareja(false)).estado).toBe(200);
   });
 
   it('no acepta la misma ciudad dos veces, una que no existe ni dos países', async () => {
