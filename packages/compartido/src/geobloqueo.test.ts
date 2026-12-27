@@ -364,6 +364,73 @@ describe('C-LUGARES-SANCIONADOS · la regla única', () => {
     expect(buenas.filter((x) => lugarBloqueado({ direccion: x }))).toEqual([]);
   });
 
+  it('el barrio Cuba de Pereira y los pueblos Cuba de Estados Unidos: con su punto al lado, pasan', () => {
+    const PEREIRA = { lat: 4.7936, lng: -75.7387 };
+    const MISURI = { lat: 38.0628, lng: -91.4035 };
+    const NUEVA_YORK = { lat: 42.2176, lng: -78.2753 };
+    const ILLINOIS = { lat: 40.4959, lng: -90.1943 };
+    const buenas: [string, object][] = [
+      ['Mz 3 - Cuba', PEREIRA],
+      ['Calle 5 (Cuba)', PEREIRA],
+      ['Cra 25 # 70-10, Cuba', PEREIRA],
+      ['Cra 25 # 70-10, Cuba, 660001', PEREIRA],
+      ['200 W Washington Blvd, Cuba', MISURI],
+      ['15 Water St, Cuba 14727', NUEVA_YORK],
+      ['Main St, Cuba', ILLINOIS],
+    ];
+    for (const [direccion, p] of buenas) {
+      expect(lugarBloqueadoEnDatos({ direccion, ...p }), direccion).toBeNull();
+      if ('lat' in p) expect(lugarBloqueado({ direccion, ...p }), direccion).toBeNull();
+    }
+    // El texto suelto, el país solo, una ciudad de la isla o un punto en otra parte: igual que siempre.
+    const malas: [string, object][] = [
+      ['Mz 3 - Cuba', {}],
+      ['Mz 3 - Cuba', { pais: 'CO' }],
+      ['200 W Washington Blvd, Cuba', { country: 'US' }],
+      // Revisor de calidad: con cualquier punto de Estados Unidos o Colombia entraban estas.
+      ...[
+        'Calle 12 #305, Cárdenas, Cuba',
+        'Calle 5, Playa, Cuba',
+        'Calle Obispo 252, Cuba',
+        'Calle 1, Morón, Cuba',
+        'Calle 1, Nueva Gerona, Cuba',
+      ].flatMap((x): [string, object][] => [
+        [x, { lat: 25.7617, lng: -80.1918 }],
+        [x, { lat: 4.711, lng: -74.0721 }],
+        [x, { pais: 'US' }],
+      ]),
+      // Manda el punto: dentro de la isla no hay país que valga.
+      ['Calle 23, Cuba', { lat: 23.1136, lng: -82.3666, pais: 'CO' }],
+      ['Mz 3 - Cuba', { lat: 20.0247, lng: -75.8219, pais: 'CO' }],
+      ['Calle 5 (Cuba)', {}],
+      ['Cuba', MISURI],
+      ['Cuba', { pais: 'US' }],
+      ['República de Cuba', MISURI],
+      ['Calle 23, La Habana, Cuba', MISURI],
+      ['Calle 23 Vedado, Cuba', PEREIRA],
+      ['Calle 23, Matanzas, Cuba', { pais: 'CO' }],
+      ['Calle 23, Cuba', { lat: 23.1136, lng: -82.3666 }],
+      ['Calle 23, Cuba', { lat: 20.0247, lng: -75.8219, pais: 'US' }],
+      ['Calle 23, Cuba', { lat: 40.4168, lng: -3.7038 }],
+      ['Calle 23, Cuba', { pais: 'ES' }],
+      ['Calle 23, Cuba', { pais: 'CU' }],
+      ['Calle 1, Tehran, Iran', MISURI],
+      ['Calle 1, Siria', PEREIRA],
+    ];
+    for (const [direccion, p] of malas)
+      expect(
+        lugarBloqueadoEnDatos({ direccion, ...p }),
+        `${direccion} ${JSON.stringify(p)}`,
+      ).toBeTruthy();
+    // Un punto sirve para una dirección, no para la de al lado.
+    for (const dato of [
+      { direccionRecogida: '1 Main St, Cuba, MO', direccionEntrega: 'Calle 12, Cuba', ...MISURI },
+      { direccion: 'Main St, Cuba', direccionFacturacion: 'Calle 12, Cárdenas, Cuba', ...MISURI },
+      { direccion: 'Calle 23, Cuba', ...MISURI, lugarLat: 40.4168, lugarLng: -3.7 },
+    ])
+      expect(lugarBloqueadoEnDatos(dato), JSON.stringify(dato)).toBeTruthy();
+  });
+
   it('lo que manda una pantalla: en cualquier nivel, con cualquier nombre de punto', () => {
     const habana = { lat: 23.11, lng: -82.37 };
     for (const [que, datos] of Object.entries({
