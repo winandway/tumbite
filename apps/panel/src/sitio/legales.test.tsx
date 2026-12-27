@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { DIAS_DOCUMENTOS } from '@tumbite/compartido';
 import {
   BORRAR_CUENTA,
   PRIVACIDAD,
@@ -700,6 +701,61 @@ describe('C-FLEX-MODERACION · el chat del paquete en la política', () => {
     );
     expect(es).not.toMatch(/sin que ninguno vea el número del otro/);
     expect(en).not.toMatch(/without either of you seeing the other’s number/);
+  });
+});
+
+/**
+ * C-CAMIONES-CLASIFICADOS (26 dic 2026): la política cuenta el chat de Camiones, entre quien publica una
+ * carga y el conductor que le contestó, y que también se puede reportar y bloquear.
+ */
+describe('C-CAMIONES-CLASIFICADOS · el chat de Camiones en la política', () => {
+  it('lo cuenta en los dos idiomas, con reportar y bloquear', () => {
+    const es = texto(PRIVACIDAD.es);
+    const en = texto(PRIVACIDAD.en);
+    expect(es).toMatch(/publicas una carga en Camiones.*antes de contratar/);
+    expect(es).toMatch(/en Camiones, tampoco verás su camión ni sus precios, ni él tus cargas/);
+    expect(en).toMatch(/post a load in Trucks.*before you book/);
+    expect(en).toMatch(/in Trucks, you also won’t see their truck or prices, nor they your loads/);
+  });
+
+  it('cuenta la llamada por la app entre los dos, su registro, LiveKit y el bloqueo', () => {
+    const es = texto(PRIVACIDAD.es);
+    const en = texto(PRIVACIDAD.en);
+    expect(es).toMatch(
+      /En Camiones, quien contrata un camión y su conductor pueden llamarse igual/,
+    );
+    expect(es).toMatch(/guardamos ese mismo registro con el flete; si uno bloquea al otro/);
+    expect(es).toMatch(/LiveKit \([^)]*quien contrata un camión y su conductor, sin grabarlo\)/);
+    expect(en).toMatch(
+      /In Trucks, the person who books a truck and its driver can call each other/,
+    );
+    expect(en).toMatch(/keep that same record with the haul; if one blocks the other/);
+    expect(en).toMatch(/LiveKit \([^)]*books a truck and its driver, without recording it\)/);
+  });
+
+  it('cuenta las fotos del aviso y los documentos del viaje, con los plazos de verdad', () => {
+    const { entregado, cancelado, maximo } = DIAS_DOCUMENTOS;
+    const es = texto(PRIVACIDAD.es);
+    const en = texto(PRIVACIDAD.en);
+    expect(es).toContain('las puede ver cualquier persona que abra Camiones');
+    expect(es).toContain(
+      `${entregado} días después de la entrega, ${cancelado} días después de una`,
+    );
+    expect(es).toContain(`a los ${maximo} días de subirlos`);
+    expect(en).toContain('can be seen by anyone who opens Trucks');
+    expect(en).toContain(
+      `${entregado} days after delivery, ${cancelado} days after a cancellation`,
+    );
+    expect(en).toContain(`${maximo} days after you upload them`);
+  });
+
+  it('cuenta quién ve los permisos del camión y lo que ve el cliente al contratar', () => {
+    const es = texto(PRIVACIDAD.es);
+    const en = texto(PRIVACIDAD.en);
+    expect(es).toContain('esos documentos solo los ve el equipo de Divoox');
+    expect(es).toContain('ve tu nombre y apellido, el modelo y la placa de tu camión');
+    expect(en).toContain('only the Divoox team, which reviews them, sees those documents');
+    expect(en).toContain('your first and last name and your truck’s model and plate');
   });
 });
 

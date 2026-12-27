@@ -9,6 +9,7 @@ import {
 } from '@tumbite/compartido';
 import { politicaDesdeConfig } from '../plazoPapeles';
 import { zonaRealSql } from '../cuentaPais';
+import { CON_FOTO_PEDIDA, FOTOS_PEDIDAS_EN_COLA_SQL } from '../fotosPedidas';
 import { sqlPlano } from '../buscadorSql';
 import { sqlFiltroCuentas } from './cuentaPrueba';
 import type { GrupoFlota } from '@tumbite/compartido';
@@ -272,6 +273,8 @@ export type FiltrosBandeja = {
    * de los gerentes de la ciudad.
    */
   trasRobot?: boolean;
+  /** La bandeja del Gerente: sin lo que solo decide el equipo de Divoox sobre un camión. */
+  sinCamiones?: boolean;
   /**
    * C-KYC-UN-SOLO-LUGAR: quiénes pueden trabajar (lista en JSON de `quienesPuedenTrabajar`, la regla
    * única de la ficha). Sin ella, nadie cuenta como «puede trabajar».
@@ -418,6 +421,7 @@ export function leerCursor(despues: string): { fecha: string; id: string } | nul
  * revisión O cualquier documento suyo subido y sin revisar (foto del frente, de la placa, registro,
  * seguro, inspección…), aunque el vehículo ya esté aprobado: subir una foto nueva o resubirla tras un
  * rechazo también espera a una persona. Un vehículo retirado o suspendido no cuenta (no acepta documentos).
+ * C-CAMIONES-ROTC (26 dic 2026): y los permisos opcionales de un camión, que viven en su propia tabla.
  * El «+» deja el plan por la persona (sus vehículos y los documentos de cada uno): sin él SQLite recorre
  * todos los documentos pendientes por cada persona.
  */
@@ -425,11 +429,13 @@ export const VEHICULOS_SIN_COLA = `('retirado', 'suspendido')`;
 export const VEHICULO_POR_DECIDIR = (col: string) =>
   `(EXISTS (SELECT 1 FROM vehiculos vr WHERE vr.conductor_id = ${col} AND vr.estado = 'en_revision')
     OR EXISTS (SELECT 1 FROM vehiculos vq JOIN vehiculo_documentos vd ON vd.vehiculo_id = vq.id
-        WHERE vq.conductor_id = ${col} AND vq.estado NOT IN ${VEHICULOS_SIN_COLA} AND +vd.estado = 'pendiente'))`;
+        WHERE vq.conductor_id = ${col} AND vq.estado NOT IN ${VEHICULOS_SIN_COLA} AND +vd.estado = 'pendiente')
+    OR EXISTS (SELECT 1 FROM camiones_permisos cp JOIN vehiculos vc ON vc.id = cp.vehiculo_id
+        WHERE cp.conductor_id = ${col} AND +cp.estado = 'pendiente' AND vc.estado NOT IN ${VEHICULOS_SIN_COLA}))`;
 export const PAPEL_POR_DECIDIR = (col: string) =>
   `EXISTS (SELECT 1 FROM conductor_documentos cd WHERE cd.conductor_id = ${col} AND cd.estado = 'pendiente')`;
 export const POR_DECIDIR_SQL = (kyc = 'k') =>
-  `(${kyc}.estado = 'pendiente' OR ${VEHICULO_POR_DECIDIR(`${kyc}.usuario_id`)} OR ${PAPEL_POR_DECIDIR(`${kyc}.usuario_id`)})`;
+  `(${kyc}.estado = 'pendiente' OR ${VEHICULO_POR_DECIDIR(`${kyc}.usuario_id`)} OR ${PAPEL_POR_DECIDIR(`${kyc}.usuario_id`)} OR ${CON_FOTO_PEDIDA(`${kyc}.usuario_id`)})`;
 // La versión «para el equipo» de las tres piezas se declara más abajo (necesita los pedidos abiertos).
 /**
  * C-KYC-UN-SOLO-LUGAR: lo que se subió y espera revisión, con su fecha: la identidad enviada, el
@@ -476,10 +482,19 @@ const PEDIDO_DE_DOC_VEHICULO = (conductor: string, doc: string) =>
       AND pq.creado_en >= ${doc}.creado_en AND (pq.clave = ${doc}.tipo OR (pq.clave = 'vehiculo' AND ${doc}.tipo IN ('foto_frente', 'foto_placa'))))
     OR (${doc}.tipo = 'seguro' AND ${FOTO_PEDIDA(conductor, `'seguro'`, `${doc}.creado_en`)}))`;
 
+/** Los permisos de camión por revisar (C-CAMIONES-ROTC) y las fotos pedidas que ya llegaron (C-PEDIDO-SE-SUBE). */
+const PERMISOS_Y_FOTOS_PEDIDAS_SQL = `SELECT v.conductor_id AS id, CASE d.tipo WHEN 'rotc' THEN 'doc_vehiculo:rotc' WHEN 'foto' THEN 'doc_vehiculo:foto_aviso' ELSE 'doc_vehiculo:permiso_camion' END AS que, d.creado_en AS en, 1 AS eq
+      FROM camiones_permisos d JOIN vehiculos v ON v.id = d.vehiculo_id
+      WHERE d.estado = 'pendiente' AND v.estado NOT IN ${VEHICULOS_SIN_COLA}
+    UNION ALL ${FOTOS_PEDIDAS_EN_COLA_SQL}`;
 /**
  * Todo lo subido y sin decidir, con su fecha y `eq`: 1 si lo decide el EQUIPO (un botón verde por tocar), 0
  * si ya se pidió de nuevo y le toca al conductor. UNA sola pasada: cada pieza va por su índice de estado y
- * lleva sus comprobaciones de pedido una vez.
+ * lleva sus comprobaciones de pedido una vez. La última es la foto pedida que ya llegó con lo de antes
+ * todavía aprobado (C-PEDIDO-SE-SUBE): no deja nada «pendiente», pero alguien tiene que mirarla.
+ *
+ * C-UNIONES-D1: la base real admite CINCO consultas unidas y aquí ya van cinco. Los permisos de camión
+ * (C-CAMIONES-ROTC) y las fotos pedidas van juntos en una subconsulta: una pieza nueva entra ahí dentro.
  */
 export const SUBIDAS_CON_ESTADO_SQL = `SELECT usuario_id AS id, 'identidad' AS que, enviado_en AS en,
       NOT ${PEDIDO_DE_IDENTIDAD('kq.usuario_id')} AS eq FROM kyc kq WHERE estado = 'pendiente'
@@ -489,7 +504,8 @@ export const SUBIDAS_CON_ESTADO_SQL = `SELECT usuario_id AS id, 'identidad' AS q
       NOT ${PEDIDO_DE_PAPEL('cq.conductor_id', 'cq')} FROM conductor_documentos cq WHERE estado = 'pendiente'
     UNION ALL SELECT v.conductor_id, 'doc_vehiculo:' || d.tipo, d.creado_en,
       NOT ${PEDIDO_DE_DOC_VEHICULO('v.conductor_id', 'd')} FROM vehiculo_documentos d
-      JOIN vehiculos v ON v.id = d.vehiculo_id WHERE d.estado = 'pendiente' AND v.estado NOT IN ${VEHICULOS_SIN_COLA}`;
+      JOIN vehiculos v ON v.id = d.vehiculo_id WHERE d.estado = 'pendiente' AND v.estado NOT IN ${VEHICULOS_SIN_COLA}
+    UNION ALL SELECT id, que, en, eq FROM (${PERMISOS_Y_FOTOS_PEDIDAS_SQL})`;
 /** Lo que espera una decisión del EQUIPO, con su fecha (el aviso del timbre y el número del menú). */
 export const SUBIDAS_SQL = `SELECT id, que, en FROM (${SUBIDAS_CON_ESTADO_SQL}) WHERE eq = 1`;
 /**
@@ -579,6 +595,15 @@ export const DESDE_POR_REVISAR = `FROM (${PERSONAS_CON_SUBIDA}) pr
 /** Lo mismo para contar sin búsqueda, zona ni alcance: solo hace falta la cuenta (real o de prueba). */
 const DESDE_POR_REVISAR_SENCILLO = `FROM (${PERSONAS_CON_SUBIDA}) pr JOIN usuarios u ON u.id = pr.id`;
 
+/**
+ * C-CAMIONES-ROTC: los permisos y las fotos de un camión los decide el equipo de Divoox. En la bandeja del
+ * Gerente no cuentan: ahí nadie los podría resolver.
+ */
+const comoLaVe = (f: { sinCamiones?: boolean }, sql: string) =>
+  f.sinCamiones
+    ? sql.replaceAll('FROM camiones_permisos ', 'FROM (SELECT * FROM camiones_permisos WHERE 0) ')
+    : sql;
+
 /** La consulta de UNA página de la bandeja. */
 export function consultaPagina(f: FiltrosBandeja, despues: string) {
   const estado = f.estado === 'sin_enviar' ? 'por_revisar' : f.estado;
@@ -654,7 +679,7 @@ export function consultaPagina(f: FiltrosBandeja, despues: string) {
     ${donde.length ? `WHERE ${donde.join(' AND ')}` : ''}
     ORDER BY ${orden} LIMIT ${cerca ? POR_PAGINA_BANDEJA : POR_PAGINA_BANDEJA + 1}`;
   return {
-    sql,
+    sql: comoLaVe(f, sql),
     valores,
     // En «Por revisar» el cursor es la subida entera («fecha|qué»): es lo que se ordena.
     fecha: (r: FilaBandeja) =>
@@ -680,7 +705,9 @@ export function consultaTotales(f: Omit<FiltrosBandeja, 'estado'>) {
   LEFT JOIN restaurantes rs ON rs.dueno_id = k.usuario_id`
     : DESDE_BANDEJA;
   return {
-    sql: `SELECT estado, COUNT(*) AS n FROM (
+    sql: comoLaVe(
+      f,
+      `SELECT estado, COUNT(*) AS n FROM (
         SELECT CASE WHEN pr.eq = 0 THEN 'esperando_conductor' WHEN ${NUEVA_SQL('pr.id')} THEN 'cuentas_nuevas' ELSE 'por_revisar' END AS estado ${colaSencilla ? DESDE_POR_REVISAR_SENCILLO : DESDE_POR_REVISAR}${cola.sql.length ? ` WHERE ${cola.sql.join(' AND ')}` : ''}
         UNION ALL
         SELECT CASE
@@ -692,6 +719,7 @@ export function consultaTotales(f: Omit<FiltrosBandeja, 'estado'>) {
         ${desde}
         WHERE k.estado IN ('pendiente', 'aprobado', 'rechazado', 'sin_enviar')${comun.sql.map((x) => ` AND ${x}`).join('')}
       ) WHERE estado IS NOT NULL GROUP BY estado`,
+    ),
     valores: [...cola.valores, f.puedenTrabajar ?? '[]', ...comun.valores],
   };
 }
@@ -709,7 +737,7 @@ const DESDE_SIN_ENVIAR = `FROM usuarios u LEFT JOIN kyc k ON k.usuario_id = u.id
   LEFT JOIN zonas z ON z.id = ${ZONA_BANDEJA_SQL}`;
 /** Sin fila de verificación, o devuelta a «sin enviar»; nunca una cuenta borrada por su dueño. */
 // C-KYC-UN-SOLO-LUGAR: quien ya subió algo por revisar está en «Por revisar», no aquí.
-const ES_SIN_ENVIAR = `(k.usuario_id IS NULL OR (k.estado = 'sin_enviar' AND NOT ${VEHICULO_POR_DECIDIR('k.usuario_id')} AND NOT ${PAPEL_POR_DECIDIR('k.usuario_id')})) AND NOT (u.activo = 0 AND u.nombre = 'Cuenta borrada')`;
+const ES_SIN_ENVIAR = `(k.usuario_id IS NULL OR (k.estado = 'sin_enviar' AND NOT ${VEHICULO_POR_DECIDIR('k.usuario_id')} AND NOT ${PAPEL_POR_DECIDIR('k.usuario_id')} AND NOT ${CON_FOTO_PEDIDA('k.usuario_id')})) AND NOT (u.activo = 0 AND u.nombre = 'Cuenta borrada')`;
 
 /**
  * Una página de «Sin enviar»: una consulta por rol (cada una baja por el índice `usuarios_rol_creado`
@@ -737,7 +765,7 @@ export function consultasSinEnviar(f: Omit<FiltrosBandeja, 'estado'>, despues: s
     WHERE ${donde.join(' AND ')}
     ORDER BY u.creado_en DESC, u.id DESC LIMIT ${POR_PAGINA_BANDEJA + 1}`;
   return ROLES_SIN_ENVIAR.filter((rol) => !f.tipo || ROL_DE_TIPO[f.tipo] === rol).map((rol) => ({
-    sql,
+    sql: comoLaVe(f, sql),
     valores: [rol, ...valores],
   }));
 }
@@ -754,9 +782,12 @@ export function consultaTotalSinEnviar(f: Omit<FiltrosBandeja, 'estado'>) {
     ? 'FROM usuarios u LEFT JOIN kyc k ON k.usuario_id = u.id'
     : DESDE_SIN_ENVIAR;
   return {
-    sql: `SELECT COUNT(*) AS n FROM (SELECT 1 ${desde}
+    sql: comoLaVe(
+      f,
+      `SELECT COUNT(*) AS n FROM (SELECT 1 ${desde}
       WHERE u.rol IN ('repartidor', 'restaurante') AND ${ES_SIN_ENVIAR}${comun.sql.map((s) => ` AND ${s}`).join('')}
       LIMIT ${TOPE_CONTADOR_SIN_ENVIAR})`,
+    ),
     valores: comun.valores,
   };
 }

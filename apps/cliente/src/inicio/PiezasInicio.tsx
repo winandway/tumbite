@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   Image,
   Platform,
@@ -17,7 +17,7 @@ import {
   type Idioma,
   type ServicioCatalogo,
 } from '@tumbite/compartido';
-import { C, COLOR, Icono, type NombreIcono, SelectorIdioma, Text } from '@tumbite/movil';
+import { C, COLOR, Icono, SelectorIdioma, Text } from '@tumbite/movil';
 import { HojaAbajo } from './HojaAbajo';
 import { IMG_NUEVO } from './recursosNuevo';
 import { textosInicioNuevo } from './textosNuevo';
@@ -183,17 +183,84 @@ export function TarjetaEntregarEn({
   );
 }
 
-/** Ocho servicios en cuatro columnas, tarjetas pequeñas con sombra suave. */
+/** Un cuadro de la cuadrícula: dibujo, nombre en un renglón y, si lo lleva, su apellido entre paréntesis. */
+function Cuadro({
+  testID,
+  etiqueta,
+  nombre,
+  sub,
+  alTocar,
+  abierto,
+  children,
+}: {
+  testID: string;
+  etiqueta: string;
+  nombre: string;
+  sub: string;
+  alTocar: () => void;
+  /** Solo «Más servicios»: si sus filas están desplegadas (lo lee el lector de pantalla). */
+  abierto?: boolean;
+  children: ReactNode;
+}) {
+  // La web no achica la letra sola: con una palabra larga («Conductores») la partía por la mitad.
+  const palabraLarga = Platform.OS === 'web' && nombre.split(' ').some((x) => x.length > 10);
+  return (
+    <Pressable
+      onPress={alTocar}
+      accessibilityRole="button"
+      accessibilityLabel={etiqueta}
+      accessibilityState={abierto === undefined ? undefined : { expanded: abierto }}
+      testID={testID}
+      style={({ pressed }) => [p.serv, SOMBRA, pressed && { transform: [{ scale: 0.96 }] }]}
+    >
+      {children}
+      {/* C-OCHO-ICONOS-SIEMPRE: los ocho nombres en UN renglón, como el borrador, también con
+          la letra grande del sistema en un teléfono de 360: el teléfono achica la letra para
+          que quepa (nunca puntos suspensivos). La web no sabe achicarla: ahí, antes que
+          cortar, deja un segundo renglón. */}
+      <Text
+        numberOfLines={Platform.OS === 'web' ? 2 : 1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+        maxFontSizeMultiplier={1.15}
+        style={palabraLarga ? p.servNombreLargo : p.servNombre}
+      >
+        {nombre}
+      </Text>
+      {sub ? (
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
+          maxFontSizeMultiplier={1.15}
+          style={palabraLarga ? p.servSubLargo : p.servSub}
+        >
+          {sub}
+        </Text>
+      ) : null}
+    </Pressable>
+  );
+}
+
+const DIBUJO = { height: 40, width: 58 } as const;
+
+/**
+ * Ocho servicios en cuatro columnas, tarjetas pequeñas con sombra suave. C-CAMIONES-CLASIFICADOS
+ * (26 dic 2026, dictado por Richard): «Más servicios» ya no sube una hoja; la cuadrícula crece hacia
+ * abajo en la misma pantalla con más filas de cuadros iguales, y tocarlo otra vez las recoge.
+ */
 export function CuadriculaServicios({
   idioma,
   lista,
   ordenado,
   alTocar,
+  mas,
 }: {
   idioma: Idioma;
   lista: ServicioCatalogo[];
   ordenado: boolean;
   alTocar: (s: ServicioCatalogo) => void;
+  mas: { abierto: boolean; items: ItemMas[] };
 }) {
   const t = textosInicioNuevo(idioma);
   return (
@@ -210,13 +277,14 @@ export function CuadriculaServicios({
         {lista.map((s) => {
           const [nombre, sub] = t.servicios[s.id] ?? [s.nombre, ''];
           return (
-            <Pressable
+            <Cuadro
               key={s.id}
-              onPress={() => alTocar(s)}
-              accessibilityRole="button"
-              accessibilityLabel={sub ? `${nombre} ${sub}` : nombre}
               testID={`servicio-${s.id}`}
-              style={({ pressed }) => [p.serv, SOMBRA, pressed && { transform: [{ scale: 0.96 }] }]}
+              etiqueta={sub ? `${nombre} ${sub}` : nombre}
+              nombre={nombre}
+              sub={sub}
+              alTocar={() => alTocar(s)}
+              abierto={s.id === 'mas' ? mas.abierto : undefined}
             >
               {s.id === 'mas' ? (
                 <View style={p.mas}>
@@ -227,39 +295,39 @@ export function CuadriculaServicios({
               ) : (
                 <Image
                   source={IMG_NUEVO.servicios[s.id] ?? IMG_NUEVO.servicios.comida}
-                  style={{ height: 40, width: 58 }}
+                  style={DIBUJO}
                   resizeMode="contain"
                   accessibilityIgnoresInvertColors
                 />
               )}
-              {/* C-OCHO-ICONOS-SIEMPRE: los ocho nombres en UN renglón, como el borrador, también con
-                  la letra grande del sistema en un teléfono de 360: el teléfono achica la letra para
-                  que quepa (nunca puntos suspensivos). La web no sabe achicarla: ahí, antes que
-                  cortar, deja un segundo renglón. */}
-              <Text
-                numberOfLines={Platform.OS === 'web' ? 2 : 1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.7}
-                maxFontSizeMultiplier={1.15}
-                style={p.servNombre}
-              >
-                {nombre}
-              </Text>
-              {sub ? (
-                <Text
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.7}
-                  maxFontSizeMultiplier={1.15}
-                  style={p.servSub}
-                >
-                  {sub}
-                </Text>
-              ) : null}
-            </Pressable>
+            </Cuadro>
           );
         })}
       </View>
+      {mas.abierto ? (
+        <View
+          testID="mas-servicios-filas"
+          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}
+        >
+          {mas.items.map((x) => (
+            <Cuadro
+              key={x.clave}
+              testID={`mas-${x.clave}`}
+              etiqueta={x.texto}
+              nombre={x.nombre[0]}
+              sub={x.nombre[1]}
+              alTocar={x.alTocar}
+            >
+              <Image
+                source={x.imagen}
+                style={DIBUJO}
+                resizeMode="contain"
+                accessibilityIgnoresInvertColors
+              />
+            </Cuadro>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -315,12 +383,21 @@ export function CarruselPromos({
             accessibilityLabel={[b.texto, b.titulo, b.codigo].filter(Boolean).join('. ')}
             style={[p.promo, { width: ancho }]}
           >
-            <Image
-              source={b.imagen ? { uri: b.imagen } : IMG_NUEVO.ofertaSinFoto}
-              style={p.promoFoto}
-              resizeMode="cover"
-              accessibilityIgnoresInvertColors
-            />
+            {/* La caja manda: una imagen de la app trae su propio tamaño y, puesta sola, se sale de la tarjeta. */}
+            <View style={b.dibujo && !b.imagen ? p.promoDibujo : p.promoFoto}>
+              <Image
+                source={
+                  b.imagen
+                    ? { uri: b.imagen }
+                    : b.dibujo
+                      ? IMG_NUEVO.dibujosDeBanner[b.dibujo]
+                      : IMG_NUEVO.ofertaSinFoto
+                }
+                style={p.promoImagen}
+                resizeMode={b.dibujo && !b.imagen ? 'contain' : 'cover'}
+                accessibilityIgnoresInvertColors
+              />
+            </View>
             {/* C-BANNER-SIN-CORTES: título y texto completos; la tarjeta crece si hace falta. */}
             <Text style={p.promoEtiqueta} maxFontSizeMultiplier={1.2}>
               {b.texto || t.ofertaDelDia}
@@ -475,46 +552,17 @@ export function HojaAunNoHay({
   );
 }
 
-export type ItemMas = { clave: string; texto: string; icono: NombreIcono; alTocar: () => void };
-
-/** «Más servicios»: solo lo secundario (no repite los servicios de la cuadrícula). */
-export function HojaMasServicios({
-  idioma,
-  visible,
-  cerrar,
-  items,
-}: {
-  idioma: Idioma;
-  visible: boolean;
-  cerrar: () => void;
-  items: ItemMas[];
-}) {
-  const t = textosInicioNuevo(idioma);
-  return (
-    <HojaAbajo visible={visible} alCerrar={cerrar} titulo={t.masTitulo} testID="hoja-mas">
-      <View>
-        {items.map((x, i) => (
-          <Pressable
-            key={x.clave}
-            onPress={() => {
-              cerrar();
-              x.alTocar();
-            }}
-            accessibilityRole="button"
-            testID={`mas-${x.clave}`}
-            style={[p.filaMas, i === 0 && { borderTopWidth: 1 }]}
-          >
-            <View style={p.icoMas}>
-              <Icono nombre={x.icono} tamano={20} color={C.secundario} />
-            </View>
-            <Text style={{ flex: 1, fontSize: 16, color: C.secundario }}>{x.texto}</Text>
-            <Icono nombre="chevron-forward" tamano={18} color={COLOR.textoSuave} />
-          </Pressable>
-        ))}
-      </View>
-    </HojaAbajo>
-  );
-}
+/**
+ * Un cuadro de «Más servicios»: lo secundario (no repite los servicios de la cuadrícula). `texto` es
+ * el nombre entero, para el lector de pantalla; `nombre` es lo que cabe en el cuadro (nombre y apellido).
+ */
+export type ItemMas = {
+  clave: string;
+  texto: string;
+  nombre: readonly [string, string];
+  imagen: number;
+  alTocar: () => void;
+};
 
 const p = StyleSheet.create({
   botonAviso: {
@@ -618,6 +666,19 @@ const p = StyleSheet.create({
     color: COLOR.textoSuave,
     textAlign: 'center',
   },
+  servNombreLargo: {
+    fontSize: 10.2,
+    lineHeight: 14,
+    fontWeight: '700',
+    color: C.secundario,
+    textAlign: 'center',
+  },
+  servSubLargo: {
+    fontSize: 9,
+    fontWeight: '600',
+    color: COLOR.textoSuave,
+    textAlign: 'center',
+  },
   mas: { width: 36, height: 36, flexDirection: 'row', flexWrap: 'wrap', gap: 3, marginBottom: 2 },
   masCuadro: { width: 16.5, height: 16.5, borderRadius: 5 },
   promo: {
@@ -632,6 +693,9 @@ const p = StyleSheet.create({
   // La foto empieza donde termina el texto (26 dic 2026): el título blanco se montaba sobre ella y con
   // una foto clara no se leía. La columna del texto nunca pasa de su tope; si pide más, crece la tarjeta.
   promoFoto: { position: 'absolute', left: '58%', right: 0, top: 0, bottom: 0 },
+  // C-CAMIONES-CLASIFICADOS: un dibujo recortado (el camión) va entero, a la derecha, sin taparse.
+  promoDibujo: { position: 'absolute', left: '58%', right: 8, top: 10, bottom: 10 },
+  promoImagen: { width: '100%', height: '100%' },
   promoEtiqueta: { color: '#FFFFFF', fontWeight: '700', fontSize: 13, maxWidth: '55%' },
   promoTitulo: {
     color: '#FFFFFF',
@@ -658,20 +722,4 @@ const p = StyleSheet.create({
     paddingHorizontal: 16,
   },
   titulo: { fontSize: 20, fontWeight: '700', color: C.secundario, flex: 1 },
-  filaMas: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderColor: COLOR.borde,
-  },
-  icoMas: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLOR.superficie,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 });

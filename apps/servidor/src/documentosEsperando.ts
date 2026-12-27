@@ -54,17 +54,18 @@ const TANDA_PEDIDOS = 500;
 
 type Subida = { id: string; que: string; en: string; nueva: number };
 
-/** Lo que espera al equipo hace más de dos días, lo más viejo primero. Solo lee. */
-async function subidasViejas(db: D1Database): Promise<Subida[]> {
-  const { results } = await db
-    .prepare(
-      `SELECT s.id, s.que, s.en, ${NUEVA_SQL('s.id')} AS nueva
-         FROM (${SUBIDAS_SQL}) s JOIN usuarios u ON u.id = s.id
+/**
+ * Lo que espera al equipo hace más de dos días, lo más viejo primero. Solo lee. El CROSS JOIN fija el
+ * orden: primero lo que espera y después cada persona por su clave. Con un JOIN suelto la base empezaba
+ * por todos los conductores y los recorría en cada vuelta del reloj (C-LECTURAS-RELOJ-FIJO, C-CAMIONES-ROTC).
+ */
+export const SUBIDAS_VIEJAS_SQL = `SELECT s.id, s.que, s.en, ${NUEVA_SQL('s.id')} AS nueva
+         FROM (${SUBIDAS_SQL}) s CROSS JOIN usuarios u ON u.id = s.id
         WHERE s.en <= datetime('now', '-${HORAS_DOCUMENTO_ESPERANDO} hours')
           AND u.rol = 'repartidor' AND u.es_prueba = 0 AND u.activo = 1
-        ORDER BY s.en LIMIT ${TOPE_SUBIDAS}`,
-    )
-    .all<Subida>();
+        ORDER BY s.en LIMIT ${TOPE_SUBIDAS}`;
+async function subidasViejas(db: D1Database): Promise<Subida[]> {
+  const { results } = await db.prepare(SUBIDAS_VIEJAS_SQL).all<Subida>();
   return results;
 }
 
@@ -116,6 +117,8 @@ export const documentosEsperando = async (db: D1Database) => resumir(await subid
 
 const NOMBRES: Record<string, { es: string; en: string }> = {
   identidad: { es: 'verificación', en: 'verification' },
+  cedula: { es: 'documento de identidad', en: 'ID document' },
+  cara: { es: 'foto de la cara', en: 'face photo' },
   vehiculo: { es: 'vehículo', en: 'vehicle' },
   licencia: { es: 'licencia', en: 'license' },
   seguro: { es: 'seguro', en: 'insurance' },

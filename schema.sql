@@ -258,6 +258,9 @@ CREATE TABLE IF NOT EXISTS sesiones (
   actua_como TEXT
 );
 CREATE INDEX IF NOT EXISTS sesiones_usuario ON sesiones(usuario_id);
+-- C-RELOJ-CON-HOLGURA (27 dic 2026): cada hora se borran las sesiones vencidas; sin este índice leía la
+-- tabla entera para encontrarlas. Cuesta una fila más al abrir una sesión y al renovarla (una vez al día).
+CREATE INDEX IF NOT EXISTS sesiones_vencen ON sesiones(expira_en);
 -- C-SESION-OTRO-TELEFONO (16 dic 2026): por qué se cerró una sesión que la persona no cerró (hoy, el
 -- conductor que entró en otro teléfono). Solo la huella de la sesión y el motivo, sin la persona; se
 -- guarda 30 días para que el teléfono viejo diga por qué quedó fuera y para medir cuántos pasa.
@@ -5499,14 +5502,14 @@ CREATE TABLE IF NOT EXISTS rutas_flex_calles (
 
 -- C-MODERACION (16 nov 2026, todos los países; regla 1.2 de Apple, como Uber, DoorDash y Rappi):
 -- (Sin REFERENCES a usuarios a propósito: cada llave más encarece borrar una cuenta, C-LECTURAS-VUELTA.)
--- reportar un mensaje del chat (pedido, viaje o paquete de Flex, C-FLEX-MODERACION), una reseña o la respuesta del restaurante; el
+-- reportar un mensaje del chat (pedido, viaje, paquete de Flex, C-FLEX-MODERACION, o Camiones), el aviso de un camión, una reseña o la respuesta del restaurante; el
 -- filtro de palabras ofensivas también deja aquí lo que marcó (reporta_id NULL). Quien fue reportado
 -- nunca ve quién lo reportó: esta tabla solo la lee el equipo interno.
 CREATE TABLE IF NOT EXISTS reportes_contenido (
   id TEXT PRIMARY KEY,
-  tipo TEXT NOT NULL CHECK (tipo IN ('mensaje_pedido', 'mensaje_viaje', 'mensaje_flex', 'resena', 'respuesta_resena')),
+  tipo TEXT NOT NULL CHECK (tipo IN ('mensaje_pedido', 'mensaje_viaje', 'mensaje_flex', 'mensaje_camion', 'ficha_camion', 'resena', 'respuesta_resena')),
   ref TEXT NOT NULL,
-  objeto TEXT NOT NULL CHECK (objeto IN ('pedido', 'viaje', 'paquete')),
+  objeto TEXT NOT NULL CHECK (objeto IN ('pedido', 'viaje', 'paquete', 'carga', 'camion')),
   objeto_id TEXT NOT NULL,
   autor_id TEXT,
   reporta_id TEXT,
@@ -5528,7 +5531,7 @@ CREATE INDEX IF NOT EXISTS reportes_contenido_quien ON reportes_contenido(report
 -- Lo que el equipo (o el filtro) ocultó: una reseña, la respuesta del restaurante o un mensaje.
 -- Ocultar no borra: el texto sigue en su tabla para soporte y se puede volver a publicar.
 CREATE TABLE IF NOT EXISTS contenido_oculto (
-  tipo TEXT NOT NULL CHECK (tipo IN ('mensaje_pedido', 'mensaje_viaje', 'mensaje_flex', 'resena', 'respuesta_resena')),
+  tipo TEXT NOT NULL CHECK (tipo IN ('mensaje_pedido', 'mensaje_viaje', 'mensaje_flex', 'mensaje_camion', 'ficha_camion', 'resena', 'respuesta_resena')),
   ref TEXT NOT NULL,
   motivo TEXT NOT NULL DEFAULT '',
   por TEXT,
@@ -7348,6 +7351,9 @@ CREATE TABLE IF NOT EXISTS verificacion_fotos (
 CREATE INDEX IF NOT EXISTS verificacion_fotos_conductor ON verificacion_fotos(conductor_id, paso, estado);
 -- C-SIN-LECTURA-CON-MOTIVO: el canario cuenta las fotos del último día sin recorrer la tabla entera.
 CREATE INDEX IF NOT EXISTS verificacion_fotos_creado ON verificacion_fotos(creado_en);
+-- C-RELOJ-CON-HOLGURA (27 dic 2026): solo las fotos «por repetir» (pocas). El reloj las busca cada hora y
+-- sin él recorría todas. Una fila al pedir la foto de nuevo y otra al reemplazarla; las demás no escriben.
+CREATE INDEX IF NOT EXISTS verificacion_fotos_por_repetir ON verificacion_fotos(conductor_id, paso) WHERE estado = 'repetir';
 -- C-FECHA-GUARDADA (25 nov 2026): lo que la comprobación automática leyó del documento de la persona,
 -- guardado en su cuenta al momento de leerlo (propuesta) y confirmado al aprobar la identidad. Una fila
 -- por persona; la fecha de nacimiento con confianza en verde pasa a usuarios.fecha_nacimiento.
@@ -9371,3 +9377,281 @@ CREATE TABLE IF NOT EXISTS casos_soporte_soluciones (
   UNIQUE (tema, pais)
 );
 CREATE INDEX IF NOT EXISTS casos_soporte_soluciones_vivas ON casos_soporte_soluciones(estado, pais);
+
+-- =====================================================================================
+-- C-CAMIONES-CLASIFICADOS (26 dic 2026, orden de Richard por Gerencia) — Venezuela, visible desde
+-- cualquier país. Camiones como avisos clasificados: el aviso público de cada camión, la carga que el
+-- cliente publica una vez, el precio con que contesta cada conductor, el chat previo al acuerdo, la
+-- tarjeta de acuerdo (que al aceptarse es el contrato y lleva la franja de cinco pasos), los avisos
+-- enviados (para sus topes) y la calificación de los dos. El pago es entre ellos: aquí no hay cobros.
+-- Plano: docs/PLANO-CAMIONES-CLASIFICADOS.md.
+-- =====================================================================================
+INSERT OR IGNORE INTO servicios (id, tipo_operacion, nombre_es, nombre_en, descripcion_es, descripcion_en, icono, orden, estado, transporta_personas) VALUES
+  ('camiones', 'enlace', 'Camiones', 'Trucks', 'Mira los camiones de tu ciudad, publica tu carga y acuerda el precio.', 'See the trucks in your city, post your load and agree on the price.', 'servicio-camiones', 56, 'proximamente', 0);
+INSERT OR IGNORE INTO servicios_zona (servicio_id, zona_id, estado)
+  SELECT 'camiones', z.id, 'proximamente' FROM zonas z;
+INSERT OR IGNORE INTO servicio_vehiculos (servicio_id, vehiculo_tipo) VALUES ('camiones', 'carro');
+
+-- Lo público de cada camión, que su conductor edita desde Driver. Sin fila, el camión igual se ve en
+-- su ciudad con el dibujo y la capacidad de su tipo.
+CREATE TABLE IF NOT EXISTS camiones_fichas (
+  vehiculo_id TEXT PRIMARY KEY REFERENCES vehiculos(id),
+  conductor_id TEXT NOT NULL REFERENCES usuarios(id),
+  capacidad_kg INTEGER NOT NULL DEFAULT 0 CHECK (capacidad_kg BETWEEN 0 AND 60000),
+  -- Metros cúbicos de carga, si el conductor los dijo (0 = no los dijo).
+  volumen_m3 INTEGER NOT NULL DEFAULT 0 CHECK (volumen_m3 BETWEEN 0 AND 200),
+  -- C-CAMIONES-GALERIA: las claves de sus fotos, en orden, en JSON (hasta diez). La primera es la portada.
+  fotos TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(fotos)),
+  nota TEXT NOT NULL DEFAULT '',
+  visible INTEGER NOT NULL DEFAULT 1 CHECK (visible IN (0, 1)),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS camiones_fichas_conductor ON camiones_fichas(conductor_id);
+
+-- La carga publicada. `zona_id` es la ciudad de RECOGIDA (la que decide a quién se avisa y la
+-- comisión). `camion_id` solo va cuando el cliente le avisó a un camión concreto.
+CREATE TABLE IF NOT EXISTS camiones_cargas (
+  id TEXT PRIMARY KEY,
+  cliente_id TEXT NOT NULL REFERENCES usuarios(id),
+  zona_id TEXT NOT NULL REFERENCES zonas(id),
+  que_lleva TEXT NOT NULL,
+  recoger TEXT NOT NULL,
+  recoger_lat REAL,
+  recoger_lng REAL,
+  entregar TEXT NOT NULL,
+  entregar_lat REAL,
+  entregar_lng REAL,
+  -- Ciudad de entrega cuando Divoox la conoce. Sin llave foránea: un flete puede ir a otro estado,
+  -- y esa ciudad puede vivir en otra base.
+  zona_entrega_id TEXT,
+  dia TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'abierta' CHECK (estado IN ('abierta', 'contratada', 'cerrada')),
+  camion_id TEXT REFERENCES vehiculos(id),
+  avisados INTEGER NOT NULL DEFAULT 0,
+  -- De esos avisados, cuántos no son de la ciudad de recogida (cercanos o de la ciudad de destino).
+  avisados_fuera INTEGER NOT NULL DEFAULT 0,
+  -- Peso aproximado en kilos, si el cliente lo dijo: solo la ven los camiones que pueden con ella.
+  peso_kg INTEGER CHECK (peso_kg BETWEEN 1 AND 60000),
+  -- C-CAMIONES-MUDANZA: quién carga y descarga, y en qué piso (0 = planta baja, 4 = cuatro o más).
+  -- Opcionales: vacías, la carga sale igual.
+  quien_carga TEXT CHECK (quien_carga IN ('cliente', 'conductor')),
+  piso_recoger INTEGER CHECK (piso_recoger BETWEEN 0 AND 4),
+  piso_entregar INTEGER CHECK (piso_entregar BETWEEN 0 AND 4),
+  -- C-CAMIONES-PERMISOS: qué tipo de carga es y cómo va con su guía. Opcionales; no frenan nada.
+  tipo_carga TEXT CHECK (tipo_carga IN ('mudanza', 'mercancia', 'plantas', 'animales', 'alimentos', 'otra')),
+  guia TEXT CHECK (guia IN ('tengo', 'sacando', 'no_se')),
+  -- C-CAMIONES-REFERENCIA: metros por carretera de recogida a entrega. Vacío = no se sabe y no se dice nada.
+  ruta_m INTEGER CHECK (ruta_m > 0),
+  -- Cuándo se le avisó al cliente que venció sin contratar, y cuándo se volvió a avisar a los camiones
+  -- porque se canceló el flete: cada una, una sola vez.
+  vencida_avisada_en TEXT,
+  reavisada_en TEXT,
+  -- La carga de la que salió esta con «Publicar otra vez».
+  repetida_de TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS camiones_cargas_por_vencer ON camiones_cargas(dia) WHERE estado = 'abierta' AND vencida_avisada_en IS NULL;
+CREATE INDEX IF NOT EXISTS camiones_cargas_repetida ON camiones_cargas(repetida_de) WHERE repetida_de IS NOT NULL;
+CREATE INDEX IF NOT EXISTS camiones_cargas_cliente ON camiones_cargas(cliente_id, creado_en);
+CREATE INDEX IF NOT EXISTS camiones_cargas_zona ON camiones_cargas(zona_id, estado, creado_en);
+CREATE INDEX IF NOT EXISTS camiones_cargas_camion ON camiones_cargas(camion_id, estado);
+
+-- El precio con que contesta cada conductor. Una fila por carga y conductor: la puede cambiar o retirar.
+CREATE TABLE IF NOT EXISTS camiones_respuestas (
+  carga_id TEXT NOT NULL REFERENCES camiones_cargas(id),
+  conductor_id TEXT NOT NULL REFERENCES usuarios(id),
+  vehiculo_id TEXT NOT NULL REFERENCES vehiculos(id),
+  precio INTEGER NOT NULL CHECK (precio >= 0),
+  moneda TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'enviada' CHECK (estado IN ('enviada', 'retirada', 'no_interesa')),
+  -- Cuántas veces cambió su precio (tope en Configuración de Camiones).
+  cambios INTEGER NOT NULL DEFAULT 0,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (carga_id, conductor_id)
+);
+CREATE INDEX IF NOT EXISTS camiones_respuestas_conductor ON camiones_respuestas(conductor_id, estado);
+
+-- El chat previo al acuerdo y durante el contrato: un hilo por carga y conductor.
+CREATE TABLE IF NOT EXISTS camiones_mensajes (
+  id TEXT PRIMARY KEY,
+  carga_id TEXT NOT NULL REFERENCES camiones_cargas(id),
+  conductor_id TEXT NOT NULL REFERENCES usuarios(id),
+  cliente_id TEXT NOT NULL REFERENCES usuarios(id),
+  de TEXT NOT NULL CHECK (de IN ('cliente', 'conductor')),
+  texto TEXT NOT NULL,
+  -- 1 = debajo de este mensaje va el aviso amarillo (alguien escribió un celular).
+  aviso_celular INTEGER NOT NULL DEFAULT 0 CHECK (aviso_celular IN (0, 1)),
+  leido_en TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS camiones_mensajes_hilo ON camiones_mensajes(carga_id, conductor_id, creado_en);
+CREATE INDEX IF NOT EXISTS camiones_mensajes_cliente ON camiones_mensajes(cliente_id);
+
+-- La tarjeta de acuerdo. Propuesta por el conductor; al aceptarla el cliente es el contrato: guarda
+-- el precio acordado con su ruta y su carga (de aquí sale, con datos reales, el precio de referencia),
+-- la comisión de Divoox y la hora de cada uno de los cinco pasos.
+CREATE TABLE IF NOT EXISTS camiones_acuerdos (
+  id TEXT PRIMARY KEY,
+  carga_id TEXT NOT NULL REFERENCES camiones_cargas(id),
+  cliente_id TEXT NOT NULL REFERENCES usuarios(id),
+  conductor_id TEXT NOT NULL REFERENCES usuarios(id),
+  vehiculo_id TEXT NOT NULL REFERENCES vehiculos(id),
+  zona_id TEXT NOT NULL REFERENCES zonas(id),
+  zona_entrega_id TEXT,
+  carroceria TEXT NOT NULL DEFAULT '',
+  que_lleva TEXT NOT NULL,
+  recoger TEXT NOT NULL,
+  entregar TEXT NOT NULL,
+  dia TEXT NOT NULL,
+  precio INTEGER NOT NULL CHECK (precio > 0),
+  moneda TEXT NOT NULL,
+  pais TEXT NOT NULL,
+  -- C-CAMIONES-CUANDO-PAGA: cuándo le paga el cliente al conductor. Los montos salen del precio (`partesDePago`).
+  cuando_paga TEXT NOT NULL DEFAULT 'al_entregar' CHECK (cuando_paga IN ('al_cargar', 'mitad', 'al_entregar')),
+  -- El pago al cargar: el cliente dijo que pagó, y el conductor confirmó que lo recibió.
+  -- C-CAMIONES-PERMISOS: otro día propuesto con el flete ya contratado; vale cuando el otro lo acepta.
+  dia_propuesto TEXT,
+  dia_propuesto_por TEXT CHECK (dia_propuesto_por IN ('cliente', 'conductor')),
+  pago_carga_avisado_en TEXT,
+  pago_carga_en TEXT,
+  -- Pagado al cargar y sin entregar pasado su día: ya se le avisó al equipo y a los dos (una vez).
+  sin_entrega_avisado_en TEXT,
+  estado TEXT NOT NULL DEFAULT 'propuesto' CHECK (estado IN
+    ('propuesto', 'cambio_pedido', 'aceptado', 'cancelado', 'retirado')),
+  -- Lo que pidió cambiar el cliente (su precio y una nota), si pidió un cambio.
+  cambio_precio INTEGER,
+  cambio_nota TEXT NOT NULL DEFAULT '',
+  paso TEXT CHECK (paso IS NULL OR paso IN ('contratado', 'recogida', 'en_viaje', 'entregado', 'pagado')),
+  aceptado_en TEXT,
+  recogida_en TEXT,
+  en_viaje_en TEXT,
+  entregado_en TEXT,
+  pago_avisado_en TEXT,
+  pagado_en TEXT,
+  foto_recogida TEXT NOT NULL DEFAULT '',
+  -- C-CAMIONES-RESERVA-COMISION. La comisión: la prevista al proponer, la apartada desde que se acepta (la misma
+  -- columna) y la cobrada al entregar (0 = el dinero todavía no se movió). «cobrada» = ya nadie la anula.
+  comision_prevista INTEGER NOT NULL DEFAULT 0,
+  comision_cobrada INTEGER NOT NULL DEFAULT 0,
+  comision_estado TEXT NOT NULL DEFAULT 'sin_cobro' CHECK (comision_estado IN ('sin_cobro', 'cobrada')),
+  -- El equipo resolvió no cobrar la comisión de este flete: queda en «sin_cobro» y lo apartado vuelve.
+  comision_anulada_en TEXT,
+  -- 1 = el cliente aceptó desde fuera de Venezuela (por su red): su aviso de pago dice que puede un familiar.
+  cliente_fuera INTEGER NOT NULL DEFAULT 0 CHECK (cliente_fuera IN (0, 1)),
+  cancelado_por TEXT CHECK (cancelado_por IS NULL OR cancelado_por IN ('cliente', 'conductor', 'equipo')),
+  cancelado_motivo TEXT NOT NULL DEFAULT '',
+  cancelado_en TEXT,
+  -- «¿Llegó tu camión?»: pasó el día y nadie marcó la recogida. Un aviso, una sola vez.
+  atraso_avisado_en TEXT,
+  -- «Mañana se cierra tu flete»: el aviso a los dos el día antes de que se cierre solo por no recogerse.
+  cierre_avisado_en TEXT,
+  -- El equipo lo está revisando: ni el cliente ni el conductor lo cancelan, ni se da por cerrado.
+  en_disputa INTEGER NOT NULL DEFAULT 0 CHECK (en_disputa IN (0, 1)),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- C-CAMIONES-DOCUMENTOS: hasta cinco por flete, en PDF o foto; los ven solo el cliente y el conductor contratado.
+CREATE TABLE IF NOT EXISTS camiones_documentos (
+  id TEXT PRIMARY KEY,
+  acuerdo_id TEXT NOT NULL REFERENCES camiones_acuerdos(id),
+  -- La marca que le puso la app al elegirlo: si lo manda otra vez, es el mismo.
+  subida TEXT NOT NULL,
+  nombre TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('application/pdf', 'image/jpeg', 'image/png', 'image/webp')),
+  clave TEXT NOT NULL,
+  -- Firma el enlace de cinco minutos que abre el visor del teléfono.
+  secreto TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (acuerdo_id, subida)
+);
+-- C-CAMIONES-ROTC: el ROTC y los otros permisos del camión, opcionales. No dan ni quitan permiso para trabajar.
+CREATE TABLE IF NOT EXISTS camiones_permisos (
+  id TEXT PRIMARY KEY,
+  vehiculo_id TEXT NOT NULL REFERENCES vehiculos(id),
+  conductor_id TEXT NOT NULL REFERENCES usuarios(id),
+  -- 'foto': una foto de su aviso (C-CAMIONES-GALERIA). El público solo la ve aprobada.
+  tipo TEXT NOT NULL CHECK (tipo IN ('rotc', 'otro', 'foto')),
+  archivo TEXT NOT NULL CHECK (archivo IN ('application/pdf', 'image/jpeg', 'image/png', 'image/webp')),
+  clave TEXT NOT NULL,
+  -- Lo que dice el documento, escrito por el conductor o por el equipo. Nunca se calcula.
+  vence_en TEXT,
+  estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'aprobado', 'rechazado')),
+  motivo TEXT NOT NULL DEFAULT '',
+  revisado_por TEXT REFERENCES usuarios(id),
+  revisado_en TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS camiones_permisos_vehiculo ON camiones_permisos(vehiculo_id, tipo, estado);
+CREATE INDEX IF NOT EXISTS camiones_permisos_conductor ON camiones_permisos(conductor_id);
+CREATE INDEX IF NOT EXISTS camiones_permisos_revision ON camiones_permisos(creado_en) WHERE estado = 'pendiente';
+CREATE INDEX IF NOT EXISTS camiones_permisos_vence ON camiones_permisos(vence_en) WHERE tipo = 'rotc' AND estado = 'aprobado';
+-- C-CAMIONES-LLAMADA: la llamada por la app entre el cliente y su conductor contratado. Sin números.
+CREATE TABLE IF NOT EXISTS camiones_llamadas (
+  id TEXT PRIMARY KEY,
+  acuerdo_id TEXT NOT NULL REFERENCES camiones_acuerdos(id),
+  de_usuario TEXT NOT NULL REFERENCES usuarios(id),
+  estado TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS camiones_llamadas_acuerdo ON camiones_llamadas(acuerdo_id, creado_en);
+CREATE INDEX IF NOT EXISTS camiones_acuerdos_sin_entregar ON camiones_acuerdos(dia) WHERE estado = 'aceptado' AND paso IN ('recogida', 'en_viaje') AND cuando_paga != 'al_entregar' AND sin_entrega_avisado_en IS NULL;
+CREATE INDEX IF NOT EXISTS camiones_acuerdos_sin_recoger ON camiones_acuerdos(dia) WHERE estado = 'aceptado' AND paso = 'contratado';
+CREATE INDEX IF NOT EXISTS camiones_acuerdos_cerrados_solos ON camiones_acuerdos(conductor_id) WHERE estado = 'cancelado' AND cancelado_por = 'equipo';
+CREATE INDEX IF NOT EXISTS camiones_acuerdos_por_cobrar ON camiones_acuerdos(entregado_en) WHERE estado = 'aceptado' AND comision_prevista > 0 AND comision_cobrada = 0 AND comision_anulada_en IS NULL;
+CREATE INDEX IF NOT EXISTS camiones_acuerdos_carga ON camiones_acuerdos(carga_id, estado);
+CREATE INDEX IF NOT EXISTS camiones_acuerdos_cliente ON camiones_acuerdos(cliente_id, estado);
+CREATE INDEX IF NOT EXISTS camiones_acuerdos_conductor ON camiones_acuerdos(conductor_id, estado);
+CREATE INDEX IF NOT EXISTS camiones_acuerdos_ruta ON camiones_acuerdos(zona_id, zona_entrega_id, estado, aceptado_en);
+-- Un solo acuerdo aceptado por carga: dos toques a la vez no contratan dos camiones.
+CREATE UNIQUE INDEX IF NOT EXISTS camiones_acuerdos_uno_aceptado ON camiones_acuerdos(carga_id) WHERE estado = 'aceptado';
+
+-- Cada aviso que salió por una carga (notificación de Driver o mensaje de texto), para los topes por
+-- cliente, por camión y por ciudad en un día. La fila se aparta ANTES de enviar.
+CREATE TABLE IF NOT EXISTS camiones_avisos (
+  id TEXT PRIMARY KEY,
+  carga_id TEXT NOT NULL REFERENCES camiones_cargas(id),
+  cliente_id TEXT NOT NULL REFERENCES usuarios(id),
+  conductor_id TEXT NOT NULL REFERENCES usuarios(id),
+  zona_id TEXT NOT NULL REFERENCES zonas(id),
+  canal TEXT NOT NULL CHECK (canal IN ('aviso', 'sms', 'correo')),
+  -- ¿Estaba conectado cuando le llegó? NULL = no se anotó: no se afirma nada.
+  conectado INTEGER CHECK (conectado IN (0, 1)),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (carga_id, conductor_id, canal)
+);
+CREATE INDEX IF NOT EXISTS camiones_avisos_conductor ON camiones_avisos(conductor_id, canal, creado_en);
+CREATE INDEX IF NOT EXISTS camiones_avisos_cliente ON camiones_avisos(cliente_id, canal, creado_en);
+CREATE INDEX IF NOT EXISTS camiones_avisos_zona ON camiones_avisos(zona_id, canal, creado_en);
+
+-- La calificación de cada lado, una por acuerdo y autor. Se publica cuando califican los dos o a los
+-- días de espera (a ciegas: nadie califica mirando lo que le pusieron).
+CREATE TABLE IF NOT EXISTS camiones_calificaciones (
+  acuerdo_id TEXT NOT NULL REFERENCES camiones_acuerdos(id),
+  de TEXT NOT NULL CHECK (de IN ('cliente', 'conductor')),
+  autor_id TEXT NOT NULL REFERENCES usuarios(id),
+  para_id TEXT NOT NULL REFERENCES usuarios(id),
+  estrellas INTEGER NOT NULL CHECK (estrellas BETWEEN 1 AND 5),
+  comentario TEXT NOT NULL DEFAULT '',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (acuerdo_id, de),
+  CHECK (autor_id != para_id)
+);
+CREATE INDEX IF NOT EXISTS camiones_calificaciones_para ON camiones_calificaciones(para_id, de);
+CREATE INDEX IF NOT EXISTS camiones_calificaciones_autor ON camiones_calificaciones(autor_id);
+
+-- «Tengo un problema con este flete»: lo que contó cada uno y su ticket de soporte. No cambia el paso.
+-- Uno abierto por persona y flete: dos toques no abren dos casos.
+CREATE TABLE IF NOT EXISTS camiones_problemas (
+  id TEXT PRIMARY KEY,
+  acuerdo_id TEXT NOT NULL REFERENCES camiones_acuerdos(id),
+  de TEXT NOT NULL CHECK (de IN ('cliente', 'conductor')),
+  texto TEXT NOT NULL,
+  ticket_id TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  resuelto_en TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS camiones_problemas_uno_abierto ON camiones_problemas(acuerdo_id, de) WHERE resuelto_en IS NULL;

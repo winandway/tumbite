@@ -21,7 +21,8 @@ import { type Activacion, type ClavePaso, type Quien, barraActivacion } from './
 import type { Env } from './env';
 import { graciaDe, papelesParaAprobar } from './plazoPapeles';
 import { estadoVerificacion, fotosDeOtrosCaminos, otraFotoDe } from './rutas/verificacionConductor';
-import { pedidosAbiertos } from './pedidosReemplazo';
+import { PASOS_DE_PEDIDO, pedidosAbiertos } from './pedidosReemplazo';
+import { fotosPedidasDe } from './fotosPedidas';
 import type { FotoAuto } from './kycAutoRegla';
 import { type SegundaVigente, sqlSegundaVigente } from './verificacionSegundaMirada';
 import {
@@ -81,6 +82,16 @@ export type AccionDoc =
   /** Un papel o una foto de su vehículo (el seguro, el frente, la placa, el título). */
   | { tipo: 'vehiculo_doc'; vehiculoId: string; docId: string }
   /** El vehículo entero. */
+  /** C-CAMIONES-ROTC: un permiso opcional del camión. El ROTC pide hasta cuándo vale. */
+  | {
+      tipo: 'permiso_camion';
+      vehiculoId: string;
+      docId: string;
+      vence: string | null;
+      pideFecha: boolean;
+      /** Una foto de su aviso: se publica o se pide otra (C-CAMIONES-GALERIA). */
+      esFoto?: boolean;
+    }
   | { tipo: 'vehiculo'; vehiculoId: string }
   /** La foto ya está tomada y todavía no llegó a revisión: el equipo la envía y la aprueba. */
   | { tipo: 'foto'; paso: PasoVerificacion };
@@ -152,6 +163,11 @@ export type DocKyc = {
   /** `aprobable`: lo de antes seguía aprobado, así que el equipo puede darlo por bueno sin foto nueva. */
   pedido?: { venceEn: string; bloquea: boolean; aprobable: boolean; porRevisar: boolean };
   /**
+   * C-PEDIDO-SE-SUBE: la foto que se pidió de nuevo ya llegó y nadie la ha mirado, con lo de antes todavía
+   * aprobado. Va aparte: `estado` sigue diciendo lo que vale hoy (lo leen la luz y el robot).
+   */
+  llego?: { en: string; fotos: { url: string; paso?: string }[]; ia: LecturaDoc | null };
+  /**
    * C-PLACA-CRUZADA: en la foto de la placa y en el registro, la matrícula que leyó la IA cruzada con
    * la del otro papel y con la escrita. null = todavía sin leer (el equipo puede pedir la lectura).
    */
@@ -207,6 +223,8 @@ export type FichaKyc = {
   };
   plazo: { estado: string; venceEn: string | null };
   documentos: DocKyc[];
+  /** C-CAMIONES-ROTC: el ROTC y los otros permisos de su camión. No cambian la luz ni los lee el robot. */
+  permisosCamion: DocKyc[];
   /**
    * C-DOS-VEHICULOS (1 dic 2026, Richard: «hay que darle protagonismo a los dos tipos de vehículos»).
    * Moto y carro, siempre los dos: el activo con el que puede trabajar va en verde; el otro, en gris
@@ -839,16 +857,39 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
         motivo: '',
         accion: { tipo: 'vehiculo_doc', vehiculoId: o.vehiculoId, docId: o.id },
       });
+  const permisos = await permisosDeCamion(db, id);
   await ponerFechas(db, id, docs, kyc?.enviadoEn ?? null);
   // C-PEDIDO-A-LA-VISTA (7 dic 2026, Richard): lo que el equipo pidió de nuevo se ve como «Pedido de
   // nuevo» (le toca al conductor), aunque lo de antes siguiera aprobado. Antes el pedido se guardaba y
   // la tarjeta seguía en verde. Solo frena si el pedido ya bloquea (C-PEDIR-NO-QUITA-VERDE).
   marcarPedidos(docs, await pedidosAbiertos(db, id));
+  // C-PEDIDO-SE-SUBE: lo pedido que ya llegó y espera que una persona lo mire (la misma cuenta de la cola).
+  const pasosDePedido = new Map(Object.entries(PASOS_DE_PEDIDO));
+  for (const x of await fotosPedidasDe(db, id)) {
+    const pasos = (pasosDePedido.get(x.clave) ?? []) as PasoVerificacion[];
+    const llego = {
+      en: x.en,
+      fotos: fotosDe(pasos.filter((p) => e.fotos.get(p)?.estado === 'vigente')),
+      ia: pasos[0] ? iaDe(pasos[0]) : null,
+    };
+    const d = docs.find((y) => y.clave === x.clave && !y.opcional);
+    // Con algo suyo por revisar, su tarjeta ya trae los botones de siempre.
+    if (d) {
+      if (d.estado !== 'revision') d.llego = llego;
+    }
+    // Lo que la cola cuenta siempre tiene su tarjeta (C-FICHA-VE-LO-QUE-LA-COLA).
+    else
+      docs.push({
+        ...{ clave: x.clave as ClaveDoc, estado: 'aprobado', quien: null, opcional: true },
+        ...{ frena: false, fotos: [], ia: null, motivo: '', accion: null, llego },
+      });
+  }
   // El cargo simplifica los requisitos, pero nunca oculta el expediente de quien también conduce.
   const soloGerencia =
     barra.gerente &&
     !veh &&
     !sueltos.length &&
+    !permisos.length &&
     !docs.some((d) => d.clave !== 'cedula' && d.clave !== 'cara' && d.fotos.length);
   return {
     pais: e.pais,
@@ -856,10 +897,64 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
     plazo: { estado: g.estado, venceEn: g.venceEn ?? null },
     vehiculos: soloGerencia ? [] : await vehiculosDeFicha(db, id, barra.listo),
     // C-GERENTE-ZONA: al Gerente de Zona solo se le piden la cédula y la cara.
+    permisosCamion: permisos,
     documentos: soloGerencia
       ? docs.filter((d) => d.clave === 'cedula' || d.clave === 'cara')
       : docs,
   };
+}
+
+/**
+ * C-CAMIONES-ROTC (26 dic 2026) — Venezuela. El ROTC y los otros permisos de sus camiones, cada uno con su
+ * tarjeta: los que esperan (la cola los cuenta) y los aprobados. Son opcionales y no cambian la luz. Las
+ * fotos de su aviso, solo mientras esperan: las aprobadas se ven en la galería de la ficha del vehículo.
+ */
+async function permisosDeCamion(db: D1Database, id: string): Promise<DocKyc[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT p.id, p.vehiculo_id AS vehiculoId, p.tipo, p.estado, p.vence_en AS vence, p.creado_en AS en, v.placa
+         FROM camiones_permisos p JOIN vehiculos v ON v.id = p.vehiculo_id
+        WHERE p.conductor_id = ? AND p.estado != 'rechazado' AND NOT (p.tipo = 'foto' AND p.estado = 'aprobado') AND v.estado NOT IN ('retirado', 'suspendido')
+        ORDER BY p.creado_en, p.rowid LIMIT 120`,
+    )
+    .bind(id)
+    .all<{
+      id: string;
+      vehiculoId: string;
+      tipo: string;
+      estado: string;
+      vence: string | null;
+      en: string;
+      placa: string | null;
+    }>();
+  return results.map((p) => ({
+    clave: 'papel_vehiculo' as const,
+    papel: {
+      tipo: p.tipo === 'rotc' ? 'rotc' : p.tipo === 'foto' ? 'foto_aviso' : 'permiso_camion',
+      vehiculo: 'camion',
+      placa: p.placa,
+    },
+    subido: { en: p.en, anterior: null },
+    estado: p.estado === 'aprobado' ? ('aprobado' as const) : ('revision' as const),
+    quien: p.estado === 'aprobado' ? null : ('equipo' as const),
+    opcional: true,
+    frena: false,
+    fotos: [
+      {
+        url: `/datos/admin/vehiculos/${encodeURIComponent(p.vehiculoId)}/permisos-camion/${encodeURIComponent(p.id)}/archivo`,
+      },
+    ],
+    ia: null,
+    motivo: '',
+    accion: {
+      tipo: 'permiso_camion' as const,
+      vehiculoId: p.vehiculoId,
+      docId: p.id,
+      vence: p.vence,
+      pideFecha: p.tipo === 'rotc',
+      ...(p.tipo === 'foto' ? { esFoto: true } : {}),
+    },
+  }));
 }
 
 /**

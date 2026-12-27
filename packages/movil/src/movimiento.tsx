@@ -1,5 +1,12 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform } from 'react-native';
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  Platform,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { PERIODO_MS, tramosBucle } from './serviciosLogica';
 
 /**
@@ -84,4 +91,36 @@ export function useRelojBucle(activo: boolean): Animated.Value {
   const comun = useContext(RelojComun);
   const propio = useRelojPropio(activo && !comun);
   return comun ?? propio;
+}
+
+/**
+ * C-CAMIONES-DISENO-APROBADO: el paso de ahora de la franja verde late suave (de 1 a 0,35 y vuelve,
+ * cada 1,2 s), como en la demostración aprobada. Con «reducir movimiento», queda quieto.
+ */
+export function BarraQueLate({
+  estilo,
+  testID,
+}: {
+  estilo: StyleProp<ViewStyle>;
+  testID?: string;
+}) {
+  const reducir = useReducirMovimiento();
+  const [opacidad] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (reducir) {
+      opacidad.setValue(1);
+      return;
+    }
+    const a = (toValue: number) =>
+      Animated.timing(opacidad, {
+        toValue,
+        duration: 600,
+        easing: Easing.inOut(Easing.ease),
+        useNativeDriver: MOTOR_NATIVO,
+      });
+    const bucle = Animated.loop(Animated.sequence([a(0.35), a(1)]));
+    bucle.start();
+    return () => bucle.stop();
+  }, [reducir, opacidad]);
+  return <Animated.View testID={testID} style={[estilo, { opacity: opacidad }]} />;
 }

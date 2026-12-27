@@ -233,6 +233,75 @@ describe('C-KYC-SIN-BOTON: lo que le toca al equipo siempre trae Aprobar y Pedir
     );
   });
 
+  // C-PEDIDO-SE-SUBE (27 dic 2026): la foto pedida que ya llegó, con lo de antes todavía aprobado.
+  it('la foto pedida que ya llegó trae la foto nueva, «Aprobar» y «Pedir de nuevo», sin rechazar lo aprobado', async () => {
+    for (const x of [
+      { clave: 'cedula', accion: { tipo: 'identidad', paso: 'doc_frente' } },
+      { clave: 'cara', accion: { tipo: 'identidad', paso: 'cara' } },
+      { clave: 'licencia', accion: { tipo: 'papel', id: 'p1' } },
+      { clave: 'seguro', accion: { tipo: 'vehiculo_doc', vehiculoId: 'v1', docId: 'd1' } },
+      { clave: 'licencia', accion: null },
+    ] as Pick<DocKyc, 'clave' | 'accion'>[]) {
+      const llamadas = servidor(() => ({
+        ...FICHA,
+        documentos: [
+          doc({
+            ...x,
+            estado: 'aprobado',
+            quien: null,
+            frena: false,
+            fotos: [{ url: '/f/vieja' }],
+            segunda: { resultado: 'misma', confianza: 99, color: 'verde' },
+            llego: {
+              en: '2026-12-26 10:00:00',
+              fotos: [{ url: '/f/nueva' }],
+              ia: {
+                color: 'verde',
+                clase: null,
+                nombre: null,
+                numero: null,
+                vence: null,
+                vencido: false,
+                confianza: 95,
+              },
+            },
+          }),
+        ],
+      }));
+      vi.stubGlobal('confirm', () => true);
+      const r = render(
+        <FichaKycSimple id={ID} idioma="es" cara={{ tono: 'hecho', resultado: 'misma' }} />,
+      );
+      const tarjeta = await screen.findByTestId(`doc-${x.clave}`);
+      expect(tarjeta).toHaveAttribute('data-estado', 'revision');
+      expect(tarjeta).toHaveTextContent('Llegó la foto que le pedimos de nuevo');
+      expect(tarjeta).not.toHaveTextContent('se aprueban juntas');
+      expect(tarjeta.querySelectorAll('.kyc-doc-foto')).toHaveLength(1);
+      // Lo comparado con la foto anterior no se enseña como si fuera de la nueva.
+      expect(screen.queryByTestId('doc-cara-comparacion')).toBeNull();
+      expect(screen.queryByTestId('kyc-segunda-mirada')).toBeNull();
+      const escritas = () => llamadas.filter((l) => l.metodo !== 'GET');
+      fireEvent.click(screen.getByTestId(`aprobar-${x.clave}`));
+      await waitFor(() =>
+        expect(escritas()).toEqual([
+          {
+            url: expect.stringContaining(`/conductores/${ID}/kyc/pedido/aprobar`),
+            metodo: 'POST',
+            cuerpo: { clave: x.clave },
+          },
+        ]),
+      );
+      fireEvent.click(await screen.findByTestId(`pedir-${x.clave}`));
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Sigue borrosa' } });
+      fireEvent.click(screen.getByTestId(`pedir-enviar-${x.clave}`));
+      // Solo el pedido: ninguna llamada rechaza lo que estaba aprobado.
+      await waitFor(() => expect(escritas()).toHaveLength(2));
+      expect(escritas()[1]).toMatchObject({ metodo: 'POST', cuerpo: { clave: x.clave } });
+      expect(escritas()[1]?.url).toMatch(/\/kyc\/pedido$/);
+      r.unmount();
+    }
+  });
+
   // C-LICENCIA-CON-SU-NOMBRE (1 dic 2026): la tarjeta de la licencia de moto se llama «Licencia de moto».
   it('la licencia de moto dice «Licencia de moto»; la de carro, «Licencia de conducir»', async () => {
     const conTipo = (tipoLicencia: string): FichaKyc => ({
@@ -635,4 +704,89 @@ describe('Documentos de la ficha por zona', () => {
       }
     },
   );
+});
+
+describe('C-CAMIONES-ROTC: el ROTC del camión en la ficha del equipo', () => {
+  const rotc = (estado: DocKyc['estado'], vence: string | null, docId = 'rotc-1') =>
+    doc({
+      clave: 'papel_vehiculo',
+      papel: { tipo: 'rotc', vehiculo: 'camion', placa: 'A00AA0A' },
+      estado,
+      quien: estado === 'aprobado' ? null : 'equipo',
+      opcional: true,
+      frena: false,
+      fotos: [{ url: `/datos/admin/vehiculos/v1/permisos-camion/${docId}/archivo` }],
+      accion: { tipo: 'permiso_camion', vehiculoId: 'v1', docId, vence, pideFecha: true },
+    });
+  const con = (d: DocKyc): FichaKyc => ({ ...FICHA, documentos: [], permisosCamion: [d] });
+  const RUTA = '/datos/admin/vehiculos/v1/permisos-camion/rotc-1';
+
+  it('se aprueba con la fecha que escribe el equipo, por su propia ruta', async () => {
+    const llamadas = servidor(() => con(rotc('revision', null)));
+    render(<FichaKycSimple id={ID} idioma="es" />);
+    fireEvent.change(await screen.findByTestId('permiso-vence-rotc-1'), {
+      target: { value: '2027-10-01' },
+    });
+    await userEvent.click(screen.getByTestId('aprobar-papel_vehiculo'));
+    await waitFor(() =>
+      expect(llamadas.filter((x) => x.metodo !== 'GET')).toEqual([
+        { url: RUTA, metodo: 'PUT', cuerpo: { estado: 'aprobado', vence: '2027-10-01' } },
+      ]),
+    );
+  });
+
+  it('devolverlo no abre un pedido: no le pone pausa ni plazo a su trabajo', async () => {
+    const llamadas = servidor(() => con(rotc('revision', '2027-10-01')));
+    render(<FichaKycSimple id={ID} idioma="es" />);
+    await userEvent.click(await screen.findByTestId('pedir-papel_vehiculo'));
+    await userEvent.type(screen.getByRole('textbox'), 'Se ve borroso');
+    await userEvent.click(screen.getByTestId('pedir-enviar-papel_vehiculo'));
+    await waitFor(() => expect(llamadas.some((x) => x.metodo !== 'GET')).toBe(true));
+    expect(llamadas.filter((x) => x.metodo !== 'GET')).toEqual([
+      { url: RUTA, metodo: 'PUT', cuerpo: { estado: 'rechazado', motivo: 'Se ve borroso' } },
+    ]);
+  });
+
+  it('la foto de su aviso se publica de un toque, sin fecha, o se pide otra con el motivo ya escrito', async () => {
+    const foto = doc({
+      clave: 'papel_vehiculo',
+      papel: { tipo: 'foto_aviso', vehiculo: 'camion', placa: 'A00AA0A' },
+      estado: 'revision',
+      quien: 'equipo',
+      opcional: true,
+      frena: false,
+      fotos: [{ url: `${RUTA}/archivo` }],
+      accion: {
+        tipo: 'permiso_camion',
+        vehiculoId: 'v1',
+        docId: 'rotc-1',
+        vence: null,
+        pideFecha: false,
+        esFoto: true,
+      },
+    });
+    const llamadas = servidor(() => con(foto));
+    render(<FichaKycSimple id={ID} idioma="es" />);
+    const publicar = await screen.findByTestId('aprobar-papel_vehiculo');
+    expect(publicar).toHaveTextContent('Publicar');
+    expect(screen.queryByTestId('permiso-vence-rotc-1')).toBeNull();
+    await userEvent.click(publicar);
+    await waitFor(() =>
+      expect(llamadas.filter((x) => x.metodo !== 'GET')).toEqual([
+        { url: RUTA, metodo: 'PUT', cuerpo: { estado: 'aprobado', vence: null } },
+      ]),
+    );
+    const pedir = await screen.findByTestId('pedir-papel_vehiculo');
+    expect(pedir).toHaveTextContent('Pedir otra foto');
+    await userEvent.click(pedir);
+    expect(screen.queryByText('Está vencido')).toBeNull();
+    await userEvent.click(screen.getByText('Se ve un teléfono.'));
+    await userEvent.click(screen.getByTestId('pedir-enviar-papel_vehiculo'));
+    await waitFor(() =>
+      expect(llamadas.filter((x) => x.metodo !== 'GET').at(-1)?.cuerpo).toEqual({
+        estado: 'rechazado',
+        motivo: 'Se ve un teléfono.',
+      }),
+    );
+  });
 });

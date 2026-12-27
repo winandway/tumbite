@@ -54,6 +54,7 @@ import {
   EditarVehiculoEquipo,
   FotosVehiculoEquipo,
 } from './FichaVehiculoEquipo';
+import { GaleriaCamionEquipo } from './GaleriaCamionEquipo';
 import { PonerCiudadCuenta } from './PonerCiudadCuenta';
 import { FiltroLugar, InsigniaLugar, lugarCorto } from './LugarCuentaPanel';
 import { CiudadBaseConductor } from './CiudadBaseConductor';
@@ -1744,6 +1745,7 @@ export function SuperRepartidor({
                       idioma={idioma}
                       alCambiar={recargar}
                     />
+                    <GaleriaCamionEquipo v={v} idioma={idioma} />
                     <FotosVehiculoEquipo
                       v={v}
                       documentos={r.documentosVehiculo ?? []}

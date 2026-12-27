@@ -74,6 +74,20 @@ export const SQL_ES_COMISION = (l: string) =>
     OR ${l}.concepto LIKE 'comision_conductor:%' OR ${l}.concepto = 'reserva_comision'
     OR ${l}.concepto LIKE 'liberacion:%')`;
 
+/**
+ * SQL: cuánto mueve ese renglón la comisión TRABAJADA del conductor (negativo = le cobra). Un viaje cuenta
+ * al apartarla, porque dura minutos. C-CAMIONES-RESERVA-COMISION (Venezuela): un flete de Camiones la tiene
+ * apartada días y se puede cancelar después del corte, así que cuenta cuando se entrega y se cobra.
+ */
+const sqlComisionTrabajada = (l: string) =>
+  `(CASE WHEN COALESCE(${l}.referencia, '') LIKE 'reserva_camion:%'
+      THEN CASE WHEN ${l}.bolsillo = 'reservado' AND ${l}.referencia LIKE '%:cobrada:reservado' THEN ${l}.monto ELSE 0 END
+      ELSE CASE WHEN ${l}.bolsillo = 'prepago' AND ${SQL_ES_COMISION(l)} THEN ${l}.monto ELSE 0 END END)`;
+
+/** SQL: lo apartado de un flete que todavía no se entrega. No es deuda: si el flete no se hace, vuelve. */
+const sqlApartadoDeFlete = (l: string) =>
+  `(${l}.bolsillo = 'reservado' AND ${l}.referencia LIKE 'reserva_camion:%')`;
+
 /** SQL: ¿el conductor (columna o parámetro con su id) está en la flota de algún socio activo? */
 export const sqlEnFlota = (u: string) =>
   `EXISTS (SELECT 1 FROM flota_socio fr_f JOIN socios_flota fr_s ON fr_s.id = fr_f.socio_id AND fr_s.activo = 1 WHERE fr_f.usuario_id = ${u})`;
@@ -294,6 +308,8 @@ export type CuentaSemana = {
   aFavor: number;
   tope: number;
   viajes: number;
+  /** Fletes de Camiones entregados en la semana: su precio se paga entre ellos y no entra en «generado». */
+  fletes: number;
   /** Lo que cobró por sus viajes terminados de la semana. */
   generado: number;
   /** Las comisiones de la semana. */
@@ -312,16 +328,15 @@ export async function cuentasDeSemana(
   const lista = JSON.stringify([...new Set(ids)]);
   // Lo de antes de la fecha de inicio es de gracia: no se cuenta ni se muestra como de la semana.
   const inicio = await cobroDesde(db);
-  const [dinero, viajes] = await Promise.all([
+  const [dinero, viajes, fletes] = await Promise.all([
     db
       .prepare(
         `SELECT j.value AS id, z.moneda,
                 (SELECT COALESCE(SUM(l.monto), 0) FROM libro l WHERE l.cuenta_id = j.value
                   AND l.bolsillo = 'prepago' AND l.pais = z.pais AND l.moneda = z.moneda) AS saldo,
-                (SELECT COALESCE(-SUM(l.monto), 0) FROM libro l WHERE l.cuenta_id = j.value
-                  AND l.bolsillo = 'prepago' AND l.pais = z.pais AND l.moneda = z.moneda
-                  AND l.creado_en >= MAX(?2, ?4) AND l.creado_en < ?3
-                  AND ${SQL_ES_COMISION('l')}) AS comision,
+                (SELECT COALESCE(-SUM(${sqlComisionTrabajada('l')}), 0) FROM libro l WHERE l.cuenta_id = j.value
+                  AND l.bolsillo IN ('prepago', 'reservado') AND l.pais = z.pais AND l.moneda = z.moneda
+                  AND l.creado_en >= MAX(?2, ?4) AND l.creado_en < ?3) AS comision,
                 ${sqlPausaCorte('j.value')} AS pausado
            FROM json_each(?1) j JOIN repartidores d ON d.usuario_id = j.value
            JOIN zonas z ON z.id = d.zona_id`,
@@ -338,8 +353,18 @@ export async function cuentasDeSemana(
       )
       .bind(lista, semana.desde, semana.hasta, inicio)
       .all<{ id: string; n: number; total: number }>(),
+    db
+      .prepare(
+        `SELECT a.conductor_id AS id, COUNT(*) AS n FROM camiones_acuerdos a
+          WHERE a.conductor_id IN (SELECT value FROM json_each(?1)) AND a.estado = 'aceptado'
+            AND a.en_disputa = 0 AND a.comision_anulada_en IS NULL AND a.entregado_en >= MAX(?2, ?4) AND a.entregado_en < ?3
+          GROUP BY a.conductor_id`,
+      )
+      .bind(lista, semana.desde, semana.hasta, inicio)
+      .all<{ id: string; n: number }>(),
   ]);
   const porViajes = new Map(viajes.results.map((v) => [v.id, v]));
+  const porFletes = new Map(fletes.results.map((v) => [v.id, Number(v.n)]));
   for (const f of dinero.results) {
     const saldo = Number(f.saldo);
     const tope = topeFlota(f.moneda);
@@ -360,6 +385,7 @@ export async function cuentasDeSemana(
       aFavor: Math.max(0, saldo),
       tope,
       viajes: Number(v?.n ?? 0),
+      fletes: porFletes.get(f.id) ?? 0,
       generado: Number(v?.total ?? 0),
       comision: Math.max(0, Number(f.comision)),
       estado,
@@ -471,13 +497,13 @@ async function cobrosDeSemana(db: D1Database, cierre: string, desde: string) {
     .prepare(
       `SELECT f.usuario_id AS id, f.socio_id, z.pais, z.moneda,
               -(SELECT COALESCE(SUM(l.monto), 0) FROM libro l WHERE l.cuenta_id = f.usuario_id
-                 AND l.bolsillo = 'prepago' AND l.pais = z.pais AND l.moneda = z.moneda
+                 AND (l.bolsillo = 'prepago' OR ${sqlApartadoDeFlete('l')})
+                 AND l.pais = z.pais AND l.moneda = z.moneda
                  AND l.creado_en < ?1) AS deuda,
-              -(SELECT COALESCE(SUM(l.monto), 0) FROM libro l WHERE l.cuenta_id = f.usuario_id
-                 AND l.bolsillo = 'prepago' AND l.pais = z.pais AND l.moneda = z.moneda
+              -(SELECT COALESCE(SUM(${sqlComisionTrabajada('l')}), 0) FROM libro l WHERE l.cuenta_id = f.usuario_id
+                 AND l.bolsillo IN ('prepago', 'reservado') AND l.pais = z.pais AND l.moneda = z.moneda
                  AND ${SQL_COMISION_DESDE('l')} >= MAX(?2, ?3, f.creado_en) AND ${SQL_COMISION_DESDE('l')} < ?1
-                 AND ${SIN_COBRO_RETENIDO(SQL_VIAJE_DE('l'))}
-                 AND ${SQL_ES_COMISION('l')}) AS comision,
+                 AND ${SIN_COBRO_RETENIDO(SQL_VIAJE_DE('l'))}) AS comision,
               (SELECT COALESCE(SUM(l.monto), 0) FROM libro l WHERE l.cuenta_id = f.usuario_id
                  AND l.bolsillo = 'prepago' AND l.monto > 0 AND l.creado_en >= ?1
                  AND ${SQL_ES_PAGO('l')}) AS pagado

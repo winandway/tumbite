@@ -5,10 +5,12 @@
  * personas. SQLite no cambia un CHECK: si la tabla es la vieja, se rehace con la lista nueva sin perder
  * filas (una sola vez; después ya no coincide) y con sus mismos índices. Nadie las apunta por llave
  * foránea.
+ * C-CAMIONES-CLASIFICADOS (26 dic 2026): lo mismo con el chat de Camiones (`mensaje_camion`, de una
+ * carga) y con la nota y la foto del aviso de un camión (`ficha_camion`, de un vehículo).
  */
 export const TIPOS_CONTENIDO_SQL =
-  "'mensaje_pedido', 'mensaje_viaje', 'mensaje_flex', 'resena', 'respuesta_resena'";
-export const OBJETOS_REPORTE_SQL = "'pedido', 'viaje', 'paquete'";
+  "'mensaje_pedido', 'mensaje_viaje', 'mensaje_flex', 'mensaje_camion', 'ficha_camion', 'resena', 'respuesta_resena'";
+export const OBJETOS_REPORTE_SQL = "'pedido', 'viaje', 'paquete', 'carga', 'camion'";
 
 export const REPORTES_CONTENIDO_DDL = `CREATE TABLE IF NOT EXISTS reportes_contenido (
   id TEXT PRIMARY KEY,
@@ -48,9 +50,9 @@ const COLUMNAS_REPORTES =
   'id, tipo, ref, objeto, objeto_id, autor_id, reporta_id, motivo, nota, texto, estado, accion, resuelto_por, resuelto_en, creado_en';
 const COLUMNAS_OCULTO = 'tipo, ref, motivo, por, creado_en';
 
-/** ¿La tabla existe y todavía no conoce el chat del paquete (la vieja)? */
+/** ¿La tabla existe y todavía no conoce el último tipo agregado, el chat de Camiones (la vieja)? */
 export function moderacionVieja(sql: string | null): boolean {
-  return Boolean(sql) && !String(sql).includes("'mensaje_flex'");
+  return Boolean(sql) && !String(sql).includes("'mensaje_camion'");
 }
 
 async function rehacerUna(
@@ -75,7 +77,9 @@ async function rehacerUna(
     db.prepare(`DROP TABLE ${guardadas}`),
     ...indices.map((sql) => db.prepare(sql)),
   ]);
-  console.warn(`esquema: ${tabla} rehecha con el chat del paquete (C-FLEX-MODERACION)`);
+  console.warn(
+    `esquema: ${tabla} rehecha con los tipos de contenido nuevos (C-CAMIONES-CLASIFICADOS)`,
+  );
   return true;
 }
 

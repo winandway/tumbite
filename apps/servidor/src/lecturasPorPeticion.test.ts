@@ -383,16 +383,24 @@ describe('C-LECTURAS-CIUDAD · la pantalla en vivo de la ciudad de pruebas lee s
  */
 // C-LECTURAS-RELOJ-FIJO (25 dic 2026): F2 se mide en el minuto 56, el más pesado de los sesenta (medidos
 // uno por uno: 74.901 en los livianos, 80.5xx en la mayoría y 81.559 del 56 al 59). Con la hora y el
-// minuto fijos la medida es 81.559 en cada corrida; el tope deja 241 de margen para lo que se sume.
+// minuto fijos la medida se repite en cada corrida (81.559 ese día; la de hoy, junto al tope).
 // Para volver a medir los sesenta: MINUTO_F2=<n> MEDIR_LECTURAS=1 con esta prueba.
 // +1.250 (25 dic 2026, C-COMERCIO-SIN-CARTA): de 13 a 20 UTC la vuelta del reloj busca los comercios
 // aprobados sin nada que vender: su fila por el índice del estado y la de su dueño. En este escenario
 // los 600 comercios aprobados están sin carta (el peor caso): 1.208 filas medidas en la nube. Fuera de
 // ese horario no lee nada, y por eso la primera medida, hecha de noche, daba menos.
+// +400 (26 dic 2026, C-CAMIONES-RESERVA-COMISION, Venezuela): la pasada de Camiones, una vez por hora, busca las
+// comisiones de fletes que quedaron apartadas de más. Va por el índice de la referencia, solo en el tramo
+// «reserva_camion:», que en esta base está VACÍO: el medidor no lo sabe y a un tramo cerrado le estima una
+// dieciseisava parte del libro (375 de 6.000). El resto son 2 o 3 filas por consulta. Medido: 394 de más.
 /** Una hora con todas las tareas de horario de oficina activas (C-LECTURAS-RELOJ-FIJO). */
 const HORA_DE_OFICINA = '2026-12-15T15:30:00Z';
 const MINUTO_F2 = process.env.MINUTO_F2 ?? '56';
-const TOPE_F2 = 80_300 + 150 + 1_250 + 100;
+// C-RELOJ-CON-HOLGURA (27 dic 2026, Gerencia): de 82.200 a 78.500. MEDIDO ese día: 76.209 en el minuto 56,
+// el peor de los que se volvieron a medir (75.094 a las 12:30). Quedan 2.291 filas libres para lo que viene en
+// la fila. Cuando se ahorre más, se vuelve a medir y el tope BAJA otra vez; nunca sube. De los 76.209, 12.644
+// son de la prueba F2 al borrar su propio pedido.
+const TOPE_F2 = 78_500;
 // +150 (21 dic 2026, C-COMERCIO-CONTACTOS): la vuelta REAL del reloj de F2 corre, de 13 a 20 UTC, el
 // recordatorio a los comercios que no confirmaron su celular o su correo. Lee por índice y, por cada
 // comercio sin confirmar, su fila, su baja y sus recordatorios: 82 filas con los comercios de este
@@ -567,10 +575,14 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // +7 (25 dic 2026, C-ENLACE-CORREO-LIGADO): el índice nuevo de los enlaces de confirmación por
       // cuenta (`confirmaciones_usuario`); el borrado de las siete cuentas lo consulta (una lectura por
       // cuenta). Sin él, el tope diario del reenvío recorrería toda la tabla en cada toque.
+      // +90 (26 dic 2026, C-CAMIONES-CLASIFICADOS): un servicio más (Camiones, 14, como Carga) y sus
+      // siete tablas nuevas, con once claves hacia usuarios (el borrado de las siete cuentas comprueba
+      // cada una, por su índice). Medido: 3.330.
+      // +10 (26 dic 2026, C-CAMIONES-ROTC): una tabla más con sus claves hacia usuarios y vehículos. Medido: 3.340.
       // +7 (27 dic 2026, C-EMERGENCIA-CONDUCTOR-SE-ATIENDE): el índice nuevo de las emergencias de
       // conductor sin cerrar (`incidentes_emergencia_abierta`); la clave de `incidentes_repartidor` hacia
-      // usuarios lo consulta al borrar las siete cuentas (una lectura por cuenta). Medido: 3247.
-      ['migraciones-prueba', 3_247],
+      // usuarios lo consulta al borrar las siete cuentas (una lectura por cuenta). Medido con Camiones: 3.347.
+      ['migraciones-prueba', 3_347],
       // +600 (9 dic 2026, C-AVISO-ANTES-DE-DESCONECTAR): la vuelta real del reloj da el aviso
       // «¿Sigues conectado?» a los conductores de volumen sin señal (cada uno mira si tiene trabajo y
       // anota su aviso con la versión de su app). En producción es una vez por conductor sin señal.

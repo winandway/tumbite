@@ -1,0 +1,559 @@
+import { type Idioma, type MomentoPago, type PasoCamion, pesoConUnidad } from '@tumbite/compartido';
+
+/**
+ * C-CAMIONES-CLASIFICADOS (26 dic 2026, dictado por Richard) — Venezuela, visible desde cualquier país.
+ * Los textos de Camiones en la app del cliente, en español y en inglés. Sin «acepto», sin casillas y
+ * sin pasos de más: la persona entra, publica su carga y escoge.
+ *
+ * C-CAMIONES-DISENO-APROBADO: los textos en español son, palabra por palabra, los de la demostración
+ * que aprobó Richard (docs/disenos/camiones-demo/referencia.json).
+ */
+
+/** «Una sala» → «una sala» en medio de una frase; «TV» se queda como está. */
+export const enMinuscula = (x: string) =>
+  /^\p{Lu}(?!\p{Lu})/u.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x;
+
+const ES = {
+  titulo: 'Camiones',
+  volver: 'Volver',
+  ayuda: 'Ayuda',
+  cargando: 'Cargando…',
+  reintentar: 'Volver a intentar',
+  noSeCerro: 'No pudimos cerrar tu carga. Revisa tu conexión y vuelve a tocar.',
+  sinRed: 'No pudimos cargar esto. Revisa tu conexión y vuelve a intentar.',
+  // Elegir la ciudad
+  enQueCiudad: '¿En qué ciudad necesitas el camión?',
+  enQueCiudadSub: 'Puedes contratar un camión en cualquier ciudad donde Divoox tenga camiones.',
+  /** Solo a quien está fuera de Venezuela (C-CAMIONES-DICE-VENEZUELA). */
+  enVenezuela: 'Los camiones están en Venezuela. Contrata el tuyo desde donde estés.',
+  ciudadCon: (estado: string, n: number) =>
+    [estado, n === 0 ? 'sin camiones por ahora' : n === 1 ? '1 camión' : `${n} camiones`]
+      .filter(Boolean)
+      .join(' · '),
+  sinCiudades: 'Todavía no hay camiones publicados. Te avisamos apenas abramos en tu ciudad.',
+  // Portada de Camiones
+  publicaTitulo: 'Publica tu carga una sola vez',
+  publicaSub: (ciudad: string) =>
+    `Les avisamos a todos los camiones de ${ciudad} y te contestan con su precio.`,
+  publicar: 'Publicar mi carga',
+  eligeTu: 'O elige tú un camión. ¿En qué ciudad?',
+  carga: (capacidad: string) => capacidad.replace(/^Hasta /, 'Carga hasta '),
+  cuantos: (n: number, ciudad: string, conectados: number) =>
+    `${n === 1 ? '1 camión' : `${n} camiones`} en ${ciudad}, ${
+      conectados === 1 ? '1 conectado' : `${conectados} conectados`
+    } ahora`,
+  tusCargas: 'Tus cargas',
+  vencio: 'Venció. Publícala otra vez.',
+  respuestas: (n: number) =>
+    n === 0 ? 'Esperando precios' : n === 1 ? '1 precio recibido' : `${n} precios recibidos`,
+  mensajesNuevos: (n: number) => (n === 1 ? '1 mensaje nuevo' : `${n} mensajes nuevos`),
+  sinCamiones: 'Todavía no hay camiones publicados en esta ciudad. Publica tu carga y te avisamos.',
+  conectado: 'Conectado',
+  desconectado: 'Desconectado',
+  viajes: (n: number) => (n === 1 ? '1 flete' : `${n} fletes`),
+  // Ficha del camión
+  conductorDe: 'Conductor de este camión',
+  estaDesconectado: 'Desconectado. Está disponible para que lo contactes.',
+  siConectado: 'Está conectado ahora. Le llega tu carga y te contesta con su precio por el chat.',
+  siDesconectado:
+    'Le llega un aviso al conductor. Cuando se conecte, acuerdan el precio por el chat.',
+  avisarle: 'Avisarle que lo necesito',
+  pedirEste: 'Pedir este camión',
+  // Publicar
+  publicarTitulo: 'Publicar mi carga',
+  queNecesitas: '¿Qué necesitas llevar?',
+  queLlevas: 'Qué llevas',
+  queLlevasEjemplo: 'Una sala, una nevera y diez cajas',
+  peso: 'Cuánto pesa, más o menos (kg)',
+  quienCarga: '¿Quién carga y descarga? (opcional)',
+  tipoCarga: '¿Qué vas a llevar? (opcional)',
+  tipoDeCarga: 'Tipo de carga',
+  comoVaLaGuia: 'Cómo va tu permiso o guía',
+  guias: { tengo: 'Ya la tengo', sacando: 'La estoy sacando', no_se: 'No sé' },
+  yoCargo: 'Yo me encargo',
+  queLleveAyudantes: 'Que lleve ayudantes',
+  pisoRecoger: '¿En qué piso recogen? (opcional)',
+  pisoEntregar: '¿En qué piso entregan? (opcional)',
+  cargaYPisos: 'Ayudantes y pisos',
+  documentosTitulo: 'Permisos y guías del viaje',
+  documentosSub: 'Son opcionales. Solo los ve tu conductor contratado.',
+  documentosNinguno: 'Agrega un PDF o una foto para tu conductor',
+  documentosHay: (n: number) => `${n} de 5`,
+  documentosLlenos: 'Ya subiste cinco. Toca uno para quitarlo.',
+  adjuntar: (n: number) =>
+    n ? `Adjuntar PDF o foto (${n} de 5)` : 'Adjuntar PDF o foto (hasta 5)',
+  subiendo: (n: number, total: number) => (total > 1 ? `Subiendo ${n} de ${total}…` : 'Subiendo…'),
+  reintentarSubida: (n: number) => (n === 1 ? 'Falta uno: subirlo' : `Faltan ${n}: subirlos`),
+  elegirPdf: 'Elegir un PDF',
+  elegirFoto: 'Elegir una foto',
+  tomarFoto: 'Tomar una foto',
+  datosGuia: 'Datos para la guía',
+  conductor: 'Conductor',
+  modelo: 'Modelo',
+  placa: 'Placa',
+  copiarDatos: 'Copiar datos',
+  datosCopiados: 'Copiados',
+  noSeCopio: 'No se pudieron copiar.',
+  abrirDocumento: 'Abrir',
+  quitarDocumento: 'Quitar',
+  listo: 'Listo',
+  recoger: 'Recoger en',
+  entregar: 'Entregar en',
+  dia: 'Qué día',
+  diaEnHora: (ciudad: string) => `Día en la hora de ${ciudad}`,
+  aQuien: (n: number, ciudad: string) =>
+    n === 1
+      ? `Le llega al camión de ${ciudad}. Te contesta con su precio, y tú escoges.`
+      : `Les llega a los ${n > 1 ? `${n} ` : ''}camiones de ${ciudad}. Contestan los que quieran, cada uno con su precio, y tú escoges.`,
+  aQuienConPeso: (ciudad: string) =>
+    `Les llega a los camiones de ${ciudad} que pueden con ese peso. Contestan los que quieran, cada uno con su precio, y tú escoges.`,
+  faltaQue: 'Cuéntanos qué vas a llevar.',
+  faltaRecoger: 'Escribe dónde se recoge la carga.',
+  faltaEntregar: 'Escribe dónde se entrega la carga.',
+  faltaDia: 'Elige el día del viaje: hoy o más adelante.',
+  pesoMalo: 'Escribe los kilos en números, hasta 60.000.',
+  publicarBoton: 'Publicar',
+  // Cambiarla
+  cambiarCarga: 'Cambiar mi carga',
+  guardarCambios: 'Guardar los cambios',
+  siCambias: 'Los camiones que ya te contestaron se enteran del cambio y revisan su precio.',
+  // La carga publicada
+  tuCarga: 'Tu carga',
+  // «de {ciudad}» solo cuando TODOS son de esa ciudad: con camiones cercanos o del destino, sin ciudad.
+  avisados: (n: number, ciudad: string, fuera = 0) =>
+    n === 0
+      ? `Listo, tu carga quedó publicada en ${ciudad}`
+      : fuera > 0
+        ? n === 1
+          ? 'Listo, le avisamos a 1 camión'
+          : `Listo, les avisamos a ${n} camiones`
+        : n === 1
+          ? `Listo, le avisamos a 1 camión de ${ciudad}`
+          : `Listo, les avisamos a ${n} camiones de ${ciudad}`,
+  cuandoContesten: 'Te avisamos cuando contesten',
+  cuandoContestenSub:
+    'No tienes que quedarte en esta pantalla. Cada respuesta te llega como un aviso al celular.',
+  ruta: 'Ruta',
+  deA: (recoger: string, entregar: string) => `${recoger} a ${entregar}`,
+  diaCorto: 'Día',
+  publicadaEn: (ciudad: string) => `La publicamos en ${ciudad}, donde se recoge.`,
+  sinCamionesEn: (ciudad: string) => `Todavía no hay camiones en ${ciudad} para esta carga`,
+  sinCamionesCerca: 'Estas ciudades cercanas sí tienen. Entra a una y avísale a un camión.',
+  sinCamionesSola: (ciudad: string) =>
+    `Tu carga sigue publicada: la ven los camiones que entren en ${ciudad}.`,
+  publicarOtraVez: 'Publicarla otra vez',
+  diaNuevo: 'Nuevo día del viaje',
+  abrirATodos: 'Abrirla a todos los camiones',
+  cerrada: 'Cerraste esta carga. Los camiones ya no la ven.',
+  vencida: 'Esta carga ya venció. Publícala otra vez con un día nuevo.',
+  contratada: 'Ya contrataste un camión para esta carga.',
+  cerrarCarga: 'Cerrar esta carga',
+  cerrarCargaSeguro: '¿Cerrar esta carga? Los camiones dejarán de verla.',
+  siCerrar: 'Sí, cerrar',
+  no: 'No',
+  // Los precios que contestaron
+  // Sin punto final: la hora ya termina en «p. m.».
+  publicadaHasta: (cuando: string) => `Tu carga queda publicada hasta el ${cuando}`,
+  preciosHasta: (cuando: string) => `Estos precios valen hasta el ${cuando}`,
+  preciosVencidos: 'Estos precios ya vencieron.',
+  contestaron: (n: number) => (n === 1 ? '1 camión te contestó' : `${n} camiones te contestaron`),
+  acuerdoEspera: (nombre: string) => `${nombre} te mandó el acuerdo`,
+  acuerdoEsperaSub: 'Tócalo para revisarlo y contratar el camión.',
+  calificaciones: (n: number) => (n === 1 ? '1 calificación' : `${n} calificaciones`),
+  deQuien: (conductor: string, capacidad: string) =>
+    `${conductor} · ${capacidad.replace(/^Hasta /, 'hasta ')}`,
+  noContesta: (camion: string) =>
+    `${/^(camioneta|van|pick|mudanza)/i.test(camion) ? 'La' : 'El'} ${camion} todavía no contesta.`,
+  // El aviso a un solo camión
+  leAvisamos: (nombre: string) => `Listo, le avisamos a ${nombre}`,
+  leDejamosElAviso: 'Le dejamos el aviso; lo ve cuando abra Driver.',
+  seConecto: (nombre: string) => `${nombre} se conectó. Ya puedes hablar con él.`,
+  apenasSeConecte: 'Te avisamos apenas se conecte',
+  enLinea: 'Tu conductor está en línea',
+  apenasSeConecteSub: 'No tienes que quedarte en esta pantalla. Te llega un aviso al celular.',
+  enLineaSub: 'Cuéntale qué vas a llevar y acuerden el precio.',
+  verOtros: 'Ver otros camiones',
+  abrirElChat: 'Abrir el chat',
+  escribirle: (nombre: string) => `Escribirle a ${nombre}`,
+  // Chat
+  escribe: 'Escribe un mensaje…',
+  enviar: 'Enviar',
+  sinMensajes: 'Escríbele aquí para acordar los detalles.',
+  // Acuerdo
+  acuerdoDe: (nombre: string) => `Acuerdo que propone ${nombre}`,
+  queSeLleva: 'Qué se lleva',
+  diaDelViaje: 'Día del viaje',
+  precio: 'Precio',
+  cuandoPagas: 'Cuándo pagas',
+  aceptar: 'Aceptar precio',
+  pedirCambio: 'Pedir un cambio',
+  queCambiar: '¿Qué quieres cambiar?',
+  queCambiarEjemplo: 'Prefiero salir más temprano',
+  enviarCambio: (nombre: string) => `Enviar el cambio a ${nombre}`,
+  cambioPedido: (nombre: string) => `Le pediste un cambio a ${nombre}. Te enviará otro acuerdo.`,
+  acordado: 'Acuerdo aceptado',
+  acordadoSub: (cuando: MomentoPago, seLlaman: boolean) =>
+    `${seLlaman ? 'Desde ahora pueden llamarse por la app. ' : ''}Los datos para pagar aparecen ${
+      cuando === 'al_cargar'
+        ? 'al cargar'
+        : cuando === 'mitad'
+          ? 'al cargar y al entregar'
+          : 'al entregar'
+    }.`,
+  verFlete: 'Ver mi camión contratado',
+  // Tarjeta viva y «Tu camión»
+  contrataste: 'Contrataste un camión',
+  lleva: (nombre: string, queLleva: string) => `${nombre} lleva ${enMinuscula(queLleva)}`,
+  desdeHasta: (recoger: string, entregar: string) => `De ${recoger} a ${entregar}`,
+  tuCamion: 'Tu camión',
+  pasos: {
+    contratado: 'Contratado',
+    recogida: 'Carga recogida',
+    en_viaje: 'En viaje',
+    entregado: 'Entregado',
+    pagado: 'Pagado',
+  } satisfies Record<PasoCamion, string>,
+  faltan: (dias: number) =>
+    dias < 0
+      ? ''
+      : dias === 0
+        ? 'El viaje es hoy'
+        : dias === 1
+          ? 'Falta 1 día para el viaje'
+          : `Faltan ${dias} días para el viaje`,
+  yaRecogio: (nombre: string) => `${nombre} ya recogió tu carga`,
+  saleDe: (queLleva: string, recoger: string, entregar: string) =>
+    `${queLleva}. Sale de ${recoger} hacia ${entregar}.`,
+  vaEnCamino: 'Tu carga va en camino',
+  entregadaEn: (entregar: string) => `Carga entregada en ${entregar}`,
+  precioCon: (nombre: string) => `Precio acordado con ${nombre}`,
+  pagaPor: (monto: string) => `Paga ${monto} por pago móvil a`,
+  banco: 'Banco',
+  titular: 'Titular',
+  pagoMovil: 'Pago móvil',
+  pagaSub:
+    'Paga a estos datos el equivalente en bolívares a la tasa oficial del día. Tu conductor confirma que le llegó.',
+  yaPague: 'Ya pagué',
+  leAvisamosPago: (nombre: string) => `Le avisamos a ${nombre} que ya pagaste.`,
+  esperandoConfirme: (nombre: string) => `Esperando que ${nombre} confirme que recibió tu pago.`,
+  sinPagoMovil: (nombre: string) => `Pídele a ${nombre} por el chat a dónde pagarle.`,
+  confirmoPago: (nombre: string) => `${nombre} confirmó que recibió tu pago`,
+  recibo: 'Recibo del viaje',
+  camion: 'Camión',
+  queSeLlevo: 'Qué se llevó',
+  precioAcordado: 'Precio acordado',
+  pago: 'Pago',
+  pagoConfirmado: (porPagoMovil: boolean): string =>
+    porPagoMovil ? 'Pago móvil, confirmado' : 'Confirmado',
+  califica: (nombre: string) => `¿Cómo te fue con ${nombre}?`,
+  calificaste: (nombre: string) => `Calificaste a ${nombre}`,
+  tambienTeCalifico: (nombre: string, n: number) =>
+    `${nombre} también te calificó a ti: ${n === 1 ? '1 estrella' : `${n} estrellas`}.`,
+  quedaEnPedidos: 'Este viaje queda guardado en Pedidos, con su acuerdo y su recibo.',
+  // Un problema con el flete
+  problema: 'Tengo un problema con este flete',
+  quePaso: '¿Qué pasó?',
+  quePasoEjemplo: 'La nevera llegó con un golpe',
+  faltaQuePaso: 'Cuéntanos qué pasó con tu flete.',
+  enviarProblema: 'Enviar a soporte',
+  problemaRecibido: 'Recibimos tu reporte. El equipo de soporte te escribe.',
+  problemaDelOtro: (nombre: string) =>
+    `${nombre} contó un problema con este flete. El equipo de soporte lo está viendo.`,
+  enDisputa: 'El equipo de soporte está revisando este flete.',
+  // En la pestaña Pedidos
+  tusFletes: 'Tus camiones',
+  estrellas: (n: number) => (n === 1 ? '1 estrella' : `${n} estrellas`),
+  comentario: 'Cuéntanos más (opcional)',
+  calificar: (nombre: string) => `Calificar a ${nombre}`,
+  cancelarFlete: 'Cancelar este flete',
+  cancelarSeguro: (nombre: string) => `¿Cancelar tu flete con ${nombre}?`,
+  siCancelar: 'Sí, cancelar',
+  abrirChat: (nombre: string) => `Chat con ${nombre}`,
+  fotoRecogida: 'Foto de la carga al recogerla',
+};
+
+const EN: typeof ES = {
+  titulo: 'Trucks',
+  volver: 'Back',
+  ayuda: 'Help',
+  cargando: 'Loading…',
+  reintentar: 'Try again',
+  noSeCerro: 'We could not close your load. Check your connection and tap again.',
+  sinRed: 'We couldn’t load this. Check your connection and try again.',
+  enQueCiudad: 'Which city do you need the truck in?',
+  enQueCiudadSub: 'You can hire a truck in any city where Divoox has trucks.',
+  enVenezuela: 'The trucks are in Venezuela. Hire yours from wherever you are.',
+  ciudadCon: (estado: string, n: number) =>
+    [estado, n === 0 ? 'no trucks for now' : n === 1 ? '1 truck' : `${n} trucks`]
+      .filter(Boolean)
+      .join(' · '),
+  sinCiudades: 'No trucks are listed yet. We’ll let you know as soon as we open in your city.',
+  publicaTitulo: 'Post your load just once',
+  publicaSub: (ciudad: string) =>
+    `We notify every truck in ${ciudad} and they reply with their price.`,
+  publicar: 'Post my load',
+  eligeTu: 'Or pick a truck yourself. In which city?',
+  carga: (capacidad: string) => capacidad.replace(/^Up to /, 'Carries up to '),
+  cuantos: (n: number, ciudad: string, conectados: number) =>
+    `${n === 1 ? '1 truck' : `${n} trucks`} in ${ciudad}, ${conectados} online now`,
+  tusCargas: 'Your loads',
+  vencio: 'Expired. Post it again.',
+  respuestas: (n: number) =>
+    n === 0 ? 'Waiting for prices' : n === 1 ? '1 price received' : `${n} prices received`,
+  mensajesNuevos: (n: number) => (n === 1 ? '1 new message' : `${n} new messages`),
+  sinCamiones: 'No trucks are listed in this city yet. Post your load and we’ll notify you.',
+  conectado: 'Online',
+  desconectado: 'Offline',
+  viajes: (n: number) => (n === 1 ? '1 haul' : `${n} hauls`),
+  conductorDe: 'Driver of this truck',
+  estaDesconectado: 'Offline. You can still reach out.',
+  siConectado: 'Online now. They get your load and reply with their price in the chat.',
+  siDesconectado:
+    'The driver gets a notification. Once they’re online, you agree on the price in the chat.',
+  avisarle: 'Let them know I need it',
+  pedirEste: 'Request this truck',
+  publicarTitulo: 'Post my load',
+  queNecesitas: 'What do you need to haul?',
+  queLlevas: 'What you’re hauling',
+  queLlevasEjemplo: 'A living room set, a fridge and ten boxes',
+  peso: 'About how much it weighs (lb)',
+  quienCarga: 'Who loads and unloads? (optional)',
+  tipoCarga: 'What are you hauling? (optional)',
+  tipoDeCarga: 'Type of load',
+  comoVaLaGuia: 'Where your permit stands',
+  guias: { tengo: 'I have it', sacando: 'I’m getting it', no_se: 'I don’t know' },
+  yoCargo: 'I’ll take care of it',
+  queLleveAyudantes: 'Bring helpers',
+  pisoRecoger: 'What floor is the pickup? (optional)',
+  pisoEntregar: 'What floor is the delivery? (optional)',
+  cargaYPisos: 'Helpers and floors',
+  documentosTitulo: 'Haul permits and waybills',
+  documentosSub: 'They’re optional. Only the driver you hired sees them.',
+  documentosNinguno: 'Add a PDF or a photo for your driver',
+  documentosHay: (n: number) => `${n} of 5`,
+  documentosLlenos: 'You’ve uploaded five. Tap one to remove it.',
+  adjuntar: (n: number) =>
+    n ? `Attach PDF or photo (${n} of 5)` : 'Attach PDF or photo (up to 5)',
+  subiendo: (n: number, total: number) =>
+    total > 1 ? `Uploading ${n} of ${total}…` : 'Uploading…',
+  reintentarSubida: (n: number) => (n === 1 ? 'One left: upload it' : `${n} left: upload them`),
+  elegirPdf: 'Choose a PDF',
+  elegirFoto: 'Choose a photo',
+  tomarFoto: 'Take a photo',
+  datosGuia: 'Details for the permit',
+  conductor: 'Driver',
+  modelo: 'Model',
+  placa: 'License plate',
+  copiarDatos: 'Copy details',
+  datosCopiados: 'Copied',
+  noSeCopio: 'Couldn’t copy.',
+  abrirDocumento: 'Open',
+  quitarDocumento: 'Remove',
+  listo: 'Done',
+  recoger: 'Pick up at',
+  entregar: 'Deliver to',
+  dia: 'Which day',
+  diaEnHora: (ciudad: string) => `Day in ${ciudad} local time`,
+  aQuien: (n: number, ciudad: string) =>
+    n === 1
+      ? `It goes to the truck in ${ciudad}. They reply with their price, and you choose.`
+      : `It goes to the ${n > 1 ? `${n} ` : ''}trucks in ${ciudad}. Whoever wants it replies with their own price, and you choose.`,
+  aQuienConPeso: (ciudad: string) =>
+    `It goes to the trucks in ${ciudad} that can carry that weight. Whoever wants it replies with their own price, and you choose.`,
+  faltaQue: 'Tell us what you are hauling.',
+  faltaRecoger: 'Enter where the load is picked up.',
+  faltaEntregar: 'Enter where the load is dropped off.',
+  faltaDia: 'Choose the day of the haul: today or later.',
+  pesoMalo: 'Enter the weight in pounds, up to 132,277.',
+  publicarBoton: 'Post',
+  cambiarCarga: 'Change my load',
+  guardarCambios: 'Save changes',
+  siCambias: 'Trucks that already replied hear about the change and check their price.',
+  tuCarga: 'Your load',
+  avisados: (n: number, ciudad: string, fuera = 0) =>
+    n === 0
+      ? `Done, your load is posted in ${ciudad}`
+      : fuera > 0
+        ? n === 1
+          ? 'Done, we notified 1 truck'
+          : `Done, we notified ${n} trucks`
+        : n === 1
+          ? `Done, we notified 1 truck in ${ciudad}`
+          : `Done, we notified ${n} trucks in ${ciudad}`,
+  cuandoContesten: 'We’ll let you know when they reply',
+  cuandoContestenSub:
+    'You don’t have to stay on this screen. Every reply reaches your phone as a notification.',
+  ruta: 'Route',
+  deA: (recoger: string, entregar: string) => `${recoger} to ${entregar}`,
+  diaCorto: 'Day',
+  publicadaEn: (ciudad: string) => `We posted it in ${ciudad}, where it gets picked up.`,
+  sinCamionesEn: (ciudad: string) => `There are no trucks in ${ciudad} for this load yet`,
+  sinCamionesCerca: 'These nearby cities do have some. Open one and let a truck know.',
+  sinCamionesSola: (ciudad: string) =>
+    `Your load stays posted: trucks that join in ${ciudad} will see it.`,
+  publicarOtraVez: 'Post it again',
+  diaNuevo: 'New day of the haul',
+  abrirATodos: 'Open it to every truck',
+  cerrada: 'You closed this load. Trucks no longer see it.',
+  vencida: 'This load has expired. Post it again with a new day.',
+  contratada: 'You already booked a truck for this load.',
+  cerrarCarga: 'Close this load',
+  cerrarCargaSeguro: 'Close this load? Trucks will stop seeing it.',
+  siCerrar: 'Yes, close it',
+  no: 'No',
+  publicadaHasta: (cuando: string) => `Your load stays posted until ${cuando}.`,
+  preciosHasta: (cuando: string) => `These prices are good until ${cuando}.`,
+  preciosVencidos: 'These prices have expired.',
+  contestaron: (n: number) => (n === 1 ? '1 truck replied' : `${n} trucks replied`),
+  acuerdoEspera: (nombre: string) => `${nombre} sent you the deal`,
+  acuerdoEsperaSub: 'Tap to check it and book the truck.',
+  calificaciones: (n: number) => (n === 1 ? '1 rating' : `${n} ratings`),
+  deQuien: (conductor: string, capacidad: string) =>
+    `${conductor} · ${capacidad.replace(/^Up to /, 'up to ')}`,
+  noContesta: (camion: string) => `${camion}: no reply yet.`,
+  leAvisamos: (nombre: string) => `Done, we notified ${nombre}`,
+  leDejamosElAviso: 'We left them the notice; they see it when they open Driver.',
+  seConecto: (nombre: string) => `${nombre} is online. You can talk now.`,
+  apenasSeConecte: 'We’ll let you know once they’re online',
+  enLinea: 'Your driver is online',
+  apenasSeConecteSub: 'You don’t have to stay on this screen. You’ll get a notification.',
+  enLineaSub: 'Tell them what you’re hauling and agree on the price.',
+  verOtros: 'See other trucks',
+  abrirElChat: 'Open the chat',
+  escribirle: (nombre: string) => `Message ${nombre}`,
+  escribe: 'Write a message…',
+  enviar: 'Send',
+  sinMensajes: 'Message them here to agree on the details.',
+  acuerdoDe: (nombre: string) => `Deal proposed by ${nombre}`,
+  queSeLleva: 'What’s being hauled',
+  diaDelViaje: 'Day of the haul',
+  precio: 'Price',
+  cuandoPagas: 'When you pay',
+  aceptar: 'Accept price',
+  pedirCambio: 'Ask for a change',
+  queCambiar: 'What would you like to change?',
+  queCambiarEjemplo: 'I’d rather leave earlier',
+  enviarCambio: (nombre: string) => `Send the change to ${nombre}`,
+  cambioPedido: (nombre: string) => `You asked ${nombre} for a change. They’ll send a new deal.`,
+  acordado: 'Deal accepted',
+  acordadoSub: (cuando: MomentoPago, seLlaman: boolean) =>
+    `${seLlaman ? 'From now on you can call each other in the app. ' : ''}The payment details show up ${
+      cuando === 'al_cargar'
+        ? 'at pickup'
+        : cuando === 'mitad'
+          ? 'at pickup and on delivery'
+          : 'on delivery'
+    }.`,
+  verFlete: 'See my booked truck',
+  contrataste: 'You booked a truck',
+  lleva: (nombre: string, queLleva: string) => `${nombre} is hauling ${enMinuscula(queLleva)}`,
+  desdeHasta: (recoger: string, entregar: string) => `From ${recoger} to ${entregar}`,
+  tuCamion: 'Your truck',
+  pasos: {
+    contratado: 'Booked',
+    recogida: 'Load picked up',
+    en_viaje: 'On the way',
+    entregado: 'Delivered',
+    pagado: 'Paid',
+  },
+  faltan: (dias: number) =>
+    dias < 0
+      ? ''
+      : dias === 0
+        ? 'The haul is today'
+        : dias === 1
+          ? '1 day until the haul'
+          : `${dias} days until the haul`,
+  yaRecogio: (nombre: string) => `${nombre} picked up your load`,
+  saleDe: (queLleva: string, recoger: string, entregar: string) =>
+    `${queLleva}. Leaving ${recoger} for ${entregar}.`,
+  vaEnCamino: 'Your load is on its way',
+  entregadaEn: (entregar: string) => `Load delivered to ${entregar}`,
+  precioCon: (nombre: string) => `Price agreed with ${nombre}`,
+  pagaPor: (monto: string) => `Pay ${monto} by pago móvil (Venezuelan mobile payment) to`,
+  banco: 'Bank',
+  titular: 'Account holder',
+  pagoMovil: 'Pago móvil',
+  pagaSub:
+    'Pay these details the equivalent in bolívares at the official rate of the day. Your driver confirms it arrived.',
+  yaPague: 'I paid',
+  leAvisamosPago: (nombre: string) => `We told ${nombre} that you paid.`,
+  esperandoConfirme: (nombre: string) => `Waiting for ${nombre} to confirm they got your payment.`,
+  sinPagoMovil: (nombre: string) => `Ask ${nombre} in the chat where to pay them.`,
+  confirmoPago: (nombre: string) => `${nombre} confirmed they got your payment`,
+  recibo: 'Haul receipt',
+  camion: 'Truck',
+  queSeLlevo: 'What was hauled',
+  precioAcordado: 'Agreed price',
+  pago: 'Payment',
+  pagoConfirmado: (porPagoMovil: boolean): string =>
+    porPagoMovil ? 'Pago móvil, confirmed' : 'Confirmed',
+  califica: (nombre: string) => `How did it go with ${nombre}?`,
+  calificaste: (nombre: string) => `You rated ${nombre}`,
+  tambienTeCalifico: (nombre: string, n: number) =>
+    `${nombre} rated you too: ${n === 1 ? '1 star' : `${n} stars`}.`,
+  quedaEnPedidos: 'This haul stays in Orders, with its deal and its receipt.',
+  problema: 'I have a problem with this haul',
+  quePaso: 'What happened?',
+  quePasoEjemplo: 'The fridge arrived with a dent',
+  faltaQuePaso: 'Tell us what happened with your haul.',
+  enviarProblema: 'Send to support',
+  problemaRecibido: 'We got your report. The support team will write to you.',
+  problemaDelOtro: (nombre: string) =>
+    `${nombre} reported a problem with this haul. The support team is on it.`,
+  enDisputa: 'The support team is reviewing this haul.',
+  tusFletes: 'Your trucks',
+  estrellas: (n: number) => (n === 1 ? '1 star' : `${n} stars`),
+  comentario: 'Tell us more (optional)',
+  calificar: (nombre: string) => `Rate ${nombre}`,
+  cancelarFlete: 'Cancel this haul',
+  cancelarSeguro: (nombre: string) => `Cancel your haul with ${nombre}?`,
+  siCancelar: 'Yes, cancel',
+  abrirChat: (nombre: string) => `Chat with ${nombre}`,
+  fotoRecogida: 'Photo of the load at pickup',
+};
+
+export const textosCamiones = (idioma: Idioma) => (idioma === 'en' ? EN : ES);
+
+/** El nombre de un paso del flete («Carga recogida», «En viaje»…). */
+export const nombreDePaso = (idioma: Idioma, paso: PasoCamion): string =>
+  new Map(Object.entries(textosCamiones(idioma).pasos)).get(paso) ?? '';
+
+/** «2026-12-28» → «lunes 28 de diciembre» / «Monday, December 28». Sin zona: el día es el que es. */
+export function diaLargo(dia: string, idioma: Idioma): string {
+  const [a, m, d] = dia.split('-').map(Number);
+  if (!a || !m || !d) return dia;
+  const texto = new Intl.DateTimeFormat(idioma === 'en' ? 'en-US' : 'es-US', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(a, m - 1, d)));
+  // En español, como en la demostración aprobada: sin la coma después del día de la semana.
+  return idioma === 'en' ? texto : texto.replace(', ', ' ');
+}
+
+/** El día al empezar un renglón: «Lunes 28 de diciembre». */
+export function diaTitulo(dia: string, idioma: Idioma): string {
+  const d = diaLargo(dia, idioma);
+  return d.charAt(0).toUpperCase() + d.slice(1);
+}
+
+/** Lo que pesa la carga, si el cliente lo dijo: «Unos 5.000 kg» / «About 11,023 lb». */
+export function textoPeso(kg: number | null | undefined, idioma: Idioma): string {
+  if (!kg || kg <= 0) return '';
+  return `${idioma === 'en' ? 'About' : 'Unos'} ${pesoConUnidad(kg, idioma === 'en' ? 'en' : 'es')}`;
+}
+
+/** Lo que lleva, con su peso al lado si lo trae. */
+export const cargaConPeso = (
+  c: { queLleva: string; pesoKg?: number | null },
+  idioma: Idioma,
+): string => [c.queLleva, textoPeso(c.pesoKg, idioma)].filter(Boolean).join(' · ');
+
+/** El día de hoy del teléfono, «AAAA-MM-DD» (solo si no se sabe la hora de la ciudad de recogida). */
+export function hoyDelTelefono(ahora = new Date(), masDias = 0): string {
+  const d = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + masDias);
+  const dos = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
+}

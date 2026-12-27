@@ -1,4 +1,5 @@
 import { CORREOS_SOPORTE } from './correosSoporte';
+import { PAISES_EN_OTROS_IDIOMAS } from './paisesEnOtrosIdiomas';
 import { CODIGOS_RESTRINGIDOS } from './jurisdiccionesRestringidas';
 
 /**
@@ -50,7 +51,13 @@ export type LugarConexion = {
   region?: string | null;
 };
 
-const sinTildes = (s: string) => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const sinTildes = (s: string) =>
+  s
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .normalize('NFC')
+    .toLowerCase()
+    .trim();
 
 /**
  * ¿Ese lugar está bloqueado? Devuelve la jurisdicción («CU», «UA-43») o null si se puede usar Divoox.
@@ -110,9 +117,18 @@ const NOMBRES_PAISES: Record<string, string[]> = {
 
 /** C-LUGARES-SANCIONADOS: las regiones ocupadas como las escriben Google y las personas. */
 const NOMBRES_REGIONES_ESCRITAS: [codigo: string, nombre: RegExp][] = [
-  ['UA-43', /\b(crimea|krym|sevastopol|simferopol)\b|克里米亚|крым|крим|севастополь|симферополь/],
-  ['UA-14', /\bdonetsk\b|顿涅茨克|донецк|донецьк/],
-  ['UA-09', /\b(luhansk|lugansk)\b|卢甘斯克|луганск|луганськ/],
+  [
+    'UA-43',
+    /\b(crimea|krym|sevastopol|simferopol)\b|克里米亚|крым|крим|севастополь|симферополь|κριμαια|クリミア|크림반도|克里米亞|شبه جزيرة القرم|^القرم$|^kırım$/,
+  ],
+  [
+    'UA-14',
+    /\b(donetsk|donezk|donieck)\b|顿涅茨克|頓涅茨克|ドネツク|دونيتسك|도네츠크|ντονετσκ|донецк|донецьк/,
+  ],
+  [
+    'UA-09',
+    /\b(luhansk|lugansk)\b|卢甘斯克|盧甘斯克|ルハンシク|ルガンスク|لوهانسك|لوغانسك|루한스크|루간스크|λουχανσκ|луганск|луганськ/,
+  ],
 ];
 /** Con la región escrita, estas palabras no la convierten en otro lugar. */
 const RELLENO_REGION =
@@ -128,9 +144,33 @@ const CIUDADES_A_SECAS = [
   ['CU', 'la habana vieja', 'habana vieja', 'old havana', 'centro habana', 'habana del este'],
   ['CU', 'bayamo', 'ciego de avila', 'sancti spiritus', 'guanabacoa', 'isla de la juventud'],
   ['CU', 'matanzas de cuba', 'matanzas cuba', 'cienfuegos cuba', 'santa clara cuba'],
-  ['IR', 'tehran', 'teheran'],
-  ['KP', 'pyongyang', 'pionyang'],
-  ['SY', 'aleppo', 'alepo'],
+  [
+    'CU',
+    'havanna',
+    'la havane',
+    'hawana',
+    'гавана',
+    'αβανα',
+    'هافانا',
+    'هاوانا',
+    'ハバナ',
+    '아바나',
+  ],
+  ['CU', '哈瓦那', 'הוואנה', 'हवाना', 'ฮาวานา'],
+  [
+    'IR',
+    'tehran',
+    'teheran',
+    'тегеран',
+    'τεχερανη',
+    'طهران',
+    'تهران',
+    'テヘラン',
+    '테헤란',
+    '德黑兰',
+  ],
+  ['KP', 'pyongyang', 'pionyang', 'pjongjang', 'пхеньян', 'بيونغ يانغ', '平壌', '평양', '平壤'],
+  ['SY', 'aleppo', 'alepo', 'алеппо', '阿勒颇', 'アレッポ', '알레포'],
   ['UA-43', 'sevastopol', 'sebastopol', 'simferopol'],
 ] as const;
 /** Estas existen también en otros países (Damascus, Maryland): solo con su país escrito. */
@@ -164,13 +204,19 @@ const partesDeDireccion = (texto: string): string[] =>
   sinTildes(texto)
     .replace(/(\p{L})['’ʼ`´](?=\p{L})/gu, '$1')
     .replace(/\bc\//g, 'calle ')
-    .split(/[,;|/()[\]·•_\r\n]|\s[-–—]\s/)
-    .map((x) => x.replace(/[^\p{L}\p{N}\s.'#-]/gu, ' '))
+    .split(/[,;|/()[\]·•・、،؛_\r\n]|\s[-–—]\s/)
+    // El carácter invisible que dejan algunos emojis cuenta como marca: fuera antes («Cuba ❤️»).
+    .map((x) => x.replace(/[\p{Variation_Selector}\u20e3]/gu, ''))
+    .map((x) => x.replace(/[^\p{L}\p{M}\p{N}\s.'#-]/gu, ' '))
     .map((x) => llano(x.replace(ETIQUETA_POSTAL, ' ').replace(CODIGO_POSTAL, ' ')))
     .filter((x) => /\p{L}/u.test(x));
 
+const OTROS_IDIOMAS = new Map(Object.entries(PAISES_EN_OTROS_IDIOMAS));
 const NOMBRES_EN_LLANO = new Map(
-  Object.entries(NOMBRES_PAISES).map(([codigo, nombres]) => [codigo, nombres.map(sinApostrofo)]),
+  Object.entries(NOMBRES_PAISES).map(([codigo, nombres]) => [
+    codigo,
+    [...nombres, ...(OTROS_IDIOMAS.get(codigo) ?? [])].map(sinApostrofo),
+  ]),
 );
 
 /**
@@ -226,12 +272,12 @@ export function paisDeDireccionBloqueado(texto: string | null | undefined): stri
 export function busquedaBloqueada(texto: string | null | undefined): string | null {
   const q = llano(String(texto ?? ''));
   if (q.length < 3 && /^[a-z0-9 ]*$/.test(q)) return null;
-  for (const [codigo, nombres] of Object.entries(NOMBRES_PAISES))
-    if (nombres.some((n) => llano(n) === q)) return codigo;
+  for (const [codigo, nombres] of NOMBRES_EN_LLANO)
+    if (nombres.includes(sinApostrofo(q))) return codigo;
   const region = q.replace(RELLENO_REGION, ' ').replace(/\s+/g, ' ').trim();
   for (const [codigo, nombre] of NOMBRES_REGIONES_ESCRITAS)
     if (region.replace(nombre, '').trim() === '' && nombre.test(region)) return codigo;
-  return /[,;|/(，；\r\n\d]/.test(String(texto ?? '')) ? paisDeDireccionBloqueado(texto) : null;
+  return /[,;|/(，；、،؛\r\n\d]/.test(String(texto ?? '')) ? paisDeDireccionBloqueado(texto) : null;
 }
 
 /**
@@ -440,6 +486,42 @@ export function puntoBloqueado(lat: unknown, lng: unknown): string | null {
   return CONTORNOS_BLOQUEADOS.find(([, contorno]) => dentro(la, lo, contorno))?.[0] ?? null;
 }
 
+/** Los otros lugares que se llaman Cuba a secas: un barrio de Pereira y pueblos de Estados Unidos. */
+const OTRAS_CUBAS: readonly (readonly [lat: number, lng: number])[] = [
+  [4.793, -75.739], // Pereira, Colombia
+  [38.063, -91.404], // Misuri
+  [42.218, -78.275], // Nueva York
+  [40.496, -90.194], // Illinois
+  [36.022, -106.958], // Nuevo México
+  [32.433, -88.373], // Alabama
+  [39.803, -97.456], // Kansas
+];
+const KM_OTRA_CUBA = 15;
+type Punto = { lat?: unknown; lng?: unknown };
+
+/**
+ * «Mz 3 - Cuba» (Pereira) o «15 Water St, Cuba» (Nueva York): la dirección termina en «Cuba» a secas, no
+ * nombra una ciudad conocida de la isla y su punto está al lado de uno de esos lugares. Un punto en Miami o
+ * el país solo NO bastan: con eso entraba «Cárdenas, Cuba».
+ */
+function esOtraCuba(texto: string | null | undefined, punto: Punto): boolean {
+  const partes = partesDeDireccion(String(texto ?? ''));
+  if (partes.length < 2 || partes.at(-1) !== 'cuba') return false;
+  const todo = ` ${partes.join(' ')} `;
+  if (
+    [...CIUDADES_A_SECAS, ...CIUDADES_CON_PAIS].some(
+      ([codigo, ...ciudades]) => codigo === 'CU' && ciudades.some((x) => todo.includes(` ${x} `)),
+    )
+  )
+    return false;
+  const lat = numero(punto.lat);
+  const lng = numero(punto.lng);
+  return OTRAS_CUBAS.some(
+    ([a, o]) =>
+      Math.hypot((lat - a) * 111, (lng - o) * 111 * Math.cos((a * Math.PI) / 180)) <= KM_OTRA_CUBA,
+  );
+}
+
 /**
  * C-LUGARES-SANCIONADOS: la regla ÚNICA para un lugar (una sugerencia, una dirección guardada, un punto
  * elegido). Mira el texto y el punto; con un punto fuera de los lugares bloqueados, el nombre de una
@@ -453,7 +535,7 @@ export function lugarBloqueado(l: {
   const conPunto = Number.isFinite(numero(l.lat)) && Number.isFinite(numero(l.lng));
   return (
     puntoBloqueado(l.lat, l.lng) ??
-    paisDeDireccionBloqueado(l.direccion) ??
+    (esOtraCuba(l.direccion, l) ? null : paisDeDireccionBloqueado(l.direccion)) ??
     (conPunto ? null : ciudadBloqueadaASecas(l.direccion))
   );
 }
@@ -482,7 +564,19 @@ export function lugarBloqueadoEnDatos(datos: unknown, hondo = 0): string | null 
   const entradas = Object.entries(datos as Record<string, unknown>);
   const porClave = new Map(entradas);
   // Con un punto al lado, decide el punto («La Habana» es también un pueblo de Venezuela).
-  const conPunto = entradas.some(([k, v]) => LATITUD.test(k) && Number.isFinite(numero(v)));
+  const lngDe = (antes: string) =>
+    ['lng', 'Lng', 'lon', 'Lon', 'longitude', 'Longitude', 'longitud', 'Longitud']
+      .map((x) => porClave.get(antes + x))
+      .find((x) => x != null);
+  const puntos = entradas
+    .filter(([k, v]) => LATITUD.test(k) && Number.isFinite(numero(v)))
+    .map(([k, v]) => ({ lat: v, lng: lngDe(LATITUD.exec(k)?.[1] ?? '') }));
+  const conPunto = puntos.length > 0;
+  // Un punto sirve para UNA dirección: con dos direcciones o dos puntos no hay excepción.
+  const direcciones = entradas.filter(
+    ([k, v]) => TEXTO_DE_LUGAR.test(k) && typeof v === 'string' && v.trim(),
+  );
+  const suPunto = puntos.length === 1 && direcciones.length === 1 ? puntos[0] : undefined;
   for (const [clave, valor] of entradas) {
     // Las áreas dibujadas en el panel llegan como pares [lat, lng].
     if (
@@ -498,15 +592,12 @@ export function lugarBloqueadoEnDatos(datos: unknown, hondo = 0): string | null 
     }
     const m = LATITUD.exec(clave);
     if (m) {
-      const antes = m[1] ?? '';
-      const lng = ['lng', 'Lng', 'lon', 'Lon', 'longitude', 'Longitude', 'longitud', 'Longitud']
-        .map((x) => porClave.get(antes + x))
-        .find((x) => x != null);
-      if (puntoBloqueado(valor, lng)) return clave;
+      if (puntoBloqueado(valor, lngDe(m[1] ?? ''))) return clave;
     }
     if (typeof valor !== 'string' || !valor.trim()) continue;
     if (
       TEXTO_DE_LUGAR.test(clave) &&
+      !(suPunto && esOtraCuba(valor, suPunto)) &&
       (paisDeDireccionBloqueado(valor) || (!conPunto && ciudadBloqueadaASecas(valor)))
     )
       return clave;

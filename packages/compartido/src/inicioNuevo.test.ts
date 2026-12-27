@@ -11,10 +11,13 @@ import {
   ordenarPorUso,
   rutaBanners,
   accionDeServicio,
+  bannerDeCamiones,
+  camionesEnInicio,
   rutaDeServicio,
   serviciosAbiertos,
   serviciosDelInicio,
 } from './inicioNuevo';
+import type { ServicioCatalogo } from './servicios';
 
 /**
  * C-INICIO-NUEVO (17 nov 2026, borrador aprobado por Richard): la lógica sin pantalla del inicio del
@@ -300,5 +303,62 @@ describe('cabeceras de marca (C-CABECERAS-MARCA)', () => {
       pathname: '/ride',
       params: { servicio: 'carro' },
     });
+  });
+});
+
+// C-CAMIONES-CLASIFICADOS (26 dic 2026, dictado por Richard) — todos los países.
+describe('Camiones en la cuadrícula del inicio (C-CAMIONES-CLASIFICADOS)', () => {
+  const servicio = (id: string, accion: ServicioCatalogo['accion']): ServicioCatalogo => ({
+    id,
+    nombre: id,
+    descripcion: '',
+    icono: '',
+    orden: 1,
+    estado: accion === 'abrir' ? 'disponible' : 'proximamente',
+    accion,
+  });
+
+  it('donde hay Camiones toma el cuarto puesto, el de Licores, y siguen siendo ocho', () => {
+    const catalogo = [servicio('licores', 'abrir'), servicio('camiones', 'abrir')];
+    expect(camionesEnInicio(catalogo)).toBe(true);
+    expect(serviciosDelInicio(catalogo).map((x) => x.id)).toEqual([
+      'comida',
+      'mercado',
+      'farmacia',
+      'camiones',
+      'carro',
+      'moto',
+      'envios',
+      'mas',
+    ]);
+    expect(accionDeServicio('camiones', catalogo)).toEqual({
+      tipo: 'navegar',
+      ruta: { pathname: '/trucks' },
+    });
+  });
+
+  it('con Camiones apagado el inicio queda como siempre, con Licores en su puesto', () => {
+    for (const catalogo of [null, [], [servicio('camiones', 'muy_pronto')]]) {
+      expect(camionesEnInicio(catalogo)).toBe(false);
+      expect(serviciosDelInicio(catalogo).map((x) => x.id)).toEqual([...SERVICIOS_INICIO]);
+    }
+  });
+
+  it('el banner «Contrata camiones» lleva a Camiones, igual que el cuadro, en los dos idiomas', () => {
+    for (const idioma of ['es', 'en'] as const) {
+      const b = bannerDeCamiones(idioma);
+      expect(destinoDeBanner(b)).toEqual({ pathname: '/trucks' });
+      expect(b.titulo.length).toBeLessThanOrEqual(TOPES_BANNER.titulo);
+      expect(b.texto.length).toBeLessThanOrEqual(TOPES_BANNER.texto);
+      expect(b.codigo).toBeNull();
+    }
+    expect(bannerDeCamiones('es').titulo).toBe('Contrata camiones');
+  });
+
+  it('C-CAMIONES-DICE-VENEZUELA: en Venezuela, el texto aprobado; fuera, los dos idiomas dicen Venezuela', () => {
+    expect(bannerDeCamiones('es').texto).toBe('Fletes y mudanzas en tu ciudad');
+    expect(bannerDeCamiones('es', true).texto).toBe('Fletes y mudanzas en Venezuela');
+    expect(bannerDeCamiones('en', true).texto).toBe('Hauling and moving in Venezuela');
+    expect(bannerDeCamiones('es', true).texto.length).toBeLessThanOrEqual(TOPES_BANNER.texto);
   });
 });

@@ -11,6 +11,7 @@ import { GUIAS_MOTOCARRO, MOTOCARRO_PUBLICADA } from './motocarro';
 import { GUIA_CARGA } from './carga';
 import { GUIAS_REFRIGERADO, REFRIGERADO_PUBLICADA } from './cargaRefrigerada';
 import { AMBULANCIA_PUBLICADA, GUIAS_AMBULANCIA } from './ambulancia';
+import { CAMIONES_PUBLICADA, GUIAS_CAMIONES } from './camiones';
 import { GUIA_MISMA_RUTA, MISMA_RUTA_PUBLICADA } from './mismaRuta';
 import { GUIAS_LINEAS, LINEAS_PUBLICADA } from './lineas';
 import { GUIAS_SOCIO_FLOTA, SOCIO_FLOTA_PUBLICADA } from './socioFlota';
@@ -14303,6 +14304,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const amb = idioma === 'es' ? GUIAS_AMBULANCIA.es : GUIAS_AMBULANCIA.en;
   const ambulanciaCliente = AMBULANCIA_PUBLICADA ? [amb.cliente] : [];
   const ambulanciaConductor = AMBULANCIA_PUBLICADA ? [amb.conductor] : [];
+  // C-CAMIONES-CLASIFICADOS: contratar un camión y ofrecer tu camión (Venezuela), con capturas reales.
+  const cmn = idioma === 'es' ? GUIAS_CAMIONES.es : GUIAS_CAMIONES.en;
+  const camionesCliente = CAMIONES_PUBLICADA ? [cmn.cliente] : [];
+  const camionesConductor = CAMIONES_PUBLICADA ? [cmn.conductor] : [];
   // C-VIAJE-TERCERO: «Pide un viaje para otra persona» (quien pide, la persona sin app y Driver).
   const paraOtraPersona = VIAJE_TERCERO_PUBLICADA
     ? [idioma === 'es' ? GUIA_VIAJE_TERCERO.es : GUIA_VIAJE_TERCERO.en]
@@ -14324,6 +14329,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           idioma === 'es' ? GUIA_CARGA.es : GUIA_CARGA.en,
           ...refrigeradoCliente,
           ...ambulanciaCliente,
+          ...camionesCliente,
           ...motocarroCliente,
           ...motocargaCliente,
           ...destinoPasajero,
@@ -14367,6 +14373,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...camionetaConductor,
           ...refrigeradoConductor,
           ...ambulanciaConductor,
+          ...camionesConductor,
           ...aguaDriver,
           ...anuncioFlota,
           ...motocarroConductor,
