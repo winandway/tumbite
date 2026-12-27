@@ -316,6 +316,13 @@ BEGIN
       ORDER BY x.visto_en DESC LIMIT 1)
   );
 END`,
+  // C-CAMILA-AUDITOR (26 dic 2026): el historial del auditor solo crece. Una fila escrita no se cambia;
+  // borrarla sí se puede, porque se va con la cuenta.
+  `CREATE TRIGGER IF NOT EXISTS auditor_historial_solo_agregar
+BEFORE UPDATE ON auditor_historial
+BEGIN
+  SELECT RAISE(ABORT, 'auditor_historial: solo se agrega');
+END`,
 ];
 
 const NOMBRES = DISPARADORES_RASTRO.map((s) => /IF NOT EXISTS (\w+)/.exec(s)![1]!);

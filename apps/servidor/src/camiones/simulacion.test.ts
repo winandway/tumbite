@@ -1452,11 +1452,11 @@ describe('Bloque 4: lo que les falta a las pantallas', () => {
         .replace(/^(\p{L}+), (\d)/u, '$1 $2');
     expect(a?.titulo_es).toBe(`Carga nueva en ${CCS.nombre}`);
     expect(a?.cuerpo_es).toBe(
-      `Paula necesita un camión: de ${CARGA.recoger} a ${CARGA.entregar}, ${dia('es')}.`,
+      `Paula necesita un camión: de ${CARGA.recoger} a ${CARGA.entregar}, ${dia('es')}. Entra a divoox.com/cargas y pon tu precio.`,
     );
     expect(a?.titulo_en).toBe(`New load in ${CCS.nombre}`);
     expect(a?.cuerpo_en).toBe(
-      `Paula needs a truck: from ${CARGA.recoger} to ${CARGA.entregar}, ${dia('en-US')}.`,
+      `Paula needs a truck: from ${CARGA.recoger} to ${CARGA.entregar}, ${dia('en-US')}. Go to divoox.com/cargas and send your price.`,
     );
     expect(JSON.stringify(a)).not.toContain(CELULAR_CAMION);
   });

@@ -1416,6 +1416,7 @@ camionesCliente.post('/camiones/acuerdos/:id/cancelar', async (c) => {
       cuerpo: `${a.recoger} to ${a.entregar}, ${a.dia}. You were not charged anything.`,
     },
     { tipo: 'camiones_acuerdo', cargaId: a.carga_id, acuerdoId: a.id },
+    { cerrado: true },
   );
   return c.json({ ok: true });
 });

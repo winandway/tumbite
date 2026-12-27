@@ -10,12 +10,14 @@ import {
   useBorrador,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
+import { ArchivoSoporte, type MedioSoporte } from './ArchivoSoporte';
 import { AyudaAqui } from './AyudaAqui';
 import { Insignia } from './diseno/Insignia';
 import { FallosReportados, PreguntasDiagnostico } from './SuperCamilaFallos';
 import { BusquedasDocs } from './SuperDocsBusquedas';
 import { ProblemasRepetidos } from './SuperCamilaProblemas';
-import { pedir } from './api';
+import { AuditorCamila } from './SuperCamilaAuditor';
+import { api, pedir } from './api';
 import { palabra } from './diseno/palabras';
 
 /**
@@ -34,6 +36,7 @@ const T = {
       bandeja: 'Bandeja',
       conversacion: 'Conversación',
       problemas: 'Problemas repetidos',
+      auditor: 'Auditor',
       aprendizaje: 'Aprendizaje',
       fallos: 'Fallos reportados',
       preguntas: 'Preguntas de diagnóstico',
@@ -175,6 +178,7 @@ const T = {
       bandeja: 'Inbox',
       conversacion: 'Conversation',
       problemas: 'Repeated problems',
+      auditor: 'Auditor',
       aprendizaje: 'Learning',
       fallos: 'Reported issues',
       preguntas: 'Diagnostic questions',
@@ -308,6 +312,7 @@ type Vista =
   | 'bandeja'
   | 'conversacion'
   | 'problemas'
+  | 'auditor'
   | 'aprendizaje'
   | 'fallos'
   | 'preguntas'
@@ -317,6 +322,7 @@ const VISTAS: Vista[] = [
   'bandeja',
   'conversacion',
   'problemas',
+  'auditor',
   'aprendizaje',
   'fallos',
   'preguntas',
@@ -368,6 +374,7 @@ type HiloLista = {
 type MensajeEquipo = {
   id: string;
   canal: string;
+  medio?: MedioSoporte | null;
   autor: string;
   texto: string;
   creado_en: string;
@@ -504,6 +511,10 @@ export function SuperCamila({ idioma }: { idioma: Idioma }) {
       ) : null}
       {/* C-CAMILA-PROBLEMAS: lo que se repite y la solución que el equipo aprobó. */}
       {vista === 'problemas' ? <ProblemasRepetidos idioma={idioma} /> : null}
+      {/* C-CAMILA-AUDITOR: si lo que se contestó sirvió, medido con registros que Camila no escribe. */}
+      {vista === 'auditor' ? (
+        <AuditorCamila idioma={idioma} abrir={(p) => ir('conversacion', p)} />
+      ) : null}
       {vista === 'aprendizaje' ? <Aprendizaje t={t} idioma={idioma} /> : null}
       {/* C-CAMILA-FALLOS: los fallos que reportaron los usuarios y las preguntas de diagnóstico. */}
       {vista === 'fallos' ? (
@@ -931,6 +942,17 @@ function HiloEquipo({ t, idioma, persona }: { t: Textos; idioma: Idioma; persona
               </small>
             </span>
             <span className="camila-texto">{m.texto}</span>
+            {m.medio ? (
+              <ArchivoSoporte
+                mensaje={m}
+                en={idioma === 'en'}
+                ver={() =>
+                  api.verFoto(
+                    `/datos/admin/camila/hilos/${encodeURIComponent(p.id)}/media/${encodeURIComponent(m.id)}`,
+                  )
+                }
+              />
+            ) : null}
           </li>
         ))}
       </ol>

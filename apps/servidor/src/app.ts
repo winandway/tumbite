@@ -48,6 +48,7 @@ import {
 import {
   asociacionAndroid,
   asociacionApple,
+  cargaDeEnlace,
   esRutaRestringida,
   redireccionPanelGerente,
 } from '@tumbite/compartido';
@@ -210,6 +211,7 @@ import { saludRegalos } from './regalosDivoox';
 import { detalleSaldoClientes, saludSaldoClientes } from './saldoCliente';
 import { camila } from './rutas/camila';
 import { camilaFallos } from './rutas/camilaFallos';
+import { auditorRutas } from './rutas/auditor';
 import { casosSoporte } from './rutas/casosSoporte';
 import { saludCamila } from './camila/salud';
 import { saludEsperaPuntos } from './esperaPuntos';
@@ -339,6 +341,7 @@ import { saludAutorizaciones } from './autorizacionVencida';
 import { saludRutas } from './rutaPorCalles';
 import { saludLlegada } from './llegadaEstimada';
 import { saludTrazo } from './rutaMapaConductor';
+import { type SaludBuscador, detalleBuscador, saludBuscador } from './cuotaBuscador';
 
 import { candadoVistaPrevia, esCargaDeVistaPrevia } from './vistaPrevia';
 import { consultaSinLugarBloqueado, geobloqueo, geobloqueoRutas } from './geobloqueo';
@@ -561,6 +564,8 @@ export const RUTAS_PRIVADAS = [
   ...RUTAS_CON_ENLACE_SECRETO,
   ...PAGINAS_CON_CODIGO_EN_LA_CONSULTA,
   RUTA_MARCO_MAPA, // C-MAPA-EN-MARCO: el marco del mapa no es una página para buscadores
+  '/carga/', // C-CAMIONES-AVISO-DICE-DONDE: la carga (y la lista) del camionero, con su cuenta
+  '/cargas',
   '/panel',
   '/agent',
   '/manager',
@@ -1132,6 +1137,13 @@ app.get('/datos/salud', async (c) => {
     return { estado: 'error' as const, consultasHoy: 0, fallosHoy: 0, tope: 0 };
   });
   piezas.trazo = trazo.estado;
+  // C-BUSCADOR-CUOTA: rojo mientras Google rechaza las búsquedas de direcciones (cuota agotada, llave);
+  // vuelve a «ok» cuando una búsqueda de verdad responde. Solo lee: aquí no se le pregunta a Google.
+  const buscador = await saludBuscador(c.env).catch((e: unknown): SaludBuscador => {
+    console.error('salud: buscador de direcciones', e);
+    return { estado: 'error', busquedasHoy: 0, tope: 0, rechazos: {} };
+  });
+  piezas.buscadorDirecciones = buscador.estado;
   // C-MEDIDOR-BASES: lo que decidió el medidor en su última vuelta (rojo desde el 70 % de un tope;
   // avisa al equipo sin tumbar el sitio). Una sola lectura: aquí no se vuelve a medir.
   if (c.env.DB)
@@ -1199,6 +1211,7 @@ app.get('/datos/salud', async (c) => {
       c.env,
       c.env.DB,
       Object.fromEntries(Object.entries(piezas).filter(([k]) => k !== 'capacidad')),
+      buscador.estado === 'error' ? { buscadorDirecciones: detalleBuscador(buscador) } : {},
     ).catch((e: unknown) => console.error('salud: alertas del canario', e));
   return c.json(
     {
@@ -1210,6 +1223,8 @@ app.get('/datos/salud', async (c) => {
       rutas: { consultasHoy: rutas.consultasHoy, tope: rutas.tope },
       llegada: { calculosHoy: llegada.calculosHoy, tope: llegada.tope },
       trazo: { consultasHoy: trazo.consultasHoy, fallosHoy: trazo.fallosHoy, tope: trazo.tope },
+      // C-BUSCADOR-CUOTA: aproximadas y solo de este sitio (la cuota es una para todos los ambientes).
+      buscadorDirecciones: { busquedasHoy: buscador.busquedasHoy, tope: buscador.tope },
       correo: correo
         ? {
             fallos24h: correo.fallos24h,
@@ -1251,6 +1266,10 @@ app.get('/datos/salud', async (c) => {
                 faltan: columnasFaltantes.slice(0, 30),
               },
             }
+          : {}),
+        // C-BUSCADOR-CUOTA: el código del rechazo (429 = ráfaga o tope diario).
+        ...(buscador.estado === 'error'
+          ? { buscadorDirecciones: { rechazos: buscador.rechazos } }
           : {}),
         ...(piezas.saldo_clientes !== 'ok' && detalleSaldoClientes
           ? { saldo_clientes: detalleSaldoClientes }
@@ -1416,6 +1435,9 @@ export function raizDeApp(ruta: string): string {
   // invitan a su repartidor son páginas del sitio; si caían en la app Driver salía «página no existe».
   // C-INVITAR-LIDER-UN-PASO: también el enlace personal del líder de una línea (/driver/lead/…).
   if (/^\/driver\/(join|fleet|lead)\//.test(ruta)) return '/';
+  // C-CAMIONES-AVISO-DICE-DONDE: las cargas del camionero son la web de Driver en una dirección que la
+  // app instalada no reclama (una Driver sin Camiones se quedaría con /driver/…).
+  if (cargaDeEnlace(ruta)) return '/driver/';
   for (const base of ['/app', '/driver', '/restaurant'])
     if (ruta === base || ruta.startsWith(`${base}/`)) return `${base}/`;
   return '/';
@@ -1620,6 +1642,8 @@ app.route('/datos/avisos-web', rutasAvisosWeb);
 app.route('/datos', gerente);
 app.route('/datos', camila);
 app.route('/datos', camilaFallos);
+// C-CAMILA-AUDITOR: lo que midió el auditor (solo lectura) y su interruptor.
+app.route('/datos', auditorRutas);
 // C-CASOS-SOPORTE: los casos de soporte de las gerencias (puerta de sesiones, superadmin y «Mis casos»).
 app.route('/datos', casosSoporte);
 app.route('/datos', catalogo);

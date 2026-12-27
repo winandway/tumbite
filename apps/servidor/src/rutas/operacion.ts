@@ -161,7 +161,13 @@ import {
 import { exigirSegundoFactor } from '../segundoFactor';
 import { Hono } from 'hono';
 import { LOTE_PAUSAS_ROBOT, LOTE_VENCIDOS, vencerPedidos } from '../pedidosReemplazo';
-import { PRESUPUESTO_DESTRABE, destrabarPedidos } from '../destrabePedidos';
+import {
+  PRESUPUESTO_DESTRABE,
+  PRESUPUESTO_REPONER,
+  destrabarPedidos,
+  reponerPedidos,
+} from '../destrabePedidos';
+import { PRESUPUESTO_IDENTIDADES_PEDIDAS, enviarIdentidadesPedidas } from './verificacionConductor';
 import { coberturaParaCuenta } from '../territorio';
 import { z } from 'zod';
 import { zNombreOpcional } from '@tumbite/compartido';
@@ -4282,6 +4288,14 @@ export async function correrRelojUnaVez(
 }
 
 /**
+ * Las sesiones vencidas que se borran en una vuelta (C-RELOJ-CON-HOLGURA). El orden por rowid es el que ya
+ * salía al recorrer la tabla: con el índice se borran las mismas quinientas. El «+» es para que ordene lo
+ * encontrado; sin él, la base vuelve a recorrer la tabla entera en ese orden.
+ */
+export const SESIONES_VENCIDAS_SQL =
+  "DELETE FROM sesiones WHERE rowid IN (SELECT rowid FROM sesiones WHERE expira_en < datetime('now', ?) ORDER BY +rowid LIMIT 500)";
+
+/**
  * Las tareas del reloj, en orden. Las llaman el reloj de GitHub (/datos/reloj) y el externo de
  * Cloudflare (/datos/interno/reloj), siempre a través de correrRelojUnaVez. Cada una es repetible
  * y corre aunque la anterior falle (C-RELOJ-AISLADO). Crítica = toca pedidos o dinero.
@@ -4485,10 +4499,15 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'destrabe_pedidos',
     critica: false,
     cada: 'hora',
-    escriturasEsperadas: PRESUPUESTO_DESTRABE,
+    escriturasEsperadas:
+      PRESUPUESTO_DESTRABE + PRESUPUESTO_IDENTIDADES_PEDIDAS + PRESUPUESTO_REPONER,
     correr: async (env, db) => {
       const r = await destrabarPedidos(env, db);
-      return r.pausas * 4 + r.plazos * 3 + r.avisos * 3;
+      // Y la identidad rechazada cuya foto pedida ya llegó va a revisión sola.
+      const enviadas = await enviarIdentidadesPedidas(env, db);
+      // C-REPETIR-CON-PEDIDO: la foto por repetir que se quedó sin pedido abierto.
+      const repuestos = await reponerPedidos(db);
+      return r.pausas * 4 + r.plazos * 3 + r.avisos * 3 + enviadas * 10 + repuestos * 2;
     },
   },
   {
@@ -5130,8 +5149,8 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   },
   // Sesiones vencidas: no sirven para entrar (se valida el vencimiento), pero se borran para que la
   // tabla no crezca sin fin.
-  // LECT-3: una vez por hora (recorre la tabla de sesiones: no tiene índice por vencimiento). Como
-  // mucho 500 filas borradas por vuelta.
+  // LECT-3: una vez por hora, y como mucho 500 filas borradas por vuelta. C-RELOJ-CON-HOLGURA: las
+  // encuentra por su índice de vencimiento.
   {
     nombre: 'sesiones_vencidas',
     critica: false,
@@ -5142,7 +5161,7 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
         .prepare(
           // C-SESION-SE-RENUEVA y C-SESION-SOBREVIVE-ACTUALIZACION: se guardan un día más de lo que
           // se rescatan (las vencidas hace menos de DIAS_RESCATE_SESION días todavía abren).
-          "DELETE FROM sesiones WHERE rowid IN (SELECT rowid FROM sesiones WHERE expira_en < datetime('now', ?) LIMIT 500)",
+          SESIONES_VENCIDAS_SQL,
         )
         .bind(`-${DIAS_RESCATE_SESION + 1} days`)
         .run();
@@ -5247,6 +5266,25 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     correr: async (env, db) => {
       const { pasadaDeCasos } = await import('../casosSoporte/alarma');
       await pasadaDeCasos(env, db);
+    },
+  },
+  // C-CAMILA-AUDITOR: mira si lo que se le contestó a la gente sirvió. Lee los mensajes nuevos y los
+  // asuntos vivos, por tandas, y escribe solo lo que cambió (nada, si nada cambió).
+  {
+    nombre: 'auditor_camila',
+    critica: false,
+    cada: 'hora',
+    minuto: 36, // C-RELOJ-ESCALONADO
+    // Igual que PRESUPUESTO_AUDITOR de auditor/vuelta.ts (su prueba mide una vuelta llena).
+    escriturasEsperadas: 1500,
+    correr: async (_env, db) => {
+      const { vueltaAuditor } = await import('../auditor/vuelta');
+      const r = await vueltaAuditor(db);
+      // Corrió con mensajes por leer y no dio ninguno por leído: que se vea, nunca en silencio.
+      if (!r.apagado && !r.avanzo)
+        throw new Error('auditor de Camila: hay mensajes por leer y no avanza');
+      // Lo demás ya quedó guardado: solo falta que se vea en el estado de la tarea.
+      if (r.errores) throw new Error(`auditor de Camila: ${r.errores} sin medir por un error`);
     },
   },
   // C-CAMILA-PROBLEMAS: los problemas repetidos de los casos y tickets cerrados, por tandas.

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import {
   AnchoDriver,
@@ -17,7 +17,13 @@ import { CargasPublicadas } from './CargasPublicadas';
 import { ChatCarga } from './ChatCarga';
 import { MiAviso } from './MiAviso';
 import { MisFletes } from './MisFletes';
-import type { DestinoCamiones, RespuestaCargas, RespuestaFicha, SeccionCamiones } from './logica';
+import type {
+  AcuerdoMio,
+  DestinoCamiones,
+  RespuestaCargas,
+  RespuestaFicha,
+  SeccionCamiones,
+} from './logica';
 import { cerrarCorreo, correoCerrado, marcarVistas } from './memoriaCargas';
 import { type Fallo, falloDe, useTextos } from './piezas';
 
@@ -46,11 +52,25 @@ export function Camiones({
     destino?.chat && destino.cargaId ? { cargaId: destino.cargaId, acuerdo: false } : null,
   );
   const [flete, setFlete] = useState(destino?.acuerdoId);
+  // El correo de una carga que ya es su flete: ahí ya no está abierta, está en «Mis fletes». Una sola vez.
+  const buscar = useRef(destino?.seccion === 'cargas' ? destino.cargaId : undefined);
   const [cargas, setCargas] = useState<RespuestaCargas | null>(null);
   const [fallo, setFallo] = useState<Fallo | null>(null);
   const cargar = useCallback(async () => {
     try {
       const r = await api.pedir<RespuestaCargas>('GET', '/datos/conductor/camiones/cargas');
+      const buscada = buscar.current;
+      buscar.current = undefined;
+      if (buscada && !r.cargas.some((c) => c.id === buscada)) {
+        const suyo = await api
+          .pedir<{ contratos: AcuerdoMio[] }>('GET', '/datos/conductor/camiones/contratos')
+          .then((x) => x.contratos.find((a) => a.cargaId === buscada))
+          .catch((e: unknown) => console.warn('camiones: no se pudo buscar el flete', e));
+        if (suyo) {
+          setFlete(suyo.id);
+          setSeccion('fletes');
+        }
+      }
       setCargas(r);
       setFallo(null);
       // Ya las vio aquí: la hoja del inicio no le vuelve a saltar con ellas.

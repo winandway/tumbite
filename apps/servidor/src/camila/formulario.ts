@@ -11,6 +11,7 @@ import {
 import type { Env } from '../env';
 import type { Persona } from './memoria';
 import type { IdiomaCamila } from './identidad';
+import { deQueVenia, sinMarcas, soloMarcas, traeFotoOPapel } from './marcasArchivo';
 
 /**
  * C-CAMILA-FORMULARIO (1 dic 2026, Richard por Gerencia: «que tome el control por WhatsApp de los datos
@@ -661,12 +662,20 @@ async function guardarEnFicha(
   return null;
 }
 
+/** Mandó un archivo donde iba un dato escrito: se le vuelve a pedir el dato. */
+const noEsUnDato = (c: Ctx, pregunta: string): Turno => ({
+  herramienta: 'formulario',
+  respuesta: `${t(c, 'Ese dato lo necesito escrito.', 'I need that in writing.')}\n\n${pregunta}`,
+});
+
 /**
  * El turno del formulario: si la persona está en uno, toma su respuesta; si pide empezar uno, lo empieza.
  * Devuelve null cuando el mensaje no es para el formulario (sigue la conversación de siempre).
  */
 export async function turnoDeFormulario(entrada: Ctx, escrito: string): Promise<Turno | null> {
-  const n = normal(escrito);
+  // C-CAMILA-FOTO-NO-ES-PAPEL: la nota «(mandó una foto)» no son palabras de la persona.
+  const soloArchivo = soloMarcas(escrito);
+  const n = normal(sinMarcas(escrito));
   let estado = await leerEstado(entrada.db, entrada.persona.id);
   const c = conIdiomaDelFormulario(entrada, estado);
   if (estado && SALIR.test(n)) {
@@ -733,6 +742,14 @@ export async function turnoDeFormulario(entrada: Ctx, escrito: string): Promise<
         ),
       };
     }
+    // La foto (o el PDF) suelta es de un papel si le falta alguno, salvo que venga contando otro problema.
+    if (soloArchivo) {
+      if (c.canal !== 'whatsapp' || !traeFotoOPapel(escrito)) return null;
+      const venia = await deQueVenia(c.db, c.persona.id);
+      if (venia.problema && !venia.papeles) return null;
+      const f = await leerFicha(c);
+      return f ? empezarDocumentos(c, f, '') : null;
+    }
     if (QUIERE_MANDAR_DOCUMENTOS.test(n) && c.canal === 'whatsapp') {
       const f = await leerFicha(c);
       if (f) {
@@ -776,6 +793,7 @@ export async function turnoDeFormulario(entrada: Ctx, escrito: string): Promise<
       return null;
     }
     const datos = { ...estado.datos };
+    if (soloArchivo) return noEsUnDato(c, paso.pregunta(c, datos));
     const r = paso.leer(c, escrito, datos);
     if ('error' in r) {
       await guardarEstado(c, { ...estado, datos });
@@ -811,6 +829,7 @@ export async function turnoDeFormulario(entrada: Ctx, escrito: string): Promise<
     return null;
   }
   const datos = { ...estado.datos };
+  if (soloArchivo) return noEsUnDato(c, paso.pregunta(c, datos));
   const r = paso.leer(c, escrito, datos);
   if ('error' in r)
     return { herramienta: 'formulario', respuesta: `${r.error}\n\n${paso.pregunta(c, datos)}` };

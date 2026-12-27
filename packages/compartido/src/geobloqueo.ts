@@ -486,6 +486,42 @@ export function puntoBloqueado(lat: unknown, lng: unknown): string | null {
   return CONTORNOS_BLOQUEADOS.find(([, contorno]) => dentro(la, lo, contorno))?.[0] ?? null;
 }
 
+/** Los otros lugares que se llaman Cuba a secas: un barrio de Pereira y pueblos de Estados Unidos. */
+const OTRAS_CUBAS: readonly (readonly [lat: number, lng: number])[] = [
+  [4.793, -75.739], // Pereira, Colombia
+  [38.063, -91.404], // Misuri
+  [42.218, -78.275], // Nueva York
+  [40.496, -90.194], // Illinois
+  [36.022, -106.958], // Nuevo México
+  [32.433, -88.373], // Alabama
+  [39.803, -97.456], // Kansas
+];
+const KM_OTRA_CUBA = 15;
+type Punto = { lat?: unknown; lng?: unknown };
+
+/**
+ * «Mz 3 - Cuba» (Pereira) o «15 Water St, Cuba» (Nueva York): la dirección termina en «Cuba» a secas, no
+ * nombra una ciudad conocida de la isla y su punto está al lado de uno de esos lugares. Un punto en Miami o
+ * el país solo NO bastan: con eso entraba «Cárdenas, Cuba».
+ */
+function esOtraCuba(texto: string | null | undefined, punto: Punto): boolean {
+  const partes = partesDeDireccion(String(texto ?? ''));
+  if (partes.length < 2 || partes.at(-1) !== 'cuba') return false;
+  const todo = ` ${partes.join(' ')} `;
+  if (
+    [...CIUDADES_A_SECAS, ...CIUDADES_CON_PAIS].some(
+      ([codigo, ...ciudades]) => codigo === 'CU' && ciudades.some((x) => todo.includes(` ${x} `)),
+    )
+  )
+    return false;
+  const lat = numero(punto.lat);
+  const lng = numero(punto.lng);
+  return OTRAS_CUBAS.some(
+    ([a, o]) =>
+      Math.hypot((lat - a) * 111, (lng - o) * 111 * Math.cos((a * Math.PI) / 180)) <= KM_OTRA_CUBA,
+  );
+}
+
 /**
  * C-LUGARES-SANCIONADOS: la regla ÚNICA para un lugar (una sugerencia, una dirección guardada, un punto
  * elegido). Mira el texto y el punto; con un punto fuera de los lugares bloqueados, el nombre de una
@@ -499,7 +535,7 @@ export function lugarBloqueado(l: {
   const conPunto = Number.isFinite(numero(l.lat)) && Number.isFinite(numero(l.lng));
   return (
     puntoBloqueado(l.lat, l.lng) ??
-    paisDeDireccionBloqueado(l.direccion) ??
+    (esOtraCuba(l.direccion, l) ? null : paisDeDireccionBloqueado(l.direccion)) ??
     (conPunto ? null : ciudadBloqueadaASecas(l.direccion))
   );
 }
@@ -528,7 +564,19 @@ export function lugarBloqueadoEnDatos(datos: unknown, hondo = 0): string | null 
   const entradas = Object.entries(datos as Record<string, unknown>);
   const porClave = new Map(entradas);
   // Con un punto al lado, decide el punto («La Habana» es también un pueblo de Venezuela).
-  const conPunto = entradas.some(([k, v]) => LATITUD.test(k) && Number.isFinite(numero(v)));
+  const lngDe = (antes: string) =>
+    ['lng', 'Lng', 'lon', 'Lon', 'longitude', 'Longitude', 'longitud', 'Longitud']
+      .map((x) => porClave.get(antes + x))
+      .find((x) => x != null);
+  const puntos = entradas
+    .filter(([k, v]) => LATITUD.test(k) && Number.isFinite(numero(v)))
+    .map(([k, v]) => ({ lat: v, lng: lngDe(LATITUD.exec(k)?.[1] ?? '') }));
+  const conPunto = puntos.length > 0;
+  // Un punto sirve para UNA dirección: con dos direcciones o dos puntos no hay excepción.
+  const direcciones = entradas.filter(
+    ([k, v]) => TEXTO_DE_LUGAR.test(k) && typeof v === 'string' && v.trim(),
+  );
+  const suPunto = puntos.length === 1 && direcciones.length === 1 ? puntos[0] : undefined;
   for (const [clave, valor] of entradas) {
     // Las áreas dibujadas en el panel llegan como pares [lat, lng].
     if (
@@ -544,15 +592,12 @@ export function lugarBloqueadoEnDatos(datos: unknown, hondo = 0): string | null 
     }
     const m = LATITUD.exec(clave);
     if (m) {
-      const antes = m[1] ?? '';
-      const lng = ['lng', 'Lng', 'lon', 'Lon', 'longitude', 'Longitude', 'longitud', 'Longitud']
-        .map((x) => porClave.get(antes + x))
-        .find((x) => x != null);
-      if (puntoBloqueado(valor, lng)) return clave;
+      if (puntoBloqueado(valor, lngDe(m[1] ?? ''))) return clave;
     }
     if (typeof valor !== 'string' || !valor.trim()) continue;
     if (
       TEXTO_DE_LUGAR.test(clave) &&
+      !(suPunto && esOtraCuba(valor, suPunto)) &&
       (paisDeDireccionBloqueado(valor) || (!conPunto && ciudadBloqueadaASecas(valor)))
     )
       return clave;
