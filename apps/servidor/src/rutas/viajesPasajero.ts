@@ -37,6 +37,7 @@ import {
   responderPanico,
   sumarToque,
 } from '../panicoCaso';
+import { cuerpoRespuestaPanico } from '../panicoRespuesta';
 import { Hono } from 'hono';
 import { resumenChatViaje } from './chatViaje';
 import { UMBRALES_VIAJE_REAL } from '../viajeReal';
@@ -2968,17 +2969,15 @@ viajesPasajero.post('/viajes/:id/emergencia/:panico/ubicacion', async (c) => {
 });
 
 /** C-PANICO-PREGUNTA: la respuesta a «¿Estás bien?» (o el reloj de 2 minutos sin respuesta). */
-export const cuerpoRespuestaPanico = z.object({
-  respuesta: z.enum(['bien', 'ayuda', 'sin_respuesta']),
-});
-
 viajesPasajero.post('/viajes/:id/emergencia/:panico/respuesta', async (c) => {
   const u = exigir(c, 'cliente');
   const id = c.req.param('id');
   if (!(await viajeDelCliente(base(c), u.id, id)))
     throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
   const d = await leerCuerpo(c, cuerpoRespuestaPanico);
-  return c.json(await responderPanico(c.env, base(c), id, c.req.param('panico'), d.respuesta));
+  return c.json(
+    await responderPanico(c.env, base(c), id, c.req.param('panico'), d.respuesta, d.tocadoEn),
+  );
 });
 
 /**
@@ -3181,7 +3180,9 @@ viajesPasajero.post('/publico/viaje/:codigo/emergencia', async (c) => {
 viajesPasajero.post('/publico/viaje/:codigo/emergencia/:panico/respuesta', async (c) => {
   const v = await enlaceDeTercero(c, true);
   const d = await leerCuerpo(c, cuerpoRespuestaPanico);
-  return c.json(await responderPanico(c.env, base(c), v.id, c.req.param('panico'), d.respuesta));
+  return c.json(
+    await responderPanico(c.env, base(c), v.id, c.req.param('panico'), d.respuesta, d.tocadoEn),
+  );
 });
 
 /**

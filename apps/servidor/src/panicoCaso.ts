@@ -19,6 +19,7 @@ import { smsEquipo } from './avisosEquipo';
 import { responderComoEquipo } from './camila/respuestaEquipo';
 import { personaDeUsuario } from './camila/memoria';
 import type { Env } from './env';
+import { anotarAyudaTocada, anotarBien, dijoBienDespues } from './panicoRespuesta';
 import { SQL_QUIEN_VA, TIPO_SMS_PANICO } from './panicoZona';
 import { ErrorDatos } from './validar';
 
@@ -143,6 +144,7 @@ export async function escalarPendientes(env: Env, db: D1Database): Promise<numbe
 /**
  * La respuesta de la persona a «¿Estás bien?». «Fue sin querer» NO cierra el caso (lo deja en verde
  * para que el equipo lo cierre con un clic); «Necesito ayuda» lo sube a rojo al instante.
+ * Un «sin querer» que llega con la ayuda ya pedida no la apaga (`panicoRespuesta.ts`).
  * `sin_respuesta` es el reloj de 2 minutos de la app: sube el caso si nadie contestó.
  */
 export async function responderPanico(
@@ -151,6 +153,7 @@ export async function responderPanico(
   operacionId: string,
   id: string,
   respuesta: RespuestaPanico | 'sin_respuesta',
+  tocadoEn?: number,
 ) {
   const f = await db
     .prepare('SELECT id, respuesta FROM emergencias_viaje WHERE id = ? AND operacion_id = ?')
@@ -161,13 +164,18 @@ export async function responderPanico(
     if (!f.respuesta) await escalarPanico(env, db, id, 'sin_respuesta');
     return { ok: true };
   }
+  if (respuesta === 'bien') {
+    await anotarBien(db, id, tocadoEn);
+    return { ok: true };
+  }
   await db
     .prepare(
-      "UPDATE emergencias_viaje SET respuesta = ?, respondida_en = datetime('now') WHERE id = ?",
+      "UPDATE emergencias_viaje SET respuesta = 'ayuda', respondida_en = datetime('now') WHERE id = ?",
     )
-    .bind(respuesta, id)
+    .bind(id)
     .run();
-  if (respuesta === 'ayuda') await escalarPanico(env, db, id, 'ayuda');
+  await escalarPanico(env, db, id, 'ayuda');
+  await anotarAyudaTocada(db, id, tocadoEn);
   return { ok: true };
 }
 
@@ -181,6 +189,8 @@ export const SQL_CASOS_PANICO = `
          o.conductor_id, con.nombre AS conductor_nombre, con.telefono AS conductor_telefono,
          d.lat AS conductor_lat, d.lng AS conductor_lng, d.ubicacion_en AS conductor_ubicacion_en,
          v.origen_lat, v.origen_lng, v.origen_direccion, v.destino_lat, v.destino_lng, v.destino_direccion,
+         -- Pidió ayuda y después dijo «Fue sin querer»: el caso sigue abierto y esto lo cuenta.
+         (SELECT f.creado_en FROM flex_avisos f WHERE f.clave = 'panico:' || e.id || ':bien_despues') AS bien_despues_en,
          -- C-PANICO-ALERTAS-ZONA: a quién se avisó, por qué canal y si llegó (en la misma lectura).
          (SELECT json_group_array(json_object('nombre', pa.nombre, 'canal', pa.canal, 'estado', pa.estado, 'motivo', pa.motivo))
             FROM panico_avisos pa WHERE pa.emergencia_id = e.id) AS avisos
@@ -267,7 +277,7 @@ export async function cerrarPanico(
     throw new ErrorDatos('Escribe qué pasó para cerrar con «Otro».', undefined, 400);
   const f = await filaCaso(db, id);
   if (!f) throw new ErrorDatos('No encontramos esa alerta.', undefined, 404);
-  if (c.soloSiDijoBien && f.respuesta !== 'bien')
+  if (c.soloSiDijoBien && f.respuesta !== 'bien' && !(await dijoBienDespues(db, id)))
     throw new ErrorDatos(
       'La persona no respondió «Fue sin querer». Elige otra opción.',
       undefined,

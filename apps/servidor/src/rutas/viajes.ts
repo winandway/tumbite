@@ -47,7 +47,6 @@ import { abrirIncidencia } from '../internacional/bandeja';
 import { type PasoPasajero, avisarPasoViaje } from '../avisosViaje';
 import {
   calificarViaje,
-  cuerpoRespuestaPanico,
   esquemaCalificacionViaje,
   leerParadas,
   registrarEmergencia,
@@ -58,6 +57,7 @@ import { aunqueSeCorte, sinFrenar } from '../panicoSalida';
 import { emergenciaDeRepartidor } from './seguridadRepartidor';
 import { elegirLugar } from '../ubicacionPanico';
 import { responderPanico } from '../panicoCaso';
+import { cuerpoRespuestaPanico } from '../panicoRespuesta';
 import {
   cobrarReservaViaje,
   devolverReservaViaje,
@@ -2369,7 +2369,9 @@ viajes.post('/conductor/operaciones/:id/emergencia/:panico/respuesta', async (c)
     .first();
   if (!suCaso) await miOperacion(c, id, u.id);
   const d = await leerCuerpo(c, cuerpoRespuestaPanico);
-  return c.json(await responderPanico(c.env, base(c), id, c.req.param('panico'), d.respuesta));
+  return c.json(
+    await responderPanico(c.env, base(c), id, c.req.param('panico'), d.respuesta, d.tocadoEn),
+  );
 });
 
 /**

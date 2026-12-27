@@ -14,6 +14,7 @@
   - Viaje para otra persona: todo aviso nombra a quien va en el viaje, con su teléfono, y aparte dice quién lo pidió. Nunca se presenta al dueño de la cuenta como quien está en peligro (`SQL_QUIEN_VA`).
   - El reloj y el segundo toque comparten UN turno por caso (`tomarTurno`), y lo que ya salió se lee después de tomarlo: nunca salen dos veces. El reintento de las alertas de la ciudad pone al día sus filas, no agrega otras.
   - Los intentos de un mismo toque (`idempotency-key`) son UN caso en la emergencia del repartidor: el número del caso sale de la persona y la clave, así la base impide el segundo sin una columna nueva. El reintento solo completa avisos que no constan.
+  - «Fue sin querer» nunca apaga un «Necesito ayuda»: el caso sigue abierto y en rojo, y queda anotado (`bien_despues_en`) para que lo cierre una persona del equipo. Con la hora del toque (`tocadoEn`, reloj del teléfono, opcional) el que se tocó antes de la ayuda se ignora. Las apps sin ese dato quedan protegidas igual. Pieza: `panicoRespuesta.ts`.
 - **Decisión (Gerencia, 27 dic 2026): no hay emergencia suelta del pasajero.** Sin viaje, la persona llama al número de emergencias y queda el soporte normal. No construir.
 - **Cómo comprobar:** `apps/servidor/src/emergenciaSinFreno.test.ts`, en la nube.
 - **Qué NO tocar:** no poner una lectura, un guardado ni un envío delante de los avisos sin tope y sin respaldo; no volver a mandarlos en fila. Los topes de SMS no cambian. La falta de sesión y el enlace inexistente o vencido sí siguen frenando.

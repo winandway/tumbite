@@ -551,6 +551,77 @@ describe('C-EMERGENCIA-SIN-FRENO · los intentos de un mismo toque son un caso',
   });
 });
 
+describe('C-EMERGENCIA-SIN-FRENO · «sin querer» no apaga una ayuda', () => {
+  type Respuesta = { respuesta: string; tocadoEn?: unknown };
+  /** Contesta en ese orden de LLEGADA y mira cómo queda el caso para el equipo. */
+  async function llegan(...respuestas: Respuesta[]) {
+    const e = await escena();
+    const panico = String((await e.enViaje()).datos.panicoId);
+    for (const r of respuestas) {
+      const ruta = `/datos/viajes/${e.id}/emergencia/${panico}/respuesta`;
+      expect((await e.m.llamar('POST', ruta, r, e.cliente.token)).estado).toBe(200);
+    }
+    const { SQL_CASOS_PANICO, cerrarPanico } = await import('./panicoCaso');
+    const caso = await e.m.DB.prepare(`${SQL_CASOS_PANICO} AND e.id = ?`).bind(panico).first<{
+      respuesta: string | null;
+      escalada_en: string | null;
+      bien_despues_en: string | null;
+    }>();
+    return {
+      caso,
+      cerrarSinQuerer: () =>
+        cerrarPanico(e.m.DB, panico, e.cliente.id, 'sin_querer', undefined).then(
+          () => 'cerrado',
+          () => 'no se puede',
+        ),
+    };
+  }
+
+  it('app de antes, sin hora: el «bien» después de la «ayuda» deja el caso abierto, en rojo y anotado', async () => {
+    const { caso, cerrarSinQuerer } = await llegan({ respuesta: 'ayuda' }, { respuesta: 'bien' });
+    expect(caso?.respuesta).toBe('ayuda');
+    expect(caso?.escalada_en).toBeTruthy();
+    expect(caso?.bien_despues_en).toBeTruthy();
+    // Lo cierra una persona del equipo, con ese motivo.
+    expect(await cerrarSinQuerer()).toBe('cerrado');
+  });
+
+  it('con hora: el «bien» que se tocó antes y llega tarde se ignora', async () => {
+    const { caso, cerrarSinQuerer } = await llegan(
+      { respuesta: 'ayuda', tocadoEn: 2_000 },
+      { respuesta: 'bien', tocadoEn: 1_000 },
+    );
+    expect(caso).toMatchObject({ respuesta: 'ayuda', bien_despues_en: null });
+    expect(await cerrarSinQuerer()).toBe('no se puede');
+  });
+
+  it('con hora: un «sin querer» de verdad, después, se anota y no apaga el aviso', async () => {
+    const { caso } = await llegan(
+      { respuesta: 'ayuda', tocadoEn: 1_000 },
+      { respuesta: 'bien', tocadoEn: 2_000 },
+    );
+    expect(caso?.respuesta).toBe('ayuda');
+    expect(caso?.bien_despues_en).toBeTruthy();
+  });
+
+  it('vuelve a pedir ayuda: se olvida el «sin querer» de antes', async () => {
+    const { caso } = await llegan(
+      { respuesta: 'ayuda' },
+      { respuesta: 'bien' },
+      { respuesta: 'ayuda' },
+    );
+    expect(caso).toMatchObject({ respuesta: 'ayuda', bien_despues_en: null });
+  });
+
+  it.each([undefined, 'ayer', -1])(
+    'solo «bien» (hora «%s»): el caso queda en verde, como siempre',
+    async (tocadoEn) => {
+      const { caso } = await llegan({ respuesta: 'bien', tocadoEn });
+      expect(caso).toMatchObject({ respuesta: 'bien', bien_despues_en: null });
+    },
+  );
+});
+
 describe('C-EMERGENCIA-SIN-FRENO · el viaje ya no es suyo o ya no está activo', () => {
   const delConductor = (e: Escena, id: string) =>
     e.m.llamar('POST', `/datos/conductor/operaciones/${id}/emergencia`, ENVIADA, e.cond.token);
