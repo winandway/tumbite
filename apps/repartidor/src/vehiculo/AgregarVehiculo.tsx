@@ -1195,6 +1195,7 @@ export function AgregarVehiculo({
               <FilaPapel
                 key={clave}
                 testID={`papel-${clave}`}
+                foto={{ tipo: clave, vehiculo: { tipo, carroceria } }}
                 primera={i === 0}
                 nombre={
                   // C-SEGURO-NO-CERTIFICADO: el seguro dice qué papel va (la póliza) y cuál no.

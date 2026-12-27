@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { VERSION_AVISO_IA } from '../../packages/compartido/src/avisoIaVersion';
+import { VERSION_AVISO_IA_FOTOS } from '../../packages/compartido/src/avisoIaVersion';
 import { type Browser, conArranqueDeVerdad, expect, test } from './fixtures';
 import { menuDriverCargado } from './deslizar';
 
@@ -84,7 +84,7 @@ for (const acepto of [true, false])
     if (acepto) {
       const a = await request.post('/datos/conductor/aviso-ia', {
         headers: { authorization: `Bearer ${c.token}` },
-        data: { acepto: true, plataforma: 'web', desde: 'aviso', aviso: VERSION_AVISO_IA },
+        data: { acepto: true, plataforma: 'web', desde: 'aviso', aviso: VERSION_AVISO_IA_FOTOS },
       });
       expect(a.ok(), await a.text()).toBe(true);
     }

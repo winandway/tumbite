@@ -21,6 +21,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pedirConReintento } from './pedirConReintento.mjs';
 import { ubicarEnElPaso } from './ubicarEnElPaso.mjs';
+import { cerrarAlFinal, cerrarColgados } from './cerrarColgados.mjs';
 
 const URL_PRUEBAS = (process.env.URL_PRUEBAS ?? '').replace(/\/$/, '');
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(URL_PRUEBAS);
@@ -134,14 +135,14 @@ const cancelar = (id, que) =>
     'idempotency-key': `cgve-cancelar-${que}-${VUELTA}`.slice(0, 80),
   });
 
-async function cerrarColgados() {
-  const actual = await cliente('GET', '/datos/viajes/actual?servicio=carga');
-  const v = actual.d.viaje;
-  if (!v) return;
-  if (v.estado === 'en_curso')
-    await paso(v.id, 'terminar', { pinEntrega: actual.d.paquete?.pinEntrega });
-  else await cancelar(v.id, 'colgado');
-}
+/** C-GUIONES-CIERRAN-COLGADOS: lo que dejó abierto una vuelta cortada se cierra por la API. */
+const cerrarLoAbierto = () =>
+  cerrarColgados({
+    pedir,
+    vuelta: VUELTA,
+    pasajeros: [{ token: tokens.cliente, servicios: ['carga'] }],
+    conductores: [{ nombre: 'el conductor', token: tokens.conductor }],
+  });
 
 async function cotizar(vehiculo, extra = {}) {
   return ok(
@@ -259,7 +260,7 @@ async function hacerFlete(id) {
 const comisionDe = (o) => Number(o?.comisionDivoox ?? NaN);
 
 try {
-  await cerrarColgados();
+  await cerrarLoAbierto();
   exigir((await interno('reiniciar')).estado === 200, 'reiniciar el alta del conductor');
 
   // 1. El equipo abre Carga en la ciudad (un paso del panel). Si ya cotiza, no se toca su tarifa.
@@ -625,7 +626,7 @@ try {
 } catch (e) {
   fallos.push(`se paró la vuelta: ${e instanceof Error ? e.message : String(e)}`);
 } finally {
-  await cerrarColgados().catch(() => null);
+  await cerrarAlFinal(cerrarLoAbierto);
   const l = await interno('limpiar');
   casos.push(l.d.ok ? 'nadie quedó conectado ni con sesión' : 'LA LIMPIEZA FALLÓ');
 }

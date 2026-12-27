@@ -5,6 +5,7 @@ import {
   esServicioDeEnvio,
   metrosEntre,
   referenciaConTasa,
+  umbralInicioLejos,
 } from '@tumbite/compartido';
 import type { DesgloseViaje } from '@tumbite/compartido';
 import type { Env } from '../env';
@@ -17,6 +18,7 @@ import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { SQL_INICIO_SIN_CONFIRMAR } from '../regalosDivoox';
 import { SQL_PUEDE_REPORTAR, reportarNoAbordo } from '../noAbordo';
+import { enUnidadDelPais } from '../viajeSinPinTextos';
 import { primerNombre } from '../viajeTercero';
 import { paradasDe, precioDelRecorrido, viajeParaCambiar } from './paradasViaje';
 import { tasaDeOperacion } from './tasasReferencia';
@@ -300,9 +302,19 @@ export async function precioDesdePuntoReal(
   if (v.precio_zona != null) return 'precio de la zona: no cambia';
   const fila = await filaInicio(db, id);
   if (fila?.precio_estado === 'rechazado' && mismaPropuesta(fila, yo))
-    throw new ErrorDatos(PASAJERO_NO_ACEPTO, 'pin', 409, CODIGO_PRECIO_PUNTO_REAL);
+    throw new ErrorDatos(
+      enUnidadDelPais(PASAJERO_NO_ACEPTO, v.pais),
+      'pin',
+      409,
+      CODIGO_PRECIO_PUNTO_REAL,
+    );
   if (fila?.precio_estado === 'pendiente' && mismaPropuesta(fila, yo))
-    throw new ErrorDatos(ESPERA_PASAJERO_PRECIO, 'pin', 409, CODIGO_PRECIO_PUNTO_REAL);
+    throw new ErrorDatos(
+      enUnidadDelPais(ESPERA_PASAJERO_PRECIO, v.pais),
+      'pin',
+      409,
+      CODIGO_PRECIO_PUNTO_REAL,
+    );
   const paradas = await paradasDe(db, id);
   const todas = paradas.map((p) => ({ lat: p.lat, lng: p.lng, direccion: p.direccion }));
   let calculo;
@@ -360,7 +372,12 @@ export async function precioDesdePuntoReal(
         : 'Tu conductor está contigo lejos del punto marcado. Abre el viaje para ver el precio desde aquí.',
     datos: { tipo: 'viaje', viajeId: id },
   })).catch((e: unknown) => console.error('pin-mata-mapa: aviso al pasajero', id, e));
-  throw new ErrorDatos(ESPERA_PASAJERO_PRECIO, 'pin', 409, CODIGO_PRECIO_PUNTO_REAL);
+  throw new ErrorDatos(
+    enUnidadDelPais(ESPERA_PASAJERO_PRECIO, v.pais),
+    'pin',
+    409,
+    CODIGO_PRECIO_PUNTO_REAL,
+  );
 }
 
 /** Lo que ve el pasajero mientras hay un precio desde el punto real por confirmar. */
@@ -423,8 +440,8 @@ pinMataMapa.post('/viajes/:id/recogida-real', limiteIntentos(20, 60_000), async 
     await avisarConductor(
       ['Tu pasajero no aceptó el precio', 'Your rider didn’t accept the price'],
       [
-        'Empieza a menos de 1 km del punto marcado, con el mismo precio, o suelta el viaje.',
-        'Start within 1 km of the pickup point, at the same price, or release the ride.',
+        `Empieza a menos de ${umbralInicioLejos('es', v.pais)} del punto marcado, con el mismo precio, o suelta el viaje.`,
+        `Start within ${umbralInicioLejos('en', v.pais)} of the pickup point, at the same price, or release the ride.`,
       ],
     );
     return c.json({ ok: true, aplicado: false });

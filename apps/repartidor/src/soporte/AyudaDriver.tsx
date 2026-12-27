@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { enIdiomaDireccion } from '@tumbite/compartido';
-import { C, Text, URL_SERVIDOR, abrirPagina, e, useSesion } from '@tumbite/movil';
+import { AnchoDriver, C, Text, URL_SERVIDOR, abrirPagina, e, useSesion } from '@tumbite/movil';
 import { ChatSoporteApp } from './ChatSoporteApp';
+import { CHAT_FIJO, OCUPA_LO_QUE_QUEDA } from './chatFijo';
 import { PasosMapaSinSenal } from '../mapaSinSenal/TarjetaMapaSinSenal';
 import { textosMapaSinSenal } from '../mapaSinSenal/logica';
 import { textosSoporte } from './textos';
@@ -11,40 +12,44 @@ import { textosSoporte } from './textos';
  * Ayuda de Divoox Driver (C-CAMILA-CHAT, 17 nov 2026) — todos los países. Desde el
  * menú: «Habla con soporte» (el chat con Camila), «Mis casos y reportes» y las guías de Docs.
  */
-type Parte = 'menu' | 'chat' | 'mapa';
-
 export function AyudaDriver({
+  enChat,
+  alChat,
   alCasos,
-  inicial = 'menu',
 }: {
+  /** El chat abierto: lo sabe la pantalla que lo contiene, porque ahí no desliza (`CHAT_FIJO`). */
+  enChat: boolean;
+  alChat: (abierto: boolean) => void;
   /** Abre «Soporte» del perfil (reportar un problema y los casos). */
   alCasos: () => void;
-  inicial?: Parte;
 }) {
   const { idioma } = useSesion();
   const t = textosSoporte(idioma);
   const tm = textosMapaSinSenal(idioma);
-  const [parte, setParte] = useState<Parte>(inicial);
+  const [enMapa, setEnMapa] = useState(false);
 
   const volver = (
     <Pressable
-      onPress={() => setParte('menu')}
+      onPress={() => {
+        setEnMapa(false);
+        alChat(false);
+      }}
       accessibilityRole="button"
       style={{ paddingHorizontal: 16, paddingTop: 12 }}
     >
       <Text style={{ color: C.secundario, fontWeight: '700' }}>‹ {t.volver}</Text>
     </Pressable>
   );
-  if (parte === 'chat')
+  if (enChat)
     return (
-      <View>
+      <AnchoDriver estilo={CHAT_FIJO ? OCUPA_LO_QUE_QUEDA : undefined}>
         {volver}
         <ChatSoporteApp />
-      </View>
+      </AnchoDriver>
     );
 
   // C-MAPA-SIN-SENAL: los mismos pasos de la tarjeta del inicio, siempre a mano en Ayuda.
-  if (parte === 'mapa')
+  if (enMapa)
     return (
       <View>
         {volver}
@@ -97,9 +102,9 @@ export function AyudaDriver({
         <Text style={{ color: '#666B73' }}>{t.ayudaTexto}</Text>
       </View>
       <View style={[e.tarjeta, { paddingVertical: 2 }]}>
-        {fila(t.hablar, t.hablarDetalle, () => setParte('chat'), 'ayuda-hablar')}
+        {fila(t.hablar, t.hablarDetalle, () => alChat(true), 'ayuda-hablar')}
         {fila(t.casos, t.casosDetalle, alCasos, 'ayuda-casos')}
-        {fila(tm.enAyuda, tm.enAyudaDetalle, () => setParte('mapa'), 'ayuda-mapa-sin-senal')}
+        {fila(tm.enAyuda, tm.enAyudaDetalle, () => setEnMapa(true), 'ayuda-mapa-sin-senal')}
         {fila(
           t.guias,
           t.guiasDetalle,

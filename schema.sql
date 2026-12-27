@@ -8703,6 +8703,30 @@ CREATE INDEX IF NOT EXISTS historial_conexion_en ON historial_conexion(en);
 -- El disparador que anota cada desconexión vive en esquemaRastro.ts (DISPARADORES_RASTRO): este
 -- bloque solo lleva tablas e índices.
 
+-- C-CONEXION-INTENTOS (26 dic 2026, Richard por Gerencia) — todos los países. Tabla hermana de
+-- `historial_conexion` (rehacer aquella para sumarle eventos sería borrar y renombrar en producción).
+-- `conectado`: una fila por conexión real, la escribe el disparador `conexion_intentos_conectado`
+-- (esquemaRastro.ts), motivo «ok». `rechazado`: el servidor le dijo que no; `motivo` sale de la lista
+-- cerrada MOTIVOS_RECHAZO_CONEXION (compartido), `detalle` es el código corto del servidor (nunca datos
+-- de la persona) y `veces` cuenta los reintentos con el mismo motivo en diez minutos. Hora en UTC.
+CREATE TABLE IF NOT EXISTS conexion_intentos (
+  id INTEGER PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  zona_id TEXT,
+  evento TEXT NOT NULL CHECK (evento IN ('conectado', 'rechazado')),
+  motivo TEXT NOT NULL,
+  detalle TEXT,
+  veces INTEGER NOT NULL DEFAULT 1,
+  origen TEXT NOT NULL CHECK (origen IN ('servidor', 'app', 'conductor', 'equipo')),
+  plataforma TEXT,
+  version TEXT,
+  en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- «¿Se conectó entre tal y tal hora?» y «¿cuál fue su último rechazo antes de tal hora?».
+CREATE INDEX IF NOT EXISTS conexion_intentos_conductor ON conexion_intentos(conductor_id, en);
+-- La lista de 72 horas del superadmin y del Gerente de Zona.
+CREATE INDEX IF NOT EXISTS conexion_intentos_en ON conexion_intentos(en);
+
 -- C-PROMO-CONDUCTOR-FUNDADOR (11 dic 2026, Richard por Gerencia): «Tu primera carrera va por Divoox».
 -- Divoox NO pone dinero: la primera carrera de un cliente nuevo la invita un conductor apuntado (hasta
 -- monto_max). La zona nace APAGADA (sin fila no existe). Ver apps/servidor/src/fundador.ts.

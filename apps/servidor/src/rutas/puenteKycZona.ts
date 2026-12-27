@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import {
   PERMISOS_FICHA_GERENTE,
+  PERMISO_CORREGIR_NOMBRE,
   PERMISO_KYC_REVISAR,
   type PermisoInterno,
   permisoDeRuta,
@@ -68,7 +69,17 @@ export const RUTAS_KYC_ZONA: readonly string[] = [
   // «Envíales lo que falta por WhatsApp»: UN envío a UNA persona de su ciudad (el mismo tope diario,
   // las 24 horas y la auditoría de siempre). Nunca los ajustes del canal ni el envío por zona.
   'POST /admin/camila/whatsapp/:id',
+  // C-CORREGIR-NOMBRE (26 dic 2026): corregir el nombre mal escrito de UN conductor de su ciudad. Además
+  // de «revisar verificaciones» pide su permiso propio (`RUTAS_CON_PERMISO_PROPIO`): nace cerrado.
+  'GET /admin/kyc/:id/nombre',
+  'POST /admin/kyc/:id/nombre',
 ];
+
+/** Rutas del puente que, además de `kyc.revisar`, piden otro permiso del Gerente encendido. */
+export const RUTAS_CON_PERMISO_PROPIO: Readonly<Record<string, string>> = {
+  'GET /admin/kyc/:id/nombre': PERMISO_CORREGIR_NOMBRE,
+  'POST /admin/kyc/:id/nombre': PERMISO_CORREGIR_NOMBRE,
+};
 
 /** Los permisos del equipo que usan esas rutas (la lista de arriba es la que manda). Una sola lista con el panel. */
 const PERMISOS_PUENTE: PermisoInterno[] = [...PERMISOS_FICHA_GERENTE];
@@ -134,6 +145,9 @@ puenteKycZona.all('/agent/admin/*', async (c) => {
       403,
       'fuera_de_kyc_zona',
     );
+  // C-CORREGIR-NOMBRE: lo que pide permiso propio no pasa solo con «revisar verificaciones».
+  const propio = RUTAS_CON_PERMISO_PROPIO[`${metodo} ${declarada.patron}`];
+  if (propio) await exigirPermisoGerente(db, a, propio);
   // La cuenta del panel firma como usuario de sistema. Comparar antes con el titular real.
   if (a.usuario_id && metodo !== 'GET' && !declarada.patron.startsWith('/admin/camila/')) {
     const pieza = decodeURIComponent(ruta.split('/')[4] ?? '');

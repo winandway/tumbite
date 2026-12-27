@@ -63,7 +63,7 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: ningún permiso de IA frena el soporte f
     },
   );
 
-  it('en la web, «Prefiero que me atienda una persona» abre su caso y no guarda ningún «no»', async () => {
+  it('en la web, escribir «Quiero hablar con una persona» abre su caso y no guarda ningún «no»', async () => {
     const e = await escenario();
     const u = await e.cuenta('cliente', 'Marina Ejemplo');
     await e.chat(u.token, 'Quiero hablar con una persona', 'web');
@@ -90,15 +90,21 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: ningún permiso de IA frena el soporte f
         /^`WHEN \$\{de\}\.permiso_ia = 1 AND \$\{de\}\.permiso_ia_version IN/,
         /^`FROM verificacion_permiso_ia v WHERE v\.conductor_id = \$\{de\}\.usuario_id\) END`;$/,
         /AS permiso_ia, \$\{permisoSql\(VERSIONES_APP\)\} AS permiso_app, ` \+$/,
-        /AS permiso_ia_respondido';$/,
+        /AS permiso_ia_respondido`;$/,
         /^return Number\(p\.permiso_app \?\? -1\) === 0 \? \{ \.\.\.hilo, permiso_app: 0 \} : hilo;$/,
         /^`UPDATE camila_personas SET permiso_ia = 0, permiso_ia_en/,
         /a\.permiso_ia = 0\)`,$/,
         /^if \(Number\(p\.permiso_app \?\? -1\) === 1\) canales\.push\('app'\);$/,
+        // `faltaElAvisoDelNo`: si a quien dijo «no» en la app le falta ver el aviso de Android. Solo en la app.
+        /^if \(Number\(p\.permiso_app \?\? -1\) !== 0\) return false;$/,
+        /^LEFT JOIN verificacion_permiso_ia v ON v\.conductor_id = p\.usuario_id AND v\.acepto = 0 AND NOT \$\{SOLO_FOTOS\}$/,
+        /^AND m\.creado_en >= MAX\(CASE WHEN p\.permiso_ia = 0 THEN COALESCE\(p\.permiso_ia_en, ''\)/,
       ],
       'camila/cerebro.ts': [
         /^if \(deAhora\) persona = \{ \.\.\.persona, permiso_app: deAhora\.permiso_app \};$/,
-        /^if \(canal === 'app' && Number\(persona\.permiso_app \?\? -1\) !== 1\) \{$/,
+        /^if \(canal === 'app' && Number\(persona\.permiso_app \?\? -1\) !== 1 && !conLinea\) \{$/,
+        // C-CAMILA-ANDROID-SIN-PERMISO: con la línea a la vista (y, si había dicho «no», con el aviso), la app no corta.
+        /^const sinSi = Number\(persona\.permiso_app \?\? -1\) !== 1;$/,
       ],
       // El permiso del chat de las apps (lo da y lo retira la persona) y la constancia de la línea de la web.
       'rutas/camila.ts': [
@@ -113,7 +119,7 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: ningún permiso de IA frena el soporte f
       // El análisis de fondo: de un caso de la app, solo lo que tenga el permiso de la app.
       'camila/problemas.ts': [/^\(Number\(p\?\.permiso_app \?\? -1\) === 1 \|\|$/],
       'consultaRevision.ts': [
-        /^1 datos,coalesce\(p\.permiso_ia,1\)<>0 .*permiso_ia_version='explicito-2026-12-10\/app'\)$/,
+        /^1 datos,\(coalesce\(p\.permiso_ia,1\)<>0 .*aviso-2026-12-26\/%'\) .*permiso_ia_version='explicito-2026-12-10\/app'\)$/,
         /^LEFT JOIN verificacion_permiso_ia v ON v\.conductor_id=p\.usuario_id$/,
       ],
     };

@@ -1,7 +1,7 @@
 // C-CARRO-EEUU y C-ZONA-IDIOMA (26 dic 2026) — Estados Unidos y todos los países. Capturas REALES de la
 // ayuda interna del equipo, contra un servidor LOCAL propio con datos neutros. NO toca el sitio de
 // pruebas ni producción, y nunca confirma la apertura de la compuerta: abre la pregunta y cancela.
-//   carro-eeuu-<compuerta|confirmar|formulario|tarifa>-<es|en> → «Países y servicios»
+//   carro-eeuu-<compuerta|confirmar|formulario|tarifa|tarifa-actual>-<es|en> → «Países y servicios»
 //   idioma-zona-casilla-<es|en> → la casilla «Idioma de la ciudad» en Zonas
 //   → ~/Divoox-privado/ayuda-interna/{originales,capturas} (privadas, fuera del repositorio)
 // En español, Miami (Carro es de Estados Unidos) y El Vigía (idioma); en inglés, Novi, Michigan.
@@ -111,6 +111,8 @@ const L = {
     moneda: 'Moneda de los viajes (opcional)',
     traer: 'Usar los datos de esta zona',
     tarifa: 'Tarifa que se va a cobrar (tarifa de mercado del país)',
+    actual: 'Tarifa que ya tiene esta ciudad',
+    otra: 'Escribir otra tarifa',
     guia: 'Zonas: el idioma de cada ciudad',
   },
   en: {
@@ -125,6 +127,8 @@ const L = {
     moneda: 'Ride currency (optional)',
     traer: 'Use this zone’s details',
     tarifa: 'Pricing that will be charged (the country’s market pricing)',
+    actual: 'Pricing this city already has',
+    otra: 'Enter new pricing',
     guia: 'Zones: each city’s language',
   },
 };
@@ -232,8 +236,28 @@ try {
     recorte.height += 10;
     await privada('carro-eeuu-formulario', (path) => s.screenshot({ path, clip: recorte }));
     const tarifa = form.locator(`[aria-label="${T.tarifa}"]`);
+    await tarifa.waitFor();
     comprobar(/9[.,]00/.test(await tarifa.innerText()), `${idioma}: tarifa de Estados Unidos`);
     await privada('carro-eeuu-tarifa', (path) => tarifa.screenshot({ path }));
+    // La misma ciudad con su propia tarifa: se enseña y no se pide de nuevo.
+    await pedir(
+      'POST',
+      '/datos/admin/viajes/tarifas',
+      {
+        servicio: 'carro',
+        zona: T.ciudad,
+        tarifa: { base: 350, porKm: 90, porMinuto: 30, minimo: 1000 },
+        motivo: 'Ejemplo de la ayuda interna',
+      },
+      token,
+    );
+    await form.getByLabel(T.codigo).fill('');
+    await form.getByLabel(T.codigo).fill(T.ciudad);
+    const actual = form.getByRole('group', { name: T.actual });
+    await actual.waitFor();
+    comprobar(/10[.,]00/.test(await actual.innerText()), `${idioma}: enseña la que ya tiene`);
+    const clipActual = await tramo(actual, form.getByRole('button', { name: T.otra }));
+    await privada('carro-eeuu-tarifa-actual', (path) => s.screenshot({ path, clip: clipActual }));
     // Se dejan vacías las casillas para no guardar un borrador de ejemplo.
     await form.getByLabel(T.codigo).fill('');
 

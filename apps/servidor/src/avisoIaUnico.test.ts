@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { personaPorId } from './camila/memoria';
 import { mundo } from './pruebas/ayuda';
-import { VERSION_AVISO_IA } from './avisoIaVersion';
+import { VERSION_AVISO_IA, VERSION_AVISO_IA_FOTOS } from './avisoIaVersion';
 import { type LlamadaIa, usarModeloVerificacion } from './verificacionIa';
 
 /**
@@ -130,6 +130,81 @@ describe('C-AVISO-IA-UNICO', () => {
       .all<{ paso: string; ia_color: string }>();
     expect(f.results.map((x) => x.paso)).toEqual(['doc_frente']);
     expect(f.results[0]!.ia_color).not.toBe('sin_ia');
+  });
+
+  /**
+   * C-CAMILA-ANDROID-SIN-PERMISO (26 dic 2026, orden de Richard): en Android el aviso es solo de las fotos.
+   * Lo que se contesta con él no da ni quita nada en el chat de ayuda.
+   */
+  describe('C-CAMILA-ANDROID-SIN-PERMISO: el permiso de las fotos y el del chat van aparte', () => {
+    const ficha = async (
+      e: Awaited<ReturnType<typeof escenario>>,
+      permiso: number | null = null,
+    ) => {
+      await e.m.DB.prepare('DELETE FROM camila_personas WHERE usuario_id = ?').bind(e.c.id).run();
+      await e.m.DB.prepare(
+        "INSERT INTO camila_personas (id, usuario_id, permiso_ia) VALUES ('p-sep', ?, ?)",
+      )
+        .bind(e.c.id, permiso)
+        .run();
+    };
+    const delChat = async (e: Awaited<ReturnType<typeof escenario>>) =>
+      (await personaPorId(e.m.DB, 'p-sep'))?.permiso_app ?? null;
+    const fotos = (acepto: boolean, plataforma = 'android') => ({
+      acepto,
+      plataforma,
+      aviso: VERSION_AVISO_IA_FOTOS,
+    });
+
+    it.each([true, false])(
+      'contestar las fotos (%s) deja el chat sin contestar',
+      async (acepto) => {
+        const e = await escenario();
+        await ficha(e);
+        expect((await e.aviso(fotos(acepto))).estado).toBe(200);
+        expect(await delChat(e)).toBeNull();
+        const f = await e.m.DB.prepare(
+          'SELECT acepto, texto_version FROM verificacion_permiso_ia WHERE conductor_id = ?',
+        )
+          .bind(e.c.id)
+          .first();
+        expect(f).toEqual({
+          acepto: acepto ? 1 : 0,
+          texto_version: `${VERSION_AVISO_IA_FOTOS}/android/aviso`,
+        });
+      },
+    );
+
+    it('el «no» de antes, que valía para el chat, no se pierde al dar el permiso de las fotos', async () => {
+      const e = await escenario();
+      await ficha(e);
+      await e.aviso({ acepto: false, plataforma: 'android' });
+      expect(await delChat(e)).toBe(0);
+      await e.aviso(fotos(true));
+      expect(await delChat(e)).toBe(0);
+      // Y si después cambia otra vez las fotos, tampoco.
+      await e.aviso(fotos(false));
+      await e.aviso(fotos(true));
+      expect(await delChat(e)).toBe(0);
+    });
+
+    it('el «no» de antes de quien nunca abrió el chat tampoco se pierde', async () => {
+      const e = await escenario();
+      await e.aviso({ acepto: false, plataforma: 'android' });
+      await e.m.DB.prepare('DELETE FROM camila_personas WHERE usuario_id = ?').bind(e.c.id).run();
+      await e.aviso(fotos(true));
+      const p = await e.m.DB.prepare('SELECT id FROM camila_personas WHERE usuario_id = ?')
+        .bind(e.c.id)
+        .first<{ id: string }>();
+      expect((await personaPorId(e.m.DB, p!.id))?.permiso_app).toBe(0);
+    });
+
+    it('en el iPhone la versión de las fotos no existe: un «no» sigue valiendo para el chat', async () => {
+      const e = await escenario();
+      await ficha(e);
+      await e.aviso(fotos(false, 'ios'));
+      expect(await delChat(e)).toBe(0);
+    });
   });
 
   it('el mismo permiso vale para su chat de ayuda', async () => {

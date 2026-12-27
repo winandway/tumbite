@@ -1,5 +1,5 @@
 import { Pressable, View } from 'react-native';
-import type { Idioma } from '@tumbite/compartido';
+import type { Idioma, VehiculoDeFoto } from '@tumbite/compartido';
 import {
   COLOR,
   FUENTE,
@@ -12,6 +12,7 @@ import {
   type EstadoPapel,
   type NombreIcono,
 } from '@tumbite/movil';
+import { LineaFotoProveedor } from '../papeles/LineaFotoProveedor';
 import { textosServicios } from './textos';
 
 const de = (m: Record<string, string> | undefined, k: string) =>
@@ -35,7 +36,10 @@ export function FilaPapel({
   primera,
   testID,
   textoEstado,
+  foto,
 }: {
+  /** C-LINEA-FOTO-PROVEEDOR: qué foto sube esta fila (con el nombre con que sube) y de qué vehículo. */
+  foto: { tipo: string; vehiculo?: VehiculoDeFoto };
   /** C-PAPEL-DICE-LA-VERDAD: lo que dice la píldora cuando el estado del vehículo lo cambia («Subida»). */
   textoEstado?: string;
   testID?: string;
@@ -103,24 +107,27 @@ export function FilaPapel({
         <MotivoRechazo etiqueta={t.motivo} texto={motivo} />
       ) : null}
       {necesita && alSubir ? (
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 1 }}>
-            <BotonSubir
-              texto={subiendo ? t.subiendo : t.tomarFoto}
-              icono="camera-outline"
-              fuerte
-              cargando={subiendo}
-              alTocar={() => alSubir('camara')}
-            />
+        <>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <BotonSubir
+                texto={subiendo ? t.subiendo : t.tomarFoto}
+                icono="camera-outline"
+                fuerte
+                cargando={subiendo}
+                alTocar={() => alSubir('camara')}
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <BotonSubir
+                texto={t.subirArchivo}
+                cargando={subiendo}
+                alTocar={() => alSubir('archivos')}
+              />
+            </View>
           </View>
-          <View style={{ flex: 1 }}>
-            <BotonSubir
-              texto={t.subirArchivo}
-              cargando={subiendo}
-              alTocar={() => alSubir('archivos')}
-            />
-          </View>
-        </View>
+          <LineaFotoProveedor foto={foto.tipo} vehiculo={foto.vehiculo} />
+        </>
       ) : necesita && alAbrir ? (
         <BotonSubir texto={nombre} icono="arrow-forward" fuerte alTocar={alAbrir} />
       ) : null}

@@ -19,6 +19,7 @@ import {
   MOTORES_ESCUCHA,
   TOPE_ESCUCHA_DIARIO_MICRO,
   costoEscuchaMicro,
+  motorEncendido,
   tramosDeFichas,
   transcribir,
   usarMotorEscucha,
@@ -211,6 +212,17 @@ describe('C-CAMILA-ESCUCHA: cada fallo se distingue y se le dice a la persona', 
     expect(fila!.duracion_ms).toBeGreaterThan(6_000);
     expect((await s.hilo())[0]!.texto).toBe('(mandó un audio)');
     expect(await unaRespuesta(s)).toEqual([formatoDeChat(RESPUESTA_AUDIO.apagado.es)]);
+  });
+
+  it('SOLO EL AUTORIZADO: otro motor de la lista no corre aunque tenga su ajuste y su llave', () => {
+    usarMotorEscucha(null);
+    const con = (id: string) =>
+      motorEncendido({
+        DEEPSEEK_API_KEY: 'llave-de-prueba',
+        CAMILA_ESCUCHA_LLAVE: 'llave-de-prueba',
+        CAMILA_ESCUCHA_MOTOR: id,
+      } as Env)?.id ?? null;
+    expect(Object.keys(MOTORES_ESCUCHA).filter(con)).toEqual(['voz-del-texto']);
   });
 
   it('un motor que no está en la lista cerrada es lo mismo que apagado', async () => {

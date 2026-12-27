@@ -4,6 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { CALIDAD_FOTO_DOCUMENTO, ErrorApi, enIdioma } from '@tumbite/compartido';
 import { Boton, C, useSesion, Text } from '@tumbite/movil';
 import { AsiTeVeranTusPasajeros } from './papeles/AsiTeVeranTusPasajeros';
+import { LineaFotoProveedor } from './papeles/LineaFotoProveedor';
 
 const T = {
   es: {
@@ -90,6 +91,7 @@ export function CambiarFotoPerfil() {
           ) : null}
           <Text style={{ color: '#666B73', marginBottom: 6 }}>{t.ayuda}</Text>
           <Boton texto={t.tomar} alTocar={() => setEjemplo(true)} cargando={subiendo} secundario />
+          <LineaFotoProveedor foto="foto_perfil" />
         </>
       )}
       {error ? (
@@ -98,6 +100,7 @@ export function CambiarFotoPerfil() {
         </Text>
       ) : null}
       <AsiTeVeranTusPasajeros
+        envia
         visible={ejemplo}
         alCerrar={() => setEjemplo(false)}
         alEntender={() => {

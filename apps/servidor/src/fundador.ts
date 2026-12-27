@@ -1,4 +1,5 @@
 import { NOMBRE_PROMO_FUNDADOR, TEXTOS_PROMO_FUNDADOR } from '@tumbite/compartido';
+import { SIN_COBRO_RECHAZADO } from './cobroRetenido';
 import type { Env } from './env';
 import { notificar } from './notificaciones';
 import type { RegaloAplicado } from './regalosDivoox';
@@ -271,7 +272,9 @@ async function elegible(
     .prepare(
       `SELECT u.telefono, u.creado_en, u.zona_id, u.rol, u.telefono_verificado_en,
               EXISTS (SELECT 1 FROM operaciones o WHERE o.cliente_id = u.id AND o.tipo_operacion = 'viaje_pasajero'
-                        AND o.estado_general = 'terminada') AS ya_viajo,
+                        AND o.estado_general = 'terminada'
+                        -- El viaje que el equipo rechazó no se hizo: no le quita su invitación.
+                        AND ${SIN_COBRO_RECHAZADO('o.id')}) AS ya_viajo,
               EXISTS (SELECT 1 FROM fundador_viajes v WHERE v.cliente_id = u.id AND v.estado <> 'liberado') AS ya_invitado
          FROM usuarios u WHERE u.id = ?`,
     )
@@ -483,7 +486,6 @@ export async function cerrarFundador(
     }>();
   if (!f || !f.conductor_id) return null;
   const cubre = Math.max(1, Math.min(Math.round(p.totalFinal), Number(f.maximo)));
-  const hasta = sql(new Date(ahora.getTime() + f.dias_sin_cobro * 86_400_000));
   await db.batch([
     db
       .prepare(
@@ -492,20 +494,44 @@ export async function cerrarFundador(
           WHERE operacion_id = ?1 AND estado = 'apartado'`,
       )
       .bind(operacionId, sql(ahora), f.conductor_id, cubre, p.real ? 0 : 1),
+    ...sentenciasPuntos(db, operacionId, { ...f, conductor_id: f.conductor_id }, p.real, ahora),
+  ]);
+  return { conductorId: f.conductor_id, cubre };
+}
+
+const recontarPuntos = (db: D1Database, conductorId: string) =>
+  db
+    .prepare(
+      `UPDATE fundador_conductores
+          SET puntos = (SELECT COALESCE(SUM(p.puntos), 0) FROM fundador_puntos p WHERE p.conductor_id = ?1),
+              carreras = (SELECT COUNT(*) FROM fundador_puntos p WHERE p.conductor_id = ?1)
+        WHERE conductor_id = ?1`,
+    )
+    .bind(conductorId);
+
+/** Los puntos de una carrera invitada, el Bronce al completarlas y el fin de la promoción. */
+function sentenciasPuntos(
+  db: D1Database,
+  operacionId: string,
+  f: {
+    zona_id: string;
+    conductor_id: string;
+    puntos_carrera: number;
+    carreras_max: number;
+    dias_sin_cobro: number;
+  },
+  real: boolean,
+  ahora: Date,
+) {
+  const hasta = sql(new Date(ahora.getTime() + f.dias_sin_cobro * 86_400_000));
+  return [
     db
       .prepare(
         `INSERT OR IGNORE INTO fundador_puntos (operacion_id, conductor_id, puntos)
          SELECT ?1, ?2, ?3 WHERE ?4 = 1`,
       )
-      .bind(operacionId, f.conductor_id, f.puntos_carrera, p.real ? 1 : 0),
-    db
-      .prepare(
-        `UPDATE fundador_conductores
-            SET puntos = (SELECT COALESCE(SUM(p.puntos), 0) FROM fundador_puntos p WHERE p.conductor_id = ?1),
-                carreras = (SELECT COUNT(*) FROM fundador_puntos p WHERE p.conductor_id = ?1)
-          WHERE conductor_id = ?1`,
-      )
-      .bind(f.conductor_id),
+      .bind(operacionId, f.conductor_id, f.puntos_carrera, real ? 1 : 0),
+    recontarPuntos(db, f.conductor_id),
     // Bronce al completar sus carreras: su aguinaldo (los días sin cobro), una sola vez en la vida, y
     // solo mientras queden premios (los primeros `tope_conductores` de la zona que completan).
     db
@@ -526,8 +552,53 @@ export async function cerrarFundador(
             AND ${SQL_PREMIADOS('?1')} >= fundador_zonas.tope_conductores`,
       )
       .bind(f.zona_id, sql(ahora)),
+  ];
+}
+
+/**
+ * C-INICIO-IMPOSIBLE-DE-OLVIDAR: el equipo rechazó el cobro del viaje. La invitación vuelve al cliente y
+ * la carrera deja de contarle al conductor (ni puntos ni cupo). Un Bronce ya entregado no se quita.
+ */
+export async function devolverInvitada(db: D1Database, operacionId: string, conductorId: string) {
+  await db.batch([
+    db
+      .prepare(
+        `UPDATE fundador_viajes SET estado = 'liberado', cerrado_en = datetime('now'), motivo = 'revision_rechazada'
+          WHERE operacion_id = ? AND estado IN ('apartado', 'terminado')`,
+      )
+      .bind(operacionId),
+    db.prepare('DELETE FROM fundador_puntos WHERE operacion_id = ?').bind(operacionId),
+    recontarPuntos(db, conductorId),
   ]);
-  return { conductorId: f.conductor_id, cubre };
+}
+
+/** El equipo aprobó el cobro: la invitación queda usada y el conductor recibe los puntos que esperaban. */
+export async function confirmarInvitada(
+  db: D1Database,
+  operacionId: string,
+  ahora = new Date(),
+): Promise<void> {
+  const f = await db
+    .prepare(
+      `SELECT v.zona_id, v.conductor_id, z.puntos_carrera, z.carreras_max, z.dias_sin_cobro
+         FROM fundador_viajes v JOIN fundador_zonas z ON z.zona_id = v.zona_id
+        WHERE v.operacion_id = ? AND v.estado = 'terminado' AND v.sin_puntos = 1 AND v.conductor_id IS NOT NULL`,
+    )
+    .bind(operacionId)
+    .first<{
+      zona_id: string;
+      conductor_id: string;
+      puntos_carrera: number;
+      carreras_max: number;
+      dias_sin_cobro: number;
+    }>();
+  if (!f) return;
+  await db.batch([
+    db
+      .prepare('UPDATE fundador_viajes SET sin_puntos = 0 WHERE operacion_id = ?')
+      .bind(operacionId),
+    ...sentenciasPuntos(db, operacionId, f, true, ahora),
+  ]);
 }
 
 /** ¿Divoox no le cobra nada a este conductor ahora (su aguinaldo de Bronce)? */

@@ -107,14 +107,22 @@ export const esMotorEscucha = (id: string | undefined): id is IdMotorEscucha =>
 
 /** El motor elegido: el del proveedor que ya contesta el texto, con su misma llave. */
 export const MOTOR_DE_FABRICA: IdMotorEscucha = 'voz-del-texto';
+/**
+ * Los que Richard autorizó a gastar (27 dic 2026: «Si es con la API que ya tenemos…»). Los demás de la lista
+ * quedan estudiados y probados con un motor de mentira, pero NO corren aunque alguien ponga su ajuste y su
+ * llave. Sumar uno aquí pide su sí.
+ */
+const AUTORIZADOS: readonly IdMotorEscucha[] = [MOTOR_DE_FABRICA];
 
 /**
  * El motor encendido en este servidor, o null. Apagado: no hay ajuste, el ajuste nombra algo fuera de la
- * lista (por ejemplo «apagado»), o falta la llave de ese motor.
+ * lista (por ejemplo «apagado»), nombra uno que Richard no ha autorizado, o falta la llave de ese motor.
  */
 export function motorEncendido(env: Env): { id: IdMotorEscucha; motor: MotorEscucha } | null {
   const id = env.CAMILA_ESCUCHA_MOTOR;
   if (!esMotorEscucha(id)) return null;
+  // Con un motor de mentira puesto (solo en las pruebas) no se gasta nada.
+  if (!AUTORIZADOS.includes(id) && llamada === llamarMotor) return null;
   const motor: MotorEscucha = MOTORES_ESCUCHA[id];
   if (!env[motor.llave]) return null;
   return { id, motor };

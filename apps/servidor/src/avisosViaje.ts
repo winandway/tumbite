@@ -1,5 +1,9 @@
-import { formatearMonto } from '@tumbite/compartido';
-import { esServicioDeEnvio } from '@tumbite/compartido';
+import {
+  esServicioDeEnvio,
+  formatearMonto,
+  paisDelCodigoZona,
+  textoDistanciaLlegada,
+} from '@tumbite/compartido';
 import type { Env } from './env';
 import { type Idioma, notificar } from './notificaciones';
 import { smsDeRespaldoViaje } from './smsRespaldoViaje';
@@ -71,6 +75,8 @@ export type DatosAvisoViaje = {
    * NO dice que llegó ni que corre la espera: dice a cuántos metros está (null = sin ubicación).
    */
   lejos?: { metros: number | null } | null;
+  /** C-DISTANCIA-POR-PAIS: el país del viaje, que decide metros o millas. */
+  pais?: string | null;
 };
 
 /** C-LLEGUE-LEJOS-HONESTO: el aviso de «Llegué» cuando el conductor está lejos del punto. */
@@ -79,14 +85,15 @@ function textoLlegueLejos(d: DatosAvisoViaje, i: Idioma): { titulo: string; cuer
   const m = d.lejos?.metros ?? null;
   const rosa = d.tercero ?? '';
   const quien = d.conductor || (en ? 'Your driver' : 'Tu conductor');
+  const cuanto = m == null ? '' : textoDistanciaLlegada(m, i, d.pais);
   const donde =
     m == null
       ? en
         ? 'He may still be far from your pickup point.'
         : 'Puede que todavía esté lejos de tu punto.'
       : en
-        ? `He is ${m} m from your pickup point.`
-        : `Está a ${m} m de tu punto.`;
+        ? `He is ${cuanto} from your pickup point.`
+        : `Está a ${cuanto} de tu punto.`;
   const titulo = rosa
     ? en
       ? `${quien} says they arrived for ${rosa}`
@@ -400,6 +407,7 @@ export async function avisarPasoViaje(
       ...(f.pasajero_nombre ? { tercero: primerNombre(f.pasajero_nombre) } : {}),
       ...(opciones.pago ? { pago: opciones.pago } : {}),
       ...(paso === 'llego' && opciones.lejos ? { lejos: opciones.lejos } : {}),
+      pais: paisDelCodigoZona(f.zona_id),
     };
     const entregado = await notificar(
       env,

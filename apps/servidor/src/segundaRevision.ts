@@ -1,7 +1,12 @@
 import { enviarCorreo } from './correo';
 import { esCorreoDeNegocio } from './cuentaUnica';
 import { direccionDeHilo, hiloDeCorreo, anotarErrorDeCorreo } from './camila/correoHilo';
-import { personaPorId, sentenciaMensaje, canalesParaElModelo } from './camila/memoria';
+import {
+  canalesParaElModelo,
+  mensajePermitido,
+  personaPorId,
+  sentenciaMensaje,
+} from './camila/memoria';
 import { vigente } from './consultaRevision';
 import type { Env } from './env';
 import { z } from 'zod';
@@ -15,13 +20,14 @@ type Revision = {
   destino: string;
   respuesta: string;
   canal: string;
+  marca: string | null;
   fresca: number;
   datos: number;
 };
 export async function despacharRevisiones(env: Env, db: D1Database) {
   const { results } = await db
     .prepare(
-      `SELECT r.*,m.canal,r.creado_en>=datetime('now','-2 hours') fresca FROM revision_gerencia r LEFT JOIN camila_mensajes m ON m.id=r.pregunta_id WHERE r.estado='pendiente' ORDER BY r.creado_en LIMIT 5`,
+      `SELECT r.*,m.canal,m.herramienta marca,r.creado_en>=datetime('now','-2 hours') fresca FROM revision_gerencia r LEFT JOIN camila_mensajes m ON m.id=r.pregunta_id WHERE r.estado='pendiente' ORDER BY r.creado_en LIMIT 5`,
     )
     .all<Revision>();
   for (const r of results) {
@@ -45,7 +51,7 @@ export async function despacharRevisiones(env: Env, db: D1Database) {
       if (
         !r.fresca ||
         !p ||
-        !canalesParaElModelo(p).some((c) => c === r.canal) ||
+        !mensajePermitido(canalesParaElModelo(p), { canal: r.canal, herramienta: r.marca }) ||
         !z.email().safeParse(r.destino).success ||
         esCorreoDeNegocio(r.destino) ||
         !r.respuesta.trim() ||

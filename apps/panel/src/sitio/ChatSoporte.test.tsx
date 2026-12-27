@@ -7,6 +7,7 @@ import {
   esperaDeEscrituraMs,
   usarEsperaDeEscritura,
   marcaLineaIa,
+  TEXTOS_CHAT_SOPORTE,
 } from '@tumbite/compartido';
 import { ChatSoporte } from './ChatSoporte';
 
@@ -294,8 +295,8 @@ describe('C-CAMILA-CHAT: la burbuja de soporte de la web', () => {
 
 /**
  * C-CHAT-WEB-SIN-MURO (23 nov 2026, orden de Richard) — todos los países. La web NO tiene muro:
- * la persona escribe de una vez. Debajo de la casilla, una línea discreta con la política de privacidad
- * y «Prefiero que me atienda una persona». El mensaje viaja con la marca de la línea para que el
+ * la persona escribe de una vez. Debajo de la casilla, una línea discreta con la política de privacidad,
+ * sin botón de pedir una persona (26 dic 2026: se pide escribiéndolo). El mensaje viaja con la marca de la línea para que el
  * servidor registre cuándo y con qué versión se informó. (Antes: C-PERMISO-IA-CHAT, el muro «Antes de
  * escribirnos: tu permiso», que sigue siendo la regla en iPhone.)
  */
@@ -316,8 +317,8 @@ describe('C-CHAT-WEB-SIN-MURO: el chat de la web deja escribir de una vez', () =
   };
 
   it.each([
-    ['es', 'Privacidad', /inteligencia artificial/, 'https://divoox.com/es/privacy'],
-    ['en', 'Privacy', /artificial intelligence/, 'https://divoox.com/privacy'],
+    ['es', 'Privacidad', /un proveedor externo/, 'https://divoox.com/es/privacy'],
+    ['en', 'Privacy', /an outside provider/, 'https://divoox.com/privacy'],
   ] as const)(
     'en %s: sin muro, la casilla está desde el principio y la línea discreta enlaza la privacidad',
     async (idioma, privacidad, proveedor, enlace) => {
@@ -333,8 +334,9 @@ describe('C-CHAT-WEB-SIN-MURO: el chat de la web deja escribir de una vez', () =
       expect(screen.queryByText(/Antes de escribirnos|Before you write to us/)).toBeNull();
       const linea = screen.getByTestId('chat-linea-ia');
       expect(linea.textContent).toMatch(proveedor);
-      // Sin botones grandes: solo enlaces pequeños.
-      expect(linea.querySelectorAll('button.boton')).toHaveLength(0);
+      // Solo la línea y el enlace a Privacidad: ningún botón.
+      expect(linea.querySelectorAll('button')).toHaveLength(0);
+      expect(linea.querySelectorAll('a')).toHaveLength(1);
       expect(screen.getByRole('link', { name: privacidad }).getAttribute('href')).toBe(enlace);
       // Nunca dice que Camila es una IA.
       expect(linea.textContent).not.toMatch(/soy una|asistente virtual|virtual assistant/i);
@@ -360,30 +362,69 @@ describe('C-CHAT-WEB-SIN-MURO: el chat de la web deja escribir de una vez', () =
     );
   });
 
-  /** C-CAMILA-SOPORTE-SIN-PERMISO (26 dic 2026): pedir una persona es un mensaje más; no guarda ningún «no». */
+  /** Pedir una persona es un mensaje más: se escribe en la casilla y viaja sin ninguna marca aparte. */
+  it('pedir una persona escribiéndolo manda un mensaje normal y no toca ningún permiso', async () => {
+    const llamadas = servidor((l) =>
+      l.url.endsWith('/camila/mensaje')
+        ? json({ ...SIN_CONTESTAR, respuesta: 'Listo.', mensajes: [] })
+        : json(SIN_CONTESTAR),
+    );
+    render(<ChatSoporte idioma="es" />);
+    await userEvent.click(screen.getByRole('button', { name: /soporte/i }));
+    await userEvent.type(await screen.findByRole('textbox'), 'Quiero hablar con una persona');
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.url.endsWith('/camila/mensaje'))?.cuerpo).toEqual({
+        texto: 'Quiero hablar con una persona',
+        canal: 'web',
+        avisoIa: marcaLineaIa('web'),
+      }),
+    );
+    expect(llamadas.some((l) => l.url.includes('/camila/permiso-ia'))).toBe(false);
+  });
+
+  it('a quien atienden solo personas no le sale la línea: nada suyo va al proveedor', async () => {
+    localStorage.setItem(LLAVE_VISITA_CAMILA, 'visita-de-prueba-0123456789abcdefghij');
+    servidor(() => json({ ...SIN_CONTESTAR, equipoAtendiendo: true, soloPersonas: true }));
+    render(<ChatSoporte idioma="es" conSesion />);
+    await userEvent.click(screen.getByRole('button', { name: /soporte/i }));
+    expect(await screen.findByTestId('chat-equipo-atiende')).toBeInTheDocument();
+    expect(screen.queryByTestId('chat-linea-ia')).toBeNull();
+  });
+
+  // C-QUIEN-LO-VE (Richard, 26 dic 2026: «Borrarlo todo»): al adjuntar, la web no explica quién ve la
+  // captura ni cuándo se borra. Eso lo dice la política. Queda solo el aviso de tapar contraseñas.
   it.each([
-    ['es', /soporte/i, 'Quiero hablar con una persona'],
-    ['en', /support/i, 'I want to talk to a person'],
+    ['es', false],
+    ['en', false],
+    ['es', true],
+    ['en', true],
   ] as const)(
-    '«Prefiero que me atienda una persona» lo pide con un mensaje y no toca lo que estaba escribiendo (%s)',
-    async (idioma, burbuja, pide) => {
-      const llamadas = servidor((l) =>
-        l.url.endsWith('/camila/mensaje')
-          ? json({ ...SIN_CONTESTAR, respuesta: 'Listo.', mensajes: [] })
-          : json(SIN_CONTESTAR),
-      );
-      render(<ChatSoporte idioma={idioma} />);
-      await userEvent.click(screen.getByRole('button', { name: burbuja }));
-      await userEvent.type(await screen.findByRole('textbox'), 'mi borrador');
-      await userEvent.click(screen.getByTestId('chat-linea-ia-persona'));
+    'al adjuntar una captura (%s, solo personas: %s) no sale ningún texto',
+    async (idioma, soloPersonas) => {
+      localStorage.setItem(LLAVE_VISITA_CAMILA, 'visita-de-prueba-0123456789abcdefghij');
+      servidor(() => json({ ...SIN_CONTESTAR, soloPersonas }));
+      render(<ChatSoporte idioma={idioma} conSesion />);
+      await userEvent.click(screen.getByRole('button', { name: /soporte|support/i }));
+      // Con el hilo ya leído: la línea sale, o no, según quién atiende.
       await waitFor(() =>
-        expect(llamadas.find((l) => l.url.endsWith('/camila/mensaje'))?.cuerpo).toMatchObject({
-          texto: pide,
-          canal: 'web',
-        }),
+        expect(screen.queryAllByTestId('chat-linea-ia')).toHaveLength(soloPersonas ? 0 : 1),
       );
-      expect(screen.getByRole('textbox')).toHaveValue('mi borrador');
-      expect(llamadas.some((l) => l.url.includes('/camila/permiso-ia'))).toBe(false);
+      await userEvent.click(await screen.findByTestId('chat-adjuntar'));
+      const bloque = await screen.findByTestId('chat-captura');
+      const t = TEXTOS_CHAT_SOPORTE[idioma];
+      for (const texto of [
+        t.capturaAviso,
+        t.capturaPrivada,
+        t.capturaPrivadaLinea,
+        t.capturaPrivadaEquipo,
+      ])
+        expect(bloque).not.toHaveTextContent(texto);
+      // «Borrarlo todo» (Richard, 26 dic 2026): quedan el título y los botones, ningún renglón más.
+      expect(bloque.querySelectorAll('p, small')).toHaveLength(0);
+      expect(bloque.textContent).not.toMatch(
+        /permiso|permission|asistente|assistant|proveedor|provider|90/i,
+      );
     },
   );
 
@@ -394,7 +435,7 @@ describe('C-CHAT-WEB-SIN-MURO: el chat de la web deja escribir de una vez', () =
       servidor(() => json({ ...SIN_CONTESTAR, permisoIa }));
       render(<ChatSoporte idioma="es" conSesion />);
       await userEvent.click(screen.getByRole('button', { name: /soporte/i }));
-      expect(await screen.findByTestId('chat-linea-ia-persona')).toBeInTheDocument();
+      expect(await screen.findByTestId('chat-linea-ia')).toBeInTheDocument();
       expect(screen.getByRole('textbox')).toBeInTheDocument();
       expect(screen.queryByTestId('chat-permiso-ia')).toBeNull();
       expect(screen.queryByTestId('chat-ajuste-ia')).toBeNull();

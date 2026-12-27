@@ -1,8 +1,13 @@
-import { Pressable, ScrollView, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Idioma } from '@tumbite/compartido';
 import { Boton, COLOR, FUENTE, Icono, Modal, Text, abrirPagina } from '@tumbite/movil';
-import { politicaDePrivacidad, textosAvisoIa } from './textosAvisoIa';
+import {
+  type PlataformaAviso,
+  plataformaAviso,
+  politicaDePrivacidad,
+  textosAvisoIa,
+} from './textosAvisoIa';
 
 /**
  * C-AVISO-IA-AMIGABLE (12 dic 2026, orden de Richard por Gerencia). El texto COMPLETO del aviso de IA
@@ -11,6 +16,8 @@ import { politicaDePrivacidad, textosAvisoIa } from './textosAvisoIa';
  */
 type Contenido = {
   idioma: Idioma;
+  /** Solo para las pruebas: la plataforma real sale de `Platform.OS`. */
+  plataforma?: PlataformaAviso;
   /** Cerrar (deslizar, atrás o «Entendido») nunca marca nada. */
   alCerrar: () => void;
   /**
@@ -25,8 +32,14 @@ type Contenido = {
  * El contenido, sin ventana propia. La pantalla del aviso lo dibuja EN SU LUGAR (regla de la casa,
  * C-NUNCA-EN-BLANCO: una ventana no se abre encima de otra; los pasos van dentro de la misma).
  */
-export function ContenidoDetalleAvisoIa({ idioma, alCerrar, alAceptar, alPersona }: Contenido) {
-  const t = textosAvisoIa(idioma);
+export function ContenidoDetalleAvisoIa({
+  idioma,
+  plataforma = plataformaAviso(Platform.OS),
+  alCerrar,
+  alAceptar,
+  alPersona,
+}: Contenido) {
+  const t = textosAvisoIa(idioma, plataforma);
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }} testID="aviso-ia-detalle">
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 24, gap: 16 }}>

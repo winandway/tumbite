@@ -359,6 +359,8 @@ describe('Recientes y Populares de «¿A dónde vas?»', () => {
         principal: 'Terminal de pasajeros',
         secundario: 'Av. Bolívar',
         distanciaM: 1200,
+        // C-DISTANCIA-POR-PAIS: la app elige millas o kilómetros con esto.
+        paisPersona: 'US',
       });
     });
   });

@@ -13,7 +13,7 @@ Todos los países. Acompaña a `2026-12-26-web-audios.md`.
 
 - `apps/servidor/src/camila/percepcion/` (nuevo): la nota de voz que llega al soporte por WhatsApp se baja, se mira que sea un audio y cuánto dura, se pasa a texto y ese texto entra al hilo como mensaje de la persona, junto con lo demás que escribió. El archivo de audio no se guarda.
 - Tabla nueva `camila_medios` en `schema.sql`: una fila por audio con su estado (transcrito, no llegó, no se descargó, no se transcribió, se entendió mal, sin voz, muy largo, formato, tope, apagado, solo personas). Se borra con la cuenta y sigue a la ficha cuando una anónima se une a una cuenta (`camila/memoria.ts`).
-- El motor sale de una lista cerrada en código. El elegido es el del mismo proveedor que ya contesta el texto de Camila, con su misma llave prepago (decisión de Gerencia del 26 dic 2026): no se abre ninguna cuenta nueva. Llega APAGADO a producción: se enciende poniendo su nombre en el ajuste `CAMILA_ESCUCHA_MOTOR` del servidor, con el sí de Richard.
+- El motor sale de una lista cerrada en código. El elegido es el del mismo proveedor que ya contesta el texto de Camila, con su misma llave prepago (decisión de Gerencia del 26 dic 2026): no se abre ninguna cuenta nueva. Llega APAGADO a producción: se enciende poniendo su nombre en el ajuste `CAMILA_ESCUCHA_MOTOR` del servidor. Gasto autorizado por Richard hacia las 02:03 UTC del 27 dic 2026, según lo transmitió Gerencia: «Si es con la API que ya tenemos, Flash 4.1, pues lógico que la autorizo». Vale solo para ese motor; los otros dos de la lista no están autorizados y el código no los deja correr.
 - Topes en código: cincuenta centavos de dólar al día, doce audios por persona al día, dos minutos por audio con el motor de fábrica.
 - `whatsappEntrante.ts` y `whatsappMedia.ts`: el audio de soporte pasa por la escucha; la descarga dice por qué falló.
 - `camila/cerebro.ts`: a quien manda solo audios que no se pudieron entender se le dice la causa (no llegó, muy largo, no se oye la voz) en vez de la frase única de antes.
@@ -36,7 +36,8 @@ En los últimos treinta días llegaron por WhatsApp 31 notas de voz de 25 person
 - Audios de más de dos minutos, o que no sean notas de voz, no se transcriben: la persona recibe la frase de mandarlo más corto.
 - Un texto mandado justo después de un audio que tarde en transcribirse puede recibir su propia respuesta aparte (límite abierto, ficha de REA sección 8).
 - El audio sale a un proveedor externo de inteligencia artificial. La política de privacidad lo dice en el mismo tren.
-- Las pruebas de audio pasaron en local antes de agregar el motor de fábrica (20 de 20). Las pruebas nuevas de ese motor y de las correcciones de la revisión están sin comprobar en local: las corre la nube.
+- La transcripción usa la misma cuenta y la misma llave que el texto, pero es otro servicio de ese proveedor, con su propio precio por hora de audio; no es el modelo de texto.
+- Las pruebas usan un motor simulado. La batería completa pasó en la nube el 26 dic 2026 sobre 5a1bf67fd8f, antes de unir main; se repite sobre el commit final.
 
 ## Cómo se vuelve atrás
 

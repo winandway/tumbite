@@ -61,6 +61,17 @@ describe('C-PERMISOS-FINOS: cada ruta del superadmin declara su permiso', () => 
     expect(permisoDeRuta('GET', '/datos/admin/viajes/tarifas')?.permiso).toBe('viajes.ver');
   });
 
+  it('C-ZONA-GUARDAR-SIN-PISAR: quien puede abrir una ciudad puede leer la tarifa que ya tiene', () => {
+    const abrir = permisoDeRuta('POST', '/datos/admin/viajes/ciudades')?.permiso;
+    const leer = permisoDeRuta('GET', '/datos/admin/viajes/tarifas');
+    expect(leer?.tambien).toBe(abrir);
+    // Solo lecturas: ningún cambio se abre con un segundo permiso.
+    for (const [clave] of LISTA_RUTAS_ADMIN) {
+      const [metodo = '', ruta = ''] = clave.split(' ');
+      if (metodo !== 'GET') expect(permisoDeRuta(metodo, ruta)?.tambien).toBeUndefined();
+    }
+  });
+
   it('configurar viajes no concede por sí solo permisos de tarifas nacionales', () => {
     const ruta = '/datos/admin/tarifas-especiales';
     expect(permisoDeRuta('GET', ruta)?.permiso).toBe('viajes.ver');

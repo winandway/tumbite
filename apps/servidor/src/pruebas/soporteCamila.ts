@@ -140,15 +140,21 @@ export async function escenario(extra: Record<string, string> = {}) {
       }),
     });
   };
-  /** Un mensaje del chat; `app` = la cabecera que manda la app instalada. */
-  const chat = async (token: string, texto: string, canal: 'web' | 'app', extra: object = {}) => {
+  /** Un mensaje del chat; `app` = la cabecera que manda la app instalada (`aparato`: su plataforma). */
+  const chat = async (
+    token: string,
+    texto: string,
+    canal: 'web' | 'app',
+    extra: object = {},
+    aparato = '',
+  ) => {
     const r = await m.crudo('/datos/camila/mensaje', {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
         authorization: `Bearer ${token}`,
         ...otraIp(),
-        ...(canal === 'app' ? { 'x-tumbite-app': 'repartidor/0.1.165' } : {}),
+        ...(canal === 'app' ? { 'x-tumbite-app': `repartidor/0.1.165 ${aparato}`.trim() } : {}),
       },
       body: JSON.stringify({ texto, canal, ...extra }),
     });

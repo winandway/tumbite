@@ -12,7 +12,9 @@ Commit:
 Todos los países, en español y en inglés. Acompaña a `2026-12-26-camila-audios.md`.
 
 - `apps/panel/src/sitio/legales.ts`, política de privacidad, sección de lo que procesamos: un punto nuevo, «Notas de voz y audios por WhatsApp». Dice que el audio se procesa automáticamente para pasarlo a texto, que para eso va a un proveedor externo de inteligencia artificial que puede tratarlo y guardarlo en otros países según sus condiciones, que no guardamos el archivo de audio sino el texto que resulta, y que no se manden claves ni números de tarjeta en un audio. Sin país, sin proveedor y sin modelo.
-- `legales.test.tsx`: una prueba nueva que exige ese punto en los dos idiomas.
+- En el punto del chat de soporte se quita «y los audios» de la frase que decía que lo mandado por WhatsApp no se envía a ese servicio: sigue diciéndolo de las fotos. Lo demás de ese punto queda como lo dejó el tren 44.
+- `apps/panel/src/sitio/docs/guias.ts`: la guía de soporte de Driver decía que por WhatsApp no escuchamos audios; ahora dice que se puede mandar una nota de voz corta, de menos de dos minutos.
+- `legales.test.tsx`: una prueba nueva que exige ese punto en los dos idiomas y que la frase vieja no vuelva.
 
 ## Por qué
 
@@ -20,7 +22,7 @@ La política tiene que decir lo que hace el servidor. Desde este tren el servido
 
 ## Riesgo y consecuencias
 
-- Es un texto legal público. Tiene que publicarse en el mismo tren que la escucha: antes, diría algo que todavía no pasa; después, callaría algo que ya pasa.
+- Es un texto legal público. Tiene que publicarse en el mismo tren que la escucha. Entre la publicación y el encendido del ajuste, la política y Docs dicen algo que todavía no pasa: el encendido tiene que ir enseguida.
 - La frase vale mientras el archivo de audio no se guarde. Si un cambio futuro lo guarda, hay que decirlo aquí con su plazo.
 
 ## Cómo se vuelve atrás
