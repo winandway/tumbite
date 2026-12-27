@@ -488,7 +488,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-DINERO-SIN-REFLEJOS](docs/candados/C-DINERO-SIN-REFLEJOS.md) · C-DINERO-SIN-REFLEJOS · ninguna base acepta dinero nuevo a nombre de una cuenta que se mudó a otra (18 dic 2026, requisito 4 de la orden del modo visitante: «una sola fuente de verdad para el saldo») — Venezuela y todos · servidor
 - [C-DIRECCION-APTO](docs/candados/C-DIRECCION-APTO.md) · C-DIRECCION-APTO (30 oct 2026) — todos los países
 - [C-DIRECCION-CERCA](docs/candados/C-DIRECCION-CERCA.md) · C-DIRECCION-CERCA (29 oct 2026) — todos los países
-- [C-DIRECCION-LARGA](docs/candados/C-DIRECCION-LARGA.md) · C-DIRECCION-LARGA · una dirección larga se busca por su comienzo; nunca da error (27 dic 2026) — todos los países
+- [C-DIRECCION-LARGA](docs/candados/C-DIRECCION-LARGA.md) · C-DIRECCION-LARGA · una dirección larga se busca por su comienzo; el largo del texto ya no da error (27 dic 2026) — todos los países
 - [C-DIRECCION-OTRO-PAIS](docs/candados/C-DIRECCION-OTRO-PAIS.md) · C-DIRECCION-OTRO-PAIS · una dirección de otro país se encuentra escribiendo el país (1 dic 2026, revisión de Apple 5.6) — todos los países · servidor
 - [C-DIRECCION-REAUTORIZA](docs/candados/C-DIRECCION-REAUTORIZA.md) · C-DIRECCION-REAUTORIZA y C-PROPINA-DESPUES-CONCILIADA (LAN-2, 3 nov 2026). EE. UU. (todo pago con tarjeta).
 - [C-DIRECCION-SIN-RELOJ-SUELTO](docs/candados/C-DIRECCION-SIN-RELOJ-SUELTO.md) · C-DIRECCION-SIN-RELOJ-SUELTO · la casilla de dirección no deja un reloj vivo al cerrar la pantalla (8 dic 2026) — todos los países · panel y web

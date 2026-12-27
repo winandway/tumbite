@@ -77,7 +77,14 @@ lugares.get('/lugares/sugerencias', async (c) => {
   // C-DIRECCION-LARGA: una dirección pegada con todas sus referencias se busca por su comienzo; antes
   // daba error y la persona se quedaba sin sugerencias. El bloqueo de arriba y el país escrito, que va
   // al final, miran el texto entero.
-  const q = { ...pedido, q: pedido.q.slice(0, LETRAS_QUE_SE_BUSCAN).trim() };
+  // Un emoji ocupa dos lugares: si el corte lo parte, su mitad suelta se quita.
+  const q = {
+    ...pedido,
+    q: pedido.q
+      .slice(0, LETRAS_QUE_SE_BUSCAN)
+      .replace(/[\uD800-\uDBFF]$/, '')
+      .trim(),
+  };
   const db = base(c);
   // C-DESTINO-TABULADOR (26 nov 2026, robot P2: en El Vigía «KM 9» traía lugares de Colombia, República
   // Dominicana y Bolivia): la ciudad de la persona, por dónde está o, si la pantalla no lo manda, por
