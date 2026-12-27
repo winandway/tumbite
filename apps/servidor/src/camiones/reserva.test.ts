@@ -267,11 +267,13 @@ describe('C-CAMIONES-RESERVA-COMISION: nada queda apartado para siempre', () => 
     expect(await cuentas(s, ana.id)).toEqual({ saldo: 2_000, apartado: 0, divoox: 0 });
     for (const id of [s.cliente.id, ana.id]) {
       const { results } = await s.m.DB.prepare(
-        "SELECT 1 FROM avisos_enviados WHERE usuario_id = ? AND titulo_es = 'Cerramos tu flete'",
+        "SELECT cuerpo_es FROM avisos_enviados WHERE usuario_id = ? AND titulo_es = 'Cerramos tu flete'",
       )
         .bind(id)
-        .all();
+        .all<{ cuerpo_es: string }>();
       expect(results).toHaveLength(1);
+      // C-CAMIONES-AVISO-DICE-DONDE: ya no está en «Mis fletes», así que no lo manda allá.
+      expect(results[0]?.cuerpo_es).not.toContain('Mis fletes');
     }
   });
 

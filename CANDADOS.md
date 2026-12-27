@@ -1098,6 +1098,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PANEL-DINERO-ESTABLE](docs/candados/C-PANEL-DINERO-ESTABLE.md) · C-PANEL-DINERO-ESTABLE — la pantalla de dinero no se cae por el orden de las respuestas (6 dic 2026) — todos los países
 - [C-PANEL-DISENO](docs/candados/C-PANEL-DISENO.md) · C-PANEL-DISENO: un solo sistema de diseño en todo el panel web (21 nov 2026, Gerencia) — todos los países
 - [C-PANEL-GERENTE](docs/candados/C-PANEL-GERENTE.md) · C-PANEL-GERENTE · el panel del Gerente de Zona muestra su equipo en vivo (7 dic 2026, Richard) — todos los países
+- [C-PANEL-NOMBRE-DEL-RENGLON](docs/candados/C-PANEL-NOMBRE-DEL-RENGLON.md) · C-PANEL-NOMBRE-DEL-RENGLON · en las tablas del panel, el nombre de cada renglón se queda en su renglón (27 dic 2026, Gerencia) — todos los países · panel
 - [C-PANEL-SIN-RECHAZO-SUELTO](docs/candados/C-PANEL-SIN-RECHAZO-SUELTO.md) · C-PANEL-SIN-RECHAZO-SUELTO · El panel no deja errores sin atrapar si falla la red (16 nov 2026, todos los países)
 - [C-PANEL-ZONA-SOPORTE](docs/candados/C-PANEL-ZONA-SOPORTE.md) · C-PANEL-ZONA-SOPORTE · Retiros, caja, recargas y WhatsApp (21 dic 2026, Richard) — todas las zonas
 - [C-PANICO-ALERTAS-ZONA](docs/candados/C-PANICO-ALERTAS-ZONA.md) · C-PANICO-ALERTAS-ZONA · cada pánico de la ciudad le llega a quien lo atiende, solo con su consentimiento (16 dic 2026, Richard por Gerencia) — todos los países · servidor, panel del Gerente, WhatsApp

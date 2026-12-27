@@ -46,6 +46,8 @@ vi.mock('react-native', () => {
       p.children,
     );
   return {
+    useWindowDimensions: () => ({ height: 914, fontScale: 1 }),
+    Dimensions: { get: () => ({ height: 914 }) },
     View: caja,
     ScrollView: (p: P) =>
       createElement('div', { 'data-testid': p.testID, onScroll: p.onScroll }, p.children),
@@ -421,9 +423,11 @@ describe('C-CAMIONES-CLASIFICADOS: «Cargas para tu camión» salta sola', () =>
     const hasta = (y: number) =>
       ({ measureInWindow: (f: (...n: number[]) => void) => f(0, 0, 400, y) }) as never;
     result.current.lista.current = { scrollTo, ...(hasta(400) as object) } as never;
+    act(() => result.current.empezar('c1'));
     act(() => result.current.alMover(hasta(380)));
     act(() => teclado.get('keyboardDidShow')?.({ endCoordinates: { height: 300 } }));
-    expect(result.current.escribiendo).toBe(true);
+    expect(result.current.escribeEn('c1')).toBe(true);
+    expect(result.current.escribeEn('c2')).toBe(false);
     await espera();
     expect(scrollTo).not.toHaveBeenCalled();
     // Aparece la tarjeta verde y empuja el botón debajo de lo que se ve: baja una vez, con lo último.
