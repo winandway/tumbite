@@ -1,3 +1,5 @@
+2026-12-27 · sesión de trenes · tren de avisos: el sitio de pruebas solo avisa a destinos autorizados (04c99ec3b38, C-PRUEBAS-SOLO-AUTORIZADOS, firmado por Gerencia sobre 9e18074d949; producción no cambia); sube solo después del «apagado» de Camiones · en la nube · fase-tren-27dic-avisos-autorizados
+2026-12-27 · revisor · lectura cortada (C-LECTURA-CORTADA), leído sin pruebas; incluye los sondeos de Driver · ok, APROBADO con menores [para: desarrollador] · 80ed8553031
 2026-12-27 · sesión de trenes · tren del guion de demostración de Camiones, solo para el sitio de pruebas (05a32e1cccd, Venezuela; revisor APROBADO según su autor); no toca app, servidor ni pantallas · en la nube · fase-tren-27dic-guion-camiones
 2026-12-27 · sesión de trenes · la app de clientes se cerró una vez en «Mis viajes»: una lectura que llega cortada ya se repite y nunca se entrega vacía (C-LECTURA-CORTADA, todos los países, tres apps y web) · a la nube · fase-lectura-cortada-27dic
 2026-12-27 · revisor · C-PRUEBAS-SOLO-AUTORIZADOS (todos los países, sitio de pruebas y vistas previas): producción sin cambios, rojos comprobados, sin la batería completa · ok, APROBADO · f44573734c3
