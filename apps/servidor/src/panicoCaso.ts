@@ -77,6 +77,19 @@ const claveToque = (clave: string) => `panico_toque:${clave}`;
 const MISMO_TOQUE_MIN = 15;
 const DESDE_MISMO_TOQUE = `datetime('now', '-${MISMO_TOQUE_MIN} minutes')`;
 
+/** El caso que ese toque abrió con su clave, del viaje o del conductor sin viaje, y si ya venció. */
+export async function toqueConClave(
+  db: D1Database,
+  tabla: 'emergencias_viaje' | 'incidentes_repartidor',
+  clave: string,
+): Promise<{ vencido: boolean } | null> {
+  const f = await db
+    .prepare(`SELECT creado_en < ${DESDE_MISMO_TOQUE} AS vencido FROM ${tabla} WHERE id = ?`)
+    .bind(clave)
+    .first<{ vencido: number }>();
+  return f ? { vencido: Number(f.vencido) === 1 } : null;
+}
+
 /**
  * Un toque más sobre el mismo caso: no se repiten SMS ni correos (Alfredo García, 15 dic). Con clave, la
  * suma y su marca van juntas: `false` = ese toque ya estaba sumado. Si la marca falla, se suma igual.

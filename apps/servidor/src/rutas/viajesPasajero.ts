@@ -37,6 +37,7 @@ import {
   panicoReciente,
   responderPanico,
   subirPorAyuda,
+  toqueConClave,
   sumarToque,
 } from '../panicoCaso';
 import {
@@ -3029,7 +3030,9 @@ async function emergenciaDeViaje(
   // Ya hay un caso con esa clave: o lo guardó otro intento mientras este miraba, o es de hace rato y no se
   // pudo leer antes. Si no consta que es reciente, es un caso nuevo y avisa.
   if (clave && guardado?.meta.changes === 0) {
-    const otra = await sinFrenar('el mismo toque', () => casoDelToque(db, clave));
+    const otra = await sinFrenar('el mismo toque', () =>
+      toqueConClave(db, 'emergencias_viaje', clave),
+    );
     if (!otra || otra.vencido) {
       panicoId = nuevoId();
       calla = false;

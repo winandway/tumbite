@@ -134,6 +134,7 @@ async function escena() {
   expect(codigo).not.toBe('');
   const puertas = {
     pasajero: { base: `/datos/viajes/${viaje}/emergencia`, token: cliente.token },
+    'conductor sin viaje': { base: '/datos/repartidor/emergencia', token: cond.token },
     conductor: { base: `/datos/conductor/operaciones/${viaje}/emergencia`, token: cond.token },
     'enlace compartido': {
       base: `/datos/publico/viaje/${codigo}/emergencia`,
@@ -179,18 +180,23 @@ async function escena() {
       expect(r.estado, JSON.stringify(r.datos)).toBe(200);
       return r.datos as { panicoId: string; toques: number };
     },
-    cerrar: (id: string) =>
-      m.llamar(
+    cerrar: async (id: string, puerta: Puerta = 'pasajero', cierre = 'hablado_bien') => {
+      const r = await m.llamar(
         'POST',
-        `/datos/admin/viajes/emergencias/${id}/atender`,
-        { cierre: 'hablado_bien' },
+        puerta === 'conductor sin viaje'
+          ? `/datos/admin/seguridad/conductores/${cond.id}/emergencias/${id}/atender`
+          : `/datos/admin/viajes/emergencias/${id}/atender`,
+        { cierre },
         admin.token,
-      ),
-    casos: async () =>
+      );
+      expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+      return r;
+    },
+    casos: async (puerta: Puerta = 'pasajero') =>
       (
-        await m.DB.prepare('SELECT * FROM emergencias_viaje ORDER BY rowid').all<
-          Record<string, unknown>
-        >()
+        await m.DB.prepare(
+          `SELECT * FROM ${puerta === 'conductor sin viaje' ? 'incidentes_repartidor' : 'emergencias_viaje'} ORDER BY rowid`,
+        ).all<Record<string, unknown>>()
       ).results,
     /** El viaje se canceló hace 3 horas: ya no hay nada en curso. */
     sinCurso: async () => {
@@ -204,6 +210,7 @@ async function escena() {
       expect(r.estado, JSON.stringify(r.datos)).toBe(200);
       await q("UPDATE viajes SET terminado_en = datetime('now', '-3 hours')");
       await q("UPDATE operaciones SET actualizado_en = datetime('now', '-3 hours')");
+      await q("UPDATE asignaciones_operacion SET fin = datetime('now', '-3 hours')");
       salio();
     },
     /** Todo lo de hasta ahora pasó hace tantos segundos. */
@@ -211,13 +218,16 @@ async function escena() {
       await q(
         `UPDATE emergencias_viaje SET creado_en = datetime(creado_en, '-${s} seconds'), ultimo_toque_en = datetime(ultimo_toque_en, '-${s} seconds'), respondida_en = datetime(respondida_en, '-${s} seconds')`,
       );
+      await q(
+        `UPDATE incidentes_repartidor SET creado_en = datetime(creado_en, '-${s} seconds'), ultimo_toque_en = datetime(ultimo_toque_en, '-${s} seconds')`,
+      );
       await q(`UPDATE flex_avisos SET creado_en = datetime(creado_en, '-${s} seconds')`);
     },
     reloj: () => completarAvisosPanico({ ...env, DB: m.DB } as unknown as Env, m.DB),
   };
 }
 type Escena = Awaited<ReturnType<typeof escena>>;
-type Puerta = 'pasajero' | 'conductor' | 'enlace compartido';
+type Puerta = 'conductor sin viaje' | 'pasajero' | 'conductor' | 'enlace compartido';
 const PUERTAS: Puerta[] = ['pasajero', 'conductor', 'enlace compartido'];
 
 describe.each(PUERTAS)('C-MISMO-TOQUE · %s', (puerta) => {
@@ -352,7 +362,7 @@ describe.each(PUERTAS)('C-MISMO-TOQUE · %s', (puerta) => {
     await e.cerrar(panicoId);
     e.salio();
     await e.hace(16 * 60);
-    Object.assign(e.rota, { sql: 'panico_toque_ayuda', modo: 'falla' });
+    Object.assign(e.rota, { sql: 'AS vencido', modo: 'falla' });
     expect((await e.tocar(puerta, UNO)).panicoId).not.toBe(panicoId);
     expect(e.salio()).toEqual(TANDA);
   });
@@ -361,7 +371,7 @@ describe.each(PUERTAS)('C-MISMO-TOQUE · %s', (puerta) => {
     'si buscar el toque %s, la emergencia entra y avisa igual',
     async (modo) => {
       const e = await escena();
-      Object.assign(e.rota, { sql: 'panico_toque_ayuda', modo });
+      Object.assign(e.rota, { sql: 'AS vencido', modo });
       const a = await e.tocar(puerta, UNO);
       expect(a.toques).toBe(1);
       expect(e.salio()).toEqual(TANDA);
@@ -439,5 +449,64 @@ describe('C-MISMO-TOQUE · «Necesito ayuda» en «¿Todo bien?»', () => {
     await e.todoBien(UNO);
     expect(e.salio()).toEqual(TANDA);
     expect(await e.casos()).toHaveLength(1);
+  });
+});
+
+describe.each([
+  ['conductor sin viaje', 'con algo en curso'],
+  ['conductor sin viaje', 'sin nada en curso'],
+  ['pasajero', 'sin nada en curso'],
+] as const)('C-MISMO-TOQUE · la llave vence · %s, %s', (puerta, curso) => {
+  const callado = curso === 'sin nada en curso';
+  const empezar = async () => {
+    const e = await escena();
+    if (callado) await e.sinCurso();
+    const { panicoId } = await e.tocar(puerta, UNO);
+    expect(e.salio()).toEqual(callado ? UN_SMS : TANDA);
+    return { e, panicoId };
+  };
+
+  const suelto = puerta === 'conductor sin viaje';
+  // Sin nada en curso y con el anterior cerrado es un primer toque: su SMS, y la tanda a los 5 minutos.
+  // «Fue sin querer» del pasajero no cierra su caso; el del conductor sin viaje lo cierra el equipo así.
+  it.each([
+    ['abierto', TANDA],
+    ['cerrado por el equipo', callado ? UN_SMS : TANDA],
+    ['con «Fue sin querer»', callado && suelto ? UN_SMS : TANDA],
+  ])(
+    'caso %s: a los 14 minutos es el mismo toque; a los 16 es otro y avisa',
+    async (como, sale) => {
+      const { e, panicoId } = await empezar();
+      if (como === 'cerrado por el equipo') await e.cerrar(panicoId, puerta);
+      if (como === 'con «Fue sin querer»') {
+        if (suelto) await e.cerrar(panicoId, puerta, 'sin_querer_hablado');
+        else await e.contestar(puerta, panicoId, 'bien');
+      }
+      e.salio();
+      await e.hace(14 * 60);
+      expect(await e.tocar(puerta, UNO)).toMatchObject({ panicoId, toques: 1 });
+      expect(e.salio()).toEqual(NADA);
+      expect(await e.casos(puerta)).toHaveLength(1);
+      await e.hace(2 * 60);
+      const otro = await e.tocar(puerta, UNO);
+      expect(otro.panicoId).not.toBe(panicoId);
+      expect(e.salio()).toEqual(sale);
+      expect((await e.casos(puerta)).at(-1)).toMatchObject({
+        id: otro.panicoId,
+        atendida_en: null,
+      });
+      if (sale !== UN_SMS) return;
+      await e.hace(5 * 60);
+      expect(await e.reloj()).toBe(1);
+      expect(e.salio()).toEqual(TANDA);
+    },
+  );
+
+  it('a los 16 minutos avisa aunque buscar el toque falle', async () => {
+    const { e, panicoId } = await empezar();
+    await e.hace(16 * 60);
+    Object.assign(e.rota, { sql: 'AS vencido', modo: 'falla' });
+    expect((await e.tocar(puerta, UNO)).panicoId).not.toBe(panicoId);
+    expect(e.salio()).toEqual(TANDA);
   });
 });
