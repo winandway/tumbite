@@ -1,3 +1,4 @@
+2026-12-27 · desarrollador · C-CAMILA-AUDITOR (todos los países): segunda nube en verde (compuerta, candado visual y seis de siete tandas) menos el canje en bolívares, con la causa ya encontrada y el arreglo de la prueba en este empuje · a medias, falta la nube · 12f95953e3b
 2026-12-27 · revisor-calidad · recorrido del cobro en mano: fija la moneda de su país (Venezuela y Colombia, solo pruebas) APROBADO por lectura; falta la nube · ok · fac68ba80f0
 2026-12-27 · desarrollador · recorrido internacional (solo pruebas; Venezuela y Colombia): la prueba escribe la moneda del país en vez de heredar la que dejó otra prueba de su tanda; causa del 409 al canjear el código, reproducida en el servidor · a medias, falta la nube
 2026-12-27 · Gerencia · C-CAMILA-AUDITOR, arreglo de la nube y unión con main (todos los países): firma sobre d061127cbaf; el fallo de la recarga en bolívares se investiga hasta saber su causa · ok
