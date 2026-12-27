@@ -1,0 +1,42 @@
+name: prueba-staging-timbre
+# SOLO el sitio de pruebas (rama yapanel-pruebas). No hay ningún paso hacia producción: el timbre no
+# sale hasta el «flete cerrado» de Gerencia (27 dic 2026). Rama de usar y tirar.
+on:
+  push:
+    branches: ['prueba-staging-timbre']
+permissions:
+  contents: write
+jobs:
+  pruebas:
+    concurrency:
+      group: publicar
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: Pruebas del timbre
+        run: npx vitest run apps/servidor/src/llamadaApp.test.ts apps/servidor/src/llamadaSuena.test.ts apps/servidor/src/flexComprador/comprador.test.ts
+      - run: npm run build
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+      - name: Paquete de PRUEBAS (revisado)
+        run: bash scripts/empaquetar.sh pruebas
+      - name: Publicar SOLO en pruebas (rama yapanel-pruebas)
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4 (fijado al commit)
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: yapanel-pruebas
+          full_commit_message: 'deploy: ${{ env.VERSION }}'
+          publish_dir: ./out-pruebas
+      - name: Semáforo — pruebas debe servir esta versión y responder 200
+        env:
+          RELOJ_SECRETO: ${{ secrets.RELOJ_SECRETO }}
+          YAD_LLAVE_SITIO: ${{ secrets.YAD_LLAVE_PRUEBAS }}
+        run: bash scripts/semaforo.sh "${{ vars.URL_PRUEBAS }}" "${VERSION:0:7}" yapanel-pruebas
+        timeout-minutes: 50

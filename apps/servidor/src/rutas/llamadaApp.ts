@@ -2,7 +2,8 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../env';
 import { nuevoId } from '../cripto';
-import { notificar } from '../notificaciones';
+import { etiquetaLlamada } from '@tumbite/compartido';
+import { avisarLlamadaPerdida, notificar } from '../notificaciones';
 import { primerNombre } from '../operaciones';
 import { type Variables, base, exigir } from '../sesion';
 import { telefonoE164 } from '../sms';
@@ -387,6 +388,8 @@ llamadaApp.post('/viajes/:id/llamada-app', async (c) => {
             : `${quien}, tu conductor, te está llamando`,
       cuerpo: i === 'en' ? 'Tap to answer in the app.' : 'Toca para contestar en la app.',
       datos: { tipo: 'viaje', viajeId: id, llamadaApp: llamadaId },
+      canal: 'llamada',
+      etiqueta: etiquetaLlamada(llamadaId),
       vigenciaSegundos: SEGUNDOS_TIMBRE,
     }),
   ).catch((e) => console.error('llamada por la app: aviso', id, e));
@@ -473,7 +476,16 @@ llamadaApp.post('/viajes/:id/llamada-app/:llamada/terminar', async (c) => {
       : f.de_usuario === u.id
         ? ESTADO_LLAMADA_APP.colgada
         : ESTADO_LLAMADA_APP.rechazada;
-  await cambiarEstado(db, f.id, f.estado, final);
+  const cambio = await cambiarEstado(db, f.id, f.estado, final);
+  const otro = u.id === v.cliente_id ? v.conductor_id : v.cliente_id;
+  // C-LLAMADA-SUENA: colgó quien llamaba; el teléfono del otro deja de timbrar.
+  if (final === ESTADO_LLAMADA_APP.colgada && cambio.meta.changes && otro)
+    await avisarLlamadaPerdida(
+      c.env,
+      db,
+      { id: otro, app: u.id === v.cliente_id ? 'repartidor' : 'cliente' },
+      { id: f.id, quien: primerNombre(u.nombre), datos: { tipo: 'viaje', viajeId: id } },
+    );
   return c.json({ estado: final.slice('app_'.length) });
 });
 
