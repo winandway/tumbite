@@ -89,7 +89,12 @@ import { AgregarVehiculo } from './vehiculo/AgregarVehiculo';
 import { useFotosSolas } from './vehiculo/useFotosSolas';
 import type { VehiculoDeFotos } from './vehiculo/vehiculoSinFotoLogica';
 import { PedidoDeNuevo } from './vehiculo/PedidoDeNuevo';
-import { type PedidoAbierto, pedidoAbierto, piezaDelToque } from './vehiculo/pedidoDeNuevoLogica';
+import {
+  type PedidoAbierto,
+  pasoDelToque,
+  pedidoAbierto,
+  piezaDelToque,
+} from './vehiculo/pedidoDeNuevoLogica';
 import { accionDeMotivo, avanceDeFotos, faltaCaraParaEmpezar } from './papeles/logica';
 import { AvisoIa } from './papeles/AvisoIa';
 import { hayQueMostrarAvisoIa } from './papeles/textosAvisoIa';
@@ -1049,6 +1054,8 @@ export function Inicio() {
   };
   // C-PEDIDO-SE-SUBE: lo que el equipo pidió otra vez (desde su aviso o desde la tarjeta del inicio).
   const [pedidoDe, setPedidoDe] = useState<PedidoAbierto | null>(null);
+  // Lo del aviso tocado, mientras se sabe si está en un viaje (entonces no se abre).
+  const [pedidoDelToque, setPedidoDelToque] = useState<PedidoAbierto | null>(null);
   const [hojaDestino, setHojaDestino] = useState(false);
   const [oculto, ocultar] = useState(false);
   const [intentoFondos, releerFondos] = useState(0);
@@ -1291,17 +1298,17 @@ export function Inicio() {
         setVista('papeles');
         return;
       }
-      // C-PEDIDO-SE-SUBE: el aviso de algo de su vehículo (o del seguro) abre esa misma foto. Si ya la
-      // mandó o no hay señal, queda en el inicio.
+      // C-PEDIDO-SE-SUBE: el aviso de algo de su vehículo (o del seguro) abre esa misma foto. Aquí solo
+      // queda apuntado: lo abre `pasoDelToque`, nunca encima de un viaje, un pedido, una ruta o una
+      // oferta. Sin nada pendiente, sin señal o con trabajo en curso, se queda en el inicio.
       const pieza = piezaDelToque(d);
       if (pieza !== null) {
         setVista('inicio');
-        void cargarFaltas().then((f) => {
-          const p = pedidoAbierto(f, pieza);
-          if (!p) return;
-          setPedidoDe(p);
-          setVista('pedidoDeNuevo');
-        });
+        void Promise.all([cargarFaltas(), api.trabajoEnCurso()])
+          .then(([f, trabajo]) => {
+            if (!trabajo.enCurso && !trabajo.trabajando) setPedidoDelToque(pedidoAbierto(f, pieza));
+          })
+          .catch((e: unknown) => console.warn('aviso: no se pudo abrir lo pedido', e));
         return;
       }
       // C-AYUDA-PARA-RECARGAR: «te quedaste sin saldo» abre el saldo, donde se recarga.
@@ -1719,6 +1726,30 @@ export function Inicio() {
   // bloque (la ruta, con la banda «todo lo demás está desconectado»). Comida, envíos y viajes no se
   // ven ni se pueden conectar hasta terminar el bloque.
   const enBloque = Boolean(estado?.bloqueFlex);
+
+  // C-PEDIDO-SE-SUBE: el aviso tocado abre lo pedido solo si de verdad está libre. Otra pantalla, un
+  // enlace, un viaje, un pedido, una ruta o una oferta mandan.
+  const ocupadoParaPedido =
+    vista !== 'inicio' ||
+    Boolean(enlaceEntrante) ||
+    Boolean(viajeActivo || viajePerdido || estado?.activo) ||
+    hayOfertaAVista ||
+    enBloque ||
+    cierreAbierto ||
+    Boolean(estado?.ocupadoEn);
+  const pasoToque = pedidoDelToque
+    ? pasoDelToque({ interrumpido: ocupadoParaPedido, cargado: estado !== null })
+    : 'esperar';
+  useEffect(() => {
+    if (!pedidoDelToque || pasoToque === 'esperar') return;
+    const t = setTimeout(() => {
+      setPedidoDelToque(null);
+      if (pasoToque === 'descartar') return;
+      setPedidoDe(pedidoDelToque);
+      setVista('pedidoDeNuevo');
+    }, 0);
+    return () => clearTimeout(t);
+  }, [pedidoDelToque, pasoToque]);
 
   // C-VEHICULO-SIN-FOTOS (26 dic 2026): quien cerró la app antes de las fotos vuelve directo a ellas.
   useFotosSolas({
@@ -6122,7 +6153,12 @@ export function Inicio() {
             .slice(0, 2)
             .join(' · ')
         }
-        alTocar={() => abrirPapeles('inicio')}
+        // C-PEDIDO-SE-SUBE: si lo que lo frena es algo que se le pidió otra vez, abre eso mismo.
+        alTocar={() =>
+          faltasConductor[0]?.pedido
+            ? void accionFalta('pedido', faltasConductor[0])
+            : abrirPapeles('inicio')
+        }
       />
     ) : null;
   const tituloEstado = estado?.conectado

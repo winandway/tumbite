@@ -25,7 +25,11 @@ Revertir el commit y compilar Driver. La parte del servidor sigue funcionando so
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: tiendas-lanzamientos, dueño de app-driver (26 dic 2026). DEVUELTO hasta corregir dos cosas: el toque del aviso no puede abrir la pantalla con un viaje, pedido, ruta u oferta en curso (tampoco cuando la lectura llega tarde o la app estaba cerrada), y la barra de activación en pausa debe abrir lo pedido y no el asistente de la cédula.
+Qué gana: lo que el equipo pide otra vez del vehículo o del seguro se manda en una sola pantalla, con su motivo y en cualquier vehículo, incluidos los de tres ruedas, el scooter y el segundo carro. A quien ya trabaja no se le dice que le faltan pasos para empezar.
+Qué puede romper: el toque de un aviso puede tapar el mapa de un viaje o un pedido en curso, y en pausa queda un botón que lleva a donde no está la foto. No toca conexión, ubicación, ofertas, mapa ni cobros. Sin el campo «pedido» del servidor, la pantalla no se abre.
+¿Puede esperar a la 1.0?: No. Es el arreglo de un fallo real que Richard ordenó. La parte del servidor ya sirve con la app instalada; la de Driver sale en la próxima versión de la tienda, con las dos correcciones y el APTO del auditor de tiendas.
+
+## Qué se corrigió después de esa respuesta (lo escribe el autor, no el dueño)
+
+Las dos cosas, cada una con su prueba vista en rojo: el aviso tocado solo queda apuntado y se abre si no hay viaje, pedido, ruta ni oferta, preguntándolo también al servidor; y en pausa la barra de arriba abre lo pedido.

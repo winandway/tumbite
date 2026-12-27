@@ -31,6 +31,17 @@ export function pedidoAbierto(
   return { vehiculoId: f.vehiculoId, claves: [...new Set([...primero, ...claves])] };
 }
 
+/**
+ * Qué hacer con un aviso ya tocado: `abrir` lo pedido, `esperar` a saber en qué está (app recién
+ * abierta) o `descartar`. Con un viaje, un pedido, una ruta o una oferta no se abre: taparía el mapa.
+ * Lo pedido sigue en la tarjeta del inicio para cuando termine.
+ */
+export const pasoDelToque = (p: {
+  interrumpido: boolean;
+  cargado: boolean;
+}): 'abrir' | 'esperar' | 'descartar' =>
+  p.interrumpido ? 'descartar' : p.cargado ? 'abrir' : 'esperar';
+
 /** De un aviso tocado, la pieza del vehículo que se le pidió. null si es otro aviso. */
 export function piezaDelToque(d: Record<string, unknown> | null | undefined): string | null {
   return d?.tipo === 'papeles_vehiculo'

@@ -3,7 +3,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { avisoDeFalta, primeraFalta } from '../piezas/queTeFaltaLogica';
 import { leFaltaDelRegistro } from '../piezas/ayudaRecargaLogica';
-import { nombreDeLoPedido, pedidoAbierto, piezaDelToque } from './pedidoDeNuevoLogica';
+import {
+  nombreDeLoPedido,
+  pasoDelToque,
+  pedidoAbierto,
+  piezaDelToque,
+} from './pedidoDeNuevoLogica';
 
 /**
  * C-PEDIDO-SE-SUBE (26 dic 2026) — todos los países. En Driver, el aviso y la tarjeta de lo que se pidió
@@ -83,13 +88,27 @@ describe('C-PEDIDO-SE-SUBE en Driver', () => {
     ).toBe('Foto del cajón de carga');
   });
 
+  it('un viaje, un pedido, una ruta o una oferta mandan: el aviso no los tapa', () => {
+    expect(pasoDelToque({ interrumpido: true, cargado: true })).toBe('descartar');
+    expect(pasoDelToque({ interrumpido: true, cargado: false })).toBe('descartar');
+    // Con la app recién abierta todavía no se sabe: se espera, no se salta.
+    expect(pasoDelToque({ interrumpido: false, cargado: false })).toBe('esperar');
+    expect(pasoDelToque({ interrumpido: false, cargado: true })).toBe('abrir');
+  });
+
   it('el inicio usa la pantalla de lo pedido desde el aviso y desde la tarjeta', () => {
     const inicio = readFileSync(join(__dirname, '..', 'Inicio.tsx'), 'utf8');
     const toque = inicio.slice(
       inicio.indexOf('const alTocarAviso = useCallback('),
       inicio.indexOf('useToqueAviso(alTocarAviso);'),
     );
-    expect(toque).toMatch(/pedidoAbierto\(f, pieza\)[\s\S]{0,120}setVista\('pedidoDeNuevo'\)/);
+    // El toque solo lo deja apuntado, con el trabajo en curso ya preguntado: nunca abre por su cuenta.
+    expect(toque).toMatch(/pedidoAbierto\(f, pieza\)/);
+    expect(toque).toContain('api.trabajoEnCurso()');
+    expect(toque).not.toContain("setVista('pedidoDeNuevo')");
+    expect(inicio).toMatch(/pasoDelToque\(\{[\s\S]{0,420}setVista\('pedidoDeNuevo'\)/);
+    // En pausa, la barra de arriba también lleva a lo pedido, no al asistente de la cédula.
+    expect(inicio).toMatch(/faltasConductor\[0\]\?\.pedido[\s\S]{0,120}accionFalta\('pedido'/);
     expect(inicio).toMatch(/case 'pedido': \{[\s\S]{0,160}setVista\('pedidoDeNuevo'\)/);
     expect(inicio).toMatch(/vista === 'pedidoDeNuevo' && pedidoDe/);
   });
