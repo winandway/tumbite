@@ -27,6 +27,7 @@ vi.mock('react-native', () => ({
       return { remove: () => teclado.delete(n) };
     },
   },
+  Pressable: () => null,
   View: function View(p: P) {
     // La caja del teclado mide de 80 a 826: debajo queda la barra de las pestañas.
     useImperativeHandle(p.ref, () => ({
