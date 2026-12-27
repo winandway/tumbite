@@ -1082,7 +1082,6 @@ servicios.get('/conductor/vehiculos', async (c) => {
       aceptaMenores: Boolean(v.aceptaMenores),
       documentos: docsConPedidos(
         docs.filter((d) => d.vehiculoId === v.id),
-        pedidos,
         pedidos.filter(
           (p) =>
             esPiezaDeVehiculo(p.clave) &&
@@ -1100,19 +1099,19 @@ servicios.get('/conductor/vehiculos', async (c) => {
  * subir la foto nueva el pedido se cierra solo (`cumplirPedidos`).
  *
  * C-PEDIDO-SE-SUBE (26 dic 2026): también lo que estaba «en revisión» al pedirlo (así pide el robot, que
- * no rechaza nada): decía «En revisión», sin ningún botón. Y lo que nunca llegó (`suyos`, los pedidos de
- * ESTE vehículo) sale como una fila por corregir: sin fila no había dónde subirlo.
+ * no rechaza nada): decía «En revisión», sin ningún botón. Y lo que nunca llegó sale
+ * como una fila por corregir: sin fila no había dónde subirlo. `suyos` son los pedidos de ESTE vehículo:
+ * pedir la placa de la moto no marca la del carro.
  */
 export function docsConPedidos<D extends { tipo: string; estado: string; motivo: string }>(
   docs: D[],
-  pedidos: readonly { clave: string; motivo: string }[],
-  suyos: readonly { clave: string; motivo: string }[] = [],
+  suyos: readonly { clave: string; motivo: string }[],
 ): (D | { id: string; tipo: string; estado: string; motivo: string; venceEn: null })[] {
-  if (!pedidos.length) return docs;
+  if (!suyos.length) return docs;
   const sinFila = suyos.filter((p) => !docs.some((d) => tiposQueCumplen(p.clave).includes(d.tipo)));
   return [
     ...docs.map((d) => {
-      const p = pedidos.find((x) => tiposQueCumplen(x.clave).includes(d.tipo));
+      const p = suyos.find((x) => tiposQueCumplen(x.clave).includes(d.tipo));
       return p ? { ...d, estado: 'rechazado', motivo: p.motivo } : d;
     }),
     ...sinFila.map((p) => ({

@@ -66,7 +66,7 @@ export function nombresDeFila(
   );
 }
 
-const RANGO = ['aprobado', 'en_revision', 'registrado', 'rechazado'];
+const RANGO = ['aprobado', 'en_revision', 'registrado', 'vencido', 'rechazado'];
 /**
  * A qué vehículo va lo pedido (el pedido no lo guarda): el que ya tiene esa pieza, luego el que está
  * usando y luego el de mejor estado. Nunca uno retirado o suspendido: esos no aceptan documentos.
@@ -108,6 +108,20 @@ async function loDelVehiculo(db: D1Database, id: string) {
   };
 }
 
+/**
+ * De lo pedido, lo que sale en su inicio con su botón y lo que no tiene dónde subirse (no hay un
+ * vehículo que acepte documentos). El resto (cédula, cara, licencia) se manda desde su cuenta.
+ */
+export async function dondeSeVe(db: D1Database, id: string, claves: readonly string[]) {
+  const x = claves.some(esPiezaDeVehiculo) ? await loDelVehiculo(db, id) : null;
+  const enInicio = claves.filter(
+    (c) =>
+      x && esPiezaDeVehiculo(c) && vehiculoDelPedido(c, x.vehiculos, x.docs, x.activoId) !== null,
+  );
+  const sinDonde = claves.filter((c) => esPiezaDeVehiculo(c) && !enInicio.includes(c));
+  return { enInicio, sinDonde };
+}
+
 /** Las filas que hay que sumar a la lista del país para que lo pedido tenga dónde subirse. */
 export async function filasDeLoPedido(db: D1Database, id: string) {
   const pedidos = (await pedidosAbiertos(db, id)).filter((p) => esPiezaDeVehiculo(p.clave));
@@ -134,41 +148,63 @@ const DESPUES: ReadonlySet<string> = new Set<ClaveFalta>([
  * del panel, el robot y los regalos siguen leyendo `queTeFalta` tal cual (un pedido abierto no le quita
  * nada a quien puede trabajar, C-PEDIR-NO-QUITA-VERDE).
  *
- * Va con las claves que la app publicada ya conoce: `vehiculo_rechazado` («Hay que corregir tu carro»,
- * «Corregir») abre los papeles del carro o la moto; en uno de tres ruedas o un scooter, una foto va con
- * `foto_vehiculo`, que desde la 0.1.200 abre directo las fotos de ESE vehículo. La app nueva lee `pedido`
- * y abre la foto exacta.
+ * Va con la clave que la app publicada ya conoce: `vehiculo_rechazado` («Hay que corregir tu carro», el
+ * motivo y «Corregir») abre los papeles del carro o la moto, y «Mi vehículo» en los demás. No se usa
+ * `foto_vehiculo`: no enseña el motivo y dice «tu cliente ve esta foto» aunque se pida otra. La app nueva
+ * lee `pedido` y abre la foto exacta.
+ *
+ * `quien: 'opcional'` cuando no hay pausa: la app publicada pinta igual la tarjeta con su botón, pero
+ * solo lo de `conductor` cuenta como registro sin terminar. Con `conductor` le decía «Todavía no puedes
+ * conectarte» a quien sí puede.
  */
+export type FaltaEnApp = Omit<Falta, 'quien'> & { quien: Falta['quien'] | 'opcional' };
 export async function conLoPedido<T extends { faltas: Falta[]; gerente: boolean }>(
   db: D1Database,
   id: string,
   r: T,
   en: boolean,
-): Promise<T> {
-  if (r.gerente) return r;
+): Promise<Omit<T, 'faltas'> & { faltas: FaltaEnApp[] }> {
   const pedidos = await pedidosAbiertos(db, id);
   if (!pedidos.length) return r;
-  const nuevas: { falta: Falta; pausa: boolean }[] = [];
+  const nuevas: { falta: FaltaEnApp; pausa: boolean }[] = [];
   for (const [clave, falta] of [
     ['cara', 'cara'],
     ['cedula', 'identidad'],
   ] as const) {
     // La identidad ya tiene su tarjeta («Hay que repetir una foto»); en pausa, además va de primero.
-    if (pedidos.some((p) => p.clave === clave && p.bloquea))
+    // Al Gerente de Zona la identidad se la pide la barra de siempre (C-GERENTE-ZONA).
+    if (!r.gerente && pedidos.some((p) => p.clave === clave && p.bloquea))
       nuevas.push({ falta: { clave: falta, quien: 'conductor' }, pausa: true });
   }
   const delVehiculo = pedidos.filter((p) => esPiezaDeVehiculo(p.clave));
   if (delVehiculo.length)
     nuevas.push(...faltasDelVehiculo(delVehiculo, await loDelVehiculo(db, id), en));
   if (!nuevas.length) return r;
+  // Ese vehículo ya tenía su tarjeta (lo rechazó el equipo): es una sola, con los dos motivos, y sigue
+  // frenando en su sitio. Lo pedido nunca tapa un rechazo de verdad.
+  const suya = (f: Falta) =>
+    f.quien === 'conductor'
+      ? nuevas.find((n) => n.falta.clave === f.clave && n.falta.vehiculoId === f.vehiculoId)
+      : undefined;
+  const juntas = new Set<FaltaEnApp>();
+  const resto = r.faltas.flatMap((f): FaltaEnApp[] => {
+    if (f.clave === 'desconectado') return [];
+    const n = suya(f);
+    if (!n) return [f];
+    const motivo = [f.motivo?.trim().replace(/[.\s]*$/, '.'), n.falta.motivo]
+      .filter((x) => x && x !== '.')
+      .join(' ');
+    const junta = { ...n.falta, ...f, vehiculoTipo: n.falta.vehiculoTipo, motivo };
+    if (!f.noFrena) delete junta.noFrena;
+    if (n.pausa) {
+      n.falta = junta;
+      return [];
+    }
+    juntas.add(n.falta);
+    return [junta];
+  });
   const enPausa = nuevas.filter((x) => x.pausa).map((x) => x.falta);
-  const sinPausa = nuevas.filter((x) => !x.pausa).map((x) => x.falta);
-  const repetida = (f: Falta) =>
-    nuevas.some(
-      (n) =>
-        n.falta.clave === f.clave && f.quien === 'conductor' && n.falta.vehiculoId === f.vehiculoId,
-    );
-  const resto = r.faltas.filter((f) => !repetida(f) && f.clave !== 'desconectado');
+  const sinPausa = nuevas.filter((x) => !x.pausa && !juntas.has(x.falta)).map((x) => x.falta);
   const corte = resto.findIndex((f) => f.quien === 'divoox' || DESPUES.has(f.clave));
   const i = corte < 0 ? resto.length : corte;
   return { ...r, faltas: [...enPausa, ...resto.slice(0, i), ...sinPausa, ...resto.slice(i)] };
@@ -178,7 +214,7 @@ function faltasDelVehiculo(
   pedidos: readonly Pedido[],
   x: { vehiculos: VehiculoPedido[]; docs: DocPedido[]; activoId: string | null },
   en: boolean,
-): { falta: Falta; pausa: boolean }[] {
+): { falta: FaltaEnApp; pausa: boolean }[] {
   // Lo que tiene pausa primero: es lo que lo devuelve a trabajar.
   const enOrden = [...pedidos].sort((a, b) => Number(b.bloquea) - Number(a.bloquea));
   const porVehiculo = new Map<string, { v: VehiculoPedido; suyos: Pedido[] }>();
@@ -195,12 +231,11 @@ function faltasDelVehiculo(
     // La pantalla del carro o la moto enseña el primero de ese tipo que no sea de tres ruedas.
     const laPrimera = x.vehiculos.find((y) => y.tipo === v.tipo && !tresRuedas(y))?.id === v.id;
     const directo = (v.tipo === 'carro' || v.tipo === 'moto') && laPrimera;
-    const soloFotos = claves.every((c) => c === 'vehiculo' || c.startsWith('foto_'));
     return {
       pausa,
       falta: {
-        clave: !directo && soloFotos ? 'foto_vehiculo' : 'vehiculo_rechazado',
-        quien: 'conductor',
+        clave: 'vehiculo_rechazado',
+        quien: pausa ? 'conductor' : 'opcional',
         vehiculoId: v.id,
         // Con otro nombre la app abre «Mi vehículo», donde están todos los suyos.
         vehiculoTipo: directo ? v.tipo : comoSeLlama(v),

@@ -8,7 +8,8 @@ import { textoCara } from './esperaCiudadTextos';
  */
 export type FaltaServidor = {
   clave: string;
-  quien: 'conductor' | 'divoox';
+  /** «opcional» (C-PEDIDO-SE-SUBE): se le pide con su botón, pero ya puede trabajar. */
+  quien: 'conductor' | 'divoox' | 'opcional';
   vehiculoId?: string;
   vehiculoTipo?: string;
   motivo?: string;

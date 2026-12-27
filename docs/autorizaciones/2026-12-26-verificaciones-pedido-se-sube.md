@@ -25,7 +25,11 @@ Revertir los commits de la rama y publicar. Las pausas levantadas no vuelven sol
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad, dueño de «verificaciones» (26 dic 2026). Módulo en amarillo.
+Qué gana: a quien se le pide de nuevo una foto o un papel de su vehículo o el seguro lo ve en el inicio y tiene camino para subirlo con la app ya instalada. Quien quedó en pausa por plazo vencido de eso, sin tener dónde subirlo, vuelve a trabajar y recibe plazo completo, con registro en la auditoría.
+Qué puede romper: el inicio de todo conductor con un pedido abierto. En Driver 0.1.197 y 0.1.200, aun sin pausa, dirá «Todavía no puedes conectarte». El destrabe corre una sola vez sobre personas reales: un aviso mal escrito o a quien no tiene tarjeta (Gerente de Zona, sin vehículo) no se puede recoger. La lectura automática ya no frena una foto pedida, así que el equipo tiene que mirarlas.
+¿Puede esperar a la 1.0?: No. Hay personas en pausa o sin camino para mandar lo que se les pide. Se hace ahora, pero no se publica hasta cerrar los puntos 1 y 2 de la revisión.
+
+## Qué se corrigió después de esa respuesta (lo escribe el autor, no el dueño)
+
+La revisión devolvió el commit `8039417adb4`. Los puntos 1 y 2, que frenaban, y del 3 al 7 se corrigieron en el commit siguiente de esta rama, cada uno con su prueba.

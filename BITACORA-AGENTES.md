@@ -592,3 +592,6 @@
   2026-12-26 · desarrollador · C-CARRO-EEUU: nota del revisor cerrada, una ciudad automática de Estados Unidos no hereda pasajeros (prueba en rojo); tarifa propia y casilla bloqueada al traer la zona · ok
   2026-12-26 · desarrollador · C-VEHICULO-SIN-FOTOS (todos los países): lista «Vehículo sin fotos» en operaciones y en el panel del Gerente, motivo propio en Cuentas trabadas, Driver lleva directo a las fotos y recordatorio por ciudad con interruptor que nace apagado; pruebas vistas en rojo · ok
   2026-12-26 · desarrollador · C-PEDIDO-SE-SUBE, parte de servidor (todos los países): lo pedido de nuevo se ve en el inicio y se sube en un toque con la app instalada; destrabe con auditoría y aviso único en el reloj; pruebas vistas en rojo; Driver va en su propia rama [para: revisor-calidad] · ok
+  2026-12-26 · revisor de calidad · C-PEDIDO-SE-SUBE: DEVUELTO (texto «no puedes conectarte» a quien sí puede; aviso del destrabe falso para gerente o sin vehículo) · falló · 8039417adb4
+  2026-12-26 · desarrollador · C-PEDIDO-SE-SUBE: cerrados los siete puntos del revisor y uno propio (vehículo vencido), cada uno con su prueba [para: tren] · ok
+  2026-12-26 · revisor de calidad · C-PEDIDO-SE-SUBE: APROBADO (sin verify completo ni prueba en teléfono) · ok · 91b174f4dad

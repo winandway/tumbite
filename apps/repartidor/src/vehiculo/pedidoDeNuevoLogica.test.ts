@@ -21,7 +21,7 @@ const CLAVES = [
 ];
 const falta = (claves: string[], extra = {}) => ({
   clave: 'vehiculo_rechazado',
-  quien: 'conductor' as const,
+  quien: 'opcional' as const,
   vehiculoId: 'v1',
   vehiculoTipo: 'motocarro',
   motivo: 'Mándanos otra vez la foto de la placa: borrosa.',
@@ -56,6 +56,10 @@ describe('C-PEDIDO-SE-SUBE en Driver', () => {
 
   it('a quien ya trabaja no le dice que termine su registro', () => {
     expect(leFaltaDelRegistro([falta(['seguro'])])).toBe(false);
+    // En pausa sí: ahí no puede conectarse hasta mandarlo.
+    expect(
+      leFaltaDelRegistro([falta(['seguro'], { quien: 'conductor', noFrena: undefined })]),
+    ).toBe(true);
     expect(leFaltaDelRegistro([{ clave: 'cara', quien: 'conductor' }])).toBe(true);
   });
 

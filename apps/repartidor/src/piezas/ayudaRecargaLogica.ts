@@ -170,19 +170,11 @@ export function esAvisoDeSaldo(d: Record<string, unknown>): boolean {
  * los papeles: lo mandaba a buscar un papel que no faltaba, cuando lo que tenía que hacer era recargar.
  */
 export function leFaltaDelRegistro(
-  faltas:
-    | readonly { quien: string; clave: string; pedido?: unknown; noFrena?: boolean }[]
-    | null
-    | undefined,
+  faltas: readonly { quien: string; clave: string }[] | null | undefined,
 ): boolean {
   return Boolean(
     faltas?.some(
-      (f) =>
-        f.quien === 'conductor' &&
-        f.clave !== 'desconectado' &&
-        f.clave !== 'sin_saldo' &&
-        // C-PEDIDO-SE-SUBE: lo que se le pidió otra vez a quien ya trabaja no es su registro.
-        !(f.pedido && f.noFrena),
+      (f) => f.quien === 'conductor' && f.clave !== 'desconectado' && f.clave !== 'sin_saldo',
     ),
   );
 }

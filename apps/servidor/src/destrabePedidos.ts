@@ -10,6 +10,7 @@ import {
 import { zonaRealSql } from './cuentaPais';
 import { notificar } from './notificaciones';
 import { APRUEBAN_SIN_MIRAR, datosDelPedido, diasReemplazo } from './pedidosReemplazo';
+import { dondeSeVe } from './pedidoSeSube';
 import { ROBOT_ID, asegurarCuentaRobot } from './robotIdentidad';
 
 /**
@@ -60,17 +61,20 @@ async function corteDelDestrabe(db: D1Database, ahora: Date): Promise<string> {
   return (await leer())?.valor ?? sqlFecha(ahora);
 }
 
-async function darOtraOportunidad(db: D1Database, corte: string, ahora: Date) {
-  const { results } = await db
-    .prepare(
-      `SELECT p.id, p.conductor_id, p.clave, p.vence_en, p.bloqueo_id
-         FROM pedidos_reemplazo p LEFT JOIN conductor_bloqueos b ON b.id = p.bloqueo_id
-        WHERE p.resuelto_en IS NULL AND p.creado_en <= ? AND p.bloquear_ya = 0
+/** Lo que todavía le toca al destrabe (`?1` = la fecha de la primera vuelta). */
+const POR_DESTRABAR = `FROM pedidos_reemplazo p LEFT JOIN conductor_bloqueos b ON b.id = p.bloqueo_id
+        WHERE p.resuelto_en IS NULL AND p.creado_en <= ?1 AND p.bloquear_ya = 0
           AND p.clave NOT IN ('cedula', 'cara', 'licencia')
           AND COALESCE(p.creado_por, '') NOT IN (${SIN_MIRAR_SQL})
           AND (p.bloqueo_id IS NULL OR b.levantado_en IS NULL)
           AND NOT EXISTS (SELECT 1 FROM avisos_vencimiento a
-                           WHERE a.documento_id = 'destrabe|' || p.id AND a.dias = ${MARCA_DESTRABE})
+                           WHERE a.documento_id = 'destrabe|' || p.id AND a.dias = ${MARCA_DESTRABE})`;
+
+async function darOtraOportunidad(db: D1Database, corte: string, ahora: Date) {
+  const { results } = await db
+    .prepare(
+      `SELECT p.id, p.conductor_id, p.clave, p.vence_en, p.bloqueo_id
+         ${POR_DESTRABAR}
         ORDER BY (p.bloqueo_id IS NULL), p.creado_en LIMIT ${LOTE_DESTRABE}`,
     )
     .bind(corte)
@@ -88,31 +92,36 @@ async function darOtraOportunidad(db: D1Database, corte: string, ahora: Date) {
   for (const p of results) {
     const vence = p.vence_en > plazo ? p.vence_en : plazo;
     try {
-      // La marca va primero y sin «OR IGNORE»: si otra vuelta ya lo hizo, la tanda entera no entra.
-      await db.batch([
+      // La marca va primero y sin «OR IGNORE»: si otra vuelta ya lo hizo, la tanda entera no entra. Y
+      // todo exige que el pedido siga como se leyó: si entretanto lo pausaron o llegó la foto, no se
+      // toca nada y la vuelta siguiente lo mira de nuevo.
+      const igual =
+        'EXISTS (SELECT 1 FROM pedidos_reemplazo WHERE id = ? AND resuelto_en IS NULL AND bloqueo_id IS ?)';
+      const [marca] = await db.batch([
         db
           .prepare(
-            'INSERT INTO avisos_vencimiento (documento_id, dias, conductor_id, enviado_en) VALUES (?, ?, ?, ?)',
+            `INSERT INTO avisos_vencimiento (documento_id, dias, conductor_id, enviado_en) SELECT ?, ?, ?, ? WHERE ${igual}`,
           )
-          .bind(`destrabe|${p.id}`, MARCA_DESTRABE, p.conductor_id, sqlFecha(ahora)),
+          .bind(
+            `destrabe|${p.id}`,
+            MARCA_DESTRABE,
+            p.conductor_id,
+            sqlFecha(ahora),
+            p.id,
+            p.bloqueo_id,
+          ),
         ...(p.bloqueo_id
           ? [
               db
                 .prepare(
-                  "UPDATE conductor_bloqueos SET levantado_en = datetime('now'), levantado_por = ? WHERE id = ? AND levantado_en IS NULL",
+                  `UPDATE conductor_bloqueos SET levantado_en = datetime('now'), levantado_por = ? WHERE id = ? AND levantado_en IS NULL AND ${igual}`,
                 )
-                .bind(ROBOT_ID, p.bloqueo_id),
+                .bind(ROBOT_ID, p.bloqueo_id, p.id, p.bloqueo_id),
             ]
           : []),
-        // Sin `bloqueo_id`, el plazo nuevo vuelve a contar como el de cualquier pedido.
         db
           .prepare(
-            'UPDATE pedidos_reemplazo SET vence_en = ?, bloqueo_id = NULL WHERE id = ? AND resuelto_en IS NULL',
-          )
-          .bind(vence, p.id),
-        db
-          .prepare(
-            'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+            `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) SELECT ?, ?, ?, ?, ? WHERE ${igual}`,
           )
           .bind(
             ROBOT_ID,
@@ -120,8 +129,17 @@ async function darOtraOportunidad(db: D1Database, corte: string, ahora: Date) {
             `conductor:${p.conductor_id}`,
             JSON.stringify({ clave: p.clave, venceEn: p.vence_en, pausa: Boolean(p.bloqueo_id) }),
             JSON.stringify({ clave: p.clave, venceEn: vence, pausa: false }),
+            p.id,
+            p.bloqueo_id,
           ),
+        // De último: suelta la pausa del pedido, y el plazo nuevo cuenta como el de cualquiera.
+        db
+          .prepare(
+            'UPDATE pedidos_reemplazo SET vence_en = ?, bloqueo_id = NULL WHERE id = ? AND resuelto_en IS NULL AND bloqueo_id IS ?',
+          )
+          .bind(vence, p.id, p.bloqueo_id),
       ]);
+      if (!marca?.meta.changes) continue;
       if (p.bloqueo_id) salida.pausas += 1;
       else salida.plazos += 1;
     } catch (e) {
@@ -175,12 +193,19 @@ async function avisarUnaVez(
       recordado: number;
       zona_horaria: string;
     }>();
+  // A quien todavía le toca que le quiten la pausa (no cupo en el lote, o falló) no se le dice que sigue
+  // en pausa: su aviso, que es uno solo, sale cuando ya se la quitaron.
+  const { results: faltan } = await db
+    .prepare(`SELECT DISTINCT p.conductor_id AS id ${POR_DESTRABAR}`)
+    .bind(corte)
+    .all<{ id: string }>();
+  const todavia = new Set(faltan.map((x) => x.id));
   const porPersona = new Map<
     string,
     { claves: string[]; enPausa: string[]; pausa: boolean; vuelve: boolean }
   >();
   for (const r of results) {
-    if (!esDeDiaEn(r.zona_horaria, ahora)) continue;
+    if (todavia.has(r.id) || !esDeDiaEn(r.zona_horaria, ahora)) continue;
     // El tope de siempre: a quien se le recordó hace menos de tres días le toca cuando se cumplan. Quien
     // vuelve a trabajar sí lo sabe hoy: es una noticia, no otra insistencia.
     const vuelve = Boolean(Number(r.destrabado)) && !Number(r.pausa);
@@ -196,8 +221,14 @@ async function avisarUnaVez(
     porPersona.set(r.id, c);
   }
   let enviados = 0;
-  for (const [id, c] of [...porPersona].slice(0, LOTE_DESTRABE)) {
-    const hoy = ahora.toISOString().slice(0, 10);
+  const hoy = ahora.toISOString().slice(0, 10);
+  for (const [id, c] of porPersona) {
+    if (enviados >= LOTE_DESTRABE) break;
+    // Solo se le nombra lo que puede mandar. Sin un vehículo que acepte documentos no hay dónde: no se
+    // le avisa ni queda marcado (le llega cuando tenga uno).
+    const { enInicio, sinDonde } = await dondeSeVe(db, id, c.claves);
+    const claves = c.claves.filter((x) => !sinDonde.includes(x));
+    if (!claves.length) continue;
     // Se aparta ANTES de avisar, junto con la marca del recordatorio: el siguiente cuenta desde hoy.
     const [aparto] = await db.batch([
       db
@@ -213,12 +244,12 @@ async function avisarUnaVez(
     ]);
     if (!aparto?.meta.changes) continue;
     // Tocarlo lleva a lo que lo tiene en pausa; si no hay pausa, a lo primero que se le pidió.
-    const primera = c.enPausa[0] ?? c.claves[0] ?? '';
+    const primera = c.enPausa.find((x) => claves.includes(x)) ?? claves[0] ?? '';
     try {
       await avisar(env, db, { id, app: 'repartidor' }, (i) => ({
         ...(c.vuelve
-          ? textoVuelves(c.claves, i === 'en' ? 'en' : 'es')
-          : textoLoPedido(c.claves, c.pausa, i === 'en' ? 'en' : 'es')),
+          ? textoVuelves(claves, enInicio.length === claves.length, i === 'en' ? 'en' : 'es')
+          : textoLoPedido(claves, c.pausa, i === 'en' ? 'en' : 'es')),
         datos: datosDelPedido(primera),
       }));
       enviados += 1;
@@ -234,16 +265,25 @@ async function avisarUnaVez(
   return enviados;
 }
 
-/** A quien se le quitó la pausa: que ya puede trabajar, qué falta todavía y dónde se manda. Puro. */
-export function textoVuelves(claves: readonly string[], i: 'es' | 'en') {
+/**
+ * A quien se le quitó la pausa: que ya puede trabajar, qué falta todavía y dónde se manda. El botón del
+ * inicio solo se promete si todo lo que falta sale ahí. Puro.
+ */
+export function textoVuelves(claves: readonly string[], enInicio: boolean, i: 'es' | 'en') {
   const que = nombresDeLoPedido(claves, i);
-  return i === 'en'
-    ? {
-        titulo: 'You can work again',
-        cuerpo: `We lifted the pause. We still need this from you: ${que}. Open Divoox Driver: it is the first thing on your home screen, with its button to send it.`,
-      }
-    : {
-        titulo: 'Ya puedes volver a trabajar',
-        cuerpo: `Te quitamos la pausa. Todavía nos falta esto: ${que}. Abre Divoox Driver: es lo primero que ves en el inicio, con su botón para mandarlo.`,
-      };
+  if (i === 'en')
+    return {
+      titulo: 'You can work again',
+      cuerpo: `We lifted the pause. We still need this from you: ${que}. Open Divoox Driver ${
+        enInicio
+          ? 'and you’ll see it on your home screen, with its button to send it.'
+          : 'and send it from your account.'
+      }`,
+    };
+  return {
+    titulo: 'Ya puedes volver a trabajar',
+    cuerpo: `Te quitamos la pausa. Todavía nos falta esto: ${que}. Abre Divoox Driver ${
+      enInicio ? 'y lo ves en el inicio, con su botón para mandarlo.' : 'y mándalo desde tu cuenta.'
+    }`,
+  };
 }

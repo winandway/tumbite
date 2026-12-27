@@ -85,7 +85,7 @@ export async function escenarioPedido(como: keyof typeof VEHICULOS = 'camion') {
   /** Lo que ve quien toca el botón de la primera tarjeta: las filas con «Tomar foto» de esa pantalla. */
   const tocar = async () => {
     const f = (await faltas())[0];
-    if (!f || !['vehiculo_rechazado', 'foto_vehiculo'].includes(f.clave) || f.quien !== 'conductor')
+    if (f?.clave !== 'vehiculo_rechazado' || f.quien === 'divoox')
       return { f, pantalla: null, botones: [] as Doc[] };
     const vehiculos = (await yo('/datos/conductor/vehiculos')).datos.vehiculos as Veh[];
     const perfil = (await yo('/datos/conductor/papeles')).datos.perfil as {
@@ -102,16 +102,14 @@ export async function escenarioPedido(como: keyof typeof VEHICULOS = 'camion') {
         .filter((d): d is Doc => d?.estado === 'rechazado');
     const tres = (x: Veh) => ['motocarro', 'motocarga'].includes(x.carroceria ?? '');
     if (f.vehiculoTipo === 'moto' || f.vehiculoTipo === 'carro') {
-      if (f.clave === 'vehiculo_rechazado') {
-        // `AltaPasajeros`: el primero de ese tipo que no sea de tres ruedas, con la lista del país.
-        const x = vehiculos.find((y) => y.tipo === f.vehiculoTipo && !tres(y));
-        return {
-          f,
-          pantalla: 'alta',
-          botones: x ? conBoton(x, deLista.get(x.tipo) ?? []) : [],
-          nombres: nombres.get(f.vehiculoTipo) ?? {},
-        };
-      }
+      // `AltaPasajeros`: el primero de ese tipo que no sea de tres ruedas, con la lista del país.
+      const x = vehiculos.find((y) => y.tipo === f.vehiculoTipo && !tres(y));
+      return {
+        f,
+        pantalla: 'alta',
+        botones: x ? conBoton(x, deLista.get(x.tipo) ?? []) : [],
+        nombres: nombres.get(f.vehiculoTipo) ?? {},
+      };
     }
     // «Mi vehículo» del perfil: la lista del país y todo lo que tenga el vehículo.
     const x = vehiculos.find((y) => y.id === f.vehiculoId);
@@ -123,6 +121,11 @@ export async function escenarioPedido(como: keyof typeof VEHICULOS = 'camion') {
         : [],
     };
   };
+  /** `leFaltaDelRegistro` de la app publicada: de ahí sale «Todavía no puedes conectarte». */
+  const diceQueNoPuede = async () =>
+    (await faltas()).some(
+      (f) => f.quien === 'conductor' && !['desconectado', 'sin_saldo'].includes(f.clave),
+    );
   const avisos = async () => {
     const { results } = await m.DB.prepare(
       'SELECT * FROM avisos_enviados WHERE usuario_id = ? ORDER BY rowid',
@@ -133,7 +136,7 @@ export async function escenarioPedido(como: keyof typeof VEHICULOS = 'camion') {
   };
   return {
     ...{ m, env, admin, cond, q, uno, conDocumento, pedir, yo, faltas },
-    ...{ pausas, abiertos, tocar, avisos },
+    ...{ pausas, abiertos, tocar, avisos, diceQueNoPuede },
   };
 }
 
@@ -152,8 +155,12 @@ export function matriz(como: keyof typeof VEHICULOS) {
         if (antes) await s.conDocumento(tipo, antes);
         expect((await s.pedir(clave)).estado).toBe(200);
         const r = await s.tocar();
-        expect(r.f?.clave, `${antes}`).toMatch(/^(vehiculo_rechazado|foto_vehiculo)$/);
+        expect(r.f?.clave, `${antes}`).toBe('vehiculo_rechazado');
+        expect(r.f?.motivo, 'la tarjeta dice la pieza y el motivo').toContain('salió borrosa');
         expect(r.f?.noFrena, 'sin pausa no lo frena').toBe(true);
+        expect(await s.diceQueNoPuede(), 'puede trabajar: la app no le dice lo contrario').toBe(
+          false,
+        );
         const d = r.botones.find((x) => x.tipo === tipo);
         expect(d?.motivo, `con ${antes ?? 'nada'} antes`).toBe('La foto salió borrosa');
         // Y al subirla se cierra, y la tarjeta se va.
