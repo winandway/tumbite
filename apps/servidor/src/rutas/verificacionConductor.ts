@@ -59,7 +59,12 @@ import { MAX_FOTO_BYTES, tipoReal } from './fotos';
 import { faltaSubirPapelDelReparto, sqlAptos } from '../aprobadosNoElegibles';
 import { habilitarConPapelesCompletos } from '../plazoPapelesHabilita';
 import { esServicioAlMomento, estadoDelConductor, vehiculosSoloARevision } from './servicios';
-import { cumplirPedidos, pedidosAbiertos, pedidosQueCumple } from '../pedidosReemplazo';
+import {
+  PASOS_DE_PEDIDO,
+  cumplirPedidos,
+  pedidosAbiertos,
+  pedidosQueCumple,
+} from '../pedidosReemplazo';
 
 /**
  * C-VERIFICACION-ASISTENTE (19 nov 2026, Richard: «un asistente que valga la pena») — todos los
@@ -259,11 +264,35 @@ export function papelesConPedidos<P extends { papel: PapelDelConductor; estado: 
   pedidos: readonly { clave: string; motivo: string }[],
 ): (P & { motivo: string })[] {
   return papeles.map((p) => {
-    // C-PEDIDO-SE-SUBE: también lo que estaba «en revisión» al pedirlo (así pide el robot).
-    if (p.estado !== 'aprobado' && p.estado !== 'en_revision') return p;
+    // C-PEDIDO-SE-SUBE: también lo que estaba «en revisión» al pedirlo (así pide el robot) y lo que
+    // parecía listo para enviar con la foto de antes.
+    if (p.estado !== 'aprobado' && p.estado !== 'en_revision' && p.estado !== 'por_enviar')
+      return p;
     const pedido = pedidos.find((x) => PAPEL_DE_PEDIDO.get(x.clave) === p.papel);
     return pedido ? { ...p, estado: 'repetir', motivo: pedido.motivo } : p;
   });
+}
+
+/**
+ * C-PEDIDO-SE-SUBE (27 dic 2026) — todos los países. La foto que ve la app en cada paso. Al subir la
+ * nueva el pedido se cierra, así que con el pedido ABIERTO la que hay siempre es la de antes:
+ * - se dice «repetir» aunque su fila diga «vigente» (el sistema relee la foto vieja y le crea una fila
+ *   nueva). Diciendo «lista», Driver abría en «ya están en revisión», sin botón para tomarla;
+ * - si es la cara y falta su permiso, va sin foto: Driver solo muestra «Acepto y sigo» cuando no hay
+ *   ninguna, y sin él la subida se rechazaba una y otra vez.
+ * Solo cambia lo que ve la app; no escribe nada.
+ */
+export function fotoDelPaso<F extends { estado: string; motivo: string }>(
+  paso: PasoVerificacion,
+  foto: F | undefined,
+  pedidos: readonly { clave: string; motivo: string }[],
+  consentimiento: boolean,
+): F | null {
+  if (!foto) return null;
+  const pasos = new Map(Object.entries(PASOS_DE_PEDIDO));
+  const pedido = pedidos.find((x) => pasos.get(x.clave)?.includes(paso));
+  if (paso === 'cara' && !consentimiento && (pedido || foto.estado === 'repetir')) return null;
+  return pedido ? { ...foto, estado: 'repetir', motivo: pedido.motivo } : foto;
 }
 
 const ingles = (c: { req: { header: (n: string) => string | undefined } }, idioma: string) =>
@@ -560,7 +589,7 @@ verificacionConductor.get('/conductor/verificacion', async (c) => {
     // C-LICENCIA-REVERSO-OPCIONAL: los pasos opcionales solo van a la app que sabe saltarlos (la pide
     // con `?opcionales=1`); la ya publicada sigue viendo solo lo que se exige.
     pasos: [...e.pasos, ...(c.req.query('opcionales') === '1' ? e.opcionales : [])].map((paso) => {
-      const f = e.fotos.get(paso);
+      const f = fotoDelPaso(paso, e.fotos.get(paso), pedidos, e.consentimiento);
       return {
         paso,
         papel: papelDePaso(paso),
