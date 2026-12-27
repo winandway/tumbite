@@ -37,6 +37,7 @@ export const MENSAJES_EN_CAMILA: [string, string][] = [
   ],
   ['No encontramos esa conversación.', 'We couldn’t find that conversation.'],
   ['Ese caso ya estaba cerrado.', 'That case was already closed.'],
+  ['Ese fallo ya estaba cerrado.', 'That problem was already closed.'],
   ['Escribe tu mensaje.', 'Write your message.'],
   ['El código tiene 6 números.', 'The code has 6 digits.'],
   ['Escribe la respuesta.', 'Write the reply.'],
