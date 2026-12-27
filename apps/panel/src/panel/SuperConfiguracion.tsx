@@ -32,6 +32,7 @@ import { FlotaCobroSemanal } from './FlotaCobroSemanal';
 import { RepartoTurnos } from './RepartoTurnos';
 import { OfertaSegundos } from './OfertaSegundos';
 import { OfertaRadio } from './OfertaRadio';
+import { EmergenciaEnCurso } from './EmergenciaEnCurso';
 import { WhatsappFaltaAjustes } from './WhatsappFalta';
 import { LlamadoConectarse, WhatsappAvisos } from './WhatsappAvisos';
 import { WhatsappRecibo } from './WhatsappRecibo';
@@ -252,6 +253,8 @@ export function SuperConfiguracion({
       {base && puedeVer('config.ver') ? <OfertaSegundos idioma={idioma} /> : null}
       {/* C-RADIO-OFERTA-PRECIO: hasta qué distancia se ofrece un viaje, junto a sus segundos. */}
       {base && puedeVer('config.ver') ? <OfertaRadio idioma={idioma} /> : null}
+      {/* C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: hasta cuándo un viaje terminado cuenta como en curso. */}
+      {base && puedeVer('config.ver') ? <EmergenciaEnCurso idioma={idioma} /> : null}
       {/* C-PREGUNTA-CORTA: «¿hay algo nuevo?» por app y por ciudad (apagada de fábrica). */}
       {base && puedeVer('config.ver') ? <PreguntaCorta idioma={idioma} /> : null}
       {/* C-AGENTE-OFERTA: el agente que llama a conectarse a los desconectados cuando un viaje espera. */}

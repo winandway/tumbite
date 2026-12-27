@@ -9,6 +9,7 @@ import { type Ctx, type Variables, base, exigir } from '../sesion';
 import { enviarSms } from '../sms';
 import { cortoViajeCompartido } from '../smsVenezuelaTextos';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { leerEmergencia } from '../panicoUbicacionNueva';
 import { registrarEmergencia } from './viajesPasajero';
 
 /**
@@ -188,32 +189,52 @@ export async function revisarDesvio(
   return a ? { id: a.id, tipo: 'desvio' } : null;
 }
 
-/** El pasajero responde el «¿Todo bien?»: si pide ayuda, es una emergencia (equipo y número del país). */
+/**
+ * El pasajero responde el «¿Todo bien?»: si pide ayuda, es una emergencia (equipo y número del país).
+ * C-AYUDA-DESPUES-DE-RESPONDER: pedir ayuda vale aunque ya hubiera contestado (antes, un 404 que la app
+ * callaba), y un cuerpo vacío o que no se entiende cuenta como «Necesito ayuda».
+ */
 seguridadViaje.post('/viajes/:id/alerta', async (c) => {
   const u = exigir(c, 'cliente');
   const id = c.req.param('id');
-  const { respuesta, lat, lng } = await leerCuerpo(
-    c,
-    z.object({
-      respuesta: z.enum(['bien', 'ayuda']),
-      lat: z.number().min(-90).max(90).optional(),
-      lng: z.number().min(-180).max(180).optional(),
-    }),
-  );
+  // C-EMERGENCIA-SIN-CUERPO: un cuerpo vacío o roto no se rechaza. Solo «bien» cierra el aviso; si no se
+  // entiende qué contestó, se toma como que necesita ayuda.
+  const cuerpo = (await c.req.json().catch(() => null)) as { respuesta?: unknown } | null;
+  const respuesta = cuerpo?.respuesta === 'bien' ? 'bien' : 'ayuda';
   const db = base(c);
   const r = await db
     .prepare(
       `UPDATE alertas_viaje SET respuesta = ?, respondida_en = datetime('now')
-        WHERE operacion_id = ? AND respuesta = ''
+        WHERE operacion_id = ? AND (respuesta = '' OR ? = 'ayuda')
           AND operacion_id IN (SELECT id FROM operaciones WHERE cliente_id = ?)`,
     )
-    .bind(respuesta, id, u.id)
+    .bind(respuesta, id, respuesta, u.id)
     .run();
-  if (!r.meta.changes) throw new ErrorDatos('Ese aviso ya no está abierto.', undefined, 404);
-  if (respuesta === 'ayuda')
+  // «Necesito ayuda» en un viaje suyo es una emergencia aunque el aviso ya no estuviera abierto.
+  if (
+    !r.meta.changes &&
+    !(
+      respuesta === 'ayuda' &&
+      (await db
+        .prepare('SELECT 1 FROM operaciones WHERE id = ? AND cliente_id = ?')
+        .bind(id, u.id)
+        .first())
+    )
+  )
+    throw new ErrorDatos('Ese aviso ya no está abierto.', undefined, 404);
+  if (respuesta === 'ayuda') {
+    const d = await leerEmergencia(c);
     return c.json(
-      await registrarEmergencia(c, { operacionId: id, actorId: u.id, rol: 'pasajero', lat, lng }),
+      await registrarEmergencia(c, {
+        operacionId: id,
+        actorId: u.id,
+        rol: 'pasajero',
+        ubicacion: d,
+        llamadaAbierta: d.llamadaAbierta,
+        pideAyuda: true,
+      }),
     );
+  }
   return c.json({ ok: true });
 });
 

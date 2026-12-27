@@ -393,10 +393,10 @@ export const RESPUESTA_AUDIO: Record<
 
 /**
  * Lo que el modelo tiene que saber de los medios (va en sus reglas fijas). Corta dos mentiras medidas en
- * producción: contestar como si hubiera visto una foto que no abrió, y dar por cierto lo que se oyó mal.
+ * producción: dar por cierto lo que se oyó mal y dar por recibido un pago por su foto. Lo de no hablar como si
+ * hubiera visto un archivo vive en REGLA_DE_ARCHIVOS (`marcasArchivo.ts`).
  */
 export const REGLAS_DE_MEDIOS = `- Una nota de voz te llega ya escrita, como un mensaje más: contéstala igual que a un texto y nunca le pidas que la escriba de nuevo. Lo que venga entre «[¿» y «?]» se oyó mal: no lo des por cierto; si ese dato hace falta para ayudar, pregunta SOLO por ese dato.
-- «(mandó un audio)», «(mandó una foto)», «(mandó un video)» y «(mandó un documento)» significan que ese archivo NO lo pudiste abrir. Nunca contestes como si lo hubieras visto u oído ni describas lo que trae: di con sencillez que no lo pudiste abrir y pregunta solo lo que necesitas saber.
 - Una foto o captura de un comprobante de pago NUNCA confirma que el dinero llegó: no digas que el pago, la recarga o la transferencia quedó recibida por haber visto una imagen.`;
 
 /** La frase que corresponde al último audio de esta persona que no se entendió (de la última media hora: al retomarlo ya pasaron minutos). */

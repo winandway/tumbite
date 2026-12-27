@@ -157,6 +157,10 @@ async function ciudadA(m: Mundo, adminToken: string) {
          destino_lat, destino_lng, destino_direccion, dias, hora_ida)
        VALUES (?, ?, 'Zeta escuela', 'carro', ?, 25.78, -80.2, 'Origen Zeta', 25.79, -80.21, 'Destino Zeta', '1,2,3,4,5', '07:00')`,
     ).bind(rutina, cliente.id, zona),
+    // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: una emergencia abierta del conductor de la ciudad A.
+    m.DB.prepare(
+      "INSERT INTO incidentes_repartidor (id, repartidor_id, tipo, lat, lng) VALUES (?, ?, 'emergencia', 25.78, -80.2)",
+    ).bind(crypto.randomUUID(), rep.id),
     // C-CAMILA: una conversación de soporte del conductor de la ciudad A, con su caso.
     // (Su ficha nace al registrarse, con la bienvenida de Camila.)
     m.DB.prepare('UPDATE camila_personas SET zona_id = ?, mensajes = 1 WHERE usuario_id = ?').bind(
@@ -227,6 +231,8 @@ const LISTAS_CON_FILAS = [
   'GET /admin/pedidos',
   'GET /admin/cancelaciones',
   'GET /admin/viajes',
+  // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: las emergencias de conductores, por la ciudad del conductor.
+  'GET /admin/seguridad/emergencias',
   'GET /admin/viajes-fijos',
   'GET /admin/clientes',
   // C-CLIENTES-PANEL: los clientes nuevos (contadores y lista), con el alcance en la consulta.
@@ -298,6 +304,8 @@ const LISTAS_DE_NUMEROS = [
   // C-CAMILA: la ficha y las acciones comprueban la ciudad de la persona por dentro; lo de toda la
   // empresa (ajustes, aprendizaje) exige alcance total (prueba propia en camila.test.ts).
   'GET /admin/camila/hilos/:persona',
+  // C-CAMILA-FOTO-NO-ES-PAPEL: la foto se abre con el mismo alcance que su hilo (prueba de abajo).
+  'GET /admin/camila/hilos/:persona/media/:mensaje',
   // C-CAMILA-FALLOS: de toda la empresa, exigen alcance total por dentro (camila/fallos.test.ts).
   'GET /admin/camila/fallos',
   'GET /admin/camila/fallos/:id',
@@ -634,6 +642,34 @@ describe('C-CAMILA-SOPORTE-SIN-PERMISO: la marca de «solo personas» respeta la
     expect(await marcada()).toBe(true);
     expect((await quitar(aqui.token)).estado).toBe(200);
     expect(await marcada()).toBe(false);
+  });
+});
+
+describe('C-CAMILA-FOTO-NO-ES-PAPEL: la foto de una conversación respeta la ciudad', () => {
+  it('el equipo de otra ciudad no la abre (404); el de la suya llega hasta el archivo', async () => {
+    const m = mundo();
+    const total = await m.cuenta('admin', 'Soporte Total');
+    const { zona, otraZona } = await ciudadA(m, total.token);
+    const aqui = await empleado(m, total.token, ['total'], { alcance: { zonas: [zona] } });
+    const otra = await empleado(m, total.token, ['total'], { alcance: { zonas: [otraZona] } });
+    const persona = (await m.DB.prepare(
+      'SELECT id FROM camila_personas WHERE zona_id = ? AND mensajes > 0 LIMIT 1',
+    )
+      .bind(zona)
+      .first<string>('id'))!;
+    await m.DB.prepare(
+      "INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto) VALUES ('foto-1', ?, 'whatsapp', 'persona', '(mandó una foto)')",
+    )
+      .bind(persona)
+      .run();
+    await m.DB.prepare(
+      "INSERT INTO soporte_medios_wa (mensaje_id, tipo, media_id) VALUES ('foto-1', 'image', 'media-1')",
+    ).run();
+    const abrir = (token: string) =>
+      m.llamar('GET', `/datos/admin/camila/hilos/${persona}/media/foto-1`, undefined, token);
+    expect((await abrir(otra.token)).estado).toBe(404);
+    // Aquí no hay WhatsApp de verdad: pasa el alcance y encuentra la fila, pero no hay archivo que bajar.
+    expect([410, 503]).toContain((await abrir(aqui.token)).estado);
   });
 });
 

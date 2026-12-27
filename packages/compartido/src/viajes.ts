@@ -1,3 +1,4 @@
+import type { Idioma } from './idiomas';
 import { carroceriaRecibePasajeros } from './carrocerias';
 import { z } from 'zod';
 import { distanciaKm } from './catalogo';
@@ -991,3 +992,6 @@ const NUMEROS_EMERGENCIA = new Map<string, string>([
 export function numeroEmergencia(pais: string | null | undefined): string {
   return NUMEROS_EMERGENCIA.get((pais ?? '').toUpperCase()) ?? '911';
 }
+/** El botón que abre el marcador: siempre con el número escrito, por si el marcador no se abre. */
+export const textoLlamarAl = (numero: string, idioma: Idioma): string =>
+  idioma === 'en' ? `Call ${numero}` : `Llamar al ${numero}`;

@@ -1386,7 +1386,20 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "pedido_id",
     "lat",
     "lng",
-    "creado_en"
+    "creado_en",
+    "atendida_en",
+    "atendida_por",
+    "cierre",
+    "nota",
+    "toques",
+    "ultimo_toque_en",
+    "en_curso",
+    "tomada_en",
+    "tomada_por",
+    "abrio_llamada",
+    "no_contesta_en",
+    "no_contesta_por",
+    "ubicacion_en"
   ],
   "recorridos_compartidos": [
     "huella",
@@ -2759,7 +2772,14 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "toques",
     "ultimo_toque_en",
     "escalada_en",
-    "cierre"
+    "cierre",
+    "en_curso",
+    "tomada_en",
+    "tomada_por",
+    "abrio_llamada",
+    "no_contesta_en",
+    "no_contesta_por",
+    "ubicacion_en"
   ],
   "panico_alertas_zona": [
     "sujeto_tipo",

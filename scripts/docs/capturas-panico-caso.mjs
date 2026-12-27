@@ -1,6 +1,6 @@
 // C-PANICO-PREGUNTA (16 dic 2026): las capturas de la guía interna «Un pánico: qué hacer, paso a paso»
 // sobre las pantallas REALES del panel del Gerente (la misma tarjeta del superadmin), con datos
-// neutros fijos (C-DOCS-SIN-DATOS-REALES): «Ciudad de ejemplo» en español, «Sample City» en inglés,
+// neutros fijos (C-DOCS-SIN-DATOS-REALES): «Ciudad de ejemplo» en español, «Novi, Michigan» en inglés,
 // personas de ejemplo y celulares de la serie 555. Las respuestas del servidor se simulan en el
 // navegador: nada toca una base.
 //
@@ -35,7 +35,10 @@ const hace = (min) =>
   new Date(Date.now() - min * 60_000).toISOString().slice(0, 19).replace('T', ' ');
 
 function datosDeEjemplo(en, conPermiso) {
-  const ciudad = en ? 'Sample City' : 'Ciudad de ejemplo';
+  const ciudad = en ? 'Novi, Michigan' : 'Ciudad de ejemplo';
+  // C-CAPTURAS-POR-IDIOMA: en inglés el mapa y los celulares son de Novi, Michigan.
+  const [lat, lng] = en ? [42.4806, -83.4755] : [10.16, -68.0];
+  const cel = (fin) => `${en ? '+1 248 555' : '+1 305 555'} ${fin}`;
   const n = en
     ? ['Alex Carter', 'Jamie Brooks', 'Taylor Reed', 'Morgan Hayes']
     : ['Ana Pérez', 'Luis Gómez', 'María Torres', 'José Rivas'];
@@ -43,8 +46,8 @@ function datosDeEjemplo(en, conPermiso) {
     id: `panico-${i}`,
     operacion_id: `viaje-${i}`,
     rol: 'pasajero',
-    lat: 10.16,
-    lng: -68.0,
+    lat,
+    lng,
     creado_en: hace(3 + i * 4),
     zona: ciudad,
     toques: 1,
@@ -52,15 +55,67 @@ function datosDeEjemplo(en, conPermiso) {
     escalada_en: null,
     nombre: n.at(i),
     cliente_nombre: n.at(i),
-    cliente_telefono: `+1 305 555 01${40 + i}`,
+    cliente_telefono: cel(`01${40 + i}`),
     conductor_nombre: n[3],
-    conductor_telefono: '+1 305 555 0150',
+    conductor_telefono: cel('0150'),
     ...extra,
   });
   const casos = [
     viaje(0, { escalada_en: hace(1), toques: 2 }),
     viaje(1, { respuesta: 'bien', respondida_en: hace(5) }),
     viaje(2, {}),
+    // Pidió ayuda y después tocó «sin querer», en un viaje pedido para otra persona.
+    viaje(3, {
+      nombre: n[0],
+      cliente_nombre: n[0],
+      cliente_telefono: cel('0140'),
+      viajero_nombre: n[2],
+      viajero_telefono: cel('0144'),
+      respuesta: 'ayuda',
+      respondida_en: hace(11),
+      bien_despues_en: hace(9),
+      en_curso: 1,
+      ubicacion_en: hace(12),
+      conductor_lat: lat + 0.011,
+      conductor_lng: lng + 0.008,
+      conductor_ubicacion_en: hace(1),
+    }),
+  ];
+  // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: la que está pasando, un toque sin nada en curso y una de antes.
+  const deConductor = (id, extra) => ({
+    id,
+    repartidor_id: `cond-${id}`,
+    rol: 'repartidor',
+    nombre: n[3],
+    codigo: 'DVX-0001',
+    conductor_nombre: n[3],
+    conductor_telefono: cel('0150'),
+    zona: ciudad,
+    pais: en ? 'US' : 'VE',
+    lat,
+    lng,
+    toques: 1,
+    anterior: 0,
+    plegada: 0,
+    en_curso: 1,
+    ...extra,
+  });
+  const conductores = [
+    deConductor('vivo', { creado_en: hace(4), ubicacion_en: hace(4), toques: 2 }),
+    deConductor('sin-curso', {
+      creado_en: hace(8),
+      ubicacion_en: hace(20),
+      en_curso: 0,
+      nombre: n[1],
+      conductor_nombre: n[1],
+    }),
+    deConductor('antes', {
+      creado_en: hace(60 * 24 * 30),
+      ubicacion_en: null,
+      anterior: 1,
+      plegada: 1,
+      en_curso: null,
+    }),
   ];
   const mensajes = [
     {
@@ -131,7 +186,7 @@ function datosDeEjemplo(en, conPermiso) {
     contactoPanico: { nombre: me.nombre, esMio: true },
     miNumeroFinal: '0142',
   };
-  return { me, team, tareas, casos, mensajes };
+  return { me, team, tareas, casos, conductores, mensajes };
 }
 
 const navegador = await chromium.launch();
@@ -167,7 +222,10 @@ const sinDesborde = async (p, que) => {
   afirmar(d <= 1, `${que}: nada se sale de la pantalla a lo ancho ${fuera.join(' ')}`);
 };
 
-async function guardar(buffer, nombre, idioma, ancho) {
+/** El WebP no admite más de 16383 puntos de alto: la lista entera del celular los pasa. */
+const ALTO_WEBP = 16_000;
+/** `alto` (en puntos de la página): la captura de la guía se queda con lo de arriba; el PNG va entero. */
+async function guardar(buffer, nombre, idioma, ancho, alto = Infinity) {
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- carpeta fija del guion
   fs.writeFileSync(join(REVISAR, `${nombre}-${idioma}-${ancho}.png`), buffer);
   if (ENTREGA)
@@ -176,7 +234,16 @@ async function guardar(buffer, nombre, idioma, ancho) {
   if (ancho !== 375) return;
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- carpetas fijas del guion
   fs.writeFileSync(join(ORIGINALES_PRIVADAS, `panico-caso-${nombre}-${idioma}.png`), buffer);
-  const webp = await sharp(buffer).webp({ quality: 82 }).toBuffer();
+  const { width, height } = await sharp(buffer).metadata();
+  const webp = await sharp(buffer)
+    .extract({
+      left: 0,
+      top: 0,
+      width,
+      height: Math.min(height, ALTO_WEBP, Math.round(alto * 2)),
+    })
+    .webp({ quality: 82 })
+    .toBuffer();
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- carpetas fijas del guion
   fs.writeFileSync(join(CAPTURAS_PRIVADAS, `panico-caso-${nombre}-${idioma}.webp`), webp);
   console.log('captura privada:', `panico-caso-${nombre}-${idioma}.webp`);
@@ -272,8 +339,9 @@ async function capturas(idioma, ancho) {
       if (ruta === '/datos/agent/panic')
         return responder(r, {
           casos: d.casos.map((c, i) => (i === 0 ? { ...c, avisos: JSON.stringify(avisos) } : c)),
+          conductores: d.conductores,
         });
-      if (/^\/datos\/agent\/panic\/[^/]+\/chat$/.test(ruta)) {
+      if (/^\/datos\/agent\/panic\/(drivers\/)?[^/]+\/chat$/.test(ruta)) {
         if (r.request().method() === 'POST') return responder(r, { ok: true });
         return responder(r, { mensajes: d.mensajes });
       }
@@ -319,7 +387,15 @@ async function capturas(idioma, ancho) {
   await sinDesborde(p, 'pestaña de pánico');
   await p.waitForTimeout(500);
   // 1) La guía de arriba y el primer caso, en rojo, con el chat abierto.
-  await guardar(await lista.screenshot(), 'lista', idioma, ancho);
+  const arriba = await lista.boundingBox();
+  const primero = await rojo.boundingBox();
+  await guardar(
+    await lista.screenshot(),
+    'lista',
+    idioma,
+    ancho,
+    primero.y + primero.height - arriba.y,
+  );
   await guardar(await rojo.screenshot(), 'rojo', idioma, ancho);
   // C-PANICO-ALERTAS-ZONA: «A quién se avisó», abierto.
   const avisados = rojo.getByTestId('caso-panico-avisos');
@@ -329,7 +405,7 @@ async function capturas(idioma, ancho) {
     `${idioma}: el caso dice a quién se avisó`,
   );
   await guardar(await avisados.screenshot(), 'avisados', idioma, ancho);
-  // 2) El caso verde: dijo que fue sin querer, con ese cierre ya elegido.
+  // 2) El caso verde: dijo que fue sin querer; se cierra con un toque.
   const verde = p.getByTestId('caso-panico-panico-1');
   afirmar(
     (await verde.textContent()).includes(
@@ -342,8 +418,34 @@ async function capturas(idioma, ancho) {
   // 3) El cierre con opciones en el caso que espera respuesta.
   const ambar = p.getByTestId('caso-panico-panico-2');
   await ambar.scrollIntoViewIfNeeded();
-  await ambar.locator('select').last().selectOption('otro');
+  await ambar.locator('.caso-panico-cierre').scrollIntoViewIfNeeded();
   await guardar(await ambar.screenshot(), 'cierre', idioma, ancho);
+  // 4) Viaje para otra persona: quién va y quién lo pidió; y la nota «Después tocó: fue sin querer».
+  const otra = p.getByTestId('caso-panico-panico-3');
+  const textoOtra = await otra.textContent();
+  for (const x of en
+    ? ['On the ride: Taylor Reed', 'Requested by: Alex Carter', 'Then pressed: it was an accident']
+    : ['Va en el viaje: María Torres', 'Lo pidió: Ana Pérez', 'Después tocó: fue sin querer'])
+    afirmar(textoOtra.includes(x), `${idioma}: la tarjeta dice «${x}»`);
+  await otra.scrollIntoViewIfNeeded();
+  await guardar(await otra.screenshot(), 'otra-persona', idioma, ancho);
+  // 5) Las emergencias de conductores: la que está pasando, la de sin viaje y las de antes, abiertas.
+  const deConductores = p.getByTestId('emergencias-conductores');
+  await deConductores.getByTestId('emergencias-anteriores').locator('summary').first().click();
+  afirmar(
+    !(await p.getByTestId('caso-panico-antes').textContent()).includes(
+      en ? 'CALL NOW' : 'LLAMAR YA',
+    ),
+    `${idioma}: una de antes no dice «Llamar ya»`,
+  );
+  await sinDesborde(p, 'emergencias de conductores');
+  await guardar(await deConductores.screenshot(), 'conductores', idioma, ancho);
+  await guardar(
+    await p.getByTestId('caso-panico-vivo').screenshot(),
+    'conductor-tarjeta',
+    idioma,
+    ancho,
+  );
   await ctx.close();
 }
 

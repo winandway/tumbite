@@ -384,6 +384,26 @@ describe('C-CAMILA-AUDIO-SIN-ESPERA', () => {
     expect(dichas[0]!.herramienta ?? '').not.toMatch(/^(dato_suelto|formulario)/);
   });
 
+  it('NI CON LA FOTO DE AL LADO: «ahí está» tras una foto no vuelve a pasar por los documentos al retomarse', async () => {
+    const s = await armar();
+    await s.apuntado(1);
+    await s.m.DB.prepare("UPDATE whatsapp_en_curso SET oido = 1, texto = 'ahí está'").run();
+    for (const [id, texto] of [
+      ['m-foto', '(mandó una foto)'],
+      [null, 'ahí está'],
+    ])
+      await s.m.DB.prepare(
+        `INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en)
+         SELECT COALESCE(?, mensaje_id), persona_id, 'whatsapp', 'persona', ?, datetime('now', '-5 minutes') FROM whatsapp_en_curso`,
+      )
+        .bind(id, texto)
+        .run();
+    expect(await retomarAudios(s.env, s.m.DB)).toBe(1);
+    const dichas = await s.de('camila');
+    expect(dichas).toHaveLength(1);
+    expect(dichas[0]!.texto).toContain(RESPONDE);
+  });
+
   it('VARIOS SEGUIDOS: el reloj retoma tres en una vuelta y la persona recibe una sola respuesta', async () => {
     const s = await armar();
     const oidos = ['Se queda en blanco.', 'Pasa con el mapa.', 'Desde ayer.'];

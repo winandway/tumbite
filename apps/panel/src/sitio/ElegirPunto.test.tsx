@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { olvidarCargaGoogleMaps } from '@tumbite/compartido/src/mapaWebGoogle';
 
 /**
@@ -72,6 +72,38 @@ describe('ElegirPunto: qué mapa se usa (C-MAPA-GOOGLE-WEB)', () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(scriptsDeGoogle()).toHaveLength(0);
     expect(leaflet.creados).toBe(0);
+  });
+
+  // C-LUGARES-SANCIONADOS (27 dic 2026): el pin nunca se queda sobre un lugar sin servicio.
+  it('arrastrar a un lugar sin servicio: no se guarda, se avisa y el mapa del marco vuelve, cada vez', async () => {
+    vi.stubEnv('VITE_GOOGLE_MAPS_WEB_KEY', LLAVE);
+    const cambiar = vi.fn();
+    const bueno = { lat: 10.18, lng: -68 };
+    render(<ElegirPunto punto={bueno} cambiar={cambiar} centro={bueno} pais="VE" idioma="es" />);
+    const ventana = ((await screen.findByTestId('mapa-en-marco')) as HTMLIFrameElement)
+      .contentWindow!;
+    const enviar = vi.spyOn(ventana, 'postMessage').mockImplementation(() => undefined);
+    const delMarco = (data: unknown) =>
+      act(() => {
+        window.dispatchEvent(
+          new MessageEvent('message', { data, origin: window.location.origin, source: ventana }),
+        );
+      });
+    delMarco({ divooxMapa: 'listo' });
+    const centros = () =>
+      enviar.mock.calls.map(
+        (c) => (c[0] as unknown as { datos: { centro: typeof bueno } }).datos.centro,
+      );
+    for (let vez = 1; vez <= 3; vez += 1) {
+      const antes = centros();
+      delMarco({ divooxMapa: 'centro', punto: { lat: 23.1136, lng: -82.3666 } });
+      expect(centros().length, `vez ${vez}`).toBe(antes.length + 1);
+      expect(centros().at(-1)).not.toEqual(antes.at(-1));
+      expect(centros().at(-1)!.lat).toBeCloseTo(bueno.lat, 5);
+      expect(centros().at(-1)!.lng).toBeCloseTo(bueno.lng, 5);
+    }
+    expect(cambiar).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain('No hay servicio');
   });
 
   it('con la llave, aunque la búsqueda de Google esté apagada: también el marco (14 nov)', async () => {

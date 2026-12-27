@@ -81,27 +81,36 @@ export async function smsEquipo(
    * cualquier país y cuenta en su tope diario propio (C-PANICO-ZONA).
    */
   tipoSms: string = `equipo_${tipo}`,
-): Promise<number> {
+  /** La versión de un solo SMS (+58): sin ella, la compuerta borra lo que va detrás del enlace. */
+  textoCorto?: string,
+  /** Cuántos salieron; null = no hay a quién (nadie del equipo con teléfono). */
+): Promise<number | null> {
   const central = baseCentral(env);
   if (!central) return 0;
   const correos = await correosEquipo(env, tipo);
-  if (!correos.length) return 0;
+  if (!correos.length) return null;
   const { results } = await central
     .prepare(SQL_TELEFONOS_EQUIPO)
     .bind(JSON.stringify(correos))
     .all<{ id: string; telefono: string }>()
-    .catch(() => ({ results: [] as { id: string; telefono: string }[] }));
-  let enviados = 0;
-  for (const f of results)
-    if (
-      await enviarSms(env, central, {
+    .catch(() => ({ results: null }));
+  if (!results) return 0;
+  if (!results.length) return null;
+  // C-EMERGENCIA-SIN-FRENO: cada uno por su cuenta; uno que falla o se cuelga no frena a los demás.
+  const salieron = await Promise.all(
+    results.map((f) =>
+      enviarSms(env, central, {
         usuarioId: f.id,
         pedidoId: null,
         tipo: tipoSms,
         telefono: f.telefono,
         texto: texto.slice(0, tipoSms === `equipo_${tipo}` ? 300 : 480),
-      })
-    )
-      enviados++;
-  return enviados;
+        ...(textoCorto ? { textoCorto } : {}),
+      }).catch((e: unknown) => {
+        console.error('avisos del equipo: SMS', String(e));
+        return false;
+      }),
+    ),
+  );
+  return salieron.filter(Boolean).length;
 }

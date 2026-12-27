@@ -12,6 +12,7 @@ import { formatoDeChat } from './camila/formatoChat';
 import { bajarMediaWhatsapp } from './whatsappMedia';
 import { recibirMensaje } from './camila/cerebro';
 import { apuntarAudio, atenderAudio } from './camila/percepcion/enCurso';
+import { MEDIO, OTRO } from './camila/marcasArchivo';
 import { pideSinIa } from './camila/atencionPersonas';
 import { atenderPedidoSinIa, pedidoPasadoElTope } from './camila/pedidoSinIa';
 import { esRespuestaAutomatica, soloEmojis } from './camila/frecuentes';
@@ -70,20 +71,6 @@ export const esBaja = (texto: string) =>
 const CONFIRMA_BAJA = {
   es: 'Listo, no te enviaremos más avisos de tu registro por WhatsApp. Si necesitas ayuda, escríbenos aquí.',
   en: 'Done, we will not send you more sign-up notices on WhatsApp. If you need help, write to us here.',
-};
-
-const MEDIO: Record<string, { es: string; en: string }> = {
-  image: { es: '(mandó una foto)', en: '(sent a photo)' },
-  audio: { es: '(mandó un audio)', en: '(sent an audio message)' },
-  voice: { es: '(mandó un audio)', en: '(sent an audio message)' },
-  video: { es: '(mandó un video)', en: '(sent a video)' },
-  document: { es: '(mandó un documento)', en: '(sent a document)' },
-  sticker: { es: '(mandó un sticker)', en: '(sent a sticker)' },
-  location: { es: '(mandó una ubicación)', en: '(sent a location)' },
-};
-const OTRO = {
-  es: '(mandó algo que no se puede leer aquí)',
-  en: '(sent something we cannot read here)',
 };
 
 type MensajeMeta = {

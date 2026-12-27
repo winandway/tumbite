@@ -4,6 +4,7 @@ import {
   LLAVE_LLEGADA_PORTADA,
   guardarLlegadaPortada,
   limpiarLlegada,
+  llegadaBloqueada,
   sinDatosDeLlegada,
   tomarDireccionDeLlegada,
   tomarPuntoDeLlegada,
@@ -63,6 +64,22 @@ describe('C-DATOS-FUERA-DE-LA-CONSULTA · la llegada desde la portada', () => {
     };
     expect(guardarLlegadaPortada(cerrado, { direccion: 'x' })).toBe(false);
     expect(guardarLlegadaPortada(almacen(), {})).toBe(false);
+  });
+
+  // C-LUGARES-SANCIONADOS: `/app/?direccion=cuba` y lo que quedó guardado de antes.
+  it('un lugar sin servicio no llega a la app, ni por el enlace ni por lo guardado', () => {
+    for (const x of [
+      { direccion: 'cuba' },
+      { direccion: 'La Habana' },
+      { direccion: 'Calle 23, La Habana, Cuba' },
+      { lat: '23.11', lng: '-82.37' },
+      { lat: 23.11, lng: -82.37, direccion: 'Calle 23' },
+    ]) {
+      expect(llegadaBloqueada(x), JSON.stringify(x)).toBe(true);
+      expect(limpiarLlegada(x), JSON.stringify(x)).toBeNull();
+    }
+    for (const x of [{ direccion: 'Cuba, Missouri' }, { direccion: 'Novi, Michigan' }, {}, null])
+      expect(llegadaBloqueada(x)).toBe(false);
   });
 
   it('limpia la barra del navegador y deja lo demás', () => {

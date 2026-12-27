@@ -122,7 +122,7 @@ export const GUIA_VIAJE_TERCERO: Record<Idioma, Guia> = {
       'Sigue el viaje en tu app. La persona comprueba la placa y la foto, y se sube.',
       'Cuando llegue, te avisamos. Califica al conductor.',
     ],
-    nota: 'La persona nunca paga ni ve precios. Si el conductor intenta cobrarle, toca «Seguridad» o escríbenos desde Ayuda.',
+    nota: 'La persona nunca paga ni ve precios. Si el conductor intenta cobrarle, escríbele a soporte: quien pidió el viaje, en la app, en «Mi cuenta», «Ayuda»; la persona, en divoox.com/support. El botón «Seguridad» es solo para emergencias.',
   },
   en: {
     id: 'ride-for-someone-else',
@@ -214,6 +214,6 @@ export const GUIA_VIAJE_TERCERO: Record<Idioma, Guia> = {
       'Follow the ride in your app. They check the plate and the photo, and get in.',
       'When they arrive, we notify you. Rate the driver.',
     ],
-    nota: 'The rider never pays or sees prices. If the driver tries to charge them, tap “Safety” or message us from Help.',
+    nota: 'The rider never pays or sees prices. If the driver tries to charge them, contact support: whoever requested the ride, in the app under “My account,” “Help”; the rider, at divoox.com/support. The “Safety” button is only for emergencies.',
   },
 };
