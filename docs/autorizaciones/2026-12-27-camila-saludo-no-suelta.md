@@ -5,7 +5,7 @@ Tipo: normal
 Autor: desarrollador (sesión de la arquitectura de Camila)
 Ordenó: Richard (27 dic 2026, hacia las 21:20 UTC; pasada por Gerencia, que pidió esta parte hacia las 22:25 UTC)
 Cita: «Autorizo», con su toque, a la pregunta: «¿Autorizas romper el congelamiento de camila para que retome a quien quedó sin respuesta cuando pasan las 12 horas, busque en las guías aunque antes no haya entendido, diga por dónde salió cada respuesta del equipo, deje contestar aunque lo último fuera un aviso automático, y no hable de moto a quien tiene carro o camión?»
-Commit: b270b9a3904231f832d9bf19dcac5df6893a224e
+Commit: ab1d74de1e2ac7bcfde0d412f8e7f56882f55797
 
 ## Qué se cambia
 
