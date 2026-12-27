@@ -33,8 +33,13 @@ export async function abrirMedioSoporte(
   let archivo;
   try {
     archivo = await bajarMediaWhatsapp(env, f.media_id, 'soporte');
-  } catch {
-    console.error('soporte: descarga temporalmente interrumpida en WhatsApp');
+  } catch (e) {
+    // C-DESCARGA-SIN-REDIRECCION: con el tipo de fallo (nunca su detalle): seis días de un fallo nuestro
+    // (TypeError) parecieron una caída de WhatsApp.
+    console.error(
+      'soporte: descarga temporalmente interrumpida en WhatsApp',
+      e instanceof Error ? e.name : 'desconocido',
+    );
     return error('Intenta de nuevo en unos minutos.', 503);
   }
   if (!archivo) return error('Archivo no disponible.', 410);
