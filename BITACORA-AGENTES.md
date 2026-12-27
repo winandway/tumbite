@@ -608,3 +608,4 @@
   2026-12-26 · revisor de calidad · C-PEDIDO-SE-SUBE: DEVUELTO (texto «no puedes conectarte» a quien sí puede; aviso del destrabe falso para gerente o sin vehículo) · falló · 8039417adb4
   2026-12-26 · desarrollador · C-PEDIDO-SE-SUBE: cerrados los siete puntos del revisor y uno propio (vehículo vencido), cada uno con su prueba [para: tren] · ok
   2026-12-26 · revisor-calidad · C-ANUNCIO-NO-TAPA-CHAT (a5d8e4c1b32) APROBADO por lectura, falta la nube en rojo y en verde · a medias · a5d8e4c1b32
+  2026-12-26 · revisor-calidad · C-ANUNCIO-NO-TAPA-CHAT, arreglo de la prueba (1eb06822edf) APROBADO; nube en verde y rojo visto; firmado por Gerencia · hecho · 1eb06822edf
