@@ -263,6 +263,29 @@ describe('C-LLAMADA-APP', () => {
     expect(vieja?.estado).toBe('app_sin_respuesta');
   });
 
+  it('C-LLAMADA-SUENA: timbra por su canal y, si cuelga quien llamaba, el pasajero recibe la perdida', async () => {
+    const avisos = simular() as (Push & { channelId: string; tag?: string })[];
+    const e = await escenario({ host: 'staging.tumbite.com' });
+    await e.m.DB.prepare(
+      "UPDATE dispositivos SET capacidades = 'canal-llamada,canal-llamada-perdida' WHERE usuario_id = ?",
+    )
+      .bind(e.cliente.id)
+      .run();
+    const ll = (await e.llamar(e.cond.token)).datos.llamada as { id: string };
+    expect(avisos.find((a) => a.data?.llamadaApp === ll.id)).toMatchObject({
+      channelId: 'llamada',
+      tag: `llamada-${ll.id}`,
+    });
+    await e.terminar(ll.id, e.cond.token);
+    const perdida = avisos.filter((a) => a.channelId === 'llamada_perdida');
+    expect(perdida).toHaveLength(1);
+    expect(perdida[0]).toMatchObject({
+      to: 'ExponentPushToken[pasajero]',
+      tag: `llamada-${ll.id}`,
+      data: { tipo: 'viaje', viajeId: e.id },
+    });
+  });
+
   it('con el viaje terminado o cancelado no hay llamada nueva, pero se puede colgar', async () => {
     simular();
     const e = await escenario({ host: 'staging.tumbite.com' });
