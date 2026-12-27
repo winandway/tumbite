@@ -46,7 +46,7 @@ export const soloMarcas = (t: string) => {
 export const traeFotoOPapel = (t: string) => lineas(t).some((x) => PAPEL_O_FOTO.has(x));
 
 const HABLA_DE_PAPELES =
-  /\b(?:cedula|licencia|papel|papeles|documentos?|identificacion|carnet|placa|poliza|license|documents?|paperwork)\b/;
+  /\b(?:cedula|licencia|papel|papeles|documentos?|identificacion|carnet|placa|poliza|license|documents?|paperwork|(?:foto|photo) (?:de|del|of) (?:la |el |mi |my |the )?(?:moto|carro|vehiculo|cara|motorcycle|car|vehicle|face))\b/;
 
 /** «No me aparece», «no puedo», «no suena»: contó algo que le va mal, no solo una pregunta. */
 const ALGO_VA_MAL =
@@ -58,9 +58,15 @@ const cuentaUnProblema = (t: string) =>
   ALGO_VA_MAL.test(normalizar(t));
 /** «No me deja subir la licencia»: su problema ES el papel, y la foto que manda es ese papel. */
 const deSusPapeles = (t: string) => HABLA_DE_PAPELES.test(normalizar(t)) && !esCasoDeDinero(t);
-/** Lo que escribió junto con el archivo pide otra respuesta: una pregunta o un problema que no es de papeles. */
+/**
+ * Un tema propio. Una pregunta sin ninguno de estos («¿así está bien?», «¿ya llegó?») es de la misma foto: ante la
+ * duda, la foto sigue siendo el papel que falta.
+ */
+const TEMA_PROPIO =
+  /\b(?:viajes?|carreras?|pasajer[oa]s?|clientes?|pedidos?|pagos?|pagar|pagan|cobr\w+|cuesta|precios?|tarifas?|comision(?:es)?|saldo|recarg\w+|retir\w+|dinero|bono|regalo|promocion|mascotas?|casco|ciudad|zona|direccion|mapa|horario|oficina|equipo|rides?|trips?|passengers?|customers?|orders?|pay\w*|charge\w*|cost|prices?|fees?|balance|top ?up|withdraw\w*|money|pets?|helmet|city|address|map|office)\b/;
+/** Lo que escribió junto con el archivo pide otra respuesta: un problema o una pregunta con tema propio. */
 export const pideOtraCosa = (t: string) =>
-  !deSusPapeles(t) && (/[¿?]/.test(t) || cuentaUnProblema(t));
+  !deSusPapeles(t) && (cuentaUnProblema(t) || (/[¿?]/.test(t) && TEMA_PROPIO.test(normalizar(t))));
 
 /**
  * De qué venía hablando por WhatsApp (dos horas), en sus palabras y sin saludos.
@@ -133,6 +139,7 @@ const FINGE = [
 /** Lo que consta en su cuenta sí lo puede leer: no habla del archivo que mandó. */
 const DE_SU_CUENTA =
   /\b(?:en tu (?:cuenta|verificacion)|(?:in|on) your (?:account|verification))\b/;
+const IMAGEN = /\b(?:foto|imagen|captura|pantallazo|photo|picture|image|screenshot)\b/;
 /** Lo que queda tras quitar una frase inventada tiene que decir algo por sí solo. */
 const MINIMO_UTIL = 40;
 /** Quita las frases que hablan como si hubiera visto el archivo; null si no queda nada útil. */
@@ -142,7 +149,12 @@ export function sinFingirQueVio(respuesta: string): string | null {
   const limpio = partes
     .filter((p) => {
       const n = normalizar(p);
-      if (NO_LA_VIO.test(n) || DE_SU_CUENTA.test(n) || !FINGE.some((r) => r.test(n))) return true;
+      if (
+        NO_LA_VIO.test(n) ||
+        (DE_SU_CUENTA.test(n) && !IMAGEN.test(n)) ||
+        !FINGE.some((r) => r.test(n))
+      )
+        return true;
       quito = true;
       return false;
     })

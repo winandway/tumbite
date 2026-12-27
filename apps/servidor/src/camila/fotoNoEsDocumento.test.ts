@@ -24,7 +24,7 @@ afterEach(() => {
 
 type E = Awaited<ReturnType<typeof escenario>>;
 const PAPELES = /Ya tengo tus documentos|I already have your documents/;
-const PIDE_PAPEL = /Mándame por aquí/;
+const PIDE_PAPEL = /Mándame por aquí|Send me a photo of/;
 let id = 0;
 const archivo = (tipo: 'image' | 'video' | 'document' = 'image') => ({
   type: tipo,
@@ -199,6 +199,34 @@ describe('C-CAMILA-FOTO-NO-ES-PAPEL', () => {
     },
   );
 
+  it.each(
+    ['¿así está bien?', '¿le sirve esta?', '¿ya llegó?', 'Is this one ok?'].flatMap((x) => [
+      [x, 'antes'] as const,
+      [x, 'después'] as const,
+    ]),
+  )(
+    'le falta la cédula y pregunta por la misma foto («%s», %s): sigue en documentos',
+    async (dicho, orden) => {
+      const { e } = await conductor({ alDia: false, extra: { CAMILA_RAFAGA_MS: '600' } });
+      const manda = [() => e.wa(dicho), () => foto(e)];
+      if (orden === 'después') manda.reverse();
+      const primera = manda[0]!();
+      await new Promise((r) => setTimeout(r, 200));
+      await Promise.all([primera, manda[1]!()]);
+      expect(e.whatsapps).toHaveLength(1);
+      expect(e.whatsapps[0]).toMatch(PIDE_PAPEL);
+      expect(e.llamadas).toHaveLength(0);
+    },
+  );
+
+  it('le falta un papel y no puede subir la foto de la moto: también es de sus papeles', async () => {
+    const { e } = await conductor({ alDia: false });
+    await e.wa('No me deja subir la foto de la moto');
+    await foto(e);
+    expect(e.whatsapps.at(-1)).toMatch(PIDE_PAPEL);
+    expect(await casos(e)).toHaveLength(0);
+  });
+
   it('le falta la cédula y pregunta otra cosa junto con la foto: se contesta la pregunta', async () => {
     const { e } = await conductor({ alDia: false, extra: { CAMILA_RAFAGA_MS: '600' } });
     const primera = e.wa('¿Se puede llevar una mascota en el viaje?');
@@ -223,6 +251,7 @@ describe('C-CAMILA-FOTO-NO-ES-PAPEL', () => {
   it('una respuesta verdadera sobre la cuenta sale; las que fingen, no', () => {
     const cierta = 'Ya revisé tu documento en tu cuenta y está aprobado. Puedes conectarte.';
     expect(sinFingirQueVio(cierta)).toBe(cierta);
+    expect(sinFingirQueVio('Ya vi tu foto en tu cuenta y está bien.')).toBeNull();
     expect(sinFingirQueVio('I see the error in your screenshot.')).toBeNull();
     expect(sinFingirQueVio('Ahí veo que te sale el aviso.')).toBeNull();
   });
