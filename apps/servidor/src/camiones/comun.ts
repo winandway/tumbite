@@ -26,6 +26,7 @@ import { exigirDireccionPermitida } from '../geobloqueo';
 import { idiomaDeLaPeticion } from '../mensajesEn';
 import { estadoServicioEnZona } from '../rutas/servicios';
 import { ErrorDatos } from '../validar';
+import { sqlCamionALaVista, sqlMismoLado } from './lados';
 import { SQL_FOTOS_PUBLICAS, clavesDe, idDeFoto } from './fotos';
 
 /**
@@ -117,18 +118,28 @@ export async function zonaDe(db: D1Database, id: string): Promise<Zona | null> {
 
 /**
  * ¿Camiones está abierto en esa ciudad para esa persona? (El interruptor de Países y servicios.)
- * Fuera de los países del servicio siempre está cerrado, diga lo que diga la fila de la ciudad.
+ * Fuera de los países del servicio siempre está cerrado, diga lo que diga la fila de la ciudad. Y una
+ * ciudad del otro lado (de prueba o real) no existe para esa persona (C-CAMIONES-DOS-LADOS).
  */
 export async function abiertoEn(db: D1Database, zonaId: string, usuarioId: string | null) {
   const zona = await db
-    .prepare('SELECT pais FROM zonas WHERE id = ?')
-    .bind(zonaId)
-    .first<{ pais: string }>();
-  if (!zona || !PAISES_CAMIONES.includes(zona.pais)) return false;
+    .prepare(`SELECT pais, ${sqlMismoLado('?1', '?2')} AS suLado FROM zonas WHERE id = ?1`)
+    .bind(zonaId, usuarioId ?? '')
+    .first<{ pais: string; suLado: number }>();
+  if (!zona || !PAISES_CAMIONES.includes(zona.pais) || zona.suLado !== 1) return false;
   return (await estadoServicioEnZona(db, SERVICIO_CAMIONES, zonaId, usuarioId)) === 'disponible';
 }
 
-/** Lo mismo, y si no lo está responde con su mensaje. */
+/** ¿Esa ciudad es del lado de esa cuenta (de prueba o real)? Sin mirar si Camiones está abierto ahí. */
+export async function enSuLado(db: D1Database, zonaId: string, usuarioId: string | null) {
+  const f = await db
+    .prepare(`SELECT ${sqlMismoLado('?1', '?2')} AS si`)
+    .bind(zonaId, usuarioId ?? '')
+    .first<{ si: number }>();
+  return f?.si === 1;
+}
+
+/** `abiertoEn`, y si no lo está responde con su mensaje. */
 export async function exigirAbierto(db: D1Database, zonaId: string, usuarioId: string | null) {
   if (!(await abiertoEn(db, zonaId, usuarioId)))
     throw new ErrorDatos('Camiones no está disponible en esa ciudad.', undefined, 409);
@@ -303,6 +314,7 @@ export async function camionesDeLaZona(
   const { results } = await db
     .prepare(
       `${SQL_CAMION(dias(cfg))} AND d.zona_id = ?1 AND ${sqlSinBloqueo('u.id', '?2')}
+         AND ${sqlCamionALaVista('d.zona_id', 'u.id', '?2')}
         ORDER BY conectado DESC, v.creado_en LIMIT 120`,
     )
     .bind(zonaId, yo ?? '')
@@ -319,7 +331,10 @@ export async function camionPorId(
   yo: string | null,
 ): Promise<{ camion: CamionPublico; conductorId: string } | null> {
   const r = await db
-    .prepare(`${SQL_CAMION(dias(cfg))} AND v.id = ?1 AND ${sqlSinBloqueo('u.id', '?2')} LIMIT 1`)
+    .prepare(
+      `${SQL_CAMION(dias(cfg))} AND v.id = ?1 AND ${sqlSinBloqueo('u.id', '?2')}
+         AND ${sqlCamionALaVista('d.zona_id', 'u.id', '?2')} LIMIT 1`,
+    )
     .bind(vehiculoId, yo ?? '')
     .first<FilaCamion>();
   return r ? { camion: aPublico(r, idioma), conductorId: r.conductorId } : null;

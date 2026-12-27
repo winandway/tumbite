@@ -10,6 +10,7 @@ import { avisarSiAbreLaCiudad } from '../ciudadSinAbrir';
 import { usarTransporteCorreo } from '../correo';
 import type { Env } from '../env';
 import {
+  CARACAS,
   AYER,
   CARGA,
   CELULAR_CAMION,
@@ -64,7 +65,7 @@ describe('C-CAMIONES-CLASIFICADOS (a): los camiones registrados de la ciudad se 
     expect(ciudades.datos.ciudades).toEqual([
       {
         id: CCS.id,
-        nombre: CCS.nombre,
+        nombre: CARACAS,
         pais: 'VE',
         lat: CCS.lat,
         lng: CCS.lng,
@@ -82,7 +83,7 @@ describe('C-CAMIONES-CLASIFICADOS (a): los camiones registrados de la ciudad se 
     ]);
     expect(lista[0]).toMatchObject({
       conductor: 'Ana',
-      ciudad: CCS.nombre,
+      ciudad: CARACAS,
       verificado: true,
       carroceria: 'camion_350',
       foto: '',
@@ -1601,7 +1602,7 @@ describe('C-CAMIONES-CLASIFICADOS (p): publicar avisa por Driver y por correo, n
       (await Promise.all(todos.map(correoDe))).sort(),
     );
     const es = correos.find((c) => c.to === correoEs)!;
-    expect(es.subject).toBe(`Carga nueva en ${CCS.nombre}`);
+    expect(es.subject).toBe(`Carga nueva en ${CARACAS}`);
     for (const dato of ['Cemento', CARGA.recoger, CARGA.entregar, diaLegible(MANANA, 'es')])
       expect(es.text).toContain(dato);
     // Con una Driver que no trae Camiones (o no se sabe): dónde se contesta, y el enlace de ESA carga.
@@ -1614,7 +1615,7 @@ describe('C-CAMIONES-CLASIFICADOS (p): publicar avisa por Driver y por correo, n
       expect(c.html).toContain(`href="https://divoox.com/carga/${carga}"`);
     }
     const en = correos.find((c) => c.to === correoEn)!;
-    expect(en.subject).toBe(`New load in ${CCS.nombre}`);
+    expect(en.subject).toBe(`New load in ${CARACAS}`);
     expect(en.text).toContain('Sign in with your Divoox Driver account and send your price');
     // Nada del cliente, ni un enlace o un correo que haya escrito él.
     for (const c of correos)

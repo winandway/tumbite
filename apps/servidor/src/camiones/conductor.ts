@@ -66,6 +66,7 @@ import {
   acuerdoPublico,
   camionDelConductor,
   camionPropio,
+  enSuLado,
   exigirAbierto,
   exigirRutaDelAcuerdo,
   exigirRutaPermitida,
@@ -625,7 +626,7 @@ camionesConductor.get('/conductor/camiones/cargas/:id/reparto', async (c) => {
   const g = await cargaPorId(db, c.req.param('id'));
   const zona = g ? await zonaDe(db, g.zona_id) : null;
   const valor = Math.round(Number(c.req.query('precio')));
-  if (!g || !zona || g.cliente_id === u.id || !(valor > 0))
+  if (!g || !zona || g.cliente_id === u.id || !(valor > 0) || !(await enSuLado(db, zona.id, u.id)))
     throw new ErrorDatos('No encontramos esa carga.', undefined, 404);
   sinCache(c);
   return c.json({

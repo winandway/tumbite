@@ -9,6 +9,8 @@ import { type EscenarioVe, abrirCaracas, conductorListoVe } from './motoVe';
  * C-CAMIONES-CLASIFICADOS — Venezuela. La escena de las pruebas de Camiones: Caracas de pruebas con el
  * servicio, un cliente, el equipo y los camioneros aprobados que haga falta.
  */
+/** El nombre de la ciudad en estas pruebas: sin «(pruebas)», para que sea una ciudad de verdad. */
+export const CARACAS = 'Caracas';
 export const MANANA = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
 export const AYER = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
 export const CARGA = {
@@ -54,6 +56,9 @@ export async function escena(
     .run();
   const e: EscenarioVe = { m, admin, cliente };
   expect((await abrirCaracas(e)).estado).toBeLessThan(300);
+  // C-CAMIONES-DOS-LADOS: aquí Caracas hace de ciudad de verdad, con clientes y camioneros reales. Con su nombre
+  // de ciudad de pruebas, un cliente sin zona no la vería.
+  await m.DB.prepare('UPDATE zonas SET nombre = ? WHERE id = ?').bind(CARACAS, CCS.id).run();
   const equipo = (metodo: string, ruta: string, cuerpo?: unknown) =>
     m.llamar(metodo, ruta, cuerpo, admin.token);
   const yo = (metodo: string, ruta: string, cuerpo?: unknown) =>
