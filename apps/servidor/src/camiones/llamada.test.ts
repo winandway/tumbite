@@ -45,6 +45,29 @@ describe('C-CAMIONES-LLAMADA', () => {
     expect((await f.suya()).entrante).toBeNull();
   });
 
+  it.each([
+    ['0.1.200', 'Contesta la llamada. Entra a divoox.com/cargas, en «Mis fletes».'],
+    ['0.1.201', 'Toca para contestar en la app.'],
+  ])(
+    'C-CAMIONES-AVISO-DICE-DONDE: con la Driver %s el aviso de la llamada dice dónde contestar',
+    async (version, dice) => {
+      const f = await conFlete();
+      await f.s.m.DB.prepare(
+        `INSERT INTO dispositivos (token, usuario_id, plataforma, app, version)
+         VALUES ('ExponentPushToken[ana]', ?, 'android', 'repartidor', ?)`,
+      )
+        .bind(f.ana.id, version)
+        .run();
+      await f.s.yo('POST', f.ruta, {});
+      const aviso = await f.s.m.DB.prepare(
+        "SELECT cuerpo_es FROM avisos_enviados WHERE usuario_id = ? AND titulo_es LIKE '%te está llamando'",
+      )
+        .bind(f.ana.id)
+        .first<{ cuerpo_es: string }>();
+      expect(aviso?.cuerpo_es).toBe(dice);
+    },
+  );
+
   it('nunca viaja el número de nadie, y quien no es del flete no puede llamar ni contestar', async () => {
     const f = await conFlete();
     const { datos } = await f.s.yo('POST', f.ruta, {});

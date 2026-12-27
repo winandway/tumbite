@@ -358,6 +358,7 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/camila/bandeja': 'tickets.ver',
   'GET /admin/camila/hilos': 'tickets.ver',
   'GET /admin/camila/hilos/:persona': 'tickets.ver',
+  'GET /admin/camila/hilos/:persona/media/:mensaje': 'tickets.ver',
   'POST /admin/camila/hilos/:persona/responder': 'tickets.responder',
   'POST /admin/camila/hilos/:persona/devolver': 'tickets.responder',
   'POST /admin/camila/hilos/:persona/solo-personas': 'tickets.responder',
@@ -381,6 +382,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/casos-soporte/:ref/paso': 'tickets.responder',
   'POST /admin/casos-soporte/:ref/cerrar': 'tickets.responder',
   'POST /admin/casos-soporte/:ref/escrito-en-la-app': 'tickets.responder',
+  // C-CAMILA-AUDITOR
+  'GET /admin/camila/auditor': 'tickets.ver',
+  'GET /admin/camila/auditor/asuntos': 'tickets.ver',
+  'PUT /admin/camila/auditor/interruptor': 'tickets.configurar',
   'GET /admin/camila/problemas': 'tickets.ver',
   'POST /admin/camila/problemas/analizar': 'tickets.configurar',
   'PUT /admin/camila/problemas/interruptor': 'tickets.configurar',
@@ -1333,6 +1338,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/camila/bandeja': CONSULTA,
   'GET /admin/camila/hilos': CONSULTA,
   'GET /admin/camila/hilos/:persona': CONSULTA,
+  'GET /admin/camila/hilos/:persona/media/:mensaje': CONSULTA,
   'POST /admin/camila/hilos/:persona/responder': CONSULTA,
   'POST /admin/camila/hilos/:persona/devolver': CONSULTA,
   'POST /admin/camila/hilos/:persona/solo-personas': CONSULTA,
@@ -1358,6 +1364,10 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/casos-soporte/:ref/paso': CONSULTA,
   'POST /admin/casos-soporte/:ref/cerrar': CONSULTA,
   'POST /admin/casos-soporte/:ref/escrito-en-la-app': CONSULTA,
+  // C-CAMILA-AUDITOR
+  'GET /admin/camila/auditor': CONSULTA,
+  'GET /admin/camila/auditor/asuntos': CONSULTA,
+  'PUT /admin/camila/auditor/interruptor': CONSULTA,
   // C-CAMILA-PROBLEMAS
   'GET /admin/camila/problemas': CONSULTA,
   'POST /admin/camila/problemas/analizar': CONSULTA,

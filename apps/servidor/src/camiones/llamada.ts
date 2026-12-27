@@ -14,6 +14,7 @@ import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos } from '../validar';
 import { type FilaAcuerdo, acuerdoPorId, sqlSinBloqueo } from './comun';
+import { conSitio, sinCamionesEnSuApp } from './dondeContestar';
 
 /**
  * C-CAMIONES-LLAMADA (26 dic 2026, aprobado por Gerencia con la demostración: «desde ahora pueden
@@ -168,6 +169,7 @@ camionesLlamada.post(RUTA, limiteIntentos(20, 60_000), async (c) => {
     .bind(id, a.id, u.id, llamando)
     .run();
   const quien = primerNombre(u.nombre);
+  const sinApp = soyCliente && (await sinCamionesEnSuApp(db, [a.conductor_id])).has(a.conductor_id);
   const aviso = notificar(
     c.env,
     db,
@@ -177,7 +179,11 @@ camionesLlamada.post(RUTA, limiteIntentos(20, 60_000), async (c) => {
         i === 'en'
           ? `${quien}, ${soyCliente ? 'your haul customer' : 'your truck driver'}, is calling`
           : `${quien}, ${soyCliente ? 'el cliente de tu flete' : 'el conductor de tu camión'}, te está llamando`,
-      cuerpo: i === 'en' ? 'Tap to answer in the app.' : 'Toca para contestar en la app.',
+      cuerpo: sinApp
+        ? conSitio(i === 'en' ? 'Answer the call.' : 'Contesta la llamada.', 'camiones_acuerdo', i)
+        : i === 'en'
+          ? 'Tap to answer in the app.'
+          : 'Toca para contestar en la app.',
       // Sin `conductorId`: en la app del cliente abre «Tu camión», donde suena, y no el chat.
       datos: { tipo: 'camiones_acuerdo', cargaId: a.carga_id, acuerdoId: a.id, llamadaApp: id },
       vigenciaSegundos: SEGUNDOS_TIMBRE,

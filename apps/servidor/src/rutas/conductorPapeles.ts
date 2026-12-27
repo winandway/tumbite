@@ -1033,10 +1033,17 @@ export async function decidirPapelConductor(
     throw new ErrorDatos('Escribe el motivo para que la persona sepa qué corregir.', 'motivo', 422);
   const doc = await db
     .prepare(
-      "SELECT id, conductor_id, tipo, vence_en FROM conductor_documentos WHERE id = ? AND estado IN ('pendiente', 'aprobado', 'rechazado')",
+      "SELECT id, conductor_id, tipo, estado, vence_en FROM conductor_documentos WHERE id = ? AND estado IN ('pendiente', 'aprobado', 'rechazado')",
     )
     .bind(id)
-    .first<{ id: string; conductor_id: string; tipo: string; vence_en: string | null }>();
+    // `estado` queda en la bitácora: el auditor de Camila necesita saber que antes no estaba aprobado.
+    .first<{
+      id: string;
+      conductor_id: string;
+      tipo: string;
+      estado: string;
+      vence_en: string | null;
+    }>();
   if (!doc) throw new ErrorDatos('No encontramos ese documento.', undefined, 404);
   const vence = d.venceEn ?? doc.vence_en;
   const donde = await paisDelConductor(db, doc.conductor_id);

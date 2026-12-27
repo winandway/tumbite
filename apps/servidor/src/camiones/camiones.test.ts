@@ -437,6 +437,27 @@ describe('C-CAMIONES-CLASIFICADOS (c): avisarle a un camión que no está conect
     ).toBe(201);
   });
 
+  it.each([
+    ['0.1.200', 'Entra a divoox.com/cargas y ponle tu precio.', 'Abre la app'],
+    ['0.1.201', 'Abre la app y ponle tu precio.', 'divoox.com'],
+  ])(
+    'C-CAMIONES-AVISO-DICE-DONDE: con la Driver %s el mensaje de texto dice dónde contestar',
+    async (version, dice, noDice) => {
+      const { s, beto, enviados } = await conDesconectado();
+      await s.m.DB.prepare(
+        `INSERT INTO dispositivos (token, usuario_id, plataforma, app, version)
+         VALUES ('ExponentPushToken[beto]', ?, 'android', 'repartidor', ?)`,
+      )
+        .bind(beto.id, version)
+        .run();
+      await s.publicar({ camionId: beto.camion });
+      const textos = await enviados();
+      expect(textos).toHaveLength(1);
+      expect(textos[0]?.texto).toContain(dice);
+      expect(textos[0]?.texto).not.toContain(noDice);
+    },
+  );
+
   it('tope por camión y día: el segundo aviso del día ya no manda mensaje de texto', async () => {
     const { s, beto, sms } = await conDesconectado();
     await s.equipo('PUT', '/datos/admin/camiones/config', { smsPorCamionDia: 1 });
@@ -1536,10 +1557,18 @@ describe('C-CAMIONES-CLASIFICADOS (p): publicar avisa por Driver y por correo, n
     expect(es.subject).toBe(`Carga nueva en ${CCS.nombre}`);
     for (const dato of ['Cemento', CARGA.recoger, CARGA.entregar, diaLegible(MANANA, 'es')])
       expect(es.text).toContain(dato);
-    expect(es.text).toContain('Abre Divoox Driver y pon tu precio');
+    // Con una Driver que no trae Camiones (o no se sabe): dónde se contesta, y el enlace de ESA carga.
+    const [{ id: carga }] = (
+      await s.m.DB.prepare('SELECT id FROM camiones_cargas').all<{ id: string }>()
+    ).results as [{ id: string }];
+    expect(es.text).toContain('Entra con tu misma cuenta de Divoox Driver y pon tu precio');
+    for (const c of [es, correos.find((x) => x.to === correoEn)!]) {
+      expect(c.text).toContain(`https://divoox.com/carga/${carga}`);
+      expect(c.html).toContain(`href="https://divoox.com/carga/${carga}"`);
+    }
     const en = correos.find((c) => c.to === correoEn)!;
     expect(en.subject).toBe(`New load in ${CCS.nombre}`);
-    expect(en.text).toContain('Open Divoox Driver and send your price');
+    expect(en.text).toContain('Sign in with your Divoox Driver account and send your price');
     // Nada del cliente, ni un enlace o un correo que haya escrito él.
     for (const c of correos)
       expect(c.text + c.html).not.toMatch(/Contratante|Pérez|5550101|otra-pagina|paula@/);

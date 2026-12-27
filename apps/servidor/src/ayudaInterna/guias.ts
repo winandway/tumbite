@@ -28,6 +28,7 @@ import { verificarCelularEquipo } from './verificarCelular';
 import { esperaCiudad } from './esperaCiudad';
 import { soporteTickets } from './soporteTickets';
 import { casosSoporteAyuda } from './casosSoporte';
+import { camilaAuditorAyuda } from './camilaAuditor';
 import { lugaresCiudad } from './lugaresCiudad';
 import { ciudadesMunicipios } from './ciudadesMunicipios';
 import { tabuladorSectores } from './tabuladorSectores';
@@ -4760,6 +4761,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(camilaBuzon),
         // C-CAMILA-PROBLEMAS: los problemas repetidos y las soluciones que aprueba el equipo.
         de(camilaProblemas),
+        // C-CAMILA-AUDITOR: si lo que se contestó sirvió.
+        de(camilaAuditorAyuda),
         de(mensajesCuenta),
         // C-GASTOS-ENVIOS: cuánto cuestan los envíos.
         de(gastosEnvios),

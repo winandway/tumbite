@@ -374,7 +374,7 @@ import {
   useEnlaceEntrante,
   useRegaloCuenta,
 } from '@tumbite/movil';
-import { desdeGananciasInicio, pantallaDeEnlaceDriver } from '@tumbite/compartido';
+import { cargaDeEnlace, desdeGananciasInicio, pantallaDeEnlaceDriver } from '@tumbite/compartido';
 import { ActualizarPlay } from '@tumbite/actualizar-play';
 
 /** C-CAMARA-EN-TODA-SUBIDA: la cámara del teléfono, para la pieza común «Tomar foto». */
@@ -1056,6 +1056,13 @@ export function Inicio() {
     }
     // C-ANUNCIO-FLOTA-PESADA: divoox.com/driver/camion abre el registro con el camión ya elegido.
     if (pantallaDeEnlaceDriver(enlaceEntrante) === 'agregarCarga') setVista('agregarCarga');
+    // C-CAMIONES-AVISO-DICE-DONDE: el correo de una carga (divoox.com/carga/<id>) abre ESA carga, y
+    // divoox.com/cargas, la lista.
+    const deCarga = cargaDeEnlace(enlaceEntrante);
+    if (deCarga) {
+      setDestinoCamiones((x) => ({ vez: x.vez + 1, destino: { seccion: 'cargas', ...deCarga } }));
+      setVista('camiones');
+    }
   }
   // C-VEHICULO-SIN-FOTOS: el vehículo guardado al que le faltan las fotos, y si en esta apertura ya se
   // abrieron solas (una sola vez).
@@ -3233,8 +3240,11 @@ export function Inicio() {
             textoVolver={idioma === 'en' ? 'Back' : 'Volver'}
           />
         ) : null}
-        {/* C-INSTALADOR-VIEJO: en el navegador de Android, el aviso para bajar la app de Google Play. */}
-        <BajarApp idioma={idioma} />
+        {/* C-INSTALADOR-VIEJO: en el navegador de Android, el aviso para bajar la app de Google Play.
+            C-CAMIONES-AVISO-DICE-DONDE: nunca en Camiones, que la app de Google Play todavía no trae. */}
+        {vista === 'camiones' || cargaDeEnlace(enlaceEntrante) ? null : (
+          <BajarApp idioma={idioma} />
+        )}
         {/* La hoja de avisos va primero; la de batería sale cuando esa se cierra (nunca dos a la vez). */}
         <PedirBateria
           visible={bateria.ver && !hojaSinAvisos.abierta}

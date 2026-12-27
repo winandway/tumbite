@@ -809,6 +809,12 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // C-TUTORIALES-VIDEO (13 dic 2026): la app de cada banner. Después, rehacerBanners amplía el CHECK
   // de destinos (video, pantalla, guía) sin perder filas.
   ['banners', 'app', "TEXT NOT NULL DEFAULT 'cliente' CHECK (app IN ('cliente', 'conductor'))"],
+  // C-CAMILA-AUDITOR (26 dic 2026): cuándo pasó un asunto de un estado a otro.
+  ['auditor_asuntos', 'estado_en', 'TEXT'],
+  // En qué lugar de la tabla estaba el último mensaje leído: si cambió, hay que releer.
+  ['auditor_avance', 'ultimo_r', 'INTEGER'],
+  // Cuándo fue la primera vuelta en esta base.
+  ['auditor_avance', 'primera_en', 'TEXT'],
 ];
 
 /**
@@ -837,10 +843,15 @@ const INDICES = [
   'CREATE UNIQUE INDEX IF NOT EXISTS envios_enlace_ubicacion ON envios(enlace_ubicacion_huella) WHERE enlace_ubicacion_huella IS NOT NULL',
   'CREATE INDEX IF NOT EXISTS restaurantes_zona_estado ON restaurantes(zona_id, estado, abierto)',
   'CREATE INDEX IF NOT EXISTS restaurantes_zona_celda ON restaurantes(zona_id, geohash)',
+  // C-RELOJ-CON-HOLGURA (27 dic 2026): solo los que están en pausa por falta de señal. El reloj los mira en
+  // cada vuelta y recorría todos los restaurantes. Escribe al pausar y al volver, no con cada señal.
+  'CREATE INDEX IF NOT EXISTS restaurantes_en_pausa ON restaurantes(pausa_aviso_en) WHERE pausa_aviso_en IS NOT NULL',
   'CREATE INDEX IF NOT EXISTS repartidores_zona_celda ON repartidores(zona_id, conectado, geohash)',
   'CREATE INDEX IF NOT EXISTS pedidos_zona_estado ON pedidos(zona_id, estado, creado_en)',
   // C-SOPORTE-RESUELTO-QUEDA: la última vez que se resolvió la conversación de cada persona.
   'CREATE INDEX IF NOT EXISTS camila_casos_persona_estado ON camila_casos(persona_id, estado, cerrado_en)',
+  // C-CAMILA-AUDITOR: los asuntos que cambiaron de estado en la semana.
+  'CREATE INDEX IF NOT EXISTS auditor_asuntos_cambio ON auditor_asuntos(estado_en) WHERE estado_en IS NOT NULL',
   // C-CAMILA-PROBLEMAS: los casos y tickets cerrados se recorren en orden de cierre, por su índice.
   'CREATE INDEX IF NOT EXISTS camila_casos_cerrados ON camila_casos(estado, cerrado_en, id)',
   'CREATE INDEX IF NOT EXISTS tickets_usuario_creado ON tickets(usuario_id, creado_en) WHERE usuario_id IS NOT NULL',

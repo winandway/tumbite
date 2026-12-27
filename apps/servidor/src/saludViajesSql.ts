@@ -1,4 +1,6 @@
+import { SERVICIOS_VIAJE } from '@tumbite/compartido';
 import { SIN_COBRO_ESPERANDO_AL_EQUIPO, SIN_COBRO_RECHAZADO } from './cobroRetenido';
+import { servicioFinancieroViaje } from './finanzas/conductor';
 
 /**
  * Las tres cuentas de la pieza «viajes» de /datos/salud, cada una como lista. Viven aparte porque las
@@ -36,15 +38,23 @@ export const SQL_VIAJES_COLGADOS = `SELECT r.op AS operacion, o.actualizado_en A
 export const SQL_DEUDAS_SIN_FECHA =
   "SELECT id AS deuda FROM deudas_pasajero WHERE estado = 'cobrada' AND cobrada_en IS NULL";
 
+/**
+ * C-CARGA-COMISION-UNA-REGLA: con qué comisión cobra cada servicio, sacado de la misma regla que
+ * aparta y cobra (`servicioFinancieroViaje`), nunca escrito aquí a mano.
+ */
+const SERVICIO_FINANCIERO_SQL = `CASE t.servicio_id ${SERVICIOS_VIAJE.map(
+  (s) => `WHEN '${s}' THEN '${servicioFinancieroViaje(s)}'`,
+).join(' ')} ELSE 'ride' END`;
+
 /** C-COMISION-MONEDA: una tarifa activa en una moneda que la comisión del país no cubre. */
 export const SQL_TARIFAS_SIN_COMISION = `SELECT t.zona_id AS zona, t.servicio_id AS servicio, t.moneda AS moneda
             FROM tarifas_viaje t JOIN zonas z ON z.id = t.zona_id
            WHERE t.activa = 1 AND EXISTS (SELECT 1 FROM politicas_financieras p
-                   WHERE p.servicio = CASE t.servicio_id WHEN 'carro' THEN 'car' ELSE 'ride' END
+                   WHERE p.servicio = ${SERVICIO_FINANCIERO_SQL}
                      AND p.tipo_cuenta = 'conductor' AND p.modalidad = 'prepago' AND p.activa = 1
                      AND p.revision_legal_aprobada = 1 AND p.pais IN (z.pais, '*'))
              AND NOT EXISTS (SELECT 1 FROM politicas_financieras p
-                   WHERE p.servicio = CASE t.servicio_id WHEN 'carro' THEN 'car' ELSE 'ride' END
+                   WHERE p.servicio = ${SERVICIO_FINANCIERO_SQL}
                      AND p.tipo_cuenta = 'conductor' AND p.modalidad = 'prepago' AND p.activa = 1
                      AND p.revision_legal_aprobada = 1 AND p.pais IN (z.pais, '*')
                      AND upper(p.moneda) = upper(t.moneda))`;
