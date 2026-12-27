@@ -69,6 +69,18 @@ export const sqlViajeEnSuReparto = (o: string, zona: string) =>
   `${o}.zona_id IN (SELECT ${zona} UNION ALL ${sqlVecinas(zona)})
      AND (${o}.zona_id = ${zona} OR ${o}.servicio_id IN (${EN_SERVICIOS}))`;
 
+/**
+ * ¿`a` y `b` tienen pareja guardada, encendida o apagada? Es la pregunta de los bonos por meta: al apagar
+ * una pareja, los viajes que ya se hicieron entre ellas se siguen contando igual. Una lectura por la llave.
+ */
+export const sqlSonPareja = (a: string, b: string) =>
+  `EXISTS (SELECT 1 FROM config k WHERE k.clave = '${PREFIJO_VECINAS}' || ${a} || ':' || ${b})`;
+
+/** Las parejas guardadas de `zona`, encendidas o apagadas (columna `zona`). Sin ninguna no lee nada. */
+export const sqlSusParejas = (zona: string) =>
+  `(SELECT ${VECINA} AS zona FROM config k
+     WHERE k.clave >= '${PREFIJO_VECINAS}' || ${zona} || ':' AND k.clave < '${PREFIJO_VECINAS}' || ${zona} || ';')`;
+
 /** Los valores de `sqlElegiblesDelReparto('?', '?')`, en su orden. */
 export const valoresZonasDelReparto = (zona: string, servicio: string) =>
   [zona, zona, zona, servicio, servicio, zona] as const;

@@ -1,3 +1,4 @@
+import { sqlSonPareja, sqlSusParejas } from './ciudadesVecinas';
 import { SIN_COBRO_RETENIDO } from './cobroRetenido';
 import { escribirEnLibro } from './internacional/libro';
 import { z } from 'zod';
@@ -22,6 +23,11 @@ import { AVISO } from './whatsappPlantillasAvisos';
  * presupuesto (lo ya dado se cuenta de los premios, no de un contador aparte) y que no pase el tope de
  * ganadores; uno por conductor y meta (clave primaria). Su asiento en el libro va en el mismo lote, con
  * referencia única. Nada se paga dos veces aunque se crucen dos vueltas del reloj.
+ *
+ * C-CIUDADES-VECINAS (27 dic 2026, Richard: «Solo los de su ciudad»). Entre dos ciudades con pareja
+ * guardada, cada quien cobra las metas de la ciudad donde está REGISTRADO (la de su cuenta: la de la
+ * ficha se mueve con el GPS), sus viajes en la vecina le cuentan para ellas, y un viaje que ya entró en
+ * un bono cobrado de una no vuelve a contar en la otra. Sin pareja guardada, todo sigue como antes.
  */
 
 export const TOPES_METAS = {
@@ -68,21 +74,45 @@ export const esquemaMeta = z
   });
 export type NuevaMeta = z.infer<typeof esquemaMeta>;
 
+/** La ciudad donde está registrado el conductor `c` (la de su cuenta; sin ella, la de su ficha). */
+const registrado = (c: string) =>
+  `(SELECT COALESCE(u.zona_id, r.zona_id) FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ${c})`;
+
+/** El viaje hecho en `zona` cuenta para la meta `m`: es su ciudad o la pareja de ella. */
+const cuentaPara = (m: string, zona: string) =>
+  `(${zona} = ${m}.zona_id OR ${sqlSonPareja(`${m}.zona_id`, zona)})`;
+
+/** La meta `m` le toca a `c`: no es la de una ciudad que comparte conductores con la suya. */
+const leToca = (m: string, c: string) => `NOT ${sqlSonPareja(`${m}.zona_id`, registrado(c))}`;
+
+/**
+ * Ese viaje ya entró en un bono que cobró en la ciudad pareja de `m`: no se cobra dos veces. Empieza por
+ * las parejas de su ciudad (CROSS JOIN fija el orden): sin ninguna, no lee ni una fila más que antes.
+ */
+const yaCobrado = (m: string, c: string, zona: string, servicio: string, en: string) =>
+  `EXISTS (SELECT 1 FROM ${sqlSusParejas(`${m}.zona_id`)} pz CROSS JOIN metas_bono ym CROSS JOIN metas_bono_premios yp
+            WHERE ym.zona_id = pz.zona AND yp.meta_id = ym.id AND yp.conductor_id = ${c}
+              AND ${en} >= ym.inicio AND ${en} < ym.fin AND ${en} <= yp.creado_en
+              AND EXISTS (SELECT 1 FROM json_each(ym.servicios_json) ys WHERE ys.value = ${servicio})
+              AND ${cuentaPara('ym', zona)})`;
+
 /**
  * Cuántos viajes o entregas TERMINADOS lleva cada conductor dentro de la meta (SQL reutilizable). Un viaje
  * con el cobro en revisión o rechazado no cuenta; aprobado, cuenta con la hora en que terminó.
  */
 const SQL_AVANCE = `(
   SELECT COUNT(*) FROM operaciones o
-   WHERE o.conductor_id = ?C AND o.zona_id = m.zona_id AND o.estado_general = 'terminada'
+   WHERE o.conductor_id = ?C AND ${cuentaPara('m', 'o.zona_id')} AND o.estado_general = 'terminada'
      AND o.actualizado_en >= m.inicio AND o.actualizado_en < m.fin
      AND EXISTS (SELECT 1 FROM json_each(m.servicios_json) s WHERE s.value = o.servicio_id)
      AND ${SIN_COBRO_RETENIDO('o.id')}
+     AND NOT ${yaCobrado('m', '?C', 'o.zona_id', 'o.servicio_id', 'o.actualizado_en')}
 ) + (
   SELECT COUNT(*) FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id
-   WHERE p.repartidor_id = ?C AND r.zona_id = m.zona_id AND p.estado = 'entregado'
+   WHERE p.repartidor_id = ?C AND ${cuentaPara('m', 'r.zona_id')} AND p.estado = 'entregado'
      AND p.entregado_en >= m.inicio AND p.entregado_en < m.fin
      AND EXISTS (SELECT 1 FROM json_each(m.servicios_json) s WHERE s.value = 'comida')
+     AND NOT ${yaCobrado('m', '?C', 'r.zona_id', "'comida'", 'p.entregado_en')}
 )`;
 const avance = (col: string) => SQL_AVANCE.replace(/\?C/g, col);
 
@@ -164,7 +194,8 @@ export async function misMetas(db: D1Database, conductorId: string) {
                 OR (m.tope_ganadores IS NOT NULL AND (SELECT COUNT(*) FROM metas_bono_premios p WHERE p.meta_id = m.id) >= m.tope_ganadores) AS agotada
          FROM metas_bono m
         WHERE m.activa = 1 AND m.inicio <= datetime('now') AND m.fin > datetime('now')
-          AND m.zona_id = (SELECT COALESCE(r.zona_id, u.zona_id) FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?1)
+          AND m.zona_id = (SELECT CASE WHEN ${sqlSonPareja('r.zona_id', 'u.zona_id')} THEN u.zona_id ELSE COALESCE(r.zona_id, u.zona_id) END
+                             FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?1)
         ORDER BY m.fin LIMIT 20`,
     )
     .bind(conductorId)
@@ -251,10 +282,11 @@ export async function pagarMetasDelViaje(
 }
 
 /** Las metas `m` en las que cae el viaje `o` y que su conductor todavía no cobró. */
-export const SQL_META_DEL_VIAJE = `m.activa = 1 AND m.zona_id = o.zona_id AND o.estado_general = 'terminada'
+export const SQL_META_DEL_VIAJE = `m.activa = 1 AND ${cuentaPara('m', 'o.zona_id')} AND o.estado_general = 'terminada'
   AND o.actualizado_en >= m.inicio AND o.actualizado_en < m.fin
   AND EXISTS (SELECT 1 FROM json_each(m.servicios_json) s WHERE s.value = o.servicio_id)
-  AND NOT EXISTS (SELECT 1 FROM metas_bono_premios mp WHERE mp.meta_id = m.id AND mp.conductor_id = o.conductor_id)`;
+  AND NOT EXISTS (SELECT 1 FROM metas_bono_premios mp WHERE mp.meta_id = m.id AND mp.conductor_id = o.conductor_id)
+  AND ${leToca('m', 'o.conductor_id')}`;
 
 async function pagarEstasMetas(
   env: Env | undefined,
@@ -270,15 +302,16 @@ async function pagarEstasMetas(
       .prepare(
         `SELECT c.id, u.nombre FROM (
            SELECT DISTINCT o.conductor_id AS id FROM operaciones o
-            WHERE o.zona_id = ?2 AND o.estado_general = 'terminada' AND o.conductor_id IS NOT NULL
+            WHERE o.zona_id IN (SELECT ?2 UNION ALL SELECT zona FROM ${sqlSusParejas('?2')}) AND o.estado_general = 'terminada' AND o.conductor_id IS NOT NULL
               AND o.actualizado_en >= (SELECT inicio FROM metas_bono WHERE id = ?1)
            UNION
            SELECT DISTINCT p.repartidor_id FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id
-            WHERE r.zona_id = ?2 AND p.estado = 'entregado' AND p.repartidor_id IS NOT NULL
+            WHERE r.zona_id IN (SELECT ?2 UNION ALL SELECT zona FROM ${sqlSusParejas('?2')}) AND p.estado = 'entregado' AND p.repartidor_id IS NOT NULL
               AND p.entregado_en >= (SELECT inicio FROM metas_bono WHERE id = ?1)
          ) c JOIN usuarios u ON u.id = c.id JOIN metas_bono m ON m.id = ?1
          WHERE (?3 IS NULL OR c.id = ?3)
            AND NOT EXISTS (SELECT 1 FROM metas_bono_premios p WHERE p.meta_id = ?1 AND p.conductor_id = c.id)
+           AND ${leToca('m', 'c.id')}
            AND ${avance('c.id')} >= m.objetivo
          LIMIT 100`,
       )
@@ -292,7 +325,7 @@ async function pagarEstasMetas(
           .prepare(
             `INSERT OR IGNORE INTO metas_bono_premios (meta_id, conductor_id, monto)
              SELECT m.id, ?2, m.bono FROM metas_bono m
-              WHERE m.id = ?1 AND m.activa = 1
+              WHERE m.id = ?1 AND m.activa = 1 AND ${leToca('m', '?2')}
                 AND ${avance('?2')} >= m.objetivo
                 AND (SELECT COALESCE(SUM(p.monto), 0) FROM metas_bono_premios p WHERE p.meta_id = m.id) + m.bono <= m.presupuesto
                 AND (m.tope_ganadores IS NULL OR (SELECT COUNT(*) FROM metas_bono_premios p WHERE p.meta_id = m.id) < m.tope_ganadores)`,

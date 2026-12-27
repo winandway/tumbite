@@ -17,7 +17,7 @@ Richard, por Control (27 dic): «una persona de Valencia va a poder trabajar en 
 
 ## Riesgo y consecuencias
 
-No se toca cómo se calculan el precio, la comisión ni el pago: salen de la ciudad del viaje. Encendida, además, mueve dinero sin cambiar sus cálculos: el vecino puede ganar la meta con bono de la ciudad del viaje (que no ve en su app), los días sin cobro del Conductor Fundador van con él, y la parte del Gerente sale del equipo del conductor. No se enciende ninguna pareja hasta que Richard decida las metas y los días sin cobro. La tarifa dinámica sigue contando solo a los conductores de su ciudad. Si la pregunta previa dejara de ser una condición necesaria, habría viajes sin mover (C-DESPACHO-LIVIANO): las dos usan la misma pieza.
+No se toca cómo se calculan el precio, la comisión ni el pago: salen de la ciudad del viaje. Encendida, además, mueve dinero sin cambiar sus cálculos: los días sin cobro del Conductor Fundador van con el conductor y la parte del Gerente sale del equipo del conductor. Los bonos por meta los decidió Richard el 27 dic («Solo los de su ciudad»): van en el papel de promociones. El interruptor lo enciende Control. La tarifa dinámica sigue contando solo a los conductores de su ciudad. Si la pregunta previa dejara de ser una condición necesaria, habría viajes sin mover (C-DESPACHO-LIVIANO): las dos usan la misma pieza.
 
 ## Cómo se vuelve atrás
 
@@ -40,3 +40,5 @@ Qué puede romper:
 ¿Puede esperar a la 1.0?: Sí. Además, antes de encender cualquier pareja hay que decidir qué pasa con las metas con bono y con la comisión entre ciudades. Es dinero.
 
 Nota del autor (después de esta respuesta): el dueño leyó 000cc031090. Luego se corrigió que, al cerrar el servicio en la ciudad del viaje, el vecino deje de recibirlo, y que una ciudad de pruebas no se una con una real. Los papeles y la ayuda ahora dicen lo del dinero.
+
+Decisión de Richard (27 dic 2026, hacia las 23:10 UTC, con botón y transmitida por Control), después de la respuesta del dueño: «Autorizo» a la pregunta «Para que los conductores de Valencia y Guacara compartan viajes, ¿autorizas romper el congelamiento de despacho, viajes y superadmin-pantallas?».

@@ -39,3 +39,5 @@ Qué puede romper:
 ¿Puede esperar a la 1.0?: Sí. Sin la función de despacho la tarjeta no sirve para nada, y esa función puede esperar.
 
 Nota del autor (después de esta respuesta): el dueño leyó 000cc031090. Luego se corrigió que, al cerrar el servicio en la ciudad del viaje, el vecino deje de recibirlo, y que una ciudad de pruebas no se una con una real. Los papeles y la ayuda ahora dicen lo del dinero.
+
+Decisión de Richard (27 dic 2026, hacia las 23:10 UTC, con botón y transmitida por Control), después de la respuesta del dueño: «Autorizo» a la pregunta «Para que los conductores de Valencia y Guacara compartan viajes, ¿autorizas romper el congelamiento de despacho, viajes y superadmin-pantallas?».
