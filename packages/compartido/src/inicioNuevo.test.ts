@@ -354,4 +354,11 @@ describe('Camiones en la cuadrícula del inicio (C-CAMIONES-CLASIFICADOS)', () =
     }
     expect(bannerDeCamiones('es').titulo).toBe('Contrata camiones');
   });
+
+  it('C-CAMIONES-DICE-VENEZUELA: en Venezuela, el texto aprobado; fuera, los dos idiomas dicen Venezuela', () => {
+    expect(bannerDeCamiones('es').texto).toBe('Fletes y mudanzas en tu ciudad');
+    expect(bannerDeCamiones('es', true).texto).toBe('Fletes y mudanzas en Venezuela');
+    expect(bannerDeCamiones('en', true).texto).toBe('Hauling and moving in Venezuela');
+    expect(bannerDeCamiones('es', true).texto.length).toBeLessThanOrEqual(TOPES_BANNER.texto);
+  });
 });

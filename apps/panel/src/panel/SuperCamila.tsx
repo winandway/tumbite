@@ -10,13 +10,14 @@ import {
   useBorrador,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
+import { ArchivoSoporte, type MedioSoporte } from './ArchivoSoporte';
 import { AyudaAqui } from './AyudaAqui';
 import { Insignia } from './diseno/Insignia';
 import { FallosReportados, PreguntasDiagnostico } from './SuperCamilaFallos';
 import { BusquedasDocs } from './SuperDocsBusquedas';
 import { ProblemasRepetidos } from './SuperCamilaProblemas';
 import { AuditorCamila } from './SuperCamilaAuditor';
-import { pedir } from './api';
+import { api, pedir } from './api';
 import { palabra } from './diseno/palabras';
 
 /**
@@ -373,6 +374,7 @@ type HiloLista = {
 type MensajeEquipo = {
   id: string;
   canal: string;
+  medio?: MedioSoporte | null;
   autor: string;
   texto: string;
   creado_en: string;
@@ -940,6 +942,17 @@ function HiloEquipo({ t, idioma, persona }: { t: Textos; idioma: Idioma; persona
               </small>
             </span>
             <span className="camila-texto">{m.texto}</span>
+            {m.medio ? (
+              <ArchivoSoporte
+                mensaje={m}
+                en={idioma === 'en'}
+                ver={() =>
+                  api.verFoto(
+                    `/datos/admin/camila/hilos/${encodeURIComponent(p.id)}/media/${encodeURIComponent(m.id)}`,
+                  )
+                }
+              />
+            ) : null}
           </li>
         ))}
       </ol>

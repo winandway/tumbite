@@ -843,6 +843,9 @@ const INDICES = [
   'CREATE UNIQUE INDEX IF NOT EXISTS envios_enlace_ubicacion ON envios(enlace_ubicacion_huella) WHERE enlace_ubicacion_huella IS NOT NULL',
   'CREATE INDEX IF NOT EXISTS restaurantes_zona_estado ON restaurantes(zona_id, estado, abierto)',
   'CREATE INDEX IF NOT EXISTS restaurantes_zona_celda ON restaurantes(zona_id, geohash)',
+  // C-RELOJ-CON-HOLGURA (27 dic 2026): solo los que están en pausa por falta de señal. El reloj los mira en
+  // cada vuelta y recorría todos los restaurantes. Escribe al pausar y al volver, no con cada señal.
+  'CREATE INDEX IF NOT EXISTS restaurantes_en_pausa ON restaurantes(pausa_aviso_en) WHERE pausa_aviso_en IS NOT NULL',
   'CREATE INDEX IF NOT EXISTS repartidores_zona_celda ON repartidores(zona_id, conectado, geohash)',
   'CREATE INDEX IF NOT EXISTS pedidos_zona_estado ON pedidos(zona_id, estado, creado_en)',
   // C-SOPORTE-RESUELTO-QUEDA: la última vez que se resolvió la conversación de cada persona.
