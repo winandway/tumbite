@@ -180,7 +180,9 @@ describe('C-LUGARES-SANCIONADOS · candado de todas las rutas', () => {
   it('ninguna ruta de emergencia pasa por la regla, se llame como se llame', () => {
     const rutas = [
       ...new Set(
-        app.routes.map((r) => r.path).filter((r) => /emergenc|p[aá]nic|incident|\/ayuda/i.test(r)),
+        app.routes
+          .map((r) => r.path)
+          .filter((r) => /emergenc|p[aá]nic|incident|\/ayuda|\/alerta$/i.test(r)),
       ),
     ].filter((r) => r !== '/datos/admin/videos-ayuda');
     expect(rutas.length).toBeGreaterThan(10);

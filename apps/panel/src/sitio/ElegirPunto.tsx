@@ -79,6 +79,12 @@ export function ElegirPunto({
   const yaCentrado = useRef(punto != null);
   const [estadoGps, setEstadoGps] = useState('');
   const sinServicio = enIdiomaFlex(TEXTO_SIN_SERVICIO_EN_LUGAR, idioma);
+  // Hacia dónde mueve el mapa la pantalla (al abrir, «Estoy aquí» o una sugerencia). Lo que la
+  // persona arrastra NO lo cambia: así el mapa nunca salta de vuelta.
+  const [vista, setVista] = useState<{ centro: Punto; zoom: number }>(() => ({
+    centro: punto ?? centro,
+    zoom: punto ? 17 : 12,
+  }));
   const alCambiar = useRef((p: Punto) => {
     yaCentrado.current = true;
     cambiar(fino(p));
@@ -86,18 +92,16 @@ export function ElegirPunto({
   useEffect(() => {
     alCambiar.current = (p: Punto) => {
       // C-LUGARES-SANCIONADOS: tampoco arrastrando el mapa.
-      if (lugarBloqueado(p)) return setEstadoGps(sinServicio);
+      if (lugarBloqueado(p)) {
+        // El mapa vuelve al último punto bueno: el pin nunca muestra uno distinto del guardado.
+        setVista((v) => ({ centro: punto ?? v.centro, zoom: v.zoom }));
+        return setEstadoGps(sinServicio);
+      }
       setEstadoGps('');
       yaCentrado.current = true;
       cambiar(fino(p));
     };
-  }, [cambiar, sinServicio]);
-  // Hacia dónde mueve el mapa la pantalla (al abrir, «Estoy aquí» o una sugerencia). Lo que la
-  // persona arrastra NO lo cambia: así el mapa nunca salta de vuelta.
-  const [vista, setVista] = useState<{ centro: Punto; zoom: number }>(() => ({
-    centro: punto ?? centro,
-    zoom: punto ? 17 : 12,
-  }));
+  }, [cambiar, sinServicio, punto]);
   // El punto llegó después de abrir (lo escrito se recuperó, regla de los formularios): el mapa va ahí.
   useEffect(() => {
     if (!punto || yaCentrado.current) return;

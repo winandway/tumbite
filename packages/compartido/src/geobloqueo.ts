@@ -123,6 +123,7 @@ const RELLENO_REGION =
 const CIUDADES_A_SECAS = [
   ['CU', 'la habana', 'havana', 'habana', 'varadero', 'santiago de cuba', 'camaguey', 'holguin'],
   ['CU', 'guantanamo', 'guantanamo bay', 'pinar del rio', 'trinidad de cuba', 'trinidad cuba'],
+  ['CU', 'bayamo', 'ciego de avila', 'sancti spiritus', 'guanabacoa', 'isla de la juventud'],
   ['CU', 'matanzas de cuba', 'matanzas cuba', 'cienfuegos cuba', 'santa clara cuba'],
   ['IR', 'tehran', 'teheran'],
   ['KP', 'pyongyang', 'pionyang'],
@@ -139,6 +140,13 @@ const llano = (s: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
+/** Las partes de una dirección, sin las que son solo un código postal («…, Cuba, 10400»). */
+const partesDeDireccion = (texto: string): string[] => {
+  const partes = texto.split(/[,\n，]/).filter((x) => x.trim());
+  const conLetras = partes.filter((x) => !/^[\s\d-]+$/.test(x));
+  return conLetras.length ? conLetras : partes;
+};
+
 /**
  * ¿El país de una dirección (de entrega o de facturación) está bloqueado? Acepta el código ISO
  * («CU»), el nombre del país («Cuba», «Republic of Cuba») o una dirección completa cuya última parte
@@ -147,7 +155,7 @@ const llano = (s: string) =>
 export function paisDeDireccionBloqueado(texto: string | null | undefined): string | null {
   const t = String(texto ?? '').trim();
   if (!t) return null;
-  const partes = t.split(/[,\n，]/).filter((x) => x.trim());
+  const partes = partesDeDireccion(t);
   let ultimo = sinTildes(partes.at(-1) ?? '')
     .replace(/\s+/g, ' ')
     .replace(/[.]+$/, '');
@@ -202,10 +210,7 @@ export function busquedaBloqueada(texto: string | null | undefined): string | nu
  */
 export function ciudadBloqueadaASecas(texto: string | null | undefined): string | null {
   const q = llano(
-    String(texto ?? '')
-      .split(/[,\n，]/)
-      .filter((x) => x.trim())
-      .at(-1) ?? '',
+    (partesDeDireccion(String(texto ?? '')).at(-1) ?? '').replace(/\s\d{5}[\d-]*\s*$/, ''),
   );
   for (const [codigo, ...ciudades] of CIUDADES_A_SECAS)
     if ((ciudades as readonly string[]).includes(q)) return codigo;
@@ -489,6 +494,16 @@ export const TEXTO_SIN_SERVICIO_EN_LUGAR = {
   en: 'There is no service at that location. Enter another address.',
   zh: '该地点暂无服务，请输入其他地址。',
 } as const;
+
+/** El aviso en el idioma de la pantalla (el panel y la app de Flex también van en chino). */
+export function avisoSinServicio(idioma?: string): string {
+  const pagina = (globalThis as { document?: { documentElement?: { lang?: string } } }).document;
+  const de = pagina?.documentElement?.lang ?? '';
+  if (de.startsWith('zh')) return TEXTO_SIN_SERVICIO_EN_LUGAR.zh;
+  return (idioma ?? de).startsWith('es')
+    ? TEXTO_SIN_SERVICIO_EN_LUGAR.es
+    : TEXTO_SIN_SERVICIO_EN_LUGAR.en;
+}
 
 /** El texto de la pantalla y del error «no disponible en tu región», en los dos idiomas. */
 export const TEXTOS_REGION_NO_DISPONIBLE = {

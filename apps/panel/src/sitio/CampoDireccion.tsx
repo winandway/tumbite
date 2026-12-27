@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import {
   type DireccionElegida,
-  TEXTO_SIN_SERVICIO_EN_LUGAR,
+  avisoSinServicio,
   useSugerenciasDireccion,
 } from '@tumbite/compartido';
 import { pedir } from '../panel/api';
@@ -119,11 +119,7 @@ export function CampoDireccion({
       {/* C-LUGARES-SANCIONADOS: se dice que no hay servicio ahí, sin nombrar el lugar. */}
       {s.sinServicio && (
         <span className="sin-servicio-lugar" role="status" data-testid="sin-servicio-lugar">
-          {
-            TEXTO_SIN_SERVICIO_EN_LUGAR[
-              document.documentElement.lang.startsWith('es') ? 'es' : 'en'
-            ]
-          }
+          {avisoSinServicio()}
         </span>
       )}
     </span>
