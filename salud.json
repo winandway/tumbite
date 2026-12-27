@@ -65,8 +65,9 @@
     "rutas": "ok",
     "llegada": "ok",
     "trazo": "ok",
+    "buscadorDirecciones": "ok",
     "capacidad": "ok",
     "respaldo": "ok"
   },
-  "medido": "2026-12-27T09:27:34.213302+00:00"
+  "medido": "2026-12-27T10:34:08.641878+00:00"
 }
