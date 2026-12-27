@@ -9,7 +9,7 @@ import {
   personaPorId,
   sigueSiendoSuCelular,
 } from './memoria';
-import { SIN_RESPUESTA } from './rafaga';
+import { MARCA_AVISO, SIN_RESPUESTA } from './rafaga';
 import { noPideNada } from './retomarCasos';
 
 /**
@@ -55,7 +55,7 @@ export async function retomarTrasEquipo(env: Env, db: D1Database): Promise<Resul
     if (!suelta.meta.changes) continue;
     r.mirados++;
     try {
-      const como = await atender(env, db, f.id);
+      const como = await atender(env, db, f.id, f.humano_hasta);
       if (como === 'contestado') r.contestados++;
       if (como === 'al_equipo') r.alEquipo++;
     } catch (e) {
@@ -65,31 +65,77 @@ export async function retomarTrasEquipo(env: Env, db: D1Database): Promise<Resul
   return r;
 }
 
+/** Lo que Camila manda por su cuenta: no contesta nada de lo que la persona escribió. */
+const esAviso = (marca: string | null) =>
+  marca === MARCA_AVISO || marca === 'aviso_trabada' || Boolean(marca?.startsWith('registro:'));
+/** Respuestas del código a UN mensaje; salen aunque el equipo tenga la conversación. */
+const DIRECTAS = new Set([
+  'baja_whatsapp',
+  'acuse_driver',
+  'verificar_whatsapp',
+  'enlaces_richard',
+]);
+/** Una foto o un documento de una ráfaga (un audio no: ese lo contesta otra cosa). */
+const FOTO_O_PAPEL = /^\((?:mandó|sent) (?:una foto|un documento|a photo|a document)\)$/;
+
+type Suyo = {
+  id: string;
+  texto: string;
+  canal: Canal;
+  herramienta: string | null;
+  reciente: number;
+};
+
+/**
+ * Lo que escribió y nadie contestó desde la última respuesta del equipo (o de Camila, antes de que el equipo la
+ * tomara). Un aviso no contesta nada. Mientras el equipo la tiene, Camila solo da respuestas directas (la baja,
+ * el código, el papel que mandó), que contestan ESE mensaje y no los de antes. Vencidas las 12 horas ya contesta
+ * como siempre, aunque esta vuelta no haya pasado: eso cubre todo lo anterior.
+ */
+async function sinContestar(db: D1Database, personaId: string, hasta: string) {
+  const { results } = await db
+    .prepare(
+      `SELECT id, autor, texto, canal, herramienta, creado_en > datetime('now', '-23 hours') AS reciente,
+                creado_en > ?3 AS vencida
+         FROM camila_mensajes
+        WHERE persona_id = ?1 AND COALESCE(herramienta, '') <> ?2
+          AND rowid > COALESCE((SELECT MAX(rowid) FROM camila_mensajes WHERE persona_id = ?1
+                          AND (autor = 'equipo' OR (autor = 'camila' AND creado_en <= datetime(?3, '-12 hours')))), 0)
+        ORDER BY rowid DESC LIMIT 40`,
+    )
+    .bind(personaId, SIN_RESPUESTA, hasta)
+    .all<Suyo & { autor: string; vencida: number }>();
+  const suyos: Suyo[] = [];
+  let baja = false;
+  for (const m of results.reverse()) {
+    if (m.autor === 'persona') {
+      suyos.push(m);
+      continue;
+    }
+    const vencida = Number(m.vencida) === 1;
+    // Sin marca y con el equipo en la conversación no es una respuesta: es un aviso de antes de marcarlos.
+    if (esAviso(m.herramienta) || (!m.herramienta && !vencida)) continue;
+    if (vencida && !DIRECTAS.has(m.herramienta ?? '')) {
+      suyos.length = 0;
+      continue;
+    }
+    if (m.herramienta === 'baja_whatsapp') baja = true;
+    suyos.pop();
+    // Varias fotos seguidas reciben una sola respuesta: las cubre todas.
+    while (FOTO_O_PAPEL.test(suyos.at(-1)?.texto.trim() ?? '')) suyos.pop();
+  }
+  return { suyos, baja };
+}
+
 async function atender(
   env: Env,
   db: D1Database,
   personaId: string,
+  hasta: string,
 ): Promise<'nada' | 'contestado' | 'al_equipo'> {
   const persona = await personaPorId(db, personaId);
   if (!persona) return 'nada';
-  // Lo que escribió después de la última respuesta de Camila o del equipo. Si no hay nada, nadie espera.
-  const { results: suyos } = await db
-    .prepare(
-      `SELECT id, texto, canal, herramienta, creado_en > datetime('now', '-23 hours') AS reciente
-         FROM camila_mensajes
-        WHERE persona_id = ?1 AND autor = 'persona' AND COALESCE(herramienta, '') <> ?2
-          AND rowid > COALESCE((SELECT MAX(rowid) FROM camila_mensajes WHERE persona_id = ?1 AND autor <> 'persona'), 0)
-        ORDER BY rowid DESC LIMIT 20`,
-    )
-    .bind(personaId, SIN_RESPUESTA)
-    .all<{
-      id: string;
-      texto: string;
-      canal: Canal;
-      herramienta: string | null;
-      reciente: number;
-    }>();
-  suyos.reverse();
+  const { suyos, baja } = await sinContestar(db, personaId, hasta);
   const ultimo = suyos.at(-1);
   if (!ultimo || suyos.every((x) => noPideNada(x.texto) && !SOLO_NUMERO.test(x.texto.trim())))
     return 'nada';
@@ -97,6 +143,8 @@ async function atender(
   const canales = canalesParaElModelo(persona);
   const canal = ultimo.canal;
   const puede =
+    // Pidió la baja en ese rato: Camila no le escribe; si dejó una pregunta, la ve el equipo.
+    !baja &&
     (canal === 'whatsapp' || canal === 'app' || canal === 'web') &&
     // Un archivo que nadie ha visto no se contesta a ciegas, aunque además haya escrito.
     !suyos.some((x) => SOLO_ARCHIVO.test(x.texto.trim()) || SOLO_NUMERO.test(x.texto.trim())) &&
@@ -107,14 +155,22 @@ async function atender(
     .map((x) => x.texto)
     .join('\n')
     .slice(-2000);
+  let laTomaron = false;
   if (puede) {
     const res = await recibirMensaje(env, db, persona, canal, texto, {
       retomar: { mensajeId: ultimo.id },
+      // Si el equipo la tomó otra vez mientras Camila pensaba, contesta el equipo: ella no manda nada.
+      antesDeContestar: async () => {
+        const ahora = await personaPorId(db, personaId);
+        laTomaron = Boolean(ahora?.humano_hasta);
+        if (laTomaron) throw new Error('la tomó el equipo');
+      },
       ...(canal === 'app' && ultimo.herramienta ? { avisoIa: ultimo.herramienta } : {}),
     }).catch((e: unknown) => {
-      console.error('camila tras el equipo: no pudo contestar', personaId, e);
+      if (!laTomaron) console.error('camila tras el equipo: no pudo contestar', personaId, e);
       return null;
     });
+    if (laTomaron) return 'nada';
     if (res?.respuesta && res.salida?.enviado !== false) return 'contestado';
   }
   // Nadie más lo tiene: queda con el equipo (si ya hay un caso abierto, sigue ese).

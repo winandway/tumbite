@@ -13,6 +13,8 @@ const MINUTOS_JUNTOS = 3;
 export const MINUTOS_JUNTOS_RETOMADO = 30;
 /** Lo que se guarda sin contestar (sticker, respuesta automática de un negocio). */
 export const SIN_RESPUESTA = 'sin_respuesta';
+/** C-CAMILA-NADIE-SIN-RESPUESTA: lo que Camila manda por su cuenta («Ana se registró en tu equipo»); no contesta nada. */
+export const MARCA_AVISO = 'aviso';
 
 export async function esperarRafaga(env: Env) {
   const ms = Number(env.CAMILA_RAFAGA_MS ?? ESPERA_RAFAGA_MS);
