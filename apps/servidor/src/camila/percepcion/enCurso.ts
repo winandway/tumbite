@@ -168,9 +168,8 @@ export async function atenderAudio(
       // Un número sin cuenta se atiende como visitante: sin herramientas ni datos de cuenta.
       sinCuenta: !persona.usuario_id,
     });
-    // La respuesta no salió, o no se entendió su audio y ya se le había dicho lo mismo: lo ve el equipo.
-    if (r.salida?.enviado === false || (r.silencio === 'repetido' && !texto))
-      await casoDelAudio(env, db, persona, { ...f, texto });
+    // La respuesta no salió: lo ve el equipo.
+    if (r.salida?.enviado === false) await casoDelAudio(env, db, persona, { ...f, texto });
     return await terminar();
   } catch (e) {
     if (e instanceof ReservaPerdida) return false;

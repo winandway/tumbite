@@ -312,15 +312,45 @@ describe('C-CAMILA-AUDIO-SIN-ESPERA', () => {
     expect(await s.contar('whatsapp_en_curso')).toBe(0);
   });
 
-  it('INSISTE Y NO SE ENTIENDE: no se le repite la frase; el segundo audio queda en un caso', async () => {
+  it.each([
+    ['cancelar', 'el formulario'],
+    ['04121234567', 'el dato suelto'],
+  ])('NO AVANZA DOS VECES: «%s» ya pasó por %s en la vuelta cortada', async (texto) => {
     const s = await armar();
-    motor(() => Promise.reject(new Error('el motor no contesta')));
-    await s.entra([nota]);
+    await s.apuntado(1);
+    await s.m.DB.prepare(
+      "INSERT INTO camila_formularios (persona_id, tipo, campo, datos_json) SELECT persona_id, 'postulacion', 'documento', '{\"_idioma\":\"es\"}' FROM whatsapp_en_curso",
+    ).run();
+    if (texto !== 'cancelar') await s.m.DB.prepare('DELETE FROM camila_formularios').run();
+    await s.m.DB.prepare('UPDATE whatsapp_en_curso SET oido = 1, texto = ?').bind(texto).run();
+    await s.m.DB.prepare(
+      `INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en)
+       SELECT mensaje_id, persona_id, 'whatsapp', 'persona', texto, datetime('now', '-5 minutes') FROM whatsapp_en_curso`,
+    ).run();
+    expect(await retomarAudios(s.env, s.m.DB)).toBe(1);
+    expect(await s.contar('camila_formularios')).toBe(texto === 'cancelar' ? 1 : 0);
+    const dichas = await s.de('camila');
+    expect(dichas).toHaveLength(1);
+    expect(dichas[0]!.herramienta ?? '').not.toMatch(/^(dato_suelto|formulario)/);
+  });
+
+  it('VARIOS SEGUIDOS: el reloj retoma tres en una vuelta y la persona recibe una sola respuesta', async () => {
+    const s = await armar();
+    const oidos = ['Se queda en blanco.', 'Pasa con el mapa.', 'Desde ayer.'];
+    let n = 0;
+    motor(() => dijo(oidos[n++ % oidos.length]!));
+    await s.apuntado(1);
+    for (const otro of ['wamid.voz2', 'wamid.voz3'])
+      await s.m.DB.prepare(
+        `INSERT INTO whatsapp_en_curso (wamid, persona_id, media_id, mensaje_id, marca, tomas, reservado_en)
+         SELECT ?1, persona_id, media_id, ?1, marca, tomas, reservado_en FROM whatsapp_en_curso WHERE wamid = 'wamid.voz'`,
+      )
+        .bind(otro)
+        .run();
+    expect(await retomarAudios(s.env, s.m.DB)).toBe(3);
+    expect(await s.contar('whatsapp_en_curso')).toBe(0);
+    expect((await s.de('persona')).map((x) => x.texto).sort()).toEqual([...oidos].sort());
     expect(s.meta.salidas).toHaveLength(1);
-    expect(await s.contar('camila_casos')).toBe(0);
-    await s.entra([{ ...nota, id: 'wamid.voz2' }]);
-    expect(s.meta.salidas).toHaveLength(1);
-    expect(await s.contar('camila_casos')).toBe(1);
   });
 
   it('EL RELOJ lo retoma por su ruta, y sin nada pendiente no escribe', async () => {

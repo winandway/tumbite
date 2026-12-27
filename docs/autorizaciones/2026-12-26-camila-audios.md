@@ -52,9 +52,9 @@ Sin publicar nada: quitar el ajuste `CAMILA_ESCUCHA_MOTOR` deja a Camila pidiend
 ## Respuesta del dueño
 
 Contesta: revisor-calidad
-Qué gana: Camila escucha las notas de voz del soporte (31 audios de 25 personas sin escuchar en treinta días, según el papel) y deja de contestar como si hubiera visto u oído archivos que no abrió.
-Qué puede romper: un texto mandado tras el audio puede recibir respuesta aparte, y el motor oye sin marcar dudas, así que algo mal oído entra como cierto; nunca se ha llamado de verdad.
-¿Puede esperar a la 1.0?: No, porque Richard lo ordenó con las palabras de descongelamiento; entra con la verificación en verde sobre el commit final.
+Qué gana: Camila escucha las notas de voz del soporte, el aviso se contesta sin esperar al motor, lo que se corta se retoma junto con el texto que esperaba, y deja de contestar como si hubiera visto u oído archivos que no abrió.
+Qué puede romper: el motor oye sin marcar dudas y nunca se ha llamado de verdad; un corte puede hacer pagar dos veces un audio, adelantar una pregunta de un reporte a medias o dejar un caso en vez de respuesta; un audio que tarda depende del reloj para contestarse.
+¿Puede esperar a la 1.0?: No, porque Richard ordenó la escucha con las palabras de descongelamiento; entra solo con la verificación en verde sobre el commit final.
 
 Nota del autor: hubo dos revisiones. La primera devolvió el cambio con nueve defectos; la segunda, con tres puntos (el filtro de frases de relleno comparando el tramo entero, y las pruebas de solo personas en otra ficha y de la base fallando al anotar). Los tres van en el commit siguiente a esa respuesta, junto con la espera del motor de vuelta a veinticinco segundos, como recomendó el dueño. El audio seguido de texto con dos respuestas queda como límite conocido, aceptado por el dueño (ficha de REA, sección 8). Las pruebas nuevas están sin comprobar en local: las corre la nube.
 
