@@ -184,6 +184,7 @@ La pantalla dice que las cifras están en observación hasta que el equipo revis
 - Una vuelta por hora en el reloj, con un tope de asuntos por vuelta. El avance sube solo cuando la vuelta terminó entera; si se corta, se relee el mismo tramo.
 - Si el último mensaje leído ya no está, o cambió de lugar en la tabla, se releen los últimos 30 días. Releer no crea ni cambia nada.
 - Solo escribe si algo cambió. Sin cambios, cero escrituras.
+- Cuánto lee una vuelta: ninguna consulta recorre una tabla entera; la única sin índice corta en la primera fila que sirve. Con los volúmenes del 27 de diciembre, el techo calculado de una vuelta llena está por debajo de 25.000 filas leídas y de 800 escritas. El repaso de 30 días se reparte en unas 7 vueltas de una hora. Es un cálculo con los planes de consulta: la cifra real se lee en el estado del reloj al servirse.
 - Cada base (la central y la de cada estado) tiene su vuelta y su avance. Al mudar un estado, los asuntos van con la ficha de su persona. Que viajen también sus mensajes y sus casos es de otro cambio, y los dos funcionan por separado.
 - La primera vez repasa 30 días, por partes.
 - Se apaga con un ajuste del equipo. Camila no tiene herramienta para cambiarlo.
