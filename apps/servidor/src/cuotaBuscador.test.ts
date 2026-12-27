@@ -1,0 +1,258 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PIEZAS_DE_OPERACION } from './aprobadosNoElegibles';
+import { usarTransporteCorreo } from './correo';
+import {
+  MUESTRA,
+  TOPE_SUGERENCIAS_DIA,
+  azarSugerencias,
+  claveAvisoSugerencias,
+  claveContadorSugerencias,
+  diaDeCuota,
+  topeSugerenciasDia,
+} from './cuotaBuscador';
+import type { Env } from './env';
+import { mundo } from './pruebas/ayuda';
+
+/**
+ * C-BUSCADOR-CUOTA (27 dic 2026, Gerencia) — todos los países. Ese día se agotó el tope diario de
+ * sugerencias de Google: el buscador dio 503 siete minutos y la salud siguió diciendo «ok».
+ */
+const LLAVE = 'llave-de-prueba-de-google-places-123';
+const azarReal = azarSugerencias.siguiente;
+const BUSCAR = '/datos/lugares/sugerencias?q=Chacao&pais=VE';
+const PUNTO = '/datos/lugares/punto/ChIJ_prueba_123';
+
+type Respuesta = () => Response | Promise<Response>;
+const bien: Respuesta = () =>
+  Response.json({
+    suggestions: [
+      { placePrediction: { placeId: 'ChIJ_prueba_123', text: { text: 'Chacao, Caracas' } } },
+    ],
+  });
+const puntoBien: Respuesta = () =>
+  Response.json({
+    location: { latitude: 10.49, longitude: -66.85 },
+    formattedAddress: 'Chacao, Caracas, Venezuela',
+  });
+const error =
+  (estado: number, details: { reason: string }[] = []): Respuesta =>
+  () =>
+    Response.json({ error: { code: estado, details } }, { status: estado });
+
+function escenario(extra: Record<string, unknown> = {}) {
+  const google = { sugerencias: bien, punto: puntoBien, llamadas: 0 };
+  const original = globalThis.fetch;
+  vi.stubGlobal('fetch', async (url: RequestInfo | URL, init?: RequestInit) => {
+    const u = String(url);
+    if (!u.includes('googleapis.com')) return original(url, init);
+    google.llamadas++;
+    return u.includes(':autocomplete') ? google.sugerencias() : google.punto();
+  });
+  const correos: { asunto: string; texto: string }[] = [];
+  const correo = { falla: false };
+  usarTransporteCorreo(async (_e, init) => {
+    const c = JSON.parse(String(init.body)) as { subject: string; text: string };
+    correos.push({ asunto: c.subject, texto: c.text });
+    return correo.falla
+      ? new Response('{"success":false}', { status: 500 })
+      : new Response('{"success":true}', { status: 200 });
+  });
+  const m = mundo({
+    GOOGLE_PLACES_KEY: LLAVE,
+    YAD_TOKEN: 'x'.repeat(40),
+    ADMIN_CORREOS: 'equipo@ejemplo.com',
+    ...extra,
+  });
+  const n = async (clave: string) =>
+    (
+      await m.DB.prepare('SELECT n FROM contadores WHERE clave = ?')
+        .bind(clave)
+        .first<{ n: number }>()
+    )?.n ?? 0;
+  /** Deja el contador del día en `van`, como si ya se hubiera buscado eso. */
+  const ponerVan = async (van: number) => {
+    await m.llamar('GET', '/datos/lugares/estado'); // la base nace con la primera petición
+    await m.DB.prepare('INSERT OR REPLACE INTO contadores (clave, n) VALUES (?, ?)')
+      .bind(claveContadorSugerencias(), van)
+      .run();
+  };
+  const avisos = () => correos.filter((c) => c.asunto.includes('tope diario'));
+  const salud = async () => (await m.llamar('GET', '/datos/salud')).datos;
+  return { m, google, correos, correo, avisos, n, ponerVan, salud };
+}
+
+describe('C-BUSCADOR-CUOTA · el aviso cerca del tope', () => {
+  // Cada búsqueda cae en la muestra: suma MUESTRA.
+  beforeEach(() => {
+    azarSugerencias.siguiente = () => 0;
+  });
+  afterEach(() => {
+    azarSugerencias.siguiente = azarReal;
+    usarTransporteCorreo(null);
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('avisa al equipo una sola vez en la búsqueda que llega al 70 %, y no antes', async () => {
+    const e = escenario({ TOPE_SUGERENCIAS_DIA: '1000' });
+    await e.ponerVan(680);
+    expect((await e.m.llamar('GET', BUSCAR)).estado).toBe(200);
+    expect(e.avisos(), '690 de 1.000 todavía no').toHaveLength(0);
+    await e.m.llamar('GET', BUSCAR);
+    expect(e.avisos(), '700 de 1.000 es el 70 %').toHaveLength(1);
+    expect(e.avisos()[0]?.asunto).toContain('70 %');
+    expect(e.avisos()[0]?.texto).toContain('producción y pruebas');
+    await e.m.llamar('GET', BUSCAR);
+    await e.m.llamar('GET', BUSCAR);
+    expect(e.avisos(), 'una vez por día').toHaveLength(1);
+  });
+
+  it('el tope sale de la configuración: 8.000 si no se dice otro', () => {
+    expect(TOPE_SUGERENCIAS_DIA).toBe(8_000);
+    expect(topeSugerenciasDia({} as Env)).toBe(8_000);
+    expect(topeSugerenciasDia({ TOPE_SUGERENCIAS_DIA: '12000' } as Env)).toBe(12_000);
+    expect(topeSugerenciasDia({ TOPE_SUGERENCIAS_DIA: 'mucho' } as Env)).toBe(8_000);
+  });
+
+  it('el día es el de la cuota: cambia a medianoche del Pacífico, no a medianoche UTC', () => {
+    // El agotamiento del 27 dic a las 04:28 UTC era todavía el 26 para la cuota.
+    expect(diaDeCuota(new Date('2026-12-27T04:28:00Z'))).toBe('2026-12-26');
+    expect(diaDeCuota(new Date('2026-12-27T07:59:00Z'))).toBe('2026-12-26');
+    expect(diaDeCuota(new Date('2026-12-27T08:00:00Z'))).toBe('2026-12-27');
+    // Con el horario de verano, a las 07:00 UTC.
+    expect(diaDeCuota(new Date('2026-07-01T07:00:00Z'))).toBe('2026-07-01');
+  });
+
+  it('cuenta por muestra: solo escribe una de cada diez búsquedas, y esa suma diez', async () => {
+    const e = escenario();
+    azarSugerencias.siguiente = () => 1 / MUESTRA;
+    await e.m.llamar('GET', BUSCAR);
+    expect(await e.n(claveContadorSugerencias())).toBe(0);
+    azarSugerencias.siguiente = () => 0.0999;
+    await e.m.llamar('GET', BUSCAR);
+    expect(await e.n(claveContadorSugerencias())).toBe(MUESTRA);
+    // Elegir la dirección gasta otra cuota: no cuenta aquí.
+    await e.m.llamar('GET', PUNTO);
+    expect(await e.n(claveContadorSugerencias())).toBe(MUESTRA);
+  });
+
+  it('si el correo no sale, no se pierde el aviso: la siguiente búsqueda contada lo reintenta', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const e = escenario({ TOPE_SUGERENCIAS_DIA: '1000' });
+    await e.ponerVan(900);
+    e.correo.falla = true;
+    expect((await e.m.llamar('GET', BUSCAR)).estado).toBe(200);
+    expect(await e.n(claveAvisoSugerencias()), 'queda sin marcar').toBe(0);
+    e.correo.falla = false;
+    const antes = e.avisos().length;
+    await e.m.llamar('GET', BUSCAR);
+    expect(e.avisos()).toHaveLength(antes + 1);
+    expect(await e.n(claveAvisoSugerencias())).toBe(1);
+  });
+
+  it('si no se puede contar, el buscador responde igual y queda en el registro', async () => {
+    const registro = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const e = escenario();
+    await e.ponerVan(0);
+    await e.m.DB.prepare(
+      `CREATE TRIGGER no_cuenta BEFORE UPDATE ON contadores
+        WHEN NEW.clave LIKE 'buscador-%' BEGIN SELECT RAISE(ABORT, 'sin base'); END`,
+    ).run();
+    const r = await e.m.llamar('GET', BUSCAR);
+    expect(r.estado).toBe(200);
+    expect(r.datos.sugerencias).toHaveLength(1);
+    expect(registro.mock.calls.some((c) => String(c[0]).startsWith('buscador:'))).toBe(true);
+  });
+});
+
+describe('C-BUSCADOR-CUOTA · la salud lo muestra', () => {
+  beforeEach(() => {
+    azarSugerencias.siguiente = () => 0.99;
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    azarSugerencias.siguiente = azarReal;
+    usarTransporteCorreo(null);
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('cuota agotada: roja, avisa la causa, y vuelve a «ok» solo cuando el buscador responde', async () => {
+    const e = escenario();
+    await e.m.llamar('GET', BUSCAR);
+    expect((await e.salud()).piezas.buscadorDirecciones).toBe('ok');
+
+    e.google.sugerencias = error(429);
+    expect((await e.m.llamar('GET', BUSCAR)).estado).toBe(503);
+    const llamadas = e.google.llamadas;
+    const roja = await e.salud();
+    expect(roja.piezas.buscadorDirecciones).toBe('error');
+    expect(roja.detalles.buscadorDirecciones).toEqual({ rechazos: { sugerencias: 429 } });
+    const aviso = e.correos.filter((c) => c.asunto.includes('buscadorDirecciones'));
+    expect(aviso).toHaveLength(1);
+    expect(aviso[0]?.texto).toContain('se agotó la cuota');
+
+    // Google ya respondería, pero nadie ha buscado: sigue roja, y la salud no le pregunta a Google.
+    e.google.sugerencias = bien;
+    expect((await e.salud()).piezas.buscadorDirecciones).toBe('error');
+    expect(e.google.llamadas).toBe(llamadas);
+
+    await e.m.llamar('GET', BUSCAR);
+    const verde = await e.salud();
+    expect(verde.piezas.buscadorDirecciones).toBe('ok');
+    expect(verde.detalles.buscadorDirecciones).toBeUndefined();
+  });
+
+  it('la lista que responde no tapa que elegir la dirección está rechazado', async () => {
+    const e = escenario();
+    e.google.punto = error(429);
+    expect((await e.m.llamar('GET', PUNTO)).estado).toBe(503);
+    await e.m.llamar('GET', BUSCAR);
+    expect((await e.salud()).piezas.buscadorDirecciones).toBe('error');
+    e.google.punto = puntoBien;
+    await e.m.llamar('GET', PUNTO);
+    expect((await e.salud()).piezas.buscadorDirecciones).toBe('ok');
+  });
+
+  it.each([
+    ['sin permiso', error(403)],
+    ['llave inválida (Google contesta 400)', error(400, [{ reason: 'API_KEY_INVALID' }])],
+    ['Google caído', error(503)],
+  ])('otro rechazo también se ve: %s', async (_nombre, respuesta) => {
+    const e = escenario();
+    e.google.sugerencias = respuesta;
+    await e.m.llamar('GET', BUSCAR);
+    expect((await e.salud()).piezas.buscadorDirecciones).toBe('error');
+  });
+
+  it('una búsqueda mal escrita (400) o un lugar que no existe (404) no la ponen en rojo', async () => {
+    const e = escenario();
+    e.google.sugerencias = error(400, [{ reason: 'OTRO' }]);
+    e.google.punto = error(404);
+    await e.m.llamar('GET', BUSCAR);
+    await e.m.llamar('GET', PUNTO);
+    expect((await e.salud()).piezas.buscadorDirecciones).toBe('ok');
+  });
+
+  it('mientras sigue el rechazo no se escribe otra vez, y lo rechazado no cuenta para el tope', async () => {
+    const e = escenario();
+    azarSugerencias.siguiente = () => 0;
+    e.google.sugerencias = error(429);
+    await e.m.llamar('GET', BUSCAR);
+    await e.m.DB.prepare(
+      `CREATE TRIGGER sin_escribir BEFORE UPDATE ON contadores
+        WHEN NEW.clave LIKE 'buscador-%' BEGIN SELECT RAISE(ABORT, 'escribió'); END`,
+    ).run();
+    const registro = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    registro.mockClear();
+    await e.m.llamar('GET', BUSCAR);
+    expect(registro.mock.calls.filter((c) => String(c[0]).startsWith('buscador:'))).toEqual([]);
+    expect(await e.n(claveContadorSugerencias())).toBe(0);
+  });
+
+  it('avisa sin tumbar el sitio; sin la llave queda «pendiente»', async () => {
+    expect(PIEZAS_DE_OPERACION.has('buscadorDirecciones')).toBe(true);
+    const e = escenario({ GOOGLE_PLACES_KEY: undefined });
+    expect((await e.salud()).piezas.buscadorDirecciones).toBe('pendiente');
+  });
+});

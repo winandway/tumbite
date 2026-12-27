@@ -13,6 +13,7 @@ import {
 } from '@tumbite/compartido';
 import { zonaPara, zonaParaCuenta } from './zonas';
 import { ErrorDatos, errorLugarBloqueado } from '../validar';
+import { trasBuscar } from '../cuotaBuscador';
 import {
   PREFIJO_LUGAR_PROPIO,
   PREFIJO_TABULADOR,
@@ -103,8 +104,8 @@ lugares.get('/lugares/sugerencias', async (c) => {
       : ciudad
         ? { lat: ciudad.lat, lng: ciudad.lng }
         : puntoDeLaConexion(c.req.raw);
-  const pedir = (restringir: boolean) =>
-    fetch('https://places.googleapis.com/v1/places:autocomplete', {
+  const pedir = async (restringir: boolean) => {
+    const resp = await fetch('https://places.googleapis.com/v1/places:autocomplete', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'X-Goog-Api-Key': k },
       body: JSON.stringify({
@@ -133,6 +134,10 @@ lugares.get('/lugares/sugerencias', async (c) => {
       console.error('lugares: Google no respondió', e);
       return null;
     });
+    // C-BUSCADOR-CUOTA: cuenta por muestra, avisa cerca del tope y anota si Google rechazó.
+    await trasBuscar(c.env, 'sugerencias', resp);
+    return resp;
+  };
   const r = await pedir(true);
   if (!r?.ok) {
     if (r) console.error('lugares: Google respondió', r.status);
@@ -224,6 +229,7 @@ lugares.get('/lugares/punto/:id', async (c) => {
     console.error('lugares: Google no respondió', e);
     return null;
   });
+  await trasBuscar(c.env, 'punto', r);
   if (!r?.ok)
     throw new ErrorDatos(
       'No pudimos buscar la dirección. Marca el punto en el mapa.',
