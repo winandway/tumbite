@@ -316,6 +316,34 @@ describe('C-CAMIONES-DICE-VENEZUELA: quien está fuera lo lee arriba', () => {
   });
 });
 
+describe('C-CAMIONES-LEVES-ANDROID: la hilera de ciudades empieza por la elegida', () => {
+  it('la elegida va de primera y no falta ninguna; al tocar otra, esa pasa adelante', async () => {
+    const ciudades = ['Acarigua', 'Caracas', 'Valencia'].map((nombre) => ({
+      id: `z-${nombre}`,
+      nombre,
+      pais: 'VE',
+      lat: 10,
+      lng: -68,
+    }));
+    params.valor = { zona: 'z-Valencia' };
+    pedir.mockImplementation(async (_: string, ruta: string) =>
+      ruta === '/datos/camiones/ciudades'
+        ? { desdeFuera: false, ciudades }
+        : { camiones: [], cargas: [], contratos: [], zona: null },
+    );
+    render(createElement(PantallaCamiones));
+    const hilera = () =>
+      [...screen.getByTestId('camiones-cambiar-ciudad').children].map((x) => x.textContent);
+    await screen.findByTestId('camiones-cambiar-ciudad');
+    expect(hilera()).toEqual(['Valencia', 'Acarigua', 'Caracas']);
+    const antes = screen.getByTestId('camiones-cambiar-ciudad');
+    fireEvent.click(screen.getByTestId('camiones-chip-z-Caracas'));
+    await waitFor(() => expect(hilera()).toEqual(['Caracas', 'Acarigua', 'Valencia']));
+    // La hilera es nueva: vuelve al principio, donde está la elegida.
+    expect(screen.getByTestId('camiones-cambiar-ciudad')).not.toBe(antes);
+  });
+});
+
 describe('C-CAMIONES-DICE-VENEZUELA: el banner del inicio', () => {
   it('recibe del servidor si la persona está fuera', () => {
     const inicio = readFileSync(join(import.meta.dirname, '..', 'Inicio.tsx'), 'utf8');
