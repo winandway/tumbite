@@ -1,13 +1,25 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { createElement } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 /** C-CAMIONES-AVISO-DICE-DONDE (27 dic 2026) — Venezuela. El enlace del correo cuando la carga ya es su flete. */
-const { pedir } = vi.hoisted(() => ({ pedir: vi.fn() }));
+const { pedir, oyen, ventana } = vi.hoisted(() => ({
+  pedir: vi.fn(),
+  oyen: new Map<string, (e: unknown) => void>(),
+  ventana: { height: 914, fontScale: 1 },
+}));
 vi.mock('react-native', () => ({
   View: (p: { children?: never }) => createElement('div', null, p.children),
   Pressable: () => null,
+  Platform: { OS: 'android' },
+  Keyboard: {
+    addListener: (n: string, f: (e: unknown) => void) => {
+      oyen.set(n, f);
+      return { remove: () => undefined };
+    },
+  },
+  useWindowDimensions: () => ventana,
 }));
 vi.mock('@tumbite/movil', async () => {
   const { useEffect } = await import('react');
@@ -17,7 +29,7 @@ vi.mock('@tumbite/movil', async () => {
   return {
     useSesion: () => ({ api, idioma: 'es', usuario }),
     useSondeo: (f: () => unknown) => useEffect(() => void f(), [f]),
-    AnchoDriver: nada,
+    AnchoDriver: () => createElement('i', null, 'pestañas'),
     AvisoCorreo: nada,
     CabeceraDriverPantalla: nada,
     Icono: nada,
@@ -64,6 +76,27 @@ beforeEach(() => {
   cleanup();
   pedir.mockReset();
 });
+
+it.each([
+  ['en un teléfono alto con letra normal se quedan', 914, 1, true],
+  ['en uno bajo (360 × 640) se recogen', 640, 1, false],
+  ['con la letra al doble se recogen', 914, 2, false],
+])(
+  'C-CAMIONES-LEVES-ANDROID: las pestañas con el teclado abierto: %s',
+  async (_n, height, fontScale, quedan) => {
+    Object.assign(ventana, { height, fontScale });
+    abrir(['c1'], []);
+    expect(await screen.findByText('cargas c1')).toBeTruthy();
+    const lista = screen.getByText('cargas c1');
+    expect(screen.queryByText('pestañas')).not.toBeNull();
+    act(() => oyen.get('keyboardDidShow')?.({ endCoordinates: { height: 270, screenY: 370 } }));
+    expect(screen.queryByText('pestañas') !== null).toBe(quedan);
+    // La lista es la misma: si se montara otra vez, se perdería la casilla donde escribe.
+    expect(screen.getByText('cargas c1')).toBe(lista);
+    act(() => oyen.get('keyboardDidHide')?.({}));
+    expect(screen.queryByText('pestañas')).not.toBeNull();
+  },
+);
 
 it('si la carga del enlace ya es su flete, abre ese flete', async () => {
   abrir(['c2'], [{ id: 'a1', cargaId: 'c1' }]);

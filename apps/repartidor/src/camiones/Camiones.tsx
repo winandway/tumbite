@@ -26,6 +26,7 @@ import type {
 } from './logica';
 import { cerrarCorreo, correoCerrado, marcarVistas } from './memoriaCargas';
 import { type Fallo, falloDe, useTextos } from './piezas';
+import { useRecogerArriba } from './teclado';
 
 const CADA_MS = 30_000;
 
@@ -108,6 +109,9 @@ export function Camiones({
     };
   }, [api, seccion]);
 
+  // Si lo que escribe es su correo, esa franja no se puede recoger.
+  const recogido = useRecogerArriba() && seccion === 'cargas' && !confirmando;
+
   const abierta = chat ? cargas?.cargas.find((c) => c.id === chat.cargaId) : undefined;
   const nombre = chat?.cliente ?? abierta?.cliente;
   const volver = () => {
@@ -142,64 +146,66 @@ export function Camiones({
         />
       ) : (
         <>
-          <AnchoDriver estilo={{ paddingHorizontal: 16, paddingTop: 12 }}>
-            <SegmentadoDriver
-              opciones={[
-                { clave: 'cargas', texto: t.cargas },
-                { clave: 'fletes', texto: t.fletes },
-                { clave: 'aviso', texto: t.aviso },
-              ]}
-              activa={seccion}
-              alElegir={setSeccion}
-            />
-            {!correoOculto && (confirmando || ficha?.correoConfirmado === false) ? (
-              // Una línea que se toca o se cierra para siempre: nunca le quita la pantalla a las cargas.
-              <View
-                testID="camiones-correo"
-                style={{ flexDirection: 'row', alignItems: 'flex-start', paddingTop: 4 }}
-              >
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  {confirmando ? (
-                    // La misma franja con la que Driver ya confirma el correo: reenviar, cambiarlo y listo.
-                    <AvisoCorreo margenLateral={0} />
-                  ) : (
-                    <Pressable
-                      onPress={() => setConfirmando(true)}
-                      accessibilityRole="button"
-                      testID="camiones-confirmar-correo"
-                      style={{ minHeight: 44, justifyContent: 'center' }}
-                    >
-                      <Text style={LETRA.secundario}>
-                        <Text style={{ fontWeight: '600', textDecorationLine: 'underline' }}>
-                          {t.correoEnlace}
+          {recogido ? null : (
+            <AnchoDriver estilo={{ paddingHorizontal: 16, paddingTop: 12 }}>
+              <SegmentadoDriver
+                opciones={[
+                  { clave: 'cargas', texto: t.cargas },
+                  { clave: 'fletes', texto: t.fletes },
+                  { clave: 'aviso', texto: t.aviso },
+                ]}
+                activa={seccion}
+                alElegir={setSeccion}
+              />
+              {!correoOculto && (confirmando || ficha?.correoConfirmado === false) ? (
+                // Una línea que se toca o se cierra para siempre: nunca le quita la pantalla a las cargas.
+                <View
+                  testID="camiones-correo"
+                  style={{ flexDirection: 'row', alignItems: 'flex-start', paddingTop: 4 }}
+                >
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    {confirmando ? (
+                      // La misma franja con la que Driver ya confirma el correo: reenviar, cambiarlo y listo.
+                      <AvisoCorreo margenLateral={0} />
+                    ) : (
+                      <Pressable
+                        onPress={() => setConfirmando(true)}
+                        accessibilityRole="button"
+                        testID="camiones-confirmar-correo"
+                        style={{ minHeight: 44, justifyContent: 'center' }}
+                      >
+                        <Text style={LETRA.secundario}>
+                          <Text style={{ fontWeight: '600', textDecorationLine: 'underline' }}>
+                            {t.correoEnlace}
+                          </Text>
+                          {t.correoLinea}
                         </Text>
-                        {t.correoLinea}
-                      </Text>
+                      </Pressable>
+                    )}
+                  </View>
+                  {confirmando ? null : (
+                    <Pressable
+                      onPress={() => {
+                        setCorreoOculto(true);
+                        void cerrarCorreo(uid);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={t.cerrar}
+                      testID="camiones-correo-cerrar"
+                      style={{
+                        width: 44,
+                        height: 44,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Icono nombre="close" tamano={20} color={COLOR.textoSuave} />
                     </Pressable>
                   )}
                 </View>
-                {confirmando ? null : (
-                  <Pressable
-                    onPress={() => {
-                      setCorreoOculto(true);
-                      void cerrarCorreo(uid);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={t.cerrar}
-                    testID="camiones-correo-cerrar"
-                    style={{
-                      width: 44,
-                      height: 44,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Icono nombre="close" tamano={20} color={COLOR.textoSuave} />
-                  </Pressable>
-                )}
-              </View>
-            ) : null}
-          </AnchoDriver>
+              ) : null}
+            </AnchoDriver>
+          )}
           <View style={{ flex: 1 }}>
             {seccion === 'cargas' ? (
               <CargasPublicadas

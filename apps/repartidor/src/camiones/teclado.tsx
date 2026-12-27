@@ -18,6 +18,7 @@ import {
   type TextInput,
   View,
   type ViewStyle,
+  useWindowDimensions,
 } from 'react-native';
 
 /**
@@ -63,6 +64,16 @@ export function useTeclado(): TecladoAbierto | null {
     };
   }, []);
   return teclado;
+}
+
+/**
+ * En un teléfono bajo, o con la letra grande, lo de arriba (pestañas y avisos) se recoge mientras el teclado
+ * está abierto: en 320 × 568 con la letra al doble no dejaba ver ni el botón. Al cerrarlo, vuelve.
+ */
+export function useRecogerArriba(): boolean {
+  const teclado = useTeclado();
+  const { height, fontScale } = useWindowDimensions();
+  return teclado !== null && (height < 700 || fontScale > 1.3);
 }
 
 /** El teclado cabe de sobra en esta parte de abajo de la pantalla, mientras no se sabe su alto. */

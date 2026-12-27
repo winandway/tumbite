@@ -46,6 +46,7 @@ vi.mock('react-native', () => {
       p.children,
     );
   return {
+    useWindowDimensions: () => ({ height: 914, fontScale: 1 }),
     View: caja,
     ScrollView: (p: P) =>
       createElement('div', { 'data-testid': p.testID, onScroll: p.onScroll }, p.children),

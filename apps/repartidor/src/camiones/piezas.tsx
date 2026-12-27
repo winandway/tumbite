@@ -253,9 +253,11 @@ export function DatosDeCarga({
         <View
           key={nombre}
           style={{
+            // Con la letra grande, el dato que no cabe junto a su nombre baja entero a otro renglón.
             flexDirection: 'row',
+            flexWrap: 'wrap',
             justifyContent: 'space-between',
-            gap: 12,
+            columnGap: 12,
             paddingVertical: 11,
             paddingHorizontal: 14,
             borderTopWidth: i ? 1 : 0,
@@ -266,6 +268,7 @@ export function DatosDeCarga({
           <Text
             style={{
               flex: 1,
+              minWidth: '35%',
               fontSize: 14,
               lineHeight: 20,
               fontWeight: '700',
