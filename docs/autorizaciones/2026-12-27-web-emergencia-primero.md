@@ -56,7 +56,8 @@ Se revierte el commit citado arriba. No hay datos que deshacer. Tarda lo que tar
 
 ## Respuesta del dueño
 
-Contesta: revisor-calidad, dueño del módulo web (27 dic 2026). Apruebo 422fd437515, leído, no corrido por mí.
+Contesta: revisor-calidad
+Dueño del módulo web (27 dic 2026). Apruebo 422fd437515, leído, no corrido por mí.
 Qué gana: en el viaje compartido, la persona en peligro llama al número de su país en el mismo toque, sin esperar la red, la ubicación ni nuestro servidor. La página ya no dice «Avisamos» si el aviso no llegó, y los términos dicen a quién llamar primero.
 Qué puede romper: publicado sin fase-emergencia-atencion-26dic se pierde la ubicación de la persona, que hoy sí llega. Sin el país del viaje, un teléfono con la hora de otro país puede marcar otro número. Son textos legales públicos y cambian las referencias visuales de la página.
 ¿Puede esperar a la 1.0?: No. Hoy la llamada puede tardar o no abrirse nunca, y sin red marca 911 donde no es. Entra con la rama B o después, nunca antes, con verde en la nube.
