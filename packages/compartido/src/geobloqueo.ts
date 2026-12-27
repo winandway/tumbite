@@ -1,4 +1,5 @@
 import { CORREOS_SOPORTE } from './correosSoporte';
+import { PAISES_EN_OTROS_IDIOMAS } from './paisesEnOtrosIdiomas';
 import { CODIGOS_RESTRINGIDOS } from './jurisdiccionesRestringidas';
 
 /**
@@ -50,7 +51,13 @@ export type LugarConexion = {
   region?: string | null;
 };
 
-const sinTildes = (s: string) => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const sinTildes = (s: string) =>
+  s
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .normalize('NFC')
+    .toLowerCase()
+    .trim();
 
 /**
  * ¿Ese lugar está bloqueado? Devuelve la jurisdicción («CU», «UA-43») o null si se puede usar Divoox.
@@ -110,9 +117,18 @@ const NOMBRES_PAISES: Record<string, string[]> = {
 
 /** C-LUGARES-SANCIONADOS: las regiones ocupadas como las escriben Google y las personas. */
 const NOMBRES_REGIONES_ESCRITAS: [codigo: string, nombre: RegExp][] = [
-  ['UA-43', /\b(crimea|krym|sevastopol|simferopol)\b|克里米亚|крым|крим|севастополь|симферополь/],
-  ['UA-14', /\bdonetsk\b|顿涅茨克|донецк|донецьк/],
-  ['UA-09', /\b(luhansk|lugansk)\b|卢甘斯克|луганск|луганськ/],
+  [
+    'UA-43',
+    /\b(crimea|krym|sevastopol|simferopol)\b|克里米亚|крым|крим|севастополь|симферополь|κριμαια|クリミア|크림반도|克里米亞|شبه جزيرة القرم|^القرم$|^kırım$/,
+  ],
+  [
+    'UA-14',
+    /\b(donetsk|donezk|donieck)\b|顿涅茨克|頓涅茨克|ドネツク|دونيتسك|도네츠크|ντονετσκ|донецк|донецьк/,
+  ],
+  [
+    'UA-09',
+    /\b(luhansk|lugansk)\b|卢甘斯克|盧甘斯克|ルハンシク|ルガンスク|لوهانسك|لوغانسك|루한스크|루간스크|λουχανσκ|луганск|луганськ/,
+  ],
 ];
 /** Con la región escrita, estas palabras no la convierten en otro lugar. */
 const RELLENO_REGION =
@@ -128,9 +144,33 @@ const CIUDADES_A_SECAS = [
   ['CU', 'la habana vieja', 'habana vieja', 'old havana', 'centro habana', 'habana del este'],
   ['CU', 'bayamo', 'ciego de avila', 'sancti spiritus', 'guanabacoa', 'isla de la juventud'],
   ['CU', 'matanzas de cuba', 'matanzas cuba', 'cienfuegos cuba', 'santa clara cuba'],
-  ['IR', 'tehran', 'teheran'],
-  ['KP', 'pyongyang', 'pionyang'],
-  ['SY', 'aleppo', 'alepo'],
+  [
+    'CU',
+    'havanna',
+    'la havane',
+    'hawana',
+    'гавана',
+    'αβανα',
+    'هافانا',
+    'هاوانا',
+    'ハバナ',
+    '아바나',
+  ],
+  ['CU', '哈瓦那', 'הוואנה', 'हवाना', 'ฮาวานา'],
+  [
+    'IR',
+    'tehran',
+    'teheran',
+    'тегеран',
+    'τεχερανη',
+    'طهران',
+    'تهران',
+    'テヘラン',
+    '테헤란',
+    '德黑兰',
+  ],
+  ['KP', 'pyongyang', 'pionyang', 'pjongjang', 'пхеньян', 'بيونغ يانغ', '平壌', '평양', '平壤'],
+  ['SY', 'aleppo', 'alepo', 'алеппо', '阿勒颇', 'アレッポ', '알레포'],
   ['UA-43', 'sevastopol', 'sebastopol', 'simferopol'],
 ] as const;
 /** Estas existen también en otros países (Damascus, Maryland): solo con su país escrito. */
@@ -164,13 +204,19 @@ const partesDeDireccion = (texto: string): string[] =>
   sinTildes(texto)
     .replace(/(\p{L})['’ʼ`´](?=\p{L})/gu, '$1')
     .replace(/\bc\//g, 'calle ')
-    .split(/[,;|/()[\]·•_\r\n]|\s[-–—]\s/)
-    .map((x) => x.replace(/[^\p{L}\p{N}\s.'#-]/gu, ' '))
+    .split(/[,;|/()[\]·•・、،؛_\r\n]|\s[-–—]\s/)
+    // El carácter invisible que dejan algunos emojis cuenta como marca: fuera antes («Cuba ❤️»).
+    .map((x) => x.replace(/[\p{Variation_Selector}\u20e3]/gu, ''))
+    .map((x) => x.replace(/[^\p{L}\p{M}\p{N}\s.'#-]/gu, ' '))
     .map((x) => llano(x.replace(ETIQUETA_POSTAL, ' ').replace(CODIGO_POSTAL, ' ')))
     .filter((x) => /\p{L}/u.test(x));
 
+const OTROS_IDIOMAS = new Map(Object.entries(PAISES_EN_OTROS_IDIOMAS));
 const NOMBRES_EN_LLANO = new Map(
-  Object.entries(NOMBRES_PAISES).map(([codigo, nombres]) => [codigo, nombres.map(sinApostrofo)]),
+  Object.entries(NOMBRES_PAISES).map(([codigo, nombres]) => [
+    codigo,
+    [...nombres, ...(OTROS_IDIOMAS.get(codigo) ?? [])].map(sinApostrofo),
+  ]),
 );
 
 /**
@@ -226,12 +272,12 @@ export function paisDeDireccionBloqueado(texto: string | null | undefined): stri
 export function busquedaBloqueada(texto: string | null | undefined): string | null {
   const q = llano(String(texto ?? ''));
   if (q.length < 3 && /^[a-z0-9 ]*$/.test(q)) return null;
-  for (const [codigo, nombres] of Object.entries(NOMBRES_PAISES))
-    if (nombres.some((n) => llano(n) === q)) return codigo;
+  for (const [codigo, nombres] of NOMBRES_EN_LLANO)
+    if (nombres.includes(sinApostrofo(q))) return codigo;
   const region = q.replace(RELLENO_REGION, ' ').replace(/\s+/g, ' ').trim();
   for (const [codigo, nombre] of NOMBRES_REGIONES_ESCRITAS)
     if (region.replace(nombre, '').trim() === '' && nombre.test(region)) return codigo;
-  return /[,;|/(，；\r\n\d]/.test(String(texto ?? '')) ? paisDeDireccionBloqueado(texto) : null;
+  return /[,;|/(，；、،؛\r\n\d]/.test(String(texto ?? '')) ? paisDeDireccionBloqueado(texto) : null;
 }
 
 /**
