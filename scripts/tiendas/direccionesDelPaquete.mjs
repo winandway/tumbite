@@ -12,13 +12,15 @@ export const DIRECCION_TIENDA = 'https://divoox.com';
 export const DIRECCION_PRUEBAS = 'https://staging.tumbite.com';
 
 /**
- * Direcciones que ningún paquete lleva: el servidor de una computadora. «http://localhost:8081» es el
- * servidor de Metro escrito dentro de React Native y viaja en TODOS los paquetes buenos: no cuenta.
+ * Direcciones que ningún paquete lleva: el servidor de una computadora. Dos no cuentan, porque son de
+ * bibliotecas y viajan en paquetes buenos: «http://localhost:8081» (Metro, en React Native, en todos) y
+ * «http://localhost:3000» (expo-router/head, en todos los de iPhone). Ningún servidor de Divoox usa
+ * esos dos puertos; si alguno los usara, este control no lo vería.
  * No se mira lo que sigue a la dirección: Hermes guarda los textos pegados unos con otros.
  */
 const DE_COMPUTADORA = [
   /10\.0\.[23]\.2(?!\d)/,
-  /https?:\/\/localhost(?!:8081)/,
+  /https?:\/\/localhost(?!:(8081|3000))/,
   /https?:\/\/(127\.\d|10\.\d|192\.168\.\d|172\.(1[6-9]|2\d|3[01])\.\d)/,
 ];
 /** Los sitios de prueba. El nombre suelto (sin https://) sí viaja en la app de la tienda. */

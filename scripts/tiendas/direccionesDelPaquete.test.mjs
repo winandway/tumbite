@@ -156,6 +156,27 @@ describe('C-PAQUETE-A-SU-SERVIDOR: qué direcciones frenan', () => {
     expect(faltasDeDireccion(DIRECCION_TIENDA, [Buffer.from('nada')])).toHaveLength(1);
     expect(faltasDeDireccion(DIRECCION_TIENDA, [])).toHaveLength(1);
   });
+  // Devuelto por el revisor (26 dic 2026): los 13 paquetes de iPhone de esta Mac se rechazaban. Texto
+  // pegado tal como sale en el de Driver y en el de Divoox: el 3000 es de expo-router (solo iPhone).
+  it('el localhost:3000 de expo-router que traen todos los paquetes de iPhone no frena', async () => {
+    const { DIRECCION_PRUEBAS, DIRECCION_TIENDA, faltasDeDireccion } =
+      await import('./direccionesDelPaquete.mjs');
+    for (const iphone of [
+      'FePointLighttp://localhost:3000[1-9]\\d{9,14}|(?:[1-36]|8\\d{5})\\d{6}|00\\d{9}|',
+      '0-9a-f]{12}$outerHeighttp://localhost:3000^[0-9a-vA-V]{20}$outerWidthumbs-up-sharp',
+      '$innerHeighttp://localhost:3000f130f4d5c3c89091594086a595a54784(?:4(?:3[0-5]',
+    ]) {
+      expect(faltasDeDireccion(DIRECCION_TIENDA, [Buffer.from(TIENDA + iphone)]), iphone).toEqual(
+        [],
+      );
+      expect(faltasDeDireccion(DIRECCION_PRUEBAS, [Buffer.from(PRUEBAS + iphone)]), iphone).toEqual(
+        [],
+      );
+      // Y en iPhone los dos sentidos siguen frenando.
+      expect(faltasDeDireccion(DIRECCION_TIENDA, [Buffer.from(PRUEBAS + iphone)])).toHaveLength(1);
+      expect(faltasDeDireccion(DIRECCION_PRUEBAS, [Buffer.from(TIENDA + iphone)])).toHaveLength(1);
+    }
+  });
   it('lee el código de AAB, APK, IPA y del simulador', async () => {
     const { exigirDireccion } = await import('./direccionesDelPaquete.mjs');
     const t = mkdtempSync(join(tmpdir(), 'paquetes-'));
