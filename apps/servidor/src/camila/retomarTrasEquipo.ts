@@ -55,7 +55,7 @@ export async function retomarTrasEquipo(env: Env, db: D1Database): Promise<Resul
     if (!suelta.meta.changes) continue;
     r.mirados++;
     try {
-      const como = await atender(env, db, f.id);
+      const como = await atender(env, db, f.id, f.humano_hasta);
       if (como === 'contestado') r.contestados++;
       if (como === 'al_equipo') r.alEquipo++;
     } catch (e) {
@@ -69,19 +69,23 @@ async function atender(
   env: Env,
   db: D1Database,
   personaId: string,
+  hasta: string,
 ): Promise<'nada' | 'contestado' | 'al_equipo'> {
   const persona = await personaPorId(db, personaId);
   if (!persona) return 'nada';
-  // Lo que escribió después de la última respuesta de Camila o del equipo. Si no hay nada, nadie espera.
+  // Lo que escribió después de la última respuesta. Si no hay nada, nadie espera. Mientras el equipo la tuvo,
+  // Camila no contestaba: lo suyo de ese rato son avisos que salen solos («Ana se registró en tu equipo»), no
+  // una respuesta, y no tapan la pregunta.
   const { results: suyos } = await db
     .prepare(
       `SELECT id, texto, canal, herramienta, creado_en > datetime('now', '-23 hours') AS reciente
          FROM camila_mensajes
         WHERE persona_id = ?1 AND autor = 'persona' AND COALESCE(herramienta, '') <> ?2
-          AND rowid > COALESCE((SELECT MAX(rowid) FROM camila_mensajes WHERE persona_id = ?1 AND autor <> 'persona'), 0)
+          AND rowid > COALESCE((SELECT MAX(rowid) FROM camila_mensajes WHERE persona_id = ?1
+                          AND (autor = 'equipo' OR (autor = 'camila' AND creado_en <= datetime(?3, '-12 hours')))), 0)
         ORDER BY rowid DESC LIMIT 20`,
     )
-    .bind(personaId, SIN_RESPUESTA)
+    .bind(personaId, SIN_RESPUESTA, hasta)
     .all<{
       id: string;
       texto: string;
@@ -107,14 +111,22 @@ async function atender(
     .map((x) => x.texto)
     .join('\n')
     .slice(-2000);
+  let laTomaron = false;
   if (puede) {
     const res = await recibirMensaje(env, db, persona, canal, texto, {
       retomar: { mensajeId: ultimo.id },
+      // Si el equipo la tomó otra vez mientras Camila pensaba, contesta el equipo: ella no manda nada.
+      antesDeContestar: async () => {
+        const ahora = await personaPorId(db, personaId);
+        laTomaron = Boolean(ahora?.humano_hasta);
+        if (laTomaron) throw new Error('la tomó el equipo');
+      },
       ...(canal === 'app' && ultimo.herramienta ? { avisoIa: ultimo.herramienta } : {}),
     }).catch((e: unknown) => {
-      console.error('camila tras el equipo: no pudo contestar', personaId, e);
+      if (!laTomaron) console.error('camila tras el equipo: no pudo contestar', personaId, e);
       return null;
     });
+    if (laTomaron) return 'nada';
     if (res?.respuesta && res.salida?.enviado !== false) return 'contestado';
   }
   // Nadie más lo tiene: queda con el equipo (si ya hay un caso abierto, sigue ese).

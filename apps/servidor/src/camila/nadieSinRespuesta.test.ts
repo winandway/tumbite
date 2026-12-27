@@ -96,6 +96,38 @@ describe('C-CAMILA-NADIE-SIN-RESPUESTA · al pasar las 12 horas del equipo', () 
     expect(await e.pasada()).toEqual({ mirados: 0, contestados: 0, alEquipo: 0 });
   });
 
+  it.each(['aviso_trabada', 'registro:papeles', null])(
+    'un aviso que salió solo después de la pregunta no cuenta como respuesta (%s)',
+    async (marca) => {
+      const e = await escenario();
+      await e.dice('equipo', 'Ya revisamos tu cuenta.', 12.2);
+      await e.dice('persona', PREGUNTA, 11);
+      await e.dice('camila', 'Ana acaba de registrarse en tu equipo.', 5, marca);
+      expect(await e.pasada()).toEqual({ mirados: 1, contestados: 1, alEquipo: 0 });
+      expect((await e.ultimo())?.texto).toContain('Mis datos y vehículo');
+    },
+  );
+
+  it('lo que Camila ya había contestado antes de que el equipo la tomara no se contesta otra vez', async () => {
+    const e = await escenario();
+    await e.dice('persona', PREGUNTA, 14);
+    await e.dice('camila', RESPUESTA, 13.9);
+    expect(await e.pasada()).toEqual({ mirados: 1, contestados: 0, alEquipo: 0 });
+  });
+
+  it('si el equipo la toma mientras Camila piensa, ella no manda nada ni abre caso', async () => {
+    const e = await escenario();
+    await e.dice('equipo', 'Ya revisamos tu cuenta.', 12.2);
+    await e.dice('persona', PREGUNTA, 11);
+    usarModeloCamila(async () => {
+      await e.q("UPDATE camila_personas SET humano_hasta = datetime('now', '+12 hours')");
+      return { partes: [{ text: RESPUESTA }], entrada: 900, salida: 60 };
+    });
+    expect(await e.pasada()).toEqual({ mirados: 1, contestados: 0, alEquipo: 0 });
+    expect((await e.ultimo())?.autor).toBe('persona');
+    expect(await e.casos()).toEqual([]);
+  });
+
   it('a quien solo dio las gracias no se le escribe ni se le abre caso', async () => {
     const e = await escenario();
     await e.dice('equipo', 'Listo, ya quedó.', 12.2);
