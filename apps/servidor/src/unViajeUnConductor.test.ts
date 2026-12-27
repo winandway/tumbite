@@ -309,6 +309,11 @@ describe('C-UN-VIAJE-UN-CONDUCTOR · solo el pasajero o el conductor cambian al 
     const e = await escenario({ conApp: false });
     await e.aprobar(AVISO.conductorCarreraYaNoEsTuya);
     await e.sinUbicacion(4);
+    await e.m.DB.prepare(
+      "UPDATE viajes SET origen_direccion = 'Calle 5 · Ref.: portón negro' WHERE operacion_id = ?",
+    )
+      .bind(e.id)
+      .run();
     const r = await e.comoCliente(`/datos/viajes/${e.id}/otro-conductor`);
     expect(r.estado).toBe(200);
     expect(await e.viaje()).toEqual({ estado: 'buscando', conductor_id: null });
@@ -330,7 +335,13 @@ describe('C-UN-VIAJE-UN-CONDUCTOR · solo el pasajero o el conductor cambian al 
       await e.m.llamar('GET', '/datos/conductor/operaciones/actual', undefined, e.cond.token)
     ).datos;
     expect(actual.operacion).toBeNull();
-    expect(actual.perdido).toMatchObject({ id: e.id, motivo: 'cliente_pidio_otro', envio: false });
+    // C-REFERENCIA-PRIVADA: ya no es suyo; deja de ver la referencia de la persona.
+    expect(actual.perdido).toMatchObject({
+      id: e.id,
+      motivo: 'cliente_pidio_otro',
+      envio: false,
+      recogida: 'Calle 5',
+    });
     // Y no se le vuelve a ofrecer a él.
     await e.reloj();
     const ofertas = (

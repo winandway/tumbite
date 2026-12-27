@@ -3291,10 +3291,11 @@ operacion.get('/repartidor/ofertas', async (c) => {
         const articulos = base.lineas.reduce((n, l) => n + Number(l.cantidad ?? 1), 0);
         return {
           ...base,
-          // C-REFERENCIA-PRIVADA: la referencia, las indicaciones y los datos de quien recibe un
-          // regalo son para quien acepta. Los demás solo ven a dónde va.
+          // C-REFERENCIA-PRIVADA: la referencia, las indicaciones, las alergias y los datos de quien
+          // recibe un regalo son para quien acepta. Los demás solo ven a dónde va.
           direccion: sinReferencia(base.direccion),
           notas: '',
+          alergias: '',
           paraOtro: null,
           distanciaAlLocalKm: alLocal,
           distanciaTotalKm: total,

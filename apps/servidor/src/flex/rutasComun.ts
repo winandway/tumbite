@@ -285,6 +285,8 @@ export async function detalleRuta(
     .bind(r.id)
     .all<Record<string, unknown>>();
   const verPersonales = !opciones.paraConductor || r.estado === 'en_curso';
+  // C-REFERENCIA-PRIVADA: cómo entrar («portón negro», un código) es para quien ya aceptó la ruta.
+  const verIndicaciones = !opciones.paraConductor || !['ofrecida', 'asignada'].includes(r.estado);
   const porParada = new Map<string, Record<string, unknown>[]>();
   for (const p of paquetes.results) {
     const k = String(p.parada_id);
@@ -339,7 +341,7 @@ export async function detalleRuta(
         lat: p.lat,
         lng: p.lng,
         sinCoordenadas: p.lat == null || p.lng == null,
-        instrucciones: p.instrucciones,
+        instrucciones: verIndicaciones ? p.instrucciones : null,
         ventanaDesde: p.ventana_desde,
         ventanaHasta: p.ventana_hasta,
         pruebas: configEntrega(
@@ -347,7 +349,7 @@ export async function detalleRuta(
           p.config_entrega_json as string | null,
         ),
         tienePin: Number(p.tiene_pin) > 0,
-        referencias: p.referencias ?? '',
+        referencias: verIndicaciones ? (p.referencias ?? '') : '',
         // C-FLEX-ENCUENTRO: el conductor ve si es a la puerta o en un punto de encuentro de la vía.
         entrega: (p.entrega_tipo as string | null) ?? 'domicilio',
         puntoEncuentro: (p.punto_encuentro as string | null) ?? '',

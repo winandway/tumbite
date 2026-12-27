@@ -1,4 +1,4 @@
-import { paisDelCodigoZona, sinPlusCode } from '@tumbite/compartido';
+import { paisDelCodigoZona, sinPlusCode, sinReferencia } from '@tumbite/compartido';
 import { esServicioDeEnvio } from '@tumbite/compartido';
 import { avisarPorWhatsapp, primerNombre } from './avisosWhatsapp';
 import type { Env } from './env';
@@ -253,7 +253,8 @@ export async function viajePerdido(db: D1Database, conductorId: string) {
             ? { monto: Number(f.pago_monto), moneda: f.pago_moneda }
             : null,
         // C-AVISO-CANCELADA-CLARO: la recogida, a cuántos km aceptó y cuántos minutos fue suya.
-        recogida: f.recogida ? sinPlusCode(f.recogida) || f.recogida : null,
+        // C-REFERENCIA-PRIVADA: ya no es suya, así que no ve la referencia de la persona.
+        recogida: f.recogida ? sinReferencia(sinPlusCode(f.recogida) || f.recogida) : null,
         km: f.km == null ? null : Math.round(Number(f.km) * 10) / 10,
         // C-DISTANCIA-POR-PAIS: la pantalla muestra millas en EE. UU. y km en el resto.
         pais: paisDelCodigoZona(f.zona_id),

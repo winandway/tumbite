@@ -565,6 +565,10 @@ describe('Flex · carga por escaneo (C-FLEX-ESCANEO)', () => {
       { conductorId: cond.id },
       e.dueno.token,
     );
+    // C-REFERENCIA-PRIVADA: cómo entrar se ve al aceptar la ruta, no antes.
+    await m.DB.prepare(
+      "UPDATE envios SET instrucciones = 'clave 1234', referencias = 'portón negro'",
+    ).run();
     const det = await llamar(m, 'GET', `${B}/conductor/rutas/${rutaId}`, undefined, cond.token);
     expect(det.datos.ruta.paradas[0].destinatarioNombre).toBeNull();
     expect(det.datos.ruta.paradas[0].destinatarioTelefono).toBeNull();
@@ -596,6 +600,11 @@ describe('Flex · carga por escaneo (C-FLEX-ESCANEO)', () => {
     // Un cliente cualquiera tampoco.
     const cli = await m.cuenta('cliente');
     expect((await llamar(m, 'GET', `${B}/conductor/rutas`, undefined, cli.token)).estado).toBe(403);
+    expect(det.datos.ruta.paradas[0]).toMatchObject({ instrucciones: null, referencias: '' });
+    expect(
+      (await llamar(m, 'POST', `${B}/conductor/rutas/${rutaId}/aceptar`, {}, cond.token)).datos.ruta
+        .paradas[0],
+    ).toMatchObject({ instrucciones: 'clave 1234', referencias: 'portón negro' });
   });
 });
 
