@@ -1,5 +1,10 @@
 # FILA — el rumbo de la IA en Divoox (Tumbite)
 
+## 27 dic 2026 · C-CARGA-COMISION-UNA-REGLA, lo que queda (todos los países)
+
+- [ ] [para: desarrollador] Con el visto del dueño del despacho: que `operaciones.ts` use `servicioFinancieroViaje` en vez de su propia tabla (hoy dicen lo mismo y una prueba lo cuida).
+- [ ] [para: desarrollador] `comisionTipicaMoto` (`rutas/viajesPasajero.ts`) calcula el aviso de saldo mínimo con la tarifa de Moto también para quien solo hace Carga. No cobra nada; quedaría corto si Moto y Carro tuvieran comisiones distintas.
+
 ## 26 dic 2026 · Camila: cinco fallos de raíz hallados por Gerencia al leer doce conversaciones sin respuesta (todos los países) — después de subir C-CAMILA-SOPORTE-SIN-PERMISO, junto con el aprendizaje
 
 - [x] [para: desarrollador] C-DISTANCIA-POR-PAIS en la app del pasajero (hallado el 26 dic al arreglar el recibo, Estados Unidos): tres distancias siguen con la unidad por idioma o fija en kilómetros: la cotización al pedir (`apps/cliente/src/viajes/PedirMoto.tsx`, función `distancia`), la recogida movida (`ViajeEnCurso.tsx`, «recogidaReal») y el texto de la cancelación con cargo (`textos.ts`, «ya recorrió … km»). Pasarlas a la pieza única por país con su prueba en rojo. — HECHO en fase-divoox-pregunta-millas-26dic (26 dic): cotización, recogida movida, cancelación con cargo, «¿A dónde vas?» y Divoox One, con barrido.
