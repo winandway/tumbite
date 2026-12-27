@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { type ReactNode, createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErrorApi, TEXTOS_PREGUNTA_PANICO } from '@tumbite/compartido';
+import { TEXTOS_MOTO } from './textos';
 
 /**
  * C-EMERGENCIA-LLAMA-PRIMERO (27 dic 2026) — todos los países · Divoox. «Emergencia» en el viaje y
@@ -81,6 +84,34 @@ describe('C-EMERGENCIA-LLAMA-PRIMERO · «Emergencia» en el viaje (Divoox)', ()
         textos: { emergencia: 'Emergencia', emergenciaAyuda: 'Ayuda' },
       }),
     );
+
+  // 27 dic 2026 (auditor de tiendas): la app abre el marcador, no llama sola, y la ubicación va solo si el
+  // teléfono la tiene. El texto sale entero: sin tope de renglones ni alto fijo que lo corte.
+  it.each([
+    [
+      'es',
+      'Abre tu teléfono con el número de emergencias (toca llamar) y avisa a nuestro equipo, con tu ubicación si está disponible.',
+    ],
+    [
+      'en',
+      'Opens your phone with the emergency number (tap call) and alerts our team, with your location if available.',
+    ],
+  ] as const)('la ayuda bajo el botón dice lo que de verdad pasa (%s)', (idioma, ayuda) => {
+    const { container } = render(
+      createElement(EmergenciaViaje, {
+        api: { pedir: h.pedir as never },
+        idioma,
+        viajeId: 'v1',
+        pais: 'US',
+        textos: TEXTOS_MOTO[idioma],
+      }),
+    );
+    expect(container.textContent).toContain(ayuda);
+    const pieza = readFileSync(join(__dirname, 'EmergenciaViaje.tsx'), 'utf8');
+    expect(pieza).toMatch(
+      /<Text style=\{\{ color: '#666B73', fontSize: 12, textAlign: 'center' \}\}>\s*\{textos\.emergenciaAyuda\}/,
+    );
+  });
 
   it.each([
     ['CO', 'tel:123'],

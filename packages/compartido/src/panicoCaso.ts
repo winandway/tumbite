@@ -7,6 +7,7 @@
  * Ficha: docs/investigaciones-rea/2026-12-16-panico-pregunta-automatica.md
  */
 import type { Idioma } from './idiomas';
+import { fechaBase } from './semaforo';
 
 /** Lo que la persona puede contestar a «¿Estás bien?». */
 export type RespuestaPanico = 'bien' | 'ayuda';
@@ -16,16 +17,32 @@ export const PANICO_ESCALA_MS = 2 * 60_000;
 /** Dos toques del mismo viaje dentro de este tiempo son UN caso («tocó 2 veces»). */
 export const PANICO_DUPLICADO_MIN = 5;
 
+/**
+ * C-EMERGENCIA-CONDUCTOR-SE-ATIENDE (26 dic 2026, Gerencia): una emergencia es «en curso» si quien tocó
+ * tenía un viaje, pedido o ruta activos, o terminados hace estos minutos o menos. DECISIÓN NUESTRA, SIN
+ * FUENTE: es lo de fábrica y se cambia en Configuración del superadmin.
+ */
+export const EMERGENCIA_EN_CURSO_MIN = 30;
+export const EMERGENCIA_EN_CURSO_MIN_RANGO = { min: 5, max: 240 } as const;
+/** La sirena del panel suena hasta 30 minutos desde el último toque (o desde «Necesito ayuda»). */
+export const SIRENA_PANICO_MIN = 30;
+
+/**
+ * Lo que la app nueva suma a la petición de emergencia: `true` = ya abrió el marcador con el número de
+ * emergencias del país. Sin el campo es la app de hoy. Quiere decir que ABRIÓ la llamada, no que llamó.
+ */
+export type LlamadaEmergencia = { llamadaAbierta?: boolean | null };
+
 /** La ventana que aparece en la app (y en la página del viaje compartido) al tocar pánico. */
 export const TEXTOS_PREGUNTA_PANICO = {
   es: {
     titulo: 'Recibimos tu alerta. ¿Estás bien?',
-    cuerpo: 'El equipo de Divoox ya la está viendo. Dinos qué pasó para ayudarte rápido.',
+    cuerpo: 'Tu aviso quedó registrado. Cuéntanos qué pasó.',
     bien: 'Fue sin querer, estoy bien',
     ayuda: 'Necesito ayuda',
     gracias: 'Gracias. Avisamos al equipo que estás bien.',
     enCamino:
-      'El equipo de Divoox te va a contactar ya. Si estás en peligro, llama al número de emergencias.',
+      'Si estás en peligro, llama primero al número de emergencias. Avisamos a nuestro equipo para dar seguimiento.',
     llamar: 'Llamar a emergencias',
     cerrar: 'Cerrar',
     error: 'No pudimos enviar tu respuesta. Inténtalo otra vez.',
@@ -34,11 +51,12 @@ export const TEXTOS_PREGUNTA_PANICO = {
   },
   en: {
     titulo: 'We got your alert. Are you OK?',
-    cuerpo: 'The Divoox team is already on it. Tell us what happened so we can help fast.',
+    cuerpo: 'Your alert was recorded. Tell us what happened.',
     bien: 'It was an accident, I’m OK',
     ayuda: 'I need help',
     gracias: 'Thanks. We let the team know you’re OK.',
-    enCamino: 'The Divoox team will contact you now. If you’re in danger, call emergency services.',
+    enCamino:
+      'If you’re in danger, call your emergency number first. We’ve alerted our team to follow up.',
     llamar: 'Call emergency services',
     cerrar: 'Close',
     error: 'We couldn’t send your answer. Please try again.',
@@ -68,23 +86,34 @@ export const PREGUNTAS_PANICO: readonly Record<Idioma, string>[] = [
 ];
 
 /** Cómo se cierra un caso de pánico (en vez de la casilla vacía de antes). */
-export type CierrePanico = 'sin_querer' | 'hablado_bien' | 'problema' | 'policia' | 'otro';
+export type CierrePanico =
+  'sin_querer' | 'sin_querer_hablado' | 'hablado_bien' | 'problema' | 'policia' | 'otro';
+
+/**
+ * «No contesta»: se intentó hablar y no se pudo. NO es un cierre: queda quién y a qué hora lo intentó, y
+ * el caso sigue abierto (Gerencia, 26 dic 2026).
+ */
+export const NO_CONTESTA = 'no_contesta';
 
 export const CIERRES_PANICO: readonly {
   clave: CierrePanico;
   nombre: Record<Idioma, string>;
   /** «Otro» exige escribir qué pasó; las demás dejan la nota opcional. */
   notaObligatoria?: boolean;
-  /** Solo si la persona contestó «Fue sin querer». */
+  /** Lo contestó ella misma en la app. Si lo dijo hablando, es «Hablamos: fue sin querer». */
   soloSiDijoBien?: boolean;
 }[] = [
   {
     clave: 'sin_querer',
     nombre: {
-      es: 'Fue sin querer (confirmado por la persona)',
-      en: 'It was an accident (confirmed by the person)',
+      es: 'Fue sin querer (lo contestó en la app)',
+      en: 'It was an accident (answered in the app)',
     },
     soloSiDijoBien: true,
+  },
+  {
+    clave: 'sin_querer_hablado',
+    nombre: { es: 'Hablamos: fue sin querer', en: 'We talked: it was an accident' },
   },
   {
     clave: 'hablado_bien',
@@ -125,3 +154,20 @@ export function colorCasoPanico(c: {
   if (c.respuesta === 'bien') return 'verde';
   return 'ambar';
 }
+
+/**
+ * C-EMERGENCIA-CONDUCTOR-SE-ATIENDE (26 dic 2026): pasado este tiempo una posición ya no es «ahora»
+ * (los mismos 3 minutos con que el servidor deja de creer en la ubicación de un conductor).
+ */
+export const UBICACION_PANICO_VIEJA_MIN = 3;
+
+/** Minutos que tiene una ubicación; null si no se sabe su hora (nunca se inventa «ahora»). */
+export function minutosDeUbicacion(en: unknown, ahora = Date.now()): number | null {
+  if (typeof en !== 'string' || !en) return null;
+  const ms = fechaBase(en);
+  return Number.isNaN(ms) ? null : Math.max(0, Math.floor((ahora - ms) / 60_000));
+}
+
+/** ¿Esa posición se puede llamar «ahora»? Con la hora desconocida, no. */
+export const ubicacionEsDeAhora = (minutos: number | null) =>
+  minutos != null && minutos < UBICACION_PANICO_VIEJA_MIN;

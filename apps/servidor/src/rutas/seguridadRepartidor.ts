@@ -2,9 +2,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { numeroEmergencia } from '@tumbite/compartido';
 import {
-  avisarResponsableZona,
-  panicoCorto,
-  smsDePanicoPermitido,
+  avisarOtroToque,
   marcarPanicoVisto,
   panicosSinAtender,
   zonasConResponsableHeredado,
@@ -13,28 +11,30 @@ import type { Env } from '../env';
 import { nuevoId, nuevoToken, sha256 } from '../cripto';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
-import { correosEquipo, smsEquipo } from '../avisosEquipo';
+import { correosEquipo } from '../avisosEquipo';
+import { avisarEmergenciaRepartidor } from '../panicoAvisosCaso';
 import { escalarPendientes } from '../panicoCaso';
+import { conRespaldo } from '../emergenciaColumnas';
+import { sumarToqueConductor } from '../emergenciaConductor';
+import { EN_CURSO, anotarEnCurso, enCursoConductor } from '../emergenciaEnCurso';
+import { avisarToqueSinCurso, esPrimerToqueSinCurso } from '../emergenciaSinCurso';
 import { enviarCorreo } from '../correo';
-import {
-  correoPanicoEquipo,
-  leerEmergencia,
-  ubicacionNuevaDePanico,
-} from '../panicoUbicacionNueva';
+import { leerEmergencia, ubicacionNuevaDePanico } from '../panicoUbicacionNueva';
 import {
   aunqueSeCorte,
+  avisosQueSalieron,
+  correrConMarca,
   correrSinMarca,
   enSegundoPlano,
-  sacarAvisos,
+  idDelToque,
   sinFrenar,
+  turnoParaTodos,
 } from '../panicoSalida';
 import {
   anotarHora,
   camposUbicacion,
   elegirLugar,
   horaDeLectura,
-  textoLugar,
-  textoOtra,
   ubicacionGuardada,
 } from '../ubicacionPanico';
 
@@ -67,29 +67,60 @@ seguridadRepartidor.post('/repartidor/emergencia', async (c) => {
   return c.json(await aunqueSeCorte(c, emergenciaDeRepartidor(c, u.id)), 201);
 });
 
-async function emergenciaDeRepartidor(
+export async function emergenciaDeRepartidor(
   c: Ctx,
   id: string,
-): Promise<{ numero: string; panicoId?: string }> {
+): Promise<{ numero: string; panicoId?: string; toques: number }> {
   const d = await leerEmergencia(c);
   const db = base(c);
+  // Los intentos de UN mismo toque traen la misma clave: el segundo encuentra el caso del primero.
+  const clave = await idDelToque(c, id);
   // C-EMERGENCIA-SIN-FRENO: sin su ficha o sin poder guardar el caso, los avisos salen igual.
-  const [r, guardada] = await Promise.all([
+  const [r, guardada, enCurso, mismoToque] = await Promise.all([
     sinFrenar('la ficha del repartidor', () => datosRepartidor(db, id)),
     ubicacionGuardada(db, id),
+    // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: ¿había un viaje, pedido o ruta en curso? Decide la sirena y los SMS.
+    enCursoConductor(db, id, d.pedidoId),
+    clave
+      ? sinFrenar('el mismo toque', () =>
+          db
+            .prepare('SELECT 1 AS si FROM incidentes_repartidor WHERE id = ?')
+            .bind(clave)
+            .first<{ si: number }>(),
+        )
+      : null,
   ]);
-  const panicoId = nuevoId();
+  const numero = numeroEmergencia(r?.pais);
   // C-EMERGENCIA-UBICACION-CON-HORA: la de mejor hora entre la del teléfono y la que ya teníamos.
   const lugar = elegirLugar(d, guardada, 'repartidor');
-  const guardado = await sinFrenar('NO SE GUARDÓ la del repartidor; los avisos salen igual', () =>
-    db
-      .prepare(
-        "INSERT INTO incidentes_repartidor (id, repartidor_id, tipo, pedido_id, lat, lng) VALUES (?, ?, 'emergencia', ?, ?, ?)",
-      )
-      .bind(panicoId, id, d.pedidoId ?? null, lugar.lat, lugar.lng)
-      .run(),
-  );
-  const caso = guardado ? { panicoId } : {};
+  // Otro toque suyo en 5 minutos sobre un caso ABIERTO es el mismo caso (como el del pasajero): se suma, se
+  // guarda la ubicación nueva con su hora y vuelve a avisar al celular, sin otro SMS. Cerrado, nace otro.
+  const ya = mismoToque
+    ? null
+    : await sinFrenar('su caso abierto', () => sumarToqueConductor(db, id, d.pedidoId));
+  const panicoId = ya?.id ?? clave ?? nuevoId();
+  const guardado = ya
+    ? null
+    : await sinFrenar('NO SE GUARDÓ la del repartidor; los avisos salen igual', () =>
+        db
+          .prepare(
+            "INSERT INTO incidentes_repartidor (id, repartidor_id, tipo, pedido_id, lat, lng) VALUES (?, ?, 'emergencia', ?, ?, ?) ON CONFLICT(id) DO NOTHING",
+          )
+          .bind(panicoId, id, d.pedidoId ?? null, lugar.lat, lugar.lng)
+          .run(),
+      );
+  const enBase = Boolean(ya ?? guardado);
+  const repetido = guardado?.meta.changes === 0;
+  if (ya)
+    await sinFrenar('la ubicación del segundo toque', () =>
+      ubicacionNuevaDePanico(c, { tipo: 'repartidor', id: ya.id, actorId: id, lugar }),
+    );
+  if (enBase)
+    await sinFrenar('lo que había en curso', () =>
+      anotarEnCurso(db, 'incidentes_repartidor', panicoId, enCurso, d.llamadaAbierta === true),
+    );
+  const caso = enBase ? { panicoId } : {};
+  const respuesta = { numero, ...caso, toques: ya?.toques ?? 1 };
   const panico = {
     usuarioId: id,
     zonaId: r?.zona_id,
@@ -99,39 +130,48 @@ async function emergenciaDeRepartidor(
     lugar,
     referencia: d.pedidoId ? `Pedido ${d.pedidoId}` : '',
     ...caso,
+    llamadaAbierta: d.llamadaAbierta ? numero : null,
     // El SMS al equipo sale abajo: si la zona no tiene responsable, no se repite.
     smsEquipoHecho: true,
   };
-  const quien = `${r?.nombre || 'sin nombre'} (${r?.codigo || 'sin código'}`;
-  const donde = [textoLugar(lugar), textoOtra(lugar)].filter(Boolean).join(' ');
-  const avisos = sacarAvisos(
-    [
-      // C-PANICO-SMS-POR-PERSONA: quien toca el botón una y otra vez no gasta los SMS de todos.
-      correrSinMarca('equipo_sms', async () =>
-        (await smsDePanicoPermitido(db, id))
-          ? smsEquipo(
-              c.env,
-              'sistema',
-              `Divoox EMERGENCIA: ${quien}, tel. ${r?.telefono ?? 'sin teléfono'}) tocó el botón de emergencia. ${textoLugar(lugar)}`,
-              undefined,
-              panicoCorto(panico, 'un reparto'),
-            )
-          : 0,
+  // C-TOQUE-SIN-CURSO-SUBE: solo se calla el PRIMER toque sin nada en curso; el segundo avisa a todos.
+  const callado =
+    !ya && (await esPrimerToqueSinCurso(db, 'incidentes_repartidor', id, panicoId, enCurso));
+  // Sin caso guardado no hay lista «por atender» donde verlo: esos avisos salen completos.
+  if (callado && enBase) {
+    // Sin nada en curso: un SMS que lo dice (o ninguno, con la app nueva) y a la lista «por atender».
+    if (guardado && !repetido) {
+      await anotarHora(db, 'incidentes_repartidor', panicoId, horaDeLectura(lugar.edadS));
+      await enSegundoPlano(c, avisarToqueSinCurso(c.env, db, panico, d.llamadaAbierta === true));
+    }
+    return respuesta;
+  }
+  // Un reintento, u otro toque, solo completa los avisos que no constan; si están todos o siguen saliendo,
+  // nada. El caso que nació sin nada en curso no había mandado ninguno: salen todos, una sola vez.
+  const suyo = { id: panicoId, actorId: id };
+  const salieron =
+    ya?.enCurso === EN_CURSO.no
+      ? await turnoParaTodos(db, suyo, 'incidentes_repartidor')
+      : ya || repetido
+        ? await avisosQueSalieron(db, suyo, 'incidentes_repartidor')
+        : new Set<string>();
+  if (salieron)
+    await enSegundoPlano(
+      c,
+      avisarEmergenciaRepartidor(
+        c.env,
+        db,
+        panico,
+        { codigo: r?.codigo, pedidoId: d.pedidoId },
+        enBase ? correrConMarca(db, suyo, salieron) : correrSinMarca,
       ),
-      // C-PANICO-ZONA: SMS (y aviso al celular) a la persona responsable de la zona del repartidor.
-      avisarResponsableZona(c.env, db, panico),
-    ],
-    () =>
-      correrSinMarca('correo', () =>
-        correoPanicoEquipo(c.env, {
-          asunto: `EMERGENCIA de un repartidor: ${quien})`,
-          texto: `El repartidor ${quien}, teléfono ${r?.telefono ?? 'sin teléfono'}) tocó el botón de emergencia.\n\nDónde: ${donde}\nPedido: ${d.pedidoId ?? 'ninguno'}${guardado ? '' : '\nEl caso no se pudo guardar.'}\n\nLlámalo ya.`,
-        }),
-      ),
-  );
-  await enSegundoPlano(c, avisos);
-  if (guardado) await anotarHora(db, 'incidentes_repartidor', panicoId, horaDeLectura(lugar.edadS));
-  return { numero: numeroEmergencia(r?.pais), ...caso };
+    );
+  // Otro toque vuelve a avisar al celular, salvo que ese aviso acabe de salir arriba.
+  if (ya && (!salieron || salieron.has('zona_celular')))
+    await enSegundoPlano(c, avisarOtroToque(c.env, db, ya.id));
+  if (guardado && !repetido)
+    await anotarHora(db, 'incidentes_repartidor', panicoId, horaDeLectura(lugar.edadS));
+  return respuesta;
 }
 
 /** C-EMERGENCIA-UBICACION-CON-HORA: la lectura fresca que llega después, para la MISMA alerta. */
@@ -162,13 +202,15 @@ seguridadRepartidor.post('/repartidor/incidentes', async (c) => {
   const db = base(c);
   const r = await datosRepartidor(db, u.id);
   const lugar = elegirLugar(d, await ubicacionGuardada(db, u.id), 'repartidor');
-  const id = nuevoId();
-  await db
+  const id = (await idDelToque(c, u.id)) ?? nuevoId();
+  const nuevo = await db
     .prepare(
-      "INSERT INTO incidentes_repartidor (id, repartidor_id, tipo, motivo, detalle, pedido_id, lat, lng) VALUES (?, ?, 'incidente', ?, ?, ?, ?, ?)",
+      "INSERT INTO incidentes_repartidor (id, repartidor_id, tipo, motivo, detalle, pedido_id, lat, lng) VALUES (?, ?, 'incidente', ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING",
     )
     .bind(id, u.id, d.motivo, d.detalle, d.pedidoId ?? null, lugar.lat, lugar.lng)
     .run();
+  // El mismo toque otra vez: ya está guardado y su correo ya salió.
+  if (!nuevo.meta.changes) return c.json({ ok: true }, 201);
   await anotarHora(db, 'incidentes_repartidor', id, horaDeLectura(lugar.edadS));
   for (const para of await correosEquipo(c.env, 'pedidos'))
     await enviarCorreo(c.env, {
@@ -221,14 +263,14 @@ seguridadRepartidor.get('/publico/recorrido/:codigo', async (c) => {
 
 seguridadRepartidor.get('/admin/seguridad', async (c) => {
   exigir(c, 'admin');
-  const { results } = await base(c)
-    .prepare(
-      `SELECT i.id, i.tipo, i.motivo, i.detalle, i.pedido_id AS pedidoId, i.lat, i.lng, i.ubicacion_en AS ubicacionEn,
-              i.creado_en AS fecha,
-              u.nombre, d.codigo FROM incidentes_repartidor i JOIN usuarios u ON u.id = i.repartidor_id
-         LEFT JOIN repartidores d ON d.usuario_id = i.repartidor_id ORDER BY i.creado_en DESC LIMIT 200`,
-    )
-    .all();
+  const { results } = await conRespaldo(
+    'la lista de seguridad',
+    `SELECT i.id, i.tipo, i.motivo, i.detalle, i.pedido_id AS pedidoId, i.lat, i.lng, i.ubicacion_en AS ubicacionEn,
+            i.creado_en AS fecha,
+            u.nombre, d.codigo FROM incidentes_repartidor i JOIN usuarios u ON u.id = i.repartidor_id
+       LEFT JOIN repartidores d ON d.usuario_id = i.repartidor_id ORDER BY i.creado_en DESC LIMIT 200`,
+    (sql) => base(c).prepare(sql).all(),
+  );
   return c.json({ incidentes: results });
 });
 

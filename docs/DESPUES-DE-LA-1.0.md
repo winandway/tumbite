@@ -60,3 +60,7 @@ de cada módulo puede sacar de aquí lo que resulte ser una emergencia.
         campana) y en el recibo que el equipo le manda. Sale de C-FIADO-RECIBO; pide versión de tienda.
 20. [ ] 26 dic · `panel-gerentes` · Que el Gerente de Zona vea, solo de su zona, quién debe fiado y cuánto (sin
         registrar pagos ni fiar). Hoy solo lo ve el equipo con permiso de dinero. Sale de C-FIADO-RECIBO.
+21. [ ] 27 dic · `camila` · Juntar en un solo caso los intentos repetidos de la queja de emergencia
+        (`idempotency-key`). Módulo congelado: Gerencia no autorizó el papel; tres quejas repetidas molestan,
+        pero no ponen a nadie en peligro. Está construido, sin medir, solo en local: rama
+        `fase-emergencia-queja-un-toque-27dic`, commit 6b4c6166051. La emergencia del repartidor ya va aparte.

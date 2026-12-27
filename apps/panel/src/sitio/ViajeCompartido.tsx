@@ -2,11 +2,13 @@ import { type CSSProperties, useCallback, useEffect, useRef, useState } from 're
 import {
   ErrorApi,
   type Idioma,
+  PAISES,
   PANICO_ESCALA_MS,
   TEXTOS_PREGUNTA_PANICO,
   decodificarRuta,
   enIdioma,
   estiloWebMarcaAgua,
+  numeroEmergencia,
 } from '@tumbite/compartido';
 import { elegirMapaWeb } from '@tumbite/compartido/src/mapaWebGoogle';
 import { MapaEnMarco } from './MapaEnMarco';
@@ -79,9 +81,10 @@ const T = {
     codigoAyuda: 'Díselo al conductor al subir. Sin el código, el viaje no empieza.',
     fotoConductor: 'Foto del conductor',
     seguridad: 'Seguridad',
-    seguridadAyuda:
-      'Si algo no va bien, toca «Seguridad»: avisamos al equipo de Divoox con la ubicación del vehículo y te comunicamos con emergencias.',
+    seguridadAyuda: 'Llama al número de emergencias. Después avisamos a nuestro equipo.',
     seguridadListo: 'Avisamos al equipo de Divoox. Te estamos comunicando con emergencias.',
+    seguridadFallo:
+      'No pudimos avisar a nuestro equipo. Si estás en peligro, llama al número de emergencias.',
   },
   en: {
     titulo: 'Live Moto ride',
@@ -131,14 +134,16 @@ const T = {
     codigoAyuda: 'Tell it to the driver when you get in. Without the code, the ride doesn’t start.',
     fotoConductor: 'Driver’s photo',
     seguridad: 'Safety',
-    seguridadAyuda:
-      'If something isn’t right, tap «Safety»: we alert the Divoox team with the vehicle’s location and connect you with emergency services.',
+    seguridadAyuda: 'Calls emergency services. Then we alert our team.',
     seguridadListo: 'We alerted the Divoox team. Connecting you with emergency services.',
+    seguridadFallo: 'We couldn’t alert our team. If you’re in danger, call your emergency number.',
   },
 };
 
 type Compartido = {
   estado: string;
+  /** C-WEB-EMERGENCIA-PRIMERO: el país del viaje, para marcar su número de emergencias sin esperar. */
+  pais?: string | null;
   servicio?: string;
   terminado: boolean;
   origen?: string;
@@ -273,7 +278,8 @@ export function ViajeCompartido({ codigo, idioma }: { codigo: string; idioma: Id
   const t = enIdioma(T, idioma);
   const [viaje, setViaje] = useState<Compartido | null>(null);
   const [falla, setFalla] = useState('');
-  const [avisado, setAvisado] = useState(false);
+  // Lo que contestó el servidor al aviso de emergencia: true llegó, false no llegó, null sin respuesta.
+  const [avisado, setAvisado] = useState<boolean | null>(null);
   // C-PANICO-PREGUNTA: el caso abierto, para preguntar «¿Estás bien?» (y qué contestó).
   const [panico, setPanico] = useState<string | null>(null);
   const [contesto, setContesto] = useState<'bien' | 'ayuda' | null>(null);
@@ -296,31 +302,60 @@ export function ViajeCompartido({ codigo, idioma }: { codigo: string; idioma: Id
     return () => clearTimeout(reloj);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- el reloj nace una vez por caso
   }, [panico, contesto]);
-  // C-VIAJE-TERCERO: el pánico del enlace llega al equipo como el de la app; después, la llamada.
+  // C-VIAJE-TERCERO y C-WEB-EMERGENCIA-PRIMERO (27 dic 2026): PRIMERO la llamada, en el mismo toque y sin
+  // esperar red ni ubicación; el pánico llega al equipo después, en segundo plano, como el de la app.
   const seguridad = () => {
-    const ubicar = () =>
-      new Promise<{ lat: number; lng: number } | null>((ok) => {
-        if (!navigator.geolocation) return ok(null);
-        navigator.geolocation.getCurrentPosition(
-          (p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude }),
-          () => ok(null),
-          { timeout: 4_000, maximumAge: 60_000 },
-        );
+    // Sin el país del viaje, el de la hora del teléfono (Bogotá → Colombia); si no se conoce, 911.
+    const hora = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const pais = viaje?.pais ?? Object.values(PAISES).find((p) => p.zonaHoraria === hora)?.iso;
+    window.location.href = `tel:${numeroEmergencia(pais)}`;
+    // `keepalive`: la petición sigue viva aunque el teléfono pase a la pantalla de la llamada.
+    const mandar = async (ruta: string, cuerpo: object) => {
+      const r = await fetch(`/datos/publico/viaje/${codigo}/emergencia${ruta}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-idioma': idioma },
+        body: JSON.stringify(cuerpo),
+        keepalive: true,
       });
-    void ubicar()
-      .then((u) =>
-        api.pedir<{ numero?: string; panicoId?: string }>(
-          'POST',
-          `/datos/publico/viaje/${codigo}/emergencia`,
-          u ? { lat: u.lat, lng: u.lng } : {},
-        ),
-      )
-      .catch((): { numero?: string; panicoId?: string } => ({ numero: '911' }))
-      .then((r) => {
-        setAvisado(true);
-        if (r.panicoId) setPanico(r.panicoId);
-        window.location.href = `tel:${r.numero ?? '911'}`;
-      });
+      if (!r.ok) throw new Error(`la emergencia respondió ${r.status}`);
+      return (await r.json()) as { panicoId?: string };
+    };
+    const anotar = (x: unknown) => {
+      console.warn('emergencia: no salió', x);
+      return null;
+    };
+    const avisar = (lugar: object) =>
+      mandar('', { ...lugar, llamadaAbierta: true })
+        .then((d) => {
+          setAvisado(true);
+          if (d.panicoId) setPanico(d.panicoId);
+          return d;
+        })
+        .catch((x: unknown) => {
+          // Un aviso que ya llegó no se desdice porque falle otro toque.
+          setAvisado((a) => a ?? false);
+          return anotar(x);
+        });
+    const primero = avisar({});
+    // La ubicación nunca frena nada: si llega, va a la misma alerta; si no llega, a los 10 segundos se
+    // deja de esperar (el permiso sin contestar no vence solo).
+    const ubicacion = new Promise<{ lat: number; lng: number; edadS: number } | null>((ok) => {
+      setTimeout(() => ok(null), 10_000);
+      navigator.geolocation?.getCurrentPosition(
+        (p) =>
+          ok({
+            lat: p.coords.latitude,
+            lng: p.coords.longitude,
+            edadS: Math.max(0, Math.round((Date.now() - p.timestamp) / 1000)),
+          }),
+        () => ok(null),
+        { timeout: 10_000, maximumAge: 0 },
+      );
+    });
+    void Promise.all([primero, ubicacion]).then(([caso, lugar]) => {
+      if (!caso) return avisar(lugar ?? {});
+      if (lugar && caso.panicoId) return mandar(`/${caso.panicoId}/ubicacion`, lugar).catch(anotar);
+    });
   };
 
   useEffect(() => {
@@ -443,8 +478,8 @@ export function ViajeCompartido({ codigo, idioma }: { codigo: string; idioma: Id
           <button type="button" className="boton boton-peligro" onClick={seguridad}>
             {t.seguridad}
           </button>
-          <p className="ticket-estado" role={avisado ? 'status' : undefined}>
-            {avisado ? t.seguridadListo : t.seguridadAyuda}
+          <p className="ticket-estado" role={avisado === null ? undefined : 'status'}>
+            {avisado === null ? t.seguridadAyuda : avisado ? t.seguridadListo : t.seguridadFallo}
           </p>
           {panico && !contesto ? (
             <div className="tarjeta-form" data-testid="compartido-pregunta-panico">

@@ -225,6 +225,8 @@ export const CONFIG_GLOBAL: readonly RegExp[] = [
   /^anuncios$/,
   /^dinero$/,
   /^edad_minima_por_pais$/,
+  // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: cuántos minutos después de terminar cuenta como «en curso».
+  /^emergencia_en_curso_min$/,
   /^flota_cobro_semanal$/,
   /^ganar_por_tiempo$/,
   /^llamada_(app|numero)_paises$/,
