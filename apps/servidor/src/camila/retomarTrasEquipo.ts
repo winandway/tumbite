@@ -1,6 +1,7 @@
 import type { Env } from '../env';
 import { recibirMensaje } from './cerebro';
 import { abrirCaso } from './herramientas';
+import { cortesiaDe, esRespuestaCortesia } from './identidad';
 import {
   type Canal,
   canalesParaElModelo,
@@ -90,7 +91,7 @@ type Suyo = {
  * Lo que escribió y nadie contestó desde la última respuesta del equipo (o de Camila, antes de que el equipo la
  * tomara). Un aviso no contesta nada. Mientras el equipo la tiene, Camila solo da respuestas directas (la baja,
  * el código, el papel que mandó), que contestan ESE mensaje y no los de antes. Vencidas las 12 horas ya contesta
- * como siempre, aunque esta vuelta no haya pasado: eso cubre todo lo anterior.
+ * como siempre, aunque esta vuelta no haya pasado: eso cubre todo lo anterior, salvo que solo devolviera un saludo.
  */
 async function sinContestar(db: D1Database, personaId: string, hasta: string) {
   const { results } = await db
@@ -116,7 +117,10 @@ async function sinContestar(db: D1Database, personaId: string, hasta: string) {
     // Sin marca y con el equipo en la conversación no es una respuesta: es un aviso de antes de marcarlos.
     if (esAviso(m.herramienta) || (!m.herramienta && !vencida)) continue;
     if (vencida && !DIRECTAS.has(m.herramienta ?? '')) {
-      suyos.length = 0;
+      // «Hola» → «¿En qué te puedo ayudar?» contesta el saludo; lo que preguntó antes sigue esperando.
+      if (cortesiaDe(suyos.at(-1)?.texto ?? '') && esRespuestaCortesia(m.texto))
+        while (cortesiaDe(suyos.at(-1)?.texto ?? '')) suyos.pop();
+      else suyos.length = 0;
       continue;
     }
     if (m.herramienta === 'baja_whatsapp') baja = true;
