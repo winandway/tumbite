@@ -811,6 +811,15 @@ describe('Bloque 1: personas sin salida y dinero', () => {
     expect(vivo.datos.contratos[0]).toMatchObject({ desdeFuera: fuera });
   });
 
+  it('C-CAMIONES-DICE-VENEZUELA: con Camiones encendido, el inicio sin sesión no va a una caché de todos', async () => {
+    const s = await escena();
+    const cache = async () =>
+      (await s.m.llamar('GET', '/datos/servicios')).res.headers.get('cache-control');
+    expect(await cache()).toBe('public, max-age=60');
+    await s.encender();
+    expect(await cache()).toBe('private, max-age=60');
+  });
+
   it('E · sin saber de dónde pide (sin país o red anónima) queda la frase de siempre', async () => {
     const s = await escena();
     await s.encender();

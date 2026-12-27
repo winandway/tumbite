@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createElement, type ReactNode, useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -264,6 +266,17 @@ describe('C-CAMIONES-DICE-VENEZUELA: quien está fuera lo lee arriba', () => {
     expect(screen.queryByTestId('camiones-en-venezuela')?.textContent ?? null).toBe(
       desdeFuera ? 'Los camiones están en Venezuela. Contrata el tuyo desde donde estés.' : null,
     );
+  });
+});
+
+describe('C-CAMIONES-DICE-VENEZUELA: el banner del inicio', () => {
+  it('recibe del servidor si la persona está fuera', () => {
+    const inicio = readFileSync(join(import.meta.dirname, '..', 'Inicio.tsx'), 'utf8');
+    expect(inicio).toMatch(
+      /const camionesDesdeFuera = Boolean\(servicios\?\.camiones\?\.desdeFuera\);/,
+    );
+    expect(inicio).toMatch(/bannerDeCamiones\(idioma, camionesDesdeFuera\)/);
+    expect(inicio).not.toMatch(/bannerDeCamiones\(idioma\)/);
   });
 });
 
