@@ -5,6 +5,7 @@ import {
   type CargaPerdida,
   type ConfigCamiones,
   FOTOS_POR_CAMION,
+  VOLUMEN_MAXIMO_M3,
   FRASE_PAGO,
   FRASE_PAGO_DESDE_FUERA,
   LARGO_LUGAR,
@@ -78,6 +79,7 @@ import {
   exigirSinCelular,
   hayHilo,
   leerHilo,
+  mudanzaDe,
 } from './trato';
 import { CuerpoProblema, contarProblema } from './problemas';
 
@@ -111,7 +113,7 @@ camionesConductor.get('/conductor/camiones/ficha', async (c) => {
   const { results } = await db
     .prepare(
       `SELECT v.id AS vehiculoId, v.estado, v.carroceria, v.marca, v.modelo, v.placa,
-              COALESCE(f.capacidad_kg, 0) AS capacidadKg, COALESCE(f.nota, '') AS nota,
+              COALESCE(f.capacidad_kg, 0) AS capacidadKg, COALESCE(f.volumen_m3, 0) AS volumenM3, COALESCE(f.nota, '') AS nota,
               COALESCE(f.visible, 1) AS visible, f.fotos
          FROM vehiculos v LEFT JOIN camiones_fichas f ON f.vehiculo_id = v.id
         WHERE v.conductor_id = ? AND v.tipo = 'carro' AND v.estado != 'retirado' AND v.carroceria IN (${LISTA})
@@ -126,6 +128,7 @@ camionesConductor.get('/conductor/camiones/ficha', async (c) => {
       modelo: string;
       placa: string;
       capacidadKg: number;
+      volumenM3: number;
       nota: string;
       visible: number;
       fotos: string | null;
@@ -159,6 +162,7 @@ camionesConductor.get('/conductor/camiones/ficha', async (c) => {
       vehiculo: [r.marca, r.modelo].filter(Boolean).join(' '),
       placa: r.placa,
       capacidadKg: Number(r.capacidadKg),
+      volumenM3: Number(r.volumenM3),
       capacidad: capacidadDeCamion(r.carroceria, r.capacidadKg, idioma),
       nota: r.nota,
       visible: r.visible === 1,
@@ -200,6 +204,7 @@ const CuerpoFicha = z
   .object({
     vehiculoId: z.string().trim().min(1).max(64),
     capacidadKg: z.number().int().min(0).max(60_000).default(0),
+    volumenM3: z.number().int().min(0).max(VOLUMEN_MAXIMO_M3).default(0),
     nota: z.string().trim().max(160).default(''),
     visible: z.boolean().default(true),
   })
@@ -213,12 +218,12 @@ camionesConductor.put('/conductor/camiones/ficha', async (c) => {
   exigirSinCelular({ nota: d.nota });
   await db
     .prepare(
-      `INSERT INTO camiones_fichas (vehiculo_id, conductor_id, capacidad_kg, nota, visible)
-       VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT(vehiculo_id) DO UPDATE SET capacidad_kg = excluded.capacidad_kg, nota = excluded.nota,
+      `INSERT INTO camiones_fichas (vehiculo_id, conductor_id, capacidad_kg, volumen_m3, nota, visible)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(vehiculo_id) DO UPDATE SET capacidad_kg = excluded.capacidad_kg, volumen_m3 = excluded.volumen_m3, nota = excluded.nota,
          visible = excluded.visible, actualizado_en = datetime('now')`,
     )
-    .bind(id, u.id, d.capacidadKg, d.nota, d.visible ? 1 : 0)
+    .bind(id, u.id, d.capacidadKg, d.volumenM3, d.nota, d.visible ? 1 : 0)
     .run();
   return c.json({ ok: true });
 });
@@ -433,6 +438,7 @@ camionesConductor.get('/conductor/camiones/cargas', async (c) => {
       dia: g.dia,
       zonaHoraria: g.zonaHoraria,
       pesoKg: g.peso_kg,
+      ...mudanzaDe(g),
       ciudad: g.ciudad,
       ciudadRecoger: g.ciudad,
       ciudadEntregar: g.ciudadEntregar,
@@ -713,6 +719,7 @@ camionesConductor.get('/conductor/camiones/cargas/:id/chat', async (c) => {
       entregar: g.entregar,
       dia: g.dia,
       pesoKg: g.peso_kg,
+      ...mudanzaDe(g),
       estado: g.estado,
     },
     cliente: primerNombre(cliente?.nombre),

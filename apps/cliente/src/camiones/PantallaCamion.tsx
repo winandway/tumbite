@@ -112,7 +112,9 @@ export function PantallaCamion() {
           <Text style={LETRA.titulo} accessibilityRole="header">
             {camion.nombre}
           </Text>
-          <Text style={LETRA.secundario}>{`${t.carga(camion.capacidad)} · ${camion.ciudad}`}</Text>
+          <Text style={LETRA.secundario}>
+            {[t.carga(camion.capacidad), camion.volumen, camion.ciudad].filter(Boolean).join(' · ')}
+          </Text>
           {camion.conectado ? (
             <EstadoConexion conectado idioma={idioma} />
           ) : (

@@ -12,6 +12,7 @@ import {
   esDia,
   montoATexto,
   pasoSiguienteDeCamion,
+  type Mudanza,
 } from '@tumbite/compartido';
 
 /**
@@ -27,7 +28,7 @@ export type Reparto = {
   comisionPorConfirmar?: boolean;
 };
 
-export type CargaParaMi = {
+export type CargaParaMi = Mudanza & {
   id: string;
   queLleva: string;
   /** Lo que pesa, si el cliente lo dijo. */
@@ -65,6 +66,7 @@ export type FichaDeCamion = {
   vehiculo: string;
   placa: string;
   capacidadKg: number;
+  volumenM3: number;
   capacidad: string;
   nota: string;
   visible: boolean;
@@ -90,7 +92,7 @@ export type AcuerdoMio = AcuerdoDeCamion &
   };
 
 export type RespuestaChat = {
-  carga: {
+  carga: Mudanza & {
     id: string;
     queLleva: string;
     pesoKg?: number | null;

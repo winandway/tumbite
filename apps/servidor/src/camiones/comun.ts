@@ -11,6 +11,8 @@ import {
   calificacionPublicada,
   capacidadDeCamion,
   capacidadKgDeCamion,
+  type Mudanza,
+  volumenDeCamion,
   configCamiones,
   nombreDeCamion,
   primerNombre,
@@ -153,6 +155,7 @@ type FilaCamion = {
   modelo: string;
   nombre: string;
   capacidadKg: number | null;
+  volumenM3: number | null;
   fotos: string | null;
   nota: string | null;
   oculta: number;
@@ -167,7 +170,7 @@ type FilaCamion = {
 const SQL_CAMION = (
   dias: string,
 ) => `SELECT v.id, u.id AS conductorId, v.carroceria, v.marca, v.modelo, u.nombre,
-        f.capacidad_kg AS capacidadKg, f.fotos, f.nota,
+        f.capacidad_kg AS capacidadKg, f.volumen_m3 AS volumenM3, f.fotos, f.nota,
         EXISTS (SELECT 1 FROM contenido_oculto oc WHERE oc.tipo = 'ficha_camion' AND oc.ref = v.id) AS oculta,
         CASE WHEN ${SQL_CONECTADO_REAL} THEN 1 ELSE 0 END AS conectado,
         ${SQL_ESTRELLAS(dias, 'AVG(q.estrellas)')} AS estrellas,
@@ -196,6 +199,7 @@ function aPublico(r: FilaCamion, idioma: Idioma): CamionPublico {
     nombre: nombreDeCamion(r.carroceria, idioma),
     carroceria: r.carroceria,
     capacidad: capacidadDeCamion(r.carroceria, r.capacidadKg, idioma),
+    volumen: volumenDeCamion(r.volumenM3, idioma),
     ciudad: r.ciudad,
     zonaId: r.zonaId,
     conectado: r.conectado === 1,
@@ -328,6 +332,8 @@ export type FilaAcuerdo = {
   cliente?: string;
   conductor?: string;
   peso_kg?: number | null;
+  /** Quién carga y en qué pisos, en JSON (C-CAMIONES-MUDANZA). */
+  mudanza?: string | null;
   zona_horaria?: string;
   /** La clave de la portada del camión, si tiene una foto que se puede mostrar. */
   foto_camion?: string | null;
@@ -365,6 +371,8 @@ export const SQL_APARTADA = `(SELECT COALESCE(SUM(l.monto), 0) FROM libro l
 
 export const SQL_ACUERDO = `SELECT a.*, ${SQL_APARTADA} AS comision_apartada, cl.nombre AS cliente, co.nombre AS conductor,
         (SELECT g.peso_kg FROM camiones_cargas g WHERE g.id = a.carga_id) AS peso_kg,
+        (SELECT json_object('quienCarga', g.quien_carga, 'pisoRecoger', g.piso_recoger, 'pisoEntregar', g.piso_entregar)
+           FROM camiones_cargas g WHERE g.id = a.carga_id) AS mudanza,
         (SELECT z.zona_horaria FROM zonas z WHERE z.id = a.zona_id) AS zona_horaria,
         (SELECT json_extract(f.fotos, '$[0]') FROM camiones_fichas f WHERE f.vehiculo_id = a.vehiculo_id AND f.visible = 1
             AND NOT EXISTS (SELECT 1 FROM contenido_oculto oc WHERE oc.tipo = 'ficha_camion' AND oc.ref = f.vehiculo_id)) AS foto_camion,
@@ -430,6 +438,7 @@ export function acuerdoPublico(
     camion: nombreDeCamion(a.carroceria, idioma),
     fotoCamion: a.foto_camion ? rutaDeFoto(a.vehiculo_id, a.foto_camion) : '',
     pesoKg: a.peso_kg ?? null,
+    ...(a.mudanza ? (JSON.parse(a.mudanza) as Mudanza) : {}),
     miCalificacion: mia ?? null,
     calificacionRecibida: seVe ? recibida : null,
     problema: a.problema ? (JSON.parse(a.problema) as ProblemaDeFlete) : null,

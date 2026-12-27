@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { type CargaPerdida, type Idioma, formatearMonto } from '@tumbite/compartido';
+import { type CargaPerdida, type Idioma, formatearMonto, textoMudanza } from '@tumbite/compartido';
 import {
   AnchoDriver,
   AvisoBorrador,
@@ -196,6 +196,7 @@ function CargaDeLaHoja({
   alRecargar: () => void;
 }) {
   const t = useTextos(idioma);
+  const mudanza = textoMudanza(c, 'conductor', idioma);
   const r = useContestar(c, camiones, alContestar);
   const variosCamiones = camiones.filter((x) => x.estado === 'aprobado').length > 1;
   const camion =
@@ -217,6 +218,11 @@ function CargaDeLaHoja({
           {[pesoEscrito(c.pesoKg, idioma), diaLargo(c.dia, idioma)].filter(Boolean).join(' · ')}
         </Text>
         <Text style={[LETRA.secundario, { color: COLOR.texto }]}>{c.queLleva}</Text>
+        {mudanza ? (
+          <Text style={LETRA.secundario} testID="camiones-hoja-mudanza">
+            {mudanza}
+          </Text>
+        ) : null}
         {variosCamiones && camion ? (
           <Text style={LETRA.secundario} testID="camiones-hoja-para-tu">
             {t.paraTu(enMinuscula(camion))}

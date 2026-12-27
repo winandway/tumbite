@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, Switch, View } from 'react-native';
-import { type Idioma, useBorrador } from '@tumbite/compartido';
+import { type Idioma, VOLUMEN_MAXIMO_M3, useBorrador } from '@tumbite/compartido';
 import {
   AnchoDriver,
   AvisoBorrador,
@@ -96,7 +96,11 @@ function FichaCamion({
 }) {
   const { api, usuario } = useSesion();
   const t = useTextos(idioma);
-  const guardada = { capacidad: c.capacidadKg ? String(c.capacidadKg) : '', nota: c.nota };
+  const guardada = {
+    capacidad: c.capacidadKg ? String(c.capacidadKg) : '',
+    volumen: c.volumenM3 ? String(c.volumenM3) : '',
+    nota: c.nota,
+  };
   const b = useBorrador({
     formulario: `camiones-aviso-${c.vehiculoId}`,
     cuenta: usuario?.id,
@@ -107,9 +111,11 @@ function FichaCamion({
   const [visible, setVisible] = useState(c.visible);
   const [ocupado, setOcupado] = useState<'' | 'guardar' | 'visible'>('');
   const [malo, setMalo] = useState(false);
+  const [volumenMalo, setVolumenMalo] = useState(false);
   const [listo, setListo] = useState(false);
   const [fallo, setFallo] = useState<Fallo | null>(null);
   const kilos = Number(b.valores.capacidad.replace(/\D/g, '') || 0);
+  const metros = Number(b.valores.volumen || 0);
 
   async function hacer(que: 'guardar' | 'visible', orden: () => Promise<unknown>) {
     if (ocupado) return false;
@@ -127,16 +133,26 @@ function FichaCamion({
       setOcupado('');
     }
   }
-  const poner = (cuerpo: { capacidadKg: number; nota: string; visible: boolean }) =>
+  const poner = (cuerpo: {
+    capacidadKg: number;
+    volumenM3: number;
+    nota: string;
+    visible: boolean;
+  }) =>
     api.pedir('PUT', '/datos/conductor/camiones/ficha', { vehiculoId: c.vehiculoId, ...cuerpo });
   const guardar = async () => {
-    if (kilos > CAPACIDAD_MAXIMA_KG) {
-      setMalo(true);
-      return;
-    }
+    setMalo(kilos > CAPACIDAD_MAXIMA_KG);
+    setVolumenMalo(metros > VOLUMEN_MAXIMO_M3);
+    if (kilos > CAPACIDAD_MAXIMA_KG || metros > VOLUMEN_MAXIMO_M3) return;
     const nota = b.valores.nota.trim();
-    if (await hacer('guardar', () => poner({ capacidadKg: kilos, nota, visible }))) {
-      b.cargar({ capacidad: kilos ? String(kilos) : '', nota });
+    if (
+      await hacer('guardar', () => poner({ capacidadKg: kilos, volumenM3: metros, nota, visible }))
+    ) {
+      b.cargar({
+        capacidad: kilos ? String(kilos) : '',
+        volumen: metros ? String(metros) : '',
+        nota,
+      });
       setListo(true);
     }
   };
@@ -146,7 +162,7 @@ function FichaCamion({
     setVisible(v);
     if (
       !(await hacer('visible', () =>
-        poner({ capacidadKg: c.capacidadKg, nota: c.nota, visible: v }),
+        poner({ capacidadKg: c.capacidadKg, volumenM3: c.volumenM3, nota: c.nota, visible: v }),
       ))
     )
       setVisible(!v);
@@ -190,6 +206,19 @@ function FichaCamion({
         maxLength={5}
         error={malo ? t.capacidadMala : undefined}
         testID={`camiones-capacidad-${c.vehiculoId}`}
+      />
+      <Campo
+        etiqueta={t.volumen}
+        value={b.valores.volumen}
+        onChangeText={(x) => {
+          setVolumenMalo(false);
+          setListo(false);
+          b.cambiar('volumen', x.replace(/\D/g, ''));
+        }}
+        keyboardType="number-pad"
+        maxLength={3}
+        error={volumenMalo ? t.volumenMalo : undefined}
+        testID={`camiones-volumen-${c.vehiculoId}`}
       />
       <Campo
         etiqueta={t.nota}

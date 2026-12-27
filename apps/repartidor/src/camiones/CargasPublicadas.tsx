@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { type Idioma, formatearMonto, montoATexto } from '@tumbite/compartido';
+import { type Idioma, formatearMonto, montoATexto, textoMudanza } from '@tumbite/compartido';
 import {
   AnchoDriver,
   AvisoBorrador,
@@ -149,6 +149,7 @@ function TarjetaCarga({
 }) {
   const { api } = useSesion();
   const t = useTextos(idioma);
+  const mudanza = textoMudanza(c, 'conductor', idioma);
   const [cambiando, setCambiando] = useState(false);
   const respuesta = useContestar(c, camiones, async () => {
     await recargar();
@@ -176,6 +177,7 @@ function TarjetaCarga({
       <DatosDeCarga
         filas={[
           [t.queLleva, cargaConPeso(c, idioma)],
+          ...(mudanza ? [[t.ayudantesYPisos, mudanza] as const] : []),
           ...(c.paraMi ? [] : [[t.ruta, t.deA(...puntasDeRuta(c))] as const]),
           [t.dia, diaTitulo(c.dia, idioma)],
         ]}

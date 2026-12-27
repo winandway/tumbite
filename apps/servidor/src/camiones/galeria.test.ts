@@ -79,7 +79,7 @@ describe('C-CAMIONES-GALERIA', () => {
     expect(once.filter((r) => r.estado === 201)).toHaveLength(10);
     const fuera = once.find((r) => r.estado !== 201)!;
     expect(fuera.estado).toBe(409);
-    expect(fuera.datos.error).toContain('10 fotos');
+    expect(fuera.datos.error).toMatch(/10 (fotos|photos)/);
     expect(await enDriver(ana)).toHaveLength(10);
     const { objects } = await almacen(s).list({ prefix: `camiones/${ana.id}/` });
     expect(objects).toHaveLength(10);

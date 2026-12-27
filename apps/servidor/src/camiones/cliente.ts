@@ -9,6 +9,7 @@ import {
   LARGO_MENSAJE,
   LARGO_QUE_LLEVA,
   PAISES_CAMIONES,
+  PISO_MAXIMO,
   type RespuestaDeCamion,
   cargaVigente,
   esDia,
@@ -71,6 +72,7 @@ import {
   exigirSinCelular,
   hayHilo,
   leerHilo,
+  mudanzaDe,
 } from './trato';
 import { CuerpoProblema, contarProblema } from './problemas';
 
@@ -174,6 +176,10 @@ const CuerpoCarga = z
     zonaEntregaId: z.string().trim().max(64).optional(),
     /** Peso aproximado en kilos: con él, solo se avisa a los camiones que pueden llevarla. */
     pesoKg: z.number().int().min(1).max(60_000).optional(),
+    /** C-CAMIONES-MUDANZA: las dos preguntas opcionales. */
+    quienCarga: z.enum(['cliente', 'conductor']).nullish(),
+    pisoRecoger: z.number().int().min(0).max(PISO_MAXIMO).nullish(),
+    pisoEntregar: z.number().int().min(0).max(PISO_MAXIMO).nullish(),
     /** Solo cuando el cliente abrió un camión y tocó «Avisarle que lo necesito». */
     camionId: z.string().trim().max(64).optional(),
   })
@@ -197,6 +203,7 @@ function cargaPublica(f: FilaCarga & { ciudad: string; zonaHoraria: string }, cf
     avisados: f.avisados,
     avisadosFuera: f.avisados_fuera,
     pesoKg: f.peso_kg,
+    ...mudanzaDe(f),
     creadaEn: f.creado_en,
     zonaHoraria: f.zonaHoraria,
   };
@@ -324,8 +331,9 @@ async function publicarCarga(
   const puesta = await db
     .prepare(
       `INSERT INTO camiones_cargas (id, cliente_id, zona_id, que_lleva, recoger, recoger_lat, recoger_lng,
-         entregar, entregar_lat, entregar_lng, zona_entrega_id, dia, camion_id, peso_kg, repetida_de)
-       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15
+         entregar, entregar_lat, entregar_lng, zona_entrega_id, dia, camion_id, peso_kg, repetida_de,
+         quien_carga, piso_recoger, piso_entregar)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18
         WHERE ?15 IS NULL OR NOT EXISTS (SELECT 1 FROM camiones_cargas x
                 WHERE x.repetida_de = ?15 AND x.dia = ?12 AND x.estado = 'abierta')`,
     )
@@ -345,6 +353,9 @@ async function publicarCarga(
       camionId,
       d.pesoKg ?? null,
       repetidaDe,
+      d.quienCarga ?? null,
+      d.pisoRecoger ?? null,
+      d.pisoEntregar ?? null,
     )
     .run();
   if (Number(puesta.meta.changes) === 0) return null;
@@ -645,6 +656,7 @@ camionesCliente.post('/camiones/cargas/:id/repetir', async (c) => {
         entregarLng: g.entregar_lng ?? undefined,
         zonaEntregaId: g.zona_entrega_id ?? undefined,
         pesoKg: g.peso_kg ?? undefined,
+        ...mudanzaDe(g),
         camionId: puede ? puede.id : undefined,
       },
       idioma,
@@ -778,6 +790,9 @@ camionesCliente.put('/camiones/cargas/:id', async (c) => {
     [g.entregar_lng, d.entregarLng ?? null],
     [g.dia, d.dia],
     [g.peso_kg, d.pesoKg ?? null],
+    [g.quien_carga, d.quienCarga ?? null],
+    [g.piso_recoger, d.pisoRecoger ?? null],
+    [g.piso_entregar, d.pisoEntregar ?? null],
   ];
   if (antes.some(([a, b]) => a !== b)) {
     const [r] = await db.batch([
@@ -785,6 +800,7 @@ camionesCliente.put('/camiones/cargas/:id', async (c) => {
         .prepare(
           `UPDATE camiones_cargas SET zona_id = ?, que_lleva = ?, recoger = ?, recoger_lat = ?, recoger_lng = ?,
                   entregar = ?, entregar_lat = ?, entregar_lng = ?, zona_entrega_id = ?, dia = ?, peso_kg = ?,
+                  quien_carga = ?, piso_recoger = ?, piso_entregar = ?,
                   -- Si cambió la ciudad de recogida, los de fuera son otros.
                   avisados_fuera = CASE WHEN zona_id = ? THEN avisados_fuera ELSE
                     (SELECT COUNT(*) FROM camiones_avisos s JOIN repartidores d ON d.usuario_id = s.conductor_id
@@ -804,6 +820,9 @@ camionesCliente.put('/camiones/cargas/:id', async (c) => {
           va.zonaEntregaId,
           d.dia,
           d.pesoKg ?? null,
+          d.quienCarga ?? null,
+          d.pisoRecoger ?? null,
+          d.pisoEntregar ?? null,
           zona.id,
           zona.id,
           g.id,

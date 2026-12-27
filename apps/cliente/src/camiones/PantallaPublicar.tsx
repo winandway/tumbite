@@ -6,6 +6,8 @@ import {
   FRASE_PAGO_DESDE_FUERA,
   LARGO_LUGAR,
   LARGO_QUE_LLEVA,
+  PISO_MAXIMO,
+  nombreDePiso,
   useBorrador,
 } from '@tumbite/compartido';
 import {
@@ -22,11 +24,15 @@ import {
 } from '@tumbite/movil';
 import { PantallaDeCamiones, volverDeCamiones } from './Armazon';
 import { type Punto, diaVale, lugaresAlGuardar } from './logica';
+import { Opciones } from './piezas';
 import { textosCamiones } from './textos';
 
 type Borrador = {
   queLleva: string;
   peso: string;
+  quienCarga: string;
+  pisoRecoger: string;
+  pisoEntregar: string;
   recoger: string;
   entregar: string;
   dia: string;
@@ -36,6 +42,9 @@ type Borrador = {
 const VACIO: Borrador = {
   queLleva: '',
   peso: '',
+  quienCarga: '',
+  pisoRecoger: '',
+  pisoEntregar: '',
   recoger: '',
   entregar: '',
   dia: '',
@@ -150,6 +159,9 @@ export function PantallaPublicar() {
         const valores: Borrador = {
           queLleva: g.queLleva,
           peso: g.pesoKg ? String(g.pesoKg) : '',
+          quienCarga: g.quienCarga ?? '',
+          pisoRecoger: String(g.pisoRecoger ?? ''),
+          pisoEntregar: String(g.pisoEntregar ?? ''),
           recoger: g.recoger,
           entregar: g.entregar,
           dia: g.dia,
@@ -170,6 +182,10 @@ export function PantallaPublicar() {
 
   // Un borrador guardado antes de que existiera esta casilla no la trae.
   const peso = b.peso ?? '';
+  const pisos = Array.from({ length: PISO_MAXIMO + 1 }, (_, n) => ({
+    valor: String(n),
+    texto: nombreDePiso(n, idioma === 'en' ? 'en' : 'es'),
+  }));
   const cambiar = (parte: Partial<Borrador>) => {
     borrador.setValores({ ...b, ...parte });
     setErrores({});
@@ -196,8 +212,19 @@ export function PantallaPublicar() {
     if (Object.keys(faltan).length) return;
     const cambio =
       previa &&
-      (['queLleva', 'peso', 'recoger', 'entregar', 'dia'] as const).some(
-        // eslint-disable-next-line security/detect-object-injection -- `k` es uno de cinco campos fijos
+      (
+        [
+          'queLleva',
+          'peso',
+          'quienCarga',
+          'pisoRecoger',
+          'pisoEntregar',
+          'recoger',
+          'entregar',
+          'dia',
+        ] as const
+      ).some(
+        // eslint-disable-next-line security/detect-object-injection -- `k` es uno de ocho campos fijos
         (k) => String(b[k] ?? '').trim() !== previa.valores[k],
       );
     // Guardar sin cambiar nada no molesta a nadie ni retira un acuerdo que ya le mandaron.
@@ -217,6 +244,9 @@ export function PantallaPublicar() {
         zonaId: zona,
         queLleva: b.queLleva.trim(),
         ...(peso ? { pesoKg: kilos } : {}),
+        ...(b.quienCarga ? { quienCarga: b.quienCarga } : {}),
+        ...(b.pisoRecoger ? { pisoRecoger: Number(b.pisoRecoger) } : {}),
+        ...(b.pisoEntregar ? { pisoEntregar: Number(b.pisoEntregar) } : {}),
         recoger: b.recoger.trim(),
         entregar: b.entregar.trim(),
         dia: b.dia,
@@ -288,6 +318,30 @@ export function PantallaPublicar() {
         inputMode="numeric"
         error={errores.peso}
         testID="camiones-peso"
+      />
+      <Opciones
+        pregunta={t.quienCarga}
+        opciones={[
+          { valor: 'cliente', texto: t.yoCargo },
+          { valor: 'conductor', texto: t.queLleveAyudantes },
+        ]}
+        valor={b.quienCarga ?? ''}
+        cambiar={(quienCarga) => cambiar({ quienCarga })}
+        testID="camiones-quien-carga"
+      />
+      <Opciones
+        pregunta={t.pisoRecoger}
+        opciones={pisos}
+        valor={b.pisoRecoger ?? ''}
+        cambiar={(pisoRecoger) => cambiar({ pisoRecoger })}
+        testID="camiones-piso-recoger"
+      />
+      <Opciones
+        pregunta={t.pisoEntregar}
+        opciones={pisos}
+        valor={b.pisoEntregar ?? ''}
+        cambiar={(pisoEntregar) => cambiar({ pisoEntregar })}
+        testID="camiones-piso-entregar"
       />
       <CampoDireccion
         etiqueta={t.recoger}

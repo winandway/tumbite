@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { type Idioma, formatearMonto, useBorrador } from '@tumbite/compartido';
+import { type Idioma, formatearMonto, useBorrador, textoMudanza } from '@tumbite/compartido';
 import {
   AnchoDriver,
   BloqueDriver,
@@ -150,6 +150,7 @@ function TarjetaFlete({
 }) {
   const { api } = useSesion();
   const t = useTextos(idioma);
+  const mudanza = textoMudanza(a, 'conductor', idioma);
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState<Fallo | null>(null);
   const [opciones, setOpciones] = useState(false);
@@ -199,6 +200,11 @@ function TarjetaFlete({
               style={{ fontSize: 13, lineHeight: 18, fontWeight: '700', color: COLOR.exito }}
             >
               {`${dias} · ${diaLargo(a.dia, idioma)}`}
+            </Text>
+          ) : null}
+          {mudanza ? (
+            <Text style={LETRA.secundario} testID="camiones-flete-mudanza">
+              {mudanza}
             </Text>
           ) : null}
         </>

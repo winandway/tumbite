@@ -282,6 +282,8 @@ export interface CamionPublico {
   ciudad: string;
   zonaId: string;
   conectado: boolean;
+  /** Metros cúbicos, si el conductor los dijo («27 m³»). */
+  volumen?: string;
   /** Dirección de la portada (la primera de `fotos`); vacío = se pinta el dibujo de su tipo. */
   foto: string;
   /** Todas las fotos de su aviso, en orden. */
@@ -318,7 +320,84 @@ export interface CargaPerdida {
   estabaConectado?: boolean | null;
 }
 
-export interface CargaPublicada {
+/**
+ * C-CAMIONES-MUDANZA (26 dic 2026, orden de Richard por Gerencia) — Venezuela. Dos preguntas opcionales
+ * de un toque: quién carga y descarga, y en qué piso. `null` = el cliente no contestó.
+ */
+export type QuienCarga = 'cliente' | 'conductor';
+export interface Mudanza {
+  quienCarga?: QuienCarga | null;
+  /** 0 = planta baja; 4 = cuatro o más. */
+  pisoRecoger?: number | null;
+  pisoEntregar?: number | null;
+}
+export const PISO_MAXIMO = 4;
+
+/** «Planta baja», «1», «2», «3» y «4 o más»: los botones de cada pregunta de piso. */
+export const nombreDePiso = (piso: number, idioma: 'es' | 'en'): string =>
+  piso <= 0
+    ? idioma === 'en'
+      ? 'Ground floor'
+      : 'Planta baja'
+    : piso >= PISO_MAXIMO
+      ? `${PISO_MAXIMO} ${idioma === 'en' ? 'or higher' : 'o más'}`
+      : String(piso);
+
+/**
+ * Lo que contestó el cliente, en una línea: «Que lleves ayudantes · de planta baja al 2». Vacío si no
+ * contestó nada.
+ */
+export function textoMudanza(
+  m: Mudanza,
+  quienMira: 'cliente' | 'conductor',
+  idioma: 'es' | 'en',
+): string {
+  const en = idioma === 'en';
+  const quien = !m.quienCarga
+    ? ''
+    : m.quienCarga === 'cliente'
+      ? quienMira === 'cliente'
+        ? en
+          ? 'You load and unload'
+          : 'Tú cargas y descargas'
+        : en
+          ? 'The customer loads and unloads'
+          : 'El cliente carga y descarga'
+      : quienMira === 'cliente'
+        ? en
+          ? 'The driver brings helpers'
+          : 'El conductor lleva ayudantes'
+        : en
+          ? 'Bring helpers'
+          : 'Que lleves ayudantes';
+  const piso = (n: number) =>
+    n <= 0
+      ? nombreDePiso(0, idioma).toLowerCase()
+      : `${en ? 'floor' : 'piso'} ${nombreDePiso(n, idioma)}`;
+  const { pisoRecoger: r, pisoEntregar: e } = m;
+  const pisos =
+    r != null && e != null
+      ? en
+        ? `from ${piso(r)} to ${piso(e)}`
+        : `de ${piso(r)} a ${piso(e)}`
+      : r != null
+        ? `${en ? 'pickup:' : 'se recoge en'} ${piso(r)}`
+        : e != null
+          ? `${en ? 'delivery:' : 'se entrega en'} ${piso(e)}`
+          : '';
+  const linea = [quien, pisos].filter(Boolean).join(' · ');
+  return linea.charAt(0).toUpperCase() + linea.slice(1);
+}
+
+export const VOLUMEN_MAXIMO_M3 = 200;
+/** «27 m³», o en pies cúbicos en inglés. Vacío si el conductor no lo dijo. */
+export function volumenDeCamion(m3: number | null | undefined, idioma: 'es' | 'en'): string {
+  const v = Math.round(Number(m3 ?? 0));
+  if (v <= 0) return '';
+  return idioma === 'en' ? `${Math.round(v * 35.3147).toLocaleString('en-US')} cu ft` : `${v} m³`;
+}
+
+export interface CargaPublicada extends Mudanza {
   id: string;
   queLleva: string;
   recoger: string;
@@ -380,7 +459,7 @@ export interface MensajeDeCamion {
   creadoEn: string;
 }
 
-export interface AcuerdoDeCamion {
+export interface AcuerdoDeCamion extends Mudanza {
   id: string;
   cargaId: string;
   estado: EstadoAcuerdo;

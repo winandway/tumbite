@@ -10,6 +10,7 @@ import {
   ErrorApi,
   type RespuestaDeCamion,
   formatearMonto,
+  textoMudanza,
 } from '@tumbite/compartido';
 import {
   Boton,
@@ -403,6 +404,9 @@ export function PantallaCarga() {
               testID="camiones-carga-resumen"
               filas={[
                 [t.queLlevas, cargaConPeso(g, idioma)],
+                ...[textoMudanza(g, 'cliente', idioma)]
+                  .filter(Boolean)
+                  .map((x): [string, string] => [t.cargaYPisos, x]),
                 [t.ruta, t.deA(g.recoger, g.entregar)],
                 [t.diaCorto, diaTitulo(g.dia, idioma)],
               ]}

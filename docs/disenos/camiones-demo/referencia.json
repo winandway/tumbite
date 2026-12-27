@@ -12,6 +12,36 @@
       "motivo": "Añadido por orden de Richard del 26 dic 2026: el aviso va solo a camiones que pueden con la carga. Opcional."
     },
     {
+      "pantalla": "publicar",
+      "texto": "¿Quién carga y descarga? (opcional)",
+      "despuesDe": "Cuánto pesa, más o menos (kg)",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: preguntas de mudanza, opcionales y de un toque. Están en la demostración ampliada del mismo día (novedad 3)."
+    },
+    {
+      "pantalla": "publicar",
+      "texto": "Yo me encargo",
+      "despuesDe": "¿Quién carga y descarga? (opcional)",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: preguntas de mudanza, opcionales y de un toque. Están en la demostración ampliada del mismo día (novedad 3)."
+    },
+    {
+      "pantalla": "publicar",
+      "texto": "Que lleve ayudantes",
+      "despuesDe": "Yo me encargo",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: preguntas de mudanza, opcionales y de un toque. Están en la demostración ampliada del mismo día (novedad 3)."
+    },
+    {
+      "pantalla": "publicar",
+      "texto": "¿En qué piso recogen? (opcional)",
+      "despuesDe": "Que lleve ayudantes",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: preguntas de mudanza, opcionales y de un toque. Están en la demostración ampliada del mismo día (novedad 3)."
+    },
+    {
+      "pantalla": "publicar",
+      "texto": "¿En qué piso entregan? (opcional)",
+      "despuesDe": "¿En qué piso recogen? (opcional)",
+      "motivo": "Añadido por orden de Richard del 26 dic 2026: preguntas de mudanza, opcionales y de un toque. Están en la demostración ampliada del mismo día (novedad 3)."
+    },
+    {
       "pantalla": "conductorViaje",
       "texto": "Tengo un problema con este flete",
       "despuesDe": "Escribirle a Ana",

@@ -5,6 +5,8 @@ import {
   completaCelular,
   taparCelulares,
   traeCelular,
+  type Mudanza,
+  type QuienCarga,
 } from '@tumbite/compartido';
 import { poderParaComision } from '../creditoConductor';
 import { nuevoId } from '../cripto';
@@ -49,11 +51,23 @@ export type FilaCarga = {
   avisados: number;
   avisados_fuera: number;
   peso_kg: number | null;
+  quien_carga: QuienCarga | null;
+  piso_recoger: number | null;
+  piso_entregar: number | null;
   vencida_avisada_en: string | null;
   reavisada_en: string | null;
   repetida_de: string | null;
   creado_en: string;
 };
+
+/** Las dos preguntas opcionales de la carga (C-CAMIONES-MUDANZA). */
+export const mudanzaDe = (
+  g: Pick<FilaCarga, 'quien_carga' | 'piso_recoger' | 'piso_entregar'>,
+): Mudanza => ({
+  quienCarga: g.quien_carga,
+  pisoRecoger: g.piso_recoger,
+  pisoEntregar: g.piso_entregar,
+});
 
 export async function cargaPorId(db: D1Database, id: string): Promise<FilaCarga | null> {
   return db.prepare('SELECT * FROM camiones_cargas WHERE id = ?').bind(id).first<FilaCarga>();

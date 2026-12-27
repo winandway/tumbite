@@ -18,6 +18,8 @@ import {
   pasoSiguienteDeCamion,
   primerNombre,
   repartoDeAcuerdo,
+  textoMudanza,
+  volumenDeCamion,
 } from './camiones';
 
 /** C-CAMIONES-CLASIFICADOS (26 dic 2026) — Venezuela. Las reglas que comparten servidor y apps. */
@@ -183,5 +185,32 @@ describe('C-CAMIONES-CLASIFICADOS: la pieza compartida', () => {
       radioCercaKm: 0,
       avisarDestino: false,
     });
+  });
+});
+
+describe('C-CAMIONES-MUDANZA · quién carga, en qué piso y los metros cúbicos', () => {
+  it('dice lo que contestó el cliente, a cada uno en sus palabras; sin contestar, nada', () => {
+    const m = { quienCarga: 'conductor', pisoRecoger: 0, pisoEntregar: 2 } as const;
+    expect(textoMudanza(m, 'conductor', 'es')).toBe(
+      'Que lleves ayudantes · de planta baja a piso 2',
+    );
+    expect(textoMudanza(m, 'cliente', 'es')).toBe(
+      'El conductor lleva ayudantes · de planta baja a piso 2',
+    );
+    expect(textoMudanza(m, 'conductor', 'en')).toBe('Bring helpers · from ground floor to floor 2');
+    expect(textoMudanza({ pisoRecoger: 4 }, 'conductor', 'es')).toBe('Se recoge en piso 4 o más');
+    expect(textoMudanza({ pisoEntregar: 0 }, 'conductor', 'es')).toBe('Se entrega en planta baja');
+    expect(textoMudanza({ quienCarga: 'cliente' }, 'conductor', 'es')).toBe(
+      'El cliente carga y descarga',
+    );
+    expect(
+      textoMudanza({ quienCarga: null, pisoRecoger: null, pisoEntregar: null }, 'cliente', 'es'),
+    ).toBe('');
+  });
+  it('los metros cúbicos, en pies cúbicos en inglés; sin ellos, nada', () => {
+    expect(volumenDeCamion(27, 'es')).toBe('27 m³');
+    expect(volumenDeCamion(27, 'en')).toBe('953 cu ft');
+    expect(volumenDeCamion(0, 'es')).toBe('');
+    expect(volumenDeCamion(null, 'es')).toBe('');
   });
 });

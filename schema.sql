@@ -9298,6 +9298,8 @@ CREATE TABLE IF NOT EXISTS camiones_fichas (
   vehiculo_id TEXT PRIMARY KEY REFERENCES vehiculos(id),
   conductor_id TEXT NOT NULL REFERENCES usuarios(id),
   capacidad_kg INTEGER NOT NULL DEFAULT 0 CHECK (capacidad_kg BETWEEN 0 AND 60000),
+  -- Metros cúbicos de carga, si el conductor los dijo (0 = no los dijo).
+  volumen_m3 INTEGER NOT NULL DEFAULT 0 CHECK (volumen_m3 BETWEEN 0 AND 200),
   -- C-CAMIONES-GALERIA: las claves de sus fotos, en orden, en JSON (hasta diez). La primera es la portada.
   fotos TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(fotos)),
   nota TEXT NOT NULL DEFAULT '',
@@ -9331,6 +9333,11 @@ CREATE TABLE IF NOT EXISTS camiones_cargas (
   avisados_fuera INTEGER NOT NULL DEFAULT 0,
   -- Peso aproximado en kilos, si el cliente lo dijo: solo la ven los camiones que pueden con ella.
   peso_kg INTEGER CHECK (peso_kg BETWEEN 1 AND 60000),
+  -- C-CAMIONES-MUDANZA: quién carga y descarga, y en qué piso (0 = planta baja, 4 = cuatro o más).
+  -- Opcionales: vacías, la carga sale igual.
+  quien_carga TEXT CHECK (quien_carga IN ('cliente', 'conductor')),
+  piso_recoger INTEGER CHECK (piso_recoger BETWEEN 0 AND 4),
+  piso_entregar INTEGER CHECK (piso_entregar BETWEEN 0 AND 4),
   -- Cuándo se le avisó al cliente que venció sin contratar, y cuándo se volvió a avisar a los camiones
   -- porque se canceló el flete: cada una, una sola vez.
   vencida_avisada_en TEXT,
