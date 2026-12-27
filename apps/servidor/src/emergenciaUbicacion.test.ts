@@ -477,6 +477,25 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · buscar la ubicación nunca frena el
     expect(r.estado).toBe(200);
     expect(alResponsable()[0]).toContain('ubicación del conductor, hace 1 min');
   });
+
+  it.each([undefined, '{"respuesta":'])(
+    '«¿Todo bien?» con el cuerpo vacío o roto: se toma como «ayuda» y avisa',
+    async (body) => {
+      const { m, cliente, id, alResponsable } = await conViaje();
+      await m.DB.prepare(
+        "INSERT INTO alertas_viaje (id, operacion_id, tipo) VALUES ('alerta-1', ?, 'desvio')",
+      )
+        .bind(id)
+        .run();
+      const r = await m.crudo(`/datos/viajes/${id}/alerta`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${cliente.token}` },
+        body,
+      });
+      expect(r.status).toBe(200);
+      expect(alResponsable()).toHaveLength(1);
+    },
+  );
 });
 
 describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que mandarán las apps nuevas', () => {

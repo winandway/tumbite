@@ -1,0 +1,7 @@
+## C-EMERGENCIA-SIN-CUERPO — el botón de emergencia nunca se rechaza por lo que trae la petición (27 dic 2026, hallado en producción) — todos los países · servidor
+
+- **Qué se rompió:** el botón de emergencia de Driver DENTRO del viaje nunca le llegó al equipo. La app marcaba el 911 y nadie de Divoox se enteraba.
+- **Causa real:** `ViajeActivo.tsx` manda `POST /datos/conductor/operaciones/:id/emergencia` sin cuerpo. `leerCuerpo` respondía 400 y la app calla el error a propósito, para que la llamada salga igual. Las pruebas mandaban `{}`, que la app no manda.
+- **Qué se hizo:** `leerEmergencia` (`apps/servidor/src/panicoUbicacionNueva.ts`) en las cuatro rutas: conductor en su viaje, conductor suelto (`/repartidor/emergencia`), pasajero (`/viajes/:id/emergencia`) y enlace de la persona (`/publico/viaje/:codigo/emergencia`). Vacío, roto o con un dato malo, el caso se guarda y el aviso sale. Cada casilla va por su cuenta: una latitud mala no se lleva el pedido. Latitud sin longitud es «sin ubicación». Sin una ubicación buena del teléfono va la que Divoox tiene, con su hora (C-EMERGENCIA-UBICACION-CON-HORA). Sirve con las apps ya instaladas.
+- **Cómo comprobar:** `apps/servidor/src/emergenciaSinCuerpo.test.ts` (en la nube), que llama con el mismo `crearApi` de las apps. Gemela roja: `prueba-rojo-emergencia-sin-cuerpo-27dic`.
+- **Qué NO tocar:** no volver a usar `leerCuerpo` en una ruta de emergencia; ningún dato de la petición puede impedir que se guarde o se avise. Quién puede tocarlo (sesión, viaje propio, enlace vigente) sí se sigue comprobando.

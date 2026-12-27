@@ -9,7 +9,7 @@ import { type Ctx, type Variables, base, exigir } from '../sesion';
 import { enviarSms } from '../sms';
 import { cortoViajeCompartido } from '../smsVenezuelaTextos';
 import { ErrorDatos, leerCuerpo } from '../validar';
-import { camposUbicacion } from '../ubicacionPanico';
+import { leerEmergencia } from '../panicoUbicacionNueva';
 import { registrarEmergencia } from './viajesPasajero';
 
 /**
@@ -193,13 +193,10 @@ export async function revisarDesvio(
 seguridadViaje.post('/viajes/:id/alerta', async (c) => {
   const u = exigir(c, 'cliente');
   const id = c.req.param('id');
-  const { respuesta, ...ubicacion } = await leerCuerpo(
-    c,
-    z.object({
-      respuesta: z.enum(['bien', 'ayuda']),
-      ...camposUbicacion,
-    }),
-  );
+  // C-EMERGENCIA-SIN-CUERPO: un cuerpo vacío o roto no se rechaza. Solo «bien» cierra el aviso; si no se
+  // entiende qué contestó, se toma como que necesita ayuda.
+  const cuerpo = (await c.req.json().catch(() => null)) as { respuesta?: unknown } | null;
+  const respuesta = cuerpo?.respuesta === 'bien' ? 'bien' : 'ayuda';
   const db = base(c);
   const r = await db
     .prepare(
@@ -212,7 +209,12 @@ seguridadViaje.post('/viajes/:id/alerta', async (c) => {
   if (!r.meta.changes) throw new ErrorDatos('Ese aviso ya no está abierto.', undefined, 404);
   if (respuesta === 'ayuda')
     return c.json(
-      await registrarEmergencia(c, { operacionId: id, actorId: u.id, rol: 'pasajero', ubicacion }),
+      await registrarEmergencia(c, {
+        operacionId: id,
+        actorId: u.id,
+        rol: 'pasajero',
+        ubicacion: await leerEmergencia(c),
+      }),
     );
   return c.json({ ok: true });
 });

@@ -15,7 +15,6 @@ import { type Variables, base } from './sesion';
 import {
   type LugarPanico,
   RECIENTE_S,
-  camposUbicacion,
   edadDe,
   horaDeLectura,
   sinLugar,
@@ -58,20 +57,32 @@ const SQL = {
   },
 };
 
-/**
- * Lo que manda la app al tocar el botón. NUNCA responde un error: el botón del viaje de Driver manda la
- * petición SIN cuerpo, y el servidor la rechazaba con un 400 que la app callaba (marcaba el 911 y nadie
- * del equipo se enteraba). Sin cuerpo, o con uno que no se lee, la emergencia sigue sin esos datos.
- */
-export async function leerEmergencia(c: Context): Promise<z.infer<typeof cuerpoEmergencia>> {
-  const cuerpo: unknown = await c.req.json().catch(() => null);
-  const r = cuerpoEmergencia.safeParse(cuerpo ?? {});
-  return r.success ? r.data : {};
-}
-const cuerpoEmergencia = z.object({
-  ...camposUbicacion,
-  pedidoId: z.string().max(80).nullish().catch(null),
+const casillas = z.object({
+  lat: z.number().min(-90).max(90).optional().catch(undefined),
+  lng: z.number().min(-180).max(180).optional().catch(undefined),
+  /** Segundos que tiene la lectura, contados por el teléfono. Las apps de antes no lo mandan. */
+  edadS: z
+    .number()
+    .min(0)
+    .max(366 * 86_400)
+    .optional()
+    .catch(undefined),
+  pedidoId: z.string().max(80).optional().catch(undefined),
 });
+
+/**
+ * C-EMERGENCIA-SIN-CUERPO (27 dic 2026) — todos los países. Lo que manda la app al tocar el botón de
+ * emergencia. NUNCA responde un error: el botón del viaje de Driver manda la petición SIN cuerpo, el
+ * servidor la rechazaba con un 400 que la app callaba, y nadie del equipo se enteraba. Cada casilla va
+ * por su cuenta: un dato malo se descarta y los demás se conservan. Media ubicación no es ubicación.
+ */
+export async function leerEmergencia(c: Context): Promise<z.infer<typeof casillas>> {
+  const cuerpo: unknown = await c.req.json().catch(() => null);
+  const r = casillas.safeParse(cuerpo);
+  if (!r.success) return {};
+  const { lat, lng, edadS, pedidoId } = r.data;
+  return lat === undefined || lng === undefined ? { pedidoId } : { lat, lng, edadS, pedidoId };
+}
 
 /** Una alerta de hace más de una hora ya no cambia de sitio sola. */
 const VENTANA_S = 3600;
