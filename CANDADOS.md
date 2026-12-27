@@ -804,6 +804,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-GUIA-CAPTURA-CON-GUION](docs/candados/C-GUIA-CAPTURA-CON-GUION.md) · C-GUIA-CAPTURA-CON-GUION — toda captura de la ayuda interna sale de un guion del repositorio (6 dic 2026, Gerencia) — todos los países
 - [C-GUIA-GERENTE](docs/candados/C-GUIA-GERENTE.md) · C-GUIA-GERENTE — el manual del Gerente de Zona en Docs, en un solo enlace (6 dic 2026)
 - [C-GUIA-INSTALAR-NAVEGADOR](docs/candados/C-GUIA-INSTALAR-NAVEGADOR.md) · C-GUIA-INSTALAR-NAVEGADOR · Guía pública para instalar Divoox desde el navegador del celular (13 nov 2026, punto 10 del reporte) — todos los países
+- [C-GUIONES-CIERRAN-COLGADOS](docs/candados/C-GUIONES-CIERRAN-COLGADOS.md) · C-GUIONES-CIERRAN-COLGADOS · una vuelta de pruebas cortada a mitad de un viaje no frena la siguiente (26 dic 2026, Gerencia) — todos los países · guiones de pruebas
 - [C-GUIONES-CUMPLEN-REGLAS](docs/candados/C-GUIONES-CUMPLEN-REGLAS.md) · C-GUIONES-CUMPLEN-REGLAS — los datos de los recorridos pasan las mismas reglas que una persona (30 nov 2026, Gerencia) — todos los países · guiones
 - [C-GUIONES-LIMPIEZA-DICE](docs/candados/C-GUIONES-LIMPIEZA-DICE.md) · C-GUIONES-LIMPIEZA-DICE · una limpieza final fallida pone el guion en rojo y dice por qué (26 dic 2026, Gerencia) — todos los países · guiones de pruebas
 - [C-GUIONES-PRUEBAS-EN-VERDE](docs/candados/C-GUIONES-PRUEBAS-EN-VERDE.md) · C-GUIONES-PRUEBAS-EN-VERDE — dos guiones del sitio de pruebas que tapaban fallos reales (19 nov 2026, Gerencia) — Venezuela y Estados Unidos, solo sitio de pruebas

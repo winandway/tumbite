@@ -22,6 +22,7 @@ import { join } from 'node:path';
 import { pedirConReintento } from './pedirConReintento.mjs';
 import { saludDelGuion } from './saludGuion.mjs';
 import { ubicarEnElPaso } from './ubicarEnElPaso.mjs';
+import { cerrarAlFinal, cerrarColgados } from './cerrarColgados.mjs';
 
 const URL_PRUEBAS = (process.env.URL_PRUEBAS ?? '').replace(/\/$/, '');
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(URL_PRUEBAS);
@@ -122,17 +123,17 @@ const pasoSinLugar = (op, nombre, cuerpo = {}) =>
   });
 const saldo = async () => ok(await yo('GET', '/datos/repartidor/saldo-prepago'), 'saldo');
 
-/** Lo que haya quedado colgado de una vuelta anterior se cierra por la API (nunca a mano). */
-async function cerrarColgados() {
-  const actual = await pasajero('GET', '/datos/viajes/actual');
-  const v = actual.d.viaje;
-  if (!v) return;
-  if (v.estado === 'en_curso') await paso(v.id, 'terminar');
-  else
-    await pedir('POST', `/datos/viajes/${v.id}/cancelar`, {}, tokens.cliente, {
-      'idempotency-key': `mtpe-cancelar-${VUELTA}`.slice(0, 80),
-    });
-}
+/** C-GUIONES-CIERRAN-COLGADOS: lo que dejó abierto una vuelta cortada se cierra por la API. */
+const cerrarLoAbierto = () =>
+  cerrarColgados({
+    pedir,
+    vuelta: VUELTA,
+    pasajeros: [{ token: tokens.cliente }],
+    conductores: [
+      { nombre: 'el conductor', token: tokens.conductor },
+      { nombre: 'el conductor sin saldo', token: tokens.sinSaldo },
+    ],
+  });
 
 async function cotizarYPedir(metodoPago) {
   const cot = ok(
@@ -228,7 +229,7 @@ async function abrirSiHaceFalta(servicio) {
 }
 
 try {
-  await cerrarColgados();
+  await cerrarLoAbierto();
   exigir((await interno('reiniciar')).estado === 200, 'reiniciar el alta del conductor');
 
   // 1. El equipo abre Ica (Moto y Carro) y enciende las recargas de Perú.
@@ -600,7 +601,7 @@ try {
   exigir(salud.piezas?.viajes === 'ok', `salud viajes: ${salud.piezas?.viajes}`);
   casos.push('la salud de servicios y viajes sigue en verde');
 } finally {
-  await cerrarColgados().catch(() => null);
+  await cerrarAlFinal(cerrarLoAbierto);
   const l = await interno('limpiar');
   // C-GUIONES-LIMPIEZA-DICE: una limpieza a medias pone el paso en rojo.
   if (l.d.ok) casos.push('nadie quedó conectado ni con sesión');

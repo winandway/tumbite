@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { pedirConReintento } from './pedirConReintento.mjs';
+import { cerrarAlFinal, cerrarColgados } from './cerrarColgados.mjs';
 import { saludDelGuion } from './saludGuion.mjs';
 import { ubicarEnElPaso } from './ubicarEnElPaso.mjs';
 // Divoox Carro de punta a punta (C-CARRO-GUION, 14 nov 2026) — Venezuela y EE. UU. Hermano de
@@ -92,21 +93,26 @@ const ORIGEN_US = { lat: detroit.lat, lng: detroit.lng, direccion: 'Campus Marti
 const DESTINO_US = { lat: 42.36, lng: -83.07, direccion: 'Midtown Detroit' };
 const saldo = async () => ok(await taxistaVe('GET', '/datos/repartidor/saldo-prepago'), 'saldo');
 
-/** Lo que haya quedado colgado de una vuelta anterior se cierra por la API (nunca a mano). */
-async function cerrarColgados() {
-  const v = (await pasajero('GET', '/datos/viajes/actual')).d.viaje;
-  if (!v) return;
-  const token = v.moneda === 'USD' && v.pais === 'US' ? tokens.conductorUs : tokens.conductorVe;
-  if (v.estado === 'en_curso') await paso(token, v.id, 'terminar');
-  else
-    await pasajero(
-      'POST',
-      `/datos/viajes/${v.id}/cancelar`,
-      {},
-      {
-        'idempotency-key': `car-cancelar-${VUELTA}`.slice(0, 80),
-      },
-    );
+/** C-GUIONES-CIERRAN-COLGADOS: lo que dejó abierto una vuelta cortada se cierra por la API. */
+const cerrarLoAbierto = () =>
+  cerrarColgados({
+    pedir,
+    vuelta: VUELTA,
+    pasajeros: [{ token: tokens.cliente }],
+    conductores: [
+      { nombre: 'el Autodriver de El Vigía', token: tokens.conductorVe },
+      { nombre: 'el Autodriver de Detroit', token: tokens.conductorUs },
+    ],
+  });
+
+/**
+ * C-GUIONES-CIERRAN-COLGADOS: con CORTAR_EN=parada la vuelta muere detenida en una parada, sin limpiar
+ * nada, como cuando un empuje nuevo cancela la corrida. La vuelta siguiente tiene que levantarse sola.
+ */
+function cortarSiToca(punto) {
+  if (process.env.CORTAR_EN !== punto) return;
+  console.log(`CORTE A PROPÓSITO en «${punto}»: el viaje queda abierto, sin limpiar`);
+  process.exit(0);
 }
 
 async function cotizar(origen, destino) {
@@ -170,7 +176,7 @@ async function hacerViaje(token, id, total, origen) {
 }
 
 try {
-  await cerrarColgados();
+  await cerrarLoAbierto();
 
   // ---------------------------------------------------------------- 1. El Vigía (Venezuela)
   const prueba = await pasajero('POST', '/datos/viajes/cotizar', {
@@ -559,6 +565,7 @@ try {
     await paso(tokens.conductorVe, vF.id, `paradas/${primera.orden}/llegue`),
     'llegué a la parada',
   );
+  cortarSiToca('parada');
   ok(await paso(tokens.conductorVe, vF.id, `paradas/${primera.orden}/seguir`), 'seguir el viaje');
   const salto = ok(
     await paso(tokens.conductorVe, vF.id, `paradas/${segunda.orden}/saltar`),
@@ -672,7 +679,7 @@ try {
   exigir(salud.piezas?.viajes === 'ok', `salud viajes: ${salud.piezas?.viajes}`);
   casos.push('la salud de viajes sigue en verde');
 } finally {
-  await cerrarColgados().catch(() => null);
+  await cerrarAlFinal(cerrarLoAbierto);
   const l = await interno('limpiar');
   // C-GUIONES-LIMPIEZA-DICE: una limpieza a medias pone el paso en rojo.
   if (l.d.ok) casos.push('nadie quedó conectado ni con sesión');
