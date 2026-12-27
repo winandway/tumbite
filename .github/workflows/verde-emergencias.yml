@@ -1,0 +1,21 @@
+# TEMPORAL, solo en esta rama: todos los archivos de prueba que tocan emergencias. Nunca va a main.
+name: verde-emergencias
+on:
+  push:
+    branches: ['prueba-verde-emergencias-404-27dic']
+permissions:
+  contents: read
+jobs:
+  verde:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        tanda: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/dependencias
+      - run: npx vitest run --project servidor --shard=${{ matrix.tanda }}/3 --reporter=default apps/servidor/src/avisosZona.test.ts apps/servidor/src/ayudaInterna/guionCapturas.test.ts apps/servidor/src/baseOcupada.test.ts apps/servidor/src/camila/cierreCasos.test.ts apps/servidor/src/canalesAvisos.test.ts apps/servidor/src/ciudadMiami.test.ts apps/servidor/src/conectadosReales.test.ts apps/servidor/src/copiaBase.test.ts apps/servidor/src/correoCupo.test.ts apps/servidor/src/cuentaUnica.test.ts apps/servidor/src/cuentasTrabadas.test.ts apps/servidor/src/delegacionGerente.test.ts apps/servidor/src/despachoPorRondas.test.ts apps/servidor/src/despertarNoApaga.test.ts apps/servidor/src/emergenciaSinCuerpo.test.ts apps/servidor/src/emergenciaSinFreno.test.ts apps/servidor/src/emergenciaUbicacion.test.ts apps/servidor/src/entregaConRepartidor.test.ts apps/servidor/src/equipoSinNMas1.test.ts apps/servidor/src/fichaOperacion.test.ts apps/servidor/src/gerenteDemo.test.ts apps/servidor/src/gerentesOperaciones.test.ts apps/servidor/src/historialConexion.test.ts apps/servidor/src/instaladorViejo.test.ts apps/servidor/src/lecturasPorPeticion.test.ts apps/servidor/src/limitesD1Codigo.test.ts apps/servidor/src/lineas.test.ts apps/servidor/src/modeloZona.test.ts apps/servidor/src/ofertaNoDisponible.test.ts apps/servidor/src/ofertasGuayana.test.ts apps/servidor/src/pagoMovilValeYa.test.ts apps/servidor/src/panicoZona.test.ts apps/servidor/src/pruebaTimbreTandas.test.ts apps/servidor/src/publicarSeRecupera.test.ts apps/servidor/src/reloj.test.ts apps/servidor/src/relojHoraPico.test.ts apps/servidor/src/relojMediaHora.test.ts apps/servidor/src/rutas/alcanceRutas.test.ts apps/servidor/src/rutas/carroFase2.test.ts apps/servidor/src/rutas/minimaConAviso.test.ts apps/servidor/src/rutas/panicoAlertasZona.test.ts apps/servidor/src/rutas/panicoGerente.test.ts apps/servidor/src/rutas/saldoLotes.test.ts apps/servidor/src/rutas/saldoSigueAlConductor.test.ts apps/servidor/src/rutas/seguridadRepartidor.test.ts apps/servidor/src/rutas/seguridadViaje.test.ts apps/servidor/src/rutas/viajeTercero.test.ts apps/servidor/src/rutas/viajesPasajero.test.ts apps/servidor/src/rutasDriverLivianas.test.ts apps/servidor/src/saldoVenderSinCaptura.test.ts apps/servidor/src/semillaCarroVigia.test.ts apps/servidor/src/sinAvisoPanicoSinResponsable.test.ts apps/servidor/src/sinConductoresCerca.test.ts apps/servidor/src/smsEquipo.test.ts apps/servidor/src/smsMasivo.test.ts apps/servidor/src/smsVenezuelaTextos.test.ts apps/servidor/src/valenciaMaracayAlDia.test.ts apps/servidor/src/versionMinimaPorPlataforma.test.ts apps/servidor/src/zonaValencia.test.ts apps/servidor/src/ayudaDespuesDeResponder.test.ts apps/servidor/src/ventaMotivo.test.ts apps/servidor/src/unSoloNombre.test.ts apps/servidor/src/mensajesEn.test.ts apps/servidor/src/rutas/viajeDirecto.test.ts apps/servidor/src/rutas/moverRecogida.test.ts apps/servidor/src/candidatoGerente.test.ts
+      - if: matrix.tanda == 1
+        run: npm run typecheck
