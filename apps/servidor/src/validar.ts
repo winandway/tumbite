@@ -46,7 +46,7 @@ export const errorLugarBloqueado = (campo?: string) =>
   );
 /** El botón de emergencia nunca responde un error por el lugar (C-EMERGENCIA-SIN-CUERPO). */
 export const esEmergencia = (ruta: string) =>
-  /\/(emergencias?|panico|panic|panic-contact|incidentes|ayuda)(\/|$)/.test(ruta);
+  /\/(emergencias?|panico|panic|panic-contact|incidentes|ayuda|alerta)(\/|$)/.test(ruta);
 /**
  * El punto que el teléfono manda solo cada pocos segundos: dice dónde está la persona, no es un lugar que
  * alguien elija. No pasa por la regla: una lectura mala del GPS no puede trabar un viaje ni un lote.

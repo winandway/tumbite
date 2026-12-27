@@ -1,6 +1,11 @@
 2026-12-27 · arquitectura de Camila · C-CAMILA-FOTO-NO-ES-PAPEL (todos los países): la nota de un archivo de WhatsApp no son palabras de la persona; ocho protecciones vistas en rojo una por una, en local [para: revisor-calidad] · a medias: autorizado por Richard; falta el visto y la nube · fase-camila-foto-no-es-documento-27dic
+2026-12-27 · sesión de trenes · tren Cuba dos SOLA (64f09f7d814 + papeles 0eb4c5faf6f): el refuerzo salió del tren porque el candado de rutas de Cuba pedía anotar un archivo suyo · en curso · fase-tren-27dic-cuba-dos-sola
 2026-12-27 · sesión de trenes · tren Cuba (EMERGENCIA, Stripe): ningún lugar sancionado en los buscadores (b8629560b3e), sola; no sube sin el visto del revisor · en curso · fase-tren-27dic-cuba
 2026-12-27 · sesión de trenes · tren 911 en las apps: ayuda después de responder + la llamada se abre al instante (948b048ba0e); no sube sin el resultado del emulador · en curso · fase-tren-27dic-911-apps
+2026-12-27 · revisor-calidad · C-LUGARES-SANCIONADOS, segunda vuelta · APROBADO, con menores · 64f09f7d814
+2026-12-27 · revisor-calidad · C-LUGARES-SANCIONADOS segunda vuelta · DEVUELTO: el mapa de Google no volvía del lugar bloqueado; arreglado con prueba en rojo · db559603cd0
+2026-12-27 · desarrollador · C-LUGARES-SANCIONADOS, segunda vuelta (todos los países): código postal al final, más ciudades a secas, alerta del viaje exenta, aviso en chino y en el carrito [para: revisor-calidad] · a medias, sube después del primer empuje · fase-stripe-cuba-buscador-27dic
+2026-12-26 · revisor-calidad · C-LUGARES-SANCIONADOS revisado · APROBADO, con menores · b8629560b3e
 2026-12-26 · desarrollador · C-LUGARES-SANCIONADOS (todos los países, tercer correo de Stripe): una sola regla cierra buscar, elegir y guardar lugares sancionados en todas las rutas y pantallas [para: revisor-calidad] · a medias, falta el visto y el tren · fase-stripe-cuba-buscador-27dic
 2026-12-27 · sesión de trenes · tren ayuda después de responder: ubicación en emergencias + quien ya contestó puede volver a pedir ayuda, con tope por persona (e31f20f6a8d) · en curso · fase-tren-27dic-emergencia-ayuda-b
 2026-12-27 · sesión de trenes · tren ubicación en emergencias: tren 45 + ubicación con hora y de quién es (a34bec0264e; el servidor es idéntico al aprobado en 5dfb8376f29) · en curso · fase-tren-27dic-emergencia-ubicacion-b

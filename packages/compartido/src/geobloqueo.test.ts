@@ -133,6 +133,9 @@ describe('C-LUGARES-SANCIONADOS · la regla única', () => {
       'La Habana',
       'HAVANA',
       'Calle 23, La Habana',
+      'Calle 23, La Habana, Cuba, 10400',
+      'Calle 23, La Habana 10400',
+      'Bayamo',
       'Varadero',
       'Holguín',
       'Camagüey',
@@ -149,6 +152,7 @@ describe('C-LUGARES-SANCIONADOS · la regla única', () => {
       "Vicente's Cuban Cuisine, Detroit, MI",
       'Calle Cuba, Caracas, Venezuela',
       'Varadero, Miami, FL',
+      'Cuba, MO, 65453',
       'Little Havana',
       'Calle La Habana, Valencia',
       'Matanzas',
@@ -165,6 +169,107 @@ describe('C-LUGARES-SANCIONADOS · la regla única', () => {
       expect(busquedaBloqueada(x), x).toBeNull();
     for (const x of ['古巴', 'República de Cuba', 'Crimea', 'Donetsk oblast'])
       expect(busquedaBloqueada(x), x).toBeTruthy();
+  });
+
+  it('las formas de escribir lo mismo: código postal, provincia, separadores, tildes y alfabetos', () => {
+    const malas: Record<string, string[]> = {
+      CU: [
+        'CUBA 10400',
+        '10400 Cuba',
+        '10400, La Habana, Cuba',
+        '10400 La Habana, Cuba',
+        'Calle 23 La Habana 10400 Cuba',
+        'Calle 23; La Habana; Cuba',
+        'Calle 23\nLa Habana\nCuba',
+        'Calle 23\r\nLa Habana\r\nCUBA\r\n10400',
+        'Calle 23 | La Habana | Cuba',
+        'Calle 23 - La Habana - Cuba',
+        'Calle 23, La Habana (Cuba)',
+        'La Habana, Cuba.',
+        'La Habana, Cuba, C.P. 10400',
+        'La Habana, Cuba CP 10400',
+        'La Habana, Cuba, ZIP 10400',
+        'La Habana, CU 10400',
+        'Matanzas 40100, Cuba',
+        'Provincia de Matanzas 40100 Cuba',
+        'Holguin 80100 Cuba',
+        'CAMAGUEY, 70100',
+        'Santa Clara, Villa Clara, 50100, Cuba',
+        'Ciego de Ávila 65100',
+        'Гавана, Куба',
+        'La Habana [Cuba]',
+        'La Habana · Cuba',
+        'La Habana_Cuba',
+        'Ｌａ Ｈａｂａｎａ， Ｃｕｂａ',
+        'Havanna, Kuba',
+        'La Habana, CUB',
+        'La Habana, Cuba 🇨🇺',
+        'La Habana, Cuba, Caribbean',
+        'Cuba, Havana, Vedado',
+        'La Habana 10400 CU',
+        'La Habana Vieja',
+        'Calle 23, Centro Habana',
+        '哈瓦那，古巴',
+      ],
+      IR: [
+        'Tehran 11369 Iran',
+        'Teherán; Irán',
+        'Shiraz, 71000, Iran',
+        'IRAN 11369',
+        'Isfahan Iran',
+      ],
+      KP: ['Pyongyang 999093 North Korea', 'Pionyang; Corea del Norte', 'Hamhung North Korea'],
+      SY: ['Damascus 00963 Syria', 'Damasco; Siria', 'Homs, Syria, 1000'],
+      'UA-43': ['Yalta 98600 Crimea', 'Simferopol; Ukraine', 'Sevastopol, 99000', 'Ялта, Крым'],
+      'UA-14': [
+        'Donetsk, Donetsk Oblast, Ukraine, 83000',
+        '83000 Donetsk',
+        'Donetsk; Ucrania',
+        "Donets'k, Ukraine",
+        'Донецк, 83000',
+      ],
+      'UA-09': ['Luhansk 91000 Ukraine', 'Lugansk\nUcrania', "Luhans'k, 91000", 'Луганск'],
+    };
+    const pasan = Object.entries(malas).flatMap(([codigo, textos]) =>
+      textos
+        .filter((x) => lugarBloqueado({ direccion: x }) !== codigo)
+        .map((x) => `${codigo}: ${x}`),
+    );
+    expect(pasan).toEqual([]);
+    const buenas = [
+      'Cuba, MO 65453',
+      '65453 Cuba, MO, USA',
+      'Cuba; Missouri; 65453',
+      'Cuba, New York, 14727',
+      'Cuba City, WI 53807',
+      'Calle Cuba',
+      'Calle Cuba 123',
+      'C/ Cuba',
+      'Siria 1000',
+      'Calle 5 c/ Cuba',
+      'Cuba 1250',
+      'Cuba 1250, Maracay',
+      'Calle 5 # 10-20 [Apto 3], Pereira',
+      'Av. Bolívar · Valencia',
+      'Avenida Cuba - Valencia',
+      'Calle Cuba; Valencia; 2001',
+      'Café Cuba',
+      'Iran St, Houston, TX 77002',
+      'Damascus, MD 20872',
+      'Santa Clara, CA 95050',
+      'Matanzas, Puerto Ordaz 8050',
+      'Trinidad and Tobago',
+      '123 Main St - Novi, MI 48375',
+      'Seoul 04524, South Korea',
+      'Kyiv 01001, Ukraine',
+      'Donetsk, Rostov Oblast, Russia',
+      '48375',
+      '10400',
+    ];
+    expect(buenas.filter((x) => lugarBloqueado({ direccion: x }))).toEqual([]);
+    for (const x of ['cuba 10400', 'la habana; cuba', 'iran 11369', 'куба'])
+      expect(busquedaBloqueada(x), x).toBeTruthy();
+    expect(busquedaBloqueada('cuba 65453 missouri')).toBeNull();
   });
 
   it('lo que manda una pantalla: en cualquier nivel, con cualquier nombre de punto', () => {

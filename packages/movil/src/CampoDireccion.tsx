@@ -2,7 +2,7 @@ import { Icono, Text } from './diseno';
 import { Pressable, View, type TextInputProps } from 'react-native';
 import {
   type DireccionElegida,
-  TEXTO_SIN_SERVICIO_EN_LUGAR,
+  avisoSinServicio,
   useSugerenciasDireccion,
 } from '@tumbite/compartido';
 import { useSesion } from './sesion';
@@ -105,7 +105,7 @@ export function CampoDireccion({
       {/* C-LUGARES-SANCIONADOS: se dice que no hay servicio ahí, sin nombrar el lugar. */}
       {s.sinServicio ? (
         <Text testID="sin-servicio-lugar" style={{ color: '#666B73', marginBottom: 8 }}>
-          {idioma === 'en' ? TEXTO_SIN_SERVICIO_EN_LUGAR.en : TEXTO_SIN_SERVICIO_EN_LUGAR.es}
+          {avisoSinServicio(idioma)}
         </Text>
       ) : null}
       {enMapa ? (
