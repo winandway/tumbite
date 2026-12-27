@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CIUDAD_PRUEBAS_VENEZUELA as CCS } from '@tumbite/compartido';
 import { barraActivacion } from '../activacion';
 import { abrirCaracas, subirA } from '../pruebas/motoVe';
-import { mundo } from '../pruebas/ayuda';
+import { darCarta, mundo } from '../pruebas/ayuda';
 import { conductorDeMoto } from '../pruebas/conductorMoto';
 import { queTeFalta } from '../queTeFalta';
 import {
@@ -143,13 +143,14 @@ describe('C-VEHICULO-QUE-DA-TRABAJO', () => {
     const barra = await barraActivacion(m.DB, cond.id);
     expect(barra.pasos.find((p) => p.clave === 'zona')?.estado ?? 'hecho').toBe('hecho');
     expect(barra.pasos.find((p) => p.clave === 'vehiculo_activo')?.estado).toBe('pendiente');
-    // Con un comercio en su ciudad la bicicleta ya le da trabajo: no se le pide cambiar.
+    // Con un comercio con carta en su ciudad la bicicleta ya le da trabajo: no se le pide cambiar.
     const dueno = await m.cuenta('restaurante', 'Dueño de ejemplo');
     await q(
       "INSERT INTO restaurantes (id, dueno_id, nombre, estado, zona_id) VALUES ('rest-zona', ?, 'Restaurante de ejemplo', 'aprobado', ?)",
       dueno.id,
       CCS.id,
     );
+    await darCarta(m.DB);
     const despues = (await queTeFalta(m.DB, cond.id)).faltas.map((f) => f.clave);
     expect(despues).not.toContain('vehiculo_sin_activar');
   });

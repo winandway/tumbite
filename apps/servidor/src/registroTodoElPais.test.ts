@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LugarCuenta } from '@tumbite/compartido';
 import { contarFilas, type CuentaFilas } from './presupuestoFilas';
-import { mundo } from './pruebas/ayuda';
+import { darCarta, mundo } from './pruebas/ayuda';
 import { EL_VIGIA, abrirComida, escenarioVe } from './pruebas/comidaVe';
 import { barraActivacion } from './activacion';
 import { AJUSTES_REZAGADOS_DE_FABRICA, candidatos } from './rezagados';
@@ -779,6 +779,14 @@ describe('C-REGISTRO-TODO-EL-PAIS · (l) a quien espera no se le promete trabaja
     const e = await escenarioVe();
     expect((await abrirComida(e)).estado).toBe(201);
     const c = await registrar(e.m, 'repartidor', EL_VIGIA_LUGAR);
+    // C-AVISO-SIN-SERVICIO: Comida abierta abre la ciudad cuando un comercio ya tiene carta.
+    const dueno = await e.m.cuenta('restaurante', 'Dueño de ejemplo');
+    await e.m.DB.prepare(
+      "INSERT INTO restaurantes (id, dueno_id, nombre, estado, zona_id) VALUES ('rest-ej', ?, 'Restaurante de ejemplo', 'aprobado', ?)",
+    )
+      .bind(dueno.id, EL_VIGIA.id)
+      .run();
+    await darCarta(e.m.DB);
     const q = await e.m.llamar('GET', '/datos/conductor/que-te-falta', undefined, c.token);
     expect(q.datos.enEspera).toBe(false);
     const barra = await barraActivacion(e.m.DB, c.id);

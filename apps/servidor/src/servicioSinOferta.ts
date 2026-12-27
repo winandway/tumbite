@@ -25,6 +25,11 @@ export const sqlTieneQueVender = (r = 'r') =>
   `(EXISTS (SELECT 1 FROM platos pv WHERE pv.restaurante_id = ${r}.id AND pv.eliminado = 0)
     OR EXISTS (SELECT 1 FROM catalogo_ofertas ov WHERE ov.comercio_id = ${r}.id))`;
 
+/** ¿Hay en esa zona (columna o parámetro SQL) un comercio aprobado que ya tenga algo que vender? */
+export const sqlHayCartaEnZona = (zonaSql: string) =>
+  `EXISTS (SELECT 1 FROM restaurantes r_cz WHERE r_cz.zona_id = ${zonaSql} AND r_cz.estado = 'aprobado'
+            AND ${sqlTieneQueVender('r_cz')})`;
+
 export const MENSAJE_SIN_RESTAURANTES =
   'Todavía no hay restaurantes en tu zona. Te avisamos cuando abra el primero.';
 

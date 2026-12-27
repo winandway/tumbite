@@ -4,6 +4,7 @@ import { sqlAptos } from './aprobadosNoElegibles';
 import { comisionTipicaComida } from './internacional/cobroDirecto';
 import { leerConfigPais } from './internacional/paises';
 import { comisionTipicaMoto } from './rutas/viajesPasajero';
+import { sqlHayCartaEnZona } from './servicioSinOferta';
 
 /**
  * C-KYC-UN-SOLO-LUGAR (6 dic 2026, Richard: «en "Aprobados" hay gente que no puede trabajar… muy
@@ -18,7 +19,7 @@ import { comisionTipicaMoto } from './rutas/viajesPasajero';
  *    para empezar, así que la luz ya no dice «Puede trabajar» a quien Driver no deja conectarse;
  * 2. donde rige el prepago, saldo para la comisión de un viaje típico en los servicios que lo piden
  *    (C-BARRA-SALDO / C-SALDO-OFERTAS: el reparto salta a quien no le alcanza), y
- * 3. Comida solo cuenta si en su ciudad hay algún comercio aprobado (C-SERVICIO-SIN-OFERTA: sin
+ * 3. Comida solo cuenta si en su ciudad hay un comercio aprobado con carta (C-SERVICIO-SIN-OFERTA: sin
  *    comercios no llega ningún pedido ni se deja conectar a Comida). Antes, con saldo cero y Comida
  *    abierta en una ciudad sin comercios, la ficha decía «Puede trabajar · Con Comida».
  *
@@ -81,7 +82,7 @@ export type Veredicto = {
   sinSaldo: boolean;
   /** Los servicios que el reparto le daría y hoy NO recibe porque no le alcanza el saldo. */
   noRecibe: string[];
-  /** Comida abierta para él, pero en su ciudad todavía no hay ningún comercio aprobado. */
+  /** Comida abierta para él, pero en su ciudad ningún comercio aprobado tiene carta todavía. */
   sinComercios: boolean;
 };
 
@@ -144,7 +145,8 @@ export async function veredictosTrabajo(
       if (leFaltaSaldo(Number(f.saldo ?? 0), comisiones.get(llave) ?? 0)) sinSaldo.add(f.id);
     }
   }
-  // Comida solo cuenta donde hay algún comercio aprobado en su ciudad (una lectura para todos).
+  // Comida solo cuenta donde algún comercio aprobado de su ciudad ya tiene carta (C-COMIDA-CON-CARTA, la
+  // misma regla con que Driver dibuja su tarjeta). Una lectura para todos.
   const conComida = [...aptos.entries()].filter(([, s]) => s.includes('comida')).map(([id]) => id);
   const conComercios = new Set<string>();
   if (conComida.length) {
@@ -152,8 +154,7 @@ export async function veredictosTrabajo(
       .prepare(
         `WITH pg AS MATERIALIZED (SELECT value AS id FROM json_each(?))
          SELECT d.usuario_id AS id FROM pg CROSS JOIN repartidores d ON d.usuario_id = pg.id
-          WHERE EXISTS (SELECT 1 FROM restaurantes r
-                         WHERE r.zona_id = d.zona_id AND r.estado = 'aprobado')`,
+          WHERE ${sqlHayCartaEnZona('d.zona_id')}`,
       )
       .bind(JSON.stringify(conComida))
       .all<{ id: string }>();
