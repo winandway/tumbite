@@ -1,3 +1,4 @@
+2026-12-27 · revisor-calidad · C-CAMILA-CIUDAD-COMPROBADA, tercera vuelta de la barra (todos los países) APROBADO; queda para después conservar la condición pegada a la barra («cuando pagues la comisión»); falta la nube y verlo en producción · ok · 116aee061106
 2026-12-27 · revisor-calidad · C-CAMILA-CIUDAD-COMPROBADA, problema y no papel (todos los países) APROBADO; queda para después partir las frases arrastradas · ok · 8257234c964
 2026-12-27 · desarrollador · C-CAMILA-CIUDAD-COMPROBADA (todos los países): de la oración sale solo el trozo de la barra, lo demás se queda y ya no asegura que la cuenta esté bien; pasada en seco repetida · a medias, falta el visto y la nube
 2026-12-27 · revisor-calidad · C-CAMILA-CIUDAD-COMPROBADA, segunda vuelta de la barra (todos los países) DEVUELTO: borra deuda, ubicación y pausa diciendo que no es de su cuenta, y cambia «Conectar cuenta bancaria» · falló · ab500dce29f
