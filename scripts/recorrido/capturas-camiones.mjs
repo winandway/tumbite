@@ -971,10 +971,10 @@ async function pasoEmulador() {
   }
   if (MODO === 'fin-viaje' || MODO === 'limpiar') {
     await sql(
-      `UPDATE viajes SET estado = 'terminado', terminado_en = datetime('now') WHERE estado = 'en_curso' AND operacion_id LIKE 'op-emu-%'`,
+      `UPDATE viajes SET estado = 'terminado', ultima_clave = 'fin-' || operacion_id, terminado_en = datetime('now') WHERE estado = 'en_curso' AND operacion_id LIKE 'op-emu-%'`,
     );
     await sql(
-      `UPDATE operaciones SET estado_general = 'terminada' WHERE estado_general = 'en_curso' AND id LIKE 'op-emu-%'`,
+      `UPDATE operaciones SET estado_general = 'terminada', version = version + 1 WHERE estado_general = 'en_curso' AND id LIKE 'op-emu-%'`,
     );
   }
   if (MODO === 'limpiar') {
