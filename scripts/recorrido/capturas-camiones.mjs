@@ -671,8 +671,8 @@ async function pasada(idioma, { cliente, uno, dos }) {
     await driver.cerrarAvisos();
     // La hoja «Cargas para tu camión» salta sola al abrir: se cierra para seguir por la entrada.
     const cerrarHoja = d.getByTestId('camiones-hoja-cerrar');
-    // Por internet puede tardar unos segundos más que en local.
-    if (VISTA) await cerrarHoja.waitFor({ timeout: 8_000 }).catch(() => null);
+    // Salta cuando llega su lista: también en local puede tardar unos segundos.
+    await cerrarHoja.waitFor({ timeout: 8_000 }).catch(() => null);
     if (await cerrarHoja.count()) {
       await cerrarHoja.click();
       await cerrarHoja.waitFor({ state: 'hidden', timeout: 10_000 });
