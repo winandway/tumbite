@@ -226,8 +226,8 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     // C-CAMILA-DEEPSEEK (10 dic 2026): el proveedor del texto del chat puede guardarlo en China.
     // C-BORRADO-RECARGAS (23 dic 2026): la compra de saldo con su comprobante.
     // C-CONEXION-CON-PERMISOS (25 dic 2026): el estado del teléfono y los cortes de ubicación en Driver.
-    expect(PRIVACIDAD.es.actualizado).toContain('26 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toContain('December 26, 2026');
+    expect(PRIVACIDAD.es.actualizado).toContain('27 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toContain('December 27, 2026');
     // C-RECIBO-VIAJE (25 dic 2026): el enlace secreto del recibo de viaje.
     expect(texto(PRIVACIDAD.es)).toMatch(
       /enlace secreto que cualquier persona.*sin cuenta durante 90 días.*nunca un correo ni un teléfono/,
@@ -668,8 +668,8 @@ describe('C-PRIVACIDAD-REGRESO: ciudad base y regreso en la política', () => {
     expect(en).toMatch(/home city/);
     expect(en).toMatch(/“Heading home”/);
     expect(en).toMatch(/heading-home setting/);
-    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 26 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 26, 2026');
+    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 27 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 27, 2026');
   });
 });
 
@@ -731,6 +731,21 @@ describe('C-CAMIONES-CLASIFICADOS · el chat de Camiones en la política', () =>
     );
     expect(en).toMatch(/keep that same record with the haul; if one blocks the other/);
     expect(en).toMatch(/LiveKit \([^)]*books a truck and its driver, without recording it\)/);
+  });
+
+  it('cuenta qué se guarda de una carga publicada y quién la ve antes de contratar', () => {
+    const es = texto(PRIVACIDAD.es);
+    const en = texto(PRIVACIDAD.en);
+    expect(es).toMatch(/cuando publicas una carga, guardamos qué vas a llevar, los lugares de/);
+    expect(es).toMatch(
+      /el peso aproximado, el tipo de carga, quién la carga y descarga, los pisos/,
+    );
+    expect(es).toMatch(/Antes de que contrates, la pueden ver .* los conductores de camión de esa/);
+    expect(es).toContain('tal como los escribiste, no tu apellido, tu teléfono ni tu correo');
+    expect(en).toMatch(/when you post a load, we store what you need to move, the pickup and/);
+    expect(en).toMatch(/the approximate weight, the type of load, who loads and unloads it, the/);
+    expect(en).toMatch(/Before you hire anyone, truck drivers in that city.* can see it/);
+    expect(en).toContain('as you typed them, not your last name, phone number, or email');
   });
 
   it('cuenta las fotos del aviso y los documentos del viaje, con los plazos de verdad', () => {
