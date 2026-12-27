@@ -29,7 +29,7 @@ Revertir este cambio por el tren.
 
 Contesta: revisor-calidad
 Qué gana: quien preguntó con el equipo en la conversación y vuelve solo a saludar ya no pierde su pregunta: recibe el saludo y después la respuesta o su caso.
-Qué puede romper: puede llegar una respuesta dentro de la hora a algo que la persona ya daba por cerrado. Si en una ráfaga de WhatsApp la respuesta del modelo trae entera la frase fija de cortesía, la vuelta de la hora podría contestar otra vez.
+Qué puede romper: puede llegar una respuesta dentro de la hora a algo que la persona ya daba por cerrado. Depende de que la cortesía guardada sea idéntica al texto fijo: si un cambio le agrega algo, la pregunta volvería a soltarse.
 ¿Puede esperar a la 1.0?: No. Es la pregunta que hoy queda sin respuesta.
 
-Nota del revisor (27 dic): aprobado. La cita cubre este cambio: es parte de retomar a quien quedó sin respuesta. Una precisión sobre «solo saluda»: vale también para «gracias», «ok» y la despedida. Quedan para después, sin bloquear: reconocer el texto fijo solo cuando es toda la respuesta, y el saludo o el agradecimiento en chino, que todavía sueltan la pregunta como antes. No visto en la nube ni en producción.
+Nota del revisor (27 dic): aprobado. La cita cubre este cambio: es parte de retomar a quien quedó sin respuesta. Una precisión sobre «solo saluda»: vale también para «gracias», «ok» y la despedida. Segunda vuelta: el texto fijo ya se reconoce solo cuando es toda la respuesta. Queda para después, sin bloquear: el saludo o el agradecimiento en chino, que todavía sueltan la pregunta como antes. No visto en la nube ni en producción.

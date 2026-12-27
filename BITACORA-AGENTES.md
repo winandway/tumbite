@@ -1,3 +1,4 @@
+2026-12-27 · revisor-calidad · C-CAMILA-NADIE-SIN-RESPUESTA, la cortesía tiene que ser toda la respuesta (ab1d74de1e2a) APROBADO como dueño de camila; falta la firma de Gerencia, la nube y verlo en producción · ok · ab1d74de1e2a
 2026-12-27 · revisor-calidad · C-CAMILA-NADIE-SIN-RESPUESTA, el saludo no suelta la pregunta (b270b9a39042) APROBADO como dueño de camila; falta la nube y verlo en producción · ok · b270b9a39042
 2026-12-27 · revisor-calidad · C-CAMILA-NADIE-SIN-RESPUESTA cuarta vuelta (e2aa4188b350) APROBADO como dueño de camila; falta la firma de Gerencia, la nube y verlo en producción · ok · e2aa4188b350
 2026-12-27 · revisor-calidad · C-CAMILA-CIUDAD-COMPROBADA, tercera vuelta de la barra (todos los países) APROBADO; queda para después conservar la condición pegada a la barra («cuando pagues la comisión»); falta la nube y verlo en producción · ok · 116aee061106
