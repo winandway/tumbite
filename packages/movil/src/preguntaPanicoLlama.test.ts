@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { type ReactNode, createElement } from 'react';
+import { type ReactNode, createContext, createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErrorApi, TEXTOS_PREGUNTA_PANICO } from '@tumbite/compartido';
 
@@ -16,7 +16,12 @@ const caja =
   (tag: string) =>
   ({ children, testID }: { children?: ReactNode; testID?: string }) =>
     createElement(tag, { 'data-testid': testID }, children);
-vi.mock('react-native', () => ({ Linking: { openURL: abrir }, View: caja('div') }));
+vi.mock('react-native', () => ({
+  Linking: { openURL: abrir },
+  ScrollView: caja('section'),
+  View: caja('div'),
+}));
+vi.mock('react-native-safe-area-context', () => ({ SafeAreaInsetsContext: createContext(null) }));
 vi.mock('./Hoja', () => ({ Modal: caja('div') }));
 vi.mock('./diseno', () => ({ Text: caja('span') }));
 vi.mock('./ui', () => ({
@@ -99,5 +104,69 @@ describe('C-EMERGENCIA-LLAMA-PRIMERO · dentro de «¿Estás bien?»', () => {
     await pasar(0);
     expect(abrir).not.toHaveBeenCalled();
     expect(screen.getByTestId('panico-gracias')).toBeTruthy();
+  });
+
+  const bien = () => screen.getByTestId<HTMLButtonElement>('panico-bien');
+  const veces = (r: string) => responder.mock.calls.filter((c) => c[0] === r).length;
+
+  it('«Necesito ayuda» y «Llamar al 123» van fijos al pie; lo que crece se desplaza', async () => {
+    fireEvent.click(screen.getByTestId('panico-ayuda'));
+    await pasar(30_000);
+    const desplaza = screen.getByTestId('panico-desplaza');
+    const pie = screen.getByTestId('panico-pie');
+    for (const id of ['panico-ayuda', 'panico-llamar']) {
+      expect(pie.contains(screen.getByTestId(id))).toBe(true);
+      expect(desplaza.contains(screen.getByTestId(id))).toBe(false);
+    }
+    expect(desplaza.contains(bien())).toBe(true);
+    // El error de primero, encima del título.
+    expect(desplaza.firstElementChild).toBe(screen.getByTestId('panico-falla'));
+    expect(desplaza.textContent).toContain(T.titulo);
+  });
+
+  it('«Fue sin querer» no espera a la ayuda colgada, y al confirmarse no salen más avisos', async () => {
+    responder.mockImplementation((r) => (r === 'bien' ? Promise.resolve({ ok: true }) : colgado()));
+    fireEvent.click(screen.getByTestId('panico-ayuda'));
+    expect(bien().disabled).toBe(false);
+    fireEvent.click(bien());
+    await pasar(0);
+    expect(screen.getByTestId('panico-gracias')).toBeTruthy();
+    await pasar(60_000);
+    expect(veces('ayuda')).toBe(1);
+  });
+
+  it('si «Fue sin querer» falla, la ayuda pedida se sigue intentando', async () => {
+    responder.mockImplementation((r) =>
+      r === 'bien' ? Promise.reject(new ErrorApi('x', 503)) : colgado(),
+    );
+    fireEvent.click(screen.getByTestId('panico-ayuda'));
+    fireEvent.click(bien());
+    await pasar(0);
+    expect(screen.getByTestId('panico-falla').textContent).toBe(T.error);
+    expect(bien().disabled).toBe(false);
+    await pasar(25_000);
+    expect(veces('ayuda')).toBe(3);
+  });
+
+  it('«Fue sin querer» con el servidor colgado queda libre a los 10 segundos y lo dice', async () => {
+    fireEvent.click(bien());
+    expect(bien().disabled).toBe(true);
+    await pasar(10_000);
+    expect(bien().disabled).toBe(false);
+    expect(screen.getByTestId('panico-falla').textContent).toBe(T.error);
+  });
+
+  it('manda lo último: pedir ayuda después deja vieja una respuesta «bien» que llega tarde', async () => {
+    let llegaBien: (r: unknown) => void = () => undefined;
+    responder.mockImplementation((r) =>
+      r === 'bien' ? new Promise((ok) => (llegaBien = ok)) : colgado(),
+    );
+    fireEvent.click(bien());
+    fireEvent.click(screen.getByTestId('panico-ayuda'));
+    llegaBien({ ok: true });
+    await pasar(0);
+    expect(screen.queryByTestId('panico-gracias')).toBeNull();
+    await pasar(25_000);
+    expect(veces('ayuda')).toBe(3);
   });
 });

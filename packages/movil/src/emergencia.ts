@@ -109,7 +109,9 @@ export function useAvisoEmergencia() {
       }),
     [],
   );
-  return { sinAviso, avisar };
+  /** No lanza más intentos (la persona ya dijo que está bien). Lo que iba en camino no se corta. */
+  const dejarDeAvisar = useCallback(() => parar.current?.(), []);
+  return { sinAviso, avisar, dejarDeAvisar };
 }
 
 /** Lo que el teléfono sabe de su última posición (la forma de expo-location). */
