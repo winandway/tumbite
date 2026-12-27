@@ -1,18 +1,16 @@
-import { aSql, type Clase, ms } from './reglas';
-import type { Evento } from './senales';
+import type { Hecho } from './expediente';
+import { aSql, DIA, HORA, ms } from './reglas';
 
 /**
- * C-CAMILA-AUDITOR: lo que pasó en cada cuenta, leído en lote (nunca una consulta por persona). Solo
- * SELECT. Cada consulta corre únicamente si alguna cuenta tiene un tema que la necesita, y entra por el
- * índice de la cuenta. La única que recorre su tabla es la de bloqueos levantados: su índice de hoy solo
- * guarda los vivos.
+ * C-CAMILA-AUDITOR: lo que consta de cada cuenta, leído en lote (nunca una consulta por persona) y por el
+ * índice de la cuenta. Solo SELECT, y solo las tablas de la lista cerrada (fuentes.ts). Cada consulta
+ * corre únicamente si alguna cuenta tiene un tema que la necesita.
  */
 export type Cuenta = {
   id: string;
   conductor: boolean;
   /** El correo de la cuenta: hay tickets que entran solo por él. */
   correo: string;
-  correoConfirmado: number | null;
 };
 
 /** Qué cuenta, qué temas y qué tramo de tiempo (de `desde` a `hasta`, los dos incluidos). */
@@ -23,14 +21,6 @@ export type Pedido = {
   hasta: number;
 };
 
-type FilaCuenta = {
-  id: string;
-  rol: string;
-  correo: string | null;
-  correo_confirmado_en: string | null;
-  conduce: number;
-};
-
 /** Las cuentas enlazadas con enlace firme (`camila_personas.usuario_id`). */
 export async function leerCuentas(
   db: D1Database,
@@ -39,287 +29,230 @@ export async function leerCuentas(
   if (!ids.length) return new Map();
   const { results } = await db
     .prepare(
-      `SELECT u.id, u.rol, u.correo, u.correo_confirmado_en,
+      `SELECT u.id, u.rol, u.correo,
               EXISTS (SELECT 1 FROM repartidores r WHERE r.usuario_id = u.id) AS conduce
          FROM usuarios u WHERE u.id IN (SELECT value FROM json_each(?1))`,
     )
     .bind(JSON.stringify(ids))
-    .all<FilaCuenta>();
+    .all<{ id: string; rol: string; correo: string | null; conduce: number }>();
   return new Map(
-    results.map((f) => {
-      const conductor = f.rol === 'repartidor' || Number(f.conduce) === 1;
-      return [
-        f.id,
-        {
-          id: f.id,
-          conductor,
-          correo: f.correo ?? '',
-          correoConfirmado: ms(f.correo_confirmado_en),
-        },
-      ];
-    }),
+    results.map((f) => [
+      f.id,
+      {
+        id: f.id,
+        conductor: f.rol === 'repartidor' || Number(f.conduce) === 1,
+        correo: f.correo ?? '',
+      },
+    ]),
   );
 }
 
-type FilaTramo = { cuenta: string; clase: Clase; en: string; desde: string | null };
-type FilaDocumento = {
-  cuenta: string;
-  llave: string;
-  /** Con qué nombre lo anota la bitácora del equipo. */
-  objeto: string;
-  estado: string;
-  con_motivo: number;
-  creado_en: string;
-  revisado_en: string | null;
-};
-/** Las filas de una tabla para muchas cuentas, cada una en su tramo («?1» es la lista). */
-const enSuTramo = (campos: string, tabla: string, cuenta: string, hora: string, ademas = '') =>
-  `SELECT x.${cuenta} AS cuenta, ${campos}
-     FROM json_each(?1) j CROSS JOIN ${tabla} x
-       ON x.${cuenta} = json_extract(j.value, '$.c')
-      AND x.${hora} >= json_extract(j.value, '$.d') AND x.${hora} <= json_extract(j.value, '$.h')${ademas}`;
+type Poner = (cuenta: string, tema: string, h: Omit<Hecho, 'tema'>) => void;
+const lista = (xs: readonly string[]) => JSON.stringify(xs);
 
-/**
- * Los documentos de una cuenta, dichos como señales. Decidir otra vez sobre un documento ya aprobado
- * reescribe su `revisado_en`: por eso la aprobación sale de la bitácora del equipo, y solo si ahí consta
- * que antes no estaba aprobado (`aprobaciones`). Sin constancia no es una señal.
- */
-export function eventosDeDocumentos(
-  filas: readonly FilaDocumento[],
-  tabla: string,
-  aprobaciones: ReadonlyMap<string, readonly number[]>,
-) {
-  const salida: { cuenta: string; evento: Evento }[] = [];
-  for (const f of filas) {
-    const creado = ms(f.creado_en);
-    const revisado = ms(f.revisado_en);
-    const poner = (evento: Omit<Evento, 'tabla'>) =>
-      salida.push({ cuenta: f.cuenta, evento: { ...evento, tabla } });
-    if (f.estado === 'pendiente' && creado !== null)
-      poner({ clase: 'documento_subido', en: creado });
-    if (revisado === null) continue;
-    const loRechazaron = f.estado === 'rechazado';
-    if (loRechazaron) poner({ clase: 'documento_rechazado', en: revisado });
-    if (f.estado === 'reemplazado' && !f.con_motivo)
-      poner({ clase: 'documento_reemplazado', en: revisado });
-    if (f.estado !== 'aprobado' && f.estado !== 'vencido') continue;
-    // «El documento que faltaba»: ya lo había subido, o ya se lo habían rechazado, cuando escribió.
-    const rechazos = filas
-      .filter(
-        (o) =>
-          o.cuenta === f.cuenta &&
-          o.llave === f.llave &&
-          (o.estado === 'rechazado' || (o.estado === 'reemplazado' && o.con_motivo)),
-      )
-      .flatMap((o) => {
-        const t = ms(o.revisado_en);
-        return t === null ? [] : [t];
-      });
-    const constan = aprobaciones.get(f.objeto) ?? [];
-    if (!constan.length) poner({ clase: 'documento_sin_constancia', en: revisado });
-    for (const en of constan) {
-      const antes = rechazos.filter((r) => r < en);
-      poner({
-        clase: 'documento_aprobado',
-        en,
-        desde: Math.min(creado ?? en, antes.length ? Math.max(...antes) : en),
-      });
-    }
-  }
-  return salida;
-}
-
-/** De cada documento aprobado, las horas en que la bitácora del equipo dice que pasó a estarlo. */
-async function aprobacionesQueConstan(
-  db: D1Database,
-  filas: readonly FilaDocumento[],
-  desde: string,
-): Promise<Map<string, number[]>> {
-  const objetos = filas
-    .filter((f) => ['aprobado', 'vencido'].includes(f.estado) && (f.revisado_en ?? '') >= desde)
-    .map((f) => f.objeto);
-  const salida = new Map<string, number[]>();
-  if (!objetos.length) return salida;
+/** Rechazado y conectado son dos filas distintas, cada una con su hora. */
+async function leerConexiones(db: D1Database, pedidos: readonly Pedido[], poner: Poner) {
+  const tramos = pedidos.map((p) => ({ c: p.cuenta.id, d: aSql(p.desde), h: aSql(p.hasta) }));
   const { results } = await db
     .prepare(
-      `SELECT a.objeto, a.creado_en FROM json_each(?1) j CROSS JOIN auditoria_admin a ON a.objeto = j.value
-        WHERE a.accion IN ('conductor.documento', 'vehiculo.documento')
-          AND json_extract(a.despues_json, '$.estado') = 'aprobado'
-          AND json_extract(a.antes_json, '$.estado') <> 'aprobado'`,
+      `SELECT x.conductor_id AS cuenta, x.evento, x.veces, x.en
+         FROM json_each(?1) j CROSS JOIN conexion_intentos x
+           ON x.conductor_id = json_extract(j.value, '$.c')
+          AND x.en >= json_extract(j.value, '$.d') AND x.en <= json_extract(j.value, '$.h')
+        ORDER BY x.en, x.id`,
     )
-    .bind(JSON.stringify(objetos))
-    .all<{ objeto: string; creado_en: string }>();
+    .bind(JSON.stringify(tramos))
+    .all<{ cuenta: string; evento: string; veces: number; en: string }>();
   for (const f of results) {
-    const en = ms(f.creado_en);
-    if (en !== null) salida.set(f.objeto, [...(salida.get(f.objeto) ?? []), en]);
+    const en = ms(f.en);
+    if (en === null) continue;
+    const bien = f.evento === 'conectado';
+    poner(f.cuenta, 'conectarse', {
+      cosa: 'cuenta',
+      lado: bien ? 'bien' : 'mal',
+      clase: bien ? 'conexion' : 'rechazo_conexion',
+      tabla: 'conexion_intentos',
+      en,
+      // Solo se anota al pasar de desconectado a conectado.
+      ...(bien ? { antesMal: true } : {}),
+      // Los rechazos iguales de los diez minutos siguientes solo suman en su fila, sin su hora.
+      ...(!bien && Number(f.veces) > 1 ? { dudaHasta: en + HORA / 6 } : {}),
+    });
   }
-  return salida;
 }
 
-/** Todo lo que pasó en esas cuentas, por cuenta y sin ordenar. */
+/** La misma recarga: pedida a una hora, atendida a otra. */
+async function leerRecargas(db: D1Database, pedidos: readonly Pedido[], poner: Poner) {
+  const tramos = pedidos.map((p) => ({
+    c: p.cuenta.id,
+    d: aSql(p.desde - 30 * DIA),
+    h: aSql(p.hasta),
+  }));
+  const { results } = await db
+    .prepare(
+      `SELECT x.conductor_id AS cuenta, x.id, x.estado, x.creado_en, x.atendida_en,
+              EXISTS (SELECT 1 FROM ventas_saldo_agente_anuladas a
+                       WHERE a.venta_id >= 'va-' || substr(x.agente_id, 1, 8) || '-' || x.id
+                         AND a.venta_id < 'va-' || substr(x.agente_id, 1, 8) || '-' || x.id || '.') AS anulada
+         FROM json_each(?1) j CROSS JOIN recargas_pago_movil x
+           ON x.conductor_id = json_extract(j.value, '$.c')
+          AND x.creado_en >= json_extract(j.value, '$.d') AND x.creado_en <= json_extract(j.value, '$.h')
+        ORDER BY x.creado_en, x.id`,
+    )
+    .bind(JSON.stringify(tramos))
+    .all<{
+      cuenta: string;
+      id: string;
+      estado: string;
+      creado_en: string;
+      atendida_en: string | null;
+      anulada: number;
+    }>();
+  for (const f of results) {
+    const tabla = 'recargas_pago_movil';
+    const pedida = ms(f.creado_en);
+    const atendida = ms(f.atendida_en);
+    if (pedida === null) continue;
+    poner(f.cuenta, 'saldo_recarga', {
+      cosa: f.id,
+      lado: 'mal',
+      espera: true,
+      clase: 'recarga_pedida',
+      tabla,
+      en: pedida,
+    });
+    if (atendida === null || f.estado === 'pendiente') continue;
+    const bien = f.estado === 'aprobada';
+    poner(f.cuenta, 'saldo_recarga', {
+      cosa: f.id,
+      lado: bien ? 'bien' : 'mal',
+      clase: bien ? 'recarga_aprobada' : 'recarga_rechazada',
+      tabla,
+      en: atendida,
+      // Le anularon una venta: ya había estado aprobada, y esa hora se reescribió.
+      ...(bien ? { antesMal: Number(f.anulada) ? null : true } : {}),
+    });
+  }
+}
+
+type Documento = {
+  cuenta: string;
+  /** Con qué nombre lo anota la bitácora del equipo. */
+  objeto: string;
+  tipo: string;
+  estado: string;
+  creado_en: string;
+};
+/** El mismo documento: cuándo se subió y cada decisión que consta en la bitácora del equipo. */
+async function leerDocumentos(db: D1Database, cuentas: readonly string[], poner: Poner) {
+  const [propios, delVehiculo] = await db.batch<Documento>([
+    db
+      .prepare(
+        `SELECT d.conductor_id AS cuenta, 'conductor:' || d.conductor_id || ':' || d.id AS objeto,
+                d.tipo, d.estado, d.creado_en
+           FROM conductor_documentos d
+          WHERE d.conductor_id IN (SELECT value FROM json_each(?1)) AND d.estado <> 'reemplazado'`,
+      )
+      .bind(lista(cuentas)),
+    db
+      .prepare(
+        `SELECT v.conductor_id AS cuenta, 'vehiculo:' || d.vehiculo_id || ':' || d.id AS objeto,
+                d.tipo, d.estado, d.creado_en
+           FROM vehiculos v CROSS JOIN vehiculo_documentos d ON d.vehiculo_id = v.id
+          WHERE v.conductor_id IN (SELECT value FROM json_each(?1)) AND d.estado <> 'reemplazado'`,
+      )
+      .bind(lista(cuentas)),
+  ]);
+  const papeles = [
+    ...(propios?.results ?? []).map((d) => ({ ...d, tabla: 'conductor_documentos' })),
+    ...(delVehiculo?.results ?? []).map((d) => ({ ...d, tabla: 'vehiculo_documentos' })),
+  ];
+  if (!papeles.length) return;
+  const { results } = await db
+    .prepare(
+      `SELECT a.objeto, json_extract(a.antes_json, '$.estado') AS antes,
+              json_extract(a.despues_json, '$.estado') AS despues, a.creado_en
+         FROM json_each(?1) j CROSS JOIN auditoria_admin a ON a.objeto = j.value
+        WHERE a.accion IN ('conductor.documento', 'vehiculo.documento') ORDER BY a.id`,
+    )
+    .bind(lista(papeles.map((d) => d.objeto)))
+    .all<{ objeto: string; antes: string | null; despues: string | null; creado_en: string }>();
+  for (const d of papeles) {
+    const creado = ms(d.creado_en);
+    if (creado === null) continue;
+    const cosa = { cosa: d.objeto, tipo: d.tipo };
+    const subido = { ...cosa, lado: 'mal', clase: 'documento_subido', tabla: d.tabla } as const;
+    poner(d.cuenta, 'documentos_aprobacion', { ...subido, espera: true, en: creado });
+    let ultimo = creado;
+    let quedo = '';
+    for (const a of results.filter((x) => x.objeto === d.objeto)) {
+      const en = ms(a.creado_en);
+      if (en === null || (a.despues !== 'aprobado' && a.despues !== 'rechazado')) continue;
+      const bien = a.despues === 'aprobado';
+      poner(d.cuenta, 'documentos_aprobacion', {
+        ...cosa,
+        lado: bien ? 'bien' : 'mal',
+        clase: bien ? 'documento_aprobado' : 'documento_rechazado',
+        tabla: 'auditoria_admin',
+        en,
+        ...(bien ? { antesMal: a.antes ? a.antes !== 'aprobado' : null } : {}),
+      });
+      ultimo = en;
+      quedo = a.despues;
+    }
+    // Hoy no está aprobado y la bitácora decía que sí: algo lo cambió sin anotarlo. No está bien.
+    if (quedo === 'aprobado' && d.estado !== 'aprobado')
+      poner(d.cuenta, 'documentos_aprobacion', { ...subido, espera: true, en: ultimo });
+  }
+}
+
+/** Lo que consta de esas cuentas, por cuenta. */
 export async function leerHechos(
   db: D1Database,
   pedidos: readonly Pedido[],
-  ahora: number,
-): Promise<Map<string, Evento[]>> {
-  const porCuenta = new Map<string, Evento[]>();
-  const poner = (cuenta: string, e: Evento) => {
-    const lista = porCuenta.get(cuenta);
-    if (lista) lista.push(e);
-    else porCuenta.set(cuenta, [e]);
+): Promise<Map<string, Hecho[]>> {
+  const porCuenta = new Map<string, Hecho[]>();
+  const poner: Poner = (cuenta, tema, h) => {
+    const suyos = porCuenta.get(cuenta);
+    if (suyos) suyos.push({ ...h, tema });
+    else porCuenta.set(cuenta, [{ ...h, tema }]);
   };
   const con = (tema: string) => pedidos.filter((p) => p.temas.has(tema));
-  const tramos = (ps: readonly Pedido[]) =>
-    JSON.stringify(ps.map((p) => ({ c: p.cuenta.id, d: aSql(p.desde), h: aSql(p.hasta) })));
-  const ids = (ps: readonly Pedido[]) => JSON.stringify(ps.map((p) => p.cuenta.id));
-
-  const simples: { tabla: string; consulta: D1PreparedStatement }[] = [];
-  const simple = (tabla: string, sql: string, ...valores: unknown[]) =>
-    simples.push({ tabla, consulta: db.prepare(sql).bind(...valores) });
-
   const conexion = con('conectarse');
-  if (conexion.length)
-    simple(
-      'conexion_intentos',
-      enSuTramo(
-        "CASE x.evento WHEN 'conectado' THEN 'conexion' ELSE 'rechazo_conexion' END AS clase, x.en, NULL AS desde",
-        'conexion_intentos',
-        'conductor_id',
-        'en',
-      ),
-      tramos(conexion),
-    );
-  const carreras = con('carreras_viajes');
-  if (carreras.length)
-    simple(
-      'ofertas_operacion',
-      enSuTramo(
-        // La que venció o se retiró sola también lleva `respondida_en`: esa hora no es de la persona.
-        `'oferta' AS clase, NULL AS desde,
-         COALESCE(x.vista_en, CASE WHEN x.estado IN ('aceptada', 'rechazada') THEN x.respondida_en END) AS en`,
-        'ofertas_operacion',
-        'conductor_id',
-        'creada_en',
-      ),
-      tramos(carreras),
-    );
+  if (conexion.length) await leerConexiones(db, conexion, poner);
   const saldo = con('saldo_recarga');
-  if (saldo.length) {
-    simple(
-      'recargas_pago_movil',
-      enSuTramo(
-        "CASE x.estado WHEN 'aprobada' THEN 'recarga_aprobada' ELSE 'recarga_rechazada' END AS clase, x.atendida_en AS en, x.creado_en AS desde",
-        'recargas_pago_movil',
-        'conductor_id',
-        'atendida_en',
-        " AND x.estado IN ('aprobada', 'rechazada')",
-      ),
-      tramos(saldo),
-    );
-    simple(
-      'cargas_saldo_conductor',
-      enSuTramo(
-        "'carga_equipo' AS clase, x.creado_en AS en, NULL AS desde",
-        'cargas_saldo_conductor',
-        'conductor_id',
-        'creado_en',
-        " AND x.tipo = 'manual'",
-      ),
-      tramos(saldo),
-    );
-  }
+  if (saldo.length) await leerRecargas(db, saldo, poner);
   const documentos = con('documentos_aprobacion');
-  if (documentos.length) {
-    // `vehiculos.aprobado_en` se reescribe al aprobar de nuevo. El historial de estados no: guarda una
-    // fila solo cuando el estado cambió de verdad, con el de antes.
-    simple(
-      'vehiculo_revisiones',
-      `SELECT v.conductor_id AS cuenta, 'vehiculo_aprobado' AS clase, x.creado_en AS en, v.creado_en AS desde
-         FROM json_each(?1) j CROSS JOIN vehiculos v ON v.conductor_id = json_extract(j.value, '$.c')
-         CROSS JOIN vehiculo_revisiones x ON x.vehiculo_id = v.id
-          AND x.creado_en >= json_extract(j.value, '$.d') AND x.creado_en <= json_extract(j.value, '$.h')
-        WHERE x.estado_nuevo = 'aprobado' AND x.estado_anterior <> 'aprobado'`,
-      tramos(documentos),
-    );
-    simple(
-      'conductor_bloqueos',
-      // Levantado de verdad: si hoy le queda cualquier otro puesto, sigue frenado.
-      `SELECT b.conductor_id AS cuenta, 'bloqueo_levantado' AS clase, b.levantado_en AS en, b.desde
-         FROM conductor_bloqueos b
-        WHERE b.levantado_en >= ?1 AND b.conductor_id IN (SELECT value FROM json_each(?2))
-          AND NOT EXISTS (SELECT 1 FROM conductor_bloqueos o WHERE o.conductor_id = b.conductor_id
-                 AND o.levantado_en IS NULL AND (o.hasta IS NULL OR o.hasta > ?3))`,
-      aSql(Math.min(...documentos.map((p) => p.desde))),
-      ids(documentos),
-      aSql(ahora),
-    );
-  }
-  if (simples.length) {
-    const r = await db.batch<FilaTramo>(simples.map((s) => s.consulta));
-    simples.forEach(({ tabla }, i) => {
-      for (const f of r.at(i)?.results ?? []) {
-        const en = ms(f.en);
-        if (en === null) continue;
-        const desde = ms(f.desde);
-        poner(f.cuenta, { clase: f.clase, tabla, en, ...(desde === null ? {} : { desde }) });
-      }
-    });
-  }
-
-  if (documentos.length) {
-    const [propios, delVehiculo] = await db.batch<FilaDocumento>([
-      db
-        .prepare(
-          `SELECT d.conductor_id AS cuenta, d.tipo AS llave,
-                  'conductor:' || d.conductor_id || ':' || d.id AS objeto, d.estado,
-                  d.motivo <> '' AS con_motivo, d.creado_en, d.revisado_en
-             FROM conductor_documentos d WHERE d.conductor_id IN (SELECT value FROM json_each(?1))`,
-        )
-        .bind(ids(documentos)),
-      db
-        .prepare(
-          `SELECT v.conductor_id AS cuenta, d.vehiculo_id || ':' || d.tipo AS llave,
-                  'vehiculo:' || d.vehiculo_id || ':' || d.id AS objeto, d.estado,
-                  d.motivo <> '' AS con_motivo, d.creado_en, d.revisado_en
-             FROM vehiculos v CROSS JOIN vehiculo_documentos d ON d.vehiculo_id = v.id
-            WHERE v.conductor_id IN (SELECT value FROM json_each(?1))`,
-        )
-        .bind(ids(documentos)),
-    ]);
-    const suyos = propios?.results ?? [];
-    const delCarro = delVehiculo?.results ?? [];
-    const constan = await aprobacionesQueConstan(
+  if (documentos.length)
+    await leerDocumentos(
       db,
-      [...suyos, ...delCarro],
-      aSql(Math.min(...documentos.map((p) => p.desde))),
+      documentos.map((p) => p.cuenta.id),
+      poner,
     );
-    for (const x of [
-      ...eventosDeDocumentos(suyos, 'conductor_documentos', constan),
-      ...eventosDeDocumentos(delCarro, 'vehiculo_documentos', constan),
-    ])
-      poner(x.cuenta, x.evento);
-  }
-
-  const acceso = con('acceso_codigo').filter((p) => p.cuenta.correoConfirmado !== null);
-  if (acceso.length) {
-    // Tocar otro enlace reescribe la hora: si ya había usado uno para ese mismo correo, no es nuevo.
-    const { results } = await db
-      .prepare(
-        `SELECT DISTINCT u.id FROM json_each(?1) j CROSS JOIN usuarios u ON u.id = j.value
-           CROSS JOIN confirmaciones c ON c.usuario_id = u.id
-          WHERE c.usada_en < u.correo_confirmado_en
-            AND (c.correo IS NULL OR c.correo = lower(u.correo))`,
-      )
-      .bind(ids(acceso))
-      .all<{ id: string }>();
-    const yaEstaba = new Set(results.map((f) => f.id));
-    for (const { cuenta } of acceso)
-      if (cuenta.correoConfirmado !== null && !yaEstaba.has(cuenta.id))
-        poner(cuenta.id, {
-          clase: 'correo_confirmado',
-          tabla: 'usuarios',
-          en: cuenta.correoConfirmado,
-        });
-  }
   return porCuenta;
+}
+
+/** De esas cuentas, las que hoy tienen un bloqueo puesto o un papel pedido de nuevo sin entregar. */
+export async function leerFrenadas(
+  db: D1Database,
+  cuentas: readonly string[],
+  ahora: number,
+): Promise<ReadonlySet<string>> {
+  if (!cuentas.length) return new Set();
+  const r = await db.batch<{ cuenta: string }>([
+    db
+      .prepare(
+        `SELECT DISTINCT b.conductor_id AS cuenta FROM conductor_bloqueos b
+          WHERE b.conductor_id IN (SELECT value FROM json_each(?1))
+            AND b.levantado_en IS NULL AND (b.hasta IS NULL OR b.hasta > ?2)`,
+      )
+      .bind(lista(cuentas), aSql(ahora)),
+    db
+      .prepare(
+        `SELECT DISTINCT p.conductor_id AS cuenta FROM pedidos_reemplazo p
+          WHERE p.conductor_id IN (SELECT value FROM json_each(?1)) AND p.resuelto_en IS NULL`,
+      )
+      .bind(lista(cuentas)),
+  ]);
+  return new Set(r.flatMap((x) => x.results.map((f) => f.cuenta)));
 }

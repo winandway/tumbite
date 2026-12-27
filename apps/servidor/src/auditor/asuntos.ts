@@ -1,5 +1,13 @@
 import { HORA, HORAS_AVISO, HORAS_ENTRE_ASUNTOS, ms } from './reglas';
-import { diceQueSigue, diceQueYa, esSaludo, temasDe } from './temas';
+import {
+  diceQueSigue,
+  diceQueYa,
+  documentosQueNombra,
+  esReclamo,
+  esSaludo,
+  temasDe,
+  tieneFondo,
+} from './temas';
 
 /** Un mensaje tal como está en `camila_mensajes` (`r` es su lugar en la tabla). */
 export type Mensaje = {
@@ -14,6 +22,15 @@ export type Mensaje = {
   creado_en: string;
 };
 
+/** Un mensaje de la persona con algo de fondo: de qué habla y si reclama. */
+export type Fondo = {
+  en: number;
+  temas: readonly string[];
+  reclamo: boolean;
+  /** Qué documentos nombra (cada uno, la prueba que tiene que cumplir el suyo). */
+  documentos: readonly RegExp[];
+};
+
 export type Asunto = {
   /** El id del primer mensaje de la persona: repasar el mismo tramo no crea otro asunto. */
   id: string;
@@ -23,11 +40,15 @@ export type Asunto = {
   fin: number;
   /** El último mensaje de la persona ya leído por la vuelta (nulo si todos son de más adelante). */
   ultimo: { id: string; en: string } | null;
-  /** La última respuesta: de aquí corre el plazo de la señal. */
+  /**
+   * La respuesta de fondo: la última que contesta al último mensaje con algo de fondo. La que solo
+   * contesta un «gracias» no la corre. Nula si ese mensaje se quedó sin respuesta.
+   */
   respuesta: number | null;
   camila: boolean;
   equipo: boolean;
   temas: string[];
+  fondos: Fondo[];
   diceSi: number | null;
   diceNo: number | null;
   /** Solo volvió a decir que ya quedó: eso no reabre nada. */
@@ -40,6 +61,20 @@ const marcaDe = (m: Mensaje) => (m.herramienta ?? '').split(':')[0] ?? '';
 const esAviso = (m: Mensaje) => marcaDe(m) === 'aviso_trabada';
 /** Con autor es una persona del equipo; sin él, la respuesta salió sola. */
 const esDelEquipo = (m: Mensaje) => m.autor === 'equipo' && Boolean(m.autor_id);
+
+function respuestaDeFondo(suyo: readonly ConHora[]): number | null {
+  // Si solo saludó, se mira desde su primer mensaje.
+  let pregunta = 0;
+  suyo.forEach((m, i) => {
+    if (m.autor === 'persona' && tieneFondo(m.texto)) pregunta = i;
+  });
+  const despues = suyo.slice(pregunta + 1);
+  const primera = despues.findIndex((m) => m.autor !== 'persona');
+  if (primera < 0) return null;
+  const respuestas = despues.slice(primera);
+  const corte = respuestas.findIndex((m) => m.autor === 'persona');
+  return (corte < 0 ? respuestas : respuestas.slice(0, corte)).at(-1)?.t ?? null;
+}
 
 function cerrar(tramo: readonly ConHora[], avisoPrevio: boolean, limite: number): Asunto | null {
   const primero = tramo.find((m) => m.autor === 'persona');
@@ -64,10 +99,18 @@ function cerrar(tramo: readonly ConHora[], avisoPrevio: boolean, limite: number)
     inicio: primero.t,
     fin: (suyo.at(-1) ?? primero).t,
     ultimo: ultimo ? { id: ultimo.id, en: ultimo.creado_en } : null,
-    respuesta: respuestas.at(-1)?.t ?? null,
+    respuesta: respuestaDeFondo(suyo),
     camila: respuestas.some((m) => !esDelEquipo(m)),
     equipo: respuestas.some(esDelEquipo),
     temas: temasDe(textos, suyo.filter((m) => m.autor === 'camila').map(marcaDe), avisoPrevio),
+    fondos: deLaPersona
+      .filter((m) => tieneFondo(m.texto))
+      .map((m) => ({
+        en: m.t,
+        temas: temasDe([m.texto]),
+        reclamo: esReclamo(m.texto),
+        documentos: documentosQueNombra(m.texto),
+      })),
     diceSi: despues.filter((m) => diceQueYa(m.texto)).at(-1)?.t ?? null,
     diceNo: despues.filter((m) => diceQueSigue(m.texto)).at(-1)?.t ?? null,
     soloConfirma: textos.some(diceQueYa) && textos.every((x) => diceQueYa(x) || esSaludo(x)),

@@ -1,71 +1,110 @@
 import type { Asunto } from './asuntos';
+import type { Lectura } from './expediente';
+import { cayoEn, type Condicion, type Prueba, puedeConfirmar } from './puerta';
 import { aSql, DIA, DIAS_REABRE, type Estado, type Evidencia, type Razon } from './reglas';
-import { REGLAS_DE_TEMA, type Lectura } from './senales';
 
-export type Veredicto = { estado: Estado; razon: Razon; evidencia: Evidencia[] };
+export type Veredicto = {
+  estado: Estado;
+  razon: Razon;
+  evidencia: Evidencia[];
+  /** La primera de las seis condiciones que no se cumplió. Nula si se cumplieron todas. */
+  cayo: Condicion | null;
+};
+
+/** Por qué no se sabe, según la condición en la que cayó. */
+const RAZON_DE = new Map<Condicion | null, Razon>([
+  ['reclamo', 'reclamo_no_claro'],
+  ['antes', 'sin_antes'],
+  ['despues', 'sin_despues'],
+  ['contrario', 'otra_cosa'],
+  ['nadaEnContra', 'queda_algo'],
+  ['todosLosTemas', 'tema_sin_senal'],
+]);
+
+const cumpleElTema = (l: Lectura) => cayoEn({ ...l.prueba, todosLosTemas: 'si' }) === null;
+
+/** La prueba completa del asunto: lo mejor que consta de un tema, y si todos los demás cumplen igual. */
+export function pruebaDe(temas: readonly string[], lecturas: readonly Lectura[]): Prueba {
+  const cuantas = (l: Lectura) => Object.values(l.prueba).filter((x) => x === 'si').length;
+  const mejor = [...lecturas].sort((a, b) => cuantas(b) - cuantas(a))[0];
+  return {
+    // Ningún tema del asunto tiene fuente en la lista.
+    ...(mejor?.prueba ?? {
+      reclamo: 'no',
+      antes: 'no_se_sabe',
+      despues: 'no_se_sabe',
+      contrario: 'no_se_sabe',
+      nadaEnContra: 'no_se_sabe',
+    }),
+    todosLosTemas:
+      temas.length > 0 && temas.every((t) => lecturas.some((l) => l.tema === t && cumpleElTema(l)))
+        ? 'si'
+        : 'no',
+  };
+}
 
 /**
- * El estado de un asunto. El orden es el del diseño y gana el primero que se cumpla; «Reabierto» se
- * mira aparte (`seReabre`), porque depende de lo que vino después. El silencio termina siempre en
- * «Sin evidencia suficiente», esté como esté el caso.
+ * El estado de un asunto. Los dos «resuelto» solo salen de `puedeConfirmar`. Las palabras de la persona no
+ * confirman: «ya pude» sin constancia es «Parcialmente resuelto»; «sigue igual» sí puede ser «Fallido».
+ * «Reabierto» se mira aparte (`seReabre`), porque depende de lo que vino después.
  */
 export function decidirEstado(d: {
-  asunto: Pick<Asunto, 'temas' | 'respuesta' | 'equipo' | 'diceSi' | 'diceNo'>;
-  /** Una por cada tema que se puede comprobar en su cuenta. Puede haber menos que temas. */
+  asunto: Pick<Asunto, 'temas' | 'respuesta' | 'equipo' | 'diceSi' | 'diceNo' | 'fondos'>;
+  /** Una por cada tema con fuente en la lista. Puede haber menos que temas. */
   lecturas: readonly Lectura[];
   conCuenta: boolean;
   casoAbierto: boolean;
   ticketAbierto: boolean;
 }): Veredicto {
   const { asunto, lecturas } = d;
-  const buenas = lecturas.filter((l) => l.resultado === 'buena');
-  const contrarias = lecturas.filter((l) => l.resultado === 'contraria');
-  const ultima = (ls: readonly Lectura[], dicho: number | null) =>
-    Math.max(dicho ?? -Infinity, ...ls.map((l) => l.en ?? -Infinity));
-  const si = ultima(buenas, asunto.diceSi);
-  const no = ultima(contrarias, asunto.diceNo);
-  const palabras = (uso: 'buena' | 'contraria', en: number | null): Evidencia[] =>
+  const prueba = pruebaDe(asunto.temas, lecturas);
+  const cayo = cayoEn(prueba);
+  const hora = (xs: readonly (number | null)[]) =>
+    Math.max(-Infinity, ...xs.map((x) => x ?? -Infinity));
+  const si = hora([asunto.diceSi, ...lecturas.map((l) => l.hecho)]);
+  // Dijo que ya quedó, o quedó, y después reclama de lo mismo.
+  const deAntes = new Set(asunto.fondos.filter((f) => f.en <= si).flatMap((f) => f.temas));
+  const volvio = hora(
+    asunto.fondos
+      .filter((f) => Number.isFinite(si) && f.en > si && f.reclamo)
+      .filter((f) => f.temas.some((t) => deAntes.has(t)))
+      .map((f) => f.en),
+  );
+  const no = hora([asunto.diceNo, volvio, ...lecturas.map((l) => l.contraria)]);
+  const palabras = (uso: Evidencia['uso'], en: number | null): Evidencia[] =>
     en === null
       ? []
       : [{ tema: '', uso, clase: 'palabras', tabla: 'camila_mensajes', en: aSql(en) }];
   const evidencia = [
     ...lecturas.flatMap((l) => l.evidencia),
-    ...palabras('buena', asunto.diceSi),
-    ...palabras('contraria', asunto.diceNo),
+    ...palabras('no_cuenta', asunto.diceSi),
+    ...palabras('contraria', Number.isFinite(volvio) ? volvio : asunto.diceNo),
   ];
-  const queda = (estado: Estado, razon: Razon): Veredicto => ({ estado, razon, evidencia });
+  const queda = (estado: Estado, razon: Razon): Veredicto => ({ estado, razon, evidencia, cayo });
 
   if (Number.isFinite(no) && no >= si)
-    return queda('fallido', asunto.diceNo === no ? 'dice_que_sigue' : 'senal_contraria');
+    return queda(
+      'fallido',
+      no === volvio
+        ? 'volvio_a_reclamar'
+        : no === asunto.diceNo
+          ? 'dice_que_sigue'
+          : 'senal_contraria',
+    );
   if (d.casoAbierto) return queda('pendiente', 'caso_abierto');
   if (d.ticketAbierto) return queda('pendiente', 'ticket_abierto');
-  const loDijo = asunto.diceSi !== null && asunto.diceSi > no;
-  if (!loDijo && lecturas.some((l) => l.resultado === 'corre'))
-    return queda('pendiente', 'plazo_corre');
-  // Cuentan TODOS los temas del asunto: del que no tiene señal no se sabe, así que no está confirmado.
-  if (loDijo || (buenas.length > 0 && buenas.length === asunto.temas.length))
-    return queda(
-      asunto.equipo ? 'resuelto_persona' : 'resuelto_confirmado',
-      buenas.length ? 'senal_nueva' : 'dice_que_ya',
-    );
-  if (buenas.length) return queda('parcial', 'un_tema_de_varios');
-  if (lecturas.some((l) => l.resultado === 'paso')) return queda('parcial', 'falta_aprobacion');
+  const resuelto = puedeConfirmar(prueba, asunto.equipo);
+  if (resuelto) return queda(resuelto, 'con_constancia');
+  if (asunto.diceSi !== null) return queda('parcial', 'dice_que_ya');
+  if (lecturas.some((l) => l.espera)) return queda('pendiente', 'plazo_corre');
+  if (lecturas.some(cumpleElTema)) return queda('parcial', 'un_tema_de_varios');
+  if (lecturas.some((l) => l.hecho !== null)) return queda('parcial', 'queda_algo');
+  if (lecturas.some((l) => l.paso !== null)) return queda('parcial', 'falta_aprobacion');
+  // Aquí termina el silencio, siempre.
   if (asunto.respuesta === null) return queda('sin_evidencia', 'sin_respuesta');
-  if (!lecturas.length)
-    return queda(
-      'sin_evidencia',
-      !d.conCuenta && asunto.temas.some((t) => REGLAS_DE_TEMA.has(t))
-        ? 'sin_cuenta'
-        : 'tema_sin_senal',
-    );
-  // Entre varias razones, la que más explica: ya estaba, no hay historia o no llegó ninguna.
-  const razones = lecturas.map((l) => l.razon);
-  return queda(
-    'sin_evidencia',
-    razones.find((r) => r === 'ya_estaba') ??
-      razones.find((r) => r === 'sin_historia') ??
-      'sin_senal',
-  );
+  if (!lecturas.length) return queda('sin_evidencia', 'tema_sin_senal');
+  if (!d.conCuenta) return queda('sin_evidencia', 'sin_cuenta');
+  return queda('sin_evidencia', RAZON_DE.get(cayo) ?? 'sin_despues');
 }
 
 /** ¿Volvió con el mismo tema dentro del plazo? Decir otra vez que ya quedó no es volver. */

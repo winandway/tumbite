@@ -162,9 +162,8 @@ export function temasDe(
 }
 
 /**
- * Lo único que vale como «ya quedó»: el mensaje entero es una de estas frases. Una regla más amplia
- * daba por resuelto un «dígame si ya quedó» o un «ya me llegó otro descuento». Es preferible perder
- * confirmaciones: lo que no está aquí se queda sin saberse.
+ * Las frases de «ya quedó», enteras. Por sí solas nunca confirman: dejan el asunto en «Parcialmente
+ * resuelto», porque lo dijo la persona y no consta en su cuenta.
  */
 const YA_QUEDO = new Set([
   'ya funciona',
@@ -238,3 +237,37 @@ const SIGUE_IGUAL: readonly RegExp[] = [
 export const diceQueSigue = (texto: string) => alguno(normal(texto), SIGUE_IGUAL);
 /** «Ya pude», «ya funcionó». «Gracias» no lo es, una pregunta tampoco y nada que diga algo más. */
 export const diceQueYa = (texto: string) => !/[?¿]/.test(texto) && YA_QUEDO.has(sinCortesia(texto));
+
+/** Cuenta que algo está mal, no solo pregunta. Sin una de estas palabras no es un reclamo reconocido. */
+const RECLAMO: readonly RegExp[] = [
+  /\b(no|nunca|tampoco|todavia|aun|sigue|sigo|falta|otra vez|de nuevo|error|fallo|pendiente|espero)\b/,
+  /\b(esperando|en revision|cayo|falla|problema|rechaz|traba|bloque|demora|tarda)/,
+  /\b(not|cannot|never|still|problem|issue|rejected|pending|waiting|failed|stuck|blocked)\b/,
+  /\b(can|won|don|doesn|didn|isn|hasn|haven|couldn)['’]?t\b/,
+];
+export const esReclamo = (texto: string) => alguno(normal(texto), RECLAMO);
+/** Un «no» solo contesta que sigue mal; «no, gracias» no. */
+const SOLO_NO = /^(no+|nop|nope)\W*$/;
+
+/**
+ * ¿Trae algo de fondo? «Gracias», un saludo, una reacción y «ya quedó» no. Todo lo demás sí, también un
+ * audio: no se sabe qué dice, y lo que no se sabe no puede confirmar.
+ */
+export const tieneFondo = (texto: string) =>
+  SOLO_NO.test(normal(texto)) ||
+  (!esSaludo(texto) && !/^reaccion(o|\b)/.test(normal(texto)) && !diceQueYa(texto));
+
+/** Los documentos que nombra, con el nombre que les da la base. Uno que no está en su cuenta, no vale. */
+const DOCUMENTOS: readonly (readonly [RegExp, RegExp])[] = [
+  [/licencia|\blicen[sc]e\b/, /^licencia/],
+  [/seguro|poliza|\brcv\b|insurance/, /seguro/],
+  [/placa|\bplate\b/, /placa/],
+  [/certificado|\bmedic/, /certificado|medico/],
+  [/antecedente|penales|background/, /antecedente|penales/],
+  [/carnet|circulacion|titulo|registration/, /registro|circulacion|titulo/],
+  [/\brif\b/, /rif/],
+  [/cedula|identidad|selfie|\bdni\b|pasaporte/, /cedula|identidad|selfie|\bdni\b|pasaporte/],
+];
+/** Los tipos que nombra un mensaje, cada uno como la prueba que tiene que cumplir el documento. */
+export const documentosQueNombra = (texto: string): RegExp[] =>
+  DOCUMENTOS.filter(([dicho]) => dicho.test(normal(texto))).map(([, tipo]) => tipo);

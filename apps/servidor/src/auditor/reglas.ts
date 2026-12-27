@@ -6,7 +6,22 @@
  *
  * Si cambia una regla, sube VERSION_REGLAS: dos cifras de reglas distintas no se comparan.
  */
-export const VERSION_REGLAS = 2;
+export const VERSION_REGLAS = 3;
+
+/**
+ * La muestra que el equipo revisó a mano. Mientras esté vacía, o si un solo «resuelto» estaba mal, la
+ * pantalla dice que las cifras están «en observación». No hay botón: se llena aquí, con un cambio de
+ * código que trae la muestra revisada, y vale solo para las reglas con las que se sacó.
+ */
+export type MuestraRevisada = {
+  reglas: number;
+  revisada: string;
+  asuntos: number;
+  resueltosMal: number;
+};
+export const MUESTRA_REVISADA: MuestraRevisada | null = null;
+export const enObservacion = (m: MuestraRevisada | null) =>
+  !m || m.reglas !== VERSION_REGLAS || m.asuntos < 1 || m.resueltosMal > 0;
 
 export const HORA = 3_600_000;
 export const DIA = 24 * HORA;
@@ -19,8 +34,6 @@ export const DIAS_REABRE = 14;
 export const DIAS_REPASO = 30;
 /** Un aviso que salió solo explica un mensaje suelto durante estas horas. */
 export const HORAS_AVISO = 72;
-/** El registro de conexiones empieza aquí: de antes no se sabe quién se conectaba. */
-export const INICIO_CONEXIONES = Date.parse('2026-12-26T20:48:00Z');
 /** Un asunto con un caso abierto se sigue mirando sin fecha de fin. */
 export const SIN_FECHA_FIN = '9999-12-31 23:59:59';
 
@@ -35,53 +48,49 @@ export const ESTADOS = [
 ] as const;
 export type Estado = (typeof ESTADOS)[number];
 export const esEstado = (x: string): x is Estado => (ESTADOS as readonly string[]).includes(x);
-export const estaResuelto = (e: Estado) => e === 'resuelto_confirmado' || e === 'resuelto_persona';
 
 /** Por qué quedó en ese estado. El panel las dice en palabras. */
 export type Razon =
-  | 'senal_nueva'
+  | 'con_constancia'
   | 'dice_que_ya'
   | 'un_tema_de_varios'
+  | 'queda_algo'
   | 'falta_aprobacion'
   | 'caso_abierto'
   | 'ticket_abierto'
   | 'plazo_corre'
   | 'volvio_mismo_tema'
+  | 'volvio_a_reclamar'
   | 'senal_contraria'
   | 'dice_que_sigue'
   | 'sin_respuesta'
   | 'sin_cuenta'
   | 'tema_sin_senal'
-  | 'ya_estaba'
-  | 'sin_historia'
-  | 'sin_senal';
+  | 'reclamo_no_claro'
+  | 'sin_antes'
+  | 'sin_despues'
+  | 'otra_cosa';
 
 /** Las clases de señal. Es lo único que se guarda de cada una, con su tabla y su hora. */
 export type Clase =
   | 'conexion'
   | 'rechazo_conexion'
-  | 'oferta'
+  | 'documento_subido'
   | 'documento_aprobado'
   | 'documento_rechazado'
-  | 'documento_subido'
-  | 'documento_reemplazado'
-  | 'documento_sin_constancia'
-  | 'vehiculo_aprobado'
-  | 'bloqueo_levantado'
+  | 'recarga_pedida'
   | 'recarga_aprobada'
   | 'recarga_rechazada'
-  | 'carga_equipo'
-  | 'correo_confirmado'
   | 'palabras';
 
 /**
- * Una señal guardada. `buena` confirma, `contraria` niega, `paso` es lo que hizo la persona y espera
- * aprobación, `antes` es lo que la hace nueva, `previa` es la que ya estaba y `no_cuenta` la que llegó
- * sin ser nueva. Nunca lleva el texto de la persona, su nombre ni su contacto.
+ * Una señal guardada. `antes` es la constancia de que estaba mal, `buena` el hecho que lo arregló,
+ * `contraria` niega, `paso` es lo que hizo la persona y espera aprobación, y `no_cuenta` el hecho que no
+ * alcanzó para confirmar. Nunca lleva el texto de la persona, su nombre ni su contacto.
  */
 export type Evidencia = {
   tema: string;
-  uso: 'buena' | 'contraria' | 'paso' | 'antes' | 'previa' | 'no_cuenta';
+  uso: 'antes' | 'buena' | 'contraria' | 'paso' | 'no_cuenta';
   clase: Clase;
   tabla: string;
   en: string;
