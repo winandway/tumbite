@@ -5203,6 +5203,23 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       await pasadaDeCasos(env, db);
     },
   },
+  // C-CAMILA-AUDITOR: mira si lo que se le contestó a la gente sirvió. Lee los mensajes nuevos y los
+  // asuntos vivos, por tandas, y escribe solo lo que cambió (nada, si nada cambió).
+  {
+    nombre: 'auditor_camila',
+    critica: false,
+    cada: 'hora',
+    minuto: 36, // C-RELOJ-ESCALONADO
+    // Igual que PRESUPUESTO_AUDITOR de auditor/vuelta.ts (su prueba mide una vuelta llena).
+    escriturasEsperadas: 1500,
+    correr: async (_env, db) => {
+      const { vueltaAuditor } = await import('../auditor/vuelta');
+      const r = await vueltaAuditor(db);
+      // Corrió con mensajes por leer y no dio ninguno por leído: que se vea, nunca en silencio.
+      if (!r.apagado && !r.avanzo)
+        throw new Error('auditor de Camila: hay mensajes por leer y no avanza');
+    },
+  },
   // C-CAMILA-PROBLEMAS: los problemas repetidos de los casos y tickets cerrados, por tandas.
   {
     nombre: 'camila_problemas',
