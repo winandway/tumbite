@@ -92,7 +92,7 @@ describe('dónde arranca la conversación', () => {
     const p = pantalla();
     p.caja(400);
     p.pinta([...HILO, linea(110)], 'b');
-    p.guia.ir('pie');
+    p.guia.vaAEnviar();
     p.caja(90);
     expect(p.seVe('linea')).toBe(true);
   });
@@ -111,8 +111,35 @@ describe('dónde arranca la conversación', () => {
     p.guia.llegaron({ cargados: ['a', 'b', 'c'], pendiente: false });
     expect(p.desde()).toBe(p.y('m:c') - 4);
     // Al escribir el siguiente, la línea vuelve: en cada envío, no solo el primero.
-    p.guia.ir('pie');
+    p.guia.vaAEnviar();
+    expect(p.desde()).toBe(p.y('linea') - 4);
+  });
+
+  it('con texto ya escrito, si un mensaje saca la línea, vuelve al seguir escribiendo o al tocar la casilla', () => {
+    const p = pantalla(1.6);
+    p.caja(150);
+    p.pinta([...HILO, linea(330)], 'b');
+    p.guia.llegaron({ cargados: ['a', 'b'], pendiente: false });
+    p.guia.vaAEnviar();
+    p.pinta(
+      [...HILO.slice(0, 3), { clave: 'm:c', alto: 400 }, { clave: 'extras', alto: 30 }, linea(330)],
+      'c',
+    );
+    p.guia.llegaron({ cargados: ['a', 'b', 'c'], pendiente: false });
+    expect(p.seVe('linea')).toBe(false);
+    p.guia.vaAEnviar();
     expect(p.seVe('linea')).toBe(true);
+  });
+
+  it('si ya se ve todo, tocar la casilla y escribir no mueven nada', () => {
+    const p = pantalla();
+    p.caja(320);
+    p.pinta([...HILO, { clave: 'aviso', alto: 100 }, linea(110)], 'b');
+    const antes = p.desde();
+    p.guia.vaAEnviar();
+    p.guia.vaAEnviar();
+    expect(p.desde()).toBe(antes);
+    expect(p.alFinal()).toBe(true);
   });
 
   it('la consulta de cada ocho segundos no le mueve la vista a quien está leyendo arriba', () => {
@@ -137,13 +164,12 @@ describe('la marca dice la verdad', () => {
     expect(marca(p)).toBeNull();
   });
 
-  it('al abrir, sin que la persona toque nada, el aviso queda visto y sale su marca aun en la pantalla más chica', () => {
+  it('al abrir se ve el aviso; al tocar la casilla, la línea; y sale su marca aun en la pantalla más chica', () => {
     // 86: lo que queda en 320 × 568 con la letra al máximo y el teclado abierto.
     for (const alto of [86, 140, 400]) {
       const p = pantalla(1.6);
       p.caja(alto);
-      // Primero abre vacío; el hilo llega después, con el aviso y una captura que quedó en el borrador.
-      p.pinta([{ clave: 'cabeza', alto: 110 }, linea(330)]);
+      // Con una captura que quedó en el borrador.
       p.pinta(
         [
           ...HILO.slice(0, 3),
@@ -155,7 +181,11 @@ describe('la marca dice la verdad', () => {
       );
       p.guia.ir('pie');
       p.guia.llegaron({ cargados: ['a', 'b'], pendiente: false });
-      expect(p.seVe('aviso')).toBe(true);
+      expect(p.desde()).toBe(p.y('aviso') - 4);
+      // El aviso solo no dice qué recibe el proveedor: sin la línea no sale su marca.
+      if (!p.seVe('linea')) expect(marca(p)).toBeNull();
+      p.guia.vaAEnviar();
+      expect(p.seVe('linea')).toBe(true);
       expect(marca(p)).toBe('AVISO');
     }
   });
@@ -167,11 +197,33 @@ describe('la marca dice la verdad', () => {
     expect(marca(p)).toBeNull();
   });
 
-  it('la del aviso va cuando su comienzo estuvo a la vista, y sigue valiendo si después desliza', () => {
+  it('la del aviso va cuando su comienzo y el de la línea estuvieron a la vista, y sigue valiendo si después desliza', () => {
     const p = pantalla();
     p.caja(200);
     p.pinta([...HILO, { clave: 'aviso', alto: 100 }, linea(110)], 'b');
     p.arrastra(0);
+    expect(marca(p)).toBe('AVISO');
+  });
+
+  it('aviso más alto que la vista: visto el aviso y no la línea, no va; al tocar la casilla se ve la línea y va', () => {
+    const p = pantalla(1.6);
+    p.caja(120);
+    p.pinta([...HILO, { clave: 'aviso', alto: 300 }, linea(330)], 'b');
+    expect(p.seVe('aviso')).toBe(true);
+    expect(marca(p)).toBeNull();
+    p.guia.vaAEnviar();
+    expect(p.desde()).toBe(p.y('linea') - 4);
+    expect(marca(p)).toBe('AVISO');
+  });
+
+  it('si el aviso no se ha visto, al tocar la casilla va primero el aviso y al seguir escribiendo, la línea', () => {
+    const p = pantalla(1.6);
+    p.guia.soltar();
+    p.caja(120);
+    p.pinta([...HILO, { clave: 'aviso', alto: 300 }, linea(330)], 'b');
+    p.guia.vaAEnviar();
+    expect(p.desde()).toBe(p.y('aviso') - 4);
+    p.guia.vaAEnviar();
     expect(marca(p)).toBe('AVISO');
   });
 

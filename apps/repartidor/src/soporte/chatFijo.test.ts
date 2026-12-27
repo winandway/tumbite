@@ -33,9 +33,10 @@ describe('el chat de Driver deja fijos la casilla y «Enviar»', () => {
     expect(pie).not.toContain('LineaIaApp');
     expect(pie).toContain('<FilaConBoton style={CHAT_FIJO ? { flexShrink: 0 } : undefined}>');
     expect(pie).toContain('CHAT_FIJO ? topeDeLaCasilla(altoLibre) : 120');
-    // En cada mensaje, no solo el primero: al tocar la casilla y al empezar a escribir.
-    expect(pie).toContain("onFocus={CHAT_FIJO ? () => guia.ir('pie') : undefined}");
-    expect(pie).toContain("if (CHAT_FIJO && x && !b.valores.texto) guia.ir('pie');");
+    // En cada mensaje, no solo el primero: al tocar la casilla y al escribir. Y con la captura ya lista.
+    expect(pie).toContain('onFocus={CHAT_FIJO ? () => guia.vaAEnviar() : undefined}');
+    expect(chat).toContain('if (!conExtra && adjunto?.id) guia.vaAEnviar();');
+    expect(pie).toContain('if (CHAT_FIJO && x) guia.vaAEnviar();');
   });
 
   it('con el teclado la ventana no sube: el chat se achica, solo en Android, y al salir vuelve el modo de la app', () => {

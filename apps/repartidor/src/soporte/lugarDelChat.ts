@@ -5,6 +5,11 @@
 
 /** Aire que queda arriba de lo que se lleva al comienzo. */
 const AIRE = 4;
+/**
+ * Cuántos renglones del comienzo tienen que haber estado enteros a la vista para decir que el aviso o la línea se
+ * vieron. Es lo único que hay que cambiar si el auditor pide más de uno.
+ */
+export const RENGLONES_PARA_VISTO = 1;
 /** Lo mínimo que se le guarda a la conversación antes de dejar crecer la casilla. */
 export const ALTO_MINIMO_LISTA = 56;
 
@@ -16,7 +21,7 @@ export function dondeParar(m: { vista: number; contenido: number; y: number }): 
   return Math.max(0, Math.min(m.contenido - m.vista, m.y - AIRE));
 }
 
-/** ¿Se ve entero el primer renglón de algo que empieza en `y`? */
+/** ¿Se ve entero el comienzo (`renglon` de alto) de algo que empieza en `y`? */
 export function seVeElComienzo(m: {
   vista: number;
   desde: number;
@@ -28,7 +33,8 @@ export function seVeElComienzo(m: {
 
 /**
  * La marca que viaja con el mensaje dice lo que la persona tuvo a la vista en esta apertura, no lo que la
- * pantalla intentó mostrar. Con el aviso pendiente y sin haberlo visto, nunca va la marca del aviso.
+ * pantalla intentó mostrar. La del aviso exige las dos cosas: el aviso solo no dice qué recibe el proveedor, eso
+ * está en la línea.
  */
 export function marcaDeLoVisto<T>(m: {
   conLinea: boolean;
@@ -39,8 +45,8 @@ export function marcaDeLoVisto<T>(m: {
   marcaLinea: T;
 }): T | null {
   if (!m.conLinea) return null;
-  if (m.conAviso && m.avisoVisto) return m.marcaAviso;
-  return m.lineaVista ? m.marcaLinea : null;
+  if (!m.lineaVista) return null;
+  return m.conAviso && m.avisoVisto ? m.marcaAviso : m.marcaLinea;
 }
 
 /** Lo que el teclado le quita al chat: su alto menos la barra de pestañas, que ya queda debajo de él. */
@@ -54,8 +60,8 @@ export function topeDeLaCasilla(altoUtil: number): number {
   return Math.round(Math.max(64, Math.min(120, altoUtil - ALTO_MINIMO_LISTA)));
 }
 
-/** Lo que la conversación lleva a la vista: el mensaje nuevo, la captura o el error, o el aviso y la línea. */
-export type Ancla = 'pie' | 'extras' | 'mensaje';
+/** Lo que la conversación lleva a la vista. `pie`: el aviso si está pendiente y, si no, la línea. */
+export type Ancla = 'pie' | 'linea' | 'extras' | 'mensaje';
 
 /** Lo que mide un renglón del aviso y de la línea, sin la letra grande del teléfono. */
 export const RENGLON = { aviso: 20, linea: 17 } as const;
@@ -112,6 +118,18 @@ export class GuiaDelChat {
     this.colocar(animado);
   }
 
+  /**
+   * La persona va a enviar (tocó la casilla, escribe o ya tiene su captura): la línea tiene que estar a la vista,
+   * también si un mensaje que llegó la sacó. Si el aviso todavía no se vio, primero el aviso. Si ya se ve, no se
+   * mueve nada.
+   */
+  vaAEnviar() {
+    if (this.ahora.conAviso && !this.visto.aviso) return this.ir('pie');
+    if (!this.seVe('linea', RENGLON.linea)) return this.ir('linea');
+    this.ancla = 'linea';
+    this.suelto = false;
+  }
+
   /** Un mensaje nuevo se ve al llegar. Los que ya estaban al abrir no son nuevos: ahí manda la línea. */
   llegaron(m: { cargados: string[] | null; pendiente: boolean }) {
     if (m.cargados === null && !m.pendiente) return;
@@ -141,23 +159,26 @@ export class GuiaDelChat {
   }
   private colocar(animado = false) {
     if (this.suelto || this.vista <= 0) return;
-    const pie = this.lugares.get(this.ahora.conAviso ? 'aviso' : 'linea') ?? this.contenido;
+    const linea = this.lugares.get('linea') ?? this.contenido;
     const y =
-      this.ancla === 'pie'
-        ? pie
-        : this.lugares.get(this.ancla === 'extras' ? 'extras' : `m:${this.ahora.ultimo}`);
+      this.ancla === 'linea'
+        ? linea
+        : this.ancla === 'pie'
+          ? ((this.ahora.conAviso ? this.lugares.get('aviso') : undefined) ?? linea)
+          : this.lugares.get(this.ancla === 'extras' ? 'extras' : `m:${this.ahora.ultimo}`);
     if (y === undefined) return;
     this.mover(dondeParar({ vista: this.vista, contenido: this.contenido, y }), animado);
   }
+  private seVe(clave: 'aviso' | 'linea', renglon: number) {
+    return seVeElComienzo({
+      vista: this.vista,
+      desde: this.desde,
+      y: this.lugares.get(clave),
+      renglon: renglon * this.letra * RENGLONES_PARA_VISTO,
+    });
+  }
   private mirar() {
-    const seVe = (clave: string, renglon: number) =>
-      seVeElComienzo({
-        vista: this.vista,
-        desde: this.desde,
-        y: this.lugares.get(clave),
-        renglon: renglon * this.letra,
-      });
-    if (this.ahora.conAviso && seVe('aviso', RENGLON.aviso)) this.visto.aviso = true;
-    if (this.ahora.conLinea && seVe('linea', RENGLON.linea)) this.visto.linea = true;
+    if (this.ahora.conAviso && this.seVe('aviso', RENGLON.aviso)) this.visto.aviso = true;
+    if (this.ahora.conLinea && this.seVe('linea', RENGLON.linea)) this.visto.linea = true;
   }
 }

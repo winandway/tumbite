@@ -173,7 +173,9 @@ export function ChatSoporteApp({ debajo = 0 }: { debajo?: number }) {
   // La captura que se elige o un error se ven al salir. Con la captura ya lista, lo que toca es enviar: la línea.
   const conExtra = Boolean(error) || adjuntar;
   useEffect(() => {
-    if (CHAT_FIJO) guia.ir(conExtra ? 'extras' : 'pie');
+    if (!CHAT_FIJO) return;
+    if (!conExtra && adjunto?.id) guia.vaAEnviar();
+    else guia.ir(conExtra ? 'extras' : 'pie');
   }, [guia, conExtra, error, adjunto?.id, conAviso]);
   useEffect(() => {
     if (CHAT_FIJO)
@@ -504,11 +506,11 @@ export function ChatSoporteApp({ debajo = 0 }: { debajo?: number }) {
           placeholderTextColor={COLOR_TEXTO_DE_FONDO}
           value={b.valores.texto}
           onChangeText={(x) => {
-            // Al empezar cada mensaje, y no solo el primero, la línea vuelve a la vista.
-            if (CHAT_FIJO && x && !b.valores.texto) guia.ir('pie');
+            // En cada mensaje, y también si algo que llegó la sacó a mitad de escribir: la línea a la vista.
+            if (CHAT_FIJO && x) guia.vaAEnviar();
             b.cambiar('texto', x);
           }}
-          onFocus={CHAT_FIJO ? () => guia.ir('pie') : undefined}
+          onFocus={CHAT_FIJO ? () => guia.vaAEnviar() : undefined}
           placeholder={adjunto ? t.escribeConCaptura : t.escribe}
           accessibilityLabel={t.escribe}
           multiline
