@@ -29,10 +29,9 @@ function archivos(dir: string): string[] {
 /** Las etiquetas `<ScrollView …>` de un archivo (hasta su `>`, saltando lo que va entre llaves). */
 function etiquetasScroll(texto: string): string[] {
   const salida: string[] = [];
+  // Pegado a una palabra (`useRef<ScrollView>`, `RefObject<ScrollView | null>`) es un tipo, no una pantalla.
   for (const m of texto.matchAll(/(?<!\w)<ScrollView\b/g)) {
     let j = (m.index ?? 0) + m[0].length;
-    // `useRef<ScrollView>(null)` es un tipo, no una pantalla.
-    if (texto.startsWith('>(', j)) continue;
     let llaves = 0;
     for (; j < texto.length; j++) {
       const c = texto.charAt(j);

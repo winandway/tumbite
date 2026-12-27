@@ -93,6 +93,8 @@ interno.post('/interno/reloj', async (c) => {
   // No se aceptan ventanas inventadas: a lo sumo 5 minutos de diferencia con la hora real.
   if (Math.abs(Date.parse(`${ventana}:00Z`) - Date.now()) > 5 * 60_000)
     throw new ErrorDatos('Ventana fuera de tiempo.', 'ventana', 409);
+  // C-CAMILA-AUDIO-SIN-ESPERA: aparte de las tareas, sin demorarlas.
+  await (await import('../camila/percepcion/enCurso')).audiosConElReloj(c);
   const r = await correrRelojUnaVez(
     { ...c.env, ENTORNO_RELOJ: entornoDe(c.req.url) } as Env,
     base(c),

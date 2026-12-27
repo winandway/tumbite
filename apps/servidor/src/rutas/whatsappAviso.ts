@@ -43,11 +43,20 @@ whatsappAviso.post('/whatsapp/aviso', async (c) => {
   const fallidas = await anotarEstadosWhatsapp(db, aviso);
   // C-WHATSAPP-ENTRANTE: lo que nos escriben entra a la bandeja de soporte. Si falla a medias, 500:
   // Meta reintenta y la marca por id del mensaje evita duplicar lo que ya entró.
+  // C-CAMILA-AUDIO-SIN-ESPERA: una nota de voz sigue aparte; el aviso no espera a que se transcriba.
+  let fondo: ((t: Promise<unknown>) => void) | undefined;
+  try {
+    const ctx = c.executionCtx;
+    fondo = (t) => ctx.waitUntil(t);
+  } catch {
+    fondo = undefined; // sin contexto de ejecución se espera
+  }
   try {
     await recibirWhatsappEntrantes(
       c.env,
       db,
       aviso as Parameters<typeof recibirWhatsappEntrantes>[2],
+      fondo,
     );
   } catch (e) {
     console.error('whatsapp: mensaje entrante', String(e));

@@ -309,6 +309,32 @@ describe('C-CAMIONES-LEVES-ANDROID: el teclado no tapa lo que hay que tocar', ()
     },
   );
 
+  it.each(PANTALLAS)(
+    '%s: con la comisión por confirmar no anuncia ganancia junto al botón',
+    async (_n, id, pantalla) => {
+      pedir.mockImplementation(async (_m: string, ruta: string) =>
+        ruta.includes('/reparto')
+          ? {
+              moneda: 'USD',
+              precio: 18_000,
+              comision: 0,
+              ganancia: 18_000,
+              comisionPorConfirmar: true,
+            }
+          : {},
+      );
+      render(pantalla());
+      await espera(20);
+      const casilla = screen.getByTestId(id);
+      fireEvent.focus(casilla);
+      abreTeclado();
+      fireEvent.change(casilla, { target: { value: '180' } });
+      await screen.findByTestId('camiones-ganancia-por-confirmar', {}, { timeout: 3_000 });
+      expect(screen.getByTestId('camiones-precio-a-la-vista')).toBeTruthy();
+      expect(screen.queryByTestId('camiones-ganancia-a-la-vista')).toBeNull();
+    },
+  );
+
   const DOS = {
     ...datos,
     cargas: ['c1', 'c2'].map((id) => ({
