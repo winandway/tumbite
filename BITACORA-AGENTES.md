@@ -1,3 +1,4 @@
+2026-12-27 · sesión de trenes · tren Pereira (65a8444f88a) + fotos de Camila (9f1ef96c073) + direcciones de Camiones (ba8f0991964); los documentos pedidos salieron hasta entrar con su ahorro del reloj; Carga NO era la causa: sin ella salió la misma cifra, 82.211 (52072174583) · en curso · fase-tren-27dic-camila-pereira
 2026-12-27 · sesión de trenes · tren «mismo toque» (68ce65bc70d), encima de Camiones · en curso · fase-tren-27dic-mismo-toque
 2026-12-27 · sesión de trenes · tren Camiones (9145c65f073), encima del chat y Cuba tres; nace apagado en todas las ciudades · en curso · fase-tren-27dic-camiones-b
 2026-12-27 · sesión de trenes · recorrido «servicios conectados»: olvidaba que la lista de servicios de la ciudad se recuerda un minuto; rojo en 52060455323 (tanda 5) al cambiar el orden de las pruebas; solo cambia la prueba · en curso · fase-tren-27dic-cuba-tres-c
