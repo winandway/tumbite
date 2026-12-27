@@ -46,7 +46,7 @@ export const TEXTOS_CAMIONES = {
     enviarPrecio: 'Enviar mi precio',
     noInteresa: 'No me interesa',
     ahoraNo: 'Ahora no',
-    precioEnviado: (x: string) => `Ya le enviaste tu precio a ${x}`,
+    precioEnviado: (x: string) => `Le enviaste tu precio a ${x}. Te avisamos cuando conteste.`,
     escribirle: (x: string) => `Escribirle a ${x}`,
     nuevos: (n: number) => (n === 1 ? '1 mensaje nuevo' : `${n} mensajes nuevos`),
     cambiarPrecio: 'Cambiar mi precio',
@@ -255,7 +255,8 @@ export const TEXTOS_CAMIONES = {
     enviarPrecio: 'Send my price',
     noInteresa: 'Not interested',
     ahoraNo: 'Not now',
-    precioEnviado: (x: string) => `You sent your price to ${x}`,
+    precioEnviado: (x: string) =>
+      `You sent your price to ${x}. We’ll let you know when they reply.`,
     escribirle: (x: string) => `Message ${x}`,
     nuevos: (n: number) => (n === 1 ? '1 new message' : `${n} new messages`),
     cambiarPrecio: 'Change my price',

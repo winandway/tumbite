@@ -18,6 +18,7 @@ import { Caja, EstadoDeCarga, PantallaDeCamiones, volverDeCamiones } from './Arm
 import { type ContratoVivo, TarjetaViva } from './TarjetaViva';
 import { EstadoConexion, FotoCamion } from './piezas';
 import { tusCargas } from './logica';
+import { useALaVista } from './useALaVista';
 import { cargaConPeso, diaLargo, textosCamiones } from './textos';
 
 type Ciudad = { id: string; nombre: string; pais: string; estado?: string; camiones?: number };
@@ -38,6 +39,7 @@ export function PantallaCamiones() {
   // `carga`: viene de una carga suya sin respuesta; al escoger un camión, sus datos ya van puestos.
   const { zona: zonaPedida, carga } = useLocalSearchParams<{ zona?: string; carga?: string }>();
   const [ciudades, setCiudades] = useState<Ciudad[] | null>(null);
+  const [desdeFuera, setDesdeFuera] = useState(false);
   const [fallo, setFallo] = useState(false);
   const [zona, setZona] = useState<string | null>(null);
   const [camiones, setCamiones] = useState<CamionPublico[] | null>(null);
@@ -48,7 +50,7 @@ export function PantallaCamiones() {
   const cargarCiudades = useCallback(
     () =>
       api
-        .pedir<{ ciudades: Ciudad[] }>('GET', '/datos/camiones/ciudades')
+        .pedir<{ ciudades: Ciudad[]; desdeFuera?: boolean }>('GET', '/datos/camiones/ciudades')
         .then(async (r) => {
           const hay = (id: string | null | undefined) =>
             id && r.ciudades.some((c) => c.id === id) ? id : null;
@@ -70,6 +72,7 @@ export function PantallaCamiones() {
             elegida = hay(aqui?.zona?.id);
           }
           setCiudades(r.ciudades);
+          setDesdeFuera(r.desdeFuera === true);
           setZona(elegida);
           setFallo(false);
         })
@@ -94,7 +97,9 @@ export function PantallaCamiones() {
     setCargas(tusCargas(mias.cargas));
     setContratos(vivos.contratos);
   }, [api]);
-  useSondeo(cargarMias, 30_000, Boolean(usuario));
+  // Al volver de una carga (cerrada, cambiada o contratada) la lista se lee ya, sin esperar el sondeo.
+  const aLaVista = useALaVista();
+  useSondeo(cargarMias, 30_000, aLaVista && Boolean(usuario));
 
   const cargar = useCallback(async () => {
     if (!zona) return;
@@ -169,6 +174,12 @@ export function PantallaCamiones() {
       alVolver={() => volverDeCamiones('/')}
       testID="pantalla-camiones"
     >
+      {/* C-CAMIONES-DICE-VENEZUELA: arriba de todo, también si entra directo a una ciudad. */}
+      {desdeFuera && ciudades?.length ? (
+        <Text style={LETRA.cuerpoFuerte} testID="camiones-en-venezuela">
+          {t.enVenezuela}
+        </Text>
+      ) : null}
       {misCosas}
       {!ciudades ? (
         <EstadoDeCarga idioma={idioma} fallo={fallo} reintentar={() => void cargarCiudades()} />
