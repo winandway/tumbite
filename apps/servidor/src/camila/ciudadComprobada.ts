@@ -121,7 +121,7 @@ const Y_YA =
 const PARA_ALGUIEN =
   /\b(?:para (?:ti|usted)\b|para (?:tu|su) (?!ciudad|zona)|a tu nombre|mientras (?:debas|tengas|no)|(?:para|a) (?:los |las )?(?:motos?|carros?|vehiculos?|conductores|personas) (?:sin|con|de|que|mas|menores|viej\w+)\b|(?:para|a) menores|for you\b|for your (?!city|area))/;
 const DONDE = `(?:${LS}|alla|aca|ahi|${AQUI})`;
-const SERVICIO = '(?:motos?|carros?|comida|envios|carga|motocarga|camiones)';
+const SERVICIO = '(?:motos?|carros?|comida|envios|carga|motocarga|camiones|ambulancias?)';
 const CARRERAS = '(?:carreras|viajes|clientes|pedidos|solicitudes)';
 const TRABAJAMOS =
   '(?:estamos|trabajamos|operamos|funcionamos|llegamos|prestamos servicio|damos servicio|abrimos|arrancamos)';
@@ -221,6 +221,7 @@ const PALABRAS: [string, RegExp][] = [
   ['envios', /\benvios\b/],
   ['camiones', /\bcamiones\b|\btrucks\b/],
   ['motocarga', /\bmotocarga\b/],
+  ['ambulancia', /\bambulancias?\b|\bambulances?\b/],
 ];
 const serviciosNombrados = (frase: string, original: string) => [
   ...PALABRAS.filter(([, r]) => r.test(frase)).map(([id]) => id),

@@ -1,3 +1,9 @@
+import {
+  GUIA_CONECTARSE,
+  MARCA_SIN_BARRA,
+  comprobarBarra,
+  sinBarraDeConectarse,
+} from './barraDeConectarse';
 import { comprobarCiudades } from './ciudadComprobada';
 import { SIN_DATO_MODELO, dondeFunciona } from './dondeFunciona';
 import { aclarar, ubicar } from './aclarar';
@@ -1048,7 +1054,12 @@ export async function recibirMensaje(
     await opciones.antesDeContestar?.();
     // C-CAMILA-CIUDAD-COMPROBADA: lo que diga de una ciudad se compara con la base antes de salir.
     const suZona = de?.persona.zona_id ?? persona.zona_id ?? null;
-    const r = await comprobarCiudades(db, env, dicho, idioma, suZona);
+    const r = await comprobarBarra(
+      db,
+      persona.usuario_id,
+      await comprobarCiudades(db, env, dicho, idioma, suZona),
+      idioma,
+    );
     const g = await reportarConCaso(
       de ?? ({ env, db, persona, idioma, ajustes, pregunta: escrito } as Contexto),
       r,
@@ -1698,8 +1709,15 @@ export async function recibirMensaje(
       !sinCuenta && !retomar && !turno && !molesta && previa?.herramienta !== 'no_supo'
         ? await resolver(db, consulta, idioma, rolAqui, persona.usuario_id ?? persona.id)
         : null;
+    // C-CAMILA-CIUDAD-COMPROBADA: no se manda a conectarse a quien no tiene nada que conectar en su ciudad.
+    const sinBarra =
+      candidata?.ruta === GUIA_CONECTARSE
+        ? await sinBarraDeConectarse(db, persona.usuario_id, idioma)
+        : null;
     const guia =
-      candidata && previa?.herramienta !== 'aprendida:' + candidata.ruta ? candidata : null;
+      candidata && !sinBarra && previa?.herramienta !== 'aprendida:' + candidata.ruta
+        ? candidata
+        : null;
     // C-CAMILA-PROBLEMAS: sin guía que encaje, la solución que el equipo aprobó para ESE problema,
     // solo a personas de ese país y de ese tipo de usuario (y nunca dos veces seguidas la misma).
     const solucion =
@@ -1725,9 +1743,11 @@ export async function recibirMensaje(
         : null;
     const aprendida = guia
       ? { texto: guia.texto, marca: 'aprendida:' + guia.ruta }
-      : solucion && previa?.herramienta !== solucion.marca
-        ? solucion
-        : null;
+      : sinBarra && previa?.herramienta !== MARCA_SIN_BARRA
+        ? { texto: sinBarra, marca: MARCA_SIN_BARRA }
+        : solucion && previa?.herramienta !== solucion.marca
+          ? solucion
+          : null;
     let delModelo: string | null = null;
     if (!aprendida && (await hayIa())) {
       delModelo = await conModelo(c, topeDeEstaPersona).catch(async (e: unknown) => {

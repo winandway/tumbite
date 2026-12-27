@@ -1,0 +1,193 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { Env } from '../env';
+import { conPermisoIaDelChat, mundo } from '../pruebas/ayuda';
+import { conductorDeMoto } from '../pruebas/conductorMoto';
+import {
+  GUIA_CONECTARSE,
+  MARCA_SIN_BARRA,
+  comprobarBarra,
+  sinBarraDeConectarse,
+} from './barraDeConectarse';
+import { recibirMensaje } from './cerebro';
+import { comprobarCiudades } from './ciudadComprobada';
+import { personaDeUsuario } from './memoria';
+import { usarModeloCamila } from './modelo';
+
+/**
+ * C-CAMILA-CIUDAD-COMPROBADA (27 dic 2026) — todos los países. Con la moto aprobada y trabajando en una ciudad
+ * donde solo hay Ambulancia y Camiones, escribió «No me sale para conectarme» y Camila le contestó «desliza
+ * para conectarte». Cada caso compara lo que ella dice con las tarjetas que Driver le dibuja.
+ */
+const MARIARA = { id: 'VE-MARIARA', nombre: 'Mariara', lat: 10.2956, lng: -67.7178 };
+
+async function escenario() {
+  const m = mundo(
+    { YAD_TOKEN: 'tok', DEEPSEEK_API_KEY: 'llave-de-prueba-de-modelo-1234' },
+    { host: 'staging.tumbite.com' },
+  );
+  await conPermisoIaDelChat(m.DB);
+  await m.cuenta('cliente', 'Cuenta que arranca la base');
+  const q = (sql: string, ...v: unknown[]) =>
+    m.DB.prepare(sql)
+      .bind(...v)
+      .run();
+  await q(
+    `INSERT INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa)
+     VALUES (?, ?, 'VE', 'USD', 'America/Caracas', ?, ?, 8, 1) ON CONFLICT(id) DO UPDATE SET activa = 1`,
+    MARIARA.id,
+    MARIARA.nombre,
+    MARIARA.lat,
+    MARIARA.lng,
+  );
+  await q("UPDATE servicios_zona SET estado = 'proximamente' WHERE zona_id = ?", MARIARA.id);
+  const abrir = async (servicio: string) => {
+    if (servicio === 'moto')
+      for (const r of [
+        'identidad',
+        'antecedentes_pasajeros',
+        'historial_manejo',
+        'seguro_pasajeros',
+      ])
+        await q(
+          "INSERT OR IGNORE INTO servicio_requisitos (servicio_id, requisito, obligatorio) VALUES ('moto', ?, 1)",
+          r,
+        );
+    await q("UPDATE servicios SET estado = 'disponible' WHERE id = ?", servicio);
+    await q(
+      `INSERT INTO servicios_zona (zona_id, servicio_id, estado) VALUES (?, ?, 'disponible')
+       ON CONFLICT(servicio_id, zona_id) DO UPDATE SET estado = 'disponible'`,
+      MARIARA.id,
+      servicio,
+    );
+    await q("DELETE FROM servicio_requisitos WHERE servicio_id = 'moto'");
+  };
+  // Comida está encendida, pero ningún comercio vende todavía.
+  for (const s of ['comida', 'ambulancia', 'camiones']) await abrir(s);
+  const cond = await conductorDeMoto(m, MARIARA, MARIARA.id);
+  await q('UPDATE usuarios SET zona_id = ? WHERE id = ?', MARIARA.id, cond.id);
+  await q('UPDATE repartidores SET conectado = 0 WHERE usuario_id = ?', cond.id);
+  const tarjetas = async () =>
+    (
+      (await m.llamar('GET', '/datos/conductor/panel-servicios', undefined, cond.token)).datos as {
+        servicios: unknown[];
+      }
+    ).servicios.length;
+  /** El motor de guías encendido, con la de conectarse aprobada. */
+  const conGuia = () =>
+    q(
+      "INSERT INTO config (clave, valor) VALUES ('camila2', ?)",
+      JSON.stringify({
+        modo: 'activo',
+        manual: true,
+        fecha: new Date().toISOString(),
+        ...Object.fromEntries(
+          ['datos', 'publicado'].map((k) => [
+            k,
+            {
+              mensajes: 0,
+              preguntas: 0,
+              humanas: 0,
+              borradores: [],
+              usos: 0,
+              confirmadas: 0,
+              fallidas: 0,
+              canales: [],
+              incidentes: [],
+              temas: [
+                {
+                  tema: 'conectar',
+                  ruta: GUIA_CONECTARSE,
+                  exitos: 5,
+                  fallos: 0,
+                  personas: [1, 2, 3],
+                  canales: ['app', 'web', 'whatsapp'],
+                },
+              ],
+            },
+          ]),
+        ),
+      }),
+    );
+  const decir = async (texto: string) => {
+    const r = await m.llamar('POST', '/datos/camila/mensaje', { texto, canal: 'web' }, cond.token, {
+      'x-idioma': 'es',
+      'cf-ipcountry': 'VE',
+    });
+    return r.datos.respuesta as string;
+  };
+  /** Como escribió él: por WhatsApp, con su cuenta ya reconocida. */
+  const porWhatsApp = async (texto: string) => {
+    const env = { DB: m.DB, ...m.extra } as unknown as Env;
+    const persona = await personaDeUsuario(m.DB, cond.id);
+    return (await recibirMensaje(env, m.DB, persona, 'whatsapp', texto, {})).respuesta;
+  };
+  const marca = async () =>
+    m.DB.prepare(
+      "SELECT herramienta FROM camila_mensajes WHERE autor = 'camila' ORDER BY rowid DESC LIMIT 1",
+    ).first<string>('herramienta');
+  return { m, cond, abrir, tarjetas, conGuia, decir, porWhatsApp, marca };
+}
+const VERDAD = /Tu zona de trabajo ahora es Mariara, y ahí todavía no hay viajes ni pedidos/;
+
+// Ninguna prueba sale a internet: si nadie pone otro modelo, este no contesta nada.
+beforeEach(() => usarModeloCamila(async () => ({ partes: [], entrada: 0, salida: 0 })));
+afterEach(() => usarModeloCamila(null));
+
+describe('C-CAMILA-CIUDAD-COMPROBADA: la barra de conectarse', () => {
+  it('donde Driver no le dibuja nada, no lo manda a deslizar una barra que no tiene', async () => {
+    const e = await escenario();
+    await e.conGuia();
+    expect(await e.tarjetas()).toBe(0);
+    const r = await e.porWhatsApp('No me sale para conectarme');
+    expect(r).toMatch(VERDAD);
+    expect(r).not.toMatch(/desliza/i);
+    expect(await e.marca()).toBe(MARCA_SIN_BARRA);
+  });
+
+  it('apenas la base abre Moto donde trabaja, tiene barra y Camila le da la guía', async () => {
+    const e = await escenario();
+    await e.conGuia();
+    await e.abrir('moto');
+    expect(await e.tarjetas()).toBeGreaterThan(0);
+    expect(await sinBarraDeConectarse(e.m.DB, e.cond.id, 'es')).toBeNull();
+    const r = await e.porWhatsApp('No me sale para conectarme');
+    expect(r).toMatch(/Desliza para conectarte/);
+    expect(await e.marca()).toBe('aprendida:' + GUIA_CONECTARSE);
+  });
+
+  it('si lo escribe el modelo, se cambia ese renglón y lo demás sale igual', async () => {
+    const e = await escenario();
+    usarModeloCamila(async () => ({
+      partes: [{ text: 'Tu moto está aprobada.\nDesliza para conectarte y listo.' }],
+      entrada: 1,
+      salida: 1,
+    }));
+    const r = await e.decir('necesito saber qué hago ahora con mi moto');
+    expect(r).toMatch(/^Tu moto está aprobada\./);
+    expect(r).toMatch(VERDAD);
+    expect(r).not.toMatch(/desliza/i);
+  });
+
+  it('contarle lo que él hizo no es mandarlo a deslizar: sale idéntico', async () => {
+    const e = await escenario();
+    const t = 'Esto es lo que entendí: no puedes conectarte aunque deslizas para conectarte.';
+    expect(await comprobarBarra(e.m.DB, e.cond.id, t, 'es')).toBe(t);
+  });
+
+  it('lo que dice de su zona pasa entero por la comprobación de ciudades, en los dos idiomas', async () => {
+    const e = await escenario();
+    for (const i of ['es', 'en'] as const) {
+      const t = (await sinBarraDeConectarse(e.m.DB, e.cond.id, i))!;
+      expect(t).toMatch(/Mariara/);
+      expect(
+        await comprobarCiudades(
+          e.m.DB,
+          { SITIO_URL: 'https://staging.tumbite.com' },
+          t,
+          i,
+          MARIARA.id,
+        ),
+      ).toBe(t);
+    }
+  });
+});

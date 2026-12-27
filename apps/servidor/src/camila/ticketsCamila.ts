@@ -1,3 +1,4 @@
+import { GUIA_CONECTARSE, sinBarraDeConectarse } from './barraDeConectarse';
 import { aclarar, registroDuplicado } from './aclarar';
 import { resolver } from './inteligencia';
 import type { Env } from '../env';
@@ -404,6 +405,12 @@ export async function camilaAtiendeTicket(
           t.usuario_id,
         )
       : null;
+  // C-CAMILA-CIUDAD-COMPROBADA: no se manda a conectarse a quien no tiene nada que conectar en su ciudad.
+  const sinBarra =
+    aprendida?.ruta === GUIA_CONECTARSE
+      ? await sinBarraDeConectarse(db, t.usuario_id, idioma)
+      : null;
+  const guia = sinBarra ? null : aprendida;
   if (aprendida) decision = { accion: 'responder', tema: 'usar_app', quien: null, por: 'reglas' };
   // No está segura: el modelo barato elige la categoría, solo en un caso abierto en la web por alguien con
   // cuenta, sin pedir permiso (C-CAMILA-SOPORTE-SIN-PERMISO). Un caso abierto desde una app (o sin saber de
@@ -458,13 +465,16 @@ export async function camilaAtiendeTicket(
   }
 
   const respuesta = aprendida
-    ? conFirma((idioma === 'es' ? '¡Hola!' : 'Hi!') + '\n\n' + aprendida.texto, idioma)
+    ? conFirma(
+        (idioma === 'es' ? '¡Hola!' : 'Hi!') + '\n\n' + (sinBarra ?? aprendida.texto),
+        idioma,
+      )
     : textoDeCamila(decision, t, idioma, celular);
   const mensajeId = nuevoId();
   const marca = {
     accion: 'respondio',
-    tema: aprendida?.ruta ?? decision.tema,
-    aprendida: aprendida ? 'aprendida:' + aprendida.ruta : undefined,
+    tema: guia?.ruta ?? decision.tema,
+    aprendida: guia ? 'aprendida:' + guia.ruta : undefined,
     quien: decision.quien,
     por: decision.por,
     mensajeId,
@@ -506,7 +516,7 @@ export async function camilaAtiendeTicket(
     hecho: 'respondio',
     texto: respuesta,
     sinSaludo,
-    tema: aprendida?.ruta ?? decision.tema,
+    tema: guia?.ruta ?? decision.tema,
     mensajeId,
     idioma,
   };

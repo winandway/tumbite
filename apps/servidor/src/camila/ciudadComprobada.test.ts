@@ -14,6 +14,7 @@ const S = {
   carro: { id: 'carro', es: 'Carro', en: 'Car' },
   envios: { id: 'envios', es: 'Envíos', en: 'Deliveries' },
   camiones: { id: 'camiones', es: 'Camiones', en: 'Trucks' },
+  ambulancia: { id: 'ambulancia', es: 'Ambulancia', en: 'Ambulance' },
 };
 const zona = (id: string, nombre: string, region: string | null = null, pais = 'VE') => ({
   id,
@@ -37,6 +38,8 @@ const MAPA: MapaDeCiudades = {
     zona('VE-MERIDA', 'Mérida', 'L'),
     zona('VE-BOL-GUAYANA', 'Puerto Ordaz y San Félix (Ciudad Guayana)', ''),
     zona('VE-CARACAS', 'Caracas', 'A'),
+    zona('VE-MARIARA', 'Mariara', 'CAR'),
+    zona('VE-GUACARA', 'Guacara', 'CAR'),
     zona('VE-CORO', 'Coro', 'I'),
     zona('US-MI', 'Miami', '', 'US'),
   ],
@@ -48,6 +51,9 @@ const MAPA: MapaDeCiudades = {
     abierta('Mérida', [S.moto, S.carro, S.envios]),
     abierta('Puerto Ordaz y San Félix (Ciudad Guayana)', [S.moto, S.carro]),
     abierta('Caracas', [S.camiones]),
+    abierta('Mariara', [S.ambulancia, S.camiones]),
+    // Moto y Carro se abrieron en Guacara el 27 dic 2026.
+    abierta('Guacara', [S.moto, S.carro, S.ambulancia, S.camiones]),
   ],
 };
 const SITIO = { SITIO_URL: 'https://staging.tumbite.com' };
@@ -123,7 +129,7 @@ describe('C-CAMILA-CIUDAD-COMPROBADA: niega una ciudad abierta', () => {
 
   it('un estado con ciudades abiertas, una ciudad con varios nombres y el inglés', () => {
     expect(dice('Carabobo todavía no está entre las ciudades con servicio activo.')).toBe(
-      'En Carabobo ya estamos en Valencia.',
+      'En Carabobo ya estamos en Valencia y Guacara.',
     );
     expect(dice('En San Félix todavía no hay servicio.', null)).toBe(
       'En Puerto Ordaz y San Félix (Ciudad Guayana) ya funcionan Moto y Carro.',
@@ -284,6 +290,51 @@ describe('C-CAMILA-CIUDAD-COMPROBADA: el caso contrario', () => {
     expect(dice('En Caracas ya puedes recibir viajes en Moto.', null)).toBe(
       'Por ahora, en Caracas funciona Camiones.',
     );
+  });
+});
+
+describe('C-CAMILA-CIUDAD-COMPROBADA: Mariara, solo Ambulancia y Camiones', () => {
+  const HAY = 'Por ahora, en Mariara funcionan Ambulancia y Camiones.';
+  it.each([
+    'En Mariara ya funciona Moto.',
+    'Moto ya funciona en Mariara.',
+    'En Mariara ya puedes pedir Moto.',
+    'En Mariara ya hay servicio de Moto.',
+    'En Mariara ya puedes conectarte y recibir carreras.',
+    'En Mariara ya funcionan Moto, Ambulancia y Camiones.',
+  ])('«%s» no sale', (frase) => {
+    expect(dice(frase, 'VE-MARIARA')).toBe(HAY);
+  });
+  it.each([
+    'En Mariara todavía no hay Moto.',
+    'En Mariara funcionan Ambulancia y Camiones.',
+    'En Mariara puedes pedir una Ambulancia.',
+    'En Valencia ya funcionan Moto y Carro, y en Mariara funcionan Ambulancia y Camiones.',
+    'En Mariara todavía no hay viajes ni pedidos para tomar.',
+  ])('«%s» sale idéntico', (frase) => {
+    expect(dice(frase, 'VE-MARIARA')).toBe(frase);
+  });
+  it('el «sí» de una respuesta se queda, con lo que dice la base', () => {
+    expect(dice('Sí, en Mariara ya estamos operando.', 'VE-MARIARA')).toBe(
+      'Sí, por ahora, en Mariara funcionan Ambulancia y Camiones.',
+    );
+  });
+  it('la ciudad vecina que sí tiene Moto y Carro lo dice, y negarlo no sale', () => {
+    const si = 'En Guacara ya funcionan Moto y Carro.';
+    expect(dice(si, 'VE-GUACARA')).toBe(si);
+    expect(dice('En Guacara todavía no hay Moto.', 'VE-GUACARA')).toBe(
+      'En Guacara ya funcionan Moto, Carro, Ambulancia y Camiones.',
+    );
+  });
+  it('si la base abre Moto ahí, la misma frase ya sale', () => {
+    const mapa = {
+      ...MAPA,
+      abiertas: MAPA.abiertas.map((c) =>
+        c.nombre === 'Mariara' ? { ...c, servicios: [S.moto, ...c.servicios] } : c,
+      ),
+    };
+    const frase = 'En Mariara ya funciona Moto.';
+    expect(comprobarConMapa(frase, mapa, 'es', 'VE-MARIARA').texto).toBe(frase);
   });
 });
 
