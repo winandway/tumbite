@@ -423,6 +423,8 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · el SMS que sale a +58 dice de quié
   it('el repartidor: a los dos «repartidor» y su hora; la ubicación nueva también', async () => {
     const { m, leer } = await conVenezuela();
     const rep = await m.cuenta('repartidor', 'Rita Riesgo');
+    // Por qué cambió (27 dic 2026, C-EMERGENCIA-CONDUCTOR-SE-ATIENDE): no tenía nada en curso, y sin nada
+    // en curso sale un solo SMS, al responsable (la prueba siguiente). En curso, los dos de siempre.
     await ocupar(m, rep.id);
     await ubicar(m, rep.id, ORIGEN, '-3 hours');
     const r = await m.llamar('POST', '/datos/repartidor/emergencia', {}, rep.token);

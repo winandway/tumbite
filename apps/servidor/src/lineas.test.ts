@@ -532,7 +532,8 @@ describe('C-LINEAS-TAXI · la emergencia llega al líder y al segundo contacto',
 
   it('tope por conductor y por día: pasado el tope no salen más SMS a la línea', async () => {
     const { m, c, sms } = await conLineaYMiembro();
-    // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: a menos de 5 minutos es el mismo caso; aquí cada toque es OTRO.
+    // Por qué cambió (27 dic 2026, C-EMERGENCIA-CONDUCTOR-SE-ATIENDE): antes cada toque nacía como otra
+    // emergencia; ahora los de menos de 5 minutos son UN caso. El tope sigue en 10: aquí cada toque es otro.
     for (let i = 0; i < TOPE_EMERGENCIAS_LINEA_DIA + 2; i++) {
       await m.llamar('POST', '/datos/repartidor/emergencia', { lat: 25.77, lng: -80.19 }, c.token);
       await m.DB.prepare(
