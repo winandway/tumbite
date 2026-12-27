@@ -1,0 +1,120 @@
+import { expect, it } from 'vitest';
+import { mundo } from '../pruebas/ayuda';
+import { olvidarCatalogos } from '../rutas/servicios';
+// @ts-expect-error -- guion en JavaScript, sin tipos
+import { CIUDAD, demoCamiones } from '../../../../scripts/staging/camionesDemo.mjs';
+
+/** El guion que monta Camiones en el sitio de pruebas (Venezuela), contra el servidor de verdad en memoria. */
+const q = (v: unknown) => (v == null ? 'NULL' : `'${String(v).replace(/'/g, "''")}'`);
+async function sitio(extra: Record<string, unknown> = {}) {
+  olvidarCatalogos();
+  const m = mundo(extra, { host: 'staging.tumbite.com' });
+  const equipo = await m.cuenta('admin', 'Soporte Divoox');
+  await m.DB.prepare(
+    `INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa)
+     VALUES (?, ?, 'VE', 'USD', 'America/Caracas', ?, ?, 15, 1)`,
+  )
+    .bind(CIUDAD.id, CIUDAD.nombre, CIUDAD.lat, CIUDAD.lng)
+    .run();
+  let archivo: string | null = null;
+  const dicho: string[] = [];
+  // Corta el guion en la llamada número `corte` que cambia algo (la llamada SÍ llegó al sitio).
+  const estado = { corte: Infinity, cambios: 0, sinFilas: false, listaCortada: false };
+  const contar = () => {
+    if (++estado.cambios >= estado.corte) throw new Error('se cortó');
+  };
+  const demo = demoCamiones({
+    pedir: async (metodo: string, ruta: string, cuerpo: unknown, token?: string) => {
+      const r = await m.llamar(metodo, ruta, cuerpo, token);
+      if (r.estado >= 300) throw new Error(`${metodo} ${ruta}: ${r.estado} ${r.datos.error}`);
+      if (metodo !== 'GET') contar();
+      return r.datos;
+    },
+    sql: async (consulta: string) => {
+      const lee = /^\s*SELECT/i.test(consulta);
+      const { results } = await m.DB.prepare(consulta).all();
+      if (!lee) contar();
+      // La base dice que hay uno más de los que enseña: la lista llegó cortada.
+      if (estado.listaCortada && /^SELECT COUNT/.test(consulta))
+        return [{ n: Number(results[0]?.n) + 1 }];
+      return lee && estado.sinFilas ? [] : results;
+    },
+    ...{ q, equipo: equipo.token, url: 'staging', decir: (t: string) => dicho.push(t) },
+    leer: () => (archivo ? JSON.parse(archivo) : null),
+    guardar: (d: unknown) => (archivo = JSON.stringify(d)),
+  });
+  const uno = async (s: string) => (await m.DB.prepare(s).first<{ n: number | string }>())?.n;
+  return {
+    ...{ m, demo, dicho, estado, uno },
+    general: () => uno("SELECT estado AS n FROM servicios WHERE id = 'camiones'"),
+    aLaVista: () =>
+      uno(`SELECT COUNT(*) AS n FROM vehiculos v JOIN kyc k ON k.usuario_id = v.conductor_id
+             LEFT JOIN camiones_fichas f ON f.vehiculo_id = v.id
+            WHERE v.estado = 'aprobado' AND k.estado = 'aprobado' AND COALESCE(f.visible, 1) = 1`),
+    cuentas: () => uno("SELECT COUNT(*) AS n FROM usuarios WHERE correo LIKE '%@prueba.invalid'"),
+    clave: () => JSON.parse(archivo ?? '{}').conductor?.clave as string,
+  };
+}
+
+it('monta, publica avisando solo al conductor de ejemplo y lo deja todo apagado como estaba', async () => {
+  const s = await sitio();
+  const antes = await s.general();
+  expect(antes).not.toBe('disponible');
+  await s.demo.montar();
+  expect([await s.general(), await s.aLaVista()]).toEqual(['disponible', 1]);
+  expect(await s.demo.carga()).toBe(true);
+  expect(await s.demo.desmontar()).toBe(true);
+  expect([await s.general(), await s.aLaVista()]).toEqual([antes, 0]);
+  expect(await s.uno("SELECT COUNT(*) AS n FROM camiones_cargas WHERE estado = 'abierta'")).toBe(0);
+  // Otra vez: las mismas dos cuentas, y también se retira.
+  await s.demo.montar();
+  expect([await s.cuentas(), await s.aLaVista()]).toEqual([2, 1]);
+  expect(await s.demo.desmontar()).toBe(true);
+  expect(s.dicho.join(' ')).not.toContain(s.clave());
+});
+
+it('aunque la ciudad ya estuviera encendida, termina apagada', async () => {
+  const s = await sitio();
+  await s.demo.montar();
+  await s.m.DB.prepare("UPDATE servicios_zona SET estado = 'disponible'").run();
+  expect(await s.demo.desmontar()).toBe(true);
+  expect(
+    await s.uno(
+      `SELECT estado AS n FROM servicios_zona WHERE servicio_id = 'camiones' AND zona_id = ${q(CIUDAD.id)}`,
+    ),
+  ).toBe('suspendido');
+});
+
+it('cortado en cualquier punto, se retira entero, y también se puede retomar sin repetir cuentas', async () => {
+  const medida = await sitio();
+  await medida.demo.montar();
+  const total = medida.estado.cambios;
+  expect(total).toBeGreaterThan(10);
+  for (let corte = 1; corte <= total; corte++) {
+    const s = await sitio();
+    const antes = await s.general();
+    s.estado.corte = corte;
+    await expect(s.demo.montar(), `corte ${corte}`).rejects.toThrow('se cortó');
+    s.estado.corte = Infinity;
+    expect(await s.demo.desmontar(), `corte ${corte}: ${s.dicho.at(-1)}`).toBe(true);
+    expect([await s.general(), await s.aLaVista()], `corte ${corte}`).toEqual([antes, 0]);
+    await s.demo.montar();
+    expect([await s.cuentas(), await s.aLaVista()], `corte ${corte}`).toEqual([2, 1]);
+  }
+}, 120_000);
+
+it('con WhatsApp encendido, o si la base no contesta la lista, no monta ni publica', async () => {
+  const w = await sitio({
+    ...{ WHATSAPP_ENCENDIDO: 'si', META_WHATSAPP_TOKEN: 'x', META_WHATSAPP_PHONE_ID: '1' },
+    WHATSAPP_PROVEEDOR: 'meta',
+  });
+  await expect(w.demo.montar()).rejects.toThrow('WhatsApp');
+  expect(await w.cuentas()).toBe(0);
+  const s = await sitio();
+  await s.demo.montar();
+  s.estado.sinFilas = true;
+  await expect(s.demo.carga()).rejects.toThrow('PARADA');
+  Object.assign(s.estado, { sinFilas: false, listaCortada: true });
+  await expect(s.demo.carga()).rejects.toThrow('PARADA');
+  expect(await s.uno('SELECT COUNT(*) AS n FROM camiones_cargas')).toBe(0);
+});
