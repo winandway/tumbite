@@ -54,7 +54,7 @@ export const sqlServiciosAbiertosDe = (zona: string) =>
  */
 export const sqlServiciosSoloDePrueba = (zona: string) =>
   `(SELECT group_concat(s_pr.id) FROM servicios_prueba sp_pr
-      JOIN servicios s_pr ON s_pr.id = sp_pr.servicio_id AND s_pr.estado != 'suspendido'
+      JOIN servicios s_pr ON s_pr.id = sp_pr.servicio_id AND s_pr.estado NOT IN ('suspendido', 'oculto')
       JOIN servicios_implementados si_pr ON si_pr.servicio_id = s_pr.id
       LEFT JOIN servicios_zona sz_pr ON sz_pr.zona_id = sp_pr.zona_id AND sz_pr.servicio_id = s_pr.id
      WHERE sp_pr.zona_id = ${zona} AND COALESCE(sz_pr.estado, '') != 'suspendido')`;

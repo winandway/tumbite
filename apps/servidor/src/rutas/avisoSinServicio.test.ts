@@ -229,6 +229,16 @@ describe('C-AVISO-SIN-SERVICIO', () => {
     expect(await e.inicio()).toMatchObject({ aviso: true, barra: false });
   });
 
+  it('un servicio oculto y marcado solo para pruebas no quita el aviso: tampoco tiene tarjeta', async () => {
+    const e = await escenario(NOVI, 'carro');
+    await e.abrir(NOVI, 'comida');
+    await e.q("INSERT INTO servicios_prueba (servicio_id, zona_id) VALUES ('carro', ?)", NOVI.id);
+    await e.q('UPDATE usuarios SET es_prueba = 1 WHERE id = ?', e.cond.id);
+    expect((await e.inicio()).aviso).toBe(false);
+    await e.q("UPDATE servicios SET estado = 'oculto' WHERE id = 'carro'");
+    expect(await e.inicio()).toMatchObject({ aviso: true, barra: false });
+  });
+
   it('un servicio abierto solo para pruebas no le cuenta al revisor de la tienda, igual que en sus tarjetas', async () => {
     const e = await escenario(NOVI, 'carro');
     await e.abrir(NOVI, 'comida');
