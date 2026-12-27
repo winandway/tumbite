@@ -2895,7 +2895,9 @@ async function emergenciaDeViaje(
   // Si buscarlo falló pero el caso de los últimos 5 minutos es el que abrió este toque, también es el mismo.
   // Con «Necesito ayuda» ese caso puede ser más viejo: ahí cuenta como otro toque.
   const mismo = delToque
-    ? clave && delToque
+    ? delToque.vencido
+      ? null
+      : delToque
     : clave && reciente?.id === clave && !p.pideAyuda
       ? { ...reciente, atendida_en: null, pide: false }
       : null;

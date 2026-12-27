@@ -328,8 +328,11 @@ describe.each(PUERTAS)('C-MISMO-TOQUE · %s', (puerta) => {
   });
 
   describe.each([
-    ['abierto', async () => undefined],
-    ['cerrado por el equipo', async (e: Escena, id: string) => void (await e.cerrar(id))],
+    ['abierto', async (): Promise<void> => undefined],
+    [
+      'cerrado por el equipo',
+      async (e: Escena, id: string): Promise<void> => void (await e.cerrar(id)),
+    ],
     ['con «Fue sin querer»', (e: Escena, id: string) => e.contestar(puerta, id, 'bien')],
   ] as const)('la misma clave más tarde, con el caso %s', (_n, dejar) => {
     it.each(['el que abrió el caso', 'uno que se sumó'])(
