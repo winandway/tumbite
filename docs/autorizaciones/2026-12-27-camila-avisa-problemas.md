@@ -5,7 +5,7 @@ Tipo: normal
 Autor: desarrollador (sesión de la arquitectura de Camila)
 Ordenó: Richard (27 dic 2026, hacia las 21:20 UTC; pasada por Gerencia)
 Cita: «Autorizo», con su toque, a la pregunta: «¿Autorizas romper el congelamiento de camila para que cada problema que Camila anota avise al equipo al momento, se repita hasta que alguien lo cierre y salga con su contador en el menú?»
-Commit: d5261e80227cb4a53901b18a89358a16cbd9563e
+Commit: 70d297c8637b52a2a1d3b35b57763f2e2700949c
 
 ## Qué se cambia
 
@@ -26,7 +26,7 @@ Había problemas anotados desde hacía semanas que nadie había cerrado ni volv�
 
 ## Riesgo y consecuencias
 
-Riesgo alto por la regla: agrega columnas a una tabla del módulo. Al publicarse, la primera vuelta manda un correo con los que ya estaban abiertos, todos juntos, y después uno al día mientras quede alguno. Contestar a quien termina un reporte espera a que salga ese correo. El correo lleva el título del problema sin datos personales. No le escribe a ningún usuario, no toca dinero ni permisos de personas; la ruta nueva pide el mismo permiso que «Marcar arreglado».
+Riesgo alto por la regla: agrega columnas a una tabla del módulo. Al publicarse, la primera vuelta manda un correo con los que ya estaban abiertos, todos juntos, y después uno al día mientras quede alguno. Contestar a quien termina un reporte espera a que salga ese correo. El correo lleva el título del problema sin correos, enlaces ni números largos; puede llevar un nombre o una dirección que la persona escribió con palabras, y va solo al equipo. Al momento salen veinte avisos al día como mucho; los demás, juntos cada hora. No le escribe a ningún usuario, no toca dinero ni permisos de personas; la ruta nueva pide el mismo permiso que «Marcar arreglado».
 
 ## Cómo se vuelve atrás
 
