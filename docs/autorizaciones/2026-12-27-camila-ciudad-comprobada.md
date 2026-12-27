@@ -5,7 +5,7 @@ Tipo: normal
 Autor: desarrollador (sesión de la arquitectura de Camila)
 Ordenó: Richard (27 dic 2026, hacia las 21:00 UTC; pasada por Gerencia)
 Cita: «Autorizo», con su toque, a la pregunta: «¿Autorizas romper el congelamiento de camila para que Camila compruebe en la base lo que dice de una ciudad y sus servicios antes de enviarlo, y que no repita sus respuestas viejas falsas?»
-Commit:
+Commit: ab500dce29fd5610aa8ef9718d98da72a34db89d
 
 ## Qué se cambia
 
@@ -23,7 +23,7 @@ Camila les dijo a conductores aprobados de una ciudad abierta que allá no habí
 
 ## Riesgo y consecuencias
 
-Riesgo medio. Toca toda respuesta de Camila antes de salir: si reconociera mal una frase correcta, la cambiaría por el dato de la ciudad. Se probó en seco, solo leyendo, sobre todas sus respuestas desde el 14 de diciembre, y se leyó cada cambio (esa prueba en seco es de la parte de las ciudades; la de la barra es posterior y no se midió así). Reconoce formas de decirlo, no intenciones: puede escaparse alguna manera de negar, y puede cambiar alguna frase correcta que no esté en las pruebas. La parte de la barra solo lee la base cuando el texto manda a conectarse; si no la puede leer, el texto sale como estaba. No toca tablas, dinero ni permisos, y no hace otra llamada al modelo.
+Riesgo medio. Toca toda respuesta de Camila antes de salir: si reconociera mal una frase correcta, la cambiaría por el dato de la ciudad. Se probó en seco, solo leyendo, sobre todas sus respuestas desde el 14 de diciembre, y se leyó cada cambio (la de la barra se pasó aparte, también solo leyendo, sobre las respuestas de esos días que hablan de conectarse: se leyeron una por una las formas distintas que cambiaría). Reconoce formas de decirlo, no intenciones: puede escaparse alguna manera de negar, y puede cambiar alguna frase correcta que no esté en las pruebas. La parte de la barra solo lee la base cuando el texto manda a conectarse; si no la puede leer, el texto sale como estaba. No toca tablas, dinero ni permisos, y no hace otra llamada al modelo.
 
 ## Cómo se vuelve atrás
 
