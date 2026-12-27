@@ -424,15 +424,26 @@ export async function avisoEmergenciaViaje(
   const admins = await correosEquipo(env, 'sistema');
   const quien = p.rol === 'pasajero' ? 'el pasajero' : 'el conductor';
   const texto = `EMERGENCIA en un viaje: ${quien} (${p.nombre}) tocó el botón de emergencia.\n\nViaje: ${p.operacionId}\nUbicación: ${p.donde}\n\nComunícate de inmediato y revisa el viaje en el panel:\n\n${sitio(env)}/panel`;
-  for (const para of admins)
-    await enviarCorreo(env, {
-      de: 'avisos',
-      para,
-      asunto: `EMERGENCIA en un viaje de Moto (${quien})`,
-      texto,
-      // C-CORREO-CUPO: una emergencia nunca espera al cupo.
-      prioridad: 'indispensable',
-    });
+  // C-EMERGENCIA-SIN-FRENO: cada correo por su cuenta. Devuelve cuántos salieron.
+  const salieron = await Promise.all(
+    admins.map((para) =>
+      enviarCorreo(env, {
+        de: 'avisos',
+        para,
+        asunto: `EMERGENCIA en un viaje de Moto (${quien})`,
+        texto,
+        // C-CORREO-CUPO: una emergencia nunca espera al cupo.
+        prioridad: 'indispensable',
+      }).then(
+        (r) => r.ok,
+        (e: unknown) => {
+          console.error('viajes: correo de emergencia', e);
+          return false;
+        },
+      ),
+    ),
+  );
+  return salieron.filter(Boolean).length;
 }
 
 /** Días que vale el enlace de la foto de una entrega (C-CORREO-ENTREGA). */

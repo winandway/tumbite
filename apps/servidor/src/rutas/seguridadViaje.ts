@@ -217,7 +217,7 @@ seguridadViaje.post('/viajes/:id/alerta', async (c) => {
         operacionId: id,
         actorId: u.id,
         rol: 'pasajero',
-        ...(await leerEmergencia(c)),
+        ubicacion: await leerEmergencia(c),
         pideAyuda: true,
       }),
     );

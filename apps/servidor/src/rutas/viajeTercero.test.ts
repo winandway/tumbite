@@ -346,6 +346,12 @@ describe('C-VIAJE-TERCERO · el enlace de la persona, sin app', () => {
       pagado: false,
       conductorFoto: false,
     });
+    // C-EMERGENCIA-UBICACION-CON-HORA: un cuerpo vacío o roto no impide el aviso.
+    for (const body of [undefined, '{"lat": 25.76,'])
+      expect(
+        (await e.m.crudo(`/datos/publico/viaje/${codigo}/emergencia`, { method: 'POST', body }))
+          .status,
+      ).toBe(200);
     const panico = await e.m.llamar('POST', `/datos/publico/viaje/${codigo}/emergencia`, {
       lat: 25.7618,
       lng: -80.1918,

@@ -46,17 +46,12 @@ export async function panicoReciente(
 }
 
 /** Un toque más sobre el mismo caso: no se repiten SMS ni correos (Alfredo García, 15 dic). */
-export async function sumarToque(
-  db: D1Database,
-  id: string,
-  lugar: { lat?: number; lng?: number },
-) {
+export async function sumarToque(db: D1Database, id: string) {
   await db
     .prepare(
-      `UPDATE emergencias_viaje SET toques = toques + 1, ultimo_toque_en = datetime('now'),
-              lat = COALESCE(?, lat), lng = COALESCE(?, lng) WHERE id = ?`,
+      "UPDATE emergencias_viaje SET toques = toques + 1, ultimo_toque_en = datetime('now') WHERE id = ?",
     )
-    .bind(lugar.lat ?? null, lugar.lng ?? null, id)
+    .bind(id)
     .run();
 }
 
@@ -87,48 +82,46 @@ async function filaCaso(db: D1Database, id: string) {
     .first<FilaCaso>();
 }
 
+/** El SMS «Llamar ya» al equipo. Devuelve a cuántos les salió; nunca lanza. */
+async function smsLlamarYa(env: Env, f: FilaCaso, motivo: string): Promise<number> {
+  const quien = f.rol === 'conductor' ? 'conductor' : 'pasajero';
+  const texto = [
+    `Divoox PÁNICO ${motivo}${f.zona ? ` en ${f.zona}` : ''}:`,
+    `${quien} ${f.nombre || 'sin nombre'}, tel. ${f.telefono || 'sin teléfono'}.`,
+    `Viaje ${f.operacion_id}.`,
+    'Llamar ya.',
+  ].join(' ');
+  return smsEquipo(env, 'sistema', texto, TIPO_SMS_PANICO).catch((e: unknown) => {
+    console.error('pánico: SMS «Llamar ya» al equipo', e);
+    return 0;
+  });
+}
+
 /**
- * Sube el caso a rojo UNA sola vez: SMS al equipo «Llamar ya» y, si no contestó, la pregunta le llega
- * a la persona por su canal oficial (WhatsApp, aviso al celular o correo, la vía del soporte).
+ * Nadie contestó en 2 minutos: sube el caso a rojo UNA sola vez, con SMS al equipo «Llamar ya», y la
+ * pregunta le llega a la persona por su canal oficial (WhatsApp, aviso al celular o correo).
  */
-export async function escalarPanico(
-  env: Env,
-  db: D1Database,
-  id: string,
-  motivo: 'ayuda' | 'sin_respuesta',
-): Promise<boolean> {
+export async function escalarPanico(env: Env, db: D1Database, id: string): Promise<boolean> {
   const r = await db
     .prepare(
       `UPDATE emergencias_viaje SET escalada_en = datetime('now')
-        WHERE id = ? AND escalada_en IS NULL AND atendida_en IS NULL
-          AND (respuesta IS NULL OR respuesta = 'ayuda')`,
+        WHERE id = ? AND escalada_en IS NULL AND atendida_en IS NULL AND respuesta IS NULL`,
     )
     .bind(id)
     .run();
   if (!r.meta.changes) return false;
   const f = await filaCaso(db, id);
   if (!f) return true;
-  const quien = f.rol === 'conductor' ? 'conductor' : 'pasajero';
-  const texto = [
-    `Divoox PÁNICO ${motivo === 'ayuda' ? 'PIDE AYUDA' : 'SIN RESPUESTA (2 min)'}${f.zona ? ` en ${f.zona}` : ''}:`,
-    `${quien} ${f.nombre || 'sin nombre'}, tel. ${f.telefono || 'sin teléfono'}.`,
-    `Viaje ${f.operacion_id}.`,
-    'Llamar ya.',
-  ].join(' ');
-  await smsEquipo(env, 'sistema', texto, TIPO_SMS_PANICO).catch((e: unknown) =>
-    console.error('pánico: SMS «Llamar ya» al equipo', e),
-  );
-  if (motivo === 'sin_respuesta') {
-    try {
-      const p = await personaDeUsuario(db, f.actor_id);
-      const texto =
-        p.idioma === 'en' ? MENSAJE_PANICO_SIN_RESPUESTA.en : MENSAJE_PANICO_SIN_RESPUESTA.es;
-      await responderComoEquipo(env, db, p, texto, null, {
-        herramienta: 'panico',
-      });
-    } catch (e) {
-      console.error('pánico: la pregunta por el canal oficial', e);
-    }
+  await smsLlamarYa(env, f, 'SIN RESPUESTA (2 min)');
+  try {
+    const p = await personaDeUsuario(db, f.actor_id);
+    const texto =
+      p.idioma === 'en' ? MENSAJE_PANICO_SIN_RESPUESTA.en : MENSAJE_PANICO_SIN_RESPUESTA.es;
+    await responderComoEquipo(env, db, p, texto, null, {
+      herramienta: 'panico',
+    });
+  } catch (e) {
+    console.error('pánico: la pregunta por el canal oficial', e);
   }
   return true;
 }
@@ -145,8 +138,66 @@ export async function escalarPendientes(env: Env, db: D1Database): Promise<numbe
     )
     .all<{ id: string }>();
   let n = 0;
-  for (const f of results) if (await escalarPanico(env, db, f.id, 'sin_respuesta')) n++;
+  for (const f of results) if (await escalarPanico(env, db, f.id)) n++;
   return n;
+}
+
+const claveAyudaAvisada = (id: string) => `panico:${id}:ayuda`;
+
+/** ¿El aviso de esta petición de ayuda ya salió? Si no se puede saber, se avisa otra vez. */
+async function ayudaAvisada(db: D1Database, id: string): Promise<boolean> {
+  const f = await db
+    .prepare('SELECT 1 FROM flex_avisos WHERE clave = ?')
+    .bind(claveAyudaAvisada(id))
+    .first()
+    .catch(() => null);
+  return Boolean(f);
+}
+
+const anotarAyudaAvisada = (db: D1Database, id: string) =>
+  db
+    .prepare(
+      `INSERT OR REPLACE INTO flex_avisos (clave, usuario_id, tipo)
+       SELECT ?, actor_id, 'panico_ayuda' FROM emergencias_viaje WHERE id = ?`,
+    )
+    .bind(claveAyudaAvisada(id), id)
+    .run()
+    .catch((e: unknown) => console.error('pánico: la marca de «Necesito ayuda»', e));
+
+/**
+ * El caso queda abierto y en rojo. Si estaba cerrado, quién lo cerró, cuándo y cómo pasa al historial
+ * (`auditoria_admin`, objeto «emergencia:<id>») en la misma escritura que lo quita del caso. Si el
+ * historial falla, se reabre igual y esos datos se quedan en el caso. Falso si ya estaba pidiendo ayuda.
+ */
+async function subirPorAyuda(db: D1Database, id: string): Promise<boolean> {
+  const abrir = (limpiar: string) =>
+    db
+      .prepare(
+        `UPDATE emergencias_viaje
+            SET escalada_en = datetime('now'), atendida_en = NULL${limpiar},
+                respuesta = 'ayuda', respondida_en = datetime('now')
+          WHERE id = ? AND (respuesta IS NOT 'ayuda' OR atendida_en IS NOT NULL)`,
+      )
+      .bind(id);
+  try {
+    const [, r] = await db.batch([
+      db
+        .prepare(
+          `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json)
+           SELECT actor_id, 'emergencia_reabierta', 'emergencia:' || id,
+                  json_object('atendida_en', atendida_en, 'atendida_por', atendida_por, 'cierre', cierre,
+                              'nota', nota, 'respuesta', respuesta, 'respondida_en', respondida_en),
+                  json_object('respuesta', 'ayuda')
+             FROM emergencias_viaje WHERE id = ? AND atendida_en IS NOT NULL`,
+        )
+        .bind(id),
+      abrir(", atendida_por = NULL, cierre = NULL, nota = ''"),
+    ]);
+    return Boolean(r?.meta.changes);
+  } catch (e) {
+    console.error('pánico: el historial al reabrir; se reabre igual', e);
+    return Boolean((await abrir('').run()).meta.changes);
+  }
 }
 
 /**
@@ -154,7 +205,8 @@ export async function escalarPendientes(env: Env, db: D1Database): Promise<numbe
  * para que el equipo lo cierre con un clic); «Necesito ayuda» lo sube a rojo al instante.
  * `sin_respuesta` es el reloj de 2 minutos de la app: sube el caso si nadie contestó.
  * C-AYUDA-DESPUES-DE-RESPONDER (27 dic 2026): «Necesito ayuda» después de «Fue sin querer», o con el
- * caso ya cerrado, lo reabre y avisa otra vez. Repetirla sobre un caso que ya la pidió no hace nada.
+ * caso ya cerrado, lo reabre. «Necesito ayuda» SIEMPRE avisa (SMS al equipo y aviso al celular de quien
+ * atiende la zona), con o sin viaje en curso; repetirla no manda otro si el primero ya salió.
  */
 export async function responderPanico(
   env: Env,
@@ -164,14 +216,12 @@ export async function responderPanico(
   respuesta: RespuestaPanico | 'sin_respuesta',
 ) {
   const f = await db
-    .prepare(
-      'SELECT id, respuesta, atendida_en FROM emergencias_viaje WHERE id = ? AND operacion_id = ?',
-    )
+    .prepare('SELECT id, respuesta FROM emergencias_viaje WHERE id = ? AND operacion_id = ?')
     .bind(id, operacionId)
-    .first<{ id: string; respuesta: string | null; atendida_en: string | null }>();
+    .first<{ id: string; respuesta: string | null }>();
   if (!f) throw new ErrorDatos('No encontramos esa alerta.', undefined, 404);
   if (respuesta === 'sin_respuesta') {
-    if (!f.respuesta) await escalarPanico(env, db, id, 'sin_respuesta');
+    if (!f.respuesta) await escalarPanico(env, db, id);
     return { ok: true };
   }
   if (respuesta === 'bien') {
@@ -183,29 +233,32 @@ export async function responderPanico(
       .run();
     return { ok: true };
   }
-  // `escalada_en` se vacía solo al reabrir: así «Llamar ya» vuelve a salir. Quién lo había cerrado y cómo
-  // queda escrito hasta que alguien lo cierre otra vez.
-  const r = await db
-    .prepare(
-      `UPDATE emergencias_viaje
-          SET escalada_en = CASE WHEN atendida_en IS NOT NULL OR respuesta = 'bien' THEN NULL ELSE escalada_en END,
-              atendida_en = NULL, respuesta = 'ayuda', respondida_en = datetime('now')
-        WHERE id = ? AND (respuesta IS NOT 'ayuda' OR atendida_en IS NOT NULL)`,
-    )
-    .bind(id)
-    .run();
-  if (!r.meta.changes) return { ok: true };
-  await escalarPanico(env, db, id, 'ayuda');
-  if (f.atendida_en || f.respuesta === 'bien')
-    await avisarReabierto(env, db, id).catch((e: unknown) =>
-      console.error('pánico: aviso del caso reabierto', e),
+  const cambio = await subirPorAyuda(db, id);
+  // Repetirla cuando el aviso ya salió no manda otro; si no había salido por ningún lado, se intenta otra vez.
+  if (!cambio && (await ayudaAvisada(db, id))) return { ok: true, avisado: true };
+  const caso = await filaCaso(db, id);
+  const [sms, celular] = await Promise.all([
+    caso ? smsLlamarYa(env, caso, 'PIDE AYUDA') : 0,
+    avisarReabierto(env, db, id).catch((e: unknown) => {
+      console.error('pánico: aviso de «Necesito ayuda» al celular', e);
+      return 0;
+    }),
+  ]);
+  // La app dice «te va a contactar ya» con cualquier respuesta buena: si nadie recibió el aviso, no se
+  // le da. El caso queda abierto y en rojo en el panel, y al tocar otra vez se vuelve a intentar.
+  if (!sms && !celular)
+    throw new ErrorDatos(
+      'No pudimos avisar al equipo. Toca otra vez «Necesito ayuda» o llama al número de emergencias.',
+      undefined,
+      503,
     );
-  return { ok: true };
+  await anotarAyudaAvisada(db, id);
+  return { ok: true, avisado: true };
 }
 
 /** La consulta de los casos abiertos (superadmin con su alcance, o el Gerente con su ciudad). */
 export const SQL_CASOS_PANICO = `
-  SELECT e.id, e.operacion_id, e.rol, e.lat, e.lng, e.creado_en, e.actor_id,
+  SELECT e.id, e.operacion_id, e.rol, e.lat, e.lng, e.ubicacion_en, e.creado_en, e.actor_id,
          e.respuesta, e.respondida_en, e.toques, e.ultimo_toque_en, e.escalada_en,
          u.nombre, u.correo, u.telefono,
          o.zona_id, z.nombre AS zona, o.servicio_id,

@@ -28,7 +28,10 @@ afterEach(() => vi.unstubAllGlobals());
 async function conViaje() {
   const sms: { para: string; texto: string }[] = [];
   const expo: { to: string; title: string }[] = [];
+  /** Nada sale: ni el SMS ni el aviso al celular. */
+  const red = { caida: false };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (red.caida) return new Response('{}', { status: 500 });
     if (String(url).includes('api.twilio.com')) {
       const b = new URLSearchParams(String(init?.body));
       sms.push({ para: b.get('To') ?? '', texto: b.get('Body') ?? '' });
@@ -114,7 +117,7 @@ async function conViaje() {
       token: undefined as string | undefined,
     },
   };
-  return { m, sms, expo, admin, cliente, cond, id, puertas, q };
+  return { m, sms, expo, red, admin, cliente, cond, id, puertas, q };
 }
 type Escenario = Awaited<ReturnType<typeof conViaje>>;
 type Puerta = keyof Escenario['puertas'];
@@ -236,6 +239,75 @@ describe('C-AYUDA-DESPUES-DE-RESPONDER · la ventana «¿Estás bien?»', () => 
     },
   );
 
+  it.each(PUERTAS)(
+    '%s: subió por no contestar y ahora confirma que necesita ayuda: el equipo se entera',
+    async (puerta) => {
+      const e = await conViaje();
+      const { contestar } = await tocar(e, puerta);
+      await contestar('sin_respuesta');
+      await contestar('ayuda');
+      expect(pidenAyuda(e)).toHaveLength(1);
+      expect(alCelular(e)).toHaveLength(1);
+    },
+  );
+
+  it.each(PUERTAS)(
+    '%s: si el aviso no sale por ningún lado no le dice que sí, y al repetir se manda',
+    async (puerta) => {
+      const e = await conViaje();
+      const { contestar } = await tocar(e, puerta);
+      e.red.caida = true;
+      await expect(contestar('ayuda')).rejects.toMatchObject({ estado: 503 });
+      // El caso no se pierde: está abierto y en rojo en el panel.
+      expect(await alarma(e)).toMatchObject({ cantidad: 1, enRojo: 1 });
+      e.red.caida = false;
+      await contestar('ayuda');
+      expect(pidenAyuda(e)).toHaveLength(1);
+      expect(await casos(e)).toHaveLength(1);
+      await contestar('ayuda');
+      expect(pidenAyuda(e)).toHaveLength(1);
+    },
+  );
+
+  it('reabrir guarda en el historial quién lo cerró, cuándo y cómo, y que volvió a pedir ayuda', async () => {
+    const e = await conViaje();
+    const { caso, contestar } = await tocar(e, 'pasajero');
+    await contestar('bien');
+    await cerrar(e, caso);
+    const cerrada = (await casos(e))[0]!;
+    await contestar('ayuda');
+    await contestar('ayuda');
+    expect((await casos(e))[0]).toMatchObject({
+      atendida_en: null,
+      atendida_por: null,
+      cierre: null,
+    });
+    const { results } = await e.m.DB.prepare('SELECT * FROM auditoria_admin WHERE objeto = ?')
+      .bind(`emergencia:${caso}`)
+      .all<Record<string, string>>();
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({ accion: 'emergencia_reabierta', actor_id: e.cliente.id });
+    expect(results[0]!.creado_en).toBeTruthy();
+    expect(JSON.parse(results[0]!.antes_json!)).toMatchObject({
+      atendida_por: e.admin.id,
+      atendida_en: cerrada.atendida_en,
+      cierre: 'hablado_bien',
+      respuesta: 'bien',
+    });
+    expect(JSON.parse(results[0]!.despues_json!)).toEqual({ respuesta: 'ayuda' });
+  });
+
+  it('sin viaje en curso, «Necesito ayuda» avisa igual', async () => {
+    const e = await conViaje();
+    const { contestar } = await tocar(e, 'pasajero');
+    await contestar('bien');
+    await e.q("UPDATE viajes SET estado = 'terminado' WHERE operacion_id = ?", e.id);
+    await e.q("UPDATE operaciones SET estado_general = 'terminada' WHERE id = ?", e.id);
+    await contestar('ayuda');
+    expect(pidenAyuda(e)).toHaveLength(1);
+    expect(alCelular(e)).toHaveLength(1);
+  });
+
   it.each(PUERTAS)('%s: un cuerpo vacío o roto no da error', async (puerta) => {
     const e = await conViaje();
     const { caso, contestar, ruta, token } = await tocar(e, puerta);
@@ -286,6 +358,26 @@ describe('C-AYUDA-DESPUES-DE-RESPONDER · «¿Todo bien?» cuando el viaje se de
     expect(alCelular(e)).toHaveLength(1);
   });
 
+  it('avisa a los mismos y por los mismos canales que el botón, y nace en rojo', async () => {
+    const salidas = (e: Escenario) => ({
+      sms: e.sms.map((s) => `${s.para} ${s.texto.slice(0, 20)}`).sort(),
+      celular: e.expo.map((x) => x.to).sort(),
+    });
+    const porBoton = await conViaje();
+    porBoton.sms.length = 0;
+    porBoton.expo.length = 0;
+    const { base, token } = porBoton.puertas.pasajero;
+    await api(porBoton, token).pedir('POST', base, {});
+    const delBoton = salidas(porBoton);
+    expect(delBoton.sms).toHaveLength(2);
+    expect(delBoton.celular).toEqual([CELULAR]);
+
+    const { e, contestar } = await conPregunta();
+    await contestar('ayuda');
+    expect(salidas(e)).toEqual(delBoton);
+    expect(await alarma(e)).toMatchObject({ cantidad: 1, enRojo: 1 });
+  });
+
   it('repetir «Necesito ayuda», también minutos después, sigue siendo un solo caso y sin error', async () => {
     const { e, contestar } = await conPregunta();
     await contestar('ayuda');
@@ -305,6 +397,35 @@ describe('C-AYUDA-DESPUES-DE-RESPONDER · «¿Todo bien?» cuando el viaje se de
     expect(await casos(e)).toHaveLength(1);
     expect((await casos(e))[0]).toMatchObject({ id: boton.caso, respuesta: 'ayuda' });
     expect(pidenAyuda(e)).toHaveLength(1);
+  });
+
+  it('con las marcas de los avisos que ya salieron, el SMS y el aviso salen otra vez', async () => {
+    const { e, contestar } = await conPregunta();
+    const boton = await tocar(e, 'pasajero');
+    const marcas = async () =>
+      (
+        await e.m.DB.prepare('SELECT clave FROM flex_avisos WHERE clave LIKE ?')
+          .bind(`panico:${boton.caso}:salio:%`)
+          .all<{ clave: string }>()
+      ).results.map((x) => x.clave.split(':').pop());
+    // El primer toque dejó anotado que su SMS y su aviso al celular ya salieron.
+    expect(await marcas()).toEqual(expect.arrayContaining(['equipo_sms', 'zona_celular']));
+    for (const canal of ['zona_sms', 'alertas', 'correo'])
+      await e.q(
+        "INSERT OR IGNORE INTO flex_avisos (clave, usuario_id, tipo) VALUES (?, ?, 'panico_salio')",
+        `panico:${boton.caso}:salio:${canal}`,
+        e.cliente.id,
+      );
+    await e.q(
+      "UPDATE emergencias_viaje SET creado_en = datetime('now', '-2 minutes') WHERE id = ?",
+      boton.caso,
+    );
+    await contestar('bien');
+    await boton.contestar('bien');
+    await contestar('ayuda');
+    expect(await casos(e)).toHaveLength(1);
+    expect(pidenAyuda(e)).toHaveLength(1);
+    expect(alCelular(e)).toHaveLength(1);
   });
 
   it('un cuerpo vacío o con la ubicación mala no pierde la ayuda', async () => {

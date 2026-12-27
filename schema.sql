@@ -2340,7 +2340,9 @@ CREATE TABLE IF NOT EXISTS incidentes_repartidor (
   pedido_id TEXT,
   lat REAL,
   lng REAL,
-  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- C-EMERGENCIA-UBICACION-CON-HORA (26 dic 2026): de cuándo es lat/lng (vacío = hora desconocida).
+  ubicacion_en TEXT
 );
 CREATE INDEX IF NOT EXISTS incidentes_repartidor_fecha ON incidentes_repartidor(creado_en);
 CREATE TABLE IF NOT EXISTS recorridos_compartidos (
@@ -4410,7 +4412,9 @@ CREATE TABLE IF NOT EXISTS emergencias_viaje (
   toques INTEGER NOT NULL DEFAULT 1,
   ultimo_toque_en TEXT,
   escalada_en TEXT,
-  cierre TEXT
+  cierre TEXT,
+  -- C-EMERGENCIA-UBICACION-CON-HORA (26 dic 2026): de cuándo es lat/lng (vacío = hora desconocida).
+  ubicacion_en TEXT
 );
 CREATE INDEX IF NOT EXISTS emergencias_viaje_abiertas ON emergencias_viaje(atendida_en, creado_en);
 
