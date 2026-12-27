@@ -67,3 +67,74 @@
 - Driver no queda siempre sobre el bloqueo: solo con la oferta.
 - La declaración de Play Console del permiso `USE_FULL_SCREEN_INTENT` se contesta con la verdad:
   la app no es de llamadas ni de alarmas; el permiso lo activa el conductor.
+
+## C-OFERTA-MUDA (26 dic 2026) — todos los países, Android, solo servidor
+
+### Qué se rompía
+
+- Con un aviso de Driver sin atender en la bandeja, la oferta de viaje llegaba **muda**.
+- Le podía pasar a cualquier conductor con Android 16 sin el permiso de pantalla completa: su oferta iba
+  como aviso normal.
+
+### Causa real
+
+- Android 16 junta a la fuerza el siguiente aviso normal de la misma app y lo marca silencioso
+  (`FLAG_SILENT`).
+- El servidor solo mandaba la oferta por datos al teléfono que declara `oferta-pantalla-completa`, y
+  Driver la declara solo si Android le deja la pantalla completa. Ese permiso no hace falta: hace
+  falta que la versión traiga el módulo.
+
+### Medición (emulador, Android 16, registro del sistema `notification_alert`; la hizo la sesión que encargó este arreglo)
+
+- Aviso normal con otro sin atender: silencioso.
+- Oferta por datos, con uno y con dos avisos sin atender: suena.
+- Oferta por datos con el permiso negado (`FSI_REQUESTED_BUT_DENIED`), con la app detrás y sin
+  proceso: sale como aviso de la app y suena.
+- **Sin medir:** el efecto en teléfonos reales de conductores después de publicar.
+
+### Qué se hizo
+
+- `pintaLaOferta` en `notificaciones.ts`: la oferta va por datos también a la Driver de Android
+  0.1.160 o más nueva con el canal de ofertas, aunque no declare la capacidad. La versión se compara
+  por números.
+- Sin columnas ni consultas nuevas: la misma lectura de los teléfonos trae `app`, `plataforma` y
+  `version`.
+
+- **Nadie se queda sin oferta** (condición de Gerencia, `rescatarRechazadas`): si Expo rechaza la que iba
+  por datos, ese teléfono recibe una sola vez el aviso normal. Si ya salió, o si no se sabe (corte de
+  red, 5xx, respuesta rota), no se repite: serían dos avisos. Los reintentos de siempre no cambiaron.
+- **Lo que no se puede rescatar desde el servidor:** Expo la tomó y Google falló después. Eso se sabe por
+  el recibo, que se pide minutos más tarde, con la oferta ya vencida. Le pasa igual al aviso normal.
+
+### Versiones comprobadas leyendo el código con que se compiló cada una
+
+- 0.1.155 (`e9a05cecf0`): no trae el módulo. Queda fuera.
+- 0.1.160 (`cdb885ce1b`), 0.1.164, 0.1.169, 0.1.174, 0.1.188 (`1b3950ce1d`), 0.1.192, 0.1.196, 0.1.197 y
+  0.1.200 (`275ad199e9`): `ofertaBloqueo.ts` y el módulo de Android son idénticos en todas. Ninguna mira
+  el permiso para pintar: `mostrar` solo pide que los avisos estén permitidos, y si falla, la app pone
+  uno normal por el canal de ofertas.
+- Con la app a la vista no hay aviso en la bandeja: la hoja de la oferta sale al instante con su alarma,
+  igual que en quien ya declaraba la capacidad.
+
+### Qué ofertas cubre
+
+- **Sí** (llevan `oferta: true` y su número): viajes, envíos, carga, camiones y mudanzas
+  (`avisoOfertaOperacion`), cliente fijo y viaje directo, comida (`AVISOS.ofertaNueva`), prueba de timbre
+  y timbre de bienvenida.
+- **No:** la ruta de Flex (`flex/avisosFlex.ts`): sale como aviso normal de tipo «flex» y puede llegar
+  muda. La app no la sabe pintar por datos: hace falta una Driver nueva. Tampoco los avisos que no son
+  una oferta («hay un cliente cerca», «hay mucha demanda»).
+
+### Cómo comprobar
+
+- `apps/servidor/src/ofertaCanal.test.ts` (C-OFERTA-MUDA): seis pruebas en rojo con el código de antes
+  (corrida 52027949653, 26 dic 2026).
+
+### Qué NO tocar
+
+- No volver a pedir el permiso de pantalla completa para mandar la oferta por datos.
+- No comparar versiones como texto: «0.1.99» quedaría por encima de «0.1.160» y esa oferta se pierde.
+- No quitar las condiciones de `pintaLaOferta`: sin el módulo, sin el canal o sin el número de la oferta,
+  la app no muestra nada.
+- No quitar de Driver la tarea `divoox-despertar-rastreo` ni `ofertaDesdeFondo`: desde este cambio toda
+  oferta de Android depende de ellas.

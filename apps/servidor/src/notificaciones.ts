@@ -8,6 +8,8 @@ import {
   SONIDO_OFERTAS,
   canalParaAparato,
   formatearMonto,
+  partesVersion,
+  versionMenor,
 } from '@tumbite/compartido';
 import type { Env } from './env';
 import { notificarWeb } from './avisosWeb';
@@ -503,6 +505,75 @@ export async function notificar(
   return { enviados: expo.enviados + web, tickets: expo.tickets, telefonos: expo.telefonos };
 }
 
+/**
+ * C-OFERTA-MUDA (26 dic 2026; todos los países, Android): la primera Driver que trae el módulo que
+ * pinta la oferta (`packages/oferta-bloqueo`) y la tarea de fondo que la recibe.
+ */
+const DRIVER_PINTA_LA_OFERTA = '0.1.160';
+
+/**
+ * ¿Esta Driver sabe pintar la oferta que llega por datos, aunque no declare la pantalla completa?
+ * Android 16 silencia el aviso normal si ya hay uno de Driver sin atender; el que pinta la app suena
+ * con o sin ese permiso. Ante cualquier duda (versión vacía o rara, otra app, iPhone, sin el canal de
+ * ofertas, oferta sin su número) la respuesta es no y sale el aviso normal: una oferta nunca se pierde.
+ */
+function pintaLaOferta(
+  d: { app: string | null; plataforma: string | null; version: string | null },
+  capacidades: string[],
+  aviso: Aviso,
+): boolean {
+  return (
+    d.app === 'repartidor' &&
+    d.plataforma === 'android' &&
+    partesVersion(d.version) !== null &&
+    !versionMenor(d.version, DRIVER_PINTA_LA_OFERTA) &&
+    capacidades.includes(CAPACIDAD_OFERTAS_BUCLE) &&
+    Boolean(aviso.titulo && (aviso.datos?.operacionId || aviso.datos?.pedidoOferta))
+  );
+}
+
+/** Lo que Expo contesta por un aviso que con seguridad NO salió (nunca un corte ni un 5xx: pudo salir). */
+const RECHAZO_SEGURO = new Set([
+  'MessageTooBig',
+  'MessageRateExceeded',
+  'MismatchSenderId',
+  'InvalidCredentials',
+  'VALIDATION_ERROR',
+]);
+
+/**
+ * C-OFERTA-MUDA: nadie se queda sin oferta. Si Expo rechazó la que iba por datos, sale UNA vez como
+ * aviso normal, solo a ese teléfono. Si ya salió, o no se sabe, no se repite: serían dos avisos.
+ */
+async function rescatarRechazadas(
+  env: Env,
+  res: Awaited<ReturnType<typeof mandarAExpo>>,
+  porDatos: boolean[],
+  normales: { to: string }[],
+): Promise<typeof res> {
+  if (!porDatos.includes(true)) return res;
+  if (!res.data) {
+    // El pedido entero rechazado por su contenido: no salió ninguno.
+    if (res.status !== 400 && res.status !== 413 && res.status !== 422) return res;
+    return mandarAExpo(env, normales).catch(() => res);
+  }
+  const indices = res.data.flatMap((b, i) =>
+    b.status === 'error' &&
+    porDatos.at(i) === true &&
+    (!b.details?.error || RECHAZO_SEGURO.has(b.details.error))
+      ? [i]
+      : [],
+  );
+  if (!indices.length) return res;
+  const segunda = await mandarAExpo(
+    env,
+    indices.flatMap((i) => normales.slice(i, i + 1)),
+  ).catch(() => null);
+  if (!segunda?.data) return res;
+  const nuevos = new Map(indices.map((i, k) => [i, segunda.data?.at(k)]));
+  return { ...res, data: res.data.map((b, i) => nuevos.get(i) ?? b) };
+}
+
 async function notificarExpo(
   env: Env,
   db: D1Database,
@@ -513,7 +584,8 @@ async function notificarExpo(
   // C-CUENTA-UNICA-AVISOS: con la app del papel, solo sus tokens (y los viejos, sin app guardada).
   const { results } = await db
     .prepare(
-      `SELECT d.token, d.visto_en, d.idioma, d.capacidades, u.idioma AS idioma_cuenta FROM dispositivos d
+      `SELECT d.token, d.visto_en, d.idioma, d.capacidades, d.app, d.plataforma, d.version,
+              u.idioma AS idioma_cuenta FROM dispositivos d
          LEFT JOIN usuarios u ON u.id = d.usuario_id WHERE d.usuario_id = ?1 AND d.activo = 1
           AND (?2 IS NULL OR d.app IS NULL OR d.app = ?2)`,
     )
@@ -523,6 +595,9 @@ async function notificarExpo(
       visto_en: string;
       idioma: string | null;
       capacidades: string | null;
+      app: string | null;
+      plataforma: string | null;
+      version: string | null;
       idioma_cuenta: string | null;
     }>();
   const nada = {
@@ -531,14 +606,20 @@ async function notificarExpo(
     telefonos: results.length,
   };
   if (!results.length) return nada;
-  const mensajes = results.map((d) => {
+  const armar = (d: (typeof results)[number], conDatos: boolean) => {
     const aviso = enIdioma(idiomaAviso(d.idioma, d.idioma_cuenta));
     const capacidades = (d.capacidades ?? '').split(',');
     const bucle = aviso.oferta === true && capacidades.includes(CAPACIDAD_OFERTAS_BUCLE);
     // C-OFERTA-SOBRE-BLOQUEO: al Driver que la sabe pintar encima del bloqueo, la oferta va como aviso
     // de DATOS (Android no lo muestra): la app pone su aviso de pantalla completa, con el mismo canal
     // de ofertas y el tono largo. Dura lo que la oferta (ttl) y lleva sus textos en el idioma del aparato.
-    if (aviso.oferta === true && capacidades.includes(CAPACIDAD_OFERTA_PANTALLA_COMPLETA))
+    // C-OFERTA-MUDA: también a la Driver que la sabe pintar sin declararlo (le falta el permiso).
+    if (
+      conDatos &&
+      aviso.oferta === true &&
+      (capacidades.includes(CAPACIDAD_OFERTA_PANTALLA_COMPLETA) ||
+        pintaLaOferta(d, capacidades, aviso))
+    )
       return {
         to: d.token,
         data: {
@@ -574,9 +655,15 @@ async function notificarExpo(
       // C-PANICO-INSISTE: el pánico atraviesa el modo «concentración» del iPhone donde se permita.
       ...(aviso.canal === 'panico' ? { interruptionLevel: 'time-sensitive' } : {}),
     };
-  });
+  };
+  const mensajes = results.map((d) => armar(d, true));
   try {
-    const res = await mandarAExpo(env, mensajes);
+    const res = await rescatarRechazadas(
+      env,
+      await mandarAExpo(env, mensajes),
+      mensajes.map((m) => !('title' in m)),
+      results.map((d) => armar(d, false)),
+    );
     const r = { data: res.data };
     if (!r.data) {
       ultimoErrorAviso = {
