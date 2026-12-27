@@ -1,11 +1,7 @@
 // Los pasos de Camiones en el sitio de pruebas (Venezuela), sin saber contra qué base corren: la orden
 // `camiones-demo.mjs` les da la del sitio de pruebas y la prueba, el servidor en memoria.
-import { createHash, randomBytes, randomInt } from 'node:crypto';
-import {
-  motivosParaNoMontar,
-  motivosParaNoPublicar,
-  motivosParaNoPublicarATodos,
-} from './camionesDemoReglas.mjs';
+import { randomBytes, randomInt } from 'node:crypto';
+import { motivosParaNoMontar, motivosParaNoPublicar } from './camionesDemoReglas.mjs';
 
 export const CIUDAD = { id: 'VE-MER-ELVIGIA', nombre: 'El Vigía', lat: 8.6219, lng: -71.6506 };
 
@@ -13,31 +9,11 @@ export const CIUDAD = { id: 'VE-MER-ELVIGIA', nombre: 'El Vigía', lat: 8.6219, 
 const DONDE_SUENA = `(SELECT COUNT(*) FROM dispositivos t WHERE t.usuario_id = u.id AND t.activo = 1)
   + (SELECT COUNT(*) FROM suscripciones_web w WHERE w.usuario_id = u.id)`;
 
-const LETRAS = 'abcdefghjkmnpqrstuvwxyz23456789';
-const claveCorta = () =>
-  Array.from({ length: 9 }, () => LETRAS.charAt(randomInt(LETRAS.length))).join('');
-
-/** La huella con que el servidor guarda un destino autorizado (`destinosDePruebas.ts`). */
-const huella = (tipo, destino) =>
-  createHash('sha256').update(`${tipo}:${destino.trim()}`).digest('hex');
-
 /**
  * pedir(metodo, ruta, cuerpo, token) da la respuesta o falla; sql(consulta) da las filas; q escapa;
- * equipo es la sesión del equipo y correoEquipo su cuenta; leer() y guardar(d) son el archivo privado; decir(texto) lo enseña;
- * salud() es la salud del sitio.
+ * equipo es la sesión del equipo y correoEquipo su cuenta; leer() y guardar(d) son el archivo privado; decir(texto) lo enseña.
  */
-export function demoCamiones({
-  pedir,
-  sql,
-  q,
-  equipo,
-  correoEquipo,
-  leer,
-  guardar,
-  decir,
-  url,
-  salud,
-}) {
+export function demoCamiones({ pedir, sql, q, equipo, correoEquipo, leer, guardar, decir, url }) {
   /**
    * A quién le llegaría la carga dirigida al camión `camion`: las mismas condiciones del servidor
    * (`destinos` en camiones/anillos.ts), con los aparatos donde le suena a cada uno.
@@ -55,39 +31,6 @@ export function demoCamiones({
           AND COALESCE(f.visible, 1) = 1
         GROUP BY u.id`,
     );
-  /**
-   * Todos los que podrían recibir una carga para todos: cualquier conductor con camión a la vista en
-   * Venezuela (de más, nunca de menos), con cuántos aparatos tiene y cuántos están autorizados a sonar.
-   */
-  async function todosLosCamiones(lista) {
-    const filas = await sql(
-      `SELECT u.id, COUNT(*) OVER () AS total,
-              CASE WHEN u.correo_confirmado_en IS NULL THEN NULL ELSE u.correo END AS correo,
-              (SELECT json_group_array(t.token) FROM dispositivos t WHERE t.usuario_id = u.id) AS telefonos,
-              (SELECT json_group_array(w.endpoint) FROM suscripciones_web w WHERE w.usuario_id = u.id) AS navegadores
-         FROM usuarios u JOIN repartidores d ON d.usuario_id = u.id
-         JOIN zonas z ON z.id = d.zona_id AND z.pais = 'VE'
-         JOIN kyc k ON k.usuario_id = u.id AND k.estado = 'aprobado'
-        WHERE u.activo = 1 AND EXISTS (
-          SELECT 1 FROM vehiculos v LEFT JOIN camiones_fichas f ON f.vehiculo_id = v.id
-           WHERE v.conductor_id = u.id AND v.tipo = 'carro' AND v.estado = 'aprobado'
-             AND v.carroceria IS NOT NULL AND COALESCE(f.visible, 1) = 1)`,
-    );
-    if (!filas.length || filas.some((f) => f.total !== filas.length))
-      throw new Error('PARADA: la base no dio la lista entera de camiones');
-    return filas.map((f) => {
-      const suyos = [
-        ...JSON.parse(f.telefonos).map((t) => huella('expo', t)),
-        ...JSON.parse(f.navegadores).map((w) => huella('web', w)),
-      ];
-      const autorizados = suyos.filter((h) => lista.includes(h)).length;
-      return { id: f.id, correo: f.correo, aparatos: suyos.length, autorizados };
-    });
-  }
-  const autorizados = async () => {
-    const [f] = await sql("SELECT valor FROM config WHERE clave = 'avisos_autorizados_pruebas'");
-    return JSON.parse(f?.valor ?? '[]');
-  };
   const general = async () =>
     (await pedir('GET', '/datos/admin/servicios', undefined, equipo)).servicios.find(
       (s) => s.id === 'camiones',
@@ -143,9 +86,8 @@ export function demoCamiones({
     let c = papel === 'conductor' ? d.conductor : d.cliente;
     if (!c) {
       c = {
-        correo: `camion.${papel}.${randomInt(1e4, 1e5)}@prueba.invalid`,
-        // La del conductor se escribe a mano en un teléfono: corta y sin letras que se confundan.
-        clave: papel === 'conductor' ? claveCorta() : randomBytes(18).toString('base64url'),
+        correo: `camiones.${papel}.${Date.now().toString(36)}@prueba.invalid`,
+        clave: randomBytes(18).toString('base64url'),
       };
       Object.assign(d, { [papel]: c });
       guardar(d);
@@ -261,41 +203,24 @@ export function demoCamiones({
     );
   }
 
-  /** Los conductores que pueden recibir la carga; para la dirigida, solo el de ejemplo. */
-  async function previstos(d, paraTodos) {
-    if (!paraTodos) {
-      const van = await destinatarios(d.conductor.camion);
-      const motivos = motivosParaNoPublicar(van, d.conductor.id);
-      if (motivos.length) throw new Error(`PARADA: ${motivos.join('; ')}`);
-      decir(`le llegará solo al conductor de ejemplo, en: ${van[0].aparatos ?? 'un navegador'}`);
-      return [d.conductor.id];
-    }
-    const { avisosPruebas: filtro } = await salud();
-    const lista = await autorizados();
-    const camiones = await todosLosCamiones(lista);
-    const motivos = motivosParaNoPublicarATodos({
-      ...{ filtro, lista, camiones, conductorId: d.conductor.id },
-    });
-    if (motivos.length) throw new Error(`PARADA: ${motivos.join('; ')}`);
-    decir(`puede llegarle a ${camiones.length} camiones; solo suena el de ejemplo`);
-    return camiones.map((c) => c.id);
-  }
-
-  async function publicar(paraTodos) {
+  async function carga() {
     const d = leer();
     if (!d?.montado || !d.conductor?.listo || !d.cliente?.id) throw new Error('primero: montar');
     await exigirSoloLasMias();
     const dia = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
     const token = await entrar(d.cliente);
-    // Lo último antes de publicar: a quién le llegaría.
-    const esperados = await previstos(d, paraTodos);
+    // Lo último antes de publicar: el único destinatario es el conductor de ejemplo, con UN aparato.
+    const van = await destinatarios(d.conductor.camion);
+    const motivos = motivosParaNoPublicar(van, d.conductor.id);
+    if (motivos.length) throw new Error(`PARADA: ${motivos.join('; ')}`);
+    decir(`le llegará solo al conductor de ejemplo, en: ${van[0].aparatos ?? 'un navegador'}`);
     const r = await pedir(
       'POST',
       '/datos/camiones/cargas',
       {
         ...{ zonaId: CIUDAD.id, dia, quienCarga: 'conductor', pisoRecoger: 0, pisoEntregar: 2 },
-        // Dirigida a ESE camión, el servidor no se la avisa a ningún otro; sin él, es para todos.
-        ...(paraTodos ? {} : { camionId: d.conductor.camion }),
+        // Dirigida a ESE camión: el servidor no se la avisa a ningún otro (Gerencia, 27 dic 2026).
+        camionId: d.conductor.camion,
         queLleva: 'Una nevera, un juego de sala y diez cajas',
         ...{ recoger: 'Avenida Principal, casa 10', entregar: 'Calle 2, edificio 5' },
       },
@@ -307,16 +232,11 @@ export function demoCamiones({
        UNION ALL SELECT 'campana', usuario_id FROM avisos_enviados
          WHERE instr(COALESCE(datos_json, ''), ${q(r.id)}) > 0`,
     );
-    const ajenos = avisos.filter((a) => !esperados.includes(a.id)).length;
-    const aCuantos = new Set(avisos.filter((a) => a.canal === 'aviso').map((a) => a.id));
+    const ajenos = avisos.filter((a) => a.id !== d.conductor.id).length;
     decir(`carga ${r.id}; avisos: ${avisos.map((a) => a.canal).join(', ') || 'ninguno'}`);
-    decir(`avisada a ${aCuantos.size} camión(es)`);
     if (ajenos) throw new Error(`PARADA: ${ajenos} aviso(s) a otra cuenta. Avisa a Gerencia`);
-    // Para todos y solo le llegó a uno: salió, pero no mide el reparto entre varios.
-    return aCuantos.has(d.conductor.id) && (!paraTodos || aCuantos.size > 1);
+    return avisos.some((a) => a.canal === 'aviso');
   }
-  const carga = () => publicar(false);
-  const publica = () => publicar(true);
 
   /** Retira lo que haya, también lo que quedó a medias. Un paso que falla no frena a los demás. */
   async function desmontar() {
@@ -373,5 +293,5 @@ export function demoCamiones({
     decir(`desmontado: ${CIUDAD.nombre} apagada, sin cargas y con el camión escondido`);
     return true;
   }
-  return { revisar, montar, carga, publica, desmontar };
+  return { revisar, montar, carga, desmontar };
 }
