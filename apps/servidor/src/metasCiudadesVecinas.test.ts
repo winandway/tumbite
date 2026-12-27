@@ -179,6 +179,35 @@ describe('C-CIUDADES-VECINAS: los bonos por meta, solo los de su ciudad', () => 
     expect(await e.premios()).toEqual(['de-valencia']);
   });
 
+  it('quien está registrado en otra ciudad y cumple en las dos cobra las dos, como hoy', async () => {
+    const e = await escenario();
+    await e.registrar(LEJOS);
+    await e.meta('de-valencia', VAL, 2);
+    await e.meta('de-guacara', GUA, 1);
+    await e.viaje(VAL);
+    await e.viaje(VAL);
+    await e.viaje(GUA);
+    await pagarMetas(undefined, e.db);
+    await pagarMetas(undefined, e.db);
+    expect(await e.premios()).toEqual(['de-guacara', 'de-valencia']);
+  });
+
+  it('si el bono necesitó el viaje de la vecina, ese viaje no vuelve a pagar; si no lo necesitó, sí cuenta', async () => {
+    for (const [propios, vuelve] of [
+      [1, false],
+      [2, true],
+    ] as const) {
+      const e = await escenario();
+      await e.meta('de-la-suya', GUA, 2);
+      await e.meta('de-valencia', VAL, 1);
+      for (let i = 0; i < propios; i++) await e.viaje(GUA);
+      await e.viaje(VAL);
+      expect(await pagarMetas(undefined, e.db)).toBe(1);
+      await e.registrar(VAL);
+      expect(await pagarMetas(undefined, e.db), `${propios} propios`).toBe(vuelve ? 1 : 0);
+    }
+  });
+
   it('con tres ciudades en cadena, un viaje se cobra una sola vez, aunque cambie de ciudad', async () => {
     const e = await escenario();
     await guardarPareja(e.db, { a: GUA, b: LEJOS, encendido: true });

@@ -85,17 +85,33 @@ const cuentaPara = (m: string, zona: string, c: string) =>
 /** La meta `m` le toca a `c`: no es la de una ciudad que comparte conductores con la suya. */
 const leToca = (m: string, c: string) => `NOT ${sqlSonPareja(`${m}.zona_id`, registrado(c))}`;
 
+/** Los viajes y entregas de `c` hechos en la MISMA ciudad de la meta `m`, hasta `hasta`. */
+const enLaCiudadDe = (m: string, c: string, hasta: string) => `((
+  SELECT COUNT(*) FROM operaciones eo
+   WHERE eo.conductor_id = ${c} AND eo.zona_id = ${m}.zona_id AND eo.estado_general = 'terminada'
+     AND eo.actualizado_en >= ${m}.inicio AND eo.actualizado_en < ${m}.fin AND eo.actualizado_en <= ${hasta}
+     AND EXISTS (SELECT 1 FROM json_each(${m}.servicios_json) es WHERE es.value = eo.servicio_id)
+     AND ${SIN_COBRO_RETENIDO('eo.id')}
+) + (
+  SELECT COUNT(*) FROM pedidos ep JOIN restaurantes er ON er.id = ep.restaurante_id
+   WHERE ep.repartidor_id = ${c} AND er.zona_id = ${m}.zona_id AND ep.estado = 'entregado'
+     AND ep.entregado_en >= ${m}.inicio AND ep.entregado_en < ${m}.fin AND ep.entregado_en <= ${hasta}
+     AND EXISTS (SELECT 1 FROM json_each(${m}.servicios_json) es WHERE es.value = 'comida')
+))`;
+
 /**
- * Ese viaje ya pudo entrar en un bono que `c` cobró en OTRA ciudad (la del viaje o una pareja de ella): no
- * se cobra dos veces, aunque después cambie de ciudad registrada; por eso no mira la de ahora. Empieza por
- * las parejas de la ciudad del viaje (CROSS JOIN fija el orden): sin ninguna, no lee ni una fila más.
+ * Ese viaje ya se usó en un bono que `c` cobró en OTRA ciudad: no se cobra dos veces, aunque después
+ * cambie de ciudad registrada (por eso no mira la de ahora). Se usó si se hizo en la ciudad de ese bono o
+ * si los viajes hechos en ella no le alcanzaban y necesitó los de la pareja. Empieza por las parejas de la
+ * ciudad del viaje (CROSS JOIN fija el orden): sin ninguna, no lee ni una fila más.
  */
 const yaCobrado = (m: string, c: string, zona: string, servicio: string, en: string) =>
   `EXISTS (SELECT 1 FROM ${sqlSusParejas(zona)} pz CROSS JOIN metas_bono ym CROSS JOIN metas_bono_premios yp
             WHERE ym.zona_id IN (pz.zona, ${zona}) AND ym.zona_id <> ${m}.zona_id
               AND yp.meta_id = ym.id AND yp.conductor_id = ${c}
               AND ${en} >= ym.inicio AND ${en} < ym.fin AND ${en} <= yp.creado_en
-              AND EXISTS (SELECT 1 FROM json_each(ym.servicios_json) ys WHERE ys.value = ${servicio}))`;
+              AND EXISTS (SELECT 1 FROM json_each(ym.servicios_json) ys WHERE ys.value = ${servicio})
+              AND (ym.zona_id = ${zona} OR ${enLaCiudadDe('ym', c, 'yp.creado_en')} < ym.objetivo))`;
 
 /**
  * Cuántos viajes o entregas TERMINADOS lleva cada conductor dentro de la meta (SQL reutilizable). Un viaje
