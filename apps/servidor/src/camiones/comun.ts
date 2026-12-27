@@ -52,6 +52,26 @@ export function exigirRutaPermitida(r: {
 }
 
 /**
+ * Los lugares de la tarjeta de acuerdo. Si dicen lo mismo que la carga, valen con el punto que el cliente
+ * marcó: «La Habana» también es un pueblo de Venezuela. Si el conductor los cambió, van sin punto.
+ */
+export function exigirRutaDelAcuerdo(
+  a: { recoger: string; entregar: string },
+  carga: Parameters<typeof exigirRutaPermitida>[0],
+): void {
+  exigirRutaPermitida({
+    recoger: a.recoger,
+    entregar: a.entregar,
+    ...(a.recoger === carga.recoger
+      ? { recogerLat: carga.recogerLat, recogerLng: carga.recogerLng }
+      : {}),
+    ...(a.entregar === carga.entregar
+      ? { entregarLat: carga.entregarLat, entregarLng: carga.entregarLng }
+      : {}),
+  });
+}
+
+/**
  * C-CAMIONES-CLASIFICADOS (26 dic 2026, orden de Richard por Gerencia) — Venezuela, visible desde
  * cualquier país. Lo que comparten las rutas del cliente, del conductor y del equipo: la
  * configuración, el directorio de una ciudad y la forma en que viaja un acuerdo a las apps.

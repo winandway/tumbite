@@ -97,4 +97,24 @@ describe('C-GEOBLOQUEO-SANCIONES: Camiones no recoge ni entrega en lugares sanci
       await s.yo('POST', `/datos/camiones/cargas/${id}/repetir`, { dia: MANANA }),
     ).toMatchObject(NO);
   });
+
+  it('un pueblo de Venezuela que se llama igual, con su punto en el mapa, se acuerda y se acepta', async () => {
+    const s = await escena();
+    const ana = await s.camionero('Ana Fletes');
+    await s.encender();
+    const pueblo = { entregar: 'La Habana', entregarLat: 8.6, entregarLng: -71.65 };
+    const id = await s.publicar(pueblo);
+    const ruta = `/datos/conductor/camiones/cargas/${id}`;
+    expect((await ana.yo('PUT', `${ruta}/respuesta`, { precio: 4_000 })).estado).toBe(200);
+    const { queLleva, recoger } = CARGA;
+    const tarjeta = { queLleva, recoger, entregar: 'La Habana', dia: MANANA, precio: 4_000 };
+    // Si el conductor escribe otro lugar, el punto de la carga no lo tapa.
+    expect(
+      await ana.yo('POST', `${ruta}/acuerdo`, { ...tarjeta, entregar: 'Varadero' }),
+    ).toMatchObject(NO);
+    const r = await ana.yo('POST', `${ruta}/acuerdo`, tarjeta);
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    const aceptado = await s.yo('POST', `/datos/camiones/acuerdos/${r.datos.acuerdo.id}/aceptar`);
+    expect(aceptado.estado, JSON.stringify(aceptado.datos)).toBe(200);
+  });
 });

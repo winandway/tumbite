@@ -65,6 +65,7 @@ import {
   camionesPorIds,
   desdeFuera,
   exigirAbierto,
+  exigirRutaDelAcuerdo,
   exigirRutaPermitida,
   idiomaDe,
   leerConfig,
@@ -1142,7 +1143,7 @@ camionesCliente.post('/camiones/acuerdos/:id/aceptar', async (c) => {
       409,
     );
   // Los lugares de la tarjeta (los pudo cambiar el conductor) y los puntos de la carga.
-  exigirRutaPermitida(a);
+  exigirRutaDelAcuerdo(a, rutaDe(g));
   exigirRutaPermitida(rutaDe(g));
   await exigirQuePuedaTrabajar(db, a);
   const apartado = await apartarOAvisar(c.env, db, a);
