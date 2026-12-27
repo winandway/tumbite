@@ -777,3 +777,4 @@
   2026-12-27 · revisor de calidad · Camiones d59477e199a, la cifra junto al botón (Venezuela): APROBADO el código
   2026-12-27 · revisor de calidad · Camiones 6f4c975ec09, «Camiones por ciudad» se lee una sola vez (Venezuela): APROBADO el código, 397/397
   2026-12-27 · revisor de calidad · Camiones d3b1c74b385, 42c6a87a5c0 y 285971c4bb6, letra al doble en teléfono pequeño (Venezuela, visible desde cualquier país): APROBADO, 210/210; leves raros
+- 2026-12-27 · revisor de calidad · guía «Ofrecer tu camión» 285971c4bb6..d7980a0268d (Venezuela): DEVUELTO, promete llamadas que la web bloquea · falló · d7980a0268d

@@ -231,7 +231,7 @@ const ES: Par = {
       'Cuando la acepte, marca cada paso en «Mis fletes».',
       'Recibe tu pago y califica al cliente.',
     ],
-    nota: 'Para armar un acuerdo necesitas saldo en Driver que cubra la comisión de ese flete. Si no te alcanza, la app te lo dice antes de mandar la tarjeta.',
+    nota: 'Para armar un acuerdo tienes que poder cubrir la comisión de ese flete: cuentan tu saldo, tus ganancias en la app y tu crédito, si tienes. Si no te alcanza, la app te lo dice antes de mandar la tarjeta.',
   },
 };
 
@@ -350,7 +350,7 @@ const EN: Par = {
     resumen:
       'If you have an approved truck in Divoox Driver, you see the loads customers post in your city, reply with your price and close the deal in the chat. Your truck is always listed, online or not.',
     explicacion: [
-      'Go to divoox.com/cargas on your phone and sign in with your Divoox Driver account. It is the Driver page for your truck: you see the loads there when you have an approved cargo truck and the service is open in your city. Today it is open in cities in Venezuela. You do not register the truck again or download anything.',
+      'Go to divoox.com/cargas on your phone and sign in with your Divoox Driver account. It is the Driver page for your truck: you see the loads there when you have an approved cargo truck and the service is open in your city. You do not register the truck again or download anything.',
       'Your account works in one place at a time. Signing in at divoox.com/cargas signs you out of the app, and notices keep reaching your phone. To get rides again, sign back in on the app: your price, your chat and your agreement are saved.',
       'Your truck appears on the customers’ list with its photo, its capacity and whether you are online. In “My listing” you enter how many pounds and cubic meters it carries, write a note and hide it when you do not want loads.',
       'Your truck can have up to ten photos: the front, the side, the whole truck, the inside and loaded. You upload them all at once, put them in order and choose the cover, which is the one on the list. Make sure no plates or phone numbers show. We review each photo before customers see it; if one needs changing, we tell you which one and the rest stay up.',
@@ -418,7 +418,7 @@ const EN: Par = {
       'Once it is accepted, mark each step in “My hauls.”',
       'Get paid and rate the customer.',
     ],
-    nota: 'To build an agreement you need enough Driver balance to cover the commission for that haul. If it is not enough, the app tells you before you send the card.',
+    nota: 'To build an agreement you have to be able to cover the commission for that haul: your balance, your in-app earnings and your credit, if you have it, all count. If it is not enough, the app tells you before you send the card.',
   },
 };
 
