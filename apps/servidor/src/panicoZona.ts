@@ -7,6 +7,7 @@ import { avisarLinea } from './lineas';
 import { LINEAS_CON_JEFE_ACTIVAS } from '@tumbite/compartido';
 import { enviarSms, telefonoE164 } from './sms';
 import { cortoPanico } from './smsVenezuelaTextos';
+import { type Correr, correrSinMarca, sinFrenar } from './panicoSalida';
 import { correoNoDePruebaSql } from './correosDePrueba';
 import {
   type LugarPanico,
@@ -272,8 +273,18 @@ export async function smsDePanicoPermitido(db: D1Database, usuarioId: string): P
   return permitido;
 }
 
+/** La zona de ese punto; si no se puede leer, el pánico sigue sin zona (va al equipo central). */
+const zonaDelLugar = (db: D1Database, lat: number, lng: number) =>
+  sinFrenar('la zona del lugar', async () => (await zonaPara(db, lat, lng, false))?.id ?? null);
+
 /** Avisa al responsable de la zona. Devuelve cuántos avisos salieron (SMS + celular). */
-export async function avisarResponsableZona(env: Env, db: D1Database, p: Panico): Promise<number> {
+export async function avisarResponsableZona(
+  env: Env,
+  db: D1Database,
+  p: Panico,
+  /** C-EMERGENCIA-SIN-FRENO: el SMS y el aviso al celular, cada uno con su respaldo (y su marca). */
+  correr: Correr = correrSinMarca,
+): Promise<number> {
   // C-LINEAS-TAXI: si el conductor está en una línea, el líder y el segundo contacto reciben el aviso además
   // del responsable de la zona (más avisos, nunca menos). Si falla, la emergencia sigue su camino.
   // C-MODELO-GERENTE-ZONA: sin líneas con jefe, la emergencia ya no le llega al jefe de una línea; sigue
@@ -295,50 +306,55 @@ export async function avisarResponsableZona(env: Env, db: D1Database, p: Panico)
   const zonaId =
     p.zonaId ??
     (p.lugar?.lat != null && p.lugar.lng != null
-      ? ((await zonaPara(db, p.lugar.lat, p.lugar.lng, false))?.id ?? null)
+      ? await zonaDelLugar(db, p.lugar.lat, p.lugar.lng)
       : null);
   const d = await destinosPanico(env, db, zonaId);
-  let enviados = 0;
-  const conSms = await smsDePanicoPermitido(db, p.usuarioId);
-  if (d.telefono) {
-    if (
-      conSms &&
-      (await enviarSms(env, db, {
+  const sms = async () => {
+    if (!d.telefono) {
+      // C-PANICO-CENTRAL: sin responsable con teléfono, el pánico NO se queda sin nadie: va al equipo
+      // central (SMS si el que llama no lo mandó ya, y aviso al celular abajo). El canario lo marca.
+      console.error(`pánico: la zona ${zonaId ?? 'desconocida'} no tiene responsable con teléfono`);
+      if (p.smsEquipoHecho) return 0;
+    }
+    if (!(await smsDePanicoPermitido(db, p.usuarioId))) return 0;
+    if (!d.telefono)
+      return smsEquipo(
+        env,
+        'sistema',
+        textoPanico(p, d.zona ?? 'una zona sin responsable'),
+        TIPO_SMS_PANICO,
+        panicoCorto(p, d.zona ?? 'sin responsable'),
+      );
+    return Number(
+      await enviarSms(env, db, {
         usuarioId: p.usuarioId,
         pedidoId: null,
         tipo: TIPO_SMS_PANICO,
         telefono: d.telefono,
         texto: textoPanico(p, d.zona ?? ''),
         textoCorto: panicoCorto(p, d.zona ?? ''),
-      }))
-    )
-      enviados++;
-  } else {
-    // C-PANICO-CENTRAL: sin responsable con teléfono, el pánico NO se queda sin nadie: va al equipo
-    // central (SMS si el que llama no lo mandó ya, y aviso al celular abajo). El canario lo marca.
-    console.error(`pánico: la zona ${zonaId ?? 'desconocida'} no tiene responsable con teléfono`);
-    if (!p.smsEquipoHecho && conSms)
-      enviados += await smsEquipo(
-        env,
-        'sistema',
-        textoPanico(p, d.zona ?? 'una zona sin responsable'),
-        TIPO_SMS_PANICO,
-        panicoCorto(p, d.zona ?? 'sin responsable'),
-      ).catch((e: unknown) => {
-        console.error('pánico: SMS al equipo central', String(e));
-        return 0;
-      });
-  }
+      }),
+    );
+  };
   // C-BASE-POR-PAIS: el aviso al celular del equipo central sale de la central (allí están sus
   // aparatos); el del responsable de la zona, de la base de la zona.
   const dbAviso = d.central ? (baseCentral(env) ?? db) : db;
-  for (const u of d.usuarios) {
-    const r = await notificar(env, dbAviso, u, (i) => avisoPanico(p, d.zona, i)).catch(() => ({
-      enviados: 0,
-    }));
-    enviados += r.enviados;
-  }
-  return enviados + deLinea;
+  const celular = async () => {
+    const salieron = await Promise.all(
+      d.usuarios.map((u) =>
+        notificar(env, dbAviso, u, (i) => avisoPanico(p, d.zona, i)).catch((e: unknown) => {
+          console.error('pánico: aviso al celular', String(e));
+          return { enviados: 0 };
+        }),
+      ),
+    );
+    return salieron.reduce((n, r) => n + r.enviados, 0);
+  };
+  const [porSms, porCelular] = await Promise.all([
+    correr('zona_sms', sms),
+    correr('zona_celular', celular),
+  ]);
+  return porSms + porCelular + deLinea;
 }
 
 /**

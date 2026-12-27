@@ -11,6 +11,7 @@ import {
   smsDePanicoPermitido,
   textoPanico,
 } from './panicoZona';
+import { correrSinMarca, enSegundoPlano, sacarAvisos } from './panicoSalida';
 import { type Variables, base } from './sesion';
 import {
   type LugarPanico,
@@ -142,38 +143,48 @@ export async function ubicacionNuevaDePanico(
       smsEquipoHecho: true,
       ubicacionNueva: true,
     });
-    try {
-      c.executionCtx.waitUntil(avisos);
-    } catch {
-      await avisos;
-    }
+    await enSegundoPlano(c, avisos);
   }
   return { ok: true, actualizada: true };
 }
 
 async function avisarNueva(env: Env, db: D1Database, p: Panico): Promise<void> {
-  try {
-    for (const para of await correosEquipo(env, 'sistema'))
-      await enviarCorreo(env, {
-        de: 'avisos',
-        para,
-        asunto: `EMERGENCIA, ubicación nueva de la misma alerta: ${p.nombre}`,
-        texto: `Llegó una ubicación nueva de ${p.nombre} (teléfono ${p.telefono ?? 'sin teléfono'}).\n\nDónde: ${textoLugar(p.lugar ?? sinLugar(p.rol))}\n${p.referencia}\n\nEs la misma alerta, no otra.`,
-        // C-CORREO-CUPO: una emergencia nunca espera al cupo.
-        prioridad: 'indispensable',
-      }).catch((e: unknown) => console.error('pánico: correo de la ubicación nueva', e));
-    if (await smsDePanicoPermitido(db, p.usuarioId))
-      await smsEquipo(
-        env,
-        'sistema',
-        textoPanico(p, p.rol === 'repartidor' ? 'un reparto' : 'un viaje'),
-        TIPO_SMS_PANICO,
-        panicoCorto(p, p.rol === 'repartidor' ? 'un reparto' : 'un viaje'),
-      );
-  } catch (e) {
-    console.error('pánico: la ubicación nueva al equipo', e);
-  }
-  await avisarResponsableZona(env, db, p).catch((e: unknown) =>
-    console.error('pánico: la ubicación nueva al responsable de la zona', e),
+  const donde = p.rol === 'repartidor' ? 'un reparto' : 'un viaje';
+  await sacarAvisos(
+    [
+      correrSinMarca('equipo_sms', async () =>
+        (await smsDePanicoPermitido(db, p.usuarioId))
+          ? smsEquipo(env, 'sistema', textoPanico(p, donde), TIPO_SMS_PANICO, panicoCorto(p, donde))
+          : 0,
+      ),
+      avisarResponsableZona(env, db, p),
+    ],
+    () =>
+      correrSinMarca('correo', () =>
+        correoPanicoEquipo(env, {
+          asunto: `EMERGENCIA, ubicación nueva de la misma alerta: ${p.nombre}`,
+          texto: `Llegó una ubicación nueva de ${p.nombre} (teléfono ${p.telefono ?? 'sin teléfono'}).\n\nDónde: ${textoLugar(p.lugar ?? sinLugar(p.rol))}\n${p.referencia}\n\nEs la misma alerta, no otra.`,
+        }),
+      ),
   );
+}
+
+/** El correo de una emergencia a cada persona del equipo, cada uno por su cuenta. Cuántos salieron. */
+export async function correoPanicoEquipo(
+  env: Env,
+  c: { asunto: string; texto: string },
+): Promise<number> {
+  const salieron = await Promise.all(
+    (await correosEquipo(env, 'sistema')).map((para) =>
+      // C-CORREO-CUPO: una emergencia nunca espera al cupo.
+      enviarCorreo(env, { de: 'avisos', para, ...c, prioridad: 'indispensable' }).then(
+        (r) => r.ok,
+        (e: unknown) => {
+          console.error('pánico: correo al equipo', e);
+          return false;
+        },
+      ),
+    ),
+  );
+  return salieron.filter(Boolean).length;
 }
