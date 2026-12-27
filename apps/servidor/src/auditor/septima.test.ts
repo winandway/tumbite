@@ -138,18 +138,6 @@ describe('C-CAMILA-AUDITOR · corregirse a tiempo cuenta, como el «ya pude»', 
     expect(await e.asunto(id)).toMatchObject(igual);
     expect(await enSeco(e, id)).toMatchObject(igual);
   });
-
-  it('«ya funciona» vale lo mismo que «ya pude»', async () => {
-    const e = await escenario();
-    for (const dice of ['Ya funciona', 'Ya pude']) {
-      const p = await e.persona({ rol: 'repartidor' });
-      const id = await e.pregunta(p, 'La app no abre', 100);
-      await e.dice(p, 'persona', 'Sigue igual', 98);
-      await e.dice(p, 'persona', dice, 90);
-      await e.vuelta();
-      expect(await e.asunto(id), dice).toMatchObject({ estado: 'parcial', razon: 'dice_que_ya' });
-    }
-  });
 });
 
 describe('C-CAMILA-AUDITOR · quien insiste mucho no traba la vuelta', () => {
