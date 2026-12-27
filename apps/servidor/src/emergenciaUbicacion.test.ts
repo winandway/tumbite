@@ -287,6 +287,40 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que llega con las apps instalada
     expect(alResponsable()[0]).toContain('sin ubicación: no llegó la del repartidor');
   });
 
+  it.each([
+    [
+      'terminado',
+      /destino del viaje, que ya terminó hace 5 min, la ubicación del pasajero no llegó: https:\/\/\S+query=25\.79,-80\.13/,
+    ],
+    ['cancelado', /sin ubicación/],
+  ] as const)(
+    'viaje %s y el pasajero sin ubicación: nunca la del conductor, que ya no va con él',
+    async (estado, dice) => {
+      const { m, cliente, cond, id, alResponsable } = await conViaje();
+      if (estado === 'terminado') {
+        for (const paso of ['llegue', 'iniciar', 'terminar'])
+          expect(await cond.paso(id, paso), paso).toBe(200);
+        await m.DB.prepare(
+          "UPDATE viajes SET terminado_en = datetime('now', '-5 minutes') WHERE operacion_id = ?",
+        )
+          .bind(id)
+          .run();
+      } else
+        expect(
+          (await m.llamar('POST', `/datos/viajes/${id}/cancelar`, {}, cliente.token)).estado,
+        ).toBe(200);
+      await ubicar(m, cond.id, LEJOS, '-1 minutes');
+      const antes = alResponsable().length;
+      await m.llamar('POST', `/datos/viajes/${id}/emergencia`, {}, cliente.token);
+      const texto = alResponsable()[antes] ?? '';
+      expect(texto).toMatch(dice);
+      expect(texto).not.toContain('25.9,-80.3');
+      const f = (await viajes(m)).results;
+      expect(f).toHaveLength(1);
+      expect(f[0]).toMatchObject({ lat: null, lng: null, ubicacion_en: null });
+    },
+  );
+
   it('la repetición «sin atender» lleva la antigüedad de ese momento', async () => {
     const { m, admin, cliente, cond, id } = await conViaje();
     const push: { title?: string; body?: string }[] = [];

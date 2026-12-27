@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { sha256 } from './cripto';
+import type { Env } from './env';
 import { mundo } from './pruebas/ayuda';
 import { conductorDeMoto } from './pruebas/conductorMoto';
 
@@ -124,9 +126,8 @@ async function escena() {
     sms.length = celulares.length = correos.length = 0;
   };
   limpiar();
-  const enViaje = () =>
-    m.llamar('POST', `/datos/viajes/${id}/emergencia`, ORIGEN_ENVIADO, cliente.token);
-  const suelto = () => m.llamar('POST', '/datos/repartidor/emergencia', ORIGEN_ENVIADO, cond.token);
+  const enViaje = () => m.llamar('POST', `/datos/viajes/${id}/emergencia`, ENVIADA, cliente.token);
+  const suelto = () => m.llamar('POST', '/datos/repartidor/emergencia', ENVIADA, cond.token);
   const casos = async () =>
     (
       await m.DB.prepare('SELECT id, toques FROM emergencias_viaje').all<{
@@ -150,7 +151,7 @@ async function escena() {
     casos,
   };
 }
-const ORIGEN_ENVIADO = { lat: ORIGEN.lat, lng: ORIGEN.lng };
+const ENVIADA = { lat: ORIGEN.lat, lng: ORIGEN.lng };
 type Escena = Awaited<ReturnType<typeof escena>>;
 
 /** El equipo y el responsable por SMS, el responsable en su celular y los dos correos. */
@@ -294,5 +295,229 @@ describe('C-EMERGENCIA-SIN-FRENO · ningún fallo deja a nadie sin avisar', () =
     todos(e);
     await e.enViaje();
     todos(e);
+  });
+});
+
+describe('C-EMERGENCIA-SIN-FRENO · el reloj completa los avisos que no constan', () => {
+  const vuelta = async (e: Escena) => {
+    // En el servidor de antes esta pieza no existe: por eso va por nombre (solo en la rama gemela).
+    const pieza = './panicoAvisosCaso';
+    const { completarAvisosPanico } = (await import(/* @vite-ignore */ pieza)) as {
+      completarAvisosPanico: (env: Env, db: D1Database) => Promise<number>;
+    };
+    return completarAvisosPanico({ ...e.m.extra, DB: e.m.DB } as unknown as Env, e.m.DB);
+  };
+  const marcas = async (e: Escena) =>
+    Number(
+      (
+        await e.m.DB.prepare(
+          "SELECT COUNT(*) AS n FROM flex_avisos WHERE clave LIKE 'panico:%'",
+        ).first<{
+          n: number;
+        }>()
+      )?.n,
+    );
+  const envejecer = async (e: Escena, minutos: number) => {
+    for (const t of ['emergencias_viaje', 'incidentes_repartidor'])
+      await e.m.DB.prepare(`UPDATE ${t} SET creado_en = datetime('now', ?)`)
+        .bind(`-${minutos} minutes`)
+        .run();
+  };
+
+  it.each(['viaje', 'repartidor'] as const)(
+    '%s: la petición murió después de guardar: salen solos, una sola vez, sin otro toque',
+    async (tipo) => {
+      const e = await escena();
+      await (
+        tipo === 'viaje'
+          ? e.m.DB.prepare(
+              "INSERT INTO emergencias_viaje (id, operacion_id, actor_id, rol) VALUES ('caso-1', ?, ?, 'pasajero')",
+            ).bind(e.id, e.cliente.id)
+          : e.m.DB.prepare(
+              "INSERT INTO incidentes_repartidor (id, repartidor_id, tipo) VALUES ('caso-1', ?, 'emergencia')",
+            ).bind(e.cond.id)
+      ).run();
+      expect(await vuelta(e)).toBe(0); // recién guardado: todavía pueden estar saliendo
+      expect(e.sms).toHaveLength(0);
+      await envejecer(e, 1);
+      expect(await vuelta(e)).toBe(1);
+      todos(e);
+      await envejecer(e, 2);
+      expect(await vuelta(e)).toBe(0);
+      todos(e);
+    },
+  );
+
+  it.each(['enViaje', 'suelto'] as const)(
+    '%s: si todo salió, el reloj no manda ni escribe nada',
+    async (boton) => {
+      const e = await escena();
+      await (boton === 'enViaje' ? e.enViaje() : e.suelto());
+      todos(e);
+      const antes = await marcas(e);
+      await envejecer(e, 1);
+      expect(await vuelta(e)).toBe(0);
+      todos(e);
+      expect(await marcas(e)).toBe(antes);
+    },
+  );
+
+  it('suelto: el SMS del responsable falló; el reloj manda ese y ninguno más', async () => {
+    const e = await escena();
+    e.red.sms = (para) => {
+      if (para === RESPONSABLE) throw new Error('proveedor caído');
+    };
+    await e.suelto();
+    expect(e.sms).toEqual([EQUIPO]);
+    e.limpiar();
+    e.red.sms = undefined;
+    await envejecer(e, 1);
+    expect(await vuelta(e)).toBe(1);
+    expect(e.sms).toEqual([RESPONSABLE]);
+    expect([...e.celulares, ...e.correos]).toEqual([]);
+  });
+
+  it('si no se pudo anotar que salieron, el segundo toque los repite: mejor dos que ninguno', async () => {
+    const e = await escena();
+    e.rota.sql = "'panico_salio'";
+    await e.enViaje();
+    todos(e);
+    e.limpiar();
+    e.rota.sql = '';
+    await envejecer(e, 1);
+    await e.enViaje();
+    todos(e);
+  });
+});
+
+describe('C-EMERGENCIA-SIN-FRENO · el viaje ya no es suyo o ya no está activo', () => {
+  const delConductor = (e: Escena, id: string) =>
+    e.m.llamar('POST', `/datos/conductor/operaciones/${id}/emergencia`, ENVIADA, e.cond.token);
+  const sueltas = async (e: Escena) =>
+    (
+      await e.m.DB.prepare(
+        "SELECT repartidor_id, pedido_id FROM incidentes_repartidor WHERE tipo = 'emergencia'",
+      ).all<{ repartidor_id: string; pedido_id: string | null }>()
+    ).results;
+
+  const enElViaje = async (e: Escena) =>
+    (
+      await e.m.DB.prepare('SELECT operacion_id, actor_id FROM emergencias_viaje').all<{
+        operacion_id: string;
+        actor_id: string;
+      }>()
+    ).results;
+  /** El conductor termina el viaje y pasan esos minutos. */
+  const terminado = async (e: Escena, minutos: number) => {
+    for (const paso of ['llegue', 'iniciar', 'terminar'])
+      expect(await e.cond.paso(e.id, paso), paso).toBe(200);
+    for (const [t, col] of [
+      ['asignaciones_operacion', 'fin'],
+      ['viajes', 'terminado_en'],
+    ])
+      await e.m.DB.prepare(`UPDATE ${t} SET ${col} = datetime('now', ?) WHERE operacion_id = ?`)
+        .bind(`-${minutos} minutes`, e.id)
+        .run();
+    e.limpiar();
+  };
+
+  it('conductor: acaba de soltar el viaje: el caso queda en ese viaje, avisa y puede contestar', async () => {
+    const e = await escena();
+    expect(await e.cond.paso(e.id, 'liberar', { motivo: 'Prueba' })).toBe(200);
+    e.limpiar();
+    const r = await delConductor(e, e.id);
+    expect(r.estado).toBe(200);
+    expect(await enElViaje(e)).toEqual([{ operacion_id: e.id, actor_id: e.cond.id }]);
+    todos(e);
+    const contesta = await e.m.llamar(
+      'POST',
+      `/datos/conductor/operaciones/${e.id}/emergencia/${r.datos.panicoId}/respuesta`,
+      { respuesta: 'bien' },
+      e.cond.token,
+    );
+    expect(contesta.estado).toBe(200);
+  });
+
+  it.each([
+    [29, true],
+    [31, false],
+  ] as const)('conductor: terminó hace %i minutos: en el viaje, %s', async (minutos, si) => {
+    const e = await escena();
+    await terminado(e, minutos);
+    const r = await delConductor(e, e.id);
+    expect(r.estado).toBe(200);
+    expect(await enElViaje(e)).toHaveLength(si ? 1 : 0);
+    expect(await sueltas(e)).toEqual(si ? [] : [{ repartidor_id: e.cond.id, pedido_id: null }]);
+    todos(e);
+    if (!si) {
+      expect(r.datos).toEqual({ numero: '911' });
+      expect(e.correos.join(' ')).not.toContain(e.id);
+    }
+  });
+
+  it('conductor: un viaje que nunca llevó: su emergencia sale suelta y ese viaje no se toca ni se nombra', async () => {
+    const e = await escena();
+    await e.m.DB.prepare('DELETE FROM asignaciones_operacion WHERE operacion_id = ?')
+      .bind(e.id)
+      .run();
+    const r = await delConductor(e, e.id);
+    expect(r.estado).toBe(200);
+    expect(await enElViaje(e)).toEqual([]);
+    expect(await sueltas(e)).toEqual([{ repartidor_id: e.cond.id, pedido_id: null }]);
+    todos(e);
+    expect(e.correos.join(' ')).not.toContain(e.id);
+  });
+
+  it('pasajero: su viaje recién terminado sí; el de otra persona, nunca; sin sesión, 401', async () => {
+    const e = await escena();
+    await terminado(e, 10);
+    const otro = await e.m.cuenta('cliente', 'Otra Persona');
+    e.limpiar();
+    const ruta = `/datos/viajes/${e.id}/emergencia`;
+    expect((await e.m.llamar('POST', ruta, ENVIADA, otro.token)).estado).toBe(404);
+    expect((await e.m.crudo(ruta, { method: 'POST' })).status).toBe(401);
+    expect(await enElViaje(e)).toEqual([]);
+    expect(e.sms).toHaveLength(0);
+    expect((await e.m.llamar('POST', ruta, ENVIADA, e.cliente.token)).estado).toBe(200);
+    expect(await enElViaje(e)).toEqual([{ operacion_id: e.id, actor_id: e.cliente.id }]);
+    todos(e);
+  });
+
+  it.each([
+    [29, 200],
+    [31, 404],
+  ] as const)('enlace: el viaje terminó hace %i minutos: responde %i', async (minutos, estado) => {
+    const e = await escena();
+    await terminado(e, minutos);
+    const codigo = 'c'.repeat(43);
+    await e.m.DB.prepare("UPDATE viajes SET pasajero_nombre = 'Rosa' WHERE operacion_id = ?")
+      .bind(e.id)
+      .run();
+    await e.m.DB.prepare(
+      "INSERT INTO viajes_compartidos (huella, operacion_id, creado_por, motivo) VALUES (?, ?, ?, 'tercero')",
+    )
+      .bind(await sha256(codigo), e.id, e.cliente.id)
+      .run();
+    const tocar = (c: string) =>
+      e.m.crudo(`/datos/publico/viaje/${c}/emergencia`, { method: 'POST' });
+    expect((await tocar('x'.repeat(43))).status).toBe(404); // nunca existió
+    expect((await tocar(codigo)).status).toBe(estado);
+    expect(await enElViaje(e)).toHaveLength(estado === 200 ? 1 : 0);
+    if (estado === 200) todos(e);
+    else expect(e.sms).toHaveLength(0);
+  });
+});
+
+describe('C-EMERGENCIA-SIN-FRENO · un aviso que lanza queda en el registro', () => {
+  it('se anota y los demás salen', async () => {
+    const { sacarAvisos } = await import('./panicoSalida');
+    const registro = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let correo = false;
+    await sacarAvisos([Promise.reject(new Error('sin destinos'))], async () => {
+      correo = true;
+    });
+    expect(correo).toBe(true);
+    expect(registro.mock.calls.flat().map(String).join(' ')).toContain('sin destinos');
+    registro.mockRestore();
   });
 });
