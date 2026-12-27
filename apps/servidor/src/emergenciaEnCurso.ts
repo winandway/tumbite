@@ -34,15 +34,20 @@ export function minutosDeValor(valor: string | null | undefined): number {
   return valor && Number.isInteger(n) && n >= min && n <= max ? n : EMERGENCIA_EN_CURSO_MIN;
 }
 
-async function desdeCuando(db: D1Database): Promise<string> {
-  const f = await db
-    .prepare('SELECT valor FROM config WHERE clave = ?')
-    .bind(CLAVE_EN_CURSO_MIN)
-    .first<{ valor: string }>()
-    .catch((e: unknown) => {
-      console.error('emergencia: los minutos de «en curso»; van los de fábrica', String(e));
-      return null;
-    });
+/** «-30 minutes», con los minutos de Configuración. Nunca lanza ni se cuelga: van los de fábrica. */
+export async function ventanaEnCurso(db: D1Database): Promise<string> {
+  const f = await conLimite(
+    db
+      .prepare('SELECT valor FROM config WHERE clave = ?')
+      .bind(CLAVE_EN_CURSO_MIN)
+      .first<{ valor: string }>()
+      .catch((e: unknown) => {
+        console.error('emergencia: los minutos de «en curso»; van los de fábrica', String(e));
+        return null;
+      }),
+    ESPERA_MS / 2,
+    null,
+  );
   return `-${minutosDeValor(f?.valor)} minutes`;
 }
 
@@ -79,7 +84,7 @@ export const enCursoConductor = (
                 ?3 IS NULL OR EXISTS (SELECT 1 FROM pedidos WHERE id = ?3)
              OR EXISTS (SELECT 1 FROM operaciones WHERE id = ?3) AS conocido`,
       )
-      .bind(conductorId, await desdeCuando(db), pedidoId ?? null)
+      .bind(conductorId, await ventanaEnCurso(db), pedidoId ?? null)
       .first<{ hay: number; conocido: number }>();
     if (!f) return EN_CURSO.noSeSupo;
     if (Number(f.hay)) return EN_CURSO.si;
@@ -97,7 +102,7 @@ export const enCursoViaje = (db: D1Database, operacionId: string): Promise<EnCur
               AND (o.estado_general IN ('pago_pendiente', 'buscando', 'asignada', 'en_curso')
                    OR COALESCE(v.terminado_en, o.actualizado_en) >= datetime('now', ?2))) AS hay`,
       )
-      .bind(operacionId, await desdeCuando(db))
+      .bind(operacionId, await ventanaEnCurso(db))
       .first<{ hay: number }>();
     if (!f) return EN_CURSO.noSeSupo;
     return Number(f.hay) ? EN_CURSO.si : EN_CURSO.no;
@@ -200,13 +205,19 @@ export const senalSql = (t: string, conRespuesta: boolean) =>
   })`;
 
 /**
- * En la franja roja del panel: sin cerrar, del último día, con algo en curso (o pidió ayuda) y que nadie
+ * Nadie la ha tomado desde su última señal: si vuelve a tocar o pide ayuda después, otra vez cuenta.
+ */
+export const sinTomarSql = (t: string, conRespuesta: boolean) =>
+  `(${t}.tomada_en IS NULL OR ${t}.tomada_en < ${senalSql(t, conRespuesta)})`;
+
+/**
+ * En la franja roja del panel: sin cerrar, con señal en el último día, con algo en curso (o pidió ayuda) y que nadie
  * ha tomado desde su última señal. Los de antes (`en_curso` vacío) nunca entran.
  */
 export const enFranjaSql = (t: string, conRespuesta: boolean) =>
-  `${t}.atendida_en IS NULL AND ${t}.creado_en >= datetime('now', '-1 day')
+  `${t}.atendida_en IS NULL AND ${senalSql(t, conRespuesta)} >= datetime('now', '-1 day')
    AND (${t}.en_curso IN (1, 2)${conRespuesta ? ` OR (${t}.en_curso = 0 AND ${t}.respuesta = 'ayuda')` : ''})
-   AND (${t}.tomada_en IS NULL OR ${t}.tomada_en < ${senalSql(t, conRespuesta)})`;
+   AND ${sinTomarSql(t, conRespuesta)}`;
 
 /** Y además suena: solo los primeros 30 minutos desde esa señal. */
 export const recienteSql = (t: string, conRespuesta: boolean) =>

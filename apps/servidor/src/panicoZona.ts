@@ -1,4 +1,6 @@
 import type { Env } from './env';
+import { SQL_QUIEN_VA } from './panicoQuienVa';
+import { SQL_BIEN_DESPUES } from './panicoRespuesta';
 import { correosEquipo, smsEquipo } from './avisosEquipo';
 import { baseCentral } from './celdas';
 import { type Idioma, notificar } from './notificaciones';
@@ -7,7 +9,9 @@ import { avisarLinea } from './lineas';
 import { LINEAS_CON_JEFE_ACTIVAS } from '@tumbite/compartido';
 import { enviarSms, telefonoE164 } from './sms';
 import { cortoPanico } from './smsVenezuelaTextos';
-import { enFranjaSql, recienteSql, senalSql } from './emergenciaEnCurso';
+import { conRespaldo } from './emergenciaColumnas';
+import { enFranjaSql, recienteSql, senalSql, sinTomarSql } from './emergenciaEnCurso';
+import { type Correr, correrSinMarca, sinFrenar } from './panicoSalida';
 import { correoNoDePruebaSql } from './correosDePrueba';
 import {
   type LugarPanico,
@@ -31,6 +35,8 @@ import {
  * única excepción (los demás SMS a Venezuela siguen apagados por costo). Nunca frena la operación.
  */
 export const TIPO_SMS_PANICO = 'equipo_panico';
+/** «Necesito ayuda» confirmado: cupo reservado, aparte del tope del día de los toques sin confirmar. */
+export const TIPO_SMS_AYUDA = 'equipo_panico_ayuda';
 
 export type Panico = {
   /** Quien tocó el botón (el envío queda registrado a su nombre en sms_enviados). */
@@ -57,6 +63,8 @@ export type Panico = {
   smsEquipoHecho?: boolean;
   /** El número de emergencias que la app YA abrió («911»). Se dice «abrió la llamada», nunca «llamó». */
   llamadaAbierta?: string | null;
+  /** Contestó «Necesito ayuda»: el aviso al celular lo dice en el título. */
+  pideAyuda?: boolean;
 };
 
 const ROL: Record<Panico['rol'], string> = {
@@ -88,18 +96,19 @@ export function avisoPanico(p: Panico, zona: string | null, i: Idioma) {
       cuerpo:
         i === 'en'
           ? `Same alert from ${ROL_EN[p.rol]} ${quien} (phone ${tel}). Now: ${textoLugar(lugar, i)}`
-          : `La misma alerta de ${ROL[p.rol]} ${quien} (tel. ${tel}). Ahora: ${textoLugar(lugar, i)}`,
+          : `La misma alerta del ${p.rol} ${quien} (tel. ${tel}). Ahora: ${textoLugar(lugar, i)}`,
       canal: 'panico' as const,
       datos: { tipo: 'panico', ...(p.panicoId ? { panicoId: p.panicoId } : {}) },
     };
+  const confirma = p.pideAyuda ? (i === 'en' ? ' · asks for help' : ' · pide ayuda') : '';
   return {
     titulo:
       i === 'en'
         ? zona
-          ? `PANIC in ${zona}`
+          ? `PANIC in ${zona}${confirma}`
           : 'PANIC: someone needs help'
         : zona
-          ? `PÁNICO en ${zona}`
+          ? `PÁNICO en ${zona}${confirma}`
           : 'PÁNICO: alguien pide ayuda',
     cuerpo:
       i === 'en'
@@ -212,10 +221,24 @@ export async function saludPanicoDestino(_env: Env, db: D1Database): Promise<'ok
   return f ? 'ok' : 'error';
 }
 
+/** El mismo aviso en un solo SMS (+58), con de quién es la ubicación y de cuándo. */
+export const panicoCorto = (p: Panico, zona: string) =>
+  cortoPanico(
+    {
+      ...(p.lugar ?? sinLugar(p.rol)),
+      nombre: p.nombre,
+      telefono: p.telefono,
+      ubicacionNueva: p.ubicacionNueva,
+      llamadaAbierta: p.llamadaAbierta,
+    },
+    ROL[p.rol],
+    zona,
+  );
+
 export function textoPanico(p: Panico, zona: string): string {
   const lugar = p.lugar ?? sinLugar(p.rol);
   if (p.ubicacionNueva)
-    return `Divoox PÁNICO en ${zona}, ubicación nueva de la misma alerta de ${ROL[p.rol]} ${p.nombre || 'sin nombre'} (tel. ${p.telefono || 'sin teléfono'}): ${textoLugar(lugar)}`;
+    return `Divoox PÁNICO en ${zona}, ubicación nueva de la misma alerta del ${p.rol} ${p.nombre || 'sin nombre'} (tel. ${p.telefono || 'sin teléfono'}): ${textoLugar(lugar)}`;
   const base = [
     `Divoox PÁNICO en ${zona}: ${ROL[p.rol]} ${p.nombre || 'sin nombre'}`,
     `tel. ${p.telefono || 'sin teléfono'} pidió ayuda${p.llamadaAbierta ? ` y abrió la llamada al ${p.llamadaAbierta}` : ''}.`,
@@ -262,8 +285,70 @@ export async function smsDePanicoPermitido(db: D1Database, usuarioId: string): P
   return permitido;
 }
 
+/** Cada vez que un caso pasa a «Necesito ayuda» queda una marca: con ellas se cuenta el límite de abajo. */
+export const vueltaDeAyudaSql = `INSERT INTO flex_avisos (clave, usuario_id, tipo)
+  SELECT 'panico:' || id || ':ayuda:' || lower(hex(randomblob(8))), actor_id, 'panico_vuelta'
+    FROM emergencias_viaje WHERE id = ? AND (respuesta IS NOT 'ayuda' OR atendida_en IS NOT NULL OR ${SQL_BIEN_DESPUES})`;
+
+/** Con SMS, como mucho tantas peticiones de ayuda de un caso al día y de una persona por hora. */
+export const AYUDAS_CON_SMS = 3;
+/** Y de una persona al día, con todos sus casos: el proveedor de Venezuela tiene un tope diario para todos. */
+export const AYUDAS_CON_SMS_DIA = 6;
+
+/**
+ * C-AYUDA-DESPUES-DE-RESPONDER: la ayuda confirmada tiene su propio cupo de SMS (ni los 40 del día ni los
+ * toques sin confirmar se lo quitan), y lo que la frena es la persona y el caso: quien alterna «bien» y
+ * «ayuda» deja de mandar SMS y no toca el cupo de nadie más. El aviso al celular y el rojo salen siempre.
+ */
+export async function ayudaPorSmsPermitida(
+  db: D1Database,
+  usuarioId: string,
+  casoId: string,
+): Promise<boolean> {
+  const f = await db
+    .prepare(
+      `SELECT (SELECT COUNT(*) FROM flex_avisos WHERE clave > 'panico:' || ?2 || ':ayuda:'
+                  AND clave < 'panico:' || ?2 || ':ayuda;' AND creado_en >= datetime('now', '-1 day')) AS caso,
+              COUNT(*) AS dia, COALESCE(SUM(a.creado_en >= datetime('now', '-1 hour')), 0) AS hora
+         FROM emergencias_viaje e CROSS JOIN flex_avisos a
+        WHERE e.actor_id = ?1 AND a.clave > 'panico:' || e.id || ':ayuda:'
+          AND a.clave < 'panico:' || e.id || ':ayuda;' AND a.creado_en >= datetime('now', '-1 day')`,
+    )
+    .bind(usuarioId, casoId)
+    .first<{ caso: number; dia: number; hora: number }>()
+    .catch((e: unknown) => {
+      // Si no se puede contar, el SMS sale: ante la duda, que la ayuda llegue.
+      console.error('pánico: no se pudo contar las peticiones de ayuda', String(e));
+      return null;
+    });
+  return (
+    Math.max(Number(f?.caso ?? 0), Number(f?.hora ?? 0)) <= AYUDAS_CON_SMS &&
+    Number(f?.dia ?? 0) <= AYUDAS_CON_SMS_DIA
+  );
+}
+
+/** Con qué tipo sale el SMS de este pánico, o nada si la persona pasó su límite. */
+export async function tipoDeSms(
+  db: D1Database,
+  p: { usuarioId: string; panicoId?: string | null; pideAyuda?: boolean },
+): Promise<string | null> {
+  if (p.pideAyuda && p.panicoId)
+    return (await ayudaPorSmsPermitida(db, p.usuarioId, p.panicoId)) ? TIPO_SMS_AYUDA : null;
+  return (await smsDePanicoPermitido(db, p.usuarioId)) ? TIPO_SMS_PANICO : null;
+}
+
+/** La zona de ese punto; si no se puede leer, el pánico sigue sin zona (va al equipo central). */
+const zonaDelLugar = (db: D1Database, lat: number, lng: number) =>
+  sinFrenar('la zona del lugar', async () => (await zonaPara(db, lat, lng, false))?.id ?? null);
+
 /** Avisa al responsable de la zona. Devuelve cuántos avisos salieron (SMS + celular). */
-export async function avisarResponsableZona(env: Env, db: D1Database, p: Panico): Promise<number> {
+export async function avisarResponsableZona(
+  env: Env,
+  db: D1Database,
+  p: Panico,
+  /** C-EMERGENCIA-SIN-FRENO: el SMS y el aviso al celular, cada uno con su respaldo (y su marca). */
+  correr: Correr = correrSinMarca,
+): Promise<number> {
   // C-LINEAS-TAXI: si el conductor está en una línea, el líder y el segundo contacto reciben el aviso además
   // del responsable de la zona (más avisos, nunca menos). Si falla, la emergencia sigue su camino.
   // C-MODELO-GERENTE-ZONA: sin líneas con jefe, la emergencia ya no le llega al jefe de una línea; sigue
@@ -285,59 +370,57 @@ export async function avisarResponsableZona(env: Env, db: D1Database, p: Panico)
   const zonaId =
     p.zonaId ??
     (p.lugar?.lat != null && p.lugar.lng != null
-      ? ((await zonaPara(db, p.lugar.lat, p.lugar.lng, false))?.id ?? null)
+      ? await zonaDelLugar(db, p.lugar.lat, p.lugar.lng)
       : null);
   const d = await destinosPanico(env, db, zonaId);
-  let enviados = 0;
-  const conSms = await smsDePanicoPermitido(db, p.usuarioId);
-  if (d.telefono) {
-    if (
-      conSms &&
-      (await enviarSms(env, db, {
-        usuarioId: p.usuarioId,
-        pedidoId: null,
-        tipo: TIPO_SMS_PANICO,
-        telefono: d.telefono,
-        texto: textoPanico(p, d.zona ?? ''),
-        textoCorto: cortoPanico(
-          {
-            ...(p.lugar ?? sinLugar(p.rol)),
-            nombre: p.nombre,
-            telefono: p.telefono,
-            ubicacionNueva: p.ubicacionNueva,
-            llamadaAbierta: p.llamadaAbierta,
-          },
-          ROL[p.rol],
-          d.zona ?? '',
-        ),
-      }))
-    )
-      enviados++;
-  } else {
-    // C-PANICO-CENTRAL: sin responsable con teléfono, el pánico NO se queda sin nadie: va al equipo
-    // central (SMS si el que llama no lo mandó ya, y aviso al celular abajo). El canario lo marca.
-    console.error(`pánico: la zona ${zonaId ?? 'desconocida'} no tiene responsable con teléfono`);
-    if (!p.smsEquipoHecho && conSms)
-      enviados += await smsEquipo(
+  const sms = async () => {
+    if (!d.telefono) {
+      // C-PANICO-CENTRAL: sin responsable con teléfono, el pánico NO se queda sin nadie: va al equipo
+      // central (SMS si el que llama no lo mandó ya, y aviso al celular abajo). El canario lo marca.
+      console.error(`pánico: la zona ${zonaId ?? 'desconocida'} no tiene responsable con teléfono`);
+      if (p.smsEquipoHecho) return null;
+    }
+    const tipo = await tipoDeSms(db, p);
+    if (!tipo) return null;
+    if (!d.telefono)
+      return smsEquipo(
         env,
         'sistema',
         textoPanico(p, d.zona ?? 'una zona sin responsable'),
-        TIPO_SMS_PANICO,
-      ).catch((e: unknown) => {
-        console.error('pánico: SMS al equipo central', String(e));
-        return 0;
-      });
-  }
+        tipo,
+        panicoCorto(p, d.zona ?? 'sin responsable'),
+      );
+    return Number(
+      await enviarSms(env, db, {
+        usuarioId: p.usuarioId,
+        pedidoId: null,
+        tipo,
+        telefono: d.telefono,
+        texto: textoPanico(p, d.zona ?? ''),
+        textoCorto: panicoCorto(p, d.zona ?? ''),
+      }),
+    );
+  };
   // C-BASE-POR-PAIS: el aviso al celular del equipo central sale de la central (allí están sus
   // aparatos); el del responsable de la zona, de la base de la zona.
   const dbAviso = d.central ? (baseCentral(env) ?? db) : db;
-  for (const u of d.usuarios) {
-    const r = await notificar(env, dbAviso, u, (i) => avisoPanico(p, d.zona, i)).catch(() => ({
-      enviados: 0,
-    }));
-    enviados += r.enviados;
-  }
-  return enviados + deLinea;
+  const celular = async () => {
+    const salieron = await Promise.all(
+      d.usuarios.map((u) =>
+        notificar(env, dbAviso, u, (i) => avisoPanico(p, d.zona, i)).catch((e: unknown) => {
+          console.error('pánico: aviso al celular', String(e));
+          return { enviados: 0, telefonos: 1 };
+        }),
+      ),
+    );
+    const enviados = salieron.reduce((n, r) => n + r.enviados, 0);
+    return enviados || (salieron.some((r) => r.telefonos) ? 0 : null);
+  };
+  const [porSms, porCelular] = await Promise.all([
+    correr('zona_sms', sms),
+    correr('zona_celular', celular),
+  ]);
+  return (porSms ?? 0) + (porCelular ?? 0) + deLinea;
 }
 
 /**
@@ -366,45 +449,94 @@ type Abierto = {
   c_lat: number | null;
   c_lng: number | null;
   c_en: string | null;
+  /** 1 = no es del conductor: es el destino del viaje, que ya terminó. */
+  c_destino: number;
   referencia: string;
   minutos: number;
 };
 
+/** Desde cuándo cuenta un caso: cuando se tocó o, si después pidió ayuda, desde entonces. */
+export const desdeSql = (e: string) =>
+  `MAX(${e}.creado_en, COALESCE((SELECT r.creado_en FROM flex_avisos r WHERE r.clave = 'panico:' || ${e}.id || ':reabierta'), ''))`;
+
+/** Con el viaje terminado, el conductor ya no va con el pasajero (igual que `ubicacionGuardada`). */
+const conductorOdestino = (conductor: string, destino: string) =>
+  `CASE WHEN e.rol = 'pasajero' AND v.estado = 'terminado' AND v.terminado_en >= datetime('now', '-1 day') THEN ${destino}
+        WHEN e.rol = 'pasajero' AND v.estado IN ('terminado', 'cancelado', 'no_show') THEN NULL ELSE ${conductor} END`;
+
 /**
- * Los pánicos de los últimos minutos sin atender ni abiertos por nadie. Con `solo`, ese y nada más, aunque
- * alguien ya haya abierto el aviso (la persona volvió a tocar el botón: `avisarOtroToque`).
+ * Los pánicos de los últimos minutos sin atender, que nadie ha tomado ni abierto, con algo en curso o que
+ * pidieron ayuda. Con `solo`, ese y nada más, aunque alguien ya haya abierto el aviso (`avisarOtroToque`).
  */
-async function panicosAbiertos(db: D1Database, solo?: string): Promise<Abierto[]> {
-  const cuales = (t: 'e' | 'i') =>
-    solo
-      ? `${t}.id = ?`
-      : `${t}.creado_en >= datetime('now', ?) AND ${t}.tomada_en IS NULL
-          AND (COALESCE(${t}.en_curso, 1) <> 0${t === 'e' ? " OR e.respuesta = 'ayuda'" : ''})
-          AND NOT EXISTS (SELECT 1 FROM flex_avisos f WHERE f.clave = 'panico:' || ${t}.id || ':visto')`;
-  const valor = solo ?? `-${VENTANA_MIN} minutes`;
-  const { results } = await db
-    .prepare(
-      `SELECT e.id, e.actor_id AS actor, e.rol, o.zona_id AS zona, u.nombre, u.telefono, e.lat, e.lng, e.ubicacion_en,
-              d.lat AS c_lat, d.lng AS c_lng, d.ubicacion_en AS c_en,
-              'Viaje ' || e.operacion_id AS referencia,
-              CAST((julianday('now') - julianday(e.creado_en)) * 1440 AS INTEGER) AS minutos
+const sqlAbiertos = (
+  solo: boolean,
+) => `SELECT e.id, e.actor_id AS actor, e.rol, o.zona_id AS zona, ${SQL_QUIEN_VA}, e.lat, e.lng, e.ubicacion_en AS ubicacion_en,
+              ${conductorOdestino('d.lat', 'v.destino_lat')} AS c_lat,
+              ${conductorOdestino('d.lng', 'v.destino_lng')} AS c_lng,
+              ${conductorOdestino('d.ubicacion_en', 'v.terminado_en')} AS c_en,
+              ${conductorOdestino('0', '1')} AS c_destino,
+              CAST((julianday('now') - julianday(${desdeSql('e')})) * 1440 AS INTEGER) AS minutos
          FROM emergencias_viaje e JOIN operaciones o ON o.id = e.operacion_id
          JOIN usuarios u ON u.id = e.actor_id
-         LEFT JOIN repartidores d ON d.usuario_id = o.conductor_id
-        WHERE e.atendida_en IS NULL AND ${cuales('e')}
+         LEFT JOIN repartidores d ON d.usuario_id = CASE WHEN e.rol = 'conductor' THEN e.actor_id ELSE o.conductor_id END
+         LEFT JOIN viajes v ON v.operacion_id = o.id
+        WHERE e.atendida_en IS NULL AND ${
+          solo
+            ? 'e.id = ?'
+            : `${desdeSql('e')} >= datetime('now', ?) AND ${sinTomarSql('e', true)}
+          AND (COALESCE(e.en_curso, 1) <> 0 OR e.respuesta = 'ayuda')
+          AND NOT EXISTS (SELECT 1 FROM flex_avisos f WHERE f.clave = 'panico:' || e.id || ':visto')`
+        }
        UNION ALL
-       SELECT i.id, i.repartidor_id, 'repartidor', d.zona_id, u.nombre, u.telefono, i.lat, i.lng, i.ubicacion_en,
-              d.lat, d.lng, d.ubicacion_en,
-              CASE WHEN i.pedido_id IS NULL THEN '' ELSE 'Pedido ' || i.pedido_id END,
+       SELECT i.id, i.repartidor_id, 'repartidor', d.zona_id, u.nombre, u.telefono,
+              CASE WHEN i.pedido_id IS NULL THEN '' ELSE 'Pedido ' || i.pedido_id END, i.lat, i.lng, i.ubicacion_en AS ubicacion_en,
+              d.lat, d.lng, d.ubicacion_en, 0,
               CAST((julianday('now') - julianday(i.creado_en)) * 1440 AS INTEGER)
          FROM incidentes_repartidor i JOIN usuarios u ON u.id = i.repartidor_id
          LEFT JOIN repartidores d ON d.usuario_id = i.repartidor_id
-        WHERE i.tipo = 'emergencia' AND i.atendida_en IS NULL AND ${cuales('i')}
-       LIMIT 20`,
-    )
-    .bind(valor, valor)
-    .all<Abierto>();
-  return results;
+        WHERE i.tipo = 'emergencia' AND i.atendida_en IS NULL AND ${
+          solo
+            ? 'i.id = ?'
+            : `i.creado_en >= datetime('now', ?)
+          AND ${sinTomarSql('i', false)} AND COALESCE(i.en_curso, 1) <> 0
+          AND NOT EXISTS (SELECT 1 FROM flex_avisos f WHERE f.clave = 'panico:' || i.id || ':visto')`
+        }
+       LIMIT 20`;
+
+const panicosAbiertos = (db: D1Database, solo?: string): Promise<Abierto[]> =>
+  conRespaldo('los pánicos abiertos', sqlAbiertos(solo !== undefined), async (sql) => {
+    const valor = solo ?? `-${VENTANA_MIN} minutes`;
+    return (await db.prepare(sql).bind(valor, valor).all<Abierto>()).results;
+  });
+
+/**
+ * C-AYUDA-DESPUES-DE-RESPONDER (27 dic 2026) — todos los países. La persona confirma que necesita ayuda:
+ * la insistencia empieza de nuevo (2, 4 y 6 minutos) y el caso cuenta como de ahora, aunque sea de hace
+ * días o alguien hubiera abierto el primer aviso.
+ */
+export async function reiniciarInsistencia(db: D1Database, id: string): Promise<void> {
+  await db.batch([
+    db
+      .prepare('DELETE FROM flex_avisos WHERE clave IN (?, ?, ?, ?, ?)')
+      .bind(
+        clavePanicoVisto(id),
+        `panico:${id}:ayuda`,
+        ...PANICO_REPETIR_MIN.map((_, i) => `panico:${id}:${i + 1}`),
+      ),
+    db
+      .prepare(
+        `INSERT OR REPLACE INTO flex_avisos (clave, usuario_id, tipo)
+         SELECT 'panico:' || id || ':reabierta', actor_id, 'panico_reabierto' FROM emergencias_viaje WHERE id = ?`,
+      )
+      .bind(id),
+    // El turno de completar avisos es de esta ayuda: el reloj no manda los mismos a la vez.
+    db
+      .prepare(
+        `INSERT OR REPLACE INTO flex_avisos (clave, usuario_id, tipo)
+         SELECT 'panico:' || id || ':completa', actor_id, 'panico_completa' FROM emergencias_viaje WHERE id = ?`,
+      )
+      .bind(id),
+  ]);
 }
 
 /** El mismo aviso al celular otra vez, a los mismos destinos (nunca otro SMS). Devuelve a cuántos. */
@@ -423,7 +555,7 @@ async function avisarDeNuevo(
     telefono: a.telefono,
     lugar: elegirLugar(
       { lat: a.lat, lng: a.lng, edadS: edadDe(a.ubicacion_en) },
-      { lat: a.c_lat, lng: a.c_lng, en: a.c_en },
+      { lat: a.c_lat, lng: a.c_lng, en: a.c_en, destino: a.c_destino },
       a.rol,
     ),
     referencia: a.referencia,
@@ -454,25 +586,15 @@ async function avisarDeNuevo(
 /**
  * C-EMERGENCIA-CONDUCTOR-SE-ATIENDE (26 dic 2026): la persona volvió a tocar el botón y su caso sigue sin
  * atender. Vuelve a avisar en ese momento al celular de los mismos destinos, aunque alguno ya haya
- * abierto el primer aviso. Sin otro SMS ni otro correo. Con `pideAyuda`, lo mismo para quien había tocado
- * sin nada en curso y ahora contestó «Necesito ayuda»: a su zona no le había llegado ningún aviso.
+ * abierto el primer aviso. Sin otro SMS ni otro correo.
  */
-export async function avisarOtroToque(
-  env: Env,
-  db: D1Database,
-  id: string,
-  pideAyuda = false,
-): Promise<number> {
+export async function avisarOtroToque(env: Env, db: D1Database, id: string): Promise<number> {
   let avisados = 0;
   for (const a of await panicosAbiertos(db, id))
-    avisados += await avisarDeNuevo(
-      env,
-      db,
-      a,
-      pideAyuda
-        ? { es: 'dice que necesita ayuda', en: 'says they need help' }
-        : { es: 'volvió a tocar el botón', en: 'pressed the button again' },
-    );
+    avisados += await avisarDeNuevo(env, db, a, {
+      es: 'volvió a tocar el botón',
+      en: 'pressed the button again',
+    });
   return avisados;
 }
 
@@ -548,9 +670,9 @@ export async function marcarPanicoVisto(
  * minutos. Sin nada en curso, ni sirena ni franja: el caso espera en la lista.
  */
 export async function panicosSinAtender(db: D1Database) {
-  const f = await db
-    .prepare(
-      `WITH abiertos AS (
+  const f = await conRespaldo(
+    'los pánicos sin atender',
+    `WITH abiertos AS (
          SELECT ${senalSql('e', true)} AS en, ${recienteSql('e', true)} AS suena,
                 e.respuesta = 'ayuda' OR (e.escalada_en IS NOT NULL AND COALESCE(e.respuesta, '') <> 'bien') AS rojo
            FROM emergencias_viaje e WHERE ${enFranjaSql('e', true)}
@@ -563,18 +685,19 @@ export async function panicosSinAtender(db: D1Database) {
               COALESCE(MAX(CASE WHEN suena THEN en END), MAX(en)) AS ultimo,
               -- C-PANICO-PREGUNTA: en la MISMA lectura (sin consultas nuevas por minuto), los que llevan
               -- 2 minutos sin respuesta y no han subido.
-              (SELECT COUNT(*) FROM emergencias_viaje WHERE atendida_en IS NULL
-                 AND creado_en >= datetime('now', '-1 day') AND creado_en <= datetime('now', '-2 minutes')
-                 AND respuesta IS NULL AND escalada_en IS NULL AND COALESCE(en_curso, 1) <> 0) AS por_subir
+              (SELECT COUNT(*) FROM emergencias_viaje e WHERE e.atendida_en IS NULL
+                 AND e.creado_en >= datetime('now', '-1 day') AND e.creado_en <= datetime('now', '-2 minutes')
+                 AND e.respuesta IS NULL AND e.escalada_en IS NULL AND COALESCE(e.en_curso, 1) <> 0) AS por_subir
          FROM abiertos`,
-    )
-    .first<{
-      cantidad: number;
-      suenan: number | null;
-      en_rojo: number | null;
-      ultimo: string | null;
-      por_subir: number;
-    }>();
+    (sql) =>
+      db.prepare(sql).first<{
+        cantidad: number;
+        suenan: number | null;
+        en_rojo: number | null;
+        ultimo: string | null;
+        por_subir: number;
+      }>(),
+  );
   return {
     cantidad: Number(f?.cantidad ?? 0),
     suenan: Number(f?.suenan ?? 0),

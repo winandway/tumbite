@@ -87,6 +87,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-AVISOS-ZONA-LOCALES](docs/candados/C-AVISOS-ZONA-LOCALES.md) · C-AVISOS-ZONA-LOCALES · Los avisos de una zona los resuelve su equipo local; al centro solo sube lo que nadie atendió (12 dic 2026, Richard por Gerencia) — todos los países · servidor y panel
 - [C-AVISOS](docs/candados/C-AVISOS.md) · C-AVISOS — Los cinco correos automáticos (11 oct 2026)
 - [C-AYUDA-AQUI](docs/candados/C-AYUDA-AQUI.md) · C-AYUDA-AQUI — el «?» al lado de cada parte del superadmin que tiene explicación (16 nov 2026, Richard) — todos los países
+- [C-AYUDA-DESPUES-DE-RESPONDER](docs/candados/C-AYUDA-DESPUES-DE-RESPONDER.md) · C-AYUDA-DESPUES-DE-RESPONDER — pedir ayuda después de contestar «estoy bien» llega al equipo (27 dic 2026, hallado leyendo el código) — todos los países · servidor
 - [C-AYUDA-PARA-RECARGAR](docs/candados/C-AYUDA-PARA-RECARGAR.md) · C-AYUDA-PARA-RECARGAR · sin saldo, Driver le dice quién es su Gerente, si hay pago móvil y cómo comprar (26 dic 2026, Richard por Gerencia) — países con saldo prepago · Driver
 - [C-AYUDA-PEDIDO](docs/candados/C-AYUDA-PEDIDO.md) · C-AYUDA-PEDIDO (29 oct 2026) — todos los países
 - [C-BANDEJA-DINERO](docs/candados/C-BANDEJA-DINERO.md) · C-BANDEJA-DINERO: bandeja de soporte del cobro en mano (19 oct 2026)
@@ -522,6 +523,8 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-EMBUDO-TIEMPOS](docs/candados/C-EMBUDO-TIEMPOS.md) · C-EMBUDO-TIEMPOS · Cuántos empiezan, terminan y cuánto tardan (30 nov 2026, roadmap 0.5) — todos los países · servidor y panel
 - [C-EMBUDO](docs/candados/C-EMBUDO.md) · C-EMBUDO (29 oct 2026) — todos los países
 - [C-EMERGENCIA-CONDUCTOR-SE-ATIENDE](docs/candados/C-EMERGENCIA-CONDUCTOR-SE-ATIENDE.md) · C-EMERGENCIA-CONDUCTOR-SE-ATIENDE · la emergencia de un conductor se atiende y se cierra (26 dic 2026, orden de Gerencia) — todos los países · servidor, panel y Gerente de Zona
+- [C-EMERGENCIA-SIN-CUERPO](docs/candados/C-EMERGENCIA-SIN-CUERPO.md) · C-EMERGENCIA-SIN-CUERPO — el botón de emergencia nunca se rechaza por lo que trae la petición (27 dic 2026, hallado en producción) — todos los países · servidor
+- [C-EMERGENCIA-SIN-FRENO](docs/candados/C-EMERGENCIA-SIN-FRENO.md) · C-EMERGENCIA-SIN-FRENO — ningún fallo deja una emergencia sin avisar (27 dic 2026, hallado en la revisión) — todos los países · servidor
 - [C-EMERGENCIA-UBICACION-CON-HORA](docs/candados/C-EMERGENCIA-UBICACION-CON-HORA.md) · C-EMERGENCIA-UBICACION-CON-HORA — la ubicación de una emergencia siempre dice de cuándo es, y si falta la del pasajero va la del conductor dicha como tal (26 dic 2026, Gerencia) — todos los países · servidor
 - [C-EMPRESA-LEGAL](docs/candados/C-EMPRESA-LEGAL.md) · C-EMPRESA-LEGAL y C-PASE-WEB (31 oct 2026, LG1, pedido de Richard) — todos los países
 - [C-EN-VIVO-NO-SE-ESCONDE](docs/candados/C-EN-VIVO-NO-SE-ESCONDE.md) · C-EN-VIVO-NO-SE-ESCONDE · «En vivo» no desaparece cuando una lectura falla (15 dic 2026) — todos los países · panel del gerente
@@ -1108,6 +1111,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PEDIDO-PROGRAMADO](docs/candados/C-PEDIDO-PROGRAMADO.md) · C-PEDIDO-PROGRAMADO (29 oct 2026) — todos los países
 - [C-PEDIDO-PRUEBA](docs/candados/C-PEDIDO-PRUEBA.md) · C-PEDIDO-PRUEBA (2 nov 2026, BRE-4) — todos los países
 - [C-PEDIDO-SE-CIERRA](docs/candados/C-PEDIDO-SE-CIERRA.md) · C-PEDIDO-SE-CIERRA.md
+- [C-PEDIDO-SE-SUBE](docs/candados/C-PEDIDO-SE-SUBE.md) · C-PEDIDO-SE-SUBE · lo que se le pide de nuevo a un conductor se sube en un toque desde el inicio, también con la app ya instalada, y quien quedó atrapado sale solo (26 dic 2026, Richard: «cuando a una persona se le pide un documento nuevamente, queda atascada y no puede subir el otro documento») — todos los países · servidor y Driver
 - [C-PEDIDOS-FAVORITOS](docs/candados/C-PEDIDOS-FAVORITOS.md) · C-PEDIDOS-FAVORITOS: pestaña Pedidos real, Favoritos reales y recibo (puntos 12 y 13, 18 oct 2026)
 - [C-PEDIR-NO-QUITA-VERDE](docs/candados/C-PEDIR-NO-QUITA-VERDE.md) · C-PEDIR-NO-QUITA-VERDE — pedir de nuevo UNA foto no rechaza el vehículo ni quita el verde (30 nov 2026, EMERGENCIA, caso Victor VE-TUC-000008) — todos los países
 - [C-PEDIR-OTRA-VEZ](docs/candados/C-PEDIR-OTRA-VEZ.md) · C-PEDIR-OTRA-VEZ (29 oct 2026) — todos los países

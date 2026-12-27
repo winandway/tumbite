@@ -96,6 +96,44 @@ describe('C-PANICO-PREGUNTA: la tarjeta del caso', () => {
     });
   });
 
+  it('pidió ayuda y después tocó «sin querer»: sigue en rojo, lo dice con su hora, y se puede cerrar', () => {
+    const { pedir } = montar(
+      caso({ respuesta: 'ayuda', bien_despues_en: '2026-12-16 18:04:00', en_curso: 1 }),
+    );
+    expect(screen.getByRole('alert').textContent).toContain('LLAMAR YA');
+    const nota = screen.getByTestId('caso-panico-bien-despues').textContent;
+    expect(nota).toMatch(/Después tocó: fue sin querer · .*\d:04/);
+    fireEvent.click(screen.getByRole('button', { name: 'Hablamos: fue sin querer' }));
+    expect(pedir).toHaveBeenCalledWith('POST', '/cerrar', {
+      cierre: 'sin_querer_hablado',
+      nota: undefined,
+    });
+    cleanup();
+    montar(caso({ respuesta: 'ayuda' }));
+    expect(screen.queryByTestId('caso-panico-bien-despues')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Hablamos: fue sin querer' })).toBeTruthy();
+  });
+
+  it('viaje para otra persona: dice quién va y, aparte, quién lo pidió, cada uno con su teléfono', () => {
+    const otra = { viajero_nombre: 'Persona Que Viaja', viajero_telefono: '+1 555 0177' };
+    montar(caso(otra));
+    const texto = screen.getByTestId('caso-panico-para-otra').textContent;
+    expect(texto).toContain('Va en el viaje: Persona Que Viaja, +1 555 0177');
+    expect(texto).toContain('Lo pidió: Pasajero De Ejemplo, +1 555 0100');
+    expect(document.querySelector('.caso-panico-quien')?.textContent).toContain(
+      'Lo tocó el pasajero: Persona Que Viaja',
+    );
+    const enlaces = [...document.querySelectorAll('a[href^="tel:"]')];
+    expect(enlaces.map((a) => a.getAttribute('href'))).toEqual(['tel:+15550177', 'tel:+15550100']);
+    expect(enlaces[0]?.textContent).toContain('Llamar a quien va en el viaje');
+    cleanup();
+    montar(caso({ ...otra, viajero_telefono: null }));
+    expect(screen.getByTestId('caso-panico-para-otra').textContent).toContain('sin celular');
+    cleanup();
+    montar(caso());
+    expect(screen.queryByTestId('caso-panico-para-otra')).toBeNull();
+  });
+
   it('verde cuando dijo que fue sin querer, y se cierra con un toque', () => {
     const { pedir } = montar(caso({ respuesta: 'bien' }));
     expect(screen.getByRole('status').textContent).toBe('Dijo que fue sin querer');
@@ -148,10 +186,10 @@ describe('C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: de cuándo es cada ubicación', () 
 
   it('dice hace cuánto es el punto del botón, y «hora desconocida» si el dato no viene', () => {
     montar(caso({ ...punto, ubicacion_en: hace(12) }));
-    expect(ubicaciones()).toContain('Donde tocó el botón: hace 12 minutos');
+    expect(ubicaciones()).toContain('Donde tocó el botón el pasajero: hace 12 minutos');
     cleanup();
     montar(caso(punto));
-    expect(ubicaciones()).toContain('Donde tocó el botón: hora desconocida');
+    expect(ubicaciones()).toContain('Donde tocó el botón el pasajero: hora desconocida');
     cleanup();
     montar(caso({ ...punto, ubicacion_en: 'no es una fecha' }));
     expect(ubicaciones()).toContain('hora desconocida');

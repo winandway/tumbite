@@ -39,7 +39,7 @@ async function escenario() {
 }
 
 describe('C-PEDIDO-CON-BOTON', () => {
-  it('la regla: solo lo aprobado con pedido abierto pasa a «repetir», con el motivo del equipo', () => {
+  it('la regla: lo aprobado o en revisión con pedido abierto pasa a «repetir», con el motivo del equipo', () => {
     const papeles = [
       { papel: 'identidad' as const, estado: 'aprobado' as const, motivo: '' },
       { papel: 'cara' as const, estado: 'aprobado' as const, motivo: '' },
@@ -53,7 +53,8 @@ describe('C-PEDIDO-CON-BOTON', () => {
     expect(r.map((p) => `${p.papel}:${p.estado}:${p.motivo}`)).toEqual([
       'identidad:repetir:Borrosa',
       'cara:aprobado:',
-      'licencia:en_revision:',
+      // C-PEDIDO-SE-SUBE: lo que estaba en revisión al pedirlo tampoco tenía botón.
+      'licencia:repetir:Vencida',
     ]);
     expect(papelesConPedidos(papeles, [])).toEqual(papeles);
   });

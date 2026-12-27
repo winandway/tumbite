@@ -13,9 +13,12 @@ const TWILIO = {
   TWILIO_ACCOUNT_SID: 'ACprueba0000000000000000000000000',
   TWILIO_AUTH_TOKEN: 'token-de-prueba-largo-123',
   TWILIO_FROM: '+13055550000',
-  ADMIN_CORREOS: 'dueno@ejemplo.com',
+  ADMIN_CORREOS: 'equipo@divoox.com',
+  YAD_TOKEN: 'yad_prueba',
 };
 const ZONA = 'US-FL-MIAMI';
+/** Inventada: el proveedor es simulado. */
+const LLAVE = 'llave-de-prueba-0123456789';
 const RESPONSABLE = '+584120000000';
 const ORIGEN = { lat: 25.7617, lng: -80.1918, direccion: 'Punto de recogida' };
 const DESTINO = { lat: 25.79, lng: -80.13, direccion: 'Destino del viaje' };
@@ -23,7 +26,8 @@ const LEJOS = { lat: 25.9, lng: -80.3 };
 
 afterEach(() => vi.unstubAllGlobals());
 
-async function escenario(envolver?: (db: D1Database) => D1Database) {
+type Envolver = (db: D1Database) => D1Database;
+async function escenario(envolver?: Envolver, env: Record<string, string> = {}) {
   const sms: { para: string; texto: string }[] = [];
   const correos: string[] = [];
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -35,7 +39,7 @@ async function escenario(envolver?: (db: D1Database) => D1Database) {
     correos.push(String(init?.body ?? ''));
     return new Response('{}', { status: 200 });
   });
-  const m = mundo(TWILIO, { host: 'staging.tumbite.com', envolver });
+  const m = mundo({ ...TWILIO, ...env }, { host: 'staging.tumbite.com', envolver });
   const admin = await m.cuenta('admin', 'Soporte Divoox');
   await m.llamar(
     'PATCH',
@@ -47,8 +51,8 @@ async function escenario(envolver?: (db: D1Database) => D1Database) {
   return { m, admin, sms, correos, alResponsable };
 }
 
-async function conViaje(envolver?: (db: D1Database) => D1Database) {
-  const e = await escenario(envolver);
+async function conViaje(envolver?: Envolver, env: Record<string, string> = {}) {
+  const e = await escenario(envolver, env);
   const { m, admin } = e;
   for (const ruta of ['/datos/admin/servicios/moto', `/datos/admin/servicios/moto/zonas/${ZONA}`])
     await m.llamar('PUT', ruta, { estado: 'disponible' }, admin.token);
@@ -133,7 +137,7 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que llega con las apps instalada
     expect(alResponsable()).toHaveLength(1);
     expect(alResponsable()[0]).toContain('query=25.7617,-80.1918');
     expect(alResponsable()[0]).toContain(
-      '(ubicación del conductor, hace 1 min, la del pasajero no llegó)',
+      'ubicación del conductor, hace 1 min, la del pasajero no llegó: https://',
     );
     expect(correos.some((c) => c.includes('ubicación del conductor, hace 1 min'))).toBe(true);
     const f = (await viajes(m)).results;
@@ -147,19 +151,83 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que llega con las apps instalada
     const { m, cond, id, alResponsable } = await conViaje();
     await ubicar(m, cond.id, ORIGEN, '-12 minutes');
     await m.llamar('POST', `/datos/conductor/operaciones/${id}/emergencia`, {}, cond.token);
-    expect(alResponsable()[0]).toContain('(ubicación del conductor, hace 12 min, no es reciente)');
+    expect(alResponsable()[0]).toContain(
+      'ubicación del conductor, hace 12 min, no es reciente: https://',
+    );
     expect((await viajes(m)).results[0]).toMatchObject({ rol: 'conductor', lat: ORIGEN.lat });
   });
 
-  it('Driver instalada manda el botón del viaje SIN cuerpo: el equipo se entera igual', async () => {
+  it('Driver instalada manda el botón del viaje SIN cuerpo: caso guardado, SMS y aviso, con su última ubicación', async () => {
     const { m, cond, id, alResponsable } = await conViaje();
+    await ubicar(m, cond.id, ORIGEN, '-12 minutes');
+    const responsable = await m.cuenta('repartidor', 'Responsable Zona');
+    await m.DB.prepare('UPDATE usuarios SET telefono = ? WHERE id = ?')
+      .bind(RESPONSABLE, responsable.id)
+      .run();
+    // Como la app de hoy (packages/compartido/src/api.ts): sin cuerpo no pone «content-type».
     const r = await m.crudo(`/datos/conductor/operaciones/${id}/emergencia`, {
       method: 'POST',
-      headers: { authorization: `Bearer ${cond.token}` },
+      headers: { authorization: `Bearer ${cond.token}`, 'x-idioma': 'es' },
     });
     expect(r.status).toBe(200);
+    const f = (await viajes(m)).results;
+    expect(f).toHaveLength(1);
+    expect(f[0]).toMatchObject({ rol: 'conductor', lat: ORIGEN.lat });
+    expect(f[0]!.ubicacion_en).toBeTruthy();
     expect(alResponsable()).toHaveLength(1);
-    expect((await viajes(m)).results).toHaveLength(1);
+    expect(alResponsable()[0]).toContain(
+      'ubicación del conductor, hace 12 min, no es reciente: https://',
+    );
+    // El aviso al celular del responsable (queda guardado en su campana): UNO por toque. La otra fila que
+    // tiene es la bienvenida de Camila, por crear aquí su cuenta de repartidor.
+    const campana = await m.DB.prepare(
+      "SELECT titulo_es, cuerpo_es FROM avisos_enviados WHERE usuario_id = ? AND tipo = 'panico'",
+    )
+      .bind(responsable.id)
+      .all<{ titulo_es: string; cuerpo_es: string }>();
+    expect(campana.results).toHaveLength(1);
+    expect(campana.results[0]!.titulo_es).toContain('PÁNICO');
+  });
+
+  it.each([
+    ['vacío', undefined],
+    ['roto', '{"lat": 25.9, "lng":'],
+    ['que no es un objeto', '"hola"'],
+    ['con ubicación inválida', JSON.stringify({ lat: 999, lng: -80.3, edadS: 'ayer' })],
+    ['con lat sin lng', JSON.stringify({ lat: 25.9 })],
+  ])('cuerpo %s: las tres rutas guardan y avisan igual', async (_n, body) => {
+    const { m, cliente, cond, id, alResponsable } = await conViaje();
+    const rep = await m.cuenta('repartidor', 'Rita Riesgo');
+    await ubicar(m, rep.id, ORIGEN, '-3 minutes');
+    const tocar = (ruta: string, token: string) =>
+      m.crudo(ruta, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body,
+      });
+    expect((await tocar(`/datos/viajes/${id}/emergencia`, cliente.token)).status).toBe(200);
+    expect((await tocar(`/datos/conductor/operaciones/${id}/emergencia`, cond.token)).status).toBe(
+      200,
+    );
+    expect((await tocar('/datos/repartidor/emergencia', rep.token)).status).toBe(201);
+    expect((await viajes(m)).results).toHaveLength(2);
+    expect((await incidentes(m)).results).toHaveLength(1);
+    expect(alResponsable()).toHaveLength(3);
+    // La mala se descarta: manda la que Divoox tiene, con su dueño.
+    for (const t of alResponsable()) expect(t).toContain('query=25.7617,-80.1918');
+  });
+
+  it('una casilla mala no se lleva a las demás: el pedido sigue en el aviso', async () => {
+    const { m, alResponsable } = await escenario();
+    const rep = await m.cuenta('repartidor', 'Rita Riesgo');
+    await ubicar(m, rep.id, ORIGEN, '-3 minutes');
+    await m.llamar(
+      'POST',
+      '/datos/repartidor/emergencia',
+      { lat: 999, lng: -80.3, pedidoId: 'P-123' },
+      rep.token,
+    );
+    expect(alResponsable()[0]).toContain('Pedido P-123');
   });
 
   it('la app vieja del pasajero no dice la hora: «hora desconocida», y la del conductor al lado', async () => {
@@ -167,7 +235,7 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que llega con las apps instalada
     await ubicar(m, cond.id, ORIGEN, '-3 minutes');
     await m.llamar('POST', `/datos/viajes/${id}/emergencia`, LEJOS, cliente.token);
     expect(alResponsable()[0]).toContain(
-      'query=25.9,-80.3 (ubicación del pasajero, hora desconocida)',
+      'ubicación del pasajero, hora desconocida: https://www.google.com/maps/search/?api=1&query=25.9,-80.3',
     );
     expect(alResponsable()[0]).toContain('Ubicación del conductor, hace 3 min: https://');
   });
@@ -180,7 +248,7 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que llega con las apps instalada
     const r = await m.llamar('POST', '/datos/repartidor/emergencia', LEJOS, rep.token);
     expect(r.estado).toBe(201);
     expect(alResponsable()[0]).toContain(
-      'query=25.7617,-80.1918 (ubicación del repartidor, hace 2 min)',
+      'ubicación del repartidor, hace 2 min: https://www.google.com/maps/search/?api=1&query=25.7617,-80.1918',
     );
     expect(alResponsable()[0]).toContain('La que mandó el teléfono, hora desconocida: https://');
     expect(correos.some((c) => c.includes('hace 2 min') && c.includes('hora desconocida'))).toBe(
@@ -199,7 +267,7 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que llega con las apps instalada
     await ubicar(m, rep.id, ORIGEN, '-3 hours');
     await m.llamar('POST', '/datos/repartidor/emergencia', LEJOS, rep.token);
     expect(alResponsable()[0]).toContain(
-      'query=25.9,-80.3 (ubicación del repartidor, hora desconocida)',
+      'ubicación del repartidor, hora desconocida: https://www.google.com/maps/search/?api=1&query=25.9,-80.3',
     );
     expect(alResponsable()[0]).toContain('La última que tenía Divoox, hace 3 h: https://');
   });
@@ -224,17 +292,54 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que llega con las apps instalada
     expect(alResponsable()[0]).toContain('sin ubicación: no llegó la del repartidor');
   });
 
+  it.each([
+    [
+      'terminado',
+      /destino del viaje, que ya terminó hace 5 min, la ubicación del pasajero no llegó: https:\/\/\S+query=25\.79,-80\.13/,
+    ],
+    ['cancelado', /sin ubicación/],
+  ] as const)(
+    'viaje %s y el pasajero sin ubicación: nunca la del conductor, que ya no va con él',
+    async (estado, dice) => {
+      const { m, cliente, cond, id, alResponsable } = await conViaje();
+      if (estado === 'terminado') {
+        for (const paso of ['llegue', 'iniciar', 'terminar'])
+          expect(await cond.paso(id, paso), paso).toBe(200);
+        await m.DB.prepare(
+          "UPDATE viajes SET terminado_en = datetime('now', '-5 minutes') WHERE operacion_id = ?",
+        )
+          .bind(id)
+          .run();
+      } else
+        expect(
+          (
+            await m.llamar('POST', `/datos/viajes/${id}/cancelar`, {}, cliente.token, {
+              'idempotency-key': 'cancelar-de-prueba',
+            })
+          ).estado,
+        ).toBe(200);
+      await ubicar(m, cond.id, LEJOS, '-1 minutes');
+      const antes = alResponsable().length;
+      await m.llamar('POST', `/datos/viajes/${id}/emergencia`, {}, cliente.token);
+      const texto = alResponsable()[antes] ?? '';
+      expect(texto).toMatch(dice);
+      expect(texto).not.toContain('25.9,-80.3');
+      const f = (await viajes(m)).results;
+      expect(f).toHaveLength(1);
+      expect(f[0]).toMatchObject({ lat: null, lng: null, ubicacion_en: null });
+    },
+  );
+
   it('la repetición «sin atender» lleva la antigüedad de ese momento', async () => {
     const { m, admin, cliente, cond, id } = await conViaje();
     const push: { title?: string; body?: string }[] = [];
-    await m.llamar(
-      'POST',
-      '/datos/dispositivos',
-      { token: 'ExponentPushToken[equipo-emergencia]', plataforma: 'android', app: 'repartidor' },
-      admin.token,
-    );
+    await m.DB.prepare(
+      "INSERT INTO dispositivos (token, usuario_id, plataforma, capacidades) VALUES (?, ?, 'android', 'ofertas-bucle,canal-panico,canal-dinero')",
+    )
+      .bind('ExponentPushToken[equipo-emergencia]', admin.id)
+      .run();
     await m.DB.prepare("UPDATE zonas SET responsable_telefono = '' WHERE id = ?").bind(ZONA).run();
-    await m.DB.prepare("UPDATE usuarios SET correo = 'dueno@ejemplo.com' WHERE id = ?")
+    await m.DB.prepare("UPDATE usuarios SET correo = 'equipo@divoox.com' WHERE id = ?")
       .bind(admin.id)
       .run();
     await ubicar(m, cond.id, ORIGEN, '-65 seconds');
@@ -253,6 +358,183 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que llega con las apps instalada
     const r = push.filter((p) => /unanswered|sin atender/.test(p.title ?? ''));
     expect(r.length).toBeGreaterThan(0);
     expect(r[0]!.body).toMatch(/driver’s location, 3 min ago|ubicación del conductor, hace 3 min/);
+  });
+});
+
+/** Lo que de verdad sale hacia el proveedor de Venezuela: el equipo y el responsable tienen +58. */
+async function conVenezuela() {
+  const e = await conViaje(undefined, {
+    SMSMASIVO_API_KEY: LLAVE,
+    SMSMASIVO_ENCENDIDO: 'si',
+  });
+  const EQUIPO = '+584165550100';
+  await e.m.DB.prepare(
+    "UPDATE usuarios SET correo = 'equipo@divoox.com', telefono = ? WHERE id = ?",
+  )
+    .bind(EQUIPO, e.admin.id)
+    .run();
+  const salio: { para: string; texto: string }[] = [];
+  vi.stubGlobal('fetch', async (_u: string, init?: RequestInit) => {
+    const j = JSON.parse(String(init?.body ?? 'null')) as {
+      channel?: string;
+      to: string;
+      message: string;
+    };
+    if (j?.channel === 'SMS') salio.push({ para: j.to, texto: j.message });
+    return Response.json({ requestId: `req-${salio.length}`, status: 'ACCEPTED' }, { status: 202 });
+  });
+  /** Los del equipo y los del responsable, aparte; nada sale a nadie más. */
+  const leer = () => {
+    const cifras = (t: string) => t.replace(/\D/g, '').slice(-10);
+    const a = (p: string) => salio.filter((s) => cifras(s.para) === cifras(p)).map((s) => s.texto);
+    expect(a(EQUIPO).length + a(RESPONSABLE).length).toBe(salio.length);
+    return { equipo: a(EQUIPO), responsable: a(RESPONSABLE) };
+  };
+  return { ...e, leer };
+}
+
+describe('C-EMERGENCIA-UBICACION-CON-HORA · el SMS que sale a +58 dice de quién es la ubicación', () => {
+  const revisar = (textos: string[], enlace: string, dice: string) => {
+    expect(textos).toHaveLength(1);
+    expect(textos[0]!.length).toBeLessThanOrEqual(160);
+    expect(textos[0]).toContain(`https://maps.google.com/?q=${enlace} ${dice}.`);
+  };
+
+  it('pasajero sin ubicación: al equipo y al responsable les dice «conductor» y su hora', async () => {
+    const { m, cliente, cond, id, leer } = await conVenezuela();
+    await ubicar(m, cond.id, ORIGEN, '-2410 seconds');
+    await m.llamar('POST', `/datos/viajes/${id}/emergencia`, {}, cliente.token);
+    const { equipo, responsable } = leer();
+    for (const t of [equipo, responsable]) revisar(t, '25.76170,-80.19180', 'conductor hace 40min');
+  });
+
+  it('pasajero con su ubicación: a los dos les dice «pasajero» y su hora', async () => {
+    const { m, cliente, id, leer } = await conVenezuela();
+    await m.llamar(
+      'POST',
+      `/datos/viajes/${id}/emergencia`,
+      { ...LEJOS, edadS: 125 },
+      cliente.token,
+    );
+    const { equipo, responsable } = leer();
+    for (const t of [equipo, responsable]) revisar(t, '25.90000,-80.30000', 'pasajero hace 2min');
+  });
+
+  it('el repartidor: a los dos «repartidor» y su hora; la ubicación nueva también', async () => {
+    const { m, leer } = await conVenezuela();
+    const rep = await m.cuenta('repartidor', 'Rita Riesgo');
+    await ubicar(m, rep.id, ORIGEN, '-3 hours');
+    const r = await m.llamar('POST', '/datos/repartidor/emergencia', {}, rep.token);
+    for (const t of Object.values(leer())) revisar(t, '25.76170,-80.19180', 'repartidor hace 3h');
+    await m.llamar(
+      'POST',
+      `/datos/repartidor/emergencia/${String(r.datos.panicoId)}/ubicacion`,
+      { ...LEJOS, edadS: 1 },
+      rep.token,
+    );
+    for (const t of Object.values(leer()))
+      revisar(t.slice(1), '25.90000,-80.30000', 'repartidor hace 1min');
+  });
+});
+
+describe('C-EMERGENCIA-SIN-FRENO · «Llamar ya» a +58 lleva el teléfono entero', () => {
+  const ZONA_LARGA = 'Ciudad Güígüe de los Ángeles del Paragüipoa Norte';
+  /** Los mismos nombres con y sin tildes: el SMS tiene que salir idéntico. */
+  const NOMBRES = {
+    'con tildes': [
+      'María Ángela Ñúñez de los Ríos y Peñalver',
+      'José Ramón Güerére Íñiguez del Ávila',
+    ],
+    'sin tildes': [
+      'Maria Angela Nunez de los Rios y Penalver',
+      'Jose Ramon Guerere Iniguez del Avila',
+    ],
+  } as const;
+  async function llamarYa(nombres: keyof typeof NOMBRES, motivo: 'ayuda' | 'sin_respuesta') {
+    const { m, cliente, id, leer } = await conVenezuela();
+    const [ella, dueno] = NOMBRES[nombres];
+    await m.DB.batch([
+      m.DB.prepare(
+        "UPDATE viajes SET pasajero_nombre = ?, pasajero_telefono = '+584145550177' WHERE operacion_id = ?",
+      ).bind(ella, id),
+      m.DB.prepare("UPDATE usuarios SET nombre = ?, telefono = '+584145550188' WHERE id = ?").bind(
+        dueno,
+        cliente.id,
+      ),
+      m.DB.prepare('UPDATE zonas SET nombre = ? WHERE id = ?').bind(ZONA_LARGA, ZONA),
+    ]);
+    const r = await m.llamar('POST', `/datos/viajes/${id}/emergencia`, {}, cliente.token);
+    const antes = leer().equipo.length;
+    await m.llamar(
+      'POST',
+      `/datos/viajes/${id}/emergencia/${String(r.datos.panicoId)}/respuesta`,
+      { respuesta: motivo },
+      cliente.token,
+    );
+    const textos = leer().equipo.slice(antes);
+    expect(textos).toHaveLength(1);
+    return textos[0]!;
+  }
+
+  it.each([
+    ['sin_respuesta', 'SIN RESPUESTA'],
+    ['ayuda', 'PIDE AYUDA'],
+  ] as const)(
+    '%s, viaje para otra persona, nombres y zona largos: su teléfono entero en un solo SMS',
+    async (motivo, dice) => {
+      const texto = await llamarYa('con tildes', motivo);
+      // Un SMS de 160 solo cuenta de uno en uno si todo está en el alfabeto básico.
+      expect(texto).toMatch(/^[\x20-\x7e]+$/);
+      expect(texto.length).toBeLessThanOrEqual(160);
+      expect(texto).toContain(`${dice}: pasajero tel +584145550177, Maria Angela`);
+      expect(texto).toContain('Lo pidio Jose Ramon');
+      expect(texto).toContain('+584145550188');
+      expect(texto).toMatch(/Llamar ya\.$/);
+      expect(await llamarYa('sin tildes', motivo)).toBe(texto);
+    },
+  );
+});
+
+describe('C-EMERGENCIA-UBICACION-CON-HORA · una base que todavía no tiene la columna de la hora', () => {
+  it('la emergencia, el segundo toque, la repetición y el reporte de incidente entran igual', async () => {
+    const { m, cliente, id, alResponsable } = await conViaje();
+    const rep = await m.cuenta('repartidor', 'Rita Riesgo');
+    await ubicar(m, rep.id, ORIGEN, '-1 minutes');
+    for (const tabla of ['emergencias_viaje', 'incidentes_repartidor'])
+      await m.DB.prepare(`ALTER TABLE ${tabla} DROP COLUMN ubicacion_en`).run();
+    for (const toques of [1, 2]) {
+      const r = await m.llamar('POST', `/datos/viajes/${id}/emergencia`, LEJOS, cliente.token);
+      expect(r.estado).toBe(200);
+      expect(r.datos.toques).toBe(toques);
+    }
+    expect(alResponsable()).toHaveLength(1);
+    expect((await m.llamar('POST', '/datos/repartidor/emergencia', {}, rep.token)).estado).toBe(
+      201,
+    );
+    const i = await m.llamar(
+      'POST',
+      '/datos/repartidor/incidentes',
+      { motivo: 'robo', detalle: 'Prueba de reporte', ...LEJOS },
+      rep.token,
+    );
+    expect(i.estado).toBeLessThan(300);
+    expect(
+      await m.DB.prepare(
+        "SELECT COUNT(*) AS n FROM incidentes_repartidor WHERE tipo = 'incidente'",
+      ).first<{ n: number }>(),
+    ).toEqual({ n: 1 });
+    await m.DB.prepare(
+      "UPDATE emergencias_viaje SET creado_en = datetime('now', '-2 minutes')",
+    ).run();
+    const { insistirPanicos } = await import('./panicoZona');
+    await expect(
+      insistirPanicos({ ...TWILIO, DB: m.DB } as unknown as Env, m.DB),
+    ).resolves.toBeGreaterThanOrEqual(0);
+    expect(
+      await m.DB.prepare(
+        "SELECT COUNT(*) AS n FROM flex_avisos WHERE tipo = 'panico_repetido'",
+      ).first<{ n: number }>(),
+    ).toEqual({ n: 1 });
   });
 });
 
@@ -275,7 +557,7 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · buscar la ubicación nunca frena el
     const d = await m.llamar('POST', '/datos/repartidor/emergencia', LEJOS, rep.token);
     expect(d.estado).toBe(201);
     expect(alResponsable()).toHaveLength(2);
-    expect(alResponsable()[1]).toContain('(ubicación del repartidor, hora desconocida)');
+    expect(alResponsable()[1]).toContain('ubicación del repartidor, hora desconocida: ');
     expect(estado.veces).toBe(2);
     expect(Date.now() - antes).toBeLessThan(6000);
   });
@@ -297,6 +579,25 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · buscar la ubicación nunca frena el
     expect(r.estado).toBe(200);
     expect(alResponsable()[0]).toContain('ubicación del conductor, hace 1 min');
   });
+
+  it.each([undefined, '{"respuesta":'])(
+    '«¿Todo bien?» con el cuerpo vacío o roto: se toma como «ayuda» y avisa',
+    async (body) => {
+      const { m, cliente, id, alResponsable } = await conViaje();
+      await m.DB.prepare(
+        "INSERT INTO alertas_viaje (id, operacion_id, tipo) VALUES ('alerta-1', ?, 'desvio')",
+      )
+        .bind(id)
+        .run();
+      const r = await m.crudo(`/datos/viajes/${id}/alerta`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${cliente.token}` },
+        body,
+      });
+      expect(r.status).toBe(200);
+      expect(alResponsable()).toHaveLength(1);
+    },
+  );
 });
 
 describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que mandarán las apps nuevas', () => {
@@ -310,7 +611,7 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que mandarán las apps nuevas', 
       { ...LEJOS, edadS: 3 * 3600 },
       rep.token,
     );
-    expect(alResponsable()[0]).toContain('(ubicación del repartidor, hace 3 h, no es reciente)');
+    expect(alResponsable()[0]).toContain('ubicación del repartidor, hace 3 h, no es reciente: ');
     const ruta = `/datos/repartidor/emergencia/${String(r.datos.panicoId)}/ubicacion`;
     const nueva = { lat: 25.771, lng: -80.191, edadS: 2 };
     const u = await m.llamar('POST', ruta, nueva, rep.token);
@@ -321,7 +622,7 @@ describe('C-EMERGENCIA-UBICACION-CON-HORA · lo que mandarán las apps nuevas', 
     expect(alResponsable()).toHaveLength(2);
     expect(alResponsable()[1]).toContain('ubicación nueva de la misma alerta');
     expect(alResponsable()[1]).toContain(
-      'query=25.771,-80.191 (ubicación del repartidor, hace menos de 1 min)',
+      'ubicación del repartidor, hace menos de 1 min: https://www.google.com/maps/search/?api=1&query=25.771,-80.191',
     );
     // Otra más: ni otro aviso, ni hacia atrás.
     await m.llamar('POST', ruta, { ...nueva, edadS: 0 }, rep.token);

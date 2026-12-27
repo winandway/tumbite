@@ -14,13 +14,18 @@
   - El enlace público del viaje: entrega el país, acepta llamadaAbierta y manda la ubicación nueva al MISMO caso (/datos/publico/viaje/:codigo/emergencia/:panico/ubicacion).
   - Lo que separa las de antes es la PUBLICACIÓN, no la edad: solo el código nuevo anota en_curso. Las de hoy quedan a la vista en ámbar; las de hace más de un día, en «Anteriores sin cerrar». Se cierran a mano. No suenan, no avisan y no cuentan.
   - La tarjeta dice de hace cuánto es cada ubicación, «hora desconocida» sin el dato, y «El conductor ahora» solo con menos de 3 minutos. Lee ubicacion_en si la fila la trae.
+  - Viaje para otra persona: la lista trae quién va (viajero_nombre, viajero_telefono) y la tarjeta lo dice aparte de quién lo pidió, con el teléfono de cada uno. Los avisos ya lo hacían (panicoQuienVa.ts).
+  - Pidió ayuda y después tocó «sin querer»: sigue en rojo, la tarjeta lo dice con su hora (bien_despues_en) y una persona lo cierra con «Hablamos: fue sin querer».
+  - «Necesito ayuda» SIEMPRE avisa por todos los canales y repite, también si el toque fue sin nada en curso. El reloj que completa avisos (C-EMERGENCIA-SIN-FRENO) no toca los casos sin nada en curso, tomados ni cerrados.
+  - Mientras a una base no le lleguen las columnas nuevas, las listas, la alarma y las repeticiones se leen sin ellas (emergenciaColumnas.ts).
   - Guía «Un pánico: qué hacer, paso a paso» de la ayuda interna y su «?» junto a «Emergencias abiertas».
-- **Cómo comprobar:** npx vitest run --project servidor apps/servidor/src/rutas/emergenciasConductor.test.ts y npx vitest run --project panel apps/panel/src/panel/EmergenciasConductores apps/panel/src/panel/CasoPanico apps/panel/src/panel/AlarmaPanico.
+- **Cómo comprobar:** npx vitest run --project servidor apps/servidor/src/rutas/emergenciasConductor.test.ts apps/servidor/src/emergenciaSinFreno.test.ts y npx vitest run --project panel apps/panel/src/panel/EmergenciasConductores apps/panel/src/panel/CasoPanico apps/panel/src/panel/AlarmaPanico.
 - **Qué NO tocar:**
   - Una emergencia nunca se pierde: si falla la unión de toques o la marca en_curso, igual se guarda y avisa.
   - Nunca se une un toque a un caso cerrado ni a uno de antes.
   - El INSERT de una emergencia nunca lleva una columna nueva: lo nuevo va en un UPDATE aparte.
   - Ninguna ruta de emergencia rechaza por un cuerpo vacío o un dato malo.
+  - Una consulta que devuelva una columna nueva la nombra con su alias (e.en_curso AS en_curso): de eso depende la lectura de respaldo.
   - No llenar en_curso en las filas viejas: haría sonar la alarma por algo que pasó hace semanas.
   - «Fue sin querer» vale para pasajero y conductor, con su origen: sin_querer solo si lo contestó en la app (409 si no); sin_querer_hablado, «Hablamos: fue sin querer», si lo dijo hablando.
   - «No contesta» (no_contesta) NO cierra ni calla la sirena: anota quién lo intentó y a qué hora.

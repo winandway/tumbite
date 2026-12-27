@@ -1204,7 +1204,8 @@ describe('C-PANICO-PREGUNTA: el pánico como caso', () => {
 
   it('«Necesito ayuda» sube a rojo una sola vez; no consta que contestó «sin querer» en la app', async () => {
     const { e, id, panico } = await conPanico();
-    expect((await contestar(e, id, panico, 'ayuda')).estado).toBe(200);
+    // Este mundo no tiene SMS ni celulares: el caso sube igual, pero no se le dice «te contactamos ya».
+    expect((await contestar(e, id, panico, 'ayuda')).estado).toBe(503);
     const antes = (await fila(e, panico))?.escalada_en;
     expect(antes).toBeTruthy();
     await contestar(e, id, panico, 'ayuda');

@@ -8,6 +8,7 @@ import {
   cortoEmergenciaLinea,
   cortoEnvioDestinatario,
   cortoInvitarConductor,
+  cortoLlamarYa,
   cortoPanico,
   cortoToqueSinCurso,
   cortoPaqueteEmpresa,
@@ -188,6 +189,18 @@ describe('C-SMS-VENEZUELA-TEXTOS · las versiones cortas caben enteras con los d
       'emergencia de línea',
       cortoEmergenciaLinea(persona, 'Línea Ejemplo del Sur Larguísima'),
       [mapa, '+584165550100', 'Llamalo ya.'],
+    ],
+    [
+      '«Llamar ya» con todo lo más largo',
+      cortoLlamarYa({
+        motivo: 'sin_respuesta',
+        rol: 'conductor',
+        nombre: 'Wwwwwwwwwwwwwwwwwwwwwwww',
+        telefono: '+123 456 789 012 345',
+        pidio: { nombre: 'Ññññññññññññññññññññ', telefono: '+123-456-789-012-345' },
+        zona: 'Zzzzzzzzzzzzzzzzzzzzzzzz',
+      }),
+      ['SIN RESPUESTA: conductor tel +123456789012345,', 'tel +123456789012345.', 'Llamar ya.'],
     ],
     [
       'pánico sin GPS ni teléfono',

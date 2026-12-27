@@ -8,6 +8,7 @@
  * ven aparte con su fecha y se cierran a mano, pero no suenan, no avisan y no cuentan.
  */
 import { NO_CONTESTA, PANICO_DUPLICADO_MIN } from '@tumbite/compartido';
+import { conRespaldo } from './emergenciaColumnas';
 import { anotarNoContesta } from './emergenciaEnCurso';
 import { chatDePersona, escribirAPersona, exigirQueDijoBien, validarCierre } from './panicoCaso';
 import type { Env } from './env';
@@ -81,10 +82,15 @@ const SQL_CASOS_CONDUCTOR = `
 
 /** Todas las que siguen sin cerrar, con el alcance de quien mira. Mirar no escribe. */
 export async function casosConductorAbiertos(db: D1Database, alcance: Condicion) {
-  const { results } = await db
-    .prepare(`${SQL_CASOS_CONDUCTOR}${alcance.sql} ORDER BY i.creado_en DESC LIMIT 100`)
-    .bind(...alcance.valores)
-    .all<Record<string, unknown>>();
+  const { results } = await conRespaldo(
+    'las de conductores',
+    `${SQL_CASOS_CONDUCTOR}${alcance.sql} ORDER BY i.creado_en DESC LIMIT 100`,
+    (sql) =>
+      db
+        .prepare(sql)
+        .bind(...alcance.valores)
+        .all<Record<string, unknown>>(),
+  );
   return results;
 }
 
@@ -117,12 +123,11 @@ async function esDeZona(db: D1Database, f: ConLugar, zonaId: string) {
 
 /** Las abiertas de UNA ciudad (la pestaña «Pánico» del Gerente). */
 export async function casosConductorDeZona(db: D1Database, zonaId: string) {
-  const { results } = await db
-    .prepare(
-      `${SQL_CASOS_CONDUCTOR} AND (d.zona_id = ? OR d.zona_id IS NULL) ORDER BY i.creado_en DESC LIMIT 100`,
-    )
-    .bind(zonaId)
-    .all<Record<string, unknown> & ConLugar>();
+  const { results } = await conRespaldo(
+    'las de conductores de la ciudad',
+    `${SQL_CASOS_CONDUCTOR} AND (d.zona_id = ? OR d.zona_id IS NULL) ORDER BY i.creado_en DESC LIMIT 100`,
+    (sql) => db.prepare(sql).bind(zonaId).all<Record<string, unknown> & ConLugar>(),
+  );
   const suyas = await Promise.all(results.map((f) => esDeZona(db, f, zonaId)));
   return results.filter((_, i) => suyas.at(i));
 }
@@ -132,16 +137,15 @@ export async function vivasConductorDeZona(
   db: D1Database,
   zonaId: string,
 ): Promise<{ creadoEn: string; enCurso: boolean }[]> {
-  const { results } = await db
-    .prepare(
-      `SELECT i.creado_en, i.en_curso, i.lat, i.lng, d.zona_id FROM incidentes_repartidor i
+  const { results } = await conRespaldo(
+    'las vivas de la ciudad',
+    `SELECT i.creado_en, i.en_curso AS en_curso, i.lat, i.lng, d.zona_id FROM incidentes_repartidor i
          LEFT JOIN repartidores d ON d.usuario_id = i.repartidor_id
         WHERE i.tipo = 'emergencia' AND i.atendida_en IS NULL AND i.en_curso IS NOT NULL
           AND i.creado_en >= datetime('now', '-7 days') AND (d.zona_id = ? OR d.zona_id IS NULL)
         LIMIT 100`,
-    )
-    .bind(zonaId)
-    .all<ConLugar & { creado_en: string; en_curso: number }>();
+    (sql) => db.prepare(sql).bind(zonaId).all<ConLugar & { creado_en: string; en_curso: number }>(),
+  );
   const suyas = await Promise.all(results.map((f) => esDeZona(db, f, zonaId)));
   return results
     .filter((_, i) => suyas.at(i))

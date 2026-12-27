@@ -63,10 +63,16 @@ const T = {
     pasajero: 'Pasajero',
     conductor: 'Conductor',
     quien: (rol: string) => `Lo tocó el ${rol === 'pasajero' ? 'pasajero' : 'conductor'}`,
+    vaEnElViaje: 'Va en el viaje',
+    loPidio: 'Lo pidió',
+    llamarAQuienVa: 'Llamar a quien va en el viaje',
+    llamarAQuienPidio: 'Llamar a quien lo pidió',
+    bienDespues: 'Después tocó: fue sin querer ·',
     llamar: (quien: string) => `Llamar al ${quien.toLowerCase()}`,
     sinTelefono: 'sin celular',
     mapa: 'Dónde está',
-    puntoPanico: 'Donde tocó el botón',
+    puntoPanico: (rol: string) =>
+      `Donde tocó el botón el ${rol === 'pasajero' ? 'pasajero' : 'conductor'}`,
     conductorAhora: 'El conductor ahora',
     recogida: 'Recogida',
     destino: 'Destino',
@@ -135,10 +141,16 @@ const T = {
     pasajero: 'Rider',
     conductor: 'Driver',
     quien: (rol: string) => `Pressed by the ${rol === 'pasajero' ? 'rider' : 'driver'}`,
+    vaEnElViaje: 'On the ride',
+    loPidio: 'Requested by',
+    llamarAQuienVa: 'Call the person on the ride',
+    llamarAQuienPidio: 'Call the person who requested it',
+    bienDespues: 'Then pressed: it was an accident ·',
     llamar: (quien: string) => `Call the ${quien.toLowerCase()}`,
     sinTelefono: 'no phone',
     mapa: 'Where they are',
-    puntoPanico: 'Where they pressed the button',
+    puntoPanico: (rol: string) =>
+      `Where the ${rol === 'pasajero' ? 'rider' : 'driver'} pressed the button`,
     conductorAhora: 'The driver now',
     recogida: 'Pickup',
     destino: 'Drop-off',
@@ -247,6 +259,8 @@ export function CasoPanico({
           respuesta,
           escalada_en: caso.escalada_en == null ? null : txt(caso.escalada_en),
         });
+  // Pidió ayuda y después dijo que fue sin querer: el caso sigue en rojo y esto lo cuenta.
+  const dijoBienDespues = respuesta === 'ayuda' && Boolean(caso.bien_despues_en);
   const toques = Number(caso.toques ?? 1);
   const avisos = avisosDelCaso(caso.avisos);
   const [chatAbierto, setChatAbierto] = useState(color === 'rojo');
@@ -331,14 +345,26 @@ export function CasoPanico({
   }
 
   // La hora de cada ubicación, a la vista. Sin el dato se dice «hora desconocida», nunca «ahora».
-  const ubicaciones: { etiqueta: string; minutos: number | null }[] = [];
+  const ubicaciones: { etiqueta: string; edad: string }[] = [];
+  const edad = (minutos: number | null) =>
+    minutos == null ? t.horaDesconocida : minutos < 1 ? t.recien : haceTanto(minutos, idioma);
   // El mapa: el punto del pánico, el conductor en vivo y la recogida y el destino del viaje.
   const puntos: (PuntoFicha & { isotipo?: boolean })[] = [];
   const lat = num(caso.lat);
   const lng = num(caso.lng);
   if (lat != null && lng != null) {
-    puntos.push({ id: 'panico', lat, lng, color: '#F20D20', etiqueta: t.puntoPanico });
-    ubicaciones.push({ etiqueta: t.puntoPanico, minutos: minutosDeUbicacion(caso.ubicacion_en) });
+    const u = {
+      etiqueta: t.puntoPanico(txt(caso.rol)),
+      edad: edad(minutosDeUbicacion(caso.ubicacion_en)),
+    };
+    puntos.push({
+      id: 'panico',
+      lat,
+      lng,
+      color: '#F20D20',
+      etiqueta: `${u.etiqueta} · ${u.edad}`,
+    });
+    ubicaciones.push(u);
   }
   const cLat = num(caso.conductor_lat);
   const cLng = num(caso.conductor_lng);
@@ -350,10 +376,10 @@ export function CasoPanico({
       lat: cLat,
       lng: cLng,
       color: '#101010',
-      etiqueta,
+      etiqueta: `${etiqueta} · ${edad(minutos)}`,
       isotipo: true,
     });
-    ubicaciones.push({ etiqueta, minutos });
+    ubicaciones.push({ etiqueta, edad: edad(minutos) });
   }
   const oLat = num(caso.origen_lat);
   const oLng = num(caso.origen_lng);
@@ -365,11 +391,25 @@ export function CasoPanico({
     puntos.push({ id: 'destino', lat: dLat, lng: dLng, color: '#666B73', etiqueta: t.destino });
 
   // Primero, llamar a quien tocó el botón.
-  const llamadas = [
-    { quien: t.pasajero, nombre: txt(caso.cliente_nombre), tel: txt(caso.cliente_telefono) },
-    { quien: t.conductor, nombre: txt(caso.conductor_nombre), tel: txt(caso.conductor_telefono) },
-  ].filter((x) => x.nombre);
-  if (caso.rol !== 'pasajero') llamadas.reverse();
+  // En un viaje para otra persona, quien puede estar en peligro es ella; quien lo pidió va aparte.
+  const viajero = txt(caso.viajero_nombre);
+  const cliente = { nombre: txt(caso.cliente_nombre), tel: txt(caso.cliente_telefono) };
+  const delPasajero = viajero
+    ? [
+        { llamar: t.llamarAQuienVa, nombre: viajero, tel: txt(caso.viajero_telefono) },
+        { llamar: t.llamarAQuienPidio, ...cliente },
+      ]
+    : [{ llamar: t.llamar(t.pasajero), ...cliente }];
+  const delConductor = [
+    {
+      llamar: t.llamar(t.conductor),
+      nombre: txt(caso.conductor_nombre),
+      tel: txt(caso.conductor_telefono),
+    },
+  ];
+  const llamadas = (
+    caso.rol === 'pasajero' ? [...delPasajero, ...delConductor] : [...delConductor, ...delPasajero]
+  ).filter((x) => x.nombre);
 
   // Tomada vale hasta que la persona vuelve a dar señales (otro toque o «Necesito ayuda»).
   const tomada = txt(caso.tomada_en);
@@ -408,19 +448,20 @@ export function CasoPanico({
       <div className="caso-panico-llamar">
         {llamadas.map((x) =>
           x.tel ? (
-            <a key={x.quien} className="boton" href={`tel:${x.tel.replace(/[^\d+]/g, '')}`}>
-              {t.llamar(x.quien)} · {x.nombre}
+            <a key={x.llamar} className="boton" href={`tel:${x.tel.replace(/[^\d+]/g, '')}`}>
+              {x.llamar} · {x.nombre}
             </a>
           ) : (
-            <span key={x.quien} className="boton secundario" aria-disabled="true">
-              {t.llamar(x.quien)} · {x.nombre} ({t.sinTelefono})
+            <span key={x.llamar} className="boton secundario" aria-disabled="true">
+              {x.llamar} · {x.nombre} ({t.sinTelefono})
             </span>
           ),
         )}
       </div>
 
       <p className="caso-panico-quien">
-        <strong>{t.quien(txt(caso.rol))}</strong>: {txt(caso.nombre)}
+        <strong>{t.quien(txt(caso.rol))}</strong>:{' '}
+        {viajero && caso.rol === 'pasajero' ? viajero : txt(caso.nombre)}
         {enlaceViaje ? <> · {enlaceViaje}</> : null}
         {Number(caso.abrio_llamada ?? 0) === 1 ? (
           <> · {t.abrioLlamada(numeroEmergencia(txt(caso.pais)))}</>
@@ -428,6 +469,18 @@ export function CasoPanico({
         {enCurso === 2 && !anterior ? <> · {t.noSeSupo}</> : null}
       </p>
 
+      {viajero ? (
+        <p className="caso-panico-quien" data-testid="caso-panico-para-otra">
+          <strong>{t.vaEnElViaje}</strong>: {viajero}, {txt(caso.viajero_telefono) || t.sinTelefono}
+          <br />
+          <strong>{t.loPidio}</strong>: {cliente.nombre || '—'}, {cliente.tel || t.sinTelefono}
+        </p>
+      ) : null}
+      {dijoBienDespues ? (
+        <p className="caso-panico-tomado" data-testid="caso-panico-bien-despues">
+          {t.bienDespues} <Hora fecha={txt(caso.bien_despues_en)} idioma={idioma} />
+        </p>
+      ) : null}
       {tomada ? (
         <p className="caso-panico-tomado" data-testid="caso-panico-tomado">
           {t.tomado(txt(caso.tomada_por_nombre) || t.alguien)}{' '}
@@ -501,14 +554,7 @@ export function CasoPanico({
         <ul className="caso-panico-ubicaciones" data-testid="caso-panico-ubicaciones">
           {ubicaciones.map((u) => (
             <li key={u.etiqueta}>
-              {u.etiqueta}:{' '}
-              <strong>
-                {u.minutos == null
-                  ? t.horaDesconocida
-                  : u.minutos < 1
-                    ? t.recien
-                    : haceTanto(u.minutos, idioma)}
-              </strong>
+              {u.etiqueta}: <strong>{u.edad}</strong>
             </li>
           ))}
         </ul>
@@ -592,7 +638,9 @@ export function CasoPanico({
           <input value={nota} maxLength={500} onChange={(x) => setNota(x.target.value)} />
         </label>
         <div className="caso-panico-opciones">
-          {CIERRES_PANICO.filter((c) => !c.soloSiDijoBien || respuesta === 'bien').map((c) => (
+          {CIERRES_PANICO.filter(
+            (c) => !c.soloSiDijoBien || respuesta === 'bien' || dijoBienDespues,
+          ).map((c) => (
             <button
               key={c.clave}
               type="button"

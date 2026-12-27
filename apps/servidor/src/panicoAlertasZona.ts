@@ -18,8 +18,9 @@ import { type Idioma, PANEL_GERENTE } from '@tumbite/compartido';
 import { enviarCorreo } from './correo';
 import { vivasConductorDeZona } from './emergenciaConductor';
 import type { Env } from './env';
-import { TIPO_SMS_PANICO, smsDePanicoPermitido } from './panicoZona';
+import { desdeSql, tipoDeSms } from './panicoZona';
 import { enviarSms } from './sms';
+import { cortoAlertaZona } from './smsVenezuelaTextos';
 import { AVISO, envioAvisoEnMeta, plantillaAviso } from './whatsappPlantillasAvisos';
 
 export type SujetoAlerta = { tipo: 'gerente' | 'operaciones'; id: string };
@@ -74,11 +75,13 @@ export function horaLocal(fecha: Date, zonaHoraria: string | null, idioma: Idiom
 }
 
 export type PanicoParaAlerta = {
-  emergenciaId: string;
+  /** null = el caso no se pudo guardar: el aviso sale igual, sin número. */
+  emergenciaId: string | null;
   zonaId: string | null;
   actorId: string;
   nombre: string;
   rol: 'pasajero' | 'conductor';
+  pideAyuda?: boolean;
 };
 
 type Anotacion = {
@@ -134,63 +137,78 @@ async function porWhatsapp(
 
 /**
  * Avisa a quienes atienden los pánicos de la ciudad del caso. Nunca lanza: si un canal falla, queda
- * anotado y los demás salen igual. Devuelve cuántas personas había para avisar.
+ * anotado y los demás salen igual. Devuelve cuántos avisos SALIERON (la campana de su panel no cuenta);
+ * null = nadie a quien avisar en esa ciudad, o todo apagado: nada que reintentar.
  */
 export async function avisarAlertasZona(
   env: Env,
   db: D1Database,
   p: PanicoParaAlerta,
-): Promise<number> {
-  if (!p.zonaId) return 0;
+): Promise<number | null> {
+  if (!p.zonaId) return null;
   const destinos = await destinosAlertaZona(db, p.zonaId);
-  if (!destinos.length) return 0;
+  if (!destinos.length) return null;
   const zona = await db
     .prepare('SELECT nombre, zona_horaria FROM zonas WHERE id = ?')
     .bind(p.zonaId)
-    .first<{ nombre: string; zona_horaria: string | null }>();
+    .first<{ nombre: string; zona_horaria: string | null }>()
+    .catch((e: unknown) => {
+      console.error('pánico: la ciudad del aviso', String(e));
+      return null;
+    });
   const ciudad = zona?.nombre ?? p.zonaId;
   const ahora = new Date();
-  const conSms = await smsDePanicoPermitido(db, p.actorId);
+  const tipoSms = await tipoDeSms(db, {
+    usuarioId: p.actorId,
+    panicoId: p.emergenciaId,
+    pideAyuda: p.pideAyuda,
+  });
   const sitio = (env.SITIO_URL ?? 'https://divoox.com').replace(/\/$/, '');
-  const anotar: Anotacion[] = [];
-  for (const d of destinos) {
+  // C-EMERGENCIA-SIN-FRENO: cada persona y cada canal por su cuenta; ninguno espera a otro.
+  const avisar = async (d: Destino): Promise<Anotacion[]> => {
     const i = idiomaDe(d.idioma);
     const hora = horaLocal(ahora, zona?.zona_horaria ?? null, i);
     const roles = i === 'en' ? ROL.en : ROL.es;
     const rol = p.rol === 'conductor' ? roles.conductor : roles.pasajero;
     const nombre = primero(p.nombre || (i === 'en' ? 'Someone' : 'Alguien'));
-    const enlace = `${sitio}${i === 'en' ? PANEL_GERENTE.en : PANEL_GERENTE.es}?vista=panico&panico=${p.emergenciaId}`;
-    // La campana de su panel: el caso ya está en su pestaña «Pánico» (no escribe nada aparte).
-    anotar.push({ d, canal: 'panel', estado: 'enviado' });
-    const w = await porWhatsapp(env, db, d, [ciudad, nombre, rol, hora], p.emergenciaId).catch(
-      (e: unknown) => {
+    const enlace = `${sitio}${i === 'en' ? PANEL_GERENTE.en : PANEL_GERENTE.es}?vista=panico${p.emergenciaId ? `&panico=${p.emergenciaId}` : ''}`;
+    const whatsapp = async (): Promise<Anotacion> => ({
+      d,
+      canal: 'whatsapp',
+      ...(await porWhatsapp(
+        env,
+        db,
+        d,
+        [ciudad, nombre, rol, hora],
+        p.emergenciaId ?? 'sin-numero',
+      ).catch((e: unknown) => {
         console.error('pánico: WhatsApp de la zona', String(e));
         return { estado: 'fallido' as const, motivo: 'error' };
-      },
-    );
-    anotar.push({ d, canal: 'whatsapp', ...w });
+      })),
+    });
     const texto =
       i === 'en'
         ? `Divoox PANIC in ${ciudad}: ${nombre} (${rol}) pressed the panic button at ${hora}. Open the case: ${enlace}`
         : `Divoox PÁNICO en ${ciudad}: ${nombre} (${rol}) tocó el botón de pánico a las ${hora}. Abre el caso: ${enlace}`;
-    if (!d.telefono) anotar.push({ d, canal: 'sms', estado: 'omitido', motivo: 'sin_celular' });
-    else if (!conSms) anotar.push({ d, canal: 'sms', estado: 'omitido', motivo: 'tope_persona' });
-    else {
+    const sms = async (): Promise<Anotacion> => {
+      if (!d.telefono) return { d, canal: 'sms', estado: 'omitido', motivo: 'sin_celular' };
+      if (!tipoSms) return { d, canal: 'sms', estado: 'omitido', motivo: 'tope_persona' };
       const ok = await enviarSms(env, db, {
         usuarioId: p.actorId,
         pedidoId: null,
-        tipo: TIPO_SMS_PANICO,
+        tipo: tipoSms,
         telefono: d.telefono,
         texto,
-        textoCorto: texto.slice(0, 155),
+        // Un solo SMS con el enlace entero (antes se cortaba a 155 y el enlace no abría).
+        textoCorto: cortoAlertaZona(i, { ciudad, nombre, rol, hora, enlace }),
       }).catch((e: unknown) => {
         console.error('pánico: SMS de la zona', String(e));
         return false;
       });
-      anotar.push({ d, canal: 'sms', estado: ok ? 'enviado' : 'fallido' });
-    }
-    if (!d.correo) anotar.push({ d, canal: 'correo', estado: 'omitido', motivo: 'sin_correo' });
-    else {
+      return { d, canal: 'sms', estado: ok ? 'enviado' : 'fallido' };
+    };
+    const porCorreo = async (): Promise<Anotacion> => {
+      if (!d.correo) return { d, canal: 'correo', estado: 'omitido', motivo: 'sin_correo' };
       const r = await enviarCorreo(env, {
         de: 'avisos',
         para: d.correo,
@@ -208,9 +226,19 @@ export async function avisarAlertasZona(
         console.error('pánico: correo de la zona', String(e));
         return { ok: false as const };
       });
-      anotar.push({ d, canal: 'correo', estado: r.ok ? 'enviado' : 'fallido' });
-    }
-  }
+      return { d, canal: 'correo', estado: r.ok ? 'enviado' : 'fallido' };
+    };
+    // La campana de su panel: el caso ya está en su pestaña «Pánico» (no escribe nada aparte).
+    return [
+      { d, canal: 'panel', estado: 'enviado' },
+      ...(await Promise.all([whatsapp(), sms(), porCorreo()])),
+    ];
+  };
+  const anotar = (await Promise.all(destinos.map(avisar))).flat();
+  const deVerdad = anotar.filter((a) => a.canal !== 'panel');
+  const salieron = deVerdad.filter((a) => a.estado === 'enviado').length;
+  const resultado = salieron || (deVerdad.some((a) => a.estado === 'fallido') ? 0 : null);
+  if (!p.emergenciaId) return resultado;
   // Una escritura por pánico (todas las filas juntas).
   await db
     .batch(
@@ -218,10 +246,16 @@ export async function avisarAlertasZona(
         db
           .prepare(
             `INSERT INTO panico_avisos (id, emergencia_id, sujeto_tipo, sujeto_id, nombre, canal, estado, motivo, referencia)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(id) DO UPDATE SET estado = excluded.estado, motivo = excluded.motivo,
+               referencia = excluded.referencia, creado_en = datetime('now')`,
           )
           .bind(
-            crypto.randomUUID(),
+            // Una fila por persona y canal: el reintento la pone al día, no agrega otra. «Pide ayuda» es
+            // otro aviso, con su fila.
+            [p.emergenciaId, ...(p.pideAyuda ? ['ayuda'] : []), a.d.tipo, a.d.id, a.canal].join(
+              ':',
+            ),
             p.emergenciaId,
             a.d.tipo,
             a.d.id,
@@ -234,7 +268,7 @@ export async function avisarAlertasZona(
       ),
     )
     .catch((e: unknown) => console.error('pánico: no quedaron anotados los avisos', String(e)));
-  return destinos.length;
+  return resultado;
 }
 
 /** El aviso de entrega de Meta sube el WhatsApp de la alerta (nunca hacia atrás). */
@@ -308,9 +342,9 @@ export async function contarPanicosZona(db: D1Database, zonaId: string) {
       .prepare(
         `SELECT COUNT(*) AS n,
               SUM(CASE WHEN e.respuesta = 'ayuda' OR (e.escalada_en IS NOT NULL AND COALESCE(e.respuesta, '') <> 'bien') THEN 1 ELSE 0 END) AS rojo,
-              MAX(e.creado_en) AS ultimo
+              MAX(${desdeSql('e')}) AS ultimo
          FROM emergencias_viaje e JOIN operaciones o ON o.id = e.operacion_id
-        WHERE e.atendida_en IS NULL AND e.creado_en >= datetime('now', '-7 days') AND o.zona_id = ?`,
+        WHERE e.atendida_en IS NULL AND ${desdeSql('e')} >= datetime('now', '-7 days') AND o.zona_id = ?`,
       )
       .bind(zonaId)
       .first<{ n: number; rojo: number | null; ultimo: string | null }>(),

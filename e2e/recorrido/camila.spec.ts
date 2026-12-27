@@ -207,9 +207,7 @@ for (const idioma of ['es', 'en'] as const) {
     // La línea se lee entera y sin moverse, junto a «Enviar».
     await expect(pr.getByTestId('chat-linea-ia')).toContainText(textosLineaIa(idioma).linea);
     // Sin botón de pedir una persona: en Driver se pide escribiéndolo.
-    await expect(pr.getByTestId('chat-linea-ia')).not.toContainText(
-      textosLineaIa(idioma).prefieroPersona,
-    );
+    await expect(pr.getByTestId('chat-linea-ia-persona')).toHaveCount(0);
     // Con la conversación ya cargada (Camila le escribió al registrarse) y sin deslizar la pantalla.
     await expect(pr.getByTestId('chat-mensaje-camila').first()).toBeVisible({ timeout: 30_000 });
     // En un celular bajo también, con la tarjeta de bajar la app encima; después vuelve a su tamaño.
@@ -541,8 +539,9 @@ for (const idioma of ['es', 'en'] as const) {
     const chat = p.getByTestId('chat-soporte');
     await expect(chat).toBeVisible();
     await expect(chat).not.toContainText(/asistente virtual|virtual assistant/i);
-    // Lo que dice Camila (la lista de mensajes) no empuja a «hablar con una persona»; la opción
-    // «Prefiero que me atienda una persona» vive en la línea discreta de debajo (C-CHAT-WEB-SIN-MURO).
+    // La línea de debajo lleva solo el enlace a Privacidad, y lo que dice Camila no empuja a «hablar con
+    // una persona»: quien la quiere lo escribe.
+    await expect(chat.getByTestId('chat-linea-ia').getByRole('button')).toHaveCount(0);
     await expect(chat.getByRole('list')).not.toContainText(
       /hablar con una persona|talk to a person/i,
     );

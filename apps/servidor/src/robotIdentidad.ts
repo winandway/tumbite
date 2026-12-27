@@ -355,9 +355,16 @@ async function caraParecida(db: D1Database, id: string): Promise<boolean> {
 export const comoMotivo = (t: string) =>
   `${t.charAt(0).toLowerCase()}${t.slice(1)}`.replace(/[.\s]+$/, '');
 
+/**
+ * Lo que ya se le pidió una vez, por el robot o por el equipo. C-PEDIDO-SE-SUBE: a quien contestó un
+ * pedido no se lo vuelve a pedir una máquina; esa foto la mira una persona.
+ */
 async function yaPedidos(db: D1Database, id: string): Promise<string[]> {
   const { results } = await db
-    .prepare("SELECT clave FROM kyc_auto_decisiones WHERE conductor_id = ? AND que = 'pidio'")
+    .prepare(
+      `SELECT clave FROM kyc_auto_decisiones WHERE conductor_id = ?1 AND que = 'pidio'
+       UNION SELECT clave FROM pedidos_reemplazo WHERE conductor_id = ?1`,
+    )
     .bind(id)
     .all<{ clave: string }>();
   return results.map((r) => r.clave);

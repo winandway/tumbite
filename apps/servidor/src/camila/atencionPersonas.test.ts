@@ -158,6 +158,8 @@ describe('pideSinIa: la detección, por código', () => {
     "don't use my data",
     '‘Don’t use my data.’',
     '"DON\'T USE MY DATA"',
+    'No usés mis datos',
+    'No utilicés mis datos',
   ])('pide: «%s»', (t) => expect(pideSinIa(t)).toBe(true));
 
   it.each([
@@ -200,6 +202,8 @@ describe('pideSinIa: la detección, por código', () => {
     "I don't use my data, I use wifi",
     'at home I never use my data',
     'yo no uso mis datos',
+    'No usé mis datos, estaba con wifi',
+    'No utilicé mis datos',
     'They don’t use my data',
     'How do I stop using my data',
     'No uses mis datos viejos',
