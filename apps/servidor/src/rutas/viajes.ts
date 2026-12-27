@@ -1,4 +1,5 @@
 import { agrupador } from '../agrupador';
+import { sqlViajeEnSuReparto, sqlZonasDelReparto } from '../ciudadesVecinas';
 import { type Celda, celdasEncendidas } from '../celdas';
 import { baseDeLaCelda, celdaQueAtiende, visitaDe } from '../visitasConductor';
 import { etapaDelViaje, rutaParaElMapa } from '../rutaMapaConductor';
@@ -290,7 +291,7 @@ const paraMostrar = (x: unknown) => sinPlusCode(String(x ?? '')) || String(x ?? 
 export const viajePorMoverSql = (conductor: string, columnas: string) =>
   `SELECT ${columnas}
      FROM conductores_elegibles e JOIN operaciones o
-       ON o.zona_id = e.zona_id AND o.servicio_id = e.servicio_id
+       ON o.servicio_id = e.servicio_id AND o.zona_id IN ${sqlZonasDelReparto('e.zona_id', 'e.servicio_id')}
     WHERE e.conductor_id = ${conductor} AND o.estado_general = 'buscando'
       AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion x WHERE x.conductor_id = ${conductor})
       AND NOT EXISTS (SELECT 1 FROM ofertas_operacion a WHERE a.conductor_id = ${conductor} AND a.estado = 'ofrecida' AND a.expira_en > datetime('now'))
@@ -301,7 +302,7 @@ export const viajePorMoverSql = (conductor: string, columnas: string) =>
 /**
  * C-DESPACHO-LIVIANO (18 dic 2026) — todos los países · servidor. Las condiciones de `viajePorMoverSql`
  * que no necesitan la vista de conductores elegibles: el conductor sin ocupación ni oferta abierta, y en
- * su zona (la de la vista es `d.zona_id`, la del conductor) un viaje que busca sin oferta abierta. Si una
+ * su zona o en una vecina encendida (C-CIUDADES-VECINAS; la de la vista es `d.zona_id`) un viaje que busca sin oferta abierta. Si una
  * falla, aquella consulta no hallaría nada. Preparar la vista en D1 cuesta unos 2 ms y pasaba en cada
  * sondeo de ofertas de las Driver de antes de la pregunta corta, aunque no hubiera ningún viaje.
  */
@@ -310,7 +311,7 @@ export const HAY_VIAJE_POR_MOVER_SQL = `SELECT 1 AS hay FROM repartidores r
     AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion x WHERE x.conductor_id = ?1)
     AND NOT EXISTS (SELECT 1 FROM ofertas_operacion a WHERE a.conductor_id = ?1 AND a.estado = 'ofrecida'
                       AND a.expira_en > datetime('now'))
-    AND EXISTS (SELECT 1 FROM operaciones o WHERE o.zona_id = r.zona_id AND o.estado_general = 'buscando'
+    AND EXISTS (SELECT 1 FROM operaciones o WHERE ${sqlViajeEnSuReparto('o', 'r.zona_id')} AND o.estado_general = 'buscando'
                   AND NOT EXISTS (SELECT 1 FROM ofertas_operacion f WHERE f.operacion_id = o.id
                                     AND f.estado = 'ofrecida' AND f.expira_en > datetime('now')))`;
 

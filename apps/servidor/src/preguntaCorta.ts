@@ -1,6 +1,7 @@
 import { PAUSA_SIN_SENAL_MINUTOS } from '@tumbite/compartido';
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { sqlViajeEnSuReparto } from './ciudadesVecinas';
 import { sha256 } from './cripto';
 import { baseDeSesion } from './celdas';
 import type { Env } from './env';
@@ -206,7 +207,7 @@ SELECT ${INTERRUPTOR}, yo.negocio, r.zona_id AS zona, r.conectado, r.lat, r.lng,
   -- C-SONDEO-LIVIANO: solo «¿hay un viaje buscando conductor en su zona?». Qué viaje mover lo pregunta
   -- aparte, y solo si lo hay (VIAJE_POR_MOVER): dentro de esta consulta, preparar la vista de los
   -- conductores elegibles costaba casi 2 de sus 2,6 ms en cada pregunta, aunque no hubiera ningún viaje.
-  EXISTS (SELECT 1 FROM operaciones o WHERE o.zona_id = r.zona_id AND o.estado_general = 'buscando'
+  EXISTS (SELECT 1 FROM operaciones o WHERE ${sqlViajeEnSuReparto('o', 'r.zona_id')} AND o.estado_general = 'buscando'
     AND NOT EXISTS (SELECT 1 FROM ofertas_operacion f WHERE f.operacion_id = o.id AND f.estado = 'ofrecida'
                       AND f.expira_en > datetime('now'))) AS hay_viaje_buscando,
   yo.u AS yo

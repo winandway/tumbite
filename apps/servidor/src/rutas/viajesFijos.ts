@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { sqlZonasDelReparto } from '../ciudadesVecinas';
 import { exigirPuntoEnElPais } from '../destinoEnElPais';
 import { z } from 'zod';
 import {
@@ -276,10 +277,10 @@ export async function conductorDeConfianzaParaPedir(
     .prepare(
       `SELECT k.conductor_id,
               (SELECT (e.lat - ?3) * (e.lat - ?3) + (e.lng - ?4) * (e.lng - ?4) FROM conductores_elegibles e
-                WHERE e.conductor_id = k.conductor_id AND e.servicio_id = ?1 AND e.zona_id = ?2
+                WHERE e.conductor_id = k.conductor_id AND e.servicio_id = ?1 AND e.zona_id IN ${sqlZonasDelReparto('?2', '?1')}
                   AND e.lat IS NOT NULL AND e.ubicacion_en > datetime('now', '-10 minutes')) AS cerca,
               EXISTS (SELECT 1 FROM conductores_elegibles e WHERE e.conductor_id = k.conductor_id
-                  AND e.servicio_id = ?1 AND e.zona_id = ?2) AS sirve
+                  AND e.servicio_id = ?1 AND e.zona_id IN ${sqlZonasDelReparto('?2', '?1')}) AS sirve
          FROM conductores_confianza k WHERE k.cliente_id = ?5 ORDER BY k.creado_en`,
     )
     .bind(op.servicioId, op.zonaId, op.lat, op.lng, clienteId)

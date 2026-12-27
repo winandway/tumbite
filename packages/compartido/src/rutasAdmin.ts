@@ -849,6 +849,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-TURNO-REPARTO: el orden del reparto (viajes y comida).
   'GET /admin/reparto-turnos': 'config.ver',
   'PUT /admin/reparto-turnos': 'config.editar',
+  // C-CIUDADES-VECINAS: qué parejas de ciudades comparten el reparto de Moto y Carro.
+  'GET /admin/ciudades-vecinas': 'config.ver',
+  'PUT /admin/ciudades-vecinas': 'config.editar',
   // C-OFERTA-SEGUNDOS-PANEL: los segundos para aceptar un viaje o envío.
   'GET /admin/oferta-segundos': 'config.ver',
   'PUT /admin/oferta-segundos': 'config.editar',
@@ -1749,6 +1752,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/despacho-catalogo/:zona': CONFIG,
   'GET /admin/reparto-turnos': CONFIG,
   'PUT /admin/reparto-turnos': CONFIG,
+  'GET /admin/ciudades-vecinas': CONFIG,
+  'PUT /admin/ciudades-vecinas': CONFIG,
   'GET /admin/oferta-segundos': CONFIG,
   'PUT /admin/oferta-segundos': CONFIG,
   'GET /admin/emergencia-en-curso': CONFIG,

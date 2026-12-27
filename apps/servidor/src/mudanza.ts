@@ -246,6 +246,8 @@ export const CONFIG_GLOBAL: readonly RegExp[] = [
   /^promociones_restaurante$/,
   /^puntos_pagos$/,
   /^reparto_turnos$/,
+  // C-CIUDADES-VECINAS: la pareja de ciudades que comparte el reparto de Moto y Carro.
+  /^reparto_vecinas:/,
   /^telefono_codigo_paises$/,
   /^videos_ayuda$/,
   /^bono_bienvenida_/,

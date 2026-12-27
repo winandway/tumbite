@@ -1,5 +1,10 @@
 import { sqlPruebaSinRealesDeCliente } from './pruebaSinReales';
 import {
+  sqlElegiblesDelReparto,
+  sqlZonasDelReparto,
+  valoresZonasDelReparto,
+} from './ciudadesVecinas';
+import {
   SEGUNDOS_OFERTA_OPERACION,
   leerSegundosOferta,
   segundosOfertaOperacion,
@@ -200,7 +205,8 @@ export async function aceptarOperacion(
                            AND o.estado = 'ofrecida' AND o.expira_en > datetime('now'))
             AND EXISTS (SELECT 1 FROM conductores_elegibles e
                          WHERE e.conductor_id = ?2 AND e.vehiculo_id = ?3
-                           AND e.servicio_id = operaciones.servicio_id AND e.zona_id = operaciones.zona_id)
+                           AND e.servicio_id = operaciones.servicio_id
+                           AND e.zona_id IN ${sqlZonasDelReparto('operaciones.zona_id', 'operaciones.servicio_id')})
          RETURNING id, version`,
       )
       .bind(a.operacionId, a.conductorId, a.vehiculoId, a.clave)
@@ -324,6 +330,8 @@ export async function cambiarEstadoViaje(
 type Candidato = {
   conductorId: string;
   vehiculoId: string;
+  /** C-CIUDADES-VECINAS: su ciudad (el canal en vivo donde está su app). Sin dato, la del viaje. */
+  zona?: string;
   km: number;
   puntos: number;
   /** Última ubicación guardada (para el modo destino). */
@@ -431,11 +439,11 @@ export async function candidatosParaOperacion(
 }> {
   const { results } = await db
     .prepare(
-      `SELECT e.conductor_id, e.vehiculo_id, e.lat, e.lng, e.puntos, unixepoch(e.ubicacion_en) AS capturada,
+      `SELECT e.conductor_id, e.vehiculo_id, e.zona_id, e.lat, e.lng, e.puntos, unixepoch(e.ubicacion_en) AS capturada,
               EXISTS (SELECT 1 FROM ofertas_operacion w WHERE w.operacion_id = ? AND w.conductor_id = e.conductor_id) AS visto,
               (e.ubicacion_en > datetime('now', ?)) AS fresca
-         FROM conductores_elegibles e
-        WHERE e.servicio_id = ? AND e.zona_id = ? AND e.lat IS NOT NULL
+         FROM ${sqlElegiblesDelReparto('?', '?')}
+        WHERE e.servicio_id = ? AND e.lat IS NOT NULL
           AND e.ubicacion_en > datetime('now', ?)
           AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion c WHERE c.conductor_id = e.conductor_id)
           AND NOT EXISTS (SELECT 1 FROM ofertas_operacion o WHERE o.conductor_id = e.conductor_id AND o.estado = 'ofrecida')
@@ -449,8 +457,9 @@ export async function candidatosParaOperacion(
     .bind(
       op.id,
       `-${MINUTOS_UBICACION_VIGENTE} minutes`,
+      // C-CIUDADES-VECINAS: los de su ciudad y, con la pareja encendida, los de la vecina.
+      ...valoresZonasDelReparto(op.zonaId, op.servicioId),
       op.servicioId,
-      op.zonaId,
       `-${minutosUbicacionBuscando(op.minutosBuscando ?? 0)} minutes`,
       op.id,
       op.id,
@@ -466,6 +475,7 @@ export async function candidatosParaOperacion(
     .all<{
       conductor_id: string;
       vehiculo_id: string;
+      zona_id: string;
       lat: number;
       lng: number;
       puntos: number;
@@ -479,15 +489,24 @@ export async function candidatosParaOperacion(
   if (!porId.size && !visitantes.length)
     return { candidatos: [], fuente: 'base', fueraDelRadio: 0 };
 
-  const cercanos =
-    env && porId.size ? await candidatosCercanos(env, op.zonaId, op.lat, op.lng, 50, hacer) : null;
+  // C-CIUDADES-VECINAS: el tiempo real guarda a cada conductor en SU ciudad; se pregunta en la del viaje
+  // y en las de los candidatos (sin parejas encendidas, la del viaje y nada más, como siempre).
+  const enSusCiudades =
+    env && porId.size
+      ? await Promise.all(
+          [...new Set([op.zonaId, ...results.map((r) => r.zona_id)])].map((z) =>
+            candidatosCercanos(env, z, op.lat, op.lng, 50, hacer),
+          ),
+        )
+      : [];
+  const cercanos = enSusCiudades.flatMap((c) => c ?? []);
   // C-CANDIDATOS-JUNTOS (15 dic 2026, Guayana; todos los países): el tiempo real solo ve a quien tiene
   // la app ABIERTA. Antes, si veía a alguien, la lista salía solo de ahí y quedaban fuera los
   // conectados con la app en el fondo (ubicación fresca en la base): en Guayana un viaje iba siempre
   // al único con la app abierta. Ahora se juntan: el km del tiempo real (más fresco) para quien lo
   // ve, el de la base para los demás, y todos por cercanía.
   const enVivo = new Map(
-    (cercanos ?? [])
+    cercanos
       .filter((c) => {
         const base = porId.get(c.c);
         if (!base || !Number.isFinite(c.km) || c.km < 0) return false;
@@ -508,6 +527,7 @@ export async function candidatosParaOperacion(
       return {
         conductorId: r.conductor_id,
         vehiculoId: r.vehiculo_id,
+        zona: r.zona_id,
         km: km ?? distanciaKm({ lat: r.lat, lng: r.lng }, { lat: op.lat, lng: op.lng }),
         puntos: r.puntos,
         lat: Number(r.lat),
@@ -770,15 +790,21 @@ export async function hayConductorQueRecibe(
   if (!tipos.length || !p.pais) return false;
   const f = await db
     .prepare(
-      `SELECT 1 FROM conductores_elegibles e
-        WHERE e.servicio_id = ? AND e.zona_id = ? AND e.lat IS NOT NULL
+      `SELECT 1 FROM ${sqlElegiblesDelReparto('?', '?')}
+        WHERE e.servicio_id = ? AND e.lat IS NOT NULL
           AND e.ubicacion_en > datetime('now', ?)
           AND EXISTS (SELECT 1 FROM cuentas_cobro k WHERE k.usuario_id = e.conductor_id
                 AND k.tipo IN (${tipos.map(() => '?').join(',')}) AND k.pais = ?
                 AND ${cuentaCobroVigenteSql('k')})
         LIMIT 1`,
     )
-    .bind(p.servicioId, p.zonaId, `-${MINUTOS_UBICACION_VIGENTE} minutes`, ...tipos, p.pais)
+    .bind(
+      ...valoresZonasDelReparto(p.zonaId, p.servicioId),
+      p.servicioId,
+      `-${MINUTOS_UBICACION_VIGENTE} minutes`,
+      ...tipos,
+      p.pais,
+    )
     .first();
   return f != null;
 }
@@ -919,9 +945,9 @@ async function turnoExclusivo(
   // Elegible para este servicio y ciudad, con señal reciente y libre (sin ocupación ni oferta abierta).
   const e = await db
     .prepare(
-      `SELECT e.conductor_id, e.vehiculo_id, e.lat, e.lng, h.lleva_menores FROM conductores_elegibles e
+      `SELECT e.conductor_id, e.vehiculo_id, e.zona_id, e.lat, e.lng, h.lleva_menores FROM conductores_elegibles e
          JOIN vehiculos h ON h.id = e.vehiculo_id
-        WHERE e.conductor_id = ?1 AND e.servicio_id = ?2 AND e.zona_id = ?3 AND e.lat IS NOT NULL
+        WHERE e.conductor_id = ?1 AND e.servicio_id = ?2 AND e.zona_id IN ${sqlZonasDelReparto('?3', '?2')} AND e.lat IS NOT NULL
           AND e.ubicacion_en > datetime('now', ?4)
           AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion c WHERE c.conductor_id = ?1)
           AND NOT EXISTS (SELECT 1 FROM ofertas_operacion o WHERE o.conductor_id = ?1 AND o.estado = 'ofrecida')
@@ -939,6 +965,7 @@ async function turnoExclusivo(
     .first<{
       conductor_id: string;
       vehiculo_id: string;
+      zona_id: string;
       lat: number;
       lng: number;
       lleva_menores: number;
@@ -1004,7 +1031,8 @@ async function turnoExclusivo(
   if (env) {
     await avisarTiempoReal(
       env,
-      op.zona_id,
+      // C-CIUDADES-VECINAS: al canal de SU ciudad, que es donde está conectada su app.
+      e.zona_id,
       [
         {
           id: `oferta-op:${op.id}:${pref}`,
@@ -1618,7 +1646,8 @@ export async function repartirOperaciones(
     if (env)
       await avisarTiempoReal(
         env,
-        op.zona_id,
+        // C-CIUDADES-VECINAS: al canal de SU ciudad, que es donde está conectada su app.
+        elegido.zona ?? op.zona_id,
         [
           {
             id: `oferta-op:${op.id}:${elegido.conductorId}`,

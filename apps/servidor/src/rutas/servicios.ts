@@ -76,6 +76,7 @@ import {
 } from '../edadYDocumento';
 import { heredarResponsablesPanico } from '../panicoZona';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { guardarPareja, leerParejas } from '../ciudadesVecinas';
 import { baseReal } from '../agrupador';
 import { ZONA_INICIAL, sinZonasDePrueba, zonaParaCuenta } from './zonas';
 import { exigirComisionEnMoneda } from '../finanzas/conductor';
@@ -2304,6 +2305,49 @@ servicios.put('/admin/reparto-turnos', async (c) => {
     { encendido },
   );
   return c.json({ encendido });
+});
+
+/**
+ * C-CIUDADES-VECINAS (27 dic 2026) — todos los países. Las parejas de ciudades que comparten el reparto de
+ * Moto y Carro. Apagado de fábrica; cada pareja tiene su interruptor y vale en la siguiente vuelta.
+ */
+servicios.get('/admin/ciudades-vecinas', async (c) => {
+  exigir(c, 'admin');
+  const db = base(c);
+  const [parejas, { results: ciudades }] = await Promise.all([
+    leerParejas(db),
+    db
+      .prepare('SELECT id, nombre, pais FROM zonas ORDER BY pais, nombre')
+      .all<{ id: string; nombre: string; pais: string }>(),
+  ]);
+  const nombre = new Map(ciudades.map((z) => [z.id, z.nombre]));
+  return c.json({
+    parejas: parejas.map((p) => ({
+      ...p,
+      nombreA: nombre.get(p.a) ?? p.a,
+      nombreB: nombre.get(p.b) ?? p.b,
+    })),
+    ciudades,
+  });
+});
+
+servicios.put('/admin/ciudades-vecinas', async (c) => {
+  const admin = exigir(c, 'admin');
+  const db = base(c);
+  const ciudad = z.string().trim().min(2).max(40);
+  const d = await leerCuerpo(c, z.object({ a: ciudad, b: ciudad, encendido: z.boolean() }));
+  const [a, b] = [d.a, d.b].sort() as [string, string];
+  const antes = (await leerParejas(db)).find((p) => p.a === a && p.b === b);
+  await guardarPareja(db, { a, b, encendido: d.encendido });
+  await auditar(
+    db,
+    admin.id,
+    'ciudades_vecinas.cambiar',
+    `zona:${a}+${b}`,
+    { encendido: antes?.encendido ?? false },
+    { encendido: d.encendido },
+  );
+  return c.json({ a, b, encendido: d.encendido });
 });
 
 servicios.get('/admin/vehiculos', async (c) => {

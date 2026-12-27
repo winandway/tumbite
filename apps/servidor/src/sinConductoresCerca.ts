@@ -1,5 +1,6 @@
 import { distanciaKm, radioDeLaOferta } from '@tumbite/compartido';
 import { sqlAptos } from './aprobadosNoElegibles';
+import { sqlElegiblesDelReparto, valoresZonasDelReparto } from './ciudadesVecinas';
 import { avisarPorWhatsapp } from './avisosWhatsapp';
 import { correoNoDePruebaSql } from './correosDePrueba';
 import { zonaRealSql } from './cuentaPais';
@@ -97,15 +98,16 @@ export async function conductoresConectadosCerca(
   const dLng = km / (111 * Math.max(0.1, Math.cos((p.lat * Math.PI) / 180)));
   const { results } = await db
     .prepare(
-      `SELECT e.conductor_id, e.lat, e.lng FROM conductores_elegibles e
-        WHERE e.servicio_id = ? AND e.zona_id = ? AND e.lat IS NOT NULL
+      `SELECT e.conductor_id, e.lat, e.lng FROM ${sqlElegiblesDelReparto('?', '?')}
+        WHERE e.servicio_id = ? AND e.lat IS NOT NULL
           AND e.ubicacion_en > datetime('now', ?)
           AND e.lat BETWEEN ? AND ? AND e.lng BETWEEN ? AND ?
         LIMIT ${Math.max(1, Math.floor(tope))}`,
     )
     .bind(
+      // C-CIUDADES-VECINAS: las mismas ciudades que mira el reparto.
+      ...valoresZonasDelReparto(p.zonaId, p.servicioId),
       p.servicioId,
-      p.zonaId,
       `-${MINUTOS_UBICACION_VIGENTE} minutes`,
       p.lat - dLat,
       p.lat + dLat,

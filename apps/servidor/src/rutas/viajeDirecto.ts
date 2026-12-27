@@ -7,6 +7,7 @@ import {
   enlaceViajeDirecto,
   normalizarCodigoConductor,
 } from '@tumbite/compartido';
+import { sqlElegiblesDelReparto } from '../ciudadesVecinas';
 import type { Env } from '../env';
 import { notificar } from '../notificaciones';
 import { type Variables, base, exigir } from '../sesion';
@@ -117,11 +118,12 @@ export async function buscarConductorDirecto(
                 OR EXISTS (SELECT 1 FROM ofertas f WHERE f.repartidor_id = e.conductor_id AND f.estado = 'ofrecida')) AS ocupado,
               EXISTS (SELECT 1 FROM bloqueos_usuario b WHERE (b.usuario_id = ?6 AND b.bloqueado_id = e.conductor_id)
                         OR (b.usuario_id = e.conductor_id AND b.bloqueado_id = ?6)) AS bloqueado
-         FROM conductores_elegibles e
-         JOIN repartidores r ON r.usuario_id = e.conductor_id
-         JOIN usuarios us ON us.id = e.conductor_id
+         FROM ${sqlElegiblesDelReparto('?2', '?1')}
+         -- C-CIUDADES-VECINAS: CROSS JOIN fija el orden (primero la ciudad); con JOIN recorre a todos.
+         CROSS JOIN repartidores r ON r.usuario_id = e.conductor_id
+         CROSS JOIN usuarios us ON us.id = e.conductor_id
          LEFT JOIN vehiculos h ON h.id = e.vehiculo_id
-        WHERE e.servicio_id = ?1 AND e.zona_id = ?2 AND e.lat IS NOT NULL
+        WHERE e.servicio_id = ?1 AND e.lat IS NOT NULL
           AND e.ubicacion_en > datetime('now', ?3)
           AND (r.codigo = ?4 OR (?5 <> '' AND substr(r.codigo, -6) = ?5))
           AND e.conductor_id <> ?6
