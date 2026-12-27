@@ -1,0 +1,8 @@
+## C-CAMIONES-DICE-VENEZUELA · Quien abre Camiones desde otro país lee enseguida que los camiones están en Venezuela (27 dic 2026, orden de Gerencia) — quien está fuera de Venezuela, en cualquier país · compartido, servidor, cliente
+
+- **Qué faltaba:** con la app en español, el banner le decía «Fletes y mudanzas en tu ciudad» a quien está en Miami. La pantalla de Camiones solo nombraba Venezuela en un rótulo pequeño, y nada si entraba directo a una ciudad.
+- **Qué se hizo:** `/datos/servicios` trae `camiones.desdeFuera`, el mismo dato de la red que ya usa la frase del pago (`apps/servidor/src/camiones/desdeFuera.ts`); no se pide ningún permiso. A quien está fuera, el banner le dice «Fletes y mudanzas en Venezuela» y la pantalla de Camiones empieza con «Los camiones están en Venezuela. Contrata el tuyo desde donde estés.», también si entra directo a una ciudad. Español e inglés; la app y la web son el mismo código.
+- **En Venezuela no cambia nada:** queda el texto que aprobó Richard (C-CAMIONES-DISENO-APROBADO). Sin país conocido, tampoco.
+- **La memoria:** con Camiones encendido, `/datos/servicios` sin sesión va `private, max-age=60`: la respuesta depende del país y no puede quedar en una caché de todos.
+- **Cómo comprobar (visto en ROJO):** `packages/compartido/src/inicioNuevo.test.ts`, `apps/servidor/src/camiones/simulacion.test.ts` (caso E, desde US y desde VE) y `apps/cliente/src/camiones/datosDelServidor.test.ts` (fuera directo a una ciudad, fuera al elegirla, y en Venezuela).
+- **Qué NO tocar:** no usar la ubicación del teléfono para esto, y no cambiar el texto de quien está en Venezuela.

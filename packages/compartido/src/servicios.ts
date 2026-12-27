@@ -41,9 +41,10 @@ export type RespuestaServicios = {
   servicios: ServicioCatalogo[];
   /**
    * C-CAMIONES-CLASIFICADOS: viene solo cuando hay Camiones en alguna ciudad (se contrata desde
-   * cualquier país). `banner`: si sale «Contrata camiones» en el carrusel del inicio.
+   * cualquier país). `banner`: si sale «Contrata camiones» en el carrusel del inicio. `desdeFuera`: la
+   * persona no está en Venezuela, según la red (un servidor viejo no lo manda).
    */
-  camiones?: { banner: boolean };
+  camiones?: { banner: boolean; desdeFuera?: boolean };
 };
 
 export function ordenarServicios<T extends { id: string; orden: number }>(lista: T[]): T[] {

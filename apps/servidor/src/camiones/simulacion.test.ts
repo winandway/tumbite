@@ -796,6 +796,8 @@ describe('Bloque 1: personas sin salida y dinero', () => {
     await cargarPagoMovilVe(ana);
     // Antes de publicar ya lo sabe.
     expect((await desde(s, pais, 'GET', '/datos/camiones/ciudades')).datos.desdeFuera).toBe(fuera);
+    // C-CAMIONES-DICE-VENEZUELA: el inicio también, para que el banner diga dónde están los camiones.
+    expect((await desde(s, pais, 'GET', '/datos/servicios')).datos.camiones.desdeFuera).toBe(fuera);
     const p = await proponer(s, ana);
     const acuerdo = p.datos.acuerdo.id as string;
     expect(

@@ -186,12 +186,18 @@ describe('C-CAMIONES-CLASIFICADOS (a): los camiones registrados de la ciudad se 
     }
     await s.encender();
     for (const q of ['', '?lat=42.4806&lng=-83.4755'])
-      expect(await catalogo(q)).toEqual({ accion: 'abrir', camiones: { banner: true } });
+      expect(await catalogo(q)).toEqual({
+        accion: 'abrir',
+        camiones: { banner: true, desdeFuera: false },
+      });
     // El equipo apaga el banner del carrusel sin compilar; el cuadro sigue.
     expect(
       (await s.equipo('PUT', '/datos/admin/camiones/config', { bannerInicio: false })).estado,
     ).toBe(200);
-    expect(await catalogo()).toEqual({ accion: 'abrir', camiones: { banner: false } });
+    expect(await catalogo()).toEqual({
+      accion: 'abrir',
+      camiones: { banner: false, desdeFuera: false },
+    });
     // Y al apagar el servicio en la ciudad, se va del inicio de todos.
     expect(
       (await s.equipo('PUT', `/datos/admin/camiones/zonas/${CCS.id}`, { activo: false })).estado,

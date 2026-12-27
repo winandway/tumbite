@@ -21,6 +21,7 @@ vi.mock('react-native', () => {
   return {
     View: caja,
     Image: () => null,
+    ScrollView: caja,
     Pressable: (p: P) =>
       createElement(
         'button',
@@ -76,6 +77,7 @@ vi.mock('@tumbite/movil/src/LlamadaPorApp', () => ({
   LlamadaPorApp: (p: P) => createElement('i', { 'data-testid': 'llamar', 'data-ruta': p.ruta }),
 }));
 vi.mock('./elegirDocumentos', () => ({ elegirDocumentos: vi.fn(), subirDocumento: vi.fn() }));
+vi.mock('../ubicacion', () => ({ miUbicacion: async () => null }));
 vi.mock('../inicio/HojaAbajo', () => ({ HojaAbajo: () => null }));
 vi.mock('./Armazon', () => ({
   PantallaDeCamiones: (p: P) => createElement('main', null, p.children, p.pie as ReactNode),
@@ -83,6 +85,7 @@ vi.mock('./Armazon', () => ({
   EstadoDeCarga: () => null,
   volverDeCamiones: vi.fn(),
 }));
+import { PantallaCamiones } from './PantallaCamiones';
 import { PantallaCarga } from './PantallaCarga';
 import { PantallaPublicar } from './PantallaPublicar';
 import { type ContratoVivo, PantallaFlete, TarjetaViva } from './TarjetaViva';
@@ -239,6 +242,28 @@ describe('C-CAMIONES-CERCA-DE-LA-CIUDAD: las direcciones se buscan en la ciudad 
     servir(DETALLE);
     render(createElement(PantallaPublicar));
     await waitFor(() => expect(cerca('camiones-entregar')).toEqual({ lat: 8.6, lng: -71.6 }));
+  });
+});
+
+describe('C-CAMIONES-DICE-VENEZUELA: quien está fuera lo lee arriba', () => {
+  const una = { id: 'z1', nombre: 'El Vigía', pais: 'VE', lat: 8.6, lng: -71.6 };
+  const otra = { id: 'z2', nombre: 'Valencia', pais: 'VE', lat: 10.1, lng: -68 };
+  it.each([
+    ['fuera, directo a una ciudad', true, [una], 'camiones-publica'],
+    ['fuera, al elegir la ciudad', true, [una, otra], 'camiones-elegir-ciudad'],
+    ['en Venezuela, directo a su ciudad', false, [una], 'camiones-publica'],
+  ])('%s', async (_, desdeFuera, ciudades, pantalla) => {
+    params.valor = {};
+    pedir.mockImplementation(async (__: string, ruta: string) =>
+      ruta === '/datos/camiones/ciudades'
+        ? { desdeFuera, ciudades }
+        : { camiones: [], cargas: [], contratos: [], zona: null },
+    );
+    render(createElement(PantallaCamiones));
+    await screen.findByTestId(pantalla);
+    expect(screen.queryByTestId('camiones-en-venezuela')?.textContent ?? null).toBe(
+      desdeFuera ? 'Los camiones están en Venezuela. Contrata el tuyo desde donde estés.' : null,
+    );
   });
 });
 
