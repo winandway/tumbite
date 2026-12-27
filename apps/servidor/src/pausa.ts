@@ -32,10 +32,14 @@ export async function anotarSenal(db: D1Database, restauranteId: string): Promis
 
 type Fila = { id: string; nombre: string; dueno_id: string; correo: string; idioma: string };
 
-/** Los restaurantes que hoy están en pausa por falta de señal (por su índice, C-RELOJ-CON-HOLGURA). */
+/**
+ * Los restaurantes que hoy están en pausa por falta de señal (por su índice, C-RELOJ-CON-HOLGURA). El orden es
+ * el que ya salía al recorrer la tabla; el «+» es para que ordene lo encontrado y no la vuelva a recorrer.
+ */
 export const EN_PAUSA_SQL = `SELECT r.id, r.nombre, r.dueno_id, u.correo, u.idioma, r.abierto,
               (r.senal_en IS NOT NULL AND r.senal_en >= datetime('now', ?)) AS con_senal
-         FROM restaurantes r JOIN usuarios u ON u.id = r.dueno_id WHERE r.pausa_aviso_en IS NOT NULL`;
+         FROM restaurantes r JOIN usuarios u ON u.id = r.dueno_id WHERE r.pausa_aviso_en IS NOT NULL
+        ORDER BY +r.rowid`;
 
 /**
  * Tarea del reloj (no crítica): avisa UNA vez al dueño y al equipo cuando su tienda abierta se

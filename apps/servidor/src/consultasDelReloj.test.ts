@@ -306,14 +306,14 @@ describe('C-RELOJ-CON-HOLGURA · los índices nuevos no cambian ninguna respuest
       expect(await filas(REGALOS_ATRASADOS_SQL.replace('LIMIT 25', limite))).toEqual(antes);
     }
     expect((await plan(m.DB, REGALOS_ATRASADOS_SQL))[0]).toMatch(/^SCAN g/);
-    const porId = (xs: Record<string, unknown>[]) => xs.map((x) => JSON.stringify(x)).sort();
     const con = await filas(EN_PAUSA_SQL, '-5 minutes');
     expect((await plan(m.DB, EN_PAUSA_SQL, '-5 minutes')).join(' | ')).toContain(
       'restaurantes_en_pausa',
     );
     await m.DB.prepare('DROP INDEX restaurantes_en_pausa').run();
-    const sin = await filas(EN_PAUSA_SQL, '-5 minutes');
+    // La de antes: sin el índice y sin decir el orden.
+    const sin = await filas(EN_PAUSA_SQL.replace(/\s+ORDER BY \+r\.rowid$/, ''), '-5 minutes');
     expect(sin.length).toBeGreaterThan(50);
-    expect(porId(con)).toEqual(porId(sin));
+    expect(con).toEqual(sin);
   });
 });
