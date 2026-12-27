@@ -1,6 +1,6 @@
 import { fotoPedida, guardarMiniDoc, pideMini } from '../miniDocumento';
 import { revisarSubida } from '../revisarSubida';
-import { avisarSiAbreLaCiudad } from '../ciudadSinAbrir';
+import { SERVICIOS_QUE_ABREN_LA_CIUDAD, avisarSiAbreLaCiudad } from '../ciudadSinAbrir';
 import { SERVICIO_PASAJEROS_DE, sqlElEnUsoNoDaTrabajo } from '../vehiculoQueDaTrabajo';
 import { recordar } from '../memoriaCorta';
 import { asegurarMarcaIphone } from '../rastro';
@@ -2132,13 +2132,13 @@ export async function cambiarServicioEnZona(
     .prepare('SELECT * FROM servicios_zona WHERE servicio_id = ? AND zona_id = ?')
     .bind(id, zona)
     .first();
-  // C-CIUDAD-SIN-ABRIR: ¿ya había algo abierto para conductores (fuera de Comida y de este servicio)?
+  // C-CIUDAD-SIN-ABRIR: ¿ya había otro servicio que abre la ciudad para los conductores?
   const otrosAbiertos = Boolean(
     await db
       .prepare(
-        "SELECT 1 AS si FROM servicios_zona WHERE zona_id = ? AND estado = 'disponible' AND servicio_id NOT IN ('comida', 'ambulancia', 'camiones', ?) LIMIT 1",
+        "SELECT 1 AS si FROM servicios_zona WHERE zona_id = ? AND estado = 'disponible' AND servicio_id != ? AND servicio_id IN (SELECT value FROM json_each(?)) LIMIT 1",
       )
-      .bind(zona, id)
+      .bind(zona, id, JSON.stringify(SERVICIOS_QUE_ABREN_LA_CIUDAD))
       .first(),
   );
   await conRestricciones(

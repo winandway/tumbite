@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CIUDAD_PRUEBAS_VENEZUELA as CCS, politicaPlazoDeFabrica } from '@tumbite/compartido';
 import { abrirCaracas, subirA } from './pruebas/motoVe';
-import { mundo } from './pruebas/ayuda';
+import { darCarta, mundo } from './pruebas/ayuda';
 import { aptosDeVarios, avisarSiQuedoActivo, barraActivacion } from './activacion';
 import {
   CLAVE_CORTE_DOCUMENTO,
@@ -284,6 +284,8 @@ describe('C-CARA-PARA-TRABAJAR: «Puede trabajar» dice qué recibe hoy de verda
     )
       .bind(dueno.id, CCS.id)
       .run();
+    // C-COMIDA-CON-CARTA: un comercio abre Comida cuando ya tiene algo que vender.
+    await darCarta(s.m.DB);
     expect(
       (
         await s.m.DB.prepare(

@@ -2,7 +2,7 @@ import { poderParaComision } from './creditoConductor';
 import { esGerenteSql } from './gerentesZona';
 import { cuentasQueReciben, esPagoACelular, perfilPasajeros } from '@tumbite/compartido';
 import type { Env } from './env';
-import { SQL_SOLO_COMIDA_O_NADA } from './ciudadSinAbrir';
+import { sinNadaQueConectar, sqlServiciosAbiertosDe } from './ciudadSinAbrir';
 import { ZONA_REAL_SQL } from './cuentaPais';
 import { cuentaCobroVigenteSql } from './internacional/cuentasCobro';
 import { MINUTOS_UBICACION_VIGENTE } from './operaciones';
@@ -11,6 +11,7 @@ import { comisionPrepago, leFaltaSaldo, veredictoTrabajo } from './puedeTrabajar
 import { estadoVerificacion } from './rutas/verificacionConductor';
 import { puertaTelefono } from './telefonoVuelta';
 import { regaloConductorPorDar } from './saldoConductores';
+import { sqlHayCartaEnZona } from './servicioSinOferta';
 import { SERVICIO_PASAJEROS_DE } from './vehiculoQueDaTrabajo';
 
 /**
@@ -97,6 +98,7 @@ const FALTAS_GERENTE: ReadonlySet<ClaveFalta> = new Set<ClaveFalta>(['cara', 'te
 const RANGO_VEHICULO = ['aprobado', 'en_revision', 'registrado', 'rechazado'];
 
 type FilaVehiculo = {
+  carroceria: string | null;
   id: string;
   tipo: string;
   placa: string;
@@ -139,14 +141,14 @@ export async function queTeFalta(
              (d.ubicacion_en IS NOT NULL AND d.ubicacion_en > datetime('now', '-${MINUTOS_UBICACION_VIGENTE} minutes')) AS ubicacion,
              (SELECT MAX(CASE WHEN e.servicio_id != 'comida' THEN 2 ELSE 1 END) FROM conductores_elegibles e
                WHERE e.conductor_id = d.usuario_id) AS nivel_elegible,
-             EXISTS (SELECT 1 FROM restaurantes r WHERE r.zona_id = d.zona_id AND r.estado = 'aprobado') AS restaurantes,
+             ${sqlHayCartaEnZona('d.zona_id')} AS restaurantes,
              EXISTS (SELECT 1 FROM kyc k WHERE k.usuario_id = d.usuario_id AND k.selfie IS NOT NULL) AS cara,
              (SELECT k.estado FROM kyc k WHERE k.usuario_id = d.usuario_id) AS identidad,
              EXISTS (SELECT 1 FROM kyc k WHERE k.usuario_id = d.usuario_id AND k.doc_frente IS NOT NULL) AS documento,
              EXISTS (SELECT 1 FROM preferencias_servicio p WHERE p.conductor_id = d.usuario_id AND p.activa = 1) AS encendido,
              EXISTS (SELECT 1 FROM habilitaciones h WHERE h.conductor_id = d.usuario_id AND h.estado = 'aprobada') AS habilitado,
              EXISTS (SELECT 1 FROM servicios_zona sz WHERE sz.zona_id = d.zona_id AND sz.estado = 'disponible') AS abierto,
-             ${SQL_SOLO_COMIDA_O_NADA('d.zona_id')} AS solo_comida,
+             ${sqlServiciosAbiertosDe('d')} AS abiertos_hoy,
              (SELECT group_concat(sz.servicio_id) FROM servicios_zona sz
                WHERE sz.zona_id = d.zona_id AND sz.estado = 'disponible') AS abiertos
              FROM repartidores d LEFT JOIN zonas z ON z.id = d.zona_id
@@ -155,7 +157,7 @@ export async function queTeFalta(
         .bind(id),
       db
         .prepare(
-          "SELECT id, tipo, placa, placa_estado, estado, motivo FROM vehiculos WHERE conductor_id = ? AND estado != 'retirado' ORDER BY creado_en",
+          "SELECT id, tipo, placa, placa_estado, estado, motivo, carroceria FROM vehiculos WHERE conductor_id = ? AND estado != 'retirado' ORDER BY creado_en",
         )
         .bind(id),
       db
@@ -170,7 +172,8 @@ export async function queTeFalta(
       // no por la ficha de conductor: recién registrado todavía puede no tenerla.
       db
         .prepare(
-          `SELECT ${ZONA_REAL_SQL} IS NULL AND u.lugar_pais IS NOT NULL AS en_espera
+          `SELECT ${ZONA_REAL_SQL} IS NULL AND u.lugar_pais IS NOT NULL AS en_espera,
+                  ${ZONA_REAL_SQL} IS NOT NULL AS con_ciudad
              FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
         )
         .bind(id),
@@ -204,7 +207,7 @@ export async function queTeFalta(
         encendido: number;
         habilitado: number;
         abierto: number;
-        solo_comida: number;
+        abiertos_hoy: string | null;
         abiertos: string | null;
       }
     | undefined;
@@ -214,6 +217,9 @@ export async function queTeFalta(
   const poner = (x: Falta) => faltas.push(x);
   const enEspera =
     Number((filas[3]?.results.at(0) as { en_espera: number } | undefined)?.en_espera) === 1;
+  // Sin ciudad real (la de fábrica de la ficha), de su ciudad no se dice nada todavía.
+  const conCiudad =
+    Number((filas[3]?.results.at(0) as { con_ciudad: number } | undefined)?.con_ciudad) === 1;
   const gerente = Number((filas[4]?.results.at(0) as { g: number } | undefined)?.g) === 1;
   // En espera, su país es el de donde vive (el de su fila sería el de la ciudad por defecto).
   const pais = (enEspera ? g.pais : f?.pais) ?? g.pais ?? 'US';
@@ -324,9 +330,17 @@ export async function queTeFalta(
       vehiculoTipo: queDaTrabajo.tipo,
     });
   else if (soloComidaVacia) poner({ clave: 'sin_restaurantes', quien: 'divoox' });
-  // C-CIUDAD-SIN-ABRIR: si además su ciudad no tiene abierto nada fuera de Comida, para él su ciudad
-  // aún no abre: queda en espera, como quien vive donde no hay zona (su cuenta lista, le avisamos).
-  const ciudadSinAbrir = soloComidaVacia && Boolean(f?.zona) && Number(f?.solo_comida) === 1;
+  // C-CIUDAD-SIN-ABRIR y C-AVISO-SIN-SERVICIO: si en su ciudad no tiene nada que conectar (el panel de
+  // Driver sale sin tarjetas ni barra), para él su ciudad aún no abre: queda en espera, como quien vive
+  // donde no hay zona (su cuenta lista, le avisamos). Lo decide su ciudad, le falten papeles o no.
+  const ciudadSinAbrir =
+    Boolean(f?.zona) &&
+    conCiudad &&
+    sinNadaQueConectar({
+      abiertos: new Set((f?.abiertos_hoy ?? '').split(',').filter(Boolean)),
+      hayCarta: Number(f?.restaurantes) === 1,
+      carrocerias: vehiculos.map((v) => v.carroceria),
+    });
   const espera = enEspera || ciudadSinAbrir;
 
   // 5. Lo subido que todavía nadie revisa porque falta enviarlo (C-PAPEL-DICE-LA-VERDAD). Va ANTES del

@@ -13,6 +13,9 @@ const PUNTO = { lat: 25.7617, lng: -80.1918 };
 async function escenario() {
   const m = mundo({}, { host: 'staging.tumbite.com' });
   const cond = await conductorDeMoto(m, PUNTO, 'US-FL-MIAMI', 'envios');
+  // Envíos encendido en general, como en producción: sin esto Driver no dibuja su tarjeta aunque la
+  // ciudad lo tenga abierto (C-AVISO-SIN-SERVICIO).
+  await m.DB.prepare("UPDATE servicios SET estado = 'disponible' WHERE id = 'envios'").run();
   const yo = (metodo: string, ruta: string, cuerpo?: unknown) =>
     m.llamar(metodo, ruta, cuerpo, cond.token);
   const panel = async () =>
@@ -205,6 +208,10 @@ describe('C-CIUDAD-SIN-ABRIR', () => {
 
   it('con un servicio de viajes ya abierto en su ciudad, no está en espera', async () => {
     const e = await escenario();
+    await e.m.DB.prepare(
+      `INSERT INTO servicios_zona (zona_id, servicio_id, estado) VALUES ('US-FL-MIAMI', 'envios', 'disponible')
+       ON CONFLICT(servicio_id, zona_id) DO UPDATE SET estado = 'disponible'`,
+    ).run();
     const f = await e.yo('GET', '/datos/conductor/que-te-falta');
     expect(f.datos.enEspera).toBe(false);
   });
