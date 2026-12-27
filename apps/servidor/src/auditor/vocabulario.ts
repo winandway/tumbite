@@ -75,7 +75,7 @@ const PALABRAS = [
   // Inglés.
   'a about after again all already also always am an and another any anyone anything app approve approved',
   'are around as ask at away back bad be because been before being bonus but button by call called came can',
-  'cancel cancelled cannot car change changed charge charged check city clear close code come complete',
+  'cancel cannot car change changed charge charged check city clear close code come complete',
   'connect connected connecting connection contact cost could customer day days deposit did does doing done',
   'down driver drivers each earn earnings email enough error even ever every everything expired failed fare',
   'few file find fine first fix fixed for found from fully get getting give go goes going gone good got',
