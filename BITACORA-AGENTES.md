@@ -1,3 +1,4 @@
+2026-12-27 · desarrollador · C-ESCUDO-LIBRE (todos los países, app Driver): en el viaje, los − y + del mapa no salen si taparían el escudo de «Seguridad»; donde caben, nada se mueve [para: revisor-calidad] · a medias: su prueba en verde, falta medirlo en el emulador y la nube; sin empujar · fase-driver-escudo-libre-27dic
 2026-12-27 · sesión de trenes · tren 911 en las apps: ayuda después de responder + la llamada se abre al instante (948b048ba0e); no sube sin el resultado del emulador · en curso · fase-tren-27dic-911-apps
 2026-12-27 · sesión de trenes · tren ayuda después de responder: ubicación en emergencias + quien ya contestó puede volver a pedir ayuda, con tope por persona (e31f20f6a8d) · en curso · fase-tren-27dic-emergencia-ayuda-b
 2026-12-27 · sesión de trenes · tren ubicación en emergencias: tren 45 + ubicación con hora y de quién es (a34bec0264e; el servidor es idéntico al aprobado en 5dfb8376f29) · en curso · fase-tren-27dic-emergencia-ubicacion-b

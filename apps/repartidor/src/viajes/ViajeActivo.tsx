@@ -1,4 +1,5 @@
 import { ZoomViaje, useZoomViaje } from './ZoomViaje';
+import { cabeElZoom } from './escudoLibre';
 import { CuentaTarifa } from './CuentaTarifa';
 import { EmergenciaViaje } from './EmergenciaViaje';
 import { type TerceroOferta, textosTercero } from './tercero';
@@ -476,6 +477,7 @@ export function ViajeActivo({
     });
     return () => alVolver.remove();
   }, []);
+  const [altoPantalla, setAltoPantalla] = useState<number | null>(null);
   const [altoLetrero, setAltoLetrero] = useState(116);
   const [altoHoja, setAltoHoja] = useState(250);
   const [codigoAbierto, setCodigoAbierto] = useState(false);
@@ -1344,6 +1346,13 @@ export function ViajeActivo({
       : viaje.total != null
         ? t.pagaConTarjeta
         : null;
+  // C-ESCUDO-LIBRE: si no caben sin tapar el escudo de seguridad, ceden los − y +.
+  const zoomCabe = cabeElZoom({
+    altoPantalla,
+    altoLetrero,
+    altoHoja,
+    huecoLogo: HUECO_LOGO_MAPA,
+  });
   const accionDeLaHoja = <AccionFijaEnLinea registro={accionHoja} />;
 
   return (
@@ -1351,6 +1360,7 @@ export function ViajeActivo({
       <View
         testID="viaje-activo"
         style={{ flex: 1, backgroundColor: sinIniciar ? DK.fondo : '#E9EEF5' }}
+        onLayout={(ev) => setAltoPantalla(Math.round(ev.nativeEvent.layout.height))}
       >
         {sinIniciar ? (
           <ViajeSinIniciar
@@ -1472,7 +1482,7 @@ export function ViajeActivo({
             </View>
           </View>
         )}
-        {Platform.OS !== 'web' && !hojaAbierta && !sinIniciar ? (
+        {Platform.OS !== 'web' && !hojaAbierta && !sinIniciar && zoomCabe ? (
           <ZoomViaje
             arriba={altoLetrero}
             acercar={tm.acercar}
