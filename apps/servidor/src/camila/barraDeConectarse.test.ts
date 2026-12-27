@@ -187,7 +187,12 @@ describe('C-CAMILA-CIUDAD-COMPROBADA: la barra de conectarse', () => {
     'Desliza para completar la entrega.',
     'La barra no desliza para conectarte: lo estamos mirando.',
     'Toca «Conectar mi cuenta bancaria» y llena tus datos.',
+    'Toca «Conectar cuenta bancaria» para cobrar tus ganancias.',
+    'Toca Conectar Stripe para recibir tus pagos.',
+    'Tap Connect your bank to receive payouts.',
+    'Si tienes mala señal, conéctate por wifi.',
     '¿En qué pantalla te quedas: al tocar «Desliza para conectarte» o antes?',
+    '¿Te sale algún mensaje cuando tocas el botón de conectarte?',
     'Si la barra «Desliza para conectarte» no aparece, mándame la captura.',
     'Tap your profile to see why you could not go online.',
   ])('no toca lo que no lo manda a la barra: «%s»', async (t) => {
@@ -197,6 +202,9 @@ describe('C-CAMILA-CIUDAD-COMPROBADA: la barra de conectarse', () => {
 
   it.each([
     'Desliza para ponerte en línea.',
+    'Para conectarte, desliza la barra.',
+    'Haz clic en Conectarme.',
+    'Vas a deslizar para conectarte.',
     'Conéctate y te llegan carreras.',
     'Solo deslizas «Desliza para conectarte» hasta el final.',
     'Dale a «Conectarme» y listo.',
@@ -227,12 +235,32 @@ describe('C-CAMILA-CIUDAD-COMPROBADA: la barra de conectarse', () => {
       'Abre Divoox Driver, permite la ubicación y las notificaciones, y toca «Conectarse».',
       /^Abre Divoox Driver, permite la ubicación y las notificaciones\. Tu zona .* conectarte\.$/,
     ],
+    ['Paga tu comisión y desliza para conectarte.', /^Paga tu comisión\. Tu zona /],
+    [
+      'Debes 3 dólares de comisión, págalos y desliza para conectarte.',
+      /^Debes 3 dólares de comisión, págalos\. Tu zona /,
+    ],
+    ['Enciende la ubicación y desliza para conectarte.', /^Enciende la ubicación\. Tu zona /],
+    [
+      'Tu cuenta está en pausa; cuando la reactiven, desliza para conectarte.',
+      /^Tu cuenta está en pausa\. Tu zona /,
+    ],
+    [
+      'Tienes una deuda de comisión. Desliza para conectarte cuando la pagues.',
+      /^Tienes una deuda de comisión\. Tu zona /,
+    ],
+    ['You owe 3 dollars, pay it and then go online.', /^You owe 3 dollars, pay it\. Tu zona /],
+    [
+      'Desliza para conectarte, quédate cerca del centro y recuerda pagar tu comisión.',
+      /^Recuerda pagar tu comisión\. Tu zona /,
+    ],
+    ['Abre Driver, desliza para conectarte y te llegan carreras.', /^Tu zona .* conectarte\.$/],
     [
       '2. Recarga tu saldo y desliza para conectarte.',
       /^2\. Recarga tu saldo\. Tu zona .* conectarte\.$/,
     ],
   ])(
-    'conserva lo que sí tiene que hacer y no dice que no es de su cuenta: «%s»',
+    'quita solo el trozo de la barra y no asegura que su cuenta esté bien: «%s»',
     async (t, sale) => {
       const e = await escenario();
       const r = await comprobarBarra(e.m.DB, e.cond.id, t, 'es');
