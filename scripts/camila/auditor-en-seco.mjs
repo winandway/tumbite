@@ -163,6 +163,7 @@ const lineas = [
   `Auditor en seco, reglas ${seco.reglas}, hasta ${seco.ahora} UTC. Nada se escribió en ninguna base.`,
   `Mensajes ${seco.mensajes} · personas ${seco.personas} · asuntos ${t.total} · consultas ${consultas}`,
   `Personas aparte, no se pudo leer: ${seco.noLeidas} · asuntos con error al medir: ${t.porques.find((x) => x.clave === 'error')?.cuantos ?? 0}`,
+  `Sin asunto: ${seco.sinAsunto} (solo saludos, gracias o emojis; fuera del total)`,
   '',
   'LOS TRES NÚMEROS (suman el total)',
   `  ${tres(t.numeros)}`,

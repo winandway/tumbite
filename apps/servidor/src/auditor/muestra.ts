@@ -148,7 +148,9 @@ export async function escribirMuestra(
       '',
       `- Grupo: ${a.grupo}. Estado: ${a.estado}. Razón: ${a.razon}. Cayó en: ${a.cayo ?? 'ninguna'}.${a.depende ? ` Depende de: ${a.depende}.` : ''}`,
       `- Temas: ${a.temas}. Contestó: ${a.contesto}.`,
-      ...a.evidencia.map((e) => `- Evidencia: ${e.tema} ${e.uso} ${e.clase} ${e.en}`),
+      ...a.evidencia.map(
+        (e) => `- Evidencia: ${e.tema} ${e.uso} ${e.clase}${e.tipo ? ` (${e.tipo})` : ''} ${e.en}`,
+      ),
       '- ¿Está bien medido? ( ) sí ( ) no. Por qué:',
       '',
       ...results.map(

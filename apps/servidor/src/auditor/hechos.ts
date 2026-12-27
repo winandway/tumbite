@@ -75,11 +75,14 @@ async function leerConexiones(db: D1Database, pedidos: readonly Pedido[], poner:
   }
 }
 
+/** Cuántos días antes del asunto puede haberse pedido la recarga que reclama. */
+export const DIAS_RECARGA = 30;
+
 /** La misma recarga: pedida a una hora, atendida a otra. */
 async function leerRecargas(db: D1Database, pedidos: readonly Pedido[], poner: Poner) {
   const tramos = pedidos.map((p) => ({
     c: p.cuenta.id,
-    d: aSql(p.desde - 30 * DIA),
+    d: aSql(p.desde - DIAS_RECARGA * DIA),
     h: aSql(p.hasta),
   }));
   const { results } = await db
@@ -132,36 +135,135 @@ async function leerRecargas(db: D1Database, pedidos: readonly Pedido[], poner: P
 
 type Documento = {
   cuenta: string;
+  /** De quién es: del conductor o de uno de sus vehículos. */
+  de: string;
   /** Con qué nombre lo anota la bitácora del equipo. */
   objeto: string;
   tipo: string;
   estado: string;
+  motivo: string | null;
   creado_en: string;
+  revisado_en: string | null;
 };
-/** El mismo documento: cuándo se subió y cada decisión que consta en la bitácora del equipo. */
+type Decision = { objeto: string; antes: string | null; despues: string | null; creado_en: string };
+type Papel = Documento & { tabla: string; creado: number };
+
+/**
+ * Los papeles del mismo tipo y del mismo dueño, uno detrás del otro: el que se volvió a subir sigue la historia
+ * del que reemplazó. Uno que no está reemplazado termina la suya; si hay dos vigentes, son dos historias.
+ */
+function historias(papeles: readonly Papel[]): Papel[][] {
+  const salida: Papel[][] = [];
+  const abierta = new Map<string, Papel[]>();
+  const reemplazado = (d: Papel) => d.estado === 'reemplazado';
+  const enOrden = [...papeles].sort(
+    (a, b) => a.creado - b.creado || Number(reemplazado(b)) - Number(reemplazado(a)),
+  );
+  for (const d of enOrden) {
+    const llave = `${d.de} ${d.tipo}`;
+    const suya = abierta.get(llave) ?? [];
+    if (!suya.length) salida.push(suya);
+    suya.push(d);
+    abierta.set(llave, reemplazado(d) ? suya : []);
+  }
+  return salida;
+}
+
+/**
+ * Cómo estuvo un papel desde que se subió hasta que lo reemplazó el siguiente (`hasta`), solo con lo que
+ * consta: cada decisión de la bitácora o, si no hay ninguna, su fecha de revisión y su motivo.
+ */
+function estadosDe(d: Papel, decisiones: readonly Decision[], hasta: number | null) {
+  const cosa = { tipo: d.tipo };
+  const subido = { ...cosa, lado: 'mal', clase: 'documento_subido', tabla: d.tabla } as const;
+  const salida: Omit<Hecho, 'tema' | 'cosa'>[] = [
+    { ...subido, espera: true, quien: 'equipo', en: d.creado },
+  ];
+  const noConsta = (en: number) => salida.push({ ...subido, en, noConsta: true });
+  let ultimo = d.creado;
+  let quedo = '';
+  for (const a of decisiones) {
+    const en = ms(a.creado_en);
+    if (en === null || (a.despues !== 'aprobado' && a.despues !== 'rechazado')) continue;
+    // Una decisión sobre un papel que ya habían reemplazado no es de lo que está vigente.
+    if (hasta !== null && en > hasta) continue;
+    const bien = a.despues === 'aprobado';
+    salida.push({
+      ...cosa,
+      lado: bien ? 'bien' : 'mal',
+      clase: bien ? 'documento_aprobado' : 'documento_rechazado',
+      tabla: 'auditoria_admin',
+      en,
+      ...(bien
+        ? { antesMal: a.antes ? a.antes !== 'aprobado' : null }
+        : { quien: 'persona' as const }),
+    });
+    ultimo = en;
+    quedo = a.despues;
+  }
+  const vigente = d.estado !== 'reemplazado';
+  if (quedo) {
+    // Hoy no está como dice la bitácora: algo lo cambió sin anotarlo.
+    if (vigente && quedo !== d.estado && (quedo === 'aprobado' || d.estado === 'aprobado'))
+      noConsta(ultimo);
+  } else {
+    const revisado = ms(d.revisado_en);
+    const enSuTiempo = revisado !== null && (hasta === null || revisado <= hasta);
+    if (d.estado === 'aprobado')
+      // Esa hora se reescribe: dice que está bien, no desde cuándo.
+      salida.push({
+        ...cosa,
+        lado: 'bien',
+        clase: 'documento_aprobado',
+        tabla: d.tabla,
+        en: revisado ?? d.creado,
+        antesMal: null,
+      });
+    else if (enSuTiempo && (d.estado === 'rechazado' || (!vigente && d.motivo)))
+      salida.push({
+        ...cosa,
+        lado: 'mal',
+        clase: 'documento_rechazado',
+        tabla: d.tabla,
+        en: revisado,
+        quien: 'persona',
+      });
+    else if (vigente ? d.estado !== 'pendiente' : revisado !== null) noConsta(revisado ?? ultimo);
+  }
+  // Lo reemplazaron sin subir otro: no consta cuándo.
+  if (!vigente && hasta === null) noConsta(ultimo);
+  return salida;
+}
+
+/** Cada papel: cuándo se subió, cada decisión que consta y cuándo se volvió a subir. */
 async function leerDocumentos(db: D1Database, cuentas: readonly string[], poner: Poner) {
   const [propios, delVehiculo] = await db.batch<Documento>([
     db
       .prepare(
-        `SELECT d.conductor_id AS cuenta, 'conductor:' || d.conductor_id || ':' || d.id AS objeto,
-                d.tipo, d.estado, d.creado_en
+        `SELECT d.conductor_id AS cuenta, d.conductor_id AS de,
+                'conductor:' || d.conductor_id || ':' || d.id AS objeto,
+                d.tipo, d.estado, d.motivo, d.creado_en, d.revisado_en
            FROM conductor_documentos d
-          WHERE d.conductor_id IN (SELECT value FROM json_each(?1)) AND d.estado <> 'reemplazado'`,
+          WHERE d.conductor_id IN (SELECT value FROM json_each(?1))`,
       )
       .bind(lista(cuentas)),
     db
       .prepare(
-        `SELECT v.conductor_id AS cuenta, 'vehiculo:' || d.vehiculo_id || ':' || d.id AS objeto,
-                d.tipo, d.estado, d.creado_en
+        `SELECT v.conductor_id AS cuenta, d.vehiculo_id AS de,
+                'vehiculo:' || d.vehiculo_id || ':' || d.id AS objeto,
+                d.tipo, d.estado, d.motivo, d.creado_en, d.revisado_en
            FROM vehiculos v CROSS JOIN vehiculo_documentos d ON d.vehiculo_id = v.id
-          WHERE v.conductor_id IN (SELECT value FROM json_each(?1)) AND d.estado <> 'reemplazado'`,
+          WHERE v.conductor_id IN (SELECT value FROM json_each(?1))`,
       )
       .bind(lista(cuentas)),
   ]);
   const papeles = [
     ...(propios?.results ?? []).map((d) => ({ ...d, tabla: 'conductor_documentos' })),
     ...(delVehiculo?.results ?? []).map((d) => ({ ...d, tabla: 'vehiculo_documentos' })),
-  ];
+  ].flatMap((d) => {
+    const creado = ms(d.creado_en);
+    return creado === null ? [] : [{ ...d, creado }];
+  });
   if (!papeles.length) return;
   const { results } = await db
     .prepare(
@@ -171,45 +273,14 @@ async function leerDocumentos(db: D1Database, cuentas: readonly string[], poner:
         WHERE a.accion IN ('conductor.documento', 'vehiculo.documento') ORDER BY a.id`,
     )
     .bind(lista(papeles.map((d) => d.objeto)))
-    .all<{ objeto: string; antes: string | null; despues: string | null; creado_en: string }>();
-  for (const d of papeles) {
-    const creado = ms(d.creado_en);
-    if (creado === null) continue;
-    const cosa = { cosa: d.objeto, tipo: d.tipo };
-    const subido = { ...cosa, lado: 'mal', clase: 'documento_subido', tabla: d.tabla } as const;
-    poner(d.cuenta, 'documentos_aprobacion', {
-      ...subido,
-      espera: true,
-      quien: 'equipo',
-      en: creado,
-    });
-    let ultimo = creado;
-    let quedo = '';
-    for (const a of results.filter((x) => x.objeto === d.objeto)) {
-      const en = ms(a.creado_en);
-      if (en === null || (a.despues !== 'aprobado' && a.despues !== 'rechazado')) continue;
-      const bien = a.despues === 'aprobado';
-      poner(d.cuenta, 'documentos_aprobacion', {
-        ...cosa,
-        lado: bien ? 'bien' : 'mal',
-        clase: bien ? 'documento_aprobado' : 'documento_rechazado',
-        tabla: 'auditoria_admin',
-        en,
-        ...(bien
-          ? { antesMal: a.antes ? a.antes !== 'aprobado' : null }
-          : { quien: 'persona' as const }),
-      });
-      ultimo = en;
-      quedo = a.despues;
+    .all<Decision>();
+  for (const historia of historias(papeles)) {
+    const cosa = historia[0]?.objeto ?? '';
+    for (const [i, d] of historia.entries()) {
+      const suyas = results.filter((x) => x.objeto === d.objeto);
+      for (const h of estadosDe(d, suyas, historia[i + 1]?.creado ?? null))
+        poner(d.cuenta, 'documentos_aprobacion', { ...h, cosa });
     }
-    // Hoy no está aprobado y la bitácora decía que sí: algo lo cambió sin anotarlo. No está bien.
-    if (quedo === 'aprobado' && d.estado !== 'aprobado')
-      poner(d.cuenta, 'documentos_aprobacion', {
-        ...subido,
-        espera: true,
-        en: ultimo,
-        noConsta: true,
-      });
   }
 }
 

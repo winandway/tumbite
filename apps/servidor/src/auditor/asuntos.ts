@@ -1,11 +1,14 @@
 import { HORA, HORAS_AVISO, HORAS_ENTRE_ASUNTOS, ms } from './reglas';
-import { FUENTES } from './fuentes';
 import {
   diceQueSigue,
-  diceQueYa,
+  diceQueYaPudo,
   documentosQueNombra,
+  esCortesia,
   esReclamo,
+  LOS_TEMAS,
+  nombraAlgo,
   niegaLaRecarga,
+  preguntaSiSeResolvio,
   reclamaDe,
   temasDe,
   tieneFondo,
@@ -29,7 +32,7 @@ export type Fondo = {
   en: number;
   temas: readonly string[];
   reclamo: boolean;
-  /** De qué temas con fuente trae el reclamo concreto que esa fuente puede comprobar. */
+  /** De qué temas trae un reclamo concreto, tengan o no un registro con que comprobarlo. */
   reclamaDe: readonly string[];
   /** Qué documentos nombra (cada uno, la prueba que tiene que cumplir el suyo). */
   documentos: readonly RegExp[];
@@ -48,6 +51,9 @@ export type Parte = {
   fondos: Fondo[];
 };
 
+/** Lo que escribió, y si lo último que le habían dicho fue preguntarle si se resolvió. */
+export type Dicho = { en: number; texto: string; preguntaron: boolean };
+
 export type Asunto = Parte & {
   /** El id del primer mensaje de la persona: repasar el mismo tramo no crea otro asunto. */
   id: string;
@@ -58,25 +64,50 @@ export type Asunto = Parte & {
   /** El último mensaje de la persona ya leído por la vuelta (nulo si todos son de más adelante). */
   ultimo: { id: string; en: string } | null;
   /** Todo lo que escribió la persona, para mirar qué dijo después de que algo quedó bien. */
-  dichos: readonly { en: number; texto: string }[];
+  dichos: readonly Dicho[];
   /** El asunto como estaba antes de lo que ella escribió a esa hora o después. */
   hasta: (en: number) => Parte;
   diceSi: number | null;
   diceNo: number | null;
+  /** Solo saludos, gracias o emojis: no hay nada que medir. */
+  soloCortesia: boolean;
 };
 
 type ConHora = Mensaje & { t: number };
+/** `ya`: dice que ya quedó. Como un «gracias», no espera respuesta. */
+type Leido = ConHora & { preguntaron: boolean; ya: boolean };
+const deFondo = (m: Leido) => !m.ya && tieneFondo(m.texto);
+
+/** Cada mensaje con lo que lo rodea: qué le acababan de preguntar y cuál era su última queja. */
+function conContexto(suyo: readonly ConHora[]): Leido[] {
+  let pregunta = false;
+  let contestaron = false;
+  let queja = '';
+  return suyo.map((m) => {
+    if (m.autor !== 'persona') {
+      pregunta = preguntaSiSeResolvio(m.texto);
+      contestaron = true;
+      return { ...m, preguntaron: false, ya: false };
+    }
+    const preguntaron = pregunta;
+    const ya = contestaron && diceQueYaPudo(m.texto, { preguntaron, queja });
+    if (nombraAlgo(m.texto) && (esReclamo(m.texto) || diceQueSigue(m.texto))) queja = m.texto;
+    // Lo que escriba después de contestar ya no contesta a esa pregunta.
+    if (!esCortesia(m.texto)) pregunta = false;
+    return { ...m, preguntaron, ya };
+  });
+}
 const marcaDe = (m: Mensaje) => (m.herramienta ?? '').split(':')[0] ?? '';
 /** Un aviso que salió solo: ni abre ni alarga un asunto. */
 const esAviso = (m: Mensaje) => marcaDe(m) === 'aviso_trabada';
 /** Con autor es una persona del equipo; sin él, la respuesta salió sola. */
 const esDelEquipo = (m: Mensaje) => m.autor === 'equipo' && Boolean(m.autor_id);
 
-function respuestaDeFondo(suyo: readonly ConHora[]): number | null {
+function respuestaDeFondo(suyo: readonly Leido[]): number | null {
   // Si solo saludó, se mira desde su primer mensaje.
   let pregunta = 0;
   suyo.forEach((m, i) => {
-    if (m.autor === 'persona' && tieneFondo(m.texto)) pregunta = i;
+    if (m.autor === 'persona' && deFondo(m)) pregunta = i;
   });
   const despues = suyo.slice(pregunta + 1);
   const primera = despues.findIndex((m) => m.autor !== 'persona');
@@ -86,11 +117,11 @@ function respuestaDeFondo(suyo: readonly ConHora[]): number | null {
   return (corte < 0 ? respuestas : respuestas.slice(0, corte)).at(-1)?.t ?? null;
 }
 
-function parteDe(suyo: readonly ConHora[], avisoPrevio: boolean): Parte {
+function parteDe(suyo: readonly Leido[], avisoPrevio: boolean): Parte {
   const deLaPersona = suyo.filter((m) => m.autor === 'persona');
   const respuestas = suyo.filter((m) => m.autor !== 'persona');
   // Si en algún mensaje dice que esa recarga no es suya, no la está reclamando.
-  const fuentes = [...FUENTES.keys()].filter(
+  const posibles = LOS_TEMAS.filter(
     (tema) => tema !== 'saldo_recarga' || !deLaPersona.some((m) => niegaLaRecarga(m.texto)),
   );
   return {
@@ -102,15 +133,13 @@ function parteDe(suyo: readonly ConHora[], avisoPrevio: boolean): Parte {
       suyo.filter((m) => m.autor === 'camila').map(marcaDe),
       avisoPrevio,
     ),
-    fondos: deLaPersona
-      .filter((m) => tieneFondo(m.texto))
-      .map((m) => ({
-        en: m.t,
-        temas: temasDe([m.texto]),
-        reclamo: esReclamo(m.texto),
-        reclamaDe: fuentes.filter((tema) => reclamaDe(tema, m.texto)),
-        documentos: documentosQueNombra(m.texto),
-      })),
+    fondos: deLaPersona.filter(deFondo).map((m) => ({
+      en: m.t,
+      temas: temasDe([m.texto]),
+      reclamo: esReclamo(m.texto),
+      reclamaDe: posibles.filter((tema) => reclamaDe(tema, m.texto)),
+      documentos: documentosQueNombra(m.texto),
+    })),
   };
 }
 
@@ -122,7 +151,7 @@ function cerrar(
   const primero = tramo.find((m) => m.autor === 'persona');
   if (!primero) return null;
   // Lo que se le dijo antes de que escribiera no es una respuesta a este asunto.
-  const suyo = tramo.slice(tramo.indexOf(primero));
+  const suyo = conContexto(tramo.slice(tramo.indexOf(primero)));
   const deLaPersona = suyo.filter((m) => m.autor === 'persona');
   const primeraRespuesta = suyo.findIndex((m) => m.autor !== 'persona');
   const despues =
@@ -143,7 +172,8 @@ function cerrar(
     fin: (suyo.at(-1) ?? primero).t,
     ultimo: ultimo ? { id: ultimo.id, en: ultimo.creado_en } : null,
     ...entero,
-    dichos: deLaPersona.map((m) => ({ en: m.t, texto: m.texto })),
+    dichos: deLaPersona.map((m) => ({ en: m.t, texto: m.texto, preguntaron: m.preguntaron })),
+    soloCortesia: deLaPersona.every((m) => esCortesia(m.texto)),
     hasta: (en) => {
       const corte = suyo.findIndex((m) => m.autor === 'persona' && m.t >= en);
       if (corte < 0) return entero;
@@ -151,8 +181,8 @@ function cerrar(
       partes.set(corte, ya);
       return ya;
     },
-    diceSi: despues.filter((m) => diceQueYa(m.texto)).at(-1)?.t ?? null,
-    diceNo: despues.filter((m) => diceQueSigue(m.texto)).at(-1)?.t ?? null,
+    diceSi: despues.filter((m) => m.ya).at(-1)?.t ?? null,
+    diceNo: despues.filter((m) => diceQueSigue(m.texto, m.preguntaron)).at(-1)?.t ?? null,
   };
 }
 

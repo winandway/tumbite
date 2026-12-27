@@ -14,6 +14,7 @@ import {
   type Estado,
   type Evidencia,
   esEstado,
+  type Razon,
   VERSION_REGLAS,
 } from './reglas';
 import { ValorProhibido } from './soloLeer';
@@ -54,6 +55,8 @@ export type Seco = {
   personas: number;
   /** Personas que no se pudieron leer: un dato suyo trae una palabra que el lector prohíbe. */
   noLeidas: number;
+  /** Tramos de solo saludos, gracias o emojis: no son asuntos y van aparte. */
+  sinAsunto: number;
   asuntos: AsuntoSeco[];
   /** Todas las fichas con mensajes leídos: de ahí salen los nombres que la muestra tapa. */
   leidas: string[];
@@ -90,6 +93,7 @@ export async function medirEnSeco(
   const asuntos: AsuntoSeco[] = [];
   let cuantas = 0;
   let noLeidas = 0;
+  let sinAsunto = 0;
   /** Si el lector rechaza un valor, se parte en dos hasta dar con esa persona, y se sigue con las demás. */
   const medirEstas = async (ids: readonly string[]): Promise<Medido[]> => {
     try {
@@ -118,6 +122,10 @@ export async function medirEnSeco(
     if (results.length) {
       const ids = results.map((x) => x.id);
       for (const { fila, cayo } of await medirEstas(ids)) {
+        if (fila.razon === ('solo_cortesia' satisfies Razon)) {
+          sinAsunto += 1;
+          continue;
+        }
         if (!esEstado(fila.estado)) continue;
         const { estado } = fila;
         asuntos.push({
@@ -138,6 +146,7 @@ export async function medirEnSeco(
     mensajes,
     personas: cuantas,
     noLeidas,
+    sinAsunto,
     asuntos,
     leidas: todas,
     // En seco no hubo una primera vuelta.

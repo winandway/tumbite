@@ -21,7 +21,8 @@ export const FUENTES: ReadonlyMap<string, Fuente> = new Map<string, Fuente>([
   // la misma fila es otro rechazo igual en los diez minutos siguientes: por eso ese rato no se da por bueno.
   ['conectarse', { horas: 48, tablas: ['conexion_intentos'] }],
   // La bitácora del equipo solo agrega, y cada decisión trae el estado de antes y el de después de ESE
-  // documento. La hora en que lo subió tampoco cambia. `revisado_en` sí se reescribe: no se usa.
+  // documento. La hora en que lo subió tampoco cambia. `revisado_en` sí se reescribe: solo dice que un papel
+  // sin decisión en la bitácora se rechazó (con su motivo), y nunca confirma.
   [
     'documentos_aprobacion',
     { horas: 72, tablas: ['auditoria_admin', 'conductor_documentos', 'vehiculo_documentos'] },

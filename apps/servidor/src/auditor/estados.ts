@@ -33,13 +33,18 @@ export const cumpleSalvoLoEscrito = (temas: readonly string[], lecturas: readonl
   temas.length > 0 && temas.every((t) => lecturas.some((l) => l.tema === t && l.salvoLoEscrito));
 
 /** La prueba completa del asunto: lo mejor que consta de un tema, y si todos los demás cumplen igual. */
-export function pruebaDe(temas: readonly string[], lecturas: readonly Lectura[]): Prueba {
+export function pruebaDe(
+  temas: readonly string[],
+  lecturas: readonly Lectura[],
+  /** ¿Hay un reclamo concreto, aunque su tema no deje registro? */
+  reclama = false,
+): Prueba {
   const cuantas = (l: Lectura) => Object.values(l.prueba).filter((x) => x === 'si').length;
   const mejor = [...lecturas].sort((a, b) => cuantas(b) - cuantas(a))[0];
   return {
     // Ningún tema del asunto tiene fuente en la lista.
     ...(mejor?.prueba ?? {
-      reclamo: 'no',
+      reclamo: reclama ? 'si' : 'no',
       antes: 'no_se_sabe',
       despues: 'no_se_sabe',
       contrario: 'no_se_sabe',
@@ -64,9 +69,15 @@ export function decidirEstado(d: {
   conCuenta: boolean;
   casoAbierto: boolean;
   ticketAbierto: boolean;
+  /** Ya no puede crecer y se cumplió su plazo: un «Fallido» se dice una sola vez y no cambia. */
+  cerrado: boolean;
 }): Veredicto {
   const { asunto, lecturas } = d;
-  const prueba = pruebaDe(asunto.temas, lecturas);
+  const prueba = pruebaDe(
+    asunto.temas,
+    lecturas,
+    asunto.fondos.some((f) => f.reclamaDe.length > 0),
+  );
   const cayo = cayoEn(prueba);
   const hora = (xs: readonly (number | null)[]) =>
     Math.max(-Infinity, ...xs.map((x) => x ?? -Infinity));
@@ -107,8 +118,9 @@ export function decidirEstado(d: {
 
   // Lo que consta en un registro va antes que lo que ella dijo.
   const mala = lecturas.find((l) => l.sigueMal);
-  if (mala?.sigueMal) return queda('fallido', mala.sigueMal, [mala]);
-  if (Number.isFinite(no) && no >= bien)
+  const dichoMal = Number.isFinite(no) && no >= bien;
+  if (d.cerrado && mala?.sigueMal) return queda('fallido', mala.sigueMal, [mala]);
+  if (d.cerrado && dichoMal)
     return queda(
       'fallido',
       no === volvio
@@ -119,6 +131,8 @@ export function decidirEstado(d: {
     );
   if (d.casoAbierto) return queda('pendiente', 'caso_abierto');
   if (d.ticketAbierto) return queda('pendiente', 'ticket_abierto');
+  // Va mal, pero todavía puede cambiar.
+  if (mala || dichoMal) return queda('pendiente', 'plazo_corre');
   const resuelto = puedeConfirmar(prueba, asunto.equipo);
   if (resuelto) return queda(resuelto, 'con_constancia');
   if (cumpleSalvoLoEscrito(asunto.temas, lecturas))
@@ -147,7 +161,7 @@ export function loQueQuitaDespues(
 ): 'contra' | 'no_se_reconoce' | null {
   const dicen = dichos
     .filter((d) => d.en >= resuelto.desde && d.en - resuelto.desde <= DIAS_REABRE * DIA)
-    .map((d) => loQueDice(d.texto, resuelto.temas));
+    .map((d) => loQueDice(d.texto, resuelto.temas, d.preguntaron));
   if (dicen.includes('contra')) return 'contra';
   return dicen.includes('no_se_reconoce') ? 'no_se_reconoce' : null;
 }

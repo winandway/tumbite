@@ -29,7 +29,7 @@ const T = {
     queNo:
       'No se puede comprobar: precios, requisitos, ciudades, quejas de trato, recibir carreras, entrar a la cuenta, confirmar el correo, actualizar la app y todo lo que escribe alguien sin cuenta enlazada. Si un asunto trae varios temas y uno no deja registro, no llega a «Resuelto y confirmado». Que la persona diga «ya pude» tampoco alcanza: queda en «Parcialmente resuelto».',
     palabras:
-      'El tema y el «sigue igual» se reconocen por palabras. Su acierto todavía no se midió a mano.',
+      'El tema y el «sigue igual» se reconocen por palabras. Un «no» o un «todavía no» sueltos solo cuentan si le acababan de preguntar si se resolvió. Su acierto con estas reglas todavía no se midió a mano.',
     causa:
       '«Confirmado» quiere decir que el resultado llegó después de la respuesta. No prueba que Camila lo causó.',
     observacion:
@@ -47,6 +47,8 @@ const T = {
     frase: (x: number, n: number, y: number) =>
       `${x} comprobados de ${n}; ${y} sin forma de saberlo.`,
     de: (n: number) => `de ${n}`,
+    sinAsunto: (n: number) =>
+      `Sin asunto: ${n}. Son mensajes de solo saludos, gracias o emojis: van fuera del total.`,
     constancia: {
       registro: 'Constan en un registro',
       palabras: 'Porque la persona lo dijo',
@@ -173,6 +175,22 @@ const T = {
       recarga_rechazada: 'Recarga rechazada',
       palabras: 'Lo dijo con sus palabras',
     },
+    papeles: {
+      licencia_moto: 'licencia de moto',
+      licencia_conducir: 'licencia de conducir',
+      antecedentes_penales: 'antecedentes penales',
+      certificado_medico: 'certificado médico',
+      registro: 'título del vehículo',
+      seguro: 'seguro',
+      seguro_pasajeros: 'seguro de pasajeros',
+      inspeccion: 'inspección',
+      foto_frente: 'foto de frente',
+      foto_lado: 'foto de lado',
+      foto_placa: 'foto de la placa',
+      foto_interior: 'foto del interior',
+      foto_equipo_frio: 'foto del equipo de frío',
+      permiso_sanitario: 'permiso sanitario',
+    },
     usos: {
       buena: 'lo arregló',
       contraria: 'en contra',
@@ -198,7 +216,7 @@ const T = {
     queNo:
       'Cannot be checked: prices, requirements, cities, complaints about treatment, getting rides, signing in, confirming the email, updating the app, and anything from someone without a linked account. If a matter has several topics and one leaves no record, it never reaches “Solved and confirmed.” The person saying “it works now” is not enough either: it stays in “Partly solved.”',
     palabras:
-      'The topic and “still the same” are recognized by words. How often that is right has not been measured by hand yet.',
+      'The topic and “still the same” are recognized by words. A “no” or a “not yet” on its own only counts if they had just been asked whether it was solved. How often these rules are right has not been measured by hand yet.',
     causa:
       '“Confirmed” means the result came after the answer. It does not prove Camila caused it.',
     observacion:
@@ -216,6 +234,8 @@ const T = {
     frase: (x: number, n: number, y: number) =>
       `${x} verified out of ${n}; ${y} with no way to know.`,
     de: (n: number) => `of ${n}`,
+    sinAsunto: (n: number) =>
+      `No matter: ${n}. These are only greetings, thanks or emojis: they are outside the total.`,
     constancia: {
       registro: 'On record',
       palabras: 'Because the person said so',
@@ -343,6 +363,22 @@ const T = {
       recarga_rechazada: 'Top-up rejected',
       palabras: 'Said it in their own words',
     },
+    papeles: {
+      licencia_moto: 'motorcycle license',
+      licencia_conducir: 'driver license',
+      antecedentes_penales: 'criminal record certificate',
+      certificado_medico: 'medical certificate',
+      registro: 'vehicle registration',
+      seguro: 'insurance',
+      seguro_pasajeros: 'passenger insurance',
+      inspeccion: 'inspection',
+      foto_frente: 'front photo',
+      foto_lado: 'side photo',
+      foto_placa: 'license plate photo',
+      foto_interior: 'interior photo',
+      foto_equipo_frio: 'cold equipment photo',
+      permiso_sanitario: 'health permit',
+    },
     usos: {
       buena: 'fixed it',
       contraria: 'against',
@@ -368,7 +404,7 @@ const TONO = {
 type Resumen = {
   encendido: boolean;
   calculadoEn: string;
-  totales: { asuntos: number; comprobables: number };
+  totales: { asuntos: number; comprobables: number; sinAsunto: number };
   /** Los tres juntos, que suman el total. */
   numeros: { clave: keyof Textos['numeros']; cuantos: number }[];
   /** Los no resueltos: dónde constan y de quién dependen. */
@@ -401,7 +437,7 @@ type Asunto = {
   depende: keyof Textos['dependen'] | null;
   contesto: string;
   inicio_en: string;
-  evidencia: { tema: string; uso: string; clase: string; en: string }[];
+  evidencia: { tema: string; uso: string; clase: string; en: string; tipo?: string }[];
 };
 type Pagina = { asuntos: Asunto[]; siguiente: string | null };
 
@@ -520,6 +556,9 @@ export function AuditorCamila({
           </li>
         ))}
       </ul>
+      <p className="pista" data-testid="camila-auditor-sin-asunto">
+        {t.sinAsunto(datos.totales.sinAsunto)}
+      </p>
       <div className="flex-tarjeta" data-testid="camila-auditor-comprobable">
         <p>
           <strong>{t.comprobable(datos.totales.comprobables, datos.totales.asuntos)}</strong>
@@ -677,8 +716,13 @@ function Asuntos({
                   {a.depende ? ` ${t.dependen[a.depende]}.` : ''}
                 </span>
                 {a.evidencia.map((e) => (
-                  <small className="pista" key={`${e.tema}-${e.uso}-${e.clase}-${e.en}`}>
-                    {palabra(t.clases, e.clase)} · {hora(e.en, idioma)} · {palabra(t.usos, e.uso)}
+                  <small
+                    className="pista"
+                    key={`${e.tema}-${e.uso}-${e.clase}-${e.tipo ?? ''}-${e.en}`}
+                  >
+                    {palabra(t.clases, e.clase)}
+                    {e.tipo ? `: ${palabra(t.papeles, e.tipo)}` : ''} · {hora(e.en, idioma)} ·{' '}
+                    {palabra(t.usos, e.uso)}
                   </small>
                 ))}
                 <span className="camila-auditor-abrir">{t.abrir}</span>

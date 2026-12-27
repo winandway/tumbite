@@ -6,7 +6,7 @@
  *
  * Si cambia una regla, sube VERSION_REGLAS: dos cifras de reglas distintas no se comparan.
  */
-export const VERSION_REGLAS = 5;
+export const VERSION_REGLAS = 6;
 
 /**
  * La muestra que el equipo revisó a mano. Mientras esté vacía, o si un solo «resuelto» estaba mal, la
@@ -74,6 +74,8 @@ export type Razon =
   | 'sin_antes'
   | 'sin_despues'
   | 'otra_cosa'
+  /** Solo saludos, gracias o emojis: no es un asunto y no entra en ningún número. */
+  | 'solo_cortesia'
   | 'no_se_pudo_medir';
 
 /** Las clases de señal. Es lo único que se guarda de cada una, con su tabla y su hora. */
@@ -99,13 +101,17 @@ export type Evidencia = {
   clase: Clase;
   tabla: string;
   en: string;
+  /** Qué papel es, si es uno: su tipo, como lo guarda la base. */
+  tipo?: string;
 };
 
 /** La evidencia guardada. Si no se puede leer, ninguna. */
 export function leerEvidencia(texto: string): Evidencia[] {
   try {
     const x = JSON.parse(texto) as unknown;
-    return Array.isArray(x) ? (x as Evidencia[]) : [];
+    return Array.isArray(x)
+      ? (x as unknown[]).filter((e): e is Evidencia => typeof e === 'object' && e !== null)
+      : [];
   } catch {
     return [];
   }

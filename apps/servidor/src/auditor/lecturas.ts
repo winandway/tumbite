@@ -12,6 +12,7 @@ import {
   HORA,
   leerEvidencia,
   ms,
+  type Razon,
   MUESTRA_REVISADA,
   VERSION_REGLAS,
 } from './reglas';
@@ -23,6 +24,8 @@ const tramo = (hasta: string) => {
   const desde = aSql((ms(hasta) ?? 0) - 7 * DIA);
   return [desde, hasta, desde, hasta];
 };
+/** Un tramo de solo saludos, gracias o emojis no es un asunto: se cuenta aparte. */
+const SIN_ASUNTO = 'solo_cortesia' satisfies Razon;
 /**
  * De dónde salen el número y su lista: una sola pieza, para que cada número sea igual a las filas que
  * abre. Entra en la semana el asunto que empezó en ella o que cambió de estado en ella: así se ve el
@@ -47,13 +50,15 @@ const HORAS_DETENIDO = 3;
  */
 export async function resumenAuditor(db: D1Database, alcance: Alcance, ahora = Date.now()) {
   const hasta = aSql(ahora);
-  const { results } = await db
+  const { results: todos } = await db
     .prepare(
       `SELECT a.estado, a.razon, COUNT(*) AS n, SUM(a.comprobable) AS comprobables ${donde(alcance)}
         GROUP BY a.estado, a.razon`,
     )
     .bind(...tramo(hasta), ...alcance.valores)
     .all<{ estado: Estado; razon: string; n: number; comprobables: number }>();
+  const results = todos.filter((f) => f.razon !== SIN_ASUNTO);
+  const sinAsunto = todos.find((f) => f.razon === SIN_ASUNTO);
   const suma = (campo: 'n' | 'comprobables') =>
     results.reduce((t, f) => t + Number(campo === 'n' ? f.n : f.comprobables), 0);
   const cursor = await cursorDe(db, ahora);
@@ -71,7 +76,11 @@ export async function resumenAuditor(db: D1Database, alcance: Alcance, ahora = D
     encendido,
     reglas: VERSION_REGLAS,
     calculadoEn: hasta,
-    totales: { asuntos: suma('n'), comprobables: suma('comprobables') },
+    totales: {
+      asuntos: suma('n'),
+      comprobables: suma('comprobables'),
+      sinAsunto: Number(sinAsunto?.n ?? 0),
+    },
     // Los tres van siempre juntos y suman el total; debajo, los siete.
     numeros: tresNumeros(results),
     // De dónde sale cada uno. Cada lista suma su número.
@@ -127,7 +136,7 @@ export async function asuntosDe(
   const { results } = await db
     .prepare(
       `SELECT a.id, a.persona_id, p.nombre, a.canal, a.tema, a.temas, a.estado, a.razon, a.evidencia,
-              a.contesto, a.inicio_en, a.respuesta_en ${donde(alcance)} AND a.estado = ?${desdeAqui.length ? ' AND (a.inicio_en, a.id) < (?, ?)' : ''}
+              a.contesto, a.inicio_en, a.respuesta_en ${donde(alcance)} AND a.estado = ? AND a.razon <> '${SIN_ASUNTO}'${desdeAqui.length ? ' AND (a.inicio_en, a.id) < (?, ?)' : ''}
         ORDER BY a.inicio_en DESC, a.id DESC LIMIT ${ASUNTOS_POR_PAGINA + 1}`,
     )
     .bind(...tramo(d.hasta), ...alcance.valores, d.estado, ...desdeAqui)

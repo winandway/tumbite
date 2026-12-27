@@ -24,7 +24,14 @@ const TEMAS: readonly (readonly [string, readonly RegExp[]])[] = [
   ],
   [
     'dinero_ganancias',
-    [/retir|ganancia|me deben|bono|regalo|promo|cupon|descuento/, /no me (han )?pagad/],
+    [
+      /retir|ganancia|me deben|bono|regalo|promo|cupon|descuento/,
+      /no me (han )?pagad/,
+      // Lo que le prometieron por empezar: «el monto prometido por ser la primera vez».
+      /\b(monto|dinero|plata|premio|incentivo|pago)\b.{0,40}\b(promet|prometi|ofrec|primera vez|primer viaje|primera carrera)/,
+      /\b(promet|ofrec)\w*.{0,30}\b(monto|dinero|plata|premio|incentivo|pago|dolares|bolivares)\b/,
+      /\b(promised|first.?time) (amount|money|payment|reward)\b/,
+    ],
   ],
   [
     'acceso_codigo',
@@ -52,7 +59,7 @@ const TEMAS: readonly (readonly [string, readonly RegExp[]])[] = [
     [
       /carrera|viaje|servicio|pasajero|pedido|solicitud|cayendo|recoger|destino|tarifa|precio/,
       // «No me cae la recarga» y «no me llega el código» no hablan de carreras.
-      /no me (cae|llega|sale)(?!.{0,20}(recarg|saldo|pago|bono|codigo|correo|sms))|cuanto (cuesta|sale|vale|cobr)/,
+      /no me (cae|llega|sale|entran)(?!.{0,20}(recarg|saldo|pago|bono|codigo|correo|sms))|cuanto (cuesta|sale|vale|cobr)/,
       /\b(ride|trip|fare)s?\b/,
     ],
   ],
@@ -103,8 +110,34 @@ const TEMAS: readonly (readonly [string, readonly RegExp[]])[] = [
   ],
 ];
 const NOMBRES = new Set(TEMAS.map(([n]) => n));
+/** Todos los temas, por su nombre. */
+export const LOS_TEMAS: readonly string[] = [...NOMBRES];
 /** Un tema de verdad (no «saludo», «dato suelto» o «sin clasificar»): solo estos pueden reabrirse. */
 export const esTema = (t: string) => NOMBRES.has(t);
+
+/**
+ * Un mensaje de pura cortesía: cada palabra está en esta lista cerrada, o son solo emojis. «Sí», «no» y «ya» no
+ * están: contestan algo. Un audio, un mensaje vacío o una pregunta tampoco lo son.
+ */
+const DE_CORTESIA = new Set(
+  (
+    'hola buen buenas buenos dia dias tarde tardes noche noches feliz saludo saludos gracias mil muchas ' +
+    'muchisimas infinitas por todo su tu la atencion ayuda muy amable amables ok okay okey oki vale listo ' +
+    'perfecto excelente genial super dale claro entendido de acuerdo igualmente bendiciones camila amigo amiga ' +
+    'hi hello hey good morning afternoon evening night thanks thank you so much very great perfect welcome bye'
+  ).split(' '),
+);
+/** Como las anota el servidor: «Reacción · 👍» y «Quitó una reacción». */
+const DE_REACCION =
+  /^(reaccion|reaction) · [^\p{L}\p{N}]+$|^(quito una reaccion|removed a reaction)$/u;
+export function esCortesia(texto: string): boolean {
+  if (/[?¿]/.test(texto) || texto.startsWith('(')) return false;
+  const x = normal(texto);
+  if (DE_REACCION.test(x)) return true;
+  const palabras = x.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  if (!palabras.length) return /\p{Extended_Pictographic}/u.test(texto);
+  return palabras.every((p) => DE_CORTESIA.has(p));
+}
 
 /** Las palabras de un saludo o de un acuse. Un mensaje hecho solo de ellas no trae tema. */
 const DE_SALUDO = new Set(
@@ -232,28 +265,35 @@ const sinCortesia = (texto: string) => {
   while (cortes(palabras.at(-1))) palabras.pop();
   return palabras.join(' ');
 };
-const SIGUE_IGUAL: readonly RegExp[] = [
-  /sigue (igual|sin|el mismo|pasando)|sigo (igual|sin|con el mismo)|todavia no|aun no/,
-  /no (me )?funcion|nada que|no pude|no me deja|tampoco|lo mismo|no se (ha )?resol/,
-  /\bno (esta |fue |quedo |ha sido )?(resuelto|solucionado)/,
-  /\b(still not|still the same|still can|not working|not fixed)\b|(doesn.?t|didn.?t) work/,
-];
-/** «Sigue igual», «todavía no», «no pude». */
-export const diceQueSigue = (texto: string) => alguno(normal(texto), SIGUE_IGUAL);
-/** «Ya pude», «ya funcionó». «Gracias» no lo es, una pregunta tampoco y nada que diga algo más. */
-export const diceQueYa = (texto: string) => !/[?¿]/.test(texto) && YA_QUEDO.has(sinCortesia(texto));
 
-/** Cuenta que algo está mal, no solo pregunta. Sin una de estas palabras no es un reclamo reconocido. */
-const RECLAMO: readonly RegExp[] = [
-  /\b(no|nunca|tampoco|todavia|aun|sigue|sigo|falta|otra vez|de nuevo|error|fallo|pendiente|espero)\b/,
-  /\b(esperando|en revision|cayo|falla|problema|rechaz|traba|bloque|demora|tarda)/,
-  /\b(not|cannot|never|still|problem|issue|rejected|pending|waiting|failed|stuck|blocked)\b/,
-  /\b(can|won|don|doesn|didn|isn|hasn|haven|couldn)['’]?t\b/,
-];
-export const esReclamo = (texto: string) => alguno(normal(texto), RECLAMO);
+/** Una frase que solo supone: «si no me aprueban…». */
+const SUPONE = /\b(si (aun |todavia |yo )?(no|me|mi)|if (i|my|it|the|they))\b.*/;
+/** Lo que saca por su cuenta de lo que le dijeron: «entonces mi vehículo aún no…». */
+const DEDUCE = /\b(entonces|o sea|osea|asi que|es decir|por lo tanto)\b.*/;
 /**
- * El reclamo concreto que una fuente puede comprobar. No alcanza con hablar del tema: tiene que ser que no
- * puede conectarse, que no le llegó una recarga suya, o el papel que nombra.
+ * Lo que la persona afirma, sin sus preguntas, sus suposiciones ni sus deducciones: nada de eso es una queja.
+ * Con `porQue`, «¿por qué no me aprueban la licencia?» se queda: da el problema por hecho.
+ */
+function loQueAfirma(texto: string, porQue = false): string {
+  return (texto.match(/[^.!;\n?]+\??/g) ?? [])
+    .flatMap((frase) => {
+      const abre = frase.indexOf('¿');
+      const pregunta = abre >= 0 || frase.endsWith('?');
+      if (!pregunta) return [normal(frase)];
+      const dicho = normal(frase.slice(0, Math.max(abre, 0)));
+      const dentro = normal(frase.slice(abre + 1)).replace(/\?$/, '');
+      return porQue && /^(y |pero |and |but )?(por ?que|why)\b/.test(dentro)
+        ? [dicho, dentro]
+        : [dicho];
+    })
+    .map((x) => x.replace(DEDUCE, '').replace(SUPONE, '').trim())
+    .filter(Boolean)
+    .join('. ');
+}
+
+/**
+ * Los problemas que una frase puede nombrar. Es una lista cerrada: «no», «aún» o «todavía» sueltos no nombran
+ * ninguno, y lo que no está aquí no es una queja.
  */
 const NO_CONECTA: readonly RegExp[] = [
   /\b(no|sin|nunca) (me |se |nos )?(puedo |puede |pude |podido |logro |logre |deja |dejo |dejan |permite |permitio |quiere |poder |he podido |ha dejado )?(volver a )?(conect|poner(me|se)? en linea|estar en linea|entrar en linea)/,
@@ -261,7 +301,7 @@ const NO_CONECTA: readonly RegExp[] = [
 ];
 /**
  * Lo único que vale como reclamo de saldo: dice que una recarga (o un pago hecho para recargar) no llegó, no
- * aparece, no se la aprueban o sigue pendiente. Es una lista cerrada: lo que no está aquí no vale.
+ * aparece, no se la aprueban o sigue pendiente.
  */
 const NO_LLEGO: readonly RegExp[] = [
   /\b(no|nunca) (me |se )?(ha |han |he )?(cae|cayo|caido|llega|llego|llegado|aparece|aparecio|aparecido|refleja|reflejo|reflejado|acredita|acreditan|acredito|acreditaron|acreditado|aprueban|aprobaron|aprobado|veo|visto) (la |mi |el |una |esa |esta )?(recarga|pago movil|transferencia|deposito)\b/,
@@ -272,6 +312,161 @@ const NO_LLEGO: readonly RegExp[] = [
   /\b(can not|cannot|can.?t|do not|don.?t) see (my|the) (recharge|top.?up)\b/,
   /\b(recharge|top.?up)( is)?( still)? (pending|in review|under review)\b/,
 ];
+const NO_APRUEBAN: readonly RegExp[] = [
+  /\b(no|nunca|sin) (me |se |nos )?(lo |la |los |las )?(han |ha |he |fue |esta |estan )?(sido |hayan )?(aprob|aprueb|verific|revis|acept|activ)/,
+  /\b(me |se |fue |esta |estan |lo |la |los |las )(han |ha |sido )?(rechaz|neg(aron|ado)\b|deneg)/,
+  /\brechaz(aron|ado|ada|ados|adas)\b/,
+  /\b(sigue|siguen|sigo|esta|estan|aparece|aparecen|sale|salen|continua)( todavia| aun)? (en revision|pendientes?|en espera|sin (aprobar|revisar|verificar)|por aprobar)\b/,
+  /\bespera(ndo|r|mos)? (por )?(la |mi |que |a que )?(me |lo |la )?(aprob|aprueb|verific|revis|respuesta de)/,
+  /\b(not|never|n['’]?t) (been |yet |yet been )?(approved|verified|reviewed|accepted)\b/,
+  /\b(was|were|got|is|been|you) (rejected|denied)\b|\b(still|is|are) (pending|in review|under review)\b/,
+];
+const DINERO_QUE_NO_LLEGO: readonly RegExp[] = [
+  /\b(no|nunca) (me |nos )?(han |ha |he )?(pag|recib|lleg|cae|cayo|caido|dan\b|dieron|dado|deposit|acredit|aparec).{0,25}\b(monto|dinero|plata|bono|ganancias?|premio|incentivo|regalo|promocion|dolares|bolivares|retiro|prometi|ofrecid)/,
+  /\bme (siguen debiendo|deben)\b/,
+  /\b(did ?n['’]?t|have ?n['’]?t|never|not) (get|got|receive|received|been paid)\b.{0,25}\b(money|bonus|amount|payout|earnings|payment)\b/,
+];
+const SIN_CARRERAS: readonly RegExp[] = [
+  /\bno (me |nos )?(han |ha )?(entr|ca[ei]|lleg|sal|aparec)\w* (ni )?(una |un |las |los |mas |nuevas |ningun |ninguna |nada de )?(sola |solo )?(carrera|viaje|servicio|pedido|oferta|solicitud)/,
+  /\bno me (estan )?(entran|caen|cayendo|entrando)( ninguna| nada)?(?=$|[.,])/,
+  /\b(mapa|gps|ubicacion)\b.{0,15}\bno (me |se )?(carga|abre|aparece|funciona|sale|sirve|ve)\b/,
+  /\bno (me |se )?(carga|abre|aparece|sale|ve|veo) (bien )?(el |la )?(mapa|ubicacion)\b/,
+  /\b(not|n['’]?t) (getting|get|receiving|receive) (any )?(rides?|trips?|orders?)\b/,
+];
+const FALLA_LA_APP: readonly RegExp[] = [
+  /\bno (me )?(carga|abre|funciona|funciono|sirve|deja|dejan|permite)\b/,
+  /\bno (lo |la )?(puedo|pude|logro|he podido) (volver a )?(entrar|ingresar|iniciar|subir|cargar|abrir|recargar|retirar|actualizar|instalar|descargar|registrar|ver|aceptar|pagar|enviar|verificar|cambiar|recuperar)/,
+  /\bse (me )?(cierra|cae|cayo|cerro|traba|congela|queda (pegad|congelad|en blanco))/,
+  /\b(da|dio|sale|salio|aparece|marca|tira) (un |el |siempre )*error\b/,
+  /\b(does|did|do|is)(n['’]?t| not) (work|working|load|loading|open|opening|let)\b|\bnot working\b|\bcrash/,
+];
+const PROBLEMAS: readonly RegExp[] = [
+  ...NO_CONECTA,
+  ...NO_LLEGO,
+  ...NO_APRUEBAN,
+  ...DINERO_QUE_NO_LLEGO,
+  ...SIN_CARRERAS,
+  ...FALLA_LA_APP,
+];
+/** Nombra un problema suyo. Una pregunta, una suposición o un «no» suelto no lo son. */
+export const esReclamo = (texto: string) => alguno(loQueAfirma(texto), PROBLEMAS);
+
+/** Dice con todas sus letras que sigue igual o que no funcionó. */
+const SIGUE_IGUAL: readonly RegExp[] = [
+  /\bsig(ue|uen|o) (igual|(con |en )?(el |lo )mismo|pasando)\b/,
+  /\bsig(ue|uen|o) sin (que me )?(poder|funcion|conect|ca|lleg|aparec|aprob|revis|verific|abr|carg|serv|dej|entr|sal|resolv)/,
+  /\bno (me )?funcion|\bno pude\b|\bno me deja|\bno se (ha )?resol/,
+  /\bnada que (me )?(ca|lleg|aparec|funcion|aprueb|aprob|abr|carg|sirv|deja|entr|conect)/,
+  /\b(pasa|sale|hace|dice|aparece) lo mismo\b/,
+  /\bno (esta |fue |quedo |ha sido )?(resuelto|solucionado)/,
+  /\bstill the same|\bstill can( ?not|['’]?t)|\b(not working|not fixed)\b|(doesn.?t|didn.?t) work/,
+];
+/** Vuelve o continúa: con un problema nombrado al lado, es que sigue. */
+const CONTINUA = /\b(aun|todavia|sigue|siguen|sigo|otra vez|de nuevo|tampoco|still|yet|again)\b/;
+/** Un «no» corto: solo dice algo si contesta a la pregunta de si se resolvió. */
+const NIEGA_CORTO = new Set(
+  'no nop nope aun todavia nada tampoco not yet still negativo'.split(' '),
+);
+const soloNiega = (texto: string) =>
+  sinCortesia(texto)
+    .split(' ')
+    .every((p) => NIEGA_CORTO.has(p));
+/**
+ * «Sigue igual», «no me funcionó», «todavía no me cae la recarga». `preguntaron`: lo último que le dijeron fue
+ * preguntarle si se resolvió; solo entonces cuenta un «no», un «aún no» o un «todavía no» sueltos.
+ */
+export function diceQueSigue(texto: string, preguntaron = false): boolean {
+  const x = loQueAfirma(texto);
+  if (alguno(x, SIGUE_IGUAL) || (CONTINUA.test(x) && alguno(x, PROBLEMAS))) return true;
+  return preguntaron && !/[?¿]/.test(texto) && soloNiega(texto);
+}
+
+/** Las preguntas de Camila o del equipo que preguntan si se resolvió, enteras. Lista cerrada. */
+const SI_SE_RESOLVIO: readonly RegExp[] = [
+  /^(y )?(ya )?(te|le) (sirvio|funciono|funciona)( ya| ahora| la solucion| lo que te dije)?$/,
+  /^(y )?(ya )?(funciona|funciono|sirvio|quedo|quedo resuelto|quedo listo|quedo solucionado|esta resuelto|se resolvio|se soluciono|se arreglo)( ya| ahora| el problema| tu problema)?$/,
+  /^(y )?(ya )?(lo )?(pudiste|lograste|puedes)( ya)?( conectarte| entrar| ingresar| hacerlo| resolverlo| cargarlo| cargarla| subirlo| subirla| solucionarlo)?( ya| ahora)?$/,
+  /^(did (this|that|it) (help|work)|is it (working|fixed|solved)( now)?|does it work( now)?|were you able to (connect|log in|go online|do it|fix it|upload it))$/,
+];
+export function preguntaSiSeResolvio(texto: string): boolean {
+  const ultima = [...texto.matchAll(/([^.!?¿;:,\n]+)\?/g)].at(-1)?.[1];
+  return ultima !== undefined && alguno(normal(ultima), SI_SE_RESOLVIO);
+}
+
+/**
+ * De qué se queja y cómo dice que eso ya pudo. Solo vale la misma pareja: «no me deja cargar el pago» y «ya lo
+ * cargué». El último grupo es la cosa que nombra, si nombra una: tiene que estar en la queja.
+ */
+const COSA = '(?: (?:el|la|los|las|mi|mis|un|una) ([a-z]+)(?: movil| de [a-z]+)?)?';
+const YA_PUDO: readonly (readonly [RegExp, RegExp])[] = [
+  [
+    /conect|en linea|entrar|ingres|iniciar|connect|online|log ?in/,
+    /^(ya )?(me )?(pude |puedo |logre |he podido )?(conectar(me)?|conecte|entrar|entre|ingresar|ingrese|iniciar sesion|estoy conectad[oa]|estoy en linea)$|^i (am in|can (log in|go online))( now)?$/,
+  ],
+  [
+    /(deja|dejan|puedo|pude|podido|permite|logro)( volver a)? (carg|sub|envi|mand|adjunt|recarg|retir)|\b(upload|load|send)\b/,
+    new RegExp(
+      `^ya (?:me )?(?:lo |la |los |las )?(?:pude |puedo |logre |dejo )?(?:cargar(?:l[oa]s?)?|cargue|subir(?:l[oa]s?)?|subi|enviar(?:l[oa]s?)?|envie|mandar(?:l[oa]s?)?|mande|recargar|recargue|retirar(?:l[oa]s?)?|retire)${COSA}$|^i (?:already )?(?:uploaded|loaded|sent) it$|^it uploaded$`,
+    ),
+  ],
+  [
+    /\b(no|sin) .*(ca[ei]|lleg|aparec|reflej|acredit|entr|recib|pag|dado|dieron|deposit|sal[ei])|pendiente|deben|arrived|received/,
+    new RegExp(
+      `^ya (?:me |se )?(?:lo |la )?(?:cayo|cayeron|llego|llegaron|aparecio|aparecieron|reflejo|acreditaron|pagaron|depositaron|entro|entraron|salio|recibi)${COSA}$|^it (?:arrived|came through|showed up)$`,
+    ),
+  ],
+  [
+    /aprob|aprueb|revis|verific|rechaz|acept|approv|review/,
+    new RegExp(
+      `^ya (?:me )?(?:lo |la |los |las )?(?:aprobaron|verificaron|revisaron|aceptaron)${COSA}$|^ya (?:esta|quedo|salio) (?:aprobad|verificad)[oa]s?$|^it (?:was|is|got) approved(?: now)?$`,
+    ),
+  ],
+  [
+    /no (me |se )?(carga|abre|funcion|sirve|ve\b)|se (me )?(cierra|ca|traba|congela|queda)|working|load|open/,
+    new RegExp(
+      `^ya (?:me (?:carga|abre|aparece|sirve)|(?:me )?(?:cargo|abrio|sirvio))${COSA}$|^it (?:loads|opens) now$`,
+    ),
+  ],
+];
+const familias = (queja: string) => YA_PUDO.filter(([mal]) => mal.test(normal(queja)));
+/** ¿La queja nombra algo que después se pueda reconocer como hecho? */
+export const nombraAlgo = (queja: string) => familias(queja).length > 0;
+/** Contesta que sí a si se resolvió. */
+const AFIRMA_CORTO =
+  /^((si|ya|yes|yeah|yep|it) )*(si|ya|yes|yeah|yep|(ya )?(me )?(funciona|funciono|sirvio|pude|quedo)|worked|works|did)( ya| now)?$/;
+
+/**
+ * Dice que ya quedó, por lo que contesta o por lo que nombra. `queja`: la última en que nombró un problema. Con
+ * una pregunta, una negación o un «pero» en el mensaje, no.
+ */
+export function diceQueYaPudo(
+  texto: string,
+  { preguntaron, queja }: { preguntaron: boolean; queja: string },
+): boolean {
+  if (/[?¿]/.test(texto)) return false;
+  const suyas = familias(queja);
+  if (diceQueYa(texto)) {
+    // «Ya pude entrar» no contesta a una queja de otra cosa.
+    const dichas = YA_PUDO.filter(([, bien]) => bien.test(sinCortesia(texto)));
+    return !dichas.length || !suyas.length || dichas.some((f) => suyas.includes(f));
+  }
+  if (preguntaron && AFIRMA_CORTO.test(sinCortesia(texto))) return true;
+  const x = normal(texto);
+  if (alguno(x, NIEGA) || OTRA_VEZ.test(x) || /\b(pero|aunque|but|although)\b/.test(x))
+    return false;
+  return texto.split(/[.,;!\n]+/).some((parte) => {
+    const dicho = sinCortesia(parte);
+    return suyas.some(([, bien]) => {
+      const m = bien.exec(dicho);
+      const cosa = m?.[1];
+      return m !== null && (!cosa || normal(queja).includes(cosa));
+    });
+  });
+}
+
+/** «Ya pude», «ya funcionó». «Gracias» no lo es, una pregunta tampoco y nada que diga algo más. */
+export const diceQueYa = (texto: string) => !/[?¿]/.test(texto) && YA_QUEDO.has(sinCortesia(texto));
+
 const PARA_RECARGAR = /recarg|\bsaldo\b|billetera|\brecharge|\btop.?up|\bwallet\b|\bbalance\b/;
 /** Una comisión, un descuento o un retiro son otro reclamo, aunque nombren la recarga. */
 const NO_ES_RECARGA = /comision|descont|descuent|cobr|retir|\bfee\b|charge[ds]? me/;
@@ -284,8 +479,12 @@ const NO_ES_SUYA: readonly RegExp[] = [
   /\bnot mine\b|\bsomeone else|\bmy (brother|sister|friend|husband|wife)/,
 ];
 export const niegaLaRecarga = (texto: string) => alguno(normal(texto), NO_ES_SUYA);
+/**
+ * El reclamo concreto de ese tema. No alcanza con hablar del tema: tiene que ser que no puede conectarse, que no
+ * le llegó una recarga suya, que no le aprueban un papel, que no le llegó un dinero o que no le entran carreras.
+ */
 export function reclamaDe(tema: string, texto: string): boolean {
-  const x = normal(texto);
+  const x = loQueAfirma(texto, true);
   if (tema === 'conectarse') return !/desconect|disconnect/.test(x) && alguno(x, NO_CONECTA);
   if (tema === 'saldo_recarga')
     return (
@@ -294,7 +493,11 @@ export function reclamaDe(tema: string, texto: string): boolean {
       !NO_ES_RECARGA.test(x) &&
       !niegaLaRecarga(texto)
     );
-  return esReclamo(texto) && temasDe([texto]).includes(tema);
+  if (!temasDe([texto]).includes(tema)) return false;
+  if (tema === 'documentos_aprobacion') return alguno(x, NO_APRUEBAN);
+  if (tema === 'dinero_ganancias') return alguno(x, DINERO_QUE_NO_LLEGO);
+  if (tema === 'carreras_viajes') return alguno(x, SIN_CARRERAS);
+  return tema === 'fallo_app' && alguno(x, FALLA_LA_APP);
 }
 
 /** Niega algo, en cualquier parte del mensaje. */
@@ -384,15 +587,19 @@ const VAGOS = new Set(['fallo_app', 'como_funciona_info', 'pide_persona']);
 export function loQueDice(
   texto: string,
   deAntes: readonly string[],
+  preguntaron = false,
 ): 'acuse' | 'contra' | 'otro_tema' | 'no_se_reconoce' {
   if (esAcuse(texto)) return 'acuse';
   if (texto.startsWith('(')) return 'no_se_reconoce';
   const x = normal(texto);
   const temas = temasDe([texto]).filter(esTema);
-  if (alguno(x, NIEGA) || OTRA_VEZ.test(x) || diceQueSigue(texto)) return 'contra';
-  if (temas.some((t) => deAntes.includes(t))) return 'contra';
-  const claro = !temas.includes('fallo_app') && temas.some((t) => !VAGOS.has(t));
-  return claro ? 'otro_tema' : 'no_se_reconoce';
+  const deLoMismo = temas.some((t) => deAntes.includes(t));
+  const claros = temas.filter((t) => !VAGOS.has(t));
+  if (deLoMismo && esReclamo(texto)) return 'contra';
+  if ((deLoMismo || !claros.length) && diceQueSigue(texto, preguntaron)) return 'contra';
+  // Un «no», un «aún» o el mismo tema sin una queja: no acusan, pero tampoco la dejan en pie.
+  if (deLoMismo || alguno(x, NIEGA) || OTRA_VEZ.test(x)) return 'no_se_reconoce';
+  return claros.length && !temas.includes('fallo_app') ? 'otro_tema' : 'no_se_reconoce';
 }
 
 /** Los documentos que nombra, con el nombre que les da la base. Uno que no está en su cuenta, no vale. */

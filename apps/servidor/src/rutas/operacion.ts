@@ -5244,6 +5244,8 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       // Corrió con mensajes por leer y no dio ninguno por leído: que se vea, nunca en silencio.
       if (!r.apagado && !r.avanzo)
         throw new Error('auditor de Camila: hay mensajes por leer y no avanza');
+      // Lo demás ya quedó guardado: solo falta que se vea en el estado de la tarea.
+      if (r.errores) throw new Error(`auditor de Camila: ${r.errores} sin medir por un error`);
     },
   },
   // C-CAMILA-PROBLEMAS: los problemas repetidos de los casos y tickets cerrados, por tandas.

@@ -173,10 +173,11 @@ async function vida(
       en = decide - elegir([2, 30, 80]);
     }
   }
-  const dice = (quien: 'persona' | 'camila', texto: string, h: number) =>
-    alas(h, () => e.dice(p, quien, texto, h));
+  const contesta = elegir(['camila', 'camila', 'equipo'] as const);
+  const dice = (quien: 'persona' | 'camila' | 'equipo', texto: string, h: number) =>
+    alas(h, () => e.dice(p, quien, texto, h, quien === 'equipo' ? { autorId: 'equipo-1' } : {}));
   dice('persona', reclama, horas);
-  if (pasa(0.9)) dice('camila', elegir(['Te explico cómo se hace.', '¿Te funcionó?']), horas - 1);
+  if (pasa(0.9)) dice(contesta, elegir(['Te explico cómo se hace.', '¿Te funcionó?']), horas - 1);
   const luego = elegir([null, null, 'Sigue igual', 'Todavía no', 'Ok gracias', 'Ya pude']);
   if (luego) dice('persona', luego, horas - 2);
   if (luego === 'Sigue igual' && pasa(0.5)) dice('persona', 'Ya pude', horas - 9);
@@ -184,7 +185,7 @@ async function vida(
   if (pasa(0.4)) {
     const vuelve = horas - elegir([100, 130]);
     dice('persona', elegir([reclama, 'Ok gracias', '¿Están en mi ciudad?', '👍']), vuelve);
-    if (pasa(0.7)) dice('camila', 'Te explico cómo se hace.', vuelve - 1);
+    if (pasa(0.7)) dice(contesta, 'Te explico cómo se hace.', vuelve - 1);
   }
   if (pasa(0.1)) alas(horas - 3, () => e.ticketPorCorreo(`${p.cuenta}@ejemplo.com`, horas - 3));
   if (pasa(0.1)) alas(horas - 3, () => e.caso(p, horas - 3, null));

@@ -22,7 +22,7 @@ export type Hecho = {
   antesMal?: boolean | null;
   /** Pudo volver a quedar mal hasta esta hora sin dejar otra fila. */
   dudaHasta?: number;
-  /** Quedó mal sin que nadie lo anotara: sirve para no confirmar, nunca para acusar. */
+  /** No consta cómo quedó: sirve para no confirmar, nunca para acusar. */
   noConsta?: boolean;
   /** Si quedó mal: a quién le toca, si la misma fila lo dice. */
   quien?: Quien;
@@ -75,10 +75,14 @@ function seguir(filas: readonly Hecho[], cierre: Hecho, respuesta: number | null
     if (!queSigue(actual)) break;
     const hasta = vence(actual);
     // Si la fila no dice cómo estaba antes, su hora pudo reescribirse: no prueba que fue tarde.
-    if (hasta !== null && h.en > hasta && h.antesMal !== null) return { actual, tarde: h, hasta };
+    if (hasta !== null && h.en > hasta && h.antesMal !== null && !h.noConsta)
+      // Volver a subir el papel no lo atiende: queda como estaba al vencer, y ya no cambia.
+      return h.clase === 'documento_subido'
+        ? { actual, tarde: undefined, hasta, fijo: true }
+        : { actual, tarde: h, hasta, fijo: true };
     actual = h;
   }
-  return { actual, tarde: undefined, hasta: queSigue(actual) ? vence(actual) : null };
+  return { actual, tarde: undefined, hasta: queSigue(actual) ? vence(actual) : null, fijo: false };
 }
 
 /** Lo que dicen los registros sobre un tema del asunto. Lo que no consta queda en «no se sabe». */
@@ -140,12 +144,18 @@ export function leerTema(
   const suya = candidatas.length === 1 ? candidatas[0] : undefined;
 
   const consta = (l: Linea) => {
-    // Una recarga pedida después del reclamo no es la que reclamaba.
-    const conocida = tema !== 'saldo_recarga' || l.alReclamar !== undefined;
+    // Una recarga pedida o un papel subido después del reclamo no es lo que reclamaba.
+    const conocida =
+      !l.previo?.noConsta &&
+      (tema === 'conectarse' || (l.alReclamar !== undefined && !l.alReclamar.noConsta));
+    // El papel tiene que constar mal desde antes de que lo reclamara.
+    const mal =
+      l.previo?.lado === 'mal' &&
+      (tema !== 'documentos_aprobacion' || l.alReclamar?.lado === 'mal');
     const esaEs = tema === 'saldo_recarga' ? l === suya : nombrada(l);
     return {
       linea: l,
-      antes: !l.previo || !conocida ? 'no_se_sabe' : l.previo.lado === 'mal' ? 'si' : 'no',
+      antes: !l.previo || !conocida ? 'no_se_sabe' : mal ? 'si' : 'no',
       despues: l.bien ? 'si' : 'no',
       contrario:
         typeof l.bien?.antesMal !== 'boolean'
@@ -164,7 +174,8 @@ export function leerTema(
   const vencido = hoy?.hasta != null && ahora > hoy.hasta;
   const sigueMal = hoy?.tarde ? 'se_atendio_tarde' : vencido ? sigue : null;
   const ultimo = suya?.ventana.at(-1);
-  const contraria = ultimo?.lado === 'mal' && !ultimo.espera ? ultimo : undefined;
+  const contraria =
+    ultimo?.lado === 'mal' && !ultimo.espera && !ultimo.noConsta ? ultimo : undefined;
   const paso = lineas
     .map((l) => (l === suya && hoy ? hoy.actual : l.cierre))
     .find((h) => h.espera && respuesta !== null && h.en > respuesta);
@@ -173,7 +184,7 @@ export function leerTema(
   const escritos = arreglado
     ? dichos
         .filter((d) => d.en >= arreglado.en)
-        .map((d) => ({ dice: loQueDice(d.texto, asunto.temas), en: d.en }))
+        .map((d) => ({ dice: loQueDice(d.texto, asunto.temas, d.preguntaron), en: d.en }))
     : [];
   const escrito =
     escritos.flatMap((d) => (d.dice === 'contra' ? [{ dice: d.dice, en: d.en }] : []))[0] ??
@@ -200,7 +211,26 @@ export function leerTema(
     return reclamo && mejor?.antes === 'si' && !bien && ahora < limite ? 'plazo_corre' : null;
   };
   const anotar = (uso: Evidencia['uso'], h: Hecho | undefined): Evidencia[] =>
-    h ? [{ tema, uso, clase: h.clase, tabla: h.tabla, en: aSql(h.en) }] : [];
+    h
+      ? [
+          {
+            tema,
+            uso,
+            clase: h.clase,
+            tabla: h.tabla,
+            en: aSql(h.en),
+            ...(h.tipo ? { tipo: h.tipo } : {}),
+          },
+        ]
+      : [];
+  const elPaso = sigue === 'sigue_sin_atender' ? hoy?.actual : paso;
+  // Los otros papeles suyos que siguen mal: que se vea cuál falta.
+  const otros =
+    tema === 'documentos_aprobacion'
+      ? lineas
+          .filter((l) => l !== suya && l.cierre !== elPaso && queSigue(l.cierre))
+          .flatMap((l) => anotar(l.cierre.espera ? 'paso' : 'contraria', l.cierre))
+      : [];
   const rechazado = sigueMal === 'sigue_rechazado' ? hoy?.actual : undefined;
   return {
     tema,
@@ -216,7 +246,7 @@ export function leerTema(
     salvoLoEscrito: arreglado !== undefined && enRegistros() === 'si',
     contraria: contraria?.en ?? null,
     sigueMal,
-    sigueVivo: sigue !== null,
+    sigueVivo: sigue !== null && !hoy?.fijo,
     paso: paso?.en ?? null,
     espera: espera(),
     quien: (hoy?.actual.lado === 'mal' && hoy.actual.quien) || 'sin_saber',
@@ -224,7 +254,8 @@ export function leerTema(
       ...anotar('antes', mejor?.antes === 'si' ? mejor.linea.previo : undefined),
       ...anotar(arreglado ? 'buena' : 'no_cuenta', bien ?? hoy?.tarde),
       ...anotar('contraria', contraria ?? rechazado),
-      ...anotar('paso', sigue === 'sigue_sin_atender' ? hoy?.actual : paso),
+      ...anotar('paso', elPaso),
+      ...otros,
     ],
   };
 }
