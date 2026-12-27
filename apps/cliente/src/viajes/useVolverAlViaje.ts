@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import type { Api } from '@tumbite/compartido';
 import { type ViajeAbierto, rutaAlAbrir } from './volverAlViaje';
 
@@ -15,6 +15,7 @@ const MAX_INTENTOS = 3;
  * no se da por revisado: se reintenta.
  */
 export function useVolverAlViaje(api: Api, conCuenta: boolean) {
+  const navegacion = useNavigation();
   useEffect(() => {
     if (!conCuenta || yaRevisado) return;
     yaRevisado = true;
@@ -36,6 +37,9 @@ export function useVolverAlViaje(api: Api, conCuenta: boolean) {
       const ruta = rutaAlAbrir(r.map((x) => x.viaje));
       if (ruta) {
         terminado = true;
+        // C-LLAMADA-WEB: un aviso ya abrió su viaje; otra pantalla encima taparía lo que dice.
+        const abiertas = navegacion.getState()?.routes ?? [];
+        if (abiertas.some((x) => x.name === 'ride' && x.params && 'viaje' in x.params)) return;
         return router.push(ruta);
       }
       if (r.every((x) => x.ok)) terminado = true;
@@ -56,5 +60,5 @@ export function useVolverAlViaje(api: Api, conCuenta: boolean) {
       // Si el inicio se desmontó antes de la respuesta, otra apertura vuelve a revisar.
       if (!terminado) yaRevisado = false;
     };
-  }, [api, conCuenta]);
+  }, [api, conCuenta, navegacion]);
 }
