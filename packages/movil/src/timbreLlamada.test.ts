@@ -10,7 +10,7 @@ import { comoMostrarEnPrimerPlano } from './avisosPrimerPlanoRegla';
 import { alTocarAvisoDeLlamada } from './timbreLlamada';
 
 /**
- * C-LLAMADA-SUENA (27 dic 2026: 79 de 158 llamadas las colgó quien llamaba sin respuesta) — todos los
+ * C-LLAMADA-SUENA (27 dic 2026: cerca de la mitad de las llamadas las colgó quien llamaba sin respuesta) — todos los
  * países. La llamada timbra con la app abierta y calla al instante. La pantalla es la real; la bandeja de
  * avisos de mentira hace lo que expo-notifications 57: lo puesto pasa por el manejador antes de verse.
  */

@@ -3,10 +3,10 @@
 Módulo: viajes
 Tipo: normal
 Autor: desarrollador (rama fase-llamada-que-suena-27dic)
-Ordenó:
-Cita: «»
+Ordenó: Gerencia (sesión de control de Divoox)
+Cita: «después prepárala en una sola versión: micrófono y colgar, «Contestar», el aviso de llamada que hoy abre «pedir Moto», el timbre largo y ofrecer su número o el chat también cuando cuelgas antes de que contesten.» (mensaje de Gerencia a la sesión de Driver, 27 dic 2026)
 Commit: 40836020a870f470104ee774debd038aa680a95b y 9be359835f90adb9d19107e67d3286aec953a500
-Firma:
+Firma: Gerencia, 27 dic 2026, para los commits 40836020a87 y 9be359835f9. Es firma de Gerencia, no palabras de Richard.
 
 ## Qué se cambia
 
@@ -14,7 +14,7 @@ apps/servidor/src/rutas/llamadaApp.ts: el aviso de la llamada pide el canal «ll
 
 ## Por qué
 
-Contado en producción por Gerencia: 79 de 158 llamadas por la app las colgó quien llamaba sin respuesta. El aviso suena una vez, cerca de un segundo. Las apps nuevas traen un timbre de 42 segundos, y sin este cambio el servidor no lo usaría ni podría callarlo cuando quien llama cuelga.
+Contado en producción por la sesión de Driver, solo leyendo: 79 de 158 llamadas por la app las colgó quien llamaba sin respuesta. El aviso suena una vez, cerca de un segundo. Las apps nuevas traen un timbre de 42 segundos, y sin este cambio el servidor no lo usaría ni podría callarlo cuando quien llama cuelga.
 
 ## Riesgo y consecuencias
 
@@ -49,3 +49,7 @@ Revertir el commit del servidor (git revert) y publicar: tarda lo que una public
 3. Si el timbre no se calla, no sale con el sonido largo.
 4. En iPhone, si no se puede medir, el informe dice «construido, sin medir».
 5. Después de publicar, volver a contar las colgadas sin respuesta. Si no bajan, la causa era otra.
+
+## Cómo llega a main
+
+Solo el servidor y lo que necesita de `packages/compartido` (`avisosCanal.ts` y su prueba), en un commit nuevo sobre main con el código idéntico al de los dos commits firmados. Condición 2 de Gerencia: «nunca la rama entera de Driver».
