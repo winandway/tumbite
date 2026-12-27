@@ -2245,7 +2245,7 @@ const es: SeccionDocs[] = [
         ],
         pasos: [
           'Deja la app o el panel de Divoox abiertos mientras tu tienda está abierta.',
-          'Si recibes el aviso «Tu tienda no está recibiendo pedidos», revisa la conexión y abre la app o el panel.',
+          'Si recibes el aviso de que tu negocio no está recibiendo pedidos, revisa la conexión y abre la app o el panel.',
           'En cuanto lo abres, tu tienda vuelve sola y te llega el aviso «Ya recibes pedidos otra vez».',
         ],
       },
@@ -2312,11 +2312,13 @@ const es: SeccionDocs[] = [
         id: 'activation-checklist',
         titulo: 'Lista para abrir: qué necesitas antes de recibir pedidos',
         resumen:
-          'Antes de encender «Recibiendo pedidos», tu restaurante necesita teléfono, dirección con pin, horario y al menos un plato con precio. La lista te dice qué falta.',
+          'Antes de encender «Recibiendo pedidos», tu restaurante necesita teléfono, dirección con pin, horario, al menos un plato con precio y su foto de portada. La lista te dice qué falta.',
         explicacion: [
           'En «Mi restaurante» ves la lista «Lista para abrir». Cada punto aparece con una marca verde cuando está cumplido.',
-          'Lo obligatorio: el teléfono del restaurante (para que el repartidor o nuestro equipo te ubiquen), la dirección con el pin en el mapa (para que el repartidor llegue), el horario cargado (al menos un turno) y al menos un plato disponible con precio. Sin eso, el botón de abrir no enciende y te dice por qué.',
-          'Lo recomendado: al menos 5 platos con foto (los restaurantes con fotos venden mucho más) y la cuenta de cobro conectada y activada para retirar tu dinero (el punto se marca listo cuando Stripe confirma tu cuenta; mientras tanto, tus ventas se acumulan en tu billetera).',
+          'Lo obligatorio: el teléfono del restaurante (para que el repartidor o nuestro equipo te ubiquen), la dirección con el pin en el mapa (para que el repartidor llegue), el horario cargado (al menos un turno), al menos un plato disponible con precio y la foto de portada de tu negocio (la pedimos para aprobarlo). Sin eso, el botón de abrir no enciende y te dice por qué.',
+          'Donde el cliente te paga directo a ti, también es obligatoria la cuenta donde recibes tu dinero: sin ella el cliente no podría pagarte, así que el negocio no se enciende hasta que la cargues.',
+          'En Divoox Merchant, lo que te falta sale arriba del inicio. Toca cada punto y te lleva directo a completarlo.',
+          'Lo recomendado: al menos 5 platos con foto (los restaurantes con fotos venden mucho más). Donde el pago pasa por la app, la cuenta de cobro para retirar tu dinero también es recomendada: mientras la conectas, tus ventas se acumulan en tu billetera.',
           'Cuando todo lo obligatorio está listo, la lista dice «Todo listo para abrir» y puedes recibir pedidos.',
         ],
         capturas: [
@@ -2332,7 +2334,7 @@ const es: SeccionDocs[] = [
         ],
         pasos: [
           'Entra a «Mi restaurante» y mira la lista «Lista para abrir».',
-          'Completa lo que falte: teléfono, dirección con pin, horario y un plato con precio.',
+          'Completa lo que falte: teléfono, dirección con pin, horario, un plato con precio, la foto de portada y, donde el cliente te paga directo, tu cuenta para recibir el dinero.',
           'Toca «Abrir y recibir pedidos».',
         ],
       },
@@ -2689,7 +2691,7 @@ const es: SeccionDocs[] = [
           'Cargar cientos de productos a mano lleva días. Con «Leer la foto» le tomas una foto al empaque o a la etiqueta y Divoox rellena el nombre, la marca, la categoría, el tamaño y el precio. Solo llena lo que está vacío: lo que ya escribiste no se toca.',
           'Si tienes una lista de precios, un cartel o una factura, usa «Foto de una lista de precios»: leemos cada producto con su precio y te mostramos la misma vista previa de la planilla, con cuántos productos se crean y si alguna fila tiene un error. Nada se guarda hasta que tú lo confirmas.',
           'Sirve en el panel de la computadora y en la app Divoox Merchant del celular. Si tu lista está en otra moneda, el precio se pasa con la tasa del día.',
-          'La primera vez te pedimos permiso: para leer la foto la mandamos a un proveedor de inteligencia artificial. Si dices que no, la foto no se manda y escribes los datos a mano. Si dijiste que no, cambias de opinión tocando otra vez el botón de la foto. Si diste tu permiso, lo quitas cuando quieras con «Quitar mi permiso»: en la app, en «Más»; en el panel, en «Productos».',
+          'No tienes que aceptar nada para leer la foto: tocas el botón y listo. Junto al botón, una línea te recuerda que un proveedor externo la procesa. Solo en el iPhone la app te pregunta la primera vez, porque su tienda lo exige: si dices que no, escribes los datos a mano, y si dijiste que sí lo quitas cuando quieras en «Más».',
         ],
         capturas: [
           {
@@ -9306,7 +9308,7 @@ const en: SeccionDocs[] = [
         ],
         pasos: [
           'Keep the Divoox app or panel open while your store is open.',
-          'If you get the “Your store isn’t receiving orders” notification, check your connection and open the app or panel.',
+          'If you get the notification that your business isn’t receiving orders, check your connection and open the app or panel.',
           'As soon as you open it, your store comes back on its own and you get the “You’re receiving orders again” notification.',
         ],
       },
@@ -9373,11 +9375,13 @@ const en: SeccionDocs[] = [
         id: 'activation-checklist',
         titulo: 'Ready to open: what you need before taking orders',
         resumen:
-          'Before turning on “Taking orders,” your restaurant needs a phone number, an address with a pin, hours, and at least one dish with a price. The checklist tells you what’s missing.',
+          'Before turning on “Taking orders,” your restaurant needs a phone number, an address with a pin, hours, at least one dish with a price, and its cover photo. The checklist tells you what’s missing.',
         explicacion: [
           'In “My restaurant” you’ll see the “Ready to open” checklist. Each item gets a green check when it’s done.',
-          'Required: the restaurant’s phone number (so the driver or our team can reach you), the address with the pin on the map (so the driver can get there), hours set (at least one shift), and at least one available dish with a price. Without those, the open button doesn’t turn on and tells you why.',
-          'Recommended: at least 5 dishes with a photo (restaurants with photos sell much more) and the payout account connected and activated to withdraw your money (the item is checked once Stripe confirms your account; in the meantime, your sales accumulate in your wallet).',
+          'Required: the restaurant’s phone number (so the driver or our team can reach you), the address with the pin on the map (so the driver can get there), hours set (at least one shift), at least one available dish with a price, and your business cover photo (we ask for it to approve you). Without those, the open button doesn’t turn on and tells you why.',
+          'Where customers pay you directly, the account where you get paid is also required: without it customers couldn’t pay you, so the business doesn’t turn on until you add it.',
+          'In Divoox Merchant, what’s missing shows at the top of the home screen. Tap each item and it takes you straight to it.',
+          'Recommended: at least 5 dishes with a photo (restaurants with photos sell much more). Where payment goes through the app, the payout account to withdraw your money is also recommended: while you connect it, your sales accumulate in your wallet.',
           'Once everything required is done, the checklist says “Everything is ready to open” and you can take orders.',
         ],
         capturas: [
@@ -9390,7 +9394,7 @@ const en: SeccionDocs[] = [
         preguntas: ['Why can’t I open my restaurant?', 'What do I need to start taking orders?'],
         pasos: [
           'Go to “My restaurant” and look at the “Ready to open” checklist.',
-          'Complete what’s missing: phone, address with pin, hours, and a dish with a price.',
+          'Complete what’s missing: phone, address with pin, hours, a dish with a price, the cover photo and, where customers pay you directly, your account to get paid.',
           'Tap “Open and take orders.”',
         ],
       },
@@ -9751,7 +9755,7 @@ const en: SeccionDocs[] = [
           'Typing in hundreds of products takes days. With “Read the photo” you snap the package or label and Divoox fills in the name, brand, category, size and price. It only fills what’s empty: anything you already typed stays as is.',
           'If you have a price list, a sign or an invoice, use “Photo of a price list”: we read each product with its price and show you the same spreadsheet preview, with how many products will be created and whether any row has an error. Nothing is saved until you confirm.',
           'It works in the dashboard on your computer and in the Divoox Merchant app on your phone.',
-          'The first time, we ask for your permission: to read the photo we send it to an artificial intelligence provider. If you say no, the photo isn’t sent and you type the details yourself. If you said no, you change your mind by tapping the photo button again. If you gave your permission, you remove it anytime with “Remove my permission”: in the app, under “More”; in the dashboard, under “Products”.',
+          'You don’t have to accept anything to read the photo: tap the button and that’s it. Next to the button, a line reminds you that an outside provider processes it. Only on iPhone does the app ask the first time, because its store requires it: if you say no, you type the details yourself, and if you said yes you can remove it anytime under “More”.',
         ],
         capturas: [
           {

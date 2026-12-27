@@ -1,75 +1,40 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { FilaPermisoIaFoto, usePermisoIaFoto } from './PermisoIaFoto';
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { render, screen } from '@testing-library/react';
+import { LineaFotoIa } from './PermisoIaFoto';
 
 /**
- * C-PERMISO-IA-COMERCIO-QUITAR (22 dic 2026, auditor de tiendas; Apple 5.1.1(ii)) — todos los países.
- * Después de un «sí», el comercio quita su permiso desde Productos con un clic: se guarda el «no».
+ * C-COMERCIO-FOTO-SIN-PERMISO (26 dic 2026, orden de Richard) — todos los países. En el panel de
+ * comercios no se le hace aceptar nada al comercio para leer una foto: solo una línea que informa.
+ * Estas pruebas reemplazan a las de C-PERMISO-IA-COMERCIO-QUITAR del panel, que afirmaban lo contrario
+ * (la fila para quitar un permiso que en la web ya no se pide).
  */
-describe('C-PERMISO-IA-COMERCIO-QUITAR: quitar el permiso en el panel', () => {
-  afterEach(() => vi.unstubAllGlobals());
-
-  function servidor(inicial: boolean | null) {
-    const llamadas: { metodo: string; cuerpo: unknown }[] = [];
-    let permiso = inicial;
-    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
-      expect(url).toContain('/datos/mi-restaurante/permiso-ia');
-      const cuerpo = init?.body ? JSON.parse(String(init.body)) : null;
-      llamadas.push({ metodo: init?.method ?? 'GET', cuerpo });
-      if (init?.method === 'POST') permiso = cuerpo.acepto;
-      return new Response(
-        JSON.stringify(init?.method === 'POST' ? { ok: true } : { permisoIa: permiso }),
-      );
-    });
-    return llamadas;
-  }
-
-  it('con el «sí» dado, «Quitar mi permiso» guarda el «no» y lo dice', async () => {
-    const llamadas = servidor(true);
-    render(<FilaPermisoIaFoto idioma="es" />);
-    expect(await screen.findByText(/Diste tu permiso/)).toBeInTheDocument();
-    await userEvent.click(screen.getByTestId('permiso-ia-quitar'));
-    expect(await screen.findByText(/quitaste tu permiso/)).toBeInTheDocument();
-    expect(llamadas).toContainEqual({ metodo: 'POST', cuerpo: { acepto: false } });
-    expect(screen.queryByTestId('permiso-ia-quitar')).toBeNull();
-  });
-
-  it('sin permiso no hay botón de quitar y dice que no se manda nada (en inglés también)', async () => {
-    servidor(null);
-    render(<FilaPermisoIaFoto idioma="en" />);
-    expect(await screen.findByText(/we don’t send your photos/)).toBeInTheDocument();
-    expect(screen.queryByTestId('permiso-ia-quitar')).toBeNull();
-  });
-
-  // El revisor del módulo web (22 dic): la fila leía el permiso una sola vez. Visto en ROJO: tras el
-  // «sí» en la ventana de la misma pantalla seguía diciendo «Sin permiso» y sin botón de quitar.
-  function Pantalla() {
-    const ia = usePermisoIaFoto('es');
-    return (
-      <>
-        {ia.aviso}
-        <FilaPermisoIaFoto key={ia.version} idioma="es" />
-        <button type="button" onClick={() => void ia.asegurar()}>
-          leer
-        </button>
-      </>
+describe('C-COMERCIO-FOTO-SIN-PERMISO: el panel informa con una línea y no pide permiso', () => {
+  it('la línea dice cómo se procesa la foto y enlaza a la política, en español y en inglés', () => {
+    const { unmount } = render(<LineaFotoIa idioma="es" />);
+    expect(screen.getByTestId('linea-foto-ia')).toHaveTextContent(
+      /un proveedor externo la procesa/,
     );
-  }
+    expect(screen.getByRole('link', { name: 'Privacidad' })).toHaveAttribute(
+      'href',
+      'https://divoox.com/es/privacy',
+    );
+    unmount();
+    render(<LineaFotoIa idioma="en" />);
+    expect(screen.getByTestId('linea-foto-ia')).toHaveTextContent(
+      /an outside provider processes it/,
+    );
+    expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute(
+      'href',
+      'https://divoox.com/privacy',
+    );
+  });
 
-  it('en la misma pantalla: «sí» muestra «Quitar»; quitar y volver a dar el «sí» no deja el aviso viejo', async () => {
-    servidor(null);
-    render(<Pantalla />);
-    await screen.findByText(/Sin permiso/);
-    await userEvent.click(screen.getByText('leer'));
-    await userEvent.click(await screen.findByTestId('permiso-ia-si'));
-    expect(await screen.findByTestId('permiso-ia-quitar')).toBeInTheDocument();
-    expect(screen.queryByText(/Sin permiso/)).toBeNull();
-    await userEvent.click(screen.getByTestId('permiso-ia-quitar'));
-    expect(await screen.findByText(/quitaste tu permiso/)).toBeInTheDocument();
-    await userEvent.click(screen.getByText('leer'));
-    await userEvent.click(await screen.findByTestId('permiso-ia-si'));
-    await waitFor(() => expect(screen.queryByText(/quitaste tu permiso/)).toBeNull());
-    expect(await screen.findByText(/Diste tu permiso/)).toBeInTheDocument();
+  it('en el panel no queda ventana, ni botones de sí o no, ni llamada al permiso', () => {
+    for (const archivo of ['PermisoIaFoto.tsx', 'Productos.tsx']) {
+      const fuente = readFileSync(new URL(archivo, import.meta.url), 'utf8');
+      expect(fuente).not.toMatch(/permiso-ia-si|permiso-ia-no|permiso-ia-quitar|\/permiso-ia/);
+      expect(fuente).not.toMatch(/usePermisoIaFoto|FilaPermisoIaFoto|\.asegurar\(/);
+    }
   });
 });
