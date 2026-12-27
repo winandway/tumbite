@@ -742,11 +742,23 @@ describe('C-CAMIONES-CLASIFICADOS · el chat de Camiones en la política', () =>
     );
     expect(es).toMatch(/Antes de que contrates, la pueden ver .* los conductores de camión de esa/);
     expect(es).toContain('tal como los escribiste, no tu apellido, tu teléfono ni tu correo');
-    expect(es).toContain('también les puede llegar por correo, sin tu nombre');
-    expect(es).toContain('borramos de tu carga lo que ibas a llevar y los lugares. Los avisos');
+    expect(es).toContain(
+      'A los conductores avisados que confirmaron su correo también les puede llegar por correo, sin tu nombre. En Divoox Driver ven esos datos con tu nombre de pila',
+    );
+    expect(es).toContain(
+      'borramos de tu carga lo que ibas a llevar y los lugares. El resto del registro',
+    );
+    expect(es).toContain(
+      '(las ciudades, el día, el peso y los demás datos de la carga y, si contrataste, el precio y la comisión) se conserva sin tu nombre. Los avisos',
+    );
     expect(es).toMatch(/se borran a los 30 días, y los correos ya enviados quedan en su buzón/);
-    expect(en).toContain('may also get it by email, without your name');
-    expect(en).toContain('we delete from your load what you were moving and the places. Notif');
+    expect(en).toContain(
+      'Notified drivers who confirmed their email may also get it by email, without your name. In Divoox Driver they see those details with your first name',
+    );
+    expect(en).toContain('we delete from your load what you were moving and the places. The rest');
+    expect(en).toContain(
+      '(the cities, the day, the weight and other load details and, if you hired, the price and the commission) is kept without your name. Notif',
+    );
     expect(en).toMatch(/are deleted after 30 days, and emails already sent stay in their inbox/);
     expect(en).toMatch(/when you post a load, we store what you need to move, the pickup and/);
     expect(en).toMatch(/the approximate weight, the type of load, who loads and unloads it, the/);
