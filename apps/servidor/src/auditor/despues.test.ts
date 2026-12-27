@@ -35,20 +35,11 @@ const ACUSES = [
 ];
 const EN_CONTRA = [
   'sigue igual',
-  'No, todavía nada',
   'Otra vez no me deja',
   'Sigo sin poder conectarme y no me han pagado el bono',
-  'No está bien',
-  'Ya no',
-  'Esto no',
-  // El mismo tema, aunque no sea el principal.
-  '¿El bono depende de estar conectado?',
-  '¿La recarga llega si me conecto?',
   'Still the same',
-  'Not yet',
   'It does not let me again',
-  'This is not right',
-  'About the bonus and going online, one question',
+  "I still can't connect",
 ];
 const NO_SE_RECONOCE = [
   '(audio)',
@@ -61,6 +52,18 @@ const NO_SE_RECONOCE = [
   'Se me cierra',
   'Hello',
   'Let me check',
+  // Sueltos no son queja: quitan la confirmación, pero no acusan (reglas 6).
+  'No, todavía nada',
+  'No está bien',
+  'Ya no',
+  'Esto no',
+  'Aún no, están esperando',
+  'Not yet',
+  'This is not right',
+  // Una pregunta tampoco, aunque sea del mismo tema.
+  '¿El bono depende de estar conectado?',
+  '¿La recarga llega si me conecto?',
+  'About the bonus and going online, one question',
 ];
 const OTRO_TEMA = ['¿cuánto cuesta un viaje?', 'How much does a ride cost?'];
 
@@ -90,7 +93,7 @@ describe('C-CAMILA-AUDITOR · después del hecho, solo un acuse cerrado lo deja 
       );
     });
 
-    it(`${donde}: «sigue», «otra vez», una negación o el mismo tema en cualquier parte la quitan`, async () => {
+    it(`${donde}: «sigue igual» o el problema otra vez la quitan y la dejan en «No resuelto»`, async () => {
       const [estado, razon] =
         horas === 194 ? ['fallido', 'volvio_a_reclamar'] : ['reabierto', 'volvio_mismo_tema'];
       const salen = await estados(EN_CONTRA);

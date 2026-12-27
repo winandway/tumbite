@@ -108,6 +108,88 @@ async function conversacion(
   return p.id;
 }
 
+/** Lo guardado por las vueltas es lo mismo que sale midiendo una vez al final. Devuelve lo guardado. */
+async function igualQueEnSeco(e: Escenario) {
+  const { results } = await e.DB.prepare(
+    'SELECT id, estado, razon FROM auditor_asuntos ORDER BY id',
+  ).all<{ id: string; estado: string; razon: string }>();
+  const seco = await medirEnSeco(e.DB, { ahora: AHORA });
+  expect(
+    seco.asuntos
+      .map((a) => ({
+        id: a.id,
+        estado: a.estado as string,
+        razon: a.depende ? `${a.razon}:${a.depende}` : a.razon,
+      }))
+      .sort((a, b) => (a.id < b.id ? -1 : 1)),
+  ).toEqual(results.filter((f) => f.razon !== 'solo_cortesia'));
+  return results;
+}
+
+const PAPELES = [
+  ['licencia_moto', 'la licencia', false],
+  ['antecedentes_penales', 'los antecedentes', false],
+  ['seguro', 'el seguro', true],
+  ['foto_placa', 'la foto de la placa', true],
+] as const;
+
+/**
+ * Una persona con su historia en orden: papeles suyos o de su vehículo que se rechazan con motivo, se vuelven a
+ * subir y se aprueban o no; tickets y casos; y mensajes que dicen que sigue, que ya pudo o que volvió a pasar.
+ */
+async function vida(
+  e: Escenario,
+  { pasa, elegir }: ReturnType<typeof azarDe>,
+  alas: (horas: number, pasa: () => Promise<unknown>) => void,
+) {
+  const p = await e.persona({ rol: 'repartidor' });
+  const vehiculoId = await e.vehiculo(p.cuenta);
+  const [tipo, nombre, delVehiculo] = elegir(PAPELES);
+  const op = { tipo, vehiculoId: delVehiculo ? vehiculoId : '' };
+  const deConexion = pasa(0.35);
+  const reclama = deConexion
+    ? 'No me puedo conectar'
+    : elegir([`Me rechazaron ${nombre}`, `No me han aprobado ${nombre}`]);
+  const horas = elegir([280, 230, 200]);
+  if (deConexion) {
+    alas(horas + 1, () => e.conexion(p.cuenta, horas + 1, 'rechazado'));
+    const conecta = horas - elegir([10, 60]);
+    if (pasa(0.7)) alas(conecta, () => e.conexion(p.cuenta, conecta));
+  } else {
+    let papel: Awaited<ReturnType<Escenario['subirPapel']>> | undefined;
+    let en = horas + elegir([90, 30, 5]);
+    // Sube, deciden o no, y vuelve a subir: antes del reclamo, a tiempo y después del plazo.
+    for (let i = elegir([1, 2, 3, 4]); i > 0 && en > 1; i--) {
+      const sube = en;
+      alas(sube, async () => {
+        papel = await e.subirPapel(p.cuenta, sube, op);
+      });
+      const decide = sube - elegir([3, 20, 85]);
+      if (pasa(0.65) && decide > 1) {
+        const como = elegir(['aprobado', 'rechazado', 'rechazado'] as const);
+        const motivo = elegir(['No se lee', 'Está vencido']);
+        alas(decide, async () => papel && e.decidirPapel(papel, decide, como, { motivo }));
+      }
+      en = decide - elegir([2, 30, 80]);
+    }
+  }
+  const dice = (quien: 'persona' | 'camila', texto: string, h: number) =>
+    alas(h, () => e.dice(p, quien, texto, h));
+  dice('persona', reclama, horas);
+  if (pasa(0.9)) dice('camila', elegir(['Te explico cómo se hace.', '¿Te funcionó?']), horas - 1);
+  const luego = elegir([null, null, 'Sigue igual', 'Todavía no', 'Ok gracias', 'Ya pude']);
+  if (luego) dice('persona', luego, horas - 2);
+  if (luego === 'Sigue igual' && pasa(0.5)) dice('persona', 'Ya pude', horas - 9);
+  // Vuelve otro día: con lo mismo, con una cortesía o con otra cosa.
+  if (pasa(0.4)) {
+    const vuelve = horas - elegir([100, 130]);
+    dice('persona', elegir([reclama, 'Ok gracias', '¿Están en mi ciudad?', '👍']), vuelve);
+    if (pasa(0.7)) dice('camila', 'Te explico cómo se hace.', vuelve - 1);
+  }
+  if (pasa(0.1)) alas(horas - 3, () => e.ticketPorCorreo(`${p.cuenta}@ejemplo.com`, horas - 3));
+  if (pasa(0.1)) alas(horas - 3, () => e.caso(p, horas - 3, null));
+}
+
 describe('C-CAMILA-AUDITOR · prueba de conjunto', { timeout: 120_000 }, () => {
   it('cuatrocientas conversaciones: nunca lanza, siempre un estado de los siete y los números suman', async () => {
     const e = await escenario();
@@ -150,19 +232,39 @@ describe('C-CAMILA-AUDITOR · prueba de conjunto', { timeout: 120_000 }, () => {
     const azar = azarDe(41);
     for (let i = 0; i < 80; i++) await conversacion(e, azar, 200);
     for (const horas of [196, 175, 174, 151, 150, 127, 126, 100, 60, 0]) await e.vuelta({ horas });
+    expect(await igualQueEnSeco(e)).toHaveLength(80);
+  });
+
+  it('con la vida pasando entre vuelta y vuelta: mismo resultado, y un «Fallido» solo pasa a «Reabierto»', async () => {
+    const e = await escenario();
+    const azar = azarDe(6);
+    const sucesos: { horas: number; pasa: () => Promise<unknown> }[] = [];
+    for (let i = 0; i < 160; i++)
+      await vida(e, azar, (horas, pasa) => sucesos.push({ horas, pasa }));
+    for (let horas = 0; horas <= 300; horas += azar.elegir([5, 7, 11, 23]))
+      sucesos.push({ horas, pasa: () => e.vuelta({ horas }) });
+    sucesos.sort((a, b) => b.horas - a.horas);
+    for (const { pasa } of sucesos) await pasa();
+    await e.vuelta();
+    const filas = await igualQueEnSeco(e);
     const { results } = await e.DB.prepare(
-      'SELECT id, estado, razon FROM auditor_asuntos ORDER BY id',
-    ).all<{ id: string; estado: string; razon: string }>();
-    const seco = await medirEnSeco(e.DB, { ahora: AHORA });
-    expect(results).toHaveLength(80);
-    expect(
-      seco.asuntos
-        .map((a) => ({
-          id: a.id,
-          estado: a.estado as string,
-          razon: a.depende ? `${a.razon}:${a.depende}` : a.razon,
-        }))
-        .sort((a, b) => (a.id < b.id ? -1 : 1)),
-    ).toEqual(results);
+      "SELECT asunto_id, estado FROM auditor_historial WHERE antes = 'fallido' AND estado <> 'reabierto'",
+    ).all();
+    expect(results).toEqual([]);
+    // La mezcla llega a los siete estados y a cada razón de lo que sigue mal: si no, no probaría nada.
+    expect(new Set(filas.map((f) => f.estado)).size).toBe(7);
+    const razones = new Set(filas.map((f) => f.razon.split(':')[0]));
+    for (const r of [
+      'sigue_sin_atender',
+      'sigue_rechazado',
+      'se_atendio_tarde',
+      'dice_que_sigue',
+      'dice_que_ya',
+      'volvio_mismo_tema',
+      'ticket_abierto',
+      'caso_abierto',
+      'solo_cortesia',
+    ])
+      expect(razones, r).toContain(r);
   });
 });

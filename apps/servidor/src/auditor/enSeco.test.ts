@@ -51,6 +51,7 @@ async function deTodo() {
   const reciente = await con();
   await e.conexion(reciente.cuenta, 11, 'rechazado');
   await e.pregunta(reciente, NO_CONECTA, 10);
+  await e.pregunta(await con(), 'Ok gracias', 100);
   const prueba = await e.persona({ rol: 'repartidor', prueba: true });
   await e.pregunta(prueba, NO_CONECTA, 100);
   return { ...e, queja, prueba };
@@ -76,7 +77,7 @@ describe('C-CAMILA-AUDITOR · en seco', () => {
     await e.vuelta();
     const { results } = await e.DB.prepare(
       `SELECT id, estado, razon, temas, evidencia, contesto, comprobable, inicio_en, fin_en, respuesta_en
-         FROM auditor_asuntos WHERE persona_id <> ? ORDER BY id`,
+         FROM auditor_asuntos WHERE persona_id <> ? AND razon <> 'solo_cortesia' ORDER BY id`,
     )
       .bind(e.prueba.id)
       .all<Record<string, unknown> & { razon: string }>();
@@ -282,6 +283,8 @@ console.error('meta', '{}');
       expect(r.stdout).toMatch(/de quién depende: equipo \d+ · persona \d+ · sin_saber \d+/);
       expect(r.stdout).toMatch(/por qué: sin_fuente \d+ · sin_antes \d+ · plazo \d+/);
       expect(r.stdout).toContain('conectarse 2026-12-26 19:00:00');
+      // Los tramos de solo cortesías van aparte, a la vista.
+      expect(r.stdout).toContain('Sin asunto: 1 (solo saludos, gracias o emojis; fuera del total)');
       expect(r.stdout).toContain('no se pudo leer: 0');
       expect(r.stdout).toContain('con error al medir: 0');
       expect(r.stdout).not.toContain('%');

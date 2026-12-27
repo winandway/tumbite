@@ -48,6 +48,14 @@ const asunto = (id: string, nombre: string) => ({
       tabla: 'conexion_intentos',
       en: '2027-02-08 15:00:00',
     },
+    {
+      tema: 'documentos_aprobacion',
+      uso: 'paso',
+      clase: 'documento_subido',
+      tabla: 'vehiculo_documentos',
+      en: '2027-02-08 10:00:00',
+      tipo: 'seguro',
+    },
   ],
 });
 
@@ -73,10 +81,10 @@ function servidor({ detenido = false, observacion = true, errores = 0 } = {}) {
     if (ruta.endsWith('/camila/auditor'))
       return json({
         encendido,
-        reglas: 5,
+        reglas: 6,
         enObservacion: observacion,
         calculadoEn: '2027-02-10 12:00:00',
-        totales: { asuntos: 16, comprobables: 7 },
+        totales: { asuntos: 16, comprobables: 7, sinAsunto: 4 },
         numeros: [
           { clave: 'con_prueba', cuantos: 3 },
           { clave: 'no_resuelto', cuantos: 2 },
@@ -217,6 +225,19 @@ describe('C-CAMILA-AUDITOR: la pestaña «Auditor»', () => {
     );
   });
 
+  it('los tramos de solo cortesías van aparte y a la vista, fuera del total', async () => {
+    servidor();
+    const { unmount } = render(<SuperCamila idioma="es" />);
+    expect((await screen.findByTestId('camila-auditor-sin-asunto')).textContent).toMatch(
+      /^Sin asunto: 4\..*fuera del total/,
+    );
+    unmount();
+    render(<SuperCamila idioma="en" />);
+    expect((await screen.findByTestId('camila-auditor-sin-asunto')).textContent).toMatch(
+      /^No matter: 4\..*outside the total/,
+    );
+  });
+
   it('con la muestra ya revisada, el aviso no sale', async () => {
     servidor({ observacion: false });
     render(<SuperCamila idioma="es" />);
@@ -239,6 +260,8 @@ describe('C-CAMILA-AUDITOR: la pestaña «Auditor»', () => {
       /La app no permitió conectarse.*así estaba antes.*Se conectó.*lo arregló/,
     );
     expect(primero.textContent).not.toMatch(/con_constancia|conexion_intentos/);
+    // Dice cuál papel falta.
+    expect(primero.textContent).toMatch(/Subió un documento: seguro · .*sigue esperando/);
     const pedida = llamadas.find((l) => l.url.includes('/auditor/asuntos'))?.url ?? '';
     const d = new URL(pedida, 'http://localhost').searchParams;
     expect([d.get('estado'), d.get('hasta')]).toEqual([

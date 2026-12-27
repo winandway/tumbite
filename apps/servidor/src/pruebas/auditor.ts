@@ -197,6 +197,86 @@ export async function escenario(ahora = AHORA) {
         hace(d.horas),
       );
   };
+  /** Un vehículo con su dueño, para colgarle papeles. */
+  const vehiculo = async (cuenta: string) => {
+    const id = `vehiculo-${(n += 1)}`;
+    await q(
+      "INSERT INTO vehiculos (id, conductor_id, tipo, estado, creado_en) VALUES (?, ?, 'bicicleta', 'en_revision', ?)",
+      id,
+      cuenta,
+      hace(800),
+    );
+    return id;
+  };
+  /**
+   * Sube un papel como la app: el del mismo tipo que no estaba aprobado queda reemplazado (en un vehículo,
+   * también el aprobado: lo hace su disparador). Con `vehiculoId`, es un papel de ese vehículo.
+   */
+  const subirPapel = async (
+    cuenta: string,
+    horas: number,
+    { tipo = 'licencia_moto', vehiculoId = '' } = {},
+  ) => {
+    const id = `papel-${(n += 1)}`;
+    if (vehiculoId)
+      await q(
+        "INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, creado_en) VALUES (?, ?, ?, 'clave', ?)",
+        id,
+        vehiculoId,
+        tipo,
+        hace(horas),
+      );
+    else {
+      await q(
+        `UPDATE conductor_documentos SET estado = 'reemplazado'
+          WHERE conductor_id = ? AND tipo = ? AND estado IN ('pendiente', 'rechazado')`,
+        cuenta,
+        tipo,
+      );
+      await q(
+        "INSERT INTO conductor_documentos (id, conductor_id, tipo, clave, creado_en) VALUES (?, ?, ?, 'clave', ?)",
+        id,
+        cuenta,
+        tipo,
+        hace(horas),
+      );
+    }
+    return { id, cuenta, vehiculoId };
+  };
+  /** El equipo decide un papel. Sin `anota`, no queda en la bitácora: solo la fecha y el motivo. */
+  const decidirPapel = async (
+    papel: { id: string; cuenta: string; vehiculoId: string },
+    horas: number,
+    estado: 'aprobado' | 'rechazado',
+    { motivo = estado === 'rechazado' ? 'No se lee' : '', anota = true } = {},
+  ) => {
+    const tabla = papel.vehiculoId ? 'vehiculo_documentos' : 'conductor_documentos';
+    const antes = await m.DB.prepare(`SELECT estado FROM ${tabla} WHERE id = ?`)
+      .bind(papel.id)
+      .first<string>('estado');
+    // Si ya lo habían reemplazado, no lo resucita.
+    if (antes === 'reemplazado') return;
+    await q(
+      `UPDATE ${tabla} SET estado = ?, motivo = ?, revisado_en = ? WHERE id = ?`,
+      estado,
+      motivo,
+      hace(horas),
+      papel.id,
+    );
+    if (anota)
+      await q(
+        `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json, creado_en)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        papel.cuenta,
+        papel.vehiculoId ? 'vehiculo.documento' : 'conductor.documento',
+        papel.vehiculoId
+          ? `vehiculo:${papel.vehiculoId}:${papel.id}`
+          : `conductor:${papel.cuenta}:${papel.id}`,
+        JSON.stringify({ estado: antes }),
+        JSON.stringify({ estado, motivo }),
+        hace(horas),
+      );
+  };
   /** Un vehículo aprobado hace `horas`; `antes` es el estado que consta en su historial, si consta. */
   const aprobarVehiculo = async (cuenta: string, horas: number, antes: string | null) => {
     const id = `vehiculo-${(n += 1)}`;
@@ -319,6 +399,9 @@ export async function escenario(ahora = AHORA) {
     documento,
     rechazarPapel,
     aprobarLicencia,
+    vehiculo,
+    subirPapel,
+    decidirPapel,
     aprobarVehiculo,
     bloqueo,
     oferta,

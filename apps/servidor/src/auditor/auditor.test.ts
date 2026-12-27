@@ -122,8 +122,8 @@ describe('C-CAMILA-AUDITOR · cuándo un asunto está resuelto', () => {
     await e.vuelta();
     expect(await e.asunto(a)).toMatchObject({ estado: 'reabierto', razon: 'volvio_mismo_tema' });
     expect(await e.historial(a)).toEqual([
-      { antes: '', estado: 'resuelto_confirmado', reglas: 5 },
-      { antes: 'resuelto_confirmado', estado: 'reabierto', reglas: 5 },
+      { antes: '', estado: 'resuelto_confirmado', reglas: 6 },
+      { antes: 'resuelto_confirmado', estado: 'reabierto', reglas: 6 },
     ]);
   });
 
@@ -339,7 +339,7 @@ describe('C-CAMILA-AUDITOR · lo que ve el equipo', () => {
       { clave: 'no_se_sabe', cuantos: 70 },
     ]);
     expect(numeros.reduce((t, x) => t + x.cuantos, 0)).toBe(r.datos.totales.asuntos);
-    expect(r.datos).toMatchObject({ reglas: 5, enObservacion: true });
+    expect(r.datos).toMatchObject({ reglas: 6, enObservacion: true });
     // Y debajo de cada uno, de dónde sale: cada lista suma su número.
     const suma = (xs: { cuantos: number }[]) => xs.reduce((t, x) => t + x.cuantos, 0);
     expect([suma(r.datos.constancia), suma(r.datos.dependen), suma(r.datos.porques)]).toEqual([
@@ -525,7 +525,9 @@ describe('C-CAMILA-AUDITOR · armar un asunto y reconocer el tema', () => {
       'Ya funciona',
     ])
       expect(diceQueYa(x), x).toBe(false);
-    for (const x of ['Sigue igual', 'Todavía no', 'No pude', 'Still not working'])
+    for (const x of ['Sigue igual', 'No pude', 'Still not working'])
       expect(diceQueSigue(x), x).toBe(true);
+    // Suelto no dice nada: solo si le acaban de preguntar si se resolvió.
+    expect([diceQueSigue('Todavía no'), diceQueSigue('Todavía no', true)]).toEqual([false, true]);
   });
 });
