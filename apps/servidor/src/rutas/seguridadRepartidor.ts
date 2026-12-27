@@ -13,7 +13,7 @@ import { type Ctx, type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { correosEquipo } from '../avisosEquipo';
 import { avisarEmergenciaRepartidor } from '../panicoAvisosCaso';
-import { escalarPendientes } from '../panicoCaso';
+import { escalarPendientes, toqueConClave } from '../panicoCaso';
 import { conRespaldo } from '../emergenciaColumnas';
 import { sumarToqueConductor } from '../emergenciaConductor';
 import { EN_CURSO, anotarEnCurso, enCursoConductor } from '../emergenciaEnCurso';
@@ -74,41 +74,49 @@ export async function emergenciaDeRepartidor(
   const d = await leerEmergencia(c);
   const db = base(c);
   // Los intentos de UN mismo toque traen la misma clave: el segundo encuentra el caso del primero.
-  const clave = await idDelToque(c, id);
+  const enviada = await idDelToque(c, id);
   // C-EMERGENCIA-SIN-FRENO: sin su ficha o sin poder guardar el caso, los avisos salen igual.
-  const [r, guardada, enCurso, mismoToque] = await Promise.all([
+  const [r, guardada, enCurso, delToque] = await Promise.all([
     sinFrenar('la ficha del repartidor', () => datosRepartidor(db, id)),
     ubicacionGuardada(db, id),
     // C-EMERGENCIA-CONDUCTOR-SE-ATIENDE: ¿había un viaje, pedido o ruta en curso? Decide la sirena y los SMS.
     enCursoConductor(db, id, d.pedidoId),
-    clave
-      ? sinFrenar('el mismo toque', () =>
-          db
-            .prepare('SELECT 1 AS si FROM incidentes_repartidor WHERE id = ?')
-            .bind(clave)
-            .first<{ si: number }>(),
-        )
+    enviada
+      ? sinFrenar('el mismo toque', () => toqueConClave(db, 'incidentes_repartidor', enviada))
       : null,
   ]);
+  // C-MISMO-TOQUE: una clave de hace rato no calla a nadie: es un toque nuevo, como los que llegan sin ella.
+  const clave = delToque?.vencido ? null : enviada;
   const numero = numeroEmergencia(r?.pais);
   // C-EMERGENCIA-UBICACION-CON-HORA: la de mejor hora entre la del teléfono y la que ya teníamos.
   const lugar = elegirLugar(d, guardada, 'repartidor');
   // Otro toque suyo en 5 minutos sobre un caso ABIERTO es el mismo caso (como el del pasajero): se suma, se
   // guarda la ubicación nueva con su hora y vuelve a avisar al celular, sin otro SMS. Cerrado, nace otro.
-  const ya = mismoToque
-    ? null
-    : await sinFrenar('su caso abierto', () => sumarToqueConductor(db, id, d.pedidoId));
-  const panicoId = ya?.id ?? clave ?? nuevoId();
-  const guardado = ya
-    ? null
-    : await sinFrenar('NO SE GUARDÓ la del repartidor; los avisos salen igual', () =>
-        db
-          .prepare(
-            "INSERT INTO incidentes_repartidor (id, repartidor_id, tipo, pedido_id, lat, lng) VALUES (?, ?, 'emergencia', ?, ?, ?) ON CONFLICT(id) DO NOTHING",
-          )
-          .bind(panicoId, id, d.pedidoId ?? null, lugar.lat, lugar.lng)
-          .run(),
-      );
+  const ya =
+    delToque && clave
+      ? null
+      : await sinFrenar('su caso abierto', () => sumarToqueConductor(db, id, d.pedidoId));
+  let panicoId = ya?.id ?? clave ?? nuevoId();
+  const guardar = () =>
+    sinFrenar('NO SE GUARDÓ la del repartidor; los avisos salen igual', () =>
+      db
+        .prepare(
+          "INSERT INTO incidentes_repartidor (id, repartidor_id, tipo, pedido_id, lat, lng) VALUES (?, ?, 'emergencia', ?, ?, ?) ON CONFLICT(id) DO NOTHING",
+        )
+        .bind(panicoId, id, d.pedidoId ?? null, lugar.lat, lugar.lng)
+        .run(),
+    );
+  let guardado = ya ? null : await guardar();
+  // Ya hay un caso con esa clave y al buscarlo no apareció: si no consta que es reciente, es otro toque.
+  if (clave && !delToque && guardado?.meta.changes === 0) {
+    const otra = await sinFrenar('el mismo toque', () =>
+      toqueConClave(db, 'incidentes_repartidor', clave),
+    );
+    if (!otra || otra.vencido) {
+      panicoId = nuevoId();
+      guardado = await guardar();
+    }
+  }
   const enBase = Boolean(ya ?? guardado);
   const repetido = guardado?.meta.changes === 0;
   if (ya)
